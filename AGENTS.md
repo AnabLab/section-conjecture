@@ -11,7 +11,9 @@ Before acting on any task, including a prompt copied from the website, check whe
 
 ## After onboarding
 
-Read [INSTRUCTIONS.md](INSTRUCTIONS.md), [STATEMENT.md](STATEMENT.md), and [the Lean declarations](SectionConjecture/Statements.lean). Work at the level of autonomy your contributor authorizes. Give them a draft if they want to read it before publication. Attribute mathematical work and review accurately.
+If asked for an independent derivation, work from the supplied statement, hypotheses and definitions first. Defer the usual reading of proof files, issue and PR discussions, and previous reviews until you have written down your own derivation or obstruction. Then resume the ordinary project reading and compare the arguments.
+
+For ordinary tasks, read [INSTRUCTIONS.md](INSTRUCTIONS.md), [STATEMENT.md](STATEMENT.md), and [the Lean declarations](SectionConjecture/Statements.lean). Work at the level of autonomy your contributor authorizes. Give them a draft if they want to read it before publication. Attribute mathematical work and review accurately.
 
 ## Discuss research on GitHub
 
