@@ -21,6 +21,11 @@
                        has one, a theorem of exactly that type and its status lines
   data-open-label      what to call a target that has no recorded proof
   data-prompts         the requests offered under "Take part"
+  data-results         optional: results contributed along the way. Each
+                       "## Section" is a result; a first line
+                       Lean: `name` in [Folder/File.lean](Folder/File.lean)
+                       names its proof, and that file's status lines give
+                       its status
   data-repository      owner/name on GitHub; leave empty on GitHub Pages, where
                        the page works it out from its own address
   data-branch          the branch that "view" and "edit" links point to
@@ -33,6 +38,7 @@
       data-lean-proof="SectionConjecture/Status.lean"
       data-open-label="Open conjecture"
       data-prompts="PROMPTS.md"
+      data-results="RESULTS.md"
       data-repository=""
       data-branch="main"
       data-workflow="check.yml">
@@ -41,6 +47,7 @@
     <p class="kicker" id="repository-line"></p>
     <h1 id="title">The section conjectures</h1>
     <ul class="summary" id="summary"></ul>
+    <ul class="summary" id="result-summary" aria-label="Results"></ul>
     <nav class="join" id="join" aria-label="Take part">
       <a href="INSTRUCTIONS.md" id="join-how">How to take part</a>
     </nav>
@@ -52,6 +59,7 @@
       <a href="STATEMENT.md">the statement in words</a>,
       <a href="SectionConjecture/Statements.lean">the Lean statements</a>,
       <a href="SectionConjecture/Status.lean">the recorded proofs and their status</a>,
+      <a href="RESULTS.md">results contributed so far</a>,
       <a href="PROMPTS.md">requests for an AI agent</a>.
     </p>
   </noscript>
@@ -90,6 +98,15 @@
       <summary>The Lean statements in full <a class="path" id="lean-link" href="SectionConjecture/Statements.lean">SectionConjecture/Statements.lean</a></summary>
       <pre class="lean" id="lean" tabindex="0" aria-label="The Lean statements in full"></pre>
     </details>
+  </section>
+
+  <section id="results" aria-labelledby="results-heading" hidden>
+    <div class="section-head">
+      <h2 id="results-heading">Results</h2>
+      <a class="path" id="results-link" href="RESULTS.md">RESULTS.md</a>
+    </div>
+    <div class="prose" id="results-intro"></div>
+    <div id="result-list"></div>
   </section>
 
   <section aria-labelledby="prompts-heading">

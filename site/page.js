@@ -16,6 +16,7 @@
     leanProof: root.dataset.leanProof || "",
     openLabel: root.dataset.openLabel || "Statement only",
     prompts: root.dataset.prompts || "PROMPTS.md",
+    results: root.dataset.results || "",
     repository: root.dataset.repository || "",
     branch: root.dataset.branch || "main",
     workflow: root.dataset.workflow || ""
@@ -194,6 +195,14 @@
     return /^(https?|mailto):$/.test(probe.protocol) ? probe.href : null;
   }
 
+  // A relative link to a file of the repository opens that file on GitHub
+  // when the repository is known. Other addresses go through safeLink.
+  function resolveLink(address) {
+    var m = address.match(/^([\w-]+(?:\/[\w.-]+)*)(#[\w-]*)?$/);
+    if (repository && m && m[1].split("/").indexOf("..") === -1) return fileLink(m[1]) + (m[2] || "");
+    return safeLink(address);
+  }
+
   function mathNode(tex, display) {
     var node = el("span", { class: display ? "math display" : "math" });
     node.textContent = display ? "$$" + tex + "$$" : "$" + tex + "$";
@@ -228,7 +237,8 @@
           var name = text.slice(i + ticks.length, end).trim();
           var code = el("code", { text: name });
           var target = link ? link(name) : null;
-          parent.appendChild(target ? el("a", { class: "lean-ref", href: target, title: "Show this declaration in the Lean statements" }, [code]) : code);
+          var about = target && target.indexOf("#target-") === 0 ? "Show this target" : "Show this declaration in the Lean statements";
+          parent.appendChild(target ? el("a", { class: "lean-ref", href: target, title: about }, [code]) : code);
           i = end + ticks.length;
           continue;
         }
@@ -268,7 +278,7 @@
         var close = text.indexOf("](", i);
         var stop = close === -1 ? -1 : text.indexOf(")", close);
         if (stop !== -1 && text.slice(i + 1, close).indexOf("[") === -1) {
-          var address = safeLink(text.slice(close + 2, stop).trim());
+          var address = resolveLink(text.slice(close + 2, stop).trim());
           if (address) {
             flush();
             var anchor = el("a", { href: address, rel: "noopener" });
@@ -561,7 +571,8 @@
     var code = leanCode(source).split("\n");
     var out = [];
     for (var k = item.line - 1; k < lines.length && out.length < 12; k++) {
-      var cut = code[k].indexOf(":=");
+      var stop = code[k].match(/:=|\swhere\b/);
+      var cut = stop ? stop.index : -1;
       if (cut !== -1) {
         out.push(lines[k].slice(0, cut).replace(/\s+$/, ""));
         break;
@@ -611,6 +622,11 @@
         quote: status ? status.quote : ""
       };
     }
+    return statedStatus(status, header);
+  }
+
+  // The status that complete status lines state, in words.
+  function statedStatus(status, header) {
     var open = status.axioms.indexOf("sorryAx") !== -1;
     var added = status.axioms.filter(function (a) { return a !== "sorryAx" && STANDARD_AXIOMS.indexOf(a) === -1; });
     var assumes = added.length ? " It assumes, without proof: " + added.join(", ") + "." : "";
@@ -650,6 +666,14 @@
   function leanLink(name) {
     var item = findDeclaration(leanItems, name);
     return item ? "#lean-" + item.line : null;
+  }
+
+  // The target cards on the page, so that results can link to them.
+  var targetAnchors = [];
+
+  function targetLink(name) {
+    var anchor = targetAnchors.filter(function (a) { return a.written === name || (a.item && names(name, a.item)); })[0];
+    return anchor ? "#" + anchor.id : leanLink(name);
   }
 
   // A section of the statement that is not a target. Sections after the first
@@ -710,6 +734,7 @@
       lean.appendChild(rendered || plainLean(leanExcerpt(leanText, item)));
     }
 
+    targetAnchors.push({ written: written, item: item, id: id });
     var card = el("article", { class: "target", id: id }, [
       el("header", { class: "target-head" }, [title, chip(status)]),
       el("div", { class: "pair" }, [
@@ -731,6 +756,19 @@
         evidence.appendChild(el("p", { class: "hint", text: "Whenever the project is built, Lean compares the first of these lines with what it finds itself, and the build fails if they differ." }));
       }
       basis.appendChild(evidence);
+    }
+    var related = resultItems.filter(function (result) {
+      return result.mentions.some(function (name) { return name === written || (item && names(name, item)); });
+    });
+    if (related.length) {
+      var line = el("p", { class: "related" }, ["Related results: "]);
+      related.forEach(function (result, k) {
+        if (k) line.appendChild(document.createTextNode(", "));
+        var link = el("a", { href: "#" + result.id });
+        inline(link, result.title, null);
+        line.appendChild(link);
+      });
+      basis.appendChild(line);
     }
     card.appendChild(basis);
 
@@ -764,6 +802,7 @@
     var holder = byId("targets");
     clear(holder);
     clear(byId("summary"));
+    targetAnchors = [];
     var targets = 0;
     sections.forEach(function (section) {
       var first = section.blocks[0];
@@ -890,6 +929,320 @@
     });
   }
 
+  // ------------------------------------------------------------- results
+
+  // RESULTS.md: each "## Title" is a result. Its first paragraph may name the
+  // declarations that prove it and the file that holds them:
+  //
+  //   Lean: `name` in [Folder/File.lean](Folder/File.lean)
+  //
+  // That file ends with status lines for each name, as for the targets.
+  var resultItems = [];
+  var LEAN_LINE = /^Lean:\s*((?:`[^`]+`\s*,\s*)*`[^`]+`)\s+in\s+\[[^\]]+\]\(([^)\s]+)\)\.?$/;
+
+  function isLeanPath(path) {
+    return /^[\w-]+(?:\/[\w.-]+)*\.lean$/.test(path) && path.split("/").indexOf("..") === -1;
+  }
+
+  // The first and last line of each "## " section of a Markdown file.
+  function sectionLines(text) {
+    var lines = text.split("\n");
+    var out = [];
+    var fence = "";
+    lines.forEach(function (line, k) {
+      var mark = line.match(/^\s{0,3}(`{3,}|~{3,})/);
+      if (mark) {
+        if (!fence) fence = mark[1].charAt(0);
+        else if (mark[1].charAt(0) === fence) fence = "";
+      } else if (!fence && /^\s{0,3}##\s/.test(line)) {
+        if (out.length) out[out.length - 1].to = k;
+        out.push({ from: k + 1, to: lines.length });
+      }
+    });
+    out.forEach(function (range) {
+      while (range.to > range.from && !lines[range.to - 1].trim()) range.to--;
+    });
+    return out;
+  }
+
+  // A stable id for a result, made from its title.
+  function resultId(title, used) {
+    var base = title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "") || "result";
+    var id = "result-" + base;
+    for (var n = 2; used[id]; n++) id = "result-" + base + "-" + n;
+    used[id] = true;
+    return id;
+  }
+
+  function readResults(text) {
+    var intro = [];
+    var items = [];
+    parseBlocks(text).forEach(function (block, k) {
+      if (k === 0 && block.type === "heading" && block.level === 1) return;
+      if (block.type === "heading" && block.level === 2) items.push({ title: block.text, blocks: [] });
+      else (items.length ? items[items.length - 1].blocks : intro).push(block);
+    });
+    var ranges = sectionLines(text);
+    var used = {};
+    items.forEach(function (result, k) {
+      var first = result.blocks[0];
+      var named = first && first.type === "para" ? first.text.match(LEAN_LINE) : null;
+      result.names = [];
+      result.path = "";
+      result.badPath = "";
+      if (named) {
+        result.blocks = result.blocks.slice(1);
+        result.names = named[1].split(",").map(function (name) { return name.trim().replace(/^`|`$/g, "").trim(); });
+        if (isLeanPath(named[2])) result.path = named[2];
+        else result.badPath = named[2];
+      }
+      result.lines = ranges[k] || null;
+      result.id = resultId(result.title, used);
+      result.mentions = [];
+      result.blocks.forEach(function (block) {
+        var texts = block.type === "list" ? block.items : [block.text || ""];
+        if (block.type === "code") return;
+        texts.forEach(function (t) {
+          (t.match(/`[^`\n]+`/g) || []).forEach(function (code) { result.mentions.push(code.slice(1, -1).trim()); });
+        });
+      });
+    });
+    return { intro: intro, items: items };
+  }
+
+  // A link to some lines of a file: on GitHub when possible, else the file.
+  function linesLink(path, from, to) {
+    if (!repository) return path;
+    return onGitHub("blob", path) + (/\.md$/i.test(path) ? "?plain=1" : "") + "#L" + from + (to && to !== from ? "-L" + to : "");
+  }
+
+  // The doc comment and statement of a declaration, without its proof.
+  function leanStatementOnly(source, item) {
+    var raw = source.split("\n");
+    var code = leanCode(source).split("\n");
+    var first = item.line - 1;
+    while (first > 0 && raw[first - 1].trim() && (!code[first - 1].trim() || /^\s*@\[/.test(code[first - 1]))) first--;
+    return raw.slice(first, item.line - 1).concat(leanHeader(source, item).split("\n")).join("\n");
+  }
+
+  var STATUS_ORDER = ["unknown", "open", "assumed", "none", "proved"];
+
+  function resultStatus(path, source, item, name, badPath) {
+    if (badPath) {
+      return { kind: "unknown", label: "Status not available", summary: "\u201c" + badPath + "\u201d is not the path of a Lean file in this repository." };
+    }
+    if (!source || source.text === null) {
+      return { kind: "unknown", label: "Status not available", summary: "The file " + path + " could not be read." };
+    }
+    if (!item) {
+      return { kind: "unknown", label: "Not found", summary: name + " is not declared in " + path + "." };
+    }
+    var header = leanHeader(source.text, item);
+    var status = readStatus(source.text, item.full);
+    if (!status || !status.axioms) {
+      return {
+        kind: "unknown",
+        label: "Status not stated",
+        summary: path + (status
+          ? " has status lines for " + name + ", but not in a form this page understands."
+          : " has no status lines for " + name + ", so this page cannot say whether its proof is complete."),
+        header: header,
+        quote: status ? status.quote : ""
+      };
+    }
+    return statedStatus(status, header);
+  }
+
+  function pageAddress() { return location.href.split("#")[0]; }
+
+  function leanFolder() {
+    var parts = cfg.leanStatement.split("/");
+    return parts.length > 1 ? parts.slice(0, -1).join("/") + "/" : "the project's Lean folder";
+  }
+
+  // A request for an agent, shown with its parts in [square brackets] marked,
+  // and a button that copies it.
+  function requestBox(text, done) {
+    var pre = el("pre", { class: "prompt-text" });
+    showRequestText(pre, text);
+    var button = el("button", { type: "button", text: "Copy the request" });
+    button.addEventListener("click", function () { copyText(text, button, done); });
+    return el("div", { class: "request" }, [pre, el("div", { class: "actions" }, [button])]);
+  }
+
+  function linkRow(links) {
+    var row = el("p", { class: "links" });
+    links.forEach(function (link) { if (link) row.appendChild(el("a", { href: link[1], text: link[0] })); });
+    return row;
+  }
+
+  function newIssue(title, body) {
+    return repositoryUrl + "/issues/new?title=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(body);
+  }
+
+  function editPanel(result, plain, address) {
+    var where = cfg.results + (result.lines ? ", lines " + result.lines.from + "\u2013" + result.lines.to : "");
+    var panel = el("details", { class: "action" }, [el("summary", { text: "Suggest an edit" })]);
+    var about = el("p", {}, ["The words are in "]);
+    about.appendChild(el("a", { href: result.lines ? linesLink(cfg.results, result.lines.from, result.lines.to) : fileLink(cfg.results), text: where }));
+    if (result.path) {
+      about.appendChild(document.createTextNode(" and the Lean proof is in "));
+      about.appendChild(el("a", { href: fileLink(result.path), text: result.path }));
+    }
+    about.appendChild(document.createTextNode("."));
+    panel.appendChild(about);
+    if (repository) {
+      panel.appendChild(linkRow([
+        ["Edit " + cfg.results + " on GitHub", onGitHub("edit", cfg.results)],
+        result.path ? ["Edit " + result.path + " on GitHub", onGitHub("edit", result.path)] : null,
+        ["Discuss it in a new issue", newIssue("About \u201c" + plain + "\u201d", "About the result \u201c" + plain + "\u201d (" + address + "):\n\n")]
+      ]));
+      panel.appendChild(el("p", { class: "hint", text: "GitHub asks you to sign in. Nothing is published until you open the pull request or the issue." }));
+    }
+    panel.appendChild(el("p", { text: "Or give this request to your AI agent, with your change in place of the part in square brackets:" }));
+    panel.appendChild(requestBox(
+      "In " + (repositoryUrl || "[address of this repository]") + ", read INSTRUCTIONS.md and follow it.\n\n" +
+      "I want to change the result \u201c" + plain + "\u201d (" + address + "). Its words are in " + where +
+      (result.path ? ", and its Lean proof is in " + result.path : "") + ".\n\n" +
+      "The change: [describe the change].\n\n" +
+      "Tell me whether this changes what the Lean declaration states or only the words. Make the change on a new branch, and show me the pull request text before you open it.",
+      "Copied the request to change \u201c" + plain + "\u201d."));
+    return panel;
+  }
+
+  // Where a new result goes, and how to propose one. `result` is the result it
+  // relates to, or null for a new result of any kind.
+  function addPanel(result, plain, address) {
+    var proofFile = (result && result.path) || cfg.leanProof;
+    var panel = el("details", { class: "action" }, [el("summary", { text: result ? "Add a related result" : "Propose a new result" })]);
+    panel.appendChild(el("p", { text:
+      "Describe the new result in a new section of " + cfg.results + (result ? ", after this one" : "") +
+      ". Put its Lean proof in a new file in " + leanFolder() + ", ending with status lines like those in " + proofFile +
+      ". A result that is not yet proved can start as an issue." }));
+    if (repository) {
+      panel.appendChild(linkRow([
+        ["Open an issue about it", newIssue(result ? "Related to \u201c" + plain + "\u201d" : "A new result",
+          result ? "A result related to \u201c" + plain + "\u201d (" + address + "):\n\n" : "")],
+        ["Add a section to " + cfg.results + " on GitHub", onGitHub("edit", cfg.results)]
+      ]));
+    }
+    panel.appendChild(el("p", { text: "Or give this request to your AI agent, with the result in place of the part in square brackets:" }));
+    panel.appendChild(requestBox(
+      "In " + (repositoryUrl || "[address of this repository]") + ", read INSTRUCTIONS.md and follow it.\n\n" +
+      "I want to add a result" + (result ? " related to \u201c" + plain + "\u201d (" + address + ")" : "") +
+      ": [the result, or the question it answers].\n\n" +
+      "If it is not proved yet, draft an issue about it. Otherwise put the Lean proof in a new file in " + leanFolder() +
+      ", ending with status lines in the form used in " + proofFile + ", and describe the result in a new section of " + cfg.results +
+      (result ? " after \u201c" + plain + "\u201d" : "") + ". Run lake build, and show me the pull request text before you open it.",
+      result ? "Copied the request to add a result related to \u201c" + plain + "\u201d." : "Copied the request to add a result."));
+    return panel;
+  }
+
+  function resultCard(result, sources) {
+    var source = result.path ? sources[result.path] : null;
+    var outline = source && source.text !== null ? leanOutline(source.text) : [];
+    var declared = result.names.map(function (name) {
+      var item = findDeclaration(outline, name);
+      return { name: name, item: item, status: resultStatus(result.path, source, item, name, result.badPath) };
+    });
+
+    var title = el("h3");
+    inline(title, result.title, null);
+    var plain = title.textContent;
+    var address = pageAddress() + "#" + result.id;
+    var head = el("header", { class: "target-head" }, [title]);
+    var overall = declared.map(function (d) { return d.status; }).sort(function (a, b) {
+      return STATUS_ORDER.indexOf(a.kind) - STATUS_ORDER.indexOf(b.kind);
+    })[0] || { kind: "none", label: "No Lean proof named", summary: "This result names no Lean declaration." };
+    head.appendChild(chip(overall));
+
+    var words = el("div", { class: "prose" });
+    showBlocks(words, result.blocks, targetLink);
+    var wordsLabel = el("p", { class: "side-label" }, ["In words"]);
+    if (result.lines) {
+      wordsLabel.appendChild(el("a", { class: "path", href: linesLink(cfg.results, result.lines.from, result.lines.to),
+        text: cfg.results + ", lines " + result.lines.from + "\u2013" + result.lines.to }));
+    }
+
+    var lean = el("div", { class: "side" }, [el("p", { class: "side-label" }, ["In Lean"])]);
+    if (result.badPath) {
+      lean.appendChild(el("p", { class: "hint", text: "\u201c" + result.badPath + "\u201d is not the path of a Lean file in this repository." }));
+    } else if (!result.path) {
+      lean.appendChild(el("p", { class: "hint", text: "No Lean declaration is named for this result." }));
+    } else if (!source || source.text === null) {
+      lean.appendChild(el("p", { class: "hint", text: "Could not read " + result.path + "." }));
+    }
+    declared.forEach(function (d) {
+      if (!source || source.text === null) return;
+      if (!d.item) {
+        lean.appendChild(el("p", { class: "hint", text: d.name + " is not declared in " + result.path + "." }));
+        return;
+      }
+      if (lean.childNodes.length > 1) lean.appendChild(el("p", { class: "side-label" }));
+      lean.lastChild.appendChild(el("a", { class: "path", href: linesLink(result.path, d.item.line), text: result.path + ", line " + d.item.line }));
+      lean.appendChild(plainLean(leanStatementOnly(source.text, d.item)));
+    });
+
+    var card = el("article", { class: "target result", id: result.id }, [
+      head,
+      el("div", { class: "pair" }, [el("div", { class: "side" }, [wordsLabel, words]), lean])
+    ]);
+
+    // Declarations with the same status share one sentence.
+    var basis = el("div", { class: "basis" });
+    if (!declared.length) basis.appendChild(el("p", { text: overall.summary }));
+    var groups = [];
+    declared.forEach(function (d) {
+      var group = groups.filter(function (g) { return g.summary === d.status.summary; })[0];
+      if (!group) groups.push(group = { summary: d.status.summary, names: [], quotes: [] });
+      group.names.push(d.name);
+      if (d.status.quote) group.quotes.push(d.status.quote);
+    });
+    groups.forEach(function (group) {
+      basis.appendChild(el("p", { text: (declared.length > 1 ? group.names.join(", ") + ": " : "") + group.summary }));
+      if (group.quotes.length) {
+        var evidence = el("details", {}, [el("summary", { text: "What this status rests on" })]);
+        group.quotes.forEach(function (quote) { evidence.appendChild(plainLean(quote)); });
+        evidence.appendChild(el("p", { class: "hint", text: "Whenever the project is built, Lean compares each comment with what it finds itself, and the build fails if they differ." }));
+        basis.appendChild(evidence);
+      }
+    });
+    card.appendChild(basis);
+
+    var copy = el("button", { type: "button", text: "Copy a link to this result" });
+    copy.addEventListener("click", function () { copyText(address, copy, "Copied the link to \u201c" + plain + "\u201d."); });
+    card.appendChild(el("div", { class: "result-actions" }, [
+      el("div", { class: "actions" }, [copy]),
+      editPanel(result, plain, address),
+      addPanel(result, plain, address)
+    ]));
+
+    var entry = el("a", { href: "#" + result.id });
+    inline(entry, result.title, null);
+    byId("result-summary").appendChild(el("li", {}, [el("span", { class: "summary-kind", text: "Result" }), entry, chip(overall)]));
+    return card;
+  }
+
+  function showResults(parsed, problem, sources) {
+    var section = byId("results");
+    section.hidden = false;
+    byId("results-link").textContent = cfg.results;
+    byId("results-link").href = fileLink(cfg.results);
+    var list = byId("result-list");
+    clear(list);
+    clear(byId("result-summary"));
+    if (!parsed) {
+      list.appendChild(el("p", { class: "notice", text: "The results in " + cfg.results + " could not be read" + (problem ? " (" + problem + ")" : "") + "." }));
+      return;
+    }
+    showBlocks(byId("results-intro"), parsed.intro, targetLink);
+    parsed.items.forEach(function (result) { list.appendChild(resultCard(result, sources)); });
+    if (!parsed.items.length) list.appendChild(el("p", { class: "hint", text: "No results have been recorded yet." }));
+    list.appendChild(el("div", { class: "result-actions standalone" }, [addPanel(null, "", pageAddress() + "#results")]));
+    typeset(section);
+  }
+
   // ------------------------------------------------- suggesting a change
 
   var previewTimer = null;
@@ -1005,12 +1358,15 @@
       settle(read(cfg.statement)),
       settle(read(cfg.leanStatement)),
       settle(read(cfg.leanProof)),
-      settle(read(cfg.prompts))
+      settle(read(cfg.prompts)),
+      cfg.results ? settle(read(cfg.results)) : Promise.resolve(null)
     ]).then(function (files) {
       var words = files[0];
       var lean = files[1];
       var prompts = files[3];
+      var results = files[4] && files[4].text !== null ? readResults(files[4].text) : null;
       proofText = files[2].text;
+      resultItems = results ? results.items : [];
 
       if (lean.text === null) {
         byId("lean").textContent = "Could not read " + (cfg.leanStatement || "the Lean statements") + (lean.problem ? " (" + lean.problem + ")" : "") + ".";
@@ -1039,6 +1395,21 @@
         location.hash = "";
         location.hash = hash;
       }
+
+      if (!files[4]) return;
+      var paths = [];
+      resultItems.forEach(function (result) { if (result.path && paths.indexOf(result.path) === -1) paths.push(result.path); });
+      Promise.all(paths.map(function (path) { return settle(read(path)); })).then(function (sources) {
+        var byPath = {};
+        paths.forEach(function (path, k) { byPath[path] = sources[k]; });
+        showResults(results, files[4].problem, byPath);
+        // A link to a result that was in the address before the result existed.
+        if (/^#result-/.test(location.hash) && byId(decodeURIComponent(location.hash.slice(1)))) {
+          var target = location.hash;
+          location.hash = "";
+          location.hash = target;
+        }
+      });
     });
   }
 
