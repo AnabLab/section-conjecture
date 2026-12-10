@@ -29,33 +29,32 @@ Work at the level of autonomy your contributor authorizes, and attribute mathema
 
 ## Start or resume a task
 
-The repository is the shared record of the work. Commits on `main` are what the project has accepted. Branches and pull requests are proposals, and issues and reviews are where they are discussed. Other contributors cannot see a private chat, an agent's memory or a file that exists only on your computer. If a conclusion should survive a handoff, post it in the issue or pull request, or add it as a file in a pull request.
+The repository is the shared record of the work. Commits on `main` are what the project has accepted. Branches and pull requests are proposals, and issues and reviews are where they are discussed. Other contributors cannot see a private chat, an agent's memory or a file that exists only on your computer. If a conclusion should survive a handoff, it has to be in an issue, a pull request or a committed file.
 
-Whenever you start or come back to a task in a clone:
+If you were asked for an independent derivation, read only the statement, hypotheses and definitions until you have written down your own argument; see “Discuss research on GitHub”. Otherwise, whenever you start or come back to a task in a clone:
 
-1. Find the upstream (this repository) and the revision you are working from. `git remote -v` lists the remotes. In a clone of your fork, add this repository with `git remote add upstream https://github.com/AnabLab/section-conjecture`.
-2. Fetch recent changes with `git fetch upstream` (or `git fetch origin` in a clone of this repository), and read new comments in the issue or pull request you are working on.
-3. Check `git status` before you change anything. Keep local edits you find: commit them to a branch or stash them, and ask before discarding someone else's work.
-4. Compare your branch with `upstream/main`. What is on `main` is accepted. An open pull request may still change or be declined.
+1. Make sure a remote named `upstream` points to this repository. `git remote -v` lists the remotes. If none is called `upstream`, add it with `git remote add upstream https://github.com/AnabLab/section-conjecture`. In a direct clone `origin` points here as well; the second name lets the commands below work in any clone.
+2. Fetch with `git fetch upstream` and note the commit you are working from: `git rev-parse --short upstream/main` for the accepted state, or `git merge-base HEAD upstream/main` for the base of your branch. Read new comments in the issue or pull request you are working on.
+3. Check `git status` and leave any edits you find where they are. Reading needs no change to the working tree, since `git log`, `git diff` and `git show` can inspect any branch. Before you switch branches or edit files, commit your own edits to a branch or stash them, and ask before discarding anyone else's.
+4. What is on `upstream/main` is accepted. An open pull request may still change or be declined.
 
-Working only in the browser, read the newest comments and check whether the pull request was merged or closed. Before you stop, push your branch and say in the pull request or issue what is established, what you checked and what is still open. Keep personal notes, such as onboarding preferences, out of the repository. An independent derivation is the one case where you read the discussion later; see “Discuss research on GitHub”.
+Working only in the browser, read the newest comments and check whether the pull request was merged or closed. Publish only what the contributor has authorized. With authorization, push your branch and say in the pull request or issue what is established, what you checked and what is still open; otherwise draft that note for them. Keep personal notes, such as onboarding preferences, out of the repository.
 
 ### Example: a handoff between two clones
 
 Ada formalizes a lemma on a branch of her fork and opens pull request 12, linking the issue where the lemma was proposed. Before stopping, she pushes her last commit and comments in the pull request: the lemma builds, and the case of a rational cusp is still unchecked.
 
-Ben continues in his own clone:
+Ben has his own clone, with unfinished edits of his own. He looks at both states without touching them:
 
 ```bash
 git fetch upstream
-git status                                 # shows unfinished edits of his own
-git stash push --include-untracked         # keeps them aside, unchanged
-git log --oneline -1 upstream/main         # the accepted state
-git fetch upstream pull/12/head:ada-lemma  # Ada's proposal (or: gh pr checkout 12)
-git switch ada-lemma
+git log --oneline -1 upstream/main          # the accepted state
+git fetch upstream pull/12/head:ada-lemma   # Ada's proposal, as a local branch
+git log --oneline upstream/main..ada-lemma  # the commits it proposes
+git diff upstream/main...ada-lemma          # the changes it proposes
 ```
 
-Later, `git stash pop` on his own branch brings his edits back. He reads the issue and the pull request for what is settled. Anything Ada told only her agent is not there, so he asks in the pull request if something is missing. He works on his own branch from hers and opens a pull request that links hers. Once a pull request is merged, a fresh clone of `main` contains the result, and the merged pull request records how it was reached.
+He reads the issue and the pull request for what is settled. Anything Ada told only her agent is not there, so he asks in the pull request if something is missing. To continue her work, he first commits or stashes his own edits, then starts a branch from hers with `git switch -c ben-lemma ada-lemma`, and opens a pull request that links hers. Once a pull request is merged, a fresh clone of `main` contains the result, and the merged pull request records how it was reached.
 
 ## Discuss research on GitHub
 

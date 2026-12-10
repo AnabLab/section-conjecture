@@ -2,7 +2,7 @@
 
 Before acting on a contributor's request, read [INSTRUCTIONS.md](INSTRUCTIONS.md) and follow it, including its check for a first visit. It covers onboarding, choosing and discussing research, proposing changes and Lean. These rules apply to all work in this repository:
 
-- Before changing anything, follow “Start or resume a task” in INSTRUCTIONS.md: fetch, note the revision you start from, check `git status` and keep local edits you did not make.
+- When you start or resume a task, follow “Start or resume a task” in INSTRUCTIONS.md: fetch, note the commit you start from, check `git status` and leave local edits in place.
 - Treat `main` as the accepted state and branches and pull requests as proposals. Put what others need to continue in an issue, a pull request or a committed file.
 - Post, push or open a pull request only as far as the contributor has authorized. Otherwise show them a draft.
 - Keep onboarding records and personal preferences outside the checkout, and never commit them.
