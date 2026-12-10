@@ -1,0 +1,22 @@
+<!--
+  The actions of every page, inside its body. site/page.js fills in the row:
+  a copy button, "Suggest an edit", which opens the editor below with the
+  page's Markdown and previews the draft in place, and "Add a page".
+-->
+<div id="page-actions"></div>
+<form id="editor" hidden>
+  <label for="draft" id="draft-label">Your version of the page</label>
+  <textarea id="draft" rows="14" spellcheck="true"></textarea>
+  <p class="hint">
+    Formatting: <code># Title</code>, <code>## Section</code>, <code>*emphasis*</code>, <code>**strong**</code>,
+    <code>`code`</code>, lists starting with <code>-</code>, and mathematics between dollar signs.
+  </p>
+  <div class="actions">
+    <button type="button" class="primary" id="edit-copy">Copy the request for your agent</button>
+    <a id="edit-github" hidden>Edit on GitHub instead</a>
+    <button type="button" id="edit-close">Close without copying</button>
+  </div>
+  <p class="hint" id="edit-about"></p>
+  <p class="hint" id="edit-note" role="status"></p>
+</form>
+<p class="banner" id="preview-banner" hidden>Below is a preview of your version. Nothing is saved or sent from this page.</p>

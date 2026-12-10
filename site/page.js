@@ -1,8 +1,11 @@
 /*
- * The project page.
+ * The pages of the project site.
  *
- * Verso supplies the published declaration blocks. The source files also
- * support a plain local preview and the editable statement and prompts.
+ * The build (site/Render.lean) writes every page as static HTML, with the
+ * Lean declarations rendered by Verso. This script adds what needs the
+ * reader's browser: statuses read from the Lean files, copy buttons for the
+ * requests, and the actions of each page: a link to copy, an editor for the
+ * page's Markdown with a preview in place, and a way to add a page.
  */
 (function () {
   "use strict";
@@ -16,7 +19,14 @@
     leanProof: root.dataset.leanProof || "",
     openLabel: root.dataset.openLabel || "Statement only",
     prompts: root.dataset.prompts || "PROMPTS.md",
-    results: root.dataset.results || "",
+    pages: root.dataset.pages || "pages.toml",
+    // Set by the build for each page: the way back to the site root, the
+    // page's kind, path, source file and title.
+    rootPath: root.dataset.root || "",
+    kind: root.dataset.kind || "",
+    path: root.dataset.path || "",
+    source: root.dataset.source || "",
+    title: root.dataset.title || "",
     repository: root.dataset.repository || "",
     branch: root.dataset.branch || "main",
     workflow: root.dataset.workflow || ""
@@ -32,6 +42,10 @@
   };
 
   var STANDARD_AXIOMS = ["propext", "Classical.choice", "Quot.sound"];
+
+  // The site's pages and moved addresses, recorded by the build.
+  var site = {};
+  try { site = JSON.parse(root.dataset.site || "{}") || {}; } catch (problem) { site = {}; }
 
   // ---------------------------------------------------------------- helpers
 
@@ -63,7 +77,8 @@
     if (/^[\w.-]+\/[\w.-]+$/.test(cfg.repository)) return cfg.repository;
     var host = location.hostname.match(/^([\w-]+)\.github\.io$/i);
     if (!host) return "";
-    var first = location.pathname.split("/")[1] || "";
+    // The first folder of the site root, not of this page: pages can be nested.
+    var first = new URL(cfg.rootPath || "./", location.href).pathname.split("/")[1] || "";
     var isFile = /\.html?$/i.test(first);
     return host[1] + "/" + (first && !isFile ? first : host[1] + ".github.io");
   }
@@ -78,11 +93,11 @@
 
   // Where a file of the repository can be read: on GitHub when the repository
   // is known, otherwise the file itself.
-  function fileLink(path) { return repository ? onGitHub("blob", path) : path; }
+  function fileLink(path) { return repository ? onGitHub("blob", path) : cfg.rootPath + path; }
 
   function read(path) {
     if (!path) return Promise.reject(new Error("no file named"));
-    return fetch(path, { cache: "no-cache" }).then(function (response) {
+    return fetch(cfg.rootPath + path, { cache: "no-cache" }).then(function (response) {
       if (!response.ok) throw new Error(String(response.status));
       return response.text();
     }).then(function (text) { return text.replace(/\r\n?/g, "\n"); });
@@ -202,11 +217,33 @@
     return m ? m[1] : "";
   }
 
+  // A relative link in a page's Markdown, read from the folder of the page's
+  // file as GitHub reads it, as a path from the repository root.
+  function fromSource(address) {
+    if (!address || /^([a-z][\w+.-]*:|#|\/\/)/i.test(address)) return address;
+    var cut = address.indexOf("#");
+    var hash = cut === -1 ? "" : address.slice(cut);
+    var parts = address.charAt(0) === "/" ? [] : cfg.source.split("/").slice(0, -1);
+    var steps = (cut === -1 ? address : address.slice(0, cut)).split("/");
+    for (var k = 0; k < steps.length; k++) {
+      if (steps[k] === "..") {
+        if (!parts.length) return address;
+        parts.pop();
+      } else if (steps[k] && steps[k] !== ".") {
+        parts.push(steps[k]);
+      }
+    }
+    return parts.join("/") + hash;
+  }
+
   // A relative link to a file of the repository opens that file on GitHub
   // when the repository is known. Other addresses go through safeLink.
   function resolveLink(address) {
+    address = fromSource(address);
     var path = repositoryPath(address);
-    if (repository && path) return fileLink(path) + address.slice(path.length);
+    var page = path ? (Array.isArray(site.pages) ? site.pages : []).filter(function (p) { return p.source === path; })[0] : null;
+    if (page) return cfg.rootPath + (page.path ? page.path + "/" : "") + address.slice(path.length);
+    if (path) return fileLink(path) + address.slice(path.length);
     return safeLink(address);
   }
 
@@ -358,7 +395,7 @@
     loadKatex().then(function (katex) {
       Array.prototype.forEach.call(container.querySelectorAll(".math:not(.done)"), function (node) {
         try {
-          katex.render(node.dataset.tex, node, {
+          katex.render(node.dataset.tex || node.textContent, node, {
             displayMode: node.classList.contains("display"),
             throwOnError: false
           });
@@ -669,13 +706,11 @@
     return item ? "#lean-" + item.line : null;
   }
 
-  // The target cards on the page, so that results can link to them.
-  var targetAnchors = [];
-
-  function targetLink(name) {
-    var anchor = targetAnchors.filter(function (a) { return a.written === name || (a.item && names(name, a.item)); })[0];
-    return anchor ? "#" + anchor.id : leanLink(name);
-  }
+  // The pages that mention each target, as the build listed them on its card.
+  var relatedLinks = {};
+  Array.prototype.forEach.call(root.querySelectorAll("p.related[data-marker]"), function (line) {
+    relatedLinks[line.dataset.marker] = line;
+  });
 
   // A section of the statement that is not a target. Sections after the first
   // target are folded away so that the targets stay close together.
@@ -684,9 +719,16 @@
     showBlocks(body, section.blocks, leanLink);
     var title = el(folded ? "summary" : "h3");
     inline(title, section.title, null);
-    if (folded) return el("details", { class: "fold" }, [title, body]);
+    var id = githubSlug(title.textContent);
+    if (folded) return el("details", { class: "fold", id: id }, [title, body]);
     body.insertBefore(title, body.firstChild);
+    body.id = id;
     return body;
+  }
+
+  // The id GitHub gives a heading.
+  function githubSlug(text) {
+    return text.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").replace(/ /g, "-");
   }
 
   // Keep Verso's actual DOM nodes and their hover handlers across statement previews.
@@ -735,7 +777,6 @@
       lean.appendChild(rendered || plainLean(leanExcerpt(leanText, item)));
     }
 
-    targetAnchors.push({ written: written, item: item, id: id });
     var card = el("article", { class: "target", id: id }, [
       el("header", { class: "target-head" }, [title, chip(status)]),
       el("div", { class: "pair" }, [
@@ -758,19 +799,7 @@
       }
       basis.appendChild(evidence);
     }
-    var related = resultItems.filter(function (result) {
-      return result.mentions.some(function (name) { return name === written || (item && names(name, item)); });
-    });
-    if (related.length) {
-      var line = el("p", { class: "related" }, ["Related results: "]);
-      related.forEach(function (result, k) {
-        if (k) line.appendChild(document.createTextNode(", "));
-        var link = el("a", { href: "#" + result.id });
-        inline(link, result.title, null);
-        line.appendChild(link);
-      });
-      basis.appendChild(line);
-    }
+    if (relatedLinks[written]) basis.appendChild(relatedLinks[written].cloneNode(true));
     card.appendChild(basis);
 
     var entry = el("a", { href: "#" + id });
@@ -803,7 +832,6 @@
     var holder = byId("targets");
     clear(holder);
     clear(byId("summary"));
-    targetAnchors = [];
     var targets = 0;
     sections.forEach(function (section) {
       var first = section.blocks[0];
@@ -912,7 +940,8 @@
       var shown = filled.split(NEW_TEXT).join("[your new text]");
       var button = el("button", { type: "button", text: edits ? "Write the new text" : "Copy" });
       button.addEventListener("click", function () {
-        if (edits) openEditor();
+        if (edits && cfg.kind === "statement") openEditor();
+        else if (edits && pageOfKind("statement")) location.href = pageUrl(pageOfKind("statement")) + "#edit";
         else copyText(filled, button, "Copied the request \u201c" + request.title + "\u201d.");
       });
       var pre = el("pre", { class: "prompt-text" });
@@ -930,88 +959,14 @@
     });
   }
 
-  // ------------------------------------------------------------- results
+  // ---------------------------------------------------------- the pages
 
-  // RESULTS.md: each "## Title" is one result contributed along the way, such
-  // as a lemma, an example, an argument or an observation. Its words say what
-  // it is and how far it has been checked, with links to any supporting files.
-  // The page shows the words as written and gives the results no status.
-  var resultItems = [];
+  // Every page of the site, from pages.toml, as the build recorded it.
+  var sitePages = Array.isArray(site.pages) ? site.pages : [];
 
-  // The first and last line of each "## " section of a Markdown file.
-  function sectionLines(text) {
-    var lines = text.split("\n");
-    var out = [];
-    var fence = "";
-    lines.forEach(function (line, k) {
-      var mark = line.match(/^\s{0,3}(`{3,}|~{3,})/);
-      if (mark) {
-        if (!fence) fence = mark[1].charAt(0);
-        else if (mark[1].charAt(0) === fence) fence = "";
-      } else if (!fence && /^\s{0,3}##\s/.test(line)) {
-        if (out.length) out[out.length - 1].to = k;
-        out.push({ from: k + 1, to: lines.length });
-      }
-    });
-    out.forEach(function (range) {
-      while (range.to > range.from && !lines[range.to - 1].trim()) range.to--;
-    });
-    return out;
-  }
+  function pageUrl(page) { return cfg.rootPath + (page.path ? page.path + "/" : ""); }
 
-  // A stable id for a result, made from its title.
-  function resultId(title, used) {
-    var base = title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
-      .replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "") || "result";
-    var id = "result-" + base;
-    for (var n = 2; used[id]; n++) id = "result-" + base + "-" + n;
-    used[id] = true;
-    return id;
-  }
-
-  function readResults(text) {
-    var intro = [];
-    var items = [];
-    parseBlocks(text).forEach(function (block, k) {
-      if (k === 0 && block.type === "heading" && block.level === 1) return;
-      if (block.type === "heading" && block.level === 2) items.push({ title: block.text, blocks: [] });
-      else (items.length ? items[items.length - 1].blocks : intro).push(block);
-    });
-    var ranges = sectionLines(text);
-    var used = {};
-    items.forEach(function (result, k) {
-      result.lines = ranges[k] || null;
-      result.id = resultId(result.title, used);
-      // Names in `code`, which link to the targets they name, and the files
-      // of the repository that the words link to, apart from the page's own.
-      result.mentions = [];
-      result.files = [];
-      result.blocks.forEach(function (block) {
-        if (block.type === "code" || block.type === "math" || block.type === "rule") return;
-        (block.type === "list" ? block.items : [block.text || ""]).forEach(function (t) {
-          (t.match(/`[^`\n]+`/g) || []).forEach(function (code) { result.mentions.push(code.slice(1, -1).trim()); });
-          (t.match(/\]\([^)\s]+\)/g) || []).forEach(function (link) {
-            var path = repositoryPath(link.slice(2, -1));
-            var own = [cfg.results, cfg.statement, cfg.leanStatement, cfg.leanProof, cfg.prompts].indexOf(path) !== -1;
-            if (path && !own && result.files.indexOf(path) === -1) result.files.push(path);
-          });
-        });
-      });
-    });
-    return { intro: intro, items: items };
-  }
-
-  // A link to some lines of a file: on GitHub when possible, else the file.
-  function linesLink(path, from, to) {
-    if (!repository) return path;
-    return onGitHub("blob", path) + (/\.md$/i.test(path) ? "?plain=1" : "") + "#L" + from + (to && to !== from ? "-L" + to : "");
-  }
-
-  // Where a result's words are, as "RESULTS.md, lines 9\u201313".
-  function whereWords(result) {
-    var r = result.lines;
-    return cfg.results + (!r ? "" : r.from === r.to ? ", line " + r.from : ", lines " + r.from + "\u2013" + r.to);
-  }
+  function pageOfKind(kind) { return sitePages.filter(function (page) { return page.kind === kind; })[0] || null; }
 
   // The address of this page, without any query or fragment, for links that
   // are copied or sent elsewhere.
@@ -1020,11 +975,6 @@
   function leanFolder() {
     var parts = cfg.leanStatement.split("/");
     return parts.length > 1 ? parts.slice(0, -1).join("/") + "/" : "the project's Lean folder";
-  }
-
-  // "a", "a and b", "a, b and c".
-  function listed(words) {
-    return words.length < 2 ? words.join("") : words.slice(0, -1).join(", ") + " and " + words[words.length - 1];
   }
 
   // A request for an agent, shown with its parts in [square brackets] marked,
@@ -1047,174 +997,237 @@
     return repositoryUrl + "/issues/new?title=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(body);
   }
 
-  function editPanel(result, plain, address) {
-    var where = whereWords(result);
-    var panel = el("details", { class: "action" }, [el("summary", { text: "Suggest an edit" })]);
-    var about = el("p", {}, ["The words are in "]);
-    about.appendChild(el("a", { href: result.lines ? linesLink(cfg.results, result.lines.from, result.lines.to) : fileLink(cfg.results), text: where }));
-    result.files.forEach(function (path, k) {
-      about.appendChild(document.createTextNode(k === 0 ? ", and they link to " : k === result.files.length - 1 ? " and " : ", "));
-      about.appendChild(el("a", { href: fileLink(path), text: path }));
-    });
-    about.appendChild(document.createTextNode("."));
-    panel.appendChild(about);
-    if (repository) {
-      panel.appendChild(linkRow([["Edit " + cfg.results + " on GitHub", onGitHub("edit", cfg.results)]]
-        .concat(result.files.map(function (path) { return ["Edit " + path + " on GitHub", onGitHub("edit", path)]; }))
-        .concat([["Discuss it in a new issue", newIssue("About \u201c" + plain + "\u201d", "About the result \u201c" + plain + "\u201d (" + address + "):\n\n")]])));
-      panel.appendChild(el("p", { class: "hint", text: "GitHub asks you to sign in. Nothing is published until you open the pull request or the issue." }));
-    }
-    panel.appendChild(el("p", { text: "Or give this request to your AI agent, with your change in place of the part in square brackets:" }));
-    panel.appendChild(requestBox(
-      "In " + (repositoryUrl || "[address of this repository]") + ", read INSTRUCTIONS.md and follow it.\n\n" +
-      "I want to change the result \u201c" + plain + "\u201d (" + address + "). Its words are in " + where +
-      (result.files.length ? ", and they link to " + listed(result.files) : "") + ".\n\n" +
-      "The change: [describe the change].\n\n" +
-      "Make the change on a new branch, and run lake build if it touches a Lean file. Show me the pull request text before you open it.",
-      "Copied the request to change \u201c" + plain + "\u201d."));
-    return panel;
+  // A new page goes in a section: this page's own if it has one, otherwise the
+  // section this page is in. From the home page, a new top-level page.
+  function addSection() {
+    var hasChildren = sitePages.some(function (page) { return page.path.indexOf(cfg.path + "/") === 0; });
+    var path = !cfg.path || hasChildren ? cfg.path : cfg.path.split("/").slice(0, -1).join("/");
+    var section = sitePages.filter(function (page) { return page.path === path; })[0];
+    return { path: path, title: path && section ? section.title : "" };
   }
 
-  // Where a new result goes, and how to propose one. `result` is the result it
-  // relates to, or null for a new result of any kind.
-  function addPanel(result, plain, address) {
-    var panel = el("details", { class: "action" }, [el("summary", { text: result ? "Add a related result" : "Add a result" })]);
+  function addLabel(section) {
+    return section.path ? "Add a page to \u201c" + section.title + "\u201d" : "Add a page";
+  }
+
+  function addPanel(address, section) {
+    var folder = "pages/" + (section.path ? section.path + "/" : "");
+    var where = section.path
+      ? "in the section \u201c" + section.title + "\u201d, with a path that starts with \u201c" + section.path + "/\u201d"
+      : "as a top-level page, with a path without \u201c/\u201d";
+    var panel = el("div", { class: "action-panel", id: "add-panel", hidden: "" });
     panel.appendChild(el("p", { text:
-      "Write it as a new section of " + cfg.results + (result ? ", after this one" : "") +
-      ": a title, then in words what it is and how far it has been checked, with links to any supporting files. " +
+      "A page is a Markdown file, such as one in " + folder + ", listed in " + cfg.pages + " " + where +
+      ". Say in words what the page is about and how far it has been checked, and link any supporting files. " +
       "Words alone are enough. A Lean file goes in " + leanFolder() +
       ", where every build compiles it and checks status lines at its end, like those in " + cfg.leanProof + "." }));
     if (repository) {
       panel.appendChild(linkRow([
-        ["Open an issue about it", newIssue(result ? "Related to \u201c" + plain + "\u201d" : "A new result",
-          result ? "A result related to \u201c" + plain + "\u201d (" + address + "):\n\n" : "")],
-        ["Add a section to " + cfg.results + " on GitHub", onGitHub("edit", cfg.results)]
+        ["Open an issue about it", newIssue(section.path ? "A page for \u201c" + section.title + "\u201d" : "A new page",
+          (section.path ? "A page for \u201c" + section.title + "\u201d" : "A new page") + " (from " + address + "):\n\n")],
+        ["Edit " + cfg.pages + " on GitHub", onGitHub("edit", cfg.pages)]
       ]));
     }
-    panel.appendChild(el("p", { text: "Or give this request to your AI agent, with the result in place of the part in square brackets:" }));
+    panel.appendChild(el("p", { text: "Or give this request to your AI agent, with the page's subject in place of the part in square brackets:" }));
     panel.appendChild(requestBox(
       "In " + (repositoryUrl || "[address of this repository]") + ", read INSTRUCTIONS.md and follow it.\n\n" +
-      "I want to add a result" + (result ? " related to \u201c" + plain + "\u201d (" + address + ")" : "") +
-      ": [the result, example, argument or observation, and how far it has been checked].\n\n" +
-      "Write it as a new section of " + cfg.results + (result ? " after \u201c" + plain + "\u201d" : "") +
-      ", in words, with links to any supporting files. If it includes Lean, put that in a new file in " + leanFolder() +
-      ", ending with status lines in the form used in " + cfg.leanProof + ", and run lake build. Show me the pull request text before you open it.",
-      result ? "Copied the request to add a result related to \u201c" + plain + "\u201d." : "Copied the request to add a result."));
+      "I want to add a page" + (section.path ? " to \u201c" + section.title + "\u201d" : "") + " on the project site (" + address +
+      "): [what the page should say, and how far it has been checked].\n\n" +
+      "Write it in words in a new Markdown file in " + folder + ", with links to any supporting files, and list it in " + cfg.pages + " " + where +
+      ". If it includes Lean, put that in a new file in " + leanFolder() + ", ending with status lines in the form used in " + cfg.leanProof +
+      ", and run lake build. Show me the pull request text before you open it.",
+      "Copied the request to add a page."));
     return panel;
   }
 
-  function resultCard(result) {
-    var title = el("h3");
-    inline(title, result.title, null);
-    var plain = title.textContent;
-    var address = pageAddress() + "#" + result.id;
-    var head = el("header", { class: "target-head" }, [title]);
-    if (result.lines) {
-      head.appendChild(el("a", { class: "path", href: linesLink(cfg.results, result.lines.from, result.lines.to), text: whereWords(result) }));
-    }
-
-    var words = el("div", { class: "prose" });
-    showBlocks(words, result.blocks, targetLink);
-    if (!result.blocks.length) words.appendChild(el("p", { class: "hint", text: "Nothing is written about this result yet." }));
-
-    var copy = el("button", { type: "button", text: "Copy a link to this result" });
-    copy.addEventListener("click", function () { copyText(address, copy, "Copied the link to \u201c" + plain + "\u201d."); });
-    var card = el("article", { class: "target result", id: result.id }, [
-      head,
-      el("div", { class: "side" }, [words]),
-      el("div", { class: "result-actions" }, [
-        el("div", { class: "actions" }, [copy]),
-        editPanel(result, plain, address),
-        addPanel(result, plain, address)
-      ])
-    ]);
-
-    var entry = el("a", { href: "#" + result.id });
-    inline(entry, result.title, null);
-    byId("result-summary").appendChild(el("li", {}, [el("span", { class: "summary-kind", text: "Result" }), entry]));
-    return card;
+  // Links to repository files that the build could not point at GitHub, such
+  // as in a local preview, open there instead of downloading from the site.
+  function fileLinksToGitHub(container) {
+    if (!repository || !container) return;
+    var base = new URL(cfg.rootPath || "./", location.href);
+    Array.prototype.forEach.call(container.querySelectorAll("a[href]"), function (a) {
+      var href = a.getAttribute("href");
+      if (/^([a-z][\w+.-]*:|#|\/\/)/i.test(href)) return;
+      var url = new URL(href, location.href);
+      if (url.origin !== base.origin || url.pathname.indexOf(base.pathname) !== 0) return;
+      var path = decodeURIComponent(url.pathname.slice(base.pathname.length));
+      if (!path || /\/$/.test(path) || /(^|\/)index\.html$/.test(path)) return;
+      a.href = onGitHub("blob", path) + url.hash;
+    });
   }
 
-  function showResults(parsed, problem) {
-    var section = byId("results");
-    section.hidden = false;
-    byId("results-link").textContent = cfg.results;
-    byId("results-link").href = fileLink(cfg.results);
-    var list = byId("result-list");
-    clear(list);
-    clear(byId("result-summary"));
-    if (!parsed) {
-      list.appendChild(el("p", { class: "notice", text: "The results in " + cfg.results + " could not be read" + (problem ? " (" + problem + ")" : "") + "." }));
-      return;
-    }
-    showBlocks(byId("results-intro"), parsed.intro, targetLink);
-    parsed.items.forEach(function (result) { list.appendChild(resultCard(result)); });
-    if (!parsed.items.length) list.appendChild(el("p", { class: "hint", text: "No results have been recorded yet." }));
-    list.appendChild(el("div", { class: "result-actions standalone" }, [addPanel(null, "", pageAddress() + "#results")]));
-    typeset(section);
+  // The row of actions under the title of every page: a link to copy, the
+  // editor for the page's Markdown, and the way to add a page beside it.
+  function showPageActions() {
+    var holder = byId("page-actions");
+    if (!holder) return;
+    var title = cfg.title || document.title;
+    var address = pageAddress();
+    var copy = el("button", { type: "button", text: "Copy a link" });
+    copy.addEventListener("click", function () { copyText(address, copy, "Copied the link to \u201c" + title + "\u201d."); });
+    var edit = el("button", { type: "button", id: "edit-open", "aria-controls": "editor", "aria-expanded": "false", text: "Suggest an edit" });
+    edit.addEventListener("click", openEditor);
+    var section = addSection();
+    var panel = addPanel(address, section);
+    var add = el("button", { type: "button", "aria-controls": "add-panel", "aria-expanded": "false", text: addLabel(section) });
+    add.addEventListener("click", function () {
+      panel.hidden = !panel.hidden;
+      add.setAttribute("aria-expanded", String(!panel.hidden));
+    });
+    holder.className = "page-actions";
+    holder.appendChild(el("div", { class: "actions" }, [copy, edit, add]));
+    holder.appendChild(panel);
+    fileLinksToGitHub(root);
+  }
+
+  // The home page answers for addresses of the old one-page site, listed as
+  // aliases in pages.toml: "#result-..." leads to that result's page, and
+  // "#target-*" to the same anchor on the statement page.
+  function forwardOldLink() {
+    var hash = location.hash;
+    var moved = site.moved || {};
+    if (cfg.path || !hash || byId(decodeURIComponent(hash.slice(1)))) return false;
+    var to = null;
+    Object.keys(moved).forEach(function (key) {
+      if (to !== null) return;
+      if (key === hash) to = cfg.rootPath + moved[key];
+      else if (key.slice(-1) === "*" && hash.indexOf(key.slice(0, -1)) === 0) to = cfg.rootPath + moved[key] + hash;
+    });
+    if (to === null) return false;
+    location.replace(to);
+    return true;
   }
 
   // ------------------------------------------------- suggesting a change
 
   var previewTimer = null;
+  var promptsText = null;
+  var pageText = null;
+  var pageNodes = null;
+
+  // The Markdown of this page, as the editor starts from it.
+  function editableText() {
+    if (cfg.kind === "statement") return Promise.resolve(statementText);
+    if (cfg.kind === "prompts") return Promise.resolve(promptsText);
+    if (pageText !== null) return Promise.resolve(pageText);
+    return settle(read(cfg.source)).then(function (file) { pageText = file.text; return pageText; });
+  }
+
+  // Shows a draft in place of the page, or the page itself again.
+  function preview(text) {
+    if (cfg.kind === "statement") { showStatement(text === null ? statementText : text); return; }
+    if (cfg.kind === "prompts") { showRequests(text === null ? promptsText : text, ""); return; }
+    var heading = byId("title");
+    var body = byId("page-text");
+    if (!pageNodes) pageNodes = { heading: Array.from(heading.childNodes), body: Array.from(body.childNodes) };
+    if (text === null) {
+      clear(heading);
+      clear(body);
+      pageNodes.heading.forEach(function (node) { heading.appendChild(node); });
+      pageNodes.body.forEach(function (node) { body.appendChild(node); });
+      return;
+    }
+    var blocks = parseBlocks(text);
+    if (blocks.length && blocks[0].type === "heading" && blocks[0].level === 1) {
+      clear(heading);
+      inline(heading, blocks.shift().text, null);
+    }
+    showBlocks(body, blocks, null);
+    typeset(body);
+  }
 
   function openEditor() {
-    if (statementText === null) return;
     var editor = byId("editor");
+    if (!editor) return;
     var draft = byId("draft");
-    if (editor.hidden) {
-      draft.value = statementText;
-      editor.hidden = false;
-      byId("preview-banner").hidden = false;
-      byId("edit-open").hidden = true;
-      byId("edit-note").textContent = "";
-    }
-    editor.scrollIntoView({ block: "nearest" });
-    draft.focus();
+    if (!editor.hidden) { draft.focus(); return; }
+    editableText().then(function (text) {
+      if (text === null) {
+        announce("Could not read " + cfg.source + ".");
+        return;
+      }
+      if (editor.hidden) {
+        draft.value = text;
+        editor.hidden = false;
+        byId("preview-banner").hidden = false;
+        byId("edit-note").textContent = "";
+        if (byId("edit-open")) byId("edit-open").setAttribute("aria-expanded", "true");
+      }
+      editor.scrollIntoView({ block: "nearest" });
+      draft.focus();
+    });
   }
 
   function closeEditor() {
     byId("editor").hidden = true;
     byId("preview-banner").hidden = true;
-    byId("edit-open").hidden = false;
-    showStatement(statementText);
-    byId("edit-open").focus();
+    preview(null);
+    var open = byId("edit-open");
+    if (open) {
+      open.setAttribute("aria-expanded", "false");
+      open.focus();
+    }
   }
 
   function copyEditRequest() {
-    var draft = byId("draft").value.replace(/\r\n?/g, "\n").replace(/\s+$/, "") + "\n";
-    var note = byId("edit-note");
-    if (draft === statementText.replace(/\s+$/, "") + "\n") {
-      note.textContent = "You have not changed the text yet.";
-      return;
-    }
-    var template = requests.filter(function (request) { return request.text.indexOf(NEW_TEXT) !== -1; })[0];
-    var text = template
-      ? fillIn(template.text).split(NEW_TEXT).join(draft.replace(/\n$/, ""))
-      : "In " + (repositoryUrl || "[address of this repository]") + ", read INSTRUCTIONS.md and follow it.\n\n" +
-        "I want " + cfg.statement + " to read exactly as written below. Tell me whether this changes the meaning of any target, then propose the change as a pull request.\n\n" +
-        "----------\n" + draft + "----------";
-    copyText(text, byId("edit-copy"), "Copied the request with your version of the statement.");
-    note.textContent = "Paste the request to your AI agent. It will tell you whether the meaning changes and propose the change as a pull request.";
+    editableText().then(function (original) {
+      var draft = byId("draft").value.replace(/\r\n?/g, "\n").replace(/\s+$/, "") + "\n";
+      var note = byId("edit-note");
+      if (draft === (original || "").replace(/\s+$/, "") + "\n") {
+        note.textContent = "You have not changed the text yet.";
+        return;
+      }
+      var opening = "In " + (repositoryUrl || "[address of this repository]") + ", read INSTRUCTIONS.md and follow it.\n\n";
+      var text;
+      if (cfg.kind === "statement") {
+        var template = requests.filter(function (request) { return request.text.indexOf(NEW_TEXT) !== -1; })[0];
+        text = template
+          ? fillIn(template.text).split(NEW_TEXT).join(draft.replace(/\n$/, ""))
+          : opening + "I want " + cfg.statement + " to read exactly as written below. Tell me whether this changes the meaning of any target, then propose the change as a pull request.\n\n" +
+            "----------\n" + draft + "----------";
+        note.textContent = "Paste the request to your AI agent. It will tell you whether the meaning changes and propose the change as a pull request.";
+      } else {
+        text = opening + "I want " + cfg.source + ", the page \u201c" + (cfg.title || document.title) + "\u201d (" + pageAddress() +
+          "), to read exactly as written below. Propose the change as a pull request, and show me its text before you open it.\n\n" +
+          "----------\n" + draft + "----------";
+        note.textContent = "Paste the request to your AI agent. It will propose the change as a pull request.";
+      }
+      copyText(text, byId("edit-copy"), "Copied the request with your version of " + cfg.source + ".");
+    });
   }
 
   function wireEditor() {
-    byId("edit-open").addEventListener("click", openEditor);
+    if (!byId("editor")) return;
+    byId("draft-label").textContent = cfg.kind === "statement" ? "Your version of the statement" : "Your version of " + cfg.source;
+    var about = byId("edit-about");
+    about.appendChild(document.createTextNode("This page is written in "));
+    about.appendChild(el("a", { href: fileLink(cfg.source), text: cfg.source }));
+    about.appendChild(document.createTextNode(". Its title and place on the site are in "));
+    about.appendChild(el("a", { href: fileLink(cfg.pages), text: cfg.pages }));
+    about.appendChild(document.createTextNode("."));
+    if (repository) {
+      about.appendChild(document.createTextNode(" To ask about it instead, "));
+      about.appendChild(el("a", { href: newIssue("About \u201c" + (cfg.title || document.title) + "\u201d",
+        "About the page \u201c" + (cfg.title || document.title) + "\u201d (" + pageAddress() + "):\n\n"), text: "open an issue" }));
+      about.appendChild(document.createTextNode("."));
+    }
     byId("edit-close").addEventListener("click", closeEditor);
     byId("edit-copy").addEventListener("click", copyEditRequest);
     byId("draft").addEventListener("input", function () {
       clearTimeout(previewTimer);
-      previewTimer = setTimeout(function () { showStatement(byId("draft").value); }, 250);
+      previewTimer = setTimeout(function () { preview(byId("draft").value); }, 250);
     });
   }
 
   // ------------------------------------------------------------- the page
 
   function showLinks() {
-    byId("words-link").textContent = cfg.statement;
-    byId("words-link").href = fileLink(cfg.statement);
-    byId("lean-link").textContent = cfg.leanStatement;
-    byId("lean-link").href = fileLink(cfg.leanStatement);
+    if (byId("words-link")) {
+      byId("words-link").textContent = cfg.statement;
+      byId("words-link").href = fileLink(cfg.statement);
+      byId("lean-link").textContent = cfg.leanStatement;
+      byId("lean-link").href = fileLink(cfg.leanStatement);
+    }
     if (!repository) return;
 
     var line = byId("repository-line");
@@ -1226,15 +1239,17 @@
     join.insertBefore(el("a", { href: repositoryUrl + "/issues", text: "Issues and research discussions" }), how);
     join.insertBefore(el("a", { href: repositoryUrl + "/issues/new", text: "Open an issue" }), how);
     join.insertBefore(el("a", { href: repositoryUrl + "/pulls", text: "Pull requests" }), how);
-    how.href = onGitHub("blob", how.getAttribute("href"));
+
+    // Repository files open on GitHub rather than as downloads from the site.
+    Array.prototype.forEach.call(root.querySelectorAll("a[data-file]"), function (a) {
+      a.href = onGitHub("blob", a.dataset.file);
+    });
 
     var edit = byId("edit-github");
-    edit.href = onGitHub("edit", cfg.statement);
-    edit.hidden = false;
-
-    Array.prototype.forEach.call(byId("footer-links").querySelectorAll("a"), function (a) {
-      a.href = onGitHub("blob", a.getAttribute("href"));
-    });
+    if (edit) {
+      edit.href = onGitHub("edit", cfg.source || cfg.statement);
+      edit.hidden = false;
+    }
   }
 
   function settle(promise) {
@@ -1244,40 +1259,57 @@
     );
   }
 
-  // A link to a line of the Lean statements opens the folded file first.
-  function openLeanFor(address) {
-    if (/^#lean-\d+$/.test(address)) byId("lean-full").open = true;
-  }
-
   function start() {
+    if (forwardOldLink()) return;
     showLinks();
-    wireEditor();
     document.addEventListener("click", function (event) {
-      var link = event.target.closest ? event.target.closest("a[href^='#lean-']") : null;
-      if (link) openLeanFor(link.getAttribute("href"));
+      var link = event.target.closest ? event.target.closest("a[href^='#']") : null;
+      if (link) openTarget(link.getAttribute("href"));
     });
 
     if (location.protocol === "file:") {
       var notice = byId("load-problem");
       notice.hidden = false;
-      notice.textContent = "This page was opened straight from the disk, and browsers do not let it read the project's files that way. In the project's folder, run \u201cpython3 -m http.server\u201d and open the address it prints.";
-      byId("edit-open").hidden = true;
+      notice.textContent = "This page was opened straight from the disk, and browsers do not let it read the project's files that way. Build the site with scripts/build-page and serve it as its README describes.";
       return;
     }
 
+    wireEditor();
+    showPageActions();
+    if (cfg.kind === "statement") showStatementPage();
+    else if (cfg.kind === "prompts") {
+      settle(read(cfg.prompts)).then(function (prompts) {
+        promptsText = prompts.text;
+        showRequests(prompts.text, prompts.problem);
+        if (location.hash === "#edit") openEditor();
+      });
+    } else {
+      typeset(root);
+      if (location.hash === "#edit") openEditor();
+    }
+    openTarget(location.hash);
+  }
+
+  // A folded section or the full Lean listing opens when a link leads into it.
+  function openTarget(address) {
+    if (!address || address.charAt(0) !== "#") return;
+    if (/^#lean-\d+$/.test(address) && byId("lean-full")) byId("lean-full").open = true;
+    var target = byId(decodeURIComponent(address.slice(1)));
+    if (target && target.tagName === "DETAILS") target.open = true;
+  }
+
+  function showStatementPage() {
     Promise.all([
       settle(read(cfg.statement)),
       settle(read(cfg.leanStatement)),
       settle(read(cfg.leanProof)),
-      settle(read(cfg.prompts)),
-      cfg.results ? settle(read(cfg.results)) : Promise.resolve(null)
+      settle(read(cfg.prompts))
     ]).then(function (files) {
       var words = files[0];
       var lean = files[1];
-      var prompts = files[3];
-      var results = files[4] && files[4].text !== null ? readResults(files[4].text) : null;
       proofText = files[2].text;
-      resultItems = results ? results.items : [];
+      // The editor fills its request into the matching request for agents.
+      if (files[3].text !== null) requests = readRequests(files[3].text);
 
       if (lean.text === null) {
         byId("lean").textContent = "Could not read " + (cfg.leanStatement || "the Lean statements") + (lean.problem ? " (" + lean.problem + ")" : "") + ".";
@@ -1290,30 +1322,20 @@
       if (words.text === null) {
         var problem = byId("load-problem");
         problem.hidden = false;
-        problem.textContent = "Could not read " + cfg.statement + (words.problem ? " (" + words.problem + ")" : "") + ".";
-        byId("edit-open").hidden = true;
-      } else {
-        statementText = words.text;
-        showStatement(statementText);
+        problem.textContent = "Could not read " + cfg.statement + (words.problem ? " (" + words.problem + ")" : "") + ". The statement below is as it was when the site was built.";
+        typeset(root);
+        return;
       }
+      statementText = words.text;
+      showStatement(statementText);
 
-      showRequests(prompts.text, prompts.problem);
-
-      // A link to a Lean line that was in the address before the lines existed.
-      if (/^#lean-\d+$/.test(location.hash)) {
-        var hash = location.hash;
-        openLeanFor(hash);
+      // Anchors that the statement had before the script rebuilt it.
+      var hash = location.hash;
+      if (hash === "#edit") openEditor();
+      else if (hash && byId(decodeURIComponent(hash.slice(1)))) {
+        openTarget(hash);
         location.hash = "";
         location.hash = hash;
-      }
-
-      if (!files[4]) return;
-      showResults(results, files[4].problem);
-      // A link to a result that was in the address before the result existed.
-      if (/^#result-/.test(location.hash) && byId(decodeURIComponent(location.hash.slice(1)))) {
-        var target = location.hash;
-        location.hash = "";
-        location.hash = target;
       }
     });
   }

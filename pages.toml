@@ -1,0 +1,48 @@
+# The pages of the project site, in the order of its menu. Change this file
+# in a pull request to add, rename, reorder or regroup pages; the layout in
+# index.html and site/ needs no change for that.
+#
+# Each [[page]] has:
+#   title    what the menu and links call the page
+#   path     its address on the site. "" is the home page. A path that
+#            extends another puts the page in that page's section:
+#            "results/structure-map" is listed on the page "results".
+#   source   the Markdown file it is written in. Links in it work as they do
+#            on GitHub, and a link to another page's file leads to that page.
+#   kind     "statement" for the page that shows each target beside its Lean
+#            statement (written in STATEMENT.md), or "prompts" for the
+#            requests for agents (PROMPTS.md). These two need no source.
+#   aliases  optional: earlier addresses that should lead here, such as
+#            "notes/old-name", or "#anchor" on the home page.
+
+title = "The section conjectures"
+
+[[page]]
+title = "Home"
+path = ""
+source = "pages/home.md"
+
+[[page]]
+title = "The conjectures"
+path = "conjectures"
+kind = "statement"
+# The site used to be a single page; its links to targets still work.
+aliases = ["#target-*", "#lean-*", "#statement-heading"]
+
+[[page]]
+title = "Results"
+path = "results"
+source = "RESULTS.md"
+aliases = ["#results"]
+
+[[page]]
+title = "The structure map of the étale quotient"
+path = "results/structure-map"
+source = "pages/results/structure-map.md"
+aliases = ["#result-restriction-to-the-constants-factors-through-the-etale-quotient"]
+
+[[page]]
+title = "Take part"
+path = "take-part"
+kind = "prompts"
+aliases = ["#prompts-heading"]
