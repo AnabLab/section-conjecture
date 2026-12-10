@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project statement</title>
+<link rel="stylesheet" href="site/page.css">
+</head>
+<body>
+
+<!--
+  The project page. There is no build step: site/page.js reads the files named
+  in the attributes below from this folder and displays them as they are.
+
+  data-statement       the statement in words. A "## Section" whose first line
+                       is  Lean: `Name`  is a target, shown beside that
+                       declaration from the Lean statements
+  data-lean-statement  the Lean file that states the targets
+  data-lean-proof      the Lean file that records proofs: for each target that
+                       has one, a theorem of exactly that type and its status lines
+  data-open-label      what to call a target that has no recorded proof
+  data-prompts         the requests offered under "Take part"
+  data-repository      owner/name on GitHub; leave empty on GitHub Pages, where
+                       the page works it out from its own address
+  data-branch          the branch that "view" and "edit" links point to
+  data-workflow        optional: the file name of a GitHub Actions workflow whose
+                       build badge the page should show
+-->
+<main id="project"
+      data-statement="STATEMENT.md"
+      data-lean-statement="Example/Statement.lean"
+      data-lean-proof="Example/Proof.lean"
+      data-open-label="Statement only"
+      data-prompts="PROMPTS.md"
+      data-repository=""
+      data-branch="main"
+      data-workflow="">
+
+  <header class="masthead">
+    <p class="kicker" id="repository-line"></p>
+    <h1 id="title">Project statement</h1>
+    <ul class="summary" id="summary"></ul>
+    <nav class="join" id="join" aria-label="Take part">
+      <a href="INSTRUCTIONS.md" id="join-how">How to take part</a>
+    </nav>
+  </header>
+
+  <noscript>
+    <p class="notice">
+      This page needs JavaScript to display the project's files. You can read them directly:
+      <a href="STATEMENT.md">the statement in words</a>,
+      <a href="Example/Statement.lean">the Lean statements</a>,
+      <a href="Example/Proof.lean">the recorded proofs and their status</a>,
+      <a href="PROMPTS.md">requests for an AI agent</a>.
+    </p>
+  </noscript>
+
+  <p class="notice" id="load-problem" hidden></p>
+
+  <section aria-labelledby="statement-heading">
+    <div class="section-head">
+      <h2 id="statement-heading">The statement</h2>
+      <a class="path" id="words-link" href="STATEMENT.md">STATEMENT.md</a>
+      <button type="button" id="edit-open">Suggest a change</button>
+    </div>
+    <p class="lede">
+      Each target is written twice: in words for people, and in Lean for the computer.
+      Lean checks proofs against the Lean version. Whether the two say the same thing is for people to judge.
+    </p>
+
+    <form id="editor" hidden>
+      <label for="draft">Your version of the statement</label>
+      <textarea id="draft" rows="14" spellcheck="true"></textarea>
+      <p class="hint">
+        Formatting: <code># Title</code>, <code>## Section</code>, <code>*emphasis*</code>, <code>**strong**</code>,
+        <code>`code`</code>, lists starting with <code>-</code>, and mathematics between dollar signs.
+      </p>
+      <div class="actions">
+        <button type="button" class="primary" id="edit-copy">Copy the request for your agent</button>
+        <a id="edit-github" hidden>Edit on GitHub instead</a>
+        <button type="button" id="edit-close">Close without copying</button>
+      </div>
+      <p class="hint" id="edit-note" role="status"></p>
+    </form>
+    <p class="banner" id="preview-banner" hidden>Below is a preview of your version. Nothing is saved or sent from this page.</p>
+
+    <div class="prose" id="intro"></div>
+    <div id="targets"></div>
+    <p class="hint" id="status-source" hidden></p>
+
+    <details class="fold" id="lean-full">
+      <summary>The Lean statements in full <a class="path" id="lean-link" href="Example/Statement.lean">Example/Statement.lean</a></summary>
+      <pre class="lean" id="lean" tabindex="0" aria-label="The Lean statements in full"></pre>
+    </details>
+  </section>
+
+  <section aria-labelledby="prompts-heading">
+    <h2 id="prompts-heading">Take part</h2>
+    <p class="lede" id="take-part">
+      Ideas, questions, objections, counterexamples and partial results are all welcome in the project's
+      issues and pull requests on GitHub. Write there yourself, or give one of these requests to your own
+      AI agent and fill in anything in [square brackets].
+    </p>
+    <div id="prompt-list"></div>
+  </section>
+
+  <footer class="colophon">
+    <p>
+      This page shows the repository's files as they are. It has no build step and stores nothing.
+    </p>
+    <p id="footer-links">
+      <a href="INSTRUCTIONS.md">How to take part</a>
+      <a href="AGENTS.md">Instructions for agents</a>
+    </p>
+  </footer>
+
+  <p class="visually-hidden" id="announce" role="status" aria-live="polite"></p>
+</main>
+
+<script src="site/page.js"></script>
+</body>
+</html>
