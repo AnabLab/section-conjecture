@@ -1,11 +1,8 @@
 /*
  * The project page.
  *
- * There is no build step and nothing to install. When the page is opened, this
- * script reads the repository's own files, named in the attributes of
- * <main id="project"> in index.html, and displays them as they are.
- *
- * Everything read from those files is put on the page as text, never as HTML.
+ * Verso supplies the published declaration blocks. The source files also
+ * support a plain local preview and the editable statement and prompts.
  */
 (function () {
   "use strict";
@@ -667,9 +664,31 @@
     return body;
   }
 
+  // Keep Verso's actual DOM nodes and their hover handlers across statement previews.
+  var renderedDeclarations = Array.from(root.querySelectorAll("pre[data-declaration]"));
+
+  // Give keyboard readers one stop per distinct documented constant in each declaration.
+  renderedDeclarations.forEach(function (block) {
+    var seen = new Set();
+    block.querySelectorAll(".const.token[data-verso-hover]").forEach(function (token) {
+      if (!seen.has(token.dataset.binding)) token.tabIndex = 0;
+      seen.add(token.dataset.binding);
+    });
+    block.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && event.target._tippy) event.target._tippy.hide();
+    });
+  });
+
   // One target: its words beside its Lean declaration, with its status.
   function showTarget(section, written, number) {
-    var item = findDeclaration(leanItems, written);
+    var rendered = renderedDeclarations.find(function (node) {
+      return !node.isConnected && (node.dataset.marker === written || node.dataset.declaration === written);
+    });
+    var item = findDeclaration(leanItems, rendered ? rendered.dataset.declaration : written);
+    if (!item && rendered) {
+      var full = rendered.dataset.declaration;
+      item = { full: full, name: full.split(".").pop(), line: Number(rendered.dataset.line) };
+    }
     var status = item || leanText === null
       ? targetStatus(item || { name: written.split(".").pop(), full: written }, proofText)
       : { kind: "unknown", label: "Not in the Lean statements", summary: "There is no Lean statement to compare these words with, or to prove." };
@@ -682,13 +701,13 @@
     showBlocks(words, section.blocks, leanLink);
 
     var lean = el("div", { class: "side" }, [el("p", { class: "side-label" }, ["In Lean"])]);
-    if (leanText === null) {
+    if (leanText === null && !rendered) {
       lean.appendChild(el("p", { class: "hint", text: "Could not read " + (cfg.leanStatement || "the Lean statements") + "." }));
     } else if (!item) {
       lean.appendChild(el("p", { class: "hint", text: written + " is not declared in " + cfg.leanStatement + "." }));
     } else {
       lean.firstChild.appendChild(el("a", { class: "path", href: "#lean-" + item.line, text: cfg.leanStatement + ", line " + item.line }));
-      lean.appendChild(plainLean(leanExcerpt(leanText, item)));
+      lean.appendChild(rendered || plainLean(leanExcerpt(leanText, item)));
     }
 
     var card = el("article", { class: "target", id: id }, [

@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The section conjectures · AnabLab</title>
+<!-- verso-assets -->
 <link rel="stylesheet" href="site/page.css">
 </head>
 <body>
 
 <!--
-  The project page. There is no build step: site/page.js reads the files named
+  The project page. The Verso build and site/page.js use the files named
   in the attributes below from this folder and displays them as they are.
 
   data-statement       the statement in words. A "## Section" whose first line
@@ -47,7 +48,7 @@
 
   <noscript>
     <p class="notice">
-      This page needs JavaScript to display the project's files. You can read them directly:
+      The interactive prompts and status details use JavaScript. You can also read the files directly:
       <a href="STATEMENT.md">the statement in words</a>,
       <a href="SectionConjecture/Statements.lean">the Lean statements</a>,
       <a href="SectionConjecture/Status.lean">the recorded proofs and their status</a>,
@@ -82,7 +83,7 @@
     <p class="banner" id="preview-banner" hidden>Below is a preview of your version. Nothing is saved or sent from this page.</p>
 
     <div class="prose" id="intro"></div>
-    <div id="targets"></div>
+    <div id="targets"><!-- verso-targets --></div>
     <p class="hint" id="status-source" hidden></p>
 
     <details class="fold" id="lean-full">
@@ -103,7 +104,7 @@
 
   <footer class="colophon">
     <p>
-      This page shows the repository's files as they are. It has no build step and stores nothing.
+      The Lean declarations on the published page are rendered by Verso from the checked source.
     </p>
     <p id="footer-links">
       <a href="INSTRUCTIONS.md">How to take part</a>

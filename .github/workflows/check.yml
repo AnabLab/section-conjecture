@@ -11,8 +11,8 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  check:
-    name: Check project
+  lean:
+    name: Build Lean and extract declarations
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -38,26 +38,53 @@ jobs:
             export LAKE_ARTIFACT_CACHE=false
           fi
           lake build
-  site:
-    name: Package Pages
-    needs: check
+          scripts/build-page extract "$RUNNER_TEMP/extracted/statements.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: statement-data
+          path: ${{ runner.temp }}/extracted/statements.json
+          if-no-files-found: error
+          retention-days: 1
+
+  check:
+    name: Check project
+    needs: lean
+    if: ${{ always() }}
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    env:
+      MATHLIB_NO_CACHE_ON_UPDATE: 1
     steps:
+      - name: Require a successful Lean build
+        if: needs.lean.result != 'success'
+        run: exit 1
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Export the checked revision
-        shell: bash
+      - name: Prepare the renderer without project Lean sources or build products
         run: |
-          mkdir -p "$RUNNER_TEMP/site"
-          git archive HEAD | tar -x -C "$RUNNER_TEMP/site"
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+          mkdir -p "$RUNNER_TEMP/renderer/site"
+          cp lean-toolchain lakefile.toml lake-manifest.json "$RUNNER_TEMP/renderer/"
+          cp site/Render.lean "$RUNNER_TEMP/renderer/site/"
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
-          path: ${{ runner.temp }}/site
+          lake-package-directory: ${{ runner.temp }}/renderer
+          auto-config: 'false'
+          use-mathlib-cache: 'false'
+          use-github-cache: 'false'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: statement-data
+          path: ${{ runner.temp }}/input
+      - name: Render the committed site with the extracted declaration data
+        run: scripts/build-page render "$RUNNER_TEMP/input/statements.json" "$RUNNER_TEMP/renderer" "$RUNNER_TEMP/pages"
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: ${{ runner.temp }}/pages
   deploy:
     name: Publish Pages
-    needs: site
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       pages: write

@@ -15,3 +15,8 @@ rev = "b45c04eeb51942d29ff0b13f413c90737d9a4072"
 name = "SectionConjecture"
 # Also build contributor modules without requiring an edit to the root import list.
 globs = ["SectionConjecture.*"]
+
+[[require]]
+name = "verso"
+git = "https://github.com/leanprover/verso"
+rev = "c0fce8ca212d6a33d010c3be09bec07dfa3b9ed4"
