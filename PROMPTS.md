@@ -1,106 +1,41 @@
-# Requests for your AI agent
+# Requests for your agent
 
-Each section below is a request you can give to your own AI agent, such as Claude Code or Codex. Copy the text in the box, paste it to your agent, and replace anything in [square brackets] with your own words. The project page shows the same requests with a copy button.
-
-`{repository}` stands for the address of this repository. The project page fills it in.
-
-## Get oriented
-
-Start here. Your agent reads the project and tells you where it stands.
+## Explore a research direction
 
 ```text
-In {repository}, read INSTRUCTIONS.md and AGENTS.md.
-
-Then tell me briefly, in plain language:
-1. what this project claims (STATEMENT.md);
-2. what the proof status is, and how you know;
-3. what I could usefully do next.
-
-Change nothing.
+Read INSTRUCTIONS.md, AGENTS.md and STATEMENT.md in {repository}. I am interested in [area or idea]. Read the relevant GitHub issues and PRs, including their newest comments. Identify a precise question we could work on and which conjecture it would advance. Tell me what is known, what we would need to show, and one possible obstruction. Give me links to the sources you checked.
 ```
 
-## Raise an idea, a question or a counterexample
-
-Approaches, objections, counterexamples, references and partial results all belong in the project's issues.
+## Compare the words and the formalization
 
 ```text
-I want to raise this with the project at {repository}: [your idea, question, counterexample or partial result].
-
-Read INSTRUCTIONS.md and AGENTS.md there. Check whether an open issue or pull request already discusses it. If one does, draft a comment for that thread; if not, draft a new issue. Say plainly what is established and what is a guess, and link related discussions. Unless I have said you may post for me, show me the text first.
+In {repository}, compare STATEMENT.md with SectionConjecture/Statements.lean and Bresciani's two conjectures in §1. Trace the definition of the base field, the two groups of sections, hyperbolicity, the order of the quantifiers and the conclusion at a boundary point. Tell me where you found each condition, and which geometric identifications are explained on paper or proved in Lean. Suggest a correction if something differs.
 ```
 
-## Check that the two statements say the same thing
-
-Lean can check a proof, but only a person can judge whether the Lean statement means what the words say. This request gets you a comparison you can read without knowing Lean.
+## Develop or challenge an approach
 
 ```text
-In {repository}, read AGENTS.md and follow it.
-
-Compare the statement in words (STATEMENT.md) with the statement in Lean (Example/Statement.lean), including every definition the Lean statement uses.
-
-Tell me each place where the Lean version says something different from the words: an extra assumption, a missing one, a stronger or weaker conclusion, a definition that does not mean what the words suggest, or a special case (zero, empty, equal inputs) that the two treat differently. Quote the lines you mean.
-
-If you find no difference, say what you checked, so that I can judge how thorough it was. Explain it so that I can follow without reading Lean. Change nothing.
+Read issue [number] in {repository}, its linked work, and AGENTS.md. Work on [specific argument or subproblem]. Try a boundary case and compare the hypotheses with the result being cited. Draft a comment with a proof, a counterexample, or the first step that remains unresolved; make its exact scope clear.
 ```
 
-## Change the statement in words
-
-Use this when the wording should be clearer, or when the claim itself should change. On the project page, "Suggest a change" lets you edit the text and puts it into this request for you.
+## Contribute a formal lemma
 
 ```text
-In {repository}, read AGENTS.md and follow it.
+Read AGENTS.md in {repository}. Formalize [lemma] in SectionConjecture/, reusing definitions where they fit. Compare the Lean type with the intended claim and run lake build. Report what follows, what assumptions remain, and how this helps a target. Prepare a focused pull request if I have authorized you to publish.
+```
 
-I want STATEMENT.md to read exactly as written between the two lines of dashes below.
+## Improve this page or the instructions
 
-1. Tell me whether this changes the meaning of the claim or only its wording, and whether the Lean statement (Example/Statement.lean) still says the same thing as the new text.
-2. If the meaning changes, stop there and tell me what would have to change in Lean.
-3. If only the wording changes, make the change on a new branch and show me the pull request text before you open it.
+```text
+Read INSTRUCTIONS.md and AGENTS.md in {repository}. I want to change [passage, Lean declaration, copyable prompt, or page behavior]. Find the source the page actually displays, propose the smallest clear edit, and check the result. If this changes the mathematical meaning, explain the difference and check the matching Lean or prose.
+```
 
-----------
+## Propose revised wording for a statement
+
+```text
+Read INSTRUCTIONS.md, AGENTS.md and STATEMENT.md in {repository}. Here is my proposed wording:
+
 {new-statement}
-----------
-```
 
-## Work on the proof
-
-Your agent finds out what is still missing, tells you its plan and waits for your go-ahead.
-
-```text
-In {repository}, read AGENTS.md and follow it.
-
-Find out what remains to be proved: build the project and read the status lines at the end of Example/Proof.lean. Tell me what is missing and what you propose to do, then wait for my answer.
-
-When I agree, work on a new branch. Do not change STATEMENT.md or Example/Statement.lean. Before you open a pull request, make sure `lake build` succeeds and that the status lines say exactly what Lean reports. Show me the pull request text before you open it, and tell me plainly what you proved, what you did not, and what you did not check.
-```
-
-## Check the proof status independently
-
-A second opinion on whether the status shown for this project is true.
-
-```text
-In {repository}, read AGENTS.md and follow it.
-
-Check for yourself whether the proof status shown for this project is true. Build the project from a clean copy. Confirm that the theorem named in the status lines of Example/Proof.lean proves the claim in Example/Statement.lean and not something else. Look for anything that would make the check mean less than it appears to: axioms, `sorry`, changed definitions, or status lines that are not what Lean reports.
-
-Tell me what you ran and what you found. Change nothing.
-```
-
-## Review a pull request
-
-A second pair of eyes on a change that someone has proposed.
-
-```text
-In {repository}, read AGENTS.md and follow it, especially its guidance on reviewing the mathematics.
-
-Review pull request [number]. Tell me what it changes, whether it touches either statement, whether it builds, and whether the proof status it states is true. Show me your review before you post it.
-```
-
-## Report a problem with the project's setup
-
-Use this when the instructions, the page or the build did not work for you.
-
-```text
-Something in the setup of {repository} did not work for me: [say what you were doing and what happened].
-
-Read "Reporting a problem" in AGENTS.md there. Check whether it has already been reported. If it has not, write a short report saying what I did, what happened and how to reproduce it, and show it to me before you post it. Leave out anything private.
+Compare it with the current text, the corresponding Lean declarations in SectionConjecture/Statements.lean and the definitions they use. Tell me whether it changes the mathematical meaning. Prepare the appropriate prose and Lean edits together for review.
 ```

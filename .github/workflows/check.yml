@@ -23,7 +23,21 @@ jobs:
           auto-config: 'false'
           use-mathlib-cache: 'false'
           use-github-cache: 'false'
-      - run: lake build
+      - name: Fetch pinned dependency caches and check the mathematics
+        shell: bash
+        env:
+          MATHLIB_NO_CACHE_ON_UPDATE: 1
+        run: |
+          lake env true
+          python3 scripts/cache-inputs.py | xargs -r lake exe cache get
+          export LAKE_CACHE_DIR="$RUNNER_TEMP/lake-cache"
+          config="$RUNNER_TEMP/tauceti-cache.toml"
+          if scripts/tauceti-cache "$config"; then
+            export LAKE_CONFIG="$config" LAKE_ARTIFACT_CACHE=true
+          else
+            export LAKE_ARTIFACT_CACHE=false
+          fi
+          lake build
   site:
     name: Package Pages
     needs: check

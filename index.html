@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Project statement</title>
+<title>The section conjectures · AnabLab</title>
 <link rel="stylesheet" href="site/page.css">
 </head>
 <body>
@@ -28,17 +28,17 @@
 -->
 <main id="project"
       data-statement="STATEMENT.md"
-      data-lean-statement="Example/Statement.lean"
-      data-lean-proof="Example/Proof.lean"
-      data-open-label="Statement only"
+      data-lean-statement="SectionConjecture/Statements.lean"
+      data-lean-proof="SectionConjecture/Status.lean"
+      data-open-label="Open conjecture"
       data-prompts="PROMPTS.md"
       data-repository=""
       data-branch="main"
-      data-workflow="">
+      data-workflow="check.yml">
 
   <header class="masthead">
     <p class="kicker" id="repository-line"></p>
-    <h1 id="title">Project statement</h1>
+    <h1 id="title">The section conjectures</h1>
     <ul class="summary" id="summary"></ul>
     <nav class="join" id="join" aria-label="Take part">
       <a href="INSTRUCTIONS.md" id="join-how">How to take part</a>
@@ -49,8 +49,8 @@
     <p class="notice">
       This page needs JavaScript to display the project's files. You can read them directly:
       <a href="STATEMENT.md">the statement in words</a>,
-      <a href="Example/Statement.lean">the Lean statements</a>,
-      <a href="Example/Proof.lean">the recorded proofs and their status</a>,
+      <a href="SectionConjecture/Statements.lean">the Lean statements</a>,
+      <a href="SectionConjecture/Status.lean">the recorded proofs and their status</a>,
       <a href="PROMPTS.md">requests for an AI agent</a>.
     </p>
   </noscript>
@@ -63,10 +63,7 @@
       <a class="path" id="words-link" href="STATEMENT.md">STATEMENT.md</a>
       <button type="button" id="edit-open">Suggest a change</button>
     </div>
-    <p class="lede">
-      Each target is written twice: in words for people, and in Lean for the computer.
-      Lean checks proofs against the Lean version. Whether the two say the same thing is for people to judge.
-    </p>
+    <p class="lede">Two open conjectures, stated in words and in Lean. Compare the hypotheses and the meaning of support at a point. <a href="SectionConjecture/Definitions.lean">Read the shared Lean definitions.</a></p>
 
     <form id="editor" hidden>
       <label for="draft">Your version of the statement</label>
@@ -89,7 +86,7 @@
     <p class="hint" id="status-source" hidden></p>
 
     <details class="fold" id="lean-full">
-      <summary>The Lean statements in full <a class="path" id="lean-link" href="Example/Statement.lean">Example/Statement.lean</a></summary>
+      <summary>The Lean statements in full <a class="path" id="lean-link" href="SectionConjecture/Statements.lean">SectionConjecture/Statements.lean</a></summary>
       <pre class="lean" id="lean" tabindex="0" aria-label="The Lean statements in full"></pre>
     </details>
   </section>
