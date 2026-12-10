@@ -9,7 +9,7 @@ rev = "9a422c5b432b4aff2bbb4f8c6a3dd49f0c778e52"
 [[require]]
 name = "TauCeti"
 git = "https://github.com/TauCetiProject/TauCeti"
-rev = "b45c04eeb51942d29ff0b13f413c90737d9a4072"
+rev = "main-2026-12-10"
 
 [[lean_lib]]
 name = "SectionConjecture"
