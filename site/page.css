@@ -286,6 +286,7 @@ button.primary:hover { filter: brightness(1.1); background: var(--accent); }
 #results-intro { max-width: 52rem; margin-bottom: 0.4rem; color: var(--muted); font-size: 1rem; }
 .summary-kind { font: 600 0.72rem/1.4 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .basis .related { margin-top: 0.4rem; }
+.result > .side > .prose { max-width: 52rem; }
 .result-actions { padding: 0.5rem 1.1rem 0.8rem; border-top: 1px solid var(--rule); }
 .result-actions > .actions { margin-top: 0.2rem; }
 .result-actions.standalone { margin-top: 1rem; max-width: 54rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; }
