@@ -1,5 +1,11 @@
 # Requests for your agent
 
+## Start with my agent
+
+```text
+Read and follow AGENTS.md in {repository}. If this is my first visit with an agent, help me get oriented and set up for what I want to do. Use what you already know about me. If I have already done or skipped onboarding here, continue with my request. If I have no particular task in mind, suggest one place to start.
+```
+
 ## Explore a research direction
 
 ```text
@@ -9,7 +15,7 @@ Read INSTRUCTIONS.md, AGENTS.md and STATEMENT.md in {repository}. I am intereste
 ## Compare the words and the formalization
 
 ```text
-In {repository}, compare STATEMENT.md with SectionConjecture/Statements.lean and Bresciani's two conjectures in §1. Trace the definition of the base field, the two groups of sections, hyperbolicity, the order of the quantifiers and the conclusion at a boundary point. Tell me where you found each condition, and which geometric identifications are explained on paper or proved in Lean. Suggest a correction if something differs.
+In {repository}, follow AGENTS.md and compare STATEMENT.md with SectionConjecture/Statements.lean and Bresciani's two conjectures in §1. Trace the definition of the base field, the two groups of sections, hyperbolicity, the order of the quantifiers and the conclusion at a boundary point. Tell me where you found each condition, and which geometric identifications are explained on paper or proved in Lean. Suggest a correction if something differs.
 ```
 
 ## Develop or challenge an approach
@@ -38,4 +44,16 @@ Read INSTRUCTIONS.md, AGENTS.md and STATEMENT.md in {repository}. Here is my pro
 {new-statement}
 
 Compare it with the current text, the corresponding Lean declarations in SectionConjecture/Statements.lean and the definitions they use. Tell me whether it changes the mathematical meaning. Prepare the appropriate prose and Lean edits together for review.
+```
+
+## Hand off an unfinished approach
+
+```text
+In {repository}, follow AGENTS.md. Help me hand off [argument or issue]. Write down the strongest claim we can justify, its hypotheses, the first step still open and a test that might settle it. Link related work and credit its authors. Draft a comment that another contributor could pick up.
+```
+
+## Try an independent derivation
+
+```text
+In {repository}, follow AGENTS.md. Starting with only this lemma and its hypotheses, try to derive it or find an obstruction: [statement and hypotheses]. Record your reasoning before reading the proposed proof or its reviews. Then compare the arguments and tell me where they agree or diverge.
 ```
