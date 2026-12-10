@@ -49,7 +49,7 @@ jobs:
   check:
     name: Check project
     needs: lean
-    if: ${{ !cancelled() }}
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     env:
       MATHLIB_NO_CACHE_ON_UPDATE: 1
