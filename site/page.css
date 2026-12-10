@@ -105,7 +105,6 @@ section { margin-top: 2.25rem; }
 h2 { font: 600 1.4rem/1.25 var(--serif); }
 section > h2 { margin-bottom: 0.5rem; }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; margin-bottom: 0.5rem; }
-.section-head button { margin-left: auto; }
 .lede { max-width: 48rem; margin: 0 0 1rem; color: var(--muted); }
 
 .notice {
@@ -282,19 +281,40 @@ button:hover { background: var(--code-bg); }
 button.primary { color: var(--surface); background: var(--accent); }
 button.primary:hover { filter: brightness(1.1); background: var(--accent); }
 
-/* Results contributed along the way */
-#results-intro { max-width: 52rem; margin-bottom: 0.4rem; color: var(--muted); font-size: 1rem; }
-.summary-kind { font: 600 0.72rem/1.4 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+/* The site: name, menu and the place of a page in its section */
+
+.site-name { margin: 0; font: 600 1.05rem/1.3 var(--serif); }
+.site-name a { color: inherit; text-decoration: none; }
+.site-nav ul { display: flex; flex-wrap: wrap; gap: 0.3rem 1.3rem; list-style: none; margin: 0.6rem 0 0; padding: 0; }
+.site-nav a { text-decoration: none; padding-bottom: 0.15rem; border-bottom: 2px solid transparent; }
+.site-nav a:hover { border-bottom-color: var(--rule); }
+.site-nav a[aria-current="page"], .site-nav a.within { color: var(--text); border-bottom-color: var(--accent); }
+.breadcrumb { margin: 0 0 0.4rem; font-size: 0.9rem; color: var(--muted); }
+
+/* A page written in Markdown */
+
+.page { margin-top: 1.5rem; }
+.page > h1 { margin-bottom: 0.6rem; }
+.page > .prose { max-width: 48rem; }
+.children { margin-top: 1.5rem; max-width: 48rem; }
+.children ul { margin: 0; padding-left: 1.2rem; }
+.children li + li { margin-top: 0.35rem; }
+/* Mathematics that Verso's Markdown wrote as code, once KaTeX has typeset it */
+code.math { font: inherit; background: none; border: 0; padding: 0; }
+code.math.display { display: block; margin: 0 0 0.8rem; text-align: center; overflow-x: auto; }
+.page-source { margin: 1.5rem 0 0; font-size: 0.85rem; color: var(--muted); }
+/* The actions of every page, under its title */
+.page-actions { margin: 0 0 1rem; max-width: 54rem; }
+.page-actions > .actions { margin-top: 0; gap: 0.4rem 0.5rem; }
+.page-actions > .actions button { padding: 0.3rem 0.7rem; }
+.page-actions > .actions button[aria-expanded="true"] { background: var(--code-bg); }
+.action-panel { margin-top: 0.6rem; padding: 0.3rem 1.1rem 0.8rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; }
+.action-panel > p { margin: 0.5rem 0 0; font-size: 0.92rem; }
+.action-panel .links { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; }
+.action-panel .request .actions { margin-top: 0.4rem; }
+.statement, .prompts { margin-top: 1.5rem; }
+.statement > h1, .prompts > h1 { margin-bottom: 0.6rem; }
 .basis .related { margin-top: 0.4rem; }
-.result > .side > .prose { max-width: 52rem; }
-.result-actions { padding: 0.5rem 1.1rem 0.8rem; border-top: 1px solid var(--rule); }
-.result-actions > .actions { margin-top: 0.2rem; }
-.result-actions.standalone { margin-top: 1rem; max-width: 54rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; }
-details.action { margin-top: 0.5rem; max-width: 48rem; }
-details.action > summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 0.92rem; width: max-content; max-width: 100%; }
-details.action > p { margin: 0.5rem 0 0; font-size: 0.92rem; }
-details.action .links { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; }
-details.action .request .actions { margin-top: 0.4rem; }
 
 /* Requests for agents */
 

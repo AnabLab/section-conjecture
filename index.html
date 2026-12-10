@@ -10,8 +10,11 @@
 <body>
 
 <!--
-  The project page. The Verso build and site/page.js use the files named
-  in the attributes below from this folder and displays them as they are.
+  The layout of every page of the project site. The build writes one page for
+  each entry of pages.toml, filling in the site name and menu at
+  "site-nav" and the page itself at "page". The statement page uses
+  site/statement.html, the requests page site/prompts.html; other pages are
+  Markdown files. site/page.js reads the files named below.
 
   data-statement       the statement in words. A "## Section" whose first line
                        is  Lean: `Name`  is a target, shown beside that
@@ -20,13 +23,12 @@
   data-lean-proof      the Lean file that records proofs: for each target that
                        has one, a theorem of exactly that type and its status lines
   data-open-label      what to call a target that has no recorded proof
-  data-prompts         the requests offered under "Take part"
-  data-results         optional: results contributed along the way, such as
-                       lemmas, examples, arguments or observations. Each
-                       "## Section" is one result, shown as written, with
-                       ways to suggest an edit or add a related result
+  data-prompts         the requests for agents, shown on the page whose kind
+                       is "prompts"
+  data-pages           the list of pages: their titles, addresses, order and
+                       source files
   data-repository      owner/name on GitHub; leave empty on GitHub Pages, where
-                       the page works it out from its own address
+                       the build and the page work it out
   data-branch          the branch that "view" and "edit" links point to
   data-workflow        optional: the file name of a GitHub Actions workflow whose
                        build badge the page should show
@@ -37,94 +39,32 @@
       data-lean-proof="SectionConjecture/Status.lean"
       data-open-label="Open conjecture"
       data-prompts="PROMPTS.md"
-      data-results="RESULTS.md"
+      data-pages="pages.toml"
       data-repository=""
       data-branch="main"
       data-workflow="check.yml">
 
   <header class="masthead">
     <p class="kicker" id="repository-line"></p>
-    <h1 id="title">The section conjectures</h1>
-    <ul class="summary" id="summary"></ul>
-    <ul class="summary" id="result-summary" aria-label="Results"></ul>
+    <!-- site-nav -->
     <nav class="join" id="join" aria-label="Take part">
-      <a href="INSTRUCTIONS.md" id="join-how">How to take part</a>
+      <a href="INSTRUCTIONS.md" data-file="INSTRUCTIONS.md" id="join-how">How to take part</a>
     </nav>
   </header>
 
-  <noscript>
-    <p class="notice">
-      The interactive prompts and status details use JavaScript. You can also read the files directly:
-      <a href="STATEMENT.md">the statement in words</a>,
-      <a href="SectionConjecture/Statements.lean">the Lean statements</a>,
-      <a href="SectionConjecture/Status.lean">the recorded proofs and their status</a>,
-      <a href="RESULTS.md">results contributed so far</a>,
-      <a href="PROMPTS.md">requests for an AI agent</a>.
-    </p>
-  </noscript>
-
   <p class="notice" id="load-problem" hidden></p>
 
-  <section aria-labelledby="statement-heading">
-    <div class="section-head">
-      <h2 id="statement-heading">The statement</h2>
-      <a class="path" id="words-link" href="STATEMENT.md">STATEMENT.md</a>
-      <button type="button" id="edit-open">Suggest a change</button>
-    </div>
-    <p class="lede">Two open conjectures, stated in words and in Lean. Compare the hypotheses and the meaning of support at a point. <a href="https://github.com/AnabLab/section-conjecture/blob/main/SectionConjecture/Definitions.lean">Read the shared Lean definitions.</a></p>
-
-    <form id="editor" hidden>
-      <label for="draft">Your version of the statement</label>
-      <textarea id="draft" rows="14" spellcheck="true"></textarea>
-      <p class="hint">
-        Formatting: <code># Title</code>, <code>## Section</code>, <code>*emphasis*</code>, <code>**strong**</code>,
-        <code>`code`</code>, lists starting with <code>-</code>, and mathematics between dollar signs.
-      </p>
-      <div class="actions">
-        <button type="button" class="primary" id="edit-copy">Copy the request for your agent</button>
-        <a id="edit-github" hidden>Edit on GitHub instead</a>
-        <button type="button" id="edit-close">Close without copying</button>
-      </div>
-      <p class="hint" id="edit-note" role="status"></p>
-    </form>
-    <p class="banner" id="preview-banner" hidden>Below is a preview of your version. Nothing is saved or sent from this page.</p>
-
-    <div class="prose" id="intro"></div>
-    <div id="targets"><!-- verso-targets --></div>
-    <p class="hint" id="status-source" hidden></p>
-
-    <details class="fold" id="lean-full">
-      <summary>The Lean statements in full <a class="path" id="lean-link" href="SectionConjecture/Statements.lean">SectionConjecture/Statements.lean</a></summary>
-      <pre class="lean" id="lean" tabindex="0" aria-label="The Lean statements in full"></pre>
-    </details>
-  </section>
-
-  <section id="results" aria-labelledby="results-heading" hidden>
-    <div class="section-head">
-      <h2 id="results-heading">Results</h2>
-      <a class="path" id="results-link" href="RESULTS.md">RESULTS.md</a>
-    </div>
-    <div class="prose" id="results-intro"></div>
-    <div id="result-list"></div>
-  </section>
-
-  <section aria-labelledby="prompts-heading">
-    <h2 id="prompts-heading">Take part</h2>
-    <p class="lede" id="take-part">
-      Ideas, questions, objections, counterexamples and partial results are all welcome in the project's
-      issues and pull requests on GitHub. Write there yourself, or give one of these requests to your own
-      AI agent and fill in anything in [square brackets].
-    </p>
-    <div id="prompt-list"></div>
-  </section>
+  <!-- page -->
 
   <footer class="colophon">
     <p>
-      The Lean declarations on the published page are rendered by Verso from the checked source.
+      The Lean declarations on this site are rendered by Verso from the checked source.
+      Each page is a file in the repository; pages.toml lists them.
     </p>
     <p id="footer-links">
-      <a href="INSTRUCTIONS.md">How to take part</a>
-      <a href="AGENTS.md">Repository rules for agents</a>
+      <a href="INSTRUCTIONS.md" data-file="INSTRUCTIONS.md">How to take part</a>
+      <a href="AGENTS.md" data-file="AGENTS.md">Repository rules for agents</a>
+      <a href="pages.toml" data-file="pages.toml">The list of pages</a>
     </p>
   </footer>
 

@@ -1,0 +1,25 @@
+<!--
+  The body of the statement page, inside the layout in index.html. The build
+  fills in the title, the actions and editor from site/editor.html, the text
+  before the first section, and each section: a target beside its Lean
+  declaration, or a note.
+-->
+<section class="statement" aria-labelledby="title">
+  <h1 id="title"><!-- statement-title --></h1>
+  <ul class="summary" id="summary"></ul>
+  <div class="section-head">
+    <a class="path" id="words-link" href="STATEMENT.md">STATEMENT.md</a>
+  </div>
+  <p class="lede">Two open conjectures, stated in words and in Lean. Compare the hypotheses and the meaning of support at a point. <a href="https://github.com/AnabLab/section-conjecture/blob/main/SectionConjecture/Definitions.lean">Read the shared Lean definitions.</a></p>
+  <!-- page-actions -->
+
+  <div class="prose" id="intro"><!-- statement-intro --></div>
+  <div id="targets"><!-- statement-body --></div>
+  <p class="hint" id="status-source" hidden></p>
+
+  <details class="fold" id="lean-full">
+    <summary>The Lean statements in full <a class="path" id="lean-link" href="SectionConjecture/Statements.lean">SectionConjecture/Statements.lean</a></summary>
+    <pre class="lean" id="lean" tabindex="0" aria-label="The Lean statements in full"></pre>
+  </details>
+</section>
+
