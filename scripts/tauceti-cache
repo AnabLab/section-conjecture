@@ -3,12 +3,9 @@
 #
 #   scripts/tauceti-cache CONFIG
 #
-# Tau Ceti's CI publishes the outputs of its builds to an anonymous, read-only Lake cache. Its
-# README sends contributors to scripts/lake-cache-get.sh, which runs TauCetiTools from that
-# repository's unpinned main branch. This script performs the same lookup with Lake alone, using
-# the service definition from TauCetiTools 0294088 (assets/scripts/lake-cache-services.sh): it
-# asks for the outputs of exactly the Tau Ceti revision in lake-manifest.json, built with the
-# toolchain in lean-toolchain.
+# The upstream nightly publishes clean builds to its trusted cache channel, documented in
+# TauCeti/docs/cache-infrastructure.md. Use that channel exclusively and request mappings
+# for the exact snapshot locked in lake-manifest.json with the project's Lean toolchain.
 #
 # Only the input-to-output mappings are downloaded here (--mappings-only). During the build, with
 # LAKE_CONFIG=CONFIG and LAKE_ARTIFACT_CACHE=true, Lake downloads the archive of each Tau Ceti
@@ -35,18 +32,18 @@ print(revs[0])
 
 mkdir -p "$(dirname "$config")"
 cat > "$config" <<'EOF'
-cache.defaultService = "tauceti-public"
+cache.defaultService = "tauceti-trusted"
 [[cache.service]]
-name = "tauceti-public"
+name = "tauceti-trusted"
 kind = "s3"
-artifactEndpoint = "https://cache.taucetiproject.org/artifacts"
-revisionEndpoint = "https://cache.taucetiproject.org/revisions"
+artifactEndpoint = "https://trusted-cache.taucetiproject.org/artifacts"
+revisionEndpoint = "https://trusted-cache.taucetiproject.org/revisions"
 EOF
 
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 for attempt in 1 2 3; do
-  if LAKE_CONFIG="$config" lake cache get --mappings-only --service tauceti-public \
+  if LAKE_CONFIG="$config" lake cache get --mappings-only --service tauceti-trusted \
       --repo TauCetiProject/TauCeti --package TauCeti --rev="$rev" > "$log" 2>&1; then
     cat "$log"
     echo "Tau Ceti cache: mappings for $rev ($(cat lean-toolchain)) are in the Lake cache."

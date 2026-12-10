@@ -10,7 +10,7 @@ Read [INSTRUCTIONS.md](INSTRUCTIONS.md), or give its link to your agent. Start o
 
 ## Check the formalization
 
-Install Lean via elan, then run `lake build` from the repository root. The toolchain and dependency manifest pin Lean, Mathlib and Tau Ceti. CI fetches dependency caches before compiling. Checking that both declarations have type `Prop` establishes that they are well-formed statements. To prove either conjecture, a theorem must inhabit the corresponding proposition.
+Install Lean via elan, then run `lake build` from the repository root. The toolchain and dependency manifest pin Lean, Mathlib and Tau Ceti. For Tau Ceti, choose an official dated snapshot covered by the protected `security-audit` branch. These snapshots also have a nightly build from source and published cache mappings. CI checks the locked commit against the annotated tag before running Lake, then fetches the dependency caches. See [Tau Ceti’s dependency policy](https://github.com/TauCetiProject/TauCeti/blob/main/SECURITY.md#depending-on-tau-ceti). Checking that both declarations have type `Prop` establishes that they are well-formed statements. To prove either conjecture, a theorem must inhabit the corresponding proposition.
 
 ## Preview the project page
 
