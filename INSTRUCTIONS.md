@@ -1,19 +1,19 @@
-# Take part in the research
+# Join the section conjecture project
 
-Read [the statement](STATEMENT.md) or open the project page to see the words and the formalization side by side. The template comes with two small examples, one with a checked proof. A new project can have several open conjectures.
+Start with [the two conjectures](STATEMENT.md). Bring a question, an argument, a useful reference, a counterexample to a proposed reduction, or a contribution in Lean. You can work directly or with an AI agent. Reading and discussing the mathematics requires no local Lean installation.
 
-## Join a conversation
+A first request you can copy:
 
-Open a GitHub issue to suggest an approach, ask a question, share a reference or explain where an argument fails. If an issue already discusses it, add a comment. An idea can be useful long before it becomes a proof. Competing approaches can develop independently; link them where they meet.
+> Read INSTRUCTIONS.md and AGENTS.md at https://github.com/AnabLab/section-conjecture. Compare the two conjectures and explain which one needs hyperbolicity. Then read the current issues and PRs. Suggest one way I could contribute given my interest in [topic]. Include links so I can judge it.
 
-You can work directly or with your own agent. If you are new to GitHub or Lean, tell the agent what interests you and how much initiative you want it to take. For example:
+## Working together
 
-> Read INSTRUCTIONS.md and AGENTS.md in this repository. Explain the statement, then find a relevant open discussion about [my interest]. Show me how I could help, with links.
+Use [issues](https://github.com/AnabLab/section-conjecture/issues) as a research conversation. You can sketch an approach while its key lemma is still speculative, or reply to someone with a test case. If two approaches diverge, develop them in the same discussion or start a linked issue. A useful dead end is worth recording. Nobody needs an assignment to participate.
 
-The project page has [prompts](PROMPTS.md) to compare the statements, propose wording, explore an idea or review a PR.
+Use a pull request when there is a change others can read or build. Fork the repo, push a branch to your fork, and open the PR against this repo's main branch. Contributors with write access can use a branch here. Link any discussion that would help a reviewer. A focused change can be useful even if it proves only one implication.
 
-## Make a contribution
+Tell your agent how much initiative you want it to take. You can ask it to explain an idea privately, draft something for you, or carry an agreed contribution through review. An agent can also help you report a problem with the repo or website.
 
-A pull request proposes a change that others can read or build. It can add a lemma, a partial argument, a source, a correction or a better explanation. Contributors can push a branch to their fork and open a PR against main. Maintainers can also use a branch in this repo. Link any issue that gives helpful context.
+## Judging progress
 
-Lean checks a formal proof against its type. Reviewers also read the mathematics and compare that type with the intended claim. After review and CI, the merge queue checks the combined revision. If a tool or instruction gives you trouble, tell your agent what happened; it can help report the problem.
+The [Lean declarations](SectionConjecture/Statements.lean) express both targets as propositions. Both await proofs. When reading a contribution, ask what it establishes, under which assumptions, and where those assumptions enter. For a formal contribution, compare the Lean type with the paper claim as well as checking the build. See the [project page](https://anablab.github.io/section-conjecture/) for more prompts.

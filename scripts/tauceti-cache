@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Look up Tau Ceti's own build outputs for the pinned revision in Tau Ceti's public cache.
+#
+#   scripts/tauceti-cache CONFIG
+#
+# Tau Ceti's CI publishes the outputs of its builds to an anonymous, read-only Lake cache. Its
+# README sends contributors to scripts/lake-cache-get.sh, which runs TauCetiTools from that
+# repository's unpinned main branch. This script performs the same lookup with Lake alone, using
+# the service definition from TauCetiTools 0294088 (assets/scripts/lake-cache-services.sh): it
+# asks for the outputs of exactly the Tau Ceti revision in lake-manifest.json, built with the
+# toolchain in lean-toolchain.
+#
+# Only the input-to-output mappings are downloaded here (--mappings-only). During the build, with
+# LAKE_CONFIG=CONFIG and LAKE_ARTIFACT_CACHE=true, Lake downloads the archive of each Tau Ceti
+# module that SectionConjecture needs and checks it against its recorded hash. Lake uses the
+# archive only if the module's inputs hash to the published ones: its source, its imports'
+# outputs, its options and the toolchain. Lake compiles any module that has no matching published
+# output, or whose download fails, exactly as it would without the cache.
+#
+# Writes the service definition to CONFIG. Exits 0 once the mappings are in $LAKE_CACHE_DIR.
+# Otherwise it exits 1 and the caller builds without the cache: when the cache has no outputs
+# for the revision, or after three failed attempts.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+config="${1:?usage: scripts/tauceti-cache CONFIG}"
+: "${LAKE_CACHE_DIR:?LAKE_CACHE_DIR must name the Lake cache that the build will use}"
+
+rev=$(python3 -I -c '
+import json, sys
+revs = [p.get("rev", "") for p in json.load(open("lake-manifest.json"))["packages"] if p.get("name") == "TauCeti"]
+if len(revs) != 1 or len(revs[0]) != 40:
+    sys.exit("lake-manifest.json does not pin one full Tau Ceti revision")
+print(revs[0])
+')
+
+mkdir -p "$(dirname "$config")"
+cat > "$config" <<'EOF'
+cache.defaultService = "tauceti-public"
+[[cache.service]]
+name = "tauceti-public"
+kind = "s3"
+artifactEndpoint = "https://cache.taucetiproject.org/artifacts"
+revisionEndpoint = "https://cache.taucetiproject.org/revisions"
+EOF
+
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+for attempt in 1 2 3; do
+  if LAKE_CONFIG="$config" lake cache get --mappings-only --service tauceti-public \
+      --repo TauCetiProject/TauCeti --package TauCeti --rev="$rev" > "$log" 2>&1; then
+    cat "$log"
+    echo "Tau Ceti cache: mappings for $rev ($(cat lean-toolchain)) are in the Lake cache."
+    exit 0
+  fi
+  cat "$log"
+  # Lake's wording when the cache has nothing for this revision and toolchain. Retrying can't help.
+  if grep -qE 'no outputs found|outputs not found for revision' "$log"; then
+    echo "Tau Ceti cache: no outputs for $rev ($(cat lean-toolchain)); Tau Ceti will be compiled."
+    exit 1
+  fi
+  if [ "$attempt" -lt 3 ]; then sleep $((attempt * 20)); fi
+done
+echo "Tau Ceti cache: lookup failed three times; Tau Ceti will be compiled."
+exit 1

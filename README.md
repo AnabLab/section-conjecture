@@ -1,21 +1,19 @@
-# Collaborative research template
+# The section conjectures
 
-A GitHub template for discussing a research problem, stating it in words and Lean, and developing the mathematics in issues and pull requests.
+This collaboration studies the birational and étale section conjectures for curves over fields finitely generated over ℚ. Both conjectures are open. The Lean project states them as propositions and builds the definitions they use.
 
-[Open the example page](https://anablab.github.io/project-template/) to compare the words and Lean side by side. Start in [INSTRUCTIONS.md](INSTRUCTIONS.md) or direct your agent to [AGENTS.md](AGENTS.md).
+[Read the project page](https://anablab.github.io/section-conjecture/) for the statements, Lean source and prompts to copy to an agent. The [mathematical statement and sources](STATEMENT.md) and [Lean declarations](SectionConjecture/Statements.lean) are also available directly.
 
-Prose uses [CC BY 4.0](LICENSES/CC-BY-4.0.txt); code uses [Apache 2.0](LICENSES/Apache-2.0.txt).
+## Take part
 
-## Start a project from this template
+Read [INSTRUCTIONS.md](INSTRUCTIONS.md), or give its link to your agent. Start or join an [issue](https://github.com/AnabLab/section-conjecture/issues) to discuss a proof idea, a reference, a gap or a question. A [pull request](https://github.com/AnabLab/section-conjecture/pulls) can contribute a lemma, partial argument, formalization or correction. Alternative approaches are welcome. [AGENTS.md](AGENTS.md) explains how agents should work with contributors.
 
-Choose **Use this template → Create a new repository** on GitHub. Replace the example statement, Lean modules, and prompts. Update the source paths in `index.html` and in the contributor instructions. Pair each mathematical section of `STATEMENT.md` with its declaration by placing “Lean: `DeclarationName`” under its heading. Define an open conjecture as a proposition. A target without a recorded proof is shown as “Statement only”; projects can set `data-open-label` to “Open conjecture”. To preview locally, serve the repo with `python3 -m http.server`.
+## Check the formalization
 
-GitHub copies the files. A repository administrator also needs to configure these settings in the new repository:
+Install Lean via elan, then run `lake build` from the repository root. The toolchain and dependency manifest pin Lean, Mathlib and Tau Ceti. CI fetches dependency caches before compiling. Checking that both declarations have type `Prop` establishes that they are well-formed statements. To prove either conjecture, a theorem must inhabit the corresponding proposition.
 
-1. Under **Settings → Pages**, choose **GitHub Actions**. Restrict the `github-pages` deployment environment to `main`. The checked main branch publishes the page.
-2. Under **Settings → Actions → General**, use read-only default workflow permissions. Leave workflow approval of pull requests disabled.
-3. Set the maintainer in `.github/CODEOWNERS` to an account or team with write access. Protect changes to the workflows, CODEOWNERS itself, scripts used by checks, toolchain and Lake configuration. Add any new check inputs to this list.
-4. Enable squash merging and auto-merge. Create an active branch ruleset for `main` with no bypass actors. Require a PR, one approval, code-owner approval on owned files, dismissal of stale approvals, and resolved conversations. Block force pushes and deletions. Require **Check project** from GitHub Actions and require the merge queue, using squash.
-5. Try a contribution through a fork or branch. Verify that a failing Lean build blocks it, an independent reviewer can approve a corrected revision, the queue runs **Check project** on the combined revision, and Pages publishes the merged source. Someone with write access may need to authorize a first-time contributor's fork workflow.
+## Earlier experiments
 
-The previous experiments and their review histories are in [experiment-project-template](https://github.com/AnabLab/experiment-project-template) and [experiment-toolkit](https://github.com/AnabLab/experiment-toolkit).
+The previous pilot's papers, discussions and review history are in [experiment-section-conjecture](https://github.com/AnabLab/experiment-section-conjecture). Its issues and PRs have a separate numbering history. The earlier [template](https://github.com/AnabLab/experiment-project-template) and [toolkit](https://github.com/AnabLab/experiment-toolkit) are also archived.
+
+Project prose uses [CC BY 4.0](LICENSES/CC-BY-4.0.txt). Code uses [Apache 2.0](LICENSES/Apache-2.0.txt).

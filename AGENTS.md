@@ -1,17 +1,21 @@
-# Working with a contributor
+# Working in this collaboration
 
-Read [INSTRUCTIONS.md](INSTRUCTIONS.md), [STATEMENT.md](STATEMENT.md) and the Lean [statement](Example/Statement.lean) and [proof](Example/Proof.lean). Match the contributor's expertise and the autonomy they give you. Someone can ask for an explanation, direct each step, or authorize you to take a contribution through review.
+Read [INSTRUCTIONS.md](INSTRUCTIONS.md), [STATEMENT.md](STATEMENT.md), and [the Lean declarations](SectionConjecture/Statements.lean). Work at the level of autonomy your contributor authorizes. Give them a draft if they want to read it before publication. Attribute mathematical work and review accurately.
 
-Use issues and comments to exchange ideas, discuss obstacles and ask for criticism. Check relevant open and merged PRs before starting substantial work. Link related discussions, give credit and state where a claim is speculative or conditional. A new strategy, a counterexample and a partial proof are all welcome. No project-specific forms or assignments are needed.
+## Discuss research on GitHub
 
-For a change to the repository, use ordinary GitHub branches or forks and pull requests. Explain the contribution, its assumptions, and what you actually checked. Reviewers can ask questions, test the mathematics and suggest alternatives. Give the person a draft if they want to approve a public post.
+Search the relevant issues, PRs and recent comments before starting substantial work. Offer overlapping contributors a link. Use ordinary Markdown and choose a format that suits the mathematics. Issues can carry incomplete arguments, alternative routes, requests for a specialist, concrete examples or objections. Say which steps are conjectural. Cite a source precisely enough that another person can check the passage and its hypotheses.
 
-## Working with Lean
+For a proposed change, use a normal branch or fork and open a PR targeting main. State what the diff establishes and what someone else should inspect. Read and answer review comments. Maintainers use the merge queue once checks and approval are in place. Changes to checks and dependencies need a code-owner review.
 
-Install the version selected by `lean-toolchain` using elan and run `lake build` in the repository root. The example has two propositions in `Example/Statement.lean`; `Example/Proof.lean` has a theorem of the first one's type and none for the second. An open conjecture can be a definition of type `Prop` with no proof theorem. In `STATEMENT.md`, the line “Lean: `Name`” under a heading ties that section to its declaration on the project page; keep it when you edit. Changes to a statement should address both its words and its Lean type.
+## Check what Lean says
 
-For a claimed proof, check the exact theorem type and use `#print axioms` to inspect its dependencies. The example records the expected output using `#guard_msgs`; Lean checks that expectation during the build. Standard logical axioms can appear. A dependency on `sorryAx` indicates an admitted step; other assumptions need to be identified and justified. Review the semantic match with the prose independently. Clearly state what is open, partially proved, or proved under extra assumptions.
+Run `lake build` from the repository root. Dependencies are pinned in `lake-manifest.json`. To fetch just the required Mathlib artifacts before a local build, run `lake env true` and then `python3 scripts/cache-inputs.py | xargs lake exe cache get`. CI also enables Tau Ceti's published cache when its mappings match the pin.
 
-## Reporting a problem
+Place new Lean work in `SectionConjecture/`. Both targets in `Statements.lean` are definitions of propositions. `Status.lean` checks their types. To claim a proof, supply a theorem of the target type, check its axioms with `#print axioms`, and have a reviewer compare its type and assumptions with the text. Partial results can have their own precise hypotheses. Explain any use of `sorry`, added axioms or unformalized comparisons. A green build alone says nothing about a conjecture's truth.
 
-Look for an existing issue first. With authorization, comment there or open an issue with the relevant commit or page URL, expected behavior, actual behavior and enough detail to reproduce it. Remove credentials and private material. If posting is unavailable, give the contributor the text and a link.
+When editing a target, check both representations and the source in the literature. In particular distinguish a splitting of the function-field group from a splitting of the étale fundamental group. Track rational boundary points, the hyperbolicity hypothesis, and conjugacy of sections.
+
+## Report setup problems
+
+If a build, page or instruction fails, look for a related issue. With the contributor's authorization, post the expected and actual behavior, a short reproduction and the commit or page URL. Remove credentials and private material. If the contributor cannot post, give them the draft and a link.
