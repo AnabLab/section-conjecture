@@ -6,7 +6,11 @@ This collaboration studies the birational and étale section conjectures for cur
 
 ## Take part
 
-Read [INSTRUCTIONS.md](INSTRUCTIONS.md), or give its link to your agent. Start or join an [issue](https://github.com/AnabLab/section-conjecture/issues) to discuss a proof idea, a reference, a gap or a question. A [pull request](https://github.com/AnabLab/section-conjecture/pulls) can contribute a lemma, partial argument, formalization or correction. Alternative approaches are welcome. [AGENTS.md](AGENTS.md) explains how agents should work with contributors.
+Start or join an [issue](https://github.com/AnabLab/section-conjecture/issues) to discuss a proof idea, a reference, a gap or a question. A [pull request](https://github.com/AnabLab/section-conjecture/pulls) can contribute a lemma, partial argument, formalization or correction. Alternative approaches are welcome. [INSTRUCTIONS.md](INSTRUCTIONS.md) explains how the collaboration works.
+
+**Using an AI agent?** Give it this request:
+
+> Read INSTRUCTIONS.md in https://github.com/AnabLab/section-conjecture and help me take part.
 
 ## Check the formalization
 

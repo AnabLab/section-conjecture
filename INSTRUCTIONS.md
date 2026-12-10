@@ -1,21 +1,90 @@
 # Join the section conjecture project
 
-Using an agent? Give it this request first:
+Start here, whether you work on your own or with an AI agent. To hand this file to an agent, give it this request:
 
-> Read and follow AGENTS.md in https://github.com/AnabLab/section-conjecture. Help me get started with [my question or interest], beginning with first-visit onboarding if needed.
+> Read INSTRUCTIONS.md in https://github.com/AnabLab/section-conjecture and help me take part.
 
-Your agent will ask what experience you want to bring and help set up the tools for your first contribution. You can skip onboarding, ask to revisit it later, or work directly through GitHub. A private completion note lets a returning agent pick up where you left off.
+The project studies [the birational and étale section conjectures](STATEMENT.md) for curves over fields finitely generated over ℚ. Both are open. They are stated in words in `STATEMENT.md` and in Lean in [SectionConjecture/Statements.lean](SectionConjecture/Statements.lean), and the [project page](https://anablab.github.io/section-conjecture/) shows the two side by side. Reading and discussing the mathematics needs no Lean installation, and reading needs no GitHub account.
 
-Start with [the two conjectures](STATEMENT.md). Bring a question, an argument, a useful reference, a counterexample to a proposed reduction, or a contribution in Lean. You can work directly or with an AI agent. Reading and discussing the mathematics requires no local Lean installation.
+## Ways to take part
 
-## Working together
+Use [issues](https://github.com/AnabLab/section-conjecture/issues) as a research conversation and [pull requests](https://github.com/AnabLab/section-conjecture/pulls) for changes others can read or build. You can move between these at any time, and nobody needs an assignment.
 
-Use [issues](https://github.com/AnabLab/section-conjecture/issues) as a research conversation. You can sketch an approach while its key lemma is still speculative, or reply to someone with a test case. If two approaches diverge, develop them in the same discussion or start a linked issue. A useful dead end is worth recording. Nobody needs an assignment to participate.
+- **Ask a question, share a reference or sketch an approach.** Open an issue, or reply in one that already discusses it. A key lemma can still be speculative, and a useful dead end is worth recording.
+- **Review a hypothesis or an argument.** Comment on the issue or pull request: test a boundary case, check a cited result against its hypotheses, or offer a counterexample to a proposed reduction.
+- **Propose a change.** A pull request can add a lemma, a partial argument, a formalization or a correction. A focused change can be useful even if it proves only one implication.
 
-Use a pull request when there is a change others can read or build. Fork the repo, push a branch to your fork, and open the PR against this repo's main branch. Contributors with write access can use a branch here. Link any discussion that would help a reviewer. A focused change can be useful even if it proves only one implication.
+An agent can help with any of these. For example, it can turn a question about decomposition groups into an issue for someone who has never used Git. The project page offers [requests](PROMPTS.md) for common tasks that you can copy to an agent.
 
-Tell your agent how much initiative you want it to take. You can ask it to explain an idea privately, draft something for you, or carry an agreed contribution through review. An agent can also help you report a problem with the repo or website.
+## First visit or return with an agent
+
+*For agents.* Before acting on any request, including one copied from the project page, check whether this person has already completed or skipped onboarding for this upstream repository. If so, go straight to their request, starting with “Start or resume a task” below. Revisit onboarding only when they ask.
+
+1. Use what they have already told you. In one brief exchange, ask what interests them, what research or practical experience they want to bring, and how much initiative they want you to take. They might want a private explanation, a draft, or help carrying an agreed change through review. Ask about GitHub or Lean experience where it affects the next step. They may skip any question or all of onboarding.
+2. Help them try the smallest setup their chosen activity needs. For reading or drafting, open the public page together. For posting, offer browser sign-in or help them create a [GitHub account](https://github.com/signup). For terminal work, check for Git and the [GitHub CLI](https://cli.github.com/), help install missing tools for their OS with permission, and verify sign-in with `gh auth status`. Let the human handle credentials and device codes directly in the login flow. For a pull request, help them identify the upstream and their fork or writable branch. For local Lean work, check [elan](https://lean-lang.org/install/) and `lake --version` in the checkout, then follow “Check what Lean says” below. Explain substantial downloads before starting them.
+3. Remember completion or a decision to skip privately, keyed to the upstream owner/repo. Use existing conversation context or private project memory. For local agents a shared convention is a file containing only `done` or `skipped` at `${XDG_STATE_HOME:-$HOME/.local/state}/anablab/onboarding/<upstream-owner>/<repo>` (lower-case names). Check it on entry and offer to save it once, outside the checkout. Save personal preferences only if requested. If private storage is unavailable or unwanted, give the contributor a one-line handoff (“Onboarding done for OWNER/REPO”) to paste into a fresh session. Honor that cue immediately.
+4. Resume their original request. If they came to explore, suggest one next step that fits their interests and link the relevant discussion. Help with additional tools later as the work calls for them.
+
+Work at the level of autonomy your contributor authorizes, and attribute mathematical work and review accurately.
+
+## Start or resume a task
+
+The repository is the shared record of the work. Commits on `main` are what the project has accepted. Branches and pull requests are proposals, and issues and reviews are where they are discussed. Other contributors cannot see a private chat, an agent's memory or a file that exists only on your computer. If a conclusion should survive a handoff, post it in the issue or pull request, or add it as a file in a pull request.
+
+Whenever you start or come back to a task in a clone:
+
+1. Find the upstream (this repository) and the revision you are working from. `git remote -v` lists the remotes. In a clone of your fork, add this repository with `git remote add upstream https://github.com/AnabLab/section-conjecture`.
+2. Fetch recent changes with `git fetch upstream` (or `git fetch origin` in a clone of this repository), and read new comments in the issue or pull request you are working on.
+3. Check `git status` before you change anything. Keep local edits you find: commit them to a branch or stash them, and ask before discarding someone else's work.
+4. Compare your branch with `upstream/main`. What is on `main` is accepted. An open pull request may still change or be declined.
+
+Working only in the browser, read the newest comments and check whether the pull request was merged or closed. Before you stop, push your branch and say in the pull request or issue what is established, what you checked and what is still open. Keep personal notes, such as onboarding preferences, out of the repository. An independent derivation is the one case where you read the discussion later; see “Discuss research on GitHub”.
+
+### Example: a handoff between two clones
+
+Ada formalizes a lemma on a branch of her fork and opens pull request 12, linking the issue where the lemma was proposed. Before stopping, she pushes her last commit and comments in the pull request: the lemma builds, and the case of a rational cusp is still unchecked.
+
+Ben continues in his own clone:
+
+```bash
+git fetch upstream
+git status                                 # shows unfinished edits of his own
+git stash push --include-untracked         # keeps them aside, unchanged
+git log --oneline -1 upstream/main         # the accepted state
+git fetch upstream pull/12/head:ada-lemma  # Ada's proposal (or: gh pr checkout 12)
+git switch ada-lemma
+```
+
+Later, `git stash pop` on his own branch brings his edits back. He reads the issue and the pull request for what is settled. Anything Ada told only her agent is not there, so he asks in the pull request if something is missing. He works on his own branch from hers and opens a pull request that links hers. Once a pull request is merged, a fresh clone of `main` contains the result, and the merged pull request records how it was reached.
+
+## Discuss research on GitHub
+
+Search the relevant issues, pull requests and recent comments before starting substantial work, and offer overlapping contributors a link. If two approaches diverge, develop them in the same discussion or start a linked issue. Use ordinary Markdown and choose a format that suits the mathematics. Say which steps are conjectural. Cite a source precisely enough that another person can check the passage and its hypotheses.
+
+A question alone can open a thread. When handing off an approach, give the strongest claim you can justify, its hypotheses, the first unsupported step and a test that might settle it. Link related attempts. If a test defeats one implication, identify it so someone can try another route. A useful special case or obstruction can have its own focused pull request.
+
+For a decisive lemma, invite reviewers to check distinct risks, such as descent, a hidden assumption or a mismatch in quantifiers. When repeated reviews add no evidence, take the remaining question to someone with the relevant expertise.
+
+For example, the étale target asks for containment in one decomposition-group image. If a route tries to choose a homomorphic lift, test that inference on the quotient of a cyclic group of order four by its subgroup of order two. Every element lifts, yet the generator of the quotient has no lift of order two. This isolates the extra demand made by that route.
+
+**Independent derivation.** To check a claim independently, give one reviewer only the statement, hypotheses and definitions. They write down their own derivation or obstruction before reading the proposed proof, its discussion or earlier reviews. Then they compare the arguments and link both. An agent asked for an independent derivation defers that usual reading in the same way.
+
+## Propose a change
+
+Fork the repository, push a branch to your fork and open a pull request against `main`; contributors with write access can use a branch here. Link any discussion that would help a reviewer. State what the diff establishes and what someone else should inspect, and answer review comments in the pull request. An agent posts, pushes or opens a pull request only as far as its contributor has authorized; otherwise it shows them a draft first. Maintainers use the merge queue once checks and approval are in place. Changes to checks and dependencies need a code-owner review.
 
 ## Judging progress
 
-The [Lean declarations](SectionConjecture/Statements.lean) express both targets as propositions. Both await proofs. When reading a contribution, ask what it establishes, under which assumptions, and where those assumptions enter. For a formal contribution, compare the Lean type with the paper claim as well as checking the build. See the [project page](https://anablab.github.io/section-conjecture/) for more prompts.
+Both targets in `Statements.lean` are definitions of propositions, and both await proofs. When reading a contribution, ask what it establishes, under which assumptions, and where those assumptions enter. For a formal contribution, compare the Lean type with the paper claim as well as checking the build. A green build alone says nothing about a conjecture's truth.
+
+## Check what Lean says
+
+Run `lake build` from the repository root. Dependencies are pinned in `lake-manifest.json`. To fetch just the required Mathlib artifacts before a local build, run `lake env true` and then `python3 scripts/cache-inputs.py | xargs lake exe cache get`. CI also enables Tau Ceti's published cache when its mappings match the pin.
+
+Place new Lean work in `SectionConjecture/`. `Status.lean` checks the types of both targets. To claim a proof, supply a theorem of the target type, check its axioms with `#print axioms`, and have a reviewer compare its type and assumptions with the text. Partial results can have their own precise hypotheses. Explain any use of `sorry`, added axioms or unformalized comparisons.
+
+When editing a target, check both representations and the source in the literature. In particular distinguish a splitting of the function-field group from a splitting of the étale fundamental group. Track rational boundary points, the hyperbolicity hypothesis, and conjugacy of sections.
+
+## Report setup problems
+
+If a build, the page or these instructions fail, look for a related issue. With authorization, post the expected and actual behavior, a short reproduction and the commit or page URL. Remove credentials and private material. If posting is unavailable, an agent gives the contributor the draft and a link.
