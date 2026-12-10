@@ -116,3 +116,16 @@ theorem isSection_iff (boundary : Finset (ValuationSubring K))
     rw [← structureMap_mk, hg, hs]
 
 end SectionConjecture
+
+-- Status of the results that RESULTS.md names. Lean compares each comment with what it finds.
+/-- info: 'SectionConjecture.unramifiedKernel_le_ker' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms SectionConjecture.unramifiedKernel_le_ker
+
+/-- info: 'SectionConjecture.structureMap' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms SectionConjecture.structureMap
+
+/-- info: 'SectionConjecture.isSection_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms SectionConjecture.isSection_iff
