@@ -667,6 +667,18 @@
   // Keep Verso's actual DOM nodes and their hover handlers across statement previews.
   var renderedDeclarations = Array.from(root.querySelectorAll("pre[data-declaration]"));
 
+  // Give keyboard readers one stop per distinct documented constant in each declaration.
+  renderedDeclarations.forEach(function (block) {
+    var seen = new Set();
+    block.querySelectorAll(".const.token[data-verso-hover]").forEach(function (token) {
+      if (!seen.has(token.dataset.binding)) token.tabIndex = 0;
+      seen.add(token.dataset.binding);
+    });
+    block.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && event.target._tippy) event.target._tippy.hide();
+    });
+  });
+
   // One target: its words beside its Lean declaration, with its status.
   function showTarget(section, written, number) {
     var rendered = renderedDeclarations.find(function (node) {
