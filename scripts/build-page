@@ -2,14 +2,8 @@
 # Generate the Pages tree from the tracked working copy.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-build=.lake/build
-mkdir -p "$build"
-stage=$(mktemp -d "$build/pages.XXXXXX")
-trap 'rm -rf "$stage"' EXIT
-git ls-files -z | tar -cf - --null -T - | tar -xf - -C "$stage"
-
 # Use the same paths that the page uses for its source links and editor.
-paths=$(python3 - <<'PY'
+paths=$(python3 -I - <<'PY'
 from html.parser import HTMLParser
 from pathlib import Path
 class Config(HTMLParser):
@@ -24,13 +18,50 @@ PY
 )
 module=$(head -n 1 <<< "$paths")
 words=$(tail -n 1 <<< "$paths")
-json=$(lake query "+$module:highlighted")
-lake run versoMain site/Render.lean "$json" "$words" "$stage"
-licenses=.lake/packages/verso
+# On CI these two phases run on separate machines. Only JSON crosses the boundary.
+case "${1:-preview}" in
+  extract)
+    mkdir -p "$(dirname "$2")"
+    cp "$(lake query "+$module:highlighted")" "$2"
+    exit 0
+    ;;
+  render)
+    json=$2
+    workspace=$3
+    output=$4
+    ;;
+  preview)
+    json=$(realpath "$(lake query "+$module:highlighted")")
+    workspace=$PWD
+    output=$PWD/.lake/build/pages
+    ;;
+  *) echo "Expected no arguments, extract FILE, or render FILE WORKSPACE DIRECTORY" >&2; exit 1 ;;
+esac
+
+mkdir -p "$(dirname "$output")"
+stage=$(mktemp -d "$(dirname "$output")/pages.XXXXXX")
+trap 'rm -rf "$stage"' EXIT
+if [[ ${1:-preview} == render ]]; then
+  git archive HEAD | tar -xf - -C "$stage"
+else
+  git ls-files -z | tar -cf - --null -T - | tar -xf - -C "$stage"
+fi
+# Pages archives dereference links. Publish ordinary files within the site tree.
+if [[ -n $(find "$stage" -type l -print -quit) ]]; then
+  echo 'A symbolic link cannot be packaged in the published site.' >&2
+  exit 1
+fi
+(
+  cd "$workspace"
+  lake run versoMain site/Render.lean "$json" "$stage/$words" "$stage"
+)
+licenses="$workspace/.lake/packages/verso"
 cp "$licenses/LICENSE" "$stage/verso/LICENSE-verso"
 cp "$licenses/vendored-js/popper/LICENSE.md" "$stage/verso/LICENSE-popper"
 cp "$licenses/vendored-js/tippy/LICENSE" "$stage/verso/LICENSE-tippy"
 
-rm -rf "$build/pages"
-mv "$stage" "$build/pages"
-echo "Built $build/pages"
+# CI supplies a fresh destination; only the local preview replaces an old tree.
+if [[ ${1:-preview} == preview ]]; then rm -rf "$output"; fi
+[[ ! -e "$output" ]] || { echo "Destination exists: $output" >&2; exit 1; }
+mv "$stage" "$output"
+echo "Built $output"

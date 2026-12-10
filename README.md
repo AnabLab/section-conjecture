@@ -14,7 +14,7 @@ Install Lean via elan, then run `lake build` from the repository root. The toolc
 
 ## Preview the project page
 
-Run `scripts/build-page` from the checkout, then `python3 -m http.server --directory .lake/build/pages`. Open the localhost URL it prints. Verso renders the full declarations from the pinned Lean project beside the corresponding sections of `STATEMENT.md`. Hover over a Lean identifier to inspect its type. Edit `PROMPTS.md` to change the contributor prompts. CI builds this page on pull requests and publishes it after a checked merge to main.
+Run `scripts/build-page` from the checkout, then `python3 -m http.server --directory .lake/build/pages`. Open the localhost URL it prints. Verso renders the full declarations from the pinned Lean project beside the corresponding sections of `STATEMENT.md`. Hover over a Lean identifier to inspect its type. Edit `PROMPTS.md` to change the contributor prompts. Each target marker must name exactly one declaration in the configured statements module; use its qualified name when necessary. CI builds this page on pull requests and publishes it after a checked merge to main.
 
 ## Earlier experiments
 

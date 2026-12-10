@@ -49,8 +49,8 @@ def main (args : List String) : IO Unit := do
       <article class="target">
         <header class="target-head"><h3>{Html.Markdown.texts heading}</h3></header>
         <div class="pair">
-          <div class="side"><p class="side-label">"In words"</p><div class="prose">{prose}</div></div>
-          <div class="side"><p class="side-label">"In Lean"</p>
+          <div class="side"><p class="side-label">In words</p><div class="prose">{prose}</div></div>
+          <div class="side"><p class="side-label">In Lean</p>
             <pre class="verso-source" data-declaration={toString name} data-marker={marker} data-line={toString (item.start.map (·.line) |>.getD 1)}>{code}</pre>
           </div>
         </div>
