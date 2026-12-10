@@ -83,13 +83,14 @@ Run `lake build` from the repository root. Dependencies are pinned in `lake-mani
 ```bash
 lake env true                                                  # fetches the pinned dependencies
 python3 scripts/cache-inputs.py | xargs -r lake exe cache get  # Mathlib outputs for the modules used here
-export LAKE_CACHE_DIR="$HOME/.cache/lake"
-scripts/tauceti-cache .lake/tauceti-cache.toml                 # Tau Ceti's output list for the pinned snapshot
-export LAKE_CONFIG="$PWD/.lake/tauceti-cache.toml" LAKE_ARTIFACT_CACHE=true
+export LAKE_CACHE_DIR="${LAKE_CACHE_DIR:-$HOME/.cache/lake}"   # keeps a cache directory you already use
+if scripts/tauceti-cache .lake/tauceti-cache.toml; then        # Tau Ceti's output list for the pinned snapshot
+  export LAKE_CONFIG="$PWD/.lake/tauceti-cache.toml" LAKE_ARTIFACT_CACHE=true
+fi
 lake build
 ```
 
-With the two exports in place, Lake downloads the outputs of each Tau Ceti module a build needs, checks them against the published hashes, and compiles any module it cannot fetch. In a new shell, run both `export` lines again before `lake build`. If `scripts/tauceti-cache` reports that Tau Ceti will be compiled, the build still works, only slowly. After the pins change, run the fetch steps again.
+When the lookup succeeds, Lake downloads the outputs of each Tau Ceti module a build needs, checks them against the published hashes, and compiles any module it cannot fetch. When the lookup fails, the `if` leaves the cache off and Lake compiles Tau Ceti from source, only slowly; the snippet also works in a script run with `set -e`. In a new shell, run the `export` line and the `if` block again before `lake build`. After the pins change, run all the fetch steps again.
 
 Place new Lean work in `SectionConjecture/`. `Status.lean` checks the types of both targets. To claim a proof, supply a theorem of the target type, check its axioms with `#print axioms`, and have a reviewer compare its type and assumptions with the text. Partial results can have their own precise hypotheses. Explain any use of `sorry`, added axioms or unformalized comparisons.
 
