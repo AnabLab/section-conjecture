@@ -1101,14 +1101,16 @@
   // ------------------------------------------------- suggesting a change
 
   var previewTimer = null;
+  // The page's own reading of its Markdown, which the editor waits for.
+  var loading = Promise.resolve();
   var promptsText = null;
   var pageText = null;
   var pageNodes = null;
 
   // The Markdown of this page, as the editor starts from it.
   function editableText() {
-    if (cfg.kind === "statement") return Promise.resolve(statementText);
-    if (cfg.kind === "prompts") return Promise.resolve(promptsText);
+    if (cfg.kind === "statement") return loading.then(function () { return statementText; });
+    if (cfg.kind === "prompts") return loading.then(function () { return promptsText; });
     if (pageText !== null) return Promise.resolve(pageText);
     return settle(read(cfg.source)).then(function (file) { pageText = file.text; return pageText; });
   }
@@ -1159,6 +1161,7 @@
   }
 
   function closeEditor() {
+    clearTimeout(previewTimer);
     byId("editor").hidden = true;
     byId("preview-banner").hidden = true;
     preview(null);
@@ -1278,7 +1281,7 @@
     showPageActions();
     if (cfg.kind === "statement") showStatementPage();
     else if (cfg.kind === "prompts") {
-      settle(read(cfg.prompts)).then(function (prompts) {
+      loading = settle(read(cfg.prompts)).then(function (prompts) {
         promptsText = prompts.text;
         showRequests(prompts.text, prompts.problem);
         if (location.hash === "#edit") openEditor();
@@ -1299,7 +1302,7 @@
   }
 
   function showStatementPage() {
-    Promise.all([
+    loading = Promise.all([
       settle(read(cfg.statement)),
       settle(read(cfg.leanStatement)),
       settle(read(cfg.leanProof)),
