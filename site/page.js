@@ -527,8 +527,11 @@
   //   #guard_msgs in
   //   #print axioms Name
   //
-  // Only this exact form counts, because only this form is one that Lean
-  // checks in full. Returns null when the file has no such lines.
+  // Only this form counts, because only this form is one that Lean checks in
+  // full. `#guard_msgs (whitespace := lax) in` counts too: it still compares
+  // the whole message and ignores only spacing, which long names need when
+  // the comment is wrapped. No other option does, since the others can leave
+  // messages out. Returns null when the file has no such lines.
   function readStatus(source, name) {
     var tokens = leanTokens(source);
     var found = [];
@@ -539,7 +542,7 @@
       if (token.type !== "doc" || token.text.indexOf("/--") !== 0) return;
       var after = "";
       for (var j = i + 1; j < tokens.length && tokens[j].type !== "doc" && tokens[j].type !== "comment"; j++) after += tokens[j].text;
-      var command = after.match(/^\s*#guard_msgs\s+in\s+#print\s+axioms\s+(\S+)/);
+      var command = after.match(/^\s*#guard_msgs(?:\s*\(\s*whitespace\s*:=\s*(?:exact|normalized|lax)\s*\))?\s+in\s+#print\s+axioms\s+(\S+)/);
       if (!command) return;
       var said = token.text.replace(/^\/--/, "").replace(/-\/$/, "").replace(/\s+/g, " ").trim();
       var message = said.match(/^info: '(.+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])$/);
