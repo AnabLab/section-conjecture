@@ -20,7 +20,7 @@ Every continuous section of $\pi_1(U)\to G_k$ is geometric or cuspidal. A geomet
 
 ## How to read the Lean statements
 
-The [Lean statements](SectionConjecture/Statements.lean) define two propositions using the [shared definitions](SectionConjecture/Definitions.lean). Neither is assumed as an axiom or asserted as a theorem. Its variables describe curves by their function fields. A finite extension of $k(t)$ with $k$ algebraically closed in it is the function field of a smooth projective geometrically connected curve over k. Deleting a finite set of closed points produces U. In characteristic zero, algebraic closures serve as separable closures.
+The [Lean statements](https://github.com/AnabLab/section-conjecture/blob/main/SectionConjecture/Statements.lean) define two propositions using the [shared definitions](https://github.com/AnabLab/section-conjecture/blob/main/SectionConjecture/Definitions.lean). Neither is assumed as an axiom or asserted as a theorem. Its variables describe curves by their function fields. A finite extension of $k(t)$ with $k$ algebraically closed in it is the function field of a smooth projective geometrically connected curve over k. Deleting a finite set of closed points produces U. In characteristic zero, algebraic closures serve as separable closures.
 
 A nontrivial valuation ring of K containing k corresponds to a closed point of X. Properness gives its center; the local ring there is a discrete valuation ring and has no proper overring in K except K. The point is rational precisely when every residue class is represented by a constant. This is the test in `RationalPlace`. A single choice of `W` in the conclusion puts the entire section in the same decomposition group.
 
