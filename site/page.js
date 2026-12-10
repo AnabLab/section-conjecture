@@ -1191,7 +1191,7 @@
     var template = requests.filter(function (request) { return request.text.indexOf(NEW_TEXT) !== -1; })[0];
     var text = template
       ? fillIn(template.text).split(NEW_TEXT).join(draft.replace(/\n$/, ""))
-      : "In " + (repositoryUrl || "[address of this repository]") + ", read AGENTS.md and follow it.\n\n" +
+      : "In " + (repositoryUrl || "[address of this repository]") + ", read INSTRUCTIONS.md and follow it.\n\n" +
         "I want " + cfg.statement + " to read exactly as written below. Tell me whether this changes the meaning of any target, then propose the change as a pull request.\n\n" +
         "----------\n" + draft + "----------";
     copyText(text, byId("edit-copy"), "Copied the request with your version of the statement.");

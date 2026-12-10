@@ -2,7 +2,7 @@
 
 This collaboration studies the birational and étale section conjectures for curves over fields finitely generated over ℚ. Both conjectures are open. The Lean project states them as propositions and builds the definitions they use.
 
-[Read the project page](https://anablab.github.io/section-conjecture/) for the statements, Lean source and prompts to copy to an agent. The [mathematical statement and sources](STATEMENT.md) and [Lean declarations](SectionConjecture/Statements.lean) are also available directly.
+[Read the project page](https://anablab.github.io/section-conjecture/) for the statements, Lean source, results contributed so far and prompts to copy to an agent. The [mathematical statement and sources](STATEMENT.md), [results](RESULTS.md) and [Lean declarations](SectionConjecture/Statements.lean) are also available directly.
 
 ## Take part
 
