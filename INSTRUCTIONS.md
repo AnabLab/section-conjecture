@@ -1,10 +1,12 @@
 # Join the section conjecture project
 
+Using an agent? Give it this request first:
+
+> Read and follow AGENTS.md in https://github.com/AnabLab/section-conjecture. Help me get started with [my question or interest], beginning with first-visit onboarding if needed.
+
+Your agent will ask what experience you want to bring and help set up the tools for your first contribution. You can skip onboarding, ask to revisit it later, or work directly through GitHub. A private completion note lets a returning agent pick up where you left off.
+
 Start with [the two conjectures](STATEMENT.md). Bring a question, an argument, a useful reference, a counterexample to a proposed reduction, or a contribution in Lean. You can work directly or with an AI agent. Reading and discussing the mathematics requires no local Lean installation.
-
-A first request you can copy:
-
-> Read INSTRUCTIONS.md and AGENTS.md at https://github.com/AnabLab/section-conjecture. Compare the two conjectures and explain which one needs hyperbolicity. Then read the current issues and PRs. Suggest one way I could contribute given my interest in [topic]. Include links so I can judge it.
 
 ## Working together
 
