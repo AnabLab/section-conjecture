@@ -16,8 +16,4 @@ Install Lean via elan, then run `lake build` from the repository root. The toolc
 
 Run `scripts/build-page` from the checkout, then `python3 -m http.server --directory .lake/build/pages`. Open the localhost URL it prints. Verso renders the full declarations from the pinned Lean project beside the corresponding sections of `STATEMENT.md`. Hover over a Lean identifier to inspect its type. Edit `PROMPTS.md` to change the contributor prompts. Each target marker must name exactly one declaration in the configured statements module; use its qualified name when necessary. CI builds this page on pull requests and publishes it after a checked merge to main.
 
-## Earlier experiments
-
-The previous pilot's papers, discussions and review history are in [experiment-section-conjecture](https://github.com/AnabLab/experiment-section-conjecture). Its issues and PRs have a separate numbering history. The earlier [template](https://github.com/AnabLab/experiment-project-template) and [toolkit](https://github.com/AnabLab/experiment-toolkit) are also archived.
-
 Project prose uses [CC BY 4.0](LICENSES/CC-BY-4.0.txt). Code uses [Apache 2.0](LICENSES/Apache-2.0.txt).
