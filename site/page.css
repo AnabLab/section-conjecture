@@ -1,4 +1,4 @@
-/* The project page. Plain CSS, no build step. */
+/* The project page. Layout and colors for the project page. */
 
 :root {
   color-scheme: light dark;
@@ -333,3 +333,24 @@ button.primary:hover { filter: brightness(1.1); background: var(--accent); }
   h1 { font-size: 1.65rem; }
   pre.lean .line::before { width: 1.8rem; margin-right: 0.6rem; }
 }
+
+/* The same Lean-rendered nodes are used in the static page and interactive cards. */
+.verso-source {
+  margin: 0;
+  padding: 0.7rem 0.8rem;
+  border-radius: 6px;
+  background: var(--code-bg);
+  color: var(--text);
+  font: 0.82rem/1.65 var(--mono);
+}
+.verso-source .hl.lean { white-space: pre-wrap; overflow-wrap: anywhere; }
+:root {
+  --verso-code-keyword-color: var(--accent);
+  --verso-code-const-color: var(--text);
+  --verso-tooltip-bg-color: var(--surface);
+  --verso-tooltip-color: var(--text);
+  --verso-tooltip-border-color: var(--rule);
+  --verso-code-hover-bg-color: var(--mark-bg);
+}
+.verso-source .doc-comment { color: var(--muted); }
+.tippy-box { max-width: min(36rem, 92vw) !important; overflow-wrap: anywhere; }

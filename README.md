@@ -12,6 +12,10 @@ Read [INSTRUCTIONS.md](INSTRUCTIONS.md), or give its link to your agent. Start o
 
 Install Lean via elan, then run `lake build` from the repository root. The toolchain and dependency manifest pin Lean, Mathlib and Tau Ceti. CI fetches dependency caches before compiling. Checking that both declarations have type `Prop` establishes that they are well-formed statements. To prove either conjecture, a theorem must inhabit the corresponding proposition.
 
+## Preview the project page
+
+Run `scripts/build-page` from the checkout, then `python3 -m http.server --directory .lake/build/pages`. Open the localhost URL it prints. Verso renders the full declarations from the pinned Lean project beside the corresponding sections of `STATEMENT.md`. Hover over a Lean identifier to inspect its type. Edit `PROMPTS.md` to change the contributor prompts. CI builds this page on pull requests and publishes it after a checked merge to main.
+
 ## Earlier experiments
 
 The previous pilot's papers, discussions and review history are in [experiment-section-conjecture](https://github.com/AnabLab/experiment-section-conjecture). Its issues and PRs have a separate numbering history. The earlier [template](https://github.com/AnabLab/experiment-project-template) and [toolkit](https://github.com/AnabLab/experiment-toolkit) are also archived.
