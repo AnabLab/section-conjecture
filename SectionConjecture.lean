@@ -55,6 +55,7 @@ import SectionConjecture.LogBound.Markings.Component
 import SectionConjecture.LogBound.Markings.Cyclic
 import SectionConjecture.LogBound.Markings.Events
 import SectionConjecture.LogBound.Markings.Hub
+import SectionConjecture.LogBound.Markings.Integral
 import SectionConjecture.LogBound.Markings.Levels
 import SectionConjecture.LogBound.Markings.Offsets
 import SectionConjecture.LogBound.Markings.Towers
