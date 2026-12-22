@@ -1,6 +1,7 @@
 import SectionConjecture.Curves.Places
 import SectionConjecture.Curves.Pi1
 import SectionConjecture.Inputs.OpenAI
+import SectionConjecture.Foundations.AbVarBridge
 import SectionConjecture.LogBound.Statement
 import SectionConjecture.LogBound.Main
 import SectionConjecture.AbelianVarieties.MordellWeil
