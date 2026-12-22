@@ -7,7 +7,7 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.TensorProduct.Basic
 
 /-!
-# Input from S on simultaneous conjugates over a small ball
+# Simultaneous conjugates over a small ball
 
 We isolate the part of the proof of S, Proposition `approx:packets` (iii),
 after Lemma `approx:ball`. The global power series requirement below
@@ -98,12 +98,12 @@ def Good (C : Cover E m) (a : Fin m → ℂ_[p]) (K γ c₀ ρ : ℝ) : Prop :=
 
 end Cover
 
-/-- The input from S 3281–3584, namely the implication proved from Lemma
+/-- The statement from S 3281–3584, namely the implication proved from Lemma
 `approx:ball` to Proposition `approx:packets` (iii) for the fixed local
 parameter list. The proof chooses γ below the ball exponent at line 3420.
 The point may avoid a prescribed proper closed set. The proportion ρ is
 chosen before the number field and cover, as in lines 3480–3485.
-This is the number-field version, distinct from the Lean split-law bound. -/
+The Lean proof is `Inputs.SplitSheets.fromBall` in `LogBound/PacketWindow`. -/
 def FromBall : Prop :=
   ∀ (p : ℕ) [Fact p.Prime] (m : ℕ), 0 < m → ∀ a : Fin m → ℂ_[p],
     AlgebraicIndependent ℚ a →

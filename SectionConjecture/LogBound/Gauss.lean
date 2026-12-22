@@ -48,14 +48,14 @@ S, Lemma `approx:ball`. The first inequality is imposed coefficientwise. -/
 def BallBound (a : Fin m → ℂ_[p]) (K δ : ℝ) : Prop :=
   ∀ (d : ℕ), 1 ≤ d → ∀ P : MvPolynomial (Fin m) ℤ, P ≠ 0 → P.totalDegree ≤ d →
     (∀ j, ‖P.coeff j‖ ≤ Real.exp (d * K ^ δ)) →
-    ∃ s ∈ closedBall a (Real.exp (-2 * K)), Real.exp (-(d * K ^ (1 - δ))) < ‖aeval s P‖
+    ∃ s ∈ ball a (Real.exp (-2 * K)), Real.exp (-(d * K ^ (1 - δ))) < ‖aeval s P‖
 
 theorem ball_bound {a : Fin m → ℂ_[p]} {r R θ K δ : ℝ} (ht : Test a r R θ)
     (hR : 0 ≤ R) (hθ : 0 ≤ θ) (hK : 0 < K) (hr : r ≤ Real.exp (-2 * K))
     (hcost : (m : ℝ) + R + K ^ δ < θ * K ^ (1 - δ)) : BallBound a K δ := by
   intro d hd P hp hdeg hc
   obtain ⟨s, hs, hsi, t, htb, _, he⟩ := ht P hp
-  refine ⟨s, ball_subset_closedBall (ball_subset_ball hr hs), ?_⟩
+  refine ⟨s, ball_subset_ball hr hs, ?_⟩
   have hi : AlgebraicIndependent ℤ s :=
     hsi.restrictScalars (algebraMap ℤ ℚ).injective_int
   have hn : aeval s P ≠ 0 := fun h => hp

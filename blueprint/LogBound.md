@@ -92,10 +92,14 @@ extra-coordinate condition of the projected locus.
 * `Gauss` and `Dyadic` derive the all-degree ball bound of S 3196–3204
   with exponent ξ/8 at the dyadic scales below the Lean input scales.
 * `Inputs/SplitSheets` records the number-field statement extracted
-  from S 3281–3584 as `Inputs.SplitSheets.FromBall`. This is the first
-  S field of `OpenAIInputs`. `LogBound/Packets` applies it to the same
-  family as the graph. A finite étale cover with its actual analytic
-  sections must still be supplied.
+  from S 3281–3584 as `Inputs.SplitSheets.FromBall`. The proof in
+  `PacketBridge` and `PacketWindow` uses the pinned Lean theorems
+  `PeriodBounds.ReturnBounds.WindowPadic.of_prerequisites` and
+  `PacketBridge.holds`. A sheet meets each nonempty fibre by evaluation.
+  Localization preserves the rank that normalizes the count.
+  `LogBound/Packets` applies the theorem with the same family as the
+  graph. A finite étale cover with its actual analytic sections must
+  still be supplied.
 * `Spreading` gives a parallel argument for the Lean product-formula
   laws of S. For events determined by a finite extension D/F, the loss
   in the mass bound is at most [D:F]. This statement about laws alone
@@ -114,7 +118,7 @@ only the three standard Lean axioms.
 
 1. For any finite tuple of auxiliary coordinates, preparation produces
    the approximation graph points in U and the split-sheet packet
-   estimates at the same scales, given the S input.
+   estimates at the same scales.
 2. Given `Prepared.Choices`, choose one fixed projection occurring
    cofinally. Its translations are defined by field automorphisms
    fixing the arithmetic graph and every 2-power torsion point.

@@ -1,4 +1,4 @@
-import SectionConjecture.Inputs.SplitSheets
+import SectionConjecture.LogBound.PacketWindow
 import SectionConjecture.LogBound.GraphPoint
 import SectionConjecture.LogBound.Dyadic
 
@@ -40,11 +40,11 @@ def PacketAt (n : ℕ) (γ c₀ : ℝ) : Prop :=
 def Packets : Prop :=
   ∃ γ c₀ : ℝ, 0 < γ ∧ γ < 1 ∧ 0 < c₀ ∧ ∀ᶠ n in atTop, s.PacketAt n γ c₀
 
-theorem packets (hS : FromBall)
+theorem packets
     (hx : ∀ i, x i ∈ Set.range (algebraMap (PadicAlgCl p) ℂ_[p])) : s.Packets := by
   have h := s.family.hξ
   have hb : s.family.ξ / 4 / 2 < 1 := by linarith [h.2]
-  obtain ⟨γ, c₀, hγ, hγ', hc, hg⟩ := hS p s.m s.pos s.base s.family.indep
+  obtain ⟨γ, c₀, hγ, hγ', hc, hg⟩ := fromBall p s.m s.pos s.base s.family.indep
     (s.base_local hx) s.scale s.scales (fun n => ⟨(s.family.k n).log2, rfl⟩)
     (s.family.ξ / 4 / 2) (by linarith [h.1]) hb (dyadic_bound s.family)
   exact ⟨γ, c₀, hγ, hγ'.trans hb, hc, hg⟩
@@ -55,9 +55,9 @@ namespace Model
 
 variable {k : Type} [Field k] [CharZero k] [Algebra.IsAlgebraic ℚ k] [Algebra k ℂ_[p]]
 
-theorem packets (M : Model k x) (hS : FromBall)
+theorem packets (M : Model k x)
     (hx : ∀ i, x i ∈ Set.range (algebraMap (PadicAlgCl p) ℂ_[p])) : M.centres.Packets :=
-  M.centres.packets hS (M.appended_local hx)
+  M.centres.packets (M.appended_local hx)
 
 end Model
 end SectionConjecture.LogBound.Approximation

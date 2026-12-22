@@ -1,5 +1,4 @@
 import SectionConjecture.Curves.Pi1
-import SectionConjecture.Inputs.SplitSheets
 import SectionConjecture.Inputs.AbelianZP
 import Mathlib.NumberTheory.Padics.PadicNumbers
 
@@ -33,9 +32,6 @@ def PAdicSectionConjecture : Prop :=
 /-- The openai/math results the proof uses that are not formalized there. -/
 structure OpenAIInputs : Prop where
   pAdicSection : PAdicSectionConjecture
-  /-- S, proof of Proposition `approx:packets` (iii), lines 3281–3584,
-  after Lemma `approx:ball`. Used in §§11–12. -/
-  splitSheets : Inputs.SplitSheets.FromBall
   /-- Abelian Zilber–Pink, `thm:nondensity`,
   `build/sections/01-introduction.tex` lines 67–71. Used in Lemma 7.3 (`lem:zpopen`). -/
   relativeAbelianZP : Inputs.RelativeAbelianZP

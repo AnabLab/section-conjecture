@@ -16,7 +16,7 @@ Results from openai/math are taken as correct.
 | `T_ℓ Ш = 0` (Prop 9.1) | Finiteness of Tate–Shafarevich groups … (Dec 19) | `SAV.AbVar.finite_tateShafarevich`, `OAI/NumberTheory/ShaAV/Comparator.lean` |
 | local section theorem (Cor 9.4) | The p-adic section conjecture (Oct 6), `thm:section` | hypothesis `OpenAIInputs.pAdicSection`, reviewed |
 | abelian Zilber–Pink (Lemma 7.3) | The Abelian Zilber–Pink Conjecture (Sep 24), `thm:nondensity` | hypothesis `OpenAIInputs.abelianZP`, reviewed |
-| S: p-adic Schanuel paper, used in Parts II–III | The p-adic Schanuel conjecture (Dec 11) | `approx:packets` (iii) is the hypothesis `OpenAIInputs.splitSheets`, reviewed. The main theorem is formalized as `OAI.NumberTheory.Transcendence.PadicSchanuel.trdeg_ge_rationalRank` |
+| S: p-adic Schanuel paper, used in Parts II–III | The p-adic Schanuel conjecture (Dec 11) | `Inputs.SplitSheets.fromBall` proves the required version of `approx:packets` (iii) using Lean's `PeriodBounds` library. The main theorem is formalized as `OAI.NumberTheory.Transcendence.PadicSchanuel.trdeg_ge_rationalRank` |
 | M, A: monodromy/periods, adelic comparison | Dec 11 preprints | not found |
 
 Results from openai/math that are not formalized in Lean are hypotheses, collected in `OpenAIInputs` (`SectionConjecture/Inputs/OpenAI.lean`). Each field is checked against its source by an agent other than its author, and the reviews are in [`blueprint/InputReviews.md`](blueprint/InputReviews.md).

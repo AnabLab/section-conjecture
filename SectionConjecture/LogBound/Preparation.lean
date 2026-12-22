@@ -87,9 +87,9 @@ structure Prepared where
 
 variable [CharZero k] [Algebra.IsAlgebraic ℚ k]
 
-/-- Preparation of the centres and packet counts using only the
-ball-to-cover implication from the preprint. -/
-theorem prepare (hs : Inputs.SplitSheets.FromBall) : Nonempty (c.Prepared u) := by
+/-- Preparation of the centres and packet counts by the Lean approximation
+and p-adic window theorems at the pinned commit. -/
+theorem prepare : Nonempty (c.Prepared u) := by
   obtain ⟨M⟩ := model_nonempty k (c.input u)
   have hv : Algebra.adjoin k (Set.range (fun i : c.s => (i : w.chart.R))) = ⊤ := by
     have hr : Set.range (fun i : c.s => (i : w.chart.R)) = (c.s : Set w.chart.R) := by
@@ -104,7 +104,7 @@ theorem prepare (hs : Inputs.SplitSheets.FromBall) : Nonempty (c.Prepared u) := 
     RingHom.ker w.f ≤ RingHom.ker g ∧ ∀ i : c.s, g i = M.coord j (.inl (.inl i))
   let b (j : ℕ) : G.Point (M.graph j) :=
     if h : ∃ g, P j g then w.chart.point h.choose else 0
-  refine ⟨⟨M, M.packets hs (c.input_local u), b, ?_⟩⟩
+  refine ⟨⟨M, M.packets (c.input_local u), b, ?_⟩⟩
   filter_upwards [ht] with j hj
   have hj' : ∃ g, P j g := hj
   have he : b j = w.chart.point hj'.choose := dite_eq_left hj'

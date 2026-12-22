@@ -6,26 +6,19 @@ A false or over-strong field of `OpenAIInputs` or `ClassicalInputs` makes the fi
 |---|---|---|---|
 | `pAdicSection` | p-adic section conjecture (Oct 6), `thm:section` | 6c233ab | faithful under the standard function-field dictionary (details below) |
 | `relativeAbelianZP` (`Inputs.RelativeAbelianZP`) | Abelian ZP preprint (Sep 24), `thm:nondensity`, intro l.59–71, applied to an abelian subvariety `A ⊆ G` | 6df0fa6 (oai-miner 285fd25) | faithful (details below). The earlier field `abelianZP` (reviewed at ad97e10) is now the theorem `OpenAIInputs.abelianZP`, proved as the case `A = G` |
-| `splitSheets` (`Inputs.SplitSheets.FromBall`) | S, `approx:packets` (iii), proof at tex 3281–3584 | b614b84 | faithful, slightly weaker than source (details below) |
 | `ClassicalInputs.jacobians` (`JacobiansExist`) | Weil; Pic⁰ of a curve. Albanese property via TauCeti `AbelianVariety.IsAlbanese` | c54736b | faithful as an existence assertion, see the scope below (reviewer oai-miner) |
 
-## `splitSheets` (review at b614b84)
+## Former field `splitSheets` (original review at b614b84)
 
-Verdict: faithful.
-- **Quantifier order.** The order of γ, c₀ (before K) and ρ (before E and the cover) matches S tex 2979–2981, 3421, 3483–3484 and 3581.
-- **One point for all.** A single point `t` serves all embeddings and sheets, as in tex 2993–2995 and 3555–3570.
-- **Height.** `affineHeight` is S's `ht`, charged once on the base point. S proves a strict bound where Lean has `≤`.
-- **Covers.** `Cover` is the principal-open special case of S's covers, so the Lean statement is weaker. `IsDomain (Ē ⊗ B)` encodes geometric integrality.
-- **`BallBound`.** It is exactly the negation of the bounds in Lemma `approx:ball` (tex 3197–3204).
-
-Caveat: the statement is extracted from S's proof for arbitrary `(a, K, δ)`; S states (iii) only for its own `a` and scales. The proof uses only Lemma `approx:ball` at ξ, `[ℚ_p(a):ℚ_p] < ∞`, `r ≥ 1` and `K` large, so the extraction is supported.
-
-Consistency: a discriminant/product-formula estimate shows the constraints are compatible when `γ < 1/2`. S's own choices satisfy every Lean constraint.
-
-Residual risk is in S's proof itself:
-- simultaneous height approximation, `approx:sz` (tex 3389–3405);
-- Ikoma's criterion (tex 3447–3457);
-- the sheet-mass identity `approx:sheet` (tex 3519–3546).
+The proof in `LogBound/PacketWindow` now derives
+`Inputs.SplitSheets.fromBall` directly from the pinned Lean results.
+The former review concerned S, `approx:packets` (iii), tex 3281–3584.
+The Lean argument uses an open ball, chooses γ = δ/2 and c₀ = 1,
+then chooses ρ before the field and the cover. One surjective
+residue-field evaluation serves every embedding and sheet. The
+normalization uses the generic degree, by
+`Inputs.SplitSheets.Cover.sheetDegree_eq`. The proof needs only
+`propext`, `Classical.choice` and `Quot.sound`.
 
 ## `pAdicSection` (review at 6c233ab)
 

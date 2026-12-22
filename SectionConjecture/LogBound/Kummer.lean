@@ -51,7 +51,7 @@ structure Projection (G : AbVar k) (p : ℕ) [Fact p.Prime] [Algebra k (PadicAlg
   incl : F →+* k
   compatible : ∀ r : F, algebraMap k ℂ_[p] (incl r) = (r : ℂ_[p])
   morphism : G.sch.left ⟶ A.sch.left
-  over : morphism ≫ A.sch.hom = G.sch.hom ≫ Spec.map (CommRingCat.ofHom incl)
+  «over» : morphism ≫ A.sch.hom = G.sch.hom ≫ Spec.map (CommRingCat.ofHom incl)
   point : G.Point ℂ_[p] →+ A.Point ℂ_[p]
   surj : Function.Surjective point
   interp : ∀ v, (Additive.toMul (point v)).left = (Additive.toMul v).left ≫ morphism

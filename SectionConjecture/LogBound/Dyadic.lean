@@ -44,7 +44,7 @@ theorem BallBound.rescale {k K δ : ℝ} (hb : BallBound a k δ) (hδ : 0 < δ)
   intro d hd P hp hdeg hc
   obtain ⟨s, hs, hval⟩ := hb d hd P hp hdeg fun j =>
     (hc j).trans (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hcoeff (by positivity)))
-  refine ⟨s, closedBall_subset_closedBall (Real.exp_le_exp.mpr (by linarith)) hs, ?_⟩
+  refine ⟨s, ball_subset_ball (Real.exp_le_exp.mpr (by linarith)) hs, ?_⟩
   exact lt_of_le_of_lt (Real.exp_le_exp.mpr
     (neg_le_neg (mul_le_mul_of_nonneg_left hdecay (by positivity)))) hval
 

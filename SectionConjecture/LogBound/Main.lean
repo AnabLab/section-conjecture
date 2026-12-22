@@ -48,9 +48,9 @@ def Supply : Prop :=
           (IntermediateField.adjoin k (Set.range c.tuple)) (Set.range extra)) v) →
           Algebra.trdeg k T < ((2 * f.π.a : ℕ) : Cardinal)
 
-theorem supply (oai : OpenAIInputs) : Supply c := by
+theorem supply : Supply c := by
   intro n u
-  obtain ⟨d⟩ := c.prepare u oai.splitSheets
+  obtain ⟨d⟩ := c.prepare u
   obtain ⟨f⟩ := d.kummer_choices.fix
   exact ⟨d, f, f.dimension, f.projected_small⟩
 
@@ -67,7 +67,7 @@ theorem families (x : Counterexample G U m y) (oai : OpenAIInputs) :
     ∃ a₀ : ℕ, m ≤ a₀ ∧ ∃ η₀ : ℝ, 0 < η₀ ∧
       ∀ d R : ℕ, 0 < d → d < R → Families (2 * a₀) d R η₀ := by
   obtain ⟨c⟩ := x.coordinates_exist
-  exact afterProjection c oai (supply c oai)
+  exact afterProjection c oai (supply c)
 
 end Counterexample
 
