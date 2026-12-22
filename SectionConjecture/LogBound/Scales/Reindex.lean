@@ -1,6 +1,8 @@
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Data.PNat.Basic
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.GCongr
 
 /-!
 # Reindexing full rows in §23.5
@@ -17,7 +19,7 @@ namespace SectionConjecture.LogBound.Scales.Reindex
 
 noncomputable section
 
-/-- **Open.** §23.5, "Using the original radii in the row theorem",
+/-- §23.5, "Using the original radii in the row theorem",
 addendum Lemma 3 (`lem:reindex`). One variable of positive depth S
 is given depth dS. The last term allows either archimedean indicator. -/
 theorem coordinate {S d : ℝ} (hS : 0 < S) (hd : 1 ≤ d)
@@ -27,9 +29,19 @@ theorem coordinate {S d : ℝ} (hS : 0 < S) (hd : 1 ≤ d)
     (d * h) * (I / d + m / d) = h * (I + m) ∧
     ((-m ≤ I) ↔ -(m / d) ≤ I / d) ∧
     (d * h + ε) / (d * S) ≤ (h + ε) / S := by
-  sorry
+  have hd' : 0 < d := zero_lt_one.trans_le hd
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · field_simp
+  · field_simp
+  · rw [← add_div]
+    field_simp
+  · rw [← neg_div, div_le_div_iff_of_pos_right hd']
+  · rw [div_le_div_iff₀ (mul_pos hd' hS) hS]
+    rw [mul_comm d S, ← mul_assoc, mul_right_comm (h + ε)]
+    gcongr
+    nlinarith [mul_nonneg (sub_nonneg.mpr hd) hε]
 
-/-- **Open.** §23.5, addendum Lemma 3 (`lem:reindex`), last sentence,
+/-- §23.5, addendum Lemma 3 (`lem:reindex`), last sentence,
 and Proposition 4(c). The root exponent i is unchanged. Dividing the
 rational exponent by d is additive and injective, and the depth of the
 root coordinate is unchanged. -/
@@ -38,7 +50,10 @@ theorem mesh (d e : ℕ+) (i : ℤ) (S : ℝ) :
     Function.Injective (fun x : ℝ => x / (d : ℕ)) ∧
     (∀ x y : ℝ, (x + y) / (d : ℕ) = x / (d : ℕ) + y / (d : ℕ)) ∧
     ((d : ℕ) * S) / ((d * e : ℕ+) : ℕ) = S / (e : ℕ) := by
-  sorry
+  have hd : (0 : ℝ) < (d : ℕ) := by exact_mod_cast d.pos
+  have he : (0 : ℝ) < (e : ℕ) := by exact_mod_cast e.pos
+  refine ⟨?_, fun x y h => (div_left_inj' hd.ne').mp h, fun x y => add_div x y _, ?_⟩ <;>
+    simp only [PNat.mul_coe, Nat.cast_mul] <;> field_simp
 
 variable {J : Type*} [Fintype J]
 
