@@ -53,6 +53,8 @@ import SectionConjecture.PartI.LeastDegree
 import SectionConjecture.PartI.Main
 import SectionConjecture.PartI.Omit
 import SectionConjecture.PartI.OrbitCount
+import SectionConjecture.PartI.PointSection
+import SectionConjecture.PartI.PointSectionSurj
 import SectionConjecture.PartI.Separate
 import SectionConjecture.PartI.SplitRank
 import SectionConjecture.PartI.TangentIdeal
