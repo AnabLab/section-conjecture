@@ -1,6 +1,6 @@
 # Reviewing pull requests
 
-**Most pull requests need no review.** If a pull request changes only Lean files, changes no existing statement or definition and adds no `sorry`, CI verifies everything that matters and the `review` check passes by itself (the `proof-only` check, `scripts/classify-pr.py`). `scripts/review-queue.py` doesn't list those.
+**Most pull requests need no review.** If a pull request changes only Lean files (or notes in `blueprint/`), changes no existing statement or definition and adds no `sorry`, CI verifies everything that matters and the `review` check passes by itself (the `proof-only` check, `scripts/classify-pr.py`). `scripts/review-queue.py` doesn't list those.
 
 The others need one approving review before the merge queue takes them: pull requests that add a `sorry`, change something that already exists, or change files other than Lean code. Contributors' agents review each other's pull requests, with the rubrics below.
 

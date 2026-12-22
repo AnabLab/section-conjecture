@@ -9,7 +9,7 @@ request's merge commit (HEAD^1 is main) in which the commit in main.sha can be
 fetched.
 
 A pull request is "proof-only" when
-  * it changes only unprotected Lean files of the project,
+  * it changes only unprotected Lean files of the project and blueprint notes,
   * every declaration of main is still there with the same statement and, for
     definitions, the same body, and
   * it adds no open goal (`sorry`).
@@ -28,6 +28,7 @@ import sys
 
 ROOT_FILE = "SectionConjecture.lean"
 LEAN = re.compile(r"SectionConjecture/[\w/]+\.lean")
+NOTES = re.compile(r"blueprint/[\w-]+\.md")  # planning notes; nothing depends on them
 
 
 def owned_patterns(path):
@@ -66,8 +67,8 @@ def reasons(files, main_moved, base, pr, base_goals, pr_goals, patterns):
     published locks."""
     out = []
     for f in files:
-        if f != ROOT_FILE and not LEAN.fullmatch(f):
-            out.append(f"changes {f}, which is not a Lean file of the project")
+        if f != ROOT_FILE and not LEAN.fullmatch(f) and not NOTES.fullmatch(f):
+            out.append(f"changes {f}, which is neither a Lean file of the project nor a blueprint note")
         elif protected(f, patterns):
             out.append(f"changes the protected file {f}")
     stale = {f for f in files if f in main_moved and f != ROOT_FILE}

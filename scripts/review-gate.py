@@ -36,7 +36,7 @@ MARK = re.compile(r"<!--\s*sc-review:v1\s*(\{.*?\})\s*-->", re.S)
 HERE = os.path.dirname(os.path.abspath(__file__))
 TRUSTED_FILE = os.path.join(HERE, "..", ".github", "trusted-contributors.txt")
 OWNERS_FILE = os.path.join(HERE, "..", ".github", "CODEOWNERS")
-LEAN = re.compile(r"SectionConjecture(/[\w/]+)?\.lean")
+FREE = re.compile(r"SectionConjecture(/[\w/]+)?\.lean|blueprint/[\w-]+\.md")
 
 
 def gh(*args, check=True):
@@ -112,7 +112,7 @@ def proof_only(head, author, files, rules):
     """CI found that the pull request needs no review. The file check here is
     what makes that check trustworthy: a pull request that edits CI or the
     scripts never qualifies."""
-    if not files or not all(LEAN.fullmatch(f) and owners_of(f, rules) is None for f in files):
+    if not files or not all(FREE.fullmatch(f) and owners_of(f, rules) is None for f in files):
         return None
     if not trusted(author):
         return None

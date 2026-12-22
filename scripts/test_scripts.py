@@ -189,7 +189,7 @@ class Classify(unittest.TestCase):
         self.assertEqual(self.why([self.A], self.base, goals=["t"]), [])
         new = {**self.base, "l": ("SectionConjecture.A", "theorem", "7"),
                "e": ("SectionConjecture.A", "definition", "8")}
-        self.assertEqual(self.why([self.A, "SectionConjecture.lean"], new), [])
+        self.assertEqual(self.why([self.A, "SectionConjecture.lean", "blueprint/x-y.md"], new), [])
 
     def test_needs_review(self):
         for change in ({"d": ("SectionConjecture.A", "definition", "9")},
@@ -259,7 +259,7 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.state(), "failure")
 
     def test_proof_only(self):
-        self.files = ["SectionConjecture/A.lean", "SectionConjecture.lean"]
+        self.files = ["SectionConjecture/A.lean", "SectionConjecture.lean", "blueprint/a.md"]
         self.run_ok(app="other")
         self.assertEqual(self.state(), "pending")
         self.run_ok(i=2)
@@ -272,7 +272,8 @@ class Gate(unittest.TestCase):
 
     def test_proof_only_needs_trust_and_lean_files(self):
         self.run_ok()
-        for f in ("README.md", ".github/workflows/ci.yml", "scripts/x.py", "SectionConjecture/x.py"):
+        for f in ("README.md", ".github/workflows/ci.yml", "scripts/x.py", "SectionConjecture/x.py",
+                  "blueprint/x.sh", "blueprint/../README.md"):
             self.files = ["SectionConjecture/A.lean", f]
             self.assertEqual(self.state(), "pending", f)
         self.files, self.author = ["SectionConjecture/A.lean"], "eve"
