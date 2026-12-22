@@ -10,6 +10,7 @@ import SectionConjecture.Curves.Places
 import SectionConjecture.Foundations.AbVarBridge
 import SectionConjecture.Foundations.Jacobian
 import SectionConjecture.Inputs.Classical
+import SectionConjecture.Inputs.LogBound.Tate
 import SectionConjecture.Inputs.OpenAI
 import SectionConjecture.LogBound.Kummer.Average
 import SectionConjecture.LogBound.Kummer.Denominators
@@ -18,6 +19,7 @@ import SectionConjecture.LogBound.Kummer.Stability
 import SectionConjecture.LogBound.Main
 import SectionConjecture.LogBound.Packets
 import SectionConjecture.LogBound.Projection.Dimension
+import SectionConjecture.LogBound.Projection.FieldModel
 import SectionConjecture.LogBound.Projection.TateCuts
 import SectionConjecture.LogBound.Radii.UnitSquare
 import SectionConjecture.LogBound.SheetField
