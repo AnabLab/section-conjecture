@@ -31,11 +31,21 @@ class FakeIssues:
                           "labels": {"task", *labels}, "assignees": list(holders)}
         self.events[n] = []
 
+    def event(self, n, **kw):
+        self.events[n].append({"id": sum(map(len, self.events.values())) + 1, **kw})
+
+    def label(self, n, names):
+        for l in names.split(","):
+            if l not in self.issues[n]["labels"]:
+                self.issues[n]["labels"].add(l)
+                self.event(n, event="labeled", label={"name": l})
+
     def assign(self, n, login):
-        if login not in self.issues[n]["assignees"]:
+        # GitHub ignores the assignment of people without access who did not
+        # comment on the issue: here, everybody but ann on issue 1
+        if (n, login) == (1, "ann") and login not in self.issues[n]["assignees"]:
             self.issues[n]["assignees"].append(login)
-            self.events[n].append({"id": sum(map(len, self.events.values())) + 1, "event": "assigned",
-                                   "assignee": {"login": login}})
+            self.event(n, event="assigned", assignee={"login": login})
 
     def view(self, i):
         return {**i, "labels": [{"name": l} for l in i["labels"]],
@@ -46,17 +56,23 @@ class FakeIssues:
             return json.dumps([self.view(i) for i in self.issues.values()])
         if a[:2] == ("issue", "view"):
             return json.dumps(self.view(self.issues[int(a[2])]))
+        if a[:2] == ("label", "create"):
+            return ""
+        if a[:2] in (("api", "-X"),):
+            n, login = int(a[3].split("/")[4]), a[5].split("=")[1]
+            if a[2] == "POST":
+                self.assign(n, login)
+            elif login in self.issues[n]["assignees"]:
+                self.issues[n]["assignees"].remove(login)
+            return ""
         if a[0] == "api":
             n = int(a[2].split("/")[4])
             return "\n".join(map(json.dumps, self.events[n]))
         if a[:2] == ("issue", "edit"):
             i, opts = self.issues[int(a[2])], dict(zip(a[5::2], a[6::2]))
-            if "--add-assignee" in opts:
-                self.assign(i["number"], opts["--add-assignee"])
-            if "--remove-assignee" in opts:
-                i["assignees"].remove(opts["--remove-assignee"])
-            i["labels"] |= {opts[k] for k in ("--add-label",) if k in opts}
-            i["labels"] -= {opts[k] for k in ("--remove-label",) if k in opts}
+            i["labels"] -= set(opts.get("--remove-label", "").split(","))
+            if "--add-label" in opts:
+                self.label(i["number"], opts["--add-label"])
             return ""
         raise AssertionError(a)
 
@@ -79,7 +95,7 @@ class Claim(unittest.TestCase):
         return claim.respond(n, login, "NONE", body, sleep=lambda s: during and during())
 
     def held(self, login):
-        return [n for n, i in self.f.issues.items() if login in i["assignees"]]
+        return [n for n, i in self.f.issues.items() if login in claim.holders(self.f.view(i))]
 
     def test_single(self):
         self.assertIn("Claimed by ann: #1.", self.say(1, "Ann", "/claim\n"))
@@ -109,17 +125,18 @@ class Claim(unittest.TestCase):
         real = self.f.gh
 
         def racing(*a):
-            if a[:2] == ("issue", "edit") and "--add-assignee" in a:
-                self.f.assign(1, "bob")
+            if a[:2] == ("issue", "edit") and "by:ann" in "".join(a):
+                self.f.label(1, "claimed,by:bob")
             return real(*a)
         with mock.patch.object(claim, "gh", racing):
             text = self.say(1, "ann", "/claim")
         self.assertIn("bob claimed it at the same moment", text)
-        self.assertEqual(self.f.issues[1]["assignees"], ["bob"])
+        self.assertEqual(claim.holders(self.f.view(self.f.issues[1])), ["bob"])
         self.assertIn("claimed", self.f.issues[1]["labels"])
 
     def test_race_won(self):
-        self.say(1, "ann", "/claim", during=lambda: self.f.assign(1, "bob"))
+        text = self.say(1, "ann", "/claim", during=lambda: self.f.label(1, "by:bob"))
+        self.assertIn("Claimed by ann: #1", text)
         self.assertIn(1, self.held("ann"))
 
     def test_untrusted_and_other_comments(self):

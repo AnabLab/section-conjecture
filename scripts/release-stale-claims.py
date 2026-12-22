@@ -7,6 +7,7 @@ update, a pull request that is ready for 7 days (it may be waiting for others).
 Needs `gh` authenticated with permission to write issues.
 """
 import datetime as dt
+import importlib.util
 import json
 import os
 import re
@@ -14,6 +15,10 @@ import subprocess
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 CLAIM_HOURS, DRAFT_HOURS, READY_HOURS = 6, 48, 168
+_spec = importlib.util.spec_from_file_location(
+    "claim", os.path.join(os.path.dirname(os.path.abspath(__file__)), "claim.py"))
+claim = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(claim)
 
 
 def gh(*args):
@@ -47,19 +52,16 @@ def main():
     prs = json.loads(gh("pr", "list", "--repo", REPO, "--state", "open", "--limit", "1000",
                         "--json", "number,title,body,isDraft,updatedAt,author"))
     issues = json.loads(gh("issue", "list", "--repo", REPO, "--label", "claimed", "--state", "open",
-                           "--limit", "1000", "--json", "number,assignees"))
+                           "--limit", "1000", "--json", "number,assignees,labels"))
     for issue in issues:
         n = issue["number"]
-        for login in [a["login"] for a in issue["assignees"]]:
+        for login in claim.holders(issue):
             def claimed_at():
-                out = gh("api", "--paginate", f"repos/{REPO}/issues/{n}/events?per_page=100", "--jq", ".[]")
-                when = [ts(e["created_at"]) for e in map(json.loads, out.splitlines())
-                        if e["event"] == "assigned" and (e.get("assignee") or {}).get("login") == login]
-                return max(when) if when else now
+                since = claim.held_since(claim.events_of(n), login)
+                return ts(since["created_at"]) if since else now
             why = stale(n, login, claimed_at, prs, now)
             if why:
-                gh("issue", "edit", str(n), "--repo", REPO, "--remove-assignee", login,
-                   "--remove-label", "claimed", "--add-label", "available")
+                claim.drop(n, login)
                 gh("issue", "comment", str(n), "--repo", REPO, "--body",
                    f"Claim by {login} released automatically: {why}. Anyone may `/claim` it now.")
                 print(f"released #{n} from {login}")

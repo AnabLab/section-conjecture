@@ -54,8 +54,13 @@ def main():
             print(f"PR #{pr['number']}\t{pr['title']}\t{a}")
     text = "\n".join(f"{p['title']}\n{p['body']}" for p in prs)
     mentioned = {int(n) for n in re.findall(r"(?:#|/issues/)(\d+)\b", text)}
-    for i in json.loads(gh("issue", "list", "--repo", REPO, "--assignee", "@me", "--label", "task",
-                           "--state", "open", "--limit", "200", "--json", "number,title")):
+    me = gh("api", "user", "--jq", ".login").strip()
+    claims = {}
+    for mine in (["--label", f"by:{me}"], ["--assignee", "@me"]):
+        for i in json.loads(gh("issue", "list", "--repo", REPO, *mine, "--label", "task",
+                               "--state", "open", "--limit", "200", "--json", "number,title")):
+            claims[i["number"]] = i
+    for _, i in sorted(claims.items()):
         if i["number"] not in mentioned:
             print(f"#{i['number']}\t{i['title']}\tclaimed, but no open pull request of yours mentions it")
 
