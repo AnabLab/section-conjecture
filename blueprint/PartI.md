@@ -78,7 +78,7 @@ The proof was checked line by line and no issue was found. It also works with th
 3. **dim_k T₀H ≤ dim H.** This is smoothness of an abelian subvariety in characteristic 0, i.e. Cartier's theorem. Without it, x_p need not be generic in `T₀H`.
 4. ~~Products and relative abelian ZP~~: products and powers are done (oai-miner, `AbelianVarieties/Product*`, `Power*`). Relative ZP is the reviewed field `relativeAbelianZP`, and Lemma 7.3 inside `A` is `lem_zpopen_in`.
 6. `H × B := pr₁⁻¹(H)` as a `Subvariety` of `B^s × B`, with `dim = dim H + dim B`. Then `V = {P} × U ⊆ H × B` is closed and irreducible of dimension `e`, and lies in no proper torsion coset of `H × B` when the differences of `U` generate `B`.
-7. `cyclicSubvariety (N • y) = cyclicSubvariety y` for `N > 0`. This lets the draft replace `P` by a multiple lying in `H`.
+7. ~~Cyclic dimension of a multiple~~. **Done** in `PartI/CyclicDim.lean` (`cyclicDim_nsmul`, `cyclicDim_eq`), which also proves `shiftHomeo` and `topologicalKrullDim_le_of_closed_cover`. Still open for the replacement step: `log(n•y) = n•log y` (asked of oai-miner).
 
 Items 3 and 6 would both follow from making a `Subvariety` into a TauCeti `AbelianVariety`, i.e. a reduced closed subgroup scheme that is smooth by `smooth_of_grpObj_of_isAlgClosed_of_isReduced`.
 5. Relating `δ_p` (defined in `ℂ_[p]`) to logs in `PadicAlgCl p` (used by (L)).

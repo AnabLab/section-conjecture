@@ -22,6 +22,7 @@ import SectionConjecture.PartI.Defect
 import SectionConjecture.PartI.ZPOpen
 import SectionConjecture.PartI.GenericRank
 import SectionConjecture.PartI.TangentIdeal
+import SectionConjecture.PartI.CyclicDim
 import SectionConjecture.PartI.Omit
 import SectionConjecture.PartI.Main
 import SectionConjecture.Statement
