@@ -75,7 +75,97 @@ theorem matches_equiv {P : Projector A p} (hi : Function.Injective P.point)
     ∃ e : ring A ℂ_[p] ≃+* ring P.A ℂ_[p], ∀ f, Matches P f (e f) := by
   sorry
 
+/-- For Proposition 11.1 (`prop:kummer2`), the image of the geometric
+point `y` is defined over the field of definition `P.F`. -/
+def Rational (P : Projector A p) (y : A.Point ℂ_[p]) : Prop :=
+  ∃ z : P.A.Point P.F, P.A.map (Algebra.ofId P.F ℂ_[p]) z = P.point y
+
+/-- For Proposition 11.1 (`prop:kummer2`), the target `P'` keeps the
+descended endomorphisms and the rational points of `P`. This holds
+for the base change of `P` to a larger number field. -/
+def Refines (P P' : Projector A p) : Prop :=
+  (∀ f g, Matches P f g → ∃ g', Matches P' f g') ∧ ∀ y, Rational P y → Rational P' y
+
+namespace Refines
+
+/-- Every target refines itself. -/
+theorem refl (P : Projector A p) : Refines P P :=
+  ⟨fun _ g hg => ⟨g, hg⟩, fun _ hy => hy⟩
+
+/-- Refinement is transitive. -/
+theorem trans {P P' P'' : Projector A p} (h : Refines P P') (h' : Refines P' P'') :
+    Refines P P'' := by
+  refine ⟨fun f g hg => ?_, fun y hy => h'.2 y (h.2 y hy)⟩
+  obtain ⟨g', hg'⟩ := h.1 f g hg
+  exact h'.1 f g' hg'
+
+end Refines
+
+/-- The two finiteness conditions in `spread`: an endomorphism has a
+counterpart on the target, and a point over the base is rational. -/
+def Descends (P : Projector A p) : ring A ℂ_[p] ⊕ A.Point k → Prop :=
+  Sum.elim (fun f => ∃ g, Matches P f g)
+    (fun y => Rational P (A.map (Algebra.ofId k ℂ_[p]) y))
+
+/-- A refinement keeps both finiteness conditions. -/
+theorem Refines.descends {P P' : Projector A p} (h : Refines P P')
+    {e : ring A ℂ_[p] ⊕ A.Point k} (he : Descends P e) : Descends P' e := by
+  cases e with
+  | inl f =>
+    obtain ⟨g, hg⟩ := he
+    exact h.1 f g hg
+  | inr y => exact h.2 _ he
+
 variable [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAlgClosed k]
+
+/-- Proposition 11.1 (`prop:kummer2`), first step: A has a model over a
+number field in `ℂ_[p]` with a cartesian square. Write k as the union
+of its number subfields. The proper group scheme A is of finite
+presentation, so it descends with its group law, properness and
+geometric integrality to one of them (EGA IV 8.8.2, 8.10.5 and 4.6).
+Embed the model into `ℂ_[p]` through k. See OAI
+`ArithmeticGeometry/Models/SpreadingOut/GroupOperationDescent`. -/
+theorem exists_cartesian : ∃ P : Projector A p, Cartesian P := by
+  sorry
+
+/-- Proposition 11.1 (`prop:kummer2`), one geometric endomorphism. A
+representing morphism over k descends to a finite extension of `P.F`
+inside k (EGA IV 8.8.2 (i), Mathlib
+`Scheme.exists_π_app_comp_eq_of_locallyOfFinitePresentation`). Base
+change of `P` to that field keeps the old data. See OAI
+`Descent/CMVariety/AbelianEndomorphism.lean`. -/
+theorem Cartesian.exists_matches {P : Projector A p} (h : Cartesian P)
+    (f : ring A ℂ_[p]) :
+    ∃ P' : Projector A p, Cartesian P' ∧ Refines P P' ∧ ∃ g, Matches P' f g := by
+  sorry
+
+/-- Proposition 11.1 (`prop:kummer2`), one point over k. Through the
+cartesian square it is a k-point of the target. It lies in an affine
+chart of finite type and is defined over a finite extension of `P.F`
+inside k (EGA IV 8.8.2 (i)). Base change `P` to that field. -/
+theorem Cartesian.exists_rational {P : Projector A p} (h : Cartesian P) (y : A.Point k) :
+    ∃ P' : Projector A p, Cartesian P' ∧ Refines P P' ∧
+      Rational P' (A.map (Algebra.ofId k ℂ_[p]) y) := by
+  sorry
+
+/-- For Proposition 11.1 (`prop:kummer2`), finitely many endomorphisms
+and points over k descend to a common target, by repeated enlargement. -/
+theorem Cartesian.exists_descends {P : Projector A p} (h : Cartesian P)
+    (l : List (ring A ℂ_[p] ⊕ A.Point k)) :
+    ∃ P' : Projector A p, Cartesian P' ∧ Refines P P' ∧ ∀ e ∈ l, Descends P' e := by
+  induction l with
+  | nil => exact ⟨P, h, Refines.refl P, fun _ he => absurd he List.not_mem_nil⟩
+  | cons e l ih =>
+    obtain ⟨P₁, h₁, r₁, hl⟩ := ih
+    obtain ⟨P₂, h₂, r₂, he⟩ : ∃ P₂ : Projector A p, Cartesian P₂ ∧ Refines P₁ P₂ ∧
+        Descends P₂ e := by
+      cases e with
+      | inl f => exact h₁.exists_matches f
+      | inr y => exact h₁.exists_rational y
+    refine ⟨P₂, h₂, r₁.trans r₂, fun e' he' => ?_⟩
+    rcases List.mem_cons.mp he' with rfl | he'
+    · exact he
+    · exact r₂.descends (hl e' he')
 
 /-- Proposition 11.1 (`prop:kummer2`), the fixed enlargement of the
 base. Descend a proper group scheme and finitely many morphisms to
@@ -88,7 +178,19 @@ theorem spread (A : AbVar k) (p : ℕ) [Fact p.Prime] [Algebra k (PadicAlgCl p)]
     ∃ P : Projector A p, Cartesian P ∧ (∀ i, ∃ g, Matches P (b i) g) ∧
       ∀ (σ : ℂ_[p] ≃ₐ[P.F] ℂ_[p]) (x : P.A.Point ℂ_[p]),
         (4 : ℕ) • x = 0 → P.A.map σ.toAlgHom x = x := by
-  sorry
+  obtain ⟨P₀, h₀⟩ := exists_cartesian (A := A) (p := p)
+  have hS := PowAPI.finite A k (n := 4) (by norm_num)
+  obtain ⟨P, hP, -, hl⟩ := h₀.exists_descends
+    (List.ofFn (fun i => Sum.inl (b i)) ++ hS.toFinset.toList.map Sum.inr)
+  refine ⟨P, hP, fun i => hl (.inl (b i)) (List.mem_append_left _ ?_), fun σ x hx => ?_⟩
+  · exact List.mem_ofFn.mpr ⟨i, rfl⟩
+  obtain ⟨y, rfl⟩ := P.surj x
+  have hy : (4 : ℕ) • y = 0 := hP.injective (by rw [map_nsmul, hx, map_zero])
+  obtain ⟨y₀, hy₀, rfl⟩ := PowAPI.desc A (n := 4) (by norm_num) (Algebra.ofId k ℂ_[p]) y hy
+  obtain ⟨z, hz⟩ := hl (.inr y₀) (List.mem_append_right _
+    (List.mem_map_of_mem (Finset.mem_toList.mpr (hS.mem_toFinset.mpr hy₀))))
+  rw [← hz, ← AbVar.map_comp]
+  exact congrArg (fun φ => P.A.map φ z) (Subsingleton.elim _ _)
 
 theorem forms (hi : IntegralEndomorphisms) (p : ℕ) [Fact p.Prime] [Algebra k (PadicAlgCl p)]
     (A : AbVar k) : Nonempty (Form A p) := by
