@@ -194,3 +194,14 @@ arithmetic graph over its actual constant field.
   for Proposition 7.4 (`prop:omit`). One matrix over k with at most
   dim A columns represents logarithms along A at both primes. These
   results pass the axiom check.
+* `Subvariety/ProductDimension` and `Product` identify H × B with a
+  pullback and compute its dimension on a nonempty product chart.
+  `Slice` handles {P} × U over arbitrary extensions. `Component`,
+  `Vertical` and `SliceCoset` prove `noProperTorsionCosetIn_slice` for
+  Proposition 7.4 (`prop:omit`). The intersection with the second
+  factor need not be connected. Its identity component contains U − u
+  by connectedness. The difference hypothesis and OAI's strict
+  dimension drop theorem then give the full second factor. Killing
+  the torsion translate puts (nP,0) in the subgroup, so its dimension
+  is at least dim H + dim B by `cyclicDim_nsmul`. The dimension, slice,
+  and torsion-coset theorems pass the axiom check.
