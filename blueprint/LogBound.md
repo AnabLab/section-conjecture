@@ -184,3 +184,13 @@ arithmetic graph over its actual constant field.
   and works before any existence theorem for the target field. This
   justifies the multiple in the connected cyclic closure in Proposition
   7.4 (`prop:omit`). All four theorems pass the axiom check.
+* `AbelianVarieties/Subvariety/Model` and `Smooth` prove smoothness
+  of the reduced closed subgroup. The reflections taking one closed
+  point to another give transitivity for OAI's `ReducedFactor` criterion.
+  `Affine` identifies the chart quotient by the vanishing ideal with
+  the pullback of this subgroup. `Parameters` and `Lift` clear the
+  denominators of generators of its regular local ring's maximal ideal.
+  `Frame` then proves `Subvariety.full_log_frame` and `log_frame`
+  for Proposition 7.4 (`prop:omit`). One matrix over k with at most
+  dim A columns represents logarithms along A at both primes. These
+  results pass the axiom check.
