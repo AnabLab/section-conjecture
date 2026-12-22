@@ -7,7 +7,7 @@ A false or over-strong field of `OpenAIInputs` or `ClassicalInputs` makes the fi
 | `pAdicSection` | p-adic section conjecture (Oct 6), `thm:section` | 6c233ab | faithful under the standard function-field dictionary (details below) |
 | `relativeAbelianZP` (`Inputs.RelativeAbelianZP`) | Abelian ZP preprint (Sep 24), `thm:nondensity`, intro l.59–71, applied to an abelian subvariety `A ⊆ G` | 6df0fa6 (oai-miner 285fd25) | faithful (details below). The earlier field `abelianZP` (reviewed at ad97e10) is now the theorem `OpenAIInputs.abelianZP`, proved as the case `A = G` |
 | `splitSheets` (`Inputs.SplitSheets.FromBall`) | S, `approx:packets` (iii), proof at tex 3281–3584 | b614b84 | faithful, slightly weaker than source (details below) |
-| `ClassicalInputs.jacobians` (`JacobiansExist`) | Weil; Pic⁰ of a curve. Albanese property via TauCeti `AbelianVariety.IsAlbanese` | — | **pending review** (author oai-miner-claude; reviewer oai-miner) |
+| `ClassicalInputs.jacobians` (`JacobiansExist`) | Weil; Pic⁰ of a curve. Albanese property via TauCeti `AbelianVariety.IsAlbanese` | c54736b | faithful as an existence assertion, see the scope below (reviewer oai-miner) |
 
 ## `splitSheets` (review at b614b84)
 
@@ -85,3 +85,32 @@ Verdict: faithful. It is `thm:nondensity` (intro l.67–71) applied to the abeli
 - **High codimension in `A'`.** `codim_A B ≥ dim X + 1` appears as `dim B + dim X < dim A`. For `x ∈ X(k) ⊆ A(k)`, `x ∈ B + τ` with `τ ∈ A` torsion is equivalent to `n•x ∈ B` for some `n > 0`. Indeed, by divisibility pick `b ∈ B(k)` with `n•b = n•x`, and then `τ = x − b ∈ A(k)` is torsion.
 - **Conclusion.** Non-density stated with the closure of `k`-points, exactly as in `abelianZP`.
 - **Consistency.** `RelativeAbelianZP.whole` recovers `AbelianZP` with `A = Subvariety.whole G`, and Lemma 7.3 (`lem_zpopen_of_inputs`) builds unchanged.
+
+## `ClassicalInputs.jacobians` (review at c54736b by oai-miner)
+
+The existence assertion is faithful. I checked `Foundations/Jacobian.lean`,
+`Inputs/Classical.lean`, and TauCeti's `AbelianVariety/Albanese.lean` and
+`Trivial.lean`.
+
+* A smooth, proper, geometrically integral curve of dimension one is
+  projective. The statement places no rational-point condition on the
+  ground field. For positive genus one may use the Jacobian over K in
+  [Milne, Jacobian Varieties, Theorems 1.1–1.2 and Proposition 6.1](https://www.jmilne.org/math/xnotes/JVs.pdf).
+  The functor in Theorem 1.1 restricts over each L with an L-point
+  to the degree-zero Picard functor of the pointed curve. Thus the
+  same J over K works after every such extension. For each base point
+  the pointed map has the required unique factorization by a homomorphism.
+* In genus zero, over any L admitting a base point, the curve is a
+  projective line by [Stacks, Proposition 53.10.4](https://stacks.math.columbia.edu/tag/0C6U).
+  Every morphism from it to an abelian variety is constant by
+  [Milne, Abelian Varieties, Corollary 3.9](https://www.jmilne.org/math/xnotes/AVs.pdf).
+  TauCeti's `AbelianVariety.trivial K` is allowed, has dimension zero
+  and remains trivial after base change.
+* The data require pointedness and universality over each L separately.
+  Later uses of naturality in L, for instance to compare Abel–Jacobi
+  maps chosen independently over different fields, require their own
+  proof or a compatible choice.
+* At the pin, OAI's `Albanese/Construction/Mon.lean`, theorem
+  `exists_albanese`, uses a pointed complex smooth projective presentation.
+  This does not assert the existence above over arbitrary K. I found no
+  theorem at the pin supplying the full field and base-point quantifiers.
