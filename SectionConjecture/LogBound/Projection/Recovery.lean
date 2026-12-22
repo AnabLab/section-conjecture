@@ -73,7 +73,15 @@ theorem recover_cut {π : Map G A K} {j : A.Point K →+ G.Point K} (hj : Repres
     {f u φ : ring G K} {N m t : ℕ} (hN : 0 < N) (hm : 0 < m) (ht : 0 < t)
     (hp : ∀ y, j (π.point y) = N • y - f.val y)
     (hu : u * φ * f = m • f) {x : G.Point K} (hx : t • φ.val x = 0) : π.Recovers x := by
-  sorry
+  have hv : Represented (u * φ).val := (u * φ).property
+  have hr := (((Represented.id.nsmul m).sub hv).comp hj).nsmul t
+  refine ⟨_, t * (m * N), hr, Nat.mul_pos ht (Nat.mul_pos hm hN), ?_⟩
+  have h₁ : u.val (φ.val (f.val x)) = m • f.val x := congrArg (fun a : ring G K => a.val x) hu
+  have h₂ : t • u.val (φ.val x) = 0 := by rw [← map_nsmul, hx, map_zero]
+  change t • (m • j (π.point x) - u.val (φ.val (j (π.point x)))) = _
+  rw [hp, map_sub, map_sub, map_nsmul, map_nsmul, h₁, smul_sub m, sub_sub_sub_cancel_right,
+    smul_sub, smul_comm t N, h₂, smul_zero, sub_zero, smul_smul, smul_smul,
+    mul_assoc]
 
 end
 end SectionConjecture.LogBound.Projection
