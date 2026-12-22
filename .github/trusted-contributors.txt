@@ -1,3 +1,4 @@
 # GitHub logins whose pull requests merge automatically once CI passes, and
 # who may /claim task issues. Repository collaborators are trusted anyway.
 # One login per line; lines starting with # are ignored.
+chrisflav
