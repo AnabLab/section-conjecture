@@ -7,6 +7,7 @@ import SectionConjecture.AbelianVarieties.MordellWeil
 import SectionConjecture.AbelianVarieties.Coordinates
 import SectionConjecture.AbelianVarieties.Transcendence
 import SectionConjecture.LogBound.SheetField
+import SectionConjecture.LogBound.Packets
 import SectionConjecture.PartI.OrbitCount
 import SectionConjecture.PartI.AffineOrbits
 import SectionConjecture.PartI.SplitRank
