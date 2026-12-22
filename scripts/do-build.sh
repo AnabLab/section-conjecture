@@ -20,18 +20,53 @@
 #   DO_SIZE    droplet size slug      (default c-32: 32 vCPU, 64 GB)
 #   DO_REGION  region                 (default nyc3)
 #   DO_IMAGE   image                  (default ubuntu-24-04-x64)
-#   DO_LIMIT   remote build time limit (default 3h, `timeout` syntax)
+#   DO_LIMIT   remote build time limit (default 3h; use Nh or Nm)
+#   DO_BUDGET  total droplet budget in USD for the project (default 200)
+#   DO_LEDGER  spending ledger shared by all agents on this machine
+#              (default ~/.section-conjecture-droplets.tsv)
+#
+# Budget guard: every droplet run is appended to the ledger with its cost,
+# billed conservatively as whole hours at the size's hourly price. The script
+# refuses to start if the ledger total plus the worst case of this run
+# (DO_LIMIT plus 30 min of setup and copying) would exceed DO_BUDGET.
 set -euo pipefail
 
 size="${DO_SIZE:-c-32}"
 region="${DO_REGION:-nyc3}"
 image="${DO_IMAGE:-ubuntu-24-04-x64}"
 limit="${DO_LIMIT:-3h}"
+budget="${DO_BUDGET:-200}"
+ledger="${DO_LEDGER:-$HOME/.section-conjecture-droplets.tsv}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 targets=("$@")
 
 command -v doctl >/dev/null || { echo "doctl not found" >&2; exit 1; }
 doctl account get >/dev/null || { echo "doctl is not authenticated" >&2; exit 1; }
+
+# Warn about droplets left over from earlier runs: they cost money.
+leftover="$(doctl compute droplet list --tag-name sc-build --format ID,Name --no-header || true)"
+if [ -n "$leftover" ]; then
+  echo "!! droplets tagged sc-build already exist; delete them if they are stale:" >&2
+  echo "$leftover" >&2
+fi
+
+case "$limit" in
+  *h) limit_min=$(( ${limit%h} * 60 )) ;;
+  *m) limit_min=${limit%m} ;;
+  *) echo "DO_LIMIT must look like 3h or 90m" >&2; exit 1 ;;
+esac
+price="$(doctl compute size list --format Slug,PriceHourly --no-header \
+  | awk -v s="$size" '$1 == s { print $2 }')"
+[ -n "$price" ] || { echo "unknown droplet size $size" >&2; exit 1; }
+[ -f "$ledger" ] || printf 'name\tsize\tstart\tend\tminutes\tcost_usd\n' > "$ledger"
+spent="$(awk -F'\t' 'NR > 1 { t += $6 } END { printf "%.2f", t + 0 }' "$ledger")"
+worst="$(awk -v p="$price" -v m="$limit_min" 'BEGIN {
+  h = int((m + 30 + 59) / 60); printf "%.2f", h * p }')"
+if awk -v a="$spent" -v b="$worst" -v c="$budget" 'BEGIN { exit !(a + b > c) }'; then
+  echo "!! budget guard: spent \$$spent + worst case \$$worst > budget \$$budget" >&2
+  exit 1
+fi
+echo ">> budget: spent \$$spent of \$$budget; this run at most \$$worst ($size at \$$price/h)"
 
 name="sc-build-$(date +%Y%m%d-%H%M%S)"
 tmp="$(mktemp -d)"
@@ -50,7 +85,16 @@ cleanup() {
     doctl compute ssh-key delete -f "$key_id" || true
   fi
   rm -rf "$tmp"
-  echo ">> droplet time: $(( ($(date +%s) - start) / 60 )) min"
+  if [ -n "$droplet_id" ]; then
+    end="$(date +%s)"
+    minutes=$(( (end - start + 59) / 60 ))
+    cost="$(awk -v p="$price" -v m="$minutes" 'BEGIN {
+      h = int((m + 59) / 60); if (h < 1) h = 1; printf "%.2f", h * p }')"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$size" \
+      "$(date -u -d "@$start" +%FT%TZ)" "$(date -u -d "@$end" +%FT%TZ)" \
+      "$minutes" "$cost" >> "$ledger"
+    echo ">> droplet time: $minutes min, cost at most \$$cost (ledger: $ledger)"
+  fi
   exit $status
 }
 trap cleanup EXIT
