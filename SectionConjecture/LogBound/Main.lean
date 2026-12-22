@@ -1,7 +1,7 @@
 import SectionConjecture.Inputs.OpenAI
 import SectionConjecture.LogBound.Height.Estimates
 import SectionConjecture.LogBound.Projection.Spread
-import SectionConjecture.LogBound.Obstruction
+import SectionConjecture.LogBound.Flags.Assembly
 
 /-!
 # Assembly of the logarithm bound, draft §24
@@ -60,12 +60,23 @@ theorem supply (ci : ClassicalInputs) : Supply c := by
 
 /-- **Open construction** of the universal vector lift of §10, its
 projection using the supplied sequence, and §§12–23 and Appendices A–C.
-Lemmas 12.2, 14.3, 15.2 and 17.1–3 and Theorem 19.1 must supply the
-families. The S/M/A inputs for this theorem are still being stated. -/
+Theorem 19.1 (`thm:pair5`) must supply the same geometric
+calculation at every request and one law per request.
+The S/M/A inputs for this theorem are still being stated. -/
+theorem construction (oai : OpenAIInputs) (ci : ClassicalInputs) (hs : Supply c) :
+    ∃ a₀ : ℕ, m ≤ a₀ ∧ ∃ η₀ : ℝ, 0 < η₀ ∧
+      ∀ d R : ℕ, 0 < d → d < R → Flags.Construction (2 * a₀) d R η₀ := by
+  sorry
+
+/-- From the construction before reading the flags to the hypotheses
+of Theorem 17.4 (`thm:short`). In particular the positive lower
+bound for active length precedes the choices of d and R. -/
 theorem afterProjection (oai : OpenAIInputs) (ci : ClassicalInputs) (hs : Supply c) :
     ∃ a₀ : ℕ, m ≤ a₀ ∧ ∃ η₀ : ℝ, 0 < η₀ ∧
       ∀ d R : ℕ, 0 < d → d < R → Families (2 * a₀) d R η₀ := by
-  sorry
+  obtain ⟨a₀, ha, η₀, hη, hc⟩ := construction c oai ci hs
+  have hh : 0 < 2 * a₀ := Nat.mul_pos (by decide) (x.positive.trans_le ha)
+  exact ⟨a₀, ha, η₀, hη, fun d R hd hdR => (hc d R hd hdR).families hh⟩
 
 theorem families (x : Counterexample G U m y) (oai : OpenAIInputs) (ci : ClassicalInputs) :
     ∃ a₀ : ℕ, m ≤ a₀ ∧ ∃ η₀ : ℝ, 0 < η₀ ∧
@@ -83,7 +94,7 @@ theorem Counterexample.impossible (x : Counterexample G U m y) (oai : OpenAIInpu
 end LogBound
 
 /-- Theorem 1.2 (`thm:as6`). Depends on the unfinished construction
-of projections, the estimates (11.2), and `Counterexample.afterProjection`. -/
+of projections, the estimates (11.2), and `Counterexample.construction`. -/
 theorem logBound (oai : OpenAIInputs) (ci : ClassicalInputs) : LogBound := by
   intro k _ _ _ _ G U m hU hu p _ hp _ y hy C f hf O z hz
   by_contra! h
