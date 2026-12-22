@@ -30,5 +30,6 @@ import SectionConjecture.PartI.Avoid
 import SectionConjecture.PartI.Separate
 import SectionConjecture.AbelianVarieties.RationalPoints
 import SectionConjecture.AbelianVarieties.PointTrdeg
+import SectionConjecture.AbelianVarieties.Local.Existence
 import SectionConjecture.PartI.Main
 import SectionConjecture.Statement
