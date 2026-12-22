@@ -38,7 +38,12 @@ on fixed points. -/
 theorem length_sum {P : M → Prop}
     (H : Separates ρ (fun _ => True) P) (J : Separates ρ P torsion) :
     ∃ L : Length ρ, ∀ x, L.val x = H.val x + J.val x := by
-  sorry
+  refine ⟨⟨fun x => H.val x + J.val x, by simp [H.zero, J.zero], fun x y hx hy => ?_,
+    fun x hx m => by rw [H.scale x hx, J.scale x hx, mul_add], fun x hx h => ?_⟩, fun _ => rfl⟩
+  · linarith [H.add x y hx hy, J.add x y hx hy]
+  · have hH := H.nonneg x hx
+    have hJ := J.nonneg x hx
+    exact J.short x hx (H.short x hx trivial (by linarith)) (by linarith)
 
 /-- Proposition 11.1 (`prop:kummer2`), pad a set of endomorphism
 generators by zeros to a common size for all the targets. This
