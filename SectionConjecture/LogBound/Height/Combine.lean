@@ -72,7 +72,17 @@ maximum of the exponents. Use `Order.HeightBound.mono` and
 theorem heights_of_each (h : ∀ π : Projector G p,
     ∃ (t : ℕ) (a : ℕ → ℕ), d.SmallIndex a ∧ ∀ᶠ j in atTop, d.HeightAt π t (a j) j) :
     d.Heights := by
-  sorry
+  classical
+  intro r π
+  choose t a ha hj using fun i => h (π i)
+  have hs (s : Finset (Fin r)) : d.SmallIndex (fun j => ∑ i ∈ s, a i j) := by
+    induction s using Finset.induction_on with
+    | empty => simpa using smallIndex_const d 0
+    | insert i s hi ih => simpa [Finset.sum_insert hi] using (ha i).add ih
+  refine ⟨∑ i, t i, _, hs Finset.univ, ?_⟩
+  filter_upwards [eventually_all.mpr hj] with j hj i
+  exact (hj i).mono (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ i))
+    (Finset.single_le_sum (f := fun i => a i j) (fun _ _ => Nat.zero_le _) (Finset.mem_univ i))
 
 end
 end SectionConjecture.LogBound.Counterexample.Coordinates.Prepared
