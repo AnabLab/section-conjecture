@@ -34,3 +34,7 @@ import SectionConjecture.AbelianVarieties.Local.Existence
 import SectionConjecture.PartI.Main
 import SectionConjecture.Statement
 import SectionConjecture.LogBound.Radii.UnitSquare
+import SectionConjecture.LogBound.Kummer.Average
+import SectionConjecture.LogBound.Kummer.Denominators
+import SectionConjecture.LogBound.Kummer.Restriction
+import SectionConjecture.LogBound.Kummer.Stability
