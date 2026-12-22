@@ -15,24 +15,32 @@ Surveyed 2026-12-22. Paths are relative to `.lake/packages/`. OAI requires TauCe
 | Kummer, Selmer and Sha for abelian varieties (§9) | exists | OAI `ShaAV/Statement/Selmer.lean`, `ShaAV/Selmer/Finite.lean` (`kummerQuot_injective`), `ShaAV/Comparator.lean` (`finite_tateShafarevich`) |
 | Mordell–Weil (§§5–9) | exists | OAI `ShaAV/Finiteness.lean` `SAV.mordellWeil` (`Module.Finite ℤ (A.Point K)` for number fields K/k) |
 | Local Tate duality, Poitou–Tate, Euler characteristic, finiteness of H^i(G_{K,S}) (§5, Lemmas 5.2–5.3) | **absent** | only partial results: TauCeti `NumberTheory/ClassFieldTheory/FiniteCohomology.lean` (H⁰, H¹ finite, local), abstract duality maps in TauCeti `Cup/Duality`, local Brauer invariant. OAI's `PoitouTate/` directory contains only low-degree plumbing |
-| Jacobians / Pic⁰ (§§5–9) | partial | OAI `FunctionFieldBSD/PicardSchemes/{RepSpec,Rep,Project}.lean`: `Picard` (Pic⁰ representable for smooth projective geometrically connected X), `JacobianRetract`, `PicVar`, all in OAI's `AGp` convention. TauCeti has `IsAlbanese` (universal property only) and a formal Abel–Jacobi map on divisor classes |
+| Jacobians / Pic⁰ (§§5–9) | partial: existence proved, Abel–Jacobi absent | OAI `FunctionFieldBSD/PicardSchemes/RepSpec.lean:16` `PicCore.Picard` (Pic⁰ of a smooth projective geometrically connected X over **any** field, with a point, is represented by a projective geometrically connected `AGp`). Its instance `PicCore.picard` (`Rep.lean:118`) is fully discharged (`FPQC.proof`, `WeilTheory`, `Resolution`). Missing: dim = genus, the Abel–Jacobi map, the Albanese property, and the bridge `AGp` ↔ `SAV.AbVar` (`AGp.covered`, `MixedTate/AV/CoverageProper.lean:46`; `abVar_iff_of_field`). So `ClassicalInputs.jacobians` should shrink to the missing part |
 | Abelian varieties: dim, Hom, base change, isogeny, products, tangent space | exists | TauCeti `AlgebraicGeometry/AbelianVariety/` (same fields as `SAV.AbVar`; bridge in `SectionConjecture/Foundations/AbVarBridge.lean`) |
-| Abelian subvarieties, torsion cosets (Lemma 7.3) | **absent** for `AbVar` | OAI `ShaAV/Poincare/Sub.lean` covers only the ℂ-coordinate model `SAV.AV` |
-| Weil restriction (Prop 7.2, eq:big) | exists | OAI `FunctionFieldBSD/WeilRestriction/` (`WeilTheory`, `AGp` convention) |
-| Tate modules | partial | OAI `ShaAV/Statement/SelmerAlgebra.lean` (`Tp`, `Vp` of an abelian group) |
-| p-adic logarithm on abelian varieties (§§5–7) | **absent** | elliptic curves only, in the sorry-bearing `elliptic-curves` package; oai-miner's `HasLog` interface needs `exists_hasLog` |
+| Abelian subvarieties, torsion cosets (Lemma 7.3) | **done** in this project | `AbelianVarieties/Cosets.lean`, `Cyclic.lean`, `Subvariety/*` |
+| Weil restriction (Prop 7.2, eq:big) | exists (bridge needed) | OAI `FunctionFieldBSD/WeilRestriction/`: `WeilTheory` with proved instance (`Representation.lean:149`), `WeilRes.proper`/`geo` (`Abelian.lean`), `WeilRes.smooth`, `bijective_pt` (`Point.lean:23`). Route: `AGp.covered` → restrict → `abVar_iff_of_field` |
+| Tate modules | exists (small bridge) | OAI `AbelianScheme/TateComparison/Add.lean:87` `Tate.Module` (generic, functorial `Tate.map`), `schemeTateModule` (:117) applies to `A.sch`; finite freeness `FiniteGeneration.Tate.finite_of_finite_torsion` with inputs from `SAV.PowAPI`; rank 2g via `HasProjectiveModel` + `TorusKit` + `PowAPI.desc` (bridge). T_ℓШ = 0 follows from `finite_tateShafarevich` |
+| p-adic logarithm on abelian varieties (§§5–7) | **done** in this project | oai-miner, `AbelianVarieties/Local/*` (`exists_hasLog`, `HasLog.add_point`, `HasLog.nsmul`) |
 | Genus, Riemann–Hurwitz (Lemma 7.1) | partial | TauCeti's function-field `genus` and `hurwitz_genus_formula` are **broken** against our Mathlib (chokepoint `FunctionField/ConstantField.lean:129`). Built and usable: TauCeti scheme genus `AlgebraicGeometry.Scheme.genus` (`Cohomology/Genus.lean:64`). belyi `Belyi.CurveField.Divisor.deg_canonicalDiv_algebraMap` (`Belyi/CurveField/Hurwitz.lean:188`, no sorry, our Mathlib pin) is Hurwitz in canonical-divisor form for curves over number fields, so a bridge is needed |
 | Étale π₁ | partial | pi1 `FundamentalGroup/Galois.lean` (Galois category of finite étale covers), `Orbicurve/GaloisPi1.lean`. No homotopy exact sequence, no Galois sections, no smooth projective model of a function field |
 | Iwasawa algebras, Ore localization (Lemma 5.2) | partial | TauCeti `.../Profinite/CompletedGroupAlgebra/Basic.lean`; Mathlib `RingTheory/OreLocalization` |
 | p-adic Lie groups, uniform pro-p groups, Lazard (Lemma 5.2, Thm 5.1) | **absent** | — |
+| Chebotarev (OAI) | exists | OAI `Transcendence/PeriodRelations/Frobenius/Chebotarev.lean:51` `Chebot` (natural density, conjugacy-stable subsets of finite quotients of `GK K`, K ⊂ ℂ), proved via `Chebot.of_hypotheses` with `CFT.Reciprocity.assembled`, `Thesis.LTheory.assembled`; absolute case `BSD.C04.ChebotarevFill.chebotarev` |
+| Hermite–Minkowski with ramification in S | exists (small bridge) | Mathlib `NumberField.finite_of_discr_bdd`; OAI `ShaAV/Twist/Cost.lean` `SAV.rdLog_of_controlled`, `Twist/Splitting.lean:41` `SAV.exists_container` (one number field containing all fields of bounded degree ramified only over fixed primes) |
+| Generic H¹/H² of topological G-modules | exists | OAI `Transcendence/PeriodRelations/PoitouTate/{FirstCohomology,SecondCohomology,CoefficientMaps}.lean` (no Poitou–Tate theorem despite the name); `NumberTheory/ShaCohomology.lean` bridges Mathlib's `continuousCohomology` to crossed homomorphisms |
+| Riemann–Hurwitz (OAI, belyi) | partial | OAI `NumberTheory/Vojta/Unbounded/Four/FunctionField/` `FunctionFieldTheory.hurwitz` (maps to ℙ¹ over ℚ̄ only), proved by `finish` (`Hurwitz.lean:282`); belyi `deg_canonicalDiv_algebraMap` (general finite extensions over number fields, canonical-divisor form; needs deg K = 2g − 2) |
+| Bogomolov homotheties, Faltings | **absent** | — |
+| Galois sections of π₁, decomposition maps G_{K_v} → G_K | **absent** (OAI has `Arith/Local/Pointed.lean` `decompAt`, `inertiaAt` inside G_ℚ) | — |
 | Abelian Zilber–Pink (Lemma 7.3) | **absent** | OAI ZilberPink covers only complex mixed Shimura varieties (degree bounds). This must be an `OpenAIInputs` field |
 | p-adic section conjecture (Cor 9.4) | **absent** (`OpenAIInputs.pAdicSection`) | OAI CONTENTS item 019 has no Lean |
 
-## Largest gaps
+## Largest gaps (updated 2026-12-22 after the OAI and non-OAI surveys)
 
-In order of how much of Part I each blocks:
-1. **Global duality (Poitou–Tate, local Tate duality, Euler characteristic).** Thm 5.1 (via Lemma 5.3) and §§8–9 depend on it.
-2. **The p-adic logarithm on abelian varieties over finite extensions of ℚ_p.** This is `exists_hasLog`. Without it, (L) and δ_p are vacuous.
-3. **p-adic Lie theory.** Lemma 5.2 needs uniform groups and the graded group ring.
-4. **Torsion cosets for `AbVar`.** Needed to state the abelian ZP input.
-5. **Jacobians in our conventions.** Needed for curves over number fields and the covers `C_n` with their Jacobians `J_n`, perhaps via OAI's `Picard`.
+Candidates for `ClassicalInputs`, since no dependency proves them:
+1. **Global duality (Poitou–Tate, local Tate duality, local and global Euler characteristic).** Thm 5.1 (via Lemma 5.3) and §§8–9.
+2. **p-adic Lie theory (Lazard, uniform groups).** Lemma 5.2, Thm 5.1.
+3. **Bogomolov's homothety theorem.** Lemma 8.1.
+4. **Abel–Jacobi and the Albanese property of the Jacobian.** Existence of Pic⁰ comes from OAI.
+5. **Galois sections and decomposition groups for curves over number fields.** Our own `Curves/Pi1.lean` must grow; this is infrastructure, not an input.
+
+Derivable with bridges, so not inputs: Kummer/Selmer/Sha/Mordell–Weil, Weil restriction, Chebotarev, Hermite–Minkowski, Tate modules, and probably Riemann–Hurwitz (belyi plus deg K = 2g − 2).
