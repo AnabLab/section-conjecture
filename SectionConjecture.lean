@@ -33,3 +33,4 @@ import SectionConjecture.AbelianVarieties.PointTrdeg
 import SectionConjecture.AbelianVarieties.Local.Existence
 import SectionConjecture.PartI.Main
 import SectionConjecture.Statement
+import SectionConjecture.LogBound.Radii.UnitSquare
