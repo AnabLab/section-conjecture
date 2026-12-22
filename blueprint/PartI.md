@@ -74,7 +74,7 @@ The proof was checked line by line and no issue was found. It also works with th
 
 **Still needed from the abelian-variety side.**
 1. Logs as matrices: restrict log functionals `O.R → L` to a finite generating set of `O.R`. Derivations are determined there, by `HasLog.add` and `HasLog.mul`.
-2. `log P ∈ Lie H ⊗ L` for `P ∈ H(k)`. This follows from `HasLog`, since the multiples `n!P` stay in `H`.
+2. ~~`log P ∈ Lie H ⊗ L` for `P ∈ H(k)`~~. **Done** in `PartI/TangentIdeal.lean` (`HasLog.eq_zero_of_mem_subvariety`): the log kills every chart function vanishing on `H`.
 3. **dim_k T₀H ≤ dim H.** This is smoothness of an abelian subvariety in characteristic 0, i.e. Cartier's theorem. Without it, x_p need not be generic in `T₀H`.
 4. Products `B^s × B` with componentwise points and logs, and relative abelian ZP for `V ⊂ H × B` (proposed to oai-miner in #192857).
 5. Relating `δ_p` (defined in `ℂ_[p]`) to logs in `PadicAlgCl p` (used by (L)).
