@@ -26,6 +26,9 @@ Results from openai/math that are not formalized in Lean are hypotheses, collect
 - **Proof iteration happens in this container.**
 - **Heavy builds run on DigitalOcean droplets.** That covers openai/math and its dependency tree. The droplets produce `.lake` build artifacts, which we pull back here and reuse.
 - **Mathlib oleans** come from `lake exe cache get`.
+- **Do not overload the container.** Several agents share it, and it must not crash. Serialize builds through one lock:
+  `flock /tmp/section-conjecture-build.lock nice -n 10 env LEAN_NUM_THREADS=4 lake build <targets>`.
+  Build only the targets you need, and run a full build once, before pushing. Run single-file checks (`lake env lean F.lean`) at `nice -n 10`, at most two at a time. Check `free -g` first, and wait if less than about 12 GiB is available.
 
 ## Building
 
