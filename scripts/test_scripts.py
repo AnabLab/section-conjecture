@@ -17,8 +17,8 @@ def load(name):
     return m
 
 
-claim, classify, compare, enqueue, stale = map(
-    load, ["claim", "classify-pr", "compare-tasks", "enqueue", "release-stale-claims"])
+claim, classify, compare, enqueue, stale, sync = map(
+    load, ["claim", "classify-pr", "compare-tasks", "enqueue", "release-stale-claims", "sync-issues"])
 gate = enqueue.gate
 
 
@@ -314,6 +314,19 @@ class Stale(unittest.TestCase):
              3: {"holders": [], "labels": {"reserved"}}, 4: {"holders": [], "labels": set()}}
         prs = [self.pr(1, "Closes #1, closes #2, closes #3; about #4"), self.pr(1, "fixes #4", login="eve")]
         self.assertEqual(stale.unclaimed(prs, t, lambda l: l != "eve"), [(1, "ann")])
+
+
+class Sync(unittest.TestCase):
+    def test_missing(self):
+        closed = [("proved", "2026-01-02T00:00:00Z"), ("reopened", "2026-01-01T00:00:00Z")]
+        self.assertEqual(sync.missing(dict.fromkeys(["new", "tracked", "proved", "reopened"]), {"tracked": 1},
+                                      closed, "2026-01-01T12:00:00Z"), ["new", "reopened"])
+
+    def test_settled(self):
+        a = "**Where:** [A.lean:3](https://github.com/o/r/blob/abc/A.lean#L3)\r\nx"
+        b = "**Where:** [A.lean:9](https://github.com/o/r/blob/def/A.lean#L9)\nx"
+        self.assertEqual(sync.settled(a), sync.settled(b))
+        self.assertNotEqual(sync.settled(a), sync.settled(b + "y"))
 
 
 class Enqueue(unittest.TestCase):

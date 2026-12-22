@@ -7,6 +7,10 @@ SORRIES_JSON is .lake/check/sorries.json from scripts/Check.lean. For every
 open goal without an open issue, create one (labels `task`, `available` and an
 `area:` label), and update issues whose text is out of date. Close the issues
 whose goal no longer has a `sorry` on main.
+
+Pull requests close their issues when they merge, and CI for an older commit may
+finish after that. So a goal whose issue was closed after COMMIT is not open any
+more, and gets no new issue.
 Needs `gh` authenticated with permission to write issues.
 """
 import json
@@ -77,6 +81,13 @@ def settled(text):
     return re.sub(r"(\*\*Where:\*\* \[[^\]:]+):\d+\]", r"\1]", text).strip()
 
 
+def missing(goals, tracked, closed, since):
+    """The open goals that need a new issue. closed: [(goal, closed at)] of closed
+    issues; since: the commit's date. Dates are ISO strings in UTC."""
+    later = {name for name, when in closed if when > since}
+    return [n for n in sorted(goals) if n not in tracked and n not in later]
+
+
 def main():
     goals = {g["name"]: g for g in json.load(open(sys.argv[1]))}
     commit = sys.argv[2]
@@ -93,9 +104,12 @@ def main():
                    stdin=body(goal, commit))
                 print(f"updated #{issue['number']} ({goal['name']})")
                 time.sleep(1)
-    for name, goal in sorted(goals.items()):
-        if name in tracked:
-            continue
+    closed = [(m.group(1), i["closedAt"]) for i in json.loads(
+        gh("issue", "list", "--repo", REPO, "--label", "task", "--state", "closed",
+           "--limit", "5000", "--json", "body,closedAt")) if (m := MARK.search(i["body"] or ""))]
+    since = gh("api", f"repos/{REPO}/commits/{commit}", "--jq", ".commit.committer.date").strip()
+    for name in missing(goals, tracked, closed, since):
+        goal = goals[name]
         short = name.removeprefix("SectionConjecture.")
         # A sorried definition is a design gap: filling it with the wrong data
         # makes later goals meaningless, so only maintainers take those.
