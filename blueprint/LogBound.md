@@ -205,3 +205,17 @@ arithmetic graph over its actual constant field.
   the torsion translate puts (nP,0) in the subgroup, so its dimension
   is at least dim H + dim B by `cyclicDim_nsmul`. The dimension, slice,
   and torsion-coset theorems pass the axiom check.
+
+## The saturation estimate in Proposition 11.1
+
+`Kummer/Dirichlet`, `Length` and `Packing` bound the order of each
+saturation class directly. If aX is a combination of t generators of
+length at most 2^h and fixed points of length below one are torsion,
+compare q^t + 1 multiples in the q^t residue boxes, with q = 2^(t+h).
+The difference yields D between 1 and q^t and a combination Y with
+a(DX − Y) of length less than a. This proves `Order.HeightBound.index`,
+including t = 0. `Kummer/Choices` proves the loss is subpower for
+fixed t. The normalized height estimate for the abelian graph in
+(11.2), the matrix bound and the scalar bound are still needed. The
+proof of the order estimate and its use in `Bounds.choices` pass the
+axiom check.
