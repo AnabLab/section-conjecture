@@ -376,7 +376,14 @@ nonconstant $z$ gives a finite map to the line of degree $[L:K_i(z)]$.
 For algebraic $z$ the extension is infinite, so Lean's natural-number
 `finrank` gives zero. All degrees include residue degrees over $K_i$.
 
-Three steps remain open in Lean.
+The scalar criterion `constant_of_sliceDegree_zero` follows by exchange.
+If $z$ is transcendental over $F$, some $t_i$ is algebraic over $K_i(z)$.
+Otherwise adjoining $z$ to the parameters would give an independent family,
+contradicting algebraicity over $F(t)$. Thus $L/K_i(z)$ is finite and its
+degree is positive. This argument also covers an empty parameter tuple,
+when $L/F$ is already algebraic.
+
+Two geometric steps remain open in Lean.
 
 * **`slice_charts`.** Choose affine patches from one symmetric very ample
   embedding of the target over $F$. Fixed points descend to $L$ by the
@@ -389,10 +396,6 @@ Three steps remain open in Lean.
   of its support, vanishing of the numerator excludes a proper linear
   subspace of coefficients. Since $F$ is infinite, one combination avoids
   all these subspaces and attains the degree.
-* **`constant_of_sliceDegree_zero`.** A transcendental $z$ can replace
-  one $t_i$ in the transcendence basis by exchange. Then $L/K_i(z)$ is
-  finite and its degree is positive. If the tuple is empty, $L/F$ is
-  already algebraic.
 * **`projected_slice_bound`.** Fix the endomorphism and a target patch at
   the original image. Pull its generators back on a principal neighborhood
   of the original point and clear a common denominator. Regularity along

@@ -219,14 +219,82 @@ theorem slice_charts (π : Projector G p) :
           D.C.point g = x.val → IsGreatest (d.tests π j i D g) (q x) := by
   sorry
 
-/-- **Open.** Proposition 11.1 (`prop:kummer2`), `eq:qform6`, detecting
-constants on the arithmetic graph. A transcendental z replaces one
-parameter in a transcendence basis, giving positive finite rank on
-that slice. This step needs further decomposition. -/
+section
+
+open IntermediateField
+
+/-- Exchange a parameter for `z`. Otherwise the tuple with `z` prepended
+would be algebraically independent over `F`. -/
+private theorem exists_algebraic_parameter {F Ω ι : Type} [Field F] [Field Ω] [Algebra F Ω]
+    (t : ι → Ω) {z : Ω} (hz : Transcendental F z)
+    (ha : IsAlgebraic (adjoin F (Set.range t)) z) :
+    ∃ i, IsAlgebraic (adjoin (adjoin F (t '' {i}ᶜ)) {z}) (t i) := by
+  by_contra! h
+  have hind : AlgebraicIndependent F (fun o : Option ι => o.elim z t) := by
+    apply algebraicIndependent_of_set_of_finite {none}
+    · rw [algebraicIndependent_singleton_iff (⟨none, rfl⟩ : ↥({none} : Set (Option ι)))]
+      exact hz
+    rintro s _ _ (_ | i) ho hi
+    · exact (ho rfl).elim
+    let K := adjoin F (t '' {i}ᶜ)
+    let E := adjoin K {z}
+    refine Transcendental.of_tower_top_of_subalgebra_le
+      (B := (E.restrictScalars F).toSubalgebra) (Algebra.adjoin_le ?_) (h i)
+    rintro _ ⟨_ | l, hl, rfl⟩
+    · exact mem_adjoin_simple_self K z
+    · have hli : l ≠ i := fun e => hi (e ▸ hl)
+      exact E.algebraMap_mem ⟨t l, subset_adjoin F _ ⟨l, hli, rfl⟩⟩
+  exact (AlgebraicIndependent.option_iff.mp hind).2 (isAlgebraic_adjoin_iff.mp ha)
+
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAlgClosed k] in
+/-- Over any field over which the parameters are algebraic, the constants,
+parameters and graph coordinates together generate a finite extension. -/
+private theorem finite_adjoin_arithmetic (π : Projection G p) (j : ℕ)
+    (E : IntermediateField π.F ℂ_[p]) (ht : ∀ i, IsAlgebraic E (d.model.centres.base i)) :
+    FiniteDimensional E (adjoin E (d.arithmetic π j : Set ℂ_[p])) := by
+  obtain ⟨s, hs⟩ : π.constants.FG := essFiniteType_iff.mp inferInstance
+  rw [arithmetic, adjoin_adjoin_left, ← hs, ← adjoin_union, adjoin_adjoin_right]
+  apply finiteDimensional_adjoin
+  rintro x (hx | ⟨i, rfl⟩ | ⟨l, rfl⟩)
+  · have hc : x ∈ π.constants := hs ▸ subset_adjoin π.F _ hx
+    have ha := mem_algebraicClosure_iff.mp (le_algebraicClosure π.F _ π.constants hc)
+    exact (ha.tower_top E).isIntegral
+  · exact (ht i).isIntegral
+  · have hx := d.model.centres.point_algebraic (algebraicClosure E ℂ_[p])
+      (fun i => ⟨⟨_, mem_algebraicClosure_iff.mpr (ht i)⟩, rfl⟩) j l
+    exact (hx.restrictScalars E).isIntegral
+
+/-- Proposition 11.1 (`prop:kummer2`), `eq:qform6`, detecting constants on
+the arithmetic graph. If `z` is transcendental, exchange makes the omitted
+parameter algebraic over the other parameters and `z`. The graph then
+has positive finite degree on that slice. -/
 theorem constant_of_sliceDegree_zero (π : Projector G p) (j : ℕ) (z : ℂ_[p])
     (hz : z ∈ d.arithmetic (π.model c) j) (h : ∀ i, d.sliceDegree π j i z = 0) :
     z ∈ algebraicClosure π.F ℂ_[p] := by
-  sorry
+  rw [mem_algebraicClosure_iff]
+  by_contra htr
+  let t := d.model.centres.base
+  let L := d.arithmetic (π.model c) j
+  let B := adjoin π.F (Set.range t)
+  have ha : IsAlgebraic B z := by
+    have : FiniteDimensional B (adjoin B (L : Set ℂ_[p])) :=
+      d.finite_adjoin_arithmetic (π.model c) j B fun i =>
+        isAlgebraic_algebraMap (⟨t i, subset_adjoin π.F _ ⟨i, rfl⟩⟩ : B)
+    exact (isAlgebraic_adjoin_iff_isAlgebraic B ℂ_[p] (S := L)).mp
+      (Algebra.IsAlgebraic.of_finite B (adjoin B (L : Set ℂ_[p]))) z hz
+  obtain ⟨i, hi⟩ := exists_algebraic_parameter t htr ha
+  let K := adjoin π.F (t '' {i}ᶜ)
+  let E := adjoin K {z}
+  have ht (l) : IsAlgebraic E (t l) := by
+    by_cases hl : l = i
+    · exact hl ▸ hi
+    · exact isAlgebraic_algebraMap
+        (⟨t l, E.algebraMap_mem ⟨t l, subset_adjoin π.F _ ⟨l, hl, rfl⟩⟩⟩ : E)
+  have : FiniteDimensional E (adjoin E (L : Set ℂ_[p])) :=
+    d.finite_adjoin_arithmetic (π.model c) j (E.restrictScalars π.F) ht
+  exact (Module.finrank_pos (R := E) (M := adjoin E (L : Set ℂ_[p]))).ne' (h i)
+
+end
 
 /-- **Open.** Proposition 11.1 (`prop:kummer2`), `eq:qform6`, degree bound
 for one fixed map in one affine patch at the original point. Clear a
