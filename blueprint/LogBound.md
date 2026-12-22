@@ -313,3 +313,23 @@ keeps the denominator nonzero. `PowerIndex.withConstants` adds at most
 For the geometric part it is enough to bound the cyclic dimension of
 every algebraic specialization. `Fixed.dimension` applies (1.1) to
 such a specialization inside the prescribed locally closed set.
+
+## Choosing projections by rational endomorphisms
+
+* `ClosedDimension` lifts generic points down chains for a closed
+  surjection. With the finite-translate argument of `PartI/CyclicDim`,
+  `Projection/Dimension` proves `Prepared.boundedAt` if a positive
+  multiple factors through a smaller abelian variety. All
+  specializations to algebraic points satisfy the same dimension bound.
+* `Projection/Endomorphisms` descends semisimplicity using traces.
+  Every multiple of a radical element has trace zero. The trace-dual
+  average from §11 then gives zero trace against every matrix, so the
+  radical element itself is zero.
+* `Projection/Idempotents` takes the components of 1 in the simple
+  left summands of the regular module. For any nonzero x one of
+  these idempotents e satisfies yxe = e for some y. `RationalOrder`,
+  `Scaled` and `TateCuts` clear denominators. In particular
+  `Two.tateCuts` gives the finite list of integral multiples from
+  finite generation, faithfulness, the two rational conclusions of
+  Faltings and the fixed field of definition. Its axiom check gives
+  only the three standard axioms.
