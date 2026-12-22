@@ -29,7 +29,16 @@ matrix. A nonzero term forces νᵢ ≤ (σν)ᵢ for every ν,i. Sum over ν
 for each i and use invariance under the permutation. -/
 theorem perm_eq_one (σ : Equiv.Perm (Request h d))
     (hn : (∏ ν, evaluation h d (σ ν) ν) ≠ 0) : σ = 1 := by
-  sorry
+  have hle : ∀ ν i, ν.exp i ≤ (σ ν).exp i := fun ν i => by
+    have h1 := Finset.prod_ne_zero_iff.1 hn ν (Finset.mem_univ _)
+    simp only [evaluation, of_apply, ne_eq, Finset.prod_eq_zero_iff, Finset.mem_univ,
+      true_and, Nat.cast_eq_zero, Nat.descFactorial_eq_zero_iff_lt, not_exists,
+      not_lt] at h1
+    exact h1 i
+  refine Equiv.ext fun ν => (Request.ext fun i => ?_).symm
+  have hs : ∑ μ : Request h d, μ.exp i = ∑ μ : Request h d, (σ μ).exp i :=
+    (Equiv.sum_comp σ (fun μ : Request h d => μ.exp i)).symm
+  exact (Finset.sum_eq_sum_iff_of_le fun μ _ => hle μ i).1 hs ν (Finset.mem_univ _)
 
 def denominator (h d : ℕ) : ℕ := ∏ ν : Request h d, ∏ i, (ν.exp i).factorial
 
@@ -41,7 +50,12 @@ by `Matrix.det_apply'`, use `perm_eq_one`, then
 `Nat.descFactorial_self`. This includes empty variable lists. -/
 theorem det_evaluation (h d : ℕ) :
     (evaluation h d).det = (denominator h d : ℤ) := by
-  sorry
+  rw [Matrix.det_apply', Finset.sum_eq_single 1]
+  · simp [evaluation, denominator, Nat.descFactorial_self]
+  · intro σ _ hσ
+    by_contra hne
+    exact hσ (perm_eq_one σ (fun h0 => hne (by rw [h0, mul_zero])))
+  · simp
 
 /-- One digit interval of width b. -/
 abbrev Block (h d b : ℕ) := Request h d → ZMod (2 ^ b)
@@ -60,14 +74,36 @@ in every kernel says that the matrix-vector product is zero. Apply
 the adjugate and `det_evaluation` over ZMod without cancellation. -/
 theorem annihilate {b : ℕ} {x : Block h d b}
     (hx : ∀ ν, x ∈ test ν b) : denominator h d • x = 0 := by
-  sorry
+  set A := (Int.castRingHom (ZMod (2 ^ b))).mapMatrix (evaluation h d)
+  have hA : A *ᵥ x = 0 := funext hx
+  have hdet : A.det = (denominator h d : ZMod (2 ^ b)) := by
+    rw [show A.det = _ from (RingHom.map_det _ _).symm, det_evaluation]
+    simp
+  rw [← Nat.cast_smul_eq_nsmul (ZMod (2 ^ b)), ← hdet, ← Matrix.one_mulVec x,
+    ← Matrix.smul_mulVec, ← Matrix.adjugate_mul, ← Matrix.mulVec_mulVec, hA,
+    Matrix.mulVec_zero]
 
 /-- Theorem 17.4 (`thm:short`), a uniform bound in a product of
 cyclic groups. Embed the subgroup in the product of the n-torsion
 sets, using `IsAddCyclic.card_nsmul_eq_zero_le` on each factor. -/
 theorem card_annihilated {b n : ℕ} (hn : 0 < n) (S : AddSubgroup (Block h d b))
     (hs : ∀ x ∈ S, n • x = 0) : Nat.card S ≤ n ^ count h d := by
-  sorry
+  classical
+  let T : Finset (Block h d b) :=
+    Fintype.piFinset fun _ => Finset.univ.filter fun a : ZMod (2 ^ b) => n • a = 0
+  calc
+    Nat.card S = Nat.card (S : Set (Block h d b)) := rfl
+    _ ≤ Nat.card (T : Set (Block h d b)) :=
+      Nat.card_mono T.finite_toSet fun x hx => by
+        simp only [T, Finset.coe_filter, Fintype.coe_piFinset, Set.mem_pi, Set.mem_univ,
+          Set.mem_ofPred_eq, forall_const, Finset.mem_univ, true_and]
+        intro ν
+        exact congrFun (hs x hx) ν
+    _ = ∏ _ : Request h d, (Finset.univ.filter fun a : ZMod (2 ^ b) => n • a = 0).card := by
+      rw [Nat.card_coe_set_eq, Set.ncard_coe_finset, Fintype.card_piFinset]
+    _ ≤ n ^ count h d := by
+      rw [count, ← Finset.card_univ]
+      exact Finset.prod_le_pow_card _ _ _ fun _ _ => IsAddCyclic.card_nsmul_eq_zero_le hn
 
 /-- The bound depends on h,d only, independently of b. -/
 theorem bounded_kernel (h d b : ℕ) :

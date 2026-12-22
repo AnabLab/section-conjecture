@@ -41,7 +41,23 @@ in the template flat. Compare squared distances first. Zero weights
 and zero speed are allowed. -/
 theorem doubled (p : Profile) (hp : p.Fits n cap) (hp' : p.twice.Fits n cap) :
     Doubled (a.point zero) (a.point p) (a.point p.twice) := by
-  sorry
+  have hz : zero.Fits n cap := fun _ _ => ⟨Nat.zero_le _, Nat.zero_le _⟩
+  have e1 : dist (a.point zero) (a.point p.twice) ^ 2 =
+      (2 * dist (a.point zero) (a.point p)) ^ 2 := by
+    rw [mul_pow, a.sq _ _ hz hp', a.sq _ _ hz hp, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    simp only [zero, twice]
+    push_cast
+    ring
+  have e2 : dist (a.point p) (a.point p.twice) ^ 2 =
+      dist (a.point zero) (a.point p) ^ 2 := by
+    rw [a.sq _ _ hp hp', a.sq _ _ hz hp]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    simp only [zero, twice]
+    push_cast
+    ring
+  exact ⟨(pow_left_inj₀ dist_nonneg (by positivity) two_ne_zero).1 e1,
+    (pow_left_inj₀ dist_nonneg dist_nonneg two_ne_zero).1 e2⟩
 
 /-- Lemma 15.1 (`lem:convolution`), the midpoint in the common chart.
 The changes (0,2) and (2j,2j) average to (j,j+1). Use `sq` three
@@ -50,7 +66,22 @@ theorem middle (hr : row.twice.Fits n cap) (hc : col.twice.Fits n cap)
     (hm : merged.Fits n cap) :
     2 * dist (a.point row.twice) (a.point merged) = dist (a.point row.twice) (a.point col.twice) ∧
     2 * dist (a.point col.twice) (a.point merged) = dist (a.point row.twice) (a.point col.twice) := by
-  sorry
+  have e1 : dist (a.point row.twice) (a.point col.twice) ^ 2 =
+      (2 * dist (a.point row.twice) (a.point merged)) ^ 2 := by
+    rw [mul_pow, a.sq _ _ hr hc, a.sq _ _ hr hm, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    simp only [row, col, merged, twice, id]
+    push_cast
+    ring
+  have e2 : dist (a.point row.twice) (a.point col.twice) ^ 2 =
+      (2 * dist (a.point col.twice) (a.point merged)) ^ 2 := by
+    rw [mul_pow, a.sq _ _ hr hc, a.sq _ _ hc hm, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    simp only [row, col, merged, twice, id]
+    push_cast
+    ring
+  exact ⟨((pow_left_inj₀ (by positivity) dist_nonneg two_ne_zero).1 e1.symm),
+    ((pow_left_inj₀ (by positivity) dist_nonneg two_ne_zero).1 e2.symm)⟩
 
 /-- Lemma 15.1 (`lem:convolution`), equality of the quadratic
 corrections at the anchor. Expand `sq`, take every term inside
@@ -61,7 +92,13 @@ theorem anchor (hr : row.twice.Fits n cap) (hc : col.twice.Fits n cap)
       2 * dist (a.point zero) (a.point row.twice) ^ 2 +
       2 * dist (a.point zero) (a.point col.twice) ^ 2 -
       dist (a.point row.twice) (a.point col.twice) ^ 2 := by
-  sorry
+  have hz : zero.Fits n cap := fun _ _ => ⟨Nat.zero_le _, Nat.zero_le _⟩
+  rw [a.sq _ _ hz hm, a.sq _ _ hz hr, a.sq _ _ hz hc, a.sq _ _ hr hc, Finset.mul_sum,
+    Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  simp only [zero, row, col, merged, twice, id]
+  push_cast
+  ring
 
 theorem convolution (hc : Midpoints X) (hb : 2 * n ≤ cap + 2) (h₂ : 2 ≤ cap) :
     Convolution (a.point zero) (a.point row) (a.point col) (a.point merged) := by
