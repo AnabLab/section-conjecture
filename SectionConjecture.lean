@@ -12,5 +12,7 @@ import SectionConjecture.PartI.AffineOrbits
 import SectionConjecture.PartI.SplitRank
 import SectionConjecture.PartI.ApproxRank
 import SectionConjecture.PartI.LeastDegree
+import SectionConjecture.PartI.Invariants
+import SectionConjecture.PartI.LeadingTerm
 import SectionConjecture.PartI.Main
 import SectionConjecture.Statement
