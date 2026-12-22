@@ -1,17 +1,29 @@
 name: Maintenance
 
-# Merges done by GitHub's auto-merge do not trigger push workflows, so this
-# reruns CI on main when main has moved past the last processed commit, and
-# releases stale claims.
+# - Turns on auto-merge for ready pull requests from trusted contributors
+#   (collaborators, or logins in .github/trusted-contributors.txt on main), so
+#   that GitHub queues them once CI passes and the reviewer approves.
+# - Reruns CI on main when no run exists for its head (merges made by GitHub
+#   do not always trigger push workflows).
+# - Releases stale claims.
+# It never checks out or runs code from pull requests.
 on:
   schedule:
     - cron: "*/20 * * * *"
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
   workflow_dispatch:
+
+concurrency:
+  group: maintenance
+  cancel-in-progress: false
 
 permissions:
   actions: write
-  contents: read
+  contents: write
   issues: write
+  pull-requests: write
 
 jobs:
   maintenance:
@@ -20,6 +32,23 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Queue ready pull requests from trusted contributors
+        run: |
+          r="$GITHUB_REPOSITORY"
+          list="$(gh api "repos/$r/contents/.github/trusted-contributors.txt" --jq .content \
+            | base64 -d | grep -v '^#' | tr '[:upper:]' '[:lower:]' || true)"
+          gh api --paginate "repos/$r/pulls?state=open&per_page=100" \
+            --jq '.[] | select(.draft | not) | select(.auto_merge == null)
+                  | "\(.number) \(.user.login) \(.author_association)"' |
+          while read -r n login assoc; do
+            case "$assoc" in
+              OWNER|MEMBER|COLLABORATOR) ;;
+              *) printf '%s\n' "$list" | grep -qxF "$(printf '%s' "$login" | tr '[:upper:]' '[:lower:]')" || continue ;;
+            esac
+            echo "enabling auto-merge for #$n ($login)"
+            gh pr merge --auto "$n" --repo "$r" || echo "could not enable auto-merge for #$n"
+          done
 
       - name: Rerun CI on main if needed
         run: |
