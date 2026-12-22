@@ -63,7 +63,19 @@ theorem height_at_of_weights (hi : IntegralEndomorphisms)
     (π : Projector G p) (hg : d.Weight π (fun _ => True) (Constant π))
     (hn : d.Weight π (Constant π) Kummer.torsion) :
     ∃ (t : ℕ) (a : ℕ → ℕ), d.SmallIndex a ∧ ∀ᶠ j in atTop, d.HeightAt π t (a j) j := by
-  sorry
+  obtain ⟨t, v, hv⟩ := generators hi π
+  obtain ⟨a, ha, hH⟩ := hg t v
+  obtain ⟨b, hb, hJ⟩ := hn t v
+  refine ⟨t, fun j => a j + b j + 1, (ha.add hb).add (smallIndex_const d 1), ?_⟩
+  filter_upwards [hH, hJ] with j ⟨H, hH⟩ ⟨J, hJ⟩
+  obtain ⟨L, hL⟩ := length_sum H J
+  refine ⟨L, fun i => (v i).val, fun i => (v i).property, hv, fun i => ?_⟩
+  rw [hL]
+  have h₁ : (1 : ℝ) ≤ 2 ^ a j := one_le_pow₀ one_le_two
+  have h₂ : (1 : ℝ) ≤ 2 ^ b j := one_le_pow₀ one_le_two
+  refine (add_le_add (hH i) (hJ i)).trans ?_
+  rw [pow_succ, pow_add]
+  nlinarith
 
 /-- Proposition 11.1 (`prop:kummer2`), make the estimates uniform
 over a finite list. Take a common upper bound for t and a pointwise
