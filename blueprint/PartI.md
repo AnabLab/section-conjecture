@@ -71,6 +71,23 @@ Thm 5.1 quantifies over these objects. None exists yet in our conventions:
 3. **The factors `F_n ⊂ J_n` up to isogeny.** They are cut out by character idempotents of `J_X[p^n]` in `End(J_n) ⊗ ℚ` (TauCeti has `End`), with the retained characters fixed by `ℋ`.
 4. **The Tate module `T = T_p J_X`, the collection `ℋ`, and the `p`-rank `f` of the reduction at `v`.** The `p`-rank needs Néron models or reduction of curves; it could be replaced by its étale-quotient characterization `rank T_p(J[p^∞](\bar k_v)^{et})`.
 
+## Jacobian design (decided 2026-12-22)
+
+**Decision.** We use an abstract interface, `Foundations/Jacobian.lean`. `SmoothProjCurve K` is a smooth, proper, geometrically integral scheme of dimension one over `Spec K`. `JacobianData X` is a TauCeti `AbelianVariety K` together with, for every extension `L/K` and every `x₀ ∈ X(L)`, an Abel–Jacobi morphism `X_L → J_L` with TauCeti's `IsAlbanese` property. Existence (`exists_jacobianData`) is a `sorry`.
+
+**Why not a bridge to OAI's `PicCore.Picard`** (`FunctionFieldBSD/PicardSchemes/RepSpec.lean`):
+1. It needs a `k`-rational point `x`. Our curves over `K` need not have one, and over `K` the point is exactly what the section conjecture is about. Removing it requires Galois descent.
+2. Its representing object is an `AGp` (a group law on the point functor, in OAI's `SchFT`/`Lines` conventions), with only `IsProjective` and `GeometricallyConnected`. Converting it to `SAV.AbVar` needs a `GrpObj` via Yoneda, plus geometric integrality, i.e. smoothness of Pic⁰ of a curve. OAI's statement does not provide the latter.
+3. Neither OAI nor TauCeti builds a projective model from a function field. So `Curves/Places.lean`'s function fields still need a model, whichever route we take.
+
+Characterizing `J` by Albanese properties over all extensions with points does not need a `K`-point. It also makes any later construction (OAI's Picard after descent, or a new one) easy to plug in through `IsAlbanese.uniqueUpToIso`.
+
+**Still to add:**
+- the function field of `SmoothProjCurve` and its relation to `IsCurveFunctionField`, including existence of a model;
+- genus via `H⁰(Ω¹)`, or via TauCeti's `genus` of the function field;
+- functoriality of `JacobianData` under finite morphisms of curves, which gives the deck-group action on `J_n`;
+- the canonical class, for the normalized map `b_n`.
+
 ## Foundations needed (shared, see PLAN.md)
 
 - **Abelian varieties** (oai-miner): local points, logarithms, Mordell–Weil ⊗ `ℚ_p`.
