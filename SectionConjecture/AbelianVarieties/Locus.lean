@@ -73,6 +73,16 @@ theorem lift_specialization {R : Type} [CommRing R] [Algebra k R] (π : R →ₐ
   rw [he]
   exact hv (show r ∈ RingHom.ker (f.comp π) from ha)
 
+/-- The functions on a chart that vanish on a set of the group. -/
+def vanishing (C : Chart G) (Z : Set G.sch.left) : Ideal C.R :=
+  vanishingIdeal (C.inclusion.left ⁻¹' Z)
+
+theorem apply_eq_zero_of_mem_vanishing {C : Chart G} {Z : Set G.sch.left}
+    (f : C.R →ₐ[k] L) (hf : image (C.point f) ∈ Z) {a : C.R} (ha : a ∈ C.vanishing Z) :
+    f a = 0 := by
+  rw [point_image] at hf
+  exact (mem_vanishingIdeal _ _).1 ha (support f) hf
+
 variable [IsAlgClosed k]
 
 /-- Specialize all coordinate functions simultaneously while preserving one
