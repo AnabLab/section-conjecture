@@ -9,5 +9,6 @@ import SectionConjecture.PartI.OrbitCount
 import SectionConjecture.PartI.AffineOrbits
 import SectionConjecture.PartI.SplitRank
 import SectionConjecture.PartI.ApproxRank
+import SectionConjecture.PartI.LeastDegree
 import SectionConjecture.PartI.Main
 import SectionConjecture.Statement

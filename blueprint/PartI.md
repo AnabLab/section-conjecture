@@ -47,6 +47,11 @@ These are self-contained algebra. Each is a genuine step of the draft, so provin
    - No issue found.
    - Still open: identifying `gr 𝔽_p[P/P_j]` with the truncated ring (uniform generators), the transfer "filtered rank ≥ graded rank", the lift from mod `p` to `ℚ_p`, and the cochain replacement and Ore-domain parts of the lemma.
 
+4. **Least-degree independence (used by Prop 4.4 and Lemma 5.2).** **done** (`PartI/LeastDegree.lean`). Standard axioms only.
+   - `linearIndependent_of_leading`: for a decreasing filtration, vectors whose leading terms are independent in each graded piece are independent. No separatedness is needed for finite families.
+   - `card_le_finrank_range_of_leading`: filtered rank ≥ graded rank.
+   - These cover the draft's "independent by considering the least degree in any relation" (Prop 4.4) and "first on associated graded spaces, then modulo p" (Lemma 5.2).
+
 ## Foundations needed (shared, see PLAN.md)
 
 - **Abelian varieties** (oai-miner): local points, logarithms, Mordell–Weil ⊗ `ℚ_p`.
