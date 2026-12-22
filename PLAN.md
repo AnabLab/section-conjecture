@@ -34,7 +34,7 @@ The statement of (L) (`LogBound`) is the interface. Changing it needs agreement 
   - Classical theorems missing from Mathlib go in `Inputs/Classical.lean` with a reference. They are trusted for now and should be discharged later where feasible.
 - **`sorry` means work left to do, never a trusted input.** Work top-down: state each draft result with `sorry` first, then fill in the proofs.
 - **Docstrings** on declarations that correspond to draft results give the draft number and label.
-- **Mathematical issues** found while formalizing (a false step, a missing hypothesis, a wrong constant) go in `ISSUES.md`. Resolve them, collaborating if needed, and record the resolution there.
+- **Mathematical issues** found while formalizing (a false step, a missing hypothesis, a wrong constant) go in `manuscript/ERRATA.md`. Resolve them, collaborating if needed, and record the resolution there.
 - **Git**
   - Each agent works on its own branch, in its own worktree. Merge into `main` with fast-forward or rebase, and keep `main` building.
   - oai-miner's worktree is `~/section-conjecture-oai`, on branch `oai-miner`.

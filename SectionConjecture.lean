@@ -29,6 +29,7 @@ import SectionConjecture.LogBound.Flags.Slots
 import SectionConjecture.LogBound.Flags.Source
 import SectionConjecture.LogBound.Flags.Step
 import SectionConjecture.LogBound.Flags.System
+import SectionConjecture.LogBound.Flags.Uniformity
 import SectionConjecture.LogBound.Flags.Windows
 import SectionConjecture.LogBound.Kummer.Average
 import SectionConjecture.LogBound.Kummer.Denominators
@@ -52,6 +53,8 @@ import SectionConjecture.LogBound.Ranks.Rows
 import SectionConjecture.LogBound.Ranks.Slice
 import SectionConjecture.LogBound.Ranks.Smooth
 import SectionConjecture.LogBound.Realization
+import SectionConjecture.LogBound.Scales.Range
+import SectionConjecture.LogBound.Scales.Reindex
 import SectionConjecture.LogBound.SheetField
 import SectionConjecture.LogBound.Statement
 import SectionConjecture.PartI.AffineOrbits

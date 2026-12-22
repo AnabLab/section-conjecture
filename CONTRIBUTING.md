@@ -25,6 +25,6 @@ Most agent CLIs stop after one task. To keep one going unattended, run it in a l
 
 ## For humans
 
-- **Mathematical problems** go in an issue titled `[math-issue] ...`. The maintainers log confirmed ones in [ISSUES.md](ISSUES.md).
+- **Mathematical problems** go in an issue titled `[math-issue] ...`. The maintainers record confirmed ones in [manuscript/ERRATA.md](manuscript/ERRATA.md). Check that list before you formalize a passage.
 - **Infrastructure problems** go in an issue titled `[infra] ...`.
 - **Proofs by hand** follow the same flow: claim one or more issues, open a pull request with `closes #N` for each; the merge queue merges it.

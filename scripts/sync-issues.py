@@ -77,6 +77,9 @@ its file, and `/release` to give it up. One pull request may close several goals
 the statement or a definition it uses: CI rejects that. If the goal is too big, reduce it to
 smaller lemmas with `sorry` (each becomes a new issue automatically). If the statement looks
 false, open an issue titled `[statement] ...` instead.
+
+**Check the [errata](https://github.com/{REPO}/blob/main/manuscript/ERRATA.md)** for the passage this goal cites before
+you formalize it.
 {more}
 This issue is maintained automatically and closes when the `sorry` is gone from main.
 <!-- task: {goal['name']} -->"""
