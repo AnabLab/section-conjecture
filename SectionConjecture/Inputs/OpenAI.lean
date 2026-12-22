@@ -8,7 +8,9 @@ import Mathlib.NumberTheory.Padics.PadicNumbers
 
 openai/math results are taken as correct. When a result the draft uses has no Lean statement
 in openai/math at the pinned commit, it appears here as a field of `OpenAIInputs`, stated as
-in the preprint, with a reference. Results that do have Lean statements are used directly.
+in the preprint, with a reference. Results that openai/math proves in Lean are used directly
+and are never fields here (adam, #193529). The same holds for Mathlib and every other
+dependency.
 For example, Sha finiteness is `SAV.AbVar.finite_tateShafarevich` in
 `OAI/NumberTheory/ShaAV/Comparator.lean`.
 

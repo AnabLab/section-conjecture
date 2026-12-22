@@ -9,6 +9,11 @@ number fields from two kinds of inputs. The first is the p-adic section conjectu
 yet available in Lean in our conventions. This file collects the second kind.
 
 Rules for adding a field:
+* Nothing that Lean already proves may be an input (adam, #193529 and a direct message). If
+  openai/math, Mathlib or any other dependency, even a transitive one, proves a result, we
+  use that theorem. An input is allowed only when no dependency at our pins proves it in a form
+  that builds against our toolchain. The field's docstring must say which near matches exist
+  and why they don't apply.
 * State it exactly as in a standard reference, and say which draft step uses it.
 * Keep it as weak as the draft's use allows. A false or over-strong field would make the final
   theorem vacuous.
