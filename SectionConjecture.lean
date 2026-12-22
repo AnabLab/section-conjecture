@@ -26,5 +26,8 @@ import SectionConjecture.PartI.TangentIdeal
 import SectionConjecture.PartI.CyclicDim
 import SectionConjecture.PartI.Omit
 import SectionConjecture.PartI.Cutoff
+import SectionConjecture.PartI.Avoid
+import SectionConjecture.PartI.Separate
+import SectionConjecture.AbelianVarieties.RationalPoints
 import SectionConjecture.PartI.Main
 import SectionConjecture.Statement
