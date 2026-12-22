@@ -14,6 +14,11 @@ import SectionConjecture.Inputs.LogBound.Tate
 import SectionConjecture.Inputs.OpenAI
 import SectionConjecture.LogBound.Coding.Denominator
 import SectionConjecture.LogBound.Coding.Switch
+import SectionConjecture.LogBound.Extension.Cauchy
+import SectionConjecture.LogBound.Extension.Change
+import SectionConjecture.LogBound.Extension.Cocycle
+import SectionConjecture.LogBound.Extension.Coefficients
+import SectionConjecture.LogBound.Extension.Limit
 import SectionConjecture.LogBound.Flags.Amplitude
 import SectionConjecture.LogBound.Flags.Annihilator
 import SectionConjecture.LogBound.Flags.Assembly
