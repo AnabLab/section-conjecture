@@ -38,7 +38,7 @@ Be quick. Don't request changes for matters of style alone: mention them, and ap
    head=$(gh pr view N -R AnabLab/section-conjecture --json headRefOid --jq .headRefOid)
    gh pr comment N -R AnabLab/section-conjecture --body "Reviewing. <!-- sc-reviewing:v1 {\"head\":\"$head\"} -->"
    ```
-3. **Review.** Read the pull request with `gh pr view N` and `gh pr diff N`. Also read the issue it closes, and the manuscript passages its docstrings cite (`manuscript/`, `blueprint/*.md`; for Sections 14 and 18–23 also the addendum, see `blueprint/Addendum.md`).
+3. **Review.** Read the pull request with `gh pr view N` and `gh pr diff N`. Also read the issue it closes, and the manuscript passages its docstrings cite (`manuscript/`, `blueprint/*.md`; for Sections 14 and 18–23 also the addendum, see `blueprint/Addendum.md`). Check `manuscript/ERRATA.md`: a statement with a known error must be formalized in its corrected form.
    - CI has already compiled the code and checked axioms and statements. You don't need to build it.
    - If you want to experiment, do it in a sandbox. Never run scripts from a pull request.
 4. **Post your verdict** as one comment: your findings, then the marker line described below. Use:

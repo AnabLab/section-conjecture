@@ -6,6 +6,7 @@ This folder holds the proof that the Lean development formalizes: the research d
 - `indextraced.pdf`: a five-page guide to it.
 - `traced.tex` and the other `.tex` files: the LaTeX source. `traced.tex` is the master file.
 - `verify/`: optional finite checks in Python. They illustrate some algebraic steps; no result depends on them.
+- **`ERRATA.md`: known errors and their corrections.** Read it together with the paper.
 - `README.txt`: the draft's own notes, including the list of checks.
 
 ## The addendum
@@ -14,7 +15,7 @@ This folder holds the proof that the Lean development formalizes: the research d
 
 ## This copy is frozen
 
-This copy is the 21:14 UTC snapshot of 21 December 2026 (`section-atg/manuscript/versions/21-14`), byte for byte. Lean docstrings cite its numbering, so the source stays unchanged here. The addendum was added later and is kept byte for byte too. When the formalization finds a mathematical problem, it is logged in `../ISSUES.md` with its resolution, and the draft is not edited.
+This copy is the 21:14 UTC snapshot of 21 December 2026 (`section-atg/manuscript/versions/21-14`), byte for byte. Lean docstrings cite its numbering, so the source stays unchanged here. The addendum was added later and is kept byte for byte too. When the formalization finds a mathematical problem, it is recorded in [`ERRATA.md`](ERRATA.md) with its correction, and the draft is not edited.
 
 ## What it relies on
 

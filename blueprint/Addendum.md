@@ -4,6 +4,8 @@
 
 It matters most for [#166](https://github.com/AnabLab/section-conjecture/issues/166) (`Counterexample.systems`) and the goals split from it.
 
+**Check [`manuscript/ERRATA.md`](../manuscript/ERRATA.md) before you use a result.** It lists the known errors with their corrections.
+
 ## Index
 
 The addendum numbers its results 1–44 in one sequence.
@@ -19,7 +21,7 @@ The addendum numbers its results 1–44 in one sequence.
 | Lemma 20.1 | Lemma 32 (part 1), Prop. 33 (parts 2 and 3) |
 | Lemma 20.2 | Prop. 34 |
 | Lemma 21.1 | Prop. 35, Lemma 17 (errors) |
-| (21.1), for all markings | Props. 11–13, 15, 16; Lemma 10 (**false as stated,** see below) |
+| (21.1), for all markings | Props. 11–13, 15, 16; Lemma 10 (**false as stated,** see [A-1](../manuscript/ERRATA.md)) |
 | Lemma 21.2 | Prop. 36 |
 | Lemma 21.3 | Prop. 18 |
 | (21.4) | Lemma 19 |
@@ -37,13 +39,7 @@ The addendum numbers its results 1–44 in one sequence.
 | Proposition B.1 | Prop. 27 |
 | Lemmas 13.2, 18.2, 23.3, 23.4, Cor. 23.5, Prop. C.3 | Supplement 4: rechecked, with the computations |
 
-**Good first targets for Lean.** By its own account (§1.3), these need nothing outside the addendum except constants and displays of the manuscript: Prop. 2; Lemmas 3, 5, 10 (corrected as below), 17, 19, 21–25, 28, 29 and 32; Props. 31, 33 and 41; Prop. 43(c).
-
-## Known problems
-
-The files in `manuscript/` stay as they are; corrections are listed here.
-
-- **Lemma 10 is false as stated** ([#177](https://github.com/AnabLab/section-conjecture/issues/177)). It assumes that every full sequence of choices has a good subsequence. It needs this for every sequence of choices along every *subsequence* of the indices. Its use in Prop. 16 has to be adapted in the same way: start from the bad subsequence and extract convergent centres within it. This affects neither the statement of (21.1) nor the manuscript.
+**Good first targets for Lean.** By its own account (§1.3), these need nothing outside the addendum except constants and displays of the manuscript: Prop. 2; Lemmas 3, 5, 10 (corrected, see [A-1](../manuscript/ERRATA.md)), 17, 19, 21–25, 28, 29 and 32; Props. 31, 33 and 41; Prop. 43(c).
 
 ## How to use it
 
