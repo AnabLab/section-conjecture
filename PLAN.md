@@ -1,6 +1,6 @@
 # Formalization plan
 
-**Goal.** Verify the proof of the section conjecture over number fields given in the frozen draft (`section-atg/manuscript/versions/21-14`). Draft numbers below follow `build/traced.aux`; also cite the LaTeX label, e.g. Thm 5.1 (`thm:metrotower`).
+**Goal** (Adam, #section-conjecture): a complete, formally verified proof of the section conjecture over number fields, with no non-standard Lean axioms. Concretely, we verify the proof of the section conjecture over number fields given in the frozen draft (`section-atg/manuscript/versions/21-14`). Draft numbers below follow `build/traced.aux`; also cite the LaTeX label, e.g. Thm 5.1 (`thm:metrotower`).
 
 ## Architecture
 

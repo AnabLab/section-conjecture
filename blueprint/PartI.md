@@ -29,7 +29,7 @@ Lean status legend:
 
 These are self-contained algebra. Each is a genuine step of the draft, so proving it in Lean checks that step.
 
-1. **Lemma 4.2 `lem:splitcount`, orbit count.**
+1. **Lemma 4.2 `lem:splitcount`, orbit count.** **done** (`PartI/OrbitCount.lean`, `PartI/AffineOrbits.lean`: `card_orbits_affine_le`, `card_orbits_le_of_pow`). Standard axioms only. Our fixed-point bound is `p^{f(j+v)}`, obtained via an adjugate, where the draft has `p^{fj + v_p(det)}`; the difference is a factor independent of `m`, which is all the draft needs. Still open: identifying the Galois action on the lifts with an affine map (étale tower).
    - Setup: an affine map `F(x) = Dx + a` on `(ℤ/p^m)^f`, with `D ≡ 1 (mod p)` and `det(D − 1) ≠ 0` over `ℤ_p`.
    - Claim: the number of orbits is at most `(m+1)·p^{(f−1)m + v_p(det(D−1))}`.
    - Steps: (a) `F^{p^j}(x) − x = (Σ_{l<p^j} D^l)((D−1)x + a)`, where the sum is `p^j` times a unit; (b) every orbit has length dividing `p^m`; (c) at most `p^{fj+v}` points are fixed by `F^{p^j}`.

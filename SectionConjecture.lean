@@ -4,3 +4,4 @@ import SectionConjecture.Inputs.OpenAI
 import SectionConjecture.Statement
 import SectionConjecture.LogBound.Statement
 import SectionConjecture.PartI.OrbitCount
+import SectionConjecture.PartI.AffineOrbits
