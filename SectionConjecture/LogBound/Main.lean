@@ -1,5 +1,5 @@
 import SectionConjecture.Inputs.OpenAI
-import SectionConjecture.LogBound.Statement
+import SectionConjecture.LogBound.Kummer
 import SectionConjecture.LogBound.Obstruction
 
 /-!
@@ -21,37 +21,50 @@ variable {k : Type} [Field k] [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic 
   {p : ℕ} [Fact p.Prime] [Algebra k (PadicAlgCl p)]
   {G : AbVar k} {U : Set G.sch.left} {m : ℕ} {y : G.Point (PadicAlgCl p)}
 
-/-- The local data of equation (10.1) (`eq:counter`), before any projection.
-The uniform dimension condition holds on the original locally closed locus. -/
-structure Counterexample (G : AbVar k) (U : Set G.sch.left)
-    (m : ℕ) (y : G.Point (PadicAlgCl p)) where
-  locallyClosed : IsLocallyClosed U
-  uniform : UniformCyclicDim G U m
-  odd : Odd p
-  mem : image y ∈ U
-  chart : Chart G
-  f : chart.R →ₐ[k] PadicAlgCl p
-  point : chart.point f = y
-  origin : OriginChart G
-  z : origin.R → PadicAlgCl p
-  log : origin.HasLog y z
-  small : Algebra.trdeg k (jointField f z) < (m : Cardinal)
+namespace Counterexample
 
-omit [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k] in
-theorem Counterexample.positive (x : Counterexample G U m y) : 0 < m := by
-  by_contra! hm
-  have h := x.small
-  simp [Nat.eq_zero_of_le_zero hm] at h
+variable {x : Counterexample G U m y} (c : x.Coordinates)
 
-/-- **Open construction** in §§10–23 and Appendices A–C.
-The projection of §11 fixes a₀ and the active fraction has a lower bound
-before the orders are chosen. Lemmas 12.2, 14.3, 15.2 and 17.1–3 and
-Theorem 19.1 must supply the families for these orders. The S/M/A inputs
-for this theorem are still being stated. -/
-theorem Counterexample.families (x : Counterexample G U m y) (oai : OpenAIInputs) :
+/-- Proposition 11.1 (`prop:kummer2`), applied to the arithmetic image
+graphs of the prepared sequence. **Open.** This includes the finite list,
+the uniform bound on the index, and descent to the arithmetic field. -/
+theorem Coordinates.Prepared.kummer_choices {c : x.Coordinates}
+    {n : ℕ} {u : Fin n → PadicAlgCl p} (d : c.Prepared u) : d.Choices := by
+  sorry
+
+/-- What §11 can supply once the auxiliary affine coordinates of §10
+have been chosen. Projected coordinates may include at most a new
+parameters independent over the original joint field. -/
+def Supply : Prop :=
+  ∀ (n : ℕ) (u : Fin n → PadicAlgCl p),
+    ∃ (d : c.Prepared u) (f : d.Fixed), m ≤ f.π.a ∧
+      ∀ (T : IntermediateField k (PadicAlgCl p)) (extra : Fin f.π.a → PadicAlgCl p),
+        (∀ v ∈ T, IsAlgebraic (IntermediateField.adjoin
+          (IntermediateField.adjoin k (Set.range c.tuple)) (Set.range extra)) v) →
+          Algebra.trdeg k T < ((2 * f.π.a : ℕ) : Cardinal)
+
+theorem supply (oai : OpenAIInputs) : Supply c := by
+  intro n u
+  obtain ⟨d⟩ := c.prepare u oai.splitSheets
+  obtain ⟨f⟩ := d.kummer_choices.fix
+  exact ⟨d, f, f.dimension, f.projected_small⟩
+
+/-- **Open construction** of the universal vector lift of §10, its
+projection using the supplied sequence, and §§12–23 and Appendices A–C.
+Lemmas 12.2, 14.3, 15.2 and 17.1–3 and Theorem 19.1 must supply the
+families. The S/M/A inputs for this theorem are still being stated. -/
+theorem afterProjection (oai : OpenAIInputs) (hs : Supply c) :
     ∃ a₀ : ℕ, m ≤ a₀ ∧ ∃ η₀ : ℝ, 0 < η₀ ∧
       ∀ d R : ℕ, 0 < d → d < R → Families (2 * a₀) d R η₀ := by
   sorry
+
+theorem families (x : Counterexample G U m y) (oai : OpenAIInputs) :
+    ∃ a₀ : ℕ, m ≤ a₀ ∧ ∃ η₀ : ℝ, 0 < η₀ ∧
+      ∀ d R : ℕ, 0 < d → d < R → Families (2 * a₀) d R η₀ := by
+  obtain ⟨c⟩ := x.coordinates_exist
+  exact afterProjection c oai (supply c oai)
+
+end Counterexample
 
 theorem Counterexample.impossible (x : Counterexample G U m y) (oai : OpenAIInputs) :
     False := by
@@ -61,7 +74,7 @@ theorem Counterexample.impossible (x : Counterexample G U m y) (oai : OpenAIInpu
 end LogBound
 
 /-- Theorem 1.2 (`thm:as6`). Depends on the unfinished construction
-`LogBound.Counterexample.families`. -/
+in `Coordinates.Prepared.kummer_choices` and `Counterexample.afterProjection`. -/
 theorem logBound (oai : OpenAIInputs) : LogBound := by
   intro k _ _ _ _ G U m hU hu p _ hp _ y hy C f hf O z hz
   by_contra! h

@@ -2,8 +2,8 @@
 
 Numbers and labels are those of the frozen 21-14 draft and `build/traced.aux`.
 The endpoint is `SectionConjecture.logBound : OpenAIInputs → LogBound` in
-`SectionConjecture/LogBound/Main.lean`. It has an outstanding proof obligation
-`Counterexample.families`. The remaining S, M and A inputs still need exact
+`SectionConjecture/LogBound/Main.lean`. It depends on two open constructions,
+`Coordinates.Prepared.kummer_choices` and `Counterexample.afterProjection`. The remaining S, M and A inputs still need exact
 statements in Lean. The top-level declaration consequently uses `sorryAx`.
 
 ## Checked implications
@@ -105,3 +105,26 @@ The graph over the algebraic closure of the constants is used for
 specialization. The arithmetic field before extending constants is needed
 for Kummer theory. In particular constant abelian points can have their
 entire Kummer image in the action on the constants.
+
+## Projection and order of choices
+
+`Counterexample`, `Preparation` and `Kummer` form the first part of the
+construction in `LogBound/Main`. The following implications check with
+only the three standard Lean axioms.
+
+1. For any finite tuple of auxiliary coordinates, preparation produces
+   the approximation graph points in U and the split-sheet packet
+   estimates at the same scales, given the S input.
+2. Given `Prepared.Choices`, choose one fixed projection occurring
+   cofinally. Its translations are defined by field automorphisms
+   fixing the arithmetic graph and every 2-power torsion point.
+3. Specialization shows m ≤ a. The joint field of the original
+   counterexample has transcendence degree < m, so any projected
+   data algebraic over it with a extra parameters have
+   transcendence degree < 2a.
+
+The uniform Kummer theorem giving the finite choices remains open.
+The universal vector extension must supply the auxiliary tuple and
+show that its projected coordinates meet the algebraicity condition.
+This order permits retaining all the coordinates of the lift in the
+approximation without charging all of them to the projected dimension.
