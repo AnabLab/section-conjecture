@@ -59,7 +59,26 @@ be enumerated by `Fintype.equivFin` on an option of a finite sigma
 type. The choices must precede x. -/
 theorem cover_step (h : Step G K)
     (ih : ∀ B : AbVar k, B.dim < G.dim → Cover B K) : Cover G K := by
-  sorry
+  classical
+  obtain ⟨n, A, q, hA, hq⟩ := h
+  choose r B p hp using fun i => ih (A i) (hA i)
+  let I := Option (Σ i, Fin (r i))
+  let e : Fin (Fintype.card I) ≃ I := (Fintype.equivFin I).symm
+  let C : I → AbVar k := fun o => o.elim G fun s => B s.1 s.2
+  let π : ∀ o : I, Map G (C o) K := fun o => match o with
+    | none => ⟨AddMonoidHom.id _, Represented.id, Function.surjective_id⟩
+    | some s => (p s.1 s.2).comp (q s.1)
+  suffices hs : ∀ x : G.Point K, ∃ o, (π o).Recovers x ∧ Generates ((π o).point x) by
+    refine ⟨Fintype.card I, fun i => C (e i), fun i => π (e i), fun x => ?_⟩
+    obtain ⟨o, ho⟩ := hs x
+    obtain ⟨i, rfl⟩ := e.surjective o
+    exact ⟨i, ho⟩
+  intro x
+  by_cases hx : Generates x
+  · exact ⟨none, ⟨AddMonoidHom.id _, 1, Represented.id, one_pos, (one_nsmul x).symm⟩, hx⟩
+  · obtain ⟨i, hi⟩ := hq x hx
+    obtain ⟨l, hl, hg⟩ := hp i ((q i).point x)
+    exact ⟨some ⟨i, l⟩, hi.trans hl, hg⟩
 
 theorem cover_of_cuts [IsAlgClosed k] [IsAlgClosed K]
     (h : ∀ A : AbVar k, HasCuts (ring A K)) (G : AbVar k) : Cover G K := by

@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.Kummer.Packing
+import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Combining the two terms of (11.2) (`eq:qform6`)
@@ -50,7 +51,21 @@ generators by zeros to a common size for all the targets. This
 must also cover t = 0. -/
 theorem Order.HeightBound.mono {E : Order ρ} {x : M} {t t' a a' : ℕ}
     (h : E.HeightBound x t a) (ht : t ≤ t') (ha : a ≤ a') : E.HeightBound x t' a' := by
-  sorry
+  obtain ⟨H, u, hu, hs, hb⟩ := h
+  obtain ⟨s, rfl⟩ := Nat.exists_eq_add_of_le ht
+  refine ⟨H, Fin.append u 0, fun i => ?_, fun φ hφ => ?_, fun i => ?_⟩
+  · refine Fin.addCases (fun i => ?_) (fun i => ?_) i
+    · rw [Fin.append_left]
+      exact hu i
+    · rw [Fin.append_right]
+      exact E.lattice.zero_mem
+  · obtain ⟨w, rfl⟩ := hs φ hφ
+    exact ⟨Fin.append w 0, by simp [Fin.sum_univ_add]⟩
+  · refine Fin.addCases (fun i => ?_) (fun i => ?_) i
+    · rw [Fin.append_left]
+      exact (hb i).trans (pow_le_pow_right₀ one_le_two ha)
+    · rw [Fin.append_right, Pi.zero_apply, AddMonoidHom.zero_apply, H.zero]
+      positivity
 
 end
 end SectionConjecture.LogBound.Kummer
