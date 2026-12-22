@@ -1,6 +1,7 @@
 import SectionConjecture.Inputs.OpenAI
 import SectionConjecture.Inputs.Classical
 import SectionConjecture.LogBound.Statement
+import SectionConjecture.PartI.PointSection
 
 /-!
 # Part I: from the logarithm bound (L) to the section conjecture (draft §§2–9)
@@ -20,8 +21,8 @@ decomposition group gives a continuous splitting. This is the definition of the 
 groups*, LNM 2054). -/
 theorem exists_pointSection_of_isRational (K : Type) [Field K] [NumberField K] (F : Type)
     [Field F] [Algebra K F] (hF : IsCurveFunctionField K F) (P : Place K F)
-    (hP : P.IsRational) : ∃ s : GaloisSection K F, IsPointSection K F P s := by
-  sorry
+    (hP : P.IsRational) : ∃ s : GaloisSection K F, IsPointSection K F P s :=
+  exists_pointSection K F hP
 
 /-- **Injectivity of the point map.** A Galois section is a point section for at most one
 rational place. Draft Cor 9.4 (`cor:full`), last sentence: "Injectivity follows by Abel
