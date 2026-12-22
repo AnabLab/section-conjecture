@@ -75,7 +75,15 @@ theorem row : (chart g h).Reads (single Y) Profile.row := by
 /-- Lemma 15.1 (`lem:convolution`), restriction to the flag. Use
 `g.both` for i ≤ n. Later groups vanish by antitonicity. -/
 theorem col : (chart g h).Reads D Profile.col := by
-  sorry
+  have hm (z : AddChar A ℂ) : z ∈ ann (D n) := by simp [h.stop, ann_bot]
+  intro i x y
+  simp only [Profile.col, id, chart]
+  rcases le_or_gt i n with hi | hi
+  · rw [g.both x (hm x) y (hm y) i hi]
+    constructor <;> rintro ⟨H1, H2⟩ <;> exact ⟨fun j a b => H1 j b a, fun j a b => H2 j b a⟩
+  · have hD : D i = ⊥ := le_bot_iff.mp (h.stop ▸ h.down hi.le)
+    simp only [hD, ann_bot, AddSubgroup.mem_top, true_iff]
+    exact ⟨fun j hj hij => absurd hij (by omega), fun j hj hij => absurd hij (by omega)⟩
 
 variable [Finite A]
 
@@ -85,7 +93,29 @@ At i+1 use `ann_sup` and `ann_inf`. The two conditions from
 i+1 on, the second from i on. At i = n there are no coordinates
 left in either row. -/
 theorem diagonal : (chart g h).Reads (push Y D) Profile.merged := by
-  sorry
+  have hm (z : AddChar A ℂ) : z ∈ ann (D n) := by simp [h.stop, ann_bot]
+  intro i x y
+  simp only [Profile.merged, id, chart]
+  cases i with
+  | zero =>
+    rw [show push Y D 0 = D 0 from h.start.symm, g.both x (hm x) y (hm y) 0 (Nat.zero_le _)]
+    constructor <;> rintro ⟨H1, H2⟩
+    · exact ⟨fun j a b => H1 j b a, fun j a _ => H2 j (Nat.zero_le _) a⟩
+    · exact ⟨fun j a b => H1 j b a, fun j a b => H2 j b (Nat.zero_le _)⟩
+  | succ i =>
+    rcases le_or_gt (i+1) n with hi | hi
+    · simp only [push, ann_sup, ann_inf, AddSubgroup.mem_inf]
+      rw [g.both x (hm x) y (hm y) (i+1) hi, g.second x (hm x) y (hm y) i (by omega)]
+      constructor
+      · rintro ⟨⟨H1, -⟩, H2⟩
+        exact ⟨fun j a b => H1 j b a, fun j a b => H2 j (by omega) a⟩
+      · rintro ⟨H1, H2⟩
+        exact ⟨⟨fun j a b => H1 j b a, fun j a b => H2 j b (by omega)⟩,
+          fun j a b => H2 j b (by omega)⟩
+    · have hD (k : ℕ) (hk : n ≤ k) : D k = ⊥ := le_bot_iff.mp (h.stop ▸ h.down hk)
+      simp only [push, hD (i+1) hi.le, hD i (by omega), inf_bot_eq, sup_bot_eq, ann_bot,
+        AddSubgroup.mem_top, true_iff]
+      exact ⟨fun j hj hij => absurd hij (by omega), fun j hj hij => absurd hij (by omega)⟩
 
 end LabelGrid
 
