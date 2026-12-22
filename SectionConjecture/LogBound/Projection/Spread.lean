@@ -65,7 +65,22 @@ theorem matches_span {P : Projector A p} {r : ℕ} {b : Fin r → ring A ℂ_[p]
     (hb : Submodule.span ℤ (Set.range b) = ⊤)
     (h : ∀ i, ∃ g, Matches P (b i) g) :
     ∀ f, ∃ g, Matches P f g := by
-  sorry
+  intro f
+  have hf : f ∈ Submodule.span ℤ (Set.range b) := hb ▸ Submodule.mem_top
+  induction hf using Submodule.span_induction with
+  | mem _ hx => obtain ⟨i, rfl⟩ := hx; exact h i
+  | zero => exact ⟨0, fun x => (map_zero P.point).symm⟩
+  | add u v _ _ hu hv =>
+    obtain ⟨g, hg⟩ := hu
+    obtain ⟨g', hg'⟩ := hv
+    refine ⟨g + g', fun x => ?_⟩
+    change g.val (P.point x) + g'.val (P.point x) = P.point (u.val x + v.val x)
+    rw [hg, hg', map_add]
+  | smul n u _ hu =>
+    obtain ⟨g, hg⟩ := hu
+    refine ⟨n • g, fun x => ?_⟩
+    change n • g.val (P.point x) = P.point (n • u.val x)
+    rw [hg, map_zsmul]
 
 /-- For Proposition 11.1 (`prop:kummer2`), the change of endomorphism
 rings, by conjugation on geometric points. Verify the ring laws by
