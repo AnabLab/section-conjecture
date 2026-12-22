@@ -19,7 +19,7 @@ Lean status legend:
 | Lemma 8.2 `lem:graph` | Lemma 8.1, descent of curves, sections and marks | blocked |
 | Lemma 8.1 `lem:avoid` | Bogomolov homotheties, Sah's lemma, Chebotarev | blocked(Galois cohomology of `T_ℓA`) |
 | Thm 7.5 `thm:cutoff` | Props 7.2 and 7.4, Noetherian induction, twist compactness | blocked |
-| Prop 7.4 `prop:omit` | (L) (`LogBound`, oai-miner), Lemma 7.3 | blocked(`LogBound` statement) |
+| Prop 7.4 `prop:omit` | (L) (`LogBound`, oai-miner), Lemma 7.3 | linear-algebra core **done** (`PartI/GenericRank.lean`: `trdeg_le_of_generic`). Geometric part blocked: see "Prop 7.4 plan" |
 | Lemma 7.3 `lem:zpopen` | abelian Zilber–Pink non-density (`OpenAIInputs.abelianZP`), oai-miner's `cyclicSubvariety` and `cyclic_inDivisionHull` | **done** (`PartI/ZPOpen.lean`: `lem_zpopen`). Standard axioms only, given the input. `V° = V ∖ closure(Z)` directly, without maximal atypical subvarieties |
 | Prop 7.2 `prop:generate` | Thm 5.1, Lemma 7.1 | blocked |
 | Lemma 7.1 `lem:separate` | genus ≥ 2, Riemann–Hurwitz | blocked(Albanese) |
@@ -62,6 +62,22 @@ These are self-contained algebra. Each is a genuine step of the draft, so provin
    - Places are indexed by embeddings `σ : K → ℂ_p`, with oai-miner's `logSpace` in chart coordinates. This gives the same image dimension as `∏_{v|p} Lie B(K_v)`, by injectivity of `Lie B(K_v) → ∏_{σ|v} Lie B ⊗_σ ℂ_p`.
    - The log space is finite dimensional given Mordell–Weil (`finiteDimensional_defectLogSpace`).
    - Still open: nonnegativity (needs `dim Lie = dim B`, TauCeti `finrank_tangentSpace_eq_dim`), independence of the chart, isogeny invariance, additivity, and `δ_p(Res_{K/ℚ} F) = δ_p(F/K)` (eq:big).
+
+## Prop 7.4 plan (2026-12-22)
+
+The proof was checked line by line and no issue was found. It also works with the span in (7.lincut) taken over the whole field of the local point.
+
+**Done.** `PartI/GenericRank.lean` holds the core, with standard axioms only.
+- `le_rank_iff_exists_det_ne_zero`: rank via minors.
+- `rank_sum_smul_le`: rank cannot rise under specialization, which is the draft's "by the minors".
+- `trdeg_le_of_generic`: let `e₁ … e_d` span `E = Lie H` and let `∑ cₜ eₜ` be generic at `p`. Let `v = log Q` lie in the column span of the ℓ-adic tuple `∑ c'ₜ eₜ`. Then trdeg k(Q, x_ℓ, v) ≤ trdeg k(Q) + d + rank(x_p). With d = dim H and rank(x_p) = r_* = dim B − δ_p, this is the upper bound in the proof. No transcendence basis of x_ℓ is needed.
+
+**Still needed from the abelian-variety side.**
+1. Logs as matrices: restrict log functionals `O.R → L` to a finite generating set of `O.R`. Derivations are determined there, by `HasLog.add` and `HasLog.mul`.
+2. `log P ∈ Lie H ⊗ L` for `P ∈ H(k)`. This follows from `HasLog`, since the multiples `n!P` stay in `H`.
+3. **dim_k T₀H ≤ dim H.** This is smoothness of an abelian subvariety in characteristic 0, i.e. Cartier's theorem. Without it, x_p need not be generic in `T₀H`.
+4. Products `B^s × B` with componentwise points and logs, and relative abelian ZP for `V ⊂ H × B` (proposed to oai-miner in #192857).
+5. Relating `δ_p` (defined in `ℂ_[p]`) to logs in `PadicAlgCl p` (used by (L)).
 
 ## What blocks the statement of Thm 5.1
 
