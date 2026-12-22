@@ -71,7 +71,12 @@ the number field order follows from generation over the geometric
 base. Use `M.change.symm` and `M.compat`. -/
 theorem faithful {x : A.Point ℂ_[p]} (hx : Generates x) :
     (integral M.target.A ℂ_[p]).Faithful (M.target.point x) := by
-  sorry
+  intro φ hφ m hm h
+  have he := hx (M.change.symm ⟨φ, hφ⟩) m hm (M.injective ?_)
+  · have h0 := (map_eq_zero_iff _ M.change.symm.injective).mp he
+    exact congrArg Subtype.val h0
+  · rw [map_nsmul, ← M.compat, RingEquiv.apply_symm_apply, map_zero]
+    exact h
 
 /-- Precompose the arithmetic realization with a geometric quotient. -/
 def compose (q : Map G A ℂ_[p]) : Projector G p where
