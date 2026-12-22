@@ -28,6 +28,7 @@ import SectionConjecture.LogBound.Kummer.Restriction
 import SectionConjecture.LogBound.Kummer.Stability
 import SectionConjecture.LogBound.Main
 import SectionConjecture.LogBound.Packets
+import SectionConjecture.LogBound.Projection.BaseChange
 import SectionConjecture.LogBound.Projection.Dimension
 import SectionConjecture.LogBound.Projection.FieldModel
 import SectionConjecture.LogBound.Projection.TateCuts

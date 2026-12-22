@@ -1,6 +1,7 @@
 import SectionConjecture.Inputs.LogBound.Tate
 import SectionConjecture.LogBound.Projection.FieldModel
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
+import SectionConjecture.LogBound.Projection.BaseChange
 
 /-!
 # Fixed field of definition, Proposition 11.1 (`prop:kummer2`)
@@ -195,7 +196,9 @@ change of `P` to that field keeps the old data. See OAI
 theorem Cartesian.exists_matches {P : Projector A p} (h : Cartesian P)
     (f : ring A ℂ_[p]) :
     ∃ P' : Projector A p, Cartesian P' ∧ Refines P P' ∧ ∃ g, Matches P' f g := by
-  sorry
+  obtain ⟨i, g, hg⟩ := Stage.exists_stage_matches P h f
+  exact ⟨i.projector, i.isPullback h,
+    ⟨fun f g hg => i.exists_matches f g hg, fun y hy => i.rational y hy⟩, g, hg⟩
 
 /-- Proposition 11.1 (`prop:kummer2`), one point over k. Through the
 cartesian square it is a k-point of the target. It lies in an affine
@@ -204,7 +207,9 @@ inside k (EGA IV 8.8.2 (i)). Base change `P` to that field. -/
 theorem Cartesian.exists_rational {P : Projector A p} (h : Cartesian P) (y : A.Point k) :
     ∃ P' : Projector A p, Cartesian P' ∧ Refines P P' ∧
       Rational P' (A.map (Algebra.ofId k ℂ_[p]) y) := by
-  sorry
+  obtain ⟨i, z, hz⟩ := Stage.exists_stage_rational P y
+  exact ⟨i.projector, i.isPullback h,
+    ⟨fun f g hg => i.exists_matches f g hg, fun y hy => i.rational y hy⟩, z, hz⟩
 
 /-- For Proposition 11.1 (`prop:kummer2`), finitely many endomorphisms
 and points over k descend to a common target, by repeated enlargement. -/
