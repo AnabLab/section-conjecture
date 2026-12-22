@@ -58,5 +58,24 @@ theorem graph_index {ι : Type} [Finite ι] {a : ι → K}
   rw [map_pow, map_pow]
   exact congrArg (· ^ m) hu
 
+/-- Adjoining a fixed field of coefficients changes the exponent by
+a constant. The original subgroup need not be normal. -/
+theorem PowerIndex.withConstants {L : IntermediateField F K} {t : ℕ}
+    (h : PowerIndex (rep (absolute A)) (rep (action A L)) t)
+    (B : IntermediateField F K) [FiniteDimensional F B] :
+    PowerIndex (rep (absolute A)) (rep (action A (B ⊔ L)))
+      (t + (Module.finrank F B).log2 + 1) := by
+  intro g
+  obtain ⟨m, hm, hm', u, hu⟩ := h g
+  obtain ⟨n, hn, hn', hv⟩ := power_fix B u.val
+  have he : u.val ^ n ∈ (B ⊔ L).fixingSubgroup := by
+    rw [fixingSubgroup_sup]
+    exact ⟨(B.mem_fixingSubgroup_iff _).mpr hv, L.fixingSubgroup.pow_mem u.property n⟩
+  refine ⟨m * n, Nat.mul_pos hm hn, ?_, ⟨u.val ^ n, he⟩, ?_⟩
+  · rw [Nat.add_assoc, pow_add]
+    exact Nat.mul_le_mul hm' (hn'.trans (Nat.lt_log2_self (n := Module.finrank F B)).le)
+  · change rep (action A L) (u ^ n) = _
+    rw [map_pow, hu, pow_mul]
+
 end
 end SectionConjecture.LogBound.Kummer

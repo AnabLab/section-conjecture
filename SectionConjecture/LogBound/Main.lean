@@ -26,8 +26,8 @@ namespace Counterexample
 variable {x : Counterexample G U m y} (c : x.Coordinates)
 
 /-- Remaining inputs to Proposition 11.1 (`prop:kummer2`). **Open.**
-Construct the finite projections, their integral endomorphism lattices
-and descent data, verify the fixed rational hypotheses and (11.2). -/
+Construct the finite projections and their integral endomorphism
+lattices. Verify the fixed rational hypotheses and (11.2). -/
 theorem Coordinates.Prepared.kummer_candidates {c : x.Coordinates}
     {n : ℕ} {u : Fin n → PadicAlgCl p} (d : c.Prepared u) : d.Candidates := by
   sorry

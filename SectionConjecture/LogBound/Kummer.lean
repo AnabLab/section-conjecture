@@ -42,7 +42,7 @@ variable {k : Type} [Field k] [Algebra k (PadicAlgCl p)]
 
 /-- A fixed algebraic projection defined over algebraic numbers, with
 its target descended to a number field in the chosen embedding. -/
-structure Projection (G : AbVar k) (p : ℕ) [Fact p.Prime] [Algebra k (PadicAlgCl p)] where
+structure Projector (G : AbVar k) (p : ℕ) [Fact p.Prime] [Algebra k (PadicAlgCl p)] where
   F : IntermediateField ℚ ℂ_[p]
   [finite : FiniteDimensional ℚ F]
   A : AbVar F
@@ -56,7 +56,16 @@ structure Projection (G : AbVar k) (p : ℕ) [Fact p.Prime] [Algebra k (PadicAlg
   surj : Function.Surjective point
   interp : ∀ v, (Additive.toMul (point v)).left = (Additive.toMul v).left ≫ morphism
 
-attribute [instance] Projection.finite
+attribute [instance] Projector.finite
+
+/-- Include the coefficients of the map in the chosen source coordinates.
+This field can be larger than the field defining the target. -/
+structure Projection (G : AbVar k) (p : ℕ) [Fact p.Prime] [Algebra k (PadicAlgCl p)]
+    extends Projector G p where
+  constants : IntermediateField F ℂ_[p]
+  [finiteConstants : FiniteDimensional F constants]
+
+attribute [instance] Projection.finiteConstants
 
 namespace Prepared
 
@@ -64,19 +73,20 @@ variable (d : c.Prepared u)
 
 /-- Function field of the arithmetic image graph. -/
 def arithmetic (π : Projection G p) (j : ℕ) : IntermediateField π.F ℂ_[p] :=
-  (adjoin (adjoin π.F (Set.range d.model.centres.base))
+  π.constants ⊔ (adjoin (adjoin π.F (Set.range d.model.centres.base))
     (Set.range (d.model.centres.point j))).restrictScalars π.F
 
 def projected (π : Projection G p) (j : ℕ) : π.A.Point ℂ_[p] :=
   π.point (G.map (d.model.graph j).val (d.abelian j))
 
-/-- The consequences needed at one index. W can be taken to be the
-union of the components of the preimage of D under multiplication by
-a nonzero integer. -/
+/-- Dimension at specializations. It suffices to have a positive
+multiple of the point in the image of a morphism from a variety
+of dimension a, compatibly with the cyclic group law. -/
+def BoundedAt (a j : ℕ) : Prop :=
+  ∀ b : G.Point k, image (d.abelian j) ⤳ image b → cyclicDim b ≤ (a : WithBot ℕ∞)
+
 structure ModelAt (π : Projection G p) (j : ℕ) : Prop where
-  components : ∃ W D : Set G.sch.left, StableClosed G W ∧ image (d.abelian j) ∈ W ∧
-    IsClosed D ∧ IsClosed (W \ D) ∧ image (0 : G.Point k) ∈ D ∧
-    topologicalKrullDim D ≤ (π.a : WithBot ℕ∞)
+  bounded : d.BoundedAt π.a j
   descent : ∃ P : π.A.Point (d.arithmetic π j),
     π.A.map (d.arithmetic π j).val P = d.projected π j
 
@@ -114,8 +124,9 @@ variable [IsAlgClosed k]
 algebraic point of the *original* locus. -/
 theorem Fixed.dimension (f : d.Fixed) : m ≤ f.π.a := by
   obtain ⟨j, hj, hv⟩ := (f.good.and_eventually d.valid).exists
-  obtain ⟨W, D, hW, hy, hD, hr, h0, ha⟩ := hj.components
-  exact w.uniform.dimension_le w.locallyClosed hv.1 hW hy hD hr h0 ha
+  obtain ⟨b, hb, hyb⟩ := Chart.algebraic_point w.locallyClosed _ hv.1
+  exact ENat.natCast_le_natCast.mp (WithBot.coe_le_coe.mp
+    ((w.uniform b hb).trans (hj.bounded b hyb)))
 
 /-- The projection step after Proposition 11.1. The only algebraic
 input to this estimate is that the projected data are algebraic over

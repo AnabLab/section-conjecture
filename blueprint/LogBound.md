@@ -294,5 +294,22 @@ of a fixed rational span with the endomorphism lattice.
 
 The missing step `Coordinates.Prepared.kummer_candidates` must still
 construct the list of projections and their integral endomorphism
-lattices, descend the points, check faithful evaluation, apply the
+lattices, check faithful evaluation, apply the
 fixed-field rational theorems and supply the normalized heights (11.2).
+
+## Projection and field of definition
+
+`ChartMap`, `FieldOfDefinition` and `Projection/Plot` give one rational
+formula on a principal open around the original point. Its coefficients
+are in a fixed finite extension B/F. This uses the pinned SAV
+`lift_spec_patch` over the localization of the source ring. In
+`Projection/Descent`, `Projector.model_descends` chooses B before the
+sequence and proves that all sufficiently large projected points
+descend to the arithmetic graph with these extra constants. Convergence
+keeps the denominator nonzero. `PowerIndex.withConstants` adds at most
+⌊log₂[B:F]⌋+1 to the exponent. Both descent and
+`Candidates.bounds` pass the standard axiom check.
+
+For the geometric part it is enough to bound the cyclic dimension of
+every algebraic specialization. `Fixed.dimension` applies (1.1) to
+such a specialization inside the prescribed locally closed set.

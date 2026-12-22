@@ -46,14 +46,20 @@ theorem small_graphCost : d.SmallIndex d.graphCost := by
   apply (Real.rpow_le_rpow (by positivity) hk (half_pos hε).le).trans
   rw [← Real.rpow_natCast_mul (by positivity), Nat.cast_ofNat, mul_div_cancel₀ _ (by norm_num)]
 
+def projectionCost (π : Projection G p) (j : ℕ) : ℕ :=
+  d.graphCost j + (Module.finrank π.F π.constants).log2 + 1
+
+theorem small_projectionCost (π : Projection G p) : d.SmallIndex (d.projectionCost π) :=
+  (d.small_graphCost.add (d.smallIndex_const _)).add (d.smallIndex_const 1)
+
 theorem powerIndex (π : Projection G p) (j : ℕ) :
     PowerIndex (rep (absolute (K := ℂ_[p]) π.A))
-      (rep (action π.A (d.arithmetic π j))) (d.graphCost j) := by
+      (rep (action π.A (d.arithmetic π j))) (d.projectionCost π j) := by
   let s := d.model.centres
   have := s.graph_finite π.F j
-  refine graph_index π.A (s.independent π.F)
+  refine PowerIndex.withConstants π.A (graph_index π.A (s.independent π.F)
     (IntermediateField.adjoin (IntermediateField.adjoin π.F (Set.range s.base))
-      (Set.range (s.point j))) ?_
+      (Set.range (s.point j))) (t := d.graphCost j) ?_) π.constants
   unfold graphCost
   rw [pow_mul]
   exact (s.graph_degree π.F j).trans (Nat.pow_le_pow_left (Nat.lt_log2_self (n := s.family.H j)).le _)
