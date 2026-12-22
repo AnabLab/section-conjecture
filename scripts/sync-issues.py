@@ -81,6 +81,23 @@ def settled(text):
     return re.sub(r"(\*\*Where:\*\* \[[^\]:]+):\d+\]", r"\1]", text).strip()
 
 
+def labels(goal):
+    """The labels of a new issue. Authors mark two kinds of goals in the docstring."""
+    doc = " ".join(goal["doc"].split())
+    out = ["task", area(goal["file"])]
+    # A sorried definition is a design gap: filling it with the wrong data
+    # makes later goals meaningless, so only maintainers take those.
+    if goal["kind"] == "definition":
+        out.append("reserved")
+    elif doc.startswith("**Standard result.**"):
+        out += ["standard-result", "reserved"]  # phase 1 may assume it, if a maintainer agrees
+    else:
+        out.append("available")
+    if "needs further decomposition" in doc:
+        out.append("needs-decomposition")
+    return out
+
+
 def missing(goals, tracked, closed, since):
     """The open goals that need a new issue. closed: [(goal, closed at)] of closed
     issues; since: the commit's date. Dates are ISO strings in UTC."""
@@ -111,15 +128,10 @@ def main():
     for name in missing(goals, tracked, closed, since):
         goal = goals[name]
         short = name.removeprefix("SectionConjecture.")
-        # A sorried definition is a design gap: filling it with the wrong data
-        # makes later goals meaningless, so only maintainers take those.
         is_def = goal["kind"] == "definition"
-        # Authors mark large goals in the docstring.
-        large = ["--label", "needs-decomposition"] if "needs further decomposition" in goal["doc"] else []
         gh("issue", "create", "--repo", REPO,
            "--title", f"{'Define' if is_def else 'Prove'} {short}",
-           "--label", "task", "--label", "reserved" if is_def else "available", *large,
-           "--label", area(goal["file"]), "--body-file", "-", stdin=body(goal, commit))
+           "--label", ",".join(labels(goal)), "--body-file", "-", stdin=body(goal, commit))
         print(f"created issue for {name}")
     for name, number in sorted(tracked.items()):
         if name not in goals:

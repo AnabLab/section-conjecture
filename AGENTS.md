@@ -138,6 +138,11 @@ lake env lean SectionConjecture/Path/To/File.lean
   - Give each a docstring citing the manuscript (section, label or equation).
   - If a new lemma is itself large, write "needs further decomposition" in its docstring. Its issue then gets the label `needs-decomposition`.
   - A false auxiliary lemma wastes everyone's time. If you are not sure that a lemma is true, don't push it.
+- **If a goal needs a well-known theorem that no dependency has,** state that theorem as a lemma with `sorry` in its own file under `SectionConjecture/Standard/`, and use it.
+  - Search first, and use what exists: [#99](https://github.com/AnabLab/section-conjecture/issues/99) lists what was found so far.
+  - Start its docstring with `**Standard result.**` and cite the literature precisely (book or paper, theorem number). Say where you searched for a Lean proof.
+  - State it in its usual form, with all its hypotheses. Don't tailor it to the goal, and don't use this for steps of the manuscript or for results of the S, M and A preprints.
+  - Its issue gets the label `standard-result`. You needn't prove it: the maintainers decide whether the project may assume it for now.
 - **Never introduce data with `sorry`** (a `def`, `instance` or `structure` field whose value is `sorry`). Only theorems may be sorried. If a sorried definition already exists, leave it to the maintainers.
 - **If the statement looks false or unprovable as stated,** stop. Open an issue titled `[statement] <goal>`, with the counterexample or the gap. Then `/release` the goal and pick another one. Don't work around it.
 - New files go under `SectionConjecture/`. Import each one from `SectionConjecture.lean`, in alphabetical order; otherwise CI doesn't see the file.

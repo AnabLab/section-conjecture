@@ -322,6 +322,16 @@ class Sync(unittest.TestCase):
         self.assertEqual(sync.missing(dict.fromkeys(["new", "tracked", "proved", "reopened"]), {"tracked": 1},
                                       closed, "2026-01-01T12:00:00Z"), ["new", "reopened"])
 
+    def test_labels(self):
+        def labels(doc, kind="theorem"):
+            return set(sync.labels({"doc": doc, "kind": kind, "file": "SectionConjecture/LogBound/A.lean"}))
+        base = {"task", "area:logbound"}
+        self.assertEqual(labels("Lemma 1."), base | {"available"})
+        self.assertEqual(labels("x **Large, needs further\ndecomposition.**"),
+                         base | {"available", "needs-decomposition"})
+        self.assertEqual(labels("**Standard result.** Masser."), base | {"reserved", "standard-result"})
+        self.assertEqual(labels("", "definition"), base | {"reserved"})
+
     def test_settled(self):
         a = "**Where:** [A.lean:3](https://github.com/o/r/blob/abc/A.lean#L3)\r\nx"
         b = "**Where:** [A.lean:9](https://github.com/o/r/blob/def/A.lean#L9)\nx"
