@@ -12,6 +12,8 @@ import SectionConjecture.Foundations.Jacobian
 import SectionConjecture.Inputs.Classical
 import SectionConjecture.Inputs.LogBound.Tate
 import SectionConjecture.Inputs.OpenAI
+import SectionConjecture.LogBound.Coding.Denominator
+import SectionConjecture.LogBound.Coding.Switch
 import SectionConjecture.LogBound.Flags.Annihilator
 import SectionConjecture.LogBound.Flags.Assembly
 import SectionConjecture.LogBound.Flags.Atlas
@@ -36,6 +38,8 @@ import SectionConjecture.LogBound.Kummer.Denominators
 import SectionConjecture.LogBound.Kummer.Restriction
 import SectionConjecture.LogBound.Kummer.Stability
 import SectionConjecture.LogBound.Main
+import SectionConjecture.LogBound.Markings.Cyclic
+import SectionConjecture.LogBound.Markings.Hub
 import SectionConjecture.LogBound.Packets
 import SectionConjecture.LogBound.Projection.BaseChange
 import SectionConjecture.LogBound.Projection.Dimension
@@ -55,6 +59,7 @@ import SectionConjecture.LogBound.Ranks.Smooth
 import SectionConjecture.LogBound.Realization
 import SectionConjecture.LogBound.SheetField
 import SectionConjecture.LogBound.Statement
+import SectionConjecture.LogBound.Trace.Estimate
 import SectionConjecture.PartI.AffineOrbits
 import SectionConjecture.PartI.ApproxRank
 import SectionConjecture.PartI.Avoid
