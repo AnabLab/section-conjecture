@@ -19,7 +19,7 @@ Lean status legend:
 | Lemma 8.2 `lem:graph` | Lemma 8.1, descent of curves, sections and marks | blocked |
 | Lemma 8.1 `lem:avoid` | Bogomolov homotheties, Sah's lemma, Chebotarev | group cores proved in `PartI/Avoid.lean`: Sah's lemma (`subsingleton_H1_of_central_scalar`), avoiding finitely many kernels via Neumann's lemma in place of Haar measure (`exists_forall_ne_zero_of_ne_one`). Rest blocked(Galois cohomology of `T_ℓA`, Bogomolov as classical input) |
 | Thm 7.5 `thm:cutoff` | Props 7.2 and 7.4, Noetherian induction, twist compactness | topological skeleton **done** (`PartI/Cutoff.lean`: `noetherian_cutoff_of_forall_ge`, `compact_cutoff`). Geometric step (pull back to `𝒴_b`, push down) and the twist parametrization still open. No issue found |
-| Prop 7.4 `prop:omit` | (L) (`LogBound`, oai-miner), Lemma 7.3 | stmt over ℚ̄: `prop_omit` (`PartI/Omit.lean`). The linear-algebra core (`trdeg_le_of_generic`), logs in `Lie H` (`HasLog.eq_zero_of_mem_subvariety`) and Lemma 7.3 inside `H × B` (`lem_zpopen_in`) are **done**. Remaining: see "Prop 7.4 plan" |
+| Prop 7.4 `prop:omit` | (L) (`LogBound`, oai-miner), Lemma 7.3 | **proved** over ℚ̄ (`prop_omit`, `PartI/Omit.lean`), standard axioms only, from `LogBound` and `RelativeAbelianZP` as hypotheses. Remaining for the draft's form: relating `δ_p(B/ℚ)` to `LogRankLE` (item 5 below) |
 | Lemma 7.3 `lem:zpopen` | abelian Zilber–Pink non-density (`OpenAIInputs.abelianZP`), oai-miner's `cyclicSubvariety` and `cyclic_inDivisionHull` | **done** (`PartI/ZPOpen.lean`: `lem_zpopen`). Standard axioms only, given the input. `V° = V ∖ closure(Z)` directly, without maximal atypical subvarieties |
 | Prop 7.2 `prop:generate` | Thm 5.1, Lemma 7.1 | blocked |
 | Lemma 7.1 `lem:separate` | genus ≥ 2, Riemann–Hurwitz | numerical Riemann–Hurwitz step proved (`PartI/Separate.lean`, `eq_one_of_hurwitz`). TauCeti's Hurwitz formula does not build against our Mathlib, so Riemann–Hurwitz for curve maps becomes a classical input. Rest blocked(Albanese) |
@@ -63,25 +63,18 @@ These are self-contained algebra. Each is a genuine step of the draft, so provin
    - The log space is finite dimensional given Mordell–Weil (`finiteDimensional_defectLogSpace`).
    - Still open: nonnegativity (needs `dim Lie = dim B`, TauCeti `finrank_tangentSpace_eq_dim`), independence of the chart, isogeny invariance, additivity, and `δ_p(Res_{K/ℚ} F) = δ_p(F/K)` (eq:big).
 
-## Prop 7.4 plan (2026-12-22)
+## Prop 7.4 (done 2026-12-22)
 
-The proof was checked line by line and no issue was found. It also works with the span in (7.lincut) taken over the whole field of the local point.
+The proof was checked line by line and no issue was found. `prop_omit` is proved with standard axioms only. Its ingredients:
+- linear algebra (`PartI/GenericRank.lean`): `rank_sum_smul_le` (rank cannot rise under specialization) and `trdeg_le_of_mem_span_of_le`, the count;
+- logs in `Lie H` (`PartI/TangentIdeal.lean`) and the frame of `Lie H` shared by all primes (oai-miner, `Subvariety.full_log_frame`, from smoothness of reduced subgroups);
+- `H × B`, the slice `{Y} × U` and its exclusion of proper torsion cosets (oai-miner, `Subvariety/Product*`, `Slice*`);
+- cyclic dimension of a multiple (`PartI/CyclicDim.lean`), and rational points (`AbelianVarieties/RationalPoints.lean`);
+- the coordinates of a point have transcendence degree at most the dimension of a closed set containing it (`AbelianVarieties/PointTrdeg.lean`, via TauCeti `ringKrullDim_eq_toNat_trdeg`).
 
-**Done.** `PartI/GenericRank.lean` holds the core, with standard axioms only.
-- `le_rank_iff_exists_det_ne_zero`: rank via minors.
-- `rank_sum_smul_le`: rank cannot rise under specialization, which is the draft's "by the minors".
-- `trdeg_le_of_generic`: let `e₁ … e_d` span `E = Lie H` and let `∑ cₜ eₜ` be generic at `p`. Let `v = log Q` lie in the column span of the ℓ-adic tuple `∑ c'ₜ eₜ`. Then trdeg k(Q, x_ℓ, v) ≤ trdeg k(Q) + d + rank(x_p). With d = dim H and rank(x_p) = r_* = dim B − δ_p, this is the upper bound in the proof. No transcendence basis of x_ℓ is needed.
+The frame of `B` itself reduces logarithms to finitely many coordinates, so no derivation argument was needed.
 
-**Still needed from the abelian-variety side.**
-1. Logs as matrices: restrict log functionals `O.R → L` to a finite generating set of `O.R`. Derivations are determined there, by `HasLog.add` and `HasLog.mul`.
-2. ~~`log P ∈ Lie H ⊗ L` for `P ∈ H(k)`~~. **Done** in `PartI/TangentIdeal.lean` (`HasLog.eq_zero_of_mem_subvariety`): the log kills every chart function vanishing on `H`.
-3. **dim_k T₀H ≤ dim H.** This is smoothness of an abelian subvariety in characteristic 0, i.e. Cartier's theorem. Without it, x_p need not be generic in `T₀H`.
-4. ~~Products and relative abelian ZP~~: products and powers are done (oai-miner, `AbelianVarieties/Product*`, `Power*`). Relative ZP is the reviewed field `relativeAbelianZP`, and Lemma 7.3 inside `A` is `lem_zpopen_in`.
-6. `H × B := pr₁⁻¹(H)` as a `Subvariety` of `B^s × B`, with `dim = dim H + dim B`. Then `V = {P} × U ⊆ H × B` is closed and irreducible of dimension `e`, and lies in no proper torsion coset of `H × B` when the differences of `U` generate `B`.
-7. ~~Cyclic dimension of a multiple~~. **Done** in `PartI/CyclicDim.lean` (`cyclicDim_nsmul`, `cyclicDim_eq`), which also proves `shiftHomeo` and `topologicalKrullDim_le_of_closed_cover`. Still open for the replacement step: `log(n•y) = n•log y` (asked of oai-miner).
-
-Items 3 and 6 would both follow from making a `Subvariety` into a TauCeti `AbelianVariety`, i.e. a reduced closed subgroup scheme that is smooth by `smooth_of_grpObj_of_isAlgClosed_of_isReduced`.
-5. Relating `δ_p` (defined in `ℂ_[p]`) to logs in `PadicAlgCl p` (used by (L)).
+Still open for the draft's form of Prop 7.4: relate `δ_p(B/ℚ)` (defined in `ℂ_[p]`) to `LogRankLE` (logs in `PadicAlgCl p`, as used by (L)).
 
 ## What blocks the statement of Thm 5.1
 

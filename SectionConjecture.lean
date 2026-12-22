@@ -29,5 +29,6 @@ import SectionConjecture.PartI.Cutoff
 import SectionConjecture.PartI.Avoid
 import SectionConjecture.PartI.Separate
 import SectionConjecture.AbelianVarieties.RationalPoints
+import SectionConjecture.AbelianVarieties.PointTrdeg
 import SectionConjecture.PartI.Main
 import SectionConjecture.Statement
