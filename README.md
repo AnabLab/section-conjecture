@@ -61,3 +61,7 @@ On a fresh clone, run `lake exe cache get` first. It makes Lake fetch the depend
 - `blueprint/`: correspondence between draft and Lean, and input reviews.
 - `ISSUES.md`: mathematical issues found by the formalization.
 - `scripts/`: build, cache and CI scripts. After changing pins or patches, run `scripts/cache-put.sh` once the dependencies are built. If you change a frozen statement on purpose, update `scripts/interfaces.lock` from `.lake/check/interfaces.lock`.
+
+## License
+
+Apache License 2.0; see [LICENSE](LICENSE).

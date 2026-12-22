@@ -1,9 +1,10 @@
 name: Auto-merge
 
-# Turn on GitHub auto-merge for every pull request. GitHub then merges it
-# (squash) once the required checks pass and, for files with code owners,
-# a code owner has approved. This workflow never checks out or runs code
-# from the pull request.
+# Turn on GitHub auto-merge for pull requests from trusted contributors
+# (collaborators, or logins in .github/trusted-contributors.txt on main).
+# GitHub then merges the pull request (squash) once the required checks pass
+# and, for files with code owners, a code owner has approved. This workflow
+# never checks out or runs code from the pull request.
 on:
   pull_request_target:
     types: [opened, reopened, ready_for_review]
@@ -18,6 +19,21 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
       PR: ${{ github.event.pull_request.html_url }}
+      LOGIN: ${{ github.event.pull_request.user.login }}
+      ASSOC: ${{ github.event.pull_request.author_association }}
     steps:
-      - run: gh pr merge --auto --squash "$PR"
+      - name: Enable auto-merge for trusted contributors
+        run: |
+          trusted=no
+          case "$ASSOC" in OWNER|MEMBER|COLLABORATOR) trusted=yes ;; esac
+          if [ "$trusted" = no ] && gh api "repos/$GH_REPO/contents/.github/trusted-contributors.txt" \
+              --jq .content | base64 -d | grep -v '^#' | grep -qixF "$LOGIN"; then
+            trusted=yes
+          fi
+          if [ "$trusted" = yes ]; then
+            gh pr merge --auto --squash "$PR"
+          else
+            gh pr comment "$PR" --body "Thanks! $LOGIN is not on the trusted-contributor list, so this pull request needs a maintainer to merge it. CI still runs. To merge automatically in future, ask a maintainer to add your login to \`.github/trusted-contributors.txt\`."
+          fi

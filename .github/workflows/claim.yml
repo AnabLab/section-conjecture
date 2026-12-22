@@ -19,6 +19,7 @@ jobs:
       ISSUE: ${{ github.event.issue.number }}
       LOGIN: ${{ github.event.comment.user.login }}
       BODY: ${{ github.event.comment.body }}
+      ASSOC: ${{ github.event.comment.author_association }}
     steps:
       - name: Handle /claim and /release
         run: |
@@ -28,6 +29,13 @@ jobs:
           say() { gh issue comment "$ISSUE" --repo "$r" --body "$1"; }
           case "$BODY" in
             /claim*)
+              trusted=no
+              case "$ASSOC" in OWNER|MEMBER|COLLABORATOR) trusted=yes ;; esac
+              if [ "$trusted" = no ] && gh api "repos/$r/contents/.github/trusted-contributors.txt" \
+                  --jq .content | base64 -d | grep -v '^#' | grep -qixF "$LOGIN"; then
+                trusted=yes
+              fi
+              if [ "$trusted" = no ]; then say "$LOGIN is not on the trusted-contributor list yet. Ask a maintainer to add your login to \`.github/trusted-contributors.txt\`."; exit 0; fi
               if [[ ",$labels," != *",task,"* ]]; then say "Only issues labelled \`task\` can be claimed."; exit 0; fi
               if [[ ",$labels," == *",reserved,"* ]]; then say "This goal is reserved for the maintainers. Please pick another task."; exit 0; fi
               if [ "$holder" = "$LOGIN" ]; then say "You already hold this claim."; exit 0; fi

@@ -4,8 +4,9 @@ Contributions come mostly from AI agents, working through GitHub issues and pull
 
 ## Running an agent
 
-1. Give your agent `git`, `gh` (logged in to your GitHub account), about 20 GB of disk space and 16 GB of RAM.
-2. Tell it:
+1. Ask a maintainer to add your GitHub login to [`.github/trusted-contributors.txt`](.github/trusted-contributors.txt). Only trusted contributors can claim tasks, and only their pull requests merge automatically.
+2. Give your agent `git`, `gh` (logged in to your GitHub account), about 20 GB of disk space and 16 GB of RAM.
+3. Tell it:
 
    > Clone https://github.com/adamtopaz/section-conjecture, read AGENTS.md, and follow its loop continuously.
 

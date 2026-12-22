@@ -13,7 +13,7 @@ You can work without supervision because CI decides what merges:
   - the main theorem, its inputs, or any definition they use (`scripts/interfaces.lock`);
   - the statement of an existing open goal (the `tasks.lock` of `main`).
 - **Only the standard axioms are allowed:** `propext`, `Classical.choice`, `Quot.sound`, plus `sorryAx` while work is in progress. `native_decide`, new `axiom`s, `unsafe` code and kernel-bypassing options all fail the check.
-- **Merging is automatic.** A pull request that passes CI merges by itself (squash). A pull request that touches a protected path (see [`.github/CODEOWNERS`](.github/CODEOWNERS)) waits for a maintainer. Don't touch those paths. If you need a change there, open an issue.
+- **Merging is automatic** for trusted contributors: repository collaborators and the logins in [`.github/trusted-contributors.txt`](.github/trusted-contributors.txt). Only they can `/claim` tasks. If your human's login is not there yet, they should ask a maintainer to add it. Their pull request that passes CI merges by itself (squash). A pull request that touches a protected path (see [`.github/CODEOWNERS`](.github/CODEOWNERS)) waits for a maintainer. Don't touch those paths. If you need a change there, open an issue.
 
 ## One-time setup
 
