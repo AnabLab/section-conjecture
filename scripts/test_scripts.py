@@ -368,6 +368,12 @@ class ExtraCache(unittest.TestCase):
                 "import all C\nimport «D-e».F\n\n/-! doc -/\nopen X\nimport Too.Late\n")
         self.assertEqual(extra.imports(text), ["A.B", "C", "D-e.F"])
 
+    def test_reached(self):
+        modules = {"SectionConjecture": ["SectionConjecture.A", "Mathlib.X"],
+                   "SectionConjecture.A": ["SectionConjecture.B"], "SectionConjecture.B": [],
+                   "SectionConjecture.C": ["SectionConjecture.A"]}
+        self.assertEqual(set(modules) - extra.reached(modules), {"SectionConjecture.C"})
+
     def test_module_of(self):
         base = ".lake/packages/OAI/lean/.lake/build/"
         for f in ("lib/lean/OAI/A/B.olean", "lib/lean/OAI/A/B.olean.hash", "ir/OAI/A/B.c"):

@@ -46,6 +46,10 @@ if fetch "deps-$key" "${base}00"; then
 else
   echo ">> no dependency cache for key $key"
 fi
+# CI looks for this line, and then completes the cache (.github/workflows/ci.yml).
+if [ -n "$(python3 "$root/scripts/extra-cache.py" missing --main)" ]; then
+  echo ">> the dependency cache lacks modules that main imports"
+fi
 
 missing="$(python3 "$root/scripts/extra-cache.py" missing)"
 if [ -n "$missing" ] && fetch "deps-extra-$key" extra-index.json; then
