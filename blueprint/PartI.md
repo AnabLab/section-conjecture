@@ -58,6 +58,19 @@ These are self-contained algebra. Each is a genuine step of the draft, so provin
    - `card_le_finrank_range_of_leading`: filtered rank ≥ graded rank.
    - These cover the draft's "independent by considering the least degree in any relation" (Prop 4.4) and "first on associated graded spaces, then modulo p" (Lemma 5.2).
 
+5. **δ_p(B/K)** (§5 opening). **Defined** (`PartI/Defect.lean`: `defect`).
+   - Places are indexed by embeddings `σ : K → ℂ_p`, with oai-miner's `logSpace` in chart coordinates. This gives the same image dimension as `∏_{v|p} Lie B(K_v)`, by injectivity of `Lie B(K_v) → ∏_{σ|v} Lie B ⊗_σ ℂ_p`.
+   - The log space is finite dimensional given Mordell–Weil (`finiteDimensional_defectLogSpace`).
+   - Still open: nonnegativity (needs `dim Lie = dim B`, TauCeti `finrank_tangentSpace_eq_dim`), independence of the chart, isogeny invariance, additivity, and `δ_p(Res_{K/ℚ} F) = δ_p(F/K)` (eq:big).
+
+## What blocks the statement of Thm 5.1
+
+Thm 5.1 quantifies over these objects. None exists yet in our conventions:
+1. **Jacobians of curve function fields, with functoriality.** We need `J_X` and `J_n = J_{C_n}` as `SAV.AbVar K`, and the action of the deck group `J_X[p^n]` on `J_n`. Candidates: OAI's `Picard`/`PicVar` (`FunctionFieldBSD/PicardSchemes`, in OAI's `AGp` convention, so a bridge is needed), or an abstract `JacobianData` structure with existence left as `sorry`.
+2. **The covers `C_n`.** These are expressible Galois-theoretically with our `Pi1`. The function field of `C_n` is the fixed field of the preimage of `s_p(G_K)` in `π₁ / [Δ,Δ]Δ^{p^n}` (restricted to the pro-p part).
+3. **The factors `F_n ⊂ J_n` up to isogeny.** They are cut out by character idempotents of `J_X[p^n]` in `End(J_n) ⊗ ℚ` (TauCeti has `End`), with the retained characters fixed by `ℋ`.
+4. **The Tate module `T = T_p J_X`, the collection `ℋ`, and the `p`-rank `f` of the reduction at `v`.** The `p`-rank needs Néron models or reduction of curves; it could be replaced by its étale-quotient characterization `rank T_p(J[p^∞](\bar k_v)^{et})`.
+
 ## Foundations needed (shared, see PLAN.md)
 
 - **Abelian varieties** (oai-miner): local points, logarithms, Mordell–Weil ⊗ `ℚ_p`.
