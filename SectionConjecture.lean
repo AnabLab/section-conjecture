@@ -2,3 +2,4 @@ import SectionConjecture.Curves.Places
 import SectionConjecture.Curves.Pi1
 import SectionConjecture.Inputs.OpenAI
 import SectionConjecture.Statement
+import SectionConjecture.LogBound.Statement
