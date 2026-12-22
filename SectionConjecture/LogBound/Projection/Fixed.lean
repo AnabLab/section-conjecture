@@ -40,7 +40,14 @@ Apply `level_two_divisible` to the differences between its vectors
 and their transforms, then extend linearly. -/
 theorem near_of_four [Module.Free ℤ_[2] (T D)] (f : AddMonoid.End D)
     (h : ∀ x, (4 : ℕ) • x = 0 → f x = x) : Square.Near (act f) := by
-  sorry
+  have hd (x : T D) : ∃ y : T D, act f x - x = (4 : ℕ) • y := by
+    apply level_two_divisible
+    rw [map_sub, level_act, h _ (level_killed x 2), sub_self]
+  let b := Module.Free.chooseBasis ℤ_[2] (T D)
+  choose y hy using fun i => hd (b i)
+  refine ⟨b.constr ℤ_[2] y, b.ext fun i => ?_⟩
+  rw [LinearMap.add_apply, LinearMap.smul_apply, b.constr_basis, ← hy, Module.End.one_apply,
+    add_sub_cancel]
 
 end Level
 
