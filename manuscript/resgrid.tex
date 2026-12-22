@@ -1,0 +1,242 @@
+\subsection{Evaluation at ordinary units}\label{sec:ordinaryunits}
+At $p$ a matched arithmetic test estimates a supremum at each
+finite position of the hub. We want to use actual unit tuples
+that work simultaneously after the hub limit. We prove a
+local estimate uniform in the hub position. The grid of units
+can be chosen as large as desired at each fixed arithmetic
+level.
+
+\newcommand{\abs}[1]{\lvert #1\rvert_p}
+\newcommand{\Lv}{L_h}
+\newcommand{\mesh}{\mathcal Z}
+\input{resdisk.tex}
+
+\paragraph{Analytic rows.}
+
+Use the completed local functionals $P_h$ at $p$ of
+\Sref{4276-L4339}{the field and parameter construction}.
+Put the row index at a hub $(h,0)$ and use a cloud of
+finitely many legs on the vertical axis, including the
+origin. We allow trivial legs. The diameter $W$ of the
+cloud is at most $C\theta$, with $C\ge1$. The parameter
+$\theta$ and all cloud placements are fixed as $h$ increases.
+For a $d$-row tensor $T$, viewed as a matrix on the product
+basis of the cloud, use
+\[
+       \Lv(T)=P_h(T)-h\log d,\qquad
+       v(T)=\lim_{h\to\infty}\Lv(T).
+\]
+The limit exists, possibly $-\infty$, by movement of the
+hub. We use just these local rules and those in Lemma~\ref{lem:mass}.
+At one point an integral contraction cannot increase the value.
+The direct sum law on a set of positive width $W'$ is
+$W'\log\sum_j\exp(P_j/W')$, with the maximum for $W'=0$.
+For collinear points the width is their diameter.
+
+Let $A\ge1$ and $c>0$. With $m$ the number of columns,
+assume $\log m\le A$ and use an analytic matrix
+\[
+       T(x)=\sum_{I\in\Z^b} C_I x^I,\qquad
+       \log\|C_I\|\le A-c|I|_1\qquad(x\in\cU^b)
+\]
+with the maximum norm. For a chosen grid $\mesh$ suppose
+$T(z)$ has a right inverse of norm at most $e^A$ for every
+$z\in\mesh$. There is no assumption on the other values.
+
+\begin{lem}[Uniform grid estimate]\label{thm:actual}
+For $0\le h\le\infty$, putting $L_\infty=v$, one has
+\begin{equation}\label{eq:therm}
+ 0\le\sup_{x\in\cU^b}\Lv(T(x))
+       -\frac1{L^b}\sum_{z\in\mesh}\Lv(T(z))
+     \le C_b'\theta(1+A/c)\frac{A+\log(2L)}{L}.
+\end{equation}
+Here $C_b'$ depends only on $b,C$. At $h=\infty$ the same
+bound holds with $\lim_{h\to\infty}\sup_x\Lv(T(x))$ as the
+first term. In particular
+\[
+             \sup_x v(T(x))=\lim_{h\to\infty}\sup_x\Lv(T(x))
+\]
+if grids as above exist for arbitrarily large $L$ at fixed
+$A,c,\theta$.
+\end{lem}
+
+\begin{proof}
+We first bound the values of individual matrices.
+Move all cloud legs to the origin at cost at most $W\log m$.
+For the resulting two-point matrix the $d$-dimensional
+identity has value $h\log d$ by the direct sum law.
+Producing a matrix $F$ from it by an operation on the
+column space gives
+\[
+             \Lv(F)\le W\log m+\theta\log\|F\|.
+\]
+For nonzero $F$, divide the operator by an entry of largest
+norm to apply the contraction rule. If $R$ is a right inverse
+then $\Lv(F)\ge-W\log m-\theta\log\|R\|$ by recovering the
+identity. Both assertions hold with the indicated row and
+column counts also in tensor powers.
+
+Choose a radius $\rho$ in the value group with
+\[
+ a=\log(1/\rho)\in[K(A+\log(2L)),K(A+\log(2L))+1],
+ \qquad K=6+4C .
+\]
+The value group is dense. For $\max_j\abs{x_j-z_j}\le\rho$
+one has
+$\|T(x)-T(z)\|\le e^A\rho$ by the unit monomials, also
+for negative exponents. With $R$ a right inverse at $z$,
+the matrix $T(x)R$ differs from the identity by norm
+at most $e^{2A}\rho<1$, hence is invertible with integral
+inverse. Thus throughout this polydisk $T(x)$ has a right
+inverse of norm $\le e^A$. On it $|\Lv(T(x))|\le(C+1)\theta A$,
+and the upper bound holds everywhere on the unit torus.
+
+\paragraph{Loss from a disk to its center.}
+In fact on that polydisk
+\begin{equation}\label{eq:diskpoint}
+   \Lv(T(x))-\Lv(T(z))\le C\theta L^{-2}.
+\end{equation}
+Write $T(x)=T(z)(1+E)$ with $E=R(T(x)-T(z))$ of norm
+$\le e^{2A-a}$. Each of the $m^2$ matrix units on the cloud
+is a product of integral one-point maps. Supply a shared tag
+on the cloud, with one branch of coefficient one and a branch
+for each entry of $E$ scored by that entry. Apply the
+corresponding maps and sum the branches at the cloud
+positions. The maps including the sums have integral entries.
+The additive cost is at most the value of the tag alone.
+For $W>0$ the direct sum rule bounds it by
+\[
+         W\log\left(1+m^2\exp((2A-a)\theta/W)\right)
+                   \le C\theta L^{-2}.
+\]
+For $W=0$ the matrix itself is an integral operation at
+one point and the cost is zero. The bound involves only
+the width of the cloud.
+
+\paragraph{Applying the multiplicity bound to powers.}
+Keep $h<\infty$ fixed for the moment and put
+\[
+      D_l=\left\lceil(5+2C)Al/c\right\rceil,\qquad
+      F_l=\sum_{|I|_1\le D_l}[x^I]T(x)^{\otimes l}\ x^I .
+\]
+Convolution gives the coefficient bound $lA-c|I|_1$
+in log norm by the ultrametric inequality. The discarded
+tail $E_l$ satisfies, everywhere on the unit torus,
+\[
+  P_h(E_l)-lh\log d\le Wl\log m+\theta(lA-cD_l)
+                  \le-(C+4)\theta Al .
+\]
+This bound is strictly below the lower bounds with $C+1$
+at the grid points and on the indicated polydisks.
+By the sum inequality in both directions it follows that
+\[
+ \begin{split}
+  \sup_x P_h(F_l(x))&= l\sup_x P_h(T(x))+o(1),\\
+  \sup_{\abs{x_j-z_j}=\rho}P_h(F_l(x))
+          &= l\sup_{\abs{x_j-z_j}=\rho}P_h(T(x))+o(1).
+ \end{split}
+\]
+Indeed the suprema of the two exponentials with denominator
+$\kappa_h$ differ by at most the supremum of the tail
+exponential. Its ratio to the larger one tends exponentially
+to zero at this fixed $h$. The first line needs only one
+grid point for the lower bound.
+
+Multiply $F_l$ by $(x_1\cdots x_b)^{D_l}$ to obtain total
+degree at most $(b+1)D_l$. Apply Lemma~\ref{lem:mass},
+divide by $lL^b$ and pass to the limit in $l$.
+The mean loss from the whole torus to these small tori
+is at most
+\[
+     (b+1)(5+2C)(A/c)\,\theta a/L .
+\]
+With \eqref{eq:diskpoint} this proves \eqref{eq:therm}.
+The right hand side is independent of $h$. Take $h$ to
+infinity with the finite grid fixed. The pointwise
+limits at the grid exist and are bounded, and the
+suprema decrease to a limit dominating $\sup_x v(T(x))$.
+This proves both assertions at infinity. Taking arbitrarily
+large grids proves the last claim.
+\end{proof}
+
+
+
+\begin{cor}[One tuple for all hub positions]\label{cor:orduse}
+Consider any finite list of such analytic tensors on a common
+unit torus. The placements, parameters and formats may differ.
+Assume for each tensor that some maximal row minor is a
+nonzero Laurent series. Then for every $\epsilon>0$ there
+exists one tuple $z$ of units such that for every member
+of the list
+\[
+               \Lv(T(z))\ge\sup_x\Lv(T(x))-\epsilon
+                     \qquad (0\le h\le\infty).
+\]
+The tuple can be taken with coordinates roots of unity of
+order prime to $p$.
+\end{cor}
+\begin{proof}
+Divide each indicated minor by a coefficient of maximal
+absolute value. On the unit torus its reduction is a
+nonzero Laurent polynomial. Take the product of all
+these reductions. The residue field is infinite, so
+there are grids of any prescribed size avoiding its
+zeros at every tuple. Indeed substitute $L$ independent
+indeterminates at each axis and take the product over
+the $L^b$ tuples, multiplying also by the coordinate
+differences on each axis. This Laurent polynomial is
+nonzero. Lift the chosen residues by their Teichm\"uller
+representatives. At every grid point each minor has
+absolute value equal to its coefficient maximum. The
+adjugate formula supplies right inverses of bounded
+norm independently of $L$. Increase $A$ to account
+for them.
+
+For a fixed member, write $M(h)=\sup_x \Lv(T(x))$.
+It is decreasing in the weak sense and continuous on
+finite intervals by the movement bound. Indeed changing
+$h$ by $\delta$ changes each normalized value by at most
+$2|\delta|\log d$ wherever it is finite. Its limit at
+infinity is $M(\infty)$ by Lemma~\ref{thm:actual}.
+Choose a finite partition of $[0,\infty]$ on whose
+subintervals $M$ varies by at most $\epsilon/2$.
+Do this for each member. At the right endpoints the
+sum of the mean deficits for the whole finite list
+tends to zero on the grids just constructed. Thus
+some one grid point has total deficit at most
+$\epsilon/2$ for large $L$. Monotonicity of
+$\Lv(T(z))$ now proves the claim on each interval.
+\end{proof}
+
+
+\paragraph{Application to the simultaneous choice.}
+Fix $k,n$, a cloud index $\ck$ and a receiver in the good
+set. Include the full finite list of matched rows with the
+radii and rounded scores absorbed in their coefficients.
+Use the common root cover, with the same tuple of variables
+in every row. At lower root levels this replaces a variable
+by an appropriate power times a fixed unit. Its individual
+supremum is unchanged since $\Cpl$ is algebraically closed.
+
+The parameter is $\theta=k^a/\sqrt{n\ck}$ and the cloud
+diameter is $O_{k,n}(\ck^{-1/2})$. The log dimensions are
+$O_{k,n}(\ck)$ and the scored pivots of Lemma~\ref{lem:pivot}
+give a right inverse at every unit tuple with log norm
+$O_{k,n}(\sqrt{\ck}+1)$. The pole orders are $O_{k,n}(\sqrt{\ck}+1)$.
+After inserting the radii the good-place slopes retain a
+positive margin in every positive direction on this root
+cover. Thus the coefficient condition of Lemma~\ref{thm:actual}
+holds for some $A,c$, including for the matched internal rows.
+The result requires only finiteness at this $\ck$. For example
+with $A=O_{k,n}(\ck)$ and $c$ bounded below at fixed $k,n$,
+using $L=\ck^4$ gives a mean error $O_{k,n}(\ck^{-5/2})$
+for any one such row.
+
+Apply Corollary~\ref{cor:orduse} with tolerance
+$\ck^{-1}$. The choice is made after all estimates of probabilities
+involving the suprema. It needs no measurable selection. The
+upper estimate for an unmatched row at $p$ holds at every
+allowed specialization, so we are free to set the remaining
+arc parameters for the exact identifications. The receivers
+can use separate grids. All the required measurements for
+one receiver use its one tuple.

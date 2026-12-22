@@ -1,0 +1,408 @@
+\section{Uniform radii for finite markings}\label{sec:radial}
+\newcommand{\mdisk}{\mathcal D}
+\newcommand{\torst}{\mathcal T}
+A frame of a finite local system gives a finite \'etale torsor.
+In a comparison at two places we use frames of increasing binary
+precision. At an odd prime the same disk must work at every
+precision, so that two charts giving the same point give the
+same transport matrices. The losses at the other places enter
+a height estimate.
+
+\notice{\textbf{Result.}
+After splitting a fixed bottom level, every further binary digit
+costs at most a factor $|4|_v$ in the radius of a marked chart.
+This is one loss for the entire matrix of a change of frame.
+It is independent of the rank and the number of parameters.
+At odd places there is no further shrinkage.}
+
+The estimate also holds with several punctured coordinates and
+for any prime $\ell$ in place of two, with factor
+$|\ell|_v^{\ell/(\ell-1)}$. We give a proof by taking lines on
+which selected coefficients retain their norm. In particular the
+argument works over $\Cpl$ itself. The radius estimate is
+local. For the application to arithmetic tensor geometry we also
+give the coefficient bounds after taking Taylor jets with respect
+to a punctured variable.
+
+We use the one-dimensional argument in
+\Aref{15516-L15584}{the radius lemma for a marked torsor}
+and the chart construction in
+\Mref{7312-L7352}{growth and descent}.
+The application is to Sections~\ref{sec:mark5} and~\ref{sec:choose5}.
+It verifies a local input to the proposed comparison there.
+The two-place inequality also uses global estimates on tensor
+volumes and the complex realization of the flags.
+
+\subsection{One loss per central layer}
+
+Let $C$ be a complete algebraically closed extension of a finite
+extension of $\Qp$, with $|p|=p^{-1}$. Fix a prime $\ell$,
+possibly $p$, and put
+\[
+              c_\ell=|\ell|^{\ell/(\ell-1)} .
+\]
+Suppose a finite group $G$ has a filtration
+\[
+ G=G_0\supset G_1\supset\cdots\supset G_b=1
+\]
+with $G_j/G_{j+1}$ elementary abelian of exponent dividing
+$\ell$ and central in $G/G_{j+1}$. Repetitions are allowed.
+
+\begin{lem}\label{lem:onedisk}
+On $0<|t|<a$ let $X,Y$ be finite \'etale $G$-torsors.
+Every equivariant isomorphism over some smaller punctured
+disk extends, as a germ at zero, to $0<|t|<a c_\ell^b$.
+\end{lem}
+\begin{proof}
+Proceed by induction on $b$. For $b=0$ there is nothing
+to prove. Put $Z=G_{b-1}$. Apply induction to the quotients
+by $Z$. Over the disk of radius $a c_\ell^{b-1}$ with zero
+removed, equivariant lifts of the resulting isomorphism
+form a $Z$-torsor. On a trivialization the lifts differ by
+one element of $Z$, and these translations commute with
+the changes of trivialization. The given isomorphism gives
+a section near zero.
+
+Glue this torsor to a trivial one at zero using the section.
+This gives a finite \'etale $Z$-torsor on the open disk,
+including zero. For example, on a smaller closed disk use a
+closed inner disk and a closed annulus with overlap in the
+region of the marking. The coherent finite algebras glue by
+affinoid descent as in \Aref{15536-L15573}{the double cover argument}.
+Choose a basis of the elementary abelian group. Its torsor
+is the product of the pushouts by the coordinate characters
+$Z\to\mu_\ell$, since this holds on trivializations.
+
+On each concentric closed disk of radius $r<a c_\ell^{b-1}$
+in the value group rescale to a coordinate $x$ of radius one.
+A $\mu_\ell$-torsor there has equation $y^\ell=f(x)$ for a
+unit of $C\langle x\rangle$. Indeed the character spaces are
+invertible modules whose products give the character law,
+and the one-variable Tate algebra is a principal ideal domain.
+Normalize $f(0)=1$ by a change of $y$. The unit criterion gives
+$\|f-1\|<1$. On $|x|\le c_\ell$ it gives
+$\|f-1\|<c_\ell$.
+For $\ell=p$ we have
+\[
+      \left|\binom{1/\ell}{j}\right|\le c_\ell^{-j}
+\]
+by $v_\ell(j!)\le j/(\ell-1)$. For $\ell\ne p$ the binomials
+are integral by continuity from nonnegative integers.
+Thus the binomial series gives a root on the smaller disk.
+Choose the root agreeing with the marking at zero.
+The choices on the smaller closed disks agree by uniqueness
+since the ratio of two choices is constant. Apply this to
+all characters at once and exhaust the open disk. This costs
+just one factor $c_\ell$ and proves the induction.
+\end{proof}
+
+For instance, the kernel of
+$\mathrm{GL}_d(\Z/\ell^n)\to\mathrm{GL}_d(\Z/\ell^m)$,
+with $n\ge m\ge1$, has $b=n-m$. Use the successive
+congruence kernels. Multiplication is additive in the new
+matrix of digits, and commutation with a matrix congruent
+to the identity modulo $\ell$ gives zero in that layer.
+The same filtration works by intersection with a subgroup.
+It works for a product of frame groups using the maximum
+of the numbers of further digits.
+
+
+\subsection{Several parameters and arbitrarily deep roots}
+
+Use ordinary coordinates $u=(u_i)_{i=1}^m$ and punctured
+coordinates $z=(z_j)_{j=1}^r$ on
+\[
+            \mdisk_a=\{|u_i|<a,\ 0<|z_j|<a\}.
+\]
+Take $0<a\le1$ and $r\ge1$. Use a common root order $e$,
+writing $z_j=w_j^e$. A marking near zero of a $G$-torsor
+means an equivariant identification there with a torsor
+induced from this root cover by a homomorphism
+$\mu_e^r\to G$. In particular the markings give branches on
+the root cover permuted by its deck actions. The image of
+$\mu_e^r$ may be a proper subgroup of $G$.
+
+\begin{thm}\label{thm:many}
+Let $\torst$ be a finite \'etale $G$-torsor over
+$\mdisk_a$ with a marking on $\mdisk_{a_0}$ for some $a_0>0$.
+Let $f$ be an analytic function on $\torst$ whose series on a
+marked branch near zero is
+\[
+         f=\sum_{I\ge0,\ J\ge-J_0}a_{I,J}u^Iw^J ,
+        \qquad J_0\in\Z_{\ge0}^r .
+\]
+For any $0<R<a c_\ell^b$ in the value group put
+$B(R)=\sup |f|$ over all preimages of
+$|u_i|=|z_j|=R$. Then
+\begin{equation}\label{eq:rbound}
+   |a_{I,J}|R^{\sum_i I_i+\sum_j J_j/e}\le B(R).
+\end{equation}
+The original expansion consequently converges throughout
+the root cover of $\mdisk_{a c_\ell^b}$.
+
+If the torsor is given by a finite algebra in analytic
+coordinates whose generators have such expansions on all
+branches, the marking itself extends over this domain in the
+base. The same result holds when $r=0$, with ordinary
+series only.
+\end{thm}
+\begin{proof}
+The inverse image in the definition of $B(R)$ is affinoid
+by finiteness, so the supremum is finite. Take a line
+\[
+             u_i=\xi_i t,\qquad z_j=\eta_j^e t,
+             \qquad |\xi_i|=|\eta_j|=1.
+\]
+After $t=s^e$ use $w_j=\eta_j s$. Pullback of the model
+on this line is induced by the diagonal homomorphism
+$\mu_e\to\mu_e^r\to G$. Pull back the given isomorphism
+and apply Lemma~\ref{lem:onedisk} on the $t$ disk.
+In particular the function on the chosen branch is analytic
+for $0<|s|^e<a c_\ell^b$. Its Laurent coefficient of order
+$q$ is
+\[
+             \sum_{e\sum I_i+\sum J_j=q} a_{I,J}\xi^I\eta^J .
+\]
+The sum is finite since $J\ge-J_0$. The nonarchimedean
+Cauchy bound at $|s|^e=R$ bounds the absolute value by
+$B(R)R^{-q/e}$ for \emph{every} choice of the units.
+For this fixed $q$ we can attain the largest absolute
+value of an individual coefficient. Divide by a coefficient
+of largest absolute value when one is nonzero. Reduction
+gives a nonzero Laurent polynomial, since the monomials in
+the full tuple $(\xi,\eta)$ are distinct. Its reduction
+cannot vanish everywhere on the torus over the infinite
+residue field. Lift a nonzero evaluation to units.
+This proves \eqref{eq:rbound}.
+
+After multiplication by $w^{J_0}$ the series now converges
+on every strictly smaller closed polydisk by geometric decay.
+Vary $R$ to obtain the assertion on the open domain.
+For the assertion about the marking, continue the indicated
+generators. All algebra equations, labels of the branches,
+and equivariance under root changes continue by identity of
+convergent series. In more detail, the equality locus of
+two branches is open and closed by the diagonal of a finite
+\'etale map. The root domain is connected, so distinct branches
+stay distinct. Thus the continued branches split the algebra,
+and the prescribed root changes descend the isomorphism.
+For $r=0$ add one dummy punctured coordinate with trivial
+inertia and use the same argument.
+\end{proof}
+
+\paragraph{An initial root of bounded order.}
+Suppose that the bottom level of a tower is split on
+$|u_i|<a$, $0<|\zeta_j|<a$ after writing
+$z_j=\zeta_j^{e_0}$. Work above each of these bottom
+markings. Theorem~\ref{thm:many} gives the common radius
+\[
+                   (a c_\ell^b)^{e_0}
+\]
+in the \emph{original} coordinates, shrinking the ordinary
+coordinates to the same radius if necessary. Only the
+fixed $e_0$ multiplies the logarithmic radius loss.
+The variable root order in Theorem~\ref{thm:many} does not
+appear in this multiplier because the line estimate was
+made on the base of that root cover.
+
+\paragraph{Boundary charts.}
+In the algebraic case suppose that locally the boundary is
+the union of $z_j=0$ and the cover is \'etale off the
+boundary. Work in characteristic zero over the field of
+definition. After taking roots of the boundary coordinates
+of an order divisible by each generic inertia order, the
+normalization is \'etale at the boundary by Abhyankar's
+lemma and purity, as in
+\Mref{7312-L7326}{the root calculation}.
+There is then a marked chart near zero by the implicit
+function theorem. Indeed after splitting the normalization
+there, root changes act on the branches by permutations
+commuting with the torsor action. Choosing one branch
+identifies these permutations with the required homomorphism,
+up to the choice of left or right action. Multiplying each
+regular function off the boundary by sufficiently high
+powers of the $z_j$ clears its poles. Finite algebra
+generators, and also the regular frame functions, therefore
+satisfy the hypotheses. For this application the data can
+all be restricted to a fixed affine chart by taking the
+base radius sufficiently small initially.
+
+
+\subsection{A common height bound for all the markings}
+
+Consider the binary frame covers of the moving systems of
+Section~\ref{sec:mark5}. The bottom level and
+its initial root order are fixed. A chart is centered at
+an algebraic point $q$ of a fixed affine base. The
+remaining coordinates are the sampling parameter, the line
+coordinate relative to a vertex, and increments in \'etale
+coordinates at $q$. Include all relevant fixed algebraic
+maps and denominators in the choice of charts. Use the
+absolute logarithmic height $h(q)$ and absolute values of
+a number field $E$ with local weights $n_v$ given by the
+local degrees divided by $[E:\Q]$.
+
+\begin{prop}\label{prop:height}
+Suppose the number of further binary digits and the logarithms
+of all root orders are $O(1+\log k)$. Use a single punctured
+coordinate $z$ and write $u$ for all the ordinary variables.
+At an ordinary vertex one can instead take $z$ ordinary.
+For the list of frame functions on every marking one can
+take a common $e$ and a common lower bound $-m_k$ on $j$
+in the expansions
+\[
+    \sum_{I\ge0,\,j\in e^{-1}\Z} c_{I,j}u^I z^j.
+\]
+The coefficients lie in a single number field at fixed
+$k,q$. There are nonnegative summable offsets $B_v$ and
+slopes $A_v$, common to all these choices, with
+\begin{equation}\label{eq:slopes}
+\begin{split}
+      \log^+ |c_{I,j}|_v&\le B_v+
+                      A_v\big(|I|+\max(0,j)\big),\\
+     \sum_v n_v A_v&\ll 1+h(q)+\log k .
+\end{split}
+\end{equation}
+At any fixed odd place above which the center and the
+bottom data are fixed, the radius in these coordinates can
+be bounded below independently of $k$.
+
+For Taylor coefficients of additional order $i\le D$ in
+$z$, the lower exponent bound can be taken to be $-m_k-D$.
+The weighted sum of offsets can be increased by
+$O(D(1+h(q)+\log k))$, with a bounded constant independent
+of $k,D$ and the markings. The new weighted slope sum
+satisfies the same estimate as in \eqref{eq:slopes}.
+\end{prop}
+\begin{proof}
+For the bottom level take the fixed \'etale charts after
+the initial roots, including the charts of the base. Extend
+the field to contain the lifts of every center at the
+required levels and the appropriate roots. The fixed-order
+bottom lifts have height $O(1+h(q))$ by integrality on
+fixed affine charts. One can take a finite list of such
+charts, first shrinking the base about the selected centers.
+At each place normalize the defining simple-root equations
+at those lifts to have linear coefficient one in the unknown,
+and the required units to have constant term one. Their
+coefficient bounds $M_v\ge1$ satisfy
+\[
+                \sum_v n_v\log M_v\ll1+h(q)
+\]
+by the fixed rational formulas. Taking maxima over the
+fixed bottom list has the same bound.
+
+At a finite place the normalized equations split by
+contraction on every closed polydisk of radius
+$a<M_v^{-4}$, as in \Mref{7414-L7440}{the bottom charts}.
+Indeed the terms in the parameters have bound $M_v a$,
+and on unknowns of norm $\le M_v a$ the Lipschitz
+constant of the nonlinear remainder is at most $M_v^2a$.
+The same estimates ensure that the prescribed units are
+nonzero, shrinking by a fixed power as necessary.
+At infinity a fixed constant times a fixed negative power
+of $M_v$ suffices by the ordinary implicit function
+estimate with the finite number of terms. The normalized
+higher covers at infinity split over these root polydisks
+after taking all remaining roots, by simple connectedness.
+There is no extra shrinkage in the base coordinate there.
+
+Apply Theorem~\ref{thm:many} to the kernel above the
+bottom level, using the congruence filtration and the
+fixed initial root as explained above. At finite places the
+additional log loss is at most
+\[
+                  e_0 b\log |4|_v^{-1},
+                         \qquad b=O(1+\log k).
+\]
+In particular it is zero at odd places. The weighted sum
+of $\log|4|_v^{-1}$ over finite places is $\log 4$.
+This proves the required slope bound upon taking smaller
+radii, with at most a fixed summable additional loss.
+The coefficients lie in the stated field by formal lifting
+at an \'etale point in each root chart. Root orders can
+be chosen using the orders of the finite level groups.
+For the fixed list of ranks this gives $\log e=O(1+\log k)$.
+
+We specify the summability assertion about offsets.
+At fixed $k,q$ the entire normalized algebraic chart,
+its first derivatives needed for implicit functions, the
+inverse Jacobians at the chosen points and the finitely many
+functions with poles cleared are integral away from a
+finite list of places. Formal recursion there gives integral
+coefficients at every order. One takes both $A_v,B_v$ zero
+at those places. At each of the finitely many remaining
+places take a strictly smaller radius, at finite places
+in the value group. The sum of the additional losses can
+be made at most one by density after algebraic extension.
+Use \eqref{eq:rbound} or complex Cauchy estimates on the
+corresponding torus. The supremum gives an offset independent
+of the exponents. This offset can grow arbitrarily with
+$k$ before multiplication by the vanishing cloud parameter.
+It is the slope, which can be multiplied by a growing Taylor
+order, that requires the uniform height estimate.
+
+For the Taylor statement the new exponent is $j'=j-i$,
+and the multiplier is $\binom{j}{i}$.
+At places not dividing $e$ this binomial is integral in
+the nonarchimedean case. At places above a prime $l$
+dividing $e$ its log norm is at most
+\[
+                i\log |e|_v^{-1}+i\log l/(l-1).
+\]
+The total weighted finite cost is at most $2i\log e$.
+At infinity use Cauchy on $|x|=1/2$ for $(1+x)^j$,
+giving $O(i+|j|)$ in logarithmic norm. The negative
+part of $j$ is bounded by $m_k$ and contributes to the
+original level-dependent offset. Finally
+$\max(0,j)\le\max(0,j')+D$, giving the stated $D$ cost.
+\end{proof}
+
+\subsection{Equality of the local matrices}
+
+Take the chart through a fixed lift of the torsion point
+$T$ at the selected odd prime. Use $u$ for the base
+parameters and the sampling coordinate together. Take
+$z$ at an ordinary vertex, or its chosen root at the
+cusp. At every binary level the preceding proofs split
+the normalized marking cover on a polydisk
+\[
+                    |u_i|<r,\qquad |z|<r
+\]
+in the base with $r>0$ independent of the level.
+For the cusp the disk statement for the normalization
+is on $|z^{1/e}|<r^{1/e}$. The frame functions themselves
+are allowed poles at that origin.
+
+Place the other center $q$ in a fixed smaller chart.
+All normalized branches through it are restrictions of
+these sections, with one constant bijection of the
+marking sets. Indeed the sections exhaust the fiber and
+distinct sections stay disjoint. All the finite local
+system maps in a diagram continue with them. In a tower
+the bijections commute with the level maps by uniqueness.
+The same conclusion holds at each of the finitely many
+vertices, hence on the product of the marking sets.
+
+In the application the two base evaluations at $p$ agree
+after putting $t=\theta$ and inserting the allowed errors.
+At every choice of the remaining small increments and the
+same cusp root, the two marked frame functions are therefore
+identical as germs in the line coordinate. The conclusion
+holds also for Taylor coefficients with the base fixed.
+Each path operation uses finitely many such coefficients,
+changes the Taylor center by the same polynomial matrix,
+and inserts the same arithmetic section. Thus its two
+truncated matrices agree at every order on matched frames.
+A deterministic rule on the identical finite maps produces
+the same cyclic lifts as well. Final permutations to two
+separately nominated bases can still differ. Their ratio
+is independent of the internal marking, as used in
+Section~\ref{sec:mark5}.
+
+The height calculation is made at the unperturbed algebraic
+centers, even when the matrices are subsequently evaluated at
+nonalgebraic points in the disks. The level-dependent offset
+in \eqref{eq:slopes} disappears only after the cloud limit
+at each fixed $k$. Equality of the local
+matrices on corresponding branches holds before any limits.

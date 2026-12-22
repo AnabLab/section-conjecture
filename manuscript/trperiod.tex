@@ -1,0 +1,1333 @@
+\clearpage\sethead{Abelian logarithms and relative periods}\part{Abelian logarithms and relative periods}
+
+\section{The logarithm problem}\label{sec:intro2}
+
+Fix an embedding $\Qb\subset\Cpl$ and an odd prime $p$.
+Write $G/\Qb$ for an abelian variety of dimension $g$ and
+let $U_{\rm alg}=U$ satisfy \eqref{eq:ulcondition}. Take a local point
+$y\in U_{\rm alg}$, put $z=\log_G y$, and suppose
+\begin{equation}\label{eq:counter}
+                  \trdeg_{\Qb}\Qb(y,z)<m .
+\end{equation}
+In particular $m>0$. There is no minimality condition on
+the counterexample. The key to using the uniform bound
+on $U$ is to project \emph{before} counting jets. We will
+also treat lifts to a universal vector extension.
+
+\subsection{Main reductions}
+We use three manuscripts from the same revision of
+\textsf{OpenAI/math}. We abbreviate them by
+$\mathsf{A}$ for adelic comparison~\cite{A},
+$\mathsf{M}$ for monodromy and periods~\cite{M}, and
+$\mathsf{S}$ for the $p$-adic Schanuel conjecture~\cite{S}.
+References to specific arguments link to the source at that revision.
+These are substantive inputs. In particular, the statement
+\eqref{AS} is not a specialization of the main theorem of
+$\mathsf{S}$.
+
+Our starting approximation is \Sref{2945-L3001}{approximation on
+split sheets}. Pass to a subsequence on which the connected cyclic
+closure of the generic abelian coordinate has constant dimension $a_0$.
+We find a \emph{fixed} projection to a quotient $A$ of dimension
+$a_0>0$ on which division points have all $h=2a_0$ directions
+of translation, up to subpower index. Here the approximation scale
+is $k$ and subpower means at most $k^{o(1)}$. We project the
+logarithm problem to this same $A$ and count jets using
+one fixed algebraic locus of dimension at most $2a_0-1$.
+Only a lower bound for the dimension of the cyclic closures
+on the approximations is needed. Neither those closures
+nor equations defining them need to stabilize.
+
+The universal vector extension $A^\nat$ has dimension $h$. The
+change of branch of its complex logarithm has $h$ integral
+parameters. Its expression in the period basis has the same
+translation coordinates as those of division points. In the
+measurement we can therefore use all polynomials of degree
+$\le d$ in $h$ variables. Put
+\[
+             q=\binom{h+d}{h},\qquad
+             W_d=\sum_{|\nu|\le d}|\nu|=\frac{hd}{h+1}q .
+\]
+The last identity follows by adjoining the extra exponent
+$d-|\nu|$. We shall test vanishing to orders $1,\ldots,R$ with
+$1\le d<R$. First choose $R,d$ and all fixed data, then take the
+limit in $k$.
+
+The argument will use two lists of wires, i.e.\ finitely
+generated abelian groups of labels at the specified levels,
+one carrying the relative period data and the other the
+polynomial data. The two calculations are at a common algebraic
+point and on a small analytic arc. At the finite place the
+two arguments will agree after inserting deep errors.
+At infinity the point will lie on the common equations, while
+the arc will lie on the graph of a logarithm. We require
+an upper bound on the ranks of certain conditions on the
+arc and exact ranks at the common point. To compare these measurements
+we take one extra dyadic level of division. At the
+complex place this supplies a uniform grid in the abelian
+variety. At the finite place we select a sheet that cancels
+the chosen translation, retaining every requested vector
+on the short digits.
+
+\subsection{The role of the universal vector extension}
+For any abelian variety $A$ write $A^\nat$ for the universal vector
+extension, with exact sequence
+\begin{equation}\label{eq:uve}
+ 0\longrightarrow H^1(A,\OO_A)^\vee\longrightarrow A^\nat
+   \longrightarrow A\longrightarrow 0 ,
+\end{equation}
+where the first term denotes the vector group. We use the
+identification of extension classes by the additive group
+with $H^1(A,\OO_A)$, see \cite[\S5]{Bost}.
+In particular this construction is functorial, preserves
+products and sends isogenies to isogenies. A lift exists over any
+affine open since the torsor is under a vector group.
+
+At a complex embedding the lattice maps isomorphically to the
+period lattice of $A$, as the kernel is contractible. Its columns
+are complex-linearly independent. A nonzero linear functional
+annihilating them would descend to a holomorphic homomorphism
+$A^\nat(\C)\to\C$. It would have to be nonzero on the vector
+kernel by compactness of $A(\C)$. Pushing out by the restriction
+would give a split analytic extension. GAGA on the proper base
+then gives a trivial algebraic additive torsor, contradicting
+universality. We denote the invertible period matrix of $A^\nat$
+in an algebraic Lie basis by $\Omega$.
+
+At the finite place we may still form a global logarithm on
+local points of $A^\nat$. Multiply first into a small group in
+the projection to $A$. A lift there is the sum of a point of
+a small exponential neighbourhood and a vector. Further powers
+of $p$ shrink both. Division now gives the logarithm, functorial
+for homomorphisms and equal to the identity on the vector kernel.
+
+Put $B=G^\nat$. Take a lift $Y$ of $y$ using a regular
+section on an affine open of $G$ defined over $\Qb$ and
+containing $y$, and put $Z=\log_B Y$.
+
+\begin{rem}\label{rem:uve}
+The argument also gives the following variant
+under the comparison inputs. For arbitrary local
+$Y\in G^\nat$ with image $y\in U$,
+\[
+               \trdeg_{\Qb}\Qb(Y,\log_B Y)\ge 2m .
+\]
+For this variant we begin with a violation of the
+displayed bound in place of \eqref{eq:counter}. We retain
+the given $Y$ throughout the approximation.
+\end{rem}
+
+
+\section{Kummer translations on the approximating varieties}\label{sec:kummer2}
+
+\subsection{The approximations}
+Choose a closed affine model of the locus over $\Qb$
+of $(Y,Z,y,z)$ on an affine chart, with regular projection
+to $U_{\rm alg}$. We use a principal affine neighbourhood inside
+the locally closed condition, adjoining any required inverses.
+Take a fixed number field of definition in $\Cpl$.
+Designate any transcendental coordinate. If all are
+algebraic, take the product with a free line and designate
+a transcendental value of its coordinate in $\Qp$. This
+coordinate is discarded after approximation.
+
+Here are the precise inputs we need from
+\Sref{2945-L3001}{approximation on split sheets}.
+There are constants $0<\gamma<1$ and $c_0>0$ and a sequence of
+dyadic $K\to\infty$ for which we have a subtuple $a$
+of $r\ge1$ coordinates beginning with the designated coordinate,
+a ball $\Omega_K=\{A':\|A'-a\|_p<e^{-K}\}$, and a geometrically
+integral finite \'etale cover
+\[
+     \cZ\to U\subset\A^r_{E_0}
+\]
+with map to the affine model, whose selected coordinates are
+$A'$. The principal open $U$ contains $\Omega_K$. The degrees
+of $E_0/\Q$, the cover and the excluded hypersurface are subpower
+in $K$. Each other coordinate is a root of a polynomial of subpower
+degree over the base with leading coefficient a unit on $U$.
+Write $b$ for the point of the affine model and $x$ for the
+original tuple. We use the following properties.
+\begin{enumerate}
+\item At algebraic points,
+$1+\htb(b)\le K^{o(1)}(1+\htb(A'))$, with absolute logarithmic
+height. On a distinguished analytic sheet over $\Omega_K$ we have
+$\|b-x\|_p\le\exp(-K^{1-o(1)})$.
+Write $b^*$ for its image over $a$.
+\item At each retained scale there is a proportion
+$0<\rho\le1$ with $2<K^{1-\gamma}\rho$. For any
+number field $E$ and any geometrically integral finite \'etale
+cover of degree $e$ of an open of $\A^r_E$ we can choose a closed
+point with $1+\htb(A')\le K^{1-\gamma}\rho$. For every embedding
+of $E$ at which the open contains $\Omega_K$, each split sheet
+there receives at least the fraction $c_0\rho/e$ of the embeddings
+of that point over the specified embedding. We may exclude a
+prescribed proper closed subset.
+\end{enumerate}
+Decrease $\gamma$ to a positive rational if necessary.
+The two inequalities using $1-\gamma$ are preserved.
+As in \Sref{3617-L3637}{the choice of scale}, take
+\[
+     k\asymp K^{1-\gamma/4},\qquad
+     \alpha=1-\gamma/4,\qquad c=\gamma/8 .
+\]
+We can additionally arrange that $k^b$ is integral eventually
+for every fixed rational $b\in(0,1)$. Indeed take $d_K$ to be
+the largest factorial at most $\sqrt{\log K}$ and put
+\[
+              k=\left\lfloor K^{\alpha/d_K}\right\rfloor^{d_K}.
+\]
+Here $d_K K^{-\alpha/d_K}\to0$, so $k/K^\alpha\to1$.
+We will use this convention in Section~\ref{sec:choose5}
+to apply the row estimate with just the original types of variables.
+Subpower bounds are unchanged. On the sheets in question the
+chosen points will satisfy
+\begin{equation}\label{eq:scaledbounds}
+  1+\htb(b)+\log k\le \rho k^\alpha,\qquad
+  \|b-x\|_p\le \exp(-k^{1+c}) .
+\end{equation}
+The strict inequalities $(1-\gamma/4)\alpha>1-\gamma$ and
+$(1-\gamma/4)(1+c)<1$ leave room for fixed regular changes of
+coordinates, also with inverses at nonzero values. We can enlarge
+$E_0$ by any fixed number field by taking a compositum.
+
+\subsection{A bound uniform over the changing covers}
+
+Write $L=E_0(\cZ)$, and $y_L\in G(L)$ for the abelian coordinate.
+Let $D$ be its connected cyclic closure and $a_0=\dim D$.
+We claim $a_0\ge m$. Choose $j>0$ such that $[j]y_L\in D$.
+The components of $[j]^{-1}D$ are torsion cosets of $D$.
+Use the one containing $y_L$. Both $D$ and the coset are defined over
+$\Qb$, using rigidity and divisibility. Its intersection
+with $U_{\rm alg}$ is nonempty and hence contains an
+algebraic point.
+The connected cyclic closure of that point lies in $D$.
+Apply \eqref{eq:ulcondition}.
+
+\begin{prop}\label{prop:kummer2}
+After a fixed enlargement of the field of definition,
+one can choose from a fixed finite list $\pi:G\to A$,
+$\dim A=a_0$, inducing an isogeny on $D$. On the compatible
+$2$-power division points of $\pi y_L$ the translation image over
+$L(A[2^\infty])$ contains
+\[
+                        2^{s_k}T_2A,\qquad s_k=o(\log k).
+\]
+\end{prop}
+
+\begin{proof}
+Work over a fixed number field $F$ defining all geometric
+endomorphisms, the factors in an isogeny decomposition of $G$ and
+the projection maps to its subproducts. Enlarge $E_0$ to contain $F$.
+In each isotypic block of $G$ up to isogeny, the inclusion of
+the corresponding block of $D$ is a matrix of full column rank
+over the division algebra of the simple factor. Independent rows
+give a projection inducing an isogeny. Clearing fixed denominators
+gives the required finite list of maps $\pi$. In particular $P=\pi y_L$ generates $A$, so
+evaluation of $R_A=\End A$ on $P$ modulo torsion is
+injective.
+
+\paragraph{The degree and height bounds.}
+We can work first over the function field $L_1$ of the image graph
+of the coordinates over $A'$. Its extension to $L$ has subpower
+degree, as already $[L:E_0(A')]$ has that bound. The graph compactified
+in a fixed ambient space has subpower degree. Indeed the equations
+for the individual roots are finite over $U$, so the irreducible
+closed image over $U$ of dimension $r$ is a component, and B\'ezout
+applies. Adding the fixed projection to projective coordinates
+on $G$ costs a bounded degree factor. There is an algebraic point
+$b_0$ there with subpower height in the abelian coordinate.
+One can lift a point of $U$ on the integer grid through the degree
+of its excluded hypersurface and use the height estimate in~(1)
+above. This is the argument of \Sref{3717-L3732}{the small grid}.
+We only need the bound for fixed morphisms of $y_L$.
+
+Let $M$ denote the saturation of
+$R_A P$ in $A(L_1)$ modulo torsion. On a smooth projective resolution
+of the graph over $\Qb$ write $H$ for the pullback of the hyperplane
+class and choose a lift of $b_0$. Every element $Q$ of $A(L_1)$
+defines a morphism on this resolution, by the extension theorem for
+maps from smooth varieties to abelian varieties. For a fixed symmetric
+very ample bundle $\cL$ on $A$, use the quadratic form
+\begin{equation}\label{eq:qform6}
+       H^{r-1}\cdot Q^*\cL+\widehat h_{\cL}(Q(b_0)).
+\end{equation}
+The first term is quadratic by the parallelogram identity, for
+example after restriction to a general complete intersection curve.
+It vanishes for constant maps. For a nonconstant map a general
+hyperplane cuts out an effective divisor meeting the open where the
+resolution is an isomorphism, so its intersection is a positive
+integer. For each element of a fixed basis of $R_A$ evaluated on
+$P$, both terms are subpower. For the first, bound the pullback
+of $\cL$ along the fixed map of $G$ by a fixed ample power and
+apply the degree bound on the graph. For the second, use height
+comparison and the choice of $b_0$. The lift of $b_0$ need not have
+bounded degree. A constant $Q$ belongs to $A(E_0)$ by geometric
+integrality, so for a nontorsion constant the second term is at
+least $k^{-o(1)}$ by Masser's polynomial lower bound \cite{Masser}.
+
+Thus the square root of \eqref{eq:qform6} is a norm with minimum
+at least $k^{-o(1)}$ on $M$. To check nondegeneracy on its real
+span, a real null space would give a discrete group of rank greater
+than the dimension of the quotient Euclidean space, by taking
+a full independent tuple and using the minimum bound. As the rank
+is bounded, packing representatives in the parallelotope of a
+maximal independent subset of the basis images gives
+\begin{equation}\label{eq:sat}
+                     [M:R_AP\bmod\Tor]\le k^{o(1)} .
+\end{equation}
+Indeed its diameter is subpower and the points are separated by
+at least $k^{-o(1)}$.
+
+\paragraph{An integral bound for the matrix algebra.}
+Write $T=T_2 A$, $V=T\otimes\Q_2$, and $H_0,H_1$ for
+the images on $T$ of the absolute Galois groups of $F,L_1$.
+Then $[H_0:H_1]\le b_1=[E_0:F]$, by regularity over $E_0$.
+Put
+\[
+   \cA=\Span_{\Q_2}H_0,\qquad \cA_0=\cA\cap\End_{\Z_2}T,\qquad
+                       \cR=R_A\otimes\Q_2 .
+\]
+By Faltings's theorems \cite{Faltings} and double centralizers,
+$\cA,\cR$ are mutual commutants and semisimple. The rational
+span of each open subgroup of $H_0$ is the same, since all
+endomorphisms are defined over $F$.
+
+There exist $c_1,c_2=O(1+\log b_1)$ such that
+\begin{equation}\label{eq:matrix}
+  2^{c_1}\cA_0\subseteq\Span_{\Z_2}H_1,\qquad
+        u\id\in H_1,\quad v_2(u-1)=c_2<\infty .
+\end{equation}
+For the first inclusion choose a basis $h_i$ of $\cA$ in the
+subgroup of $H_0$ congruent to the identity modulo $4$. Each
+$h_i^{2^t}$ belongs to $H_1$ for $2^t\ge b_1$, by the index in
+its procyclic pro-$2$ subgroup. The determinant of the columns
+$h_i^z$ in a basis of $\cA_0$ is analytic on $\Z_2$, by the
+logarithm and exponential series. It is nonzero at $z=1$.
+Its first nonzero term at zero gives valuation $O(1+t)$ at
+$z=2^t$ for all sufficiently large $t$. Take such a $t$ of
+order $O(1+\log b_1)$ and use the adjugate. The second assertion
+follows by the same power argument from a fixed scalar congruent
+to $1\bmod 4$ and different from $1$ in $H_0$ \cite{bog}.
+
+\paragraph{Divisibility.}
+The translation image $U_2$ over $L_1(A[2^\infty])$ is a closed
+additive subgroup of $T$ stable under $H_1$. If a primitive row
+$\lambda\in T^\vee$ satisfies $\lambda U_2\subseteq 2^{m_2^\prime}\Z_2$,
+then $\lambda a U_2\subseteq 2^{m_2^\prime-c_1}\Z_2$ for all $a\in\cA_0$.
+There is a primitive element $f\in R_A\otimes\Z_2$ with
+\[
+                   f U_2\subseteq 2^{m_2^\prime-c_1-C}T
+\]
+for a fixed $C$. To see this, project $\End_{\Q_2}V$ orthogonally
+for the trace pairing onto $\cR$. The restriction of the trace
+form is nondegenerate, by splitting the simple factors in this
+faithful representation in characteristic zero. This projection
+preserves trace and is a $\cR$-bimodule map. Thus it has the form
+$X\mapsto\sum_i a_i X b_i$ for $a_i,b_i\in\cA$. Indeed under
+$\End V\otimes(\End V)^{\mathrm{op}}\simeq \End(\End V)$,
+commutation with the two actions puts each tensor factor in the
+commutant, by using independent coefficients on the other factor.
+Apply it to $v\lambda$ with $v\in T$, $\lambda(v)=1$. The result
+has trace one. Clear fixed powers of two for the $a_i,b_i$ and
+the integral order $R_A\otimes\Z_2$. Dividing out the common power
+of two in this order costs at most a fixed exponent by the trace.
+
+For $l=m_2^\prime-c_1-C>0$, choose $\varphi\in R_A$ reducing to $f$ modulo
+$2^l$. The class of $\varphi P$ under Kummer modulo $2^l$
+vanishes on the kernel of the full torsion action. Hence it inflates
+from $H_1$. A central scalar $u$ as in \eqref{eq:matrix} kills
+that cohomology upon multiplication by $2^{c_2}$. This follows by
+evaluating a cocycle on the two orders of a product with $u$.
+Thus
+\[
+                       2^{c_2}\varphi P\in 2^l A(L_1).
+\]
+For $l>c_2$ the index in \eqref{eq:sat} is at least $2^{l-c_2}$,
+since $\varphi$ is primitive at two in the evaluation lattice.
+Consequently $m_2^\prime=o(\log k)$, including the case of small $l$.
+Elementary divisors now give the claimed ball in $U_2$.
+Restriction from $L_1$ to $L$ after adjoining torsion costs at
+most the subpower index $[L:L_1]$, which preserves the result.
+\end{proof}
+
+Pass to a subsequence with $a_0$, $A$ and $\pi$ fixed.
+Thus $h=2a_0$ is fixed before choosing $R,d$. Fixed
+multiples of $y_L$ have the same $D$. A fixed further
+enlargement of $E_0$ and fixed multiplications cost only
+$O(1)$ in the exponent $s_k$.
+
+\subsection{Projection and the fixed locus}
+Replace the local tuple by
+\[
+ (\pi^\nat Y,\dd\pi^\nat Z,\pi y,\dd\pi z).
+\]
+Its first two entries have joint transcendence degree
+at most $h-1$. Indeed in \eqref{eq:counter} the first
+entry is algebraic over $\Qb(y)$ and the second lies
+over $\dd\pi z$ with at most $a_0$ extra coordinates.
+Thus the bound is $m-1+a_0\le 2a_0-1$. For the variant
+of Remark~\ref{rem:uve} projection cannot increase the
+original transcendence degree, which is at most $2m-1$.
+
+For clarity, from here on we denote the \emph{projected}
+data again by $G,y,z,B,Y,Z$, so that $G=A$, $g=a_0$,
+$B=A^\nat$ and $\pi$ in subsequent formulas is the identity.
+Write $y_L$ likewise for its projected version. The
+approximation model can retain all its original coordinates.
+Every fixed algebraic relation on the projected local tuple
+holds on the whole model wherever the formulas are defined,
+since that model was taken on the algebraic locus of the
+original tuple. The additional free line, if present, does
+not affect this assertion. This is the only passage where
+we change the abelian variety.
+
+\section{The point, the equations and the marked sheets}\label{sec:sampling2}
+
+\subsection{Preparing the local and complex charts}
+Fix $R,d$ as in Section~\ref{sec:intro2}. We describe the
+choices in an order that allows the later auxiliary constructions.
+Put $B'=A^\nat$. The filtration constructed in
+Section~\ref{sec:flags2} uses a point $Y'$ varying on $B'$ and
+\'etale coordinates $y'$ in a torus of dimension $h$ on a nonempty
+open. It will be generated on a fixed finite \'etale cover
+$U'\to U$ of a smaller open $U\subset B'$. We may prescribe any
+finite list of such fixed data here, taking them before choosing
+the local size of the input. This construction needs only $A,R,d$
+and the coordinates on $B'$. Uniform shifts of the markers specified
+later are made after generation.
+
+Choose a point $T\in U$ of order prime to $2p$. Such points are
+Zariski dense. Their projection comprises all prime-to-$2p$
+torsion in $A$, since multiplication is invertible on the vector
+kernel. This projection is dense in the real torus $A(\C)$.
+The identity component of the algebraic closure of the torsion in
+question thus surjects onto $A$. Any connected algebraic subgroup
+surjecting onto $A$ is all of $B'$. Otherwise quotienting by its
+intersection with the vector kernel splits a nonzero vector
+quotient of \eqref{eq:uve}, contrary to universality.
+All the torsion points are algebraic. Choose all the geometric
+lifts of $T$ to $U'$. We can further shrink on the base to keep
+exactly the charts needed near these points.
+
+Fix a regular section $l$ of $B\to G$ through zero over a
+neighbourhood of zero. After multiplying the original tuple by
+an integer $M>0$ use the new group and Lie coordinates
+\begin{equation}\label{eq:change}
+ [M]y,\quad Mz,\quad Y_M=l([M]y),\quad
+             Z_M=MZ+(Y_M-[M]Y).
+\end{equation}
+The difference is in the vector kernel, used additively. Thus
+these are fixed algebraic changes at every fixed $M$, and at the
+original local point $Z_M=\log_B Y_M$.
+Write $P=[M_0]y$, $Y_0=Y_{M_0}$, $Z_0=Z_{M_0}$ for
+a single fixed multiple to be chosen. We use $P$ also
+for the corresponding point on the approximation sheet.
+This notation for a point is separate from the variable
+polynomial in Section~\ref{sec:flags2}.
+
+Choose the affine charts for fixed doubling formulas
+on $A$ and $B'$ with $l$ before $R,d$. The estimate in
+Lemma~\ref{lem:equations} gives an exponent $C_1$ depending
+only on these choices. With $\alpha,\gamma$ from
+Section~\ref{sec:kummer2} put
+\begin{equation}\label{eq:scales}
+\begin{gathered}
+ a_+=\gamma/1600,\quad a_-=a_+/2,\quad
+                  \tau_1=a_-/10,\\
+ \lambda_0,\epsilon>0,\qquad
+ h(\epsilon+\lambda_0)<a_+,\qquad
+ (1+C_1)\lambda_0<\tau_1/4,\qquad \delta=\lambda_0/16,\\
+             a_-\le a\le a_+,\qquad 1-\delta\le s\le1-\delta/2 .
+\end{gathered}
+\end{equation}
+All range endpoints can be rational. These ranges too are
+chosen before $R,d$, as is the positive lower bound for
+the active length in Section~\ref{sec:flags2}. The small
+exponent $a$ is unrelated to the dimension $a_0$.
+
+Fix an embedding at infinity of the fixed field. Take a
+small compact neighborhood $\good$ of zero in $A(\C)$
+on which $l$ and the torus coordinates at $T+l$ are
+regular, with all lifts in fixed compact subcharts.
+Take the field of definition, local scales, $\theta$
+and interpolation disks as in Section~\ref{sec:arc2}
+before fixing $M_0$. The field of the original locus
+suffices for all its fixed rational images, enlarging once
+for the charts and for the completion. At $p$ take $M_0$
+sufficiently divisible so that $P$ and $l(P)$ are in
+the required small neighborhoods. This includes the
+uniform radii of Section~\ref{sec:mark5}. On the small
+abelian group all dyadic divisions have a canonical
+small value and are isometries in Lie coordinates.
+
+\subsection{One point for all translations and requests}\label{sec:oneb5}
+
+With the choices of \eqref{eq:scales} put
+\[
+ \tower=2^{\lfloor\lambda_0\log_2 k\rfloor},\qquad
+ N=2^{\lfloor\epsilon\log_2 k\rfloor},\qquad
+ \reddeg=\tower/2^{s_k},\qquad n_0=N\tower .
+\]
+We increase $s_k$ to a nonnegative integer if necessary.
+Eventually $2^{s_k}$ divides $\tower$. The short level
+for evaluating the polynomials is still $N$.
+
+\begin{prop}\label{prop:two}
+Mark a division $[n_0]r=P$, a basis
+$b_{n_0}:(\Z/n_0)^h\to A[n_0]$ and a primitive root of
+unity of order $n_0$. One can choose one closed point
+of this marked cover and a finite list of alternative
+markings $r_{\varpi}$ above its common abelian coordinate $P_b$,
+with $Q_{\varpi}=[N]r_{\varpi}$, as follows.
+\begin{enumerate}
+\item At every complex embedding, $Q_{\varpi}$ for uniform $\varpi$
+is uniform in a full fiber of $[\reddeg]$.
+\item For each $\varpi$ and each request $\nu\in\Z^h$, there
+is an event of embeddings at $p$ over the specified
+ground data such that $Q_{\varpi}$ is the canonical small
+$\tower$-division of $P_b$. Relative to the canonical
+small $N$-division of $Q_{\varpi}$, the marked $r_{\varpi}$ has offset
+$\nu$ modulo $N$ in the basis induced by $b_{n_0}$.
+The cost of conditioning is at most
+\begin{equation}\label{eq:dens5}
+         k^{h(\epsilon+\lambda_0)+o(1)}/\rho,
+\end{equation}
+with the $\rho$ of the split-sheet approximation.
+\item The height and proximity estimates of Section~\ref{sec:kummer2} for the original closed point $b$ hold
+with the same exponents.
+\end{enumerate}
+\end{prop}
+\begin{proof}
+Include the fixed ground data in $E_0$. Over $\cZ$ use
+the full marking torsor of the statement with right action
+\[
+       (r,b,\zeta)(u,M,c)=(r+b u,bM,\zeta^c),
+             \qquad b=b_{n_0}.
+\]
+Here $u\in L_{n_0}=(\Z/n_0)^h$, $M\in\mathrm{GL}_h(\Z/n_0)$
+and $c\in(\Z/n_0)^\times$. Choose a connected component
+$Y$ over $E_0$ containing a split lift of the designated
+sheet with $r=\splpt$, the canonical small $n_0$-division.
+Such a lift exists by dyadic divisibility in the small
+group and constancy of the torsion basis and the generator
+on that sheet.
+
+Let $H$ be the stabilizer of $Y$ under the right action.
+For any geometric fiber over $\cZ$, two markings on $Y$
+are related by a unique element of the full marking group.
+That element stabilizes $Y$ since distinct arithmetic
+components are disjoint even on geometric points. Thus
+the degree over $\cZ$ is $|H|$.
+The group $H$ contains the translations by
+$2^{s_k}L_{n_0}$. Indeed in a geometric generic reference
+marking the arithmetic orbit under left Galois action
+contains these translates by Proposition~\ref{prop:kummer2}.
+The full $2$-primary torsion field also contains the roots
+of unity in use, by the Weil pairing and a polarization,
+which surjects on the full $2$-primary torsion of the dual.
+Changing the reference conjugates the subgroup, and the
+indicated translation subgroup is normal in the full group.
+
+On the split lifts, record only $z=b^{-1}(r-\splpt)$.
+The right action on this record is
+\[
+                       z\longmapsto M^{-1}(z+u).
+\]
+In particular all records belonging to the orbit
+$\mathcal O=0\cdot H$ occur equally often among the
+$|H|$ split lifts. This counts every basis allowed by the
+specified record.
+
+Pass to the relative field of constants $F_0$ of $Y$.
+Over this field $Y$ is geometrically integral, finite
+\'etale of degree $e_0$ over the parameter open, with
+\[
+               [F_0:E_0]e_0=(\deg\cZ)|H|.
+\]
+Indeed the constants act on $Y$ by normality, and the
+function field over the constants is regular. We may
+use an open containing the designated ball, since the
+abelian map there is regular. Each split lift specifies
+an embedding of $F_0$ above the designated embedding of
+$E_0$, by connectedness of the ball.
+
+Apply \Sref{2945-L3000}{approximation on split sheets}
+over $F_0$. Each lift receives proportion at least
+$c_0\rho/e_0$ over its specified embedding. With the
+unrestricted embedding law sum over all disjoint events
+for a fixed record $z$. The mass is at least
+\[
+       \frac{|H|}{|\mathcal O|}\frac{c_0\rho}{[F_0:\Q]e_0}
+          =\frac{c_0\rho}{[E_0:\Q](\deg\cZ)|\mathcal O|}.
+\]
+Here $|\mathcal O|\le n_0^h$ and $[E_0:\Q]\deg\cZ=k^{o(1)}$,
+proving \eqref{eq:dens5} for every attainable record.
+The embeddings of $F_0$ used in this sum need not coincide.
+The closed point is chosen just once. Extending the field
+for higher markings leaves the masses of these events
+unchanged.
+
+Take $\varpi$ uniformly in $2^{s_k}(\Z/\tower)^h$, choosing
+one lift $\widehat\varpi$ in $2^{s_k}(\Z/n_0)^h$ for each.
+Define
+\[
+             r_{\varpi}=r+b_{n_0}\widehat\varpi,\qquad Q_{\varpi}=[N]r_{\varpi} .
+\]
+The differences $Q_{\varpi}-Q_0$ run once through $A[\reddeg]$,
+proving (1), taking the lift of zero to be zero.
+At $p$ request the record
+\[
+                 -\widehat\varpi+\tower\nu\pmod {n_0}.
+\]
+It is attained by a translation in $H$. On this event
+\begin{equation}\label{eq:gridpoints}
+      r_{\varpi}=\splpt+b_{n_0}(\tower\nu),\qquad
+      Q_{\varpi}=[N]\splpt,\qquad
+      b_N(w)=b_{n_0}(\tower w).
+\end{equation}
+This proves the offset and the conditioning estimate.
+Part (3) is the unchanged height bound of the cited
+approximation, with the choice of $k$ of Section~\ref{sec:kummer2}.
+\end{proof}
+
+The choice of $\varpi$ is an extra finite random variable,
+independent of the complex embedding. A receiver is sampled
+conditionally on this variable. We impose the comparisons
+for all $\nu$ but only for the \emph{one selected} $\varpi$.
+In particular there is no union bound over the
+$\reddeg^{\,h}$ translations. We did not infer any
+irreducibility of a Kummer fiber after specialization.
+
+In the sequel use the requests $\nu\in\Z_{\ge0}^h$
+with $|\nu|\le d$. The test on the short level now
+has base point zero and step one. Complete the markings
+at higher levels arbitrarily over the prescribed ones.
+The complex working event $Q_{\varpi}\in\good$
+has probability bounded below independently of the
+embedding, by counting the points of a translated grid
+of step $1/\reddeg$ in a fixed box in real period
+coordinates. We will use the same algebraic point and
+the uniform family of its lifts on this event for every
+request.
+
+\subsection{Pullback of the equations by division}
+
+For this subsection put $D=\tower$.
+Use the small $D$-division $Q$ at the local point and $Q_{\varpi}$
+at the algebraic point. In either case set
+\begin{equation}\label{eq:relift}
+       Y=l(Q),\qquad Z=\frac1D\big(Z_0+[D]Y-l([D]Q)\big).
+\end{equation}
+Here the difference on the right is in the vector kernel.
+We use $Q$ also for $Q_{\varpi}$ when evaluating these formulas.
+At the actual local point $Z=\log_{B'}Y$. This follows
+by applying the logarithm to $[D]Y$ and using its value
+on the kernel.
+
+Our independent scalar coordinates $x$ consist of the
+following entries.
+\begin{itemize}
+\item Use coordinates for a fixed affine embedding of a
+neighborhood of zero of $A$ with nonzero values there,
+including a system of \'etale coordinates up to a constant.
+Include $y'(T+l(Q))$ as extra entries of the embedding,
+with the \emph{actual} values $y'(T)$ at zero.
+\item Include $1+Z$. Further regular coordinates or
+inverses on the affine open can be included, always
+nonvanishing near zero.
+\end{itemize}
+The variable tuple $y'$ is thus independent in ambient
+jets. The fact that its values on the center come from
+a $g$-dimensional locus is imposed only by the equations
+below. Use the same embedding for $(P,1+Z_0)$.
+
+\begin{lem}\label{lem:equations}
+There is a list $I_D$ of polynomial equations in $x$, with
+a fixed number of members at fixed $R,d$, including the
+specified monomial multiples through order $R-1$. It
+vanishes both at the local tuple and on all selected
+algebraic tuples of Proposition~\ref{prop:two}.
+At a common center and for every $i\le R$ its Taylor
+images have rank $c_i$ in the space of ambient jets of
+dimension $x_i$, with
+\[
+                          x_i-c_i\le i^{h-1}.
+\]
+Over one fixed number field the equations can be taken
+integral, of degrees and logarithmic coefficient bounds
+$O_{R,d}(D^{C_1})$, and of bounded degree in $1+Z$
+independently of $D$. The same polynomial bound times
+$1+\htb(b)$ applies to the height of $x$, the entries
+of the ordinary jet matrices and their minors. The
+exponent $C_1$ can be chosen before $R,d$ and $M_0$.
+\end{lem}
+\begin{proof}
+Let $V$ be the locus over $\Qb$ of $(P,1+Z_0)$ for
+the actual local tuple. It is fixed, of dimension at
+most $h-1$, and smooth at its generic point. Fix equations
+for it on a smooth neighborhood, clearing denominators
+and including the equations of the affine embedding.
+We can use generators of the defining ideal. Its
+defining field can be fixed before $M_0$, since the
+locus is the closure of a rational image of the original
+geometrically integral locus. Every approximation lies
+on $V$ where defined, by the original model. The smooth
+neighborhood can be required at $b$ by proximity on a
+chosen sheet and the nonvanishing of fixed functions
+there.
+
+On $A\times\Lie B'$ pull back by
+\begin{equation}\label{eq:pull}
+ (Q,Z)\longmapsto
+          \big([D]Q,\ D Z+l([D]Q)-[D]l(Q)\big).
+\end{equation}
+This map is \'etale where defined. Indeed the first
+component is \'etale and the affine-linear fiber part
+has invertible linear term $D$. Impose the fixed
+equations of the embedding of $A$, and the pulled
+back equations of $V$ with denominators cleared.
+All denominators can be kept nonzero at every $Q_{\varpi}$.
+To see this, compute $[D]$ by repeated doubling, with
+rational charts regular near zero for the group laws
+on $A$ and $B'$. At a corresponding finite-place
+event the entire chain stays in fixed small subgroups.
+For $B'$ this holds since $l$ of the starting point
+is small and all powers of two preserve the small group.
+A denominator nonzero at one embedding is nonzero
+at every embedding. The same applies to the conditions
+defining the charts. This reasoning is individual for
+each $\varpi$ and involves no further choice of a closed point.
+
+At these centers the resulting completed local ring is
+a power series ring in at most $h-1$ parameters, by
+\'etaleness. Its order $<i$ truncation has dimension
+at most $i^{h-1}$. Multiplication of each equation by
+the monomials of degree $<R$ supplies every multiple
+needed after truncation, proving the rank bound.
+
+We give the uniformity details. Fix the affine charts
+and rational duplication formulas for $A,B'$ before
+$R,d$, with $l$ fixed as well. The functions involving
+$T,y'$ and any additional coordinates are evaluations of
+fixed rational expressions at the input or output, outside
+the repeated doubling. Present each duplication by tuples
+of homogeneous polynomials on projective coordinates
+of a chart, clearing denominators on a neighborhood of
+zero. In a composition step the degree is multiplied by
+at most a fixed constant. The logarithm of the maximum
+coefficient $\ell^1$ norm at all complex embeddings,
+enlarged to at least one before taking the logarithm,
+is increased to at most a fixed constant times one plus
+the old logarithm. This follows by multiplying
+polynomials with integral coefficients after fixed
+denominators have been cleared. After $\log_2 D$ steps
+both quantities are $O(D^C)$ for a fixed $C$.
+The remaining fixed substitutions and monomial multiples
+change only the implied constant. Dependence on $Z$
+in \eqref{eq:pull} is affine with denominators depending
+only on $Q$. Thus its degree in the Lie variables stays
+bounded after substitution in the fixed equations.
+
+For heights use $1+\htb(Q)\ll D^{C'}(1+\htb(P_b))$.
+For instance, for the fixed finite map $[2]$ each
+coordinate on an affine inverse image is integral over
+the base coordinate ring. On a finite affine cover,
+monic equations and the root height bound give
+$1+\htb(Q')\ll 1+\htb([2]Q')$ in fixed projective
+heights. Indeed choose generators of the affine algebras,
+then express projective coordinates locally by fixed
+rational functions of them. Iterate the bound. The
+height of \eqref{eq:relift} satisfies the required
+estimate by the formulas above, and $1+\htb(P_b)+
+\htb(Z_0)\ll 1+\htb(b)$. The same argument applied to
+the polynomial entries, fixed order derivatives and
+fixed size determinants proves the last assertion.
+Only fixed duplication and height iteration enter the
+exponent. This proves the lemma.
+\end{proof}
+
+
+Write $X$ also for the tuple $x$ of ambient coordinates
+after division. In the rank calculation we use lowercase $x$
+for these variables and $X$ also for a list of coefficients
+of monomials in them.
+The endpoint and Lie expression in the unperturbed
+period calculation are
+\begin{equation}\label{eq:translate}
+                         Y'=T+l(Q),\qquad v=Z.
+\end{equation}
+Above $Q_{\varpi}$ choose the common division by $N$
+in $A$ as in Proposition~\ref{prop:two}. Its lift above
+the prescribed division point to a division of $l(Q_{\varpi})$
+is unique by the vector kernel. Add the division of $T$
+in its odd order subgroup.
+
+\section{A local arc through the divided point}\label{sec:arc2}
+
+\subsection{Algebraic constants and the selected place}
+Choose the fixed number field $F$ large enough to define the data
+above and so that its completion $F_{\mathfrak p}$ contains the
+given local coordinates. For the latter, approximate the coefficients
+of a primitive defining polynomial of a large enough finite extension
+of $\Qp$ and use Hensel's and Krasner's lemmas. This does not require
+the given coordinates to be algebraic over $\Q$.
+Take $\theta\in\OO_F$ with $(\theta)=\mathfrak p^{m_0'}$ for
+$m_0'>0$, using the finiteness of the ideal class group. Only the
+chosen place divides $\theta$.
+
+Write $q_Q$ for the designated \'etale coordinates on $A$
+less their value at zero. With $Q(q_Q)$ the inverse, let
+$L(q_Q)$ give the components of
+$\log_{B'} l(Q(q_Q))$. Its differential is the pullback of
+the invariant differentials under this fixed algebraic chart.
+There is an integer $A_1>0$ such that after substituting
+$q_Q=A_1 q'$ the differential and all group coordinate
+series with their constants subtracted have integral coefficients.
+For this assertion use a simple-root or implicit presentation of
+the fixed \'etale chart. Translate the solution to zero and make
+the linear matrix in the unknowns the identity. Scale the unknowns
+by a denominator-clearing integer and the inputs by its square.
+After division the recursion has integral right hand side with
+no constant or pure linear unknown terms. Inverting finitely many
+units and increasing the scale handles all fixed regular functions.
+The differential pullback also supplies the factor clearing the
+constant denominators. Convergence at all complex embeddings gives
+exponential bounds for the conjugates of the coefficients.
+
+Integrate each form radially. A coefficient $a_{\nu,j}$ of
+$(q')^\nu\,\dd q'_j$ contributes
+$a_{\nu,j}(q')^{\nu+e_j}/(|\nu|+1)$ to the logarithm.
+In degree $\le i$ the denominators therefore divide
+$\operatorname{lcm}(1,\ldots,i)$. A further scaling by $p^{c_1}$
+makes all nonconstant coefficients at all places over $p$ as small
+as desired. We use this to stay within every required chart
+throughout the local parameter disk, including charts used for
+finite coverings in Section~\ref{sec:mark5}.
+
+\begin{lem}\label{lem:arc}
+For each sufficiently small $Q\in A(F_{\mathfrak p})$ let
+$X_Q$ have group entries at $Q$ and Lie entries
+$1+\log_{B'} l(Q)$. There are series
+$\widetilde X(T_0)$ over $F$, converging on uniform disks at
+every complex embedding and on $|T_0|_{\mathfrak p}<1$.
+Their group coordinates come from a point $Q(T_0)$ on $A$
+with $Q(0)=0$, including $y'(T+l(Q(T_0)))$. The Lie entries
+are $1+\log_{B'}l(Q(T_0))$. At the selected place
+\[
+          \widetilde X(T_0)\equiv X_Q\pmod{(T_0-\theta)^R}.
+\]
+At places over $p$ the nonconstant coefficients can be required
+to be arbitrarily small by first increasing $c_1$.
+\end{lem}
+\begin{proof}
+Use the finite algebra
+$\cA_{\mathfrak p}=\OO_{F_{\mathfrak p}}[\epsilon_0]/(\epsilon_0^R)$
+with $T_0=\theta+\epsilon_0$. The constant $q_Q/(A_1p^{c_1})$
+is divisible by $T_0$ in this algebra for small enough $Q$, as
+seen by the finite expansion of $T_0^{-1}$ after inverting $\theta$.
+Every element has a digit expansion in $T_0$ using a fixed finite
+set of $\OO_F$ representatives modulo $\theta^R$ at $\mathfrak p$.
+Indeed the quotient by $T_0$ is $\OO_{F_{\mathfrak p}}/(\theta^R)$
+and $T_0$ is topologically nilpotent. Subtract a digit and divide
+successively. Thus one can take
+\[
+              q_Q(T_0)=A_1p^{c_1} T_0
+                             \sum_{j\ge0} d_jT_0^j
+\]
+with bounded digits having the required value in the jet algebra.
+Substitution in the fixed power series is convergent there by
+the scaling. This gives the entire constant jet.
+The finite alphabet gives uniform complex disks and bounds.
+Every canonical small division by $\tower$ remains in the
+fixed completion and the same small group. Thus $M_0$
+can be chosen uniformly for all divisions, and the arc
+at each $k$ is independent of $\varpi$.
+\end{proof}
+
+Apply Lemma~\ref{lem:arc} with $2R-1$ in place of
+$R$ in its statement and proof. This affects the
+permitted size of $Q$ but no exponent in $k$.
+Set
+\begin{equation}\label{eq:tstar}
+       X^\circ=X(t)=\widetilde X(t),\qquad
+                    g_0(t)=t-\theta,\qquad t_*=\theta .
+\end{equation}
+
+\subsection{Division and the logarithmic denominators}
+
+The group entries at zero may have nonintegral constants.
+Take a fixed positive integer multiple of all monomials
+$a(X)$ of degree $<R$ to clear the denominators of the
+constant factors in their expansions. Use the same multiple
+on the arc. This does not change their jet spans. The
+coordinates used to compute iterated duplication can
+be chosen with value one at zero. The $y'$ entries are
+needed only in fixed embedding equations and bounded
+degree multiples. Clear the constant factors in the
+members of $I_D$ as well, using identical multiples
+on the two sides. Even clearing fixed constants to
+power $O(D^{C_1})$ would cost $O(D^{C_1})$ in log size.
+Write $I=I_D$ for this list. In the following discussion
+a monomial used for $a$ includes the indicated constant
+factor.
+
+Hereafter the point $Q$ used in the arc is the canonical small
+division of $P$ at the actual local tuple. Its Lie entries
+are the ones of \eqref{eq:relift}, so $X_Q$ satisfies $I_D$.
+For a scaled monomial $f$ in $X$ of degree $<R$ or an element of $I$, put
+$f^\circ=f(X(t))$. For $f\in I$ also use
+\[
+                         Q_f(t)= f^\circ/g_0(t)^{2R-1} .
+\]
+This is a series at zero, since $\theta\ne0$.
+We need a denominator estimate for its truncated Taylor polynomials.
+
+\begin{lem}\label{lem:divide}
+Let $D_v$ bound all the degrees in $1+Z$. For either series write
+$a_i$ for the coefficient in degree $i$. Its conjugates have
+logarithmic sizes $\log^+|\sigma a_i|\ll \tower^{C_1}+i$.
+With $v_{\mathfrak q}(\ell)=1$ for $\mathfrak q\mid\ell$ and
+$\ell\ne p$,
+\[
+   v_{\mathfrak q}(a_i)\ge -D_v\lfloor\log_\ell\max(1,i)\rfloor,
+   \qquad v_{\mathfrak q}(a_i)\ge0\quad (i<\ell).
+\]
+At every place over $p$ these coefficients are integral up to
+degree $Ck$ for every fixed $C$ and all sufficiently large $k$.
+\end{lem}
+
+\begin{proof}
+Before division the integrality follows from radial integration,
+the fixed bound on the number of logarithms in a monomial, and the
+substitution $T_0=t$. Except at $\mathfrak p$, division
+is by a series with unit constant term. At $\mathfrak p$ divide
+$f(\widetilde X(T_0))$ integrally by $(T_0-\theta)^{2R-1}$ with polynomial
+remainder of degree $<2R-1$. This division follows by division by
+$T_0^{2R-1}$ modulo a uniformizer and successive lifting. By the full
+constant jet in Lemma~\ref{lem:arc} the remainder is just the
+constant $f(X_Q)$, which is zero by Lemma~\ref{lem:equations}.
+Thus the quotient there is integral in every degree.
+On a fixed smaller complex disk the group and Lie coordinates
+are bounded and the denominator stays away from zero. The
+degrees and log coefficient sizes are $O(\tower^{C_1})$
+by Lemma~\ref{lem:equations}, with a polynomial number of terms. Cauchy's estimate proves the archimedean assertion.
+\end{proof}
+
+Write the coefficients in a fixed integral basis of $\OO_F$.
+The same estimates hold for the rational components, by the local
+lattice property of the integral basis and the inverse of the fixed
+matrix of complex embeddings. To insert an algebraic constant
+$e\ne0$ in an ordinary scalar germ, take a separate torus variable
+$B_e$ with center $e$. For any fixed $N_0$ there is a polynomial
+$b_e\in\Q[B_e]$ satisfying
+\[
+      b_e(B_e)\equiv\sigma(e)\pmod{(B_e-\sigma(e))^{N_0}}
+\]
+at every conjugate. Prescribe the jets at the distinct conjugates,
+take the unique polynomial of degree below $N_0$ times their
+number, and use Galois invariance. Thus all the extra derivatives
+vanish through the orders in use. Include these fixed denominators
+in the common multiplier. This works also over any fixed larger
+number field used for coefficients of chart equations. A single
+integral basis suffices for the fixed list of equations.
+
+On the arc use the truncation of $X(t)$ through degree
+$\lfloor k^2\rfloor$ and independent error coordinates $\mathbf e$.
+At the specified embedding the tail at $t_*$ has norm at most
+$|t_*|_p^{\lfloor k^2\rfloor+1}$. Thus errors of norm at most
+$\exp(-k^{1+c''})$ for some $c''>0$ give exactly the candidate.
+The sum of the finite-place coefficient slopes of the truncated
+series, weighted by local degrees, is $O((1+\log k)^2)$, since
+a denominator first introduced by an integer $j$ occurs in
+degree at least $j$ and
+\[
+    \sum_\ell\sum_{j\le k^2}
+             v_\ell(j)\log(\ell)/j=\sum_{j\le k^2}(\log j)/j.
+\]
+The slope at $\mathfrak p$ can be taken to be zero.
+
+
+\subsection{The logarithm in the ambient jets}
+
+Use $y'$ as independent coordinates on $B'$ through the
+local inverse $Y'(y')$. At infinity choose the logarithms
+in a simply connected chart near $T$. In the torsion
+splitting described in Section~\ref{sec:flags2} subtract
+the branch value at $T$. In particular on the analytic
+arc we have
+\begin{equation}\label{eq:graphlog}
+ \left.\Omega^{-1}\big(\log_{B'}Y'(y')-Z\big)
+                                      \right|_{X=X^\circ(t)}=0 .
+\end{equation}
+Indeed $Y'=T+l(Q(t))$ and the Lie entry is the
+logarithm of $l(Q(t))$. The period expression before
+restriction depends only on the independent variables
+$X$. A different common branch adds a constant vector.
+Thus at the common point the jets of polynomials in
+this expression add at most $i^{h-1}$ dimensions modulo
+$j_i I$, and the arc identity holds without introducing
+any additional variables into these jets.
+
+\subsection{Deep perturbations at evaluation}
+
+Take generic interior limits for $a,s$ in \eqref{eq:scales}
+as in Section~\ref{sec:flags2}. At scale $k$ retain
+rational exponents with denominators dividing $d_K$.
+Each fixed rational is eventually allowed. In particular
+$k^{1-s}$ is an integer. Use $|t|=\exp(-c_* k^a)$ at
+infinity with $0<c_*<-\log|t_*|_p$.
+
+Take a small algebraic \'etale chart at zero on $A$
+with inverse $\xi_A$, and use $g$ variables $\Delta$
+of depth $C_{\rm err}k$ at infinity, with matching
+depths at the receivers. In the moving argument put
+\begin{equation}\label{eq:perturb}
+            T+l\big(Q+\xi_A(\Delta)\big).
+\end{equation}
+Use the torus coordinates of this actual endpoint in
+the scalar $y'$ slots as well. At the common expansion
+point $Q=Q_{\varpi}$. On the arc recover $Q$ by the fixed
+\'etale inverse on $A$ from the designated group
+coordinates in $x^\circ_{\le k^2}(t)+\mathbf e$.
+For scalar coordinates other than $y'$ use the original
+values at the common center and the indicated truncated
+values with errors on the arc. There is no $\Delta$
+coordinate in the scalar jet ring. It enters solely
+through evaluation of the independent $y'$.
+
+At $\mathfrak p$ every $Q_{\varpi}$ on its prescribed sheet
+is close to the actual local division with the same
+precision as in Section~\ref{sec:kummer2}, up to fixed losses. This
+uses the uniform isometry for small division. For
+\eqref{eq:relift} use multiplication on a small
+subgroup of $B'$ and division by a unit. Hence the
+errors at $t=\theta$ give the exact unperturbed common
+tuple with depth $k^{1+c''}$ for some $c''>0$. The
+two evaluations of \eqref{eq:perturb} then agree on the
+whole local $\Delta$ disk. The $y'$ choices agree
+literally and the marked roots continue as in Section~\ref{sec:mark5}.
+Division through $T$ uses its odd order subgroup. The
+small increment in \eqref{eq:perturb} has a unique small
+division at each level. In the projection to $A$ it adds
+the same small divided increment to the two calculations.
+Lifting above the prescribed division in $A$ is unique
+by the vector kernel. Thus the difference at level $N$
+is precisely the offset $\nu$ of Proposition~\ref{prop:two}.
+The transition on $D_M$ is the transition on $D_S$.
+
+At infinity take $Q_{\varpi}$ in a fixed small compact
+neighborhood $\good$ of zero, and take $|t|=e^{-c_*k^a}$
+on the arc. Both changes in the actual endpoint, due
+to truncation and to the small displacements, are
+$O(e^{-C_{\rm err} k})$ there. The same holds for
+the scalar $y'$ entries. This changes only the
+\emph{center} at which the ambient flags are taken.
+Use the tolerances of Section~\ref{sec:flags2} before imposing
+any restrictions. The fixed moving charts have bounded
+derivatives, and the shared scalar polynomials have
+derivatives of size $\exp(o(k))$ at the good embeddings
+by Section~\ref{sec:ordinary6}. Thus after choosing $C_{\rm err}$
+large the unperturbed flags just computed give the
+same assignments in the limit. No derivative in
+$\Delta$ needs a jet prescription.
+
+\section{One relative system for the abelian logarithm}\label{sec:flags2}
+
+\subsection{A period row with the right arithmetic action}
+On $B'$ with variable endpoint $Y'\ne0$ use
+\[
+                E_{Y'}=H_1(B',\{0,Y'\})
+\]
+with paths directed from $Y'$ to zero. Away from the diagonal
+the dual is a system in \Mref{3354-L3432}{mixed cohomology at
+a cusp}. To use pairs with smooth divisor, blow up the disjoint
+sections and take the exceptional divisors as boundary. This
+preserves relative cohomology, as seen topologically by collapsing
+the boundary, and compatibly on the algebraic and arithmetic
+systems by comparison. Use weight-adapted integral lattices.
+The comparison from Betti to de Rham homology in a path and
+cycle basis is
+\begin{equation}\label{eq:path}
+        (t_0,x')\longmapsto
+         (t_0,\Omega x'-t_0\log_{B'}Y').
+\end{equation}
+Indeed the invariant one-forms with zero boundary correction
+supply the $h$ relative de Rham classes by integration. Their
+absolute classes form a basis by the nonsingularity of $\Omega$
+and the contractible fibres of $B'\to A$. The other class is
+the boundary coordinate.
+
+Take $V=\Sym^d E_{Y'}^\vee$ with polynomial lattice, using the
+slice $t_0=1$. Thus its elements are polynomials $P$ of degree
+$\le d$ in $h$ variables. Define linear rows $c_\mu$ by
+\begin{equation}\label{eq:relative}
+  \sum_{|\mu|\le d} v^\mu c_\mu(P;Y')
+        =P\big(\Omega^{-1}(\log_{B'}Y'-v)\big)
+\end{equation}
+for a formal Lie variable $v$. They are algebraic de Rham rows.
+In fact the evaluation on the right is the pairing with the
+$d$-th power of the de Rham vector $(1,-v)$ in \eqref{eq:path}.
+The coefficients operate on $P$ only. All the dependence on
+the Lie variables of \eqref{eq:translate} will enter through
+scalar multiplication later.
+
+\input{relativepaths.tex}
+
+At the arc the torsion splitting has an intrinsic description in
+the relative homology at $T$. Of the paths with boundary
+coordinate one in the rational lattice there is a unique one
+whose integrals against the invariant forms vanish, by
+\eqref{eq:path} and invertibility of $\Omega$. Its denominator
+divides $n_T$. It is the splitting defined on the $2$-adic
+lattice by division in the odd-order group $\langle T\rangle$.
+In fact write $\log T=\Omega m_T/n_T$ and take any integral
+representative $x'$ of $m_T/n_T\bmod N$. The corresponding
+root $(\log T-\Omega x')/N$ has $n_T$-multiple in the period
+lattice and maps to $T$ under $[N]$.
+Parallel transport of this splitting in the small charts gives
+the prescribed tower of roots throughout, at both places.
+In an integral path basis the vanishing of the constant
+coefficient in this splitting is a rational linear equation
+with denominator dividing $n_T^d$. Clearing it gives precisely
+the subgroup used modulo every power of two, as the coefficient
+on the constant monomial is odd after clearing. No branch choice
+at the common complex point is needed for this assertion.
+
+\subsection{The two realizations of the intermediate polynomials}
+Choose the \'etale torus chart $y'$ of $B'$ before shrinking the
+open used for generation. We may exclude the identity of the
+torus. Write $\tau=2\pi\mathrm i$ and let $\mathcal L'$ be the
+formal tuple of normalized logarithms of $y'$, with center
+$\ell'=\log y'/\tau$. For each $|\mu|\le d$ take a polynomial
+$D_\mu$ of degree $<R$ in $\mathcal L'$, and write $D$ for this
+coefficient space over all $\mu$. The polynomial system is the
+symmetric power of degree $R-1$ of the relative cohomology of
+the torus with endpoints $1,y'$. Indeed the same computation as
+\eqref{eq:path} uses $\Omega=\tau\id$ and the de Rham vector
+$(1,0)$ evaluates at $\ell'$. A centered monomial
+$(\mathcal L'-\ell')^\nu$ has Hodge index $|\nu|$ and the uncentered
+monomial has weight $2|\nu|$. This follows from the logarithmic
+one-forms with zero boundary correction, whose normalized periods
+are the centered linear polynomials. Under multiplication of the
+marked roots by $\zeta^c$ the new polynomial is $D_\mu(\mathcal
+L'-c)$. A change from generator $\zeta^\chi$ to $\zeta$, with
+offset $R$ from the twist $\Q(-R)$, acts by
+$\chi^{-R}D_\mu(\mathcal L'/\chi)$. Combining the two changes gives
+$\chi^R D_\mu(\chi\mathcal L'-c)$, the torus instance of
+\eqref{eq:bothmark}. These are the actions in
+\Sref{8831-L8863}{the torus marking rule}.
+
+On $V\oplus D$ before twisting define a flag by the following
+equations at step $i-R$ for $1\le i\le R$,
+\begin{equation}\label{eq:flag}
+              j_i\big(D_\mu(\mathcal L')-c_\mu(P;Y')\big)=0
+                      \qquad (|\mu|\le d).
+\end{equation}
+Jets here are in the independent $y'$ coordinates. Use the
+whole space through step $-R$ and zero above step zero.
+\begin{lem}\label{lem:gen}
+This flag is algebraic and Griffiths transverse. It is generated
+by the operations of \Mref{4400-L4443}{generation of flags}
+on a fixed spread over a finite \'etale cover of an open of $B'$.
+\end{lem}
+\begin{proof}
+The order zero rows are algebraic de Rham sections by the two
+path calculations. Differentiating a pairing with a flat vector
+uses the connection on its row. All derivative rows are therefore
+algebraic. Their joint rank is constant since each $D_\mu$
+surjects onto the required jets. Indeed normalized logarithmic
+coordinates have invertible linear differential. If a local section
+satisfies all rows through order $i-1$, each covariant derivative
+satisfies them through order $i-2$, by differentiating the equations.
+This is precisely transversality.
+
+Apply the cited generation theorem to the generic base.
+The pair constructions and their twists, sums and symmetric powers
+are compatible in the three realizations. By
+\Mref{4828-L4904}{limits of Laurent flags and spreading} only
+finitely many algebraic data and central maps are needed. The
+constructed central flag agrees with the prescribed one generically,
+hence on an open since both are algebraic. Shrink and pass to a
+geometrically connected finite \'etale cover over a fixed field,
+removing the image of any remaining bad locus. The auxiliary
+systems before the last subquotient can be defined just on this
+cover. This is $U'\to U$ of Section~\ref{sec:sampling2}.
+\end{proof}
+
+\input{poobjects.tex}
+
+\subsection{Length conventions}
+We use the two flags of \Mref{2314-L2362}{the flag-state
+theorem} throughout. A label group on one real coordinate
+is a band of binary digits. Its integer cuts are in units
+$\log 2/\log k$. A complex coordinate uses two copies. The
+wire is the dual group, so changes of labels are inverse
+transposes of wire changes. We take the same interior cap
+interval $[1/4,3/4]$ throughout, translated to start at zero,
+and divide lengths by its width in addition to the
+normalization of Section~\ref{sec:mark5}. On each basis column
+of weight $m$ use marker exponent $m/2$. In moving coordinates
+the column is rescaled by a power of two comparable to
+$k^{-m/2}$, with the inverse scaling on coordinate values.
+The weights are integers. In particular the marker exponents
+are allowed to be half-integers.
+
+Use the active flag $F_1$ and the dormant flag $F_2$.
+Write $\eta$ for the active length of a grid step in one
+orientation and $w=2\eta$. We take a generic limit of the
+exponent $s$ in \eqref{eq:scales}. The exceptional set is
+countable for each grid by monotonicity. We have
+$0<\eta_*\le\eta\le1$ with $\eta_*$ depending only on a
+fixed upper exponent $s_+<1$ strictly above our range.
+Take $s_+=1-\delta/4$. For $h(F)=\sum_i i\dim\gr^i_F$,
+marker exponents $m_j$ and a band containing the required
+fixed central interval, with right endpoint tending to
+$J_{\rm band}$, the size is
+\begin{equation}\label{eq:size}
+ 2\sum_j(J_{\rm band}-m_j)
+    +2\big(\eta h(F_1)+(1-\eta)h(F_2)\big).
+\end{equation}
+
+Integral maps of subpower size respecting weights and flags
+are arrows. For a rational subspace of subpower height the
+assignment to the induced flags maps into the actual
+restriction. Equality and the analogous equality on the
+quotient hold if simultaneous frames adapted to the subspace
+and each flag separately meet the indicated bounds on both
+matrix and inverse in moving coordinates.
+\[
+\begin{array}{c|cc}
+     &F_1& F_2\\ \hline
+ \text{bound} &\exp(O(k^s))& k^{o(1)}\\
+ \text{tolerance}&\exp(-C_0 k)&\exp(-c k^s)
+\end{array}
+\]
+Here $C_0$ is sufficiently large and $c>0$ is arbitrary and
+fixed. Perturbations of the flags within the tolerances
+preserve the object before taking any restriction.
+
+We specify the compatibility with the scalar construction.
+Before changing the two flags separately, use the single flag
+$F$ in both positions. By
+\Mref{5503-L5530}{the construction on the grid}
+this gives the object obtained by joining the two conjugate
+orientations of $F$ and then applying the marker and the
+restriction to the band. Indeed on either orientation, joining
+the active and dormant projections gives the original entry.
+Thus $L(V,F;F)$ is independent of the splitting exponent.
+By \Sref{8070-L8089}{the rule for repeated flags} this
+same object is obtained with $F$ in all three positions
+in the scalar construction, using an auxiliary generic
+exponent in the original range of that construction.
+Choose the same grid and marker roundings throughout.
+
+During each scalar transport we use only this single-flag
+object. At the endpoint, change the dormant flag and make
+the active jet corrections by the \emph{two}-flag theorem
+at the exponent $s$ of \eqref{eq:scales}. We will not
+need a three-way splitting at that exponent. The smaller
+exponent $a$ determines the depth for the arc parameter
+and the ratio of the local normalizations.
+
+\subsection{Matching the two coefficient spaces}
+Twist the entire system \eqref{eq:flag} by $\Q(-R)$, with the
+active indices increased by $R$. Use ordinary Hodge flags on
+the dormant factor. Thus \eqref{eq:flag} applies at steps
+$1,\ldots,R$, with full active space through step zero and zero
+above $R$. Choose $E$ as in the scalar construction below,
+\[
+                     m_0=200R+E,\qquad
+                 L=2(J_{\rm band}-m_0)+2R .
+\]
+Increase the markers uniformly by $m_0-R$. Write $M_1$ for
+the resulting object. This shift is a common dilation on the
+pad. Prepare the original assignment on the preimage band with
+the same width in digits, and relabel the digits as in
+\Sref{8412-L8426}{the Tate-line shift}. Choose compatible
+roundings and enough room initially for both bands.
+All finite linear marking maps commute with the common relabeling.
+The markers on $P$ are $m_0+j/2$ in untwisted weight $j$,
+and those on $D_\mu$ are $m_0+j$ in degree $j$.
+
+Use a second copy $D_S$ of $D$, now with the two centered
+flags of indices $R+j$ in centered degree $j$ and markers
+$m_j=m_0+200j$ in degree $j$, as in
+\Sref{8896-L8916}{the input rescaling}. Match both copies
+by restricting $M_1\oplus D_S$ to equality. Denote the result
+by $M_2$. This is an equality on the lattice and its finite
+wire groups. Both copies use the same roots and Tate twist.
+Write $O_D=M_2|_{P=0}$ and $J=(\pr_P)_! M_2$.
+
+\begin{lem}\label{lem:coefs}
+In the complex calculation,
+\begin{equation}\label{eq:M2}
+       |O_D|=|D_S|-wR\dim D,\qquad
+       |M_2|=|O_D|+qL-\eta W_d,\qquad
+       |J|=qL-\eta W_d .
+\end{equation}
+When restricting to $P(0)=0$ in the arc coordinates the
+contribution of the induced flags on the polynomial input is
+at least $|J|-L-2(1-\eta)d$.
+\end{lem}
+\begin{proof}
+On the diagonal $D$ the induced markers are the larger ones
+$m_j$. At the active steps through $R$ the added block is full,
+and above $R$ the first block is zero. Thus the induced active
+flag is \eqref{eq:flag} with the shifted indices. On the dormant
+factor the flags on the two copies of $D$ coincide.
+
+Here are the frame checks for equality. In $M_1$ on the active
+factor lift a basis on $P$ by the unique Taylor polynomials of
+degree $<R$ representing all the $c_\mu$ through order $R-1$.
+Complete by the centered monomials in $D$. The frame and inverse
+are bounded in fixed charts, by \eqref{eq:relative} and the
+invertible differential in the logarithmic coordinates. Attach to
+each vector its $D$ coordinate in $D_S$ and complete by a centered
+basis of $D_S$ alone. This exhibits both the diagonal and the
+full active flag. Its norms after marker changes are polynomial.
+For a dormant frame take the graph from $D_S$ to the original
+$D$ in $M_1$, and a complementary basis of the latter. The
+graph respects the common centered flags, and in moving coordinates
+its degree $j$ block is $O(k^{m_0+j-m_j})$. Using orthonormal
+adapted bases in moving coordinates makes the graph change
+and inverse bounded. Add an adapted basis of the unchanged
+polynomial factor. The same checks work with $P=0$.
+For the further restriction to constant $P$, use the constant
+lift in the active frame. In a dormant frame include the
+weight-zero line before the twist. Indeed the constant
+polynomial spans the first weight step of the polynomial
+system and this step has Hodge index zero before twisting.
+On the fixed compact charts one can choose locally bounded
+frames adapted to the weight and Hodge flags simultaneously
+by strictness on the weight-graded pieces. In moving coordinates
+divide each column by its leading weight scale. The resulting
+matrix has bounded entries, and each diagonal weight block
+has bounded inverse. It is block triangular with the constant
+line as its first block. This gives the required dormant
+bounds including this line.
+
+The kernel on $D$ therefore has active index $j$ and dormant
+index $R+j$ in centered degree $j$, which proves the first
+formula. On the polynomial quotient the active index is $R$
+throughout. A monomial of degree $j$ uses $j$ weight-one factors
+and $d-j$ boundary factors of weight zero. The sum of the
+untwisted weights is $W_d$ and the sum of untwisted Hodge indices
+is $W_d/2$, by Hodge symmetry on the pure graded pieces and
+strictness. Its size is
+\[
+    2q(J_{\rm band}-m_0)-W_d+2qR+(1-\eta)W_d .
+\]
+This proves \eqref{eq:M2}. For the arc hyperplane, the omitted
+one-dimensional quotient has untwisted weight zero because it
+is hit by the constant polynomial. Its untwisted Hodge index
+is between zero and $d$, and its active index is $R$.
+The final assertion follows from \eqref{eq:size}. This uses
+only the size of the assignment to induced flags, hence no
+inverse bound for an equation matrix on the hyperplane.
+\end{proof}
+
+We will keep the actual markings of this system. In particular
+the preceding argument has not used invariance of a digit cutoff
+under arbitrary integral changes of basis. Such a change can carry
+digits across the cutoff.

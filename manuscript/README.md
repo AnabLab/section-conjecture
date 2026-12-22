@@ -1,0 +1,21 @@
+# The natural-language proof
+
+This folder holds the proof that the Lean development formalizes: the research draft *Sections, covers and abelian logarithms* (21 December 2026). It proves the section conjecture for smooth proper curves of genus at least 2 over number fields. The proof assumes results from openai/math at the pinned commit `25d68c071b4859f800ddbe07a3d51f37830104d2`.
+
+- `traced.pdf`: the paper, 142 pages.
+- `indextraced.pdf`: a five-page guide to it.
+- `traced.tex` and the other `.tex` files: the LaTeX source. `traced.tex` is the master file.
+- `verify/`: optional finite checks in Python. They illustrate some algebraic steps; no result depends on them.
+- `README.txt`: the draft's own notes, including the list of checks.
+
+## This copy is frozen
+
+This copy is the 21:14 UTC snapshot of 21 December 2026 (`section-atg/manuscript/versions/21-14`), byte for byte. Lean docstrings cite its numbering, so the source stays unchanged here. When the formalization finds a mathematical problem, it is logged in `../ISSUES.md` with its resolution, and the draft is not edited.
+
+## What it relies on
+
+The draft's inputs from openai/math are listed in its Section 1. In Lean, those not yet formalized are hypotheses, collected in the structure `OpenAIInputs` (`SectionConjecture/Inputs/OpenAI.lean`). The other agent checks each one against its source preprint, and the reviews are recorded in `../blueprint/InputReviews.md`. Theorem 5.1 also uses classical results (Poitou–Tate and local Tate duality).
+
+## Typesetting
+
+Run `pdflatex traced.tex` three times in this folder, and the same for `indextraced.tex`. Only standard TeX Live packages are needed. The bibliography is part of the `.tex` files.

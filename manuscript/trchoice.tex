@@ -1,0 +1,473 @@
+\section{The estimates and one simultaneous choice}\label{sec:choose5}
+
+\input{fxgrid.tex}
+\subsection{Arithmetic size of the rows}
+
+Use $S_j$ for the depths $k^s$ of the sampling and ramp
+variables, $C_j k$ of the cusp, deep ramp and error
+variables including the $\Delta$ coordinates and
+$c_*k^a$ of $t$ on the arc. Constants in the common calculation
+include $t_*$. For each row take common bounds for its unscored
+blocks $\sum_I C_I Z^I$ after pivot reduction. The required
+conditions of \Sref{6321-L6426}{comparison of normalized volumes}
+are
+\[
+ \begin{gathered}
+ I_j\ge -m_j,\qquad
+ \log^+\|C_I\|_v\le B_v+\sum_j h_{j,v}(I_j+m_j),\qquad
+ \lambda \sum_j m_j S_j=O(R_*),\\
+ \delta_{\rm row}=\sum_v n_v\left(\lambda B_v/R_*+
+                 \sum_j(h_{j,v}+\mathbf1_{v\mid\infty})/S_j\right)=o(1).
+ \end{gathered}
+\]
+Use the full place weights and the elementary convolution
+allowance at infinity. Real shifts are scores on columns. All
+coefficients including the roots used in their expansions lie
+in a number field fixed at $k$. In particular neither the
+entrywise permutations nor the cyclic shifts from Fourier
+conjugation require fields of degree growing in $\ck$.
+
+Here are the bounds in this application. Put
+$H(j)=\sum_v n_v h_{j,v}$ and $h_b=\htb(b)$.
+\begin{enumerate}
+\item For the moving gates differentiate the series in
+\eqref{eq:series5} to orders $O(D_*)$ at the indicated vertices.
+The binomial of order $i$ of a power in $e^{-1}\Z$ costs at
+most $2i\log |e|_v^{-1}$ at finite places, by integrality at
+primes away from $e$ and the factorial bound otherwise. At
+infinity its log cost is $O(i+|l|)$ for exponent $l$. Use
+the vertex normalizations and polynomial reexpansions of
+Section~\ref{sec:mark5}. Poles are confined to the cusp and have
+order $O(D_*)+O_k(1)$. In the common calculation the resulting
+sum of slopes is $O(k^{\tau_1}(1+h_b+\log k))$ and the sum of offsets is
+at most
+\[
+               C_k+O(D_* k^{\tau_1}(1+h_b+\log k)+\log(2D_*)).
+\]
+Indeed fixed local substitutions of zero constant term use
+no more base degrees than the total new degree.
+The height of any expansion center over $Q_{\varpi}$ is
+$O(k^{\tau_1/2}(1+h_b))$ by Lemma~\ref{lem:equations}
+and the same finite map argument for the fixed cover.
+At infinity
+shrink to map into the old disk. For the arc substitution
+use the coefficient estimate for $x^\circ_{\le k^2}$ of
+Section~\ref{sec:arc2}, giving $(1+\log k)^{O(1)}$ in place of
+$k^{\tau_1}(1+h_b+\log k)$. At the specified $p$ the uniform radii of
+Section~\ref{sec:mark5} and the small nonconstant coefficients
+of $x^\circ$ give zero slope in $t$. The remaining slopes at
+this place are $O(1+\log k)$ and the only offset depending
+on $\ck$ is $O(D_*(1+\log k)+\log(2D_*))$.
+\item For the ordinary factors use Section~\ref{sec:cal6}, on
+the shared monomials. The new parameters are as in
+Lemma~\ref{lem:cost4}. In the common rows
+\[
+ \sum_j H(j)\ll k^{2\tau_1}(1+h_b+\log k)+O(k^{6a_+})
+\]
+for the scalar transport. The only extra large height is
+$\log D_k\le k^{1-a_-/2+o(1)}$ from $c$. It occurs
+\emph{only in an offset} of order
+$O((1+D_{\rm Tay})(1+\log D_k))$, since the shared monomials
+do not use $c$ and it is just a center in a pure logarithmic
+transport. We use $\lambda D_{\rm Tay}\asymp R_* k^{-9}$.
+\item In the two final arc gates the high powers on the digit
+variable and the height of $c$ contribute to the ramp slope.
+The ratio of digit exponent to ramp degree is at most
+$k^{1-a_-/2+o(1)}$ and the ratio for $c$ is bounded. By
+\Sref{9662-L9769}{the monomial frame estimate}, the exponent
+of a monomial in its root series multiplies its ramp and scalar
+exponents by exactly the same factor. The new contribution
+to $H(u)$ is at most $k^{1-a_-/2+o(1)}$. The powers of $t$
+are nonnegative, so this variable has only polylogarithmic
+slope sum in these terms. Taylor expansion at $w_0=2,1+\theta-t,1$
+has the order and offset costs of Lemma~\ref{lem:cost4}.
+All three endpoints, the digit base and $c$ are units at the
+chosen prime. Thus the extra slope costs vanish there. In
+particular the slope in $t$ is zero and all errors have
+nonnegative exponents. The only arc pole in $t$ is of order
+$O(D_{\rm Tay})$ from the coordinate transports.
+\item Take the original cusp estimates for the Tate seeds in
+\Sref{13290-L13310}{the application to rows}. In the full
+row the blocks are bounded sums and products of the preceding
+gates, inverses, rational matrices of fixed format, permutations
+and projections. They have the common estimates by the
+convolution rule of \Sref{6224-L6259}{the coefficient bounds}.
+Use common majorants for all markings. In \eqref{eq:series5}
+the slopes are common. At fixed $k$ take a placewise maximum of
+the finitely many offsets coming from the frame functions.
+Only the term $C_k$ is affected, and its product with $\lambda$
+tends to zero in the cloud limit. The terms involving $D_*$
+have common bounds by the common slopes. All permutations
+and frequency projections have norm at most one independently
+of their indices. The coefficient matrix after
+Fourier conjugation has a cyclic shift on each term, with
+unchanged norm. Repeated factors use the original variables. Convolution applies to the
+shared variable as usual.
+\end{enumerate}
+
+These estimates and $\lambda D_*\le2\sqrt{r_*}$ imply the
+pole condition. At the good matched radii, discard also
+evaluations at which the scaled offset or slope error exceeds
+one. The norm of a gate or its inverse then has
+$\beta\log^+\|V^{\pm1}\|_v=O(R_*)$ by summing the series,
+using half the decay margin. At the chosen arc value of $t$
+the bound also holds by the zero slope and pole estimates,
+even when an error vanishes. This verifies the norm condition
+in Lemma~\ref{lem:compile5}. The pole contribution for a Taylor gate is
+$O(k^{-8}+k^{a-9})$ in signal units. By
+Lemma~\ref{lem:pivot} the row comparisons themselves
+do not require estimates for the determinant corrections
+of any of these gates.
+
+\subsection{Quantitative comparison}
+
+\paragraph{Which bounds on the exponents are used.}
+The interval for $s$ in \eqref{eq:scales} is closer to
+one than the interval of \Sref{6049-L6057}{the scalar proof}.
+We apply its row estimate with its pole and slope hypotheses,
+and use \Mref{2284-L2322}{the two-flag construction} for the
+grid. Here are details of the change in range.
+
+\begin{itemize}
+\item For the two-flag split take any strict lower bound
+between $7/10$ and $1-\delta$ also exceeding $(1+\alpha)/2$
+and upper bound $1-\delta/4<1$. The real activation lower
+bound depends just on this upper bound. The scalar transports
+use a single flag until both objects are on this common
+two-flag grid, as checked in Section~\ref{sec:flags2}.
+\item For the scalar Taylor gates, the hole estimate uses
+bounded powers of $k$ for the degrees, numbers of terms and
+logarithms at the endpoints. The ramp step uses
+$k^s=o(k)$ and the smallness verified above. The inverse
+ramp factor in conversions to ordinary derivatives costs
+$\exp(O(k^s))$, which is absorbed by
+$4a_++s\ge1+4a_+-\delta$ in the digit tail estimate.
+The arc parameter
+at depth $c_* k^a$ uses $a<s$. Changes of the endpoints
+in \eqref{eq:perturb} have depth $C_{\rm err}k$, sufficient
+for active stability.
+\item The real errors $e^{-Ck}$ required for ambient active
+flags are obtained at this scale before making any changes
+of frames of norm $\exp(O(k^s))$. The $p$-adic error
+coordinates for the substitutions have available depth
+$k^{1+c''}$, still exceeding $Ck/k^a$. For the arithmetic
+estimates we give the ratios for the actual depths below.
+\end{itemize}
+
+\paragraph{Using the original radii in the row theorem.}
+We give a direct reduction to
+\Sref{6321-L6426}{the proposition on scored rows}.
+This proposition is applied separately to each full row
+\eqref{eq:actionmatrix}, after the determinant cancellation.
+The required data are the coefficients, temperatures, pivots
+and scores. We use no distance comparison for moving seeds
+from that paper.
+
+For each sampling and ramp variable put $d_j=k/S_j$.
+These are positive integers by our choice of $k$. Use a
+different variable $W_j$ of depth $k$ for each, and put
+$Z_j=W_j^{1/d_j}$. Use the original depths on every other
+variable, in particular on the arc parameter and deep errors.
+In the terminology of
+\Sref{6049-L6113}{the prescribed radii} the new variables
+are deep variables. The original ramp exponent there can be
+set to $1-5a_+/2$, since no ramp variable of that type is
+required in the reindexed row. The small exponent satisfies
+$a_+<\min(1-\alpha,c)/100$ by Section~\ref{sec:kummer2}.
+
+For clarity, the substitution is made only on the expansions
+of the full rows, after forming the gates and the cyclic
+shifts. For a changed variable put
+\[
+ I'_j=I_j/d_j,\quad m'_j=m_j/d_j,\quad
+ h'_{j,v}=d_j h_{j,v},\quad S'_j=k .
+\]
+Thus $S'_j I'_j=S_j I_j$, $S'_j m'_j=S_jm_j$ and
+\[
+ h'_{j,v}(I'_j+m'_j)=h_{j,v}(I_j+m_j),\qquad
+ \frac{h'_{j,v}+\mathbf 1_{v\mid\infty}}{S'_j}
+     \le\frac{h_{j,v}+\mathbf 1_{v\mid\infty}}{S_j}.
+\]
+The change on indices is additive and injective, so all
+coefficient tensors in every sector of every power, including
+their radial terms, are identical. In particular the numerical
+target in the cited proposition is unchanged. The cost of
+convolving on the finer root mesh is an offset at fixed $k$
+and the same allowance of one in the archimedean slope,
+by \Sref{6244-L6259}{the convolution bound}.
+
+For a variable with original root order $e_j$ the
+$(d_je_j)$-th root of $W_j$ is exactly the $e_j$-th root
+of $Z_j$. Thus the complex angular law on the full covers
+is unchanged. At $p$ round the depth of $W_j$ in the value
+group with the prescribed tolerance, dividing by $d_j$
+to get the rounded depth of $Z_j$. This preserves the
+tolerance and leaves all suprema on the root circles
+unchanged. On a shared list of variables use common root
+orders. All geometric estimates still refer to $Z_j$.
+
+We can therefore use directly the stated estimates of
+$\mathsf S$ with parameter factor $A=1$ at infinity and
+$A=k^a$ at $p$.
+For each matched row the error, meaning discarded mass plus
+integrated absolute error in signal units on the remaining
+set, is $O(A/k+A\delta_{\rm row})+o_{\ck}(1)$ before
+conditioning. For the arc at $p$ we need only
+the \Sref{6485-L6550}{pointwise upper estimate} in the
+proof of the row proposition.
+The additional depth in $t$ is charged against just the pole
+order. The perturbation $\Delta$ introduces no new poles. For the shifts at $p$ choose one scalar for each shift
+and distribute it consistently, as in
+\Sref{7171-L7185}{the pivot construction}. For a shift
+shared by the two signs or the internal comparison use
+the same scalar throughout. Since the value group in
+$\mathbf C_p$ is dense in positive real numbers,
+the total normalized rounding error on each column can
+be made less than $e^{-k^2}/\ck$. This meets the stated
+row tolerance and realizes the exact shifts in each
+cloud limit.
+
+For each fixed presentation accuracy and list, after the cloud
+limit we get the following errors with constants independent of
+the windows and markings. The good-place condition in the
+cited proposition tests only the slopes, and the extra norm
+condition above uses the same slopes and offsets. Thus we can
+take \emph{one} good event for all windows and markings and
+count its discarded mass just once. For clarity, for a row at
+index $a$ let $v_a$ be its normalized volume divided by $R_*$
+and $E_a$ the corresponding target in the same units. At
+matched radii we use
+\[
+ \int_{\rm good}\left|\mathbf E_a v_a-\mathbf E_a E_a\right|
+       \le\mathbf E_a\int_{\rm good}|v_a-E_a|.
+\]
+Here $a$ ranges over $\gamma,i$,
+with the same uniform weights as in Section~\ref{sec:list5}.
+The same estimate holds with positive parts in place of absolute
+values. At fixed $k$ this is averaging over a finite set, of
+bounded size independently of $n,\ck$. For $P$ we can use
+the finitely many possibilities at this $k$. The embeddings,
+angles and functional are sampled once for the whole list.
+The marking indices can be taken over the algebraic centers
+in a splitting field, since each embedding gives a bijection
+onto the full set there. The instructions, including the
+final output changes written in the nominated frames, use
+the same algebraic indices at the matched evaluations.
+The three error bounds, with the indicated conditioning,
+are
+\begin{align}
+ \text{Common}\quad
+ &\ll \frac{k^{h(\epsilon+\lambda_0)+a+o(1)}}{\rho}
+       \left(k^{-1}+\frac{k^{2\tau_1}(1+h_b+\log k)+k^{6a_+}}{k^s}\right)\notag\\
+ &\ll k^{\alpha-1+11a_++o(1)},\label{eq:rb5}\\
+ \text{Arc at }\infty\quad
+ &\ll k^{9a_+-1+o(1)}
+       +k^{-a_-+o(1)}+k^{1-a_-/2-s+o(1)},\label{eq:ra5}\\
+ \text{Arc at }p\quad
+ &\ll k^{a-s+6a_++o(1)}+k^{a-1+o(1)}.\label{eq:rp5}
+\end{align}
+In \eqref{eq:rb5} use \eqref{eq:dens5} and
+$(1+h_b+\log k)/\rho\le k^\alpha$. This applies also to
+the additional internal test for the negative term. In
+\eqref{eq:ra5} the high slope is divided by $k^s$ and the
+polylogarithmic $t$ slope by $c_* k^a$.
+For \eqref{eq:rp5} the parameter $t$ is at actual depth
+$T_*>c_*$. Its excess over matched depth can add at most
+$\lambda_p(T_*-c_*)m_t/R_*=O(k^{a-9})$ to the upper bound,
+by the zero slope. The other exponents on the radial cutoff
+$\lambda\sum S_j |I_j|=O(lR_*)$ in tensor power $l$ add at
+most a constant times the maximum of
+$k^a h_{j,v}/S_j$ and the scaled offset. Outside that cutoff
+the remaining geometric decay gives the same estimate.
+This is a pointwise error under every requested embedding.
+
+For the subtracted term with moving input also use
+Lemma~\ref{lem:fixed5}. Here integrate over the uniform
+choice of $\varpi$ as well as the full circles of the
+roots of $\Delta$, holding the other complex data fixed.
+The bound is $O(k^{-s}+k^{1-s-2\lambda_0+o(1)})$
+on the working event $\mathfrak B$. The other errors
+are bounded at each fixed $\varpi$ with its conditional
+receiver laws. Requiring $\mathfrak B$ throughout costs
+only a fixed factor in the integrated estimates, since
+its probability is bounded below. No union over $\varpi$
+is used. The common and arc evaluations in this
+estimate are averages over all lifts at their respective
+centers. At a given base argument the full fiber is
+obtained by continuing all the lifts at the algebraic
+center.
+
+Using $1-s\le\delta$ and the exponent choices in
+\eqref{eq:scales}, the error for a row mean is at most
+\[
+                 k^{-a_-/2+\delta+o(1)}
+                    + k^{-2\lambda_0+\delta+o(1)}.
+\]
+The largest factor in \eqref{eq:tworows} is at most
+$C_{\rm fmt}P$ for a fixed format constant, and there
+is only one averaged comparison per directed test
+and threshold. Thus the cost is bounded by
+\[
+       O(P)\left(k^{-a_-/2+\delta+o(1)}
+             + k^{-2\lambda_0+\delta+o(1)}\right)=o(1),
+\]
+since $P=O(k^{1-s})$ and $3\delta<\min(a_-/2,2\lambda_0)$.
+Even $O(P^2)$ in place of $O(P)$ would suffice.
+This applies to each of the five flag readings.
+The squared-distance accuracy at fixed presentation accuracy
+follows by integration with the tails of
+Lemma~\ref{lem:compile5}.
+
+\paragraph{From the row estimates to distances.}
+To make the direction of the comparisons explicit, write
+$u^\pm_{e,v}$ for the means of the normalized volumes of
+$T_\pm$ of Lemma~\ref{lem:pivot} divided by $R_*$, and
+$E^+$ for the same mean of the numerical targets shared by
+the two places for the positive row on the arc, also
+divided by $R_*$. In this
+paragraph the subscript $\mathrm b$ on a negative row
+means the matched internal test with the same instructions
+as that particular arc row. With the two signs at the
+same directed threshold we have the inequality
+\begin{align*}
+   (u^+_{\mathrm a,p}-u^-_{\mathrm a,p})
+             -(u^+_{\mathrm a,\infty}-u^-_{\mathrm a,\infty})
+     \ \le\ &
+       (u^+_{\mathrm a,p}-E^+)_+
+         +|u^+_{\mathrm a,\infty}-E^+|\\
+       &+(u^-_{\mathrm a,\infty}-u^-_{\mathrm b,\infty})_+
+         +|u^-_{\mathrm b,\infty}-u^-_{\mathrm b,p}|.
+\end{align*}
+Indeed $u^-_{\mathrm a,p}=u^-_{\mathrm b,p}$.
+This holds for the scored tensors with the same rounding
+of the two negative rows. The four terms are controlled
+respectively by \eqref{eq:rp5}, \eqref{eq:ra5},
+Lemma~\ref{lem:fixed5} and \eqref{eq:rb5}. The third
+term is zero if no moving input occurs. The same calculation
+works after reversing the two operands. For the original
+common tests one just sums the two absolute errors of
+the signs against their matched targets at both places.
+
+After the cloud limit multiply by $q_0P_0$ to obtain the
+error in a mean directed increment divided by $R_*$. The integration
+can be made with fixed tolerances. For example, in the variable
+$q/R_*$ cut off at $M$ so that the sum of the two tails,
+in squared signal units, is less than $\epsilon$ at each
+place by Lemma~\ref{lem:compile5}. Within this interval take
+a mesh of spacing $\epsilon/(1+M)$ and require error less
+than this spacing at each mesh point. Both normalized
+increments have Lipschitz constant one there. The error in
+the integrated comparison of mean squared distances is
+$O(\epsilon)$, and that in root mean square distances is
+$O(\sqrt\epsilon)$. This first compares the approximating
+windows. By Minkowski and \eqref{eq:ms5} replacing them by
+the actual windows then costs at most $2\zeta$ in each
+distance at either place. The
+threshold cutoff $M$ here can depend on the presentation
+accuracy.
+
+\input{choiceorbit.tex}
+\input{resgrid.tex}
+\subsection{Simultaneous selections and conclusion}
+
+We give the order of the choices, including the use of the
+private angles. This matters for the geometric comparison
+because the required replica level can depend on the
+noncusp phases.
+
+Use the list in Lemma~\ref{lem:depth} with
+$l=2(s_0+3)t$, including all five readings.
+Fix the final distance tolerance of
+Theorem~\ref{thm:pair5}, writing it as $\tau_0\le1$
+to distinguish it from the arithmetic tolerances below. Include all the
+prescribed chart choices and arc lifts. Choose the
+intermediate error allowances first. For example if
+there are $N_l$ errors to test by mean square, take
+each root mean square allowance less than
+$\tau_0/(1000\sqrt{1+N_l})$, reducing further for any fixed
+products or chain bounds. These counts refer to the
+distances of the actual operands of the fixed list.
+They do not include every window or the tests needed
+for the finite presentations. Choose the interval
+$[-M_l,U_l-M_l]$ and the expressions by Lemma~\ref{lem:depth},
+using those allowances. Choose also the clipping widths,
+presentation meshes and thresholds to the indicated
+accuracies, with $H,\vartheta$ chosen for \eqref{eq:mean5}. The bound on $L_0$ for that choice is
+uniform in the actual disk. Include all combinations of
+retained rational exponents in the indicated ranges and
+dyadic amplitudes. There are countably many such prescriptions. Impose also the
+denominator condition of Section~\ref{sec:arc2} by delaying
+each finite list until the relevant denominators divide $d_K$.
+Together with the tests of
+\Sref{7540-L7567}{the template selection}, exhaust them
+sufficiently slowly. The choice of the single closed point in
+Section~\ref{sec:oneb5} and of the finite coefficient field
+precedes the sampling at this $k$.
+
+We spell out how prescriptions can precede the choice of
+the embeddings. At fixed $k$ index all choices
+of $\varpi$ and all lifts of both expansion centers to
+$U'$ over the algebraic closure. By Lemma~\ref{lem:nominated},
+for each such index the two lists of matrices, the test
+subgroups and every reset to a nominated frame are specified.
+Every complex evaluation uses the image of the same data
+under the sampled embedding. For a given $\varpi$ impose
+the positive and matched internal tests with the
+uniform weights on $\mathcal I_e$. In particular
+Lemma~\ref{lem:fixed5} is used only on that mean. At
+$p$ take the pairs of lifts determined by the matched
+base arguments. Equality of internal volumes and the
+identifications of readings hold for every such pair,
+by deterministic identities at the selected embeddings.
+
+\input{trsync.tex}
+
+\paragraph{Accounting for the errors.}
+We give explicit tolerances here to separate approximation
+from the errors that vanish along $k$. Put
+$\sigma_0=\tau_0/100$. In making the preceding choices
+require each full distance comparison on the finite
+presentations to cost at most $\sigma_0$ in the stated
+direction, including the row integration. Require that
+each actual operand differ by at most $\sigma_0$ in
+root mean square from its finite approximation. This gives cost at most
+$5\sigma_0$ in comparing the actual arithmetic distances
+at the two places. At infinity require that each actual
+single-window family represent its geometric target within
+$\sigma_0$ in root mean square, with the passive factors in place, and use
+that same tolerance for all five geometric flag readings. All these requirements allow
+an additional $o(1)$.
+
+The actual distances therefore cost at most
+$7\sigma_0+o(1)$. The exact equalities in (2) follow from Lemma~\ref{lem:fixD}
+and Section~\ref{sec:fivechecks}.
+
+Take the limits in $k$ of these distances and the finitely
+many geometric measurements of Section~\ref{sec:rank}.
+This proves Theorem~\ref{thm:pair5}. In particular for each
+request Theorem~\ref{thm:metric} can be applied to the
+actual finite-depth family at each $k$. The residue errors
+need only meet one fixed tolerance. All vanishing errors
+from changes of subtraction law are taken with that interval
+and all its ancillary counts fixed.
+
+\paragraph{Alternative using separate transports.}
+For the numerical obstruction there is a second choice
+of comparison table. Replace the upper estimate for
+$\Lambda$ at the common center by the same upper
+estimate at the arc. This suffices since the two
+geometric lengths of $\Lambda$ equal $\beta_0$ by
+Lemma~\ref{lem:inclusion}. This version uses the trace
+argument for both $H$ and $\Lambda$. The final
+transports on the two scalar lists can then be
+performed independently, each with its own modes.
+Indeed no identification across $D$ is required
+for $\Lambda$. The other three references allow
+independent permutations, as checked in
+Lemma~\ref{lem:fixD}. The last gates are absent in
+the subtracted row of either test. The extra
+comparison uses the same finite set of markings,
+the same windows and one further instance of the
+error estimates with a fixed tolerance. This gives
+the same conclusion of Theorem~\ref{thm:short}
+without using the joint projectors.

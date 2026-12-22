@@ -1,0 +1,89 @@
+\subsection{Choosing angles before the cloud limit}\label{sec:orbit}
+
+The arithmetic and geometric assertions use a phase in
+different ways. The arithmetic tests make sense at each finite
+cloud index. The best geometric phase can depend on the
+cloud space obtained in the limit. We give a selection argument
+that permits the use of \emph{constant phases} in both assertions.
+It works even if the arithmetic success sets are merely measurable.
+
+\begin{lem}[Selection on a torus]\label{lem:orbit}
+Let $\Theta$ be a probability space with separable $L^1$ and let
+$\mathbb T$ be a fixed finite product of circles with normalized
+measure $m$. At each index $B\ge1$ sample $\theta\in\Theta$
+with the given law and data $x_B$ by a probability kernel
+conditional on $\theta$. Let
+$F_{Bj}=F_{Bj}(\theta,x_B)\subset\mathbb T$, $j=0,1,\ldots$,
+be the sections of measurable sets. Fix $0<\tau<1$. Suppose
+\[
+     \limsup_{B\to\infty}\mathbf E\,m(F_{Bj})<\tau/2
+                                    \qquad\text{for each }j.
+\]
+There are a single $\theta$, a sequence $B_l\uparrow\infty$
+with data at each index, and an unbounded set $\mathcal J$ of
+indices $j$ with the following property.
+
+Take \emph{any} free ultrafilter on $l$. For each $j\in\mathcal J$
+and any open $G_j\subset\mathbb T$ with $m(G_j)>\tau$ there
+is a point $\omega_j\in G_j$ such that
+\[
+              \omega_j\notin F_{B_lj}
+           \quad\text{on a set of $l$ in the ultrafilter}.
+\]
+In particular $G_j$ can be specified after the ultrafilter
+and the data have been chosen. The same sequence of data
+works for all such $j$.
+\end{lem}
+
+\begin{proof}
+Take a translation $T$ of $\mathbb T$ by a vector with
+rationally independent coordinates together with $1$, in
+coordinates modulo $1$. Every orbit is equidistributed.
+Indeed the means of all nonconstant characters tend to zero
+by the geometric sum, and one can approximate continuous
+functions uniformly by trigonometric polynomials.
+
+For any measurable $F\subset\mathbb T$ we claim
+\begin{equation}\label{eq:orbit}
+ m\left\{\omega:\sup_{b\ge1}
+          \frac1b\sum_{i=0}^{b-1}\mathbf1_F(T^i\omega)>\tau\right\}
+           \le m(F)/\tau.
+\end{equation}
+For a proof put $f=\mathbf1_F-\tau$ and
+$M_N=\max_{0\le b\le N}\sum_{0\le i<b} f\circ T^i$.
+On $\{M_N>0\}$ the maximum equals $f+M_{N-1}\circ T$.
+Consequently $f\mathbf1_{\{M_N>0\}}\ge M_N-M_N\circ T$
+everywhere. Integrate and let $N$ tend to infinity.
+
+Sample also $\omega$ uniformly and independently. For each
+$B,j$ record one bit, equal to one if every initial segment of
+the orbit of $\omega$ has proportion at most $\tau$ in
+$F_{Bj}$. By \eqref{eq:orbit} the probability of a one at each
+fixed $j$ has lower limit at least $1/2$. Apply
+\Sref{7294-L7373}{selection with fixed transport angles}
+on $\Theta\times\mathbb T$. This fixes $(\theta,\omega)$ and
+a string with infinitely many ones, successively realizing
+its prefixes as $B_l\to\infty$. To recall the argument,
+pass to simultaneous weak-star limits of all cylinder
+probabilities conditional on $(\theta,\omega)$. Off one null
+set these define probability measures on strings.
+For each cylinder and each $N$, on the set where its conditional
+probabilities are zero at all indices beyond $N$, the limit is
+zero almost everywhere by testing against the indicator.
+Thus almost every pair permits realization of every positive
+cylinder at arbitrarily late indices. Under the mixture
+of the limiting measures, the probability of infinitely many
+ones is at least $1/2$, by taking decreasing tail unions.
+Select a string in this event and in the conditional support.
+
+For $j$ with a one, the bound for every initial segment
+now holds at every sufficiently late index. Define
+$I_j$ to be the set of $i\ge0$ such that $T^i\omega$
+belongs to $F_{B_lj}$ on a set in the ultrafilter. For
+each finite initial segment of the orbit one can intersect
+the finitely many ultrafilter events. Thus the proportion
+in $I_j$ on \emph{every} initial segment is at most $\tau$.
+On the other hand the lower density of visits to $G_j$ is
+at least $m(G_j)$ by continuous approximation from below.
+Some such visit has $i\notin I_j$. Use $\omega_j=T^i\omega$.
+\end{proof}

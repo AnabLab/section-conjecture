@@ -1,0 +1,195 @@
+
+\section{Five positive flag readings}\label{sec:merge}
+
+We adapt the \leanp{FilteredTests}{108-L148}{test list}
+and \leanp{FinalBounds/MeasurementInequality}{273-L368}{deletion
+argument} of the Lean proof. A new point here is to
+concentrate the restrictions on one copy of the relative
+system. The second register will consist of scalar
+blocks. We distinguish the finite wire groups $A,B$ of
+this section from the geometric varieties. The ranks of
+all wire groups are bounded at fixed format and their
+orders have logarithm $O(\log k)$. The notation $t$ for time will be local to the metric estimates and the
+comparison table. In the scalar construction $t$ denotes
+the arc parameter. Put
+\[
+ {\cal N}=\{\nu\in\Z_{\ge0}^h:|\nu|\le d\},\qquad
+ q=\#{\cal N}=\binom{h+d}h,\qquad W_d=\sum_{\nu\in{\cal N}}|\nu|.
+\]
+We take $0<d<R$ and the system of Section~\ref{sec:flags2}
+with the indicated integer orders.
+
+
+Use the same ring $\Z/2^{b_k}$ for the displayed
+polynomial coefficients and ordinary scalar variables.
+Its digit width $b_k$ is proportional to $\log k$ up
+to bounded rounding. A subgroup of $A$ maps onto
+\[
+                         P\oplus I\oplus C\oplus X\oplus N\oplus O .
+\]
+Take preimages for all named conditions, including the
+common kernel $\kappa$. Here $P$ denotes
+the polynomial group on the relative homology,
+$V$ in Section~\ref{sec:flags2}. The presentation
+imposes equality on $D_M,D_S$ and any conditions needed
+to take the central subquotients before mapping to the
+displayed group. Its kernel includes the diagonal $D$
+variables at $P=0$. Inverse images respect sums and
+intersections. Their construction is detailed in
+Section~\ref{sec:list5}. Write $A=A_M\oplus B_1$, where $A_M$
+is the whole moving system before any central restrictions
+and $B_1$ the full scalar list. The second register
+$B=C\oplus X\oplus N\oplus O$ is an additional copy
+of these four scalar factors only. Take $f:B\to A$ to
+be their inclusion into $B_1$, with zero moving component.
+The image has zero intersection with $\kappa$. Use the
+same operations on both copies of each complex coordinate.
+Put $A_S=B_1\oplus B$. The full group of registers is
+$A_*=A\oplus B=A_M\oplus A_S$.
+
+Here $P$ consists of the polynomials of degree $\le d$ in
+$h$ variables with $\ph$ those having constant zero and
+$\pc$ the constant line. The new $C$ is an ordinary
+scalar with effect one. Index $X$ by the nonconstant
+monomials of degree below $R$ in $x$ and the powers
+$t,\ldots,t^{R-1}$. Thus $C,X$ together supply one constant and all the indicated
+nonconstant monomials, with the fixed scalings of
+Section~\ref{sec:arc2}. The list $I$ indexes the
+polynomial equations of Lemma~\ref{lem:equations}. Take $N$ to be
+a copy of $X$ only. Use one polynomial output
+$O$ in each list.
+
+
+A string of letters frees the indicated variables and sets
+the others to zero. On $A$ put
+\[
+ G=\{\ph,I,X,N=-X,\ C=O=0\},\qquad S=PICXN,\qquad
+                   \Topp=PICXNO.
+\]
+On the pair use the shear
+\[
+ \shmap (u,v)=(u+f(v),v),\qquad \ez u=(u,0).
+\]
+
+In an ordered pair of subgroups write $0$ for the
+literal zero subgroup on the indicated raw register.
+Use $E$ for a subgroup in this section, separately from
+the large marker shift of Section~\ref{sec:rank}.
+
+\subsection{The calculation in the two groups}
+Let $m_2=\lfloor\epsilon\log_2 k\rfloor$, the
+number of short digits in Section~\ref{sec:oneb5}.
+Take a fixed number $s_0$ of intervals, large enough
+that $b_k\le s_0m_2$ eventually. Split as evenly as
+possible into cuts $0=l_0<\ldots<l_{s_0}=b_k$.
+An evaluation on any one interval will therefore use
+only the prescribed short translation. The number
+$s_0$ is chosen after the bands of the period system,
+before choosing the recentering depth. With all groups in this paragraph
+in $A$, put
+\[
+ U_j=(2^{l_j}P)I,\quad U_{s_0}=I,\quad
+ D_j=\{(p',i')\in U_j:p'(0)\equiv0\bmod 2^{l_{j+1}}\}
+       \quad(0\le j<s_0).
+\]
+Use $U^+=PIC$. In particular $C$ is \emph{not} allowed in
+$U_j$ or $D_j$. Write $D_{j,\nu}$ in common coordinates
+using $p'(\nu)$ instead of $p'(0)$ in this formula. On
+the two groups take
+\[
+ H=\shmap (G,CN),\qquad E=(A,0),\qquad
+                      \Lambda=\shmap (0,B).
+\]
+Use these as single subgroups. Define two descending
+flags by listing their positive terms, with repeated
+subgroups retained. We write $A_*$ also for $(A,B)$.
+\begin{align*}
+ F&=\big((U^+,B),(U^+,CXO),\ez U_1,\ldots,\ez U_{s_0-1}\big),\\
+ V&=\big(A_*,(\Topp,B),\shmap (U^+,CX),
+             \shmap (D_0,C),\ez D_1,\ldots,\ez D_{s_0-1}\big).
+\end{align*}
+In particular the last list $\ez U_j$ in $F$ and the
+last list $\ez D_j$ in $V$ are empty if $s_0=1$.
+The flag $V$ has length $s_0+3$, independently of any
+size of the kernel. Its second term need not be the
+first, since $\Topp$ may be a proper subgroup of $A$.
+
+\begin{lem}\label{lem:slot}
+With the indicated parentheses one has
+\[
+                \Lambda\star(E\star(H\star F))=V
+\]
+after omitting a zero term.
+\end{lem}
+\begin{proof}
+For a single subgroup $Y$ and a flag $D$, the terms of
+$Y\star D$ are $D_l+(Y\cap D_{l-1})$, $l\ge1$.
+Direct calculation gives
+\begin{align*}
+ W=H\star F
+     &=\big((S,B),(U^+,CXO),\shmap (D_0,C),\ez D_1,\ldots,\ez D_{s_0-1}\big),\\
+ Z=E\star W
+     &=\big(A_*,(S,CXO),(U^+,C),\ez D_0,\ldots,\ez D_{s_0-1}\big).
+\end{align*}
+Indeed in $H+F_1$ the second slot is full, so we add
+$f(CN)$ to $G+U^+$ on the first slot. The $N$
+coordinate frees the pair $X,N=-X$. For the second
+term $H\cap F_1$ can only use $C$ on the second
+slot, hence is already in $F_2$. For the third term
+$H\cap F_2=\shmap (\ph I,C)$. Here $\ph I$ frees exactly
+those two variables in the presentation. Adding
+$\ez U_1$ gives $\shmap (D_0,C)$. When $s_0=1$, $\ez U_{s_0}$
+can be added for free. Subsequent terms use
+\[
+                    (G\cap U_j)+U_{j+1}=D_j .
+\]
+In the last term the group $U_{s_0}$ is again contained
+in the intersection. These calculations concern
+preimages, so every required kernel occurs in the
+positive first-slot terms.
+
+For the second calculation, the only graph to
+separate is in $W_3$. Adding $(U^+,0)$ to $\shmap (D_0,C)$
+gives $(U^+,C)$, and $E\cap \shmap (D_0,C)=\ez D_0$.
+This proves the formula for $Z$.
+
+Finally $(S,CXO)+\Lambda=(\Topp,B)$.
+One can adjust $N$ in the second slot using $N$ in
+the first, and $O$ in the first using $O$ in the
+second. The two next intersections are
+\[
+  \Lambda\cap(S,CXO)=\shmap (0,CX),\qquad
+          \Lambda\cap(U^+,C)=\shmap (0,C).
+\]
+Adding to the next terms of $Z$ gives respectively
+$\shmap (U^+,CX)$ and $\shmap (D_0,C)$. In the first of these use
+$f(C)\subset U^+$. Every intersection with a term
+of the form $\ez D_j$ is zero, since $\Lambda$ is a
+graph over the second register. This proves the claim.
+\end{proof}
+
+\begin{thm}\label{thm:metric}
+At any fixed time $t>0$ and for every receiving point,
+\begin{equation}\label{eq:fivemetric}
+ b_z(H;t)+b_z(F;t)+b_z(E;t)+b_z(\Lambda;t)
+                                     \le b_z(V;t).
+\end{equation}
+The inequality also holds for root mean square distances
+with respect to a common finite probability law.
+\end{thm}
+\begin{proof}
+Apply \eqref{eq:combine} three times, in the order of
+Lemma~\ref{lem:slot}. Use affineness in squared distances.
+\end{proof}
+
+\paragraph{Why the parentheses matter.}
+$E$ and $\Lambda$ are complementary, so
+$E\star\Lambda$ gives just the single full subgroup
+after removing a zero. Combining them first would
+therefore give $W$ preceded by $A_*$. Its
+second term has zero first-slot output. The intended
+term $(\Topp,B)$ has free first-slot output.
+
+
+Write $V_\nu$ for $V$ with $D_{j,\nu}$ replacing each
+$D_j$. The common readings will be in these coordinates.

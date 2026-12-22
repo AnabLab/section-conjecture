@@ -1,0 +1,86 @@
+\sethead{One tower over a number field}
+\section{The global criterion}\label{sec:solv}
+Let $X/K$ be as in Section~\ref{sec:metrotower}, and fix a finite
+set $S_0$ of rational primes. Call a finite place \emph{permitted}
+if its residue characteristic lies outside $S_0$. Throughout,
+sections are continuous and are taken up to conjugation by
+the geometric group of the indicated quotient. Write
+$\mathbf x=(x_v)$ for a tuple of points of $X(K_v)$ at
+the permitted places.
+
+\subsection{The two tests}
+
+First require a section $s$ in the geometrically abelian
+quotient of $\pi_1(X)$ such that its localizations at all
+permitted places are the abelian point sections of $x_v$.
+Choose $p$ as in Section~\ref{sec:metrotower} and use its
+pro-$p$ projection $s_p$ to choose the covers $C_n$ there.
+The resulting local lifts $x_{n,v}$ of each $x_v$ are
+compatible and unique as a system. Indeed the difference
+of two such systems belongs to
+$(T_p J_X)^{G_{K_v}}=0$ by finiteness of local torsion.
+Changing the global representative of $s_p$ transports
+the whole construction by an isomorphism.
+
+Second, for $g_n=g(C_n)$ use the morphism over $K$
+\[
+        b_n:C_n\longrightarrow J_n,\qquad
+         y\longmapsto [(2g_n-2)y-K_{C_n}]
+\]
+with the canonical class. For a rational prime $\ell$ put
+\[
+   \mathcal L_\ell(A/K)
+       =\im\left(A(K)\otimes\Q_\ell\ \xrightarrow{\ \log\ }\
+                    \prod_{v\mid\ell}\Lie A(K_v)\right).
+\]
+At a specified $n\ge1$ require
+\begin{equation}\label{eq:mv}
+       \big(\log b_n(x_{n,v})\big)_{v\mid\ell}
+                        \in \mathcal L_\ell(J_n/K)
+\end{equation}
+for the odd primes $\ell\notin S_0\cup\{p\}$ splitting
+completely in a fixed finite Galois extension $L_0/\Q$
+containing $K$. One list of coefficients works over all
+places above $\ell$. One may discard a common set of Dirichlet density
+zero from this set of split primes.
+
+\begin{criterion}[One finite level]\label{crit:sc}
+Fix $X/K,p,S_0$ as above. Assuming \eqref{AS} and the
+abelian Zilber--Pink theorem, there is an integer $N\ge1$
+such that the first test and the second test at $n=N$
+are together equivalent to $\mathbf x$ being the diagonal
+family of a point of $X(K)$. The level works for all
+$s,\mathbf x$ and all $L_0$ and discarded sets as above.
+\end{criterion}
+
+The necessity is immediate using the point section. Its
+pointed covers have a compatible rational lift above
+that point. The sufficiency will follow by proving that a
+nondiagonal tuple would generate too many independent
+directions on the covers. No finiteness hypothesis on
+Tate--Shafarevich groups enters this criterion.
+
+The local lifts in the second test are the ones through the
+chosen section. For a fixed tower, testing at any one level
+at least $N$ is sufficient. In fact norm to any lower level
+$b$ takes $b_n(y)$ to $[p^{2g(n-b)}]b_b(y_b)$, where $y_b$
+is the image of $y$. This follows from the canonical bundle
+formula for an \'etale map and Hurwitz. The logarithmic
+test is rational and hence passes down.
+
+\subsection{The loci excluded by a finite list of tests}
+Write $d=[K:\Q]$ for this part. Let $X^{(i)}$ run over
+the indexed conjugates for the $d$ embeddings of $K$
+into $\Qb$, including repeated isomorphism classes. We
+will prove that on a high cover the logarithm condition
+at any one testing prime forces the base tuple to satisfy
+one of the following conditions.
+\begin{enumerate}
+\item Two different coordinates are related by an isomorphism
+of the corresponding curves.
+\item One coordinate belongs to a fixed finite set of
+algebraic points.
+\end{enumerate}
+These very particular exceptional loci permit simultaneous
+avoidance by the first test or a descent in the degree of
+$K$. We begin with the proof of this geometric assertion.

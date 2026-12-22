@@ -1,0 +1,203 @@
+\section{The scalar gates with arbitrary endpoint markings}
+\label{sec:junction}
+
+We detail the transport after \eqref{eq:mean5} and
+its relation to the exact identity needed at $p$. This
+also gives a way of checking all changes of basis in the
+scalar part of the comparison without combining the
+moving and scalar covers at an intermediate step.
+
+\begin{prop}\label{prop:scajunction}
+With the choices in Section~\ref{sec:cal6}, take the
+nonprivate angles, including the arguments of $t,\Delta$,
+the ramp, its starting value and the errors, as fixed.
+Use the split input $Y_{S,0}$ of Section~\ref{sec:last5}.
+At both complex centers the transports $J_e,D_e$ give
+\[
+          d(D_eJ_eY_{S,0},Y_S)\le\delta+o(1)
+\]
+at any sufficiently high replica number with the finite
+tests just specified. All intermediate changes of finite
+markings cancel. At the matched arithmetic evaluation, in
+coordinates with the same initial markings,
+\[
+                     J_{\mathrm a}=C J_{\mathrm b}
+\]
+where $C$ is the final change of labels. It is the
+contragredient of a wire map inducing the very same map
+on $D_S$ as the moving identification induces on $D_M$.
+The conclusion at the finite place holds at all mode
+orders with common choices, before any cloud limit.
+\end{prop}
+
+\begin{proof}
+Work on the same bands on the two sides of each
+comparison and take a common dyadic level $N$. On a
+polynomial block of offset $D_0$ write
+\[
+       T_v P(Z)=P(Z-v),\qquad
+       S_\chi P(Z)=\chi^{-D_0}P(\chi^{-1}Z).
+\]
+These formulas hold modulo $N$. On labels take the
+contragredient permutations, denoted by the same symbols.
+The test for a shared polynomial concerns the wires, while
+the gate acts on labels.
+
+\paragraph{Endpoint changes.}
+Write $z$ for the moving coordinate in one step.
+For a shear on sheet $b$ associated with monomial $m$ of
+exponent row $\alpha_m$, write $G_{m,b}$.
+On a scalar input or polynomial $P$ of offset $R$ it
+adds a fixed integral multiple of
+$(\alpha_m Z-b)^{R-1}P(Z)$ to an output. The integrality
+is after the common factorial in Section~\ref{sec:code4}.
+Multiple additions commute. Conjugation on wires gives
+\[
+ \begin{aligned}
+ T_v G_{m,b}T_{-v}&=G_{m,b+\alpha_m v},\\
+ S_\chi G_{m,b}S_\chi^{-1}&=G_{m,\chi b}^{\,\chi},
+ & S_\chi T_v S_\chi^{-1}&=T_{\chi v}.
+ \end{aligned}
+\]
+Indeed the input contributes $\chi^R$ and the power of
+the linear form contributes $\chi^{1-R}$. The formulas
+survive the passage to labels.
+
+Use the \Sref{9552-L9638}{finite frames} on the label
+space, with the moving translation $T=T_{e_z}$,
+\[
+ \begin{split}
+ L_j(g)&=N^{-1}\sum_{i\bmod N}\zeta^{-ij}g^i,\qquad
+       x^{[g]}=\sum_{j=0}^{N-1} L_j(g)(x^{1/N})^j,\\
+ F&=\left(\prod_m\prod_{b\bmod N}
+    (1-\zeta^{-b}m^{1/N})^{[G_{m,b}]}\right) z^{[T]} .
+ \end{split}
+\]
+The product is empty in a pure logarithm step. Use the
+binomial germ for the outer power in each shear factor,
+and for $m^{1/N}$ use the monomial in the coordinate
+roots. These are identities of convergent series at small
+arguments or of formal series with the indicated roots.
+At a complex endpoint a small argument may have an
+$N$-th root close in modulus to one. Strict inequality
+suffices.
+
+Change the coordinate roots at $x=a,b$ by $\zeta^{v_x}$,
+and change the generator to $\zeta^\chi$. First suppose
+the stationary part $d$ of $v_x$ is the same at the two
+ends. Put $C_x=S_\chi^{-1}T_{v_x}$. Then, as germs,
+\[
+                       F'_x=C_x F_x T_{-d}S_\chi .
+\]
+For the root changes alone reindex the product in $b$
+and use the first conjugation rule. The translation
+frame acquires on the left the translation in the
+moving coordinate, and commutes with the stationary one.
+For the change of generator the index of each projector
+changes from $j$ to $\chi j$ modulo $N$. Conjugating by
+$S_\chi$ uses $L_{\chi j}(g^\chi)=L_j(g)$ with the
+original generator. The power of the argument is still
+$j/N$, with the same integer $0\le j<N$. This proves
+the formula including the choice of exponents.
+
+If $U_x P$ is the jet of $F_xP$ at $x$ on vector
+polynomials of degree below the mode count, the common
+right factor acts on $P$ itself, and the constant left
+factor acts on every Taylor coefficient. Hence
+\begin{equation}\label{eq:wirecancel}
+      U'_b(U'_a)^{-1}=C_b U_b U_a^{-1} C_a^{-1}.
+\end{equation}
+When stationary markings prescribed in the two endpoint
+registers differ, use one common stationary marking for
+the step and apply the endpoint permutations. The formula
+shows independence of the auxiliary common choice. Indeed
+the changes compose by $(v,\chi)(v',\chi')=(v+\chi v',
+\chi\chi')$ on markings, with the corresponding coordinate
+maps composed in traversal order. There is no extra
+translation of modes.
+
+\paragraph{The finite place.}
+All coordinates of the common and arc calculations agree
+at the actual evaluation for the shared steps. This uses
+the errors in Section~\ref{sec:arc2} and $t=t_*$, with
+$w_0=2$ in both. The small monomials in the shared ramp
+satisfy $|m|_p<1$. Indeed its depth grows like $k^{s-a}$
+and the logarithmic costs per unit of ramp degree are
+bounded by the local chart bounds of Section~\ref{sec:cal6}.
+Thus the binomial germs used above are the same. The
+ordered transports use successively fresh modes and
+respect existing ones. In their product every intermediate
+$C_x$ cancels by \eqref{eq:wirecancel}. At the identity
+the roots are one, and the generator is common, or the
+initial $S_\chi$ is exactly the Tate identification.
+This proves the claimed identity for $J_e$. In particular
+on $D_S$ the wire map is
+\[
+                   P(Z)\longmapsto \chi^R P(\chi Z-v).
+\]
+This is \eqref{eq:bothmark} on $D_M$ because the $y'$
+roots and the generator are shared. All degree-zero inputs
+of offset $R$ acquire $\chi^R$. The common marking change
+therefore respects the equations involving these inputs
+in Section~\ref{sec:merge}. No assertion that the final
+operator $D$ is the identity on states is needed.
+Lemma~\ref{lem:fixD} handles the four distances for $D$.
+
+\paragraph{The complex place.}
+Preparation of the initial scalar lines in \eqref{eq:disk5} uses
+\Sref{8260-L8292}{preparation of the separate Tate lines}
+and the triangle inequality over the fixed number of lines.
+They have the markings at the identity above. At all the
+other steps the same cancellation allows the geometric
+comparison to use small determinations of the logarithms
+regardless of the embedded roots.
+
+To verify the estimate for $J_e,D_e$, take a tolerance
+$\delta/(2l)$ for each of $l$ Taylor steps, including two
+for $D$ on the arc. The number $l$ can be bounded in
+advance in terms of the number of independent torus
+coordinates. There is one pure logarithm step for each,
+one step for the shared ramp, and at most two final steps.
+If two nonzero endpoints of a pure step are too close,
+evaluate through an auxiliary separated point with the
+same frame and mode count. The intermediate jet maps
+cancel exactly. Include these auxiliary steps in $l$.
+The frame lives on a fixed cover at fixed $k$, since
+only the indicated radicals occur. It has bounded poles
+there, and its norm and that of its inverse on compact
+subsets off the punctures are bounded independently of
+the replica multiplicities. Indeed it is a sum over a
+fixed finite permutation group at this $k$.
+
+Use the \Sref{9268-L9315}{Taylor calibration} with modes
+as in Section~\ref{sec:cal6}. Its energy and separation
+conditions have been checked there and in
+Lemma~\ref{lem:stationary}. In particular this last lemma
+allows the finite frame for $D$ to omit the stationary
+monomials, although the endpoint flags still include them.
+At the deep ramp argue on the full ambient flag as in
+\Sref{10079-L10107}{the deep starting value}. At $w_0=2$
+the additional columns have offset $R$, degree zero.
+The vanishing of the jets of orders below $R$ in
+\eqref{eq:swA} at $2$ leaves the prepared flag unchanged
+up to the errors of Section~\ref{sec:code4}. The new
+entries of \eqref{eq:swB} vanish to the required order
+at $1+\theta-t$, so the same argument applies there
+with the first extra terms retained. At $w_0=1$
+the two sets of columns have the prescribed germs to
+the same accuracy. Apply all replacements before any restriction
+to test subgroups. The distance at the end is bounded
+by the sum of the step errors and these $o(1)$ errors,
+since the intervening gates are isometries.
+
+For these comparisons only the values of the nonprivate
+angles have been used. The junctions, hole energies and
+endpoint comparisons are a finite list at this $k$, so the
+same representatives can be used as in \eqref{eq:realucal}.
+The threshold on the replica level may depend on this list.
+Once these representatives are fixed, the same sequence of
+gates works after any choice of the private phase for the
+initial Tate preparation, with the initial error simply
+added. This is the order of choices in
+Section~\ref{sec:choose5}.
+\end{proof}

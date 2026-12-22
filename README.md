@@ -1,6 +1,6 @@
 # Section conjecture over number fields: formalization
 
-This is a Lean 4 formalization of the statement and proof of Grothendieck's section conjecture for curves of genus at least 2 over number fields. It follows the frozen draft *Sections, covers and abelian logarithms* (21 December 2026, `section-atg/manuscript/versions/21-14`). The aim is to **verify** that proof.
+This is a Lean 4 formalization of the statement and proof of Grothendieck's section conjecture for curves of genus at least 2 over number fields. It follows the frozen draft *Sections, covers and abelian logarithms* (21 December 2026), which is in [`manuscript/`](manuscript/) (`traced.pdf`, with LaTeX source). The aim is to **verify** that proof.
 
 ## Dependencies
 
@@ -14,12 +14,12 @@ Results from openai/math are taken as correct.
 | Input in the draft | Preprint | Lean |
 |---|---|---|
 | `T_ℓ Ш = 0` (Prop 9.1) | Finiteness of Tate–Shafarevich groups … (Dec 19) | `SAV.AbVar.finite_tateShafarevich`, `OAI/NumberTheory/ShaAV/Comparator.lean` |
-| local section theorem (Cor 9.4) | The p-adic section conjecture (Oct 6) | not found in `OAI/` |
-| abelian Zilber–Pink (Lemma 7.3) | The Abelian Zilber–Pink Conjecture (Sep 24) | not stated directly. Possibly a special case of the formalized effective Zilber–Pink for mixed Shimura varieties (`OAI/AlgebraicGeometry/ZilberPink/EffectiveTheorems.lean`), still to check |
-| S: p-adic Schanuel paper, used in Parts II–III | The p-adic Schanuel conjecture (Dec 11) | main theorem `OAI.NumberTheory.Transcendence.PadicSchanuel.trdeg_ge_rationalRank`. The draft uses internal results of S, not this statement |
+| local section theorem (Cor 9.4) | The p-adic section conjecture (Oct 6), `thm:section` | hypothesis `OpenAIInputs.pAdicSection`, reviewed |
+| abelian Zilber–Pink (Lemma 7.3) | The Abelian Zilber–Pink Conjecture (Sep 24), `thm:nondensity` | hypothesis `OpenAIInputs.abelianZP`, reviewed |
+| S: p-adic Schanuel paper, used in Parts II–III | The p-adic Schanuel conjecture (Dec 11) | `approx:packets` (iii) is the hypothesis `OpenAIInputs.splitSheets`, reviewed. The main theorem is formalized as `OAI.NumberTheory.Transcendence.PadicSchanuel.trdeg_ge_rationalRank` |
 | M, A: monodromy/periods, adelic comparison | Dec 11 preprints | not found |
 
-We still need to decide how to handle inputs that aren't formalized. One option is to state them as clearly labelled hypotheses, mirroring the preprint statements.
+Results from openai/math that are not formalized in Lean are hypotheses, collected in `OpenAIInputs` (`SectionConjecture/Inputs/OpenAI.lean`). Each field is checked against its source by an agent other than its author, and the reviews are in [`blueprint/InputReviews.md`](blueprint/InputReviews.md).
 
 ## Workflow
 
@@ -49,3 +49,6 @@ On a fresh clone, run `lake exe cache get` first. It makes Lake fetch the depend
 
 - `SectionConjecture.lean`: root module.
 - `SectionConjecture/`: the formalization.
+- `manuscript/`: the natural-language proof (frozen copy of the draft).
+- `blueprint/`: correspondence between draft and Lean, and input reviews.
+- `ISSUES.md`: mathematical issues found by the formalization.

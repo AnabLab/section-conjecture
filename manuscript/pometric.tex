@@ -1,0 +1,229 @@
+\sethead{Adding and grading flags}
+\section{Readings of whole flags}\label{sec:metric}
+The \leanp{MergeBounds/Midpoint}{106-L159}{midpoint calculation}
+suggests an inequality for two subgroups. Here we use an
+entire flag of subgroups in one test. We give a finite-time
+argument so that the receiving point can be arbitrary.
+Throughout this section write $A$ for a finite abelian
+wire group, unrelated to the abelian variety of Part II.
+Take $r=\log k$ in the application. Include both copies of
+each complex label when counting orders. Use the distance
+normalization of Section~\ref{sec:mark5}.
+
+
+Use the character set
+$A^\vee$ as labels. Put $L(S)=(\log\# S)/r$ for fixed $r>0$.
+The metric hypotheses are exactly the following two rules
+in a $\mathrm{CAT}(0)$ space, as in
+\Sref{4983-L5044}{the template calculation} for groups of
+order a power of two at an odd prime.
+\begin{enumerate}
+\item In any product coordinates on the labels, templates with
+bottom zero and positive tops form a Euclidean region. Changing
+one top by $v$ changes the squared distance from the starting
+template to $v^2 L(S)$ for a coordinate set $S$. These squares
+add for independent coordinates.
+\item Equal temperatures allow arbitrary regrouping.
+Permuting a coordinate within a temperature block, even
+conditionally on all the hotter coordinates, preserves the
+template.
+\end{enumerate}
+Extra registers can be kept at the origin. Write $c$ for the
+template with all tops equal to $M>0$.
+
+Take a descending flag $F$ of arbitrary subgroups,
+\[
+               A=F_0\supseteq F_1\supseteq\cdots
+                      \supseteq F_b\supseteq F_{b+1}=0 .
+\]
+Continue by zero. The reading $r_F(t)$, for $t>0$, is obtained
+by recording restrictions of a character to $F_b,F_{b-1},
+\ldots,F_0$ successively. Give the new coordinate at step $j$
+top $M+jt$. Its size is $\#(F_j/F_{j+1})$. Every character
+extends, so each refinement has equal fibres. The second rule
+makes the choices of coordinates immaterial.
+Write $r_S(t)$ for a single subgroup $S=F_1$ when $b=1$.
+
+\begin{lem}\label{lem:convolution}
+For two flags $F,E$, set
+\[
+                 (F\star E)_l
+                   =\sum_{i+j=l}F_i\cap E_j\qquad(l\ge0).
+\]
+The midpoint of $r_F(2t)$ and $r_E(2t)$ is
+$r_{F\star E}(t)$, in a flat containing $c$.
+\end{lem}
+
+\begin{proof}
+Write $C_{ij}=F_i\cap E_j$ and
+$B_{ij}=C_{i+1,j}+C_{i,j+1}$. Working in decreasing order
+of $i+j$, fix a set section for the restriction
+$C_{ij}^\vee\to B_{ij}^\vee$. For a character $x$ of $A$
+let $u_{ij}$ be the difference of $x|_{C_{ij}}$ and the
+chosen lift of $x|_{B_{ij}}$. It is a character of
+$C_{ij}/B_{ij}$. Use all positions between the zero indices
+and the final indices of the two flags.
+
+The coordinates $u_{ab}$ with $a\ge i,b\ge j$ recover
+$x|_{C_{ij}}$ recursively. At each step the two restrictions
+already known determine the character on their sum. Conversely
+$x|_{C_{ij}}$ determines exactly this rectangular list. The
+full map to the product is injective by the case $i=j=0$.
+It is bijective since
+\[
+ \#(C_{ij}/B_{ij})=
+ \frac{\#C_{ij}\,\#C_{i+1,j+1}}{\#C_{i+1,j}\,\#C_{i,j+1}}
+\]
+telescopes to $\#A$ on taking the product. Thus the
+$u_{ij}$ are independent coordinates, even for nonsplit
+group extensions. The data at all $i+j\ge l$ determine
+and are determined by the restriction to $(F\star E)_l$,
+by taking the union of the rectangles. In these coordinates
+the changes of top at the two endpoints are $2ti,2tj$.
+Their average is $t(i+j)$, as required.
+\end{proof}
+
+For arbitrary $z$ write
+\[
+ f_z(y)=d(z,y)^2-d(c,y)^2,\qquad
+ b_z(F;t)=-f_z(r_F(t))/(2t).
+\]
+The function $f_z$ is convex along segments in every flat
+through $c$, by the squared-distance inequality with equal
+quadratic corrections. Also, if a ray from $c$ has speed $a$
+and $d_t$ is the distance to its point at time $t$, then for
+$v>t>0$
+\[
+ \frac{v^2a^2-d_v^2}{2v}-\frac{t^2a^2-d_t^2}{2t}
+       \ \ge\ \frac{v-t}{2tv}(d_t-ta)^2
+\]
+by $d_v\le d_t+(v-t)a$. Applying both facts to
+Lemma~\ref{lem:convolution} gives
+\begin{equation}\label{eq:combine}
+               b_z(F;t)+b_z(E;t)\le b_z(F\star E;t).
+\end{equation}
+For two subgroups this gives the two-step flag with
+terms the sum and intersection. It includes the case of
+zero subgroups and flags with repetitions.
+
+For the applications of \eqref{eq:combine}, it is enough
+to realize the rays up to twice the reading time.
+Every such inequality is affine in the squared distances,
+so it remains valid on taking any common finite mean.
+
+\subsection{Reading a geometric flag at infinity}
+
+We use the complex objects and their restriction lengths
+$m_x(S)$ of Section~\ref{sec:flags2}. Assume a bounded
+number of groups of order a power of two, of bounded generator
+rank with $\log\#A=O(r)$ as $r=\log k\to\infty$. Use the
+same limit in $k$ for all measurements. We keep the flag lengths fixed
+in this limit. In particular the number of prescribed
+temperatures can depend on $s_0$.
+
+\begin{lem}\label{lem:source}
+In the original geometric space at infinity, with $c$ the
+cold anchor, for an object $x$ one has
+\[
+ b_x(F;t)\le\sum_{j=1}^b m_x(F_j)
+           \le b_x(F;t)+\frac{d(x,c)^2}{2t}.
+\]
+Here $r_F(t)$ changes tops relative to cold. In realizing
+the distances, use a recentering interval containing all the
+temperatures in the tests.
+\end{lem}
+\begin{proof}
+The lower estimate for $b_x$ follows from
+\eqref{eq:combine} at large time, since combining nested
+subgroups simply orders them into a flag. More precisely,
+the limit of each single-term reading is its restriction
+length by \Sref{5801-L5822}{the reading formula}. Thus
+$\lim_{T\to\infty} b_x(F;T)\ge\sum_j m_x(F_j)$. The
+squared-distance inequality for the point at fraction $t/T$
+of the flag ray gives
+\[
+        b_x(F;t)\ge b_x(F;T)
+                    -(1-t/T)d(x,c)^2/(2t).
+\]
+This proves the right inequality.
+
+For the other direction apply the
+\Aref{8120-L8202}{nonexpansive grading} to $x$ and the
+reading, first for $F_1$ and then for the remaining
+restrictions down the flag. Use the chosen set sections in
+the label group. The reading is already a product at each
+step and its factors are fixed by grading. Indeed its
+quotient-coordinate factor at the first step is the
+remaining nested template translated by $t$, and its
+kernel-coordinate factor is cold. Both lie in their full
+anchor parallel sets by the product metric. Successive
+grading gives the product of the graded objects of $x$ by
+\Mref{2084-L2109}{transitivity of residues}. On the label
+piece dual to $F_j/F_{j+1}$ its length is
+$m_x(F_j)-m_x(F_{j+1})$. Along that full anchor direction
+the parallel-set identity gives a contribution to $b$ of
+$j$ times this length, minus the corresponding squared
+distance to cold divided by $2t$. This includes the piece
+of index zero with its negative distance term. The products
+are centered. Distances squared therefore add, the terms
+with $j$ telescope, and the remaining terms are nonpositive.
+Contraction of distance under grading gives the claimed
+upper bound on the original $b_x$. No upper bound on a
+nested reading of an arbitrary receiver in terms of its
+single-subgroup readings was used.
+\end{proof}
+
+\paragraph{Realizing the nested references.}
+We give the details needed to interpret this proof at
+finite bottom, extending the
+\Sref{7663-L7695}{single quotient calculation}.
+Decompose the label group into the successive pieces as
+a set by least nonnegative lifts in cyclic generators at
+each step. Translations for the original law in these
+coordinates are triangular. On each piece one translates
+by the corresponding projected increment with a correction
+determined by the higher pieces and the translating label.
+Consequently the higher labels together with a fresh upper
+anchor control the action on each colder piece. The lower
+anchor condition is preserved by all the permutations.
+This proves the common enlarged cap conditions.
+
+For completeness consider the two subtraction statistics
+on a pair of labels. Identify a tuple of piece coordinates
+$u$ with the element
+\[
+               h(u)=\sum_{j,\alpha} u_{j,\alpha} v_{j,\alpha}
+\]
+of the original label group. Here the $v_{j,\alpha}$ are
+chosen lifts into the successive kernels, with coefficient
+range from zero to $d_{j,\alpha}-1$ for a cyclic piece of
+order $d_{j,\alpha}$. The map $h$ is bijective by successive
+division. The difference
+\[
+       h(u)-h(u')-h(u-u'\bmod (d_{j,\alpha}))
+\]
+is a sum of the $-d_{j,\alpha}v_{j,\alpha}$, each used
+zero or one times. With $m'$ generators each statistic
+thus determines the other up to at most $2^{m'}$ choices.
+This proof counts the original borrows, including when the
+correction subsequently changes several colder digits.
+Both conditional entropies are at most $m'\log 2$. The
+change of law estimate on the enlarged interval of width
+$U$ gives error $2U\sqrt{m'\log 2/r}+o(1)$. At fixed
+format $m'$ is bounded, so the error tends to zero.
+This also justifies the flag flats for the limiting
+calculation above, including the common refinements of two
+flags. In fact for each finite collection of temperatures
+one may realize each of the readings with the same passive
+factors and use the template rules at finite bottom.
+
+
+For later use, $m_x$ is monotone and supermodular on
+subgroups, and the increase on $D\subseteq E$ is at
+most $\log [E:D]/\log k$ in the normalized limit by
+the cold and hot bounds on the residue along $E/D$.
+For supermodularity apply \eqref{eq:combine} to two
+subgroups and let the time tend to infinity, using
+Lemma~\ref{lem:source} on their sum and intersection.
+These facts in particular apply to inverse images under
+the presentations in the next section.

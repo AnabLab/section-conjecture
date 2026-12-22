@@ -1,0 +1,595 @@
+\sethead{Single-level logarithmic defects}
+\section{The tower over a number field}\label{sec:metrotower}
+
+Let $K$ be a number field and $X/K$ a smooth proper geometrically
+connected curve of genus $g\ge2$. Let $\Delta_X$ be its geometric
+fundamental group. We will use only a single tower, with
+$M=1$ in the notation of Sections~\ref{sec:geonorm}--\ref{sec:metrorank}.
+Let $s_p$ be a splitting of the geometrically pro-$p$
+abelian quotient of $\pi_1(X)$, up to conjugation by the
+geometric quotient. It chooses covers $C_n$ with geometric
+deck group $J_X[p^n]$. Namely, modulo $p^n$ retain the
+subgroup over the image of the splitting.
+
+Assume at finite places outside a fixed finite set of residue
+characteristics $S_0$ that $s_p$ is the pro-$p$ abelian
+section of a local point. At each such place $C_n$ identifies
+with the pullback of $[p^n]$ by the Abel map based at that
+point. Indeed the splitting gives a rational lift above it.
+The unique pointed geometric isomorphism of the covers thus
+descends. These descriptions are compatible over all levels.
+
+A prime $p$ for this section of the paper will have the following
+properties.
+\begin{itemize}
+\item $p>2g$, $p\notin S_0$ and $p$ splits completely in $K$.
+\item $X$ has good reduction and the Jacobian has positive
+$p$-rank in reduction at every $v\mid p$.
+\end{itemize}
+Such primes contain a set of positive density. Choose an
+auxiliary prime $l\nmid 2g$ and use Chebotarev to require complete
+splitting in a Galois extension over $\Q$ containing $K$ and
+defining $J_X[l]$. At a place over a large such $p$ of good
+reduction, Frobenius has trace congruent to $2g$ modulo $l$
+and absolute value at most $2g\sqrt p<p$ by the Weil bounds.
+In particular it is nonzero modulo $p$. If the $p$-rank were
+zero, the characteristic polynomial of Frobenius would have
+no nonzero root modulo $p$. Indeed any such root is a root of
+unity and the point count of the Jacobian over a suitable
+residue extension would be divisible by $p$ by the Frobenius
+determinant formula. This proves the assertion.
+
+Write
+\[
+             J_n=J_{C_n},\qquad T=T_p J_X,\qquad T_n=T/p^nT.
+\]
+Fix any finite $G_K$-stable collection $\mathcal H$ of
+nonzero closed submodules of $T$. Add $T$ itself to this
+collection. At level $n\ge1$ retain the characters of $T_n$
+of exact order $p^n$ whose pullbacks to $T$ are nontrivial on
+\emph{each} member of $\mathcal H$. Define $F_n$ to be the
+corresponding factor of $J_n$. It is defined over $K$ up to
+isogeny. The set is stable under $G_K$ and unit powers, so
+the sum of the character idempotents is rational and the
+resulting endomorphism up to isogeny descends. We allow
+$F_n=0$ at small levels.
+
+For an abelian variety $B/K$ put
+\[
+ \delta_p(B/K)=[K:\Q]\dim B-
+       \dim_{\Qp}\im\left(B(K)\otimes\Qp
+                   \xrightarrow{(\log_v)_{v\mid p}}
+                       \prod_{v\mid p}\Lie B(K_v)\right).
+\]
+This is isogeny invariant, nonnegative and additive in products.
+
+\begin{thm}[Growth at every new level]\label{thm:metrotower}
+Take any $p,s_p,\mathcal H$ as above, fix $v\mid p$, and
+write $f$ for the $p$-rank of the reduction at $v$. Then
+\[
+               \lim_{n\to\infty}p^{-fn}\delta_p(F_n/K)=+\infty .
+\]
+In particular, the defect is positive at every sufficiently
+large new level. The threshold may depend on the fixed data.
+\end{thm}
+
+We construct global integral classes by approximation on
+regular quotients and use a local pairing to detect them.
+The local projection of Section~\ref{sec:splitlocal} need
+only be defined at $v$. The global character and conductor
+conditions will be imposed on the inputs to the affine
+action, before making this local projection.
+
+\subsection{Groups and coefficient modules}
+
+Let $S$ contain the infinite places, the bad places and the
+places over $p$ and $S_0$. Write $G_{K,S}$ for the quotient of
+$G_K$ unramified outside $S$. Replace $\Delta_X$ by the quotient
+$\Delta$ given by its maximal pro-$p$ quotient.
+
+The extension of $G_K$ with kernel $\Delta$ descends to an
+extension $\Pi$ of $G_{K,S}$ with that kernel. Here are details.
+A geometric pro-$p$ surface group of genus at least two has
+trivial center. Otherwise a nontrivial central element survives
+in a finite quotient, acting trivially on the rational first
+homology of the open kernel. But this homology contains the
+regular representation. Indeed the kernel is the geometric
+pro-$p$ group of the corresponding cover, by intersecting
+conjugates of further normal subgroups of $p$-power index.
+The regular representation occurs by lifting a surface
+cellulation and using that the homology in degrees zero and
+two is trivial as a representation. By conjugation the desired extension is the pullback of
+$\operatorname{Aut}\Delta\to\operatorname{Out}\Delta$.
+These are profinite groups since $\Delta$ is topologically
+finitely generated. Outside $S$ this outer action is unramified
+by prime-to-residue-characteristic specialization
+\cite[Exp.~X]{sga}. In fact the prescribed local point extends
+to the good model and its inertia acts trivially on $\Delta$.
+Consequently $s_p$ on the retained abelian quotient kills inertia
+in the descended group. We have surjections
+\[
+  \Pi\longrightarrow T\rtimes G_{K,S}
+       \longrightarrow \Gamma=T\rtimes G ,
+                  \qquad G=\im(G_K\to\operatorname{Aut} T),
+\]
+using the splitting for the first map. Put $\Pi_v$ for the
+pullback of $\Pi$ to $G_{K_v}$ at a fixed $v\mid p$. Its image
+in $\Gamma$ is $\Gamma_v=T\rtimes G_v$ with $G_v$ the local
+linear image.
+
+Put
+\[
+   \Lambda=\Zp[[\Gamma]],\qquad\Lambda_v=\Zp[[\Gamma_v]],\qquad
+   \cC=H^2(\Pi,\Lambda(1)).
+\]
+The group ring has left translation action. Its right
+multiplications act on cohomology. Use continuous cochains
+for compact coefficients. All the systems of finite coefficients
+in the computations have finite cohomology at each level, hence
+zero derived inverse-limit term.
+
+\subsection{Specialization and localization}
+
+Send a group element in $\Lambda$ to the basis vector at
+its translate of $0$ in $\Zp[T_n]$, using the affine action.
+This gives the permutation module of the cover $C_n$.
+The geometric cohomology in degrees $0,1,2$ with these
+coefficients twisted by $(1)$ is
+\begin{equation}\label{eq:metrogeo}
+      \Zp(1),\qquad T_pJ_n,\qquad \Zp .
+\end{equation}
+Here we use Shapiro on the geometric group and Kummer theory
+on the curve. The geometric subgroup fixing the distinguished
+origin is the pro-$p$ group of $C_n$, by the same cofinality
+of normal covers. Its cohomology for finite $p$-power coefficients
+computes the corresponding \'etale cohomology. Indeed positive
+degree classes with constant coefficients die on further
+$p$-covers, by the torsor description in degree one and the
+degree formula in degree two. Use the covering spectral sequence
+and curve duality \cite{milneEt}. Taking inverse limits gives
+\eqref{eq:metrogeo}, compatible with the deck action up to
+inversion. The induced arithmetic
+action is that of the pointed cover. In degree one the pairing
+from cup product with the permutation dot product agrees with
+the Weil pairing up to sign, by Shapiro and trace.
+
+For any $c\in\cC$ its specialization after a right difference
+$c\cdot(\delta_a-1)$, $a\in T$, has geometric degree zero.
+Indeed on the last term of \eqref{eq:metrogeo} pushforward to
+level zero is an isomorphism, by geometric trace, and at level
+zero the difference vanishes. Right translates of this difference
+also have the property. We can thus take their canonical
+Hochschild--Serre edge classes
+\begin{equation}\label{eq:metroclasses}
+                   c_n\in H^1(G_{K,S},T_pJ_n).
+\end{equation}
+On the kernel of geometric degree the edge map is onto the
+middle term. There is no incoming differential to bidegree
+$(1,1)$, and the only possible outgoing target in degree
+three of $G_{K,S}$ vanishes for odd $p$ by cohomological
+dimension and finiteness \cite{nsw}. The classes are compatible
+by Jacobian norm since the permutation pushforward on geometric
+degree one is precisely the Kummer norm.
+
+The same local calculation applies to $Z_n$ of
+Section~\ref{sec:splitlocal}, with the local permutation
+module $\Zp[T_{b,n}]$ for $\Pi_v$. The coefficient map
+$\pi_{n,*}$ corresponds to norm on the geometric middle
+group by trace in Shapiro. On the two outside groups
+the geometric deck action is trivial. As a consequence,
+a local degree-two class with coefficients supported in
+the $E$-summand rationally has geometric degree zero
+integrally, since the geometric top group has no torsion.
+We will take its integral edge class.
+
+\subsection{Approximation over the completed group ring}
+We give the algebra needed for regular quotients. This step uses
+only the standard structure of uniform pro-$p$ groups and their
+completed group rings \cite{ardakov}. In particular no vanishing
+conjecture for a global Iwasawa module is required.
+
+\begin{lem}\label{lem:approx}
+Let $\mathcal{G}$ be a profinite group with a continuous map into
+a compact $p$-adic Lie group $\Gamma$. Suppose that on every open
+subgroup of $\mathcal{G}$, finite $p$-primary coefficient modules
+have finite cohomology, zero above a fixed bound. Let $P$ be an
+open normal uniform pro-$p$ subgroup of $\Gamma$,
+$P_j=P^{p^j}$, $d_j=[\Gamma:P_j]$. For a fixed
+finite free $\Zp$-module $V$ with continuous
+$\mathcal G$-action, the image of
+\[
+ H^i(\mathcal{G},\Zp[[\Gamma]]\otimes V)\longrightarrow
+             H^i(\mathcal{G},\Qp[\Gamma/P_j]\otimes V)
+\]
+has rational span of codimension $o(d_j)$ as $j\to\infty$.
+
+\end{lem}
+
+\begin{proof}
+By Shapiro pass to the preimage of $P$ in $\mathcal{G}$.
+There are finitely many pieces indexed by the orbits on $\Gamma/P$.
+Indeed over each orbit the coefficient module is induced from
+the module on the fibre over one point. Identifying that fibre
+with $P$ by right translation gives the left action through $P$.
+This works also at every finite level and for a map with proper
+image, keeping $V$ with its restricted action throughout. It suffices to treat one piece. Write $R=\Zp[[P]]$ with
+maximal ideal $\mathfrak m$, $R_j=\Zp[P/P_j]$, and write $U$
+for the group now acting.
+
+The cochains of $U$ with coefficients $R\otimes V$ are a complex of
+$\mathfrak m$-adically completed free right $R$-modules.
+Choose also a fixed basis of $V$. On the domain $U^i$ of a cochain lift a basis of the
+locally constant $\Fp$-valued functions to locally constant
+$\Zp$-valued functions. These form a basis in the completed
+sense. Modulo each power of $\mathfrak m$ one uses only finite
+linear combinations, by induction through the finite vector
+spaces $\mathfrak m^b/\mathfrak m^{b+1}$. Passage to the limit
+gives the continuous functions, with coefficients tending to
+zero on the basis. The differential is continuous and right
+linear. The same construction using the images of $\mathfrak m$
+on $R_j$ computes cochains with $R_j\otimes V$ by completed change of
+scalars. That topology is the $p$-adic topology since the
+augmentation ideal of the finite $p$-group algebra modulo $p$
+is nilpotent.
+
+Here the complex admits a bounded finite free replacement that
+works also after these changes of scalars. Modulo $\mathfrak m$
+choose a basis in each degree consisting of boundaries, lifts of
+a cohomology basis and preimages of a basis of the next
+boundaries. Lift the latter two lists to the cochains and take
+as lifts of the boundaries the actual differentials of the
+chosen preimages. The resulting lists are completed bases by
+the same successive-layer argument. The completed subcomplex
+spanned by the preimages and their differentials has an explicit
+contraction sending each of those differentials to its preimage
+and the preimages to zero. The quotient is a bounded complex of
+finite free modules by the hypotheses on mod $p$ cohomology.
+The degreewise splittings and the contraction survive completed
+change of scalars. This proves the asserted replacement compatibly
+with all specialization maps. Finally rationalization computes
+cochains with $\Qp[P/P_j]\otimes V$ since continuous maps from a compact
+set have bounded image.
+
+The ring $R$ is a left and right Noetherian domain with Ore
+division ring $D$. For each nonzero $b\in R$ multiplication by
+$b$ on $R_j[1/p]$ has rank $(1-o(1))[P:P_j]$. Divide out its
+maximal $p$-power and reduce modulo $p$. In $\Fp[[P]]$ the
+associated graded ring for the augmentation ideal is polynomial
+in $u=\dim P$ variables represented by the ordered uniform
+generators minus one. In the finite quotient the corresponding
+graded ring is the truncated polynomial ring with the $p^j$-th
+powers of these variables zero. There is a surjection from this
+truncated ring by the generator relations, and the dimensions
+agree since $[P:P_j]=p^{ju}$. If the initial form of $\bar b$
+has degree $t$, multiplication by it is injective on the span
+of the monomials with all exponents $<p^j-t$. No term of the
+product is lost to truncation there. This proves the rank bound
+first on associated graded spaces, then modulo $p$, then over
+$\Qp$. A fixed matrix over $R$ therefore has finite ranks divided
+by $[P:P_j]$ tending to its $D$-rank. Indeed row and column
+elimination using common left and right multiples over the Ore
+domain brings the matrix to diagonal form. The operations are
+permutations, additions and multiplications by nonzero elements,
+with finite rank change at most $o([P:P_j])$ per operation.
+
+In the bounded model choose integral cycles spanning cohomology
+over $D$, by clearing denominators on the right. Append their
+columns to the differential into degree $i$. Its $D$-rank is
+the dimension of the kernel of the next differential. By the
+two rank limits, the specialized boundaries and the new columns
+span the finite cycle space up to $o([P:P_j])$ dimensions when
+their group-ring multiples are included. These multiples are
+in the rational span of specializations from integral classes
+by the right module structure. Summing the fixed number of
+pieces proves the lemma.
+\end{proof}
+
+\subsection{A local pairing in the regular representation}
+
+Lemma~\ref{lem:approx} applies to $\Pi$ and $\Pi_v$. The
+geometric kernel in any open subgroup is a pro-$p$ surface
+group. On that group the preceding curve calculation
+works for trivial $\Fp$ coefficients and then for all
+finite $p$-primary coefficients by a composition series.
+Apply Hochschild--Serre and the finiteness
+and dimension bounds for the arithmetic quotient \cite{nsw}.
+
+Choose $P=p^u T\rtimes H$ with $u\ge1$ and $H$ an open
+normal uniform pro-$p$ subgroup of $G$ acting trivially modulo
+$p^{u+1}$. Such subgroups exist arbitrarily deep \cite{ardakov}.
+This $P$ is normal in $\Gamma$, finitely generated, torsion-free
+and powerful, hence uniform since $p$ is odd. We have
+\[
+              P_j=p^{u+j}T\rtimes H^{p^j}.
+\]
+Indeed $\sum_{i=0}^{p^j-1}h^i$ is divisible by $p^j$ for
+$h\equiv1\bmod p$ by the binomial expansion. Conversely powers
+in the two separate factors give the indicated subgroups.
+
+Set $n=u+j$. Let $L_j$ be the field fixed by the preimage of
+$H^{p^j}$ in $G_K$. Thus
+\begin{equation}\label{eq:index}
+           d_j=[\Gamma:P_j]=p^{2gn}[L_j:K].
+\end{equation}
+As a permutation coefficient system,
+$\Qp[\Gamma/P_j]$ is the product-set representation on
+$T_n\times\Gal(L_j/K)$, by the affine action on the first
+factor and the regular action on the second. In fact the
+stabilizer of $(0,1)$ is $P_j$. Consequently
+$\Qp[\Gamma/P_j](1)$ is the permutation module twisted by
+$(1)$ for $C_n$ together with this field extension.
+By Shapiro the rational cohomology in degree two is computed
+over $L_j$ with the twisted permutation coefficients of $C_n$.
+Locally it is the corresponding sum over all
+$w\mid v$ of the calculations over $L_{j,w}$. This follows by
+applying Shapiro to the field factor, or by the decomposition of
+$L_j\otimes_K K_v$.
+
+Use on this local group the cup pairing from the regular
+dot product, followed by the trace
+\[
+                      H^4(\Pi_v,\Qp(2))\simeq\Qp .
+\]
+Only bidegree $(2,2)$ occurs, with geometric trace followed by
+the local invariant. The trace exists also over $\Zp$. Under
+Shapiro the pairing is the sum of the local pairings, since
+multiplication of functions on a coset set followed by summation
+gives cup product followed by transfer, and traces commute with
+transfer. It is perfect. In fact in each summand the two outside
+graded pieces are one-dimensional and pair perfectly.
+The middle piece is $H^1(L_{j,w},V_p J_n)$ with its local
+Tate pairing. The canonical polarization identifies the
+dual. Moreover
+$H^0(L_{j,w},V_p J_n)=0$ by finiteness of local torsion, and
+$H^2(L_{j,w},V_p J_n)=0$ by duality. Thus the possible
+differentials affecting the outside pieces vanish, and perfection
+follows from the filtration.
+
+The global image in this local group has dimension at least
+\begin{equation}\label{eq:pt}
+              \dim(J_n)[L_j:K][K_v:\Qp],\qquad
+         \dim(J_n)= 1+(g-1)p^{2gn}.
+\end{equation}
+The dimension formula follows from Hurwitz. To prove the localization bound use the
+middle term over $L_j$, which the global degree-zero kernel
+surjects onto by the edge calculation. The image of
+$H^1(G_{L_j,S},V_pJ_n)$ in the product of the local first
+cohomology groups at places over $S$ is its own annihilator
+by Poitou--Tate duality and rational Weil self-duality
+\cite{nsw,milne}.
+
+For precision, the integral localization cokernel injects
+into the Pontryagin dual of $H^1(G_{L_j,S},J_n[p^\infty])$.
+After tensoring by $\Qp$ the latter dual is the linear dual of
+$H^1(G_{L_j,S},V_p J_n)$. Indeed the discrete group in question
+is the quotient of this vector space by a full lattice up to a
+finite group, by the coefficient sequence and finite generation
+of the integral second cohomology over $\Zp$. This finite
+generation follows also by the cochain proof in
+Lemma~\ref{lem:approx} with trivial $\Gamma$ and a finite
+free coefficient module. The map from the local terms
+is the sum of local pairings. Isotropy is reciprocity.
+An annihilator of the projection to $w\mid v$ now extends by
+zero to an annihilator of the full image. Thus the projection
+contains its own annihilator. The local Euler characteristic
+formula gives dimension $2\dim(J_n)[L_{j,w}:\Qp]$ at $w$,
+proving \eqref{eq:pt}.
+
+By \eqref{eq:index} this lower bound is a positive multiple
+of $d_j$. Apply Lemma~\ref{lem:approx} with $V=\Zp(1)$ both
+globally and locally, in the latter case still using the
+group ring of $\Gamma$. Since both codimension losses are
+$o(d_j)$, local perfection gives a global class $c\in\cC$ and
+a local class in $H^2(\Pi_v,\Lambda(1))$ with nonzero
+specialized pairing at some large $j$.
+
+We can require the local class to come from
+$H^2(\Pi_v,\Lambda_v(1))$, allowing a right translation on $c$.
+To prove this, take the clopen inverse image in $\Gamma$ of each
+$\Gamma_v$-orbit on $\Gamma/P_j$, with a representative
+$\gamma$ of that orbit. Choose a continuous representative for each
+left orbit of $\Gamma_v$ in this clopen set, all congruent to
+$\gamma$ modulo $P_j$. Such a section is obtained successively
+on the finite partitions by deeper $P_i$. At each refinement
+left multiplication by $\Gamma_v$ allows the representative
+to reduce to the one already chosen. Passing to the limit gives
+the desired section. Writing the elements as $h t$ for these
+representatives $t$ gives a continuous $\Gamma_v$-equivariant
+map $h t\mapsto h$ to $\Gamma_v$. Restrict the measure to this
+clopen set and push it forward. At level $j$ the original
+component is recovered by right translation by $\gamma$. Applying
+the construction to the cochains expresses the local specialization
+as a sum of specializations of classes with coefficients
+$\Lambda_v(1)$ followed by right translations. At least one
+term pairs nontrivially. Transfer its right translation to the
+inverse right translation of the global class by invariance of the
+dot product. We have therefore found
+\begin{equation}\label{eq:pair}
+ d\in H^2(\Pi_v,\Lambda_v(1)),\qquad c\in H^2(\Pi,\Lambda(1))
+\end{equation}
+with nonzero regular pairing at the chosen level.
+
+\subsection{Passing to the affine permutation modules}
+Pair $d$ and the restriction of $c$ in \eqref{eq:pair} using
+the rule
+\[
+       (\delta_\alpha,\delta_\beta)\longmapsto
+                       \delta_{\alpha^{-1}\beta}
+          \qquad(\alpha\in\Gamma_v,\ \beta\in\Gamma).
+\]
+This is invariant under simultaneous left translations. The
+target has trivial action apart from twist $(2)$. Take cup
+product and trace in each coordinate at finite group-ring
+levels. Their compatibility gives an integral measure
+$\mu\in\Lambda$. Its coefficient at the identity at the level
+of \eqref{eq:pair} is the nonzero regular pairing.
+
+For each $H\in\mathcal H$ choose a nonzero $a_H\in H$.
+Put
+\begin{equation}\label{eq:diffprod}
+  R_{\mathcal H}=\prod_{H\in\mathcal H}(\delta_{a_H}-1),
+  \qquad c'=c\cdot R_{\mathcal H},\qquad
+  \mu'=\mu\cdot R_{\mathcal H}.
+\end{equation}
+All the factors commute in the translation subgroup.
+In particular $\mu'\ne0$. To see this for a single
+factor, suppose a nonzero integral measure $\nu$ satisfies
+$\nu\cdot(\delta_a-1)=0$ with $a\ne0$. Then $\nu$ is invariant under right translation by the
+infinite procyclic group generated by $a$. At a fixed finite
+level each fibre over a group element in any deeper regular
+quotient is partitioned into orbits of the subgroup of
+translations trivial at the fixed level. The orbit lengths
+grow without bound in powers of $p$, making every mass at the
+fixed level divisible by every power of $p$, contrary to
+$\nu\ne0$. Apply this successively to all factors.
+
+For a standard basis vector $x$ of $\Qp[T_n]$ the map
+$\delta_\beta\mapsto\rho_n(\beta)x$ specializes $c'$ to the
+permutation specialization at $n$ of a right translate of $c'$.
+Denote the integral edge of this specialization by $c_{n,x}$
+and extend linearly to $x\in M_n=\Zp[T_n]$.
+
+\subsection{The local Kummer condition at a single level}
+
+Take $x\in M_n^{\rm new}=\ker(M_n\to M_{n-1})$ as in
+Section~\ref{sec:metrorank}. The class $c_{n,x}$ viewed in
+$H^1(K,V_pJ_n)$ is in the summand $H^1(K,V_pF_n)$.
+Indeed the coefficient specialization at $x$ after right
+multiplication by $R_{\mathcal H}$ takes $\delta_\beta$ to
+\[
+                 \rho_n(\beta)\rho_n(R_{\mathcal H})x .
+\]
+The input $x$ has no components of order less than $p^n$,
+by pushforward. Every character trivial on any $H\in\mathcal H$
+is killed by the corresponding difference in $R_{\mathcal H}$.
+The surviving list is stable under $\Gamma$. Thus the whole
+coefficient map takes values in that rational summand and
+the same holds on the edge by functoriality. In identifying
+characters under Shapiro one may have to invert them,
+which leaves these conditions unchanged.
+
+\begin{lem}\label{lem:kcost}
+The submodule $N_n\subset M_n^{\rm new}$ of those $x$ for
+which $\loc_v c_{n,x}$ is in the integral Kummer image of
+$J_n(K_v)^\wedge_p$ is saturated in $M_n$. Its codimension
+in $M_n^{\rm new}$ is at most $\delta_p(F_n/K)$.
+\end{lem}
+\begin{proof}
+The integral Kummer image is saturated, since its quotient
+in $H^1(K_v,T_pJ_n)$ embeds in $T_pH^1(K_v,J_n)$ by the
+Kummer sequences and is torsion-free. Also $M_n^{\rm new}$ is
+saturated. Thus we can estimate codimension rationally.
+
+Take $F=F_n$. For a class in
+$H^1(K,V_p F)$ consider its local images above $p$
+modulo the product of the local Kummer subspaces. By local
+duality this quotient pairs perfectly with the product
+of the local Kummer subspaces for $F^\vee$. The global
+images annihilate the global Kummer classes of $F^\vee(K)$
+by reciprocity. Indeed the latter have zero rational
+localization at finite places away from $p$, since the
+local pro-$p$ completion is finite, and infinite places
+have zero rational first cohomology. The dimension of
+the annihilator is $\delta_p(F^\vee/K)$ by the local logarithm.
+It equals $\delta_p(F_n/K)$ by polarization and additivity.
+The assertion follows by projecting to $v$ and using
+the preceding coefficient calculation and functoriality
+of Kummer under the inclusion up to isogeny in $J_n$.
+\end{proof}
+
+\subsection{Local projection of the integral pairing}
+
+Take $k=K_v$. Use $L,U,W$ given at this place by
+Section~\ref{sec:splitlocal}. Apply Proposition~\ref{prop:splitrank}
+to $\mu'$ of \eqref{eq:diffprod} and put $h_0=\ord_p\mu'$.
+This gives $b_0$. Fix any $b\ge b_0$ and hence all the
+covers $Z_n$ and quotients $T_{b,n}$ of
+Section~\ref{sec:splitlocal}. Write $c=\rank L=2g-f$
+in exponents. At every $n>b$ we have the
+integral map
+\[
+      L_n=p^{-h_0}\tau_n\pi_{n,*}\rho_n(\mu'):M_n\to R_n
+\]
+of rank at least $c_0 p^{cb+fn}$ modulo $p$ on $M_n^{\rm new}$,
+for some $c_0>0$ independent of $b,n$.
+
+\begin{lem}\label{lem:splitfactor}
+There is a $\Zp$-linear map
+$\lambda_n:H^1(k,T_pJ'_n)\to R_n$ such that for $x\in M_n$
+\begin{equation}\label{eq:splitfactor}
+ \lambda_n(\pi_{n,*}\loc_v c_{n,x})=p^{h_0} L_n(x),
+ \qquad
+ \lambda_n\circ(i_n a_n)_*=p^f\lambda_n .
+\end{equation}
+\end{lem}
+\begin{proof}
+Test by an arbitrary $\Zp$-linear form on the free module
+$R_n$. Its composite with $\tau_n$ is dot product with an
+integral vector $y\in\Zp[T_{b,n}]$ satisfying $Ey=y$
+rationally, by self-adjointness. Specialize the local class
+$d$ of \eqref{eq:pair} by $\delta_\alpha\mapsto\rho_{b,n}(\alpha)y$,
+where $\rho_{b,n}$ is the affine action of $\Gamma_v$ on
+the quotient. This is well defined since $L$ and $W$ are
+locally stable. The specialization remains in the $E$-part
+rationally. As noted above its geometric degree is zero
+integrally. Take its edge class and pair with
+$H^1(k,T_pJ'_n)$ by local cup product using the geometric
+pairing, with the sign from the product of the two
+degree-two classes. This functional is integral. It
+depends linearly on the chosen form, giving $\lambda_n$
+by double duality over $\Zp$.
+
+Both degree-two classes have zero geometric degree, so their
+cup product in degree four uses only the middle edges.
+Indeed they are in arithmetic filtration one, and filtration
+three vanishes. Pairing the coefficient specializations in
+this product uses the identity
+\[
+ \big(\rho_{b,n}(\alpha)y,\,\pi_{n,*}\rho_n(\beta)x\big)
+          = \big(y,\pi_{n,*}\rho_n(\alpha^{-1}\beta)x\big)
+              \qquad(\alpha\in\Gamma_v,\ \beta\in\Gamma).
+\]
+Only $\alpha$ acts on the quotient here. By the definition
+of the measure $\mu'$ this gives the first equality of
+\eqref{eq:splitfactor}. The second follows rationally since
+$Ey=y$ and $E$ is self-adjoint, and integrally since $R_n$
+has no torsion.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:metrotower}]
+Use Theorem~\ref{thm:splitnorm} at
+$s=h_0+f+2$ with the fixed $b$ just chosen. For $x\in N_n$
+let $P\in J_n(k)^\wedge_p$ represent $\loc_v c_{n,x}$ under
+the Kummer map. Then \eqref{eq:splitfactor} gives
+\[
+         p^{h_0+f} L_n(x)=
+               \lambda_n\big(\kappa_{J'_n}
+                                (i_n a_n\pi_{n,*}P)\big).
+\]
+On $B_n(k)^\wedge_p$ the map
+$\lambda_n\kappa_{J'_n} i_n$ kills torsion and so factors
+through the logarithm lattice $\log_{B_n}B_n(k)$.
+Consequently the right side belongs to
+$A_n+p^{h_0+f+1}R_n$, where $A_n$ is the image of
+$V_n\cap\log_{B_n}B_n(k)$ under this factored map. Its
+rank is $O((1+n)p^{(f-1)n})$. Dividing shows
+\[
+        L_n(N_n)\subset (A_n[1/p]\cap R_n)+pR_n.
+\]
+In particular the rank modulo $p$ on $N_n$ is at most
+$O((1+n)p^{(f-1)n})$.
+
+By saturation in Lemma~\ref{lem:kcost}, reduction of $N_n$
+in $M_n^{\rm new}$ has codimension at most
+$\delta_p(F_n/K)$. Subtract its rank bound from the
+lower bound on the full new submodule to obtain
+\[
+       \delta_p(F_n/K)
+           \ \ge\ c_0 p^{cb+fn}-O_b((1+n)p^{(f-1)n}).
+\]
+The threshold for $n$ in the local norm estimate may
+depend on $b$. First fix $b$ and let $n$ tend to infinity.
+The lower limit of $p^{-fn}\delta_p(F_n/K)$ is at least
+$c_0p^{cb}$. Now let $b$ grow. Since $c\ge1$, this proves
+the theorem.
+\end{proof}

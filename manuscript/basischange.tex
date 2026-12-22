@@ -1,0 +1,141 @@
+\subsection{Which changes of basis cancel}\label{sec:basischange}
+
+We give a more explicit verification of the simultaneous use
+of marked systems. It separates changes of bases, choices
+of sections of finite quotients and actual changes of the
+endpoint of the calculation. The last of these is the
+reason we keep the whole list of markings in the row argument.
+
+\begin{lem}\label{lem:camaps}
+Fix $k$ and a lift on $U'$. Use a single determination on
+the root of the cusp throughout a calculation.
+\begin{enumerate}
+\item Changing the frame at an intermediate vertex of a path
+has no effect on its transport, when every operation there is
+written in the new frame. Changing the initial and final frames
+acts on the two sides by the corresponding label permutations.
+These identities hold on the actual truncated matrices, at
+every cloud index.
+\item In the finite calculation of the successive residues, all
+choices of cyclic coordinates and lifts can be recorded as
+finite sets over the marking cover. Under a change of frames the
+calculation is equivariant if these choices are transported as
+well. For independent choices the geometric error bounds are
+uniform and use the same numbers of digits.
+\item For a specialization where the two endpoints on $U'$ agree
+on a common parameter disk at $p$, matching the frames over that
+disk matches the chosen cyclic data obtained by the same rule
+in the frames. The moving calculations agree before their final
+permutations. After them they differ on the active output by a
+single change of coordinates, independent of the matched internal
+frames.
+\end{enumerate}
+\end{lem}
+\begin{proof}
+For an oriented step $v\to v'$ let $B_v,B_{v'}$ be the
+permutation matrices for changes of frames on labels. We
+write $B_v$ also for its extension by the identity on external
+wires and modes. In flat coordinates the new rectangular
+frames used at $v$ and $v'$ are respectively
+\[
+                  F'_v B_v^{-1},\qquad B_{v'} F_{v'} .
+\]
+Both equalities are identities of germs since changes of
+level frames are locally constant. Every Taylor projection
+and every polynomial change of center in
+\Mref{7226-L7279}{the step formula} acts on the mode index.
+Hence the step matrix changes by
+\[
+                T_{v v'}\longmapsto B_{v'}T_{v v'}B_v^{-1}.
+\]
+At the auxiliary section the inserted permutation changes
+by conjugation with the matrix at that section, since the
+shear uses the arithmetic section written in that frame.
+Thus all intermediate changes cancel. The reversed loop
+uses the same initial frame. For forward and reverse matrices
+$A_\pm$ the two conjugations are therefore by the same
+matrix $B$. The doubled formula
+\[
+ \begin{pmatrix}1&A_+\\0&1\end{pmatrix}
+ \begin{pmatrix}1&0\\-A_-&1\end{pmatrix}
+ \begin{pmatrix}1&A_+\\0&1\end{pmatrix}
+ \begin{pmatrix}0&-1\\1&0\end{pmatrix}
+\]
+changes by conjugation with $\diag(B,B)$. This proves (1).
+The corresponding identity $U_b U_a^{-1}\mapsto
+B_b U_b U_a^{-1}B_a^{-1}$ for a scalar Taylor step follows
+when $U_b,U_a$ change by $B_b,B_a$ on the left. A common
+change on the right cancels as well.
+
+Here are details of the choices in (2). Write a sequence
+on the labels at one residue step as
+$0\to K\to X\xrightarrow{\pi}Q\to0$. A choice consists
+of an ordered cyclic decomposition of $Q$ with generators
+$e_i$ and lifts $\tilde e_i\in X$. The corresponding
+permutation of finite sets is
+\[
+ X\longrightarrow Q\times K,\qquad
+ x\longmapsto
+    \left(\pi x,\ x-\sum_i c_i\tilde e_i\right),
+ \qquad \pi x=\sum_i c_i e_i,\quad 0\le c_i<\ord(e_i).
+\]
+It commutes with every isomorphism of such sequences carrying
+the chosen data to the new data. These choices are finite
+and locally constant in a marked chart. At a restriction
+use the dual sequence so that the quotient is again on
+labels. Repeated use treats every stage of the presentation.
+Push a change of arithmetic coordinates through this
+permutation using the induced changes on $Q,K$. It passes
+through the placement of a factor into fresh slots by using
+the same change on each of its copies. It fixes a uniform
+anchor on any such register and acts isometrically on
+geodesics. These facts and (1) give equivariance of the
+whole construction by induction. Passive factors can be
+carried with their own identifications in this calculation.
+
+There is no requirement that the choices made by a rule
+in arbitrary frames be related in this way. For the
+estimate in the geometric frame pull back the \emph{chosen}
+cyclic data under the isomorphism of sequences. They still
+give least nonnegative coefficients in those cyclic
+coordinates. The two subtraction laws differ by at most
+one borrow per generator as in Section~\ref{sec:borrow7},
+regardless of the lifts. No norm of a matrix of lifts enters
+this estimate. The generator counts are bounded by those
+of the original label groups at the fixed rank. For the
+temperatures one can use invariant factors in fixed order.
+This proves (2).
+
+For (3), on a split neighborhood at a receiver all the
+central maps, subobjects, quotient maps and arithmetic sections
+are locally constant on the marked fibers. The two matching
+frames give equal matrices for them. In particular, one
+can order the finite coordinate sets by fixed standard
+representatives and take the first admissible cyclic data
+in this order. These data and all subsequent permutations
+before the final change then agree. Equality for the step
+matrices holds because the functions $F,F'$ on the
+chosen lifts agree as germs in the line parameter as well.
+The line parameter is differentiated with $U'$ and the
+sampling coordinate fixed. It is irrelevant that the two
+maps into $U'$ can have different derivatives.
+
+For the last assertion, write $b,a$ for the two target
+identifications of the same finite active label set and $g$
+for its internal frame. The final changes are $bg^{-1}$
+and $ag^{-1}$. Their ratio is $ab^{-1}$, on each factor
+including those used only for later subquotients. All
+identifications are constant on the split disk. In
+particular this cancellation commutes with the Fourier
+transformation in the sampling coordinate and with
+restricting to any one window.
+\end{proof}
+
+In (1) the loop identity at fixed level is purely algebraic.
+In (2) the uniform error under independent choices is an
+estimate at infinity. In (3) we use identical choices at
+the same point of the marking family. The proof gives no
+reason for a scalar function of the internal rows to be
+unchanged by reapplying the choice rule in an unrelated
+frame. The average in Lemma~\ref{lem:fixed5} is over the
+whole fiber for precisely this reason.

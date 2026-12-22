@@ -1,0 +1,344 @@
+\section{Row tests and the negative term}\label{sec:row5}
+
+We prove the row comparisons needed for the operands
+just described. The same calculation works for
+each of the five flag readings. The local metric uses the
+relative laws
+\[
+ F_{XY}(q)=v(X\vee Y[-q])-v(X)=\mathbf E(\xi_{XY}-q)_+,
+ \qquad d_{\rm raw}(X,Y)^2=2\int_0^\infty
+                      (F_{XY}(q)+F_{YX}(q))\,\dd q .
+\]
+Here $v$ is normalized log volume in the cloud limit.
+Before taking that limit use $v_\beta(T)$ for the normalized
+hub limit at fixed cloud index. For an output on the kernel
+of equations, subtract the total volume of the equations from
+that of the equations stacked with the output, then divide by
+the output dimension. All statements use the hub limit before
+the cloud limit, as in
+\Sref{4430-L4497}{the two-place construction}.
+
+\subsection{Compiling finite expressions}\label{sec:compile5}
+
+For any comparison fix one marking $\gamma$
+of the moving system and one window $i$. Use the joint
+array $\mathcal A_{e,\gamma}$ with the scalar lines
+in their initial preparation and $L_e=D_eJ_e b_{e,\gamma}$
+as last gate. For the other operand repeat the reference
+on all frequencies. Read the successive restrictions on
+a flag in descending order, using the product of the
+corresponding templates with the converting permutation
+on the present only.
+
+Hold back the last gates on each operand and retain their
+actions by identities on any unused slots. The following
+uniform finite approximation is useful.
+
+\begin{lem}\label{lem:compile5}
+For fixed accuracy $\zeta>0$, one may use finite expressions
+in joins, meets and shifts of gated copies of a single product
+$G_{\rm b}$ of identity wires. Before last gates these expressions
+are within $\zeta$ in signal distance on the \emph{full} operands
+at both places. They lie between $G_{\rm b}[\pm C_2R_*]$ for a
+fixed $C_2$, and have bounded format, with
+$\lambda^2\log\dim(G_{\rm b})=O(r_*)$ and temperatures $O(k)$.
+The whole frequency register may be left at the origin
+in $G_{\rm b}$. For the specialized tests the finite expression
+before last gates is the same instruction on the entire family
+of Section~\ref{sec:mark5}. The approximation assertions apply
+on the good evaluations of Section~\ref{sec:choose5}.
+\end{lem}
+
+\begin{proof}
+The precise input to \Sref{7025-L7162}{the common wire
+construction} is a geodesic expression with leaves gated
+products of templates. In the current application the leaf
+gates on full arrays are Fourier conjugates of the sampled
+operators for a single marking. They have bounded
+scaled log norms, as do their inverses. This uses
+\eqref{eq:biggate5} and the good evaluations below. A common
+factor can be pulled through a geodesic because tensoring
+is an isometry in each argument separately. Thus the full
+products are geodesic expressions of the
+required form. The bound on the number of leaves refers to
+the tree of block operators, irrespective of the number of
+samples or the choice of marking.
+
+For clarity, do the template doublings with the four lines
+of \Sref{7033-L7070}{the midpoint construction} on just the
+active temperature registers. Increase the number of unused
+origin digits to equalize the ancillary counts. Concatenate
+the temperature lists, padding by the missing list at each
+endpoint, and subdivide at the common breakpoints. This
+adds boundedly many temperatures. Remove the extra centered
+factors to within the prescribed accuracy by the placement
+means of the preceding section. This leaves one common initial
+product with permutations absorbed in the gates. Origin
+registers can be appended at the end of the construction.
+For the two operands one can identify equally sized outputs
+by a permutation included among the last gates. In the case
+of a fixed reference take the same auxiliary register sizes
+as its moving partner. In particular no register for the
+set of markings has been introduced.
+The temperature padding can multiply the initial
+log dimension by a fixed constant. The extra log
+dimensions from the mode and frequency registers
+are $o(\ck)$ at fixed $k,n$. The identifications of
+outputs extend independently of frequency, so that
+past, present and future keep the same indices.
+
+For a gate $V$ compare along $G_{\rm b},O,VO,VG_{\rm b}$.
+The wire laws control the outer links by Gaussian tails.
+The middle relative law is bounded in signal units by the
+scaled log norm bounds. The increment triangle inequality,
+integrated at a fixed fraction of the threshold on each
+link, gives uniformly vanishing quadratic tails. Clip each
+leaf to the stated order interval. Replace the geodesic at
+fraction $u$ between two clipped endpoints by
+\[
+             \bigvee_x\big(X[ux]\wedge Y[-(1-u)x]\big)
+\]
+on a sufficiently fine fixed mesh in signal units with raw
+range $[-2C_2R_*,2C_2R_*]$. The two-chain formula gives error
+at most the mesh spacing, since $\min(ux,\xi-(1-u)x)$ has
+maximum $u\xi$ at $x=\xi$. Clip back after each operation.
+Clipping is nonexpansive. The finitely many errors can be made
+to sum to at most $\zeta$. These steps use identical instructions
+on each branch of the moving family. The stationary Tate
+blocks use only the deep cusp data.
+\end{proof}
+
+Write $\mathsf X_e=\mathcal A_{e,\gamma}$, keeping the
+internal coordinates until $L_e$ is applied.
+The actual operand for the readings is
+\[
+          Z_{e,\gamma,i}=I_i(L_e\mathsf X_e)=L_e I_i\mathsf X_e
+\]
+before any permutation on the present. At both places this
+uses just the commutation in Lemma~\ref{lem:inter5}. In a
+reading test the other operand is a repeated reference.
+By \eqref{eq:ms5} the mean square approximation error
+on the windows is at most $\zeta^2$. This persists on
+averaging over markings. The last gates preserve distance.
+The repeated baseline on a present window is still its
+baseline with the smaller origin frequency register. Hence
+each approximate window is in the projected order interval.
+The relative laws after last gates have uniformly vanishing
+quadratic tails for fixed approximation. This follows by the
+same chain estimate with the bounded clipped links inserted
+before and after the gates. It suffices to use both directions
+of increments on a compact interval, then a finite mesh there
+by the unit Lipschitz bound, and finally the tail estimate.
+The tolerances can be chosen for any fixed desired accuracy
+of the resulting distances.
+
+\subsection{A full row with a positive sign and one with a negative sign}
+
+Here is the signed identity used on the compiled expressions.
+Put $P_0=P$, the number of windows. Denote by $A_1,A_2$
+the full approximating expressions with their last gates restored,
+put $\widetilde A_2=A_2[-q]$ and let $B_i$ be their upper
+bounds from Lemma~\ref{lem:compile5} acted on by the same
+last gates. Let $\Pi_l$ denote the present projection for
+operand $l$ and $\Pi_{l,>}$ its future projection.
+Both operands use window $i$.
+Use independent variables for the fill
+\[
+  E=\Pi_{1,>}B_1\oplus(\Pi_2+\Pi_{2,>})B_2[-q].
+\]
+With $Q$ a permutation from second present to first, form
+\[
+  U_0=(A_1\oplus\widetilde A_2)+E,\qquad
+  U_Q=\begin{pmatrix}1&Q\Pi_2\\0&1\end{pmatrix}
+                  (A_1\oplus\widetilde A_2)+E.
+\]
+Then with $I_1,I_2$ denoting the two chosen subquotients,
+\begin{equation}\label{eq:sign5}
+ F_{I_1 A_1,Q I_2 A_2}(q)=2P_0\big(v(U_Q)-v(U_0)\big).
+\end{equation}
+Indeed the joint past is unchanged. After setting that past
+to zero the first present gains the shifted second by addition.
+After also setting the first present to zero, the remaining
+coordinates equal precisely the bounds in $E$. One containment
+uses the split upper bounds. The other uses the independent
+fills with zero on both original operands. Thus only the
+fraction $1/(2P_0)$ changes in the flag of outputs.
+
+More explicitly write $E_l$ for
+the equations of the $l$-th operand and $S_l$ for its output,
+with the threshold shift included on the second one. Include
+the two fill inputs on fresh copies of the baseline. With
+$F_1,F_2$ their projected outputs the row system for the
+positive term is
+\[
+   (E_1,E_2,\ S_1+Q\Pi_2 S_2+F_1,\ S_2+F_2).
+\]
+For the negative term omit $Q\Pi_2 S_2$. In particular the
+coefficient $2P_0$ in \eqref{eq:sign5} is the full output
+dimension divided by one present dimension. Temporary padding
+in Lemma~\ref{lem:compile5} multiplies both by the same factor.
+The formula uses additivity for flags of subquotients in the
+cloud limit for fixed $k,n$. The equation and stacked
+dimensions have bounded ratios in that limit. We do not
+interchange this additivity with a limit in the number of
+windows.
+
+\input{flagpivot.tex}
+
+\input{fulltracebody.tex}
+
+\subsection{The internal volume on a fixed base}
+The test on $H$ is the sole arc test. Its partition is different from the
+common tests. For its internal comparison
+make a new matched row with the very same scalar program,
+temperature groups, fill dimensions, scores and approximation
+mesh. Use the same angular parameters and auxiliary seed
+preparations. Once the last gates have been removed, the only
+variable expression that needs to be replaced in that row
+is the moving point. The permutation implementing the selected
+partition was placed last, so even the reference side of the
+row requires no matching of partitions here. The changes of
+marking used before that permutation are treated in the next
+lemma.
+
+
+On a marked chart write $T_{\gamma,i}(q')$ for the
+scored tensor $T_-$ given by \eqref{eq:actionmatrix},
+where $q'$ is a lift in $W^0$ of $x\in A^0$ with
+$b(x)<L$ at infinity. Omit unused indices.
+Every occurrence of the moving endpoint in either
+operand uses this same
+$q'$ with the same $\gamma$. At finite cloud index put
+\[
+ f_{\gamma,i}(q')=v_\lambda(T_{\gamma,i}(q'))/R_*,
+ \qquad f(x)=\mathbf E_{q'\mid x}\,
+            \mathbf E_{\gamma,i} f_{\gamma,i}(q').
+\]
+Hold every private angle, the local functional and all
+parameters except the moving point fixed. The inner mean
+takes all the markings over $q'$ and all windows. The
+outer mean takes all lifts to the fixed spread. This is
+exactly the uniform law on $\mathcal I_e$ at the respective
+evaluations.
+
+At fixed $k$ use one presentation for all choices of
+$\varpi$. We verify that $f$ itself is common to all
+these choices. The initial scalar lines depend only on
+the degrees of the blocks and the numbers of variables,
+with fixed offsets and markers. All choices in the
+generating family, stationary seeds, grid, mesh,
+reference registers, scores, pivot columns and projections
+are shared. The list $I_D$ enters the scalar transports
+after preparation of the starting lines, with fixed
+number of members. All placements of the reading
+subgroups are final permutations and their indices
+are independent of the evaluation. The only endpoint
+dependence remaining after the pivot reduction is
+$q'$ itself. This holds at each finite approximation.
+
+\begin{lem}\label{lem:fixed5}
+The function $f$ is single-valued and plurisubharmonic, with
+$|f|\le C$ on $\{b<L\}$. For fixed accuracy the bound is uniform
+over all markings and windows in the mean, for sufficiently large $\ck$ at fixed
+$k,n$. At $p$ the corresponding internal common and arc
+volumes coincide on matching the fixed lifts. At infinity
+put $\mathfrak B=\{Q_{\varpi}\in\good\}$. With the other
+complex data fixed independently of $\varpi,\Delta$,
+\[
+ \mathbf E_{\varpi,\Delta}
+   \mathbf 1_{\mathfrak B}
+    \big(f(\xa(t,\mathbf e,\Delta))-f(\xc(\Delta))\big)_+
+             \ll k^{-s}+k^{1-s-2\lambda_0+o(1)} .
+\]
+The positive part here is taken after averaging over
+both finite covers.
+\end{lem}
+
+\begin{proof}
+On a marked open the gates are holomorphic in $q'$. The Fourier
+conjugation and cyclic shift convention uses constant matrices.
+The negative row contains neither the final changes of
+marking nor the permutation $Q$, by Lemma~\ref{lem:pivot}.
+Thus continuation of the marking gives the internal program
+at the continued marking by Section~\ref{sec:mark5}.
+All other operations, including projections and reduction
+with the same pivot positions, use the same instructions
+at every marking. The continuation may permute both
+the lifts to $W^0$ and the markings over a lift. Thus it
+permutes the full list of summands of $f$, proving
+single-valuedness on the base.
+At $p$ the bijection on all markings between the two
+lifts identifies each internal row exactly, with its
+scores and the same window indices, so it preserves
+their mean. Neither argument requires any invariance of
+an individual value under a change of marking.
+
+For plurisubharmonicity use the full-row assertion of
+\Aref{2087-L2110}{the hub limit} on each marked open.
+The identity columns ensure full row rank, and a finite
+mean preserves plurisubharmonicity. The unscored coefficients
+in \eqref{eq:actionmatrix} have scaled log norms $O(R_*)$
+by \eqref{eq:biggate5}, uniformly in the projections,
+also for the fixed number of slots.
+Here is an explicit bound at finite
+cloud index. Write $D_0=\dim G_{\rm b}$,
+$d_*=q_0D_0$ and let $r_0,b_0$ count the cloud legs
+and all column blocks, respectively. The $q_0$ scored
+identity pivots alone have normalized log volume at
+least the least pivot score. Indeed each product of
+identity wires has zero normalized log volume, and
+the direct sum correction is nonnegative. Projection
+to the pivot flags is contractive. This gives the
+lower bound $-O(R_*)$ for the full volume.
+
+Move all cloud legs to $(R_*,0)$, with the hub still at
+$(h,0)$ for $h>2R_*$. The cost is at most
+\[
+     (R_*+O((\lambda k)^2/R_*))(\log D_0+r_0\log b_0).
+\]
+On the resulting matrix the operator norm is bounded by
+a fixed multiple of the maximum of the scored block norms,
+since different input columns use orthogonal synchronized
+tags. By the \Aref{2064-L2082}{formula for a matrix}
+its value is at most
+\[
+        (h-R_*+\lambda/2)\log d_*+O(R_*).
+\]
+Subtract $(h+\lambda/2)\log d_*$ and take the hub limit.
+The term $-R_*\log d_*$ cancels at least $R_*\log D_0$
+of the movement cost. The remainder is $O(R_*)$
+since $r_0,b_0$ are bounded and
+$\lambda^2\log D_0=O(r_*)$. This estimates the actual
+analytic family over the complex numbers. It requires
+no algebraicity of the argument of the family.
+
+For the last assertion use the bound on the larger
+open in Section~\ref{sec:large5}, with $L=c_4 S$.
+Apply Theorem~\ref{thm:trace} to a fixed rescaling of
+$f$ with $m=\reddeg$ and $K=C_{\rm err}k$.
+Proposition~\ref{prop:two} gives the full fiber measure
+and \eqref{eq:perturb} gives exactly the translated
+charts for the common evaluation. The arc endpoint
+is in a fixed compact of $A^0$, with the actual $t$
+and errors at infinity. The supremum over this compact
+allows the dependence on $\Delta$. This proves the
+claim. It was unnecessary to compare individual
+summands of the two means by analytic continuation.
+\end{proof}
+
+For the sign in \eqref{eq:tworows}, write $u_{\mathrm a,p}$ and
+$u_{\mathrm b,p}$ for the two means of normalized internal
+volumes at $p$, and similarly at infinity. Lemma~\ref{lem:fixed5} gives
+\[
+ \begin{split}
+ (u_{\mathrm a,\infty}-u_{\mathrm a,p})_+
+ &\le (u_{\mathrm a,\infty}-u_{\mathrm b,\infty})_+
+                  +|u_{\mathrm b,\infty}-u_{\mathrm b,p}|.
+ \end{split}
+\]
+For the last term prescribe the internal row itself as an
+additional common test with the same threshold and the same
+averaging over markings and windows.
+No joint subgroup test in the common coordinates is required for
+this step. This finishes the reduction of all readings to the
+arithmetic estimates.

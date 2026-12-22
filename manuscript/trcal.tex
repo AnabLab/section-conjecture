@@ -1,0 +1,512 @@
+\section{One complex realization for all flag readings}\label{sec:ucal}
+
+Throughout this appendix fix one lift $\xi\in\Xi_e$ at
+each center under consideration. The marking index
+$\gamma$ ranges over $\Gamma_{e,\xi}$. We use the
+conclusion separately at every lift. The number of
+lifts is bounded independently of $k$.
+
+We give a stronger version of the complex realization used in
+Sections 19--21. Its purpose is to settle a quantifier issue.
+The number of finite markings can increase with $k$.
+On the complex side we may take a maximum over these markings
+\emph{inside} the angular estimate, and even include all subgroup flags of bounded length
+of the active group at once. The proof uses a number attached to
+each occurrence of a seed that is exactly independent of the
+marking. At the finite place we continue to use arithmetic
+means, in particular for the signed volume comparison of Section 22.
+
+\subsection{Statement and scope}
+
+Use a number of copies and bands as in Section 19. Thus at each
+$k$ the active group $A$ is a product of boundedly many cyclic
+$2$-groups with a total of $O(\log k)$ digits. It includes
+all the wires before the central maps. In this appendix write $A=A_*=A_M\oplus A_S$
+for the moving and scalar parts. Use the same grid, interval
+of recentering and metric normalization as in Sections 20--21.
+Fix a bound $l>0$ on changes of temperature, and a bound
+$b$ on the length of flags. Use $M>l$ for the depth and
+take the family $\mathcal R_k$ of pairs of references
+$(r,r^{\rm fin})$ on $A$. For any descending subgroup
+flag $F$ of length at most $b$ as in Section~\ref{sec:metric}
+take the reference with change $jt$ on the label piece
+dual to $F_j/F_{j+1}$ for $0\le bt\le l$. We may equally
+take $0\le t\le l/\max(1,b')$ for flags of actual length
+$b'\le b$, omitting terminal zeros. The first reference
+is on the original interval, the second uses bottom zero
+and adds $M$ to the indicated temperatures. Include also
+the products of anchors on $A_M$ and $A_S$ with
+independent changes in $[-l,l]$.
+Every group in this discussion is finite at fixed $k$.
+The parameter boxes are compact. We use origins on unused arithmetic
+registers. A repetition on a window of frequency coordinates is
+understood on the finite side.
+
+At one of the two evaluations $e$ of Section 20, write $Z^0_e$
+for the product of capped representatives of the indicated
+complex flags at the center, in nominated coordinates, before
+recentering. Use the full direct sum of the copies. Suppress $k$
+in this notation. At the scalar junctions in Section~\ref{sec:code4}
+the matching ambient flags agree up to $o(1)$, so we
+can use either representative there.
+Write
+\[
+     d^0_e(r)=d(Z^0_e,r),\qquad
+     X_{e,\gamma,i}=D_e J_e W_{e,\gamma,i},\qquad
+     W_{e,\gamma,i}=I_i(b_{e,\gamma}\mathcal A_{e,\gamma})
+\]
+with the joint array and the operators
+of \eqref{eq:realproduct5}. The array includes the
+split scalar blocks, before applying any Taylor transport
+on those blocks. Let $w$ denote all the private cusp phases, using the common
+root circles, and $\omega$ the starting angle of the sampling
+circle. All other phases are fixed.
+
+\begin{prop}[Uniform complex comparison]\label{prop:ucal}
+Take the input systems, good complex charts, arithmetic
+expressions and admissible thermal data of Sections 19--21.
+For every $\epsilon>0$ the preparation and window parameters
+can be chosen as there so that
+\begin{equation}\label{eq:ucal}
+ \left\|\sup_{\omega,\gamma}
+   \left(\frac1P\sum_{i=0}^{P-1}
+     \sup_{(r,r^{\rm fin})\in\mathcal R_k}
+       \left|d(X_{e,\gamma,i},r^{\rm fin})-d^0_e(r)\right|^2
+   \right)^{1/2}\right\|_{L^2(w)}
+                              \le\epsilon+o(1).
+\end{equation}
+Given $0<\kappa\le1/2$, the same inequality holds with the
+root mean square over $i$ replaced by the maximum over
+$i+1\ge\kappa P$ and $P-i\ge\kappa P$, with right side
+$\kappa^{-1/2}\epsilon+o(1)$.
+Both assertions hold for each sufficiently high dyadic replica
+number $n$ after the geometric data at $k$ have been fixed.
+The finite list of evaluations can use the same threshold.
+\end{prop}
+
+Here the order is to prescribe accuracy, choose the bounded
+operations and depth, and then use the thermal data for the grid
+and the slowly decreasing amplitudes. At fixed $k$, meshes and
+finite realization accuracies can depend on the grid. The threshold
+on $n$ can depend on the meshes. We take the cloud limit at this
+$n$, and finally the prescribed limit in $k$. In particular
+\eqref{eq:ucal} is a statement about the archimedean metric.
+It does not assert simultaneous arithmetic estimates on an
+increasing number of row tests.
+
+\subsection{One grid and one finite diagram}
+
+We detail the choices that enter the proof. Use the
+\Aref{12229-L12259}{interior cap normalization} and a grid
+containing every required index. Use the same admissible
+functional at infinity for both lists. On each side a complex
+wire uses two real copies. For weight $j$ use a power of two
+comparable to $k^{-j/2}$ on the wire. On an ordinary scalar
+block the weight of a column with marker $m$ is $2m$.
+The basic node is therefore the same with the same dilation.
+The extra marker shift of Section 14 acts on the arithmetic
+band by relabeling, as in \Sref{8409-L8426}{shifting Tate
+lines}. One may choose the rounding compatibly since there
+are only finitely many specified shifts. A bounded change
+in the exponent has vanishing effect on the assignment by
+bounded dilation.
+
+Use the \Mref{2314-L2368}{two flags} at the larger exponent
+$s$ on the joint space, including columns of odd weight.
+For a scalar block a single flag during transport means
+repeating it. After transport change the dormant flag once.
+Indeed in the \Sref{8022-L8091}{three-flag construction}
+repeating the last two flags gives exactly the two flags
+used here. The interval endpoints defining the split at $s$
+use the same extreme nodes and $\exp(-k^s)$.
+If the smaller exponent is used to subdivide the dormant
+interval, the two parts receive identical flags. This also
+follows from transitivity of the corresponding grading.
+In particular no choice of an assignment for odd weights
+in a separate three-flag construction is required. The
+argument for the larger exponent uses just the strict upper
+bound less than one as detailed in Section 23.
+
+The direct sum rule first applies on the joint spaces before
+applying the central restrictions. All arithmetic operations
+on the copies use the same marking at one vertex. The
+Laurent flags and their specializations on a repeated block
+are direct sums. Indeed intersection with the regular
+lattice and passage to the image at zero both respect this
+direct sum. Thus the geometric product at the center and
+the joint geometric realization have the same assignment
+in the macroscopic order. All the comparisons below may
+use the same representative of that center up to $o(1)$.
+This is uniform over the reference family by the triangle
+inequality.
+
+By \Aref{14035-L14054}{finite-bottom realization}, recentering
+tensorizes, is isometric on the required caps and intertwines
+isomorphisms mixing the registers. Use Section~\ref{sec:metric}
+for the finite reference on successive restrictions.
+The number of generators across all pieces is bounded by
+$(b+1)$ times the generator rank of $A$, including
+the duplicated coordinates. Thus the error for changing
+the subtraction law is $O((\log k)^{-1/2})$ at fixed
+$b,l,M$. Changing a set section of the actual nested
+template leaves it fixed. There is no change of law for
+the products of anchors. Consequently we
+can require that the realized moving and scalar central
+representatives $Y_M,Y_S$, with passive references $P_M,P_S$,
+and also the initial representative $Y_{S,0}$ with
+the same passive registers as $Y_S$,
+satisfy
+\begin{equation}\label{eq:realucal}
+  \sup_{\mathcal R_k}
+  \left|d(Y_M\otimes Y_S,r^{\rm fin}\otimes P_M\otimes P_S)
+                       -d^0_e(r)\right|
+                          \le \delta+o(1)
+\end{equation}
+for arbitrary fixed $\delta>0$, with identical unused origins
+understood. The representatives can occupy the active and
+passive registers jointly. Extra passive factors needed by
+one expression are carried by their reference states in the
+others.
+
+For clarity, \eqref{eq:realucal} uses only finite realization
+of prescribed distances. At fixed $k$ take all the allowed flags
+and finite nets in the compact temperature boxes. Their
+mesh errors are bounded by the maximum temperature error
+times $\sqrt{\log |A|/\log k}$ by the product metric.
+Include also all distances and energies for calibrating
+both lists, with all markings and lifts, at the meshes
+described below. By \Mref{7711-L7784}{simultaneous
+realization} and \Sref{9291-L9315}{realization of Taylor
+transport} this is one finite diagram. First approximate
+in the completed centered spaces and double there. The
+center cross term is zero at this stage. At each final
+$n$ take the representatives afresh, sharing them at
+every occurrence of an operand. Use disjoint further
+spectators for the moving and scalar factors, and the
+exact templates in the tests. Only after this choice are
+the transport gates built. The number of tests affects
+the realization threshold. It does not multiply the
+distance tolerance in \eqref{eq:realucal}.
+
+
+\subsection{A bound independent of the internal marking}
+
+Fix one occurrence of a block, moving or stationary, in the finite residue
+construction. Let $u$ denote the angle of the sampling parameter
+$\sigma$, with $|\sigma|=\exp(-k^s)$. The other parameter for
+this block is its cusp coordinate. Its angle is determined by
+$w$. In the complex cloud use the following states with the
+doubled mode register at the origin.
+\begin{itemize}
+\item $o$ uses the origin on the main and external wires.
+\item $E$ changes the external wires to the digit reading
+of \Mref{7914-L7953}{the comparison square}.
+\item $B_\gamma$ uses the same external reading and the
+geometric seed on the main wires in marking $\gamma$.
+\end{itemize}
+Use the passive reference at $o,E$ and the corresponding
+passive registers for $B_\gamma$. Put $a=d(o,E)$ and let
+$U_\gamma$ be the doubled Cauchy operator at this occurrence.
+The key number is
+\[
+                   \Delta(u,w)=d(E,U_\gamma E)^2 .
+\]
+Use the same ordered list of external wires for the
+auxiliary Hodge vectors in every marking. Then $\Delta$
+is independent of $\gamma$ \emph{exactly}.
+
+Indeed a change of frame by a permutation $b_v$ on labels at
+vertex $v$ turns each step $T_{vv'}$ into
+$b_{v'}T_{vv'}b_v^{-1}$. This follows by pulling the constant
+matrices through Taylor truncation, including the return
+from the longer jet. The inserted permutation at an
+auxiliary section changes by conjugation since its vector
+is given by an arithmetic section. The intermediate changes
+cancel, giving conjugation on the initial vertex for both
+the forward and the reverse matrix, hence also for their
+doubled gate. This is the calculation in Section 20 and
+holds before passing to the cloud. The conjugating map acts
+on the main labels, identically on both mode sectors, and
+fixes $E$. Changing a determination above the cusp amounts
+to another such choice of the vertex frame. The choices
+of cyclic lifts in the subsequent residues do not enter
+this diagonal. Passive references cancel by separate
+product isometry.
+
+Here are the uniform inputs to
+\Mref{7955-L8122}{calibration of the square}.
+The auxiliary vectors in a bounded list of paths at the
+fixed nonzero cusp displacement give an integral matrix
+of nonzero determinant in a Betti basis. Its absolute
+determinant is bounded since the paths vary within fixed
+charts and there are finitely many choices of charts.
+The spanning test for covectors also holds by the block
+hypothesis, or by the polarization. All these tests take
+place in the integral Betti diagram. Arbitrarily large
+changes of finite markings only conjugate the permutations.
+The hyperbolic areas of the punctured lines are bounded.
+By \Aref{13471-L13495}{the variation estimate}, the raw
+energy is $o(k\log k)$ after conversion of units.
+The separation $\exp(-O(k))$ of vertices and punctures
+and the Lipschitz bound $\exp(O(k))$ allow the
+\Aref{14830-L14876}{hole estimate}. Choose
+$\epsilon'_k\to0$ bounding twice the normalized hole
+energy divided by $k\log k$, where normalization divides
+out the degree of the cover. This bound can be taken
+uniform over the charts and phases. The constants in
+the separation estimates are uniform there. The grid
+range, ranks and number of paths are fixed.
+
+Realize each of the hole energies with the remaining
+allowance $\epsilon'_k k\log k/2$ per cover degree.
+For $\lambda=(n B_{\clk})^{-1/2}$ and
+$\epsilon_k\sqrt{\log k}\le\lambda D_*<
+2\epsilon_k\sqrt{\log k}$ the estimated leak divided by
+$k\sqrt{\log k}$ is
+\[
+                O(\epsilon'_k/\epsilon_k+\epsilon_k).
+\]
+Choose $\epsilon_k\to0$ sufficiently slowly.
+The permutation errors of the auxiliary steps are added
+after this bound, without division by $\epsilon_k$.
+The fixed depth and bounded number of cyclic factors give
+uniform $o(1)$ for the carry errors. The estimates for
+the volumes and sides in \Mref{7883-L7913}{the seed
+profile} and \Mref{8062-L8121}{the side comparison}
+therefore give, at every calibrated phase pair,
+\[
+ \begin{aligned}
+     d(E,B_\gamma)&=a+o(1),\\
+     d(o,U_\gamma E)^2&=a^2+o(1),\\
+     d(B_\gamma,U_\gamma E)^2&=a^2+o(1).
+ \end{aligned}
+\]
+In the last line the cited comparison applies to a
+\emph{difference} of two squares. The available first-moment
+estimate on $B_\gamma$ alone would not bound its squared
+displacement.
+
+The same diagonal satisfies
+\begin{equation}\label{eq:diagonalucal}
+               \mathbf E_{u,w}|2a^2-\Delta(u,w)|=o(1)
+\end{equation}
+by \Mref{8121-L8227}{the annular comparison}. To recall
+the lower bound, at fixed displacement the doubled ideal
+operator is given by the transported shear and its inverse.
+Its shear block in either sector has image containing the multiples of
+$2^b$ in the shear coordinate for bounded $b$, by the
+determinant bound. After discarding the lowest $b$ bits
+of each external coordinate, the two external readings
+are independent on the uniform alphabet. This gives
+squared tangent distance $2a^2+o(1)$, since the cost of
+the discarded bits is $O((\log k)^{-1/2})$ in distance.
+The short steps there have the required fixed disk margin.
+The exit probability comparison transfers the lower
+bound to the small cusp circle with conditional density
+bounded above and below relative to uniform measure.
+The upper bound follows from the three sides above and
+$d(o,B_\gamma)^2=2a^2+o(1)$, since the external reading
+is centered. This proves the stated use of the annular
+estimate at the varying complex point. Only one determination
+of the diagonal is needed at each pair of angles.
+
+For $Z\ge 2$ let $E(Z)$ multiply the top temperatures
+of the external reading by $Z$. Use
+$[U_\gamma E,E(Z)]_{1/Z}$ in place of $B_\gamma$.
+The squared error is at most
+\begin{equation}\label{eq:errucal}
+        a^2/Z^2+(1-1/Z)|2a^2-\Delta(u,w)|+o(1).
+\end{equation}
+In fact set $b=1/Z$, $V=U_\gamma E$, $E'=E(Z)$.
+The squared-distance inequality on $[V,E']$ uses
+$d(B_\gamma,E')^2=a^2+(Z-1)^2a^2+o(1)$.
+In its negative term use
+\[
+ b d(V,E')^2\ge d(V,E)^2-(1-b)d(V,o)^2+
+                           b(1-b)d(o,E')^2,
+\]
+from the same inequality on $[o,E']$. Substitution gives
+\eqref{eq:errucal}. All realized errors above can be
+made uniform over the finite sets of frames and phases
+at fixed $k$. The estimates after taking the cloud limit
+use bounds independent of their cardinalities.
+
+To use these computations for the disk, take the nets of
+\Mref{8284-L8334}{the disk approximation}. By
+\Mref{7569-L7588}{continuity in the cloud} the modulus
+of continuity of the arithmetic leaves and diagonals at
+fixed $k$ can be chosen uniformly in $n$. Take a common
+refinement of the meshes over all markings, accounting for
+the projections from the common root cover. Include the
+disk boundary comparisons and energies at these finitely
+many points in the finite diagram above. Make the
+oscillations within the mesh at most $1/k$ for the
+diagonals and the full expressions, including the realized
+disk up to its arbitrarily small tolerance. Thus the
+right side of \eqref{eq:errucal} can be taken with the
+actual angles even when using a nearest calibrated pair.
+
+\paragraph{Passing through the residues.}
+Use the fixed finite trees of Section 21. A change in
+one operand of a product costs at most its error, and
+one in a geodesic operation costs at most the sum of
+the two errors. At a net point the tree on the true
+seeds is close to the same disk in nominated coordinates
+for all $\gamma$. In fact, transport the whole diagram
+back to a Betti frame first. Each residue then uses
+the same integral subspaces. A new choice of cyclic lifts
+still has boundedly many borrows at that step. The
+errors in \Mref{6914-L6974}{preparing residues} are
+uniform in those choices. The final permutation on the
+active output is just the change to the nominated frame.
+Thus the disk interpolated from a mesh of its geometric
+boundary values is common to all markings. This includes the
+constant factors of the product disk from Section 21.
+Use this one disk also in \Mref{7799-L7882}{clipping}. The
+clipping is done once, on the geometric side.
+
+Consequently the maximum of the boundary errors is
+bounded by the sum of the square roots in
+\eqref{eq:errucal} over the fixed list of occurrences,
+plus the other preparation and mesh errors. The sum is
+over the \emph{tree}, without an index for markings.
+For each occurrence the $L^2(u,w)$ norm is at most
+$a/Z+o(1)$ by \eqref{eq:diagonalucal}. The same $Z$ can
+be used in all the copies. Ancillary factors can be
+reduced toward the origin by the repeated placements of
+Section 21. These preserve a uniform error bound by
+convexity. Write $X_\gamma(u,w)$ for the prepared joint
+boundary point, including its final reset. Choose the
+allowances and then $Z$ so that with the common clipped
+disk $G$ we have
+\begin{equation}\label{eq:boundaryucal}
+ \left\|\max_\gamma d(X_\gamma(u,w)\otimes P_{\rm aux},
+                      G(e^{-k^s+{\rm i}u}))\right\|_{L^2(u,w)}
+                                     \le \delta+o(1).
+\end{equation}
+We also take the oscillation on the inner circle and
+the distance $d(G(0),Y_0)$ at most $\delta+o(1)$ each,
+as in Section 21. Here
+$P_{\rm aux}=P_M\otimes P_S$,
+$Y_0=Y_M\otimes Y_{S,0}$ and again we suppress
+the extra origins. These choices only use the prescribed
+finite accuracy. They are independent of the number of
+subgroups being read.
+
+
+\subsection{The joint window and the scalar calculation}
+
+Let $B(w)$ be the root mean square in $u$ alone of the
+maximum in \eqref{eq:boundaryucal}. At infinity the actual
+Fourier array is the array of the continuous joint family,
+by Lemma~\ref{lem:sampled}. This statement uses one frequency index for
+the whole list. Products on a leaf are taken at one angle.
+In particular for each fixed $\omega,w,\gamma$ the distance
+of the array with $P_{\rm aux}$ adjoined from the sampled disk
+is at most $B(w)$. Indeed the squared distance is the integral
+over $u$ for that marking. Rotation of the initial phase
+preserves the integral. This step trades the sampling angle
+for its angular law, before making any pointwise assertion
+in $\omega$.
+
+Write $W_{e,\gamma,i}$ for the resulting joint windows.
+Tensoring by $P_{\rm aux}$ commutes with taking a window by
+\Aref{2814-L2897}{interchange} at infinity. Here the
+frequency flag is in the first register and the whole
+second register is used in each step. The window
+dimension ratio $P$ is fixed through the cloud limit.
+Apply \Mref{8550-L8584}{mean square contraction} to
+the two arrays, then
+\Mref{8619-L8650}{recovery of the disk center}
+to the second. Its clipping width is fixed. Choose the
+large sample factor and small window factor for error
+at most $\delta$. The result is
+\[
+ \sup_{\omega,\gamma}
+ \left(\frac1P\sum_i d(W_{e,\gamma,i}\otimes P_{\rm aux},Y_0)^2\right)^{1/2}
+                 \le B(w)+3\delta+o(1).
+\]
+The three errors are recovery, inner oscillation and
+the center comparison. Moreover for each fixed $\gamma,\omega,w$,
+putting $D_i=d(W_{e,\gamma,i}\otimes P_{\rm aux},Y_0)$, we have
+\begin{equation}\label{eq:intucal}
+        D_i^2\le \max\{P/(i+1),P/(P-i)\}
+                                   \,\frac1P\sum_j D_j^2 .
+\end{equation}
+This is the last assertion of the same window inequalities.
+The direct array condition holds by Lemma~\ref{lem:sampled}. Its proof
+identifies the array in the completion by approximation
+from direct arrays, and the inequality is closed for fixed
+$P$. More explicitly the Fourier windows decrease in the
+presentation order by cyclic symmetry. The two directed
+increments against the constant target are monotone in
+opposite directions. Bound their integrals by their
+respective sums on the two sides of $i$ divided by the
+corresponding numbers of windows. This gives
+\eqref{eq:intucal} even though no product hypothesis has
+been made on any individual window.
+
+For the scalar part put
+$B_S=d(D_e J_e Y_{S,0},Y_S)$.
+It can be taken at most $\delta+o(1)$.
+Here are the separate inputs.
+\begin{enumerate}
+\item The geometric representative $Y_{S,0}$ at the
+center comparison is exactly the one used at the start
+of the scalar transport calculation. This was a choice
+of a common representative on the finite diagram before
+applying any gate. Both choices are on the same split
+flags, with their prescribed marker shifts. This is
+the use of the initial constant Legendre blocks.
+\item The
+\Sref{9268-L9285}{Taylor transport estimate} uses only
+the endpoint flags, hole energies and compatible labels
+on the finite diagram. The normalization, coefficients and
+separation checks are those of Sections 17--18. In particular
+the work at the junction is on the full scalar flags
+before restricting the inputs. Use the two junctions in
+Section~\ref{sec:last5}. In both steps the stationary
+terms cancel in $g^{-1}\dd_{w_0}g$ and centralize the
+varying monodromy. The point at the middle end is
+included in the finite diagram. See also
+Appendix~\ref{sec:junction}.
+\item Final transports are isometries. Varying one copy
+at a time and summing over the fixed number of steps gives
+the asserted bound. The nonprivate phases were fixed
+before choosing representatives. Neither cusp angles
+nor starting frequencies occur in this estimate.
+\end{enumerate}
+
+For each window, adjoining the passive references gives
+\begin{align*}
+  d(X_{e,\gamma,i}\otimes P_{\rm aux},Y_M\otimes Y_S)
+    &\le d(D_e J_e (W_{e,\gamma,i}\otimes P_{\rm aux}),
+                           D_e J_e Y_0) +B_S\\
+    &=D_i+B_S .
+\end{align*}
+Indeed the final operators act only on the active scalar
+registers and their fresh origins. The error $B_S$ appears
+after using the product on the geometric target alone.
+The triangle inequality, separate product isometry and
+\eqref{eq:realucal} now give
+\[
+ \sup_{\mathcal R_k}\left|d(X_{e,\gamma,i},r^{\rm fin})
+                                 -d^0_e(r)\right|
+                    \le D_i+B_S+\delta+o(1).
+\]
+Take the root mean square in $i$, the two suprema and
+then the $L^2(w)$ norm. The result is at most
+$6\delta+o(1)$. Using \eqref{eq:intucal} instead bounds
+the interior-window version by
+$6\kappa^{-1/2}\delta+o(1)$. Take $6\delta<\epsilon$.
+This proves Proposition~\ref{prop:ucal}.
+
+\paragraph{Application to the comparison table.}
+For \eqref{eq:comparisons} take $b=s_0+3$ and
+$l=2(s_0+3)t$ with $t$ the time in the table.
+This includes $H$ and $\Lambda,E,F,V_\nu$ for every
+request. The bound is applied at the respective centers.
+The change of coordinates from $V_\nu$ to $V$ at the
+receiving place is the separate calculation in
+Section~\ref{sec:fivechecks}. No factorization of
+the received point is used.

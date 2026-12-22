@@ -1,0 +1,358 @@
+\sethead{A fixed depth and a growing \'etale cover}
+\section{Varying only the \'etale part of the local level}
+\label{sec:splitlocal}
+
+Work over $k$ with $X,z,A,T,\cX,\cA$ as in
+Sections~\ref{sec:geonorm} and~\ref{sec:metrored}.
+Take $M=1$, $p>2g$ and write $f>0$ for the $p$-rank of
+the reduction of $A$. Put $d=2g$. Our aim is to keep a
+quotient of the cover at level $n$ which still has degree
+of order $p^{fn}$, and to bound the contribution of local
+points by counting orbits on a few of its fibres.
+
+\subsection{Two levels of the deck group}
+
+The connected--\'etale sequence of $\cA[p^\infty]$ over the
+complete valuation ring \cite{tatepdiv} gives
+\[
+             0\longrightarrow L\longrightarrow T
+                    \longrightarrow U\longrightarrow0,\qquad
+             \rank U=f,\qquad \rank L=c=d-f .
+\]
+Here $U$ identifies with the Tate module of geometric points
+of the special fibre. The quotient is unramified. At level $n$
+we can push out the finite flat division torsor on $\cX$ by the
+finite \'etale quotient of $\cA[p^n]$. The result is a finite
+\'etale cover $\mathcal Y_n\to\cX$ with generic fibre
+$Y_n\to X$ and geometric deck group $U/p^nU$. A torsor under
+a finite \'etale group is finite \'etale by flat descent.
+The generic fibre is geometrically connected by the action
+of $T$, so the smooth proper special fibre is geometrically
+connected too. Alternatively apply the
+\href{https://stacks.math.columbia.edu/tag/0BQC}{equivalence
+of finite \'etale covers} over a strictly henselian base.
+
+Let $W\subset T/pT$ be the annihilator of the kernel of the
+map from rows modulo $p$ to the special Kummer classes of
+Section~\ref{sec:metrored}. Its dimension is $f$, by
+surjectivity there, and it is Galois stable. We have
+\[
+                           W\subset L/pL.
+\]
+Indeed a row factoring through $U/pU$ gives an \'etale
+$\Z/p$-torsor on the good model after a finite unramified
+extension. On adjoining a primitive $p$-th root the map
+$\Z/p\to\mu_p$ defining its Kummer pushout reduces to the
+trivial map. The associated line bundle specializes to
+the trivial one. This proves the inclusion by taking
+annihilators.
+
+Fix $b\ge1$ and for $n\ge b$ use
+\[
+ \begin{aligned}
+  T_{b,n}&=T/(p^b L+p^n T)
+           \simeq T_b\times_{U/p^bU} U/p^nU,\\
+  Z_n&=C_b\times_{Y_b} Y_n,\qquad
+                     \pi_n:C_n\longrightarrow Z_n .
+ \end{aligned}
+\]
+The maps include the fixed lifts of $z$. The surjective
+homomorphism $T\to T_{b,n}$ shows by the pointed covering
+description that $Z_n$ is geometrically connected and
+$\pi_n$ is the quotient indicated. The subgroup over $Y_n$
+is $L/p^bL$. On $Z_n$ set
+\begin{equation}\label{eq:smallE}
+   E=1-p^{-f}\sum_{w\in W}[p^{b-1}w],\qquad
+   J'_n=J_{Z_n},\qquad
+   a_n:J'_n\to B_n,\quad i_n:B_n\hookrightarrow J'_n ,
+   \qquad i_n a_n=p^f E ,
+\end{equation}
+where $B_n$ is the actual image, and brackets denote the
+deck action of the element in $L/p^bL$. We use $E$ also on
+the permutation module of $T_{b,n}$. The sum divided by $p^f$
+is an average over a subgroup. The rational projector $E$
+is defined over $k$ and self-adjoint in the permutation
+pairing and for the Jacobian polarization.
+
+\subsection{A uniform good model for the selected factors}
+
+For a potentially good abelian variety $B$ let $v_B$ on
+$\Lie B(\bar k)$ denote minimum valuation in the Lie lattice
+of a good model. Use $v_p(p)=1$. This is independent of the
+extension giving good reduction and the integral basis by
+the N\'eron property and base change for abelian schemes.
+It is Galois invariant for $B$ over $k$. Homomorphisms
+do not decrease it.
+
+\begin{lem}\label{lem:splitgood}
+For fixed $b$ there are a finite extension $E'/k$ and an
+integer $D\ge2$, independent of $n$, such that $B_n$ has good
+reduction over $E'$ and the $D$-th relative Frobenius kills the
+$p$-torsion group scheme of its dual special fibre. In particular,
+for all $n\ge b$, finite extensions $K'/k$ and $P\in B_n(K')$,
+\begin{equation}\label{eq:splittrace}
+       v_{B_n}\big(\Tr_{K'/k}\log_{B_n}P\big)
+                            \ \ge\ \partial(K'/k)/D-O_b(1).
+\end{equation}
+\end{lem}
+\begin{proof}
+Choose one representative $\chi$ per unit orbit of rows
+$L/p^bL\to\Z/p^b$ nonzero modulo $p$ on $W$. Extend it to
+$T_b$ using any module splitting. Let $D_\chi\to X$ be
+the cyclic cover for this extension. There are only finitely
+many such choices in use, all at fixed level. The row modulo
+$p$ has nonzero special Kummer class, by the definition of $W$.
+Let
+\[
+       D_{\chi,n}=D_\chi\times_X Y_n,\qquad
+             q_\chi:Z_n\longrightarrow D_{\chi,n}.
+\]
+In the map from $T$ to $\Z/p^b\oplus U/p^nU$ the first
+coordinate is still onto on $L$. Consequently the product is
+geometrically connected, and $q_\chi$ realizes the quotient
+by $\ker\chi\subset L/p^bL$.
+
+Choose a common finite extension $E'/k$ defining the fixed
+cyclic data and giving regular semistable models of all the
+$D_\chi$ \cite{stacks}. Each model maps to the good model
+of $X$. To see this, resolve the rational map by point
+blowups. The exceptional rational curves have constant image
+on the smooth special curve of genus at least two. Each
+exceptional tree thus has one image. The graph closure is
+proper and quasi-finite over the regular model and birational,
+so it is that model.
+
+By Section~\ref{sec:metrored} the geometric special fibre
+has a tree of components, with one central component mapping
+by a purely inseparable map of degree $p^b$ to $X_0$.
+Indeed the valuation at the generic point of that component
+is the one computed above the good reduction point. The
+other components map to points, since the degree on the
+central component already exhausts the generic degree.
+Equivalently any other dominating component would give
+a second extension of that valuation. The noncentral
+Jacobians have $p$-rank zero.
+
+Pull back the regular model along the finite \'etale map
+$\mathcal Y_n\to\cX$ over $E'$. It is a regular semistable
+model of $D_{\chi,n}$. Over the geometric residue field the
+central component pulls back to one smooth connected curve,
+since the map to $X_0$ is a universal homeomorphism and the
+pullback is \'etale over the smooth component. Each tree
+attached to the central component is copied at every lift
+of its attachment point. In fact the entire tree maps to
+a point. Thus the new graph is still a tree. The Jacobian
+has good reduction over $E'$ with geometric special fibre
+\[
+                       J_{\rm central}\times Z_{\chi,n}^0,
+\]
+where $Z_{\chi,n}^0$ is a product from a fixed finite list
+of $p$-rank zero Jacobians, with repetitions allowed
+\cite[Ch.~9]{blr}. Pullback from $J_{Y_n}$ on the special
+fibre has image the central factor, since pullback between
+the two smooth central curves is onto on Jacobians by norm
+and equality of genera. On the other components the map is
+constant. This computation uses restriction of degree-zero
+bundles to components, which commutes with pullback.
+
+We spell out the passage to $B_n$ including denominators.
+Take the homomorphisms
+\[
+       t_\chi=q_{\chi,*}i_n:B_n\to J_{D_{\chi,n}},\qquad
+       s_\chi=a_n q_\chi^*:J_{D_{\chi,n}}\to B_n.
+\]
+Then
+\begin{equation}\label{eq:splitisog}
+                     \sum_\chi s_\chi t_\chi
+                            =[p^{(c-1)b+f}]\quad\text{on } B_n .
+\end{equation}
+Indeed norm and pullback sum over $\ker\chi$. Among characters
+selected by $E$, precisely the primitive powers of $\chi$
+on $L/p^bL$ are trivial on this kernel, since orders less
+than $p^b$ are excluded by $E$. They contribute the order
+$p^{(c-1)b}$ of the kernel, and $i_na_n$ supplies $p^f$.
+The lists partition the selected characters. This proves the
+identity rationally, hence on the actual abelian varieties.
+The good reduction criterion \cite{serretate} now gives
+good reduction of $B_n$ over $E'$.
+
+Each $s_\chi$ annihilates the pullback of $J_{Y_n}$ since
+$E$ annihilates invariants for $L/p^bL$. On the good special
+fibres $s_\chi$ therefore kills the central factor. In particular
+on the special fibre of $B_n$ multiplication by $p^a$, where
+$a=(c-1)b+f$, factors through $\prod_\chi Z_{\chi,n}^0$.
+Some fixed $F^{D_0}$ kills the dual $p$-torsion of every
+factor of these products by connectedness and the fixed list.
+Thus $F^{D_0(a+1)}$ on the dual product factors through
+$[p^{a+1}]$, by iteration. By naturality and the dual
+factorization just obtained, $F^{D_0(a+1)}\circ[p^a]$ on
+the dual of the special fibre of $B_n$ factors through
+$[p^{a+1}]$. Cancel the faithfully flat map $[p^a]$. This
+proves the claim with $D=\max(2,D_0(a+1))$.
+
+Apply the proof of Lemma~\ref{lem:large} in the good Lie
+lattices. Its coefficient bounds depend only on $D$ and
+the absolute ramification index of $E'$. They use the minimum
+valuation and the ultrametric inequality, so the number of
+coordinates is immaterial. Reduction to formal points uses
+multiplication by integers prime to $p$, since the dual
+Frobenius bound implies $p$-rank zero. In descending the
+trace over orbits the different loses at most
+$\partial(E'/k)$ and there is no change of Lie lattice.
+This proves \eqref{eq:splittrace}.
+\end{proof}
+
+\subsection{Finitely many disks downstairs}
+
+Define $h_n:Z_n\to B_n$ by $P\mapsto a_n[P-\pi_n(o_n)]$.
+Fix an integer $s\ge1$ and a bound $H>0$. We claim there
+is a fixed finite list of points $Q\in C_b(k^{\ur})$ such
+that for all sufficiently large $n$, if $P\in C_n(K')$
+and $\partial(K'/k)\le H$, there are a point $Q$ on the
+list and a lift $Q'\in Z_n(K'_0)$ with
+\begin{equation}\label{eq:splitnear}
+ v_{B_n}\big(\log_{B_n}h_n(\pi_n P)-\log_{B_n}h_n(Q')\big)
+                                                           \ge s .
+\end{equation}
+Here $K'_0$ denotes the maximal unramified subextension
+of $K'/k$.
+
+First project to $C_b$. In the proof of
+Lemma~\ref{lem:bounded} use \eqref{eq:unrclose} at $r=b+s$.
+In the notation there, $U_r(\varpi)$ agrees modulo $p$
+with an unramified point whose reduction belongs to a fixed
+finite set. For each such residue choose one lift $\tilde u$
+over the unramified field of that residue, a subfield of
+$K'_0$ when used. Put $u'=[p^s]\tilde u$. Then the second
+coordinate $u_b$ of $\pi_{nb}P=(x,u_b)$ agrees with $u'$
+modulo $p^{s+1}$ and $\iota(x)$ agrees with $[p^b]u'$
+modulo $p^{b+s+1}$ on $\cA$. In particular $[p^b]u'$ belongs
+to the closed $\cX$ to this precision over its unramified
+field of definition, by faithful flatness. For each eligible
+$u'$ lift this truncated point once to an $x'$ of $\cX$ by
+smoothness. Correct $u'$ by a point on the $p^{s+1}$-ball
+whose multiple by $p^b$ is $\iota(x')-[p^b]u'$. The formal
+logarithm and exponential on the $p$-ball give this point.
+This constructs a finite list of $Q=(x',u'')\in C_b$ and
+gives the stated congruences with $x',u''$ replacing $x,u_b$
+on one side.
+
+The images of $Q$ and $\pi_{nb}P$ on the proper good
+model of $Y_b$ have the same reduction. To check this and
+the needed uniformity in $n$, use the following disk.
+Take a finite extension $E''$ containing $K'$ and $E'$.
+In a smooth parameter $t$ on $\cX$ at $x'$ put
+$t=p^{b+1}z'$ over the complete regular ring
+$R=\OO_{E''}[[z']]$. The equations
+\[
+ \begin{aligned}
+   x(t)&\in\cX(R),\qquad x(0)=x',\\
+   u(t)&=u''+\exp_{\cA}
+        \left(p^{-b}\log_{\cA}(\iota(x(t))-\iota(x'))\right)
+ \end{aligned}
+\]
+give an $R$-point of the division model. Indeed the argument
+before division has coordinates divisible by $p^{b+1}$.
+On any complete such ring the logarithm is an isomorphism
+of the formal $p$-ball with the corresponding additive ball:
+after substituting $pX$ and dividing by $p$ the terms of
+degree $j\ge2$ have valuation at least $j-1-v_p(j)\ge1$,
+tending to infinity, so inversion follows by contraction.
+The values $z'=0,t(x)/p^{b+1}$ therefore give $Q,\pi_{nb}P$
+by uniqueness of division in this ball. Both parameters
+agree modulo $p^s$. Pushing to $\mathcal Y_b$ gives the
+claimed equality of reductions.
+
+The residue on $\mathcal Y_n$ supplied by $P$ thus chooses
+a unique lift of the image of $Q$ under
+$\mathcal Y_n\to\mathcal Y_b$ over $\OO_{K'_0}$ by
+\'etaleness. This gives $Q'$. The same residue chooses a lift of the
+entire disk over $R$, by henselianity, so the two parameters
+give $Q'$ and $\pi_n P$ in $Z_n$. The composite over
+$R[1/p]$ with $h_n$ extends to the good model of $B_n$
+over $R$. Indeed resolve the rational map by point blowups
+\cite[\href{https://stacks.math.columbia.edu/tag/0C5H}{Tag 0C5H}]{stacks}.
+The exceptional rational curves have constant image in
+the abelian special fibre. As above the graph closure over
+the normal surface is finite birational and hence trivial.
+Consequently the two values agree on the good abelian
+scheme modulo $p^s$. Taking their difference and the formal
+logarithm gives \eqref{eq:splitnear}. The disk size in this
+calculation depends on $b$ alone.
+
+\subsection{Frobenius orbits}
+
+\begin{lem}\label{lem:splitcount}
+For any fixed finite list of unramified points of $C_b$,
+the set of their lifts to $Z_n$, after including all
+conjugates, has $O_b((1+n)p^{(f-1)n})$ orbits over $k$.
+The implied constant may depend on the list.
+\end{lem}
+\begin{proof}
+All lifts are unramified by the good \'etale tower.
+Over one point, after fixing its field of definition, the
+lifts are a torsor for $U/p^{n-b}U$ by multiplication by
+$p^b$ into $U/p^nU$. Frobenius acts affinely on this set,
+with linear part a fixed power of the Frobenius of $U$.
+Use a further fixed power so that the linear part $D$ is
+$1$ modulo $p$. This only increases the orbit count. The
+map $D-1$ has nonzero determinant since the residual abelian
+variety has only finitely many points over the corresponding
+finite field.
+
+Put $m=n-b$. For an affine action $F(x)=Dx+a$ on this
+module, where $a$ may depend on $n$, we have
+\[
+ F^{p^j}(x)-x=\bigg(\sum_{l=0}^{p^j-1}D^l\bigg)
+                              ((D-1)x+a).
+\]
+The sum is $p^j$ times an invertible integral matrix
+congruent after division to the identity modulo $p$.
+Indeed expand in $D-1$ and use
+$v_p(\binom{p^j}{u+1}/p^j)\ge-v_p(u+1)$ and
+$u-v_p(u+1)>0$ for $u\ge1$. Thus every orbit has
+length dividing $p^m$. For $0\le j\le m$ the number of
+points fixed after $p^j$ iterations is at most
+$p^{fj+v_p(\det(D-1))}$, by the elementary divisors of
+$D-1$ modulo $p^{m-j}$. Divide this bound by $p^j$
+to count orbits of length exactly $p^j$ and sum.
+\end{proof}
+
+\begin{thm}[Local norm at the growing level]\label{thm:splitnorm}
+For $b,s\ge1$ fixed, there are $\Qp$-subspaces
+$V_n\subset\Lie B_n(k)$ of dimension at most
+$C_{b,s}(1+n)p^{(f-1)n}$ such that for all sufficiently
+large $n$ and all $P\in J_{C_n}(k)^\wedge_p$,
+\begin{equation}\label{eq:splitnorm}
+ \log_{B_n}a_n\pi_{n,*}P\ \in\
+       (V_n\cap\log_{B_n}B_n(k))+p^{s-1}\log_{B_n}B_n(k).
+\end{equation}
+\end{thm}
+\begin{proof}
+Choose $H$ large enough that \eqref{eq:splittrace} gives
+valuation at least $s$ above this bound. For the other
+differents take the list used in \eqref{eq:splitnear}.
+Let $V_n$ be the span of the traces of
+$\log_{B_n}h_n(Q')$ from the fields of definition of the
+lifts of this list. These traces agree on each orbit, so
+Lemma~\ref{lem:splitcount} gives the dimension bound.
+
+For each closed point of $C_n$ over $k$, apply either
+\eqref{eq:splittrace} or \eqref{eq:splitnear} to its field
+of definition. In the latter case the trace of the difference
+still has valuation at least $s$ by Galois invariance. The
+trace of the approximant differs from the corresponding
+generator of $V_n$ only by a positive integral factor.
+Thus every trace is in $V_n$ plus the ball of valuation
+at least $s$. This holds for the entire local Jacobian by
+divisor representation using $o_n$, and for the completion
+by closedness, since the sum with the ball is open and closed.
+
+A $k$-rational vector of valuation at least $s$ divided by
+$p^{s-1}$ exponentiates on the formal $p$-ball after a finite
+Galois extension giving good reduction. The resulting point
+is $k$-rational by functoriality and uniqueness there.
+The logarithm on the completion has the same image as on
+$B_n(k)$ by compactness and density. Subtraction now proves
+\eqref{eq:splitnorm}.
+\end{proof}

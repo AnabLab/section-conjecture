@@ -1,0 +1,170 @@
+\sethead{Sections at two geometric primes}
+\section{Application to sections}\label{sec:pairs}
+
+For a set $I$ of primes, let $\Delta_X^I$ be the maximal
+pro-$I$ geometric quotient, retaining all finite quotients
+of order supported on $I$. Write $\Pi^I(X)$ for the
+arithmetic fundamental group with this geometric quotient.
+Write $\Pi^I_a(X)$ if we further divide $\Delta_X^I$
+by its $a$-th closed derived subgroup. Thus $a=0$ retains
+only $G_K$ and $a=1$ retains geometric abelianization at
+the indicated primes. We always keep the full absolute
+Galois group. All compatibility of sections is up to
+geometric conjugation.
+
+In this section assume the hypotheses of Criterion~\ref{crit:sc} and
+\begin{equation}\label{eq:twosha}
+       T_\ell\Sha(A/K)=0
+\end{equation}
+for the Jacobians at the level $N$ of Criterion~\ref{crit:sc}
+and the testing primes $\ell$. These are finitely many
+Jacobians for fixed $X/K,p,S_0$, by the argument on twists
+in Section~\ref{sec:criterion}. Here $\Sha$ is the
+Tate--Shafarevich group.
+This input follows from the finiteness assertion of
+\cite{sha}.
+
+\subsection{Metabelian tests with prescribed local points}
+
+\begin{prop}\label{prop:pairtest}
+Suppose $\mathbf x$ satisfies the first test of
+Section~\ref{sec:solv}. Take $p$ as specified in
+Section~\ref{sec:metrotower}. At each prime $\ell$
+used in the second test suppose there is a section with
+values in
+\[
+                         \Pi^{\{p,\ell\}}_2(X)
+\]
+which projects to $s_p$ on the pro-$p$ abelian quotient
+and is the point section of $x_v$ at every $v\mid\ell$.
+Then $\mathbf x$ is diagonal.
+\end{prop}
+
+In particular, beyond the abelian test a single collection
+of pairs with $p$ fixed suffices. For that pair we only
+impose the local point condition at places above $\ell$.
+
+\begin{proof}
+Take $n=N$ from Criterion~\ref{crit:sc}. Use the section
+at $\{p,\ell\}$ to lift to $C_n$. More
+precisely let $U_n\subset\Delta_X$ be its defining
+geometric subgroup. Every abelian $\ell$-power cover of
+$C_{n,\bar K}$ has Galois closure over $X_{\bar K}$ of
+derived length at most two and order supported on
+$\{p,\ell\}$. Indeed, over the Galois $p$-power cover
+$C_n$ it is enough to take the compositum of all its
+conjugates, still abelian of $\ell$-power degree.
+Consequently the geometric kernel defining
+$\Pi^{\{p,\ell\}}_2(X)$ lies in the kernel of the
+pro-$\ell$ abelianization of $U_n$. Choose a representative
+projecting to the chosen representative of $s_p$.
+The section therefore induces a section at geometric
+pro-$\ell$ abelian level on $C_n$.
+
+Over every $v\mid\ell$ choose the local conjugator in
+the hypothesis and lift it to the full geometric group.
+The resulting point section fixes the distinguished
+sheets at all levels in the tower, because we have matched
+the full pro-$p$ abelian projection. These compatible
+rational lifts of $x_v$ have to be the prescribed ones
+by uniqueness. At level $n$ the lifted points therefore
+induce the indicated abelian sections locally.
+
+Pushing through $b_n$ and using the origin on $J_n$
+gives a class in $H^1(K,T_\ell J_n)$ whose localizations
+above $\ell$ are the Kummer classes of $b_n(x_{n,v})$.
+At every finite place away from $\ell$, rational $H^1$
+vanishes by the local Euler characteristic formula,
+duality and finiteness of torsion. Integral classes there
+are Kummer by saturation. Infinite places give no
+condition for odd $\ell$. Thus the images of this class
+in $H^1(K,J_n)[\ell^j]$ give an element of
+$T_\ell\Sha(J_n/K)$. It vanishes by \eqref{eq:twosha}.
+The finite Kummer preimages are unique and compatible,
+so the class comes from $J_n(K)\otimes\Z_\ell$ by
+finite generation. Taking logarithms proves
+\eqref{eq:mv}. Apply Criterion~\ref{crit:sc}.
+\end{proof}
+
+\input{lonesha.tex}
+
+\subsection{The finite fibre over the resulting point}
+
+Here is a direct conjugacy argument. For full sections one
+can also use Porowski \cite{porowski}.
+
+\begin{lem}\label{lem:fibre}
+Let $Y\to X$ be a geometrically connected finite \'etale
+cover over $K$ and $x\in X(K)$. Suppose a geometrically
+abelian section on $Y$ is induced locally at every permitted
+place by a point $y_v$ above $x$. Then some $y\in Y(K)$
+induces every $y_v$.
+\end{lem}
+\begin{proof}
+Over a finite Galois extension splitting the fibre consider
+the finitely many tests $y'=t$ for its geometric points $t$.
+These are abelian tests on $Y$ by the Abel embedding based
+at $t$. If no test held on all the local marks, the proof of
+Lemma~\ref{lem:avoid} for one curve would give a split prime
+where none holds. This contradicts the fibre condition.
+The common point is invariant under the Galois action,
+since all marks come by base extension from $K$. Hence
+it descends to $K$.
+\end{proof}
+
+\begin{cor}\label{cor:full}
+Assume the arithmetic inputs of this section for $X/K$.
+A full section induced by local points at the permitted
+places comes from a unique rational point. The same is
+true for a geometrically metabelian or geometrically
+prosolvable section with the same local hypothesis. In particular, for the full group the
+\localref{local section theorem} of \cite{local} on $X$
+with $S_0=\{2\}$ gives Theorem~\ref{thm:main6}.
+\end{cor}
+\begin{proof}
+Use Proposition~\ref{prop:pairtest}. It applies to all three
+groups, since each retains every geometrically metabelian
+quotient. Thus the family of local marks equals $x\in X(K)$.
+In the full or prosolvable group choose a characteristic
+open geometric subgroup $D$ and the corresponding pointed
+cover $Y$, using the section. Its arithmetic subgroup
+surjects onto $G_K$, so $Y$ is geometrically connected.
+The genus is at least two by Hurwitz.
+
+The induced section gives a geometrically abelian section
+on $Y$. For the solvable case this follows because a finite
+abelian cover of $Y_{\bar K}$ has solvable Galois closure
+over $X_{\bar K}$. Over the geometric Galois cover $Y_{\bar K}$
+one takes a compositum of conjugate abelian covers. At each
+permitted place the local conjugacy with the section of $x$
+chooses a fixed sheet over $x$, hence a rational lift $y_v$
+inducing this abelian section there. Indeed after moving the
+geometric path by the local conjugator the section of $x$ lies
+in the pointed subgroup. Lifting this path to $Y$ identifies
+the resulting section with that of the lift.
+
+The rational lift from Lemma~\ref{lem:fibre} gives conjugacy
+modulo $D$, since the pointed subgroup modulo $D$ is the image
+of the splitting. Compactness and cofinality of characteristic
+opens give a single conjugator.
+
+In the metabelian case the sections agree up to global
+conjugacy on the abelian quotient by Section~\ref{sec:joint}.
+Make them agree there. For any open $D\subseteq\Delta_X$
+given by reduction of the abelianization modulo $m$, use
+the corresponding cover pointed by $x$. Both sections
+lift to this cover at the geometrically abelian level since
+$\Delta_X^{(2)}\subseteq D'$, the closed commutator subgroup
+of $D$. Each local conjugator has trivial abelian image by
+the vanishing of the local geometric centralizer at the
+abelian level. The lifted sections are therefore locally
+conjugate, hence globally conjugate, modulo $D'$ by
+Section~\ref{sec:joint}. As $m$ runs by divisibility these
+subgroups $D'$ decrease to $\Delta_X^{(2)}$. Indeed in each
+finite quotient the images of $D$ stabilize to the derived
+subgroup, hence their commutators stabilize to its commutator
+subgroup. Compactness again gives a single conjugator.
+
+Injectivity follows by Abel embedding and Kummer theory on
+the finitely generated Mordell--Weil group.
+\end{proof}

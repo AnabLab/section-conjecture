@@ -1,0 +1,551 @@
+\section{Norms from points on the division covers}\label{sec:geonorm}
+
+Let $p$ be an odd prime and $k/\Qp$ a finite unramified extension.
+Let $X/k$ be a smooth proper geometrically connected curve of
+genus $g\ge2$ with good reduction. Fix $z\in X(k)$,
+write $A=J_X$ for the Jacobian and use the Abel embedding
+$\iota:X\hookrightarrow A$ based at $z$. The good models are
+$\cX,\cA$ over $\OO_k$, with the closed immersion denoted again
+by $\iota$. Fix a positive integer $M$ prime to $p$. Put
+\[
+ C_n=X\times_{A,[Mp^n]}A,\qquad
+ (x,u)\longmapsto(x,[p^{n-b}]u)\quad\text{under }\pi_{nb}:C_n\to C_b
+ \qquad(0\le b\le n).
+\]
+These are geometrically connected curves. Indeed the Abel map
+induces an isomorphism on geometric abelianized fundamental groups.
+They have compatible points $o_n=(z,0)$. Use the finite sets
+\[
+ \begin{split}
+ \cT &=\{x\in X(\bar k):\iota(x)\text{ is torsion of order prime to }p\},\\
+ \cT_b&=\{(x,u)\in C_b(\bar k):u\text{ is torsion of order prime to }p\}.
+ \end{split}
+\]
+Finiteness follows from Manin--Mumford, or directly from
+Lemma~\ref{lem:firstjet} below and injectivity of specialization
+on prime-to-$p$ torsion. Indeed every such point of $\cA$ lifts
+uniquely over an unramified extension and is divisible by $p$
+there. We have $\#\cT_b=M^{2g}\#\cT$, since multiplication by
+$p$ is bijective on prime-to-$p$ torsion.
+
+Write $D^\wedge_p=\varprojlim_m D/p^mD$ for $p$-adic
+completion. For an abelian variety over $k$, its group of
+local points is compact with an open subgroup isomorphic
+via the logarithm to an additive lattice. Its completion
+is therefore a finitely generated $\Z_p$-module, possibly
+with torsion. Use $\Tr$ also for addition of conjugates
+in an abelian variety.
+
+\begin{thm}[Integral geometric norms]\label{thm:geonorm}
+Fix $b\ge0$ and a morphism $f:C_b\to B$ to an abelian
+variety over $k$ with potentially good reduction of
+$p$-rank zero. Suppose $f(o_b)=0$. Put
+\[
+    H_b=\sum_{t\in\cT_b/G_k}\Z_p\,
+                      \Tr_{k(t)/k} f(t)\subset B(k)^\wedge_p ,
+\]
+where we use one representative of each orbit. Then
+\begin{equation}\label{eq:universalnorm}
+   f_*\pr_b\left(\varprojlim_n J_{C_n}(k)^\wedge_p\right)
+     =\bigcap_{n\ge b} f_*(\pi_{nb})_*J_{C_n}(k)^\wedge_p
+     = H_b .
+\end{equation}
+The transitions are pushforwards and $\pr_b$ is projection
+to level $b$. For each $m$ the images on the right stabilize
+modulo $p^mB(k)^\wedge_p$ at the image of $H_b$.
+In particular a compatible family $(P_n)$ has
+\[
+ \log_B f_*P_b\in
+        \Span_{\Qp}\{\log_B f(t):t\in\cT_b\}
+                           \subset\Lie B(\bar k).
+\]
+The bound on the dimension is independent of $b,B,f$.
+\end{thm}
+
+The integral assertion includes the $p$-primary torsion.
+We prove it by estimating traces of individual points.
+For large different, a formal variable lets us control
+the group trace itself. At bounded different we use
+arithmetic jets to identify the finitely many orbits
+that can contribute.
+
+\subsection{Large differents and the logarithm}
+
+For finite extensions of local fields $L/E$ write
+$\partial(L/E)=v_p(\mathfrak D_{L/E})$, where $v_p(p)=1$.
+This quantity is additive in towers. On tuples take the minimum
+valuation in a fixed basis. By the inverse different formula
+\cite[Ch.~III]{serre},
+\begin{equation}\label{eq:diffmet}
+ v_p(\Tr_{L/E}x)\ \ge\
+                 v_p(x)+\partial(L/E)-1/e_E ,
+\end{equation}
+where $e_E$ is the absolute ramification index of $E$.
+Indeed one can divide $x$ by a power of a uniformizer of $E$
+with valuation just below $v_p(x)+\partial(L/E)$ before taking
+an integral trace.
+
+\begin{lem}\label{lem:large}
+If $B/k$ has potentially good reduction of $p$-rank zero, there
+are $D\ge2$ and $C$ depending only on $B,k$ and the basis such
+that for any finite extension $L/k$ and any $P\in B(L)$,
+\[
+        v_p(\Tr_{L/k}\log_B P)\ \ge\ \partial(L/k)/D-C .
+\]
+After increasing $C$, for every integer $m\ge0$ we also have
+\[
+  \partial(L/k)\ge D(m+C)\quad\Longrightarrow\quad
+            \Tr_{L/k}P\in p^m B(k)^\wedge_p
+\]
+where the trace on the right is taken in the group and
+then mapped to the completion.
+\end{lem}
+\begin{proof}
+Enlarge the base to a fixed finite extension $E/k$ giving
+good reduction. We first treat varying extensions $L/E$
+using integral formal coordinates of the good model, with
+their Lie basis. The group of points of the reduction over
+any finite residue extension has order prime to $p$.
+Multiplication by that order reduces us to a formal point
+with coordinate vector $w$ in the maximal ideal of $L$.
+Denote the formal group law by $\mathcal F$.
+
+Let $B_0$ denote the good special fibre. Its dual also has
+$p$-rank zero by isogeny invariance. Thus the group scheme
+$B_0^\vee[p]$ is connected. Some iterated relative Frobenius
+$F^D_{B_0^\vee}$ with $D\ge2$ kills it, since its augmentation
+ideal is nilpotent. Consequently $F^D_{B_0^\vee}=\psi\circ[p]$
+for a homomorphism $\psi$. Dualizing, then using
+Frobenius--Verschiebung duality \cite[\S15]{av}, gives
+\[
+              [p^D]=V_{B_0}^D F_{B_0}^D=[p]\psi^\vee F_{B_0}^D .
+\]
+Cancelling $[p]$ is valid since a homomorphism from an abelian
+variety into a finite group scheme is zero. In particular
+$[p^{r(D-1)}]$ factors on this fibre through $F^{rD}$ for
+every $r\ge1$, by naturality of relative Frobenius.
+
+Write $\ell(X)=\sum_{I\ne0} c_I X^I$ for the formal logarithm
+with vector coefficients. Put $t(I)=\min_{i:I_i>0}v_p(I_i)$.
+We claim
+\begin{equation}\label{eq:multival}
+           v_p(c_I)\ \ge\ -(1-1/D)t(I)-C_1 .
+\end{equation}
+A preliminary estimate is $v_p(c_I)\ge-v_p(|I|)$ by radial
+integration of the integral invariant forms. For two integral
+tuples of series $H,H'$ with zero constant terms congruent
+modulo the uniformizer of $E$, the coefficients of
+$\ell(H)-\ell(H')$ are bounded below in valuation by a constant
+depending only on $E$. Indeed their formal group difference
+has all coefficients divisible by the uniformizer, and
+$\inf_{j\ge1}(j/e_E-v_p(j))>-\infty$.
+
+Take $H=[p^{r(D-1)}](X)$ and $H'$ a lift of its reduction
+using only powers of the $X_i^{p^{rD}}$. Then
+$\ell(H)=p^{r(D-1)}\ell(X)$ and $\ell(H')$ has zero coefficient
+at any $I$ with $t(I)<rD$. Taking
+$r=1+\lfloor t(I)/D\rfloor$ proves \eqref{eq:multival}.
+
+For any $w'\in\mathfrak m_L$ and $j\ge1$ we also have
+\begin{equation}\label{eq:tracepower}
+                 v_p\big(\Tr_{L/E}((w')^j)\big)\ge v_p(j)-C_2 .
+\end{equation}
+Indeed $\prod_\tau(1-\tau(w')T)$ over the embeddings over $E$
+has constant coefficient one and all other coefficients in the
+maximal ideal of $E$. Its negative formal logarithm therefore has
+coefficients of valuation at least $\inf_l(l/e_E-v_p(l))$
+for $l\ge1$, and the coefficient of degree $j$ is the trace of
+$(w')^j$ divided by $j$.
+
+Apply \eqref{eq:tracepower} to $w'=w^{I/p^{t(I)}}$ and
+$j=p^{t(I)}$. By \eqref{eq:diffmet} as well,
+\[
+ \begin{aligned}
+ v_p(c_I\Tr_{L/E}(w^I))
+     &\ge \max\{t(I),\partial(L/E)\}
+                           -(1-1/D)t(I)-O_E(1)\\
+     &\ge \partial(L/E)/D-O_E(1).
+ \end{aligned}
+\]
+The series converges on the open unit polydisk by the
+preliminary estimate. For each fixed $L$ the trace commutes with
+the sum. This gives the logarithm estimate over $E$.
+
+\paragraph{Keeping the torsion information.}
+Use one indeterminate $T$ and the formal sum over the
+embeddings over $E$,
+\[
+       S(T)=\mathop{\sum\nolimits^{\mathcal F}}_\tau
+                              T\,\tau(w)\ \in T\OO_E[[T]]^{\dim B}.
+\]
+Here $T\,\tau(w)$ means coordinatewise scalar multiplication
+of a vector of parameters. In coefficient degree $j$ the
+valuation is at least $j/e_L$, by the integral group law.
+In particular $S(1)$ converges to the coordinates of the
+group trace. We have a formal identity
+\[
+       \ell(S(T))=\sum_{I\ne0} c_I\Tr_{L/E}(w^I)\,T^{|I|}.
+\]
+Each coefficient on the right has valuation at least
+$r=\partial(L/E)/D-C_3$ by the estimate just proved.
+If $r\ge1$, every coefficient of $S$ has valuation at
+least $r$ as well. Indeed $\ell(X)$ has linear part $X$.
+In coefficient degree $j$ all the nonlinear terms involve
+only lower coefficients of $S$, and a term of total degree
+$i\ge2$ has valuation at least $ir-v_p(i)\ge r$ by
+induction. This proves the same bound on $S(1)$. Knowing
+just the logarithm of $S(1)$ would lose the kernel of the
+logarithm.
+
+\paragraph{Descent of the group estimate.}
+Return to arbitrary $L/k$. Partition the embeddings of $L$
+over $k$ into orbits under $G_E$. For an orbit with
+representative $\sigma$ the contribution to the group
+trace is $\Tr_{E\sigma L/E}(\sigma P)$ and
+\[
+      \partial(E\sigma L/E)\ge\partial(L/k)-\partial(E/k)
+\]
+by the two towers. The analogous partition of the
+logarithm trace proves the first estimate, with a fixed
+cost for the change of Lie basis. For the group estimate
+multiply by the product of the orders of the groups of
+reduction for these extensions. This integer is prime to
+$p$, and after multiplication each summand lies in the
+formal ball of valuation $\partial(L/k)/D-O(1)$ when the
+different is large. The sum lies in the same ball by
+integrality. This argument avoids dividing a trace by
+a possibly ramified extension degree.
+
+A sufficiently small such ball intersected with $B(k)$
+maps under $\log_B$ into any fixed open logarithm lattice
+over $k$, and the logarithm is injective on the ball.
+More precisely, choose a subgroup of $B(k)$ identified
+with a full lattice by the logarithm near zero. For $C$
+sufficiently large a point of $B(k)$ of formal valuation
+at least $m+C$ over $E$ lies in this subgroup and has
+logarithm in $p^m$ times the lattice, by the fixed
+linear change of basis and the convergent logarithm.
+It is therefore divisible by $p^m$ in $B(k)$. The
+prime-to-$p$ multiplier acts invertibly on the completion.
+This proves the second estimate.
+\end{proof}
+
+\subsection{Arithmetic jets on the special fibre}
+
+We recall the first-jet argument of Buium
+\cite{buium,buiumlect}. We give the finiteness argument since
+we will apply it to jets on a nonreduced base. For a smooth
+scheme $\mathcal Z$ over $\OO_k$, let $\jet(\mathcal Z)$
+denote the scheme over $\Fbar$ representing
+\[
+                R\longmapsto \mathcal Z(W_2(R)),
+\]
+with $R$ an $\Fbar$-algebra and $W_2$ the $p$-typical Witt
+vectors of length two. The coefficients use the chosen residue
+embedding and the unramified Witt lift. In affine coordinates
+one replaces each coordinate by a pair and each equation by
+the two Witt equations. The construction glues because a Witt
+vector is invertible exactly when its first coordinate is invertible.
+It preserves closed immersions.
+
+\begin{lem}[First jets]\label{lem:firstjet}
+In $\jet(\cA)$ the scheme
+\[
+   \jet(\cX)\ \cap\ [p]\jet(\cA)
+\]
+is finite, with the second factor the scheme-theoretic image.
+\end{lem}
+\begin{proof}
+Let $X_0$ be the geometric special fibre. The kernel of
+$W_2(R)\to R$ is square-zero with scalar action by $p$-th
+powers. Hence $\jet(\cX)\to X_0$ is a torsor under the line
+bundle $\mathcal L=F^*T_{X_0^{(p)}}$, where $F$ denotes
+relative Frobenius. This follows by taking differences of lifts
+and using smoothness for local existence. For $\jet(\cA)$ the
+kernel over zero is a vector group killed by $p$. Thus $[p]$
+factors through the projective special fibre of $\cA$ and
+its image is proper.
+
+The torsor on $X_0$ has no section. A section would lift
+relative Frobenius modulo $p^2$. Indeed on a local function
+$r$ a section has Witt coordinates $(\bar r,\delta r)$.
+Sending $r$ to $r^p+p\widetilde{\delta r}$, with any lift of
+the second coordinate, gives the Frobenius lift by the Witt
+formulas. It acts on constants by Witt Frobenius. The
+differential of this lift divided by $p$ would give a nonzero
+map
+\[
+                     F^*\Omega^1_{X_0^{(p)}}\to\Omega^1_{X_0}.
+\]
+In a separating coordinate $s$ the image of the coordinate
+differential is $s^{p-1}\dd s+\dd u$, nonzero by Cartier.
+Such a map is impossible by degrees.
+
+The torsor remains nontrivial on every finite cover by a
+smooth connected curve. Under a finite separable cover a
+section would be unique by negativity of the pulled back line
+bundle. Passing to the Galois closure gives an invariant
+section and hence a rational section downstairs with no poles,
+a contradiction. For a purely inseparable cover it suffices to
+handle a relative Frobenius $F_Y:Y\to Y^{(p)}$ between twists
+of the curve. For the line bundle $\mathcal L'$ under
+consideration the map
+\[
+ H^1(Y^{(p)},\mathcal L')\longrightarrow H^1(Y,F_Y^*\mathcal L')
+\]
+is injective. In fact the cokernel of
+$\cO\to (F_Y)_*\cO$ embeds by differentiation into
+$(F_Y)_*\Omega^1_Y$. After tensoring by $\mathcal L'$ the
+latter has no global sections since
+$\deg F_Y^*\mathcal L'+2g-2<0$. The inequality persists on
+further Frobenius pullback. Factoring a finite map into a
+separable map and a Frobenius on the target side gives the
+claim.
+
+Consequently $\jet(\cX)$ has no complete curve. Such a curve
+could not be vertical in an affine line, and its normalization
+would otherwise give a section on a finite cover. Its closed
+intersection with the indicated proper image is therefore
+zero-dimensional or empty. This proves the assertion including
+the possibly nonreduced scheme structure.
+\end{proof}
+
+\subsection{The different and the Eisenstein expansion}
+
+For a finite extension $L/k$ let $L_0$ be its maximal unramified
+subextension, $R=\OO_{L_0}$, $e=[L:L_0]$. Choose a uniformizer
+$\varpi$ of $L$ with Eisenstein polynomial $P$ over $R$. In
+particular $v_p(P'(\varpi))=\partial(L/k)$. Everything below
+allows $e$ and $[L_0:k]$ to vary.
+
+\begin{lem}\label{lem:eisen}
+Suppose $\partial(L/k)\le H$ and $G\in R[[t]]$ satisfies
+\[
+                  G(\varpi)=0,\qquad G'\in p^n R[[t]].
+\]
+For any fixed $a,N\ge1$ and all $n$ large enough in terms of
+$p,H,a,N$ one has
+\[
+                      G\in(p^a,t^{Ne})R[[t]] .
+\]
+\end{lem}
+\begin{proof}
+By division by the distinguished polynomial $P$, for any
+fixed $j_0$ write
+\[
+          G=\sum_{j<j_0} H_j(t)P(t)^j+P(t)^{j_0}G_{j_0}(t)
+\]
+with $\deg H_j<e$ and all series integral. We have $H_0=0$
+by minimality of $P$. For each fixed $1\le j<j_0$ all
+coefficients of $H_j$ have valuation at least $n-O_{p,H,j}(1)$.
+Indeed the Taylor coefficient $G^{[j]}(\varpi)$ in order $j$
+has valuation at least $n-v_p(j)$ by the derivative hypothesis,
+since $jG^{[j]}=(G')^{[j-1]}$. The terms from earlier indices
+satisfy the desired bound by induction. Higher indices
+contribute zero. The remaining term is
+$H_j(\varpi)P'(\varpi)^j$. Division costs at most $jH$.
+Finally the nonzero terms of $H_j(\varpi)$ have distinct
+fractional parts of their valuations, so all coefficients
+have the bound with at most one further unit of loss.
+Take $j_0=N+a$. Since $P\in(p,t^e)$, the last term belongs to
+$(p^a,t^{Ne})$. For large $n$ the others are divisible by
+$p^a$ as well.
+\end{proof}
+
+
+\begin{lem}[Bounded differents]\label{lem:bounded}
+Let $n\to\infty$, with $L/k$ varying and $\partial(L/k)$ bounded,
+and let $P_n=(x_n,u_n)\in C_n(L)$. For fixed $b$ the points
+$P_{n,b}=\pi_{nb}(P_n)$ have a subsequence converging to a point
+of $C_b(\widehat{k^{\ur}})$ inside $C_b(\C_p)$. If
+$v_p([L_0:k])$ also stays bounded, every such limit belongs
+to $\cT_b$.
+\end{lem}
+\begin{proof}
+The second coordinate $u_n$ extends to $\cA(\OO_L)$ by
+properness. Lift it to $U(t)\in\cA(R[[t]])$ with $U(\varpi)=u_n$.
+For example lift the residue point to an $R$-point by smoothness,
+take formal parameters there and lift the coordinates in the
+maximal ideal of $\OO_L$ to elements of $(p,t)R[[t]]$.
+Use the continuous evaluation $t\mapsto\varpi$.
+Write
+\[
+       V(t)=[Mp^n]U(t),\qquad U_r(t)=[p^{n-r}]U(t)
+                                     \quad(0\le r\le n).
+\]
+Thus $V(\varpi)=\iota(x_n)$, and every regular function near
+the residual image of $V$ gives a series on $V(t)$ with
+derivative divisible by $p^n$. Indeed its differential is a
+regular linear combination of invariant differentials, each of
+which pulls back under multiplication with factor $Mp^n$.
+In particular the series $G(t)$ obtained from any local equation
+of $\cX$ satisfies Lemma~\ref{lem:eisen}.
+
+Let $\sigma$ be the ring endomorphism of $R[[t]]$ given by
+Witt Frobenius on $R$ and $t\mapsto t^p$. Apply the ring map
+\[
+     a\longmapsto
+       \left(\bar a,\overline{(\sigma(a)-a^p)/p}\right)
+        \qquad R[[t]]\longrightarrow W_2(\Fbar[[t]]) .
+\]
+The second coordinate has the stated meaning even for the
+imperfect target ring of series. Use of a residue embedding
+$R/p\subset\Fbar$ extending the fixed one is understood.
+If $G\in(p^2,t^{Ne})$, both coordinates vanish modulo
+$t^{Ne}$. Indeed $\sigma(G)-G^p$ has coefficients divisible
+by $p^2$ below degree $Ne$. Thus for every fixed $N$ and all
+large $n$, the jet of $V(t)$ on $\Fbar[[t]]/(t^{Ne})$ lands in
+$\jet(\cX)$. It lies in $[p]\jet(\cA)$ as well, since $n\ge1$.
+
+By Lemma~\ref{lem:firstjet}, its first coordinate
+$V(t)\bmod p$ takes its residual value in a fixed finite set
+and is constant to order at least $Ne/c$ in $t$, with $c$
+fixed. Indeed pull back the maximal ideal at the image point.
+Its $c$-th power is zero for a uniform $c$, so each image series
+has $t$-order at least $Ne/c$ or is zero. For each fixed $r$
+the same argument applies to $U_r(t)\bmod p$ with possibly
+a new $c_r$, by taking the fibre product of that finite scheme
+with $[Mp^r]$ on the special fibre. This map is finite even
+when it is inseparable. In particular for each such $r$, for
+large $n$,
+\begin{equation}\label{eq:unrclose}
+                     U_r(\varpi)\equiv U_r(0)\pmod p
+                     \quad\text{over }\OO_L .
+\end{equation}
+Here we first take $N>c_r$, using $v_p(\varpi)=1/e$.
+
+For any fixed $l\ge0$ apply \eqref{eq:unrclose} at $r=b+l$,
+then multiply by $p^l$. On a formal group multiplication by $p$
+takes the $p^a$-ball into the $p^{a+1}$-ball for $a\ge1$
+by its linear term and integrality. Thus
+\[
+          U_b(\varpi)\equiv U_b(0)\pmod {p^{l+1}}.
+\]
+The unramified points $U_b(0)$ have only finitely many possibilities
+modulo $p^{l+1}$ for large $n$. Indeed $U_{b+l}(0)$ has a
+fixed finite list of possible reductions and two unramified
+lifts of a reduction agree modulo $p$. Taking a diagonal
+subsequence proves convergence of $U_b(\varpi)$ to an unramified
+limit in the completion. Since $C_b$ embeds as the inverse
+image of the closed curve under $[Mp^b]$, this gives the first
+assertion.
+
+If $v_p([L_0:k])$ is bounded, the $p$-parts of the groups of
+points of the special fibre of $\cA$ over the corresponding
+residue fields have bounded exponent. To see this, write $\phi$
+for Frobenius acting on the geometric \'etale $p$-adic Tate module
+of this fibre. The cyclic group it generates modulo $p^j$
+has order $d p^{h_j}$ with $d$ prime to $p$ fixed, by the
+congruence filtration. If a point of order $p^j$ is fixed
+by $\phi^l$ and $v_p(l)\le H'$, it is fixed by
+$\phi^{d p^{H'}}$. Such points form a finite group.
+
+Apply this bound to the reduction of $U(0)$. Its prime-to-$p$
+part lifts uniquely to an unramified prime-to-$p$ torsion point,
+and the difference from $U(0)$ becomes formal after multiplication
+by a fixed $p$-power. Multiplying further by powers of $p$ contracts
+this difference to zero, uniformly by unramifiedness.
+Consequently $U_b(0)$ approaches the unique prime-to-$p$ torsion
+lift of its reduction. There are only finitely many possible
+reductions at level $b$. This proves the last assertion.
+\end{proof}
+
+\subsection{Traces and divisor classes}
+
+\begin{proof}[Proof of Theorem~\ref{thm:geonorm}]
+Fix $m\ge1$. Take a $G_k$-stable open subgroup $V$
+of $B(\C_p)$ so small that $V\cap B(k)$ maps into
+$p^m B(k)^\wedge_p$. One can use a sufficiently small
+coordinate ball at the identity over $k$, on which the
+logarithm is an analytic isomorphism. We claim that
+uniformly for all $L/k$ finite and $P_n\in C_n(L)$, for
+all sufficiently large $n$,
+\begin{equation}\label{eq:trmod}
+    \Tr_{L/k} f(\pi_{nb}P_n)
+                      \in H_b+p^m B(k)^\wedge_p .
+\end{equation}
+Suppose there is a violating sequence. The differents
+are bounded by Lemma~\ref{lem:large}. Pass to a subsequence
+as in Lemma~\ref{lem:bounded}, writing $P_*$ for the limit
+of $\pi_{nb}P_n$. For large $n$ the images of
+$f(\pi_{nb}P_n)$ in $B(\C_p)/V$ are all the same element
+$y$, the image of $f(P_*)$.
+
+First suppose $v_p([L:k])$ tends to infinity along a
+subsequence. The orbit $\mathcal O$ of $y$ under $G_k$ is
+finite and $y$ has finite order. Both statements also
+follow by taking just one sufficiently late term of the
+sequence, since its field of definition is finite and its
+group of local points is compact. For every late term
+$G_L$ fixes $y$. The trace in \eqref{eq:trmod} thus has
+image in the quotient
+\[
+                \frac{[L:k]}{\#\mathcal O}
+                                    \sum_{z'\in\mathcal O}z'.
+\]
+The $p$-part of the order of the sum is eventually killed.
+Multiplication by a fixed integer prime to $p$ then puts
+the trace in $V\cap B(k)$, proving \eqref{eq:trmod}.
+
+In the remaining case $v_p([L:k])$ is bounded.
+By Lemma~\ref{lem:bounded} we have $P_*=t\in\cT_b$.
+For all large $n$ the point $t$ is defined over $L$.
+Indeed its prime-to-$p$ torsion coordinate has the same
+reduction as that of $\pi_{nb}P_n$ in $\cA$, and the
+prime-to-$p$ torsion lift is unique over the unramified
+field of that reduction. Hence the trace differs from
+$[L:k(t)]\Tr_{k(t)/k} f(t)$ by an element of $V\cap B(k)$.
+This proves \eqref{eq:trmod} again.
+
+Every class in $J_{C_n}(k)$ has a representative by a
+divisor of degree zero over $k$, since $C_n$ has a
+$k$-point. Each closed point gives exactly a trace as
+in \eqref{eq:trmod}, using $o_n$ to normalize degrees.
+The bound is uniform over the closed points and is a
+subgroup condition. It passes to the completion by
+continuity. Since $H_b$ is the image of a finite product
+of copies of $\Z_p$, it is closed. Varying $m$ gives
+the inclusion of the intersection in $H_b$.
+
+Conversely, for $t=(x,u)\in\cT_b$ there is a unique
+compatible system $t_n=(x,u_n)\in\cT_n$, $n\ge b$,
+lifting $t$. Indeed multiplication by $p$ is bijective
+on the prime-to-$p$ torsion. This construction is
+Galois equivariant and $k(t_n)=k(t)$, since $t$ is also
+recovered by projection. The divisors
+\[
+           \sum_{\sigma:k(t)\hookrightarrow\bar k\,/\,k}
+                       [\sigma t_n]-[k(t):k]\,[o_n]
+\]
+have degree zero and push forward to each other. Extend
+to earlier levels by pushforward. At level $b$ their
+images under $f_*$ give the required generators.
+Taking $\Z_p$-linear combinations in the completions
+proves both equalities, as well as the assertion modulo
+$p^m$. Applying the logarithm proves the final claim.
+\end{proof}
+
+\begin{cor}\label{cor:trivialpacket}
+Suppose $M=1$ and the curve comes from a curve $X_0$
+over a number field inside $k$. If the base point $z$
+is not algebraic over that number field, then
+$\cT_b=\{o_b\}$ for every $b$. All the groups in
+\eqref{eq:universalnorm} are zero.
+\end{cor}
+\begin{proof}
+Use an Abel embedding of $X_0$ over the algebraic closure
+of the number field with a fixed algebraic origin. No
+nonzero torsion translation preserves its image. Otherwise
+the finite cyclic translation group acts freely on the
+curve and fixes the regular differentials, since these
+are restrictions of translation-invariant forms on the
+Jacobian. In characteristic zero the differentials descend
+to the quotient, whose genus is strictly smaller by
+Riemann--Hurwitz. Thus for any nonzero torsion point the
+intersection with the translated curve is finite and
+defined over the algebraic closure. If $[x-z]$ were
+nonzero torsion, $z$ would belong to one of these finite
+intersections. The conclusion follows by the uniqueness
+of the prime-to-$p$ lifts.
+\end{proof}
+

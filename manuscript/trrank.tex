@@ -1,0 +1,532 @@
+\section{The rank calculation for relative periods}\label{sec:rank}
+
+\subsection{Local data}
+
+Continue with the putative violation of
+\eqref{AS} and the resulting data of
+Sections~\ref{sec:intro2}--\ref{sec:flags2}. We collect
+the properties of the data used below.
+
+There is a fixed abelian quotient $A$, of dimension $h/2>0$,
+and an endpoint $Y'$ in its universal vector extension $A^\nat$.
+Use the independent point coordinates $x=X$ of
+Section~\ref{sec:sampling2} and a parameter $t$.
+Write $J_i(x)$ for the space of Taylor polynomials of total degree
+$<i$ at the relevant center and $j_i$ for truncation.
+The following properties hold through $i=R$.
+\begin{enumerate}
+\item The point coordinates contain an independent
+tuple $y'$ of torus coordinates of $Y'$ as well as
+the entries of $1+Z$. Write $x_i=\dim J_i(x)$.
+\item A list of polynomials $f$ in $x$ indexing $I$ has common
+jet rank $c_i$ with
+\[
+                     x_i-c_i\le C i^{h-1}.
+\]
+Here $C$ is independent of $R,d$. The variables indexed by $X$
+correspond to the scaled monomials $a(x)$ of degree $<R$.
+\item Using the period matrix $\Omega$ of $A^\nat$ and the
+Lie variables $v=Z$, form
+\[
+                       L'=\Omega^{-1}(\log Y'-v).
+\]
+This germ depends only on $x$. In the arc marking its
+value on the analytic path $x=x^\circ(t)$ is identically zero.
+At the common center it may differ from this formula for $x$
+by a constant change of branch.
+\end{enumerate}
+In the bound on $x_i-c_i$ take the numerical constant
+to be one by Lemma~\ref{lem:equations}. It is unrelated
+to the extra input $C$. The list $X$ of Section~\ref{sec:merge}
+includes the powers $t,\ldots,t^{R-1}$ in the separate
+parameter and omits the constant monomial.
+
+\subsection{One polynomial output on each list}
+Use the complex flags of Section~\ref{sec:flags2}. In the scalar extension
+all individual scalar inputs have offset $R$ and degree zero.
+Use the input lists of Section~\ref{sec:merge}
+and the same two polynomial systems
+$D_M,D_S$ as in Section~\ref{sec:flags2}, with the equations $D_M=D_S$
+on the presented group in $A$. The first is paired with $P$ by the filtration
+of Lemma~\ref{lem:gen}. At active step $i=1,\ldots,R$
+its equations are
+\[
+              j_i D_{M,\mu}=j_i c_\mu(P;Y'),\qquad
+       P(L')=\sum_\mu v^\mu c_\mu(P;Y').
+\]
+Here $D_{M,\mu}$ are polynomials of degree $<R$ in the normalized
+logarithms of the torus coordinates of $Y'$.
+The second copy is the input of a scalar extension with
+output multiplier $v^\mu$ on $D_{S,\mu}$. At the indicated
+steps these equations allow all $P$, and substitution in
+the scalar rows replaces the polynomial contribution by $P(L')$.
+Each discrepancy of order $\ge i$ still vanishes after
+multiplication by the analytic multiplier.
+
+Use the following contributions to the ordinary scalar
+output, up to the same common invertible germ $\scal$.
+The $P$ contribution is after the identification of
+coefficient polynomials. The two smaller lists use the
+same monomials $a$ in $x$ and powers of $t$ just specified.
+Write $a^\circ(t)=a(x^\circ(t),t)$ and
+$f_i^\circ(t)=f_i(x^\circ(t))$ for the algebraic
+equations $f_i$ on $x$.
+\[
+\begin{array}{c|cc|c}
+  &\text{common}&\text{arc}&\text{lists}\\\hline
+ P&P(L'(x))&P(L'(x))&A\\
+ I_i&f_i(x)&f_i(x)-f_i^\circ(t)&A\\
+ C&1&1&A,B\\
+ X_a&a(x,t)&a(x,t)&A,B\\
+ N_a&0&a^\circ(t)&A,B
+\end{array}
+\]
+In particular $B$ uses the very same output polynomial
+on the full set of variables, even where its inputs
+use only some of them.
+
+The shorter list on $B$ has no equation inputs $I$
+or scalar coefficient blocks $D_S$. It is obtained by
+setting these factors to zero on the longer list.
+For each output use the same full set of variables,
+terms, scalings and roots on the copied inputs.
+
+On each list use one output of degree $<2R-1$ and offset zero. At
+active step $i$ add the output to the contributions times
+$\scal$ and require order at least $i$. The dormant factor
+is split with respect to the scalar extension. At infinity
+use the finite prescriptions of Section~\ref{sec:code4}
+before replacing the jets in this description.
+\subsection{Flag calculation on the scalar registers}\label{sec:ordinary6}
+
+Use as torus coordinates the entries of $X$ and $t$,
+the coordinates for constant elements, a digit coordinate,
+a ramp $u$ and the variables $c,w_0$ of
+Section~\ref{sec:code4}. We treat them as independent when
+calculating the flags. Use the full polynomial output on these
+normalized logarithms, on the indicated coordinates.
+Each has marker $200j$ on uncentered degree $j$ and index $j$
+on centered degree $j$ in the split flag.
+An input block of offset $D_0>0$ and degree $\le d_0$ uses some
+of those logarithm variables. Its two flags are centered
+monomials of index $D_0+j$ in centered degree $j$. The marker on
+ordinary degree $j$ is $200(D_0+j)+E$ on the input and $200j$
+on the output. Here $E$ is taken large after the polynomial
+bounds on the lists as in \Sref{8896-L8916}{the energy estimate}.
+All powers in the coding and all lists have polynomial complexity
+in $k$ and fixed orders. Write $U$ for a scalar input of offset
+$R$, of size $L$.
+
+Each operation in this paper has differential operator the
+identity. On an input of offset $D_0$, to realize the multiplier
+$f$, use the sum of polylogarithms of order $D_0$ provided by
+the digit prescription, through Taylor orders below $D_0$.
+Take a common integer $M_k$ as in
+Section~\ref{sec:code4}, with lattice factorial
+$d_{\lat}=(2R-1)!$. Write
+\[
+               \scal=\tau^{-R} M_k u .
+\]
+For an ordinary scalar $f$ denote by $[f]$ the column with
+active effect $\scal f$ on $U$. More generally, at active step
+$i$ the extension of the input blocks by $O$ has membership
+conditions
+\begin{equation}\label{eq:extension}
+  \ord P_\lambda\ge i-D_\lambda,\qquad
+  j_i\left(Q_{\rm out}+\sum_\lambda
+                  \tau^{-D_\lambda}M_k u f_\lambda P_\lambda\right)=0 .
+\end{equation}
+Orders are at the center of the independent normalized logarithms.
+Here $P_\lambda$ denotes a polynomial on its assigned subset.
+Indeed \Sref{8553-L8699}{the polynomial extension} lifts
+each input by the negative of the truncated multiplier times the
+input. The omitted orders are at least $i$ by the first condition,
+and the degree used in the lift is $\le D_\lambda+d_\lambda-1$.
+
+The digit approximations in Section~\ref{sec:code4} can be replaced
+by these germs on the active factor. On the dormant factor delete
+the extensions and retain the input and output flags. These are
+changes in the ambient flags, as in
+\Sref{11246-L11310}{changing Taylor lifts}. In detail, the
+centering matrices and inverses have polynomial norm by bounded
+degree and the $O(k^2)$ logarithm bound below. The off-diagonal
+terms are $O(\exp(-c_3 k^s))$ because the ramp arguments of
+degree $l$ have modulus at most $\exp(-l k^s/2)$.
+Changing centered coefficients of orders below the input
+index by $O(\exp(-Ck))$ for large $C$ changes the projections
+by at most a polynomial times this error. Higher terms are
+already in that step. The tolerances of Section~\ref{sec:flags2}
+apply. In particular for a centered vector of degree $j$ the
+omitted terms in an order $R$ multiplier have order $\ge R+j$.
+All corrections precede imposing zero output. This last point
+matters because a small perturbation of a rank test itself need
+not preserve rank.
+
+\paragraph{Returning to the unperturbed centers.}
+The arithmetic evaluation uses \eqref{eq:perturb} and
+the truncated tuple with deep errors on the arc. For both
+centers, take $\Delta$ and the errors where present on
+complex circles of depth $C_{\rm err}k$ with
+$C_{\rm err}>2C_0+2$, fixed after the stability constants.
+On the $t$ circle the tail of the arc has size
+$O(\exp(-c k^{2+a}))$ by the uniform complex convergence
+in Lemma~\ref{lem:arc}. The coordinate changes to the
+unperturbed and analytic centers are $O(\exp(-C_{\rm err} k))$
+by regularity on the compact charts. Every coordinate that
+changes stays bounded away from zero. The values of the
+ramp $u$ and $t$ are unchanged.
+
+In horizontal frames the generated flags and Hodge flags at
+the center of the generating disk have bounded first derivatives
+on those charts. Hence the change in the period list in moving
+coordinates is $O(k^{O(1)}\exp(-C_{\rm err}k))$.
+This comparison is made after taking the central value of
+the disk and before the central subquotients.
+On the scalar list first use the prescribed jets on the
+ambient flags. At the good complex embeddings below
+the shared polynomial degrees and logarithmic coefficient
+sizes are at most $k^{\tau_1/2}$ and the coordinates have
+absolute logarithms at most $k^{\alpha+10a_+}$.
+Consequently the bounded-order derivatives of the shared
+multipliers cost at most
+$\exp(O(k^{\alpha+10a_++\tau_1}))=\exp(o(k^s))$.
+The two extra lists depend only on $t$ in this
+change, and centering the logarithmic polynomials costs
+$k^{O(1)}$. The resulting error is
+$\exp(-C_{\rm err}k+o(k))$. This justifies computing
+all jet ranks at the unperturbed centers, with true
+analytic germs on the arc.
+
+\paragraph{Bounds for the ordinary matrices.}
+On a subspace $S_0$ it suffices that the maps $S_0\to V/F_1^i$
+have right inverses onto their images with norms $\exp(O(k^s))$
+in an adapted ambient frame. Indeed lift bases of successive
+kernel differences and complete their leading components in
+each grade by an orthonormal complement. The resulting triangular
+change has the required bounds by the inverse estimates and the
+fixed number of grades.
+
+The relevant ordinary jet matrices have entries and
+nonzero minors of logarithmic height
+$O(k^{\tau_1/2}(1+\htb(b)))$ by Lemma~\ref{lem:equations} and fixed
+differentiation orders. At the selected complex embedding the
+absolute logarithms of these finitely many nonzero quantities
+and the coordinates in use are $\le k^{\alpha+10a_+}=o(k^s)$
+outside mass $O(k^{-9a_+})$, since $\alpha=1-400a_+$,
+$\tau_1=a_-/10$ and each expectation
+is bounded by twice its height before conditioning on a fixed field.
+Take this estimate at fixed $\varpi$ and only subsequently
+impose the positive-probability working event.
+An invertible minor therefore suffices. Division by $\scal$ costs
+$\exp(O(k^s))$ in logarithmic coordinates.
+Here the minors of algebraic entries are taken in ordinary
+coordinates, with the multiplying germ removed. Conversion
+to the logarithmic chart is triangular by order, with entries
+and inverses using only the centers, their inverses, fixed
+factorials and powers of $\tau$. No height is assigned to
+the complex logarithms themselves.
+
+On the dormant factor take
+separate adapted orthonormal frames. This proves the common
+rank calculation, as in \Sref{11346-L11447}{ordinary ranks}.
+
+For clarity, all ordinary matrix estimates here and below
+are at infinity. We transfer measurements of subgroups
+directly to the finite place. We need no equality between the
+ranks of two maps defined on different sides of a projection
+there.
+
+\input{fxeliminate.tex}
+\subsection{A table of bounds}
+
+Write $w=2\eta$ and let $L$ be the length of one scalar input,
+with $\eta$ bounded below independently of $R,d$ as in Section~\ref{sec:flags2}.
+Set
+\[
+            J=qL-\eta W_d,\qquad e_d=2(1-\eta)d .
+\]
+These numbers come from Lemma~\ref{lem:coefs}. For convenience
+write $L_Y$ in this subsection for the uncharged input length
+of the scalar list $Y$ (its cardinality times $L$). Thus
+$L_N=L_X$. Write $L_O$ for the output length. These are lengths of the assigned flags.
+Use the normalized weight of an arbitrary wire subgroup only
+in the metric argument of Section~\ref{sec:metric}.
+
+Let $B_0$ include the common lengths from the raw presentation
+of the relative flag, and the kernel on $D$ at $P=0$. We take inverse images before any
+arithmetic measurement as in Section~\ref{sec:merge}. At the
+complex place the passage to this formula for $B_0$ is just
+the length of a preimage under quotient, adding back the kernel.
+These lengths are the same at both centers by Sections~\ref{sec:flags2} and~\ref{sec:geowin5}.
+
+Write $m_{\mathrm b}^A,m_{\mathrm a}^A$ for the complex
+lengths at the common and arc centers on the full group,
+and similarly with superscript $B$ on the scalar group
+alone. The $B$ tests impose no matching with the moving
+system and have no $B_0$ term.
+
+\begin{lem}\label{lem:table}
+The last column gives a rank at each $1\le i\le R$.
+Subtract $w$ times the sum of these ranks from the
+length column. The resulting numbers bound the indicated
+measurements as shown.
+\[
+\begin{array}{c|c|c|l|c}
+ \text{system}&\text{test}&&\text{length}& r_i\\ \hline
+ m_{\mathrm b}^A&PI&\ge & B_0+J+L_I &x_i\\
+ &I&=& B_0+L_I&c_i\\
+ &\pc&=& B_0+L&1\\
+ &\pc C&\ge & B_0+2L&1\\
+ &\Topp&=& B_0+J+L_I+2L_X+L+L_O&0\\
+ m_{\mathrm a}^A&G&\ge&B_0+J-L-e_d+L_I+L_X&x_i-1\\ \hline
+ m_{\mathrm b}^B&CX&=&L+L_X&x_i+i-1\\
+ & C&=&L&1\\
+ & CXO&\ge&L+L_X+L_O&0\\
+ m_{\mathrm a}^B&CN&\ge&L+L_X&i
+\end{array}
+\]
+\end{lem}
+\begin{proof}
+First compute the induced flags. At steps $1$ through $R$
+the rank of the zero-output equations is the rank of the
+corresponding jets. The multiplying germ is invertible.
+At a free output we can solve for its jet, retaining the
+ordinary length of the output kernel. The longer output
+degree allows also the originally unrestricted $D_S$ in the
+ambient extension. For the pair of variables identified by a
+minus sign in $G$ both markers agree and the dormant flags
+agree. Thus exactly one input is counted. The three possible
+nonzero contributions from $P$ are the entire quotient, its
+constant line, and a lower bound for its restriction to $\ph$.
+These are $J,L,J-L-e_d$, respectively. On the constant line
+the lifts to $D_M$ are simply $D_{M,0}$ equal to that constant
+and all the other polynomials zero. The active and dormant
+indices on the constant quotient here are $R$.
+
+
+For $PI$ all effects belong to $J_i(x)$ by
+\eqref{eq:substitute}. For $I$ alone the rank is $c_i$.
+The two columns in $\pc C$ have the same effect on
+the jet, namely the constant. For $CX$ the span
+is $J_i(x)+J_i(t)$ of dimension $x_i+i-1$, since these
+two subspaces intersect in the constants. On the arc
+$CN$ spans $J_i(t)$. On $G$ every effect is in
+$J_i(x)+J_i(t)$ and vanishes on $x=x^\circ(t)$. For
+$P$ this follows from $\ph$ and \eqref{eq:graphlog}.
+For the other lists it follows directly from the
+subtractions in the table of multipliers and $N=-X$.
+The substitution on jets is onto $J_i(t)$ by its
+restriction to this summand. Thus the rank on $G$ is
+at most $x_i-1$. All ranks here are after removing the
+common invertible germ.
+
+Induced flag lengths are lower bounds on actual restriction
+lengths. We give the checks for the opposite inequality at
+the entries marked with equality. All are at the common
+center. First take the central quotient of the moving system
+there using the simultaneous frames of Section~\ref{sec:geowin5}. The
+preimage computation adds its kernel length for every test.
+Next impose $D_M=D_S$, leaving the output free. The
+simultaneous frames of Lemma~\ref{lem:coefs} apply unchanged
+after lifting the $D_S$ columns through the scalar extension
+by the negative Taylor polynomials of their effects. This
+change is triangular in the output with polynomial bounds
+on the frame and inverse, and the dormant flags are split.
+It proves the $\Topp$ entry, as well as the same preliminary
+restriction with $P=0$ or $P\in\pc$ and any separate
+scalar inputs set to zero. On the first list the restrictions on $P$ amount to
+choosing the kernel basis on $D$ and, if needed, the constant
+lift described above.
+
+For the remaining common entries impose zero output. On the
+active kernel basis the $D$ corrections have order at least $i$
+at step $i$ and disappear from the jet matrix. Its other columns
+are just the ordinary scalar lists in Section~\ref{sec:ordinary6}, with
+the constant column for $\pc$. Only the complex frame calculation
+of that subsection is used. More explicitly, the $x$ polynomial
+minors for the chosen common centers have inverses bounded by
+$\exp(o(k^s))$ after discarding the bad embeddings as in
+Section~\ref{sec:ordinary6}. For $CX$ the ordinary shift of the $x$
+monomials and the powers $(t-\theta)^j$ with
+$1\le j<i$ give a right inverse by adjusting the
+constant on the $C$ column. The $t$ center is fixed and nonzero.
+Conversion between logarithmic and ordinary coordinates
+costs at most $\exp(O(k^s))$. Division by the common ramp
+multiplier costs the same. Thus each matrix has a right
+inverse onto its image with the required bound. On the
+dormant factor the remaining tests are split. By the
+\Sref{11313-L11344}{simultaneous frame criterion} this gives
+the asserted equalities. No inverse estimated here involves
+the nonconstant relative logarithm rows after imposing zero
+output.
+\end{proof}
+
+\begin{lem}\label{lem:const}
+For the common measurement on $A$ one has
+\[
+                   m_{\mathrm b}^A(U^+)
+                      \ge m_{\mathrm b}^A(U_0)+L .
+\]
+\end{lem}
+\begin{proof}
+Use supermodularity on $PI$ and $\pc C$,
+with intersection $\pc$ and sum $PIC$. Section~\ref{sec:flags2} gives the constant lift in the
+coefficient system. Its first coefficient is one
+and all others vanish. Thus after division by the
+ordinary multiplier the effect of that line is
+identical to the effect of $C$. The rank at each
+active step is one on their sum. The two dormant
+contributions are independent. Hence
+\[
+      m_{\mathrm b}^A(\pc C)\ge B_0+2L-wR,\qquad
+      m_{\mathrm b}^A(\pc)=B_0+L-wR .
+\]
+Both statements are in Lemma~\ref{lem:table}.
+Subtract the two formulas. In particular the argument
+requires no horizontal splitting of $\pc$ into the raw
+period system.
+\end{proof}
+
+\begin{lem}\label{lem:inclusion}
+On the geometric product $\shmap$ and $\shmap^{-1}$ preserve the
+assigned object. This holds before any of the tests or
+the matched coefficient restrictions are imposed.
+\end{lem}
+\begin{proof}
+Use the identical scalar sublist for the complex
+calculations on both sides of $f$, with the full
+outputs identified. Sending each input of $B$ into
+the corresponding input, and its output into the
+full output on $A$, preserves both flags. Indeed
+before imposing the coefficient equalities, all
+omitted scalar inputs, including the polynomial
+coefficient inputs, are set to zero on the image.
+The output jet equations with these inputs zero are
+identical on the two sides. This works at the steps
+above $R$ as well, since there only the output
+survives on $B$. The split dormant flags agree.
+All marker exponents, bands and cuts on this sublist
+are the same. The map has integral matrix of bounded
+entries in the common geometric coordinates. Use
+the same logarithm determinations and translate
+both measurements to the nominated coordinates together.
+
+Thus the shear and its inverse preserve the direct-sum
+flags by linearity and are inverse arrows by
+\Mref{2314-L2368}{the flag rules}.
+The moving inputs of $A$ do not change under
+the shear. The proof also works with truncated
+polylogarithms when the scalar operations on $B$
+are copied literally. Equality of the two geometric
+calculations is used here only on the given sublist.
+\end{proof}
+\subsection{The numerical obstruction}
+
+
+Use one time $t$ from Theorem~\ref{thm:metric} for
+all the distances. Every reference is a positive flag
+on $A_*$. For every request $\nu$ we require the
+following bounds to accuracy $\rho$ using the same
+receiving point, or the same finite law with root mean
+square distances.
+\begin{equation}\label{eq:comparisons}
+\begin{array}{c|ccccc}
+\text{reference}&H&\Lambda&E&F&V\\ \hline
+\text{complex comparison}&\text{arc }H&\text{common }\Lambda&
+                \text{common }E&\text{common }F&\text{common }V_\nu\\
+\text{bound at the finite place}&
+       \le&\le&\le&\le&\ge
+\end{array}
+\end{equation}
+\begin{thm}[Numerical obstruction]\label{thm:short}
+Suppose that for arbitrarily large fixed $t$ this
+table holds to arbitrary accuracy in the limit, with
+the same finite family of complex common calculations
+across the $q$ requests $|\nu|\le d$, $\nu\ge0$.
+Use root mean square distances with the same weights on
+this family for all requests. The complex arc side may
+also be averaged. Use the same counts, marker lengths,
+active length and kernel contribution $B_0$ throughout.
+Then
+\[
+      2\eta R\le \eta hd/(h+1)+2(1-\eta)d+
+                        2C_{\rm jet}\eta R^h/q+\epsilon
+\]
+for every $\epsilon>0$, where $x_i-c_i\le C_{\rm jet} i^{h-1}$ with $C_{\rm jet}=1$
+is the equation bound in Lemma~\ref{lem:equations}.
+\end{thm}
+
+\begin{proof}
+The squared speeds of the common references agree in
+the two coordinates since the identifications preserve
+the sizes of the subgroups. The geometric distance to
+cold stays bounded independently of $t$, by the cap bound
+in Lemma~\ref{lem:depth}. An error $\rho\le1$ on a
+distance at time $t\ge1$ costs $O(\rho)$ on the corresponding
+side of its $b$ comparison since geometric distances are
+$O(1+t)$. For a lower bound use
+$(d_{\rm geom}-\rho)_+^2\ge d_{\rm geom}^2-2\rho d_{\rm geom}$.
+
+Use \eqref{eq:fivemetric} and Lemma~\ref{lem:source}.
+All these inequalities are affine in the squared distances.
+For an averaged calculation replace each subgroup length
+by its mean, using the same weights. The geometric error
+at large time is bounded pointwise. Each cancellation
+below can be performed before averaging within each
+complex family.
+At both complex points remove the occurrences of $\shmap$
+by Lemma~\ref{lem:inclusion}. Take the sum of restriction
+lengths of both factors at each level, using the product
+assignment at infinity. To see the cancellation write
+$\alpha_0=m_{\mathrm b}^A(A)$ and
+$\beta_0=m_{\mathrm b}^B(B)=m_{\mathrm a}^B(B)$.
+The latter equality follows from the identical numbers
+of columns of each weight and index on the full second
+system. Use the scalar length formula \eqref{eq:size}.
+The contribution of $E$ is $\alpha_0$ and that of
+$\Lambda$ is $\beta_0$. There is another $\beta_0$
+from the first level of $F$. These cancel with
+$\alpha_0+\beta_0$ on the first level of $V_\nu$
+and $\beta_0$ on its second. Cancel one term $U^+$
+from each side. Taking $t$ large and $\rho$ small gives
+\begin{align*}
+ &m_{\mathrm b}^A(U^+)-m_{\mathrm b}^A(D_{0,\nu})
+     +\sum_{0<j<s_0}\big(m_{\mathrm b}^A(U_j)
+                                  -m_{\mathrm b}^A(D_{j,\nu})\big)\\
+ &\hspace{5mm}\le m_{\mathrm b}^A(\Topp)+m_{\mathrm b}^B(CX)
+       +m_{\mathrm b}^B(C)-m_{\mathrm a}^A(G)
+       -m_{\mathrm a}^B(CN)-m_{\mathrm b}^B(CXO)+\epsilon .
+\end{align*}
+By Lemma~\ref{lem:const} the left side is bounded below
+by $L$ plus the sum of the $s_0$ ordinary evaluation losses.
+
+Use the six entries on the right from Lemma~\ref{lem:table}.
+The active charges give, at each step,
+\[
+           0+(x_i+i-1)+1-(x_i-1)-i-0=1.
+\]
+Thus the right side is at most
+$2L+e_d-wR+\epsilon$.
+After subtracting the extra $L$ the resulting
+upper bound for each sum of losses is
+$L+e_d-wR+\epsilon$. Step by step, use supermodularity
+of the common lengths to bound from below the sum
+of losses over all $\nu$ by the loss to the
+intersection. In the averaged version do this at each
+complex common point, then average. The sum over $\nu$
+commutes with the mean precisely because this family
+and its weights are held fixed. The evaluation matrix in the falling
+factorial basis has nonzero fixed determinant
+$\prod_\nu\nu!$. The intersection contains $U_{j+1}$
+with bounded index. This costs zero in the limiting
+length by the hot bound. Telescoping gives
+\[
+ J-C_{\rm jet}w R^h\le m_{\mathrm b}^A(PI)-m_{\mathrm b}^A(I)
+                 \le q(L+e_d-wR+\epsilon)
+\]
+using the first two rows in Lemma~\ref{lem:table} and the jet bound.
+Substitute the value of $J$ to conclude. Taking
+$d=\lfloor R^{h/(h+1)}\rfloor$ gives a contradiction
+for large $R$.
+\end{proof}
+

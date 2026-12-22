@@ -1,0 +1,73 @@
+\begin{lem}[Paths and division points]\label{lem:pathdivision}
+Let $C$ be $B'$ or a split torus, written additively, and
+let $Y'\ne0$. For $N$ a power of two, the fiber of relative
+homology modulo $N$ with boundary $[0]-[Y']$ identifies
+functorially with $[N]^{-1}Y'$. Under the usual identification
+of cycles modulo $N$ with $C[N]$ by lifting a loop from zero,
+addition of a cycle acts on this fiber by subtraction of the
+corresponding torsion point.
+
+Let $(p,b)$ be a path and a list of cycles, where $b$ is
+viewed as a map on columns. Write $b_N$ for the corresponding
+map to torsion. Suppose the division point changes by $b_N v_0$
+and the cycle basis becomes $bU$. For the polynomial dual
+with an additional twist $\Q(-R)$, if the generator of roots
+of unity changes from $\zeta$ to $\zeta^\chi$, the change
+from old to new coordinates is
+\begin{equation}\label{eq:bothmark}
+             P(Z')\longmapsto \chi^R P(U Z'-v_0).
+\end{equation}
+This formula holds on the full polynomial lattice modulo $N$.
+\end{lem}
+\begin{proof}
+Lift the reversal of the path from zero under $[N]$. Its endpoint
+lies over $Y'$. The effect of a loop is the one stated because
+reversal changes its sign. Over the complex numbers $[N]$ on the
+universal cover is multiplication by $N$ on the Lie algebra,
+so the loop map is an isomorphism. The relative exact sequence
+then proves bijectivity. Equivalently, for a path with integral
+$\Omega x'-\log_C Y'$ the endpoint is represented by
+$(\log_C Y'-\Omega x')/N$. In the torus case take
+$\Omega=2\pi\mathrm i\,\id$.
+
+We justify the same description on the arithmetic local system.
+On geometric fibers a path in the \'etale sense transports the
+fibers of every finite \'etale cover. Pair it with relative
+degree-one cohomology with coefficients $\Z/N$ by using a torsor
+with sections at the two endpoints. Transport the first section
+and subtract the second. Indeed such torsors with sections
+describe the relative cohomology, by the degree-one cocycle
+description with trivializations on the boundary. This pairing
+commutes with change of geometric point, including the Galois
+action. Under comparison it is evaluation on the relative
+path class. The relative homology is free modulo $N$ by the
+exact sequence, so these evaluations detect its elements.
+In particular one may push the $[N]$ cover out by every
+character $C[N]\to\Z/N$ and mark its fibers by zero and any
+chosen division point. These evaluations recover the difference
+of the lifted endpoint from the chosen division point. Thus
+the endpoint description is arithmetic and compatible with
+reduction between levels. For $B'$ the cover is the pullback
+of $[N]$ on $A$ along the projection, by invertibility of $[N]$
+on the vector kernel.
+
+The new path is $p-bv_0$ in the old coordinates. Evaluating
+an old polynomial on $p-bv_0+bU Z'$ gives the substitution in
+\eqref{eq:bothmark}. The new Tate basis is $\chi^{-R}$ times
+the old one, giving the remaining factor. This proof uses the
+ordinary symmetric algebra on the dual, with no factorial in
+the change of coordinates.
+\end{proof}
+
+If the common root is the split root plus $b_N c$, the change
+to the split root has $v_0=-c$. In particular the split constant
+coefficient is $\chi^R P(c)$ in the common coordinates, independently
+of the choice of $U$ on the split side. In the markings of
+Section~\ref{sec:sampling2} the vectors $c$ are exactly those
+of \eqref{eq:gridpoints}. On reducing from a longer band, if
+$P$ is divisible by $2^l$ and $c$ is changed by a multiple of
+$2^j$, then $P(c)$ changes by a multiple of $2^{j+l}$.
+This follows term by term and uses no bound on the degree.
+Thus only $j$ digits of the displacement are needed to read
+the interval of length $j$ beginning at $l$.
+

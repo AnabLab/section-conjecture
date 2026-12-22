@@ -1,0 +1,198 @@
+\section{From the exceptional loci to a point}\label{sec:joint}
+We prove Criterion~\ref{crit:sc}. Use the first test at all
+permitted places. For the moment assume the second test at
+a level at least $N_0$ in Theorem~\ref{thm:cutoff}.
+
+\subsection{Simultaneous tests at split primes}
+Over a common finite field of definition of the embeddings
+of $K$ the family of points gives a tuple on $\mathcal X$ at
+every permitted place of that field, by base extension along
+each embedding. We call these tuples the marks. At a prime
+splitting completely in the field, each choice of a place
+identifies the base tuple with all the points at the places
+of $K$ over this prime. This agrees with the description of
+Theorem~\ref{thm:cutoff}.
+
+Consider tests $f=0$ for
+morphisms $f$ from the product of conjugate curves to
+abelian varieties over $\Qb$. We include tests ignoring any
+subset of the factors. Enlarge a common finite field of definition
+$L$ to contain any required origins. At each prime $l$ there
+is a class
+\[
+                         z_{f,l}\in H^1(L,T_l A)
+\]
+whose localizations are the Kummer classes of the tested images,
+where $A$ is the target. Indeed push the conjugate sections over
+$L$ through the based Abel maps, apply the homomorphism from the
+product of Jacobians induced by $f$, and add the Kummer class of
+its constant term. This description follows from the Albanese
+of a product and functoriality of the point section.
+
+\begin{lem}\label{lem:avoid}
+For any finite list of tests which do not vanish identically on
+the permitted local tuples, there is a positive-density
+Chebotarev condition on rational primes avoiding all their zero
+sets at once, at every embedding. We can also impose complete
+splitting in an arbitrary fixed finite extension.
+\end{lem}
+\begin{proof}
+If every rational class $z_{f,l}$ is zero, its integral class
+comes from $A(L)[l^\infty]$ by the coefficient sequence for
+$T_l A\subset V_l A$. These are Kummer classes of torsion points,
+nonzero for only finitely many $l$. Their sum is a single
+torsion point giving the same full Kummer class at each permitted
+place. The full local Kummer map is injective over a local field since
+the group of local points has an open subgroup
+isomorphic to a finite-rank $\Z_\ell$-lattice at residue
+characteristic $\ell$, and its finite quotients separate points.
+Thus the local images all equal that torsion point, which must be
+nonzero for a test in the list. There is nothing to avoid in this
+case.
+
+Otherwise choose for each remaining test one $l$ with nonzero
+rational class. Take $L$ Galois over $\Q$, large enough for the
+prescribed splitting and for all the data and their conjugates.
+Finite extension preserves nonvanishing by corestriction. Include
+all conjugate classes in the list, and let $A_*$ be the product of
+all the target abelian varieties and their conjugates.
+
+For a chosen $l$, restriction of the class to
+$H_l=G_{L(A_*[l^\infty])}$ is a nonzero continuous homomorphism.
+In fact if zero, the class would inflate from the image on
+$T_l A_*$. This image contains a central scalar $a\ne1$ by
+Bogomolov's homothety theorem \cite{bog}. For a cocycle $z$,
+$(a-1)z(g)=(g-1)z(a)$, so rational first cohomology on this
+image is zero. Restrict further to the intersection $H$ of the
+finitely many $H_l$. The homomorphism remains nonzero because
+$H_l/H$ embeds in a product of the other $l'$-adic images.
+It has an open subgroup in a finite product of pro-$l'$ groups
+for $l'\ne l$, hence has no nonzero continuous homomorphism
+to the additive group of a $\Q_l$-vector space.
+
+The kernels of the finitely many nonzero homomorphisms on $H$
+have Haar measure zero, since their images are infinite.
+Choose an element outside all of them. Use finite torsion levels
+detecting the corresponding values of the integral cocycles.
+On a finite Galois quotient of $G_{\Q}$ one can record these
+tests inside $G_L$ and all the conjugate tests, by taking a
+normal core. On the conjugacy class of the chosen element the
+tested torsion actions are trivial and the finite cocycles have
+nonzero values. For conjugation inside $G_L$ this follows from
+the cocycle identity, and for the other cosets it follows by
+inclusion of the conjugate tests. The resulting primes split in
+$L$. A local zero would make a tested cocycle a coboundary, which
+vanishes on elements acting trivially on that torsion. The
+Chebotarev theorem proves the lemma.
+\end{proof}
+
+\subsection{Descent to a smaller field}
+
+\begin{lem}\label{lem:graph}
+Either $\mathbf x$ is diagonal or there is a proper subfield
+$F\subset K$ and a descent of $X,s$ and the marks to $F$.
+In the latter case both tests hold over $F$ at the same
+level with the same sets of primes.
+\end{lem}
+
+\begin{proof}
+We use the finite lists of Theorem~\ref{thm:cutoff}.
+An equality of a coordinate to a fixed point is an
+abelian test by the Abel embedding based at that point.
+A graph condition is an abelian test by the Abel difference
+on the target curve. The isomorphism lists are finite
+since the genus is at least two. If none of the tests
+vanishes identically, Lemma~\ref{lem:avoid} gives a
+positive-density set of rational primes splitting completely
+in $L_0$ avoiding them all. We can discard the prescribed
+exceptional set of density zero. This contradicts
+Theorem~\ref{thm:cutoff} at any remaining testing prime.
+
+If one coordinate is identically equal to an algebraic
+point over a common finite Galois field, the point is
+rational over the corresponding copy of $K$. Indeed
+conjugating by the subgroup fixing this copy of $K$
+permutes its places upstairs and the marks all come by
+base extension. Hence every conjugate of the point by this
+subgroup equals the same mark at a fixed place. This
+makes the family diagonal. More generally if any coordinate
+has its family of values in a finite set of algebraic
+points, use the same argument with just those tests and
+Lemma~\ref{lem:avoid}. Thus in the nondiagonal case the
+marks in any one coordinate are dense over $\Qb$. Some
+graph must identify the two indicated families everywhere.
+
+Take $Z=X$. Take a finite Galois field $L/\Q$ containing all embeddings and
+defining all geometric isomorphisms of the conjugate curves.
+There are finitely many since the curves have genus at least two.
+
+Let $H\subset\Gal(L/\Q)$ consist of those $\gamma$ admitting
+an isomorphism $Z_L\to{}^\gamma Z_L$ carrying the original family
+of marks to the conjugate family over $L$. It is unique if it
+exists, since a nonidentity automorphism has only finitely many
+fixed points and the marks are Zariski dense on each curve.
+Conjugation permutes the permitted places. Composition and uniqueness
+therefore give a subgroup with descent data. It contains
+$\Gal(L/K)$ with the original descent data. Conjugating the
+hypothesized graph gives an element outside $\Gal(L/K)$. Thus the
+curve descends to a proper subfield $F=L^H$ of $K$.
+
+\paragraph{Descending the tests.}
+We recall the two elementary properties of abelian sections
+in use here. Their geometric centralizer is zero over a
+number field or a finite extension of a local field, by
+finiteness of rational torsion. Over a number field two
+such sections conjugate at every permitted place are
+globally conjugate. In fact their difference is a class
+in $H^1(K,\prod_l T_lJ_X)$. A nonzero rational class in
+some component would be detected on a Chebotarev set by
+the scalar argument of Lemma~\ref{lem:avoid}. An integral
+class with zero rational image is Kummer from rational
+$l$-power torsion, which injects into the local
+$l$-completion at every finite place. This proves the
+claim, also over any finite extension.
+
+The class of $s$ over $L$ is therefore invariant under the
+descent data. In the geometrically abelian arithmetic
+fundamental group over $F$, the normalizer of $s_L(G_L)$
+maps onto $G_F$ since conjugation by a lift of any element
+can be corrected by a geometric conjugation. Its geometric
+kernel centralizes the section and is trivial. Thus the
+normalizer itself is the image of a section over $F$,
+recovering our section up to conjugacy over $K$.
+The marked points descend as well. For each permitted
+place of $F$ the marks over $L$ are equivariant under
+$\Gal(L/F)$ by construction of $H$. This gives a point
+over that completion of $F$, with the indicated section
+after restriction. Equality of local sections descends by
+the same centralizer argument.
+
+The prime $p$ still satisfies the requirements since it
+splits in $K$ and the completions at $p$ do not change.
+The $p$-tower over $F$ pulls back to the one over $K$.
+The lifted marks agree by uniqueness of compatible systems.
+In \eqref{eq:mv} apply the sum over embeddings over $F$ to
+the logarithms. On points over $K$ this is the logarithm
+of the trace to $F$, and on the lifted marks it gives
+$[K:F]$ times the corresponding vector over $F$. Dividing
+by this integer proves the second test over $F$.
+\end{proof}
+
+\begin{proof}[Proof of Criterion~\ref{crit:sc}]
+Use induction on $[K:\Q]$. There are only finitely many
+subfields $F$ of $K$, and for each $F$ only finitely many
+descents of $X$ to $F$ up to isomorphism that become the
+given curve over $K$. Indeed take the normal closure of $K$
+over $F$. The isomorphisms defining descent on that finite
+Galois extension come from finite lists for each element
+of the Galois group. For $p$ satisfying the requirements
+over $K$ these descents satisfy them over $F$ by complete
+splitting.
+
+Take the maximum of $N_0$ and the bounds given by induction
+on these proper descents. At this level, Lemma~\ref{lem:graph}
+either gives the assertion directly or allows us to apply
+the induction hypothesis, using the norm to lower the level
+if necessary. The family over $K$ is then diagonal as well.
+Over $\Q$ only the first case occurs.
+\end{proof}

@@ -1,0 +1,202 @@
+\subsection{Dependence of the constants}\label{sec:cal6}
+
+We give details of the scalar estimates to verify that an
+integral polynomial of relatively high height on the arc can
+be used without spoiling the common comparison. We use the
+following order of choices.
+
+\begin{enumerate}
+\item Fix the original affine model and approximation sequence,
+thus also $\gamma$. Pass to the subsequence fixing $A,h$.
+Fix the multiplication charts and choose the exponents
+of \eqref{eq:scales}. The lower bound on $\eta$
+now depends only on the scale ranges.
+\item Fix $R,d$ and construct the flags in \eqref{eq:flag}
+before changing markers. Spread them, choose the torsion
+center, auxiliary paths, all fixed systems and the finitely
+many lifts through the center. The uniform radii at the odd
+prime in \eqref{eq:series5} are available before the choice
+of bands.
+\item Choose the fixed multiplier $M_0$ and the arcs of
+Lemma~\ref{lem:arc}. Use the fixed completion and constants of
+Section~\ref{sec:arc2}. In particular take
+$0<c_*<T_*=-\log|t_*|_p$. The number of free variables in
+the polynomial systems, the numbers of equations after taking
+the specified multiples, and all the derivative orders are
+bounded at fixed $R,d$. The number of monomial terms and the
+exponents and polylogarithm coefficients have bounds by fixed
+powers of $k$. These bounds use the approximation identities
+and the finite digit construction, with no input from the
+Hodge grids.
+\item Choose $E$ for the input markers from the polynomial
+bounds, and a grid range containing all the fixed indices,
+including the larger seed presentations. Choose the bands
+for the flag calculations including the common shifts.
+The required numbers of bits are $O(\log k)$. Take the
+large constants for the depths of the cusps, errors and
+deep ramp after this choice. For the error disks at $p$
+the available precision $\exp(-k^{1+c''})$ exceeds the
+required precision at depth $Ck/k^a$. These constants do not
+alter the polynomial exponents since $Ck<k^2$ eventually.
+\item Choose the markings at the two division levels and the single algebraic
+point of Section~\ref{sec:oneb5}. Higher markings can then
+be taken arbitrarily over the specified ones. The amplitude
+of the moving seed, that of the constant seeds and the sampling
+mesh are chosen at later stages. Increasing the recentering
+depth or improving the approximation accuracy leaves the
+original bands fixed.
+\end{enumerate}
+
+\subsection{Shared scalar terms}
+
+A monomial in a shared row after digit encoding has positive
+ramp degree $l$. Besides the ramp it has powers of
+$X,t$, the algebraic constants and the digit variable.
+The sum of absolute exponents in $X,t$ and the constant
+slots is $O(l k^{\tau_1})$, since the original polynomial
+degrees are $O(\tower^{C_1})$ including the fixed-order
+operations. There is no independent occurrence of
+$\Delta$ in a monomial.
+The digit exponent is $O(l k^{6a_+})$.
+At a good common embedding, each of the original coordinates
+and its inverse have log norm bounded above by
+$k^{\alpha+10a_+}$. The $y'$ entries
+in the substitution of \eqref{eq:perturb} are in a fixed
+compact set away from zero. Thus the log modulus
+of each argument is bounded by
+\[
+       -l k^s+O(l k^{\alpha+10a_++\tau_1})+O(l k^{6a_+})
+                          \le -l k^s/2.
+\]
+On the arc all positive powers of the small $t$
+can be dropped for this estimate, and the other coordinates
+have fixed bounds. At the deep starting value $u_0$ one
+obtains the same estimate with $C_{\rm deep} k$ replacing
+$k^s$. These assertions also hold for the high terms
+in Section~\ref{sec:code4} at their prescribed endpoints.
+
+In evaluating a frame at the perturbed arguments write
+each nonzero coordinate as its value at the expansion center
+times a series unit. This operation leaves the \emph{ambient}
+flag variables independent. For a common dyadic level $N_0$
+with $\log N_0=O(\log k)$ the integral cancellation of
+\Sref{9662-L9769}{the monomial frames} gives, on a term of
+degree $r$ in the $N_0$-th root of a monomial, weighted log
+cost $O(r\log N_0/N_0)$ besides the offset. Its ramp
+degree is $lr/N_0$. An algebraic factor $x^b$ therefore
+costs at most $(|b|/l)|\log |x|_v|$ per unit ramp degree.
+The sum over places uses twice the height as majorant. The
+series units of the perturbed center have total slope sum
+$O(k^{\tau_1}(1+h_b))$ in the common calculation, by
+Lemma~\ref{lem:equations} and the fixed charts.
+On the arc they have polylogarithmic
+slope sum by the fixed algebraic substitutions
+and the estimates of Section~\ref{sec:arc2}.
+
+At finite places taking a fractional power of a series unit
+with denominator dividing $N_0$ adds no coefficient slope
+away from two. At two use the binomial bound, adding at most
+$\log N_0+\log 2$ per order. At infinity shrink the polydisk
+so the nonconstant part has norm at most $1/2$. The cost
+from the power itself is at most a fixed multiple of its
+absolute exponent in log norm, absorbed by the ramp slope.
+In particular the increase in the
+coordinate degrees need only be paid per ramp degree.
+Long products use the common local majorants at
+finite places and Cauchy on a smaller polydisk at infinity,
+as in \Sref{9893-L9920}{products of frames}. The offsets
+independent of $n,\ck$ may depend on $k$ throughout.
+
+Use $\lambda D_{\rm Tay}\asymp R_* k^{-9}$ for these Taylor
+gates. Relative Taylor coefficients in the ramp of order $i$
+cost $O(i\log N_0)$ at two, zero at the other finite places and
+$O(i)$ plus a constant times the ramp degree at infinity.
+Reexpansion between endpoints also gives Laurent powers
+of order $O(D_{\rm Tay})$ by
+\Sref{9923-L9965}{changes of center}. Pure logarithmic
+transports use the same bound. This proves the shared slope and offset bounds
+used below. At the chosen finite place on the arc the
+substitution into the fixed charts uses small nonconstant
+coefficients of $x^\circ$ as in \eqref{eq:series5}, so the
+$t$ slope for these terms is zero. The constants of $x^\circ$ may
+have nontrivial $p$-adic absolute values. For the shared
+monomials they contribute $O(k^{\tau_1})$ per ramp degree
+at the chosen place. The nonconstant terms are small enough
+relative to these constants, and the root orders are powers of
+two. The specified shared roots can also be used in the pure
+transports.
+
+\begin{lem}\label{lem:cost4}
+The new variable $c$ of Section~\ref{sec:code4} adds
+$O(k^{-8+o(1)})$ to the common weighted offset multiplied
+by $\lambda/R_*$. In the two final arc gates the extra monomials
+add at most $k^{1-a_-/2+o(1)}$ to the weighted ramp slope,
+and only polylogarithmic cost to the weighted $t$ slope.
+The new large powers add zero slope at the chosen odd prime.
+\end{lem}
+\begin{proof}
+In the common expression only the pure logarithmic block
+is transported using $c$. Its finite frame uses powers
+of absolute exponent at most one on the level cover. Its
+Taylor gate uses powers of absolute exponent
+$O(1+D_{\rm Tay})$ by
+\Sref{9236-L9267}{the Taylor matrix}. This gives a weighted
+cost at most
+\[
+  O\big(\lambda(1+D_{\rm Tay})(1+\log D_k)/R_*\big)
+                         = O(k^{-8+o(1)})
+\]
+after passing to the cloud limit. In the extra monomials the
+degrees in $c,w_0$ are $O(l)$, the ratio of digit exponent to
+$l$ is at most $k^{1-a_-/2+o(1)}$, and all the powers in $t$
+are nonnegative. Applying the preceding per-degree estimate
+to $D_k^{-1}$ and to the digit base proves the asserted bound.
+In particular the growth of the free $t$-degree introduces no
+constant of comparable height.
+
+At each of the three centers in $w_0$ with relative Taylor variable, a power $b r/N_0$
+gives a binomial with log cost $O(i(1+\log N_0))$ at two in
+order $i$, zero at other finite places, and
+$O(i+lr/N_0)$ at infinity by Cauchy on the relative disk of
+radius $1/2$. Use here that $|b|/l$ is bounded on this
+variable. The additional substitution at the middle value,
+$w_0=1+\theta-t$, has the estimate at the end of
+Section~\ref{sec:code4}. Including the changes of
+center adds a weighted offset of order
+$O((1+D_{\rm Tay})(1+\log N_0))$ and a further
+$O(1+\log N_0)$ to the $t$ slope sum. The inverse
+satisfies the same estimates. The digit variable, $D_k^{-1}$
+and the endpoints of $w_0$ are units at the chosen place.
+This proves the last assertion.
+\end{proof}
+
+\subsection{Geometric use of the scalar transports}
+
+For the calibration in Section~\ref{sec:last5} choose determinations
+of all logarithms of size $O(k^2)$, using the compact charts,
+the coordinate bound above and the stated depths. The logarithm
+of $c$ has size $o(k)$. Actual embedded roots give only a
+change of labels by \Sref{9591-L9638}{the marking formula}.
+The punctures for each movement are at zero, infinity and,
+on the extension, the roots of $1-m$ for the nonstationary
+monomials $m$. In the shared ramp and both $w_0$ steps
+all moving powers are positive. All monomials stay small
+on the required holes of radius $\exp(-k^4)$ at the two
+endpoints. In the ramp step even a disk of half the endpoint
+modulus costs only $(3/2)^l$. For pure logarithm transports
+with insufficient separation use a fixed separated intermediate
+point and the exact composition of
+\Sref{9232-L9267}{Taylor transport}.
+
+Each nonzero entry of the connection lowers index by one.
+The moving-frame ratio has an extra $O(k^{-E})$ on extension
+entries, and the fixed $E$ absorbs the polynomial complexity.
+These are the conditions of
+\Sref{8896-L8959}{the endpoint energy lemma}, giving
+$O(k^{-20})$ for the energy. In
+\Sref{9268-L9291}{calibration of the Taylor gates} the two
+normalized costs are consequently
+\[
+   O(k^{-20}R_*/(\lambda D_{\rm Tay}))=O(k^{-11}),\qquad
+   O(\lambda k^4 D_{\rm Tay}/R_*)=O(k^{-5}).
+\]

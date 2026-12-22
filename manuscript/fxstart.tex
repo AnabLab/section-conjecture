@@ -1,0 +1,79 @@
+\paragraph{All initial flags on a single disk.}
+There is a choice here about the time of inclusion of
+the scalar registers. We include them \emph{before} sampling,
+in their split flags. Thus just one disk has to be
+estimated, and every matrix acting after recovery of its
+center is independent of the sampling coordinate.
+Here is the precise reduction to the block hypotheses of
+\Mref{6260-L6284}{the specialization construction}.
+
+For each scalar monomial of degree $j$ in a block of
+offset $D_0$ take a line of index $a=D_0+j$.
+Use index $a=j$ on the output.
+For $a=0$ use the unit variation. For positive $a$ use the
+Legendre family
+\[
+ y^2=x(x-1)(x+w_{\rm c}),\qquad
+              \mathcal V_a=(\operatorname{Sym}^{2a}H^1)(a).
+\]
+Pull it back to the whole parameter base of the moving
+construction by projection to the line. The Hodge vector at
+$w_{\rm c}=1$ comes from the $a$-th power of the traceless
+endomorphism induced by $(x,y)\mapsto(-x,\sqrt{-1}y)$.
+By \Sref{8297-L8353}{the calculation of the generators}
+it gives integral arithmetic sections after clearing fixed
+denominators. Its monodromy translates span, as do those
+of the Hodge covector. This gives the required weight-zero
+block. The top weight quotient of the limit has type $(a,a)$
+and cyclotomic character $\chi^{-a}$ by
+\Sref{8354-L8407}{the cusp calculation}. In particular, it
+is marked just like the corresponding monomial at logarithm
+zero with roots equal to one. We use the same embedding of
+the fixed field containing $\sqrt{-1}$ for all these blocks.
+
+To give this line marker $m$, first take its natural
+marker $a$ on the translated band, then relabel as in
+\Sref{8412-L8426}{the prescription for a Tate line}.
+The translated right endpoint tends to $J_{\rm band}-m+a$.
+All these preimage bands, their enlargements for extracting
+the cusp and their digit identifications are fixed by
+the rules of Sections~\ref{sec:flags2} and~\ref{sec:cal6}.
+They do not depend on a choice of phases.
+All monodromies on the final graded lines are trivial along
+the cusp, and a change of cyclotomic generator has the
+prescribed finite action. This verifies both the geometric
+and the arithmetic requirements for the starting scalar
+point.
+
+In this way all the initial scalar lines are constant in
+the point $q'$ of the spread and in $\sigma$.
+Take one common cusp circle $|w_{\rm c}|=\exp(-Ck)$
+with $C$ sufficiently large for the whole list. Its root
+orders have a common multiple fixed at each $k$. Restricting
+the uniform measure on this root circle to the roots used in
+any one construction gives exactly the prescribed measure.
+All the estimates for the individual blocks are uniform in
+continuation where a supremum is required. Where an integral
+is required, errors are added by the triangle inequality in
+$L^2$, using these marginals.
+
+The constant disk for the scalar part can be taken to be
+any capped representative of the split assignment, as in
+\Sref{8428-L8440}{the constant family}. Tensor it with the
+moving disk on the active registers. The result is a $W$ disk
+by \Aref{4568-L4581}{interpolation with constant factors}.
+The samples are obtained by the product of the given
+residues on one list of blocks. Products of such residues
+are residues for the direct sum of the integral diagrams.
+Their comparison to this disk follows by the product rule
+and the triangle inequality. Its inner oscillation equals
+that of the moving disk. The initial arithmetic expression
+can be chosen with exactly the same stationary seed
+instructions in both calculations, using the same roots
+and the same auxiliary registers. The finite frames on
+the constant blocks are fixed arithmetic choices throughout
+the spread. Equivalently one could repeat the marking set
+by a constant finite set. There is no need for a choice
+of simultaneous analytic continuation of the moving
+and constant variations in $q'$.
+

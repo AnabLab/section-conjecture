@@ -1,0 +1,31 @@
+\begin{rem}[The coefficient module in the Lean statement]
+The direct Lean statement of \cite{sha},
+\href{https://github.com/openai/math/blob/\oaicommit/lean/OAI/NumberTheory/ShaAV/Finiteness.lean}{\texttt{SAV.main}},
+uses the customary local coefficient modules. Indeed in
+\href{https://github.com/openai/math/blob/\oaicommit/lean/OAI/NumberTheory/ShaAV/Statement/Finiteness.lean}{\texttt{Theorem1\_2}}
+the group is the kernel of localization in continuous crossed
+homomorphisms modulo coboundaries. The map on crossed homomorphisms
+\href{https://github.com/openai/math/blob/\oaicommit/lean/OAI/NumberTheory/ShaAV/Statement/H1.lean\#L124}{\texttt{resZ}}
+extends coefficients to $A(\overline{K_u})$. Thus that theorem
+applies directly to the images used here.
+
+
+One can use the precise finiteness statement of the
+\href{https://github.com/openai/math/blob/\oaicommit/lean/OAI/NumberTheory/ShaAV/Comparator.lean}{Lean comparator file}
+for \cite{sha}. Its local restrictions keep $A(\bar K)$ as a
+discrete module. To check this suffices, fix a place $u$ and
+$m=\ell^j$. Our local finite class in $H^1(K_u,A[m])$ is
+Kummer from a point $Q_u\in A(K_u)$, including at excluded
+finite places by saturation. The coset $Q_u+mA(K_u)$ is open
+since multiplication by $m$ is \'etale in characteristic zero.
+It contains a point $Q_u'$ algebraic over $K$. Indeed use a
+local \'etale chart over $K$ at $Q_u$, available by smoothness,
+approximate its coordinates by elements of $K$ and invert in
+the chart. The fibres are zero-dimensional. Choosing an
+$m$-division point of $Q_u'$ now trivializes the image of this
+class already in $H^1(G_{K_u},A(\bar K))$. At infinite places the
+finite class is zero for odd $\ell$. Thus the entire compatible
+sequence of global images belongs to the group appearing in
+that formal statement. Finiteness kills every such sequence.
+\end{rem}
+

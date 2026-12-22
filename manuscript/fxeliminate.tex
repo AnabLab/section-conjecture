@@ -1,0 +1,56 @@
+\paragraph{Eliminating the two copies of $D$.}
+Here is a local calculation of the coefficients of the
+output. It explains why a change of the period basis does not
+require any extra scalar multiplier in the arithmetic program.
+Make the replacements of the ambient flags justified in
+Section~\ref{sec:ordinary6} and Section~\ref{sec:code4}.
+Fix one center in the chosen complex charts, with fixed
+horizontal frames. In the full ring of order $<i$ jets,
+$1\le i\le R$, write $j_i'$ for the jet map in the independent
+$y'$ variables followed by inclusion in the full ring.
+For each $\mu$ let $d_\mu=j_i'D_\mu$ and
+$e_\mu=j_i' c_\mu(P;Y')$. In this formula $D_\mu$ is
+evaluated at the normalized logarithms. The relevant linear
+map, after identifying the two copies and dividing the scalar
+equation by the common unit, has entries
+\[
+      (d_\mu-e_\mu)_\mu,\qquad
+        j_i\big(Q_1/\scal\big)
+            +\sum_\mu j_i(v^\mu)d_\mu+\mathcal U .
+\]
+Here $Q_1$ is the output and $\mathcal U$ is the sum of
+the other jets. Subtract
+$\sum_\mu j_i(v^\mu)(d_\mu-e_\mu)$ from the last entry. This
+invertible row operation leaves the same equations and replaces
+the displayed sum in the last entry by
+\begin{equation}\label{eq:substitute}
+      \sum_\mu j_i(v^\mu)e_\mu
+         =j_i P\big(\Omega^{-1}(\log_{B'}Y'-v)\big).
+\end{equation}
+Indeed the jet maps are algebra homomorphisms and
+\eqref{eq:relative} is a polynomial identity in a formal
+\emph{independent} Lie variable. This substitution also accounts
+for mixed derivatives involving $v$ and $Y'$. The common twist
+on the two sides of the equations $d_\mu=e_\mu$ cancels. In
+particular no entry of $\Omega$ occurs in the scalar code.
+
+The columns $e_\mu$ lift simultaneously to $D$ by taking the
+Taylor polynomial of $c_\mu$ in $\mathcal L'-\ell'$ through order
+$R-1$. The remaining $D$ columns at step $i$ have order at least
+$i$ in these coordinates and disappear in the scalar jet.
+Equivalently, the maps from $D$ to the separate coefficient
+jets are split surjections at every step. This also describes
+the lift of a constant $P$, for which the entry $\mu=0$ is that
+constant and all other entries are zero.
+
+In \eqref{eq:substitute} the entire result belongs to $J_i(x)$,
+since $y'$ and $1+Z$ are among the point variables.
+By \eqref{eq:graphlog}, on the arc its restriction
+to $x=x^\circ(t)$ is $P(0)$, since the horizontal path starts
+at the torsion splitting and the analytic identity holds as
+a germ. In particular, no truncation of $\log_{B'}$ is used
+to infer an exact rank in these equations. At $p$ the comparison
+uses only the finite markings in Lemma~\ref{lem:pathdivision}
+and the identical arithmetic substitutions for the moving
+endpoint.
+

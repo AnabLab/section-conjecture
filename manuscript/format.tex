@@ -1,0 +1,108 @@
+\documentclass[11pt,oneside]{article}
+\usepackage[letterpaper,left=1.13in,right=1.13in,top=1.00in,bottom=1.07in,headheight=22pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{mathtools,amssymb,amsthm,booktabs}
+\usepackage[final]{microtype}
+\usepackage{xcolor}
+\definecolor{navy}{RGB}{17,49,78}
+\definecolor{teal}{RGB}{0,93,108}
+\definecolor{dim}{RGB}{76,89,99}
+\definecolor{light}{RGB}{240,246,248}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=teal,urlcolor=teal,citecolor=teal,bookmarksnumbered,breaklinks=true,pdfencoding=auto]{hyperref}
+\usepackage{bookmark}
+\setlength{\parskip}{1.7pt}
+\setlength{\parindent}{15pt}
+\setlength{\emergencystretch}{1.1em}
+\renewcommand{\baselinestretch}{1.035}
+\clubpenalty=3000
+\widowpenalty=3000
+\displaywidowpenalty=3000
+\setcounter{tocdepth}{1}
+\newcommand{\headername}{Research draft}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{dim}\sffamily\headername}
+\fancyhead[R]{\small\color{dim}\sffamily\thepage}
+\renewcommand{\headrulewidth}{0.25pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{dim}\leaders\hrule height \headrulewidth\hfill}}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\small\color{dim}\sffamily\thepage}}
+\newcommand{\cover}[3]{%
+\thispagestyle{plain}
+{\sffamily\color{teal}\small\noindent RESEARCH DRAFT \hfill #1\par}
+\vspace{4pt}\noindent{\color{teal}\rule{\linewidth}{1.2pt}}\par
+\vspace{10pt}
+{\raggedright\color{navy}\sffamily\bfseries\fontsize{21}{25}\selectfont\noindent #2\par}
+\vspace{11pt}
+\noindent{\small\sffamily\color{dim} #3\par}
+\vspace{12pt}}
+\newcommand{\notice}[1]{\par\smallskip\noindent\begingroup\setlength{\fboxsep}{9pt}
+\colorbox{light}{\parbox{\dimexpr\linewidth-2\fboxsep-3pt}{\small\color{navy}#1}}\endgroup\par\smallskip}
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{cor}[thm]{Corollary}
+\newtheorem{criterion}[thm]{Criterion}
+\theoremstyle{definition}
+\newtheorem{defn}[thm]{Definition}
+\newtheorem{hyp}[thm]{Hypothesis}
+\theoremstyle{remark}
+\newtheorem{rem}[thm]{Remark}
+\numberwithin{equation}{section}
+\newcommand{\Q}{\mathbf Q}
+\newcommand{\Z}{\mathbf Z}
+\newcommand{\F}{\mathbf F}
+\newcommand{\C}{\mathbf C}
+\newcommand{\R}{\mathbf R}
+\newcommand{\OO}{\mathcal O}
+\newcommand{\A}{\mathbf A}
+\newcommand{\Qb}{\overline{\mathbf Q}}
+\newcommand{\Qp}{\mathbf Q_p}
+\newcommand{\Zp}{\mathbf Z_p}
+\newcommand{\Fp}{\mathbf F_p}
+\newcommand{\Gp}{\mathbf G}
+\newcommand{\cU}{\mathcal U}
+\newcommand{\cB}{\mathcal B}
+\newcommand{\cC}{\mathcal C}
+\newcommand{\cE}{\mathcal E}
+\newcommand{\cS}{\mathcal S}
+\newcommand{\cD}{\mathcal D}
+\newcommand{\cO}{\mathcal O}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\cZ}{\mathcal Z}
+\newcommand{\cF}{\mathcal F}
+\newcommand{\cX}{\mathcal X}
+\newcommand{\cH}{\mathcal H}
+\newcommand{\cT}{\mathcal T}
+\newcommand{\cL}{\mathcal L}
+\newcommand{\cM}{\mathcal M}
+\newcommand{\cW}{\mathcal W}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\et}{\text{\rm \'et}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\cyc}{\mathrm{cyc}}
+\newcommand{\ur}{\mathrm{ur}}
+\newcommand{\new}{\mathrm{new}}
+\newcommand{\geom}{\mathrm{geom}}
+\newcommand{\Gal}{\operatorname{Gal}}
+\newcommand{\Hom}{\operatorname{Hom}}
+\newcommand{\End}{\operatorname{End}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\Lie}{\operatorname{Lie}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\Alb}{\operatorname{Alb}}
+\newcommand{\Pic}{\operatorname{Pic}}
+\newcommand{\Res}{\operatorname{Res}}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\loc}{\operatorname{loc}}
+\newcommand{\trdeg}{\operatorname{trdeg}}
+\newcommand{\codim}{\operatorname{codim}}
+\newcommand{\Cor}{\operatorname{Cor}}
+\newcommand{\Sym}{\operatorname{Sym}}
+\newcommand{\Gr}{\operatorname{gr}}
+\newcommand{\impliesby}[1]{\stackrel{#1}{\Longrightarrow}}
+\newcommand{\oaicommit}{25d68c071b4859f800ddbe07a3d51f37830104d2}
+\newcommand{\oaipaper}[2]{\href{https://github.com/openai/math/tree/\oaicommit/preprints/#1}{#2}}

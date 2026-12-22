@@ -1,0 +1,121 @@
+\subsection{Common pivots for the two signs}
+
+The equations in the two full terms coincide, so they
+cancel in the volume difference. We now give the actual
+matrices on which to use the comparison for one frequency window. Every shift is a column
+score. The block sizes are the full register dimension
+$D_0$, the same for each row and column. We denote by $q_0$
+the number of stacked row blocks, including the two output
+blocks. This number is bounded at fixed approximation
+accuracy.
+
+\begin{lem}[A simultaneous row reduction]\label{lem:pivot}
+There are two scored row tensors $T_+,T_-$ of the format of
+\Sref{6321-L6363}{the comparison with identity pivots}
+giving, in the cloud limit,
+\begin{equation}\label{eq:tworows}
+             F_{I_1 A_1,Q I_2 A_2}(q)
+                         = q_0 P_0 \big(v(T_+)-v(T_-)\big).
+\end{equation}
+The same identity pivot columns and the same scores work
+for both. The entries of the unscored matrices are sums
+of boundedly many products of the leaf and last gates,
+their specified inverses, projections, permutations and
+fixed rational matrices. In $T_-$ the last gates and $Q$
+are absent.
+\end{lem}
+
+\begin{proof}
+Order the rows with all internal equations first and
+the two full outputs last. Use separate variables on
+each copy of a leaf. Push a shift to all the leaves of
+the corresponding subexpression. Indeed scaling all
+variables there scales its output on the kernel of its
+own equations. With the leaf gates and scores omitted,
+each join of two outputs keeps both sets of equations
+and uses the sum as its output. A meet adds their
+difference as a new equation and keeps one output.
+Thus, before the last gates, the unscored matrix of the
+original variables is
+\[
+                (C\otimes 1)V,\qquad
+             V=\operatorname{diag}(V_1,\ldots,V_b),
+\]
+where $V_i$ are the invertible leaf gates, and $C$ is a
+fixed $q_0\times b$ scalar matrix. Each operand uses
+only its own columns. The matrix $C$ has independent
+rows. For each tree one can prescribe the equations
+and the output arbitrarily. At a join prescribe the
+desired output in one branch and zero in the other.
+At a meet prescribe both outputs using the desired
+difference. The claim follows by induction, starting
+with identity blocks. This construction also treats
+a clipping by a shifted copy of the baseline.
+
+Let $L_1,L_2$ be the last gates acting on the two
+outputs. They include the reset to the nominated
+marking and all final scalar operations. The
+permutation identifying the present registers is
+placed in $Q$. Write
+\[
+ H=\operatorname{diag}(1_{\rm eq},L_1,L_2),\quad
+ G_\epsilon=\operatorname{diag}\left(1_{\rm eq},
+       \begin{pmatrix}1&\epsilon Q\Pi_2\\0&1\end{pmatrix}\right),
+ \qquad\epsilon\in\{0,1\}.
+\]
+Use two extra columns for the independent copies of
+the upper baselines supplying the fills, and put
+\[
+         D=\begin{pmatrix}
+                 0&0\\
+                 \Pi_{1,>}&0\\
+                 0&\Pi_2+\Pi_{2,>}
+           \end{pmatrix}.
+\]
+Each last gate commutes with the frequency projections
+on its operand. The unscored stacked matrix is exactly
+\[
+              \big[\,G_\epsilon H(C\otimes1)V
+                                              \ \big|\ H D\,\big].
+\]
+In particular the fills bear the last gates, and are
+added after the shear.
+
+Choose $q_0$ original columns $J$ with $C_J$ invertible,
+separately on the two operands. Multiply the rows on the
+left by
+\[
+         V_J^{-1}(C_J^{-1}\otimes 1)H^{-1}G_\epsilon^{-1}.
+\]
+This turns the unscored pivot columns into identity
+blocks. The resulting unscored matrix is
+\begin{equation}\label{eq:actionmatrix}
+ V_J^{-1}(C_J^{-1}\otimes 1)
+       \big[\,(C\otimes1)V
+                 \ \big|\ H^{-1}G_\epsilon^{-1}H D\,\big].
+\end{equation}
+Restore the scores on their original columns, using
+exactly the same convention on both signs. This
+row operation works with the scores already present.
+The determinant of the row change is independent of
+$\epsilon$ since $\det G_\epsilon=1$. Thus its correction
+to the hub volume cancels exactly by the local determinant
+rule, even before the cloud limit. Take $\epsilon=1$
+for $T_+$ and $\epsilon=0$ for $T_-$. In the latter
+matrix the last block inside brackets is just $D$.
+For either sign use the full stacked volume with the
+equations subtracted. In the difference this leaves
+$q_0/2$ times the difference of normalized stacked
+volumes. Multiplication by $2P_0$ as in \eqref{eq:sign5}
+proves \eqref{eq:tworows}.
+\end{proof}
+
+The proof uses no inverse of a minor depending on an
+analytic evaluation. For a common comparison both tensors
+use the two-sided estimate. For a specialized comparison
+we use the upper estimate at $p$ on $T_+$. For $T_-$
+the scalar contribution uses only the same templates
+and deep seeds at both places. If no moving input occurs
+this gives an ordinary matched row comparison. In the
+remaining cases we compare $T_-$ once again using the
+common moving input.

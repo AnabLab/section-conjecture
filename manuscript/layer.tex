@@ -1,0 +1,194 @@
+\sethead{Detecting one new level}
+\subsection{Rank in the last layer of the permutation module}
+\label{sec:metrorank}
+
+Let $T$ be free of rank $d$ over $\Zp$ with quotient $U$
+free of rank $f\ge1$ and kernel $L$ of rank $c\ge1$.
+Let $0\ne W\subset L/pL$ be a subspace. In the abstract
+setting normalize its average by $p^{-\dim W}$. Use $T_n,T_{b,n}$ and $E$ of
+Section~\ref{sec:splitlocal}. Write $G$ for any closed
+subgroup of $\operatorname{GL}(T)$. The affine group
+$\Gamma=T\rtimes G$ acts on $M_n=\Zp[T_n]$ by the
+permutation action $\rho_n$ induced by $x\mapsto a+hx$
+for $(a,h)\in\Gamma$. Let
+\[
+          M_n^{\rm new}=\ker(M_n\to M_{n-1}),\qquad
+          \pi_{n,*}:M_n\longrightarrow\Zp[T_{b,n}]
+\]
+use pushforward of measures. We require no $G$-stability
+of $L$ or $W$. We project the \emph{output} of $\rho_n$
+to $T_{b,n}$.
+
+Choose a $\Zp$-module splitting and a basis of $L$ with
+first vector reducing into $W\setminus\{0\}$. Use a basis
+also on $U$. For $b\ge1$ consider the map
+\begin{equation}\label{eq:tausplit}
+ \begin{aligned}
+ R_n&=\Zp[\zeta_{p^b}]
+            [(\Z/p^b)^{c-1}\oplus(\Z/p^n)^f],\\
+ \tau_n:\Zp[T_{b,n}]&\longrightarrow R_n,\qquad
+ \delta_y\longmapsto
+               \zeta_{p^b}^{y_1}\delta_{(y_2,\ldots,y_d)} .
+ \end{aligned}
+\end{equation}
+The root is primitive. In particular $\tau_nE=\tau_n$
+over $\Qp$, since the sum of translations in \eqref{eq:smallE}
+has a factor summing all $p$-th roots of unity.
+
+\begin{prop}[Rank uniform in both levels]\label{prop:splitrank}
+For every nonzero integral measure $\mu\in\Zp[[\Gamma]]$
+write $h_0$ for the greatest integer with
+$\mu\in p^{h_0}\Zp[[\Gamma]]$. For some $b_0$ and every
+$n>b\ge b_0$ the integral map
+\[
+        L_n=p^{-h_0}\tau_n\pi_{n,*}\rho_n(\mu):M_n\to R_n
+\]
+has rank $\gg p^{cb+fn}$ modulo $p$ on $M_n^{\rm new}$,
+with implied constant independent of $b,n$.
+\end{prop}
+
+\begin{proof}
+Work with the nonzero reduction $\mu_0$ of $p^{-h_0}\mu$
+modulo $p$. In the completed group algebra of $T$ identify
+the point mass $\delta_y$ with
+\[
+               (1+X)^y=\prod_{i=1}^d(1+X_i)^{y_i}
+\]
+in $\Fp[[X_1,\ldots,X_d]]$. Indeed at level $n$ this
+identification uses $X_i^{p^n}=0$, and the dimensions
+agree. A $p$-adic exponent is interpreted by continuity.
+On the output use variables $Y_1,\ldots,Y_c$ and
+$Z_1,\ldots,Z_f$ for the $L$ and $U$ coordinates.
+The ring $R_n/p$ is
+\[
+   S_b[Z_1,\ldots,Z_f]/(Z_1^{p^n},\ldots,Z_f^{p^n}),\qquad
+   S_b=\Fp[Y_1,\ldots,Y_c]/
+     (Y_1^{\varphi(p^b)},Y_2^{p^b},\ldots,Y_c^{p^b}).
+\]
+Here $Y_1$ represents $\zeta_{p^b}-1$. Thus projection by
+$\tau_n\pi_{n,*}$ just truncates the series in these
+coordinates.
+
+\paragraph{Detecting a weighted measure.}
+Fix $v\in T$ such that for some $j$ the measure
+\[
+              \alpha_j(h)\,\dd\mu_0(a,h),\qquad
+              \alpha_j(h)=(\pr_U hv)_j\bmod p
+\]
+on $\Gamma$ is nonzero. Such a $v,j$ exist. Partition
+by $h$ modulo $p$, take a part on which $\mu_0$ has
+nonzero restriction, and use invertibility modulo $p$
+to make one entry nonzero there.
+
+For any nonzero $\Fp$-valued measure $\nu$ on $\Gamma$ there
+exists $x\in T$ such that its image by $(a,h)\mapsto a+hx$
+is nonzero in $\Fp[[T]]$. Indeed regard the measure as a
+measure on $T\oplus\End_{\Zp}T$ by the closed embedding,
+which preserves nonvanishing by extension of locally
+constant functions. For a large integer $m$ put
+\[
+       \beta_i=p^{(i-1)m},\qquad x_l=p^{ldm},
+                  \qquad 1\le i,l\le d .
+\]
+The coefficients of $\beta(a+hx)$ in the additive
+coordinates are exactly $p^{um}$, $0\le u<d+d^2$.
+Pushforward to this one-dimensional coordinate substitutes
+$X^{p^{um}}$ for the variable indexed by $u$. A nonzero
+series stays nonzero for all sufficiently large $m$:
+order exponent vectors lexicographically from the last
+variable, and use the least vector in the support. At the
+first differing position an increase of one costs more than
+all lower positions of that fixed least vector together.
+Thus its term cannot cancel.
+
+Use this fact for the nonzero weighted measure and fix
+the resulting $x$. At least one series
+\[
+   C_j=\int_\Gamma \alpha_j(h)\,(1+(Y,Z))^{a+hx}
+                         \,\dd\mu_0(a,h)\ \in\Fp[[Y,Z]]
+                      \qquad (1\le j\le f)
+\]
+is nonzero. Write $s$ for the lowest total degree occurring
+among the $C_j$, and $P_j$ for their homogeneous parts of
+degree $s$. At least one $P_j$ is nonzero. Choose $b_0$
+large enough that $\varphi(p^{b_0})>2s+1$ and
+$p^{b_0}>2s+1$. We use $n>b\ge b_0$.
+
+\paragraph{Forcing exact order.}
+Let $q_n=p^{n-1}$. In the input take
+\[
+                   (\delta_{q_n v}-1)\delta_x .
+\]
+It belongs to $M_n^{\rm new}$. In the output each integrand
+for $\delta_x$ in the affine action is now multiplied by
+\[
+     (1+(Y,Z))^{q_n hv}-1
+        =\sum_{j=1}^f\alpha_j(h)Z_j^{q_n}
+                           +\text{terms of degree at least }2q_n
+\]
+for $n>b$. The variables on $L$ disappear since their
+$q_n$-th powers vanish. Thus, if $q_n>s$, the leading
+homogeneous part of the output has degree $q_n+s$ and is
+\[
+                          P^{(n)}=\sum_{j=1}^f Z_j^{q_n}P_j .
+\]
+Its summands have disjoint supports. In particular the
+restriction on the inputs does not annihilate the witness.
+
+\paragraph{Invariants in a truncated polynomial ring.}
+Put $R=\Fp[X]$, and let $I$ be the ideal of truncations
+above, identifying $X=(Y,Z)$. Let $B$ be the subalgebra
+of invariants of $\operatorname{GL}_d(\Fp)$ on $R$. Fix
+$l$ with $p^l>s$, independently of $b,n$. There is an
+absolute bound $m_0$ depending only on $d,p,l$ on the
+number of module generators of $R$ over $B^{p^l}$. Indeed
+each $X_i$ is a root of the monic polynomial
+\[
+                       \prod_{v'\in\Fp^d}(t+{v'}^t X)
+\]
+with invariant coefficients. Its $p^l$-th power is a
+monic equation over $B^{p^l}$. Thus one can use monomials
+with each exponent $<p^{d+l}$.
+
+Let bars denote images in $R/I$. We obtain
+\[
+   \dim_{\Fp}\overline{P^{(n)} B^{p^l}}
+       \ \ge\ m_0^{-1}\dim_{\Fp}\overline{P^{(n)}R}
+       \ \gg\ p^{cb+fn}.
+\]
+The first inequality follows by multiplying the first
+space by each module generator and taking the sum.
+For the second, multiply $P^{(n)}$ by every monomial
+with $Y$ exponents below half their truncation orders and
+$Z$ exponents below $p^n/3$. No term is lost, since
+$q_n+s+p^n/3<p^n$ and $s<\varphi(p^b)/2$.
+These products are independent already in the polynomial
+ring since $P^{(n)}\ne0$.
+
+\paragraph{Lifting the leading terms.}
+For a homogeneous invariant $Q(X)$ of degree $r$, use
+convolution in the group algebra to multiply our input
+$(\delta_{q_n v}-1)\delta_x$ by $Q(X)^{p^l}$. This lifts
+into $M_n^{\rm new}$ by lifting the last factor arbitrarily
+and keeping the translation difference. The output vanishes
+in degrees below $q_n+s+rp^l$ and in that degree equals
+\begin{equation}\label{eq:splitmono}
+                        \overline{P^{(n)} Q(Y,Z)^{p^l}} .
+\end{equation}
+Indeed the action of $(a,h)$ multiplies the preceding
+integrand by this input factor with $X_i$ replaced by
+$(1+(Y,Z))^{he_i}-1$. Its linear substitution is
+$\bar h^{\,t}(Y,Z)^t$. Thus before taking powers the
+substituted invariant agrees with $Q(Y,Z)$ up to terms
+of degree at least $r+1$. After taking powers the error
+starts in degree $(r+1)p^l$. The difference contributes
+degree at least $q_n$, so the error cannot affect
+\eqref{eq:splitmono}. All calculations respect the
+homogeneous truncations, including for $Y$.
+
+Choose a basis of $\overline{P^{(n)} B^{p^l}}$ from
+such homogeneous products, which span since the action
+preserves degrees. Their corresponding outputs are
+independent by considering the least degree in any
+relation. This proves the proposition.
+\end{proof}

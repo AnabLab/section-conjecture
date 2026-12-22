@@ -1,0 +1,238 @@
+\section{Local factors of \texorpdfstring{$p$}{p}-rank zero}\label{sec:metrored}
+Keep the notation of Section~\ref{sec:geonorm}. Suppose in addition
+that $p>2g$ and the special fibre of $A$ has positive $p$-rank.
+Put $T=T_p A$, $T_n=T/p^nT$ and $T^*=\Hom_{\Zp}(T,\Zp)$.
+A primitive row $\lambda\in T^*\setminus pT^*$ gives characters
+of order $p^n$ of the $T_n$ part of the geometric deck group
+$A[M]\times T_n$ of $C_n/X$. All geometric torsion groups here
+denote groups of points.
+
+\begin{prop}\label{prop:metrored}
+There is a nonempty open set of primitive rows $\cU$, stable
+under $G_k$ and $\Zp^\times$, such that at every $n\ge1$ the
+factor of $J_{C_n}$ cut out by these characters has potentially
+good reduction of $p$-rank zero. The factor includes every
+$A[M]$ character over the selected $T_n$ characters.
+\end{prop}
+
+For the factor we use the rational projector $E_n$ formed
+by summing the indicated character idempotents of $T_n$.
+It is rational by stability under unit powers and defined
+over $k$ by Galois stability. Under polarization the adjoint
+of a deck map is its inverse, so $E_n$ is self-adjoint.
+An image of a rational projector always means an abelian
+factor up to isogeny.
+
+\subsection{The special differential}
+
+Choose compatible primitive roots of unity. A primitive row
+modulo $p^n$ gives a class in
+$H^1(X_{\bar k},\mu_{p^n})=A[p^n](\bar k)$ by Kummer theory,
+and the row modulo $p$ corresponds to the $p^{n-1}$-st multiple
+of the class. Take $\cU$ to consist of those rows whose class
+modulo $p$ specializes to a nonzero class on the special fibre.
+It is nonempty by positive $p$-rank and finite flatness of
+$\cA[p]$, which puts every geometric special point in the closure
+of the generic fibre. The condition is invariant under the
+required actions. Changing the generators only scales the class
+by a unit.
+
+The special class gives a nonzero regular logarithmic
+differential on $X_0$. Indeed if it is represented by $D$ with
+$pD=\operatorname{div}(a_0)$, take $\dd a_0/a_0$.
+This is regular by the divisibility of the divisor, independent
+of the representative and nonzero since zero differential
+would make $a_0$ a $p$-th power. This form is fixed by Cartier,
+as follows from the defining formulas for Cartier in the
+separating coordinate $a_0$.
+
+Write $Y=C_0$ for the first cover, of degree prime to $p$
+over $X$. It has good reduction by the multiplication diagram,
+and the order of each zero of the special differential pulled
+back to its geometric special fibre is at most $2g-2$.
+This uses the original genus $g$ even though $g_Y$ may be
+large. For $\lambda\in\cU$ let $D_n\to Y$ be the degree $p^n$
+cyclic quotient of $C_n\to Y$ given by the row. Its geometric
+Kummer line bundle is the pullback from $X$ of the one given by
+the row, up to a unit power. Indeed the two coprime division
+covers of $X$ of levels $M$ and $p^n$ have fibre product
+$C_n$. Identify the $p$-part by projection to the second
+cover.
+
+Over a finite extension we can realize this cyclic cover by a
+$p^n$-torsion line bundle and a trivialization of its $p^n$-th
+power on the good model of $Y$. Use the relative Picard scheme,
+rigidifying at the section. Any scalar twist on the generic
+fibre can be removed by a further finite extension. In a local
+frame the cover is
+\[
+                              u^{p^n}=a
+\]
+for an integral unit $a$. Its special differential
+$\dd\bar a/\bar a$ agrees, up to sign and a unit, with the
+one just described. This follows by taking a rational section
+of the line bundle to write the divisor of the $p^{n-1}$-st
+power. Its zero orders have sum $2g_Y-2$.
+
+\subsection{The disks over a multiple zero}\label{sec:multizero}
+
+Work over the completed algebraic closure. We count residue
+genera at points of type two on $D_n$. The genus formula for
+a semistable model \cite[Remarks 4.17--4.18]{bpr} writes the
+genus of $D_n$ as the sum of the residue genera of the
+vertices and the first Betti number of the graph. Every point
+of positive residue genus is a vertex in any such model, since
+the other points of type two lie in open balls or annuli and
+have residue genus zero.
+
+Above the good reduction point of $Y$ the residue field acquires
+a $p^n$-th root of $\bar a$, which is not a $p$-th power by
+the differential criterion. The residue degree $p^n$ exhausts
+the degree of the cover. This is the full $p^n$-th root extension
+of a one-variable function field over a perfect field. It gives a
+Frobenius twist of the special fibre of $Y$, with genus $g_Y$
+and the same $p$-rank.
+
+Fix a zero of $\dd\bar a/\bar a$ of order $b-1$. Thus
+$2\le b\le 2g-1<p$. In a parameter $t$ on the open residue
+disk, $a(t)$ has integral coefficients, with the first
+nonconstant unit coefficient in degree $b$. Indeed degree $b$
+is below $p$ and the differential has precisely the stated
+order. Its derivative $a'$ has exactly $b-1$ zeros on this disk
+counting multiplicities, by Weierstrass preparation applied over
+a finite extension of definition. Call these the critical points.
+
+For any center $c$ on this disk, expand
+$a(c+t)=a(c)+\sum_{i\ge1}a_i(c)t^i$.
+The same coefficient in degree $b$ is a unit and those above
+are integral. Write
+\[
+         q_c(r)=\max_{i\ge1}|a_i(c)|r^i,\qquad 0<r<1 .
+\]
+The maximum uses only the first $b$ terms, so this is
+continuous and strictly increasing from zero to one. It
+depends only on the closed disk of center $c$ and radius $r$,
+since it measures the maximum difference of two values there.
+At radii in the value group this follows directly by the Gauss
+norm formula. If $d$ is the largest maximizing index, then on
+subtracting $a(c)$ and scaling to unit norm the reduction on
+that disk is a polynomial of degree $d\le b$. Moreover the
+number of zeros of $a'$ on the closed disk, with multiplicity,
+is $d-1$. Indeed $d$ is prime to $p$ so differentiation in
+the rescaled variable gives a reduction of degree $d-1$,
+and the zero count follows from the Gauss norm.
+
+For $1\le j\le n$ put $\epsilon_j=\zeta_{p^j}-1$ and set
+\[
+       q_j=\left\|(1+\epsilon_j V)^{p^n}-1\right\|_{\rm Gauss}
+\]
+on the unit disk. These are strictly increasing in $j$ and
+lie between zero and one, by the same monotonicity for the
+oscillation of $u^{p^n}$ around one. Around each critical point
+$c$ take the unique disk with $q_c(r)=q_j$. The radius is in
+the value group by the maximum formula. At fixed $j$ these
+disks are equal or disjoint, by the ultrametric inequality and
+strict increase of the oscillation under proper concentric
+enlargement. Therefore for this list of distinct disks
+\begin{equation}\label{eq:ctmetro}
+                        \sum_{\text{disks}}(d-1)=b-1
+\end{equation}
+at each $j$. The value of $d$ can depend on the disk.
+
+Take the Gauss point of one such disk in $t=c+r' S$ with
+$|r'|=r$. For each of the $p^{n-j}$ cosets of
+$\mu_{p^j}$ in $\mu_{p^n}$, take a representative $\rho$
+and use the coordinate
+\[
+                      u=a(c)^{1/p^n}\rho(1+\epsilon_j V).
+\]
+After dividing $u^{p^n}/a(c)-1$ and $a(t)/a(c)-1$ by a
+common scalar of norm $q_j$, reduction gives
+\begin{equation}\label{eq:asredmetro}
+                 (V^p-V)^{p^{j-1}}=P(S),\qquad \deg P=d .
+\end{equation}
+The scalar unit on the left has been absorbed in $P$. Indeed
+factor $(1+\epsilon_j V)^{p^n}-1$ into linear factors.
+The $p^j$ roots in the unit disk reduce to the $p$ elements of
+$\Fp$ with multiplicity $p^{j-1}$ each, by the formula
+$(\zeta_{p^j}^i-1)/(\zeta_{p^j}-1)\equiv i$.
+Every outside root contributes a constant after normalization.
+
+Here are details that this reduction produces an actual point
+of the asserted residue field. Over the completed residue field
+of the Gauss point choose any root of $u^{p^n}=a(t)$ in a
+finite extension. The minimum distance from
+$u/a(c)^{1/p^n}$ to a $p^n$-th root of unity is $|\epsilon_j|$.
+In fact, for a closest root, write $s$ for that distance.
+The distance to each other root is the maximum of $s$ and
+its distance to the chosen root, by minimality. The product
+of the distances is therefore the strictly increasing Gauss
+norm of $(1+s' V)^{p^n}-1$ at $|s'|=s$, and it equals $q_j$.
+Multiplication by the roots of unity now supplies a point in
+every one of the stated coset disks. These disks are disjoint.
+
+Over $\Fbar(S)$ set $Y'=V^{p^{j-1}}$. The equation
+$(Y')^p-Y'=P(S)$ gives a separable extension of degree $p$,
+since the pole at infinity has order $d$ prime to $p$.
+Moreover $\dd Y'=-P'(S)\dd S\ne0$, so adjoining $V$ gives
+a further purely inseparable degree $p^{j-1}$. Thus
+\eqref{eq:asredmetro} accounts for residue degree $p^j$
+in each of $p^{n-j}$ disjoint disks, exhausting the degree.
+All these points have type two. Their smooth residue curves
+are Frobenius twists of the displayed Artin--Schreier curve,
+by the full inseparable degree in one variable. Different
+$j$ or different base disks give distinct points by their
+projections or their oscillations.
+
+
+The Artin--Schreier curve has genus $(p-1)(d-1)/2$ and
+$p$-rank zero. In detail it is unramified over the affine line
+and totally ramified at infinity. With normalized orders
+$\ord(S)=-p$ and $\ord(Y')=-d$, take a uniformizer
+$S^i(Y')^h$ with $-pi-dh=1$. Each nontrivial translation
+$Y'\mapsto Y'+c'$ changes the uniformizer by an element of order
+$d+1$ since $p\nmid h$. This gives different exponent
+$(p-1)(d+1)$ and the genus by Riemann--Hurwitz.
+If the $p$-rank were positive, the translation group of order $p$
+would fix a nonzero geometric $p$-torsion class, by its unipotent
+action on this $\Fp$-space. Its nonzero regular logarithmic
+differential would be invariant. An invariant differential is
+pulled back from $\Fbar(S)$ and has no pole over the affine
+line, so it is a polynomial in $S$ times $\dd S$. Iterated
+Cartier kills all such forms. This contradicts Cartier
+invariance of a logarithmic differential.
+
+By \eqref{eq:ctmetro}, the sum of the genera above this zero is
+\[
+              (b-1)\sum_{j=1}^n p^{n-j}(p-1)/2
+                                  =(b-1)(p^n-1)/2.
+\]
+Including the central component and all the zeros gives
+\[
+                g_Y+(2g_Y-2)(p^n-1)/2
+                         =1+p^n(g_Y-1)=g_{D_n}.
+\]
+The last equality is by \'etaleness of the given cyclic cover in
+characteristic zero.
+
+\begin{proof}[Conclusion of Proposition~\ref{prop:metrored}]
+The genus formula shows that there is no further positive
+residue genus and the semistable graph is a tree. Hence the
+Jacobian has potentially good reduction, and in good reduction
+its special fibre is the product of the component Jacobians
+\cite[Ch.~9]{blr}. Its $p$-rank is exactly that of the
+Jacobian of $Y$. In particular the complement to the pullback
+of $J_Y$ has potentially good reduction of $p$-rank zero.
+Here we use the good reduction criterion on a prime-to-$p$
+Tate module to pass to factors. The isogeny decomposition
+specializes to an isogeny, since the maps and an inverse up
+to an integer extend to the good models.
+
+Over a common finite extension the cyclic pullbacks just
+considered together contain the factor cut out by $E_n$. Indeed
+each selected character occurs in the invariants of its own
+kernel and has nontrivial restriction to $T_n$, so the
+complementary factors suffice. Passing to their product and
+then its image gives the result.
+\end{proof}
+

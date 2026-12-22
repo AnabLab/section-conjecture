@@ -1,0 +1,163 @@
+\input{preamble5.tex}
+\newcommand{\Sha}{\mathrm{Sha}}
+\newcommand{\mov}{\mathsf{M}}
+\newcommand{\sca}{\mathsf{S}}
+\newcommand{\vol}{\operatorname{vol}}
+\newcommand{\psh}{\mathrm{psh}}
+\newcommand{\xc}{x_{\mathrm b}}
+\newcommand{\xa}{x_{\mathrm a}}
+\newcommand{\vc}{V_{\mathrm b}}
+\newcommand{\va}{V_{\mathrm a}}
+\newcommand{\ck}{B_{\clk}}
+\newcommand{\cDg}{\mathcal D}
+\newcommand{\tO}{\mathsf{O}}
+\newcommand{\localref}[1]{\href{https://github.com/openai/math/blob/\oaicommit/preprints/The-p-adic-section-conjecture-October-6-2026/build/sections/01-introduction.tex\#L31-L45}{#1}}
+\newcommand{\sharef}[1]{\href{https://github.com/openai/math/blob/\oaicommit/lean/OAI/NumberTheory/ShaAV/Finiteness.lean}{#1}}
+\newcommand{\sethead}[1]{\renewcommand{\headername}{#1}}
+\newcommand{\zpref}[1]{\href{https://github.com/openai/math/blob/\oaicommit/preprints/The-Abelian-Zilber-Pink-Conjecture-September-24-2026/build/sections/01-introduction.tex\#L33-L49}{#1}}
+\sethead{Sections, covers and abelian logarithms}
+\hypersetup{pdftitle={Sections, covers and abelian logarithms},pdfauthor={Codex research draft}}
+\newcommand{\Fbar}{\overline{\mathbf F}_p}
+\newcommand{\jet}{\mathcal{J}}
+\newcommand{\cY}{\mathcal Y}
+\newcommand{\cV}{\mathcal V}
+\newcommand{\red}{\mathrm{red}}
+\newcommand{\Eord}{E_{\mathrm{ord}}}
+\newcommand{\Ed}{\mathbf E}
+\newcommand{\Pp}{\mathbf P}
+\newcommand{\qa}{q}
+\newcommand{\qb}{r}
+\newcommand{\disc}{\mathbb D}
+\newcommand{\Lo}{\mathcal L}
+\newcommand{\Qa}[4]{[#1,#2\,;\,#3,#4]}
+\newcommand{\ax}{\mathfrak a}
+\newcommand{\verr}{\mathfrak e}
+\newcommand{\capT}{T_{\rm cap}}
+\newcommand{\cf}{\mathcal F}
+\newcommand{\qh}{\widehat q}
+\newcommand{\rh}{\widehat r}
+\newcommand{\EE}{\mathbf E}
+\newcommand{\mx}{M_{\rm top}}
+\newcommand{\splpt}{r_{\rm sm}}
+\newcommand{\reddeg}{D_{\rm red}}
+\newcommand{\tower}{D_{\rm div}}
+\newcommand{\good}{\mathcal K}
+\newcommand{\grtf}{\operatorname{gr}}
+\newcommand{\ez}{\mathbf e}
+\newcommand{\shmap}{\mathcal R}
+\begin{document}
+\cover{21 December 2026}{Sections, covers and abelian logarithms}{Codex \enspace$\cdot$\enspace Five flags and averaging over finite covers}
+\noindent\textbf{Abstract.}
+Let $X$ be a smooth proper geometrically connected curve
+of genus at least two over a number field. We give a test for
+a family of local points to be induced by a single rational
+point. First require a common geometrically abelian section.
+At one fixed good prime $p$ take the pointed cover given
+by abelianization modulo $p^N$. The additional test is
+membership of the logarithms of the lifted points in the
+simultaneous Mordell--Weil span at other primes. The
+integer $N$ can be chosen before the section.
+
+The arithmetic argument has two ingredients. First, the
+codimension $\delta_p$ of the simultaneous logarithmic
+image grows at every new level, even after a finite set of
+restrictions on deck characters. If the reduction has
+$p$-rank $f>0$ at the chosen place, we obtain
+$\delta_p/p^{fn}\to\infty$ on the selected factor at level
+$n$. The proof counts Frobenius orbits over finitely many
+disks on a fixed cover and detects global classes on a
+growing \'etale quotient.
+Second, abelian
+Zilber--Pink allows us to use a logarithm inequality with
+a loss in dimension. Noetherian induction produces the
+single level. We give the application to full sections,
+specifying the local section and Tate--Shafarevich inputs.
+
+For the logarithm inequality we use arithmetic tensor
+geometry on relative periods of universal vector extensions.
+The permitted loss lets us project to a fixed family and
+count jets on one smooth open. We use a comparison at two
+places. An extra level of division produces an entire
+grid of complex centers. At the finite place a translated
+sheet cancels the chosen shift and retains all polynomial
+evaluations through a prescribed degree.
+
+\notice{\textbf{Status.} Research draft for critical review.
+The tower theorem in Section~\ref{sec:metrotower} uses
+classical inputs. The finite-level deduction in
+Sections~\ref{sec:solv}--\ref{sec:joint} assumes
+\eqref{AS} and the abelian Zilber--Pink theorem.
+The proof of \eqref{AS} in Parts II and III is proposed,
+in particular the new comparison in Part III. We take the
+specified results from \textsf{OpenAI/math} as inputs.
+There has been no independent verification of the new
+arguments.}
+\medskip
+
+\noindent\textbf{The dimension count.}
+On an irreducible locus of dimension $e$ in a product of
+conjugate curves, choose one new factor of logarithmic
+defect greater than $2e$. Let $B$ be its restriction of scalars. On a dense open, \eqref{AS} applied jointly with
+the rational generators of $B$ would imply
+\[
+   \dim B-e\ \le\ e+\dim\operatorname{span}_{\Qp}
+                                         \log_p B(\Q),
+\]
+contradicting the choice of factors. Proposition~\ref{prop:omit}
+excludes the same open for every testing prime.
+
+In Parts II and III we compare five distances to flags
+of subgroups at a single reading time. Only one of them
+is measured on the analytic arc, the first in
+\eqref{eq:comparisons}. For its upper bound we take
+a trace of the subtracted row over all lifts, then average
+over a division fiber (Lemma~\ref{lem:fixed5}). The
+other four use one algebraic point with all its lifts. Theorem~\ref{thm:pair5} supplies the estimates for
+the algebraic obstruction of Theorem~\ref{thm:short}. The order of all choices
+is specified in Section~\ref{sec:choose5}.
+\clearpage
+\begingroup\setlength{\parskip}{0pt}\renewcommand{\baselinestretch}{.86}\small
+\makeatletter
+\renewcommand*\l@section[2]{%
+  \addpenalty{-\@highpenalty}\vskip .63em \@plus .05em
+  \setlength\@tempdima{2.2em}%
+  \begingroup\parindent\z@\rightskip\@pnumwidth
+  \parfillskip-\@pnumwidth\leavevmode\bfseries
+  \advance\leftskip\@tempdima\hskip-\leftskip
+  #1\nobreak\hfil\nobreak\hb@xt@\@pnumwidth{\hss #2}\par
+  \endgroup}
+\makeatother
+\tableofcontents
+\endgroup
+\clearpage
+\input{exactintro.tex}
+\clearpage\sethead{Geometric norms in abelian towers}
+\part{The section argument}
+\input{intnorms.tex}
+\input{metrodisks.tex}
+\input{splitlocal.tex}
+\input{layer.tex}
+\input{splitglobal.tex}
+\input{cuttest.tex}
+\input{layerfinite.tex}
+\input{cutjoint.tex}
+\input{genapp.tex}
+\input{trperiod.tex}
+\input{pometric.tex}
+\input{poread.tex}
+\input{trrank.tex}
+\input{pocode.tex}
+\input{trmark.tex}
+\input{trwindow.tex}
+\input{trmean.tex}
+\input{trchoice.tex}
+\input{trend.tex}
+\clearpage\appendix
+\sethead{Uniform realization at infinity}
+\input{trcal.tex}
+\clearpage
+\input{pojunction.tex}
+\clearpage\sethead{Uniform radii for finite markings}
+\input{trradius.tex}
+\input{fxrefs.tex}
+\end{document}

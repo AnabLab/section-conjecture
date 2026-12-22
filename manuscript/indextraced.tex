@@ -1,0 +1,285 @@
+\input{preamble5.tex}
+\renewcommand{\headername}{From sections to rational points}
+\hypersetup{pdftitle={Sections, covers and abelian logarithms. A guide},pdfauthor={Codex research draft}}
+\newcommand{\heading}[1]{\par\bigskip\noindent{\sffamily\bfseries\color{navy}#1}\par\smallskip}
+\newcommand{\lead}[2]{\noindent{\sffamily\small\color{teal}#1\par}\smallskip{\noindent\large\sffamily\bfseries\color{navy}#2\par}\bigskip}
+\begin{document}
+\cover{21 December 2026}{From sections to rational points}{A guide to \textit{Sections, covers and abelian logarithms}\enspace$\cdot$\enspace Five flags and one comparison on an arc}
+
+\noindent
+For a smooth proper geometrically connected curve $X$ of genus $g\ge2$ over a number
+field $K$, a section of $\pi_1(X)\to G_K$ gives a compatible
+choice of finite \'etale covers. The proposed argument looks
+for information in the Jacobians \emph{of the covers}.
+The crucial question is whether the resulting local points
+on $X$ must all be the same global point.
+
+\notice{\textbf{Status.} There is a proposed argument for every
+step. The principal uncertainty is the new comparison in Theorem
+19.1. The argument for the logarithm bound (L) depends on it.
+This guide treats the specified results of
+\href{https://github.com/openai/math/tree/\oaicommit}{OpenAI/math}
+as inputs. Section 14.3 introduces the metric and the meaning of a
+measurement. The new deductions still need review.}
+
+\heading{The test on the covers \hfill Sections 6 and 9}
+Use the \oaipaper{The-p-adic-section-conjecture-October-6-2026}{local
+section theorem} at all places of odd residue characteristic.
+Write $x_v$ for the local points. Choose a suitable fixed odd
+prime $p$ and take the pointed cover $C_n$ given by geometric
+abelianization modulo $p^n$. Write $x_{n,v}$ for the lifts
+coming from the section. For $J_n=J_{C_n}$ put
+\[
+ b_n(y)=[(2g(C_n)-2)y-K_{C_n}]\in J_n .
+\]
+At every other odd prime $\ell$, the tuple of logarithms
+$(\log b_n(x_{n,v}))_{v\mid\ell}$ is in the image of
+$J_n(K)\otimes\Q_\ell$. Indeed the section on $C_n$ gives
+a Kummer class and
+\href{https://github.com/openai/math/blob/\oaicommit/lean/OAI/NumberTheory/ShaAV/Finiteness.lean}{finiteness of the Tate--Shafarevich group}
+kills its obstruction. The same coefficients must work at
+every $v\mid\ell$.
+
+\heading{What survives the geometric quotient}
+Passing this test for a given $\ell$ uses the action of a
+$p$-group of deck transformations on $\ell$-adic homology.
+A nontrivial eigenvalue $\zeta$ of $p$-power order has
+$\zeta-1$ an $\ell$-adic unit. Repeated commutators therefore
+keep the corresponding directions. This is where the argument
+uses geometric information beyond all nilpotent quotients.
+It requires the two primes together.
+
+The proposed Criterion 6.1 forces the family to be diagonal
+using the abelian section on $X$ and the extra logarithm test
+at just one sufficiently high level. On each further pointed neighbourhood,
+the lifted local points now lie in a single finite fibre.
+An abelian Kummer argument picks one global point in that fibre.
+Compactness recovers the original section in Corollary 9.4.
+
+\clearpage
+\lead{01\enspace$\cdot$\enspace THE TOWER \hfill Sections 2 through 5}{Forcing large codimension at one fixed prime}
+
+\noindent
+For an abelian variety $A/K$ define the defect
+\[
+ \delta_p(A)=[K:\Q]\dim A-\dim_{\Qp}
+      \im\left(A(K)\otimes\Qp\longrightarrow
+                      \prod_{v\mid p}\Lie A(K_v)\right)
+\]
+using the simultaneous logarithm. Theorem 5.1 gives
+\[
+               \delta_p(F_n)/p^{fn}\ \longrightarrow\ \infty ,
+\]
+where $f>0$ is the $p$-rank at one place above $p$ and
+$F_n$ retains just characters of exact order $p^n$.
+We may also require them to be nontrivial on each member
+of a fixed finite Galois-stable collection of nonzero
+submodules of $T_pJ_X$. Here is the proposed classical proof.
+
+\heading{1.\quad Keep the \'etale part at full level}
+Take $p>2g$, completely split with good reduction and positive
+$p$-rank. Locally the Tate module has an unramified
+quotient of rank $f$ from the \'etale part of the special
+fibre. Keep this quotient modulo $p^n$ and the kernel
+modulo $p^b$ for fixed $b$. The degree is $p^{fn+(2g-f)b}$.
+
+On a selected factor, traces from large differents
+have small logarithm. Indeed the cyclic covers of Section 3
+acquire copies of the same Artin--Schreier components on
+pullback up the \'etale tower. The bounds are uniform in $n$.
+For bounded different, first jets force the points downstairs
+into finitely many disks at any fixed precision. On lifting
+to the \'etale tower, each Frobenius orbit gives one trace.
+There are $O_b((1+n)p^{(f-1)n})$ orbits.
+
+\heading{2.\quad Detect one new level in global cohomology}
+Use the completed group ring of $T_pJ_X\rtimes G$, with
+$G$ the image of $G_K$ on $T_pJ_X$. Duality on regular
+quotients and approximation by integral classes give a
+nonzero pairing measure. Right differences remove the
+excluded characters. To isolate the new factor use
+differences of points over the same point at level $n-1$.
+Proposition 4.4 gives at least $c p^{fn+(2g-f)b}$
+independent columns modulo $p$ after a fixed rescaling.
+The constant $c>0$ is independent of $b$.
+
+\heading{3.\quad Subtract the two counts}
+Reciprocity shows that the local Kummer condition costs
+at most $\delta_p(F_n)$ dimensions. For classes satisfying
+it, the first count bounds the rank of the columns at
+fixed precision. Thus the defect is at least the second
+count minus the first. Let $n$ grow, then let $b$ grow.
+
+\clearpage
+\lead{02\enspace$\cdot$\enspace THE GLOBAL ARGUMENT \hfill Sections 6 through 8}{Transporting the obstruction to the testing primes}
+
+\noindent
+Write $G_b$ for the connected cyclic closure of a point $b$
+on an abelian variety $G$. The needed estimate is this.
+For a locally closed set $U$ defined over $\Qb$ and an integer $m$,
+\[
+ \big[\dim G_b\ge m\text{ for every }b\in U(\Qb)\big]
+ \quad\Longrightarrow\quad
+ \trdeg_{\Qb}\Qb(y,\log_G y)\ge m
+ \tag{L}
+\]
+for every odd prime $\ell$ and every point $y$ of $U$
+over a finite extension of $\Q_\ell$, for each embedding
+$\Qb\hookrightarrow\C_\ell$. Only finitely many systems are
+needed for the criterion on a given curve. We propose a general
+proof.
+
+\heading{The dimension count \hfill Proposition 7.4}
+Suppose that $B/\Q$ has $\delta_p(B)>2e$ and that $U\subset B$
+is irreducible of dimension $e$ with differences generating $B$.
+Take a tuple $P$ of generators of $B(\Q)$ modulo torsion,
+multiplied so that $P$ generates its connected cyclic closure $H$
+in a power of $B$. Put $x_\ell=\log P$. By (L) at the singleton
+$P$, $x_\ell$ is generic in $\Lie H$. Thus at every $\ell$ the
+columns of $x_\ell$ span a space of dimension at most
+$r=\dim B-\delta_p(B)$, by the minors.
+
+The \oaipaper{The-Abelian-Zilber-Pink-Conjecture-September-24-2026}{abelian
+Zilber--Pink theorem} gives a dense open of $\{P\}\times U$
+on which the lower bound in (L) is $\dim H+\dim B-e$.
+For a point $y$ passing the logarithm test on this open we would get
+\[
+  \dim H+\dim B-e
+  \le\trdeg_{\Qb}\Qb(y,x_\ell,\log_B y)
+  \le e+\dim H+r,
+\]
+impossible. We exclude the same open for all testing primes.
+
+\heading{For instance, over $\Q$}
+Choose one sufficiently high level and project to its
+exact-order factor $B$. The image of the covering curve
+generates $B$ by differences, by the Abel map.
+Here $e=1$ and three missing dimensions suffice. The
+exceptional set consists of finitely many algebraic points
+independent of the testing prime $\ell$.
+
+\heading{Why this applies to all the conjugate curves}
+Over a split prime take the tuple of points on the $[K:\Q]$
+conjugates of $X$. On any irreducible locus with nonconstant
+coordinates and no two related by an isomorphism, use the
+freedom to exclude characters in Theorem 5.1. It makes
+differentials from different coordinates independent on every
+component above the locus. Take one sufficiently high
+level and restrict scalars to get $B$ as above.
+
+Noetherian induction leaves only isomorphism graphs and fixed
+finite sets of points. In Section 8, Kummer theory and Chebotarev
+force one of these relations to hold at every permitted place.
+A fixed coordinate gives a global point. A graph gives descent
+to a proper subfield and induction on the degree finishes.
+
+\clearpage
+\lead{03\enspace$\cdot$\enspace ARITHMETIC TENSOR GEOMETRY \hfill Sections 10 through 24}{The new comparison that needs the most scrutiny}
+
+\noindent
+A failure of (L) produces a projected problem on the universal
+vector extension of an abelian variety of dimension $h/2$.
+The endpoint and its logarithm then lie on a fixed algebraic
+locus of dimension $<h$. The period matrix $\Omega$ of the
+extension is square of order $h$. A path from the moving
+endpoint $Y$ to zero supplies a row evaluating
+\[
+                      P\big(\Omega^{-1}(\log Y-v)\big).
+\]
+Lemma 14.1 gives the translation rule on changing division points.
+We use the \Mref{4435-L4443}{generation of transverse flags} to
+realize jets of this row, and the
+\Sref{8560-L8699}{scalar extension construction} to multiply
+the rows by powers of $v$ in (17.2). The common calculation uses equations
+of the algebraic locus. A second calculation uses an analytic
+arc on which the logarithm identity holds.
+
+\heading{Why relative periods}
+One extra level of dyadic division gives a whole grid of
+centers at infinity. For each request $\nu$ choose the
+sheet at $p$ canceling the selected grid shift and retaining
+the displacement $\nu$ on the short digits (Proposition 12.1).
+This gives $E_\nu(P)=P(\nu)$ for $|\nu|\le d$.
+In the basis $\prod_j\prod_{r=0}^{\mu_j-1}(Z_j-r)$ the
+evaluation matrix is triangular with diagonal $\prod_j\mu_j!$.
+Its determinant has bounded valuation at two for fixed $d$.
+
+\heading{The numerical obstruction \hfill Theorem 17.4}
+The flag calculations in Sections 15--16 turn measurements of
+these evaluations into a bound for the whole polynomial space.
+The argument builds on the
+\leanp{FinalBounds/MeasurementInequality}{273-L368}{Lean
+measurement argument}. For fixed $R$ use all jets of order
+less than $R$. The locus has dimension at most $h-1$, so
+the sum of dimensions of all jet spaces through that order
+is $O_h(R^h)$. There are $\binom{h+d}h$ polynomials in a
+basis, each of degree at most $d$. The measurement inequality
+and the ranks of the period row would force
+\[
+           2\eta_* R\ \le\ O_h(d+R^h/\tbinom{h+d}h)+1,
+       \qquad  \eta_*>0 .
+\]
+The coefficient $\eta_*$ is independent of $d,R$.
+Set $d=\lfloor R^{h/(h+1)}\rfloor$. Both terms on the right
+grow more slowly than $R$.
+
+
+\notice{All requests use the same weighted family of
+lifts of one algebraic point at the common center. Each request has its own receiving point, which
+must be used throughout the comparison table (17.3).}
+
+\clearpage
+\lead{04\enspace$\cdot$\enspace ARITHMETIC TENSOR GEOMETRY \hfill Sections 15 through 23}{Five flags evaluated on the same point}
+
+\noindent
+The receiving point lives on two registers. The first
+carries the relative periods and a list of scalar functions.
+The second repeats a sublist of those functions. For each
+request use the same point for the five distances below,
+with root mean square over lifts, markings and Fourier windows.
+All five use the same reading time.
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Reference & Test at infinity & Bound at $p$\\
+\midrule
+$H$ & Analytic logarithm identity on the arc & Upper\\
+$\Lambda$ & Graph of the repeated scalar list & Upper\\
+$E$ & Entire first register & Upper\\
+$F$ & Common algebraic equations & Upper\\
+$V$ & Common, with evaluation at $\nu$ & Lower\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\heading{Why five suffice \hfill Theorem 16.2}
+A chain of subgroups puts a different temperature on each
+successive quotient. At infinity a scaled difference of
+squared distances then measures the sum of the restriction
+lengths with error $O(1/t)$ at time $t$, by Lemma 15.2.
+At $p$ two such chains can be combined by taking a midpoint.
+First combine $H,F$. Adding $E$ separates a graph of
+constants. Adding $\Lambda$ then gives $V$. This is
+why the first four distances need only upper bounds.
+
+\heading{Where to check the construction}
+\begin{enumerate}
+\item The arc uses two successive steps in the coordinate
+$w_0$, from $2$ to $1+\theta-t_{\rm arc}$ to $1$. At $p$
+the second step is exactly the identity. The first must
+preserve the four common references. For $\Lambda$ it
+matters that the two scalar lists share one transport,
+as in Section 18 and Lemma 21.5.
+\item At infinity use one window for the entire system.
+Section 21 and Appendix A give the simultaneous estimates.
+Appendix B tracks the changes of roots. Appendix C proves
+the radius bound for all the markings.
+\item The arc needs a bound on a subtracted volume in
+Section 22. Average over both covers before taking the positive
+part. Division by $m$ saves a factor $m^2$ on the depth
+term in Theorem 22.3 and Lemma 22.4.
+\item Lemma 23.2 and Corollary 23.5 select the angles
+and ordinary units at the two places. The estimates
+are needed with the same choices across all tests.
+\end{enumerate}
+\end{document}

@@ -1,0 +1,117 @@
+\subsection{One recentering interval for the two constructions}
+\label{sec:oneinterval}
+
+We spell out the accuracy convention. In particular a more
+accurate computation of a residue may need a larger interval
+of temperatures. This issue arises already for the constant
+Tate factors.
+
+Work in units of the cap width, and translate so that the old
+cold and hot anchors have temperatures $0,1$. Set $l=2(s_0+3)t$ for
+the positive integer $t$ of Theorem~\ref{thm:pair5}.
+All top changes needed in \eqref{eq:comparisons} are
+bounded in magnitude by $l$. The number of tests,
+including requests, chart centers, and possible fixed lifts,
+is finite at fixed $l$. It does not count a separate test
+for every frame in $\mathcal T_k$. This list is held
+fixed as $k$ increases.
+
+\begin{lem}[Choice of depth]\label{lem:depth}
+Given this list and a positive allowance $\omega$, the moving
+and scalar constructions can be made with the following order
+of choices.
+\begin{enumerate}
+\item One interval $[-M,U_0-M]$ contains the reading
+times and the caps required in the two residue constructions.
+It can be chosen with $M>l$ and $U_0-M>l+1$.
+\item Keeping that interval fixed, one can choose the finite
+seed expressions so that the errors from preparing the residues
+and recovering their seeds at infinity together cost at most
+$\omega+o(1)$ in root mean square. This holds for each of
+the required points on the enlarged lists, with the
+corresponding passive slots retained. The comparison on the sampling circle
+uses both factors before the Fourier transform and before
+any scalar transports.
+\item The interval and the formats in these two steps can be
+specified before the local functionals, embeddings of the
+growing fields and angles. Finite geometric tests on the
+resulting diagram at fixed $k$ can be imposed later, before
+the choice of the successful replica level.
+\end{enumerate}
+\end{lem}
+
+\begin{proof}
+For the first choice use the residue construction of
+\Mref{6914-L6974}{the preparation proposition}, also used
+for the \Sref{8423-L8478}{Tate preparations}.
+Before recentering all the assigned objects and intermediate
+residues have caps of bounded width. Their distances from the
+corresponding cold anchors are bounded by a constant $D$
+depending only on the fixed systems and bands. For instance,
+interchange the state and a cold copy by a signed swap and
+bound the displacement by testing the three additions on
+the two caps, as in \Mref{7810-L7831}{the clipping argument}.
+All relevant normalized log orders are bounded. One can
+take a common $D$ for all the charts and all choices of
+marking since a change of marking carries the caps with it.
+
+In preparing one graded factor, write $h$ for the cap width
+used to split the two pieces. Approximation of the heating
+flow at $h$ by the segment to the reading at $A>h$ costs
+at most $hD/A$ by contraction. Returning the heated piece
+to its original temperature by a segment toward the anchor
+at $h-A$ costs at most $hD/A$ as well, enlarging $D$ for
+the graded pieces. The mean used to discard the other
+piece costs $O(D/\sqrt m)$ for $m$ slots. These are estimates
+for the ideal input. Replacing that input by an approximation
+costs at most its distance error on each occurrence, by
+convexity and separate product isometry. In a finite nested
+construction one may therefore allocate errors from the
+output towards the inputs. Fix the outer interpolation and
+slot counts before dividing the remaining allowance among
+the finitely many uses of the inner computations. This
+requires no bound for the number of uses as the accuracy
+increases. Restriction and quotient suffice at every step.
+Choose these parameters for both lists with total cost
+below $\omega/4$, allowing for each of the two occurrences of
+the duplicated scalar inputs and outputs.
+
+Now take the interval wide enough to include the enlarged
+caps in these constructions, in particular temperatures
+$h-A$ and $A+h$, and the stated reading range. Increase it
+for the fixed Tate list as in
+\Sref{8260-L8287}{arithmetic preparation of Tate lines}.
+Recenter every factor on this same interval.
+By \Mref{6820-L6855}{the recentering isometry} the distance
+estimates just obtained still hold. Changes of subtraction
+law cost $o(1)$ in the $k$ limit, with this interval and
+these slot counts fixed. No enlargement of the interval
+depending on $k$ is being used.
+
+After recentering, expand the operations into a finite tree
+of products, permutations and geodesic interpolations. For
+each occurrence of a block seed let $a_j$ be the distance
+of its external reading to the origin. The squared distance
+is a sum of the normalized digit counts times squared
+translated temperatures. Thus $a_j$ is bounded for this
+interval. By \Mref{8249-L8307}{recovery of a seed} and
+\Sref{8451-L8502}{its constant version}, the root mean square
+cost at that occurrence is at most $a_j/Z+o(1)$, for a
+fixed extension factor $Z\ge2$. The geometric conditions
+for these estimates on the moving charts are checked below.
+Take $Z$ large enough that the sum over occurrences is
+less than $\omega/4$. The extended external reading used
+here is a product of finite-bottom templates constructed
+\emph{after} recentering. There is no requirement to fit
+its temperature into the initial interval.
+
+Errors add by the triangle inequality in $L^2$ and convexity,
+including when two occurrences have exactly the same
+angles. The same estimates hold in $L^2$ for the product
+of angular measure with uniform measure on all markings,
+by the uniform bounds at each marking. The remaining allowance covers
+averaging the known ancillary templates toward the origin
+and finite realization. The finite geometric tests enter
+only in this realization, as detailed below. None of
+these last approximations requires another residue.
+\end{proof}

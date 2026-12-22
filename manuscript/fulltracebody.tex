@@ -1,0 +1,128 @@
+\subsection{A trace estimate on the abelian variety}\label{sec:divmean}
+
+Let $A$ be a complex abelian variety of dimension $g>0$,
+with $A^0=A\setminus E$ the complement of an effective divisor.
+Fix a smooth metric on $\mathcal O(E)$, scaled so that the
+depth $b=-\log\|\sigma_E\|$ of its defining section is
+nonnegative. For a compact $\good\subset A^0$, take charts
+$\kappa_x$ at $x\in\good$ obtained by translation of one
+holomorphic chart at zero. Let $\Delta=e^{-K}\zeta$ with
+$\zeta$ uniform on the product of $g$ unit circles. Write
+$F=[m]^{-1}a$ for any $a\in A$ and integer $m\ge1$.
+
+\begin{thm}\label{thm:trace}
+Let $|f|\le 1$ be plurisubharmonic on $\{b<L\}$.
+For any fixed compact $\mathcal C\subset A^0$ one has
+\begin{equation}\label{eq:trace}
+ \frac{1}{m^{2g}}\sum_{x\in F\cap\good}
+       \EE_\Delta\sup_{y\in\mathcal C}
+            \big(f(y)-f(\kappa_x(\Delta))\big)_+
+      \ll \frac{1}{L}
+             \left(1+\frac{(K-\log m)_+}{m^2}\right)
+\end{equation}
+for sufficiently large $K,L$. The constant is uniform in
+$f,m,a,K,L$. This applies in particular when $f$ is a
+normalized mean of bounded plurisubharmonic functions on
+the sheets of any finite \'etale cover, permuted by
+continuation. The degree of that cover does not enter
+the constant.
+\end{thm}
+
+\begin{proof}
+The statement on sheets follows by taking the finite mean
+on each local trivialization. The means agree on overlaps,
+whether or not the cover is connected.
+
+Identify $A=\C^g/\Gamma$ using Lie coordinates.
+For a function $w$ on $A$ use the same letter for its
+periodic lift. Put
+\[
+                  v=\max(f-8b/L,-3).
+\]
+Extend by $-3$ across the region $b\ge L$, which is allowed
+since the maximum is already constant for $b>L/2$.
+The function $v(z)+\epsilon\|z\|^2$ is plurisubharmonic
+on $\C^g$ with $\epsilon=C/L$ and the Euclidean norm.
+Indeed the complex Hessian of $b$ off $E$ comes from a
+fixed smooth form on the compact torus. The assertion
+follows locally on both sides of the cutoff. On the
+fixed compact regions in the statement, including the
+small charts, $v=f+O(1/L)$.
+
+For any periodic bounded $w$ with $w(z)+\delta\|z\|^2$
+plurisubharmonic let $\bar w$ be its Haar mean. Then
+\begin{equation}\label{eq:permean}
+                    0\le\sup w-\bar w\ll\delta .
+\end{equation}
+Indeed center a polydisk of fixed large radius at a maximum,
+containing a translate of a full fundamental domain.
+The ordinary volume submean inequality bounds the integral
+of the nonnegative deficit $\sup w-w$ there by $O(\delta)$.
+The quadratic can be centered at any point since the change
+is pluriharmonic.
+
+Put
+\[
+       U(z)=m^{-2g}\sum_{\lambda\in\Gamma/m\Gamma}
+                               v\big((z+\lambda)/m\big).
+\]
+The expression is independent of representatives, periodic,
+and has Haar mean $\bar v$. Now $U(z)+\delta\|z\|^2$ is
+plurisubharmonic with $\delta=\epsilon/m^2$, by affine
+substitution in each summand. In particular
+\[
+           0\le\sup v-\sup U\le\sup v-\bar v\ll1/L .
+\]
+The next estimate is relative to $\sup U$. This matters
+because only the smaller error $\delta$ can be multiplied
+by the depth.
+
+Use a lift of $a$, and let
+\[
+       M(r)=\EE_\zeta U(a+r\zeta)+\delta g r^2.
+\]
+It is convex in $\log r$, by taking circular means on
+the complex lines of directions $\zeta$ and averaging over
+the directions. Choose a fixed radius $R_0$ so large that
+the closed polydisk about $a$ of radius $R_0/2$ contains
+a point where $U$ is maximal. Apply the iterated Poisson
+inequality to $U(a+z)+\delta\|z\|^2$ at that point on the
+polydisk of radius $R_0$. Each one-variable Poisson kernel
+is at least $1/3$ relative to uniform measure. Thus
+\[
+     \EE_\zeta\big(\sup U-U(a+R_0\zeta)\big)
+                       \le 3^g\delta g R_0^2 .
+\]
+Also $M(2R_0)\le\sup U+4\delta g R_0^2$.
+Extrapolate this secant slope to smaller radii to get
+\[
+         \EE_\zeta\big(\sup U-U(a+r\zeta)\big)
+                    \ll \delta(1+\log(R_0/r)),
+             \qquad 0<r\le R_0 .
+\]
+Take $r=\min(R_0,c m e^{-K})$ for a sufficiently small
+fixed $c>0$. An inverse image above $a+r\zeta$ is
+$x+r\zeta/m$ in Lie coordinates for each $x\in F$.
+Consequently
+\[
+    \frac1{m^{2g}}\sum_{x\in F}\EE_\zeta
+          \big(\sup v-v(x+r\zeta/m)\big)
+       \ll \frac{1+(K-\log m)_+/m^2}{L}.
+\]
+
+For $x\in\good$, the last point has chart coordinate of
+norm at most $e^{-K}/2$ in the maximum norm. Apply the
+iterated Poisson inequality in this chart on the polydisk
+of radius $e^{-K}$, adding $O(1/L)$ times the squared
+norm of the chart coordinate to $v\circ\kappa_x$. The
+added term suffices by the bounded derivative of the
+fixed chart in Lie coordinates. Using again the lower
+bound on the product kernel we obtain
+\[
+ \EE_\Delta\big(\sup v-v(\kappa_x(\Delta))\big)
+       \le 3^g\big(\sup v-v(x+r\zeta/m)\big)+O(1/L).
+\]
+Average in $\zeta$ and sum. The omitted terms for
+$x\notin\good$ are nonnegative, while $f(y)\le\sup v+O(1/L)$
+on $\mathcal C$. This proves \eqref{eq:trace}.
+\end{proof}

@@ -1,0 +1,453 @@
+\section{Encoding the scalar columns}\label{sec:code4}
+
+We use the construction of the
+\leanp{Calibration/TorusCoordinates}{18-L84}{torus coordinates}
+and \leanp{Encoding/JetRealization}{35-L79}{jet specifications}
+from the Lean proof for scalar exponentials. Our extra
+input consists of two changes to the scalar multipliers.
+The same changes on duplicated inputs are transported
+on both lists.
+We need the first to leave a short list of partitions
+unchanged at the receiving place. The second will disappear
+there as an operator on all registers. Introduce a
+coordinate $w_0$ independent of the Lie variables $Z$,
+and hold $t$ stationary during the two motions
+\[
+                 2\ \longrightarrow\ 1+\theta-t\
+                       \longrightarrow\ 1 .
+\]
+The two end values are fixed. The middle one coalesces
+with the final one at $t=\theta$. The two changes will
+have positive $w_0$ degree in every added monomial.
+Besides these coordinates use the ramp, a digit base
+at $2$, the reciprocal $c=1/D_k$ described below and
+the fixed algebraic constants. All are independent
+in the ambient logarithmic jets.
+
+\subsection{A polynomial for two coalescing values}
+
+For $R\ge1$ put $b=2R-1$ and define
+\begin{equation}\label{eq:switch}
+ C_R(w_0,u)=(1-(1-w_0)^R)(w_0-1+u)^R
+      \sum_{j=0}^{R-1}\binom{R+j-1}{j}(1-w_0)^j u^{R-1-j}.
+\end{equation}
+In this formula $u$ is a difference of endpoint values,
+unrelated to the ramp variable.
+
+\begin{lem}\label{lem:switch}
+The polynomial $C_R$ has integral coefficients and degree
+at most $3R-1$. It satisfies
+\[
+           w_0(w_0-1+u)^R\mid C_R,\qquad
+           C_R(w_0,u)\equiv u^b\bmod (w_0-1)^R .
+\]
+If $F$ is any characteristic-zero field, then
+\[
+       \big((w_0-1+u)^R,(w_0-1)^R\big)F[[u,w_0-1]]
+                   \cap F[[u]]=u^bF[[u]] .
+\]
+In particular $b$ is the least order of vanishing in
+$u$ that permits arbitrary prescriptions of this type.
+\end{lem}
+\begin{proof}
+The first assertion and divisibility follow from the
+formula. Invert $u$ and expand $(1+(w_0-1)/u)^{-R}$
+through degree $R-1$ in $w_0-1$. Multiplication by
+$u^{R-1}$ gives the sum in \eqref{eq:switch}.
+The congruence follows over $\Z[u]$ since the
+truncated polynomial ring is free over this ring.
+
+Conversely if $a(u)$ is in the intersection, its quotient
+by $(w_0-1+u)^R$ modulo $(w_0-1)^R$ must have coefficients
+in $F[[u]]$. The last coefficient in the expansion
+over $F((u))$ is
+\[
+          (-1)^{R-1}\binom{2R-2}{R-1}a(u)u^{1-2R}.
+\]
+Its integrality gives the assertion. The extra factor
+$w_0$ imposed in our construction is a unit at the final
+value and causes no further loss.
+\end{proof}
+
+\subsection{The two changes of the complex flag}
+
+Keep the notation of the logarithm construction. The
+common values have $t=\theta$ and $w_0=2$, with $(\theta)$ a
+positive power of the selected prime ideal. On the complex
+arc $|t|=\exp(-c_* k^a)$ and the variable $w_0$ moves as
+indicated above. On each list use one output in polynomials of total
+degree $<2R-1$ in all normalized logarithms. Let $a_0(x,t)$
+be an input monomial or power of $t$, and $f(x)$ one of
+the defining equations with its specified multiple.
+Write $a_0^\circ(t)=a_0(x^\circ(t),t)$,
+$f^\circ(t)=f(x^\circ(t))$.
+
+Use the constant jet of the local point through orders
+$<b$ in constructing the analytic arc, leaving the output
+test at order $R$. Consequently
+$f^\circ(t)\equiv0\bmod(t-\theta)^b$ at the chosen place.
+At other places we can always form the quotient as a
+series at zero. Let $[\,\cdot\,]_n$ denote truncation at
+zero through degree $n=\lfloor k^{1-a_-/2}\rfloor$.
+The two changes to the scalar multipliers are
+\begin{align}
+ A_{a_0}(w_0,t)&=-C_R(w_0,-1)[a_0^\circ(t)]_n,
+                                           \label{eq:swA}\\
+ B_f(w_0,t)&=-C_R(w_0,t-\theta)
+             \left[f^\circ(t)/(t-\theta)^b\right]_n.
+                                           \label{eq:swB}
+\end{align}
+First include $A_{a_0}$ on $N_{a_0}$. On the second
+step retain these contributions and add $B_f$ on $I_f$.
+The original $f(x)$ on $I_f$ stays in both steps.
+
+At $w_0=2$ the extra terms of the first step vanish to
+order at least $R$ in the ambient jet. At $w_0=1+\theta-t$
+the new terms of the second step do too. At $w_0=1$, the
+multipliers in \eqref{eq:swA} and \eqref{eq:swB} give
+respectively
+\[
+           [a_0^\circ(t)]_n,\qquad
+                  -(t-\theta)^b[f^\circ(t)/(t-\theta)^b]_n
+                           \pmod{(w_0-1)^R}.
+\]
+The sign in the first identity uses oddness of $b$.
+All statements concern independent $w_0,t$ derivatives
+of total order below $R$ and follow from
+Lemma~\ref{lem:switch}. For example the middle vanishing
+uses the full power of $w_0-1+t-\theta$, so it holds for
+derivatives normal as well as tangent to that graph.
+
+\paragraph{Coefficient bounds.} The coefficient estimates in Section~\ref{sec:arc2} apply with $b$ in the digit construction. In
+particular the conjugate log sizes of coefficients of
+degree $j$ in the brackets are $O(k^{\tau_1/2}+j+1)$.
+The two final multipliers therefore agree with
+$a_0^\circ(t),-f^\circ(t)$ to $O(\exp(-c k^{1+a_-/2}))$
+for some fixed $c>0$ including the required derivatives.
+At the selected place integral division by
+$(t-\theta)^b$ uses the zero jet through orders $<b$.
+At the remaining places above $p$ the divisor has unit
+constant coefficient. Thus the rational components in
+an integral basis have a common denominator $D_k$ prime
+to $p$ with $\log D_k\le k^{1-a_-/2+o(1)}$, by the
+least common multiple estimate there.
+
+For an integer numerator $m$ use the integral polynomial
+\[
+              (m/D_k)\big(1-(1-D_k c)^R\big)
+\]
+at $c=1/D_k$, and use constant jets for the fixed
+algebraic coefficients. Expand in $w_0$ first and insert
+these prescriptions in the coefficients. This keeps
+every $w_0$ degree positive. Apply the
+\Sref{10586-L10608}{finite digit identity} at $2$ with
+the following common multiplier.
+
+\subsection{The digit identity and the analytic error}
+
+Call the columns at the common point the shared columns
+of Section~\ref{sec:rank}. The shared multipliers are
+independent of $c,w_0$. Their log coefficient bounds
+and degrees are $O(k^{\tau_1/2})$, by the fixed-degree
+choices and Lemma~\ref{lem:equations}. A common denominator
+$D'_k$ for the shared coefficients and the fixed
+denominators in inserting the algebraic constants can
+be taken fixed. Indeed the equations and scaled
+monomials are integral and one uses a fixed integral
+basis. In particular $D_k$ need not divide $D'_k$.
+Take the lattice factorial $d_{\lat}=(2R-1)!$.
+
+Use the \Sref{10574-L10738}{finite digit identity} at the digit
+center $2$ with $K_0=\lceil k^{4a_+}\rceil$, and the same
+multiplier $M_k$ of \Sref{10756-L10785}{the jet prescription}
+for the shared columns and both changes. Its
+logarithm is $O(k^{5a_+})$. For each term $b\,z$ in either
+prescription, $z$ a monomial and $D'_k b$ integral, the
+polylogarithms have arguments of the form
+\[
+              (uz)^l B_{\rm dig}^{e},\qquad 1\le l\le K_0 .
+\]
+The prescribed multiplier is $\tau^{-R}M_k u$ times the
+corresponding polynomial, with $\tau=2\pi\mathrm i$. The order
+of each operation is $R$. When multiplying a centered polynomial
+of degree $j$, an error of order $R$ contributes only from
+order $R+j$ on, as required in the original extension before
+imposing $D_M=D_S$.
+
+For clarity, the growth assumption in the statement of the
+simultaneous prescription of $\mathsf S$ on the extra coefficients
+is changed here. We use the finite identity directly. Its degree
+bound gives
+\[
+ \begin{array}{ll}
+   0\le e/l=O(k^{6a_+}) &\text{on the shared rows},\\
+   0\le e/l\le k^{1-a_-/2+o(1)} &\text{on the two extra rows},
+ \end{array}
+\]
+since the bound there is linear in the bit length of the
+integer input up to the additional logarithmic term. The
+individual polylogarithm coefficients remain polynomially
+bounded in $k$, as does their number. On the extra rows the
+$t$-exponent is nonnegative, the factor $c$ has modulus at most
+one and $w_0$ stays in fixed bounded neighborhoods of
+$2,1+\theta,1$.
+All other fixed torus centers in these rows are nonzero and
+bounded at the chosen embedding. Consequently the log modulus
+of such an argument is
+\[
+               \le -l k^s+l k^{1-a_-/2+o(1)}
+               \le -l k^s/2 .
+\]
+On the shared rows use the same estimate of Section~\ref{sec:cal6} for the good embeddings. The discarded tails from the finite digit
+identity, including any fixed order of derivatives, are at most
+$k^{O(1)}\exp(-K_0 k^s/3)$. Passing to ordinary derivatives
+costs at most $\exp(o(k))$, also for $c^{-1}=D_k$.
+Since $4a_++s>1$, these give the prescribed errors. All changes
+of the multipliers are made on the ambient flags, prior to
+the restrictions. The dormant extensions may be split by
+the original exponential smallness. For the active correction
+use the triangular change of basis of Section~\ref{sec:ordinary6}.
+The large coefficients in the integral polynomials used for
+encoding have disappeared from the polylogarithm coefficients.
+
+
+The shorter truncation in \eqref{eq:swA} and
+\eqref{eq:swB} concerns only these multipliers at
+infinity. At the endpoints we still use the series
+through degree $\lfloor k^2\rfloor$ with deep errors
+of Section~\ref{sec:arc2}. In particular the exact
+value at $p$ relies on no truncation of an equation
+after imposing an arithmetic restriction.
+
+\subsection{The moving coordinate on the two steps}
+The three limits $2,1+\theta,1$ are nonzero and distinct
+at every complex embedding since $\theta$ is a nonzero
+nonunit. On the first motion include precisely the new
+terms on $N$ and the translation in $w_0$. On the second
+include both lists of new terms and this translation.
+Every monomial thus used has positive $w_0$ degree.
+The shared columns are independent of $w_0$ and their
+input polynomials involve no $\log w_0$. Their Taylor
+operators form a constant shear on the left of the
+extension frame along this line. Its image is fixed by
+translation in $\log w_0$, and all additions into the
+output commute. Thus both the connection and the
+integral monodromy used by the moving frame are unchanged,
+as proved in Lemma~\ref{lem:stationary}. Use the
+\Sref{8896-L8959}{energy bound} after choosing the
+marker offset larger than the polynomial complexity of
+these lists, and the \Sref{9268-L9315}{Taylor calibration}
+twice. At the middle point one joins the ambient
+geometric flags by the vanishing just proved, before
+applying any subgroup condition.
+
+All polynomial complexity bounds are at fixed $R,d$.
+The logarithmic coordinates have size $O(k^2)$.
+On disks of fixed sufficiently small radii around the
+three limiting values the argument bound with $1/2$
+replaced by $1/3$ holds uniformly. Thus separation
+from the small holes at punctures holds on both steps.
+
+\begin{lem}[The shared terms on both steps]
+\label{lem:stationary}
+With the other variables fixed, the shared terms affect neither
+the connection matrix in the $w_0$ direction nor the
+monodromy matrices in that direction. The transport energy
+bound with these terms included is $O(k^{-20})$ in squared
+signal units.
+\end{lem}
+\begin{proof}
+Use genuine polylogarithms here, before replacement of jets.
+Write $g_+$ for the extension frame of the added terms alone
+on the full list of inputs and the output. This includes centering
+the output polynomial, also in the $w_0$ coordinate. Let
+$U_{\rm sh}$ be the Taylor operators from the shared
+terms in \Sref{8624-L8650}{the extension frame}, in uncentered
+polynomial coordinates. They are zero on $N$. On $I$ the original $f(x)$
+may be nonzero.
+Every shared multiplier and every polynomial on which it
+operates is independent of the logarithm of $w_0$. Taylor
+truncation in all the variables retains this property. In
+particular $U_{\rm sh}$ is constant on the punctured line
+and its image consists of polynomials independent of that
+logarithm. The full frame is
+\[
+       g=H g_+,\qquad
+       H=\begin{pmatrix}1&-U_{\rm sh}\\0&1\end{pmatrix}.
+\]
+Hence $g^{-1}\dd_{w_0}g=g_+^{-1}\dd_{w_0}g_+$.
+Translations of the output variable in question fix the
+image of $U_{\rm sh}$ and act trivially on the inputs.
+The upper triangular shears between the input and output
+blocks commute with $H$. Thus $H$ centralizes the monodromy
+of $g_+$ and the same integral matrices are obtained for $g$.
+
+We specify the use of the energy proof in
+\Sref{9050-L9197}{the two conjugate flags and cutoffs}.
+Use $g$ in place of $g_+$ in both orientations, conjugating
+also $H$ on the conjugate orientation. For the diagonal
+matrix $\widetilde D$ of the cutoffs, the two quantities
+there are the norms of
+\[
+      \widetilde D^{-1}g^{-1}\dd g\,\widetilde D,\qquad
+                       \widetilde D^{-1}\dd\widetilde D .
+\]
+They are unchanged. All cusp and puncture bounds, including
+the integrations at the ends of the cylinder, are therefore
+the same. The only remaining matrix check is at the two
+ends of transport. Each shared entry from an input of
+index $j$ to the output lands in degree $\le j-1$ before
+the columns are rescaled. Its coefficients are polynomially
+bounded by the prescribed bounds on the number of terms,
+the exponents and the coefficients, convergence on $|m|\le1/2$,
+and the $O(k^2)$ bounds on the logarithms. The marker gap on
+these entries is at least $200+E$. With $E$ chosen after
+those polynomial bounds, both the rescaled $H$ and its
+inverse are bounded. Thus the same endpoint comparison and
+the same construction on the holes apply. This proves the
+claim without imposing any integrality condition on $H$.
+Only the monodromy matrices are used to act on the finite
+labels.
+\end{proof}
+
+\subsection{The exact cancellation at the finite place}
+
+
+At the selected odd prime $t=\theta$ the two transports
+are numerically from $2$ to $1$, then from $1$ to $1$.
+One must still check the root markings. Put $w_{\rm mid}=1+\theta-t$.
+Its $N_0$-th root, for the common dyadic level $N_0$,
+is prescribed on the arc by a chosen root of $1+\theta$
+and the binomial expansion of
+$(1-t/(1+\theta))^{1/N_0}$. Its value at $\theta$ need
+not be the chosen root of $1$ at the final endpoint.
+
+At the junction change the root to the final one,
+leaving all other coordinates and the generator fixed.
+By the \Sref{9591-L9642}{change of markings} the step
+matrices change by
+\[
+                T_1\longmapsto L T_1,\qquad
+                T_2\longmapsto T_2 L^{-1}.
+\]
+The same $L$ occurs on the two lists of monomials.
+It is a translation in the output polynomial in
+$\log w_0$ alone, since no input polynomial contains
+that variable. This is an identity of the actual
+truncated matrices, and the composite is unchanged.
+The monomial roots are the products of the marked
+coordinate roots. Each argument at the finite place
+is small since it has a positive ramp degree, the
+new $t$ powers are nonnegative, and the other new
+factors have norm at most one. Here we use nonnegative
+powers in the integral-basis constants, and the digit
+base and $1/D_k$ are units. The binomial germs of the two
+endpoints of the second step now agree, including
+their derivatives in $w_0$. By the
+\Sref{9234-L9267}{transport formula} with the same
+Taylor cutoff at the two ends, the second operator is
+the identity, exactly. This uses no approximate
+vanishing at the receiving place.
+
+The remaining operator and its inverse are integral
+linear combinations, on modes, of label permutations
+given by output translations and additions into the
+output from $N$ on the two scalar lists. The
+projectors of the \Sref{9552-L9590}{finite frame}
+have dyadic denominators, the exponents in the binomial
+series are $p$-integral, the endpoints are units and
+the changes of Taylor center are integral in both
+directions. Here it is important to use the joint
+action on the two lists.
+
+\subsection{Transporting the two lists together}
+Take the extension in
+\Sref{8624-L8648}{the several-output construction} with
+output $O_A\oplus O_B$. Give each duplicated input
+its two distinct positions, with the same function
+and with its effect in its own output only. Give each
+remaining input one position and its effect in $O_A$.
+Include the full set of output variables on $B$ even
+though its list of input variables is smaller. The
+block matrix over the complex numbers is a direct sum
+of the two separate frames after a permutation.
+This is true along the line, including centered bases.
+The squared energy estimates follow by addition on the
+two summands. The endpoint estimates and the stationary
+terms in Lemma~\ref{lem:stationary} are unchanged.
+
+We specify the finite frame used in the arithmetic
+calculation. In the
+\Sref{9552-L9590}{frame formula} combine \emph{all}
+operations on both lists for the same monomial $m$
+and sheet $b$. In the notation there, $G_{m,b}$ acts
+diagonally on the two registers, as does the translation
+for the moving logarithm. On the second register each
+is the restriction of the corresponding wire map to
+$f(B)$. This follows from the formula for the polynomial
+addition. The two input coefficients are identical and
+the two output polynomials use the same variables.
+For an operation omitted from $B$ the contribution on
+$f(B)$ is zero. Translations of the output polynomials
+are identical. Consequently every such action $g$ has
+\[
+                       g_A f=f g_B .
+\]
+Its contragredient preserves the partition by restriction
+to $\Lambda$. Explicitly, on two characters the restriction
+is $f^\vee\alpha+\beta$ and this sum is changed by the
+single induced action on $B^\vee$.
+
+For clarity the projector at each root is the projector
+on the joint action. If $g_A,g_B$ now denote the two
+label permutations of order dividing $n$, this is
+\[
+ P_j(g_A\otimes g_B)
+   =\frac1n\sum_{r=0}^{n-1}\zeta^{-jr}
+                    g_A^r\otimes g_B^r
+   =\sum_{u+v=j\bmod n} P_u(g_A)\otimes P_v(g_B).
+\]
+The second equality follows from the geometric sum.
+The first expression shows preservation of the graph
+partition by every permutation used. An independent
+pair of Taylor gates could use unequal exponents in
+the two copies and would not have this property. Here
+there is one common mode space for a step.
+
+
+The integral calculation in Section~\ref{sec:integral}
+will therefore preserve the four common references.
+Finally the estimates on matrix coefficients use
+\Sref{9662-L9769}{the bound on each monomial frame}.
+The joint polynomial shear is the same addition on the
+duplicated inputs, with zeros in unused entries. Its
+degree in the sheet index is unchanged. Its order still
+divides the chosen level. Thus the coefficient bound
+applies directly with the joint projector. Taking the
+common list and the same stationary coordinates leaves
+the series exponents, smallness regions and radial
+estimates unchanged.
+
+
+The single new substitution in the arithmetic
+estimates is $w_{\rm mid}$. Its powers with dyadic denominator
+dividing $N_0$ add zero slope in $t$ at the chosen place.
+For other places the weighted slope sum is $O(1+\log N_0)$
+by the binomial series and the fixed height of $1+\theta$.
+At infinity apply Cauchy on a fixed smaller disk where
+$|1-t/(1+\theta)|$ stays bounded away from zero.
+For exponent $d$ the offset from the constant factor
+and this bound is $O(1+|d|)$ in weighted logs. In
+monomial factors the part linear in the exponent is
+absorbed by the ramp slope using the bound on $w_0$
+degree. For the change of Taylor center of order
+$D_{\rm Tay}$ the cost is
+$O((1+D_{\rm Tay})(1+\log N_0))$. Indeed the formulas
+in either direction involve binomial coefficients,
+powers of the difference and inverses of the endpoints,
+with no inverse of the difference. With
+$\lambda D_{\rm Tay}\asymp R_* k^{-9}$ these costs
+respect the estimates of Section~\ref{sec:choose5}. There is no new
+pole in $t$. At the common point the coordinate remains
+the fixed integer $2$ throughout.
+

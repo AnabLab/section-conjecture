@@ -1,0 +1,103 @@
+
+Let $\cU=\OO_{\Cpl}^{\times}$. A grid $\mesh\subset\cU^b$
+is the product of $b\ge1$ lists of $L$ units, with distinct
+residues within each list. Let $P$ be a tensor functional
+at a fixed placement with the following properties, satisfied
+by the nonarchimedean functionals of
+\Aref{386-L417}{the tensor comparison theorem}.
+It takes value $-\infty$ at zero and finite values otherwise,
+is additive under tensor products, and satisfies
+\[
+ P(aT)=P(T)+\theta\log\abs a,\qquad
+ \exp(P(\textstyle\sum_j T_j)/\kappa)
+                    \le\sum_j\exp(P(T_j)/\kappa).
+\]
+Here $\theta,\kappa>0$, and the same $\kappa$ works in all
+tensor powers. For the cited functionals one can use the
+width of the placement when positive, by restriction from a
+direct sum. At width zero take any positive $\kappa$.
+
+For a nonzero polynomial tensor $F$ in $b$ variables, write
+\[
+ M=\sup_{x\in\cU^b}P(F(x)),\qquad
+ M_z=\sup_{\abs{x_j-z_j}=\rho_z\ (1\le j\le b)} P(F(x)),
+\]
+where $0<\rho_z<1$ belongs to the value group and may
+depend on the grid point $z$. Both numbers are finite,
+by the sum law and nonvanishing on some tuple of the
+respective infinite sets.
+
+\begin{lem}[Total deficit on disks]\label{lem:mass}
+For total degree at most $D$ one has
+\begin{equation}\label{eq:mass}
+         \sum_{z\in\mesh} \frac{M-M_z}{\theta\log(1/\rho_z)}
+                       \le D L^{b-1}.
+\end{equation}
+There is no dependence on $\kappa$ or on the dimensions.
+The result also holds for Laurent polynomials when multiplication
+by a monomial puts the support in the indicated simplex.
+\end{lem}
+
+\begin{proof}
+We recall the
+\href{https://arxiv.org/pdf/0901.2529}{multiplicity estimate of
+Dvir, Kopparty, Saraf and Sudan, Lemma 8}, using possibly different
+sets of size $L$ on the different axes. For a nonzero polynomial
+$g$ over the residue field the sum of its orders at the grid
+of residues is at most $\deg(g)L^{b-1}$. For $b=1$ this counts
+roots with multiplicity. For $b>1$ write $g$ in the last variable
+with leading coefficient $a$ and degree $r$. Fix a point $x'$
+of the first $b-1$ lists. If $s$ is the order of $a$ there,
+choose a nonzero coefficient of degree $s$ in its expansion.
+The same Taylor coefficient of $g$ in these variables is a
+polynomial of degree $r$ in the last variable. At $(x',y)$
+the order of $g$ is at most $s$ plus the order of that
+polynomial at $y$. Sum over $y$ and then over $x'$, using
+$\deg(a)\le\deg(g)-r$ and induction.
+
+It follows that the coefficients of an arbitrary polynomial
+of degree $\le d$ over $\Cpl$ can be recovered by integral
+linear combinations of the Taylor coefficients at all
+$z\in\mesh$ of total orders $<m_z$ whenever
+\begin{equation}\label{eq:hermiterec}
+                           \sum_z m_z>dL^{b-1}.
+\end{equation}
+Indeed the integer orders $m_z$ give a linear map of
+coefficient spaces. Its integral matrix has full column rank
+on reduction, so a square minor of full size has unit determinant.
+The zero orders $m_z=0$ contribute no rows. Here Taylor
+coefficients mean ordinary coefficients after translation,
+including in positive residue characteristic.
+
+Suppose \eqref{eq:mass} fails and fix $\epsilon>0$ small enough
+that the strict reverse inequality still holds with
+$(M-M_z-\epsilon)_+$ in each numerator. In $F^{\otimes l}$
+use $d=lD$ and
+\[
+       m_z=\left\lfloor
+              \frac{l(M-M_z-\epsilon)_+}{\theta\log(1/\rho_z)}
+              \right\rfloor .
+\]
+Condition \eqref{eq:hermiterec} holds for large $l$.
+For $|I|_1<m_z$ the value of the Taylor coefficient
+at $z$ is at most
+\[
+      lM_z+\theta |I|_1\log(1/\rho_z)+
+                              b\kappa\log(d+1)
+         \le l(M-\epsilon)+b\kappa\log(d+1).
+\]
+Indeed interpolate in each variable after translating to $z$
+and scaling by an element of absolute value $\rho_z$.
+At $d+1$ units of distinct residues the inverse Vandermonde
+matrix is integral. Each tensor evaluation on this product
+grid has value at most $lM_z$.
+
+By integral recovery every evaluation of the power on the
+unit torus is a linear combination of these Taylor tensors
+with integral coefficients. One needs at most $(d+1)^b$
+of them, from the invertible minor. Taking the supremum
+gives $lM\le l(M-\epsilon)+2b\kappa\log(d+1)$, impossible
+for large $l$. Multiplication by a monomial is harmless
+since both sets of evaluations use only units.
+\end{proof}
+

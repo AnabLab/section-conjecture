@@ -1,0 +1,76 @@
+\begin{lem}[Realization of the sampled expression]\label{lem:sampled}
+At infinity fix $k,n$ and the cloud data. Write $X_\gamma(u,w)$
+for the jointly prepared state including the reset on the sampling
+circle, with $u$ the angle of $\sigma$ and $w$ all private phases
+apart from $u$. Fix a continuous family $G(u)$ on the same
+register after adjoining a common passive state $P_{\rm aux}$ on the
+arithmetic side. Take the two arrays on this register and apply
+the unitary Fourier matrix on their index. For $G$ use the array
+of the continuous family. For $X_\gamma$ use the actual gates
+on the full index followed by the prescribed geodesic operations.
+Then the squared distance of these two arrays is exactly
+\[
+   \int_0^{2\pi} d(X_\gamma(u,w)\otimes P_{\rm aux},G(u))^2
+                                         \,\frac{\dd u}{2\pi}.
+\]
+This identity holds for every fixed $w$ and initial angle,
+including choices made in the cloud space after taking the
+ultrafilter. The right side is continuous in $w$.
+\end{lem}
+\begin{proof}
+First distribute the products through the geodesic terms of
+the expression before introducing any sample register.
+For example $[X,Y]_a\otimes Z=[X\otimes Z,Y\otimes Z]_a$
+for the point at fraction $a$ on a segment, by separate isometry
+and uniqueness. Do the same for actions by isometries. Every leaf
+is now a product of templates acted on by a gate. Products of
+gates on different factors of a leaf are taken \emph{at the
+same angle}. This uses just one sample register. The tree is
+finite at fixed accuracy.
+
+At cloud index $\ck$ use $u_j=u_0+2\pi j/N_*$ modulo $2\pi$.
+For a leaf let $E$ denote its phase-independent input, and
+$V_j$ the gate at $(u_j,w)$. For \emph{every} choice
+$j=j(\ck)$ the limit of $V_j E$ is the leaf evaluated at
+the ultralimit of $u_j$, by
+\Mref{7568-L7704}{continuity along varying phases}.
+For the products at a leaf this follows by varying one factor
+at a time. Fixed permutations and all final changes of basis
+are isometries. The vertex charts are regular on the circles,
+with the choices at the cusp made on the common root cover.
+There is no change of sheet on the $\sigma$ disk.
+
+Here $E$ may be given only in the small completion.
+Choose a presentation approximating $E$ within $h$ and
+repeat that same presentation on every sample. Act by
+$\bigoplus_j V_j$. Each sequence of entries now gives
+distance at most $h$ from the limiting leaf by isometry.
+The number of blocks is $O_{k,n}(\sqrt{\ck})$, and neither
+the input temperatures nor their number vary with $j$.
+The matrices and inverses have bounded scaled log norm
+for fixed $k,n$. Thus the second part of
+\Mref{8427-L8507}{the array lemma} applies with this $h$.
+The actual action on the repeated $E$ differs from the
+action on the approximation by at most $h$, by repetition
+and isometry. Let $h$ decrease to zero. This identifies
+the array of the continuous leaf with the action on the
+repeated input. In particular the assertion does not use
+an interchange of a limit with the unbounded tail integral
+in the definition of the distance.
+
+For any two continuous families, the first part of the array
+lemma computes the squared distance of their arrays as the
+limit of the means of the squared distances. These means
+converge to the angular integral by uniform continuity,
+since $N_*\to\infty$. Consequently the operation of
+forming the array carries pointwise segments to segments.
+Indeed all intermediate distances have the indicated fractions
+of the endpoint distance. Common passive states can be appended
+throughout by \Mref{8507-L8515}{interchange}. On the repeated
+input the unitary change on the origin index acts trivially.
+Conjugating each direct sum of gates by this same change,
+and using isometry again, gives the asserted identity for the
+actual operations. Continuity in $w$ follows from the joint
+continuity of the finitely many leaf families on compact
+phase spaces.
+\end{proof}
