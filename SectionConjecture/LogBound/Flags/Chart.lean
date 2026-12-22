@@ -70,7 +70,16 @@ def chart (g : LabelGrid Y D n) (h : Flag D n) : Chart A n where
 For i = 1 use `g.second` at j = 0. For i = 0 all coordinates matter
 and for i ≥ 2 none do. -/
 theorem row : (chart g h).Reads (single Y) Profile.row := by
-  sorry
+  have hm (z : AddChar A ℂ) : z ∈ ann (D n) := by simp [h.stop, ann_bot]
+  intro i x y
+  match i with
+  | 0 =>
+    simpa [single, Profile.row, chart, Same, h.start] using
+      g.both x (hm x) y (hm y) 0 (Nat.zero_le n)
+  | 1 =>
+    simpa [single, Profile.row, chart, Same, h.start, ann_top, sup_bot_eq] using
+      g.second x (hm x) y (hm y) 0 (Nat.zero_le n)
+  | i+2 => simp [single, Profile.row, ann_bot]
 
 /-- Lemma 15.1 (`lem:convolution`), restriction to the flag. Use
 `g.both` for i ≤ n. Later groups vanish by antitonicity. -/
