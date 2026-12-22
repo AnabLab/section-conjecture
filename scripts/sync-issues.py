@@ -14,7 +14,7 @@ import re
 import subprocess
 import sys
 
-REPO = os.environ.get("GITHUB_REPOSITORY", "adamtopaz/section-conjecture")
+REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 MARK = re.compile(r"<!-- task: (\S+) -->")
 
 

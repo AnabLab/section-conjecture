@@ -10,7 +10,7 @@ import json
 import os
 import subprocess
 
-REPO = os.environ.get("GITHUB_REPOSITORY", "adamtopaz/section-conjecture")
+REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 CLAIM_HOURS, PR_HOURS = 6, 48
 
 

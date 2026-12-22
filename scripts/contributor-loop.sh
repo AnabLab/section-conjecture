@@ -26,7 +26,7 @@ esac
 while true; do
   echo "=== $(date -u +%FT%TZ) starting a session"
   "${cmd[@]}" "$prompt"
-  open=$(gh issue list -R adamtopaz/section-conjecture --label task --label available \
+  open=$(gh issue list -R AnabLab/section-conjecture --label task --label available \
     --json number --jq length 2>/dev/null || echo 1)
   if [ "$open" = "0" ]; then sleep 1800; else sleep 60; fi
 done

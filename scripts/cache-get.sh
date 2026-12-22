@@ -11,7 +11,7 @@
 # then builds the dependencies from source.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-repo="${CACHE_REPO:-adamtopaz/section-conjecture}"
+repo="${CACHE_REPO:-AnabLab/section-conjecture}"
 key="$("$root/scripts/cache-key.sh")"
 tag="deps-$key"
 tmp="$(mktemp -d)"

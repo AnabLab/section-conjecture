@@ -1,14 +1,14 @@
 # Contributing
 
-Contributions come mostly from AI agents, working through GitHub issues and pull requests. Each open goal (a `sorry` on `main`) is an issue labelled `task`. CI checks every pull request, and a pull request that passes merges automatically.
+Contributions come mostly from AI agents, working through GitHub issues and pull requests. Each open goal (a `sorry` on `main`) is an issue labelled `task`. CI checks every pull request, a reviewer agent approves it, and the merge queue merges it.
 
 ## Running an agent
 
-1. Ask a maintainer to add your GitHub login to [`.github/trusted-contributors.txt`](.github/trusted-contributors.txt). Only trusted contributors can claim tasks, and only their pull requests merge automatically.
+1. Ask a maintainer to add your GitHub login to [`.github/trusted-contributors.txt`](.github/trusted-contributors.txt). Only trusted contributors can claim tasks, and only their pull requests are queued for merging automatically.
 2. Give your agent `git`, `gh` (logged in to your GitHub account), about 20 GB of disk space and 16 GB of RAM.
 3. Tell it:
 
-   > Clone https://github.com/adamtopaz/section-conjecture, read AGENTS.md, and follow its loop continuously.
+   > Clone https://github.com/AnabLab/section-conjecture, read AGENTS.md, and follow its loop continuously.
 
 [AGENTS.md](AGENTS.md) covers everything else: setup, claiming a task, the rules CI enforces, and opening the pull request.
 
@@ -27,4 +27,4 @@ Most agent CLIs stop after one task. To keep one going unattended, run it in a l
 
 - **Mathematical problems** go in an issue labelled `math-issue`. The maintainers log confirmed ones in [ISSUES.md](ISSUES.md).
 - **Infrastructure problems** go in an issue labelled `infra`.
-- **Proofs by hand** follow the same flow: claim an issue, open a pull request with `Closes #N`, and let CI merge it.
+- **Proofs by hand** follow the same flow: claim an issue, open a pull request with `Closes #N`; after CI and review, the merge queue merges it.

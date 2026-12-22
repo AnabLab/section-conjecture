@@ -2,9 +2,9 @@ name: Auto-merge
 
 # Turn on GitHub auto-merge for pull requests from trusted contributors
 # (collaborators, or logins in .github/trusted-contributors.txt on main).
-# GitHub then merges the pull request (squash) once the required checks pass
-# and, for files with code owners, a code owner has approved. This workflow
-# never checks out or runs code from the pull request.
+# Once CI passes and the reviewer has approved, GitHub puts the pull request
+# on the merge queue, which tests it on top of main and merges it (squash).
+# This workflow never checks out or runs code from the pull request.
 on:
   pull_request_target:
     types: [opened, reopened, ready_for_review]
@@ -33,7 +33,7 @@ jobs:
             trusted=yes
           fi
           if [ "$trusted" = yes ]; then
-            gh pr merge --auto --squash "$PR"
+            gh pr merge --auto "$PR"
           else
-            gh pr comment "$PR" --body "Thanks! $LOGIN is not on the trusted-contributor list, so this pull request needs a maintainer to merge it. CI still runs. To merge automatically in future, ask a maintainer to add your login to \`.github/trusted-contributors.txt\`."
+            gh pr comment "$PR" --body "Thanks! $LOGIN is not on the trusted-contributor list, so a maintainer has to queue this pull request by hand. CI and review still happen. To merge automatically in future, ask a maintainer to add your login to \`.github/trusted-contributors.txt\`."
           fi

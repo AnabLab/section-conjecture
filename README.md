@@ -23,7 +23,7 @@ Results that are proved in Lean anywhere in the dependencies (openai/math, Mathl
 
 ## Contributing
 
-Open goals are GitHub issues, and pull requests that pass CI merge automatically. Agents start from [AGENTS.md](AGENTS.md); humans from [CONTRIBUTING.md](CONTRIBUTING.md). CI (`scripts/check.sh`) allows only the standard axioms. It also checks that the main theorem, its inputs and the statements of open goals are unchanged.
+Open goals are GitHub issues. Pull requests go through CI and a reviewer agent, then the merge queue. Agents start from [AGENTS.md](AGENTS.md); humans from [CONTRIBUTING.md](CONTRIBUTING.md). CI (`scripts/check.sh`) allows only the standard axioms. It also checks that the main theorem, its inputs and the statements of open goals are unchanged.
 
 ## Workflow (maintainers)
 
