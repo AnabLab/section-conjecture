@@ -3,7 +3,7 @@
 Numbers and labels are those of the frozen 21-14 draft and `build/traced.aux`.
 The endpoint is `SectionConjecture.logBound : OpenAIInputs → ClassicalInputs → LogBound` in
 `SectionConjecture/LogBound/Main.lean`. It depends on open lemmas for the
-projection and heights of §11 and on `Counterexample.afterProjection`.
+projection and heights of §11 and on `Counterexample.construction`.
 The remaining S, M and A inputs still need exact
 statements in Lean. The top-level declaration consequently uses `sorryAx`.
 
@@ -355,3 +355,27 @@ such a specialization inside the prescribed locally closed set.
 * `ClassicalInputs.logarithm` supplies the fixed-field results, recorded
   in [InputReviews](InputReviews.md). It contains no moving-field or
   height estimate. The proof of the two normalized bounds remains open.
+
+## From geometric data to the numerical obstruction
+
+`Flags/Assembly` proves `Construction.families`. It depends on the
+following explicit lemmas, with open proofs in the indicated files.
+
+* `Ranks/Slice` records the restriction of jets to the equation locus
+  and to the arc. `Ranks/Cost` pairs Hodge indices in the polynomial
+  contribution, sums the ranks and bounds the total jet deficit.
+  `Ranks/Rows` derives the ten inequalities of Lemma 17.1. Only
+  five upper bounds need common-centre frames.
+* `Ranks/Evaluation` isolates the determinant in the falling factorial
+  basis and bounds the kernel in any digit interval by a fixed power
+  of this determinant. `Ranks/Cuts` pulls this intersection back to
+  the register. Its image of the full block is Uⱼ, so the finite
+  meet formula includes Uⱼ even for an empty set of requests.
+* `Flags/Source` splits Lemma 15.2 into interpolation, summation of
+  individual reading limits, and the grading estimate. The hypotheses
+  concern only the geometric side at infinity.
+* `Counterexample.afterProjection` applies the assembly. Producing
+  the geometric data and the joint comparison for every request
+  remains the open construction. In particular, the abstract slice
+  conditions, ordinary frame estimates, grading data and comparison
+  errors still need to be realized on the same system.
