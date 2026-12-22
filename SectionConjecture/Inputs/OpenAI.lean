@@ -1,5 +1,6 @@
 import SectionConjecture.Curves.Pi1
 import SectionConjecture.Inputs.SplitSheets
+import SectionConjecture.Inputs.AbelianZP
 import Mathlib.NumberTheory.Padics.PadicNumbers
 
 /-!
@@ -11,10 +12,8 @@ in the preprint, with a reference. Results that do have Lean statements are used
 For example, Sha finiteness is `SAV.AbVar.finite_tateShafarevich` in
 `OAI/NumberTheory/ShaAV/Comparator.lean`.
 
-Fields still to add, as the foundations they need land:
-* the abelian Zilber–Pink theorem (draft Lemma 7.3 `lem:zpopen`), which needs abelian
-  varieties over `ℚ̄` and torsion cosets;
-* the remaining results of S, M and A used in Parts II–III (see `SectionConjecture/LogBound/`).
+The remaining results of S, M and A used in Parts II–III are being stated as
+their foundations land (see `SectionConjecture/LogBound/`).
 -/
 
 namespace SectionConjecture
@@ -35,5 +34,8 @@ structure OpenAIInputs : Prop where
   /-- S, proof of Proposition `approx:packets` (iii), lines 3281–3584,
   after Lemma `approx:ball`. Used in §§11–12. -/
   splitSheets : Inputs.SplitSheets.FromBall
+  /-- Abelian Zilber–Pink, `thm:nondensity`,
+  `build/sections/01-introduction.tex` lines 67–71. Used in Lemma 7.3 (`lem:zpopen`). -/
+  abelianZP : Inputs.AbelianZP
 
 end SectionConjecture
