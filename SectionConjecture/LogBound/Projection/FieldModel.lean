@@ -64,7 +64,14 @@ variable (M : Form A p)
 idempotents through the integral ring isomorphism. Use the inverse
 isomorphism on each map and apply injectivity to the identities. -/
 theorem cuts (h : HasCuts (ring M.target.A ℂ_[p])) : HasCuts (ring A ℂ_[p]) := by
-  sorry
+  obtain ⟨n, f, N, hf, hc⟩ := h
+  refine ⟨n, fun i => M.change.symm (f i), N, fun i => ⟨(hf i).1, ?_, ?_⟩, fun x hx => ?_⟩
+  · exact (map_ne_zero_iff _ M.change.symm.injective).mpr (hf i).2.1
+  · rw [← map_mul, (hf i).2.2, map_nsmul]
+  · obtain ⟨i, u, m, hm, h⟩ := hc (M.change x)
+      ((map_ne_zero_iff _ M.change.injective).mpr hx)
+    refine ⟨i, M.change.symm u, m, hm, M.change.injective ?_⟩
+    simpa using h
 
 /-- Proposition 11.1 (`prop:kummer2`), injectivity of evaluation on
 the number field order follows from generation over the geometric
