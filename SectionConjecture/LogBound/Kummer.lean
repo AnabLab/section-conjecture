@@ -73,12 +73,14 @@ def projected (π : Projection G p) (j : ℕ) : π.A.Point ℂ_[p] :=
 /-- The consequences needed at one index. W can be taken to be the
 union of the components of the preimage of D under multiplication by
 a nonzero integer. -/
-structure Suitable (π : Projection G p) (j s : ℕ) : Prop where
+structure ModelAt (π : Projection G p) (j : ℕ) : Prop where
   components : ∃ W D : Set G.sch.left, StableClosed G W ∧ image (d.abelian j) ∈ W ∧
     IsClosed D ∧ IsClosed (W \ D) ∧ image (0 : G.Point k) ∈ D ∧
     topologicalKrullDim D ≤ (π.a : WithBot ℕ∞)
   descent : ∃ P : π.A.Point (d.arithmetic π j),
     π.A.map (d.arithmetic π j).val P = d.projected π j
+
+structure Suitable (π : Projection G p) (j s : ℕ) : Prop extends d.ModelAt π j where
   translations : TranslationFloor π.A (d.arithmetic π j) (d.projected π j) s
 
 /-- Equivalent subpower bound in Proposition 11.1. The dyadic scale

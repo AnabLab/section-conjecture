@@ -3,7 +3,7 @@
 Numbers and labels are those of the frozen 21-14 draft and `build/traced.aux`.
 The endpoint is `SectionConjecture.logBound : OpenAIInputs → LogBound` in
 `SectionConjecture/LogBound/Main.lean`. It depends on two open constructions,
-`Coordinates.Prepared.kummer_choices` and `Counterexample.afterProjection`. The remaining S, M and A inputs still need exact
+`Coordinates.Prepared.kummer_bounds` and `Counterexample.afterProjection`. The remaining S, M and A inputs still need exact
 statements in Lean. The top-level declaration consequently uses `sorryAx`.
 
 ## Checked implications
@@ -128,3 +128,24 @@ The universal vector extension must supply the auxiliary tuple and
 show that its projected coordinates meet the algebraicity condition.
 This order permits retaining all the coordinates of the lift in the
 approximation without charging all of them to the projected dimension.
+
+## Kummer coverage at finite level
+
+`LogBound/Kummer/Character` detects a first failure at level n + 1 by
+a primitive character. Its restriction to 2-torsion must be nonzero
+because the desired translation exists at level n. This uses the
+character module of the quotient by the subgroup of translations.
+No elementary divisor theorem on inverse limits is needed.
+
+`Descent` proves the central scalar calculation. `Saturation` proves
+that a primitive endomorphism killing the full translation image at
+level n implies n ≤ d + b, for an index at most 2^d and a scalar
+1 + 2^b. `Criterion` allows a loss of r more levels to turn a primitive
+row into a primitive endomorphism. `Action` and `Choices` apply the
+result to the abelian graph and add the three subpower costs.
+
+These deductions pass the axiom check. `kummer_bounds` still has to
+supply the finite geometric choices and descent, divisibility, the
+saturation bound, the scalar and the matrix estimate. In particular
+the matrix estimate is required for the action fixing the specified
+arithmetic graph over its actual constant field.

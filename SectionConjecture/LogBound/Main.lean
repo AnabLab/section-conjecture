@@ -1,5 +1,5 @@
 import SectionConjecture.Inputs.OpenAI
-import SectionConjecture.LogBound.Kummer
+import SectionConjecture.LogBound.Kummer.Choices
 import SectionConjecture.LogBound.Obstruction
 
 /-!
@@ -28,9 +28,14 @@ variable {x : Counterexample G U m y} (c : x.Coordinates)
 /-- Proposition 11.1 (`prop:kummer2`), applied to the arithmetic image
 graphs of the prepared sequence. **Open.** This includes the finite list,
 the uniform bound on the index, and descent to the arithmetic field. -/
-theorem Coordinates.Prepared.kummer_choices {c : x.Coordinates}
-    {n : ℕ} {u : Fin n → PadicAlgCl p} (d : c.Prepared u) : d.Choices := by
+theorem Coordinates.Prepared.kummer_bounds {c : x.Coordinates}
+    {n : ℕ} {u : Fin n → PadicAlgCl p} (d : c.Prepared u) : d.Bounds := by
   sorry
+
+/-- Proposition 11.1 (`prop:kummer2`), from the three input estimates. -/
+theorem Coordinates.Prepared.kummer_choices {c : x.Coordinates}
+    {n : ℕ} {u : Fin n → PadicAlgCl p} (d : c.Prepared u) : d.Choices :=
+  d.kummer_bounds.choices
 
 /-- What §11 can supply once the auxiliary affine coordinates of §10
 have been chosen. Projected coordinates may include at most a new
@@ -74,7 +79,7 @@ theorem Counterexample.impossible (x : Counterexample G U m y) (oai : OpenAIInpu
 end LogBound
 
 /-- Theorem 1.2 (`thm:as6`). Depends on the unfinished construction
-in `Coordinates.Prepared.kummer_choices` and `Counterexample.afterProjection`. -/
+in `Coordinates.Prepared.kummer_bounds` and `Counterexample.afterProjection`. -/
 theorem logBound (oai : OpenAIInputs) : LogBound := by
   intro k _ _ _ _ G U m hU hu p _ hp _ y hy C f hf O z hz
   by_contra! h
