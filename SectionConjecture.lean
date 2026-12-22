@@ -3,3 +3,4 @@ import SectionConjecture.Curves.Pi1
 import SectionConjecture.Inputs.OpenAI
 import SectionConjecture.Statement
 import SectionConjecture.LogBound.Statement
+import SectionConjecture.PartI.OrbitCount
