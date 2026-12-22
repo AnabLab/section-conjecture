@@ -250,3 +250,22 @@ Two pieces of Proposition 11.1 have direct finite-dimensional proofs.
 Axiom checks on these pieces give the three standard axioms. Further
 work is required to apply them in the Tate representation and to
 obtain the primitive endomorphism in `Order.RowBound`.
+
+## Passing to the two-adic Tate module
+
+`Kummer/Tate` derives freeness, rank and reduction onto each torsion
+subgroup from the torsion cardinalities using TauCeti's `TateModule`.
+`Stability` proves stability under conjugation. For a missing
+translation at level n use the preimage W of the translation subgroup
+under the level n+1 map. An order-two point outside that subgroup lifts
+to x with 2ⁿ x outside W. Thus `PrimitiveRow` and Smith normal form give
+a rank-one operator of trace one taking W into 2^(n+1) times the
+lattice. This argument includes n = 0.
+
+`Homotheties` and `Restriction` prove `PowerIndex.scalars` and
+`PowerIndex.cost`. A bound by 2ᵗ on the image index suffices. If the
+large image contains the homothety 1 + 2ᵇ with b ≥ 2, then the smaller
+image supplies the level-dependent central elements in `Scalars` with
+exponent b+t. This is the deduction from a fixed homothety in (11.4).
+`Denominators` gives uniform integral denominators for the intersection
+of a fixed rational span with the endomorphism lattice.
