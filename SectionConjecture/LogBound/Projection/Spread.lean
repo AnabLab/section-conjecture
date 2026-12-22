@@ -42,7 +42,10 @@ variable {P : Projector A p}
 under base extension via the pullback isomorphism and TauCeti
 `topologicalKrullDim_pullback_Spec_map_of_field`. -/
 theorem dimension (h : Cartesian P) : A.dim = (P.a : WithBot ℕ∞) := by
-  sorry
+  let := P.incl.toAlgebra
+  rw [← P.dim]
+  exact h.isoPullback.hom.homeomorph.isHomeomorph.topologicalKrullDim_eq.trans
+    (TauCeti.AlgebraicGeometry.topologicalKrullDim_pullback_Spec_map_of_field P.A.sch.hom)
 
 /-- For Proposition 11.1 (`prop:kummer2`), injectivity on the chosen
 geometric points. Use joint monicity of a pullback and `P.interp`.
