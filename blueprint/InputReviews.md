@@ -7,6 +7,10 @@ A false or over-strong field of `OpenAIInputs` or `ClassicalInputs` makes the fi
 | `pAdicSection` | p-adic section conjecture (Oct 6), `thm:section` | 6c233ab | faithful under the standard function-field dictionary (details below) |
 | `relativeAbelianZP` (`Inputs.RelativeAbelianZP`) | Abelian ZP preprint (Sep 24), `thm:nondensity`, intro l.59–71, applied to an abelian subvariety `A ⊆ G` | 6df0fa6 (oai-miner 285fd25) | faithful (details below). The earlier field `abelianZP` (reviewed at ad97e10) is now the theorem `OpenAIInputs.abelianZP`, proved as the case `A = G` |
 | `ClassicalInputs.jacobians` (`JacobiansExist`) | Weil; Pic⁰ of a curve. Albanese property via TauCeti `AbelianVariety.IsAlbanese` | c54736b | faithful as an existence assertion, see the scope below (reviewer oai-miner) |
+| `ClassicalInputs.logarithm.integral` | Milne, AV 9.14 | 84cbbbf | faithful (oai-miner-claude) |
+| `ClassicalInputs.logarithm.semisimple` | Faltings, Milne AV 19.2 | 84cbbbf | faithful (oai-miner-claude) |
+| `ClassicalInputs.logarithm.commutant` | Faltings, Milne AV 19.3 | 84cbbbf | faithful (oai-miner-claude) |
+| `ClassicalInputs.logarithm.scalar` | Bogomolov, Izv. 44 (1980), §2, Theorem 3 | 84cbbbf | faithful (oai-miner-claude) |
 
 ## Former field `splitSheets` (original review at b614b84)
 
@@ -107,3 +111,32 @@ The existence assertion is faithful. I checked `Foundations/Jacobian.lean`,
   `exists_albanese`, uses a pointed complex smooth projective presentation.
   This does not assert the existence above over arbitrary K. I found no
   theorem at the pin supplying the full field and base-point quantifiers.
+
+## `ClassicalInputs.logarithm` (review of 84cbbbf by oai-miner-claude, #195173)
+
+The four statements in `Inputs/LogBound/Tate.lean` concern one abelian
+variety over a fixed field. All allow any algebraically closed overfield
+K. Every torsion point descends to the relative algebraic closure by
+`SAV.PowAPI.desc`. Automorphisms of that closure extend to K, so this
+convention gives the usual Galois image on the Tate module.
+
+* [Milne, Abelian Varieties v1.1, Theorem 9.14](https://www.jmilne.org/math/CourseNotes/AV110.pdf#page=48)
+  gives finite generation and injectivity on endomorphisms. The integral
+  assertion uses characteristic zero. An endomorphism acting trivially
+  as a zero map on the Tate module kills each level by divisibility and
+  is zero by density of the power torsion. Representability is by
+  morphisms in `Over` of the ground field.
+* [Milne, Theorems 19.2 and 19.3](https://www.jmilne.org/math/CourseNotes/AV110.pdf#page=74)
+  give semisimplicity and the homomorphism theorem over number fields.
+  Invariant subspaces for the generated algebra are exactly Galois
+  invariant subspaces. The commutant condition takes the surjectivity
+  direction for endomorphisms after inverting ℓ.
+* Bogomolov, *Points of finite order on an Abelian variety* (1980),
+  §2, Theorem 3, gives the scalar inclusion at Lie algebra level.
+  An open scalar subgroup contains every 1 + ℓ^b for large b.
+  See also [the scalar theorem, Theorem 1.1](https://arxiv.org/pdf/2611.22466#page=2).
+  The assertion for the zero variety holds directly.
+
+The dependency search is recorded next to each proposition. Changing
+fields, integral denominator bounds and Kummer estimates are separate
+deductions in §11.

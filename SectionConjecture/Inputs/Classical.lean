@@ -1,4 +1,5 @@
 import SectionConjecture.Foundations.Jacobian
+import SectionConjecture.Inputs.LogBound.Tate
 
 /-!
 # Standard results used as hypotheses (phase 1)
@@ -37,5 +38,8 @@ structure ClassicalInputs : Prop where
   case. openai/math's `exists_albanese` (`Albanese/Construction/Mon.lean`) covers pointed complex
   presentations only. Neither gives existence over an arbitrary field. -/
   jacobians : JacobiansExist
+  /-- The four fixed-field inputs to Proposition 11.1. The individual
+  references and dependency checks are in `Inputs/LogBound/Tate`. -/
+  logarithm : LogBoundClassical
 
 end SectionConjecture

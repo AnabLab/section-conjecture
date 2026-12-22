@@ -1,0 +1,102 @@
+import SectionConjecture.Inputs.LogBound.Tate
+import SectionConjecture.LogBound.Projection.FieldModel
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
+
+/-!
+# Fixed field of definition, Proposition 11.1 (`prop:kummer2`)
+
+Only finitely many endomorphisms must be descended simultaneously.
+Scalar extension of endomorphisms is allowed by the pullback property.
+The finite list can be chosen over k before any field is specified.
+-/
+
+open SAV CategoryTheory AlgebraicGeometry
+
+namespace SectionConjecture.LogBound.Projection
+
+open AV Kummer Kummer.Two Counterexample.Coordinates
+
+attribute [local instance] completedAlgebra
+
+noncomputable section
+
+variable {k : Type} [Field k] {p : ℕ} [Fact p.Prime] [Algebra k (PadicAlgCl p)]
+  {G A : AbVar k}
+
+open FixedField
+
+/-- The target descends A as a scheme. -/
+def Cartesian (P : Projector A p) : Prop :=
+  IsPullback P.morphism A.sch.hom P.A.sch.hom (Spec.map (CommRingCat.ofHom P.incl))
+
+/-- Endomorphisms on either side have the same action on corresponding
+geometric points. -/
+def Matches (P : Projector A p) (f : ring A ℂ_[p]) (g : ring P.A ℂ_[p]) : Prop :=
+  ∀ x, g.val (P.point x) = P.point (f.val x)
+
+namespace Cartesian
+
+variable {P : Projector A p}
+
+/-- For Proposition 11.1 (`prop:kummer2`), equality of dimensions
+under base extension via the pullback isomorphism and TauCeti
+`topologicalKrullDim_pullback_Spec_map_of_field`. -/
+theorem dimension (h : Cartesian P) : A.dim = (P.a : WithBot ℕ∞) := by
+  sorry
+
+/-- For Proposition 11.1 (`prop:kummer2`), injectivity on the chosen
+geometric points. Use joint monicity of a pullback and `P.interp`.
+The second composite is the fixed structure map. -/
+theorem injective (h : Cartesian P) : Function.Injective P.point := by
+  sorry
+
+/-- For Proposition 11.1 (`prop:kummer2`), extend any arithmetic
+endomorphism to the geometric base. Lift through the cartesian square,
+and check the additive law on points after applying `P.point`. -/
+theorem lift (h : Cartesian P) (g : ring P.A ℂ_[p]) :
+    ∃ f : ring A ℂ_[p], Matches P f g := by
+  sorry
+
+end Cartesian
+
+/-- For Proposition 11.1 (`prop:kummer2`), descend all endomorphisms
+from a generating tuple by taking integral combinations. -/
+theorem matches_span {P : Projector A p} {r : ℕ} {b : Fin r → ring A ℂ_[p]}
+    (hb : Submodule.span ℤ (Set.range b) = ⊤)
+    (h : ∀ i, ∃ g, Matches P (b i) g) :
+    ∀ f, ∃ g, Matches P f g := by
+  sorry
+
+/-- For Proposition 11.1 (`prop:kummer2`), the change of endomorphism
+rings, by conjugation on geometric points. Verify the ring laws by
+surjectivity of `P.point`. -/
+theorem matches_equiv {P : Projector A p} (hi : Function.Injective P.point)
+    (h₁ : ∀ f, ∃ g, Matches P f g) (h₂ : ∀ g, ∃ f, Matches P f g) :
+    ∃ e : ring A ℂ_[p] ≃+* ring P.A ℂ_[p], ∀ f, Matches P f (e f) := by
+  sorry
+
+variable [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAlgClosed k]
+
+/-- Proposition 11.1 (`prop:kummer2`), the fixed enlargement of the
+base. Descend a proper group scheme and finitely many morphisms to
+a common number field, then include the coordinates of the four-torsion.
+This is the part using finite presentation. See OAI
+`ArithmeticGeometry/Models/SpreadingOut` and
+`Descent/CMVariety/AbelianEndomorphism.lean`. -/
+theorem spread (A : AbVar k) (p : ℕ) [Fact p.Prime] [Algebra k (PadicAlgCl p)]
+    {r : ℕ} (b : Fin r → ring A ℂ_[p]) :
+    ∃ P : Projector A p, Cartesian P ∧ (∀ i, ∃ g, Matches P (b i) g) ∧
+      ∀ (σ : ℂ_[p] ≃ₐ[P.F] ℂ_[p]) (x : P.A.Point ℂ_[p]),
+        (4 : ℕ) • x = 0 → P.A.map σ.toAlgHom x = x := by
+  sorry
+
+theorem forms (hi : IntegralEndomorphisms) (p : ℕ) [Fact p.Prime] [Algebra k (PadicAlgCl p)]
+    (A : AbVar k) : Nonempty (Form A p) := by
+  have := (hi k ℂ_[p] A).1
+  obtain ⟨r, b, hb⟩ := Module.Finite.exists_fin (R := ℤ) (M := ring A ℂ_[p])
+  obtain ⟨P, hP, he, h₄⟩ := spread A p b
+  obtain ⟨e, h⟩ := matches_equiv hP.injective (matches_span hb he) hP.lift
+  exact ⟨⟨P, hP.injective, hP.dimension, e, h, h₄⟩⟩
+
+end
+end SectionConjecture.LogBound.Projection

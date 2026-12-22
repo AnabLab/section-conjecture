@@ -1,9 +1,10 @@
 # Logarithm bound (L), Parts II–III
 
 Numbers and labels are those of the frozen 21-14 draft and `build/traced.aux`.
-The endpoint is `SectionConjecture.logBound : OpenAIInputs → LogBound` in
-`SectionConjecture/LogBound/Main.lean`. It depends on two open constructions,
-`Coordinates.Prepared.kummer_candidates` and `Counterexample.afterProjection`. The remaining S, M and A inputs still need exact
+The endpoint is `SectionConjecture.logBound : OpenAIInputs → ClassicalInputs → LogBound` in
+`SectionConjecture/LogBound/Main.lean`. It depends on open lemmas for the
+projection and heights of §11 and on `Counterexample.afterProjection`.
+The remaining S, M and A inputs still need exact
 statements in Lean. The top-level declaration consequently uses `sorryAx`.
 
 ## Checked implications
@@ -148,8 +149,8 @@ level n implies n ≤ d + b, for an index at most 2^d and a scalar
 row into a primitive endomorphism. `Action` and `Choices` apply the
 result to the abelian graph and add the three subpower costs.
 
-These deductions pass the axiom check. The remaining arithmetic
-construction is `kummer_candidates`, described below.
+These deductions pass the axiom check. The construction of
+`kummer_candidates` from the remaining lemmas is described below.
 
 ## Interfaces with the global argument
 
@@ -292,10 +293,9 @@ of a fixed rational span with the endomorphism lattice.
   the saturation proof. These implications use only the three
   standard axioms.
 
-The missing step `Coordinates.Prepared.kummer_candidates` must still
-construct the list of projections and their integral endomorphism
-lattices, check faithful evaluation, apply the
-fixed-field rational theorems and supply the normalized heights (11.2).
+`Coordinates.Prepared.kummer_candidates` now combines the four reviewed
+classical inputs with `Projection.forms`, `heights` and
+`candidates_of_heights`. This assembly has open dependencies.
 
 ## Projection and field of definition
 
@@ -333,3 +333,25 @@ such a specialization inside the prescribed locally closed set.
   finite generation, faithfulness, the two rational conclusions of
   Faltings and the fixed field of definition. Its axiom check gives
   only the three standard axioms.
+
+## Remaining obligations of Proposition 11.1
+
+* `Subvariety/Group`, `Subvariety/Image`, `Projection/Recovery` and
+  `Projection/Selection` treat the proper image of a complementary
+  endomorphism. The projection selection proof recovers a positive
+  multiple of the original point. `Projection/Dimension` uses only
+  this multiple to bound the dimension on specialization.
+* `Projection/Spread` asks for a simultaneous descent of the variety,
+  four-torsion and a **finite** generating set of geometric endomorphisms.
+  The other lemmas in that file are base change and change of rings.
+  `Projection/Fixed` isolates the action on levels two and four.
+* `Height/Estimates` asks for two normalized seminorms on points fixed
+  by the arithmetic graph. The geometric term detects nonconstant
+  points. The specialization term separates constant nontorsion points.
+  `Height/Length` and `Height/Combine` isolate the triangle inequality
+  argument, finite generators and uniformization across a finite list.
+  The arithmetic field can depend on the projection. The bound must be
+  subpower for each fixed list of generators.
+* `ClassicalInputs.logarithm` supplies the fixed-field results, recorded
+  in [InputReviews](InputReviews.md). It contains no moving-field or
+  height estimate. The proof of the two normalized bounds remains open.

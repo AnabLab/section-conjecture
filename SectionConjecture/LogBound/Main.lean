@@ -1,5 +1,6 @@
 import SectionConjecture.Inputs.OpenAI
-import SectionConjecture.LogBound.Kummer.Candidates
+import SectionConjecture.LogBound.Height.Estimates
+import SectionConjecture.LogBound.Projection.Spread
 import SectionConjecture.LogBound.Obstruction
 
 /-!
@@ -25,17 +26,20 @@ namespace Counterexample
 
 variable {x : Counterexample G U m y} (c : x.Coordinates)
 
-/-- Remaining inputs to Proposition 11.1 (`prop:kummer2`). **Open.**
-Construct the finite projections and their integral endomorphism
-lattices. Verify the fixed rational hypotheses and (11.2). -/
+/-- Proposition 11.1 (`prop:kummer2`), combining the finite projection
+selection, fixed-field theorems, and the two terms of (11.2). -/
 theorem Coordinates.Prepared.kummer_candidates {c : x.Coordinates}
-    {n : ℕ} {u : Fin n → PadicAlgCl p} (d : c.Prepared u) : d.Candidates := by
-  sorry
+    {n : ℕ} {u : Fin n → PadicAlgCl p} (d : c.Prepared u) (ci : ClassicalInputs) :
+    d.Candidates :=
+  d.candidates_of_heights ci.logarithm.integral ci.logarithm.semisimple
+    ci.logarithm.commutant ci.logarithm.scalar
+    (LogBound.Projection.forms ci.logarithm.integral p) (d.heights ci)
 
 /-- Proposition 11.1 (`prop:kummer2`), from the three input estimates. -/
 theorem Coordinates.Prepared.kummer_choices {c : x.Coordinates}
-    {n : ℕ} {u : Fin n → PadicAlgCl p} (d : c.Prepared u) : d.Choices :=
-  d.kummer_candidates.bounds.choices
+    {n : ℕ} {u : Fin n → PadicAlgCl p} (d : c.Prepared u) (ci : ClassicalInputs) :
+    d.Choices :=
+  (d.kummer_candidates ci).bounds.choices
 
 /-- What §11 can supply once the auxiliary affine coordinates of §10
 have been chosen. Projected coordinates may include at most a new
@@ -48,42 +52,42 @@ def Supply : Prop :=
           (IntermediateField.adjoin k (Set.range c.tuple)) (Set.range extra)) v) →
           Algebra.trdeg k T < ((2 * f.π.a : ℕ) : Cardinal)
 
-theorem supply : Supply c := by
+theorem supply (ci : ClassicalInputs) : Supply c := by
   intro n u
   obtain ⟨d⟩ := c.prepare u
-  obtain ⟨f⟩ := d.kummer_choices.fix
+  obtain ⟨f⟩ := (d.kummer_choices ci).fix
   exact ⟨d, f, f.dimension, f.projected_small⟩
 
 /-- **Open construction** of the universal vector lift of §10, its
 projection using the supplied sequence, and §§12–23 and Appendices A–C.
 Lemmas 12.2, 14.3, 15.2 and 17.1–3 and Theorem 19.1 must supply the
 families. The S/M/A inputs for this theorem are still being stated. -/
-theorem afterProjection (oai : OpenAIInputs) (hs : Supply c) :
+theorem afterProjection (oai : OpenAIInputs) (ci : ClassicalInputs) (hs : Supply c) :
     ∃ a₀ : ℕ, m ≤ a₀ ∧ ∃ η₀ : ℝ, 0 < η₀ ∧
       ∀ d R : ℕ, 0 < d → d < R → Families (2 * a₀) d R η₀ := by
   sorry
 
-theorem families (x : Counterexample G U m y) (oai : OpenAIInputs) :
+theorem families (x : Counterexample G U m y) (oai : OpenAIInputs) (ci : ClassicalInputs) :
     ∃ a₀ : ℕ, m ≤ a₀ ∧ ∃ η₀ : ℝ, 0 < η₀ ∧
       ∀ d R : ℕ, 0 < d → d < R → Families (2 * a₀) d R η₀ := by
   obtain ⟨c⟩ := x.coordinates_exist
-  exact afterProjection c oai (supply c)
+  exact afterProjection c oai ci (supply c ci)
 
 end Counterexample
 
-theorem Counterexample.impossible (x : Counterexample G U m y) (oai : OpenAIInputs) :
+theorem Counterexample.impossible (x : Counterexample G U m y) (oai : OpenAIInputs) (ci : ClassicalInputs) :
     False := by
-  obtain ⟨a₀, ha, η₀, hη, hf⟩ := x.families oai
+  obtain ⟨a₀, ha, η₀, hη, hf⟩ := x.families oai ci
   exact no_families (Nat.mul_pos (by decide) (x.positive.trans_le ha)) hη hf
 
 end LogBound
 
 /-- Theorem 1.2 (`thm:as6`). Depends on the unfinished construction
-in `Coordinates.Prepared.kummer_candidates` and `Counterexample.afterProjection`. -/
-theorem logBound (oai : OpenAIInputs) : LogBound := by
+of projections, the estimates (11.2), and `Counterexample.afterProjection`. -/
+theorem logBound (oai : OpenAIInputs) (ci : ClassicalInputs) : LogBound := by
   intro k _ _ _ _ G U m hU hu p _ hp _ y hy C f hf O z hz
   by_contra! h
   exact LogBound.Counterexample.impossible
-    ⟨hU, hu, hp, hy, C, f, hf, O, z, hz, h⟩ oai
+    ⟨hU, hu, hp, hy, C, f, hf, O, z, hz, h⟩ oai ci
 
 end SectionConjecture

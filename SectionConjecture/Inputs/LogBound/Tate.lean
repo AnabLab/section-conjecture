@@ -14,7 +14,7 @@ the geometric-point convention for the usual absolute Galois action:
 the torsion points descend to the relative algebraic closure by
 `SAV.PowAPI.desc`, and automorphisms there extend to K.
 
-These are propositions, pending review for use in `ClassicalInputs`.
+The four propositions are collected in `LogBoundClassical`.
 The application is at two. No assumption concerns the changing field.
 -/
 
@@ -36,7 +36,7 @@ def linear (f : AddMonoid.End (A.Point K)) : Module.End ℚ_[ℓ] (V A K ℓ) :=
 
 def algebra := Algebra.adjoin ℚ_[ℓ] (Set.range fun σ : K ≃ₐ[F] K => linear A K ℓ (A.map σ.toAlgHom))
 
-/-- Milne, *Abelian Varieties*, v1.1, Thm 9.14, p. 48, for
+/-- Milne, *Abelian Varieties*, v1.1, Thm 9.14, PDF p. 48, for
 endomorphisms in characteristic zero. Take the finite generation
 and the restriction of injectivity to integral maps. Used in
 Proposition 11.1 (`prop:kummer2`) for the finite ring basis and for
@@ -51,7 +51,7 @@ def IntegralEndomorphisms : Prop :=
       TateModule.mapLinearMap (p := ℓ) f = 0 → f = 0
 
 /-- Faltings (1983 with 1984 correction), semisimplicity, as stated
-in Milne, *Abelian Varieties*, v1.1, Thm 19.2, p. 74. Used in (11.4)
+in Milne, *Abelian Varieties*, v1.1, Thm 19.2, PDF p. 74. Used in (11.4)
 `eq:matrix` and in choosing projections. Stable subspaces for the
 Galois group and for its generated algebra agree. The finite test
 in OAI `MumfordTate/H/SystemsCalc.lean` (`CoefficientBound`) is a
@@ -63,7 +63,7 @@ def FaltingsSemisimplicity : Prop :=
     IsSemisimpleModule (algebra A K ℓ) (V A K ℓ)
 
 /-- Faltings, isogeny theorem, as in Milne, *Abelian Varieties*,
-v1.1, Thm 19.3, p. 74. The surjectivity direction for A = B, after
+v1.1, Thm 19.3, PDF p. 74. The surjectivity direction for A = B, after
 inverting ℓ. Used in (11.4) `eq:matrix`. OAI's finite-field
 `GoodReduction.TateConjecture` does not apply to number fields.
 TauCeti gives the Tate module but no surjectivity theorem here. -/
@@ -89,3 +89,23 @@ def Bogomolov : Prop :=
 
 end
 end SectionConjecture.LogBound.FixedField
+
+namespace SectionConjecture
+
+/-- Standard mathematical hypotheses for (L). For the dependency
+search and references see the four source propositions above and
+`blueprint/InputReviews.md`. -/
+structure LogBoundClassical : Prop where
+  /-- Milne AV 9.14. TauCeti gives the Tate action but no finite
+  generation of represented integral endomorphisms. -/
+  integral : LogBound.FixedField.IntegralEndomorphisms
+  /-- Milne AV 19.2. The OAI reduction results are over finite fields. -/
+  semisimple : LogBound.FixedField.FaltingsSemisimplicity
+  /-- Milne AV 19.3. OAI's Frobenius commutant over a finite field
+  does not cover number fields. -/
+  commutant : LogBound.FixedField.FaltingsCommutant
+  /-- Bogomolov 1980, §2, Thm 3. The OAI multiplicative Kummer
+  theories do not supply scalar homotheties for abelian varieties. -/
+  scalar : LogBound.FixedField.Bogomolov
+
+end SectionConjecture

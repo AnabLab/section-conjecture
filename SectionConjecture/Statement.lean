@@ -19,6 +19,6 @@ namespace SectionConjecture
 theorem section_conjecture (oai : OpenAIInputs) (ci : ClassicalInputs) (K : Type) [Field K] [NumberField K]
     (F : Type) [Field F] [Algebra K F] (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) : SectionConjectureFor K F :=
-  section_conjecture_of_logBound oai ci (logBound oai) K F hF hg
+  section_conjecture_of_logBound oai ci (logBound oai ci) K F hF hg
 
 end SectionConjecture

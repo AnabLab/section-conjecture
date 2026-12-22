@@ -1,0 +1,78 @@
+import SectionConjecture.LogBound.Height.Length
+import SectionConjecture.LogBound.Projection.Combine
+
+/-!
+# Uniform normalized heights in (11.2)
+
+The arithmetic graph includes every parameter and a fixed field of
+coefficients. Each form controls a fixed list of integral endomorphisms.
+Neither estimate is assumed as a classical input.
+-/
+
+open Filter SAV
+
+namespace SectionConjecture.LogBound.Counterexample.Coordinates.Prepared
+
+open AV Kummer Kummer.Two FixedField
+open SectionConjecture.LogBound.Projection (Form integral)
+
+attribute [local instance] completedAlgebra
+
+noncomputable section
+
+variable {k : Type} [Field k] {p : ℕ} [Fact p.Prime] [Algebra k (PadicAlgCl p)]
+  {G : AbVar k} {U : Set G.sch.left} {m : ℕ} {y : G.Point (PadicAlgCl p)}
+  {w : Counterexample G U m y} {c : w.Coordinates} {n : ℕ} {u : Fin n → PadicAlgCl p}
+  (d : c.Prepared u)
+
+/-- Geometrically constant point on the target, in the original
+embedding of the arithmetic field. -/
+def Constant (π : Projector G p) (x : π.A.Point ℂ_[p]) : Prop :=
+  ∃ y : π.A.Point (algebraicClosure π.F ℂ_[p]),
+    π.A.map (algebraicClosure π.F ℂ_[p]).val y = x
+
+variable [CharZero k] [Algebra.IsAlgebraic ℚ k]
+
+/-- A normalized seminorm separating P from the complement of Q.
+The exponent a is allowed to depend on the *fixed* generator list. -/
+def Weight (π : Projector G p) (P Q : π.A.Point ℂ_[p] → Prop) : Prop :=
+  ∀ (t : ℕ) (v : Fin t → LogBound.Projection.ring π.A ℂ_[p]),
+    ∃ a : ℕ → ℕ, d.SmallIndex a ∧ ∀ᶠ j in atTop,
+      ∃ H : Separates (action π.A (d.arithmetic (π.model c) j)) P Q,
+        ∀ i, H.val ((v i).val (d.projected (π.model c) j)) ≤ (2 : ℝ) ^ a j
+
+def HeightAt (π : Projector G p) (t a j : ℕ) : Prop :=
+  ((integral π.A ℂ_[p]).overField (d.arithmetic (π.model c) j)).HeightBound
+    (d.projected (π.model c) j) t a
+
+/-- Proposition 11.1 (`prop:kummer2`), a finite list of generators
+of the integral endomorphism group in exactly the format of
+`Order.HeightBound`. Use `Module.Finite.exists_fin` and the finite
+sum description of the span. -/
+theorem generators (hi : IntegralEndomorphisms) (π : Projector G p) :
+    ∃ (t : ℕ) (v : Fin t → LogBound.Projection.ring π.A ℂ_[p]),
+      ∀ φ ∈ (integral π.A ℂ_[p]).lattice,
+        ∃ w : Fin t → ℤ, φ = ∑ i, w i • (v i).val := by
+  sorry
+
+/-- Proposition 11.1 (`prop:kummer2`), bound one normalized length.
+Apply both estimates to the same generating tuple, then use
+`Kummer.length_sum`. If the exponents are a and b, the sum of
+the bounds is at most 2^(a+b+1). -/
+theorem height_at_of_weights (hi : IntegralEndomorphisms)
+    (π : Projector G p) (hg : d.Weight π (fun _ => True) (Constant π))
+    (hn : d.Weight π (Constant π) Kummer.torsion) :
+    ∃ (t : ℕ) (a : ℕ → ℕ), d.SmallIndex a ∧ ∀ᶠ j in atTop, d.HeightAt π t (a j) j := by
+  sorry
+
+/-- Proposition 11.1 (`prop:kummer2`), make the estimates uniform
+over a finite list. Take a common upper bound for t and a pointwise
+maximum of the exponents. Use `Order.HeightBound.mono` and
+`Filter.eventually_all`. The empty list is allowed. -/
+theorem heights_of_each (h : ∀ π : Projector G p,
+    ∃ (t : ℕ) (a : ℕ → ℕ), d.SmallIndex a ∧ ∀ᶠ j in atTop, d.HeightAt π t (a j) j) :
+    d.Heights := by
+  sorry
+
+end
+end SectionConjecture.LogBound.Counterexample.Coordinates.Prepared
