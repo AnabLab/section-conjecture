@@ -36,6 +36,10 @@ structure OpenAIInputs : Prop where
   splitSheets : Inputs.SplitSheets.FromBall
   /-- Abelian Zilber–Pink, `thm:nondensity`,
   `build/sections/01-introduction.tex` lines 67–71. Used in Lemma 7.3 (`lem:zpopen`). -/
-  abelianZP : Inputs.AbelianZP
+  relativeAbelianZP : Inputs.RelativeAbelianZP
+
+/-- Specialization with ambient variety G itself. -/
+theorem OpenAIInputs.abelianZP (oai : OpenAIInputs) : Inputs.AbelianZP :=
+  oai.relativeAbelianZP.whole
 
 end SectionConjecture

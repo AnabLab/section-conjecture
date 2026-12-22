@@ -33,4 +33,29 @@ def AbelianZP : Prop :=
     (G : AbVar k) (X : Set G.sch.left), IsClosed X → IsIrreducible X →
     NoProperTorsionCoset G X → ¬ X ⊆ closure (highCodimension G X)
 
+/-- The same exceptional points with A as the ambient abelian variety.
+The irreducible X will be a closed subset of A. -/
+def highCodimensionIn {k : Type} [Field k] {G : AbVar k}
+    (A : Subvariety G) (X : Set G.sch.left) : Set G.sch.left :=
+  {z | ∃ x : G.Point k, image x = z ∧ image x ∈ X ∧
+    ∃ B : Subvariety G, B.carrier ⊆ A.carrier ∧
+      B.dim + topologicalKrullDim X < A.dim ∧ B.inDivisionHull x}
+
+/-- Theorem `thm:nondensity`, lines 67–71, applied to the abelian variety
+A presented as a closed connected subgroup of G. The dimension inequality,
+genericity and exceptional sets are all computed inside A. -/
+def RelativeAbelianZP : Prop :=
+  ∀ (k : Type) [Field k] [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k]
+    (G : AbVar k) (A : Subvariety G) (X : Set G.sch.left), X ⊆ A.carrier →
+    IsClosed X → IsIrreducible X → NoProperTorsionCosetIn A X →
+    ¬ X ⊆ closure (highCodimensionIn A X)
+
+theorem RelativeAbelianZP.whole (h : RelativeAbelianZP) : AbelianZP := by
+  intro k _ _ _ _ G X hc hi hn hs
+  apply h k G (Subvariety.whole G) X (Set.subset_univ _) hc hi hn.whole
+  refine hs.trans (closure_mono ?_)
+  rintro _ ⟨x, rfl, hx, B, hB, hdiv⟩
+  refine ⟨x, rfl, hx, B, Set.subset_univ _, ?_, hdiv⟩
+  rwa [Subvariety.whole_dim]
+
 end SectionConjecture.Inputs

@@ -137,5 +137,14 @@ theorem cyclic_inDivisionHull (y : G.Point k) : (cyclicSubvariety y).inDivisionH
   change (shift _).left (image _) = image ((n - m) • y)
   rw [shift_image, ← sub_smul, ← Int.ofNat_sub hmn.le, Nat.cast_smul_eq_nsmul]
 
+/-- The same cyclic component can be used in any ambient abelian
+subvariety containing the point, as in Proposition 7.4. -/
+theorem cyclicSubvariety_subset {y : G.Point k} {A : Subvariety G}
+    (hy : image y ∈ A.carrier) : (cyclicSubvariety y).carrier ⊆ A.carrier := by
+  refine (connectedComponentIn_subset (cyclicClosure y) _).trans
+    (closure_minimal ?_ A.closed)
+  rintro _ ⟨n, rfl⟩
+  exact A.points.zsmul_mem (show y ∈ A.points from hy) n
+
 end
 end SectionConjecture.AV

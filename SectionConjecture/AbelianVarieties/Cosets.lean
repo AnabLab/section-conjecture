@@ -84,5 +84,29 @@ def NoProperTorsionCoset (G : AbVar k) (X : Set G.sch.left) : Prop :=
   ∀ C : TorsionCoset G, C.B.dim < G.dim →
     ∃ x : G.Point k, image x ∈ X ∧ x ∉ C.points
 
+/-- Ambient group as a closed connected subgroup of itself. -/
+def Subvariety.whole (G : AbVar k) : Subvariety G where
+  carrier := Set.univ
+  closed := isClosed_univ
+  connected := isConnected_univ (α := G.toTC.toScheme)
+  zero := Set.mem_univ _
+  sub _ _ _ _ := Set.mem_univ _
+
+@[simp] theorem Subvariety.whole_dim (G : AbVar k) :
+    (Subvariety.whole G).dim = G.dim :=
+  IsHomeomorph.topologicalKrullDim_eq _ (Homeomorph.Set.univ G.sch.left).isHomeomorph
+
+/-- The genericity condition in an abelian subvariety of a larger group.
+Both the subgroup and the translating torsion point must lie in A. -/
+def NoProperTorsionCosetIn (A : Subvariety G) (X : Set G.sch.left) : Prop :=
+  ∀ C : TorsionCoset G, C.B.carrier ⊆ A.carrier → C.τ ∈ A.points → C.B.dim < A.dim →
+    ∃ x : G.Point k, image x ∈ X ∧ x ∉ C.points
+
+theorem NoProperTorsionCoset.whole {X : Set G.sch.left} (h : NoProperTorsionCoset G X) :
+    NoProperTorsionCosetIn (Subvariety.whole G) X := by
+  intro C _ _ hc
+  rw [Subvariety.whole_dim] at hc
+  exact h C hc
+
 end
 end SectionConjecture.AV
