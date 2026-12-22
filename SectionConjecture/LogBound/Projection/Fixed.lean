@@ -33,7 +33,20 @@ levels and use `TauCeti.TateModule.coe_proj_eq_pow_nsmul` to see that
 the new terms lie in the correct torsion subgroups. -/
 theorem level_two_divisible (x : T D) (h : level 2 x = 0) :
     ∃ y : T D, x = (4 : ℕ) • y := by
-  sorry
+  have hk (n : ℕ) : (2 ^ n : ℕ) • level (2 + n) x = 0 :=
+    (TauCeti.TateModule.coe_proj_eq_pow_nsmul x 2 n).symm.trans h
+  have hc (n : ℕ) : (2 : ℕ) • level (2 + (n + 1)) x = level (2 + n) x := by
+    have hs := congrArg Subtype.val (TauCeti.TateModule.proj_succ x (2 + n))
+    rw [TauCeti.tateModuleTransition_apply] at hs
+    exact hs
+  refine ⟨TauCeti.TateModule.mk
+    (fun n => ⟨level (2 + n) x, AddSubgroup.torsionBy.nsmul_iff.mpr (hk n)⟩)
+    fun n => Subtype.ext ((TauCeti.tateModuleTransition_apply 2 D n _).trans (hc n)),
+    TauCeti.TateModule.ext fun n => Subtype.ext ?_⟩
+  rw [map_nsmul, AddSubgroup.coe_nsmul, TauCeti.TateModule.proj_mk]
+  change level n x = (2 ^ 2 : ℕ) • level (2 + n) x
+  rw [Nat.add_comm 2 n]
+  exact TauCeti.TateModule.coe_proj_eq_pow_nsmul x n 2
 
 /-- For (11.4) `eq:matrix`, choose a basis of the free Tate module.
 Apply `level_two_divisible` to the differences between its vectors
