@@ -137,6 +137,7 @@ lake env lean SectionConjecture/Path/To/File.lean
 - **If the goal is too big,** reduce it. Prove it from new auxiliary lemmas, each stated with `sorry`, and push that.
   - This counts as progress and merges like a proof. Each new `sorry` becomes a new issue that anyone can take.
   - Each new lemma must be **true**, strictly smaller than the goal, and stated faithfully to the manuscript.
+  - **Prove at once what takes you minutes.** Leave a `sorry` only for a real piece of work: every one costs a review, an issue and a claim.
   - Put reductions in a pull request of their own, apart from finished proofs: they need a review and finished proofs don't.
   - Give each a docstring citing the manuscript (section, label or equation).
   - If a new lemma is itself large, write "needs further decomposition" in its docstring. Its issue then gets the label `needs-decomposition`.

@@ -5,9 +5,13 @@ The dependency cache (scripts/cache-get.sh) holds what main imports. The extra
 cache, release `deps-extra-<key>`, holds further modules, in one archive per
 group (a prefix of module names), so that nobody downloads what they don't use.
 
-  scripts/extra-cache.py missing
+  scripts/extra-cache.py missing [--main]
       The dependency modules that the project's files import, directly or not,
-      and that have no .olean here.
+      and that have no .olean here. With --main, count only the files that
+      SectionConjecture.lean imports, which is what `lake build` builds.
+  scripts/extra-cache.py unreached
+      The project's files that SectionConjecture.lean doesn't import, directly
+      or not. CI rejects them, because it would never compile or check them.
   scripts/extra-cache.py files
       The build outputs that belong in the dependency cache (scripts/cache-put.sh).
   scripts/extra-cache.py assets INDEX
@@ -62,19 +66,39 @@ def source_dirs():
     return pairs
 
 
-def closure():
+def project():
+    """{module: its imports} for the project's files."""
+    out = {"SectionConjecture": imports(open(os.path.join(ROOT, "SectionConjecture.lean")).read())}
+    for folder, _, names in os.walk(os.path.join(ROOT, "SectionConjecture")):
+        for name in names:
+            if name.endswith(".lean"):
+                path = os.path.join(folder, name)
+                module = os.path.relpath(path, ROOT)[:-5].replace(os.sep, ".")
+                out[module] = imports(open(path, errors="replace").read())
+    return out
+
+
+def reached(modules):
+    """The project's modules that SectionConjecture.lean imports, directly or not."""
+    seen, stack = set(), ["SectionConjecture"]
+    while stack:
+        m = stack.pop()
+        if m in modules and m not in seen:
+            seen.add(m)
+            stack += modules[m]
+    return seen
+
+
+def closure(main):
     """The dependency modules that the project imports, directly or not, and
-    whether each has an .olean here."""
+    whether each has an .olean here. If `main`, only for what `lake build` builds."""
     pairs, tops = source_dirs(), {}
     for base, src in pairs:
         if os.path.isdir(src):
             for entry in os.listdir(src):
                 tops.setdefault(entry.removesuffix(".lean"), []).append((base, src))
-    stack = []
-    for top in ["SectionConjecture.lean"] + [
-            os.path.join(d, f) for d, _, fs in os.walk(os.path.join(ROOT, "SectionConjecture"))
-            for f in fs if f.endswith(".lean")]:
-        stack += imports(open(os.path.join(ROOT, top), errors="replace").read())
+    modules = project()
+    stack = [i for m in (reached(modules) if main else modules) for i in modules[m]]
     seen, out = set(), {}
     while stack:
         module = stack.pop()
@@ -92,8 +116,8 @@ def closure():
     return out
 
 
-def missing():
-    return sorted(m for m, built in closure().items() if not built)
+def missing(main=False):
+    return sorted(m for m, built in closure(main).items() if not built)
 
 
 def group(module, prefixes):
@@ -114,7 +138,7 @@ def module_of(path):
 def files():
     """The build outputs of the modules that the project imports, of Mathlib's
     own dependencies, and those of no particular module."""
-    wanted, out = closure(), []
+    wanted, out = closure(main=True), []
     for folder, _, names in os.walk(PACKAGES):
         path = os.path.relpath(folder, ROOT) + "/"
         if "/.lake/build/" in path and not path.startswith(".lake/packages/mathlib/"):
@@ -193,8 +217,11 @@ def pack(archive, base, out):
 
 if __name__ == "__main__":
     command, args = (sys.argv[1:2] or [""])[0], sys.argv[2:]
-    if command == "missing" and not args:
-        print("\n".join(missing()))
+    if command == "missing" and args in ([], ["--main"]):
+        print("\n".join(missing(main=bool(args))))
+    elif command == "unreached" and not args:
+        modules = project()
+        print("\n".join(sorted(set(modules) - reached(modules))))
     elif command == "files" and not args:
         print("\n".join(files()))
     elif command == "assets" and len(args) == 1:
