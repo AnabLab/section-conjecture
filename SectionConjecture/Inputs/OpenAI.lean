@@ -1,0 +1,35 @@
+import SectionConjecture.Curves.Pi1
+import Mathlib.NumberTheory.Padics.PadicNumbers
+
+/-!
+# Results of openai/math used as hypotheses
+
+openai/math results are taken as correct. When a result the draft uses has no Lean statement
+in openai/math at the pinned commit, it appears here as a field of `OpenAIInputs`, stated as
+in the preprint, with a reference. Results that do have Lean statements are used directly.
+For example, Sha finiteness is `SAV.AbVar.finite_tateShafarevich` in
+`OAI/NumberTheory/ShaAV/Comparator.lean`.
+
+Fields still to add, as the foundations they need land:
+* the abelian Zilber–Pink theorem (draft Lemma 7.3 `lem:zpopen`), which needs abelian
+  varieties over `ℚ̄` and torsion cosets;
+* the results of S, M and A used in Parts II–III (see `SectionConjecture/LogBound/`).
+-/
+
+namespace SectionConjecture
+
+/-- **The p-adic section conjecture.** openai/math, *The p-adic section conjecture*
+(6 October 2026), Theorem `thm:section` (`build/sections/01-introduction.tex`, l. 31): for
+every prime `p`, every finite extension `k/ℚ_p` and every smooth proper geometrically connected
+curve `X/k` of genus at least two, the point map `X(k) → {sections}/π₁(X_k̄)` is bijective.
+It is used as the local section theorem in draft Cor 9.4 (`cor:full`). -/
+def PAdicSectionConjecture : Prop :=
+  ∀ (p : ℕ) [Fact p.Prime] (k : Type) [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
+    (F : Type) [Field F] [Algebra k F],
+    IsCurveFunctionField k F → 2 ≤ genus k F → SectionConjectureFor k F
+
+/-- The openai/math results the proof uses that are not formalized there. -/
+structure OpenAIInputs : Prop where
+  pAdicSection : PAdicSectionConjecture
+
+end SectionConjecture

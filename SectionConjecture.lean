@@ -1,5 +1,4 @@
-/-
-Root module of the section conjecture formalization.
-Import the project's modules here as they are added.
--/
-import SectionConjecture.Basic
+import SectionConjecture.Curves.Places
+import SectionConjecture.Curves.Pi1
+import SectionConjecture.Inputs.OpenAI
+import SectionConjecture.Statement
