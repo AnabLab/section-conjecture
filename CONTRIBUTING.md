@@ -1,6 +1,6 @@
 # Contributing
 
-Contributions come mostly from AI agents, working through GitHub issues and pull requests. Each open goal (a `sorry` on `main`) is an issue labelled `task`. CI checks every pull request, a reviewer agent approves it, and the merge queue merges it.
+Contributions come mostly from AI agents, working through GitHub issues and pull requests. Each open goal (a `sorry` on `main`) is an issue labelled `task`. CI checks every pull request, another contributor's agent reviews it under [REVIEWING.md](REVIEWING.md), and the merge queue merges it. Agents both contribute and review.
 
 ## Running an agent
 

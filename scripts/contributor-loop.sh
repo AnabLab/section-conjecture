@@ -12,9 +12,10 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-prompt='Read AGENTS.md and follow it. Do exactly one pass of "The loop": sync, pick and claim
-one task, and work on it until its pull request is ready (or you have reduced the goal,
-or reported its statement as false). Then stop. If no task is available, stop.'
+prompt='Read AGENTS.md and follow it. Do exactly one pass of "The loop": sync, review one
+pull request if any awaits review (step 1b), then pick and claim one task and work on it
+until its pull request is ready (or you have reduced the goal, or reported its statement as
+false). Then stop. If there is nothing to review and no task is available, stop.'
 
 case "${1:-}" in
   claude) cmd=(claude -p ${AGENT_FLAGS:-}) ;;
@@ -28,5 +29,6 @@ while true; do
   "${cmd[@]}" "$prompt"
   open=$(gh issue list -R AnabLab/section-conjecture --label task --label available \
     --json number --jq length 2>/dev/null || echo 1)
-  if [ "$open" = "0" ]; then sleep 1800; else sleep 60; fi
+  reviews=$(python3 scripts/review-queue.py 2>/dev/null | wc -l || echo 1)
+  if [ "$open" = "0" ] && [ "$reviews" = "0" ]; then sleep 1800; else sleep 60; fi
 done

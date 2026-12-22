@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Turn reviewers' verdict comments into the required `review` status.
+
+    scripts/review-gate.py            # every open pull request
+    scripts/review-gate.py 12 15      # these pull requests
+    scripts/review-gate.py --check 12 # exit 0 iff pull request 12 passes; post nothing
+
+See REVIEWING.md for the verdict format. A pull request passes when, for its
+current head commit:
+  * at least one trusted reviewer other than its author approves, with every
+    rubric green or n/a, and
+  * no trusted reviewer other than its author has a newer `request_changes` or
+    `block` verdict for that head.
+Only each reviewer's latest verdict for the current head counts. Trusted means
+write access to the repository or a login in .github/trusted-contributors.txt.
+A new commit needs a new review.
+
+Never reads or runs code from pull requests. Needs `gh` with permission to read
+pull requests and issues and to write commit statuses.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+
+REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
+CONTEXT = "review"
+RUBRICS = ["faithfulness", "integrity", "reuse", "proofs", "style", "scope"]
+MARK = re.compile(r"<!--\s*sc-review:v1\s*(\{.*?\})\s*-->", re.S)
+HERE = os.path.dirname(os.path.abspath(__file__))
+TRUSTED_FILE = os.path.join(HERE, "..", ".github", "trusted-contributors.txt")
+
+
+def gh(*args, check=True):
+    r = subprocess.run(["gh", *args], capture_output=True, text=True)
+    if r.returncode != 0:
+        if check:
+            raise RuntimeError(f"gh {' '.join(args)}: {r.stderr.strip()}")
+        return None
+    return r.stdout
+
+
+def lines(path):
+    out = gh("api", "--paginate", path, "--jq", ".[]")
+    return [json.loads(l) for l in out.splitlines() if l.strip()]
+
+
+def trusted_list():
+    try:
+        with open(TRUSTED_FILE) as f:
+            return {l.strip().lower() for l in f if l.strip() and not l.startswith("#")}
+    except OSError:
+        return set()
+
+
+TRUSTED = trusted_list()
+_perm = {}
+
+
+def trusted(login):
+    key = login.lower()
+    if key in TRUSTED:
+        return True
+    if key not in _perm:
+        out = gh("api", f"repos/{REPO}/collaborators/{login}/permission",
+                 "--jq", ".permission", check=False)
+        _perm[key] = (out or "").strip() in ("admin", "maintain", "write")
+    return _perm[key]
+
+
+def verdicts(number, head, author):
+    """Latest valid verdict for `head` per eligible reviewer: login -> (verdict, url)."""
+    latest = {}
+    comments = lines(f"repos/{REPO}/issues/{number}/comments?per_page=100")
+    for c in sorted(comments, key=lambda c: c["updated_at"]):
+        login = c["user"]["login"]
+        if login.lower() == author.lower() or c["user"].get("type") == "Bot":
+            continue
+        for m in MARK.finditer(c.get("body") or ""):
+            try:
+                v = json.loads(m.group(1))
+            except json.JSONDecodeError:
+                continue
+            verdict, rubrics = v.get("verdict"), v.get("rubrics") or {}
+            if v.get("head") != head or verdict not in ("approve", "request_changes", "block"):
+                continue
+            if verdict == "approve" and not all(rubrics.get(k) in ("green", "na") for k in RUBRICS):
+                continue
+            if trusted(login):
+                latest[login.lower()] = (verdict, c["html_url"])
+    return latest
+
+
+def gate(number):
+    """(state, description, url) for the `review` status of a pull request."""
+    pr = json.loads(gh("api", f"repos/{REPO}/pulls/{number}"))
+    head, author = pr["head"]["sha"], pr["user"]["login"]
+    latest = verdicts(number, head, author)
+    blocks = [(u, url) for u, (v, url) in latest.items() if v == "block"]
+    changes = [(u, url) for u, (v, url) in latest.items() if v == "request_changes"]
+    approves = [(u, url) for u, (v, url) in latest.items() if v == "approve"]
+    if blocks:
+        return pr, "failure", f"blocked by {', '.join(u for u, _ in blocks)}", blocks[0][1]
+    if changes:
+        return pr, "failure", f"changes requested by {', '.join(u for u, _ in changes)}", changes[0][1]
+    if approves:
+        return pr, "success", f"approved by {', '.join(u for u, _ in approves)}", approves[0][1]
+    return pr, "pending", "awaiting a review (see REVIEWING.md)", pr["html_url"]
+
+
+def post(pr, state, desc, url):
+    head = pr["head"]["sha"]
+    current = json.loads(gh("api", f"repos/{REPO}/commits/{head}/status"))
+    for s in current.get("statuses", []):
+        if s["context"] == CONTEXT:
+            if s["state"] == state and s["description"] == desc[:140]:
+                return
+            break
+    gh("api", "-X", "POST", f"repos/{REPO}/statuses/{head}", "-f", f"state={state}",
+       "-f", f"context={CONTEXT}", "-f", f"description={desc[:140]}", "-f", f"target_url={url}")
+    print(f"#{pr['number']} {head[:8]}: {state} ({desc})")
+
+
+def main(argv):
+    if argv[:1] == ["--check"]:
+        _, state, desc, _ = gate(int(argv[1]))
+        print(f"#{argv[1]}: {state} ({desc})")
+        return 0 if state == "success" else 1
+    numbers = [int(a) for a in argv] or [p["number"] for p in
+                                         lines(f"repos/{REPO}/pulls?state=open&per_page=100")]
+    status = 0
+    for n in numbers:
+        try:
+            pr, state, desc, url = gate(n)
+            if pr["state"] == "open":
+                post(pr, state, desc, url)
+        except Exception as e:  # keep going for the other pull requests
+            print(f"#{n}: {e}", file=sys.stderr)
+            status = 1
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
