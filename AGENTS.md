@@ -103,6 +103,7 @@ lake env lean SectionConjecture/Path/To/File.lean
   - Each new lemma must be **true**, strictly smaller than the goal, and stated faithfully to the manuscript.
   - Give each a docstring citing the manuscript (section, label or equation).
   - A false auxiliary lemma wastes everyone's time. If you are not sure that a lemma is true, don't push it.
+- **Never introduce data with `sorry`** (a `def`, `instance` or `structure` field whose value is `sorry`). Only theorems may be sorried. If a sorried definition already exists, leave it to the maintainers.
 - **If the statement looks false or unprovable as stated,** stop. Open an issue labelled `statement`, with the counterexample or the gap. Then `/release` the goal and pick another one. Don't work around it.
 - New files go under `SectionConjecture/`. Import each one from `SectionConjecture.lean`, in alphabetical order; otherwise CI doesn't see the file.
 - Keep `set_option maxHeartbeats` at or below `400000`. Don't use `native_decide`, `axiom`, `unsafe`, `implemented_by`, `extern` or `debug.*` options.

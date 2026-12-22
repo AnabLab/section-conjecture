@@ -9,7 +9,7 @@ import SectionConjecture
 2. **Open goals.** Writes the declarations whose own proof or body uses
    `sorry` to `.lake/check/sorries.json` (name, file, line, docstring and the
    hash of the statement) and `.lake/check/tasks.lock` (name and statement
-   hash). CI uses them to keep one GitHub issue per open goal, and to reject a
+   hash, and whether it is a theorem or a definition). CI uses them to keep one GitHub issue per open goal, and to reject a
    pull request that changes the statement of an open goal.
 3. **Frozen statements.** Writes hashes of the frozen interfaces to
    `.lake/check/interfaces.lock`; CI compares it with `scripts/interfaces.lock`.
@@ -114,8 +114,9 @@ def jsonEscape (s : String) : String :=
       | none => 0
     let doc := (← liftCoreM (findDocString? env n)).getD ""
     let h := (hash ci.type).toNat
-    tasks := tasks.push s!"{n} {h}"
-    entries := entries.push <| "{" ++ s!"\"name\": {jsonEscape n.toString}, \"file\": {jsonEscape file}, \"line\": {line}, \"hash\": \"{h}\", \"kind\": {jsonEscape (if ci.isTheorem then "theorem" else "definition")}, \"doc\": {jsonEscape doc}" ++ "}"
+    let kind := if ci.isTheorem then "theorem" else "definition"
+    tasks := tasks.push s!"{n} {h} {kind}"
+    entries := entries.push <| "{" ++ s!"\"name\": {jsonEscape n.toString}, \"file\": {jsonEscape file}, \"line\": {line}, \"hash\": \"{h}\", \"kind\": {jsonEscape kind}, \"doc\": {jsonEscape doc}" ++ "}"
   IO.FS.writeFile ".lake/check/sorries.json"
     ("[\n" ++ String.intercalate ",\n" entries.toList ++ "\n]\n")
   IO.FS.writeFile ".lake/check/tasks.lock" (String.intercalate "\n" tasks.toList ++ "\n")

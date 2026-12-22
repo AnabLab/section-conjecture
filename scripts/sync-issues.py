@@ -82,9 +82,13 @@ def main():
         if name in tracked:
             continue
         short = name.removeprefix("SectionConjecture.")
-        gh("issue", "create", "--repo", REPO, "--title", f"Prove {short}",
-           "--label", "task", "--label", "available", "--label", area(goal["file"]),
-           "--body-file", "-", stdin=body(goal, commit))
+        # A sorried definition is a design gap: filling it with the wrong data
+        # makes later goals meaningless, so only maintainers take those.
+        is_def = goal["kind"] == "definition"
+        gh("issue", "create", "--repo", REPO,
+           "--title", f"{'Define' if is_def else 'Prove'} {short}",
+           "--label", "task", "--label", "reserved" if is_def else "available",
+           "--label", area(goal["file"]), "--body-file", "-", stdin=body(goal, commit))
         print(f"created issue for {name}")
     for name, number in sorted(tracked.items()):
         if name not in goals:
