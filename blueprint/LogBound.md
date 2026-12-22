@@ -171,3 +171,16 @@ arithmetic graph over its actual constant field.
   `Transcendence/Geo/An/Proper` to an arbitrary proper normed field.
   A denominator on an affine source of arbitrary cardinality suffices
   for the subtraction calculation.
+* `Local/Existence` proves `AV.OriginChart.exists_logarithm` over a
+  proper ultrametric field of characteristic zero in which some prime
+  has norm less than one. For the addition law with quadratic error
+  constant K, `Local/Scaling` proves an integer multiplication error of
+  at most D|m|t², with D independent of m. Dividing by factorials gives
+  the uniform tail estimate in `Local/Cauchy`. For use in a noncomplete
+  extension, `Local.hasLog_of_returns` isolates recurrence and confinement
+  of each normalized coordinate to a complete subset.
+* `Local/Additive` proves `HasLog.add_point` and `HasLog.nsmul` for
+  arbitrary normed fields. It uses the mixed difference on pure tensors
+  and works before any existence theorem for the target field. This
+  justifies the multiple in the connected cyclic closure in Proposition
+  7.4 (`prop:omit`). All four theorems pass the axiom check.
