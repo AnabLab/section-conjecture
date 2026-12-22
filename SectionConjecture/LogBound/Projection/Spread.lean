@@ -48,7 +48,12 @@ theorem dimension (h : Cartesian P) : A.dim = (P.a : WithBot ℕ∞) := by
 geometric points. Use joint monicity of a pullback and `P.interp`.
 The second composite is the fixed structure map. -/
 theorem injective (h : Cartesian P) : Function.Injective P.point := by
-  sorry
+  intro x y hxy
+  apply Additive.toMul.injective
+  apply Over.OverMorphism.ext
+  apply h.hom_ext
+  · rw [← P.interp, ← P.interp, hxy]
+  · rw [Over.w, Over.w]
 
 /-- For Proposition 11.1 (`prop:kummer2`), extend any arithmetic
 endomorphism to the geometric base. Lift through the cartesian square,
