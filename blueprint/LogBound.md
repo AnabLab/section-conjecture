@@ -149,3 +149,25 @@ supply the finite geometric choices and descent, divisibility, the
 saturation bound, the scalar and the matrix estimate. In particular
 the matrix estimate is required for the action fixing the specified
 arithmetic graph over its actual constant field.
+
+## Interfaces with the global argument
+
+* `AbelianVarieties/Cosets` and `Cyclic` give the connected cyclic
+  subgroup and a positive multiple in it. They use the two translations
+  separately, never a product-topology assertion about scheme points.
+  `Inputs/AbelianZP` states the non-density theorem in any ambient
+  abelian subvariety for Lemma 7.3 and Proposition 7.4.
+* `Product`, `ProductChart`, `ProductLog`, `ProductField`, `Power`,
+  `PowerChart` and `PowerLog` build products and finite powers,
+  including the empty power. The top lemma
+  `AV.OriginChart.HasLog.power` supplies a logarithm, its values on
+  all coordinate factors and equality of the joint field with the
+  join of the individual joint fields. It assumes logarithms of the
+  individual points.
+* `AbelianVarieties/Local/Recurrence` proves that every point over a
+  proper normed field has a positive multiple arbitrarily close to
+  zero on any fixed finite list of functions. The compactness argument
+  adapts the auxiliary affine-space argument of OAI's
+  `Transcendence/Geo/An/Proper` to an arbitrary proper normed field.
+  A denominator on an affine source of arbitrary cardinality suffices
+  for the subtraction calculation.
