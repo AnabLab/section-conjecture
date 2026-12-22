@@ -30,9 +30,20 @@ We still need to decide how to handle inputs that aren't formalized. One option 
 ## Building
 
 ```
-lake update   # only when changing pins
+lake update                   # only when changing pins; exits 1, see below
+scripts/patch-oai-deps.sh     # after any lake update or fresh checkout
+lake exe cache get            # Mathlib oleans
 lake build
 ```
+
+On a fresh clone, run `lake exe cache get` first. It makes Lake fetch the dependencies listed in `lake-manifest.json`. Then run the patch script.
+
+**openai/math as a dependency.** openai/math patches about 27 of its dependencies so they build on Lean v4.34.1 (`lean/patches/`). Its lakefile assumes it is the root workspace, which causes two problems when it is a dependency:
+
+- `lake update` writes the manifest, then fails in OAI's `post_update` hook with `iut: Lake resolved an unexpected checkout`. The failure stops the hook before it patches anything.
+- OAI's pre-resolution step clones patched copies into `.lake/packages/OAI/lean/.lake/packages/`, which Lake does not use.
+
+`scripts/patch-oai-deps.sh` applies the same patches to the checkouts Lake does use, in `.lake/packages/`. It is safe to rerun. Lake will then warn that those repositories "have local changes"; that is expected.
 
 ## Layout
 
