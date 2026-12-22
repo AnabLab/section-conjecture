@@ -55,7 +55,24 @@ endomorphism to the geometric base. Lift through the cartesian square,
 and check the additive law on points after applying `P.point`. -/
 theorem lift (h : Cartesian P) (g : ring P.A ℂ_[p]) :
     ∃ f : ring A ℂ_[p], Matches P f g := by
-  sorry
+  obtain ⟨u, hu⟩ := g.property
+  let l : A.sch.left ⟶ A.sch.left := IsPullback.lift h (P.morphism ≫ u.left) A.sch.hom
+    (by rw [Category.assoc, Over.w, P.over])
+  have hl : l ≫ P.morphism = P.morphism ≫ u.left := IsPullback.lift_fst h _ _ _
+  let v : A.sch ⟶ A.sch := Over.homMk l (IsPullback.lift_snd h _ _ _)
+  let F (x : A.Point ℂ_[p]) : A.Point ℂ_[p] := Additive.ofMul (Additive.toMul x ≫ v)
+  have hF (x : A.Point ℂ_[p]) : g.val (P.point x) = P.point (F x) := by
+    apply Additive.toMul.injective
+    apply Over.OverMorphism.ext
+    refine (congrArg (fun q => q.left) (hu (P.point x))).trans ?_
+    change (Additive.toMul (P.point x)).left ≫ u.left = _
+    rw [P.interp, P.interp]
+    change _ = ((Additive.toMul x).left ≫ l) ≫ P.morphism
+    rw [Category.assoc, Category.assoc, hl]
+  refine ⟨⟨⟨⟨F, h.injective ?_⟩, fun x y => h.injective ?_⟩, v, fun _ => rfl⟩, hF⟩
+  · rw [← hF, map_zero, map_zero]
+  · change P.point (F (x + y)) = P.point (F x + F y)
+    rw [← hF, map_add, map_add, map_add, hF, hF]
 
 end Cartesian
 
