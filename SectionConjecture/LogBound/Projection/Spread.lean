@@ -73,7 +73,25 @@ surjectivity of `P.point`. -/
 theorem matches_equiv {P : Projector A p} (hi : Function.Injective P.point)
     (h₁ : ∀ f, ∃ g, Matches P f g) (h₂ : ∀ g, ∃ f, Matches P f g) :
     ∃ e : ring A ℂ_[p] ≃+* ring P.A ℂ_[p], ∀ f, Matches P f (e f) := by
-  sorry
+  choose e he using h₁
+  have huniq {f g g'} (h : Matches P f g) (h' : Matches P f g') : g = g' := by
+    apply Subtype.ext
+    ext y
+    obtain ⟨x, rfl⟩ := P.surj y
+    exact (h x).trans (h' x).symm
+  have hinj : Function.Injective e := fun f f' h => by
+    apply Subtype.ext
+    ext x
+    apply hi
+    rw [← he, ← he, h]
+  have hsurj : Function.Surjective e := fun g => by
+    obtain ⟨f, hf⟩ := h₂ g
+    exact ⟨f, huniq (he f) hf⟩
+  refine ⟨{ Equiv.ofBijective e ⟨hinj, hsurj⟩ with map_mul' := ?_, map_add' := ?_ }, he⟩
+  · exact fun f g => huniq (he _) fun x => (congrArg (e f).val (he g x)).trans (he f _)
+  · refine fun f g => huniq (he _) fun x => ?_
+    change (e f).val _ + (e g).val _ = P.point (f.val x + g.val x)
+    rw [he, he, map_add]
 
 variable [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAlgClosed k]
 
