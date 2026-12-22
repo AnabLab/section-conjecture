@@ -3,7 +3,10 @@ import SectionConjecture.Curves.Pi1
 import SectionConjecture.Inputs.OpenAI
 import SectionConjecture.LogBound.Statement
 import SectionConjecture.LogBound.Main
+import SectionConjecture.AbelianVarieties.MordellWeil
+import SectionConjecture.AbelianVarieties.Coordinates
 import SectionConjecture.PartI.OrbitCount
 import SectionConjecture.PartI.AffineOrbits
+import SectionConjecture.PartI.SplitRank
 import SectionConjecture.PartI.Main
 import SectionConjecture.Statement

@@ -33,10 +33,13 @@ These are self-contained algebra. Each is a genuine step of the draft, so provin
    - Setup: an affine map `F(x) = Dx + a` on `(ℤ/p^m)^f`, with `D ≡ 1 (mod p)` and `det(D − 1) ≠ 0` over `ℤ_p`.
    - Claim: the number of orbits is at most `(m+1)·p^{(f−1)m + v_p(det(D−1))}`.
    - Steps: (a) `F^{p^j}(x) − x = (Σ_{l<p^j} D^l)((D−1)x + a)`, where the sum is `p^j` times a unit; (b) every orbit has length dividing `p^m`; (c) at most `p^{fj+v}` points are fixed by `F^{p^j}`.
-2. **Prop 4.4 `prop:splitrank`, the finite-level core.**
-   - Setup: in `𝔽_p[Y,Z]/(Y₁^{φ(p^b)}, Y_i^{p^b}, Z_j^{p^n})`, take a nonzero leading form `P^{(n)} = Σ_j Z_j^{q_n} P_j`.
-   - Claim: the span of `P^{(n)}` times monomials, restricted to the bounded box, has dimension `≫ p^{cb+fn}`.
-   - The invariant-ring step (`B^{p^l}` and its module generators) is also finite algebra.
+2. **Prop 4.4 `prop:splitrank`, the finite-level core.** Counting step **done** (`PartI/SplitRank.lean`). Standard axioms only.
+   - `leadingForm_ne_zero`: `P^{(n)} = Σ_j Z_j^{q} P_j ≠ 0` when some `P_j ≠ 0` and all exponents of the `P_j` are `≤ s < q`. This is the draft's "its summands have disjoint supports". `exponent_le_of_isHomogeneous` covers the draft's homogeneous `P_j`.
+   - `linearIndependent_mul_monomial`, `prod_le_finrank_map_span`: for `P ≠ 0`, if every monomial of `P` plus every exponent vector in a box stays below the truncation orders, then the products `P·X^μ` are independent modulo `(X_i^{t_i})`.
+   - `finite_quotient_truncIdeal`: the truncated ring is finite dimensional.
+   - `pow_le_finrank_leadingImage`: with `p ≥ 3`, `b < n`, `2s < p^b`, `q = p^{n−1}`, `N = p^n` and `Y`-truncations `t_i > 2s` with `p^b ≤ 2t_i` (true for `φ(p^b)` and `p^b`), `p^{cb+fn} ≤ 4^c·3^f·dim \overline{P^{(n)}R}`. The constant is independent of `b, n`.
+   - No issue found. The draft's inequality `q_n + s + p^n/3 < p^n` needs `p ≥ 3`; the draft has `p > 2g` (splitlocal.tex l.7).
+   - Still open: the invariant-ring step (`B^{p^l}`, at most `m_0` module generators), the leading-term computation `(1+(Y,Z))^{q_n hv} − 1 = Σ α_j Z_j^{q_n} + …`, the lifting to `M_n^{new}`, and the detection of a weighted measure.
 3. **The rank step of Lemma 5.2 `lem:approx`.**
    - Claim: multiplication by a nonzero `b` on `𝔽_p[P/P_j]` has rank `(1−o(1))[P:P_j]`.
    - Proof: the associated graded ring is the truncated polynomial ring, and multiplication by the initial form is injective on the box of exponents below `p^j − t`.
