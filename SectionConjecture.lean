@@ -5,6 +5,8 @@ import SectionConjecture.LogBound.Statement
 import SectionConjecture.LogBound.Main
 import SectionConjecture.AbelianVarieties.MordellWeil
 import SectionConjecture.AbelianVarieties.Coordinates
+import SectionConjecture.AbelianVarieties.Transcendence
+import SectionConjecture.LogBound.SheetField
 import SectionConjecture.PartI.OrbitCount
 import SectionConjecture.PartI.AffineOrbits
 import SectionConjecture.PartI.SplitRank
