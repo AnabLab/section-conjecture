@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.Flags.Atlas
 import SectionConjecture.LogBound.Flags.Source
 import SectionConjecture.LogBound.Obstruction
 import SectionConjecture.LogBound.Ranks.Cuts
@@ -41,10 +42,10 @@ attribute [instance] Geometry.lattice Geometry.orderTop
 variable {h d R t : ℕ} {η₀ C D δ : ℝ}
 
 /-- Equation (17.3) (`eq:comparisons`) separated by centre and sign.
-The field `law` will use the three convolutions of Lemma 16.1. -/
+The field `law` uses the three convolutions of Lemma 16.1. -/
 structure Transfer (s : Geometry h d R t η₀ C D) (ν : Request h d) (δ : ℝ) where
   p : Test → Reading
-  law : Realized p
+  law : Law p
   anchor : ∀ j, |(p j).anchorSq - (s.g ν j).anchorSq| ≤ δ
   arc : (p H).rms ≤ (s.g ν H).rms + δ
   common : ∀ j, j ≠ H → j ≠ V → (p j).rms ≤ (s.g ν j).rms + δ
@@ -58,7 +59,7 @@ theorem Geometry.comparisons (s : Geometry h d R t η₀ C D)
     (tr : ∀ ν, Nonempty (Transfer s ν δ)) : s.a.Comparisons t C D δ := by
   intro ν
   obtain ⟨u⟩ := tr ν
-  refine ⟨s.g ν, u.p, source (s.dist ν) (s.geometric ν), ⟨u.anchor, ?_, u.opposite⟩, u.law⟩
+  refine ⟨s.g ν, u.p, source (s.dist ν) (s.geometric ν), ⟨u.anchor, ?_, u.opposite⟩, u.law.realized⟩
   intro j hj
   by_cases h : j = H
   · subst j

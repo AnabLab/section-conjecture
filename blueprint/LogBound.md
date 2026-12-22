@@ -379,3 +379,27 @@ following explicit lemmas, with open proofs in the indicated files.
   remains the open construction. In particular, the abstract slice
   conditions, ordinary frame estimates, grading data and comparison
   errors still need to be realized on the same system.
+
+## Two-register calculation and the simultaneous character chart
+
+* `Flags/Registers` works with an injection Q × B → A. Here Q is the
+  full preimage of PI and B is the copied scalar register. The
+  identification uses the given section of the B coordinates. No
+  choice of a splitting inside Q is needed. `Flags/Slots` separates
+  the leading and last positions of the three convolutions in Lemma
+  16.1. The case of one interval has s = 0.
+* For Lemma 15.1 only one input flag needs several positive terms.
+  In the character group put Kⱼ = ann(Dⱼ) and M = ann(Y) for the
+  single subgroup Y. Between Kⱼ and Kⱼ₊₁, take representatives
+  modulo M + Kⱼ, then choose representatives in M modulo Kⱼ.
+  `Flags/Step` and `Flags/Grid` give the recursion. These are set
+  sections, so the calculation allows nonsplit group extensions.
+* `Flags/Annihilator` and `Flags/Chart` identify the two coordinate rows
+  with the required restrictions. The changes in temperature are
+  (0,1), (j,j) and (j,j+1) at Y, D and the convolution. `Flags/Patch`
+  computes the midpoint, and `Flags/Atlas` uses the two template
+  rules and the group calculation to obtain the joint metric law.
+  The bound on the temperature changes is 2(s+4) in units of t.
+* These files include open lemmas. Applying the result to an arithmetic
+  family still requires its two template rules, CAT(0) inequality,
+  choice of points, and all comparison estimates at the same points.
