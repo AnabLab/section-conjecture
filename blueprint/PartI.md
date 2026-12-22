@@ -18,7 +18,7 @@ Lean status legend:
 | Criterion 6.1 `crit:sc` | Thm 7.5, Lemmas 8.1 and 8.2, induction on `[K:ℚ]` | blocked(abelian varieties, log tests) |
 | Lemma 8.2 `lem:graph` | Lemma 8.1, descent of curves, sections and marks | blocked |
 | Lemma 8.1 `lem:avoid` | Bogomolov homotheties, Sah's lemma, Chebotarev | blocked(Galois cohomology of `T_ℓA`) |
-| Thm 7.5 `thm:cutoff` | Props 7.2 and 7.4, Noetherian induction, twist compactness | blocked |
+| Thm 7.5 `thm:cutoff` | Props 7.2 and 7.4, Noetherian induction, twist compactness | topological skeleton **done** (`PartI/Cutoff.lean`: `noetherian_cutoff_of_forall_ge`, `compact_cutoff`). Geometric step (pull back to `𝒴_b`, push down) and the twist parametrization still open. No issue found |
 | Prop 7.4 `prop:omit` | (L) (`LogBound`, oai-miner), Lemma 7.3 | stmt over ℚ̄: `prop_omit` (`PartI/Omit.lean`). The linear-algebra core (`trdeg_le_of_generic`), logs in `Lie H` (`HasLog.eq_zero_of_mem_subvariety`) and Lemma 7.3 inside `H × B` (`lem_zpopen_in`) are **done**. Remaining: see "Prop 7.4 plan" |
 | Lemma 7.3 `lem:zpopen` | abelian Zilber–Pink non-density (`OpenAIInputs.abelianZP`), oai-miner's `cyclicSubvariety` and `cyclic_inDivisionHull` | **done** (`PartI/ZPOpen.lean`: `lem_zpopen`). Standard axioms only, given the input. `V° = V ∖ closure(Z)` directly, without maximal atypical subvarieties |
 | Prop 7.2 `prop:generate` | Thm 5.1, Lemma 7.1 | blocked |
