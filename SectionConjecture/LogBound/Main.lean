@@ -1,7 +1,7 @@
 import SectionConjecture.Inputs.OpenAI
 import SectionConjecture.LogBound.Height.Estimates
 import SectionConjecture.LogBound.Projection.Spread
-import SectionConjecture.LogBound.Flags.Assembly
+import SectionConjecture.LogBound.Realization
 
 /-!
 # Assembly of the logarithm bound, draft §24
@@ -58,15 +58,19 @@ theorem supply (ci : ClassicalInputs) : Supply c := by
   obtain ⟨f⟩ := (d.kummer_choices ci).fix
   exact ⟨d, f, f.dimension, f.projected_small⟩
 
-/-- **Open construction** of the universal vector lift of §10, its
-projection using the supplied sequence, and §§12–23 and Appendices A–C.
-Theorem 19.1 (`thm:pair5`) must supply the same geometric
-calculation at every request and one law per request.
-The S/M/A inputs for this theorem are still being stated. -/
+/-- Use the §11 supply on the initial coordinates of §10. The
+remaining realization problem is `systems`. The passage from
+this data to (17.3) uses one law per request and the same common
+geometric calculation for all requests. -/
 theorem construction (oai : OpenAIInputs) (ci : ClassicalInputs) (hs : Supply c) :
     ∃ a₀ : ℕ, m ≤ a₀ ∧ ∃ η₀ : ℝ, 0 < η₀ ∧
       ∀ d R : ℕ, 0 < d → d < R → Flags.Construction (2 * a₀) d R η₀ := by
-  sorry
+  obtain ⟨n, u, ready⟩ := systems c oai ci
+  obtain ⟨b, f, hm, small⟩ := hs n u
+  obtain ⟨η₀, hη, h⟩ := ready b f hm small
+  refine ⟨f.π.a, hm, η₀, hη, fun d R hd hR => ?_⟩
+  obtain ⟨C, hc, build⟩ := h d R hd hR
+  exact Flags.construction_of_systems hη hc build
 
 /-- From the construction before reading the flags to the hypotheses
 of Theorem 17.4 (`thm:short`). In particular the positive lower
