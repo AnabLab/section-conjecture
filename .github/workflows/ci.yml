@@ -45,6 +45,7 @@ jobs:
       cancel-in-progress: false
     outputs:
       proof_only: ${{ steps.classify.outputs.proof_only }}
+      deps_packed: ${{ steps.deps-pack.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -89,11 +90,20 @@ jobs:
       - name: Patch dependencies
         run: scripts/patch-oai-deps.sh
 
+      # The restored packages lack modules that were first imported later.
       - name: Fetch dependency oleans
-        if: steps.packages.outputs.cache-hit != 'true'
+        id: oleans
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/cache-get.sh
+          RESTORED: ${{ steps.packages.outputs.cache-hit }}
+        run: |
+          set -o pipefail
+          if [ "$RESTORED" != true ] || [ -n "$(scripts/extra-cache.py missing)" ]; then
+            scripts/cache-get.sh | tee /tmp/cache-get.log
+          fi
+          # Does main import anything that the dependency cache itself lacks?
+          if grep -qE 'no dependency cache|further modules|in no cache' /tmp/cache-get.log 2>/dev/null
+          then echo "incomplete=true" >> "$GITHUB_OUTPUT"; fi
 
       - name: Restore project oleans
         uses: actions/cache/restore@v4
@@ -128,6 +138,21 @@ jobs:
         with:
           path: .lake/build
           key: project-${{ github.sha }}
+
+      - name: Pack a complete dependency cache
+        id: deps-pack
+        if: >-
+          github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+          steps.oleans.outputs.incomplete == 'true'
+        run: scripts/cache-put.sh --pack /tmp/dependency-cache
+
+      - uses: actions/upload-artifact@v4
+        if: steps.deps-pack.outcome == 'success'
+        with:
+          name: dependency-cache
+          path: /tmp/dependency-cache
+          retention-days: 1
+          compression-level: 0
 
       - name: Prepare the dependency cache
         id: shrink
@@ -175,6 +200,23 @@ jobs:
       issues: write
     with:
       run-id: ${{ github.run_id }}
+
+  # Uploads the dependency cache that the build on main packed.
+  dependency-cache:
+    needs: build
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.deps_packed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dependency-cache
+          path: /tmp/dependency-cache
+      - run: scripts/cache-put.sh --upload /tmp/dependency-cache
 
   publish-early:
     needs: queue-run

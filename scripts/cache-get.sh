@@ -1,37 +1,62 @@
 #!/usr/bin/env bash
-# Download and unpack the dependency build outputs for the current cache key
-# (scripts/cache-key.sh) from the GitHub release `deps-<key>`.
+# Download and unpack build outputs of the dependencies from GitHub releases:
+# the dependency cache `deps-<key>` with what main imports, and, if a file here
+# imports more, the parts of the extra cache `deps-extra-<key>` that contain it
+# (see scripts/extra-cache.py). <key> comes from scripts/cache-key.sh.
 #
 #   scripts/cache-get.sh
 #
 # Use after Lake has fetched the dependencies (`lake exe cache get`, which
-# also brings Mathlib's oleans) and after scripts/patch-oai-deps.sh. Uses
-# `gh` if it is authenticated, otherwise anonymous downloads (public repo).
-# If there is no cache for the key, it says so and exits 0; `lake build`
-# then builds the dependencies from source.
+# also brings Mathlib's oleans) and after scripts/patch-oai-deps.sh. Run it
+# again when you import a dependency module for the first time. Uses `gh` if it
+# is authenticated, otherwise anonymous downloads. What no cache has, `lake
+# build` builds from source; the script says how much that is and exits 0.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 repo="${CACHE_REPO:-AnabLab/section-conjecture}"
 key="$("$root/scripts/cache-key.sh")"
-tag="deps-$key"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
+gh=""
+if command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then gh=yes; fi
 
-if command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then
-  if ! gh release download "$tag" --repo "$repo" --pattern "deps-$key.tar.zst.part*" \
-      --dir "$tmp" 2>/dev/null; then
-    echo ">> no dependency cache for key $key; dependencies will build from source"
-    exit 0
+# fetch TAG FILE...: download release assets to $tmp.
+fetch() {
+  local tag="$1" f patterns=(); shift
+  if [ -n "$gh" ]; then
+    for f in "$@"; do patterns+=(--pattern "$f"); done
+    gh release download "$tag" --repo "$repo" --dir "$tmp" "${patterns[@]}" 2>/dev/null
+  else
+    for f in "$@"; do
+      curl -fsSL -o "$tmp/$f" "https://github.com/$repo/releases/download/$tag/$f" 2>/dev/null \
+        || { rm -f "$tmp/$f"; return 1; }
+    done
   fi
+}
+
+# unpack STEM: the archive whose parts are $tmp/STEM00, $tmp/STEM01, ...
+unpack() { cat "$tmp/$1"* | zstd -q -d | tar -xf - -C "$root"; rm "$tmp/$1"*; }
+
+base="deps-$key.tar.zst.part"
+if fetch "deps-$key" "${base}00"; then
+  n=1
+  while fetch "deps-$key" "$base$(printf %02d "$n")"; do n=$((n + 1)); done
+  unpack "$base"
+  echo ">> unpacked dependency cache $key"
 else
-  urls="$(curl -fsSL "https://api.github.com/repos/$repo/releases/tags/$tag" 2>/dev/null \
-    | python3 -c 'import json,sys
-for a in json.load(sys.stdin).get("assets", []): print(a["browser_download_url"])' || true)"
-  if [ -z "$urls" ]; then
-    echo ">> no dependency cache for key $key (or no access); dependencies will build from source"
-    exit 0
-  fi
-  for u in $urls; do curl -fsSL -o "$tmp/$(basename "$u")" "$u"; done
+  echo ">> no dependency cache for key $key"
 fi
-cat "$tmp"/deps-"$key".tar.zst.part* | zstd -q -d | tar -xf - -C "$root"
-echo ">> unpacked dependency cache $key"
+
+missing="$(python3 "$root/scripts/extra-cache.py" missing)"
+if [ -n "$missing" ] && fetch "deps-extra-$key" extra-index.json; then
+  mapfile -t parts < <(python3 "$root/scripts/extra-cache.py" assets "$tmp/extra-index.json")
+  if [ "${#parts[@]}" -gt 0 ]; then
+    echo ">> fetching ${#parts[@]} archives with further modules"
+    fetch "deps-extra-$key" "${parts[@]}"
+    for stem in $(printf '%s\n' "${parts[@]}" | sed 's/[0-9]*$//' | sort -u); do unpack "$stem"; done
+  fi
+  missing="$(python3 "$root/scripts/extra-cache.py" missing)"
+fi
+if [ -n "$missing" ]; then
+  echo ">> $(wc -l <<< "$missing") dependency modules are in no cache; lake build will build them"
+fi

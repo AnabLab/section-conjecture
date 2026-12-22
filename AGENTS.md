@@ -33,7 +33,7 @@ curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
 source ~/.elan/env
 lake exe cache get          # fetches the dependencies and Mathlib's oleans
 scripts/patch-oai-deps.sh   # patches openai/math's dependencies (safe to rerun)
-scripts/cache-get.sh        # oleans of openai/math and the other dependencies
+scripts/cache-get.sh        # compiled files of openai/math and the other dependencies
 lake build                  # builds this project only
 ```
 
@@ -120,6 +120,7 @@ From a fork, `gh pr create` may also need `--head <your-login>:task/N`. Write `c
 - Read the manuscript passage. The LaTeX is in `manuscript/`, and `blueprint/*.md` maps manuscript statements to Lean names.
 - For Sections 14 and 18–23 and Appendices A–C, also read the **addendum**. It gives longer proofs and explicit statements where the manuscript is short, for example Theorem 19.1 with all its quantifiers. [`blueprint/Addendum.md`](blueprint/Addendum.md) shows which result to look at.
 - **Use what exists.** Before proving anything, search Mathlib, openai/math (`.lake/packages/OAI/lean/OAI/`) and the other dependencies, for example with `grep -rn` or `exact?`. Use results that are already proved anywhere in the dependencies; never re-prove or re-assume them.
+- **When you import a dependency module for the first time,** run `scripts/cache-get.sh` again before you build. It downloads the compiled files if there are any, and says how many modules `lake build` would have to compile itself. A few are fine. If it is more than about 50, ask for them in an issue titled `[infra] ...`.
 
 ### 5. Prove it, or reduce it
 

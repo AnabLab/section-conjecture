@@ -17,8 +17,9 @@ def load(name):
     return m
 
 
-claim, classify, compare, enqueue, stale, sync = map(
-    load, ["claim", "classify-pr", "compare-tasks", "enqueue", "release-stale-claims", "sync-issues"])
+claim, classify, compare, enqueue, extra, stale, sync = map(
+    load, ["claim", "classify-pr", "compare-tasks", "enqueue", "extra-cache", "release-stale-claims",
+           "sync-issues"])
 gate = enqueue.gate
 
 
@@ -359,6 +360,29 @@ class Enqueue(unittest.TestCase):
                        {"mergeQueueEntry": {"position": 2}},
                        {"author": {"login": "eve", "__typename": "User"}}):
                 self.assertTrue(enqueue.skip_reason(self.pr(**kw)), kw)
+
+
+class ExtraCache(unittest.TestCase):
+    def test_imports(self):
+        text = ("/- Copyright\nimport Not.This\n-/\nmodule\n\npublic import A.B -- why\n"
+                "import all C\nimport «D-e».F\n\n/-! doc -/\nopen X\nimport Too.Late\n")
+        self.assertEqual(extra.imports(text), ["A.B", "C", "D-e.F"])
+
+    def test_module_of(self):
+        base = ".lake/packages/OAI/lean/.lake/build/"
+        for f in ("lib/lean/OAI/A/B.olean", "lib/lean/OAI/A/B.olean.hash", "ir/OAI/A/B.c"):
+            self.assertEqual(extra.module_of(base + f), "OAI.A.B")
+        self.assertEqual(extra.module_of(base + "bin/tool"), "")
+
+    def test_groups(self):
+        mods = ([f"R.Big.X.M{i}" for i in range(250)] + [f"R.Big.Y.M{i}" for i in range(250)]
+                + [f"R.Big.Z.M{i}" for i in range(5)] + ["R.Small.A", "S"])
+        groups = extra.make_groups(mods)
+        self.assertEqual(groups, {"rest", "R", "R.Big", "R.Big.X", "R.Big.Y"})
+        named = groups - {"rest"}
+        self.assertEqual([extra.group(m, named) for m in
+                          ("R.Big.X.M1", "R.Big.Z.M1", "R.Small.A", "S", "R.BigX.M")],
+                         ["R.Big.X", "R.Big", "R", "rest", "R"])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""The extra dependency cache: build outputs that only some files need.
+
+The dependency cache (scripts/cache-get.sh) holds what main imports. The extra
+cache, release `deps-extra-<key>`, holds further modules, in one archive per
+group (a prefix of module names), so that nobody downloads what they don't use.
+
+  scripts/extra-cache.py missing
+      The dependency modules that the project's files import, directly or not,
+      and that have no .olean here.
+  scripts/extra-cache.py files
+      The build outputs that belong in the dependency cache (scripts/cache-put.sh).
+  scripts/extra-cache.py assets INDEX
+      The release assets that contain them, according to INDEX.
+  scripts/extra-cache.py pack ARCHIVE BASE OUT
+      Split ARCHIVE (from scripts/do-build.sh) into group archives and an
+      index in the new directory OUT, without the files that are already in
+      the archive BASE (the dependency cache).
+"""
+import concurrent.futures, json, os, re, subprocess, sys, tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PACKAGES = os.path.join(ROOT, ".lake", "packages")
+IMPORT = re.compile(r"\s*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?((?:«[^»]*»|[^\s«»-])+)")
+MATHLIB_DEPS = {"batteries", "aesop", "Qq", "proofwidgets", "plausible", "importGraph",
+                "LeanSearchClient", "Cli"}
+PART = 1900 * 1000 * 1000  # GitHub's limit for one asset is 2 GiB
+
+
+def imports(text):
+    """The modules a Lean file imports. Stops at the first other command."""
+    found, comment = [], 0
+    for line in text.splitlines():
+        bare = line.strip()
+        if comment or bare.startswith("/-"):
+            comment += line.count("/-") - line.count("-/")
+            continue
+        if not bare or bare.startswith("--") or bare in ("module", "prelude"):
+            continue
+        m = IMPORT.match(line)
+        if not m:
+            break
+        found.append(m.group(1).replace("«", "").replace("»", ""))
+    return found
+
+
+def source_dirs():
+    """(package directory, source directory) pairs of all dependencies but Mathlib."""
+    manifest = json.load(open(os.path.join(ROOT, "lake-manifest.json")))
+    pairs = []
+    for p in manifest["packages"]:
+        name = p["name"].strip("«»")
+        if name == "mathlib":
+            continue
+        base = os.path.join(PACKAGES, name, p.get("subDir") or "")
+        dirs = ["."]
+        for config in ("lakefile.lean", "lakefile.toml"):
+            path = os.path.join(base, config)
+            if os.path.exists(path):
+                dirs += re.findall(r'srcDir\s*:?=\s*"([^"]+)"', open(path, errors="replace").read())
+        pairs += [(base, os.path.normpath(os.path.join(base, d))) for d in dict.fromkeys(dirs)]
+    return pairs
+
+
+def closure():
+    """The dependency modules that the project imports, directly or not, and
+    whether each has an .olean here."""
+    pairs, tops = source_dirs(), {}
+    for base, src in pairs:
+        if os.path.isdir(src):
+            for entry in os.listdir(src):
+                tops.setdefault(entry.removesuffix(".lean"), []).append((base, src))
+    stack = []
+    for top in ["SectionConjecture.lean"] + [
+            os.path.join(d, f) for d, _, fs in os.walk(os.path.join(ROOT, "SectionConjecture"))
+            for f in fs if f.endswith(".lean")]:
+        stack += imports(open(os.path.join(ROOT, top), errors="replace").read())
+    seen, out = set(), {}
+    while stack:
+        module = stack.pop()
+        if module in seen:
+            continue
+        seen.add(module)
+        path = module.replace(".", "/")
+        for base, src in tops.get(module.split(".")[0], []):
+            file = os.path.join(src, path + ".lean")
+            if os.path.exists(file):
+                out[module] = os.path.exists(
+                    os.path.join(base, ".lake/build/lib/lean", path + ".olean"))
+                stack += imports(open(file, errors="replace").read())
+                break
+    return out
+
+
+def missing():
+    return sorted(m for m, built in closure().items() if not built)
+
+
+def group(module, prefixes):
+    """The longest prefix that contains the module, or `rest`."""
+    fits = [p for p in prefixes if module == p or module.startswith(p + ".")]
+    return max(fits, key=len, default="rest")
+
+
+def module_of(path):
+    """The module a build output belongs to ('' if none)."""
+    m = re.search(r"/\.lake/build/(?:lib/lean|ir)/(.+)$", path)
+    if not m:
+        return ""
+    folder, _, name = m.group(1).rpartition("/")
+    return (folder + "/" + name.split(".")[0]).strip("/").replace("/", ".")
+
+
+def files():
+    """The build outputs of the modules that the project imports, of Mathlib's
+    own dependencies, and those of no particular module."""
+    wanted, out = closure(), []
+    for folder, _, names in os.walk(PACKAGES):
+        path = os.path.relpath(folder, ROOT) + "/"
+        if "/.lake/build/" in path and not path.startswith(".lake/packages/mathlib/"):
+            everything = path.split("/")[2] in MATHLIB_DEPS
+            out += [path + n for n in names
+                    if everything or not module_of(path + n) or module_of(path + n) in wanted]
+    return sorted(out)
+
+
+def assets(index):
+    groups = index["groups"]
+    prefixes = [g for g in groups if g != "rest"]
+    needed = {group(m, prefixes) for m in missing()}
+    return [a for g in sorted(needed & set(groups)) for a in groups[g]]
+
+
+def make_groups(modules, prefix="", limit=300, small=30):
+    """Prefixes that split the modules into groups of about `limit` or fewer."""
+    if len(modules) <= limit:
+        return {prefix or "rest"}
+    depth = prefix.count(".") + 1 if prefix else 0
+    children = {}
+    for m in modules:
+        parts = m.split(".")
+        if len(parts) > depth + 1:
+            children.setdefault(".".join(parts[:depth + 1]), []).append(m)
+    # What is in no child, or in a small one, stays in this group.
+    out = {prefix or "rest"}
+    for child, inside in children.items():
+        if len(inside) >= small:
+            out |= make_groups(inside, child, limit, small)
+    return out
+
+
+def listing(archive):
+    out = subprocess.run(["tar", "-I", "zstd", "-tf", archive], check=True,
+                         capture_output=True, text=True).stdout.splitlines()
+    return [f for f in out if not f.endswith("/")]
+
+
+def pack(archive, base, out):
+    known = set(listing(base))
+    files = [f for f in listing(archive) if f not in known]
+    modules = {f: module_of(f) for f in files}
+    prefixes = make_groups(sorted({m for f, m in modules.items() if m and f.endswith(".olean")}))
+    members = {}
+    for f in files:
+        members.setdefault(group(modules[f], prefixes - {"rest"}), []).append(f)
+    os.makedirs(out)
+    index = {"groups": {}, "modules": {}}
+    with tempfile.TemporaryDirectory(dir=out) as tmp:
+        subprocess.run(["tar", "-I", "zstd", "-xf", archive, "-C", tmp], check=True)
+
+        def one(item):
+            number, (g, names) = item
+            stem = f"extra-{number:03d}-" + re.sub(r"[^A-Za-z0-9._-]", "_", g) + ".tar.zst.part"
+            tar = subprocess.Popen(["tar", "-cf", "-", "-C", tmp, "--null", "-T", "-"],
+                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+            pipe = subprocess.Popen(
+                ["bash", "-c", f'set -o pipefail; zstd -q -12 | split -b {PART} -d -a 2 - "$1"',
+                 "_", os.path.join(out, stem)], stdin=tar.stdout)
+            tar.stdout.close()
+            tar.stdin.write("\0".join(names).encode())
+            tar.stdin.close()
+            if tar.wait() or pipe.wait():
+                raise RuntimeError(f"packing {g} failed")
+            index["groups"][g] = sorted(f for f in os.listdir(out) if f.startswith(stem))
+            index["modules"][g] = sum(f.endswith(".olean") for f in names)
+
+        with concurrent.futures.ThreadPoolExecutor(4) as pool:
+            list(pool.map(one, enumerate(sorted(members.items()))))
+    json.dump(index, open(os.path.join(out, "extra-index.json"), "w"), indent=1, sort_keys=True)
+    size = sum(os.path.getsize(os.path.join(out, f)) for f in os.listdir(out))
+    print(f"{len(members)} groups, {sum(index['modules'].values())} modules, {size >> 20} MiB")
+
+
+if __name__ == "__main__":
+    command, args = (sys.argv[1:2] or [""])[0], sys.argv[2:]
+    if command == "missing" and not args:
+        print("\n".join(missing()))
+    elif command == "files" and not args:
+        print("\n".join(files()))
+    elif command == "assets" and len(args) == 1:
+        print("\n".join(assets(json.load(open(args[0])))))
+    elif command == "pack" and len(args) == 3:
+        pack(*args)
+    else:
+        sys.exit(__doc__)
