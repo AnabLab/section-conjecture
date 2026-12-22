@@ -1,7 +1,7 @@
 # Foundations inventory (dependencies already in `.lake/packages`)
 
 Surveyed 2026-12-22. Paths are relative to `.lake/packages/`. OAI requires TauCeti, AINTLIB and ClassFieldTheory, so all of them are importable. Directories with no `sorry`/`axiom`:
-- TauCeti: ContCohomology, Chebotarev, AbelianVariety, FieldTheory, Profinite;
+- TauCeti: ContCohomology, Chebotarev, AbelianVariety, FieldTheory, Profinite (no sorry, but much of TauCeti does **not build** against our Mathlib; only its 99 modules imported by our project are built. See the corrections in the table);
 - OAI: ShaAV, FunctionFieldBSD, ZilberPink;
 - pi1.
 
@@ -10,8 +10,8 @@ Surveyed 2026-12-22. Paths are relative to `.lake/packages/`. OAI requires TauCe
 | Need (draft use) | Status | Where |
 |---|---|---|
 | Chebotarev (§§5, 8, 9) | exists | AINTLIB `projects/Chebotarev/CebotarevDensity/Main.lean` (`Chebotarev.chebotarev_density`: Dirichlet density, L/K number fields, plus `density_split_completely`); TauCeti `NumberTheory/Chebotarev/Density/Chebotarev.lean` (`hasDirichletDensity_frobeniusPrimeSet`) and a ψ-form for natural density |
-| Continuous cohomology, inflation–restriction, Shapiro (§§5, 8, 9) | exists | TauCeti `RepresentationTheory/Homological/ContCohomology/`: `explicitInfRes_exact`, `Shapiro/AllDegrees.lean` `shapiroIso` (closed subgroups of profinite groups), long exact sequence, corestriction, cup products. Mathlib's `ContCohomology` is only the definition, functoriality and H⁰ |
-| Galois Kummer maps (§§8, 9) | exists (fields) | TauCeti `FieldTheory/GaloisCohomology/` (`kummerMap`, `kummerIso`, `hilbert90`) |
+| Continuous cohomology, inflation–restriction, Shapiro (§§5, 8, 9) | partial | **Correction (2026-12-22 survey):** TauCeti's checkout targets a newer Mathlib, and at least ~2000 of its modules do not build against ours. `shapiroIso`, `LongExact` and the whole `Topology/Algebra/Group/Profinite/**` tree are broken (chokepoint `Topology/Algebra/Group/Quotient/Basic.lean:162`). Unverified but unflagged: `ContCohomology.H1` (`LowDegree.lean:664`), `explicitInfRes_exact` (`Inflation/Basic.lean:350`). Mathlib's `ContCohomology` is only the definition, functoriality and H⁰ |
+| Galois Kummer maps (§§8, 9) | partial | TauCeti `kummerIso` and `hilbert90` are **broken** against our Mathlib. Usable: Mathlib `KummerExtension.lean` and `GroupCohomology/Hilbert90.lean` (finite extensions); ClassFieldTheory `Lean4/GaloisCohomology/Kummer/*` (field-theoretic, no H¹) |
 | Kummer, Selmer and Sha for abelian varieties (§9) | exists | OAI `ShaAV/Statement/Selmer.lean`, `ShaAV/Selmer/Finite.lean` (`kummerQuot_injective`), `ShaAV/Comparator.lean` (`finite_tateShafarevich`) |
 | Mordell–Weil (§§5–9) | exists | OAI `ShaAV/Finiteness.lean` `SAV.mordellWeil` (`Module.Finite ℤ (A.Point K)` for number fields K/k) |
 | Local Tate duality, Poitou–Tate, Euler characteristic, finiteness of H^i(G_{K,S}) (§5, Lemmas 5.2–5.3) | **absent** | only partial results: TauCeti `NumberTheory/ClassFieldTheory/FiniteCohomology.lean` (H⁰, H¹ finite, local), abstract duality maps in TauCeti `Cup/Duality`, local Brauer invariant. OAI's `PoitouTate/` directory contains only low-degree plumbing |
@@ -21,7 +21,7 @@ Surveyed 2026-12-22. Paths are relative to `.lake/packages/`. OAI requires TauCe
 | Weil restriction (Prop 7.2, eq:big) | exists | OAI `FunctionFieldBSD/WeilRestriction/` (`WeilTheory`, `AGp` convention) |
 | Tate modules | partial | OAI `ShaAV/Statement/SelmerAlgebra.lean` (`Tp`, `Vp` of an abelian group) |
 | p-adic logarithm on abelian varieties (§§5–7) | **absent** | elliptic curves only, in the sorry-bearing `elliptic-curves` package; oai-miner's `HasLog` interface needs `exists_hasLog` |
-| Genus, Riemann–Hurwitz (Lemma 7.1) | exists | TauCeti `FieldTheory/FunctionField/RiemannRoch/Genus.lean`, `Different/Hurwitz.lean` (`hurwitz_genus_formula`) |
+| Genus, Riemann–Hurwitz (Lemma 7.1) | partial | TauCeti's function-field `genus` and `hurwitz_genus_formula` are **broken** against our Mathlib (chokepoint `FunctionField/ConstantField.lean:129`). Built and usable: TauCeti scheme genus `AlgebraicGeometry.Scheme.genus` (`Cohomology/Genus.lean:64`). belyi `Belyi.CurveField.Divisor.deg_canonicalDiv_algebraMap` (`Belyi/CurveField/Hurwitz.lean:188`, no sorry, our Mathlib pin) is Hurwitz in canonical-divisor form for curves over number fields, so a bridge is needed |
 | Étale π₁ | partial | pi1 `FundamentalGroup/Galois.lean` (Galois category of finite étale covers), `Orbicurve/GaloisPi1.lean`. No homotopy exact sequence, no Galois sections, no smooth projective model of a function field |
 | Iwasawa algebras, Ore localization (Lemma 5.2) | partial | TauCeti `.../Profinite/CompletedGroupAlgebra/Basic.lean`; Mathlib `RingTheory/OreLocalization` |
 | p-adic Lie groups, uniform pro-p groups, Lazard (Lemma 5.2, Thm 5.1) | **absent** | — |
