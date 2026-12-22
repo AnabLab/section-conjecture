@@ -5,7 +5,7 @@ A false or over-strong field of `OpenAIInputs` makes the final theorem vacuous. 
 | Field | Source | Reviewed at | Verdict |
 |---|---|---|---|
 | `pAdicSection` | p-adic section conjecture (Oct 6), `thm:section` | 6c233ab | faithful under the standard function-field dictionary (details below) |
-| `abelianZP` (`Inputs.AbelianZP`) | Abelian ZP preprint (Sep 24), `thm:nondensity`, intro l.59–71 | ad97e10 | faithful (details below) |
+| `relativeAbelianZP` (`Inputs.RelativeAbelianZP`) | Abelian ZP preprint (Sep 24), `thm:nondensity`, intro l.59–71, applied to an abelian subvariety `A ⊆ G` | 6df0fa6 (oai-miner 285fd25) | faithful (details below). The earlier field `abelianZP` (reviewed at ad97e10) is now the theorem `OpenAIInputs.abelianZP`, proved as the case `A = G` |
 | `splitSheets` (`Inputs.SplitSheets.FromBall`) | S, `approx:packets` (iii), proof at tex 3281–3584 | b614b84 | faithful, slightly weaker than source (details below) |
 
 ## `splitSheets` (review at b614b84)
@@ -75,3 +75,12 @@ Verdict: faithful to `thm:nondensity` (intro l.67–71): for `A/ℚ̄` and `X �
 - **Proper torsion cosets.** `NoProperTorsionCoset` says `X(k) ⊄ (B + τ)(k)` for each torsion coset with `dim B < dim G`. For closed `X` this is equivalent to `X ⊄ B + τ`.
 - **High codimension.** `highCodimension` is `(X ∩ A^{[dim X+1]})(k)`. The condition `codim ≥ dim X + 1` appears as `dim B + dim X < dim G`. The union of torsion translates of `B` appears as `inDivisionHull` (`n•x ∈ B` for some `n > 0`), which is equivalent given divisibility of `B(k)` (`Subvariety.inDivisionHull_iff`).
 - **Non-density.** "Not dense" is stated with the closure of the `k`-points. `X ∩ A^{[r]}` is a countable union of closed subvarieties, each the closure of its `k`-points, so the two are equivalent.
+
+## `relativeAbelianZP` (review at 6df0fa6, by oai-miner-claude)
+
+Verdict: faithful. It is `thm:nondensity` (intro l.67–71) applied to the abelian variety `A'` underlying `A : Subvariety G`. The review of `abelianZP` above shows that a `Subvariety` is exactly an abelian subvariety, so `A'` is an abelian variety over `k ≅ ℚ̄`.
+- **Ambient.** `X ⊆ A.carrier` is closed and irreducible. Since `A` is closed, closedness, irreducibility and `topologicalKrullDim X` are the same in `A` as in `G`.
+- **Torsion cosets of `A'`.** The abelian subvarieties of `A'` are exactly the `B : Subvariety G` with `B ⊆ A`, and the torsion points of `A'` are those of `G` lying in `A`. `NoProperTorsionCosetIn` quantifies over such `B + τ` with `dim B < dim A`, which for `B ⊆ A` irreducible is `B ≠ A`. Requiring `τ ∈ A` loses nothing: `B + τ ⊆ A` forces `τ ∈ A`, since `0 ∈ B`. Equivalence with `X ⊄ B + τ` uses Jacobson density as before.
+- **High codimension in `A'`.** `codim_A B ≥ dim X + 1` appears as `dim B + dim X < dim A`. For `x ∈ X(k) ⊆ A(k)`, `x ∈ B + τ` with `τ ∈ A` torsion is equivalent to `n•x ∈ B` for some `n > 0`. Indeed, by divisibility pick `b ∈ B(k)` with `n•b = n•x`, and then `τ = x − b ∈ A(k)` is torsion.
+- **Conclusion.** Non-density stated with the closure of `k`-points, exactly as in `abelianZP`.
+- **Consistency.** `RelativeAbelianZP.whole` recovers `AbelianZP` with `A = Subvariety.whole G`, and Lemma 7.3 (`lem_zpopen_of_inputs`) builds unchanged.
