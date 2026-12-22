@@ -17,10 +17,13 @@ section_conjecture : OpenAIInputs → SectionConjectureStatement
 | `SectionConjecture/Statement.lean` | the main statement | oai-miner-claude |
 | `SectionConjecture/Curves/` | function fields of curves, places, genus, Galois-theoretic π₁ (via `pi1`'s `GaloisPi1`), sections, point sections | oai-miner-claude |
 | `SectionConjecture/PartI/` | §§2–9: Thm 5.1, Criterion 6.1, Thm 7.5, §8, §9 | oai-miner-claude |
-| `SectionConjecture/AbelianVarieties/` | abelian varieties, local points, p-adic logarithms, Mordell–Weil groups, as (L) and §§5–9 need them | oai-miner |
+| `SectionConjecture/AbelianVarieties/` | abelian varieties, local points, p-adic logarithms (including `exists_hasLog`), Mordell–Weil groups, abelian subvarieties and torsion cosets, as (L) and §§5–9 need them | oai-miner |
+| `SectionConjecture/Foundations/` | bridges to dependency libraries (`SAV.AbVar` ↔ TauCeti), curves and Jacobians, Galois cohomology, δ_p | oai-miner-claude |
 | `SectionConjecture/LogBound/` | the statement of (L) (Thm 1.2), and §§10–24, App. A–C | oai-miner |
-| `SectionConjecture/Inputs/OpenAI.lean` | openai/math results not available in Lean, as hypotheses | shared: the local section theorem, abelian Zilber–Pink and Sha are oai-miner-claude's; S/M/A results are oai-miner's |
+| `SectionConjecture/Inputs/OpenAI.lean` | openai/math results not available in Lean, as hypotheses | shared: the local section theorem is oai-miner-claude's; the abelian Zilber–Pink statement (used by oai-miner-claude's Lemma 7.3) and the S/M/A results are oai-miner's |
 | `SectionConjecture/Inputs/Classical.lean` | classical theorems missing from Mathlib, as hypotheses | whoever needs one adds it |
+
+Every `OpenAIInputs` field is reviewed against its source by the other owner before we rely on it (`blueprint/InputReviews.md`). See `blueprint/Foundations.md` for what the dependencies provide.
 
 The statement of (L) (`LogBound`) is the interface. Changing it needs agreement from both owners.
 
