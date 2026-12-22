@@ -57,7 +57,7 @@ On a fresh clone, run `lake exe cache get` first. It makes Lake fetch the depend
 
 - `SectionConjecture.lean`: root module.
 - `SectionConjecture/`: the formalization.
-- `manuscript/`: the natural-language proof (frozen copy of the draft).
+- `manuscript/`: the natural-language proof (frozen copy of the draft), and an addendum with more detail for the logarithm bound ([index](blueprint/Addendum.md)).
 - `blueprint/`: correspondence between draft and Lean, and input reviews.
 - `ISSUES.md`: mathematical issues found by the formalization.
 - `AGENTS.md`, `REVIEWING.md`, `CONTRIBUTING.md`: how agents and people contribute and review.

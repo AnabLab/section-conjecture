@@ -95,3 +95,5 @@ cd554ce77d3fdc7e7c951cb65d813bae56720ace66c1f3dc6af24bb38ce4b947  ./verify/check
 e838aa75b1605762db231b55d839a1dfb85635d776e2f232d5e2cb263d8ba150  ./verify/check_transfer.py
 04e318b110b2e7faaa853d621746780d0a5ddec9747fe0bd06fc829c0a602b7c  ./verify/check_twoaxis.py
 7bd809971cbb89f4aea83be648a3193bd1c432482f7ba2b447fbf6ff9dd2dd82  ./verify/check_twoflags.py
+5fc1e6cc21087827574e3becbf602f915af2c39f765a801d432eb8963fcc55ac  ./Addendum-Sections-covers-and-abelian-logarithms.pdf
+a218bb9f91543b561c4452690b3c9217dc0401ddbf39ea94829946eaa015bd06  ./Addendum-Sections-covers-and-abelian-logarithms.tex

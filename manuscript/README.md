@@ -8,9 +8,13 @@ This folder holds the proof that the Lean development formalizes: the research d
 - `verify/`: optional finite checks in Python. They illustrate some algebraic steps; no result depends on them.
 - `README.txt`: the draft's own notes, including the list of checks.
 
+## The addendum
+
+`Addendum-Sections-covers-and-abelian-logarithms.pdf` and `.tex` (22 December 2026) supplement the proof of the logarithm bound (Theorem 1.2) in Sections 14 and 18–23 and Appendices A–C. Claude wrote the addendum while refereeing the paper, for places that were unclear or where a cited result is used outside its stated hypotheses. It changes no statement of the paper. `../blueprint/Addendum.md` maps the paper's results to it.
+
 ## This copy is frozen
 
-This copy is the 21:14 UTC snapshot of 21 December 2026 (`section-atg/manuscript/versions/21-14`), byte for byte. Lean docstrings cite its numbering, so the source stays unchanged here. When the formalization finds a mathematical problem, it is logged in `../ISSUES.md` with its resolution, and the draft is not edited.
+This copy is the 21:14 UTC snapshot of 21 December 2026 (`section-atg/manuscript/versions/21-14`), byte for byte. Lean docstrings cite its numbering, so the source stays unchanged here. The addendum was added later and is kept byte for byte too. When the formalization finds a mathematical problem, it is logged in `../ISSUES.md` with its resolution, and the draft is not edited.
 
 ## What it relies on
 
@@ -18,4 +22,4 @@ The draft's inputs from openai/math are listed in its Section 1. In Lean, those 
 
 ## Typesetting
 
-Run `pdflatex traced.tex` three times in this folder, and the same for `indextraced.tex`. Only standard TeX Live packages are needed. The bibliography is part of the `.tex` files.
+Run `pdflatex traced.tex` three times in this folder, and the same for `indextraced.tex` and the addendum. Only standard TeX Live packages are needed. The bibliography is part of the `.tex` files.

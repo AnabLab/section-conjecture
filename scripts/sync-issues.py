@@ -52,9 +52,16 @@ def statement(path, line):
     return "\n".join(out)
 
 
+ADDENDUM = f"""
+**If it cites Sections 14 or 18–23 or Appendices A–C,** also read the manuscript's addendum: the
+[index](https://github.com/{REPO}/blob/main/blueprint/Addendum.md) shows which result to look at.
+"""
+
+
 def body(goal, commit):
     url = f"https://github.com/{REPO}/blob/{commit}/{goal['file']}#L{goal['line']}"
     doc = goal["doc"].strip() or "(no docstring)"
+    more = ADDENDUM if goal["file"].startswith("SectionConjecture/LogBound/") else ""
     return f"""**Open goal:** `{goal['name']}` ({goal['kind']})
 **Where:** [{goal['file']}:{goal['line']}]({url})
 
@@ -70,7 +77,7 @@ its file, and `/release` to give it up. One pull request may close several goals
 the statement or a definition it uses: CI rejects that. If the goal is too big, reduce it to
 smaller lemmas with `sorry` (each becomes a new issue automatically). If the statement looks
 false, open an issue titled `[statement] ...` instead.
-
+{more}
 This issue is maintained automatically and closes when the `sorry` is gone from main.
 <!-- task: {goal['name']} -->"""
 

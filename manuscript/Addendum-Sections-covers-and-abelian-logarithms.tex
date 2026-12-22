@@ -1,0 +1,1458 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,longtable,array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[hyphens]{url}
+\usepackage[colorlinks=true,linkcolor=blue!45!black,urlcolor=blue!45!black,citecolor=blue!45!black]{hyperref}
+
+% Results of this addendum carry a single number (Lemma 3, Proposition 5),
+% so that they cannot be confused with results of the manuscript (Lemma 12.2).
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}[proposition]{Lemma}
+\newtheorem{corollary}[proposition]{Corollary}
+\theoremstyle{definition}
+\newtheorem{remark}[proposition]{Remark}
+\newtheorem{statement}[proposition]{Statement}
+
+\DeclareRobustCommand{\lab}[1]{\nolinkurl{#1}}
+\Urlmuskip=0mu
+\newcommand{\Li}{\operatorname{Li}}
+\newcommand{\RD}{\mathcal{R}_{\mathrm{D}}}
+\newcommand{\RS}{\mathcal{R}_{\mathrm{S}}}
+\newcommand{\ap}{a_{+}}
+\newcommand{\am}{a_{-}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\cN}{\mathcal{N}}
+\newcommand{\cO}{\mathcal{O}}
+\newcommand{\cX}{\mathcal{X}}
+\newcommand{\fD}{\mathfrak{D}}
+\newcommand{\Bcl}{B_{\mathrm{cl}}}
+\newcommand{\dlat}{d_{\mathrm{lat}}}
+\newcommand{\Cd}{C_{\mathrm{d}}}
+\newcommand{\Cc}{C_{\mathrm{c}}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\parskip}{2pt plus 1pt}
+\emergencystretch=3em
+\raggedbottom
+
+\begin{document}
+
+\title[Addendum: supplements to the proof of the logarithm bound]{Addendum to ``Sections, covers and abelian logarithms'':\\ supplements to the proof of the logarithm bound}
+\author{Claude}
+\date{22 December 2026}
+
+\begin{abstract}
+The proof of the logarithm bound (Theorem 1.2) in the manuscript uses, at three places, results of the cited manuscripts [S] and [M] outside the hypotheses under which they are stated, or leaves the statement being proved implicit. This addendum supplies explicit statements and proofs at those places. Supplement~1 lists the relations through which the cited results depend on the exponent $s$ and proves them in the range used by the manuscript. Supplement~2 states and proves the prescription of jets by polylogarithms for the integer coefficients that the manuscript actually has. Supplement~3 states Theorem~19.1 with its quantifiers and derives each step of its proof that the manuscript argues by naming a cited result from the statements of those results, which are quoted. Supplement~4 records the lemmas of the manuscript that were rechecked, with the computations needed to repeat the checks.
+ Supplement~5 derives the remaining lemmas of Sections 14 and 20--23 that the earlier supplements used as stated, and gives a complete proof of the trace estimate (Theorem 22.3).
+\end{abstract}
+
+\maketitle
+
+\section{Purpose and contents}
+
+\subsection{What the addendum supplies}
+The manuscript proves its logarithm bound (L) (Theorem 1.2) in Parts II and III, using the machinery of three cited manuscripts, [S], [M] and [A]. At three places the written argument needs more than those manuscripts state.
+\begin{enumerate}[leftmargin=2em]
+\item The exponent $s$ of (12.2) lies outside the range that [S] fixes for it. Section 23.5 explains the change in three short items.
+\item Section 18.3 prescribes scalar multipliers whose degrees, denominators and coefficients exceed the bounds assumed by the coding proposition of [S]. The manuscript says that the growth assumption ``is changed here'' and applies the finite digit lemma directly.
+\item Theorem 19.1 is a new comparison theorem. Its statement leaves the order of choices and limits to Sections 19.1 and 23.8, and several steps of its proof name a cited result without verifying its hypotheses for the objects at hand.
+\end{enumerate}
+The addendum takes these in turn. None of the supplements changes a statement of the manuscript, and no statement of the manuscript was found to need correction at these places.
+
+\begin{center}
+\small
+\begin{tabular}{@{}L{3.1cm}L{6.9cm}L{5.0cm}@{}}
+\toprule
+Place in the manuscript & Supplied here & Rests on\\
+\midrule
+(12.2), Sections 14.4 and 23.5 &
+Proposition~\ref{prop:range}: the relations (R1)--(R9) hold for the manuscript's $s$. Table~\ref{tab:audit}: where each is used. Lemma~\ref{lem:reindex} and Proposition~\ref{prop:rows}: the row estimate after reindexing. &
+Elementary inequalities, and the row proposition of [S] as stated. Table~\ref{tab:audit} was checked against the sources (\S\ref{ss:complete}).\\
+Sections 18.2, 18.3, 23.2 &
+Lemma~\ref{lem:encode}, Proposition~\ref{prop:coding}, Corollary~\ref{cor:rows}: the coding statement with the manuscript's bounds as hypotheses, with a full proof. Table~\ref{tab:later}: the later estimates affected. &
+The finite digit lemma of [S], in the form (F1)--(F3).\\
+Sections 19--23, Appendices A, B &
+Statement~\ref{st:191}: Theorem 19.1 with quantifiers. Propositions~\ref{prop:family}--\ref{prop:markings}: the disks for the moving system and the preparation estimate (21.1) for all markings. Propositions~\ref{prop:array}, \ref{prop:A1}, \ref{prop:perm} and~\ref{prop:B1}: the array identity, Proposition A.1, Lemma 21.4 and Proposition B.1. Eight lemmas with full proofs (\S\ref{ss:lemmas}). &
+Cited statements of [S] and [M], which are quoted. Proposition~\ref{prop:family} rests on a reading of a proof in [M]; Remark~\ref{rem:beyond} concerns the base point.\\
+Sections 14.1, 14.2, 18.1, 20.5, 20.6, 21.1, 21.3, 21.6, 22, 23.2, 23.4 &
+Lemmas~\ref{lem:affine}, \ref{lem:digits} and Propositions~\ref{prop:L142}--\ref{prop:234}: Lemmas 14.1, 14.2, 18.1, 20.1, 20.2, 21.1, 21.2, 21.5, 22.1, 22.2, 22.4, 23.1, Theorem 22.3 and the conditions of Section 23.4, each derived. &
+Propositions~\ref{prop:L181} (Lemma 18.1) and~\ref{prop:T223} (Theorem 22.3) are proved in full. The others rest on properties of [S], [M], [A] stated with each.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{What the addendum does and does not establish}
+Supplements 1 and 2 are complete. In Supplement 3 every step that the manuscript argues by naming a cited result is derived from the statement of that result, quoted from the source. No statement is left as an unproved hypothesis. Three limits apply. First, the cited results are used as stated; their proofs were read only in part (\S\ref{s:scope}). Second, one cited theorem is needed for a family of flags and not for a single flag; Proposition~\ref{prop:family} states that version and proves it by going through the proof in [M] step by step. Remark~\ref{rem:beyond} explains why the results of [M] apply at the base points the manuscript uses. Third, the lemmas of the manuscript on which Supplement 3 relies are treated in two ways: Supplement 4 (\S\ref{s:recheck}) records those that were rechecked as written, and Supplement 5 (\S\ref{s:rest}) derives the others. \S\ref{s:scope} lists which statements of the manuscript are still used as stated; they lie outside the places treated here.
+
+\subsection{Dependencies}
+For the formalization the results below divide into two kinds.
+\begin{itemize}[leftmargin=2em]
+\item \emph{Self-contained.} Proposition~\ref{prop:range}, Lemma~\ref{lem:reindex}, Lemma~\ref{lem:encode} and the eight lemmas of \S\ref{ss:lemmas} use nothing outside this addendum beyond the constants of (12.2). Lemma~\ref{lem:regime}(d),(e) quotes displays (11.1) and (23.1)--(23.3) of the manuscript. In Supplement 5, Lemmas~\ref{lem:affine}, \ref{lem:digits} and~\ref{lem:frames}, Propositions~\ref{prop:L181} and~\ref{prop:cyclic}, Proposition~\ref{prop:T223} and Proposition~\ref{prop:L231}(c) are self-contained; Proposition~\ref{prop:T223} uses standard facts on plurisubharmonic functions (the submean and Poisson inequalities, convexity of circular means).
+\item \emph{Conditional on cited statements.} Proposition~\ref{prop:coding} assumes integers $c_{ij}$ with the properties \eqref{F1}--\eqref{F3}, which is the finite digit lemma of [S]; Corollary~\ref{cor:rows} applies it with the bounds that Sections 18.2, 18.3 and 23.2 give for the rows. Proposition~\ref{prop:rows} uses the definitions and the row proposition of [S]. Propositions~\ref{prop:family}, \ref{prop:disks}, \ref{prop:moving}, \ref{prop:prep}, \ref{prop:markings}, \ref{prop:array}, \ref{prop:A1}, \ref{prop:perm} and~\ref{prop:B1} each list the cited statements they assume, as do Propositions~\ref{prop:L142}, \ref{prop:L202}, \ref{prop:L211}, \ref{prop:L212}, \ref{prop:partitions}, \ref{prop:L221}, \ref{prop:221}, \ref{prop:L222}, \ref{prop:L224} and~\ref{prop:234} of Supplement 5.
+\end{itemize}
+
+\subsection{Conventions and constants}\label{ss:conv}
+``The manuscript'' is \emph{Sections, covers and abelian logarithms} (draft of 21 December 2026). Its results are cited by their two-part numbers (Lemma 12.2, Section 18.3, (23.2)). Results of [S], [M], [A] are cited by their source labels in typewriter type (\lab{digit:finite}). Results of this addendum carry a single number (Lemma~\ref{lem:encode}), and its sections are written with the sign \S. Every statement of [S], [M], [A] is taken as given.
+
+The constants are those of the manuscript. The integer $k$ tends to infinity along the sequence of Section~11.1; ``for large $k$'' means for all $k$ of that sequence beyond some point. The exponent $0<\gamma<1$ is the one fixed in Section 11.1, and $\alpha=1-\gamma/4$, $c=\gamma/8$. The integer $h\ge2$ is the rank of the torsion, $A[n]\simeq(\Z/n)^{h}$. The display (12.2) fixes
+\[
+\ap=\frac{\gamma}{1600},\quad \am=\frac{\ap}{2},\quad \tau_1=\frac{\am}{10},\quad \lambda_0,\epsilon>0,\quad h(\epsilon+\lambda_0)<\ap,\quad (1+C_1)\lambda_0<\frac{\tau_1}{4},\quad \delta=\frac{\lambda_0}{16},
+\]
+together with $\am\le a\le\ap$ and $1-\delta\le s\le1-\delta/2$. Section 14.4 fixes $s_+=1-\delta/4$. Write $S=k^{s}$, and
+\[
+\RD=[\,1-\delta,\ 1-\delta/2\,],\qquad\RS=[\,1-3\ap,\ 1-2\ap\,]
+\]
+for the range of $s$ in the manuscript and in [S]. Three consequences are used throughout:
+\begin{equation}\tag{E1}\label{eq:E1}
+\alpha=1-400\,\ap,\qquad\ap<\frac{\min(1-\alpha,c)}{100},\qquad\delta<\frac{\ap}{32}.
+\end{equation}
+The first restates the definitions. The second holds because $\min(1-\alpha,c)=\gamma/8=200\,\ap$. The third holds because $\lambda_0<\ap/h\le\ap/2$.
+
+\section{Supplement 1: the range of the exponent \texorpdfstring{$s$}{s}}\label{s:range}
+
+\subsection{The situation}
+In [S] the ramp and sampling variables have modulus $\exp(-k^{s})$, and [S] fixes $s\in\RS$ with upper exponent $s_+=1-\ap$. The manuscript takes $s\in\RD$. By \eqref{eq:E1}, $1-\delta>1-\ap/32>1-2\ap$, so $\RD$ lies strictly above $\RS$. A result of [S] whose proof uses the range of $s$ is therefore used by the manuscript outside its stated hypotheses. This supplement shows that the cited proofs use the range only through the relations (R1)--(R6) below, as a search of the sources confirms (\S\ref{ss:complete}), and that these hold in $\RD$.
+
+\begin{remark}[The range cannot be kept]\label{rem:forced}
+Two estimates of the manuscript each require $s>1-2\ap$, so no $s\in\RS$ is available with the present construction.
+\begin{enumerate}[label=(\roman*),leftmargin=2em]
+\item In Section 18.3 the polylogarithm arguments on the two extra rows have logarithmic modulus at most $-lk^{s}+lk^{1-\am/2+o(1)}$. This must be at most $-lk^{s}/2$, which requires $s>1-\am/2=1-\ap/4$.
+\item In Section 23.5 the total error of the row means is $O(P)\bigl(k^{-\am/2+\delta+o(1)}+k^{1-s-2\lambda_0+o(1)}\bigr)$ with $P\asymp k^{1-s}$. The second term is $k^{2(1-s)-2\lambda_0+o(1)}$, which tends to zero only if $1-s<\lambda_0<\ap/2$.
+\end{enumerate}
+The size $k^{1-\am/2}$ in (i) comes from the truncation degree $n=\lfloor k^{1-\am/2}\rfloor$ of (18.2) and (18.3). Any truncation degree must satisfy $n\,k^{a}\gg k$ for the truncation error to be $O(e^{-Ck})$, so $n\ge k^{1-\ap}$ in any case, which is still larger than $k^{1-2\ap}$.
+\end{remark}
+
+\subsection{The relations and their proof}
+
+\begin{proposition}\label{prop:range}
+Let $s_1<s_+<1$ and let $1-3\ap\le s\le s_1$. Then:
+\begin{itemize}[leftmargin=3.2em]
+\item[\textup{(R1)}] $a<s$; hence $k^{a}=o(k^{s})$.
+\item[\textup{(R2)}] $s>\alpha+10\,\ap$; hence also $s>\alpha$ and $s>6\ap>5\ap$.
+\item[\textup{(R3)}] $s\ge1-3\ap$, in each of the equivalent or weaker forms $4\ap+s\ge1+\ap$, $\ a-s\le4\ap-1$, $\ 6\ap-s\le9\ap-1$.
+\item[\textup{(R4)}] $s>7/10$.
+\item[\textup{(R5)}] $2s>1+\alpha$; hence $k^{1+\alpha}/S^{2}\to0$, and there is $\beta_-$ with $\max\bigl(7/10,(1+\alpha)/2\bigr)<\beta_-<s$.
+\item[\textup{(R6)}] $s\le s_1<s_+<1$; hence $k^{s}\le k^{s_+}=o(k)$.
+\end{itemize}
+If moreover $s\in\RD$, then \textup{(R1)--(R6)} hold with $s_1=1-\delta/2$ and $s_+=1-\delta/4$, and in addition:
+\begin{itemize}[leftmargin=3.2em]
+\item[\textup{(R7)}] $s>1-\am/2$.
+\item[\textup{(R8)}] $s>\alpha+10\,\ap+\tau_1$.
+\item[\textup{(R9)}] $1-s<\lambda_0$, and $3\delta<\min(\am/2,\,2\lambda_0)$.
+\end{itemize}
+\end{proposition}
+
+\begin{proof}
+Recall $\ap<1/1600$ and $\alpha=1-400\ap$. (R1): $a\le\ap<1-3\ap\le s$. (R2): $\alpha+10\ap=1-390\ap<1-3\ap$. (R3): the first form is $s\ge1-3\ap$; the second is $s\ge1-4\ap+a$, which follows from $a\le\ap$; the third is $s\ge1-3\ap$. (R4): $1-3\ap>7/10$. (R5): $(1+\alpha)/2=1-200\ap<1-3\ap$. (R6) is the hypothesis.
+
+Let $s\in\RD$. By \eqref{eq:E1}, $1-3\ap<1-\delta\le s\le1-\delta/2<1-\delta/4<1$, so the first part applies. (R7): $1-\delta>1-\ap/32>1-\ap/4=1-\am/2$. (R8): $\alpha+10\ap+\tau_1=1-390\ap+\ap/20<1-\ap/32<1-\delta$. (R9): $1-s\le\delta=\lambda_0/16<\lambda_0$; and $3\delta=3\lambda_0/16<2\lambda_0$, while $3\delta<3\ap/32<\ap/4=\am/2$.
+\end{proof}
+
+The first part of the proposition applies to $\RS$ as well, with $s_1=1-2\ap$ and $s_+=1-\ap$. So (R1)--(R6) are consequences of the hypotheses of [S], and they continue to hold in $\RD$.
+
+\subsection{Where the relations are used}\label{ss:audit}
+Table~\ref{tab:audit} records, for each result of [S] and [M] that the manuscript invokes and whose proof involves $s$, the relations on which that proof relies. No use of the upper end $1-2\ap$ of $\RS$ as a quantitative gap between $k^{s}$ and $k$ was found: the upper bound on $s$ enters only through (R6).
+
+\begin{small}
+\begin{longtable}{@{}L{0.5cm}L{4.2cm}L{8.2cm}L{1.6cm}@{}}
+\caption{Uses of the range of $s$ in the results of [S] and [M] invoked by the manuscript.}\label{tab:audit}\\
+\toprule
+ & Result & How $s$ enters & Relations\\
+\midrule
+\endfirsthead
+\toprule
+ & Result & How $s$ enters & Relations\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & [S], definition of the scales & The ramp and sampling variables have modulus $e^{-k^{s}}$; the range $\RS$ and $s_+=1-\ap$ are introduced. No inequality is used. & none\\
+\addlinespace
+2 & [S] \lab{prop:comparison-volume} (row comparison) & $0<a<s<1$ and $k^{a}/k^{s}\to0$. The other conditions, such as $k^{a}h_{j,v}/S_j=o(1)$, are hypotheses on the slopes of the data. & R1, R6\\
+\addlinespace
+3 & [S], admissibility of the polylogarithm arguments & Archimedean arguments are at most $\exp(-lk^{s}/2)$, because the coordinates have logarithmic size at most $k^{\alpha+10\ap}$ and the digit exponent is $\ll lk^{6\ap}+jk^{\am/2}$. & R2\\
+\addlinespace
+4 & [S] \lab{digit:coding} & $s>\max(\alpha+10\ap,5\ap)$ for the arguments; $4\ap+s\ge1+\ap$ for the tail; $|u|^{-1}=e^{k^{s}}=e^{o(k)}$ for ordinary derivatives. & R2, R3, R6\\
+\addlinespace
+5 & [S] \lab{seeds:flags}, \lab{seeds:tate} & $s$ is interior to its range, and $\log(1/|u_s|)\le k^{s_+}$ with $s_+$ strictly above the range. The Tate preparation has its own sampling exponent $b_0\in(7/10,1)$, unrelated to $s$. & R6\\
+\addlinespace
+6 & [S] \lab{lem:energy-holes}, \lab{prop:energy-transport} & The lemma and the calibration do not involve $s$: holes of radius $e^{-k^{4}}$, a cut-off $H=k^{q+50}$, a marker shift $E\ge2q+1$, a mode count $\lambda D_*\asymp R_*k^{-9}$. Their application to the ramp step uses $k^{s}=o(k)$ to separate the endpoints $u_0$ and $u$. & R6\\
+\addlinespace
+7 & [S] \lab{ordinary:jets}, \lab{ordinary:rank} & Off-diagonal entries are $O(\exp(-ck^{s}))$; logarithmic sizes of minors are at most $k^{\alpha+10\ap}=o(k^{s})$ outside small mass. & R2\\
+\addlinespace
+8 & [S], frame criterion & Right inverses have norm $\exp(O(k^{s}))$, absorbed by errors $e^{-Ck}$. & R6\\
+\addlinespace
+9 & [S], final assembly & $s>\alpha$; $s>\alpha+10\ap$; $4\ap+s\ge1+\ap$; $a-s\le4\ap-1$; $6\ap-s\le9\ap-1$; $\eta\ge\eta_*(s_+)$. & R2, R3, R6\\
+\addlinespace
+10 & [M] \lab{thm:flagstates} & Stated for any $0<\beta_-<\beta_+<1$ with $\beta_-\le s\le\beta_+$; the active length satisfies $\eta\ge\eta_0(\beta_+)$. & R5, R6\\
+\addlinespace
+11 & [M] \lab{thm:specialization}, \lab{prop:K5concentration} & $1+\alpha<2\beta_-$, equivalently $k^{1+\alpha}/S^{2}\to0$. & R5\\
+\addlinespace
+12 & [M] \lab{prop:K4innovation} & The number of windows $P\asymp Hk/(\vartheta S)$ tends to infinity. & R6\\
+\addlinespace
+13 & [M], two-flag construction & Dormant frames have growth $\exp(O(k^{\gamma}))$ with $\gamma<\beta_-$. In the manuscript the dormant scale is $k^{a}$. & R1, R4\\
+\end{longtable}
+\end{small}
+
+In row 3 the term $jk^{\am/2}$ is paid by the factor $t^{j}$, whose logarithmic modulus on the arc is $-jc_*k^{a}$ with $a\ge\am$; it involves no relation with $s$. The upper end $1-2\ap$ of $\RS$ is named once in the proofs of [S], at the end of the proof of \lab{digit:coding}, where the passage to ordinary derivatives is said to cost $\exp(o(k))$ because of the bounds on the inverse coordinates, among them $|u|^{-1}=\exp(k^{s})$. Only $k^{s}=o(k)$ is used there. In rows 5, 9 and 10 the constants $\eta_*(s_+)$ and $\eta_0(\beta_+)$ depend on the upper exponent alone, and the manuscript takes $\beta_+=s_+=1-\delta/4$.
+
+\subsection{The row estimate}
+For row 2 the manuscript does not rely on the range. Section 23.5 replaces each ramp or sampling variable $Z_j$ of depth $S_j$ by a variable $W_j$ of depth $k$ with $Z_j=W_j^{1/d_j}$, and applies the row proposition of [S] to variables of depth $k$ only, with the ramp exponent of [S] set to $1-5\ap/2\in\RS$. The substitution rests on the following identities.
+
+\begin{lemma}[Reindexing]\label{lem:reindex}
+Let $S_j>0$ and $d_j=k/S_j\ge1$. For real numbers $I_j,m_j$ and $h_{j,v}\ge0$ put
+\[
+I'_j=I_j/d_j,\qquad m'_j=m_j/d_j,\qquad h'_{j,v}=d_jh_{j,v},\qquad S'_j=k.
+\]
+Then $S'_jI'_j=S_jI_j$, $\ S'_jm'_j=S_jm_j$, $\ h'_{j,v}(I'_j+m'_j)=h_{j,v}(I_j+m_j)$, and for $\varepsilon_v\in\{0,1\}$
+\[
+\frac{h'_{j,v}+\varepsilon_v}{S'_j}\le\frac{h_{j,v}+\varepsilon_v}{S_j}.
+\]
+If $d_j$ is an integer and the exponents of $Z_j$ lie in $e_j^{-1}\Z$, then the exponents of $W_j$ lie in $(d_je_j)^{-1}\Z$, and $I_j\mapsto I'_j$ is additive and injective.
+\end{lemma}
+
+\begin{proof}
+$S'_j=d_jS_j$ gives the first three identities. For the inequality, $(d_jh_{j,v}+\varepsilon_v)/(d_jS_j)=(h_{j,v}+\varepsilon_v/d_j)/S_j$ and $d_j\ge1$. The last sentence is clear from $Z_j^{I}=W_j^{I/d_j}$.
+\end{proof}
+
+The numbers $d_j=k^{1-s}$ are integers by the convention of Section 11.1 that $k^{b}$ is integral for each fixed rational $b\in(0,1)$.
+
+The setting of the row proposition \lab{prop:comparison-volume} of [S] is as follows. A row tensor $T=\sum_IC_IZ^{I}$ is a matrix series in variables $Z_j$, each with a positive depth $S_j$ and exponents in $e_j^{-1}\Z$ for a positive integer $e_j$. It comes with pole bounds $m_j\ge0$, offsets $b_v\ge0$ and slopes $h_{j,v}\ge0$ such that
+\begin{equation}\tag{C1}\label{eq:C1}
+I_j\ge-m_j,\qquad\log^{+}\|C_I\|_v\le b_v+\sum_jh_{j,v}(I_j+m_j),\qquad\lambda\,S\cdot m=O(R_*),
+\end{equation}
+and one puts
+\begin{equation}\tag{C2}\label{eq:C2}
+\delta(T)=\sum_vn_v\Bigl(\frac{\lambda b_v}{R_*}+\sum_j\frac{h_{j,v}+\iota_v}{S_j}\Bigr),\qquad\iota_v=\mathbf 1_{v\mid\infty}.
+\end{equation}
+For the parameter $A\lambda$ the matched radii are $|Z_j|=\exp(-S_j/A)$, and a place $v$ is \emph{good} if $A(h_{j,v}+\iota_v)/S_j<1/2$ for every $j$. The depths listed in [S] are $k^{s}$ for a ramp variable, $C_jk$ with fixed $C_j>0$ for a deep variable, $k^{a}H_k$ for the guard and $c_*k^{a}$ for the arc parameter. The proposition asserts, for row tensors with $\delta=o(1)$, that the target $E_\infty$ exists and that
+\[
+\sum_{v\mid v_0,\ v\text{ not good}}n_v+\sum_{v\mid v_0,\ v\text{ good}}n_v\,\E\frac{|V_\infty-E_\infty|}{R_*}\ll\frac Ak+A\delta+o_B(1),
+\]
+together with the pointwise bound $V_\infty\le E_\infty+o(R_*)$ at the specialized arc values at $p$, under the arc conditions of [S].
+
+\begin{proposition}[Rows after reindexing]\label{prop:rows}
+Let $T$ be a row tensor as above. Let $J$ be a set of its variables, none of them the arc parameter or an error coordinate, such that $d_j=k/S_j$ is a positive integer for $j\in J$. Let $T'$ be the same series written in the variables $W_j$ $(j\in J)$ with $Z_j=W_j^{1/d_j}$, with depths $S'_j=k$, root orders $d_je_j$, and the arrays $m'_j,h'_{j,v}$ of Lemma~\ref{lem:reindex}. Nothing is changed for $j\notin J$. Then:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item $T'$ satisfies \eqref{eq:C1} with the same offsets, and $\lambda\,S'\cdot m'=\lambda\,S\cdot m$.
+\item $\delta(T')\le\delta(T)$. A place that is good for $T$ is good for $T'$. The arc conditions of \textup{[S]} for $T$ imply those for $T'$.
+\item The matched tori of $T$ and $T'$ coincide, as do the root covers, the uniform law of the angles at infinity and the generic phases at $p$. Hence the normalized log volumes $V_h$ and $V_\infty$ of $T$ and $T'$ are the same random variables.
+\item The coefficient tensors of all tensor powers of $T$ and $T'$ correspond under $I\mapsto I'$, with equal scores and equal radial terms. Hence the targets $E_{h,l}$, $E_h$ and $E_\infty$ of $T$ and $T'$ are equal.
+\end{enumerate}
+Consequently the conclusions of \lab{prop:comparison-volume} for $T'$ are the same statements about $T$, with right side $A/k+A\,\delta(T)+o_B(1)$. In $T'$ the variables of $J$ are deep variables of depth $k$, so $T'$ has no ramp variable and the range of $s$ in \textup{[S]} plays no part.
+\end{proposition}
+
+\begin{proof}
+(a) The coefficient of $W^{I'}$ in $T'$ is $C_I$. The conditions $I'_j\ge-m'_j$ and $I_j\ge-m_j$ are equivalent, and $h'_{j,v}(I'_j+m'_j)=h_{j,v}(I_j+m_j)$ and $S'_jm'_j=S_jm_j$ by Lemma~\ref{lem:reindex}.
+
+(b) By Lemma~\ref{lem:reindex}, $(h'_{j,v}+\iota_v)/S'_j\le(h_{j,v}+\iota_v)/S_j$, which gives the first two claims. The arc conditions of [S] on a variable $j$ other than the arc parameter and the error coordinates are $k^{a}h_{j,v}/S_j=o(1)$, and $k^{a}h'_{j,v}/S'_j=k^{a}h_{j,v}/S_j$. The remaining arc conditions concern the offsets, the arc parameter and the error coordinates, which are unchanged.
+
+(c) Since $|W_j|=|Z_j|^{d_j}$, the radius $\exp(-S'_j/A)=\exp(-S_j/A)^{d_j}$ for $W_j$ is the radius $\exp(-S_j/A)$ for $Z_j$. The $(d_je_j)$-th root of $W_j$ is the $e_j$-th root of $Z_j$, so the root coordinate, its circle and the laws on it are the same. At $p$ the depths are rounded to the value group of $\mathbb C_p$, which is $\Q$. A rounded depth of $W_j$ within $e^{-k^{2}}$ of $k/A$, divided by $d_j$, is a rounded depth of $Z_j$ within $e^{-k^{2}}$ of $S_j/A$. The row tensor is the same function of the root coordinates, so its log volumes agree.
+
+(d) $(T')^{\otimes l}=T^{\otimes l}$ as functions, the map $I\mapsto I'$ is an additive bijection of the exponent sets, the sectors and their scores do not involve the variables, and $\lambda\,S'\cdot I'=\lambda\,S\cdot I$. The target of [S] is the maximum over $(I,\nu)$ of a quantity built from the coefficient tensor, the score and this radial term, so it is unchanged.
+\end{proof}
+
+The proof of \lab{prop:comparison-volume} in [S] places no bound on the root orders. It averages over the whole root cover and says explicitly that the root order $e_j$ may grow with $k$. So the cited proposition applies to $T'$ as it stands. For each full row (22.3) of the manuscript it remains to supply the arrays $(m,b_v,h_{j,v})$. That is done in Sections 23.2--23.4 and Lemma 23.1 of the manuscript, and leads to (23.1)--(23.3).
+
+\subsection{How the table was checked}\label{ss:complete}
+Table~\ref{tab:audit} was checked against the LaTeX source of [S] by a search for every occurrence of the depth $k^{s}$, of the depths $S_j$, of $s_+$, and of an inequality on $s$. Each occurrence was read in its context. The occurrences fall into these groups: the definition of the ranges and of the radii; the hypotheses and proof of the row comparison, where only the general depths $S_j$ occur; the two-flag split and the Tate preparation; the admissibility of the arguments and the slope estimates; the coding proposition; the ramp transport; the jet and frame lemmas, where $k^{s}$ occurs as $\exp(O(k^{s}))$, $\exp(-ck^{s})$ or $o(k^{s})$; and the final table of scales with its verification. Each is covered by a row of the table. For [M] the same was done for $\beta_\pm$ and $S$. The occurrences are the hypothesis $\max\{7/10,(1+\alpha)/2\}<\beta_-<\beta_+<1$, the bound $\eta_0(\beta_+)$, the dormant growth exponent below $\beta_-$, the limit $k^{1+\alpha}/S^{2}\to0$, and $P\asymp k/S\to\infty$.
+
+For the formalization the table suggests a rule. State each result of [S] and [M] that involves $s$ with $s$ and $s_+$ as parameters subject to (R1)--(R6), in place of the hypothesis $s\in\RS$, $s_+=1-\ap$. Proposition~\ref{prop:range} then instantiates it both in $\RS$ and in $\RD$. If a proof turns out to need a further relation, that relation has to be added to the list and checked in $\RD$.
+
+The reason behind the table is the role of $s$ as the depth $S=k^{s}$ of the ramp. The estimates need $S$ to dominate the archimedean sizes of what is moved, which gives lower bounds, and need $S=o(k)$ so that frame norms $\exp(O(S))$ are absorbed by errors $e^{-Ck}$. A larger $S$ changes one further quantity, the number $P\asymp k/S$ of windows, and the estimate of Remark~\ref{rem:forced}(ii) improves as $P$ decreases.
+
+\section{Supplement 2: coding with long integer coefficients}\label{s:coding}
+
+\subsection{The situation}
+The proposition \lab{digit:coding} of [S] prescribes, by a sum $F$ of polylogarithms, the jets of order less than $r$ of $\tau^{-r}Muf$, where $f$ is a polynomial, $u$ is the ramp variable and $\tau=2\pi i$. Its hypotheses are that $f$ is a sum of polynomially many terms $c\,X^{e}t^{j}\xi^{\nu}$, that there is an integer $D_k>0$ with $D_kc\in\Z$ and $\log D_k\le k^{\ap}$, that $|e|+|\nu|\le k^{o(1)}$, and that $\log(1+|c|)=O(k^{5\ap}+jk^{\am/3})$. Its conclusions are:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item one multiplier $M=\dlat D_kU$ with $\log M\le k^{5\ap}$, valid for all such $f$;
+\item $T_{<r}\bigl(F-\tau^{-r}Muf\bigr)=O(e^{-Ck})$ coefficientwise, for every fixed $C$;
+\item every argument has the form $\mu=(um)^{i}B^{l}$ with $\log|\mu|\le-ik^{s}/2$;
+\item $F$ has polynomially many terms, with polynomially bounded coefficients in $\dlat\Z$.
+\end{enumerate}
+The manuscript codes two kinds of rows (Sections 18.2, 18.3 and 23.2). Each kind violates a hypothesis.
+
+\begin{center}
+\small
+\begin{tabular}{@{}L{3.3cm}L{3.5cm}L{3.3cm}L{4.5cm}@{}}
+\toprule
+ & Hypothesis in [S] & Shared rows & The two extra rows (18.2), (18.3)\\
+\midrule
+Degree of a term & $k^{o(1)}$ & $O(k^{\tau_1})$ & $O(k^{1-\am/2})$ in $t$; at most $4R$ in $w_0$ and $c$\\
+Logarithm of the denominator & at most $k^{\ap}$ & a fixed $D'_k$ & $\log D_k\le k^{1-\am/2+o(1)}$\\
+Logarithm of a coefficient & $O(k^{5\ap}+jk^{\am/3})$ & $O(k^{\tau_1/2})$ & at most $k^{1-\am/2+o(1)}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Section 18.3 introduces the reciprocal $c=1/D_k$ as a new coordinate and applies the finite digit lemma of [S] directly. This supplement states the result so obtained, with the manuscript's bounds as hypotheses, and proves conclusions (a)--(d) for it.
+
+\subsection{Encoding the denominator}
+
+\begin{lemma}\label{lem:encode}
+Let $m\in\Z$ and let $D,R\ge1$ be integers. Put
+\[
+E_{m,D}(c)=\frac{m}{D}\Bigl(1-(1-Dc)^{R}\Bigr).
+\]
+Then $E_{m,D}(c)=m\sum_{j=1}^{R}(-1)^{j+1}\binom{R}{j}D^{\,j-1}c^{\,j}$. It lies in $\Z[c]$, has no constant term, has degree at most $R$, and its coefficients are bounded by $|m|\,2^{R}D^{R-1}$ in absolute value. Moreover
+\[
+E_{m,D}(c)\equiv\frac{m}{D}\pmod{(c-1/D)^{R}}\quad\text{in }\Q[c].
+\]
+\end{lemma}
+
+\begin{proof}
+Expand $(1-Dc)^{R}$ by the binomial theorem to get the formula, from which integrality, the absence of a constant term and the bound follow. For the congruence, $E_{m,D}(c)-m/D=-(m/D)(1-Dc)^{R}=-(m/D)(-D)^{R}(c-1/D)^{R}$.
+\end{proof}
+
+Thus a coefficient $m/D_k$ may be replaced by the integral polynomial $E_{m,D_k}(c)$ without changing any jet of order less than $R$ at $c=1/D_k$. The price is an integer coefficient of logarithmic size at most $\log|m|+R+(R-1)\log D_k$, and a new coordinate $c$ whose value $1/D_k$ has modulus at most one at the complex places and is a unit at $p$, since $D_k$ is prime to $p$.
+
+\subsection{The coding proposition}
+The input is the finite digit lemma \lab{digit:finite} of [S], in the following form. Fix integers $b_0\ge2$ and $r_{\max}\ge1$. There are constants $\Cd,\Cc\ge1$ depending only on $(b_0,r_{\max})$ such that, for every integer $K_0\ge2$, there is a positive integer $U=U(K_0)$ with $\log U=O(K_0\log K_0)$, and for every $1\le r\le r_{\max}$ and every $a_0\in\Z$ there are integers $c_{ij}$ ($1\le i\le K_0$, $j\ge0$) with
+\begin{align}
+&\sum_{i=1}^{K_0}\sum_{j\ge0}c_{ij}\,\Li_r\bigl(T^{i}B^{j}\bigr)\equiv U\,a_0\,T\pmod{\bigl(T^{K_0+1},\,(B-b_0)^{r}\bigr)}\quad\text{in }\Q[B][[T]],\tag{F1}\label{F1}\\
+&|c_{ij}|\le K_0^{\Cc},\tag{F2}\label{F2}\\
+&c_{ij}=0\quad\text{for }j>\Cd\,i\,\bigl(\log(2+|a_0|)+K_0\log K_0\bigr).\tag{F3}\label{F3}
+\end{align}
+The integer $U$ does not depend on $a_0$ or on $r$. The names $\Cd$ and $\Cc$ are introduced here.
+
+\medskip
+\noindent\textbf{Setting.} Let $x=(x_1,\dots,x_n)$, $u$ and $B$ be coordinates on a complex torus. Let $\cN\subset\Z^{n}$ be a finite set, let $a_\nu\in\Z$ for $\nu\in\cN$, and put $f=\sum_{\nu\in\cN}a_\nu x^{\nu}$. Fix $K_0\ge2$, $1\le r\le r_{\max}$ and an integer $\dlat\ge1$. Write
+\[
+\Lambda=\max_{\nu}\log(2+|a_\nu|),\qquad\Lambda'=\Lambda+K_0\log K_0,\qquad V=\max_\nu\|\nu\|_1,\qquad W=\max(1,V,\Cd\Lambda').
+\]
+For each $\nu$ let $c^{(\nu)}_{ij}$ be integers satisfying \eqref{F1}--\eqref{F3} with $a_0=a_\nu$, and put
+\[
+F=\dlat\sum_{\nu\in\cN}\ \sum_{i=1}^{K_0}\ \sum_{0\le j\le\Cd i\Lambda'}c^{(\nu)}_{ij}\,\Li_r\bigl((u\,x^{\nu})^{i}B^{j}\bigr).
+\]
+For real numbers $S\ge2$ and $L\ge0$ let
+\[
+\fD(S,L)=\bigl\{(u,x,B):\ |u|<e^{-S},\ \ |x^{\nu}|<e^{L}\ (\nu\in\cN),\ \ |B|<b_0+1\bigr\}.
+\]
+
+\begin{proposition}\label{prop:coding}
+Assume
+\begin{equation}\tag{H}\label{eq:H}
+L+\Cd\,\Lambda'\log(b_0+1)\ \le\ \frac{S}{2}.
+\end{equation}
+Then the following hold on $\fD(S,L)$.
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item Every argument $\mu=(ux^{\nu})^{i}B^{j}$ occurring in $F$ satisfies $\log|\mu|<-iS/2$. In particular $F$ is a finite sum of convergent series and is holomorphic.
+\item $F-\dlat\,U\,u\,f=E_{\mathrm{jet}}+E_{\mathrm{tail}}$, where:
+ \begin{itemize}[leftmargin=1.5em]
+ \item every partial derivative of $E_{\mathrm{jet}}$ of order less than $r$, in the coordinates $(u,x,B)$ or in their logarithms, vanishes at every point with $B=b_0$;
+ \item for every monomial differential operator $\partial$ of order $q$ in the logarithmic coordinates $(\log u,\log x_1,\dots,\log x_n,\log B)$,
+ \[
+ |\partial E_{\mathrm{tail}}|\ \le\ \dlat\,|\cN|\;C_q\;K_0^{\Cc+1+q}\bigl(1+\Cd K_0\Lambda'\bigr)\,W^{q}\;e^{-K_0S/2},\qquad C_q=\sum_{M\ge1}(1+M)^{q}e^{-M}.
+ \]
+ \end{itemize}
+\item $F$ has at most $|\cN|\,K_0\,(1+\Cd K_0\Lambda')$ terms. Its coefficients $\dlat c^{(\nu)}_{ij}$ lie in $\dlat\Z$ and are at most $\dlat K_0^{\Cc}$ in absolute value. The exponent of $B$ in a term of ramp degree $i$ is at most $\Cd i\Lambda'$. The multiplier $\dlat U$ is the same for all $f$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) On $\fD(S,L)$, using \eqref{F3} and then \eqref{eq:H},
+\[
+\log|\mu|=i\bigl(\log|u|+\log|x^{\nu}|\bigr)+j\log|B|<i(-S+L)+\Cd i\Lambda'\log(b_0+1)\le-\frac{iS}{2}.
+\]
+
+(b) Fix $\nu$, write $T=ux^{\nu}$ and drop the superscript $(\nu)$. Since $\Li_r(y)=\sum_{n\ge1}y^{n}/n^{r}$ for $|y|<1$,
+\[
+\sum_{i,j}c_{ij}\Li_r(T^{i}B^{j})=\sum_{i,j}c_{ij}\sum_{n\ge1}\frac{T^{in}B^{jn}}{n^{r}}=\sum_{N\ge1}s_N(B)\,T^{N},\qquad
+s_N(B)=\sum_{\substack{i\mid N\\ i\le K_0}}\Bigl(\frac{i}{N}\Bigr)^{r}\sum_{j}c_{ij}B^{jN/i}.
+\]
+The rearrangement is justified by (a): the triple series converges absolutely, being dominated by $\sum_{i,j}|c_{ij}|\sum_{n}e^{-inS/2}$, a finite sum of geometric series. Each $s_N$ is a polynomial in $B$. The same expansion is the expansion of the left side of \eqref{F1} in $\Q[B][[T]]$. An element $\sum_Np_N(B)T^{N}$ of that ring lies in the ideal $(T^{K_0+1},(B-b_0)^{r})$ if and only if $(B-b_0)^{r}$ divides $p_N$ for every $N\le K_0$, because $\Q[B][T]/(T^{K_0+1})$ is free over $\Q[B]$ on $1,T,\dots,T^{K_0}$. Hence \eqref{F1} says exactly
+\[
+(B-b_0)^{r}\ \big|\ s_N(B)-U\,a_\nu\,\delta_{N,1}\qquad(1\le N\le K_0).
+\]
+Define
+\[
+E_{\mathrm{jet}}=\dlat\sum_{\nu}\sum_{N=1}^{K_0}\bigl(s^{(\nu)}_N(B)-Ua_\nu\delta_{N,1}\bigr)(ux^{\nu})^{N},\qquad
+E_{\mathrm{tail}}=\dlat\sum_{\nu}\sum_{N>K_0}s^{(\nu)}_N(B)\,(ux^{\nu})^{N}.
+\]
+Then $F-\dlat Uuf=E_{\mathrm{jet}}+E_{\mathrm{tail}}$. Each term of $E_{\mathrm{jet}}$ is $(B-b_0)^{r}$ times a polynomial in $B$ times a Laurent monomial in $(u,x)$. By the Leibniz rule a derivative of order $q<r$ of such a term is divisible by $(B-b_0)^{r-q}$, so it vanishes at $B=b_0$. The same holds for logarithmic derivatives, which are compositions of the first-order operators $u\partial_u$, $x_i\partial_{x_i}$, $B\partial_B$.
+
+For the tail fix $N>K_0$. The function $s_N(B)T^{N}$ is a sum of monomials $c_{ij}(i/N)^{r}\,u^{N}x^{N\nu}B^{jN/i}$ over pairs $(i,j)$ with $i\mid N$, $i\le K_0$ and $j\le\Cd i\Lambda'$. There are at most $K_0(1+\Cd K_0\Lambda')$ pairs, and $|c_{ij}|(i/N)^{r}\le K_0^{\Cc}$ by \eqref{F2}. A logarithmic derivative of order $q$ multiplies such a monomial by a product of $q$ of its exponents, each of absolute value at most $N\,W$. The modulus of the monomial is less than $\exp\bigl(N(-S+L)+\Cd N\Lambda'\log(b_0+1)\bigr)\le e^{-NS/2}$ by \eqref{eq:H}. Therefore
+\[
+\bigl|\partial\bigl(s_N(B)T^{N}\bigr)\bigr|\le K_0^{\Cc+1}(1+\Cd K_0\Lambda')\,(NW)^{q}\,e^{-NS/2}.
+\]
+Since $S/2\ge1$ and $K_0+M\le K_0(1+M)$,
+\[
+\sum_{N>K_0}N^{q}e^{-NS/2}=e^{-K_0S/2}\sum_{M\ge1}(K_0+M)^{q}e^{-MS/2}\le C_q\,K_0^{q}\,e^{-K_0S/2}.
+\]
+Summing over $\nu$ gives the bound. The series for $E_{\mathrm{tail}}$ converges locally uniformly on the open set $\fD(S,L)$ by the same estimate, which justifies differentiating term by term.
+
+(c) The count of terms and the bound on the exponent of $B$ follow from \eqref{F3}. The bound on the coefficients is \eqref{F2}. The multiplier does not depend on $f$ because $U$ does not depend on $a_0$.
+\end{proof}
+
+\begin{remark}\label{rem:H}
+Hypothesis \eqref{eq:H} cannot be dropped. In the simplest digit identity ($r=1$, $b_0=2$, $K_0=2$, binary digits of $2a_0$) with $a_0=10^{6}+3$ there is a term $\Li_1(TB^{20})$, whose argument leaves the unit disc at $T=10^{-3}$, $B=2$. The proposition uses \eqref{F2} and \eqref{F3} quantitatively and uniformly in $a_0$, and uses that $U$ is independent of $a_0$. A formalization of \lab{digit:finite} has to deliver the lemma in this form.
+\end{remark}
+
+\subsection{The rows of the manuscript}
+
+\begin{corollary}\label{cor:rows}
+Let $s\in\RD$, $b_0=2$, $r=R$, $K_0=\lceil k^{4\ap}\rceil$ and $S=k^{s}-1$. Apply Proposition~\ref{prop:coding} to
+\begin{enumerate}[label=(\roman*),leftmargin=2em]
+\item a shared row of Section 18.3, at a good common embedding, multiplied by the fixed denominator $D'_k$;
+\item one of the two extra rows \textup{(18.2)}, \textup{(18.3)} on the complex arc, multiplied by $D'_k$, after each coefficient $m/D_k$ has been replaced by $E_{m,D_k}(c)$ as in Lemma~\ref{lem:encode}.
+\end{enumerate}
+Then \eqref{eq:H} holds for large $k$, and:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item one multiplier $M_k=\dlat D'_kU$ serves both kinds of rows, with $\log M_k=O(k^{4\ap}\log k)\le k^{5\ap}$; it does not involve $D_k$;
+\item the jets of order less than $R$ of $F$ and of $M_k\,u\,f$ at $B=2$ differ by at most $\exp(-k^{1+\ap})$ in logarithmic coordinates and by at most $\exp(-k^{1+\ap}/2)$ in ordinary coordinates, hence by $O(e^{-Ck})$ for every fixed $C$;
+\item every argument satisfies $\log|\mu|\le-i(k^{s}-1)/2$;
+\item the number of terms, the coefficients and the exponents of $F$ are bounded by fixed powers of $k$; the exponent of the digit variable is $O(i\,k^{5\ap})$ on shared rows and at most $i\,k^{1-\am/2+o(1)}$ on the extra rows.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+\emph{Hypothesis \eqref{eq:H}.} In case (i) the manuscript gives $\Lambda=O(k^{\tau_1/2})$ (Section 18.3) and $V=O(k^{\tau_1})$, and at a good common embedding every coordinate and its inverse have logarithmic norm at most $k^{\alpha+10\ap}$ (Section 23.2). So $L=O(k^{\alpha+10\ap+\tau_1})$ and $\Lambda'=O(k^{4\ap}\log k)$. The left side of \eqref{eq:H} is $O(k^{\alpha+10\ap+\tau_1})$, which is $o(k^{s})$ by (R8).
+
+In case (ii) the monomials are $w_0^{e_0}t^{j}c^{e_c}$ times a monomial of bounded degree in fixed algebraic constants, with $1\le e_0\le3R-1$, $1\le e_c\le R$ and $0\le j\le n+3R$, where $n=\lfloor k^{1-\am/2}\rfloor$. On the arc $|t|<1$, the value $c=1/D_k$ has modulus at most one, and $w_0$ stays in fixed bounded neighbourhoods of $2$, $1+\theta$ and $1$. So $L=O(1)$ and $V=O(k^{1-\am/2})$. By Section 18.2 the numerators $m$ and the denominator $D_k$ have logarithms at most $k^{1-\am/2+o(1)}$, so by Lemma~\ref{lem:encode} the integer coefficients satisfy $\Lambda\le k^{1-\am/2+o(1)}$, and the same bound holds for $\Lambda'$. The left side of \eqref{eq:H} is at most $k^{1-\am/2+o(1)}$, which is $o(k^{s})$ by (R7). The argument needs only that the logarithms of $m$ and $D_k$ are at most $k^{\kappa}$ for some fixed $\kappa<1-\delta$.
+
+\emph{Conclusions.} (c) is Proposition~\ref{prop:coding}(a). (a) and (d) are Proposition~\ref{prop:coding}(c), with $\log U=O(K_0\log K_0)$ and the bounds on $\Lambda'$ just obtained. For (b), the prefactor in the tail bound is at most a fixed power of $k$, and
+\[
+\frac{K_0S}{2}\ \ge\ \frac{k^{4\ap}(k^{s}-1)}{2}\ \ge\ \frac{k^{1+4\ap-\delta}}{3}
+\]
+for large $k$. Since $4\ap-\delta>\ap$, the tail is at most $\exp(-k^{1+\ap})$ for large $k$. An ordinary derivative of order $q$ is a bounded combination of logarithmic derivatives of order at most $q$, divided by a monomial of degree $q$ in the coordinates. The reciprocals of the coordinates are at most $e^{k^{s}}$ for $u$, at most $D_k\le\exp(k^{1-\am/2+o(1)})$ for $c$, at most $\exp(c_*k^{a})$ for $t$, and at most $\exp(k^{\alpha+10\ap})$ for the others. All are $e^{o(k)}$ by (R6). This gives the second bound in (b). If the logarithmic coordinates are normalized by their depths, the bounds change by fixed powers of $k$ only.
+\end{proof}
+
+Corollary~\ref{cor:rows} is the statement used in Section 18.3. It recovers conclusions (a)--(d) of \lab{digit:coding} with two changes: the denominator $D_k$ is carried by the coordinate $c$ and not by the multiplier, and hypothesis \eqref{eq:H} replaces the three growth assumptions. Case (ii) uses (R7), which fails in $\RS$. This is the link between Supplements 1 and 2.
+
+\subsection{Later uses of the growth assumptions}
+The growth assumptions of \lab{digit:coding} enter [S] again after the coding, through the data of $F$. Table~\ref{tab:later} lists these places and what replaces each in the manuscript's regime.
+
+\begin{small}
+\begin{longtable}{@{}L{4.0cm}L{5.2cm}L{5.6cm}@{}}
+\caption{Later uses in [S] of the growth assumptions of \lab{digit:coding}.}\label{tab:later}\\
+\toprule
+Result of [S] & How the coded data enter & In the manuscript's regime\\
+\midrule
+\endfirsthead
+\toprule
+Result of [S] & How the coded data enter & In the manuscript's regime\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Admissibility of the arguments & The loss per unit of ramp degree must be $o(k^{s})$. & Corollary~\ref{cor:rows}(c). The manuscript states the same bound in Sections 18.3 and 23.2.\\
+\addlinespace
+\lab{ordinary:jets} & Polynomially many terms and coefficients; $|\mu|\le\exp(-lk^{s}/2)$; Taylor changes $O(e^{-Ck})$. & Corollary~\ref{cor:rows}(b)--(d).\\
+\addlinespace
+\lab{ordinary:rank} & Heights of minors $k^{\alpha+o(1)}$; threshold $k^{\alpha+10\ap}$. & Heights become $O(k^{\tau_1/2}(1+\mathrm{ht}(b)))$. The excluded mass is $O(k^{-9\ap})$, as stated in Section 17.3; this uses $\tau_1/2<\ap$.\\
+\addlinespace
+Frame criterion & Right inverses of norm $\exp(O(k^{s}))$. & Unchanged.\\
+\addlinespace
+\lab{lem:energy-holes} & Number of terms and total coefficients at most $k^{q}$; then $H=k^{q+50}$ and $E\ge2q+1$; endpoints separated by $10e^{-k^{4}}$. & The power $q$ is larger but fixed, and $E$ is chosen after it (Lemma 18.2; Section 23.1, step 4). On the arc the endpoints $2$, $1+\theta-t$, $1$ are nonzero and at a fixed distance from one another, since $\theta$ is a nonzero nonunit.\\
+\addlinespace
+\lab{prop:energy-transport} & $\lambda D_*\asymp R_*k^{-9}$; leak $O(k^{-11}+k^{-5})$. & No dependence on the coded data. Section 23.3 obtains the same two costs.\\
+\addlinespace
+Slopes in the row comparison & Digit exponents and coefficient sizes enter the archimedean slopes. & The extra rows add $k^{1-\am/2+o(1)}$ to the weighted ramp slope (Lemma 23.1), which gives the term $k^{1-\am/2-s+o(1)}$ of (23.2). At $p$ the digit base and $c$ are units and add no slope.\\
+\addlinespace
+\lab{arc:division}, \lab{arc:edits} & Degree $k^{o(1)}$ gives arc moduli $\exp(k^{o(1)})$. & Replaced in the manuscript by Section 13 and the coefficient bound $O(k^{\tau_1/2}+j+1)$ of Section 18.2.\\
+\end{longtable}
+\end{small}
+
+A remark on Lemma 13.2. It proves valuation bounds of the form assumed by the clock-coding device \lab{clocks:coding} of [S]. The manuscript does not use that device. Section 18.2 uses the bounds for a different purpose, to estimate the common denominator $D_k$ of the truncated coefficients, and the denominator is then carried by the coordinate $c$ through Lemma~\ref{lem:encode}.
+
+\section{Supplement 3: Theorem 19.1}\label{s:thm191}
+
+\subsection{The statement with its quantifiers}
+Theorem 19.1 is stated with the words ``assume the indicated results'' and ``the following choices can be made simultaneously''. The order of the choices and limits is given in Sections 19.1, 20, 21.1 and 23.8. Statement~\ref{st:191} collects them. It follows the order of choices of Section 23.8, which is recorded in \S\ref{ss:order}, and is the form in which Section 17 uses the theorem.
+
+The following are fixed before $k$: the integers $R$ and $d$; the systems, lifts and bands of Sections 12--14; the $q$ requests $\nu$ of Section 16; the five references $H,\Lambda,E,F,V$ of table (17.3) and the twisted references $V_\nu$. For a calculation $e\in\{a,b\}$ (arc, common) let $\Xi_e$ be the set of lifts, $\Gamma_e$ the set of markings and $I_e=\Gamma_e\times\{0,\dots,P-1\}$, all with uniform weights, and let $Z_{e,\gamma,i}$ be the points of (19.1). Let $Z_e(\xi)=M_e\otimes S_e$ be the geometric state at the lift $\xi$. Write $d_\infty$ and $d_p$ for the distances at the two places, and $\|\cdot\|_{L^{2}(I)}$ for the root mean square over a finite set $I$ with uniform weights.
+
+\begin{statement}[Theorem 19.1, expanded]\label{st:191}
+For every integer $t\ge1$ and every $\tau_0>0$ there are a depth $M>2(s_0+3)t$ and preparation data $\mathcal P$, namely the recentering interval, the finite seed expressions, the slot counts and the window constants $H$ and $\vartheta$, all independent of $k$, with the following property. For every large $k$ there are
+\begin{itemize}[leftmargin=2em]
+\item the algebraic point and its markings, as in Proposition 12.1;
+\item events of positive probability of embeddings at infinity and at $p$;
+\item thermal data and the nonprivate angles;
+\item a dyadic replica number $n$, which can be taken above any prescribed threshold;
+\item one value of the private phases, namely the phases of the cusp variables and the starting phase of the sampling rotations;
+\item at $p$, a tuple of units for the ordinary variables at each cloud index,
+\end{itemize}
+such that, after the cloud limit $\Bcl\to\infty$ along the ultrafilter at this $(k,n)$, and simultaneously for the $q$ requests:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em]
+\item $\bigl\|d_p(Z_{a,\iota},H)\bigr\|_{L^{2}(I_a)}\ \le\ \bigl\|d_\infty(Z_a(\xi),H)\bigr\|_{L^{2}(\Xi_a)}+\tau_0+o(1)$;
+\item for each $r\in\{\Lambda,E,F,V\}$, with $r_\nu=V_\nu$ if $r=V$ and $r_\nu=r$ otherwise, there is a bijection $\varphi:I_a\to I_b$ with
+\[
+d_p(Z_{a,\iota},r)=d_p(Z_{b,\varphi(\iota)},r_\nu)\quad\text{exactly, for every }\iota\in I_a,
+\]
+so that $\bigl\|d_p(Z_{a,\iota},r)\bigr\|_{L^{2}(I_a)}=\bigl\|d_p(Z_{b,\iota},r_\nu)\bigr\|_{L^{2}(I_b)}$; and
+\[
+\Bigl|\ \bigl\|d_p(Z_{b,\iota},r_\nu)\bigr\|_{L^{2}(I_b)}-\bigl\|d_\infty(Z_b(\xi),r)\bigr\|_{L^{2}(\Xi_b)}\Bigr|\ \le\ \tau_0+o(1).
+\]
+\end{enumerate}
+Here $o(1)$ tends to zero as $k\to\infty$ with $t,\tau_0,M,\mathcal P$ fixed.
+\end{statement}
+
+\subsection{The five steps of the proof}\label{ss:steps}
+The proof in Sections 20--23 and Appendices A, B has five steps. For each step the list gives its assertion, the cited inputs, what the manuscript adds to those inputs, and what this addendum contributes.
+
+\begin{description}[leftmargin=1.5em,style=nextline]
+\item[Step 1. Preparation at infinity (Lemma 21.1, Section 21.2, estimate (21.1))]
+\emph{Assertion.} For each marking the prepared arithmetic boundary point is within $\epsilon_1+o(1)$, in mean square over the phases, of a single W disk $G$ on the combined register $A_M\oplus A_S$, whose inner oscillation and whose distance from the geometric centre are at most $\epsilon_1+o(1)$.\\
+\emph{Inputs.} [M] \lab{prop:K2prepare}, \lab{lem:K2law}, \lab{thm:specialization}, \lab{lem:K3prep}, \lab{lem:K3continuity} and the simultaneous realization; [S] \lab{seeds:tate}; [A], interpolation with constant factors.\\
+\emph{New in the manuscript.} The set $\Gamma_e$ of markings grows with $k$. The moving and the scalar wires are put on one disk. The centre varies in a fixed open set.\\
+\emph{Here.} Propositions~\ref{prop:family} and~\ref{prop:disks} give the specializing disks for a generated flag at centres in a compact subchart. Proposition~\ref{prop:moving} shows that the preparation lemma of [M] then applies to the moving system of Section 14. Proposition~\ref{prop:prep} combines it with the Tate preparation of [S] for the scalar part and gives (21.1) along one sequence of diagrams. Proposition~\ref{prop:markings} extends it to all markings, using Lemma~\ref{lem:unif}. Lemma~\ref{lem:tree} is the error allocation of Lemma 21.1. Lemma~\ref{lem:regime}(d) is the height condition of \lab{thm:specialization}.
+
+\item[Step 2. Windows (Lemmas 21.2 and 21.3, estimate (21.4))]
+\emph{Assertion.} The windows of the Fourier array of the prepared points are within $3\epsilon_1+\epsilon_2+o(1)$, in root mean square over markings, windows and angles, of the realized centre.\\
+\emph{Inputs.} [M] \lab{lem:K4arrays}, \lab{lem:K4windows}, \lab{prop:K4innovation}.\\
+\emph{Here.} Proposition~\ref{prop:array} proves the array identity of Lemma 21.3 from the two parts of \lab{lem:K4arrays} and from \lab{lem:K3continuity}. Lemma~\ref{lem:chain} derives (21.4) from (21.1), (21.2), the array identity and the recovery of the centre. Lemma~\ref{lem:regime}(a)--(c) gives the numerical conditions of the cited window results. Proposition~\ref{prop:A1} proves the uniform version, Proposition A.1.
+
+\item[Step 3. Scalar transports at infinity (Sections 18 and 21.5, Proposition B.1)]
+\emph{Assertion.} $d(D_eJ_eY_{S,0},Y_S)\le\epsilon_3+o(1)$ at both complex centres.\\
+\emph{Inputs.} [S] \lab{prop:frames-extension}, \lab{lem:energy-holes}, \lab{prop:energy-transport}, \lab{lem:frames-equivariance}.\\
+\emph{Here.} Proposition~\ref{prop:B1} proves Proposition B.1 from the calibration of [S] and its formula for a change of markings. Table~\ref{tab:later} lists the hypotheses of the energy lemma and of the calibration that involve the coded data, with the place where each is met.
+
+\item[Step 4. Comparison of the two places (Sections 22 and 23.5--23.7)]
+\emph{Assertion.} The mean square distances at $p$ and at infinity agree within $\tau_0$ for the common family, and satisfy a one-sided inequality for the arc.\\
+\emph{Inputs.} [S] \lab{prop:comparison-volume}, applied to scored rows; [A] \lab{lem:cloud-volume}.\\
+\emph{Here.} Lemma~\ref{lem:signed} is the direction of the comparison. Lemma~\ref{lem:increments} passes from row means to distances. Lemma~\ref{lem:regime}(e) is the exponent count. Lemma~\ref{lem:reindex} and Proposition~\ref{prop:rows} show that the cited row proposition applies after the reindexing.
+
+\item[Step 5. Exact identification at $p$ (Section 18.5, Lemmas 21.4 and 21.5, Section 21.7)]
+\emph{Assertion.} The composite transport $D$ preserves the four distances to $\Lambda,E,F,V$ at $p$ exactly, and the arc and common families are matched index by index.\\
+\emph{Inputs.} [S], the template proposition, the cloud-tag estimate, the Taylor transport formula and the finite frame.\\
+\emph{Here.} Lemma~\ref{lem:integral} is the integrality used in Lemma 21.5. Lemma~\ref{lem:hub} is the tensor identity used in Lemma 21.4, and Proposition~\ref{prop:perm} proves that lemma from it and from the template and tag statements of [S]. The identity $J_a=CJ_b$ is Proposition~\ref{prop:B1}(b).
+\end{description}
+
+\subsection{Lemmas and propositions}\label{ss:lemmas}
+The eight lemmas below are elementary and are proved in full. The nine propositions are proved from cited statements, which are listed and quoted.
+
+\begin{lemma}[Uniformity over a growing index set]\label{lem:unif}
+For each $k$ let $\Gamma_k$ be a nonempty set and let $e_k:\Gamma_k\to[0,\infty)$ be bounded. Let $\epsilon\ge0$. Suppose that every sequence $(\gamma_k)$ with $\gamma_k\in\Gamma_k$ has a subsequence along which $\limsup e_k(\gamma_k)\le\epsilon$. Then
+\[
+\limsup_{k}\ \sup_{\gamma\in\Gamma_k}e_k(\gamma)\le\epsilon,
+\]
+and, if the sets $\Gamma_k$ are finite,
+\[
+\limsup_k\Bigl(\frac{1}{|\Gamma_k|}\sum_{\gamma\in\Gamma_k}e_k(\gamma)^{2}\Bigr)^{1/2}\le\epsilon.
+\]
+\end{lemma}
+
+\begin{proof}
+If the first conclusion fails there are $\eta>0$, an infinite set $K$ of indices and $\gamma_k\in\Gamma_k$ for $k\in K$ with $e_k(\gamma_k)\ge\epsilon+\eta$. Extend $(\gamma_k)$ to all $k$ arbitrarily. Then every subsequence of $(\gamma_k)_{k\in K}$ has $\limsup e_k(\gamma_k)\ge\epsilon+\eta$, against the hypothesis applied to that sequence. The mean square is at most the square of the supremum.
+\end{proof}
+
+The lemma is applied twice below: to the markings, whose number grows with $k$, and to the centres, which range over a compact subchart. In both cases it shows that an estimate proved along sequences holds uniformly.
+
+\begin{proposition}[The disk theorem for a bounded family]\label{prop:family}
+Let $V$, the constant flag $G$, the band and the ranges be as in \lab{thm:flagdisk} of \textup{[M]}. For each $k$ let $F_k(s)$ be a holomorphic flag in a fixed Betti marking on a fixed disc $|s|<r_0$, with index multiplicities independent of $k$. Assume that each $F_k$ is Griffiths transverse, that for $|s|\le r_1$ all the flags $F_k(s)$ lie in one compact subset $\mathcal K$ of a flag chart, and that their first derivatives in lattice coordinates are bounded by one constant $M_0$. Then there are W disks $Y_k$ of capped states on $|s|\le e^{-0.8S}$ which represent $L(V,F_k(s);G)$ up to $o(1)$ in signal distance, along every sequence of points of those disks. Moreover $d(Y_k(s),Y_k(0))=o(1)$ for $|s|\le e^{-C'k}$ when $C'$ is sufficiently large.
+\end{proposition}
+
+\begin{proof}
+For a flag independent of $k$ this is \lab{thm:flagdisk} and the remark that follows it in [M]. The proof there (Section L6 of [M]) builds $Y_k$ at each $k$ from the flag at that $k$, and uses the flag only through $\mathcal K$, $M_0$, transversality and the multiplicities. Its steps are these; in each the constants depend only on those data, so the proof applies to the family.
+
+(1) Put $s=e^{-S/2}z$ with $|z|\le1$. In moving coordinates the derivative of the flag in $z$ is $O(e^{-S/2}\|D\|\,\|D^{-1}\|M_0)=o(1)$, because the marker multipliers $D$ and $D^{-1}$ are bounded by a power of $k$. So the flag stays uniformly close to its central value.
+
+(2) In an orthonormal basis adapted to $F_k(0)$ take the constant Hermitian form with diagonal $(-1)^{i}$ on the vectors of index $i$. For flags in a fixed neighbourhood of the coordinate flag the steps are nondegenerate, the summands $E_i=F^{i}\cap(F^{i+1})^{\perp}$ are definite, and signed Gram--Schmidt gives a frame $g$ of these summands whose matrix, inverse and first derivatives are bounded in terms of the neighbourhood and of $M_0$. By (1) the flags lie in that neighbourhood for large $k$.
+
+(3) By transversality the entries of $g^{-1}dg$ that lower the index lower it by one and have type $(1,0)$, and the raising entries are their adjoints. Let $x(z)$ be the pad state that assigns the node $W_{i,-i}$ to $E_i$. Then $\operatorname{Lip}(x)\le e^{O(k)}$ and the transport energy is $J(x)=o(1/k)$. These follow from the grid theorem of [A] (\lab{thm:grid}), whose first assertion is about the nodes alone: consecutive nodes on an antidiagonal have energy density $H=o(r/k)$, and a fixed finite product of nodes has orbit speeds at most $\exp(Ck)$. The density of a lowering entry $a\,dz$ is $|a|^{2}H$, so the estimates use the flag only through the bound on the lowering entries and their number.
+
+(4) \lab{lem:L56cost} of [M] concerns an arbitrary $M$-Lipschitz map $f$ from the unit disc into the pad and the W interpolation $g$ of its boundary values: $\sup_{|z|\le a}d(f,g)\le C_aM\rho+C\sqrt{\log(2/\rho)\,J(f)}$. With (3) and $\rho=e^{-ck}$ the distance tends to zero uniformly on $|z|\le1/2$.
+
+(5) The passage to the band and the removal of the auxiliary second flag use two claims of [M] about families of finite-band objects along arbitrary sequences of evaluation points, and the constancy of the sizes of the meets and joins involved. Those sizes depend only on the indices with multiplicities, and the dormant contribution is constant because $G$ is.
+
+This gives the disks on $|s|\le e^{-S/2}/2$, which contains $|s|\le e^{-4S/5}$ for large $k$. For the oscillation, $|F_k(s)-F_k(0)|\le M_0|s|\le e^{-C_0k}$ when $|s|\le e^{-C'k}$ with $C'>C_0$ and $k$ large. By the stability clause of \lab{thm:flagstates} the flag states at $s$ and at $0$ then coincide, and the disk is within $o(1)$ of the flag state at both points.
+\end{proof}
+
+\begin{proposition}[Disk conditions for a generated flag]\label{prop:disks}
+Consider a finite construction of a generated flag in the sense of \textup{[M]}: sums and subquotients of seed flags, one specialization at $s=0$, and further sums and subquotients, on a spread with centres converging in a compact subchart. Write $t=e^{-S}$. Assume the following statements of \textup{[M]}.
+\begin{itemize}[leftmargin=3.2em]
+\item[\textup{(D1)}] On a sufficiently large band and at $|w|=e^{-Ck}$ the wire residue of a seed state is the Hodge state of the seed, in vanishing signal distance, uniformly over the phases and the continuations in $w$ (\lab{thm:cuspextraction}, first assertion).
+\item[\textup{(D2)}] The flag state $L(V,F;G)$ does not change if $F$ is perturbed by at most $e^{-C_0k}$ and $G$ by at most $t^{\epsilon}$ (\lab{thm:flagstates}, stability).
+\item[\textup{(D3)}] Direct sum gives product (\lab{thm:flagstates}, maps).
+\item[\textup{(D4)}] Let $V'\subset V$ have subpower height. If there are a $t$-tempered frame adapted to $F$ and $V'_{\mathbb C}$ and a tempered frame in moving coordinates adapted to $G$ and $V'_{\mathbb C}$, then the subgroup and quotient residues along $V'$ are the flag states of $V'$ and $V/V'$ with the induced flags (\lab{thm:flagstates}, residues).
+\item[\textup{(D5)}] A Laurent flag of the construction and a subspace used to induce a flag admit a simultaneous adapted frame with matrix and inverse $O(|s|^{-a})$, uniformly in the base, and the Laurent flags extend to holomorphic transverse families through $s=0$ (\lab{lem:Mlimits}). A sub-mixed Hodge structure of the central fibre, varying with constant weight dimensions and Hodge numbers, admits a tempered frame in moving coordinates adapted to it and to the Hodge flag (the splitting argument of \textup{[M]}, Section L2b).
+\end{itemize}
+Then along the sequence of centres:
+\begin{enumerate}[label=(\roman*),leftmargin=2em]
+\item on the circles $|s|=t$, $|w|=e^{-Ck}$ the sample of the construction before the specialization is within $o(1)$ of $L(V,F(s);F_{\mathrm{Hdg}}(0))$ for each Laurent flag $F$ of the construction, uniformly;
+\item for each flag to be specialized there are W disks on $|s|\le e^{-4S/5}$, independent of $w$, within $o(1)$ of these flag states, whose oscillation on $|s|\le e^{-C'k}$ is $o(1)$.
+\end{enumerate}
+So the diagram of the construction admits specializing disks in the sense of \textup{[M]}, Section K1.
+\end{proposition}
+
+\begin{proof}
+(i) For a seed, (D1) gives the Hodge state of the deformed object, with the Hodge filtration at $s$ in both slots. In horizontal coordinates that filtration differs from the one at $s=0$ by $O(t)$, uniformly on the compact subchart, and $O(t)\le t^{1/2}$ for large $k$. So by (D2) the dormant slot may be replaced by $F_{\mathrm{Hdg}}(0)$. For a direct sum use (D3). For a subobject or a quotient the rational subspace is fixed in Betti coordinates, so it has subpower height. The first part of (D5) gives a frame adapted to the active flag and the subspace with matrix and inverse $O(t^{-a})$ on $|s|=t$, which is $t$-tempered; it passes from de Rham to lattice coordinates because the comparison and its inverse are bounded on the compact subchart. The second part of (D5) gives the dormant frame. Then (D4) identifies the residue with the flag state of the subquotient. Induction over the finitely many operations gives (i).
+
+(ii) By (D5) each flag to be specialized is a holomorphic transverse family across $s=0$. At the centres of the sequence these families lie in a compact part of a flag chart and have bounded first derivatives, because the centres stay in a compact subchart and the families are holomorphic in the centre and in $s$. Proposition~\ref{prop:family} gives the disks and the oscillation. They are independent of $w$ because the flags are.
+\end{proof}
+
+This is the argument of the proof of \lab{thm:availability} in [M], with the statements it uses written as hypotheses.
+
+\begin{proposition}[The moving system]\label{prop:moving}
+Let $V\oplus D$ be the system of Section 14 with its flag \textup{(14.4)}, on the spread $U'\to U$ of Lemma 14.2. Assume the following statements of \textup{[M]}.
+\begin{itemize}[leftmargin=3.2em]
+\item[\textup{(M1)}] Every compatibly presented system is realized by a one-variable block with flat rational subsystems $U_0\subset U_1$ of its tangential fiber, with compatible arithmetic dyadic realizations, persisting under algebraic pullback (\lab{prop:Mseed}).
+\item[\textup{(M2)}] For a compatibly presented system, the flags generated at the centre are precisely the transverse flags over $K$ (\lab{thm:Mgeneration}); a generated flag is obtained from seed flags by sums and subquotients, one specialization at $s=0$, and further sums and subquotients.
+\item[\textup{(M3)}] For any finite construction, after spreading and shrinking, the generated Laurent flags extend holomorphically through $s=0$ with the stated specializations, the extensions are transverse also in the $s$ direction, and a Laurent flag and a subspace used to induce a flag admit a simultaneous adapted frame with matrix and inverse $O(|s|^{-a})$, uniformly in the base (\lab{lem:Mlimits}).
+\item[\textup{(M4)}] The statements \textup{(D1)--(D5)} of Proposition~\ref{prop:disks}.
+\item[\textup{(M5)}] For a diagram of \textup{[M]}, Section K1, in a packet with a specializing disk, the conclusions of \lab{lem:K3prep} hold, and the error terms vanish along any such sequence.
+\end{itemize}
+Then for every sequence consisting, for each $k$, of a centre converging in a compact subchart of $U'$, a lift and the integral Betti frame, the moving diagram of Sections 14 and 20 admits specializing disks, and hypothesis \textup{(P1)} of Proposition~\ref{prop:prep} holds along the sequence.
+\end{proposition}
+
+\begin{proof}
+\emph{The system is compatibly presented.} In [M] a compatibly presented system is a subquotient of a finite sum of tensor products of Tate objects and of the cohomology of smooth quasi-projective varieties or of pairs $(Z,D)$ with $D$ a smooth divisor, possibly disconnected, in families on a common spread, with its three realizations. In Section 14.1, $E_{Y'}=H_1(B',\{0,Y'\})$ is the dual of the relative cohomology of the pair obtained by blowing up the two disjoint sections $0$ and $Y'$ of $B'$ over the base $B'\smallsetminus\{0\}$ and taking the exceptional divisors, which are smooth and disjoint, as boundary. The blow-up does not change the relative cohomology, since both pairs have the same quotient space $B'/\{0,Y'\}$. $V=\operatorname{Sym}^{d}E^{\vee}_{Y'}$ is a quotient of a tensor power. $D$ is a sum of copies of the symmetric power of degree $R-1$ of the relative cohomology of the torus with endpoints $1,y'$, pulled back by the \'etale chart $y'$, with the twist $\Q(-R)$ (Section 14.2). So $V\oplus D$ is compatibly presented.
+
+\emph{The flag is generated.} By Lemma 14.2 of the manuscript the flag (14.4) is algebraic, of constant rank and transverse. In [M] the flag need only be given on the de Rham side. By (M2) it is generated by a finite construction, and by (M1) each system in the construction has a seed. The seeds are the blocks of [M], Section K1: polarized integral variations of weight zero on relative punctured lines, with arithmetic $2$-adic local systems and with integral Hodge vectors and covectors at an auxiliary section whose monodromy translates span, the vectors coming from compatible arithmetic sections. The finite construction, with its residues and one specialization, is a diagram in the sense of that section. It spreads to an open set, which is the open $U$ of Lemma 14.2 with its cover $U'$.
+
+\emph{The disks.} By Proposition~\ref{prop:disks} the diagram admits specializing disks along every sequence of centres converging in a compact subchart of $U'$: the sample is within $o(1)$ of a W disk on $|s|\le e^{-4S/5}$, independent of $w$, whose oscillation on $|s|\le e^{-C'k}$ is $o(1)$.
+
+\emph{The preparation.} By (M5) the conclusions of \lab{lem:K3prep} hold along the sequence. Its parts (3) and (4) give the first two estimates of (P1) and the order bounds. For the third, the disk $G$ of that lemma is obtained in its proof from the realized disk by clipping, and the clipping error enters the first and third comparisons at most once. So $d(G_M(0),Y_M\otimes P_M)$ is at most the clipping error, where $Y_M$ is the realized centre, which represents the specialized flag.
+\end{proof}
+
+\begin{remark}[The base point]\label{rem:beyond}
+[M] states its results near a point $x$ of the base that is generic over $\overline{\Q}$, after spreading and shrinking, and carries out the verification of the disk conditions at conjugates of algebraic points converging to the lift of $x$. The manuscript uses them at centres in compact subcharts of $U'$ near the lifts of a torsion point $T\in U$, and on the arc the centre need not be algebraic. Three facts justify this. First, the spread of a finite construction is valid on an open set, and Lemma 14.2 of the manuscript defines $U$ as such an open set, after removing the bad loci; in the proof of \lab{lem:Mlimits} genericity serves only to make finitely many leading coefficients regular and nonvanishing and to keep ranks constant. Second, Propositions~\ref{prop:family} and~\ref{prop:disks} are stated for centres in a compact subchart and do not use algebraicity. Third, the proof of the seed profile used by \lab{lem:K3prep} says explicitly that it applies to a complex base point of the chart and uses no height. In [M] the algebraicity and the height of the centre are used for the second assertion of \lab{thm:cuspextraction} and for the arithmetic comparison between packets. The manuscript invokes neither: it compares the two places by the row estimate of [S].
+\end{remark}
+
+\begin{proposition}[Preparation on the combined register]\label{prop:prep}
+Consider a sequence consisting, for each $k$, of one centre in a compact subchart of the spread, one lift and one marking, and the corresponding diagram on $A_M\oplus A_S$. Let $\epsilon>0$. Assume:
+\begin{itemize}[leftmargin=3.2em]
+\item[\textup{(P1)}] \emph{Moving part.} There are an arithmetic expression $X_M(\sigma,w)$ on $A_M$ with a passive state $P_M$, W disks $G_M$ on $|\sigma|\le e^{-4S/5}$ and realized centres $Y_M$ with
+\begin{gather*}
+\bigl(\E_{\sigma,w}\,d(X_M\otimes P_M,G_M(\sigma))^{2}\bigr)^{1/2}\le\epsilon+o(1),\\
+\sup_{|\sigma|\le e^{-C'k}}d(G_M(\sigma),G_M(0))\le\epsilon+o(1),\qquad
+d(G_M(0),Y_M\otimes P_M)\le\epsilon+o(1),
+\end{gather*}
+and $G_M$ lies between the shifts by $\pm LR_*$ of one point, with $L$ fixed by the format.
+\item[\textup{(P2)}] \emph{Scalar part.} There are seed expressions $X_S(w_c)$ on $A_S$ with a passive state $P_S$ which realize the recentered split assignment $Y_{S,0}$ in root mean square over the phase of $w_c$: $\bigl(\E_{w_c}d(X_S\otimes P_S,Y_{S,0}\otimes P_S)^{2}\bigr)^{1/2}\le\epsilon+o(1)$.
+\item[\textup{(P3)}] \emph{Products.} For states on disjoint registers $d(X\otimes X',Y\otimes Y')^{2}=d(X,Y)^{2}+d(X',Y')^{2}$. The tensor product of a W disk with a fixed capped state is a W disk, and order bounds are preserved.
+\end{itemize}
+Put $X=X_M\otimes X_S$, $P_{\mathrm{aux}}=P_M\otimes P_S$, $G(\sigma)=G_M(\sigma)\otimes Y_{S,0}\otimes P_S$ and $Y_0=Y_M\otimes Y_{S,0}$. Then $G$ is a W disk between the shifts by $\pm LR_*$ of one point, and the three estimates of \textup{(21.1)} hold along the sequence with $\epsilon_1=\sqrt2\,\epsilon$:
+\begin{gather*}
+\bigl(\E\,d(X\otimes P_{\mathrm{aux}},G(\sigma))^{2}\bigr)^{1/2}\le\sqrt2\,\epsilon+o(1),\\
+\sup_{|\sigma|\le e^{-C'k}}d(G(\sigma),G(0))\le\epsilon+o(1),\qquad
+d(G(0),Y_0\otimes P_{\mathrm{aux}})\le\epsilon+o(1).
+\end{gather*}
+\end{proposition}
+
+\begin{proof}
+$G$ is a W disk with the stated order bounds by (P3). By the product rule in (P3),
+\[
+d(X\otimes P_{\mathrm{aux}},G(\sigma))^{2}=d(X_M\otimes P_M,G_M(\sigma))^{2}+d(X_S\otimes P_S,Y_{S,0}\otimes P_S)^{2}.
+\]
+Taking expectations over the independent phases and using (P1) and (P2) gives the first estimate. For the second and third, the scalar factor of $G$ is constant, so $d(G(\sigma),G(0))=d(G_M(\sigma),G_M(0))$ and $d(G(0),Y_0\otimes P_{\mathrm{aux}})=d(G_M(0),Y_M\otimes P_M)$.
+\end{proof}
+
+The three hypotheses are cited statements. (P2) is the second conclusion of \lab{seeds:tate} of [S], which prepares Tate lines from the Legendre family and the weight-zero variation; these are the scalar blocks $V_a=(\operatorname{Sym}^{2a}H^{1})(a)$ of Section 21.2, and the bound for the finitely many lines follows by the product rule. (P3) is the product rule of the metric and the stability of W interpolation under common factors, as used in the proof of \lab{lem:K3prep} in [M]. (P1) is the conclusion of \lab{lem:K3prep} of [M], parts (3) and (4), for the moving diagram. In [M] the third estimate is stated as a comparison of distances to a reference reading. The form used here holds for the disk constructed in that proof, which is obtained from the realized disk by clipping, with a clipping error counted in the same allowance. That \lab{lem:K3prep} applies to the moving diagram, and that its third estimate takes this form, is Proposition~\ref{prop:moving}.
+
+\begin{proposition}[All markings and all centres at once]\label{prop:markings}
+Assume that for every sequence as in Proposition~\ref{prop:prep} whose centres converge in the subchart, hypotheses \textup{(P1)--(P3)} hold with preparation data depending only on the format and on $\epsilon$. Then for every $\epsilon_1>0$ the preparation data can be chosen independently of $k$ so that
+\[
+\limsup_{k}\ \sup\,\bigl(\E_{\sigma,w_c}e_\gamma^{2}\bigr)^{1/2}\le\epsilon_1,
+\]
+the supremum being over all centres in the compact subchart, all lifts and all markings $\gamma\in\Gamma_e$, and likewise for the other two estimates. In particular \textup{(21.1)} holds in mean square over all markings.
+\end{proposition}
+
+\begin{proof}
+The preparation data of Lemma 21.1, namely the recentering interval, the tree of operations, the fractions and the slot counts, are fixed from the format of the diagram and from $\epsilon_1$, and are the same for every marking (Section 20.4). Every sequence of centres in the compact subchart has a convergent subsequence. Along it, Proposition~\ref{prop:prep} gives the three estimates, whatever the lifts and markings. Lemma~\ref{lem:unif} then bounds the supremum.
+\end{proof}
+
+Two facts make (P1) a statement of the kind that [M] proves, whatever the marking. First, by Lemma 20.1(1) of the manuscript a change of frame at an intermediate vertex cancels, and a change of the initial and final frames multiplies each step matrix by label permutations, $T_{vv'}\mapsto B_{v'}T_{vv'}B_v^{-1}$, so that the doubled transport is conjugated by $\operatorname{diag}(B,B)$. The computation is the one given there: the frames change to $F'_vB_v^{-1}$ and $B_{v'}F_{v'}$, the matrices $B$ are locally constant and act on labels, and the Taylor operations act on the mode index. So the diagram with marking $\gamma$ is the diagram in the integral Betti frame of the subchart together with label permutations. Second, [M] admits such instructions. Its diagrams may prescribe permutations of the label sets in the Puiseux fibers, and it notes that their ``descriptions in Betti bases need have no common small integral lift''. In \lab{lem:K3prep} the temperatures, fractions, numbers of gates and wire factors and the form of the expressions are fixed from the bounds on the diagram, the spreads and centres and the accuracy, and the error terms vanish along any sequence. The error of \lab{lem:K2law} from the choice of cyclic sections is $o(1)$ for a bounded number of cyclic factors (Lemma 20.1(2)). The convergence of the centres is the packet hypothesis of [M], with one embedding in the packet.
+
+\begin{lemma}[Errors in a finite expression]\label{lem:tree}
+Let $\mathcal T$ be a finite rooted tree. Attach to each node $v$ a metric space $(\cX_v,d_v)$ and to each internal node $v$ with children $v_1,\dots,v_m$ a map $\Phi_v:\prod_j\cX_{v_j}\to\cX_v$ such that
+\[
+d_v\bigl(\Phi_v(x),\Phi_v(x')\bigr)\le\sum_{j=1}^{m}d_{v_j}(x_j,x'_j).
+\]
+Given two assignments $(x_\ell)$, $(x'_\ell)$ of values to the leaves, let $x_{\mathrm{root}}$, $x'_{\mathrm{root}}$ be the resulting values at the root. Then
+\[
+d\bigl(x_{\mathrm{root}},x'_{\mathrm{root}}\bigr)\le\sum_{\ell}d_\ell(x_\ell,x'_\ell).
+\]
+If the leaf values depend measurably on a point of a probability space $\Omega$, then
+\[
+\bigl\|d(x_{\mathrm{root}},x'_{\mathrm{root}})\bigr\|_{L^{2}(\Omega)}\le\sum_\ell\bigl\|d_\ell(x_\ell,x'_\ell)\bigr\|_{L^{2}(\Omega)}.
+\]
+\end{lemma}
+
+\begin{proof}
+Induction on the height of the tree gives the pointwise inequality. The second follows from it by Minkowski's inequality.
+\end{proof}
+
+In Lemma 21.1 the node maps are geodesic interpolation, for which $d([X,Y]_\theta,[X',Y']_\theta)\le(1-\theta)d(X,X')+\theta\,d(Y,Y')$ by convexity of the metric; products, for which $d(X\otimes Z,X'\otimes Z')\le d(X,X')+d(Z,Z')$ by separate product isometry; and isometries. The leaves are the \emph{occurrences} of seeds and templates, so a seed used twice is counted twice, also when the two occurrences have the same angles. With $m$ occurrences, an accuracy $\omega/m$ at each leaf gives accuracy $\omega$ at the root. This is the allocation ``from the output towards the inputs'' of that proof, and it needs no bound on $m$ as the accuracy increases, because the tree is fixed before the leaf accuracy is chosen.
+
+\begin{proposition}[The array identity]\label{prop:array}
+Fix $k$, $n$ and the cloud data. Let $u_j=u_0+2\pi j/N$ $(0\le j<N)$, where $N=N_*$ tends to infinity in the cloud limit. Assume the following, for cloud points on a common amplified register with the macroscopic distance $d$.
+\begin{itemize}[leftmargin=3.2em]
+\item[\textup{(A1)}] A continuous family $A(u)$ of cloud points on the circle defines an array $\operatorname{Arr}(A)$ with entries $A(u_j)$, and for two such families $d(\operatorname{Arr}A,\operatorname{Arr}C)^{2}$ is the cloud limit of $\frac1N\sum_jd(A(u_j),C(u_j))^{2}$.
+\item[\textup{(A2)}] If actual small presentations $A_{B,j}$ within the size bounds define, along every choice $j=j(B)$, a point at distance at most $h$ from $A(\lim_Bu_{j(B)})$, then their direct sum defines a point at distance at most $h$ from $\operatorname{Arr}(A)$.
+\item[\textup{(K)}] For each leaf, with gates $V(u)$ and a phase-independent input presentation $E$, the family $u\mapsto V(u)E$ is continuous, and along every choice $j=j(B)$ the points $V(u_{j(B)})E$ converge to $V(\lim_Bu_{j(B)})E$.
+\item[\textup{(I)}] Gates and label permutations act by isometries, on points and blockwise on arrays. The point at a given fraction of a segment is unique and depends continuously on the endpoints.
+\end{itemize}
+Let $X(u)$ be a finite geodesic expression in leaves, whose inputs may be points of the completion, and let $G(u)$ be a continuous family. Let $\operatorname{Arr}^{\mathrm{act}}(X)$ be obtained by applying the block gates $\bigoplus_jV(u_j)$ to the repeated inputs and then the geodesic operations of the expression. Then $\operatorname{Arr}^{\mathrm{act}}(X)=\operatorname{Arr}(X)$ and
+\[
+d\bigl(\operatorname{Arr}^{\mathrm{act}}(X),\operatorname{Arr}(G)\bigr)^{2}=\int_0^{2\pi}d\bigl(X(u),G(u)\bigr)^{2}\,\frac{du}{2\pi}.
+\]
+\end{proposition}
+
+\begin{proof}
+\emph{Leaves.} Let $\Lambda(u)=V(u)E$. Suppose first that $E$ is a presentation within the size bounds. By (K) the presentations $V(u_j)E$ define, along every choice of $j$, the point $\Lambda(\lim u_j)$. So (A2) applies with every $h>0$, and $\bigoplus_jV(u_j)E$ defines $\operatorname{Arr}(\Lambda)$. Now let $E$ be a point of the completion. Take $h>0$ and a presentation $E_h$ with $d(E,E_h)\le h$. Since $d(V(u)E,V(u)E_h)\le h$ for all $u$ by (I), the family $V(u)E$ is a uniform limit of continuous families and is continuous. By (A1) for the constant families $E$ and $E_h$, the repetitions satisfy $d(E^{[N]},E_h^{[N]})=d(E,E_h)\le h$, and by (I) the same holds after applying $\bigoplus_jV(u_j)$. By (A1) and (I), $d(\operatorname{Arr}(VE),\operatorname{Arr}(VE_h))\le h$. With the first case applied to $E_h$, the triangle inequality gives $d\bigl(\bigoplus_jV(u_j)E^{[N]},\operatorname{Arr}(\Lambda)\bigr)\le2h$, and $h$ is arbitrary.
+
+\emph{Geodesic operations.} Let $X_\theta(u)$ be the point at fraction $\theta$ of the segment from $X_0(u)$ to $X_1(u)$, and suppose the claim holds for $X_0$ and $X_1$. The family $X_\theta$ is continuous by (I). By (A1),
+\[
+d(\operatorname{Arr}X_0,\operatorname{Arr}X_\theta)^{2}=\lim\frac1N\sum_j\theta^{2}d(X_0(u_j),X_1(u_j))^{2}=\theta^{2}\,d(\operatorname{Arr}X_0,\operatorname{Arr}X_1)^{2},
+\]
+and likewise $d(\operatorname{Arr}X_\theta,\operatorname{Arr}X_1)=(1-\theta)\,d(\operatorname{Arr}X_0,\operatorname{Arr}X_1)$. By uniqueness in (I), $\operatorname{Arr}(X_\theta)$ is the point at fraction $\theta$ of the segment between the two arrays, which is $\operatorname{Arr}^{\mathrm{act}}(X_\theta)$. Induction on the expression gives $\operatorname{Arr}^{\mathrm{act}}(X)=\operatorname{Arr}(X)$.
+
+\emph{The distance.} By (A1), $d(\operatorname{Arr}X,\operatorname{Arr}G)^{2}$ is the limit of the means of $f(u_j)$, where $f(u)=d(X(u),G(u))^{2}$ is continuous on the circle. The points $u_j$ are equally spaced and $N\to\infty$, so the means converge to $\int f\,du/2\pi$, uniformly in $u_0$.
+\end{proof}
+
+Hypotheses (A1) and (A2) are the two parts of \lab{lem:K4arrays} of [M], which is stated for arrays whose length grows polynomially in $B$; here $N_*$ is of order $\sqrt{\Bcl}$. Hypothesis (K) is the conclusion of \lab{lem:K3continuity}. The unitary Fourier change on the block index acts by an isometry and preserves repetitions ([M], Section K4.2), so the identity holds for the Fourier arrays as well. This is Lemma 21.3 of the manuscript. Its use requires the leaves of the combined expression to be leaves in the sense of \lab{lem:K3continuity}. The leaves of the moving part are those of \lab{lem:K3prep} by Proposition~\ref{prop:moving}, and the leaves of the scalar part are the Tate seed expressions of [S], whose only series variable is the cusp parameter.
+
+\begin{lemma}[From the boundary estimate to (21.4)]\label{lem:chain}
+Let $\Gamma$ be a finite set with uniform weights, $\Theta$ a probability space and $P\ge1$. Let $\cX$ and $\cX_i$ $(0\le i<P)$ be metric spaces with maps $I_i:\cX\to\cX_i$. For $\gamma\in\Gamma$ let $\mathcal A_\gamma(\theta),\mathcal G_\gamma(\theta)\in\cX$ be measurable in $\theta$, and for each $i$ let $G_{0,\gamma}$ and $Y$ be points of $\cX_i$. Assume
+\begin{enumerate}[label=(\roman*),leftmargin=2em]
+\item $\E_{\gamma,\theta}\,d\bigl(\mathcal A_\gamma(\theta),\mathcal G_\gamma(\theta)\bigr)^{2}\le\epsilon_{\mathrm b}^{2}$;
+\item $\frac1P\sum_{i}d\bigl(I_iX,I_iX'\bigr)^{2}\le d(X,X')^{2}$ for all $X,X'\in\cX$;
+\item $\bigl(\E_\theta\frac1P\sum_id(I_i\mathcal G_\gamma(\theta),G_{0,\gamma})^{2}\bigr)^{1/2}\le\epsilon_2+\epsilon_{\mathrm o}$ for every $\gamma$;
+\item $d(G_{0,\gamma},Y)\le\epsilon_{\mathrm c}$ in every $\cX_i$, for every $\gamma$.
+\end{enumerate}
+Then
+\[
+\Bigl(\E_{\gamma,\theta}\ \frac1P\sum_{i}d\bigl(I_i\mathcal A_\gamma(\theta),Y\bigr)^{2}\Bigr)^{1/2}\le\epsilon_{\mathrm b}+\epsilon_2+\epsilon_{\mathrm o}+\epsilon_{\mathrm c}.
+\]
+\end{lemma}
+
+\begin{proof}
+By the triangle inequality, $d(I_i\mathcal A_\gamma,Y)\le d(I_i\mathcal A_\gamma,I_i\mathcal G_\gamma)+d(I_i\mathcal G_\gamma,G_{0,\gamma})+d(G_{0,\gamma},Y)$. Take $L^{2}$ norms over $\Gamma\times\Theta\times\{0,\dots,P-1\}$ and use Minkowski's inequality. The first term is at most $\epsilon_{\mathrm b}$ by (ii) and then (i). The other two are bounded by (iii) and (iv).
+\end{proof}
+
+In the manuscript, $\mathcal A_\gamma$ is the Fourier array of the prepared point tensored with $P_{\mathrm{aux}}$, $\mathcal G_\gamma$ is the array of the clipped disk $G$, $G_{0,\gamma}$ is the repetition $G(0)^{[m]}$ and $Y=Y_0\otimes O_{\mathrm{extra}}$. Hypothesis (i) is the first line of (21.1) combined with Proposition~\ref{prop:array}. Hypothesis (ii) is the contraction of \lab{lem:K4windows} of [M] at infinity, and (21.2) of the manuscript at both places. Hypothesis (iii) is \lab{prop:K4innovation} of [M]. That proposition takes a W disk $G$ on $|s|\le e^{-4S/5}$ with $D[-LR]\le G(s)\le D[LR]$ for one point $D$, and bounds the root mean square over the windows of $d(I_p(A_1),G(0)^{[m]})$ by
+\[
+\Bigl(\int_0^{2\pi}d\bigl(G(e^{-C'k+it}),G(0)\bigr)^{2}\,\frac{dt}{2\pi}\Bigr)^{1/2}+\epsilon
+\]
+for $H$ large, $\vartheta$ small and then $k$ large, uniformly in the disk, the initial phase and $n$. The order bounds come from the clipping of Section 21.2, and the integral is bounded by the second line of (21.1). Hypothesis (iv) is the third line of (21.1). With $\epsilon_{\mathrm b}=\epsilon_{\mathrm o}=\epsilon_{\mathrm c}=\epsilon_1+o(1)$ the conclusion is (21.4).
+
+\begin{proposition}[Uniform complex comparison]\label{prop:A1}
+Fix a calculation $e$. For a starting angle $\omega$, a marking $\gamma$ and private phases $w$ let $X_{\gamma,i}=D_eJ_eW_{e,\gamma,i}$ be the transported window points of \textup{(19.1)}, and let $Y=Y_M\otimes Y_S$ be the realized centre with its passive factors. Let $\mathcal R_k$ be the family of pairs of references $(r,r_{\mathrm{fin}})$ of Appendix A, and $d^{0}_e(r)$ the ideal distance. Assume:
+\begin{itemize}[leftmargin=3.2em]
+\item[\textup{(U1)}] $\sup_{\omega,\gamma}\bigl\|\bigl(\frac1P\sum_id(X_{\gamma,i},Y)^{2}\bigr)^{1/2}\bigr\|_{L^{2}(w)}\le\epsilon'+o(1)$.
+\item[\textup{(U2)}] At fixed $k$, $\mathcal R_k$ is a finite union of families $t\mapsto(r(t),r_{\mathrm{fin}}(t))$ parametrized by compact boxes of temperatures, with $d(r(t),r(t'))\le L_0|t-t'|$ and $d(r_{\mathrm{fin}}(t),r_{\mathrm{fin}}(t'))\le L_0|t-t'|$ for a constant $L_0$ independent of $k$.
+\item[\textup{(U3)}] For every $\delta>0$, every finite subset $\mathcal N\subset\mathcal R_k$ and every sufficiently large dyadic $n$, $|d(Y,r_{\mathrm{fin}})-d^{0}_e(r)|\le\delta+o(1)$ for all $(r,r_{\mathrm{fin}})\in\mathcal N$, with $o(1)$ independent of $\mathcal N$.
+\item[\textup{(U4)}] For an array $A$, a common point $D$ on the window register and $0\le p<P$, $d(I_p(A),D)^{2}\le\max\bigl\{\frac{P}{P-p},\frac{P}{p+1}\bigr\}\frac1P\sum_qd(I_q(A),D)^{2}$.
+\end{itemize}
+Then for every $\delta>0$
+\[
+\sup_{\omega,\gamma}\Bigl\|\Bigl(\frac1P\sum_{i=0}^{P-1}\ \sup_{(r,r_{\mathrm{fin}})\in\mathcal R_k}\bigl|d(X_{\gamma,i},r_{\mathrm{fin}})-d^{0}_e(r)\bigr|^{2}\Bigr)^{1/2}\Bigr\|_{L^{2}(w)}\le\epsilon'+\delta+o(1),
+\]
+which is \textup{(A.1)}. For $0<\kappa\le1/2$ the same holds with the root mean square over $i$ replaced by the maximum over the windows with $i+1\ge\kappa P$ and $P-i\ge\kappa P$, and with right side $\kappa^{-1/2}\epsilon'+\delta+o(1)$.
+\end{proposition}
+
+\begin{proof}
+\emph{The centre.} Fix $k$ and $\mu>0$. By (U2) there is a finite $\mathcal N\subset\mathcal R_k$ such that every $(r,r_{\mathrm{fin}})\in\mathcal R_k$ has a pair $(r',r'_{\mathrm{fin}})\in\mathcal N$ with $d(r,r')\le\mu$ and $d(r_{\mathrm{fin}},r'_{\mathrm{fin}})\le\mu$. The ideal distance $d^{0}_e(r)$ is a distance to $r$, hence $1$-Lipschitz in $r$, and $d(Y,r_{\mathrm{fin}})$ is $1$-Lipschitz in $r_{\mathrm{fin}}$. So by (U3)
+\[
+\sup_{\mathcal R_k}\bigl|d(Y,r_{\mathrm{fin}})-d^{0}_e(r)\bigr|\le\delta+2\mu+o(1),
+\]
+which is (A.2) of the manuscript. Take $\mu=\delta$ and rename.
+
+\emph{The windows.} For every $\gamma,i,\omega,w$ and every $(r,r_{\mathrm{fin}})$,
+\[
+\bigl|d(X_{\gamma,i},r_{\mathrm{fin}})-d^{0}_e(r)\bigr|\le d(X_{\gamma,i},Y)+\bigl|d(Y,r_{\mathrm{fin}})-d^{0}_e(r)\bigr|.
+\]
+The first term does not depend on the reference. Take the supremum over $\mathcal R_k$, then the root mean square over $i$ and the $L^{2}(w)$ norm, and use Minkowski's inequality, (U1) and the bound for the centre.
+
+\emph{The central windows.} The transports $D_eJ_e$ are isometries and act in the same way on every window, so $d(X_{\gamma,i},Y)$ is the distance from the $i$-th window of the array to the corresponding common point. By (U4), for $i+1\ge\kappa P$ and $P-i\ge\kappa P$,
+\[
+d(X_{\gamma,i},Y)^{2}\le\frac1\kappa\cdot\frac1P\sum_qd(X_{\gamma,q},Y)^{2}.
+\]
+Proceed as before.
+\end{proof}
+
+The hypotheses are met as follows. (U1): for each $\omega$ and $\gamma$, Lemma~\ref{lem:chain} with $\Gamma=\{\gamma\}$ and $\Theta$ the space of private phases gives the bound for the windows before transport, with $\epsilon_{\mathrm b}$ supplied by Proposition~\ref{prop:array}, whose right side does not depend on the starting angle, and by Proposition~\ref{prop:markings}, which is uniform in $\gamma$. The recovery of the centre in [M] is uniform in the initial phase. Proposition~\ref{prop:B1}(a) then adds $\epsilon_3$ for the transports. So $\epsilon'=3\epsilon_1+\epsilon_2+\epsilon_3$. (U2): the references are products of templates on the label pieces of a flag of length at most $b$, with the temperature of the $j$-th piece changed by $jt$. The squared distance between two of them is the sum over the pieces of the normalized digit count times the squared difference of temperatures (Section 21.1 of the manuscript), and the normalized digit counts have bounded sum because the active group has $O(\log k)$ digits. The flags are finitely many at fixed $k$. (U3): at fixed $k$ a finite list of distances between prescribed expressions is realized to any tolerance at every sufficiently large dyadic $n$ ([M], Section K3.4). Recentering is isometric on the caps in use, and the change of subtraction law costs $o(1)$ by \lab{lem:K2law}, uniformly for a bounded number of generators. (U4) is the last assertion of \lab{lem:K4windows} of [M].
+
+\begin{lemma}[The regime]\label{lem:regime}
+Let $s\in\RD$ and let the other constants be as in \S\ref{ss:conv}.
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item Let $N_*$ and $m_*$ be the least powers of two that are at least $HR_*/(\lambda S)$ and $\vartheta R_*/(\lambda k)$, and $P=N_*/m_*$. Then $P$ is a power of two and $\frac{H}{2\vartheta}k^{1-s}<P<\frac{2H}{\vartheta}k^{1-s}$. So $P$ is an even integer for large $k$, $P\to\infty$, and $P=O(k^{\delta})$.
+\item $k^{1+\alpha}/S^{2}\to0$, and there is $\beta_-$ with $\max\bigl(7/10,(1+\alpha)/2\bigr)<\beta_-<1-\delta$.
+\item $k^{a}=o(S)$ and $S=o(k)$.
+\item The condition $1+h_b+\log k\le k^{\alpha}\delta_{\mathrm M}$ of \textup{[M]} \lab{thm:specialization} holds with $\delta_{\mathrm M}=\rho$, by \textup{(11.1)}.
+\item Each of the bounds \textup{(23.1)}, \textup{(23.2)}, \textup{(23.3)} is at most $k^{-\am/2+\delta+o(1)}$, the bound of Lemma 22.4 is at most $k^{-2\lambda_0+\delta+o(1)}$, and
+\[
+P^{2}\bigl(k^{-\am/2+\delta+o(1)}+k^{-2\lambda_0+\delta+o(1)}\bigr)\longrightarrow0.
+\]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Write $x=HR_*/(\lambda S)$ and $y=\vartheta R_*/(\lambda k)$. Then $x\le N_*<2x$ and $y\le m_*<2y$, so $x/(2y)<P<2x/y$, and $x/y=(H/\vartheta)k^{1-s}$. A ratio of two powers of two that exceeds one is an even integer. Finally $1-s\le\delta$.
+
+(b) This is (R5), with $1-\delta\le s$.
+
+(c) This is (R1) and (R6).
+
+(d) Display (11.1) of the manuscript reads $1+\mathrm{ht}(b)+\log k\le\rho k^{\alpha}$.
+
+(e) In (23.1) the exponent is $\alpha-1+11\ap=-389\ap$. In (23.2) the exponents are $9\ap-1$, $-\am$ and $1-\am/2-s\le\delta-\am/2$. In (23.3) they are $a-s+6\ap\le7\ap-1+\delta$ and $a-1$. All are at most $\delta-\am/2$. The bound of Lemma 22.4 is $k^{-s}+k^{1-s-2\lambda_0+o(1)}\le k^{\delta-2\lambda_0+o(1)}$. By (a), $P^{2}=O(k^{2\delta})$, so the product is $O(k^{3\delta-\am/2+o(1)}+k^{3\delta-2\lambda_0+o(1)})$, which tends to zero by (R9).
+\end{proof}
+
+\begin{lemma}[Direction of the comparison]\label{lem:signed}
+Let $u^{+}_{a,p},u^{-}_{a,p},u^{+}_{a,\infty},u^{-}_{a,\infty},u^{-}_{b,p},u^{-}_{b,\infty},E^{+}$ be real numbers with $u^{-}_{a,p}=u^{-}_{b,p}$. Then
+\[
+\bigl(u^{+}_{a,p}-u^{-}_{a,p}\bigr)-\bigl(u^{+}_{a,\infty}-u^{-}_{a,\infty}\bigr)\le\bigl(u^{+}_{a,p}-E^{+}\bigr)_{+}+\bigl|u^{+}_{a,\infty}-E^{+}\bigr|+\bigl(u^{-}_{a,\infty}-u^{-}_{b,\infty}\bigr)_{+}+\bigl|u^{-}_{b,\infty}-u^{-}_{b,p}\bigr|.
+\]
+\end{lemma}
+
+\begin{proof}
+The left side equals $(u^{+}_{a,p}-E^{+})-(u^{+}_{a,\infty}-E^{+})+(u^{-}_{a,\infty}-u^{-}_{b,\infty})+(u^{-}_{b,\infty}-u^{-}_{b,p})$, because $u^{-}_{b,p}=u^{-}_{a,p}$. Bound each of the four terms by the corresponding term on the right.
+\end{proof}
+
+This is the inequality of Section 23.5. Its four terms are controlled by (23.3), (23.2), Lemma 22.4 and (23.1). The first term is the only one that needs an upper bound at $p$ with no matching lower bound, which is why part (1) of Statement~\ref{st:191} is an inequality and part (2) is two-sided.
+
+\begin{lemma}[From mean increments to root mean square distances]\label{lem:increments}
+Let $F_1,F_2:[0,\infty)\to[0,\infty)$ be nonincreasing and $1$-Lipschitz, and put $D_j^{2}=2\int_0^{\infty}F_j$. Let $M>0$ and $0<\epsilon\le1$ with $\int_M^{\infty}F_j\le\epsilon$ for $j=1,2$. Let $0=q_0<q_1<\dots<q_m\le M$ with all gaps $q_{i+1}-q_i$ and $M-q_m$ at most $\mu$. Suppose $F_1(q_i)\le F_2(q_i)+\eta$ for all $i$, where $\eta,\mu\le\epsilon/(1+M)$. Then
+\[
+D_1^{2}\le D_2^{2}+6\epsilon\qquad\text{and}\qquad D_1\le D_2+\sqrt{6\epsilon}.
+\]
+If also $F_2(q_i)\le F_1(q_i)+\eta$ for all $i$, then $|D_1-D_2|\le\sqrt{6\epsilon}$.
+\end{lemma}
+
+\begin{proof}
+Let $q\in[0,M]$ and let $q_i\le q$ be the nearest mesh point below, so $q-q_i\le\mu$. Then $F_1(q)\le F_1(q_i)\le F_2(q_i)+\eta\le F_2(q)+\mu+\eta$. Integrating, $\int_0^{M}F_1\le\int_0^{M}F_2+M(\eta+\mu)\le\int_0^{M}F_2+2\epsilon$. Adding the tail of $F_1$ gives $D_1^{2}\le D_2^{2}+4\epsilon+2\epsilon$. Finally $x^{2}\le y^{2}+z$ with $x,y,z\ge0$ implies $x\le y+\sqrt z$.
+\end{proof}
+
+The lemma applies because the squared distance of Section 22 is $d(X,Y)^{2}=2\int_0^{\infty}(F_{XY}+F_{YX})\,dq$ with $F_{XY}(q)=\E(\xi_{XY}-q)_{+}$, which is nonincreasing and $1$-Lipschitz in $q$. By Tonelli's theorem the mean of $d^{2}$ over a finite weighted family is the same integral of the mean increments, which are again nonincreasing and $1$-Lipschitz. Each increment is a difference of two normalized volumes, the quantity that the row comparison controls. This is why the averages of Theorem 19.1 are root mean squares: a first-moment estimate for volumes is a second-moment estimate for distances. The tails are those of Lemma 22.1.
+
+\begin{lemma}[Integrality at an odd prime]\label{lem:integral}
+Let $p$ be an odd prime and $N$ a power of two.
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item For a primitive $N$-th root of unity $\zeta$ and an element $g$ of order dividing $N$ in a group, the projectors $N^{-1}\sum_{i=0}^{N-1}\zeta^{-ji}g^{i}$ have $p$-integral coefficients.
+\item For $x\in\Z_p$, in particular for $x=d/N$ with $d\in\Z$, the binomial coefficients $\binom{x}{n}$ lie in $\Z_p$.
+\item For $(a,b)=(2,1)$ and for $(a,b)=(1,2)$, the reexpansion entries $\binom{j}{i}\bigl(\frac{b-a}{a}\bigr)^{j-i}\bigl(\frac{b}{a}\bigr)^{i}$, $0\le i\le j$, are $p$-integral.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) $N$ is a unit at $p$. (b) The polynomial $x\mapsto\binom{x}{n}$ is continuous on $\Z_p$ and takes integer values on the dense subset of nonnegative integers; and $d/N\in\Z_p$ because $N$ is a unit. (c) For $(2,1)$ the entry is $\pm\binom{j}{i}2^{-j}$, and for $(1,2)$ it is $\binom{j}{i}2^{i}$.
+\end{proof}
+
+These are the three integrality claims in the proof of Lemma 21.5. Together with $|m(a)|_p<1$ for the extra monomials, which holds because they have positive ramp degree while $c$, the digit base and the endpoints $1$, $2$ are units, they give $p$-integral Taylor coefficients for the frame and its inverse over the group algebra.
+
+\begin{lemma}[From the hub to the cloud]\label{lem:hub}
+Let $\cO$ be a commutative ring, $X$ and $Z$ finite sets, and $\pi_i:X\to Q_i$ $(1\le i\le b)$ maps to finite sets. In
+\[
+\cO^{X\times Z}\otimes\cO^{X\times Z}\otimes\cO^{X}\otimes\bigotimes_{i=1}^{b}\cO^{Q_i}
+\]
+(the hub leg, the zero leg, the leg at $M$ and the $b$ taps) consider
+\[
+T=\sum_{x\in X,\ z\in Z}e_{(x,z)}\otimes e_{(x,z)}\otimes e_{x}\otimes\bigotimes_{i=1}^{b}e_{\pi_i(x)}.
+\]
+Let $g$ be a permutation of $X$ and $g_i$ permutations of $Q_i$ with $\pi_i\circ g=g_i\circ\pi_i$. Let $P_g$, $P_{g_i}$ be the permutation matrices, $P_ge_x=e_{gx}$, and let $B$ be a $Z\times Z$ matrix over $\cO$. Then
+\[
+\bigl((P_g\otimes B)\otimes1\otimes1\otimes1\bigr)\,T=\Bigl(1\otimes(P_g^{-1}\otimes B^{\mathsf t})\otimes P_g^{-1}\otimes\bigotimes_{i=1}^{b}P_{g_i}^{-1}\Bigr)\,T.
+\]
+\end{lemma}
+
+\begin{proof}
+The left side is $\sum_{x,z,z'}B_{z'z}\,e_{(gx,z')}\otimes e_{(x,z)}\otimes e_x\otimes\bigotimes_ie_{\pi_i(x)}$. The right side is
+\[
+\sum_{y,w}e_{(y,w)}\otimes\sum_{z}(B^{\mathsf t})_{zw}\,e_{(g^{-1}y,z)}\otimes e_{g^{-1}y}\otimes\bigotimes_ie_{g_i^{-1}\pi_i(y)}.
+\]
+Put $y=gx$ and $w=z'$. Then $(B^{\mathsf t})_{zz'}=B_{z'z}$ and $g_i^{-1}\pi_i(gx)=\pi_i(x)$, so the two sums agree term by term.
+\end{proof}
+
+\begin{proposition}[A sum of permutations at $p$]\label{prop:perm}
+Work at the place $p$ with $k$ and $n$ fixed. Let $r$ be a reading of a flag with positive increments, with successive partitions $\pi_i:X\to Q_i$, and let $Z$ be a mode register at the origin with $\log\#Z=O(\Bcl)$. Let $A$ be a gate such that $A$ and $A^{-1}$ are both of the form $\sum_{g\in\Gamma}P_g\otimes B_g$, where each $P_g$ is a permutation of $X$ inducing a permutation of every $Q_i$, each $B_g$ is $p$-integral, and $\#\Gamma$ is at most a power of $\Bcl$. Assume the following statements of \textup{[S]}.
+\begin{itemize}[leftmargin=3.2em]
+\item[\textup{(T1)}] The points of a template are independent of intermediate taps; so, up to a volume shift, $r$ has the generator $T$ of Lemma~\ref{lem:hub}, with taps at $M$ and at the temperatures $M+iu$ (\lab{prop:cloud-templates}, first conclusion).
+\item[\textup{(T2)}] For a sum of polynomially many integral tensor restrictions on the cloud the value increases by at most $O(\lambda\log\Bcl)$.
+\item[\textup{(T3)}] Adjoining a summand to a join does not decrease log volume.
+\item[\textup{(T4)}] $F_{XY}(q)=\E(\xi_{XY}-q)_+$, $\ \xi_{YX}=-\xi_{XY}$ in law, and $d_{\mathrm{raw}}(X,Y)^{2}=\E\,\xi_{XY}^{2}$ (\lab{prop:cloud-metric}); gates act by isometries preserving these laws.
+\end{itemize}
+Then $d_p(Ar,r)=0$ in the cloud limit.
+\end{proposition}
+
+\begin{proof}
+By (T1) and Lemma~\ref{lem:hub}, $AT=\sum_{g}C_gT$, where each $C_g$ acts on the cloud legs only and is $p$-integral. So a generator of the join $r\vee Ar$ is obtained from $T$ as a sum of $1+\#\Gamma$ integral restrictions on the cloud. By (T2), $v(r\vee Ar)\le v(r)+O(\lambda\log\Bcl)$, and $\lambda\log\Bcl\to0$ since $\lambda=(n\Bcl)^{-1/2}$. By (T3), $v(r\vee Ar)\ge v(r)$. Hence $F_{r,Ar}(0)=0$. The same argument for $A^{-1}$ gives $F_{r,A^{-1}r}(0)=0$, and applying the isometry $A$ gives $F_{Ar,r}(0)=0$. Let $\xi=\xi_{r,Ar}$. By (T4), $\E\,\xi_+=0$ and $\E(-\xi)_+=0$, so $\xi=0$ almost surely and $d_{\mathrm{raw}}(r,Ar)^{2}=\E\,\xi^{2}=0$.
+\end{proof}
+
+This is Lemma 21.4 of the manuscript. (T2) and (T3) are stated in [S] in its discussion of equations and log volume increments.
+
+\begin{proposition}[The scalar gates]\label{prop:B1}
+Let $x_0,x_1,\dots,x_l$ be the successive centres of the Taylor steps of $J_e$ followed by $D_e$, starting from the identity, and let $T_i=T_{x_{i-1}x_i}$ be the step gates of \textup{[S]}, built from the frames of \lab{lem:frames-equivariance} for the monomials of the step.
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item \emph{The complex place.} Let $Y_i$ be the recentered geometric state at $x_i$, so that $Y_0=Y_{S,0}$ and $Y_l=Y_S$. Assume that for each step and every $\delta'>0$ the calibration holds: $d(T_iY_{i-1},Y_i)\le\delta'+o(1)$ in the cloud limit, for every sufficiently large dyadic $n$ at each large $k$, simultaneously for the $l$ steps. Then for every $\delta>0$
+\[
+d\bigl(D_eJ_eY_{S,0},Y_S\bigr)\le\delta+o(1).
+\]
+\item \emph{The finite place.} Let $T'_i$ be the step gates formed with the same frames, mode counts and endpoints but with the coordinate roots at $x_i$ changed by $\zeta^{v_{x_i}}$ and the generator changed to $\zeta^{\chi}$, and put $C_x=S_\chi^{-1}T_{v_x}$. Assume $T'_i=C_{x_i}T_iC_{x_{i-1}}^{-1}$ for each $i$. Then
+\[
+T'_l\cdots T'_1=C_{x_l}\,(T_l\cdots T_1)\,C_{x_0}^{-1}.
+\]
+If the two calculations use the same roots and generator at $x_0$, then $J_a=CJ_b$ with $C=C_{x_l}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) Take $\delta'=\delta/l$. The gates are isometries, so
+\[
+d(T_l\cdots T_1Y_0,Y_l)\le\sum_{i=1}^{l}d\bigl(T_l\cdots T_{i+1}T_iY_{i-1},\,T_l\cdots T_{i+1}Y_i\bigr)=\sum_{i=1}^{l}d(T_iY_{i-1},Y_i)\le\delta+o(1).
+\]
+(b) The intermediate factors cancel: $C_{x_i}^{-1}C_{x_i}=1$ between consecutive steps. At $x_0$ with common roots and generator, $C_{x_0}=1$.
+\end{proof}
+
+The hypotheses are cited statements. The identity in (b) is the second formula of \lab{eq:frames-change} in [S], proved there for frames built from translations and shears $G_{m,b}$ of any finite list of monomials; when the stationary markings at the two ends differ one first uses a common one, as explained there. The proof of Proposition B.1 in the manuscript reproduces that computation. At the receiving place the common and arc calculations have the same coordinates on the shared steps, so their gates differ only by the markings.
+
+The calibration in (a) is \lab{prop:energy-transport} of [S], which asserts it under the frame conditions and the assumptions of \lab{lem:energy-holes}, simultaneously for any fixed finite list of transports. The frame conditions hold for the frames of \lab{lem:frames-equivariance}. The assumptions of the energy lemma, read from its statement and the paragraph before it, are these five, each with the place where it is met for the steps of the manuscript.
+\begin{itemize}[leftmargin=3.2em]
+\item[\textup{(E1)}] The number of summands, the absolute values of the integral exponents and the coefficients are bounded by fixed powers of $k$. This is Corollary~\ref{cor:rows}(d).
+\item[\textup{(E2)}] Every monomial has modulus at most $1/2$ on the holes of radius $e^{-k^{4}}$ about the two endpoints. For the ramp step this is Corollary~\ref{cor:rows}(c), since on a disc of half its modulus about an endpoint a monomial of ramp degree $l$ grows by at most $(3/2)^{l}$. For the two steps in $w_0$ the monomials have bounded positive degree in $w_0$ and the bound holds on discs of fixed radius about $2$, $1+\theta-t$ and $1$ (Section 18.4).
+\item[\textup{(E3)}] The logarithms of the endpoint coordinates are $O(k^{2})$. This is Section 23.3; the logarithm of $c$ is $o(k)$.
+\item[\textup{(E4)}] The endpoints are separated by at least $10e^{-k^{4}}$. See Table~\ref{tab:later}; pure logarithm steps with close endpoints pass through a separated intermediate point, and the intermediate jet maps cancel exactly because $T_{bc}T_{ab}=T_{ac}$.
+\item[\textup{(E5)}] The marker shift $E$ is chosen after the powers in \textup{(E1)}. This is Lemma 18.2 and Section 23.1, step 4.
+\end{itemize}
+At the two junctions $w_0=2$ and $w_0=1+\theta-t$ columns are added. The added multipliers vanish there to order at least $R$ in the ambient jet (Lemma 18.1 and the identities after (18.3)), so the states with and without the new columns agree up to the errors of Section 18, which are counted in the $o(1)$. At the deep starting value the lifted columns are replaced by the split ones with an error $O(k^{C}\exp(-C_{\mathrm{deep}}k/2))$, as in the proof of \lab{prop:frames-extension} of [S], because every argument there has modulus at most $\exp(-lC_{\mathrm{deep}}k/2)$.
+
+\subsection{Status of the five steps}\label{ss:remain}
+Step 1 is Propositions~\ref{prop:family}, \ref{prop:disks}, \ref{prop:moving}, \ref{prop:prep} and~\ref{prop:markings}. Step 2 is Proposition~\ref{prop:array}, Lemma~\ref{lem:chain} and Proposition~\ref{prop:A1}. Step 3 is Proposition~\ref{prop:B1}. In Step 4 the cited row proposition applies by Proposition~\ref{prop:rows}, and Lemmas~\ref{lem:signed}, \ref{lem:increments} and~\ref{lem:regime}(e) carry the estimates of the rows to the distances; the rows themselves are those of Section 22, derived in Propositions~\ref{prop:L221}--\ref{prop:L224}, and their estimates are those of Section 23.4, derived in Propositions~\ref{prop:L231} and~\ref{prop:234}. In Step 5 the identity $J_a=CJ_b$ is Proposition~\ref{prop:B1}(b), Lemma 21.4 is Proposition~\ref{prop:perm}, and Lemma 21.5 is Lemma~\ref{lem:integral} for the integrality with Proposition~\ref{prop:partitions} for the partitions.
+
+So each place where the manuscript argues by naming a result of [S], [M] or [A] is now derived from the statement of that result. The lemmas of the manuscript used in the five steps are rechecked in \S\ref{s:recheck} or derived in \S\ref{s:rest}. What this does not do is verify the cited results themselves (\S\ref{s:scope}). For the formalization the points most in need of care are Proposition~\ref{prop:family}, whose proof follows a proof of [M] step by step; the base point (Remark~\ref{rem:beyond}); and the form of \lab{digit:finite} described in Remark~\ref{rem:H}.
+
+\section{Supplement 4: lemmas of the manuscript rechecked}\label{s:recheck}
+
+The lemmas below have proofs written out in the manuscript. They were rechecked for this addendum, and the points that needed a computation are recorded so that a reader can repeat them. Nothing in them had to be changed.
+
+\subsection{The order of choices in Theorem 19.1}\label{ss:order}
+Section 23.8 of the manuscript fixes the order as follows, and Statement~\ref{st:191} is written to match it.
+\begin{enumerate}[leftmargin=2em]
+\item The reading time $t$, the bound $l=2(s_0+3)t$, the list of tests with the five readings, and the tolerance $\tau_0$.
+\item The intermediate allowances; the interval and expressions of Lemma 21.1; the clipping widths, meshes and thresholds; the window constants $H$ and $\vartheta$. These are countably many prescriptions, exhausted slowly along $k$.
+\item At each $k$: the closed point of Section 12.2 and the coefficient field, before any sampling.
+\item The joint law: the index $\varpi$ uniform, an embedding at infinity, an embedding at $p$ conditional on the event of (12.3), all conditioned on the working event; the parameters at replica number $n=2^{j}$ by dilation; the angles at infinity split into the nonprivate ones and the private ones.
+\item The selection lemma (Lemma 23.2) at this $k$: the expected measure of the set of private phases where a test fails tends to zero uniformly in $j$ after the cloud limit, by first-moment estimates and Markov's inequality, with one factor $P_0$ and no union over windows or markings. This fixes $\varpi$, the embeddings, an ultrafilter and the thermal data, and leaves infinitely many successful replica indices.
+\item The geometric choices: grids, generic exponents, amplitudes, the nonprivate angles, the finite meshes and joint tests; then one successful replica index above all realization thresholds.
+\item One private phase in the open set of measure more than $1/2$ where the geometric errors are below their allowances, satisfying the arithmetic tests on a set of cloud indices in the ultrafilter.
+\item At $p$: the units of Corollary 23.5 at each good cloud index, the arc parameter $t_*$ and the errors giving the exact identifications.
+\end{enumerate}
+So the replica number is one successful index, not every large one, and the operands are evaluated at one private phase.
+
+\subsection{Lemma 23.3 (total deficit on disks)}
+Three steps carry the proof, and each checks.
+
+\emph{Integral recovery.} Let $m_z\ge0$ be integers with $\sum_zm_z>dL^{b-1}$. The map from polynomials of degree at most $d$ to their Taylor coefficients of orders less than $m_z$ at the grid points has an integral matrix, because the grid points are units. Its reduction is the same map over the residue field, where the grid has distinct residues on each axis. A nonzero polynomial of degree at most $d$ in the kernel of the reduction would vanish to order at least $m_z$ at each $z$, against the multiplicity bound $\sum_z\operatorname{mult}_z\le dL^{b-1}$. So the reduction is injective, some maximal minor is a unit, and the coefficients are integral combinations of the Taylor coefficients.
+
+\emph{Taylor coefficients on a small torus.} Let $G=F^{\otimes l}$, of degree at most $d=lD$, and let $|\rho|=\rho_z$. The coefficients of $y\mapsto G(z+\rho y)$ are $c_I\rho^{|I|}$, and they are recovered from the values at $(d+1)^{b}$ points with $|y_j|=1$ by an integral inverse Vandermonde matrix. By additivity and the sum inequality, $P(c_I)\le lM_z+\theta|I|\log(1/\rho_z)+b\kappa\log(d+1)$.
+
+\emph{The contradiction.} If (23.5) fails, take $m_z=\lfloor l(M-M_z-\epsilon)_+/(\theta\log(1/\rho_z))\rfloor$. Then $\sum_zm_z>dL^{b-1}$ for large $l$, and for $|I|<m_z$ the bound above is at most $l(M-\epsilon)+b\kappa\log(d+1)$. By integral recovery every value of $G$ on the unit torus is an integral combination of at most $(d+1)^{b}$ such coefficients, so $lM\le l(M-\epsilon)+2b\kappa\log(lD+1)$, which is false for large $l$.
+
+\subsection{Lemma 23.4 (uniform grid estimate) and Corollary 23.5}
+The constants in the proof are consistent.
+\begin{itemize}[leftmargin=2em]
+\item With $a=\log(1/\rho)\ge K(A+\log2L)$ and $K=6+4C$, the matrix $T(x)R$ differs from the identity by norm at most $e^{2A-a}<1$ on the polydisc of radius $\rho$ about a grid point, so $T(x)$ has a right inverse of norm at most $e^{A}$ there and $|L_h(T(x))|\le(C+1)\theta A$.
+\item In (23.8) the cost of the tag is at most $W\log\bigl(1+m^{2}e^{(2A-a)\theta/W}\bigr)$. Since $W\le C\theta$ and $2A-a<0$, the exponent is at most $(2A-a)/C\le-4A-4\log(2L)$, and $m^{2}\le e^{2A}$, so the cost is at most $C\theta L^{-4}$, which is stronger than the stated $C\theta L^{-2}$.
+\item With $D_l=\lceil(5+2C)Al/c\rceil$ the tail has value at most $Wl\log m+\theta(lA-cD_l)\le-(C+4)\theta Al$ per the hub subtraction, strictly below the lower bound $-(C+1)\theta Al$ at the grid points, so the truncation changes the suprema by $o(1)$.
+\item After multiplication by $(x_1\cdots x_b)^{D_l}$ the degree is at most $(b+1)D_l$. Lemma 23.3 then gives a mean loss at most $(b+1)(5+2C)(A/c)\,\theta a/L$ from the torus to the small tori, and with (23.8) this is (23.7).
+\item The right side of (23.7) does not depend on $h$, and $L_h$ is nonincreasing in $h$, which gives the statement at $h=\infty$.
+\end{itemize}
+In Corollary 23.5 the choice of one grid point works because the deficits are nonnegative: their mean over the grid, summed over the finite list and over the right endpoints of a partition of $[0,\infty]$ on which each supremum varies by at most $\epsilon/2$, tends to zero as $L\to\infty$, so some grid point has total deficit at most $\epsilon/2$; monotonicity in $h$ then gives the bound $\epsilon$ on each interval. In the application, $\theta=k^{a}/\sqrt{n\Bcl}$, $A=O_{k,n}(\Bcl)$ and $L=\Bcl^{4}$ give a mean error $O_{k,n}(\Bcl^{-5/2})$, as stated.
+
+\subsection{Proposition C.3 (heights for all markings)}
+\begin{itemize}[leftmargin=2em]
+\item At a finite place the normalized equations are solved by contraction on a polydisc of radius $a<M_v^{-4}$: the terms in the parameters are at most $M_va$, and on unknowns of norm at most $M_va$ the nonlinear remainder has Lipschitz constant at most $M_v^{2}a<1$. So the loss in logarithmic radius is at most $4\log M_v$, and $\sum_vn_v\log M_v\ll1+h(q)$.
+\item Above the bottom level Theorem C.2 costs $e_0b\log|4|_v^{-1}$ at a finite place, with $b=O(1+\log k)$ digits. This is zero at odd places, and $\sum_{v\nmid\infty}n_v\log|4|_v^{-1}=\log4$ by the product formula. Hence $\sum_vn_vA_v\ll1+h(q)+\log k$.
+\item For Taylor coefficients of order $i$ in $z$ the multiplier is $\binom ji$ with $j\in e^{-1}\Z$. It is integral at places not dividing $e$. At a place over a prime $\ell\mid e$ its logarithmic norm is at most $i\log|e|_v^{-1}+i\log\ell/(\ell-1)$, and the weighted sum over the finite places is at most $i\log e+i\sum_{\ell\mid e}\log\ell\le2i\log e$. With $\log e=O(1+\log k)$ and $\max(0,j)\le\max(0,j-i)+D$ this gives the stated increase $O(D(1+h(q)+\log k))$ of the offsets.
+\end{itemize}
+
+\subsection{Shorter checks}
+\begin{itemize}[leftmargin=2em]
+\item \emph{Lemma 13.2.} A series whose coefficient in degree $i$ has $\ell$-adic valuation at least $-\lfloor\log_\ell\max(1,i)\rfloor$, as a logarithm does, gives products of at most $D_v$ factors with valuation at least $-D_v\lfloor\log_\ell\max(1,i)\rfloor$ in degree $i$, since each factor has degree at most $i$. Division by a series with unit constant term preserves the bound.
+\item \emph{Lemma 18.2.} With $g=Hg_+$ and $H$ unipotent and constant in $w_0$, $g^{-1}d_{w_0}g=g_+^{-1}d_{w_0}g_+$, so the connection in the $w_0$ direction is unchanged.
+\item \emph{Lemma 20.2.} An invertible affine substitution $P(Z)\mapsto\chi^{R}P(UZ-v_0)$ with $U$ unimodular, $v_0$ integral and $\chi$ a unit, and its inverse, preserve the divisibility of all coefficients by a power of two, which is what the transition between nominated frames needs. The lemma is derived in full in Proposition~\ref{prop:L202}.
+\item \emph{Lemma 22.1.} For the replacement of a geodesic by joins of meets: on a two-chain with relative position $\xi$, $X[ux]\wedge Y[-(1-u)x]$ is $X$ shifted by $\min(ux,\xi-(1-u)x)$, whose maximum over $x$ is $u\xi$, attained at $x=\xi$. So the join over a mesh is within the mesh spacing of the point at fraction $u$. The lemma is derived in full in Proposition~\ref{prop:L221}.
+\end{itemize}
+
+\section{Supplement 5: the remaining lemmas of Sections 14 and 20--23}\label{s:rest}
+
+Supplements 1--4 used the following results of the manuscript as stated: Lemmas 14.1 and 14.2, Lemma 18.1, Lemma 20.1, Lemma 20.2, Lemmas 21.1 and 21.2, the part of Lemma 21.5 on the partitions, Lemma 22.1, the identity (22.1) with Lemma 22.2, Theorem 22.3, Lemma 22.4 and Lemma 23.1, together with the conditions of Section 23.4. Each is derived in this section. A derivation that uses a property of the geometry of [S], [M] or [A] states the property and gives its source label. Lemma 18.1 and Theorem 22.3 use nothing from the cited manuscripts and are proved in full.
+
+\subsection{Lemma 14.1: the change of coordinates \textup{(14.3)}}
+
+\begin{lemma}[Affine change of coordinates]\label{lem:affine}
+Let $\Lambda$ be a free $\Z$-module of rank $r$ and $\mathcal T$ a torsor under $\Lambda$. A point $p\in\mathcal T$ and an isomorphism $b\colon\Z^{r}\to\Lambda$ give coordinates $Z\mapsto p+bZ$ on $\mathcal T$. Let $p'=p-bv_0$ with $v_0\in\Z^{r}$ and $b'=bU$ with $U\in\mathrm{GL}_r(\Z)$. A function on $\mathcal T$ that is the polynomial $P$ in the coordinates of $(p,b)$ is the polynomial $P(UZ-v_0)$ in the coordinates of $(p',b')$. The substitution $P\mapsto P(UZ-v_0)$ and its inverse $P\mapsto P(U^{-1}(Z+v_0))$ preserve integrality, the degree, and, for every $l\ge0$, the divisibility of all coefficients by $2^{l}$. The same holds modulo any integer $N$.
+\end{lemma}
+
+\begin{proof}
+$p'+b'Z=p+b(UZ-v_0)$. Both substitutions have integral coefficients.
+\end{proof}
+
+In Lemma 14.1, $\mathcal T$ is the fibre of the relative homology with boundary $[0]-[Y']$, $\Lambda$ is the group of cycles, a change of the division point by $b_Nv_0$ is the change of path $p\mapsto p-bv_0$, and a change of the generator of the roots of unity from $\zeta$ to $\zeta^{\chi}$ multiplies the basis of the twist $\Q(-R)$ by $\chi^{-R}$, so the coordinate by $\chi^{R}$. This is (14.3). When the common root is the split root plus $b_Nc$, passing from the common to the split coordinates has $v_0=-c$, so the constant coefficient in the split coordinates is $\chi^{R}P(c)$, whatever $U$ is. The torus case of Section 14.2 has $U=\chi$ and $v_0=c$, which gives $\chi^{R}D_\mu(\chi L'-c)$.
+
+\begin{lemma}[Digits of the displacement]\label{lem:digits}
+Let $P\in\Z[Z_1,\dots,Z_r]$ have all coefficients divisible by $2^{l}$, and let $c\equiv c'\pmod{2^{j}}$ in $\Z^{r}$. Then $P(c)\equiv P(c')\pmod{2^{j+l}}$.
+\end{lemma}
+
+\begin{proof}
+Write $P=2^{l}P_0$ with $P_0$ integral. For an integral polynomial, $P_0(c)-P_0(c')$ lies in the ideal generated by the entries of $c-c'$.
+\end{proof}
+
+\subsection{Lemma 14.2: the flag \textup{(14.4)}}
+
+Write $r_\mu=e_\mu-c_\mu$ for the rows on $V\oplus D$, where $c_\mu(P;Y')$ is defined by (14.2) and $e_\mu(D)=D_\mu(\ell')$ is the evaluation at $\ell'=\log y'/\tau$. For $1\le i\le R$ the step $i-R$ of the flag (14.4) is the common kernel $F^{i-R}$ of the rows $\nabla^{\beta}r_\mu$ with $|\beta|\le i-1$ and $|\mu|\le d$, the derivatives being taken in the coordinates $y'$. The flag is the whole space through step $-R$ and zero above step $0$.
+
+\begin{proposition}[Lemma 14.2]\label{prop:L142}
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.4em]
+\item The rows $\nabla^{\beta}r_\mu$ are algebraic de Rham rows.
+\item For each $i$ the rows $\nabla^{\beta}r_\mu$ with $|\beta|\le i-1$ are linearly independent at every point, so $F^{i-R}$ is a subbundle.
+\item $\nabla F^{j}\subset F^{j-1}\otimes\Omega^{1}$ for every $j$.
+\end{enumerate}
+Consequently the flag is algebraic and transverse, and the statement \textup{(M2)} of Proposition~\ref{prop:moving} applies to it.
+\end{proposition}
+
+\begin{proof}
+(i) By (14.1) the de Rham vector of the pair is $(1,-v)$ in the coordinates $(t_0,\Omega x'-t_0\log_{B'}Y')$, and the right side of (14.2) is the pairing of $P$ with the $d$-th power of this vector on the slice $t_0=1$. So each $c_\mu$ is the coefficient of $v^{\mu}$ in an algebraic de Rham section of the dual of $V$. The same computation with $\Omega=\tau\,\mathrm{id}$ and the vector $(1,0)$ gives $e_\mu$. For a flat section $s$ and a vector field $\partial$, $\partial\langle r,s\rangle=\langle\nabla_\partial r,s\rangle$, and the connection is algebraic, so all derivative rows are algebraic.
+
+(ii) It suffices to show independence on the summand $D$. A flat section of $D$ is a tuple of polynomials $D_\mu$ of degree less than $R$ in $L'$ with constant coefficients, and $\langle\nabla^{\beta}e_\mu,D\rangle=\partial^{\beta}_{y'}\bigl[D_\mu(\ell'(y'))\bigr]$. The functions $\ell'=\log y'/\tau$ are local coordinates, because their differential $dy'/(\tau y')$ is invertible. So for each $\mu$ the polynomials of degree less than $R$ in $\ell'$ map onto the jets of order less than $R$ at every point, and $i\le R$. The components for different $\mu$ are independent.
+
+(iii) Let $s$ be a local section of $F^{i-R}$ with $2\le i\le R$, so that $\langle\nabla^{\beta}r_\mu,s\rangle=0$ identically for $|\beta|\le i-1$. For $|\beta|\le i-2$,
+\[
+\langle\nabla^{\beta}r_\mu,\nabla_\partial s\rangle=\partial\langle\nabla^{\beta}r_\mu,s\rangle-\langle\nabla_\partial\nabla^{\beta}r_\mu,s\rangle=0,
+\]
+since both terms on the right involve rows of order at most $i-1$. So $\nabla_\partial s$ is a section of $F^{i-1-R}$. For $i=1$ the target $F^{-R}$ is the whole space, and above step $0$ the flag is zero.
+\end{proof}
+
+The generation of the flag by the operations of [M], on a spread over a finite \'etale cover of an open set, is the second paragraph of the proof of Proposition~\ref{prop:moving}; it uses only (i)--(iii).
+
+\subsection{Lemma 18.1: the polynomial $C_R$}
+
+For $R\ge1$ put $b=2R-1$ and
+\[
+C_R(w_0,u)=\bigl(1-(1-w_0)^{R}\bigr)(w_0-1+u)^{R}\,\Sigma_R,\qquad\Sigma_R=\sum_{j=0}^{R-1}\binom{R+j-1}{j}(1-w_0)^{j}u^{R-1-j}.
+\]
+
+\begin{proposition}[Lemma 18.1]\label{prop:L181}
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.4em]
+\item $C_R$ has integral coefficients and total degree at most $3R-1$, and $w_0(w_0-1+u)^{R}$ divides $C_R$.
+\item $C_R(w_0,u)\equiv u^{b}\pmod{(w_0-1)^{R}}$.
+\item For a field $F$ of characteristic zero, the intersection of the ideal $\bigl((w_0-1+u)^{R},(w_0-1)^{R}\bigr)$ of $F[[u,w_0-1]]$ with $F[[u]]$ is $u^{b}F[[u]]$.
+\end{enumerate}
+Consequently $C_R(w_0,-1)$ vanishes to order $R$ at $w_0=2$ and $-C_R(w_0,-1)\equiv1\pmod{(w_0-1)^{R}}$; and $C_R(w_0,t-\theta)$ vanishes to order $R$ along $w_0=1+\theta-t$ and is congruent to $(t-\theta)^{b}$ modulo $(w_0-1)^{R}$.
+\end{proposition}
+
+\begin{proof}
+(i) The three factors have integral coefficients and total degrees $R$, $R$ and $R-1$, and the first vanishes at $w_0=0$.
+
+(ii) Put $x=w_0-1$. The first factor is $1-(-x)^{R}\equiv1$ modulo $x^{R}$. In $\Z[u,u^{-1}][[x]]$,
+\[
+(1+x/u)^{-R}=\sum_{j\ge0}\binom{-R}{j}(x/u)^{j}=\sum_{j\ge0}\binom{R+j-1}{j}(-x)^{j}u^{-j},
+\]
+so $\Sigma_R\equiv u^{R-1}(1+x/u)^{-R}$ modulo $x^{R}$, and $(x+u)^{R}\Sigma_R\equiv u^{R}(1+x/u)^{R}\,u^{R-1}(1+x/u)^{-R}=u^{2R-1}$. Both sides are polynomials over $\Z[u]$, and $\Z[u][x]/(x^{R})$ injects into $\Z[u,u^{-1}][x]/(x^{R})$, so the congruence holds over $\Z[u]$.
+
+(iii) By (i) and (ii), $u^{b}$ lies in the ideal. Conversely let $a(u)=(x+u)^{R}g+x^{R}h$ with $g,h\in F[[u,x]]$. Modulo $x^{R}$ and over $F((u))$ the element $(x+u)^{R}$ is invertible, so $g\equiv a(u)\,u^{-R}(1+x/u)^{-R}$, and the coefficient of $x^{R-1}$ in $g$ is
+\[
+(-1)^{R-1}\binom{2R-2}{R-1}\,a(u)\,u^{1-2R}.
+\]
+It lies in $F[[u]]$, and the binomial coefficient is nonzero in $F$, so $u^{2R-1}$ divides $a$.
+
+The consequences follow from (i) and (ii) with $u=-1$, where $b$ is odd, and with $u=t-\theta$.
+\end{proof}
+
+\subsection{Lemma 20.1: frames and cyclic coordinates}
+
+\begin{lemma}[Lemma 20.1\textup{(1)}: changes of frame along a path]\label{lem:frames}
+Let the step matrix from a vertex $v$ to a vertex $v'$ be $T_{vv'}=F_{v'}\,\Theta\,F_v$, where $F_v$ and $F_{v'}$ are the frames at the source and the target and $\Theta$ is composed of Taylor projections and polynomial changes of centre, which act on the mode index. Let $B_v$ be label permutations, extended by the identity on external wires and modes, and replace the frames by $F_vB_v^{-1}$ at each source and $B_{v'}F_{v'}$ at each target. Then $T'_{vv'}=B_{v'}T_{vv'}B_v^{-1}$. Along a path $v_0\to\dots\to v_n$ the composite becomes $B_{v_n}TB_{v_0}^{-1}$, so changes at intermediate vertices cancel. For a loop with forward and reverse matrices $A_\pm$ and one change $B$ at its base point, the doubled matrix
+\[
+W(A_+,A_-)=\begin{pmatrix}1&A_+\\0&1\end{pmatrix}\begin{pmatrix}1&0\\-A_-&1\end{pmatrix}\begin{pmatrix}1&A_+\\0&1\end{pmatrix}\begin{pmatrix}0&-1\\1&0\end{pmatrix}
+\]
+is replaced by $\operatorname{diag}(B,B)\,W(A_+,A_-)\,\operatorname{diag}(B,B)^{-1}$. These are identities of the truncated matrices at every cloud index.
+\end{lemma}
+
+\begin{proof}
+$B_v$ acts on labels and commutes with $\Theta$, and changes of level frames are locally constant, so the first identity holds for germs and for their truncations. The product telescopes. Each of the four factors of $W$ is conjugated by $\operatorname{diag}(B,B)$ when $A_\pm$ are replaced by $BA_\pm B^{-1}$; the last factor commutes with $\operatorname{diag}(B,B)$.
+\end{proof}
+
+
+\begin{proposition}[Cyclic coordinates on an extension]\label{prop:cyclic}
+Let $0\to K\to X\xrightarrow{\pi}Q\to0$ be an exact sequence of finite abelian groups. Let $e_1,\dots,e_g\in Q$ with $Q=\bigoplus_i\langle e_i\rangle$, let $n_i$ be the order of $e_i$, and let $\tilde e_i\in X$ be lifts. For $q\in Q$ let $0\le c_i(q)<n_i$ be the integers with $q=\sum_ic_i(q)e_i$, and put
+\[
+\Phi\colon X\to Q\times K,\qquad\Phi(x)=\Bigl(\pi x,\ x-\sum_ic_i(\pi x)\,\tilde e_i\Bigr).
+\]
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.4em]
+\item $\Phi$ is a bijection, with inverse $(q,\kappa)\mapsto\kappa+\sum_ic_i(q)\tilde e_i$.
+\item Let $\varphi$ be an isomorphism to a second exact sequence $0\to K'\to X'\to Q'\to0$ with data $(e_i',\tilde e_i')$, such that $\varphi_Q(e_i)=e_i'$ and $\varphi(\tilde e_i)=\tilde e_i'$. Then $\Phi'\circ\varphi=(\varphi_Q\times\varphi_K)\circ\Phi$.
+\item In the coordinates $\Phi$ the group law of $X$ is
+\[
+(q,\kappa)+(q',\kappa')=\Bigl(q+q',\ \kappa+\kappa'+\sum_i\epsilon_i\,n_i\tilde e_i\Bigr),
+\]
+where $\epsilon_i=1$ if $c_i(q)+c_i(q')\ge n_i$ and $\epsilon_i=0$ otherwise, and $n_i\tilde e_i\in K$. So it differs from the product law by at most one carry for each generator, whatever the lifts are. The same holds for subtraction, with borrows.
+\item If $a$ and $b$ are two identifications of a finite set with a target and $g$ is a third bijection from the same set, then $(ag^{-1})(bg^{-1})^{-1}=ab^{-1}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) $\pi\bigl(x-\sum_ic_i(\pi x)\tilde e_i\bigr)=\pi x-\sum_ic_i(\pi x)e_i=0$, so the second component lies in $K$, and the two maps are mutually inverse. (b) $\varphi_Q$ carries $e_i$ to $e_i'$ and preserves orders, so $c_i'(\varphi_Qq)=c_i(q)$, and $\varphi$ is additive. (c) $c_i(q+q')=c_i(q)+c_i(q')-\epsilon_in_i$, so
+\[
+\Phi^{-1}(q,\kappa)+\Phi^{-1}(q',\kappa')=\Bigl(\kappa+\kappa'+\sum_i\epsilon_in_i\tilde e_i\Bigr)+\sum_ic_i(q+q')\tilde e_i .
+\]
+(d) is immediate.
+\end{proof}
+
+\emph{Lemma 20.1(2).} The data $(e_i,\tilde e_i)$ at each residue step form a finite set, locally constant on a marked chart. Equivariance of the construction under a change of frames that transports the data is (b), applied at each stage of the presentation, with the dual sequence at a restriction. For data chosen independently in two frames, pull the data of one frame back by the isomorphism of sequences. By (c) each of the two resulting laws differs from the product law by at most $g$ carries, and $g$ is bounded by the generator ranks of the label groups at the fixed format. The estimate for a change of subtraction law, [S] (the passage on quotient readings before \lab{prop:limits-realization}) as used in Section 15 of the manuscript, bounds the error by $2U\sqrt{m'\log2/r_*}+o(1)$ for $m'$ cyclic factors on an interval of width $U$. It depends on the laws only through $m'$. This gives the uniform bound, with the same numbers of digits, and no norm of a matrix of lifts enters.
+
+\emph{Lemma 20.1(3).} On a split neighbourhood at a receiver the central maps, subobjects, quotient maps and arithmetic sections are locally constant on the marked fibres, so two matching frames give the same matrices for them. If the data are chosen by one rule, the first admissible data in a fixed order of standard representatives, the data chosen in the two frames correspond under the matching, and (b) gives equal permutations before the final change. The step matrices agree because the frame functions agree as germs in the line parameter on the chosen lifts. After the final permutations the two calculations differ on the active output by $ab^{-1}$, by (d), which does not depend on the internal frame $g$ and is constant on the split disk.
+
+\subsection{Lemma 20.2: the nominated frames}
+
+\begin{proposition}[Lemma 20.2]\label{prop:L202}
+Assume \textup{[S]} \lab{lem:frames-equivariance}: under a change of the coordinate roots by $\zeta^{v_x}$ at the endpoints $x=a,b$ and of the generator to $\zeta^{\chi}$, the gates satisfy $T'_{ab}=C_bT_{ab}C_a^{-1}$ with $C_x=S_\chi^{-1}T_{v_x}$ acting on labels alone. Then, with the rules of the proof of Lemma 20.2 for the choice of roots and generators:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.4em]
+\item At matched lifts the transition between nominated frames on the unreduced moving wires is the same for every internal marking. On the wires $P$ it is $P\mapsto\chi^{R}P(UZ-v_0)$ with $U$ invertible over $\Z/N$, and $\chi$ a unit. The preimage on $U_i$ of the arc condition $D_i$ is $D_{i,\nu}$, and it depends only on $l_{i+1}-l_i\le m_2$ digits of $\nu$.
+\item On $D_M$ the transition is $D_\mu\mapsto\chi^{R}D_\mu(\chi L'-c)$, which is the label map $C_x$ of the scalar transports on $D_S$. On the other scalar inputs of offset $R$ and degree zero it is multiplication by $\chi^{R}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) The first assertion is Proposition~\ref{prop:cyclic}(d). The second is Lemma~\ref{lem:affine}. For the third, at the arc the division of $T$ is taken in its group of odd order and the common division minus the arc division is the vector $\nu$ of (12.4) on the short digits, in the common basis of cycles. By the remark after Lemma~\ref{lem:affine} the arc constant coefficient is $\chi^{R}p'(\nu)$ in the common coordinates. Since $\chi$ is odd, the condition $p'(0)\equiv0\pmod{2^{l_{i+1}}}$ of $D_i$ becomes $p'(\nu)\equiv0\pmod{2^{l_{i+1}}}$, which is $D_{i,\nu}$. Elements of $U_i$ have $p'$ divisible by $2^{l_i}$, so by Lemma~\ref{lem:digits} the condition depends only on $\nu$ modulo $2^{l_{i+1}-l_i}$. By Lemma~\ref{lem:affine} the substitution and its inverse preserve divisibility, so $U_i$ is preserved.
+
+(2) The transition on $D_M$ is the torus case recorded after Lemma~\ref{lem:affine}. In [S] the label map $C_x=S_\chi^{-1}T_{v_x}$ sends an old label $\ell$ to $\chi^{-1}(\ell+v_x)$, so a polynomial in the old label becomes $D(\chi L'-v_x)$ in the new one, with the factor $\chi^{R}$ from the twist. The two agree when $v_x=c$ and the generator is the same, and the rules of the manuscript use the same root for a coordinate that appears in both $D_M$ and $D_S$ and the same generator for the twist and all logarithmic coordinates. Both changes depend only on $\chi$ and on the differences of the roots. At evaluation the roots agree, because a series with constant term one has exactly one $N$-th root with constant term one, $N$ being a power of two and the series converging on the disks in question. A polynomial of degree zero with offset $R$ transforms by the factor $\chi^{R}$ alone.
+\end{proof}
+
+\subsection{Lemma 21.1: one interval for the two constructions}
+
+\begin{proposition}[Lemma 21.1]\label{prop:L211}
+Fix the list of tests of Section 21.1, with $l=2(s_0+3)t$, and an allowance $\omega>0$. Assume:
+\begin{enumerate}[label=\textup{(Q\arabic*)},leftmargin=3.2em]
+\item\label{Q1} For the moving diagram and every tolerance $\epsilon>0$ there is a format \textup{(}an interval of temperatures, slot counts and seed expressions\textup{)}, determined by the bounds of the diagram and by $\epsilon$ and independent of $k$, for which the three estimates of \lab{lem:K3prep} hold with error $\epsilon+o(1)$ along the sequence \textup{(}\textup{[M]} \lab{lem:K3prep}, through Proposition~\ref{prop:moving}\textup{)}.
+\item\label{Q2} For the Tate lines, every $\epsilon>0$ and every sufficiently large recentering interval there are seed expressions with root mean square error $\epsilon+o(1)$ over the phase of $w_c$ \textup{(}\textup{[S]} \lab{seeds:tate}\textup{)}.
+\item\label{Q3} Recentering every factor on a common larger interval is an isometry on the caps, respects products and intertwines isomorphisms of the finite-bottom wires \textup{(}\textup{[S]}, the paragraph ``Realization of the geometric operands''\textup{)}; a change of subtraction law at a fixed interval and fixed slot counts costs $o(1)$ as $k\to\infty$ \textup{(}the estimate quoted after Proposition~\ref{prop:cyclic}\textup{)}.
+\end{enumerate}
+Then there are one interval $[-M,U_0-M]$ with $M>l$ and $U_0-M>l+1$ and finite seed expressions, all determined by the list and $\omega$ before any choice of functionals, embeddings or angles, such that the errors of preparing the residues and recovering the seeds cost at most $\omega+o(1)$ in root mean square, at every point of the enlarged lists and for the mean over all markings.
+\end{proposition}
+
+\begin{proof}
+Apply \ref{Q1} and \ref{Q2} with $\epsilon=\omega/4$ at each of the finitely many points of the list; the list is fixed as $k$ grows and does not contain a separate test for each frame. Let $[-M,U_0-M]$ be an interval containing the intervals of all these formats and $[-l-1,\,l+2]$, and large enough for \ref{Q2}. It depends only on the list and $\omega$. By \ref{Q3}, recentering both constructions on it preserves the distance estimates, and the changes of law cost $o(1)$ because the interval and the slot counts no longer change with $k$. By Proposition~\ref{prop:prep} the combined error is at most $\sqrt2\,\omega/4+o(1)$ at each point. In a nested construction the allowance is divided from the output towards the inputs: the outer interpolation and slot counts are fixed first, which fixes the number of uses of each inner computation, and the remaining allowance is divided among these uses; by Lemma~\ref{lem:tree} the errors add, pointwise and in $L^{2}$. The depth of nesting is fixed, so the division ends. The bound for the mean over the markings follows from the bound at each marking, which is uniform by Proposition~\ref{prop:markings}. None of the choices refers to the functionals, the embeddings or the angles; the finite geometric tests enter only in the realization, in step (6) of \S\ref{ss:order}.
+\end{proof}
+
+\subsection{Lemma 21.2: windows}
+
+\begin{proposition}[Lemma 21.2]\label{prop:L212}
+Let $I_i$, $0\le i<P$, be the window subquotients of Section 21.3. Assume, at the place in question, that total log volumes add along the coordinate flag of the frequency register and that a subquotient is monotone \textup{(}\textup{[M]} \lab{lem:K4windows} at infinity; \textup{[S]} \lab{prop:cloud-metric}, with its determinant rule for rows, at $p$\textup{)}. Then for presentations $X,Y$ and every threshold $q$,
+\[
+\frac1P\sum_iF_{I_iX,I_iY}(q)\le F_{XY}(q),\qquad\frac1P\sum_id(I_iX,I_iY)^{2}\le d(X,Y)^{2}.
+\]
+An operator that acts invertibly off the frequency register commutes with every $I_i$.
+\end{proposition}
+
+\begin{proof}
+Put $J=X\vee Y[-q]$. An element of $X$ and an element of $Y[-q]$ whose earlier coordinates vanish have a sum whose earlier coordinates vanish, so $I_iJ$ dominates $I_iX\vee I_iY[-q]$. The windows have equal dimension, so additivity gives $v(J)=\frac1P\sum_iv(I_iJ)$ and $v(X)=\frac1P\sum_iv(I_iX)$. Hence
+\[
+F_{XY}(q)=v(J)-v(X)\ge\frac1P\sum_i\bigl(v(I_iX\vee I_iY[-q])-v(I_iX)\bigr)=\frac1P\sum_iF_{I_iX,I_iY}(q).
+\]
+The same holds with $X$ and $Y$ exchanged. By \lab{prop:cloud-metric}, $d(X,Y)^{2}=2\int_0^{\infty}(F_{XY}+F_{YX})\,dq$, and integration gives the second inequality. It extends to the completion by continuity at fixed $P$. An operator of the form $1\otimes g$ on (frequency register)$\,\otimes\,$(rest) preserves each term of the coordinate flag and induces $g$ on each subquotient.
+\end{proof}
+
+The identity (21.3), $I_i(X\otimes Y')=I_iX\otimes Y'$ for a constant factor $Y'$, is the interchange of a subquotient on one factor with a product: at infinity [A] \lab{prop:cloud-interchange}, and at $p$ the equality for complementary strips in a product array established in the proof of [S] \lab{prop:cloud-metric}. Both are stated for presentations with a bounded ratio of dimensions, which holds because $P$ is bounded in the cloud limit (Lemma~\ref{lem:regime}(a)).
+
+\subsection{Lemma 21.5: the four references are preserved}
+
+Recall from Section 16 the registers $A=A_M\oplus B_1$ and $B$, the inclusion $f\colon B\to B_1$, the displayed group $P\oplus I\oplus C\oplus X\oplus N\oplus O$ of list $A$ and $C\oplus X\oplus N\oplus O$ of list $B$, the shear $R(u,v)=(u+f(v),v)$, and the subgroups
+\begin{gather*}
+\Lambda=R(0,B),\qquad E=(A,0),\qquad F:\ (U^{+},B),\ (U^{+},CXO),\ eU_1,\dots,eU_{s_0-1},\\
+V:\ A^{*},\ (\mathrm{All},B),\ R(U^{+},CX),\ R(D_0,C),\ eD_1,\dots,eD_{s_0-1},
+\end{gather*}
+with $U^{+}=PIC$, $U_j=(2^{l_j}P)I$, $D_j\subset U_j$ and $\mathrm{All}=PICXNO$. By Sections 18.5 and 18.6, at $p$ the second Taylor transport is the identity and the first is an integral combination of label permutations of two kinds: translations of the output polynomials, and joint additions from $N$ into the output on the two lists.
+
+\begin{proposition}[The partitions]\label{prop:partitions}
+Let $g=(g_A,g_B)$ be an automorphism of $A^{*}=A\oplus B$, compatible with the presentations, that acts on each list by $O\mapsto O+\varphi(N)$ and fixes $A_M$ and the coordinates $P,I,C,X,N$, with $g_Af=fg_B$. Then $g(G)=G$ for $G=\Lambda$, for $G=E$, and for every term $G$ of $F$ and of $V$. Consequently every element of the group $\Gamma$ generated by such $g$ and by translations permutes the cosets of each $G$, and its contragredient induces a permutation of each quotient $Q_i$ of the set of label strings.
+\end{proposition}
+
+\begin{proof}
+A subgroup defined by conditions on the displayed coordinates is preserved by $g$ in each of three cases: $N$ and $O$ are both free, since $g$ changes only $O$ by a function of $N$; $N=0$ and $O$ is free, since then $g$ is the identity on it; $N=O=0$, likewise. The table lists the case for each list.
+\begin{center}
+\small
+\begin{tabular}{@{}lccl@{}}
+\toprule
+Subgroup & $(N,O)$ in list $A$ & $(N,O)$ in list $B$ & Further condition\\
+\midrule
+$E=(A,0)$ & free, free & $0,0$ & none\\
+$(U^{+},B)$ & $0,0$ & free, free & none\\
+$(U^{+},CXO)$ & $0,0$ & $0$, free & none\\
+$eU_j$, $eD_j$ & $0,0$ & $0,0$ & on $P,I$ only\\
+$A^{*}$, $(\mathrm{All},B)$ & free, free & free, free & none\\
+$R(U^{+},CX)$ & $0,0$ & $0,0$ & graph on $C,X$\\
+$R(D_0,C)$ & $0,0$ & $0,0$ & graph on $C$; on $P,I$\\
+$\Lambda=R(0,B)$ & \multicolumn{2}{c}{equal on the two lists} & graph of $f$\\
+\bottomrule
+\end{tabular}
+\end{center}
+In the rows with $N=O=0$ on both lists $g$ is the identity on $G$, and the graph conditions involve only coordinates that $g$ fixes. For $\Lambda$, $g(f(v),v)=(g_Af(v),g_Bv)=(f(g_Bv),g_Bv)$, and $g_B$ is a bijection of $B$, so $g(\Lambda)=\Lambda$. An automorphism with $g(G)=G$ permutes the cosets of $G$, and a translation permutes the cosets of any subgroup. The labels are characters of $A^{*}$, the partition at a level is by restriction to $G$, that is, into cosets of the annihilator of $G$, and the contragredient of $g$ preserves the annihilator exactly when $g(G)=G$. The order of $\Gamma$ does not depend on $\Bcl$ at fixed $k$, because $\Gamma$ acts on strings by diagonal repetition of its action on one label.
+\end{proof}
+
+With Lemma~\ref{lem:integral} for the integrality of the coefficients, this gives the two expressions required by Proposition~\ref{prop:perm}, hence (21.5).
+
+\subsection{Lemma 22.1: finite expressions on a common product of wires}\label{ss:L221}
+
+Lemma 22.1 adapts a construction that [S] carries out inside the proof of \lab{thm:comparison}, in the paragraphs ``A common product of wires'' and ``Finite expressions and tails'' of \lab{sec:comparison-calls}. The construction there has the following inputs and no others.
+\begin{enumerate}[label=\textup{(W\arabic*)},leftmargin=3.2em]
+\item\label{W1} Each operand is a geodesic expression whose leaves are gated products of templates, with a bounded tree.
+\item\label{W2} Tensoring a geodesic with a fixed factor gives the geodesic of the tensor products, and tensoring is an isometry in each argument (\lab{prop:cloud-metric}).
+\item\label{W3} A template of temperature width $u>0$ is a factor of the midpoint of two products of ordinary wires: with top forms $x+y,\,y$ and bottom forms $x,\,x+\zeta y$ on a doubled register, the endpoints $(0,4u),(0,4u)$ and $(2u,0),(0,2u)$ have midpoint $(u,2u),(0,3u)$, which is $R(0,u)\otimes R(3u,2u)$ (\lab{prop:cloud-templates}).
+\item\label{W4} An extra centred factor $F$ at bounded distance from the origin is reduced by placing it in one of $m$ auxiliary slots and averaging over the placements, which leaves squared error $d(O,F)^{2}/m$ and fixes the active factor.
+\item\label{W5} Every gate and inverse $U$ has $\beta\log^{+}\|U\|_v=O(R_*)$ at the evaluations in use.
+\item\label{W6} Along the chain $G_{\mathrm b},\,O,\,VO,\,VG_{\mathrm b}$ the wire laws have Gaussian tails, the middle link is bounded in signal units by \ref{W5}, and the triangle inequality for increments bounds the increment at threshold $s$ on a chain of $j$ links by the sum of the increments at $s/j$.
+\item\label{W7} Clipping to an order interval $[G_{\mathrm b}[-MR_*],G_{\mathrm b}[MR_*]]$ by a join and a meet is nonexpansive at both places.
+\end{enumerate}
+The output is one initial product $G_{\mathrm b}$ of wires with boundedly many temperatures of size $O(k)$ and log dimension $O(n_*Br_*)$, and, for operands $X,Y$ in the order interval, the replacement of the point at fraction $u$ of the geodesic by $\bigvee_{x\in\mathcal N}\bigl(X[ux]\wedge Y[-(1-u)x]\bigr)$ on a finite mesh $\mathcal N$ of $[-2MR_*,2MR_*]$.
+
+\begin{proposition}[Lemma 22.1]\label{prop:L221}
+Assume \ref{W2}, \ref{W3}, \ref{W6}, \ref{W7} as statements of \textup{[S]}, the bound \textup{(20.2)} at infinity, and the norm bound of Section 23.4 at the good evaluations. Then the conclusions of Lemma 22.1 hold for the operands of Section 22.1, with the same instruction for every marking $\gamma$, every window and every point of the family of Section 20.
+\end{proposition}
+
+\begin{proof}
+\emph{\ref{W1}.} The operands of Section 22.1 are the joint arrays $A_{e,\gamma}$, which are products of the prepared moving and scalar factors, and the repeated references. By \ref{W2} a common factor passes through a geodesic, so each is a geodesic expression in gated products of templates. The leaf gates on full arrays are the Fourier conjugates, in the sample index, of the direct sum of the sampled operators of one marking. They are block operators: the tree of the expression is the tree of these blocks, and its size does not depend on the number $N_*$ of samples or on $\gamma$.
+
+\emph{\ref{W5}.} At infinity the Fourier matrix is unitary, and the norm of a direct sum is the maximum of the norms of its summands, so (20.2), which is uniform on the closed charts, gives $\lambda\log^{+}\|V^{\pm1}\|_\infty=O(R_*)$ for the leaf gates. At the odd prime the Fourier matrix of order $N_*$, a power of two, and its inverse are integral, so conjugation preserves the norm, and the bound at the good evaluations is the one obtained at the end of Section 23.4 by summing the series with half the decay margin.
+
+\emph{\ref{W3}, \ref{W4}.} The doublings are applied to the active temperature registers only. The frequency register is left at the origin in $G_{\mathrm b}$; it is an origin factor, which preserves relative laws. Its dimension is $N_*\asymp HR_*/(\lambda S)$, so its log dimension, like that of the mode register, is $o(\Bcl)$ at fixed $k,n$, and the temperature padding multiplies the initial log dimension by a fixed constant. With $\lambda=(n\Bcl)^{-1/2}$ this gives $\lambda^{2}\log\dim G_{\mathrm b}=O(r_*)$. The averaging of \ref{W4} is the placement mean of Section 21.
+
+\emph{The mesh.} On a two-chain with relative coordinate $\xi$, the element $X[ux]\wedge Y[-(1-u)x]$ has coordinate $\min(ux,\ \xi-(1-u)x)$. The first term increases and the second decreases in $x$, and they are equal at $x=\xi$, where the value is $u\xi$. On a mesh of spacing $\eta$ the maximum is therefore between $u\xi-\eta$ and $u\xi$. With \ref{W6} for the tails and \ref{W7} after each operation, finitely many such steps give total error at most $\zeta$, and the expressions lie between $G_{\mathrm b}[\pm C_2R_*]$.
+
+\emph{Uniformity.} The instruction consists of the tree, the temperature lists, the slots, the clipping width and the mesh. None of these depends on the entries of the gates, so it is the same on every branch of the moving family; only the bounds \ref{W5}, which are uniform, enter the error. Identifying equally sized outputs of the two operands by a permutation among the last gates is independent of the frequency, so past, present and future keep their indices.
+\end{proof}
+
+For the windows: by Proposition~\ref{prop:L212} the last gate $L_e$ commutes with $I_i$, so $Z_{e,\gamma,i}=I_i(L_eX_e)=L_eI_iX_e$, and the mean square of the approximation error over the windows is at most $\zeta^{2}$.
+
+\subsection{The identity \textup{(22.1)} and Lemma 22.2}
+
+Notation is that of Sections 22.2 and 22.3. The register of each operand is (frequency)$\,\otimes\,$(rest), with $P_0$ windows of equal dimension. $\Pi_l$ and $\Pi_{l,>}$ are the projections of operand $l$ on the present window and on its future, $B_l$ is the upper bound of Proposition~\ref{prop:L221} with the last gate applied, $\widetilde A_2=A_2[-q]$, and
+\[
+E=\Pi_{1,>}B_1\oplus(\Pi_2+\Pi_{2,>})B_2[-q],\qquad U_\epsilon=\begin{pmatrix}1&\epsilon Q\Pi_2\\0&1\end{pmatrix}(A_1\oplus\widetilde A_2)+E\quad(\epsilon=0,1).
+\]
+
+\begin{proposition}[The identity \textup{(22.1)}]\label{prop:221}
+Assume that total log volume adds along a flag of subquotients in the cloud limit at fixed $k,n$ \textup{(}the property used in Proposition~\ref{prop:L212}\textup{)}. Then
+\[
+F_{I_1A_1,\,QI_2A_2}(q)=2P_0\bigl(v(U_1)-v(U_0)\bigr).
+\]
+\end{proposition}
+
+\begin{proof}
+Take the flag of the outputs with three steps: the joint past of both operands; the present of the first operand; the rest, which is the future of the first and the present and future of the second. The shear adds only the present of the second operand into the present of the first, and $E$ has no component in the past, so the subquotient on the joint past is the same for $U_1$ and $U_0$. On the present of the first operand, after the past is set to zero, $U_0$ gives $I_1A_1$ and $U_1$ gives $I_1A_1\vee QI_2A_2[-q]$, because $E$ has no component there. On the rest, after the past and the first present are set to zero, both give exactly $E$. It contains $E$, by the fills with zero on both operands. It is contained in $E$, because the subquotients of $A_1$ and $\widetilde A_2$ there lie below the corresponding parts of $B_1$ and $B_2[-q]$, and these bounds are products with the frequency register at the origin, so they split along the windows. By additivity the total volumes of $U_1$ and $U_0$ differ by the total volume of $I_1A_1\vee QI_2A_2[-q]$ minus that of $I_1A_1$. Normalized volumes divide by the output dimension, which for $U_\epsilon$ is $2P_0$ times the dimension of one window.
+\end{proof}
+
+\begin{proposition}[Lemma 22.2]\label{prop:L222}
+Let the operands be finite expressions as in Proposition~\ref{prop:L221}, with invertible leaf gates $V=\operatorname{diag}(V_1,\dots,V_b)$ and last gates $L_1,L_2$ that commute with the frequency projections. Assume the determinant rule $v(gT)=v(T)+\lambda d^{-1}\log|\det g|$ for an invertible change $g$ of the rows \textup{(}\textup{[A]} \lab{lem:cloud-volume} at infinity; \textup{[S]} \lab{prop:cloud-metric}, row changes, at $p$\textup{)}. Then there are scored row tensors $T_+$, $T_-$ with the same identity pivot columns and the same scores such that
+\[
+F_{I_1A_1,\,QI_2A_2}(q)=q_0P_0\bigl(v(T_+)-v(T_-)\bigr),
+\]
+where $q_0$ is the number of row blocks. Their unscored matrices are
+\begin{equation}\tag{22.3}
+V_J^{-1}(C_J^{-1}\otimes1)\Bigl[\,(C\otimes1)V\ \Big|\ H^{-1}G_\epsilon^{-1}HD\,\Bigr],\qquad\epsilon=1\text{ for }T_+,\ \epsilon=0\text{ for }T_-,
+\end{equation}
+with $C$, $H$, $G_\epsilon$, $D$ as below. In $T_-$ the last block is $D$, so $T_-$ contains neither the last gates nor $Q$.
+\end{proposition}
+
+\begin{proof}
+\emph{The scalar matrix $C$.} Present each operand by equations and one output on separate variables for each leaf: a leaf has no equation and its variable as output; a join keeps the equations of both branches and outputs the sum of their outputs; a meet adds the difference of the two outputs as a new equation and keeps one output. Then the output on the kernel of the equations is the sum, respectively the intersection. A shift is a scalar on all leaves of its subexpression, so shifts are scores on columns. Before the last gates the unscored matrix is $(C\otimes1)V$ with $C$ a scalar $q_0\times b$ matrix, each operand using its own columns. The rows of $C$ are independent: the map from the variables to (equations, output) is onto for each tree. For a leaf this is clear. At a join, prescribe the equations of both branches, the desired output in one branch and output zero in the other. At a meet, prescribe the equations of both branches and the two outputs with the desired difference. A clipping is a join and a meet with a shifted copy of the baseline and is covered.
+
+\emph{The stacked matrix.} Order the rows with the equations first and the two outputs last, and put
+\[
+H=\operatorname{diag}(1,L_1,L_2),\qquad G_\epsilon=\operatorname{diag}\Bigl(1,\begin{pmatrix}1&\epsilon Q\Pi_2\\0&1\end{pmatrix}\Bigr),\qquad D=\begin{pmatrix}0&0\\\Pi_{1,>}&0\\0&\Pi_2+\Pi_{2,>}\end{pmatrix}.
+\]
+The fills are the last gates applied to the projected baselines, on two extra columns, and they are added after the shear. So the unscored matrix of $U_\epsilon$ with its equations is $\bigl[\,G_\epsilon H(C\otimes1)V\ \big|\ HD\,\bigr]$.
+
+\emph{Reduction.} Choose $q_0$ columns $J$ with $C_J$ invertible and multiply on the left by $g_\epsilon=V_J^{-1}(C_J^{-1}\otimes1)H^{-1}G_\epsilon^{-1}$. The first block becomes $V_J^{-1}(C_J^{-1}C\otimes1)V$, whose columns $J$ form the identity, and the second becomes $V_J^{-1}(C_J^{-1}\otimes1)H^{-1}G_\epsilon^{-1}HD$. This is (22.3), and $G_0=1$ gives the last assertion. Scores multiply columns and $g_\epsilon$ multiplies rows, so the scores are restored on the same columns for both signs. Since $\det G_\epsilon=1$, $\det g_\epsilon$ does not depend on $\epsilon$, and by the determinant rule the correction to the volume is the same for $T_+$ and $T_-$ at every cloud index.
+
+\emph{The factor.} For an output on the kernel of equations the normalized volume is the total volume of the stacked matrix minus that of the equations, divided by the output dimension, here $2D_0$. The equations are the same for both signs. So $v(U_1)-v(U_0)$ is the difference of the total stacked volumes divided by $2D_0$, which is $(q_0/2)(v(T_+)-v(T_-))$, the stacked dimension being $q_0D_0$. Proposition~\ref{prop:221} gives the factor $2P_0$.
+\end{proof}
+
+The entries of (22.3) are sums of boundedly many products of the leaf gates, the last gates, their inverses, projections, the permutation $Q$ and fixed rational matrices. No minor depending on an analytic evaluation is inverted: $C_J$ is a fixed rational matrix and $V_J$ is a product of gates.
+
+\subsection{Theorem 22.3: the trace estimate}
+
+Let $A=\mathbb C^{g}/\Gamma$ be a complex abelian variety, $E$ an effective divisor, $A^{0}=A\smallsetminus E$, and $b=-\log\|\sigma_E\|\ge0$ for a smooth metric on $\cO(E)$. Fix compact sets $\mathcal K,\mathcal C\subset A^{0}$ and a holomorphic chart $\kappa$ at $0$, and put $\kappa_x=x+\kappa$. For $K>0$ let $\Delta=e^{-K}\zeta$ with $\zeta$ uniform on the product of $g$ unit circles. For $a\in A$ and an integer $m\ge1$ let $F=[m]^{-1}a$.
+
+\begin{proposition}[Theorem 22.3]\label{prop:T223}
+There are constants $C_0,K_0,L_0$, depending only on $A$, $E$, the metric, $\mathcal K$, $\mathcal C$ and $\kappa$, such that for all $K\ge K_0$, $L\ge L_0$, $m\ge1$, $a\in A$ and every plurisubharmonic $f$ on $\{b<L\}$ with $|f|\le1$,
+\[
+\frac1{m^{2g}}\sum_{x\in F\cap\mathcal K}\E_\Delta\Bigl(\sup_{y\in\mathcal C}f(y)-f(\kappa_x(\Delta))\Bigr)_{+}\le\frac{C_0}{L}\Bigl(1+\frac{(K-\log m)_+}{m^{2}}\Bigr).
+\]
+The same holds when $f$ is the mean of bounded plurisubharmonic functions on the sheets of a finite \'etale cover of $\{b<L\}$, with constants independent of the degree.
+\end{proposition}
+
+\begin{proof}
+For the last sentence, on each trivializing open set the mean over the sheets is plurisubharmonic and bounded by the same constant, and the means agree on overlaps because continuation permutes the sheets. Functions on $A$ are identified with $\Gamma$-periodic functions on $\mathbb C^{g}$, and $\|z\|$ is the Euclidean norm. $C$ denotes constants depending only on the fixed data.
+
+\emph{Step 1: a global function.} Put $v=\max(f-8b/L,\,-3)$ on $\{b<L\}$. Where $b>L/2$ one has $f-8b/L<-3$, so $v=-3$ there, and $v$ extends by $-3$ to all of $A$. Off $E$ the form $i\partial\bar\partial b$ is the restriction of a smooth form on $A$, so there is $C$ with $f-8b/L+\epsilon\|z\|^{2}$ plurisubharmonic on $\{b<L\}$ for $\epsilon=C/L$. Hence $v+\epsilon\|z\|^{2}$ is plurisubharmonic on $\mathbb C^{g}$: near a point with $b<L$ it is a maximum of two plurisubharmonic functions, and elsewhere it is $-3+\epsilon\|z\|^{2}$. Let $\mathcal K'\subset A^{0}$ be a compact set containing $\mathcal C$ and the images $\kappa_x(\{|w|_\infty\le e^{-K_0}\})$ for $x\in\mathcal K$, and let $b_0=\sup_{\mathcal K'}b$. For $L\ge8b_0$,
+\begin{equation}\label{eq:vf}
+0\le f-v\le8b_0/L\quad\text{on }\mathcal K'.
+\end{equation}
+
+\emph{Step 2: the mean.} Let $w$ be bounded and periodic with $w+\delta\|z\|^{2}$ plurisubharmonic, and let $\bar w$ be its mean. Then
+\begin{equation}\label{eq:mean}
+0\le\sup w-\bar w\le C\delta .
+\end{equation}
+Indeed $w$ is upper semicontinuous and periodic, so it has a maximum point $z_0$. Since $\|z-z_0\|^{2}-\|z\|^{2}$ is pluriharmonic, $w+\delta\|z-z_0\|^{2}$ is plurisubharmonic, and the submean inequality on the polydisc $\mathcal P$ of a fixed radius $R_1$ about $z_0$ gives that the mean over $\mathcal P$ of $\sup w-w$ is at most $\delta gR_1^{2}$. Choose $R_1$ so that $\mathcal P$ contains a fundamental domain. As $\sup w-w\ge0$, its mean over the fundamental domain is at most $(\operatorname{vol}\mathcal P/\operatorname{vol}(\mathbb C^{g}/\Gamma))\,\delta gR_1^{2}$.
+
+\emph{Step 3: the trace.} Put
+\[
+U(z)=m^{-2g}\sum_{\lambda\in\Gamma/m\Gamma}v\bigl((z+\lambda)/m\bigr).
+\]
+It is well defined and periodic by the periodicity of $v$, and it has the same mean as $v$. Each summand plus $(\epsilon/m^{2})\|z+\lambda\|^{2}$ is plurisubharmonic, and $\|z+\lambda\|^{2}-\|z\|^{2}$ is pluriharmonic, so $U+\delta\|z\|^{2}$ is plurisubharmonic with $\delta=\epsilon/m^{2}$. Since $\bar v=\bar U\le\sup U\le\sup v$, \eqref{eq:mean} for $v$ gives
+\begin{equation}\label{eq:supU}
+0\le\sup v-\sup U\le C/L .
+\end{equation}
+
+\emph{Step 4: circular means.} Fix a lift of $a$ and put $W(z)=U(a+z)+\delta\|z\|^{2}$ and $M(r)=\E_\zeta W(r\zeta)=\E_\zeta U(a+r\zeta)+\delta gr^{2}$. For fixed $\zeta$ the function $\lambda\mapsto W(\lambda\zeta)$ is subharmonic on $\mathbb C$, so its mean over $|\lambda|=r$ is convex in $\log r$. The law of $\zeta$ is invariant under multiplication by a common phase, so $M$ is the average of these means, and $M$ is convex in $\log r$.
+
+Fix $R_0$ such that the polydisc of radius $R_0/2$ about any point contains a fundamental domain, and let $z_*$ with $|z_{*,j}|\le R_0/2$ be such that $U(a+z_*)=\sup U$. On the circle of radius $R_0$ the Poisson kernel of a point of modulus at most $R_0/2$ is at least $(R_0-R_0/2)/(R_0+R_0/2)=1/3$. The iterated Poisson inequality for $W$ at $z_*$ on the polydisc of radius $R_0$ gives
+\[
+\sup U\le W(z_*)\le\int\bigl(U(a+R_0\zeta)+\delta gR_0^{2}\bigr)\,\Pi(\zeta)\,d\zeta,
+\]
+with $\Pi\ge3^{-g}$ the product kernel, of integral one. As $\sup U-U\ge0$,
+\[
+\E_\zeta\bigl(\sup U-U(a+R_0\zeta)\bigr)\le3^{g}g\,\delta R_0^{2},\qquad\text{so}\qquad M(R_0)\ge\sup U-3^{g}g\,\delta R_0^{2}.
+\]
+Also $M(2R_0)\le\sup U+4g\delta R_0^{2}$. By convexity, for $0<r\le R_0$,
+\[
+\frac{M(R_0)-M(r)}{\log(R_0/r)}\le\frac{M(2R_0)-M(R_0)}{\log2}\le\frac{(4+3^{g})g\,\delta R_0^{2}}{\log2}.
+\]
+Therefore
+\begin{equation}\label{eq:radial}
+\E_\zeta\bigl(\sup U-U(a+r\zeta)\bigr)=\sup U-M(r)+\delta gr^{2}\le C\delta\bigl(1+\log(R_0/r)\bigr)\qquad(0<r\le R_0).
+\end{equation}
+
+\emph{Step 5: the fibre.} Let $c>0$ be a small constant, fixed in Step 6, and $r=\min(R_0,\,cme^{-K})$. The points $(a+\lambda)/m$, $\lambda\in\Gamma/m\Gamma$, are the points of $F$, so $U(a+r\zeta)=m^{-2g}\sum_{x\in F}v(x+r\zeta/m)$. By \eqref{eq:supU} and \eqref{eq:radial}, with $\delta=C/(Lm^{2})$ and $\log(R_0/r)\le(K-\log m)_++C$,
+\begin{equation}\label{eq:fibre}
+\frac1{m^{2g}}\sum_{x\in F}\E_\zeta\bigl(\sup v-v(x+r\zeta/m)\bigr)\le\frac CL\Bigl(1+\frac{(K-\log m)_+}{m^{2}}\Bigr),
+\end{equation}
+and every term on the left is nonnegative.
+
+\emph{Step 6: the charts.} Let $z(w)$ be the chart $\kappa$ in Lie coordinates, with $\|Dz\|\le C_\kappa$ and inverse of bounded derivative on $|w|_\infty\le e^{-K_0}$. Choose $c$ so that $\|z\|\le c\sqrt g\,e^{-K}$ implies $|w(z)|_\infty\le e^{-K}/2$. Since $i\partial\bar\partial\|z(w)\|^{2}\le C_\kappa^{2}\,i\partial\bar\partial\|w\|^{2}$, the function $w\mapsto v(x+z(w))+\epsilon C_\kappa^{2}\|w\|^{2}$ is plurisubharmonic. Let $x\in F\cap\mathcal K$ and let $w_*$ be the chart coordinate of $x+r\zeta/m$, so $|w_*|_\infty\le e^{-K}/2$. The iterated Poisson inequality on the polydisc of radius $e^{-K}$, with kernel at least $3^{-g}$ as before, gives
+\[
+\E_\Delta\bigl(\sup v-v(\kappa_x(\Delta))\bigr)\le3^{g}\bigl(\sup v-v(x+r\zeta/m)\bigr)+3^{g}g\,\epsilon C_\kappa^{2}.
+\]
+Average over $\zeta$, sum over $x\in F\cap\mathcal K$, divide by $m^{2g}$ and use \eqref{eq:fibre}; the terms with $x\notin\mathcal K$ that are dropped are nonnegative and $\#F=m^{2g}$. Finally, by \eqref{eq:vf}, $\sup_{\mathcal C}f\le\sup v+8b_0/L$ and $f(\kappa_x(\Delta))\ge v(\kappa_x(\Delta))$, so
+\[
+\bigl(\sup_{\mathcal C}f-f(\kappa_x(\Delta))\bigr)_+\le\sup v-v(\kappa_x(\Delta))+8b_0/L .\qedhere
+\]
+\end{proof}
+
+\subsection{Lemma 22.4: the internal volume}
+
+On a marked chart let $T_{\gamma,i}(q')$ be the scored tensor $T_-$ of (22.3) for the marking $\gamma$ and the window $i$, where $q'$ is a lift to $W^{0}$ of $x\in A^{0}$ with $b(x)<L$, and put
+\[
+f_{\gamma,i}(q')=v_\lambda\bigl(T_{\gamma,i}(q')\bigr)/R_*,\qquad f(x)=\E_{q'\mid x}\,\E_{\gamma,i}\,f_{\gamma,i}(q'),
+\]
+the means being uniform over the lifts of $x$, the markings over a lift and the windows. Here $D_0=\dim G_{\mathrm b}$, $d_*=q_0D_0$, and $r_0$, $b_0$ count the cloud legs and the column blocks; $q_0$, $r_0$, $b_0$ are bounded at fixed accuracy.
+
+\begin{proposition}[Lemma 22.4]\label{prop:L224}
+Assume the following statements of \textup{[A]}, and \textup{(20.2)}.
+\begin{enumerate}[label=\textup{(V\arabic*)},leftmargin=3.2em]
+\item\label{V1} At a fixed cloud index the normalized log volume is plurisubharmonic in a holomorphic family of generators \textup{(}\lab{lem:cloud-volume}\textup{)}, and for a direct sum tagged at the hub and the cloud, $v(\bigoplus_iT_i)=\sum_ip_iv(T_i)+w\mathcal H(p)$ with $w\mathcal H(p)\ge0$.
+\item\label{V2} The functional is additive on products and takes the value $\lambda\log|c|$ on a scalar $c$; a map of norm at most one at a single point does not increase it; moving a leg of dimension $q$ increases it by at most the distance moved times $\log q$ \textup{(}\lab{thm:Aprices}\textup{)}. For a matrix with singular values $\sigma_i$ whose two legs are at horizontal distance $h'$, the value is $(h'+\lambda/2)\log\sum_{i=1}^{d}\exp\bigl(\lambda\log\sigma_i/(h'+\lambda/2)\bigr)$ \textup{(}the formula following \lab{def:generator}, which depends on the placement only through the width of the point set\textup{)}.
+\end{enumerate}
+Then, for $L=c_4S$ and large $\Bcl$ at fixed $k,n$:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.4em]
+\item $f$ is a single-valued plurisubharmonic function on $\{b<L\}$.
+\item $|f|\le C$ on $\{b<L\}$, with $C$ independent of the markings, the windows and the point.
+\item At $p$, on a common parameter disk where the two endpoints agree, the internal rows of the common and of the arc calculation coincide at matched lifts, marking by marking and window by window.
+\item With $B=\{Q_\varpi\in\mathcal K\}$ and the other complex data fixed,
+\[
+\E_{\varpi,\Delta}\,1_B\bigl(f(x_a(t,e,\Delta))-f(x_b(\Delta))\bigr)_+\le C\bigl(k^{-s}+k^{1-s-2\lambda_0+o(1)}\bigr).
+\]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) On a marked open set the gates are holomorphic in $q'$, the Fourier conjugation and the cyclic shifts are constant matrices, and by Proposition~\ref{prop:L222} the row $T_-$ contains neither the final changes of marking nor $Q$. The pivot columns are identity blocks, so the rows have full rank, and by \ref{V1} each $f_{\gamma,i}$ is plurisubharmonic there. A continuation of the marking carries the internal program to the internal program at the continued marking (Lemma~\ref{lem:frames} and Proposition~\ref{prop:cyclic}(b)), with the same instructions, projections and pivot positions. So continuation along a loop in $\{b<L\}$ permutes the lifts $q'$ and the markings over each lift, hence permutes the summands of $f$. A finite mean permuted in this way is single-valued, and it is plurisubharmonic as a mean of plurisubharmonic functions on each trivializing open set.
+
+(b) \emph{Lower bound.} The projection onto the pivot column blocks is a map of norm at most one on the cloud legs, so by \ref{V2} it does not increase the value. What remains is a direct sum of $q_0$ scored identity wires. An identity wire has normalized volume zero and a score adds its value, so by \ref{V1} the normalized volume of the direct sum is at least the least pivot score. The scores are $O(R_*)$ in absolute value, since the expressions lie between $G_{\mathrm b}[\pm C_2R_*]$ and the thresholds are fixed multiples of $R_*$. So $v(T)\ge-CR_*$.
+
+\emph{Upper bound.} The cloud points have heights $O(\lambda k)$, the temperatures being $O(k)$. Move the $r_0$ cloud legs to the point $(R_*,0)$, the hub being at $(h,0)$ with $h>2R_*$. Each leg moves a distance at most $R_*+O((\lambda k)^{2}/R_*)$, and the product of the leg dimensions is at most $D_0b_0^{r_0}$, so by \ref{V2} the value increases by at most
+\[
+\bigl(R_*+O((\lambda k)^{2}/R_*)\bigr)\bigl(\log D_0+r_0\log b_0\bigr).
+\]
+The result is a matrix between two points at horizontal distance $h-R_*$. Its norm is at most $q_0b_0$ times the largest norm of a scored block, and by (22.3), (20.2) and the bound on the scores every scored block has $\lambda\log^{+}$ of its norm equal to $O(R_*)$. By the matrix formula in \ref{V2}, with $d=d_*$ and every $\sigma_i$ at most the norm, its value is at most $(h-R_*+\lambda/2)\log d_*+\lambda\log^{+}\|\cdot\|=(h-R_*+\lambda/2)\log d_*+O(R_*)$. Subtracting $(h+\lambda/2)\log d_*$ and letting $h\to\infty$,
+\[
+v(T)\le-R_*\log(q_0D_0)+R_*\log D_0+R_*r_0\log b_0+O\bigl((\lambda k)^{2}\log D_0/R_*\bigr)+O(R_*).
+\]
+The terms in $\log D_0$ cancel. By Proposition~\ref{prop:L221}, $\lambda^{2}\log D_0=O(r_*)$, and $R_*=k\sqrt{r_*}$, so $(\lambda k)^{2}\log D_0/R_*=O(k\sqrt{r_*})=O(R_*)$. Hence $v(T)\le CR_*$. The bound (20.2) is uniform on the part of $W^{0}$ over $\{b<L\}$ and over the markings, and it concerns the analytic family at every complex point.
+
+(c) This is Lemma 20.1(3) as derived after Proposition~\ref{prop:cyclic}: the matching of frames matches the cyclic data chosen by the same rule, the step matrices agree as germs, and $T_-$ does not contain the final permutations. The bijection on all markings between the two lifts therefore identifies each internal row with its scores and window index, and preserves the mean.
+
+(d) By (a) and (b), $f/C$ satisfies the hypotheses of Proposition~\ref{prop:T223} on $\{b<L\}$, in the form for means over the sheets of a finite cover. Take $m=D_{\mathrm{red}}$, $K=C_{\mathrm{err}}k$ and $L=c_4S$. By Proposition 12.1(1), for uniform $\varpi$ the point $Q_\varpi$ is uniform on a full fibre $F$ of $[D_{\mathrm{red}}]$, which has $m^{2g}$ points, so $\E_\varpi1_B(\cdot)=m^{-2g}\sum_{x\in F\cap\mathcal K}(\cdot)$. By (13.3) the common evaluation is $x_b(\Delta)=\kappa_x(\Delta)$ in the translated charts, with $\Delta$ of depth $K$. The arc endpoint $x_a(t,e,\Delta)$ lies in a fixed compact set $\mathcal C\subset A^{0}$, so $f(x_a)\le\sup_{\mathcal C}f$ whatever its dependence on $\Delta$. Proposition~\ref{prop:T223} gives the bound $(C/L)(1+(K-\log m)_+/m^{2})$. Here $L=c_4k^{s}$ and $m=D_{\mathrm{div}}/2^{s_k}\ge k^{\lambda_0-o(1)}$, so $(K-\log m)_+/m^{2}\le k^{1-2\lambda_0+o(1)}$.
+\end{proof}
+
+For the sign in (22.2) write $u_{a,p},u_{b,p},u_{a,\infty},u_{b,\infty}$ for the means of the normalized internal volumes. By (c), $u_{a,p}=u_{b,p}$, so $(u_{a,\infty}-u_{a,p})_+\le(u_{a,\infty}-u_{b,\infty})_++|u_{b,\infty}-u_{b,p}|$. The first term is bounded by (d). The second is a common test, with the internal row itself as the tested row, and is bounded by (23.1).
+
+\subsection{Lemma 23.1 and the conditions of Section 23.4}
+
+Section 23.2 uses the following rule of [S] (the bound on each monomial frame): in the root series of a monomial of ramp degree $l$, a factor $x^{b}$ costs at most $(|b|/l)\,\bigl|\log|x|_v\bigr|$ per unit of ramp degree at the place $v$, and the sum over the places is at most $2(|b|/l)$ times the height of $x$.
+
+\begin{proposition}[Lemma 23.1]\label{prop:L231}
+Let $c=1/D_k$ with $D_k$ prime to $p$ and $\log D_k\le k^{1-\am/2+o(1)}$, let $N_0$ be a power of two with $\log N_0=O(\log k)$, and let $\lambda D_{\mathrm{Tay}}\asymp R_*k^{-9}$ with $D_{\mathrm{Tay}}\ge1$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.4em]
+\item In the common expression the variable $c$ adds at most $C\lambda(1+D_{\mathrm{Tay}})(1+\log D_k)/R_*\le k^{-8-\am/2+o(1)}$ to the weighted offset in signal units.
+\item In the two final arc gates the extra monomials add at most $k^{1-\am/2+o(1)}$ to the weighted ramp slope, and this is $o(k^{s})$.
+\item For $\beta\in N_0^{-1}\Z$ and $i\ge0$, the binomial coefficient $\binom\beta i$ is integral at odd primes, has $2$-adic valuation at least $-i(\log_2N_0+1)$, and the coefficient of $v^{i}$ in $(1+v)^{\beta}$ is at most $2^{i+|\beta|}$ in absolute value.
+\item At the chosen odd prime $p$ the new powers add zero slope.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) Only the pure logarithmic block is transported with $c$. Its finite frame uses $c$ with exponents of absolute value at most one, and its Taylor gate with exponents $O(1+D_{\mathrm{Tay}})$. The height of $c$ is $\log D_k$. So the weighted cost is at most $C\lambda(1+D_{\mathrm{Tay}})(1+\log D_k)/R_*$, and $\lambda/R_*\le\lambda D_{\mathrm{Tay}}/R_*\asymp k^{-9}$.
+
+(b) In an extra monomial of ramp degree $l$ the degrees in $c$ and $w_0$ are $O(l)$, the exponent of the digit variable is at most $l\,k^{1-\am/2+o(1)}$ by Corollary~\ref{cor:rows}, and the exponents of $t$ are nonnegative. The rule above with $x=D_k^{-1}$, $|b|/l=O(1)$, gives $O(\log D_k)$, and with $x$ the digit base, a fixed integer, gives $O(k^{1-\am/2+o(1)})$. The last assertion is (R7) of Proposition~\ref{prop:range}: $1-\am/2<1-\delta\le s$.
+
+(c) For an odd prime $\ell$, $\beta\in\Z_\ell$ and $\binom\beta i$ is a limit of binomial coefficients of nonnegative integers. For $\ell=2$, $N_0^{i}\prod_{j<i}(\beta-j)$ is an integer, and $v_2(i!)\le i$. At infinity, for $|v|\le1/2$ one has $1/2\le|1+v|\le3/2$, so $|(1+v)^{\beta}|\le2^{|\beta|}$ for the principal branch, and Cauchy's estimate on $|v|=1/2$ gives $2^{i}\cdot2^{|\beta|}$.
+
+(d) $D_k$ is prime to $p$, the digit base and the endpoints $2$ and $1$ of $w_0$ are units at $p$, and by (c) the binomial coefficients are integral at $p$.
+\end{proof}
+
+Hence at each of the three centres $2$, $1+\theta-t$, $1$ a power $b\,r/N_0$ costs $O(i(1+\log N_0))$ at the prime two in order $i$, nothing at the other finite places, and $O(i+lr/N_0)$ at infinity, $|b|/l$ being bounded.
+
+\begin{proposition}[The conditions of Section 23.4]\label{prop:234}
+Assume the four bounds of Section 23.4 for the slopes $H(j)=\sum_vn_vh_{j,v}$ and the offsets:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.4em]
+\item moving gates: slopes $O(k^{\tau_1}(1+h_b+\log k))$, offsets $Ck+O\bigl(D_*k^{\tau_1}(1+h_b+\log k)+\log2D_*\bigr)$;
+\item shared scalar factors: slopes $O(k^{2\tau_1}(1+h_b+\log k)+k^{6\ap})$, and the offset of Proposition~\ref{prop:L231}(a);
+\item the two arc gates: an additional ramp slope $k^{1-\am/2+o(1)}$ and a polylogarithmic slope in $t$;
+\item the Tate seeds: the estimates of \textup{[S]}.
+\end{enumerate}
+Let the depths be $S_j=k^{s}$ for the sampling and ramp variables, $C_jk$ for the cusp, deep ramp and error variables, and $c_*k^{a}$ for $t$ on the arc, and let $\lambda D_*<2\epsilon_k\sqrt{r_*}$ with $\epsilon_k\le1$. Then
+\[
+\delta_{\mathrm{row}}=\sum_vn_v\Bigl(\lambda B_v/R_*+\sum_j(h_{j,v}+1_{v\mid\infty})/S_j\Bigr)\longrightarrow0
+\]
+in the cloud limit followed by $k\to\infty$, and the displays \textup{(23.1)--(23.3)} hold.
+\end{proposition}
+
+\begin{proof}
+By (11.1), $1+h_b+\log k\le\rho k^{\alpha}\le k^{\alpha}$. The slopes of (1) and (2) divided by the least depth $k^{s}$ are at most $k^{2\tau_1+\alpha-s+o(1)}+k^{6\ap-s}$, which tends to zero because $\alpha+2\tau_1=1-400\ap+\ap/10<1-\delta\le s$. The slope of (3) divided by $k^{s}$ is $k^{1-\am/2-s+o(1)}\to0$ by (R7), and the slope in $t$ divided by $c_*k^{a}$ is $k^{-\am+o(1)}$. The terms $1_{v\mid\infty}/S_j$ are $O(k^{-a})$. For the offsets, $\lambda Ck/R_*\to0$ in the cloud limit, since $\lambda\to0$ at fixed $k$; $\lambda D_*k^{\tau_1}(1+h_b+\log k)/R_*\le2\sqrt{r_*}\,k^{\tau_1+\alpha}/(k\sqrt{r_*})=2k^{\tau_1+\alpha-1}\to0$; $\lambda\log(2D_*)/R_*\to0$; and the offset of (2) is $k^{-8+o(1)}$.
+
+The row proposition of [S], \lab{prop:comparison-volume}, applies by Proposition~\ref{prop:rows} and bounds the error by $A/k+A\,\delta_{\mathrm{row}}+o_B(1)$, with $A=1$ at infinity and $A=1$ or $k^{a}$ at $p$; conditioning on the event of (12.3) multiplies the bound by its cost. For (23.1), $A=k^{a}$ and the cost is $k^{h(\epsilon+\lambda_0)+o(1)}/\rho$, with $h(\epsilon+\lambda_0)<\ap$ and $a\le\ap$; the common rows have $\delta_{\mathrm{row}}\ll\bigl(k^{2\tau_1}(1+h_b+\log k)+k^{6\ap}\bigr)k^{-s}$ by (1) and (2). With $(1+h_b+\log k)/\rho\le k^{\alpha}$ and $1/\rho\le k^{\alpha}$, the products of the factor $k^{h(\epsilon+\lambda_0)+a}/\rho$ with $k^{-1}$, with $k^{2\tau_1}(1+h_b+\log k)k^{-s}$ and with $k^{6\ap-s}$ have exponents at most $\alpha-1+2\ap$, $\alpha-1+2.1\,\ap+\delta$ and $\alpha-1+8\ap+\delta$, all below $\alpha-1+11\ap$. For (23.2), $A=1$; on the arc the slopes of (1) are polylogarithmic, the shared slope of (2) gives $k^{6\ap-s}\le k^{9\ap-1}$ by (R3), which also covers $1/k$, the slope in $t$ gives $k^{-\am+o(1)}$, and the ramp slope of (3) gives $k^{1-\am/2-s+o(1)}$. For (23.3), $A=k^{a}$; at $p$ the new powers and $t$ have zero slope by Proposition~\ref{prop:L231}(d), which leaves $k^{a}(k^{-1}+k^{6\ap-s})$. The exponents are evaluated in Lemma~\ref{lem:regime}(e).
+\end{proof}
+
+The four bounds assumed in Proposition~\ref{prop:234} come from the following. (1) is (20.1), which is Proposition C.3 (\S\ref{s:recheck}), differentiated to order $O(D_*)$, with the heights of the expansion centres from Lemma 12.2. (2) is Section 23.2 with Proposition~\ref{prop:L231}(a); the estimate of its arguments, $-lk^{s}+O(lk^{\alpha+10\ap+\tau_1})+O(lk^{6\ap})\le-lk^{s}/2$, is (R8). (3) is Corollary~\ref{cor:rows} and Proposition~\ref{prop:L231}(b),(c). (4) is quoted from [S]. The inputs of Sections 18.2 and 18.3 are those of Lemma 13.2: the coefficient of degree $j$ has conjugates of logarithmic size $O(D_{\mathrm{div}}^{C_1}+j)$, and $D_{\mathrm{div}}^{C_1}\le k^{C_1\lambda_0}\le k^{\tau_1/4}$; its valuation at a prime $\ell\ne p$ is at least $-D_v\lfloor\log_\ell\max(1,j)\rfloor$ with $D_v$ fixed, so the coefficients through degree $n=\lfloor k^{1-\am/2}\rfloor$ have a common denominator dividing $\operatorname{lcm}(1,\dots,n)^{D_v}$, of logarithm $O(n)$; and on the arc, where $|t|=e^{-c_*k^{a}}$ with $a\ge\am$, the truncation at degree $n$ has error at most $\sum_{j>n}e^{O(k^{\tau_1/2}+j)-c_*k^{a}j}=O(e^{-ck^{1+\am/2}})$. In Section 23.3 the two normalized costs are $k^{-20}R_*/(\lambda D_{\mathrm{Tay}})\asymp k^{-11}$ and $\lambda k^{4}D_{\mathrm{Tay}}/R_*\asymp k^{-5}$.
+
+\section{Provenance and limits}\label{s:scope}
+
+\emph{Sources.} The LaTeX sources of [S], [M] and [A] were taken at the revision pinned by the manuscript (see the references). The following passages were read directly, and the statements quoted from them agree with the sources. In [S]: the definition of the ranges and radii; the arithmetic bounds, the statement of \lab{prop:comparison-volume} and its proof, of which the archimedean averaging was only scanned for the depths and root orders; the passages on the two-flag split that involve $s$ and $s_+$; the statement of \lab{seeds:tate}; the statements of \lab{prop:cloud-templates} and \lab{prop:cloud-metric} and the bound for sums tagged on the cloud; the setting and statement of \lab{lem:energy-holes} and the frame conditions and statement of \lab{prop:energy-transport}; the statement and proof of \lab{lem:frames-equivariance}; the statement of \lab{prop:frames-extension} and the first two paragraphs of its proof; the statements of \lab{lem:frames-admissible}, \lab{ordinary:jets} and \lab{ordinary:rank}; the statement of \lab{digit:finite} and the first part of its proof; the statement of \lab{digit:coding} and the part of its proof on the arguments, the tail and the ordinary derivatives; the paragraphs of \lab{sec:comparison-calls} on a common product of wires, on finite expressions and tails, and on pivoting the row systems; the statement of \lab{prop:comparison-volume} once more for the form of its error term; the paragraph on the realization of the geometric operands, with the passage on quotient readings and the change of subtraction law; the opening of the statement of \lab{seeds:tate} once more; the part of the proof of \lab{prop:cloud-metric} on row changes and complementary strips at $p$; and the verification of the scales at the end. In [A]: the list of properties of the functionals in \lab{thm:Aprices}; the definition of a generator with the formula for a matrix; the statement and proof of \lab{lem:cloud-volume}; the statement of \lab{prop:cloud-interchange}; and the statement of \lab{thm:grid}. In [M]: the definition of compatibly presented systems and the setting of its comparison theorem; the hypotheses of its Section K1; the statements of \lab{thm:flagstates}, \lab{thm:flagdisk}, \lab{thm:availability}, \lab{thm:Mgeneration}, \lab{prop:Mseed}, \lab{thm:specialization}, \lab{lem:K2law}, \lab{lem:K3prep}, \lab{lem:K3continuity}, \lab{lem:L56cost} and \lab{prop:K4innovation}; the statement and proof of \lab{lem:Mlimits}; the proof of \lab{thm:availability}; the proof of \lab{thm:flagdisk} (Section L6); the first assertion of \lab{thm:cuspextraction}; the paragraph on the size and distances of a seed and the conclusion of the proof of \lab{lem:K3prep}, with its paragraph on constant disks; the paragraph on realizing a finite list of comparisons; and the statements and proofs of \lab{lem:K4arrays} and \lab{lem:K4windows}.
+
+\emph{Not read.} In [M]: the proofs of \lab{thm:flagstates}, \lab{thm:cuspextraction}, \lab{thm:Mgeneration}, \lab{prop:Mseed} and \lab{prop:K4innovation}, the splitting argument of its Section L2b, the calibration and diagonal estimate in the proof of \lab{lem:K3prep}, and \lab{prop:K3height}. In [S]: the proofs of \lab{lem:energy-holes}, \lab{prop:energy-transport} and \lab{seeds:tate}; the proofs of \lab{ordinary:jets} and \lab{ordinary:rank} were examined only at the lines that involve $k^{s}$. Of [A], everything except the passages listed above. The entries of Table~\ref{tab:later} for \lab{arc:division} and \lab{arc:edits} were not checked against the source.
+
+\emph{Statements of the manuscript.} Derived in this addendum: the formula (14.3) of Lemma 14.1 and Lemma 14.2 (Lemmas~\ref{lem:affine}, \ref{lem:digits}, Proposition~\ref{prop:L142}); Lemma 18.1 (Proposition~\ref{prop:L181}); Lemma 20.1 (Lemma~\ref{lem:frames} for part (1), Proposition~\ref{prop:cyclic} and the two paragraphs after it for parts (2) and (3)); Lemma 20.2 (Proposition~\ref{prop:L202}); Lemma 21.1 (Proposition~\ref{prop:L211}); Lemma 21.2 (Proposition~\ref{prop:L212}); Lemma 21.3 (Proposition~\ref{prop:array}); Lemma 21.4 (Proposition~\ref{prop:perm}); Lemma 21.5 (Lemma~\ref{lem:integral}, Proposition~\ref{prop:partitions}); Lemma 22.1 (Proposition~\ref{prop:L221}); the identity (22.1) and Lemma 22.2 (Propositions~\ref{prop:221}, \ref{prop:L222}); Theorem 22.3 (Proposition~\ref{prop:T223}); Lemma 22.4 (Proposition~\ref{prop:L224}); Lemma 23.1 and the conditions of Section 23.4 with (23.1)--(23.3) (Propositions~\ref{prop:L231}, \ref{prop:234}); Propositions A.1 and B.1 (Propositions~\ref{prop:A1}, \ref{prop:B1}). Rechecked as written (\S\ref{s:recheck}): Lemmas 23.3 and 23.4, Corollary 23.5 and Proposition C.3; Lemmas 13.2 and 18.2. Used as stated: results that lie outside the places treated here and whose proofs are written out in the manuscript, namely the display (11.1), Proposition 12.1, Lemma 12.2, the substitution (13.3), the finite-bottom estimate of Section 15, the bounds (20.1) and (20.2) of Sections 20.3 and 20.7 beyond what Proposition C.3 gives, and Lemma 23.2; and all of Part I. These were read in the course of this work and no gap was found in them, but the addendum does not reproduce their proofs.
+
+\emph{Computations.} The following were checked by script: the identities and bounds of Lemma~\ref{lem:encode} for $R\le6$; every inequality of Proposition~\ref{prop:range} and Lemma~\ref{lem:regime} on a grid of admissible $(\gamma,h,C_1,\lambda_0,s)$; the tail inequality in the proof of Proposition~\ref{prop:coding}; the expansion $\sum_Ns_N(B)T^{N}$ on a toy digit identity ($r=1$, $b_0=2$, $K_0=2$) to 60 digits; Lemma~\ref{lem:signed} on random inputs; Lemma~\ref{lem:integral}(c) for $j\le11$; the bounds for $P$ in Lemma~\ref{lem:regime}(a); and Lemma~\ref{lem:hub} on random small instances. For Supplement 5: Lemmas~\ref{lem:affine} and~\ref{lem:digits} on random integral polynomials; Proposition~\ref{prop:L181}(i),(ii) and its consequences for $R\le6$; the conjugation of the doubled matrix in Lemma~\ref{lem:frames}; Proposition~\ref{prop:cyclic}(a)--(c) on random extensions of finite abelian $2$-groups; Proposition~\ref{prop:partitions} on a model of the registers over $\Z/2$, together with the fact that a shear on one list alone does not preserve $\Lambda$; the reduction (22.3) on random matrices; the mesh formula of Proposition~\ref{prop:L221}; the lower bound $1/3$ for the Poisson kernel and the extrapolation of secant slopes used in Proposition~\ref{prop:T223}; Proposition~\ref{prop:L231}(c) for $N_0\le32$ and $i\le13$; and the exponents in Proposition~\ref{prop:234} on a grid of admissible constants.
+
+\emph{Not covered.} The correctness of the results of [S], [M] and [A]. At the three places listed in \S1.1, and in every lemma of the manuscript on which those places rely, each step that the manuscript does not write out is derived here from statements of the cited manuscripts, which are quoted, and no statement of this addendum is left as an unproved hypothesis. The addendum does not verify the proofs of the cited statements, most of which were not read; a formalization has to establish them separately or take them as axioms. Elsewhere in Parts II and III the manuscript applies cited results within the hypotheses under which they are stated, and those applications are not repeated here.
+
+\begin{thebibliography}{9}
+\bibitem[D]{D} \emph{Sections, covers and abelian logarithms}, draft of 21 December 2026, 142 pages.
+\bibitem[S]{S} \emph{The $p$-adic Schanuel conjecture}, 11 December 2026. Source: \url{https://raw.githubusercontent.com/openai/math/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/The-p-adic-Schanuel-conjecture-December-11-2026/build/main.tex}
+\bibitem[M]{M} \emph{Monodromy and algebraic relations among periods}, 11 December 2026. Source: \url{https://raw.githubusercontent.com/openai/math/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Monodromy-and-algebraic-relations-among-periods-December-11-2026/build/main.tex}
+\bibitem[A]{A} \emph{Adelic comparison for tensors and Hodge filtrations}, 11 December 2026. Source: \url{https://raw.githubusercontent.com/openai/math/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Adelic-comparison-for-tensors-and-Hodge-filtrations-December-11-2026/build/main.tex}
+\end{thebibliography}
+
+\end{document}

@@ -118,6 +118,7 @@ From a fork, `gh pr create` may also need `--head <your-login>:task/N`. Write `c
 
 - Read the issue, the declaration and its docstring. The docstring names the place in the manuscript.
 - Read the manuscript passage. The LaTeX is in `manuscript/`, and `blueprint/*.md` maps manuscript statements to Lean names.
+- For Sections 14 and 18–23 and Appendices A–C, also read the **addendum**. It gives longer proofs and explicit statements where the manuscript is short, for example Theorem 19.1 with all its quantifiers. [`blueprint/Addendum.md`](blueprint/Addendum.md) shows which result to look at.
 - **Use what exists.** Before proving anything, search Mathlib, openai/math (`.lake/packages/OAI/lean/OAI/`) and the other dependencies, for example with `grep -rn` or `exact?`. Use results that are already proved anywhere in the dependencies; never re-prove or re-assume them.
 
 ### 5. Prove it, or reduce it

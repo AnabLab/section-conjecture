@@ -3,7 +3,8 @@
 The goal [`Counterexample.systems`](../SectionConjecture/LogBound/Realization.lean#L25-L49)
 asks for a single family of [`Flags.System`](../SectionConjecture/LogBound/Flags/System.lean#L27-L62)
 in the proof of Theorem 19.1 and (17.3). This note proposes **no change**
-to the hypotheses.
+to the hypotheses. The [addendum](Addendum.md) states Theorem 19.1 with its
+quantifiers (Statement 9) and quotes many of the results listed here.
 
 Choose the auxiliary coordinates before approximation. After fixing a
 projection with the dimension and transcendence degree bounds, choose

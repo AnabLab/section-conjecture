@@ -7,6 +7,9 @@ projection and heights of §11 and on `Counterexample.construction`.
 The remaining S, M and A inputs still need exact
 statements in Lean. The top-level declaration consequently uses `sorryAx`.
 
+For Sections 14 and 18–23 and Appendices A–C, see also the
+[index to the addendum](Addendum.md).
+
 ## Checked implications
 
 * `AbelianVarieties/Points` and `Logarithm` use the same schemes and points as
