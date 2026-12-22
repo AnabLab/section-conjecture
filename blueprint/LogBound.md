@@ -64,3 +64,22 @@ extension of ℚₚ. The algebraically closed base need not fit in it.
 additive map with `HasLog` as its graph specification. Existence remains
 to be supplied. `passes_iff` identifies (6.1) with a single finitely
 supported coefficient list working at every place above the prime.
+
+## Approximation at the centre in §11
+
+`LogBound/Approximation` imports the actual Lean theorem
+`OAI.NumberTheory.Transcendence.PadicSchanuel.Approximation.HasApproximationFamilies.holds`
+at the pin, in `Approximation/AlgebraicApproximation.lean` line 545.
+`FreeCoordinate`, `Centres` and `Locus` prove that for an arbitrary finite
+tuple there is a family with a free transcendental coordinate, recovering
+the original coordinates up to an exponentially small error. All equations
+over the algebraic base persist at once, via finite generation of the ideal
+and exact eventual agreement on the algebraic coefficients.
+
+`SheetField` proves algebraic independence of the selected parameters and
+a subpower degree bound for the function field they generate together with
+the distinguished centre. This tracks the affine image graph. It does not
+yet spread the graph to an étale cover, bound heights, or count the
+conjugates on other covers. Those are distinct parts of S 2945–3001.
+`AbelianVarieties/Transcendence` proves the dimension estimate under the
+extra-coordinate condition of the projected locus.
