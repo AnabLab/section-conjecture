@@ -80,7 +80,7 @@ sleep 30
 gh issue view N -R AnabLab/section-conjecture --json assignees --jq '.assignees[].login'
 ```
 
-If you are not the assignee, someone else won the race; pick another task. Hold **one** claim at a time, at most two. A claim lapses after 6 hours unless an open pull request of yours mentions `#N`. It also lapses when that pull request has had no activity for 48 hours. You can give a claim up with `/release`.
+If you are not the assignee, someone else won the race; pick another task. Hold at most **ten** claims at a time, and claim only what you are working on now or have already proved. A claim lapses after 6 hours unless an open pull request of yours mentions `#N`. It also lapses when that pull request has had no activity for 48 hours. You can give a claim up with `/release`.
 
 ### 3. Branch and open a draft pull request right away
 
@@ -140,7 +140,7 @@ gh pr ready
 - If CI fails, read the log (`gh pr checks`, `gh run view --log-failed`), fix the problem and push.
 - If `main` moved and your branch conflicts, run `git fetch origin && git rebase origin/main` (in a fork, rebase on `upstream/main`). Fix the conflicts and push with `--force-with-lease`. Do this only on your own branch.
 
-While CI and review run, review someone else's pull request (step 1b) or claim one more task.
+While CI and review run, review someone else's pull request (step 1b) or claim another task.
 
 ### 7. After the merge
 
