@@ -8,5 +8,6 @@ import SectionConjecture.AbelianVarieties.Coordinates
 import SectionConjecture.PartI.OrbitCount
 import SectionConjecture.PartI.AffineOrbits
 import SectionConjecture.PartI.SplitRank
+import SectionConjecture.PartI.ApproxRank
 import SectionConjecture.PartI.Main
 import SectionConjecture.Statement

@@ -40,9 +40,12 @@ These are self-contained algebra. Each is a genuine step of the draft, so provin
    - `pow_le_finrank_leadingImage`: with `p ≥ 3`, `b < n`, `2s < p^b`, `q = p^{n−1}`, `N = p^n` and `Y`-truncations `t_i > 2s` with `p^b ≤ 2t_i` (true for `φ(p^b)` and `p^b`), `p^{cb+fn} ≤ 4^c·3^f·dim \overline{P^{(n)}R}`. The constant is independent of `b, n`.
    - No issue found. The draft's inequality `q_n + s + p^n/3 < p^n` needs `p ≥ 3`; the draft has `p > 2g` (splitlocal.tex l.7).
    - Still open: the invariant-ring step (`B^{p^l}`, at most `m_0` module generators), the leading-term computation `(1+(Y,Z))^{q_n hv} − 1 = Σ α_j Z_j^{q_n} + …`, the lifting to `M_n^{new}`, and the detection of a weighted measure.
-3. **The rank step of Lemma 5.2 `lem:approx`.**
-   - Claim: multiplication by a nonzero `b` on `𝔽_p[P/P_j]` has rank `(1−o(1))[P:P_j]`.
-   - Proof: the associated graded ring is the truncated polynomial ring, and multiplication by the initial form is injective on the box of exponents below `p^j − t`.
+3. **The rank step of Lemma 5.2 `lem:approx`.** Truncated-ring core **done** (`PartI/ApproxRank.lean`). Standard axioms only.
+   - `mul_not_mem_truncIdeal`: suppose `b` has a monomial of degree `≤ t`, and every monomial of `Q ≠ 0` has exponents `< N_i − t`. Then `bQ ∉ (X_i^{N_i})`. The proof takes the deg-lex least monomials of `b` and `Q`; their sum survives truncation. This is the draft's "no term of the product is lost to truncation". `b` need not be homogeneous, so the lemma covers both the initial form on `gr` and `b` itself.
+   - `prod_sub_le_finrank_range_truncMul`: multiplication by `b` on `k[X]/(X_i^{N_i})` has rank at least `∏(N_i − t)`.
+   - `pow_le_finrank_range_truncMul_add`: on `k[X_1..X_u]/(X_i^{p^j})`, the rank is at least `p^{ju} − u·t·p^{j(u−1)}`, which is `(1 − o(1))[P:P_j]`.
+   - No issue found.
+   - Still open: identifying `gr 𝔽_p[P/P_j]` with the truncated ring (uniform generators), the transfer "filtered rank ≥ graded rank", the lift from mod `p` to `ℚ_p`, and the cochain replacement and Ore-domain parts of the lemma.
 
 ## Foundations needed (shared, see PLAN.md)
 
