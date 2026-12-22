@@ -99,6 +99,7 @@ python3 scripts/my-work.py   # lists your claims that have no pull request yet
 - A reply on the issue says which goals you got. The label `by:<login>` on an issue shows who holds it. If someone else won the race for one, leave it to them.
 - You can hold up to 20 goals. Claim only what you are working on now or have already proved.
 - A claim lapses after 6 hours unless an open pull request of yours mentions the goal's number. A draft then keeps it for 48 hours after its last update, and a pull request that is ready keeps it for 7 days.
+- An open pull request that says `closes #N` also claims goal `N` for you, if nobody holds it.
 - Issues labelled `reserved` are on hold or belong to the maintainers. They can't be claimed.
 
 ### 3. Branch and open a draft pull request right away

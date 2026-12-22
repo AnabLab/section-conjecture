@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests of the coordination scripts, without network access: python3 scripts/test_scripts.py"""
+import datetime as dt
 import importlib.util
 import json
 import os
@@ -16,7 +17,8 @@ def load(name):
     return m
 
 
-claim, classify, compare, enqueue = map(load, ["claim", "classify-pr", "compare-tasks", "enqueue"])
+claim, classify, compare, enqueue, stale = map(
+    load, ["claim", "classify-pr", "compare-tasks", "enqueue", "release-stale-claims"])
 gate = enqueue.gate
 
 
@@ -284,6 +286,33 @@ class Gate(unittest.TestCase):
         self.reviews.append({"state": "APPROVED", "commit_id": self.HEAD, "user": {"login": "own"},
                              "submitted_at": "1", "html_url": "v"})
         self.assertEqual(self.state(), "success")
+
+
+class Stale(unittest.TestCase):
+    now = dt.datetime(2026, 1, 10, tzinfo=dt.timezone.utc)
+
+    def pr(self, hours, body, draft=False, login="ann"):
+        when = (self.now - dt.timedelta(hours=hours)).isoformat()
+        return {"number": 1, "title": "t", "body": body, "isDraft": draft, "updatedAt": when,
+                "author": {"login": login}}
+
+    def lapsed(self, prs, claimed=1):
+        return stale.stale(12, "ann", lambda: self.now - dt.timedelta(hours=claimed), prs, self.now)
+
+    def test_stale(self):
+        self.assertIsNone(self.lapsed([]))
+        self.assertTrue(self.lapsed([], claimed=7))
+        self.assertTrue(self.lapsed([self.pr(1, "Closes #123, see a/b#12")], claimed=7))
+        self.assertTrue(self.lapsed([self.pr(1, "Closes #12", login="bob")], claimed=7))
+        self.assertIsNone(self.lapsed([self.pr(1, "Closes #12", draft=True)], claimed=99))
+        self.assertTrue(self.lapsed([self.pr(49, "Closes #12", draft=True)], claimed=99))
+        self.assertIsNone(self.lapsed([self.pr(49, "Closes #12")], claimed=99))
+
+    def test_unclaimed(self):
+        t = {1: {"holders": [], "labels": set()}, 2: {"holders": ["bob"], "labels": set()},
+             3: {"holders": [], "labels": {"reserved"}}, 4: {"holders": [], "labels": set()}}
+        prs = [self.pr(1, "Closes #1, closes #2, closes #3; about #4"), self.pr(1, "fixes #4", login="eve")]
+        self.assertEqual(stale.unclaimed(prs, t, lambda l: l != "eve"), [(1, "ann")])
 
 
 class Enqueue(unittest.TestCase):

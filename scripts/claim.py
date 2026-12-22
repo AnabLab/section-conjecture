@@ -35,7 +35,10 @@ def is_trusted(login, assoc):
     if assoc in ("OWNER", "MEMBER", "COLLABORATOR"):
         return True
     with open(os.path.join(HERE, "..", ".github", "trusted-contributors.txt")) as f:
-        return login.lower() in {l.strip().lower() for l in f if not l.startswith("#")}
+        listed = {l.strip().lower() for l in f if not l.startswith("#")}
+    with open(os.path.join(HERE, "..", ".github", "CODEOWNERS")) as f:
+        owners = {w[1:].lower() for l in f if not l.startswith("#") for w in l.split() if w[0] == "@"}
+    return login.lower() in listed | owners
 
 
 def holders(issue):
@@ -60,6 +63,11 @@ def held_since(events, login):
 def events_of(n):
     out = gh("api", "--paginate", f"repos/{REPO}/issues/{n}/events?per_page=100", "--jq", ".[]")
     return [json.loads(line) for line in out.splitlines()]
+
+
+def ensure_label(login):
+    gh("label", "create", f"by:{login}", "--repo", REPO, "--force", "--color", "c5def5",
+       "--description", f"Claimed by {login}")
 
 
 def hold(n, login):
@@ -134,8 +142,7 @@ def claim(issue, words, login, tasks, sleep=time.sleep):
             notes.append(f"#{n}: {why}.")
             continue
         if not got:
-            gh("label", "create", f"by:{login}", "--repo", REPO, "--force", "--color", "c5def5",
-               "--description", f"Claimed by {login}")
+            ensure_label(login)
         hold(n, login)
         got.append(n)
     if got:

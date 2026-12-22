@@ -17,10 +17,6 @@ permissions:
   pull-requests: read
   statuses: write
 
-concurrency:
-  group: review-gate
-  cancel-in-progress: false
-
 jobs:
   gate:
     if: >-
@@ -28,6 +24,10 @@ jobs:
       (github.event.issue.pull_request &&
        (contains(github.event.comment.body, 'sc-review:v1') ||
         contains(github.event.changes.body.from, 'sc-review:v1')))
+    # On the job, not the workflow: a skipped run must not displace a waiting one.
+    concurrency:
+      group: review-gate
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}

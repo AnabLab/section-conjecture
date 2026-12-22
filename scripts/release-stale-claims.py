@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Release claims on task issues that went stale.
+"""Keep the claims on task issues in line with the open pull requests.
+
+A goal that nobody holds is claimed for the author of an open pull request that
+says `closes #N`, so that nobody else starts on it.
 
 A claim lapses 6 hours after it was made unless an open pull request by the
 claimant mentions the issue. A draft keeps it for 48 hours after its last
@@ -47,10 +50,29 @@ def stale(n, login, claimed_at, prs, now):
     return None
 
 
+CLOSES = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+#(\d+)\b", re.I)
+
+
+def unclaimed(prs, tasks, trusted):
+    """[(goal, login)] for goals an open pull request closes and nobody holds."""
+    out = {}
+    for p in sorted(prs, key=lambda p: p["number"]):
+        login = p["author"]["login"].lower()
+        for n in map(int, CLOSES.findall(p["body"] or "")):
+            t = tasks.get(n)
+            if t and not t["holders"] and "reserved" not in t["labels"] and trusted(login):
+                out.setdefault(n, login)
+    return sorted(out.items())
+
+
 def main():
     now = dt.datetime.now(dt.timezone.utc)
     prs = json.loads(gh("pr", "list", "--repo", REPO, "--state", "open", "--limit", "1000",
                         "--json", "number,title,body,isDraft,updatedAt,author"))
+    for n, login in unclaimed(prs, claim.open_tasks(), lambda l: claim.is_trusted(l, "")):
+        claim.ensure_label(login)
+        claim.hold(n, login)
+        print(f"#{n} claimed for {login}: an open pull request closes it")
     issues = json.loads(gh("issue", "list", "--repo", REPO, "--label", "claimed", "--state", "open",
                            "--limit", "1000", "--json", "number,assignees,labels"))
     for issue in issues:
