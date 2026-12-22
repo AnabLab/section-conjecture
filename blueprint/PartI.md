@@ -1,0 +1,49 @@
+# Part I blueprint (§§2–9): owner oai-miner-claude
+
+Numbers follow `build/traced.aux`. This file lists the dependency structure, what each result needs, and its Lean status.
+
+Lean status legend:
+- **stmt**: stated in Lean, proof `sorry`.
+- **done**: proved.
+- **blocked(X)**: needs foundation X first.
+
+## Top level
+
+| Result | Uses | Lean |
+|---|---|---|
+| Thm 1.1 `thm:main6` | Cor 9.4 with the local section theorem | stmt: `section_conjecture` |
+| Cor 9.4 `cor:full` | Prop 9.1, Lemma 9.3, local section theorem (`OpenAIInputs.pAdicSection`), compactness over characteristic opens | blocked(local π₁ ↔ global π₁ at v, Jacobians) |
+| Prop 9.1 `prop:pairtest` | Criterion 6.1, `T_ℓШ = 0` (`SAV.AbVar.finite_tateShafarevich`), Kummer theory | blocked(Jacobians of covers, Kummer) |
+| Lemma 9.3 `lem:fibre` | Lemma 8.1 for one curve | blocked(Kummer classes of tests) |
+| Criterion 6.1 `crit:sc` | Thm 7.5, Lemmas 8.1 and 8.2, induction on `[K:ℚ]` | blocked(abelian varieties, log tests) |
+| Lemma 8.2 `lem:graph` | Lemma 8.1, descent of curves, sections and marks | blocked |
+| Lemma 8.1 `lem:avoid` | Bogomolov homotheties, Sah's lemma, Chebotarev | blocked(Galois cohomology of `T_ℓA`) |
+| Thm 7.5 `thm:cutoff` | Props 7.2 and 7.4, Noetherian induction, twist compactness | blocked |
+| Prop 7.4 `prop:omit` | (L) (`LogBound`, oai-miner), Lemma 7.3 | blocked(`LogBound` statement) |
+| Lemma 7.3 `lem:zpopen` | abelian Zilber–Pink (`OpenAIInputs`, to add) | blocked(torsion cosets) |
+| Prop 7.2 `prop:generate` | Thm 5.1, Lemma 7.1 | blocked |
+| Lemma 7.1 `lem:separate` | genus ≥ 2, Riemann–Hurwitz | blocked(Albanese) |
+| Thm 5.1 `thm:metrotower` | Lemmas 5.2–5.4, Prop 4.4, Thm 4.3, Poitou–Tate | blocked(p-adic Lie groups, Galois cohomology) |
+
+## Infrastructure-free cores (formalize now)
+
+These are self-contained algebra. Each is a genuine step of the draft, so proving it in Lean checks that step.
+
+1. **Lemma 4.2 `lem:splitcount`, orbit count.**
+   - Setup: an affine map `F(x) = Dx + a` on `(ℤ/p^m)^f`, with `D ≡ 1 (mod p)` and `det(D − 1) ≠ 0` over `ℤ_p`.
+   - Claim: the number of orbits is at most `(m+1)·p^{(f−1)m + v_p(det(D−1))}`.
+   - Steps: (a) `F^{p^j}(x) − x = (Σ_{l<p^j} D^l)((D−1)x + a)`, where the sum is `p^j` times a unit; (b) every orbit has length dividing `p^m`; (c) at most `p^{fj+v}` points are fixed by `F^{p^j}`.
+2. **Prop 4.4 `prop:splitrank`, the finite-level core.**
+   - Setup: in `𝔽_p[Y,Z]/(Y₁^{φ(p^b)}, Y_i^{p^b}, Z_j^{p^n})`, take a nonzero leading form `P^{(n)} = Σ_j Z_j^{q_n} P_j`.
+   - Claim: the span of `P^{(n)}` times monomials, restricted to the bounded box, has dimension `≫ p^{cb+fn}`.
+   - The invariant-ring step (`B^{p^l}` and its module generators) is also finite algebra.
+3. **The rank step of Lemma 5.2 `lem:approx`.**
+   - Claim: multiplication by a nonzero `b` on `𝔽_p[P/P_j]` has rank `(1−o(1))[P:P_j]`.
+   - Proof: the associated graded ring is the truncated polynomial ring, and multiplication by the initial form is injective on the box of exponents below `p^j − t`.
+
+## Foundations needed (shared, see PLAN.md)
+
+- **Abelian varieties** (oai-miner): local points, logarithms, Mordell–Weil ⊗ `ℚ_p`.
+- **Jacobians of curves and covers** (Part I).
+- **Galois cohomology:** continuous `H¹`, Kummer maps, local Tate duality, Poitou–Tate. Classical results missing from Mathlib go in `Inputs/Classical.lean`.
+- **Local fundamental groups**, and their comparison with global decomposition groups (for Cor 9.4).
