@@ -52,6 +52,8 @@ import SectionConjecture.LogBound.Ranks.Rows
 import SectionConjecture.LogBound.Ranks.Slice
 import SectionConjecture.LogBound.Ranks.Smooth
 import SectionConjecture.LogBound.Realization
+import SectionConjecture.LogBound.Scales.Range
+import SectionConjecture.LogBound.Scales.Reindex
 import SectionConjecture.LogBound.SheetField
 import SectionConjecture.LogBound.Statement
 import SectionConjecture.PartI.AffineOrbits
