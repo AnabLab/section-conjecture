@@ -83,3 +83,25 @@ yet spread the graph to an étale cover, bound heights, or count the
 conjugates on other covers. Those are distinct parts of S 2945–3001.
 `AbelianVarieties/Transcendence` proves the dimension estimate under the
 extra-coordinate condition of the projected locus.
+
+## From the graph to a point on a cover
+
+* `AbelianVarieties/Locus`, `LogBound/Specialization` and `GraphPoint`
+  prove the affine chart specialization, the lower bound from a closed
+  union of translates, and existence of the abelian graph point in U.
+* `Gauss` and `Dyadic` derive the all-degree ball bound of S 3196–3204
+  with exponent ξ/8 at the dyadic scales below the Lean input scales.
+* `Inputs/SplitSheets` records the number-field statement extracted
+  from S 3281–3584 as `Inputs.SplitSheets.FromBall`. This is the first
+  S field of `OpenAIInputs`. `LogBound/Packets` applies it to the same
+  family as the graph. A finite étale cover with its actual analytic
+  sections must still be supplied.
+* `Spreading` gives a parallel argument for the Lean product-formula
+  laws of S. For events determined by a finite extension D/F, the loss
+  in the mass bound is at most [D:F]. This statement about laws alone
+  does not produce an algebraic point.
+
+The graph over the algebraic closure of the constants is used for
+specialization. The arithmetic field before extending constants is needed
+for Kummer theory. In particular constant abelian points can have their
+entire Kummer image in the action on the constants.

@@ -1,4 +1,5 @@
 import SectionConjecture.Curves.Pi1
+import SectionConjecture.Inputs.SplitSheets
 import Mathlib.NumberTheory.Padics.PadicNumbers
 
 /-!
@@ -13,7 +14,7 @@ For example, Sha finiteness is `SAV.AbVar.finite_tateShafarevich` in
 Fields still to add, as the foundations they need land:
 * the abelian Zilber–Pink theorem (draft Lemma 7.3 `lem:zpopen`), which needs abelian
   varieties over `ℚ̄` and torsion cosets;
-* the results of S, M and A used in Parts II–III (see `SectionConjecture/LogBound/`).
+* the remaining results of S, M and A used in Parts II–III (see `SectionConjecture/LogBound/`).
 -/
 
 namespace SectionConjecture
@@ -31,5 +32,8 @@ def PAdicSectionConjecture : Prop :=
 /-- The openai/math results the proof uses that are not formalized there. -/
 structure OpenAIInputs : Prop where
   pAdicSection : PAdicSectionConjecture
+  /-- S, proof of Proposition `approx:packets` (iii), lines 3281–3584,
+  after Lemma `approx:ball`. Used in §§11–12. -/
+  splitSheets : Inputs.SplitSheets.FromBall
 
 end SectionConjecture
