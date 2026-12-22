@@ -11,7 +11,7 @@ Lean status legend:
 
 | Result | Uses | Lean |
 |---|---|---|
-| Thm 1.1 `thm:main6` | Cor 9.4 with the local section theorem | stmt: `section_conjecture` |
+| Thm 1.1 `thm:main6` | Cor 9.4 with the local section theorem | `section_conjecture_of_logBound` is proved from three goals in `PartI/Main.lean`: `exists_pointSection_of_isRational` (point sections exist), `pointSection_injective` (Cor 9.4, last sentence) and `exists_isRational_pointSection` (Cor 9.4 with the local section theorem) |
 | Cor 9.4 `cor:full` | Prop 9.1, Lemma 9.3, local section theorem (`OpenAIInputs.pAdicSection`), compactness over characteristic opens | blocked(local π₁ ↔ global π₁ at v, Jacobians) |
 | Prop 9.1 `prop:pairtest` | Criterion 6.1, `T_ℓШ = 0` (`SAV.AbVar.finite_tateShafarevich`), Kummer theory | blocked(Jacobians of covers, Kummer) |
 | Lemma 9.3 `lem:fibre` | Lemma 8.1 for one curve | blocked(Kummer classes of tests) |
