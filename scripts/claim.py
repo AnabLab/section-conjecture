@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Handle /claim and /release comments on task issues (run by claim.yml).
+
+    /claim              claim this goal
+    /claim file         claim this goal and the other available goals in its file
+    /claim #12 #15      claim this goal and the listed ones
+    /release            give this goal up
+    /release #12 #15    give the listed goals up
+    /release all        give up every goal you hold
+
+Reads ISSUE, LOGIN, ASSOC and BODY from the environment; the comment text is
+only ever parsed here, never passed to a shell.
+
+A person may hold at most MAX_GOALS goals. If two people claim the same goal at
+the same moment, both assignments are made and then the earlier one is kept.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
+MAX_GOALS = 20
+HERE = os.path.dirname(os.path.abspath(__file__))
+WHERE = re.compile(r"\*\*Where:\*\* \[([^\]:]+):\d+\]")
+
+
+def gh(*args):
+    return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
+
+
+def is_trusted(login, assoc):
+    if assoc in ("OWNER", "MEMBER", "COLLABORATOR"):
+        return True
+    with open(os.path.join(HERE, "..", ".github", "trusted-contributors.txt")) as f:
+        return login.lower() in {l.strip().lower() for l in f if not l.startswith("#")}
+
+
+def open_tasks():
+    """number -> {file, labels, holders} for every open task issue."""
+    issues = json.loads(gh("issue", "list", "--repo", REPO, "--label", "task", "--state", "open",
+                           "--limit", "2000", "--json", "number,body,labels,assignees"))
+    out = {}
+    for i in issues:
+        m = WHERE.search(i["body"] or "")
+        out[i["number"]] = {"file": m.group(1) if m else None,
+                            "labels": {l["name"] for l in i["labels"]},
+                            "holders": [a["login"].lower() for a in i["assignees"]]}
+    return out
+
+
+def refusal(n, login, tasks):
+    """Why `login` cannot claim goal n, or None."""
+    t = tasks.get(n)
+    if t is None:
+        return "not an open task"
+    if "reserved" in t["labels"]:
+        return "on hold or reserved for the maintainers"
+    if login in t["holders"]:
+        return "you already hold it"
+    if t["holders"]:
+        return f"already claimed by {t['holders'][0]}"
+    return None
+
+
+def first_holder(n):
+    """The current assignee who was assigned first."""
+    holders = {a["login"].lower() for a in
+               json.loads(gh("issue", "view", str(n), "--repo", REPO, "--json", "assignees"))["assignees"]}
+    when = {}
+    out = gh("api", "--paginate", f"repos/{REPO}/issues/{n}/events?per_page=100", "--jq", ".[]")
+    for line in out.splitlines():
+        e = json.loads(line)
+        if e["event"] == "assigned" and e.get("assignee"):
+            when[e["assignee"]["login"].lower()] = e["id"]  # latest assignment of each login
+    held = sorted((when.get(h, 0), h) for h in holders)
+    return held[0][1] if held else None
+
+
+def claim(issue, words, login, tasks, sleep=time.sleep):
+    if words[:1] == ["file"]:
+        here = tasks.get(issue, {}).get("file")
+        others = [n for n, t in sorted(tasks.items())
+                  if here and n != issue and t["file"] == here and "available" in t["labels"]
+                  and "needs-decomposition" not in t["labels"] and refusal(n, login, tasks) is None]
+    else:
+        others = [int(w.lstrip("#")) for w in words if re.fullmatch(r"#?\d+", w)]
+    wanted = list(dict.fromkeys([issue, *others]))
+    held = sum(login in t["holders"] for t in tasks.values())
+    got, notes = [], []
+    for n in wanted:
+        why = refusal(n, login, tasks)
+        if why is None and held + len(got) >= MAX_GOALS:
+            why = f"you would hold more than {MAX_GOALS} goals"
+        if why:
+            notes.append(f"#{n}: {why}.")
+            continue
+        gh("issue", "edit", str(n), "--repo", REPO, "--add-assignee", login,
+           "--add-label", "claimed", "--remove-label", "available")
+        got.append(n)
+    if got:
+        sleep(3)
+        for n in list(got):
+            winner = first_holder(n)
+            if winner != login:
+                gh("issue", "edit", str(n), "--repo", REPO, "--remove-assignee", login)
+                got.remove(n)
+                notes.append(f"#{n}: {winner} claimed it at the same moment, slightly earlier.")
+    text = ""
+    if got:
+        listed = ", ".join(f"#{n}" for n in got)
+        text = (f"Claimed by {login}: {listed}. A claim lapses after 6 hours unless an open pull "
+                f"request by {login} mentions the goal's number, and after 48 hours without activity "
+                "on that pull request. One pull request may close several goals. `/release` gives "
+                "a goal up.")
+    if notes:
+        text += ("\n\nNot claimed: " if got else "Not claimed. ") + " ".join(notes)
+    return text
+
+
+def release(issue, words, login, tasks):
+    if words[:1] == ["all"]:
+        wanted = [n for n, t in sorted(tasks.items()) if login in t["holders"]]
+    else:
+        wanted = [int(w.lstrip("#")) for w in words if re.fullmatch(r"#?\d+", w)] or [issue]
+    done, notes = [], []
+    for n in wanted:
+        if login not in tasks.get(n, {}).get("holders", []):
+            notes.append(f"#{n}: you don't hold it.")
+            continue
+        gh("issue", "edit", str(n), "--repo", REPO, "--remove-assignee", login,
+           "--remove-label", "claimed", "--add-label", "available")
+        done.append(n)
+    text = f"Released by {login}: {', '.join(f'#{n}' for n in done)}. Anyone may `/claim`." if done else ""
+    return (text + " " + " ".join(notes)).strip() or f"{login} holds no goals."
+
+
+def respond(issue, login, assoc, body, sleep=time.sleep):
+    words = (body.strip().splitlines() or [""])[0].replace(",", " ").split()
+    if not words or words[0] not in ("/claim", "/release"):
+        return None
+    login = login.lower()
+    if words[0] == "/release":
+        return release(issue, words[1:], login, open_tasks())
+    if not is_trusted(login, assoc):
+        return (f"{login} is not on the trusted-contributor list yet. To be added, open a pull "
+                "request that adds your login to `.github/trusted-contributors.txt` "
+                "(see CONTRIBUTING.md).")
+    return claim(issue, words[1:], login, open_tasks(), sleep)
+
+
+if __name__ == "__main__":
+    n = int(os.environ["ISSUE"])
+    text = respond(n, os.environ["LOGIN"], os.environ.get("ASSOC", ""), os.environ["BODY"])
+    if text:
+        print(text)
+        gh("issue", "comment", str(n), "--repo", REPO, "--body", text)
+    sys.exit(0)

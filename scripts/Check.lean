@@ -7,16 +7,20 @@ import SectionConjecture
    `Classical.choice`, `Quot.sound` and, while work is in progress, `sorryAx`.
    Any other axiom fails the check.
 2. **Open goals.** Writes the declarations whose own proof or body uses
-   `sorry` to `.lake/check/sorries.json` (name, file, line, docstring and the
-   hash of the statement) and `.lake/check/tasks.lock` (name and statement
-   hash, and whether it is a theorem or a definition). CI uses them to keep one GitHub issue per open goal, and to reject a
-   pull request that changes the statement of an open goal.
+   `sorry` to `.lake/check/sorries.json` (name, file, line, docstring, kind)
+   and `.lake/check/tasks.lock` (name, hash of the statement, kind, and a hash
+   of the statement together with every definition of this project it uses,
+   transitively). CI uses them to keep one GitHub issue per open goal, and to
+   reject a pull request that changes what an open goal says.
 3. **Frozen statements.** Writes hashes of the frozen interfaces to
    `.lake/check/interfaces.lock`; CI compares it with `scripts/interfaces.lock`.
    The roots are listed in `scripts/interfaces.txt`. For each root, the type is
    hashed, and every definition, structure or inductive of the project used in
    it is hashed with its body, transitively. Proving a theorem does not change
    the lock; changing a frozen statement or a definition it uses does.
+4. **All declarations.** Writes module, kind, hash and name of every
+   declaration to `.lake/check/decls.lock`. CI uses it to recognize pull
+   requests that only add proofs (`scripts/classify-pr.py`).
 -/
 
 open Lean Elab Command
@@ -25,10 +29,26 @@ namespace SectionConjecture.Check
 
 def allowedAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound, ``sorryAx]
 
-def inProject (env : Environment) (n : Name) : Bool :=
-  match env.getModuleIdxFor? n with
-  | some idx => (`SectionConjecture).isPrefixOf (env.header.moduleNames[idx.toNat]!)
+/-- `env.header.moduleNames` is recomputed at every use, so read it once. -/
+structure Ctx where
+  env : Environment
+  moduleNames : Array Name
+  /-- Whether the module with this index belongs to the project. -/
+  project : Array Bool
+
+def mkCtx (env : Environment) : Ctx :=
+  let names := env.header.moduleNames
+  { env, moduleNames := names, project := names.map (`SectionConjecture).isPrefixOf }
+
+def Ctx.inProject (c : Ctx) (n : Name) : Bool :=
+  match c.env.getModuleIdxFor? n with
+  | some idx => c.project.getD idx.toNat false
   | none => false
+
+def Ctx.moduleOf (c : Ctx) (n : Name) : Name :=
+  match c.env.getModuleIdxFor? n with
+  | some idx => c.moduleNames.getD idx.toNat .anonymous
+  | none => .anonymous
 
 /-- The body of a definition, theorem or opaque constant. -/
 def valueOf? : ConstantInfo → Option Expr
@@ -54,16 +74,16 @@ def interfaceDeps (env : Environment) (ci : ConstantInfo) : NameSet :=
     | some v => s.union v.getUsedConstantsAsSet
     | none => s
 
-partial def closure (env : Environment) : List Name → NameSet → NameSet
+partial def closure (ctx : Ctx) : List Name → NameSet → NameSet
   | [], seen => seen
   | n :: todo, seen =>
-    if seen.contains n || !inProject env n then closure env todo seen else
-    match env.find? n with
-    | none => closure env todo seen
+    if seen.contains n || !ctx.inProject n then closure ctx todo seen else
+    match ctx.env.find? n with
+    | none => closure ctx todo seen
     | some ci =>
-      let deps := (interfaceDeps env ci).toList
+      let deps := (interfaceDeps ctx.env ci).toList
       -- constructors, recursors and projections are covered by their inductive
-      closure env (deps ++ todo) (seen.insert n)
+      closure ctx (deps ++ todo) (seen.insert n)
 
 def hashOf (env : Environment) (ci : ConstantInfo) : UInt64 :=
   match ci with
@@ -71,21 +91,70 @@ def hashOf (env : Environment) (ci : ConstantInfo) : UInt64 :=
   | _ => (ctorTypes env ci).foldl (fun h e => mixHash h (hash e))
       (mixHash (hash ci.type) (hash (valueOf? ci)))
 
+/-- Auxiliary constants that Lean generates for a declaration (`_proof_1`,
+`match_1`, ...). They belong to the declaration that uses them. -/
+def isAux (n : Name) : Bool :=
+  ((privateToUserName? n).getD n).isInternalDetail
+
+/-- `hashOf`, together with the auxiliary constants the declaration uses. -/
+partial def fullHash (ctx : Ctx) (n : Name) : UInt64 :=
+  let env := ctx.env
+  let rec go (todo : List Name) (seen : NameSet) : NameSet :=
+    match todo with
+    | [] => seen
+    | m :: todo =>
+      match env.find? m with
+      | none => go todo seen
+      | some ci =>
+        let next := (interfaceDeps env ci).toList.filter fun d =>
+          isAux d && ctx.inProject d && !seen.contains d
+        go (next ++ todo) (next.foldl (·.insert ·) seen)
+  let aux := (go [n] {}).toList.toArray.qsort Name.lt
+  match env.find? n with
+  | none => 0
+  | some ci => aux.foldl (init := hashOf env ci) fun h m =>
+      match env.find? m with
+      | some c => mixHash h (mixHash (hash m) (hashOf env c))
+      | none => h
+
+/-- Hash of the statement of `n` and of every definition of this project that
+the statement uses, transitively. -/
+def statementHash (ctx : Ctx) (ci : ConstantInfo) : UInt64 :=
+  let env := ctx.env
+  let deps := closure ctx ci.type.getUsedConstants.toList {}
+  (deps.toList.toArray.qsort Name.lt).foldl (init := hash ci.type) fun h m =>
+    match env.find? m with
+    | some c => mixHash h (mixHash (hash m) (hashOf env c))
+    | none => h
+
+def kindOf : ConstantInfo → String
+  | .thmInfo _ => "theorem"
+  | .defnInfo _ => "definition"
+  | .axiomInfo _ => "axiom"
+  | .opaqueInfo _ => "opaque"
+  | .quotInfo _ => "quot"
+  | .inductInfo _ => "inductive"
+  | .ctorInfo _ => "constructor"
+  | .recInfo _ => "recursor"
+
 def jsonEscape (s : String) : String :=
   (Json.str s).compress
 
 #eval show CommandElabM Unit from do
   let env ← getEnv
+  let ctx := mkCtx env
   let decls := env.constants.map₁.toList.filterMap fun (n, ci) =>
-    if inProject env n && !n.isInternal then some (n, ci) else none
+    if ctx.inProject n && !n.isInternal then some (n, ci) else none
   -- 1 and 2: axioms and sorries
   let mut bad : Array String := #[]
   let mut sorries : Array (Name × ConstantInfo) := #[]
-  for (n, ci) in decls do
-    let axs ← liftCoreM <| collectAxioms n
-    for a in axs do
+  let all := env.constants.map₁.toList.filterMap fun (n, _) =>
+    if ctx.inProject n then some n else none
+  for n in all do
+    for a in ← liftCoreM <| collectAxioms n do
       unless allowedAxioms.contains a do
         bad := bad.push s!"{n} depends on axiom {a}"
+  for (n, ci) in decls do
     if let some v := valueOf? ci then
       if v.getUsedConstants.contains ``sorryAx then
         sorries := sorries.push (n, ci)
@@ -96,7 +165,7 @@ def jsonEscape (s : String) : String :=
     if l.isEmpty || l.startsWith "#" then none else some l.toName
   for r in roots do
     unless env.contains r do bad := bad.push s!"interface root {r} does not exist"
-  let frozen := closure env roots {}
+  let frozen := closure ctx roots {}
   let lock := frozen.toList.map (fun n =>
       s!"{n} {(hashOf env (env.find? n).get!).toNat}") |>.toArray.qsort (· < ·)
   IO.FS.createDirAll ".lake/check"
@@ -105,9 +174,7 @@ def jsonEscape (s : String) : String :=
   let mut entries : Array String := #[]
   let mut tasks : Array String := #[]
   for (n, ci) in sorted do
-    let modName := match env.getModuleIdxFor? n with
-      | some idx => env.header.moduleNames[idx.toNat]!
-      | none => Name.anonymous
+    let modName := ctx.moduleOf n
     let file := modName.toString.replace "." "/" ++ ".lean"
     let line := match ← liftCoreM (findDeclarationRanges? n) with
       | some r => r.range.pos.line
@@ -115,11 +182,18 @@ def jsonEscape (s : String) : String :=
     let doc := (← liftCoreM (findDocString? env n)).getD ""
     let h := (hash ci.type).toNat
     let kind := if ci.isTheorem then "theorem" else "definition"
-    tasks := tasks.push s!"{n} {h} {kind}"
+    tasks := tasks.push s!"{n} {h} {kind} {(statementHash ctx ci).toNat}"
     entries := entries.push <| "{" ++ s!"\"name\": {jsonEscape n.toString}, \"file\": {jsonEscape file}, \"line\": {line}, \"hash\": \"{h}\", \"kind\": {jsonEscape kind}, \"doc\": {jsonEscape doc}" ++ "}"
   IO.FS.writeFile ".lake/check/sorries.json"
     ("[\n" ++ String.intercalate ",\n" entries.toList ++ "\n]\n")
   IO.FS.writeFile ".lake/check/tasks.lock" (String.intercalate "\n" tasks.toList ++ "\n")
+  -- 4: all declarations, except auxiliary ones (hashed with their users)
+  let mut declLines : Array String := #[]
+  for (n, ci) in env.constants.map₁.toList do
+    if ctx.inProject n && !isAux n then
+      declLines := declLines.push s!"{ctx.moduleOf n}\t{kindOf ci}\t{(fullHash ctx n).toNat}\t{n}"
+  IO.FS.writeFile ".lake/check/decls.lock"
+    (String.intercalate "\n" (declLines.qsort (· < ·)).toList ++ "\n")
   logInfo m!"{decls.length} declarations checked; {sorries.size} use sorry directly; \
     {lock.size} frozen interface entries"
   unless bad.isEmpty do

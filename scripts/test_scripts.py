@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""Tests of the coordination scripts, without network access: python3 scripts/test_scripts.py"""
+import importlib.util
+import json
+import os
+import unittest
+from unittest import mock
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def load(name):
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), os.path.join(HERE, name + ".py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+claim, classify, compare, enqueue = map(load, ["claim", "classify-pr", "compare-tasks", "enqueue"])
+gate = enqueue.gate
+
+
+class FakeIssues:
+    """The part of `gh issue` and the events API that claim.py uses."""
+
+    def __init__(self):
+        self.issues, self.events, self.comments = {}, {}, []
+
+    def add(self, n, file, *labels, holders=()):
+        self.issues[n] = {"number": n, "body": f"**Where:** [{file}:12](https://x)\n",
+                          "labels": {"task", *labels}, "assignees": list(holders)}
+        self.events[n] = []
+
+    def assign(self, n, login):
+        if login not in self.issues[n]["assignees"]:
+            self.issues[n]["assignees"].append(login)
+            self.events[n].append({"id": sum(map(len, self.events.values())) + 1, "event": "assigned",
+                                   "assignee": {"login": login}})
+
+    def view(self, i):
+        return {**i, "labels": [{"name": l} for l in i["labels"]],
+                "assignees": [{"login": a} for a in i["assignees"]]}
+
+    def gh(self, *a):
+        if a[:2] == ("issue", "list"):
+            return json.dumps([self.view(i) for i in self.issues.values()])
+        if a[:2] == ("issue", "view"):
+            return json.dumps(self.view(self.issues[int(a[2])]))
+        if a[0] == "api":
+            n = int(a[2].split("/")[4])
+            return "\n".join(map(json.dumps, self.events[n]))
+        if a[:2] == ("issue", "edit"):
+            i, opts = self.issues[int(a[2])], dict(zip(a[5::2], a[6::2]))
+            if "--add-assignee" in opts:
+                self.assign(i["number"], opts["--add-assignee"])
+            if "--remove-assignee" in opts:
+                i["assignees"].remove(opts["--remove-assignee"])
+            i["labels"] |= {opts[k] for k in ("--add-label",) if k in opts}
+            i["labels"] -= {opts[k] for k in ("--remove-label",) if k in opts}
+            return ""
+        raise AssertionError(a)
+
+
+class Claim(unittest.TestCase):
+    def setUp(self):
+        self.f = FakeIssues()
+        for n in (1, 2, 3):
+            self.f.add(n, "SectionConjecture/A.lean", "available")
+        self.f.add(4, "SectionConjecture/B.lean", "available")
+        self.f.add(5, "SectionConjecture/A.lean", "reserved")
+        self.f.add(6, "SectionConjecture/A.lean", "claimed", holders=["bob"])
+        self.f.add(7, "SectionConjecture/A.lean", "available", "needs-decomposition")
+        for p in (mock.patch.object(claim, "gh", self.f.gh),
+                  mock.patch.object(claim, "is_trusted", lambda l, a: l != "eve")):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def say(self, n, login, body, during=None):
+        return claim.respond(n, login, "NONE", body, sleep=lambda s: during and during())
+
+    def held(self, login):
+        return [n for n, i in self.f.issues.items() if login in i["assignees"]]
+
+    def test_single(self):
+        self.assertIn("Claimed by ann: #1.", self.say(1, "Ann", "/claim\n"))
+        self.assertEqual(self.held("ann"), [1])
+        self.assertIn("claimed", self.f.issues[1]["labels"])
+        self.assertNotIn("available", self.f.issues[1]["labels"])
+
+    def test_file(self):
+        self.say(1, "ann", "/claim file")
+        self.assertEqual(self.held("ann"), [1, 2, 3])
+
+    def test_list(self):
+        text = self.say(1, "ann", "/claim #4, #5 #6 #99")
+        self.assertEqual(self.held("ann"), [1, 4])
+        for part in ("#5: on hold", "#6: already claimed by bob", "#99: not an open task"):
+            self.assertIn(part, text)
+
+    def test_limit(self):
+        for n in range(100, 100 + claim.MAX_GOALS):
+            self.f.add(n, "SectionConjecture/C.lean", "available")
+        self.say(100, "ann", "/claim file")
+        self.assertIn("Not claimed", self.say(1, "ann", "/claim"))
+        self.assertEqual(len(self.held("ann")), claim.MAX_GOALS)
+
+    def test_race(self):
+        # bob's assignment lands between the check and ours, so his is earlier
+        real = self.f.gh
+
+        def racing(*a):
+            if a[:2] == ("issue", "edit") and "--add-assignee" in a:
+                self.f.assign(1, "bob")
+            return real(*a)
+        with mock.patch.object(claim, "gh", racing):
+            text = self.say(1, "ann", "/claim")
+        self.assertIn("bob claimed it at the same moment", text)
+        self.assertEqual(self.f.issues[1]["assignees"], ["bob"])
+        self.assertIn("claimed", self.f.issues[1]["labels"])
+
+    def test_race_won(self):
+        self.say(1, "ann", "/claim", during=lambda: self.f.assign(1, "bob"))
+        self.assertIn(1, self.held("ann"))
+
+    def test_untrusted_and_other_comments(self):
+        self.assertIn("not on the trusted", self.say(1, "eve", "/claim"))
+        self.assertEqual(self.held("eve"), [])
+        self.assertIsNone(self.say(1, "ann", "/claims are odd"))
+        self.assertIsNone(self.say(1, "ann", "I will /claim"))
+
+    def test_release(self):
+        self.say(1, "ann", "/claim file")
+        self.assertIn("#1", self.say(1, "ann", "/release"))
+        self.assertEqual(self.held("ann"), [2, 3])
+        self.say(1, "ann", "/release all")
+        self.assertEqual(self.held("ann"), [])
+        self.assertIn("available", self.f.issues[3]["labels"])
+        self.assertIn("don't hold", self.say(6, "ann", "/release"))
+        self.assertEqual(self.held("bob"), [6])
+
+
+class Compare(unittest.TestCase):
+    old = {"a": ("1", "theorem", "x"), "b": ("2", "theorem", "y")}
+
+    def test_ok(self):
+        self.assertEqual(compare.errors(self.old, {**self.old, "c": ("3", "theorem", "z")}), [])
+        self.assertEqual(compare.errors(self.old, {"a": ("1", "theorem", "x")}, {"a", "b"}), [])
+
+    def test_changed(self):
+        self.assertEqual(len(compare.errors(self.old, {**self.old, "a": ("9", "theorem", "x")})), 1)
+        self.assertEqual(len(compare.errors(self.old, {**self.old, "a": ("1", "theorem", "w")})), 1)
+        self.assertEqual(len(compare.errors(self.old, {"a": self.old["a"]}, {"a"})), 1)
+        self.assertEqual(len(compare.errors(self.old, {**self.old, "d": ("3", "definition", "z")})), 1)
+
+    def test_allowed_and_old_format(self):
+        self.assertEqual(compare.errors(self.old, {"b": self.old["b"]}, {"b"}, {"a"}), [])
+        self.assertEqual(compare.errors({"a": ("1", "theorem", None)}, self.old), [])
+
+
+class Classify(unittest.TestCase):
+    A, B = "SectionConjecture/A.lean", "SectionConjecture/B.lean"
+    base = {"t": ("SectionConjecture.A", "theorem", "1"), "d": ("SectionConjecture.A", "definition", "2"),
+            "u": ("SectionConjecture.B", "theorem", "3")}
+    owned = ["/SectionConjecture/Inputs/", "/scripts/", "/SectionConjecture/Statement.lean"]
+
+    def why(self, files, pr, moved=(), goals=(), new_goals=()):
+        return classify.reasons(files, set(moved), self.base, pr, set(goals), set(new_goals), self.owned)
+
+    def test_proof_only(self):
+        self.assertEqual(self.why([self.A], self.base, goals=["t"]), [])
+        new = {**self.base, "l": ("SectionConjecture.A", "theorem", "7"),
+               "e": ("SectionConjecture.A", "definition", "8")}
+        self.assertEqual(self.why([self.A, "SectionConjecture.lean"], new), [])
+
+    def test_needs_review(self):
+        for change in ({"d": ("SectionConjecture.A", "definition", "9")},
+                       {"t": ("SectionConjecture.A", "theorem", "9")}):
+            self.assertTrue(self.why([self.A], {**self.base, **change}), change)
+        self.assertTrue(self.why([self.A], {k: v for k, v in self.base.items() if k != "t"}))
+        lemma = {**self.base, "l": ("SectionConjecture.A", "theorem", "7")}
+        self.assertTrue(self.why([self.A], lemma, new_goals=["l"]))
+
+    def test_files(self):
+        for f in ("scripts/check.sh", "README.md", "SectionConjecture/Inputs/X.lean",
+                  "SectionConjecture/Statement.lean", "SectionConjecture/../scripts/x.lean"):
+            self.assertTrue(self.why([f], self.base), f)
+
+    def test_main_moved(self):
+        self.assertTrue(self.why([self.A], self.base, moved=[self.A]))
+        moved = {**self.base, "u": ("SectionConjecture.B", "theorem", "new"),
+                 "v": ("SectionConjecture.B", "definition", "8")}
+        self.assertEqual(self.why([self.A], moved, moved=[self.B]), [])
+
+
+class Gate(unittest.TestCase):
+    HEAD = "a" * 40
+
+    def setUp(self):
+        self.files, self.reviews, self.comments, self.runs = [], [], [], []
+        self.author = "ann"
+
+        def lines(path):
+            part = path.split("?")[0].split("/")[-1]
+            return {"reviews": self.reviews, "comments": self.comments,
+                    "files": [{"filename": f} for f in self.files]}[part]
+
+        def gh(*a, check=True):
+            if "check-runs" in a[1]:
+                return json.dumps({"check_runs": self.runs})
+            return json.dumps({"number": 1, "head": {"sha": self.HEAD}, "user": {"login": self.author},
+                               "html_url": "u", "state": "open"})
+        for p in (mock.patch.object(gate, "lines", lines), mock.patch.object(gate, "gh", gh),
+                  mock.patch.object(gate, "trusted", lambda l: l in ("ann", "bob", "own")),
+                  mock.patch.object(gate, "code_owners", lambda: [("/scripts/", {"own"})])):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def state(self):
+        return gate.gate(1)[1]
+
+    def verdict(self, login, verdict, when="1", head=None):
+        body = json.dumps({"head": head or self.HEAD, "verdict": verdict,
+                           "rubrics": {k: "green" for k in gate.RUBRICS}})
+        self.comments.append({"user": {"login": login}, "updated_at": when, "html_url": "c",
+                              "body": f"x <!-- sc-review:v1 {body} -->"})
+
+    def run_ok(self, conclusion="success", app="github-actions", i=1):
+        self.runs.append({"id": i, "conclusion": conclusion, "app": {"slug": app}, "html_url": "r"})
+
+    def test_verdicts(self):
+        self.files = ["SectionConjecture/A.lean"]
+        self.assertEqual(self.state(), "pending")
+        self.verdict("ann", "approve")
+        self.verdict("eve", "approve")
+        self.verdict("bob", "approve", head="b" * 40)
+        self.assertEqual(self.state(), "pending")
+        self.verdict("bob", "approve", "2")
+        self.assertEqual(self.state(), "success")
+        self.verdict("bob", "request_changes", "3")
+        self.assertEqual(self.state(), "failure")
+
+    def test_proof_only(self):
+        self.files = ["SectionConjecture/A.lean", "SectionConjecture.lean"]
+        self.run_ok(app="other")
+        self.assertEqual(self.state(), "pending")
+        self.run_ok(i=2)
+        self.assertEqual(self.state(), "success")
+        self.verdict("bob", "request_changes")
+        self.assertEqual(self.state(), "failure")
+        self.comments.clear()
+        self.run_ok("skipped", i=3)
+        self.assertEqual(self.state(), "pending")
+
+    def test_proof_only_needs_trust_and_lean_files(self):
+        self.run_ok()
+        for f in ("README.md", ".github/workflows/ci.yml", "scripts/x.py", "SectionConjecture/x.py"):
+            self.files = ["SectionConjecture/A.lean", f]
+            self.assertEqual(self.state(), "pending", f)
+        self.files, self.author = ["SectionConjecture/A.lean"], "eve"
+        self.assertEqual(self.state(), "pending")
+
+    def test_code_owner(self):
+        self.files = ["scripts/check.sh"]
+        self.verdict("bob", "approve")
+        self.verdict("own", "approve")  # a comment is not a code owner's approval
+        self.assertEqual(self.state(), "pending")
+        self.reviews.append({"state": "APPROVED", "commit_id": self.HEAD, "user": {"login": "own"},
+                             "submitted_at": "1", "html_url": "v"})
+        self.assertEqual(self.state(), "success")
+
+
+class Enqueue(unittest.TestCase):
+    def pr(self, **kw):
+        return {"number": 1, "isDraft": False, "mergeStateStatus": "CLEAN", "mergeQueueEntry": None,
+                "author": {"login": "ann", "__typename": "User"}, "timelineItems": {"nodes": []}, **kw}
+
+    def test_skip(self):
+        with mock.patch.object(gate, "trusted", lambda l: l == "ann"):
+            self.assertIsNone(enqueue.skip_reason(self.pr()))
+            removed = self.pr(timelineItems={"nodes": [{"__typename": "PullRequestCommit"},
+                                                       {"__typename": "RemovedFromMergeQueueEvent"}]})
+            self.assertTrue(enqueue.skip_reason(removed))
+            self.assertIsNone(enqueue.skip_reason(removed, {1}))
+            for kw in ({"isDraft": True}, {"mergeStateStatus": "BLOCKED"},
+                       {"mergeQueueEntry": {"position": 2}},
+                       {"author": {"login": "eve", "__typename": "User"}}):
+                self.assertTrue(enqueue.skip_reason(self.pr(**kw)), kw)
+
+
+if __name__ == "__main__":
+    unittest.main()

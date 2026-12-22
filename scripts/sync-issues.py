@@ -5,7 +5,8 @@
 
 SORRIES_JSON is .lake/check/sorries.json from scripts/Check.lean. For every
 open goal without an open issue, create one (labels `task`, `available` and an
-`area:` label). Close the issues whose goal no longer has a `sorry` on main.
+`area:` label), and update issues whose text is out of date. Close the issues
+whose goal no longer has a `sorry` on main.
 Needs `gh` authenticated with permission to write issues.
 """
 import json
@@ -13,6 +14,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 MARK = re.compile(r"<!-- task: (\S+) -->")
@@ -59,13 +61,20 @@ def body(goal, commit):
 ```
 
 **How to work on this.** Follow [AGENTS.md](https://github.com/{REPO}/blob/main/AGENTS.md).
-Comment `/claim` to claim this goal and `/release` to give it up. Do not change the statement:
-CI rejects pull requests that change the statement of an open goal. If the goal is too big,
-reduce it to smaller lemmas with `sorry` (each becomes a new issue automatically); if the
-statement looks false, open an issue labelled `statement` instead.
+Comment `/claim` to claim this goal, `/claim file` to also claim the other available goals in
+its file, and `/release` to give it up. One pull request may close several goals. Do not change
+the statement or a definition it uses: CI rejects that. If the goal is too big, reduce it to
+smaller lemmas with `sorry` (each becomes a new issue automatically). If the statement looks
+false, open an issue titled `[statement] ...` instead.
 
 This issue is maintained automatically and closes when the `sorry` is gone from main.
 <!-- task: {goal['name']} -->"""
+
+
+def settled(text):
+    """An issue body without what changes with every commit (link and line)."""
+    text = re.sub(r"\]\(https://github\.com/[^)]*#L\d+\)", "]", text.replace("\r\n", "\n"))
+    return re.sub(r"(\*\*Where:\*\* \[[^\]:]+):\d+\]", r"\1]", text).strip()
 
 
 def main():
@@ -78,6 +87,12 @@ def main():
         m = MARK.search(issue["body"] or "")
         if m:
             tracked[m.group(1)] = issue["number"]
+            goal = goals.get(m.group(1))
+            if goal and settled(body(goal, commit)) != settled(issue["body"]):
+                gh("issue", "edit", str(issue["number"]), "--repo", REPO, "--body-file", "-",
+                   stdin=body(goal, commit))
+                print(f"updated #{issue['number']} ({goal['name']})")
+                time.sleep(1)
     for name, goal in sorted(goals.items()):
         if name in tracked:
             continue

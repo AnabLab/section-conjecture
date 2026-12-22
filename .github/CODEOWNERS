@@ -1,6 +1,6 @@
 # Changes to these paths need approval from a code owner before merging.
-# Everything else (proofs, new lemmas, blueprint status) merges automatically
-# once CI passes.
+# Everything else merges once CI passes and, if it adds open goals or changes
+# existing statements, a reviewer approves (REVIEWING.md).
 /SectionConjecture/Inputs/                @adamtopaz
 /SectionConjecture/Statement.lean         @adamtopaz
 /SectionConjecture/LogBound/Statement.lean @adamtopaz

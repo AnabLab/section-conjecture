@@ -1,8 +1,8 @@
 name: Maintenance
 
-# - Turns on auto-merge for ready pull requests from trusted contributors
-#   (collaborators, or logins in .github/trusted-contributors.txt on main), so
-#   that GitHub queues them once CI passes and the reviewer approves.
+# - Updates `review` statuses and puts ready pull requests from trusted
+#   contributors into the merge queue (scripts/enqueue.py), and makes sure the
+#   queue's checks run.
 # - Reruns CI on main when no run exists for its head (merges made by GitHub
 #   do not always trigger push workflows).
 # - Releases stale claims.
@@ -11,7 +11,7 @@ on:
   schedule:
     - cron: "*/20 * * * *"
   workflow_run:
-    workflows: [CI]
+    workflows: [CI, Review gate]
     types: [completed]
   workflow_dispatch:
 
@@ -28,31 +28,23 @@ permissions:
 
 jobs:
   maintenance:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'skipped'
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Queue ready pull requests from trusted contributors
-        run: |
-          r="$GITHUB_REPOSITORY"
-          list="$(gh api "repos/$r/contents/.github/trusted-contributors.txt" --jq .content \
-            | base64 -d | grep -v '^#' | tr '[:upper:]' '[:lower:]' || true)"
-          gh api --paginate "repos/$r/pulls?state=open&per_page=100" \
-            --jq '.[] | select(.draft | not) | select(.auto_merge == null)
-                  | "\(.number) \(.user.login) \(.author_association)"' |
-          while read -r n login assoc; do
-            case "$assoc" in
-              OWNER|MEMBER|COLLABORATOR) ;;
-              *) printf '%s\n' "$list" | grep -qxF "$(printf '%s' "$login" | tr '[:upper:]' '[:lower:]')" || continue ;;
-            esac
-            echo "enabling auto-merge for #$n ($login)"
-            gh pr merge --auto "$n" --repo "$r" || echo "could not enable auto-merge for #$n"
-          done
-
       - name: Refresh review statuses
         run: python3 scripts/review-gate.py || true
+
+      - name: Queue ready pull requests from trusted contributors
+        run: sleep 10; python3 scripts/enqueue.py || true
+
+      # Events caused by this workflow's token may not start the queue's checks,
+      # so start them for queue branches that have none.
+      - name: Start missing merge queue checks
+        run: python3 scripts/start-queue-checks.py || true
 
       - name: Rerun CI on main if needed
         run: |

@@ -1,0 +1,31 @@
+name: Label issues
+
+# Only people with triage access can set labels, so contributors' agents mark
+# issues with a title prefix instead: [statement], [math-issue], [question] or
+# [infra].
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+
+jobs:
+  label:
+    if: startsWith(github.event.issue.title, '[')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+      TITLE: ${{ github.event.issue.title }}
+    steps:
+      - run: |
+          case "$TITLE" in
+            "[statement]"*) label=statement ;;
+            "[math-issue]"*) label=math-issue ;;
+            "[question]"*) label=question ;;
+            "[infra]"*) label=infra ;;
+            *) exit 0 ;;
+          esac
+          gh issue edit "$ISSUE" --add-label "$label"

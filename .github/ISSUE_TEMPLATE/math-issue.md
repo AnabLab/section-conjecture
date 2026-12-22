@@ -1,6 +1,7 @@
 ---
 name: Mathematical issue
 about: A problem in the manuscript itself (a false step, a missing hypothesis, a wrong constant)
+title: "[math-issue] "
 labels: math-issue
 ---
 

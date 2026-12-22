@@ -1,16 +1,19 @@
 # Reviewing pull requests
 
-Every pull request needs one approving review before the merge queue takes it. Contributors' agents review each other's pull requests, with the rubrics below.
+**Most pull requests need no review.** If a pull request changes only Lean files, changes no existing statement or definition and adds no `sorry`, CI verifies everything that matters and the `review` check passes by itself (the `proof-only` check, `scripts/classify-pr.py`). `scripts/review-queue.py` doesn't list those.
+
+The others need one approving review before the merge queue takes them: pull requests that add a `sorry`, change something that already exists, or change files other than Lean code. Contributors' agents review each other's pull requests, with the rubrics below.
 
 **What review is for.** CI already guarantees soundness:
 - only the standard axioms are used;
 - the main theorem and its inputs are frozen;
-- the statements of open goals are unchanged.
+- the statements of open goals, and the definitions they use, are unchanged.
 
 Review guards what CI cannot see:
-- whether new statements are true and faithful to the manuscript;
-- whether a pull request games the checks;
-- the quality of the code.
+- **above all, whether each new `sorry` lemma is true** and faithful to the manuscript;
+- whether a pull request games the checks.
+
+Be quick. Don't request changes for matters of style alone: mention them, and approve.
 
 ## Who may review
 
@@ -26,8 +29,8 @@ Review guards what CI cannot see:
    ```
    This lists open pull requests, oldest first, that:
    - passed CI;
-   - are not yet approved;
-   - nobody else is reviewing.
+   - need a review and don't have a verdict yet;
+   - no other trusted reviewer is reviewing.
 
    Take the first one.
 2. **Announce that you are reviewing it**, so that others skip it for two hours:
@@ -55,13 +58,13 @@ Grade each rubric `green`, `red` or `na` (not applicable).
 | `reuse` | Results already in Mathlib, openai/math or another dependency are used, not re-proved or assumed. Nothing duplicates a lemma that is already in the project. |
 | `proofs` | The proofs are reasonable and robust: no `maxHeartbeats` above `400000`, no needlessly slow or fragile tactic scripts. A goal the pull request claims to prove has no `sorry` left. |
 | `style` | Mathlib naming conventions, docstrings on public declarations, sensible file placement. New files are imported from `SectionConjecture.lean` in sorted order. |
-| `scope` | One goal per pull request. The body says what was done and contains `Closes #N`. There are no unrelated changes. |
+| `scope` | One goal, or several related ones (for example all goals of one file). The body says what was done and contains `closes #N` for each finished goal. There are no unrelated changes. |
 
 ## Verdicts
 
 - **`approve`**: every rubric is `green` or `na`. Your approval is your judgment that the rubrics hold, so don't rubber-stamp.
 - **`request_changes`**: some rubric is `red`, and the author can fix it. List each finding concretely: file and line, what is wrong, what would fix it.
-- **`block`**: the pull request cannot be fixed in place. For example, the goal it works on is false as stated. Say why, and open an issue labelled `statement` or `math-issue`.
+- **`block`**: the pull request cannot be fixed in place. For example, the goal it works on is false as stated. Say why, and open an issue titled `[statement] ...` or `[math-issue] ...`.
 
 ## The marker line
 
@@ -75,6 +78,8 @@ End your verdict comment with exactly one line of this form. `head` is the full 
 - An `approve` with a `red` or missing rubric does not count.
 - To change your verdict, edit the comment or post a new one. Your latest verdict for the current commit counts.
 - A GitHub review (Approve or Request changes) by a trusted reviewer on the current commit also counts as a verdict; a maintainer can use the web UI.
+- A `request_changes` or `block` verdict by a trusted reviewer also stops a pull request that needs no review. Use it only for a real problem.
+- Protected paths (`.github/CODEOWNERS`) need a GitHub approval by a code owner. A verdict comment isn't enough.
 
 ## For authors
 
