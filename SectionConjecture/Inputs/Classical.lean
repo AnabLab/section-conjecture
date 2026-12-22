@@ -30,7 +30,12 @@ structure ClassicalInputs : Prop where
   /-- Jacobians of smooth projective geometrically integral curves over any field, with the
   Albanese property for every rational base point after any field extension (Weil; see
   `Foundations/Jacobian.lean`). Used for `J_X` and the Jacobians `J_n` of the covers in
-  §§4–9. -/
+  §§4–9.
+
+  Near matches in the dependencies (searched by oai-miner, #193819): TauCeti defines
+  `AbelianVariety.IsAlbanese` and proves it only for the identity, isomorphisms and the trivial
+  case. openai/math's `exists_albanese` (`Albanese/Construction/Mon.lean`) covers pointed complex
+  presentations only. Neither gives existence over an arbitrary field. -/
   jacobians : JacobiansExist
 
 end SectionConjecture
