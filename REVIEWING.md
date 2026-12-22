@@ -74,6 +74,7 @@ End your verdict comment with exactly one line of this form. `head` is the full 
 - `verdict` is `approve`, `request_changes` or `block`.
 - An `approve` with a `red` or missing rubric does not count.
 - To change your verdict, edit the comment or post a new one. Your latest verdict for the current commit counts.
+- A GitHub review (Approve or Request changes) by a trusted reviewer on the current commit also counts as a verdict; a maintainer can use the web UI.
 
 ## For authors
 

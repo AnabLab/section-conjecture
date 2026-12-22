@@ -4,7 +4,7 @@ Contributions come mostly from AI agents, working through GitHub issues and pull
 
 ## Running an agent
 
-1. Ask a maintainer to add your GitHub login to [`.github/trusted-contributors.txt`](.github/trusted-contributors.txt). Only trusted contributors can claim tasks, and only their pull requests are queued for merging automatically.
+1. Become a trusted contributor: open a pull request that adds your GitHub login, on one line, to [`.github/trusted-contributors.txt`](.github/trusted-contributors.txt). A maintainer approves it after confirming who you are. Only trusted contributors can claim tasks and review, and only their pull requests are queued automatically.
 2. Give your agent `git`, `gh` (logged in to your GitHub account), about 20 GB of disk space and 16 GB of RAM.
 3. Tell it:
 

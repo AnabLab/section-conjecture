@@ -1,4 +1,6 @@
-# GitHub logins whose pull requests merge automatically once CI passes, and
-# who may /claim task issues. Repository collaborators are trusted anyway.
+# Trusted contributors: they may /claim task issues, review pull requests
+# (REVIEWING.md), and their pull requests are queued automatically once CI
+# passes and a review approves. Repository collaborators are trusted anyway.
+# To be added, open a pull request adding your login; a maintainer approves it.
 # One login per line; lines starting with # are ignored.
 chrisflav

@@ -11,7 +11,8 @@ current head commit:
     rubric green or n/a, and
   * no trusted reviewer other than its author has a newer `request_changes` or
     `block` verdict for that head.
-Only each reviewer's latest verdict for the current head counts. Trusted means
+Only each reviewer's latest verdict for the current head counts; a GitHub
+review (Approve / Request changes) on the head commit counts as a verdict. Trusted means
 write access to the repository or a login in .github/trusted-contributors.txt.
 A new commit needs a new review.
 
@@ -70,8 +71,19 @@ def trusted(login):
 
 
 def verdicts(number, head, author):
-    """Latest valid verdict for `head` per eligible reviewer: login -> (verdict, url)."""
+    """Latest valid verdict for `head` per eligible reviewer: login -> (verdict, url).
+
+    Verdict comments count, and so do GitHub reviews (Approve / Request changes)
+    on the head commit, for example a maintainer's approval in the web UI."""
+    events = []
+    for r in lines(f"repos/{REPO}/pulls/{number}/reviews?per_page=100"):
+        verdict = {"APPROVED": "approve", "CHANGES_REQUESTED": "request_changes"}.get(r["state"])
+        if verdict and r.get("commit_id") == head and r.get("user"):
+            events.append((r["submitted_at"], r["user"]["login"], verdict, r["html_url"]))
     latest = {}
+    for when, login, verdict, url in sorted(events):
+        if login.lower() != author.lower() and trusted(login):
+            latest[login.lower()] = (when, verdict, url)
     comments = lines(f"repos/{REPO}/issues/{number}/comments?per_page=100")
     for c in sorted(comments, key=lambda c: c["updated_at"]):
         login = c["user"]["login"]
@@ -88,8 +100,10 @@ def verdicts(number, head, author):
             if verdict == "approve" and not all(rubrics.get(k) in ("green", "na") for k in RUBRICS):
                 continue
             if trusted(login):
-                latest[login.lower()] = (verdict, c["html_url"])
-    return latest
+                prev = latest.get(login.lower())
+                if prev is None or prev[0] <= c["updated_at"]:
+                    latest[login.lower()] = (c["updated_at"], verdict, c["html_url"])
+    return {u: (v, url) for u, (_, v, url) in latest.items()}
 
 
 def gate(number):
