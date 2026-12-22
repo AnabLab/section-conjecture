@@ -12,7 +12,7 @@ Lean status legend:
 | Result | Uses | Lean |
 |---|---|---|
 | Thm 1.1 `thm:main6` | Cor 9.4 with the local section theorem | `section_conjecture_of_logBound` is proved from three goals in `PartI/Main.lean`: `exists_pointSection_of_isRational` (point sections exist), `pointSection_injective` (Cor 9.4, last sentence) and `exists_isRational_pointSection` (Cor 9.4 with the local section theorem) |
-| Cor 9.4 `cor:full` | Prop 9.1, Lemma 9.3, local section theorem (`OpenAIInputs.pAdicSection`), compactness over characteristic opens | blocked(local π₁ ↔ global π₁ at v, Jacobians) |
+| Cor 9.4 `cor:full` | Prop 9.1, Lemma 9.3, local section theorem (`OpenAIInputs.pAdicSection`), compactness | Surjectivity reduced to [two arithmetic assertions](#surjectivity-in-corollary-94) in `PartI/Main.lean`. The compactness argument is proved. |
 | Prop 9.1 `prop:pairtest` | Criterion 6.1, `T_ℓШ = 0` (`SAV.AbVar.finite_tateShafarevich`), Kummer theory | blocked(Jacobians of covers, Kummer) |
 | Lemma 9.3 `lem:fibre` | Lemma 8.1 for one curve | blocked(Kummer classes of tests) |
 | Criterion 6.1 `crit:sc` | Thm 7.5, Lemmas 8.1 and 8.2, induction on `[K:ℚ]` | blocked(abelian varieties, log tests) |
@@ -24,6 +24,63 @@ Lean status legend:
 | Prop 7.2 `prop:generate` | Thm 5.1, Lemma 7.1 | blocked |
 | Lemma 7.1 `lem:separate` | genus ≥ 2, Riemann–Hurwitz | numerical Riemann–Hurwitz step proved (`PartI/Separate.lean`, `eq_one_of_hurwitz`). TauCeti's Hurwitz formula does not build against our Mathlib, so Riemann–Hurwitz for curve maps becomes a classical input. Rest blocked(Albanese) |
 | Thm 5.1 `thm:metrotower` | Lemmas 5.2–5.4, Prop 4.4, Thm 4.3, Poitou–Tate | blocked(p-adic Lie groups, Galois cohomology) |
+
+## Surjectivity in Corollary 9.4
+
+Write $G=G_K$, $\Pi=\pi_1(X)$, $\Delta=\ker(\Pi\to G)$ and let $s$ be the given section.
+The following argument for the two open assertions uses [§9 of the draft](../manuscript/genapp.tex).
+The comparisons with the function-field definitions in Lean are part of the work still to do.
+
+### Diagonal local marks
+
+For `exists_isRational_locallyConjugateAtOddPlaces`, take the smooth projective model of $F/K$.
+Its closed points give the normalized places, and Riemann–Roch identifies its genus with
+the divisor-space definition. Normalization identifies finite étale covers with extensions
+unramified at all these places, giving the quotient by inertia used in `Pi1`.
+For a rational point, specialization at a prolongation of its place identifies the geometric
+generic fibre of each cover with the fibre at the point. The stabilizer acts through the
+residue field, so its image is the point section for this choice of path.
+
+At each finite place $v$ of odd residue characteristic choose a prolongation $V$ to $\bar K$.
+Its decomposition group identifies with $G_{K_v}$. Proper base change for geometric
+fundamental groups and the two fundamental exact sequences identify
+$\pi_1(X_{K_v})$ with $\Pi\times_G G_{K_v}$, compatibly with points and covers.
+Thus `OpenAIInputs.pAdicSection` gives a local point inducing the pullback of $s$.
+The geometric abelianization of $s$ gives the first test of §6. For the auxiliary $p$
+of §5, project the same $s$ to each geometric metabelian quotient at $\{p,\ell\}$.
+These projections agree on the pro-$p$ abelian quotient and retain the local point
+condition above $\ell$. Proposition 9.1 therefore gives one rational point inducing
+all these marks, using Criterion 6.1 under (L) and the Zilber–Pink input, and
+$T_\ell\operatorname{Sha}=0$ from finiteness of the Tate–Shafarevich group.
+
+For any section $t$ of this point, changing the local path gives a single $b\in\Delta$
+with $b t(g)b^{-1}=s(g)$ for **all** $g$ in the decomposition group at $V$.
+At $\gamma V$ use $s(\gamma)b t(\gamma)^{-1}$, which lies in $\Delta$.
+This accounts for every prolongation without requiring the same $b$ at different places.
+
+### A fixed sheet on one cover
+
+For `exists_fixedSheet_of_locallyConjugateAtOddPlaces`, fix an open normal $U$ of $\Pi$.
+Put $D=U\cap\Delta$ and $H=D s(G)$. Normality of $D$ in $\Pi$ suffices here.
+The subgroup $H$ is compact and has finite index $[\Delta:D]$, so it is open.
+The pointed cover is geometrically connected since $\Delta$ acts transitively on $\Pi/H$.
+Its genus is at least two by Hurwitz.
+
+Identify the fibre over the rational point with left cosets using the path for $t$.
+The local conjugator $b$ makes $b^{-1}H$ a fixed sheet since $b t(g)b^{-1}=s(g)\in H$.
+Moving the path by $b$ and lifting it to the cover identifies the section of this local
+lift with the restriction of $s$ in $H$. This persists on geometric abelianization.
+Lemma 9.3 now gives a rational lift. Its sheet has the form $a^{-1}H$ for $a\in\Delta$,
+so $a t(g)a^{-1}\in H$ for every $g\in G$.
+
+### The formalized deduction
+
+Projecting to $G$ shows that $a t(g)a^{-1}\in D s(g)$. For each $U$ the set of
+geometric conjugators giving agreement modulo $U$ is closed. Intersecting finitely many
+open normal subgroups gives a common solution for their conditions. Compactness gives
+one conjugator for every $U$, and finite quotients separate points. Lifting that conjugator
+to $\operatorname{Gal}(\Omega/F)$ and translating the valuation subring witnessing
+`IsPointSection` for $t$ gives the witness for $s$.
 
 ## Infrastructure-free cores (formalize now)
 
