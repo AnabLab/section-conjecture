@@ -20,5 +20,6 @@ import SectionConjecture.PartI.LeadingTerm
 import SectionConjecture.PartI.Detection
 import SectionConjecture.PartI.Defect
 import SectionConjecture.PartI.ZPOpen
+import SectionConjecture.PartI.GenericRank
 import SectionConjecture.PartI.Main
 import SectionConjecture.Statement
