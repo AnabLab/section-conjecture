@@ -1,0 +1,31 @@
+import SectionConjecture.Foundations.Jacobian
+
+/-!
+# Standard results used as hypotheses (phase 1)
+
+Phase 1 of the project (adam, #193065 on the project board) proves the section conjecture over
+number fields from two kinds of inputs. The first is the p-adic section conjecture
+(`OpenAIInputs.pAdicSection`). The second is well-known, established mathematics that is not
+yet available in Lean in our conventions. This file collects the second kind.
+
+Rules for adding a field:
+* State it exactly as in a standard reference, and say which draft step uses it.
+* Keep it as weak as the draft's use allows. A false or over-strong field would make the final
+  theorem vacuous.
+* An agent other than its author reviews each field against the reference. The review is
+  recorded in `blueprint/InputReviews.md` before anything relies on the field.
+
+Later phases replace these fields by proofs.
+-/
+
+namespace SectionConjecture
+
+/-- Standard results used as hypotheses in phase 1. -/
+structure ClassicalInputs : Prop where
+  /-- Jacobians of smooth projective geometrically integral curves over any field, with the
+  Albanese property for every rational base point after any field extension (Weil; see
+  `Foundations/Jacobian.lean`). Used for `J_X` and the Jacobians `J_n` of the covers in
+  §§4–9. -/
+  jacobians : JacobiansExist
+
+end SectionConjecture

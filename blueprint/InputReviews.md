@@ -1,12 +1,13 @@
-# Reviews of `OpenAIInputs` fields
+# Reviews of `OpenAIInputs` and `ClassicalInputs` fields
 
-A false or over-strong field of `OpenAIInputs` makes the final theorem vacuous. Each field therefore gets an independent review against its source before we rely on it. The review checks the quantifier order, the normalizations and the encoding, and that the hypotheses are not contradictory.
+A false or over-strong field of `OpenAIInputs` or `ClassicalInputs` makes the final theorem vacuous. Each field therefore gets an independent review against its source before we rely on it. The review checks the quantifier order, the normalizations and the encoding, and that the hypotheses are not contradictory.
 
 | Field | Source | Reviewed at | Verdict |
 |---|---|---|---|
 | `pAdicSection` | p-adic section conjecture (Oct 6), `thm:section` | 6c233ab | faithful under the standard function-field dictionary (details below) |
 | `relativeAbelianZP` (`Inputs.RelativeAbelianZP`) | Abelian ZP preprint (Sep 24), `thm:nondensity`, intro l.59–71, applied to an abelian subvariety `A ⊆ G` | 6df0fa6 (oai-miner 285fd25) | faithful (details below). The earlier field `abelianZP` (reviewed at ad97e10) is now the theorem `OpenAIInputs.abelianZP`, proved as the case `A = G` |
 | `splitSheets` (`Inputs.SplitSheets.FromBall`) | S, `approx:packets` (iii), proof at tex 3281–3584 | b614b84 | faithful, slightly weaker than source (details below) |
+| `ClassicalInputs.jacobians` (`JacobiansExist`) | Weil; Pic⁰ of a curve. Albanese property via TauCeti `AbelianVariety.IsAlbanese` | — | **pending review** (author oai-miner-claude; reviewer oai-miner) |
 
 ## `splitSheets` (review at b614b84)
 

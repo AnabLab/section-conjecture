@@ -15,7 +15,7 @@ see `blueprint/PartI.md`, "Jacobian design". We therefore fix an interface:
 
 This characterizes `J` without assuming a `K`-rational point, which matters here: the point is
 what the section conjecture is about. Existence (`exists_jacobianData`) is classical (Weil;
-Pic⁰ of a curve) and is left open.
+Pic⁰ of a curve). It is the classical input `JacobiansExist`.
 -/
 
 noncomputable section
@@ -67,9 +67,11 @@ structure JacobianData (X : SmoothProjCurve K) where
   isAlbanese : ∀ (L : Type) [Field L] [Algebra K L] (x₀ : X.Point L),
     AbelianVariety.IsAlbanese x₀ (abelJacobi L x₀)
 
-/-- Existence of Jacobians (classical). Open. -/
-theorem exists_jacobianData (X : SmoothProjCurve K) : Nonempty (JacobianData K X) := by
-  sorry
+/-- **Existence of Jacobians** (classical: Weil; Pic⁰ of a curve). Every smooth projective
+geometrically integral curve over a field has a Jacobian in the sense of `JacobianData`. This is
+a field of `ClassicalInputs` (`Inputs/Classical.lean`), per the phase-1 scope. -/
+def JacobiansExist : Prop :=
+  ∀ (K : Type) [Field K] (X : SmoothProjCurve K), Nonempty (JacobianData K X)
 
 end SectionConjecture
 

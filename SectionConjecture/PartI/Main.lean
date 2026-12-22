@@ -1,4 +1,5 @@
 import SectionConjecture.Inputs.OpenAI
+import SectionConjecture.Inputs.Classical
 import SectionConjecture.LogBound.Statement
 
 /-!
@@ -12,8 +13,8 @@ openai/math inputs. The chain is: Thm 5.1 → Props 7.2 and 7.4 → Thm 7.5 → 
 namespace SectionConjecture
 
 /-- Part I of the draft: the section conjecture over number fields follows from (L) and the
-openai/math inputs. -/
-theorem section_conjecture_of_logBound (oai : OpenAIInputs) (hL : LogBound)
+openai/math and standard inputs. -/
+theorem section_conjecture_of_logBound (oai : OpenAIInputs) (ci : ClassicalInputs) (hL : LogBound)
     (K : Type) [Field K] [NumberField K] (F : Type) [Field F] [Algebra K F]
     (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) : SectionConjectureFor K F := by
   sorry
