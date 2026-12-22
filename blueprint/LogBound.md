@@ -359,6 +359,67 @@ such a specialization inside the prescribed locally closed set.
   in [InputReviews](InputReviews.md). It contains no moving-field or
   height estimate. The proof of the two normalized bounds remains open.
 
+### Geometric weight in (11.2)
+
+In `Height/Estimates`, restrict maps to curves by varying one independent
+parameter at a time. This gives an integral degree for each parameter.
+The definition of `Weight` only requires a seminorm separating nonconstant
+points, so these curves can replace the general hyperplane sections in
+[Proposition 11.1](../manuscript/trperiod.tex).
+
+At index $j$ write $F$ for the target number field, $t$ for the independent
+parameters and $L$ for the arithmetic field. Put $K_i=F(t_l:l\ne i)$.
+The field $L$ is finite over $F(t)$ by `graph_finite` and finiteness of the
+constant extension. For $z\in L$, `sliceDegree` is the degree of the pole
+divisor of $z$ on the regular projective model of $L/K_i$. Indeed a
+nonconstant $z$ gives a finite map to the line of degree $[L:K_i(z)]$.
+For algebraic $z$ the extension is infinite, so Lean's natural-number
+`finrank` gives zero. All degrees include residue degrees over $K_i$.
+
+The scalar criterion `constant_of_sliceDegree_zero` follows by exchange.
+If $z$ is transcendental over $F$, some $t_i$ is algebraic over $K_i(z)$.
+Otherwise adjoining $z$ to the parameters would give an independent family,
+contradicting algebraicity over $F(t)$. Thus $L/K_i(z)$ is finite and its
+degree is positive. This argument also covers an empty parameter tuple,
+when $L/F$ is already algebraic.
+
+Two geometric steps remain open in Lean.
+
+* **`slice_charts`.** Choose affine patches from one symmetric very ample
+  embedding of the target over $F$. Fixed points descend to $L$ by the
+  fixed-field criterion on chart coordinates. Their maps from the generic
+  point extend over the regular curve by properness. The degree of the
+  pulled-back bundle satisfies the parallelogram identity by the theorem
+  of the square. On any patch containing the generic image, the denominator
+  section cuts out an effective divisor of this degree. Every linear
+  combination of coordinate ratios has poles bounded by it. At each point
+  of its support, vanishing of the numerator excludes a proper linear
+  subspace of coefficients. Since $F$ is infinite, one combination avoids
+  all these subspaces and attains the degree.
+* **`projected_slice_bound`.** Fix the endomorphism and a target patch at
+  the original image. Pull its generators back on a principal neighborhood
+  of the original point and clear a common denominator. Regularity along
+  the sequence keeps this denominator nonzero eventually. All linear
+  combinations have formulas of bounded degree $e$ over one fixed finite
+  extension $B/F$ containing the coefficients and the model constants.
+
+  Write $N$ for the number of graph coordinates and $H$ for the root
+  degree bound. Over $B(t_l:l\ne i)$ a nonconstant coordinate $x$ satisfies
+  a nonzero relation in $t_i,x$ of total degree at most $H$. Viewing it
+  as a polynomial in $t_i$ bounds the inverse degree by $H$. Adjoining
+  the other $N-1$ roots costs at most $H^{N-1}$. Hence each coordinate
+  has pole degree at most $H^N$ on the curve after adjoining $B$.
+  The sum of their pole divisors bounds the poles of numerator and
+  denominator after multiplying by $e$. The zeros of the denominator
+  have the same degree as its poles. Thus the ratio has pole degree
+  at most $2eNH^N$, and returning to $K_i$ costs at most $[B:F]$.
+
+Lean proves that the square root of the sum of the integral degrees is
+a seminorm on the fixed subgroup. A value below one forces every degree
+to vanish. The chart generators then descend to the algebraic constants.
+For a finite list of endomorphisms, the sum of the fixed bounds costs
+only a constant addition to `graphCost`, so `small_graphCost` applies.
+
 ## From geometric data to the numerical obstruction
 
 `Flags/Assembly` proves `Construction.families`. It depends on the
