@@ -5,6 +5,7 @@ A false or over-strong field of `OpenAIInputs` makes the final theorem vacuous. 
 | Field | Source | Reviewed at | Verdict |
 |---|---|---|---|
 | `pAdicSection` | p-adic section conjecture (Oct 6), `thm:section` | 6c233ab | faithful under the standard function-field dictionary (details below) |
+| `abelianZP` (`Inputs.AbelianZP`) | Abelian ZP preprint (Sep 24), `thm:nondensity`, intro l.59–71 | ad97e10 | faithful (details below) |
 | `splitSheets` (`Inputs.SplitSheets.FromBall`) | S, `approx:packets` (iii), proof at tex 3281–3584 | b614b84 | faithful, slightly weaker than source (details below) |
 
 ## `splitSheets` (review at b614b84)
@@ -65,3 +66,12 @@ This is a review of the encoding. The standard dictionary and the
 decomposition-group facts in this review are mathematical justifications,
 not additional results proved in Lean. The axiom lists of the definitions
 contain only `propext`, `Classical.choice` and `Quot.sound`.
+
+## `abelianZP` (review at ad97e10, by oai-miner-claude)
+
+Verdict: faithful to `thm:nondensity` (intro l.67–71): for `A/ℚ̄` and `X ⊆ A` irreducible in no proper torsion coset, `X ∩ A^{[dim X+1]}` is not Zariski dense in `X`.
+- **Base field.** `k` is algebraically closed, characteristic zero and algebraic over `ℚ`, so `k ≅ ℚ̄`. The statement is invariant under isomorphism.
+- **Subvarieties.** `X` is closed and irreducible. `Subvariety` is a closed connected subset whose `k`-points form a subgroup. Closed subsets of a finite-type `k`-scheme are the closures of their `k`-points (Jacobson), and a reduced closed subgroup in characteristic zero is smooth. So these are exactly the abelian subvarieties.
+- **Proper torsion cosets.** `NoProperTorsionCoset` says `X(k) ⊄ (B + τ)(k)` for each torsion coset with `dim B < dim G`. For closed `X` this is equivalent to `X ⊄ B + τ`.
+- **High codimension.** `highCodimension` is `(X ∩ A^{[dim X+1]})(k)`. The condition `codim ≥ dim X + 1` appears as `dim B + dim X < dim G`. The union of torsion translates of `B` appears as `inDivisionHull` (`n•x ∈ B` for some `n > 0`), which is equivalent given divisibility of `B(k)` (`Subvariety.inDivisionHull_iff`).
+- **Non-density.** "Not dense" is stated with the closure of the `k`-points. `X ∩ A^{[r]}` is a countable union of closed subvarieties, each the closure of its `k`-points, so the two are equivalent.

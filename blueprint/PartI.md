@@ -20,7 +20,7 @@ Lean status legend:
 | Lemma 8.1 `lem:avoid` | Bogomolov homotheties, Sah's lemma, Chebotarev | blocked(Galois cohomology of `T_ℓA`) |
 | Thm 7.5 `thm:cutoff` | Props 7.2 and 7.4, Noetherian induction, twist compactness | blocked |
 | Prop 7.4 `prop:omit` | (L) (`LogBound`, oai-miner), Lemma 7.3 | blocked(`LogBound` statement) |
-| Lemma 7.3 `lem:zpopen` | abelian Zilber–Pink (`OpenAIInputs`, to add) | blocked(torsion cosets) |
+| Lemma 7.3 `lem:zpopen` | abelian Zilber–Pink non-density (`OpenAIInputs.abelianZP`), oai-miner's `cyclicSubvariety` and `cyclic_inDivisionHull` | **done** (`PartI/ZPOpen.lean`: `lem_zpopen`). Standard axioms only, given the input. `V° = V ∖ closure(Z)` directly, without maximal atypical subvarieties |
 | Prop 7.2 `prop:generate` | Thm 5.1, Lemma 7.1 | blocked |
 | Lemma 7.1 `lem:separate` | genus ≥ 2, Riemann–Hurwitz | blocked(Albanese) |
 | Thm 5.1 `thm:metrotower` | Lemmas 5.2–5.4, Prop 4.4, Thm 4.3, Poitou–Tate | blocked(p-adic Lie groups, Galois cohomology) |
