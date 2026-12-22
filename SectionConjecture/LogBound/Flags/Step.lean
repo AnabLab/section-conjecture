@@ -29,7 +29,21 @@ structure Selector (S T : AddSubgroup X) where
 nonsplit extensions. For classes in X/T meeting S choose an element
 in the intersection, using zero for other classes. -/
 theorem selector_exists (S T : AddSubgroup X) : Nonempty (Selector S T) := by
-  sorry
+  classical
+  let q : S → X ⧸ T := fun a => (a.val : X ⧸ T)
+  let rep : X ⧸ T → S := fun c => if hc : ∃ a, q a = c then hc.choose else 0
+  refine ⟨⟨fun x => rep (x : X ⧸ T), fun _ _ => Subtype.property _, ?_, ?_⟩⟩
+  · intro x hx
+    have hc : ∃ a, q a = (x : X ⧸ T) := by
+      obtain ⟨y, hy, z, hz, rfl⟩ := AddSubgroup.mem_sup.mp hx
+      refine ⟨⟨y, hy⟩, Eq.symm (QuotientAddGroup.eq_iff_sub_mem.mpr ?_)⟩
+      simpa using hz
+    apply QuotientAddGroup.eq_iff_sub_mem.mp
+    change (x : X ⧸ T) = q (rep (x : X ⧸ T))
+    unfold rep
+    rw [dite_eq_left hc, hc.choose_spec]
+  · intro x y h
+    rw [QuotientAddGroup.eq_iff_sub_mem.mpr h]
 
 /-- Two independent digits at one position in the common chart. -/
 structure Step (M U V : AddSubgroup X) where
@@ -56,7 +70,13 @@ The residual after removing t is in M+U. Its chosen representative
 in M also lies in V because U ≤ V. -/
 theorem outputs (h : U ≤ V) {x : X} (hx : x ∈ V) :
     s.first t x ∈ M ⊓ V ∧ t.get x ∈ V ∧ s.remainder t x ∈ U := by
-  sorry
+  have ht := t.mem x (AddSubgroup.mem_sup_left hx)
+  have hd := t.diff x (AddSubgroup.mem_sup_left hx)
+  have hu := s.diff _ hd
+  refine ⟨⟨s.mem _ hd, ?_⟩, ht, hu⟩
+  have hv := V.sub_mem (V.sub_mem hx ht) (h hu)
+  rw [sub_sub_cancel] at hv
+  exact hv
 
 /-- Lemma 15.1 (`lem:convolution`), independence of the last pair
 of coordinates from every earlier coordinate. Recombine as
@@ -64,7 +84,27 @@ s.first t x + t.get y + z and use the invariance of each selector. -/
 theorem independent (h : U ≤ V) (x : X) (hx : x ∈ V) (y : X) (hy : y ∈ V)
     (z : X) (hz : z ∈ U) :
     ∃ a ∈ V, s.first t a = s.first t x ∧ t.get a = t.get y ∧ s.remainder t a = z := by
-  sorry
+  obtain ⟨⟨hm, hv⟩, _, hu⟩ := s.outputs t h hx
+  have hy' := (s.outputs t h hy).2.1
+  let a := s.first t x + t.get y + z
+  have ha : a ∈ V := V.add_mem (V.add_mem hv hy') (h hz)
+  have ht : t.get a = t.get y := by
+    apply t.same
+    have hd := t.diff y (AddSubgroup.mem_sup_left hy)
+    convert (M ⊔ U).sub_mem (AddSubgroup.mem_sup.mpr ⟨_, hm, _, hz, rfl⟩) hd using 1
+    unfold a
+    abel
+  have hs : s.first t a = s.first t x := by
+    apply s.same
+    rw [ht]
+    convert U.sub_mem hz hu using 1
+    unfold remainder a
+    abel
+  refine ⟨a, ha, hs, ht, ?_⟩
+  unfold remainder
+  rw [hs, ht]
+  unfold a
+  abel
 
 /-- Lemma 15.1 (`lem:convolution`), two tests for equality of
 restrictions. Compare the class modulo M + U first. Use `outputs`
@@ -72,7 +112,19 @@ for the residual modulo U. -/
 theorem detects (h : U ≤ V) {x y : X} (hx : x ∈ V) (hy : y ∈ V) :
     (x - y ∈ U ↔ s.first t x = s.first t y ∧ t.get x = t.get y) ∧
     (x - y ∈ M ⊔ U ↔ t.get x = t.get y) := by
-  sorry
+  have high : x - y ∈ M ⊔ U ↔ t.get x = t.get y := by
+    refine ⟨t.same x y, fun he => ?_⟩
+    have hd := (M ⊔ U).sub_mem (t.diff x (AddSubgroup.mem_sup_left hx))
+      (t.diff y (AddSubgroup.mem_sup_left hy))
+    rwa [he, sub_sub_sub_cancel_right] at hd
+  refine ⟨⟨fun hxy => ?_, ?_⟩, high⟩
+  · have he := high.mp (AddSubgroup.mem_sup_right hxy)
+    refine ⟨s.same _ _ ?_, he⟩
+    rwa [he, sub_sub_sub_cancel_right]
+  · rintro ⟨hu, hv⟩
+    have hd := U.sub_mem (s.outputs t h hx).2.2 (s.outputs t h hy).2.2
+    unfold remainder at hd
+    rwa [hu, hv, sub_sub_sub_cancel_right, sub_sub_sub_cancel_right] at hd
 
 def step (h : U ≤ V) : Step M U V where
   u := s.first t
