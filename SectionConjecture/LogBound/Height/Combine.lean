@@ -53,7 +53,18 @@ theorem generators (hi : IntegralEndomorphisms) (π : Projector G p) :
     ∃ (t : ℕ) (v : Fin t → LogBound.Projection.ring π.A ℂ_[p]),
       ∀ φ ∈ (integral π.A ℂ_[p]).lattice,
         ∃ w : Fin t → ℤ, φ = ∑ i, w i • (v i).val := by
-  sorry
+  have := (hi π.F ℂ_[p] π.A).1
+  obtain ⟨t, v, hv⟩ :=
+    Module.Finite.exists_fin (R := ℤ) (M := LogBound.Projection.ring π.A ℂ_[p])
+  refine ⟨t, v, fun φ hφ => ?_⟩
+  have hm : (⟨φ, hφ⟩ : LogBound.Projection.ring π.A ℂ_[p]) ∈
+      Submodule.span ℤ (Set.range v) := hv ▸ Submodule.mem_top
+  obtain ⟨w, hw⟩ := (Submodule.mem_span_range_iff_exists_fun ℤ).mp hm
+  refine ⟨w, ?_⟩
+  have h := congrArg (LogBound.Projection.ring π.A ℂ_[p]).subtype hw
+  rw [map_sum] at h
+  simp only [map_zsmul] at h
+  exact h.symm
 
 /-- Proposition 11.1 (`prop:kummer2`), bound one normalized length.
 Apply both estimates to the same generating tuple, then use
