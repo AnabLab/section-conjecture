@@ -19,7 +19,7 @@ Lean status legend:
 | Lemma 8.2 `lem:graph` | Lemma 8.1, descent of curves, sections and marks | blocked |
 | Lemma 8.1 `lem:avoid` | Bogomolov homotheties, Sah's lemma, Chebotarev | blocked(Galois cohomology of `T_ℓA`) |
 | Thm 7.5 `thm:cutoff` | Props 7.2 and 7.4, Noetherian induction, twist compactness | blocked |
-| Prop 7.4 `prop:omit` | (L) (`LogBound`, oai-miner), Lemma 7.3 | linear-algebra core **done** (`PartI/GenericRank.lean`: `trdeg_le_of_generic`). Geometric part blocked: see "Prop 7.4 plan" |
+| Prop 7.4 `prop:omit` | (L) (`LogBound`, oai-miner), Lemma 7.3 | stmt over ℚ̄: `prop_omit` (`PartI/Omit.lean`). The linear-algebra core (`trdeg_le_of_generic`), logs in `Lie H` (`HasLog.eq_zero_of_mem_subvariety`) and Lemma 7.3 inside `H × B` (`lem_zpopen_in`) are **done**. Remaining: see "Prop 7.4 plan" |
 | Lemma 7.3 `lem:zpopen` | abelian Zilber–Pink non-density (`OpenAIInputs.abelianZP`), oai-miner's `cyclicSubvariety` and `cyclic_inDivisionHull` | **done** (`PartI/ZPOpen.lean`: `lem_zpopen`). Standard axioms only, given the input. `V° = V ∖ closure(Z)` directly, without maximal atypical subvarieties |
 | Prop 7.2 `prop:generate` | Thm 5.1, Lemma 7.1 | blocked |
 | Lemma 7.1 `lem:separate` | genus ≥ 2, Riemann–Hurwitz | blocked(Albanese) |
@@ -76,7 +76,11 @@ The proof was checked line by line and no issue was found. It also works with th
 1. Logs as matrices: restrict log functionals `O.R → L` to a finite generating set of `O.R`. Derivations are determined there, by `HasLog.add` and `HasLog.mul`.
 2. ~~`log P ∈ Lie H ⊗ L` for `P ∈ H(k)`~~. **Done** in `PartI/TangentIdeal.lean` (`HasLog.eq_zero_of_mem_subvariety`): the log kills every chart function vanishing on `H`.
 3. **dim_k T₀H ≤ dim H.** This is smoothness of an abelian subvariety in characteristic 0, i.e. Cartier's theorem. Without it, x_p need not be generic in `T₀H`.
-4. Products `B^s × B` with componentwise points and logs, and relative abelian ZP for `V ⊂ H × B` (proposed to oai-miner in #192857).
+4. ~~Products and relative abelian ZP~~: products and powers are done (oai-miner, `AbelianVarieties/Product*`, `Power*`). Relative ZP is the reviewed field `relativeAbelianZP`, and Lemma 7.3 inside `A` is `lem_zpopen_in`.
+6. `H × B := pr₁⁻¹(H)` as a `Subvariety` of `B^s × B`, with `dim = dim H + dim B`. Then `V = {P} × U ⊆ H × B` is closed and irreducible of dimension `e`, and lies in no proper torsion coset of `H × B` when the differences of `U` generate `B`.
+7. `cyclicSubvariety (N • y) = cyclicSubvariety y` for `N > 0`. This lets the draft replace `P` by a multiple lying in `H`.
+
+Items 3 and 6 would both follow from making a `Subvariety` into a TauCeti `AbelianVariety`, i.e. a reduced closed subgroup scheme that is smooth by `smooth_of_grpObj_of_isAlgClosed_of_isReduced`.
 5. Relating `δ_p` (defined in `ℂ_[p]`) to logs in `PadicAlgCl p` (used by (L)).
 
 ## What blocks the statement of Thm 5.1
