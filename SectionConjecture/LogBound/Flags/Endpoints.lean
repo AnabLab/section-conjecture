@@ -28,7 +28,7 @@ theorem Endpoints.bound (e : Endpoints a b σ) : rms (a - b) ≤ 2 * σ := by
   sorry
 
 /-- Estimates after the row integrations of §23, including the
-signed error of §22 (`eq:permean`) only after taking the mean. -/
+one-sided estimate of §22 (`lem:fixed5`) only after taking the mean. -/
 structure Window.Estimates (w : Window n) (j : Test) (σ : ℝ) : Prop where
   atFinite : Endpoints w.actual w.finiteApprox σ
   forward : j ≠ V → meanSq w.finiteApprox ≤ meanSq w.infiniteApprox + σ ^ 2
