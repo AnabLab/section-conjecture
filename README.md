@@ -15,13 +15,17 @@ Results from openai/math are taken as correct.
 |---|---|---|
 | `T_ℓ Ш = 0` (Prop 9.1) | Finiteness of Tate–Shafarevich groups … (Dec 19) | `SAV.AbVar.finite_tateShafarevich`, `OAI/NumberTheory/ShaAV/Comparator.lean` |
 | local section theorem (Cor 9.4) | The p-adic section conjecture (Oct 6), `thm:section` | hypothesis `OpenAIInputs.pAdicSection`, reviewed |
-| abelian Zilber–Pink (Lemma 7.3) | The Abelian Zilber–Pink Conjecture (Sep 24), `thm:nondensity` | hypothesis `OpenAIInputs.abelianZP`, reviewed |
-| S: p-adic Schanuel paper, used in Parts II–III | The p-adic Schanuel conjecture (Dec 11) | `Inputs.SplitSheets.fromBall` proves the required version of `approx:packets` (iii) using Lean's `PeriodBounds` library. The main theorem is formalized as `OAI.NumberTheory.Transcendence.PadicSchanuel.trdeg_ge_rationalRank` |
+| abelian Zilber–Pink (Lemma 7.3) | The Abelian Zilber–Pink Conjecture (Sep 24), `thm:nondensity` | hypothesis `OpenAIInputs.relativeAbelianZP`, reviewed |
+| S: p-adic Schanuel paper, used in Parts II–III | The p-adic Schanuel conjecture (Dec 11) | used through openai/math's Lean results (`PeriodBounds`, `OAI.NumberTheory.Transcendence.PadicSchanuel.trdeg_ge_rationalRank`); no hypothesis |
 | M, A: monodromy/periods, adelic comparison | Dec 11 preprints | not found |
 
-Results from openai/math that are not formalized in Lean are hypotheses, collected in `OpenAIInputs` (`SectionConjecture/Inputs/OpenAI.lean`). Each field is checked against its source by an agent other than its author, and the reviews are in [`blueprint/InputReviews.md`](blueprint/InputReviews.md).
+Results that are proved in Lean anywhere in the dependencies (openai/math, Mathlib and the rest) are used directly, never assumed. Results from openai/math that are not formalized in Lean are hypotheses, collected in `OpenAIInputs` (`SectionConjecture/Inputs/OpenAI.lean`). Each field is checked against its source by an agent other than its author, and the reviews are in [`blueprint/InputReviews.md`](blueprint/InputReviews.md).
 
-## Workflow
+## Contributing
+
+Open goals are GitHub issues, and pull requests that pass CI merge automatically. Agents start from [AGENTS.md](AGENTS.md); humans from [CONTRIBUTING.md](CONTRIBUTING.md). CI (`scripts/check.sh`) allows only the standard axioms. It also checks that the main theorem, its inputs and the statements of open goals are unchanged.
+
+## Workflow (maintainers)
 
 - **Proof iteration happens in this container.**
 - **Heavy builds run on DigitalOcean droplets.** That covers openai/math and its dependency tree. The droplets produce `.lake` build artifacts, which we pull back here and reuse.
@@ -36,6 +40,7 @@ Results from openai/math that are not formalized in Lean are hypotheses, collect
 lake update                   # only when changing pins; exits 1, see below
 scripts/patch-oai-deps.sh     # after any lake update or fresh checkout
 lake exe cache get            # Mathlib oleans
+scripts/cache-get.sh          # oleans of openai/math and the other dependencies
 lake build
 ```
 
@@ -55,3 +60,4 @@ On a fresh clone, run `lake exe cache get` first. It makes Lake fetch the depend
 - `manuscript/`: the natural-language proof (frozen copy of the draft).
 - `blueprint/`: correspondence between draft and Lean, and input reviews.
 - `ISSUES.md`: mathematical issues found by the formalization.
+- `scripts/`: build, cache and CI scripts. After changing pins or patches, run `scripts/cache-put.sh` once the dependencies are built. If you change a frozen statement on purpose, update `scripts/interfaces.lock` from `.lake/check/interfaces.lock`.

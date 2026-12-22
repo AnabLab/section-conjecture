@@ -1,0 +1,15 @@
+# Changes to these paths need approval from a code owner before merging.
+# Everything else (proofs, new lemmas, blueprint status) merges automatically
+# once CI passes.
+/SectionConjecture/Inputs/                @adamtopaz
+/SectionConjecture/Statement.lean         @adamtopaz
+/SectionConjecture/LogBound/Statement.lean @adamtopaz
+/manuscript/                              @adamtopaz
+/scripts/                                 @adamtopaz
+/.github/                                 @adamtopaz
+/lakefile.lean                            @adamtopaz
+/lake-manifest.json                       @adamtopaz
+/lean-toolchain                           @adamtopaz
+/AGENTS.md                                @adamtopaz
+/CONTRIBUTING.md                          @adamtopaz
+/ISSUES.md                                @adamtopaz

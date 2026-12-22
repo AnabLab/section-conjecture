@@ -1,0 +1,45 @@
+name: Claim
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+
+jobs:
+  claim:
+    if: >-
+      !github.event.issue.pull_request &&
+      (startsWith(github.event.comment.body, '/claim') ||
+       startsWith(github.event.comment.body, '/release'))
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+      LOGIN: ${{ github.event.comment.user.login }}
+      BODY: ${{ github.event.comment.body }}
+    steps:
+      - name: Handle /claim and /release
+        run: |
+          r="$GITHUB_REPOSITORY"
+          labels="$(gh issue view "$ISSUE" --repo "$r" --json labels --jq '[.labels[].name] | join(",")')"
+          holder="$(gh issue view "$ISSUE" --repo "$r" --json assignees --jq '[.assignees[].login] | join(",")')"
+          say() { gh issue comment "$ISSUE" --repo "$r" --body "$1"; }
+          case "$BODY" in
+            /claim*)
+              if [[ ",$labels," != *",task,"* ]]; then say "Only issues labelled \`task\` can be claimed."; exit 0; fi
+              if [[ ",$labels," == *",reserved,"* ]]; then say "This goal is reserved for the maintainers. Please pick another task."; exit 0; fi
+              if [ "$holder" = "$LOGIN" ]; then say "You already hold this claim."; exit 0; fi
+              if [ -n "$holder" ]; then say "Already claimed by $holder. Please pick another task."; exit 0; fi
+              held="$(gh issue list --repo "$r" --assignee "$LOGIN" --label claimed --state open --json number --jq length)"
+              if [ "$held" -ge 2 ]; then say "$LOGIN already holds $held claims; finish or \`/release\` one first."; exit 0; fi
+              gh issue edit "$ISSUE" --repo "$r" --add-assignee "$LOGIN" --add-label claimed --remove-label available
+              say "Claimed by $LOGIN. The claim lapses after 6 hours unless an open pull request by $LOGIN mentions #$ISSUE, and after 48 hours without activity on that pull request. Comment \`/release\` to give it up."
+              ;;
+            /release*)
+              if [ "$holder" != "$LOGIN" ]; then say "Only the current holder can release this claim."; exit 0; fi
+              gh issue edit "$ISSUE" --repo "$r" --remove-assignee "$LOGIN" --remove-label claimed --add-label available
+              say "Released by $LOGIN. Anyone may \`/claim\` it now."
+              ;;
+          esac

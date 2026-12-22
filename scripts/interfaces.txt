@@ -1,0 +1,8 @@
+# Declarations whose statements are frozen. scripts/Check.lean hashes the type of
+# each listed declaration and, transitively, the type and body of every
+# definition of this project that the statement uses. The result must match
+# scripts/interfaces.lock. Changing either file needs review by a code owner.
+# One fully qualified name per line; `#` starts a comment.
+SectionConjecture.section_conjecture
+SectionConjecture.section_conjecture_of_logBound
+SectionConjecture.LogBound

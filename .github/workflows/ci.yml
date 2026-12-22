@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+
+      - uses: actions/checkout@v4
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch dependencies and Mathlib oleans
+        run: lake exe cache get
+
+      - name: Patch dependencies
+        run: scripts/patch-oai-deps.sh
+
+      - name: Fetch dependency oleans
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/cache-get.sh
+
+      - name: Restore project oleans
+        uses: actions/cache/restore@v4
+        with:
+          path: .lake/build
+          key: project-${{ github.sha }}
+          restore-keys: project-
+
+      - name: Build
+        run: lake build
+
+      - name: Fetch the open goals of main
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/main
+          gh release download check-main --repo "$GITHUB_REPOSITORY" --pattern tasks.lock \
+            --dir /tmp/main || echo "no tasks.lock for main yet"
+
+      - name: Checks
+        run: scripts/check.sh /tmp/main/tasks.lock
+
+      - name: Save project oleans
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/save@v4
+        with:
+          path: .lake/build
+          key: project-${{ github.sha }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: check
+          path: .lake/check
+          if-no-files-found: ignore
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: check
+          path: .lake/check
+
+      - name: Publish the open goals of main
+        run: |
+          if ! gh release view check-main >/dev/null 2>&1; then
+            gh release create check-main --prerelease --title "Open goals on main" --notes "pending"
+          fi
+          gh release upload check-main .lake/check/tasks.lock .lake/check/sorries.json --clobber
+          gh release edit check-main --notes "Open goals on main at $GITHUB_SHA"
+
+      - name: Sync task issues
+        run: python3 scripts/sync-issues.py .lake/check/sorries.json "$GITHUB_SHA"
+
+  report:
+    needs: [build, publish]
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RESULT: ${{ needs.build.result }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open or close the main-broken issue
+        run: |
+          open="$(gh issue list --label main-broken --state open --json number --jq '.[0].number // empty')"
+          if [ "$RESULT" = "failure" ]; then
+            msg="CI fails on \`main\` at $GITHUB_SHA: $RUN_URL"
+            if [ -n "$open" ]; then gh issue comment "$open" --body "$msg"
+            else gh issue create --label main-broken --title "main is broken" \
+              --body "$msg. Fixing this comes before any other task (see AGENTS.md)."
+            fi
+          elif [ "$RESULT" = "success" ] && [ -n "$open" ]; then
+            gh issue close "$open" --comment "CI passes on \`main\` again at $GITHUB_SHA."
+          fi

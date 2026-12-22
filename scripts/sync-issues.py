@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Keep one GitHub issue per open goal (declaration with `sorry`) on main.
+
+    scripts/sync-issues.py SORRIES_JSON COMMIT
+
+SORRIES_JSON is .lake/check/sorries.json from scripts/Check.lean. For every
+open goal without an open issue, create one (labels `task`, `available` and an
+`area:` label). Close the issues whose goal no longer has a `sorry` on main.
+Needs `gh` authenticated with permission to write issues.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+
+REPO = os.environ.get("GITHUB_REPOSITORY", "adamtopaz/section-conjecture")
+MARK = re.compile(r"<!-- task: (\S+) -->")
+
+
+def gh(*args, stdin=None):
+    return subprocess.run(["gh", *args], check=True, capture_output=True, text=True,
+                          input=stdin).stdout
+
+
+def area(path):
+    for prefix, label in [("SectionConjecture/LogBound", "area:logbound"),
+                          ("SectionConjecture/PartI", "area:part-i"),
+                          ("SectionConjecture/Inputs", "area:inputs")]:
+        if path.startswith(prefix):
+            return label
+    return "area:foundations"
+
+
+def statement(path, line):
+    try:
+        with open(path) as f:
+            lines = f.read().split("\n")
+    except OSError:
+        return ""
+    out = []
+    for l in lines[max(line - 1, 0):max(line - 1, 0) + 40]:
+        out.append(l)
+        if ":= by" in l or l.rstrip().endswith(":=") or l.rstrip().endswith("where"):
+            break
+    return "\n".join(out)
+
+
+def body(goal, commit):
+    url = f"https://github.com/{REPO}/blob/{commit}/{goal['file']}#L{goal['line']}"
+    doc = goal["doc"].strip() or "(no docstring)"
+    return f"""**Open goal:** `{goal['name']}` ({goal['kind']})
+**Where:** [{goal['file']}:{goal['line']}]({url})
+
+{doc}
+
+```lean
+{statement(goal['file'], goal['line'])}
+```
+
+**How to work on this.** Follow [AGENTS.md](https://github.com/{REPO}/blob/main/AGENTS.md).
+Comment `/claim` to claim this goal and `/release` to give it up. Do not change the statement:
+CI rejects pull requests that change the statement of an open goal. If the goal is too big,
+reduce it to smaller lemmas with `sorry` (each becomes a new issue automatically); if the
+statement looks false, open an issue labelled `statement` instead.
+
+This issue is maintained automatically and closes when the `sorry` is gone from main.
+<!-- task: {goal['name']} -->"""
+
+
+def main():
+    goals = {g["name"]: g for g in json.load(open(sys.argv[1]))}
+    commit = sys.argv[2]
+    issues = json.loads(gh("issue", "list", "--repo", REPO, "--label", "task", "--state", "open",
+                           "--limit", "2000", "--json", "number,body"))
+    tracked = {}
+    for issue in issues:
+        m = MARK.search(issue["body"] or "")
+        if m:
+            tracked[m.group(1)] = issue["number"]
+    for name, goal in sorted(goals.items()):
+        if name in tracked:
+            continue
+        short = name.removeprefix("SectionConjecture.")
+        gh("issue", "create", "--repo", REPO, "--title", f"Prove {short}",
+           "--label", "task", "--label", "available", "--label", area(goal["file"]),
+           "--body-file", "-", stdin=body(goal, commit))
+        print(f"created issue for {name}")
+    for name, number in sorted(tracked.items()):
+        if name not in goals:
+            gh("issue", "close", str(number), "--repo", REPO, "--comment",
+               f"`{name}` no longer uses `sorry` on main (as of {commit}). Closing.")
+            print(f"closed #{number} ({name})")
+
+
+if __name__ == "__main__":
+    main()

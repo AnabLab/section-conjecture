@@ -1,0 +1,35 @@
+name: Maintenance
+
+# Merges done by GitHub's auto-merge do not trigger push workflows, so this
+# reruns CI on main when main has moved past the last processed commit, and
+# releases stale claims.
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+  issues: write
+
+jobs:
+  maintenance:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rerun CI on main if needed
+        run: |
+          head="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          runs="$(gh run list --workflow ci.yml --branch main --limit 100 --json headSha \
+            --jq "[.[] | select(.headSha == \"$head\")] | length")"
+          if [ "$runs" = "0" ]; then
+            echo "no CI run for main at $head: dispatching one"
+            gh workflow run ci.yml --ref main
+          fi
+
+      - name: Release stale claims
+        run: python3 scripts/release-stale-claims.py
