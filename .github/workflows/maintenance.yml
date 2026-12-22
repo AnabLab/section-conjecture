@@ -46,9 +46,9 @@ jobs:
         id: app
         if: env.HAS_APP == 'true'
         continue-on-error: true
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ secrets.QUEUE_APP_ID }}
+          app-id: ${{ secrets.QUEUE_APP_ID }} # App ID or Client ID
           private-key: ${{ secrets.QUEUE_APP_PRIVATE_KEY }}
 
       - name: Refresh review statuses
