@@ -16,9 +16,9 @@ QUERY = """
 query($q:String!){search(query:$q,type:ISSUE,first:50){nodes{... on PullRequest{
  number title url body isDraft mergeStateStatus mergeQueueEntry{position}
  commits(last:1){nodes{commit{statusCheckRollup{contexts(first:50){nodes{__typename
-  ... on CheckRun{name conclusion} ... on StatusContext{context state description}}}}}}}
- timelineItems(last:20,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT,PULL_REQUEST_COMMIT,HEAD_REF_FORCE_PUSHED_EVENT]){
-  nodes{__typename ... on RemovedFromMergeQueueEvent{reason}}}}}}}"""
+  ... on CheckRun{name conclusion completedAt} ... on StatusContext{context state description}}}}}}}
+ timelineItems(last:1,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT]){
+  nodes{... on RemovedFromMergeQueueEvent{createdAt reason}}}}}}}"""
 
 
 def gh(*args):
@@ -29,16 +29,19 @@ def actions(pr):
     """What the author has to do about a pull request."""
     out = []
     rollup = pr["commits"]["nodes"][0]["commit"]["statusCheckRollup"]
+    passed = ""
     for c in (rollup or {"contexts": {"nodes": []}})["contexts"]["nodes"]:
         if c["__typename"] == "CheckRun" and c["name"] == "build" and c["conclusion"] in (
                 "FAILURE", "TIMED_OUT", "STARTUP_FAILURE"):
             out.append("CI failed: read the log, fix it and push")
+        if c["__typename"] == "CheckRun" and c["name"] == "build" and c["conclusion"] == "SUCCESS":
+            passed = max(passed, c["completedAt"])
         if c["__typename"] == "StatusContext" and c["context"] == "review" and c["state"] == "FAILURE":
             out.append(f"{c['description']}: address every finding and push")
     if pr["mergeStateStatus"] == "DIRTY":
         out.append("conflicts with main: rebase and push")
     items = pr["timelineItems"]["nodes"]
-    if not pr["mergeQueueEntry"] and items and items[-1]["__typename"] == "RemovedFromMergeQueueEvent":
+    if not pr["mergeQueueEntry"] and items and passed and items[-1]["createdAt"] > passed:
         out.append(f"removed from the merge queue ({items[-1].get('reason') or 'no reason given'}): "
                    "rebase on main, fix the failure and push")
     if pr["isDraft"] and not out:

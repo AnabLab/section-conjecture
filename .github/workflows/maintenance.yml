@@ -1,8 +1,7 @@
 name: Maintenance
 
 # - Updates `review` statuses and puts ready pull requests from trusted
-#   contributors into the merge queue (scripts/enqueue.py), and makes sure the
-#   queue's checks run.
+#   contributors into the merge queue (scripts/enqueue.py).
 # - Reruns CI on main when no run exists for its head (merges made by GitHub
 #   do not always trigger push workflows).
 # - Releases stale claims.
@@ -40,7 +39,9 @@ jobs:
           ref: main
 
       # Events caused by the workflow's own token start no workflows, so a pull
-      # request queued with it gets no checks. The App's token has no such limit.
+      # request queued with it gets no checks and blocks the queue (checks started
+      # by workflow_dispatch do not count). The App's token has no such limit.
+      # Without the App, a maintainer runs scripts/enqueue.py.
       - name: Get a token of the AnabLab App
         id: app
         if: env.HAS_APP == 'true'
@@ -54,13 +55,10 @@ jobs:
         run: python3 scripts/review-gate.py || true
 
       - name: Queue ready pull requests from trusted contributors
+        if: steps.app.outputs.token != ''
         env:
-          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
         run: sleep 10; python3 scripts/enqueue.py || true
-
-      # Without the App, start the checks of queue branches that have none.
-      - name: Start missing merge queue checks
-        run: python3 scripts/start-queue-checks.py || true
 
       - name: Rerun CI on main if needed
         run: |

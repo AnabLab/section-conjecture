@@ -5,7 +5,6 @@ name: Merge group review
 # being merged (its number is in the queue branch name).
 on:
   merge_group:
-  workflow_dispatch: # by scripts/start-queue-checks.py, on a queue branch
 
 permissions:
   contents: read
@@ -17,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      HEAD_REF: ${{ github.event.merge_group.head_ref || github.ref }}
+      HEAD_REF: ${{ github.event.merge_group.head_ref }}
     steps:
       - uses: actions/checkout@v4
         with:

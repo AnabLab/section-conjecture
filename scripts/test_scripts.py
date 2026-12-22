@@ -318,13 +318,17 @@ class Stale(unittest.TestCase):
 class Enqueue(unittest.TestCase):
     def pr(self, **kw):
         return {"number": 1, "isDraft": False, "mergeStateStatus": "CLEAN", "mergeQueueEntry": None,
-                "author": {"login": "ann", "__typename": "User"}, "timelineItems": {"nodes": []}, **kw}
+                "author": {"login": "ann", "__typename": "User"}, "timelineItems": {"nodes": []},
+                "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [
+                    {}, {"name": "build", "conclusion": "SUCCESS",
+                         "completedAt": "2026-01-01T12:00:00Z"}]}}}}]}, **kw}
 
     def test_skip(self):
         with mock.patch.object(gate, "trusted", lambda l: l == "ann"):
             self.assertIsNone(enqueue.skip_reason(self.pr()))
-            removed = self.pr(timelineItems={"nodes": [{"__typename": "PullRequestCommit"},
-                                                       {"__typename": "RemovedFromMergeQueueEvent"}]})
+            earlier = self.pr(timelineItems={"nodes": [{"createdAt": "2026-01-01T11:00:00Z"}]})
+            self.assertIsNone(enqueue.skip_reason(earlier))
+            removed = self.pr(timelineItems={"nodes": [{"createdAt": "2026-01-01T13:00:00Z"}]})
             self.assertTrue(enqueue.skip_reason(removed))
             self.assertIsNone(enqueue.skip_reason(removed, {1}))
             for kw in ({"isDraft": True}, {"mergeStateStatus": "BLOCKED"},

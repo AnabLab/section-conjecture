@@ -29,8 +29,10 @@ query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:
  pullRequests(states:OPEN,first:50,after:$cursor){pageInfo{hasNextPage endCursor} nodes{
   id number isDraft mergeStateStatus headRefOid author{login __typename}
   mergeQueueEntry{position}
-  timelineItems(last:20,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT,PULL_REQUEST_COMMIT,HEAD_REF_FORCE_PUSHED_EVENT]){
-   nodes{__typename ... on RemovedFromMergeQueueEvent{reason beforeCommit{oid}}}}
+  commits(last:1){nodes{commit{statusCheckRollup{contexts(first:50){nodes{
+   ... on CheckRun{name conclusion completedAt}}}}}}}
+  timelineItems(last:1,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT]){
+   nodes{... on RemovedFromMergeQueueEvent{createdAt}}}
  }}}}"""
 MUTATION = """
 mutation($id:ID!,$head:GitObjectID!){enqueuePullRequest(input:{pullRequestId:$id,expectedHeadOid:$head}){
@@ -52,9 +54,13 @@ def pulls():
 
 
 def was_removed(pr):
-    """The queue removed the pull request and nothing was pushed since."""
-    items = pr["timelineItems"]["nodes"]
-    return bool(items) and items[-1]["__typename"] == "RemovedFromMergeQueueEvent"
+    """The queue removed the pull request after its current head passed CI. (A
+    removal before that was about an older commit.)"""
+    removed = [e["createdAt"] for e in pr["timelineItems"]["nodes"]]
+    rollup = pr["commits"]["nodes"][0]["commit"]["statusCheckRollup"]
+    passed = [c["completedAt"] for c in (rollup or {"contexts": {"nodes": []}})["contexts"]["nodes"]
+              if c.get("name") == "build" and c["conclusion"] == "SUCCESS"]
+    return bool(removed) and (not passed or removed[-1] > max(passed))
 
 
 def skip_reason(pr, retry=()):
