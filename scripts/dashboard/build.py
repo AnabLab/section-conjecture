@@ -227,8 +227,40 @@ def collect_code():
                     dirs[top] = dirs.get(top, 0) + sum(1 for _ in f)
                 files += 1
     head = git("log", "-1", "--format=%H\t%cI\t%s").strip().split("\t", 2)
-    return {"history": history, "dirs": dirs, "files": files,
+    return {"history": history, "dirs": dirs, "files": files, "phase2_only": phase2_only_modules(),
             "head": {"sha": head[0], "date": head[1], "subject": head[2]}}
+
+
+IMPORT = re.compile(r"^\s*(?:public\s+|private\s+)?(?:meta\s+)?import\s+(SectionConjecture[\w.]*)", re.M)
+
+
+def phase2_only_modules():
+    """Modules that phase 2 imports but the main theorem does not, even indirectly. A goal in
+    one of them cannot be used by `section_conjecture`, so it belongs to phase 2 wherever its
+    file is (standard results that phase 2 needs live in Standard/, for example)."""
+    imports = {}
+    for base, _, names in os.walk(os.path.join(ROOT, "SectionConjecture")):
+        for n in names:
+            if n.endswith(".lean"):
+                path = os.path.join(base, n)
+                module = os.path.relpath(path, ROOT)[:-5].replace(os.sep, ".")
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    imports[module] = set(IMPORT.findall(f.read()))
+
+    def closure(roots):
+        seen, todo = set(), list(roots)
+        while todo:
+            m = todo.pop()
+            if m not in seen:
+                seen.add(m)
+                todo += imports.get(m, ())
+        return seen
+
+    if "SectionConjecture.Statement" not in imports:
+        return []
+    phase1 = closure(["SectionConjecture.Statement"])
+    phase2 = closure([m for m in imports if m.startswith(PHASE2_NS)])
+    return sorted(phase2 - phase1)
 
 
 def doc_text(raw):
@@ -331,8 +363,11 @@ def short_goal(name):
     return name.removeprefix("SectionConjecture.")
 
 
-def is_phase2(path="", name="", labels=()):
-    return (path or "").startswith(PHASE2_DIR) or (name or "").startswith(PHASE2_NS) or PHASE2_LABEL in labels
+def is_phase2(path="", name="", labels=(), phase2_only=frozenset()):
+    """Phase 2: in Phase2/, labelled so, or in a module that only phase 2 imports."""
+    module = (path or "").removesuffix(".lean").replace("/", ".")
+    return ((path or "").startswith(PHASE2_DIR) or (name or "").startswith(PHASE2_NS)
+            or PHASE2_LABEL in labels or module in phase2_only)
 
 
 def area_of(path):
@@ -562,9 +597,13 @@ def render(data):
                      "prs": pr_for_goal.get(g["name"], [])})
     rows.sort(key=lambda r: ("priority" not in r["labels"], r["area"], r["g"]["file"], r["g"]["line"]))
     all_rows = rows
-    rows2 = [r for r in rows if is_phase2(r["g"]["file"], r["g"]["name"], r["labels"])]
+    only2 = frozenset((data.get("code") or {}).get("phase2_only") or ())
+    for r in rows:
+        if is_phase2(r["g"]["file"], r["g"]["name"], r["labels"], only2):
+            r["area"] = PHASE2_LABEL
+    rows2 = [r for r in rows if r["area"] == PHASE2_LABEL]
     rows = [r for r in rows if r not in rows2]  # phase 1 from here on, unless it says otherwise
-    tasks2 = [t for t in tasks if is_phase2(t["file"], t["goal"], t["labels"])]
+    tasks2 = [t for t in tasks if is_phase2(t["file"], t["goal"], t["labels"], only2)]
     tasks = [t for t in tasks if t not in tasks2]
 
     def counts(rows):
@@ -574,6 +613,7 @@ def render(data):
 
     n_open = len(rows)
     n_large = sum("needs-decomposition" in r["labels"] for r in rows)
+    n_std = sum("standard-result" in r["labels"] for r in rows)
     n_claimed, n_available, n_reserved = counts(rows)
 
     # timelines from the task issues (phase 1)
@@ -767,8 +807,9 @@ def render(data):
     phase2_html = (
         f'<section class="card" style="margin-top:14px"><h2>Phase 2: proofs of the inputs ({len(rows2)} open)</h2>'
         f'<p class="sub">Phase 1 assumes the inputs listed under "What the final theorem assumes". Phase 2 proves '
-        f'them, in <code>SectionConjecture/Phase2/</code>{phase2_doc}. These goals do not count toward phase 1, '
-        f'whose goals come first. {n2_closed} closed so far.</p>'
+        f'them{phase2_doc}. Its goals are those in <code>SectionConjecture/Phase2/</code> and in files that only '
+        f'phase 2 uses, such as standard results it needs. They do not count toward phase 1, whose goals come '
+        f'first. {n2_closed} closed so far.</p>'
         + segbar([("claimed", n2_claimed, "s1"), ("available", n2_available, "s3"),
                   ("reserved", n2_reserved, "s7")], len(rows2))
         + goal_table(rows2, "goals2", '<p class="muted">No phase-2 goals on main yet.</p>') + '</section>'
@@ -868,7 +909,10 @@ def render(data):
         css=CSS, js=JS, gh=GH, repo=esc(REPO), generated=esc(data["generated"]),
         generated_h=esc(tlabel(now)), sha=esc(sha[:7]), sha_full=esc(sha),
         health="".join(health), n_open=n_open, delta=delta, phase=phase,
-        breakdown=(f"{n_large} large (need splitting)" if n_open else "all phase-1 goals closed"),
+        breakdown=(" · ".join(x for x in [
+            f"{n_large} large (need splitting)" if n_large else "",
+            f"{n_std} standard result{'s' if n_std != 1 else ''}, which phase 1 may assume if a maintainer agrees"
+            if n_std else ""] if x) or "none large") if n_open else "all phase-1 goals closed",
         hero_bar=hero_bar, tiles="".join(tiles), charts="".join(charts), goals=goals_html, phase2=phase2_html,
         n_goals=n_open, areas=areas_html, people=people_html, open_prs=open_rows,
         n_open_prs=len(open_prs), recent=recent, inputs=inputs_html, errata=errata_html,
