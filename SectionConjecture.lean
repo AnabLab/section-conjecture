@@ -29,6 +29,17 @@ import SectionConjecture.LogBound.AffinePackets.Open
 import SectionConjecture.LogBound.AffinePackets.Points
 import SectionConjecture.LogBound.AffinePackets.Receivers
 import SectionConjecture.LogBound.AffinePackets.Separation
+import SectionConjecture.LogBound.Branches.Algebraic
+import SectionConjecture.LogBound.Branches.Approximation
+import SectionConjecture.LogBound.Branches.Contraction
+import SectionConjecture.LogBound.Branches.Graph
+import SectionConjecture.LogBound.Branches.Lift
+import SectionConjecture.LogBound.Branches.Polynomial
+import SectionConjecture.LogBound.Branches.Relations
+import SectionConjecture.LogBound.Branches.Rescale
+import SectionConjecture.LogBound.Branches.Segment
+import SectionConjecture.LogBound.Branches.SimpleRoot
+import SectionConjecture.LogBound.Branches.Taylor
 import SectionConjecture.LogBound.Coding.Denominator
 import SectionConjecture.LogBound.Coding.Switch
 import SectionConjecture.LogBound.Complexity.Archimedean
