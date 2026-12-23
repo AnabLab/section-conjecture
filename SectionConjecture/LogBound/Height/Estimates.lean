@@ -6,6 +6,7 @@ import SectionConjecture.Ported.WeilCurves.FunctionField.Divisor
 import SectionConjecture.Standard.NeronTate
 import SectionConjecture.AbelianVarieties.ChartMap
 import SectionConjecture.AbelianVarieties.GeneratedCharts
+import SectionConjecture.AbelianVarieties.SquareIdentity
 import SectionConjecture.LogBound.Height.Specialize
 import OAI.NumberTheory.Transcendence.Arith.AlgHeight.Basic
 import OAI.NumberTheory.Transcendence.Fields.Automorphism
@@ -665,6 +666,164 @@ theorem exists_mul_pow_eq_of_ratios (hM : M.FG) (hN : N.FG) (hT : T.FG)
   obtain ⟨n, hn⟩ := exists_mul_pow_le_of_ratios hN hT fun a ha ha₀ => (h a ha ha₀).ge
   exact ⟨m + n, le_antisymm (mul_pow_le_add hm n) (Nat.add_comm n m ▸ mul_pow_le_add hn m)⟩
 
+-- The exponent is made uniform over a finite set of generators of the span.
+private theorem clear_finite_generators {G : Set Ω} (hG : G.Finite) {w : Ω}
+    (hw : ∀ g ∈ G, ∃ n : ℕ, w * g ^ n ∈ N * Submodule.span F G ^ n) :
+    ∃ n : ℕ, Submodule.span F {w} * Submodule.span F G ^ n ≤ N * Submodule.span F G ^ n := by
+  suffices h : ∀ H ⊆ G, H.Finite →
+      ∃ n : ℕ, Submodule.span F {w} * Submodule.span F H ^ n ≤ N * Submodule.span F G ^ n from
+    h G le_rfl hG
+  intro H hH hHf
+  induction H, hHf using Set.Finite.induction_on with
+  | empty => exact ⟨1, by simp⟩
+  | @insert g H _ _ ih =>
+    have hgH := Set.insert_subset_iff.mp hH
+    obtain ⟨m, hm⟩ : ∃ m : ℕ, Submodule.span F {w} * Submodule.span F {g} ^ m ≤
+        N * Submodule.span F G ^ m := by
+      obtain ⟨m, hm⟩ := hw g hgH.1
+      refine ⟨m, ?_⟩
+      rwa [Submodule.span_pow, Set.singleton_pow, Submodule.span_mul_span,
+        Set.singleton_mul_singleton, Submodule.span_singleton_le_iff_mem]
+    obtain ⟨n, hn⟩ := ih hgH.2
+    have hA : Submodule.span F {g} ≤ Submodule.span F G :=
+      Submodule.span_mono (Set.singleton_subset_iff.mpr hgH.1)
+    have hB : Submodule.span F H ≤ Submodule.span F G := Submodule.span_mono hgH.2
+    refine ⟨m + n, ?_⟩
+    rw [Set.insert_eq, Submodule.span_union]
+    refine (mul_le_mul_right (sup_pow_le hA hB m n) _).trans ?_
+    rw [Submodule.mul_sup]
+    apply sup_le
+    · rw [pow_add, ← mul_assoc, ← mul_assoc]
+      exact mul_le_mul_left hm _
+    · rw [Nat.add_comm, pow_add, ← mul_assoc, ← mul_assoc]
+      exact mul_le_mul_left hn _
+
+private theorem exists_mul_pow_le_of_ratios_generators {G : Set Ω} (hG : G.Finite)
+    (hM : M.FG) (h : ∀ g ∈ G, g ≠ 0 → M * (ratios (Submodule.span F G) g).toSubmodule ≤
+      N * (ratios (Submodule.span F G) g).toSubmodule) :
+    ∃ n : ℕ, M * Submodule.span F G ^ n ≤ N * Submodule.span F G ^ n := by
+  refine Submodule.fg_induction (motive := fun P _ =>
+    P ≤ M → ∃ n : ℕ, P * Submodule.span F G ^ n ≤ N * Submodule.span F G ^ n) ?_ ?_ M hM le_rfl
+  · intro w hw
+    refine clear_finite_generators hG fun g hg => ?_
+    by_cases hg₀ : g = 0
+    · exact ⟨1, by simp [hg₀]⟩
+    apply clear_mul_ratios (Submodule.subset_span hg) hg₀
+    apply h g hg hg₀
+    have h₁ : (1 : Ω) ∈ (ratios (Submodule.span F G) g).toSubmodule :=
+      (ratios (Submodule.span F G) g).one_mem
+    simpa only [mul_one] using
+      Submodule.mul_mem_mul (hw (Submodule.mem_span_singleton_self w)) h₁
+  · intro A B _ _ ihA ihB hAB
+    obtain ⟨hm, hn⟩ := sup_le_iff.mp hAB
+    obtain ⟨m, hm⟩ := ihA hm
+    obtain ⟨n, hn⟩ := ihB hn
+    refine ⟨m + n, ?_⟩
+    rw [Submodule.sup_mul]
+    exact sup_le (mul_pow_le_add hm n) (Nat.add_comm n m ▸ mul_pow_le_add hn m)
+
+/-- An equality over the ratio algebra of each nonzero generator of a finitely generated
+span holds in a common degree after multiplying both spaces by the same power of the span. -/
+theorem exists_mul_pow_eq_of_ratios_generators {G : Set Ω} (hG : G.Finite) (hM : M.FG)
+    (hN : N.FG) (h : ∀ g ∈ G, g ≠ 0 → M * (ratios (Submodule.span F G) g).toSubmodule =
+      N * (ratios (Submodule.span F G) g).toSubmodule) :
+    ∃ n : ℕ, M * Submodule.span F G ^ n = N * Submodule.span F G ^ n := by
+  obtain ⟨m, hm⟩ := exists_mul_pow_le_of_ratios_generators hG hM fun g hg hg₀ =>
+    (h g hg hg₀).le
+  obtain ⟨n, hn⟩ := exists_mul_pow_le_of_ratios_generators hG hN fun g hg hg₀ =>
+    (h g hg hg₀).ge
+  exact ⟨m + n, le_antisymm (mul_pow_le_add hm n) (Nat.add_comm n m ▸ mul_pow_le_add hn m)⟩
+
+private theorem span_singleton_mul_span_singleton (x y : Ω) :
+    Submodule.span F {x} * Submodule.span F {y} = Submodule.span F {x * y} := by
+  rw [Submodule.span_mul_span, Set.singleton_mul_singleton]
+
+private theorem span_singleton_pow (x : Ω) (n : ℕ) :
+    Submodule.span F {x} ^ n = Submodule.span F {x ^ n} := by
+  rw [Submodule.span_pow, Set.singleton_pow]
+
+-- Multiplication by a nonzero scalar is cancellable on subspaces.
+private theorem span_singleton_mul_cancel {x : Ω} (hx : x ≠ 0)
+    (h : Submodule.span F {x} * M = Submodule.span F {x} * N) : M = N := by
+  have e : Submodule.span F {x⁻¹} * Submodule.span F {x} = 1 := by
+    rw [span_singleton_mul_span_singleton, inv_mul_cancel₀ hx, Submodule.one_eq_span]
+  rw [← one_mul M, ← one_mul N, ← e, mul_assoc, mul_assoc, h]
+
+private theorem span_inv_mul_le_ratios (a : Ω) :
+    Submodule.span F {a⁻¹} * T ≤ (ratios T a).toSubmodule := by
+  refine Submodule.mul_le.mpr fun u hu t ht => ?_
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hu
+  rw [smul_mul_assoc, inv_mul_eq_div]
+  exact Submodule.smul_mem _ c (Algebra.subset_adjoin ⟨t, ht, rfl⟩)
+
+/-- Over the ratio algebra of `a ∈ T`, the `n`-th power of `T` is generated by `a ^ n`. -/
+theorem pow_mul_ratios (ha : a ∈ T) (ha₀ : a ≠ 0) (n : ℕ) :
+    T ^ n * (ratios T a).toSubmodule = Submodule.span F {a ^ n} * (ratios T a).toSubmodule := by
+  set E := (ratios T a).toSubmodule
+  set T' := Submodule.span F {a⁻¹} * T
+  have hT : T = Submodule.span F {a} * T' := by
+    rw [← mul_assoc, span_singleton_mul_span_singleton, mul_inv_cancel₀ ha₀,
+      ← Submodule.one_eq_span, one_mul]
+  have h1 : (1 : Submodule F Ω) ≤ T' := by
+    rw [Submodule.one_le]
+    simpa only [inv_mul_cancel₀ ha₀] using
+      Submodule.mul_mem_mul (Submodule.mem_span_singleton_self a⁻¹) ha
+  have hE : T' * E ≤ E := (mul_le_mul_left (span_inv_mul_le_ratios a) E).trans
+    (Subalgebra.isIdempotentElem_toSubmodule (ratios T a)).eq.le
+  have key : ∀ m : ℕ, T' ^ m * E = E := by
+    intro m
+    induction m with
+    | zero => rw [pow_zero, one_mul]
+    | succ m ih =>
+      refine le_antisymm ?_ ?_
+      · rw [pow_succ, mul_assoc]
+        exact (mul_le_mul_right hE _).trans ih.le
+      · calc E = 1 * E := (one_mul E).symm
+          _ ≤ T' ^ (m + 1) * E := mul_le_mul_left (one_le_pow_of_one_le' h1 _) E
+  rw [hT, mul_pow, span_singleton_pow, mul_assoc, key]
+
+/-- Rescaling the span and the denominator by the same nonzero scalar leaves the ratio
+algebra unchanged. -/
+theorem ratios_span_singleton_mul {c : Ω} (hc : c ≠ 0) (b : Ω) :
+    ratios (Submodule.span F {c} * T) (c * b) = ratios T b := by
+  unfold ratios
+  congr 1
+  ext u
+  simp only [Set.mem_image, SetLike.mem_coe, Submodule.mem_span_singleton_mul]
+  constructor
+  · rintro ⟨_, ⟨t, ht, rfl⟩, rfl⟩
+    exact ⟨t, ht, (mul_div_mul_left t b hc).symm⟩
+  · rintro ⟨t, ht, rfl⟩
+    exact ⟨c * t, ⟨t, ht, rfl⟩, mul_div_mul_left t b hc⟩
+
+/-- A square identity cleared by a power of the span gives the identity over the ratio
+algebra of each nonzero element of the span. -/
+theorem mul_ratios_eq_of_mul_pow_eq {P Q : Submodule F Ω} {ζ : Ω} {n : ℕ}
+    (h : Submodule.span F {ζ} * Q * P ^ n = P ^ (n + 2)) (ha : a ∈ P) (ha₀ : a ≠ 0) :
+    Submodule.span F {ζ} * Q * (ratios P a).toSubmodule = P ^ 2 * (ratios P a).toSubmodule := by
+  set E := (ratios P a).toSubmodule
+  have h' := congrArg (· * E) h
+  rw [mul_assoc, pow_mul_ratios ha ha₀, pow_mul_ratios ha ha₀, ← mul_assoc,
+    mul_comm _ (Submodule.span F {a ^ n}), mul_assoc, pow_add,
+    ← span_singleton_mul_span_singleton, mul_assoc] at h'
+  rw [pow_mul_ratios ha ha₀]
+  apply span_singleton_mul_cancel (pow_ne_zero n ha₀)
+  simpa only [mul_assoc] using h'
+
+-- Rescaling the spaces, the denominator and the scalar of an identity over a ratio algebra.
+private theorem mul_ratios_rescale {P Q : Submodule F Ω} {ζ l u : Ω} (hl : l ≠ 0) (hu : u ≠ 0)
+    (h : Submodule.span F {ζ} * Q * (ratios P a).toSubmodule =
+      P ^ 2 * (ratios P a).toSubmodule) :
+    Submodule.span F {ζ * u * l⁻¹ ^ 2} * (Submodule.span F {u⁻¹} * Q) *
+        (ratios (Submodule.span F {l⁻¹} * P) (l⁻¹ * a)).toSubmodule =
+      (Submodule.span F {l⁻¹} * P) ^ 2 *
+        (ratios (Submodule.span F {l⁻¹} * P) (l⁻¹ * a)).toSubmodule := by
+  have hz : ζ * u * l⁻¹ ^ 2 * u⁻¹ = l⁻¹ ^ 2 * ζ := by field_simp
+  rw [ratios_span_singleton_mul (inv_ne_zero hl), mul_pow, span_singleton_pow, ← mul_assoc,
+    span_singleton_mul_span_singleton, hz, ← span_singleton_mul_span_singleton,
+    mul_assoc (Submodule.span F {l⁻¹ ^ 2}) (Submodule.span F {ζ}) Q,
+    mul_assoc (Submodule.span F {l⁻¹ ^ 2}) (Submodule.span F {ζ} * Q), h, ← mul_assoc]
+
 end Ratios
 
 /-- Homogeneous coordinates of a symmetric projective embedding. Each standard
@@ -705,13 +864,64 @@ theorem symmetricAtlas_nonempty (π : Projector G p) : Nonempty (SymmetricAtlas 
            symm := fun x => ⟨1, one_ne_zero, fun j => (symm x j).trans (one_mul _).symm⟩ }⟩
 
 omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAlgClosed k] in
-/-- **Open.** Proposition 11.1 (`prop:kummer2`), `eq:qform6`, square identity on
-each affine patch of the Segre embedding. The atlas ratios glue over `π.F`.
+open CategoryTheory Limits AlgebraicGeometry OAI.NumberTheory.Transcendence in
+/-- **Open.** Proposition 11.1 (`prop:kummer2`), `eq:qform6`: the atlas ratios glue over
+`π.F` to a symmetric very ample bundle. On the overlap of two patches the two families of
+ratios differ by the ratio of the two denominators. This holds at every point over `ℂ_p`,
+hence as functions, since the patches are reduced and of finite type over `π.F`. The glued
+morphism to projective space is a closed immersion, since each patch is generated by its
+ratios and so maps onto a closed subscheme of a standard chart. The hyperplane sections `s`
+of the pulled back bundle `L` are proportional to `v` at every point. Inversion permutes the
+coordinates by `perm`, so `[-1]^*L ≅ L`.
+This step needs further decomposition. -/
+theorem SymmetricAtlas.exists_line {π : Projector G p} (c : SymmetricAtlas π) :
+    ∃ (L : π.A.sch.left.Line) (s : Fin c.n → π.A.sch.left.Raw) (hs : L.Generates s),
+      IsClosedImmersion (prod.lift π.A.sch.hom hs.hom) ∧
+      ((GrpObj.inv : π.A.sch ⟶ π.A.sch).left.lineMap L).Isomorphic L ∧
+      ∀ x : π.A.Point ℂ_[p], ∃ κ : ℂ_[p], ∀ m, c.v x m = κ * (schemePt x).eval (s m) := by
+  sorry
+
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAlgClosed k] in
+open scoped Pointwise in
+-- Sections proportional to the coordinates give the coordinate span of each chart:
+-- the span of their values, divided by the value of the section of the chart.
+private theorem ChartAt.coordSpan_eq {π : Projector G p} (c : SymmetricAtlas π)
+    {s : Fin c.n → π.A.sch.left.Raw}
+    (hv : ∀ x : π.A.Point ℂ_[p], ∃ κ : ℂ_[p], ∀ m, c.v x m = κ * (schemePt x).eval (s m))
+    {w : π.A.Point ℂ_[p]} (X : ChartAt (Set.range c.D) w) :
+    ∃ i, (schemePt w).eval (s i) ≠ 0 ∧
+      X.coordSpan = Submodule.span π.F {((schemePt w).eval (s i))⁻¹} * AV.valueSpan s w := by
+  obtain ⟨D, ⟨i, rfl⟩, g, hg⟩ := X
+  obtain ⟨r, hr, hgr⟩ := c.ratio i
+  obtain ⟨κ, hκ⟩ := hv w
+  have hvi : c.v w i ≠ 0 := (c.patch w i).mp ⟨g, hg⟩
+  have hκ₀ : κ ≠ 0 := fun h => hvi (by rw [hκ, h, zero_mul])
+  have hei : (schemePt w).eval (s i) ≠ 0 := fun h => hvi (by rw [hκ, h, mul_zero])
+  refine ⟨i, hei, ?_⟩
+  have key (j : Fin c.n) :
+      g (r j) = ((schemePt w).eval (s i))⁻¹ * (schemePt w).eval (s j) := by
+    rw [hgr g j, hg, hκ, hκ, mul_div_mul_left _ _ hκ₀, div_eq_inv_mul]
+  have hrange : g '' ((c.D i).s : Set (c.D i).C.R) =
+      ({((schemePt w).eval (s i))⁻¹} : Set ℂ_[p]) * Set.range fun m => (schemePt w).eval (s m) := by
+    rw [hr, ← Set.range_comp, Set.singleton_mul, ← Set.range_comp]
+    exact congrArg Set.range (funext key)
+  have h1 : (1 : ℂ_[p]) ∈ g '' ((c.D i).s : Set (c.D i).C.R) := by
+    rw [hr]
+    exact ⟨r i, ⟨i, rfl⟩, by rw [key, inv_mul_cancel₀ hei]⟩
+  show Submodule.span π.F (insert 1 (g '' ((c.D i).s : Set (c.D i).C.R))) = _
+  rw [Set.insert_eq_of_mem h1, hrange, ← Submodule.span_mul_span]
+  rfl
+
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAlgClosed k] in
+open scoped Pointwise in
+/-- Proposition 11.1 (`prop:kummer2`), `eq:qform6`, square identity on
+each affine patch of the Segre embedding. The atlas ratios glue over `π.F`
+(`SymmetricAtlas.exists_line`).
 The square isomorphism compares the output denominators with the square
 of the input denominator by a single scalar `z`. On a patch with linear
 form of value `a`, both generating families divided by the square of that
-form generate the unit ideal. Evaluation gives the equality over `ratios T a`.
-This step needs further decomposition. -/
+form generate the unit ideal (`AV.exists_square_identity`).
+Evaluation gives the equality over `ratios T a`. -/
 theorem SymmetricAtlas.affine_square {π : Projector G p} (c : SymmetricAtlas π)
     (x y : π.A.Point ℂ_[p]) (X : ChartAt (Set.range c.D) x) (Y : ChartAt (Set.range c.D) y)
     (A : ChartAt (Set.range c.D) (x + y)) (B : ChartAt (Set.range c.D) (x - y)) :
@@ -720,7 +930,54 @@ theorem SymmetricAtlas.affine_square {π : Projector G p} (c : SymmetricAtlas π
     ∃ z : ℂ_[p], z ≠ 0 ∧ ∀ a ∈ T, a ≠ 0 →
       Submodule.span π.F {z} * W * (ratios T a).toSubmodule =
         T ^ 2 * (ratios T a).toSubmodule := by
-  sorry
+  intro T W
+  obtain ⟨L, s, hs, hcl, hL, hv⟩ := c.exists_line
+  obtain ⟨ζ, hζ, hsq⟩ := AV.exists_square_identity hs hL x y
+  obtain ⟨i₁, h₁, e₁⟩ := ChartAt.coordSpan_eq c hv X
+  obtain ⟨i₂, h₂, e₂⟩ := ChartAt.coordSpan_eq c hv Y
+  obtain ⟨i₃, h₃, e₃⟩ := ChartAt.coordSpan_eq c hv A
+  obtain ⟨i₄, h₄, e₄⟩ := ChartAt.coordSpan_eq c hv B
+  set P := AV.valueSpan (k := π.F) s x * AV.valueSpan s y with hP
+  set Q := AV.valueSpan (k := π.F) s (x + y) * AV.valueSpan s (x - y) with hQ
+  set l := (schemePt x).eval (s i₁) * (schemePt y).eval (s i₂) with hl
+  set u := (schemePt (x + y)).eval (s i₃) * (schemePt (x - y)).eval (s i₄) with hu
+  have hl₀ : l ≠ 0 := mul_ne_zero h₁ h₂
+  have hu₀ : u ≠ 0 := mul_ne_zero h₃ h₄
+  have hT : T = Submodule.span π.F {l⁻¹} * P := by
+    show X.coordSpan * Y.coordSpan = _
+    rw [e₁, e₂, mul_mul_mul_comm, span_singleton_mul_span_singleton, ← hP, hl, mul_inv]
+  have hW : W = Submodule.span π.F {u⁻¹} * Q := by
+    show A.coordSpan * B.coordSpan = _
+    rw [e₃, e₄, mul_mul_mul_comm, span_singleton_mul_span_singleton, ← hQ, hu, mul_inv]
+  -- The standard patches give the identity after clearing denominators.
+  set Gs : Set ℂ_[p] := (Set.range fun m => (schemePt x).eval (s m)) *
+    Set.range fun m => (schemePt y).eval (s m)
+  have hPG : P = Submodule.span π.F Gs := Submodule.span_mul_span _ _ _
+  have hfg (w : π.A.Point ℂ_[p]) : (AV.valueSpan (k := π.F) s w).FG :=
+    Submodule.fg_span (Set.finite_range _)
+  obtain ⟨N, hN⟩ : ∃ N : ℕ, Submodule.span π.F {ζ} * Q * P ^ N = P ^ (N + 2) := by
+    obtain ⟨N, hN⟩ := exists_mul_pow_eq_of_ratios_generators (M := Submodule.span π.F {ζ} * Q)
+      (N := P ^ 2) (G := Gs) ((Set.finite_range _).mul (Set.finite_range _))
+      ((Submodule.fg_span_singleton ζ).mul ((hfg _).mul (hfg _)))
+      (((hfg x).mul (hfg y)).pow 2) fun g hg hg₀ => by
+        rw [← hPG]
+        obtain ⟨_, ⟨j, rfl⟩, _, ⟨j', rfl⟩, rfl⟩ := hg
+        have hj : (schemePt x).eval (s j) ≠ 0 := left_ne_zero_of_mul hg₀
+        have hj' : (schemePt y).eval (s j') ≠ 0 := right_ne_zero_of_mul hg₀
+        have hmem : (schemePt x).eval (s j) * (schemePt y).eval (s j') ∈ P :=
+          Submodule.mul_mem_mul (Submodule.subset_span ⟨j, rfl⟩)
+            (Submodule.subset_span ⟨j', rfl⟩)
+        rw [pow_mul_ratios hmem hg₀]
+        exact hsq j j' hj hj'
+    refine ⟨N, ?_⟩
+    rw [← hPG] at hN
+    rw [hN, ← pow_add, Nat.add_comm]
+  refine ⟨ζ * u * l⁻¹ ^ 2, mul_ne_zero (mul_ne_zero hζ hu₀) (pow_ne_zero 2 (inv_ne_zero hl₀)),
+    fun a ha ha₀ => ?_⟩
+  obtain ⟨a', ha', rfl⟩ := Submodule.mem_span_singleton_mul.mp (hT ▸ ha)
+  rewrite [hT, hW]
+  exact mul_ratios_rescale hl₀ hu₀
+    (mul_ratios_eq_of_mul_pow_eq hN ha' (right_ne_zero_of_mul ha₀))
 
 omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAlgClosed k] in
 private theorem ChartAt.fg_coordSpan {π : Projector G p} {V : Set (DegreeChart π)}
