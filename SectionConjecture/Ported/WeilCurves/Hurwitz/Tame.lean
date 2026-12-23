@@ -187,11 +187,17 @@ theorem diffExp_eq_of_charZero [CharZero k] (Q : Place k L) :
     (show (1 : B) ∈ 𝔮 ^ e ⊔ J by rw [Ideal.isCoprime_iff_sup_eq.mp hcop']; trivial)
   have htr : Algebra.intTrace P.1 B b ∉ p := by
     letI : Algebra (P.1 ⧸ p) (B ⧸ J) := Ideal.Quotient.algebraQuotientOfLEComap (by
-      rw [← Ideal.map_le_iff_le_comap, hJ]; exact Ideal.mul_le_left)
-    letI : Algebra (P.1 ⧸ p) (B ⧸ 𝔮 ^ e) := Ideal.Quotient.algebraQuotientOfLEComap (by
       rw [← Ideal.map_le_iff_le_comap, hJ]; exact Ideal.mul_le_right)
-    have : IsScalarTower P.1 (P.1 ⧸ p) (B ⧸ J) := .of_algebraMap_eq' rfl
-    have : IsScalarTower P.1 (P.1 ⧸ p) (B ⧸ 𝔮 ^ e) := .of_algebraMap_eq' rfl
+    letI : Algebra (P.1 ⧸ p) (B ⧸ 𝔮 ^ e) := Ideal.Quotient.algebraQuotientOfLEComap (by
+      rw [← Ideal.map_le_iff_le_comap, hJ]; exact Ideal.mul_le_left)
+    -- the `SMul` instances differ syntactically from the `Algebra` ones on our Mathlib
+    have : IsScalarTower P.1 (P.1 ⧸ p) (B ⧸ J) := ⟨fun x y z ↦
+      (IsScalarTower.of_algebraMap_eq' rfl : @IsScalarTower P.1 (P.1 ⧸ p) (B ⧸ J)
+        Algebra.toSMul Algebra.toSMul Algebra.toSMul).smul_assoc x y z⟩
+    -- the `SMul` instances differ syntactically from the `Algebra` ones on our Mathlib
+    have : IsScalarTower P.1 (P.1 ⧸ p) (B ⧸ 𝔮 ^ e) := ⟨fun x y z ↦
+      (IsScalarTower.of_algebraMap_eq' rfl : @IsScalarTower P.1 (P.1 ⧸ p) (B ⧸ 𝔮 ^ e)
+        Algebra.toSMul Algebra.toSMul Algebra.toSMul).smul_assoc x y z⟩
     have : Module.Finite (P.1 ⧸ p) (B ⧸ J) :=
       Module.Finite.of_restrictScalars_finite P.1 (P.1 ⧸ p) (B ⧸ J)
     have : Module.Finite (P.1 ⧸ p) (B ⧸ 𝔮 ^ e) :=
