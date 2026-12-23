@@ -6,9 +6,9 @@ import SectionConjecture.Inputs.Classical
 import SectionConjecture.LogBound.Statement
 import SectionConjecture.NumberField.OddDecomposition
 import SectionConjecture.PartI.Avoid
-import SectionConjecture.PartI.GeometricBaseChange
 import SectionConjecture.PartI.PointKummer
 import SectionConjecture.PartI.PointSection
+import SectionConjecture.PartI.GeometricBaseChange
 import SectionConjecture.PartI.Restriction
 import SectionConjecture.Standard.MordellWeil
 import SectionConjecture.NumberField.SplitCompletely
