@@ -130,6 +130,16 @@ import SectionConjecture.LogBound.Fibres.Receivers
 import SectionConjecture.LogBound.Fibres.Selection
 import SectionConjecture.LogBound.Fibres.Translations
 import SectionConjecture.LogBound.Fibres.Window
+import SectionConjecture.LogBound.FlagMetric.Attach
+import SectionConjecture.LogBound.FlagMetric.Bounds
+import SectionConjecture.LogBound.FlagMetric.Chain
+import SectionConjecture.LogBound.FlagMetric.Chord
+import SectionConjecture.LogBound.FlagMetric.Nested
+import SectionConjecture.LogBound.FlagMetric.Projection
+import SectionConjecture.LogBound.FlagMetric.Rules
+import SectionConjecture.LogBound.FlagMetric.Scale
+import SectionConjecture.LogBound.FlagMetric.Single
+import SectionConjecture.LogBound.FlagMetric.Speed
 import SectionConjecture.LogBound.Flags.Amplitude
 import SectionConjecture.LogBound.Flags.Annihilator
 import SectionConjecture.LogBound.Flags.Assembly
