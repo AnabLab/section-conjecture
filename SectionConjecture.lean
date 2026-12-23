@@ -51,10 +51,13 @@ import SectionConjecture.LogBound.Kummer.Denominators
 import SectionConjecture.LogBound.Kummer.Restriction
 import SectionConjecture.LogBound.Kummer.Stability
 import SectionConjecture.LogBound.Main
+import SectionConjecture.LogBound.Markings.Carries
 import SectionConjecture.LogBound.Markings.Component
 import SectionConjecture.LogBound.Markings.Cyclic
 import SectionConjecture.LogBound.Markings.Events
+import SectionConjecture.LogBound.Markings.Frames
 import SectionConjecture.LogBound.Markings.Hub
+import SectionConjecture.LogBound.Markings.Integral
 import SectionConjecture.LogBound.Markings.Levels
 import SectionConjecture.LogBound.Markings.Offsets
 import SectionConjecture.LogBound.Markings.Towers
