@@ -1,4 +1,6 @@
 import SectionConjecture.AbelianVarieties.NeronTate
+import SectionConjecture.AbelianVarieties.Cube.Heights
+import SectionConjecture.AbelianVarieties.NeronTate.Tate
 import Mathlib.FieldTheory.AlgebraicClosure
 import Mathlib.NumberTheory.Padics.Complex
 
@@ -13,9 +15,6 @@ Tate: the limit `q(P) = lim h(2ⁿ P) / 4ⁿ` exists, `q` is a quadratic form, a
 `q = ĥ_M / 2` for the symmetric bundle `M = L ⊗ [-1]^* L`, whose Néron–Tate height is
 `h_M + O(1) = h + h ∘ [-1] + O(1)`.
 
-These are standard results, but openai/math proves what they need, so this project has to
-derive them and may not assume them (see "How to prove them" below). References:
-
 * Hindry–Silverman, *Diophantine Geometry*, Theorem B.5.1 (existence of `ĥ_L` by Tate's
   limit, `ĥ_L = h_L + O(1)`, quadratic for symmetric and linear for antisymmetric `L`) and
   Proposition B.5.3; the decomposition of a general `L` into symmetric and antisymmetric
@@ -24,34 +23,9 @@ derive them and may not assume them (see "How to prove them" below). References:
   §9.3, the Néron–Tate pairing).
 * Lang, *Fundamentals of Diophantine Geometry*, Chapter 5.
 
-## How to prove them
-
-openai/math constructs canonical heights for symmetric line bundles on abelian varieties over
-`Q̄` in `OAI.NumberTheory.Transcendence.Exponential.Heights`:
-
-* `Canonical.convergence`: Tate's limit exists; `Canonical.error`: `|h_L - ĥ_L| ≤ C`;
-* `HeightSpec`: `nt_iso`, `nt_mul`, `nt_pull` (functoriality) and `nt_nsmul`.
-
-Their hypothesis `Square` holds unconditionally, by `Square.assembled` in
-`OAI.NumberTheory.Transcendence.Proofs.ExponentialIndependence`. All of this uses the standard
-axioms only.
-
-1. Apply it to the symmetric bundle `M = L ⊗ [-1]^* L`, with the products of the sections `s`
-   and `[-1]^* s` as presentation. Its Weil height is `h + h ∘ [-1]` up to a bounded function.
-2. For the parallelogram law, compare `m^* M ⊗ d^* M` with `(p₁^* M ⊗ p₂^* M)²` on `A × A`,
-   where `m` is the sum and `d` the difference. Both are symmetric with the same Hermitian
-   form, so the squares are isomorphic (`LineTheory.iso_of_herm_zero`,
-   `LineTheory.assembled`).
-3. For Tate's limit of `h` itself, the antisymmetric part `L ⊗ ([-1]^* L)⁻¹` has a height that
-   is additive up to a bounded function (compare `Heights.NearAdd`), so it doesn't contribute
-   to the limit after division by `4ⁿ`.
-
-`LogBound.model` and `LogBound.points` translate from `SAV.AbVar` to the group schemes used
-there. One still has to pass from `F ⊆ ℂ_[p]` to `qbar ⊆ ℂ`: choose an isomorphism of the
-algebraic closures; `Arith.projectiveHeight` doesn't depend on it.
-
-A second source is `OAI.NumberTheory.ShaAV.Metric.Height` (`SAV.AV.height`,
-`height_parallelogram`, `abs_height_sub`), for one standard projective embedding.
+Proof: Tate's limit (`SectionConjecture.AV.tate_limit`) applied to `h` on the group
+`A(F̄)`, with the parallelogram estimate for `h + h ∘ [-1]` and `h(2y) = 3 h(y) + h(-y) + O(1)`
+from the theorem of the cube (`SectionConjecture.AbelianVarieties.Cube.Heights`).
 -/
 
 open CategoryTheory AlgebraicGeometry SAV OAI.NumberTheory.Transcendence Filter
@@ -63,28 +37,66 @@ variable (A : AbVar F) {σ : Type} [Finite σ] {L : A.sch.left.Line} {s : σ →
 
 local notation "F̄" => algebraicClosure F ℂ_[p]
 
+/-- Tate's limit for `h = AV.weilHeight s` on `A(F̄)`: the quadratic part `q`, with the
+limit, the parallelogram law and `2 q = h + h ∘ [-1] + O(1)`. -/
+theorem exists_neronTate_eq (hs : L.Generates s) :
+    ∃ q : A.Point F̄ → ℝ, (∀ x, AV.neronTate s (A.map F̄.val x) = q x) ∧
+      (∀ x, Tendsto (fun n : ℕ => AV.weilHeight s ((2 ^ n : ℕ) • A.map F̄.val x) / 4 ^ n)
+        atTop (nhds (q x))) ∧
+      (∀ x y, q (x + y) + q (x - y) = 2 * q x + 2 * q y) ∧
+      ∃ C' : ℝ, ∀ x, |2 * q x - AV.weilHeight s (A.map F̄.val x) -
+        AV.weilHeight s (-A.map F̄.val x)| ≤ C' := by
+  obtain ⟨C₁, h₁⟩ := AV.exists_abs_sym_parallelogram_le A hs
+  obtain ⟨C₂, h₂⟩ := AV.exists_abs_two_nsmul_le A hs
+  obtain ⟨q, hq, hpar, C', hC'⟩ := AV.tate_limit (fun x => AV.weilHeight s (A.map F̄.val x))
+    (max C₁ C₂)
+    (fun x y => by
+      have := h₁ x y
+      dsimp only at this
+      simp only [map_add, map_sub, map_neg]
+      exact this.trans (le_max_left _ _))
+    (fun x => by
+      have := h₂ x
+      simp only [map_nsmul, map_neg]
+      exact this.trans (le_max_right _ _))
+  have hq' (x : A.Point F̄) : Tendsto
+      (fun n : ℕ => AV.weilHeight s ((2 ^ n : ℕ) • A.map F̄.val x) / 4 ^ n) atTop
+      (nhds (q x)) := by
+    simpa only [map_nsmul] using hq x
+  refine ⟨q, fun x => (hq' x).limUnder_eq, hq', hpar, C', fun x => ?_⟩
+  simpa only [map_neg] using hC' x
+
 /-- Néron–Tate: Tate's limit `lim h(2ⁿ P) / 4ⁿ` exists at every
-algebraic point. See the module docstring for references
-and a proof from openai/math. -/
+algebraic point. Hindry–Silverman, *Diophantine Geometry*, Theorem B.5.1;
+Bombieri–Gubler, *Heights in Diophantine Geometry*, §9.2. -/
 theorem tendsto_neronTate (hs : L.Generates s) (y : A.Point F̄) :
     Tendsto (fun n : ℕ => AV.weilHeight s ((2 ^ n : ℕ) • A.map F̄.val y) / 4 ^ n) atTop
       (nhds (AV.neronTate s (A.map F̄.val y))) := by
-  sorry
+  obtain ⟨q, hq, ht, -⟩ := exists_neronTate_eq A hs
+  rw [hq]
+  exact ht y
 
 /-- Néron–Tate: the quadratic part `q` is a quadratic form on the
-algebraic points, so it satisfies the parallelogram law. See the module docstring. -/
+algebraic points, so it satisfies the parallelogram law. Hindry–Silverman, *Diophantine
+Geometry*, Theorem B.5.1 and Proposition B.5.3; Bombieri–Gubler, *Heights in Diophantine
+Geometry*, §9.2–9.3. -/
 theorem neronTate_parallelogram (hs : L.Generates s) (y z : A.Point F̄) :
     AV.neronTate s (A.map F̄.val y + A.map F̄.val z) +
         AV.neronTate s (A.map F̄.val y - A.map F̄.val z) =
       2 * AV.neronTate s (A.map F̄.val y) + 2 * AV.neronTate s (A.map F̄.val z) := by
-  sorry
+  obtain ⟨q, hq, -, hpar, -⟩ := exists_neronTate_eq A hs
+  rw [← map_add, ← map_sub, hq, hq, hq, hq]
+  exact hpar y z
 
 /-- Néron–Tate: `2 q = h + h ∘ [-1] + O(1)` on the algebraic points,
-since `2 q` is the Néron–Tate height of `L ⊗ [-1]^* L`. See the module docstring. -/
+since `2 q` is the Néron–Tate height of `L ⊗ [-1]^* L`. Hindry–Silverman, *Diophantine
+Geometry*, Theorem B.5.1 and Proposition B.5.3; Bombieri–Gubler, *Heights in Diophantine
+Geometry*, §9.2–9.3. -/
 theorem exists_abs_two_mul_neronTate_sub_le (hs : L.Generates s) :
     ∃ C : ℝ, ∀ y : A.Point F̄,
       |2 * AV.neronTate s (A.map F̄.val y) - AV.weilHeight s (A.map F̄.val y) -
         AV.weilHeight s (-A.map F̄.val y)| ≤ C := by
-  sorry
+  obtain ⟨q, hq, -, -, C', hC'⟩ := exists_neronTate_eq A hs
+  exact ⟨C', fun y => by rw [hq]; exact hC' y⟩
 
 end SectionConjecture.Standard
