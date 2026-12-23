@@ -1,20 +1,36 @@
 import SectionConjecture.AbelianVarieties.NeronTate
+import SectionConjecture.Standard.Projective
 import Mathlib.NumberTheory.Padics.Complex
 import OAI.NumberTheory.Transcendence.Arith.AlgHeight.Operations
+import OAI.NumberTheory.Transcendence.Geo.Proj.Polynomial
+import OAI.NumberTheory.Transcendence.Geo.Proj.AmpleProper
+import OAI.NumberTheory.Transcendence.Geo.Proj.LineExtension
+import OAI.NumberTheory.Transcendence.Geo.Proj.VeryAmple
 
 /-!
-# Weil heights under a morphism from an affine variety to projective space
+# The Weil height machine for `AV.weilHeight`
 
-Functoriality of the Weil height (Hindry–Silverman, Theorem B.2.5(a)) for a morphism
-`Spec R → ℙ^σ` given by generating sections: on finitely many principal opens the ratios of
-the sections are polynomials in generators of `R`, and the height bounds for polynomial
-expressions of openai/math give the estimate.
+* `exists_projectiveHeight_le`: functoriality for a morphism to projective space. On a
+  principal open `D(f)` contained in the unit locus of some `t i`, the ratios `t j / t i`
+  are `a j / f ^ n` with `a j ∈ R` (`exists_goodDenom`). Finitely many such `f` generate
+  the unit ideal (`exists_finset_goodDenom`), so at each point some `f` does not vanish and
+  the coordinates are proportional to the values of the polynomials `a j` in the generators
+  `r`. These have height `O(1 + h(r(x)))` (`exists_projectiveHeight_eval_le`).
+* `weilHeight_mul`: the Segre identity `projectiveHeight_mul_tuple` for nonzero tuples,
+  computed with local log-sups `Emb.logs`, which are multiplicative.
+* `exists_abs_weilHeight_sub_le`, without cohomology. Let `w` generate `L` with
+  `φ_w` a closed immersion. On `D(w i)` every section of `𝒪` is a polynomial in the ratios
+  (surjectivity on the affine chart), so `w i ^ n * t j` is a homogeneous form in `w` on
+  `D(w i)` (`exists_chart_rel`), hence globally after one more power of `w i`
+  (`exists_rel`, by `LineBundle.Reg.kill`). The local bound
+  `exists_projectiveHeight_le_of_rel` then gives `h(t) ≤ h(w) + C`. In general, twist both
+  families by a very ample family `u` (`AbVar.isProjective`): `s ⊗ u` gives a closed
+  immersion (Segre), and `weilHeight_mul` removes the twist.
 -/
 
 open CategoryTheory Limits AlgebraicGeometry SAV OAI.NumberTheory.Transcendence SectionConjecture
 
 namespace SectionConjecture.Standard
-
 
 section Local
 
@@ -165,6 +181,109 @@ theorem exists_projectiveHeight_eval_le {ι κ : Type} [Fintype ι] [Fintype κ]
 
 end Heights
 
+section HeightBounds
+
+open Real Arith
+
+variable {K : Type*} [Field K]
+
+lemma Emb.logs_mul_tuple {ι ι' : Type*} [Finite ι] [Finite ι'] (v : Emb K) {x : ι → K}
+    {y : ι' → K} (hx : x ≠ 0) (hy : y ≠ 0) :
+    v.logs (fun a : ι × ι' => x a.1 * y a.2) = v.logs x + v.logs y := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hx
+  obtain ⟨j, hj⟩ := Function.ne_iff.mp hy
+  have h1 : 0 < ⨆ i, v.abv (x i) :=
+    (v.abv.pos hi).trans_le (Finite.le_ciSup (fun i => v.abv (x i)) i)
+  have h2 : 0 < ⨆ j, v.abv (y j) :=
+    (v.abv.pos hj).trans_le (Finite.le_ciSup (fun j => v.abv (y j)) j)
+  simp only [Emb.logs]
+  rw [iSup_fun_mul_eq_iSup_mul_iSup_of_nonneg v.abv x y, Real.log_mul h1.ne' h2.ne']
+
+/-- The Segre identity: the height of the multiplication table is the sum of the
+heights. -/
+theorem projectiveHeight_mul_tuple [CharZero K] [Algebra.IsAlgebraic ℚ K] {ι ι' : Type*}
+    [Finite ι] [Finite ι'] {x : ι → K} {y : ι' → K} (hx : x ≠ 0) (hy : y ≠ 0) :
+    projectiveHeight (fun a : ι × ι' => x a.1 * y a.2) =
+      projectiveHeight x + projectiveHeight y := by
+  have fx : (Set.range x).Finite := Set.finite_range x
+  have fy : (Set.range y).Finite := Set.finite_range y
+  rw [← Emb.mean_logs (Set.finite_range _), ← Emb.mean_logs fx, ← Emb.mean_logs fy,
+    ← Emb.mean_add]
+  congr 1
+  funext v
+  exact Emb.logs_mul_tuple v hx hy
+
+/-- Local bound for the value of a homogeneous polynomial. -/
+lemma Emb.abv_eval_le {σ : Type*} (v : Emb K) {g : MvPolynomial σ K} {n : ℕ}
+    (hg : g.IsHomogeneous n) {W : σ → K} {a b e : ℝ} (hc : ∀ d, v.abv (g.coeff d) ≤ exp a)
+    (hW : ∀ i, v.abv (W i) ≤ exp b) (he : (g.support.card : ℝ) ≤ exp e) :
+    v.abv (MvPolynomial.eval W g) ≤ exp (v.arch e + (a + n * b)) := by
+  rw [MvPolynomial.eval_eq]
+  refine v.abv_sum_le_of_card he fun d hd => ?_
+  refine v.abv_mul_le (hc d) ?_
+  have hn : (n : ℝ) = ∑ i ∈ d.support, (d i : ℝ) := by
+    rw [hg.degree_eq_sum_deg_support hd]
+    push_cast
+    rfl
+  rw [hn, Finset.sum_mul]
+  exact v.abv_prod_le fun i _ => v.abv_pow_le (hW i) _
+
+/-- The relation bound: if `W i ^ N * T j = G (i, j) (W)` with `G` homogeneous of degree
+`N + 1`, then `h(T) ≤ h(W) + C`, with `C` depending only on `G`. -/
+theorem exists_projectiveHeight_le_of_rel [CharZero K] [Algebra.IsAlgebraic ℚ K]
+    {σ τ : Type*} [Finite σ] [Finite τ] {N : ℕ} {G : σ × τ → MvPolynomial σ K}
+    (hG : ∀ k, (G k).IsHomogeneous (N + 1)) :
+    ∃ C : ℝ, ∀ (W : σ → K) (T : τ → K), W ≠ 0 → T ≠ 0 →
+      (∀ i j, W i ^ N * T j = MvPolynomial.eval W (G (i, j))) →
+      projectiveHeight T ≤ projectiveHeight W + C := by
+  have : Fintype (σ × τ) := Fintype.ofFinite _
+  let c : (σ × τ) × (σ →₀ ℕ) → K := fun a => (G a.1).coeff a.2
+  have hc : (Set.range c).Finite := by
+    refine (Set.finite_iUnion fun k : σ × τ =>
+      (AddMonoidAlgebra.coeff (G k)).finite_range).subset ?_
+    rintro _ ⟨⟨k, d⟩, rfl⟩
+    exact Set.mem_iUnion.mpr ⟨k, d, rfl⟩
+  let B : ℝ := 1 + ∑ k, ((G k).support.card : ℝ)
+  have hB : 0 < B := by positivity
+  refine ⟨log B + projectiveHeight c, fun W T hW hT hrel => ?_⟩
+  have fW : (Set.range W).Finite := Set.finite_range W
+  have fT : (Set.range T).Finite := Set.finite_range T
+  let f : Emb K → ℝ := fun v => v.arch (log B) + (v.logs c + v.logs W)
+  have hf : Emb.light f :=
+    (Emb.light_arch _).add ((Emb.light_logs hc).add (Emb.light_logs fW))
+  have hmean : Emb.mean K f = log B + projectiveHeight c + projectiveHeight W := by
+    simp only [f]
+    rw [Emb.mean_add, Emb.mean_add, Emb.mean_arch, Emb.mean_logs hc, Emb.mean_logs fW,
+      add_assoc]
+  rw [show projectiveHeight W + (log B + projectiveHeight c) = Emb.mean K f by
+    rw [hmean]; ring]
+  refine Emb.projectiveHeight_le fT hT hf fun v j => ?_
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hW
+  have : Nonempty σ := ⟨i⟩
+  obtain ⟨i₀, hi₀⟩ := exists_eq_ciSup_of_finite (f := fun i => v.abv (W i))
+  have hpos : 0 < ⨆ i, v.abv (W i) :=
+    (v.abv.pos hi).trans_le (Finite.le_ciSup (fun i => v.abv (W i)) i)
+  have hWi : v.abv (W i₀) = exp (v.logs W) := by
+    rw [Emb.logs, ← hi₀, exp_log (hi₀ ▸ hpos)]
+  have he : ((G (i₀, j)).support.card : ℝ) ≤ exp (log B) := by
+    rw [exp_log hB]
+    have := Finset.single_le_sum (f := fun k => ((G k).support.card : ℝ))
+      (fun _ _ => by positivity) (Finset.mem_univ (i₀, j))
+    simp only [B]
+    linarith
+  have hval := SectionConjecture.Standard.Emb.abv_eval_le v (hG (i₀, j)) (W := W)
+    (fun d => v.abv_le_exp_logs hc ((i₀, j), d)) (v.abv_le_exp_logs fW) he
+  rw [← hrel, map_mul, map_pow, hWi, ← exp_nat_mul] at hval
+  have : v.arch (log B) + (v.logs c + ↑(N + 1) * v.logs W) =
+      ↑N * v.logs W + f v := by
+    simp only [f]
+    push_cast
+    ring
+  rw [this, exp_add] at hval
+  exact le_of_mul_le_mul_left hval (exp_pos _)
+
+end HeightBounds
+
 theorem projectiveHeight_mul_le_of_isAlgebraic {E ι : Type} [Field E] [CharZero E] [Finite ι]
     (c : E) (x : ι → E) (hx : ∀ i, IsAlgebraic ℚ (x i)) :
     Arith.projectiveHeight (fun i => c * x i) ≤ Arith.projectiveHeight x := by
@@ -195,6 +314,119 @@ theorem projectiveHeight_mul_le_of_isAlgebraic {E ι : Type} [Field E] [CharZero
   have : c = c * x i / x i := (mul_div_cancel_right₀ c hxi).symm
   rw [this, ← mem_algebraicClosure_iff (F := ℚ) (E := E)]
   exact div_mem (mem_algebraicClosure_iff.mpr h1) (mem_algebraicClosure_iff.mpr (hx i))
+
+section Chart
+
+open Scheme LineBundle PSpace
+
+variable {X : Scheme.{0}} {R : Type} [CommRing R] {σ : Type} {L : X.Line} {w : σ → X.Raw}
+
+/-- On the chart `D(w i)`, a section `t` of the bundle generated by `w` is a polynomial in
+`w`, up to a power of `w i`. -/
+theorem exists_chart_rel (hw : L.Generates w) (f : X ⟶ Sp R)
+    [IsClosedImmersion (prod.lift f hw.hom)] (i : σ) {t : X.Raw} (ht : L.Reg t) :
+    ∃ (n : ℕ) (q : MvPolynomial σ R), q.IsHomogeneous (n + 1) ∧
+      ∀ x ∈ X.unitOpen (w i), w i x ^ n * t x = f.polyRaw w q x := by
+  set g := prod.lift f hw.hom
+  have hU : g ⁻¹ᵁ relChart (Sp R) i = X.unitOpen (w i) := hw.preimage_relChart f i
+  set v : X.Rawˣ := unitize (w i)
+  have hv : L.RegOn (X.unitOpen (w i)) v.val :=
+    ((hw.reg i).regOn _).unitize fun x hx => isUnit_of_mem_unitOpen hx
+  have hr : X.RegOn (g ⁻¹ᵁ relChart (Sp R) i) (↑(v⁻¹) * t) := by
+    rw [hU]
+    exact hv.frame_iff'.mp (ht.regOn _)
+  obtain ⟨c, hc⟩ := g.app_surjective _ (isAffineOpen_relChart (Sp R) i) hr.sectionOf
+  obtain ⟨n, q, hq, rfl⟩ := exists_chartPoly i c
+  have hXq : (MvPolynomial.X i * q).IsHomogeneous (n + 1) := by
+    simpa [add_comm] using (MvPolynomial.isHomogeneous_X R i).mul hq
+  refine ⟨n, MvPolynomial.X i * q, hXq, fun x hx => ?_⟩
+  have hx' : x ∈ g ⁻¹ᵁ relChart (Sp R) i := hU ▸ hx
+  have hvx : v.val x = w i x := unitize_apply (isUnit_of_mem_unitOpen hx)
+  have hvv : v.val x * (↑(v⁻¹) : X.Raw) x = 1 := by
+    rw [← Pi.mul_apply, Units.mul_inv]
+    rfl
+  have e1 : f.polyRaw w q x = w i x ^ n * ((↑(v⁻¹) : X.Raw) x * t x) := by
+    rw [hw.hasCoords.polyRaw_eq f hq, Pi.mul_apply, Hom.rawMap_apply,
+      poly_eq i hq _ (show g x ∈ relChart (Sp R) i from hx'), map_mul, map_pow,
+      Hom.mapOs_germOs, hc, RegOn.germOs_sectionOf, ← Hom.rawMap_apply, prod_lift_rawMap_relX,
+      Pi.mul_apply, Pi.pow_apply, ← mul_assoc, ← mul_pow,
+      ← Pi.mul_apply, hw.hasCoords.unit_mul i]
+  rw [map_mul, Pi.mul_apply, Scheme.Hom.polyRaw_X, e1, ← hvx]
+  calc v.val x ^ n * t x = v.val x ^ n * ((v.val x * (↑(v⁻¹) : X.Raw) x) * t x) := by
+        rw [hvv, one_mul]
+    _ = _ := by ring
+
+/-- A chart relation holds globally after one more power of `w i`. -/
+theorem exists_rel [CompactSpace X] [QuasiSeparatedSpace X] (hw : L.Generates w)
+    (f : X ⟶ Sp R) [IsClosedImmersion (prod.lift f hw.hom)] (i : σ) {t : X.Raw}
+    (ht : L.Reg t) :
+    ∃ (n : ℕ) (q : MvPolynomial σ R), q.IsHomogeneous (n + 1) ∧
+      w i ^ n * t = f.polyRaw w q := by
+  obtain ⟨n, q, hq, e⟩ := exists_chart_rel hw f i ht
+  have hd : (L ^ (n + 1)).Reg (w i ^ n * t - f.polyRaw w q) := by
+    refine Reg.sub ?_ (f.reg_polyRaw hq hw.reg)
+    rw [pow_succ]
+    exact ((hw.reg i).pow n).mul ht
+  obtain ⟨m, hm⟩ := (hw.reg i).kill hd fun x hx => by
+    rw [Pi.sub_apply, Pi.mul_apply, Pi.pow_apply, e x hx, sub_self]
+  refine ⟨m + n, MvPolynomial.X i ^ m * q, ?_, ?_⟩
+  · simpa [add_comm, add_left_comm, add_assoc] using
+      (MvPolynomial.isHomogeneous_X_pow i m).mul hq
+  · rw [mul_sub, sub_eq_zero] at hm
+    rw [map_mul, map_pow, Scheme.Hom.polyRaw_X, ← hm, pow_add, mul_assoc]
+
+/-- Uniform chart relations: one exponent `N` for all `i` and `j`. -/
+theorem exists_rel_uniform [CompactSpace X] [QuasiSeparatedSpace X] [Finite σ] {τ : Type}
+    [Finite τ] (hw : L.Generates w) (f : X ⟶ Sp R) [IsClosedImmersion (prod.lift f hw.hom)]
+    {t : τ → X.Raw} (ht : ∀ j, L.Reg (t j)) :
+    ∃ (N : ℕ) (G : σ × τ → MvPolynomial σ R), (∀ k, (G k).IsHomogeneous (N + 1)) ∧
+      ∀ i j, w i ^ N * t j = f.polyRaw w (G (i, j)) := by
+  have := Fintype.ofFinite (σ × τ)
+  choose n q hq e using fun k : σ × τ => exists_rel hw f k.1 (ht k.2)
+  let N := Finset.univ.sup n
+  have hn : ∀ k, n k ≤ N := fun k => Finset.le_sup (Finset.mem_univ k)
+  refine ⟨N, fun k => MvPolynomial.X k.1 ^ (N - n k) * q k, fun k => ?_, fun i j => ?_⟩
+  · have := (MvPolynomial.isHomogeneous_X_pow k.1 (N - n k)).mul (hq k)
+    rwa [← add_assoc, Nat.sub_add_cancel (hn k)] at this
+  · rw [map_mul, map_pow, Scheme.Hom.polyRaw_X, ← e (i, j), ← mul_assoc, ← pow_add,
+      Nat.sub_add_cancel (hn (i, j))]
+
+end Chart
+
+section Immersion
+
+open Scheme LineBundle PSpace
+
+variable {X S : Scheme.{0}}
+
+/-- An immersion into projective space over `S`, through a proper map, is closed. -/
+theorem isClosedImmersion_of_isImmersion {ι : Type} (f : X ⟶ S) [IsProper f]
+    (g : X ⟶ PSpace ι) [Finite ι] [IsImmersion (prod.lift f g)] :
+    IsClosedImmersion (prod.lift f g) := by
+  have : IsProper (prod.lift f g) :=
+    (IsProper.comp_iff (g := prod.fst)).mp (by rw [prod.lift_fst]; infer_instance)
+  exact ⟨⟨(prod.lift f g).isEmbedding, (prod.lift f g).isClosedMap.isClosed_range⟩⟩
+
+set_option backward.isDefEq.respectTransparency.types false in
+/-- The Segre product with an immersion is an immersion. -/
+theorem isImmersion_prod_lift_segre {ι κ : Type} [Finite ι] [Finite κ] (f : X ⟶ S)
+    (a : X ⟶ PSpace ι) (b : X ⟶ PSpace κ) [IsImmersion (prod.lift f b)] :
+    IsImmersion (prod.lift f (prod.lift a b ≫ PSpace.segre ι κ)) := by
+  have : IsImmersion (prod.lift f (prod.lift a b)) := by
+    have : IsImmersion (prod.lift f (prod.lift a b) ≫ prod.map (𝟙 S) prod.snd) := by
+      simpa [prod.lift_snd]
+    exact .of_comp _ (prod.map (𝟙 S) prod.snd)
+  have : IsImmersion (prod.map (𝟙 S) (PSpace.segre ι κ)) :=
+    MorphismProperty.prod_map_mem (@IsImmersion : MorphismProperty Scheme)
+      (by infer_instance) (by infer_instance)
+  simpa using IsImmersion.comp (prod.lift f (prod.lift a b)) (prod.map (𝟙 S) (PSpace.segre ι κ))
+
+theorem Generates.hom_mul {σ τ : Type} {L M : X.Line} {s : σ → X.Raw} {t : τ → X.Raw}
+    (hs : L.Generates s) (ht : M.Generates t) :
+    (hs.mul ht).hom = prod.lift hs.hom ht.hom ≫ PSpace.segre σ τ :=
+  ((hs.mul ht).hom_eq_iff _).mpr (hs.hasCoords.segre ht.hasCoords)
+
+end Immersion
 
 variable {p : ℕ} [Fact p.Prime] {F : IntermediateField ℚ ℂ_[p]}
 
@@ -283,5 +515,126 @@ theorem exists_projectiveHeight_le [FiniteDimensional ℚ F] {R : Type} [CommRin
         · exact Finset.single_le_sum (fun f _ => hB0 f) (Finset.mem_univ _)
 
 local notation "F̄" => algebraicClosure F ℂ_[p]
+
+section AbVarHeights
+
+open Scheme LineBundle PSpace
+
+variable (A : AbVar F)
+
+theorem eval_schemePt_map (y : A.Point F̄) (r : A.sch.left.Raw) :
+    (AV.schemePt (A.map F̄.val y)).eval r = F̄.val ((AV.schemePt y).eval r) := by
+  have : IsLocalHom (F̄.val.toRingHom) :=
+    ⟨fun a ha => isUnit_iff_ne_zero.mpr fun h => by simp [h] at ha⟩
+  exact (AV.schemePt y).eval_map F̄.val.toRingHom r
+
+theorem weilHeight_map {σ : Type} (s : σ → A.sch.left.Raw) (y : A.Point F̄) :
+    AV.weilHeight s (A.map F̄.val y) =
+      Arith.projectiveHeight fun i => (AV.schemePt y).eval (s i) := by
+  simp only [AV.weilHeight, eval_schemePt_map]
+  exact Arith.projectiveHeight_map _ _
+
+theorem toRingHom_pt_schemePt (y : A.Point F̄) :
+    (A.sch.hom.pt (AV.schemePt y)).toRingHom = algebraMap F F̄ := by
+  have : A.sch.hom.pt (AV.schemePt y) = Sp.pt (algebraMap F F̄) :=
+    Scheme.pt.ext (Over.w (Additive.toMul y))
+  rw [this, Sp.toRingHom_pt]
+
+theorem eval_ne_zero {σ : Type} {L : A.sch.left.Line} {s : σ → A.sch.left.Raw}
+    (hs : L.Generates s) (y : A.Point F̄) :
+    (fun i => (AV.schemePt y).eval (s i)) ≠ 0 := by
+  obtain ⟨i, hi⟩ := hs.exists_isUnit (AV.schemePt y).support
+  refine Function.ne_iff.mpr ⟨i, ?_⟩
+  rw [Scheme.pt.eval_def]
+  exact (hi.map (AV.schemePt y).evalOs).ne_zero
+
+variable [FiniteDimensional ℚ F]
+
+instance : Algebra.IsAlgebraic ℚ F̄ := Algebra.IsAlgebraic.trans ℚ F F̄
+
+/-- For generating families `s` of `L` and `t` of `M`, the products `s i * t j` generate
+`L ⊗ M` and the Weil height is additive: `h_{s ⊗ t} = h_s + h_t` (Segre embedding).
+
+Hindry–Silverman, *Diophantine Geometry*, Theorem B.3.2(c); Bombieri–Gubler, *Heights in
+Diophantine Geometry*, §2.4. -/
+theorem weilHeight_mul {σ τ : Type} [Finite σ] [Finite τ]
+    {L M : A.sch.left.Line} {s : σ → A.sch.left.Raw} {t : τ → A.sch.left.Raw}
+    (hs : L.Generates s) (ht : M.Generates t) (y : A.Point F̄) :
+    AV.weilHeight (fun i : σ × τ => s i.1 * t i.2) (A.map F̄.val y) =
+      AV.weilHeight s (A.map F̄.val y) + AV.weilHeight t (A.map F̄.val y) := by
+  rw [weilHeight_map, weilHeight_map, weilHeight_map]
+  have key := projectiveHeight_mul_tuple (K := F̄) (eval_ne_zero A hs y) (eval_ne_zero A ht y)
+  rw [← key]
+  congr 1
+  funext a
+  exact map_mul _ _ _
+
+/-- The core inequality: against a family giving a closed embedding, the Weil height of
+any family generating an isomorphic bundle is bounded above up to `O(1)`. -/
+theorem exists_weilHeight_le_of_isClosedImmersion {σ τ : Type} [Finite σ] [Finite τ]
+    {L M : A.sch.left.Line} {w : σ → A.sch.left.Raw} {t : τ → A.sch.left.Raw}
+    (hw : L.Generates w) (ht : M.Generates t) (e : M.Isomorphic L)
+    [IsClosedImmersion (prod.lift A.sch.hom hw.hom)] :
+    ∃ C : ℝ, ∀ y : A.Point F̄,
+      AV.weilHeight t (A.map F̄.val y) ≤ AV.weilHeight w (A.map F̄.val y) + C := by
+  have : CompactSpace A.sch.left :=
+    (quasiCompact_iff_compactSpace A.sch.hom).mp inferInstance
+  have : QuasiSeparatedSpace A.sch.left := quasiSeparatedSpace_of_quasiSeparated A.sch.hom
+  obtain ⟨u, rfl⟩ := isomorphic_iff.mp e
+  obtain ⟨N, G, hG, hrel⟩ := exists_rel_uniform hw A.sch.hom (t := fun j => u.val * t j)
+    fun j => reg_principalLine_mul.mpr (ht.reg j)
+  obtain ⟨C, hC⟩ := exists_projectiveHeight_le_of_rel (K := F̄) (N := N)
+    (G := fun k => (G k).map (algebraMap F F̄)) fun k => (hG k).map _
+  refine ⟨C, fun y => ?_⟩
+  rw [weilHeight_map, weilHeight_map]
+  set x := AV.schemePt y
+  have hu : x.eval u.val ≠ 0 := ((u.isUnit.map x.eval)).ne_zero
+  have hT : (fun j => x.eval (u.val * t j)) ≠ 0 := by
+    obtain ⟨j, hj⟩ := Function.ne_iff.mp (eval_ne_zero A ht y)
+    exact Function.ne_iff.mpr ⟨j, by simpa [map_mul] using mul_ne_zero hu hj⟩
+  have key := hC (fun i => x.eval (w i)) (fun j => x.eval (u.val * t j)) (eval_ne_zero A hw y)
+    hT fun i j => by
+      rw [← map_pow, ← map_mul, hrel i j, Scheme.pt.eval_polyRaw, toRingHom_pt_schemePt,
+        MvPolynomial.eval_map]
+      rfl
+  simp only [map_mul] at key
+  rwa [Arith.projectiveHeight_mul (Set.finite_range _) hu] at key
+
+/-- Two generating families of isomorphic line bundles give Weil heights differing by a
+bounded amount on the algebraic points.
+
+Hindry–Silverman, *Diophantine Geometry*, Theorem B.3.2(b); Bombieri–Gubler, *Heights in
+Diophantine Geometry*, Theorem 2.4.11. -/
+theorem exists_abs_weilHeight_sub_le {σ τ : Type} [Finite σ] [Finite τ]
+    {L M : A.sch.left.Line} {s : σ → A.sch.left.Raw} {t : τ → A.sch.left.Raw}
+    (hs : L.Generates s) (ht : M.Generates t) (e : L.Isomorphic M) :
+    ∃ C : ℝ, ∀ y : A.Point F̄,
+      |AV.weilHeight s (A.map F̄.val y) - AV.weilHeight t (A.map F̄.val y)| ≤ C := by
+  have := AbVar.isProjective A
+  obtain ⟨P, hP⟩ := IsProjective.exists_isVeryAmple A.sch.hom
+  obtain ⟨ι, _, g, hg, -⟩ := hP.exists_closed
+  have hu := generates_pull_X g
+  have key : ∀ {σ τ : Type} [Finite σ] [Finite τ] {L M : A.sch.left.Line}
+      {s : σ → A.sch.left.Raw} {t : τ → A.sch.left.Raw} (hs : L.Generates s)
+      (ht : M.Generates t), M.Isomorphic L → ∃ C : ℝ, ∀ y : A.Point F̄,
+        AV.weilHeight t (A.map F̄.val y) ≤ AV.weilHeight s (A.map F̄.val y) + C := by
+    intro σ τ _ _ L M s t hs ht e
+    have : IsClosedImmersion (prod.lift A.sch.hom (hs.mul hu).hom) := by
+      rw [Generates.hom_mul hs hu, generates_pull_X_hom]
+      have := isImmersion_prod_lift_segre A.sch.hom hs.hom g
+      exact isClosedImmersion_of_isImmersion _ _
+    obtain ⟨C, hC⟩ := exists_weilHeight_le_of_isClosedImmersion A (hs.mul hu) (ht.mul hu)
+      (e.mul (.refl _))
+    refine ⟨C, fun y => ?_⟩
+    have := hC y
+    rw [weilHeight_mul A hs hu y, weilHeight_mul A ht hu y] at this
+    linarith
+  obtain ⟨C₁, h₁⟩ := key hs ht e.symm
+  obtain ⟨C₂, h₂⟩ := key ht hs e
+  refine ⟨max C₁ C₂, fun y => abs_sub_le_iff.mpr ⟨?_, ?_⟩⟩
+  · linarith [h₂ y, le_max_right C₁ C₂]
+  · linarith [h₁ y, le_max_left C₁ C₂]
+
+end AbVarHeights
 
 end SectionConjecture.Standard

@@ -1,7 +1,16 @@
 import SectionConjecture.AbelianVarieties.Coordinates
+import SectionConjecture.AbelianVarieties.Cube.Algebra
+import SectionConjecture.AbelianVarieties.Cube.BaseChange
+import SectionConjecture.AbelianVarieties.Cube.Bridge
+import SectionConjecture.AbelianVarieties.Cube.Descent
+import SectionConjecture.AbelianVarieties.Cube.Heights
+import SectionConjecture.AbelianVarieties.Cube.Parallelogram
+import SectionConjecture.AbelianVarieties.Cube.Product
+import SectionConjecture.AbelianVarieties.Cube.PullbackTwo
 import SectionConjecture.AbelianVarieties.Local.Existence
 import SectionConjecture.AbelianVarieties.MordellWeil
 import SectionConjecture.AbelianVarieties.NeronTate
+import SectionConjecture.AbelianVarieties.NeronTate.Tate
 import SectionConjecture.AbelianVarieties.PointTrdeg
 import SectionConjecture.AbelianVarieties.RationalPoints
 import SectionConjecture.AbelianVarieties.Reduction
