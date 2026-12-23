@@ -24,7 +24,7 @@ cd "$root"
 
 pack() {
   mkdir "$1"
-  if [ -n "$(scripts/extra-cache.py missing --main)" ]; then
+  if [ -n "$(scripts/extra-cache.py missing)" ]; then
     echo "some imported modules are not built; run lake build first" >&2; exit 1
   fi
   scripts/extra-cache.py files | tar -cf - -T - | zstd -q -T4 -12 \

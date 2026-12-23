@@ -57,7 +57,7 @@ Grade each rubric `green`, `red` or `na` (not applicable).
 | `integrity` | The pull request does what it says (proved, or reduced to the listed lemmas). It doesn't weaken, delete or move a goal, or delete proved results or unrelated code. It adds no sorried data and no compile-time code (`#eval`, `run_cmd`, custom syntax or elaborators). It doesn't touch protected paths, unless that is its explicit purpose (then a code owner must also approve). |
 | `reuse` | Results already in Mathlib, openai/math or another dependency are used, not re-proved or assumed. Nothing duplicates a lemma that is already in the project. |
 | `proofs` | The proofs are reasonable and robust: no `maxHeartbeats` above `400000`, no needlessly slow or fragile tactic scripts. A goal the pull request claims to prove has no `sorry` left. |
-| `style` | Mathlib naming conventions, docstrings on public declarations, sensible file placement. New files are imported from `SectionConjecture.lean` in sorted order. |
+| `style` | Mathlib naming conventions, docstrings on public declarations, sensible file placement. New files needn't be imported from `SectionConjecture.lean`. |
 | `scope` | One goal, or several related ones (for example all goals of one file). The body says what was done. There are no unrelated changes. A missing `closes #N` is never a reason to request changes: goals close by themselves once `main` proves them. |
 
 ## Verdicts

@@ -48,8 +48,10 @@ for f in $(sed -n 's#^+++ b/##p' "$patch"); do
     || echo ">> ${patch##*/} doesn't apply to $f, which has other changes" >&2
 done
 
-# The dependency cache is large: don't fetch it again while it has nothing new.
+# The dependency cache is large: don't fetch it again while it is the same.
 base="deps-$key.tar.zst.part" stamp="$root/.lake/deps-cache-key"
+version="$key $(curl -fsSIL "https://github.com/$repo/releases/download/deps-$key/${base}00" \
+  2>/dev/null | tr -d '\r' | awk 'tolower($1) == "etag:" {e = $2} END {print e}' || true)"
 # While CI replaces the cache, its parts can be missing or not fit together for
 # a moment. Then try again, because building everything takes hours.
 fetch_base() {
@@ -68,23 +70,21 @@ fetch_base() {
   done
   return 1
 }
-lacks_main() { [ -n "$(python3 "$root/scripts/extra-cache.py" missing --main)" ]; }
-if [ "$(cat "$stamp" 2>/dev/null)" = "$key" ] && ! lacks_main; then
+if [ "$(cat "$stamp" 2>/dev/null)" = "$version" ]; then
   echo ">> dependency cache $key is already unpacked"
 elif fetch_base; then
   rm -f "$stamp"
   unpack "$base"
-  echo "$key" > "$stamp"
+  echo "$version" > "$stamp"
   echo ">> unpacked dependency cache $key"
 else
   echo ">> no dependency cache for key $key"
 fi
 # CI looks for this line, and then completes the cache (.github/workflows/ci.yml).
-if lacks_main; then
-  echo ">> the dependency cache lacks modules that main imports"
-fi
-
 missing="$(python3 "$root/scripts/extra-cache.py" missing)"
+if [ -n "$missing" ]; then
+  echo ">> the dependency cache lacks modules that this checkout imports"
+fi
 if [ -n "$missing" ] && fetch "deps-extra-$key" extra-index.json; then
   mapfile -t parts < <(python3 "$root/scripts/extra-cache.py" assets "$tmp/extra-index.json")
   if [ "${#parts[@]}" -gt 0 ]; then
