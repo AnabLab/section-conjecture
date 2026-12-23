@@ -344,9 +344,13 @@ such a specialization inside the prescribed locally closed set.
   endomorphism. The projection selection proof recovers a positive
   multiple of the original point. `Projection/Dimension` uses only
   this multiple to bound the dimension on specialization.
-* `Projection/Spread` asks for a simultaneous descent of the variety,
-  four-torsion and a **finite** generating set of geometric endomorphisms.
-  The other lemmas in that file are base change and change of rings.
+* `Projection/Spread` descends the variety, four-torsion and a **finite**
+  generating set of geometric endomorphisms. For `exists_cartesian`, the
+  number fields inside the image of $k$ in $\mathbf C_p$ form a directed
+  system with union equal to that image. Apply `AGp.covered` and
+  `Spread.spread_agp` to descend the scheme together with its group law.
+  The cartesian square identifies the groups of $\mathbf C_p$-points.
+  Enlarge this first field to include the endomorphisms and torsion points.
   `Projection/Fixed` isolates the action on levels two and four.
 * `Height/Estimates` asks for two normalized seminorms on points fixed
   by the arithmetic graph. The geometric term detects nonconstant
