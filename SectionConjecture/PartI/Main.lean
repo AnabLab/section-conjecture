@@ -19,7 +19,7 @@ import SectionConjecture.PartI.GeometricBaseChange
 import SectionConjecture.PartI.CurveRestriction
 import SectionConjecture.PartI.GeometricRestriction
 import SectionConjecture.PartI.InertiaLift
-import SectionConjecture.PartI.FreeCover
+import SectionConjecture.PartI.FreeEtale
 import SectionConjecture.PartI.LocalConstants
 import SectionConjecture.PartI.Restriction
 import SectionConjecture.PartI.UnramifiedRadicals
@@ -1041,7 +1041,8 @@ Its function field is generated over `C` by elements algebraic over `E`.
 
 Normalize the smooth proper model in the extension. The free action gives
 a finite étale cover. Descend it to the algebraic closure of `K` by the Stacks
-Project, Tag 0A49, and take function fields. This needs further decomposition. -/
+Project, Tag 0A49, and take function fields. The remaining step is
+`geometric_integral_of_etale_charts`. -/
 theorem geometric_cover_le_of_free_action {K E C T : Type}
     [Field K] [CharZero K] [Field E] [Algebra K E] [Field C] [CharZero C]
     [IsAlgClosed C] [Field T] [IsAlgClosed T] [Algebra C T] [Algebra E T]
@@ -1054,7 +1055,11 @@ theorem geometric_cover_le_of_free_action {K E C T : Type}
     (hfree : ∀ V : ValuationSubring N, V ≠ ⊤ → (∀ c : C, algebraMap C N c ∈ V) →
       ∀ g : Gal(N/B), g • V = V → g = 1) :
     N.toSubfield ≤ (algebraicClosure E T).toSubfield ⊔ (algebraMap C T).fieldRange := by
-  sorry
+  obtain ⟨t, ht, htE⟩ := exists_parameter_of_adjoin B hb hB
+  have he := etale_charts_of_free_action B hB N hfree
+  exact cover_le_of_integral_elements B hB N ht _
+    (geometric_integral_of_etale_charts hE i hi B hb hB N t ht htE
+      (he t ht) (he t⁻¹ (WeilCurves.FunctionField.transcendental_inv ht)))
 
 /-- **Descent of finite unramified covers after extending geometric constants**,
 the geometric input to the pointed-cover comparison in Corollary 9.4 (`cor:full`).

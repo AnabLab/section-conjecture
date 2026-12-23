@@ -29,8 +29,12 @@ def gh(*args, stdin=None):
                           input=stdin).stdout
 
 
+PHASE2 = "SectionConjecture/Phase2/"  # proofs of the inputs that phase 1 assumes
+
+
 def area(path):
-    for prefix, label in [("SectionConjecture/LogBound", "area:logbound"),
+    for prefix, label in [(PHASE2, "area:phase-2"),
+                          ("SectionConjecture/LogBound", "area:logbound"),
                           ("SectionConjecture/PartI", "area:part-i"),
                           ("SectionConjecture/Inputs", "area:inputs")]:
         if path.startswith(prefix):
@@ -103,6 +107,8 @@ def labels(goal):
         out += ["standard-result", "reserved"]  # phase 1 may assume it, if a maintainer agrees
     else:
         out.append("available")
+        if not goal["file"].startswith(PHASE2):
+            out.append("priority")  # phase 1 waits for it; agents take these first
     if "needs further decomposition" in doc:
         out.append("needs-decomposition")
     return out

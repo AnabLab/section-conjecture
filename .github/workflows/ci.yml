@@ -164,7 +164,12 @@ jobs:
         if: >-
           github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
           steps.oleans.outputs.incomplete == 'true'
-        run: scripts/cache-put.sh --pack /tmp/dependency-cache
+        # The packed cache needs several GB on top of the packages and the build.
+        # Without this, the runner can run out of disk and crash (#421).
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+          scripts/cache-put.sh --pack /tmp/dependency-cache
 
       - uses: actions/upload-artifact@v4
         if: steps.deps-pack.outcome == 'success'
