@@ -16,10 +16,11 @@ group (a prefix of module names), so that nobody downloads what they don't use.
       The build outputs that belong in the dependency cache (scripts/cache-put.sh).
   scripts/extra-cache.py assets INDEX
       The release assets that contain them, according to INDEX.
-  scripts/extra-cache.py pack ARCHIVE BASE OUT
-      Split ARCHIVE (from scripts/do-build.sh) into group archives and an
+  scripts/extra-cache.py pack ARCHIVE... BASE OUT
+      Split the ARCHIVEs (from scripts/do-build.sh) into group archives and an
       index in the new directory OUT, without the files that are already in
-      the archive BASE (the dependency cache).
+      the archive BASE (the dependency cache). A file that is in several
+      ARCHIVEs comes from the first of them.
 """
 import concurrent.futures, json, os, re, subprocess, sys, tempfile
 
@@ -179,40 +180,51 @@ def listing(archive):
     return [f for f in out if not f.endswith("/")]
 
 
-def pack(archive, base, out):
-    known = set(listing(base))
-    files = [f for f in listing(archive) if f not in known]
+def pack_tree(tree, files, out):
+    """Pack these files of the directory `tree` into group archives and an index in OUT."""
     modules = {f: module_of(f) for f in files}
     prefixes = make_groups(sorted({m for f, m in modules.items() if m and f.endswith(".olean")}))
     members = {}
     for f in files:
         members.setdefault(group(modules[f], prefixes - {"rest"}), []).append(f)
-    os.makedirs(out)
     index = {"groups": {}, "modules": {}}
-    with tempfile.TemporaryDirectory(dir=out) as tmp:
-        subprocess.run(["tar", "-I", "zstd", "-xf", archive, "-C", tmp], check=True)
 
-        def one(item):
-            number, (g, names) = item
-            stem = f"extra-{number:03d}-" + re.sub(r"[^A-Za-z0-9._-]", "_", g) + ".tar.zst.part"
-            tar = subprocess.Popen(["tar", "-cf", "-", "-C", tmp, "--null", "-T", "-"],
-                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-            pipe = subprocess.Popen(
-                ["bash", "-c", f'set -o pipefail; zstd -q -12 | split -b {PART} -d -a 2 - "$1"',
-                 "_", os.path.join(out, stem)], stdin=tar.stdout)
-            tar.stdout.close()
-            tar.stdin.write("\0".join(names).encode())
-            tar.stdin.close()
-            if tar.wait() or pipe.wait():
-                raise RuntimeError(f"packing {g} failed")
-            index["groups"][g] = sorted(f for f in os.listdir(out) if f.startswith(stem))
-            index["modules"][g] = sum(f.endswith(".olean") for f in names)
+    def one(item):
+        number, (g, names) = item
+        stem = f"extra-{number:03d}-" + re.sub(r"[^A-Za-z0-9._-]", "_", g) + ".tar.zst.part"
+        tar = subprocess.Popen(["tar", "-cf", "-", "-C", tree, "--null", "-T", "-"],
+                               stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        pipe = subprocess.Popen(
+            ["bash", "-c", f'set -o pipefail; zstd -q -12 | split -b {PART} -d -a 2 - "$1"',
+             "_", os.path.join(out, stem)], stdin=tar.stdout)
+        tar.stdout.close()
+        tar.stdin.write("\0".join(names).encode())
+        tar.stdin.close()
+        if tar.wait() or pipe.wait():
+            raise RuntimeError(f"packing {g} failed")
+        index["groups"][g] = sorted(f for f in os.listdir(out) if f.startswith(stem))
+        index["modules"][g] = sum(f.endswith(".olean") for f in names)
 
-        with concurrent.futures.ThreadPoolExecutor(4) as pool:
-            list(pool.map(one, enumerate(sorted(members.items()))))
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        list(pool.map(one, enumerate(sorted(members.items()))))
     json.dump(index, open(os.path.join(out, "extra-index.json"), "w"), indent=1, sort_keys=True)
-    size = sum(os.path.getsize(os.path.join(out, f)) for f in os.listdir(out))
+    size = sum(os.path.getsize(os.path.join(out, a)) for g in index["groups"].values() for a in g)
     print(f"{len(members)} groups, {sum(index['modules'].values())} modules, {size >> 20} MiB")
+
+
+def pack(archives, base, out):
+    known, files, sources = set(listing(base)), [], []
+    for archive in archives:
+        new = [f for f in listing(archive) if f not in known]
+        known.update(new)
+        files += new
+        sources.append((archive, new))
+    os.makedirs(out)
+    with tempfile.TemporaryDirectory(dir=out) as tmp:
+        for archive, names in sources:
+            subprocess.run(["tar", "-I", "zstd", "-xf", archive, "-C", tmp, "--null", "-T", "-"],
+                           input="\0".join(names).encode(), check=True)
+        pack_tree(tmp, files, out)
 
 
 if __name__ == "__main__":
@@ -226,7 +238,7 @@ if __name__ == "__main__":
         print("\n".join(files()))
     elif command == "assets" and len(args) == 1:
         print("\n".join(assets(json.load(open(args[0])))))
-    elif command == "pack" and len(args) == 3:
-        pack(*args)
+    elif command == "pack" and len(args) >= 3:
+        pack(args[:-2], *args[-2:])
     else:
         sys.exit(__doc__)

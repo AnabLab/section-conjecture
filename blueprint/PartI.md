@@ -25,6 +25,34 @@ Lean status legend:
 | Lemma 7.1 `lem:separate` | genus ≥ 2, Riemann–Hurwitz | Riemann–Hurwitz step proved for function fields: `finrank_eq_one_of_genus_le` (`Curves/Hurwitz.lean`, from weil-curves' Hurwitz formula ported to `Ported/WeilCurves/`), numerically `eq_one_of_hurwitz` (`PartI/Separate.lean`). Rest blocked(Albanese) |
 | Thm 5.1 `thm:metrotower` | Lemmas 5.2–5.4, Prop 4.4, Thm 4.3, Poitou–Tate | blocked(p-adic Lie groups, Galois cohomology) |
 
+## Injectivity in Corollary 9.4
+
+The last sentence of [Corollary 9.4](../manuscript/genapp.tex) uses the
+Abel map and Kummer theory. In `PartI/PointKummer.lean`, the remaining
+geometric step `PointKummer.exists_abel_map` asks for the Jacobian with
+its divisor class map and the generic Abel image $a\in J(F)$ based at a
+rational place $Q$. On the smooth projective model $X$, rigidify the
+degree-zero Picard functor along $Q$. The rational basepoint identifies
+$J(K)$ with degree-zero divisors modulo principal divisors. The diagonal
+minus $Q\times X$ on $X\times X$ gives the Abel map. An affine chart at
+its value at $P$ contains the image of the local spectrum at $P$.
+This gives the coordinate congruences in `PointKummer.Specializes`.
+
+Choose $b\in J(\Omega)$ with $Nb=a$. For $\sigma\in\mathrm{Gal}(\Omega/F)$,
+the difference $\sigma b-b$ is $N$-torsion, hence comes from
+$J(\overline K)$ by `SAV.PowAPI.desc`. Properness gives a unique lift of
+$b$ over each valuation ring $W$. Reduction kills the difference for
+inertia at $W$ and is injective on constants. Thus inertia fixes every
+division point of $a$. The stabilizer of $b$ is closed by the Krull
+topology on its chart coordinates, so the action on the fibre factors
+through $\pi_1$.
+
+For a section common to $P,Q$, the lifts of each $s(g)$ in the two
+decomposition groups therefore give the same constant difference.
+It cancels on subtraction, so the difference of the two reductions of
+$b$ descends to $J(K)$. Multiplication by $N$ gives the class of $P-Q$.
+This is the divisibility needed by `pointSection_injective`.
+
 ## Surjectivity in Corollary 9.4
 
 Write $G=G_K$, $\Pi=\pi_1(X)$, $\Delta=\ker(\Pi\to G)$ and let $s$ be the given section.

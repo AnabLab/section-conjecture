@@ -88,6 +88,13 @@ import SectionConjecture.LogBound.Extension.Relift
 import SectionConjecture.LogBound.Extension.Sections
 import SectionConjecture.LogBound.Extension.Transport
 import SectionConjecture.LogBound.Extension.Vector
+import SectionConjecture.LogBound.Fibres.Complete
+import SectionConjecture.LogBound.Fibres.Dense
+import SectionConjecture.LogBound.Fibres.Mass
+import SectionConjecture.LogBound.Fibres.Receivers
+import SectionConjecture.LogBound.Fibres.Selection
+import SectionConjecture.LogBound.Fibres.Translations
+import SectionConjecture.LogBound.Fibres.Window
 import SectionConjecture.LogBound.Flags.Amplitude
 import SectionConjecture.LogBound.Flags.Annihilator
 import SectionConjecture.LogBound.Flags.Assembly

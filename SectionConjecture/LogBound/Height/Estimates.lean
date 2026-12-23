@@ -2,6 +2,7 @@ import Mathlib.Algebra.Module.Submodule.Union
 import SectionConjecture.Inputs.Classical
 import SectionConjecture.LogBound.Height.Combine
 import SectionConjecture.LogBound.Height.PoleDegree
+import SectionConjecture.Ported.WeilCurves.FunctionField.Divisor
 
 /-!
 # Two height estimates on the arithmetic graph
@@ -403,18 +404,6 @@ def ChartAt.poles {π : Projector G p} {V : Set (DegreeChart π)} {x : π.A.Poin
   v.maxPole X.g X.D.s
 
 omit [IsAlgClosed k] in
-/-- **Open.** Proposition 11.1 (`prop:kummer2`), `eq:qform6`, scalar degrees
-on one parameter curve. Use the closed points of the normalization of
-the line in the graph field, weighting their orders by residue degrees.
-The fibre over infinity has degree `sliceDegree` for a nonconstant scalar.
-Algebraic scalars have no poles and infinite extension degree. This step
-needs further decomposition. -/
-theorem slice_orders (π : Projector G p) (j : ℕ) (i : Fin d.model.centres.m) :
-    ∃ P : SlicePlaces (d.arithmetic (π.model c) j),
-      ∀ z ∈ d.arithmetic (π.model c) j, d.sliceDegree π j i z = ∑ᶠ a, (P.place a).pole z := by
-  sorry
-
-omit [IsAlgClosed k] in
 /-- **Open.** Proposition 11.1 (`prop:kummer2`), `eq:qform6`, local square
 identity. Choose the ratio charts of a symmetric very ample embedding.
 Compare the four denominator sections over the graph field by the square
@@ -429,44 +418,6 @@ theorem symmetric_charts (π : Projector G p) :
           ∀ v : SliceOrder (d.arithmetic (π.model c) j),
             (A.poles v : ℤ) + B.poles v = 2 * ((X.poles v : ℤ) + Y.poles v) + v.ord z := by
   sorry
-
-/-- Proposition 11.1 (`prop:kummer2`), `eq:qform6`, restriction to curves.
-Sum the local square identity and use the product formula. Varying just
-the chart at the first point proves chart independence. A single linear
-combination realizes all the pole maxima on each parameter curve. -/
-theorem slice_charts (π : Projector G p) :
-    ∃ V : Set (DegreeChart π),
-      (∀ x : π.A.Point ℂ_[p], ∃ D ∈ V, ∃ g : D.C.R →ₐ[π.F] ℂ_[p], D.C.point g = x) ∧
-      ∀ (j : ℕ) (i : Fin d.model.centres.m), ∃ q : d.graphFixed π j → ℕ,
-        Parallelogram q ∧ ∀ D ∈ V, ∀ (g : D.C.R →ₐ[π.F] ℂ_[p]) (x : d.graphFixed π j),
-          D.C.point g = x.val → IsGreatest (d.tests π j i D g) (q x) := by
-  obtain ⟨V, cover, square⟩ := d.symmetric_charts π
-  refine ⟨V, fun x => ?_, fun j i => ?_⟩
-  · obtain ⟨X⟩ := cover x
-    exact ⟨X.D, X.mem, X.g, X.point⟩
-  obtain ⟨P, hP⟩ := d.slice_orders π j i
-  let S (x : d.graphFixed π j) := Classical.choice (cover x.val)
-  let total {x : π.A.Point ℂ_[p]} (X : ChartAt V x) := ∑ᶠ a, X.poles (P.place a)
-  let q (x : d.graphFixed π j) := total (S x)
-  have mem (x : d.graphFixed π j) (X : ChartAt V x.val) :=
-    d.fixed_chart_mem π j X.D X.g (X.point.symm ▸ x.property)
-  have finite (x : d.graphFixed π j) (X : ChartAt V x.val) :
-      Function.HasFiniteSupport fun a => X.poles (P.place a) :=
-    P.finite_maxPole X.g (mem x X) X.D.s
-  have law (x y : d.graphFixed π j) (X : ChartAt V x.val) :
-      q (x + y) + q (x - y) = 2 * (total X + q y) := by
-    obtain ⟨z, hz, hn, he⟩ := square j x y X (S y) (S (x + y)) (S (x - y))
-    exact sum_square (finite x X) (finite y (S y)) (finite _ (S (x + y)))
-      (finite _ (S (x - y))) (P.finite z hz) (P.product z hz hn) fun a => he (P.place a)
-  have hq : Parallelogram q := fun x y => law x y (S x)
-  refine ⟨q, hq, ?_⟩
-  intro D hD g x hg
-  let X : ChartAt V x.val := ⟨D, hD, g, hg⟩
-  have eq : q x = total X := by
-    have := (hq x 0).symm.trans (law x 0 X)
-    omega
-  rw [eq]
-  exact P.greatest g (mem x X) D.s (d.sliceDegree π j i) hP
 
 section
 
@@ -1010,6 +961,155 @@ theorem generator_slice_bound (π : Projector G p) (a : c.s) :
     (Nat.mul_le_mul_left _ (sheet_slice_degree s π.F j i (.inl (.inl (.inl a))) hz))
 
 end
+
+section
+
+open IntermediateField WeilCurves.FunctionField
+
+/-- For the curve calculation in Proposition 11.1 (`eq:qform6`), write
+the degree of a divisor as a sum over all places. -/
+private theorem weighted_sum {K M : Type} [Field K] [Field M] [Algebra K M]
+    (D : Divisor K M) : ∑ᶠ P, D P * (P.deg : ℤ) = D.deg :=
+  finsum_eq_finsetSum_of_support_subset _ (s := D.support) fun _ h =>
+    Finsupp.mem_support_iff.mpr (left_ne_zero_of_mul h)
+
+/-- Proposition 11.1 (`eq:qform6`). Restrict the orders of the function
+field to `L`, counting each place with its residue degree. The sum of
+pole parts is the polar divisor degree. -/
+private theorem weighted_places {F Ω : Type} [Field F] [Field Ω] [Algebra F Ω]
+    (K L : IntermediateField F Ω) [PerfectField K] [IsFunctionField K (adjoin K (L : Set Ω))] :
+    ∃ S : SlicePlaces L, ∀ (z : Ω) (hz : z ∈ L),
+      ((∑ᶠ a, (S.place a).pole z : ℕ) : ℤ) =
+        (Divisor.polarDivisor K (⟨z, subset_adjoin K _ hz⟩ : adjoin K (L : Set Ω))).deg := by
+  classical
+  let M := adjoin K (L : Set Ω)
+  let lift (z : Ω) : M := if hz : z ∈ L then ⟨z, subset_adjoin K _ hz⟩ else 0
+  have val {z : Ω} (hz : z ∈ L) : (lift z).val = z := by simp [lift, hz]
+  have lift_ne {z : Ω} (hz : z ∈ L) (hn : z ≠ 0) : lift z ≠ 0 :=
+    fun e => hn ((val hz).symm.trans (congrArg Subtype.val e))
+  let place (P : Place K M) : SliceOrder L := {
+    ord := fun z => P.ord (lift z) * P.deg
+    constant := by
+      intro a
+      have h : lift (algebraMap F Ω a) = algebraMap K M (algebraMap F K a) :=
+        Subtype.ext (val (L.algebraMap_mem a))
+      rw [h, P.ord_algebraMap_base, zero_mul]
+    mul := by
+      intro x y hx hy hnx hny
+      have h : lift (x * y) = lift x * lift y := Subtype.ext (by
+        rw [val (L.mul_mem hx hy), IntermediateField.coe_mul, val hx, val hy])
+      rw [h, P.ord_mul (lift_ne hx hnx) (lift_ne hy hny), add_mul]
+    add := by
+      intro x y hx hy hn
+      have h : lift (x + y) = lift x + lift y := Subtype.ext (by
+        rw [val (L.add_mem hx hy), IntermediateField.coe_add, val hx, val hy])
+      have ne : lift x + lift y ≠ 0 := h ▸ lift_ne (L.add_mem hx hy) hn
+      rw [h, ← min_mul_of_nonneg _ _ (Int.natCast_nonneg P.deg)]
+      exact mul_le_mul_of_nonneg_right (P.min_le_ord_add ne) (Int.natCast_nonneg _) }
+  let S : SlicePlaces L := {
+    ι := Place K M
+    place := place
+    finite := fun z _ =>
+      (Divisor.div K (lift z)).hasFiniteSupport.mul_left (fun P => (P.deg : ℤ))
+    product := fun z _ _ =>
+      (weighted_sum (Divisor.div K (lift z))).trans (Divisor.deg_div (lift z)) }
+  refine ⟨S, fun z hz => ?_⟩
+  have he : (⟨z, subset_adjoin K _ hz⟩ : M) = lift z := Subtype.ext (val hz).symm
+  rw [he, ← weighted_sum]
+  refine ((Nat.castAddMonoidHom ℤ).map_finsum (S.finite_pole hz)).trans (finsum_congr ?_)
+  intro P
+  change ((-(P.ord (lift z) * (P.deg : ℤ))).toNat : ℤ) = _
+  rw [Divisor.polarDivisor_apply, max_mul_of_nonneg _ _ (Int.natCast_nonneg _), zero_mul, neg_mul]
+  omega
+
+omit [IsAlgClosed k] in
+/-- Proposition 11.1 (`prop:kummer2`), `eq:qform6`, scalar degrees on one
+parameter curve. The omitted parameter exhibits a one-variable function
+field. The polar divisor of a nonconstant scalar has degree `sliceDegree`,
+and algebraic scalars have no poles and infinite extension degree. -/
+theorem slice_orders (π : Projector G p) (j : ℕ) (i : Fin d.model.centres.m) :
+    ∃ P : SlicePlaces (d.arithmetic (π.model c) j),
+      ∀ z ∈ d.arithmetic (π.model c) j, d.sliceDegree π j i z = ∑ᶠ a, (P.place a).pole z := by
+  let t := d.model.centres.base
+  let K := adjoin π.F (t '' {i}ᶜ)
+  let L := d.arithmetic (π.model c) j
+  let M := adjoin K (L : Set ℂ_[p])
+  have ht : Transcendental K (t i) :=
+    transcendental_adjoin_iff.mpr ((d.model.centres.independent π.F).transcendental_adjoin
+      (s := {i}ᶜ) (by simp))
+  have hm : t i ∈ L := by
+    unfold L arithmetic
+    rw [adjoin_adjoin_left]
+    exact (show adjoin π.F _ ≤ _ from le_sup_right)
+      (subset_adjoin π.F _ (.inl ⟨i, rfl⟩))
+  let T : M := ⟨t i, subset_adjoin K _ hm⟩
+  have : IsFunctionField K M := by
+    refine ⟨T, fun h => ht (IntermediateField.isAlgebraic_iff.mp h), ?_⟩
+    let E := adjoin K {t i}
+    have : FiniteDimensional E (adjoin E (L : Set ℂ_[p])) := by
+      apply d.finite_adjoin_arithmetic (π.model c) j (E.restrictScalars π.F)
+      intro l
+      by_cases hl : l = i
+      · subst l
+        exact isAlgebraic_algebraMap (⟨t i, mem_adjoin_simple_self K _⟩ : E)
+      · exact isAlgebraic_algebraMap
+          (⟨t l, E.algebraMap_mem ⟨t l, subset_adjoin π.F _ ⟨l, hl, rfl⟩⟩⟩ : E)
+    apply FiniteDimensional.of_finrank_pos
+    rw [finrank_over_simple]
+    exact Module.finrank_pos
+  obtain ⟨S, hS⟩ := weighted_places K L
+  refine ⟨S, fun z hz => ?_⟩
+  let Z : M := ⟨z, subset_adjoin K _ hz⟩
+  apply Nat.cast_injective (R := ℤ)
+  rw [hS z hz]
+  by_cases ha : IsAlgebraic K Z
+  · have h : Divisor.polarDivisor K Z = 0 := by
+      ext P
+      simp [P.ord_eq_zero_of_isAlgebraic ha]
+    rw [d.sliceDegree_algebraic π j i z (IntermediateField.isAlgebraic_iff.mp ha),
+      h, Divisor.deg_zero, Nat.cast_zero]
+  · rw [Divisor.deg_polarDivisor ha, finrank_over_simple]
+    rfl
+
+end
+
+/-- Proposition 11.1 (`prop:kummer2`), `eq:qform6`, restriction to curves.
+Sum the local square identity and use the product formula. Varying just
+the chart at the first point proves chart independence. A single linear
+combination realizes all the pole maxima on each parameter curve. -/
+theorem slice_charts (π : Projector G p) :
+    ∃ V : Set (DegreeChart π),
+      (∀ x : π.A.Point ℂ_[p], ∃ D ∈ V, ∃ g : D.C.R →ₐ[π.F] ℂ_[p], D.C.point g = x) ∧
+      ∀ (j : ℕ) (i : Fin d.model.centres.m), ∃ q : d.graphFixed π j → ℕ,
+        Parallelogram q ∧ ∀ D ∈ V, ∀ (g : D.C.R →ₐ[π.F] ℂ_[p]) (x : d.graphFixed π j),
+          D.C.point g = x.val → IsGreatest (d.tests π j i D g) (q x) := by
+  obtain ⟨V, cover, square⟩ := d.symmetric_charts π
+  refine ⟨V, fun x => ?_, fun j i => ?_⟩
+  · obtain ⟨X⟩ := cover x
+    exact ⟨X.D, X.mem, X.g, X.point⟩
+  obtain ⟨P, hP⟩ := d.slice_orders π j i
+  let S (x : d.graphFixed π j) := Classical.choice (cover x.val)
+  let total {x : π.A.Point ℂ_[p]} (X : ChartAt V x) := ∑ᶠ a, X.poles (P.place a)
+  let q (x : d.graphFixed π j) := total (S x)
+  have mem (x : d.graphFixed π j) (X : ChartAt V x.val) :=
+    d.fixed_chart_mem π j X.D X.g (X.point.symm ▸ x.property)
+  have finite (x : d.graphFixed π j) (X : ChartAt V x.val) :
+      Function.HasFiniteSupport fun a => X.poles (P.place a) :=
+    P.finite_maxPole X.g (mem x X) X.D.s
+  have law (x y : d.graphFixed π j) (X : ChartAt V x.val) :
+      q (x + y) + q (x - y) = 2 * (total X + q y) := by
+    obtain ⟨z, hz, hn, he⟩ := square j x y X (S y) (S (x + y)) (S (x - y))
+    exact sum_square (finite x X) (finite y (S y)) (finite _ (S (x + y)))
+      (finite _ (S (x - y))) (P.finite z hz) (P.product z hz hn) fun a => he (P.place a)
+  have hq : Parallelogram q := fun x y => law x y (S x)
+  refine ⟨q, hq, ?_⟩
+  intro D hD g x hg
+  let X : ChartAt V x.val := ⟨D, hD, g, hg⟩
+  have eq : q x = total X := by
+    have := (hq x 0).symm.trans (law x 0 X)
+    omega
+  rw [eq]
+  exact P.greatest g (mem x X) D.s (d.sliceDegree π j i) hP
 
 section
 

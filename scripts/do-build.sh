@@ -16,7 +16,9 @@
 # (scripts/cache-get.sh), so that new outputs fit to it. Only the build outputs (.lake/build of the
 # project and of each dependency, except Mathlib's, which comes from the
 # cache) are copied back, also when some targets fail. DO_ARCHIVE keeps the
-# archive (and the build log next to it) at the given path.
+# archive (and the build log next to it) at the given path. Choose a size with
+# enough disk: the dependencies with Mathlib take about 20 GB, and compiled
+# openai/math modules about 3 GB per thousand. A full disk stops the build.
 #
 # Environment overrides:
 #   DO_SIZE    droplet size slug      (default c-32: 32 vCPU, 64 GB)
@@ -157,7 +159,8 @@ while [ -z "$code" ] && [ "$(date +%s)" -lt "$deadline" ]; do
   sleep "${DO_POLL:-60}"
   code="$(remote 'cat /root/exit-code 2>/dev/null || true' || true)"
   [ -n "$code" ] || remote "date -u +%T; grep -oE '\[[0-9]+/[0-9]+\]' /root/build.log | tail -1
-    echo \"errors: \$(grep -c '^✖' /root/build.log), free: \$(free -g | awk 'NR == 2 { print \$7 }') GiB\"" \
+    echo \"errors: \$(grep -c '^✖' /root/build.log), free: \$(free -g | awk 'NR == 2 { print \$7 }') GiB\"
+    df --output=avail -BG / | awk 'NR == 2 { print \"disk: \" \$1; if (\$1 + 0 < 5) print \"!! DISK ALMOST FULL\" }'" \
     2>/dev/null | paste -sd' ' || true
 done
 if [ "$code" = setup-failed ]; then remote 'tail -20 /root/setup.log'; exit 1; fi
