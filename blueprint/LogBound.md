@@ -383,26 +383,28 @@ contradicting algebraicity over $F(t)$. Thus $L/K_i(z)$ is finite and its
 degree is positive. This argument also covers an empty parameter tuple,
 when $L/F$ is already algebraic.
 
-**Degree charts.** `slice_charts` reduces to two geometric steps.
+**Degree charts.** For `slice_charts`, the scalar calculation
+`slice_orders` uses $t_i$ to exhibit the arithmetic graph field as a
+one-variable function field over $K_i$. For each place $P$ use the order
+$v_P=[\kappa(P):K_i]\operatorname{ord}_P$, setting the order of zero to
+zero. The divisor of a scalar has finite support and degree zero by
+`WeilCurves.FunctionField.Divisor.deg_div`. For a transcendental scalar,
+`deg_polarDivisor` gives the sum of its pole orders with those same
+weights. The field degree agrees with the ambient adjoin calculation
+by `finrank_over_simple`. Algebraic scalars have order zero at every
+place. These formulas also apply when $L$ contains a constant extension.
 
-* `slice_orders` asks for orders $v_P=[\kappa(P):K_i]\operatorname{ord}_P$
-  realizing the scalar degrees on the parameter curve. Use $t_i$ to exhibit
-  $L$ as a function field over $K_i$. After identifying the adjoins in
-  the ambient field with the corresponding subfields of $L$, apply
-  `TauCeti.Divisor.degree_poles` and `TauCeti.Divisor.degree_principal`
-  from `TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula`.
-  These allow a constant extension. Set the order of zero to zero.
-* `symmetric_charts` asks for the local square identity on the ratio
-  charts of one symmetric very ample embedding over $F$. Fixed points
-  descend to $L$ by the fixed-field criterion on chart coordinates.
-  Compare the four nonzero denominator sections at $X+Y,X-Y,X,Y$ by
-  the square isomorphism, giving a single ratio $z\in L^\times$.
-  For each valuation ring, properness extends $X,Y$ over the ring.
-  In a local basis of the pulled-back line, all embedding sections are
-  integral and at least one is a unit. Thus the denominator order is
-  the largest pole order $m$ among the coordinate ratios. The square
-  isomorphism has unit coefficient in these bases, so
-  $m(X+Y)+m(X-Y)=2(m(X)+m(Y))+v(z)$.
+The remaining step `symmetric_charts` asks for the local square identity
+on the ratio charts of one symmetric very ample embedding over $F$.
+Fixed points descend to $L$ by the fixed-field criterion on chart
+coordinates. Compare the four nonzero denominator sections at
+$X+Y,X-Y,X,Y$ by the square isomorphism, giving a single ratio
+$z\in L^\times$. For each valuation ring, properness extends $X,Y$
+over the ring. In a local basis of the pulled-back line, all embedding
+sections are integral and at least one is a unit. Thus the denominator
+order is the largest pole order $m$ among the coordinate ratios. The
+square isomorphism has unit coefficient in these bases, so
+$m(X+Y)+m(X-Y)=2(m(X)+m(Y))+v(z)$.
 
 The Lean deduction sums this identity over the places. The product
 formula cancels the last term. Varying the chart at $X$ alone and taking
