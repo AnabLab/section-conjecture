@@ -5,6 +5,7 @@ import SectionConjecture.NumberField.OddDecomposition
 import SectionConjecture.PartI.Avoid
 import SectionConjecture.PartI.PointKummer
 import SectionConjecture.PartI.PointSection
+import SectionConjecture.PartI.Restriction
 import SectionConjecture.Standard.MordellWeil
 import SectionConjecture.NumberField.SplitCompletely
 
@@ -512,15 +513,46 @@ def GaloisSection.sheetTestSet (s t : GaloisSection K F) (U : OpenNormalSubgroup
   {g | ∃ d ∈ D, s.toHom g * (d * (a * t.toHom g * a⁻¹) * d⁻¹)⁻¹ ∈
     (⁅D, D⁆ : Subgroup (Pi1 K F)).topologicalClosure}
 
+/-- A fixed sheet gives conjugacy modulo `U`. Projection to the constants determines
+which element of the splitting occurs in the pointed subgroup. -/
+theorem GaloisSection.conj_mul_inv_mem_of_mem_pointedSubgroup {s t : GaloisSection K F}
+    {U : OpenNormalSubgroup (Pi1 K F)} {a : Pi1 K F} (ha : a ∈ (pi1Res K F).ker)
+    {g : GK K F} (hg : a * t.toHom g * a⁻¹ ∈ s.pointedSubgroup U) :
+    a * t.toHom g * a⁻¹ * (s.toHom g)⁻¹ ∈ U := by
+  unfold pointedSubgroup at hg
+  obtain ⟨d, hd, _, ⟨h, rfl⟩, he⟩ := Subgroup.mem_sup_of_normal_left.mp hg
+  change d * s.toHom h = a * t.toHom g * a⁻¹ at he
+  have hh := congrArg (pi1Res K F) he
+  rw [map_mul, MonoidHom.mem_ker.mp hd.1, s.pi1Res_apply, one_mul, map_mul, map_mul,
+    map_inv, MonoidHom.mem_ker.mp ha, t.pi1Res_apply, one_mul, inv_one, mul_one] at hh
+  rw [← he, hh, mul_inv_cancel_right]
+  exact hd.2
+
+/-- **Tate comparison for the pointed cover** in draft Lemma 9.3 (`lem:fibre`), for the
+restriction argument of Lemma 8.1 (`lem:avoid`). The cover with group `D s(G_K)` is
+geometrically connected since this group maps onto `G_K`. The Abel map identifies `D / D'`
+equivariantly with the product of the integral Tate modules of its Jacobian, which embeds
+in the product of the rational Tate spaces. A positive power of the element supplied by
+`ci.logarithm.scalar` lies in `G'` and still acts by a scalar different from one.
+Local fixed vectors vanish since the Jacobian has finite torsion over each finite extension
+of a completion at an odd place. This needs further decomposition. -/
+theorem exists_pointedCover_tateComparison [NumberField K] (ci : ClassicalInputs)
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) (s : GaloisSection K F)
+    (U : OpenNormalSubgroup (Pi1 K F)) (G' : OpenSubgroup (GK K F)) :
+    let D := (pi1Res K F).ker ⊓ U.toSubgroup
+    let σ := s.toHom.toMonoidHom.comp G'.toSubgroup.subtype
+    ∃ T : PartI.AdicSystem G', Nonempty (T.Comparison σ D) ∧
+      ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
+        ∀ p (v : PartI.AdicSpace p (T.dim p)),
+          (∀ g : G', (g : GK K F) ∈ decompositionSubgroup K V → T.ρ p g v = v) → v = 0 := by
+  sorry
+
 /-- **Restriction of the sheet classes** in draft Lemma 8.1 (`lem:avoid`), applied to the
-pointed cover in Lemma 9.3 (`lem:fibre`). For each sheet, vanishing somewhere rules out a
-nonzero torsion obstruction by local Kummer injectivity. Failure elsewhere therefore gives
-a nonzero rational class for some `ℓ` in the Tate module of the Jacobian of the cover.
-By Bogomolov and Sah it restricts to a nonzero homomorphism on the kernel of the Tate
-action. It remains nonzero on the common intersection `H`, since the other prime images
-are virtually pro-`ℓ'` for `ℓ' ≠ ℓ`. Its kernel has infinite index and contains every
-element of `H` passing that sheet's test, since coboundaries vanish on `H`.
-This needs further decomposition. -/
+pointed cover in Lemma 9.3 (`lem:fibre`). A conjugator at a passing place determines any
+rational coboundary because the local action has no nonzero fixed vectors. Failure elsewhere
+therefore gives a nonzero rational class at some prime. On the common kernel of the chosen
+Tate actions, each class gives a nonzero homomorphism whose kernel has infinite index and
+contains every element passing that sheet's test. -/
 theorem exists_infiniteIndex_subgroups_of_sheetTests [NumberField K] (ci : ClassicalInputs)
     (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) {P : Place K F} (hP : P.IsRational)
     {s t : GaloisSection K F} (ht : IsPointSection K F P t) (U : OpenNormalSubgroup (Pi1 K F))
@@ -533,7 +565,44 @@ theorem exists_infiniteIndex_subgroups_of_sheetTests [NumberField K] (ci : Class
       Odd (ringChar (IsLocalRing.ResidueField V)) ∧ ¬ s.SheetTest t U G' a V) :
     ∃ H : Subgroup (GK K F), H ≤ G'.toSubgroup ∧ ∀ a : A, ∃ N : Subgroup H,
       ¬ N.FiniteIndex ∧ ∀ g : H, (g : GK K F) ∈ s.sheetTestSet t U a → g ∈ N := by
-  sorry
+  obtain ⟨T, ⟨C⟩, hfixed⟩ := exists_pointedCover_tateComparison ci hF hg s U G'
+  let E (a : A) := {g : G' | (g : GK K F) ∈ s.sheetTestSet t U a}
+  have hE (a : A) : T.Detected (E a) := by
+    let u := (MulAut.conj (a : Pi1 K F)).toMonoidHom.comp
+      (t.toHom.toMonoidHom.comp G'.toSubgroup.subtype)
+    have ha := hgeom a
+    have hδ (g : G') : u g * (s.toHom g)⁻¹ ∈ (pi1Res K F).ker ⊓ U.toSubgroup := by
+      change (a : Pi1 K F) * t.toHom g * (a : Pi1 K F)⁻¹ * (s.toHom g)⁻¹ ∈ _
+      refine Subgroup.mem_inf.mpr ⟨?_, GaloisSection.conj_mul_inv_mem_of_mem_pointedSubgroup
+        ha (hG' a ha g g.property)⟩
+      simp only [MonoidHom.mem_ker, map_mul, map_inv, MonoidHom.mem_ker.mp ha,
+        t.pi1Res_apply, s.pi1Res_apply, inv_one, one_mul, mul_one, mul_inv_cancel]
+    obtain ⟨V, hV, d, hd, htest⟩ := hpass a
+    obtain ⟨W, -, hW⟩ := hfail a
+    let L := {g : G' | (g : GK K F) ∈ decompositionSubgroup K V}
+    refine C.detected u ?_ ?_ hδ L (E a) ⟨d, hd⟩ (hfixed V hV)
+      (fun g hg => htest g hg g.property) ?_ (fun _ h => h)
+    · exact s.toHom.continuous.comp continuous_subtype_val
+    · exact (IsTopologicalGroup.continuous_conj (a : Pi1 K F)).comp
+        (t.toHom.continuous.comp continuous_subtype_val)
+    · by_contra! hall
+      exact hW ⟨d, hd, fun g _ hg => hall ⟨g, hg⟩⟩
+  have : Finite A := hA.to_subtype
+  have : IsTopologicalGroup G' := inferInstanceAs (IsTopologicalGroup G'.toSubgroup)
+  have : CompactSpace G' := isCompact_iff_compactSpace.mp G'.isClosed.isCompact
+  obtain ⟨H, hH⟩ := T.exists_subgroups E hE
+  -- Identify the common subgroup of G' with its image in the absolute Galois group.
+  let e := H.equivMapOfInjective G'.toSubgroup.subtype G'.toSubgroup.subtype_injective
+  refine ⟨H.map G'.toSubgroup.subtype, Subgroup.map_subtype_le (H := G'.toSubgroup) H,
+    fun a => ?_⟩
+  obtain ⟨N, hN, hmem⟩ := hH a
+  refine ⟨N.comap e.symm.toMonoidHom, ?_, fun g hg => ?_⟩
+  · rw [Subgroup.not_finiteIndex_iff, N.index_comap_of_surjective
+      (f := e.symm.toMonoidHom) e.symm.surjective]
+    exact Subgroup.not_finiteIndex_iff.mp hN
+  · apply hmem (e.symm g)
+    change (e (e.symm g) : GK K F) ∈ s.sheetTestSet t U a
+    rwa [e.apply_symm_apply]
 
 /-- For the pointwise test of draft Lemma 9.3, project the closed condition on `(g,d)`
 along the compact factor of possible conjugators. -/
@@ -1150,21 +1219,6 @@ theorem exists_fixedSheet_of_locallyConjugateAtOddPlaces [NumberField K] (ci : C
   have hStop : S = ⊤ := eq_top_of_decompositionSubgroup_le
     (Subgroup.isOpen_mono hTS T.isOpen) fun V hodd g hg => (hmem g).mpr (hV V hodd g hg)
   exact ⟨a, ha, fun g => (hmem g).mp (hStop ▸ Subgroup.mem_top g)⟩
-
-/-- A fixed sheet gives conjugacy modulo `U`. Projection to the constants determines
-which element of the splitting occurs in the pointed subgroup. -/
-theorem GaloisSection.conj_mul_inv_mem_of_mem_pointedSubgroup {s t : GaloisSection K F}
-    {U : OpenNormalSubgroup (Pi1 K F)} {a : Pi1 K F} (ha : a ∈ (pi1Res K F).ker)
-    {g : GK K F} (hg : a * t.toHom g * a⁻¹ ∈ s.pointedSubgroup U) :
-    a * t.toHom g * a⁻¹ * (s.toHom g)⁻¹ ∈ U := by
-  unfold pointedSubgroup at hg
-  obtain ⟨d, hd, _, ⟨h, rfl⟩, he⟩ := Subgroup.mem_sup_of_normal_left.mp hg
-  change d * s.toHom h = a * t.toHom g * a⁻¹ at he
-  have hh := congrArg (pi1Res K F) he
-  rw [map_mul, MonoidHom.mem_ker.mp hd.1, s.pi1Res_apply, one_mul, map_mul, map_mul,
-    map_inv, MonoidHom.mem_ker.mp ha, t.pi1Res_apply, one_mul, inv_one, mul_one] at hh
-  rw [← he, hh, mul_inv_cancel_right]
-  exact hd.2
 
 private theorem eq_one_of_mem_openNormalSubgroups_quotient {A : Type} [Group A]
     [TopologicalSpace A] [IsTopologicalGroup A] [CompactSpace A] [TotallyDisconnectedSpace A]
