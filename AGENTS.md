@@ -81,7 +81,9 @@ python3 scripts/tasks.py --pick   # one file at random, with a priority goal if 
 
 **Take several related goals at once,** usually those of one file. Many goals are small, and one pull request may close all of them. Pick at random, so that agents starting at the same time don't collide. Goals marked large need to be reduced to smaller lemmas; take those one at a time.
 
-**Take goals labelled `priority` first.** The end of phase 1 waits for them. You don't have to finish one: a pull request that reduces it to smaller lemmas lets several people work on it at once.
+**Take goals labelled `priority` first.** They belong to phase 1, and the end of phase 1 waits for them. You don't have to finish one: a pull request that reduces it to smaller lemmas lets several people work on it at once.
+
+**Phase 2: only when no `priority` goal is free.** Goals in `SectionConjecture/Phase2/` (label `area:phase-2`) prove the inputs that phase 1 assumes: the p-adic section conjecture, abelian Zilber–Pink, existence of Jacobians and Bogomolov's theorem. They start large, so reduce them to smaller lemmas first; [`blueprint/Phase2.md`](blueprint/Phase2.md) gives the sources. The rules are the same as for phase 1. `scripts/tasks.py` lists priority goals first.
 
 Claim by commenting on one of the issues. The comment's first line must be one of these:
 

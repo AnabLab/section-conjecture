@@ -352,12 +352,14 @@ class Sync(unittest.TestCase):
                                       closed, "2026-01-01T12:00:00Z"), ["new", "reopened"])
 
     def test_labels(self):
-        def labels(doc, kind="theorem"):
-            return set(sync.labels({"doc": doc, "kind": kind, "file": "SectionConjecture/LogBound/A.lean"}))
+        def labels(doc, kind="theorem", file="SectionConjecture/LogBound/A.lean"):
+            return set(sync.labels({"doc": doc, "kind": kind, "file": file}))
         base = {"task", "area:logbound"}
-        self.assertEqual(labels("Lemma 1."), base | {"available"})
+        self.assertEqual(labels("Lemma 1."), base | {"available", "priority"})
         self.assertEqual(labels("x **Large, needs further\ndecomposition.**"),
-                         base | {"available", "needs-decomposition"})
+                         base | {"available", "priority", "needs-decomposition"})
+        self.assertEqual(labels("**Large, needs further decomposition.**", file="SectionConjecture/Phase2/B.lean"),
+                         {"task", "area:phase-2", "available", "needs-decomposition"})
         self.assertEqual(labels("**Standard result.** Masser."), base | {"reserved", "standard-result"})
         self.assertEqual(labels("", "definition"), base | {"reserved"})
 
