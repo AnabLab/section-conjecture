@@ -25,6 +25,7 @@ import SectionConjecture.LogBound.Active.Floor
 import SectionConjecture.LogBound.Active.Indices
 import SectionConjecture.LogBound.Active.Limits
 import SectionConjecture.LogBound.Active.Markers
+import SectionConjecture.LogBound.Active.Prescribed
 import SectionConjecture.LogBound.Active.Restrictions
 import SectionConjecture.LogBound.Active.Retained
 import SectionConjecture.LogBound.Active.Size
@@ -315,6 +316,7 @@ import SectionConjecture.LogBound.Register.Mass
 import SectionConjecture.LogBound.Register.Means
 import SectionConjecture.LogBound.Register.Paired
 import SectionConjecture.LogBound.Register.States
+import SectionConjecture.LogBound.Register.Support
 import SectionConjecture.LogBound.RelativeHeight.All
 import SectionConjecture.LogBound.RelativeHeight.Division
 import SectionConjecture.LogBound.RelativeHeight.Field
