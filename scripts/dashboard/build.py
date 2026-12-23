@@ -31,6 +31,9 @@ AREAS = [  # label, title, path prefix (scripts/sync-issues.py assigns the label
     ("area:inputs", "Inputs", "SectionConjecture/Inputs"),
 ]
 ATTENTION = ["main-broken", "statement", "math-issue", "infra", "question"]
+# Phase 2 proves the inputs that phase 1 assumes. Its goals live here, and their issues are
+# labelled area:phase-2 (scripts/sync-issues.py). They never count toward phase 1.
+PHASE2_DIR, PHASE2_NS, PHASE2_LABEL = "SectionConjecture/Phase2/", "SectionConjecture.Phase2.", "area:phase-2"
 
 
 # ---------------------------------------------------------------- collecting
@@ -328,7 +331,13 @@ def short_goal(name):
     return name.removeprefix("SectionConjecture.")
 
 
+def is_phase2(path="", name="", labels=()):
+    return (path or "").startswith(PHASE2_DIR) or (name or "").startswith(PHASE2_NS) or PHASE2_LABEL in labels
+
+
 def area_of(path):
+    if is_phase2(path):
+        return PHASE2_LABEL
     for label, _, prefix in AREAS:
         if prefix and path.startswith(prefix):
             return label
@@ -552,14 +561,22 @@ def render(data):
         rows.append({"g": g, "t": t, "labels": labels, "area": area_of(g["file"]),
                      "prs": pr_for_goal.get(g["name"], [])})
     rows.sort(key=lambda r: ("priority" not in r["labels"], r["area"], r["g"]["file"], r["g"]["line"]))
+    all_rows = rows
+    rows2 = [r for r in rows if is_phase2(r["g"]["file"], r["g"]["name"], r["labels"])]
+    rows = [r for r in rows if r not in rows2]  # phase 1 from here on, unless it says otherwise
+    tasks2 = [t for t in tasks if is_phase2(t["file"], t["goal"], t["labels"])]
+    tasks = [t for t in tasks if t not in tasks2]
+
+    def counts(rows):
+        claimed = sum(bool(r["t"] and r["t"]["holders"]) for r in rows)
+        reserved = sum("reserved" in r["labels"] and not (r["t"] and r["t"]["holders"]) for r in rows)
+        return claimed, len(rows) - claimed - reserved, reserved
+
     n_open = len(rows)
     n_large = sum("needs-decomposition" in r["labels"] for r in rows)
-    n_priority = sum("priority" in r["labels"] for r in rows)
-    n_claimed = sum(bool(r["t"] and r["t"]["holders"]) for r in rows)
-    n_reserved = sum("reserved" in r["labels"] for r in rows)
-    n_available = n_open - n_claimed - n_reserved
+    n_claimed, n_available, n_reserved = counts(rows)
 
-    # timelines from the task issues
+    # timelines from the task issues (phase 1)
     events = sorted([(parse(t["createdAt"]), +1) for t in tasks] +
                     [(parse(t["closedAt"]), -1) for t in tasks if t["closedAt"]])
     open_ev, created_ev, closed_ev = [], [], []
@@ -583,16 +600,21 @@ def render(data):
     merged = sorted((p for p in prs if p["mergedAt"]), key=lambda p: p["mergedAt"])
     merged_24 = sum(1 for p in merged if parse(p["mergedAt"]) > day_ago)
     week_ago = now - dt.timedelta(days=7)
-    active = {}
+    active, shown = {}, {}  # by lowercased login: claim labels are lowercase, authors are not
+
+    def person(login):
+        shown.setdefault(login.lower(), login)
+        return active.setdefault(login.lower(), {"merged": 0, "claims": 0})
+
     for p in merged:
         if parse(p["mergedAt"]) > week_ago:
-            active.setdefault(p["author"], {"merged": 0, "claims": 0})["merged"] += 1
-    for r in rows:
-        for h in (r["t"]["holders"] if r["t"] else []):
-            active.setdefault(h, {"merged": 0, "claims": 0})["claims"] += 1
+            person(p["author"])["merged"] += 1
     for p in open_prs:
-        active.setdefault(p["author"], {"merged": 0, "claims": 0})
-        active[p["author"]]["open"] = active[p["author"]].get("open", 0) + 1
+        v = person(p["author"])
+        v["open"] = v.get("open", 0) + 1
+    for r in all_rows:
+        for h in (r["t"]["holders"] if r["t"] else []):
+            person(h)["claims"] += 1
 
     code = data.get("code") or {}
     lean_lines = code["history"][-1][1] if code.get("history") else sum(code.get("dirs", {}).values())
@@ -664,7 +686,7 @@ def render(data):
                        ("reserved", n_reserved, "s7")], n_open)
 
     tiles = [
-        tile("Goals closed", fmt(closed_total), f"+{closed_24} in 24 h" if closed_24 else "none in 24 h",
+        tile("Phase 1 goals closed", fmt(closed_total), f"+{closed_24} in 24 h" if closed_24 else "none in 24 h",
              "good" if closed_24 else ""),
         tile("Pull requests merged", fmt(len(merged)), f"+{merged_24} in 24 h" if merged_24 else "none in 24 h",
              "good" if merged_24 else ""),
@@ -689,10 +711,10 @@ def render(data):
                              "Lines of Lean", "lines") if lines_ev else ""
 
     charts = [
-        card("Open goals over time", "Each goal is a declaration on main whose proof uses sorry. "
+        card("Open goals over time", "Phase 1. Each goal is a declaration on main whose proof uses sorry. "
              "Splitting a large goal into smaller lemmas raises the count; that is progress too.",
              spark, table_view(["time (UTC)", "open goals"], [[tlabel(t), v] for t, v in open_ev[-200:]])),
-        card("Goals opened and closed", "Cumulative. The gap between the lines is the number of open goals.",
+        card("Goals opened and closed", "Phase 1, cumulative. The gap between the lines is the number of open goals.",
              burn, table_view(["time (UTC)", "opened", "closed"],
                                [[tlabel(t), step_value(created_ev, t), step_value(closed_ev, t)]
                                 for t in sorted({t for t, _ in events})][-200:])),
@@ -702,42 +724,55 @@ def render(data):
              lines_chart, table_view(["commit", "time (UTC)", "lines"], [[s, tlabel(parse(w)), v] for w, v, s in hist[-200:]])),
     ]
 
-    # goals table
-    trs = []
-    for r in rows:
-        g, t = r["g"], r["t"]
-        name = short_goal(g["name"])
-        issue = f'<a href="{GH}/issues/{t["number"]}">#{t["number"]}</a>' if t else '<span class="muted">pending</span>'
-        chips = []
-        if "priority" in r["labels"]:
-            chips.append('<span class="chip prio">priority</span>')
-        if "needs-decomposition" in r["labels"]:
-            chips.append('<span class="chip">large</span>')
-        if "standard-result" in r["labels"]:
-            chips.append('<span class="chip">standard result</span>')
-        if g.get("kind") == "definition":
-            chips.append('<span class="chip">definition</span>')
-        if t and t["holders"]:
-            who = ", ".join(f'<a href="https://github.com/{esc(h)}">{esc(h)}</a>' for h in t["holders"])
-            st = f'<span class="pip s1"></span>claimed by {who}'
-        elif "reserved" in r["labels"]:
-            st = '<span class="pip s7"></span>reserved'
-        else:
-            st = '<span class="pip s3"></span>available'
-        prl = " ".join(f'<a href="{GH}/pull/{p["number"]}" title="{esc(p["why"])}">#{p["number"]}</a>'
-                       f'<span class="muted"> {esc(p["status"])}</span>' for p in r["prs"]) or '<span class="muted">—</span>'
-        where = f'{GH}/blob/main/{g["file"]}' + (f'#L{g["line"]}' if g.get("line") else "")
-        doc = first_sentence(g.get("doc") or "")
-        trs.append(
-            f'<tr data-area="{esc(r["area"])}"><td><code class="goal">{esc(name)}</code> {"".join(chips)}'
-            f'{f"<div class=desc>{esc(doc)}</div>" if doc else ""}</td>'
-            f'<td><a href="{esc(where)}">{esc(g["file"].removeprefix("SectionConjecture/"))}</a></td>'
-            f'<td>{st}</td><td class="num">{issue}</td><td>{prl}</td>'
-            f'<td class="num">{age(parse(t["createdAt"]), now) if t else ""}</td></tr>')
-    goals_html = (f'<div class="scroll"><table class="goals"><thead><tr><th>Goal</th><th>File</th><th>Status</th>'
-                  f'<th class="num">Issue</th><th>Pull request</th><th class="num">Age</th></tr></thead>'
-                  f'<tbody>{"".join(trs)}</tbody></table></div>' if trs else
-                  '<p class="done">No open goals on main.</p>')
+    # goals tables
+    def goal_table(rows, table_id, empty):
+        trs = []
+        for r in rows:
+            g, t = r["g"], r["t"]
+            name = short_goal(g["name"])
+            issue = f'<a href="{GH}/issues/{t["number"]}">#{t["number"]}</a>' if t else '<span class="muted">pending</span>'
+            chips = []
+            if "needs-decomposition" in r["labels"]:
+                chips.append('<span class="chip">large</span>')
+            if "standard-result" in r["labels"]:
+                chips.append('<span class="chip">standard result</span>')
+            if g.get("kind") == "definition":
+                chips.append('<span class="chip">definition</span>')
+            if t and t["holders"]:
+                who = ", ".join(f'<a href="https://github.com/{esc(h)}">{esc(h)}</a>' for h in t["holders"])
+                st = f'<span class="pip s1"></span>claimed by {who}'
+            elif "reserved" in r["labels"]:
+                st = '<span class="pip s7"></span>reserved'
+            else:
+                st = '<span class="pip s3"></span>available'
+            prl = " ".join(f'<a href="{GH}/pull/{p["number"]}" title="{esc(p["why"])}">#{p["number"]}</a>'
+                           f'<span class="muted"> {esc(p["status"])}</span>' for p in r["prs"]) or '<span class="muted">—</span>'
+            where = f'{GH}/blob/main/{g["file"]}' + (f'#L{g["line"]}' if g.get("line") else "")
+            doc = first_sentence(g.get("doc") or "")
+            trs.append(
+                f'<tr data-area="{esc(r["area"])}"><td><code class="goal">{esc(name)}</code> {"".join(chips)}'
+                f'{f"<div class=desc>{esc(doc)}</div>" if doc else ""}</td>'
+                f'<td><a href="{esc(where)}">{esc(g["file"].removeprefix("SectionConjecture/"))}</a></td>'
+                f'<td>{st}</td><td class="num">{issue}</td><td>{prl}</td>'
+                f'<td class="num">{age(parse(t["createdAt"]), now) if t else ""}</td></tr>')
+        return (f'<div class="scroll"><table class="goals" id="{table_id}"><thead><tr><th>Goal</th><th>File</th>'
+                f'<th>Status</th><th class="num">Issue</th><th>Pull request</th><th class="num">Age</th></tr></thead>'
+                f'<tbody>{"".join(trs)}</tbody></table></div>' if trs else empty)
+
+    goals_html = goal_table(rows, "goals1", '<p class="done">No open phase-1 goals on main.</p>')
+    n2_claimed, n2_available, n2_reserved = counts(rows2)
+    n2_closed = sum(1 for t in tasks2 if t["state"] == "CLOSED")
+    phase2_doc = (f' (<a href="{GH}/blob/main/blueprint/Phase2.md">blueprint/Phase2.md</a>)'
+                  if os.path.exists(os.path.join(ROOT, "blueprint", "Phase2.md")) else "")
+    phase2_html = (
+        f'<section class="card" style="margin-top:14px"><h2>Phase 2: proofs of the inputs ({len(rows2)} open)</h2>'
+        f'<p class="sub">Phase 1 assumes the inputs listed under "What the final theorem assumes". Phase 2 proves '
+        f'them, in <code>SectionConjecture/Phase2/</code>{phase2_doc}. These goals do not count toward phase 1, '
+        f'whose goals come first. {n2_closed} closed so far.</p>'
+        + segbar([("claimed", n2_claimed, "s1"), ("available", n2_available, "s3"),
+                  ("reserved", n2_reserved, "s7")], len(rows2))
+        + goal_table(rows2, "goals2", '<p class="muted">No phase-2 goals on main yet.</p>') + '</section>'
+    ) if rows2 or tasks2 else ""
 
     # areas
     area_rows = []
@@ -759,7 +794,7 @@ def render(data):
     # people
     ppl = sorted(active.items(), key=lambda kv: (-kv[1]["merged"], -kv[1]["claims"], kv[0].lower()))
     people_html = "".join(
-        f'<li><a href="https://github.com/{esc(login)}">{esc(login)}</a> <span class="muted">'
+        f'<li><a href="https://github.com/{esc(shown[login])}">{esc(shown[login])}</a> <span class="muted">'
         + " · ".join(x for x in [f'{v["merged"]} merged' if v["merged"] else "",
                                  f'{v["claims"]} claimed' if v["claims"] else "",
                                  f'{v.get("open", 0)} open PR{"s" if v.get("open", 0) != 1 else ""}'
@@ -823,15 +858,18 @@ def render(data):
     sha = rel.get("sha") or head.get("sha", "")
     err_html = ("<p class='warn'>Some data could not be read: " +
                 "; ".join(f"{esc(k)} ({esc(v)})" for k, v in errors.items()) + "</p>") if errors else ""
-    phase = (f"Phase 1 is complete when no open goals remain: then <code>section_conjecture</code> "
+    phase = (f"Phase 1 is complete when no phase-1 goals remain: then <code>section_conjecture</code> "
              f"is proved from the inputs listed below, with only the standard axioms.")
+    if rows2:
+        phase += (f" Phase 2, which proves those inputs, has {len(rows2)} more open goal"
+                  f"{'s' if len(rows2) != 1 else ''} (below); CI's count of open goals on main includes them.")
 
     page = PAGE.format(
         css=CSS, js=JS, gh=GH, repo=esc(REPO), generated=esc(data["generated"]),
         generated_h=esc(tlabel(now)), sha=esc(sha[:7]), sha_full=esc(sha),
         health="".join(health), n_open=n_open, delta=delta, phase=phase,
-        breakdown=(f"{n_large} large (need splitting) · {n_priority} priority" if n_open else "all goals closed"),
-        hero_bar=hero_bar, tiles="".join(tiles), charts="".join(charts), goals=goals_html,
+        breakdown=(f"{n_large} large (need splitting)" if n_open else "all phase-1 goals closed"),
+        hero_bar=hero_bar, tiles="".join(tiles), charts="".join(charts), goals=goals_html, phase2=phase2_html,
         n_goals=n_open, areas=areas_html, people=people_html, open_prs=open_rows,
         n_open_prs=len(open_prs), recent=recent, inputs=inputs_html, errata=errata_html,
         others=others_html, errors=err_html)
@@ -993,7 +1031,7 @@ JS = r"""
   });
   const fb=document.querySelectorAll('.filters button');
   fb.forEach(b=>b.addEventListener('click',()=>{fb.forEach(x=>x.setAttribute('aria-pressed',x===b));
-    document.querySelectorAll('table.goals tbody tr').forEach(tr=>{
+    document.querySelectorAll('#goals1 tbody tr').forEach(tr=>{
       tr.hidden = b.dataset.area!=='all' && tr.dataset.area!==b.dataset.area;});}));
 })();
 """
@@ -1014,18 +1052,19 @@ PAGE = """<!doctype html>
 </header>
 <div class="statusrow">{health}</div>
 <div class="top">
-<section class="hero"><div class="big">{n_open}</div><div class="what">open goals on main</div>
+<section class="hero"><div class="big">{n_open}</div><div class="what">phase-1 goals open</div>
 <div>{breakdown} · {delta}</div>{hero_bar}
 <p class="phase">{phase}</p></section>
 <div class="tiles">{tiles}</div>
 </div>
 <div class="grid2">{charts}</div>
-<section class="card" style="margin-top:14px"><h2>Open goals ({n_goals})</h2>
+<section class="card" style="margin-top:14px"><h2>Phase 1: open goals ({n_goals})</h2>
 <p class="sub">Priority goals first. Claim one by commenting <code>/claim</code> on its issue (see AGENTS.md). "large" goals need to be reduced to smaller lemmas first.</p>
 <div class="filters" role="group" aria-label="Filter by area"><button data-area="all" aria-pressed="true">All</button><button data-area="area:part-i" aria-pressed="false">Part I</button><button data-area="area:logbound" aria-pressed="false">Logarithm bound</button><button data-area="area:foundations" aria-pressed="false">Foundations</button><button data-area="area:inputs" aria-pressed="false">Inputs</button></div>
 {goals}</section>
+{phase2}
 <div class="grid3">
-<section class="card"><h2>By part of the proof</h2><p class="sub">Goals tracked as issues since the system started.</p>{areas}</section>
+<section class="card"><h2>By part of the proof</h2><p class="sub">Phase-1 goals tracked as issues since the system started.</p>{areas}</section>
 <section class="card"><h2>Who is working</h2><p class="sub">Merged a pull request in the last 7 days, holds a claim, or has an open pull request.</p><ul class="plain">{people}</ul></section>
 <section class="card"><h2>Manuscript errata</h2><p class="sub">Known errors in the frozen draft and its addendum, with corrections (<a href="{gh}/blob/main/manuscript/ERRATA.md">ERRATA.md</a>).</p><ul class="plain">{errata}</ul>
 <h2 style="margin-top:18px">Open reports</h2><p class="sub">Issues labelled statement, math-issue, infra or question.</p><ul class="plain">{others}</ul></section>
