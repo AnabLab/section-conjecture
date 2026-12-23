@@ -5,6 +5,7 @@ import OAI.NumberTheory.Transcendence.MixedTate.AV.Twist
 import SectionConjecture.Inputs.LogBound.Tate
 import SectionConjecture.LogBound.Extension.Models
 import SectionConjecture.Standard.EndomorphismOrbit
+import SectionConjecture.Standard.GeometricSpan
 
 /-!
 # Geometric endomorphisms and the commutant of the Tate representation
@@ -92,26 +93,6 @@ noncomputable section
 
 variable {F K : Type} [Field F] [Field K] [Algebra F K]
   (A : SAV.AbVar F) {G : AGp (Sp K)} (a : AGp.Cart (Sp.map (algebraMap F K)) G (model A))
-
-/-- The rational points of a Cartesian model of the base change, expressed as
-geometric points of the original abelian variety. -/
-def geometricPointEquiv : G.ratPt ≃+ A.Point K :=
-  (a.pt (by rw [Sp.map_pt, Sp.toRingHom_pt]; rfl)).trans (points A K).symm
-
-/-- Endomorphisms of the Cartesian model act additively on the original geometric points. -/
-def geometricEnd : G.End →+ AddMonoid.End (A.Point K) where
-  toFun f := (geometricPointEquiv A a).toAddMonoidHom.comp
-    ((f.pt (Sp.pt (.id K))).comp (geometricPointEquiv A a).symm.toAddMonoidHom)
-  map_zero' := by
-    ext x
-    change geometricPointEquiv A a ((0 : G.End).pt _ ((geometricPointEquiv A a).symm x)) = 0
-    rw [AGp.zero_pt, AddMonoidHom.zero_apply, map_zero]
-  map_add' f g := by
-    ext x
-    let y := (geometricPointEquiv A a).symm x
-    change geometricPointEquiv A a ((f + g).pt _ y) =
-      geometricPointEquiv A a (f.pt _ y) + geometricPointEquiv A a (g.pt _ y)
-    rw [AGp.add_pt, AddMonoidHom.add_apply, map_add]
 
 variable {A} in
 /-- The semilinear Cartesian arrow induced by an automorphism of the extension field. -/
@@ -268,42 +249,6 @@ end
 end SectionConjecture.Standard
 end
 
-section
-open Matrix MvPolynomial OAI.NumberTheory.Transcendence.Groups
-
-namespace SectionConjecture.Standard
-
-/-- A matrix commuting with a family of matrices over `K` also commutes with the
-`K`-Zariski closure of that family. The commutant in (11.4) (`eq:matrix`) uses
-this with the Galois image, and the commuting matrix may be singular. -/
-theorem commute_of_mem_zClosureOver_range {K Γ n : Type} [Field K] [Algebra K ℂ]
-    [Fintype n] [DecidableEq n] (ρ : Γ → GL n K) (X : Matrix n n K)
-    (h : ∀ γ, (ρ γ).val * X = X * (ρ γ).val) {g : GL n ℂ}
-    (hg : g ∈ zClosureOver K
-      (Set.range fun γ => Matrix.GeneralLinearGroup.map (algebraMap K ℂ) (ρ γ))) :
-    g.val * X.map (algebraMap K ℂ) = X.map (algebraMap K ℂ) * g.val := by
-  apply Matrix.ext
-  intro i j
-  let p : MvPolynomial (Bool × n × n) K :=
-    (∑ k, MvPolynomial.X (false, i, k) * C (X k j)) -
-      (∑ k, C (X i k) * MvPolynomial.X (false, k, j))
-  have hp (x : GL n ℂ) : aeval (glEntries x) p =
-      (x.val * X.map (algebraMap K ℂ)) i j - (X.map (algebraMap K ℂ) * x.val) i j := by
-    simp [p, Matrix.mul_apply]
-  have hp_mem : p ∈ GLRelations K
-      (Set.range fun γ => Matrix.GeneralLinearGroup.map (algebraMap K ℂ) (ρ γ)) := by
-    apply mem_GLRelations.mpr
-    rintro _ ⟨γ, rfl⟩
-    rw [hp, sub_eq_zero]
-    have he := congrArg (fun M : Matrix n n K => M.map (algebraMap K ℂ)) (h γ)
-    simp only [Matrix.map_mul] at he
-    exact congrArg (fun M : Matrix n n ℂ => M i j) he
-  exact sub_eq_zero.mp ((hp g).symm.trans
-    (mem_zClosureOver_iff_GLRelations.mp hg p hp_mem))
-
-end SectionConjecture.Standard
-end
-
 open AlgebraicGeometry CategoryTheory
 open OAI.NumberTheory.Transcendence
 open SectionConjecture.LogBound.Vertical (model)
@@ -370,12 +315,12 @@ variable {F K : Type} [Field F] [NumberField F] [Field K] [Algebra F K] [IsAlgCl
 span of the actions of geometric endomorphisms on the rational Tate module.
 No field of definition or Galois stability of the generators is required here.
 
-For this part of the proof of Faltings' theorem (Milne, *Abelian Varieties*, v1.1,
-Theorem 19.3), identify the dual Tate module with degree-one étale cohomology. The
-inclusion of the Mumford–Tate group in algebraic monodromy in
+For this part of Faltings' theorem (Milne, *Abelian Varieties*, v1.1, Theorem 19.3),
+extend the dual map by zero on an invariant complement in degree-one étale cohomology.
+The inclusion of the Mumford–Tate group in algebraic monodromy in
 `MumfordTate.Spec.Claim.Theorem.assembled` reduces the comparison to Hodge
-endomorphisms and the algebraization of homomorphisms of abelian varieties
-(`MixedTate/AV/HomDesc.lean`). This needs further decomposition. -/
+endomorphisms. Realize these up to a nonzero multiple by geometric endomorphisms
+and restrict the resulting expansion to the image of the dual Tate module. -/
 theorem mem_geometric_span_of_monodromy
     (X : Module.End ℚ_[ℓ] (V A K ℓ)) {n : ℕ}
     (b : Module.Basis (Fin n) ℚ_[ℓ] (V A K ℓ))
@@ -388,7 +333,22 @@ theorem mem_geometric_span_of_monodromy
         g.val * M = M * g.val)
     {G : AGp (Sp K)} (a : AGp.Cart (Sp.map (algebraMap F K)) G (model A)) :
     X ∈ Submodule.span ℚ_[ℓ] (Set.range fun f : G.End ↦ linear A K ℓ (geometricEnd A a f)) := by
-  sorry
+  have hX' : ∀ σ : Gal(K/F), linear A K ℓ (A.map σ.toAlgHom) * X =
+      X * linear A K ℓ (A.map σ.toAlgHom) := by
+    intro σ
+    let : Algebra ℚ_[ℓ] ℂ := (stdEmb ℓ).toAlgebra
+    apply (LinearMap.toMatrixAlgEquiv b).injective
+    rw [map_mul, map_mul]
+    change LinearMap.toMatrix b b (linear A K ℓ (A.map σ.toAlgHom)) *
+        LinearMap.toMatrix b b X =
+      LinearMap.toMatrix b b X * LinearMap.toMatrix b b (linear A K ℓ (A.map σ.toAlgHom))
+    rw [← hρ σ]
+    apply Matrix.map_injective (algebraMap ℚ_[ℓ] ℂ).injective
+    change ((ρ σ).val * LinearMap.toMatrix b b X).map (algebraMap ℚ_[ℓ] ℂ) =
+      (LinearMap.toMatrix b b X * (ρ σ).val).map (algebraMap ℚ_[ℓ] ℂ)
+    rw [Matrix.map_mul, Matrix.map_mul]
+    exact hX _ (subset_zClosureOver ⟨σ, rfl⟩)
+  exact geometric_commutant_span A ℓ a X hX'
 
 /-- **Geometric commutant in (11.4)** (Proposition 11.1, `prop:kummer2`, `eq:matrix`).
 Enlarge a finite family spanning the given endomorphism by the conjugates of

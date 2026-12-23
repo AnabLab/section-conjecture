@@ -7,10 +7,10 @@ import SectionConjecture.Standard.TateCohomology
 # Faltings' theorems on Tate modules over number fields
 
 The main theorem still takes both theorems as hypotheses (`ClassicalInputs.logarithm.semisimple`
-and `ClassicalInputs.logarithm.commutant`). The semisimplicity proof uses the degree-one case of
+and `ClassicalInputs.logarithm.commutant`). Both proofs use the degree-one case of
 `OAI.NumberTheory.Transcendence.MumfordTate.Spec.Claim.Theorem.assembled` in
 `OAI/NumberTheory/Transcendence/Proofs/PeriodComparison.lean`, with the statement in
-`MumfordTate/Spec/Claim.lean`. Once a theorem below is proved, its hypothesis is removed.
+`MumfordTate/Spec/Claim.lean`.
 -/
 
 namespace SectionConjecture.Standard
@@ -37,10 +37,10 @@ variety that commutes with Galois is a linear combination of endomorphisms of th
 variety (Milne, *Abelian Varieties*, v1.1, Theorem 19.3, for `A = B`). Used for (11.4)
 (`eq:matrix`).
 
-Commutation extends to algebraic monodromy. Given an expansion in geometric
-endomorphisms, average over the finite action on the terms and descend the invariant
-sums to the number field. The geometric comparison remains in
-`exists_geometric_expansion_of_monodromy`. -/
+Use an invariant complement in degree-one étale cohomology to extend the dual
+endomorphism. The Mumford–Tate comparison and algebraization of Hodge endomorphisms
+give an expansion in geometric endomorphisms. Average over the finite action on
+the terms and descend the invariant sums to the number field. -/
 theorem faltings_commutant : LogBound.FixedField.FaltingsCommutant := by
   intro F K _ _ _ _ _ A ℓ _ X hX
   exact commutant_of_geometric_expansion A ℓ X hX
