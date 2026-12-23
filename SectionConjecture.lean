@@ -396,8 +396,11 @@ import SectionConjecture.LogBound.Statement
 import SectionConjecture.LogBound.Trace.Estimate
 import SectionConjecture.LogBound.UnitGrid.Count
 import SectionConjecture.LogBound.UnitGrid.Interpolation
+import SectionConjecture.LogBound.UnitGrid.Minor
 import SectionConjecture.LogBound.UnitGrid.Multiplicity
+import SectionConjecture.LogBound.UnitGrid.Power
 import SectionConjecture.LogBound.UnitGrid.Replica
+import SectionConjecture.LogBound.UnitGrid.Taylor
 import SectionConjecture.LogBound.UnitGrid.Transfer
 import SectionConjecture.LogBound.UnitGrid.Translation
 import SectionConjecture.LogBound.UnitGrid.Units
