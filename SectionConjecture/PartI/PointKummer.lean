@@ -2,6 +2,7 @@ import OAI.NumberTheory.ShaAV.Pow.Points
 import OAI.NumberTheory.ShaAV.Statement.Points
 import SectionConjecture.AbelianVarieties.Points
 import SectionConjecture.Curves.DivisorClasses
+import SectionConjecture.Curves.ModelPlaces
 import SectionConjecture.PartI.PointSection
 import SectionConjecture.Standard.CurveModel
 import SectionConjecture.Standard.Jacobian
@@ -129,10 +130,9 @@ private theorem specializes_centre {X : SmoothProjCurve K} (η : SAV.spec K F �
     rfl
 
 /-- **Places on the given smooth proper model.** Draft Cor 9.4 (`cor:full`), last sentence.
-The flat monomorphism identifies the generic residue field with `F`. Each valuation ring
-dominates the local DVR at its centre, hence equals it. The normalized orders and residue
-degrees therefore agree, and rational places give the points underlying `centre`.
-This needs further decomposition. -/
+Apply the model comparison to the valuative lift. The residue map of a rational place
+is surjective, so the induced map on spectra takes the unique point of `Spec K` to
+the closed point of the valuation ring. -/
 theorem exists_place_comparison [NumberField K] (hF : IsCurveFunctionField K F)
     (X : SmoothProjCurve K) [AlgebraicGeometry.IsIntegral X.toOver.left]
     [IsLocallyNoetherian X.toOver.left] (η : SAV.spec K F ⟶ X.toOver)
@@ -142,7 +142,23 @@ theorem exists_place_comparison [NumberField K] (hF : IsCurveFunctionField K F)
       (∀ (P : Place K F) (f : F), f ≠ 0 → P.ord f = X.toOver.left.ord (t f) (e P).val) ∧
       ∀ (P : Place K F) (hP : P.IsRational),
         (e P).val = (centre η hP).left (⊥ : PrimeSpectrum K) := by
-  sorry
+  obtain ⟨e, t, hdeg, hord, hcentre⟩ := X.exists_model_places η hflat hmono
+  refine ⟨e, t, hdeg, hord, fun P hP => ?_⟩
+  let l := (exists_valuativeLift P.valuationSubring η).choose
+  let r := (exists_residueMap hP).choose
+  have hmem (f : F) : f ∈ P.valuationSubring ↔ 0 ≤ P.ord f := by
+    rw [P.mem_valuationSubring_iff]
+    exact ⟨fun h => h.elim (fun hf => by rw [hf, P.ord_zero]) id, Or.inr⟩
+  have hl : SAV.specMap (IsScalarTower.toAlgHom K P.valuationSubring F) ≫ l = η :=
+    (exists_valuativeLift P.valuationSubring η).choose_spec
+  have hlocal : IsLocalHom r.toRingHom :=
+    IsLocalHom.of_surjective _ fun a => ⟨algebraMap K P.valuationSubring a, r.commutes a⟩
+  have hleft := congrArg (fun f : SAV.spec K F ⟶ X.toOver => f.left) hl
+  apply (hcentre P P.valuationSubring hmem l.left hleft).trans
+  change l.left (closedPoint P.valuationSubring) =
+    l.left (Spec.map (CommRingCat.ofHom r.toRingHom) (⊥ : PrimeSpectrum K))
+  rw [Subsingleton.elim (⊥ : PrimeSpectrum K) (closedPoint K)]
+  exact congrArg l.left (Spec_closedPoint (f := CommRingCat.ofHom r.toRingHom)).symm
 
 open TauCeti.AlgebraicGeometry.WeilDivisor in
 /-- **Jacobian comparison on a given model.** Draft Cor 9.4 (`cor:full`), last sentence.
