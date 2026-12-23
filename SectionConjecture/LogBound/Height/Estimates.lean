@@ -3,6 +3,12 @@ import SectionConjecture.Inputs.Classical
 import SectionConjecture.LogBound.Height.Combine
 import SectionConjecture.LogBound.Height.PoleDegree
 import SectionConjecture.Ported.WeilCurves.FunctionField.Divisor
+import SectionConjecture.Standard.NeronTate
+import SectionConjecture.AbelianVarieties.ChartMap
+import OAI.NumberTheory.Transcendence.Arith.AlgHeight.Basic
+import OAI.NumberTheory.Transcendence.Fields.Automorphism
+import Mathlib.Algebra.QuadraticDiscriminant
+import Mathlib.Topology.Instances.Real.Lemmas
 
 /-!
 # Two height estimates on the arithmetic graph
@@ -1340,14 +1346,348 @@ theorem geometric_weight (ci : ClassicalInputs) (π : Projector G p) :
   exact (hdeg i _ ht.1).trans (Nat.mul_le_mul_right _
     (Finset.single_le_sum (f := B) (fun _ _ => Nat.zero_le _) (Finset.mem_univ l)))
 
-/-- **Open.** Proposition 11.1 (`prop:kummer2`), (11.2)
-`eq:qform6`, arithmetic term. Take the square root of the
-canonical height after specialization at a lift of the low-height
-point. Normalize by Masser's lower bound for nontorsion constants.
-A degree bound is needed only on the field of constants. -/
+namespace HeightNorm
+
+section Quadratic
+
+variable {M : Type} [AddCommGroup M] {q : M → ℝ}
+  (hq : ∀ x y, q (x + y) + q (x - y) = 2 * q x + 2 * q y)
+
+include hq
+
+private theorem at_zero : q 0 = 0 := by
+  have e := hq 0 0
+  simp only [add_zero, sub_zero] at e
+  linarith
+
+private theorem at_neg (x : M) : q (-x) = q x := by
+  have e := hq 0 x
+  rw [zero_add, zero_sub, at_zero hq] at e
+  linarith
+
+private theorem line_nat (x y : M) (m : ℕ) :
+    q (m • x + y) = m ^ 2 * q x + m * (q (x + y) - q x - q y) + q y := by
+  induction m using Nat.twoStepInduction with
+  | zero => simp
+  | one => simp; ring
+  | more m ih ih' =>
+    have e := hq ((m + 1) • x + y) x
+    rw [show (m + 1) • x + y + x = (m + 2) • x + y by
+      rw [show m + 2 = m + 1 + 1 from rfl, succ_nsmul x (n := m + 1)]; abel,
+      show (m + 1) • x + y - x = m • x + y by rw [succ_nsmul]; abel] at e
+    rw [ih, ih'] at e
+    push_cast at e ⊢
+    linarith
+
+private theorem line (x y : M) (m : ℤ) :
+    q (m • x + y) = m ^ 2 * q x + m * (q (x + y) - q x - q y) + q y := by
+  cases m with
+  | ofNat n => simpa using line_nat hq x y n
+  | negSucc n =>
+    have e := hq y x
+    have E := line_nat hq (-x) y (n + 1)
+    rw [at_neg hq, add_comm (-x), ← sub_eq_add_neg,
+      show q (y - x) = 2 * q y + 2 * q x - q (y + x) by linarith, add_comm y x] at E
+    rw [negSucc_zsmul, ← smul_neg, E, Int.negSucc_eq]
+    push_cast
+    ring
+
+private theorem scale (x : M) (m : ℤ) : q (m • x) = m ^ 2 * q x := by
+  simpa [at_zero hq] using line hq x 0 m
+
+private theorem sqrt_scale (x : M) (m : ℤ) :
+    Real.sqrt (q (m • x)) = |(m : ℝ)| * Real.sqrt (q x) := by
+  rw [scale hq, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq_eq_abs]
+
+variable (h0 : ∀ x, 0 ≤ q x)
+
+include h0
+
+-- The integral quadratic polynomial is nonnegative, hence so is its real extension.
+private theorem discrim_nonpos (x y : M) :
+    (q (x + y) - q x - q y) ^ 2 ≤ 4 * q x * q y := by
+  set a := q x
+  set b := q (x + y) - q x - q y
+  set c := q y
+  have hz (m n : ℤ) : 0 ≤ m ^ 2 * a + m * n * b + n ^ 2 * c := by
+    have e := h0 (m • x + n • y)
+    rw [line hq, add_comm x, line hq y x, add_comm y x, scale hq] at e
+    simp only [a, b, c]
+    linarith
+  have hr (r : ℝ) : 0 ≤ a * (r * r) + b * r + c := by
+    refine isClosed_property (p := fun r : ℝ => 0 ≤ a * (r * r) + b * r + c)
+      Rat.denseRange_cast (isClosed_le continuous_const (by fun_prop)) (fun r => ?_) r
+    have hd : (0 : ℝ) < (r.den : ℝ) ^ 2 := by positivity
+    have e := hz r.num r.den
+    have hr : ((r : ℝ)) = r.num / r.den := by exact_mod_cast (Rat.num_div_den r).symm
+    rw [hr]
+    have : a * (r.num / r.den * (r.num / r.den)) + b * (r.num / r.den) + c =
+        ((r.num : ℝ) ^ 2 * a + r.num * (r.den : ℤ) * b + ((r.den : ℤ) : ℝ) ^ 2 * c) /
+          (r.den : ℝ) ^ 2 := by
+      field_simp
+      push_cast
+      ring
+    rw [this]
+    exact div_nonneg (by exact_mod_cast e) hd.le
+  have := discrim_le_zero hr
+  rw [discrim] at this
+  linarith
+
+private theorem sqrt_add_le (x y : M) :
+    Real.sqrt (q (x + y)) ≤ Real.sqrt (q x) + Real.sqrt (q y) := by
+  have hx := h0 x
+  have hy := h0 y
+  have he : q (x + y) - q x - q y ≤ 2 * Real.sqrt (q x) * Real.sqrt (q y) := by
+    have hd := discrim_nonpos hq h0 x y
+    calc q (x + y) - q x - q y ≤ |q (x + y) - q x - q y| := le_abs_self _
+      _ = Real.sqrt ((q (x + y) - q x - q y) ^ 2) := (Real.sqrt_sq_eq_abs _).symm
+      _ ≤ Real.sqrt (4 * q x * q y) := Real.sqrt_le_sqrt hd
+      _ = 2 * Real.sqrt (q x) * Real.sqrt (q y) := by
+        rw [Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity),
+          show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  rw [Real.sqrt_le_iff]
+  refine ⟨by positivity, ?_⟩
+  rw [add_sq, Real.sq_sqrt hx, Real.sq_sqrt hy]
+  linarith
+
+end Quadratic
+
+/-- Points fixed by every element of the group. -/
+def fixedSubgroup {Γ M : Type} [Group Γ] [AddCommGroup M] (ρ : Γ →* AddMonoid.End M) :
+    AddSubgroup M where
+  carrier := {x | ∀ g, ρ g x = x}
+  zero_mem' := fun _ => map_zero _
+  add_mem' := by
+    intro x y hx hy g
+    rw [map_add, hx g, hy g]
+  neg_mem' := by
+    intro x hx g
+    rw [map_neg, hx g]
+
+variable {Γ M : Type} [Group Γ] [AddCommGroup M] {ρ : Γ →* AddMonoid.End M}
+
+/-- A multiple of the square root of `q` on the fixed subgroup, extended by zero. -/
+private def root (q : fixedSubgroup ρ → ℝ) (K : ℝ) (x : M) : ℝ := by
+  classical
+  exact if hx : x ∈ fixedSubgroup ρ then K * Real.sqrt (q ⟨x, hx⟩) else 0
+
+private theorem root_eq (q : fixedSubgroup ρ → ℝ) (K : ℝ) (x : M) (hx : x ∈ fixedSubgroup ρ) :
+    root q K x = K * Real.sqrt (q ⟨x, hx⟩) := by
+  classical
+  exact dite_eq_left hx
+
+private theorem root_of_notMem (q : fixedSubgroup ρ → ℝ) (K : ℝ) (x : M)
+    (hx : x ∉ fixedSubgroup ρ) : root q K x = 0 := by
+  classical
+  exact dite_eq_right hx
+
+/-- The seminorm attached to a nonnegative function with the parallelogram law. -/
+private def separates (q : fixedSubgroup ρ → ℝ) {K : ℝ} (hK : 0 ≤ K)
+    (hq : ∀ x y, q (x + y) + q (x - y) = 2 * q x + 2 * q y) (h0 : ∀ x, 0 ≤ q x)
+    {P Q : M → Prop} (hs : ∀ x : fixedSubgroup ρ, P x.val → K * Real.sqrt (q x) < 1 → Q x.val) :
+    Separates ρ P Q where
+  val := root q K
+  zero := by
+    rw [root_eq q K 0 (fixedSubgroup ρ).zero_mem]
+    change K * Real.sqrt (q 0) = 0
+    rw [at_zero hq, Real.sqrt_zero, mul_zero]
+  nonneg x hx := by
+    rw [root_eq q K x hx]
+    positivity
+  add x y hx hy := by
+    rw [root_eq q K _ ((fixedSubgroup ρ).add_mem hx hy), root_eq q K x hx, root_eq q K y hy,
+      ← mul_add]
+    exact mul_le_mul_of_nonneg_left (sqrt_add_le hq h0 ⟨x, hx⟩ ⟨y, hy⟩) hK
+  scale x hx m := by
+    rw [root_eq q K _ ((fixedSubgroup ρ).zsmul_mem hx m), root_eq q K x hx]
+    change K * Real.sqrt (q (m • ⟨x, hx⟩)) = _
+    rw [sqrt_scale hq]
+    ring
+  short x hx hp h := by
+    rw [root_eq q K x hx] at h
+    exact hs ⟨x, hx⟩ hp h
+
+end HeightNorm
+
+open HeightNorm
+
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAlgClosed k] in
+/-- A fixed constant point is defined over the algebraic closure of the
+target's field of definition in the fixed field. Present it in a chart
+and use the fixed-field criterion on the coordinates. -/
+theorem exists_point_of_fixed (π : Projector G p) (L : IntermediateField π.F ℂ_[p])
+    {x : π.A.Point ℂ_[p]} (hx : ∀ g, action π.A L g x = x) (hc : Constant π x) :
+    ∃ y : π.A.Point ↥(L ⊓ algebraicClosure π.F ℂ_[p]),
+      π.A.map (L ⊓ algebraicClosure π.F ℂ_[p]).val y = x := by
+  obtain ⟨y₀, rfl⟩ := hc
+  obtain ⟨C, f, rfl⟩ := AV.exists_chart y₀
+  let g := (algebraicClosure π.F ℂ_[p]).val.comp f
+  rw [C.map_point] at hx ⊢
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := π.F) (A := C.R)
+  refine Chart.descend g hs _ fun i => IntermediateField.mem_inf.mpr ⟨?_, (f i).property⟩
+  apply (OAI.NumberTheory.Transcendence.Fields.fixed_iff_mem L (g i)).mp
+  intro σ
+  let τ := σ.restrictScalars π.F
+  have ht : τ ∈ L.fixingSubgroup :=
+    (L.mem_fixingSubgroup_iff τ).mpr fun z hz => σ.commutes ⟨z, hz⟩
+  have he : π.A.map τ.toAlgHom (C.point g) = C.point g := hx ⟨τ, ht⟩
+  rw [C.map_point] at he
+  exact DFunLike.congr_fun (C.point_injective he) (i : C.R)
+
+/-- **Open.** Proposition 11.1 (`prop:kummer2`), the degree bound on the
+field of constants needed for (11.2) `eq:qform6`. Write `E` for the field
+generated by the independent parameters over the target's field `F` and `L`
+for the arithmetic graph field. The algebraic closure `k_L` of `F` in `L` is
+linearly disjoint from the regular extension `E/F` (Lang, *Algebra*, VIII §4).
+Hence `[k_L : F] = [k_L E : E] ≤ [L : E]`. The latter is at most the degree of
+the constants times `H ^ N` (`Centres.graph_degree`), and this product is at
+most `2 ^ projectionCost`. -/
+theorem finrank_constants_le (π : Projector G p) (j : ℕ) :
+    FiniteDimensional π.F ↥(d.arithmetic (π.model c) j ⊓ algebraicClosure π.F ℂ_[p]) ∧
+      Module.finrank π.F ↥(d.arithmetic (π.model c) j ⊓ algebraicClosure π.F ℂ_[p]) ≤
+        2 ^ d.projectionCost (π.model c) j := by
+  sorry
+
+/-- **Open.** Proposition 11.1 (`prop:kummer2`), (11.2) `eq:qform6`,
+specialization at a lift of a low-height point. Let `k_L` be the algebraic
+closure of `F` in the arithmetic graph field `L`. Choose a smooth model of
+`L` over `k_L`. Every point of the target over `L` extends to this model
+(Weil's extension theorem for maps to abelian varieties), so evaluation at a
+point of the model over the algebraic numbers, compatible with the given
+embedding of `k_L`, is a homomorphism which fixes the constants. Take the
+point over parameter values that are roots of unity, inside the principal open
+where the fixed formulas for the endomorphisms are defined (`Plot.Formula`).
+The roots of the graph equations then have height `O(H)` by
+`Arith.height_root_le`, and fixed rational formulas preserve this bound, in
+one of the fixed charts of the formulas. This step needs further
+decomposition. -/
+theorem specialization (π : Projector G p) {t : ℕ}
+    (v : Fin t → LogBound.Projection.ring π.A ℂ_[p]) :
+    ∃ (N : ℕ) (C : Fin N → AV.Chart π.A) (s : ∀ l, Finset (C l).R),
+      (∀ l, Algebra.adjoin π.F (s l : Set (C l).R) = ⊤) ∧
+      ∃ b : ℕ → ℕ, d.SmallIndex b ∧ ∀ᶠ j in atTop,
+        ∃ σ : fixedSubgroup (action π.A (d.arithmetic (π.model c) j)) →+ π.A.Point ℂ_[p],
+          (∀ x, Constant π (σ x)) ∧ (∀ x, Constant π x.val → σ x = x.val) ∧
+          ∀ i (z : fixedSubgroup (action π.A (d.arithmetic (π.model c) j))),
+            z.val = (v i).val (d.projected (π.model c) j) →
+            ∃ (l : Fin N) (g : (C l).R →ₐ[π.F] ℂ_[p]), (C l).point g = σ z ∧
+              (∀ r, IsAlgebraic ℚ (g r)) ∧
+              OAI.NumberTheory.Transcendence.Arith.affineHeight (fun r : s l => g r) ≤
+                2 ^ b j := by
+  sorry
+
+set_option maxHeartbeats 400000 in
+/-- Proposition 11.1 (`prop:kummer2`), (11.2) `eq:qform6`, arithmetic
+term. Take the square root of the canonical height after specialization at
+a lift of the low-height point. Normalize by Masser's lower bound for
+nontorsion constants. A degree bound is needed only on the field of
+constants. -/
 theorem arithmetic_weight (ci : ClassicalInputs) (π : Projector G p) :
     d.Weight π (Constant π) Kummer.torsion := by
-  sorry
+  classical
+  intro t v
+  obtain ⟨h, hh, c₀, hc₀, κ, hm⟩ := Standard.exists_isHeight_masser π.A
+  obtain ⟨N, C, s, hs, b, hb, hspec⟩ := d.specialization π v
+  choose B hB using fun l => hh.le_weil (C l) (s l) (hs l)
+  obtain ⟨a₀, ha₀⟩ := pow_unbounded_of_one_lt (1 / c₀) (one_lt_two (α := ℝ))
+  obtain ⟨a₁, ha₁⟩ := pow_unbounded_of_one_lt (2 * ∑ l, |B l|) (one_lt_two (α := ℝ))
+  let e := d.projectionCost (π.model c)
+  refine ⟨fun j => e j * κ + (a₀ + a₁) + b j,
+    (((d.small_projectionCost _).mul_const κ).add (d.smallIndex_const _)).add hb, ?_⟩
+  filter_upwards [hspec] with j ⟨σ, hσc, hσid, hσb⟩
+  let q : fixedSubgroup (action π.A (d.arithmetic (π.model c) j)) → ℝ := fun x => h (σ x)
+  have hqe : ∀ x, q x = h (σ x) := fun _ => rfl
+  have hq0 : ∀ x, 0 ≤ q x := fun x => hh.nonneg _ (hσc x)
+  have hq : ∀ x y, q (x + y) + q (x - y) = 2 * q x + 2 * q y := fun x y => by
+    simp only [q, map_add, map_sub]
+    exact hh.parallelogram _ _ (hσc x) (hσc y)
+  let M : ℝ := 2 ^ (e j * κ + a₀)
+  have hM : 1 ≤ M := one_le_pow₀ one_le_two
+  have bound : ∀ (z : π.A.Point ℂ_[p])
+      (hz : z ∈ fixedSubgroup (action π.A (d.arithmetic (π.model c) j))) (l : Fin N)
+      (g : (C l).R →ₐ[π.F] ℂ_[p]), (C l).point g = σ ⟨z, hz⟩ →
+        (∀ r, IsAlgebraic ℚ (g r)) →
+        OAI.NumberTheory.Transcendence.Arith.affineHeight (fun r : s l => g r) ≤ 2 ^ b j →
+      root q M z ≤ 2 ^ (e j * κ + (a₀ + a₁) + b j) := by
+    intro z hz l g hg halg hht
+    rw [root_eq q M z hz]
+    have hBl : B l ≤ ∑ l, |B l| := (le_abs_self _).trans
+      (Finset.single_le_sum (fun l _ => abs_nonneg (B l)) (Finset.mem_univ l))
+    have hB0 : 0 ≤ ∑ l, |B l| := Finset.sum_nonneg fun l _ => abs_nonneg (B l)
+    have hA := OAI.NumberTheory.Transcendence.Arith.affineHeight_nonneg
+      (fun r : s l => g r)
+    have hb1 : (1 : ℝ) ≤ 2 ^ b j := one_le_pow₀ one_le_two
+    have h1 : q ⟨z, hz⟩ ≤ 2 ^ (a₁ + b j) := by
+      rw [hqe, ← hg]
+      calc h ((C l).point g) ≤ B l * (1 + _) := hB l g halg
+        _ ≤ (∑ l, |B l|) * (1 + 2 ^ b j) :=
+          mul_le_mul hBl (by linarith) (by linarith) hB0
+        _ ≤ (∑ l, |B l|) * (2 * 2 ^ b j) :=
+          mul_le_mul_of_nonneg_left (by linarith) hB0
+        _ = (2 * ∑ l, |B l|) * 2 ^ b j := by ring
+        _ ≤ 2 ^ a₁ * 2 ^ b j := mul_le_mul_of_nonneg_right ha₁.le (by positivity)
+        _ = 2 ^ (a₁ + b j) := (pow_add _ _ _).symm
+    have h2 : Real.sqrt (q ⟨z, hz⟩) ≤ 2 ^ (a₁ + b j) := by
+      rw [Real.sqrt_le_iff]
+      refine ⟨by positivity, h1.trans ?_⟩
+      exact le_self_pow₀ (one_le_pow₀ one_le_two) two_ne_zero
+    calc M * Real.sqrt (q ⟨z, hz⟩) ≤ M * 2 ^ (a₁ + b j) :=
+          mul_le_mul_of_nonneg_left h2 (zero_le_one.trans hM)
+      _ = 2 ^ (e j * κ + (a₀ + a₁) + b j) := by
+        simp only [M, ← pow_add]
+        congr 1
+        ring
+  refine ⟨separates q (K := M) (by positivity) hq hq0 fun ⟨x, hx⟩ hc hlt => ?_, fun i => ?_⟩
+  · -- A nontorsion constant has normalized height at least one.
+    by_contra hnt
+    obtain ⟨y, hy⟩ := exists_point_of_fixed π (d.arithmetic (π.model c) j) hx hc
+    obtain ⟨hfin, hdeg⟩ := d.finrank_constants_le π j
+    have hnt' : ¬IsOfFinAddOrder
+        (π.A.map (d.arithmetic (π.model c) j ⊓ algebraicClosure π.F ℂ_[p]).val y) := by
+      rw [hy, isOfFinAddOrder_iff_nsmul_eq_zero]
+      exact hnt
+    have hmas := hm _ y hnt'
+    rw [hy] at hmas
+    have hqx : q ⟨x, hx⟩ = h x := by
+      rw [hqe, hσid ⟨x, hx⟩ hc]
+    rw [hqx] at hlt
+    have hx0 : 0 ≤ h x := hh.nonneg x hc
+    have hD : (Module.finrank π.F
+        ↥(d.arithmetic (π.model c) j ⊓ algebraicClosure π.F ℂ_[p]) : ℝ) ^ κ ≤
+          2 ^ (e j * κ) := by
+      rw [pow_mul]
+      exact pow_le_pow_left₀ (by positivity) (by exact_mod_cast hdeg) κ
+    have h1 : 1 ≤ M * h x := by
+      have hc' : 1 ≤ 2 ^ a₀ * c₀ := by
+        rw [one_div, inv_lt_iff_one_lt_mul₀ hc₀] at ha₀
+        linarith
+      calc (1 : ℝ) ≤ 2 ^ a₀ * c₀ := hc'
+        _ ≤ 2 ^ a₀ * (2 ^ (e j * κ) * h x) :=
+          mul_le_mul_of_nonneg_left (hmas.trans
+            (mul_le_mul_of_nonneg_right hD hx0)) (by positivity)
+        _ = M * h x := by simp only [M, pow_add]; ring
+    have hM0 : 0 ≤ M := zero_le_one.trans hM
+    rcases le_total (h x) 1 with h' | h'
+    · have hle : h x ≤ Real.sqrt (h x) := by
+        calc h x = Real.sqrt (h x) * Real.sqrt (h x) := (Real.mul_self_sqrt hx0).symm
+          _ ≤ Real.sqrt (h x) * 1 :=
+            mul_le_mul_of_nonneg_left (Real.sqrt_le_one.mpr h') (Real.sqrt_nonneg _)
+          _ = Real.sqrt (h x) := mul_one _
+      exact absurd (h1.trans (mul_le_mul_of_nonneg_left hle hM0)) (not_le.mpr hlt)
+    · have hge : 1 ≤ Real.sqrt (h x) := Real.one_le_sqrt.mpr h'
+      exact absurd (hM.trans (le_mul_of_one_le_right hM0 hge)) (not_le.mpr hlt)
+  · -- The bound on the fixed list of endomorphisms.
+    change root q M _ ≤ 2 ^ (e j * κ + (a₀ + a₁) + b j)
+    obtain ⟨z, hz⟩ : ∃ z, (v i).val (d.projected (π.model c) j) = z := ⟨_, rfl⟩
+    rw [hz]
+    by_cases hx : z ∈ fixedSubgroup (action π.A (d.arithmetic (π.model c) j))
+    · let w : fixedSubgroup (action π.A (d.arithmetic (π.model c) j)) := ⟨z, hx⟩
+      have hw : w.val = (v i).val (d.projected (π.model c) j) := hz.symm
+      have key := hσb i w
+      obtain ⟨l, g, hg, halg, hht⟩ := key hw
+      exact bound z hx l g hg halg hht
+    · rw [root_of_notMem q M z hx]
+      positivity
 
 theorem heights (ci : ClassicalInputs) : d.Heights :=
   d.heights_of_each fun π => d.height_at_of_weights ci.logarithm.integral π

@@ -310,4 +310,5 @@ import SectionConjecture.Ported.WeilCurves.Hurwitz.Tame
 import SectionConjecture.Ported.WeilCurves.LinearAlgebra.RelRank
 import SectionConjecture.Standard.CurveModel
 import SectionConjecture.Standard.MordellWeil
+import SectionConjecture.Standard.NeronTate
 import SectionConjecture.Statement
