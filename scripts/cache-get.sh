@@ -72,10 +72,12 @@ fetch_base() {
 }
 # Fetch from the extra cache what this checkout imports and lacks. Sets `missing`.
 fetch_extra() {
-  local parts stem
+  local parts=() part stem
   missing="$(python3 "$root/scripts/extra-cache.py" missing)"
   if [ -n "$missing" ] && fetch "deps-extra-$key" extra-index.json; then
-    mapfile -t parts < <(python3 "$root/scripts/extra-cache.py" assets "$tmp/extra-index.json")
+    # Not mapfile: the bash of macOS is too old for it.
+    while IFS= read -r part; do parts+=("$part"); done \
+      < <(python3 "$root/scripts/extra-cache.py" assets "$tmp/extra-index.json")
     if [ "${#parts[@]}" -gt 0 ]; then
       echo ">> fetching ${#parts[@]} archives with further modules"
       fetch "deps-extra-$key" "${parts[@]}" || return 1

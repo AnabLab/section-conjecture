@@ -432,7 +432,7 @@ class ExtraCache(unittest.TestCase):
                     mock.patch.object(extra, "closure", lambda: {"OAI.A": True}):
                 self.assertEqual(extra.files(), kept)
             archive = os.path.join(tmp, "a.tar.zst")
-            subprocess.run(["tar", "-I", "zstd", "-cf", archive, "-C", tmp, ".lake"], check=True)
+            subprocess.run(["tar", "--zstd", "-cf", archive, "-C", tmp, ".lake"], check=True)
             self.assertEqual(sorted(extra.listing(archive)), kept)
 
     def test_groups(self):
@@ -482,7 +482,7 @@ class ProjectCache(unittest.TestCase):
             write("theirs", "main")
             write(".lake/build", "mine")
             archive, build = os.path.join(tmp, "a.tar.zst"), os.path.join(tmp, ".lake", "build")
-            subprocess.run(["tar", "-I", "zstd", "-cf", archive, "-C", os.path.join(tmp, "theirs"), "."], check=True)
+            subprocess.run(["tar", "--zstd", "-cf", archive, "-C", os.path.join(tmp, "theirs"), "."], check=True)
             with mock.patch.object(project_cache, "BUILD", build), \
                     mock.patch.object(project_cache, "STAMP", os.path.join(tmp, ".lake", "stamp")):
                 self.assertEqual(project_cache.install(archive, {"P.B"}), 1)

@@ -92,7 +92,7 @@ def install(archive, skip):
     which Lake trusts the others, comes last."""
     os.makedirs(BUILD, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=os.path.dirname(BUILD)) as tmp:
-        subprocess.run(["tar", "-I", "zstd", "-xf", archive, "-C", tmp], check=True)
+        subprocess.run(["tar", "--zstd", "-xf", archive, "-C", tmp], check=True)
         files = [os.path.relpath(os.path.join(d, n), tmp) for d, _, names in os.walk(tmp) for n in names]
         files = [f for f in files if module_of(f) not in skip]
         for f in sorted(files, key=lambda f: (f.endswith(".trace"), f)):
