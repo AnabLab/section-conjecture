@@ -344,6 +344,229 @@ abbrev GaloisSection.FixedSheet (t : GaloisSection K F) (B : Subgroup (GK K F))
     (H : Subgroup (Pi1 K F)) :=
   {a : Pi1 K F // a ∈ (pi1Res K F).ker ∧ ∀ g ∈ B, a * t.toHom g * a⁻¹ ∈ H}
 
+/-- The geometric factor of an element lies in `U` exactly when the element is in the
+pointed subgroup. -/
+private theorem GaloisSection.mem_pointedSubgroup_iff (s : GaloisSection K F)
+    (U : OpenNormalSubgroup (Pi1 K F)) (x : Pi1 K F) :
+    x ∈ s.pointedSubgroup U ↔ x * (s.toHom (pi1Res K F x))⁻¹ ∈ U := by
+  constructor
+  · intro hx
+    change x ∈ (pi1Res K F).ker ⊓ U.toSubgroup ⊔ s.toHom.toMonoidHom.range at hx
+    obtain ⟨d, hd, _, ⟨g, rfl⟩, rfl⟩ := Subgroup.mem_sup_of_normal_left.mp hx
+    change d * s.toHom g * (s.toHom (pi1Res K F (d * s.toHom g)))⁻¹ ∈ U
+    rw [map_mul, MonoidHom.mem_ker.mp hd.1, s.pi1Res_apply, one_mul, mul_inv_cancel_right]
+    exact hd.2
+  · intro hx
+    have hd : x * (s.toHom (pi1Res K F x))⁻¹ ∈ (pi1Res K F).ker ⊓ U.toSubgroup := by
+      refine ⟨?_, hx⟩
+      change x * (s.toHom (pi1Res K F x))⁻¹ ∈ (pi1Res K F).ker
+      rw [MonoidHom.mem_ker, map_mul, map_inv, s.pi1Res_apply, mul_inv_cancel]
+    have h : x * (s.toHom (pi1Res K F x))⁻¹ * s.toHom (pi1Res K F x) ∈ s.pointedSubgroup U :=
+      mul_mem (le_sup_left (b := s.toHom.toMonoidHom.range) hd)
+        (le_sup_right (a := (pi1Res K F).ker ⊓ U.toSubgroup) ⟨pi1Res K F x, rfl⟩)
+    rwa [inv_mul_cancel_right] at h
+
+/-- The pointed subgroup is open by the continuous projection onto the geometric factor. -/
+private theorem GaloisSection.isOpen_pointedSubgroup (s : GaloisSection K F)
+    (U : OpenNormalSubgroup (Pi1 K F)) : IsOpen (s.pointedSubgroup U : Set (Pi1 K F)) := by
+  have hres : Continuous (pi1Res K F) :=
+    (QuotientGroup.isQuotientMap_mk (inertiaKernel K F)).continuous_iff.mpr (continuous_res K F)
+  have hgeom : Continuous (fun x : Pi1 K F ↦ x * (s.toHom (pi1Res K F x))⁻¹) :=
+    continuous_id.mul (s.toHom.continuous.comp hres).inv
+  convert U.toOpenSubgroup.isOpen.preimage hgeom using 1
+  ext x
+  exact s.mem_pointedSubgroup_iff U x
+
+/-- On the decomposition group above a rational place, the class of an automorphism in
+`π₁` is determined by its restriction to the constants. -/
+private theorem pointSection_eq_of_mem_decomposition {P : Place K F}
+    (hP : P.IsRational) {W : ValuationSubring (Ω F)} (hW : LiesOver K F W P)
+    {t : GaloisSection K F}
+    (ht : ∀ g, ∃ τ ∈ decompositionSubgroup F W, (τ : Pi1 K F) = t.toHom g)
+    {σ : Gal(Ω F / F)} (hσ : σ ∈ decompositionSubgroup F W) :
+    (σ : Pi1 K F) = t.toHom (res K F σ) := by
+  obtain ⟨τ, hτ, he⟩ := ht (res K F σ)
+  have hr := t.isSection _ τ he
+  rw [← he]
+  exact QuotientGroup.eq.mpr (mem_inertiaKernel_of_res_eq_one hP hW
+    (mul_mem (inv_mem hσ) hτ) (by rw [map_mul, map_inv, hr, inv_mul_cancel]))
+
+/-- If an automorphism moves one translate of the chosen prolongation to another, moving
+the translates back gives the original point section evaluated at its constants action. -/
+private theorem pointSection_translate {P : Place K F} (hP : P.IsRational)
+    {W : ValuationSubring (Ω F)} (hW : LiesOver K F W P) {t : GaloisSection K F}
+    (ht : ∀ g, ∃ τ ∈ decompositionSubgroup F W, (τ : Pi1 K F) = t.toHom g)
+    {ρ₁ ρ₂ σ : Gal(Ω F / F)} (hρ₁ : res K F ρ₁ = 1) (hρ₂ : res K F ρ₂ = 1)
+    (hσ : σ • (ρ₁ • W) = ρ₂ • W) :
+    (ρ₂ : Pi1 K F)⁻¹ * (σ : Pi1 K F) * (ρ₁ : Pi1 K F) = t.toHom (res K F σ) := by
+  have hstab : ρ₂⁻¹ * σ * ρ₁ ∈ decompositionSubgroup F W := by
+    apply MulAction.mem_stabilizer_iff.mpr
+    rw [mul_smul, mul_smul, hσ, inv_smul_smul]
+  have hr : res K F (ρ₂⁻¹ * σ * ρ₁) = res K F σ := by
+    rw [map_mul, map_mul, map_inv, hρ₂, hρ₁, inv_one, one_mul, mul_one]
+  simpa only [QuotientGroup.mk_mul, QuotientGroup.mk_inv, hr] using
+    pointSection_eq_of_mem_decomposition hP hW ht hstab
+
+/-- A continuous splitting over the local constants lifts through the injective
+fundamental group comparison as soon as its image lies in the comparison subgroup. -/
+private theorem LocalCurve.exists_section_lift {B : Subgroup (GK K F)}
+    {D : Subgroup (Pi1 K F)} (M : LocalCurve B D) (hγ : Function.Injective M.γ)
+    (f : GK M.k M.L →ₜ* Pi1 K F) (hf : ∀ g, f g ∈ M.ι.toMonoidHom.range)
+    (hr : ∀ g, pi1Res K F (f g) = M.γ g) :
+    ∃ u : GaloisSection M.k M.L, ∀ g, M.ι (u.toHom g) = f g := by
+  have : CharZero M.k := charZero_of_injective_algebraMap (algebraMap ℚ_[M.p] M.k).injective
+  have : CharZero M.L := charZero_of_injective_algebraMap (algebraMap M.k M.L).injective
+  have : IsClosed (inertiaKernel K F : Set Gal(Ω F / F)) :=
+    Subgroup.isClosed_topologicalClosure _
+  let e := MonoidHom.ofInjective (f := M.ι.toMonoidHom) M.injective
+  let u := e.symm.toMonoidHom.comp (f.toMonoidHom.codRestrict _ hf)
+  have hu (g : GK M.k M.L) : M.ι (u g) = f g :=
+    MonoidHom.apply_ofInjective_symm M.injective ⟨f g, hf g⟩
+  have huc : Continuous u := by
+    apply (M.ι.continuous.isClosedEmbedding M.injective).isInducing.continuous_iff.mpr
+    change Continuous (M.ι ∘ u)
+    rw [show (M.ι ∘ u) = f from funext hu]
+    exact f.continuous
+  refine ⟨⟨⟨u, huc⟩, ?_⟩, hu⟩
+  intro g σ hσ
+  apply hγ
+  change M.γ (pi1Res M.k M.L (σ : Pi1 M.k M.L)) = M.γ g
+  rw [← M.commutes, hσ]
+  exact (congrArg (pi1Res K F) (hu g)).trans (hr g)
+
+/-- If the comparison identifies the local decomposition image with the given splitting,
+the lifted splitting is a point section of the rational place. -/
+private theorem LocalCurve.exists_pointSection_lift {B : Subgroup (GK K F)}
+    {D : Subgroup (Pi1 K F)} (M : LocalCurve B D) (hγ : Function.Injective M.γ)
+    (f : GK M.k M.L →ₜ* Pi1 K F) (hf : ∀ g, f g ∈ M.ι.toMonoidHom.range)
+    (hr : ∀ g, pi1Res K F (f g) = M.γ g) {R : Place M.k M.L} (hR : R.IsRational)
+    {Z : ValuationSubring (Ω M.L)} (hZ : LiesOver M.k M.L Z R)
+    (hcomp : ∀ σ ∈ decompositionSubgroup M.L Z, M.ι (σ : Pi1 M.k M.L) = f (res M.k M.L σ)) :
+    ∃ u : GaloisSection M.k M.L, IsPointSection M.k M.L R u ∧
+      ∀ g, M.ι (u.toHom g) = f g := by
+  have : CharZero M.k := charZero_of_injective_algebraMap (algebraMap ℚ_[M.p] M.k).injective
+  obtain ⟨u, hu⟩ := M.exists_section_lift hγ f hf hr
+  refine ⟨u, ⟨Z, hZ, fun g ↦ ?_⟩, hu⟩
+  obtain ⟨σ, hσ, hσres⟩ :=
+    exists_mem_decompositionSubgroup_res_eq_of_charZero (K := M.k) (F := M.L) hR hZ g
+  exact ⟨σ, hσ, M.injective ((hcomp σ hσ).trans ((congrArg f hσres).trans (hu g).symm))⟩
+
+/-- Inside the chosen local algebraic closure, the local function field is the compositum of
+the local constants and the function field of the cover with group `H`. The chosen embedding
+also sends the global constants into the local constants. -/
+def LocalCurve.IsPointedBaseChange {B : Subgroup (GK K F)} {D : Subgroup (Pi1 K F)}
+    (M : LocalCurve B D) (H : Subgroup (Pi1 K F)) (e : Ω F →+* Ω M.L) : Prop :=
+  let E := IntermediateField.fixedField (H.comap (QuotientGroup.mk' (inertiaKernel K F)))
+  (∃ i : K →+* M.k, (algebraMap M.k (Ω M.L)).comp i = e.comp (algebraMap K (Ω F))) ∧
+    (algebraMap M.L (Ω M.L)).fieldRange =
+      (algebraMap M.k (Ω M.L)).fieldRange ⊔ E.toSubfield.map e
+
+/-- The embedding for a pointed base change sends algebraic constants to algebraic constants. -/
+theorem LocalCurve.IsPointedBaseChange.map_mem_kbar {B : Subgroup (GK K F)}
+    {D : Subgroup (Pi1 K F)} {M : LocalCurve B D} {H : Subgroup (Pi1 K F)}
+    {e : Ω F →+* Ω M.L} (h : M.IsPointedBaseChange H e) {x : Ω F} (hx : x ∈ Kbar K F) :
+    e x ∈ Kbar M.k M.L := by
+  obtain ⟨i, hi⟩ := h.1
+  exact mem_algebraicClosure_iff.mpr
+    ((mem_algebraicClosure_iff.mp hx).ringHom_of_comp_eq i e i.injective hi)
+
+/-- Compatibility of arithmetic fundamental groups and of algebraic-closure automorphisms
+implies that restriction of automorphisms on the constants is given by the local Galois map. -/
+private theorem LocalCurve.res_restrict_eq {B : Subgroup (GK K F)}
+    {D : Subgroup (Pi1 K F)} (M : LocalCurve B D)
+    (j : Gal(Ω M.L / M.L) →* Gal(Ω F / F))
+    (hj : ∀ σ, (j σ : Pi1 K F) = M.ι (σ : Pi1 M.k M.L)) (σ : Gal(Ω M.L / M.L)) :
+    res K F (j σ) = M.γ (res M.k M.L σ) := by
+  change pi1Res K F (j σ : Pi1 K F) = M.γ (pi1Res M.k M.L (σ : Pi1 M.k M.L))
+  rw [hj, M.commutes]
+
+/-- **Geometric comparison for the pointed cover**, draft Corollary 9.4 (`cor:full`),
+second paragraph, and Lemma 9.3 (`lem:fibre`). Realize the open subgroup `H`, which
+surjects onto the constants, by a geometrically connected finite étale cover, and base change to
+the finite extension of the completion with Galois subgroup `B = D_V ∩ G'`.
+Hurwitz gives the genus bound and invariance of the geometric fundamental group identifies
+the local arithmetic group with the part of `H` over `B`. Choose the comparison maps by
+restricting automorphisms along an embedding of the global algebraic closure into the local
+one. This needs further decomposition. -/
+theorem exists_local_cover_comparison [NumberField K] (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F) (H : OpenSubgroup (Pi1 K F))
+    (hH : H.toSubgroup.map (pi1Res K F) = ⊤)
+    {V : ValuationSubring (Kbar K F)} (hV : Odd (ringChar (IsLocalRing.ResidueField V)))
+    (G' : OpenSubgroup (GK K F)) :
+    let B := decompositionSubgroup K V ⊓ G'.toSubgroup
+    ∃ M : LocalCurve B ((pi1Res K F).ker ⊓ H.toSubgroup),
+      Function.Injective M.γ ∧ Continuous M.γ ∧
+      M.ι.toMonoidHom.range = H.toSubgroup ⊓ B.comap (pi1Res K F) ∧
+      ∃ (e : Ω F →+* Ω M.L) (j : Gal(Ω M.L / M.L) →* Gal(Ω F / F)),
+        M.IsPointedBaseChange H.toSubgroup e ∧
+        (∀ σ x, e (j σ x) = σ (e x)) ∧
+        ∀ σ, (j σ : Pi1 K F) = M.ι (σ : Pi1 M.k M.L) := by
+  sorry
+
+/-- **Descent of the geometric lift**, draft Lemma 9.3 (`lem:fibre`) and Corollary 9.4
+(`cor:full`), second paragraph. Restrict `W` to the compositum of the function field of
+the cover and the algebraic global constants. For each local automorphism `σ`, the lift
+`τ` fixes the cover field and agrees with `j σ` on the algebraic constants. Thus they
+act alike on this compositum, and `j σ` preserves the restricted valuation. The corresponding
+geometric point after base change descends to a rational place of the local cover, with
+a prolongation restricting to `W`. This needs further decomposition. -/
+theorem exists_rational_place_of_invariant_prolongation [NumberField K]
+    (hF : IsCurveFunctionField K F) {B : Subgroup (GK K F)} {D : Subgroup (Pi1 K F)}
+    (H : OpenSubgroup (Pi1 K F)) (M : LocalCurve B D)
+    (e : Ω F →+* Ω M.L) (j : Gal(Ω M.L / M.L) →* Gal(Ω F / F))
+    (he : ∀ σ x, e (j σ x) = σ (e x))
+    (hbase : M.IsPointedBaseChange H.toSubgroup e)
+    (hjH : ∀ σ, (j σ : Pi1 K F) ∈ H)
+    {P : Place K F} (hP : P.IsRational) {W : ValuationSubring (Ω F)} (hW : LiesOver K F W P)
+    (hfix : ∀ σ, ∃ τ : Gal(Ω F / F),
+      (τ : Pi1 K F) ∈ H ∧ res K F τ = res K F (j σ) ∧ τ • W = W) :
+    ∃ (R : Place M.k M.L) (Z : ValuationSubring (Ω M.L)),
+      R.IsRational ∧ LiesOver M.k M.L Z R ∧ Z.comap e = W := by
+  sorry
+
+/-- Conjugate the decomposition lifts by a representative of a fixed sheet to see that
+the translated prolongation has the invariance required for descent. -/
+private theorem exists_rational_place_of_fixed_sheet [NumberField K]
+    (hF : IsCurveFunctionField K F) {B : Subgroup (GK K F)} {D : Subgroup (Pi1 K F)}
+    (H : OpenSubgroup (Pi1 K F)) (M : LocalCurve B D)
+    (e : Ω F →+* Ω M.L) (j : Gal(Ω M.L / M.L) →* Gal(Ω F / F))
+    (he : ∀ σ x, e (j σ x) = σ (e x))
+    (hj : ∀ σ, (j σ : Pi1 K F) = M.ι (σ : Pi1 M.k M.L))
+    (hbase : M.IsPointedBaseChange H.toSubgroup e)
+    (hι : M.ι.toMonoidHom.range ≤ H.toSubgroup)
+    {P : Place K F} (hP : P.IsRational) {W : ValuationSubring (Ω F)} (hW : LiesOver K F W P)
+    {a : Pi1 K F} (ha : a ∈ (pi1Res K F).ker)
+    (hfix : ∀ τ ∈ decompositionSubgroup F W, res K F τ ∈ B →
+      a * (τ : Pi1 K F) * a⁻¹ ∈ H) :
+    ∃ (ρ : Gal(Ω F / F)) (R : Place M.k M.L) (Z : ValuationSubring (Ω M.L)),
+      (ρ : Pi1 K F) = a ∧ R.IsRational ∧ LiesOver M.k M.L Z R ∧ Z.comap e = ρ • W := by
+  obtain ⟨ρ, hρ⟩ := QuotientGroup.mk_surjective a
+  have hρres : res K F ρ = 1 := by
+    change pi1Res K F (ρ : Pi1 K F) = 1
+    rwa [hρ]
+  have hWρ : LiesOver K F (ρ • W) P := by
+    intro x
+    rw [mem_pointwise_smul_iff_inv_smul_mem, AlgEquiv.smul_def, AlgEquiv.commutes]
+    exact hW x
+  have hjH (σ : Gal(Ω M.L / M.L)) : (j σ : Pi1 K F) ∈ H :=
+    hι ⟨σ, (hj σ).symm⟩
+  have hfixρ (σ : Gal(Ω M.L / M.L)) : ∃ τ : Gal(Ω F / F),
+      (τ : Pi1 K F) ∈ H ∧ res K F τ = res K F (j σ) ∧ τ • (ρ • W) = ρ • W := by
+    have hσB : res K F (j σ) ∈ B := by
+      rw [M.res_restrict_eq j hj]
+      exact M.range_γ.le ⟨_, rfl⟩
+    obtain ⟨τ, hτ, hτres⟩ := exists_mem_decompositionSubgroup_res_eq hP hW (res K F (j σ))
+    refine ⟨ρ * τ * ρ⁻¹, ?_, ?_, ?_⟩
+    · rw [QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv, hρ]
+      apply hfix τ hτ
+      rwa [hτres]
+    · rw [map_mul, map_mul, map_inv, hρres, hτres, one_mul, inv_one, mul_one]
+    · rw [mul_smul, mul_smul, inv_smul_smul, MulAction.mem_stabilizer_iff.mp hτ]
+  obtain ⟨R, Z, hR, hZ, heZ⟩ :=
+    exists_rational_place_of_invariant_prolongation hF H M e j he hbase hjH hP hWρ hfixρ
+  exact ⟨ρ, R, Z, hρ, hR, hZ, heZ⟩
+
+set_option maxHeartbeats 400000 in
 /-- **Local comparison for the pointed cover** in draft Lemma 9.3 (`lem:fibre`) and
 Cor 9.4 (`cor:full`), second paragraph. Base change the cover for `H = s.pointedSubgroup U`
 to the finite extension of `K_v` corresponding to `D_V ∩ G'`. The cover is geometrically
@@ -363,7 +586,106 @@ theorem exists_local_cover [NumberField K] (hF : IsCurveFunctionField K F) (hg :
         (∀ a b, R a = R b → b.val * a.val⁻¹ ∈ s.pointedSubgroup U) ∧
         ∀ a, (R a).IsRational ∧ ∃ u : GaloisSection M.k M.L, IsPointSection M.k M.L (R a) u ∧
           ∀ g, M.ι (u.toHom g) = a.val * t.toHom (M.γ g) * a.val⁻¹ := by
-  sorry
+  classical
+  obtain ⟨W, hW, htW⟩ := ht
+  let B := decompositionSubgroup K V ⊓ G'.toSubgroup
+  let H := s.pointedSubgroup U
+  have hsH (g : GK K F) : s.toHom g ∈ H :=
+    le_sup_right (a := (pi1Res K F).ker ⊓ U.toSubgroup) ⟨g, rfl⟩
+  let Hopen : OpenSubgroup (Pi1 K F) := ⟨H, s.isOpen_pointedSubgroup U⟩
+  have hHsurj : Hopen.toSubgroup.map (pi1Res K F) = ⊤ := by
+    apply top_unique
+    intro g _
+    exact ⟨s.toHom g, hsH g, s.pi1Res_apply g⟩
+  have hD : (pi1Res K F).ker ⊓ Hopen.toSubgroup = (pi1Res K F).ker ⊓ U.toSubgroup := by
+    ext x
+    constructor
+    · rintro ⟨hx, hxH⟩
+      refine ⟨hx, ?_⟩
+      have h := (s.mem_pointedSubgroup_iff U x).mp hxH
+      rwa [MonoidHom.mem_ker.mp hx, map_one, inv_one, mul_one] at h
+    · intro hx
+      exact ⟨hx.1, le_sup_left (b := s.toHom.toMonoidHom.range) hx⟩
+  have hcomparison := exists_local_cover_comparison hF hg Hopen hHsurj hV G'
+  dsimp only at hcomparison
+  rw [hD] at hcomparison
+  obtain ⟨M, hγ, hγc, hι, e, j, hbase, he, hj⟩ := hcomparison
+  let γ : GK M.k M.L →ₜ* GK K F := ⟨M.γ, hγc⟩
+  have hγB (g : GK M.k M.L) : M.γ g ∈ B := M.range_γ.le ⟨g, rfl⟩
+  refine ⟨M, M.exists_section_lift hγ (s.toHom.comp γ) (fun g ↦ ?_)
+    (fun g ↦ s.pi1Res_apply (M.γ g)), ?_⟩
+  · rw [hι]
+    refine ⟨hsH _, ?_⟩
+    change pi1Res K F (s.toHom (M.γ g)) ∈ B
+    rw [s.pi1Res_apply]
+    exact hγB g
+  have hιH : M.ι.toMonoidHom.range ≤ Hopen.toSubgroup := hι.le.trans inf_le_left
+  have hplaces (a : t.FixedSheet B H) :=
+    exists_rational_place_of_fixed_sheet hF Hopen M e j he hj hbase hιH hP hW a.2.1
+      fun τ hτ hτB ↦ by
+        rw [pointSection_eq_of_mem_decomposition hP hW htW hτ]
+        exact a.2.2 _ hτB
+  choose ρ R Z hρ hR hZW hZ using hplaces
+  have hρres (a : t.FixedSheet B H) : res K F (ρ a) = 1 := by
+    change pi1Res K F (ρ a : Pi1 K F) = 1
+    rw [hρ a]
+    exact a.2.1
+  have hcomap (σ : Gal(Ω M.L / M.L)) (Q : ValuationSubring (Ω M.L)) :
+      (σ • Q).comap e = j σ • Q.comap e := by
+    ext x
+    simp only [ValuationSubring.mem_comap, mem_pointwise_smul_iff_inv_smul_mem,
+      AlgEquiv.smul_def, ← he, map_inv]
+  have htranslate (a b : t.FixedSheet B H) (σ : Gal(Ω M.L / M.L))
+      (hσ : σ • Z a = Z b) :
+      b.val⁻¹ * (j σ : Pi1 K F) * a.val = t.toHom (M.γ (res M.k M.L σ)) := by
+    have hσW : j σ • (ρ a • W) = ρ b • W := calc
+      _ = j σ • (Z a).comap e := congrArg (fun Q ↦ j σ • Q) (hZ a).symm
+      _ = (σ • Z a).comap e := (hcomap σ (Z a)).symm
+      _ = (Z b).comap e := congrArg (fun Q : ValuationSubring (Ω M.L) ↦ Q.comap e) hσ
+      _ = _ := hZ b
+    have h := pointSection_translate hP hW htW (hρres a) (hρres b) hσW
+    calc
+      _ = (ρ b : Pi1 K F)⁻¹ * (j σ : Pi1 K F) * (ρ a : Pi1 K F) :=
+        congrArg₂ (fun x y : Pi1 K F ↦ x⁻¹ * (j σ : Pi1 K F) * y) (hρ b).symm (hρ a).symm
+      _ = _ := h.trans (congrArg t.toHom (M.res_restrict_eq j hj σ))
+  have : CharZero M.k := charZero_of_injective_algebraMap (algebraMap ℚ_[M.p] M.k).injective
+  refine ⟨R, ?_, ?_⟩
+  · intro a b hab
+    have hZW' : LiesOver M.k M.L (Z b) (R a) := by
+      rw [hab]
+      exact hZW b
+    obtain ⟨σ, hσ⟩ := exists_smul_eq_of_liesOver_of_charZero (hZW a) hZW'
+    have hs := htranslate a b σ hσ
+    have hσH : (j σ : Pi1 K F) ∈ H := hιH ⟨σ, (hj σ).symm⟩
+    have haH := a.2.2 _ (hγB (res M.k M.L σ))
+    rw [← hs] at haH
+    have hd := mul_mem haH (inv_mem hσH)
+    have heq : a.val * (b.val⁻¹ * (j σ : Pi1 K F) * a.val) * a.val⁻¹ *
+        (j σ : Pi1 K F)⁻¹ = a.val * b.val⁻¹ := by group
+    rw [heq] at hd
+    simpa only [mul_inv_rev, inv_inv] using inv_mem hd
+  · intro a
+    let f : GK M.k M.L →ₜ* Pi1 K F :=
+      { toMonoidHom := (MulAut.conj a.val).toMonoidHom.comp (t.toHom.comp γ).toMonoidHom
+        continuous_toFun :=
+          (continuous_const.mul (t.toHom.comp γ).continuous).mul continuous_const }
+    have hres (g : GK M.k M.L) : pi1Res K F (f g) = M.γ g := by
+      change pi1Res K F (a.val * t.toHom (M.γ g) * a.val⁻¹) = M.γ g
+      rw [map_mul, map_mul, map_inv, MonoidHom.mem_ker.mp a.2.1, t.pi1Res_apply,
+        one_mul, inv_one, mul_one]
+    have hf (g : GK M.k M.L) : f g ∈ M.ι.toMonoidHom.range := by
+      rw [hι]
+      refine ⟨a.2.2 _ (hγB g), ?_⟩
+      change pi1Res K F (f g) ∈ B
+      rw [hres]
+      exact hγB g
+    refine ⟨hR a, M.exists_pointSection_lift hγ f hf hres (hR a) (hZW a) ?_⟩
+    intro σ hσ
+    have hs := htranslate a a σ (MulAction.mem_stabilizer_iff.mp hσ)
+    calc
+      _ = (j σ : Pi1 K F) := (hj σ).symm
+      _ = a.val * (a.val⁻¹ * (j σ : Pi1 K F) * a.val) * a.val⁻¹ := by group
+      _ = _ := congrArg (fun x : Pi1 K F ↦ a.val * x * a.val⁻¹) hs
 
 namespace LocalCurve
 
