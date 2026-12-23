@@ -39,12 +39,14 @@ fetch() {
 # unpack STEM: the archive whose parts are $tmp/STEM00, $tmp/STEM01, ...
 unpack() { cat "$tmp/$1"* | zstd -q -d | tar -xf - -C "$root"; rm "$tmp/$1"*; }
 
-# Five files of TauCeti need small changes to compile with our Mathlib.
+# Some files of TauCeti need small changes to compile with our Mathlib. File by
+# file, because an older version of the patch may be applied already.
 tauceti="$root/.lake/packages/TauCeti" patch="$root/scripts/TauCeti-compat.patch"
-if ! git -C "$tauceti" apply --check --reverse "$patch" 2>/dev/null; then
-  git -C "$tauceti" apply "$patch" && echo ">> applied ${patch##*/}" \
-    || echo ">> ${patch##*/} doesn't apply; .lake/packages/TauCeti has other changes" >&2
-fi
+for f in $(sed -n 's#^+++ b/##p' "$patch"); do
+  git -C "$tauceti" apply --check --reverse --include="$f" "$patch" 2>/dev/null \
+    || git -C "$tauceti" apply --include="$f" "$patch" \
+    || echo ">> ${patch##*/} doesn't apply to $f, which has other changes" >&2
+done
 
 # The dependency cache is large: don't fetch it again while it has nothing new.
 base="deps-$key.tar.zst.part" stamp="$root/.lake/deps-cache-key"
