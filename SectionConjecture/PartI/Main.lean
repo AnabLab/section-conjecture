@@ -1040,9 +1040,12 @@ theorem mem_inertiaKernel_of_geometric_restriction [CharZero K]
     (h : ∀ x, e (τ x) = σ (e x)) : σ ∈ inertiaKernel k L := by
   sorry
 
+set_option maxHeartbeats 400000 in
 /-- Assemble the comparison of the pointed cover in draft Corollary 9.4 (`cor:full`)
-for a chosen extension of the constants whose absolute Galois group maps onto `B`. -/
-private theorem exists_local_cover_over [NumberField K] (hF : IsCurveFunctionField K F)
+for a chosen extension of the constants whose absolute Galois group maps onto `B`.
+Besides the comparison of fundamental groups, record the identification of the
+algebraic constants of the local curve with `A`, and the induced map of Galois groups. -/
+theorem exists_local_cover_over_constants [NumberField K] (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (H : OpenSubgroup (Pi1 K F))
     (hH : H.toSubgroup.map (pi1Res K F) = ⊤) (B : Subgroup (GK K F))
     (p : ℕ) [Fact p.Prime] (k A : Type) [Field k] [Algebra ℚ_[p] k]
@@ -1056,7 +1059,12 @@ private theorem exists_local_cover_over [NumberField K] (hF : IsCurveFunctionFie
       ∃ (e : Ω F →+* Ω M.L) (j : Gal(Ω M.L / M.L) →* Gal(Ω F / F)),
         M.IsPointedBaseChange H.toSubgroup e ∧
         (∀ σ x, e (j σ x) = σ (e x)) ∧
-        ∀ σ, (j σ : Pi1 K F) = M.ι (σ : Pi1 M.k M.L) := by
+        (∀ σ, (j σ : Pi1 K F) = M.ι (σ : Pi1 M.k M.L)) ∧
+        Function.Surjective (pi1Res M.k M.L) ∧
+        ∃ (ψ : Kbar K F →+* Kbar M.k M.L) (u : Kbar M.k M.L →+* A)
+          (ρ : Gal(A / k) →* GK M.k M.L),
+          (∀ x : Kbar K F, e x = (ψ x : Ω M.L)) ∧ (∀ x, u (ψ x) = t x) ∧
+          (∀ σ, M.γ (ρ σ) = γ σ) ∧ ∀ σ x, u (ρ σ x) = σ (u x) := by
   have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
   let E := IntermediateField.fixedField (H.toSubgroup.comap (QuotientGroup.mk' (inertiaKernel K F)))
   have : FiniteDimensional F E := finiteDimensional_fixedField_open_preimage H
@@ -1111,7 +1119,50 @@ private theorem exists_local_cover_over [NumberField K] (hF : IsCurveFunctionFie
       injective := hι
       map_ker := hmap
       commutes := hcomm }
-  exact ⟨M, hδi, hδc, hrange, e, j, ⟨⟨i, hi'⟩, hbase⟩, hj, hcomp⟩
+  have hδγ (τ : GK k L) : δ τ = γ (w.symm.autCongr τ) := by
+    obtain ⟨σ, rfl⟩ := surjective_res_of_curve hL τ
+    rw [← hδ]
+    refine AlgEquiv.ext fun x ↦ t.injective ?_
+    rw [hγ]
+    apply w.injective
+    refine Subtype.ext ?_
+    calc
+      (w (t (res K F (j σ) x)) : Ω L) = e (j σ (x : Ω F)) := by
+        rw [← hw, res_apply_coe]
+      _ = σ (e x) := hj _ _
+      _ = (w (w.symm.autCongr (res k L σ) (t x)) : Ω L) := by
+        rw [hw, AlgEquiv.autCongr_apply, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
+          AlgEquiv.symm_symm, AlgEquiv.apply_symm_apply, res_apply_coe]
+  refine ⟨M, hδi, hδc, hrange, e, j, ⟨⟨i, hi'⟩, hbase⟩, hj, hcomp, fun g ↦ ?_,
+    w.toRingHom.comp t, w.symm.toRingHom, w.autCongr, fun x ↦ hw x,
+    fun x ↦ w.symm_apply_apply (t x), fun σ ↦ ?_, fun σ x ↦ ?_⟩
+  · obtain ⟨σ, rfl⟩ := surjective_res_of_curve hL g
+    exact ⟨(σ : Pi1 k L), rfl⟩
+  · show δ (w.autCongr σ) = γ σ
+    rw [hδγ, ← AlgEquiv.autCongr_symm, MulEquiv.symm_apply_apply]
+  · exact w.symm_apply_apply (σ (w.symm x))
+
+
+/-- Assemble the comparison of the pointed cover in draft Corollary 9.4 (`cor:full`)
+for a chosen extension of the constants whose absolute Galois group maps onto `B`. -/
+private theorem exists_local_cover_over [NumberField K] (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F) (H : OpenSubgroup (Pi1 K F))
+    (hH : H.toSubgroup.map (pi1Res K F) = ⊤) (B : Subgroup (GK K F))
+    (p : ℕ) [Fact p.Prime] (k A : Type) [Field k] [Algebra ℚ_[p] k]
+    [FiniteDimensional ℚ_[p] k] [Field A] [Algebra k A] [IsAlgClosure k A]
+    (i : K →+* k) (t : Kbar K F →+* A) (γ : Gal(A / k) →* GK K F)
+    (hi : (algebraMap k A).comp i = t.comp (algebraMap K (Kbar K F)))
+    (hγi : Function.Injective γ) (hγr : γ.range = B) (hγ : ∀ σ x, t (γ σ x) = σ (t x)) :
+    ∃ M : LocalCurve B ((pi1Res K F).ker ⊓ H.toSubgroup),
+      Function.Injective M.γ ∧ Continuous M.γ ∧
+      M.ι.toMonoidHom.range = H.toSubgroup ⊓ B.comap (pi1Res K F) ∧
+      ∃ (e : Ω F →+* Ω M.L) (j : Gal(Ω M.L / M.L) →* Gal(Ω F / F)),
+        M.IsPointedBaseChange H.toSubgroup e ∧
+        (∀ σ x, e (j σ x) = σ (e x)) ∧
+        ∀ σ, (j σ : Pi1 K F) = M.ι (σ : Pi1 M.k M.L) := by
+  obtain ⟨M, h1, h2, h3, e, j, h4, h5, h6, -⟩ :=
+    exists_local_cover_over_constants hF hg H hH B p k A i t γ hi hγi hγr hγ
+  exact ⟨M, h1, h2, h3, e, j, h4, h5, h6⟩
 
 open OAI.NumberTheory.Transcendence.Arith.Local (Qpbar) in
 /-- **Geometric comparison for the pointed cover**, draft Corollary 9.4 (`cor:full`),
@@ -3076,19 +3127,145 @@ theorem PointKummer.exists_reduce_eq_toGeom [NumberField K] (J : SAV.AbVar K)
   obtain ⟨y, hy⟩ := J.descent _ hfix
   exact ⟨y, hy.symm⟩
 
+/-- The completion at a finite place is algebraic over `ℚ_p` for its residue characteristic
+`p`. The `ℚ`-completion maps continuously into it, and Mathlib's finiteness of completions
+of a number field over those of `ℚ` applies. Used to compare `G_{K_v}` with decomposition
+groups in Proposition 9.1 (`prop:pairtest`). -/
+theorem exists_padic_completion [NumberField K] (w : HeightOneSpectrum (𝓞 K)) :
+    ∃ (p : ℕ) (_ : Fact p.Prime) (ι : ℚ_[p] →+* (SAV.Place.finite w).Completion),
+      Continuous ι ∧
+      (letI := ι.toAlgebra; Algebra.IsAlgebraic ℚ_[p] (SAV.Place.finite w).Completion) := by
+  let v := w.under (𝓞 ℚ)
+  have : w.asIdeal.LiesOver v.asIdeal := ⟨rfl⟩
+  have hu := HeightOneSpectrum.uniformContinuous_algebraMap_liesOver (A := 𝓞 ℚ) ℚ K v w
+  let ι0 : v.adicCompletion ℚ →+* w.adicCompletion K :=
+    (HeightOneSpectrum.adicCompletion.equiv K w).symm.toRingHom.comp
+      ((UniformSpace.Completion.mapRingHom _ hu.continuous).comp
+        (HeightOneSpectrum.adicCompletion.equiv ℚ v).toRingHom)
+  have hι0 : Continuous ι0 :=
+    (HeightOneSpectrum.adicCompletion.continuous_ofCompletion K w).comp
+      ((UniformSpace.Completion.continuous_map).comp
+        (HeightOneSpectrum.adicCompletion.continuous_toCompletion ℚ v))
+  let : Algebra (v.adicCompletion ℚ) (w.adicCompletion K) := ι0.toAlgebra
+  have : ContinuousSMul (v.adicCompletion ℚ) (w.adicCompletion K) :=
+    continuousSMul_of_algebraMap _ _ hι0
+  have : IsScalarTower ℚ (v.adicCompletion ℚ) (w.adicCompletion K) :=
+    IsScalarTower.of_algebraMap_eq fun _ ↦ by
+      rw [← RingHom.comp_apply]
+      exact congrFun (congrArg DFunLike.coe (Subsingleton.elim _ _)) _
+  have hfin : Module.Finite (v.adicCompletion ℚ) (w.adicCompletion K) := inferInstance
+  let e := Rat.HeightOneSpectrum.adicCompletion.padicEquiv v
+  let p := (Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes)
+  have : Fact p.val.Prime := ⟨p.property⟩
+  refine ⟨p.val, inferInstance, ι0.comp e.symm.toRingHom, hι0.comp e.symm.continuous, ?_⟩
+  let : Algebra ℚ_[p.val] (v.adicCompletion ℚ) := e.symm.toRingHom.toAlgebra
+  let : Algebra ℚ_[p.val] (w.adicCompletion K) := (ι0.comp e.symm.toRingHom).toAlgebra
+  have : IsScalarTower ℚ_[p.val] (v.adicCompletion ℚ) (w.adicCompletion K) :=
+    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : Algebra.IsIntegral ℚ_[p.val] (v.adicCompletion ℚ) :=
+    Algebra.isIntegral_of_surjective e.symm.surjective
+  have : Algebra.IsAlgebraic (v.adicCompletion ℚ) (w.adicCompletion K) := inferInstance
+  exact Algebra.IsAlgebraic.trans ℚ_[p.val] (v.adicCompletion ℚ) (w.adicCompletion K)
+
+
+open OAI.NumberTheory.Transcendence.Arith.Local in
+/-- A local Galois automorphism is determined by its action on the image of the
+algebraic constants. -/
+private theorem eq_one_of_fixes_padicEmbedding' {p : ℕ} [Fact p.Prime] [NumberField K]
+    (j : Kbar K F →+* Qpbar p) (σ : GQp p) (h : ∀ x, σ (j x) = j x) : σ = 1 := by
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  have : CharZero (Kbar K F) := charZero_of_injective_algebraMap (algebraMap K _).injective
+  let i := IsAlgClosed.lift (R := ℚ) (S := OAI.NumberTheory.Transcendence.qbar)
+    (M := Kbar K F)
+  let ι := j.comp i.toRingHom
+  apply resQ_injective ι
+  rw [map_one]
+  refine AlgEquiv.ext fun x ↦ ι.injective ?_
+  change ι (resQ ι σ x) = ι x
+  rw [resQ_apply]
+  exact h (i x)
+
+open OAI.NumberTheory.Transcendence.Arith.Local (Qpbar GQp integers norm_gqp_apply) in
 /-- **Local marks at every finite place** (draft Proposition 9.1, `prop:pairtest`;
-`blueprint/PartI.md`, "Tests for a full section"). Let `v` be the finite place `w`, and let
-`V` be the prolongation of `v` to `Kbar K F` given by `(v.lift K).top` and `φ`. Base change
-the curve to the completion `K_v`. Hurwitz keeps the genus, and invariance of the geometric
-fundamental group identifies `π₁(X_{K_v})` with `π₁(X) ×_{G_K} D_V`. Embed the global
-algebraic closures into the local ones over `F` and restrict automorphisms. These comparison
-maps satisfy the hypotheses of `HasMarkedPlaces`, which then gives a marked place. No
-condition on the residue characteristic is needed, so this works also above 2. -/
+`blueprint/PartI.md`, "Tests for a full section"). Let `v` be the finite place `w` and `p`
+its residue characteristic. `K_v` is algebraic over `ℚ_p`, so its algebraic closure is
+identified with `Qpbar p`. Let `V` be the prolongation of `v` to `Kbar K F` given by
+`(v.lift K).top` and `φ`. Realize `D_V` by a finite extension `k` of `ℚ_p` and base change the
+curve to `k` (`exists_local_cover_over_constants`). The local Galois group acts on `Qpbar p`
+through `k`, since an element of `Gal(Qpbar p / ℚ_p)` is determined on the algebraic constants.
+These comparison maps satisfy the hypotheses of `HasMarkedPlaces`, which then gives a marked
+place. No condition on the residue characteristic is needed, so this works also above 2. -/
 theorem HasMarkedPlaces.nonempty_markedPlace [NumberField K] (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     (h : HasMarkedPlaces φ f) (w : HeightOneSpectrum (𝓞 K)) :
     Nonempty (MarkedPlace φ f (SAV.Place.finite w)) := by
-  sorry
+  classical
+  let v := SAV.Place.finite w
+  obtain ⟨p, _, ι, -, halg⟩ := exists_padic_completion w
+  let Kv := v.Completion
+  let Av := AlgebraicClosure Kv
+  let : Algebra ℚ_[p] Kv := ι.toAlgebra
+  have : Algebra.IsAlgebraic ℚ_[p] Kv := halg
+  have : IsAlgClosure ℚ_[p] Av := ⟨inferInstance, Algebra.IsAlgebraic.trans ℚ_[p] Kv Av⟩
+  let β : Qpbar p ≃ₐ[ℚ_[p]] Av := IsAlgClosure.equiv ℚ_[p] (Qpbar p) Av
+  let top := (v.lift K).top
+  let t : Kbar K F →+* Qpbar p :=
+    β.symm.toRingHom.comp (top.toRingHom.comp φ.symm.toRingHom)
+  let V := (integers (Qpbar p)).comap t
+  -- The local Galois group acts on `Qpbar p` through `β`.
+  let g' (g : SAV.GK v.Completion) : GQp p :=
+    AlgEquiv.autCongr β.symm (g.restrictScalars ℚ_[p])
+  have hg' (g : SAV.GK v.Completion) (x : Kbar K F) :
+      t (φ.autCongr ((v.lift K).res g) x) = g' g (t x) := by
+    change β.symm (top (φ.symm (φ ((v.lift K).res g (φ.symm x))))) =
+      β.symm (g (β (β.symm (top (φ.symm x)))))
+    rw [φ.symm_apply_apply, β.apply_symm_apply]
+    exact congrArg β.symm ((v.lift K).res_spec g _)
+  have hD (g : SAV.GK v.Completion) :
+      φ.autCongr ((v.lift K).res g) ∈ decompositionSubgroup K V := by
+    refine MulAction.mem_stabilizer_iff.mpr ?_
+    ext x
+    rw [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem]
+    change ‖t ((φ.autCongr ((v.lift K).res g))⁻¹ x)‖ ≤ 1 ↔ ‖t x‖ ≤ 1
+    rw [← map_inv, ← map_inv, hg', norm_gqp_apply]
+  obtain ⟨k, hk, i, γ, hi, hγi, hγr, hγ⟩ := exists_decomposition_realization ⊤ V p t rfl
+  rw [OpenSubgroup.toSubgroup_top, inf_top_eq] at hγr
+  have : IsAlgClosure k (Qpbar p) := ⟨inferInstance, inferInstance⟩
+  have hsurjF : Function.Surjective (pi1Res K F) := fun g ↦ by
+    obtain ⟨σ, rfl⟩ := surjective_res_of_curve hF g
+    exact ⟨(σ : Pi1 K F), rfl⟩
+  have hH : (⊤ : OpenSubgroup (Pi1 K F)).toSubgroup.map (pi1Res K F) = ⊤ := by
+    rw [OpenSubgroup.toSubgroup_top, Subgroup.map_top, MonoidHom.range_eq_top.mpr hsurjF]
+  obtain ⟨M, -, hMc, -, e, j, -, hj, hjι, hsurj, ψ, u, ρ, hψ, hu, hργ, huρ⟩ :=
+    exists_local_cover_over_constants hF hg ⊤ hH _ p k (Qpbar p) i t γ hi hγi hγr hγ
+  let M' : LocalCurve (decompositionSubgroup K V) (pi1Res K F).ker :=
+    { M with map_ker := by rw [M.map_ker, OpenSubgroup.toSubgroup_top, inf_top_eq] }
+  obtain ⟨-, -, -, -, -, hfin⟩ := h V M' hMc hsurj
+  -- Choose the local Galois elements over `k`.
+  have hs (g : SAV.GK v.Completion) :
+      ∃ s : Gal(Qpbar p / k), γ s = φ.autCongr ((v.lift K).res g) := by
+    rw [← hγr] at hD
+    exact hD g
+  choose s hs using hs
+  have hsg (g : SAV.GK v.Completion) (y : Qpbar p) : s g y = g' g y := by
+    have h1 : (g' g)⁻¹ * (s g).restrictScalars ℚ_[p] = 1 := by
+      refine eq_one_of_fixes_padicEmbedding' t _ fun x ↦ ?_
+      rw [AlgEquiv.mul_apply, AlgEquiv.aut_inv]
+      change (g' g).symm (s g (t x)) = t x
+      rw [← hγ, hs, hg', AlgEquiv.symm_apply_apply]
+    have h2 := congrArg (fun σ : GQp p ↦ σ y) (inv_mul_eq_one.mp h1)
+    exact h2.symm
+  let b : Kbar M'.k M'.L →+* AlgebraicClosure v.Completion := β.toRingHom.comp u
+  refine hfin v e j hj hjι ψ b (fun x ↦ hψ x) (fun x ↦ ?_) (fun g ↦ ρ (s g))
+    (fun g ↦ (hργ (s g)).trans (hs g)) (fun g x ↦ ?_)
+  · change β (u (ψ (φ x))) = top x
+    rw [hu]
+    change β (β.symm (top (φ.symm (φ x)))) = top x
+    rw [β.apply_symm_apply, φ.symm_apply_apply]
+  · change β (u (ρ (s g) x)) = g (β (u x))
+    rw [huρ, hsg]
+    change β (β.symm (g (β (u x)))) = _
+    rw [β.apply_symm_apply]
 
 /-- **Criterion 6.1 at one finite level** (§6, `crit:sc`, `eq:mv`; sufficiency, the proof is
 in §8, `sec:joint`), for the local points of Proposition 9.1 (`prop:pairtest`) with
