@@ -259,12 +259,14 @@ jobs:
   # Stores the project build of the merge queue's run for this commit at once, so
   # that the next runs compile only what they change. The build on main takes 20
   # to 30 minutes, and a newer commit usually cancels it before it stores anything.
+  # Contributors' machines get the same build from the release `project-builds`.
   project-cache:
     needs: queue-run
     if: needs.queue-run.outputs.id != ''
     runs-on: ubuntu-latest
     permissions:
       actions: read
+      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -280,6 +282,21 @@ jobs:
         with:
           path: .lake/build
           key: project-${{ github.sha }}
+      # scripts/project-cache.py downloads these.
+      - name: Publish the build for contributors
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ! gh release view project-builds >/dev/null 2>&1; then
+            gh release create project-builds --prerelease --title "Compiled project" \
+              --notes "This project's compiled modules, for the latest commits on main. scripts/cache-get.sh fetches them."
+          fi
+          mv /tmp/project-build/project-build.tar.zst "/tmp/$GITHUB_SHA.tar.zst"
+          gh release upload project-builds "/tmp/$GITHUB_SHA.tar.zst" --clobber
+          gh release view project-builds --json assets \
+              --jq '.assets | sort_by(.createdAt) | reverse | .[30:][].name' \
+            | while read -r old; do gh release delete-asset project-builds "$old" --yes; done
 
   # Uploads the dependency cache that the build on main packed.
   dependency-cache:

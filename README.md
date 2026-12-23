@@ -42,7 +42,7 @@ Open goals are GitHub issues. Pull requests go through CI and peer review by con
 lake update                   # only when changing pins; exits 1, see below
 scripts/patch-oai-deps.sh     # after any lake update or fresh checkout
 lake exe cache get            # Mathlib oleans
-scripts/cache-get.sh          # oleans of openai/math and the other dependencies
+scripts/cache-get.sh          # oleans of the other dependencies and of this project
 lake build
 ```
 

@@ -87,11 +87,19 @@ fetch_extra() {
   fi
 }
 
+# This project's own compiled modules. CI has its own copy, and a failure here only
+# means that `lake build` has more to do.
+project_build() {
+  [ -n "${GITHUB_ACTIONS:-}" ] || python3 "$root/scripts/project-cache.py" \
+    || echo ">> could not fetch the project's compiled modules; lake build will build them" >&2
+}
+
 # With an earlier version of the same cache here, the few modules that are new
 # are most likely in the extra cache, which takes seconds instead of minutes.
 if [ "$(cut -d' ' -f1 "$stamp" 2>/dev/null)" = "$key" ] \
     && [ "$(cat "$stamp")" != "$version" ] && fetch_extra && [ -z "$missing" ]; then
   echo ">> all dependency modules are here; the newer dependency cache isn't needed"
+  project_build
   exit 0
 fi
 if [ "$(cat "$stamp" 2>/dev/null)" = "$version" ]; then
@@ -113,3 +121,4 @@ fetch_extra
 if [ -n "$missing" ]; then
   echo ">> $(wc -l <<< "$missing") dependency modules are in no cache; lake build will build them"
 fi
+project_build
