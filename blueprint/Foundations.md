@@ -37,7 +37,7 @@ Surveyed 2026-12-22. Paths are relative to `.lake/packages/`. OAI requires TauCe
 
 ## Largest gaps (updated 2026-12-22 after the OAI and non-OAI surveys)
 
-Candidates for `ClassicalInputs`, since no dependency proves them:
+No dependency proves these. (This list is from the start of the project. The classical results that the proof ended up using are now proved in this project, and the main theorem no longer assumes any.)
 1. **Global duality (Poitou–Tate, local Tate duality, local and global Euler characteristic).** Thm 5.1 (via Lemma 5.3) and §§8–9.
 2. **p-adic Lie theory (Lazard, uniform groups).** Lemma 5.2, Thm 5.1.
 3. **Bogomolov's homothety theorem.** Lemma 8.1.

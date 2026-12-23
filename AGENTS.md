@@ -84,7 +84,7 @@ python3 scripts/tasks.py --pick   # one file at random, with a priority goal if 
 
 **Take goals labelled `priority` first.** They belong to phase 1, and the end of phase 1 waits for them. You don't have to finish one: a pull request that reduces it to smaller lemmas lets several people work on it at once.
 
-**Phase 2: only when no `priority` goal is free.** Goals in `SectionConjecture/Phase2/` (label `area:phase-2`) prove the inputs that phase 1 assumes: the p-adic section conjecture, abelian Zilber–Pink, existence of Jacobians and Bogomolov's theorem. They start large, so reduce them to smaller lemmas first; [`blueprint/Phase2.md`](blueprint/Phase2.md) gives the sources. The rules are the same as for phase 1. `scripts/tasks.py` lists priority goals first.
+**Phase 2: only when no `priority` goal is free.** Goals labelled `area:phase-2`, most of them in `SectionConjecture/Phase2/`, prove the two inputs that the main theorem still assumes: the p-adic section conjecture and abelian Zilber–Pink. They start large, so reduce them to smaller lemmas first; [`blueprint/Phase2.md`](blueprint/Phase2.md) gives the sources. The rules are the same as for phase 1. `scripts/tasks.py` lists priority goals first.
 
 Claim by commenting on one of the issues. The comment's first line must be one of these:
 
