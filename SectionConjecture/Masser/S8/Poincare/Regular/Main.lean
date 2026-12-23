@@ -15,6 +15,8 @@ Let `x₀` be generic over `ℚ̄` and `P₀` forms over `ℚ̄` with `[P₀(x�
 * `good_of_inU`: `[P₀(x)] = f x` on `U`: take `y` generic over `ℚ̄(x)` with `y, x + y ∈ U`.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial OAI.NumberTheory.ShaFiniteness
 
 namespace SectionConjecture.Masser.S8b

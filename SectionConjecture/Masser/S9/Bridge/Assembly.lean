@@ -12,6 +12,8 @@ import SectionConjecture.Masser.S9.Bridge.Laws
   (`Arith.projectiveHeight_map`), and the ratios at a `K`-point lie in the image of `K`.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open CategoryTheory Limits AlgebraicGeometry SAV OAI.NumberTheory.Transcendence
 open SectionConjecture MvPolynomial MonoidalCategory CartesianMonoidalCategory
 open scoped MonObj

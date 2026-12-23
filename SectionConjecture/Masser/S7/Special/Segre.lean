@@ -13,6 +13,8 @@ when `ℓ₀(u) ≠ 0`: substitute `z ↦ ∑ ℓ₀ᵢ y₁ᵢ`, `xⱼ ↦ ∑ 
 of degree `e` by `(∑ ℓ₀ᵢ y₀ᵢ) ^ (D - e)`.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial
 
 namespace SectionConjecture.Masser

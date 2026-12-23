@@ -11,6 +11,8 @@ attained on the ball `‖z‖ ≤ r` given by `U.cocompact`. A form vanishing at
 vanishes on `E`.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial
 
 namespace SectionConjecture.Masser

@@ -7,6 +7,8 @@ import SectionConjecture.Masser.S8.Poincare.Defs
 whose image is closed and irreducible is again a `ProjGroup` in the same projective space.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 namespace SectionConjecture.Masser
 
 variable {σ : Type} [Fintype σ]

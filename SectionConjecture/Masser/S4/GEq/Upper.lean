@@ -13,6 +13,8 @@ Schwarz lemma and the growth of `θ` give `S ≤ 2 ^ g e ^ (A ν) S / 2 ^ T` wit
 `p` vanishes on `E`. Hence `h(E, ν) ≤ T ^ g = O((ν + 1) ^ g)`.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial
 
 namespace SectionConjecture.Masser

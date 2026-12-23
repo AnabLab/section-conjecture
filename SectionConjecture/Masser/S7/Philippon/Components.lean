@@ -16,6 +16,8 @@ import SectionConjecture.Masser.S7.Philippon.Hilbert
   `deg_le_deg_image_add_right`).
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial Topology TopologicalSpace
 
 namespace SectionConjecture.Masser

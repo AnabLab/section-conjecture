@@ -21,6 +21,8 @@ coefficients in `L` vanishing at `x` vanishes on `E`.
   isomorphism.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial OAI.NumberTheory.ShaFiniteness Cardinal
 
 namespace SectionConjecture.Masser.S8b

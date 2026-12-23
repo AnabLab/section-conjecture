@@ -33,6 +33,8 @@ and `e : A.pt s ≃+ E.G` under which `E.ι` is given by the coordinates `t`. Th
 `exists_uniformization_of_model`; `exists_uniformization` follows.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open CategoryTheory AlgebraicGeometry OAI.NumberTheory.Transcendence
 
 namespace SectionConjecture.Masser

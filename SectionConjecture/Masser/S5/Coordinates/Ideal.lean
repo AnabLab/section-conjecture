@@ -14,6 +14,8 @@ algebraic element of a `ℂ`-domain is a root of a split polynomial, so it would
 `λ`, and `ℓ₀ - λ` vanishes at all multiples of a point of `S`.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial
 
 namespace SectionConjecture.Masser.S5b

@@ -29,6 +29,8 @@ Steps (internal files of the stage):
 6. Conclusion: Lemma 5 (S5a) and the special zero estimate (S7c).
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 namespace SectionConjecture.Masser
 
 variable {σ : Type} [Fintype σ]

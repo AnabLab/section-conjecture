@@ -11,6 +11,8 @@ the map `p ↦ (pⱼ mod I(E))ⱼ` has kernel in `I(𝔾_a × E)`, so
 `h(𝔾_a × E, ν) ≤ (ν + 1) · h(E, ν)`.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial
 
 namespace SectionConjecture.Masser

@@ -22,6 +22,8 @@ uniformized by the restriction of `U` to a complex subspace `W ⊆ ℂ^g`:
 * `θ ∘ L` for a linear isomorphism `L : ℂ^{g'} ≅ W` inherits the growth bounds.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial Filter Topology Metric
 
 namespace SectionConjecture.Masser.S8b

@@ -35,6 +35,8 @@ Noether normalization and Chardin's argument) identifies `dim S` and `deg S` and
 the two bounds.
 -/
 
+open scoped SectionConjecture.Masser.Hilbert
+
 open MvPolynomial Filter
 
 namespace SectionConjecture.Masser.PS

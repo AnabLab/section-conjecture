@@ -14,6 +14,8 @@ simple `Bᵢ` (`masser_core`, S8a) makes every `fᵢ P` torsion, hence `n P` and
 torsion.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial
 
 namespace SectionConjecture.Masser.S8c

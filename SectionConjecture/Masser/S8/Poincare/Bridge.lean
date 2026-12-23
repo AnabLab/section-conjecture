@@ -13,6 +13,8 @@ systems of laws. The Zariski topology of `toAV` is induced from `ℙ^σ` (`top_e
 and irreducible subsets correspond (`isClosed_iff`, `isIrreducible_iff`).
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial
 
 namespace SectionConjecture.Masser.S8b

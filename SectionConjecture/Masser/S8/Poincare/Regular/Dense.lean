@@ -14,6 +14,8 @@ to the equations of `E` over `ℚ̄`, `qᵢ` does not vanish at some algebraic p
 then `q(b) = Σ cᵢ qᵢ(b) ≠ 0` by independence, as the `qⱼ(b)` are algebraic.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial OAI.NumberTheory.ShaFiniteness
 
 namespace SectionConjecture.Masser.S8b

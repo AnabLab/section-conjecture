@@ -18,6 +18,8 @@ least `g` of the `x_j`, so `a, x_{j₁}, …, x_{j_g}` are algebraically indepen
 `ℓ₀ ≠ 0` and `Q(x_J/ℓ₀) ≠ 0`.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial
 
 namespace SectionConjecture.Masser.S5b

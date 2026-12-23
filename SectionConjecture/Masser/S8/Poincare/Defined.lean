@@ -16,6 +16,8 @@ abelian subvariety is then defined over a number field, so its restriction is ag
 over `ℚ̄` (`isDefinedOverQbar_restrict`). We also translate simplicity (`isSimple_restrict`).
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial OAI.NumberTheory.ShaFiniteness
 
 namespace SectionConjecture.Masser.S8b

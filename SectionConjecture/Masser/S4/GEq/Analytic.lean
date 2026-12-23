@@ -7,6 +7,8 @@ import Oka.Analytic.ParametricCircleIntegral
 An entire function on `ℂ^g` is analytic (`oka`, Cauchy's formula on polydiscs), hence `C¹`.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 namespace SectionConjecture.Masser
 
 noncomputable section

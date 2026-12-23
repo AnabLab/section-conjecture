@@ -13,6 +13,8 @@ by `f i (b + c) = n • b` for `b ∈ B i` and `c` in the sum of the other facto
 algebraicity is `Masser.isAlgHom_projection`.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial
 
 namespace SectionConjecture.Masser.S8b

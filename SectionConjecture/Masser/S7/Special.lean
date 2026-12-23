@@ -20,6 +20,8 @@ the subgroup given by S7b.
   `s ≤ S₁` coincide.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open scoped Pointwise
 open MvPolynomial
 

@@ -13,6 +13,8 @@ with integer (generic) coefficients; Hartshorne I Ex. 1.10 / Eisenbud Thm 13.3; 
 `Uniformization.g_eq` and S6a.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 namespace SectionConjecture.Masser
 
 variable {σ : Type} [Fintype σ]

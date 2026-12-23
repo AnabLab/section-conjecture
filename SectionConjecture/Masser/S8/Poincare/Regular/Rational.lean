@@ -11,6 +11,8 @@ to `x_{i₀}`. Applied to the projection (`ratios_proj_subset`) this gives such 
 `f x` at every point `x` (`exists_forms_proj`).
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial OAI.NumberTheory.ShaFiniteness
 
 namespace SectionConjecture.Masser.S8b

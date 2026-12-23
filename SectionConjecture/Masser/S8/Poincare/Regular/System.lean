@@ -13,6 +13,8 @@ are dense (`exists_isAlgPt_ne`), so the opens `U - b` cover `E`, and finitely ma
 since `E` is Noetherian. This proves `isAlgHom_projection`.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial OAI.NumberTheory.ShaFiniteness
 
 namespace SectionConjecture.Masser.S8b

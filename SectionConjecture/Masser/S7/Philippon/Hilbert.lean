@@ -17,6 +17,8 @@ For subsets of `ℙ^σ(ℂ)` (with `PS.hilbertFn`, `PS.dim`, `PS.deg` of S6a):
   pieces of maximal dimension.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial Filter
 
 namespace SectionConjecture.Masser

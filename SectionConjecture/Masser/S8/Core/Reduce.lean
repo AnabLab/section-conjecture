@@ -17,6 +17,8 @@ the hypothesis at `D` gives the hypothesis at `max D D₀`, and the conclusion t
 the conclusion at `D`.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 namespace SectionConjecture.Masser
 
 variable {σ : Type} [Fintype σ]

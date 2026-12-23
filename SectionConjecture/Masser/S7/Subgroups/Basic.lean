@@ -20,6 +20,8 @@ These replace Masser's Lemmas 2 and 4 in the proof of S7c: with Philippon's zero
 estimate (S7b) for `Σ = {s (1, P) : s ≤ S₁}` no stabilizer construction is needed.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 namespace SectionConjecture.Masser
 
 /-! ### Helpers -/

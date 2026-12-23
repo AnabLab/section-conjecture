@@ -15,6 +15,8 @@ push to the simple factors with `exists_height_map_le` (S8b), apply `masser_core
 (S8a) to each, and use finiteness of the joint kernel.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 namespace SectionConjecture.Masser
 
 variable {σ : Type} [Fintype σ]

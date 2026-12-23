@@ -20,6 +20,8 @@ Liouville (Lemmas 14 and 15, `exists_vanishing`) extend the vanishing to `s ≤ 
 zero estimate then gives `s₀ ≥ 1` with `s₀ b P = 0`.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial OAI.NumberTheory.Transcendence Arith Real
 
 namespace SectionConjecture.Masser.S8a

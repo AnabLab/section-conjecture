@@ -10,6 +10,8 @@ We work in `ℙ¹ × ℙ^σ ⊆ ℙ^(Fin 2 × σ)` (Segre). For `W ⊆ ℙ^σ` l
 `dim W + 1`.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial
 
 namespace SectionConjecture.Masser.Rig

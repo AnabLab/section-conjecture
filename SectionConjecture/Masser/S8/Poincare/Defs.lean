@@ -8,6 +8,8 @@ The definition `ProjGroup.restrict` that the proofs of S8b build on. The module
 `exists_height_map_le`.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 namespace SectionConjecture.Masser
 
 variable {σ : Type} [Fintype σ]

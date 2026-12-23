@@ -9,6 +9,8 @@ import SectionConjecture.Masser.S9.Bridge.Irreducible
 # S9a, M1–M3: the model, the embedding of its complex points, closed irreducible image
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open CategoryTheory Limits AlgebraicGeometry SAV OAI.NumberTheory.Transcendence
 open SectionConjecture MvPolynomial
 

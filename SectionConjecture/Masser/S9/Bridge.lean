@@ -9,6 +9,10 @@ The embedded group `E` has `G = A(ℂ)` (over `F̄ → ℂ`), `ι = PS.mk ∘ (s
 algebraic scalars); the ratios of the coordinates of a `K`-point lie in the image of `K`.
 -/
 
+open scoped SectionConjecture.Masser.PS
+open scoped SectionConjecture.Masser.Hilbert
+open scoped SectionConjecture.Masser.Bridge
+
 open CategoryTheory Limits AlgebraicGeometry SAV OAI.NumberTheory.Transcendence
 open SectionConjecture MvPolynomial
 

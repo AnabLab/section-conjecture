@@ -29,6 +29,8 @@ With additivity, the components have total degree `≤ n deg S`.
 component of `W ∩ Z(f)`.
 -/
 
+open scoped SectionConjecture.Masser.Hilbert
+
 open MvPolynomial SectionConjecture.Masser.Hilbert Filter Topology TopologicalSpace
 
 noncomputable section

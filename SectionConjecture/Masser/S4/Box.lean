@@ -14,6 +14,8 @@ into the ball of radius `c₀` given by cocompactness, and cut the box `[-c₁, 
 the same cube, and their difference gives `b` and `ω`.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 namespace SectionConjecture.Masser
 
 namespace Box

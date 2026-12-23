@@ -14,6 +14,8 @@ number of `2`-torsion points of `H`, using the complement of an abelian subvarie
 `2`-torsion (`AV.GoodSubgroup.card_lt`).
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open SAV Topology
 
 namespace SectionConjecture.Masser.S8b

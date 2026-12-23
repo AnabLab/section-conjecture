@@ -14,6 +14,8 @@ the coordinates of `f x` lie in the field generated over `ℚ̄` by those of `x`
 (`ratios_proj_subset`).
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial OAI.NumberTheory.ShaFiniteness
 
 namespace SectionConjecture.Masser.S8b

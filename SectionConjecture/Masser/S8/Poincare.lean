@@ -16,6 +16,8 @@ import SectionConjecture.Masser.S8.Poincare.HeightMap
   `Height.logHeight_eval_le`) and degrees by a bounded factor.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 namespace SectionConjecture.Masser
 
 variable {σ : Type} [Fintype σ]

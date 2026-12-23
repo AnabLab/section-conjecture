@@ -24,6 +24,8 @@ We take `H = Stab V` itself (not its identity component), and replace Philippon'
 Lemma 4.5 by the elementary Hilbert function comparison of `Components.lean`.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial Topology TopologicalSpace
 open scoped Pointwise
 

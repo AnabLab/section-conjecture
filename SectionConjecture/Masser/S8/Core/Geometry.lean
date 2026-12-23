@@ -11,6 +11,8 @@ So linear forms in `θ(z)` are multiples of linear forms in `w`, their ratios ar
 linear forms in `w`, and `|θ(z)_i| = ‖θ(z)‖ / ‖w‖`.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open OAI.NumberTheory.Transcendence Arith Real
 
 namespace SectionConjecture.Masser.S8a

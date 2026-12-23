@@ -15,6 +15,8 @@ in `Φ`, so it takes finitely many values on `γ`, hence is constant. So `[θ(γ
 constant, `γ s - γ 0` is a period, and periods are discrete: a contradiction.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 open MvPolynomial Filter Topology
 
 namespace SectionConjecture.Masser

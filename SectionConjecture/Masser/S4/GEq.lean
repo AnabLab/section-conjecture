@@ -10,6 +10,8 @@ For a theta uniformization `U` of `E`, `U.g = dim E`: `dim E ≤ g` by the Schwa
 `Uniformization.g_eq` is proved here, after its halves.
 -/
 
+open scoped SectionConjecture.Masser.PS SectionConjecture.Masser.Hilbert
+
 namespace SectionConjecture.Masser
 
 variable {σ : Type} [Fintype σ]
