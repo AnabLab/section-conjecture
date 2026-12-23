@@ -281,7 +281,10 @@ import SectionConjecture.LogBound.Projection.FieldModel
 import SectionConjecture.LogBound.Projection.TateCuts
 import SectionConjecture.LogBound.Radii.UnitSquare
 import SectionConjecture.LogBound.RankProfiles.Affine
+import SectionConjecture.LogBound.RankProfiles.Batch
+import SectionConjecture.LogBound.RankProfiles.Local
 import SectionConjecture.LogBound.RankProfiles.Rows
+import SectionConjecture.LogBound.RankProfiles.Table
 import SectionConjecture.LogBound.RankTests.Average
 import SectionConjecture.LogBound.RankTests.Bounds
 import SectionConjecture.LogBound.RankTests.Charge
@@ -306,6 +309,8 @@ import SectionConjecture.LogBound.Ranks.Rows
 import SectionConjecture.LogBound.Ranks.Slice
 import SectionConjecture.LogBound.Ranks.Smooth
 import SectionConjecture.LogBound.Realization
+import SectionConjecture.LogBound.Realization.Joint
+import SectionConjecture.LogBound.Realization.Measured
 import SectionConjecture.LogBound.Register.Complex
 import SectionConjecture.LogBound.Register.Euclidean
 import SectionConjecture.LogBound.Register.Exact
@@ -389,6 +394,11 @@ import SectionConjecture.LogBound.SpecializedProjection.Uniform
 import SectionConjecture.LogBound.Spreading
 import SectionConjecture.LogBound.Statement
 import SectionConjecture.LogBound.Trace.Estimate
+import SectionConjecture.LogBound.UnitGrid.Count
+import SectionConjecture.LogBound.UnitGrid.Interpolation
+import SectionConjecture.LogBound.UnitGrid.Replica
+import SectionConjecture.LogBound.UnitGrid.Transfer
+import SectionConjecture.LogBound.UnitGrid.Units
 import SectionConjecture.NumberField.SplitCompletely
 import SectionConjecture.PartI.AffineOrbits
 import SectionConjecture.PartI.ApproxRank
