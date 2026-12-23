@@ -7,6 +7,7 @@ import SectionConjecture.AbelianVarieties.Subvariety.Image
 import SectionConjecture.AbelianVarieties.Transcendence
 import SectionConjecture.Curves.BelyiPlaces
 import SectionConjecture.Curves.DivisorClasses
+import SectionConjecture.Curves.GenusComparison
 import SectionConjecture.Curves.Hurwitz
 import SectionConjecture.Curves.ModelPlaces
 import SectionConjecture.Curves.Pi1
