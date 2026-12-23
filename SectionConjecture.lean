@@ -199,6 +199,8 @@ import SectionConjecture.LogBound.Flags.Windows
 import SectionConjecture.LogBound.Height.PoleDegree
 import SectionConjecture.LogBound.Hubs.Cover
 import SectionConjecture.LogBound.Hubs.Exponential
+import SectionConjecture.LogBound.Hubs.Operator
+import SectionConjecture.LogBound.Hubs.Powers
 import SectionConjecture.LogBound.Hubs.Range
 import SectionConjecture.LogBound.JetHeight.Cleared
 import SectionConjecture.LogBound.JetHeight.Coefficients
