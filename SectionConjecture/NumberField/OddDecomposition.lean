@@ -13,7 +13,7 @@ set_option autoImplicit false
 
 open OAI.NumberTheory.Transcendence
 open OAI.NumberTheory.Transcendence.Arith.Local
-open scoped Pointwise
+open scoped Pointwise OAI.NumberTheory.Transcendence.Arith.Local
 
 namespace SectionConjecture
 
@@ -45,14 +45,16 @@ private theorem mem_decompositionSubgroup_comap_integers {K L : Type} [Field K] 
     ValuationSubring.mem_comap, ValuationSubring.mem_comap, mem_integers, mem_integers,
     h, norm_gqp_apply]
 
-/-- The union of the decomposition groups at places of odd residue characteristic is dense
-in the absolute Galois group of a number field. This is the Chebotarev step of draft
-Lemma 8.1 (`lem:avoid`) used in Lemma 9.3 (`lem:fibre`). -/
-theorem dense_odd_decomposition (K L : Type) [Field K] [NumberField K] [Field L]
-    [Algebra K L] [IsAlgClosure K L] :
-    Dense {g : Gal(L/K) | ∃ V : ValuationSubring L,
-      Odd (ringChar (IsLocalRing.ResidueField V)) ∧
-      g ∈ ValuationSubring.decompositionSubgroup K V} := by
+/-- The density of degree-one Frobenius elements in draft Lemma 8.1 (`lem:avoid`),
+transported to an arbitrary algebraic closure of a number field. The residue
+characteristic may satisfy any cofinite condition. -/
+theorem dense_split_decomposition (K L : Type) [Field K] [NumberField K] [Field L]
+    [Algebra K L] [IsAlgClosure K L] (P : Nat.Primes → Prop)
+    (hp : ∀ᶠ p in Filter.cofinite, P p) :
+    Dense {σ : Gal(L/K) | ∃ p : Nat.Primes, P p ∧ ∃ (j : L →+* Qpbar p),
+      (∀ a : K, ∃ t : ℚ_[p.val], j (algebraMap K L a) = algebraMap ℚ_[p.val] (Qpbar p) t) ∧
+      ringChar (IsLocalRing.ResidueField ((integers (Qpbar p)).comap j)) = p.val ∧
+      σ ∈ ValuationSubring.decompositionSubgroup K ((integers (Qpbar p)).comap j)} := by
   have : CharZero L := charZero_of_injective_algebraMap (algebraMap K L).injective
   let e := IsAlgClosure.equivOfAlgebraic ℚ K L qbar
   let f := qbar.val.comp (e.toAlgHom.comp (IsScalarTower.toAlgHom ℚ K L))
@@ -82,17 +84,32 @@ theorem dense_odd_decomposition (K L : Type) [Field K] [NumberField K] [Field L]
     rw [hφ]
     change e (g (e.symm (e x))) = e (g x)
     rw [e.symm_apply_apply]
-  -- Each geometric Frobenius away from 2 comes from a local automorphism.
-  have hp : ∀ᶠ p : Nat.Primes in Filter.cofinite, (p : ℕ) ≠ 2 :=
-    Subtype.val_injective.tendsto_cofinite.eventually (Filter.eventually_cofinite_ne 2)
-  refine hsurj.denseRange.dense_of_mapsTo hcont (FrobeniusDensity.assembled.dense K' _ hp) ?_
-  rintro σ ⟨p, hp', ι, _, g, _, hg⟩
+  refine hsurj.denseRange.dense_of_mapsTo hcont (FrobeniusDensity.assembled.dense K' P hp) ?_
+  rintro σ ⟨p, hp', ι, hι, g, _, hg⟩
   let j := ι.comp e.toRingHom
-  refine ⟨(integers (Qpbar p)).comap j, ?_, mem_decompositionSubgroup_comap_integers j (φ σ) g ?_⟩
-  · rw [ringChar_comap_integers]
-    exact p.property.odd_of_ne_two hp'
+  refine ⟨p, hp', j, ?_, ringChar_comap_integers j,
+    mem_decompositionSubgroup_comap_integers j (φ σ) g ?_⟩
+  · intro a
+    have hmem := emb_mem_localField K' ι (e (algebraMap K L a)) ⟨a, rfl⟩
+    rw [hι, IntermediateField.mem_bot] at hmem
+    obtain ⟨t, ht⟩ := hmem
+    exact ⟨t, ht.symm⟩
   · intro x
     change ι (e (φ σ x)) = g (ι (e x))
     rw [hφ, ← hg, resQ_apply]
+
+/-- The union of the decomposition groups at places of odd residue characteristic is dense
+in the absolute Galois group of a number field. This is the Chebotarev step of draft
+Lemma 8.1 (`lem:avoid`) used in Lemma 9.3 (`lem:fibre`). -/
+theorem dense_odd_decomposition (K L : Type) [Field K] [NumberField K] [Field L]
+    [Algebra K L] [IsAlgClosure K L] :
+    Dense {g : Gal(L/K) | ∃ V : ValuationSubring L,
+      Odd (ringChar (IsLocalRing.ResidueField V)) ∧
+      g ∈ ValuationSubring.decompositionSubgroup K V} := by
+  have hp : ∀ᶠ p : Nat.Primes in Filter.cofinite, (p : ℕ) ≠ 2 :=
+    Subtype.val_injective.tendsto_cofinite.eventually (Filter.eventually_cofinite_ne 2)
+  refine (dense_split_decomposition K L _ hp).mono ?_
+  rintro σ ⟨p, hp', j, -, hchar, hσ⟩
+  exact ⟨_, hchar.symm ▸ p.property.odd_of_ne_two hp', hσ⟩
 
 end SectionConjecture
