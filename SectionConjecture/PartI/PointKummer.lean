@@ -4,6 +4,7 @@ import SectionConjecture.AbelianVarieties.Points
 import SectionConjecture.Curves.DivisorClasses
 import SectionConjecture.PartI.PointSection
 import SectionConjecture.Standard.CurveModel
+import SectionConjecture.Standard.Jacobian
 
 /-!
 # Kummer theory for two rational points with the same section
@@ -127,19 +128,75 @@ private theorem specializes_centre {X : SmoothProjCurve K} (η : SAV.spec K F �
   · rw [eval, ← Category.assoc]
     rfl
 
+/-- **Places on the given smooth proper model.** Draft Cor 9.4 (`cor:full`), last sentence.
+The flat monomorphism identifies the generic residue field with `F`. Each valuation ring
+dominates the local DVR at its centre, hence equals it. The normalized orders and residue
+degrees therefore agree, and rational places give the points underlying `centre`.
+This needs further decomposition. -/
+theorem exists_place_comparison [NumberField K] (hF : IsCurveFunctionField K F)
+    (X : SmoothProjCurve K) [AlgebraicGeometry.IsIntegral X.toOver.left]
+    [IsLocallyNoetherian X.toOver.left] (η : SAV.spec K F ⟶ X.toOver)
+    (hflat : Flat η.left) (hmono : Mono η.left) :
+    ∃ (e : Place K F ≃ X.PrimeDivisor) (t : F ≃+* X.toOver.left.functionField),
+      (∀ P : Place K F, P.degree = X.toOver.hom.residueDegree (e P).val) ∧
+      (∀ (P : Place K F) (f : F), f ≠ 0 → P.ord f = X.toOver.left.ord (t f) (e P).val) ∧
+      ∀ (P : Place K F) (hP : P.IsRational),
+        (e P).val = (centre η hP).left (⊥ : PrimeSpectrum K) := by
+  sorry
+
+open TauCeti.AlgebraicGeometry.WeilDivisor in
 /-- **Jacobian comparison on a given model.** Draft Cor 9.4 (`cor:full`), last sentence.
-Identify the project's normalized places with the closed points of `X` via `η`, matching
-degrees and principal divisors. Rigidifying at the centre of `Q` identifies the resulting
-degree-zero divisor classes with the rational points of the Jacobian. The diagonal minus
-the constant section at this centre gives the indicated Abel morphism. The Albanese
-property alone does not supply this comparison. This needs further decomposition. -/
+Push divisors forward along the place correspondence. Degrees and principal divisors
+are preserved in both directions, so the class map of the Jacobian based at the centre
+of `Q` induces the desired isomorphism and sends rational differences to Abel images. -/
 theorem exists_jacobian_comparison [NumberField K] (hF : IsCurveFunctionField K F)
     {Q : Place K F} (hQ : Q.IsRational) (X : SmoothProjCurve K) (η : SAV.spec K F ⟶ X.toOver)
     (hflat : Flat η.left) (hmono : Mono η.left) :
     ∃ (J : SAV.AbVar K) (φ : X.toOver ⟶ J.sch) (e : Divisor.Pic0 K F ≃+ J.Point K),
       ∀ (P : Place K F) (hP : P.IsRational),
         Additive.ofMul (centre η hP ≫ φ) = e (QuotientAddGroup.mk (difference hP hQ)) := by
-  sorry
+  have : AlgebraicGeometry.IsIntegral X.toOver.left :=
+    GeometricallyIntegral.isIntegral_of_subsingleton X.toOver.hom
+  have : IsLocallyNoetherian X.toOver.left :=
+    LocallyOfFiniteType.isLocallyNoetherian X.toOver.hom
+  obtain ⟨e, t, hdeg, hord, hcentre⟩ := exists_place_comparison hF X η hflat hmono
+  obtain ⟨J, φ, cl, hsurj, hker, habel⟩ := X.exists_jacobian (centre η hQ)
+  -- The preimage of the weighted degree-zero subgroup is exactly our degree-zero subgroup.
+  have hzero : Divisor.degZero K F = X.DivisorsZero.comap (pushforward e) := by
+    ext D
+    rw [Divisor.mem_degZero_iff, AddSubgroup.mem_comap, mem_weightedDegreeZeroSubgroup,
+      weightedDegree_pushforward, weightedDegree_apply]
+    simp only [Function.comp_apply, Divisor.deg, hdeg]
+  let reindex : Divisor.degZero K F →+ X.DivisorsZero :=
+    ((pushforward e).addSubgroupComap X.DivisorsZero).comp
+      (AddEquiv.addSubgroupCongr hzero).toAddMonoidHom
+  have hcoeff (D : Divisor.degZero K F) (P : Place K F) : (reindex D).val (e P) = D.val P :=
+    Finsupp.mapDomain_apply_of_injective e.injective D.val P
+  have hpush : Function.Surjective (pushforward e) :=
+    Finsupp.mapDomain_surjective e.surjective
+  have hreindex : Function.Surjective reindex :=
+    ((pushforward e).addSubgroupComap_surjective X.DivisorsZero hpush).comp
+      (AddEquiv.addSubgroupCongr hzero).surjective
+  let c := cl.comp reindex
+  have hc : Function.Surjective c := hsurj.comp hreindex
+  have hk : c.ker = (Divisor.principals K F).addSubgroupOf (Divisor.degZero K F) := by
+    ext D
+    rw [AddMonoidHom.mem_ker, AddSubgroup.mem_addSubgroupOf, Divisor.mem_principals_iff,
+      show c D = cl (reindex D) from rfl, hker]
+    constructor
+    · rintro ⟨g, hg⟩
+      have hf : t.symm g.val ≠ 0 := (map_ne_zero_iff t.symm t.symm.injective).mpr g.ne_zero
+      refine ⟨t.symm g.val, hf, fun P => ?_⟩
+      rw [← hcoeff D P, hg, hord P _ hf, t.apply_symm_apply]
+    · rintro ⟨f, hf, hD⟩
+      refine ⟨Units.mk0 (t f) ((map_ne_zero_iff t t.injective).mpr hf), fun x => ?_⟩
+      obtain ⟨P, rfl⟩ := e.surjective x
+      exact (hcoeff D P).trans ((hD P).trans (hord P f hf))
+  refine ⟨J, φ, (QuotientAddGroup.quotientAddEquivOfEq hk.symm).trans
+    (QuotientAddGroup.quotientKerEquivOfSurjective c hc), fun P hP => ?_⟩
+  change Additive.ofMul (centre η hP ≫ φ) = cl (reindex (difference hP hQ))
+  apply habel _ (e P) (e Q) (hcentre P hP) (hcentre Q hQ)
+  exact pushforward_pointDifference e P Q
 
 /-- **The Abel map on the function field.** Draft Cor 9.4 (`cor:full`), last sentence.
 Apply the Jacobian comparison on a smooth proper model. The quotient by principal

@@ -32,12 +32,31 @@ Abel map and Kummer theory. In `PartI/PointKummer.lean`,
 `PointKummer.exists_abel_map` reduces the geometric input to two results.
 The [smooth model theorem](https://stacks.math.columbia.edu/tag/0BXX)
 in `Standard/CurveModel.lean` supplies a smooth proper curve $X$ with
-generic point $\eta\colon\operatorname{Spec} F\to X$. The open
-`PointKummer.exists_jacobian_comparison` asks for the Abel morphism
-$X\to J$ and the identification $\operatorname{Pic}^0(F/K)\simeq J(K)$
-on this model. Rigidify the degree-zero Picard functor at the rational
-basepoint $Q$. The diagonal minus $Q\times X$ on $X\times X$ then gives
-the family of classes $[P]-[Q]$.
+generic point $\eta\colon\operatorname{Spec} F\to X$.
+
+`PointKummer.exists_jacobian_comparison` transports divisors between
+the function field and the model. The open lemma
+`PointKummer.exists_place_comparison` identifies places with prime
+divisors of $X$. Indeed, flatness lifts generalizations,
+so $\eta$ lands at the generic point. The induced field map $K(X)\to F$
+is an epimorphism by the monomorphism hypothesis and hence an isomorphism
+by faithful flatness. Properness gives each place a unique centre. The
+centre cannot be generic since its local ring embeds into the valuation
+ring. At a closed point the local ring is a discrete valuation ring,
+so a valuation ring in the same field dominating it must coincide with
+it. Conversely, each of these local rings gives a normalized place.
+This identification preserves both orders and residue degrees.
+
+The second input is the classical theorem in `Standard/Jacobian.lean`
+([Milne, *Jacobian Varieties*, §§1–2](https://www.jmilne.org/math/xnotes/JVs.pdf)).
+With rational base point $q$, the Jacobian represents degree-zero classes
+and the Abel morphism sends $p$ to $[p]-[q]$. This follows from the
+diagonal on $X\times X$ after subtracting the two fibres at $q$.
+Reindexing divisors preserves their weighted degree. The field isomorphism
+transports witnesses for principality in both directions, so the class
+map has precisely the required kernel. The resulting isomorphism
+$\operatorname{Pic}^0(F/K)\simeq J(K)$ sends $[P]-[Q]$ to the Abel image
+of the centre of $P$ when $q$ is the centre of $Q$.
 
 Lean constructs the centre of each rational place $P$ by extending
 $\eta$ over its valuation ring and evaluating at the residue map to $K$.

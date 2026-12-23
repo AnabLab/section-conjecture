@@ -335,5 +335,6 @@ import SectionConjecture.Ported.WeilCurves.Hurwitz.Main
 import SectionConjecture.Ported.WeilCurves.Hurwitz.Tame
 import SectionConjecture.Ported.WeilCurves.LinearAlgebra.RelRank
 import SectionConjecture.Standard.CurveModel
+import SectionConjecture.Standard.Jacobian
 import SectionConjecture.Standard.MordellWeil
 import SectionConjecture.Statement
