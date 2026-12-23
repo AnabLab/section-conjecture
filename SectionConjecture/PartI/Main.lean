@@ -1318,7 +1318,7 @@ private theorem Place.isRational_of_forall_exists_sub_mem {P : Place K F}
 
 /-- A restriction to the function field descends to a rational place if residue classes on
 the geometric compositum are constants and the valuation there is Galois invariant. -/
-private theorem exists_rational_place_of_invariant_valuation [CharZero K]
+theorem exists_rational_place_of_invariant_valuation [CharZero K]
     (hF : IsCurveFunctionField K F) (Z : ValuationSubring (Ω F)) (C : Subfield (Ω F))
     (hK : ∀ c : Kbar K F, (c : Ω F) ∈ Z)
     (hKC : (Kbar K F).toSubfield ≤ C)
