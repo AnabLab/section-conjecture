@@ -312,3 +312,4 @@ import SectionConjecture.Standard.CurveModel
 import SectionConjecture.Standard.MordellWeil
 import SectionConjecture.Standard.NeronTate
 import SectionConjecture.Statement
+import SectionConjecture.Valuation.Chevalley
