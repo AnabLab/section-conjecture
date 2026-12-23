@@ -1,0 +1,16 @@
+# Trusted contributors: they may /claim goals and review pull requests, and
+# their pull requests are queued automatically once CI passes.
+#
+# The scripts read this list live, so a change here takes effect at once.
+# To be added, propose a change with your GitHub login on a line of its own.
+# Only maintainers can change this branch.
+#
+# One login per line; lines starting with # are ignored.
+CBirkbeck
+chrisflav
+dagurtomas
+jcommelin
+katobungen
+kbuzzard
+kedlaya
+riccardobrasca
