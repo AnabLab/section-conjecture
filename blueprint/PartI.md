@@ -22,7 +22,7 @@ Lean status legend:
 | Prop 7.4 `prop:omit` | (L) (`LogBound`, oai-miner), Lemma 7.3 | **proved** over ℚ̄ (`prop_omit`, `PartI/Omit.lean`), standard axioms only, from `LogBound` and `RelativeAbelianZP` as hypotheses. Remaining for the draft's form: relating `δ_p(B/ℚ)` to `LogRankLE` (item 5 below) |
 | Lemma 7.3 `lem:zpopen` | abelian Zilber–Pink non-density (`OpenAIInputs.abelianZP`), oai-miner's `cyclicSubvariety` and `cyclic_inDivisionHull` | **done** (`PartI/ZPOpen.lean`: `lem_zpopen`). Standard axioms only, given the input. `V° = V ∖ closure(Z)` directly, without maximal atypical subvarieties |
 | Prop 7.2 `prop:generate` | Thm 5.1, Lemma 7.1 | blocked |
-| Lemma 7.1 `lem:separate` | genus ≥ 2, Riemann–Hurwitz | numerical Riemann–Hurwitz step proved (`PartI/Separate.lean`, `eq_one_of_hurwitz`). TauCeti's Hurwitz formula does not build against our Mathlib, so Riemann–Hurwitz for curve maps becomes a classical input. Rest blocked(Albanese) |
+| Lemma 7.1 `lem:separate` | genus ≥ 2, Riemann–Hurwitz | Riemann–Hurwitz step proved for function fields: `finrank_eq_one_of_genus_le` (`Curves/Hurwitz.lean`, from weil-curves' Hurwitz formula ported to `Ported/WeilCurves/`), numerically `eq_one_of_hurwitz` (`PartI/Separate.lean`). Rest blocked(Albanese) |
 | Thm 5.1 `thm:metrotower` | Lemmas 5.2–5.4, Prop 4.4, Thm 4.3, Poitou–Tate | blocked(p-adic Lie groups, Galois cohomology) |
 
 ## Injectivity in Corollary 9.4

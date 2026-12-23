@@ -5,6 +5,7 @@ import Mathlib.MeasureTheory.Integral.CircleAverage
 import Mathlib.MeasureTheory.Integral.TorusIntegral
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.Topology.Semicontinuity.Basic
+import OAI.Analysis.Harmonic.Convexity
 /-!
 # The trace of a bounded plurisubharmonic function
 
@@ -556,12 +557,311 @@ private lemma fibreTrace_potential {m : ℕ} (hm : 1 ≤ m) (hε : 0 ≤ ε)
 def correctedDeficit (w : Space g → ℝ) (δ : ℝ) (a : Space g) (T : ℝ) : ℝ :=
   average T (fun z => (⨆ y, w y) - w (a + z)) - δ * g * Real.exp (-T) ^ 2
 
-/-- **Open, needs further decomposition.** Theorem 22.3, addendum Proposition 41,
-Step 4. The corrected circular mean on each complex line is convex in log radius.
-Average over directions and use invariance under a common phase. -/
+section
+
+open OAI.Analysis.Harmonic
+
+/-- Theorem 22.3, addendum Proposition 41, Step 4. Recentring the quadratic
+at a makes the restriction to each complex line subharmonic. -/
+private lemma Potential.subharmonic_line (hv : Potential B ε v) (hc : Continuous v)
+    (a d : Space g) :
+    Subharmonic (fun u : ℂ => v (a + u • d) + ε * square (u • d)) univ := by
+  refine ⟨(show Continuous _ by unfold square; fun_prop).continuousOn, ?_⟩
+  intro u _
+  filter_upwards [hv.submean (a + u • d) d] with r hr
+  have hi : CircleIntegrable (fun z : ℂ => v (a + (u • d + z • d))) 0 r := by
+    simpa only [add_assoc] using hv.circleIntegrable (a + u • d) d r
+  rw [← Real.circleAverage_map_add_const]
+  simp only [add_comm _ u, add_smul]
+  rw [circleAverage_add_square (f := fun y => v (a + y)) (x := u • d) (d := d) hi]
+  simp only [add_assoc] at hr
+  linarith only [hr]
+
+/-- Theorem 22.3, addendum Proposition 41, Step 4. The global disc inequality
+lets us integrate the submean without a uniform choice of local radii. -/
+private lemma subharmonic_integral {F : ℂ → (Fin g → ℝ) → ℝ} {S : Set (Fin g → ℝ)}
+    (hS : IsCompact S) (hc : Continuous (Function.uncurry F))
+    (hs : ∀ θ, Subharmonic (fun u => F u θ) univ) :
+    Subharmonic (fun u => ∫ θ in S, F u θ) univ := by
+  refine Subharmonic.of_le
+    (continuous_parametric_integral_of_continuous hc hS).continuousOn ?_
+  intro u r hr _
+  let G := fun (θ : Fin g → ℝ) (t : ℝ) => F (circleMap u r t) θ
+  have hG : Continuous (Function.uncurry G) :=
+    hc.comp (((continuous_circleMap u r).comp continuous_snd).prodMk continuous_fst)
+  have hi : Integrable (Function.uncurry G)
+      ((volume.restrict S).prod (volume.restrict (Icc 0 (2 * Real.pi)))) := by
+    rw [Measure.prod_restrict]
+    exact hG.continuousOn.integrableOn_compact (hS.prod isCompact_Icc)
+  have hu : Continuous (F u) := hc.comp (continuous_const.prodMk continuous_id)
+  rw [Real.circleAverage_def, intervalIntegral.integral_of_le Real.two_pi_pos.le,
+    ← integral_Icc_eq_integral_Ioc, smul_eq_mul, ← integral_integral_swap hi,
+    ← integral_const_mul]
+  refine integral_mono (hu.continuousOn.integrableOn_compact hS)
+    (hi.integral_prod_left.const_mul _) fun θ => ?_
+  simpa only [Real.circleAverage_def, intervalIntegral.integral_of_le Real.two_pi_pos.le,
+    ← integral_Icc_eq_integral_Ioc, smul_eq_mul, G] using
+      (hs θ).le hr (subset_univ (Metric.closedBall u r))
+
+/-- The directions ζ in Theorem 22.3, addendum Proposition 41, Step 4. -/
+private def unitTorus (θ : Fin g → ℝ) : Space g := torusMap 0 (fun _ => 1) θ
+
+/-- Theorem 22.3, addendum Proposition 41, Step 4. Translating the angles
+changes the fundamental domain for the same lattice of periods. -/
+private lemma integral_unitTorus_add (F : Space g → ℝ) (b : Fin g → ℝ) :
+    (∫ θ in Icc (0 : Fin g → ℝ) (fun _ => 2 * Real.pi), F (unitTorus (b + θ))) =
+      ∫ θ in Icc (0 : Fin g → ℝ) (fun _ => 2 * Real.pi), F (unitTorus θ) := by
+  let Q := Set.pi univ (fun _ : Fin g => Ico (0 : ℝ) (2 * Real.pi))
+  have hQ : Q =ᵐ[volume] Icc (0 : Fin g → ℝ) (fun _ => 2 * Real.pi) :=
+    Measure.univ_pi_Ico_ae_eq_Icc (μ := fun _ : Fin g => (volume : Measure ℝ))
+      (f := 0) (g := fun _ => 2 * Real.pi)
+  let e := LinearEquiv.smulOfNeZero ℝ (Fin g → ℝ) (2 * Real.pi) Real.two_pi_pos.ne'
+  let D := (Pi.basisFun ℝ (Fin g)).map e
+  have hrepr (t : Fin g → ℝ) (i : Fin g) : D.repr t i = (2 * Real.pi)⁻¹ * t i := by
+    change (Pi.basisFun ℝ (Fin g)).repr (e.symm t) i = _
+    rw [Pi.basisFun_repr]
+    rfl
+  have hfund := ZSpan.isAddFundamentalDomain' D volume
+  have heq : ZSpan.fundamentalDomain D = Q := by
+    ext t
+    simp only [ZSpan.mem_fundamentalDomain, hrepr, Q, mem_univ_pi, mem_Ico,
+      le_inv_mul_iff₀ Real.two_pi_pos, inv_mul_lt_iff₀ Real.two_pi_pos, mul_zero, mul_one]
+  rw [heq] at hfund
+  have hshift := (measurePreserving_add_left volume b).setIntegral_image_emb
+    (measurableEmbedding_addLeft _) (fun θ => F (unitTorus θ)) Q
+  rw [← setIntegral_congr_set hQ, ← setIntegral_congr_set hQ, ← hshift]
+  let L := Submodule.span ℤ (range D)
+  have : Countable L.toAddSubgroup := inferInstanceAs (Countable L)
+  refine (hfund.vadd_of_comm b).setIntegral_eq hfund (f := fun θ => F (unitTorus θ)) ?_
+  intro x θ
+  change F (unitTorus ((x : Fin g → ℝ) + θ)) = F (unitTorus θ)
+  congr 1
+  funext i
+  obtain ⟨n, hn⟩ := (D.mem_span_iff_repr_mem ℤ _).mp x.property i
+  rw [hrepr, eq_inv_mul_iff_mul_eq₀ Real.two_pi_pos.ne'] at hn
+  change circleMap 0 1 ((x : Fin g → ℝ) i + θ i) = circleMap 0 1 (θ i)
+  rw [← hn, mul_comm, add_comm]
+  exact (periodic_circleMap 0 1).int_mul n (θ i)
+
+/-- The imaginary part produces the common phase in Theorem 22.3,
+addendum Proposition 41, Step 4. -/
+private lemma exp_smul_unitTorus (z : ℂ) (θ : Fin g → ℝ) :
+    Complex.exp (-z) • unitTorus θ =
+      Complex.exp (-(z.re : ℂ)) • unitTorus ((fun _ => -z.im) + θ) := by
+  funext i
+  simp only [unitTorus, torusMap, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, zero_add,
+    Complex.ofReal_one, one_mul, Pi.add_apply, Complex.ofReal_add, Complex.ofReal_neg,
+    ← Complex.exp_add]
+  congr 1
+  rw [show -z = -((z.re : ℂ) + z.im * Complex.I) by rw [Complex.re_add_im]]
+  ring
+
+/-- Theorem 22.3, addendum Proposition 41, Step 4. After exponential
+substitution the angular mean depends only on the real part. -/
+private lemma convex_average_of_subharmonic (W : Space g → ℝ) (hc : Continuous W)
+    (hs : ∀ d : Space g, Subharmonic (fun u : ℂ => W (u • d)) univ) :
+    ConvexOn ℝ univ (fun T => average T W) := by
+  let Θ := Icc (0 : Fin g → ℝ) (fun _ => 2 * Real.pi)
+  let F := fun (u : ℂ) (θ : Fin g → ℝ) => W (u • unitTorus θ)
+  have hF : Continuous (Function.uncurry F) := by
+    unfold F Function.uncurry unitTorus torusMap
+    fun_prop
+  have hi := subharmonic_integral (S := Θ) isCompact_Icc hF (fun θ => hs (unitTorus θ))
+  have hG := (hi.nonneg_mul (by positivity : 0 ≤ ((2 * Real.pi) ^ g)⁻¹)).comp_analytic
+    (φ := fun z => Complex.exp (-z)) (s := univ) (by intro z _; fun_prop) (mapsTo_univ _ _)
+  refine (hG.convex_real ?_).congr ?_
+  · intro z
+    simp only [Function.comp_apply, F, exp_smul_unitTorus z]
+    exact congrArg (fun m => ((2 * Real.pi) ^ g)⁻¹ * m)
+      (integral_unitTorus_add (fun d => W (Complex.exp (-(z.re : ℂ)) • d)) (fun _ => -z.im))
+  · intro T _
+    have he (θ : Fin g → ℝ) : Complex.exp (-(T : ℂ)) • unitTorus θ =
+        torusMap 0 (fun _ => Real.exp (-T)) θ := by
+      funext i
+      simp [unitTorus, torusMap, Complex.ofReal_exp]
+    simp only [Function.comp_apply, F, he, average, Θ]
+
+/-- Theorem 22.3, addendum Proposition 41, Step 4 for continuous potentials.
+A fixed constant H can be kept through pointwise approximation. -/
+private lemma concave_correctedDeficit_of_continuous (hv : Potential B ε v) (hc : Continuous v)
+    (a : Space g) (H : ℝ) :
+    ConcaveOn ℝ univ (fun T =>
+      average T (fun z => H - v (a + z)) - ε * g * Real.exp (-T) ^ 2) := by
+  let W := fun x => ε * square x - (H - v (a + x))
+  have hw : Continuous W := by unfold W square; fun_prop
+  have hs (d : Space g) : Subharmonic (fun u : ℂ => W (u • d)) univ := by
+    refine ((hv.subharmonic_line hc a d).add_const (-H)).congr ?_
+    intro u _
+    unfold W
+    ring
+  refine (convex_average_of_subharmonic W hw hs).neg.congr ?_
+  intro T _
+  let Θ := Icc (0 : Fin g → ℝ) (fun _ => 2 * Real.pi)
+  let Z := torusMap (0 : Space g) (fun _ => Real.exp (-T))
+  have hZ (θ : Fin g → ℝ) : square (Z θ) = g * Real.exp (-T) ^ 2 := by
+    simp [square, Z, torusMap, Complex.normSq_eq_norm_sq, Complex.norm_exp]
+  have hi : IntegrableOn (fun θ => H - v (a + Z θ)) Θ := by
+    apply ContinuousOn.integrableOn_compact isCompact_Icc
+    unfold Z torusMap
+    fun_prop
+  have hΘ : volume.real Θ = (2 * Real.pi) ^ g := by
+    simp only [measureReal_def, Θ, Pi.zero_def,
+      Real.volume_Icc_pi_toReal fun _ => Real.two_pi_pos.le, sub_zero, Fin.prod_const]
+  change -(((2 * Real.pi) ^ g)⁻¹ * ∫ θ in Θ, W (Z θ)) =
+    ((2 * Real.pi) ^ g)⁻¹ * (∫ θ in Θ, H - v (a + Z θ)) - ε * g * Real.exp (-T) ^ 2
+  simp only [W, hZ]
+  rw [integral_sub (integrableOn_const (C := ε * (g * Real.exp (-T) ^ 2))
+      measure_Icc_lt_top.ne) hi, setIntegral_const, hΘ, smul_eq_mul, mul_sub,
+    inv_mul_cancel_left₀ (by positivity : (2 * Real.pi) ^ g ≠ 0)]
+  ring
+
+end
+
+/-- Theorem 22.3, addendum Proposition 41, Step 4. Approximate the potential
+from above by taking the supremum of translates with a distance penalty. -/
+private def regularize (v : Space g → ℝ) (n : ℕ) (x : Space g) : ℝ :=
+  ⨆ y, v y - (n + 1 : ℝ) * dist x y
+
+private lemma regularize_le {H : ℝ} (hH : ∀ y, v y ≤ H) (n : ℕ) (x : Space g) :
+    regularize v n x ≤ H :=
+  ciSup_le fun y => (sub_le_self _ (by positivity)).trans (hH y)
+
+private lemma Potential.sub_dist_le_regularize (hv : Potential B ε v) (n : ℕ) (x y : Space g) :
+    v y - (n + 1 : ℝ) * dist x y ≤ regularize v n x := by
+  obtain ⟨M, hM⟩ := hv.bounded
+  refine le_ciSup (f := fun z => v z - (n + 1 : ℝ) * dist x z) ⟨M, ?_⟩ y
+  rintro _ ⟨z, rfl⟩
+  exact (sub_le_self _ (by positivity)).trans (abs_le.mp (hM z)).2
+
+private lemma Potential.le_regularize (hv : Potential B ε v) (n : ℕ) (x : Space g) :
+    v x ≤ regularize v n x := by
+  simpa using hv.sub_dist_le_regularize n x x
+
+/-- Theorem 22.3, addendum Proposition 41, Step 4. The penalty outside a
+fixed compact ball exceeds the oscillation, so the supremum is attained. -/
+private lemma Potential.exists_regularize_eq (hv : Potential B ε v) (n : ℕ) (x : Space g) :
+    ∃ y, regularize v n x = v y - (n + 1 : ℝ) * dist x y := by
+  obtain ⟨M, hM⟩ := hv.bounded
+  have hM₀ := (abs_nonneg _).trans (hM x)
+  have hx : x ∈ Metric.closedBall x (2 * M + 1) := Metric.mem_closedBall_self (by positivity)
+  have hc : Continuous (fun y => -((n + 1 : ℝ) * dist x y)) := by fun_prop
+  have hu : UpperSemicontinuous (fun y => v y - (n + 1 : ℝ) * dist x y) :=
+    hv.upperSemicontinuous.add hc.upperSemicontinuous
+  obtain ⟨y, _, hy⟩ := UpperSemicontinuousOn.exists_isMaxOn ⟨x, hx⟩
+    (isCompact_closedBall _ _) (hu.upperSemicontinuousOn _)
+  refine ⟨y, le_antisymm (ciSup_le fun z => ?_) (hv.sub_dist_le_regularize n x y)⟩
+  by_cases hz : z ∈ Metric.closedBall x (2 * M + 1)
+  · exact hy hz
+  · refine le_trans ?_ (hy hx)
+    rw [Metric.mem_closedBall, dist_comm, not_le] at hz
+    simp only [dist_self, mul_zero, sub_zero]
+    linarith only [hz, (abs_le.mp (hM z)).2, (abs_le.mp (hM x)).1,
+      show 0 ≤ (n : ℝ) * dist x z by positivity]
+
+/-- Comparing the same translate at two centres gives the Lipschitz bound. -/
+private lemma Potential.continuous_regularize (hv : Potential B ε v) (n : ℕ) :
+    Continuous (regularize v n) := by
+  refine (LipschitzWith.of_le_add_mul' (n + 1 : ℝ) ?_).continuous
+  intro x x'
+  refine ciSup_le fun y => ?_
+  have h := mul_le_mul_of_nonneg_left (dist_triangle_left x' y x)
+    (by positivity : 0 ≤ (n + 1 : ℝ))
+  linarith only [h, hv.sub_dist_le_regularize n x' y]
+
+private lemma Periodic.regularize_periodic (hp : Periodic B v) (n : ℕ) :
+    Periodic B (regularize v n) := by
+  intro m x
+  symm
+  refine (Equiv.addRight (period B m)).iSup_congr fun y => ?_
+  simp only [Equiv.coe_addRight, hp m y, dist_add_right]
+
+private lemma Potential.abs_regularize_le (hv : Potential B ε v) {M : ℝ} (hM : ∀ y, |v y| ≤ M)
+    (n : ℕ) (x : Space g) : |regularize v n x| ≤ M :=
+  abs_le.mpr ⟨(abs_le.mp (hM x)).1.trans (hv.le_regularize n x),
+    regularize_le (fun y => (abs_le.mp (hM y)).2) n x⟩
+
+/-- Theorem 22.3, addendum Proposition 41, Step 4. A translate attaining
+the supremum at the centre supplies the local submean with unchanged cost. -/
+private lemma Potential.regularize_potential (hv : Potential B ε v) (n : ℕ) :
+    Potential B ε (regularize v n) := by
+  obtain ⟨M, hM⟩ := hv.bounded
+  have hc := hv.continuous_regularize n
+  have hu := hc.add ((continuous_const (y := ε)).mul continuous_square)
+  refine ⟨hv.periodic.regularize_periodic n, ⟨M, hv.abs_regularize_le hM n⟩,
+    hu.continuousOn.upperSemicontinuousOn, ?_⟩
+  intro x _ d
+  obtain ⟨y, hy⟩ := hv.exists_regularize_eq n x
+  filter_upwards [hv.submean y d] with r hr
+  have hi : CircleIntegrable (fun z : ℂ => regularize v n (x + z • d)) 0 r :=
+    (hc.comp (by fun_prop : Continuous (fun z : ℂ => x + z • d))).continuousOn.circleIntegrable'
+  have h := Real.circleAverage_mono ((hv.circleIntegrable y d r).sub
+    (circleIntegrable_const ((n + 1 : ℝ) * dist x y) 0 r)) hi (by
+      intro z _
+      simpa only [Pi.sub_apply, dist_add_right] using
+        hv.sub_dist_le_regularize n (x + z • d) (y + z • d))
+  rw [Real.circleAverage_sub (hv.circleIntegrable y d r) (circleIntegrable_const _ _ _),
+    Real.circleAverage_const] at h
+  rw [circleAverage_add_square hi, hy]
+  linarith only [hr, h]
+
+/-- Theorem 22.3, addendum Proposition 41, Step 4. The maximizing points
+approach the centre, where upper semicontinuity bounds their values. -/
+private lemma Potential.tendsto_regularize (hv : Potential B ε v) (x : Space g) :
+    Tendsto (fun n => regularize v n x) atTop (𝓝 (v x)) := by
+  refine tendsto_order.2 ⟨fun b hb => Eventually.of_forall fun n =>
+    hb.trans_le (hv.le_regularize n x), fun b hb => ?_⟩
+  obtain ⟨M, hM⟩ := hv.bounded
+  obtain ⟨δ, hδ, hnear⟩ := Metric.eventually_nhds_iff.mp (hv.upperSemicontinuous x b hb)
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually (eventually_gt_atTop (2 * M / δ))]
+    with n hn
+  obtain ⟨y, hy⟩ := hv.exists_regularize_eq n x
+  have hdist : (n + 1 : ℝ) * dist x y ≤ 2 * M := by
+    linarith only [hy, hv.le_regularize n x, (abs_le.mp (hM x)).1, (abs_le.mp (hM y)).2]
+  have hlarge : 2 * M < (n + 1 : ℝ) * δ :=
+    (div_lt_iff₀ hδ).mp (hn.trans (lt_add_one _))
+  have hxy := lt_of_mul_lt_mul_left (hdist.trans_lt hlarge) (by positivity)
+  rw [hy]
+  exact (sub_le_self _ (by positivity)).trans_lt (hnear (by rwa [dist_comm]))
+
+/-- Theorem 22.3, addendum Proposition 41, Step 4. Dominated convergence
+for the angular means with a fixed reference value H. -/
+private lemma Potential.tendsto_average_regularize (hv : Potential B ε v) (T H : ℝ)
+    (p : Space g → Space g) (hp : ContinuousOn
+      (fun θ => p (torusMap 0 (fun _ => Real.exp (-T)) θ))
+      (Icc (0 : Fin g → ℝ) (fun _ => 2 * Real.pi))) :
+    Tendsto (fun n => average T (fun z => H - regularize v n (p z))) atTop
+      (𝓝 (average T (fun z => H - v (p z)))) := by
+  obtain ⟨M, hM⟩ := hv.bounded
+  unfold average
+  refine tendsto_const_nhds.mul (tendsto_integral_of_dominated_convergence (fun _ => |H| + M)
+    (fun n => ?_) (integrableOn_const measure_Icc_lt_top.ne) (fun n => ?_) ?_)
+  · have hc := (hv.continuous_regularize n).comp_continuousOn hp
+    exact (continuousOn_const.sub hc).aestronglyMeasurable measurableSet_Icc
+  · refine Eventually.of_forall fun θ => ?_
+    rw [Real.norm_eq_abs]
+    exact (abs_sub _ _).trans (add_le_add le_rfl (hv.abs_regularize_le hM n _))
+  · exact Eventually.of_forall fun θ => tendsto_const_nhds.sub (hv.tendsto_regularize _)
+
+/-- Theorem 22.3, addendum Proposition 41, Step 4. Pass concavity of the
+corrected angular means from continuous potentials to their pointwise limit. -/
 theorem concave_correctedDeficit (hg : 0 < g) (hε : 0 ≤ ε) (hv : Potential B ε v)
     (a : Space g) : ConcaveOn ℝ univ (correctedDeficit v ε a) := by
-  sorry
+  -- The trace estimate assumes these bounds, but concavity holds for all g and ε.
+  have _ := hg
+  have _ := hε
+  let H := ⨆ y, v y
+  let J := fun (n : ℕ) (T : ℝ) =>
+    average T (fun z => H - regularize v n (a + z)) - ε * g * Real.exp (-T) ^ 2
+  have hc (n : ℕ) : ConcaveOn ℝ univ (J n) :=
+    concave_correctedDeficit_of_continuous (hv.regularize_potential n)
+      (hv.continuous_regularize n) a H
+  have hlim (T : ℝ) : Tendsto (fun n => J n T) atTop (𝓝 (correctedDeficit v ε a T)) := by
+    have h := hv.tendsto_average_regularize T H (fun z => a + z) (by unfold torusMap; fun_prop)
+    exact h.sub tendsto_const_nhds
+  refine ⟨convex_univ, ?_⟩
+  intro s hs t ht α β hα hβ hab
+  exact le_of_tendsto_of_tendsto' (((hlim s).const_smul α).add ((hlim t).const_smul β))
+    (hlim _) fun n => (hc n).2 hs ht hα hβ hab
 
 /-- **Open, needs further decomposition.** Theorem 22.3, addendum Proposition 41,
 Step 6 for one centre. The inverse chart sends the smaller ball into the half
