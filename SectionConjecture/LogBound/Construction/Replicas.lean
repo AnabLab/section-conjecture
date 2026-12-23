@@ -1,6 +1,6 @@
 import SectionConjecture.LogBound.Construction.Disks
 import SectionConjecture.LogBound.Construction.Specialize
-import SectionConjecture.LogBound.Realization.Orbit
+import SectionConjecture.LogBound.Realization.Schedule
 
 /-!
 # One joint replica on each successful index
@@ -41,7 +41,7 @@ theorem Pairing.trials (B : Pairing p a r m D i σ) (hz : z.Ready k)
   obtain ⟨b⟩ := B.rows j ((hT _).mp hj)
   exact b.observe hu
 
-variable {s : Survey} {q : s.Schedule} {l : Filter ℕ}
+variable {s : Survey} {q : s.Schedule} {g : Calibration q} {A : g.Amplitudes}
   {v : ∀ i, Rotation (q.experiment i)}
 
 /-- Before using the disk estimates. At each retained scale impose
@@ -49,24 +49,32 @@ the finite preparation thresholds for *all* labels in choosing
 which replicas to keep. For recovery use the square of the geometric
 scale, as in `Register.scales`. -/
 structure Replicas (p : ℕ) [Fact p.Prime] (z : Regime) (q : s.Schedule)
-    (v : ∀ i, Rotation (q.experiment i)) (D : Lifts h d) (l : Filter ℕ) (σ : ℝ) where
+    (v : ∀ i, Rotation (q.experiment i)) (D : Lifts h d) {g : Calibration q}
+    (A : g.Amplitudes) (σ : ℝ) where
   keep : ℕ → ℕ → Prop
-  late : ∀ᶠ i in l, ∀ᶠ m in atTop, (q.result i).success m → keep i m
+  late : ∀ᶠ i in g.l, A.m i ≤ q.depth i →
+    (∀ y, g.E i y / Amplitude.dyadic (A.m i) + Amplitude.dyadic (A.m i) ≤
+      2 * Amplitude.dyadic (A.m i)) →
+    ∀ᶠ m in atTop, (q.result i).success m → keep i m
   B : ∀ i m, keep i m → Pairing p (v i) (q.result i) m D i σ
-  disks : Along l (Γ := fun i => Σ j : {m // keep i m}, (B i j.val j.property).C.Label)
+  disks : Along g.l (Γ := fun i => Σ j : {m // keep i m}, (B i j.val j.property).C.Label)
     (fun i x => (B i x.1.val x.1.property).C.Disks z ((q.scale i ^ 2 : ℕ) : ℝ) x.2)
 
 /-- Extract no new cloud, grid or disc on passing to a bad subsequence.
 The threshold in m may depend on i. -/
-theorem Replicas.atScale (w : Replicas p z q v D l σ) (hl : l ≤ atTop) :
-    ∀ᶠ i in l, AtScale p (v i) (q.result i) (D.target i) σ := by
-  have hk : Tendsto (fun i => ((q.scale i ^ 2 : ℕ) : ℝ)) l atTop := by
+theorem Replicas.atScale (w : Replicas p z q v D A σ) :
+    ∀ᶠ i in g.l, A.m i ≤ q.depth i →
+      (∀ y, g.E i y / Amplitude.dyadic (A.m i) + Amplitude.dyadic (A.m i) ≤
+        2 * Amplitude.dyadic (A.m i)) →
+      AtScale p (v i) (q.result i) (D.target i) σ := by
+  have hk : Tendsto (fun i => ((q.scale i ^ 2 : ℕ) : ℝ)) g.l atTop := by
     apply tendsto_natCast_atTop_atTop.comp
-    apply tendsto_atTop_mono _ (q.strictMono.tendsto_atTop.mono_left hl)
+    apply tendsto_atTop_mono _ (q.strictMono.tendsto_atTop.mono_left g.large)
     exact fun i => Nat.le_self_pow (by decide) _
-  filter_upwards [w.late, w.disks.uniform hl, hk.eventually z.eventually_ready]
+  filter_upwards [w.late, w.disks.uniform g.large, hk.eventually z.eventually_ready]
     with i hi hx hz
-  filter_upwards [hi] with m hm hsuccess
+  intro hmle hleak
+  filter_upwards [hi hmle hleak] with m hm hsuccess
   exact (w.B i m (hm hsuccess)).trials hz fun x => hx ⟨⟨m, hm hsuccess⟩, x⟩
 
 
