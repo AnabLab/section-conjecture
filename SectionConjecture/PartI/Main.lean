@@ -19,6 +19,7 @@ import SectionConjecture.PartI.CurveRestriction
 import SectionConjecture.PartI.GeometricRestriction
 import SectionConjecture.PartI.LocalConstants
 import SectionConjecture.PartI.Restriction
+import SectionConjecture.PartI.UnramifiedRadicals
 import SectionConjecture.Standard.MordellWeil
 import SectionConjecture.NumberField.SplitCompletely
 
@@ -2211,17 +2212,7 @@ private theorem isLocallyConstant_division_diff [NumberField K] (J : SAV.AbVar K
     (hc : ∀ (σ : Gal(Ω F / F)) (hσ : (σ : Pi1 K F) ∈ H),
       J.map (Kbar K F).val (c ⟨σ, hσ⟩) = J.map (σ.toAlgHom.restrictScalars K) b - b) :
     IsLocallyConstant c := by
-  have hb : IsLocallyConstant
-      (fun σ : Gal(Ω F / F) ↦ J.map (σ.toAlgHom.restrictScalars K) b) := by
-    obtain ⟨C, f, rfl⟩ := AV.exists_chart b
-    obtain ⟨S, hS⟩ := Algebra.FiniteType.out (R := K) (A := C.R)
-    refine (IsLocallyConstant.iff_eventually_eq _).mpr fun σ ↦ ?_
-    have h : ∀ᶠ τ : Gal(Ω F / F) in 𝓝 σ, ∀ a ∈ S, τ (f a) = σ (f a) :=
-      (Filter.eventually_all_finset S).mpr fun a _ ↦
-        (isLocallyConstant_apply (f a)).eventually_eq σ
-    filter_upwards [h] with τ hτ
-    rw [AV.Chart.map_point, AV.Chart.map_point]
-    exact congrArg C.point (AlgHom.ext_of_adjoin_eq_top hS fun a ha ↦ hτ a ha)
+  have hb := isLocallyConstant_functionFieldOrbit J b
   let q : Gal(Ω F / F) → Pi1 K F := QuotientGroup.mk
   let r := (H : Set (Pi1 K F)).restrictPreimage q
   have hr : Topology.IsQuotientMap r :=
@@ -2401,16 +2392,37 @@ private theorem exists_division_tateMap [NumberField K] (J : SAV.AbVar K)
     rw [← he, hzero, map_zero]
     exact map_zero _
 
+/-- **Geometric Abel test for unramified radicals**, for draft Lemma 9.3
+(`lem:fibre`) and the Abel maps in §6 (`sec:solv`). Choose a geometric base point
+on the pointed cover, and take the generic value `a` of its Abel map. Changing
+the base point translates `a` by a constant. Over the algebraic closure, a radical
+`x` of degree `n` unramified on the cover defines an `n`-torsion divisor class
+via the divisor of `x ^ n`. The pullback of multiplication by `n` on the Jacobian
+trivializes this character, so a geometric automorphism fixing the chosen
+division point fixes `x`. See Milne, *Jacobian Varieties*, Proposition 9.1
+and Lemma 9.2. This needs further decomposition. -/
+theorem exists_pointedCover_abelRadicals [NumberField K] (hJ : JacobiansExist)
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) (s : GaloisSection K F)
+    (U : OpenNormalSubgroup (Pi1 K F)) :
+    let D := (pi1Res K F).ker ⊓ U.toSubgroup
+    ∃ (J : SAV.AbVar K) (a : J.Point (Ω F)),
+      (∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ s.pointedSubgroup U →
+        ∃ c : J.Point (Kbar K F), J.map (σ.toAlgHom.restrictScalars K) a =
+          a + J.map (Kbar K F).val c) ∧
+      ∀ n : ℕ, 0 < n → ∃ b : J.Point (Ω F), n • b = a ∧
+        ∀ (σ : Gal(Ω F / F)), (σ : Pi1 K F) ∈ D →
+          J.map (σ.toAlgHom.restrictScalars K) b = b →
+          ∀ x : Ω F, (∀ τ ∈ inertiaKernel K F, τ x = x) →
+            (∀ τ : Gal(Ω F / F), (τ : Pi1 K F) ∈ D → τ (x ^ n) = x ^ n) → σ x = x := by
+  sorry
+
 /-- **Finite abelian covers of the pointed curve**, draft Lemma 9.3
-(`lem:fibre`) and §6 (`sec:solv`). Realize the arithmetic subgroup by the
-pointed cover and take the generic value `a` of its canonical Abel map
-`y ↦ [(2g - 2)y - K]` into its Jacobian. Every finite abelian geometric
-quotient is detected by some division cover of this value. More precisely,
-some division point has geometric stabilizer contained in the given kernel.
-Over the algebraic closure, the usual Abel map induces the isomorphism on
-abelianized fundamental groups. Translation has no effect, and one can
-multiply the division level by `2g - 2` to account for the canonical
-normalization. This needs further decomposition. -/
+(`lem:fibre`) and §6 (`sec:solv`). Start with a geometric Abel point. Summing
+its orbit produces an arithmetic point up to the same two operations as in
+the canonical normalization of §6, multiplication by a positive integer and
+translation by a constant. For a finite abelian quotient take the division
+level to be its order times that positive integer. Geometric automorphisms
+fix the constant translation, and characters detect every nontrivial image. -/
 theorem exists_pointedCover_divisionCovers [NumberField K] (hJ : JacobiansExist)
     (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) (s : GaloisSection K F)
     (U : OpenNormalSubgroup (Pi1 K F)) :
@@ -2422,7 +2434,37 @@ theorem exists_pointedCover_divisionCovers [NumberField K] (hJ : JacobiansExist)
         ∃ N : ℕ, 0 < N ∧ ∃ b : J.Point (Ω F), N • b = a ∧
           ∀ (σ : Gal(Ω F / F)) (hσ : (σ : Pi1 K F) ∈ D),
             J.map (σ.toAlgHom.restrictScalars K) b = b → φ ⟨σ, hσ⟩ = 1 := by
-  sorry
+  let H := s.pointedSubgroup U
+  let D := (pi1Res K F).ker ⊓ U.toSubgroup
+  have hD : D ≤ (pi1Res K F).ker := inf_le_left
+  have hclosed : IsClosed (D : Set (Pi1 K F)) := by
+    have : T2Space (GK K F) := krullTopology_t2
+    have : T1Space (GK K F) := T2Space.t1Space
+    have hr : Continuous (pi1Res K F) :=
+      (QuotientGroup.isQuotientMap_mk (inertiaKernel K F)).continuous_iff.mpr (continuous_res K F)
+    exact ((isClosed_singleton (x := 1)).preimage hr).inter U.toOpenSubgroup.isClosed
+  obtain ⟨J, a, ha, hrad⟩ := exists_pointedCover_abelRadicals hJ hF hg s U
+  obtain ⟨m, c, hm, hfix⟩ := exists_invariant_multiple J H a ha
+  refine ⟨J, m • a + J.map (Kbar K F).val c, hfix, ?_⟩
+  intro A _ _ φ hφ
+  let n := Nat.card A
+  have hn : 0 < n := Nat.card_pos
+  obtain ⟨b, hb, htest⟩ := hrad n hn
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  obtain ⟨d, hd⟩ := SAV.PowAPI.surj J (Kbar K F) (Nat.mul_pos hm hn) c
+  change (m * n) • d = c at hd
+  refine ⟨m * n, Nat.mul_pos hm hn, b + J.map (Kbar K F).val d, ?_, ?_⟩
+  · rw [smul_add, ← map_nsmul, hd, mul_smul, hb]
+  intro σ hσ heq
+  have hr : res K F σ = 1 := MonoidHom.mem_ker.mp (hD hσ)
+  have hc : (σ.toAlgHom.restrictScalars K).comp (Kbar K F).val = (Kbar K F).val := by
+    refine AlgHom.ext fun t ↦ ?_
+    change σ t = (t : Ω F)
+    rw [← res_apply_coe K F σ t, hr]
+    rfl
+  rw [map_add, ← J.map_comp _ _ d, hc, add_left_inj] at heq
+  exact eq_one_of_fixes_unramified_radicals D (fun _ h ↦ hD h) hclosed φ hφ σ hσ
+    (htest σ hσ heq)
 
 /-- The integral Abel comparison for draft Lemma 9.3 (`lem:fibre`). For the geometrically
 connected pointed cover, the Abel map induces equivariant maps to the Tate modules of its
