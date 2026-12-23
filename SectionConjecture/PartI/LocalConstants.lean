@@ -84,7 +84,7 @@ private theorem exists_gqp_of_mem_decompositionSubgroup {K F : Type} [Field K] [
 
 /-- A local Galois automorphism is determined by its action on the image of the
 algebraic constants. This image contains a dense copy of the algebraic numbers. -/
-private theorem eq_one_of_fixes_padicEmbedding {K F : Type} [Field K] [NumberField K]
+theorem eq_one_of_fixes_padicEmbedding {K F : Type} [Field K] [NumberField K]
     [Field F] [Algebra K F] {p : ℕ} [Fact p.Prime] (j : Kbar K F →+* Qpbar p)
     (σ : GQp p) (h : ∀ x, σ (j x) = j x) : σ = 1 := by
   have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K

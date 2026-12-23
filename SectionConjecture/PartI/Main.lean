@@ -3168,23 +3168,6 @@ theorem exists_padic_completion [NumberField K] (w : HeightOneSpectrum (𝓞 K))
   exact Algebra.IsAlgebraic.trans ℚ_[p.val] (v.adicCompletion ℚ) (w.adicCompletion K)
 
 
-open OAI.NumberTheory.Transcendence.Arith.Local in
-/-- A local Galois automorphism is determined by its action on the image of the
-algebraic constants. -/
-private theorem eq_one_of_fixes_padicEmbedding' {p : ℕ} [Fact p.Prime] [NumberField K]
-    (j : Kbar K F →+* Qpbar p) (σ : GQp p) (h : ∀ x, σ (j x) = j x) : σ = 1 := by
-  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
-  have : CharZero (Kbar K F) := charZero_of_injective_algebraMap (algebraMap K _).injective
-  let i := IsAlgClosed.lift (R := ℚ) (S := OAI.NumberTheory.Transcendence.qbar)
-    (M := Kbar K F)
-  let ι := j.comp i.toRingHom
-  apply resQ_injective ι
-  rw [map_one]
-  refine AlgEquiv.ext fun x ↦ ι.injective ?_
-  change ι (resQ ι σ x) = ι x
-  rw [resQ_apply]
-  exact h (i x)
-
 open OAI.NumberTheory.Transcendence.Arith.Local (Qpbar GQp integers norm_gqp_apply) in
 /-- **Local marks at every finite place** (draft Proposition 9.1, `prop:pairtest`;
 `blueprint/PartI.md`, "Tests for a full section"). Let `v` be the finite place `w` and `p`
@@ -3249,7 +3232,7 @@ theorem HasMarkedPlaces.nonempty_markedPlace [NumberField K] (hF : IsCurveFuncti
   choose s hs using hs
   have hsg (g : SAV.GK v.Completion) (y : Qpbar p) : s g y = g' g y := by
     have h1 : (g' g)⁻¹ * (s g).restrictScalars ℚ_[p] = 1 := by
-      refine eq_one_of_fixes_padicEmbedding' t _ fun x ↦ ?_
+      refine eq_one_of_fixes_padicEmbedding t _ fun x ↦ ?_
       rw [AlgEquiv.mul_apply, AlgEquiv.aut_inv]
       change (g' g).symm (s g (t x)) = t x
       rw [← hγ, hs, hg', AlgEquiv.symm_apply_apply]
