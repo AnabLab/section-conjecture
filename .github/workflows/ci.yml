@@ -113,6 +113,10 @@ jobs:
           fi
           if grep -q 'the dependency cache lacks' /tmp/cache-get.log 2>/dev/null
           then echo "incomplete=true" >> "$GITHUB_OUTPUT"; fi
+          # Packages with Lake's setup files are several times larger than needed.
+          # A run on main saves them again without (scripts/shrink-packages.sh).
+          if [ -n "$(find .lake/packages/OAI/lean/.lake/build/ir -name '*.setup.json' -print -quit)" ]
+          then echo "outdated=true" >> "$GITHUB_OUTPUT"; fi
 
       - name: Restore project oleans
         uses: actions/cache/restore@v4
@@ -152,6 +156,32 @@ jobs:
         if: github.event_name == 'pull_request'
         run: python3 scripts/classify-pr.py /tmp/main .lake/check | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # Lake never reads these files again (scripts/shrink-packages.sh).
+      - name: Drop Lake's setup files
+        if: github.event_name != 'pull_request'
+        run: find .lake/build -name '*.setup.json' -delete
+
+      # When this commit lands on main, the job `project-cache` stores this build
+      # for the next runs. Merging doesn't depend on it.
+      - name: Pack the project build
+        id: project-pack
+        if: github.event_name == 'merge_group'
+        continue-on-error: true
+        run: |
+          mkdir /tmp/project-build
+          tar -cf - -C .lake/build . | zstd -q -T0 -3 -o /tmp/project-build/project-build.tar.zst
+          ls -l /tmp/project-build
+
+      - uses: actions/upload-artifact@v4
+        if: steps.project-pack.outcome == 'success'
+        continue-on-error: true
+        with:
+          name: project-build
+          path: /tmp/project-build
+          retention-days: 1
+          compression-level: 0
+
+      # Usually `project-cache` has stored this commit already; then this does nothing.
       - name: Save project oleans
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/cache/save@v4
@@ -225,6 +255,31 @@ jobs:
       issues: write
     with:
       run-id: ${{ github.run_id }}
+
+  # Stores the project build of the merge queue's run for this commit at once, so
+  # that the next runs compile only what they change. The build on main takes 20
+  # to 30 minutes, and a newer commit usually cancels it before it stores anything.
+  project-cache:
+    needs: queue-run
+    if: needs.queue-run.outputs.id != ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: project-build
+          path: /tmp/project-build
+          run-id: ${{ needs.queue-run.outputs.id }}
+          github-token: ${{ github.token }}
+      - run: |
+          mkdir -p .lake/build
+          zstd -q -dc /tmp/project-build/project-build.tar.zst | tar -xf - -C .lake/build
+      # The same path as in the job `build`, or else that job can't restore it.
+      - uses: actions/cache/save@v4
+        with:
+          path: .lake/build
+          key: project-${{ github.sha }}
 
   # Uploads the dependency cache that the build on main packed.
   dependency-cache:

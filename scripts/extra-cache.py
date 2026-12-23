@@ -33,6 +33,9 @@ IMPORT = re.compile(r"\s*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?((?:Â«[^Â
 MATHLIB_DEPS = {"batteries", "aesop", "Qq", "proofwidgets", "plausible", "importGraph",
                 "LeanSearchClient", "Cli"}
 PART = 1900 * 1000 * 1000  # GitHub's limit for one asset is 2 GiB
+# Lake writes such a file when it compiles a module and never reads it afterwards.
+# They are most of the data, so no cache stores them.
+SETUP = ".setup.json"
 
 
 def imports(text):
@@ -135,8 +138,8 @@ def files():
         path = os.path.relpath(folder, ROOT) + "/"
         if "/.lake/build/" in path and not path.startswith(".lake/packages/mathlib/"):
             everything = path.split("/")[2] in MATHLIB_DEPS
-            out += [path + n for n in names
-                    if everything or not module_of(path + n) or module_of(path + n) in wanted]
+            out += [path + n for n in names if not n.endswith(SETUP)
+                    and (everything or not module_of(path + n) or module_of(path + n) in wanted)]
     return sorted(out)
 
 
@@ -168,7 +171,7 @@ def make_groups(modules, prefix="", limit=300, small=30):
 def listing(archive):
     out = subprocess.run(["tar", "-I", "zstd", "-tf", archive], check=True,
                          capture_output=True, text=True).stdout.splitlines()
-    return [f for f in out if not f.endswith("/")]
+    return [f for f in out if not f.endswith(("/", SETUP))]
 
 
 def write_groups(tree, members, out, index, first):
@@ -242,8 +245,8 @@ def repack(library, base, out):
     for folder, _, names in os.walk(PACKAGES):
         path = os.path.relpath(folder, ROOT) + "/"
         if "/.lake/build/" in path and not path.startswith(".lake/packages/mathlib/"):
-            files += [path + n for n in names
-                      if (module_of(path + n) + ".").startswith(library + ".")]
+            files += [path + n for n in names if not n.endswith(SETUP)
+                      and (module_of(path + n) + ".").startswith(library + ".")]
     complete = {module_of(f) for f in files if f.endswith(".olean")} \
         & {module_of(f) for f in files if f.endswith(".trace")}
     files = sorted(f for f in files if module_of(f) in complete and f not in known)
