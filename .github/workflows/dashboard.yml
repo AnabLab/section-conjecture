@@ -1,13 +1,13 @@
 name: Dashboard
 
 # Publishes the status page on GitHub Pages (scripts/dashboard/build.py): every
-# 30 minutes and after each finished CI run on main. It only reads the
+# 30 minutes, after each finished CI run on main and after each claim. It only reads the
 # repository, and it never checks out or runs code from pull requests.
 on:
   schedule:
     - cron: "17,47 * * * *"
   workflow_run:
-    workflows: [CI]
+    workflows: [CI, Claim] # Claim: /claim and /release change who holds a goal
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -17,8 +17,12 @@ permissions:
 
 jobs:
   dashboard:
-    # A cancelled CI run was replaced by a newer one, which triggers this again.
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled'
+    # A cancelled CI run was replaced by a newer one, which triggers this again; a
+    # skipped Claim run was a comment without /claim or /release.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      github.event.workflow_run.conclusion == 'success' ||
+      github.event.workflow_run.conclusion == 'failure'
     # On the job, not the workflow: a skipped run must not displace a waiting one.
     concurrency:
       group: dashboard
