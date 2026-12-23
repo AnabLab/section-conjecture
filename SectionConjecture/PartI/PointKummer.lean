@@ -1,4 +1,5 @@
 import OAI.NumberTheory.ShaAV.Pow.Points
+import OAI.NumberTheory.ShaAV.Selmer.Finite
 import OAI.NumberTheory.ShaAV.Statement.Points
 import SectionConjecture.AbelianVarieties.Points
 import SectionConjecture.Curves.DivisorClasses
@@ -316,7 +317,9 @@ private abbrev base (K F : Type) [Field K] [Field F] [Algebra K F] : F →ₐ[K]
 
 variable {L : Type} [Field L] [Algebra K L]
 
-private def reduce (r : W →ₐ[K] L) : J.Point (Ω F) →+ J.Point L :=
+/-- Specialize an abelian-variety point along a place by the valuative criterion of
+properness. This is the reduction of division points in Proposition 9.1 (`prop:pairtest`). -/
+def reduce (r : W →ₐ[K] L) : J.Point (Ω F) →+ J.Point L :=
   (J.map r).comp (AddEquiv.ofBijective (J.map (incl K W))
     (generic_bijective J)).symm.toAddMonoidHom
 
@@ -389,6 +392,156 @@ private theorem reduce_chart {P : Place K F} (hW : LiesOver K F W P) (r : W →�
 
 end Valuation
 
+/-- Specializing a division point gives a local Kummer representative for the
+specialized generic point. Draft Proposition 9.1 (`prop:pairtest`) and Criterion 6.1
+(`crit:sc`). -/
+theorem exists_local_division_specialization [NumberField K]
+    (J : SAV.AbVar K) (v : SAV.Place K) (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F)
+    (f : GK K F → Pi1 K F) (W : ValuationSubring (Ω F))
+    [Algebra K W] [IsScalarTower K W (Ω F)]
+    (r : W →ₐ[K] AlgebraicClosure v.Completion) (c : Kbar K F →ₐ[K] W)
+    (hc : ∀ x, (c x : Ω F) = x)
+    (hr : ∀ x, r (c (φ x)) = (v.lift K).top x)
+    (hequiv : ∀ g : SAV.GK v.Completion, ∃ τ : decompositionSubgroup F W,
+      (τ.val : Pi1 K F) = f (φ.autCongr ((v.lift K).res g)) ∧
+        ∀ z : W, r (τ • z) = g (r z))
+    (a b : J.Point (Ω F)) (N : ℕ) (hb : N • b = a)
+    (y : J.Point v.Completion) (hy : reduce J r a = J.toGeom v.Completion y)
+    (d : SAV.GK v.Completion → J.Point (AlgebraicClosure K))
+    (hd : ∀ (g : SAV.GK v.Completion) (σ : Gal(Ω F / F)),
+      (σ : Pi1 K F) = f (φ.autCongr ((v.lift K).res g)) →
+      J.map (Kbar K F).val (J.map φ.toAlgHom (d g)) =
+        J.map (σ.toAlgHom.restrictScalars K) b - b) :
+    ∃ Q : J.Point (AlgebraicClosure v.Completion), N • Q = J.toGeom v.Completion y ∧
+      ∀ g, (J.d v.Completion Q).val g = J.map (v.lift K).top (d g) := by
+  have hinc : (incl K W).comp c = (Kbar K F).val := AlgHom.ext hc
+  have htop : (r.comp c).comp φ.toAlgHom = (v.lift K).top := AlgHom.ext hr
+  have hconst (x : J.Point (AlgebraicClosure K)) :
+      reduce J r (J.map (Kbar K F).val (J.map φ.toAlgHom x)) = J.map (v.lift K).top x := by
+    rw [← hinc, J.map_comp, reduce_map, ← J.map_comp, ← J.map_comp, htop]
+  refine ⟨reduce J r b, ?_, ?_⟩
+  · rw [← map_nsmul, hb, hy]
+  · intro g
+    obtain ⟨τ, hτ, hτr⟩ := hequiv g
+    change J.map (g.toAlgHom.restrictScalars K) (reduce J r b) - reduce J r b = _
+    rw [← reduce_act J r τ _ hτr, ← map_sub, ← hd g τ.val hτ, hconst]
+
+/-- At a prolongation of a rational place, the residue field is the algebraic closure
+of the constants. The identified residue map respects the decomposition action. This
+gives the specialization at the local point used in Proposition 9.1 (`prop:pairtest`). -/
+theorem exists_equivariant_residue_of_liesOver {k L : Type} [Field k] [Field L] [Algebra k L]
+    {P : Place k L} {W : ValuationSubring (Ω L)} (hP : P.IsRational) (hW : LiesOver k L W P) :
+    ∃ (_ : Algebra k W) (_ : IsScalarTower k W (Ω L)) (r : W →ₐ[k] Kbar k L)
+      (c : Kbar k L →ₐ[k] W), (∀ x, (c x : Ω L) = x) ∧ r.comp c = AlgHom.id k (Kbar k L) ∧
+        (∀ z : W, residue W z = 0 → r z = 0) ∧
+        ∀ (τ : decompositionSubgroup L W) (z : W), r (τ • z) = res k L τ.val (r z) := by
+  let : Algebra k W :=
+    ((algebraMap k (Ω L)).codRestrict W.toSubring (algebraMap_mem_of_liesOver hW)).toAlgebra
+  let : IsScalarTower k W (Ω L) := .of_algebraMap_eq fun _ ↦ rfl
+  let c : Kbar k L →ₐ[k] W :=
+    { (Kbar k L).val.toRingHom.codRestrict W.toSubring (coe_mem_of_liesOver hW) with
+      commutes' := fun x ↦ Subtype.ext ((IsScalarTower.toAlgHom k W (Ω L)).commutes x).symm }
+  let q : W →ₐ[k] ResidueField W := IsScalarTower.toAlgHom k W (ResidueField W)
+  let i := q.comp c
+  have hi : Function.Surjective i := by
+    intro z
+    obtain ⟨z, rfl⟩ := residue_surjective z
+    obtain ⟨a, _, ha⟩ := exists_residue_eq_of_liesOver hP hW z
+    exact ⟨a, ha.symm⟩
+  let e := AlgEquiv.ofBijective i ⟨i.injective, hi⟩
+  let r := e.symm.toAlgHom.comp q
+  have hr (a : Kbar k L) : r (c a) = a := e.symm_apply_apply a
+  refine ⟨inferInstance, inferInstance, r, c, fun _ ↦ rfl, AlgHom.ext hr, ?_, ?_⟩
+  · exact fun z hz ↦ (congrArg e.symm hz).trans (map_zero _)
+  · intro τ z
+    obtain ⟨a, _, ha⟩ := exists_residue_eq_of_liesOver hP hW z
+    have hq : q z = q (c a) := ha
+    have hq' : q (τ • z) = q (τ • c a) := by
+      change residue W (τ • z) = residue W (τ • c a)
+      rw [ResidueField.residue_smul, ResidueField.residue_smul]
+      exact congrArg (τ • ·) hq
+    have ht : τ • c a = c (res k L τ.val a) :=
+      Subtype.ext (res_apply_coe k L τ.val a).symm
+    rw [ht] at hq'
+    rw [show r z = a from (congrArg e.symm hq).trans (hr a)]
+    exact (congrArg e.symm hq').trans (hr _)
+
+/-- A rational point section supplies a place homomorphism equivariant for its decomposition
+lifts, as needed for the local Kummer comparison in Proposition 9.1 (`prop:pairtest`). -/
+theorem exists_placeHom_of_isPointSection {k L : Type} [Field k] [Field L] [Algebra k L]
+    [CharZero k] (P : Place k L) (hP : P.IsRational) (u : GaloisSection k L)
+    (hu : IsPointSection k L P u) :
+    ∃ (W : ValuationSubring (Ω L)) (_ : Algebra k W) (_ : IsScalarTower k W (Ω L))
+      (r : W →ₐ[k] Kbar k L) (c : Kbar k L →ₐ[k] W),
+      (∀ x, (c x : Ω L) = x) ∧ r.comp c = AlgHom.id k (Kbar k L) ∧
+        ∀ g : GK k L, ∃ τ : decompositionSubgroup L W,
+          (τ.val : Pi1 k L) = u.toHom g ∧ ∀ z : W, r (τ • z) = g (r z) := by
+  obtain ⟨W, hW, hdecomp⟩ := hu
+  obtain ⟨alg, tower, r, c, hc, hr, _, hres⟩ := exists_equivariant_residue_of_liesOver hP hW
+  refine ⟨W, alg, tower, r, c, hc, hr, fun g ↦ ?_⟩
+  obtain ⟨σ, hσ, hπ⟩ := hdecomp g
+  let τ : decompositionSubgroup L W := ⟨σ, hσ⟩
+  refine ⟨τ, hπ, fun z ↦ ?_⟩
+  rw [hres, show res k L τ.val = g from u.isSection g σ hπ]
+
+open scoped Pointwise
+
+/-- Pull a local point section's residue map back along the embedding of algebraic closures.
+The decomposition lift specializes compatibly with the local Galois action, as needed for
+the local Kummer comparison in Proposition 9.1 (`prop:pairtest`). -/
+theorem exists_placeHom_pullback_of_isPointSection
+    {K F k L A : Type} [Field K] [Field F] [Algebra K F] [Field k] [Field L] [Algebra k L]
+    [CharZero k] [Field A] [Algebra K A]
+    (P : Place k L) (hP : P.IsRational) (u : GaloisSection k L) (hu : IsPointSection k L P u)
+    (e : Ω F →+* Ω L) (j : Gal(Ω L / L) →* Gal(Ω F / F))
+    (hj : ∀ σ x, e (j σ x) = σ (e x))
+    (ψ : Kbar K F →+* Kbar k L) (hψ : ∀ x : Kbar K F, e x = (ψ x : Ω L))
+    (b : Kbar k L →+* A)
+    (hb : ∀ x : K, b (ψ (algebraMap K (Kbar K F) x)) = algebraMap K A x) :
+    ∃ (W : ValuationSubring (Ω F)) (_ : Algebra K W) (_ : IsScalarTower K W (Ω F))
+      (r : W →ₐ[K] A) (c : Kbar K F →ₐ[K] W), (∀ x, (c x : Ω F) = x) ∧
+        (∀ x, r (c x) = b (ψ x)) ∧ ∀ g : GK k L,
+          ∃ (τ : Gal(Ω L / L)) (ρ : decompositionSubgroup F W),
+            (τ : Pi1 k L) = u.toHom g ∧ ρ.val = j τ ∧
+              ∀ z : W, ∃ x : Kbar k L, r z = b x ∧ r (ρ • z) = b (g x) := by
+  obtain ⟨V, _, _, r₀, c₀, hc₀, hr₀, hact⟩ := exists_placeHom_of_isPointSection P hP u hu
+  let W := V.comap e
+  have hW (x : Kbar K F) : (x : Ω F) ∈ W := by
+    change e x ∈ V
+    rw [hψ x, ← hc₀ (ψ x)]
+    exact (c₀ (ψ x)).property
+  have hbase (x : K) : algebraMap K (Ω F) x ∈ W := hW (algebraMap K (Kbar K F) x)
+  let : Algebra K W := ((algebraMap K (Ω F)).codRestrict W.toSubring hbase).toAlgebra
+  let : IsScalarTower K W (Ω F) := .of_algebraMap_eq fun _ ↦ rfl
+  let c : Kbar K F →ₐ[K] W :=
+    ⟨(Kbar K F).val.toRingHom.codRestrict W.toSubring hW, fun _ ↦ Subtype.ext rfl⟩
+  let f : W →+* V := (e.comp W.subtype).codRestrict V.toSubring fun z ↦ z.property
+  have hfc (x : Kbar K F) : f (c x) = c₀ (ψ x) :=
+    Subtype.ext ((hψ x).trans (hc₀ (ψ x)).symm)
+  have hrfc (x : Kbar K F) : r₀ (f (c x)) = ψ x := by
+    rw [hfc]
+    exact DFunLike.congr_fun hr₀ (ψ x)
+  let r : W →ₐ[K] A :=
+    ⟨b.comp (r₀.toRingHom.comp f), fun x ↦ by
+      change b (r₀ (f (algebraMap K W x))) = algebraMap K A x
+      rw [← c.commutes x, hrfc, hb]⟩
+  have hcomap (σ : Gal(Ω L / L)) : (σ • V).comap e = j σ • W := by
+    ext x
+    simp only [W, ValuationSubring.mem_comap, mem_pointwise_smul_iff_inv_smul_mem,
+      AlgEquiv.smul_def, ← hj, map_inv]
+  refine ⟨W, inferInstance, inferInstance, r, c, fun _ ↦ rfl, fun x ↦ congrArg b (hrfc x), ?_⟩
+  intro g
+  obtain ⟨τ, hτ, heval⟩ := hact g
+  have hstab : j τ.val ∈ decompositionSubgroup F W :=
+    MulAction.mem_stabilizer_iff.mpr ((hcomap τ.val).symm.trans
+      (congrArg (fun U : ValuationSubring (Ω L) ↦ U.comap e)
+        (MulAction.mem_stabilizer_iff.mp τ.property)))
+  let ρ : decompositionSubgroup F W := ⟨j τ.val, hstab⟩
+  refine ⟨τ.val, ρ, hτ, rfl, fun z ↦ ⟨r₀ (f z), rfl, ?_⟩⟩
+  have hf : f (ρ • z) = τ • f z := Subtype.ext (hj τ.val (z : Ω F))
+  change b (r₀ (f (ρ • z))) = b (g (r₀ (f z)))
+  rw [hf, heval]
+
 variable (J : SAV.AbVar K) {P : Place K F} {W : ValuationSubring (Ω F)}
 
 private abbrev valuationAlgebra (hW : LiesOver K F W P) : Algebra K W :=
@@ -416,35 +569,12 @@ private theorem exists_reduction (hP : P.IsRational) (hW : LiesOver K F W P) :
         red (J.map (gal K σ) x) = J.map (res K F σ).toAlgHom (red x)) ∧
       ∀ a y, Specializes (J := J) a P y →
         red (J.map (base K F) a) = J.map (Algebra.ofId K (Kbar K F)) y := by
-  let := valuationAlgebra hW
-  let : IsScalarTower K W (Ω F) := .of_algebraMap_eq fun _ => rfl
-  let q : W →ₐ[K] ResidueField W := IsScalarTower.toAlgHom K W (ResidueField W)
-  let i := q.comp (constants hW)
-  have hi : Function.Surjective i := by
-    intro z
-    obtain ⟨z, rfl⟩ := residue_surjective z
-    obtain ⟨c, _, hc⟩ := exists_residue_eq_of_liesOver hP hW z
-    exact ⟨c, hc.symm⟩
-  let e := AlgEquiv.ofBijective i ⟨i.injective, hi⟩
-  let r := e.symm.toAlgHom.comp q
-  have hr (c : Kbar K F) : r (constants hW c) = c := e.symm_apply_apply c
+  obtain ⟨_, _, r, c, hc, hr, hz, heq⟩ := exists_equivariant_residue_of_liesOver hP hW
+  have hcc : constants hW = c := AlgHom.ext fun x ↦ Subtype.ext (hc x).symm
   refine ⟨reduce J r, fun t => ?_, fun σ hσ x => ?_, fun a y h => ?_⟩
-  · rw [reduce_const J hW, show r.comp (constants hW) = AlgHom.id K _ from AlgHom.ext hr,
-      J.map_id]
-  · let τ : decompositionSubgroup F W := ⟨σ, hσ⟩
-    refine reduce_act J r τ _ (fun z => ?_) x
-    obtain ⟨c, _, hc⟩ := exists_residue_eq_of_liesOver hP hW z
-    have hq : q z = q (constants hW c) := hc
-    have hq' : q (τ • z) = q (τ • constants hW c) := by
-      change residue W (τ • z) = residue W (τ • constants hW c)
-      rw [ResidueField.residue_smul, ResidueField.residue_smul]
-      exact congrArg (τ • ·) hq
-    have ht : τ • constants hW c = constants hW (res K F σ c) :=
-      Subtype.ext (res_apply_coe K F σ c).symm
-    rw [ht] at hq'
-    rw [show r z = c from (congrArg e.symm hq).trans (hr c)]
-    exact (congrArg e.symm hq').trans (hr _)
-  · exact reduce_chart J hW r (fun z hz => (congrArg e.symm hz).trans (map_zero _)) h
+  · rw [reduce_const J hW, hcc, hr, J.map_id]
+  · exact reduce_act J r ⟨σ, hσ⟩ _ (heq ⟨σ, hσ⟩) x
+  · exact reduce_chart J hW r hz h
 
 private theorem descent [CharZero K] (y : J.Point (Kbar K F))
     (hy : ∀ g : GK K F, J.map g.toAlgHom y = y) :
