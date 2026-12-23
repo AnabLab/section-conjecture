@@ -28,6 +28,8 @@ import SectionConjecture.PartI.GeometricValues
 import SectionConjecture.PartI.OmissionLevel
 import SectionConjecture.PartI.CompleteSplit
 import SectionConjecture.PartI.MarkedTuple
+import SectionConjecture.PartI.MarkedTests
+import SectionConjecture.PartI.PointField
 import SectionConjecture.PartI.LocalTower
 import SectionConjecture.PartI.UnramifiedRadicals
 import SectionConjecture.PartI.RadicalDivisor
@@ -90,14 +92,7 @@ section Surjectivity
 open _root_.ValuationSubring
 open scoped Pointwise
 
-variable (K F : Type) [Field K] [Field F] [Algebra K F]
-
-/-- Restriction to the constants on the arithmetic fundamental group. Its kernel is the
-geometric fundamental group. -/
-noncomputable def pi1Res : Pi1 K F →* GK K F :=
-  QuotientGroup.lift (inertiaKernel K F) (res K F) inertiaKernel_le_ker_res
-
-variable {K F}
+variable {K F : Type} [Field K] [Field F] [Algebra K F]
 
 /-- The representative condition on a section makes it a right inverse of restriction. -/
 theorem GaloisSection.pi1Res_apply (s : GaloisSection K F) (g : GK K F) :
@@ -3892,45 +3887,11 @@ theorem exists_tateTest {H : Subgroup (GK L L)}
 
 end DivisionTest
 
-/-- A map from a marked factor of the product of curves to the common abelian
-variety in draft §8, `sec:joint`. A constant map gives the second side of a
-point condition. In a graph condition the two maps are based Abel maps
-after identification of the curves. -/
-structure MarkedMap (A : SAV.AbVar L) where
-  /-- Function field of the factor over the common field of definition. -/
-  F : Type
-  /-- The field structure of the factor. -/
-  [field : Field F]
-  /-- The factor is defined over the common field. -/
-  [alg : Algebra L F]
-  /-- Comparison of algebraic closures. -/
-  φ : AlgebraicClosure L ≃ₐ[L] Kbar L F
-  /-- The representative of the abelian section. -/
-  f : GK L F → Pi1 L F
-  /-- Continuity of the representative. -/
-  cont : Continuous f
-  /-- Restriction to constants. -/
-  res : ∀ g, pi1Res L F (f g) = g
-  /-- Multiplicativity modulo the closed geometric commutator. -/
-  ab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
-    (⁅(pi1Res L F).ker, (pi1Res L F).ker⁆ : Subgroup (Pi1 L F)).topologicalClosure
-  /-- The generic value of the map on this factor. -/
-  a : A.Point F
-
 attribute [local instance] MarkedMap.field MarkedMap.alg MarkedPlace.alg MarkedPlace.tower
 
 namespace MarkedMap
 
 variable {A : SAV.AbVar L} (B : MarkedMap A)
-
-/-- Evaluate at the generic point in the fixed algebraic closure. -/
-noncomputable def generic : A.Point (Ω B.F) :=
-  A.map (IsScalarTower.toAlgHom L B.F (Ω B.F)) B.a
-
-/-- The local value at a mark of the specified factor of the product in §8. -/
-def HasValue (w : HeightOneSpectrum (𝓞 L)) (x : A.Point (SAV.Place.finite w).Completion) : Prop :=
-  ∃ Z : MarkedPlace B.φ B.f (SAV.Place.finite w),
-    PointKummer.reduce A Z.r B.generic = A.toGeom (SAV.Place.finite w).Completion x
 
 omit [NumberField L] in
 /-- The generic value is fixed by the arithmetic Galois group. -/
@@ -4364,6 +4325,140 @@ def HasExceptionalConditions (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F)
       SplitsConjugates p e → ∀ t : MarkedTuple φ f p e,
         ∃ x ∈ T p, ∀ i : Exc, x ∈ i.val → t.Satisfies (D i)
 
+section
+
+variable (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) (f : GK K F → Pi1 K F)
+
+/-- An unequal pair for a graph can always be witnessed over one embedding
+of the algebraic constants, in either direction of the failed comparison. -/
+theorem exists_graph_comparison_of_separated
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) (hmarks : HasMarkedPlaces φ f)
+    (τ : RingAut (Kbar K F)) (σ : RingAut (Ω F))
+    (hD : (MarkCondition.graph τ σ).Separated φ f) :
+    ∃ (p : Nat.Primes) (_ : Odd p.val) (e : Kbar K F →+* Qpbar p),
+      (MarkCondition.graph τ σ).Comparison φ f p e False := by
+  obtain ⟨_, p, hp, G, hG⟩ := hD
+  have hmax (v : HeightOneSpectrum (𝓞 K)) :
+      ∃ Z : MarkedPlace φ f (SAV.Place.finite v), Z.HasMaximalDomain := by
+    obtain ⟨Z⟩ := hmarks.nonempty_markedPlace hF hg v
+    exact Z.exists_maximalDomain
+  have haligned (j : Kbar K F →+* Qpbar p) : ∃ H ∈ markedResidueGraphs φ f p,
+      ∀ a : Kbar K F, ((a : Ω F), j a) ∈ H := by
+    obtain ⟨w, -, β, hβ, he⟩ := exists_compatibleLocalEmbedding (algebraMap K (Kbar K F)) p j
+    exact exists_aligned_markedResidueGraph_of_local_embedding hF φ f hmax p j w β hβ
+      fun a ↦ (he a).symm
+  obtain ⟨e, G₁, H, hg, hh, he, he', hne⟩ :=
+    exists_distinct_markedGraphs_of_graph_failure τ σ hG haligned
+  exact ⟨p, hp, e, G₁, hg, H, hh, he, he', iff_of_false id hne⟩
+
+
+/-- For a fixed coordinate, if no odd comparison separates the marks from
+a geometric point, all Galois twists have the same domain there. The
+point is therefore rational (draft Lemma 8.2, second paragraph). -/
+theorem exists_point_comparison_of_separated
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) (hmarks : HasMarkedPlaces φ f)
+    (τ : RingAut (Kbar K F)) (W : ValuationSubring (Ω F))
+    (hD : (MarkCondition.point τ W).Separated φ f)
+    (hrat : ∀ (P : Place K F), P.IsRational → LiesOver K F W P →
+      ∀ (V : ValuationSubring (Kbar K F)) (p : Nat.Primes),
+      Odd p.val → ringChar (IsLocalRing.ResidueField V) = p.val →
+      (∀ G ∈ markedResidueGraphs φ f p, ∀ x ∈ geomField K F,
+        x ∈ W ↔ ∃ z, (x, z) ∈ G) → IsLocalMark f W V) :
+    ∃ (p : Nat.Primes) (_ : Odd p.val) (e : Kbar K F →+* Qpbar p),
+      (MarkCondition.point τ W).Comparison φ f p e False := by
+  obtain ⟨hc, hproper, V, hV, hne⟩ := hD
+  let p : Nat.Primes := ⟨ringChar (IsLocalRing.ResidueField V),
+    (CharP.char_is_prime_or_zero (IsLocalRing.ResidueField V) _).resolve_right
+      (by obtain ⟨k, hk⟩ := hV; omega)⟩
+  have hp : Odd p.val := hV
+  have : Fact p.val.Prime := ⟨p.property⟩
+  by_contra hn
+  have hall (G) (hG : G ∈ markedResidueGraphs φ f p) :
+      ∀ x ∈ geomField K F, x ∈ W ↔ ∃ z, (x, z) ∈ G := by
+    obtain ⟨j, hj⟩ := exists_constants_of_mem_markedResidueGraphs hG
+    let e := j.comp τ.symm.toRingHom
+    have he (a : Kbar K F) : ((a : Ω F), e (τ a)) ∈ G :=
+      (hj _ _).mpr (congrArg j (τ.symm_apply_apply a).symm)
+    exact of_not_not fun h ↦ hn ⟨p, hp, e, G, hG, he, iff_of_false id h⟩
+  have : CharZero (Kbar K F) :=
+    charZero_of_injective_algebraMap (algebraMap K (Kbar K F)).injective
+  have : Algebra.IsAlgebraic ℚ (Kbar K F) := Algebra.IsAlgebraic.trans ℚ K (Kbar K F)
+  let j := (IsAlgClosed.lift (R := ℚ) (S := Kbar K F) (M := Qpbar p.val)).toRingHom
+  obtain ⟨w, -, β, hβ, -⟩ := exists_compatibleLocalEmbedding (algebraMap K (Kbar K F)) p j
+  obtain ⟨Z⟩ := hmarks.nonempty_markedPlace hF hg w
+  obtain ⟨Z, hz⟩ := Z.exists_maximalDomain
+  let G := twistedMarkedGraph Z 1 β
+  have hG : G ∈ markedResidueGraphs φ f p := ⟨w, Z, 1, β, hz, hβ, rfl⟩
+  obtain ⟨P, hP, hWP⟩ :=
+    exists_rational_place_of_invariant_valuation hF W (geomField K F) hc le_sup_left
+      le_sup_right hproper fun σ x hx ↦ by
+        have hσ : IsMarkGraph φ f σ.toRingEquiv := mem_markGraphSubgroup_galois φ f σ
+        exact (hall G hG _ ((hσ.1 _).mp hx)).trans
+          (hall _ ((hσ.2 p.val hp G).mp hG) x hx).symm
+  exact hne (hrat P hP hWP V p hp rfl hall)
+
+end
+
+section AbelTests
+
+variable (ci : ClassicalInputs) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) (hmarks : HasMarkedPlaces φ f)
+
+include ci hF hg hcont hres hab hmarks
+
+/-- **Local comparison at a rational point** (draft §8, `lem:graph`,
+second paragraph, and §9, `prop:pairtest`). If the marked residue graphs
+at an odd prime all have the domain of the same rational point, the
+section at each prolongation above that prime has this local mark.
+Compare the chosen completion with the one defining the graph. Use
+local injectivity on abelianized point classes when changing the
+prolongation. This needs further decomposition. -/
+theorem isLocalMark_of_rational_domains
+    (W : ValuationSubring (Ω F)) (P : Place K F) (hP : P.IsRational) (hWP : LiesOver K F W P)
+    (V : ValuationSubring (Kbar K F)) (p : Nat.Primes) (ho : Odd p.val)
+    (hp : ringChar (IsLocalRing.ResidueField V) = p.val)
+    (hdom : ∀ G ∈ markedResidueGraphs φ f p, ∀ x ∈ geomField K F,
+      x ∈ W ↔ ∃ z, (x, z) ∈ G) : IsLocalMark f W V := by
+  sorry
+
+variable {L : Type} [Field L] [NumberField L] [IsGalois ℚ L]
+    (jK : K →+* L) (i : L →+* Kbar K F) (hi : ∀ a : K, i (jK a) = algebraMap K (Kbar K F) a)
+
+include hi
+
+/-- **One Abel map and a constant** (draft §8, `lem:graph`, first paragraph).
+The point is defined over the given Galois field. On the indicated
+conjugate curve, base the Abel map at that point and use zero for
+the other map. Base change the section and marks to this field and use
+injectivity of the Abel map on the specialized points. The comparison
+uses the whole domain on the geometric function field, also for
+transcendental local marks. This needs further decomposition. -/
+theorem hasTestOver_point (τ : RingAut (Kbar K F)) (W : ValuationSubring (Ω F))
+    (hW : PointDefinedOver W i) :
+    (MarkCondition.point τ W).HasTestOver φ f i := by
+  sorry
+
+/-- **Two Abel maps on an isomorphism graph** (draft §8, `lem:graph`,
+first paragraph). The graph preserves the compositum with the given
+Galois field. Use the specified rational base point on the first
+conjugate curve and transport the other map along the isomorphism.
+Base change the sections and the marks. After comparing constants at
+each finite place, injectivity of the Abel embedding detects equality
+of the full residue graphs. This needs further decomposition. -/
+theorem hasTestOver_graph (τ : RingAut (Kbar K F)) (σ : RingAut (Ω F))
+    (hσ : ∀ x, x ∈ geomField K F ↔ σ x ∈ geomField K F)
+    (hL : let M := ((Kbar K F).val.toRingHom.comp i).fieldRange
+      ∀ x : Ω F, x ∈ M ⊔ (algebraMap F (Ω F)).fieldRange ↔
+        σ x ∈ M ⊔ (algebraMap F (Ω F)).fieldRange)
+    (W : ValuationSubring (Ω F)) (hW : PointDefinedOver W i) :
+    (MarkCondition.graph τ σ).HasTestOver φ f i := by
+  sorry
+
+end AbelTests
+
 /-- **Realization of separated point and graph conditions** (draft §8,
 `lem:graph`, first two paragraphs). Work over a common Galois field
 containing the conjugates of the original field and defining the listed
@@ -4388,7 +4483,33 @@ theorem exists_marked_maps_of_separated
           Nonempty ((SAV.Place.finite w).Completion ≃+* ℚ_[p.val]) →
             ∃ e : Kbar K F →+* Qpbar p, SplitsConjugates p e ∧
               ∀ i, (D i).Holds φ f p e → ∃ z, (B i).HasValue w z ∧ (C i).HasValue w z := by
-  sorry
+  refine exists_marked_maps_of_tests φ f D ?_ ?_
+  · intro j
+    have hj := hD j
+    generalize D j = C at hj ⊢
+    cases C with
+    | point τ W =>
+      obtain ⟨S, hS, hW⟩ := exists_point_support hF W hj.1 hj.2.1
+      refine ⟨S, hS, ?_⟩
+      intro L _ _ _ jK i hi hL
+      exact hasTestOver_point ci hF hg f hcont hres hab φ hmarks jK i hi τ W (hW L jK i hi hL)
+    | graph τ σ =>
+      obtain ⟨W, hc, hn⟩ := exists_geometric_place hF
+      obtain ⟨S, hS, hW⟩ := exists_point_support hF W hc hn
+      obtain ⟨T, hT, hσ⟩ := exists_graphField_support hF σ hj.1
+      refine ⟨S ∪ T, hS.union hT, ?_⟩
+      intro L _ _ _ jK i hi hL
+      exact hasTestOver_graph ci hF hg f hcont hres hab φ hmarks jK i hi τ σ hj.1
+        (hσ L i (fun x hx ↦ hL x (.inr hx))) W (hW L jK i hi (fun x hx ↦ hL x (.inl hx)))
+  · intro j
+    have hj := hD j
+    generalize D j = C at hj ⊢
+    cases C with
+    | point τ W =>
+      exact exists_point_comparison_of_separated φ f hF hg hmarks τ W hj
+        (isLocalMark_of_rational_domains ci hF hg f hcont hres hab φ hmarks W)
+    | graph τ σ =>
+      exact exists_graph_comparison_of_separated φ f hF hg hmarks τ σ hj
 
 /-- **The tower over the fixed field of the marked subgroup** (draft §5,
 `thm:metrotower`, Proposition 7.2, `prop:generate`, and Lemma 8.2,
