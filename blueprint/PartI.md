@@ -35,17 +35,24 @@ in `Standard/CurveModel.lean` supplies a smooth proper curve $X$ with
 generic point $\eta\colon\operatorname{Spec} F\to X$.
 
 `PointKummer.exists_jacobian_comparison` transports divisors between
-the function field and the model. The open lemma
-`PointKummer.exists_place_comparison` identifies places with prime
-divisors of $X$. Indeed, flatness lifts generalizations,
-so $\eta$ lands at the generic point. The induced field map $K(X)\to F$
-is an epimorphism by the monomorphism hypothesis and hence an isomorphism
-by faithful flatness. Properness gives each place a unique centre. The
-centre cannot be generic since its local ring embeds into the valuation
-ring. At a closed point the local ring is a discrete valuation ring,
-so a valuation ring in the same field dominating it must coincide with
-it. Conversely, each of these local rings gives a normalized place.
-This identification preserves both orders and residue degrees.
+the function field and the model. `PointKummer.exists_place_comparison`
+identifies places with prime divisors of $X$. Flatness lifts generalizations,
+so $\eta$ lands at the generic point. The induced map
+$\operatorname{Spec} F\to\operatorname{Spec} K(X)$ is a faithfully flat
+monomorphism, hence an isomorphism. Along the inverse field map,
+`Place.tauCetiEquiv` transports each additive order to a normalized
+valuation in TauCeti's convention. The reduction map on integral elements
+has kernel the elements of positive order together with zero, so the
+residue degree is unchanged.
+
+Smoothness makes the local rings at prime divisors discrete valuation
+rings. `SmoothProjCurve.exists_model_places` uses TauCeti's
+`CodimensionOnePoint.equivPlace` for the proper curve and its formulas
+for orders and residue degrees. The local ring at the corresponding point
+is isomorphic to the valuation ring. Its local spectrum and the valuative
+lift give the same map to $X$ by separatedness, since they agree on the
+generic point. Thus evaluation at a rational place gives precisely this
+point as the centre.
 
 The second input is the classical theorem in `Standard/Jacobian.lean`
 ([Milne, *Jacobian Varieties*, §§1–2](https://www.jmilne.org/math/xnotes/JVs.pdf)).

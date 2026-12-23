@@ -8,9 +8,11 @@ import SectionConjecture.AbelianVarieties.Transcendence
 import SectionConjecture.Curves.BelyiPlaces
 import SectionConjecture.Curves.DivisorClasses
 import SectionConjecture.Curves.Hurwitz
+import SectionConjecture.Curves.ModelPlaces
 import SectionConjecture.Curves.Pi1
 import SectionConjecture.Curves.Places
 import SectionConjecture.Curves.PointDifference
+import SectionConjecture.Curves.TauCetiPlaces
 import SectionConjecture.Foundations.AbVarBridge
 import SectionConjecture.Foundations.Jacobian
 import SectionConjecture.Inputs.Classical
