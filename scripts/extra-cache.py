@@ -169,7 +169,7 @@ def make_groups(modules, prefix="", limit=300, small=30):
 
 
 def listing(archive):
-    out = subprocess.run(["tar", "-I", "zstd", "-tf", archive], check=True,
+    out = subprocess.run(["tar", "--zstd", "-tf", archive], check=True,
                          capture_output=True, text=True).stdout.splitlines()
     return [f for f in out if not f.endswith(("/", SETUP))]
 
@@ -235,7 +235,7 @@ def pack(archives, base, out):
     os.makedirs(out)
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         for archive, names in sources:
-            subprocess.run(["tar", "-I", "zstd", "-xf", archive, "-C", tmp, "--null", "-T", "-"],
+            subprocess.run(["tar", "--zstd", "-xf", archive, "-C", tmp, "--null", "-T", "-"],
                            input="\0".join(names).encode(), check=True)
         pack_tree(tmp, files, out)
 
@@ -291,7 +291,7 @@ def add(archive, base, out):
             members.setdefault(groups[module_of(f)], []).append(f)
     print(f"{len(new)} new modules in {len(members)} archives")
     with tempfile.TemporaryDirectory(dir=os.path.dirname(os.path.abspath(out))) as tmp:
-        subprocess.run(["tar", "-I", "zstd", "-xf", archive, "-C", tmp, "--null", "-T", "-"],
+        subprocess.run(["tar", "--zstd", "-xf", archive, "-C", tmp, "--null", "-T", "-"],
                        input="\0".join(f for g in members.values() for f in g).encode(), check=True)
         write_groups(tmp, members, out, index, next_number(index))
 
