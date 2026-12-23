@@ -2,7 +2,7 @@ import SectionConjecture.Inputs.Classical
 import SectionConjecture.Inputs.OpenAI
 import SectionConjecture.LogBound.Extension.Choice
 import SectionConjecture.LogBound.Fibres.Window
-import SectionConjecture.LogBound.Construction.Family
+import SectionConjecture.LogBound.JointPlan.Existence
 
 /-!
 # Joint input for the arithmetic and analytic constructions
@@ -23,7 +23,7 @@ variable {k : Type} [Field k] [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic 
   {G : AbVar k} {U : Set G.sch.left} {m : ℕ} {y : G.Point (PadicAlgCl p)}
   {x : Counterexample G U m y}
 
-/-- **Large, needs further decomposition.** Sections 12–14, Lemma
+/-- Sections 12–14, Lemma
 17.1 (`lem:table`), Theorem 19.1 (`thm:pair5`), §§18–23,
 Appendices A–C and erratum A-1. Construct the arithmetic plan and
 its realisations on one set of choices.
@@ -56,6 +56,11 @@ theorem survey (c : x.Coordinates) (oai : OpenAIInputs) (ci : ClassicalInputs)
         0 < ε ∧ ∀ t : ℕ, 1 ≤ t → ∀ δ : ℝ, 0 < δ → δ ≤ 1 →
           Nonempty (Construction.Blueprint p r.window.toBand r.round F ε
             (2 * f.π.a) d R t δ) := by
-  sorry
+  obtain ⟨C₁, hC⟩ := design c oai ci o b f l ha hT
+  refine ⟨C₁, fun r hr d R hd hR => ?_⟩
+  obtain ⟨F, ε, hε, hv⟩ := hC r hr d R hd hR
+  refine ⟨F, ε, hε, fun t ht δ hδ hδ' => ?_⟩
+  obtain ⟨v, hs⟩ := hv t ht δ hδ hδ'
+  exact ⟨hs.blueprint⟩
 
 end SectionConjecture.LogBound.Counterexample
