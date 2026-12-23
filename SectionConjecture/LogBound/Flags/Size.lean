@@ -24,7 +24,10 @@ plus the cap, then take a square root. -/
 theorem Geometric.radius_le {t : ℕ} {C m : ℝ} {r : Reading}
     (s : Geometric t C m r) (hm : 0 ≤ m) (hs : r.anchorSq ≤ (t : ℝ) ^ 2 * C) :
     r.rms ≤ radius t C := by
-  sorry
+  apply Real.le_sqrt_of_sq_le
+  have h : 0 ≤ r.value + C := le_trans (by positivity) s.upper
+  unfold Reading.value at h
+  linarith only [hs, h]
 
 end
 end SectionConjecture.LogBound.Flags
