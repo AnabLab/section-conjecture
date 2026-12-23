@@ -6,6 +6,8 @@
 #   scripts/cache-put.sh               pack and upload
 #   scripts/cache-put.sh --pack DIR    only pack, into the new directory DIR
 #   scripts/cache-put.sh --upload DIR  upload what --pack made
+#   scripts/cache-put.sh --extra DIR   upload an extra cache that
+#                                      `scripts/extra-cache.py pack` made
 #
 # CI does this on main when main imports modules that the cache doesn't have.
 # Run it by hand after changing the pins or the patches, once `lake build`
@@ -44,9 +46,28 @@ Fetch with scripts/cache-get.sh. Created $(date -u +%FT%TZ) from $(git rev-parse
   echo ">> uploaded to release $tag"
 }
 
+# The index goes last and old archives are deleted after it, so that everyone
+# finds a complete set at any time.
+upload_extra() {
+  local extra="deps-extra-$key"
+  if ! gh release view "$extra" --repo "$repo" >/dev/null 2>&1; then
+    gh release create "$extra" --repo "$repo" --prerelease --title "Further dependency oleans $key" \
+      --notes "Compiled dependency modules that main doesn't import, in groups, for cache key $key.
+scripts/cache-get.sh fetches the groups that a checkout needs; see scripts/extra-cache.py."
+  fi
+  printf '%s\0' "$1"/extra-[0-9]*.part* \
+    | xargs -0 -n 20 -P 4 gh release upload "$extra" --repo "$repo" --clobber
+  gh release upload "$extra" --repo "$repo" --clobber "$1/extra-index.json"
+  gh release view "$extra" --repo "$repo" --json assets --jq '.assets[].name' | while read -r name; do
+    [ -e "$1/$name" ] || gh release delete-asset "$extra" "$name" --repo "$repo" --yes
+  done
+  echo ">> uploaded to release $extra"
+}
+
 case "${1:-}" in
   --pack) pack "$2" ;;
   --upload) upload "$2" ;;
+  --extra) upload_extra "$2" ;;
   "") tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT; pack "$tmp/deps"; upload "$tmp/deps" ;;
-  *) sed -n '2,8p' "$0" >&2; exit 2 ;;
+  *) sed -n '2,10p' "$0" >&2; exit 2 ;;
 esac
