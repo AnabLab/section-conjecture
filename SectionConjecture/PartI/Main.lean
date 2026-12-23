@@ -6,6 +6,7 @@ import SectionConjecture.Inputs.Classical
 import SectionConjecture.LogBound.Statement
 import SectionConjecture.NumberField.OddDecomposition
 import SectionConjecture.PartI.Avoid
+import SectionConjecture.PartI.GeometricBaseChange
 import SectionConjecture.PartI.PointKummer
 import SectionConjecture.PartI.PointSection
 import SectionConjecture.PartI.Restriction
@@ -61,7 +62,7 @@ theorem pointSection_injective (ci : ClassicalInputs) (K : Type) [Field K] [Numb
 
 section Surjectivity
 
-open ValuationSubring
+open _root_.ValuationSubring
 open scoped Pointwise
 
 variable (K F : Type) [Field K] [Field F] [Algebra K F]
@@ -630,13 +631,10 @@ private theorem exists_rational_place_of_invariant_valuation [CharZero K]
   exact hac
 
 /-- **Base change of the geometric point**, draft Lemma 9.3 (`lem:fibre`) and Corollary 9.4
-(`cor:full`). Base change the point determined by a prolongation at a rational place.
-The image of the global algebraic closure and the local algebraic constants are linearly
-disjoint over the image of the global algebraic constants. Restrict the valuation to the
-compositum of the cover field and the global algebraic constants. Its residue field is
-the field of global algebraic constants, so the point has one geometric lift after base
-change. A valuation dominating the localized tensor product at the lift prolongs the
-original valuation. This needs further decomposition. -/
+(`cor:full`). Extend the global prolongation to a valuation trivial on the local constants.
+The residue field of the global prolongation consists of algebraic constants. Consequently
+its restriction to the geometric cover determines the restriction of the new valuation
+to the cover after base change. -/
 theorem LocalCurve.exists_prolongation_at_geometric_baseChange [NumberField K]
     (hF : IsCurveFunctionField K F) {B : Subgroup (GK K F)} {D : Subgroup (Pi1 K F)}
     (M : LocalCurve B D) (H : OpenSubgroup (Pi1 K F)) (e : Ω F →+* Ω M.L)
@@ -650,7 +648,53 @@ theorem LocalCurve.exists_prolongation_at_geometric_baseChange [NumberField K]
       (∀ c : Kbar M.k M.L, (c : Ω M.L) ∈ Z) ∧
       ∀ Z' : ValuationSubring (Ω M.L), (∀ c : Kbar M.k M.L, (c : Ω M.L) ∈ Z') →
         (∀ x ∈ C, e x ∈ Z' ↔ x ∈ W) → ∀ x ∈ C', x ∈ Z' ↔ x ∈ Z := by
-  sorry
+  intro E C C'
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  let i : Kbar K F →+* Kbar M.k M.L :=
+    (e.comp (algebraMap (Kbar K F) (Ω F))).codRestrict (Kbar M.k M.L)
+      fun c => hbase.map_mem_kbar c.2
+  have hi : (algebraMap (Kbar M.k M.L) (Ω M.L)).comp i =
+      e.comp (algebraMap (Kbar K F) (Ω F)) := RingHom.ext fun _ => rfl
+  -- otherwise the local function field would be algebraic over its constants
+  obtain ⟨z, hz⟩ : ∃ z : Ω F, e z ∉ Kbar M.k M.L := by
+    by_contra! h
+    have hle : (algebraMap M.L (Ω M.L)).fieldRange ≤ (Kbar M.k M.L).toSubfield := by
+      rw [hbase.2]
+      refine sup_le ?_ ?_
+      · rintro _ ⟨a, rfl⟩
+        exact IntermediateField.algebraMap_mem (Kbar M.k M.L) a
+      · intro x hx
+        obtain ⟨y, -, rfl⟩ := Subfield.mem_map.mp hx
+        exact h y
+    have halg : Algebra.IsAlgebraic M.k M.L := ⟨fun l =>
+      (isAlgebraic_algebraMap_iff (algebraMap M.L (Ω M.L)).injective).mp
+        (mem_algebraicClosure_iff.mp (hle ⟨l, rfl⟩))⟩
+    have h0 := (trdeg_eq_zero_iff (R := M.k) (A := M.L)).mpr halg
+    rw [M.curve.trdeg_eq_one] at h0
+    exact one_ne_zero h0
+  have hz' : Transcendental (Kbar M.k M.L) (e z) := fun h =>
+    hz (mem_algebraicClosure_iff.mpr (h.restrictScalars M.k))
+  have htr : Algebra.trdeg (Kbar K F) (Ω F) = 1 := by
+    have h := trdeg_add_eq K (Kbar K F) (A := Ω F)
+    have h' := trdeg_add_eq K F (A := Ω F)
+    rw [trdeg_eq_zero (R := F) (A := Ω F), hF.trdeg_eq_one, add_zero] at h'
+    rw [trdeg_eq_zero (R := K) (A := Kbar K F), zero_add, ← h'] at h
+    exact h
+  have hres : ∀ x ∈ W, ∃ a : Kbar K F,
+      W.valuation (x - algebraMap (Kbar K F) (Ω F) a) < 1 := by
+    intro x hx
+    obtain ⟨c, hc, h⟩ := exists_residue_eq_of_liesOver hP hW ⟨x, hx⟩
+    refine ⟨c, (W.valuation_lt_one_iff (⟨x, hx⟩ - ⟨c, hc⟩)).mp ?_⟩
+    rw [← IsLocalRing.residue_eq_zero_iff, map_sub, sub_eq_zero]
+    exact h
+  obtain ⟨Z, hZe, hZk⟩ := GeometricBaseChange.exists_valuationSubring_comap_eq
+    i e hi htr hz' W (coe_mem_of_liesOver hW)
+  refine ⟨Z, hZe, hZk, fun Z' hZ' hZ'W x hx => ?_⟩
+  refine GeometricBaseChange.mem_iff_mem_of_mem_sup (C := C) (W := W) i hi
+    (fun a => (le_sup_left : (Kbar K F).toSubfield ≤ C) a.2) hres hZ' hZk hZ'W
+    (fun y _ => by rw [← ValuationSubring.mem_comap, hZe]) ?_
+  exact (sup_le le_sup_left (le_sup_of_le_right fun y hy => ⟨⟨y, hy⟩, rfl⟩) :
+    C' ≤ C.map e ⊔ (algebraMap (Kbar M.k M.L) (Ω M.L)).fieldRange) hx
 
 /-- **Descent of the geometric lift**, draft Lemma 9.3 (`lem:fibre`) and Corollary 9.4
 (`cor:full`), second paragraph. Restrict `W` to the compositum of the function field of
