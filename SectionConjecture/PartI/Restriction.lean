@@ -97,6 +97,81 @@ def Detected (E : Set G) : Prop :=
     (∀ g h, z (g * h) = z g + T.ρ p g (z h)) ∧
     (¬ ∃ v, ∀ g, z g = T.ρ p g v - v) ∧ ∀ g ∈ E, T.ρ p g = 1 → z g = 0
 
+section Comparison
+
+variable {B : Type} [Group B] [TopologicalSpace B] [IsTopologicalGroup B]
+
+/-- Comparison of the geometric abelianization of the pointed cover in draft Lemma 9.3
+(`lem:fibre`) with the rational Tate spaces used in Lemma 8.1 (`lem:avoid`). -/
+structure Comparison (s : G →* B) (D : Subgroup B) [D.Normal] where
+  /-- Coordinates in the rational Tate space at each prime. -/
+  τ : ∀ p, D → AdicSpace p (T.dim p)
+  /-- Each coordinate takes products to sums. -/
+  hmul : ∀ p x y, τ p (x * y) = τ p x + τ p y
+  /-- Each coordinate is continuous. -/
+  cont : ∀ p, Continuous (τ p)
+  /-- Conjugation by the section induces the Tate action. -/
+  equiv : ∀ p g (x : D), τ p (MulAut.conjNormal (s g) x) = T.ρ p g (τ p x)
+  /-- Together the coordinates detect the closed derived subgroup on `D`. -/
+  mem_iff : ∀ x : D, (x : B) ∈ (⁅D, D⁆ : Subgroup B).topologicalClosure ↔ ∀ p, τ p x = 0
+
+variable {T} {s : G →* B} {D : Subgroup B} [D.Normal]
+
+/-- The sheet test of draft Lemma 9.3 (`lem:fibre`) at a single element, expressed in
+the coordinates of Lemma 8.1 (`lem:avoid`). -/
+private theorem Comparison.test_iff (C : T.Comparison s D) (g : G) (b : B)
+    (hb : b * (s g)⁻¹ ∈ D) (a : D) :
+    s g * ((a : B) * b * (a : B)⁻¹)⁻¹ ∈ (⁅D, D⁆ : Subgroup B).topologicalClosure ↔
+      ∀ p, C.τ p ⟨b * (s g)⁻¹, hb⟩ = T.ρ p g (C.τ p a) - C.τ p a := by
+  let x : D := ⟨b * (s g)⁻¹, hb⟩
+  have he : s g * ((a : B) * b * (a : B)⁻¹)⁻¹ =
+      ↑(MulAut.conjNormal (s g) a * (a * x)⁻¹) := by
+    simp only [x, Subgroup.coe_mul, Subgroup.coe_inv, MulAut.conjNormal_apply, mul_inv_rev,
+      inv_inv, mul_assoc, inv_mul_cancel_left]
+  rw [he, C.mem_iff]
+  refine forall_congr' fun p => ?_
+  rw [← add_left_inj (C.τ p (a * x)), zero_add, ← C.hmul, inv_mul_cancel_right,
+    C.equiv, C.hmul, eq_sub_iff_add_eq']
+  exact eq_comm
+
+/-- A sheet test in draft Lemma 9.3 (`lem:fibre`) gives a nonzero rational class as in
+Lemma 8.1 (`lem:avoid`) if the same conjugator works on `L` but fails somewhere and the
+local action has no nonzero fixed vectors. On `E` the conjugator may vary with the element. -/
+theorem Comparison.detected (C : T.Comparison s D) (u : G →* B) (hs : Continuous s)
+    (hu : Continuous u) (hd : ∀ g, u g * (s g)⁻¹ ∈ D) (L E : Set G) (d : D)
+    (hinv : ∀ p (v : AdicSpace p (T.dim p)), (∀ g ∈ L, T.ρ p g v = v) → v = 0)
+    (hpass : ∀ g ∈ L, s g * ((d : B) * u g * (d : B)⁻¹)⁻¹ ∈
+      (⁅D, D⁆ : Subgroup B).topologicalClosure)
+    (hfail : ∃ g, s g * ((d : B) * u g * (d : B)⁻¹)⁻¹ ∉
+      (⁅D, D⁆ : Subgroup B).topologicalClosure)
+    (hE : ∀ g ∈ E, ∃ a ∈ D, s g * (a * u g * a⁻¹)⁻¹ ∈
+      (⁅D, D⁆ : Subgroup B).topologicalClosure) : T.Detected E := by
+  let δ (g : G) : D := ⟨u g * (s g)⁻¹, hd g⟩
+  have hδ : Continuous δ := (hu.mul hs.inv).subtype_mk hd
+  obtain ⟨g₀, h₀⟩ := hfail
+  obtain ⟨p, hp⟩ := not_forall.mp (mt (C.test_iff g₀ (u g₀) (hd g₀) d).mpr h₀)
+  refine ⟨p, fun g => C.τ p (δ g), (C.cont p).comp hδ, ?_, ?_, ?_⟩
+  · intro g h
+    have hmul : δ (g * h) = δ g * MulAut.conjNormal (s g) (δ h) := by
+      apply Subtype.ext
+      simp only [δ, Subgroup.coe_mul, MulAut.conjNormal_apply, map_mul, mul_inv_rev,
+        mul_assoc, inv_mul_cancel_left]
+    simp only [hmul, C.hmul, C.equiv]
+  · rintro ⟨v, hv⟩
+    have he : v = C.τ p d := by
+      apply sub_eq_zero.mp
+      apply hinv p
+      intro g hg
+      rw [map_sub, sub_eq_sub_iff_sub_eq_sub, ← hv]
+      exact (C.test_iff g (u g) (hd g) d).mp (hpass g hg) p
+    subst v
+    exact hp (hv g₀)
+  · intro g hg hρ
+    obtain ⟨a, ha, hga⟩ := hE g hg
+    simpa [hρ] using (C.test_iff g (u g) (hd g) ⟨a, ha⟩).mp hga p
+
+end Comparison
+
 /-- Restriction to the kernel at one prime in draft Lemma 8.1 (`lem:avoid`).
 If the restriction vanished, Sah's lemma would kill the descended class. -/
 private theorem exists_ne_zero_on_ker (p : Nat.Primes) (z : G → AdicSpace p (T.dim p))
