@@ -34,6 +34,7 @@ characteristic zero, both with full constant field `K` (`IsCurveFunctionField`).
 noncomputable section
 
 open Module
+open scoped IntermediateField
 
 namespace SectionConjecture
 
@@ -111,6 +112,36 @@ theorem ord_eq_of_nonneg_iff {f g : F → ℤ}
 end OrdUnique
 
 variable {K F : Type} [Field K] [Field F] [Algebra K F]
+
+/-- A curve function field is a function field in the sense of `WeilCurves`: it is finite over
+`K(t)` for some transcendental `t`. -/
+theorem IsCurveFunctionField.isFunctionField (hF : IsCurveFunctionField K F) :
+    WeilCurves.FunctionField.IsFunctionField K F := by
+  have hna : ¬ Algebra.IsAlgebraic K F := fun h ↦ by
+    have := (trdeg_eq_zero_iff (R := K) (A := F)).mpr h
+    rw [hF.trdeg_eq_one] at this
+    exact one_ne_zero this
+  obtain ⟨t, ht⟩ : ∃ t : F, Transcendental K t := by
+    by_contra h
+    push Not at h
+    exact hna ⟨fun x ↦ not_not.mp (h x)⟩
+  have hb : IsTranscendenceBasis K (fun _ : Unit ↦ t) :=
+    (algebraicIndependent_unique_type_iff.mpr ht).isTranscendenceBasis_of_lift_trdeg_le_of_finite
+      (by rw [hF.trdeg_eq_one]; simp)
+  have halg : Algebra.IsAlgebraic K⟮t⟯ F := by
+    have := hb.isAlgebraic_field
+    rwa [Set.range_const] at this
+  refine ⟨⟨t, ht, ?_⟩⟩
+  obtain ⟨S, hS⟩ := hF.fg
+  have hle : IntermediateField.adjoin K (S : Set F) ≤
+      (IntermediateField.adjoin K⟮t⟯ (S : Set F)).restrictScalars K :=
+    IntermediateField.adjoin_le_iff.mpr (IntermediateField.subset_adjoin _ _)
+  have htop : IntermediateField.adjoin K⟮t⟯ (S : Set F) = ⊤ :=
+    eq_top_iff.mpr fun x _ ↦ hle (hS ▸ trivial : x ∈ IntermediateField.adjoin K (S : Set F))
+  have : FiniteDimensional K⟮t⟯ (IntermediateField.adjoin K⟮t⟯ (S : Set F)) :=
+    IntermediateField.finiteDimensional_adjoin fun x _ ↦ (halg.isAlgebraic x).isIntegral
+  rw [htop] at this
+  exact IntermediateField.topEquiv.toLinearEquiv.finiteDimensional
 
 namespace Place
 
@@ -222,6 +253,71 @@ theorem ord_toWC (x : F) : (P.toWC).ord x = P.ord x := by
   have h2 : y ∈ (P.toWC).1 ↔ y = 0 ∨ 0 ≤ P.ord y := Iff.rfl
   rw [h2, or_iff_right hy, or_iff_right hy] at h1
   exact h1.symm
+
+/-- The place attached to a place of `WeilCurves`: its normalized valuation. -/
+def ofWC (Q : WeilCurves.FunctionField.Place K F) : Place K F where
+  ord := Q.ord
+  ord_zero := Q.ord_zero
+  ord_mul hx hy := Q.ord_mul hx hy
+  min_ord_le h := Q.min_le_ord_add h
+  ord_algebraMap a := Q.ord_algebraMap_base a
+  exists_ord_one := Q.exists_ord_eq_one
+
+@[simp]
+theorem ord_ofWC (Q : WeilCurves.FunctionField.Place K F) (x : F) : (ofWC Q).ord x = Q.ord x :=
+  rfl
+
+theorem toWC_ofWC (Q : WeilCurves.FunctionField.Place K F) : (ofWC Q).toWC = Q := by
+  apply WeilCurves.FunctionField.Place.ext
+  ext x
+  exact Q.mem_iff_ord_nonneg.symm
+
+theorem ofWC_toWC : ofWC P.toWC = P := by
+  ext x
+  exact P.ord_toWC x
+
+variable (K F) in
+/-- Places of `F/K` are the places of `WeilCurves`. -/
+def equivWC : Place K F ≃ WeilCurves.FunctionField.Place K F where
+  toFun := toWC
+  invFun := ofWC
+  left_inv P := ofWC_toWC P
+  right_inv := toWC_ofWC
+
+@[simp]
+theorem equivWC_apply : equivWC K F P = P.toWC := rfl
+
+/-- The residue map `O_P → κ(P)`, as a `K`-linear map on `P.intSubmodule`. -/
+private def residueLinearMap : P.intSubmodule →ₗ[K] (P.toWC).ResidueField where
+  toFun x := (P.toWC).residue ⟨x.1, x.2⟩
+  map_add' x y := map_add (P.toWC).residue ⟨x.1, x.2⟩ ⟨y.1, y.2⟩
+  map_smul' c x := by
+    rw [RingHom.id_apply, Algebra.smul_def,
+      WeilCurves.FunctionField.Place.algebraMap_residueField, ← map_mul]
+    congr 1
+    ext
+    simp [Algebra.smul_def]
+
+/-- The degree of a place is the degree of the corresponding place of `WeilCurves`. -/
+theorem degree_eq_deg_toWC : P.degree = (P.toWC).deg := by
+  have hsurj : Function.Surjective (residueLinearMap P) := by
+    intro r
+    obtain ⟨a, rfl⟩ := (P.toWC).residue_surjective r
+    exact ⟨⟨a.1, a.2⟩, rfl⟩
+  have hker : LinearMap.ker (residueLinearMap P) =
+      P.maxSubmodule.comap P.intSubmodule.subtype := by
+    ext x
+    rw [LinearMap.mem_ker, Submodule.mem_comap]
+    change (P.toWC).residue ⟨x.1, x.2⟩ = 0 ↔ x.1 = 0 ∨ 0 < P.ord x.1
+    rw [WeilCurves.FunctionField.Place.residue_eq_zero_iff]
+    rcases eq_or_ne x.1 0 with h | h
+    · simp only [h, true_or, iff_true]
+      convert (IsLocalRing.maximalIdeal (P.toWC).1).zero_mem
+    · rw [← (P.toWC).ord_pos_iff_mem_maximalIdeal (a := ⟨x.1, x.2⟩) h, ord_toWC,
+        or_iff_right h]
+  unfold degree
+  rw [← hker]
+  exact ((residueLinearMap P).quotKerEquivOfSurjective hsurj).finrank_eq
 
 end Place
 
