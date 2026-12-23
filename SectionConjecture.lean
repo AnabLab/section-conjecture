@@ -1,6 +1,7 @@
 import SectionConjecture.AbelianVarieties.Coordinates
 import SectionConjecture.AbelianVarieties.Local.Existence
 import SectionConjecture.AbelianVarieties.MordellWeil
+import SectionConjecture.AbelianVarieties.NeronTate
 import SectionConjecture.AbelianVarieties.PointTrdeg
 import SectionConjecture.AbelianVarieties.RationalPoints
 import SectionConjecture.AbelianVarieties.Subvariety.Image
@@ -309,7 +310,11 @@ import SectionConjecture.Ported.WeilCurves.Hurwitz.Main
 import SectionConjecture.Ported.WeilCurves.Hurwitz.Tame
 import SectionConjecture.Ported.WeilCurves.LinearAlgebra.RelRank
 import SectionConjecture.Standard.CurveModel
+import SectionConjecture.Standard.Masser
 import SectionConjecture.Standard.MordellWeil
 import SectionConjecture.Standard.NeronTate
+import SectionConjecture.Standard.NeronTateLimit
+import SectionConjecture.Standard.Projective
+import SectionConjecture.Standard.WeilHeight
 import SectionConjecture.Statement
 import SectionConjecture.Valuation.Chevalley
