@@ -69,4 +69,134 @@ theorem exists_ne_zero_on_ker_of_ne {p q : ℕ} [Fact p.Prime] [Fact q.Prime] (h
   by_contra h
   exact (hN x hxN h).not_ge (hmin hxq)
 
+local instance (p : Nat.Primes) : Fact p.val.Prime := ⟨p.property⟩
+
+/-- The coordinate space of a rational `p`-adic representation of dimension `n`. -/
+abbrev AdicSpace (p : Nat.Primes) (n : ℕ) := Fin n → ℚ_[p.val]
+
+/-- The actions in draft Lemma 8.1 (`lem:avoid`). All tests at the same prime use the
+same representation, whose image contains a scalar different from one. -/
+structure AdicSystem (G : Type) [Group G] [TopologicalSpace G] where
+  /-- Dimension at each prime. -/
+  dim : Nat.Primes → ℕ
+  /-- The action at each prime. -/
+  ρ : ∀ p : Nat.Primes, G →* (AdicSpace p (dim p) →L[ℚ_[p.val]] AdicSpace p (dim p))
+  /-- Each action is continuous. -/
+  cont : ∀ p, Continuous (ρ p)
+  /-- The scalar supplied by the homothety theorem in the manuscript. -/
+  scalar : ∀ p, ∃ (b : G) (c : ℚ_[p.val]), c ≠ 1 ∧ ∀ v, ρ p b v = c • v
+
+namespace AdicSystem
+
+variable {G : Type} [Group G] [TopologicalSpace G] (T : AdicSystem G)
+
+/-- A nonzero rational class as in draft Lemma 8.1 (`lem:avoid`) whose cocycle vanishes
+on the elements of `E` acting trivially at its prime. -/
+def Detected (E : Set G) : Prop :=
+  ∃ (p : Nat.Primes) (z : G → AdicSpace p (T.dim p)), Continuous z ∧
+    (∀ g h, z (g * h) = z g + T.ρ p g (z h)) ∧
+    (¬ ∃ v, ∀ g, z g = T.ρ p g v - v) ∧ ∀ g ∈ E, T.ρ p g = 1 → z g = 0
+
+/-- Restriction to the kernel at one prime in draft Lemma 8.1 (`lem:avoid`).
+If the restriction vanished, Sah's lemma would kill the descended class. -/
+private theorem exists_ne_zero_on_ker (p : Nat.Primes) (z : G → AdicSpace p (T.dim p))
+    (hz : ∀ g h, z (g * h) = z g + T.ρ p g (z h))
+    (hn : ¬ ∃ v, ∀ g, z g = T.ρ p g v - v) :
+    ∃ g ∈ (T.ρ p).ker, z g ≠ 0 := by
+  by_contra! h
+  let ρ := T.ρ p
+  let σ : Representation ℚ_[p.val] (G ⧸ ρ.ker) (AdicSpace p (T.dim p)) :=
+    ContinuousLinearMap.toLinearMapRingHom.toMonoidHom.comp (QuotientGroup.lift ρ.ker ρ le_rfl)
+  let w (x : G ⧸ ρ.ker) := Quotient.liftOn' x z fun g k hgk => by
+    have he := hz g (g⁻¹ * k)
+    rw [mul_inv_cancel_left, h _ (QuotientGroup.leftRel_apply.mp hgk), map_zero, add_zero] at he
+    exact he.symm
+  have hw : ∀ x y, w (x * y) = w x + σ x (w y) :=
+    fun x y => Quotient.inductionOn₂' x y fun g k => hz g k
+  obtain ⟨b, c, hc, hb⟩ := T.scalar p
+  have hcentral : ∀ x : G ⧸ ρ.ker, x * (b : G ⧸ ρ.ker) = (b : G ⧸ ρ.ker) * x := by
+    intro x
+    induction x using QuotientGroup.induction_on with
+    | _ g =>
+      change ((g * b : G) : G ⧸ ρ.ker) = ((b * g : G) : G ⧸ ρ.ker)
+      apply QuotientGroup.eq_iff_div_mem.mpr
+      apply ρ.div_mem_ker_iff.mpr
+      rw [map_mul, map_mul]
+      apply ContinuousLinearMap.ext
+      intro v
+      change T.ρ p g (T.ρ p b v) = T.ρ p b (T.ρ p g v)
+      rw [hb, hb, map_smul]
+  have hscalar : σ (b : G ⧸ ρ.ker) = c • LinearMap.id := LinearMap.ext hb
+  obtain ⟨v, hv⟩ := exists_coboundary_of_central_scalar σ w hw hcentral hscalar hc
+  exact hn ⟨v, fun g => hv g⟩
+
+/-- The cocycle in draft Lemma 8.1 (`lem:avoid`) is additive on any subgroup acting trivially. -/
+private noncomputable def restrictHom (p : Nat.Primes) (z : G → AdicSpace p (T.dim p))
+    (hz : ∀ g h, z (g * h) = z g + T.ρ p g (z h)) (S : Subgroup G) (hS : S ≤ (T.ρ p).ker) :
+    S →* Multiplicative (AdicSpace p (T.dim p)) :=
+  MonoidHom.mk' (fun g : S => Multiplicative.ofAdd (z g)) fun g h => by
+    change z ((g : G) * h) = z g + z h
+    rw [hz, MonoidHom.mem_ker.mp (hS g.property)]
+    rfl
+
+variable [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G]
+
+/-- Restriction to the common kernel in draft Lemma 8.1 (`lem:avoid`, lines 66–71).
+Adding the kernel at a different prime preserves nonvanishing. -/
+private theorem exists_ne_zero_on_inf (p : Nat.Primes) (z : G → AdicSpace p (T.dim p))
+    (hcont : Continuous z) (hz : ∀ g h, z (g * h) = z g + T.ρ p g (z h))
+    (hn : ¬ ∃ v, ∀ g, z g = T.ρ p g v - v) (s : Finset Nat.Primes) :
+    ∃ g ∈ (T.ρ p).ker ⊓ ⨅ q ∈ s, (T.ρ q).ker, z g ≠ 0 := by
+  induction s using Finset.induction_on with
+  | empty => simpa using T.exists_ne_zero_on_ker p z hz hn
+  | @insert q s _ ih =>
+    rw [Finset.iInf_insert, inf_left_comm]
+    let S := (T.ρ p).ker ⊓ ⨅ r ∈ s, (T.ρ r).ker
+    have hSp : S ≤ (T.ρ p).ker := inf_le_left
+    by_cases hpq : p = q
+    · subst q
+      rw [inf_eq_right.mpr hSp]
+      exact ih
+    have hclosed (r : Nat.Primes) : IsClosed ((T.ρ r).ker : Set G) :=
+      (isClosed_singleton (x := 1)).preimage (T.cont r)
+    have hS : IsClosed (S : Set G) := by
+      simp only [S, Subgroup.coe_inf, Subgroup.coe_iInf]
+      exact (hclosed p).inter (isClosed_iInter fun r => isClosed_iInter fun _ => hclosed r)
+    let φ := T.restrictHom p z hz S hSp
+    have hpow : ∀ g ∈ S, ∀ n : ℕ, z (g ^ n) = n • z g :=
+      fun g hg n => congrArg Multiplicative.toAdd (map_pow φ ⟨g, hg⟩ n)
+    have hne : p.val ≠ q.val := fun e => hpq (Subtype.ext e)
+    obtain ⟨g, hg, hq, hzg⟩ :=
+      exists_ne_zero_on_ker_of_ne hne (T.ρ q) (T.cont q) z hcont S hS hpow ih
+    exact ⟨g, ⟨hq, hg⟩, hzg⟩
+
+/-- For the finite family of tests in draft Lemma 8.1 (`lem:avoid`, `cutjoint.tex`, lines
+51–74), as used in Lemma 9.3 (`lem:fibre`), each test on the common kernel is contained
+in a subgroup of infinite index. -/
+theorem exists_subgroups {ι : Type} [Finite ι] (E : ι → Set G) (hE : ∀ i, T.Detected (E i)) :
+    ∃ H : Subgroup G, ∀ i, ∃ N : Subgroup H,
+      ¬ N.FiniteIndex ∧ ∀ g : H, (g : G) ∈ E i → g ∈ N := by
+  classical
+  let := Fintype.ofFinite ι
+  unfold Detected at hE
+  choose p z hcont hz hn hvanish using hE
+  let s := Finset.univ.image p
+  let H := ⨅ q ∈ s, (T.ρ q).ker
+  refine ⟨H, fun i => ?_⟩
+  have hi : p i ∈ s := Finset.mem_image_of_mem p (Finset.mem_univ i)
+  have hH : H ≤ (T.ρ (p i)).ker := iInf₂_le (p i) hi
+  let φ := T.restrictHom (p i) (z i) (hz i) H hH
+  have hφ : φ ≠ 1 := by
+    obtain ⟨g, ⟨_, hg⟩, hzg⟩ :=
+      T.exists_ne_zero_on_inf (p i) (z i) (hcont i) (hz i) (hn i) s
+    intro h
+    exact hzg (congrArg Multiplicative.toAdd (DFunLike.congr_fun h ⟨g, hg⟩))
+  refine ⟨φ.ker, fun hfin => ?_, fun g hg => hvanish i g hg (hH g.property)⟩
+  have : Infinite φ.range := by
+    rw [← SetLike.coe_sort_coe, MonoidHom.coe_range]
+    exact (infinite_range_of_ne_one_of_module ℚ_[(p i).val] φ hφ).to_subtype
+  exact hfin.index_ne_zero (by rw [Subgroup.index_ker, Nat.card_eq_zero_of_infinite])
+
+end AdicSystem
+
 end SectionConjecture.PartI
