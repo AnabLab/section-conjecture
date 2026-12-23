@@ -21,6 +21,9 @@ group (a prefix of module names), so that nobody downloads what they don't use.
       index in the new directory OUT, without the files that are already in
       the archive BASE (the dependency cache). A file that is in several
       ARCHIVEs comes from the first of them.
+  scripts/extra-cache.py repack LIBRARY BASE OUT
+      In the extra cache OUT that `pack` made, replace the groups of one library,
+      such as TauCeti, by what is compiled in this checkout.
 """
 import concurrent.futures, json, os, re, subprocess, sys, tempfile
 
@@ -180,14 +183,23 @@ def listing(archive):
     return [f for f in out if not f.endswith("/")]
 
 
-def pack_tree(tree, files, out):
-    """Pack these files of the directory `tree` into group archives and an index in OUT."""
+def pack_tree(tree, files, out, library=""):
+    """Pack these files of the directory `tree` into group archives and an index in OUT.
+    With `library`, replace only the groups of that library in OUT."""
     modules = {f: module_of(f) for f in files}
-    prefixes = make_groups(sorted({m for f, m in modules.items() if m and f.endswith(".olean")}))
+    prefixes = make_groups(
+        sorted({m for f, m in modules.items() if m and f.endswith(".olean")}), library)
     members = {}
     for f in files:
         members.setdefault(group(modules[f], prefixes - {"rest"}), []).append(f)
-    index = {"groups": {}, "modules": {}}
+    index, first, path = {"groups": {}, "modules": {}}, 0, os.path.join(out, "extra-index.json")
+    if library:
+        index = json.load(open(path))
+        first = 1 + max(int(a.split("-")[1]) for g in index["groups"].values() for a in g)
+        for g in [g for g in index["groups"] if (g + ".").startswith(library + ".")]:
+            for a in index["groups"].pop(g):
+                os.remove(os.path.join(out, a))
+            del index["modules"][g]
 
     def one(item):
         number, (g, names) = item
@@ -206,10 +218,10 @@ def pack_tree(tree, files, out):
         index["modules"][g] = sum(f.endswith(".olean") for f in names)
 
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        list(pool.map(one, enumerate(sorted(members.items()))))
-    json.dump(index, open(os.path.join(out, "extra-index.json"), "w"), indent=1, sort_keys=True)
+        list(pool.map(one, enumerate(sorted(members.items()), first)))
+    json.dump(index, open(path, "w"), indent=1, sort_keys=True)
     size = sum(os.path.getsize(os.path.join(out, a)) for g in index["groups"].values() for a in g)
-    print(f"{len(members)} groups, {sum(index['modules'].values())} modules, {size >> 20} MiB")
+    print(f"{len(index['groups'])} groups, {sum(index['modules'].values())} modules, {size >> 20} MiB")
 
 
 def pack(archives, base, out):
@@ -227,6 +239,19 @@ def pack(archives, base, out):
         pack_tree(tmp, files, out)
 
 
+def repack(library, base, out):
+    known, files = set(listing(base)), []
+    for folder, _, names in os.walk(PACKAGES):
+        path = os.path.relpath(folder, ROOT) + "/"
+        if "/.lake/build/" in path and not path.startswith(".lake/packages/mathlib/"):
+            files += [path + n for n in names
+                      if (module_of(path + n) + ".").startswith(library + ".")]
+    complete = {module_of(f) for f in files if f.endswith(".olean")} \
+        & {module_of(f) for f in files if f.endswith(".trace")}
+    pack_tree(ROOT, sorted(f for f in files if module_of(f) in complete and f not in known),
+              out, library)
+
+
 if __name__ == "__main__":
     command, args = (sys.argv[1:2] or [""])[0], sys.argv[2:]
     if command == "missing" and args in ([], ["--main"]):
@@ -240,5 +265,7 @@ if __name__ == "__main__":
         print("\n".join(assets(json.load(open(args[0])))))
     elif command == "pack" and len(args) >= 3:
         pack(args[:-2], *args[-2:])
+    elif command == "repack" and len(args) == 3:
+        repack(*args)
     else:
         sys.exit(__doc__)

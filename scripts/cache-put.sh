@@ -47,20 +47,25 @@ Fetch with scripts/cache-get.sh. Created $(date -u +%FT%TZ) from $(git rev-parse
 }
 
 # The index goes last and old archives are deleted after it, so that everyone
-# finds a complete set at any time.
+# finds a complete set at any time. Archives that are there already are skipped.
 upload_extra() {
-  local extra="deps-extra-$key"
+  local extra="deps-extra-$key" tmp_list
+  tmp_list="$(mktemp)"
   if ! gh release view "$extra" --repo "$repo" >/dev/null 2>&1; then
     gh release create "$extra" --repo "$repo" --prerelease --title "Further dependency oleans $key" \
       --notes "Compiled dependency modules that main doesn't import, in groups, for cache key $key.
 scripts/cache-get.sh fetches the groups that a checkout needs; see scripts/extra-cache.py."
   fi
-  printf '%s\0' "$1"/extra-[0-9]*.part* \
-    | xargs -0 -n 20 -P 4 gh release upload "$extra" --repo "$repo" --clobber
+  gh release view "$extra" --repo "$repo" --json assets \
+    --jq '.assets[] | select(.state == "uploaded") | "\(.size) \(.name)"' | sort > "$tmp_list"
+  (cd "$1" && stat -c '%s %n' extra-[0-9]*.part*) | sort | comm -23 - "$tmp_list" \
+    | cut -d' ' -f2- | sed "s#^#$1/#" | tr '\n' '\0' \
+    | xargs -0 -r -n 20 -P 4 gh release upload "$extra" --repo "$repo" --clobber
   gh release upload "$extra" --repo "$repo" --clobber "$1/extra-index.json"
   gh release view "$extra" --repo "$repo" --json assets --jq '.assets[].name' | while read -r name; do
     [ -e "$1/$name" ] || gh release delete-asset "$extra" "$name" --repo "$repo" --yes
   done
+  rm -f "$tmp_list"
   echo ">> uploaded to release $extra"
 }
 

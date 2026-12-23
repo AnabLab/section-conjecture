@@ -1,0 +1,109 @@
+Make five TauCeti files compile with our Mathlib version.
+
+TauCeti at our pin expects a slightly different Mathlib. Only names differ:
+
+- `v.valueGroup` is `valueGroup (.ofClass v)` in our Mathlib,
+- `IsConcreteLE.le_iff` is `SetLike.le_def`,
+- `AlgEquiv.coe_toRingEquiv` is `AlgEquiv.coe_ringEquiv`,
+- `IsLocalization.AtPrime.equivQuotMaximalIdeal` is a ring isomorphism already.
+
+The places and divisors of function fields and Riemann-Roch need these files (#259).
+
+scripts/cache-get.sh applies this patch. None of the files compiled before, so no
+older cached file depends on their text. If you change the patch, also change the
+key in scripts/cache-key.sh.
+
+--- a/TauCeti/AlgebraicGeometry/Scheme/Place/Injective.lean
++++ b/TauCeti/AlgebraicGeometry/Scheme/Place/Injective.lean
+@@ -61,7 +61,7 @@
+           algebraMap (X.presheaf.stalk y) X.functionField a := by
+       rw [← X.coe_stalkToPlaceIntegersAlgEquiv (k := k) x,
+         ← X.coe_stalkToPlaceIntegersAlgEquiv (k := k) y]
+-      simp only [e, ex, ey, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
++      simp only [e, ex, ey, RingEquiv.trans_apply, AlgEquiv.coe_ringEquiv,
+         AlgEquiv.apply_symm_apply]
+       exact RingEquiv.coe_subringCongr_apply _ _
+     have hg (z : X) :
+--- a/TauCeti/FieldTheory/FunctionField/ConstantField.lean
++++ b/TauCeti/FieldTheory/FunctionField/ConstantField.lean
+@@ -126,7 +126,7 @@
+ `isIntegrallyClosedIn_iff`, whose injectivity clause is automatic here. -/
+ theorem isIntegrallyClosedIn_iff_forall_isAlgebraic :
+     IsIntegrallyClosedIn k F ↔ ∀ x : F, IsAlgebraic k x → ∃ c : k, algebraMap k F c = x := by
+-  rw [← algebraicClosure_eq_bot_iff_isIntegrallyClosedIn, eq_bot_iff, IsConcreteLE.le_iff]
++  rw [← algebraicClosure_eq_bot_iff_isIntegrallyClosedIn, eq_bot_iff, SetLike.le_def]
+   simp [mem_algebraicClosure_iff, IntermediateField.mem_bot]
+ 
+ /-- The exactness hypothesis on the field of constants, read off its degree. -/
+--- a/TauCeti/FieldTheory/FunctionField/Place/Adic.lean
++++ b/TauCeti/FieldTheory/FunctionField/Place/Adic.lean
+@@ -212,8 +212,8 @@
+ def adicResidueFieldEquiv : (R ⧸ p.asIdeal) ≃ₐ[k] (adic k F p).ResidueField :=
+   haveI := p.isMaximal
+   AlgEquiv.ofRingEquiv
+-    (f := (IsLocalization.AtPrime.equivQuotMaximalIdeal p.asIdeal
+-      ((adic k F p).integers)).toRingEquiv)
++    (f := IsLocalization.AtPrime.equivQuotMaximalIdeal p.asIdeal
++      ((adic k F p).integers))
+     fun c =>
+       (IsLocalization.AtPrime.equivQuotMaximalIdeal_apply_mk p.asIdeal _
+         (algebraMap k R c)).trans (adicResidueHom_algebraMap k F p c)
+--- a/TauCeti/FieldTheory/FunctionField/Place/Basic.lean
++++ b/TauCeti/FieldTheory/FunctionField/Place/Basic.lean
+@@ -334,10 +334,10 @@
+ section Discrete
+ 
+ /-- Normalization says exactly that the value group of a place is all of `ℤᵐ⁰`. -/
+-theorem valueGroup_eq_top : P.valuation.valueGroup = ⊤ :=
++theorem valueGroup_eq_top : MonoidWithZeroHom.valueGroup (.ofClass P.valuation) = ⊤ :=
+   Valuation.valueGroup_eq_top_of_surjective P.valuation P.valuation_surjective
+ 
+-instance : Nontrivial P.valuation.valueGroup :=
++instance : Nontrivial (MonoidWithZeroHom.valueGroup (.ofClass P.valuation)) :=
+   Valuation.nontrivial_valueGroup_of_surjective P.valuation P.valuation_surjective
+ 
+ /-- **The valuation ring of a place is a discrete valuation ring** (Stichtenoth,
+--- a/TauCeti/RingTheory/Valuation/Discrete/Order.lean
++++ b/TauCeti/RingTheory/Valuation/Discrete/Order.lean
+@@ -209,12 +209,12 @@
+ 
+ /-- Surjectivity of `v` makes its value group the whole of `ℤᵐ⁰`. -/
+ theorem valueGroup_eq_top_of_surjective (v : _root_.Valuation F ℤᵐ⁰)
+-    (hv : Function.Surjective v) : v.valueGroup = ⊤ :=
++    (hv : Function.Surjective v) : valueGroup (.ofClass v) = ⊤ :=
+   (Subgroup.eq_top_iff' _).mpr fun γ => mem_valueGroup _ (hv γ)
+ 
+ /-- A surjective `ℤᵐ⁰`-valued valuation has nontrivial value group. -/
+ theorem nontrivial_valueGroup_of_surjective (v : _root_.Valuation F ℤᵐ⁰)
+-    (hv : Function.Surjective v) : Nontrivial v.valueGroup := by
++    (hv : Function.Surjective v) : Nontrivial (valueGroup (.ofClass v)) := by
+   rw [valueGroup_eq_top_of_surjective v hv]
+   exact (Subgroup.topEquiv (G := ℤᵐ⁰ˣ)).toEquiv.nontrivial
+ 
+@@ -231,7 +231,7 @@
+ 
+ /-- Uniformizers of a surjective `ℤᵐ⁰`-valuation are exactly the elements of order one. -/
+ theorem isUniformizer_iff_ord_eq_one_of_surjective (v : _root_.Valuation F ℤᵐ⁰)
+-    [Nontrivial v.valueGroup] (hv : Function.Surjective v) {t : F} :
++    [Nontrivial (valueGroup (.ofClass v))] (hv : Function.Surjective v) {t : F} :
+     v.IsUniformizer t ↔ ord v t = 1 := by
+   rcases eq_or_ne t 0 with rfl | ht
+   · refine iff_of_false ?_ (by simp)
+@@ -244,7 +244,7 @@
+       Units.val_mk0, ord_eq_iff_valuation_eq_exp_neg v ht]
+ 
+ theorem exists_isUniformizer_of_surjective (v : _root_.Valuation F ℤᵐ⁰)
+-    [Nontrivial v.valueGroup] (hv : Function.Surjective v) :
++    [Nontrivial (valueGroup (.ofClass v))] (hv : Function.Surjective v) :
+     ∃ t : F, v.IsUniformizer t := by
+   obtain ⟨t, ht⟩ := ord_surjective v hv 1
+   exact ⟨t, (isUniformizer_iff_ord_eq_one_of_surjective v hv).mpr ht⟩
+@@ -258,7 +258,7 @@
+ 
+ /-- Existence half of the uniformizer expansion for a surjective valuation. -/
+ theorem exists_eq_zpow_mul_unit_of_surjective (v : _root_.Valuation F ℤᵐ⁰)
+-    [Nontrivial v.valueGroup] (hv : Function.Surjective v)
++    [Nontrivial (valueGroup (.ofClass v))] (hv : Function.Surjective v)
+     {t : F} (ht : v.IsUniformizer t) {f : F} (hf : f ≠ 0) :
+     ∃ u : v.valuationSubringˣ, f = t ^ ord v f * (u : F) := by
+   have ht1 : ord v t = 1 := (isUniformizer_iff_ord_eq_one_of_surjective v hv).mp ht

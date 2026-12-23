@@ -10,7 +10,9 @@
 # also brings Mathlib's oleans) and after scripts/patch-oai-deps.sh. Run it
 # again when you import a dependency module for the first time. Uses `gh` if it
 # is authenticated, otherwise anonymous downloads. What no cache has, `lake
-# build` builds from source; the script says how much that is and exits 0.
+# build` builds from source; the script says how much that is and exits 0. It
+# also applies scripts/TauCeti-compat.patch. If build outputs are damaged, delete
+# .lake/deps-cache-key first, so that everything is fetched again.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 repo="${CACHE_REPO:-AnabLab/section-conjecture}"
@@ -37,17 +39,30 @@ fetch() {
 # unpack STEM: the archive whose parts are $tmp/STEM00, $tmp/STEM01, ...
 unpack() { cat "$tmp/$1"* | zstd -q -d | tar -xf - -C "$root"; rm "$tmp/$1"*; }
 
-base="deps-$key.tar.zst.part"
-if fetch "deps-$key" "${base}00"; then
+# Five files of TauCeti need small changes to compile with our Mathlib.
+tauceti="$root/.lake/packages/TauCeti" patch="$root/scripts/TauCeti-compat.patch"
+if ! git -C "$tauceti" apply --check --reverse "$patch" 2>/dev/null; then
+  git -C "$tauceti" apply "$patch" && echo ">> applied ${patch##*/}" \
+    || echo ">> ${patch##*/} doesn't apply; .lake/packages/TauCeti has other changes" >&2
+fi
+
+# The dependency cache is large: don't fetch it again while it has nothing new.
+base="deps-$key.tar.zst.part" stamp="$root/.lake/deps-cache-key"
+lacks_main() { [ -n "$(python3 "$root/scripts/extra-cache.py" missing --main)" ]; }
+if [ "$(cat "$stamp" 2>/dev/null)" = "$key" ] && ! lacks_main; then
+  echo ">> dependency cache $key is already unpacked"
+elif fetch "deps-$key" "${base}00"; then
   n=1
   while fetch "deps-$key" "$base$(printf %02d "$n")"; do n=$((n + 1)); done
+  rm -f "$stamp"
   unpack "$base"
+  echo "$key" > "$stamp"
   echo ">> unpacked dependency cache $key"
 else
   echo ">> no dependency cache for key $key"
 fi
 # CI looks for this line, and then completes the cache (.github/workflows/ci.yml).
-if [ -n "$(python3 "$root/scripts/extra-cache.py" missing --main)" ]; then
+if lacks_main; then
   echo ">> the dependency cache lacks modules that main imports"
 fi
 
