@@ -1,7 +1,7 @@
 import SectionConjecture.Standard.Projective
 import OAI.AlgebraicGeometry.FormalGeometry.Completion.SmoothGeometricIntegrality
 import OAI.NumberTheory.Transcendence.Geo.Smooth.DimensionSmooth
-import OAI.NumberTheory.Transcendence.MixedTate.AV.CoverageGroupObj
+import OAI.NumberTheory.Transcendence.MixedTate.AV.CoverageProper
 import OAI.NumberTheory.Transcendence.MixedTate.AV.AV
 import OAI.NumberTheory.Transcendence.Proofs.PeriodsAndApproximation
 import OAI.AlgebraicGeometry.Picard.ThetaConstruction.CountableProjectiveAbelianModel
@@ -20,6 +20,8 @@ lattice bounds the group of homomorphisms there.
 open CategoryTheory AlgebraicGeometry SAV
 open scoped MonObj CategoryTheory.Obj
 open OAI.NumberTheory.Transcendence
+open OAI.AlgebraicGeometry.FormalGeometry.Completion.SmoothGeometricIntegrality.Construction
+open OAI.AlgebraicGeometry.FormalGeometry.Completion
 open OAI.AlgebraicGeometry.AbelianModuli.HilbertConstruction.Abelian.Schemes
 open OAI.AlgebraicGeometry.AbelianModuli.HilbertConstruction.Projective
 
@@ -37,20 +39,15 @@ private def HasFiniteSpan {S : Scheme} (X : Over S) [GrpObj X] [IsCommMonObj X] 
   ∃ U : Submodule ℤ (Additive (X ⟶ X)), U.FG ∧
     ∀ f : X ⟶ X, IsMonHom f → Additive.ofMul f ∈ U
 
-private theorem realize {S : Scheme} (X : Over S) [grp : GrpObj X] [IsCommMonObj X]
-    [IsProper X.hom] : ∃ (G : AGp S) (e : G.over = X), (e ▸ G.overGrp : GrpObj X) = grp := by
-  have : IsSFT X.hom := ⟨⟩
-  exact ⟨.fromCommOver X, rfl, AGp.overGrp_fromCommOver X⟩
-
 /-- On a field embedded in ℂ, use the action on the integral period lattice. -/
 private theorem complex_span [CharZero F] (i : F →+* ℂ) (X : Over (Sp F))
     [GrpObj X] [IsCommMonObj X] [IsProper X.hom]
-    [Smooth X.hom] [GeometricallyConnected X.hom] (hp : IsProjective X.hom) :
+    [Smooth X.hom] [GeometricallyConnected X.hom] :
     HasFiniteSpan X := by
-  obtain ⟨G, rfl, rfl⟩ := realize X
+  have : GeometricallyIntegral X.hom :=
+    proper_smooth_geometricallyIntegral_of_geometricallyConnected X.hom
+  obtain ⟨G, h, rfl, rfl⟩ := AGp.covered X
   have : AGp.ExpTheory := AGp.ExpTheory.assembled
-  have h : G.AbVar := ⟨⟨inferInstanceAs (Smooth G.over.hom),
-    inferInstanceAs (GeometricallyConnected G.over.hom)⟩, hp⟩
   have := h.finite_hom (Sp.pt i) G
   let e : (G ⟶ G) →+ Additive (G.over ⟶ G.over) := AddMonoidHom.mk'
     (fun f => Additive.ofMul f.asOver) fun f g => congrArg Additive.ofMul (AGp.asOver_add f g)
@@ -94,14 +91,13 @@ private theorem span_of_model [IsAlgClosed F] [Algebra F K] {g : ℕ}
   exact ⟨_, hmem u hu, congrArg Additive.ofMul he⟩
 
 open OAI.AlgebraicGeometry.Picard.ThetaConstruction.CountableProjectiveAbelianModel.Geometric
-open OAI.AlgebraicGeometry.FormalGeometry.Completion OAI.AlgebraicGeometry.PELModuli.IntegralModel
+open OAI.AlgebraicGeometry.PELModuli.IntegralModel
 
 private theorem presentation [CharZero F] (X : Over (Sp F)) [GrpObj X] [IsCommMonObj X]
     [IsProper X.hom] [Smooth X.hom] [GeometricallyConnected X.hom] :
     Nonempty (ProjectivePresentations.ProjectivePresentation X) := by
   have : GeometricallyIntegral X.hom :=
-    SmoothGeometricIntegrality.Construction.proper_smooth_geometricallyIntegral_of_geometricallyConnected
-      X.hom
+    proper_smooth_geometricallyIntegral_of_geometricallyConnected X.hom
   obtain ⟨L, hL, -⟩ :=
     GroundGeometricallyAmple.Construction.exists_ground_geometrically_ample_symmetric_lineBundle
       F X
@@ -113,10 +109,8 @@ private theorem geometric_span [CharZero K] [IsAlgClosed K] {g : ℕ}
     (B : AbelianScheme g (Sp K)) : HasFiniteSpan B.scheme := by
   obtain ⟨P⟩ := presentation B.scheme
   obtain ⟨k, _, hk, ⟨i⟩, C, e, he⟩ := exists_countable_projective_abelian_model B P
-  obtain ⟨Q⟩ := presentation C.scheme
   apply span_iso e
-  exact span_of_model (K := K) C (complex_span i C.scheme
-    (isProjective_of_projectivePresentation C.scheme.hom Q))
+  exact span_of_model (K := K) C (complex_span i C.scheme)
 
 /-- A finite span for geometric group endomorphisms, with no restriction on
 the cardinality of the ground field (Proposition 11.1, `prop:kummer2`). -/
