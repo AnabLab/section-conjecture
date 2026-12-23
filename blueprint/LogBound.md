@@ -383,36 +383,51 @@ contradicting algebraicity over $F(t)$. Thus $L/K_i(z)$ is finite and its
 degree is positive. This argument also covers an empty parameter tuple,
 when $L/F$ is already algebraic.
 
-Two geometric steps remain open in Lean.
+**Degree charts.** The open step `slice_charts` asks for affine patches
+from one symmetric very ample embedding of the target over $F$. Fixed
+points descend to $L$ by the fixed-field criterion on chart coordinates.
+Their maps from the generic point extend over the regular curve by
+properness. The degree of the pulled-back bundle satisfies the
+parallelogram identity by the theorem of the square. On any patch
+containing the generic image, the denominator section cuts out an effective
+divisor of this degree. Every linear combination of coordinate ratios has
+poles bounded by it. At each point of its support, vanishing of the
+numerator excludes a proper linear subspace of coefficients. Since $F$ is
+infinite, one combination avoids all these subspaces and attains the degree.
 
-* **`slice_charts`.** Choose affine patches from one symmetric very ample
-  embedding of the target over $F$. Fixed points descend to $L$ by the
-  fixed-field criterion on chart coordinates. Their maps from the generic
-  point extend over the regular curve by properness. The degree of the
-  pulled-back bundle satisfies the parallelogram identity by the theorem
-  of the square. On any patch containing the generic image, the denominator
-  section cuts out an effective divisor of this degree. Every linear
-  combination of coordinate ratios has poles bounded by it. At each point
-  of its support, vanishing of the numerator excludes a proper linear
-  subspace of coefficients. Since $F$ is infinite, one combination avoids
-  all these subspaces and attains the degree.
-* **`projected_slice_bound`.** Fix the endomorphism and a target patch at
-  the original image. Pull its generators back on a principal neighborhood
-  of the original point and clear a common denominator. Regularity along
-  the sequence keeps this denominator nonzero eventually. All linear
-  combinations have formulas of bounded degree $e$ over one fixed finite
-  extension $B/F$ containing the coefficients and the model constants.
+**Fixed maps.** For `projected_slice_bound`, pull back the chosen patch
+generators on a principal neighborhood of the original point. Regularity
+keeps its defining function nonzero eventually. Write $N$ for the number of
+graph coordinates and $H$ for the root degree bound. A coordinate $x$
+transcendental over $K_i$ can replace $t_i$ in the sheet equation. The
+new tuple is independent, so the resulting polynomial in $t_i$ is nonzero
+of degree at most $H$. Adjoining the other $N-1$ roots costs at most
+$H^{N-1}$, and the model constants cost a fixed factor.
 
-  Write $N$ for the number of graph coordinates and $H$ for the root
-  degree bound. Over $B(t_l:l\ne i)$ a nonconstant coordinate $x$ satisfies
-  a nonzero relation in $t_i,x$ of total degree at most $H$. Viewing it
-  as a polynomial in $t_i$ bounds the inverse degree by $H$. Adjoining
-  the other $N-1$ roots costs at most $H^{N-1}$. Hence each coordinate
-  has pole degree at most $H^N$ on the curve after adjoining $B$.
-  The sum of their pole divisors bounds the poles of numerator and
-  denominator after multiplying by $e$. The zeros of the denominator
-  have the same degree as its poles. Thus the ratio has pole degree
-  at most $2eNH^N$, and returning to $K_i$ costs at most $[B:F]$.
+For a scalar $x$ algebraic over $L$, track both $e(x)=[L(x):L]$ and
+$\delta(x)=[L(x):K_i(x)]$, using zero for infinite degree. In $M=L(x,y)$
+put $d(x)=[M:K_i(x)]$. For $z=x+y$ or $xy$ the tower law gives
+
+$$
+\delta(z)\le d(z)\le d(x)+d(y)
+\le e(y)\delta(x)+e(x)\delta(y).
+$$
+
+`Height/PoleDegree` proves the middle inequality by linear algebra.
+For a finite-dimensional $K_i$-space $V\subset M$, measure the increase
+$b_x(V)=\dim(V+xV)-\dim V$. Once $V$ contains a basis over $K_i(x)$,
+independence of its translates by powers of a transcendental $x$ gives
+$b_x(V)\ge d(x)$. Enlarging by successive powers eventually attains this
+bound. For algebraic $x$, the $K_i(x)$-span is already finite over $K_i$.
+For $y\ne0$ and $x$ transcendental, arrange that both $V$ and $yV$
+contain the required basis for $x$. When $x$ is algebraic the lower bound
+is automatic. The dimension formula for the sum and intersection then shows
+that passing to $V+yV$ preserves optimality for $x$. This gives one space
+attaining both bounds, on which $b_z(V)\le b_x(V)+b_y(V)$.
+
+Inversion preserves both $e$ and $\delta$. Scalars from $F$ have $e=1$
+and $\delta=0$, so induction on the fixed formulas and the finite set of
+generators gives a bound uniform in every linear combination.
 
 Lean proves that the square root of the sum of the integral degrees is
 a seminorm on the fixed subgroup. A value below one forces every degree
