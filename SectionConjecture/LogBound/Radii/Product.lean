@@ -132,6 +132,21 @@ private theorem coordinate_equiv [Module.Finite A B] [Module.Free A B]
   rw [← hcoord]
   exact he x y.val g
 
+/-- After base change to the torsor in Lemma C.1, the coordinate factor splits
+as two copies of the cover algebra. The formula for pure tensors makes
+`coordinate_equiv` linear over the cover algebra, as needed for descent. -/
+theorem factor_split [Module.Free A B] [Module.Finite A B]
+    (σ : Binary n →* (B ≃ₐ[A] B)) (hσ : Torsor σ) (i : Fin n) :
+    ∃ e : (B ⊗[A] (factor σ i)) ≃ₐ[B] (Multiplicative (ZMod 2) → B),
+      ∀ (x : B) (y : factor σ i) (g : Binary n), e (x ⊗ₜ[A] y) (g i) = x * σ g y.val := by
+  obtain ⟨e, he⟩ := hσ
+  obtain ⟨E, hE⟩ := coordinate_equiv σ e he i
+  refine ⟨AlgEquiv.ofRingEquiv (f := E.toRingEquiv) ?_, hE⟩
+  intro b
+  funext t
+  change E (b ⊗ₜ[A] 1) t = b
+  simpa using hE b 1 (fun _ => t)
+
 /-- The coordinate subalgebras generate the torsor algebra. After base change
 this follows by multiplying indicators, and a linear retraction gives descent. -/
 private theorem factors_generate [Module.Finite A B] [Module.Free A B] [Nontrivial B]
