@@ -4,6 +4,7 @@ import SectionConjecture.AbelianVarieties.Local.Recurrence
 import SectionConjecture.Curves.GenusComparison
 import SectionConjecture.Inputs.OpenAI
 import SectionConjecture.Inputs.Classical
+import SectionConjecture.LogBound.Kummer.Constants
 import SectionConjecture.LogBound.Statement
 import SectionConjecture.NumberField.OddDecomposition
 import SectionConjecture.PartI.Avoid
@@ -831,10 +832,144 @@ open scoped TensorProduct nonZeroDivisors
 
 local instance (p : Nat.Primes) : Fact p.val.Prime := ⟨p.property⟩
 
+open Filter
+open scoped Topology
+open OAI.NumberTheory.Transcendence (eventually_krull_apply_eq)
+
+/-- The integral Abel comparison for draft Lemma 9.3 (`lem:fibre`). For the geometrically
+connected pointed cover, the Abel map induces equivariant maps to the Tate modules of its
+Jacobian. At every finite torsion level these maps are locally constant. The maps detect the
+closed derived subgroup. This needs further decomposition. -/
+theorem exists_pointedCover_integralTateComparison [NumberField K] (hJ : JacobiansExist)
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) (s : GaloisSection K F)
+    (U : OpenNormalSubgroup (Pi1 K F)) :
+    let D := (pi1Res K F).ker ⊓ U.toSubgroup
+    ∃ (J : SAV.AbVar K)
+      (θ : ∀ p : Nat.Primes, D → TateModule p.val (J.Point (Kbar K F))),
+      (∀ p x y, θ p (x * y) = θ p x + θ p y) ∧
+      (∀ p n, IsLocallyConstant fun x ↦ TateModule.proj n (θ p x)) ∧
+      (∀ p g x, θ p (MulAut.conjNormal (s.toHom g) x) =
+        TateModule.mapLinearMap (J.map g.toAlgHom) (θ p x)) ∧
+      (∀ x : D, (∀ p, θ p x = 0) →
+        (x : Pi1 K F) ∈ (⁅D, D⁆ : Subgroup (Pi1 K F)).topologicalClosure) := by
+  sorry
+
+/-- An orbit map on geometric points is locally constant, as used for the Tate representations
+in draft Lemma 9.3 (`lem:fibre`). On an affine chart, the images of finitely many generators
+determine the point. -/
+private theorem isLocallyConstant_galoisPoint (J : SAV.AbVar K) (x : J.Point (Kbar K F)) :
+    IsLocallyConstant fun g : GK K F ↦ J.map g.toAlgHom x := by
+  obtain ⟨C, f, rfl⟩ := AV.exists_chart x
+  obtain ⟨S, hS⟩ := Algebra.FiniteType.out (R := K) (A := C.R)
+  refine (IsLocallyConstant.iff_eventually_eq _).mpr fun g ↦ ?_
+  have h : ∀ᶠ h : GK K F in 𝓝 g, ∀ a ∈ S, h (f a) = g (f a) :=
+    (Filter.eventually_all_finset S).mpr fun a _ ↦
+      eventually_krull_apply_eq (Algebra.IsAlgebraic.isAlgebraic (f a)) g
+  filter_upwards [h] with g' hg'
+  rw [AV.Chart.map_point, AV.Chart.map_point]
+  exact congrArg C.point (AlgHom.ext_of_adjoin_eq_top hS fun a ha ↦ hg' a ha)
+
+/-- Coordinate and continuity comparison for the Tate representations of draft Lemma 9.3
+(`lem:fibre`). The integral basis gives continuous coordinates because its inverse is a
+finite linear combination map from a compact space to a Hausdorff space. -/
+private theorem exists_tateCoordinates [NumberField K] (J : SAV.AbVar K) (p : Nat.Primes) :
+    ∃ (d : ℕ) (ρ : GK K F →*
+        (PartI.AdicSpace p d →L[ℚ_[p.val]] PartI.AdicSpace p d))
+      (e : PartI.AdicSpace p d ≃ₗ[ℚ_[p.val]] LogBound.FixedField.V J (Kbar K F) p.val),
+      Continuous ρ ∧
+      (∀ g x, e (ρ g x) =
+        LogBound.FixedField.linear J (Kbar K F) p.val (J.map g.toAlgHom) (e x)) ∧
+      Continuous (fun t ↦ e.symm (1 ⊗ₜ[ℤ_[p.val]] t)) ∧
+      Function.Injective (fun t ↦ e.symm (1 ⊗ₜ[ℤ_[p.val]] t)) := by
+  classical
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  let M := TateModule p.val (J.Point (Kbar K F))
+  obtain ⟨r, hr⟩ := AV.tate_card J (Kbar K F) p.val
+  obtain ⟨c⟩ : Nonempty (M ≃ₗ[ℤ_[p.val]] (Fin r → ℤ_[p.val])) :=
+    TateModule.nonempty_linearEquiv_of_natCard hr
+  let b := (Pi.basisFun ℤ_[p.val] (Fin r)).map c.symm
+  let B := b.baseChange ℚ_[p.val]
+  let e := B.equivFun.symm
+  let i (x : M) := e.symm (1 ⊗ₜ[ℤ_[p.val]] x)
+  have hc : Continuous b.equivFun.symm := by
+    change Continuous fun x : Fin r → ℤ_[p.val] ↦ b.equivFun.symm x
+    simp only [Module.Basis.equivFun_symm_apply]
+    exact continuous_finsetSum _ fun j _ ↦ (continuous_apply j).smul continuous_const
+  have hb : Continuous b.equivFun :=
+    Continuous.continuous_symm_of_equiv_compact_to_t2
+      (f := b.equivFun.symm.toEquiv) hc
+  have hi (x : M) (j : Fin r) : i x j = (b.equivFun x j : ℚ_[p.val]) := by
+    simp [i, e, B, Algebra.smul_def, PadicInt.algebraMap_apply]
+  have hci : Continuous i := by
+    refine continuous_pi fun j ↦ ?_
+    have hcoe : Continuous (fun z : ℤ_[p.val] ↦ (z : ℚ_[p.val])) := continuous_subtype_val
+    simp only [hi]
+    exact hcoe.comp ((continuous_apply j).comp hb)
+  have hii : Function.Injective i := by
+    intro x y he
+    apply b.equivFun.injective
+    ext j
+    exact Subtype.val_injective (by simpa only [hi] using congrFun he j)
+  let a : AddMonoid.End (J.Point (Kbar K F)) →* Module.End ℤ_[p.val] M :=
+    { toFun := TateModule.mapLinearMap
+      map_one' := by ext x n; rfl
+      map_mul' := by intro f g; ext x n; rfl }
+  let α := a.comp (LogBound.Kummer.absolute (K := Kbar K F) J)
+  let ρ₀ := e.symm.conjRingEquiv.toMonoidHom.comp
+    ((Module.End.baseChangeHom ℤ_[p.val] ℚ_[p.val] M).toMonoidHom.comp α)
+  let ρ := (Module.End.toContinuousLinearMap (𝕜 := ℚ_[p.val])
+    (PartI.AdicSpace p r)).toMonoidHom.comp ρ₀
+  have hρ (g : GK K F) (v : PartI.AdicSpace p r) :
+      ρ g v = e.symm (LogBound.FixedField.linear J (Kbar K F) p.val (J.map g.toAlgHom) (e v)) :=
+    rfl
+  have hρi (g : GK K F) (x : M) : ρ g (i x) = i (α g x) := by
+    rw [hρ]
+    change e.symm ((α g).baseChange ℚ_[p.val] (e (e.symm (1 ⊗ₜ[ℤ_[p.val]] x)))) = _
+    rw [e.apply_symm_apply, LinearMap.baseChange_tmul]
+  have hact (x : M) : Continuous fun g ↦ α g x := by
+    refine TateModule.continuous_iff.mpr fun n ↦ ?_
+    exact IsLocallyConstant.desc _ Subtype.val
+      (isLocallyConstant_galoisPoint J (TateModule.proj n x).val) Subtype.val_injective
+  have hρc : Continuous ρ := by
+    refine continuous_clm_apply.mpr fun v ↦ ?_
+    have hv : v = ∑ j, v j • i (b j) := by
+      apply e.injective
+      simp only [map_sum, map_smul, i, e.apply_symm_apply, e, Module.Basis.equivFun_symm_apply,
+        B, Module.Basis.baseChange_apply]
+    have h : (fun g ↦ ρ g v) = fun g ↦ ∑ j, v j • i (α g (b j)) := funext fun g ↦ by
+      conv_lhs => rw [hv]
+      simp only [map_sum, map_smul, hρi]
+    rw [h]
+    refine continuous_finsetSum _ fun j _ ↦ ?_
+    have hj : Continuous (fun g : GK K F ↦ i (α g (b j))) := hci.comp (hact (b j))
+    exact (continuous_const (y := v j)).smul hj
+  exact ⟨r, ρ, e, hρc, fun g v ↦ by rw [hρ, e.apply_symm_apply], hci, hii⟩
+
+open scoped commutatorElement in
+/-- A continuous additive comparison kills the closed derived subgroup in draft
+Lemma 9.3 (`lem:fibre`). -/
+private theorem comparison_eq_zero_of_mem_closure_commutator {B W : Type*}
+    [Group B] [TopologicalSpace B] [IsTopologicalGroup B] [AddCommGroup W]
+    [TopologicalSpace W] [T1Space W] {D : Subgroup B} (hD : IsClosed (D : Set B))
+    (τ : D → W) (hmul : ∀ x y, τ (x * y) = τ x + τ y) (hτ : Continuous τ) (x : D)
+    (hx : (x : B) ∈ (⁅D, D⁆ : Subgroup B).topologicalClosure) : τ x = 0 := by
+  let φ : D →* Multiplicative W := MonoidHom.mk' (fun y ↦ Multiplicative.ofAdd (τ y)) hmul
+  let S := φ.ker.map D.subtype
+  have hS : IsClosed (S : Set B) :=
+    hD.isClosedEmbedding_subtypeVal.isClosedMap _
+      ((isClosed_singleton (x := (0 : W))).preimage hτ)
+  have hle : ⁅D, D⁆ ≤ S := Subgroup.commutator_le.mpr fun g hg h hh ↦
+    ⟨⁅(⟨g, hg⟩ : D), (⟨h, hh⟩ : D)⁆, by
+      change φ _ = 1
+      rw [map_commutatorElement, commutatorElement_eq_one_iff_mul_comm]
+      exact mul_comm _ _, rfl⟩
+  obtain ⟨y, hy, he⟩ := Subgroup.topologicalClosure_minimal _ hle hS hx
+  exact (Subtype.ext he : y = x) ▸ hy
+
 /-- The Abel comparison for the pointed cover in draft Lemma 9.3 (`lem:fibre`).
 The geometrically connected cover with group `D s(G_K)` has a Jacobian whose rational Tate
 representations admit coordinates. The Abel map gives the equivariant additive maps out of
-`D` with common kernel its closed derived subgroup. This needs further decomposition. -/
+`D` with common kernel its closed derived subgroup. -/
 theorem exists_pointedCover_tateCoordinates [NumberField K] (hJ : JacobiansExist)
     (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) (s : GaloisSection K F)
     (U : OpenNormalSubgroup (Pi1 K F)) :
@@ -852,7 +987,39 @@ theorem exists_pointedCover_tateCoordinates [NumberField K] (hJ : JacobiansExist
       (∀ p g x, τ p (MulAut.conjNormal (s.toHom g) x) = ρ p g (τ p x)) ∧
       (∀ x : D, (x : Pi1 K F) ∈ (⁅D, D⁆ : Subgroup (Pi1 K F)).topologicalClosure ↔
         ∀ p, τ p x = 0) := by
-  sorry
+  intro D
+  obtain ⟨J, θ, hmul, hloc, heθ, hker⟩ := exists_pointedCover_integralTateComparison hJ hF hg s U
+  choose dim ρ e hρ he hci hii using fun p : Nat.Primes ↦
+    exists_tateCoordinates (F := F) J p
+  let τ (p : Nat.Primes) (x : D) := (e p).symm (1 ⊗ₜ[ℤ_[p.val]] θ p x)
+  have hτ (p : Nat.Primes) : Continuous (τ p) :=
+    (hci p).comp (TateModule.continuous_iff.mpr (hloc p))
+  have hτmul (p : Nat.Primes) (x y : D) : τ p (x * y) = τ p x + τ p y := by
+    simp [τ, hmul, TensorProduct.tmul_add]
+  have : T2Space (GK K F) := krullTopology_t2
+  have : T1Space (GK K F) := T2Space.t1Space
+  have hres : Continuous (pi1Res K F) :=
+    (QuotientGroup.isQuotientMap_mk (inertiaKernel K F)).continuous_iff.mpr (continuous_res K F)
+  have hD : IsClosed (D : Set (Pi1 K F)) :=
+    ((isClosed_singleton (x := 1)).preimage hres).inter U.toOpenSubgroup.isClosed
+  refine ⟨J, dim, ρ, e, τ, hρ, he, hτmul, hτ, ?_, ?_⟩
+  · intro p g x
+    apply (e p).injective
+    rw [he]
+    change (e p) ((e p).symm (1 ⊗ₜ[ℤ_[p.val]]
+      θ p (MulAut.conjNormal (s.toHom g) x))) =
+      (TateModule.mapLinearMap (J.map g.toAlgHom)).baseChange ℚ_[p.val]
+        ((e p) ((e p).symm (1 ⊗ₜ[ℤ_[p.val]] θ p x)))
+    rw [(e p).apply_symm_apply, (e p).apply_symm_apply, LinearMap.baseChange_tmul, heθ]
+  · intro x
+    constructor
+    · exact fun hx p ↦ comparison_eq_zero_of_mem_closure_commutator hD (τ p)
+        (hτmul p) (hτ p) x hx
+    · intro hx
+      apply hker x
+      intro p
+      apply hii p
+      simpa only [τ, TensorProduct.tmul_zero, map_zero] using hx p
 
 /-- Geometric points fixed by a subgroup of the arithmetic Galois group. Used for the local
 Tate comparison in draft Lemma 9.3 (`lem:fibre`). -/
