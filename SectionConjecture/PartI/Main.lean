@@ -245,6 +245,51 @@ theorem IsPointSection.exists_conj [NumberField K] {P : Place K F} (hP : P.IsRat
   rw [← hσt, ← hσt', ← QuotientGroup.mk_mul, ← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul]
   exact QuotientGroup.eq.mpr hk
 
+/-! ### Diagonal local marks: the abelian marks and the local section theorem -/
+
+/-- **The local marks are diagonal at the abelian level.** Draft Cor 9.4 (`cor:full`), first
+paragraph: "Use Proposition 9.1 … Thus the family of local marks equals `x ∈ X(K)`". The local
+section theorem (`OpenAIInputs.pAdicSection`, with `S₀ = {2}`) gives at each odd place `v` a
+local point `x_v` inducing the restriction of `s`. Prop 9.1 (`prop:pairtest`), applied to the
+projections of `s`, through Criterion 6.1 (`crit:sc`) under (L) and `T_ℓ Sha = 0`
+(eq. `eq:twosha`), shows that `x_v = x` for a rational point `x`. We keep only the consequence
+for the geometric abelianization, which is the first test of §6 (`sec:solv`) for `x`: at each
+odd place the geometrically abelian section of `s` is that of `x`. That is, `s` and a point
+section `t` of `x` agree on the decomposition group modulo the closed derived subgroup of
+`Δ_X`, after a geometric conjugation. This needs further decomposition. -/
+theorem exists_isRational_conj_mul_inv_mem_closure_commutator [NumberField K]
+    (oai : OpenAIInputs) (ci : ClassicalInputs) (hL : LogBound) (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F) (s : GaloisSection K F) :
+    ∃ P : Place K F, P.IsRational ∧ ∃ t : GaloisSection K F, IsPointSection K F P t ∧
+      ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
+        ∃ a ∈ (pi1Res K F).ker, ∀ g ∈ decompositionSubgroup K V,
+          a * t.toHom g * a⁻¹ * (s.toHom g)⁻¹ ∈
+            (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
+  sorry
+
+/-- **Abelian local conjugacy to a rational point is local conjugacy.** Draft Cor 9.4
+(`cor:full`), first paragraph: the local section theorem (`OpenAIInputs.pAdicSection`) at one
+odd place `v`, with Kummer theory on `J_X(K_v)`. By the comparison
+`π₁(X_{K_v}) ≅ π₁(X) ×_{G_K} D_V` (`blueprint/PartI.md`, "Diagonal local marks"), the
+restriction of `s` to `D_V` is a section for `X_{K_v}`, so it is induced by a local point
+`x_v ∈ X(K_v)`. The restriction of `t` is induced by the rational point `x`. The difference of
+the two geometrically abelian sections is the Kummer class of `[x_v] - [x]` in
+`H¹(K_v, T̂ J_X)`, and `Δ_X / Δ_X' = T̂ J_X`. The hypothesis says that this class vanishes. The
+Kummer map is injective on `J_X(K_v)`, which has an open subgroup isomorphic to `O_v^g`, and the
+Abel map is injective in positive genus. Hence `x_v = x`, and the two sections are conjugate
+under the geometric group `Δ_X` of `X_{K_v}`. -/
+theorem exists_conj_eq_of_conj_mul_inv_mem_closure_commutator [NumberField K]
+    (oai : OpenAIInputs) (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F) {P : Place K F} (hP : P.IsRational) {s t : GaloisSection K F}
+    (ht : IsPointSection K F P t) {V : ValuationSubring (Kbar K F)}
+    (hV : Odd (ringChar (IsLocalRing.ResidueField V))) {a : Pi1 K F}
+    (ha : a ∈ (pi1Res K F).ker)
+    (h : ∀ g ∈ decompositionSubgroup K V, a * t.toHom g * a⁻¹ * (s.toHom g)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure) :
+    ∃ b ∈ (pi1Res K F).ker, ∀ g ∈ decompositionSubgroup K V,
+      b * t.toHom g * b⁻¹ = s.toHom g := by
+  sorry
+
 /-- **Diagonal local marks at one prolongation of each place.** Draft Cor 9.4 (`cor:full`),
 first paragraph: the local section theorem (`OpenAIInputs.pAdicSection`, with `S₀ = {2}`)
 shows that the restriction of `s` to the decomposition group of each odd place is induced by
@@ -264,7 +309,12 @@ theorem exists_isRational_locallyConjugateAtSomeProlongation [NumberField K]
       ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
         ∃ γ : GK K F, ∃ a ∈ (pi1Res K F).ker, ∀ g ∈ decompositionSubgroup K (γ • V),
           a * t.toHom g * a⁻¹ = s.toHom g := by
-  sorry
+  obtain ⟨P, hP, t, ht, h⟩ :=
+    exists_isRational_conj_mul_inv_mem_closure_commutator oai ci hL hF hg s
+  refine ⟨P, hP, t, ht, fun V hV => ⟨1, ?_⟩⟩
+  obtain ⟨a, ha, hag⟩ := h V hV
+  rw [one_smul]
+  exact exists_conj_eq_of_conj_mul_inv_mem_closure_commutator oai ci hF hg hP ht hV ha hag
 
 /-- **Diagonal local marks.** Draft Cor 9.4 (`cor:full`), first paragraph and application
 of the local section theorem (`OpenAIInputs.pAdicSection`) with `S₀ = {2}`. Restrict to each
@@ -288,6 +338,76 @@ theorem exists_isRational_locallyConjugateAtOddPlaces [NumberField K] (oai : Ope
   obtain ⟨c, hc, hct⟩ := ht.exists_conj hP ht'
   exact hst.of_conj hc hct
 
+/-! ### The abelian tests of Lemma 9.3 on the pointed cover
+
+Let `H = s.pointedSubgroup U` be the group of the pointed cover `Y`, and `D = Δ_X ∩ U` its
+geometric group, so that `D / D'` is `T̂ J_Y` for the closed derived subgroup `D'` of `D`.
+Over an open subgroup `G'` of `G_K` fixing every sheet `a⁻¹ H` over `x`, the test `y' = y_a` of
+draft Lemma 9.3 (`lem:fibre`) for the lift `y_a` of `x` with this sheet is the Abel embedding of
+`Y` based at `y_a`. Its class in `H¹(G', D / D')` is the cocycle `g ↦ s(g) (a t(g) a⁻¹)⁻¹`. The
+test holds at a place `V` when this class vanishes on `D_V ∩ G'`, that is when, for some
+`d ∈ D`, every `s(g) (d a t(g) a⁻¹ d⁻¹)⁻¹` with `g ∈ D_V ∩ G'` lies in `D'`. -/
+
+/-- **One abelian test holds at every odd place** (draft Lemma 9.3, `lem:fibre`: "If no test
+held on all the local marks, the proof of Lemma 8.1 for one curve would give a split prime where
+none holds"). If at every odd place one of the finitely many tests `y' = y_a` holds, then one of
+them holds at every odd place.
+
+Proof in the draft, by contraposition: if each test fails at some odd place, its class is
+nonzero in `H¹(G', T_ℓ J_Y)` for some `ℓ`. A nonzero torsion class is the image of a nonzero
+torsion point of `J_Y(L)`, and fails at every place, since the local Kummer map is injective
+on torsion. A class of infinite order is nonzero on `G_{L(J_Y[ℓ^∞])}` by Bogomolov's homothety
+theorem and Sah's lemma (`PartI/Avoid.lean`, `subsingleton_H1_of_central_scalar`). Choosing an
+element outside the finitely many kernels (`exists_forall_ne_zero_of_ne_one`) and applying the
+Chebotarev density theorem gives an odd place where every test fails (draft Lemma 8.1,
+`lem:avoid`). The class of the test only depends on the sheet, and there are `[Δ_X : D]`
+sheets. This needs further decomposition. -/
+theorem exists_forall_conj_mem_closure_commutator [NumberField K] (ci : ClassicalInputs)
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) {P : Place K F} (hP : P.IsRational)
+    {s t : GaloisSection K F} (ht : IsPointSection K F P t) (U : OpenNormalSubgroup (Pi1 K F))
+    (G' : OpenSubgroup (GK K F))
+    (hG' : ∀ a ∈ (pi1Res K F).ker, ∀ g ∈ G', a * t.toHom g * a⁻¹ ∈ s.pointedSubgroup U)
+    (h : ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
+      ∃ a ∈ (pi1Res K F).ker, ∃ d ∈ (pi1Res K F).ker ⊓ U.toSubgroup,
+        ∀ g ∈ decompositionSubgroup K V, g ∈ G' →
+          s.toHom g * (d * (a * t.toHom g * a⁻¹) * d⁻¹)⁻¹ ∈
+            (⁅(pi1Res K F).ker ⊓ U.toSubgroup, (pi1Res K F).ker ⊓ U.toSubgroup⁆ :
+              Subgroup (Pi1 K F)).topologicalClosure) :
+    ∃ a ∈ (pi1Res K F).ker, ∀ V : ValuationSubring (Kbar K F),
+      Odd (ringChar (IsLocalRing.ResidueField V)) →
+        ∃ d ∈ (pi1Res K F).ker ⊓ U.toSubgroup, ∀ g ∈ decompositionSubgroup K V, g ∈ G' →
+          s.toHom g * (d * (a * t.toHom g * a⁻¹) * d⁻¹)⁻¹ ∈
+            (⁅(pi1Res K F).ker ⊓ U.toSubgroup, (pi1Res K F).ker ⊓ U.toSubgroup⁆ :
+              Subgroup (Pi1 K F)).topologicalClosure := by
+  sorry
+
+/-- **A local test determines the sheet** (draft Lemma 9.3, `lem:fibre`, the tests `y' = t`;
+draft Cor 9.4, `cor:full`, second paragraph). Let `D_V ∩ G'` fix the sheets `a⁻¹ H` and
+`b⁻¹ H` over `x`, and suppose the sections `a t a⁻¹` and `b t b⁻¹` of the two lifts agree on
+`D_V ∩ G'` modulo `D'`, up to conjugation by `D`. Then the sheets are equal.
+
+`D_V ∩ G'` is the absolute Galois group of a finite extension `L_w` of `K_v`, and the two
+sheets are points `y_a, y_b ∈ Y(L_w)` above `x`. The difference of their geometrically abelian
+sections is the Kummer class of `[y_b] - [y_a]` in `H¹(L_w, T̂ J_Y)`. The Kummer map is
+injective on `J_Y(L_w)`, and the Abel map of `Y` is injective since `Y` has genus at least two
+by Hurwitz. So `y_a = y_b`. -/
+theorem mul_inv_mem_pointedSubgroup_of_conj_mem_closure_commutator [NumberField K]
+    (ci : ClassicalInputs) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    {P : Place K F} (hP : P.IsRational) {s t : GaloisSection K F} (ht : IsPointSection K F P t)
+    (U : OpenNormalSubgroup (Pi1 K F)) {V : ValuationSubring (Kbar K F)}
+    (hV : Odd (ringChar (IsLocalRing.ResidueField V))) (G' : OpenSubgroup (GK K F))
+    {a b : Pi1 K F} (ha : a ∈ (pi1Res K F).ker) (hb : b ∈ (pi1Res K F).ker)
+    (hag : ∀ g ∈ decompositionSubgroup K V, g ∈ G' →
+      a * t.toHom g * a⁻¹ ∈ s.pointedSubgroup U)
+    (hbg : ∀ g ∈ decompositionSubgroup K V, g ∈ G' →
+      b * t.toHom g * b⁻¹ ∈ s.pointedSubgroup U)
+    (h : ∃ d ∈ (pi1Res K F).ker ⊓ U.toSubgroup, ∀ g ∈ decompositionSubgroup K V, g ∈ G' →
+      b * t.toHom g * b⁻¹ * (d * (a * t.toHom g * a⁻¹) * d⁻¹)⁻¹ ∈
+        (⁅(pi1Res K F).ker ⊓ U.toSubgroup, (pi1Res K F).ker ⊓ U.toSubgroup⁆ :
+          Subgroup (Pi1 K F)).topologicalClosure) :
+    b * a⁻¹ ∈ s.pointedSubgroup U := by
+  sorry
+
 /-- **The fixed sheet at the odd places** (draft Lemma 9.3, `lem:fibre`, first part of the
 proof). Let `Y` be the cover pointed by `s` with group `H = s.pointedSubgroup U`, and `x` the
 point of the rational place `P`, with path given by `t`. The sheets of `Y` over `x` are the
@@ -307,7 +427,42 @@ theorem exists_fixedSheet_at_oddPlaces [NumberField K] (ci : ClassicalInputs)
     ∃ a ∈ (pi1Res K F).ker, ∀ V : ValuationSubring (Kbar K F),
       Odd (ringChar (IsLocalRing.ResidueField V)) →
         ∀ g ∈ decompositionSubgroup K V, a * t.toHom g * a⁻¹ ∈ s.pointedSubgroup U := by
-  sorry
+  have hsH (g : GK K F) : s.toHom g ∈ s.pointedSubgroup U :=
+    le_sup_right (a := (pi1Res K F).ker ⊓ U.toSubgroup) ⟨g, rfl⟩
+  -- an open subgroup fixing every sheet over the point
+  let G' : OpenSubgroup (GK K F) :=
+    U.toOpenSubgroup.comap t.toHom.toMonoidHom t.toHom.continuous ⊓
+      U.toOpenSubgroup.comap s.toHom.toMonoidHom s.toHom.continuous
+  have hG' : ∀ a ∈ (pi1Res K F).ker, ∀ g ∈ G', a * t.toHom g * a⁻¹ ∈ s.pointedSubgroup U := by
+    intro a ha g hg
+    obtain ⟨htg, hsg⟩ := hg
+    change t.toHom g ∈ U at htg
+    change s.toHom g ∈ U at hsg
+    have hx : a * t.toHom g * a⁻¹ * (s.toHom g)⁻¹ ∈ (pi1Res K F).ker ⊓ U.toSubgroup := by
+      refine Subgroup.mem_inf.mpr ⟨?_,
+        Subgroup.mul_mem _ (U.isNormal'.conj_mem _ htg a) (Subgroup.inv_mem _ hsg)⟩
+      rw [MonoidHom.mem_ker, map_mul, map_mul, map_mul, map_inv, map_inv,
+        MonoidHom.mem_ker.mp ha, t.pi1Res_apply, s.pi1Res_apply]
+      group
+    have := mul_mem (le_sup_left (b := s.toHom.toMonoidHom.range) hx) (hsH g)
+    rwa [inv_mul_cancel_right] at this
+  -- at each odd place the sheet of the local conjugator passes the test
+  obtain ⟨a, ha, hcob⟩ := exists_forall_conj_mem_closure_commutator ci hF hg hP ht U G' hG'
+    fun V hV => by
+      obtain ⟨b, hb, hbg⟩ := hloc V hV
+      refine ⟨b, hb, 1, one_mem _, fun g hg _ => ?_⟩
+      rw [one_mul, inv_one, mul_one, hbg g hg, mul_inv_cancel]
+      exact one_mem _
+  refine ⟨a, ha, fun V hV x hx => ?_⟩
+  obtain ⟨b, hb, hbg⟩ := hloc V hV
+  obtain ⟨d, hd, hdg⟩ := hcob V hV
+  have hba : b * a⁻¹ ∈ s.pointedSubgroup U :=
+    mul_inv_mem_pointedSubgroup_of_conj_mem_closure_commutator ci hF hg hP ht U hV G' ha hb
+      (fun g _ hg' => hG' a ha g hg') (fun g hg _ => by rw [hbg g hg]; exact hsH g)
+      ⟨d, hd, fun g hg hg' => by rw [hbg g hg]; exact hdg g hg hg'⟩
+  have he : a * t.toHom x * a⁻¹ = (b * a⁻¹)⁻¹ * (b * t.toHom x * b⁻¹) * (b * a⁻¹) := by group
+  rw [he, hbg x hx]
+  exact mul_mem (mul_mem (inv_mem hba) (hsH x)) hba
 
 section OddPlaces
 
