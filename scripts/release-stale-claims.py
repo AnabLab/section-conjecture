@@ -67,7 +67,7 @@ def unclaimed(prs, tasks, trusted):
 
 def main():
     now = dt.datetime.now(dt.timezone.utc)
-    prs = json.loads(gh("pr", "list", "--repo", REPO, "--state", "open", "--limit", "1000",
+    prs = json.loads(gh("pr", "list", "--repo", REPO, "--state", "open", "--base", "main", "--limit", "1000",
                         "--json", "number,title,body,isDraft,updatedAt,author"))
     for n, login in unclaimed(prs, claim.open_tasks(), lambda l: claim.is_trusted(l, "")):
         claim.ensure_label(login)

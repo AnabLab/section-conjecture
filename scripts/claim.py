@@ -21,6 +21,8 @@ import subprocess
 import sys
 import time
 
+import contributors
+
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 MAX_GOALS = 20
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -34,11 +36,9 @@ def gh(*args):
 def is_trusted(login, assoc):
     if assoc in ("OWNER", "MEMBER", "COLLABORATOR"):
         return True
-    with open(os.path.join(HERE, "..", ".github", "trusted-contributors.txt")) as f:
-        listed = {l.strip().lower() for l in f if not l.startswith("#")}
     with open(os.path.join(HERE, "..", ".github", "CODEOWNERS")) as f:
         owners = {w[1:].lower() for l in f if not l.startswith("#") for w in l.split() if w[0] == "@"}
-    return login.lower() in listed | owners
+    return login.lower() in contributors.trusted_logins() | owners
 
 
 def holders(issue):
@@ -189,9 +189,9 @@ def respond(issue, login, assoc, body, sleep=time.sleep):
     if words[0] == "/release":
         return release(issue, words[1:], login, open_tasks())
     if not is_trusted(login, assoc):
-        return (f"{login} is not on the trusted-contributor list yet. To be added, open a pull "
-                "request that adds your login to `.github/trusted-contributors.txt` "
-                "(see CONTRIBUTING.md).")
+        return (f"{login} is not on the trusted-contributor list yet. To be added, "
+                f"[propose a change to the list]({contributors.URL}) with your login. "
+                "It takes effect as soon as a maintainer accepts it; then comment `/claim` again.")
     return claim(issue, words[1:], login, open_tasks(), sleep)
 
 
