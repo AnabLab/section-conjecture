@@ -47,7 +47,15 @@ For G intersect `joint` with the kernel given by `graph`. The
 minus sign on the active charges requires η ≥ 0. -/
 theorem Induced.lower {a : Readings h d α} {b : Costs h d R} {η : ℝ}
     (s : Induced a b η) (he : 0 ≤ η) : Lower a b η := by
-  sorry
+  have charge {e f : Effects b} (hle : ∀ i, e i ≤ f i) :
+      2 * η * e.total ≤ 2 * η * f.total := by
+    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+    exact Finset.sum_le_sum fun i _ => Nat.cast_le.mpr (Submodule.finrank_mono (hle i))
+  have arc_le : ∀ i, s.arc i ≤ (b.jets i).vanish := fun i =>
+    le_inf (s.joint i) fun v hv => LinearMap.mem_ker.mpr (s.graph i v hv)
+  exact ⟨(sub_le_sub_left (charge s.point_le) _).trans s.PI, s.pcC,
+    (sub_le_sub_left (charge arc_le) _).trans s.G, s.CXO,
+    (sub_le_sub_left (charge s.parameter_le) _).trans s.CN⟩
 
 end
 end SectionConjecture.LogBound.Ranks
