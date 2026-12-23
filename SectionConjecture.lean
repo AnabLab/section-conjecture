@@ -308,6 +308,8 @@ import SectionConjecture.LogBound.Ranks.Rows
 import SectionConjecture.LogBound.Ranks.Slice
 import SectionConjecture.LogBound.Ranks.Smooth
 import SectionConjecture.LogBound.Realization
+import SectionConjecture.LogBound.Realization.Joint
+import SectionConjecture.LogBound.Realization.Measured
 import SectionConjecture.LogBound.Register.Complex
 import SectionConjecture.LogBound.Register.Euclidean
 import SectionConjecture.LogBound.Register.Exact
