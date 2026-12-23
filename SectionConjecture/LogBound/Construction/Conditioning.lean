@@ -1,3 +1,4 @@
+import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Probability.ConditionalProbability
 
 /-!
@@ -55,7 +56,43 @@ record. Count the disjoint lifts in that fibre and use the lower
 bound for each one. No factor for a basis is charged. -/
 theorem Sheets.mass [IsFiniteMeasure μ] (s : Sheets μ L) :
     1 ≤ L * μ.real s.event := by
-  sorry
+  classical
+  let fibre (i : s.H) : Finset s.H := Finset.univ.filter fun j => s.record j = s.record i
+  have hle (i j : s.H) : (fibre i).card ≤ (fibre j).card := by
+    refine Finset.card_le_card_of_injOn (· * (i⁻¹ * j)) (fun x hx => ?_)
+      (mul_left_injective _).injOn
+    have h := s.stable (i⁻¹ * j) x i (Finset.mem_filter.mp hx).2
+    rw [mul_inv_cancel_left] at h
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩
+  have hcard : Fintype.card s.H ≤ Fintype.card s.Z * (fibre s.hit).card := by
+    rw [← Finset.card_univ, Finset.card_eq_sum_card_fiberwise (f := s.record)
+      (t := Finset.univ) (fun _ _ => Finset.mem_univ _), ← smul_eq_mul, ← Finset.card_univ,
+      ← Finset.sum_const]
+    refine Finset.sum_le_sum fun z _ => ?_
+    by_cases hz : ∃ i, s.record i = z
+    · obtain ⟨i, rfl⟩ := hz
+      exact hle i s.hit
+    · rw [Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr
+        fun i _ h => hz ⟨i, h⟩)]
+      exact Nat.zero_le _
+  have hevent : s.event = ⋃ i ∈ fibre s.hit, s.lift i := by
+    ext x
+    simp [Sheets.event, fibre]
+  have hmass : (fibre s.hit).card * s.a ≤ μ.real s.event := by
+    rw [hevent, measureReal_biUnion_finset (fun i _ j _ h => s.disjoint h)
+      (fun i _ => s.measurable i), ← nsmul_eq_mul, ← Finset.sum_const]
+    exact Finset.sum_le_sum fun i _ => s.lower i
+  have hz : (0 : ℝ) < Fintype.card s.Z :=
+    Nat.cast_pos.mpr (Fintype.card_pos_iff.mpr ⟨s.record s.hit⟩)
+  refine le_of_mul_le_mul_left ?_ hz
+  calc
+    (Fintype.card s.Z : ℝ) * 1 ≤ L * (Fintype.card s.H * s.a) := (mul_one _).trans_le s.enough
+    _ ≤ L * ((Fintype.card s.Z * (fibre s.hit).card : ℕ) * s.a) :=
+      mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard) s.nonneg)
+        s.cost
+    _ = Fintype.card s.Z * (L * ((fibre s.hit).card * s.a)) := by push_cast; ring
+    _ ≤ Fintype.card s.Z * (L * μ.real s.event) :=
+      mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hmass s.cost) hz.le
 
 /-- Inverse probability for the prescribed offset. -/
 theorem Sheets.inverse [IsFiniteMeasure μ] (s : Sheets μ L) :
