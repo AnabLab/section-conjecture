@@ -67,7 +67,7 @@ theorem presented (g : AddAut r.B) (q : r.Q) (b : r.B) :
   rw [← map_sub, ← map_add]
   simp
 
-/-- The intertwining identity of §21 (`sec:code4`). -/
+/-- The intertwining identity of §18 (`sec:code4`). -/
 theorem intertwine (g : AddAut r.B) (b : r.B) :
     a.extend g (r.f b) = r.f (g b) :=
   a.presented g 0 b
