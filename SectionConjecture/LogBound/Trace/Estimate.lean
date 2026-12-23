@@ -1266,16 +1266,171 @@ theorem average_loss_le {K : ℝ} {L : Space g → ℝ}
 
 end
 
-/-- **Open, needs further decomposition.** Theorem 22.3, addendum Proposition 41,
-Step 6 for one centre. The inverse chart sends the smaller ball into the half
-polydisc. Apply product Poisson after correcting for the chart derivative. -/
+/-! ### Comparison in a translated chart (addendum Proposition 41, Step 6) -/
+
+section
+
+open Metric
+
+/-- Theorem 22.3, addendum Proposition 41, Step 6. Differentiability of the local
+inverse at zero bounds the size of a preimage of each small displacement. -/
+private lemma exists_preimage_norm_le {κ : Space g → Space g} (hκ : AnalyticAt ℂ κ 0)
+    (hz : κ 0 = 0) (hinv : Function.Bijective (fderiv ℂ κ 0)) :
+    ∃ C > (0 : ℝ), ∀ᶠ d in 𝓝 (0 : Space g), ∃ w, κ w = d ∧ ‖w‖ ≤ C * ‖d‖ := by
+  let e := ContinuousLinearEquiv.ofBijective (fderiv ℂ κ 0)
+    (LinearMap.ker_eq_bot.mpr hinv.1) (LinearMap.range_eq_top.mpr hinv.2)
+  have hd : HasStrictFDerivAt κ (e : Space g →L[ℂ] Space g) 0 := by
+    rw [show (e : Space g →L[ℂ] Space g) = fderiv ℂ κ 0 from
+      ContinuousLinearEquiv.coe_ofBijective ..]
+    exact hκ.hasStrictFDerivAt
+  obtain ⟨C, hC, hbound⟩ := Asymptotics.isBigO_iff'.mp
+    hd.to_localInverse.hasFDerivAt.isBigO_sub
+  have hright := hd.eventually_right_inverse
+  have hzero := hd.localInverse_apply_image
+  rw [hz] at hbound hright hzero
+  refine ⟨C, hC, ?_⟩
+  filter_upwards [hright, hbound] with d hd' hle
+  exact ⟨_, hd', by simpa only [hzero, sub_zero] using hle⟩
+
+/-- Theorem 22.3, addendum Proposition 41, Step 6. Shrink the chart so its squared
+norm is at most one. A fixed further shrinkage on the target puts the inverse
+image in the half polydisc at every sufficiently small scale. -/
+private lemma exists_chart_scale {κ : Space g → Space g} (hκ : AnalyticAt ℂ κ 0)
+    (hz : κ 0 = 0) (hinv : Function.Bijective (fderiv ℂ κ 0)) :
+    ∃ c ≥ (0 : ℝ), ∀ᶠ K in atTop,
+      AnalyticOnNhd ℂ κ (closedBall 0 (Real.exp (-K))) ∧
+      (∀ y ∈ closedBall 0 (Real.exp (-K)), square (κ y) ≤ 1) ∧
+      ∀ d, ‖d‖ ≤ Real.exp (-K - c) → ∃ w, κ w = d ∧ ‖w‖ ≤ Real.exp (-K) / 2 := by
+  obtain ⟨C, hC, hi⟩ := exists_preimage_norm_le hκ hz hinv
+  have hq : ∀ᶠ y in 𝓝 (0 : Space g), square (κ y) < 1 :=
+    (continuous_square.continuousAt.comp hκ.continuousAt).eventually
+      (gt_mem_nhds (by simp [hz, square]))
+  have hc : C * Real.exp (-(2 * C)) ≤ 1 / 2 := by
+    rw [Real.exp_neg, ← div_eq_mul_inv, div_le_div_iff₀ (by positivity) (by norm_num)]
+    linarith only [Real.add_one_le_exp (2 * C)]
+  refine ⟨2 * C, by positivity, ?_⟩
+  have hnear := hκ.eventually_analyticAt.and (hq.and hi)
+  filter_upwards [Real.tendsto_exp_neg_atTop_nhds_zero.eventually
+    (eventually_closedBall_subset hnear)] with K hK
+  refine ⟨fun y hy => (hK hy).1, fun y hy => (hK hy).2.1.le, ?_⟩
+  intro d hd
+  have hd' : d ∈ closedBall 0 (Real.exp (-K)) :=
+    mem_closedBall_zero_iff.mpr (hd.trans (Real.exp_le_exp.mpr (sub_le_self _ (by positivity))))
+  obtain ⟨w, hw, hle⟩ := (hK hd').2.2
+  refine ⟨w, hw, hle.trans ?_⟩
+  calc
+    _ ≤ C * Real.exp (-K - 2 * C) := mul_le_mul_of_nonneg_left hd hC.le
+    _ = Real.exp (-K) * (C * Real.exp (-(2 * C))) := by
+      rw [sub_eq_add_neg, Real.exp_add, mul_left_comm]
+    _ ≤ Real.exp (-K) * (1 / 2) := mul_le_mul_of_nonneg_left hc (Real.exp_pos _).le
+    _ = _ := by ring
+
+private lemma continuous_angles (T : ℝ) :
+    Continuous (torusMap (0 : Space g) (fun _ => Real.exp (-T))) := by
+  unfold torusMap
+  fun_prop
+
+private lemma norm_angles_le (T : ℝ) (θ : Fin g → ℝ) :
+    ‖torusMap 0 (fun _ => Real.exp (-T)) θ‖ ≤ Real.exp (-T) := by
+  apply (pi_norm_le_iff_of_nonneg (Real.exp_pos _).le).mpr
+  intro i
+  simp [torusMap, Complex.norm_exp]
+
+/-- In addendum Proposition 41, Step 6, comparison of losses on the closed
+polydisc passes to their means on its distinguished boundary. -/
+private lemma average_mono_on_closedBall {K : ℝ} {f l : Space g → ℝ}
+    (hf : ContinuousOn f (closedBall 0 (Real.exp (-K))))
+    (hl : ContinuousOn l (closedBall 0 (Real.exp (-K))))
+    (h : ∀ y ∈ closedBall 0 (Real.exp (-K)), f y ≤ l y) :
+    average K f ≤ average K l := by
+  have ht (θ : Fin g → ℝ) : torusMap 0 (fun _ => Real.exp (-K)) θ ∈
+      closedBall (0 : Space g) (Real.exp (-K)) :=
+    mem_closedBall_zero_iff.mpr (norm_angles_le K θ)
+  unfold average
+  refine mul_le_mul_of_nonneg_left (integral_mono ?_ ?_ (fun θ => h _ (ht θ))) (by positivity)
+  · exact (hf.comp_continuous (continuous_angles K) ht).integrableOn_Icc
+  · exact (hl.comp_continuous (continuous_angles K) ht).integrableOn_Icc
+
+/-- The coordinate discs used for product Poisson in addendum Proposition 41,
+Step 6 stay in the chart and give analytic discs in Lie coordinates. -/
+private lemma analyticOnNhd_chart_update {r : ℝ} (hr : 0 ≤ r) {κ : Space g → Space g}
+    (hκ : AnalyticOnNhd ℂ κ (closedBall 0 r)) {y : Space g} (hy : y ∈ closedBall 0 r)
+    (i : Fin g) : AnalyticOnNhd ℂ (fun u => κ (Function.update y i u)) (closedBall 0 r) := by
+  refine hκ.comp (f := fun u => Function.update y i u) ?_ ?_
+  · intro z _
+    refine AnalyticAt.pi (f := fun j u => Function.update y i u j) ?_
+    intro j
+    by_cases hj : j = i
+    · subst j
+      simp only [Function.update_self]
+      exact analyticAt_id
+    · simp only [Function.update_of_ne hj]
+      exact analyticAt_const
+  · intro z hz
+    rw [closedBall_pi _ hr] at hy ⊢
+    exact (update_mem_pi_iff_of_mem hy).mpr fun _ => hz
+
+/-- Theorem 22.3, addendum Proposition 41, Step 6 for continuous potentials.
+The correction in Lie coordinates costs at most ε on the small polydisc. -/
+private lemma chart_estimate_of_continuous {K : ℝ} {κ : Space g → Space g}
+    (hκ : AnalyticOnNhd ℂ κ (closedBall 0 (Real.exp (-K))))
+    (hq : ∀ y ∈ closedBall 0 (Real.exp (-K)), square (κ y) ≤ 1)
+    (hε : 0 ≤ ε) (hv : Potential B ε v) (hc : Continuous v) {h : ℝ} (hh : ∀ y, v y ≤ h)
+    (x : Space g) {w : Space g} (hw : ‖w‖ ≤ Real.exp (-K) / 2) :
+    average K (fun y => h - v (x + κ y)) ≤ (3 : ℝ) ^ g * (h - v (x + κ w) + ε) := by
+  let L := fun y => h + ε - (v (x + κ y) + ε * square (κ y))
+  have hvκ : ContinuousOn (fun y => v (x + κ y)) (closedBall 0 (Real.exp (-K))) :=
+    hc.comp_continuousOn (continuousOn_const.add hκ.continuousOn)
+  have hL : ContinuousOn L (closedBall 0 (Real.exp (-K))) :=
+    continuousOn_const.sub (hvκ.add (continuousOn_const.mul
+      (continuous_square.comp_continuousOn hκ.continuousOn)))
+  have hle : ∀ y ∈ closedBall 0 (Real.exp (-K)), h - v (x + κ y) ≤ L y := by
+    intro y hy
+    unfold L
+    linarith only [mul_le_mul_of_nonneg_left (hq y hy) hε]
+  have hn : ∀ y ∈ closedBall 0 (Real.exp (-K)), 0 ≤ L y :=
+    fun y hy => (sub_nonneg.mpr (hh _)).trans (hle y hy)
+  refine (average_mono_on_closedBall (continuousOn_const.sub hvκ) hL hle).trans
+    ((average_loss_le hL hn ?_ hw).trans (mul_le_mul_of_nonneg_left ?_ (by positivity)))
+  · intro y hy i
+    have ha := analyticOnNhd_chart_update (Real.exp_pos _).le hκ hy i
+    refine ((hv.subharmonic_disc hc x ha).add_const (-(h + ε))).congr ?_
+    intro u _
+    dsimp only [L]
+    rw [neg_sub, sub_eq_add_neg]
+  · have hq₀ := (sq_nonneg _).trans (square_bounds (κ w)).1
+    unfold L
+    linarith only [mul_nonneg hε hq₀]
+
+end
+
+/-- Theorem 22.3, addendum Proposition 41, Step 6 for one centre. The local inverse
+puts the displacement in the half polydisc. Apply product Poisson to the loss
+corrected in Lie coordinates along analytic discs, then pass to the angular
+limit of the continuous regularizations. -/
 theorem chart_estimate (hg : 0 < g) (κ : Space g → Space g) (hκ : AnalyticAt ℂ κ 0)
     (hz : κ 0 = 0) (hinv : Function.Bijective (fderiv ℂ κ 0)) :
     ∃ P c K₂ : ℝ, 0 < P ∧ 0 ≤ c ∧ 0 < K₂ ∧ ∀ K ≥ K₂,
       ∀ {B : Basis g} {ε : ℝ} {v : Space g → ℝ}, 0 ≤ ε → Potential B ε v →
       ∀ h : ℝ, (∀ y, v y ≤ h) → ∀ x d : Space g, ‖d‖ ≤ Real.exp (-K - c) →
         average K (fun Δ => h - v (x + κ Δ)) ≤ P * (h - v (x + d) + ε) := by
-  sorry
+  have _ := hg
+  obtain ⟨c, hc, hscale⟩ := exists_chart_scale hκ hz hinv
+  obtain ⟨K₂, hK₂⟩ := eventually_atTop.1 hscale
+  refine ⟨3 ^ g, c, max K₂ 1, by positivity, hc, by positivity, ?_⟩
+  intro K hK B ε v hε hv h hh x d hd
+  obtain ⟨ha, hq, hi⟩ := hK₂ K ((le_max_left ..).trans hK)
+  obtain ⟨w, hw, hnorm⟩ := hi d hd
+  have hlim := hv.tendsto_average_regularize K h (fun y => x + κ y) (by
+    apply continuousOn_const.add
+    exact (ha.continuousOn.comp_continuous (continuous_angles K)
+      fun θ => mem_closedBall_zero_iff.mpr (norm_angles_le K θ)).continuousOn)
+  refine le_of_tendsto' hlim fun n => ?_
+  have hmean := chart_estimate_of_continuous ha hq hε (hv.regularize_potential n)
+    (hv.continuous_regularize n) (regularize_le hh n) x hnorm
+  rw [hw] at hmean
+  exact hmean.trans (mul_le_mul_of_nonneg_left
+    (add_le_add_left (sub_le_sub_left (hv.le_regularize n _) h) ε) (by positivity))
 
 private lemma exists_near_period (B : Basis g) (x : Space g) :
     ∃ n, ‖x - period B n‖ ≤ ‖B.toContinuousLinearMap‖ := by
@@ -1407,17 +1562,6 @@ theorem radial_estimate (hg : 0 < g) (B : Basis g) :
       gcongr
     _ ≤ _ := by
       linarith only [show 0 ≤ (D + g) * δ * T by positivity]
-
-private lemma continuous_angles (T : ℝ) :
-    Continuous (torusMap (0 : Space g) (fun _ => Real.exp (-T))) := by
-  unfold torusMap
-  fun_prop
-
-private lemma norm_angles_le (T : ℝ) (θ : Fin g → ℝ) :
-    ‖torusMap 0 (fun _ => Real.exp (-T)) θ‖ ≤ Real.exp (-T) := by
-  apply (pi_norm_le_iff_of_nonneg (Real.exp_pos _).le).mpr
-  intro i
-  simp [torusMap, Complex.norm_exp]
 
 private lemma exists_le_angular_mean (hv : Potential B ε v) (a : Space g) (T : ℝ) :
     ∃ z : Space g, ‖z‖ ≤ Real.exp (-T) ∧

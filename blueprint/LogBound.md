@@ -543,8 +543,8 @@ bounded periodic $v$ for which $v+\epsilon Q$ is plurisubharmonic.
   with trace deficit at most $D(T)$. Every lift then moves by $z/m$.
   For fixed large $c$ the inverse chart sends this displacement into
   the polydisc of radius $e^{-K}/2$. The chart comparison applies
-  product Poisson there, correcting for a uniform derivative bound on
-  the chart. With $h=\sup v+8b_0/L$, each selected loss is bounded on
+  product Poisson there with a bounded quadratic correction in Lie
+  coordinates. With $h=\sup v+8b_0/L$, each selected loss is bounded on
   average by a constant times $h-v(x+z/m)+\epsilon$. This majorant is
   nonnegative, so summing over the full fibre also covers the omitted
   centres. The denominator remains $m^{2g}$. Only the radial contribution
@@ -567,14 +567,34 @@ inequality with the same curvature error. The approximations converge
 pointwise to $v$ and have the same uniform bound. Keep $\sup v$ fixed
 and apply dominated convergence to the angular averages.
 
-One analytic lemma remains open in Lean.
-* `chart_estimate` uses the inverse function theorem to choose $c$ and
-  bound the chart derivative by $J$ near zero. Then
-  $v(x+\kappa(w))+\epsilon J^2 Q(w)$ is plurisubharmonic there. For
-  upper semicontinuous potentials, regularize the corrected potential
-  locally by radial convolution in each coordinate. The smooth pullbacks
-  satisfy the Hessian inequality, and bounded convergence on compact sets
-  passes the submean inequality to the limit. The product Poisson kernel
-  at a point of the half polydisc is at least $3^{-g}$. Applying this
-  lower bound to the nonnegative loss gives a comparison constant
-  independent of the lattice, the centre and the potential.
+**Chart comparison.** In `chart_estimate`, shrink the chart so that
+$Q(\kappa(w))\le 1$. The inverse function theorem gives a local inverse
+with $\lVert\kappa^{-1}(d)\rVert\le C\lVert d\rVert$ near zero. Choose
+$c\ge 0$ with $Ce^{-c}\le 1/2$. For sufficiently large $K$, this sends
+every $d$ of norm at most $e^{-K-c}$ into the half polydisc.
+
+For continuous $v$, write $U(y)=v(x+y)+\epsilon Q(y)$. Its restrictions
+to affine complex lines are subharmonic. To transfer this to an analytic
+disc $\gamma$, compare $U\circ\gamma$ with the real part of an analytic
+function $F$ strictly above it on the boundary. If comparison fails at
+the centre, then for small $\eta>0$ and large $A$ the function
+$$
+U(\gamma(w)+h)-\operatorname{Re}F(w)+\eta|w|^2-AQ(h)
+$$
+has an interior maximum on the disc times a small closed ball of
+translations. Move $w$ by $t$ and $h$ by
+$e(t)=\gamma(w)+t\gamma'(w)-\gamma(w+t)$. The argument of $U$ now
+runs along an affine line. The cross terms are harmonic and
+$AQ(e(t))=o(|t|^2)$, so the positive term $\eta|t|^2$ contradicts
+the submean inequality at the maximum.
+
+For an upper bound $h$ of $v$, the loss
+$L(w)=h+\epsilon-U(\kappa(w))$ is nonnegative and $-L$ is subharmonic
+on each coordinate disc. The Poisson kernel at a point of the half disc
+is at least $1/3$. Iterate this bound over the coordinates, using
+translation invariance of the angular integrals and Fubini. The mean
+of $h-v(x+\kappa(w))$ on the product of boundary circles is at most
+the mean of $L$, hence at most $3^g L(\kappa^{-1}(d))$. This gives the
+desired bound with $P=3^g$. The same Lipschitz approximations as in
+Step 4 preserve the upper bound $h$, so dominated convergence gives
+the comparison for upper semicontinuous $v$ as well.
