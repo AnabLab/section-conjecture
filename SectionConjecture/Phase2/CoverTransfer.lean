@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.InertiaLift
+import SectionConjecture.Phase2.DecompositionDensity
 
 /-!
 # Finite covers in the p-adic completion theorem
@@ -209,5 +210,45 @@ theorem dense_unramified_of_cover_transfers (W : ValuationSubring (Ω F)) (ℓ :
   obtain ⟨z, hz, hv⟩ := happrox' y hy b hb
   refine ⟨z, (mem_fixedField_inertiaKernel_iff z).mpr fun σ hσ ↦ ?_, hv⟩
   simpa only [pow_one] using hA σ hσ z hz
+
+open scoped Pointwise in
+/-- Point transfer in §3 (`lem:point-transfer`) of *The p-adic section conjecture*,
+used in §§4 and 6. The decomposition group of `W` acts by postcomposition on the
+sheets of the geometric generic fibre. An equivariant map sends the inclusion of
+`D` to an embedding of `E` whose values lie in the closure of `D`. -/
+theorem HasCoverTransfer.of_sheet_map (W : ValuationSubring (Ω F)) (hr : IsCoatom W)
+    (hn : ∃ u : K₀, algebraMap K₀ (Ω F) u ∉ W)
+    (E D : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ D] (n : ℕ)
+    (hD : ∀ σ ∈ inertiaSet k F, ∀ x ∈ D, (σ ^ n) x = x)
+    (φ : (D →ₐ[K₀] Ω F) → (E →ₐ[K₀] Ω F))
+    (hφ : ∀ σ ∈ ValuationSubring.decompositionSubgroup K₀ W, ∀ i : D →ₐ[K₀] Ω F,
+      φ (σ.toAlgHom.comp i) = σ.toAlgHom.comp (φ i)) : HasCoverTransfer W E n := by
+  let : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
+  let : CharZero D := charZero_of_injective_algebraMap (algebraMap F D).injective
+  let : Algebra.IsAlgebraic K₀ (Ω F) := Algebra.IsAlgebraic.tower_top (K := F) K₀
+  let : IsAlgClosure D (Ω F) := ⟨inferInstance, Algebra.IsAlgebraic.tower_top (K := K₀) D⟩
+  have hnD : ∃ u : D, algebraMap D (Ω F) u ∉ W := by
+    obtain ⟨u, hu⟩ := hn
+    exact ⟨algebraMap K₀ D u, by rwa [← IsScalarTower.algebraMap_apply K₀ D (Ω F)]⟩
+  let := Valued.mk' W.valuation
+  let : Algebra K₀ (Completion (Ω F)) :=
+    ((algebraMap (Ω F) (Completion (Ω F))).comp (algebraMap K₀ (Ω F))).toAlgebra
+  let j : Ω F →ₐ[K₀] Completion (Ω F) :=
+    { toRingHom := algebraMap _ _
+      commutes' := fun _ ↦ rfl }
+  refine ⟨D, inferInstance, hD, j.comp (φ D.val), fun x ↦ ?_⟩
+  have hx : φ D.val x ∈ closure (D : Set (Ω F)) := by
+    have hrange : Set.range (algebraMap D (Ω F)) = (D : Set (Ω F)) := Subtype.range_val
+    rw [← hrange]
+    refine mem_closure_of_decomposition_fixed W hr hnD _ ?_
+    intro σ hσ
+    let τ := σ.restrictScalars K₀
+    have hτ : τ ∈ ValuationSubring.decompositionSubgroup K₀ W :=
+      MulAction.mem_stabilizer_iff.mpr hσ
+    have hi : τ.toAlgHom.comp D.val = D.val := AlgHom.ext fun y ↦ σ.commutes y
+    have h := hφ τ hτ D.val
+    rw [hi] at h
+    exact DFunLike.congr_fun h.symm x
+  exact mem_closure_image (Completion.continuous_coe (Ω F)).continuousAt hx
 
 end SectionConjecture.Phase2
