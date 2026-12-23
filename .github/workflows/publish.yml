@@ -33,6 +33,21 @@ jobs:
           run-id: ${{ inputs.run-id }}
           github-token: ${{ github.token }}
 
+      # CI on a pull request compares with the state of the commit that the pull
+      # request was merged with, even if main has moved on since.
+      - name: Publish the state of this commit
+        run: |
+          if ! gh release view check-main >/dev/null 2>&1; then
+            gh release create check-main --prerelease --title "Open goals on main" --notes "pending"
+          fi
+          echo "$GITHUB_SHA" > .lake/check/main.sha
+          tar -czf /tmp/check.tar.gz -C .lake/check tasks.lock decls.lock main.sha
+          cp /tmp/check.tar.gz "/tmp/check-$GITHUB_SHA.tar.gz"
+          gh release upload check-main "/tmp/check-$GITHUB_SHA.tar.gz" --clobber
+          gh release view check-main --json assets --jq '[.assets[] | select(.name | startswith("check-"))]
+              | sort_by(.createdAt) | reverse | .[100:][].name' \
+            | while read -r old; do gh release delete-asset check-main "$old" --yes; done
+
       # A slow run for an older commit must not overwrite newer results.
       - name: Is this commit newer than the published one?
         id: newer
@@ -49,11 +64,6 @@ jobs:
       - name: Publish the open goals of main
         if: steps.newer.outputs.state != 'behind' && steps.newer.outputs.state != 'identical'
         run: |
-          if ! gh release view check-main >/dev/null 2>&1; then
-            gh release create check-main --prerelease --title "Open goals on main" --notes "pending"
-          fi
-          echo "$GITHUB_SHA" > .lake/check/main.sha
-          tar -czf /tmp/check.tar.gz -C .lake/check tasks.lock decls.lock main.sha
           gh release upload check-main /tmp/check.tar.gz .lake/check/tasks.lock \
             .lake/check/sorries.json --clobber
           gh release edit check-main --notes "Open goals on main at $GITHUB_SHA"

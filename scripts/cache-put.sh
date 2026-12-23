@@ -32,13 +32,34 @@ pack() {
   ls -l "$1"
 }
 
+# replace_assets TAG FILE...: upload the files under other names first, and only
+# then delete the old assets and rename the new ones. `gh release upload
+# --clobber` would delete an old asset before it uploads the new one, and
+# downloads would fail in those minutes.
+replace_assets() {
+  local tag="$1" new f name old ids; shift
+  new="$(mktemp -d)"
+  for f in "$@"; do ln -s "$(realpath "$f")" "$new/new-${f##*/}"; done
+  gh release upload "$tag" --repo "$repo" --clobber "$new"/new-*
+  rm -r "$new"
+  ids="$(gh api "repos/$repo/releases/tags/$tag" --jq .id)"
+  ids="$(gh api --paginate "repos/$repo/releases/$ids/assets" --jq '.[] | "\(.name) \(.id)"')"
+  for f in "$@"; do
+    name="${f##*/}"
+    old="$(awk -v n="$name" '$1 == n {print $2}' <<< "$ids")"
+    [ -z "$old" ] || gh api -X DELETE "repos/$repo/releases/assets/$old"
+    gh api -X PATCH "repos/$repo/releases/assets/$(awk -v n="new-$name" '$1 == n {print $2}' <<< "$ids")" \
+      -f name="$name" --silent
+  done
+}
+
 upload() {
   if ! gh release view "$tag" --repo "$repo" >/dev/null 2>&1; then
     gh release create "$tag" --repo "$repo" --prerelease --title "Dependency oleans $key" \
       --notes "Build outputs of the dependencies (except Mathlib) for cache key $key.
 Fetch with scripts/cache-get.sh. Created $(date -u +%FT%TZ) from $(git rev-parse --short HEAD)."
   fi
-  gh release upload "$tag" --repo "$repo" --clobber "$1"/deps-"$key".tar.zst.part*
+  replace_assets "$tag" "$1"/deps-"$key".tar.zst.part*
   # Parts of an earlier, larger upload would damage the archive.
   gh release view "$tag" --repo "$repo" --json assets --jq '.assets[].name' | while read -r name; do
     [ -e "$1/$name" ] || gh release delete-asset "$tag" "$name" --repo "$repo" --yes
@@ -47,20 +68,25 @@ Fetch with scripts/cache-get.sh. Created $(date -u +%FT%TZ) from $(git rev-parse
 }
 
 # The index goes last and old archives are deleted after it, so that everyone
-# finds a complete set at any time.
+# finds a complete set at any time. Archives that are there already are skipped.
 upload_extra() {
-  local extra="deps-extra-$key"
+  local extra="deps-extra-$key" tmp_list
+  tmp_list="$(mktemp)"
   if ! gh release view "$extra" --repo "$repo" >/dev/null 2>&1; then
     gh release create "$extra" --repo "$repo" --prerelease --title "Further dependency oleans $key" \
       --notes "Compiled dependency modules that main doesn't import, in groups, for cache key $key.
 scripts/cache-get.sh fetches the groups that a checkout needs; see scripts/extra-cache.py."
   fi
-  printf '%s\0' "$1"/extra-[0-9]*.part* \
-    | xargs -0 -n 20 -P 4 gh release upload "$extra" --repo "$repo" --clobber
-  gh release upload "$extra" --repo "$repo" --clobber "$1/extra-index.json"
+  gh release view "$extra" --repo "$repo" --json assets \
+    --jq '.assets[] | select(.state == "uploaded") | "\(.size) \(.name)"' | sort > "$tmp_list"
+  (cd "$1" && stat -c '%s %n' extra-[0-9]*.part*) | sort | comm -23 - "$tmp_list" \
+    | cut -d' ' -f2- | sed "s#^#$1/#" | tr '\n' '\0' \
+    | xargs -0 -r -n 20 -P 4 gh release upload "$extra" --repo "$repo" --clobber
+  replace_assets "$extra" "$1/extra-index.json"
   gh release view "$extra" --repo "$repo" --json assets --jq '.assets[].name' | while read -r name; do
     [ -e "$1/$name" ] || gh release delete-asset "$extra" "$name" --repo "$repo" --yes
   done
+  rm -f "$tmp_list"
   echo ">> uploaded to release $extra"
 }
 

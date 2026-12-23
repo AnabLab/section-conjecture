@@ -1,0 +1,2 @@
+# Only a list of imports: when two branches add lines, keep both.
+SectionConjecture.lean merge=union

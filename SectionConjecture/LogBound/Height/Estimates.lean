@@ -291,7 +291,112 @@ private theorem pole_le_maxPole (s : Finset R) {r : R}
     Submodule.span_le.mpr fun _ hx => Finset.le_sup (f := fun t => v.pole (g t)) hx
   exact h hr
 
+private theorem ord_one : v.ord 1 = 0 := by simpa using v.constant 1
+
+/-- Zero is included even for a positive lower bound, since `ord 0 = 0`. -/
+private def orderGE (b : ℤ) : Submodule F Ω where
+  carrier := {x | x ∈ L ∧ (x ≠ 0 → b ≤ v.ord x)}
+  zero_mem' := ⟨L.zero_mem, fun h => (h rfl).elim⟩
+  add_mem' := by
+    rintro x y ⟨hx, bx⟩ ⟨hy, by'⟩
+    refine ⟨L.add_mem hx hy, fun h => ?_⟩
+    by_cases hx' : x = 0
+    · rw [hx', zero_add] at h ⊢
+      exact by' h
+    by_cases hy' : y = 0
+    · rw [hy', add_zero] at h ⊢
+      exact bx h
+    exact (le_min (bx hx') (by' hy')).trans (v.add hx hy h)
+  smul_mem' := by
+    rintro a x ⟨hx, bx⟩
+    rw [Algebra.smul_def]
+    refine ⟨L.mul_mem (L.algebraMap_mem a) hx, fun h => ?_⟩
+    rw [v.mul (L.algebraMap_mem a) hx (left_ne_zero_of_mul h) (right_ne_zero_of_mul h),
+      v.constant, zero_add]
+    exact bx (right_ne_zero_of_mul h)
+
+/-- The space lies in `L` and its nonzero elements have least order `b`. -/
+private structure HasMinimum (S : Submodule F Ω) (b : ℤ) : Prop where
+  lower : S ≤ v.orderGE b
+  attained : ∃ x ∈ S, x ≠ 0 ∧ v.ord x = b
+
+private theorem hasMinimum_singleton {z : Ω} (hz : z ∈ L) (hn : z ≠ 0) :
+    v.HasMinimum (Submodule.span F {z}) (v.ord z) :=
+  ⟨(Submodule.span_singleton_le_iff_mem _ _).mpr ⟨hz, fun _ => le_rfl⟩,
+    z, Submodule.mem_span_singleton_self _, hn, rfl⟩
+
+namespace HasMinimum
+
+variable {v : SliceOrder L} {S T : Submodule F Ω} {a b : ℤ}
+
+private theorem unique (ha : v.HasMinimum S a) (hb : v.HasMinimum S b) : a = b := by
+  obtain ⟨x, hx, hx', rfl⟩ := ha.attained
+  obtain ⟨y, hy, hy', rfl⟩ := hb.attained
+  exact le_antisymm ((ha.lower hy).2 hy') ((hb.lower hx).2 hx')
+
+private theorem mul (ha : v.HasMinimum S a) (hb : v.HasMinimum T b) :
+    v.HasMinimum (S * T) (a + b) := by
+  constructor
+  · refine Submodule.mul_le.mpr fun x hx y hy => ?_
+    obtain ⟨hxL, bx⟩ := ha.lower hx
+    obtain ⟨hyL, by'⟩ := hb.lower hy
+    refine ⟨L.mul_mem hxL hyL, fun h => ?_⟩
+    rw [v.mul hxL hyL (left_ne_zero_of_mul h) (right_ne_zero_of_mul h)]
+    exact add_le_add (bx (left_ne_zero_of_mul h)) (by' (right_ne_zero_of_mul h))
+  · obtain ⟨x, hx, hx', rfl⟩ := ha.attained
+    obtain ⟨y, hy, hy', rfl⟩ := hb.attained
+    exact ⟨x * y, Submodule.mul_mem_mul hx hy, mul_ne_zero hx' hy',
+      v.mul (ha.lower hx).1 (hb.lower hy).1 hx' hy'⟩
+
+private theorem pow (ha : v.HasMinimum S a) (n : ℕ) :
+    v.HasMinimum (S ^ n) (n * a) := by
+  induction n with
+  | zero =>
+    rw [pow_zero, Submodule.one_eq_span, Nat.cast_zero, zero_mul, ← v.ord_one]
+    exact v.hasMinimum_singleton L.one_mem one_ne_zero
+  | succ n ih =>
+    rw [pow_succ, Nat.cast_succ, add_mul, one_mul]
+    exact ih.mul ha
+
+end HasMinimum
+
+include hg in
+private theorem hasMinimum_maxPole (s : Finset R) :
+    v.HasMinimum (Submodule.span F (insert 1 (g '' (s : Set R)))) (-(v.maxPole g s : ℤ)) := by
+  constructor
+  · apply Submodule.span_le.mpr
+    rintro _ (rfl | ⟨r, hr, rfl⟩)
+    · exact ⟨L.one_mem, fun _ => by rw [v.ord_one]; omega⟩
+    · refine ⟨hg r, fun _ => ?_⟩
+      have h := v.pole_le_maxPole g hg s (Submodule.subset_span hr)
+      unfold pole at h
+      omega
+  · by_cases h : v.maxPole g s = 0
+    · exact ⟨1, Submodule.subset_span (Set.mem_insert _ _), one_ne_zero, by simp [h, v.ord_one]⟩
+    have hs : s.Nonempty := by
+      by_contra! he
+      simp [maxPole, he] at h
+    obtain ⟨r, hr, he⟩ := Finset.exists_mem_eq_sup s hs fun t => v.pole (g t)
+    change v.maxPole g s = v.pole (g r) at he
+    refine ⟨g r, Submodule.subset_span (.inr ⟨r, hr, rfl⟩), ?_, ?_⟩
+    · intro hz
+      exact h (he.trans (hz ▸ v.pole_zero))
+    · unfold pole at he
+      omega
+
 end SliceOrder
+
+/-- The comparison scalar already belongs to the input field, independently of any order. -/
+private theorem scalar_mem_of_span_eq {S T : Submodule F Ω} {z : Ω} {n : ℕ}
+    (hS : S ≤ L.toSubalgebra.toSubmodule) (hs : (1 : Ω) ∈ S) (ht : (1 : Ω) ∈ T)
+    (he : Submodule.span F {z} * T * S ^ n = S ^ (n + 2)) : z ∈ L := by
+  have hn : (1 : Ω) ∈ S ^ n := by simpa only [one_pow] using S.pow_mem_pow hs n
+  have hz : z ∈ S ^ (n + 2) := by
+    rw [← he]
+    simpa only [mul_one] using Submodule.mul_mem_mul
+      (Submodule.mul_mem_mul (Submodule.mem_span_singleton_self z) ht) hn
+  exact Submodule.pow_induction_on_left S (C := fun t => t ∈ L) L.algebraMap_mem
+    (fun _ _ => L.add_mem) (fun _ hx _ => L.mul_mem (hS hx)) hz
 
 /-- Orders with finite support on each scalar and the product formula. -/
 structure SlicePlaces (L : IntermediateField F Ω) where
@@ -410,13 +515,39 @@ def ChartAt.poles {π : Projector G p} {V : Set (DegreeChart π)} {x : π.A.Poin
     (X : ChartAt V x) {L : IntermediateField π.F ℂ_[p]} (v : SliceOrder L) : ℕ :=
   v.maxPole X.g X.D.s
 
+/-- The linear span of the evaluated chart generators and the constant one. -/
+def ChartAt.coordSpan {π : Projector G p} {V : Set (DegreeChart π)} {x : π.A.Point ℂ_[p]}
+    (X : ChartAt V x) : Submodule π.F ℂ_[p] :=
+  Submodule.span π.F (insert 1 (X.g '' (X.D.s : Set X.D.C.R)))
+
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAlgClosed k] in
+private theorem ChartAt.one_mem_coordSpan {π : Projector G p} {V : Set (DegreeChart π)}
+    {x : π.A.Point ℂ_[p]} (X : ChartAt V x) : (1 : ℂ_[p]) ∈ X.coordSpan :=
+  Submodule.subset_span (Set.mem_insert _ _)
+
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAlgClosed k] in
+/-- **Open.** Proposition 11.1 (`prop:kummer2`), `eq:qform6`, geometric square
+identity for the ratio charts of a symmetric very ample bundle `H` over `π.F`.
+On the product, the Segre coordinates `T` embed by `E = H ⊠ H`. Products of
+coordinates pulled back by sum and difference generate `E²` via the square
+isomorphism. For this system `S`, Serre vanishing for the Segre ideal and
+the kernel of evaluation gives `S * T^n = T^(n+2)` for large `n`. Evaluate
+in the basis given by the two input denominators. The scalar `z` compares
+the output denominators with the square of that basis. This step needs further decomposition. -/
+theorem symmetric_chart_spans (π : Projector G p) :
+    ∃ V : Set (DegreeChart π), (∀ x : π.A.Point ℂ_[p], Nonempty (ChartAt V x)) ∧
+      ∀ (x y : π.A.Point ℂ_[p]) (X : ChartAt V x) (Y : ChartAt V y)
+        (A : ChartAt V (x + y)) (B : ChartAt V (x - y)),
+        ∃ (n : ℕ) (z : ℂ_[p]), z ≠ 0 ∧
+          Submodule.span π.F {z} * (A.coordSpan * B.coordSpan) * (X.coordSpan * Y.coordSpan) ^ n =
+            (X.coordSpan * Y.coordSpan) ^ (n + 2) := by
+  sorry
+
 omit [IsAlgClosed k] in
-/-- **Open.** Proposition 11.1 (`prop:kummer2`), `eq:qform6`, local square
-identity. Choose the ratio charts of a symmetric very ample embedding.
-Compare the four denominator sections over the graph field by the square
-isomorphism, giving one ratio `z`. Over each valuation ring properness
-extends the points and generation by the sections identifies denominator
-orders with the local maxima. This step needs further decomposition. -/
+/-- Proposition 11.1 (`prop:kummer2`), `eq:qform6`, local square identity.
+The coordinate span identity puts the same scalar in the arithmetic field
+for every order. Taking least orders of nonzero elements converts products
+to sums and each chart span to the negative of its largest pole. -/
 theorem symmetric_charts (π : Projector G p) :
     ∃ V : Set (DegreeChart π), (∀ x : π.A.Point ℂ_[p], Nonempty (ChartAt V x)) ∧
       ∀ (j : ℕ) (x y : d.graphFixed π j) (X : ChartAt V x.val) (Y : ChartAt V y.val)
@@ -424,7 +555,34 @@ theorem symmetric_charts (π : Projector G p) :
         ∃ z ∈ d.arithmetic (π.model c) j, z ≠ 0 ∧
           ∀ v : SliceOrder (d.arithmetic (π.model c) j),
             (A.poles v : ℤ) + B.poles v = 2 * ((X.poles v : ℤ) + Y.poles v) + v.ord z := by
-  sorry
+  obtain ⟨V, cover, square⟩ := symmetric_chart_spans π
+  refine ⟨V, cover, fun j x y X Y A B => ?_⟩
+  obtain ⟨n, z, hn, he⟩ := square x.val y.val X Y A B
+  let L := d.arithmetic (π.model c) j
+  have mem (t : d.graphFixed π j) (Z : ChartAt V t.val) :=
+    d.fixed_chart_mem π j Z.D Z.g (Z.point.symm ▸ t.property)
+  have le (t : d.graphFixed π j) (Z : ChartAt V t.val) :
+      Z.coordSpan ≤ L.toSubalgebra.toSubmodule := by
+    apply Submodule.span_le.mpr
+    rintro _ (rfl | ⟨r, _, rfl⟩)
+    · exact L.one_mem
+    · exact mem t Z r
+  have hz : z ∈ L := by
+    refine scalar_mem_of_span_eq ?_ ?_ ?_ he
+    · exact Submodule.mul_le.mpr fun _ hx _ hy => L.mul_mem (le x X hx) (le y Y hy)
+    · simpa only [one_mul] using Submodule.mul_mem_mul X.one_mem_coordSpan Y.one_mem_coordSpan
+    · simpa only [one_mul] using Submodule.mul_mem_mul A.one_mem_coordSpan B.one_mem_coordSpan
+  refine ⟨z, hz, hn, fun v => ?_⟩
+  have m (t : d.graphFixed π j) (Z : ChartAt V t.val) :
+      v.HasMinimum Z.coordSpan (-(Z.poles v : ℤ)) :=
+    v.hasMinimum_maxPole Z.g (mem t Z) Z.D.s
+  have hU := (m x X).mul (m y Y)
+  have hW := (m (x + y) A).mul (m (x - y) B)
+  have h := ((v.hasMinimum_singleton hz hn).mul hW).mul (hU.pow n)
+  rw [he] at h
+  have e := h.unique (hU.pow (n + 2))
+  push_cast at e
+  linarith only [e]
 
 section
 

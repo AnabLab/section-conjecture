@@ -398,17 +398,38 @@ weights. The field degree agrees with the ambient adjoin calculation
 by `finrank_over_simple`. Algebraic scalars have order zero at every
 place. These formulas also apply when $L$ contains a constant extension.
 
-The remaining step `symmetric_charts` asks for the local square identity
-on the ratio charts of one symmetric very ample embedding over $F$.
-Fixed points descend to $L$ by the fixed-field criterion on chart
-coordinates. Compare the four nonzero denominator sections at
-$X+Y,X-Y,X,Y$ by the square isomorphism, giving a single ratio
-$z\in L^\times$. For each valuation ring, properness extends $X,Y$
-over the ring. In a local basis of the pulled-back line, all embedding
-sections are integral and at least one is a unit. Thus the denominator
-order is the largest pole order $m$ among the coordinate ratios. The
-square isomorphism has unit coefficient in these bases, so
-$m(X+Y)+m(X-Y)=2(m(X)+m(Y))+v(z)$.
+The remaining geometric step `symmetric_chart_spans` concerns the
+coordinate spans of a single embedding over $F$. Take a very ample
+bundle $M$ on the abelian variety $C$ and use the symmetric very ample
+bundle $H=M\otimes[-1]^*M$. The charts where an embedding coordinate is
+nonzero are affine, with the ratios by that coordinate as generators.
+Write $V(X)$ for the $F$-span of their values and $1$ on a chosen chart
+at $x$. Use $Y,A,B$ for charts at $y,x+y,x-y$ respectively, and put
+$U=V(X)V(Y)$ and $W=V(A)V(B)$, taking spans of products.
+
+On $C\times_F C$, the products of embedding coordinates on the two
+factors span the Segre system $T$ of $E=H\boxtimes H$. By the square
+isomorphism $\Phi\colon (+)^*H\otimes(-)^*H\simeq E^2$, the products
+pulled back by addition and subtraction span a system $S$ generating
+$E^2$. For large $r$, restriction of degree-$r$ forms to the Segre
+embedding is surjective by Serre vanishing for its ideal sheaf, so
+$T^r=H^0(E^r)$. Apply Serre vanishing also to the kernel of
+$S\otimes_F\mathcal O\to E^2$, twisted by $E^n$. For large $n$ this
+gives $S T^n=H^0(E^{n+2})=T^{n+2}$.
+
+At $(x,y)$ take the two input denominators as a basis
+$e=d_X\otimes d_Y$ of the fibre of $E$. Write
+$\Phi(d_A\otimes d_B)=z e^2$. Evaluation in powers of $e$ sends $T$
+to $U$ and $S$ to $zW$, giving $(Fz) W U^n=U^{n+2}$ with $z\ne0$.
+
+In `symmetric_charts`, fixed points have chart coordinates in $L$.
+Since $1$ belongs to every chart span, the displayed equality puts
+$z$ in $U^{n+2}\subset L$ before any order is chosen. For each $v$,
+the least order of a nonzero element of $V(X)$ is $-m_X$, attained
+by a generator with largest pole or by $1$ if $m_X=0$. Least orders
+add on products of spans by the valuation inequality and multiplication
+of witnesses. Equating the two minima and cancelling $-n(m_X+m_Y)$
+gives $m_A+m_B=2(m_X+m_Y)+v(z)$ for this same $z$ at every place.
 
 The Lean deduction sums this identity over the places. The product
 formula cancels the last term. Varying the chart at $X$ alone and taking

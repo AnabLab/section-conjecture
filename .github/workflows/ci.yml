@@ -120,8 +120,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/main
-          gh release download check-main --repo "$GITHUB_REPOSITORY" --pattern check.tar.gz \
-            --output - | tar -xzf - -C /tmp/main || echo "nothing published for main yet"
+          published() {
+            gh release download check-main --repo "$GITHUB_REPOSITORY" --pattern "$1" --output - \
+              | tar -xzf - -C /tmp/main
+          }
+          # A pull request was merged with main as it was when this run began. The
+          # newest state may have goals that were added since, which would look
+          # deleted here. The merge queue compares with the newest state.
+          base="$(git rev-parse HEAD^1)"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && published "check-$base.tar.gz"; then
+            echo "comparing with main at $base"
+          else
+            published check.tar.gz || echo "nothing published for main yet"
+          fi
 
       - name: Checks
         run: scripts/check.sh /tmp/main/tasks.lock
