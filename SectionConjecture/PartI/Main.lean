@@ -3042,6 +3042,89 @@ theorem exists_one_coordinate_log_notMem_span_of_scalar {G : Type*} [AddCommGrou
     rw [Submodule.mem_bot] at hLy
     exact hy (congrFun hLy 0)
 
+/-- A point fixed by equivariant decomposition lifts specializes to a local point. The
+specializations `b_n(x_{n,v})` of Proposition 9.1 (`prop:pairtest`) are rational over the
+completion. Galois descent applies since the lifts act through the local Galois group on the
+residue values. -/
+theorem PointKummer.exists_reduce_eq_toGeom [NumberField K] (J : SAV.AbVar K)
+    (v : SAV.Place K) {W : ValuationSubring (Ω F)} [Algebra K W] [IsScalarTower K W (Ω F)]
+    (r : W →ₐ[K] AlgebraicClosure v.Completion) (a : J.Point (Ω F))
+    (h : ∀ g : SAV.GK v.Completion, ∃ τ : decompositionSubgroup F W,
+      J.map (τ.val.toAlgHom.restrictScalars K) a = a ∧ ∀ z : W, r (τ • z) = g (r z)) :
+    ∃ y : J.Point v.Completion, PointKummer.reduce J r a = J.toGeom v.Completion y := by
+  let incl : W →ₐ[K] Ω F := IsScalarTower.toAlgHom K W (Ω F)
+  obtain ⟨e, he, hred⟩ : ∃ e : J.Point W ≃+ J.Point (Ω F), (∀ z, e z = J.map incl z) ∧
+      ∀ x, PointKummer.reduce J r x = J.map r (e.symm x) := ⟨_, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  have hfix (g : SAV.GK v.Completion) :
+      J.act g (PointKummer.reduce J r a) = PointKummer.reduce J r a := by
+    obtain ⟨τ, hτa, hτr⟩ := h g
+    let t : W →ₐ[K] W :=
+      { MulSemiringAction.toRingHom (decompositionSubgroup F W) W τ with
+        commutes' := fun k => by
+          apply Subtype.ext
+          change (τ.val.toAlgHom.restrictScalars K) (incl (algebraMap K W k)) =
+            incl (algebraMap K W k)
+          rw [AlgHom.commutes, AlgHom.commutes] }
+    have ht : (τ.val.toAlgHom.restrictScalars K).comp incl = incl.comp t :=
+      AlgHom.ext fun _ => rfl
+    have hg : r.comp t = (SAV.galHom K g).comp r := AlgHom.ext hτr
+    obtain ⟨z, rfl⟩ := e.surjective a
+    have hz : J.map (τ.val.toAlgHom.restrictScalars K) (e z) = e (J.map t z) := by
+      rw [he, he, ← J.map_comp, ht, J.map_comp]
+    rw [hz, e.injective.eq_iff] at hτa
+    rw [hred, e.symm_apply_apply, SAV.AbVar.act, ← J.map_comp, ← hg, J.map_comp, hτa]
+  obtain ⟨y, hy⟩ := J.descent _ hfix
+  exact ⟨y, hy.symm⟩
+
+/-- **Local marks at every finite place** (draft Proposition 9.1, `prop:pairtest`;
+`blueprint/PartI.md`, "Tests for a full section"). Let `v` be the finite place `w`, and let
+`V` be the prolongation of `v` to `Kbar K F` given by `(v.lift K).top` and `φ`. Base change
+the curve to the completion `K_v`. Hurwitz keeps the genus, and invariance of the geometric
+fundamental group identifies `π₁(X_{K_v})` with `π₁(X) ×_{G_K} D_V`. Embed the global
+algebraic closures into the local ones over `F` and restrict automorphisms. These comparison
+maps satisfy the hypotheses of `HasMarkedPlaces`, which then gives a marked place. No
+condition on the residue characteristic is needed, so this works also above 2. -/
+theorem HasMarkedPlaces.nonempty_markedPlace [NumberField K] (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F) {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    (h : HasMarkedPlaces φ f) (w : HeightOneSpectrum (𝓞 K)) :
+    Nonempty (MarkedPlace φ f (SAV.Place.finite w)) := by
+  sorry
+
+/-- **Criterion 6.1 at one finite level** (§6, `crit:sc`, `eq:mv`; sufficiency, the proof is
+in §8, `sec:joint`), for the local points of Proposition 9.1 (`prop:pairtest`) with
+`S₀ = {2}`. Choose `p` as in §5 (`sec:metrotower`) and let `N` be the level given by the
+criterion. Let `U` be the arithmetic group of the cover `C_N` pointed by the abelian section
+`f`, with geometric deck group `J_X[p^N]`. Let `J = J_N` be its Jacobian and `a` the generic
+value of the canonical Abel map `b_N`. A marked place specializes `a` to `b_N(x_{N,v})` for the
+local lift `x_{N,v}` through the section. If these specializations `y` pass the simultaneous
+logarithm test (6.1) at every odd prime `ℓ`, then the local marks of `f` at the odd places are
+diagonal. This needs further decomposition. -/
+theorem exists_level_diagonal_of_logTests [NumberField K] (hZP : Inputs.RelativeAbelianZP)
+    (ci : ClassicalInputs) (hL : LogBound) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) (hmarks : HasMarkedPlaces φ f) :
+    ∃ U : OpenSubgroup (Pi1 K F), (∀ g, f g ∈ U) ∧
+      (U.toSubgroup ⊓ (pi1Res K F).ker).Normal ∧
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure ≤
+        U.toSubgroup ∧
+      ∃ (J : SAV.AbVar K) (a : J.Point (Ω F)),
+        (∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ U →
+          J.map (σ.toAlgHom.restrictScalars K) a = a) ∧
+        ∀ y : ∀ w : HeightOneSpectrum (𝓞 K), J.Point (SAV.Place.finite w).Completion,
+          (∀ w, let v := SAV.Place.finite w
+            ∃ Z : MarkedPlace φ f v, PointKummer.reduce J Z.r a = J.toGeom v.Completion (y w)) →
+          (∀ (ℓ : ℕ) [Fact ℓ.Prime], Odd ℓ → ∀ (d : ℕ)
+            (L : (∀ w : HeightOneSpectrum (𝓞 K), J.Point (SAV.Place.finite w).Completion) →+
+              (Fin d → ℚ_[ℓ])), (∃ B : ℝ, ∀ x, ‖L x‖ ≤ B) →
+            L y ∈ Submodule.span ℚ_[ℓ] (Set.range fun P : J.Point K =>
+              L (fun w => J.map (Algebra.ofId K (SAV.Place.finite w).Completion) P))) →
+          ∃ P : Place K F, P.IsRational ∧
+            ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
+              ∃ γ : GK K F, HasSameLocalMark f P (γ • V) := by
+  sorry
+
 /-- **One-level obstruction in Criterion 6.1** (§6, `crit:sc`, `eq:mv`) for the
 local points of Proposition 9.1 (`prop:pairtest`). Take the actual base changes in
 `hmarks` and the pointed pro-`p` tower of the abelian section. If the odd-place marks
@@ -3075,7 +3158,27 @@ theorem exists_log_obstruction_of_no_diagonal [NumberField K] (hZP : Inputs.Rela
               (∃ B : ℝ, ∀ x, ‖L x‖ ≤ B) ∧
               (∀ P : J.Point K, L (fun w => J.map (Algebra.ofId K
                 (SAV.Place.finite w).Completion) P) = 0) ∧ L y ≠ 0 := by
-  sorry
+  obtain ⟨U, hU, hn, hN, J, a, hfix, hcrit⟩ :=
+    exists_level_diagonal_of_logTests hZP ci hL hF hg f hcont hres hab φ hmarks
+  have hZ (w : HeightOneSpectrum (𝓞 K)) : ∃ (Z : MarkedPlace φ f (SAV.Place.finite w))
+      (y : J.Point (SAV.Place.finite w).Completion),
+      PointKummer.reduce J Z.r a = J.toGeom (SAV.Place.finite w).Completion y := by
+    obtain ⟨Z⟩ := hmarks.nonempty_markedPlace hF hg w
+    refine ⟨Z, PointKummer.exists_reduce_eq_toGeom J _ Z.r a fun g ↦ ?_⟩
+    obtain ⟨τ, hτ, hτr⟩ := Z.equivariant g
+    exact ⟨τ, hfix τ.val (hτ ▸ hU _), hτr⟩
+  choose Z y hy using hZ
+  refine ⟨U, hU, hn, hN, J, a, hfix, y, fun w ↦ ⟨Z w, hy w⟩, ?_⟩
+  by_contra hcon
+  refine hnd (hcrit y (fun w ↦ ⟨Z w, hy w⟩) fun ℓ _ hodd d L hb ↦ ?_)
+  by_contra hmem
+  let δ (P : J.Point K) (w : HeightOneSpectrum (𝓞 K)) :=
+    J.map (Algebra.ofId K (SAV.Place.finite w).Completion) P
+  rw [show (Set.range fun P ↦ L (δ P)) = L '' Set.range δ from Set.range_comp L δ] at hmem
+  obtain ⟨M, hM, hzero, hne⟩ :=
+    exists_bounded_scalar_of_notMem_log_span ℓ (Set.range δ) y d L hb hmem
+  exact hcon ⟨ℓ, inferInstance, hodd, M, hM, fun P ↦ hzero _ ⟨P, rfl⟩, hne⟩
+
 
 /-- **Finite-place application of Criterion 6.1** (`crit:sc`, §6) in draft
 Proposition 9.1 (`prop:pairtest`). Take the actual base changes in `hmarks`.
