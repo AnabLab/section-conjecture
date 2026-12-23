@@ -156,6 +156,14 @@ import SectionConjecture.LogBound.Ranks.Rows
 import SectionConjecture.LogBound.Ranks.Slice
 import SectionConjecture.LogBound.Ranks.Smooth
 import SectionConjecture.LogBound.Realization
+import SectionConjecture.LogBound.RelativeHeight.All
+import SectionConjecture.LogBound.RelativeHeight.Division
+import SectionConjecture.LogBound.RelativeHeight.Field
+import SectionConjecture.LogBound.RelativeHeight.Roots
+import SectionConjecture.LogBound.RelativeHeight.Tangent
+import SectionConjecture.LogBound.RelativeHeight.Transfer
+import SectionConjecture.LogBound.RelativeHeight.Tuples
+import SectionConjecture.LogBound.RelativeHeight.Uniform
 import SectionConjecture.LogBound.Scales.Packets
 import SectionConjecture.LogBound.Scales.Range
 import SectionConjecture.LogBound.Scales.Reindex
