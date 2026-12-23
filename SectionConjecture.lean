@@ -175,11 +175,9 @@ import SectionConjecture.LogBound.Flags.Assembly
 import SectionConjecture.LogBound.Flags.Atlas
 import SectionConjecture.LogBound.Flags.Calibration
 import SectionConjecture.LogBound.Flags.Chart
-import SectionConjecture.LogBound.Flags.Dyadic
 import SectionConjecture.LogBound.Flags.Endpoints
 import SectionConjecture.LogBound.Flags.Experiment
 import SectionConjecture.LogBound.Flags.Grid
-import SectionConjecture.LogBound.Flags.Holes
 import SectionConjecture.LogBound.Flags.Increments
 import SectionConjecture.LogBound.Flags.Maximal
 import SectionConjecture.LogBound.Flags.Orbit
