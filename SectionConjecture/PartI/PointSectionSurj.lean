@@ -523,7 +523,7 @@ Let `B = omegaIntegers P` and `𝔔 = m_W ∩ B`. The stabilizer of `𝔔` in `G
 `P` is rational and the residue field of `W` is the image of `K̄`, `B/𝔔 = K̄` and every
 `g ∈ G_K` gives such an automorphism; a lift `τ` acts on `K̄` as `g`. Finally `τ` stabilizes
 `W`, because `W` is the localization of `B` at `𝔔` (`exists_denominator`). -/
-theorem exists_mem_decompositionSubgroup_res_eq [NumberField K] {P : Place K F}
+theorem exists_mem_decompositionSubgroup_res_eq_of_charZero [CharZero K] {P : Place K F}
     (hP : P.IsRational) {W : ValuationSubring (Ω F)} (hW : LiesOver K F W P) (g : GK K F) :
     ∃ σ ∈ decompositionSubgroup F W, res K F σ = g := by
   classical
@@ -613,5 +613,11 @@ theorem exists_mem_decompositionSubgroup_res_eq [NumberField K] {P : Place K F}
     rw [hτ] at h2
     rw [h1, ← h2]
     exact hgr c
+
+/-- Over a number field the decomposition group of a rational place surjects onto `G_K`. -/
+theorem exists_mem_decompositionSubgroup_res_eq [NumberField K] {P : Place K F}
+    (hP : P.IsRational) {W : ValuationSubring (Ω F)} (hW : LiesOver K F W P) (g : GK K F) :
+    ∃ σ ∈ decompositionSubgroup F W, res K F σ = g :=
+  exists_mem_decompositionSubgroup_res_eq_of_charZero hP hW g
 
 end SectionConjecture
