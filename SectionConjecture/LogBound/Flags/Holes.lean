@@ -124,13 +124,18 @@ theorem uniform {Γ : ℕ → Type*} (x : ∀ i, Γ i → FieldEnergy)
     (Real.tendsto_log_atTop.comp hk).eventually_ge_atTop 1,
     (cost_small hH hk he).eventually_lt_const hε] with i hi he' hki hli ht
   exact fun z => ((hi z).error_le hki hli he').trans ht.le
+
 variable {w : Survey} (r : w.Schedule) (l : Filter ℕ)
 
 /-- The energy data for one arithmetic schedule. Each label set
 is finite, with no uniform cardinality bound. The data are fixed
-before the dyadic mode or any replica threshold. -/
+before the dyadic mode or any replica threshold. The energy uses
+arithmetic scale k, which is the square of the geometric label in
+the two-copy presentation (Register.scales). -/
 structure Data where
   large : l ≤ atTop
+  k : ℕ → ℕ
+  square : ∀ i, k i = r.scale i ^ 2
   Γ : ℕ → Type
   [finite : ∀ i, Finite (Γ i)]
   x : ∀ i, Γ i → FieldEnergy
@@ -140,11 +145,21 @@ structure Data where
   rate : ℕ → ℝ
   vanishes : Tendsto rate l (𝓝 0)
   nonneg : ∀ᶠ i in l, 0 ≤ rate i
-  estimate : ∀ᶠ i in l, ∀ z, (x i z).Estimate C H (r.scale i) (rate i)
+  estimate : ∀ᶠ i in l, ∀ z, (x i z).Estimate C H (k i) (rate i)
 
 attribute [instance] Data.finite
 
-variable {r l} [l.NeBot] (d : Data r l)
+variable {r l} (d : Data r l)
+
+/-- The arithmetic scale diverges on the chosen filter. -/
+theorem Data.grows : Tendsto (fun i => (d.k i : ℝ)) l atTop := by
+  apply tendsto_natCast_atTop_atTop.comp
+  apply tendsto_atTop_mono _ (r.strictMono.tendsto_atTop.mono_left d.large)
+  intro i
+  rw [d.square]
+  exact Nat.le_self_pow (by decide) _
+
+variable [l.NeBot]
 
 /-- Produce the calibration used in the two-list comparison from
 the estimates of the fields at the chosen scales. -/
@@ -152,10 +167,8 @@ def Data.calibration : Calibration r where
   l := l
   large := d.large
   Γ := d.Γ
-  E i z := (d.x i z).error (r.scale i)
-  small := uniform d.x d.sep
-    ((tendsto_natCast_atTop_atTop.comp r.strictMono.tendsto_atTop).mono_left d.large)
-    d.vanishes d.nonneg d.estimate
+  E i z := (d.x i z).error (d.k i)
+  small := uniform d.x d.sep d.grows d.vanishes d.nonneg d.estimate
   cap := r.depth
   retained _ := le_rfl
   grows := r.grows.mono_left d.large
@@ -170,9 +183,14 @@ very filter. -/
 theorem Data.choose {ok : ℕ → ℕ → Prop} (ho : ∀ n, ∀ᶠ i in l, ok i n) :
     ∃ a : d.calibration.Amplitudes,
       (∀ᶠ i in l, Calibration.Usable (r := r) ok i (a.m i)) ∧
-      Tendsto (fun i => Amplitude.dyadic (a.m i) * Real.log (r.scale i)) l atTop := by
-  obtain ⟨a,ha⟩ := d.calibration.choose_dyadic (ok := ok) ho
-  exact ⟨a,ha, Calibration.high ha⟩
+      Tendsto (fun i => Amplitude.dyadic (a.m i) * Real.log (d.k i)) l atTop := by
+  obtain ⟨a, ha⟩ := d.calibration.choose_dyadic (ok := ok) ho
+  refine ⟨a, ha, ?_⟩
+  have ht := (Calibration.high (a := a) ha).const_mul_atTop (by norm_num : (0 : ℝ) < 2)
+  apply ht.congr'
+  filter_upwards with i
+  rw [d.square, Nat.cast_pow, Real.log_pow, Nat.cast_ofNat]
+  ring
 
 end Holes
 end

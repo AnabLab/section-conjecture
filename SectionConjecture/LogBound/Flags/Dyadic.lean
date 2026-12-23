@@ -52,6 +52,7 @@ theorem choose_dyadic {ok : ℕ → ℕ → Prop} (ho : ∀ n, ∀ᶠ i in g.l, 
   have ha (i) := (hm i).trans (hc i)
   refine ⟨⟨m, fun i => (ha i).trans (g.retained i), ha, h₁, h₂, h₃⟩, ?_⟩
   exact hu.mono fun i hi => hi ⟨m i, Nat.lt_succ_of_le (hm i)⟩
+
 variable {g} {ok : ℕ → ℕ → Prop} {a : g.Amplitudes}
 
 /-- Growth at the calibration filter. -/
@@ -67,6 +68,7 @@ theorem high_on {s : ℕ → ℕ} (hs : ∀ i, a.Ready i (s i))
     Tendsto (fun i => dyadic (a.m (s i)) * Real.log (r.scale (s i))) atTop atTop :=
   tendsto_atTop_mono
     (fun i => (Nat.cast_le.mpr (hs i).1).trans (hu i).2) tendsto_natCast_atTop_atTop
+
 /-- For Proposition 16 it is enough to prove the geometric estimate
 on converging centres with vanishing transport leakage. The mode,
 centres and the error function are all fixed before extraction.
