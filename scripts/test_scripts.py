@@ -365,6 +365,17 @@ class Sync(unittest.TestCase):
         self.assertEqual(labels("**Standard result.** Masser."), base | {"reserved", "standard-result"})
         self.assertEqual(labels("", "definition"), base | {"reserved"})
 
+    def test_phase2_outside_its_folder(self):
+        s = "SectionConjecture."
+        only = sync.phase2_only({
+            s + "Statement": [s + "A", s + "Phase2.Done"], s + "A": [s + "B"], s + "B": ["Mathlib"],
+            s + "Phase2.Done": [s + "B"], s + "Phase2.Open": [s + "A", s + "Standard.New"],
+            s + "Standard.New": [s + "Standard.Deep"], s + "Standard.Deep": [], s + "Unused": []})
+        self.assertEqual(only, {s + "Phase2.Open", s + "Standard.New", s + "Standard.Deep"})
+        goal = {"doc": "Lemma.", "kind": "theorem", "file": "SectionConjecture/Standard/Deep.lean"}
+        self.assertEqual(set(sync.labels(goal, only)), {"task", "area:phase-2", "available"})
+        self.assertEqual(set(sync.labels(goal)), {"task", "area:foundations", "available", "priority"})
+
     def test_settled(self):
         a = "**Where:** [A.lean:3](https://github.com/o/r/blob/abc/A.lean#L3)\r\nx"
         b = "**Where:** [A.lean:9](https://github.com/o/r/blob/def/A.lean#L9)\nx"
