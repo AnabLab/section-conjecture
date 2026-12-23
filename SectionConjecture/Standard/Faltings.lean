@@ -6,8 +6,8 @@ import SectionConjecture.Standard.TateCohomology
 /-!
 # Faltings' theorems on Tate modules over number fields
 
-The main theorem still takes both theorems as hypotheses (`ClassicalInputs.logarithm.semisimple`
-and `ClassicalInputs.logarithm.commutant`). Both proofs use the degree-one case of
+They prove the fields `semisimple` and `commutant` of `ClassicalInputs.logarithm`
+(see `Phase2.classicalInputs`). Both proofs use the degree-one case of
 `OAI.NumberTheory.Transcendence.MumfordTate.Spec.Claim.Theorem.assembled` in
 `OAI/NumberTheory/Transcendence/Proofs/PeriodComparison.lean`, with the statement in
 `MumfordTate/Spec/Claim.lean`.

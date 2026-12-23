@@ -32,7 +32,6 @@ import SectionConjecture.PartI.AbelRigidity
 import SectionConjecture.PartI.IntrinsicDivisor
 import SectionConjecture.PartI.KummerCriterion
 import SectionConjecture.PartI.ForgetCentreReduction
-import SectionConjecture.Standard.MordellWeil
 import SectionConjecture.NumberField.SplitCompletely
 
 /-!

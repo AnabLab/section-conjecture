@@ -471,7 +471,6 @@ import SectionConjecture.Ported.WeilCurves.LinearAlgebra.RelRank
 import SectionConjecture.Standard.CurveModel
 import SectionConjecture.Standard.Jacobian
 import SectionConjecture.Standard.Masser
-import SectionConjecture.Standard.MordellWeil
 import SectionConjecture.Standard.NeronTate
 import SectionConjecture.Standard.NeronTateLimit
 import SectionConjecture.Standard.Projective
