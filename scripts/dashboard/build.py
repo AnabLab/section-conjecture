@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -187,14 +188,23 @@ def collect_ci():
     return {"last": pick(done[0] if done else None), "running": len(running)}
 
 
-def collect_release():
-    with tempfile.TemporaryDirectory() as d:
-        gh("release", "download", "check-main", "--repo", REPO, "--pattern", "sorries.json",
-           "--pattern", "check.tar.gz", "--dir", d)
-        goals = json.load(open(os.path.join(d, "sorries.json")))
-        with tarfile.open(os.path.join(d, "check.tar.gz")) as tar:
-            decls = tar.extractfile("decls.lock").read().decode()
-            sha = tar.extractfile("main.sha").read().decode().strip()
+def collect_release(attempts=4):
+    """The open goals of main that CI publishes. CI replaces the assets one by one, so a
+    download that overlaps with that can miss one: try again a little later."""
+    for attempt in range(attempts):
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                gh("release", "download", "check-main", "--repo", REPO, "--pattern", "sorries.json",
+                   "--pattern", "check.tar.gz", "--dir", d)
+                goals = json.load(open(os.path.join(d, "sorries.json")))
+                with tarfile.open(os.path.join(d, "check.tar.gz")) as tar:
+                    decls = tar.extractfile("decls.lock").read().decode()
+                    sha = tar.extractfile("main.sha").read().decode().strip()
+            break
+        except (OSError, ValueError, tarfile.TarError, subprocess.CalledProcessError):
+            if attempt == attempts - 1:
+                raise
+            time.sleep(15)
     kinds = {}
     for line in decls.splitlines():
         parts = line.split("\t")
@@ -694,7 +704,6 @@ def render(data):
 
     n_open = len(rows)
     n_large = sum("needs-decomposition" in r["labels"] for r in rows)
-    n_std = sum("standard-result" in r["labels"] for r in rows)
     n_claimed, n_available, n_reserved = counts(rows)
 
     # timelines from the task issues (phase 1)
@@ -951,8 +960,6 @@ def render(data):
                          f'<div class="desc">{esc(first_sentence(f["doc"], 260))}</div>{sub}</li>')
         return f'<ul class="fields">{"".join(items)}</ul>'
 
-    std = [r for r in rows if "standard-result" in r["labels"] or
-           (r["g"].get("doc") or "").lstrip().startswith("**Standard result.**")]
     inputs_html = ""
     assumptions = data.get("assumptions") or {}
     hyps = assumptions.get("hypotheses")
@@ -973,13 +980,6 @@ def render(data):
                             f'aria-hidden="true">✓</span>proved</span></h3><p class="sub">No longer assumed: '
                             f'<a href="{where}"><code>{esc(prover["name"])}</code></a> proves every field, and '
                             f'the main theorem uses that proof.</p>{fields_html(sname)}</div>')
-    inputs_html += (
-        f'<div class="inputs"><h3>Standard results stated with <code>sorry</code></h3>'
-        f'<p class="sub">Well-known theorems with no Lean proof yet, labelled standard-result. '
-        f'Phase 1 may assume one if a maintainer agrees.</p><ul class="fields">'
-        + ("".join(f'<li><code>{esc(short_goal(r["g"]["name"]))}</code>'
-                   f'<div class="desc">{esc(first_sentence((r["g"].get("doc") or "").replace("**Standard result.**", ""), 200))}</div></li>' for r in std)
-           or "<li class='muted'>none</li>") + "</ul></div>")
     errata = data.get("errata") or []
     errata_html = "".join(
         f'<li><a href="{GH}/blob/main/manuscript/ERRATA.md#{esc(e["anchor"])}">{esc(e["title"])}</a>'
@@ -1016,10 +1016,8 @@ def render(data):
         css=CSS, js=JS, gh=GH, repo=esc(REPO), generated=esc(data["generated"]),
         generated_h=esc(tlabel(now)), sha=esc(sha[:7]), sha_full=esc(sha),
         health="".join(health), n_open=n_open, delta=delta, phase=phase,
-        breakdown=(" · ".join(x for x in [
-            f"{n_large} large (need splitting)" if n_large else "",
-            f"{n_std} standard result{'s' if n_std != 1 else ''}, which phase 1 may assume if a maintainer agrees"
-            if n_std else ""] if x) or "none large") if n_open else "all phase-1 goals closed",
+        breakdown=(f"{n_large} large (need splitting)" if n_large else "none large") if n_open
+        else "all phase-1 goals closed",
         hero_bar=hero_bar, tiles="".join(tiles), charts="".join(charts), goals=goals_html, phase2=phase2_html,
         n_goals=n_open, areas=areas_html, people=people_html, open_prs=open_rows,
         n_open_prs=len(open_prs), recent=recent, inputs=inputs_html, errata=errata_html,
