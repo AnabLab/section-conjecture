@@ -14,6 +14,7 @@ import SectionConjecture.Phase2.CollarSplit
 import SectionConjecture.Phase2.CollarLevel
 import SectionConjecture.Phase2.NodeParts
 import SectionConjecture.Phase2.ExteriorPoint
+import SectionConjecture.Phase2.InertiaIndex
 
 /-!
 # Phase 2: the p-adic section conjecture
@@ -295,7 +296,20 @@ theorem horizontal_index_dvd_of_line_pullback [CharZero k] (hF : IsCurveFunction
     ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
       ∀ x ∈ IntermediateField.adjoin K₀ {y}, ∃ a : K₀,
         V.valuation x ^ n = V.valuation (a : Ω F) := by
-  sorry
+  have hy : IsIntegral K₀ y := (Algebra.IsIntegral.isIntegral (R := F) y).tower_top
+  have : FiniteDimensional K₀ (IntermediateField.adjoin K₀ {y}) :=
+    IntermediateField.adjoin.finiteDimensional hy
+  refine horizontal_index_of_inertia_pow_fixes hF fun σ hσ x hx ↦ ?_
+  have hres : res k F (σ ^ n) = 1 := by
+    obtain ⟨W, P, hW, τ, hτ, rfl⟩ := hσ
+    rw [map_pow, res_eq_one_of_mem_inertiaSubgroup hW τ hτ, one_pow]
+  let D : IntermediateField K₀ (Ω F) :=
+    ((σ ^ n).toRingHom.eqLocusField (RingHom.id _)).toIntermediateField
+      fun a ↦ apply_eq_of_mem_geometricBase hres a.property
+  have hle : IntermediateField.adjoin K₀ {y} ≤ D :=
+    IntermediateField.adjoin_le_iff.mpr (Set.singleton_subset_iff.mpr
+      (inertia_pow_apply_eq_of_line_index hF ht y n hram σ hσ))
+  exact hle hx
 
 /-- **Collar roots on the line**, *The p-adic section conjecture* (6 October 2026),
 §5, Proposition `prop:arbitrary-roots`, for the line with coordinate `t`. A cover of
