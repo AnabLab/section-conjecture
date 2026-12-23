@@ -65,7 +65,8 @@ private theorem extend_logTuple_eq_of_chart (x : MordellWeil A p) (y : ∀ i, A.
     | add m n hm hn =>
       simp only [map_add, Pi.add_apply, hm, hn, add_mul]
   apply mul_right_cancel₀ hd
-  rw [← hlin, h, hcoord]
+  rw [← hlin, h]
+  exact hcoord (y i)
 
 /-- The simultaneous logarithm test (6.1), `eq:mv`, is independent of the
 origin chart. The same Mordell–Weil tensor witnesses both tests. -/
