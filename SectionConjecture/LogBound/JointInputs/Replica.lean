@@ -5,9 +5,9 @@ import SectionConjecture.LogBound.JointPlan.Retained
 /-!
 # The prepared registers of one successful replica
 
-Section 23.8, Theorem 19.1 (`thm:pair5`) and (21.1).
-Keep the same root cover, ordered addresses and measurements
-for the actual outcome on each retained list.
+Section 23.8, Theorem 19.1 (`thm:pair5`) and (21.1), with
+erratum A-3. Keep the same root cover, ordered addresses and
+measurements for the actual outcome on each retained list.
 -/
 
 namespace SectionConjecture.LogBound.JointInputs
