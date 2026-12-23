@@ -1,5 +1,5 @@
 import SectionConjecture.LogBound.Realization.Receiver
-import SectionConjecture.LogBound.Signed.Mesh
+import SectionConjecture.LogBound.Construction.Programs
 
 /-!
 # Specialization of the signed rows on one list of receivers
@@ -55,15 +55,15 @@ structure Prices (b : Ledger U ok j a n σ) (L : Lists p h d U ok)
   tailC : ∃ i, C.Controlled (b.tails i)
   revP : ∃ i, P.reverse.Controlled (b.tails i)
   revC : ∃ i, C.reverse.Controlled (b.tails i)
-  forward : b.forward.Realized L j u ν a P C
-  reverse : b.reverse.Realized L j u ν a P.reverse C.reverse
+  forward : Programs b.forward L j u ν a P C
+  reverse : Programs b.reverse L j u ν a P.reverse C.reverse
 
 /-- The same event pays for the two integrated inequalities. -/
 theorem Prices.rows {b : Ledger U ok j a n σ} {w : Window n}
     (c : Prices b L u ν w) (hu : L.Chosen j u) : w.Rows a σ := by
   refine b.t.rows c.approxP c.approxC c.first c.second c.third
-    c.tailP c.tailC c.revP c.revC (b.forward.tests hu c.forward ?_)
-    (b.reverse.tests hu c.reverse ?_)
+    c.tailP c.tailC c.revP c.revC (b.forward.tests hu (c.forward.realized hu) ?_)
+    (b.reverse.tests hu (c.reverse.realized hu) ?_)
   · rw [c.finite, c.infinite]
     exact b.paid.mono fun _ h ho q => (h ho q).1
   · change ∀ᶠ i in U, ok i j → ∀ q, b.reverse.cost a c.P.R c.C.R q i ≤ 1
