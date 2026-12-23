@@ -1,4 +1,4 @@
-import SectionConjecture.Curves.Places
+import SectionConjecture.PartI.PointSectionSurj
 import SectionConjecture.PartI.Separate
 import SectionConjecture.Ported.WeilCurves.Hurwitz.Tame
 
@@ -149,26 +149,6 @@ namespace Place
 
 variable (P : Place K F)
 
-theorem ord_one : P.ord 1 = 0 := by
-  have h := P.ord_mul (one_ne_zero (α := F)) one_ne_zero
-  rw [mul_one] at h
-  omega
-
-theorem ord_inv {x : F} (hx : x ≠ 0) : P.ord x⁻¹ = -P.ord x := by
-  have h := P.ord_mul hx (inv_ne_zero hx)
-  rw [mul_inv_cancel₀ hx, ord_one] at h
-  omega
-
-theorem ord_neg (x : F) : P.ord (-x) = P.ord x := by
-  have h1 : P.ord (-1) = 0 := by
-    have h := P.ord_mul (neg_ne_zero.mpr (one_ne_zero (α := F)))
-      (neg_ne_zero.mpr (one_ne_zero (α := F)))
-    rw [neg_mul_neg, mul_one, ord_one] at h
-    omega
-  rcases eq_or_ne x 0 with rfl | hx
-  · rw [neg_zero]
-  rw [neg_eq_neg_one_mul, P.ord_mul (neg_ne_zero.mpr one_ne_zero) hx, h1, zero_add]
-
 theorem exists_ord_one_ne_zero : ∃ z : F, z ≠ 0 ∧ P.ord z = 1 := by
   obtain ⟨z, hz⟩ := P.exists_ord_one
   refine ⟨z, ?_, hz⟩
@@ -177,48 +157,6 @@ theorem exists_ord_one_ne_zero : ∃ z : F, z ≠ 0 ∧ P.ord z = 1 := by
   exact zero_ne_one hz
 
 /-! ### Places as valuation subrings -/
-
-/-- The valuation subring `O_P = {x | x = 0 ∨ ord_P x ≥ 0}` of a place. -/
-def valuationSubring : ValuationSubring F where
-  carrier := {x | x = 0 ∨ 0 ≤ P.ord x}
-  zero_mem' := .inl rfl
-  one_mem' := .inr (by rw [ord_one])
-  add_mem' := by
-    intro x y hx hy
-    by_cases h : x + y = 0
-    · exact .inl h
-    refine .inr ?_
-    rcases hx with rfl | hx
-    · simpa using hy.resolve_left (by simpa using h)
-    rcases hy with rfl | hy
-    · simpa using hx
-    exact (le_min hx hy).trans (P.min_ord_le h)
-  mul_mem' := by
-    intro x y hx hy
-    rcases hx with rfl | hx
-    · exact .inl (zero_mul _)
-    rcases hy with rfl | hy
-    · exact .inl (mul_zero _)
-    by_cases hx0 : x = 0
-    · exact .inl (by rw [hx0, zero_mul])
-    by_cases hy0 : y = 0
-    · exact .inl (by rw [hy0, mul_zero])
-    exact .inr (by rw [P.ord_mul hx0 hy0]; omega)
-  neg_mem' := by
-    intro x hx
-    rcases hx with rfl | hx
-    · exact .inl neg_zero
-    exact .inr (by rw [ord_neg]; exact hx)
-  mem_or_inv_mem' := by
-    intro x
-    rcases eq_or_ne x 0 with rfl | hx
-    · exact .inl (.inl rfl)
-    rcases le_total 0 (P.ord x) with h | h
-    · exact .inl (.inr h)
-    · exact .inr (.inr (by rw [P.ord_inv hx]; omega))
-
-theorem mem_valuationSubring {x : F} : x ∈ P.valuationSubring ↔ x = 0 ∨ 0 ≤ P.ord x :=
-  Iff.rfl
 
 /-- The place of `WeilCurves` attached to a place. -/
 def toWC : WeilCurves.FunctionField.Place K F :=
