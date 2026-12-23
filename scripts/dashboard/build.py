@@ -606,7 +606,6 @@ def render(data):
     attention = {l: [i for i in issues if l in i["labels"]] for l in ATTENTION}
     queue = data.get("queue") or []
     awaiting = [p for p in open_prs if p["status"] == "review"]
-    failing = [p for p in open_prs if p["status"] in ("failing", "conflict")]
 
     def status(kind, label, detail, href=None):
         icon = {"good": "✓", "warning": "!", "serious": "!", "critical": "✕", "neutral": "·"}[kind]
@@ -627,19 +626,28 @@ def render(data):
                              f"{last['sha'][:7]}, {when}{extra}", last["url"]))
     else:
         health.append(status("neutral", "CI on main", "no finished run found", f"{GH}/actions/workflows/ci.yml"))
-    health.append(status("neutral" if queue else "good", f"Merge queue: {len(queue)}",
-                         "pull requests being merged" if queue else "empty", f"{GH}/queue/main"))
-    health.append(status("warning" if awaiting else "good", f"Awaiting review: {len(awaiting)}",
-                         "see REVIEWING.md" if awaiting else "nothing waiting",
-                         f"{GH}/blob/main/REVIEWING.md"))
+    errors = data.get("errors") or {}
+
+    def known(key, label, href, tile):
+        """The tile, or a neutral one if its source could not be read."""
+        return status("neutral", label, "could not be read", href) if key in errors else tile
+
+    health.append(known("queue", "Merge queue", f"{GH}/queue/main", status(
+        "neutral" if queue else "good", f"Merge queue: {len(queue)}",
+        "pull requests being merged" if queue else "empty", f"{GH}/queue/main")))
+    health.append(known("open_prs", "Awaiting review", f"{GH}/pulls", status(
+        "warning" if awaiting else "good", f"Awaiting review: {len(awaiting)}",
+        "see REVIEWING.md" if awaiting else "nothing waiting", f"{GH}/blob/main/REVIEWING.md")))
     math = attention["statement"] + attention["math-issue"]
-    health.append(status("serious" if math else "good", f"Open math reports: {len(math)}",
-                         "false statements or manuscript errors" if math else "none open",
-                         f"{GH}/issues?q=is%3Aissue+is%3Aopen+label%3Astatement%2Cmath-issue"))
+    math_q = f"{GH}/issues?q=is%3Aissue+is%3Aopen+label%3Astatement%2Cmath-issue"
+    health.append(known("issues", "Open math reports", math_q, status(
+        "serious" if math else "good", f"Open math reports: {len(math)}",
+        "false statements or manuscript errors" if math else "none open", math_q)))
     infra = attention["infra"]
-    health.append(status("warning" if infra else "good", f"Infra issues: {len(infra)}",
-                         "build, cache or CI" if infra else "none open",
-                         f"{GH}/issues?q=is%3Aissue+is%3Aopen+label%3Ainfra"))
+    infra_q = f"{GH}/issues?q=is%3Aissue+is%3Aopen+label%3Ainfra"
+    health.append(known("issues", "Infra issues", infra_q, status(
+        "warning" if infra else "good", f"Infra issues: {len(infra)}",
+        "build, cache or CI" if infra else "none open", infra_q)))
 
     # hero
     if open_then is not None:
@@ -813,7 +821,6 @@ def render(data):
 
     head = code.get("head") or {}
     sha = rel.get("sha") or head.get("sha", "")
-    errors = data.get("errors") or {}
     err_html = ("<p class='warn'>Some data could not be read: " +
                 "; ".join(f"{esc(k)} ({esc(v)})" for k, v in errors.items()) + "</p>") if errors else ""
     phase = (f"Phase 1 is complete when no open goals remain: then <code>section_conjecture</code> "
