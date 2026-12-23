@@ -111,7 +111,8 @@ def complex (Q : (rackP m ◇ X) ⇝ (rackP m ◇ X))
     rfl
   hy := by
     rw [MatrixIso.enter_val, MatrixIso.act, Lat.rescale_self,
-      Frequency.scan_at p b (paired W _) (Gain.fits (scaling P m X.toReg W.U)), hb, Lat.rescale_push]
+      Frequency.scan_at p b (paired W _) (Gain.fits (scaling P m X.toReg W.U)), hb,
+      Lat.rescale_push]
     rfl
 
 end
