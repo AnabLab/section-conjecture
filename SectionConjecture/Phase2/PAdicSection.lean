@@ -5,6 +5,7 @@ import SectionConjecture.Standard.Koenigsmann
 import SectionConjecture.Phase2.Coarsening
 import SectionConjecture.Phase2.HorizontalSection
 import SectionConjecture.Phase2.LocalSection
+import SectionConjecture.Phase2.CoverTransfer
 
 /-!
 # Phase 2: the p-adic section conjecture
@@ -45,7 +46,50 @@ theorem eq_of_isPointSection_of_pAdic (p : ℕ) [Fact p.Prime] (k : Type) [Field
 
 open _root_.ValuationSubring
 
-/-- **Large, needs further decomposition.** The completion theorem of openai/math,
+section CoverTransfer
+
+variable (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
+  [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (F : Type) [Field F] [Algebra k F]
+
+local notation "K₀" => IntermediateField.adjoin F (Kbar k F : Set (Ω F))
+
+/-- **First stage** of Theorem `thm:completion`, *The p-adic section conjecture*
+(6 October 2026), §4, Proposition `prop:first-stage` and Lemma `lem:etale-collars`.
+For a branched Galois cover with horizontal indices dividing `ℓ`, the étale collar
+construction gives `ℓ`-th roots of the branch coordinates. Apply §3 patching,
+descent of the resulting étale cover and point transfer into the completion of its
+function field. This needs further decomposition. -/
+theorem exists_unramified_transfer_of_tame_cover
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (E : IntermediateField K₀ (Ω F))
+    [FiniteDimensional K₀ E] [IsGalois K₀ E]
+    (htame : ∀ σ ∈ inertiaSet k F, ∀ x ∈ E, (σ ^ ℓ) x = x)
+    (hbranch : ∃ σ ∈ inertiaSet k F, ∃ x ∈ E, σ x ≠ x) :
+    HasCoverTransfer W E 1 := by
+  sorry
+
+/-- **Second stage** of Theorem `thm:completion`, *The p-adic section conjecture*
+(6 October 2026), §§5–6, Proposition `prop:arbitrary-roots` and `sec:realization`.
+For each branch point take an auxiliary cover giving all required collar roots,
+with horizontal indices dividing `ℓ`. Pull back and take their compositum. The
+upper cover from patching is étale, so the composite still has this inertia
+bound. Transfer the exterior point into the completion of that composite cover.
+This needs further decomposition. -/
+theorem exists_tame_transfer_of_branched_cover
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (E : IntermediateField K₀ (Ω F))
+    [FiniteDimensional K₀ E] [IsGalois K₀ E]
+    (hbranch : ∃ σ ∈ inertiaSet k F, ∃ x ∈ E, (σ ^ ℓ) x ≠ x) :
+    HasCoverTransfer W E ℓ := by
+  sorry
+
+end CoverTransfer
+
+/-- The completion theorem of openai/math,
 *The p-adic section conjecture* (6 October 2026), Theorem `thm:completion`
 (`build/sections/01-introduction.tex`, lines 109–124), in the valuation topology.
 For a rank-one prolongation of the p-adic valuation, every element of the chosen
@@ -60,7 +104,22 @@ theorem dense_unramified_of_pAdic (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
     (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) :
     ∀ x b : Ω F, b ≠ 0 → ∃ y ∈ IntermediateField.fixedField (inertiaKernel k F),
       W.valuation (x - y) < W.valuation b := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨ℓ, hle, hℓ⟩ := Nat.exists_infinite_primes (p + 3)
+  have ho : Odd ℓ := hℓ.odd_of_ne_two (by omega)
+  have hne : ℓ ≠ p := by omega
+  apply dense_unramified_of_cover_transfers W ℓ
+  · intro E _ _ htame
+    by_cases h : ∃ σ ∈ inertiaSet k F, ∃ x ∈ E, σ x ≠ x
+    · exact exists_unramified_transfer_of_tame_cover p k F hF hg W hW hp hr ℓ hℓ ho hne E htame h
+    · refine HasCoverTransfer.of_inertia_powers W E 1 fun σ hσ x hx ↦ ?_
+      rw [pow_one]
+      exact not_not.mp fun he ↦ h ⟨σ, hσ, x, hx, he⟩
+  · intro E _ _
+    by_cases h : ∃ σ ∈ inertiaSet k F, ∃ x ∈ E, (σ ^ ℓ) x ≠ x
+    · exact exists_tame_transfer_of_branched_cover p k F hF hg W hW hp hr ℓ hℓ ho hne E h
+    · exact HasCoverTransfer.of_inertia_powers W E ℓ fun σ hσ x hx ↦
+        not_not.mp fun he ↦ h ⟨σ, hσ, x, hx, he⟩
 
 /-- **Surjectivity in the p-adic section conjecture.** Section 7 of openai/math,
 *The p-adic section conjecture* (6 October 2026), proof of Theorem `thm:section`.
