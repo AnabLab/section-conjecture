@@ -2,6 +2,7 @@ import Mathlib.Analysis.Analytic.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Basic
 import Mathlib.MeasureTheory.Integral.CircleAverage
 import Mathlib.MeasureTheory.Integral.TorusIntegral
+import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.Topology.Semicontinuity.Basic
 /-!
 # The trace of a bounded plurisubharmonic function
@@ -197,12 +198,80 @@ theorem sup_le_latticeMean (hg : 0 < g) (B : Basis g) :
       (⨆ z, v z) ≤ latticeMean B v + M * ε := by
   sorry
 
-/-- **Open.** Theorem 22.3, addendum Proposition 41, Step 3. Under the affine
+open scoped Pointwise in
+private lemma integral_sum_unitCube {n m : ℕ} (hm : 0 < (m : ℝ)) (w : (Fin n → ℝ) → ℝ) :
+    let Q := Set.pi univ (fun _ : Fin n => Ico (0 : ℝ) 1)
+    let a := fun (i : Fin n → Fin m) (j : Fin n) => ((i j).val : ℝ)
+    (∀ i, IntegrableOn (fun t => w (t + a i)) Q) →
+      (∫ t in Q, ∑ i, w (t + a i)) = ∫ t in (m : ℝ) • Q, w t := by
+  intro Q a hi
+  let S := fun i => (· + a i) '' Q
+  -- Each coordinate's floor recovers the unique translate containing the point.
+  have hmem (i : Fin n → Fin m) (x : Fin n → ℝ) :
+      x ∈ S i ↔ ∀ j, 0 ≤ x j ∧ ⌊x j⌋₊ = (i j).val := by
+    constructor
+    · rintro ⟨t, ht, rfl⟩ j
+      obtain ⟨hl, hu⟩ := mem_univ_pi.mp ht j
+      refine ⟨add_nonneg hl (Nat.cast_nonneg _), ?_⟩
+      simp only [Pi.add_apply, a, Nat.floor_add_natCast hl, Nat.floor_eq_zero.mpr hu, zero_add]
+    · intro hx
+      refine ⟨x - a i, mem_univ_pi.mpr fun j => ?_, sub_add_cancel ..⟩
+      change x j - ((i j).val : ℝ) ∈ Ico (0 : ℝ) 1
+      rw [← (hx j).2]
+      exact ⟨Nat.zero_le_self_sub_floor (hx j).1, Nat.self_sub_floor_lt_one _⟩
+  have hd : Pairwise (fun i k => Disjoint (S i) (S k)) := by
+    intro i k hik
+    refine Set.disjoint_left.mpr fun x hx hy => hik ?_
+    exact funext fun j => Fin.ext (((hmem i x).mp hx j).2.symm.trans ((hmem k x).mp hy j).2)
+  have hcover : (m : ℝ) • Q = ⋃ i, S i := by
+    ext x
+    simp only [mem_smul_set_iff_inv_smul_mem₀ hm.ne', Q, mem_univ_pi, Pi.smul_apply,
+      smul_eq_mul, mem_Ico, le_inv_mul_iff₀ hm, inv_mul_lt_iff₀ hm, mul_zero, mul_one,
+      mem_iUnion, hmem]
+    constructor
+    · intro hx
+      exact ⟨fun j => ⟨⌊x j⌋₊, (Nat.floor_lt (hx j).1).mpr (hx j).2⟩, fun j => ⟨(hx j).1, rfl⟩⟩
+    · rintro ⟨i, hi⟩ j
+      refine ⟨(hi j).1, Nat.lt_of_floor_lt ?_⟩
+      rw [(hi j).2]
+      exact (i j).isLt
+  have hQ : MeasurableSet Q := MeasurableSet.pi countable_univ fun _ _ => measurableSet_Ico
+  have hs (i) : MeasurableSet (S i) := (measurableEmbedding_addRight (a i)).measurableSet_image' hQ
+  have hw (i) : IntegrableOn w (S i) :=
+    ((measurePreserving_add_right volume (a i)).integrableOn_image
+      (measurableEmbedding_addRight (a i))).mpr (hi i)
+  rw [integral_finsetSum _ (fun i _ => hi i), hcover, integral_iUnion_fintype hs hd hw]
+  exact Finset.sum_congr rfl fun i _ =>
+    ((measurePreserving_add_right volume (a i)).setIntegral_image_emb
+      (measurableEmbedding_addRight (a i)) w Q).symm
+
+/-- Theorem 22.3, addendum Proposition 41, Step 3. Under the affine
 lifts the unit cube splits into subcubes of volume m⁻²ᵍ with null overlaps. -/
 theorem latticeMean_fibreTrace (B : Basis g) {m : ℕ} (hm : 1 ≤ m)
     (hv : Measurable v) (hb : ∃ M : ℝ, ∀ x, |v x| ≤ M) :
     latticeMean B (fibreTrace B m v) = latticeMean B v := by
-  sorry
+  have hm' : 0 < (m : ℝ) := by exact_mod_cast hm
+  let Q := Set.pi univ (fun _ : Fin (2 * g) => Ico (0 : ℝ) 1)
+  have hQ : Q =ᵐ[volume] Icc (0 : Fin (2 * g) → ℝ) (fun _ => 1) :=
+    Measure.univ_pi_Ico_ae_eq_Icc (μ := fun _ : Fin (2 * g) => (volume : Measure ℝ))
+      (f := 0) (g := fun _ => 1)
+  let w := fun t => v (B ((m : ℝ)⁻¹ • t))
+  let a := fun (i : Fin (2 * g) → Fin m) (j : Fin (2 * g)) => ((i j).val : ℝ)
+  have hi (i) : IntegrableOn (fun t => w (t + a i)) Q := by
+    obtain ⟨M, hM⟩ := hb
+    have hc : Continuous (fun t => B ((m : ℝ)⁻¹ • (t + a i))) := by fun_prop
+    refine IntegrableOn.congr_set_ae ?_ hQ
+    refine Integrable.mono' (integrableOn_const (C := M) measure_Icc_lt_top.ne)
+      (hv.comp hc.measurable).aestronglyMeasurable ?_
+    exact Eventually.of_forall fun t => by simpa [w] using hM (B ((m : ℝ)⁻¹ • (t + a i)))
+  unfold latticeMean
+  rw [setAverage_eq, setAverage_eq]
+  congr 1
+  rw [← setIntegral_congr_set hQ, ← setIntegral_congr_set hQ]
+  simp only [fibreTrace, fibreMean, lift, ← map_add, ← map_smul]
+  rw [integral_const_mul, integral_sum_unitCube hm' w hi]
+  simpa only [w, inv_smul_smul₀ hm'.ne', Module.finrank_pi, Fintype.card_fin, smul_eq_mul]
+    using (Measure.setIntegral_comp_smul_of_pos volume w Q hm').symm
 
 /-- **Open, needs further decomposition.** Theorem 22.3, addendum Proposition 41,
 Step 3. Pull back the corrected line means, remove the affine part of the
