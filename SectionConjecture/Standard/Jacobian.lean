@@ -15,6 +15,7 @@ import OAI.NumberTheory.Transcendence.PeriodRelations.Proper.Curve.Marking
 import OAI.NumberTheory.ShaAV.Statement.AbVar
 import SectionConjecture.Foundations.Jacobian
 import TauCeti.AlgebraicGeometry.WeilDivisor.Basic
+import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 
 /-!
 # The Jacobian of a pointed curve
@@ -22,6 +23,104 @@ import TauCeti.AlgebraicGeometry.WeilDivisor.Basic
 Draft Cor 9.4 (`cor:full`), last sentence, uses the Abel morphism and
 its interpretation on divisor classes.
 -/
+
+namespace SectionConjecture.PicBaseChange
+
+open AlgebraicGeometry CategoryTheory Limits OAI.NumberTheory.Transcendence
+open OAI.NumberTheory.Transcendence.PeriodRelations.ModularPeriods
+open OAI.AlgebraicGeometry.FunctionFieldBSD OAI.AlgebraicGeometry.FunctionFieldBSD.PicCore
+
+section Cart
+
+variable {k K : Type} [Field k] [Field K] {i : Sp K ⟶ Sp k} {Y : SchFT k} {Y' : SchFT K}
+
+/-- The `i`-point of `Y` given by a `K`-point of a base change `Y'` of `Y`. -/
+noncomputable abbrev cartPoint (c : SFT.Cart i Y' Y) (p : star K ⟶ Y') : Over.mk i ⟶ PicCore.over Y :=
+  Over.homMk (p.hom ≫ c.hom) (by
+    change (p.hom ≫ c.hom) ≫ Y.π = i
+    rw [Category.assoc, c.over, reassoc_of% p.over])
+
+/-- For the Abel tests in Lemma 9.3 (`lem:fibre`), the diagonal of `Y`, sliced over the image in `Y` of a
+`K`-point `p` of a base change `Y'`, is the prime divisor of `Y'` at `p`. With `c = .id Y` this is
+`diagonal_slice` in `Standard/Jacobian.lean`. -/
+theorem diagonal_slice_cart (c : SFT.Cart i Y' Y) (p : star K ⟶ Y')
+    (L : (pullback Y.π Y.π).Line) (s : (pullback Y.π Y.π).Raw)
+    (hs : L.Reg s) (hΔ : (pullback.diagonal Y.π).IsHypersurface s)
+    (reg : ∀ z, IsRegularLocalRing (Y'.X.Os z)) [IsIntegral Y'.X]
+    [AlgebraicGeometry.IsNoetherian Y'.X] (a : Y'.X.PrimeDiv)
+    (ha : a.val = p.hom (⊥ : PrimeSpectrum K)) :
+    fiber c (cartPoint c p) (Scheme.pic _ L) =
+      Scheme.WeilDiv.toPic reg (Finsupp.single a 1) := by
+  let j := fiberObj c (cartPoint c p)
+  have h₁ : j ≫ pullback.fst Y.π Y.π = c.hom := fiberObj_fst ..
+  have h₂ : j ≫ pullback.snd Y.π Y.π = Y'.π ≫ p.hom ≫ c.hom := fiberObj_snd ..
+  have sq : IsPullback (p.hom ≫ c.hom) p.hom (pullback.diagonal Y.π) j := by
+    refine .mk' (pullback.hom_ext ?_ ?_) (fun T φ φ' _ e ↦ by
+      simpa [p.over] using e =≫ Y'.π) ?_
+    · simp [h₁]
+    · simp [h₂, reassoc_of% p.over]
+    · intro T b b' e
+      have e₁ : b = b' ≫ c.hom := by simpa [h₁] using e =≫ pullback.fst _ _
+      have e₂ : b = b' ≫ Y'.π ≫ p.hom ≫ c.hom := by
+        simpa [h₂] using e =≫ pullback.snd _ _
+      refine ⟨b' ≫ Y'.π, (Category.assoc _ _ _).trans e₂.symm, c.pb.hom_ext ?_ ?_⟩
+      · simp only [Category.assoc]
+        rw [← e₂]
+        exact e₁
+      · simp [p.over]
+  have cut := hΔ.pull sq
+  have hk : PeriodRelations.CycleClass.pointIdeal a.val = p.hom.ker := by
+    rw [ha, ← show PeriodRelations.CycleClass.basePt K = (⊥ : PrimeSpectrum K) from
+      Subsingleton.elim _ _]
+    exact PeriodRelations.CycleClass.point_ker_sect p
+  have h : (j.lineMap L).CutsPrime (j.rawMap s) a :=
+    LineBundle.CutsPrime.of_span (hs.pull j) fun z ↦ by rw [hk, cut.stalk]
+  exact (Scheme.Hom.picMap_pic j L).trans (Scheme.WeilDiv.toPic_of_cutsPrime reg h).symm
+
+end Cart
+
+section Family
+
+variable {k : Type} [Field k] {Y : SchFT k}
+
+/-- For the Abel tests in Lemma 9.3 (`lem:fibre`), the normalized diagonal-minus-section family. Its slice over
+every base change is the class of the difference of the two points. This generalizes
+`exists_abelFamily` in `Standard/Jacobian.lean` from rational points to all base changes. -/
+theorem exists_abelFamily_cart [Smooth Y.π] [IsSeparated Y.π] [GeometricallyConnected Y.π]
+    (q : star k ⟶ Y) (hd : ∀ z, Y.π.rdim z = 1) :
+    ∃ L : Lines Y (PicCore.over Y), Neutral Y L ∧ Based Y q L ∧
+      ∀ {K : Type} [Field K] {i : Sp K ⟶ Sp k} {Y' : SchFT K} (c : SFT.Cart i Y' Y)
+        (reg : ∀ z, IsRegularLocalRing (Y'.X.Os z)) [IsIntegral Y'.X]
+        [AlgebraicGeometry.IsNoetherian Y'.X] (p q' : star K ⟶ Y'),
+        q'.hom ≫ c.hom = i ≫ q.hom → ∀ a b : Y'.X.PrimeDiv,
+        a.val = p.hom (⊥ : PrimeSpectrum K) → b.val = q'.hom (⊥ : PrimeSpectrum K) →
+        fiber c (cartPoint c p) L =
+          Scheme.WeilDiv.toPic reg (Finsupp.single a 1 - Finsupp.single b 1) := by
+  obtain ⟨L, s, hs, -, hΔ⟩ := Y.π.cut_diagonal hd
+  let F : Lines Y (PicCore.over Y) := Scheme.pic _ L
+  let M := F - specializeLine Y (PicCore.toOver (Y.toBase ≫ q)) F
+  have hslice (p : star k ⟶ Y) : atRat p M = atRat p F - atRat q F := by
+    unfold M
+    rw [map_sub, atRat_specialize, ← Category.assoc,
+      show p ≫ Y.toBase = 𝟙 _ from Subsingleton.elim _ _, Category.id_comp]
+  have hrat (p : star k ⟶ Y) : atRat p (normalize q M) = atRat p M :=
+    fiber_normalize (SFT.Cart.id Y) q (PicCore.toOver p) M
+  refine ⟨normalize q M, neutral_of_conn (y := q) ?_, based_normalize q M, ?_⟩
+  · rw [hrat, hslice, sub_self]
+  · intro K _ i Y' c reg _ _ p q' hq a b ha hb
+    have ht : cartPoint c p ≫ PicCore.toOver (Y.toBase ≫ q) = cartPoint c q' := by
+      apply Over.OverMorphism.ext
+      change (p.hom ≫ c.hom) ≫ (Y.toBase ≫ q).hom = q'.hom ≫ c.hom
+      simp [hq, reassoc_of% p.over]
+    rw [fiber_normalize]
+    unfold M
+    simp only [map_sub, fiber_specialize, ht]
+    rw [diagonal_slice_cart c p L s hs hΔ reg a ha,
+      diagonal_slice_cart c q' L s hs hΔ reg b hb]
+
+end Family
+
+end SectionConjecture.PicBaseChange
 
 namespace SectionConjecture.SmoothProjCurve
 
@@ -167,6 +266,12 @@ private lemma principal_iff_toPic_eq_zero {Y : Scheme.{0}}
       exact (hf z).trans (unitLine _ z).symm
     rw [hD, Scheme.WeilDiv.toPic_divisor reg _ f.ne_zero, Scheme.pic_one]
 
+private lemma cartPoint_id {Y : SchFT K} (p : star K ⟶ Y) :
+    PicBaseChange.cartPoint (SFT.Cart.id Y) p = PicCore.toOver p := by
+  apply Over.OverMorphism.ext
+  change p.hom ≫ 𝟙 _ = p.hom
+  exact Category.comp_id _
+
 private lemma diagonal_slice {Y : SchFT K} (p : star K ⟶ Y)
     (L : (pullback Y.π Y.π).Line) (s : (pullback Y.π Y.π).Raw)
     (hs : L.Reg s) (hΔ : (pullback.diagonal Y.π).IsHypersurface s)
@@ -174,28 +279,9 @@ private lemma diagonal_slice {Y : SchFT K} (p : star K ⟶ Y)
     [AlgebraicGeometry.IsNoetherian Y.X] (a : Y.X.PrimeDiv)
     (ha : a.val = p.hom (⊥ : PrimeSpectrum K)) :
     atRat p (Scheme.pic _ L) = Scheme.WeilDiv.toPic reg (Finsupp.single a 1) := by
-  let i := fiberObj (SFT.Cart.id Y) (PicCore.toOver p)
-  have h₁ : i ≫ pullback.fst Y.π Y.π = 𝟙 _ := fiberObj_fst ..
-  have h₂ : i ≫ pullback.snd Y.π Y.π = Y.π ≫ p.hom := fiberObj_snd ..
-  have sq : IsPullback p.hom p.hom (pullback.diagonal Y.π) i := by
-    refine .mk' (pullback.hom_ext ?_ ?_) (fun T b c e _ ↦ by
-      simpa [p.over] using e =≫ Y.π) ?_
-    · simp [h₁]
-    · simp [h₂, reassoc_of% p.over]
-    · intro T b c e
-      have : b = c := by simpa [h₁] using e =≫ pullback.fst _ _
-      subst b
-      have hc : (c ≫ Y.π) ≫ p.hom = c := by
-        simpa [h₂] using (e =≫ pullback.snd _ _).symm
-      exact ⟨c ≫ Y.π, hc, hc⟩
-  have cut := hΔ.pull sq
-  have hk : PeriodRelations.CycleClass.pointIdeal a.val = p.hom.ker := by
-    rw [ha, ← show PeriodRelations.CycleClass.basePt K = (⊥ : PrimeSpectrum K) from
-      Subsingleton.elim _ _]
-    exact PeriodRelations.CycleClass.point_ker_sect p
-  have h : (i.lineMap L).CutsPrime (i.rawMap s) a :=
-    LineBundle.CutsPrime.of_span (hs.pull i) fun z ↦ by rw [hk, cut.stalk]
-  exact (Scheme.Hom.picMap_pic i L).trans (Scheme.WeilDiv.toPic_of_cutsPrime reg h).symm
+  change fiber (SFT.Cart.id Y) (PicCore.toOver p) (Scheme.pic _ L) = _
+  rw [← cartPoint_id]
+  exact PicBaseChange.diagonal_slice_cart (SFT.Cart.id Y) p L s hs hΔ reg a ha
 
 private lemma exists_abelFamily {Y : SchFT K} [Smooth Y.π] [IsSeparated Y.π]
     [GeometricallyConnected Y.π] [IsIntegral Y.X] [AlgebraicGeometry.IsNoetherian Y.X]
@@ -205,20 +291,14 @@ private lemma exists_abelFamily {Y : SchFT K} [Smooth Y.π] [IsSeparated Y.π]
       ∀ (p : star K ⟶ Y) (a b : Y.X.PrimeDiv),
         a.val = p.hom (⊥ : PrimeSpectrum K) → b.val = q.hom (⊥ : PrimeSpectrum K) →
         atRat p L = Scheme.WeilDiv.toPic reg (Finsupp.single a 1 - Finsupp.single b 1) := by
-  obtain ⟨L, s, hs, -, hΔ⟩ := Y.π.cut_diagonal hd
-  let F : Lines Y (PicCore.over Y) := Scheme.pic _ L
-  let M := F - specializeLine Y (PicCore.toOver (Y.toBase ≫ q)) F
-  have hslice (p : star K ⟶ Y) : atRat p M = atRat p F - atRat q F := by
-    unfold M
-    rw [map_sub, atRat_specialize, ← Category.assoc,
-      show p ≫ Y.toBase = 𝟙 _ from Subsingleton.elim _ _, Category.id_comp]
-  have hrat (p : star K ⟶ Y) : atRat p (normalize q M) = atRat p M :=
-    fiber_normalize (SFT.Cart.id Y) q (PicCore.toOver p) M
-  refine ⟨normalize q M, neutral_of_conn (y := q) ?_, based_normalize q M, ?_⟩
-  · rw [hrat, hslice, sub_self]
-  · intro p a b ha hb
-    rw [hrat, hslice, map_sub, diagonal_slice p L s hs hΔ reg a ha,
-      diagonal_slice q L s hs hΔ reg b hb]
+  obtain ⟨L, hL, hbase, hslice⟩ := PicBaseChange.exists_abelFamily_cart q hd
+  refine ⟨L, hL, hbase, fun p a b ha hb ↦ ?_⟩
+  have hq : q.hom ≫ (SFT.Cart.id Y).hom = 𝟙 (Sp K) ≫ q.hom := by
+    change q.hom ≫ 𝟙 _ = 𝟙 _ ≫ q.hom
+    rw [Category.comp_id, Category.id_comp]
+  change fiber (SFT.Cart.id Y) (PicCore.toOver p) L = _
+  rw [← cartPoint_id]
+  exact hslice (SFT.Cart.id Y) reg p q hq a b ha hb
 
 private noncomputable abbrev rationalCart :
     SFT.Cart (groundPoint K).hom X.asSFT X.asSFT :=
@@ -386,5 +466,71 @@ lemma isProjective_sftBaseChange [IsIntegral X.toOver.left] (q : star E ⟶ X.sf
 noncomputable abbrev sftPointOfSpec (η : SAV.spec K E ⟶ X.toOver) : star E ⟶ X.sftBaseChange E :=
   ⟨pullback.lift (f := X.toSFT.π) (g := Sp.map (algebraMap K E)) η.left (𝟙 _)
       (by rw [Category.id_comp]; exact η.w), pullback.lift_snd _ _ _⟩
+
+/-- The projective, geometrically connected Picard scheme as an abelian variety. -/
+noncomputable abbrev picardAbVar [CharZero E] (D : AGp (Sp E))
+    (hprop : IsProjective D.alg.π) (hconn : GeometricallyConnected D.alg.π) :
+    SAV.AbVar E :=
+  asAbVar D hprop hconn
+
+end SectionConjecture.SmoothProjCurve
+
+namespace SectionConjecture.SmoothProjCurve
+
+open AlgebraicGeometry CategoryTheory
+open OAI.NumberTheory.Transcendence
+open OAI.NumberTheory.Transcendence.PeriodRelations.ModularPeriods
+open OAI.AlgebraicGeometry.FunctionFieldBSD OAI.AlgebraicGeometry.FunctionFieldBSD.PicCore
+
+/-- On a geometric fibre of the Jacobian in Corollary 9.4 (`cor:full`), divisors on
+the geometric function field give line bundles. The kernel consists of principal
+divisors, and every point of the represented Picard scheme has a degree-zero lift.
+The prescribed identification of places can be the one from the valuative criterion. -/
+theorem geometric_divisor_classes {k K L : Type} [Field k] [Field K] [Field L] [Algebra K L]
+    (hL : TauCeti.IsFunctionField K L)
+    {X : SchFT k} {Y : SchFT K} {q : star k ⟶ X} {D : AGp (Sp k)}
+    {P : Lines X (PicCore.over D.alg)} {s : (Sp k).pt K}
+    [Smooth X.π] [IsProper X.π] [GeometricallyConnected X.π]
+    [IsProper D.alg.π] [GeometricallyConnected D.alg.π]
+    (r : RepresentsZero X q D P) (hd : Order.krullDim X.X = 1)
+    (c : SFT.Cart s.hom Y X) [IsIntegral Y.X] [AlgebraicGeometry.IsNoetherian Y.X]
+    (reg : ∀ z, IsRegularLocalRing (Y.X.Os z)) (hd' : Order.krullDim Y.X ≤ 1)
+    (e : TauCeti.Place K L ≃ Y.X.PrimeDiv) (t : L ≃+* Y.X.functionField)
+    (he : ∀ R : TauCeti.Place K L, R.degree = Y.π.residueDegree (e R).val)
+    (ht : ∀ (R : TauCeti.Place K L) (f : L), f ≠ 0 → R.ord f = Y.X.ord (t f) (e R).val) :
+    ∃ φ : TauCeti.Divisor K L →+ Y.X.Pic,
+      (∀ R, φ (Finsupp.single R 1) = Scheme.WeilDiv.toPic reg (Finsupp.single (e R) 1)) ∧
+      (∀ E, φ E = 0 → ∃ f : Lˣ, TauCeti.Divisor.principal hL f = E) ∧
+      ∀ a, ∃ E, TauCeti.Divisor.degree E = 0 ∧ φ E = r.onPt c a := by
+  have : IsProper Y.π := MorphismProperty.of_isPullback (P := @IsProper) c.pb inferInstance
+  let d : TauCeti.Divisor K L ≃+ Y.X.WeilDiv := Finsupp.domCongr e
+  have ds (R : TauCeti.Place K L) (n : ℤ) :
+      d (Finsupp.single R n) = Finsupp.single (e R) n := by
+    exact Finsupp.equivMapDomain_single e R n
+  have hdeg (E : TauCeti.Divisor K L) :
+      TauCeti.Divisor.degree E = Scheme.WeilDiv.degree Y.π (d E) := by
+    induction E using Finsupp.induction_linear with
+    | zero => simp
+    | add E E' h h' => rw [map_add, h, h', map_add, map_add]
+    | single R n =>
+      rw [ds, TauCeti.Divisor.degree_single, Scheme.WeilDiv.degree_single,
+        pointDegree_eq_residueDegree, he]
+  refine ⟨(Scheme.WeilDiv.toPic reg).comp d.toAddMonoidHom,
+    fun R ↦ congrArg (Scheme.WeilDiv.toPic reg) (ds R 1), ?_, ?_⟩
+  · intro E hE
+    obtain ⟨f, hf⟩ := (principal_iff_toPic_eq_zero reg (d E)).mp hE
+    let u : Lˣ := Units.map (t.symm : Y.X.functionField →* L) f
+    refine ⟨u, Finsupp.ext fun R ↦ ?_⟩
+    have hu : t (u : L) = (f : Y.X.functionField) := t.apply_symm_apply _
+    calc
+      _ = R.ord (u : L) := TauCeti.Divisor.coeff_principal hL u R
+      _ = (d E) (e R) := by rw [ht R u u.ne_zero, hu, hf]
+      _ = E R := by simp [d, Finsupp.domCongr_apply]
+  · intro a
+    obtain ⟨E, hE⟩ := Scheme.WeilDiv.toPic_surjective reg (r.onPt c a)
+    obtain ⟨E, rfl⟩ := d.surjective E
+    refine ⟨E, ?_, hE⟩
+    rw [hdeg, ← Scheme.WeilDiv.degree_toPic _ hd' reg, hE]
+    exact (r.range_iff_degree hd c _).mp ⟨a, rfl⟩
 
 end SectionConjecture.SmoothProjCurve
