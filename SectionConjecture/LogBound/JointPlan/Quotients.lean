@@ -49,7 +49,49 @@ dimension bound and the n independent projected columns.
 Include the zero quotient. -/
 theorem QuotientTest.minor {t : ℤ} (z : QuotientTest p F G f t) :
     Nonempty (Minor p F G f t) := by
-  sorry
+  classical
+  -- The selected columns of `Q f C` lie in the image of `Q f`.
+  let v : Fin z.n → Fin z.l → K := fun k i => (z.Q * f * z.C) i (z.col k)
+  have hv (c : Fin z.n → K) :
+      (fun i => (∑ k, c k • v k) (z.row i)) = (z.Q * f * z.C).submatrix z.row z.col *ᵥ c := by
+    ext i
+    simp [v, mulVec, dotProduct, Finset.sum_apply, mul_comm]
+  have hind : LinearIndependent K v := by
+    rw [Fintype.linearIndependent_iff]
+    intro c hc
+    refine congrFun (eq_zero_of_mulVec_eq_zero z.nonzero ?_)
+    rw [← hv c, hc]
+    rfl
+  have hle : Submodule.span K (Set.range v) ≤ LinearMap.range (mulVecLin (z.Q * f)) := by
+    rw [Submodule.span_le]
+    rintro _ ⟨k, rfl⟩
+    refine ⟨z.C *ᵥ Pi.single (z.col k) 1, ?_⟩
+    ext i
+    rw [mulVecLin_apply, mulVec_mulVec, mulVec_single]
+    simp [v]
+  -- They span it, so the selected rows detect every vector of the image.
+  have heq := Submodule.eq_of_le_of_finrank_le hle
+    (by rw [finrank_span_eq_card hind, Fintype.card_fin]; exact z.rank)
+  have hS : z.Q.submatrix z.row id * f * z.C.submatrix id z.col =
+      (z.Q * f * z.C).submatrix z.row z.col := by
+    ext i k
+    simp [mul_apply]
+  refine ⟨⟨z.n, z.C.submatrix id z.col, z.Q.submatrix z.row id, z.columns.submatrix _ _,
+    z.rows.submatrix _ _, fun y hy => ?_, fun x hx => ?_, by rw [hS]; exact z.nonzero,
+    by rw [hS]; exact z.inverse⟩⟩
+  · ext i
+    simpa [mulVec, dotProduct] using congrFun (z.kills y hy) (z.row i)
+  · apply z.detects
+    have hm : z.Q *ᵥ (f *ᵥ x) ∈ Submodule.span K (Set.range v) := by
+      rw [heq]
+      exact ⟨x, by simp [mulVec_mulVec]⟩
+    obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun K).1 hm
+    have h0 : (z.Q * f * z.C).submatrix z.row z.col *ᵥ c = 0 := by
+      rw [← hv c, hc]
+      ext i
+      simpa [mulVec, dotProduct] using congrFun hx i
+    rw [← hc, eq_zero_of_mulVec_eq_zero z.nonzero h0]
+    simp
 
 /-- The ordinary test for each of the two filtrations.
 The choice of a minor can vary with the level. -/

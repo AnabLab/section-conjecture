@@ -186,15 +186,14 @@ subquotient. Recentering contracts, tensorizes, is isometric and equivariant
 on the common caps $[0,T]$, takes cold to $Q$, costs $O(1)$ for the indicated
 upper-digit step on a fixed number of wires and does not increase energy.
 
-**Source / unmatched.** [`PeriodBounds/RegistryProofs` 12–20](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Transcendence/PeriodBounds/RegistryProofs.lean#L12-L20) gives a
-recentering result. [`PeriodBounds/GeometricFamilies/VariationProofs` 23–36](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Transcendence/PeriodBounds/GeometricFamilies/VariationProofs.lean#L23-L36)
-supplies Griffiths variation data. See also
-[`ZP/Transport/PolarizedVariation` 26–61](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/AlgebraicGeometry/ZilberPink/Transport/PolarizedVariation.lean#L26-L61) and
-[`ZP/Transport/PeriodCalibration/Conclusion` 82–93](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/AlgebraicGeometry/ZilberPink/Transport/PeriodCalibration/Conclusion.lean#L82-L93). In particular
-`VariationBase.Generates` there asks for generation of the full matrix
-algebra by loops. Spanning translates of vectors and covectors as in M3
-do not alone imply that stronger condition. Check its actual use before
-applying this route to a block.
+**Field estimate proved.** [Inputs](../SectionConjecture/LogBound/Variation/Inputs.lean)
+and [Estimate](../SectionConjecture/LogBound/Variation/Estimate.lean) prove
+the pinned `Vec.GridInputs` and `Vec.FieldEstimate`. The proof works for
+the pure variation itself and needs no generation of the full matrix
+algebra by monodromy. [Band](../SectionConjecture/LogBound/Variation/Band.lean)
+gives the equivariant restriction to a common band and the energy bound
+after recentering with common caps. We still need the grid of A5, the
+pure blocks, the caps and the comparison of the actual endpoint readings.
 
 ### A7 · Holes and leakage
 
@@ -213,10 +212,14 @@ $C\epsilon'_kkr/(\lambda D)+Ck\lambda D$ as $B\to\infty$ at fixed $k,n$.
 The choice of $\lambda D$ and the separate auxiliary errors belong to
 Appendix A of the manuscript.
 
-**Conditional.** [`PeriodBounds/HodgeBounds/HoleCost/FieldBoundsProof` 86–109](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Transcendence/PeriodBounds/HodgeBounds/HoleCost/FieldBoundsProof.lean#L86-L109)
-proves `HoleUpper` and `Jacket` from prerequisites. See also
-[`PeriodBounds/HodgeBounds/ShearCalibration/DoubleLeakageProofs` 17–40](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Transcendence/PeriodBounds/HodgeBounds/ShearCalibration/DoubleLeakageProofs.lean#L17-L40).
-The normalization by degree and the order of limits must agree.
+**Two-hole estimate proved on the grid.** [Cost](../SectionConjecture/LogBound/RetainedTests/Cost.lean)
+uses the pinned `SurfaceMetric.H6Bound.holds`. [Holes](../SectionConjecture/LogBound/Variation/Holes.lean)
+normalizes by the covering degree. It gives one vanishing bound for
+all admissible centres and fields at each scale once the area and
+separation bounds are fixed. [Dyadic](../SectionConjecture/LogBound/Variation/Dyadic.lean)
+keeps the selected amplitude along every eligible sequence in A-1.
+It remains to realize these fields on the moving leaves and prove
+the leakage and boundary estimates for their actual readings.
 
 ### A8 · A one-variable radius argument
 
