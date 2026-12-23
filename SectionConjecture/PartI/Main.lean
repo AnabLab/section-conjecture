@@ -5,6 +5,7 @@ import SectionConjecture.Inputs.Classical
 import SectionConjecture.LogBound.Statement
 import SectionConjecture.NumberField.OddDecomposition
 import SectionConjecture.PartI.Avoid
+import SectionConjecture.PartI.LogTest
 import SectionConjecture.PartI.PointKummer
 import SectionConjecture.PartI.PointSection
 import SectionConjecture.PartI.Restriction
@@ -406,20 +407,20 @@ end LocalCurve
 
 /-- The local marks of draft Cor 9.4 (`cor:full`), before the abelian test of §6
 (`sec:solv`). For each local comparison with continuous Galois map and surjective
-restriction to constants, a rational place induces the pullback of `s`. -/
-def GaloisSection.HasLocalMarks (s : GaloisSection K F) : Prop :=
+restriction to constants, a rational place induces the pullback of `f`. -/
+def HasLocalMarks (f : GK K F → Pi1 K F) : Prop :=
   ∀ (V : ValuationSubring (Kbar K F))
     (M : LocalCurve (decompositionSubgroup K V) (pi1Res K F).ker),
     Continuous M.γ → Function.Surjective (pi1Res M.k M.L) →
       ∃ (R : Place M.k M.L) (v : GaloisSection M.k M.L),
         R.IsRational ∧ IsPointSection M.k M.L R v ∧
-          ∀ g, M.ι (v.toHom g) = s.toHom (M.γ g)
+          ∀ g, M.ι (v.toHom g) = f (M.γ g)
 
 /-- **Local section theorem in draft Cor 9.4** (`cor:full`). Lift the restriction of
 `s` through the comparison on fundamental groups and apply `OpenAIInputs.pAdicSection`.
 The input applies at every finite place, including those above 2. -/
 theorem GaloisSection.hasLocalMarks [NumberField K] (oai : OpenAIInputs)
-    (s : GaloisSection K F) : s.HasLocalMarks := by
+    (s : GaloisSection K F) : HasLocalMarks s.toHom := by
   intro V M hγ hsurj
   have hlift (g : GK M.k M.L) : ∃ z : Pi1 M.k M.L,
       pi1Res M.k M.L z = g ∧ M.ι z = s.toHom (M.γ g) := by
@@ -453,16 +454,65 @@ theorem GaloisSection.hasLocalMarks [NumberField K] (oai : OpenAIInputs)
   obtain ⟨R, ⟨hR, hv⟩, -⟩ := (oai.pAdicSection M.p M.k M.L M.curve M.genus_ge).1 v
   exact ⟨R, v, hR, hv, hι⟩
 
-/-- **The local marks are diagonal at the abelian level.** Draft Cor 9.4 (`cor:full`), first
-paragraph: "Use Proposition 9.1 … Thus the family of local marks equals `x ∈ X(K)`". The local
-section theorem (`OpenAIInputs.pAdicSection`, with `S₀ = {2}`) gives at each odd place `v` a
-local point `x_v` inducing the restriction of `s`. Prop 9.1 (`prop:pairtest`), applied to the
-projections of `s`, through Criterion 6.1 (`crit:sc`) under (L) and `T_ℓ Sha = 0`
-(eq. `eq:twosha`), shows that `x_v = x` for a rational point `x`. We keep only the consequence
-for the geometric abelianization, which is the first test of §6 (`sec:solv`) for `x`: at each
-odd place the geometrically abelian section of `s` is that of `x`. That is, `s` and a point
-section `t` of `x` agree on the decomposition group modulo the closed derived subgroup of
-`Δ_X`, after a geometric conjugation. This needs further decomposition. -/
+/-- The simultaneous logarithm test of §6 (`eq:mv`) on each geometrically abelian
+cover pointed by `f`. The equivalence `e` allows a change of algebraic closure
+between the Galois groups used for Kummer theory and for the curve. -/
+def PassesPointedLogTests [NumberField K] (f : GK K F → Pi1 K F) : Prop :=
+  ∀ (U : OpenSubgroup (Pi1 K F)),
+    (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure ≤
+      U.toSubgroup →
+    ∀ (hU : ∀ g, f g ∈ U) (e : SAV.GK K ≃* GK K F), Continuous e →
+      PartI.PassesLogTest (e.symm.toMonoidHom.comp ((pi1Res K F).comp U.toSubgroup.subtype))
+        (fun g => (⟨f (e g), hU (e g)⟩ : U))
+
+/-- Draft Prop 9.1 (`prop:pairtest`) for a full section. Restrict its codomain to the
+pointed subgroup, pull back the Kummer cocycles and take simultaneous logarithms. -/
+theorem GaloisSection.passesPointedLogTests [NumberField K] (s : GaloisSection K F) :
+    PassesPointedLogTests s.toHom := by
+  intro U _ hU e he
+  let u : SAV.GK K →* U :=
+    (s.toHom.toMonoidHom.comp e.toMonoidHom).codRestrict U.toSubgroup (fun g => hU (e g))
+  have hu : Continuous u := (s.toHom.continuous.comp he).subtype_mk (fun g => hU (e g))
+  refine PartI.PassesCoverTest.log (PartI.passesCoverTest_of_section _ u hu ?_)
+  intro g
+  change e.symm (pi1Res K F (s.toHom (e g))) = g
+  rw [s.pi1Res_apply, e.symm_apply_apply]
+
+/-- **Geometric application of Criterion 6.1** (`crit:sc`, §6 `sec:solv`) in draft
+Prop 9.1 (`prop:pairtest`) and Cor 9.4 (`cor:full`). The representative `f` gives a
+section modulo the closed geometric commutator. Apply `hmarks` to the actual base
+changes to obtain the first test. The pointed subgroups of the pro-`p` abelian tower
+contain both the commutator closure and the image of `f`, so the local point sections
+fix the distinguished sheets and give compatible lifts of the marks.
+
+Pull back the division towers along `b_n : C_n → J_n` to get cocycles on these
+subgroups. At every finite place, including those over 2, the lifted point gives the
+local Kummer representative. At infinity `h1` and `hreal` make the local restriction
+a homomorphism, so odd-primary cocycles are coboundaries and we can take the zero
+point. Taking all logarithms above a split testing prime in bounded coordinates,
+`htests` gives `eq:mv`. Criterion 6.1 under (L) and abelian Zilber–Pink gives the
+diagonal point. Changing paths gives local conjugacy modulo the closed geometric
+commutator at each odd place. This needs further decomposition. -/
+theorem exists_diagonal_of_pointedLogTests [NumberField K] (hZP : Inputs.RelativeAbelianZP)
+    (ci : ClassicalInputs) (hL : LogBound) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (h1 : f 1 = 1)
+    (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (hreal : ∀ g, g ^ 2 = 1 → f g ^ 2 = 1)
+    (hmarks : HasLocalMarks f) (htests : PassesPointedLogTests f) :
+    ∃ P : Place K F, P.IsRational ∧ ∃ t : GaloisSection K F, IsPointSection K F P t ∧
+      ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
+        ∃ a ∈ (pi1Res K F).ker, ∀ g ∈ decompositionSubgroup K V,
+          a * t.toHom g * a⁻¹ * (f g)⁻¹ ∈
+            (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
+  sorry
+
+/-- **The local marks are diagonal at the abelian level.** Draft Cor 9.4 (`cor:full`),
+first paragraph. The local section theorem gives the marks and the full section supplies
+the simultaneous logarithm tests of Prop 9.1 (`prop:pairtest`). Criterion 6.1 (`crit:sc`)
+then gives a rational point whose section agrees with `s` at each odd place up to
+geometric conjugation and passage to the geometric abelianization. -/
 theorem exists_isRational_conj_mul_inv_mem_closure_commutator [NumberField K]
     (oai : OpenAIInputs) (ci : ClassicalInputs) (hL : LogBound) (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (s : GaloisSection K F) :
@@ -471,7 +521,14 @@ theorem exists_isRational_conj_mul_inv_mem_closure_commutator [NumberField K]
         ∃ a ∈ (pi1Res K F).ker, ∀ g ∈ decompositionSubgroup K V,
           a * t.toHom g * a⁻¹ * (s.toHom g)⁻¹ ∈
             (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
-  sorry
+  refine exists_diagonal_of_pointedLogTests oai.relativeAbelianZP ci hL hF hg s.toHom
+    s.toHom.continuous (map_one s.toHom) s.pi1Res_apply ?_ ?_ (s.hasLocalMarks oai)
+    s.passesPointedLogTests
+  · intro g h
+    rw [map_mul, mul_inv_cancel]
+    exact one_mem _
+  · intro g hg
+    rw [← map_pow, hg, map_one]
 
 /-- **Abelian local conjugacy to a rational point is local conjugacy.** Draft Cor 9.4
 (`cor:full`), first paragraph: the local section theorem (`OpenAIInputs.pAdicSection`) at one
