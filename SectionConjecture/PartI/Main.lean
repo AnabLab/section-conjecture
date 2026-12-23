@@ -1,7 +1,9 @@
 import SectionConjecture.Inputs.OpenAI
 import SectionConjecture.Inputs.Classical
 import SectionConjecture.LogBound.Statement
+import SectionConjecture.PartI.PointKummer
 import SectionConjecture.PartI.PointSection
+import SectionConjecture.Standard.MordellWeil
 
 /-!
 # Part I: from the logarithm bound (L) to the section conjecture (draft §§2–9)
@@ -26,13 +28,29 @@ theorem exists_pointSection_of_isRational (K : Type) [Field K] [NumberField K] (
 
 /-- **Injectivity of the point map.** A Galois section is a point section for at most one
 rational place. Draft Cor 9.4 (`cor:full`), last sentence: "Injectivity follows by Abel
-embedding and Kummer theory on the finitely generated Mordell–Weil group." The Jacobian
-comes from `ClassicalInputs.jacobians`; Mordell–Weil is in openai/math. -/
+embedding and Kummer theory on the finitely generated Mordell–Weil group." Kummer theory
+makes the class of `P - Q` divisible by every `N` in `Pic⁰(F/K)`
+(`exists_sub_nsmul_mem_principals_of_isPointSection`), which is finitely generated
+(`Divisor.fg_pic0`), so `P - Q` is principal. In positive genus this forces `P = Q`
+(`Place.eq_of_ord_eq_single_sub_single`). -/
 theorem pointSection_injective (ci : ClassicalInputs) (K : Type) [Field K] [NumberField K]
     (F : Type) [Field F] [Algebra K F] (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (s : GaloisSection K F) (P Q : Place K F) (hP : P.IsRational) (hQ : Q.IsRational)
     (hsP : IsPointSection K F P s) (hsQ : IsPointSection K F Q s) : P = Q := by
-  sorry
+  classical
+  have hP' : P.degree = 1 := hP
+  have hQ' : Q.degree = 1 := hQ
+  have hD : (Finsupp.single P 1 - Finsupp.single Q 1 : Divisor K F).deg = 0 := by
+    rw [← Divisor.degHom_apply, map_sub, Divisor.degHom_apply, Divisor.degHom_apply,
+      Divisor.deg_single, Divisor.deg_single, hP', hQ', sub_self]
+  -- Kummer theory and Mordell–Weil: `P - Q` is principal.
+  obtain ⟨u, -, hu⟩ := Divisor.mem_principals_of_forall_exists_sub_nsmul_mem hF
+    (Divisor.fg_pic0 K F hF) hD fun N hN =>
+      exists_sub_nsmul_mem_principals_of_isPointSection hF s hP hQ hsP hsQ N hN
+  -- A function with divisor `P - Q` forces `P = Q` in positive genus.
+  refine Place.eq_of_ord_eq_single_sub_single hF (by omega) hQ (u := u) fun R => ?_
+  rw [← hu, Finsupp.sub_apply, Finsupp.single_apply, Finsupp.single_apply]
+  simp only [eq_comm]
 
 section Surjectivity
 

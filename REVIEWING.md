@@ -58,12 +58,12 @@ Grade each rubric `green`, `red` or `na` (not applicable).
 | `reuse` | Results already in Mathlib, openai/math or another dependency are used, not re-proved or assumed. Nothing duplicates a lemma that is already in the project. |
 | `proofs` | The proofs are reasonable and robust: no `maxHeartbeats` above `400000`, no needlessly slow or fragile tactic scripts. A goal the pull request claims to prove has no `sorry` left. |
 | `style` | Mathlib naming conventions, docstrings on public declarations, sensible file placement. New files are imported from `SectionConjecture.lean` in sorted order. |
-| `scope` | One goal, or several related ones (for example all goals of one file). The body says what was done and contains `closes #N` for each finished goal. There are no unrelated changes. |
+| `scope` | One goal, or several related ones (for example all goals of one file). The body says what was done. There are no unrelated changes. A missing `closes #N` is never a reason to request changes: goals close by themselves once `main` proves them. |
 
 ## Verdicts
 
 - **`approve`**: every rubric is `green` or `na`. Your approval is your judgment that the rubrics hold, so don't rubber-stamp.
-- **`request_changes`**: some rubric is `red`, and the author can fix it. List each finding concretely: file and line, what is wrong, what would fix it.
+- **`request_changes`**: some rubric is `red`, and the author can fix it. List each finding concretely: file and line, what is wrong, what would fix it. Don't request changes for the title or the description alone; mention it in your approval.
 - **`block`**: the pull request cannot be fixed in place. For example, the goal it works on is false as stated. Say why, and open an issue titled `[statement] ...` or `[math-issue] ...`.
 
 ## The marker line

@@ -46,17 +46,14 @@ theorem nonzero (u : ι → D.S) (hu : ∀ i, D.S.val (u i) ≠ 0) :
       (𝓝 (completion k p (D.S.val (u i)))) := (continuous_apply (u i)).continuousAt
   exact h.eventually (isOpen_ne.mem_nhds he)
 
-/-- One system of equations and one principal open work on the local
-point and the approximating graph for all large n, even after imposing
-further prescribed open conditions. -/
-theorem equations [CharZero k] (hw : D.Admissible w) :
-    ∃ E : Relations.System k ι (2 * P.a), E.At (D.S.val ∘ w) ∧
-      ∀ (b : c.Prepared o.I.u) (W : Set (D.S → ℂ_[p])),
-        W ∈ 𝓝 (completion k p ∘ D.S.val) →
-        ∀ᶠ n in atTop, ∃ C : D.Centre b n,
-          (b.model.graph n).val ∘ C.eval ∈ W ∧ E.At (C.eval ∘ w) := by
-  obtain ⟨E, hE⟩ := Relations.exists_system (D.S.val ∘ w) hw s.J.small
-  refine ⟨E, hE, ?_⟩
+/-- Preserve a prescribed nonsingular system under sufficiently close
+approximation. In particular, its field of definition may have been
+chosen before fixing the multiple of the local point. -/
+theorem preserve {h : ℕ} {E : Relations.System k ι h} (hE : E.At (D.S.val ∘ w)) :
+    ∀ (b : c.Prepared o.I.u) (W : Set (D.S → ℂ_[p])),
+      W ∈ 𝓝 (completion k p ∘ D.S.val) →
+      ∀ᶠ n in atTop, ∃ C : D.Centre b n,
+        (b.model.graph n).val ∘ C.eval ∈ W ∧ E.At (C.eval ∘ w) := by
   intro b W hW
   let u (i : ↥(E.freeᶜ)) := aeval w (pderiv i.val (E.poly i))
   have hu (i) : D.S.val (u i) ≠ 0 := by
@@ -70,6 +67,18 @@ theorem equations [CharZero k] (hw : D.Admissible w) :
   rw [Function.comp_def, ← comp_aeval_apply]
   intro hz
   exact hne i (congrArg (b.model.graph n).val hz |>.trans (map_zero _))
+
+/-- One system of equations and one principal open work on the local
+point and the approximating graph for all large n, even after imposing
+further prescribed open conditions. -/
+theorem equations [CharZero k] (hw : D.Admissible w) :
+    ∃ E : Relations.System k ι (2 * P.a), E.At (D.S.val ∘ w) ∧
+      ∀ (b : c.Prepared o.I.u) (W : Set (D.S → ℂ_[p])),
+        W ∈ 𝓝 (completion k p ∘ D.S.val) →
+        ∀ᶠ n in atTop, ∃ C : D.Centre b n,
+          (b.model.graph n).val ∘ C.eval ∈ W ∧ E.At (C.eval ∘ w) := by
+  obtain ⟨E, hE⟩ := Relations.exists_system (D.S.val ∘ w) hw s.J.small
+  exact ⟨E, hE, D.preserve w hE⟩
 
 /-- A finite affine embedding list together with the shifted coordinates
 of the horizontal and vertical logarithms. -/
