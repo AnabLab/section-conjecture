@@ -202,6 +202,13 @@ import SectionConjecture.LogBound.Markings.Torus
 import SectionConjecture.LogBound.Markings.Towers
 import SectionConjecture.LogBound.Markings.Transport
 import SectionConjecture.LogBound.Packets
+import SectionConjecture.LogBound.PhaseTests.Averages
+import SectionConjecture.LogBound.PhaseTests.Control
+import SectionConjecture.LogBound.PhaseTests.Expression
+import SectionConjecture.LogBound.PhaseTests.Recovery
+import SectionConjecture.LogBound.PhaseTests.Replica
+import SectionConjecture.LogBound.PhaseTests.Rotation
+import SectionConjecture.LogBound.PhaseTests.Translation
 import SectionConjecture.LogBound.Projection.BaseChange
 import SectionConjecture.LogBound.Projection.Dimension
 import SectionConjecture.LogBound.Projection.FieldModel
