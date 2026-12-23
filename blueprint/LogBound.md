@@ -550,15 +550,24 @@ bounded periodic $v$ for which $v+\epsilon Q$ is plurisubharmonic.
   centres. The denominator remains $m^{2g}$. Only the radial contribution
   carries the factor $1+T$, giving the term $(K-\log m)_+/m^2$ in (22.4).
 
-Two analytic lemmas remain open in Lean.
+**Concavity.** `concave_correctedDeficit` proves Step 4 first for continuous
+potentials. Recentre the quadratic correction at $a$ and average the
+subharmonic line restrictions over the product of unit circles. The
+global disc inequality and Fubini give subharmonicity of the average
+without a uniform choice of local radii. After substituting $e^{-z}$,
+translation of all angles by $-\operatorname{Im}z$ shows that the average
+depends only on $\operatorname{Re}z$. Thus `Subharmonic.convex_real`
+applies, and negating the corrected mean gives concavity.
 
-* `concave_correctedDeficit` uses the submean inequality on complex lines.
-  Recentre the quadratic correction at $a$, which changes it by an affine
-  function. Average a line restriction over rotations and compare the
-  resulting radial function on each annulus with the harmonic function
-  affine in log radius that has the same two boundary values. This gives
-  the convexity used above. Averaging over all directions absorbs the
-  rotation by a common phase.
+For bounded upper semicontinuous $v$ use the Lipschitz approximations
+$v_n(x)=\sup_y(v(y)-(n+1)\lVert x-y\rVert)$. A maximizer exists by
+compactness of a sufficiently large closed ball. Translating that
+maximizer by the same displacement as $x$ transfers the local submean
+inequality with the same curvature error. The approximations converge
+pointwise to $v$ and have the same uniform bound. Keep $\sup v$ fixed
+and apply dominated convergence to the angular averages.
+
+One analytic lemma remains open in Lean.
 * `chart_estimate` uses the inverse function theorem to choose $c$ and
   bound the chart derivative by $J$ near zero. Then
   $v(x+\kappa(w))+\epsilon J^2 Q(w)$ is plurisubharmonic there. For
