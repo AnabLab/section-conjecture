@@ -18,6 +18,7 @@ import SectionConjecture.PartI.GeometricBaseChange
 import SectionConjecture.PartI.CurveRestriction
 import SectionConjecture.PartI.GeometricRestriction
 import SectionConjecture.PartI.InertiaLift
+import SectionConjecture.PartI.FreeCover
 import SectionConjecture.PartI.LocalConstants
 import SectionConjecture.PartI.Restriction
 import SectionConjecture.PartI.UnramifiedRadicals
@@ -1020,6 +1021,29 @@ theorem exists_curve_constant_extension [CharZero K] (E : IntermediateField F (�
           (algebraMap k (Ω L)).fieldRange ⊔ E.toSubfield.map e := by
   sorry
 
+/-- **Geometric descent for an everywhere free Galois cover**, in the local
+comparison in Corollary 9.4 (`cor:full`). Extend the constants of the curve
+field `E/K` to an algebraically closed field `C`. Suppose that a finite Galois
+cover of the resulting curve has trivial stabilizers at all closed points.
+Its function field is generated over `C` by elements algebraic over `E`.
+
+Normalize the smooth proper model in the extension. The free action gives
+a finite étale cover. Descend it to the algebraic closure of `K` by the Stacks
+Project, Tag 0A49, and take function fields. This needs further decomposition. -/
+theorem geometric_cover_le_of_free_action {K E C T : Type}
+    [Field K] [CharZero K] [Field E] [Algebra K E] [Field C] [CharZero C]
+    [IsAlgClosed C] [Field T] [IsAlgClosed T] [Algebra C T] [Algebra E T]
+    (hE : IsCurveFunctionField K E) (i : K →+* C)
+    (hi : (algebraMap C T).comp i = (algebraMap E T).comp (algebraMap K E))
+    (B : IntermediateField C T)
+    (hb : B = IntermediateField.adjoin C (Set.range (algebraMap E T)))
+    (hB : IsCurveFunctionField C B)
+    (N : IntermediateField B T) [FiniteDimensional B N] [IsGalois B N]
+    (hfree : ∀ V : ValuationSubring N, V ≠ ⊤ → (∀ c : C, algebraMap C N c ∈ V) →
+      ∀ g : Gal(N/B), g • V = V → g = 1) :
+    N.toSubfield ≤ (algebraicClosure E T).toSubfield ⊔ (algebraMap C T).fieldRange := by
+  sorry
+
 /-- **Descent of finite unramified covers after extending geometric constants**,
 the geometric input to the pointed-cover comparison in Corollary 9.4 (`cor:full`).
 Let `E` be the function field of the pointed cover and `L` its extension of constants.
@@ -1040,7 +1064,41 @@ theorem finite_unramified_cover_le_geometric_compositum [CharZero K]
     (M : IntermediateField L (Ω L)) (hfin : FiniteDimensional L M) (hgal : IsGalois L M)
     (hfix : ∀ g ∈ inertiaSet k L, ∀ x ∈ M, g x = x) :
     M.toSubfield ≤ e.fieldRange ⊔ (Kbar k L).toSubfield := by
-  sorry
+  let C := Kbar k L
+  have : IsAlgClosed C := IsAlgClosure.isAlgClosed k
+  have : CharZero C := charZero_of_injective_algebraMap (algebraMap k C).injective
+  let : Algebra E (Ω L) := (e.comp (algebraMap E (Ω F))).toAlgebra
+  have him : (algebraMap E (Ω L)).fieldRange = E.toSubfield.map e := by
+    ext x
+    constructor
+    · rintro ⟨y, rfl⟩
+      exact ⟨y, y.property, rfl⟩
+    · rintro ⟨y, hy, rfl⟩
+      exact ⟨⟨y, hy⟩, rfl⟩
+  let B := IntermediateField.adjoin C (Set.range (algebraMap E (Ω L)))
+  have : Module.IsTorsionFree B (Ω L) := by
+    exact Module.isTorsionFree_iff_algebraMap_injective.mpr B.val.injective
+  have hb : B.toSubfield = (algebraMap L (Ω L)).fieldRange ⊔ C.toSubfield :=
+    geometric_adjoin_eq (k := k) (E := E) (by rw [him, hbase])
+  have : IsAlgClosure B (Ω L) := isAlgClosure_geometric_compositum B hb
+  let N := IntermediateField.adjoin B (M : Set (Ω L))
+  obtain ⟨hN, hgalN⟩ := finite_galois_of_geometric_compositum B hb M
+  have hfree := eq_one_of_valuation_stabilizer_of_closure (C := C) N
+    (geometric_stabilizer_fixes_compositum hL B hb M hfix)
+  let j := (algebraMap k C).comp i
+  have hj : (algebraMap C (Ω L)).comp j =
+      (algebraMap E (Ω L)).comp (algebraMap K E) := by
+    ext x
+    change algebraMap C (Ω L) (algebraMap k C (i x)) =
+      e (algebraMap F (Ω F) (algebraMap K F x))
+    rw [← IsScalarTower.algebraMap_apply k C, ← IsScalarTower.algebraMap_apply K F]
+    exact DFunLike.congr_fun hi x
+  have hd := geometric_cover_le_of_free_action hE j hj B rfl
+    (isCurve_geometric_compositum hL B hb) N hfree
+  refine le_trans (show M.toSubfield ≤ N.toSubfield from IntermediateField.subset_adjoin B _)
+    (hd.trans (sup_le_sup (algebraicClosure_le_fieldRange (E := E) e rfl) ?_))
+  rintro _ ⟨x, rfl⟩
+  exact x.property
 
 /-- **Invariance of geometric covers under extension of constants**, for the pointed cover
 in draft Corollary 9.4 (`cor:full`). An automorphism over the new function field acting
