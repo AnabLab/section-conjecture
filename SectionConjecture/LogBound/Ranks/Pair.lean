@@ -35,7 +35,11 @@ structure Pair (m : α → ℝ) where
 in numerator form) to the two-step flag, divide by 2t, and let
 t tend to infinity in (15.1) (`eq:combine`). -/
 theorem Pair.length (s : Pair m) : Length m := by
-  sorry
+  refine ⟨s.mono, fun X Y => le_of_tendsto ((s.limit X).add (s.limit Y)) ?_⟩
+  filter_upwards [eventually_gt_atTop 0] with t ht
+  refine (s.combine X Y t ht).trans ?_
+  rw [rate, div_le_iff₀' (by positivity), add_comm (m (X ⊓ Y))]
+  exact (s.geometric X Y t ht).lower
 
 variable {A : ℕ → Type} [∀ k, AddCommGroup (A k)] {l : Filter ℕ}
   {h d : ℕ} {a : Readings h d (Restrictions A)}
