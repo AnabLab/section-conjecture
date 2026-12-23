@@ -32,7 +32,14 @@ the finitely many eventual conditions and use choice there. Off the
 successful set the tuple can be arbitrary. -/
 theorem Units.choose (u : Units h d U ok) (i : ℕ) (hi : ∀ᶠ b in U, ok b i) :
     ∃ z : ∀ b ν, u.tuples b ν, ∀ᶠ b in U, ok b i ∧ ∀ ν, u.valid i b ν (z b ν) := by
-  sorry
+  classical
+  let z : ∀ b ν, u.tuples b ν := fun b ν =>
+    if hv : ∃ t, u.valid i b ν t then hv.choose else Classical.choice (u.inhabited b ν)
+  refine ⟨z, ?_⟩
+  filter_upwards [hi, eventually_all.mpr (u.possible i)] with b hb hpossible
+  refine ⟨hb, fun ν => ?_⟩
+  have hv := hpossible ν hb
+  simpa only [z, dite_eq_left hv] using hv.choose_spec
 
 /-- Estimates at one dyadic replica, including all prescribed
 arithmetic comparisons and the geometric approximations. The phase
