@@ -1,3 +1,4 @@
+import SectionConjecture.Foundations.ValuativeLift
 import OAI.NumberTheory.ShaAV.Pow.Points
 import OAI.NumberTheory.ShaAV.Selmer.Finite
 import OAI.NumberTheory.ShaAV.Statement.Points
@@ -51,21 +52,8 @@ open AlgebraicGeometry CategoryTheory
 -- The same valuative lift also gives surjectivity in `generic_bijective` below.
 private theorem exists_valuativeLift {X : Over (Spec (.of K))} [IsProper X.hom]
     (W : ValuationSubring F) [Algebra K W] [IsScalarTower K W F] (x : SAV.spec K F ⟶ X) :
-    ∃ l : SAV.spec K W ⟶ X, SAV.specMap (IsScalarTower.toAlgHom K W F) ≫ l = x := by
-  have hp : ValuativeCriterion X.hom := by
-    have h : IsProper X.hom := inferInstance
-    rw [IsProper.eq_valuativeCriterion] at h
-    exact h.1.1.1
-  let sq : ValuativeCommSq X.hom :=
-    { R := W
-      K := F
-      i₁ := x.left
-      i₂ := (SAV.spec K W).hom
-      commSq := ⟨x.w.trans (SAV.specMap (IsScalarTower.toAlgHom K W F)).w.symm⟩ }
-  obtain ⟨l, hl, hb⟩ := (hp.existence sq).exists_lift
-  refine ⟨Over.homMk l hb, ?_⟩
-  ext1
-  exact hl
+    ∃ l : SAV.spec K W ⟶ X, SAV.specMap (IsScalarTower.toAlgHom K W F) ≫ l = x :=
+  SectionConjecture.exists_valuativeLift W x
 
 local instance (P : Place K F) : Algebra K P.valuationSubring :=
   ((algebraMap K F).codRestrict P.valuationSubring.toSubring
