@@ -24,6 +24,9 @@ import SectionConjecture.PartI.LocalConstants
 import SectionConjecture.PartI.Restriction
 import SectionConjecture.PartI.UnramifiedRadicals
 import SectionConjecture.PartI.RadicalDivisor
+import SectionConjecture.PartI.GenericAbel
+import SectionConjecture.PartI.AbelRigidity
+import SectionConjecture.PartI.IntrinsicDivisor
 import SectionConjecture.Standard.MordellWeil
 import SectionConjecture.NumberField.SplitCompletely
 
@@ -2401,6 +2404,34 @@ theorem fixingSubgroup_geometric_cover {K F : Type}
   rw [IntermediateField.fixingSubgroup_sup, hE, hconst, Subgroup.comap_inf]
   exact inf_comm _ _
 
+open AlgebraicGeometry CategoryTheory in
+/-- **Torsion divisor classes on the division cover**, for the Abel maps in §6
+(`sec:solv`) and Lemma 9.3 (`lem:fibre`). Use the Albanese map over the function
+field pointed at the generic point and translate by the value at a geometric base
+point. On the curve over the algebraic closure of the constants, write
+`div(c) = n D`. The character associated to the class of `D` vanishes on the
+stabilizer of a division point of this Abel value.
+
+Apply Milne, *Jacobian Varieties*, Proposition 9.1 and Lemma 9.2 over the
+algebraic closure of the constants. The character is represented by adjoining
+an `n`th root of `c`. The pullback of multiplication by `n` along the Abel map
+trivializes this character. This needs further decomposition. -/
+theorem fixes_radical_of_abel_division [NumberField K]
+    (E : IntermediateField F (Ω F)) [FiniteDimensional F E] [IsScalarTower K E (Ω F)]
+    (hE : IsCurveFunctionField K E) (hg : 2 ≤ genus K E)
+    (X : SmoothProjCurve K) (η : SAV.spec K E ⟶ X.toOver) (hflat : Flat η.left)
+    (hmono : Mono η.left) (jd : JacobianData K X) (q : SAV.spec K (Kbar K F) ⟶ X.toOver)
+    {n : ℕ} (hn : 0 < n) (b : (ofTC jd.J).Point (Ω F))
+    (hb : n • b = genericAbelDifference X (ofTC jd.J) (jd.genericAbel η)
+      (IsScalarTower.toAlgHom K E (Ω F)) η q) :
+    let B := IntermediateField.adjoin (Kbar K F) (E : Set (Ω F))
+    ∀ (c : Bˣ) (D : Divisor.degZero (Kbar K F) B),
+      (∀ P : Place (Kbar K F) B, P.ord (c : B) = (n : ℤ) * D.val P) →
+      ∀ z : Ω F, z ^ n = algebraMap B (Ω F) (c : B) →
+      ∀ σ ∈ (E ⊔ IntermediateField.adjoin F (Kbar K F : Set (Ω F))).fixingSubgroup,
+        (ofTC jd.J).map (σ.toAlgHom.restrictScalars K) b = b → σ z = z := by
+  sorry
+
 /-- **Pullback of a divisible principal divisor by the division cover**, for the
 Abel maps in §6 (`sec:solv`) and Lemma 9.3 (`lem:fibre`). Let `M` be the geometric
 function field of the cover. Choose an Abel map with a geometric base point and
@@ -2411,7 +2442,7 @@ If the divisor of `c` on the geometric curve is divisible by `n`, then `c` becom
 valuation condition says that at each place the value of `c` is the `n`th power of
 a value attained in `M`. Apply the Jacobian pullback to the torsion divisor class
 `div(c) / n`. See Milne, *Jacobian Varieties*, Proposition 9.1 and Lemma 9.2.
-This needs further decomposition. -/
+The remaining comparison is `fixes_radical_of_abel_division`. -/
 theorem exists_abel_division_of_divisible_divisor [NumberField K] (hJ : JacobiansExist)
     (hF : IsCurveFunctionField K F) (E : IntermediateField F (Ω F)) [FiniteDimensional F E]
     (hE : IsCurveFunctionField K E) (hg : 2 ≤ genus K E) :
@@ -2425,7 +2456,36 @@ theorem exists_abel_division_of_divisible_divisor [NumberField K] (hJ : Jacobian
             ∃ y ∈ M, W.valuation c = W.valuation y ^ n) →
           ∃ z : Ω F, z ^ n = c ∧ ∀ σ ∈ M.fixingSubgroup,
             J.map (σ.toAlgHom.restrictScalars K) b = b → σ z = z := by
-  sorry
+  let : IsScalarTower K E (Ω F) := IsScalarTower.of_algebraMap_eq fun t ↦ by
+    rw [IsScalarTower.algebraMap_apply K F (Ω F), IsScalarTower.algebraMap_apply K F E]
+    rfl
+  obtain ⟨X, η, hflat, hmono⟩ := hE.exists_smoothProjCurve
+  obtain ⟨jd⟩ := hJ K X
+  obtain ⟨q⟩ := X.exists_kbar_point (F := F) η
+  let J := ofTC jd.J
+  let i := IsScalarTower.toAlgHom K E (Ω F)
+  let a := genericAbelDifference X J (jd.genericAbel η) i η q
+  intro M
+  refine ⟨J, a, map_genericAbelDifference_of_fixingSubgroup E X J _ η q
+    (jd.abelValue_sub_constant hF (jd.genericAbel η) i), ?_⟩
+  intro n hn
+  obtain ⟨b, hb⟩ := SAV.PowAPI.surj J (Ω F) hn a
+  refine ⟨b, hb, ?_⟩
+  intro c hc hc₀ hv
+  let B := IntermediateField.adjoin (Kbar K F) (E : Set (Ω F))
+  have hB := isCurve_geometric_cover_adjoin E hE
+  have hcB : c ∈ B := by
+    change c ∈ B.toSubfield
+    rw [geometric_cover_adjoin_toSubfield_eq E]
+    exact hc
+  let u : Bˣ := Units.mk0 ⟨c, hcB⟩ fun h ↦ hc₀ (congrArg Subtype.val h)
+  obtain ⟨D, hD⟩ := exists_geometric_divisor_of_ambient_value hF E hn hB u hv
+  obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq c hn
+  refine ⟨z, hz, fixes_radical_of_abel_division E hE hg X η hflat hmono jd q hn b hb
+    u D ?_ z hz⟩
+  intro P
+  have hp := DFunLike.congr_fun hD P
+  rwa [Divisor.principalOfCurve_apply, Finsupp.smul_apply, nsmul_eq_mul] at hp
 
 /-- **Geometric Abel test for unramified radicals**, for draft Lemma 9.3
 (`lem:fibre`) and the Abel maps in §6 (`sec:solv`). Choose a geometric base point
