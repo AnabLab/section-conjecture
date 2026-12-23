@@ -59,7 +59,7 @@ theorem defect_eq_of_chart [NumberField K] (A : SAV.AbVar K) (C D : OriginChart 
     (u : ∀ σ : K →+* ℂ_[p], C.Logarithm (EmbCp p σ))
     (v : ∀ σ : K →+* ℂ_[p], D.Logarithm (EmbCp p σ)) :
     defect p A C u = defect p A D v := by
-  letI : ∀ σ : K →+* ℂ_[p], NormedField (EmbCp p σ) :=
+  let : ∀ σ : K →+* ℂ_[p], NormedField (EmbCp p σ) :=
     fun _ => inferInstanceAs (NormedField ℂ_[p])
   unfold defect defectLogSpace
   rw [OriginChart.finrank_logSpace_eq u v p]
