@@ -10,6 +10,8 @@ import SectionConjecture.Phase2.HorizontalSection
 import SectionConjecture.Phase2.LocalSection
 import SectionConjecture.Phase2.CoverTransfer
 import SectionConjecture.Phase2.CollarTransfer
+import SectionConjecture.Phase2.CollarSplit
+import SectionConjecture.Phase2.ExteriorPoint
 
 /-!
 # Phase 2: the p-adic section conjecture
@@ -196,16 +198,35 @@ theorem exists_auxiliary_cover_with_collar_root
       HasCollarRoot p W B t m N := by
   sorry
 
+/-- **Gluing along split collars**, *The p-adic section conjecture* (6 October
+2026), §3, `lem:local-normal-form`, `prop:patching` and §6. Take disjoint
+branch disks avoiding the valued point, with the local ramification
+profiles of the given cover. On a closed collar the split algebra
+identifies the pullback with trivial sheets. Restrict to its interior,
+glue in trivial covers of the inner regions and descend the resulting
+finite étale cover. Use the exterior comparison at the chosen point.
+This needs further decomposition. -/
+theorem exists_patch_of_split_collars
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (E : IntermediateField K₀ (Ω F))
+    [FiniteDimensional K₀ E] [IsGalois K₀ E] :
+    ∃ (ι : Type) (_ : Finite ι) (t : ι → K₀) (N s : ι → ℕ) (e : ∀ i, Fin (s i) → ℕ),
+      (∀ i, (t i : Ω F) ∉ Kbar k F) ∧ (∀ i j, 0 < e i j) ∧
+        ∀ D : IntermediateField K₀ (Ω F), FiniteDimensional K₀ D →
+          (∀ i, SplitsOnCollar p W D (t i) (N i) (e i)) → HasExteriorPoint W E D := by
+  sorry
+
 /-- **Exterior patching with collar roots**, *The p-adic section conjecture*
 (6 October 2026), §3, `lem:local-normal-form`, `prop:patching`,
 `lem:point-transfer` and §6, `sec:realization`. Choose one local
-parameter per branch point, the lcm of the indices there and a depth
+parameter per branch point, the product of the indices there and a depth
 inside disjoint disks avoiding the specified point. The uniform limits
 in `HasCollarRoot` give analytic roots on the inverse images of the
 collars. Restrict to the open annuli in those disks to patch the
 exterior pullback to trivial covers. Descend the resulting finite
 étale cover and evaluate the exterior map above the chosen valued
-point. This needs further decomposition. -/
+point. -/
 theorem exists_exterior_patching_data
     (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -215,7 +236,18 @@ theorem exists_exterior_patching_data
       (∀ i, (t i : Ω F) ∉ Kbar k F) ∧ (∀ i, 0 < m i) ∧
         ∀ D : IntermediateField K₀ (Ω F), FiniteDimensional K₀ D →
           (∀ i, HasCollarRoot p W D (t i) (m i) (N i)) → HasPatchedEvaluation W E D := by
-  sorry
+  obtain ⟨ι, _, t, N, s, e, ht, he, h⟩ :=
+    exists_patch_of_split_collars p k F hF W hW hp hr E
+  let m (i : ι) := ∏ j, e i j
+  have hm (i : ι) : 0 < m i := Finset.prod_pos fun j _ ↦ he i j
+  refine ⟨ι, inferInstance, t, m, N, ht, hm, fun D hD hrts ↦ ?_⟩
+  apply HasExteriorPoint.toPatchedEvaluation
+  refine h D hD fun i ↦ ?_
+  have hti : t i ≠ 0 := by
+    intro hz
+    exact ht i (by rw [hz]; exact zero_mem _)
+  exact (hrts i).exists_split hti (hm i) (e i) (he i)
+    fun j ↦ Finset.dvd_prod_of_mem _ (Finset.mem_univ j)
 
 /-- **Second stage** of Theorem `thm:completion`, *The p-adic section conjecture*
 (6 October 2026), §§5–6, Proposition `prop:arbitrary-roots` and `sec:realization`.
