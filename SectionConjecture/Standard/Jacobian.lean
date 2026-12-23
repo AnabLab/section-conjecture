@@ -344,3 +344,47 @@ theorem exists_jacobian [CharZero K] [IsIntegral X.toOver.left] [IsLocallyNoethe
   exact hslice (X.sftPoint p) a b ha hb
 
 end SectionConjecture.SmoothProjCurve
+
+namespace SectionConjecture.SmoothProjCurve
+
+open AlgebraicGeometry CategoryTheory Limits OAI.NumberTheory.Transcendence
+open OAI.NumberTheory.Transcendence.PeriodRelations.ModularPeriods
+open OAI.AlgebraicGeometry.FunctionFieldBSD OAI.AlgebraicGeometry.FunctionFieldBSD.PicCore
+
+variable {K : Type} [Field K] (X : SmoothProjCurve K) (E : Type) [Field E] [Algebra K E]
+
+/-- `X` as a scheme of finite type over `K`. -/
+noncomputable abbrev toSFT : SchFT K := X.asSFT
+
+instance geometricallyConnected_toSFT : GeometricallyConnected X.toSFT.π := X.connected
+
+/-- The base change `X_E`; its underlying `Over` is defeq to `X.baseChange E`. -/
+noncomputable abbrev sftBaseChange : SchFT E := X.toSFT.baseChange (Sp.map (algebraMap K E))
+
+instance smooth_sftBaseChange : Smooth (X.sftBaseChange E).π :=
+  MorphismProperty.of_isPullback (P := @Smooth) (X.toSFT.cart _).pb inferInstance
+
+instance isProper_sftBaseChange : IsProper (X.sftBaseChange E).π :=
+  MorphismProperty.of_isPullback (P := @IsProper) (X.toSFT.cart _).pb inferInstance
+
+instance geometricallyConnected_sftBaseChange : GeometricallyConnected (X.sftBaseChange E).π :=
+  MorphismProperty.of_isPullback (P := @GeometricallyConnected) (X.toSFT.cart _).pb inferInstance
+
+lemma rdim_sftBaseChange [IsIntegral X.toOver.left] (z : (X.sftBaseChange E).X) :
+    (X.sftBaseChange E).π.rdim z = 1 :=
+  (Scheme.Hom.rdim_baseChange (X.toSFT.cart _).pb z).trans (X.rdim_eq_one _)
+
+lemma isProjective_sftBaseChange [IsIntegral X.toOver.left] (q : star E ⟶ X.sftBaseChange E) :
+    IsProjective (X.sftBaseChange E).π := by
+  have : ConnectedSpace ((X.sftBaseChange E).π.fiber (IsLocalRing.closedPoint E)) :=
+    GeometricallyConnected.geometrically_connectedSpace _ _ _ (.of_hasPullback _ _)
+  have : SmoothOfRelativeDimension 1 (X.sftBaseChange E).π :=
+    Scheme.Hom.smoothOfRelativeDimension_iff_rdim.mpr ⟨inferInstance, X.rdim_sftBaseChange E⟩
+  exact PeriodRelations.Proper.Curve.projective _ q.hom q.over
+
+/-- The `E`-point of `X_E` given by `η : Spec E → X` over `K` (e.g. the generic point). -/
+noncomputable abbrev sftPointOfSpec (η : SAV.spec K E ⟶ X.toOver) : star E ⟶ X.sftBaseChange E :=
+  ⟨pullback.lift (f := X.toSFT.π) (g := Sp.map (algebraMap K E)) η.left (𝟙 _)
+      (by rw [Category.id_comp]; exact η.w), pullback.lift_snd _ _ _⟩
+
+end SectionConjecture.SmoothProjCurve

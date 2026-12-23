@@ -33,8 +33,8 @@ curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
 source ~/.elan/env
 lake exe cache get          # fetches the dependencies and Mathlib's oleans
 scripts/patch-oai-deps.sh   # patches openai/math's dependencies (safe to rerun)
-scripts/cache-get.sh        # compiled files of openai/math and the other dependencies
-lake build                  # builds this project only
+scripts/cache-get.sh        # compiled files of the dependencies and of this project's main
+lake build                  # builds what is left of this project
 ```
 
 **Never build openai/math or Mathlib from source.** It takes hours and a lot of memory. Suppose `lake build` starts compiling files under `.lake/packages/` (lines such as `✔ [1234/9000] Built Mathlib...` or `OAI...`). Then stop it, rerun the three cache commands, and check that you have not edited `lakefile.lean` or `lake-manifest.json`. If it still happens, open an issue titled `[infra] ...` and stop.
@@ -49,6 +49,7 @@ Repeat these steps until no task is available, no pull request awaits your revie
 
 ```bash
 git checkout main && git pull --ff-only   # in a fork: git pull --ff-only upstream main
+scripts/cache-get.sh                      # what others changed, already compiled
 lake build
 ```
 
