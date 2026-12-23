@@ -22,6 +22,9 @@ import SectionConjecture.PartI.InertiaLift
 import SectionConjecture.PartI.FreeEtale
 import SectionConjecture.PartI.LocalConstants
 import SectionConjecture.PartI.Restriction
+import SectionConjecture.PartI.SplitAvoidance
+import SectionConjecture.PartI.JointLogs
+import SectionConjecture.PartI.LocalTower
 import SectionConjecture.PartI.UnramifiedRadicals
 import SectionConjecture.PartI.RadicalDivisor
 import SectionConjecture.PartI.GenericAbel
@@ -3184,6 +3187,101 @@ theorem exists_pointedCover_tateComparison [NumberField K] (ci : ClassicalInputs
   have hvg : ρ p g v = v := hv g hg
   rw [← hρ p, hvg]
 
+namespace PartI
+
+/-- An integral Tate cocycle for a test in draft Lemma 8.1 (`lem:avoid`). -/
+structure TateTest (J : SAV.AbVar K) where
+  /-- A torsion prime at which the test is nonzero. -/
+  q : Nat.Primes
+  /-- The cocycle on the absolute Galois group. -/
+  z : GK K K → TateModule q.val (J.Point (Kbar K K))
+  /-- The cocycle is continuous in the inverse limit topology. -/
+  cont : Continuous z
+  /-- The cocycle identity for the natural action on the Tate module. -/
+  cocycle : ∀ g h, z (g * h) =
+    z g + TateModule.mapLinearMap (J.map g.toAlgHom) (z h)
+  /-- The cocycle is not an integral coboundary. -/
+  nonzero : ¬ ∃ t, ∀ g, z g = TateModule.mapLinearMap (J.map g.toAlgHom) t - t
+
+/-- The cocycle is an integral coboundary on the decomposition group of a local zero. -/
+def TateTest.LocalZero {J : SAV.AbVar K} (C : TateTest J)
+    (V : ValuationSubring (Kbar K K)) : Prop :=
+  ∃ t : TateModule C.q.val (J.Point (Kbar K K)), ∀ g ∈ decompositionSubgroup K V,
+    C.z g = TateModule.mapLinearMap (J.map g.toAlgHom) t - t
+
+end PartI
+
+/-- Realize the integral Kummer tests of draft Lemma 8.1 (`lem:avoid`) in a common
+system of rational Tate coordinates. The integral lattice is compact, and every
+local integral coboundary supplies a local witness in that lattice. -/
+theorem exists_tateTest_coordinates [NumberField K] (ci : ClassicalInputs) (J : SAV.AbVar K) :
+    ∃ T : PartI.AdicSystem (GK K K),
+      (∀ V : ValuationSubring (Kbar K K), Odd (ringChar (IsLocalRing.ResidueField V)) →
+        ∀ (q : Nat.Primes) (v : PartI.AdicSpace q (T.dim q)),
+          (∀ g ∈ decompositionSubgroup K V, T.ρ q g v = v) → v = 0) ∧
+      ∀ C : PartI.TateTest J, ∃ B : T.KummerTest, ∀ V,
+        C.LocalZero V → B.LocalZero (decompositionSubgroup K V) := by
+  classical
+  choose dim ρ e hρc hρ hic hii using fun p ↦ exists_tateCoordinates (F := K) J p
+  let G' : OpenSubgroup (GK K K) := ⊤
+  let T : PartI.AdicSystem (GK K K) :=
+    { dim := dim
+      ρ := ρ
+      cont := hρc
+      scalar := fun q ↦ by
+        obtain ⟨g, c, hc, h⟩ := exists_tateScalar_onOpen ci J G' q _ _ _ (hρ q)
+        exact ⟨g.val, c, hc, h⟩ }
+  refine ⟨T, ?_, ?_⟩
+  · intro V hV q v hv
+    apply (e q).injective
+    rw [map_zero]
+    apply rationalTate_fixed_zero J G' V hV q
+    intro g hg
+    have hg' : ρ q g.val v = v := hv g.val hg
+    rw [← hρ q, hg']
+  · intro C
+    let q := C.q
+    let M := TateModule q.val (J.Point (Kbar K K))
+    let i : M →ₗ[ℤ_[q.val]] PartI.AdicSpace q (dim q) :=
+      ((e q).symm.toLinearMap.restrictScalars ℤ_[q.val]).comp
+        (TensorProduct.mk ℤ_[q.val] ℚ_[q.val] M 1)
+    have hact (g : GK K K) (x : M) :
+        ρ q g (i x) = i (TateModule.mapLinearMap (J.map g.toAlgHom) x) := by
+      apply (e q).injective
+      rw [hρ q]
+      change LogBound.FixedField.linear J (Kbar K K) q.val (J.map g.toAlgHom)
+          ((e q) ((e q).symm (1 ⊗ₜ[ℤ_[q.val]] x))) =
+        (e q) ((e q).symm (1 ⊗ₜ[ℤ_[q.val]] (TateModule.mapLinearMap (J.map g.toAlgHom) x)))
+      rw [LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
+      exact LinearMap.baseChange_tmul _ _ _
+    have : IsAlgClosed (Kbar K K) := IsAlgClosure.isAlgClosed K
+    obtain ⟨r, hr⟩ := AV.tate_card J (Kbar K K) q.val
+    have (n : ℕ) : Finite (TateModuleLevel q.val (J.Point (Kbar K K)) n) :=
+      Nat.finite_of_card_ne_zero (by rw [hr n]; exact pow_ne_zero _ (pow_ne_zero _ q.property.ne_zero))
+    let B : T.KummerTest :=
+      { q := q
+        z := i ∘ C.z
+        S := Set.range i
+        compact := isCompact_range (hic q)
+        cont := (hic q).comp C.cont
+        cocycle := by
+          intro g h
+          change i (C.z (g * h)) = i (C.z g) + ρ q g (i (C.z h))
+          rw [C.cocycle, map_add, hact]
+        nonzero := by
+          rintro ⟨_, ⟨a, rfl⟩, h⟩
+          apply C.nonzero
+          refine ⟨a, fun g ↦ ?_⟩
+          apply hii q
+          change i (C.z g) = i (TateModule.mapLinearMap (J.map g.toAlgHom) a - a)
+          rw [map_sub, ← hact]
+          exact h g }
+    refine ⟨B, fun V hV ↦ ?_⟩
+    obtain ⟨a, ha⟩ := hV
+    refine ⟨i a, ⟨a, rfl⟩, fun g hg ↦ ?_⟩
+    change i (C.z g) = ρ q g (i a) - i a
+    rw [ha g hg, map_sub, hact]
+
 end TateComparison
 
 /-! ### Specialization of the finite-place Kummer tests -/
@@ -3596,6 +3694,130 @@ theorem HasMarkedPlaces.nonempty_markedPlace [NumberField K] (hF : IsCurveFuncti
     change β (β.symm (g (β (u x)))) = _
     rw [β.apply_symm_apply]
 
+/-- At a finite place the specialization of a point fixed by a pointed cover depends only on
+the local section. Specializing a common division point gives the same local Galois differences
+for both marks, so the difference of the specializations is divisible by every positive integer.
+This is the finite-quotient argument of draft §8, Lemma `lem:avoid`. -/
+theorem MarkedPlace.specialization_unique {K F : Type} [Field K] [NumberField K]
+    [Field F] [Algebra K F] {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
+    {f : GK K F → Pi1 K F} (U : OpenSubgroup (Pi1 K F)) (hU : ∀ g, f g ∈ U)
+    (J : SAV.AbVar K) (a : J.Point (Ω F))
+    (hfix : ∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ U →
+      J.map (σ.toAlgHom.restrictScalars K) a = a)
+    (w : HeightOneSpectrum (𝓞 K)) (Z Z' : MarkedPlace φ f (SAV.Place.finite w))
+    (y y' : J.Point (SAV.Place.finite w).Completion)
+    (hy : PointKummer.reduce J Z.r a = J.toGeom (SAV.Place.finite w).Completion y)
+    (hy' : PointKummer.reduce J Z'.r a = J.toGeom (SAV.Place.finite w).Completion y') :
+    y = y' := by
+  let v := SAV.Place.finite w
+  apply sub_eq_zero.mp
+  apply AV.Local.eq_zero_of_forall_nsmul_local (G := J)
+  intro N hN
+  obtain ⟨b, hb⟩ := SAV.PowAPI.surj J (Ω F) hN a
+  change N • b = a at hb
+  have hI : ∀ σ ∈ inertiaKernel K F, J.map (σ.toAlgHom.restrictScalars K) b = b := by
+    refine PointKummer.fixed_division_of_fixed_inertiaKernel J hN b ?_
+    intro τ hτ
+    rw [hb]
+    apply hfix
+    rw [(QuotientGroup.eq_one_iff _).mpr hτ]
+    exact U.one_mem
+  obtain ⟨c, hc⟩ := exists_divisionCocycle J U.toSubgroup a N hN b hb hfix hI
+  let d (g : SAV.GK v.Completion) : J.Point (AlgebraicClosure K) :=
+    J.map φ.symm.toAlgHom (c ⟨f (φ.autCongr ((v.lift K).res g)), hU _⟩)
+  have hd (g : SAV.GK v.Completion) (σ : Gal(Ω F / F))
+      (hσ : (σ : Pi1 K F) = f (φ.autCongr ((v.lift K).res g))) :
+      J.map (Kbar K F).val (J.map φ.toAlgHom (d g)) =
+        J.map (σ.toAlgHom.restrictScalars K) b - b := by
+    have hm : (σ : Pi1 K F) ∈ U := hσ.symm ▸ hU _
+    have he : (⟨(σ : Pi1 K F), hm⟩ : U) = ⟨_, hU _⟩ := Subtype.ext hσ
+    dsimp only [d]
+    rw [← J.map_comp φ.toAlgHom φ.symm.toAlgHom,
+      show φ.toAlgHom.comp φ.symm.toAlgHom = AlgHom.id K (Kbar K F) from
+      AlgHom.ext φ.apply_symm_apply, J.map_id, ← he, hc]
+  obtain ⟨Q, hQ, hQd⟩ := PointKummer.exists_local_division_specialization J v φ f
+    Z.W Z.r Z.c Z.coe_c Z.on_constants Z.equivariant a b N hb y hy d hd
+  obtain ⟨Q', hQ', hQ'd⟩ := PointKummer.exists_local_division_specialization J v φ f
+    Z'.W Z'.r Z'.c Z'.coe_c Z'.on_constants Z'.equivariant a b N hb y' hy' d hd
+  have hfixed (g : SAV.GK v.Completion) : J.act g (Q - Q') = Q - Q' := by
+    have he := (hQd g).trans (hQ'd g).symm
+    change J.act g Q - Q = J.act g Q' - Q' at he
+    rw [map_sub]
+    exact sub_eq_sub_iff_sub_eq_sub.mp he
+  obtain ⟨R, hR⟩ := J.descent _ hfixed
+  change J.toGeom v.Completion R = Q - Q' at hR
+  refine ⟨R, ?_⟩
+  apply J.map_injective (IsScalarTower.toAlgHom K v.Completion (AlgebraicClosure v.Completion))
+  change J.toGeom v.Completion (N • R) = J.toGeom v.Completion (y - y')
+  rw [map_nsmul, hR, smul_sub, hQ, hQ', map_sub]
+
+section SplitTests
+
+open OAI.NumberTheory.Transcendence.Arith.Local (Qpbar integers)
+open Filter
+
+local instance (p : Nat.Primes) : Fact p.val.Prime := ⟨p.property⟩
+
+/-- **Simultaneous avoidance for integral Tate classes** (draft Lemma 8.1,
+`lem:avoid`). Work over the common field of definition and take for `A` the product
+of the targets. If the field is Galois over the rationals, local degree one gives
+complete splitting. For Criterion 6.1 we only need one embedding at one such prime. -/
+theorem exists_split_avoiding_tateTests [NumberField K] (ci : ClassicalInputs)
+    (A : SAV.AbVar K) {ι : Type} [Finite ι] (C : ι → PartI.TateTest A)
+    (P : Nat.Primes → Prop) (hP : ∀ᶠ p in cofinite, P p) :
+    ∃ p : Nat.Primes, P p ∧ Odd p.val ∧ ∃ j : Kbar K K →+* Qpbar p,
+      (∀ a : K, ∃ t : ℚ_[p.val], j (algebraMap K (Kbar K K) a) =
+        algebraMap ℚ_[p.val] (Qpbar p) t) ∧
+      ∀ i, ¬ (C i).LocalZero ((integers (Qpbar p)).comap j) := by
+  obtain ⟨T, hfix, hc⟩ := exists_tateTest_coordinates ci A
+  choose B hB using fun i ↦ hc (C i)
+  obtain ⟨p, hp, ho, j, hj, h⟩ := PartI.AdicSystem.exists_avoiding_localZeros B P hP hfix
+  exact ⟨p, hp, ho, j, hj, fun i hzero ↦ h i (hB i _ hzero)⟩
+
+/-- **Point and graph tests on a high cover**, draft Theorem 7.5 (`thm:cutoff`)
+and §8 (`lem:graph`, `lem:avoid`). For a fixed nondiagonal family first descend
+the abelian section and marks along any isomorphism graph holding everywhere.
+The degree drops at each step. An everywhere constant coordinate would already
+give a rational point with these marks.
+
+On the final descent choose the level of Theorem 7.5 and pull it back, with its
+canonical Abel map, to `K`. Trace carries (6.1) down at the same split prime.
+Thus (6.1) at just this prime forces one of finitely many point or graph equalities.
+Over a common Galois field `L` take their based Abel differences, using the product
+`A` of the targets. For each equality choose a prime where its integral Kummer
+class is nonzero, possible by local Kummer injectivity at a place where it fails.
+Where the equality holds, the class is locally a coboundary. This
+needs further decomposition. -/
+theorem exists_point_graph_tests_of_no_diagonal [NumberField K] (hZP : Inputs.RelativeAbelianZP)
+    (ci : ClassicalInputs) (hL : LogBound) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) (hmarks : HasMarkedPlaces φ f)
+    (hnd : ¬ ∃ P : Place K F, P.IsRational ∧
+      ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
+        ∃ γ : GK K F, HasSameLocalMark f P (γ • V)) :
+    ∃ U : OpenSubgroup (Pi1 K F), (∀ g, f g ∈ U) ∧
+      (U.toSubgroup ⊓ (pi1Res K F).ker).Normal ∧
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure ≤
+        U.toSubgroup ∧
+      ∃ (J : SAV.AbVar K) (a : J.Point (Ω F)),
+        (∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ U →
+          J.map (σ.toAlgHom.restrictScalars K) a = a) ∧
+        ∃ y : ∀ w : HeightOneSpectrum (𝓞 K), J.Point (SAV.Place.finite w).Completion,
+          (∀ w, let v := SAV.Place.finite w
+            ∃ Z : MarkedPlace φ f v, PointKummer.reduce J Z.r a = J.toGeom v.Completion (y w)) ∧
+          ∃ (L : Type) (_ : Field L) (_ : NumberField L) (_ : IsGalois ℚ L)
+            (A : SAV.AbVar L) (ι : Type) (_ : Finite ι) (C : ι → PartI.TateTest A),
+            ∀ᶠ p : Nat.Primes in cofinite, Odd p.val → PartI.JointLogTest J y p.val →
+              ∀ j : Kbar L L →+* Qpbar p,
+                (∀ a : L, ∃ t : ℚ_[p.val], j (algebraMap L (Kbar L L) a) =
+                  algebraMap ℚ_[p.val] (Qpbar p) t) →
+                ∃ i, (C i).LocalZero ((integers (Qpbar p)).comap j) := by
+  sorry
+
+end SplitTests
+
 /-- **Criterion 6.1 at one finite level** (§6, `crit:sc`, `eq:mv`; sufficiency, the proof is
 in §8, `sec:joint`), for the local points of Proposition 9.1 (`prop:pairtest`) with
 `S₀ = {2}`. Choose `p` as in §5 (`sec:metrotower`) and let `N` be the level given by the
@@ -3604,7 +3826,7 @@ criterion. Let `U` be the arithmetic group of the cover `C_N` pointed by the abe
 value of the canonical Abel map `b_N`. A marked place specializes `a` to `b_N(x_{N,v})` for the
 local lift `x_{N,v}` through the section. If these specializations `y` pass the simultaneous
 logarithm test (6.1) at every odd prime `ℓ`, then the local marks of `f` at the odd places are
-diagonal. This needs further decomposition. -/
+diagonal. Apply simultaneous avoidance to the tests from §8. -/
 theorem exists_level_diagonal_of_logTests [NumberField K] (hZP : Inputs.RelativeAbelianZP)
     (ci : ClassicalInputs) (hL : LogBound) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
@@ -3629,7 +3851,30 @@ theorem exists_level_diagonal_of_logTests [NumberField K] (hZP : Inputs.Relative
           ∃ P : Place K F, P.IsRational ∧
             ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
               ∃ γ : GK K F, HasSameLocalMark f P (γ • V) := by
-  sorry
+  classical
+  by_cases hd : ∃ P : Place K F, P.IsRational ∧
+      ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
+        ∃ γ : GK K F, HasSameLocalMark f P (γ • V)
+  · obtain ⟨X, _, _, _⟩ := hF.exists_smoothProjCurve
+    obtain ⟨jd⟩ := ci.jacobians K X
+    refine ⟨⊤, fun _ ↦ trivial, ?_, le_top, ofTC jd.J, 0, fun _ _ ↦ map_zero _, fun _ _ _ ↦ hd⟩
+    change ((⊤ : Subgroup (Pi1 K F)) ⊓ (pi1Res K F).ker).Normal
+    rw [top_inf_eq]
+    infer_instance
+  obtain ⟨U, hU, hn, hN, J, a, hfix, y, hy, L, _, _, _, A, ι, _, C, hC⟩ :=
+    exists_point_graph_tests_of_no_diagonal hZP ci hL hF hg f hcont hres hab φ hmarks hd
+  refine ⟨U, hU, hn, hN, J, a, hfix, fun y' hy' hspan ↦ ?_⟩
+  have he : y = y' := by
+    funext w
+    obtain ⟨Z, hZ⟩ := hy w
+    obtain ⟨Z', hZ'⟩ := hy' w
+    exact MarkedPlace.specialization_unique U hU J a hfix w Z Z' _ _ hZ hZ'
+  subst y'
+  obtain ⟨p, hp, ho, j, hj, havoid⟩ := exists_split_avoiding_tateTests ci A C _ hC
+  let : Fact p.val.Prime := ⟨p.property⟩
+  have hlog := PartI.jointLogTest_of_boundedSpanTest J y p.val (hspan p.val ho)
+  obtain ⟨i, hi⟩ := hp ho hlog j hj
+  exact (havoid i hi).elim
 
 /-- **One-level obstruction in Criterion 6.1** (§6, `crit:sc`, `eq:mv`) for the
 local points of Proposition 9.1 (`prop:pairtest`). Take the actual base changes in
