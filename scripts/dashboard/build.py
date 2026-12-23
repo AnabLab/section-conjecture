@@ -9,6 +9,7 @@ the open goals that CI publishes in the release `check-main`) and the git histor
 sources of this checkout. It writes OUT_DIR/index.html and OUT_DIR/data.json.
 Only the Python standard library is used.
 """
+import base64
 import datetime as dt
 import html
 import json
@@ -22,6 +23,9 @@ import tempfile
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GH = f"https://github.com/{REPO}"
+# A written status of the project (status.md), kept on its own branch so that updating it needs
+# neither CI nor the merge queue. section-reporter rewrites it at each hourly survey.
+NOTES_BRANCH = "dashboard-notes"
 MARK = re.compile(r"<!-- task: (\S+) -->")
 WHERE = re.compile(r"\*\*Where:\*\* \[([^\]:]+):(\d+)\]")
 AREAS = [  # label, title, path prefix (scripts/sync-issues.py assigns the labels the same way)
@@ -324,6 +328,20 @@ def collect_assumptions():
     return {"hypotheses": [h.split(".")[-1] for h in hyps], "proved_by": proved_by}
 
 
+def collect_note():
+    """status.md on the notes branch, with the time of its last commit; None if there is none."""
+    try:
+        meta = json.loads(gh("api", f"repos/{REPO}/contents/status.md?ref={NOTES_BRANCH}"))
+    except subprocess.CalledProcessError as e:
+        if "Not Found" in (e.stderr or "") or "404" in (e.stderr or ""):
+            return None
+        raise
+    text = base64.b64decode(meta["content"]).decode("utf-8", errors="replace")
+    commits = json.loads(gh("api", f"repos/{REPO}/commits?sha={NOTES_BRANCH}&path=status.md&per_page=1"))
+    return {"text": text[:8000], "updatedAt": commits[0]["commit"]["committer"]["date"] if commits else None,
+            "history": f"{GH}/commits/{NOTES_BRANCH}/status.md"}
+
+
 def collect_errata():
     out, section = [], None
     for line in open(os.path.join(ROOT, "manuscript", "ERRATA.md"), encoding="utf-8"):
@@ -342,7 +360,7 @@ def collect():
                     ("open_prs", collect_open_prs), ("queue", collect_queue), ("ci", collect_ci),
                     ("release", collect_release), ("code", collect_code),
                     ("inputs", collect_inputs), ("assumptions", collect_assumptions),
-                    ("errata", collect_errata)]:
+                    ("errata", collect_errata), ("note", collect_note)]:
         try:
             data[key] = fn()
         except Exception as e:  # one failing source must not take the page down
@@ -591,6 +609,37 @@ def column_chart(times, t0, t1, title, unit):
                      f'tabindex="0" data-tip="{esc(tip)}"/>')
     return (f'<svg class="chart" viewBox="0 0 {W} {H}" role="img" aria-label="{esc(title)}">' +
             "".join(parts) + "</svg>"), buckets, per
+
+
+def md_inline(text):
+    """Escaped text with `code`, **bold**, *italics*, [links](https://...) and #123."""
+    t = esc(text)
+    t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
+    t = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", t)
+    t = re.sub(r"(?<![\w*])\*([^*\s][^*]*?)\*(?![\w*])", r"<i>\1</i>", t)
+    t = re.sub(r"\[([^\]]+)\]\((https://[^\s)]+)\)", r'<a href="\2">\1</a>', t)
+    return re.sub(r"(?<![\w/&#;])#(\d+)\b", lambda m: f'<a href="{GH}/issues/{m.group(1)}">#{m.group(1)}</a>', t)
+
+
+def md_blocks(text):
+    """Paragraphs and bullet lists; nothing else is interpreted."""
+    out = []
+    for block in re.split(r"\n\s*\n", text.strip()):
+        lines = [l.rstrip() for l in block.splitlines() if l.strip()]
+        if lines and all(re.match(r"\s*[-*] ", l) or l.startswith("  ") for l in lines):
+            items, cur = [], []
+            for l in lines:
+                if re.match(r"\s*[-*] ", l):
+                    if cur:
+                        items.append(" ".join(cur))
+                    cur = [re.sub(r"^\s*[-*] ", "", l)]
+                else:
+                    cur.append(l.strip())
+            items.append(" ".join(cur))
+            out.append("<ul>" + "".join(f"<li>{md_inline(i)}</li>" for i in items) + "</ul>")
+        elif lines:
+            out.append(f"<p>{md_inline(' '.join(l.lstrip('# ').strip() for l in lines))}</p>")
+    return "".join(out)
 
 
 def table_view(headers, rows):
@@ -951,6 +1000,18 @@ def render(data):
         phase += (f" Phase 2, which proves those inputs, has {len(rows2)} more open goal"
                   f"{'s' if len(rows2) != 1 else ''} (below); CI's count of open goals on main includes them.")
 
+    note = data.get("note")
+    note_html = ""
+    if note and note.get("text", "").strip():
+        when = note.get("updatedAt")
+        stale = when and (now - parse(when)).total_seconds() > 3 * 3600
+        stamp = (f'<time data-time="{esc(when)}">{ago(parse(when), now)}</time>' if when else "")
+        note_html = (
+            f'<section class="card note"><h2>Project status</h2><p class="sub">Written by section-reporter, '
+            f'an AI agent that surveys the project every hour · updated {stamp}'
+            f'{" (may be out of date)" if stale else ""} · <a href="{esc(note["history"])}">earlier notes</a></p>'
+            f'<div class="notebody">{md_blocks(note["text"])}</div></section>')
+
     page = PAGE.format(
         css=CSS, js=JS, gh=GH, repo=esc(REPO), generated=esc(data["generated"]),
         generated_h=esc(tlabel(now)), sha=esc(sha[:7]), sha_full=esc(sha),
@@ -962,7 +1023,7 @@ def render(data):
         hero_bar=hero_bar, tiles="".join(tiles), charts="".join(charts), goals=goals_html, phase2=phase2_html,
         n_goals=n_open, areas=areas_html, people=people_html, open_prs=open_rows,
         n_open_prs=len(open_prs), recent=recent, inputs=inputs_html, errata=errata_html,
-        others=others_html, errors=err_html)
+        others=others_html, errors=err_html, note=note_html)
     return page
 
 
@@ -1067,6 +1128,8 @@ border-radius:14px;padding:2px 10px;cursor:pointer}.filters button[aria-pressed=
 .meter{height:8px;border-radius:4px;background:var(--track);overflow:hidden}.meter span{display:block;height:100%;background:var(--s1);border-radius:4px}
 .anum{font-size:12.5px;color:var(--ink2);text-align:right}.anum b{color:var(--ink)}
 .note{color:var(--ink2);font-size:12px;margin:8px 0 0}
+.card.note{color:var(--ink);font-size:14px;margin:0 0 14px}
+.notebody{max-width:880px}.notebody p{margin:8px 0}.notebody ul{margin:6px 0;padding-left:20px}.notebody li{margin:3px 0}
 ul.plain{list-style:none;padding:0;margin:0}ul.plain li{padding:5px 0;border-bottom:1px solid var(--grid)}
 ul.plain li:last-child{border-bottom:0}
 ul.fields{margin:6px 0 0;padding-left:18px}ul.fields li{margin:6px 0}
@@ -1143,6 +1206,7 @@ PAGE = """<!doctype html>
 <div class="stale" id="stale"></div>
 </header>
 <div class="statusrow">{health}</div>
+{note}
 <div class="top">
 <section class="hero"><div class="big">{n_open}</div><div class="what">phase-1 goals open</div>
 <div>{breakdown} · {delta}</div>{hero_bar}
