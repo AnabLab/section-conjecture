@@ -1,4 +1,5 @@
 import Mathlib.Analysis.AbsoluteValue.Equivalence
+import Mathlib.RingTheory.Trace.Basic
 import Mathlib.Topology.Algebra.Valued.NormedValued
 import SectionConjecture.Phase2.LocalSection
 
@@ -113,5 +114,30 @@ theorem exists_conjugate_cutoff {K L M : Type} [Field K] [Field L] [NormedField 
   · intro σ hσ
     exact tendsto_zero_iff_norm_tendsto_zero.mpr
       (AbsoluteValue.tendsto_div_one_add_pow_nhds_zero (hgt σ (mt (hS σ).mpr hσ)))
+
+open Filter Topology in
+/-- For point transfer in *The p-adic section conjecture*, §3 (`lem:point-transfer`)
+and §4 (`prop:first-stage`), an element fixed by all automorphisms preserving the
+closed unit ball is a limit of base field elements. The trace is divided by the
+number of conjugates on which the cutoff tends to one. -/
+theorem exists_trace_approximation {K L M : Type} [Field K] [Field L] [NormedField M] [CharZero M]
+    [Algebra K L] [FiniteDimensional K L] [IsGalois K L]
+    (j : L →+* M) (hn : ∃ u : L, 1 < ‖j u‖) (x : L)
+    (hx : ∀ σ : Gal(L / K), (∀ z : L, ‖j (σ z)‖ ≤ 1 ↔ ‖j z‖ ≤ 1) → σ x = x) :
+    ∃ y : ℕ → K, Tendsto (fun n ↦ j (algebraMap K L (y n))) atTop (𝓝 (j x)) := by
+  classical
+  obtain ⟨S, b, hS, hpres, hone, hzero⟩ := exists_conjugate_cutoff (K := K) j hn
+  refine ⟨fun n ↦ Algebra.trace K L (b n * x) / S.card, ?_⟩
+  have hterm (σ : Gal(L / K)) :
+      Tendsto (fun n ↦ j (σ (b n)) * j (σ x)) atTop (𝓝 (if σ ∈ S then j x else 0)) := by
+    by_cases hσ : σ ∈ S
+    · simpa only [ite_eq_left hσ, hx σ (hpres σ hσ), one_mul] using
+        (hone σ hσ).mul_const (j (σ x))
+    · simpa only [ite_eq_right hσ, zero_mul] using (hzero σ hσ).mul_const (j (σ x))
+  have hsum := tendsto_finsetSum Finset.univ fun σ _ ↦ hterm σ
+  rw [Fintype.sum_extend_by_zero S (fun _ ↦ j x), Finset.sum_const, nsmul_eq_mul] at hsum
+  have hd : (S.card : M) ≠ 0 := Nat.cast_ne_zero.mpr (Finset.card_ne_zero.mpr hS)
+  simpa only [map_div₀, map_natCast, trace_eq_sum_automorphisms, map_sum, map_mul,
+    mul_div_cancel_left₀ _ hd] using hsum.div_const (S.card : M)
 
 end SectionConjecture.Phase2
