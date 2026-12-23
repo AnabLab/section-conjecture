@@ -1,4 +1,5 @@
 import SectionConjecture.Inputs.LogBound.Tate
+import SectionConjecture.Standard.EtaleSemisimplicity
 import SectionConjecture.Standard.TateCohomology
 
 /-!
@@ -27,7 +28,8 @@ theorem faltings_semisimplicity : LogBound.FixedField.FaltingsSemisimplicity := 
   apply isSemisimpleModule_adjoin_of_dual_invariant_complements
     (fun σ : Gal(K/F) ↦ LogBound.FixedField.linear A K ℓ (A.map σ.toAlgHom))
   apply LogBound.FixedField.stable_dual_complements_of_algebraicClosure A ℓ
-  exact dual_tate_invariant_complements (L := algebraicClosure F K) A ℓ
+  exact dual_tate_invariant_complements (L := algebraicClosure F K)
+    (@exists_semisimple_geometric_pullET) A ℓ
 
 /-- Faltings: over a number field, an endomorphism of the rational Tate module of an abelian
 variety that commutes with Galois is a linear combination of endomorphisms of the abelian
