@@ -242,18 +242,67 @@ theorem exists_unramified_transfer_of_tame_cover
   exact HasCoverTransfer.of_sheet_map W hr ⟨(p : K₀)⁻¹, by rwa [map_inv₀, map_natCast]⟩
     E U 1 (inertia_pow_fixes_of_unramified hF hDU hpow hunr) φ hφ
 
+/-- **Pullback from the line keeps horizontal indices dividing `n`**, *The p-adic
+section conjecture* (6 October 2026), §3, Lemma `lem:horizontal-closure`: the bound
+"is also preserved by normalized pullback along a finite morphism of smooth proper
+curves". Here the morphism is the map to the line given by `t`. A cover of the line
+has function field `k̄(t)(y)`, and its normalized pullback has function field `K₀(y)`.
+As in the proof of that lemma, the completed base is `k̄((s))` with `s = u π^r` for a
+uniformizer `π` of `K₀` and a unit `u`. A local factor of index `e` of the cover is
+`k̄((s^(1/e)))`, and the pullback has index `e / gcd(e, r)`. -/
+theorem horizontal_index_dvd_of_line_pullback [CharZero k] (hF : IsCurveFunctionField k F)
+    {t : K₀} (ht : (t : Ω F) ∉ Kbar k F) (y : Ω F) (n : ℕ)
+    (hram : ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∀ x ∈ IntermediateField.adjoin (IntermediateField.adjoin (Kbar k F) {(t : Ω F)}) {y},
+        ∃ a : IntermediateField.adjoin (Kbar k F) {(t : Ω F)},
+          V.valuation x ^ n = V.valuation (a : Ω F)) :
+    ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∀ x ∈ IntermediateField.adjoin K₀ {y}, ∃ a : K₀,
+        V.valuation x ^ n = V.valuation (a : Ω F) := by
+  sorry
+
+/-- **Collar roots on the line**, *The p-adic section conjecture* (6 October 2026),
+§5, Proposition `prop:arbitrary-roots`, for the line with coordinate `t`. A cover of
+this line has function field `k̄(t)(y)`. Choose the integer `D > v_p(m) + 1/(p-1)` of
+the proposition with `D ≥ N`, and `α` with `v(α) > 2D + 2`. Then the closed annulus
+`|p|^(D+2) ≤ |t| ≤ |p|^(D+1)` lies strictly inside the open annulus
+`D < v(t) < v(α) - D`. The proposition gives a cover whose ramification indices divide
+`ℓ`, and an analytic `m`-th root of `t` on the entire inverse image of that open
+annulus. On the affinoid inverse image of the closed annulus, approximate the root
+uniformly by functions regular over the punctured line, as in `HasCollarRoot`. Indeed
+the coordinate ring over the punctured line is finite over the Laurent polynomials,
+whose scalar extensions to the annulus are dense. This needs further decomposition. -/
+theorem exists_line_cover_with_collar_root
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (t : K₀) (ht : (t : Ω F) ∉ Kbar k F)
+    (m : ℕ) (hm : 0 < m) (N : ℕ) :
+    ∃ y : Ω F,
+      (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∀ x ∈ IntermediateField.adjoin (IntermediateField.adjoin (Kbar k F) {(t : Ω F)}) {y},
+          ∃ a : IntermediateField.adjoin (Kbar k F) {(t : Ω F)},
+            V.valuation x ^ ℓ = V.valuation (a : Ω F)) ∧
+      ∃ a b : ℕ, N ≤ a ∧ a < b ∧ ∃ q : ℕ → Ω F,
+        (∀ n, q n ∈
+          IntermediateField.adjoin (IntermediateField.adjoin (Kbar k F) {(t : Ω F)}) {y}) ∧
+        (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+          V.valuation (t : Ω F) = 1 → ∀ n, q n ∈ V) ∧
+        ∀ V : ValuationSubring (Ω F), IsCoatom V →
+          (∀ c : Kbar k F, (c : Ω F) ∈ V ↔ (c : Ω F) ∈ W) →
+          V.valuation (p : Ω F) ^ b ≤ V.valuation (t : Ω F) →
+          V.valuation (t : Ω F) ≤ V.valuation (p : Ω F) ^ a →
+          ∀ n, V.valuation (q n ^ m - (t : Ω F)) ≤ V.valuation (p : Ω F) ^ n ∧
+            V.valuation (q (n + 1) - q n) ≤ V.valuation (p : Ω F) ^ n := by
+  sorry
+
 /-- **Collar roots of arbitrary order**, *The p-adic section conjecture*
 (6 October 2026), §5, Proposition `prop:arbitrary-roots`, pulled back as in
 §6, `sec:realization`. Use the nonconstant function `t` as the map to the
-line. Choose the integer in that proposition larger than `N` and the
-valuation of the parameter large enough to leave a closed annulus with
-integral endpoints strictly inside the open annulus. Take a normalized
-connected component of the pullback. On the finite preimage of the closed
-annulus, approximate the analytic root by algebraic functions regular
-over the punctured line. Indeed the coordinate ring over the punctured
-line is finite over the Laurent polynomials, whose scalar extensions to
-the annulus are dense. The required horizontal indices divide `ℓ` by
-`lem:horizontal-closure`. This needs further decomposition. -/
+line, and take the cover `k̄(t)(y)` of `exists_line_cover_with_collar_root`.
+Its normalized pullback has function field `K₀(y)`, whose horizontal indices
+divide `ℓ` by `lem:horizontal-closure`. The approximating functions on the
+line are regular on the pullback over the punctured line. -/
 theorem exists_auxiliary_cover_with_collar_root
     (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -264,7 +313,31 @@ theorem exists_auxiliary_cover_with_collar_root
       (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
         ∀ x ∈ B, ∃ a : K₀, V.valuation x ^ ℓ = V.valuation (a : Ω F)) ∧
       HasCollarRoot p W B t m N := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨y, hram, a, b, ha, hab, q, hq, hreg, hbd⟩ :=
+    exists_line_cover_with_collar_root p k F hF W hW hp hr ℓ hℓ ho hne t ht m hm N
+  have hline : (IntermediateField.adjoin (Kbar k F) {(t : Ω F)}).toSubfield ≤
+      (K₀).toSubfield := by
+    rw [IntermediateField.adjoin_toSubfield]
+    refine Subfield.closure_le.mpr (Set.union_subset ?_ ?_)
+    · rintro _ ⟨c, rfl⟩
+      exact IntermediateField.subset_adjoin F _ c.property
+    · rintro _ rfl
+      exact t.property
+  have hcover : (IntermediateField.adjoin
+      (IntermediateField.adjoin (Kbar k F) {(t : Ω F)}) {y}).toSubfield ≤
+      (IntermediateField.adjoin K₀ {y}).toSubfield := by
+    rw [IntermediateField.adjoin_toSubfield]
+    refine Subfield.closure_le.mpr (Set.union_subset ?_ ?_)
+    · rintro _ ⟨c, rfl⟩
+      exact (IntermediateField.adjoin K₀ {y}).algebraMap_mem ⟨c, hline c.property⟩
+    · intro x hx
+      rw [Set.mem_singleton_iff.mp hx]
+      exact IntermediateField.mem_adjoin_simple_self K₀ y
+  have hy : IsIntegral K₀ y := (Algebra.IsIntegral.isIntegral (R := F) y).tower_top
+  exact ⟨IntermediateField.adjoin K₀ {y}, IntermediateField.adjoin.finiteDimensional hy,
+    horizontal_index_dvd_of_line_pullback k F hF ht y ℓ hram,
+    a, b, ha, hab, q, fun n ↦ hcover (hq n), hreg, hbd⟩
 
 /-- **Gluing along split collars**, *The p-adic section conjecture* (6 October
 2026), §3, `lem:local-normal-form`, `prop:patching` and §6. Take disjoint
