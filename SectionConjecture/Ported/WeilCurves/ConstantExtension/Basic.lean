@@ -5,7 +5,7 @@ Authors: LANA Project
 Ported from https://github.com/lana-agents/weil-curves, commit 1cadab4e0a16f6a315a18e52369fbf45048ec503,
 file `WeilCurves/ConstantExtension/Basic.lean`.
 -/
-import SectionConjecture.Ported.WeilCurves.FunctionField.Divisor
+import SectionConjecture.Ported.WeilCurves.FunctionField.Riemann
 
 /-!
 # Finite extensions of function fields

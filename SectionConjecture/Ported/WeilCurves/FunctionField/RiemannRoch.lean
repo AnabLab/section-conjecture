@@ -101,7 +101,7 @@ theorem exists_smulW_eq {ω₁ ω₂ : Dual k (Rep k K)} (h₁ : IsWeil ω₁) (
   have hBm : m ≤ B.deg := by rw [hdegB]; nlinarith
   set Φ := (smulWLin ω₁ hA₁ B).coprod (smulWLin ω₂ hA₂ B)
   have hinj : Function.Injective Φ := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    rw [injective_iff_map_eq_zero]
     rintro ⟨x, y⟩ hxy
     have h : smulW (x : K) ω₁ + smulW (y : K) ω₂ = 0 := by
       have := congrArg Subtype.val hxy
@@ -239,7 +239,7 @@ theorem iSpec_eq_ell (A : Divisor k K) : iSpec A = ell (canonical k K - A) := by
   set φ := smulWLin (omega0 k K) hω (-A)
   have hA : -(-A) = A := neg_neg A
   have hinj : Function.Injective φ := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    rw [injective_iff_map_eq_zero]
     intro x hx
     by_contra hx0
     have hx0' : (x : K) ≠ 0 := fun h ↦ hx0 (Subtype.ext h)

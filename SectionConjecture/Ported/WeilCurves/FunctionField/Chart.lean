@@ -220,7 +220,8 @@ theorem finite_chartRing [PerfectField k] (ht : Transcendental k t) [FiniteDimen
     have := Submodule.mem_map_of_mem (f := (IsScalarTower.toAlgHom R S K).toLinearMap.comp
       (integralClosure R S).val.toLinearMap) hmem
     rw [Submodule.map_span] at this
-    simpa [T', Finset.coe_image, Set.image_image] using this
+    simp only [T', Finset.coe_image]
+    exact this
   set R' := Algebra.adjoin k {t ^ q}
   -- the `R'`-module spanned by the `t^i b`
   set M : Submodule R' K := Submodule.span R'

@@ -345,7 +345,7 @@ theorem exists_prime_gen {Q : Place k L} (hQ : Q.restrict (K := K) = P) :
   · rw [← placeOfPrime_toPrime hQ, ord_placeOfPrime]
     change -WithZero.log (v.valuation L (algebraMap (intClo L P) L q)) = 1
     rw [HeightOneSpectrum.valuation_of_algebraMap,
-      HeightOneSpectrum.intValuation_eq_exp_neg_multiplicity v hq0, ← hq', multiplicity_self,
+      HeightOneSpectrum.intValuation_eq_exp_neg_multiplicity v hq0, ← hq', multiplicity_self (.of_prime_left v.prime v.ne_bot),
       WithZero.log_exp]
     simp
   · have hqv : q ∉ (toPrime hQ').asIdeal := by
