@@ -17,6 +17,7 @@ import SectionConjecture.PartI.PointSection
 import SectionConjecture.PartI.GeometricBaseChange
 import SectionConjecture.PartI.CurveRestriction
 import SectionConjecture.PartI.GeometricRestriction
+import SectionConjecture.PartI.InertiaLift
 import SectionConjecture.PartI.LocalConstants
 import SectionConjecture.PartI.Restriction
 import SectionConjecture.PartI.UnramifiedRadicals
@@ -1019,13 +1020,36 @@ theorem exists_curve_constant_extension [CharZero K] (E : IntermediateField F (�
           (algebraMap k (Ω L)).fieldRange ⊔ E.toSubfield.map e := by
   sorry
 
+/-- **Descent of finite unramified covers after extending geometric constants**,
+the geometric input to the pointed-cover comparison in Corollary 9.4 (`cor:full`).
+Let `E` be the function field of the pointed cover and `L` its extension of constants.
+A finite Galois extension of `L` on which all the inertia groups act trivially is
+contained in the compositum of the old algebraic closure and the new geometric constants.
+
+Normalize the smooth proper model in the extension. Trivial inertia makes the normalization
+finite étale. Over the algebraic closure of the new constants, descend each component to
+the algebraic closure of the old constants by the Stacks Project, Tag 0A49. Its function
+field then embeds in the indicated compositum. This needs further decomposition. -/
+theorem finite_unramified_cover_le_geometric_compositum [CharZero K]
+    (E : IntermediateField F (Ω F)) [FiniteDimensional F E] (hE : IsCurveFunctionField K E)
+    {k L : Type} [Field k] [Field L] [Algebra k L] [CharZero k]
+    (hL : IsCurveFunctionField k L) (i : K →+* k) (e : Ω F →+* Ω L)
+    (hi : (algebraMap k (Ω L)).comp i = e.comp (algebraMap K (Ω F)))
+    (hbase : (algebraMap L (Ω L)).fieldRange =
+      (algebraMap k (Ω L)).fieldRange ⊔ E.toSubfield.map e)
+    (M : IntermediateField L (Ω L)) (hfin : FiniteDimensional L M) (hgal : IsGalois L M)
+    (hfix : ∀ g ∈ inertiaSet k L, ∀ x ∈ M, g x = x) :
+    M.toSubfield ≤ e.fieldRange ⊔ (Kbar k L).toSubfield := by
+  sorry
+
 /-- **Invariance of geometric covers under extension of constants**, for the pointed cover
 in draft Corollary 9.4 (`cor:full`). An automorphism over the new function field acting
 trivially on the original maximal unramified extension acts trivially on every finite
 étale cover after base change. Here triviality on the local constants is expressed by
 `hσ`. The open subgroup defines a finite étale cover of the original curve, and every
 geometric cover of it descends under extension of algebraically closed fields
-(Stacks Project, Tag 0A49). This needs further decomposition. -/
+(Stacks Project, Tag 0A49). Lift inertia elements and compare the two actions on the
+compositum, which contains all finite unramified extensions by descent. -/
 theorem mem_inertiaKernel_of_geometric_restriction [CharZero K]
     (hF : IsCurveFunctionField K F) (H : OpenSubgroup (Pi1 K F))
     (hH : H.toSubgroup.map (pi1Res K F) = ⊤)
@@ -1038,7 +1062,65 @@ theorem mem_inertiaKernel_of_geometric_restriction [CharZero K]
     (σ : Gal(Ω L / L)) (hσ : res k L σ = 1)
     (τ : Gal(Ω F / F)) (hτ : τ ∈ inertiaKernel K F)
     (h : ∀ x, e (τ x) = σ (e x)) : σ ∈ inertiaKernel k L := by
-  sorry
+  let : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  let : CharZero L := charZero_of_injective_algebraMap (algebraMap k L).injective
+  let E := IntermediateField.fixedField (H.toSubgroup.comap (QuotientGroup.mk' (inertiaKernel K F)))
+  have : FiniteDimensional F E := finiteDimensional_fixedField_open_preimage H
+  have hE := curve_of_finite_extension hF E (algebraic_mem_range_pointed_fixedField H hH)
+  have he : (algebraMap F (Ω F)).fieldRange.map e ≤ (algebraMap L (Ω L)).fieldRange := by
+    rw [hbase]
+    apply le_sup_of_le_right
+    intro y hy
+    obtain ⟨x, ⟨a, rfl⟩, rfl⟩ := Subfield.mem_map.mp hy
+    exact Subfield.mem_map.mpr ⟨_, E.algebraMap_mem a, rfl⟩
+  let C := e.fieldRange ⊔ (Kbar k L).toSubfield
+  have hC : (algebraMap L (Ω L)).fieldRange ≤ C := by
+    rw [hbase]
+    refine sup_le (le_sup_of_le_right ?_) (le_sup_of_le_left ?_)
+    · rintro _ ⟨a, rfl⟩
+      exact (Kbar k L).algebraMap_mem a
+    · rintro _ ⟨y, _, rfl⟩
+      exact ⟨y, rfl⟩
+  have hconst (x : Kbar K F) : e x ∈ Kbar k L :=
+    mem_algebraicClosure_iff.mpr
+      ((mem_algebraicClosure_iff.mp x.2).ringHom_of_comp_eq i e i.injective hi)
+  obtain ⟨j, hc, hj⟩ := exists_continuous_restriction e he
+  obtain ⟨htr, hz⟩ := trdeg_one_of_pointed_baseChange hF hL E e hbase
+  have hgeom := geometric_restriction_surjective H e j hj hbase hconst htr hz
+  have hlift : inertiaKernel K F ≤ (inertiaKernel k L).map j := by
+    apply inertiaKernel_le_map_of_inertiaSet_subset_map j hc
+    rintro _ ⟨W, P, hW, a, ha, rfl⟩
+    have haI : a.val ∈ inertiaKernel K F :=
+      Subgroup.le_topologicalClosure _ (Subgroup.subset_normalClosure
+        (show a.val ∈ inertiaSet K F from ⟨W, P, hW, a, ha, rfl⟩))
+    have haH : (a.val : Pi1 K F) ∈ H := by
+      rw [(QuotientGroup.eq_one_iff _).mpr haI]
+      exact H.one_mem
+    obtain ⟨g, hg, hga⟩ := hgeom a.val (inertiaKernel_le_ker_res haI) haH
+    rw [← hga]
+    exact exists_geometric_inertia_lift hF hL e hconst he hC htr hz j hj hW g hg
+      (hga ▸ MulAction.mem_stabilizer_iff.mp a.property)
+  obtain ⟨g, hg, hgj⟩ := hlift hτ
+  have hgr : res k L g = 1 := inertiaKernel_le_ker_res hg
+  have hagree : C ≤ σ.toRingHom.eqLocusField g.toRingHom := by
+    refine sup_le ?_ ?_
+    · rintro _ ⟨y, rfl⟩
+      change σ (e y) = g (e y)
+      rw [← hj g y, hgj, h]
+    · intro y hy
+      let c : Kbar k L := ⟨y, hy⟩
+      change σ (c : Ω L) = g (c : Ω L)
+      rw [← res_apply_coe k L σ c, ← res_apply_coe k L g c, hσ, hgr]
+  have hfix : (IntermediateField.fixedField (inertiaKernel k L)).toSubfield ≤ C :=
+    fixedField_inertiaKernel_le_of_finite_galois C
+      (finite_unramified_cover_le_geometric_compositum E hE hL i e hi hbase)
+  have hclosed : (IntermediateField.fixedField (inertiaKernel k L)).fixingSubgroup =
+      inertiaKernel k L :=
+    InfiniteGalois.fixingSubgroup_fixedField ⟨_, Subgroup.isClosed_topologicalClosure _⟩
+  rw [← hclosed]
+  refine (IntermediateField.mem_fixingSubgroup_iff _ _).mpr fun x hx ↦ ?_
+  exact (show σ x = g x from hagree (hfix hx)).trans
+    ((IntermediateField.mem_fixedField_iff _ _).mp hx g hg)
 
 /-- Assemble the comparison of the pointed cover in draft Corollary 9.4 (`cor:full`)
 for a chosen extension of the constants whose absolute Galois group maps onto `B`. -/
