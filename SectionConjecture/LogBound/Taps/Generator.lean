@@ -81,18 +81,12 @@ theorem pure (A : Matrix U U ℂ) (hs : m.net.Local m.net s) :
     fun _ _ _ e => ⟨e.1.2, e.2.2⟩
   exact hz.pure.mul ((probe_pure (hs.map wall)).pull hp)
 
-omit [Nonempty U] [Fintype U] in
-/-- Selecting one label per row always gives an integral operator. -/
-theorem integral_probe [HasFullValueGroup] (s : U → U) :
-    EntrywiseNormBound (probe s) 1 :=
-  EntrywiseNormBound.one.submatrix s id
-
 /-- Each transported term costs zero, with no factor from the mode
 dimension. -/
 theorem cost [HasFullValueGroup] (t : ℝ) (hs : m.net.Local m.net s)
     (hA : EntrywiseNormBound A 1) :
     ValuedColumnCost t (cloud U m) (cloud U m) (A ⊗ₖ probe s) 0 :=
-  .of_pure t (by simpa using hA.kronecker (integral_probe s)) (pure A hs)
+  .of_pure t (by simpa using hA.kronecker (probe_opₚ s)) (pure A hs)
 
 end
 end SectionConjecture.LogBound.Taps

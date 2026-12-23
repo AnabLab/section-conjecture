@@ -102,7 +102,7 @@ theorem expand [HasFullValueGroup] [Fintype Z] [Nonempty Z] {Γ : Type} [Fintype
     ext a b
     rw [Equiv.pmat_apply, probe_apply]
   rw [he]
-  simpa using (integral_probe (g i).symm).kronecker (hb i)
+  simpa using (probe_opₚ (g i).symm).kronecker (hb i)
 
 end Flag
 
