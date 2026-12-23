@@ -1,5 +1,6 @@
 import SectionConjecture.Inputs.Classical
 import SectionConjecture.LogBound.Height.Combine
+import SectionConjecture.LogBound.Height.PoleDegree
 
 /-!
 # Two height estimates on the arithmetic graph
