@@ -1038,9 +1038,9 @@ cover of the resulting curve has trivial stabilizers at all closed points.
 Its function field is generated over `C` by elements algebraic over `E`.
 
 Normalize the smooth proper model in the extension. The free action gives
-a finite étale cover. Descend it to the algebraic closure of `K` by the Stacks
-Project, Tag 0A49, and take function fields. The remaining step is
-`geometric_integral_of_etale_charts`. -/
+a finite étale cover. The theorem `geometric_integral_of_etale_charts` proves
+the required function-field descent using derivations on both charts
+(compare Stacks Project, Tag 0A49). -/
 theorem geometric_cover_le_of_free_action {K E C T : Type}
     [Field K] [CharZero K] [Field E] [Algebra K E] [Field C] [CharZero C]
     [IsAlgClosed C] [Field T] [IsAlgClosed T] [Algebra C T] [Algebra E T]
@@ -1065,10 +1065,10 @@ Let `E` be the function field of the pointed cover and `L` its extension of cons
 A finite Galois extension of `L` on which all the inertia groups act trivially is
 contained in the compositum of the old algebraic closure and the new geometric constants.
 
-Normalize the smooth proper model in the extension. Trivial inertia makes the normalization
-finite étale. Over the algebraic closure of the new constants, descend each component to
-the algebraic closure of the old constants by the Stacks Project, Tag 0A49. Its function
-field then embeds in the indicated compositum. This needs further decomposition. -/
+Trivial inertia makes the normalization of each chart finite étale. The
+coefficient derivations preserve both normalized charts, hence every place.
+The horizontal functions generate the covering field over the new constants
+and are algebraic over the original function field. -/
 theorem finite_unramified_cover_le_geometric_compositum [CharZero K]
     (E : IntermediateField F (Ω F)) [FiniteDimensional F E] (hE : IsCurveFunctionField K E)
     {k L : Type} [Field k] [Field L] [Algebra k L] [CharZero k]

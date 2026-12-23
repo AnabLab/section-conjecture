@@ -4,8 +4,3 @@
 # Also list a goal here when changing it on main directly: until CI has published
 # the new state of main, the merge queue compares with the old one and would fail.
 # One fully qualified name per line.
-
-# For #389 (Masser). Its imports make Lean find another proof that ℂ_[p] is Henselian,
-# inside this statement. The two statements are equal by definition; checked in Lean.
-# Remove the entry when #389 has merged and main's new state is published.
-SectionConjecture.LogBound.Counterexample.Coordinates.Prepared.SymmetricAtlas.exists_line
