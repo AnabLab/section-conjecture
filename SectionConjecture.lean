@@ -399,6 +399,7 @@ import SectionConjecture.LogBound.UnitGrid.Interpolation
 import SectionConjecture.LogBound.UnitGrid.Replica
 import SectionConjecture.LogBound.UnitGrid.Transfer
 import SectionConjecture.LogBound.UnitGrid.Units
+import SectionConjecture.NumberField.OddDecomposition
 import SectionConjecture.NumberField.SplitCompletely
 import SectionConjecture.PartI.AffineOrbits
 import SectionConjecture.PartI.ApproxRank
