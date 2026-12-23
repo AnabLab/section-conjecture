@@ -1,6 +1,8 @@
 import SectionConjecture.Inputs.OpenAI
 import SectionConjecture.Inputs.Classical
 import SectionConjecture.LogBound.Statement
+import SectionConjecture.NumberField.OddDecomposition
+import SectionConjecture.PartI.Avoid
 import SectionConjecture.PartI.PointKummer
 import SectionConjecture.PartI.PointSection
 import SectionConjecture.Standard.MordellWeil
@@ -493,20 +495,87 @@ draft Lemma 9.3 (`lem:fibre`) for the lift `y_a` of `x` with this sheet is the A
 test holds at a place `V` when this class vanishes on `D_V ∩ G'`, that is when, for some
 `d ∈ D`, every `s(g) (d a t(g) a⁻¹ d⁻¹)⁻¹` with `g ∈ D_V ∩ G'` lies in `D'`. -/
 
+/-- The test for the sheet of `a` at `V` in draft Lemma 9.3 (`lem:fibre`).
+One conjugator must work on the whole local group over the splitting field. -/
+def GaloisSection.SheetTest (s t : GaloisSection K F) (U : OpenNormalSubgroup (Pi1 K F))
+    (G' : OpenSubgroup (GK K F)) (a : Pi1 K F) (V : ValuationSubring (Kbar K F)) : Prop :=
+  let D := (pi1Res K F).ker ⊓ U.toSubgroup
+  ∃ d ∈ D, ∀ g ∈ decompositionSubgroup K V, g ∈ G' →
+    s.toHom g * (d * (a * t.toHom g * a⁻¹) * d⁻¹)⁻¹ ∈
+      (⁅D, D⁆ : Subgroup (Pi1 K F)).topologicalClosure
+
+/-- The elements passing the test of draft Lemma 9.3 (`lem:fibre`) individually.
+Here the conjugator can depend on the element. -/
+def GaloisSection.sheetTestSet (s t : GaloisSection K F) (U : OpenNormalSubgroup (Pi1 K F))
+    (a : Pi1 K F) : Set (GK K F) :=
+  let D := (pi1Res K F).ker ⊓ U.toSubgroup
+  {g | ∃ d ∈ D, s.toHom g * (d * (a * t.toHom g * a⁻¹) * d⁻¹)⁻¹ ∈
+    (⁅D, D⁆ : Subgroup (Pi1 K F)).topologicalClosure}
+
+/-- **Restriction of the sheet classes** in draft Lemma 8.1 (`lem:avoid`), applied to the
+pointed cover in Lemma 9.3 (`lem:fibre`). For each sheet, vanishing somewhere rules out a
+nonzero torsion obstruction by local Kummer injectivity. Failure elsewhere therefore gives
+a nonzero rational class for some `ℓ` in the Tate module of the Jacobian of the cover.
+By Bogomolov and Sah it restricts to a nonzero homomorphism on the kernel of the Tate
+action. It remains nonzero on the common intersection `H`, since the other prime images
+are virtually pro-`ℓ'` for `ℓ' ≠ ℓ`. Its kernel has infinite index and contains every
+element of `H` passing that sheet's test, since coboundaries vanish on `H`.
+This needs further decomposition. -/
+theorem exists_infiniteIndex_subgroups_of_sheetTests [NumberField K] (ci : ClassicalInputs)
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) {P : Place K F} (hP : P.IsRational)
+    {s t : GaloisSection K F} (ht : IsPointSection K F P t) (U : OpenNormalSubgroup (Pi1 K F))
+    (G' : OpenSubgroup (GK K F))
+    (hG' : ∀ a ∈ (pi1Res K F).ker, ∀ g ∈ G', a * t.toHom g * a⁻¹ ∈ s.pointedSubgroup U)
+    (A : Set (Pi1 K F)) (hA : A.Finite) (hgeom : ∀ a : A, (a : Pi1 K F) ∈ (pi1Res K F).ker)
+    (hpass : ∀ a : A, ∃ V : ValuationSubring (Kbar K F),
+      Odd (ringChar (IsLocalRing.ResidueField V)) ∧ s.SheetTest t U G' a V)
+    (hfail : ∀ a : A, ∃ V : ValuationSubring (Kbar K F),
+      Odd (ringChar (IsLocalRing.ResidueField V)) ∧ ¬ s.SheetTest t U G' a V) :
+    ∃ H : Subgroup (GK K F), H ≤ G'.toSubgroup ∧ ∀ a : A, ∃ N : Subgroup H,
+      ¬ N.FiniteIndex ∧ ∀ g : H, (g : GK K F) ∈ s.sheetTestSet t U a → g ∈ N := by
+  sorry
+
+/-- For the pointwise test of draft Lemma 9.3, project the closed condition on `(g,d)`
+along the compact factor of possible conjugators. -/
+private theorem GaloisSection.isClosed_sheetTestSet [NumberField K] (s t : GaloisSection K F)
+    (U : OpenNormalSubgroup (Pi1 K F)) (a : Pi1 K F) : IsClosed (s.sheetTestSet t U a) := by
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  have : T2Space (GK K F) := krullTopology_t2
+  have : T1Space (GK K F) := T2Space.t1Space
+  have hr : Continuous (pi1Res K F) :=
+    (QuotientGroup.isQuotientMap_mk (inertiaKernel K F)).continuous_iff.mpr (continuous_res K F)
+  let D := (pi1Res K F).ker ⊓ U.toSubgroup
+  have hD : IsClosed (D : Set (Pi1 K F)) :=
+    ((isClosed_singleton (x := 1)).preimage hr).inter U.toOpenSubgroup.isClosed
+  let f (p : GK K F × Pi1 K F) :=
+    s.toHom p.1 * (p.2 * (a * t.toHom p.1 * a⁻¹) * p.2⁻¹)⁻¹
+  have hf : Continuous f :=
+    (s.toHom.continuous.comp continuous_fst).mul ((continuous_snd.mul
+      ((continuous_const.mul (t.toHom.continuous.comp continuous_fst)).mul
+        continuous_const)).mul continuous_snd.inv).inv
+  let C := {p : GK K F × Pi1 K F | p.2 ∈ D ∧
+    f p ∈ (⁅D, D⁆ : Subgroup (Pi1 K F)).topologicalClosure}
+  have hC : IsClosed C := (hD.preimage continuous_snd).inter
+    ((Subgroup.isClosed_topologicalClosure _).preimage hf)
+  have he : s.sheetTestSet t U a = Prod.fst '' C := by
+    ext g
+    constructor
+    · rintro ⟨d, hd, h⟩
+      exact ⟨(g, d), ⟨hd, h⟩, rfl⟩
+    · rintro ⟨⟨g, d⟩, ⟨hd, h⟩, rfl⟩
+      exact ⟨d, hd, h⟩
+  rw [he]
+  exact isClosedMap_fst_of_compactSpace C hC
+
 /-- **One abelian test holds at every odd place** (draft Lemma 9.3, `lem:fibre`: "If no test
 held on all the local marks, the proof of Lemma 8.1 for one curve would give a split prime where
 none holds"). If at every odd place one of the finitely many tests `y' = y_a` holds, then one of
 them holds at every odd place.
 
-Proof in the draft, by contraposition: if each test fails at some odd place, its class is
-nonzero in `H¹(G', T_ℓ J_Y)` for some `ℓ`. A nonzero torsion class is the image of a nonzero
-torsion point of `J_Y(L)`, and fails at every place, since the local Kummer map is injective
-on torsion. A class of infinite order is nonzero on `G_{L(J_Y[ℓ^∞])}` by Bogomolov's homothety
-theorem and Sah's lemma (`PartI/Avoid.lean`, `subsingleton_H1_of_central_scalar`). Choosing an
-element outside the finitely many kernels (`exists_forall_ne_zero_of_ne_one`) and applying the
-Chebotarev density theorem gives an odd place where every test fails (draft Lemma 8.1,
-`lem:avoid`). The class of the test only depends on the sheet, and there are `[Δ_X : D]`
-sheets. This needs further decomposition. -/
+Keep representatives for the sheets passing somewhere. The union of their pointwise tests
+is closed and contains all of `G'` by density of the odd decomposition groups. If each failed
+somewhere, restriction as in draft Lemma 8.1 (`lem:avoid`) would cover a subgroup of `G'`
+by finitely many subgroups of infinite index, contradicting Neumann's lemma. -/
 theorem exists_forall_conj_mem_closure_commutator [NumberField K] (ci : ClassicalInputs)
     (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) {P : Place K F} (hP : P.IsRational)
     {s t : GaloisSection K F} (ht : IsPointSection K F P t) (U : OpenNormalSubgroup (Pi1 K F))
@@ -524,7 +593,52 @@ theorem exists_forall_conj_mem_closure_commutator [NumberField K] (ci : Classica
           s.toHom g * (d * (a * t.toHom g * a⁻¹) * d⁻¹)⁻¹ ∈
             (⁅(pi1Res K F).ker ⊓ U.toSubgroup, (pi1Res K F).ker ⊓ U.toSubgroup⁆ :
               Subgroup (Pi1 K F)).topologicalClosure := by
-  sorry
+  classical
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  -- Represent just the sheets passing somewhere, using the finite quotient by U.
+  let B := {a : Pi1 K F | a ∈ (pi1Res K F).ker ∧ ∃ V : ValuationSubring (Kbar K F),
+    Odd (ringChar (IsLocalRing.ResidueField V)) ∧ s.SheetTest t U G' a V}
+  let q := QuotientGroup.mk' U.toSubgroup
+  have : Finite (Pi1 K F ⧸ U.toSubgroup) :=
+    Subgroup.quotient_finite_of_isOpen _ U.toOpenSubgroup.isOpen
+  obtain ⟨A, hAB, hA, hq⟩ :=
+    (q '' B).toFinite.exists_subset_finite_image_eq (Set.Subset.refl (q '' B))
+  have : Finite A := hA.to_subtype
+  have hlocal (V : ValuationSubring (Kbar K F))
+      (hV : Odd (ringChar (IsLocalRing.ResidueField V))) : ∃ a : A, s.SheetTest t U G' a V := by
+    obtain ⟨b, hb, d, hd, htest⟩ := h V hV
+    have hqb : q b ∈ q '' A := by
+      rw [hq]
+      exact ⟨b, ⟨hb, V, hV, d, hd, htest⟩, rfl⟩
+    obtain ⟨a, ha, he⟩ := hqb
+    have hba : b * a⁻¹ ∈ (pi1Res K F).ker ⊓ U.toSubgroup := by
+      rw [← div_eq_mul_inv]
+      exact Subgroup.mem_inf.mpr ⟨(pi1Res K F).ker.div_mem hb (hAB ha).1,
+        QuotientGroup.eq_iff_div_mem.mp he.symm⟩
+    refine ⟨⟨a, ha⟩, d * (b * a⁻¹), mul_mem hd hba, fun g hg hg' => ?_⟩
+    have heq : d * (b * a⁻¹) * (a * t.toHom g * a⁻¹) * (d * (b * a⁻¹))⁻¹ =
+        d * (b * t.toHom g * b⁻¹) * d⁻¹ := by group
+    rw [heq]
+    exact htest g hg hg'
+  -- A finite union of closed pointwise tests contains the dense intersection with G'.
+  have hcover : (G' : Set (GK K F)) ⊆ ⋃ a : A, s.sheetTestSet t U a := by
+    refine ((dense_odd_decomposition K (Kbar K F)).open_subset_closure_inter
+      G'.isOpen).trans (closure_minimal ?_ (isClosed_iUnion_of_finite fun a =>
+        s.isClosed_sheetTestSet t U a))
+    rintro g ⟨hg', V, hV, hg⟩
+    obtain ⟨a, d, hd, htest⟩ := hlocal V hV
+    exact Set.mem_iUnion.mpr ⟨a, d, hd, htest g hg hg'⟩
+  by_contra hnone
+  have hfail (a : A) : ∃ V : ValuationSubring (Kbar K F),
+      Odd (ringChar (IsLocalRing.ResidueField V)) ∧ ¬ s.SheetTest t U G' a V := by
+    by_contra! hall
+    exact hnone ⟨a, (hAB a.property).1, hall⟩
+  obtain ⟨H, hH, hN⟩ := exists_infiniteIndex_subgroups_of_sheetTests ci hF hg hP ht U G' hG'
+    A hA (fun a => (hAB a.property).1) (fun a => (hAB a.property).2) hfail
+  choose N hindex hmem using hN
+  obtain ⟨g, havoid⟩ := PartI.exists_forall_notMem_of_not_finiteIndex N hindex
+  obtain ⟨a, ha⟩ := Set.mem_iUnion.mp (hcover (hH g.property))
+  exact havoid a (hmem a g ha)
 
 /-- **A local test determines the sheet** (draft Lemma 9.3, `lem:fibre`, the tests `y' = t`;
 draft Cor 9.4, `cor:full`, second paragraph). Let `D_V ∩ G'` fix the sheets `a⁻¹ H` and

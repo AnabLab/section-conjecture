@@ -408,6 +408,7 @@ import SectionConjecture.LogBound.UnitGrid.Taylor
 import SectionConjecture.LogBound.UnitGrid.Transfer
 import SectionConjecture.LogBound.UnitGrid.Translation
 import SectionConjecture.LogBound.UnitGrid.Units
+import SectionConjecture.NumberField.OddDecomposition
 import SectionConjecture.NumberField.SplitCompletely
 import SectionConjecture.PartI.AffineOrbits
 import SectionConjecture.PartI.ApproxRank

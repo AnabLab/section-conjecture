@@ -14,7 +14,7 @@ Lean status legend:
 | Thm 1.1 `thm:main6` | Cor 9.4 with the local section theorem | `section_conjecture_of_logBound` is proved from three goals in `PartI/Main.lean`: `exists_pointSection_of_isRational` (point sections exist), `pointSection_injective` (Cor 9.4, last sentence) and `exists_isRational_pointSection` (Cor 9.4 with the local section theorem) |
 | Cor 9.4 `cor:full` | Prop 9.1, Lemma 9.3, local section theorem (`OpenAIInputs.pAdicSection`), compactness | Surjectivity reduced to [two arithmetic assertions](#surjectivity-in-corollary-94) in `PartI/Main.lean`. The compactness argument is proved. |
 | Prop 9.1 `prop:pairtest` | Criterion 6.1, `T_ℓШ = 0` (`SAV.AbVar.finite_tateShafarevich`), Kummer theory | blocked(Jacobians of covers, Kummer) |
-| Lemma 9.3 `lem:fibre` | Lemma 8.1 for one curve | blocked(Kummer classes of tests) |
+| Lemma 9.3 `lem:fibre` | Lemma 8.1 for one curve | [Simultaneous choice of a sheet](#one-sheet-for-all-odd-places) reduced to restricting Kummer classes |
 | Criterion 6.1 `crit:sc` | Thm 7.5, Lemmas 8.1 and 8.2, induction on `[K:ℚ]` | blocked(abelian varieties, log tests) |
 | Lemma 8.2 `lem:graph` | Lemma 8.1, descent of curves, sections and marks | blocked |
 | Lemma 8.1 `lem:avoid` | Bogomolov homotheties, Sah's lemma, Chebotarev | group cores proved in `PartI/Avoid.lean`: Sah's lemma (`subsingleton_H1_of_central_scalar`), avoiding finitely many kernels via Neumann's lemma in place of Haar measure (`exists_forall_ne_zero_of_ne_one`). Rest blocked(Galois cohomology of `T_ℓA`, Bogomolov as classical input) |
@@ -135,6 +135,46 @@ Moving the path by $b$ and lifting it to the cover identifies the section of thi
 lift with the restriction of $s$ in $H$. This persists on geometric abelianization.
 Lemma 9.3 now gives a rational lift. Its sheet has the form $a^{-1}H$ for $a\in\Delta$,
 so $a t(g)a^{-1}\in H$ for every $g\in G$.
+
+### One sheet for all odd places
+
+In `exists_forall_conj_mem_closure_commutator`, write $D'$ for the closed
+derived subgroup of $D$. Choose representatives $a$ for $\Delta/D$ using
+the finite quotient $\Pi/U$. Changing $a$ by left multiplication by an
+element of $D$ only changes the conjugator $d$. Keep the representatives
+whose tests hold at least once. Their tests still cover the odd places.
+
+For each retained $a$ consider the set of **individual** $g\in G$ such that
+$$
+s(g)\big(d a t(g) a^{-1} d^{-1}\big)^{-1}\in D'
+\quad\text{for some }d\in D.
+$$
+This set is closed by compactness of $D$. The finite union contains
+$G'\cap D_V$ for every odd place $V$. The union of the $D_V$ is dense by
+`dense_odd_decomposition`. Indeed, after identifying $\bar K$ with the
+algebraic numbers in $\mathbf C$, apply `FrobeniusDensity.assembled`
+away from $2$. Each Frobenius stabilizes the valuation ring pulled back
+along its $p$-adic embedding. Since $G'$ is open, the closed union contains
+all of $G'$.
+
+Suppose each retained test fails somewhere. The remaining arithmetic step
+of Lemma 8.1 is to restrict to a common subgroup $B\le G'$ on which each
+individual test implies membership in a subgroup of infinite index in $B$.
+These subgroups would cover $B$, contradicting B. H. Neumann's lemma
+(`PartI.exists_forall_notMem_of_not_finiteIndex`).
+
+To see why restriction works, identify $D/D'$ with the product of the Tate
+modules of the Jacobian of the cover. If all rational components of one
+class vanish, write the integral cocycles as $v_\ell-gv_\ell$ with $v_\ell$
+in the rational Tate space. At a place passing the test, $v_\ell-d_\ell$
+is invariant locally. It vanishes since local torsion is finite. Thus all
+$v_\ell$ are integral, which would make the test hold everywhere.
+Choose a nonzero rational component for each test. Bogomolov homotheties
+and Sah's lemma give a nonzero homomorphism on the kernel of its Tate
+action. Restrict to the intersection $B$ of these kernels. Nonvanishing
+persists because the quotient by $B$ embeds in the product of the images
+at the other primes, as in Lemma 8.1. On $B$ a coboundary has value zero,
+and the homomorphism has infinite image.
 
 ### The formalized deduction
 
