@@ -3,6 +3,7 @@
 # passes (and a review approves, if one is needed). Repository collaborators are trusted anyway.
 # To be added, open a pull request adding your login; a maintainer approves it.
 # One login per line; lines starting with # are ignored.
+CBirkbeck
 chrisflav
 dagurtomas
 jcommelin
