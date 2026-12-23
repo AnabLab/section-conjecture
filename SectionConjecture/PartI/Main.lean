@@ -403,6 +403,55 @@ end LocalCurve
 
 /-! ### Diagonal local marks: the abelian marks and the local section theorem -/
 
+/-- The local marks of draft Cor 9.4 (`cor:full`), before the abelian test of §6
+(`sec:solv`). For each local comparison with continuous Galois map and surjective
+restriction to constants, a rational place induces the pullback of `s`. -/
+def GaloisSection.HasLocalMarks (s : GaloisSection K F) : Prop :=
+  ∀ (V : ValuationSubring (Kbar K F))
+    (M : LocalCurve (decompositionSubgroup K V) (pi1Res K F).ker),
+    Continuous M.γ → Function.Surjective (pi1Res M.k M.L) →
+      ∃ (R : Place M.k M.L) (v : GaloisSection M.k M.L),
+        R.IsRational ∧ IsPointSection M.k M.L R v ∧
+          ∀ g, M.ι (v.toHom g) = s.toHom (M.γ g)
+
+/-- **Local section theorem in draft Cor 9.4** (`cor:full`). Lift the restriction of
+`s` through the comparison on fundamental groups and apply `OpenAIInputs.pAdicSection`.
+The input applies at every finite place, including those above 2. -/
+theorem GaloisSection.hasLocalMarks [NumberField K] (oai : OpenAIInputs)
+    (s : GaloisSection K F) : s.HasLocalMarks := by
+  intro V M hγ hsurj
+  have hlift (g : GK M.k M.L) : ∃ z : Pi1 M.k M.L,
+      pi1Res M.k M.L z = g ∧ M.ι z = s.toHom (M.γ g) := by
+    obtain ⟨y, hy⟩ := hsurj g
+    have hd : s.toHom (M.γ g) / M.ι y ∈ (pi1Res K F).ker := by
+      rw [MonoidHom.div_mem_ker_iff, s.pi1Res_apply, M.commutes, hy]
+    obtain ⟨x, hx, hxy⟩ := M.map_ker.ge hd
+    change M.ι x = s.toHom (M.γ g) / M.ι y at hxy
+    refine ⟨x * y, ?_, ?_⟩
+    · rw [map_mul, MonoidHom.mem_ker.mp hx, one_mul, hy]
+    · rw [map_mul, hxy, div_mul_cancel]
+  choose f hf hι using hlift
+  have hmul (g h : GK M.k M.L) : f (g * h) = f g * f h := by
+    apply M.injective
+    simp only [map_mul, hι]
+  have hcont : Continuous f := by
+    have : CharZero M.k := charZero_of_injective_algebraMap (algebraMap ℚ_[M.p] M.k).injective
+    have : CharZero M.L := charZero_of_injective_algebraMap (algebraMap M.k M.L).injective
+    have : IsClosed (inertiaKernel K F : Set Gal(Ω F / F)) := Subgroup.isClosed_topologicalClosure _
+    have he : Topology.IsEmbedding M.ι :=
+      (M.ι.continuous.isClosedEmbedding M.injective).isEmbedding
+    rw [he.continuous_iff, show M.ι ∘ f = s.toHom ∘ M.γ from funext hι]
+    exact s.toHom.continuous.comp hγ
+  let v : GaloisSection M.k M.L :=
+    { toHom := ⟨MonoidHom.mk' f hmul, hcont⟩
+      isSection := by
+        intro g σ hσ
+        change pi1Res M.k M.L (σ : Pi1 M.k M.L) = g
+        rw [hσ]
+        exact hf g }
+  obtain ⟨R, ⟨hR, hv⟩, -⟩ := (oai.pAdicSection M.p M.k M.L M.curve M.genus_ge).1 v
+  exact ⟨R, v, hR, hv, hι⟩
+
 /-- **The local marks are diagonal at the abelian level.** Draft Cor 9.4 (`cor:full`), first
 paragraph: "Use Proposition 9.1 … Thus the family of local marks equals `x ∈ X(K)`". The local
 section theorem (`OpenAIInputs.pAdicSection`, with `S₀ = {2}`) gives at each odd place `v` a
