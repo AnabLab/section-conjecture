@@ -1,3 +1,5 @@
+import SectionConjecture.AbelianVarieties.Local.Recurrence
+import SectionConjecture.Curves.GenusComparison
 import SectionConjecture.Inputs.OpenAI
 import SectionConjecture.Inputs.Classical
 import SectionConjecture.LogBound.Statement
@@ -261,13 +263,30 @@ theorem IsPointSection.exists_conj [NumberField K] {P : Place K F} (hP : P.IsRat
     ∃ c ∈ (pi1Res K F).ker, ∀ g, c * t.toHom g * c⁻¹ = t'.toHom g :=
   ht.exists_conj_of_charZero hP ht'
 
+/-- Transport a point section by translating the valuation subring above its place. -/
+theorem IsPointSection.of_conjugate {P : Place K F} {s t : GaloisSection K F}
+    (ht : IsPointSection K F P t) {a : Pi1 K F}
+    (h : ∀ g, a * t.toHom g * a⁻¹ = s.toHom g) : IsPointSection K F P s := by
+  obtain ⟨W, hW, htW⟩ := ht
+  obtain ⟨σ, rfl⟩ := QuotientGroup.mk_surjective a
+  refine ⟨σ • W, fun x => ?_, fun g => ?_⟩
+  · rw [mem_pointwise_smul_iff_inv_smul_mem, AlgEquiv.smul_def, AlgEquiv.commutes]
+    exact hW x
+  · obtain ⟨τ, hτ, he⟩ := htW g
+    refine ⟨σ * τ * σ⁻¹, ?_, ?_⟩
+    · rw [decompositionSubgroup, MulAction.stabilizer_smul_eq_stabilizer_map_conj]
+      exact ⟨τ, hτ, rfl⟩
+    · rw [QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv, he]
+      exact h g
+
 /-! ### Local point tests on the curve and its pointed covers -/
 
 /-- **Local Kummer injectivity** for the Abel tests of draft Lemma 9.3 (`lem:fibre`) and
-Cor 9.4 (`cor:full`). On the Jacobian the hypothesis kills the Kummer class of `R - S`
-at every finite level. The local points of the Jacobian have an open subgroup isomorphic
-to `ℤ_p^d` of finite index, so only zero is divisible by every positive integer. The Abel
-embedding then separates the points. This needs further decomposition. -/
+Cor 9.4 (`cor:full`). After geometric conjugation the sections agree modulo the closed
+geometric commutator subgroup, so the class of `R - S` is divisible by every positive
+integer. It therefore lies in every finite-index subgroup of the local Jacobian.
+Arbitrarily small such subgroups force the class to vanish, and positive genus then
+gives `R = S`. -/
 theorem eq_of_local_pointSections_conj_mod_commutator (p : ℕ) [Fact p.Prime]
     {k : Type} [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     {L : Type} [Field L] [Algebra k L] (hL : IsCurveFunctionField k L) (hg : 2 ≤ genus k L)
@@ -276,7 +295,25 @@ theorem eq_of_local_pointSections_conj_mod_commutator (p : ℕ) [Fact p.Prime]
     (h : ∃ c ∈ (pi1Res k L).ker, ∀ g, c * u.toHom g * c⁻¹ * (v.toHom g)⁻¹ ∈
       (⁅(pi1Res k L).ker, (pi1Res k L).ker⁆ : Subgroup (Pi1 k L)).topologicalClosure) :
     R = S := by
-  sorry
+  classical
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨c, hc, h⟩ := h
+  let s : GaloisSection k L :=
+    { toHom :=
+        { toMonoidHom := (MulAut.conj c).toMonoidHom.comp u.toHom.toMonoidHom
+          continuous_toFun := (continuous_const.mul u.toHom.continuous).mul continuous_const }
+      isSection := by
+        intro g σ hσ
+        change (σ : Pi1 k L) = c * u.toHom g * c⁻¹ at hσ
+        change pi1Res k L (σ : Pi1 k L) = g
+        rw [hσ, map_mul, map_mul, map_inv, MonoidHom.mem_ker.mp hc, u.pi1Res_apply,
+          one_mul, inv_one, mul_one] }
+  have hs : IsPointSection k L R s := hu.of_conjugate (a := c) fun _ => rfl
+  obtain ⟨f, -, hf⟩ := PointKummer.principal_of_sections_mod_commutator hL hR hS hs hv
+    (pi1Res k L).ker (fun _ hσ => hσ) h (AV.Local.eq_zero_of_forall_nsmul p)
+  refine Place.eq_of_principal_difference hL (by omega) hS (u := f) fun T => ?_
+  rw [← hf, Finsupp.sub_apply, Finsupp.single_apply, Finsupp.single_apply]
+  simp only [eq_comm]
 
 /-- A curve over a finite extension of `ℚ_p` with comparison maps to the global groups.
 The images of the local Galois group and the geometric fundamental group are `B` and `D`. -/
@@ -1268,22 +1305,6 @@ theorem GaloisSection.exists_conjugator_of_forall_openNormalSubgroup [NumberFiel
   refine ⟨a, (Set.mem_iInter.mp ha top).1, fun g => mul_inv_eq_one.mp ?_⟩
   exact eq_one_of_mem_openNormalSubgroups_quotient (N := inertiaKernel K F)
     (Subgroup.isClosed_topologicalClosure _) fun U => (Set.mem_iInter.mp ha U).2 g
-
-/-- Transport a point section by translating the valuation subring above its place. -/
-theorem IsPointSection.of_conjugate {P : Place K F} {s t : GaloisSection K F}
-    (ht : IsPointSection K F P t) {a : Pi1 K F}
-    (h : ∀ g, a * t.toHom g * a⁻¹ = s.toHom g) : IsPointSection K F P s := by
-  obtain ⟨W, hW, htW⟩ := ht
-  obtain ⟨σ, rfl⟩ := QuotientGroup.mk_surjective a
-  refine ⟨σ • W, fun x => ?_, fun g => ?_⟩
-  · rw [mem_pointwise_smul_iff_inv_smul_mem, AlgEquiv.smul_def, AlgEquiv.commutes]
-    exact hW x
-  · obtain ⟨τ, hτ, he⟩ := htW g
-    refine ⟨σ * τ * σ⁻¹, ?_, ?_⟩
-    · rw [decompositionSubgroup, MulAction.stabilizer_smul_eq_stabilizer_map_conj]
-      exact ⟨τ, hτ, rfl⟩
-    · rw [QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv, he]
-      exact h g
 
 end Surjectivity
 

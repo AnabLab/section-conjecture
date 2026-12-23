@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """List the goals you can claim now, grouped by file. Read-only.
 
-    python3 scripts/tasks.py            # all files, those with most goals first
-    python3 scripts/tasks.py --pick     # one file, chosen at random
+    python3 scripts/tasks.py            # all files: those with priority goals, then those with most goals
+    python3 scripts/tasks.py --pick     # one file, chosen at random, with a priority goal if there is one
 
 Claim a whole group by commenting `/claim file` on one of its issues, or some of
 them with `/claim #12 #15`.
@@ -19,23 +19,33 @@ REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 WHERE = re.compile(r"\*\*Where:\*\* \[([^\]:]+):(\d+)\]")
 
 
-def main():
-    issues = json.loads(subprocess.run(
-        ["gh", "issue", "list", "--repo", REPO, "--label", "task", "--label", "available",
-         "--state", "open", "--limit", "2000", "--json", "number,title,body,labels,assignees"],
-        check=True, capture_output=True, text=True).stdout)
+def groups_of(issues):
+    """The claimable goals as (file, has a priority goal, goals), in the order to show them."""
     files = collections.defaultdict(list)
+    first = set()
     for i in issues:
         labels = {l["name"] for l in i["labels"]}
         if "reserved" in labels or i["assignees"]:
             continue
         m = WHERE.search(i["body"] or "")
-        big = "  (large: reduce it to smaller lemmas)" if "needs-decomposition" in labels else ""
-        files[m.group(1) if m else "?"].append((int(m.group(2)) if m else 0, i["number"], i["title"] + big))
-    groups = sorted(files.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+        file = m.group(1) if m else "?"
+        note = "  (large: reduce it to smaller lemmas)" if "needs-decomposition" in labels else ""
+        if "priority" in labels:
+            first.add(file)
+            note = "  PRIORITY" + note
+        files[file].append((int(m.group(2)) if m else 0, i["number"], i["title"] + note))
+    return sorted(((f, f in first, g) for f, g in files.items()), key=lambda t: (not t[1], -len(t[2]), t[0]))
+
+
+def main():
+    issues = json.loads(subprocess.run(
+        ["gh", "issue", "list", "--repo", REPO, "--label", "task", "--label", "available",
+         "--state", "open", "--limit", "2000", "--json", "number,title,body,labels,assignees"],
+        check=True, capture_output=True, text=True).stdout)
+    groups = groups_of(issues)
     if "--pick" in sys.argv and groups:
-        groups = [random.choice(groups)]
-    for file, goals in groups:
+        groups = [random.choice([g for g in groups if g[1]] or groups)]
+    for file, _, goals in groups:
         print(f"{file} ({len(goals)})")
         for _, n, title in sorted(goals):
             print(f"  #{n}\t{title}")

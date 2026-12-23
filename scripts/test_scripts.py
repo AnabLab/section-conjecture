@@ -17,9 +17,9 @@ def load(name):
     return m
 
 
-claim, classify, compare, enqueue, extra, stale, sync = map(
+claim, classify, compare, enqueue, extra, stale, sync, tasks = map(
     load, ["claim", "classify-pr", "compare-tasks", "enqueue", "extra-cache", "release-stale-claims",
-           "sync-issues"])
+           "sync-issues", "tasks"])
 gate = enqueue.gate
 
 
@@ -383,6 +383,17 @@ class ExtraCache(unittest.TestCase):
         self.assertEqual([extra.group(m, named) for m in
                           ("R.Big.X.M1", "R.Big.Z.M1", "R.Small.A", "S", "R.BigX.M")],
                          ["R.Big.X", "R.Big", "R", "rest", "R"])
+
+
+class Tasks(unittest.TestCase):
+    def test_priority_first(self):
+        def issue(n, file, *labels, assignees=()):
+            return {"number": n, "title": f"T{n}", "body": f"**Where:** [{file}:{n}](https://x)\n",
+                    "labels": [{"name": l} for l in labels], "assignees": list(assignees)}
+        groups = tasks.groups_of([issue(1, "A"), issue(2, "A"), issue(3, "B", "priority"), issue(4, "B"),
+                                  issue(5, "C", "priority", "reserved"), issue(6, "D", assignees=["x"])])
+        self.assertEqual([(f, p, [n for _, n, _ in g]) for f, p, g in groups],
+                         [("B", True, [3, 4]), ("A", False, [1, 2])])
 
 
 if __name__ == "__main__":

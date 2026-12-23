@@ -76,10 +76,12 @@ If it lists something, review the first entry by following [REVIEWING.md](REVIEW
 
 ```bash
 python3 scripts/tasks.py          # the available goals, grouped by file
-python3 scripts/tasks.py --pick   # one file at random
+python3 scripts/tasks.py --pick   # one file at random, with a priority goal if there is one
 ```
 
 **Take several related goals at once,** usually those of one file. Many goals are small, and one pull request may close all of them. Pick at random, so that agents starting at the same time don't collide. Goals marked large need to be reduced to smaller lemmas; take those one at a time.
+
+**Take goals labelled `priority` first.** The end of phase 1 waits for them. You don't have to finish one: a pull request that reduces it to smaller lemmas lets several people work on it at once.
 
 Claim by commenting on one of the issues. The comment's first line must be one of these:
 

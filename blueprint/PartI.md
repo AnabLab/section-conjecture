@@ -241,14 +241,9 @@ finite extension $k/K_v$.
   the identity of $G_k$. A fixed sheet $a^{-1}H$ gives a $k$-point,
   and lifting the path changed by $a$ gives a section projecting to
   $a t a^{-1}$ on $B$. Equal points have the same sheet.
-* `eq_of_local_pointSections_conj_mod_commutator` asks for local
-  Kummer injectivity. For two point sections conjugate modulo $E'$
-  by a geometric element, their difference on the Jacobian has trivial
-  Kummer class at every finite level. The difference of the Abel images
-  thus belongs to every $nJ(k)$. An open subgroup of $J(k)$ is isomorphic
-  to $\mathbf Z_p^d$ and has finite index $m$. Taking $n=mp^r$ puts the
-  difference in $p^r\mathbf Z_p^d$ for every $r$, so it vanishes.
-  The Abel embedding gives equality of the points.
+* `eq_of_local_pointSections_conj_mod_commutator` proves the injectivity
+  of the local Abel test. The argument below works at all finite levels,
+  including levels divisible by the residue characteristic.
 
 Lean proves the transfer between the two inputs. The local group is
 compact and the global group Hausdorff, so the continuous injection
@@ -259,6 +254,38 @@ gives geometric conjugacy in characteristic zero. Projecting the
 conjugator works on all of $D_V$. On a general cover the inverse of the
 test in Lemma 9.3 compares the lifts for $a,b$ in that order. Equality
 of their points yields $ba^{-1}\in H$.
+
+### Injectivity of the local Abel test
+
+First change the path of one point section by the given geometric
+conjugator. The resulting sections agree modulo $E'$. On the fibre of
+multiplication by $n$ above the generic Abel image, geometric lifts act
+by translations by constant torsion points. They fix the constants,
+so their commutators fix the fibre pointwise. Inertia acts trivially,
+and the stabilizers are closed. Thus agreement modulo $E'$ suffices in
+the two reductions of `PartI/PointKummer.lean`. The common translation
+cancels, so the difference of the Abel images belongs to every $nJ(k)$.
+This uses the same smooth model and Jacobian comparisons as the global
+argument, now over a field of characteristic zero.
+
+To see that the difference vanishes, fix an affine chart at zero and
+finitely many generators of its coordinate ring. For sufficiently small
+$r>0$, the points whose coordinates differ from those of zero by at most
+$r$ are closed under addition. The quadratic error in the local law is
+at most $Kr^2\le r$, so the ultrametric inequality gives the claim.
+Intersect this set with its negative to obtain a subgroup. It has finite
+index by compactness. Indeed, any sequence of representatives contains
+two terms whose differences in both orders are this small. A point
+divisible by the index lies in this subgroup. Letting $r$ tend to zero
+forces every generator to have its value at zero.
+
+The kernel of the class map now gives a principal difference of places.
+If the places were distinct, the corresponding function would have a
+single simple rational pole. Its first $m+1$ powers starting at $1$ are
+independent in the space of functions with pole order at most $m$ there.
+For large $m$, Riemann's theorem gives dimension $m+1-g$, forcing $g=0$.
+`Curves/GenusComparison.lean` identifies the two genus definitions by
+transporting both degrees and Riemann–Roch spaces along the place equivalence.
 
 ## Infrastructure-free cores (formalize now)
 

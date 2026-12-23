@@ -26,8 +26,9 @@ abéliennes*, Bull. Soc. Math. France 121 (1993).
 
 Searched for a Lean proof (issue #99): Mathlib, TauCeti and openai/math have no lower
 bound of this type for abelian varieties (TauCeti and the `heights` package treat
-elliptic curves; openai/math's `Vojta` and `Transcendence` libraries have heights but no
-canonical height on `SAV.AbVar`). -/
+elliptic curves). openai/math has the canonical height on abelian varieties over `ℚ̄`
+(`OAI.NumberTheory.Transcendence.Exponential.Heights`) and over a number field
+(`OAI.NumberTheory.ShaAV.Metric.Height`), without a lower bound in terms of the degree. -/
 theorem masser [FiniteDimensional ℚ F] (A : AbVar F) {σ : Type} [Finite σ]
     {L : A.sch.left.Line} {s : σ → A.sch.left.Raw} (hs : L.Generates s)
     (hi : IsClosedImmersion (prod.lift A.sch.hom hs.hom)) :
