@@ -125,10 +125,10 @@ theorem row_origin {b : ℕ} (x : Block h d b) :
     rw [hz, map_zero, zero_mul]
   · simp
 
-/-- The relabelled presentation from the common diagram is the
-one with hyperplane defined by evaluation at ν. -/
-theorem atRequest (s : ℕ) (ν : Request h d) :
-    (p.layout s (origin h d)).atRequest ν = (p.presentation s ν).registers :=
+/-- In the relabelled diagram the new hyperplane is defined
+by evaluation at ν. The other three flags are fixed by `Layout.fixed`. -/
+theorem atRequest_ph (s : ℕ) (ν : Request h d) :
+    ((p.layout s (origin h d)).atRequest ν).ph = ((row ν p.bits).comp p.poly).ker :=
   rfl
 
 /-- The projected congruence test is the intermediate subgroup on
