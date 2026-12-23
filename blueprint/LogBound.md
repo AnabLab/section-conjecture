@@ -383,17 +383,34 @@ contradicting algebraicity over $F(t)$. Thus $L/K_i(z)$ is finite and its
 degree is positive. This argument also covers an empty parameter tuple,
 when $L/F$ is already algebraic.
 
-**Degree charts.** The open step `slice_charts` asks for affine patches
-from one symmetric very ample embedding of the target over $F$. Fixed
-points descend to $L$ by the fixed-field criterion on chart coordinates.
-Their maps from the generic point extend over the regular curve by
-properness. The degree of the pulled-back bundle satisfies the
-parallelogram identity by the theorem of the square. On any patch
-containing the generic image, the denominator section cuts out an effective
-divisor of this degree. Every linear combination of coordinate ratios has
-poles bounded by it. At each point of its support, vanishing of the
-numerator excludes a proper linear subspace of coefficients. Since $F$ is
-infinite, one combination avoids all these subspaces and attains the degree.
+**Degree charts.** `slice_charts` reduces to two geometric steps.
+
+* `slice_orders` asks for orders $v_P=[\kappa(P):K_i]\operatorname{ord}_P$
+  realizing the scalar degrees on the parameter curve. Use $t_i$ to exhibit
+  $L$ as a function field over $K_i$. After identifying the adjoins in
+  the ambient field with the corresponding subfields of $L$, apply
+  `TauCeti.Divisor.degree_poles` and `TauCeti.Divisor.degree_principal`
+  from `TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula`.
+  These allow a constant extension. Set the order of zero to zero.
+* `symmetric_charts` asks for the local square identity on the ratio
+  charts of one symmetric very ample embedding over $F$. Fixed points
+  descend to $L$ by the fixed-field criterion on chart coordinates.
+  Compare the four nonzero denominator sections at $X+Y,X-Y,X,Y$ by
+  the square isomorphism, giving a single ratio $z\in L^\times$.
+  For each valuation ring, properness extends $X,Y$ over the ring.
+  In a local basis of the pulled-back line, all embedding sections are
+  integral and at least one is a unit. Thus the denominator order is
+  the largest pole order $m$ among the coordinate ratios. The square
+  isomorphism has unit coefficient in these bases, so
+  $m(X+Y)+m(X-Y)=2(m(X)+m(Y))+v(z)$.
+
+The Lean deduction sums this identity over the places. The product
+formula cancels the last term. Varying the chart at $X$ alone and taking
+$Y=0$ proves chart independence. On a given chart each linear combination
+has pole orders bounded by the local maxima. At each of the finitely many
+places with positive maximum, the combinations falling short form a
+proper subspace. Since $F$ is infinite, one test avoids all those subspaces
+and attains the sum of the maxima.
 
 **Fixed maps.** For `projected_slice_bound`, pull back the chosen patch
 generators on a principal neighborhood of the original point. Regularity
