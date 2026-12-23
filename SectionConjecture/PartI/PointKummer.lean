@@ -1,12 +1,15 @@
+import OAI.NumberTheory.ShaAV.Pow.Points
+import SectionConjecture.AbelianVarieties.ChartMap
 import SectionConjecture.Curves.DivisorClasses
-import SectionConjecture.Curves.Pi1
+import SectionConjecture.PartI.PointSection
 
 /-!
 # Kummer theory for two rational points with the same section
 
 Draft Cor 9.4 (`cor:full`), last sentence: "Injectivity follows by Abel embedding and Kummer
-theory on the finitely generated Mordell–Weil group." This file states the Kummer theory
-step. With the finite generation of `Pic⁰(F/K)` (`Divisor.fg_pic0`) it shows that `P - Q` is
+theory on the finitely generated Mordell–Weil group." We reduce a single division point of
+the generic Abel image at the two places. With the finite generation of `Pic⁰(F/K)`
+(`Divisor.fg_pic0`) this shows that `P - Q` is
 principal, and `Place.eq_of_ord_eq_single_sub_single` then gives `P = Q` in positive genus
 (`pointSection_injective`).
 -/
@@ -15,29 +18,363 @@ namespace SectionConjecture
 
 variable {K F : Type} [Field K] [Field F] [Algebra K F]
 
+namespace PointKummer
+
+noncomputable section
+
+open ValuationSubring IsLocalRing
+
+/-- The degree-zero divisor of a pair of rational places. -/
+def difference {P Q : Place K F} (hP : P.IsRational) (hQ : Q.IsRational) :
+    Divisor.degZero K F :=
+  ⟨Finsupp.single P 1 - Finsupp.single Q 1, by
+    rw [Divisor.mem_degZero_iff, ← Divisor.degHom_apply, map_sub, Divisor.degHom_apply,
+      Divisor.degHom_apply, Divisor.deg_single, Divisor.deg_single,
+      show P.degree = 1 from hP, show Q.degree = 1 from hQ, sub_self]⟩
+
+/-- In an affine chart around the special value, the generic coordinates are regular
+at the place and reduce to the specified constants. -/
+def Specializes {J : SAV.AbVar K} (a : J.Point F) (P : Place K F) (y : J.Point K) : Prop :=
+  ∃ (C : AV.Chart J) (f : C.R →ₐ[K] F) (g : C.R →ₐ[K] K),
+    C.point f = a ∧ C.point g = y ∧ ∀ u, f u - algebraMap K F (g u) ∈ P.maxSubmodule
+
+/-- **The Abel map on the function field.** Draft Cor 9.4 (`cor:full`), last sentence.
+On the smooth projective model take the degree-zero Picard variety rigidified at `Q`.
+The family given by the diagonal minus the constant section `Q` gives the generic point
+`a` and its specializations. The divisor class map is onto because of the rational
+basepoint. This needs further decomposition. -/
+theorem exists_abel_map [NumberField K] (hF : IsCurveFunctionField K F)
+    {Q : Place K F} (hQ : Q.IsRational) :
+    ∃ (J : SAV.AbVar K) (cl : Divisor.degZero K F →+ J.Point K) (a : J.Point F),
+      Function.Surjective cl ∧
+      (∀ D, cl D = 0 ↔ D.val ∈ Divisor.principals K F) ∧
+      ∀ (P : Place K F) (hP : P.IsRational), Specializes a P (cl (difference hP hQ)) := by
+  sorry
+
+section Valuation
+
+open AlgebraicGeometry CategoryTheory
+
+variable (J : SAV.AbVar K)
+
+-- Separatedness gives uniqueness over the valuation ring and injectivity on constants.
+private theorem map_injective {L M : Type} [CommRing L] [IsDomain L] [Field M]
+    [Algebra K L] [Algebra K M] (i : L →ₐ[K] M) (hi : Function.Injective i) :
+    Function.Injective (J.map i) := by
+  intro x y h
+  have : AlgebraicGeometry.IsReduced (SAV.spec K L).left :=
+    inferInstanceAs (AlgebraicGeometry.IsReduced (Spec (.of L)))
+  have : IsDominant (SAV.specMap i).left := by
+    constructor
+    change DenseRange (PrimeSpectrum.comap i.toRingHom)
+    rw [PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical,
+      (RingHom.injective_iff_ker_eq_bot i.toRingHom).mp hi]
+    exact bot_le
+  apply congrArg Additive.ofMul (a₁ := Additive.toMul x) (a₂ := Additive.toMul y)
+  ext1
+  exact ext_of_isDominant_of_isSeparated J.sch.hom
+    ((Additive.toMul x).w.trans (Additive.toMul y).w.symm) (SAV.specMap i).left
+    (congrArg (fun z => (Additive.toMul z).left) h)
+
+variable {W : ValuationSubring (Ω F)} [Algebra K W] [IsScalarTower K W (Ω F)]
+
+private abbrev incl (K : Type) [Field K] [Algebra K F] (W : ValuationSubring (Ω F))
+    [Algebra K W] [IsScalarTower K W (Ω F)] : W →ₐ[K] Ω F :=
+  IsScalarTower.toAlgHom K W (Ω F)
+
+-- The restriction to the generic point is bijective by the valuative criterion.
+private theorem generic_bijective : Function.Bijective (J.map (incl K W)) := by
+  have hp : ValuativeCriterion J.sch.hom := by
+    have h := J.proper
+    rw [IsProper.eq_valuativeCriterion] at h
+    exact h.1.1.1
+  let sq (x : J.Point (Ω F)) : ValuativeCommSq J.sch.hom :=
+    { R := W
+      K := Ω F
+      i₁ := (Additive.toMul x).left
+      i₂ := (SAV.spec K W).hom
+      commSq := ⟨(Additive.toMul x).w.trans (SAV.specMap (incl K W)).w.symm⟩ }
+  constructor
+  · exact map_injective J (incl K W) Subtype.val_injective
+  · intro x
+    obtain ⟨l, hl, hb⟩ := (hp.existence (sq x)).exists_lift
+    refine ⟨Additive.ofMul (Over.homMk l hb), ?_⟩
+    have e : SAV.specMap (incl K W) ≫ Over.homMk l hb = Additive.toMul x := by
+      ext1
+      exact hl
+    exact congrArg Additive.ofMul e
+
+private abbrev gal (K : Type) [Field K] [Algebra K F] (σ : Gal(Ω F / F)) :
+    Ω F →ₐ[K] Ω F := σ.toAlgHom.restrictScalars K
+
+private abbrev base (K F : Type) [Field K] [Field F] [Algebra K F] : F →ₐ[K] Ω F :=
+  IsScalarTower.toAlgHom K F (Ω F)
+
+variable {L : Type} [Field L] [Algebra K L]
+
+private def reduce (r : W →ₐ[K] L) : J.Point (Ω F) →+ J.Point L :=
+  (J.map r).comp (AddEquiv.ofBijective (J.map (incl K W))
+    (generic_bijective J)).symm.toAddMonoidHom
+
+private theorem reduce_map (r : W →ₐ[K] L) (z : J.Point W) :
+    reduce J r (J.map (incl K W) z) = J.map r z := by
+  let e := AddEquiv.ofBijective (J.map (incl K W)) (generic_bijective J)
+  change J.map r (e.symm (e z)) = _
+  rw [e.symm_apply_apply]
+
+private theorem reduce_act (r : W →ₐ[K] L) (τ : decompositionSubgroup F W)
+    (g : L →ₐ[K] L) (hg : ∀ z : W, r (τ • z) = g (r z)) (x : J.Point (Ω F)) :
+    reduce J r (J.map (gal K τ.val) x) = J.map g (reduce J r x) := by
+  let t : W →ₐ[K] W :=
+    { MulSemiringAction.toRingHom (decompositionSubgroup F W) W τ with
+      commutes' := fun k => by
+        apply Subtype.ext
+        change gal K τ.val (incl K W (algebraMap K W k)) = incl K W (algebraMap K W k)
+        rw [AlgHom.commutes, AlgHom.commutes] }
+  have ht : (gal K τ.val).comp (incl K W) = (incl K W).comp t := AlgHom.ext fun _ => rfl
+  have he : r.comp t = g.comp r := AlgHom.ext hg
+  obtain ⟨z, rfl⟩ := (generic_bijective J (W := W)).2 x
+  rw [← J.map_comp, ht, J.map_comp, reduce_map, reduce_map, ← J.map_comp, he, J.map_comp]
+
+private def constants {P : Place K F} (hW : LiesOver K F W P) : Kbar K F →ₐ[K] W :=
+  { (Kbar K F).val.toRingHom.codRestrict W.toSubring (coe_mem_of_liesOver hW) with
+    commutes' := fun k => Subtype.ext ((incl K W).commutes k).symm }
+
+private theorem reduce_const {P : Place K F} (hW : LiesOver K F W P) (r : W →ₐ[K] L)
+    (t : J.Point (Kbar K F)) :
+    reduce J r (J.map (Kbar K F).val t) = J.map (r.comp (constants hW)) t := by
+  have h : (Kbar K F).val = (incl K W).comp (constants hW) := AlgHom.ext fun _ => rfl
+  rw [h, J.map_comp, reduce_map, J.map_comp]
+
+private theorem reduce_chart {P : Place K F} (hW : LiesOver K F W P) (r : W →ₐ[K] L)
+    (hr : ∀ z : W, residue W z = 0 → r z = 0) {a : J.Point F} {y : J.Point K}
+    (h : Specializes a P y) :
+    reduce J r (J.map (base K F) a) = J.map (Algebra.ofId K L) y := by
+  obtain ⟨C, f, g, rfl, rfl, hfg⟩ := h
+  have hm (u : C.R) : base K F (f u) ∈ W := by
+    have hd := (W.valuation_le_one_iff _).mp
+      (valuation_lt_one_of_mem_maxSubmodule hW (hfg u)).le
+    rw [map_sub, ← IsScalarTower.algebraMap_apply] at hd
+    change algebraMap F (Ω F) (f u) ∈ W
+    simpa only [sub_add_cancel] using add_mem hd (algebraMap_mem_of_liesOver hW (g u))
+  let d : C.R →ₐ[K] W :=
+    { ((base K F).comp f).toRingHom.codRestrict W.toSubring hm with
+      commutes' := fun k => Subtype.ext
+        ((((base K F).comp f).commutes k).trans ((incl K W).commutes k).symm) }
+  have he : r.comp d = (Algebra.ofId K L).comp g := by
+    refine AlgHom.ext fun u => ?_
+    change r (d u) = algebraMap K L (g u)
+    rw [← r.commutes, ← sub_eq_zero, ← map_sub]
+    apply hr
+    rw [residue_eq_zero_iff, W.valuation_lt_one_iff]
+    change W.valuation (base K F (f u) - incl K W (algebraMap K W (g u))) < 1
+    rw [AlgHom.commutes, IsScalarTower.algebraMap_apply K F (Ω F)]
+    have hv := valuation_lt_one_of_mem_maxSubmodule hW (hfg u)
+    rw [map_sub] at hv
+    exact hv
+  let z : J.Point W := Additive.ofMul (SAV.specMap d ≫ C.inclusion)
+  have hz : J.map (incl K W) z = J.map (base K F) (C.point f) := by
+    rw [AV.Chart.map_point]
+    change Additive.ofMul (SAV.specMap (incl K W) ≫ SAV.specMap d ≫ C.inclusion) = _
+    rw [← Category.assoc, ← SAV.specMap_comp]
+    rfl
+  rw [← hz, reduce_map, AV.Chart.map_point, ← he]
+  change Additive.ofMul (SAV.specMap r ≫ SAV.specMap d ≫ C.inclusion) = _
+  rw [← Category.assoc, ← SAV.specMap_comp]
+  rfl
+
+end Valuation
+
+variable (J : SAV.AbVar K) {P : Place K F} {W : ValuationSubring (Ω F)}
+
+private abbrev valuationAlgebra (hW : LiesOver K F W P) : Algebra K W :=
+  ((algebraMap K (Ω F)).codRestrict W.toSubring (algebraMap_mem_of_liesOver hW)).toAlgebra
+
+-- Even over a nonrational place inertia fixes the reduction, and constants inject.
+private theorem inertia_difference (hW : LiesOver K F W P) (τ : decompositionSubgroup F W)
+    (hτ : τ ∈ inertiaSubgroup F W) (x : J.Point (Ω F)) (t : J.Point (Kbar K F))
+    (ht : J.map (Kbar K F).val t = J.map (gal K τ.val) x - x) : t = 0 := by
+  let := valuationAlgebra hW
+  let : IsScalarTower K W (Ω F) := .of_algebraMap_eq fun _ => rfl
+  let r : W →ₐ[K] ResidueField W := IsScalarTower.toAlgHom K W (ResidueField W)
+  have hg (z : W) : r (τ • z) = AlgHom.id K _ (r z) := by
+    change residue W (τ • z) = residue W z
+    rw [ResidueField.residue_smul]
+    exact congrArg (fun φ => φ (residue W z)) (MonoidHom.mem_ker.mp hτ)
+  apply map_injective J (r.comp (constants hW)) (r.comp (constants hW)).injective
+  rw [map_zero, ← reduce_const, ht, map_sub, reduce_act J r τ _ hg, J.map_id, sub_self]
+
+-- Above rational places use the constants to identify the residue field with K̄.
+private theorem exists_reduction (hP : P.IsRational) (hW : LiesOver K F W P) :
+    ∃ red : J.Point (Ω F) →+ J.Point (Kbar K F),
+      (∀ t, red (J.map (Kbar K F).val t) = t) ∧
+      (∀ σ ∈ decompositionSubgroup F W, ∀ x,
+        red (J.map (gal K σ) x) = J.map (res K F σ).toAlgHom (red x)) ∧
+      ∀ a y, Specializes (J := J) a P y →
+        red (J.map (base K F) a) = J.map (Algebra.ofId K (Kbar K F)) y := by
+  let := valuationAlgebra hW
+  let : IsScalarTower K W (Ω F) := .of_algebraMap_eq fun _ => rfl
+  let q : W →ₐ[K] ResidueField W := IsScalarTower.toAlgHom K W (ResidueField W)
+  let i := q.comp (constants hW)
+  have hi : Function.Surjective i := by
+    intro z
+    obtain ⟨z, rfl⟩ := residue_surjective z
+    obtain ⟨c, _, hc⟩ := exists_residue_eq_of_liesOver hP hW z
+    exact ⟨c, hc.symm⟩
+  let e := AlgEquiv.ofBijective i ⟨i.injective, hi⟩
+  let r := e.symm.toAlgHom.comp q
+  have hr (c : Kbar K F) : r (constants hW c) = c := e.symm_apply_apply c
+  refine ⟨reduce J r, fun t => ?_, fun σ hσ x => ?_, fun a y h => ?_⟩
+  · rw [reduce_const J hW, show r.comp (constants hW) = AlgHom.id K _ from AlgHom.ext hr,
+      J.map_id]
+  · let τ : decompositionSubgroup F W := ⟨σ, hσ⟩
+    refine reduce_act J r τ _ (fun z => ?_) x
+    obtain ⟨c, _, hc⟩ := exists_residue_eq_of_liesOver hP hW z
+    have hq : q z = q (constants hW c) := hc
+    have hq' : q (τ • z) = q (τ • constants hW c) := by
+      change residue W (τ • z) = residue W (τ • constants hW c)
+      rw [ResidueField.residue_smul, ResidueField.residue_smul]
+      exact congrArg (τ • ·) hq
+    have ht : τ • constants hW c = constants hW (res K F σ c) :=
+      Subtype.ext (res_apply_coe K F σ c).symm
+    rw [ht] at hq'
+    rw [show r z = c from (congrArg e.symm hq).trans (hr c)]
+    exact (congrArg e.symm hq').trans (hr _)
+  · exact reduce_chart J hW r (fun z hz => (congrArg e.symm hz).trans (map_zero _)) h
+
+private theorem descent [NumberField K] (y : J.Point (Kbar K F))
+    (hy : ∀ g : GK K F, J.map g.toAlgHom y = y) :
+    ∃ z : J.Point K, J.map (Algebra.ofId K (Kbar K F)) z = y := by
+  obtain ⟨C, f, rfl⟩ := AV.exists_chart y
+  obtain ⟨s, hs⟩ := C.generators
+  let L : IntermediateField K (Kbar K F) := ⊥
+  have hf (u : s) : f u ∈ L := by
+    rw [show L = ⊥ from rfl, IntermediateField.mem_bot]
+    apply (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := K) (f u)).mpr
+    intro g
+    have h := hy g
+    rw [AV.Chart.map_point] at h
+    exact DFunLike.congr_fun (C.point_injective h) u.val
+  obtain ⟨v, hv⟩ := AV.Chart.descend f hs L hf
+  let e := IntermediateField.botEquiv K (Kbar K F)
+  have he : (Algebra.ofId K (Kbar K F)).comp e.toAlgHom = L.val :=
+    AlgHom.ext fun u => congrArg Subtype.val (e.symm_apply_apply u)
+  exact ⟨J.map e.toAlgHom v, by rw [← J.map_comp, he, hv]⟩
+
+private theorem act_mul (σ τ : Gal(Ω F / F)) (x : J.Point (Ω F)) :
+    J.map (gal K (σ * τ)) x = J.map (gal K σ) (J.map (gal K τ) x) :=
+  J.map_comp (gal K σ) (gal K τ) x
+
+private theorem fixed_base (σ : Gal(Ω F / F)) (a : J.Point F) :
+    J.map (gal K σ) (J.map (base K F) a) = J.map (base K F) a := by
+  rw [← J.map_comp, show (gal K σ).comp (base K F) = base K F from AlgHom.ext σ.commutes]
+
+private theorem closed_stabilizer (x : J.Point (Ω F)) :
+    IsClosed {σ : Gal(Ω F / F) | J.map (gal K σ) x = x} := by
+  obtain ⟨C, f, rfl⟩ := AV.exists_chart x
+  have he : {σ : Gal(Ω F / F) | J.map (gal K σ) (C.point f) = C.point f} =
+      ⋂ u : C.R, {σ : Gal(Ω F / F) | σ (f u) = f u} := by
+    ext σ
+    simp only [Set.mem_ofPred_eq, Set.mem_iInter, AV.Chart.map_point,
+      C.point_injective.eq_iff]
+    exact ⟨fun h u => DFunLike.congr_fun h u, fun h => AlgHom.ext h⟩
+  rw [he]
+  exact isClosed_iInter fun u => (isLocallyConstant_apply (f u)).isClosed_fiber _
+
+variable [NumberField K] {N : ℕ} {a : J.Point F} {b : J.Point (Ω F)}
+
+private theorem constant_difference (hN : 0 < N) (hb : N • b = J.map (base K F) a)
+    (σ : Gal(Ω F / F)) :
+    ∃ t : J.Point (Kbar K F), J.map (Kbar K F).val t = J.map (gal K σ) b - b := by
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  have h : N • (J.map (gal K σ) b - b) = 0 := by
+    rw [smul_sub, ← map_nsmul, hb, fixed_base, sub_self]
+  obtain ⟨t, _, ht⟩ := SAV.PowAPI.desc J hN (Kbar K F).val _ h
+  exact ⟨t, ht⟩
+
+-- Conjugating inertia amounts to testing it on a different division point.
+private theorem fixed_inertiaKernel (hN : 0 < N) (hb : N • b = J.map (base K F) a)
+    (σ : Gal(Ω F / F)) (hσ : σ ∈ inertiaKernel K F) : J.map (gal K σ) b = b := by
+  let : MulAction Gal(Ω F / F) (J.Point (Ω F)) :=
+    { smul := fun g x => J.map (gal K g) x
+      one_smul := fun x => J.map_id x
+      mul_smul := fun g h x => act_mul J g h x }
+  let S := MulAction.stabilizer Gal(Ω F / F) b
+  have hn : Subgroup.normalClosure (inertiaSet K F) ≤ S := by
+    rw [Subgroup.normalClosure, Subgroup.closure_le]
+    intro ρ hρ
+    obtain ⟨τ, ⟨V, R, hV, u, hu, rfl⟩, hc⟩ := Group.mem_conjugatesOfSet_iff.mp hρ
+    obtain ⟨γ, rfl⟩ := isConj_iff.mp hc
+    have hd : N • J.map (gal K γ⁻¹) b = J.map (base K F) a := by
+      rw [← map_nsmul, hb, fixed_base]
+    obtain ⟨t, ht⟩ := constant_difference J hN hd u.val
+    rw [inertia_difference J hV u hu _ t ht, map_zero] at ht
+    change J.map (gal K (γ * u.val * γ⁻¹)) b = b
+    rw [act_mul, act_mul, sub_eq_zero.mp ht.symm, ← act_mul, mul_inv_cancel]
+    exact J.map_id b
+  exact Subgroup.topologicalClosure_minimal _ hn (closed_stabilizer J b) hσ
+
+-- Subtracting the two reductions cancels the common Kummer difference.
+private theorem divide_specializations (hN : 0 < N) {Q : Place K F}
+    (s : GaloisSection K F) (hP : P.IsRational) (hQ : Q.IsRational)
+    (hsP : IsPointSection K F P s) (hsQ : IsPointSection K F Q s)
+    {p q : J.Point K} (hp : Specializes a P p) (hq : Specializes a Q q) :
+    ∃ z : J.Point K, N • z = p - q := by
+  obtain ⟨WP, hWP, liftP⟩ := hsP
+  obtain ⟨WQ, hWQ, liftQ⟩ := hsQ
+  obtain ⟨rP, cP, actP, specP⟩ := exists_reduction J hP hWP
+  obtain ⟨rQ, cQ, actQ, specQ⟩ := exists_reduction J hQ hWQ
+  obtain ⟨b, hb⟩ := SAV.PowAPI.surj J (Ω F) hN (J.map (base K F) a)
+  change N • b = J.map (base K F) a at hb
+  have hfix (g : GK K F) : J.map g.toAlgHom (rP b - rQ b) = rP b - rQ b := by
+    obtain ⟨σ, hσ, eσ⟩ := liftP g
+    obtain ⟨τ, hτ, eτ⟩ := liftQ g
+    have hστ : σ⁻¹ * τ ∈ inertiaKernel K F := QuotientGroup.eq.mp (eσ.trans eτ.symm)
+    have he : J.map (gal K τ) b = J.map (gal K σ) b := by
+      calc
+        _ = J.map (gal K (σ * (σ⁻¹ * τ))) b := by rw [mul_inv_cancel_left]
+        _ = _ := by rw [act_mul, fixed_inertiaKernel J hN hb _ hστ]
+    obtain ⟨t, ht⟩ := constant_difference J hN hb σ
+    have ht' := ht
+    rw [← he] at ht'
+    have h₁ := congrArg rP ht
+    have h₂ := congrArg rQ ht'
+    rw [cP, map_sub, actP σ hσ, s.isSection g σ eσ] at h₁
+    rw [cQ, map_sub, actQ τ hτ, s.isSection g τ eτ] at h₂
+    rw [map_sub, sub_eq_iff_eq_add.mp h₁.symm, sub_eq_iff_eq_add.mp h₂.symm]
+    abel
+  obtain ⟨z, hz⟩ := descent J _ hfix
+  let i := Algebra.ofId K (Kbar K F)
+  refine ⟨z, map_injective J i i.injective ?_⟩
+  dsimp only [i]
+  rw [map_nsmul, hz, smul_sub, ← map_nsmul, ← map_nsmul, hb,
+    specP a p hp, specQ a q hq, map_sub]
+
+end
+end PointKummer
+
 /-- **Kummer theory for two points with the same section.** Draft Cor 9.4 (`cor:full`), last
 sentence. If one Galois section `s` is a point section for two rational places `P` and `Q`,
 then for every `N ≥ 1` the class of `P - Q` is divisible by `N` in `Pic⁰(F/K)`: some
 `P - Q - N E` is principal.
 
-Proof outline. Let `J` be the Jacobian. As `F/K` has a rational place, `J(K) = Pic⁰(F/K)`.
-The Abel embedding based at `Q` identifies `Δ_X^{ab}` with the Tate module of `J`,
-equivariantly for `G_K`, so `Δ_X^{ab}/N ≅ J[N]`. The Kummer map
-`J(K)/N J(K) ↪ H¹(G_K, J[N])` sends the class of `P - Q` to the difference of the classes in
-`H¹(G_K, Δ_X^{ab}/N)` of the point sections of `P` and `Q`, both pushed to the quotient
-`π₁(X)/[Δ_X, Δ_X]Δ_X^N`. Here both are `s`, so the difference vanishes and `[P - Q] ∈ N J(K)`.
-See J. Stix, *Rational points and arithmetic of fundamental groups*, LNM 2054, the
-abelianization of the section map. lana-agents `curves-jacobian` proves this argument in
-`pi1`'s Galois model (`CurvesJacobian.LocAn.placeOfF_eq_of_xSectionGk_conj`, via
-`CurvesJacobian.Kummer.eta_eq_one_iff`).
-
-This needs further decomposition. -/
+Take an `N`-division point of the generic Abel image based at `Q`. The inertia kernel
+fixes it, so the two lifts of each `s g` act on it in the same way. Their common
+translation is constant and cancels on subtracting the two reductions. The difference
+therefore descends to a rational point of the Jacobian dividing the class of `P - Q`. -/
 theorem exists_sub_nsmul_mem_principals_of_isPointSection [NumberField K]
     (hF : IsCurveFunctionField K F) (s : GaloisSection K F) {P Q : Place K F}
     (hP : P.IsRational) (hQ : Q.IsRational) (hsP : IsPointSection K F P s)
     (hsQ : IsPointSection K F Q s) (N : ℕ) (hN : 0 < N) :
     ∃ E : Divisor K F,
       Finsupp.single P 1 - Finsupp.single Q 1 - N • E ∈ Divisor.principals K F := by
-  sorry
+  obtain ⟨J, cl, a, hsurj, hker, hspec⟩ := PointKummer.exists_abel_map hF hQ
+  obtain ⟨z, hz⟩ := PointKummer.divide_specializations J hN s hP hQ hsP hsQ
+    (hspec P hP) (hspec Q hQ)
+  have hzero : PointKummer.difference hQ hQ = 0 := Subtype.ext (sub_self _)
+  rw [hzero, map_zero, sub_zero] at hz
+  obtain ⟨E, rfl⟩ := hsurj z
+  refine ⟨E.val, (hker (PointKummer.difference hP hQ - N • E)).mp ?_⟩
+  rw [map_sub, map_nsmul, hz, sub_self]
 
 end SectionConjecture
