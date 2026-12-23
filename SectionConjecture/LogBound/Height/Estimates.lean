@@ -1,3 +1,4 @@
+import Mathlib.Algebra.Module.Submodule.Union
 import SectionConjecture.Inputs.Classical
 import SectionConjecture.LogBound.Height.Combine
 
@@ -206,18 +207,265 @@ def tests (π : Projector G p) (j : ℕ) (i : Fin d.model.centres.m) (D : Degree
 abbrev graphFixed (π : Projector G p) (j : ℕ) :=
   fixed (action π.A (d.arithmetic (π.model c) j))
 
-/-- **Open.** Proposition 11.1 (`prop:kummer2`), `eq:qform6`, restriction to
-curves. Use the affine patches of a symmetric very ample embedding. On
-each parameter curve a generic linear combination has the full pole
-divisor of the patch denominator. Pull back the square identity to this
-curve. This step needs further decomposition. -/
+section Orders
+
+open Function
+
+variable {F Ω R : Type} [Field F] [Field Ω] [Algebra F Ω] [CommRing R] [Algebra F R]
+
+/-- An integer order on the subfield `L`, possibly weighted, trivial on `F`.
+We set the order at zero to zero so its pole part is zero. Values outside
+`L` play no role. -/
+structure SliceOrder (L : IntermediateField F Ω) where
+  ord : Ω → ℤ
+  constant : ∀ a : F, ord (algebraMap F Ω a) = 0
+  mul : ∀ {x y : Ω}, x ∈ L → y ∈ L → x ≠ 0 → y ≠ 0 → ord (x * y) = ord x + ord y
+  add : ∀ {x y : Ω}, x ∈ L → y ∈ L → x + y ≠ 0 → min (ord x) (ord y) ≤ ord (x + y)
+
+variable {L : IntermediateField F Ω}
+
+namespace SliceOrder
+
+variable (v : SliceOrder L)
+
+/-- The nonnegative pole order, including at zero. -/
+def pole (z : Ω) : ℕ := (-v.ord z).toNat
+
+private theorem pole_zero : v.pole 0 = 0 := by
+  have h := v.constant 0
+  rw [map_zero] at h
+  simp [pole, h]
+
+private theorem pole_add {x y : Ω} (hx : x ∈ L) (hy : y ∈ L) :
+    v.pole (x + y) ≤ max (v.pole x) (v.pole y) := by
+  by_cases h : x + y = 0
+  · rw [h, v.pole_zero]
+    exact Nat.zero_le _
+  have := v.add hx hy h
+  unfold pole
+  omega
+
+private theorem pole_smul (a : F) {x : Ω} (hx : x ∈ L) : v.pole (a • x) ≤ v.pole x := by
+  by_cases ha : a = 0
+  · rw [ha, zero_smul, v.pole_zero]
+    exact Nat.zero_le _
+  by_cases h : x = 0
+  · rw [h, smul_zero]
+  rw [Algebra.smul_def, pole, v.mul (L.algebraMap_mem a) hx ((map_ne_zero _).mpr ha) h,
+    v.constant, zero_add]
+  exact le_rfl
+
+variable (g : R →ₐ[F] Ω) (hg : ∀ r, g r ∈ L)
+
+/-- The elements satisfying one pole bound form a subspace. -/
+private def bounded (b : ℕ) : Submodule F R where
+  carrier := {r | v.pole (g r) ≤ b}
+  zero_mem' := by simp [v.pole_zero]
+  add_mem' := by
+    intro r s hr hs
+    change v.pole (g (r + s)) ≤ b
+    rw [map_add]
+    exact (v.pole_add (hg r) (hg s)).trans (max_le hr hs)
+  smul_mem' := by
+    intro a r hr
+    change v.pole (g (a • r)) ≤ b
+    rw [map_smul]
+    exact (v.pole_smul a (hg r)).trans hr
+
+/-- Largest pole part among the generators of a patch. -/
+def maxPole (s : Finset R) : ℕ := s.sup fun r => v.pole (g r)
+
+include hg in
+private theorem pole_le_maxPole (s : Finset R) {r : R}
+    (hr : r ∈ Submodule.span F (s : Set R)) : v.pole (g r) ≤ v.maxPole g s := by
+  have h : Submodule.span F (s : Set R) ≤ v.bounded g hg (v.maxPole g s) :=
+    Submodule.span_le.mpr fun _ hx => Finset.le_sup (f := fun t => v.pole (g t)) hx
+  exact h hr
+
+end SliceOrder
+
+/-- Orders with finite support on each scalar and the product formula. -/
+structure SlicePlaces (L : IntermediateField F Ω) where
+  ι : Type
+  place : ι → SliceOrder L
+  finite : ∀ z ∈ L, HasFiniteSupport fun a => (place a).ord z
+  product : ∀ z ∈ L, z ≠ 0 → ∑ᶠ a, (place a).ord z = 0
+
+namespace SlicePlaces
+
+variable (P : SlicePlaces L) (g : R →ₐ[F] Ω) (hg : ∀ r, g r ∈ L) (s : Finset R)
+
+private theorem finite_pole {z : Ω} (hz : z ∈ L) :
+    HasFiniteSupport fun a => (P.place a).pole z :=
+  (P.finite z hz).fun_comp (g := fun n : ℤ => (-n).toNat) (by simp)
+
+include hg
+
+private theorem finite_maxPole :
+    HasFiniteSupport fun a => (P.place a).maxPole g s := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [SliceOrder.maxPole, HasFiniteSupport]
+  | @insert r s hr ih =>
+    simp only [SliceOrder.maxPole, Finset.sup_insert]
+    exact (P.finite_pole (hg r)).sup ih
+
+/-- Avoid the proper subspaces where cancellation lowers a positive
+maximum. The same linear combination then works at every place. -/
+private theorem exists_full_poles [Infinite F] :
+    ∃ r ∈ Submodule.span F (s : Set R), ∀ a, (P.place a).pole (g r) =
+      (P.place a).maxPole g s := by
+  let W := Submodule.span F (s : Set R)
+  let b := fun a => (P.place a).maxPole g s
+  have hb : (support b).Finite := P.finite_maxPole g hg s
+  let := hb.fintype
+  let bad (a : support b) : Submodule F W :=
+    ((P.place a.val).bounded g hg (b a.val - 1)).comap W.subtype
+  have proper (a : support b) : bad a ≠ ⊤ := by
+    intro h
+    have hle : b a.val ≤ b a.val - 1 := by
+      apply Finset.sup_le
+      intro r hr
+      have : (⟨r, Submodule.subset_span hr⟩ : W) ∈ bad a := by rw [h]; trivial
+      exact this
+    exact (Nat.sub_one_lt (show b a.val ≠ 0 from a.property)).not_ge hle
+  obtain ⟨r, hr⟩ := Submodule.exists_forall_notMem_of_forall_ne_top bad proper
+  refine ⟨r.val, r.property, fun a => le_antisymm
+    ((P.place a).pole_le_maxPole g hg s r.property) ?_⟩
+  change b a ≤ (P.place a).pole (g r.val)
+  by_contra! h
+  exact hr ⟨a, ((Nat.zero_le _).trans_lt h).ne'⟩ (Nat.le_sub_one_of_lt h)
+
+/-- On a single patch the sum of the maxima is attained by a test and
+bounds every test. -/
+private theorem greatest [Infinite F] (δ : Ω → ℕ)
+    (hδ : ∀ z ∈ L, δ z = ∑ᶠ a, (P.place a).pole z) :
+    IsGreatest ((fun r => δ (g r)) '' (Submodule.span F (s : Set R) : Set R))
+      (∑ᶠ a, (P.place a).maxPole g s) := by
+  obtain ⟨r, hr, he⟩ := P.exists_full_poles g hg s
+  refine ⟨⟨r, hr, (hδ _ (hg r)).trans (finsum_congr he)⟩, ?_⟩
+  rintro _ ⟨t, ht, rfl⟩
+  change δ (g t) ≤ _
+  rw [hδ _ (hg t)]
+  exact finsum_le_finsum (P.finite_pole (hg t)) (P.finite_maxPole g hg s)
+    fun a => (P.place a).pole_le_maxPole g hg s ht
+
+end SlicePlaces
+
+private theorem sum_square {ι : Type} {x y u v : ι → ℕ} {e : ι → ℤ}
+    (hx : HasFiniteSupport x) (hy : HasFiniteSupport y)
+    (hu : HasFiniteSupport u) (hv : HasFiniteSupport v)
+    (he : HasFiniteSupport e) (hz : ∑ᶠ a, e a = 0)
+    (h : ∀ a, (u a : ℤ) + v a = 2 * ((x a : ℤ) + y a) + e a) :
+    (∑ᶠ a, u a) + (∑ᶠ a, v a) = 2 * ((∑ᶠ a, x a) + (∑ᶠ a, y a)) := by
+  have cast_sum {f : ι → ℕ} (hf : HasFiniteSupport f) :
+      ((∑ᶠ a, f a : ℕ) : ℤ) = ∑ᶠ a, (f a : ℤ) :=
+    (Nat.castAddMonoidHom ℤ).map_finsum hf
+  have hd : HasFiniteSupport fun a => (2 : ℤ) * ↑(x a + y a) :=
+    (hx.fun_add hy).fun_comp (g := fun n : ℕ => (2 : ℤ) * n) (by simp)
+  have H : (∑ᶠ a, ((u a + v a : ℕ) : ℤ)) = ∑ᶠ a, ((2 : ℤ) * ↑(x a + y a) + e a) := by
+    apply finsum_congr
+    intro a
+    simpa only [Nat.cast_add] using h a
+  rw [finsum_add_distrib hd he, hz, add_zero, ← mul_finsum,
+    ← cast_sum (hu.fun_add hv), ← cast_sum (hx.fun_add hy),
+    finsum_add_distrib hu hv, finsum_add_distrib hx hy] at H
+  exact_mod_cast H
+
+end Orders
+
+omit [IsAlgClosed k] in
+/-- The chart values of a fixed point lie in the actual arithmetic field. -/
+private theorem fixed_chart_mem (π : Projector G p) (j : ℕ) (D : DegreeChart π)
+    (g : D.C.R →ₐ[π.F] ℂ_[p]) (hg : D.C.point g ∈ d.graphFixed π j) (r : D.C.R) :
+    g r ∈ d.arithmetic (π.model c) j := by
+  let L := d.arithmetic (π.model c) j
+  apply (OAI.NumberTheory.Transcendence.Fields.fixed_iff_mem L (g r)).mp
+  intro σ
+  let τ := σ.restrictScalars π.F
+  have ht : τ ∈ L.fixingSubgroup :=
+    (L.mem_fixingSubgroup_iff τ).mpr fun z hz => σ.commutes ⟨z, hz⟩
+  have he : π.A.map τ.toAlgHom (D.C.point g) = D.C.point g := hg ⟨τ, ht⟩
+  rw [D.C.map_point] at he
+  exact DFunLike.congr_fun (D.C.point_injective he) r
+
+/-- A chart from a given family together with a presentation of the point. -/
+structure ChartAt {π : Projector G p} (V : Set (DegreeChart π)) (x : π.A.Point ℂ_[p]) where
+  D : DegreeChart π
+  mem : D ∈ V
+  g : D.C.R →ₐ[π.F] ℂ_[p]
+  point : D.C.point g = x
+
+/-- Local pole bound for this presentation. -/
+def ChartAt.poles {π : Projector G p} {V : Set (DegreeChart π)} {x : π.A.Point ℂ_[p]}
+    (X : ChartAt V x) {L : IntermediateField π.F ℂ_[p]} (v : SliceOrder L) : ℕ :=
+  v.maxPole X.g X.D.s
+
+omit [IsAlgClosed k] in
+/-- **Open.** Proposition 11.1 (`prop:kummer2`), `eq:qform6`, scalar degrees
+on one parameter curve. Use the closed points of the normalization of
+the line in the graph field, weighting their orders by residue degrees.
+The fibre over infinity has degree `sliceDegree` for a nonconstant scalar.
+Algebraic scalars have no poles and infinite extension degree. This step
+needs further decomposition. -/
+theorem slice_orders (π : Projector G p) (j : ℕ) (i : Fin d.model.centres.m) :
+    ∃ P : SlicePlaces (d.arithmetic (π.model c) j),
+      ∀ z ∈ d.arithmetic (π.model c) j, d.sliceDegree π j i z = ∑ᶠ a, (P.place a).pole z := by
+  sorry
+
+omit [IsAlgClosed k] in
+/-- **Open.** Proposition 11.1 (`prop:kummer2`), `eq:qform6`, local square
+identity. Choose the ratio charts of a symmetric very ample embedding.
+Compare the four denominator sections over the graph field by the square
+isomorphism, giving one ratio `z`. Over each valuation ring properness
+extends the points and generation by the sections identifies denominator
+orders with the local maxima. This step needs further decomposition. -/
+theorem symmetric_charts (π : Projector G p) :
+    ∃ V : Set (DegreeChart π), (∀ x : π.A.Point ℂ_[p], Nonempty (ChartAt V x)) ∧
+      ∀ (j : ℕ) (x y : d.graphFixed π j) (X : ChartAt V x.val) (Y : ChartAt V y.val)
+        (A : ChartAt V (x + y).val) (B : ChartAt V (x - y).val),
+        ∃ z ∈ d.arithmetic (π.model c) j, z ≠ 0 ∧
+          ∀ v : SliceOrder (d.arithmetic (π.model c) j),
+            (A.poles v : ℤ) + B.poles v = 2 * ((X.poles v : ℤ) + Y.poles v) + v.ord z := by
+  sorry
+
+/-- Proposition 11.1 (`prop:kummer2`), `eq:qform6`, restriction to curves.
+Sum the local square identity and use the product formula. Varying just
+the chart at the first point proves chart independence. A single linear
+combination realizes all the pole maxima on each parameter curve. -/
 theorem slice_charts (π : Projector G p) :
     ∃ V : Set (DegreeChart π),
       (∀ x : π.A.Point ℂ_[p], ∃ D ∈ V, ∃ g : D.C.R →ₐ[π.F] ℂ_[p], D.C.point g = x) ∧
       ∀ (j : ℕ) (i : Fin d.model.centres.m), ∃ q : d.graphFixed π j → ℕ,
         Parallelogram q ∧ ∀ D ∈ V, ∀ (g : D.C.R →ₐ[π.F] ℂ_[p]) (x : d.graphFixed π j),
           D.C.point g = x.val → IsGreatest (d.tests π j i D g) (q x) := by
-  sorry
+  obtain ⟨V, cover, square⟩ := d.symmetric_charts π
+  refine ⟨V, fun x => ?_, fun j i => ?_⟩
+  · obtain ⟨X⟩ := cover x
+    exact ⟨X.D, X.mem, X.g, X.point⟩
+  obtain ⟨P, hP⟩ := d.slice_orders π j i
+  let S (x : d.graphFixed π j) := Classical.choice (cover x.val)
+  let total {x : π.A.Point ℂ_[p]} (X : ChartAt V x) := ∑ᶠ a, X.poles (P.place a)
+  let q (x : d.graphFixed π j) := total (S x)
+  have mem (x : d.graphFixed π j) (X : ChartAt V x.val) :=
+    d.fixed_chart_mem π j X.D X.g (X.point.symm ▸ x.property)
+  have finite (x : d.graphFixed π j) (X : ChartAt V x.val) :
+      Function.HasFiniteSupport fun a => X.poles (P.place a) :=
+    P.finite_maxPole X.g (mem x X) X.D.s
+  have law (x y : d.graphFixed π j) (X : ChartAt V x.val) :
+      q (x + y) + q (x - y) = 2 * (total X + q y) := by
+    obtain ⟨z, hz, hn, he⟩ := square j x y X (S y) (S (x + y)) (S (x - y))
+    exact sum_square (finite x X) (finite y (S y)) (finite _ (S (x + y)))
+      (finite _ (S (x - y))) (P.finite z hz) (P.product z hz hn) fun a => he (P.place a)
+  have hq : Parallelogram q := fun x y => law x y (S x)
+  refine ⟨q, hq, ?_⟩
+  intro D hD g x hg
+  let X : ChartAt V x.val := ⟨D, hD, g, hg⟩
+  have eq : q x = total X := by
+    have := (hq x 0).symm.trans (law x 0 X)
+    omega
+  rw [eq]
+  exact P.greatest g (mem x X) D.s (d.sliceDegree π j i) hP
 
 section
 
@@ -310,21 +558,6 @@ theorem projected_slice_bound (π : Projector G p) (v : LogBound.Projection.ring
       ∀ i, ∀ b ∈ d.tests π j i D g, b ≤ B * (d.model.centres.family.H j) ^
         Fintype.card (((c.s ⊕ c.t) ⊕ Fin n) ⊕ d.model.params) := by
   sorry
-
-omit [IsAlgClosed k] in
-/-- The chart values of a fixed point lie in the actual arithmetic field. -/
-private theorem fixed_chart_mem (π : Projector G p) (j : ℕ) (D : DegreeChart π)
-    (g : D.C.R →ₐ[π.F] ℂ_[p]) (hg : D.C.point g ∈ d.graphFixed π j) (r : D.C.R) :
-    g r ∈ d.arithmetic (π.model c) j := by
-  let L := d.arithmetic (π.model c) j
-  apply (OAI.NumberTheory.Transcendence.Fields.fixed_iff_mem L (g r)).mp
-  intro σ
-  let τ := σ.restrictScalars π.F
-  have ht : τ ∈ L.fixingSubgroup :=
-    (L.mem_fixingSubgroup_iff τ).mpr fun z hz => σ.commutes ⟨z, hz⟩
-  have he : π.A.map τ.toAlgHom (D.C.point g) = D.C.point g := hg ⟨τ, ht⟩
-  rw [D.C.map_point] at he
-  exact DFunLike.congr_fun (D.C.point_injective he) r
 
 /-- Zero on all parameter curves forces descent to the algebraic constants. -/
 private theorem constant_of_sum_zero (π : Projector G p) (j : ℕ)
