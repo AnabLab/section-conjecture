@@ -227,17 +227,18 @@ def collect_code():
                     dirs[top] = dirs.get(top, 0) + sum(1 for _ in f)
                 files += 1
     head = git("log", "-1", "--format=%H\t%cI\t%s").strip().split("\t", 2)
-    return {"history": history, "dirs": dirs, "files": files, "phase2_only": phase2_only_modules(),
+    return {"history": history, "dirs": dirs, "files": files, "modules": module_phases(),
             "head": {"sha": head[0], "date": head[1], "subject": head[2]}}
 
 
 IMPORT = re.compile(r"^\s*(?:public\s+|private\s+)?(?:meta\s+)?import\s+(SectionConjecture[\w.]*)", re.M)
 
 
-def phase2_only_modules():
-    """Modules that phase 2 imports but the main theorem does not, even indirectly. A goal in
-    one of them cannot be used by `section_conjecture`, so it belongs to phase 2 wherever its
-    file is (standard results that phase 2 needs live in Standard/, for example)."""
+def module_phases():
+    """main: the modules that the main theorem's file imports, even indirectly; a goal in one
+    of them can block phase 1, wherever its file is. phase2_only: the modules that phase 2
+    imports and the main theorem does not; their goals belong to phase 2, wherever their file
+    is (standard results that phase 2 needs live in Standard/, for example)."""
     imports = {}
     for base, _, names in os.walk(os.path.join(ROOT, "SectionConjecture")):
         for n in names:
@@ -257,10 +258,10 @@ def phase2_only_modules():
         return seen
 
     if "SectionConjecture.Statement" not in imports:
-        return []
-    phase1 = closure(["SectionConjecture.Statement"])
+        return {"main": [], "phase2_only": []}
+    main = closure(["SectionConjecture.Statement"])
     phase2 = closure([m for m in imports if m.startswith(PHASE2_NS)])
-    return sorted(phase2 - phase1)
+    return {"main": sorted(main), "phase2_only": sorted(phase2 - main)}
 
 
 def doc_text(raw):
@@ -298,6 +299,31 @@ def collect_inputs():
     return structs
 
 
+def collect_assumptions():
+    """Which input structures `section_conjecture` takes as hypotheses, and for the others,
+    the theorem that proves them (`theorem name : Structure`)."""
+    stmt = open(os.path.join(ROOT, "SectionConjecture", "Statement.lean"), encoding="utf-8").read()
+    m = re.search(r"theorem section_conjecture\b(.*?):=", stmt, re.S)
+    if not m:
+        raise ValueError("no section_conjecture in Statement.lean")
+    hyps = re.findall(r"\(\s*\w+\s*:\s*([\w.]+)\s*\)", m.group(1))
+    proved_by = {}
+    thm = re.compile(r"^(?:@\[[^\]]*\]\s*)?theorem\s+([\w.]+)\s*:\s*([\w.]+)\s*(?::=|where)", re.M)
+    for base, _, names in os.walk(os.path.join(ROOT, "SectionConjecture")):
+        for n in names:
+            if not n.endswith(".lean"):
+                continue
+            path = os.path.join(base, n)
+            src = open(path, encoding="utf-8", errors="replace").read()
+            for t in thm.finditer(src):
+                spaces = re.findall(r"^namespace\s+([\w.]+)", src[:t.start()], re.M)
+                full = ".".join(spaces[-1:] + [t.group(1)])
+                proved_by.setdefault(t.group(2).split(".")[-1], {
+                    "name": full.removeprefix("SectionConjecture."), "file": os.path.relpath(path, ROOT),
+                    "line": src[:t.start()].count("\n") + 1})
+    return {"hypotheses": [h.split(".")[-1] for h in hyps], "proved_by": proved_by}
+
+
 def collect_errata():
     out, section = [], None
     for line in open(os.path.join(ROOT, "manuscript", "ERRATA.md"), encoding="utf-8"):
@@ -315,7 +341,8 @@ def collect():
     for key, fn in [("tasks", collect_tasks), ("issues", collect_issues), ("prs", collect_prs),
                     ("open_prs", collect_open_prs), ("queue", collect_queue), ("ci", collect_ci),
                     ("release", collect_release), ("code", collect_code),
-                    ("inputs", collect_inputs), ("errata", collect_errata)]:
+                    ("inputs", collect_inputs), ("assumptions", collect_assumptions),
+                    ("errata", collect_errata)]:
         try:
             data[key] = fn()
         except Exception as e:  # one failing source must not take the page down
@@ -363,11 +390,16 @@ def short_goal(name):
     return name.removeprefix("SectionConjecture.")
 
 
-def is_phase2(path="", name="", labels=(), phase2_only=frozenset()):
-    """Phase 2: in Phase2/, labelled so, or in a module that only phase 2 imports."""
+def is_phase2(path="", name="", labels=(), modules=None):
+    """A goal in a module that the main theorem imports, even indirectly, is phase 1: it can
+    block `section_conjecture`. Otherwise it is phase 2 if it is in Phase2/, labelled so, or in
+    a module that only phase 2 imports. (Without the module graph: path and label only.)"""
+    modules = modules or {}
     module = (path or "").removesuffix(".lean").replace("/", ".")
+    if module in modules.get("main", ()):
+        return False
     return ((path or "").startswith(PHASE2_DIR) or (name or "").startswith(PHASE2_NS)
-            or PHASE2_LABEL in labels or module in phase2_only)
+            or PHASE2_LABEL in labels or module in modules.get("phase2_only", ()))
 
 
 def area_of(path):
@@ -597,13 +629,13 @@ def render(data):
                      "prs": pr_for_goal.get(g["name"], [])})
     rows.sort(key=lambda r: ("priority" not in r["labels"], r["area"], r["g"]["file"], r["g"]["line"]))
     all_rows = rows
-    only2 = frozenset((data.get("code") or {}).get("phase2_only") or ())
+    mods = {k: frozenset(v) for k, v in ((data.get("code") or {}).get("modules") or {}).items()}
     for r in rows:
-        if is_phase2(r["g"]["file"], r["g"]["name"], r["labels"], only2):
+        if is_phase2(r["g"]["file"], r["g"]["name"], r["labels"], mods):
             r["area"] = PHASE2_LABEL
     rows2 = [r for r in rows if r["area"] == PHASE2_LABEL]
     rows = [r for r in rows if r not in rows2]  # phase 1 from here on, unless it says otherwise
-    tasks2 = [t for t in tasks if is_phase2(t["file"], t["goal"], t["labels"], only2)]
+    tasks2 = [t for t in tasks if is_phase2(t["file"], t["goal"], t["labels"], mods)]
     tasks = [t for t in tasks if t not in tasks2]
 
     def counts(rows):
@@ -873,11 +905,25 @@ def render(data):
     std = [r for r in rows if "standard-result" in r["labels"] or
            (r["g"].get("doc") or "").lstrip().startswith("**Standard result.**")]
     inputs_html = ""
-    for sname, who in [("OpenAIInputs", "Results of openai/math that are not formalized in Lean"),
-                       ("ClassicalInputs", "Well-known mathematics with no usable Lean proof in any dependency")]:
-        if sname in structs:
-            inputs_html += (f'<div class="inputs"><h3><a href="{GH}/blob/main/{esc(structs[sname]["file"])}">'
-                            f'<code>{sname}</code></a></h3><p class="sub">{esc(who)}.</p>{fields_html(sname)}</div>')
+    assumptions = data.get("assumptions") or {}
+    hyps = assumptions.get("hypotheses")
+    who = {"OpenAIInputs": "Results of openai/math that are not formalized in Lean",
+           "ClassicalInputs": "Well-known mathematics with no usable Lean proof in any dependency"}
+    names = list(dict.fromkeys([*(h for h in (hyps or []) if h in structs), *who]))
+    for sname in names:
+        if sname not in structs:
+            continue
+        link = f'<a href="{GH}/blob/main/{esc(structs[sname]["file"])}"><code>{sname}</code></a>'
+        prover = (assumptions.get("proved_by") or {}).get(sname)
+        if hyps is None or sname in hyps:
+            inputs_html += (f'<div class="inputs"><h3>{link}</h3><p class="sub">'
+                            f'{esc(who.get(sname, "A hypothesis of section_conjecture"))}.</p>{fields_html(sname)}</div>')
+        elif prover:
+            where = f'{GH}/blob/main/{esc(prover["file"])}#L{prover["line"]}'
+            inputs_html += (f'<div class="inputs"><h3>{link} <span class="proved"><span class="sicon good" '
+                            f'aria-hidden="true">✓</span>proved</span></h3><p class="sub">No longer assumed: '
+                            f'<a href="{where}"><code>{esc(prover["name"])}</code></a> proves every field, and '
+                            f'the main theorem uses that proof.</p>{fields_html(sname)}</div>')
     inputs_html += (
         f'<div class="inputs"><h3>Standard results stated with <code>sorry</code></h3>'
         f'<p class="sub">Well-known theorems with no Lean proof yet, labelled standard-result. '
@@ -1024,7 +1070,9 @@ border-radius:14px;padding:2px 10px;cursor:pointer}.filters button[aria-pressed=
 ul.plain{list-style:none;padding:0;margin:0}ul.plain li{padding:5px 0;border-bottom:1px solid var(--grid)}
 ul.plain li:last-child{border-bottom:0}
 ul.fields{margin:6px 0 0;padding-left:18px}ul.fields li{margin:6px 0}
-.inputs h3 code{font-size:13.5px}code.muted{font-size:11.5px}
+.inputs h3 code{font-size:13.5px}
+.proved{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:550;margin-left:6px}
+.proved .sicon{width:16px;height:16px;font-size:10px;margin:0}code.muted{font-size:11.5px}
 .done{color:var(--goodtext);font-weight:600}
 .warn{color:var(--critical)}
 .stale{background:var(--warning);color:#0b0b0b;border-radius:8px;padding:8px 12px;margin:14px 0 0;display:none}
@@ -1120,7 +1168,7 @@ PAGE = """<!doctype html>
 <section class="card" style="margin-top:14px"><h2>What the final theorem assumes</h2>
 <p class="sub">CI allows only the axioms <code>propext</code>, <code>Classical.choice</code> and <code>Quot.sound</code> (plus <code>sorryAx</code> while goals are open). Everything else the proof uses is a hypothesis of <code>section_conjecture</code>, reviewed in <a href="{gh}/blob/main/blueprint/InputReviews.md">InputReviews.md</a>.</p>
 <div class="grid3 inner">{inputs}</div></section>
-<footer>{errors}<p>Built by <a href="{gh}/blob/main/.github/workflows/dashboard.yml">a workflow</a> from the GitHub issues and pull requests of {repo}, the open goals that CI publishes for main, and the git history. It refreshes every 30 minutes and after each CI run on main. <a href="data.json">Data</a>.</p></footer>
+<footer>{errors}<p>Built by <a href="{gh}/blob/main/.github/workflows/dashboard.yml">a workflow</a> from the GitHub issues and pull requests of {repo}, the open goals that CI publishes for main, and the git history. It refreshes after each CI run on main and each claim, and on a 30-minute schedule when GitHub runs it. <a href="data.json">Data</a>.</p></footer>
 </div><script>{js}</script></body></html>
 """
 
