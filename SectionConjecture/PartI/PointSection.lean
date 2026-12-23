@@ -155,8 +155,10 @@ theorem isClosed_decompositionSubgroup (W : ValuationSubring (Ω F)) :
     exact (isLocallyConstant_apply x (W : Set (Ω F))).isClosed_compl
 
 variable (K F) in
-/-- **Point sections exist.** Every rational place of `F/K` has a point section. -/
-theorem exists_pointSection [NumberField K] {P : Place K F} (hP : P.IsRational) :
+/-- **Point sections exist** over any field of characteristic zero: every rational place of
+`F/K` has a point section. This covers the finite extensions of `ℚ_p` in the p-adic section
+conjecture (Phase 2) as well as number fields. -/
+theorem exists_pointSection_of_charZero [CharZero K] {P : Place K F} (hP : P.IsRational) :
     ∃ s : GaloisSection K F, IsPointSection K F P s := by
   have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
   have : T2Space (GK K F) := krullTopology_t2
@@ -164,7 +166,7 @@ theorem exists_pointSection [NumberField K] {P : Place K F} (hP : P.IsRational) 
   let D := decompositionSubgroup F W
   let f : D →* GK K F := (res K F).comp D.subtype
   have hf : Function.Surjective f := fun g => by
-    obtain ⟨σ, hσ, h⟩ := exists_mem_decompositionSubgroup_res_eq hP hW g
+    obtain ⟨σ, hσ, h⟩ := exists_mem_decompositionSubgroup_res_eq_of_charZero hP hW g
     exact ⟨⟨σ, hσ⟩, h⟩
   let q : D →* Pi1 K F := (QuotientGroup.mk' (inertiaKernel K F)).comp D.subtype
   have hker : f.ker ≤ q.ker := fun σ hσ => by
@@ -193,5 +195,11 @@ theorem exists_pointSection [NumberField K] {P : Place K F} (hP : P.IsRational) 
     exact h'.symm
   · obtain ⟨τ, rfl⟩ := hf g
     exact ⟨τ, τ.2, (hs τ).symm⟩
+
+variable (K F) in
+/-- **Point sections exist.** Every rational place of `F/K` has a point section. -/
+theorem exists_pointSection [NumberField K] {P : Place K F} (hP : P.IsRational) :
+    ∃ s : GaloisSection K F, IsPointSection K F P s :=
+  exists_pointSection_of_charZero K F hP
 
 end SectionConjecture
