@@ -62,7 +62,7 @@ theorem negative_limit
 
 /-- Lemma 22.2 on the complex cloud, with the raw prices computed from
 the actual scored matrices. The remaining geometric calculation is the
-reading of the two independent images by Lemma 22.1. -/
+reading of the two independent images in (22.1) (`eq:sign5`). -/
 theorem pivot [Presentation.Sound] (p : ℝ)
     (hp : ∀ᶠ i in W.U, ((S.T i).tensor (L i) (Z i)).Control (W.bell i) k r E)
     (hn : ∀ᶠ i in W.U, (S.T i).internal.Control (W.bell i) k r E)

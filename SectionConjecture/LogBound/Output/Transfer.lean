@@ -4,7 +4,8 @@ import OAI.NumberTheory.Transcendence.Schanuel.Presentation.Lattice
 /-!
 # Transferring the full window with both fills
 
-Lemmas 22.1–22.2 (`lem:pivot`). The transfer is a pointwise action
+From (22.1) (`eq:sign5`) to Lemma 22.2 (`lem:pivot`).
+The transfer is a pointwise action
 before [S]'s volume and lattice comparison are applied.
 -/
 

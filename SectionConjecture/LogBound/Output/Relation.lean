@@ -3,7 +3,8 @@ import SectionConjecture.LogBound.Output.Direct
 /-!
 # One solution relation on the synchronized inputs
 
-Lemmas 22.1–22.2 (`lem:pivot`). Keep the original weights on all
+From (22.1) (`eq:sign5`) to Lemma 22.2 (`lem:pivot`).
+Keep the original weights on all
 leaves when passing between the gates and the wire product.
 -/
 

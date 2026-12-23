@@ -3,7 +3,7 @@ import SectionConjecture.LogBound.Stack.Outputs
 /-!
 # The direct operation on four presentations
 
-Lemma 22.2 (`lem:pivot`) and the two filled terms of Lemma 22.1.
+Lemma 22.2 (`lem:pivot`) and the two filled terms in (22.1) (`eq:sign5`).
 Use [S]'s tagged sum, independently of the rational row presentation.
 -/
 
