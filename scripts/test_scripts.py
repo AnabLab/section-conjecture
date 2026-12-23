@@ -362,7 +362,9 @@ class Sync(unittest.TestCase):
                          base | {"available", "priority", "needs-decomposition"})
         self.assertEqual(labels("**Large, needs further decomposition.**", file="SectionConjecture/Phase2/B.lean"),
                          {"task", "area:phase-2", "available", "needs-decomposition"})
-        self.assertEqual(labels("**Standard result.** Masser."), base | {"reserved", "standard-result"})
+        self.assertEqual(labels("**Standard result.** Masser."), base | {"available", "priority", "standard-result"})
+        self.assertEqual(labels("**Standard result.** Koenigsmann.", file="SectionConjecture/Phase2/B.lean"),
+                         {"task", "area:phase-2", "available", "standard-result"})
         self.assertEqual(labels("", "definition"), base | {"reserved"})
 
     def test_phase2_outside_its_folder(self):
