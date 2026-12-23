@@ -10,6 +10,7 @@ import SectionConjecture.LogBound.Kummer.Constants
 import SectionConjecture.LogBound.Statement
 import SectionConjecture.NumberField.OddDecomposition
 import SectionConjecture.PartI.Avoid
+import SectionConjecture.PartI.ConstantGenus
 import SectionConjecture.PartI.FiniteLogTest
 import SectionConjecture.PartI.Pic0FG
 import SectionConjecture.PartI.PointKummer
@@ -1007,7 +1008,7 @@ Corollary 9.4 (`cor:full`) and Lemma 9.3 (`lem:fibre`). Given a finite extension
 `E/F` with full field of constants `K`, base change its smooth projective model
 along `i`. It remains geometrically connected and its genus does not change.
 Realize the function field as the compositum, compatibly with the prescribed
-embedding `t` of the algebraic constants. This needs further decomposition. -/
+embedding `t` of the algebraic constants. -/
 theorem exists_curve_constant_extension [CharZero K] (E : IntermediateField F (Ω F))
     [FiniteDimensional F E] (hE : IsCurveFunctionField K E) (hg : 2 ≤ genus K E)
     {k A : Type} [Field k] [CharZero k] [Field A] [Algebra k A] [IsAlgClosure k A]
@@ -1018,7 +1019,12 @@ theorem exists_curve_constant_extension [CharZero K] (E : IntermediateField F (�
         (∀ x : Kbar K F, e x = (w (t x) : Ω L)) ∧
         (algebraMap L (Ω L)).fieldRange =
           (algebraMap k (Ω L)).fieldRange ⊔ E.toSubfield.map e := by
-  sorry
+  let : Algebra K k := i.toAlgebra
+  have := ConstantExtension.tensor_domain k hE
+  let L := FractionRing (TensorProduct K k E)
+  have hL : IsCurveFunctionField k L := ConstantExtension.curve hE L
+  refine ⟨L, inferInstance, inferInstance, hL, ?_, ConstantExtension.realize E hE t ht L⟩
+  rwa [ConstantExtension.genus_eq hE hL]
 
 /-- **Descent of finite unramified covers after extending geometric constants**,
 the geometric input to the pointed-cover comparison in Corollary 9.4 (`cor:full`).
