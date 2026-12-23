@@ -571,12 +571,105 @@ theorem concave_correctedDeficit (hg : 0 < g) (hε : 0 ≤ ε) (hv : Potential B
   sorry
 
 /-- **Open, needs further decomposition.** Theorem 22.3, addendum Proposition 41,
+Step 6 for one centre. The inverse chart sends the smaller ball into the half
+polydisc. Apply product Poisson after correcting for the chart derivative. -/
+theorem chart_estimate (hg : 0 < g) (κ : Space g → Space g) (hκ : AnalyticAt ℂ κ 0)
+    (hz : κ 0 = 0) (hinv : Function.Bijective (fderiv ℂ κ 0)) :
+    ∃ P c K₂ : ℝ, 0 < P ∧ 0 ≤ c ∧ 0 < K₂ ∧ ∀ K ≥ K₂,
+      ∀ {B : Basis g} {ε : ℝ} {v : Space g → ℝ}, 0 ≤ ε → Potential B ε v →
+      ∀ h : ℝ, (∀ y, v y ≤ h) → ∀ x d : Space g, ‖d‖ ≤ Real.exp (-K - c) →
+        average K (fun Δ => h - v (x + κ Δ)) ≤ P * (h - v (x + d) + ε) := by
+  sorry
+
+private lemma exists_near_period (B : Basis g) (x : Space g) :
+    ∃ n, ‖x - period B n‖ ≤ ‖B.toContinuousLinearMap‖ := by
+  let n := fun i => ⌊B.symm x i⌋
+  refine ⟨n, ?_⟩
+  have he : x - period B n = B (B.symm x - fun i => (n i : ℝ)) := by
+    rw [map_sub, B.apply_symm_apply]
+    rfl
+  rw [he]
+  refine B.toContinuousLinearMap.unit_le_opNorm _ ((pi_norm_le_iff_of_nonneg zero_le_one).mpr ?_)
+  intro i
+  change ‖Int.fract (B.symm x i)‖ ≤ 1
+  rw [Real.norm_eq_abs, Int.abs_fract]
+  exact (Int.fract_lt_one _).le
+
+/-- Dilation divides the periods by the scale and multiplies the curvature cost
+by its square. -/
+private lemma Potential.dilate (hv : Potential B ε v) {r : ℝ} (hr : 0 < r) :
+    ∃ B' : Basis g, Potential B' (ε * r ^ 2) (fun z => v (r • z)) := by
+  let e : Space g ≃L[ℝ] Space g :=
+    ContinuousLinearEquiv.smulLeft (Units.mk0 r⁻¹ (inv_ne_zero hr.ne'))
+  refine ⟨B.trans e, ?_, ?_, ?_⟩
+  · intro n x
+    change v (r • (x + r⁻¹ • period B n)) = v (r • x)
+    rw [smul_add, smul_inv_smul₀ hr.ne', hv.periodic n]
+  · obtain ⟨M, hM⟩ := hv.bounded
+    exact ⟨M, fun x => hM (r • x)⟩
+  · have he : (fun z => v (r • z) + ε * r ^ 2 * square z) =
+        (fun z => v z + ε * square z) ∘ (fun z => r • z) := by
+      funext z
+      simp only [Function.comp_apply, square_smul, Real.norm_eq_abs, sq_abs, mul_assoc]
+    rw [he]
+    refine ⟨hv.psh.1.comp (continuous_const_smul r).continuousOn (mapsTo_univ _ _), ?_⟩
+    intro x _ d
+    simp only [Function.comp_apply, smul_add, smul_comm r (_ : ℂ)]
+    exact hv.psh.2 (r • x) (mem_univ _) (r • d)
+
+private lemma average_dilate (S K : ℝ) (f : Space g → ℝ) :
+    average K (fun z => f (Real.exp (S + K) • z)) = average (-S) f := by
+  have he : Real.exp (S + K) * Real.exp (-K) = Real.exp S := by
+    rw [← Real.exp_add, add_neg_cancel_right]
+  have hθ (θ : Fin g → ℝ) : Real.exp (S + K) • torusMap 0 (fun _ => Real.exp (-K)) θ =
+      torusMap 0 (fun _ => Real.exp S) θ := by
+    funext i
+    simp only [Pi.smul_apply, torusMap, Pi.zero_apply, zero_add, Complex.real_smul,
+      ← mul_assoc, ← Complex.ofReal_mul, he]
+  simp only [average, neg_neg, hθ]
+
+/-- Theorem 22.3, addendum Proposition 41,
 Step 4. Choose exp S so the half polydisc contains a maximum modulo periods.
 The product Poisson kernel there is bounded below by 3⁻ᵍ. -/
 theorem large_radius_estimate (hg : 0 < g) (B : Basis g) :
     ∃ S D : ℝ, 0 < S ∧ 0 < D ∧ ∀ {δ : ℝ} {w : Space g → ℝ}, 0 ≤ δ → Potential B δ w →
       ∀ a : Space g, average (-S) (fun z => (⨆ y, w y) - w (a + z)) ≤ D * δ := by
-  sorry
+  -- The identity chart gives constants uniform in the rescaled period basis.
+  obtain ⟨P, c, K₂, hP, hc, hK₂, hchart⟩ := chart_estimate hg id analyticAt_id rfl
+    (by rw [fderiv_id]; exact Function.bijective_id)
+  let S := ‖B.toContinuousLinearMap‖ + c + 1
+  let r := Real.exp (S + K₂)
+  have hr : 0 < r := Real.exp_pos _
+  have hR : ‖B.toContinuousLinearMap‖ ≤ r * Real.exp (-K₂ - c) := by
+    unfold r
+    rw [← Real.exp_add]
+    refine le_trans ?_ (Real.add_one_le_exp _)
+    unfold S
+    linarith
+  refine ⟨S, P * r ^ 2, by unfold S; positivity, by positivity, ?_⟩
+  intro δ w hδ hw a
+  obtain ⟨B', hv⟩ := hw.dilate hr
+  let h := ⨆ y, w y
+  let A := average (-S) (fun z => h - w (a + z))
+  have hmean : average K₂ (fun z => h - w (a + r • z)) = A :=
+    average_dilate S K₂ (fun z => h - w (a + z))
+  have H := hchart K₂ le_rfl (by positivity : 0 ≤ δ * r ^ 2) hv h
+    (fun z => hw.le_sup (r • z)) (r⁻¹ • a)
+  simp only [id_eq, smul_add, smul_inv_smul₀ hr.ne', hmean] at H
+  -- Compare with every value of w modulo periods, then take the supremum.
+  have hsup : h ≤ h + δ * r ^ 2 - A / P := by
+    apply ciSup_le
+    intro y
+    obtain ⟨n, hn⟩ := exists_near_period B (y - a)
+    have hd : ‖r⁻¹ • (y - a - period B n)‖ ≤ Real.exp (-K₂ - c) := by
+      rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hr), inv_mul_le_iff₀ hr]
+      exact hn.trans hR
+    have hy := H _ hd
+    rw [smul_inv_smul₀ hr.ne', ← add_sub_assoc, add_sub_cancel, (hw.periodic n).sub_eq] at hy
+    rw [le_sub_comm, div_le_iff₀' hP, add_sub_right_comm]
+    exact hy
+  have hA : A / P ≤ δ * r ^ 2 := by linarith only [hsup]
+  exact ((div_le_iff₀' hP).mp hA).trans_eq (by ring)
 
 private lemma extrapolate {J : ℝ → ℝ} (hj : ConcaveOn ℝ univ J)
     {S T d q : ℝ} (hS : 0 < S) (hT : 0 ≤ T) (hd : J (-S) ≤ d) (hq : -q ≤ J (-S - 1)) :
@@ -659,17 +752,6 @@ private lemma radius_le {K c : ℝ} {m : ℕ} (hm : 1 ≤ m)
   linarith
 
 /-! ### Chart comparison (addendum Proposition 41, Step 6) -/
-
-/-- **Open, needs further decomposition.** Theorem 22.3, addendum Proposition 41,
-Step 6 for one centre. The inverse chart sends the smaller ball into the half
-polydisc. Apply product Poisson after correcting for the chart derivative. -/
-theorem chart_estimate (hg : 0 < g) (κ : Space g → Space g) (hκ : AnalyticAt ℂ κ 0)
-    (hz : κ 0 = 0) (hinv : Function.Bijective (fderiv ℂ κ 0)) :
-    ∃ P c K₂ : ℝ, 0 < P ∧ 0 ≤ c ∧ 0 < K₂ ∧ ∀ K ≥ K₂,
-      ∀ {B : Basis g} {ε : ℝ} {v : Space g → ℝ}, 0 ≤ ε → Potential B ε v →
-      ∀ h : ℝ, (∀ y, v y ≤ h) → ∀ x d : Space g, ‖d‖ ≤ Real.exp (-K - c) →
-        average K (fun Δ => h - v (x + κ Δ)) ≤ P * (h - v (x + d) + ε) := by
-  sorry
 
 private lemma compact_bounds {U : Set (Space g)} {b : Space g → ℝ}
     (hb : Depth B U b) {D C : Set (Space g)}
