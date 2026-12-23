@@ -296,12 +296,273 @@ theorem constant_of_sliceDegree_zero (π : Projector G p) (j : ℕ) (z : ℂ_[p]
 
 end
 
-/-- **Open.** Proposition 11.1 (`prop:kummer2`), `eq:qform6`, degree bound
-for one fixed map in one affine patch at the original point. Clear a
-common denominator on a principal neighborhood. On a parameter curve,
-each nonconstant root has pole degree at most H to the number of roots,
-up to the fixed cost of adjoining coefficients. The linear combinations
-all have bounded formula degree. This step needs further decomposition. -/
+section
+
+open AlgebraicGeometry CategoryTheory PrimeSpectrum Topology
+
+-- Plot.exists_formula chooses its own patch. Here the generator list is prescribed.
+private theorem formula_on_chart {F R Ω : Type} [Field F] [CommRing R] [Field Ω]
+    [Algebra F R] [Algebra F Ω] {A : AbVar F} (C : AV.Chart A) (s : Finset C.R)
+    (x : A.Point R) (q₀ : R →ₐ[F] Ω) (h : ∃ g : C.R →ₐ[F] Ω, C.point g = A.map q₀ x) :
+    ∃ (r : R) (b : s → R) (e : s → ℕ), q₀ r ≠ 0 ∧
+      ∀ q : R →ₐ[F] Ω, q r ≠ 0 → ∃ g : C.R →ₐ[F] Ω, C.point g = A.map q x ∧
+        ∀ a : s, g a = q (b a) / q (r ^ e a) := by
+  let v := Additive.toMul x
+  let z : PrimeSpectrum R := ⟨RingHom.ker q₀, RingHom.ker_isPrime q₀⟩
+  have hm : v.left z ∈ Set.range C.inclusion.left := by
+    obtain ⟨g, hg⟩ := h
+    refine ⟨AV.Chart.support g, ?_⟩
+    rw [← AV.Chart.point_image, hg]
+    change v.left (PrimeSpectrum.comap q₀.toRingHom (default : PrimeSpectrum Ω)) = _
+    rw [show (default : PrimeSpectrum Ω) = ⟨⊥, inferInstance⟩ from Subsingleton.elim _ _]
+    rfl
+  have ho : v.left ⁻¹' Set.range C.inclusion.left ∈ 𝓝 z :=
+    (C.inclusion.left.isOpenEmbedding.isOpen_range.preimage v.left.continuous).mem_nhds hm
+  obtain ⟨_, ⟨r, rfl⟩, hr, hsub⟩ := isTopologicalBasis_basic_opens.mem_nhds_iff.mp ho
+  let l : R →ₐ[F] Localization.Away r := IsScalarTower.toAlgHom F R _
+  have hd : Set.range (specMap l ≫ v).left ⊆ Set.range C.inclusion.left := by
+    rintro _ ⟨u, rfl⟩
+    apply hsub
+    intro h
+    change algebraMap R (Localization.Away r) r ∈ u.asIdeal at h
+    exact u.isPrime.ne_top (u.asIdeal.eq_top_of_isUnit_mem h
+      (IsLocalization.Away.algebraMap_isUnit _))
+  obtain ⟨f, hf⟩ := lift_spec_patch C.inclusion (specMap l ≫ v) hd
+  choose e b he using fun a : s => IsLocalization.Away.surj r (f a)
+  refine ⟨r, b, e, (mem_basicOpen r z).mp hr, fun q hq => ?_⟩
+  have hu : ∀ y : Submonoid.powers r, IsUnit (q y) := by
+    rintro ⟨_, m, rfl⟩
+    exact (map_pow q r m).symm ▸ (isUnit_iff_ne_zero.mpr hq).pow m
+  let q' : Localization.Away r →ₐ[F] Ω := IsLocalization.liftAlgHom hu
+  have hl : q'.comp l = q := by
+    ext z
+    exact IsLocalization.lift_eq (g := q.toRingHom) hu _
+  refine ⟨q'.comp f, ?_, fun a => ?_⟩
+  · change Additive.ofMul (specMap (q'.comp f) ≫ C.inclusion) =
+      Additive.ofMul (specMap q ≫ v)
+    rw [specMap_comp, Category.assoc, hf, ← Category.assoc, ← specMap_comp, hl]
+  · have h : f a * l r ^ e a = l (b a) := he a
+    rw [map_pow, eq_div_iff (pow_ne_zero _ hq), ← hl, AlgHom.comp_apply,
+      AlgHom.comp_apply, AlgHom.comp_apply, ← map_pow, ← map_mul, h]
+
+omit [IsAlgClosed k] in
+private theorem projected_formula (π : Projector G p) (v : LogBound.Projection.ring π.A ℂ_[p])
+    (D : DegreeChart π) (hD : ∃ g : D.C.R →ₐ[π.F] ℂ_[p],
+      D.C.point g = v.val (π.point (w.chart.point ((completion k p).comp w.f)))) :
+    ∃ (b r : D.s → w.chart.R), ∀ᶠ j in atTop,
+      ∃ (q : w.chart.R →ₐ[k] ℂ_[p]) (g : D.C.R →ₐ[π.F] ℂ_[p]),
+        (∀ a : c.s, q a = d.model.point j (.inl (.inl a))) ∧
+        D.C.point g = v.val (d.projected (π.model c) j) ∧
+        ∀ a : D.s, g a = q (b a) / q (r a) := by
+  obtain ⟨f, hf⟩ := (show Represented v.val from v.property)
+  let : Algebra π.F w.chart.R := Projector.base π w.chart
+  let x : π.A.Point w.chart.R := Additive.ofMul (Additive.toMul (π.plot w.chart) ≫ f)
+  have hx (q : w.chart.R →ₐ[k] ℂ_[p]) :
+      π.A.map (π.restrict w.chart q) x = v.val (π.point (w.chart.point q)) := by
+    rw [← π.apply_plot w.chart]
+    apply Additive.toMul.injective
+    refine Eq.trans ?_ (hf _).symm
+    exact (Category.assoc (specMap (π.restrict w.chart q))
+      (Additive.toMul (π.plot w.chart)) f).symm
+  rw [← hx] at hD
+  obtain ⟨r, b, e, hr, he⟩ := formula_on_chart D.C D.s x _ hD
+  refine ⟨b, fun a => r ^ e a, ?_⟩
+  filter_upwards [d.regular (r := r) hr] with j hj
+  obtain ⟨q, hq, hne, ha⟩ := hj
+  obtain ⟨g, hg, hb⟩ := he (π.restrict w.chart q) hne
+  rw [hx, hq] at hg
+  exact ⟨q, g, ha, hg, hb⟩
+
+end
+
+section
+
+open IntermediateField
+
+omit [IsAlgClosed k] in
+private theorem sliceDegree_algebraic (π : Projector G p) (j : ℕ) (i : Fin d.model.centres.m)
+    (z : ℂ_[p]) (hz : IsAlgebraic (adjoin π.F (d.model.centres.base '' {i}ᶜ)) z) :
+    d.sliceDegree π j i z = 0 := by
+  let K := adjoin π.F (d.model.centres.base '' {i}ᶜ)
+  let E := adjoin K {z}
+  let L := d.arithmetic (π.model c) j
+  have ht : Transcendental K (d.model.centres.base i) :=
+    transcendental_adjoin_iff.mpr ((d.model.centres.independent π.F).transcendental_adjoin
+      (s := {i}ᶜ) (by simp))
+  have hm : d.model.centres.base i ∈ L := by
+    unfold L arithmetic
+    rw [adjoin_adjoin_left]
+    exact (show adjoin π.F _ ≤ _ from le_sup_right)
+      (subset_adjoin π.F _ (.inl ⟨i, rfl⟩))
+  by_contra hn
+  have : FiniteDimensional E (adjoin E (L : Set ℂ_[p])) :=
+    .of_finrank_pos (Nat.pos_of_ne_zero hn)
+  have : FiniteDimensional K E := adjoin.finiteDimensional hz.isIntegral
+  have : Algebra.IsAlgebraic K E := Algebra.IsAlgebraic.of_finite K E
+  have ha := (isAlgebraic_adjoin_iff_isAlgebraic E ℂ_[p] (S := L)).mp
+    (Algebra.IsAlgebraic.of_finite E (adjoin E (L : Set ℂ_[p]))) _ hm
+  exact ht (ha.restrictScalars K)
+
+private theorem simple_degree_le {F E Ω : Type} [Field F] [Field E] [Field Ω]
+    [Algebra F E] [Algebra F Ω] [Algebra E Ω] [IsScalarTower F E Ω]
+    {z : Ω} (hz : IsAlgebraic F z) :
+    Module.finrank E (adjoin E {z}) ≤ (minpoly F z).natDegree := by
+  rw [adjoin.finrank (hz.tower_top E).isIntegral]
+  exact (Polynomial.natDegree_le_of_dvd (minpoly.dvd_map_of_isScalarTower F E z)
+    ((minpoly.monic hz.isIntegral).map (algebraMap F E)).ne_zero).trans
+      Polynomial.natDegree_map_le
+
+omit [IsAlgClosed k] in
+/-- **Open.** Proposition 11.1 (`prop:kummer2`), (11.2) `eq:qform6`.
+On one parameter curve, work in the compositum of two finite extensions
+of the arithmetic graph. Bound pole orders of sums and products there,
+then account for the two degrees of pullback. This needs further decomposition. -/
+theorem sliceDegree_add_mul_le (π : Projector G p) (j : ℕ) (i : Fin d.model.centres.m)
+    (x y z : ℂ_[p]) (hx : IsAlgebraic (d.arithmetic (π.model c) j) x)
+    (hy : IsAlgebraic (d.arithmetic (π.model c) j) y) (hz : z = x + y ∨ z = x * y) :
+    let L := d.arithmetic (π.model c) j
+    d.sliceDegree π j i z ≤ Module.finrank L (adjoin L {y}) * d.sliceDegree π j i x +
+      Module.finrank L (adjoin L {x}) * d.sliceDegree π j i y := by
+  sorry
+
+omit [IsAlgClosed k] in
+/-- **Open.** Proposition 11.1 (`prop:kummer2`), (11.2) `eq:qform6`.
+Exchange a nonconstant source generator for the missing parameter in
+its sheet relation, then adjoin the other roots. This needs further decomposition. -/
+theorem generator_slice_bound (π : Projector G p) (a : c.s) :
+    ∃ C : ℕ, ∀ j i, d.sliceDegree π j i (d.model.point j (.inl (.inl a))) ≤
+      C * d.model.centres.family.H j ^
+        Fintype.card (((c.s ⊕ c.t) ⊕ Fin n) ⊕ d.model.params) := by
+  sorry
+
+end
+
+section
+
+open IntermediateField
+
+omit [IsAlgClosed k]
+
+-- A fixed chart coefficient may lie outside the arithmetic graph.
+private structure SliceBound (π : Projector G p) (j C : ℕ) (x : ℂ_[p]) : Prop where
+  alg : IsAlgebraic (d.arithmetic (π.model c) j) x
+  degree : Module.finrank (d.arithmetic (π.model c) j)
+    (adjoin (d.arithmetic (π.model c) j) {x}) ≤ C
+  poles : ∀ i, d.sliceDegree π j i x ≤ C * d.model.centres.family.H j ^
+    Fintype.card (((c.s ⊕ c.t) ⊕ Fin n) ⊕ d.model.params)
+
+namespace SliceBound
+
+variable {d} {π : Projector G p} {j B C : ℕ} {x y z : ℂ_[p]}
+
+private theorem combine (hx : d.SliceBound π j B x) (hy : d.SliceBound π j C y)
+    (hz : z = x + y ∨ z = x * y) : d.SliceBound π j (2 * B * C) z := by
+  let L := d.arithmetic (π.model c) j
+  have : FiniteDimensional L (adjoin L {x}) := adjoin.finiteDimensional hx.alg.isIntegral
+  have : FiniteDimensional L (adjoin L {y}) := adjoin.finiteDimensional hy.alg.isIntegral
+  have h : z ∈ adjoin L {x} ⊔ adjoin L {y} := by
+    let M := adjoin L {x} ⊔ adjoin L {y}
+    have h₁ : x ∈ M := (le_sup_left : adjoin L {x} ≤ M) (mem_adjoin_simple_self L x)
+    have h₂ : y ∈ M := (le_sup_right : adjoin L {y} ≤ M) (mem_adjoin_simple_self L y)
+    rcases hz with rfl | rfl
+    · exact M.add_mem h₁ h₂
+    · exact M.mul_mem h₁ h₂
+  constructor
+  · rcases hz with rfl | rfl
+    · exact hx.alg.add hy.alg
+    · exact hx.alg.mul hy.alg
+  · refine (finrank_le_of_le_right (adjoin_simple_le_iff.mpr h)).trans
+      ((finrank_sup_le _ _).trans ((Nat.mul_le_mul hx.degree hy.degree).trans ?_))
+    rw [mul_assoc]
+    exact Nat.le_mul_of_pos_left _ (by decide)
+  · intro i
+    refine (d.sliceDegree_add_mul_le π j i x y z hx.alg hy.alg hz).trans
+      ((Nat.add_le_add (Nat.mul_le_mul hy.degree (hx.poles i))
+        (Nat.mul_le_mul hx.degree (hy.poles i))).trans ?_)
+    exact le_of_eq (by ring)
+
+private theorem inv (hx : d.SliceBound π j B x) : d.SliceBound π j B x⁻¹ := by
+  have he (E : Type) [Field E] [Algebra E ℂ_[p]] : adjoin E {x⁻¹} = adjoin E {x} := by
+    apply le_antisymm
+    · exact adjoin_simple_le_iff.mpr (inv_mem (mem_adjoin_simple_self E x))
+    · exact adjoin_simple_le_iff.mpr (by simpa using inv_mem (mem_adjoin_simple_self E x⁻¹))
+  refine ⟨hx.alg.inv, ?_, fun i => ?_⟩
+  · rw [he]; exact hx.degree
+  · let K := adjoin π.F (d.model.centres.base '' {i}ᶜ)
+    let δ (E : IntermediateField K ℂ_[p]) :=
+      Module.finrank E (adjoin E (d.arithmetic (π.model c) j : Set ℂ_[p]))
+    exact (congrArg δ (he K)).le.trans (hx.poles i)
+
+private theorem scalar (a : π.F) : d.SliceBound π j 1 (algebraMap π.F ℂ_[p] a) := by
+  let L := d.arithmetic (π.model c) j
+  refine ⟨(isAlgebraic_algebraMap a).tower_top L, ?_, fun i => ?_⟩
+  · exact (finrank_adjoin_simple_eq_one_iff.mpr
+      (mem_bot.mpr ⟨algebraMap π.F L a, IsScalarTower.algebraMap_apply π.F L ℂ_[p] a |>.symm⟩)).le
+  · rw [d.sliceDegree_algebraic π j i _ ((isAlgebraic_algebraMap a).tower_top _)]
+    exact Nat.zero_le _
+
+end SliceBound
+
+private theorem regular_slice_bound (π : Projector G p) (r : w.chart.R) :
+    ∃ B : ℕ, ∀ (j : ℕ) (q : w.chart.R →ₐ[k] ℂ_[p]),
+      (∀ a : c.s, q a = d.model.point j (.inl (.inl a))) → d.SliceBound π j B (q r) := by
+  have hr : r ∈ Algebra.adjoin k (c.s : Set w.chart.R) := by rw [c.gens]; trivial
+  induction hr using Algebra.adjoin_induction with
+  | mem a ha =>
+    obtain ⟨B, hb⟩ := d.generator_slice_bound π ⟨a, ha⟩
+    refine ⟨B + 1, fun j q hq => ?_⟩
+    rw [hq ⟨a, ha⟩]
+    let L := d.arithmetic (π.model c) j
+    let b : L := ⟨_, d.coord_mem (π.model c) j (.inl (.inl ⟨a, ha⟩))⟩
+    refine ⟨isAlgebraic_algebraMap b, ?_, fun i =>
+      (hb j i).trans (Nat.mul_le_mul_right _ (Nat.le_succ B))⟩
+    have he : Module.finrank L (adjoin L {(b : ℂ_[p])}) = 1 :=
+      finrank_adjoin_simple_eq_one_iff.mpr (mem_bot.mpr ⟨b, rfl⟩)
+    exact he.le.trans (Nat.succ_pos B)
+  | algebraMap a =>
+    have ha : IsAlgebraic ℚ (algebraMap k ℂ_[p] a) :=
+      (Algebra.IsAlgebraic.isAlgebraic (R := ℚ) a).algebraMap
+    refine ⟨(minpoly π.F (algebraMap k ℂ_[p] a)).natDegree, fun j q _ => ?_⟩
+    rw [AlgHom.commutes]
+    have hf := ha.tower_top π.F
+    exact ⟨hf.tower_top _, simple_degree_le hf, fun i => by
+      rw [d.sliceDegree_algebraic π j i _ (hf.tower_top _)]
+      exact Nat.zero_le _⟩
+  | add _ _ _ _ hx hy =>
+    obtain ⟨B, hb⟩ := hx
+    obtain ⟨C, hc⟩ := hy
+    exact ⟨2 * B * C, fun j q h => (hb j q h).combine (hc j q h) (.inl (map_add q _ _))⟩
+  | mul _ _ _ _ hx hy =>
+    obtain ⟨B, hb⟩ := hx
+    obtain ⟨C, hc⟩ := hy
+    exact ⟨2 * B * C, fun j q h => (hb j q h).combine (hc j q h) (.inr (map_mul q _ _))⟩
+
+private theorem linear_slice_bound (π : Projector G p) {ι : Type} (b r : ι → w.chart.R)
+    (s : Finset ι) :
+    ∃ B : ℕ, ∀ (j : ℕ) (q : w.chart.R →ₐ[k] ℂ_[p]),
+      (∀ a : c.s, q a = d.model.point j (.inl (.inl a))) →
+      ∀ f : ι → π.F, d.SliceBound π j B (∑ a ∈ s, algebraMap π.F ℂ_[p] (f a) *
+        (q (b a) / q (r a))) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    refine ⟨1, fun j _ _ _ => ?_⟩
+    rw [Finset.sum_empty, ← map_zero (algebraMap π.F ℂ_[p])]
+    exact SliceBound.scalar _
+  | @insert a s ha ih =>
+    obtain ⟨B, hb⟩ := d.regular_slice_bound π (b a)
+    obtain ⟨C, hc⟩ := d.regular_slice_bound π (r a)
+    obtain ⟨D, hd⟩ := ih
+    refine ⟨2 * (2 * 1 * (2 * B * C)) * D, fun j q hq f => ?_⟩
+    rw [Finset.sum_insert ha, div_eq_mul_inv]
+    have h := (hb j q hq).combine (hc j q hq).inv (.inr rfl)
+    exact ((SliceBound.scalar (f a)).combine h (.inr rfl)).combine (hd j q hq f) (.inl rfl)
+
+end
+
+/-- Proposition 11.1 (`prop:kummer2`), (11.2) `eq:qform6`, degree bound
+for one fixed map in the prescribed affine patch. A principal neighborhood
+gives fixed fractions, with a uniform bound for their linear span. -/
 theorem projected_slice_bound (π : Projector G p) (v : LogBound.Projection.ring π.A ℂ_[p])
     (D : DegreeChart π) (hD : ∃ g : D.C.R →ₐ[π.F] ℂ_[p],
       D.C.point g = v.val (π.point (w.chart.point ((completion k p).comp w.f)))) :
@@ -309,7 +570,20 @@ theorem projected_slice_bound (π : Projector G p) (v : LogBound.Projection.ring
       D.C.point g = v.val (d.projected (π.model c) j) ∧
       ∀ i, ∀ b ∈ d.tests π j i D g, b ≤ B * (d.model.centres.family.H j) ^
         Fintype.card (((c.s ⊕ c.t) ⊕ Fin n) ⊕ d.model.params) := by
-  sorry
+  obtain ⟨b, r, he⟩ := d.projected_formula π v D hD
+  obtain ⟨B, hb⟩ := d.linear_slice_bound π b r Finset.univ
+  refine ⟨B, ?_⟩
+  filter_upwards [he] with j hj
+  obtain ⟨q, g, hq, hg, ha⟩ := hj
+  refine ⟨g, hg, fun i => ?_⟩
+  rintro _ ⟨z, hz, rfl⟩
+  obtain ⟨f, rfl⟩ := Submodule.mem_span_finset'.mp hz
+  have heq : g (∑ a : D.s, f a • a.val) =
+      ∑ a : D.s, algebraMap π.F ℂ_[p] (f a) * (q (b a) / q (r a)) := by
+    rw [map_sum]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [Algebra.smul_def, map_mul, AlgHom.commutes, ha]
+  exact (congrArg (d.sliceDegree π j i) heq).le.trans ((hb j q hq f).poles i)
 
 omit [IsAlgClosed k] in
 /-- The chart values of a fixed point lie in the actual arithmetic field. -/
