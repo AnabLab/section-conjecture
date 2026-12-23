@@ -48,6 +48,7 @@ theorem mean_tail (hn : 0 < n) (f : Fin n → Increment) {M : ℝ} (hM : 0 ≤ M
   simp only [mean, integral_finsetSum _ hi, integral_const_mul, Finset.mul_sum,
     mul_left_comm (2 : ℝ)]
 
+/-- Take the whole positive half-line in the formula for the averaged tails. -/
 theorem mean_area (hn : 0 < n) (f : Fin n → Increment) :
     (mean hn f).area = ∑ i, (n : ℝ)⁻¹ * (f i).area := by
   simp only [Increment.area, integral_Ici_eq_integral_Ioi]

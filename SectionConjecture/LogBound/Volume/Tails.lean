@@ -41,6 +41,7 @@ def strip (C : ℝ) : Decay where
   bound _ := 0
   small := tendsto_const_nhds
 
+/-- A shift in the order bounds the support of the corresponding relative law. -/
 theorem of_le (hR : 0 < R) (h : y ≤ shift x (R * C)) : (strip C).Controls R x y := by
   intro M hM
   have e := tail_zero_of_le (h.trans (shift_mono_right x
@@ -87,6 +88,7 @@ def join (a b : Decay) : Decay where
       exact tendsto_id.const_mul_atTop (by norm_num)
     simpa only [Function.comp_apply, zero_add] using (a.small.comp ht).add (b.small.comp ht)
 
+/-- Split the threshold equally, then use the triangle inequality for the tails. -/
 theorem Controls.trans (ha : a.Controls R x y) (hb : b.Controls R y z) (hR : 0 < R) :
     (a.join b).Controls R x z := by
   intro M hM

@@ -51,6 +51,7 @@ variable (t : Thresholds A σ)
 /-- Allowance per directed increment, in signal units. -/
 def allowance : ℝ := (σ ^ 2 / 12) / (1 + t.mesh.M)
 
+/-- The fixed row allowance at each mesh point is strictly positive. -/
 theorem allowance_pos : 0 < t.allowance := by
   have := t.positive
   have := t.mesh.pos

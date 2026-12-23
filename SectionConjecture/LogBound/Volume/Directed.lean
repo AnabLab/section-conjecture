@@ -54,6 +54,7 @@ theorem directed_tail (hR : 0 < R) (x y : X) (M : ℝ) :
   rw [integral_div, ← mul_div_assoc, ← tail_sq_scaling x y M hR]
   ring
 
+/-- The integrated area in one direction is the squared normalized tail at zero. -/
 theorem directed_area (hR : 0 < R) (x y : X) :
     (directed hR x y).area = (tail x y 0 / R) ^ 2 := by
   rw [Increment.area, integral_Ici_eq_integral_Ioi, directed_tail, mul_zero]
