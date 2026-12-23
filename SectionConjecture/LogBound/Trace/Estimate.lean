@@ -113,13 +113,147 @@ private lemma Potential.integrableOn {n : ℕ} (hv : Potential B ε v)
     (hv.measurable.comp hp.measurable).aestronglyMeasurable ?_
   exact Eventually.of_forall fun t => by simpa using hM (p t)
 
+private lemma continuous_square : Continuous (square (g := g)) := by
+  unfold square
+  fun_prop
+
+private lemma square_add_square_sub (x y : Space g) :
+    square (x + y) + square (x - y) = 2 * (square x + square y) := by
+  simp only [square, ← Finset.sum_add_distrib, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [Pi.add_apply, Pi.sub_apply, Complex.normSq_add, Complex.normSq_sub]
+  ring
+
+private lemma square_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 ℂ] (z : 𝕜) (d : Space g) :
+    square (z • d) = ‖z‖ ^ 2 * square d := by
+  simp only [square, Pi.smul_apply, Complex.normSq_eq_norm_sq, norm_smul, mul_pow, Finset.mul_sum]
+
+/-- Pair opposite points on the circle to cancel the linear terms. -/
+private lemma circleAverage_square (x d : Space g) (r : ℝ) :
+    Real.circleAverage (fun z : ℂ => square (x + z • d)) 0 r =
+      square x + r ^ 2 * square d := by
+  let F := fun z : ℂ => square (x + z • d)
+  have hc : Continuous F := by unfold F square; fun_prop
+  have hc' : Continuous (fun z => F (-z)) := hc.comp continuous_neg
+  have hn : Real.circleAverage (fun z => F (-z)) 0 r = Real.circleAverage F 0 r := by
+    rw [← Real.circleAverage_neg_radius (f := F)]
+    simp [Real.circleAverage, circleMap]
+  have h : Real.circleAverage (fun z => F z + F (-z)) 0 r =
+      2 * (square x + r ^ 2 * square d) := by
+    apply Real.circleAverage_const_on_circle
+    intro z hz
+    rw [Metric.mem_sphere, dist_zero_right] at hz
+    dsimp only [F]
+    rw [neg_smul, ← sub_eq_add_neg, square_add_square_sub, square_smul, hz, sq_abs]
+  rw [Real.circleAverage_fun_add hc.continuousOn.circleIntegrable'
+    hc'.continuousOn.circleIntegrable', hn] at h
+  change Real.circleAverage F 0 r = _
+  linarith
+
+private lemma circleAverage_mul (c : ℝ) (f : ℂ → ℝ) (r : ℝ) :
+    Real.circleAverage (fun z => c * f z) 0 r = c * Real.circleAverage f 0 r :=
+  Real.circleAverage_fun_smul (a := c) (f := f)
+
+private lemma circleAverage_add_square {f : Space g → ℝ} {x d : Space g} {r : ℝ}
+    (hi : CircleIntegrable (fun z : ℂ => f (x + z • d)) 0 r) (c : ℝ) :
+    Real.circleAverage (fun z : ℂ => f (x + z • d) + c * square (x + z • d)) 0 r =
+      Real.circleAverage (fun z : ℂ => f (x + z • d)) 0 r +
+        c * (square x + r ^ 2 * square d) := by
+  have hc : Continuous (fun z : ℂ => c * square (x + z • d)) := by unfold square; fun_prop
+  rw [Real.circleAverage_fun_add hi hc.continuousOn.circleIntegrable', circleAverage_mul,
+    circleAverage_square]
+
+private lemma circleIntegrable_line {S : Set (Space g)} {f : Space g → ℝ} {M : ℝ}
+    (hf : UpperSemicontinuousOn f S) (hb : ∀ y ∈ S, |f y| ≤ M)
+    {x d : Space g} {r : ℝ}
+    (hs : MapsTo (fun z : ℂ => x + z • d) (Metric.sphere 0 |r|) S) :
+    CircleIntegrable (fun z : ℂ => f (x + z • d)) 0 r := by
+  let p := fun θ => x + circleMap 0 r θ • d
+  have hp : Continuous p := by unfold p; fun_prop
+  have hm : Measurable (f ∘ p) := (upperSemicontinuousOn_univ_iff.mp
+    (hf.comp hp.continuousOn (fun θ _ => hs (circleMap_mem_sphere' 0 r θ)))).measurable
+  refine IntervalIntegrable.mono_fun' (intervalIntegrable_const (c := M))
+    hm.aestronglyMeasurable ?_
+  exact Eventually.of_forall fun θ => by
+    simpa [p] using hb (p θ) (hs (circleMap_mem_sphere' 0 r θ))
+
 /-- The extension by the constant branch in Proposition 41, Step 1. -/
 def truncate (U : Set (Space g)) (b : Space g → ℝ) (L : ℝ) (f : Space g → ℝ)
     (x : Space g) : ℝ := by
   classical
   exact if x ∈ U ∧ b x < L then max (f x - 8 * b x / L) (-3) else -3
 
-/-- **Open, needs further decomposition.** Theorem 22.3, addendum Proposition 41,
+private lemma eventually_mapsTo_line {x : Space g} {S : Set (Space g)} (hs : S ∈ 𝓝 x)
+    (d : Space g) : ∀ᶠ r in 𝓝[>] (0 : ℝ),
+      MapsTo (fun z : ℂ => x + z • d) (Metric.sphere 0 |r|) S := by
+  have hc : ContinuousAt (fun z : ℂ => x + z • d) 0 := by fun_prop
+  obtain ⟨ρ, hρ, hsub⟩ := Metric.mem_nhds_iff.mp
+    (hc.preimage_mem_nhds (t := S) (by simpa using hs))
+  filter_upwards [Ioo_mem_nhdsGT hρ] with r hr z hz
+  rw [Metric.mem_sphere, abs_of_pos hr.1] at hz
+  exact hsub (Metric.mem_ball.mpr (hz.trans_lt hr.2))
+
+private lemma pshOn_univ_of_locally {f : Space g → ℝ}
+    (h : ∀ x, ∃ S ∈ 𝓝 x, ∃ w, PshOn w S ∧ EqOn w f S) : PshOn f univ := by
+  constructor
+  · rw [upperSemicontinuousOn_univ_iff]
+    intro x a ha
+    obtain ⟨S, hs, w, hw, he⟩ := h x
+    have hx := mem_of_mem_nhds hs
+    have ht := upperSemicontinuousWithinAt_iff.mp (hw.1 x hx) a (by rwa [he hx])
+    rw [nhdsWithin_eq_nhds.mpr hs] at ht
+    filter_upwards [ht, hs] with y hy hys
+    exact (he hys).symm.trans_lt hy
+  · intro x _ d
+    obtain ⟨S, hs, w, hw, he⟩ := h x
+    have hx := mem_of_mem_nhds hs
+    filter_upwards [hw.2 x hx d, eventually_mapsTo_line hs d] with r hr hmap
+    rw [← he hx]
+    exact hr.trans_eq (Real.circleAverage_congr_sphere fun _ hz => he (hmap hz))
+
+private lemma pshOn_const_add_square (S : Set (Space g)) (c : ℝ) (hε : 0 ≤ ε) :
+    PshOn (fun x => c + ε * square x) S := by
+  have hc : Continuous (fun x : Space g => c + ε * square x) :=
+    continuous_const.add (continuous_const.mul continuous_square)
+  refine ⟨hc.continuousOn.upperSemicontinuousOn, fun x _ d => Eventually.of_forall fun r => ?_⟩
+  rw [circleAverage_add_square (f := fun _ => c) (x := x) (d := d) (circleIntegrable_const c 0 r),
+    Real.circleAverage_const]
+  have hd : 0 ≤ square d := Finset.sum_nonneg fun _ _ => Complex.normSq_nonneg _
+  exact add_le_add le_rfl (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (by positivity)) hε)
+
+private lemma le_circleAverage_max {F G : ℂ → ℝ} {r a b : ℝ}
+    (hi : CircleIntegrable F 0 r) (hj : CircleIntegrable G 0 r)
+    (ha : a ≤ Real.circleAverage F 0 r) (hb : b ≤ Real.circleAverage G 0 r) :
+    max a b ≤ Real.circleAverage (fun z => max (F z) (G z)) 0 r := by
+  have hmax : CircleIntegrable (fun z => max (F z) (G z)) 0 r := by
+    rw [circleIntegrable_def, intervalIntegrable_iff] at hi hj ⊢
+    exact hi.integrable.sup hj.integrable
+  exact max_le (ha.trans (Real.circleAverage_mono hi hmax fun _ _ => le_max_left ..))
+    (hb.trans (Real.circleAverage_mono hj hmax fun _ _ => le_max_right ..))
+
+/-- On the strict sublevel, only the first summand needs a boundedness hypothesis.
+The two corrections are continuous there. -/
+private lemma pshOn_max_add {S : Set (Space g)} (hs : IsOpen S) {f u w : Space g → ℝ}
+    (hf : PshOn f S) (hb : ∀ y ∈ S, |f y| ≤ 1)
+    (hu : PshOn u S) (huc : ContinuousOn u S) (hw : PshOn w S) (hwc : ContinuousOn w S)
+    {c : ℝ} (hc : 0 ≤ c) : PshOn (fun x => max (f x + c * u x) (w x)) S := by
+  have hcu : ContinuousOn (fun x => c * u x) S := continuousOn_const.mul huc
+  refine ⟨(hf.1.add hcu.upperSemicontinuousOn).sup hw.1, ?_⟩
+  intro x hx d
+  filter_upwards [eventually_mapsTo_line (hs.mem_nhds hx) d, hf.2 x hx d, hu.2 x hx d,
+    hw.2 x hx d] with r hmap hfr hur hwr
+  have hp : Continuous (fun z : ℂ => x + z • d) := by fun_prop
+  have hi := circleIntegrable_line hf.1 hb hmap
+  have hj : CircleIntegrable (fun z : ℂ => c * u (x + z • d)) 0 r :=
+    (hcu.comp hp.continuousOn hmap).circleIntegrable'
+  have hk : CircleIntegrable (fun z : ℂ => w (x + z • d)) 0 r :=
+    (hwc.comp hp.continuousOn hmap).circleIntegrable'
+  refine le_circleAverage_max (hi.add hj) hk ?_ hwr
+  rw [Real.circleAverage_fun_add hi hj, circleAverage_mul]
+  exact add_le_add hfr (mul_le_mul_of_nonneg_left hur hc)
+
+/-- Theorem 22.3, addendum Proposition 41,
 Step 1. On the strict sublevel use the maximum of two corrected psh functions.
 Off the closed half sublevel the constant branch applies locally. -/
 theorem truncate_psh {U : Set (Space g)} {b f : Space g → ℝ}
@@ -127,7 +261,38 @@ theorem truncate_psh {U : Set (Space g)} {b f : Space g → ℝ}
     {L : ℝ} (hL : 0 < L) (hf : PshOn f {x | x ∈ U ∧ b x < L})
     (hbound : ∀ x ∈ U, b x < L → |f x| ≤ 1) :
     PshOn (fun z => truncate U b L f z + 8 * H / L * square z) univ := by
-  sorry
+  let S := {y | y ∈ U ∧ b y < L}
+  let u := fun y => -b y + H * square y
+  let w := fun y : Space g => -3 + 8 * H / L * square y
+  have hw (T : Set (Space g)) : PshOn w T := pshOn_const_add_square T (-3) (by positivity)
+  apply pshOn_univ_of_locally
+  intro x
+  by_cases hx : x ∈ S
+  · have hs : IsOpen S := hb.continuous.isOpen_inter_preimage hb.isOpen isOpen_Iio
+    have hsub : S ⊆ U := fun _ hy => hy.1
+    have hu : PshOn u S := ⟨hbH.1.mono hsub, fun y hy => hbH.2 y (hsub hy)⟩
+    have huc : ContinuousOn u S := (hb.continuous.mono hsub).neg.add
+      (continuousOn_const.mul continuous_square.continuousOn)
+    have hwc : Continuous w := continuous_const.add (continuous_const.mul continuous_square)
+    refine ⟨S, hs.mem_nhds hx, _, pshOn_max_add hs hf (fun y hy => hbound y hy.1 hy.2)
+      hu huc (hw S) hwc.continuousOn (c := 8 / L) (by positivity), ?_⟩
+    intro y hy
+    simp only [truncate, ite_eq_left (show y ∈ U ∧ b y < L from hy), u, w]
+    rw [← max_add_add_right]
+    congr 1
+    ring
+  · let T := {y | y ∈ U ∧ b y ≤ L / 2}ᶜ
+    have ht : x ∈ T := fun h => hx ⟨h.1, h.2.trans_lt (half_lt_self hL)⟩
+    refine ⟨T, (hb.sublevel (L / 2)).isOpen_compl.mem_nhds ht, w, hw T, ?_⟩
+    intro y hy
+    dsimp only [truncate, w]
+    split
+    · next h =>
+      have hhalf : L / 2 < b y := lt_of_not_ge fun he => hy ⟨h.1, he⟩
+      have hpen : 4 ≤ 8 * b y / L := (le_div_iff₀ hL).mpr (by linarith)
+      have hf' := (abs_le.mp (hbound y h.1 h.2)).2
+      rw [max_eq_right (by linarith : f y - 8 * b y / L ≤ -3)]
+    · rfl
 
 private lemma truncate_potential {U : Set (Space g)} {b f : Space g → ℝ}
     (hb : Depth B U b) {H : ℝ} (hH : 0 ≤ H) (hbH : PshOn (fun z => -b z + H * square z) U)
@@ -273,12 +438,88 @@ theorem latticeMean_fibreTrace (B : Basis g) {m : ℕ} (hm : 1 ≤ m)
   simpa only [w, inv_smul_smul₀ hm'.ne', Module.finrank_pi, Fintype.card_fin, smul_eq_mul]
     using (Measure.setIntegral_comp_smul_of_pos volume w Q hm').symm
 
-/-- **Open, needs further decomposition.** Theorem 22.3, addendum Proposition 41,
+private lemma Potential.upperSemicontinuous (hv : Potential B ε v) :
+    UpperSemicontinuous v := by
+  have hc : Continuous (fun x : Space g => -(ε * square x)) :=
+    (continuous_const.mul continuous_square).neg
+  simpa only [add_neg_cancel_right] using
+    (upperSemicontinuousOn_univ_iff.mp hv.psh.1).add hc.upperSemicontinuous
+
+private lemma Potential.circleIntegrable (hv : Potential B ε v) (x d : Space g) (r : ℝ) :
+    CircleIntegrable (fun z : ℂ => v (x + z • d)) 0 r := by
+  obtain ⟨M, hM⟩ := hv.bounded
+  exact circleIntegrable_line (hv.upperSemicontinuous.upperSemicontinuousOn univ)
+    (fun y _ => hM y) (mapsTo_univ _ _)
+
+/-- After cancelling the central quadratic, the error depends only on the direction. -/
+private lemma Potential.submean (hv : Potential B ε v) (x d : Space g) :
+    ∀ᶠ r in 𝓝[>] (0 : ℝ), v x ≤
+      Real.circleAverage (fun z : ℂ => v (x + z • d)) 0 r + ε * (r ^ 2 * square d) := by
+  filter_upwards [hv.psh.2 x (mem_univ _) d] with r hr
+  rw [circleAverage_add_square (hv.circleIntegrable x d r)] at hr
+  linarith only [hr]
+
+private lemma fibreMean_add_const {m : ℕ} (hm : 1 ≤ m) (F : (Fin (2 * g) → Fin m) → ℝ)
+    (c : ℝ) : fibreMean g m (fun i => F i + c) = fibreMean g m F + c := by
+  have h := fibreMean_const (g := g) hm c
+  unfold fibreMean at *
+  rw [Finset.sum_add_distrib, mul_add, h]
+
+private lemma upperSemicontinuous_fibreTrace {m : ℕ} (hm : 1 ≤ m) (hv : Potential B ε v) :
+    UpperSemicontinuous (fibreTrace B m v) := by
+  have hsum : UpperSemicontinuous (fun x => ∑ i, v (lift B m x i)) := by
+    apply upperSemicontinuous_sum
+    intro i _
+    exact hv.upperSemicontinuous.comp (by unfold lift; fun_prop :
+      Continuous (fun x => lift B m x i))
+  have hm' : 0 < (m : ℝ) := by exact_mod_cast hm
+  have hw : 0 < ((m : ℝ) ^ (2 * g))⁻¹ := by positivity
+  intro x y hy
+  exact (hsum x _ ((lt_div_iff₀' hw).mpr hy)).mono fun _ ht => (lt_div_iff₀' hw).mp ht
+
+private lemma circleAverage_fibreMean {m : ℕ} {r : ℝ}
+    {F : (Fin (2 * g) → Fin m) → ℂ → ℝ} (hi : ∀ i, CircleIntegrable (F i) 0 r) :
+    Real.circleAverage (fun z => fibreMean g m (fun i => F i z)) 0 r =
+      fibreMean g m (fun i => Real.circleAverage (F i) 0 r) := by
+  unfold fibreMean
+  rw [circleAverage_mul, Real.circleAverage_fun_sum (fun i _ => hi i)]
+
+/-- Theorem 22.3, addendum Proposition 41,
 Step 3. Pull back the corrected line means, remove the affine part of the
 translated quadratic and average over the finitely many lifts. -/
 theorem fibreTrace_psh {m : ℕ} (hm : 1 ≤ m) (hε : 0 ≤ ε) (hv : Potential B ε v) :
     PshOn (fun z => fibreTrace B m v z + ε / (m : ℝ) ^ 2 * square z) univ := by
-  sorry
+  let δ := ε / (m : ℝ) ^ 2
+  have hu := upperSemicontinuous_fibreTrace hm hv
+  have hc : Continuous (fun x : Space g => δ * square x) := continuous_const.mul continuous_square
+  refine ⟨upperSemicontinuousOn_univ_iff.mpr (hu.add hc.upperSemicontinuous), ?_⟩
+  intro x _ d
+  let D := (m : ℝ)⁻¹ • d
+  let F := fun (i : Fin (2 * g) → Fin m) (z : ℂ) => v (lift B m x i + z • D)
+  have he (z : ℂ) : fibreTrace B m v (x + z • d) = fibreMean g m (fun i => F i z) := by
+    unfold fibreTrace F D lift
+    simp only [add_right_comm x (z • d), smul_add, smul_comm (m : ℝ)⁻¹ z]
+  have hall : ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ i, v (lift B m x i) ≤
+      Real.circleAverage (F i) 0 r + ε * (r ^ 2 * square D) :=
+    eventually_all.mpr fun i => hv.submean (lift B m x i) D
+  filter_upwards [hall] with r hr
+  obtain ⟨M, hM⟩ := fibreTrace_bounded hm hv
+  have hi : CircleIntegrable (fun z : ℂ => fibreTrace B m v (x + z • d)) 0 r :=
+    circleIntegrable_line (hu.upperSemicontinuousOn univ) (fun y _ => hM y) (mapsTo_univ _ _)
+  rw [circleAverage_add_square hi]
+  simp_rw [he]
+  rw [circleAverage_fibreMean (F := F) (fun i => hv.circleIntegrable _ _ r)]
+  have h := fibreMean_mono hr
+  rw [fibreMean_add_const hm] at h
+  have hD : ε * (r ^ 2 * square D) ≤ δ * (r ^ 2 * square d) := by
+    unfold D δ
+    rw [div_mul_eq_mul_div, mul_div_assoc]
+    apply mul_le_mul_of_nonneg_left _ hε
+    rw [square_smul, Real.norm_eq_abs, sq_abs]
+    exact le_of_eq (by ring)
+  change fibreTrace B m v x ≤ _ at h
+  change fibreTrace B m v x + δ * square x ≤ _ + δ * _
+  linarith only [h, hD]
 
 private lemma fibreTrace_periodic {m : ℕ} (hm : 1 ≤ m) (hp : Periodic B v) :
     Periodic B (fibreTrace B m v) := by
