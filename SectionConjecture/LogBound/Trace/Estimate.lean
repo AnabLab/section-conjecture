@@ -1087,6 +1087,185 @@ theorem Potential.subharmonic_disc (hv : Potential B ε v) (hc : Continuous v)
 
 end
 
+/-! ### Product Poisson inequality (addendum Proposition 41, Steps 4 and 6) -/
+
+section
+
+open Metric OAI.Analysis.Harmonic
+
+/-- Addendum Proposition 41, Step 4. At points in the half disc the Poisson kernel
+is at least one third of the uniform density. -/
+private lemma one_third_le_poissonKernel {r : ℝ} (hr : 0 < r) {z u : ℂ}
+    (hz : ‖z‖ ≤ r / 2) (hu : u ∈ sphere 0 r) : 1 / 3 ≤ poissonKernel 0 z u := by
+  have hz' : z ∈ ball (0 : ℂ) r := mem_ball_zero_iff.mpr (hz.trans_lt (half_lt_self hr))
+  rw [poissonKernel_eq_re_herglotzRieszKernel]
+  refine le_trans ?_ (le_re_herglotzRieszKernel hu hz')
+  rw [sub_zero, le_div_iff₀ (by positivity)]
+  linarith
+
+/-- The one-variable loss estimate in addendum Proposition 41, Step 4. Multiplication
+by the negative loss reverses the lower bound for the Poisson kernel. -/
+private lemma circleAverage_loss_le {r : ℝ} (hr : 0 < r) {f : ℂ → ℝ}
+    (hn : ∀ u ∈ sphere 0 r, 0 ≤ f u) (hs : Subharmonic (fun u => -f u) (closedBall 0 r))
+    {z : ℂ} (hz : ‖z‖ ≤ r / 2) : Real.circleAverage f 0 r ≤ 3 * f z := by
+  have hz' : z ∈ ball (0 : ℂ) r := mem_ball_zero_iff.mpr (hz.trans_lt (half_lt_self hr))
+  have hc := hs.continuousOn.mono sphere_subset_closedBall
+  have hp := hs.le_poisson hr z (ball_subset_closedBall hz')
+  rw [poisson.of_ball hz'] at hp
+  have h : -f z ≤ Real.circleAverage (fun u => -(1 / 3 : ℝ) * f u) 0 r := by
+    refine hp.trans (Real.circleAverage_mono (poisson.cInt hc hz') ?_ ?_)
+    · have hf : ContinuousOn f (sphere 0 r) := continuousOn_neg_iff.mp hc
+      exact (continuousOn_const.mul hf).circleIntegrable hr.le
+    · rw [abs_of_pos hr]
+      intro u hu
+      change poissonKernel 0 z u * -f u ≤ _
+      rw [mul_neg, neg_mul, neg_le_neg_iff]
+      exact mul_le_mul_of_nonneg_right (one_third_le_poissonKernel hr hz hu) (hn u hu)
+  rw [circleAverage_mul] at h
+  linarith only [h]
+
+/-- For the iteration in addendum Proposition 41, Step 6, replace the coordinates in
+`s` by boundary points and keep the others at `w`. -/
+private def partialTorus (r : ℝ) (w : Space g) (s : Finset (Fin g)) (θ : Fin g → ℝ) :
+    Space g := fun j => if j ∈ s then circleMap 0 r (θ j) else w j
+
+/-- All intermediate points in Step 6 of addendum Proposition 41 stay in the closed
+polydisc, so the loss can be evaluated using only its local hypotheses. -/
+private lemma partialTorus_mem {r : ℝ} (hr : 0 < r) {w : Space g} (hw : ‖w‖ ≤ r / 2)
+    (s : Finset (Fin g)) (θ : Fin g → ℝ) : partialTorus r w s θ ∈ closedBall 0 r := by
+  rw [closedBall_pi _ hr.le, mem_univ_pi]
+  intro j
+  by_cases hj : j ∈ s
+  · rw [partialTorus, ite_eq_left hj, Pi.zero_apply]
+    exact circleMap_mem_closedBall 0 hr.le (θ j)
+  · rw [partialTorus, ite_eq_right hj, Pi.zero_apply, mem_closedBall_zero_iff]
+    exact (norm_le_pi_norm w j).trans (hw.trans (half_lt_self hr).le)
+
+/-- Each coordinate in the iteration of addendum Proposition 41, Step 6, is constant
+or varies continuously around a circle. -/
+private lemma continuous_partialTorus (r : ℝ) (w : Space g) (s : Finset (Fin g)) :
+    Continuous (partialTorus r w s) := by
+  refine continuous_pi fun j => ?_
+  by_cases hj : j ∈ s
+  · simp only [partialTorus, ite_eq_left hj]
+    exact (continuous_circleMap 0 r).comp (continuous_apply j)
+  · simp only [partialTorus, ite_eq_right hj]
+    exact continuous_const
+
+/-- In the iteration of addendum Proposition 41, Step 6, shifting the phase of a newly
+inserted coordinate traces its circle with the other coordinates fixed. -/
+private lemma partialTorus_insert (r : ℝ) (w : Space g) (s : Finset (Fin g)) (i : Fin g)
+    (θ : Fin g → ℝ) (t : ℝ) :
+    partialTorus r w (insert i s) (Pi.single i t + θ) =
+      Function.update (partialTorus r w s θ) i (circleMap 0 r (t + θ i)) := by
+  funext j
+  by_cases hj : j = i
+  · subst j
+    simp [partialTorus]
+  · simp [partialTorus, hj]
+
+/-- The change of domain in addendum Proposition 41, Step 4, gives translation
+invariance of the angular integral for any subset of boundary coordinates. -/
+private lemma integral_partialTorus_add (L : Space g → ℝ) (r : ℝ) (w : Space g)
+    (s : Finset (Fin g)) (b : Fin g → ℝ) :
+    (∫ θ in Icc (0 : Fin g → ℝ) (fun _ => 2 * Real.pi), L (partialTorus r w s (b + θ))) =
+      ∫ θ in Icc (0 : Fin g → ℝ) (fun _ => 2 * Real.pi), L (partialTorus r w s θ) := by
+  let F := fun ζ : Space g => L fun j => if j ∈ s then (r : ℂ) * ζ j else w j
+  unfold partialTorus
+  simpa [F, circleMap, unitTorus, torusMap] using integral_unitTorus_add F b
+
+/-- Addendum Proposition 41, Step 6. Inserting one coordinate costs at most a factor
+of three after averaging over its phase, even with other coordinates on the boundary. -/
+private lemma partialTorus_phase_le {r : ℝ} (hr : 0 < r) {w : Space g} (hw : ‖w‖ ≤ r / 2)
+    {L : Space g → ℝ} (hn : ∀ y ∈ closedBall 0 r, 0 ≤ L y)
+    (hs : ∀ y ∈ closedBall 0 r, ∀ i : Fin g,
+      Subharmonic (fun u => -L (Function.update y i u)) (closedBall 0 r))
+    {s : Finset (Fin g)} {i : Fin g} (hi : i ∉ s) (θ : Fin g → ℝ) :
+    (2 * Real.pi)⁻¹ * (∫ t in Icc 0 (2 * Real.pi),
+      L (partialTorus r w (insert i s) (Pi.single i t + θ))) ≤ 3 * L (partialTorus r w s θ) := by
+  let y := partialTorus r w s θ
+  have hy : y ∈ closedBall 0 r := partialTorus_mem hr hw s θ
+  have hi' : ‖y i‖ ≤ r / 2 := by
+    simpa only [y, partialTorus, ite_eq_right hi] using (norm_le_pi_norm w i).trans hw
+  have hn' : ∀ u ∈ sphere 0 r, 0 ≤ L (Function.update y i u) := by
+    intro u hu
+    apply hn
+    rw [closedBall_pi _ hr.le] at hy ⊢
+    exact (update_mem_pi_iff_of_mem hy).mpr fun _ => sphere_subset_closedBall hu
+  have h := circleAverage_loss_le hr (f := fun u => L (Function.update y i u)) hn' (hs y hy i) hi'
+  rw [Real.circleAverage_eq_integral_add (θ i), intervalIntegral.integral_of_le Real.two_pi_pos.le,
+    ← integral_Icc_eq_integral_Ioc, smul_eq_mul, Function.update_eq_self] at h
+  simpa only [partialTorus_insert] using h
+
+/-- As in addendum Proposition 41, Step 4, Fubini removes the extra uniform phase
+from a translation-invariant integral. -/
+private lemma integral_le_of_phase_average {S : Set (Fin g → ℝ)} (hS : IsCompact S)
+    {F G : (Fin g → ℝ) → ℝ} (hF : Continuous F) (hG : Continuous G) (i : Fin g)
+    (hinv : ∀ b, (∫ θ in S, F (b + θ)) = ∫ θ in S, F θ)
+    (hle : ∀ θ, (2 * Real.pi)⁻¹ * (∫ t in Icc 0 (2 * Real.pi), F (Pi.single i t + θ)) ≤ G θ) :
+    (∫ θ in S, F θ) ≤ ∫ θ in S, G θ := by
+  let H := fun (θ : Fin g → ℝ) (t : ℝ) => F (Pi.single i t + θ)
+  have hsingle : Continuous (fun t : ℝ => (Pi.single i t : Fin g → ℝ)) :=
+    continuous_const.update i continuous_id
+  have hH : Continuous (Function.uncurry H) :=
+    hF.comp ((hsingle.comp continuous_snd).add continuous_fst)
+  have hi : Integrable (Function.uncurry H)
+      ((volume.restrict S).prod (volume.restrict (Icc 0 (2 * Real.pi)))) := by
+    rw [Measure.prod_restrict]
+    exact hH.continuousOn.integrableOn_compact (hS.prod isCompact_Icc)
+  calc
+    _ = (2 * Real.pi)⁻¹ * (∫ t in Icc 0 (2 * Real.pi), ∫ θ in S, H θ t) := by
+      simp only [H, hinv, setIntegral_const, Real.volume_real_Icc_of_le Real.two_pi_pos.le,
+        sub_zero, smul_eq_mul, inv_mul_cancel_left₀ Real.two_pi_pos.ne']
+    _ ≤ _ := by
+      rw [← integral_integral_swap hi, ← integral_const_mul]
+      exact integral_mono (hi.integral_prod_left.const_mul _)
+        (hG.continuousOn.integrableOn_compact hS) hle
+
+/-- Theorem 22.3, addendum Proposition 41, Steps 4 and 6. Product Poisson bounds the
+boundary mean of a nonnegative loss by its value anywhere in the half polydisc
+times three per coordinate. All hypotheses are local to the closed polydisc. -/
+theorem average_loss_le {K : ℝ} {L : Space g → ℝ}
+    (hc : ContinuousOn L (closedBall 0 (Real.exp (-K))))
+    (hn : ∀ y ∈ closedBall 0 (Real.exp (-K)), 0 ≤ L y)
+    (hs : ∀ y ∈ closedBall 0 (Real.exp (-K)), ∀ i : Fin g,
+      Subharmonic (fun u => -L (Function.update y i u)) (closedBall 0 (Real.exp (-K))))
+    {w : Space g} (hw : ‖w‖ ≤ Real.exp (-K) / 2) :
+    average K L ≤ (3 : ℝ) ^ g * L w := by
+  let r := Real.exp (-K)
+  have hr : 0 < r := Real.exp_pos _
+  let Θ := Icc (0 : Fin g → ℝ) (fun _ => 2 * Real.pi)
+  let F := fun (s : Finset (Fin g)) θ => L (partialTorus r w s θ)
+  have hF (s) : Continuous (F s) :=
+    hc.comp_continuous (continuous_partialTorus r w s) (partialTorus_mem hr hw s)
+  have step (s : Finset (Fin g)) (i : Fin g) (hi : i ∉ s) :
+      (∫ θ in Θ, F (insert i s) θ) ≤ 3 * ∫ θ in Θ, F s θ := by
+    rw [← integral_const_mul]
+    exact integral_le_of_phase_average (S := Θ) isCompact_Icc (hF _)
+      (continuous_const.mul (hF s)) i (integral_partialTorus_add L r w _)
+      (partialTorus_phase_le hr hw hn hs hi)
+  have bound (s : Finset (Fin g)) :
+      ((2 * Real.pi) ^ g)⁻¹ * (∫ θ in Θ, F s θ) ≤ 3 ^ s.card * L w := by
+    induction s using Finset.induction_on with
+    | empty =>
+      have he : partialTorus r w ∅ = fun _ => w := by
+        funext θ j
+        simp [partialTorus]
+      have vol : volume.real Θ = (2 * Real.pi) ^ g := by
+        simp only [measureReal_def, Θ, Pi.zero_def,
+          Real.volume_Icc_pi_toReal fun _ => Real.two_pi_pos.le, sub_zero, Fin.prod_const]
+      simp [F, he, vol, smul_eq_mul]
+    | @insert i s hi ih =>
+      refine (mul_le_mul_of_nonneg_left (step s i hi) (by positivity)).trans ?_
+      rw [mul_left_comm, Finset.card_insert_of_notMem hi, pow_succ', mul_assoc]
+      exact mul_le_mul_of_nonneg_left ih (by norm_num)
+  have hfull : partialTorus r w Finset.univ = torusMap 0 (fun _ => r) := by
+    funext θ j
+    simp [partialTorus, torusMap, circleMap]
+  simpa only [average, F, hfull, Finset.card_univ, Fintype.card_fin] using bound Finset.univ
+
+end
+
 /-- **Open, needs further decomposition.** Theorem 22.3, addendum Proposition 41,
 Step 6 for one centre. The inverse chart sends the smaller ball into the half
 polydisc. Apply product Poisson after correcting for the chart derivative. -/
