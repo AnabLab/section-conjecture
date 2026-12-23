@@ -23,7 +23,8 @@ group (a prefix of module names), so that nobody downloads what they don't use.
       ARCHIVEs comes from the first of them.
   scripts/extra-cache.py repack LIBRARY BASE OUT
       In the extra cache OUT that `pack` made, replace the groups of one library,
-      such as TauCeti, by what is compiled in this checkout.
+      such as TauCeti, by what is compiled in this checkout. Stops if that
+      would lose modules that OUT has now.
 """
 import concurrent.futures, json, os, re, subprocess, sys, tempfile
 
@@ -248,8 +249,15 @@ def repack(library, base, out):
                       if (module_of(path + n) + ".").startswith(library + ".")]
     complete = {module_of(f) for f in files if f.endswith(".olean")} \
         & {module_of(f) for f in files if f.endswith(".trace")}
-    pack_tree(ROOT, sorted(f for f in files if module_of(f) in complete and f not in known),
-              out, library)
+    files = sorted(f for f in files if module_of(f) in complete and f not in known)
+    index = json.load(open(os.path.join(out, "extra-index.json")))
+    old = [os.path.join(out, a) for g, archives in index["groups"].items()
+           if (g + ".").startswith(library + ".") for a in archives if a.endswith("part00")]
+    lost = sorted({f for a in old for f in listing(a) if f.endswith(".olean")} - set(files) - known)
+    if lost:
+        sys.exit(f"{len(lost)} modules of {library} in {out} aren't compiled here, such as "
+                 f"{module_of(lost[0])}; unpack the old archives here first")
+    pack_tree(ROOT, files, out, library)
 
 
 if __name__ == "__main__":
