@@ -323,7 +323,8 @@ These are self-contained algebra. Each is a genuine step of the draft, so provin
 5. **δ_p(B/K)** (§5 opening). **Defined** (`PartI/Defect.lean`: `defect`).
    - Places are indexed by embeddings `σ : K → ℂ_p`, with oai-miner's `logSpace` in chart coordinates. This gives the same image dimension as `∏_{v|p} Lie B(K_v)`, by injectivity of `Lie B(K_v) → ∏_{σ|v} Lie B ⊗_σ ℂ_p`.
    - The log space is finite dimensional given Mordell–Weil (`finiteDimensional_defectLogSpace`).
-   - Still open: nonnegativity (needs `dim Lie = dim B`, TauCeti `finrank_tangentSpace_eq_dim`), independence of the chart, isogeny invariance, additivity, and `δ_p(Res_{K/ℚ} F) = δ_p(F/K)` (eq:big).
+   - **Chart independence** (`defect_eq_of_chart`, `AbelianVarieties/Local/ChangeChart.lean`). On a principal open at the origin write each new coordinate minus its value at zero as a fraction in the old chart. The numerator vanishes at zero, so its logarithm is the new logarithm times the denominator at zero. This identifies the kernels of the simultaneous maps and preserves the same tensor in the test (6.1) (`OriginChart.passes_iff_of_chart`).
+   - Still open: nonnegativity (needs `dim Lie = dim B`, TauCeti `finrank_tangentSpace_eq_dim`), isogeny invariance, additivity, and `δ_p(Res_{K/ℚ} F) = δ_p(F/K)` (eq:big).
 
 ## Prop 7.4 (done 2026-12-22)
 

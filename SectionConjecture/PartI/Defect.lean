@@ -1,4 +1,4 @@
-import SectionConjecture.AbelianVarieties.MordellWeil
+import SectionConjecture.AbelianVarieties.Local.ChangeChart
 import SectionConjecture.Foundations.AbVarBridge
 import Mathlib.NumberTheory.Padics.Complex
 
@@ -14,10 +14,8 @@ This gives the same image dimension. The `K_v`-linear map
 `Lie B(K_v) → ∏_{σ | v} Lie B ⊗_{K,σ} ℂ_p` is injective, so the two images are isomorphic
 over `ℚ_p`.
 
-The defect depends a priori on a chart `O` at the origin and a choice of local logarithms `u`.
-Logarithms are unique (`Logarithm.unique`), and their existence is `exists_hasLog`
-(oai-miner). Independence of the chart, nonnegativity, isogeny invariance and additivity are
-recorded below as open statements.
+The defect is independent of the chart at the origin and of the choice of
+local logarithms (`defect_eq_of_chart`).
 -/
 
 noncomputable section
@@ -55,6 +53,16 @@ abbrev defectLogSpace (A : SAV.AbVar K) (O : OriginChart A)
 def defect [NumberField K] (A : SAV.AbVar K) (O : OriginChart A)
     (u : ∀ σ : K →+* ℂ_[p], O.Logarithm (EmbCp p σ)) : ℤ :=
   (Module.finrank ℚ K * A.dimNat : ℕ) - Module.finrank ℚ_[p] (defectLogSpace p A O u)
+
+/-- The logarithmic defect in §5 is intrinsic to the abelian variety. -/
+theorem defect_eq_of_chart [NumberField K] (A : SAV.AbVar K) (C D : OriginChart A)
+    (u : ∀ σ : K →+* ℂ_[p], C.Logarithm (EmbCp p σ))
+    (v : ∀ σ : K →+* ℂ_[p], D.Logarithm (EmbCp p σ)) :
+    defect p A C u = defect p A D v := by
+  letI : ∀ σ : K →+* ℂ_[p], NormedField (EmbCp p σ) :=
+    fun _ => inferInstanceAs (NormedField ℂ_[p])
+  unfold defect defectLogSpace
+  rw [OriginChart.finrank_logSpace_eq u v p]
 
 /-- The log image is finite dimensional when `B(K)` is finitely generated. Mordell–Weil
 (`SAV.mordellWeil` in openai/math) provides this over number fields. -/
