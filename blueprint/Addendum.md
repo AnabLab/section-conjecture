@@ -20,8 +20,8 @@ The addendum numbers its results 1–44 in one sequence.
 | **Theorem 19.1** | **Statement 9: the theorem with all its quantifiers.** §4.2 lists the five steps of the proof |
 | Lemma 20.1 | Lemma 32 (part 1), Prop. 33 (parts 2 and 3) |
 | Lemma 20.2 | Prop. 34 |
-| Lemma 21.1 | Prop. 35, Lemma 17 (errors) |
-| (21.1), for all markings | Props. 11–13, 15, 16; Lemma 10 (**false as stated,** see [A-1](../manuscript/ERRATA.md)) |
+| Lemma 21.1 | Prop. 35 (a constant in its proof changes, see [A-3](../manuscript/ERRATA.md)), Lemma 17 (errors) |
+| (21.1), for all markings | Props. 11–13, 16; Prop. 15 (**hypothesis (P3) is false as stated,** see [A-3](../manuscript/ERRATA.md)); Lemma 10 (**false as stated,** see [A-1](../manuscript/ERRATA.md)) |
 | Lemma 21.2 | Prop. 36 |
 | Lemma 21.3 | Prop. 18 |
 | (21.4) | Lemma 19 |
