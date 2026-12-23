@@ -413,18 +413,145 @@ private theorem simple_degree_le {F E Ω : Type} [Field F] [Field E] [Field Ω]
     ((minpoly.monic hz.isIntegral).map (algebraMap F E)).ne_zero).trans
       Polynomial.natDegree_map_le
 
+private theorem finrank_adjoin_union (E : Type) {Ω : Type} [Field E] [Field Ω] [Algebra E Ω]
+    (S U : Set Ω) :
+    Module.finrank E (adjoin E (S ∪ U)) =
+      Module.finrank E (adjoin E S) * Module.finrank (adjoin E S) (adjoin (adjoin E S) U) := by
+  rw [← adjoin_adjoin_left]
+  exact (Module.finrank_mul_finrank E (adjoin E S) (adjoin (adjoin E S) U)).symm
+
+/-- Compute the degree over a simple subfield of `K(S)` in the ambient field. -/
+private theorem finrank_over_simple {K Ω : Type} [Field K] [Field Ω] [Algebra K Ω]
+    (S : Set Ω) (a : adjoin K S) :
+    Module.finrank (adjoin K {a}) (adjoin K S) =
+      Module.finrank (adjoin K {a.val}) (adjoin (adjoin K {a.val}) S) := by
+  have h : (adjoin (adjoin K {a.val}) S).restrictScalars K = adjoin K S := by
+    rw [adjoin_adjoin_left, adjoin_union, sup_eq_right.mpr (adjoin_simple_le_iff.mpr a.property)]
+  let i : adjoin K {a} ≃ₐ[K] adjoin K {a.val} :=
+    (liftAlgEquiv _).trans (equivOfEq (lift_adjoin_simple K (adjoin K S) a))
+  let j : adjoin K S ≃+* adjoin (adjoin K {a.val}) S := (equivOfEq h.symm).toRingEquiv
+  exact Algebra.finrank_eq_of_equiv_equiv i.toRingEquiv j (RingHom.ext fun _ => rfl)
+
+/-- If `K(S)` is finite over the parameter field, a transcendental element
+of `K(S)` can replace the parameter. -/
+private theorem finite_over_simple {K Ω : Type} [Field K] [Field Ω] [Algebra K Ω]
+    (S : Set Ω) (t : Ω)
+    (hf : ∀ E : IntermediateField K Ω, IsAlgebraic E t → FiniteDimensional E (adjoin E S))
+    {a : Ω} (ha : a ∈ adjoin K S) (htr : Transcendental K a) :
+    FiniteDimensional (adjoin K {a}) (adjoin (adjoin K {a}) S) := by
+  let B := adjoin K {t}
+  have : FiniteDimensional B (adjoin B (adjoin K S : Set Ω)) := by
+    rw [adjoin_adjoin_right]
+    exact hf B (isAlgebraic_algebraMap (⟨t, mem_adjoin_simple_self K t⟩ : B))
+  have halg := (isAlgebraic_adjoin_iff_isAlgebraic B Ω (S := adjoin K S)).mp
+    (Algebra.IsAlgebraic.of_finite B (adjoin B (adjoin K S : Set Ω))) a ha
+  let v : Unit → Ω := fun _ => t
+  obtain ⟨i, hi⟩ := exists_algebraic_parameter v htr (by
+    rw [show Set.range v = {t} from Set.range_const]
+    exact halg)
+  change IsAlgebraic ((adjoin (adjoin K (v '' {i}ᶜ)) {a}).restrictScalars K) t at hi
+  have he : ({i}ᶜ : Set Unit) = ∅ := by ext j; simp [Subsingleton.elim j i]
+  apply hf
+  rwa [adjoin_adjoin_left, he, Set.image_empty, Set.empty_union] at hi
+
+/-- Adjoining the two inputs after the graph preserves finiteness. -/
+private theorem finite_adjoin_graph_pair {F Ω : Type} [Field F] [Field Ω] [Algebra F Ω]
+    (L E : IntermediateField F Ω) {x y : Ω} (hx : IsAlgebraic L x) (hy : IsAlgebraic L y)
+    (hf : FiniteDimensional E (adjoin E (L : Set Ω))) :
+    FiniteDimensional E (adjoin E ((L : Set Ω) ∪ {x, y})) := by
+  let T := adjoin E (L : Set Ω)
+  let : Algebra L T := (inclusion (show L ≤ T.restrictScalars F from subset_adjoin E _)).toAlgebra
+  have : IsScalarTower L T Ω := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  have : FiniteDimensional T (adjoin T {x, y}) :=
+    finiteDimensional_adjoin_pair (hx.tower_top T).isIntegral (hy.tower_top T).isIntegral
+  apply FiniteDimensional.of_finrank_pos
+  rw [finrank_adjoin_union]
+  exact Nat.mul_pos Module.finrank_pos Module.finrank_pos
+
+/-- Over a field already containing `x`, the only additional cost beyond
+the graph is the degree of `y`, which can only decrease under base change. -/
+private theorem finrank_adjoin_graph_le {F Ω : Type} [Field F] [Field Ω] [Algebra F Ω]
+    (L E : IntermediateField F Ω) {x y : Ω} (hx : x ∈ E) (hy : IsAlgebraic L y) :
+    Module.finrank E (adjoin E ((L : Set Ω) ∪ {x, y})) ≤
+      Module.finrank L (adjoin L {y}) * Module.finrank E (adjoin E (L : Set Ω)) := by
+  have h : adjoin E {x} = ⊥ := adjoin_simple_eq_bot_iff.mpr (mem_bot.mpr ⟨⟨x, hx⟩, rfl⟩)
+  rw [adjoin_union, ← Set.singleton_union, adjoin_union, h, sup_eq_right.mpr bot_le, ← adjoin_union,
+    finrank_adjoin_union, mul_comm, adjoin.finrank hy.isIntegral]
+  let T := adjoin E (L : Set Ω)
+  let : Algebra L T := (inclusion (show L ≤ T.restrictScalars F from subset_adjoin E _)).toAlgebra
+  have : IsScalarTower L T Ω := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  exact Nat.mul_le_mul_right _ (simple_degree_le (E := T) hy)
+
+/-- Apply the pole inequality inside the common field, then compute all
+three degrees in the ambient field. -/
+private theorem finrank_adjoin_add_mul_le {K Ω : Type} [Field K] [Field Ω] [Algebra K Ω]
+    (S : Set Ω) (hf : ∀ a ∈ adjoin K S, Transcendental K a →
+      FiniteDimensional (adjoin K {a}) (adjoin (adjoin K {a}) S))
+    {x y z : Ω} (hx : x ∈ adjoin K S) (hy : y ∈ adjoin K S) (hz : z ∈ adjoin K S)
+    (he : z = x + y ∨ z = x * y) (ht : Transcendental K z) :
+    Module.finrank (adjoin K {z}) (adjoin (adjoin K {z}) S) ≤
+      Module.finrank (adjoin K {x}) (adjoin (adjoin K {x}) S) +
+      Module.finrank (adjoin K {y}) (adjoin (adjoin K {y}) S) := by
+  let M := adjoin K S
+  let X : M := ⟨x, hx⟩
+  let Y : M := ⟨y, hy⟩
+  let Z : M := ⟨z, hz⟩
+  have hfin (a : M) (ha : Transcendental K a) : FiniteDimensional (adjoin K {a}) M := by
+    have := hf a.val a.property (fun h => ha (IntermediateField.isAlgebraic_iff.mpr h))
+    apply FiniteDimensional.of_finrank_pos
+    rw [finrank_over_simple]
+    exact Module.finrank_pos
+  have he' : Z = X + Y ∨ Z = X * Y := he.imp Subtype.ext Subtype.ext
+  have ht' : Transcendental K Z := fun h => ht (IntermediateField.isAlgebraic_iff.mp h)
+  have h := PoleDegree.finrank_add_mul_le (hfin X) (hfin Y) he' ht'
+  rw [finrank_over_simple, finrank_over_simple, finrank_over_simple] at h
+  exact h
+
 omit [IsAlgClosed k] in
-/-- **Open.** Proposition 11.1 (`prop:kummer2`), (11.2) `eq:qform6`.
+/-- Proposition 11.1 (`prop:kummer2`), (11.2) `eq:qform6`.
 On one parameter curve, work in the compositum of two finite extensions
 of the arithmetic graph. Bound pole orders of sums and products there,
-then account for the two degrees of pullback. This needs further decomposition. -/
+then account for the two degrees of pullback. -/
 theorem sliceDegree_add_mul_le (π : Projector G p) (j : ℕ) (i : Fin d.model.centres.m)
     (x y z : ℂ_[p]) (hx : IsAlgebraic (d.arithmetic (π.model c) j) x)
     (hy : IsAlgebraic (d.arithmetic (π.model c) j) y) (hz : z = x + y ∨ z = x * y) :
     let L := d.arithmetic (π.model c) j
     d.sliceDegree π j i z ≤ Module.finrank L (adjoin L {y}) * d.sliceDegree π j i x +
       Module.finrank L (adjoin L {x}) * d.sliceDegree π j i y := by
-  sorry
+  intro L
+  let t := d.model.centres.base
+  let K := adjoin π.F (t '' {i}ᶜ)
+  by_cases ht : IsAlgebraic K z
+  · rw [d.sliceDegree_algebraic π j i z ht]
+    exact Nat.zero_le _
+  let S := (L : Set ℂ_[p]) ∪ {x, y}
+  let M := adjoin K S
+  have hf (E : IntermediateField K ℂ_[p]) (hi : IsAlgebraic E (t i)) :
+      FiniteDimensional E (adjoin E S) := by
+    refine finite_adjoin_graph_pair L (E.restrictScalars π.F) hx hy
+      (d.finite_adjoin_arithmetic (π.model c) j (E.restrictScalars π.F) ?_)
+    intro l
+    by_cases hl : l = i
+    · exact hl ▸ hi
+    · exact isAlgebraic_algebraMap
+        (⟨t l, E.algebraMap_mem ⟨t l, subset_adjoin π.F _ ⟨l, hl, rfl⟩⟩⟩ : E)
+  have hfin (a : ℂ_[p]) (ha : a ∈ M) := finite_over_simple S (t i) hf ha
+  have hX : x ∈ M := subset_adjoin K S (.inr (Set.mem_insert x {y}))
+  have hY : y ∈ M := subset_adjoin K S (.inr (Set.mem_insert_of_mem x rfl))
+  have hZ : z ∈ M := by
+    rcases hz with rfl | rfl
+    · exact M.add_mem hX hY
+    · exact M.mul_mem hX hY
+  have := hfin z hZ ht
+  refine (finrank_le_of_le_right (adjoin.mono (adjoin K {z}) (L : Set ℂ_[p]) S
+    Set.subset_union_left)).trans ((finrank_adjoin_add_mul_le S hfin hX hY hZ hz ht).trans
+      (Nat.add_le_add ?_ ?_))
+  · exact finrank_adjoin_graph_le L ((adjoin K {x}).restrictScalars π.F)
+      (mem_adjoin_simple_self K x) hy
+  · unfold S
+    rw [Set.pair_comm x y]
+    exact finrank_adjoin_graph_le L ((adjoin K {y}).restrictScalars π.F)
+      (mem_adjoin_simple_self K y) hx
 
 section
 
@@ -565,13 +692,6 @@ private theorem parameter_degree (s : Centres x) (F : Type) [Field F] [CharZero 
   refine (exchange_degree_le (s.independent F) i hw E hm hn ?_).trans hp
   rw [← hℤ]
   exact hr
-
-private theorem finrank_adjoin_union (E : Type) {Ω : Type} [Field E] [Field Ω] [Algebra E Ω]
-    (S U : Set Ω) :
-    Module.finrank E (adjoin E (S ∪ U)) =
-      Module.finrank E (adjoin E S) * Module.finrank (adjoin E S) (adjoin (adjoin E S) U) := by
-  rw [← adjoin_adjoin_left]
-  exact (Module.finrank_mul_finrank E (adjoin E S) (adjoin (adjoin E S) U)).symm
 
 /-- On a nonconstant slice, adjoining the parameters costs one sheet
 degree, in place of the degree of the chosen root. -/
