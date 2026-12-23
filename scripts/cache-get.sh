@@ -48,12 +48,28 @@ fi
 
 # The dependency cache is large: don't fetch it again while it has nothing new.
 base="deps-$key.tar.zst.part" stamp="$root/.lake/deps-cache-key"
+# While CI replaces the cache, its parts can be missing or not fit together for
+# a moment. Then try again, because building everything takes hours.
+fetch_base() {
+  local try n
+  for try in 1 2 3 4 5; do
+    if fetch "deps-$key" "${base}00"; then
+      n=1
+      while fetch "deps-$key" "$base$(printf %02d "$n")"; do n=$((n + 1)); done
+      if cat "$tmp/$base"* | zstd -q -t; then return 0; fi
+      rm "$tmp/$base"*
+    elif ! curl -fsSIL -o /dev/null "https://github.com/$repo/releases/tag/deps-$key" 2>/dev/null; then
+      return 1
+    fi
+    echo ">> the dependency cache can't be downloaded; attempt $try of 5" >&2
+    [ "$try" = 5 ] || sleep "${CACHE_RETRY_SECONDS:-45}"
+  done
+  return 1
+}
 lacks_main() { [ -n "$(python3 "$root/scripts/extra-cache.py" missing --main)" ]; }
 if [ "$(cat "$stamp" 2>/dev/null)" = "$key" ] && ! lacks_main; then
   echo ">> dependency cache $key is already unpacked"
-elif fetch "deps-$key" "${base}00"; then
-  n=1
-  while fetch "deps-$key" "$base$(printf %02d "$n")"; do n=$((n + 1)); done
+elif fetch_base; then
   rm -f "$stamp"
   unpack "$base"
   echo "$key" > "$stamp"
