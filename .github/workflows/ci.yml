@@ -99,6 +99,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RESTORED: ${{ steps.packages.outputs.cache-matched-key }}
+          # Fetching the whole cache takes 3-4 minutes, and building a few modules
+          # usually takes seconds. (Runs on main fetch it anyway, to complete it.)
+          CACHE_BUILD_AT_MOST: 20
         run: |
           set -o pipefail
           if [ -z "$RESTORED" ] || [ -n "$(scripts/extra-cache.py missing)" ]; then
