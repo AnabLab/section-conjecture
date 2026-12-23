@@ -14,10 +14,10 @@ Lean status legend:
 | Thm 1.1 `thm:main6` | Cor 9.4 with the local section theorem | `section_conjecture_of_logBound` is proved from three goals in `PartI/Main.lean`: `exists_pointSection_of_isRational` (point sections exist), `pointSection_injective` (Cor 9.4, last sentence) and `exists_isRational_pointSection` (Cor 9.4 with the local section theorem) |
 | Cor 9.4 `cor:full` | Prop 9.1, Lemma 9.3, local section theorem (`OpenAIInputs.pAdicSection`), compactness | Surjectivity reduced to [two arithmetic assertions](#surjectivity-in-corollary-94) in `PartI/Main.lean`. The compactness argument is proved. |
 | Prop 9.1 `prop:pairtest` | Criterion 6.1, `T_ℓШ = 0` (`SAV.AbVar.finite_tateShafarevich`), Kummer theory | blocked(Jacobians of covers, Kummer) |
-| Lemma 9.3 `lem:fibre` | Lemma 8.1 for one curve | [Simultaneous choice of a sheet](#one-sheet-for-all-odd-places) reduced to restricting Kummer classes |
+| Lemma 9.3 `lem:fibre` | Lemma 8.1 for one curve | [Simultaneous choice of a sheet](#one-sheet-for-all-odd-places) reduced to the [Tate comparison for the pointed cover](#restriction-of-the-sheet-classes) |
 | Criterion 6.1 `crit:sc` | Thm 7.5, Lemmas 8.1 and 8.2, induction on `[K:ℚ]` | blocked(abelian varieties, log tests) |
 | Lemma 8.2 `lem:graph` | Lemma 8.1, descent of curves, sections and marks | blocked |
-| Lemma 8.1 `lem:avoid` | Bogomolov homotheties, Sah's lemma, Chebotarev | group cores proved in `PartI/Avoid.lean`: Sah's lemma (`subsingleton_H1_of_central_scalar`), avoiding finitely many kernels via Neumann's lemma in place of Haar measure (`exists_forall_ne_zero_of_ne_one`). Rest blocked(Galois cohomology of `T_ℓA`, Bogomolov as classical input) |
+| Lemma 8.1 `lem:avoid` | Bogomolov homotheties, Sah's lemma, Chebotarev | `PartI/Avoid.lean` proves Sah's lemma and finite avoidance. `PartI/Restriction.lean` proves nonvanishing on the common kernel and the infinite-index conclusion from the Tate actions. |
 | Thm 7.5 `thm:cutoff` | Props 7.2 and 7.4, Noetherian induction, twist compactness | topological skeleton **done** (`PartI/Cutoff.lean`: `noetherian_cutoff_of_forall_ge`, `compact_cutoff`). Geometric step (pull back to `𝒴_b`, push down) and the twist parametrization still open. No issue found |
 | Prop 7.4 `prop:omit` | (L) (`LogBound`, oai-miner), Lemma 7.3 | **proved** over ℚ̄ (`prop_omit`, `PartI/Omit.lean`), standard axioms only, from `LogBound` and `RelativeAbelianZP` as hypotheses. Remaining for the draft's form: relating `δ_p(B/ℚ)` to `LogRankLE` (item 5 below) |
 | Lemma 7.3 `lem:zpopen` | abelian Zilber–Pink non-density (`OpenAIInputs.abelianZP`), oai-miner's `cyclicSubvariety` and `cyclic_inDivisionHull` | **done** (`PartI/ZPOpen.lean`: `lem_zpopen`). Standard axioms only, given the input. `V° = V ∖ closure(Z)` directly, without maximal atypical subvarieties |
@@ -157,24 +157,63 @@ away from $2$. Each Frobenius stabilizes the valuation ring pulled back
 along its $p$-adic embedding. Since $G'$ is open, the closed union contains
 all of $G'$.
 
-Suppose each retained test fails somewhere. The remaining arithmetic step
-of Lemma 8.1 is to restrict to a common subgroup $B\le G'$ on which each
-individual test implies membership in a subgroup of infinite index in $B$.
+Suppose each retained test fails somewhere. The restriction argument
+of Lemma 8.1 gives a common subgroup $B\le G'$ on which each individual
+test implies membership in a subgroup of infinite index in $B$.
 These subgroups would cover $B$, contradicting B. H. Neumann's lemma
 (`PartI.exists_forall_notMem_of_not_finiteIndex`).
 
-To see why restriction works, identify $D/D'$ with the product of the Tate
-modules of the Jacobian of the cover. If all rational components of one
-class vanish, write the integral cocycles as $v_\ell-gv_\ell$ with $v_\ell$
-in the rational Tate space. At a place passing the test, $v_\ell-d_\ell$
-is invariant locally. It vanishes since local torsion is finite. Thus all
-$v_\ell$ are integral, which would make the test hold everywhere.
-Choose a nonzero rational component for each test. Bogomolov homotheties
-and Sah's lemma give a nonzero homomorphism on the kernel of its Tate
-action. Restrict to the intersection $B$ of these kernels. Nonvanishing
-persists because the quotient by $B$ embeds in the product of the images
-at the other primes, as in Lemma 8.1. On $B$ a coboundary has value zero,
-and the homomorphism has infinite image.
+### Restriction of the sheet classes
+
+The geometric input to `exists_infiniteIndex_subgroups_of_sheetTests`
+concerns just the pointed cover, independently of the list of sheets.
+Use the cover with group $D\,s(G_K)$, where $D=\Delta\cap U$.
+It is finite étale and geometrically connected since the group maps
+onto $G_K$. Its geometric abelianization $D/D'$ is the product of
+the Tate modules of its Jacobian $J$. Projection followed by inclusion
+in the rational Tate space gives continuous maps $\tau_\ell$ on $D$
+with common kernel $D'$. Conjugation by $s$ induces the Galois action
+$\rho_\ell$ on these spaces. One basis at each prime suffices for
+every sheet. This is the comparison still to be formalized.
+
+The two required properties of the action come from the following facts.
+
+* Bogomolov's theorem (`ci.logarithm.scalar`) gives a scalar
+  $1+\ell^b$. A positive power lies in the image of $G'$ and still
+  differs from one.
+* For an odd place $V$ the local subgroup $D_V\cap G'$ corresponds to
+  a finite extension of the completion. A fixed vector can be scaled into
+  the Tate module, giving a compatible tower of rational torsion points
+  over this local field. Its torsion subgroup is finite, so every level
+  of the tower is zero.
+
+The remaining argument is in `PartI/Restriction.lean`. Put
+$u(g)=a\,t(g)\,a^{-1}$. The defect $u(g)s(g)^{-1}$ belongs to $D$,
+so $z_\ell(g)=\tau_\ell(u(g)s(g)^{-1})$ is a continuous cocycle.
+The test with conjugator $d$ at $g$ means that for every prime
+$$
+z_\ell(g)=\rho_\ell(g)\tau_\ell(d)-\tau_\ell(d).
+$$
+Fix $d$ from a place where the test passes. At a place where it fails,
+this very $d$ fails for some $g$ and some $\ell$. If $z_\ell$ were
+the coboundary of $v$, then $v-\tau_\ell(d)$ would be fixed at the
+first place. Hence $v=\tau_\ell(d)$, contradicting failure at $g$.
+Thus this component is nonzero in rational cohomology.
+
+On the kernel of $\rho_\ell$ this cocycle is a nonzero homomorphism.
+Otherwise it descends to the image, where Sah's lemma and the scalar
+force it to be a coboundary. Intersect the kernels at the finitely
+many chosen primes. To see that nonvanishing persists when adding a
+prime $q\ne\ell$, choose a small open normal subgroup on which
+$\|1+\rho_q(x)+\cdots+\rho_q(x)^{q-1}\|<1$ by continuity at one.
+Take a positive power of a witness in the previous intersection to
+enter this subgroup. The value of $z_\ell$ is still nonzero.
+Among elements of this compact intersection with that same positive
+norm of $z_\ell$, minimize $\|\rho_q(x)-1\|$. Taking a $q$th power
+preserves the first norm and strictly decreases the second unless
+$\rho_q(x)=1$. This gives the required witness. On the final subgroup
+$B$ the homomorphism has infinite image and vanishes on every element
+passing the individual test.
 
 ### The formalized deduction
 
