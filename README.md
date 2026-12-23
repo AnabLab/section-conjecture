@@ -2,6 +2,8 @@
 
 This is a Lean 4 formalization of the statement and proof of Grothendieck's section conjecture for curves of genus at least 2 over number fields. It follows the frozen draft *Sections, covers and abelian logarithms* (21 December 2026), which is in [`manuscript/`](manuscript/) (`traced.pdf`, with LaTeX source). The aim is to **verify** that proof.
 
+**Status at a glance:** the [dashboard](https://anablab.github.io/section-conjecture/) shows the open goals, who is working on what, CI and the merge queue, and progress over time. It is rebuilt every 30 minutes by `.github/workflows/dashboard.yml` from `scripts/dashboard/build.py`.
+
 ## Dependencies
 
 - **openai/math**, pinned at commit `25d68c071b4859f800ddbe07a3d51f37830104d2`. This is the `\oaicommit` that the draft cites. Its Lean package `OAI` lives in `lean/`.
