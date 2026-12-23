@@ -1,3 +1,4 @@
+import Mathlib.Algebra.Module.ZLattice.Basic
 import Mathlib.Analysis.Analytic.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Basic
 import Mathlib.MeasureTheory.Integral.CircleAverage
@@ -355,14 +356,6 @@ private lemma latticeMean_le_sup (hv : Potential B ε v) : latticeMean B v ≤ �
     simp [he] at hvol) measure_Icc_lt_top.ne h
   exact hx.trans (hv.le_sup _)
 
-/-- **Open, needs further decomposition.** Theorem 22.3, addendum Proposition 41,
-Step 2, (eq:mean). Centre a fixed large polydisc at a maximum and restrict the
-volume integral of the nonnegative deficit to a fundamental domain. -/
-theorem sup_le_latticeMean (hg : 0 < g) (B : Basis g) :
-    ∃ M : ℝ, 0 < M ∧ ∀ {ε : ℝ} {v : Space g → ℝ}, 0 ≤ ε → Potential B ε v →
-      (⨆ z, v z) ≤ latticeMean B v + M * ε := by
-  sorry
-
 open scoped Pointwise in
 private lemma integral_sum_unitCube {n m : ℕ} (hm : 0 < (m : ℝ)) (w : (Fin n → ℝ) → ℝ) :
     let Q := Set.pi univ (fun _ : Fin n => Ico (0 : ℝ) 1)
@@ -628,9 +621,9 @@ private lemma average_dilate (S K : ℝ) (f : Space g → ℝ) :
       ← mul_assoc, ← Complex.ofReal_mul, he]
   simp only [average, neg_neg, hθ]
 
-/-- Theorem 22.3, addendum Proposition 41,
-Step 4. Choose exp S so the half polydisc contains a maximum modulo periods.
-The product Poisson kernel there is bounded below by 3⁻ᵍ. -/
+/-- Theorem 22.3, addendum Proposition 41, Step 4. Dilate the identity chart
+until the comparison covers a fundamental domain, then take the supremum
+over all comparison points. -/
 theorem large_radius_estimate (hg : 0 < g) (B : Basis g) :
     ∃ S D : ℝ, 0 < S ∧ 0 < D ∧ ∀ {δ : ℝ} {w : Space g → ℝ}, 0 ≤ δ → Potential B δ w →
       ∀ a : Space g, average (-S) (fun z => (⨆ y, w y) - w (a + z)) ≤ D * δ := by
@@ -740,6 +733,77 @@ private lemma exists_le_angular_mean (hv : Potential B ε v) (a : Space g) (T : 
   refine ⟨_, norm_angles_le T θ, ?_⟩
   simpa only [setAverage_eq, measureReal_def, vol, smul_eq_mul, average, Pi.sub_apply,
     Pi.add_apply] using hθ
+
+private lemma Periodic.integral_add (hv : Periodic B v) (z : Space g) :
+    (∫ t in Icc (0 : Fin (2 * g) → ℝ) (fun _ => 1), v (B t + z)) =
+      ∫ t in Icc (0 : Fin (2 * g) → ℝ) (fun _ => 1), v (B t) := by
+  let Q := Set.pi univ (fun _ : Fin (2 * g) => Ico (0 : ℝ) 1)
+  have hQ : Q =ᵐ[volume] Icc (0 : Fin (2 * g) → ℝ) (fun _ => 1) :=
+    Measure.univ_pi_Ico_ae_eq_Icc (μ := fun _ : Fin (2 * g) => (volume : Measure ℝ))
+      (f := 0) (g := fun _ => 1)
+  have hfund := ZSpan.isAddFundamentalDomain' (Pi.basisFun ℝ (Fin (2 * g))) volume
+  rw [ZSpan.fundamentalDomain_pi_basisFun] at hfund
+  have hshift := (measurePreserving_add_left volume (B.symm z)).setIntegral_image_emb
+    (measurableEmbedding_addLeft _) (fun t => v (B t)) Q
+  simp only [map_add, B.apply_symm_apply, add_comm z] at hshift
+  rw [← setIntegral_congr_set hQ, ← setIntegral_congr_set hQ, ← hshift]
+  let L := Submodule.span ℤ (range (Pi.basisFun ℝ (Fin (2 * g))))
+  have : Countable L.toAddSubgroup := inferInstanceAs (Countable L)
+  refine (hfund.vadd_of_comm (B.symm z)).setIntegral_eq hfund (f := fun t => v (B t)) ?_
+  intro x t
+  have hx (i : Fin (2 * g)) : ∃ n : ℤ, (n : ℝ) = (x : Fin (2 * g) → ℝ) i :=
+    ((Pi.basisFun ℝ _).mem_span_iff_repr_mem ℤ _).mp x.property i
+  choose n hn using hx
+  change v (B ((x : Fin (2 * g) → ℝ) + t)) = v (B t)
+  rw [map_add, add_comm, ← funext hn]
+  exact hv n (B t)
+
+/-- Theorem 22.3, addendum Proposition 41, Step 2, (eq:mean). Average the
+fixed-radius estimate over a fundamental domain and use translation
+invariance of the integral of a periodic function. -/
+theorem sup_le_latticeMean (hg : 0 < g) (B : Basis g) :
+    ∃ M : ℝ, 0 < M ∧ ∀ {ε : ℝ} {v : Space g → ℝ}, 0 ≤ ε → Potential B ε v →
+      (⨆ z, v z) ≤ latticeMean B v + M * ε := by
+  obtain ⟨S, D, _, hD, hlarge⟩ := large_radius_estimate hg B
+  refine ⟨D, hD, ?_⟩
+  intro ε v hε hv
+  let Q := Icc (0 : Fin (2 * g) → ℝ) (fun _ => 1)
+  let Θ := Icc (0 : Fin g → ℝ) (fun _ => 2 * Real.pi)
+  have : IsFiniteMeasure (volume.restrict Q) := isFiniteMeasure_restrict.mpr measure_Icc_lt_top.ne
+  have : IsFiniteMeasure (volume.restrict Θ) := isFiniteMeasure_restrict.mpr measure_Icc_lt_top.ne
+  have hQ : volume.real Q = 1 := by
+    simp only [measureReal_def, Q, Pi.zero_def, Real.volume_Icc_pi_toReal fun _ => zero_le_one,
+      sub_zero, Finset.prod_const_one]
+  have hΘ : volume.real Θ = (2 * Real.pi) ^ g := by
+    simp only [measureReal_def, Θ, Pi.zero_def,
+      Real.volume_Icc_pi_toReal fun _ => Real.two_pi_pos.le, sub_zero, Fin.prod_const]
+  let Z := torusMap (0 : Space g) (fun _ => Real.exp (-(-S)))
+  let F := fun (t : Fin (2 * g) → ℝ) (θ : Fin g → ℝ) => (⨆ y, v y) - v (B t + Z θ)
+  have hF : Integrable (Function.uncurry F)
+      ((volume.restrict Q).prod (volume.restrict Θ)) := by
+    obtain ⟨M, hM⟩ := hv.bounded
+    have hc : Continuous (fun p : (Fin (2 * g) → ℝ) × (Fin g → ℝ) => B p.1 + Z p.2) :=
+      (B.continuous.comp continuous_fst).add ((continuous_angles (-S)).comp continuous_snd)
+    refine (integrable_const (⨆ y, v y)).sub' (Integrable.of_bound
+      (hv.measurable.comp hc.measurable).aestronglyMeasurable M ?_)
+    exact Eventually.of_forall fun p => by rw [Real.norm_eq_abs]; exact hM _
+  have hmean (θ : Fin g → ℝ) : (∫ t in Q, F t θ) = (⨆ y, v y) - latticeMean B v := by
+    have hi : IntegrableOn (fun t => v (B t + Z θ)) Q :=
+      hv.integrableOn (B.continuous.add (continuous_const (y := Z θ))) 0 (fun _ => 1)
+    unfold F latticeMean
+    rw [integral_sub (integrable_const _) hi, setIntegral_const, hv.periodic.integral_add,
+      setAverage_eq, hQ, inv_one, one_smul, one_smul]
+  apply sub_le_iff_le_add'.mp
+  calc
+    _ = ((2 * Real.pi) ^ g)⁻¹ * ∫ θ in Θ, ∫ t in Q, F t θ := by
+      simp only [hmean, setIntegral_const, hΘ, smul_eq_mul,
+        inv_mul_cancel_left₀ (by positivity : (2 * Real.pi) ^ g ≠ 0)]
+    _ = ∫ t in Q, ((2 * Real.pi) ^ g)⁻¹ * ∫ θ in Θ, F t θ := by
+      rw [← integral_integral_swap hF, integral_const_mul]
+    _ ≤ ∫ _t in Q, D * ε :=
+      integral_mono (hF.integral_prod_left.const_mul _) (integrable_const _)
+        fun t => hlarge hε hv (B t)
+    _ = _ := by rw [setIntegral_const, hQ, one_smul]
 
 private lemma radius_le {K c : ℝ} {m : ℕ} (hm : 1 ≤ m)
     {T : ℝ} (hT : K - Real.log m + c ≤ T) {z : Space g} (hz : ‖z‖ ≤ Real.exp (-T)) :
