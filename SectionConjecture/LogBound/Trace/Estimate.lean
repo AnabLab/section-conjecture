@@ -5,6 +5,7 @@ import Mathlib.MeasureTheory.Integral.CircleAverage
 import Mathlib.MeasureTheory.Integral.TorusIntegral
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.Topology.Semicontinuity.Basic
+import OAI.Analysis.Harmonic.Convexity
 /-!
 # The trace of a bounded plurisubharmonic function
 
@@ -555,6 +556,166 @@ private lemma fibreTrace_potential {m : ℕ} (hm : 1 ≤ m) (hε : 0 ≤ ε)
 /-- The deficit after correcting for curvature at radius exp(−T). -/
 def correctedDeficit (w : Space g → ℝ) (δ : ℝ) (a : Space g) (T : ℝ) : ℝ :=
   average T (fun z => (⨆ y, w y) - w (a + z)) - δ * g * Real.exp (-T) ^ 2
+
+section
+
+open OAI.Analysis.Harmonic
+
+/-- Theorem 22.3, addendum Proposition 41, Step 4. Recentring the quadratic
+at a makes the restriction to each complex line subharmonic. -/
+private lemma Potential.subharmonic_line (hv : Potential B ε v) (hc : Continuous v)
+    (a d : Space g) :
+    Subharmonic (fun u : ℂ => v (a + u • d) + ε * square (u • d)) univ := by
+  refine ⟨(show Continuous _ by unfold square; fun_prop).continuousOn, ?_⟩
+  intro u _
+  filter_upwards [hv.submean (a + u • d) d] with r hr
+  have hi : CircleIntegrable (fun z : ℂ => v (a + (u • d + z • d))) 0 r := by
+    simpa only [add_assoc] using hv.circleIntegrable (a + u • d) d r
+  rw [← Real.circleAverage_map_add_const]
+  simp only [add_comm _ u, add_smul]
+  rw [circleAverage_add_square (f := fun y => v (a + y)) (x := u • d) (d := d) hi]
+  simp only [add_assoc] at hr
+  linarith only [hr]
+
+/-- Theorem 22.3, addendum Proposition 41, Step 4. The global disc inequality
+lets us integrate the submean without a uniform choice of local radii. -/
+private lemma subharmonic_integral {F : ℂ → (Fin g → ℝ) → ℝ} {S : Set (Fin g → ℝ)}
+    (hS : IsCompact S) (hc : Continuous (Function.uncurry F))
+    (hs : ∀ θ, Subharmonic (fun u => F u θ) univ) :
+    Subharmonic (fun u => ∫ θ in S, F u θ) univ := by
+  refine Subharmonic.of_le
+    (continuous_parametric_integral_of_continuous hc hS).continuousOn ?_
+  intro u r hr _
+  let G := fun (θ : Fin g → ℝ) (t : ℝ) => F (circleMap u r t) θ
+  have hG : Continuous (Function.uncurry G) :=
+    hc.comp (((continuous_circleMap u r).comp continuous_snd).prodMk continuous_fst)
+  have hi : Integrable (Function.uncurry G)
+      ((volume.restrict S).prod (volume.restrict (Icc 0 (2 * Real.pi)))) := by
+    rw [Measure.prod_restrict]
+    exact hG.continuousOn.integrableOn_compact (hS.prod isCompact_Icc)
+  have hu : Continuous (F u) := hc.comp (continuous_const.prodMk continuous_id)
+  rw [Real.circleAverage_def, intervalIntegral.integral_of_le Real.two_pi_pos.le,
+    ← integral_Icc_eq_integral_Ioc, smul_eq_mul, ← integral_integral_swap hi,
+    ← integral_const_mul]
+  refine integral_mono (hu.continuousOn.integrableOn_compact hS)
+    (hi.integral_prod_left.const_mul _) fun θ => ?_
+  simpa only [Real.circleAverage_def, intervalIntegral.integral_of_le Real.two_pi_pos.le,
+    ← integral_Icc_eq_integral_Ioc, smul_eq_mul, G] using
+      (hs θ).le hr (subset_univ (Metric.closedBall u r))
+
+/-- The directions ζ in Theorem 22.3, addendum Proposition 41, Step 4. -/
+private def unitTorus (θ : Fin g → ℝ) : Space g := torusMap 0 (fun _ => 1) θ
+
+/-- Theorem 22.3, addendum Proposition 41, Step 4. Translating the angles
+changes the fundamental domain for the same lattice of periods. -/
+private lemma integral_unitTorus_add (F : Space g → ℝ) (b : Fin g → ℝ) :
+    (∫ θ in Icc (0 : Fin g → ℝ) (fun _ => 2 * Real.pi), F (unitTorus (b + θ))) =
+      ∫ θ in Icc (0 : Fin g → ℝ) (fun _ => 2 * Real.pi), F (unitTorus θ) := by
+  let Q := Set.pi univ (fun _ : Fin g => Ico (0 : ℝ) (2 * Real.pi))
+  have hQ : Q =ᵐ[volume] Icc (0 : Fin g → ℝ) (fun _ => 2 * Real.pi) :=
+    Measure.univ_pi_Ico_ae_eq_Icc (μ := fun _ : Fin g => (volume : Measure ℝ))
+      (f := 0) (g := fun _ => 2 * Real.pi)
+  let e := LinearEquiv.smulOfNeZero ℝ (Fin g → ℝ) (2 * Real.pi) Real.two_pi_pos.ne'
+  let D := (Pi.basisFun ℝ (Fin g)).map e
+  have hrepr (t : Fin g → ℝ) (i : Fin g) : D.repr t i = (2 * Real.pi)⁻¹ * t i := by
+    change (Pi.basisFun ℝ (Fin g)).repr (e.symm t) i = _
+    rw [Pi.basisFun_repr]
+    rfl
+  have hfund := ZSpan.isAddFundamentalDomain' D volume
+  have heq : ZSpan.fundamentalDomain D = Q := by
+    ext t
+    simp only [ZSpan.mem_fundamentalDomain, hrepr, Q, mem_univ_pi, mem_Ico,
+      le_inv_mul_iff₀ Real.two_pi_pos, inv_mul_lt_iff₀ Real.two_pi_pos, mul_zero, mul_one]
+  rw [heq] at hfund
+  have hshift := (measurePreserving_add_left volume b).setIntegral_image_emb
+    (measurableEmbedding_addLeft _) (fun θ => F (unitTorus θ)) Q
+  rw [← setIntegral_congr_set hQ, ← setIntegral_congr_set hQ, ← hshift]
+  let L := Submodule.span ℤ (range D)
+  have : Countable L.toAddSubgroup := inferInstanceAs (Countable L)
+  refine (hfund.vadd_of_comm b).setIntegral_eq hfund (f := fun θ => F (unitTorus θ)) ?_
+  intro x θ
+  change F (unitTorus ((x : Fin g → ℝ) + θ)) = F (unitTorus θ)
+  congr 1
+  funext i
+  obtain ⟨n, hn⟩ := (D.mem_span_iff_repr_mem ℤ _).mp x.property i
+  rw [hrepr, eq_inv_mul_iff_mul_eq₀ Real.two_pi_pos.ne'] at hn
+  change circleMap 0 1 ((x : Fin g → ℝ) i + θ i) = circleMap 0 1 (θ i)
+  rw [← hn, mul_comm, add_comm]
+  exact (periodic_circleMap 0 1).int_mul n (θ i)
+
+/-- The imaginary part produces the common phase in Theorem 22.3,
+addendum Proposition 41, Step 4. -/
+private lemma exp_smul_unitTorus (z : ℂ) (θ : Fin g → ℝ) :
+    Complex.exp (-z) • unitTorus θ =
+      Complex.exp (-(z.re : ℂ)) • unitTorus ((fun _ => -z.im) + θ) := by
+  funext i
+  simp only [unitTorus, torusMap, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, zero_add,
+    Complex.ofReal_one, one_mul, Pi.add_apply, Complex.ofReal_add, Complex.ofReal_neg,
+    ← Complex.exp_add]
+  congr 1
+  rw [show -z = -((z.re : ℂ) + z.im * Complex.I) by rw [Complex.re_add_im]]
+  ring
+
+/-- Theorem 22.3, addendum Proposition 41, Step 4. After exponential
+substitution the angular mean depends only on the real part. -/
+private lemma convex_average_of_subharmonic (W : Space g → ℝ) (hc : Continuous W)
+    (hs : ∀ d : Space g, Subharmonic (fun u : ℂ => W (u • d)) univ) :
+    ConvexOn ℝ univ (fun T => average T W) := by
+  let Θ := Icc (0 : Fin g → ℝ) (fun _ => 2 * Real.pi)
+  let F := fun (u : ℂ) (θ : Fin g → ℝ) => W (u • unitTorus θ)
+  have hF : Continuous (Function.uncurry F) := by
+    unfold F Function.uncurry unitTorus torusMap
+    fun_prop
+  have hi := subharmonic_integral (S := Θ) isCompact_Icc hF (fun θ => hs (unitTorus θ))
+  have hG := (hi.nonneg_mul (by positivity : 0 ≤ ((2 * Real.pi) ^ g)⁻¹)).comp_analytic
+    (φ := fun z => Complex.exp (-z)) (s := univ) (by intro z _; fun_prop) (mapsTo_univ _ _)
+  refine (hG.convex_real ?_).congr ?_
+  · intro z
+    simp only [Function.comp_apply, F, exp_smul_unitTorus z]
+    exact congrArg (fun m => ((2 * Real.pi) ^ g)⁻¹ * m)
+      (integral_unitTorus_add (fun d => W (Complex.exp (-(z.re : ℂ)) • d)) (fun _ => -z.im))
+  · intro T _
+    have he (θ : Fin g → ℝ) : Complex.exp (-(T : ℂ)) • unitTorus θ =
+        torusMap 0 (fun _ => Real.exp (-T)) θ := by
+      funext i
+      simp [unitTorus, torusMap, Complex.ofReal_exp]
+    simp only [Function.comp_apply, F, he, average, Θ]
+
+/-- Theorem 22.3, addendum Proposition 41, Step 4 for continuous potentials.
+A fixed constant H can be kept through pointwise approximation. -/
+private lemma concave_correctedDeficit_of_continuous (hv : Potential B ε v) (hc : Continuous v)
+    (a : Space g) (H : ℝ) :
+    ConcaveOn ℝ univ (fun T =>
+      average T (fun z => H - v (a + z)) - ε * g * Real.exp (-T) ^ 2) := by
+  let W := fun x => ε * square x - (H - v (a + x))
+  have hw : Continuous W := by unfold W square; fun_prop
+  have hs (d : Space g) : Subharmonic (fun u : ℂ => W (u • d)) univ := by
+    refine ((hv.subharmonic_line hc a d).add_const (-H)).congr ?_
+    intro u _
+    unfold W
+    ring
+  refine (convex_average_of_subharmonic W hw hs).neg.congr ?_
+  intro T _
+  let Θ := Icc (0 : Fin g → ℝ) (fun _ => 2 * Real.pi)
+  let Z := torusMap (0 : Space g) (fun _ => Real.exp (-T))
+  have hZ (θ : Fin g → ℝ) : square (Z θ) = g * Real.exp (-T) ^ 2 := by
+    simp [square, Z, torusMap, Complex.normSq_eq_norm_sq, Complex.norm_exp]
+  have hi : IntegrableOn (fun θ => H - v (a + Z θ)) Θ := by
+    apply ContinuousOn.integrableOn_compact isCompact_Icc
+    unfold Z torusMap
+    fun_prop
+  have hΘ : volume.real Θ = (2 * Real.pi) ^ g := by
+    simp only [measureReal_def, Θ, Pi.zero_def,
+      Real.volume_Icc_pi_toReal fun _ => Real.two_pi_pos.le, sub_zero, Fin.prod_const]
+  change -(((2 * Real.pi) ^ g)⁻¹ * ∫ θ in Θ, W (Z θ)) =
+    ((2 * Real.pi) ^ g)⁻¹ * (∫ θ in Θ, H - v (a + Z θ)) - ε * g * Real.exp (-T) ^ 2
+  simp only [W, hZ]
+  rw [integral_sub (integrableOn_const (C := ε * (g * Real.exp (-T) ^ 2))
+      measure_Icc_lt_top.ne) hi, setIntegral_const, hΘ, smul_eq_mul, mul_sub,
+    inv_mul_cancel_left₀ (by positivity : (2 * Real.pi) ^ g ≠ 0)]
+  ring
+
+end
 
 /-- **Open, needs further decomposition.** Theorem 22.3, addendum Proposition 41,
 Step 4. The corrected circular mean on each complex line is convex in log radius.
