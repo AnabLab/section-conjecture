@@ -157,12 +157,66 @@ variable (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
 
 local notation "K₀" => IntermediateField.adjoin F (Kbar k F : Set (Ω F))
 
+/-- **Étale collar roots**, *The p-adic section conjecture* (6 October 2026),
+§4, `lem:etale-collars`, `lem:stable-edge-root` and `lem:annular-unit`.
+Choose a common sufficiently deep irrational level of the valuation of `t`.
+At a zero of multiplicity `d`, subtract the constant unit valuation and
+divide by `d` to get an irrational level of the local parameter. After
+blowups and model domination, stable node annuli contain the full inverse
+image of an interval about this level of `t`. Extract roots there on one
+finite étale cover. Choose `r = ℓ * j + 1` so the interval contains a closed
+collar with endpoints `a / r` and `b / r` above `N`. Multiply the root by
+`t ^ j` and approximate it uniformly by functions regular over the punctured
+line for `t ^ r`. This needs further decomposition. -/
+theorem exists_etale_collar_root
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (t : K₀) (ht : (t : Ω F) ∉ Kbar k F) (N : ℕ) :
+    ∃ Y : IntermediateField K₀ (Ω F), FiniteDimensional K₀ Y ∧
+      (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∀ x ∈ Y, ∃ a : K₀, V.valuation x = V.valuation (a : Ω F)) ∧
+      ∃ j : ℕ, HasCollarRoot p W Y (t ^ (ℓ * j + 1)) ℓ ((ℓ * j + 1) * N) := by
+  sorry
+
+/-- **Patching a tame cover and mapping its sheets**, *The p-adic section conjecture*
+(6 October 2026), §3, `lem:local-normal-form`, `prop:patching`, `lem:point-transfer`
+and §4, `prop:first-stage`. Choose branch parameters in disjoint disks avoiding
+the fixed point. The rank-one estimates give a uniform limit `q` on each inverse
+collar with `q ^ ℓ = t ^ (ℓ * j + 1)`, so `q / t ^ j` is an `ℓ`-th root of `t`.
+Each horizontal inertia group has cyclic image on `E` of order dividing `ℓ`,
+so all local factors split there. Patch to trivial covers inside the disks and
+descend the finite étale upper cover. The stabilizer of `W` over `K₀` preserves
+the absolute value normalized at `p` and fixes the completed constants. Thus
+evaluating the exterior map on points valued in the completion of `Ω F` commutes
+with postcomposition. Their projections are generic on the original curves even
+if they are not generic after base change. The resulting embeddings land in
+`Ω F` by algebraicity. The analytic map need not descend.
+This needs further decomposition. -/
+theorem exists_tame_patching_sheets
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hpos : 0 < ℓ)
+    (E : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ E] [IsGalois K₀ E]
+    (htame : ∀ σ ∈ inertiaSet k F, ∀ x ∈ E, (σ ^ ℓ) x = x)
+    (hbranch : ∃ σ ∈ inertiaSet k F, ∃ x ∈ E, σ x ≠ x) :
+    ∃ (ι : Type) (_ : Finite ι) (t : ι → K₀) (N : ι → ℕ),
+      (∀ i, (t i : Ω F) ∉ Kbar k F) ∧
+        ∀ D : IntermediateField K₀ (Ω F), FiniteDimensional K₀ D →
+          (∀ i, ∃ j : ℕ, HasCollarRoot p W D (t i ^ (ℓ * j + 1)) ℓ ((ℓ * j + 1) * N i)) →
+          ∃ U : IntermediateField K₀ (Ω F), FiniteDimensional K₀ U ∧ D ≤ U ∧
+            (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+              ∀ x ∈ U, ∃ y ∈ D, V.valuation x = V.valuation y) ∧
+            ∃ φ : (U →ₐ[K₀] Ω F) → (E →ₐ[K₀] Ω F),
+              ∀ σ ∈ decompositionSubgroup K₀ W, ∀ i : U →ₐ[K₀] Ω F,
+                φ (σ.toAlgHom.comp i) = σ.toAlgHom.comp (φ i) := by
+  sorry
+
 /-- **First stage** of Theorem `thm:completion`, *The p-adic section conjecture*
 (6 October 2026), §4, Proposition `prop:first-stage` and Lemma `lem:etale-collars`.
-For a branched Galois cover with horizontal indices dividing `ℓ`, the étale collar
-construction gives `ℓ`-th roots of the branch coordinates. Apply §3 patching,
-descent of the resulting étale cover and point transfer into the completion of its
-function field. This needs further decomposition. -/
+Take the compositum of the étale covers supplying the branch collar roots.
+Horizontal inertia remains trivial on the compositum and on the étale upper
+cover from §3 patching. Its equivariant map of sheets gives point transfer. -/
 theorem exists_unramified_transfer_of_tame_cover
     (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -172,7 +226,21 @@ theorem exists_unramified_transfer_of_tame_cover
     (htame : ∀ σ ∈ inertiaSet k F, ∀ x ∈ E, (σ ^ ℓ) x = x)
     (hbranch : ∃ σ ∈ inertiaSet k F, ∃ x ∈ E, σ x ≠ x) :
     HasCoverTransfer W E 1 := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨ι, _, t, N, ht, hpatch⟩ :=
+    exists_tame_patching_sheets p k F hF W hW hp hr ℓ hℓ.pos E htame hbranch
+  choose Y hfin hval hroot using fun i ↦
+    exists_etale_collar_root p k F hF hg W hW hp hr ℓ hℓ ho hne (t i) (ht i) (N i)
+  have hY (i : ι) : ∀ σ ∈ inertiaSet k F, ∀ x ∈ Y i, (σ ^ 1) x = x := by
+    have := hfin i
+    apply inertia_pow_fixes_of_index hF
+    simpa only [pow_one] using hval i
+  obtain ⟨hD, hpow⟩ := finite_compositum_fixed_by_inertia_powers Y 1 hfin hY
+  obtain ⟨U, _, hDU, hunr, φ, hφ⟩ := hpatch _ hD fun i ↦ by
+    obtain ⟨j, hj⟩ := hroot i
+    exact ⟨j, hj.mono (le_iSup Y i)⟩
+  exact HasCoverTransfer.of_sheet_map W hr ⟨(p : K₀)⁻¹, by rwa [map_inv₀, map_natCast]⟩
+    E U 1 (inertia_pow_fixes_of_unramified hF hDU hpow hunr) φ hφ
 
 /-- **Collar roots of arbitrary order**, *The p-adic section conjecture*
 (6 October 2026), §5, Proposition `prop:arbitrary-roots`, pulled back as in
