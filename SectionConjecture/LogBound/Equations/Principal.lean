@@ -104,15 +104,12 @@ theorem extend {S : Subalgebra k L} (h : S ≤ (eval d hd).range) (i : R ≤ S)
 
 end Principal
 
-/-- Fix the denominator before the specialization and even before the
-choice of its target field. -/
-theorem spread {a : ι → L} {S : Subalgebra k L} (hS : S.FG)
-    (i : Algebra.adjoin k (Set.range a) ≤ S)
+/-- Every function on the larger fixed affine model is regular
+after inverting a single element of the smaller one. -/
+theorem spread_range {a : ι → L} {S : Subalgebra k L} (hS : S.FG)
     (hs : S ≤ (IntermediateField.adjoin k (Set.range a)).toSubalgebra) :
-    ∃ d : Algebra.adjoin k (Set.range a), d ≠ 0 ∧
-      ∀ (K : Type) [Field K] [Algebra k K]
-        (f : Algebra.adjoin k (Set.range a) →ₐ[k] K), f d ≠ 0 →
-        ∃ g : S →ₐ[k] K, ∀ x, g (Subalgebra.inclusion i x) = f x := by
+    ∃ (d : Algebra.adjoin k (Set.range a))
+      (hd : (Algebra.adjoin k (Set.range a)).val d ≠ 0), S ≤ (Principal.eval d hd).range := by
   obtain ⟨s, he⟩ := hS
   obtain ⟨d, hd, hd', hp⟩ := common k (a := a) s (by
     intro z hz
@@ -123,6 +120,18 @@ theorem spread {a : ι → L} {S : Subalgebra k L} (hS : S.FG)
   have hr : S ≤ (Principal.eval u hd').range := by
     rw [← he]
     exact Algebra.adjoin_le fun x hx => Principal.covers u hd' (hp x hx)
+  exact ⟨u, hd', hr⟩
+
+/-- Fix the denominator before the specialization and even before the
+choice of its target field. -/
+theorem spread {a : ι → L} {S : Subalgebra k L} (hS : S.FG)
+    (i : Algebra.adjoin k (Set.range a) ≤ S)
+    (hs : S ≤ (IntermediateField.adjoin k (Set.range a)).toSubalgebra) :
+    ∃ d : Algebra.adjoin k (Set.range a), d ≠ 0 ∧
+      ∀ (K : Type) [Field K] [Algebra k K]
+        (f : Algebra.adjoin k (Set.range a) →ₐ[k] K), f d ≠ 0 →
+        ∃ g : S →ₐ[k] K, ∀ x, g (Subalgebra.inclusion i x) = f x := by
+  obtain ⟨u, hd', hr⟩ := spread_range hS hs
   exact ⟨u, fun h => hd' (congrArg Subtype.val h), fun _ _ _ => Principal.extend u hd' hr i⟩
 
 end

@@ -171,6 +171,14 @@ import SectionConjecture.LogBound.Scales.Rounding
 import SectionConjecture.LogBound.Scales.Scaled
 import SectionConjecture.LogBound.Scales.Stages
 import SectionConjecture.LogBound.SheetField
+import SectionConjecture.LogBound.Specialization.Extension
+import SectionConjecture.LogBound.Specialization.Lift
+import SectionConjecture.LogBound.Specialization.Model
+import SectionConjecture.LogBound.Specialization.Open
+import SectionConjecture.LogBound.Specialization.Points
+import SectionConjecture.LogBound.Specialization.Regular
+import SectionConjecture.LogBound.Specialization.Relations
+import SectionConjecture.LogBound.Specialization.Selected
 import SectionConjecture.LogBound.Spreading
 import SectionConjecture.LogBound.Statement
 import SectionConjecture.LogBound.Trace.Estimate
