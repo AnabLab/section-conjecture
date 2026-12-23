@@ -20,6 +20,48 @@ dependencies already have.
 When a goal here is proved, maintainers remove the input from the main theorem's
 hypotheses.
 
+## Abelian Zilber–Pink and sequences
+
+The source throughout is *The Abelian Zilber–Pink Conjecture* (24 September 2026),
+in `build/sections/` under the preprint directory above. The absolute statement is
+`Phase2.abelianZP` (§1, `thm:nondensity`). The relative statement applies it to the
+abelian variety of the ambient subgroup.
+
+In §2, `prop:sequence-implies-nondensity`, one can choose the cosets **before**
+passing to an isogeny. The dimension of each subgroup is unchanged by an isogeny.
+`GenericSequence.lean` extracts algebraic points converging to the generic point of
+$X$, using first countability over the countable field. It divides on each subgroup
+to choose a torsion translate and fixes the dimension on a subsequence. Translating
+a subgroup gives a closed set missing part of $X$, so each point can be chosen
+outside all earlier translates. This last condition is only needed on the original
+sequence. The images of the translates need not be distinct.
+
+`HeightQuotient.lean` tests boundedness on positive-dimensional quotient abelian
+varieties, including quotients with disconnected kernel. Each quotient comes with
+a projective embedding. For boundedness and divergence the logarithmic projective
+height is interchangeable with a symmetric ample canonical height by ample comparison
+and the bounded difference between Weil and canonical heights for a symmetric bundle.
+The comparison is only needed for each fixed quotient. It remains to formalize this
+comparison and the following two applications of §2, `lemma:height-decomposition`.
+
+* If all quotient heights diverge, the isogeny in the decomposition cannot have a
+  low factor. Its projection to that factor would give a bounded quotient on a
+  subsequence. Use §4, `thm:all-high`.
+* Otherwise we have a bounded quotient $Q$ and divergence on every larger-dimensional
+  quotient. Compose an isogeny back from the product with the quotient map to $Q$.
+  If it is nonzero on any high factor, take the fastest such factor. Its contribution
+  has norm at least a positive constant times the square root of its scale by
+  `eq:sequence-nondegenerate`. All slower terms are little-oh of that square root.
+  This contradicts boundedness of the fixed multiple of the points on $Q$.
+  Thus the low factor surjects onto $Q$, and its dimension equals $\dim Q$ since
+  its projection is bounded. Use the low-factor argument at the end of §8.
+
+Both cases still need the scaled Lie projectors and the enlarged products in
+`prop:sequence-implies-nondensity`. The strict dimension bound on the cosets gives
+the forbidden codimension. The normalized slower coordinates copied into each
+larger product tend to zero, so the complementary projector still sends the
+normalized points to zero. This contradicts §2, `thm:sequence`.
+
 ## Already proved
 
 The main theorem first assumed five classical theorems as well (`ClassicalInputs`). They are
