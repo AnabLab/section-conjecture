@@ -4,6 +4,8 @@ import datetime as dt
 import importlib.util
 import json
 import os
+import subprocess
+import tempfile
 import unittest
 from unittest import mock
 
@@ -401,6 +403,22 @@ class ExtraCache(unittest.TestCase):
         for f in ("lib/lean/OAI/A/B.olean", "lib/lean/OAI/A/B.olean.hash", "ir/OAI/A/B.c"):
             self.assertEqual(extra.module_of(base + f), "OAI.A.B")
         self.assertEqual(extra.module_of(base + "bin/tool"), "")
+
+    def test_no_setup_files(self):
+        names = ["ir/OAI/A.c", "ir/OAI/A.setup.json", "lib/lean/OAI/A.olean"]
+        with tempfile.TemporaryDirectory() as tmp:
+            packages = os.path.join(tmp, ".lake", "packages")
+            for n in names:
+                path = os.path.join(packages, "OAI/lean/.lake/build", n)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                open(path, "w").close()
+            kept = [f".lake/packages/OAI/lean/.lake/build/{n}" for n in names if "setup" not in n]
+            with mock.patch.object(extra, "ROOT", tmp), mock.patch.object(extra, "PACKAGES", packages), \
+                    mock.patch.object(extra, "closure", lambda: {"OAI.A": True}):
+                self.assertEqual(extra.files(), kept)
+            archive = os.path.join(tmp, "a.tar.zst")
+            subprocess.run(["tar", "-I", "zstd", "-cf", archive, "-C", tmp, ".lake"], check=True)
+            self.assertEqual(sorted(extra.listing(archive)), kept)
 
     def test_groups(self):
         mods = ([f"R.Big.X.M{i}" for i in range(250)] + [f"R.Big.Y.M{i}" for i in range(250)]
