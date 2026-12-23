@@ -1,8 +1,10 @@
 import SectionConjecture.AbelianVarieties.Coordinates
 import SectionConjecture.AbelianVarieties.Local.Existence
 import SectionConjecture.AbelianVarieties.MordellWeil
+import SectionConjecture.AbelianVarieties.NeronTate
 import SectionConjecture.AbelianVarieties.PointTrdeg
 import SectionConjecture.AbelianVarieties.RationalPoints
+import SectionConjecture.AbelianVarieties.Reduction
 import SectionConjecture.AbelianVarieties.Subvariety.Image
 import SectionConjecture.AbelianVarieties.Transcendence
 import SectionConjecture.Curves.BelyiPlaces
@@ -197,7 +199,10 @@ import SectionConjecture.LogBound.Flags.Step
 import SectionConjecture.LogBound.Flags.System
 import SectionConjecture.LogBound.Flags.Uniformity
 import SectionConjecture.LogBound.Flags.Windows
+import SectionConjecture.LogBound.Height.Place
 import SectionConjecture.LogBound.Height.PoleDegree
+import SectionConjecture.LogBound.Height.RootsOfUnity
+import SectionConjecture.LogBound.Height.Specialize
 import SectionConjecture.LogBound.JetHeight.Cleared
 import SectionConjecture.LogBound.JetHeight.Coefficients
 import SectionConjecture.LogBound.JetHeight.Comparison
@@ -456,5 +461,11 @@ import SectionConjecture.Ported.WeilCurves.Hurwitz.Tame
 import SectionConjecture.Ported.WeilCurves.LinearAlgebra.RelRank
 import SectionConjecture.Standard.CurveModel
 import SectionConjecture.Standard.Jacobian
+import SectionConjecture.Standard.Masser
 import SectionConjecture.Standard.MordellWeil
+import SectionConjecture.Standard.NeronTate
+import SectionConjecture.Standard.NeronTateLimit
+import SectionConjecture.Standard.Projective
+import SectionConjecture.Standard.WeilHeight
 import SectionConjecture.Statement
+import SectionConjecture.Valuation.Chevalley
