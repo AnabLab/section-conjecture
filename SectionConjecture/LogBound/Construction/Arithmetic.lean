@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.Sampling.Plan
+import SectionConjecture.LogBound.Construction.Conditioning
 
 /-!
 # Row estimates before choosing the survey
@@ -34,7 +35,7 @@ structure Price (B : Model) (b : ℕ) where
   measurable : Measurable obs
   loss : ℝ
   nonneg : 0 ≤ loss
-  dominates : (B.product b).map obs ≤ ENNReal.ofReal loss • μ
+  sample : Conditioning μ ((B.product b).map obs) loss
   error : X → ℝ
   integrable : Integrable error μ
   positive : ∀ᵐ x ∂μ, 0 ≤ error x
@@ -54,16 +55,16 @@ theorem Price.estimate (c : Price B b) :
     Integrable c.cost (B.product b) ∧ (∀ᵐ x ∂B.product b, 0 ≤ c.cost x) ∧
     (∫ x, c.cost x ∂B.product b) ≤ c.bound := by
   have hi := c.integrable.smul_measure (ENNReal.ofReal_ne_top (r := c.loss))
-  have hm := hi.mono_measure c.dominates
+  have hm := hi.mono_measure c.sample.dominates
   have hp := Measure.ae_smul_measure c.positive (ENNReal.ofReal c.loss)
   refine ⟨(hm.comp_measurable c.measurable).const_mul _, ?_, ?_⟩
-  · have h := ae_of_ae_map c.measurable.aemeasurable ((ae_mono c.dominates) hp)
+  · have h := ae_of_ae_map c.measurable.aemeasurable ((ae_mono c.sample.dominates) hp)
     exact h.mono fun _ hx => mul_nonneg c.scale hx
   · unfold cost bound
     rw [integral_const_mul, ← integral_map c.measurable.aemeasurable hm.aestronglyMeasurable]
     apply mul_le_mul_of_nonneg_left _ c.scale
     simpa only [integral_smul_measure, ENNReal.toReal_ofReal c.nonneg, smul_eq_mul]
-      using integral_mono_measure c.dominates hp hi
+      using integral_mono_measure c.sample.dominates hp hi
 
 /-- Cover the arithmetic failures at this cloud index. Template
 exceptions are handled separately by `Sampling.Plan.select`. -/
