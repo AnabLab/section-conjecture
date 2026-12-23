@@ -43,7 +43,9 @@ Proposition 11.1 (`prop:kummer2`) for the finite ring basis and for
 rational idempotents. TauCeti's `TateModule.mapLinearMap` constructs
 the action. Its freeness statements concern the Tate module itself.
 OAI's `PeriodRelations.GoodReduction.TateConjecture` concerns
-reductions over finite fields. Neither gives this integral result. -/
+reductions over finite fields. Neither gives this integral result, but
+it should follow from OAI's period lattices: to be proved as
+`Standard.integralEndomorphisms`. -/
 def IntegralEndomorphisms : Prop :=
   ∀ (F K : Type) [Field F] [CharZero F] [Field K] [Algebra F K] [IsAlgClosed K]
     (A : AbVar F), Module.Finite ℤ (Projection.ring A K) ∧
@@ -56,7 +58,10 @@ in Milne, *Abelian Varieties*, v1.1, Thm 19.2, PDF p. 74. Used in (11.4)
 Galois group and for its generated algebra agree. The finite test
 in OAI `MumfordTate/H/SystemsCalc.lean` (`CoefficientBound`) is a
 bound on matrix coefficients. `GoodReduction.TateConjecture` treats
-Frobenius over finite fields. Neither proves this assertion. -/
+Frobenius over finite fields. Neither proves this assertion. It should
+follow from OAI's Mumford–Tate theorem
+(`MumfordTate.Spec.Claim.Theorem.assembled`): to be proved as
+`Standard.faltings_semisimplicity`. -/
 def FaltingsSemisimplicity : Prop :=
   ∀ (F K : Type) [Field F] [NumberField F] [Field K] [Algebra F K] [IsAlgClosed K]
     (A : AbVar F) (ℓ : ℕ) [Fact ℓ.Prime],
@@ -66,7 +71,9 @@ def FaltingsSemisimplicity : Prop :=
 v1.1, Thm 19.3, PDF p. 74. The surjectivity direction for A = B, after
 inverting ℓ. Used in (11.4) `eq:matrix`. OAI's finite-field
 `GoodReduction.TateConjecture` does not apply to number fields.
-TauCeti gives the Tate module but no surjectivity theorem here. -/
+TauCeti gives the Tate module but no surjectivity theorem here. It
+should follow from OAI's Mumford–Tate theorem: to be proved as
+`Standard.faltings_commutant`. -/
 def FaltingsCommutant : Prop :=
   ∀ (F K : Type) [Field F] [NumberField F] [Field K] [Algebra F K] [IsAlgClosed K]
     (A : AbVar F) (ℓ : ℕ) [Fact ℓ.Prime] (X : Module.End ℚ_[ℓ] (V A K ℓ)),
