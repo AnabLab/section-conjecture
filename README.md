@@ -57,7 +57,7 @@ On a fresh clone, run `lake exe cache get` first. It makes Lake fetch the depend
 
 ## Layout
 
-- `SectionConjecture.lean`: root module.
+- `SectionConjecture.lean`: root module. It needn't import every file: `lake build` and CI cover all files in `SectionConjecture/`.
 - `SectionConjecture/`: the formalization.
 - `manuscript/`: the natural-language proof (frozen copy of the draft), and an addendum with more detail for the logarithm bound ([index](blueprint/Addendum.md)).
 - `blueprint/`: correspondence between draft and Lean, and input reviews.
