@@ -22,6 +22,7 @@ import SectionConjecture.PartI.InertiaLift
 import SectionConjecture.PartI.LocalConstants
 import SectionConjecture.PartI.Restriction
 import SectionConjecture.PartI.UnramifiedRadicals
+import SectionConjecture.PartI.RadicalDivisor
 import SectionConjecture.Standard.MordellWeil
 import SectionConjecture.NumberField.SplitCompletely
 
@@ -2314,6 +2315,60 @@ private theorem exists_division_tateMap [NumberField K] (J : SAV.AbVar K)
     rw [← he, hzero, map_zero]
     exact map_zero _
 
+/-- The geometric cover field in draft Lemma 9.3 (`lem:fibre`) and Corollary 9.4 (`cor:full`)
+is fixed by the preimage of the geometric part of the pointed cover subgroup. -/
+theorem fixingSubgroup_geometric_cover {K F : Type}
+    [Field K] [Field F] [Algebra K F] [CharZero K] (H : OpenSubgroup (Pi1 K F)) :
+    (IntermediateField.fixedField
+      (H.toSubgroup.comap (QuotientGroup.mk' (inertiaKernel K F))) ⊔
+      IntermediateField.adjoin F (Kbar K F : Set (Ω F))).fixingSubgroup =
+      ((pi1Res K F).ker ⊓ H.toSubgroup).comap (QuotientGroup.mk' (inertiaKernel K F)) := by
+  let : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  let q := QuotientGroup.mk' (inertiaKernel K F)
+  have hE : (IntermediateField.fixedField (H.toSubgroup.comap q)).fixingSubgroup =
+      H.toSubgroup.comap q :=
+    fixingSubgroup_fixedField_open_preimage H
+  have hconst : (IntermediateField.adjoin F (Kbar K F : Set (Ω F))).fixingSubgroup =
+      (res K F).ker := by
+    ext σ
+    rw [IntermediateField.mem_fixingSubgroup_iff, MonoidHom.mem_ker]
+    change (∀ x ∈ IntermediateField.adjoin F (Kbar K F : Set (Ω F)), σ • x = x) ↔ _
+    rw [IntermediateField.forall_mem_adjoin_smul_eq_self_iff]
+    constructor
+    · intro h
+      exact AlgEquiv.ext fun c => Subtype.ext ((res_apply_coe K F σ c).trans (h c c.2))
+    · intro h x hx
+      exact (res_apply_coe K F σ ⟨x, hx⟩).symm.trans
+        (congrArg Subtype.val (DFunLike.congr_fun h ⟨x, hx⟩))
+  rw [IntermediateField.fixingSubgroup_sup, hE, hconst, Subgroup.comap_inf]
+  exact inf_comm _ _
+
+/-- **Pullback of a divisible principal divisor by the division cover**, for the
+Abel maps in §6 (`sec:solv`) and Lemma 9.3 (`lem:fibre`). Let `M` be the geometric
+function field of the cover. Choose an Abel map with a geometric base point and
+let `a` denote its generic value. A change of base point translates it by a constant.
+
+If the divisor of `c` on the geometric curve is divisible by `n`, then `c` becomes an
+`n`th power in the field of a point above `a` under multiplication by `n`. The
+valuation condition says that at each place the value of `c` is the `n`th power of
+a value attained in `M`. Apply the Jacobian pullback to the torsion divisor class
+`div(c) / n`. See Milne, *Jacobian Varieties*, Proposition 9.1 and Lemma 9.2.
+This needs further decomposition. -/
+theorem exists_abel_division_of_divisible_divisor [NumberField K] (hJ : JacobiansExist)
+    (hF : IsCurveFunctionField K F) (E : IntermediateField F (Ω F)) [FiniteDimensional F E]
+    (hE : IsCurveFunctionField K E) (hg : 2 ≤ genus K E) :
+    let M := E ⊔ IntermediateField.adjoin F (Kbar K F : Set (Ω F))
+    ∃ (J : SAV.AbVar K) (a : J.Point (Ω F)),
+      (∀ σ ∈ E.fixingSubgroup, ∃ t : J.Point (Kbar K F),
+        J.map (σ.toAlgHom.restrictScalars K) a = a + J.map (Kbar K F).val t) ∧
+      ∀ n : ℕ, 0 < n → ∃ b : J.Point (Ω F), n • b = a ∧
+        ∀ c ∈ M, c ≠ 0 →
+          (∀ (P : Place K F) (W : ValuationSubring (Ω F)), LiesOver K F W P →
+            ∃ y ∈ M, W.valuation c = W.valuation y ^ n) →
+          ∃ z : Ω F, z ^ n = c ∧ ∀ σ ∈ M.fixingSubgroup,
+            J.map (σ.toAlgHom.restrictScalars K) b = b → σ z = z := by
+  sorry
+
 /-- **Geometric Abel test for unramified radicals**, for draft Lemma 9.3
 (`lem:fibre`) and the Abel maps in §6 (`sec:solv`). Choose a geometric base point
 on the pointed cover, and take the generic value `a` of its Abel map. Changing
@@ -2322,7 +2377,7 @@ the base point translates `a` by a constant. Over the algebraic closure, a radic
 via the divisor of `x ^ n`. The pullback of multiplication by `n` on the Jacobian
 trivializes this character, so a geometric automorphism fixing the chosen
 division point fixes `x`. See Milne, *Jacobian Varieties*, Proposition 9.1
-and Lemma 9.2. This needs further decomposition. -/
+and Lemma 9.2. The divisibility step is proved below. -/
 theorem exists_pointedCover_abelRadicals [NumberField K] (hJ : JacobiansExist)
     (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) (s : GaloisSection K F)
     (U : OpenNormalSubgroup (Pi1 K F)) :
@@ -2336,7 +2391,60 @@ theorem exists_pointedCover_abelRadicals [NumberField K] (hJ : JacobiansExist)
           J.map (σ.toAlgHom.restrictScalars K) b = b →
           ∀ x : Ω F, (∀ τ ∈ inertiaKernel K F, τ x = x) →
             (∀ τ : Gal(Ω F / F), (τ : Pi1 K F) ∈ D → τ (x ^ n) = x ^ n) → σ x = x := by
-  sorry
+  let H : OpenSubgroup (Pi1 K F) := ⟨s.pointedSubgroup U, s.isOpen_pointedSubgroup U⟩
+  have hH : H.toSubgroup.map (pi1Res K F) = ⊤ := by
+    refine top_unique fun g _ ↦ ⟨s.toHom g, ?_, s.pi1Res_apply g⟩
+    exact le_sup_right (a := (pi1Res K F).ker ⊓ U.toSubgroup) ⟨g, rfl⟩
+  have hD : (pi1Res K F).ker ⊓ H.toSubgroup = (pi1Res K F).ker ⊓ U.toSubgroup := by
+    ext x
+    constructor
+    · rintro ⟨hx, hxH⟩
+      refine ⟨hx, ?_⟩
+      have h := (s.mem_pointedSubgroup_iff U x).mp hxH
+      rwa [MonoidHom.mem_ker.mp hx, map_one, inv_one, mul_one] at h
+    · intro hx
+      exact ⟨hx.1, le_sup_left (b := s.toHom.toMonoidHom.range) hx⟩
+  let : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  let E := IntermediateField.fixedField (H.toSubgroup.comap (QuotientGroup.mk' (inertiaKernel K F)))
+  let M := E ⊔ IntermediateField.adjoin F (Kbar K F : Set (Ω F))
+  have : FiniteDimensional F E := finiteDimensional_fixedField_open_preimage H
+  have hE := curve_of_finite_extension hF E (algebraic_mem_range_pointed_fixedField H hH)
+  have he : E.fixingSubgroup = H.toSubgroup.comap (QuotientGroup.mk' (inertiaKernel K F)) :=
+    fixingSubgroup_fixedField_open_preimage H
+  have hm : M.fixingSubgroup = ((pi1Res K F).ker ⊓ U.toSubgroup).comap
+      (QuotientGroup.mk' (inertiaKernel K F)) := by
+    rw [← hD]
+    exact fixingSubgroup_geometric_cover H
+  have hconst (c : Kbar K F) : (c : Ω F) ∈ M :=
+    (show IntermediateField.adjoin F (Kbar K F : Set (Ω F)) ≤ M from le_sup_right)
+      (IntermediateField.subset_adjoin F _ c.property)
+  obtain ⟨J, a, ha, hb⟩ := exists_abel_division_of_divisible_divisor hJ hF E hE
+    (two_le_genus_of_finite hF hE hg)
+  refine ⟨J, a, fun σ hσ ↦ ha σ (by rw [he]; exact hσ), fun n hn ↦ ?_⟩
+  obtain ⟨b, hb, hdiv⟩ := hb n hn
+  refine ⟨b, hb, fun σ hσ hsb x hxI hx ↦ ?_⟩
+  by_cases hx0 : x = 0
+  · rw [hx0, map_zero]
+  have hxn : x ^ n ∈ M := by
+    rw [← InfiniteGalois.fixedField_fixingSubgroup M, IntermediateField.mem_fixedField_iff, hm]
+    exact hx
+  have hval (P : Place K F) (W : ValuationSubring (Ω F)) (hW : LiesOver K F W P) :
+      ∃ y ∈ M, W.valuation (x ^ n) = W.valuation y ^ n := by
+    obtain ⟨y, hy, hv⟩ := exists_same_value_of_unramified_radical hF hW M hconst hxI hn hxn
+    exact ⟨y, hy, by rw [map_pow, hv]⟩
+  obtain ⟨z, hz, hfix⟩ := hdiv _ hxn (pow_ne_zero _ hx0) hval
+  have hσM : σ ∈ M.fixingSubgroup := by rw [hm]; exact hσ
+  have hratio : z / x ∈ Kbar K F := by
+    apply mem_algebraicClosure_iff.mpr
+    exact (IsIntegral.of_pow hn (by
+      rw [div_pow, hz, div_self (pow_ne_zero _ hx0)]
+      exact isIntegral_one)).isAlgebraic
+  have heq := (IntermediateField.mem_fixingSubgroup_iff M σ).mp hσM _
+    (hconst ⟨z / x, hratio⟩)
+  change σ (z / x) = z / x at heq
+  rw [map_div₀, hfix σ hσM hsb, div_eq_div_iff ((map_ne_zero σ).mpr hx0) hx0] at heq
+  have hz0 : z ≠ 0 := fun h ↦ (pow_ne_zero n hx0) (by rw [← hz, h, zero_pow hn.ne'])
+  exact (mul_left_cancel₀ hz0 heq).symm
 
 /-- **Finite abelian covers of the pointed curve**, draft Lemma 9.3
 (`lem:fibre`) and §6 (`sec:solv`). Start with a geometric Abel point. Summing
