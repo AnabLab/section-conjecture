@@ -10,14 +10,17 @@
 #    goal uses, changed.
 # 4. The frozen manuscript is unchanged.
 # 5. scripts/check-sources.sh: no kernel bypasses and no compile-time code.
-# 6. SectionConjecture.lean imports every file, so that all of them are checked.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 status=0
 
 echo ">> scripts/Check.lean"
-lake env lean scripts/Check.lean
+# With every file of the project imported, so that all of them are checked.
+mkdir -p .lake/check
+{ find SectionConjecture -name '*.lean' | LC_ALL=C sort | sed 's#\.lean$##; s#/#.#g; s#^#import #'
+  cat scripts/Check.lean; } > .lake/check/Check.lean
+lake env lean .lake/check/Check.lean
 
 echo ">> frozen interfaces"
 if ! diff -u scripts/interfaces.lock .lake/check/interfaces.lock; then
@@ -36,14 +39,6 @@ echo ">> frozen manuscript"
 
 echo ">> forbidden constructs"
 scripts/check-sources.sh || status=1
-
-echo ">> files that are never compiled"
-unreached="$(scripts/extra-cache.py unreached)"
-if [ -n "$unreached" ]; then
-  echo "::error::SectionConjecture.lean doesn't import these files, so nothing checks them; add the imports:"
-  echo "$unreached"
-  status=1
-fi
 
 echo ">> open goals: $(wc -l < .lake/check/tasks.lock)"
 exit $status

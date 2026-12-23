@@ -5,13 +5,9 @@ The dependency cache (scripts/cache-get.sh) holds what main imports. The extra
 cache, release `deps-extra-<key>`, holds further modules, in one archive per
 group (a prefix of module names), so that nobody downloads what they don't use.
 
-  scripts/extra-cache.py missing [--main]
+  scripts/extra-cache.py missing
       The dependency modules that the project's files import, directly or not,
-      and that have no .olean here. With --main, count only the files that
-      SectionConjecture.lean imports, which is what `lake build` builds.
-  scripts/extra-cache.py unreached
-      The project's files that SectionConjecture.lean doesn't import, directly
-      or not. CI rejects them, because it would never compile or check them.
+      and that have no .olean here.
   scripts/extra-cache.py files
       The build outputs that belong in the dependency cache (scripts/cache-put.sh).
   scripts/extra-cache.py assets INDEX
@@ -83,27 +79,15 @@ def project():
     return out
 
 
-def reached(modules):
-    """The project's modules that SectionConjecture.lean imports, directly or not."""
-    seen, stack = set(), ["SectionConjecture"]
-    while stack:
-        m = stack.pop()
-        if m in modules and m not in seen:
-            seen.add(m)
-            stack += modules[m]
-    return seen
-
-
-def closure(main):
+def closure():
     """The dependency modules that the project imports, directly or not, and
-    whether each has an .olean here. If `main`, only for what `lake build` builds."""
+    whether each has an .olean here."""
     pairs, tops = source_dirs(), {}
     for base, src in pairs:
         if os.path.isdir(src):
             for entry in os.listdir(src):
                 tops.setdefault(entry.removesuffix(".lean"), []).append((base, src))
-    modules = project()
-    stack = [i for m in (reached(modules) if main else modules) for i in modules[m]]
+    stack = [i for found in project().values() for i in found]
     seen, out = set(), {}
     while stack:
         module = stack.pop()
@@ -121,8 +105,8 @@ def closure(main):
     return out
 
 
-def missing(main=False):
-    return sorted(m for m, built in closure(main).items() if not built)
+def missing():
+    return sorted(m for m, built in closure().items() if not built)
 
 
 def group(module, prefixes):
@@ -143,7 +127,7 @@ def module_of(path):
 def files():
     """The build outputs of the modules that the project imports, of Mathlib's
     own dependencies, and those of no particular module."""
-    wanted, out = closure(main=True), []
+    wanted, out = closure(), []
     for folder, _, names in os.walk(PACKAGES):
         path = os.path.relpath(folder, ROOT) + "/"
         if "/.lake/build/" in path and not path.startswith(".lake/packages/mathlib/"):
@@ -262,11 +246,8 @@ def repack(library, base, out):
 
 if __name__ == "__main__":
     command, args = (sys.argv[1:2] or [""])[0], sys.argv[2:]
-    if command == "missing" and args in ([], ["--main"]):
-        print("\n".join(missing(main=bool(args))))
-    elif command == "unreached" and not args:
-        modules = project()
-        print("\n".join(sorted(set(modules) - reached(modules))))
+    if command == "missing" and not args:
+        print("\n".join(missing()))
     elif command == "files" and not args:
         print("\n".join(files()))
     elif command == "assets" and len(args) == 1:

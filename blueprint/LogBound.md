@@ -398,29 +398,48 @@ weights. The field degree agrees with the ambient adjoin calculation
 by `finrank_over_simple`. Algebraic scalars have order zero at every
 place. These formulas also apply when $L$ contains a constant extension.
 
-The remaining geometric step `symmetric_chart_spans` concerns the
-coordinate spans of a single embedding over $F$. Take a very ample
-bundle $M$ on the abelian variety $C$ and use the symmetric very ample
-bundle $H=M\otimes[-1]^*M$. The charts where an embedding coordinate is
-nonzero are affine, with the ratios by that coordinate as generators.
+The proof of `symmetric_chart_spans` separates two geometric inputs from
+the algebra of clearing denominators. The first input, `symmetricAtlas_nonempty`,
+asks for a symmetric embedding over $F$. Take a very ample bundle $M$ on
+the abelian variety $C$ and use
+$H=M\otimes[-1]^*M$. In the resulting Segre embedding, inversion exchanges
+the two indices of a coordinate. The charts where a coordinate is nonzero
+are affine, with the ratios by that coordinate as generators.
 Write $V(X)$ for the $F$-span of their values and $1$ on a chosen chart
 at $x$. Use $Y,A,B$ for charts at $y,x+y,x-y$ respectively, and put
 $U=V(X)V(Y)$ and $W=V(A)V(B)$, taking spans of products.
+
+Conversely, the chart data recover a closed immersion. The ratios agree
+on overlaps and describe the inverse images of the standard opens. These
+facts can be tested on $\mathbf C_p$-points since the variety is reduced
+and of finite type over $F$ and $\mathbf C_p$ is algebraically closed.
+On each open the map of coordinate rings is surjective by generation.
+The permutation of coordinates under inversion gives symmetry of $H$.
 
 On $C\times_F C$, the products of embedding coordinates on the two
 factors span the Segre system $T$ of $E=H\boxtimes H$. By the square
 isomorphism $\Phi\colon (+)^*H\otimes(-)^*H\simeq E^2$, the products
 pulled back by addition and subtraction span a system $S$ generating
-$E^2$. For large $r$, restriction of degree-$r$ forms to the Segre
-embedding is surjective by Serre vanishing for its ideal sheaf, so
-$T^r=H^0(E^r)$. Apply Serre vanishing also to the kernel of
-$S\otimes_F\mathcal O\to E^2$, twisted by $E^n$. For large $n$ this
-gives $S T^n=H^0(E^{n+2})=T^{n+2}$.
-
-At $(x,y)$ take the two input denominators as a basis
+$E^2$. At $(x,y)$ take the two input denominators as a basis
 $e=d_X\otimes d_Y$ of the fibre of $E$. Write
-$\Phi(d_A\otimes d_B)=z e^2$. Evaluation in powers of $e$ sends $T$
-to $U$ and $S$ to $zW$, giving $(Fz) W U^n=U^{n+2}$ with $z\ne0$.
+$\Phi(d_A\otimes d_B)=z e^2$ with $z\ne0$. Evaluation in powers of $e$
+sends $T$ to $U$ and $S$ to $zW$.
+
+The second input, `SymmetricAtlas.affine_square`, is local on this product.
+For $0\ne a\in U$ take
+$h\in T$ with value $ae$ and work on $h\ne0$. Its coordinate ring has
+image $R_a=F[u/a\mid u\in U]$ under evaluation. Dividing the two systems
+$S$ and $T^2$ by $h^2$ gives two families of regular functions, each
+generating the unit ideal since it has no common zero. Evaluating the
+unit relations gives $(zW)R_a=a^2R_a=U^2R_a$.
+
+The Lean proof of `exists_mul_pow_le_of_ratios` starts from
+$M R_a\subseteq N R_a$ for every such $a$. For $w\in M$, clearing denominators gives
+$w a^r\in N U^r$ for some $r$. Take a finite set of generators of $U$.
+Every sufficiently long product contains one generator at least as often
+as its required exponent, so $wU^n\subseteq NU^n$ for all large $n$.
+One exponent works for finitely many generators of $M$. Applying this
+argument in both directions gives $(Fz)WU^n=U^{n+2}$.
 
 In `symmetric_charts`, fixed points have chart coordinates in $L$.
 Since $1$ belongs to every chart span, the displayed equality puts

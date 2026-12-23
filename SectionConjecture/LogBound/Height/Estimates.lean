@@ -525,15 +525,198 @@ private theorem ChartAt.one_mem_coordSpan {π : Projector G p} {V : Set (DegreeC
     {x : π.A.Point ℂ_[p]} (X : ChartAt V x) : (1 : ℂ_[p]) ∈ X.coordSpan :=
   Submodule.subset_span (Set.mem_insert _ _)
 
+section Ratios
+
+variable {F Ω : Type*} [Field F] [Field Ω] [Algebra F Ω]
+  {M N T : Submodule F Ω} {a : Ω}
+
+/-- The algebra of values of affine coordinates on the patch with denominator `a`. -/
+def ratios (T : Submodule F Ω) (a : Ω) : Subalgebra F Ω :=
+  Algebra.adjoin F ((fun t => t / a) '' (T : Set Ω))
+
+-- Raise both summands to the sum of their degrees before adding.
+private theorem clear_add (ha : a ∈ T) {x y : Ω}
+    (hx : ∃ m : ℕ, x * a ^ m ∈ N * T ^ m) (hy : ∃ n : ℕ, y * a ^ n ∈ N * T ^ n) :
+    ∃ n : ℕ, (x + y) * a ^ n ∈ N * T ^ n := by
+  obtain ⟨m, hm⟩ := hx
+  obtain ⟨n, hn⟩ := hy
+  refine ⟨m + n, ?_⟩
+  rw [add_mul]
+  apply Submodule.add_mem
+  · rw [pow_add, pow_add, ← mul_assoc, ← mul_assoc]
+    exact Submodule.mul_mem_mul hm (T.pow_mem_pow ha n)
+  · rw [Nat.add_comm, pow_add, pow_add, ← mul_assoc, ← mul_assoc]
+    exact Submodule.mul_mem_mul hn (T.pow_mem_pow ha m)
+
+private theorem clear_ratio (ha : a ∈ T) (ha₀ : a ≠ 0) {r : Ω} (hr : r ∈ ratios T a) :
+    ∃ n : ℕ, r * a ^ n ∈ T ^ n := by
+  unfold ratios at hr
+  induction hr using Algebra.adjoin_induction with
+  | mem x hx =>
+    obtain ⟨t, ht, rfl⟩ := hx
+    exact ⟨1, by rwa [pow_one, pow_one, div_mul_cancel₀ _ ha₀]⟩
+  | algebraMap c =>
+    exact ⟨0, by rw [pow_zero, pow_zero, mul_one]; exact Submodule.algebraMap_mem c⟩
+  | add x y _ _ hx hy =>
+    have h := clear_add (N := 1) (x := x) (y := y) ha
+    simp only [one_mul] at h
+    exact h hx hy
+  | mul x y _ _ hx hy =>
+    obtain ⟨m, hm⟩ := hx
+    obtain ⟨n, hn⟩ := hy
+    refine ⟨m + n, ?_⟩
+    rw [pow_add, pow_add, mul_mul_mul_comm]
+    exact Submodule.mul_mem_mul hm hn
+
+private theorem clear_mul_ratios (ha : a ∈ T) (ha₀ : a ≠ 0) {w : Ω}
+    (hw : w ∈ N * (ratios T a).toSubmodule) :
+    ∃ n : ℕ, w * a ^ n ∈ N * T ^ n := by
+  refine Submodule.mul_induction_on (C := fun x => ∃ n : ℕ, x * a ^ n ∈ N * T ^ n) hw ?_ ?_
+  · intro x hx r hr
+    obtain ⟨n, hn⟩ := clear_ratio ha ha₀ hr
+    exact ⟨n, by rw [mul_assoc]; exact Submodule.mul_mem_mul hx hn⟩
+  · exact fun _ _ hx hy => clear_add ha hx hy
+
+-- Split off the last factor. Each branch uses up one of the required factors
+-- from its own space, or contributes one more factor from T.
+private theorem sup_pow_le {A B : Submodule F Ω} (hA : A ≤ T) (hB : B ≤ T) (m n : ℕ) :
+    (A ⊔ B) ^ (m + n) ≤ A ^ m * T ^ n ⊔ B ^ n * T ^ m := by
+  have h := pow_le_pow_left' (sup_le hA hB)
+  induction m generalizing n with
+  | zero =>
+    rw [Nat.zero_add, pow_zero, one_mul]
+    exact (h n).trans le_sup_left
+  | succ m ihm =>
+    induction n with
+    | zero =>
+      rw [Nat.add_zero, pow_zero, pow_zero, one_mul]
+      exact (h _).trans le_sup_right
+    | succ n ihn =>
+      rw [Nat.add_succ, pow_succ, Submodule.mul_sup]
+      refine sup_le ?_ ?_
+      · rw [Nat.succ_add]
+        refine (mul_le_mul_left (ihm (n + 1)) A).trans ?_
+        rw [Submodule.sup_mul, mul_right_comm (A ^ m), ← pow_succ, pow_succ T m,
+          ← mul_assoc (B ^ (n + 1))]
+        exact sup_le_sup le_rfl (mul_le_mul_right hA _)
+      · refine (mul_le_mul_left ihn B).trans ?_
+        rw [Submodule.sup_mul, mul_right_comm (B ^ n), ← pow_succ, pow_succ T n,
+          ← mul_assoc (A ^ (m + 1))]
+        exact sup_le_sup (mul_le_mul_right hB _) le_rfl
+
+private theorem mul_pow_le_add {m : ℕ} (h : M * T ^ m ≤ N * T ^ m) (n : ℕ) :
+    M * T ^ (m + n) ≤ N * T ^ (m + n) := by
+  rw [pow_add, ← mul_assoc, ← mul_assoc]
+  exact mul_le_mul_left h _
+
+-- First make the exponent uniform over the denominators of a fixed element.
+private theorem clear_generators (hT : T.FG) {w : Ω}
+    (hw : ∀ a ∈ T, ∃ n : ℕ, w * a ^ n ∈ N * T ^ n) :
+    ∃ n : ℕ, Submodule.span F {w} * T ^ n ≤ N * T ^ n := by
+  refine Submodule.fg_induction (motive := fun A _ =>
+    A ≤ T → ∃ n : ℕ, Submodule.span F {w} * A ^ n ≤ N * T ^ n) ?_ ?_ T hT le_rfl
+  · intro a ha
+    obtain ⟨n, hn⟩ := hw a (ha (Submodule.mem_span_singleton_self a))
+    refine ⟨n, ?_⟩
+    rwa [Submodule.span_pow, Set.singleton_pow, Submodule.span_mul_span,
+      Set.singleton_mul_singleton, Submodule.span_singleton_le_iff_mem]
+  · intro A B _ _ ihA ihB h
+    obtain ⟨hA, hB⟩ := sup_le_iff.mp h
+    obtain ⟨m, hm⟩ := ihA hA
+    obtain ⟨n, hn⟩ := ihB hB
+    refine ⟨m + n, (mul_le_mul_right (sup_pow_le hA hB m n) _).trans ?_⟩
+    rw [Submodule.mul_sup]
+    apply sup_le
+    · rw [pow_add, ← mul_assoc, ← mul_assoc]
+      exact mul_le_mul_left hm _
+    · rw [Nat.add_comm, pow_add, ← mul_assoc, ← mul_assoc]
+      exact mul_le_mul_left hn _
+
+/-- An inclusion over each affine ratio algebra holds in a common degree
+after multiplying both spaces by the same power of the coordinate span. -/
+theorem exists_mul_pow_le_of_ratios (hM : M.FG) (hT : T.FG)
+    (h : ∀ a ∈ T, a ≠ 0 → M * (ratios T a).toSubmodule ≤ N * (ratios T a).toSubmodule) :
+    ∃ n : ℕ, M * T ^ n ≤ N * T ^ n := by
+  refine Submodule.fg_induction (motive := fun P _ =>
+    P ≤ M → ∃ n : ℕ, P * T ^ n ≤ N * T ^ n) ?_ ?_ M hM le_rfl
+  · intro w hw
+    refine clear_generators hT fun a ha => ?_
+    by_cases ha₀ : a = 0
+    · exact ⟨1, by simp [ha₀]⟩
+    apply clear_mul_ratios ha ha₀
+    apply h a ha ha₀
+    have h₁ : (1 : Ω) ∈ (ratios T a).toSubmodule := (ratios T a).one_mem
+    simpa only [mul_one] using
+      Submodule.mul_mem_mul (hw (Submodule.mem_span_singleton_self w)) h₁
+  · intro A B _ _ ihA ihB hAB
+    obtain ⟨hm, hn⟩ := sup_le_iff.mp hAB
+    obtain ⟨m, hm⟩ := ihA hm
+    obtain ⟨n, hn⟩ := ihB hn
+    refine ⟨m + n, ?_⟩
+    rw [Submodule.sup_mul]
+    exact sup_le (mul_pow_le_add hm n) (Nat.add_comm n m ▸ mul_pow_le_add hn m)
+
+/-- Clear the two inclusions of an affine equality at a common degree. -/
+theorem exists_mul_pow_eq_of_ratios (hM : M.FG) (hN : N.FG) (hT : T.FG)
+    (h : ∀ a ∈ T, a ≠ 0 → M * (ratios T a).toSubmodule = N * (ratios T a).toSubmodule) :
+    ∃ n : ℕ, M * T ^ n = N * T ^ n := by
+  obtain ⟨m, hm⟩ := exists_mul_pow_le_of_ratios hM hT fun a ha ha₀ => (h a ha ha₀).le
+  obtain ⟨n, hn⟩ := exists_mul_pow_le_of_ratios hN hT fun a ha ha₀ => (h a ha ha₀).ge
+  exact ⟨m + n, le_antisymm (mul_pow_le_add hm n) (Nat.add_comm n m ▸ mul_pow_le_add hn m)⟩
+
+end Ratios
+
+/-- Homogeneous coordinates of a symmetric projective embedding. Each standard
+open has a degree chart generated by all coordinate ratios. Inversion acts
+projectively by a fixed permutation, allowing any choice of representatives. -/
+structure SymmetricAtlas (π : Projector G p) where
+  n : ℕ
+  D : Fin n → DegreeChart π
+  v : π.A.Point ℂ_[p] → Fin n → ℂ_[p]
+  nz : ∀ x, ∃ i, v x i ≠ 0
+  patch : ∀ x i, (∃ g : (D i).C.R →ₐ[π.F] ℂ_[p], (D i).C.point g = x) ↔ v x i ≠ 0
+  ratio : ∀ i, ∃ r : Fin n → (D i).C.R, ((D i).s : Set (D i).C.R) = Set.range r ∧
+    ∀ (g : (D i).C.R →ₐ[π.F] ℂ_[p]) j,
+      g (r j) = v ((D i).C.point g) j / v ((D i).C.point g) i
+  perm : Equiv.Perm (Fin n)
+  symm : ∀ x, ∃ a : ℂ_[p], a ≠ 0 ∧ ∀ j, v (-x) j = a * v x (perm j)
+
 omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAlgClosed k] in
-/-- **Open.** Proposition 11.1 (`prop:kummer2`), `eq:qform6`, geometric square
-identity for the ratio charts of a symmetric very ample bundle `H` over `π.F`.
-On the product, the Segre coordinates `T` embed by `E = H ⊠ H`. Products of
-coordinates pulled back by sum and difference generate `E²` via the square
-isomorphism. For this system `S`, Serre vanishing for the Segre ideal and
-the kernel of evaluation gives `S * T^n = T^(n+2)` for large `n`. Evaluate
-in the basis given by the two input denominators. The scalar `z` compares
-the output denominators with the square of that basis. This step needs further decomposition. -/
+/-- **Open.** Proposition 11.1 (`prop:kummer2`), `eq:qform6`, choice of a symmetric
+very ample bundle over `π.F`. Pair a projective embedding with its composite
+with inversion and apply Segre. Transposing the indices implements inversion,
+and the standard affine patches give the ratio generators.
+This step needs further decomposition. -/
+theorem symmetricAtlas_nonempty (π : Projector G p) : Nonempty (SymmetricAtlas π) := by
+  sorry
+
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAlgClosed k] in
+/-- **Open.** Proposition 11.1 (`prop:kummer2`), `eq:qform6`, square identity on
+each affine patch of the Segre embedding. The atlas ratios glue over `π.F`.
+The square isomorphism compares the output denominators with the square
+of the input denominator by a single scalar `z`. On a patch with linear
+form of value `a`, both generating families divided by the square of that
+form generate the unit ideal. Evaluation gives the equality over `ratios T a`.
+This step needs further decomposition. -/
+theorem SymmetricAtlas.affine_square {π : Projector G p} (c : SymmetricAtlas π)
+    (x y : π.A.Point ℂ_[p]) (X : ChartAt (Set.range c.D) x) (Y : ChartAt (Set.range c.D) y)
+    (A : ChartAt (Set.range c.D) (x + y)) (B : ChartAt (Set.range c.D) (x - y)) :
+    let T := X.coordSpan * Y.coordSpan
+    let W := A.coordSpan * B.coordSpan
+    ∃ z : ℂ_[p], z ≠ 0 ∧ ∀ a ∈ T, a ≠ 0 →
+      Submodule.span π.F {z} * W * (ratios T a).toSubmodule =
+        T ^ 2 * (ratios T a).toSubmodule := by
+  sorry
+
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAlgClosed k] in
+private theorem ChartAt.fg_coordSpan {π : Projector G p} {V : Set (DegreeChart π)}
+    {x : π.A.Point ℂ_[p]} (X : ChartAt V x) : X.coordSpan.FG :=
+  Submodule.fg_span (((X.D.s.finite_toSet).image X.g).insert 1)
+
+omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAlgClosed k] in
+/-- Proposition 11.1 (`prop:kummer2`), `eq:qform6`, geometric square identity.
+Clear denominators in the affine square identities of a symmetric atlas
+to obtain equality after multiplication by a common power of the Segre span. -/
 theorem symmetric_chart_spans (π : Projector G p) :
     ∃ V : Set (DegreeChart π), (∀ x : π.A.Point ℂ_[p], Nonempty (ChartAt V x)) ∧
       ∀ (x y : π.A.Point ℂ_[p]) (X : ChartAt V x) (Y : ChartAt V y)
@@ -541,7 +724,19 @@ theorem symmetric_chart_spans (π : Projector G p) :
         ∃ (n : ℕ) (z : ℂ_[p]), z ≠ 0 ∧
           Submodule.span π.F {z} * (A.coordSpan * B.coordSpan) * (X.coordSpan * Y.coordSpan) ^ n =
             (X.coordSpan * Y.coordSpan) ^ (n + 2) := by
-  sorry
+  obtain ⟨c⟩ := symmetricAtlas_nonempty π
+  refine ⟨Set.range c.D, ?_, fun x y X Y A B => ?_⟩
+  · intro x
+    obtain ⟨i, hi⟩ := c.nz x
+    obtain ⟨g, hg⟩ := (c.patch x i).mpr hi
+    exact ⟨⟨c.D i, Set.mem_range_self i, g, hg⟩⟩
+  · obtain ⟨z, hz, he⟩ := c.affine_square x y X Y A B
+    have hT := X.fg_coordSpan.mul Y.fg_coordSpan
+    have hW := A.fg_coordSpan.mul B.fg_coordSpan
+    obtain ⟨n, hn⟩ := exists_mul_pow_eq_of_ratios
+      ((Submodule.fg_span_singleton z).mul hW) (hT.pow 2) hT he
+    refine ⟨n, z, hz, ?_⟩
+    rw [hn, ← pow_add, Nat.add_comm]
 
 omit [IsAlgClosed k] in
 /-- Proposition 11.1 (`prop:kummer2`), `eq:qform6`, local square identity.
