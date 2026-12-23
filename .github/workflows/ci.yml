@@ -77,12 +77,14 @@ jobs:
         run: echo "key=packages-$(scripts/cache-key.sh)" >> "$GITHUB_OUTPUT"
 
       # Cloning the ~60 dependencies takes minutes; restoring them does not.
+      # This finds the newest ones that a run on main saved for this key.
       - name: Restore dependencies
         id: packages
         uses: actions/cache/restore@v4
         with:
           path: .lake/packages
-          key: ${{ steps.deps.outputs.key }}
+          key: ${{ steps.deps.outputs.key }}-${{ github.run_id }}
+          restore-keys: ${{ steps.deps.outputs.key }}
 
       - name: Fetch dependencies and Mathlib oleans
         run: lake exe cache get
@@ -90,16 +92,18 @@ jobs:
       - name: Patch dependencies
         run: scripts/patch-oai-deps.sh
 
-      # The restored packages lack modules that were first imported later.
+      # The restored packages lack modules that were first imported later. Then
+      # they are out of date, and the run on main saves new ones below.
       - name: Fetch dependency oleans
         id: oleans
         env:
           GH_TOKEN: ${{ github.token }}
-          RESTORED: ${{ steps.packages.outputs.cache-hit }}
+          RESTORED: ${{ steps.packages.outputs.cache-matched-key }}
         run: |
           set -o pipefail
-          if [ "$RESTORED" != true ] || [ -n "$(scripts/extra-cache.py missing)" ]; then
+          if [ -z "$RESTORED" ] || [ -n "$(scripts/extra-cache.py missing)" ]; then
             scripts/cache-get.sh | tee /tmp/cache-get.log
+            echo "outdated=true" >> "$GITHUB_OUTPUT"
           fi
           if grep -q 'the dependency cache lacks' /tmp/cache-get.log 2>/dev/null
           then echo "incomplete=true" >> "$GITHUB_OUTPUT"; fi
@@ -168,7 +172,7 @@ jobs:
         id: shrink
         if: >-
           github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
-          steps.packages.outputs.cache-hit != 'true'
+          steps.oleans.outputs.outdated == 'true'
         run: |
           scripts/shrink-packages.sh .lake/packages
           lake env true
@@ -178,7 +182,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .lake/packages
-          key: ${{ steps.deps.outputs.key }}
+          key: ${{ steps.deps.outputs.key }}-${{ github.run_id }}
 
       - uses: actions/upload-artifact@v4
         if: always()

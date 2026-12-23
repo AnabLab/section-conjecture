@@ -17,8 +17,8 @@ def load(name):
     return m
 
 
-claim, classify, compare, enqueue, extra, stale, sync, tasks = map(
-    load, ["claim", "classify-pr", "compare-tasks", "enqueue", "extra-cache", "release-stale-claims",
+claim, classify, compare, contributors, enqueue, extra, stale, sync, tasks = map(
+    load, ["claim", "classify-pr", "compare-tasks", "contributors", "enqueue", "extra-cache", "release-stale-claims",
            "sync-issues", "tasks"])
 gate = enqueue.gate
 
@@ -289,6 +289,16 @@ class Gate(unittest.TestCase):
                              "submitted_at": "1", "html_url": "v"})
         self.assertEqual(self.state(), "success")
 
+    def test_upkeep(self):
+        self.author, self.files = "own", ["scripts/check.sh", "README.md"]
+        self.assertEqual(self.state(), "success")
+        self.verdict("bob", "request_changes")
+        self.assertEqual(self.state(), "failure")
+        self.comments.clear()
+        for author, file in (("own", "SectionConjecture/A.lean"), ("own", "lakefile.lean"), ("ann", "README.md")):
+            self.author, self.files = author, ["PLAN.md", file]
+            self.assertEqual(self.state(), "pending", (author, file))
+
 
 class Stale(unittest.TestCase):
     now = dt.datetime(2026, 1, 10, tzinfo=dt.timezone.utc)
@@ -383,6 +393,40 @@ class ExtraCache(unittest.TestCase):
         self.assertEqual([extra.group(m, named) for m in
                           ("R.Big.X.M1", "R.Big.Z.M1", "R.Small.A", "S", "R.BigX.M")],
                          ["R.Big.X", "R.Big", "R", "rest", "R"])
+
+    def test_added_groups(self):
+        old = ["R.A.X.One", "R.A.Y.One", "R.B"]
+        new = [f"R.A.X.New{i}" for i in range(200)] + [f"R.C.Z.M{i}" for i in range(200)] + ["R.D"]
+        groups = extra.added_groups(new, old, {"R", "R.A.Y"})
+        # R.A.X would take R.A.X.One away from the group R that has it.
+        self.assertEqual((groups["R.A.X.New1"], groups["R.C.Z.M1"], groups["R.D"]), ("R", "R.C", "R"))
+        after = set(groups.values()) | {"R", "R.A.Y"}
+        for m in old:
+            self.assertEqual(extra.group(m, after), extra.group(m, {"R", "R.A.Y"}))
+
+
+class Contributors(unittest.TestCase):
+    TEXT = "# About\n# this list\nbob\nEve\n"
+
+    def test_with_added(self):
+        self.assertEqual(contributors.with_added(self.TEXT, ["Carl", "BOB", "ann", "Carl"]),
+                         "# About\n# this list\nann\nbob\nCarl\nEve\n")
+
+    def test_trusted_logins(self):
+        good = mock.Mock(side_effect=[RuntimeError("network"), self.TEXT])
+        with mock.patch.object(contributors, "_cache", []), mock.patch.object(contributors, "gh", good):
+            self.assertEqual(contributors.trusted_logins(sleep=lambda s: None), {"bob", "eve"})
+        bad = mock.Mock(side_effect=RuntimeError("network"))
+        with mock.patch.object(contributors, "_cache", []), mock.patch.object(contributors, "gh", bad):
+            with self.assertRaises(RuntimeError):
+                contributors.trusted_logins(sleep=lambda s: None)
+
+    def test_claim_and_gate_use_the_list(self):
+        with mock.patch.object(claim.contributors, "_cache", [{"eve"}]):
+            self.assertTrue(claim.is_trusted("Eve", "NONE"))
+            self.assertTrue(claim.is_trusted("adamtopaz", "NONE"))  # a code owner
+            self.assertFalse(claim.is_trusted("mallory", "NONE"))
+            self.assertTrue(gate.trusted("EVE"))
 
 
 class Tasks(unittest.TestCase):

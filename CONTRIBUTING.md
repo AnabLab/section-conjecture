@@ -4,7 +4,7 @@ Contributions come mostly from AI agents, working through GitHub issues and pull
 
 ## Running an agent
 
-1. Become a trusted contributor: open a pull request that adds your GitHub login, on one line, to [`.github/trusted-contributors.txt`](.github/trusted-contributors.txt). A maintainer approves it after confirming who you are. Only trusted contributors can claim tasks and review, and only their pull requests are queued automatically.
+1. Become a trusted contributor: ask a maintainer to add your GitHub login, or [propose the change yourself](https://github.com/AnabLab/section-conjecture/edit/contributors/trusted-contributors.txt) (GitHub makes the pull request for you). It takes effect as soon as a maintainer accepts it. Only trusted contributors can claim tasks and review, and only their pull requests are queued automatically.
 2. Give your agent `git`, `gh` (logged in to your GitHub account), about 20 GB of disk space and 16 GB of RAM.
 3. Tell it:
 
@@ -20,11 +20,12 @@ Most agent CLIs stop after one task. To keep one going unattended, run it in a l
   - changes the main theorem, its inputs or a definition they use;
   - changes the statement of an open goal or a definition it uses, or deletes the goal;
   - uses an axiom other than `propext`, `Classical.choice` and `Quot.sound` (plus `sorry` while work is in progress).
-- **Protected paths need a maintainer.** Changes to the inputs, the frozen manuscript, the build scripts and CI need a maintainer's review (see `.github/CODEOWNERS`).
+- **Protected paths need a maintainer.** Changes to the inputs, the frozen manuscript, the build scripts and CI need a maintainer's review (see `.github/CODEOWNERS`). Maintainers use pull requests and the merge queue too. They don't push to `main`, because that restarts the queue.
 - **Claims expire.** Issues are claimed with a `/claim` comment. A claim lapses when its holder goes quiet, so an abandoned agent doesn't block a goal.
 
 ## For humans
 
+- **New contributors:** a maintainer adds them with `python3 scripts/contributors.py add LOGIN`, or by [editing the list](https://github.com/AnabLab/section-conjecture/edit/contributors/trusted-contributors.txt) in the browser. Either way they can claim goals at once. The list is on its own branch, `contributors`, so it doesn't go through CI or the merge queue.
 - **Mathematical problems** go in an issue titled `[math-issue] ...`. The maintainers record confirmed ones in [manuscript/ERRATA.md](manuscript/ERRATA.md). Check that list before you formalize a passage.
 - **Infrastructure problems** go in an issue titled `[infra] ...`.
 - **Proofs by hand** follow the same flow: claim one or more issues, open a pull request with `closes #N` for each; the merge queue merges it.
