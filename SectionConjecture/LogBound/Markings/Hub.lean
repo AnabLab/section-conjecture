@@ -39,7 +39,24 @@ theorem move [CommRing R] [Fintype X] [Fintype Z] [Fintype I] [∀ i, Fintype (Q
       ((g.permMatrix R ⊗ₖ Bᵀ) ⊗ₖ
         (g.permMatrix R ⊗ₖ Equiv.Perm.permMatrix R (Equiv.piCongrRight p)))) *ᵥ
         generator R Z π := by
-  sorry
+  funext ⟨⟨x, z⟩, ⟨y, w⟩, x', q⟩
+  simp only [mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type, generator,
+    PEquiv.toMatrix_apply, Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq,
+    one_apply, Prod.mk.injEq, transpose_apply]
+  simp only [ite_and, ite_mul, mul_ite, zero_mul, mul_zero, one_mul, mul_one, Finset.sum_ite_eq,
+    Finset.mem_univ, ite_true, Finset.sum_ite_irrel, Finset.sum_const_zero]
+  rw [Fintype.sum_eq_single y (fun b hb => by simp [Ne.symm hb]),
+    Fintype.sum_eq_single w (fun b hb => by simp [Ne.symm hb]),
+    Fintype.sum_eq_single q (fun b hb => by simp [Ne.symm hb]),
+    Fintype.sum_eq_single x (fun b hb => by simp [Ne.symm hb]),
+    Fintype.sum_eq_single z (fun b hb => by simp [Ne.symm hb]),
+    Fintype.sum_eq_single (Equiv.piCongrRight p q) (fun b hb => by simp [Ne.symm hb])]
+  simp only [ite_true]
+  by_cases hy : g y = x
+  · subst hy
+    simp [h]
+  · have hy' : g.symm x ≠ y := fun e => hy (by rw [← e]; simp)
+    simp [hy, hy']
 
 end
 
