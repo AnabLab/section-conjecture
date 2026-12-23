@@ -27,7 +27,6 @@ import SectionConjecture.PartI.RadicalDivisor
 import SectionConjecture.PartI.GenericAbel
 import SectionConjecture.PartI.AbelRigidity
 import SectionConjecture.PartI.IntrinsicDivisor
-import SectionConjecture.Standard.MordellWeil
 import SectionConjecture.NumberField.SplitCompletely
 
 /-!

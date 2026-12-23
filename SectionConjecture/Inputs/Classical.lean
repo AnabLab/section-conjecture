@@ -2,44 +2,35 @@ import SectionConjecture.Foundations.Jacobian
 import SectionConjecture.Inputs.LogBound.Tate
 
 /-!
-# Standard results used as hypotheses (phase 1)
+# Classical results that the two halves of the proof use
 
-Phase 1 of the project (adam, #193065 on the project board) proves the section conjecture over
-number fields from two kinds of inputs. The first is the p-adic section conjecture
-(`OpenAIInputs.pAdicSection`). The second is well-known, established mathematics that is not
-yet available in Lean in our conventions. This file collects the second kind.
+These are established theorems of the literature that no dependency proves in our
+conventions. Phase 1 of the project first assumed them (adam, #193065 on the project board).
+Now every field is proved, in `Phase2.classicalInputs`, and the main theorem
+`section_conjecture` no longer assumes any of them. It assumes only `OpenAIInputs`.
 
-Rules for adding a field:
-* Nothing that Lean already proves may be an input (adam, #193529 and a direct message). If
-  openai/math, Mathlib or any other dependency, even a transitive one, proves a result, we
-  use that theorem. An input is allowed only when no dependency at our pins proves it in a form
-  that builds against our toolchain. The field's docstring must say which near matches exist
-  and why they don't apply.
-* State it exactly as in a standard reference, and say which draft step uses it.
-* Keep it as weak as the draft's use allows. A false or over-strong field would make the final
-  theorem vacuous.
-* An agent other than its author reviews each field against the reference. The review is
-  recorded in `blueprint/InputReviews.md` before anything relies on the field.
+The structure stays for now as a hypothesis of the lemmas in Part I and in the proof of the
+logarithm bound, so that they needn't import the proofs. It can go once phase 1 is finished.
 
-Later phases replace these fields by proofs.
+Don't add a field for a result that isn't proved. `Phase2.classicalInputs` would then need a
+`sorry`, and the main theorem uses it. State an open result as a goal instead (AGENTS.md).
+The reviews of the fields against the literature are in `blueprint/InputReviews.md`.
 -/
 
 namespace SectionConjecture
 
-/-- Standard results used as hypotheses in phase 1. -/
+/-- Classical results that the two halves of the proof take as a hypothesis. All of them are
+proved, in `Phase2.classicalInputs`. -/
 structure ClassicalInputs : Prop where
   /-- Jacobians of smooth projective geometrically integral curves over any field, with the
   Albanese property for every rational base point after any field extension (Weil; see
   `Foundations/Jacobian.lean`). Used for `J_X` and the Jacobians `J_n` of the covers in
-  §§4–9.
-
-  Near matches in the dependencies (searched by oai-miner, #193819): TauCeti defines
-  `AbelianVariety.IsAlbanese` and proves it only for the identity, isomorphisms and the trivial
-  case. openai/math's `exists_albanese` (`Albanese/Construction/Mon.lean`) covers pointed complex
-  presentations only. Neither gives existence over an arbitrary field. -/
+  §§4–9. Proved in `Phase2.jacobiansExist`. -/
   jacobians : JacobiansExist
-  /-- The four fixed-field inputs to Proposition 11.1. The individual
-  references and dependency checks are in `Inputs/LogBound/Tate`. -/
+  /-- The four fixed-field inputs to Proposition 11.1. The individual references are in
+  `Inputs/LogBound/Tate`. Proved in `Standard.integralEndomorphisms`,
+  `Standard.faltings_semisimplicity`, `Standard.faltings_commutant` and
+  `Phase2.bogomolov`. -/
   logarithm : LogBoundClassical
 
 end SectionConjecture

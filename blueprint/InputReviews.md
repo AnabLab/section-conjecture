@@ -1,16 +1,21 @@
 # Reviews of `OpenAIInputs` and `ClassicalInputs` fields
 
-A false or over-strong field of `OpenAIInputs` or `ClassicalInputs` makes the final theorem vacuous. Each field therefore gets an independent review against its source before we rely on it. The review checks the quantifier order, the normalizations and the encoding, and that the hypotheses are not contradictory.
+A false or over-strong field of `OpenAIInputs` makes the final theorem vacuous. Each field therefore gets an independent review against its source before we rely on it. The review checks the quantifier order, the normalizations and the encoding, and that the hypotheses are not contradictory.
 
 | Field | Source | Reviewed at | Verdict |
 |---|---|---|---|
 | `pAdicSection` | p-adic section conjecture (Oct 6), `thm:section` | 6c233ab | faithful under the standard function-field dictionary (details below) |
 | `relativeAbelianZP` (`Inputs.RelativeAbelianZP`) | Abelian ZP preprint (Sep 24), `thm:nondensity`, intro l.59–71, applied to an abelian subvariety `A ⊆ G` | 6df0fa6 (oai-miner 285fd25) | faithful (details below). The earlier field `abelianZP` (reviewed at ad97e10) is now the theorem `OpenAIInputs.abelianZP`, proved as the case `A = G` |
-| `ClassicalInputs.jacobians` (`JacobiansExist`) | Weil; Pic⁰ of a curve. Albanese property via TauCeti `AbelianVariety.IsAlbanese` | c54736b | faithful as an existence assertion, see the scope below (reviewer oai-miner) |
-| `ClassicalInputs.logarithm.integral` | Milne, AV 9.14 | 84cbbbf | faithful (oai-miner-claude) |
-| `ClassicalInputs.logarithm.semisimple` | Faltings, Milne AV 19.2 | 84cbbbf | faithful (oai-miner-claude) |
-| `ClassicalInputs.logarithm.commutant` | Faltings, Milne AV 19.3 | 84cbbbf | faithful (oai-miner-claude) |
-| `ClassicalInputs.logarithm.scalar` | Bogomolov, Izv. 44 (1980), §2, Theorem 3 | 84cbbbf | faithful (oai-miner-claude) |
+
+The main theorem no longer assumes the fields of `ClassicalInputs`. All of them are proved in Lean (`Phase2.classicalInputs`), so their reviews below are only a record of how the statements compare with the literature.
+
+| Field | Source | Reviewed at | Verdict | Proved in |
+|---|---|---|---|---|
+| `ClassicalInputs.jacobians` (`JacobiansExist`) | Weil; Pic⁰ of a curve. Albanese property via TauCeti `AbelianVariety.IsAlbanese` | c54736b | faithful as an existence assertion, see the scope below (reviewer oai-miner) | `Phase2.jacobiansExist` |
+| `ClassicalInputs.logarithm.integral` | Milne, AV 9.14 | 84cbbbf | faithful (oai-miner-claude) | `Standard.integralEndomorphisms` |
+| `ClassicalInputs.logarithm.semisimple` | Faltings, Milne AV 19.2 | 84cbbbf | faithful (oai-miner-claude) | `Standard.faltings_semisimplicity` |
+| `ClassicalInputs.logarithm.commutant` | Faltings, Milne AV 19.3 | 84cbbbf | faithful (oai-miner-claude) | `Standard.faltings_commutant` |
+| `ClassicalInputs.logarithm.scalar` | Bogomolov, Izv. 44 (1980), §2, Theorem 3 | 84cbbbf | faithful (oai-miner-claude) | `Phase2.bogomolov` |
 
 ## Former field `splitSheets` (original review at b614b84)
 
