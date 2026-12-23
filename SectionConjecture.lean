@@ -187,6 +187,7 @@ import SectionConjecture.LogBound.Flags.Phases
 import SectionConjecture.LogBound.Flags.Presentation
 import SectionConjecture.LogBound.Flags.Receiver
 import SectionConjecture.LogBound.Flags.Registers
+import SectionConjecture.LogBound.Flags.Retention
 import SectionConjecture.LogBound.Flags.Schedule
 import SectionConjecture.LogBound.Flags.Selection
 import SectionConjecture.LogBound.Flags.Size
