@@ -25,6 +25,18 @@ by `c`. The second component is x minus the lift with least residues. -/
 def split (π : X →+ Q) (c : Q ≃+ (∀ i, ZMod (n i))) (u : I → X) (x : X) : Q × X :=
   (π x, x - ∑ i, (c (π x) i).val • u i)
 
+/-- Every element of the cyclic product is the combination of the generators with its least
+residues as coefficients. -/
+private lemma eq_sum_val_smul_single (q : ∀ i, ZMod (n i)) :
+    q = ∑ i, (q i).val • (Pi.single i 1 : ∀ i, ZMod (n i)) := by
+  funext j
+  change q j = Pi.evalAddMonoidHom (fun i => ZMod (n i)) j (∑ i, _)
+  rw [map_sum, Finset.sum_eq_single j]
+  · simp
+  · intro i _ hij
+    simp [Ne.symm hij]
+  · simp
+
 /-- **Open.** Lemma 20.1(2) (`lem:camaps`), addendum Proposition 33(b)
 (`prop:cyclic`). An isomorphism of extensions carrying each chosen
 generator and lift to the corresponding one intertwines the two splittings.
@@ -37,7 +49,15 @@ theorem natural (π : X →+ Q) (π' : Y →+ Q') (c : Q ≃+ (∀ i, ZMod (n i)
     (φ : X ≃+ Y) (ψ : Q ≃+ Q') (comm : ∀ x, π' (φ x) = ψ (π x))
     (carry : ∀ i, φ (u i) = u' i) (x : X) :
     split π' c' u' (φ x) = Prod.map ψ φ (split π c u x) := by
-  sorry
+  have key : ∀ q, c' (ψ q) = c q := by
+    have hg : ∀ i, c' (ψ (c.symm (Pi.single i 1))) = Pi.single i 1 := by
+      intro i
+      rw [← hu, ← comm, carry, hu', AddEquiv.apply_symm_apply]
+    intro q
+    conv_lhs => rw [← c.symm_apply_apply q, eq_sum_val_smul_single (c q)]
+    simp only [map_sum, map_nsmul, hg]
+    exact (eq_sum_val_smul_single (c q)).symm
+  simp only [split, Prod.map, comm, key, map_sub, map_sum, map_nsmul, carry]
 
 end
 
