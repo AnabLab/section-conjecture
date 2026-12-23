@@ -200,10 +200,13 @@ import SectionConjecture.LogBound.Height.PoleDegree
 import SectionConjecture.LogBound.Hubs.Approximation
 import SectionConjecture.LogBound.Hubs.Cover
 import SectionConjecture.LogBound.Hubs.Exponential
+import SectionConjecture.LogBound.Hubs.Identity
 import SectionConjecture.LogBound.Hubs.Operator
 import SectionConjecture.LogBound.Hubs.Powers
 import SectionConjecture.LogBound.Hubs.Range
+import SectionConjecture.LogBound.Hubs.Rows
 import SectionConjecture.LogBound.Hubs.Separation
+import SectionConjecture.LogBound.Hubs.Simultaneous
 import SectionConjecture.LogBound.JetHeight.Cleared
 import SectionConjecture.LogBound.JetHeight.Coefficients
 import SectionConjecture.LogBound.JetHeight.Comparison
