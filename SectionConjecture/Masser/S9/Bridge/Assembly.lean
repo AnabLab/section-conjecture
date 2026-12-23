@@ -131,17 +131,17 @@ theorem hom_pt_pair (x y : CPt A) :
 
 /-! ## The addition law -/
 
-instance : CompactSpace (pullback A.sch.hom A.sch.hom : Scheme.{0}) :=
+scoped instance : CompactSpace (pullback A.sch.hom A.sch.hom : Scheme.{0}) :=
   (quasiCompact_iff_compactSpace (pullback.fst A.sch.hom A.sch.hom ≫ A.sch.hom)).mp
     inferInstance
 
-instance : QuasiSeparatedSpace (pullback A.sch.hom A.sch.hom : Scheme.{0}) :=
+scoped instance : QuasiSeparatedSpace (pullback A.sch.hom A.sch.hom : Scheme.{0}) :=
   quasiSeparatedSpace_of_quasiSeparated (pullback.fst A.sch.hom A.sch.hom ≫ A.sch.hom)
 
-instance : CompactSpace A.sch.left :=
+scoped instance : CompactSpace A.sch.left :=
   (quasiCompact_iff_compactSpace A.sch.hom).mp inferInstance
 
-instance : QuasiSeparatedSpace A.sch.left :=
+scoped instance : QuasiSeparatedSpace A.sch.left :=
   quasiSeparatedSpace_of_quasiSeparated A.sch.hom
 
 set_option backward.isDefEq.respectTransparency.types false in

@@ -69,7 +69,7 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 section API
 
-instance (ν : ℕ) : Module.Finite ℂ (homogeneousSubmodule σ ℂ ν) :=
+scoped instance (ν : ℕ) : Module.Finite ℂ (homogeneousSubmodule σ ℂ ν) :=
   Module.Finite.iff_fg.mpr (homogeneousSubmodule_fg _ _ ν)
 
 lemma mem_vanishing {S : Set (PS σ)} {ν : ℕ} {p : homogeneousSubmodule σ ℂ ν} :

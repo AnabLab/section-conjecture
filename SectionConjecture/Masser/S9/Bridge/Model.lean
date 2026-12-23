@@ -63,9 +63,9 @@ local notation "F̄" => algebraicClosure F ℂ_[p]
 
 variable (A : AbVar F)
 
-instance isSFT_sch : IsSFT A.sch.hom where
+scoped instance isSFT_sch : IsSFT A.sch.hom where
 
-instance isCommMonObj_sch : IsCommMonObj A.sch := inferInstance
+scoped instance isCommMonObj_sch : IsCommMonObj A.sch := inferInstance
 
 /-- The abelian variety as a separated scheme of finite type over `F`. -/
 noncomputable abbrev sft : SchFT F := ⟨A.sch.left, A.sch.hom⟩
@@ -79,7 +79,7 @@ theorem model_abVar : (model A).AbVar :=
 
 variable [FiniteDimensional ℚ F]
 
-instance isAlgebraic_qbar : Algebra.IsAlgebraic ℚ F̄ := Algebra.IsAlgebraic.trans ℚ F F̄
+scoped instance isAlgebraic_qbar : Algebra.IsAlgebraic ℚ F̄ := Algebra.IsAlgebraic.trans ℚ F F̄
 
 variable (F) in
 /-- A field embedding `F̄ → ℂ`. -/

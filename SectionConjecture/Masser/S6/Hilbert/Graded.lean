@@ -133,10 +133,10 @@ lemma finrank_Aν (ν : ℕ) : Module.finrank k (Aν P ν) = hf P ν := by
     ext p
     simp [mem_homogPart, Ideal.Quotient.eq_zero_iff_mem]
 
-instance [Finite σ] (ν : ℕ) : Module.Finite k (homogeneousSubmodule σ k ν) :=
+scoped instance [Finite σ] (ν : ℕ) : Module.Finite k (homogeneousSubmodule σ k ν) :=
   Module.Finite.iff_fg.mpr (homogeneousSubmodule_fg _ _ ν)
 
-instance [Finite σ] (ν : ℕ) : FiniteDimensional k (Aν P ν) := by
+scoped instance [Finite σ] (ν : ℕ) : FiniteDimensional k (Aν P ν) := by
   rw [Aν]
   infer_instance
 

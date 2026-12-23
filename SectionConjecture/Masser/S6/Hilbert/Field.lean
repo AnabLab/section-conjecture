@@ -97,14 +97,14 @@ lemma eq_top_of_subspaceIn (V : Submodule k A) (hV : Algebra.adjoin k (V : Set A
 
 variable [Algebra.IsIntegral 𝔅 A] [Module.Finite 𝔅 A]
 
-instance : FiniteDimensional 𝕂 𝕃 := inferInstance
+scoped instance : FiniteDimensional 𝕂 𝕃 := inferInstance
 
 variable [CharZero k]
 
-instance charZero_fractionRing : CharZero 𝕂 :=
+scoped instance charZero_fractionRing : CharZero 𝕂 :=
   charZero_of_injective_algebraMap (algebraMap k 𝕂).injective
 
-instance : Algebra.IsSeparable 𝕂 𝕃 := inferInstance
+scoped instance : Algebra.IsSeparable 𝕂 𝕃 := inferInstance
 
 /-- A primitive element of `𝕃/𝕂` in a generating subspace. -/
 theorem exists_primitive (V : Submodule k A) (hV : Algebra.adjoin k (V : Set A) = ⊤) :
