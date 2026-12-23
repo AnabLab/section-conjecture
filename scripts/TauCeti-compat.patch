@@ -1,17 +1,21 @@
-Make six TauCeti files compile with our Mathlib version.
+Make eight TauCeti files compile with our Mathlib version.
 
-TauCeti at our pin expects a slightly different Mathlib. Only names differ:
+TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 
 - `v.valueGroup` is `valueGroup (.ofClass v)` in our Mathlib,
 - `IsConcreteLE.le_iff` is `SetLike.le_def`,
+- `IsConcreteLE.not_le_iff_exists` is `SetLike.not_le_iff_exists`,
 - `AlgEquiv.coe_toRingEquiv` is `AlgEquiv.coe_ringEquiv`,
-- `IsLocalization.AtPrime.equivQuotMaximalIdeal` is a ring isomorphism already.
+- `IsLocalization.AtPrime.equivQuotMaximalIdeal` is a ring isomorphism already,
+- the ramification index in `HeightOneSpectrum.valuation_liesOver` is `Ideal.ramificationIdx'`.
 
-The places and divisors of function fields and Riemann-Roch need these files (#259).
+The places and divisors of function fields and Riemann-Roch need six of the files (#259).
+`Different.Radical` needs the other two, `AffineModel/Extension` and
+`Different/Complementary` (#486, by Riccardo Brasca).
 
 scripts/cache-get.sh applies this patch. None of the files compiled before, so no
-older cached file depends on their text. If you change the patch, also change the
-key in scripts/cache-key.sh.
+older cached file depends on their text, and the key in scripts/cache-key.sh can stay.
+If you change a file that the cache already holds in compiled form, change the key too.
 
 --- a/TauCeti/AlgebraicGeometry/Scheme/Place/Injective.lean
 +++ b/TauCeti/AlgebraicGeometry/Scheme/Place/Injective.lean
@@ -24,6 +28,27 @@ key in scripts/cache-key.sh.
          AlgEquiv.apply_symm_apply]
        exact RingEquiv.coe_subringCongr_apply _ _
      have hg (z : X) :
+--- a/TauCeti/FieldTheory/FunctionField/AffineModel/Extension.lean
++++ b/TauCeti/FieldTheory/FunctionField/AffineModel/Extension.lean
+@@ -163,7 +163,8 @@
+   have key := HeightOneSpectrum.valuation_liesOver F' 𝔭 (P'.center hS) x
+   rw [(P'.restrict k F).valuation_center hR, P'.valuation_center hS,
+     (P'.restrict k F).valuation_eq_exp_neg_ord hx, ← WithZero.exp_nsmul, nsmul_eq_mul] at key
+-  rw [P'.ord_eq_iff_valuation_eq_exp_neg hx', ← key]
++  rw [P'.ord_eq_iff_valuation_eq_exp_neg hx', ← key,
++    Ideal.ramificationIdx'_eq_ramificationIdx _ _ 𝔭.ne_bot]
+   ring_nf
+ 
+ section ResidueDegree
+@@ -184,7 +185,7 @@
+     (P'.quotientAlgEquivResidueField hS).toRingEquiv ?_).symm
+   refine Ideal.Quotient.ringHom_ext (RingHom.ext fun r ↦ ?_)
+   simp only [RingHom.coe_comp, Function.comp_apply, RingEquiv.toRingHom_eq_coe,
+-    RingHom.coe_coe, AlgEquiv.coe_toRingEquiv, Ideal.Quotient.algebraMap_mk_of_liesOver,
++    RingHom.coe_coe, AlgEquiv.coe_ringEquiv, Ideal.Quotient.algebraMap_mk_of_liesOver,
+     quotientAlgEquivResidueField_mk, residueHom_apply,
+     IsLocalRing.ResidueField.algebraMap_residue]
+   refine congrArg _ (Subtype.ext ?_)
 --- a/TauCeti/FieldTheory/FunctionField/ConstantField.lean
 +++ b/TauCeti/FieldTheory/FunctionField/ConstantField.lean
 @@ -126,7 +126,7 @@
@@ -35,6 +60,17 @@ key in scripts/cache-key.sh.
    simp [mem_algebraicClosure_iff, IntermediateField.mem_bot]
  
  /-- The exactness hypothesis on the field of constants, read off its degree. -/
+--- a/TauCeti/FieldTheory/FunctionField/Different/Complementary.lean
++++ b/TauCeti/FieldTheory/FunctionField/Different/Complementary.lean
+@@ -112,7 +112,7 @@
+   have hnot : ¬ (centerIntegralClosure k F P').asIdeal ^ (differentExponent k F P' + 1) ∣
+       differentIdeal (P'.restrict k F).integers (integralClosure (P'.restrict k F).integers F') :=
+     fun h ↦ by simpa using (pow_dvd_differentIdeal_iff_le_differentExponent k F P').mp h
+-  obtain ⟨y, hy, hyP⟩ := IsConcreteLE.not_le_iff_exists.mp (mt Ideal.dvd_iff_le.mpr hnot)
++  obtain ⟨y, hy, hyP⟩ := SetLike.not_le_iff_exists.mp (mt Ideal.dvd_iff_le.mpr hnot)
+   have hy0 : y ≠ 0 := by
+     rintro rfl
+     exact hyP (zero_mem _)
 --- a/TauCeti/FieldTheory/FunctionField/Place/Adic.lean
 +++ b/TauCeti/FieldTheory/FunctionField/Place/Adic.lean
 @@ -212,8 +212,8 @@
