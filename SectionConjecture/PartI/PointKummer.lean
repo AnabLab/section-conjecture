@@ -16,7 +16,7 @@ by constant translations on the division fibre, so their closed commutator subgr
 trivially. Agreement modulo this subgroup gives divisibility of the Abel difference at
 every positive level. The local divisibility criterion of Lemma 8.1 (`lem:avoid`) then
 gives principality. For equal sections over number fields, finite generation of `Pic⁰(F/K)`
-(`Divisor.fg_pic0`) gives the same conclusion in `pointSection_injective`.
+(`Divisor.fg_pic0_of_isRational`) gives the same conclusion in `pointSection_injective`.
 -/
 
 namespace SectionConjecture
