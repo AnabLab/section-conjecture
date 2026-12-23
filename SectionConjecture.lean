@@ -115,6 +115,15 @@ import SectionConjecture.LogBound.Flags.System
 import SectionConjecture.LogBound.Flags.Uniformity
 import SectionConjecture.LogBound.Flags.Windows
 import SectionConjecture.LogBound.Height.PoleDegree
+import SectionConjecture.LogBound.JetHeight.Cleared
+import SectionConjecture.LogBound.JetHeight.Coefficients
+import SectionConjecture.LogBound.JetHeight.Comparison
+import SectionConjecture.LogBound.JetHeight.Coordinates
+import SectionConjecture.LogBound.JetHeight.Family
+import SectionConjecture.LogBound.JetHeight.Integral
+import SectionConjecture.LogBound.JetHeight.Minors
+import SectionConjecture.LogBound.JetHeight.Pivot
+import SectionConjecture.LogBound.JetHeight.Shift
 import SectionConjecture.LogBound.Kummer.Average
 import SectionConjecture.LogBound.Kummer.Denominators
 import SectionConjecture.LogBound.Kummer.Restriction
