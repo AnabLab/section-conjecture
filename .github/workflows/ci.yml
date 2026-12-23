@@ -102,6 +102,12 @@ jobs:
         run: |
           set -o pipefail
           if [ -z "$RESTORED" ] || [ -n "$(scripts/extra-cache.py missing)" ]; then
+            # The restored packages contain an earlier dependency cache. Say so, and
+            # the script fetches only what is new. On main it compares with the
+            # whole cache, to complete it.
+            if [ -n "$RESTORED" ] && [ "$GITHUB_REF" != refs/heads/main ]; then
+              echo "$(scripts/cache-key.sh) restored" > .lake/deps-cache-key
+            fi
             scripts/cache-get.sh | tee /tmp/cache-get.log
             echo "outdated=true" >> "$GITHUB_OUTPUT"
           fi

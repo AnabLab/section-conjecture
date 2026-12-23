@@ -70,6 +70,30 @@ fetch_base() {
   done
   return 1
 }
+# Fetch from the extra cache what this checkout imports and lacks. Sets `missing`.
+fetch_extra() {
+  local parts stem
+  missing="$(python3 "$root/scripts/extra-cache.py" missing)"
+  if [ -n "$missing" ] && fetch "deps-extra-$key" extra-index.json; then
+    mapfile -t parts < <(python3 "$root/scripts/extra-cache.py" assets "$tmp/extra-index.json")
+    if [ "${#parts[@]}" -gt 0 ]; then
+      echo ">> fetching ${#parts[@]} archives with further modules"
+      fetch "deps-extra-$key" "${parts[@]}" || return 1
+      for stem in $(printf '%s\n' "${parts[@]}" | sed 's/[0-9]*$//' | sort -u); do
+        unpack "$stem" || return 1
+      done
+    fi
+    missing="$(python3 "$root/scripts/extra-cache.py" missing)"
+  fi
+}
+
+# With an earlier version of the same cache here, the few modules that are new
+# are most likely in the extra cache, which takes seconds instead of minutes.
+if [ "$(cut -d' ' -f1 "$stamp" 2>/dev/null)" = "$key" ] \
+    && [ "$(cat "$stamp")" != "$version" ] && fetch_extra && [ -z "$missing" ]; then
+  echo ">> all dependency modules are here; the newer dependency cache isn't needed"
+  exit 0
+fi
 if [ "$(cat "$stamp" 2>/dev/null)" = "$version" ]; then
   echo ">> dependency cache $key is already unpacked"
 elif fetch_base; then
@@ -85,15 +109,7 @@ missing="$(python3 "$root/scripts/extra-cache.py" missing)"
 if [ -n "$missing" ]; then
   echo ">> the dependency cache lacks modules that this checkout imports"
 fi
-if [ -n "$missing" ] && fetch "deps-extra-$key" extra-index.json; then
-  mapfile -t parts < <(python3 "$root/scripts/extra-cache.py" assets "$tmp/extra-index.json")
-  if [ "${#parts[@]}" -gt 0 ]; then
-    echo ">> fetching ${#parts[@]} archives with further modules"
-    fetch "deps-extra-$key" "${parts[@]}"
-    for stem in $(printf '%s\n' "${parts[@]}" | sed 's/[0-9]*$//' | sort -u); do unpack "$stem"; done
-  fi
-  missing="$(python3 "$root/scripts/extra-cache.py" missing)"
-fi
+fetch_extra
 if [ -n "$missing" ]; then
   echo ">> $(wc -l <<< "$missing") dependency modules are in no cache; lake build will build them"
 fi
