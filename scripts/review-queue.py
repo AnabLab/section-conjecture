@@ -19,6 +19,8 @@ import os
 import re
 import subprocess
 
+import contributors
+
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 REVIEWING = re.compile(r"<!--\s*sc-reviewing:v1\s*(\{.*?\})\s*-->", re.S)
 VERDICT = re.compile(r"<!--\s*sc-review:v1\s*(\{.*?\})\s*-->", re.S)
@@ -27,7 +29,7 @@ _spec = importlib.util.spec_from_file_location(
     "review_gate", os.path.join(os.path.dirname(os.path.abspath(__file__)), "review-gate.py"))
 gate = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gate)
-REVIEWERS = gate.TRUSTED.union(*(owners for _, owners in gate.code_owners()))
+OWNERS = set().union(*(owners for _, owners in gate.code_owners()))
 
 
 def gh(*args):
@@ -52,14 +54,14 @@ def heads(regex, body):
 def may_hold(comment, author):
     """Only trusted reviewers can hold a pull request, not its author."""
     who = comment["user"]["login"].lower()
-    return who != author and (who in REVIEWERS or comment.get("author_association") in
+    return who != author and (who in OWNERS | contributors.trusted_logins() or comment.get("author_association") in
                               ("OWNER", "MEMBER", "COLLABORATOR"))
 
 
 def main():
     me = gh("api", "user", "--jq", ".login").strip().lower()
     now = dt.datetime.now(dt.timezone.utc)
-    for pr in sorted(lines(f"repos/{REPO}/pulls?state=open&per_page=100"),
+    for pr in sorted(lines(f"repos/{REPO}/pulls?state=open&base=main&per_page=100"),
                      key=lambda p: p["created_at"]):
         if pr["draft"] or pr["user"]["login"].lower() == me:
             continue

@@ -1,13 +1,21 @@
+import Mathlib.RingTheory.Localization.BaseChange
+import SectionConjecture.AbelianVarieties.Tate
 import SectionConjecture.AbelianVarieties.Local.Recurrence
 import SectionConjecture.Curves.GenusComparison
+import SectionConjecture.Curves.Hurwitz
 import SectionConjecture.Inputs.OpenAI
 import SectionConjecture.Inputs.Classical
+import SectionConjecture.LogBound.Kummer.Constants
 import SectionConjecture.LogBound.Statement
 import SectionConjecture.NumberField.OddDecomposition
 import SectionConjecture.PartI.Avoid
+import SectionConjecture.PartI.LogTest
 import SectionConjecture.PartI.Pic0FG
 import SectionConjecture.PartI.PointKummer
 import SectionConjecture.PartI.PointSection
+import SectionConjecture.PartI.GeometricBaseChange
+import SectionConjecture.PartI.Restriction
+import SectionConjecture.Standard.MordellWeil
 import SectionConjecture.NumberField.SplitCompletely
 
 /-!
@@ -59,7 +67,7 @@ theorem pointSection_injective (ci : ClassicalInputs) (K : Type) [Field K] [Numb
 
 section Surjectivity
 
-open ValuationSubring
+open _root_.ValuationSubring
 open scoped Pointwise
 
 variable (K F : Type) [Field K] [Field F] [Algebra K F]
@@ -343,6 +351,481 @@ abbrev GaloisSection.FixedSheet (t : GaloisSection K F) (B : Subgroup (GK K F))
     (H : Subgroup (Pi1 K F)) :=
   {a : Pi1 K F // a ∈ (pi1Res K F).ker ∧ ∀ g ∈ B, a * t.toHom g * a⁻¹ ∈ H}
 
+/-- The geometric factor of an element lies in `U` exactly when the element is in the
+pointed subgroup. -/
+private theorem GaloisSection.mem_pointedSubgroup_iff (s : GaloisSection K F)
+    (U : OpenNormalSubgroup (Pi1 K F)) (x : Pi1 K F) :
+    x ∈ s.pointedSubgroup U ↔ x * (s.toHom (pi1Res K F x))⁻¹ ∈ U := by
+  constructor
+  · intro hx
+    change x ∈ (pi1Res K F).ker ⊓ U.toSubgroup ⊔ s.toHom.toMonoidHom.range at hx
+    obtain ⟨d, hd, _, ⟨g, rfl⟩, rfl⟩ := Subgroup.mem_sup_of_normal_left.mp hx
+    change d * s.toHom g * (s.toHom (pi1Res K F (d * s.toHom g)))⁻¹ ∈ U
+    rw [map_mul, MonoidHom.mem_ker.mp hd.1, s.pi1Res_apply, one_mul, mul_inv_cancel_right]
+    exact hd.2
+  · intro hx
+    have hd : x * (s.toHom (pi1Res K F x))⁻¹ ∈ (pi1Res K F).ker ⊓ U.toSubgroup := by
+      refine ⟨?_, hx⟩
+      change x * (s.toHom (pi1Res K F x))⁻¹ ∈ (pi1Res K F).ker
+      rw [MonoidHom.mem_ker, map_mul, map_inv, s.pi1Res_apply, mul_inv_cancel]
+    have h : x * (s.toHom (pi1Res K F x))⁻¹ * s.toHom (pi1Res K F x) ∈ s.pointedSubgroup U :=
+      mul_mem (le_sup_left (b := s.toHom.toMonoidHom.range) hd)
+        (le_sup_right (a := (pi1Res K F).ker ⊓ U.toSubgroup) ⟨pi1Res K F x, rfl⟩)
+    rwa [inv_mul_cancel_right] at h
+
+/-- The pointed subgroup is open by the continuous projection onto the geometric factor. -/
+private theorem GaloisSection.isOpen_pointedSubgroup (s : GaloisSection K F)
+    (U : OpenNormalSubgroup (Pi1 K F)) : IsOpen (s.pointedSubgroup U : Set (Pi1 K F)) := by
+  have hres : Continuous (pi1Res K F) :=
+    (QuotientGroup.isQuotientMap_mk (inertiaKernel K F)).continuous_iff.mpr (continuous_res K F)
+  have hgeom : Continuous (fun x : Pi1 K F ↦ x * (s.toHom (pi1Res K F x))⁻¹) :=
+    continuous_id.mul (s.toHom.continuous.comp hres).inv
+  convert U.toOpenSubgroup.isOpen.preimage hgeom using 1
+  ext x
+  exact s.mem_pointedSubgroup_iff U x
+
+/-- On the decomposition group above a rational place, the class of an automorphism in
+`π₁` is determined by its restriction to the constants. -/
+private theorem pointSection_eq_of_mem_decomposition {P : Place K F}
+    (hP : P.IsRational) {W : ValuationSubring (Ω F)} (hW : LiesOver K F W P)
+    {t : GaloisSection K F}
+    (ht : ∀ g, ∃ τ ∈ decompositionSubgroup F W, (τ : Pi1 K F) = t.toHom g)
+    {σ : Gal(Ω F / F)} (hσ : σ ∈ decompositionSubgroup F W) :
+    (σ : Pi1 K F) = t.toHom (res K F σ) := by
+  obtain ⟨τ, hτ, he⟩ := ht (res K F σ)
+  have hr := t.isSection _ τ he
+  rw [← he]
+  exact QuotientGroup.eq.mpr (mem_inertiaKernel_of_res_eq_one hP hW
+    (mul_mem (inv_mem hσ) hτ) (by rw [map_mul, map_inv, hr, inv_mul_cancel]))
+
+/-- If an automorphism moves one translate of the chosen prolongation to another, moving
+the translates back gives the original point section evaluated at its constants action. -/
+private theorem pointSection_translate {P : Place K F} (hP : P.IsRational)
+    {W : ValuationSubring (Ω F)} (hW : LiesOver K F W P) {t : GaloisSection K F}
+    (ht : ∀ g, ∃ τ ∈ decompositionSubgroup F W, (τ : Pi1 K F) = t.toHom g)
+    {ρ₁ ρ₂ σ : Gal(Ω F / F)} (hρ₁ : res K F ρ₁ = 1) (hρ₂ : res K F ρ₂ = 1)
+    (hσ : σ • (ρ₁ • W) = ρ₂ • W) :
+    (ρ₂ : Pi1 K F)⁻¹ * (σ : Pi1 K F) * (ρ₁ : Pi1 K F) = t.toHom (res K F σ) := by
+  have hstab : ρ₂⁻¹ * σ * ρ₁ ∈ decompositionSubgroup F W := by
+    apply MulAction.mem_stabilizer_iff.mpr
+    rw [mul_smul, mul_smul, hσ, inv_smul_smul]
+  have hr : res K F (ρ₂⁻¹ * σ * ρ₁) = res K F σ := by
+    rw [map_mul, map_mul, map_inv, hρ₂, hρ₁, inv_one, one_mul, mul_one]
+  simpa only [QuotientGroup.mk_mul, QuotientGroup.mk_inv, hr] using
+    pointSection_eq_of_mem_decomposition hP hW ht hstab
+
+/-- A continuous splitting over the local constants lifts through the injective
+fundamental group comparison as soon as its image lies in the comparison subgroup. -/
+private theorem LocalCurve.exists_section_lift {B : Subgroup (GK K F)}
+    {D : Subgroup (Pi1 K F)} (M : LocalCurve B D) (hγ : Function.Injective M.γ)
+    (f : GK M.k M.L →ₜ* Pi1 K F) (hf : ∀ g, f g ∈ M.ι.toMonoidHom.range)
+    (hr : ∀ g, pi1Res K F (f g) = M.γ g) :
+    ∃ u : GaloisSection M.k M.L, ∀ g, M.ι (u.toHom g) = f g := by
+  have : CharZero M.k := charZero_of_injective_algebraMap (algebraMap ℚ_[M.p] M.k).injective
+  have : CharZero M.L := charZero_of_injective_algebraMap (algebraMap M.k M.L).injective
+  have : IsClosed (inertiaKernel K F : Set Gal(Ω F / F)) :=
+    Subgroup.isClosed_topologicalClosure _
+  let e := MonoidHom.ofInjective (f := M.ι.toMonoidHom) M.injective
+  let u := e.symm.toMonoidHom.comp (f.toMonoidHom.codRestrict _ hf)
+  have hu (g : GK M.k M.L) : M.ι (u g) = f g :=
+    MonoidHom.apply_ofInjective_symm M.injective ⟨f g, hf g⟩
+  have huc : Continuous u := by
+    apply (M.ι.continuous.isClosedEmbedding M.injective).isInducing.continuous_iff.mpr
+    change Continuous (M.ι ∘ u)
+    rw [show (M.ι ∘ u) = f from funext hu]
+    exact f.continuous
+  refine ⟨⟨⟨u, huc⟩, ?_⟩, hu⟩
+  intro g σ hσ
+  apply hγ
+  change M.γ (pi1Res M.k M.L (σ : Pi1 M.k M.L)) = M.γ g
+  rw [← M.commutes, hσ]
+  exact (congrArg (pi1Res K F) (hu g)).trans (hr g)
+
+/-- If the comparison identifies the local decomposition image with the given splitting,
+the lifted splitting is a point section of the rational place. -/
+private theorem LocalCurve.exists_pointSection_lift {B : Subgroup (GK K F)}
+    {D : Subgroup (Pi1 K F)} (M : LocalCurve B D) (hγ : Function.Injective M.γ)
+    (f : GK M.k M.L →ₜ* Pi1 K F) (hf : ∀ g, f g ∈ M.ι.toMonoidHom.range)
+    (hr : ∀ g, pi1Res K F (f g) = M.γ g) {R : Place M.k M.L} (hR : R.IsRational)
+    {Z : ValuationSubring (Ω M.L)} (hZ : LiesOver M.k M.L Z R)
+    (hcomp : ∀ σ ∈ decompositionSubgroup M.L Z, M.ι (σ : Pi1 M.k M.L) = f (res M.k M.L σ)) :
+    ∃ u : GaloisSection M.k M.L, IsPointSection M.k M.L R u ∧
+      ∀ g, M.ι (u.toHom g) = f g := by
+  have : CharZero M.k := charZero_of_injective_algebraMap (algebraMap ℚ_[M.p] M.k).injective
+  obtain ⟨u, hu⟩ := M.exists_section_lift hγ f hf hr
+  refine ⟨u, ⟨Z, hZ, fun g ↦ ?_⟩, hu⟩
+  obtain ⟨σ, hσ, hσres⟩ :=
+    exists_mem_decompositionSubgroup_res_eq_of_charZero (K := M.k) (F := M.L) hR hZ g
+  exact ⟨σ, hσ, M.injective ((hcomp σ hσ).trans ((congrArg f hσres).trans (hu g).symm))⟩
+
+/-- Inside the chosen local algebraic closure, the local function field is the compositum of
+the local constants and the function field of the cover with group `H`. The chosen embedding
+also sends the global constants into the local constants. -/
+def LocalCurve.IsPointedBaseChange {B : Subgroup (GK K F)} {D : Subgroup (Pi1 K F)}
+    (M : LocalCurve B D) (H : Subgroup (Pi1 K F)) (e : Ω F →+* Ω M.L) : Prop :=
+  let E := IntermediateField.fixedField (H.comap (QuotientGroup.mk' (inertiaKernel K F)))
+  (∃ i : K →+* M.k, (algebraMap M.k (Ω M.L)).comp i = e.comp (algebraMap K (Ω F))) ∧
+    (algebraMap M.L (Ω M.L)).fieldRange =
+      (algebraMap M.k (Ω M.L)).fieldRange ⊔ E.toSubfield.map e
+
+/-- The embedding for a pointed base change sends algebraic constants to algebraic constants. -/
+theorem LocalCurve.IsPointedBaseChange.map_mem_kbar {B : Subgroup (GK K F)}
+    {D : Subgroup (Pi1 K F)} {M : LocalCurve B D} {H : Subgroup (Pi1 K F)}
+    {e : Ω F →+* Ω M.L} (h : M.IsPointedBaseChange H e) {x : Ω F} (hx : x ∈ Kbar K F) :
+    e x ∈ Kbar M.k M.L := by
+  obtain ⟨i, hi⟩ := h.1
+  exact mem_algebraicClosure_iff.mpr
+    ((mem_algebraicClosure_iff.mp hx).ringHom_of_comp_eq i e i.injective hi)
+
+/-- Compatibility of arithmetic fundamental groups and of algebraic-closure automorphisms
+implies that restriction of automorphisms on the constants is given by the local Galois map. -/
+private theorem LocalCurve.res_restrict_eq {B : Subgroup (GK K F)}
+    {D : Subgroup (Pi1 K F)} (M : LocalCurve B D)
+    (j : Gal(Ω M.L / M.L) →* Gal(Ω F / F))
+    (hj : ∀ σ, (j σ : Pi1 K F) = M.ι (σ : Pi1 M.k M.L)) (σ : Gal(Ω M.L / M.L)) :
+    res K F (j σ) = M.γ (res M.k M.L σ) := by
+  change pi1Res K F (j σ : Pi1 K F) = M.γ (pi1Res M.k M.L (σ : Pi1 M.k M.L))
+  rw [hj, M.commutes]
+
+/-- **Geometric comparison for the pointed cover**, draft Corollary 9.4 (`cor:full`),
+second paragraph, and Lemma 9.3 (`lem:fibre`). Realize the open subgroup `H`, which
+surjects onto the constants, by a geometrically connected finite étale cover, and base change to
+the finite extension of the completion with Galois subgroup `B = D_V ∩ G'`.
+Hurwitz gives the genus bound and invariance of the geometric fundamental group identifies
+the local arithmetic group with the part of `H` over `B`. Choose the comparison maps by
+restricting automorphisms along an embedding of the global algebraic closure into the local
+one. This needs further decomposition. -/
+theorem exists_local_cover_comparison [NumberField K] (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F) (H : OpenSubgroup (Pi1 K F))
+    (hH : H.toSubgroup.map (pi1Res K F) = ⊤)
+    {V : ValuationSubring (Kbar K F)} (hV : Odd (ringChar (IsLocalRing.ResidueField V)))
+    (G' : OpenSubgroup (GK K F)) :
+    let B := decompositionSubgroup K V ⊓ G'.toSubgroup
+    ∃ M : LocalCurve B ((pi1Res K F).ker ⊓ H.toSubgroup),
+      Function.Injective M.γ ∧ Continuous M.γ ∧
+      M.ι.toMonoidHom.range = H.toSubgroup ⊓ B.comap (pi1Res K F) ∧
+      ∃ (e : Ω F →+* Ω M.L) (j : Gal(Ω M.L / M.L) →* Gal(Ω F / F)),
+        M.IsPointedBaseChange H.toSubgroup e ∧
+        (∀ σ x, e (j σ x) = σ (e x)) ∧
+        ∀ σ, (j σ : Pi1 K F) = M.ι (σ : Pi1 M.k M.L) := by
+  sorry
+
+/-- A place is rational if every element of its valuation ring is congruent to a constant. -/
+private theorem Place.isRational_of_forall_exists_sub_mem {P : Place K F}
+    (h : ∀ a ∈ P.valuationSubring, ∃ k : K, a - algebraMap K F k ∈ P.maxSubmodule) :
+    P.IsRational := by
+  have h1 : (1 : F) ∈ P.intSubmodule := .inr P.ord_one.ge
+  have hne : (Submodule.Quotient.mk ⟨1, h1⟩ :
+      P.intSubmodule ⧸ P.maxSubmodule.comap P.intSubmodule.subtype) ≠ 0 := by
+    rw [Ne, Submodule.Quotient.mk_eq_zero]
+    rintro (h | h)
+    · exact one_ne_zero h
+    · rw [Submodule.subtype_apply, P.ord_one] at h
+      exact lt_irrefl _ h
+  refine (finrank_eq_one_iff_of_nonzero' _ hne).mpr fun w ↦ ?_
+  obtain ⟨⟨a, ha⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ w
+  obtain ⟨k, hk⟩ := h a ha
+  refine ⟨k, ?_⟩
+  rw [← Submodule.Quotient.mk_smul, eq_comm, Submodule.Quotient.eq]
+  simpa [Algebra.smul_def] using hk
+
+/-- A restriction to the function field descends to a rational place if residue classes on
+the geometric compositum are constants and the valuation there is Galois invariant. -/
+private theorem exists_rational_place_of_invariant_valuation [CharZero K]
+    (hF : IsCurveFunctionField K F) (Z : ValuationSubring (Ω F)) (C : Subfield (Ω F))
+    (hK : ∀ c : Kbar K F, (c : Ω F) ∈ Z)
+    (hKC : (Kbar K F).toSubfield ≤ C)
+    (hFC : (algebraMap F (Ω F)).fieldRange ≤ C)
+    (hproper : ∃ a : F, algebraMap F (Ω F) a ∉ Z)
+    (hinv : ∀ (σ : Gal(Ω F / F)) {x : Ω F}, x ∈ C → (σ x ∈ Z ↔ x ∈ Z)) :
+    ∃ R : Place K F, R.IsRational ∧ LiesOver K F Z R := by
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  let : WeilCurves.FunctionField.IsFunctionField K F := hF.isFunctionField
+  let : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  let Q : WeilCurves.FunctionField.Place K F :=
+    ⟨Z.comap (algebraMap F (Ω F)), by
+      obtain ⟨a, ha⟩ := hproper
+      exact fun he ↦ ha (show a ∈ Z.comap (algebraMap F (Ω F)) from he ▸ trivial),
+      fun k ↦ by
+        change algebraMap F (Ω F) (algebraMap K F k) ∈ Z
+        rw [← IsScalarTower.algebraMap_apply]
+        exact hK (algebraMap K (Kbar K F) k)⟩
+  let R := Place.ofWC Q
+  have hZR : LiesOver K F Z R := fun x ↦ Q.mem_iff_ord_nonneg
+  have hlt (σ : Gal(Ω F / F)) {x : Ω F} (hx : x ∈ C) :
+      Z.valuation (σ x) < 1 ↔ Z.valuation x < 1 := by
+    by_cases h0 : x = 0
+    · simp [h0]
+    have hv0 : 0 < Z.valuation x := zero_lt_iff.mpr (by simpa using h0)
+    have hσv0 : 0 < Z.valuation (σ x) :=
+      zero_lt_iff.mpr (by simpa using (map_ne_zero σ).mpr h0)
+    have h := hinv σ (inv_mem hx)
+    simp only [← Z.valuation_le_one_iff, map_inv₀, inv_le_one₀ hv0, inv_le_one₀ hσv0] at h
+    simpa only [not_le] using not_congr h
+  let kZ : Kbar K F →+* Z := (Kbar K F).val.toRingHom.codRestrict Z.toSubring hK
+  let ι : Q.1 →+* Z := ((algebraMap F (Ω F)).comp Q.1.subtype).codRestrict Z.toSubring
+    (fun x ↦ x.2)
+  let : IsLocalHom ι := by
+    refine ⟨fun x hx ↦ ?_⟩
+    obtain ⟨y, hxy⟩ := isUnit_iff_exists_inv.mp hx
+    have hxy' : algebraMap F (Ω F) (x : F) * (y : Ω F) = 1 := congrArg Subtype.val hxy
+    have hx0 : (x : F) ≠ 0 := by
+      intro h
+      rw [h, map_zero, zero_mul] at hxy'
+      exact zero_ne_one hxy'
+    have hyeq : (y : Ω F) = algebraMap F (Ω F) (x : F)⁻¹ := by
+      rw [map_inv₀]
+      exact eq_inv_of_mul_eq_one_right hxy'
+    have hinv : (x : F)⁻¹ ∈ Q.1 := by
+      change algebraMap F (Ω F) (x : F)⁻¹ ∈ Z
+      rw [← hyeq]
+      exact y.2
+    exact isUnit_iff_exists_inv.mpr ⟨⟨_, hinv⟩, Subtype.ext (mul_inv_cancel₀ hx0)⟩
+  let ρ : Q.ResidueField →+* IsLocalRing.ResidueField Z := IsLocalRing.ResidueField.map ι
+  let : Algebra K (IsLocalRing.ResidueField Z) := (ρ.comp (algebraMap K Q.ResidueField)).toAlgebra
+  let : Algebra (Kbar K F) (IsLocalRing.ResidueField Z) :=
+    ((IsLocalRing.residue Z).comp kZ).toAlgebra
+  let : IsScalarTower K (Kbar K F) (IsLocalRing.ResidueField Z) :=
+    IsScalarTower.of_algebraMap_eq fun k ↦ by
+      change ρ (algebraMap K Q.ResidueField k) =
+        IsLocalRing.residue Z (kZ (algebraMap K (Kbar K F) k))
+      rw [Q.algebraMap_residueField]
+      change IsLocalRing.ResidueField.map ι (IsLocalRing.residue Q.1 (Q.baseHom k)) = _
+      rw [IsLocalRing.ResidueField.map_residue]
+      rfl
+  let φ : Q.ResidueField →ₐ[K] IsLocalRing.ResidueField Z := ⟨ρ, fun _ ↦ rfl⟩
+  refine ⟨R, Place.isRational_of_forall_exists_sub_mem ?_, hZR⟩
+  intro a ha
+  have haZ : algebraMap F (Ω F) a ∈ Z := (hZR a).2 ha
+  let aZ : Z := ⟨algebraMap F (Ω F) a, haZ⟩
+  have haC : algebraMap F (Ω F) a ∈ C := hFC ⟨a, rfl⟩
+  let aQ : Q.1 := ⟨a, haZ⟩
+  have halg : IsIntegral K (φ (Q.residue aQ)) :=
+    (Algebra.IsIntegral.isIntegral (Q.residue aQ)).map φ
+  have hres : φ (Q.residue aQ) = IsLocalRing.residue Z aZ := by
+    change IsLocalRing.ResidueField.map ι (IsLocalRing.residue Q.1 aQ) = _
+    rw [IsLocalRing.ResidueField.map_residue]
+    rfl
+  obtain ⟨c, hc⟩ : ∃ c : Kbar K F,
+      algebraMap (Kbar K F) (IsLocalRing.ResidueField Z) c = φ (Q.residue aQ) :=
+    halg.mem_range_algebraMap_of_minpoly_splits (IsAlgClosed.splits _)
+  have hc' : IsLocalRing.residue Z aZ = IsLocalRing.residue Z (kZ c) :=
+    hres.symm.trans hc.symm
+  have hac : Z.valuation (algebraMap F (Ω F) a - (c : Ω F)) < 1 := by
+    apply (Z.valuation_lt_one_iff (aZ - kZ c)).1
+    rw [← IsLocalRing.residue_eq_zero_iff, map_sub, sub_eq_zero]
+    exact hc'
+  have hcfix (σ : Gal(Ω F / F)) : σ (c : Ω F) = c := by
+    have hσ := (hlt σ (sub_mem haC (hKC c.2))).2 hac
+    rw [map_sub, AlgEquiv.commutes] at hσ
+    rw [← res_apply_coe K F σ c] at hσ
+    have heq : IsLocalRing.residue Z aZ = IsLocalRing.residue Z (kZ (res K F σ c)) := by
+      rw [← sub_eq_zero, ← map_sub, IsLocalRing.residue_eq_zero_iff, Z.valuation_lt_one_iff]
+      exact hσ
+    exact (res_apply_coe K F σ c).symm.trans
+      (congrArg Subtype.val (((IsLocalRing.residue Z).comp kZ).injective (heq.symm.trans hc')))
+  obtain ⟨b, hb⟩ := IntermediateField.mem_bot.mp
+    ((InfiniteGalois.mem_bot_iff_fixed (c : Ω F)).mpr hcfix)
+  have hb_alg : IsAlgebraic K b := by
+    apply (isAlgebraic_algebraMap_iff (algebraMap F (Ω F)).injective).mp
+    rw [hb]
+    exact mem_algebraicClosure_iff.mp c.2
+  obtain ⟨k, hk⟩ := hF.algClosed b hb_alg
+  refine ⟨k, (valuation_lt_one_iff_of_liesOver hZR _).1 ?_⟩
+  rw [map_sub, hk, hb]
+  exact hac
+
+/-- **Base change of the geometric point**, draft Lemma 9.3 (`lem:fibre`) and Corollary 9.4
+(`cor:full`). Extend the global prolongation to a valuation trivial on the local constants.
+The residue field of the global prolongation consists of algebraic constants. Consequently
+its restriction to the geometric cover determines the restriction of the new valuation
+to the cover after base change. -/
+theorem LocalCurve.exists_prolongation_at_geometric_baseChange [NumberField K]
+    (hF : IsCurveFunctionField K F) {B : Subgroup (GK K F)} {D : Subgroup (Pi1 K F)}
+    (M : LocalCurve B D) (H : OpenSubgroup (Pi1 K F)) (e : Ω F →+* Ω M.L)
+    (hbase : M.IsPointedBaseChange H.toSubgroup e) {P : Place K F} (hP : P.IsRational)
+    {W : ValuationSubring (Ω F)} (hW : LiesOver K F W P) :
+    let E := IntermediateField.fixedField
+      (H.toSubgroup.comap (QuotientGroup.mk' (inertiaKernel K F)))
+    let C := (Kbar K F).toSubfield ⊔ E.toSubfield
+    let C' := C.map e ⊔ (Kbar M.k M.L).toSubfield
+    ∃ Z : ValuationSubring (Ω M.L), Z.comap e = W ∧
+      (∀ c : Kbar M.k M.L, (c : Ω M.L) ∈ Z) ∧
+      ∀ Z' : ValuationSubring (Ω M.L), (∀ c : Kbar M.k M.L, (c : Ω M.L) ∈ Z') →
+        (∀ x ∈ C, e x ∈ Z' ↔ x ∈ W) → ∀ x ∈ C', x ∈ Z' ↔ x ∈ Z := by
+  intro E C C'
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  let i : Kbar K F →+* Kbar M.k M.L :=
+    (e.comp (algebraMap (Kbar K F) (Ω F))).codRestrict (Kbar M.k M.L)
+      fun c => hbase.map_mem_kbar c.2
+  have hi : (algebraMap (Kbar M.k M.L) (Ω M.L)).comp i =
+      e.comp (algebraMap (Kbar K F) (Ω F)) := RingHom.ext fun _ => rfl
+  -- otherwise the local function field would be algebraic over its constants
+  obtain ⟨z, hz⟩ : ∃ z : Ω F, e z ∉ Kbar M.k M.L := by
+    by_contra! h
+    have hle : (algebraMap M.L (Ω M.L)).fieldRange ≤ (Kbar M.k M.L).toSubfield := by
+      rw [hbase.2]
+      refine sup_le ?_ ?_
+      · rintro _ ⟨a, rfl⟩
+        exact IntermediateField.algebraMap_mem (Kbar M.k M.L) a
+      · intro x hx
+        obtain ⟨y, -, rfl⟩ := Subfield.mem_map.mp hx
+        exact h y
+    have halg : Algebra.IsAlgebraic M.k M.L := ⟨fun l =>
+      (isAlgebraic_algebraMap_iff (algebraMap M.L (Ω M.L)).injective).mp
+        (mem_algebraicClosure_iff.mp (hle ⟨l, rfl⟩))⟩
+    have h0 := (trdeg_eq_zero_iff (R := M.k) (A := M.L)).mpr halg
+    rw [M.curve.trdeg_eq_one] at h0
+    exact one_ne_zero h0
+  have hz' : Transcendental (Kbar M.k M.L) (e z) := fun h =>
+    hz (mem_algebraicClosure_iff.mpr (h.restrictScalars M.k))
+  have htr : Algebra.trdeg (Kbar K F) (Ω F) = 1 := by
+    have h := trdeg_add_eq K (Kbar K F) (A := Ω F)
+    have h' := trdeg_add_eq K F (A := Ω F)
+    rw [trdeg_eq_zero (R := F) (A := Ω F), hF.trdeg_eq_one, add_zero] at h'
+    rw [trdeg_eq_zero (R := K) (A := Kbar K F), zero_add, ← h'] at h
+    exact h
+  have hres : ∀ x ∈ W, ∃ a : Kbar K F,
+      W.valuation (x - algebraMap (Kbar K F) (Ω F) a) < 1 := by
+    intro x hx
+    obtain ⟨c, hc, h⟩ := exists_residue_eq_of_liesOver hP hW ⟨x, hx⟩
+    refine ⟨c, (W.valuation_lt_one_iff (⟨x, hx⟩ - ⟨c, hc⟩)).mp ?_⟩
+    rw [← IsLocalRing.residue_eq_zero_iff, map_sub, sub_eq_zero]
+    exact h
+  obtain ⟨Z, hZe, hZk⟩ := GeometricBaseChange.exists_valuationSubring_comap_eq
+    i e hi htr hz' W (coe_mem_of_liesOver hW)
+  refine ⟨Z, hZe, hZk, fun Z' hZ' hZ'W x hx => ?_⟩
+  refine GeometricBaseChange.mem_iff_mem_of_mem_sup (C := C) (W := W) i hi
+    (fun a => (le_sup_left : (Kbar K F).toSubfield ≤ C) a.2) hres hZ' hZk hZ'W
+    (fun y _ => by rw [← ValuationSubring.mem_comap, hZe]) ?_
+  exact (sup_le le_sup_left (le_sup_of_le_right fun y hy => ⟨⟨y, hy⟩, rfl⟩) :
+    C' ≤ C.map e ⊔ (algebraMap (Kbar M.k M.L) (Ω M.L)).fieldRange) hx
+
+/-- **Descent of the geometric lift**, draft Lemma 9.3 (`lem:fibre`) and Corollary 9.4
+(`cor:full`), second paragraph. Restrict `W` to the compositum of the function field of
+the cover and the algebraic global constants. For each local automorphism `σ`, the lift
+`τ` fixes the cover field and agrees with `j σ` on the algebraic constants. Thus they
+act alike on this compositum, and `j σ` preserves the restricted valuation. The corresponding
+geometric point after base change descends to a rational place of the local cover, with
+a prolongation restricting to `W`. -/
+theorem exists_rational_place_of_invariant_prolongation [NumberField K]
+    (hF : IsCurveFunctionField K F) {B : Subgroup (GK K F)} {D : Subgroup (Pi1 K F)}
+    (H : OpenSubgroup (Pi1 K F)) (M : LocalCurve B D)
+    (e : Ω F →+* Ω M.L) (j : Gal(Ω M.L / M.L) →* Gal(Ω F / F))
+    (he : ∀ σ x, e (j σ x) = σ (e x))
+    (hbase : M.IsPointedBaseChange H.toSubgroup e)
+    (hjH : ∀ σ, (j σ : Pi1 K F) ∈ H)
+    {P : Place K F} (hP : P.IsRational) {W : ValuationSubring (Ω F)} (hW : LiesOver K F W P)
+    (hfix : ∀ σ, ∃ τ : Gal(Ω F / F),
+      (τ : Pi1 K F) ∈ H ∧ res K F τ = res K F (j σ) ∧ τ • W = W) :
+    ∃ (R : Place M.k M.L) (Z : ValuationSubring (Ω M.L)),
+      R.IsRational ∧ LiesOver M.k M.L Z R ∧ Z.comap e = W := by
+  have : CharZero M.k := charZero_of_injective_algebraMap (algebraMap ℚ_[M.p] M.k).injective
+  let E := IntermediateField.fixedField
+    (H.toSubgroup.comap (QuotientGroup.mk' (inertiaKernel K F)))
+  let C := (Kbar K F).toSubfield ⊔ E.toSubfield
+  let C' := C.map e ⊔ (Kbar M.k M.L).toSubfield
+  have hbasePoint := M.exists_prolongation_at_geometric_baseChange hF H e hbase hP hW
+  dsimp only at hbasePoint
+  obtain ⟨Z, hZe, hZk, hunique⟩ := hbasePoint
+  have hFC : (algebraMap M.L (Ω M.L)).fieldRange ≤ C' := by
+    rw [hbase.2]
+    refine sup_le ?_ ?_
+    · refine le_sup_of_le_right ?_
+      rintro _ ⟨k, rfl⟩
+      exact IntermediateField.algebraMap_mem (Kbar M.k M.L) k
+    · apply le_sup_of_le_left
+      intro x hx
+      obtain ⟨y, hy, rfl⟩ := Subfield.mem_map.mp hx
+      exact Subfield.mem_map.mpr ⟨y, (show E.toSubfield ≤ C from le_sup_right) hy, rfl⟩
+  have hproper : ∃ a : M.L, algebraMap M.L (Ω M.L) a ∉ Z := by
+    obtain ⟨z, hz0, hz⟩ := P.exists_ord_one_ne_zero
+    have hzW : algebraMap F (Ω F) z⁻¹ ∉ W := by
+      rw [hW, P.ord_inv hz0, hz]
+      rintro (h | h)
+      · exact inv_ne_zero hz0 h
+      · omega
+    have hmem : e (algebraMap F (Ω F) z⁻¹) ∈ (algebraMap M.L (Ω M.L)).fieldRange := by
+      rw [hbase.2]
+      exact le_sup_right (a := (algebraMap M.k (Ω M.L)).fieldRange)
+        (Subfield.mem_map.mpr ⟨_, IntermediateField.algebraMap_mem E _, rfl⟩)
+    obtain ⟨x, hx⟩ := RingHom.mem_fieldRange.mp hmem
+    refine ⟨x, ?_⟩
+    rw [hx, ← ValuationSubring.mem_comap, hZe]
+    exact hzW
+  have hstable (σ : Gal(Ω M.L / M.L)) {x : Ω M.L} (hx : x ∈ C') :
+      σ x ∈ Z ↔ x ∈ Z := by
+    obtain ⟨τ, hτH, hτres, hτW⟩ := hfix σ
+    have hacts : C ≤ (j σ).toRingHom.eqLocusField τ.toRingHom := by
+      refine sup_le ?_ ?_
+      · intro y hy
+        let c : Kbar K F := ⟨y, hy⟩
+        change j σ (c : Ω F) = τ (c : Ω F)
+        rw [← res_apply_coe K F (j σ) c, ← res_apply_coe K F τ c, hτres]
+      · intro y hy
+        change y ∈ E at hy
+        dsimp only [E] at hy
+        rw [IntermediateField.mem_fixedField_iff] at hy
+        have h₁ := hy (j σ) (hjH σ)
+        have h₂ := hy τ hτH
+        exact h₁.trans h₂.symm
+    have hk' (c : Kbar M.k M.L) : (c : Ω M.L) ∈ σ⁻¹ • Z := by
+      rw [mem_inv_pointwise_smul_iff, AlgEquiv.smul_def, ← res_apply_coe M.k M.L σ c]
+      exact hZk _
+    have hrestr (y : Ω F) (hy : y ∈ C) : e y ∈ σ⁻¹ • Z ↔ y ∈ W := by
+      rw [mem_inv_pointwise_smul_iff, AlgEquiv.smul_def, ← he σ y,
+        ← ValuationSubring.mem_comap, hZe, show j σ y = τ y from hacts hy]
+      simpa only [hτW, AlgEquiv.smul_def] using
+        (smul_mem_pointwise_smul_iff (g := τ) (x := y) (S := W))
+    exact (mem_inv_pointwise_smul_iff (g := σ) (S := Z) (x := x)).symm.trans
+      (hunique (σ⁻¹ • Z) hk' hrestr x hx)
+  obtain ⟨R, hR, hRZ⟩ := exists_rational_place_of_invariant_valuation M.curve Z C' hZk
+    le_sup_right hFC hproper hstable
+  exact ⟨R, Z, hR, hRZ, hZe⟩
+
+/-- Conjugate the decomposition lifts by a representative of a fixed sheet to see that
+the translated prolongation has the invariance required for descent. -/
+private theorem exists_rational_place_of_fixed_sheet [NumberField K]
+    (hF : IsCurveFunctionField K F) {B : Subgroup (GK K F)} {D : Subgroup (Pi1 K F)}
+    (H : OpenSubgroup (Pi1 K F)) (M : LocalCurve B D)
+    (e : Ω F →+* Ω M.L) (j : Gal(Ω M.L / M.L) →* Gal(Ω F / F))
+    (he : ∀ σ x, e (j σ x) = σ (e x))
+    (hj : ∀ σ, (j σ : Pi1 K F) = M.ι (σ : Pi1 M.k M.L))
+    (hbase : M.IsPointedBaseChange H.toSubgroup e)
+    (hι : M.ι.toMonoidHom.range ≤ H.toSubgroup)
+    {P : Place K F} (hP : P.IsRational) {W : ValuationSubring (Ω F)} (hW : LiesOver K F W P)
+    {a : Pi1 K F} (ha : a ∈ (pi1Res K F).ker)
+    (hfix : ∀ τ ∈ decompositionSubgroup F W, res K F τ ∈ B →
+      a * (τ : Pi1 K F) * a⁻¹ ∈ H) :
+    ∃ (ρ : Gal(Ω F / F)) (R : Place M.k M.L) (Z : ValuationSubring (Ω M.L)),
+      (ρ : Pi1 K F) = a ∧ R.IsRational ∧ LiesOver M.k M.L Z R ∧ Z.comap e = ρ • W := by
+  obtain ⟨ρ, hρ⟩ := QuotientGroup.mk_surjective a
+  have hρres : res K F ρ = 1 := by
+    change pi1Res K F (ρ : Pi1 K F) = 1
+    rwa [hρ]
+  have hWρ : LiesOver K F (ρ • W) P := by
+    intro x
+    rw [mem_pointwise_smul_iff_inv_smul_mem, AlgEquiv.smul_def, AlgEquiv.commutes]
+    exact hW x
+  have hjH (σ : Gal(Ω M.L / M.L)) : (j σ : Pi1 K F) ∈ H :=
+    hι ⟨σ, (hj σ).symm⟩
+  have hfixρ (σ : Gal(Ω M.L / M.L)) : ∃ τ : Gal(Ω F / F),
+      (τ : Pi1 K F) ∈ H ∧ res K F τ = res K F (j σ) ∧ τ • (ρ • W) = ρ • W := by
+    have hσB : res K F (j σ) ∈ B := by
+      rw [M.res_restrict_eq j hj]
+      exact M.range_γ.le ⟨_, rfl⟩
+    obtain ⟨τ, hτ, hτres⟩ := exists_mem_decompositionSubgroup_res_eq hP hW (res K F (j σ))
+    refine ⟨ρ * τ * ρ⁻¹, ?_, ?_, ?_⟩
+    · rw [QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv, hρ]
+      apply hfix τ hτ
+      rwa [hτres]
+    · rw [map_mul, map_mul, map_inv, hρres, hτres, one_mul, inv_one, mul_one]
+    · rw [mul_smul, mul_smul, inv_smul_smul, MulAction.mem_stabilizer_iff.mp hτ]
+  obtain ⟨R, Z, hR, hZ, heZ⟩ :=
+    exists_rational_place_of_invariant_prolongation hF H M e j he hbase hjH hP hWρ hfixρ
+  exact ⟨ρ, R, Z, hρ, hR, hZ, heZ⟩
+
+set_option maxHeartbeats 400000 in
 /-- **Local comparison for the pointed cover** in draft Lemma 9.3 (`lem:fibre`) and
 Cor 9.4 (`cor:full`), second paragraph. Base change the cover for `H = s.pointedSubgroup U`
 to the finite extension of `K_v` corresponding to `D_V ∩ G'`. The cover is geometrically
@@ -362,7 +845,106 @@ theorem exists_local_cover [NumberField K] (hF : IsCurveFunctionField K F) (hg :
         (∀ a b, R a = R b → b.val * a.val⁻¹ ∈ s.pointedSubgroup U) ∧
         ∀ a, (R a).IsRational ∧ ∃ u : GaloisSection M.k M.L, IsPointSection M.k M.L (R a) u ∧
           ∀ g, M.ι (u.toHom g) = a.val * t.toHom (M.γ g) * a.val⁻¹ := by
-  sorry
+  classical
+  obtain ⟨W, hW, htW⟩ := ht
+  let B := decompositionSubgroup K V ⊓ G'.toSubgroup
+  let H := s.pointedSubgroup U
+  have hsH (g : GK K F) : s.toHom g ∈ H :=
+    le_sup_right (a := (pi1Res K F).ker ⊓ U.toSubgroup) ⟨g, rfl⟩
+  let Hopen : OpenSubgroup (Pi1 K F) := ⟨H, s.isOpen_pointedSubgroup U⟩
+  have hHsurj : Hopen.toSubgroup.map (pi1Res K F) = ⊤ := by
+    apply top_unique
+    intro g _
+    exact ⟨s.toHom g, hsH g, s.pi1Res_apply g⟩
+  have hD : (pi1Res K F).ker ⊓ Hopen.toSubgroup = (pi1Res K F).ker ⊓ U.toSubgroup := by
+    ext x
+    constructor
+    · rintro ⟨hx, hxH⟩
+      refine ⟨hx, ?_⟩
+      have h := (s.mem_pointedSubgroup_iff U x).mp hxH
+      rwa [MonoidHom.mem_ker.mp hx, map_one, inv_one, mul_one] at h
+    · intro hx
+      exact ⟨hx.1, le_sup_left (b := s.toHom.toMonoidHom.range) hx⟩
+  have hcomparison := exists_local_cover_comparison hF hg Hopen hHsurj hV G'
+  dsimp only at hcomparison
+  rw [hD] at hcomparison
+  obtain ⟨M, hγ, hγc, hι, e, j, hbase, he, hj⟩ := hcomparison
+  let γ : GK M.k M.L →ₜ* GK K F := ⟨M.γ, hγc⟩
+  have hγB (g : GK M.k M.L) : M.γ g ∈ B := M.range_γ.le ⟨g, rfl⟩
+  refine ⟨M, M.exists_section_lift hγ (s.toHom.comp γ) (fun g ↦ ?_)
+    (fun g ↦ s.pi1Res_apply (M.γ g)), ?_⟩
+  · rw [hι]
+    refine ⟨hsH _, ?_⟩
+    change pi1Res K F (s.toHom (M.γ g)) ∈ B
+    rw [s.pi1Res_apply]
+    exact hγB g
+  have hιH : M.ι.toMonoidHom.range ≤ Hopen.toSubgroup := hι.le.trans inf_le_left
+  have hplaces (a : t.FixedSheet B H) :=
+    exists_rational_place_of_fixed_sheet hF Hopen M e j he hj hbase hιH hP hW a.2.1
+      fun τ hτ hτB ↦ by
+        rw [pointSection_eq_of_mem_decomposition hP hW htW hτ]
+        exact a.2.2 _ hτB
+  choose ρ R Z hρ hR hZW hZ using hplaces
+  have hρres (a : t.FixedSheet B H) : res K F (ρ a) = 1 := by
+    change pi1Res K F (ρ a : Pi1 K F) = 1
+    rw [hρ a]
+    exact a.2.1
+  have hcomap (σ : Gal(Ω M.L / M.L)) (Q : ValuationSubring (Ω M.L)) :
+      (σ • Q).comap e = j σ • Q.comap e := by
+    ext x
+    simp only [ValuationSubring.mem_comap, mem_pointwise_smul_iff_inv_smul_mem,
+      AlgEquiv.smul_def, ← he, map_inv]
+  have htranslate (a b : t.FixedSheet B H) (σ : Gal(Ω M.L / M.L))
+      (hσ : σ • Z a = Z b) :
+      b.val⁻¹ * (j σ : Pi1 K F) * a.val = t.toHom (M.γ (res M.k M.L σ)) := by
+    have hσW : j σ • (ρ a • W) = ρ b • W := calc
+      _ = j σ • (Z a).comap e := congrArg (fun Q ↦ j σ • Q) (hZ a).symm
+      _ = (σ • Z a).comap e := (hcomap σ (Z a)).symm
+      _ = (Z b).comap e := congrArg (fun Q : ValuationSubring (Ω M.L) ↦ Q.comap e) hσ
+      _ = _ := hZ b
+    have h := pointSection_translate hP hW htW (hρres a) (hρres b) hσW
+    calc
+      _ = (ρ b : Pi1 K F)⁻¹ * (j σ : Pi1 K F) * (ρ a : Pi1 K F) :=
+        congrArg₂ (fun x y : Pi1 K F ↦ x⁻¹ * (j σ : Pi1 K F) * y) (hρ b).symm (hρ a).symm
+      _ = _ := h.trans (congrArg t.toHom (M.res_restrict_eq j hj σ))
+  have : CharZero M.k := charZero_of_injective_algebraMap (algebraMap ℚ_[M.p] M.k).injective
+  refine ⟨R, ?_, ?_⟩
+  · intro a b hab
+    have hZW' : LiesOver M.k M.L (Z b) (R a) := by
+      rw [hab]
+      exact hZW b
+    obtain ⟨σ, hσ⟩ := exists_smul_eq_of_liesOver_of_charZero (hZW a) hZW'
+    have hs := htranslate a b σ hσ
+    have hσH : (j σ : Pi1 K F) ∈ H := hιH ⟨σ, (hj σ).symm⟩
+    have haH := a.2.2 _ (hγB (res M.k M.L σ))
+    rw [← hs] at haH
+    have hd := mul_mem haH (inv_mem hσH)
+    have heq : a.val * (b.val⁻¹ * (j σ : Pi1 K F) * a.val) * a.val⁻¹ *
+        (j σ : Pi1 K F)⁻¹ = a.val * b.val⁻¹ := by group
+    rw [heq] at hd
+    simpa only [mul_inv_rev, inv_inv] using inv_mem hd
+  · intro a
+    let f : GK M.k M.L →ₜ* Pi1 K F :=
+      { toMonoidHom := (MulAut.conj a.val).toMonoidHom.comp (t.toHom.comp γ).toMonoidHom
+        continuous_toFun :=
+          (continuous_const.mul (t.toHom.comp γ).continuous).mul continuous_const }
+    have hres (g : GK M.k M.L) : pi1Res K F (f g) = M.γ g := by
+      change pi1Res K F (a.val * t.toHom (M.γ g) * a.val⁻¹) = M.γ g
+      rw [map_mul, map_mul, map_inv, MonoidHom.mem_ker.mp a.2.1, t.pi1Res_apply,
+        one_mul, inv_one, mul_one]
+    have hf (g : GK M.k M.L) : f g ∈ M.ι.toMonoidHom.range := by
+      rw [hι]
+      refine ⟨a.2.2 _ (hγB g), ?_⟩
+      change pi1Res K F (f g) ∈ B
+      rw [hres]
+      exact hγB g
+    refine ⟨hR a, M.exists_pointSection_lift hγ f hf hres (hR a) (hZW a) ?_⟩
+    intro σ hσ
+    have hs := htranslate a a σ (MulAction.mem_stabilizer_iff.mp hσ)
+    calc
+      _ = (j σ : Pi1 K F) := (hj σ).symm
+      _ = a.val * (a.val⁻¹ * (j σ : Pi1 K F) * a.val) * a.val⁻¹ := by group
+      _ = _ := congrArg (fun x : Pi1 K F ↦ a.val * x * a.val⁻¹) hs
 
 namespace LocalCurve
 
@@ -403,16 +985,114 @@ end LocalCurve
 
 /-! ### Diagonal local marks: the abelian marks and the local section theorem -/
 
-/-- **The local marks are diagonal at the abelian level.** Draft Cor 9.4 (`cor:full`), first
-paragraph: "Use Proposition 9.1 … Thus the family of local marks equals `x ∈ X(K)`". The local
-section theorem (`OpenAIInputs.pAdicSection`, with `S₀ = {2}`) gives at each odd place `v` a
-local point `x_v` inducing the restriction of `s`. Prop 9.1 (`prop:pairtest`), applied to the
-projections of `s`, through Criterion 6.1 (`crit:sc`) under (L) and `T_ℓ Sha = 0`
-(eq. `eq:twosha`), shows that `x_v = x` for a rational point `x`. We keep only the consequence
-for the geometric abelianization, which is the first test of §6 (`sec:solv`) for `x`: at each
-odd place the geometrically abelian section of `s` is that of `x`. That is, `s` and a point
-section `t` of `x` agree on the decomposition group modulo the closed derived subgroup of
-`Δ_X`, after a geometric conjugation. This needs further decomposition. -/
+/-- The local marks of draft Cor 9.4 (`cor:full`), before the abelian test of §6
+(`sec:solv`). For each local comparison with continuous Galois map and surjective
+restriction to constants, a rational place induces the pullback of `f`. -/
+def HasLocalMarks (f : GK K F → Pi1 K F) : Prop :=
+  ∀ (V : ValuationSubring (Kbar K F))
+    (M : LocalCurve (decompositionSubgroup K V) (pi1Res K F).ker),
+    Continuous M.γ → Function.Surjective (pi1Res M.k M.L) →
+      ∃ (R : Place M.k M.L) (v : GaloisSection M.k M.L),
+        R.IsRational ∧ IsPointSection M.k M.L R v ∧
+          ∀ g, M.ι (v.toHom g) = f (M.γ g)
+
+/-- **Local section theorem in draft Cor 9.4** (`cor:full`). Lift the restriction of
+`s` through the comparison on fundamental groups and apply `OpenAIInputs.pAdicSection`.
+The input applies at every finite place, including those above 2. -/
+theorem GaloisSection.hasLocalMarks [NumberField K] (oai : OpenAIInputs)
+    (s : GaloisSection K F) : HasLocalMarks s.toHom := by
+  intro V M hγ hsurj
+  have hlift (g : GK M.k M.L) : ∃ z : Pi1 M.k M.L,
+      pi1Res M.k M.L z = g ∧ M.ι z = s.toHom (M.γ g) := by
+    obtain ⟨y, hy⟩ := hsurj g
+    have hd : s.toHom (M.γ g) / M.ι y ∈ (pi1Res K F).ker := by
+      rw [MonoidHom.div_mem_ker_iff, s.pi1Res_apply, M.commutes, hy]
+    obtain ⟨x, hx, hxy⟩ := M.map_ker.ge hd
+    change M.ι x = s.toHom (M.γ g) / M.ι y at hxy
+    refine ⟨x * y, ?_, ?_⟩
+    · rw [map_mul, MonoidHom.mem_ker.mp hx, one_mul, hy]
+    · rw [map_mul, hxy, div_mul_cancel]
+  choose f hf hι using hlift
+  have hmul (g h : GK M.k M.L) : f (g * h) = f g * f h := by
+    apply M.injective
+    simp only [map_mul, hι]
+  have hcont : Continuous f := by
+    have : CharZero M.k := charZero_of_injective_algebraMap (algebraMap ℚ_[M.p] M.k).injective
+    have : CharZero M.L := charZero_of_injective_algebraMap (algebraMap M.k M.L).injective
+    have : IsClosed (inertiaKernel K F : Set Gal(Ω F / F)) := Subgroup.isClosed_topologicalClosure _
+    have he : Topology.IsEmbedding M.ι :=
+      (M.ι.continuous.isClosedEmbedding M.injective).isEmbedding
+    rw [he.continuous_iff, show M.ι ∘ f = s.toHom ∘ M.γ from funext hι]
+    exact s.toHom.continuous.comp hγ
+  let v : GaloisSection M.k M.L :=
+    { toHom := ⟨MonoidHom.mk' f hmul, hcont⟩
+      isSection := by
+        intro g σ hσ
+        change pi1Res M.k M.L (σ : Pi1 M.k M.L) = g
+        rw [hσ]
+        exact hf g }
+  obtain ⟨R, ⟨hR, hv⟩, -⟩ := (oai.pAdicSection M.p M.k M.L M.curve M.genus_ge).1 v
+  exact ⟨R, v, hR, hv, hι⟩
+
+/-- The simultaneous logarithm test of §6 (`eq:mv`) on each geometrically abelian
+cover pointed by `f`. The equivalence `e` allows a change of algebraic closure
+between the Galois groups used for Kummer theory and for the curve. -/
+def PassesPointedLogTests [NumberField K] (f : GK K F → Pi1 K F) : Prop :=
+  ∀ (U : OpenSubgroup (Pi1 K F)),
+    (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure ≤
+      U.toSubgroup →
+    ∀ (hU : ∀ g, f g ∈ U) (e : SAV.GK K ≃* GK K F), Continuous e →
+      PartI.PassesLogTest (e.symm.toMonoidHom.comp ((pi1Res K F).comp U.toSubgroup.subtype))
+        (fun g => (⟨f (e g), hU (e g)⟩ : U))
+
+/-- Draft Prop 9.1 (`prop:pairtest`) for a full section. Restrict its codomain to the
+pointed subgroup, pull back the Kummer cocycles and take simultaneous logarithms. -/
+theorem GaloisSection.passesPointedLogTests [NumberField K] (s : GaloisSection K F) :
+    PassesPointedLogTests s.toHom := by
+  intro U _ hU e he
+  let u : SAV.GK K →* U :=
+    (s.toHom.toMonoidHom.comp e.toMonoidHom).codRestrict U.toSubgroup (fun g => hU (e g))
+  have hu : Continuous u := (s.toHom.continuous.comp he).subtype_mk (fun g => hU (e g))
+  refine PartI.PassesCoverTest.log (PartI.passesCoverTest_of_section _ u hu ?_)
+  intro g
+  change e.symm (pi1Res K F (s.toHom (e g))) = g
+  rw [s.pi1Res_apply, e.symm_apply_apply]
+
+/-- **Geometric application of Criterion 6.1** (`crit:sc`, §6 `sec:solv`) in draft
+Prop 9.1 (`prop:pairtest`) and Cor 9.4 (`cor:full`). The representative `f` gives a
+section modulo the closed geometric commutator. Apply `hmarks` to the actual base
+changes to obtain the first test. The pointed subgroups of the pro-`p` abelian tower
+contain both the commutator closure and the image of `f`, so the local point sections
+fix the distinguished sheets and give compatible lifts of the marks.
+
+Pull back the division towers along `b_n : C_n → J_n` to get cocycles on these
+subgroups. At every finite place, including those over 2, the lifted point gives the
+local Kummer representative. At infinity `h1` and `hreal` make the local restriction
+a homomorphism, so odd-primary cocycles are coboundaries and we can take the zero
+point. Taking all logarithms above a split testing prime in bounded coordinates,
+`htests` gives `eq:mv`. Criterion 6.1 under (L) and abelian Zilber–Pink gives the
+diagonal point. Changing paths gives local conjugacy modulo the closed geometric
+commutator at each odd place. This needs further decomposition. -/
+theorem exists_diagonal_of_pointedLogTests [NumberField K] (hZP : Inputs.RelativeAbelianZP)
+    (ci : ClassicalInputs) (hL : LogBound) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (h1 : f 1 = 1)
+    (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (hreal : ∀ g, g ^ 2 = 1 → f g ^ 2 = 1)
+    (hmarks : HasLocalMarks f) (htests : PassesPointedLogTests f) :
+    ∃ P : Place K F, P.IsRational ∧ ∃ t : GaloisSection K F, IsPointSection K F P t ∧
+      ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
+        ∃ a ∈ (pi1Res K F).ker, ∀ g ∈ decompositionSubgroup K V,
+          a * t.toHom g * a⁻¹ * (f g)⁻¹ ∈
+            (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
+  sorry
+
+/-- **The local marks are diagonal at the abelian level.** Draft Cor 9.4 (`cor:full`),
+first paragraph. The local section theorem gives the marks and the full section supplies
+the simultaneous logarithm tests of Prop 9.1 (`prop:pairtest`). Criterion 6.1 (`crit:sc`)
+then gives a rational point whose section agrees with `s` at each odd place up to
+geometric conjugation and passage to the geometric abelianization. -/
 theorem exists_isRational_conj_mul_inv_mem_closure_commutator [NumberField K]
     (oai : OpenAIInputs) (ci : ClassicalInputs) (hL : LogBound) (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (s : GaloisSection K F) :
@@ -421,7 +1101,14 @@ theorem exists_isRational_conj_mul_inv_mem_closure_commutator [NumberField K]
         ∃ a ∈ (pi1Res K F).ker, ∀ g ∈ decompositionSubgroup K V,
           a * t.toHom g * a⁻¹ * (s.toHom g)⁻¹ ∈
             (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
-  sorry
+  refine exists_diagonal_of_pointedLogTests oai.relativeAbelianZP ci hL hF hg s.toHom
+    s.toHom.continuous (map_one s.toHom) s.pi1Res_apply ?_ ?_ (s.hasLocalMarks oai)
+    s.passesPointedLogTests
+  · intro g h
+    rw [map_mul, mul_inv_cancel]
+    exact one_mem _
+  · intro g hg
+    rw [← map_pow, hg, map_one]
 
 /-- **Abelian local conjugacy to a rational point is local conjugacy.** Draft Cor 9.4
 (`cor:full`), first paragraph: the local section theorem (`OpenAIInputs.pAdicSection`) at one
@@ -549,15 +1236,809 @@ def GaloisSection.sheetTestSet (s t : GaloisSection K F) (U : OpenNormalSubgroup
   {g | ∃ d ∈ D, s.toHom g * (d * (a * t.toHom g * a⁻¹) * d⁻¹)⁻¹ ∈
     (⁅D, D⁆ : Subgroup (Pi1 K F)).topologicalClosure}
 
+/-- A fixed sheet gives conjugacy modulo `U`. Projection to the constants determines
+which element of the splitting occurs in the pointed subgroup. -/
+theorem GaloisSection.conj_mul_inv_mem_of_mem_pointedSubgroup {s t : GaloisSection K F}
+    {U : OpenNormalSubgroup (Pi1 K F)} {a : Pi1 K F} (ha : a ∈ (pi1Res K F).ker)
+    {g : GK K F} (hg : a * t.toHom g * a⁻¹ ∈ s.pointedSubgroup U) :
+    a * t.toHom g * a⁻¹ * (s.toHom g)⁻¹ ∈ U := by
+  unfold pointedSubgroup at hg
+  obtain ⟨d, hd, _, ⟨h, rfl⟩, he⟩ := Subgroup.mem_sup_of_normal_left.mp hg
+  change d * s.toHom h = a * t.toHom g * a⁻¹ at he
+  have hh := congrArg (pi1Res K F) he
+  rw [map_mul, MonoidHom.mem_ker.mp hd.1, s.pi1Res_apply, one_mul, map_mul, map_mul,
+    map_inv, MonoidHom.mem_ker.mp ha, t.pi1Res_apply, one_mul, inv_one, mul_one] at hh
+  rw [← he, hh, mul_inv_cancel_right]
+  exact hd.2
+
+section ValuationCenters
+
+open IsLocalRing Polynomial
+
+variable {Ω' : Type*} [Field Ω']
+
+/-- Integers prime to the residue characteristic are units. -/
+private theorem valuation_intCast_eq_one (V : ValuationSubring Ω') {n : ℤ}
+    (hn : ¬ (ringChar (ResidueField V) : ℤ) ∣ n) : V.valuation (n : Ω') = 1 := by
+  have h : residue V (n : V) ≠ 0 := by
+    rw [map_intCast, Ne, CharP.intCast_eq_zero_iff (ResidueField V) (ringChar _) n]
+    exact hn
+  rw [Ne, residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal, _root_.mem_nonunits_iff, not_not,
+    V.valuation_eq_one_iff] at h
+  simpa using h
+
+/-- For `x ∈ V` there is `s` with `v_V(s) = 1` such that `s` and `s x` lie in every valuation
+subring of `Ω'`. The proof is that of `exists_denominator`, for a primitive integer polynomial
+of `x` in place of the normalized minimal polynomial. -/
+private theorem exists_denominator_int [CharZero Ω'] [IsAlgClosed Ω'] [Algebra.IsAlgebraic ℚ Ω']
+    (V : ValuationSubring Ω') {x : Ω'} (hx : x ∈ V) :
+    ∃ s : Ω', V.valuation s = 1 ∧ ∀ W : ValuationSubring Ω', s ∈ W ∧ s * x ∈ W := by
+  classical
+  set v := V.valuation
+  set p := ringChar (ResidueField V)
+  have hxv : v x ≤ 1 := (V.valuation_le_one_iff x).mpr hx
+  obtain ⟨g₀, hg₀, hg₀x⟩ := (IsFractionRing.isAlgebraic_iff ℤ ℚ Ω').mpr
+    (Algebra.IsAlgebraic.isAlgebraic x)
+  set g₁ := g₀.primPart
+  have hg₁x : aeval x g₁ = 0 := aeval_primPart_eq_zero hg₀ hg₀x
+  have hp : ¬ IsUnit (p : ℤ) := by
+    rw [Int.isUnit_iff]
+    have : p ≠ 1 := CharP.ringChar_ne_one
+    omega
+  obtain ⟨j, hj⟩ : ∃ j, ¬ (p : ℤ) ∣ g₁.coeff j := by
+    by_contra! h
+    exact hp (g₀.isPrimitive_primPart _ ((C_dvd_iff_dvd_coeff _ _).mpr h))
+  set g : Ω'[X] := g₁.map (algebraMap ℤ Ω')
+  have hgcoeff : ∀ i, g.coeff i = ((g₁.coeff i : ℤ) : Ω') := fun i => by simp [g]
+  have hg0 : g ≠ 0 :=
+    (Polynomial.map_ne_zero_iff (algebraMap ℤ Ω').injective_int).mpr g₀.primPart_ne_zero
+  have hroot : x ∈ g.roots := by
+    rw [mem_roots hg0, IsRoot, eval_map_algebraMap]
+    exact hg₁x
+  set M := g.roots
+  set a := g.leadingCoeff
+  have hsplit := (IsAlgClosed.splits g).eq_prod_roots
+  have hG : ∀ W : ValuationSubring Ω', IsGaussNorm W.valuation g
+      (W.valuation a * (M.map fun r => max 1 (W.valuation r)).prod) := fun W => by
+    have h := isGaussNorm_C_mul_prod W.valuation a M
+    rwa [← hsplit] at h
+  have hle : ∀ W : ValuationSubring Ω',
+      W.valuation a * (M.map fun r => max 1 (W.valuation r)).prod ≤ 1 := fun W => by
+    obtain ⟨i, hi⟩ := (hG W).2
+    rw [← hi, hgcoeff, W.valuation_le_one_iff]
+    exact intCast_mem W _
+  have hgauss : v a * (M.map fun r => max 1 (v r)).prod = 1 := by
+    refine le_antisymm (hle V) ?_
+    have h := (hG V).1 j
+    rwa [hgcoeff, valuation_intCast_eq_one V hj] at h
+  have hbound : ∀ W : ValuationSubring Ω', ∀ N R : Multiset Ω', N + R = M →
+      W.valuation a * (N.map W.valuation).prod ≤ 1 := by
+    intro W N R hNR
+    refine le_trans ?_ (hle W)
+    rw [← hNR, Multiset.map_add, Multiset.prod_add, ← mul_assoc]
+    refine le_trans ?_ (le_mul_of_one_le_right' (Multiset.one_le_prod_of_one_le ?_))
+    · exact mul_le_mul' le_rfl (Multiset.prod_map_le_prod_map _ _ fun r _ => le_max_right _ _)
+    · intro y hy
+      obtain ⟨r, _, rfl⟩ := Multiset.mem_map.mp hy
+      exact le_max_left _ _
+  set T := M.filter fun r => 1 < v r
+  obtain ⟨R, hR⟩ := Multiset.exists_cons_of_mem (s := M.filter fun r => ¬ 1 < v r)
+    (Multiset.mem_filter.mpr ⟨hroot, not_lt.mpr hxv⟩)
+  refine ⟨a * T.prod, ?_, fun W => ⟨?_, ?_⟩⟩
+  · have h := hgauss
+    rw [← Multiset.filter_add_not (fun r => 1 < v r) M, Multiset.map_add,
+      Multiset.prod_add] at h
+    have hT : (T.map fun r => max 1 (v r)) = T.map v :=
+      Multiset.map_congr rfl fun r hr => max_eq_right (Multiset.mem_filter.mp hr).2.le
+    have hT' : ((M.filter fun r => ¬ 1 < v r).map fun r => max 1 (v r)).prod = 1 :=
+      Multiset.prod_eq_one fun y hy => by
+        obtain ⟨r, hr, rfl⟩ := Multiset.mem_map.mp hy
+        exact max_eq_left (not_lt.mp (Multiset.mem_filter.mp hr).2)
+    rw [hT, hT', mul_one] at h
+    rw [map_mul, map_multiset_prod]
+    exact h
+  · rw [← W.valuation_le_one_iff, map_mul, map_multiset_prod]
+    exact hbound W T _ (Multiset.filter_add_not _ M)
+  · rw [← W.valuation_le_one_iff, map_mul, map_mul, map_multiset_prod, mul_assoc,
+      mul_comm _ (W.valuation x), ← Multiset.prod_cons, ← Multiset.map_cons]
+    refine hbound W (x ::ₘ T) R ?_
+    rw [Multiset.cons_add, ← Multiset.add_cons, ← hR, Multiset.filter_add_not]
+
+/-- Two valuation subrings of `Ω'` with the same center on the ring of elements lying in every
+valuation subring coincide. -/
+private theorem le_of_forall_valuation_lt_one_iff [CharZero Ω'] [IsAlgClosed Ω']
+    [Algebra.IsAlgebraic ℚ Ω'] {V W : ValuationSubring Ω'}
+    (hc : ∀ b : Ω', (∀ U : ValuationSubring Ω', b ∈ U) →
+      (V.valuation b < 1 ↔ W.valuation b < 1)) : V ≤ W := by
+  intro x hx
+  obtain ⟨s, hs1, hs⟩ := exists_denominator_int V hx
+  have hsW : W.valuation s = 1 := le_antisymm ((W.valuation_le_one_iff _).mpr (hs W).1)
+    (not_lt.mp fun h => ((hc s fun U => (hs U).1).mpr h).ne hs1)
+  have h := (W.valuation_le_one_iff _).mpr (hs W).2
+  rwa [map_mul, hsW, one_mul, W.valuation_le_one_iff] at h
+
+/-- `v(x) < 1` iff `x = 0` or `x⁻¹ ∉ V`. -/
+private theorem valuation_lt_one_iff_inv_notMem {L : Type*} [Field L] (V : ValuationSubring L)
+    (x : L) :
+    V.valuation x < 1 ↔ x = 0 ∨ x⁻¹ ∉ V := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · rw [← V.valuation_le_one_iff, map_inv₀, inv_le_one₀ ((Valuation.pos_iff _).mpr hx)]
+    simp [hx]
+
+private theorem smul_valuation_lt_one_iff {L G : Type*} [Field L] [Group G] [MulSemiringAction G L]
+    (g : G) (V : ValuationSubring L) (x : L) :
+    (g • V : ValuationSubring L).valuation x < 1 ↔ V.valuation (g⁻¹ • x) < 1 := by
+  rw [valuation_lt_one_iff_inv_notMem, valuation_lt_one_iff_inv_notMem,
+    mem_pointwise_smul_iff_inv_smul_mem, smul_inv'', smul_eq_zero_iff_eq]
+
+/-- The elements of `L` lying in every valuation subring. -/
+private def allIntegers (L : Type*) [Field L] : Subring L where
+  carrier := {b | ∀ V : ValuationSubring L, b ∈ V}
+  mul_mem' ha hb V := mul_mem (ha V) (hb V)
+  one_mem' V := V.one_mem
+  add_mem' ha hb V := add_mem (ha V) (hb V)
+  zero_mem' V := V.zero_mem
+  neg_mem' ha V := neg_mem (ha V)
+
+private theorem smul_mem_allIntegers {L G : Type*} [Field L] [Group G] [MulSemiringAction G L]
+    (g : G) {b : L} (hb : b ∈ allIntegers L) : g • b ∈ allIntegers L := fun V => by
+  have := hb (g⁻¹ • V)
+  rwa [mem_pointwise_smul_iff_inv_smul_mem, inv_inv] at this
+
+instance {L G : Type*} [Field L] [Group G] [MulSemiringAction G L] :
+    MulSemiringAction G (allIntegers L) where
+  smul g b := ⟨g • (b : L), smul_mem_allIntegers g b.2⟩
+  one_smul b := Subtype.ext (one_smul G (b : L))
+  mul_smul g h b := Subtype.ext (mul_smul g h (b : L))
+  smul_zero g := Subtype.ext (smul_zero g)
+  smul_add g a b := Subtype.ext (smul_add g (a : L) b)
+  smul_one g := Subtype.ext (smul_one g)
+  smul_mul g a b := Subtype.ext (smul_mul' g (a : L) b)
+
+private theorem coe_smul_allIntegers {L G : Type*} [Field L] [Group G] [MulSemiringAction G L]
+    (g : G) (b : allIntegers L) : ((g • b : allIntegers L) : L) = g • (b : L) :=
+  rfl
+
+/-- The center of `V` on `allIntegers L`. -/
+private def centerIdeal {L : Type*} [Field L] (V : ValuationSubring L) : Ideal (allIntegers L) :=
+  (IsLocalRing.maximalIdeal V).comap
+    (Subring.inclusion (show allIntegers L ≤ V.toSubring from fun _ hb => hb V))
+
+instance {L : Type*} [Field L] (V : ValuationSubring L) : (centerIdeal V).IsPrime :=
+  Ideal.comap_isPrime _ _
+
+private theorem mem_centerIdeal {L : Type*} [Field L] (V : ValuationSubring L) (b : allIntegers L) :
+    b ∈ centerIdeal V ↔ V.valuation (b : L) < 1 :=
+  V.valuation_lt_one_iff _
+
+private theorem isIntegral_of_mem_allIntegers {L : Type*} [Field L] {b : L}
+    (hb : b ∈ allIntegers L) :
+    IsIntegral ℤ b := by
+  have : IsIntegrallyClosedIn (integralClosure ℤ L).toSubring L :=
+    inferInstanceAs (IsIntegrallyClosedIn (integralClosure ℤ L) L)
+  have h : b ∈ ⨅ V : {V : ValuationSubring L // (integralClosure ℤ L).toSubring ≤ V.toSubring},
+      V.1.toSubring := Subring.mem_iInf.mpr fun V => hb V.1
+  rw [← Subring.eq_iInf_of_isIntegrallyClosedIn] at h
+  exact h
+
+open OAI.NumberTheory.Transcendence.Arith.Local
+
+/-- Prolongations of a rational prime to an algebraic closure of ℚ are conjugate.
+Their centers on the algebraic integers lie over the same prime, and the center
+determines the valuation ring. -/
+private theorem conjugate_of_same_residueChar [CharZero Ω'] [IsAlgClosed Ω']
+    [Algebra.IsAlgebraic ℚ Ω'] (V W : ValuationSubring Ω')
+    (hp : ringChar (ResidueField V) = ringChar (ResidueField W)) :
+    ∃ σ : Gal(Ω' / ℚ), V = σ • W := by
+  classical
+  have : IsAlgClosure ℚ Ω' := ⟨inferInstance, inferInstance⟩
+  let B := allIntegers Ω'
+  let : TopologicalSpace B := ⊥
+  have : DiscreteTopology B := ⟨rfl⟩
+  have hlc (x : Ω') : IsLocallyConstant fun σ : Gal(Ω' / ℚ) ↦ σ x := by
+    exact (IsLocallyConstant.iff_eventually_eq _).mpr
+      (OAI.NumberTheory.Transcendence.eventually_krull_apply_eq (Algebra.IsAlgebraic.isAlgebraic x))
+  have : ContinuousSMul Gal(Ω' / ℚ) B := ⟨continuous_prod_of_discrete_right.mpr fun b ↦
+    (IsLocallyConstant.desc (fun σ : Gal(Ω' / ℚ) ↦ σ • b) Subtype.val
+      (hlc (b : Ω')) Subtype.val_injective).continuous⟩
+  have : Algebra.IsInvariant ℤ B Gal(Ω' / ℚ) := ⟨fun b hb ↦ by
+    have hfix : (b : Ω') ∈ (⊥ : IntermediateField ℚ Ω') :=
+      (InfiniteGalois.mem_bot_iff_fixed _).mpr fun σ ↦ congrArg Subtype.val (hb σ)
+    obtain ⟨q, hq⟩ := IntermediateField.mem_bot.mp hfix
+    have hi : IsIntegral ℤ q :=
+      (isIntegral_algHom_iff (algebraMap ℚ Ω').toIntAlgHom (algebraMap ℚ Ω').injective).mp
+        (hq.symm ▸ isIntegral_of_mem_allIntegers b.2)
+    obtain ⟨z, rfl⟩ := IsIntegrallyClosed.isIntegral_iff.mp hi
+    exact ⟨z, Subtype.ext (by simpa using hq)⟩⟩
+  have hunder : (centerIdeal W).under ℤ = (centerIdeal V).under ℤ := by
+    have h (U : ValuationSubring Ω') (z : ℤ) :
+        z ∈ (centerIdeal U).under ℤ ↔ (ringChar (ResidueField U) : ℤ) ∣ z := by
+      rw [Ideal.under_def, Ideal.mem_comap, mem_centerIdeal,
+        ← CharP.intCast_eq_zero_iff (ResidueField U) (ringChar _) z, ← map_intCast (residue U),
+        residue_eq_zero_iff, valuation_lt_one_iff]
+      simp
+    ext z
+    rw [h, h, hp]
+  obtain ⟨σ, hσ⟩ := Algebra.IsInvariant.exists_smul_of_under_eq_of_profinite
+    (G := Gal(Ω' / ℚ)) (centerIdeal W) (centerIdeal V) hunder
+  have hc : ∀ b : Ω', (∀ U : ValuationSubring Ω', b ∈ U) →
+      (V.valuation b < 1 ↔ (σ • W).valuation b < 1) := by
+    intro b hb
+    rw [smul_valuation_lt_one_iff]
+    have h := mem_centerIdeal V ⟨b, hb⟩
+    rw [hσ, Ideal.mem_pointwise_smul_iff_inv_smul_mem] at h
+    exact h.symm.trans (mem_centerIdeal W _)
+  exact ⟨σ, le_antisymm (le_of_forall_valuation_lt_one_iff hc)
+    (le_of_forall_valuation_lt_one_iff fun b hb ↦ (hc b hb).symm)⟩
+
+local instance (p : Nat.Primes) : Fact p.val.Prime := ⟨p.property⟩
+
+/-- Realize a chosen odd place by an embedding into an algebraic closure of ℚ_p,
+as used in the local comparison of draft Lemma 9.3 (`lem:fibre`). -/
+private theorem exists_padicEmbedding_comap_integers [NumberField K]
+    (V : ValuationSubring (Kbar K F)) (hV : Odd (ringChar (ResidueField V))) :
+    ∃ (q : Nat.Primes) (j : Kbar K F →+* Qpbar q.val),
+      ringChar (ResidueField V) = q.val ∧ V = (integers (Qpbar q.val)).comap j := by
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  have : CharZero (Kbar K F) := charZero_of_injective_algebraMap (algebraMap K _).injective
+  have : Algebra.IsAlgebraic ℚ (Kbar K F) := Algebra.IsAlgebraic.trans ℚ K (Kbar K F)
+  let q : Nat.Primes := ⟨ringChar (ResidueField V),
+    (CharP.char_is_prime_or_zero (ResidueField V) _).resolve_right (by obtain ⟨k, hk⟩ := hV; omega)⟩
+  have : Fact q.val.Prime := ⟨q.property⟩
+  let j := (IsAlgClosed.lift (R := ℚ) (S := Kbar K F) (M := Qpbar q.val)).toRingHom
+  let W := (integers (Qpbar q.val)).comap j
+  have hp : ringChar (ResidueField W) = q.val := by
+    let f : W →+* integers (Qpbar q.val) :=
+      (j.comp W.subtype).codRestrict (integers (Qpbar q.val)) fun x ↦ x.property
+    refine ringChar.eq (ResidueField W) q.val (C := ?_)
+    rw [CharP.charP_iff_prime_eq_zero q.property, ← map_natCast (residue W),
+      residue_eq_zero_iff]
+    change ¬ IsUnit (q.val : W)
+    intro h
+    have hu := h.map f
+    rw [map_natCast] at hu
+    exact p_mem_maximalIdeal q.val (Qpbar q.val) hu
+  obtain ⟨σ, hσ⟩ := conjugate_of_same_residueChar V W hp.symm
+  refine ⟨q, j.comp σ.symm.toRingHom, rfl, ?_⟩
+  rw [hσ]
+  ext x
+  rw [mem_pointwise_smul_iff_inv_smul_mem]
+  rfl
+
+end ValuationCenters
+
+section TateComparison
+
+open TauCeti
+open scoped TensorProduct nonZeroDivisors
+
+local instance (p : Nat.Primes) : Fact p.val.Prime := ⟨p.property⟩
+
+open Filter
+open scoped Topology
+open OAI.NumberTheory.Transcendence (eventually_krull_apply_eq)
+
+/-- The integral Abel comparison for draft Lemma 9.3 (`lem:fibre`). For the geometrically
+connected pointed cover, the Abel map induces equivariant maps to the Tate modules of its
+Jacobian. At every finite torsion level these maps are locally constant. The maps detect the
+closed derived subgroup. This needs further decomposition. -/
+theorem exists_pointedCover_integralTateComparison [NumberField K] (hJ : JacobiansExist)
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) (s : GaloisSection K F)
+    (U : OpenNormalSubgroup (Pi1 K F)) :
+    let D := (pi1Res K F).ker ⊓ U.toSubgroup
+    ∃ (J : SAV.AbVar K)
+      (θ : ∀ p : Nat.Primes, D → TateModule p.val (J.Point (Kbar K F))),
+      (∀ p x y, θ p (x * y) = θ p x + θ p y) ∧
+      (∀ p n, IsLocallyConstant fun x ↦ TateModule.proj n (θ p x)) ∧
+      (∀ p g x, θ p (MulAut.conjNormal (s.toHom g) x) =
+        TateModule.mapLinearMap (J.map g.toAlgHom) (θ p x)) ∧
+      (∀ x : D, (∀ p, θ p x = 0) →
+        (x : Pi1 K F) ∈ (⁅D, D⁆ : Subgroup (Pi1 K F)).topologicalClosure) := by
+  sorry
+
+/-- An orbit map on geometric points is locally constant, as used for the Tate representations
+in draft Lemma 9.3 (`lem:fibre`). On an affine chart, the images of finitely many generators
+determine the point. -/
+private theorem isLocallyConstant_galoisPoint (J : SAV.AbVar K) (x : J.Point (Kbar K F)) :
+    IsLocallyConstant fun g : GK K F ↦ J.map g.toAlgHom x := by
+  obtain ⟨C, f, rfl⟩ := AV.exists_chart x
+  obtain ⟨S, hS⟩ := Algebra.FiniteType.out (R := K) (A := C.R)
+  refine (IsLocallyConstant.iff_eventually_eq _).mpr fun g ↦ ?_
+  have h : ∀ᶠ h : GK K F in 𝓝 g, ∀ a ∈ S, h (f a) = g (f a) :=
+    (Filter.eventually_all_finset S).mpr fun a _ ↦
+      eventually_krull_apply_eq (Algebra.IsAlgebraic.isAlgebraic (f a)) g
+  filter_upwards [h] with g' hg'
+  rw [AV.Chart.map_point, AV.Chart.map_point]
+  exact congrArg C.point (AlgHom.ext_of_adjoin_eq_top hS fun a ha ↦ hg' a ha)
+
+/-- Coordinate and continuity comparison for the Tate representations of draft Lemma 9.3
+(`lem:fibre`). The integral basis gives continuous coordinates because its inverse is a
+finite linear combination map from a compact space to a Hausdorff space. -/
+private theorem exists_tateCoordinates [NumberField K] (J : SAV.AbVar K) (p : Nat.Primes) :
+    ∃ (d : ℕ) (ρ : GK K F →*
+        (PartI.AdicSpace p d →L[ℚ_[p.val]] PartI.AdicSpace p d))
+      (e : PartI.AdicSpace p d ≃ₗ[ℚ_[p.val]] LogBound.FixedField.V J (Kbar K F) p.val),
+      Continuous ρ ∧
+      (∀ g x, e (ρ g x) =
+        LogBound.FixedField.linear J (Kbar K F) p.val (J.map g.toAlgHom) (e x)) ∧
+      Continuous (fun t ↦ e.symm (1 ⊗ₜ[ℤ_[p.val]] t)) ∧
+      Function.Injective (fun t ↦ e.symm (1 ⊗ₜ[ℤ_[p.val]] t)) := by
+  classical
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  let M := TateModule p.val (J.Point (Kbar K F))
+  obtain ⟨r, hr⟩ := AV.tate_card J (Kbar K F) p.val
+  obtain ⟨c⟩ : Nonempty (M ≃ₗ[ℤ_[p.val]] (Fin r → ℤ_[p.val])) :=
+    TateModule.nonempty_linearEquiv_of_natCard hr
+  let b := (Pi.basisFun ℤ_[p.val] (Fin r)).map c.symm
+  let B := b.baseChange ℚ_[p.val]
+  let e := B.equivFun.symm
+  let i (x : M) := e.symm (1 ⊗ₜ[ℤ_[p.val]] x)
+  have hc : Continuous b.equivFun.symm := by
+    change Continuous fun x : Fin r → ℤ_[p.val] ↦ b.equivFun.symm x
+    simp only [Module.Basis.equivFun_symm_apply]
+    exact continuous_finsetSum _ fun j _ ↦ (continuous_apply j).smul continuous_const
+  have hb : Continuous b.equivFun :=
+    Continuous.continuous_symm_of_equiv_compact_to_t2
+      (f := b.equivFun.symm.toEquiv) hc
+  have hi (x : M) (j : Fin r) : i x j = (b.equivFun x j : ℚ_[p.val]) := by
+    simp [i, e, B, Algebra.smul_def, PadicInt.algebraMap_apply]
+  have hci : Continuous i := by
+    refine continuous_pi fun j ↦ ?_
+    have hcoe : Continuous (fun z : ℤ_[p.val] ↦ (z : ℚ_[p.val])) := continuous_subtype_val
+    simp only [hi]
+    exact hcoe.comp ((continuous_apply j).comp hb)
+  have hii : Function.Injective i := by
+    intro x y he
+    apply b.equivFun.injective
+    ext j
+    exact Subtype.val_injective (by simpa only [hi] using congrFun he j)
+  let a : AddMonoid.End (J.Point (Kbar K F)) →* Module.End ℤ_[p.val] M :=
+    { toFun := TateModule.mapLinearMap
+      map_one' := by ext x n; rfl
+      map_mul' := by intro f g; ext x n; rfl }
+  let α := a.comp (LogBound.Kummer.absolute (K := Kbar K F) J)
+  let ρ₀ := e.symm.conjRingEquiv.toMonoidHom.comp
+    ((Module.End.baseChangeHom ℤ_[p.val] ℚ_[p.val] M).toMonoidHom.comp α)
+  let ρ := (Module.End.toContinuousLinearMap (𝕜 := ℚ_[p.val])
+    (PartI.AdicSpace p r)).toMonoidHom.comp ρ₀
+  have hρ (g : GK K F) (v : PartI.AdicSpace p r) :
+      ρ g v = e.symm (LogBound.FixedField.linear J (Kbar K F) p.val (J.map g.toAlgHom) (e v)) :=
+    rfl
+  have hρi (g : GK K F) (x : M) : ρ g (i x) = i (α g x) := by
+    rw [hρ]
+    change e.symm ((α g).baseChange ℚ_[p.val] (e (e.symm (1 ⊗ₜ[ℤ_[p.val]] x)))) = _
+    rw [e.apply_symm_apply, LinearMap.baseChange_tmul]
+  have hact (x : M) : Continuous fun g ↦ α g x := by
+    refine TateModule.continuous_iff.mpr fun n ↦ ?_
+    exact IsLocallyConstant.desc _ Subtype.val
+      (isLocallyConstant_galoisPoint J (TateModule.proj n x).val) Subtype.val_injective
+  have hρc : Continuous ρ := by
+    refine continuous_clm_apply.mpr fun v ↦ ?_
+    have hv : v = ∑ j, v j • i (b j) := by
+      apply e.injective
+      simp only [map_sum, map_smul, i, e.apply_symm_apply, e, Module.Basis.equivFun_symm_apply,
+        B, Module.Basis.baseChange_apply]
+    have h : (fun g ↦ ρ g v) = fun g ↦ ∑ j, v j • i (α g (b j)) := funext fun g ↦ by
+      conv_lhs => rw [hv]
+      simp only [map_sum, map_smul, hρi]
+    rw [h]
+    refine continuous_finsetSum _ fun j _ ↦ ?_
+    have hj : Continuous (fun g : GK K F ↦ i (α g (b j))) := hci.comp (hact (b j))
+    exact (continuous_const (y := v j)).smul hj
+  exact ⟨r, ρ, e, hρc, fun g v ↦ by rw [hρ, e.apply_symm_apply], hci, hii⟩
+
+open scoped commutatorElement in
+/-- A continuous additive comparison kills the closed derived subgroup in draft
+Lemma 9.3 (`lem:fibre`). -/
+private theorem comparison_eq_zero_of_mem_closure_commutator {B W : Type*}
+    [Group B] [TopologicalSpace B] [IsTopologicalGroup B] [AddCommGroup W]
+    [TopologicalSpace W] [T1Space W] {D : Subgroup B} (hD : IsClosed (D : Set B))
+    (τ : D → W) (hmul : ∀ x y, τ (x * y) = τ x + τ y) (hτ : Continuous τ) (x : D)
+    (hx : (x : B) ∈ (⁅D, D⁆ : Subgroup B).topologicalClosure) : τ x = 0 := by
+  let φ : D →* Multiplicative W := MonoidHom.mk' (fun y ↦ Multiplicative.ofAdd (τ y)) hmul
+  let S := φ.ker.map D.subtype
+  have hS : IsClosed (S : Set B) :=
+    hD.isClosedEmbedding_subtypeVal.isClosedMap _
+      ((isClosed_singleton (x := (0 : W))).preimage hτ)
+  have hle : ⁅D, D⁆ ≤ S := Subgroup.commutator_le.mpr fun g hg h hh ↦
+    ⟨⁅(⟨g, hg⟩ : D), (⟨h, hh⟩ : D)⁆, by
+      change φ _ = 1
+      rw [map_commutatorElement, commutatorElement_eq_one_iff_mul_comm]
+      exact mul_comm _ _, rfl⟩
+  obtain ⟨y, hy, he⟩ := Subgroup.topologicalClosure_minimal _ hle hS hx
+  exact (Subtype.ext he : y = x) ▸ hy
+
+/-- The Abel comparison for the pointed cover in draft Lemma 9.3 (`lem:fibre`).
+The geometrically connected cover with group `D s(G_K)` has a Jacobian whose rational Tate
+representations admit coordinates. The Abel map gives the equivariant additive maps out of
+`D` with common kernel its closed derived subgroup. -/
+theorem exists_pointedCover_tateCoordinates [NumberField K] (hJ : JacobiansExist)
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) (s : GaloisSection K F)
+    (U : OpenNormalSubgroup (Pi1 K F)) :
+    let D := (pi1Res K F).ker ⊓ U.toSubgroup
+    ∃ (J : SAV.AbVar K) (dim : Nat.Primes → ℕ)
+      (ρ : ∀ p : Nat.Primes, GK K F →*
+        (PartI.AdicSpace p (dim p) →L[ℚ_[p.val]] PartI.AdicSpace p (dim p)))
+      (e : ∀ p : Nat.Primes, PartI.AdicSpace p (dim p) ≃ₗ[ℚ_[p.val]]
+        LogBound.FixedField.V J (Kbar K F) p.val)
+      (τ : ∀ p : Nat.Primes, D → PartI.AdicSpace p (dim p)),
+      (∀ p, Continuous (ρ p)) ∧
+      (∀ p g x, e p (ρ p g x) =
+        LogBound.FixedField.linear J (Kbar K F) p.val (J.map g.toAlgHom) (e p x)) ∧
+      (∀ p x y, τ p (x * y) = τ p x + τ p y) ∧ (∀ p, Continuous (τ p)) ∧
+      (∀ p g x, τ p (MulAut.conjNormal (s.toHom g) x) = ρ p g (τ p x)) ∧
+      (∀ x : D, (x : Pi1 K F) ∈ (⁅D, D⁆ : Subgroup (Pi1 K F)).topologicalClosure ↔
+        ∀ p, τ p x = 0) := by
+  intro D
+  obtain ⟨J, θ, hmul, hloc, heθ, hker⟩ := exists_pointedCover_integralTateComparison hJ hF hg s U
+  choose dim ρ e hρ he hci hii using fun p : Nat.Primes ↦
+    exists_tateCoordinates (F := F) J p
+  let τ (p : Nat.Primes) (x : D) := (e p).symm (1 ⊗ₜ[ℤ_[p.val]] θ p x)
+  have hτ (p : Nat.Primes) : Continuous (τ p) :=
+    (hci p).comp (TateModule.continuous_iff.mpr (hloc p))
+  have hτmul (p : Nat.Primes) (x y : D) : τ p (x * y) = τ p x + τ p y := by
+    simp [τ, hmul, TensorProduct.tmul_add]
+  have : T2Space (GK K F) := krullTopology_t2
+  have : T1Space (GK K F) := T2Space.t1Space
+  have hres : Continuous (pi1Res K F) :=
+    (QuotientGroup.isQuotientMap_mk (inertiaKernel K F)).continuous_iff.mpr (continuous_res K F)
+  have hD : IsClosed (D : Set (Pi1 K F)) :=
+    ((isClosed_singleton (x := 1)).preimage hres).inter U.toOpenSubgroup.isClosed
+  refine ⟨J, dim, ρ, e, τ, hρ, he, hτmul, hτ, ?_, ?_⟩
+  · intro p g x
+    apply (e p).injective
+    rw [he]
+    change (e p) ((e p).symm (1 ⊗ₜ[ℤ_[p.val]]
+      θ p (MulAut.conjNormal (s.toHom g) x))) =
+      (TateModule.mapLinearMap (J.map g.toAlgHom)).baseChange ℚ_[p.val]
+        ((e p) ((e p).symm (1 ⊗ₜ[ℤ_[p.val]] θ p x)))
+    rw [(e p).apply_symm_apply, (e p).apply_symm_apply, LinearMap.baseChange_tmul, heθ]
+  · intro x
+    constructor
+    · exact fun hx p ↦ comparison_eq_zero_of_mem_closure_commutator hD (τ p)
+        (hτmul p) (hτ p) x hx
+    · intro hx
+      apply hker x
+      intro p
+      apply hii p
+      simpa only [τ, TensorProduct.tmul_zero, map_zero] using hx p
+
+/-- Geometric points fixed by a subgroup of the arithmetic Galois group. Used for the local
+Tate comparison in draft Lemma 9.3 (`lem:fibre`). -/
+def tateFixedPoints (J : SAV.AbVar K) (H : Subgroup (GK K F)) :
+    AddSubgroup (J.Point (Kbar K F)) where
+  carrier := {x | ∀ g ∈ H, J.map g.toAlgHom x = x}
+  zero_mem' := fun g _ ↦ map_zero (J.map g.toAlgHom)
+  add_mem' := fun hx hy g hg ↦ by rw [map_add, hx g hg, hy g hg]
+  neg_mem' := fun hx g hg ↦ by rw [map_neg, hx g hg]
+
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
+
+/-- Fixed geometric points descend to the fixed field, as needed for the local Tate
+comparison in draft Lemma 9.3 (`lem:fibre`). -/
+private noncomputable def pointsOver_fixedField (J : SAV.AbVar K)
+    (H : Subgroup (GK K F)) :
+    tateFixedPoints J H ≃+ J.Point (IntermediateField.fixedField H) := by
+  let E := IntermediateField.fixedField H
+  let f := (J.map E.val).codRestrict (tateFixedPoints J H) (fun x g hg ↦ by
+    have he : g.toAlgHom.comp E.val = E.val :=
+      AlgHom.ext fun a ↦ (IntermediateField.mem_fixedField_iff H a.val).mp a.property g hg
+    rw [← J.map_comp, he])
+  refine (AddEquiv.ofBijective f ⟨?_, ?_⟩).symm
+  · intro x y he
+    exact J.map_injective E.val (congrArg Subtype.val he)
+  · intro x
+    obtain ⟨y, hy⟩ := SAV.spec_descent_of_fixed E.val
+      (fun g : H ↦ g.val.toAlgHom)
+      (fun a ha ↦ ⟨⟨a, (IntermediateField.mem_fixedField_iff H a).mpr
+        (fun g hg ↦ ha ⟨g, hg⟩)⟩, rfl⟩)
+      (Additive.toMul x.val) (fun g : H ↦ x.property g.val g.property)
+    exact ⟨Additive.ofMul y, Subtype.ext hy⟩
+
+open scoped MonObj CategoryTheory.Obj in
+/-- Base change carries the local points in draft Lemma 9.3 (`lem:fibre`) to points of the
+base-changed abelian variety. The point map comes from the pullback of the group object. -/
+private theorem exists_baseChange_pointEmbedding (J : SAV.AbVar K)
+    (L : Type) [Field L] [Algebra K L] :
+    ∃ (B : SAV.AbVar L) (f : J.Point L →+ B.Point L), Function.Injective f := by
+  let f := Spec.map (CommRingCat.ofHom (algebraMap K L))
+  let P := Over.pullback f
+  let B : SAV.AbVar L :=
+    { sch := P.obj J.sch
+      proper := inferInstanceAs (IsProper (pullback.snd J.sch.hom f))
+      integral := inferInstanceAs (GeometricallyIntegral (pullback.snd J.sch.hom f))
+      group := Functor.grpObjObj }
+  let δ : SAV.spec L L ⟶ P.obj (SAV.spec K L) :=
+    Over.homMk (pullback.lift (𝟙 _) (SAV.spec L L).hom (by simp [SAV.spec, f]))
+      (by exact pullback.lift_snd _ _ _)
+  let j : J.Point L →+ B.Point L :=
+    { toFun := fun x ↦ Additive.ofMul (δ ≫ P.map (Additive.toMul x))
+      map_zero' := by
+        change δ ≫ P.map (1 : SAV.spec K L ⟶ J.sch) = 1
+        rw [Functor.map_one, MonObj.comp_one]
+      map_add' := fun x y ↦ by
+        change δ ≫ P.map (Additive.toMul x * Additive.toMul y) =
+          (δ ≫ P.map (Additive.toMul x)) * (δ ≫ P.map (Additive.toMul y))
+        rw [Functor.map_mul, MonObj.comp_mul] }
+  have hfst (x : J.Point L) : (Additive.toMul (j x)).left ≫ pullback.fst J.sch.hom f =
+      (Additive.toMul x).left := by
+    change (δ ≫ P.map (Additive.toMul x)).left ≫ pullback.fst J.sch.hom f = _
+    rw [Over.comp_left, Category.assoc]
+    change δ.left ≫ pullback.lift (pullback.fst (SAV.spec K L).hom f ≫ (Additive.toMul x).left)
+      (pullback.snd (SAV.spec K L).hom f) _ ≫ pullback.fst J.sch.hom f = _
+    rw [pullback.lift_fst, ← Category.assoc]
+    change pullback.lift (𝟙 _) (SAV.spec L L).hom _ ≫
+      pullback.fst (SAV.spec K L).hom f ≫ (Additive.toMul x).left = _
+    rw [← Category.assoc, pullback.lift_fst, Category.id_comp]
+  refine ⟨B, j, fun x y h ↦ ?_⟩
+  apply_fun Additive.toMul at h
+  change Additive.toMul x = Additive.toMul y
+  ext1
+  rw [← hfst x, ← hfst y, h]
+
+open OAI.NumberTheory.Transcendence.Arith.Local (Qpbar GQp norm_gqp_apply)
+
+/-- The arithmetic field comparison in draft Lemma 9.3 (`lem:fibre`). For a prolongation of
+an odd place to the algebraic closure, intersect its decomposition group with an open subgroup
+of the absolute Galois group. The resulting fixed field embeds in a finite extension of the
+corresponding `ℚ_p`. -/
+theorem exists_padicEmbedding_fixedField_decomposition [NumberField K]
+    (G' : OpenSubgroup (GK K F)) (V : ValuationSubring (Kbar K F))
+    (hV : Odd (ringChar (IsLocalRing.ResidueField V))) :
+    ∃ (q : Nat.Primes) (L : Type) (_ : Field L) (_ : Algebra ℚ_[q.val] L)
+      (_ : FiniteDimensional ℚ_[q.val] L),
+      ringChar (IsLocalRing.ResidueField V) = q.val ∧ Nonempty
+        (IntermediateField.fixedField (G'.toSubgroup ⊓ decompositionSubgroup K V) →+* L) := by
+  obtain ⟨q, j, hq, hV'⟩ := exists_padicEmbedding_comap_integers V hV
+  let E := Kbar K F
+  have : IsAlgClosed E := IsAlgClosure.isAlgClosed K
+  have : Algebra.IsAlgebraic ℚ E := Algebra.IsAlgebraic.trans ℚ K E
+  have : IsAlgClosure ℚ E := ⟨inferInstance, inferInstance⟩
+  let : Algebra E (Qpbar q.val) := j.toAlgebra
+  have : IsScalarTower ℚ E (Qpbar q.val) := IsScalarTower.of_algebraMap_eq fun r ↦ by
+    change algebraMap ℚ (Qpbar q.val) r = j (algebraMap ℚ E r)
+    simp
+  let N := IntermediateField.fixedField G'.toSubgroup
+  have hN : N.fixingSubgroup = G'.toSubgroup :=
+    InfiniteGalois.fixingSubgroup_fixedField ⟨G'.toSubgroup, G'.isClosed⟩
+  have : FiniteDimensional K N := (InfiniteGalois.isOpen_iff_finite N).mp
+    (by rw [hN]; exact G'.isOpen)
+  have : FiniteDimensional ℚ N := FiniteDimensional.trans ℚ K N
+  let b := Module.finBasis ℚ N
+  let L : IntermediateField ℚ_[q.val] (Qpbar q.val) :=
+    IntermediateField.adjoin _ (Set.range fun i ↦ j (b i).val)
+  have : FiniteDimensional ℚ_[q.val] L :=
+    IntermediateField.finiteDimensional_adjoin fun x _ ↦
+      (Algebra.IsAlgebraic.isAlgebraic x).isIntegral
+  have hjN (x : N) : j x.val ∈ L := by
+    change (j.comp N.val.toRingHom) x ∈ L
+    rw [← b.sum_repr x, map_sum]
+    refine L.sum_mem fun i _ ↦ ?_
+    rw [Algebra.smul_def, map_mul]
+    refine L.mul_mem ?_ (IntermediateField.subset_adjoin _ _ ⟨i, rfl⟩)
+    simp
+  let r (σ : GQp q.val) : Gal(E/ℚ) :=
+    AlgEquiv.restrictNormalHom E (σ.restrictScalars ℚ)
+  have hr (σ : GQp q.val) (x : E) : j (r σ x) = σ (j x) :=
+    AlgEquiv.restrictNormal_commutes (σ.restrictScalars ℚ) E x
+  have hfix (x : E) (hx : x ∈ IntermediateField.fixedField
+      (G'.toSubgroup ⊓ decompositionSubgroup K V)) : j x ∈ L := by
+    rw [← InfiniteGalois.fixedField_fixingSubgroup L, IntermediateField.mem_fixedField_iff]
+    intro σ hσ
+    have hσN (y : N) : σ (j y.val) = j y.val :=
+      (IntermediateField.mem_fixingSubgroup_iff L σ).mp hσ _ (hjN y)
+    let g : GK K F := AlgEquiv.ofRingEquiv (f := (r σ).toRingEquiv) fun a ↦
+      j.injective ((hr σ (algebraMap K E a)).trans (hσN (algebraMap K N a)))
+    have hgG : g ∈ G'.toSubgroup := by
+      rw [← hN, IntermediateField.mem_fixingSubgroup_iff]
+      exact fun y hy ↦ j.injective ((hr σ y).trans (hσN ⟨y, hy⟩))
+    have hgV : g ∈ decompositionSubgroup K V := by
+      rw [hV', ← inv_mem_iff, MulAction.mem_stabilizer_iff]
+      ext y
+      rw [ValuationSubring.mem_inv_pointwise_smul_iff, AlgEquiv.smul_def,
+        ValuationSubring.mem_comap, ValuationSubring.mem_comap,
+        OAI.NumberTheory.Transcendence.Arith.Local.mem_integers,
+        OAI.NumberTheory.Transcendence.Arith.Local.mem_integers]
+      change ‖j (r σ y)‖ ≤ 1 ↔ ‖j y‖ ≤ 1
+      rw [hr, norm_gqp_apply]
+    exact (hr σ x).symm.trans (congrArg j
+      ((IntermediateField.mem_fixedField_iff _ x).mp hx g ⟨hgG, hgV⟩))
+  exact ⟨q, L, inferInstance, inferInstance, inferInstance, hq,
+    ⟨(j.comp (IntermediateField.fixedField
+      (G'.toSubgroup ⊓ decompositionSubgroup K V)).val.toRingHom).codRestrict L.toSubring
+        (fun x ↦ hfix x.val x.property)⟩⟩
+
+/-- The local point comparison for draft Lemma 9.3 (`lem:fibre`). For the decomposition group
+of an odd place and an open arithmetic subgroup, the fixed points embed into the points of the
+base-changed abelian variety over a finite extension of the corresponding local field.
+The fixed field embeds there via the chosen prolongation. -/
+theorem exists_localPointEmbedding [NumberField K] (J : SAV.AbVar K)
+    (G' : OpenSubgroup (GK K F)) (V : ValuationSubring (Kbar K F))
+    (hV : Odd (ringChar (IsLocalRing.ResidueField V))) :
+    ∃ (q : Nat.Primes) (L : Type) (_ : Field L) (_ : Algebra ℚ_[q.val] L)
+      (_ : FiniteDimensional ℚ_[q.val] L) (B : SAV.AbVar L)
+      (f : tateFixedPoints J (G'.toSubgroup ⊓ decompositionSubgroup K V) →+ B.Point L),
+      ringChar (IsLocalRing.ResidueField V) = q.val ∧ Function.Injective f := by
+  obtain ⟨q, L, _, _, _, hq, ⟨i⟩⟩ := exists_padicEmbedding_fixedField_decomposition G' V hV
+  let H := G'.toSubgroup ⊓ decompositionSubgroup K V
+  let E := IntermediateField.fixedField H
+  let : Algebra K L := (i.comp (algebraMap K E)).toAlgebra
+  let j : E →ₐ[K] L := { i with commutes' := fun _ ↦ rfl }
+  obtain ⟨B, f, hf⟩ := exists_baseChange_pointEmbedding J L
+  let e := pointsOver_fixedField J H
+  exact ⟨q, L, inferInstance, inferInstance, inferInstance, B,
+    f.comp ((J.map j).comp e.toAddMonoidHom), hq,
+    hf.comp ((J.map_injective j).comp e.injective)⟩
+
+/-- Restrict the Bogomolov homothety of draft Lemma 8.1 (`lem:avoid`) to the open subgroup
+needed in Lemma 9.3 (`lem:fibre`). Finite index supplies a positive power still acting by
+a scalar different from one, since the original scalar is an integer greater than one. -/
+private theorem exists_tateScalar_onOpen [NumberField K] (ci : ClassicalInputs) (J : SAV.AbVar K)
+    (G' : OpenSubgroup (GK K F)) (p : Nat.Primes) (d : ℕ)
+    (ρ : GK K F →* (PartI.AdicSpace p d →L[ℚ_[p.val]] PartI.AdicSpace p d))
+    (e : PartI.AdicSpace p d ≃ₗ[ℚ_[p.val]] LogBound.FixedField.V J (Kbar K F) p.val)
+    (he : ∀ g x, e (ρ g x) =
+      LogBound.FixedField.linear J (Kbar K F) p.val (J.map g.toAlgHom) (e x)) :
+    ∃ (g : G') (c : ℚ_[p.val]), c ≠ 1 ∧ ∀ x, ρ g x = c • x := by
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  obtain ⟨b, hb⟩ := ci.logarithm.scalar K (Kbar K F) J p.val
+  obtain ⟨g, hg⟩ := hb b le_rfl
+  let n : ℕ := 1 + p.val ^ b
+  have hn : 1 < n := Nat.lt_add_of_pos_right (pow_pos p.property.pos _)
+  have hlin : LogBound.FixedField.linear J (Kbar K F) p.val (J.map g.toAlgHom) =
+      n • (1 : Module.End ℚ_[p.val] (LogBound.FixedField.V J (Kbar K F) p.val)) := by
+    unfold LogBound.FixedField.linear
+    rw [hg, map_nsmul, map_one]
+  have hscalar (x : PartI.AdicSpace p d) : ρ g x = (n : ℚ_[p.val]) • x := by
+    apply e.injective
+    rw [he, hlin, e.map_smul, Nat.cast_smul_eq_nsmul]
+    simp
+  have hpow (m : ℕ) (x : PartI.AdicSpace p d) :
+      ρ (g ^ m) x = (n : ℚ_[p.val]) ^ m • x := by
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      rw [pow_succ', map_mul]
+      change ρ g (ρ (g ^ m) x) = _
+      rw [ih, hscalar, pow_succ', mul_smul]
+  have : Finite (GK K F ⧸ G'.toSubgroup) :=
+    Subgroup.quotient_finite_of_isOpen _ G'.isOpen
+  have hfin : G'.toSubgroup.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  obtain ⟨m, hm, _, hmem⟩ :=
+    G'.toSubgroup.exists_pow_mem_of_index_ne_zero hfin.index_ne_zero g
+  refine ⟨⟨g ^ m, hmem⟩, (n : ℚ_[p.val]) ^ m, ?_, hpow m⟩
+  exact_mod_cast (one_lt_pow₀ hn hm.ne').ne'
+
+/-- The levels of a compatible tower of `p`-power torsion points are divisible by every
+positive integer. This is the local finite-quotient step of draft Lemma 8.1 (`lem:avoid`)
+in the Tate comparison for Lemma 9.3 (`lem:fibre`). -/
+private theorem tate_tower_divisible {M : Type*} [AddCommGroup M] {p : ℕ} (hp : p.Prime)
+    (x : ℕ → M) (hstep : ∀ k, p • x (k + 1) = x k)
+    (htorsion : ∀ k, p ^ k • x k = 0) (n : ℕ) (hn : 0 < n) (k : ℕ) :
+    ∃ y : M, n • y = x k := by
+  induction n using Nat.strong_induction_on generalizing k with
+  | h n ih =>
+    by_cases h : p ∣ n
+    · obtain ⟨m, rfl⟩ := h
+      have hm : 0 < m := Nat.pos_of_ne_zero fun hm ↦ by simp [hm] at hn
+      obtain ⟨y, hy⟩ := ih m (by simpa using Nat.mul_lt_mul_of_pos_right hp.one_lt hm) hm (k + 1)
+      exact ⟨y, by rw [mul_smul, hy, hstep]⟩
+    · have hcop : n.Coprime (p ^ k) := hp.coprime_pow_of_not_dvd h
+      have he := Nat.gcd_eq_gcd_ab n (p ^ k)
+      rw [hcop.gcd_eq_one, Nat.cast_one] at he
+      refine ⟨Nat.gcdA n (p ^ k) • x k, ?_⟩
+      have hzero : ((p ^ k : ℕ) : ℤ) • x k = 0 := by
+        simpa only [natCast_zsmul] using htorsion k
+      have hh := congrArg (fun a : ℤ ↦ a • x k) he
+      rw [one_zsmul, add_zsmul, mul_zsmul, mul_comm ((p ^ k : ℕ) : ℤ), mul_zsmul,
+        hzero, smul_zero, add_zero, natCast_zsmul] at hh
+      exact hh.symm
+
+/-- The local invariant vanishing for the integral Tate module, in draft Lemma 9.3
+(`lem:fibre`). The tower descends into the local point group, where the finite quotients
+detect each of its infinitely divisible levels. -/
+private theorem tate_fixed_zero [NumberField K] (J : SAV.AbVar K)
+    (G' : OpenSubgroup (GK K F)) (V : ValuationSubring (Kbar K F))
+    (hV : Odd (ringChar (IsLocalRing.ResidueField V))) (p : Nat.Primes)
+    (t : TateModule p.val (J.Point (Kbar K F)))
+    (ht : ∀ g : G', (g : GK K F) ∈ decompositionSubgroup K V →
+      TateModule.mapLinearMap (J.map g.val.toAlgHom) t = t) : t = 0 := by
+  obtain ⟨q, L, _, _, _, B, f, _, hf⟩ := exists_localPointEmbedding J G' V hV
+  let u (k : ℕ) : tateFixedPoints J (G'.toSubgroup ⊓ decompositionSubgroup K V) :=
+    ⟨(TateModule.proj k t).val, fun g hg ↦ by
+      exact congrArg (fun a : TateModule p.val (J.Point (Kbar K F)) ↦
+        (TateModule.proj k a).val) (ht ⟨g, hg.1⟩ hg.2)⟩
+  have hstep (k : ℕ) : p.val • f (u (k + 1)) = f (u k) := by
+    rw [← map_nsmul]
+    congr 1
+    apply Subtype.ext
+    change p.val • (TateModule.proj (k + 1) t).val = (TateModule.proj k t).val
+    simpa only [pow_one] using (TateModule.coe_proj_eq_pow_nsmul t k 1).symm
+  have htorsion (k : ℕ) : p.val ^ k • f (u k) = 0 := by
+    rw [← map_nsmul, ← map_zero f]
+    congr 1
+    apply Subtype.ext
+    exact AddSubgroup.torsionBy.nsmul_iff.mp (TateModule.proj k t).property
+  apply TateModule.ext
+  intro k
+  have hk : f (u k) = 0 :=
+    AV.Local.eq_zero_of_forall_nsmul q.val B _ fun n hn ↦
+      tate_tower_divisible p.property (f ∘ u) hstep htorsion n hn k
+  have hu : u k = 0 := hf (hk.trans (map_zero f).symm)
+  rw [map_zero]
+  exact Subtype.ext (show (u k : J.Point (Kbar K F)) = 0 from congrArg Subtype.val hu)
+
+/-- Clearing a denominator reduces the local fixed-vector calculation in draft Lemma 9.3
+(`lem:fibre`) to the integral Tate module. -/
+private theorem rationalTate_fixed_zero [NumberField K] (J : SAV.AbVar K)
+    (G' : OpenSubgroup (GK K F)) (V : ValuationSubring (Kbar K F))
+    (hV : Odd (ringChar (IsLocalRing.ResidueField V))) (p : Nat.Primes)
+    (v : LogBound.FixedField.V J (Kbar K F) p.val)
+    (hv : ∀ g : G', (g : GK K F) ∈ decompositionSubgroup K V →
+      LogBound.FixedField.linear J (Kbar K F) p.val (J.map g.val.toAlgHom) v = v) :
+    v = 0 := by
+  let M := TateModule p.val (J.Point (Kbar K F))
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  have : Module.Free ℤ_[p.val] M := by
+    obtain ⟨r, hr⟩ := AV.tate_card J (Kbar K F) p.val
+    exact TateModule.free_of_natCard hr
+  let ι := TensorProduct.mk ℤ_[p.val] ℚ_[p.val] M 1
+  let S := (ℤ_[p.val])⁰
+  have hι : Function.Injective ι :=
+    (IsLocalizedModule.injective_iff_isRegular S ι).mpr fun c ↦
+      IsSMulRegular.of_ne_zero (nonZeroDivisors.ne_zero c.property)
+  obtain ⟨⟨t, c⟩, ht⟩ := IsLocalizedModule.surj S ι v
+  have htzero : t = 0 := tate_fixed_zero J G' V hV p t fun g hg ↦ by
+    apply hι
+    change LogBound.FixedField.linear J (Kbar K F) p.val (J.map g.val.toAlgHom) (ι t) = ι t
+    rw [← ht]
+    simp only [Submonoid.smul_def, LinearMap.map_smul_of_tower, hv g hg]
+  rw [htzero, map_zero] at ht
+  exact IsLocalizedModule.smul_injective ι c (ht.trans (smul_zero c).symm)
+
+/-- **Tate comparison for the pointed cover** in draft Lemma 9.3 (`lem:fibre`), for the
+restriction argument of Lemma 8.1 (`lem:avoid`). The cover with group `D s(G_K)` is
+geometrically connected since this group maps onto `G_K`. The Abel map identifies `D / D'`
+equivariantly with the product of the integral Tate modules of its Jacobian, which embeds
+in the product of the rational Tate spaces. A positive power of the element supplied by
+`ci.logarithm.scalar` lies in `G'` and still acts by a scalar different from one.
+Local fixed vectors vanish since the Jacobian has finite torsion over each finite extension
+of a completion at an odd place. This needs further decomposition. -/
+theorem exists_pointedCover_tateComparison [NumberField K] (ci : ClassicalInputs)
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) (s : GaloisSection K F)
+    (U : OpenNormalSubgroup (Pi1 K F)) (G' : OpenSubgroup (GK K F)) :
+    let D := (pi1Res K F).ker ⊓ U.toSubgroup
+    let σ := s.toHom.toMonoidHom.comp G'.toSubgroup.subtype
+    ∃ T : PartI.AdicSystem G', Nonempty (T.Comparison σ D) ∧
+      ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
+        ∀ p (v : PartI.AdicSpace p (T.dim p)),
+          (∀ g : G', (g : GK K F) ∈ decompositionSubgroup K V → T.ρ p g v = v) → v = 0 := by
+  intro D σ
+  obtain ⟨J, dim, ρ, e, τ, hcont, hρ, hmul, hτ, he, hker⟩ :=
+    exists_pointedCover_tateCoordinates ci.jacobians hF hg s U
+  let T : PartI.AdicSystem G' :=
+    { dim := dim
+      ρ := fun p ↦ (ρ p).comp G'.toSubgroup.subtype
+      cont := fun p ↦ (hcont p).comp continuous_subtype_val
+      scalar := fun p ↦ exists_tateScalar_onOpen ci J G' p (dim p) (ρ p) (e p) (hρ p) }
+  refine ⟨T, ⟨⟨τ, hmul, hτ, fun p g x ↦ he p g x, hker⟩⟩, ?_⟩
+  intro V hV p v hv
+  apply (e p).injective
+  rw [map_zero]
+  apply rationalTate_fixed_zero J G' V hV p
+  intro g hg
+  have hvg : ρ p g v = v := hv g hg
+  rw [← hρ p, hvg]
+
+end TateComparison
+
 /-- **Restriction of the sheet classes** in draft Lemma 8.1 (`lem:avoid`), applied to the
-pointed cover in Lemma 9.3 (`lem:fibre`). For each sheet, vanishing somewhere rules out a
-nonzero torsion obstruction by local Kummer injectivity. Failure elsewhere therefore gives
-a nonzero rational class for some `ℓ` in the Tate module of the Jacobian of the cover.
-By Bogomolov and Sah it restricts to a nonzero homomorphism on the kernel of the Tate
-action. It remains nonzero on the common intersection `H`, since the other prime images
-are virtually pro-`ℓ'` for `ℓ' ≠ ℓ`. Its kernel has infinite index and contains every
-element of `H` passing that sheet's test, since coboundaries vanish on `H`.
-This needs further decomposition. -/
+pointed cover in Lemma 9.3 (`lem:fibre`). A conjugator at a passing place determines any
+rational coboundary because the local action has no nonzero fixed vectors. Failure elsewhere
+therefore gives a nonzero rational class at some prime. On the common kernel of the chosen
+Tate actions, each class gives a nonzero homomorphism whose kernel has infinite index and
+contains every element passing that sheet's test. -/
 theorem exists_infiniteIndex_subgroups_of_sheetTests [NumberField K] (ci : ClassicalInputs)
     (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) {P : Place K F} (hP : P.IsRational)
     {s t : GaloisSection K F} (ht : IsPointSection K F P t) (U : OpenNormalSubgroup (Pi1 K F))
@@ -570,7 +2051,44 @@ theorem exists_infiniteIndex_subgroups_of_sheetTests [NumberField K] (ci : Class
       Odd (ringChar (IsLocalRing.ResidueField V)) ∧ ¬ s.SheetTest t U G' a V) :
     ∃ H : Subgroup (GK K F), H ≤ G'.toSubgroup ∧ ∀ a : A, ∃ N : Subgroup H,
       ¬ N.FiniteIndex ∧ ∀ g : H, (g : GK K F) ∈ s.sheetTestSet t U a → g ∈ N := by
-  sorry
+  obtain ⟨T, ⟨C⟩, hfixed⟩ := exists_pointedCover_tateComparison ci hF hg s U G'
+  let E (a : A) := {g : G' | (g : GK K F) ∈ s.sheetTestSet t U a}
+  have hE (a : A) : T.Detected (E a) := by
+    let u := (MulAut.conj (a : Pi1 K F)).toMonoidHom.comp
+      (t.toHom.toMonoidHom.comp G'.toSubgroup.subtype)
+    have ha := hgeom a
+    have hδ (g : G') : u g * (s.toHom g)⁻¹ ∈ (pi1Res K F).ker ⊓ U.toSubgroup := by
+      change (a : Pi1 K F) * t.toHom g * (a : Pi1 K F)⁻¹ * (s.toHom g)⁻¹ ∈ _
+      refine Subgroup.mem_inf.mpr ⟨?_, GaloisSection.conj_mul_inv_mem_of_mem_pointedSubgroup
+        ha (hG' a ha g g.property)⟩
+      simp only [MonoidHom.mem_ker, map_mul, map_inv, MonoidHom.mem_ker.mp ha,
+        t.pi1Res_apply, s.pi1Res_apply, inv_one, one_mul, mul_one, mul_inv_cancel]
+    obtain ⟨V, hV, d, hd, htest⟩ := hpass a
+    obtain ⟨W, -, hW⟩ := hfail a
+    let L := {g : G' | (g : GK K F) ∈ decompositionSubgroup K V}
+    refine C.detected u ?_ ?_ hδ L (E a) ⟨d, hd⟩ (hfixed V hV)
+      (fun g hg => htest g hg g.property) ?_ (fun _ h => h)
+    · exact s.toHom.continuous.comp continuous_subtype_val
+    · exact (IsTopologicalGroup.continuous_conj (a : Pi1 K F)).comp
+        (t.toHom.continuous.comp continuous_subtype_val)
+    · by_contra! hall
+      exact hW ⟨d, hd, fun g _ hg => hall ⟨g, hg⟩⟩
+  have : Finite A := hA.to_subtype
+  have : IsTopologicalGroup G' := inferInstanceAs (IsTopologicalGroup G'.toSubgroup)
+  have : CompactSpace G' := isCompact_iff_compactSpace.mp G'.isClosed.isCompact
+  obtain ⟨H, hH⟩ := T.exists_subgroups E hE
+  -- Identify the common subgroup of G' with its image in the absolute Galois group.
+  let e := H.equivMapOfInjective G'.toSubgroup.subtype G'.toSubgroup.subtype_injective
+  refine ⟨H.map G'.toSubgroup.subtype, Subgroup.map_subtype_le (H := G'.toSubgroup) H,
+    fun a => ?_⟩
+  obtain ⟨N, hN, hmem⟩ := hH a
+  refine ⟨N.comap e.symm.toMonoidHom, ?_, fun g hg => ?_⟩
+  · rw [Subgroup.not_finiteIndex_iff, N.index_comap_of_surjective
+      (f := e.symm.toMonoidHom) e.symm.surjective]
+    exact Subgroup.not_finiteIndex_iff.mp hN
+  · apply hmem (e.symm g)
+    change (e (e.symm g) : GK K F) ∈ s.sheetTestSet t U a
+    rwa [e.apply_symm_apply]
 
 /-- For the pointwise test of draft Lemma 9.3, project the closed condition on `(g,d)`
 along the compact factor of possible conjugators. -/
@@ -777,123 +2295,6 @@ section OddPlaces
 open IsLocalRing Polynomial
 open scoped _root_.NumberField
 
-variable {Ω' : Type*} [Field Ω']
-
-/-- Integers prime to the residue characteristic are units. -/
-private theorem valuation_intCast_eq_one (V : ValuationSubring Ω') {n : ℤ}
-    (hn : ¬ (ringChar (ResidueField V) : ℤ) ∣ n) : V.valuation (n : Ω') = 1 := by
-  have h : residue V (n : V) ≠ 0 := by
-    rw [map_intCast, Ne, CharP.intCast_eq_zero_iff (ResidueField V) (ringChar _) n]
-    exact hn
-  rw [Ne, residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal, _root_.mem_nonunits_iff, not_not,
-    V.valuation_eq_one_iff] at h
-  simpa using h
-
-/-- For `x ∈ V` there is `s` with `v_V(s) = 1` such that `s` and `s x` lie in every valuation
-subring of `Ω'`. The proof is that of `exists_denominator`, for a primitive integer polynomial
-of `x` in place of the normalized minimal polynomial. -/
-private theorem exists_denominator_int [CharZero Ω'] [IsAlgClosed Ω'] [Algebra.IsAlgebraic ℚ Ω']
-    (V : ValuationSubring Ω') {x : Ω'} (hx : x ∈ V) :
-    ∃ s : Ω', V.valuation s = 1 ∧ ∀ W : ValuationSubring Ω', s ∈ W ∧ s * x ∈ W := by
-  classical
-  set v := V.valuation
-  set p := ringChar (ResidueField V)
-  have hxv : v x ≤ 1 := (V.valuation_le_one_iff x).mpr hx
-  obtain ⟨g₀, hg₀, hg₀x⟩ := (IsFractionRing.isAlgebraic_iff ℤ ℚ Ω').mpr
-    (Algebra.IsAlgebraic.isAlgebraic x)
-  set g₁ := g₀.primPart
-  have hg₁x : aeval x g₁ = 0 := aeval_primPart_eq_zero hg₀ hg₀x
-  have hp : ¬ IsUnit (p : ℤ) := by
-    rw [Int.isUnit_iff]
-    have : p ≠ 1 := CharP.ringChar_ne_one
-    omega
-  obtain ⟨j, hj⟩ : ∃ j, ¬ (p : ℤ) ∣ g₁.coeff j := by
-    by_contra! h
-    exact hp (g₀.isPrimitive_primPart _ ((C_dvd_iff_dvd_coeff _ _).mpr h))
-  set g : Ω'[X] := g₁.map (algebraMap ℤ Ω')
-  have hgcoeff : ∀ i, g.coeff i = ((g₁.coeff i : ℤ) : Ω') := fun i => by simp [g]
-  have hg0 : g ≠ 0 :=
-    (Polynomial.map_ne_zero_iff (algebraMap ℤ Ω').injective_int).mpr g₀.primPart_ne_zero
-  have hroot : x ∈ g.roots := by
-    rw [mem_roots hg0, IsRoot, eval_map_algebraMap]
-    exact hg₁x
-  set M := g.roots
-  set a := g.leadingCoeff
-  have hsplit := (IsAlgClosed.splits g).eq_prod_roots
-  have hG : ∀ W : ValuationSubring Ω', IsGaussNorm W.valuation g
-      (W.valuation a * (M.map fun r => max 1 (W.valuation r)).prod) := fun W => by
-    have h := isGaussNorm_C_mul_prod W.valuation a M
-    rwa [← hsplit] at h
-  have hle : ∀ W : ValuationSubring Ω',
-      W.valuation a * (M.map fun r => max 1 (W.valuation r)).prod ≤ 1 := fun W => by
-    obtain ⟨i, hi⟩ := (hG W).2
-    rw [← hi, hgcoeff, W.valuation_le_one_iff]
-    exact intCast_mem W _
-  have hgauss : v a * (M.map fun r => max 1 (v r)).prod = 1 := by
-    refine le_antisymm (hle V) ?_
-    have h := (hG V).1 j
-    rwa [hgcoeff, valuation_intCast_eq_one V hj] at h
-  have hbound : ∀ W : ValuationSubring Ω', ∀ N R : Multiset Ω', N + R = M →
-      W.valuation a * (N.map W.valuation).prod ≤ 1 := by
-    intro W N R hNR
-    refine le_trans ?_ (hle W)
-    rw [← hNR, Multiset.map_add, Multiset.prod_add, ← mul_assoc]
-    refine le_trans ?_ (le_mul_of_one_le_right' (Multiset.one_le_prod_of_one_le ?_))
-    · exact mul_le_mul' le_rfl (Multiset.prod_map_le_prod_map _ _ fun r _ => le_max_right _ _)
-    · intro y hy
-      obtain ⟨r, _, rfl⟩ := Multiset.mem_map.mp hy
-      exact le_max_left _ _
-  set T := M.filter fun r => 1 < v r
-  obtain ⟨R, hR⟩ := Multiset.exists_cons_of_mem (s := M.filter fun r => ¬ 1 < v r)
-    (Multiset.mem_filter.mpr ⟨hroot, not_lt.mpr hxv⟩)
-  refine ⟨a * T.prod, ?_, fun W => ⟨?_, ?_⟩⟩
-  · have h := hgauss
-    rw [← Multiset.filter_add_not (fun r => 1 < v r) M, Multiset.map_add,
-      Multiset.prod_add] at h
-    have hT : (T.map fun r => max 1 (v r)) = T.map v :=
-      Multiset.map_congr rfl fun r hr => max_eq_right (Multiset.mem_filter.mp hr).2.le
-    have hT' : ((M.filter fun r => ¬ 1 < v r).map fun r => max 1 (v r)).prod = 1 :=
-      Multiset.prod_eq_one fun y hy => by
-        obtain ⟨r, hr, rfl⟩ := Multiset.mem_map.mp hy
-        exact max_eq_left (not_lt.mp (Multiset.mem_filter.mp hr).2)
-    rw [hT, hT', mul_one] at h
-    rw [map_mul, map_multiset_prod]
-    exact h
-  · rw [← W.valuation_le_one_iff, map_mul, map_multiset_prod]
-    exact hbound W T _ (Multiset.filter_add_not _ M)
-  · rw [← W.valuation_le_one_iff, map_mul, map_mul, map_multiset_prod, mul_assoc,
-      mul_comm _ (W.valuation x), ← Multiset.prod_cons, ← Multiset.map_cons]
-    refine hbound W (x ::ₘ T) R ?_
-    rw [Multiset.cons_add, ← Multiset.add_cons, ← hR, Multiset.filter_add_not]
-
-/-- Two valuation subrings of `Ω'` with the same center on the ring of elements lying in every
-valuation subring coincide. -/
-private theorem le_of_forall_valuation_lt_one_iff [CharZero Ω'] [IsAlgClosed Ω']
-    [Algebra.IsAlgebraic ℚ Ω'] {V W : ValuationSubring Ω'}
-    (hc : ∀ b : Ω', (∀ U : ValuationSubring Ω', b ∈ U) →
-      (V.valuation b < 1 ↔ W.valuation b < 1)) : V ≤ W := by
-  intro x hx
-  obtain ⟨s, hs1, hs⟩ := exists_denominator_int V hx
-  have hsW : W.valuation s = 1 := le_antisymm ((W.valuation_le_one_iff _).mpr (hs W).1)
-    (not_lt.mp fun h => ((hc s fun U => (hs U).1).mpr h).ne hs1)
-  have h := (W.valuation_le_one_iff _).mpr (hs W).2
-  rwa [map_mul, hsW, one_mul, W.valuation_le_one_iff] at h
-
-/-- `v(x) < 1` iff `x = 0` or `x⁻¹ ∉ V`. -/
-private theorem valuation_lt_one_iff_inv_notMem {L : Type*} [Field L] (V : ValuationSubring L)
-    (x : L) :
-    V.valuation x < 1 ↔ x = 0 ∨ x⁻¹ ∉ V := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  · rw [← V.valuation_le_one_iff, map_inv₀, inv_le_one₀ ((Valuation.pos_iff _).mpr hx)]
-    simp [hx]
-
-private theorem smul_valuation_lt_one_iff {L G : Type*} [Field L] [Group G] [MulSemiringAction G L]
-    (g : G) (V : ValuationSubring L) (x : L) :
-    (g • V : ValuationSubring L).valuation x < 1 ↔ V.valuation (g⁻¹ • x) < 1 := by
-  rw [valuation_lt_one_iff_inv_notMem, valuation_lt_one_iff_inv_notMem,
-    mem_pointwise_smul_iff_inv_smul_mem, smul_inv'', smul_eq_zero_iff_eq]
-
 private theorem natCast_residue_eq_zero_iff {L : Type*} [Field L] (V : ValuationSubring L) (n : ℕ) :
     (n : ResidueField V) = 0 ↔ V.valuation (n : L) < 1 := by
   rw [← map_natCast (residue V), residue_eq_zero_iff, valuation_lt_one_iff]
@@ -946,56 +2347,6 @@ private theorem odd_ringChar_of_center {R L : Type*} [CommRing R] [Field L] (ι 
     (CharP.char_is_prime_or_zero (ResidueField V) _).resolve_right hp0
   refine hp.odd_of_ne_two fun h => h2' ?_
   rw [ringChar.spec, h]
-
-/-- The elements of `L` lying in every valuation subring. -/
-private def allIntegers (L : Type*) [Field L] : Subring L where
-  carrier := {b | ∀ V : ValuationSubring L, b ∈ V}
-  mul_mem' ha hb V := mul_mem (ha V) (hb V)
-  one_mem' V := V.one_mem
-  add_mem' ha hb V := add_mem (ha V) (hb V)
-  zero_mem' V := V.zero_mem
-  neg_mem' ha V := neg_mem (ha V)
-
-private theorem smul_mem_allIntegers {L G : Type*} [Field L] [Group G] [MulSemiringAction G L]
-    (g : G) {b : L} (hb : b ∈ allIntegers L) : g • b ∈ allIntegers L := fun V => by
-  have := hb (g⁻¹ • V)
-  rwa [mem_pointwise_smul_iff_inv_smul_mem, inv_inv] at this
-
-instance {L G : Type*} [Field L] [Group G] [MulSemiringAction G L] :
-    MulSemiringAction G (allIntegers L) where
-  smul g b := ⟨g • (b : L), smul_mem_allIntegers g b.2⟩
-  one_smul b := Subtype.ext (one_smul G (b : L))
-  mul_smul g h b := Subtype.ext (mul_smul g h (b : L))
-  smul_zero g := Subtype.ext (smul_zero g)
-  smul_add g a b := Subtype.ext (smul_add g (a : L) b)
-  smul_one g := Subtype.ext (smul_one g)
-  smul_mul g a b := Subtype.ext (smul_mul' g (a : L) b)
-
-private theorem coe_smul_allIntegers {L G : Type*} [Field L] [Group G] [MulSemiringAction G L]
-    (g : G) (b : allIntegers L) : ((g • b : allIntegers L) : L) = g • (b : L) :=
-  rfl
-
-/-- The center of `V` on `allIntegers L`. -/
-private def centerIdeal {L : Type*} [Field L] (V : ValuationSubring L) : Ideal (allIntegers L) :=
-  (IsLocalRing.maximalIdeal V).comap
-    (Subring.inclusion (show allIntegers L ≤ V.toSubring from fun _ hb => hb V))
-
-instance {L : Type*} [Field L] (V : ValuationSubring L) : (centerIdeal V).IsPrime :=
-  Ideal.comap_isPrime _ _
-
-private theorem mem_centerIdeal {L : Type*} [Field L] (V : ValuationSubring L) (b : allIntegers L) :
-    b ∈ centerIdeal V ↔ V.valuation (b : L) < 1 :=
-  V.valuation_lt_one_iff _
-
-private theorem isIntegral_of_mem_allIntegers {L : Type*} [Field L] {b : L}
-    (hb : b ∈ allIntegers L) :
-    IsIntegral ℤ b := by
-  have : IsIntegrallyClosedIn (integralClosure ℤ L).toSubring L :=
-    inferInstanceAs (IsIntegrallyClosedIn (integralClosure ℤ L) L)
-  have h : b ∈ ⨅ V : {V : ValuationSubring L // (integralClosure ℤ L).toSubring ≤ V.toSubring},
-      V.1.toSubring := Subring.mem_iInf.mpr fun V => hb V.1
-  rw [← Subring.eq_iInf_of_isIntegrallyClosedIn] at h
-  exact h
 
 /-- For `x ∈ K̄`, the map `σ ↦ σ x` on `G_K` is locally constant. -/
 private theorem isLocallyConstant_apply_Kbar (x : Kbar K F) :
@@ -1187,21 +2538,6 @@ theorem exists_fixedSheet_of_locallyConjugateAtOddPlaces [NumberField K] (ci : C
   have hStop : S = ⊤ := eq_top_of_decompositionSubgroup_le
     (Subgroup.isOpen_mono hTS T.isOpen) fun V hodd g hg => (hmem g).mpr (hV V hodd g hg)
   exact ⟨a, ha, fun g => (hmem g).mp (hStop ▸ Subgroup.mem_top g)⟩
-
-/-- A fixed sheet gives conjugacy modulo `U`. Projection to the constants determines
-which element of the splitting occurs in the pointed subgroup. -/
-theorem GaloisSection.conj_mul_inv_mem_of_mem_pointedSubgroup {s t : GaloisSection K F}
-    {U : OpenNormalSubgroup (Pi1 K F)} {a : Pi1 K F} (ha : a ∈ (pi1Res K F).ker)
-    {g : GK K F} (hg : a * t.toHom g * a⁻¹ ∈ s.pointedSubgroup U) :
-    a * t.toHom g * a⁻¹ * (s.toHom g)⁻¹ ∈ U := by
-  unfold pointedSubgroup at hg
-  obtain ⟨d, hd, _, ⟨h, rfl⟩, he⟩ := Subgroup.mem_sup_of_normal_left.mp hg
-  change d * s.toHom h = a * t.toHom g * a⁻¹ at he
-  have hh := congrArg (pi1Res K F) he
-  rw [map_mul, MonoidHom.mem_ker.mp hd.1, s.pi1Res_apply, one_mul, map_mul, map_mul,
-    map_inv, MonoidHom.mem_ker.mp ha, t.pi1Res_apply, one_mul, inv_one, mul_one] at hh
-  rw [← he, hh, mul_inv_cancel_right]
-  exact hd.2
 
 private theorem eq_one_of_mem_openNormalSubgroups_quotient {A : Type} [Group A]
     [TopologicalSpace A] [IsTopologicalGroup A] [CompactSpace A] [TotallyDisconnectedSpace A]

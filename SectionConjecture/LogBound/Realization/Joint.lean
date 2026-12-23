@@ -31,11 +31,18 @@ each fixed precision before the unit choices. Here C₁ bounds the
 doubling exponent of §12 and the two natural numbers after d,R
 bound the number of levels and the digit orders.
 
+For fixed input data, §§16–17 and 23.1 fix the unreplicated
+columns at d,R. Lemma 12.2 (`lem:equations`) bounds the equation
+list. The coefficient polynomials have degree below R and the
+output has degree below 2R−1. The slots of §21 that depend on
+time and accuracy are ancillary. The width and the column counts
+for `Realization.Bands.exponent` refer to the original registers.
+
 The estimates must concern the same choices. Separate existence
 claims for the ranks and the two comparisons would let the weights,
 marked points or the arc vary between them. The estimate (21.1)
 uses fixed preparation data on every subsequence as in erratum A-1.
-The interpolation on a unit grid is a separate goal. -/
+The unit-grid interpolation is proved separately. -/
 theorem joint (c : x.Coordinates) (oai : OpenAIInputs) (ci : ClassicalInputs)
     (o : x.Original) (b : c.Prepared o.I.u) (f : b.Fixed)
     (l : o.Charts f.π.toProjector) (ha : m ≤ f.π.a)

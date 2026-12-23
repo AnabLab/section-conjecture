@@ -26,7 +26,7 @@ _spec.loader.exec_module(gate)
 
 QUERY = """
 query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){
- pullRequests(states:OPEN,first:50,after:$cursor){pageInfo{hasNextPage endCursor} nodes{
+ pullRequests(states:OPEN,baseRefName:"main",first:50,after:$cursor){pageInfo{hasNextPage endCursor} nodes{
   id number isDraft mergeStateStatus headRefOid author{login __typename}
   mergeQueueEntry{position}
   commits(last:1){nodes{commit{statusCheckRollup{contexts(first:50){nodes{

@@ -13,11 +13,11 @@ Lean status legend:
 |---|---|---|
 | Thm 1.1 `thm:main6` | Cor 9.4 with the local section theorem | `section_conjecture_of_logBound` is proved from three goals in `PartI/Main.lean`: `exists_pointSection_of_isRational` (point sections exist), `pointSection_injective` (Cor 9.4, last sentence) and `exists_isRational_pointSection` (Cor 9.4 with the local section theorem) |
 | Cor 9.4 `cor:full` | Prop 9.1, Lemma 9.3, local section theorem (`OpenAIInputs.pAdicSection`), compactness | Surjectivity reduced to [two arithmetic assertions](#surjectivity-in-corollary-94) in `PartI/Main.lean`. The compactness argument is proved. |
-| Prop 9.1 `prop:pairtest` | Criterion 6.1, `T_ℓШ = 0` (`SAV.AbVar.finite_tateShafarevich`), Kummer theory | blocked(Jacobians of covers, Kummer) |
-| Lemma 9.3 `lem:fibre` | Lemma 8.1 for one curve | [Simultaneous choice of a sheet](#one-sheet-for-all-odd-places) reduced to restricting Kummer classes |
+| Prop 9.1 `prop:pairtest` | Criterion 6.1, `T_ℓШ = 0` (`SAV.main`), Kummer theory | [Simultaneous descent and logarithms](#tests-for-a-full-section) proved for locally Kummer towers. Application to the geometric covers remains open. |
+| Lemma 9.3 `lem:fibre` | Lemma 8.1 for one curve | [Simultaneous choice of a sheet](#one-sheet-for-all-odd-places) reduced to the [Tate comparison for the pointed cover](#restriction-of-the-sheet-classes) |
 | Criterion 6.1 `crit:sc` | Thm 7.5, Lemmas 8.1 and 8.2, induction on `[K:ℚ]` | blocked(abelian varieties, log tests) |
 | Lemma 8.2 `lem:graph` | Lemma 8.1, descent of curves, sections and marks | blocked |
-| Lemma 8.1 `lem:avoid` | Bogomolov homotheties, Sah's lemma, Chebotarev | group cores proved in `PartI/Avoid.lean`: Sah's lemma (`subsingleton_H1_of_central_scalar`), avoiding finitely many kernels via Neumann's lemma in place of Haar measure (`exists_forall_ne_zero_of_ne_one`). Rest blocked(Galois cohomology of `T_ℓA`, Bogomolov as classical input) |
+| Lemma 8.1 `lem:avoid` | Bogomolov homotheties, Sah's lemma, Chebotarev | `PartI/Avoid.lean` proves Sah's lemma and finite avoidance. `PartI/Restriction.lean` proves nonvanishing on the common kernel and the infinite-index conclusion from the Tate actions. |
 | Thm 7.5 `thm:cutoff` | Props 7.2 and 7.4, Noetherian induction, twist compactness | topological skeleton **done** (`PartI/Cutoff.lean`: `noetherian_cutoff_of_forall_ge`, `compact_cutoff`). Geometric step (pull back to `𝒴_b`, push down) and the twist parametrization still open. No issue found |
 | Prop 7.4 `prop:omit` | (L) (`LogBound`, oai-miner), Lemma 7.3 | **proved** over ℚ̄ (`prop_omit`, `PartI/Omit.lean`), standard axioms only, from `LogBound` and `RelativeAbelianZP` as hypotheses. Remaining for the draft's form: relating `δ_p(B/ℚ)` to `LogRankLE` (item 5 below) |
 | Lemma 7.3 `lem:zpopen` | abelian Zilber–Pink non-density (`OpenAIInputs.abelianZP`), oai-miner's `cyclicSubvariety` and `cyclic_inDivisionHull` | **done** (`PartI/ZPOpen.lean`: `lem_zpopen`). Standard axioms only, given the input. `V° = V ∖ closure(Z)` directly, without maximal atypical subvarieties |
@@ -104,17 +104,70 @@ For a rational point, specialization at a prolongation of its place identifies t
 generic fibre of each cover with the fibre at the point. The stabilizer acts through the
 residue field, so its image is the point section for this choice of path.
 
-At each finite place $v$ of odd residue characteristic choose a prolongation $V$ to $\bar K$.
-Its decomposition group identifies with $G_{K_v}$. Proper base change for geometric
-fundamental groups and the two fundamental exact sequences identify
-$\pi_1(X_{K_v})$ with $\Pi\times_G G_{K_v}$, compatibly with points and covers.
-Thus `OpenAIInputs.pAdicSection` gives a local point inducing the pullback of $s$.
-The geometric abelianization of $s$ gives the first test of §6. For the auxiliary $p$
-of §5, project the same $s$ to each geometric metabelian quotient at $\{p,\ell\}$.
-These projections agree on the pro-$p$ abelian quotient and retain the local point
-condition above $\ell$. Proposition 9.1 therefore gives one rational point inducing
-all these marks, using Criterion 6.1 under (L) and the Zilber–Pink input, and
-$T_\ell\operatorname{Sha}=0$ from finiteness of the Tate–Shafarevich group.
+### Tests for a full section
+
+For each finite place $v$ choose a prolongation $V$ to $\bar K$.
+The comparison at $v$ identifies $G_{K_v}$ with $D_V$ and
+$\pi_1(X_{K_v})$ with $\Pi\times_G G_{K_v}$, compatibly with points
+and covers. Constructing these comparisons is part of the geometry
+still required. Given such maps, `GaloisSection.hasLocalMarks` lifts
+$s$ through the local group. First lift an element of $G_{K_v}$, then
+correct the image of the lift by a geometric element. Injectivity gives
+multiplicativity and compactness gives continuity. Applying
+`OpenAIInputs.pAdicSection` gives the mark. We can also do this above
+$2$ since the given local section theorem holds there.
+
+For the full section in Corollary 9.4, the lift in Proposition 9.1 is
+particularly simple. On any open subgroup $H$ containing the image of
+$s$, use $s$ itself with codomain restricted to $H$. In particular this
+works for the subgroups of the tower in §5. The change of algebraic
+closure from `SAV.GK` to `GK` is made explicit in `PassesPointedLogTests`.
+
+* In `PartI/Selmer.lean`, pull a compatible family of continuous
+  $J[\ell^n]$-valued cocycles on $H$ back along this lift. Suppose that
+  at every place the restrictions are Kummer classes of $y_v\in J(K_v)$.
+  Their images $w_n$ in $H^1(K,J)$ lie in $\operatorname{Sha}(J/K)$, satisfy
+  $\ell w_{n+1}=w_n$, and start at $w_0=0$. By `SAV.main` the range is
+  finite. Multiplication by $\ell$ maps this range onto itself and is
+  therefore injective there. Induction gives $w_n=0$. Kummer exactness
+  gives a single $P_n\in J(K)$ with $y_v-P_n\in\ell^n J(K_v)$ for
+  **every** $v$.
+* In `PartI/LogTest.lean`, let $L$ be a bounded additive map from the
+  product of local groups to a finite-dimensional $\mathbf Q_\ell$-space.
+  Then $L(y)-L(P_n)=\ell^n L(Q_n)$ for some tuple $Q_n$, and the right
+  side tends to zero. The span of the diagonal images is closed, so
+  $L(y)$ lies in it. Taking all logarithm coordinates above $\ell$ in
+  one map gives a common list of coefficients, as (6.1) requires.
+
+### Remaining application of Criterion 6.1
+
+`exists_diagonal_of_pointedLogTests` uses a continuous representative
+$f:G\to\Pi$ of a section modulo the closed derived subgroup $\Delta'$.
+It takes one to one and respects involutions. The local point condition
+and the simultaneous logarithm test are hypotheses. In the application
+$f=s$ and the preceding arguments supply both.
+
+For the first test of §6, take the local marks using the actual
+comparisons. They agree with the abelian section. Use its pro-$p$
+projection to choose the tower $C_n$. The open subgroup of each
+pointed cover contains $f(G)$ and $\Delta'$. At a finite place the
+point section given by the local condition therefore fixes the
+distinguished sheet, giving compatible rational lifts of the mark.
+The tower of lifts is unique since $(T_p J_X)^{G_{K_v}}=0$.
+
+For the second test take $b_n:C_n\to J_n$ of §6. A compatible choice
+of division points above the image of the geometric base point gives
+the cocycles on the group of $C_n$. The division maps are étale.
+Specialize along the paths of the lifted marks to get the local
+Kummer representatives of $b_n(x_{n,v})$ at every finite place.
+At an infinite place the group has order at most two. Its lift by
+$f$ is a homomorphism by the conditions at one and at involutions.
+For odd $\ell$ the restricted cocycle is a coboundary in the torsion
+module, by averaging, so take $y_v=0$ there. This gives the hypotheses
+of `PassesLogTest`. At a completely split testing prime the logarithms
+in coordinates are bounded on the compact local groups. Their joint
+image therefore satisfies (6.1). Applying Criterion 6.1 under (L) and
+relative abelian Zilber–Pink gives a rational point with these marks.
 
 For any section $t$ of this point, changing the local path gives a single $b\in\Delta$
 with $b t(g)b^{-1}=s(g)$ for **all** $g$ in the decomposition group at $V$.
@@ -157,24 +210,63 @@ away from $2$. Each Frobenius stabilizes the valuation ring pulled back
 along its $p$-adic embedding. Since $G'$ is open, the closed union contains
 all of $G'$.
 
-Suppose each retained test fails somewhere. The remaining arithmetic step
-of Lemma 8.1 is to restrict to a common subgroup $B\le G'$ on which each
-individual test implies membership in a subgroup of infinite index in $B$.
+Suppose each retained test fails somewhere. The restriction argument
+of Lemma 8.1 gives a common subgroup $B\le G'$ on which each individual
+test implies membership in a subgroup of infinite index in $B$.
 These subgroups would cover $B$, contradicting B. H. Neumann's lemma
 (`PartI.exists_forall_notMem_of_not_finiteIndex`).
 
-To see why restriction works, identify $D/D'$ with the product of the Tate
-modules of the Jacobian of the cover. If all rational components of one
-class vanish, write the integral cocycles as $v_\ell-gv_\ell$ with $v_\ell$
-in the rational Tate space. At a place passing the test, $v_\ell-d_\ell$
-is invariant locally. It vanishes since local torsion is finite. Thus all
-$v_\ell$ are integral, which would make the test hold everywhere.
-Choose a nonzero rational component for each test. Bogomolov homotheties
-and Sah's lemma give a nonzero homomorphism on the kernel of its Tate
-action. Restrict to the intersection $B$ of these kernels. Nonvanishing
-persists because the quotient by $B$ embeds in the product of the images
-at the other primes, as in Lemma 8.1. On $B$ a coboundary has value zero,
-and the homomorphism has infinite image.
+### Restriction of the sheet classes
+
+The geometric input to `exists_infiniteIndex_subgroups_of_sheetTests`
+concerns just the pointed cover, independently of the list of sheets.
+Use the cover with group $D\,s(G_K)$, where $D=\Delta\cap U$.
+It is finite étale and geometrically connected since the group maps
+onto $G_K$. Its geometric abelianization $D/D'$ is the product of
+the Tate modules of its Jacobian $J$. Projection followed by inclusion
+in the rational Tate space gives continuous maps $\tau_\ell$ on $D$
+with common kernel $D'$. Conjugation by $s$ induces the Galois action
+$\rho_\ell$ on these spaces. One basis at each prime suffices for
+every sheet. This is the comparison still to be formalized.
+
+The two required properties of the action come from the following facts.
+
+* Bogomolov's theorem (`ci.logarithm.scalar`) gives a scalar
+  $1+\ell^b$. A positive power lies in the image of $G'$ and still
+  differs from one.
+* For an odd place $V$ the local subgroup $D_V\cap G'$ corresponds to
+  a finite extension of the completion. A fixed vector can be scaled into
+  the Tate module, giving a compatible tower of rational torsion points
+  over this local field. Its torsion subgroup is finite, so every level
+  of the tower is zero.
+
+The remaining argument is in `PartI/Restriction.lean`. Put
+$u(g)=a\,t(g)\,a^{-1}$. The defect $u(g)s(g)^{-1}$ belongs to $D$,
+so $z_\ell(g)=\tau_\ell(u(g)s(g)^{-1})$ is a continuous cocycle.
+The test with conjugator $d$ at $g$ means that for every prime
+$$
+z_\ell(g)=\rho_\ell(g)\tau_\ell(d)-\tau_\ell(d).
+$$
+Fix $d$ from a place where the test passes. At a place where it fails,
+this very $d$ fails for some $g$ and some $\ell$. If $z_\ell$ were
+the coboundary of $v$, then $v-\tau_\ell(d)$ would be fixed at the
+first place. Hence $v=\tau_\ell(d)$, contradicting failure at $g$.
+Thus this component is nonzero in rational cohomology.
+
+On the kernel of $\rho_\ell$ this cocycle is a nonzero homomorphism.
+Otherwise it descends to the image, where Sah's lemma and the scalar
+force it to be a coboundary. Intersect the kernels at the finitely
+many chosen primes. To see that nonvanishing persists when adding a
+prime $q\ne\ell$, choose a small open normal subgroup on which
+$\|1+\rho_q(x)+\cdots+\rho_q(x)^{q-1}\|<1$ by continuity at one.
+Take a positive power of a witness in the previous intersection to
+enter this subgroup. The value of $z_\ell$ is still nonzero.
+Among elements of this compact intersection with that same positive
+norm of $z_\ell$, minimize $\|\rho_q(x)-1\|$. Taking a $q$th power
+preserves the first norm and strictly decreases the second unless
+$\rho_q(x)=1$. This gives the required witness. On the final subgroup
+$B$ the homomorphism has infinite image and vanishes on every element
+passing the individual test.
 
 ### The formalized deduction
 
@@ -284,7 +376,8 @@ These are self-contained algebra. Each is a genuine step of the draft, so provin
 5. **δ_p(B/K)** (§5 opening). **Defined** (`PartI/Defect.lean`: `defect`).
    - Places are indexed by embeddings `σ : K → ℂ_p`, with oai-miner's `logSpace` in chart coordinates. This gives the same image dimension as `∏_{v|p} Lie B(K_v)`, by injectivity of `Lie B(K_v) → ∏_{σ|v} Lie B ⊗_σ ℂ_p`.
    - The log space is finite dimensional given Mordell–Weil (`finiteDimensional_defectLogSpace`).
-   - Still open: nonnegativity (needs `dim Lie = dim B`, TauCeti `finrank_tangentSpace_eq_dim`), independence of the chart, isogeny invariance, additivity, and `δ_p(Res_{K/ℚ} F) = δ_p(F/K)` (eq:big).
+   - **Chart independence** (`defect_eq_of_chart`, `AbelianVarieties/Local/ChangeChart.lean`). On a principal open at the origin write each new coordinate minus its value at zero as a fraction in the old chart. The numerator vanishes at zero, so its logarithm is the new logarithm times the denominator at zero. This identifies the kernels of the simultaneous maps and preserves the same tensor in the test (6.1) (`OriginChart.passes_iff_of_chart`).
+   - Still open: nonnegativity (needs `dim Lie = dim B`, TauCeti `finrank_tangentSpace_eq_dim`), isogeny invariance, additivity, and `δ_p(Res_{K/ℚ} F) = δ_p(F/K)` (eq:big).
 
 ## Prop 7.4 (done 2026-12-22)
 

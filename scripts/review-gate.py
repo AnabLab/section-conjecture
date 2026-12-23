@@ -10,14 +10,15 @@ current head commit:
   * at least one trusted reviewer other than its author approves, with every
     rubric green or n/a; or its author is trusted and CI's `proof-only` check
     succeeded (scripts/classify-pr.py): no existing statement or definition
-    changed and no open goal was added;
+    changed and no open goal was added; or its author is a code owner and it
+    changes no Lean file, such as documentation, scripts and CI;
   * no trusted reviewer other than its author has a newer `request_changes` or
     `block` verdict for that head; and
   * if it touches a path in .github/CODEOWNERS, a code owner is its author or
     has approved that head with a GitHub review (a verdict comment is not enough).
 Only each reviewer's latest verdict for the current head counts; a GitHub
 review (Approve / Request changes) on the head commit counts as a verdict. Trusted means
-write access to the repository or a login in .github/trusted-contributors.txt.
+write access to the repository or a login in the list that scripts/contributors.py reads.
 A new commit needs a new review.
 
 Never reads or runs code from pull requests. Needs `gh` with permission to read
@@ -29,12 +30,13 @@ import re
 import subprocess
 import sys
 
+import contributors
+
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 CONTEXT = "review"
 RUBRICS = ["faithfulness", "integrity", "reuse", "proofs", "style", "scope"]
 MARK = re.compile(r"<!--\s*sc-review:v1\s*(\{.*?\})\s*-->", re.S)
 HERE = os.path.dirname(os.path.abspath(__file__))
-TRUSTED_FILE = os.path.join(HERE, "..", ".github", "trusted-contributors.txt")
 OWNERS_FILE = os.path.join(HERE, "..", ".github", "CODEOWNERS")
 FREE = re.compile(r"SectionConjecture(/[\w/]+)?\.lean|blueprint/[\w-]+\.md")
 
@@ -53,21 +55,12 @@ def lines(path):
     return [json.loads(l) for l in out.splitlines() if l.strip()]
 
 
-def trusted_list():
-    try:
-        with open(TRUSTED_FILE) as f:
-            return {l.strip().lower() for l in f if l.strip() and not l.startswith("#")}
-    except OSError:
-        return set()
-
-
-TRUSTED = trusted_list()
 _perm = {}
 
 
 def trusted(login):
     key = login.lower()
-    if key in TRUSTED:
+    if key in contributors.trusted_logins():
         return True
     if key.endswith("[bot]"):
         return False  # a bot counts only if it is listed
@@ -122,6 +115,13 @@ def proof_only(head, author, files, rules):
     if runs and runs[-1]["conclusion"] == "success":
         return runs[-1]["html_url"]
     return None
+
+
+def upkeep(author, files, rules):
+    """A maintainer's change of documentation, scripts or CI. It needs no review, so that
+    maintainers can use the merge queue instead of pushing to main, which would restart it."""
+    owners = set().union(*(o for _, o in rules))
+    return bool(files) and author.lower() in owners and not any(f.endswith(".lean") for f in files)
 
 
 def verdicts(number, head, author, reviews):
@@ -185,6 +185,8 @@ def gate(number):
     url = proof_only(head, author, files, rules)
     if url:
         return pr, "success", "no review needed: CI verified that it only adds proved results", url
+    if upkeep(author, files, rules):
+        return pr, "success", "no review needed: a maintainer's change without Lean files", pr["html_url"]
     return pr, "pending", "awaiting a review (see REVIEWING.md)", pr["html_url"]
 
 
@@ -207,7 +209,7 @@ def main(argv):
         print(f"#{argv[1]}: {state} ({desc})")
         return 0 if state == "success" else 1
     numbers = [int(a) for a in argv] or [p["number"] for p in
-                                         lines(f"repos/{REPO}/pulls?state=open&per_page=100")]
+                                         lines(f"repos/{REPO}/pulls?state=open&base=main&per_page=100")]
     status = 0
     for n in numbers:
         try:

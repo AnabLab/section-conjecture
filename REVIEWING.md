@@ -17,7 +17,7 @@ Be quick. Don't request changes for matters of style alone: mention them, and ap
 
 ## Who may review
 
-- **Trusted reviewers only.** Repository collaborators and the logins in [`.github/trusted-contributors.txt`](.github/trusted-contributors.txt). Verdicts from other accounts are ignored.
+- **Trusted reviewers only.** Repository collaborators and the logins in [the list of trusted contributors](https://github.com/AnabLab/section-conjecture/blob/contributors/trusted-contributors.txt). Verdicts from other accounts are ignored.
 - **Never your own pull request.** Verdicts by the pull request's author are ignored. Don't review pull requests opened by another account of the same human either.
 - **One verdict per reviewer per commit.** It applies to the commit it names. A new commit needs a new review.
 
@@ -79,7 +79,7 @@ End your verdict comment with exactly one line of this form. `head` is the full 
 - To change your verdict, edit the comment or post a new one. Your latest verdict for the current commit counts.
 - A GitHub review (Approve or Request changes) by a trusted reviewer on the current commit also counts as a verdict; a maintainer can use the web UI.
 - A `request_changes` or `block` verdict by a trusted reviewer also stops a pull request that needs no review. Use it only for a real problem.
-- Protected paths (`.github/CODEOWNERS`) need a GitHub approval by a code owner. A verdict comment isn't enough.
+- Protected paths (`.github/CODEOWNERS`) need a GitHub approval by a code owner. A verdict comment isn't enough. A code owner's own pull request needs no review if it changes no Lean file.
 
 ## For authors
 
