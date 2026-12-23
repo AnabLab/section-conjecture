@@ -121,10 +121,12 @@ import SectionConjecture.PartI.LeastDegree
 import SectionConjecture.PartI.Main
 import SectionConjecture.PartI.Omit
 import SectionConjecture.PartI.OrbitCount
+import SectionConjecture.PartI.PointKummer
 import SectionConjecture.PartI.PointSection
 import SectionConjecture.PartI.PointSectionSurj
 import SectionConjecture.PartI.Separate
 import SectionConjecture.PartI.SplitRank
 import SectionConjecture.PartI.TangentIdeal
 import SectionConjecture.PartI.ZPOpen
+import SectionConjecture.Standard.MordellWeil
 import SectionConjecture.Statement
