@@ -5,6 +5,7 @@ import SectionConjecture.LogBound.Height.PoleDegree
 import SectionConjecture.Ported.WeilCurves.FunctionField.Divisor
 import SectionConjecture.Standard.NeronTate
 import SectionConjecture.AbelianVarieties.ChartMap
+import SectionConjecture.AbelianVarieties.GeneratedCharts
 import SectionConjecture.LogBound.Height.Specialize
 import OAI.NumberTheory.Transcendence.Arith.AlgHeight.Basic
 import OAI.NumberTheory.Transcendence.Fields.Automorphism
@@ -682,13 +683,26 @@ structure SymmetricAtlas (π : Projector G p) where
   symm : ∀ x, ∃ a : ℂ_[p], a ≠ 0 ∧ ∀ j, v (-x) j = a * v x (perm j)
 
 omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAlgClosed k] in
-/-- **Open.** Proposition 11.1 (`prop:kummer2`), `eq:qform6`, choice of a symmetric
+/-- Proposition 11.1 (`prop:kummer2`), `eq:qform6`, choice of a symmetric
 very ample bundle over `π.F`. Pair a projective embedding with its composite
 with inversion and apply Segre. Transposing the indices implements inversion,
-and the standard affine patches give the ratio generators.
-This step needs further decomposition. -/
+and the standard affine patches give the ratio generators
+(`AV.exists_symmetric_atlas`). -/
 theorem symmetricAtlas_nonempty (π : Projector G p) : Nonempty (SymmetricAtlas π) := by
-  sorry
+  classical
+  obtain ⟨n, C, r, v, perm, gen, nz, patch, ratio, symm⟩ :=
+    AV.exists_symmetric_atlas π.A ℂ_[p]
+  have hs (i : Fin n) : ((Finset.univ.image (r i) : Finset (C i).R) : Set (C i).R) =
+      Set.range (r i) := by
+    rw [Finset.coe_image, Finset.coe_univ, Set.image_univ]
+  exact ⟨{ n := n
+           D := fun i => ⟨C i, Finset.univ.image (r i), by rw [hs i]; exact gen i⟩
+           v := v
+           nz := nz
+           patch := patch
+           ratio := fun i => ⟨r i, hs i, ratio i⟩
+           perm := perm
+           symm := fun x => ⟨1, one_ne_zero, fun j => (symm x j).trans (one_mul _).symm⟩ }⟩
 
 omit [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAlgClosed k] in
 /-- **Open.** Proposition 11.1 (`prop:kummer2`), `eq:qform6`, square identity on

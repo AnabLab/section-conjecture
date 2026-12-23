@@ -497,21 +497,45 @@ private theorem constant_difference (hN : 0 < N) (hb : N • b = J.map (base K F
   obtain ⟨t, _, ht⟩ := SAV.PowAPI.desc J hN (Kbar K F).val _ h
   exact ⟨t, ht⟩
 
--- Conjugating inertia amounts to testing it on a different division point.
-private theorem fixed_inertiaKernel (hN : 0 < N) (hb : N • b = J.map (base K F) a)
-    (σ : Gal(Ω F / F)) (hσ : σ ∈ inertiaKernel K F) : J.map (gal K σ) b = b := by
+/-- For the division covers of draft Lemma 9.3 (`lem:fibre`), a point above an
+inertia-invariant point is itself inertia invariant. The translation by any
+inertia element is a constant torsion point with zero reduction. -/
+theorem fixed_division_of_fixed_inertiaKernel (hN : 0 < N) (b : J.Point (Ω F))
+    (hfix : ∀ τ ∈ inertiaKernel K F, J.map (τ.toAlgHom.restrictScalars K) (N • b) = N • b)
+    (σ : Gal(Ω F / F)) (hσ : σ ∈ inertiaKernel K F) :
+    J.map (σ.toAlgHom.restrictScalars K) b = b := by
   let S := MulAction.stabilizer Gal(Ω F / F) b
   have hn : Subgroup.normalClosure (inertiaSet K F) ≤ S := by
     rw [Subgroup.normalClosure, Subgroup.closure_le]
     intro ρ hρ
+    have hr : ρ ∈ inertiaKernel K F :=
+      Subgroup.le_topologicalClosure (Subgroup.normalClosure (inertiaSet K F))
+        (Subgroup.subset_closure hρ)
     obtain ⟨τ, ⟨V, R, hV, u, hu, rfl⟩, hc⟩ := Group.mem_conjugatesOfSet_iff.mp hρ
     obtain ⟨γ, rfl⟩ := isConj_iff.mp hc
-    obtain ⟨t, ht⟩ := constant_difference J hN (act_division J hb γ⁻¹) u.val
+    let x := J.map (gal K γ⁻¹) b
+    have htor : N • (J.map (gal K u.val) x - x) = 0 := by
+      have h : J.map (gal K (γ * u.val * γ⁻¹)) (N • b) = N • b := hfix _ hr
+      rw [act_mul, act_mul] at h
+      rw [smul_sub, sub_eq_zero, ← map_nsmul]
+      dsimp only [x]
+      rw [← map_nsmul]
+      have h' := congrArg (J.map (gal K γ⁻¹)) h
+      rw [← act_mul, inv_mul_cancel, show gal K (1 : Gal(Ω F / F)) = AlgHom.id K _ from rfl,
+        J.map_id] at h'
+      exact h'
+    have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+    obtain ⟨t, _, ht⟩ := SAV.PowAPI.desc J hN (Kbar K F).val _ htor
     rw [inertia_difference J hV u hu _ t ht, map_zero] at ht
     change J.map (gal K (γ * u.val * γ⁻¹)) b = b
     rw [act_mul, act_mul, sub_eq_zero.mp ht.symm, ← act_mul, mul_inv_cancel]
     exact J.map_id b
   exact Subgroup.topologicalClosure_minimal _ hn (closed_stabilizer J b) hσ
+
+private theorem fixed_inertiaKernel (hN : 0 < N) (hb : N • b = J.map (base K F) a)
+    (σ : Gal(Ω F / F)) (hσ : σ ∈ inertiaKernel K F) : J.map (gal K σ) b = b := by
+  refine fixed_division_of_fixed_inertiaKernel J hN b (fun τ _ => ?_) σ hσ
+  rw [hb, fixed_base]
 
 -- A geometric lift fixes the constant difference between two division points.
 private theorem act_mul_of_res_eq_one (hN : 0 < N) (hb : N • b = J.map (base K F) a)
