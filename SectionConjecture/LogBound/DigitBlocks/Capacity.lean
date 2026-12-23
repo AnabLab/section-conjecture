@@ -49,6 +49,7 @@ theorem capacity (hε : 0 < ε) :
   linarith
 
 end Even
+
 namespace Coefficients
 
 variable {h d N : ℕ} (p : Coefficients h d) [Finite p.A]
@@ -76,13 +77,13 @@ variable {ε : ℝ} {k w : ℕ → ℕ} {l : Filter ℕ}
 /-- One fixed interval count from the register exponent and ε.
 In particular no additional estimate on the quotient is needed.
 The conclusion is simultaneous over all intervals and requests. -/
-theorem short (P : ℕ → Coefficients h d) [∀ i, Finite (P i).A]
+theorem short (P : ℕ → Coefficients h d) (hf : ∀ᶠ j in l, Finite (P (w j)).A)
     (hε : 0 < ε) (hk : Tendsto k l atTop) (sq : ∀ᶠ j in l, k j = w j ^ 2)
     (hw : ∀ᶠ j in l, Nat.card (P (w j)).A ≤ w j ^ N) :
     ∀ᶠ j in l, ∀ ν : Request h d, ∀ i,
       ((P (w j)).layout (Even.budget (N / 2) ε) ν).display.width i ≤
         ⌊ε * Real.logb 2 (k j)⌋₊ := by
-  filter_upwards [hk.eventually (Even.capacity (W := N / 2) hε), sq, hw] with j hj hs hb
+  filter_upwards [hk.eventually (Even.capacity (W := N / 2) hε), sq, hw, hf] with j hj hs hb hfin
   have h := (P (w j)).bits_log hb
   rw [← hs] at h
   exact (P (w j)).width_le (hj _ h)
