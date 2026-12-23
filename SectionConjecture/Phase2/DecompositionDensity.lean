@@ -53,4 +53,65 @@ theorem rankOne_of_isCoatom {M : Type*} [Field M] (W : ValuationSubring M)
   rw [hr.2 Z hlt]
   exact ValuationSubring.mem_top x
 
+/-- For point transfer in *The p-adic section conjecture*, §3 (`lem:point-transfer`),
+weak approximation separates one equivalence class of absolute values from all the others.
+Several conjugates may induce equivalent absolute values. -/
+theorem exists_absoluteValue_separator {L ι : Type*} [Field L] [Finite ι]
+    (v : ι → AbsoluteValue L ℝ) (h : ∀ i, (v i).IsNontrivial) (i : ι) :
+    ∃ a : L, (∀ j, (v j).IsEquiv (v i) → v j a < 1) ∧
+      (∀ j, ¬(v j).IsEquiv (v i) → 1 < v j a) := by
+  let s := Setoid.comap v inferInstance
+  let w : Quotient s → AbsoluteValue L ℝ := fun q ↦ v q.out
+  have hw : Pairwise fun p q ↦ ¬(w p).IsEquiv (w q) := by
+    intro p q hpq he
+    exact hpq (Quotient.out_equiv_out.mp he)
+  have hrep (j : ι) : (w (Quotient.mk s j)).IsEquiv (v j) :=
+    Quotient.mk_out (s := s) j
+  obtain ⟨x, hx, hx'⟩ := AbsoluteValue.exists_one_lt_lt_one_pi_of_not_isEquiv
+    (v := w) (fun q ↦ h q.out) hw (Quotient.mk s i)
+  have hi := (hrep i).one_lt_iff.mp hx
+  have hx₀ := (v i).pos_iff.mp (zero_lt_one.trans hi)
+  refine ⟨x⁻¹, ?_, ?_⟩
+  · intro j hj
+    rw [map_inv₀]
+    exact inv_lt_one_of_one_lt₀ (hj.one_lt_iff.mpr hi)
+  · intro j hj
+    rw [map_inv₀]
+    apply (one_lt_inv₀ ((v j).pos hx₀)).mpr
+    exact (hrep j).lt_one_iff.mp (hx' (Quotient.mk s j) fun he ↦ hj (Quotient.exact he))
+
+open Filter Topology in
+/-- For the completion in *The p-adic section conjecture*, §3 (`lem:point-transfer`)
+and §4 (`prop:first-stage`), a sequence whose conjugates tend to one on the class
+of the chosen absolute value and to zero elsewhere. -/
+theorem exists_conjugate_cutoff {K L M : Type} [Field K] [Field L] [NormedField M]
+    [Algebra K L] [FiniteDimensional K L] (j : L →+* M) (hn : ∃ u : L, 1 < ‖j u‖) :
+    ∃ (S : Finset (Gal(L / K))) (b : ℕ → L), S.Nonempty ∧
+      (∀ σ ∈ S, ∀ z : L, ‖j (σ z)‖ ≤ 1 ↔ ‖j z‖ ≤ 1) ∧
+      (∀ σ ∈ S, Tendsto (fun n ↦ j (σ (b n))) atTop (𝓝 1)) ∧
+      (∀ σ ∉ S, Tendsto (fun n ↦ j (σ (b n))) atTop (𝓝 0)) := by
+  classical
+  let v : Gal(L / K) → AbsoluteValue L ℝ := fun σ ↦
+    (NormedField.toAbsoluteValue M).comp (j.comp σ.toRingHom).injective
+  have hv (σ : Gal(L / K)) (z : L) : v σ z = ‖j (σ z)‖ := rfl
+  have h (σ : Gal(L / K)) : (v σ).IsNontrivial := by
+    obtain ⟨u, hu⟩ := hn
+    have hu' : 1 < v σ (σ.symm u) := by rwa [hv, σ.apply_symm_apply]
+    exact ⟨_, (v σ).pos_iff.mp (zero_lt_one.trans hu'), hu'.ne'⟩
+  obtain ⟨a, hlt, hgt⟩ := exists_absoluteValue_separator v h 1
+  let S := Finset.univ.filter fun σ ↦ (v σ).IsEquiv (v 1)
+  have hS (σ : Gal(L / K)) : σ ∈ S ↔ (v σ).IsEquiv (v 1) := by simp [S]
+  refine ⟨S, fun n ↦ 1 / (1 + a ^ n), ⟨1, (hS 1).mpr .rfl⟩, ?_, ?_, ?_⟩
+  · intro σ hσ z
+    exact ((hS σ).mp hσ).le_one_iff (x := z)
+  · intro σ hσ
+    have ht : Tendsto (fun n : ℕ ↦ v σ (1 / (1 + a ^ n) - 1)) atTop (𝓝 0) :=
+      tendsto_iff_norm_sub_tendsto_zero.mp
+        (WithAbs.tendsto_one_div_one_add_pow_nhds_one (hlt σ ((hS σ).mp hσ)))
+    apply tendsto_iff_norm_sub_tendsto_zero.mpr
+    simpa only [hv, map_sub, map_one] using ht
+  · intro σ hσ
+    exact tendsto_zero_iff_norm_tendsto_zero.mpr
+      (AbsoluteValue.tendsto_div_one_add_pow_nhds_zero (hgt σ (mt (hS σ).mpr hσ)))
+
 end SectionConjecture.Phase2
