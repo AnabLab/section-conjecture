@@ -425,15 +425,220 @@ theorem sliceDegree_add_mul_le (π : Projector G p) (j : ℕ) (i : Fin d.model.c
       Module.finrank L (adjoin L {x}) * d.sliceDegree π j i y := by
   sorry
 
+section
+
+open MvPolynomial OAI.NumberTheory.Transcendence.Arith.Elim
+
+/-- Specializing at independent parameters preserves a nonzero coefficient.
+The resulting equation bounds the degree over any field containing them. -/
+private theorem specialized_degree_le {ι E Ω : Type} [Field E] [Field Ω] [Algebra E Ω]
+    {t : ι → Ω} (ht : AlgebraicIndependent ℤ t)
+    (hm : ∀ l, t l ∈ Set.range (algebraMap E Ω))
+    {P : MvPolynomial (Option ι) ℤ} (hP : P ≠ 0) {z : Ω}
+    (hz : (atTuple t P).IsRoot z) :
+    Module.finrank E (adjoin E {z}) ≤ P.totalDegree := by
+  choose b hb using hm
+  have he : (atTuple b P).map (algebraMap E Ω) = atTuple t P := by
+    ext r
+    rw [Polynomial.coeff_map, coeff_atTuple, coeff_atTuple, ← aeval_algebraMap_apply,
+      show algebraMap E Ω ∘ b = t from funext hb]
+  have hn : atTuple t P ≠ 0 := by
+    rw [atTuple_eq_map, Ne, ← Polynomial.map_zero ((aeval (R := ℤ) t).toRingHom)]
+    have hp : optionEquivLeft ℤ ι P ≠ 0 := by simpa using hP
+    exact fun h => hp (Polynomial.map_injective _ ht h)
+  have hb' : atTuple b P ≠ 0 := fun h => hn (by rw [← he, h, Polynomial.map_zero])
+  have hr : Polynomial.aeval z (atTuple b P) = 0 := by
+    rw [Polynomial.aeval_def, ← Polynomial.eval_map, he]
+    exact hz
+  have ha : IsAlgebraic E z := ⟨_, hb', hr⟩
+  rw [adjoin.finrank ha.isIntegral]
+  exact (Polynomial.natDegree_le_of_dvd (minpoly.dvd E z hr) hb').trans (natDegree_atTuple b P)
+
+/-- Exchange the last variable of a sheet equation with the missing parameter. -/
+private theorem exchange_degree_le {ι F Ω : Type} [Field F] [CharZero F] [Field Ω] [Algebra F Ω]
+    {t : ι → Ω} (ht : AlgebraicIndependent F t) (i : ι) {z : Ω}
+    (hz : Transcendental (adjoin F (t '' {i}ᶜ)) z)
+    (E : IntermediateField (adjoin F (t '' {i}ᶜ)) Ω) (hm : z ∈ E)
+    {P : MvPolynomial (Option ι) ℤ} (hP : P ≠ 0) (hr : (atTuple t P).IsRoot z) :
+    Module.finrank E (adjoin E {t i}) ≤ P.totalDegree := by
+  classical
+  let b := Function.update t i z
+  have hb (l : ι) (h : l ≠ i) : b l = t l := Function.update_of_ne h _ _
+  have hi : b i = z := Function.update_self _ _ _
+  have hind : AlgebraicIndependent F b := by
+    apply (AlgebraicIndependent.iff_transcendental_adjoin_image i).mpr
+    constructor
+    · rw [show (fun l : {l // l ≠ i} => b l) = (fun l : {l // l ≠ i} => t l) from
+        funext (fun l => hb l l.property)]
+      exact (AlgebraicIndependent.iff_transcendental_adjoin_image i |>.mp ht).1
+    · rw [hi, show b '' {i}ᶜ = t '' {i}ᶜ from Set.image_congr fun l hl => hb l hl]
+      exact transcendental_adjoin_iff.mp hz
+  let σ := Equiv.swap (none : Option ι) (some i)
+  have hs : snoc b (t i) ∘ σ = snoc t z := by
+    funext l
+    cases l with
+    | none => simp [σ, snoc, hi]
+    | some l =>
+      by_cases h : l = i
+      · subst l; simp [σ, snoc]
+      · simp [σ, Equiv.swap_apply_def, snoc, h, hb l h]
+  refine le_trans (specialized_degree_le (E := E)
+    (hind.restrictScalars (Int.cast_injective (α := F))) ?_
+    (mt (rename_eq_zero_iff_of_injective P σ.injective).mp hP) ?_)
+    (totalDegree_rename_le σ P)
+  · intro l
+    by_cases h : l = i
+    · rw [h, hi]; exact ⟨⟨z, hm⟩, rfl⟩
+    · rw [hb l h]
+      exact ⟨⟨t l, E.algebraMap_mem ⟨t l, subset_adjoin F _ ⟨l, h, rfl⟩⟩⟩, rfl⟩
+  · rw [Polynomial.IsRoot, eval_atTuple, aeval_rename, hs, ← eval_atTuple]
+    exact hr
+
+end
+
+section
+
+open Approximation
+
+variable {ι : Type} [Fintype ι] {x : ι → ℂ_[p]}
+
+/-- One coordinate already lies in the base field. Count the other roots
+only after the base contains all the parameters. -/
+private theorem remaining_roots_degree (s : Centres x) (j : ℕ) (a : ι)
+    (E : Type) [Field E] [Algebra E ℂ_[p]]
+    (ht : ∀ l, s.base l ∈ Set.range (algebraMap E ℂ_[p]))
+    (ha : s.point j a ∈ Set.range (algebraMap E ℂ_[p])) :
+    s.family.H j * Module.finrank E (adjoin E (Set.range (s.point j))) ≤
+      s.family.H j ^ Fintype.card ι := by
+  classical
+  let v : {l // l ≠ a} → ℂ_[p] := fun l => s.point j l
+  have he : adjoin E (Set.range (s.point j)) = adjoin E (Set.range v) := by
+    apply le_antisymm
+    · apply adjoin_le_iff.mpr
+      rintro _ ⟨l, rfl⟩
+      by_cases h : l = a
+      · obtain ⟨b, hb⟩ := ha
+        rw [h, ← hb]
+        exact IntermediateField.algebraMap_mem _ _
+      · exact subset_adjoin E _ ⟨⟨l, h⟩, rfl⟩
+    · exact adjoin.mono _ _ _ (by rintro _ ⟨l, rfl⟩; exact ⟨l.val, rfl⟩)
+  rw [he]
+  refine (Nat.mul_le_mul_left _ (tuple_degree v (s.family.H j) ?_)).trans ?_
+  · choose b hb using ht
+    intro l
+    have hi := coordinate_algebraic s.family E b hb j (some l.val)
+    have := adjoin.finiteDimensional hi.isIntegral
+    have hm : v l ∈ adjoin E {s.family.w j (some l.val)} :=
+      div_mem (mem_adjoin_simple_self _ _) (pow_mem (IntermediateField.natCast_mem _ _) _)
+    exact (finrank_le_of_le_right (adjoin_simple_le_iff.mpr hm)).trans
+      (coordinate_degree s.family E b hb j (some l.val))
+  · rw [← pow_succ']
+    exact Nat.pow_le_pow_right (s.family.hH j)
+      (Fintype.card_subtype_lt (p := fun l => l ≠ a) (x := a) (by simp))
+
+set_option maxHeartbeats 400000 in
+/-- Undo the normalization to exchange a nonconstant coordinate for the
+missing parameter. -/
+private theorem parameter_degree (s : Centres x) (F : Type) [Field F] [CharZero F]
+    [Algebra.IsAlgebraic ℚ F] [Algebra F ℂ_[p]] (j : ℕ) (i : Fin s.m) (a : ι)
+    (ha : Transcendental (adjoin F (s.base '' {i}ᶜ)) (s.point j a)) :
+    let E := adjoin (adjoin F (s.base '' {i}ᶜ)) {s.point j a}
+    Module.finrank E (adjoin E {s.base i}) ≤ s.family.H j := by
+  let K := adjoin F (s.base '' {i}ᶜ)
+  intro E
+  have hw : Transcendental K (s.family.w j (some a)) := by
+    intro h
+    apply ha
+    rw [Centres.point, recover, div_eq_mul_inv]
+    exact h.mul ((isAlgebraic_natCast p).pow s.b).inv
+  have hm : s.family.w j (some a) ∈ E := by
+    have h : s.point j a ∈ E := mem_adjoin_simple_self _ _
+    have h' := E.mul_mem h (pow_mem (IntermediateField.natCast_mem E p) s.b)
+    rwa [Centres.point, recover, div_mul_cancel₀ _ (factor_ne p s.b)] at h'
+  obtain ⟨P, hp, _, hn, hr, _⟩ := (s.family.sheet j).root (some a)
+  change (OAI.NumberTheory.Transcendence.Arith.Elim.atTuple s.base P).IsRoot
+    (s.family.w j (some a)) at hr
+  -- The sheet uses the integer algebra induced from the completion.
+  have hℤ : (inferInstance : Algebra ℤ ℂ_[p]) = Ring.toIntAlgebra ℂ_[p] :=
+    Subsingleton.elim _ _
+  refine (exchange_degree_le (s.independent F) i hw E hm hn ?_).trans hp
+  rw [← hℤ]
+  exact hr
+
+private theorem finrank_adjoin_union (E : Type) {Ω : Type} [Field E] [Field Ω] [Algebra E Ω]
+    (S U : Set Ω) :
+    Module.finrank E (adjoin E (S ∪ U)) =
+      Module.finrank E (adjoin E S) * Module.finrank (adjoin E S) (adjoin (adjoin E S) U) := by
+  rw [← adjoin_adjoin_left]
+  exact (Module.finrank_mul_finrank E (adjoin E S) (adjoin (adjoin E S) U)).symm
+
+/-- On a nonconstant slice, adjoining the parameters costs one sheet
+degree, in place of the degree of the chosen root. -/
+private theorem sheet_slice_degree (s : Centres x) (F : Type) [Field F] [CharZero F]
+    [Algebra.IsAlgebraic ℚ F] [Algebra F ℂ_[p]] (j : ℕ) (i : Fin s.m) (a : ι)
+    (ha : Transcendental (adjoin F (s.base '' {i}ᶜ)) (s.point j a)) :
+    let E := adjoin (adjoin F (s.base '' {i}ᶜ)) {s.point j a}
+    Module.finrank E (adjoin E (Set.range s.base ∪ Set.range (s.point j))) ≤
+      s.family.H j ^ Fintype.card ι := by
+  intro E
+  let T := adjoin E (Set.range s.base)
+  have ht : T = adjoin E {s.base i} := by
+    apply le_antisymm
+    · apply adjoin_le_iff.mpr
+      rintro _ ⟨l, rfl⟩
+      by_cases h : l = i
+      · rw [h]; exact mem_adjoin_simple_self _ _
+      · exact IntermediateField.algebraMap_mem _ (⟨s.base l, E.algebraMap_mem
+          ⟨s.base l, subset_adjoin F _ ⟨l, h, rfl⟩⟩⟩ : E)
+    · exact adjoin_simple_le_iff.mpr (subset_adjoin E _ ⟨i, rfl⟩)
+  have hd : Module.finrank E T ≤ s.family.H j := by
+    rw [ht]
+    exact parameter_degree s F j i a ha
+  rw [finrank_adjoin_union]
+  refine (Nat.mul_le_mul_right _ hd).trans (remaining_roots_degree s j a T ?_ ?_)
+  · exact fun l => ⟨⟨s.base l, subset_adjoin E _ ⟨l, rfl⟩⟩, rfl⟩
+  · have hm : s.point j a ∈ E := mem_adjoin_simple_self _ _
+    exact ⟨⟨s.point j a, T.algebraMap_mem ⟨_, hm⟩⟩, rfl⟩
+
+end
+
+/-- Adjoining the fixed constants after base change costs at most their
+original degree, by the primitive element theorem. -/
+private theorem with_constants_degree {F Ω : Type} [Field F] [CharZero F] [Field Ω] [Algebra F Ω]
+    (B E : IntermediateField F Ω) [FiniteDimensional F B] (S : Set Ω) :
+    Module.finrank E (adjoin E (↑(B ⊔ adjoin F S) : Set Ω)) ≤
+      Module.finrank F B * Module.finrank E (adjoin E S) := by
+  obtain ⟨b, hb⟩ := Field.exists_primitive_element F B
+  have he : adjoin F {(b : Ω)} = B := by
+    simpa only [lift_adjoin_simple, IntermediateField.lift_top] using congrArg lift hb
+  have ha : IsAlgebraic F (b : Ω) :=
+    mem_algebraicClosure_iff.mp (le_algebraicClosure F _ B b.property)
+  rw [← he, ← adjoin_union, adjoin_adjoin_right, adjoin_union, adjoin.finrank ha.isIntegral]
+  exact (finrank_sup_le _ _).trans (Nat.mul_le_mul_right _ (simple_degree_le ha))
+
 omit [IsAlgClosed k] in
-/-- **Open.** Proposition 11.1 (`prop:kummer2`), (11.2) `eq:qform6`.
+/-- Proposition 11.1 (`prop:kummer2`), (11.2) `eq:qform6`.
 Exchange a nonconstant source generator for the missing parameter in
-its sheet relation, then adjoin the other roots. This needs further decomposition. -/
+its sheet relation, then adjoin the other roots. -/
 theorem generator_slice_bound (π : Projector G p) (a : c.s) :
     ∃ C : ℕ, ∀ j i, d.sliceDegree π j i (d.model.point j (.inl (.inl a))) ≤
       C * d.model.centres.family.H j ^
         Fintype.card (((c.s ⊕ c.t) ⊕ Fin n) ⊕ d.model.params) := by
-  sorry
+  let B : IntermediateField π.F ℂ_[p] := (π.model c).constants
+  have : FiniteDimensional π.F B := (π.model c).finiteConstants
+  refine ⟨Module.finrank π.F B, fun j i => ?_⟩
+  let s := d.model.centres
+  let K := adjoin π.F (s.base '' {i}ᶜ)
+  let z := d.model.point j (.inl (.inl a))
+  by_cases hz : IsAlgebraic K z
+  · rw [d.sliceDegree_algebraic π j i _ hz]
+    exact Nat.zero_le _
+  let E := adjoin K {z}
+  unfold sliceDegree arithmetic
+  rw [adjoin_adjoin_left]
+  exact (with_constants_degree B (E.restrictScalars π.F)
+    (Set.range s.base ∪ Set.range (s.point j))).trans
+    (Nat.mul_le_mul_left _ (sheet_slice_degree s π.F j i (.inl (.inl (.inl a))) hz))
 
 end
 
