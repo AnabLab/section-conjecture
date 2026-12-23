@@ -64,4 +64,56 @@ theorem exists_simultaneous_kummer {K : Type} [Field K] [NumberField K] (J : SAV
   exact ((J.isKummer_iff _ hn _ _).mp (hy n v)).trans
     ((J.isKummer_iff _ hn _ _).mp (hP.res (v.lift K))).symm
 
+variable {K : Type} [Field K] {H : Type} [Group H] [TopologicalSpace H]
+
+/-- The compatible torsion cocycles on the group of a pointed cover in Proposition 9.1
+(`prop:pairtest`). The group acts on geometric points through `π`. -/
+structure CoverCocycle (π : H →* SAV.GK K) (J : SAV.AbVar K) (ℓ : ℕ) where
+  c : ℕ → H → J.Point (AlgebraicClosure K)
+  locallyConstant : ∀ n, IsLocallyConstant (c n)
+  crossed : ∀ n g h, c n (g * h) = c n g + J.act (π g) (c n h)
+  torsion : ∀ n g, (ℓ ^ n : ℕ) • c n g = 0
+  compatible : ∀ n g, ℓ • c (n + 1) g = c n g
+
+variable [NumberField K]
+
+/-- The local Kummer condition of Proposition 9.1 (`prop:pairtest`) at every place.
+After evaluation along `f`, the local cocycle comes from a division point of `y v`. -/
+def CoverCocycle.Localizes {π : H →* SAV.GK K} {J : SAV.AbVar K} {ℓ : ℕ}
+    (C : CoverCocycle π J ℓ) (f : SAV.GK K → H)
+    (y : ∀ v : SAV.Place K, J.Point v.Completion) : Prop :=
+  ∀ n (v : SAV.Place K), ∃ Q : J.Point (AlgebraicClosure v.Completion),
+    (ℓ ^ n : ℕ) • Q = J.toGeom v.Completion (y v) ∧
+      ∀ g : SAV.GK v.Completion, (J.d v.Completion Q).val g =
+        J.map (v.lift K).top (C.c n (f ((v.lift K).res g)))
+
+/-- The simultaneous congruences used in the logarithm test of §6 (`eq:mv`).
+At each torsion level one rational point must work at every place. -/
+def PassesCoverTest (π : H →* SAV.GK K) (f : SAV.GK K → H) : Prop :=
+  ∀ (ℓ : ℕ) [Fact ℓ.Prime], Odd ℓ →
+    ∀ (J : SAV.AbVar K) (C : CoverCocycle π J ℓ) (y : ∀ v : SAV.Place K, J.Point v.Completion),
+      C.Localizes f y → ∀ n : ℕ, ∃ P : J.Point K, ∀ v : SAV.Place K,
+        ∃ Q : J.Point v.Completion,
+          (ℓ ^ n : ℕ) • Q = y v - J.map (Algebra.ofId K v.Completion) P
+
+/-- Proposition 9.1 (`prop:pairtest`) for a full section lifted to its pointed cover.
+Pullback along the section gives a tower of locally Kummer classes, so `eq:twosha`
+gives simultaneous descent at every level. -/
+theorem passesCoverTest_of_section (π : H →* SAV.GK K) (s : SAV.GK K →* H)
+    (hs : Continuous s) (hr : ∀ g, π (s g) = g) : PassesCoverTest π s := by
+  intro ℓ _ _ J C y hy
+  let z (n : ℕ) : J.Zn K (ℓ ^ n) := by
+    refine ⟨⟨fun g => C.c n (s g), (C.locallyConstant n).comp_continuous hs, ?_⟩, ?_⟩
+    · intro g h
+      simp only [map_mul, C.crossed, hr]
+    · exact Subtype.ext (funext fun g => C.torsion n (s g))
+  refine exists_simultaneous_kummer J ℓ (fun n => J.mkHn K _ (z n)) ?_ y ?_
+  · intro n
+    rw [J.toWC_mk, J.toWC_mk, ← map_nsmul]
+    exact congrArg (J.mkClass K) (Subtype.ext (funext fun g => C.compatible n (s g)))
+  · intro n v
+    obtain ⟨Q, hQ, hd⟩ := hy n v
+    rw [J.resHn_mk]
+    exact ⟨Q, hQ, J.resZn (v.lift K) _ (z n), Subtype.ext (funext hd), rfl⟩
+
 end SectionConjecture.PartI
