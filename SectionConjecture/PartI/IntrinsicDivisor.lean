@@ -2,6 +2,7 @@ import OAI.NumberTheory.Transcendence.Deep.RZ.Basic
 import SectionConjecture.Curves.Hurwitz
 import SectionConjecture.Curves.Pi1
 import SectionConjecture.Curves.DivisorClasses
+import SectionConjecture.PartI.ConstantExtension
 
 /-!
 # Divisibility of geometric principal divisors
@@ -42,54 +43,59 @@ theorem geometric_cover_adjoin_toSubfield_eq (E : IntermediateField F (Ω F)) :
     Subfield.closure_le.mpr E.set_range_subset
   rw [Subfield.closure_eq, ← sup_assoc, sup_eq_left.mpr hle]
 
+open scoped TensorProduct
+
+/-- Adjoining the image of a curve function field to an algebraic extension of its
+constants realizes the constant extension inside the chosen ambient field. -/
+theorem isCurve_adjoin_of_algebraic_constants {K E C T : Type}
+    [Field K] [CharZero K] [Field E] [Algebra K E] [Field C] [Algebra K C]
+    [Algebra.IsAlgebraic K C] [Field T] [Algebra K T] [Algebra C T] [IsScalarTower K C T]
+    (hE : IsCurveFunctionField K E) (f : E →ₐ[K] T) :
+    IsCurveFunctionField C (IntermediateField.adjoin C (Set.range f)) := by
+  let B := IntermediateField.adjoin C (Set.range f)
+  have : CharZero C := charZero_of_injective_algebraMap (algebraMap K C).injective
+  have : IsDomain (C ⊗[K] E) := ConstantExtension.tensor_domain C hE
+  have : IsScalarTower K C B := IsScalarTower.of_algebraMap_eq fun a ↦
+    Subtype.ext (IsScalarTower.algebraMap_apply K C T a)
+  let j : E →ₐ[K] B := f.codRestrict (B.toSubalgebra.restrictScalars K) fun x ↦
+    IntermediateField.subset_adjoin C _ ⟨x, rfl⟩
+  let μ : C ⊗[K] E →ₐ[C] B :=
+    Algebra.TensorProduct.lift (Algebra.ofId C B) j (fun _ _ ↦ mul_comm _ _)
+  have hμ_app (x : E) : μ ((1 : C) ⊗ₜ[K] x) = j x := by
+    calc
+      _ = Algebra.ofId C B 1 * j x :=
+        Algebra.TensorProduct.lift_tmul (Algebra.ofId C B) j (fun _ _ ↦ mul_comm _ _) 1 x
+      _ = _ := by rw [map_one, one_mul]
+  let : Field (C ⊗[K] E) := (Algebra.TensorProduct.isField_of_isAlgebraic K C E
+    (Or.inl (inferInstance : Algebra.IsAlgebraic K C))).toField
+  have hB : B ≤ (B.val.comp μ).fieldRange := by
+    apply IntermediateField.adjoin_le_iff.mpr
+    rintro _ ⟨x, rfl⟩
+    refine ⟨1 ⊗ₜ[K] x, ?_⟩
+    change (μ (1 ⊗ₜ[K] x) : T) = f x
+    exact congrArg Subtype.val (hμ_app x)
+  have hμ : Function.Surjective μ := fun x ↦ by
+    obtain ⟨z, hz⟩ := hB x.property
+    exact ⟨z, Subtype.ext hz⟩
+  let : Algebra (C ⊗[K] E) B := μ.toAlgebra
+  have : IsScalarTower C (C ⊗[K] E) B :=
+    IsScalarTower.of_algebraMap_eq fun x ↦ (μ.commutes x).symm
+  have : IsFractionRing (C ⊗[K] E) B := IsFractionRing.of_algEquiv
+    (AlgEquiv.ofBijective (Algebra.ofId (C ⊗[K] E) B) ⟨μ.injective, hμ⟩)
+  exact ConstantExtension.curve hE B
+
 /-- The geometric cover field of Corollary 9.4 (`cor:full`) is a curve function field
 over the algebraically closed constants. -/
-theorem isCurve_geometric_cover_adjoin (E : IntermediateField F (Ω F))
-    (hE : IsCurveFunctionField K E) :
+theorem isCurve_geometric_cover_adjoin {K F : Type} [Field K] [Field F] [Algebra K F]
+    [CharZero K] (E : IntermediateField F (Ω F)) (hE : IsCurveFunctionField K E) :
     IsCurveFunctionField (Kbar K F) (IntermediateField.adjoin (Kbar K F) (E : Set (Ω F))) := by
-  let B := IntermediateField.adjoin (Kbar K F) (E : Set (Ω F))
-  let : IsScalarTower K E (Ω F) := IsScalarTower.of_algebraMap_eq fun a => by
-    rw [IsScalarTower.algebraMap_apply K F (Ω F), IsScalarTower.algebraMap_apply K F E]
-    rfl
-  let j : E →+* B := E.val.toRingHom.codRestrict B.toSubfield fun x =>
-    IntermediateField.subset_adjoin (Kbar K F) (E : Set (Ω F)) x.property
-  let : Algebra E B := j.toAlgebra
-  let : IsScalarTower E B (Ω F) := IsScalarTower.of_algebraMap_eq fun _ => rfl
-  let : Algebra.IsAlgebraic B (Ω F) := Algebra.IsAlgebraic.tower_top (K := E) B
-  refine ⟨?_, ?_, ?_⟩
-  · obtain ⟨s, hs⟩ := hE.fg
-    let f := IsScalarTower.toAlgHom K E (Ω F)
-    have hsΩ : IntermediateField.adjoin K (f '' (s : Set E)) = E.restrictScalars K := by
-      rw [← IntermediateField.adjoin_map, hs, ← AlgHom.fieldRange_eq_map]
-      apply IntermediateField.toSubfield_injective
-      rw [AlgHom.fieldRange_toSubfield, IntermediateField.restrictScalars_toSubfield]
-      exact congrArg IntermediateField.toSubfield E.fieldRange_val
-    have hadjoin : IntermediateField.adjoin (Kbar K F) (f '' (s : Set E)) = B := by
-      apply IntermediateField.toSubfield_injective
-      change ((IntermediateField.adjoin (Kbar K F) (f '' (s : Set E))).restrictScalars K).toSubfield =
-        B.toSubfield
-      rw [IntermediateField.restrictScalars_adjoin_eq_sup, hsΩ, IntermediateField.sup_toSubfield,
-        IntermediateField.restrictScalars_toSubfield, geometric_adjoin_toSubfield]
-      exact sup_comm _ _
-    have hfg : B.FG := hadjoin ▸ IntermediateField.fg_adjoin_of_finite (s.finite_toSet.image f)
-    exact IntermediateField.fg_top_iff.mpr (IntermediateField.essFiniteType_iff.mpr hfg)
-  · let : FaithfulSMul (Kbar K F) B :=
-      (faithfulSMul_iff_algebraMap_injective (Kbar K F) B).mpr (algebraMap (Kbar K F) B).injective
-    let : FaithfulSMul B (Ω F) :=
-      (faithfulSMul_iff_algebraMap_injective B (Ω F)).mpr B.val.injective
-    calc
-      Algebra.trdeg (Kbar K F) B = Algebra.trdeg (Kbar K F) (Ω F) := by
-        simpa only [trdeg_eq_zero (R := B) (A := Ω F), add_zero] using
-          trdeg_add_eq (Kbar K F) B (A := Ω F)
-      _ = Algebra.trdeg K (Ω F) := by
-        simpa only [trdeg_eq_zero (R := K) (A := Kbar K F), zero_add] using
-          trdeg_add_eq K (Kbar K F) (A := Ω F)
-      _ = 1 := by
-        simpa only [hE.trdeg_eq_one, trdeg_eq_zero (R := E) (A := Ω F), add_zero] using
-          (trdeg_add_eq K E (A := Ω F)).symm
-  · let : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
-    intro x hx
-    exact hx.isIntegral.mem_range_algebraMap_of_minpoly_splits (IsAlgClosed.splits _)
+  have : IsScalarTower K E (Ω F) := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  let f := IsScalarTower.toAlgHom K E (Ω F)
+  have hf : Set.range f = (E : Set (Ω F)) := by
+    ext x
+    exact ⟨fun ⟨a, ha⟩ ↦ ha ▸ a.property, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
+  rw [← hf]
+  exact isCurve_adjoin_of_algebraic_constants hE f
 
 /-- If the values of a function on all prolongations are powers of values attained in
 the geometric cover field, then the order at every place of that field is divisible
