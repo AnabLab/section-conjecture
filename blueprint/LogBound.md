@@ -467,3 +467,73 @@ following explicit lemmas, with open proofs in the indicated files.
 * These files include open lemmas. Applying the result to an arithmetic
   family still requires its two template rules, CAT(0) inequality,
   choice of points, and all comparison estimates at the same points.
+
+## The uniform trace bound in (22.4)
+
+`Trace/Estimate` follows [Theorem 22.3](../manuscript/fulltracebody.tex)
+and [addendum Proposition 41](../manuscript/Addendum-Sections-covers-and-abelian-logarithms.tex).
+Write $Q(z)=\sum_i |z_i|^2$. A potential of curvature cost $\epsilon$ is a
+bounded periodic $v$ for which $v+\epsilon Q$ is plurisubharmonic.
+
+* **Truncation.** Set $v=\max(f-8b/L,-3)$ on the strict sublevel and
+  extend it by $-3$. If $-b+HQ$ is plurisubharmonic, the corrected maximum
+  has cost $\epsilon=8H/L$. Outside the closed half sublevel it is locally
+  the constant branch before correction. On the compact comparison set
+  and all sufficiently small translated charts at the selected centres,
+  $v\le f\le v+8b_0/L$ for a single upper bound $b_0$ on the depth.
+* **A fixed radius.** Apply the chart comparison to the identity chart.
+  Its constants $P,c,K_2$ are uniform in the period basis. Dilate by
+  $r=e^{S+K_2}$, replacing $v(z)$ by $v(rz)$, its basis by $B/r$ and its
+  cost by $r^2\epsilon$. For $e^{S-c}\ge\lVert B\rVert$, reducing a
+  difference modulo periods puts the rescaled displacement within
+  $e^{-K_2-c}$. Thus the mean of $\sup v-v$ on the product of circles
+  of radius $e^S$ about any centre is at most
+  $P(\sup v-v(y)+r^2\epsilon)$ for every $y$. Taking the supremum in
+  $v(y)$ gives a bound of $Pr^2\epsilon$.
+* **Mean and trace.** Average this fixed-radius bound over the centres in a
+  fundamental domain. By Fubini and translation invariance the result
+  bounds $\sup v-\operatorname{mean} v$ by $Pr^2\epsilon$. The normalized
+  trace $W(a)$ averages $v((a+B i)/m)$ over all residue vectors $i$.
+  The change of variables $t\mapsto(t+i)/m$ partitions the unit cube
+  up to null faces, so the means agree and $\sup v-\sup W\ll\epsilon$.
+  Each translated quadratic correction differs from
+  $(\epsilon/m^2)Q$ by a real affine function. Hence $W$ has cost
+  $\delta=\epsilon/m^2$.
+* **Radial bound.** Write $D(T)$ for the mean of $\sup W-W(a+z)$ on
+  the product of circles of radius $e^{-T}$. By convexity of circular
+  means on complex lines in log radius and invariance under a common
+  phase, $D(T)-\delta g e^{-2T}$ is concave. The fixed-radius estimate
+  for $W$ gives $D(-S)\ll\delta$.
+  Lean extrapolates the secant from $-S-1$ to $-S$ to get
+  $D(T)\ll\delta(1+T)$ for $T\ge0$.
+* **One displacement for the fibre.** Take
+  $T=\max(0,K-\log m+c)$ and choose one $z$ on the product of circles
+  with trace deficit at most $D(T)$. Every lift then moves by $z/m$.
+  For fixed large $c$ the inverse chart sends this displacement into
+  the polydisc of radius $e^{-K}/2$. The chart comparison applies
+  product Poisson there, correcting for a uniform derivative bound on
+  the chart. With $h=\sup v+8b_0/L$, each selected loss is bounded on
+  average by a constant times $h-v(x+z/m)+\epsilon$. This majorant is
+  nonnegative, so summing over the full fibre also covers the omitted
+  centres. The denominator remains $m^{2g}$. Only the radial contribution
+  carries the factor $1+T$, giving the term $(K-\log m)_+/m^2$ in (22.4).
+
+Two analytic lemmas remain open in Lean.
+
+* `concave_correctedDeficit` uses the submean inequality on complex lines.
+  Recentre the quadratic correction at $a$, which changes it by an affine
+  function. Average a line restriction over rotations and compare the
+  resulting radial function on each annulus with the harmonic function
+  affine in log radius that has the same two boundary values. This gives
+  the convexity used above. Averaging over all directions absorbs the
+  rotation by a common phase.
+* `chart_estimate` uses the inverse function theorem to choose $c$ and
+  bound the chart derivative by $J$ near zero. Then
+  $v(x+\kappa(w))+\epsilon J^2 Q(w)$ is plurisubharmonic there. For
+  upper semicontinuous potentials, regularize the corrected potential
+  locally by radial convolution in each coordinate. The smooth pullbacks
+  satisfy the Hessian inequality, and bounded convergence on compact sets
+  passes the submean inequality to the limit. The product Poisson kernel
+  at a point of the half polydisc is at least $3^{-g}$. Applying this
+  lower bound to the nonnegative loss gives a comparison constant
+  independent of the lattice, the centre and the potential.
