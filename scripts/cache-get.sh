@@ -96,9 +96,16 @@ project_build() {
 
 # With an earlier version of the same cache here, the few modules that are new
 # are most likely in the extra cache, which takes seconds instead of minutes.
+# CI also accepts up to CACHE_BUILD_AT_MOST modules that `lake build` then compiles.
 if [ "$(cut -d' ' -f1 "$stamp" 2>/dev/null)" = "$key" ] \
-    && [ "$(cat "$stamp")" != "$version" ] && fetch_extra && [ -z "$missing" ]; then
-  echo ">> all dependency modules are here; the newer dependency cache isn't needed"
+    && [ "$(cat "$stamp")" != "$version" ] && fetch_extra \
+    && [ "$(grep -c . <<< "$missing")" -le "${CACHE_BUILD_AT_MOST:-0}" ]; then
+  if [ -z "$missing" ]; then
+    echo ">> all dependency modules are here; the newer dependency cache isn't needed"
+  else
+    echo ">> lake build will build $(wc -l <<< "$missing") dependency modules; that is faster" \
+      "than fetching the newer dependency cache"
+  fi
   project_build
   exit 0
 fi
