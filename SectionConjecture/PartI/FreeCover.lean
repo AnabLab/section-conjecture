@@ -1,3 +1,4 @@
+import OAI.NumberTheory.Transcendence.Deep.RZ.Basic
 import SectionConjecture.PartI.InertiaLift
 
 /-!
@@ -103,28 +104,6 @@ theorem finite_galois_of_geometric_compositum
 open _root_.ValuationSubring
 open scoped Pointwise
 
-/-- A valuation subring prolongs to any field extension. A local factorization of its
-inclusion into the extension preserves the nonunits, which gives exact contraction. -/
-theorem exists_prolongation {E T : Type*} [Field E] [Field T] [Algebra E T]
-    (V : ValuationSubring E) :
-    ∃ W : ValuationSubring T, W.comap (algebraMap E T) = V := by
-  let f := (algebraMap E T).comp V.subtype
-  obtain ⟨W, hWV, hlocal⟩ := IsLocalRing.exists_factor_valuationRing f
-  refine ⟨W, ?_⟩
-  ext x
-  rw [mem_comap]
-  refine ⟨fun hx ↦ ?_, fun hx ↦ hWV ⟨x, hx⟩⟩
-  by_contra hxV
-  have hx0 : x ≠ 0 := fun h ↦ hxV (h ▸ V.zero_mem)
-  let y : V := ⟨x⁻¹, (V.mem_or_inv_mem x).resolve_left hxV⟩
-  have hu : IsUnit (f.codRestrict W.toSubring hWV y) := by
-    refine isUnit_iff_exists_inv.mpr ⟨⟨algebraMap E T x, hx⟩, Subtype.ext ?_⟩
-    change algebraMap E T x⁻¹ * algebraMap E T x = 1
-    rw [← map_mul, inv_mul_cancel₀ hx0, map_one]
-  have hy : IsUnit y := IsUnit.of_map _ y hu
-  exact ((V.valuation_eq_one_iff y).mp hy).not_lt
-    (V.inv_mem_nonunits_iff.mpr (.inr hxV))
-
 /-- If every proper geometric valuation stabilizer in the algebraic closure fixes a
 finite Galois subextension pointwise, then each proper geometric valuation of that
 subextension has trivial stabilizer. This is the finite-cover step in draft Corollary
@@ -138,7 +117,7 @@ theorem eq_one_of_valuation_stabilizer_of_closure {C B T : Type}
     ∀ V : ValuationSubring N, V ≠ ⊤ → (∀ c : C, algebraMap C N c ∈ V) →
       ∀ g : Gal(N/B), g • V = V → g = 1 := by
   intro V hV hVC g hg
-  obtain ⟨W, hW⟩ := exists_prolongation (T := T) V
+  obtain ⟨W, hW⟩ := OAI.NumberTheory.Transcendence.RZ.exists_extension (algebraMap N T) V
   have hWproper : W ≠ ⊤ := by
     intro ht
     apply hV
