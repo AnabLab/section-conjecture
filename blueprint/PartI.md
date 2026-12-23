@@ -145,6 +145,42 @@ one conjugator for every $U$, and finite quotients separate points. Lifting that
 to $\operatorname{Gal}(\Omega/F)$ and translating the valuation subring witnessing
 `IsPointSection` for $t$ gives the witness for $s$.
 
+### The two local point tests
+
+`PartI/Main.lean` reduces the tests in Lemma 9.3 and Corollary 9.4
+to two shared inputs. Write $A'$ for the closure of the commutator subgroup
+of $A$. For the pointed cover above, take $B=D_V\cap G'$ with $G'$ any
+open subgroup of $G$. As an open subgroup of $D_V$, it corresponds to a
+finite extension $k/K_v$.
+
+* `exists_local_cover` asks for the local curve and its sections.
+  Base change the cover to $k$. Hurwitz gives genus at least two.
+  Geometric base change and the fundamental exact sequences identify
+  the arithmetic fundamental group with $H\times_G G_k$. Its projection
+  to $H$ is injective since $G_k\simeq B$ and takes the geometric
+  kernel $E$ onto $D$. The section $s$ lifts by pairing $s|_B$ with
+  the identity of $G_k$. A fixed sheet $a^{-1}H$ gives a $k$-point,
+  and lifting the path changed by $a$ gives a section projecting to
+  $a t a^{-1}$ on $B$. Equal points have the same sheet.
+* `eq_of_local_pointSections_conj_mod_commutator` asks for local
+  Kummer injectivity. For two point sections conjugate modulo $E'$
+  by a geometric element, their difference on the Jacobian has trivial
+  Kummer class at every finite level. The difference of the Abel images
+  thus belongs to every $nJ(k)$. An open subgroup of $J(k)$ is isomorphic
+  to $\mathbf Z_p^d$ and has finite index $m$. Taking $n=mp^r$ puts the
+  difference in $p^r\mathbf Z_p^d$ for every $r$, so it vanishes.
+  The Abel embedding gives equality of the points.
+
+Lean proves the transfer between the two inputs. The local group is
+compact and the global group Hausdorff, so the continuous injection
+maps $E'$ onto $D'$. A conjugator in $D$ lifts to $E$, and injectivity
+reflects the test. On the identity cover take $G'=G$ and use the local
+section theorem for the lift of $s$. Equality with the point for $t$
+gives geometric conjugacy in characteristic zero. Projecting the
+conjugator works on all of $D_V$. On a general cover the inverse of the
+test in Lemma 9.3 compares the lifts for $a,b$ in that order. Equality
+of their points yields $ba^{-1}\in H$.
+
 ## Infrastructure-free cores (formalize now)
 
 These are self-contained algebra. Each is a genuine step of the draft, so proving it in Lean checks that step.

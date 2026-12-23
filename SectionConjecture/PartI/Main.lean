@@ -147,7 +147,7 @@ place `P` of `F/K`. We apply Mathlib's profinite transitivity theorem
 (`Algebra.IsInvariant.exists_smul_of_under_eq_of_profinite`) to the centers in
 `omegaIntegers P`; a place over `P` is the localization at its center
 (`exists_denominator`). -/
-theorem exists_smul_eq_of_liesOver [NumberField K] {P : Place K F}
+theorem exists_smul_eq_of_liesOver_of_charZero [CharZero K] {P : Place K F}
     {W W' : ValuationSubring (Ω F)} (hW : LiesOver K F W P) (hW' : LiesOver K F W' P) :
     ∃ ρ : Gal(Ω F / F), ρ • W = W' := by
   classical
@@ -213,19 +213,26 @@ theorem exists_smul_eq_of_liesOver [NumberField K] {P : Place K F}
     rwa [AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply] at this
   · exact h2 y
 
+/-- Over a number field, any two prolongations of a place of `F/K` are conjugate. -/
+theorem exists_smul_eq_of_liesOver [NumberField K] {P : Place K F}
+    {W W' : ValuationSubring (Ω F)} (hW : LiesOver K F W P) (hW' : LiesOver K F W' P) :
+    ∃ ρ : Gal(Ω F / F), ρ • W = W' :=
+  exists_smul_eq_of_liesOver_of_charZero hW hW'
+
 /-- **Point sections of a rational place form one `Δ_X`-conjugacy class.** The places of `Ω`
 over `P` are conjugate, the conjugating element can be taken to act trivially on `K̄`
-(`exists_mem_decompositionSubgroup_res_eq`), and a section with values in the image of a
+(`exists_mem_decompositionSubgroup_res_eq_of_charZero`), and a section with values in the image of a
 decomposition group is unique, since its kernel on `K̄` lies in the inertia kernel
 (`mem_inertiaKernel_of_res_eq_one`). Draft §1, definition of the point map. -/
-theorem IsPointSection.exists_conj [NumberField K] {P : Place K F} (hP : P.IsRational)
+theorem IsPointSection.exists_conj_of_charZero [CharZero K] {P : Place K F} (hP : P.IsRational)
     {t t' : GaloisSection K F} (ht : IsPointSection K F P t) (ht' : IsPointSection K F P t') :
     ∃ c ∈ (pi1Res K F).ker, ∀ g, c * t.toHom g * c⁻¹ = t'.toHom g := by
   obtain ⟨W, hW, htW⟩ := ht
   obtain ⟨W', hW', htW'⟩ := ht'
-  obtain ⟨ρ, hρ⟩ := exists_smul_eq_of_liesOver hW hW'
+  obtain ⟨ρ, hρ⟩ := exists_smul_eq_of_liesOver_of_charZero hW hW'
   obtain ⟨ρ', hρW, hres⟩ : ∃ ρ' : Gal(Ω F / F), ρ' • W = W' ∧ res K F ρ' = 1 := by
-    obtain ⟨τ, hτ, hτres⟩ := exists_mem_decompositionSubgroup_res_eq hP hW (res K F ρ)⁻¹
+    obtain ⟨τ, hτ, hτres⟩ :=
+      exists_mem_decompositionSubgroup_res_eq_of_charZero hP hW (res K F ρ)⁻¹
     refine ⟨ρ * τ, ?_, ?_⟩
     · rw [mul_smul, MulAction.mem_stabilizer_iff.mp hτ, hρ]
     · rw [map_mul, hτres, mul_inv_cancel]
@@ -244,6 +251,116 @@ theorem IsPointSection.exists_conj [NumberField K] {P : Place K F} (hP : P.IsRat
     group
   rw [← hσt, ← hσt', ← QuotientGroup.mk_mul, ← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul]
   exact QuotientGroup.eq.mpr hk
+
+/-- Over a number field, two sections of the same rational place are geometrically conjugate. -/
+theorem IsPointSection.exists_conj [NumberField K] {P : Place K F} (hP : P.IsRational)
+    {t t' : GaloisSection K F} (ht : IsPointSection K F P t) (ht' : IsPointSection K F P t') :
+    ∃ c ∈ (pi1Res K F).ker, ∀ g, c * t.toHom g * c⁻¹ = t'.toHom g :=
+  ht.exists_conj_of_charZero hP ht'
+
+/-! ### Local point tests on the curve and its pointed covers -/
+
+/-- **Local Kummer injectivity** for the Abel tests of draft Lemma 9.3 (`lem:fibre`) and
+Cor 9.4 (`cor:full`). On the Jacobian the hypothesis kills the Kummer class of `R - S`
+at every finite level. The local points of the Jacobian have an open subgroup isomorphic
+to `ℤ_p^d` of finite index, so only zero is divisible by every positive integer. The Abel
+embedding then separates the points. This needs further decomposition. -/
+theorem eq_of_local_pointSections_conj_mod_commutator (p : ℕ) [Fact p.Prime]
+    {k : Type} [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
+    {L : Type} [Field L] [Algebra k L] (hL : IsCurveFunctionField k L) (hg : 2 ≤ genus k L)
+    {R S : Place k L} (hR : R.IsRational) (hS : S.IsRational)
+    {u v : GaloisSection k L} (hu : IsPointSection k L R u) (hv : IsPointSection k L S v)
+    (h : ∃ c ∈ (pi1Res k L).ker, ∀ g, c * u.toHom g * c⁻¹ * (v.toHom g)⁻¹ ∈
+      (⁅(pi1Res k L).ker, (pi1Res k L).ker⁆ : Subgroup (Pi1 k L)).topologicalClosure) :
+    R = S := by
+  sorry
+
+/-- A curve over a finite extension of `ℚ_p` with comparison maps to the global groups.
+The images of the local Galois group and the geometric fundamental group are `B` and `D`. -/
+structure LocalCurve (B : Subgroup (GK K F)) (D : Subgroup (Pi1 K F)) where
+  p : ℕ
+  [prime : Fact p.Prime]
+  k : Type
+  [fieldK : Field k]
+  [algebraK : Algebra ℚ_[p] k]
+  [finiteK : FiniteDimensional ℚ_[p] k]
+  L : Type
+  [fieldL : Field L]
+  [algebraL : Algebra k L]
+  curve : IsCurveFunctionField k L
+  genus_ge : 2 ≤ genus k L
+  γ : GK k L →* GK K F
+  range_γ : γ.range = B
+  ι : Pi1 k L →ₜ* Pi1 K F
+  injective : Function.Injective ι
+  map_ker : (pi1Res k L).ker.map ι.toMonoidHom = D
+  commutes : ∀ x, pi1Res K F (ι x) = γ (pi1Res k L x)
+
+attribute [local instance] LocalCurve.prime LocalCurve.fieldK LocalCurve.algebraK
+  LocalCurve.finiteK LocalCurve.fieldL LocalCurve.algebraL
+
+/-- Geometric representatives of sheets `a⁻¹ H` fixed by `B` via the section `t`. -/
+abbrev GaloisSection.FixedSheet (t : GaloisSection K F) (B : Subgroup (GK K F))
+    (H : Subgroup (Pi1 K F)) :=
+  {a : Pi1 K F // a ∈ (pi1Res K F).ker ∧ ∀ g ∈ B, a * t.toHom g * a⁻¹ ∈ H}
+
+/-- **Local comparison for the pointed cover** in draft Lemma 9.3 (`lem:fibre`) and
+Cor 9.4 (`cor:full`), second paragraph. Base change the cover for `H = s.pointedSubgroup U`
+to the finite extension of `K_v` corresponding to `D_V ∩ G'`. The cover is geometrically
+connected since `H` surjects onto `G_K`, and Hurwitz gives the genus bound. Invariance of
+geometric fundamental groups identifies its arithmetic group with the part of `H` over
+`D_V ∩ G'`. The section `s` lifts, and lifting the path for `t` at a fixed sheet gives
+the point section of the corresponding rational lift. This needs further decomposition. -/
+theorem exists_local_cover [NumberField K] (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    {P : Place K F} (hP : P.IsRational) (s : GaloisSection K F) {t : GaloisSection K F}
+    (ht : IsPointSection K F P t) (U : OpenNormalSubgroup (Pi1 K F))
+    {V : ValuationSubring (Kbar K F)} (hV : Odd (ringChar (IsLocalRing.ResidueField V)))
+    (G' : OpenSubgroup (GK K F)) :
+    ∃ M : LocalCurve (decompositionSubgroup K V ⊓ G'.toSubgroup) ((pi1Res K F).ker ⊓ U.toSubgroup),
+      (∃ v : GaloisSection M.k M.L, ∀ g, M.ι (v.toHom g) = s.toHom (M.γ g)) ∧
+      ∃ R : t.FixedSheet (decompositionSubgroup K V ⊓ G'.toSubgroup) (s.pointedSubgroup U) →
+          Place M.k M.L,
+        (∀ a b, R a = R b → b.val * a.val⁻¹ ∈ s.pointedSubgroup U) ∧
+        ∀ a, (R a).IsRational ∧ ∃ u : GaloisSection M.k M.L, IsPointSection M.k M.L (R a) u ∧
+          ∀ g, M.ι (u.toHom g) = a.val * t.toHom (M.γ g) * a.val⁻¹ := by
+  sorry
+
+namespace LocalCurve
+
+variable {B : Subgroup (GK K F)} {D : Subgroup (Pi1 K F)} (M : LocalCurve B D)
+
+/-- The closed derived subgroup of `D` pulls back to the local closed geometric commutator. -/
+theorem mem_closure_commutator {x : Pi1 M.k M.L}
+    (hx : M.ι x ∈ (⁅D, D⁆ : Subgroup (Pi1 K F)).topologicalClosure) :
+    x ∈ (⁅(pi1Res M.k M.L).ker, (pi1Res M.k M.L).ker⁆ :
+      Subgroup (Pi1 M.k M.L)).topologicalClosure := by
+  have : CharZero M.k := charZero_of_injective_algebraMap (algebraMap ℚ_[M.p] M.k).injective
+  have : CharZero M.L := charZero_of_injective_algebraMap (algebraMap M.k M.L).injective
+  have : IsClosed (inertiaKernel K F : Set Gal(Ω F / F)) := Subgroup.isClosed_topologicalClosure _
+  let E := (pi1Res M.k M.L).ker
+  have he : (⁅E, E⁆ : Subgroup (Pi1 M.k M.L)).map M.ι.toMonoidHom = ⁅D, D⁆ := by
+    rw [Subgroup.map_commutator, M.map_ker]
+  rw [← he] at hx
+  obtain ⟨y, hy, hyx⟩ := M.ι.continuous.isClosedMap.closure_image_subset
+    (⁅E, E⁆ : Subgroup (Pi1 M.k M.L)) hx
+  exact M.injective hyx ▸ hy
+
+/-- Apply the local Abel test after lifting the conjugator and pulling back the differences. -/
+theorem eq_of_conj_mod_commutator {R S : Place M.k M.L} (hR : R.IsRational) (hS : S.IsRational)
+    {u v : GaloisSection M.k M.L} (hu : IsPointSection M.k M.L R u)
+    (hv : IsPointSection M.k M.L S v) {d : Pi1 K F} (hd : d ∈ D)
+    (h : ∀ g, d * M.ι (u.toHom g) * d⁻¹ * (M.ι (v.toHom g))⁻¹ ∈
+      (⁅D, D⁆ : Subgroup (Pi1 K F)).topologicalClosure) : R = S := by
+  obtain ⟨c, hc, hcd⟩ := show d ∈ (pi1Res M.k M.L).ker.map M.ι.toMonoidHom by
+    rw [M.map_ker]
+    exact hd
+  change M.ι c = d at hcd
+  refine eq_of_local_pointSections_conj_mod_commutator M.p M.curve M.genus_ge hR hS hu hv
+    ⟨c, hc, fun g => M.mem_closure_commutator ?_⟩
+  rw [map_mul, map_mul, map_mul, map_inv, map_inv, hcd]
+  exact h g
+
+end LocalCurve
 
 /-! ### Diagonal local marks: the abelian marks and the local section theorem -/
 
@@ -288,7 +405,35 @@ theorem exists_conj_eq_of_conj_mul_inv_mem_closure_commutator [NumberField K]
       (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure) :
     ∃ b ∈ (pi1Res K F).ker, ∀ g ∈ decompositionSubgroup K V,
       b * t.toHom g * b⁻¹ = s.toHom g := by
-  sorry
+  -- For the identity cover the geometric group is all of Δ and the sheet of 1 is fixed.
+  let U : OpenNormalSubgroup (Pi1 K F) := { toSubgroup := ⊤, isOpen' := isOpen_univ }
+  have hcover := exists_local_cover hF hg hP s ht U hV ⊤
+  rw [OpenSubgroup.toSubgroup_top, inf_top_eq, show U.toSubgroup = ⊤ from rfl,
+    inf_top_eq] at hcover
+  obtain ⟨M, ⟨v, hv⟩, R, -, hR⟩ := hcover
+  have hfix (g : GK K F) (_ : g ∈ decompositionSubgroup K V) :
+      (1 : Pi1 K F) * t.toHom g * 1⁻¹ ∈ s.pointedSubgroup U := by
+    rw [one_mul, inv_one, mul_one]
+    have hd : t.toHom g * (s.toHom g)⁻¹ ∈ (pi1Res K F).ker ⊓ U.toSubgroup := by
+      refine Subgroup.mem_inf.mpr ⟨?_, Subgroup.mem_top _⟩
+      rw [MonoidHom.mem_ker, map_mul, map_inv, t.pi1Res_apply, s.pi1Res_apply, mul_inv_cancel]
+    have hs : s.toHom g ∈ s.pointedSubgroup U :=
+      le_sup_right (a := (pi1Res K F).ker ⊓ U.toSubgroup) ⟨g, rfl⟩
+    have := mul_mem (le_sup_left (b := s.toHom.toMonoidHom.range) hd) hs
+    rwa [inv_mul_cancel_right] at this
+  obtain ⟨hr, u, hu, hu'⟩ := hR ⟨1, one_mem _, hfix⟩
+  simp only [one_mul, inv_one, mul_one] at hu'
+  -- The local section theorem gives a point for v. The abelian test identifies it with R.
+  obtain ⟨S, ⟨hS, hvS⟩, -⟩ := (oai.pAdicSection M.p M.k M.L M.curve M.genus_ge).1 v
+  have he := M.eq_of_conj_mod_commutator hr hS hu hvS ha fun g => by
+    rw [hu', hv]
+    exact h _ (M.range_γ.le ⟨g, rfl⟩)
+  subst S
+  have : CharZero M.k := charZero_of_injective_algebraMap (algebraMap ℚ_[M.p] M.k).injective
+  obtain ⟨c, hc, hcuv⟩ := hu.exists_conj_of_charZero hr hvS
+  refine ⟨M.ι c, M.map_ker.le ⟨c, hc, rfl⟩, fun g hg => ?_⟩
+  obtain ⟨x, rfl⟩ := M.range_γ.ge hg
+  simpa only [map_mul, map_inv, hu', hv] using congrArg M.ι (hcuv x)
 
 /-- **Diagonal local marks at one prolongation of each place.** Draft Cor 9.4 (`cor:full`),
 first paragraph: the local section theorem (`OpenAIInputs.pAdicSection`, with `S₀ = {2}`)
@@ -406,7 +551,19 @@ theorem mul_inv_mem_pointedSubgroup_of_conj_mem_closure_commutator [NumberField 
         (⁅(pi1Res K F).ker ⊓ U.toSubgroup, (pi1Res K F).ker ⊓ U.toSubgroup⁆ :
           Subgroup (Pi1 K F)).topologicalClosure) :
     b * a⁻¹ ∈ s.pointedSubgroup U := by
-  sorry
+  obtain ⟨M, -, R, hR, hpt⟩ := exists_local_cover hF hg hP s ht U hV G'
+  let B := decompositionSubgroup K V ⊓ G'.toSubgroup
+  let x : t.FixedSheet B (s.pointedSubgroup U) := ⟨a, ha, fun g hg => hag g hg.1 hg.2⟩
+  let y : t.FixedSheet B (s.pointedSubgroup U) := ⟨b, hb, fun g hg => hbg g hg.1 hg.2⟩
+  obtain ⟨hx, u, hu, hu'⟩ := hpt x
+  obtain ⟨hy, v, hv, hv'⟩ := hpt y
+  obtain ⟨d, hd, hdg⟩ := h
+  refine hR x y (M.eq_of_conj_mod_commutator hx hy hu hv hd fun g => ?_)
+  rw [hu', hv']
+  have hγ : M.γ g ∈ B := M.range_γ.le ⟨g, rfl⟩
+  have hi := inv_mem (hdg _ hγ.1 hγ.2)
+  rw [mul_inv_rev, inv_inv] at hi
+  exact hi
 
 /-- **The fixed sheet at the odd places** (draft Lemma 9.3, `lem:fibre`, first part of the
 proof). Let `Y` be the cover pointed by `s` with group `H = s.pointedSubgroup U`, and `x` the
