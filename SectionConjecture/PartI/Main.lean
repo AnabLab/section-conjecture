@@ -1857,172 +1857,6 @@ theorem HasSameLocalMark.exists_conj [NumberField K] {f : GK K F → Pi1 K F}
     _ = f (M.γ x) := by
       rw [htc, ← huι, ← map_inv, ← map_mul, ← map_mul, he, hvι]
 
-/-- **Finite-place application of Criterion 6.1** (`crit:sc`, §6) in draft
-Proposition 9.1 (`prop:pairtest`). Take the actual base changes in `hmarks`.
-On the pro-`p` tower given by `hfinite`, the local point sections fix the
-distinguished sheets. Pull the division towers back along the canonical
-Abel maps `b_n` and specialize at these lifts to get the finite-place Kummer
-representatives. The bounded logarithms over each split testing prime then
-satisfy (6.1). Apply the criterion under (L) and abelian Zilber–Pink and
-compare with the localizations of the resulting rational point.
-This needs further decomposition. -/
-theorem exists_diagonal_of_finiteCoverTests [NumberField K] (hZP : Inputs.RelativeAbelianZP)
-    (ci : ClassicalInputs) (hL : LogBound) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
-    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
-    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
-      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
-    (hmarks : HasLocalMarks f) (hfinite : HasFiniteCoverTests f) :
-    ∃ P : Place K F, P.IsRational ∧
-      ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
-        ∃ γ : GK K F, HasSameLocalMark f P (γ • V) := by
-  sorry
-
-/-- The diagonal conclusion for the geometrically abelian quotient in draft
-Proposition 9.1 (`prop:pairtest`) and Corollary 9.4 (`cor:full`). Use the covers
-with finite-place tests, choose a point section and transport the local
-conjugators to all prolongations. -/
-theorem exists_diagonal_of_pointedLogTests [NumberField K] (hZP : Inputs.RelativeAbelianZP)
-    (ci : ClassicalInputs) (hL : LogBound) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
-    (f : GK K F → Pi1 K F) (hcont : Continuous f) (h1 : f 1 = 1)
-    (hres : ∀ g, pi1Res K F (f g) = g)
-    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
-      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
-    (hreal : ∀ g, g ^ 2 = 1 → f g ^ 2 = 1)
-    (hmarks : HasLocalMarks f) (htests : PassesPointedLogTests f) :
-    ∃ P : Place K F, P.IsRational ∧ ∃ t : GaloisSection K F, IsPointSection K F P t ∧
-      ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
-        ∃ a ∈ (pi1Res K F).ker, ∀ g ∈ decompositionSubgroup K V,
-          a * t.toHom g * a⁻¹ * (f g)⁻¹ ∈
-            (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
-  obtain ⟨P, hP, hloc⟩ := exists_diagonal_of_finiteCoverTests hZP ci hL hF hg f hcont hres
-    hab hmarks (htests.finite hcont h1 hres hab hreal)
-  obtain ⟨t, ht⟩ := exists_pointSection_of_isRational K F hF P hP
-  refine ⟨P, hP, t, ht, fun V hV ↦ ?_⟩
-  obtain ⟨γ, hγ⟩ := hloc V hV
-  obtain ⟨b, hb, he⟩ := hγ.exists_conj hP ht
-  simpa only [inv_smul_smul] using transport_conjugator f hres hab hb he γ⁻¹
-
-/-- **The local marks are diagonal at the abelian level.** Draft Cor 9.4 (`cor:full`),
-first paragraph. The local section theorem gives the marks and the full section supplies
-the simultaneous logarithm tests of Prop 9.1 (`prop:pairtest`). Criterion 6.1 (`crit:sc`)
-then gives a rational point whose section agrees with `s` at each odd place up to
-geometric conjugation and passage to the geometric abelianization. -/
-theorem exists_isRational_conj_mul_inv_mem_closure_commutator [NumberField K]
-    (oai : OpenAIInputs) (ci : ClassicalInputs) (hL : LogBound) (hF : IsCurveFunctionField K F)
-    (hg : 2 ≤ genus K F) (s : GaloisSection K F) :
-    ∃ P : Place K F, P.IsRational ∧ ∃ t : GaloisSection K F, IsPointSection K F P t ∧
-      ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
-        ∃ a ∈ (pi1Res K F).ker, ∀ g ∈ decompositionSubgroup K V,
-          a * t.toHom g * a⁻¹ * (s.toHom g)⁻¹ ∈
-            (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
-  refine exists_diagonal_of_pointedLogTests oai.relativeAbelianZP ci hL hF hg s.toHom
-    s.toHom.continuous (map_one s.toHom) s.pi1Res_apply ?_ ?_ (s.hasLocalMarks oai)
-    s.passesPointedLogTests
-  · intro g h
-    rw [map_mul, mul_inv_cancel]
-    exact one_mem _
-  · intro g hg
-    rw [← map_pow, hg, map_one]
-
-/-- **Abelian local conjugacy to a rational point is local conjugacy.** Draft Cor 9.4
-(`cor:full`), first paragraph: the local section theorem (`OpenAIInputs.pAdicSection`) at one
-odd place `v`, with Kummer theory on `J_X(K_v)`. By the comparison
-`π₁(X_{K_v}) ≅ π₁(X) ×_{G_K} D_V` (`blueprint/PartI.md`, "Diagonal local marks"), the
-restriction of `s` to `D_V` is a section for `X_{K_v}`, so it is induced by a local point
-`x_v ∈ X(K_v)`. The restriction of `t` is induced by the rational point `x`. The difference of
-the two geometrically abelian sections is the Kummer class of `[x_v] - [x]` in
-`H¹(K_v, T̂ J_X)`, and `Δ_X / Δ_X' = T̂ J_X`. The hypothesis says that this class vanishes. The
-Kummer map is injective on `J_X(K_v)`, which has an open subgroup isomorphic to `O_v^g`, and the
-Abel map is injective in positive genus. Hence `x_v = x`, and the two sections are conjugate
-under the geometric group `Δ_X` of `X_{K_v}`. -/
-theorem exists_conj_eq_of_conj_mul_inv_mem_closure_commutator [NumberField K]
-    (oai : OpenAIInputs) (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
-    (hg : 2 ≤ genus K F) {P : Place K F} (hP : P.IsRational) {s t : GaloisSection K F}
-    (ht : IsPointSection K F P t) {V : ValuationSubring (Kbar K F)}
-    (hV : Odd (ringChar (IsLocalRing.ResidueField V))) {a : Pi1 K F}
-    (ha : a ∈ (pi1Res K F).ker)
-    (h : ∀ g ∈ decompositionSubgroup K V, a * t.toHom g * a⁻¹ * (s.toHom g)⁻¹ ∈
-      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure) :
-    ∃ b ∈ (pi1Res K F).ker, ∀ g ∈ decompositionSubgroup K V,
-      b * t.toHom g * b⁻¹ = s.toHom g := by
-  -- For the identity cover the geometric group is all of Δ and the sheet of 1 is fixed.
-  let U : OpenNormalSubgroup (Pi1 K F) := { toSubgroup := ⊤, isOpen' := isOpen_univ }
-  have hcover := exists_local_cover hF hg hP s ht U hV ⊤
-  rw [OpenSubgroup.toSubgroup_top, inf_top_eq, show U.toSubgroup = ⊤ from rfl,
-    inf_top_eq] at hcover
-  obtain ⟨M, ⟨v, hv⟩, R, -, hR⟩ := hcover
-  have hfix (g : GK K F) (_ : g ∈ decompositionSubgroup K V) :
-      (1 : Pi1 K F) * t.toHom g * 1⁻¹ ∈ s.pointedSubgroup U := by
-    rw [one_mul, inv_one, mul_one]
-    have hd : t.toHom g * (s.toHom g)⁻¹ ∈ (pi1Res K F).ker ⊓ U.toSubgroup := by
-      refine Subgroup.mem_inf.mpr ⟨?_, Subgroup.mem_top _⟩
-      rw [MonoidHom.mem_ker, map_mul, map_inv, t.pi1Res_apply, s.pi1Res_apply, mul_inv_cancel]
-    have hs : s.toHom g ∈ s.pointedSubgroup U :=
-      le_sup_right (a := (pi1Res K F).ker ⊓ U.toSubgroup) ⟨g, rfl⟩
-    have := mul_mem (le_sup_left (b := s.toHom.toMonoidHom.range) hd) hs
-    rwa [inv_mul_cancel_right] at this
-  obtain ⟨hr, u, hu, hu'⟩ := hR ⟨1, one_mem _, hfix⟩
-  simp only [one_mul, inv_one, mul_one] at hu'
-  -- The local section theorem gives a point for v. The abelian test identifies it with R.
-  obtain ⟨S, ⟨hS, hvS⟩, -⟩ := (oai.pAdicSection M.p M.k M.L M.curve M.genus_ge).1 v
-  have he := M.eq_of_conj_mod_commutator hr hS hu hvS ha fun g => by
-    rw [hu', hv]
-    exact h _ (M.range_γ.le ⟨g, rfl⟩)
-  subst S
-  have : CharZero M.k := charZero_of_injective_algebraMap (algebraMap ℚ_[M.p] M.k).injective
-  obtain ⟨c, hc, hcuv⟩ := hu.exists_conj_of_charZero hr hvS
-  refine ⟨M.ι c, M.map_ker.le ⟨c, hc, rfl⟩, fun g hg => ?_⟩
-  obtain ⟨x, rfl⟩ := M.range_γ.ge hg
-  simpa only [map_mul, map_inv, hu', hv] using congrArg M.ι (hcuv x)
-
-/-- **Diagonal local marks at one prolongation of each place.** Draft Cor 9.4 (`cor:full`),
-first paragraph: the local section theorem (`OpenAIInputs.pAdicSection`, with `S₀ = {2}`)
-shows that the restriction of `s` to the decomposition group of each odd place is induced by
-a local point. Prop 9.1 (`prop:pairtest`), through Criterion 6.1 (`crit:sc`) under (L) and
-`T_ℓ Sha = 0`, shows that these local points are the diagonal family of one rational point.
-Changing the local path gives a geometric conjugator on the decomposition group of a single
-prolongation of each odd place. See `blueprint/PartI.md`, "Diagonal local marks".
-
-This is the goal `exists_isRational_locallyConjugateAtOddPlaces` for one section `t` of the
-point and one prolongation `γ V` of each place. The passage to all prolongations is
-`GaloisSection.exists_conj_decompositionSubgroup_smul`, and to all sections of the point it is
-`IsPointSection.exists_conj`. -/
-theorem exists_isRational_locallyConjugateAtSomeProlongation [NumberField K]
-    (oai : OpenAIInputs) (ci : ClassicalInputs) (hL : LogBound) (hF : IsCurveFunctionField K F)
-    (hg : 2 ≤ genus K F) (s : GaloisSection K F) :
-    ∃ P : Place K F, P.IsRational ∧ ∃ t : GaloisSection K F, IsPointSection K F P t ∧
-      ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
-        ∃ γ : GK K F, ∃ a ∈ (pi1Res K F).ker, ∀ g ∈ decompositionSubgroup K (γ • V),
-          a * t.toHom g * a⁻¹ = s.toHom g := by
-  obtain ⟨P, hP, t, ht, h⟩ :=
-    exists_isRational_conj_mul_inv_mem_closure_commutator oai ci hL hF hg s
-  refine ⟨P, hP, t, ht, fun V hV => ⟨1, ?_⟩⟩
-  obtain ⟨a, ha, hag⟩ := h V hV
-  rw [one_smul]
-  exact exists_conj_eq_of_conj_mul_inv_mem_closure_commutator oai ci hF hg hP ht hV ha hag
-
-/-- **Diagonal local marks.** Draft Cor 9.4 (`cor:full`), first paragraph and application
-of the local section theorem (`OpenAIInputs.pAdicSection`) with `S₀ = {2}`. Restrict to each
-completion via base change of the fundamental group. The full section supplies both
-projections in Prop 9.1 (`prop:pairtest`), so Criterion 6.1 (`crit:sc`) under (L) gives a
-single rational point inducing all the local marks. Changing paths gives local geometric
-conjugacy with any section of this point. This needs further decomposition. -/
-theorem exists_isRational_locallyConjugateAtOddPlaces [NumberField K] (oai : OpenAIInputs)
-    (ci : ClassicalInputs) (hL : LogBound) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
-    (s : GaloisSection K F) :
-    ∃ P : Place K F, P.IsRational ∧ ∀ t : GaloisSection K F, IsPointSection K F P t →
-      s.LocallyConjugateAtOddPlaces t := by
-  obtain ⟨P, hP, t, ht, h⟩ :=
-    exists_isRational_locallyConjugateAtSomeProlongation oai ci hL hF hg s
-  have hst : s.LocallyConjugateAtOddPlaces t := by
-    intro V hV
-    obtain ⟨γ, a, ha, hag⟩ := h V hV
-    have := GaloisSection.exists_conj_decompositionSubgroup_smul ha hag γ⁻¹
-    rwa [inv_smul_smul] at this
-  refine ⟨P, hP, fun t' ht' => ?_⟩
-  obtain ⟨c, hc, hct⟩ := ht.exists_conj hP ht'
-  exact hst.of_conj hc hct
-
 /-! ### The abelian tests of Lemma 9.3 on the pointed cover
 
 Let `H = s.pointedSubgroup U` be the group of the pointed cover `Y`, and `D = Δ_X ∩ U` its
@@ -2954,6 +2788,472 @@ theorem exists_pointedCover_tateComparison [NumberField K] (ci : ClassicalInputs
   rw [← hρ p, hvg]
 
 end TateComparison
+
+/-! ### Specialization of the finite-place Kummer tests -/
+
+section SpecializedTests
+
+/-- A change of algebraic closure is continuous for the Krull topologies. -/
+theorem continuous_autCongr {k A B : Type*} [Field k] [Field A] [Field B] [Algebra k A]
+    [Algebra k B] (φ : A ≃ₐ[k] B) : Continuous (AlgEquiv.autCongr φ) := by
+  refine OAI.NumberTheory.Transcendence.continuous_krull_iff.mpr fun x hx σ ↦ ?_
+  filter_upwards
+    [OAI.NumberTheory.Transcendence.eventually_krull_apply_eq (hx.algHom φ.symm.toAlgHom) σ]
+    with τ hτ
+  exact congrArg φ hτ
+
+/-- The projection of the group of a pointed cover to `SAV.GK K` through `φ`
+(Prop 9.1, `prop:pairtest`). -/
+noncomputable abbrev coverProj (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F)
+    (U : OpenSubgroup (Pi1 K F)) : U.toSubgroup →* SAV.GK K :=
+  (AlgEquiv.autCongr φ : SAV.GK K ≃* GK K F).symm.toMonoidHom.comp
+    ((pi1Res K F).comp U.toSubgroup.subtype)
+
+/-- Kummer cocycles of a compatible `ℓ`-power division tower of a point fixed by the group
+of a pointed cover, moved to `SAV.GK K` by `φ`. Draft Prop 9.1 (`prop:pairtest`);
+`blueprint/PartI.md`, "Remaining application of Criterion 6.1", second test. -/
+theorem exists_kummerCoverCocycle [NumberField K] (J : SAV.AbVar K)
+    (U : OpenSubgroup (Pi1 K F)) (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F)
+    (a : J.Point (Ω F)) (hfix : ∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ U →
+      J.map (σ.toAlgHom.restrictScalars K) a = a) (ℓ : ℕ) [hℓ : Fact ℓ.Prime] :
+    ∃ (C : PartI.CoverCocycle (coverProj φ U) J ℓ) (β : ℕ → J.Point (Ω F)),
+      (∀ n, (ℓ ^ n : ℕ) • β n = a) ∧
+      ∀ n (σ : Gal(Ω F / F)) (hσ : (σ : Pi1 K F) ∈ U),
+        J.map (Kbar K F).val (J.map φ.toAlgHom (C.c n ⟨(σ : Pi1 K F), hσ⟩)) =
+          J.map (σ.toAlgHom.restrictScalars K) (β n) - β n := by
+  obtain ⟨β, c, hβ, hc, ht, hstep⟩ :=
+    exists_division_tower J U.toSubgroup a hfix ⟨ℓ, hℓ.out⟩
+  have hβ' : ∀ n, (ℓ ^ n : ℕ) • β n = a := hβ
+  have ht' : ∀ n x, (ℓ ^ n : ℕ) • c n x = 0 := ht
+  have hstep' : ∀ n x, ℓ • c (n + 1) x = c n x := hstep
+  let ψ : Kbar K F →ₐ[K] AlgebraicClosure K := φ.symm.toAlgHom
+  have hψ (z : J.Point (Kbar K F)) : J.map φ.toAlgHom (J.map ψ z) = z := by
+    rw [← J.map_comp, show φ.toAlgHom.comp ψ = AlgHom.id K (Kbar K F) from
+      AlgHom.ext fun t => φ.apply_symm_apply t]
+    exact J.map_id z
+  refine ⟨⟨fun n x => J.map ψ (c n x),
+      fun n => (isLocallyConstant_division_diff J U.toSubgroup (β n) (c n) (hc n)).comp
+        (J.map ψ),
+      fun n x y => ?_, fun n x => ?_, fun n x => ?_⟩, β, hβ', fun n σ hσ => ?_⟩
+  · have hcomm : ψ.comp (pi1Res K F x.val).toAlgHom =
+        ((AlgEquiv.autCongr φ).symm (pi1Res K F x.val)).toAlgHom.comp ψ := by
+      refine AlgHom.ext fun t ↦ ?_
+      change φ.symm (pi1Res K F x.val t) =
+        φ.symm (pi1Res K F x.val (φ (φ.symm t)))
+      rw [φ.apply_symm_apply]
+    show J.map ψ (c n (x * y)) = J.map ψ (c n x) +
+      J.act ((AlgEquiv.autCongr φ).symm (pi1Res K F x.val)) (J.map ψ (c n y))
+    rw [divisionCocycle_crossed J U.toSubgroup (β n) (c n) (hc n) x y, map_add,
+      ← J.map_comp, hcomm, J.map_comp]
+    rfl
+  · show (ℓ ^ n : ℕ) • J.map ψ (c n x) = 0
+    rw [← map_nsmul, ht', map_zero]
+  · show ℓ • J.map ψ (c (n + 1) x) = J.map ψ (c n x)
+    rw [← map_nsmul, hstep']
+  · show J.map (Kbar K F).val (J.map φ.toAlgHom (J.map ψ (c n ⟨(σ : Pi1 K F), hσ⟩))) = _
+    rw [hψ, hc n σ hσ]
+
+/-- A place on the global algebraic closure, with a value map into a local algebraic
+closure, as used for specialization of the division towers in Proposition 9.1
+(`prop:pairtest`). The restriction of the valuation to the global field may be trivial. -/
+structure MarkedPlace [NumberField K] (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F)
+    (f : GK K F → Pi1 K F) (v : SAV.Place K) where
+  W : ValuationSubring (Ω F)
+  [alg : Algebra K W]
+  [tower : IsScalarTower K W (Ω F)]
+  r : W →ₐ[K] AlgebraicClosure v.Completion
+  c : Kbar K F →ₐ[K] W
+  coe_c : ∀ x, (c x : Ω F) = x
+  on_constants : ∀ x, r (c (φ x)) = (v.lift K).top x
+  equivariant : ∀ g : SAV.GK v.Completion, ∃ τ : decompositionSubgroup F W,
+    (τ.val : Pi1 K F) = f (φ.autCongr ((v.lift K).res g)) ∧ ∀ z : W, r (τ • z) = g (r z)
+
+attribute [local instance] MarkedPlace.alg MarkedPlace.tower
+
+/-- The local point condition in Proposition 9.1 (`prop:pairtest`), together with
+specialization on the global field for each comparison compatible with the specified
+embedding of constants. The comparison maps are restriction on automorphisms (`j`),
+on the corresponding fundamental groups (`M.ι`), and on the constants (`M.γ`). -/
+def HasMarkedPlaces [NumberField K] (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F)
+    (f : GK K F → Pi1 K F) : Prop :=
+  ∀ (V : ValuationSubring (Kbar K F))
+    (M : LocalCurve (decompositionSubgroup K V) (pi1Res K F).ker),
+    Continuous M.γ → Function.Surjective (pi1Res M.k M.L) →
+    ∃ (R : Place M.k M.L) (u : GaloisSection M.k M.L),
+      R.IsRational ∧ IsPointSection M.k M.L R u ∧
+        (∀ g, M.ι (u.toHom g) = f (M.γ g)) ∧
+        ∀ (v : SAV.Place K) (e : Ω F →+* Ω M.L) (j : Gal(Ω M.L / M.L) →* Gal(Ω F / F)),
+          (∀ σ x, e (j σ x) = σ (e x)) →
+          (∀ σ, (j σ : Pi1 K F) = M.ι (σ : Pi1 M.k M.L)) →
+          ∀ (ψ : Kbar K F →+* Kbar M.k M.L) (b : Kbar M.k M.L →+* AlgebraicClosure v.Completion),
+            (∀ x : Kbar K F, e x = (ψ x : Ω M.L)) →
+            (∀ x, b (ψ (φ x)) = (v.lift K).top x) →
+            ∀ ρ : SAV.GK v.Completion → GK M.k M.L,
+              (∀ g, M.γ (ρ g) = φ.autCongr ((v.lift K).res g)) →
+              (∀ g x, b (ρ g x) = g (b x)) → Nonempty (MarkedPlace φ f v)
+
+/-- Pull the place of the local point back along the comparison. The residue-field
+identification gives the equivariance required by the Kummer test. -/
+theorem HasLocalMarks.markedPlaces [NumberField K] {f : GK K F → Pi1 K F}
+    (h : HasLocalMarks f) (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) :
+    HasMarkedPlaces φ f := by
+  intro V M hc hs
+  obtain ⟨R, u, hR, hu, he⟩ := h V M hc hs
+  refine ⟨R, u, hR, hu, he, ?_⟩
+  intro v e j hj hι ψ b hψ hb ρ hρ hg
+  have : CharZero M.k := charZero_of_injective_algebraMap (algebraMap ℚ_[M.p] M.k).injective
+  have hbase (x : K) :
+      b (ψ (algebraMap K (Kbar K F) x)) = algebraMap K (AlgebraicClosure v.Completion) x := by
+    have ht := hb (algebraMap K (AlgebraicClosure K) x)
+    rw [φ.commutes, AlgHom.commutes] at ht
+    exact ht
+  obtain ⟨W, alg, tower, r, c, hcoe, hrc, hlift⟩ :=
+    PointKummer.exists_placeHom_pullback_of_isPointSection R hR u hu e j hj ψ hψ b hbase
+  refine ⟨⟨W, r, c, hcoe, fun x ↦ (hrc _).trans (hb x), fun g ↦ ?_⟩⟩
+  obtain ⟨τ, σ, hτ, hσ, hact⟩ := hlift (ρ g)
+  refine ⟨σ, ?_, fun z ↦ ?_⟩
+  · rw [hσ, hι, hτ, he, hρ]
+  · obtain ⟨x, hx, hx'⟩ := hact z
+    rw [hx, hx', hg]
+
+/-- The finite logarithm tests hold on any pointed open subgroup with normal
+geometric intersection. The section and the intersection determine the subgroup. -/
+theorem HasFiniteCoverTests.apply [NumberField K] {f : GK K F → Pi1 K F}
+    (h : HasFiniteCoverTests f) (hr : ∀ g, pi1Res K F (f g) = g)
+    (U : OpenSubgroup (Pi1 K F)) (hU : ∀ g, f g ∈ U)
+    (hn : (U.toSubgroup ⊓ (pi1Res K F).ker).Normal)
+    (hab : (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure ≤
+      U.toSubgroup) (e : SAV.GK K ≃* GK K F) (he : Continuous e) :
+    PartI.PassesFiniteLogTest
+      (e.symm.toMonoidHom.comp ((pi1Res K F).comp U.toSubgroup.subtype))
+      (fun g ↦ (⟨f (e g), hU (e g)⟩ : U)) := by
+  let Δ := (pi1Res K F).ker
+  let D := U.toSubgroup ⊓ Δ
+  have : D.Normal := hn
+  have : T2Space (GK K F) := krullTopology_t2
+  have : T1Space (GK K F) := T2Space.t1Space
+  have hπ : Continuous (pi1Res K F) :=
+    (QuotientGroup.isQuotientMap_mk (inertiaKernel K F)).continuous_iff.mpr (continuous_res K F)
+  have hc : IsClosed (Δ : Set (Pi1 K F)) := isClosed_singleton.preimage hπ
+  have hΔ : (⁅Δ, Δ⁆ : Subgroup (Pi1 K F)).topologicalClosure ≤ Δ :=
+    Subgroup.topologicalClosure_minimal _ Δ.commutator_le_self hc
+  have hDopen : IsOpen (Δ.subtype ⁻¹' (D : Set (Pi1 K F))) := by
+    have hcoe : Continuous (Δ.subtype : Δ → Pi1 K F) := continuous_subtype_val
+    convert U.isOpen.preimage hcoe using 1
+    ext x
+    change x.val ∈ U ∧ x.val ∈ Δ ↔ x.val ∈ U
+    exact and_iff_left x.property
+  obtain ⟨V, hV, hVD, htest⟩ := h D (le_inf hab hΔ) inf_le_right hDopen
+  have hmem (W : OpenSubgroup (Pi1 K F)) (hW : ∀ g, f g ∈ W) (x : Pi1 K F) :
+      x ∈ W ↔ x * (f (pi1Res K F x))⁻¹ ∈ W.toSubgroup ⊓ Δ := by
+    have hk : x * (f (pi1Res K F x))⁻¹ ∈ Δ := by
+      change pi1Res K F (x * (f (pi1Res K F x))⁻¹) = 1
+      rw [map_mul, map_inv, hr, mul_inv_cancel]
+    refine ⟨fun hx ↦ ⟨W.mul_mem hx (W.inv_mem (hW _)), hk⟩, fun hx ↦ ?_⟩
+    have hmul := W.mul_mem hx.1 (hW (pi1Res K F x))
+    rwa [inv_mul_cancel_right] at hmul
+  have hVU : V = U := by
+    ext x
+    rw [hmem V hV, hmem U hU, hVD]
+  subst V
+  exact htest e he
+
+open scoped _root_.NumberField
+open IsDedekindDomain
+
+set_option maxHeartbeats 400000 in
+/-- At each finite place, specialize a single generic point by an equivariant valuation.
+The local points then pass the simultaneous logarithm test of §6 (`eq:mv`). -/
+theorem HasFiniteCoverTests.span_of_specialization [NumberField K]
+    {f : GK K F → Pi1 K F} (h : HasFiniteCoverTests f) (hr : ∀ g, pi1Res K F (f g) = g)
+    (U : OpenSubgroup (Pi1 K F)) (hU : ∀ g, f g ∈ U)
+    (hn : (U.toSubgroup ⊓ (pi1Res K F).ker).Normal)
+    (hab : (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure ≤
+      U.toSubgroup) (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F)
+    (J : SAV.AbVar K) (a : J.Point (Ω F))
+    (hfix : ∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ U → J.map (σ.toAlgHom.restrictScalars K) a = a)
+    (y : ∀ w : HeightOneSpectrum (𝓞 K), J.Point (SAV.Place.finite w).Completion)
+    (hy : ∀ w, let v := SAV.Place.finite w
+      ∃ Z : MarkedPlace φ f v, PointKummer.reduce J Z.r a = J.toGeom v.Completion (y w))
+    (ℓ : ℕ) [Fact ℓ.Prime] (hodd : Odd ℓ)
+    (d : ℕ) (L : (∀ w : HeightOneSpectrum (𝓞 K), J.Point (SAV.Place.finite w).Completion) →+
+      (Fin d → ℚ_[ℓ])) (hL : ∃ B : ℝ, ∀ x, ‖L x‖ ≤ B) :
+    L y ∈ Submodule.span ℚ_[ℓ] (Set.range fun P : J.Point K =>
+      L (fun w => J.map (Algebra.ofId K (SAV.Place.finite w).Completion) P)) := by
+  obtain ⟨C, β, hβ, hc⟩ := exists_kummerCoverCocycle J U φ a hfix ℓ
+  refine h.apply hr U hU hn hab φ.autCongr (continuous_autCongr φ) ℓ hodd J C y ?_ d L hL
+  intro n w
+  obtain ⟨Z, hz⟩ := hy w
+  let v := SAV.Place.finite w
+  let d' (g : SAV.GK v.Completion) := C.c n
+    ⟨f (φ.autCongr ((v.lift K).res g)), hU _⟩
+  refine PointKummer.exists_local_division_specialization J v φ f Z.W Z.r Z.c Z.coe_c
+    Z.on_constants Z.equivariant a (β n) (ℓ ^ n) (hβ n) (y w) hz d' ?_
+  intro g σ hσ
+  have hm : (σ : Pi1 K F) ∈ U := hσ.symm ▸ hU _
+  have he : (⟨(σ : Pi1 K F), hm⟩ : U) =
+      ⟨f (φ.autCongr ((v.lift K).res g)), hU _⟩ := Subtype.ext hσ
+  unfold d'
+  rw [← he]
+  exact hc n σ hm
+
+/-- The noncontainment in the logarithmic test (draft, Criterion 6.1, `eq:mv`) yields a bounded
+scalar additive map separating `y` from `S`. -/
+theorem exists_bounded_scalar_of_notMem_log_span {G : Type*} [AddCommGroup G]
+    (ℓ : ℕ) [Fact ℓ.Prime] (S : Set G) (y : G) (d : ℕ)
+    (L : G →+ (Fin d → ℚ_[ℓ])) (hb : ∃ B : ℝ, ∀ x, ‖L x‖ ≤ B)
+    (hy : L y ∉ Submodule.span ℚ_[ℓ] (L '' S)) :
+    ∃ M : G →+ ℚ_[ℓ], (∃ C : ℝ, ∀ x, ‖M x‖ ≤ C) ∧
+      (∀ x ∈ S, M x = 0) ∧ M y ≠ 0 := by
+  obtain ⟨f, hfy, hf⟩ := Submodule.exists_dual_map_eq_bot_of_notMem hy inferInstance
+  let fc : (Fin d → ℚ_[ℓ]) →L[ℚ_[ℓ]] ℚ_[ℓ] := ⟨f, f.continuous_of_finiteDimensional⟩
+  refine ⟨f.toAddMonoidHom.comp L, ?_, ?_, hfy⟩
+  · obtain ⟨B, hB⟩ := hb
+    exact ⟨‖fc‖ * B, fun x ↦ fc.le_opNorm_of_le (hB x)⟩
+  · intro x hx
+    have hm : f (L x) ∈ (Submodule.span ℚ_[ℓ] (L '' S)).map f :=
+      ⟨L x, Submodule.subset_span ⟨x, hx, rfl⟩, rfl⟩
+    rw [hf, Submodule.mem_bot] at hm
+    exact hm
+
+/-- A bounded scalar additive map separating `y` from `S` gives a one-coordinate witness
+for the logarithmic test (draft, Criterion 6.1, `eq:mv`). -/
+theorem exists_one_coordinate_log_notMem_span_of_scalar {G : Type*} [AddCommGroup G]
+    (ℓ : ℕ) [Fact ℓ.Prime] (S : Set G) (y : G)
+    (M : G →+ ℚ_[ℓ]) (hb : ∃ C : ℝ, ∀ x, ‖M x‖ ≤ C)
+    (hzero : ∀ x ∈ S, M x = 0) (hy : M y ≠ 0) :
+    ∃ L : G →+ (Fin 1 → ℚ_[ℓ]), (∃ B : ℝ, ∀ x, ‖L x‖ ≤ B) ∧
+      L y ∉ Submodule.span ℚ_[ℓ] (L '' S) := by
+  let L : G →+ (Fin 1 → ℚ_[ℓ]) :=
+    { toFun := fun x _ ↦ M x
+      map_zero' := funext fun _ ↦ M.map_zero
+      map_add' := fun x z ↦ funext fun _ ↦ M.map_add x z }
+  refine ⟨L, ?_, ?_⟩
+  · obtain ⟨C, hC⟩ := hb
+    exact ⟨C, fun x ↦ (pi_norm_const_le (M x)).trans (hC x)⟩
+  · have hspan : Submodule.span ℚ_[ℓ] (L '' S) ≤ ⊥ := by
+      apply Submodule.span_le.mpr
+      rintro _ ⟨x, hx, rfl⟩
+      change L x ∈ (⊥ : Submodule ℚ_[ℓ] (Fin 1 → ℚ_[ℓ]))
+      rw [Submodule.mem_bot]
+      exact funext fun _ ↦ hzero x hx
+    intro hmem
+    have hLy := hspan hmem
+    rw [Submodule.mem_bot] at hLy
+    exact hy (congrFun hLy 0)
+
+/-- **One-level obstruction in Criterion 6.1** (§6, `crit:sc`, `eq:mv`) for the
+local points of Proposition 9.1 (`prop:pairtest`). Take the actual base changes in
+`hmarks` and the pointed pro-`p` tower of the abelian section. If the odd-place marks
+are not diagonal, at the level given by the criterion the canonical Abel map `b_N`
+has generic value `a` with specializations `y` on the distinguished sheets. The local
+points are available also over 2. At a split testing prime the simultaneous logarithm
+vector fails (6.1). Compose the bounded logarithm on the product over this prime with
+a separating linear form (`exists_bounded_scalar_of_notMem_log_span`).
+This needs further decomposition. -/
+theorem exists_log_obstruction_of_no_diagonal [NumberField K] (hZP : Inputs.RelativeAbelianZP)
+    (ci : ClassicalInputs) (hL : LogBound) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) (hmarks : HasMarkedPlaces φ f)
+    (hnd : ¬ ∃ P : Place K F, P.IsRational ∧
+      ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
+        ∃ γ : GK K F, HasSameLocalMark f P (γ • V)) :
+    ∃ U : OpenSubgroup (Pi1 K F), (∀ g, f g ∈ U) ∧
+      (U.toSubgroup ⊓ (pi1Res K F).ker).Normal ∧
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure ≤
+        U.toSubgroup ∧
+      ∃ (J : SAV.AbVar K) (a : J.Point (Ω F)),
+        (∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ U →
+          J.map (σ.toAlgHom.restrictScalars K) a = a) ∧
+        ∃ y : ∀ w : HeightOneSpectrum (𝓞 K), J.Point (SAV.Place.finite w).Completion,
+          (∀ w, let v := SAV.Place.finite w
+            ∃ Z : MarkedPlace φ f v, PointKummer.reduce J Z.r a = J.toGeom v.Completion (y w)) ∧
+          ∃ (ℓ : ℕ) (_ : Fact ℓ.Prime), Odd ℓ ∧
+            ∃ L : (∀ w : HeightOneSpectrum (𝓞 K), J.Point (SAV.Place.finite w).Completion) →+ ℚ_[ℓ],
+              (∃ B : ℝ, ∀ x, ‖L x‖ ≤ B) ∧
+              (∀ P : J.Point K, L (fun w => J.map (Algebra.ofId K
+                (SAV.Place.finite w).Completion) P) = 0) ∧ L y ≠ 0 := by
+  sorry
+
+/-- **Finite-place application of Criterion 6.1** (`crit:sc`, §6) in draft
+Proposition 9.1 (`prop:pairtest`). Take the actual base changes in `hmarks`.
+On the pro-`p` tower given by `hfinite`, the local point sections fix the
+distinguished sheets. Pull the division towers back along the canonical
+Abel maps `b_n` and specialize at these lifts to get the finite-place Kummer
+representatives. The bounded logarithms over each split testing prime then
+satisfy (6.1). Apply the criterion under (L) and abelian Zilber–Pink and
+compare with the localizations of the resulting rational point. -/
+theorem exists_diagonal_of_finiteCoverTests [NumberField K] (hZP : Inputs.RelativeAbelianZP)
+    (ci : ClassicalInputs) (hL : LogBound) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (hmarks : HasLocalMarks f) (hfinite : HasFiniteCoverTests f) :
+    ∃ P : Place K F, P.IsRational ∧
+      ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
+        ∃ γ : GK K F, HasSameLocalMark f P (γ • V) := by
+  by_contra hnd
+  let φ : AlgebraicClosure K ≃ₐ[K] Kbar K F := IsAlgClosure.equiv K _ _
+  obtain ⟨U, hU, hn, hN, J, a, hfix, y, hy, ℓ, hℓ, hodd, L, hb, hdiag, hne⟩ :=
+    exists_log_obstruction_of_no_diagonal hZP ci hL hF hg f hcont hres hab φ
+      (hmarks.markedPlaces φ) hnd
+  let δ (P : J.Point K) (w : HeightOneSpectrum (𝓞 K)) :=
+    J.map (Algebra.ofId K (SAV.Place.finite w).Completion) P
+  obtain ⟨M, hM, hfail⟩ :=
+    exists_one_coordinate_log_notMem_span_of_scalar ℓ (Set.range δ) y L hb
+      (by rintro _ ⟨P, rfl⟩; exact hdiag P) hne
+  rw [← Set.range_comp] at hfail
+  exact hfail (hfinite.span_of_specialization hres U hU hn hN φ J a hfix y hy ℓ hodd 1 M hM)
+
+end SpecializedTests
+
+/-- The diagonal conclusion for the geometrically abelian quotient in draft
+Proposition 9.1 (`prop:pairtest`) and Corollary 9.4 (`cor:full`). Use the covers
+with finite-place tests, choose a point section and transport the local
+conjugators to all prolongations. -/
+theorem exists_diagonal_of_pointedLogTests [NumberField K] (hZP : Inputs.RelativeAbelianZP)
+    (ci : ClassicalInputs) (hL : LogBound) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (h1 : f 1 = 1)
+    (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (hreal : ∀ g, g ^ 2 = 1 → f g ^ 2 = 1)
+    (hmarks : HasLocalMarks f) (htests : PassesPointedLogTests f) :
+    ∃ P : Place K F, P.IsRational ∧ ∃ t : GaloisSection K F, IsPointSection K F P t ∧
+      ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
+        ∃ a ∈ (pi1Res K F).ker, ∀ g ∈ decompositionSubgroup K V,
+          a * t.toHom g * a⁻¹ * (f g)⁻¹ ∈
+            (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
+  obtain ⟨P, hP, hloc⟩ := exists_diagonal_of_finiteCoverTests hZP ci hL hF hg f hcont hres
+    hab hmarks (htests.finite hcont h1 hres hab hreal)
+  obtain ⟨t, ht⟩ := exists_pointSection_of_isRational K F hF P hP
+  refine ⟨P, hP, t, ht, fun V hV ↦ ?_⟩
+  obtain ⟨γ, hγ⟩ := hloc V hV
+  obtain ⟨b, hb, he⟩ := hγ.exists_conj hP ht
+  simpa only [inv_smul_smul] using transport_conjugator f hres hab hb he γ⁻¹
+
+/-- **The local marks are diagonal at the abelian level.** Draft Cor 9.4 (`cor:full`),
+first paragraph. The local section theorem gives the marks and the full section supplies
+the simultaneous logarithm tests of Prop 9.1 (`prop:pairtest`). Criterion 6.1 (`crit:sc`)
+then gives a rational point whose section agrees with `s` at each odd place up to
+geometric conjugation and passage to the geometric abelianization. -/
+theorem exists_isRational_conj_mul_inv_mem_closure_commutator [NumberField K]
+    (oai : OpenAIInputs) (ci : ClassicalInputs) (hL : LogBound) (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F) (s : GaloisSection K F) :
+    ∃ P : Place K F, P.IsRational ∧ ∃ t : GaloisSection K F, IsPointSection K F P t ∧
+      ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
+        ∃ a ∈ (pi1Res K F).ker, ∀ g ∈ decompositionSubgroup K V,
+          a * t.toHom g * a⁻¹ * (s.toHom g)⁻¹ ∈
+            (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
+  refine exists_diagonal_of_pointedLogTests oai.relativeAbelianZP ci hL hF hg s.toHom
+    s.toHom.continuous (map_one s.toHom) s.pi1Res_apply ?_ ?_ (s.hasLocalMarks oai)
+    s.passesPointedLogTests
+  · intro g h
+    rw [map_mul, mul_inv_cancel]
+    exact one_mem _
+  · intro g hg
+    rw [← map_pow, hg, map_one]
+
+/-- **Abelian local conjugacy to a rational point is local conjugacy.** Draft Cor 9.4
+(`cor:full`), first paragraph: the local section theorem (`OpenAIInputs.pAdicSection`) at one
+odd place `v`, with Kummer theory on `J_X(K_v)`. By the comparison
+`π₁(X_{K_v}) ≅ π₁(X) ×_{G_K} D_V` (`blueprint/PartI.md`, "Diagonal local marks"), the
+restriction of `s` to `D_V` is a section for `X_{K_v}`, so it is induced by a local point
+`x_v ∈ X(K_v)`. The restriction of `t` is induced by the rational point `x`. The difference of
+the two geometrically abelian sections is the Kummer class of `[x_v] - [x]` in
+`H¹(K_v, T̂ J_X)`, and `Δ_X / Δ_X' = T̂ J_X`. The hypothesis says that this class vanishes. The
+Kummer map is injective on `J_X(K_v)`, which has an open subgroup isomorphic to `O_v^g`, and the
+Abel map is injective in positive genus. Hence `x_v = x`, and the two sections are conjugate
+under the geometric group `Δ_X` of `X_{K_v}`. -/
+theorem exists_conj_eq_of_conj_mul_inv_mem_closure_commutator [NumberField K]
+    (oai : OpenAIInputs) (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F) {P : Place K F} (hP : P.IsRational) {s t : GaloisSection K F}
+    (ht : IsPointSection K F P t) {V : ValuationSubring (Kbar K F)}
+    (hV : Odd (ringChar (IsLocalRing.ResidueField V))) {a : Pi1 K F}
+    (ha : a ∈ (pi1Res K F).ker)
+    (h : ∀ g ∈ decompositionSubgroup K V, a * t.toHom g * a⁻¹ * (s.toHom g)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure) :
+    ∃ b ∈ (pi1Res K F).ker, ∀ g ∈ decompositionSubgroup K V,
+      b * t.toHom g * b⁻¹ = s.toHom g := by
+  -- For the identity cover the geometric group is all of Δ and the sheet of 1 is fixed.
+  let U : OpenNormalSubgroup (Pi1 K F) := { toSubgroup := ⊤, isOpen' := isOpen_univ }
+  have hcover := exists_local_cover hF hg hP s ht U hV ⊤
+  rw [OpenSubgroup.toSubgroup_top, inf_top_eq, show U.toSubgroup = ⊤ from rfl,
+    inf_top_eq] at hcover
+  obtain ⟨M, ⟨v, hv⟩, R, -, hR⟩ := hcover
+  have hfix (g : GK K F) (_ : g ∈ decompositionSubgroup K V) :
+      (1 : Pi1 K F) * t.toHom g * 1⁻¹ ∈ s.pointedSubgroup U := by
+    rw [one_mul, inv_one, mul_one]
+    have hd : t.toHom g * (s.toHom g)⁻¹ ∈ (pi1Res K F).ker ⊓ U.toSubgroup := by
+      refine Subgroup.mem_inf.mpr ⟨?_, Subgroup.mem_top _⟩
+      rw [MonoidHom.mem_ker, map_mul, map_inv, t.pi1Res_apply, s.pi1Res_apply, mul_inv_cancel]
+    have hs : s.toHom g ∈ s.pointedSubgroup U :=
+      le_sup_right (a := (pi1Res K F).ker ⊓ U.toSubgroup) ⟨g, rfl⟩
+    have := mul_mem (le_sup_left (b := s.toHom.toMonoidHom.range) hd) hs
+    rwa [inv_mul_cancel_right] at this
+  obtain ⟨hr, u, hu, hu'⟩ := hR ⟨1, one_mem _, hfix⟩
+  simp only [one_mul, inv_one, mul_one] at hu'
+  -- The local section theorem gives a point for v. The abelian test identifies it with R.
+  obtain ⟨S, ⟨hS, hvS⟩, -⟩ := (oai.pAdicSection M.p M.k M.L M.curve M.genus_ge).1 v
+  have he := M.eq_of_conj_mod_commutator hr hS hu hvS ha fun g => by
+    rw [hu', hv]
+    exact h _ (M.range_γ.le ⟨g, rfl⟩)
+  subst S
+  have : CharZero M.k := charZero_of_injective_algebraMap (algebraMap ℚ_[M.p] M.k).injective
+  obtain ⟨c, hc, hcuv⟩ := hu.exists_conj_of_charZero hr hvS
+  refine ⟨M.ι c, M.map_ker.le ⟨c, hc, rfl⟩, fun g hg => ?_⟩
+  obtain ⟨x, rfl⟩ := M.range_γ.ge hg
+  simpa only [map_mul, map_inv, hu', hv] using congrArg M.ι (hcuv x)
+
+/-- **Diagonal local marks at one prolongation of each place.** Draft Cor 9.4 (`cor:full`),
+first paragraph: the local section theorem (`OpenAIInputs.pAdicSection`, with `S₀ = {2}`)
+shows that the restriction of `s` to the decomposition group of each odd place is induced by
+a local point. Prop 9.1 (`prop:pairtest`), through Criterion 6.1 (`crit:sc`) under (L) and
+`T_ℓ Sha = 0`, shows that these local points are the diagonal family of one rational point.
+Changing the local path gives a geometric conjugator on the decomposition group of a single
+prolongation of each odd place. See `blueprint/PartI.md`, "Diagonal local marks".
+
+This is the goal `exists_isRational_locallyConjugateAtOddPlaces` for one section `t` of the
+point and one prolongation `γ V` of each place. The passage to all prolongations is
+`GaloisSection.exists_conj_decompositionSubgroup_smul`, and to all sections of the point it is
+`IsPointSection.exists_conj`. -/
+theorem exists_isRational_locallyConjugateAtSomeProlongation [NumberField K]
+    (oai : OpenAIInputs) (ci : ClassicalInputs) (hL : LogBound) (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F) (s : GaloisSection K F) :
+    ∃ P : Place K F, P.IsRational ∧ ∃ t : GaloisSection K F, IsPointSection K F P t ∧
+      ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
+        ∃ γ : GK K F, ∃ a ∈ (pi1Res K F).ker, ∀ g ∈ decompositionSubgroup K (γ • V),
+          a * t.toHom g * a⁻¹ = s.toHom g := by
+  obtain ⟨P, hP, t, ht, h⟩ :=
+    exists_isRational_conj_mul_inv_mem_closure_commutator oai ci hL hF hg s
+  refine ⟨P, hP, t, ht, fun V hV => ⟨1, ?_⟩⟩
+  obtain ⟨a, ha, hag⟩ := h V hV
+  rw [one_smul]
+  exact exists_conj_eq_of_conj_mul_inv_mem_closure_commutator oai ci hF hg hP ht hV ha hag
+
+/-- **Diagonal local marks.** Draft Cor 9.4 (`cor:full`), first paragraph and application
+of the local section theorem (`OpenAIInputs.pAdicSection`) with `S₀ = {2}`. Restrict to each
+completion via base change of the fundamental group. The full section supplies both
+projections in Prop 9.1 (`prop:pairtest`), so Criterion 6.1 (`crit:sc`) under (L) gives a
+single rational point inducing all the local marks. Changing paths gives local geometric
+conjugacy with any section of this point. This needs further decomposition. -/
+theorem exists_isRational_locallyConjugateAtOddPlaces [NumberField K] (oai : OpenAIInputs)
+    (ci : ClassicalInputs) (hL : LogBound) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (s : GaloisSection K F) :
+    ∃ P : Place K F, P.IsRational ∧ ∀ t : GaloisSection K F, IsPointSection K F P t →
+      s.LocallyConjugateAtOddPlaces t := by
+  obtain ⟨P, hP, t, ht, h⟩ :=
+    exists_isRational_locallyConjugateAtSomeProlongation oai ci hL hF hg s
+  have hst : s.LocallyConjugateAtOddPlaces t := by
+    intro V hV
+    obtain ⟨γ, a, ha, hag⟩ := h V hV
+    have := GaloisSection.exists_conj_decompositionSubgroup_smul ha hag γ⁻¹
+    rwa [inv_smul_smul] at this
+  refine ⟨P, hP, fun t' ht' => ?_⟩
+  obtain ⟨c, hc, hct⟩ := ht.exists_conj hP ht'
+  exact hst.of_conj hc hct
 
 /-- **Restriction of the sheet classes** in draft Lemma 8.1 (`lem:avoid`), applied to the
 pointed cover in Lemma 9.3 (`lem:fibre`). A conjugator at a passing place determines any
