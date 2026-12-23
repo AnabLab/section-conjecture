@@ -54,6 +54,46 @@ private theorem mem_of_isIntegral_of_base_mem {k L : Type} [Field k] [Field L] [
   exact LocalSubring.mem_of_isMax_of_isIntegral W.isMax_toLocalSubring
     (IsIntegral.map_of_comp_eq f (RingHom.id L) (RingHom.ext fun _ ↦ rfl) hx)
 
+/-- A horizontal valuation which contains the ground field also contains
+its algebraic closure inside the function field closure. -/
+theorem mem_constants_of_base_mem {K F : Type} [Field K] [Field F] [Algebra K F]
+    (W : ValuationSubring (Ω F)) (hK : ∀ c : K, algebraMap K (Ω F) c ∈ W)
+    (c : Kbar K F) : (c : Ω F) ∈ W :=
+  mem_of_isIntegral_of_base_mem W hK (mem_algebraicClosure_iff.mp c.2).isIntegral
+
+/-- A nontrivial horizontal valuation with decomposition group surjecting
+onto the absolute Galois group of the constants lies over a rational place.
+This is the common descent step in §7 and in the birational case of
+Koenigsmann's Proposition 2.4(2). -/
+theorem exists_rational_place_of_surjective_decomposition {K F : Type} [Field K] [CharZero K]
+    [Field F] [Algebra K F] (hF : IsCurveFunctionField K F)
+    (W : ValuationSubring (Ω F)) (hW : W ≠ ⊤)
+    (hK : ∀ c : K, algebraMap K (Ω F) c ∈ W)
+    (hs : ∀ g : GK K F, ∃ σ ∈ decompositionSubgroup F W, res K F σ = g) :
+    ∃ P : Place K F, P.IsRational ∧ LiesOver K F W P := by
+  let C := (Kbar K F).toSubfield ⊔ (algebraMap F (Ω F)).fieldRange
+  have hproper : ∃ a : F, algebraMap F (Ω F) a ∉ W := by
+    by_contra! h
+    exact hW (eq_top_iff.mpr fun x _ ↦
+      mem_of_isIntegral_of_base_mem W h (Algebra.IsIntegral.isIntegral (R := F) x))
+  have hinv (σ : Gal(Ω F / F)) {x : Ω F} (hx : x ∈ C) : σ x ∈ W ↔ x ∈ W := by
+    obtain ⟨τ, hτW, hτ⟩ := hs (res K F σ)
+    have hagree : C ≤ σ.toRingHom.eqLocusField τ.toRingHom := by
+      refine sup_le ?_ ?_
+      · intro y hy
+        let c : Kbar K F := ⟨y, hy⟩
+        change σ (c : Ω F) = τ (c : Ω F)
+        rw [← res_apply_coe K F σ c, ← res_apply_coe K F τ c, hτ]
+      · rintro _ ⟨y, rfl⟩
+        change σ (algebraMap F (Ω F) y) = τ (algebraMap F (Ω F) y)
+        rw [σ.commutes, τ.commutes]
+    have hfix : τ • W = W := MulAction.mem_stabilizer_iff.mp hτW
+    rw [show σ x = τ x from hagree hx]
+    simpa only [hfix, AlgEquiv.smul_def] using
+      (smul_mem_pointwise_smul_iff (g := τ) (x := x) (S := W))
+  exact exists_rational_place_of_invariant_valuation hF W C (mem_constants_of_base_mem W hK)
+    le_sup_left le_sup_right hproper hinv
+
 /-- If a section lifts pointwise to the decomposition group of a nontrivial valuation
 trivial on the base field, it is the section of a rational place. This is the horizontal
 valuation descent in the last paragraph of §7 of *The p-adic section conjecture*. -/
@@ -63,31 +103,9 @@ theorem exists_isPointSection_of_horizontal_valuation {K F : Type} [Field K] [Ch
     (hK : ∀ c : K, algebraMap K (Ω F) c ∈ W)
     (hs : ∀ g : GK K F, ∃ σ ∈ decompositionSubgroup F W, (σ : Pi1 K F) = s.toHom g) :
     ∃ P : Place K F, P.IsRational ∧ IsPointSection K F P s := by
-  let C := (Kbar K F).toSubfield ⊔ (algebraMap F (Ω F)).fieldRange
-  have hKbar (c : Kbar K F) : (c : Ω F) ∈ W :=
-    mem_of_isIntegral_of_base_mem W hK (mem_algebraicClosure_iff.mp c.2).isIntegral
-  have hproper : ∃ a : F, algebraMap F (Ω F) a ∉ W := by
-    by_contra! h
-    exact hW (eq_top_iff.mpr fun x _ ↦
-      mem_of_isIntegral_of_base_mem W h (Algebra.IsIntegral.isIntegral (R := F) x))
-  have hinv (σ : Gal(Ω F / F)) {x : Ω F} (hx : x ∈ C) : σ x ∈ W ↔ x ∈ W := by
-    obtain ⟨τ, hτW, hτ⟩ := hs (res K F σ)
-    have hτres := s.isSection (res K F σ) τ hτ
-    have hagree : C ≤ σ.toRingHom.eqLocusField τ.toRingHom := by
-      refine sup_le ?_ ?_
-      · intro y hy
-        let c : Kbar K F := ⟨y, hy⟩
-        change σ (c : Ω F) = τ (c : Ω F)
-        rw [← res_apply_coe K F σ c, ← res_apply_coe K F τ c, hτres]
-      · rintro _ ⟨y, rfl⟩
-        change σ (algebraMap F (Ω F) y) = τ (algebraMap F (Ω F) y)
-        rw [σ.commutes, τ.commutes]
-    have hfix : τ • W = W := MulAction.mem_stabilizer_iff.mp hτW
-    rw [show σ x = τ x from hagree hx]
-    simpa only [hfix, AlgEquiv.smul_def] using
-      (smul_mem_pointwise_smul_iff (g := τ) (x := x) (S := W))
-  obtain ⟨P, hP, hWP⟩ :=
-    exists_rational_place_of_invariant_valuation hF W C hKbar le_sup_left le_sup_right hproper hinv
+  obtain ⟨P, hP, hWP⟩ := exists_rational_place_of_surjective_decomposition hF W hW hK fun g ↦ by
+    obtain ⟨σ, hσ, he⟩ := hs g
+    exact ⟨σ, hσ, s.isSection g σ he⟩
   exact ⟨P, hP, W, hWP, hs⟩
 
 end SectionConjecture.Phase2

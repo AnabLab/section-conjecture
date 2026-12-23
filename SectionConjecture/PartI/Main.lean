@@ -25,6 +25,8 @@ import SectionConjecture.PartI.Restriction
 import SectionConjecture.PartI.SplitAvoidance
 import SectionConjecture.PartI.JointLogs
 import SectionConjecture.PartI.GeometricValues
+import SectionConjecture.PartI.OmissionLevel
+import SectionConjecture.PartI.CompleteSplit
 import SectionConjecture.PartI.LocalTower
 import SectionConjecture.PartI.UnramifiedRadicals
 import SectionConjecture.PartI.RadicalDivisor
@@ -4056,6 +4058,208 @@ open Filter
 
 local instance (p : Nat.Primes) : Fact p.val.Prime := ⟨p.property⟩
 
+/-- **A point section through a given prolongation** (draft §1, the point map). Conjugate any
+point section by an automorphism trivial on `K̄` moving its prolongation to `W`. -/
+theorem exists_pointSection_of_liesOver [CharZero K] {P : Place K F} (hP : P.IsRational)
+    {W : ValuationSubring (Ω F)} (hW : LiesOver K F W P) :
+    ∃ t : GaloisSection K F,
+      ∀ g, ∃ σ ∈ decompositionSubgroup F W, (σ : Pi1 K F) = t.toHom g := by
+  obtain ⟨t₀, W₀, hW₀, ht₀⟩ := exists_pointSection_of_charZero K F hP
+  obtain ⟨ρ, hρ⟩ := exists_smul_eq_of_liesOver_of_charZero hW₀ hW
+  obtain ⟨ρ', hρW, hres⟩ : ∃ ρ' : Gal(Ω F / F), ρ' • W₀ = W ∧ res K F ρ' = 1 := by
+    obtain ⟨τ, hτ, hτres⟩ :=
+      exists_mem_decompositionSubgroup_res_eq_of_charZero hP hW₀ (res K F ρ)⁻¹
+    refine ⟨ρ * τ, ?_, ?_⟩
+    · rw [mul_smul, MulAction.mem_stabilizer_iff.mp hτ, hρ]
+    · rw [map_mul, hτres, mul_inv_cancel]
+  have hc : (ρ' : Pi1 K F) ∈ (pi1Res K F).ker := MonoidHom.mem_ker.mpr hres
+  let t : GaloisSection K F :=
+    { toHom :=
+        { toMonoidHom := (MulAut.conj (ρ' : Pi1 K F)).toMonoidHom.comp t₀.toHom.toMonoidHom
+          continuous_toFun := (continuous_const.mul t₀.toHom.continuous).mul continuous_const }
+      isSection := by
+        intro g σ hσ
+        change (σ : Pi1 K F) = (ρ' : Pi1 K F) * t₀.toHom g * (ρ' : Pi1 K F)⁻¹ at hσ
+        change pi1Res K F (σ : Pi1 K F) = g
+        rw [hσ, map_mul, map_mul, map_inv, MonoidHom.mem_ker.mp hc, t₀.pi1Res_apply,
+          one_mul, inv_one, mul_one] }
+  refine ⟨t, fun g ↦ ?_⟩
+  obtain ⟨σ, hσ, he⟩ := ht₀ g
+  refine ⟨ρ' * σ * ρ'⁻¹, ?_, ?_⟩
+  · rw [← hρW, decompositionSubgroup, MulAction.stabilizer_smul_eq_stabilizer_map_conj]
+    exact ⟨σ, hσ, rfl⟩
+  · show ((ρ' * σ * ρ'⁻¹ : Gal(Ω F / F)) : Pi1 K F) =
+      (ρ' : Pi1 K F) * t₀.toHom g * (ρ' : Pi1 K F)⁻¹
+    rw [QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv, he]
+
+/-- **Descent of a geometric point** (draft §8, proof of Lemma 8.2, `lem:graph`, second
+paragraph). Let `W` be a place of `Ω` trivial on `K̄` and nontrivial on `F`. If every element of
+an odd decomposition group lifts to an automorphism preserving the trace of `W` on `C = K̄ F`,
+then so does every element of `G_K`: the lifts form a closed set, its image is compact, and the
+odd decomposition groups are dense (`dense_odd_decomposition`). The point then descends to a
+rational place (`exists_rational_place_of_invariant_valuation`). -/
+theorem exists_rational_place_of_forall_decomposition_invariant [NumberField K]
+    (hF : IsCurveFunctionField K F) (W : ValuationSubring (Ω F))
+    (hWK : ∀ c : Kbar K F, (c : Ω F) ∈ W) (hproper : ∃ a : F, algebraMap F (Ω F) a ∉ W)
+    (hfix : ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
+      ∀ g ∈ decompositionSubgroup K V, ∃ σ : Gal(Ω F / F), res K F σ = g ∧
+        ∀ x ∈ (Kbar K F).toSubfield ⊔ (algebraMap F (Ω F)).fieldRange, σ x ∈ W ↔ x ∈ W) :
+    ∃ P : Place K F, P.IsRational ∧ LiesOver K F W P := by
+  have : T2Space (GK K F) := krullTopology_t2
+  let C : Subfield (Ω F) := (Kbar K F).toSubfield ⊔ (algebraMap F (Ω F)).fieldRange
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  let T : Set Gal(Ω F / F) := ⋂ x : C, {σ | σ (x : Ω F) ∈ W ↔ (x : Ω F) ∈ W}
+  have hT : IsClosed T := by
+    refine isClosed_iInter fun x => ?_
+    by_cases hx : (x : Ω F) ∈ W
+    · simp only [hx, iff_true]
+      have h1 := isLocallyConstant_apply (x : Ω F) ((W : Set (Ω F))ᶜ)
+      rw [Set.preimage_compl] at h1
+      exact isOpen_compl_iff.mp h1
+    · simp only [hx, iff_false]
+      exact (isLocallyConstant_apply (x : Ω F) (W : Set (Ω F))).isClosed_compl
+  have hS : IsClosed (res K F '' T) := (hT.isCompact.image (continuous_res K F)).isClosed
+  have hsub : {g : GK K F | ∃ V : ValuationSubring (Kbar K F),
+      Odd (ringChar (IsLocalRing.ResidueField V)) ∧ g ∈ decompositionSubgroup K V} ⊆
+        res K F '' T := by
+    rintro g ⟨V, hV, hg⟩
+    obtain ⟨σ, hσ, hσW⟩ := hfix V hV g hg
+    exact ⟨σ, Set.mem_iInter.mpr fun x => hσW x x.2, hσ⟩
+  have hinv (σ : Gal(Ω F / F)) {x : Ω F} (hx : x ∈ C) : σ x ∈ W ↔ x ∈ W := by
+    obtain ⟨τ, hτ, hτσ⟩ :=
+      closure_minimal hsub hS (dense_odd_decomposition K (Kbar K F) (res K F σ))
+    have hagree : C ≤ σ.toRingHom.eqLocusField τ.toRingHom := by
+      refine sup_le ?_ ?_
+      · intro y hy
+        let c : Kbar K F := ⟨y, hy⟩
+        change σ (c : Ω F) = τ (c : Ω F)
+        rw [← res_apply_coe K F σ c, ← res_apply_coe K F τ c, hτσ]
+      · rintro _ ⟨a, rfl⟩
+        change σ (algebraMap F (Ω F) a) = τ (algebraMap F (Ω F) a)
+        rw [AlgEquiv.commutes, AlgEquiv.commutes]
+    rw [show σ x = τ x from hagree hx]
+    exact Set.mem_iInter.mp hτ ⟨x, hx⟩
+  exact exists_rational_place_of_invariant_valuation hF W C hWK le_sup_left le_sup_right
+    hproper hinv
+
+/-- The local mark of `f` at `V` is the geometric point `W` (draft §8, `lem:graph`: "one
+coordinate is identically equal to an algebraic point"). For a local comparison `M` at `V`, a
+rational place `R` whose point section induces `f` has a prolongation `Z` which restricts along
+the embedding `e` of algebraic closures to the same place of the compositum `K̄ F` as `W`. -/
+def IsLocalMark (f : GK K F → Pi1 K F) (W : ValuationSubring (Ω F))
+    (V : ValuationSubring (Kbar K F)) : Prop :=
+  ∃ M : LocalCurve (decompositionSubgroup K V) (pi1Res K F).ker,
+    Function.Injective M.γ ∧ Continuous M.γ ∧
+    (decompositionSubgroup K V).comap (pi1Res K F) ≤ M.ι.toMonoidHom.range ∧
+    ∃ (e : Ω F →+* Ω M.L) (j : Gal(Ω M.L / M.L) →* Gal(Ω F / F)),
+      (∀ σ x, e (j σ x) = σ (e x)) ∧ (∀ σ, (j σ : Pi1 K F) = M.ι (σ : Pi1 M.k M.L)) ∧
+      ∃ (R : Place M.k M.L) (v : GaloisSection M.k M.L) (Z : ValuationSubring (Ω M.L)),
+        R.IsRational ∧ IsPointSection M.k M.L R v ∧ (∀ g, M.ι (v.toHom g) = f (M.γ g)) ∧
+        LiesOver M.k M.L Z R ∧
+        ∀ x ∈ (Kbar K F).toSubfield ⊔ (algebraMap F (Ω F)).fieldRange, e x ∈ Z ↔ x ∈ W
+
+/-- **A mark equal to a rational point is diagonal** (draft §8, `lem:graph`, "This makes the
+family diagonal"). Take a point section `t` through the trace `Z.comap e` of the mark; the lift
+of `t ∘ γ` through the comparison is a point section of the same local place `R`. -/
+theorem hasSameLocalMark_of_mark_eq [CharZero K] {f : GK K F → Pi1 K F} {P : Place K F}
+    (hP : P.IsRational) {W : ValuationSubring (Ω F)} (hWP : LiesOver K F W P)
+    {V : ValuationSubring (Kbar K F)} (M : LocalCurve (decompositionSubgroup K V) (pi1Res K F).ker)
+    (hγi : Function.Injective M.γ) (hγc : Continuous M.γ)
+    (hι : (decompositionSubgroup K V).comap (pi1Res K F) ≤ M.ι.toMonoidHom.range)
+    (e : Ω F →+* Ω M.L) (j : Gal(Ω M.L / M.L) →* Gal(Ω F / F))
+    (he : ∀ σ x, e (j σ x) = σ (e x)) (hj : ∀ σ, (j σ : Pi1 K F) = M.ι (σ : Pi1 M.k M.L))
+    {R : Place M.k M.L} (hR : R.IsRational) {v : GaloisSection M.k M.L}
+    (hv : IsPointSection M.k M.L R v) (hvf : ∀ g, M.ι (v.toHom g) = f (M.γ g))
+    {Z : ValuationSubring (Ω M.L)} (hZ : LiesOver M.k M.L Z R)
+    (hagree : ∀ a : F, e (algebraMap F (Ω F) a) ∈ Z ↔ algebraMap F (Ω F) a ∈ W) :
+    HasSameLocalMark f P V := by
+  have hW' : LiesOver K F (Z.comap e) P := by
+    intro a
+    rw [ValuationSubring.mem_comap, hagree a]
+    exact hWP a
+  obtain ⟨t, ht⟩ := exists_pointSection_of_liesOver hP hW'
+  let γ : GK M.k M.L →ₜ* GK K F := ⟨M.γ, hγc⟩
+  have hcomap (σ : Gal(Ω M.L / M.L)) (Q : ValuationSubring (Ω M.L)) :
+      (σ • Q).comap e = j σ • Q.comap e := by
+    ext x
+    simp only [ValuationSubring.mem_comap, mem_pointwise_smul_iff_inv_smul_mem,
+      AlgEquiv.smul_def, ← he, map_inv]
+  have hf (g : GK M.k M.L) : (t.toHom.comp γ) g ∈ M.ι.toMonoidHom.range := by
+    apply hι
+    show pi1Res K F (t.toHom (M.γ g)) ∈ decompositionSubgroup K V
+    rw [t.pi1Res_apply]
+    exact M.range_γ.le ⟨g, rfl⟩
+  obtain ⟨u, hu, huι⟩ := M.exists_pointSection_lift hγi (t.toHom.comp γ) hf
+    (fun g ↦ t.pi1Res_apply (M.γ g)) hR hZ fun σ hσ ↦ by
+      have hσW : j σ ∈ decompositionSubgroup F (Z.comap e) := by
+        refine MulAction.mem_stabilizer_iff.mpr ?_
+        rw [← hcomap σ Z, MulAction.mem_stabilizer_iff.mp hσ]
+      rw [← hj σ]
+      exact (pointSection_eq_of_mem_decomposition hP hW' ht hσW).trans
+        (congrArg t.toHom (M.res_restrict_eq j hj σ))
+  exact ⟨M, R, u, v, t, hR, hu, hv, ⟨Z.comap e, hW', ht⟩, huι, hvf⟩
+
+/-- **A coordinate equal to an algebraic point at every odd place** (draft §8, proof of
+Lemma 8.2, `lem:graph`, second paragraph). The point descends to a rational place `P` of
+`F/K`, and the local marks of `f` are diagonal for `P`. -/
+theorem exists_hasSameLocalMark_of_isLocalMark [NumberField K] (hF : IsCurveFunctionField K F)
+    {f : GK K F → Pi1 K F} {W : ValuationSubring (Ω F)} (hWK : ∀ c : Kbar K F, (c : Ω F) ∈ W)
+    (hproper : ∃ a : F, algebraMap F (Ω F) a ∉ W)
+    (hmark : ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
+      IsLocalMark f W V) :
+    ∃ P : Place K F, P.IsRational ∧ LiesOver K F W P ∧
+      ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
+        HasSameLocalMark f P V := by
+  let C : Subfield (Ω F) := (Kbar K F).toSubfield ⊔ (algebraMap F (Ω F)).fieldRange
+  have hCstab (τ : Gal(Ω F / F)) {y : Ω F} (hy : y ∈ C) : τ y ∈ C := by
+    have hle : C ≤ C.comap τ.toRingHom := by
+      refine sup_le ?_ ?_
+      · intro z hz
+        let c : Kbar K F := ⟨z, hz⟩
+        change τ (c : Ω F) ∈ C
+        rw [← res_apply_coe K F τ c]
+        exact (le_sup_left : (Kbar K F).toSubfield ≤ C) (res K F τ c).2
+      · rintro _ ⟨a, rfl⟩
+        change τ (algebraMap F (Ω F) a) ∈ C
+        rw [AlgEquiv.commutes]
+        exact (le_sup_right : (algebraMap F (Ω F)).fieldRange ≤ C)
+          (RingHom.mem_fieldRange.mpr ⟨a, rfl⟩)
+    exact hle hy
+  obtain ⟨P, hP, hWP⟩ := exists_rational_place_of_forall_decomposition_invariant hF W hWK
+    hproper fun V hV g hg ↦ by
+      obtain ⟨M, -, -, -, e, j, he, hj, R, -, Z, hR, -, -, hZ, hagree⟩ := hmark V hV
+      have : CharZero M.k :=
+        charZero_of_injective_algebraMap (algebraMap ℚ_[M.p] M.k).injective
+      rw [← M.range_γ] at hg
+      obtain ⟨x, rfl⟩ := hg
+      obtain ⟨σ, hσ, hσx⟩ :=
+        exists_mem_decompositionSubgroup_res_eq_of_charZero (K := M.k) (F := M.L) hR hZ x
+      refine ⟨j σ, by rw [M.res_restrict_eq j hj, hσx], fun y hy ↦ ?_⟩
+      have hσZ : σ • Z = Z := MulAction.mem_stabilizer_iff.mp hσ
+      rw [← hagree _ (hCstab (j σ) hy), he, ← hagree y hy]
+      simpa only [hσZ, AlgEquiv.smul_def] using
+        smul_mem_pointwise_smul_iff (g := σ) (x := e y) (S := Z)
+  refine ⟨P, hP, hWP, fun V hV ↦ ?_⟩
+  obtain ⟨M, hγi, hγc, hι, e, j, he, hj, R, v, Z, hR, hv, hvf, hZ, hagree⟩ := hmark V hV
+  exact hasSameLocalMark_of_mark_eq hP hWP M hγi hγc hι e j he hj hR hv hvf hZ
+    fun a ↦ hagree _ ((le_sup_right : (algebraMap F (Ω F)).fieldRange ≤ C)
+      (RingHom.mem_fieldRange.mpr ⟨a, rfl⟩))
+
+/-- In the nondiagonal case every algebraic point differs from the mark at some odd place
+(draft §8, `lem:graph`: "in the nondiagonal case the marks in any one coordinate are dense"). -/
+theorem exists_not_isLocalMark_of_no_diagonal [NumberField K] (hF : IsCurveFunctionField K F)
+    {f : GK K F → Pi1 K F}
+    (hnd : ¬ ∃ P : Place K F, P.IsRational ∧
+      ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
+        ∃ γ : GK K F, HasSameLocalMark f P (γ • V))
+    {W : ValuationSubring (Ω F)} (hWK : ∀ c : Kbar K F, (c : Ω F) ∈ W)
+    (hproper : ∃ a : F, algebraMap F (Ω F) a ∉ W) :
+    ∃ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) ∧
+      ¬ IsLocalMark f W V := by
+  by_contra! h
+  obtain ⟨P, hP, -, hsame⟩ := exists_hasSameLocalMark_of_isLocalMark hF hWK hproper h
+  exact hnd ⟨P, hP, fun V hV ↦ ⟨1, by rw [one_smul]; exact hsame V hV⟩⟩
+
 /-- **Simultaneous avoidance for integral Tate classes** (draft Lemma 8.1,
 `lem:avoid`). Work over the common field of definition and take for `A` the product
 of the targets. If the field is Galois over the rationals, local degree one gives
@@ -4072,6 +4276,91 @@ theorem exists_split_avoiding_tateTests [NumberField K] (ci : ClassicalInputs)
   obtain ⟨p, hp, ho, j, hj, h⟩ := PartI.AdicSystem.exists_avoiding_localZeros B P hP hfix
   exact ⟨p, hp, ho, j, hj, fun i hzero ↦ h i (hB i _ hzero)⟩
 
+namespace PartI
+
+open TopologicalSpace
+
+/-- A pointed level as used in (6.1), with its Abel value and local specializations.
+After the descent of Lemma 8.2 the level is pulled back to the original field. -/
+structure MarkedLevel [NumberField K] (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F)
+    (f : GK K F → Pi1 K F) where
+  /-- Arithmetic subgroup of the cover. -/
+  U : OpenSubgroup (Pi1 K F)
+  /-- The cover is pointed by the given section. -/
+  pointed : ∀ g, f g ∈ U
+  /-- Geometric normality. -/
+  normal : (U.toSubgroup ⊓ (pi1Res K F).ker).Normal
+  /-- The geometric cover is abelian. -/
+  abelian : (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure ≤
+    U.toSubgroup
+  /-- Target of the Abel map. -/
+  J : SAV.AbVar K
+  /-- Generic value of the map on the cover. -/
+  a : J.Point (Ω F)
+  /-- The generic value is defined over the function field of the cover. -/
+  fixed : ∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ U → J.map (σ.toAlgHom.restrictScalars K) a = a
+  /-- Values at the local lifts of the marks. -/
+  y : ∀ w : HeightOneSpectrum (𝓞 K), J.Point (SAV.Place.finite w).Completion
+  /-- The local values come from the same generic point. -/
+  specializes : ∀ w, let v := SAV.Place.finite w
+    ∃ Z : MarkedPlace φ f v, PointKummer.reduce J Z.r a = J.toGeom v.Completion (y w)
+
+/-- Base tuples at odd split primes passing the simultaneous test at level `n`.
+The set `T p` records the tuples over all split embeddings at `p`. -/
+def testedTuples [NumberField K] {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
+    {f : GK K F → Pi1 K F} {X : Type}
+    (T : Nat.Primes → Set X) (C : ℕ → MarkedLevel φ f) (n : ℕ) : Set X :=
+  {x | ∃ p : Nat.Primes, Odd p.val ∧ JointLogTest (C n).J (C n).y p.val ∧ x ∈ T p}
+
+/-- On each finite list of exceptional loci from Theorem 7.5, realize the
+point or graph containing each locus by a pair of marked maps over a common
+field. At each split place the same base tuple works for the whole list.
+The unequal values witness that none of the chosen conditions holds
+identically on the permitted marks (Lemma 8.2). -/
+def RealizesExceptions {X : Type} (T : Nat.Primes → Set X) (Exc : Set (Set X)) : Prop :=
+  ∀ C : Finset (Set X), (↑C ⊆ Exc) →
+    ∃ (L : Type) (_ : Field L) (_ : NumberField L) (_ : IsGalois ℚ L)
+      (A : SAV.AbVar L) (B D : C → MarkedMap A),
+      (∀ i, ∃ w x y, (B i).HasValue w x ∧ (D i).HasValue w y ∧ x ≠ y) ∧
+      ∀ᶠ p : Nat.Primes in cofinite, Odd p.val →
+        ∀ w : HeightOneSpectrum (𝓞 L), ‖(p.val : (SAV.Place.finite w).Completion)‖ < 1 →
+          Nonempty ((SAV.Place.finite w).Completion ≃+* ℚ_[p.val]) →
+            ∃ x ∈ T p, ∀ i : C, x ∈ i.val → ∃ z, (B i).HasValue w z ∧ (D i).HasValue w z
+
+end PartI
+
+/-- **Tower and generating factors for the nondiagonal marks**, draft §5
+(`thm:metrotower`), Proposition 7.2 (`prop:generate`) and Lemma 8.2 (`lem:graph`).
+Descend the curve, abelian section and marks along universal graphs to a
+terminal field. Use the product of its conjugate curves over the algebraic
+closure of the rationals for `X`, with the base tuples at odd split primes.
+The exceptional loci are those with a constant coordinate or lying on an
+isomorphism graph. A constant mark would be diagonal, and a universal graph
+would force a further descent. This gives the point and graph comparisons
+over a common field after any finite list of exceptional loci is fixed.
+
+Take the pulled-back pointed levels over the original field. For each
+nonexceptional irreducible locus use Proposition 7.2, at a level chosen for
+that locus, to obtain generation and the defect bound. Norm, trace to the
+terminal field and projection give the linear span condition on the
+lifted tuples. This needs further decomposition. -/
+theorem exists_generating_tower_of_nonconstant_marks [NumberField K]
+    (ci : ClassicalInputs) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) (hmarks : HasMarkedPlaces φ f)
+    (hne : ∀ W : ValuationSubring (Ω F), (∀ c : Kbar K F, (c : Ω F) ∈ W) →
+      (∃ a : F, algebraMap F (Ω F) a ∉ W) →
+        ∃ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) ∧
+          ¬ IsLocalMark f W V) :
+    ∃ (X : Type) (_ : TopologicalSpace X) (_ : T0Space X)
+      (_ : TopologicalSpace.NoetherianSpace X) (_ : QuasiSober X)
+      (T : Nat.Primes → Set X) (Exc : Set (Set X)) (C : ℕ → PartI.MarkedLevel φ f),
+      PartI.RealizesExceptions T Exc ∧
+        ∀ η, closure {η} ∉ Exc → Nonempty (PartI.OmissionLevel (PartI.testedTuples T C) η) := by
+  sorry
+
 /-- **Point and graph equalities at a split prime**, draft Theorem 7.5 (`thm:cutoff`)
 and Lemma 8.2 (`lem:graph`). For the fixed nondiagonal marks, descend the abelian
 section and marks while an isomorphism graph holds everywhere. The degree drops
@@ -4086,7 +4375,7 @@ based Abel map with a constant map. For a graph compare the two based Abel maps
 after identification by the isomorphism. The maps of each pair land in the same
 factor of `A`. Every equality fails at some place. At a testing prime where (6.1)
 holds, at least one equality holds at the place of `L` induced by the specified
-embedding. This needs further decomposition. -/
+embedding. -/
 theorem exists_point_graph_equalities_of_no_diagonal [NumberField K] (hZP : Inputs.RelativeAbelianZP)
     (ci : ClassicalInputs) (hL : LogBound) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
@@ -4117,7 +4406,21 @@ theorem exists_point_graph_equalities_of_no_diagonal [NumberField K] (hZP : Inpu
                   (∀ a : L, j (algebraMap L (Kbar L L) a) = algebraMap ℚ_[p.val] (Qpbar p)
                     (χ (algebraMap L (SAV.Place.finite w).Completion a))) ∧
                   ∃ i x, (B i).HasValue w x ∧ (D i).HasValue w x := by
-  sorry
+  obtain ⟨X, _, _, _, _, T, Exc, C, hex, hlev⟩ :=
+    exists_generating_tower_of_nonconstant_marks ci hF hg f hcont hres hab φ hmarks fun _ hw hproper ↦
+      exists_not_isLocalMark_of_no_diagonal hF hnd hw hproper
+  obtain ⟨n, S, hS, hcut⟩ := PartI.cutoff_of_omission_levels hL hZP
+    (PartI.testedTuples T C) Exc hlev
+  obtain ⟨L, _, _, hgal, A, B, D, hne, htuple⟩ := hex S hS
+  refine ⟨(C n).U, (C n).pointed, (C n).normal, (C n).abelian, (C n).J, (C n).a,
+    (C n).fixed, (C n).y, (C n).specializes, L, inferInstance, inferInstance, hgal,
+    A, S, inferInstance, B, D, hne, ?_⟩
+  filter_upwards [htuple] with p hp
+  intro ho hlog j hj
+  obtain ⟨w, χ, hχ, hw⟩ := PartI.exists_completion_equiv_of_split_embedding L p j hj
+  obtain ⟨x, hx, h⟩ := hp ho w hw ⟨χ⟩
+  obtain ⟨V, hV, hxV⟩ := hcut n le_rfl (show x ∈ PartI.testedTuples T C n from ⟨p, ho, hlog, hx⟩)
+  exact ⟨w, χ, hχ, ⟨V, hV⟩, h ⟨V, hV⟩ hxV⟩
 
 /-- **Point and graph tests on a high cover**, draft Theorem 7.5 (`thm:cutoff`)
 and §8 (`lem:graph`, `lem:avoid`). For a fixed nondiagonal family first descend
