@@ -320,6 +320,7 @@ import SectionConjecture.LogBound.SpecializedProjection.Uniform
 import SectionConjecture.LogBound.Spreading
 import SectionConjecture.LogBound.Statement
 import SectionConjecture.LogBound.Trace.Estimate
+import SectionConjecture.NumberField.SplitCompletely
 import SectionConjecture.PartI.AffineOrbits
 import SectionConjecture.PartI.ApproxRank
 import SectionConjecture.PartI.Avoid
