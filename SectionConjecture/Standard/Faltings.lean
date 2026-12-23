@@ -1,3 +1,4 @@
+import SectionConjecture.Standard.GeometricCommutant
 import SectionConjecture.Inputs.LogBound.Tate
 
 /-!
@@ -34,19 +35,14 @@ theorem faltings_semisimplicity : LogBound.FixedField.FaltingsSemisimplicity := 
 /-- Faltings: over a number field, an endomorphism of the rational Tate module of an abelian
 variety that commutes with Galois is a linear combination of endomorphisms of the abelian
 variety (Milne, *Abelian Varieties*, v1.1, Theorem 19.3, for `A = B`). Used for (11.4)
-(`eq:matrix`). This needs further decomposition.
+(`eq:matrix`).
 
-A possible route: an endomorphism that commutes with Galois commutes with the Zariski closure
-of its image, hence with the Mumford–Tate group (`Claim.Theorem.assembled`, as in
-`faltings_semisimplicity`). So it is a linear combination of endomorphisms of the Hodge
-structure. These come from endomorphisms of the abelian variety over an algebraic closure, by
-Riemann's theorem (`hom_of_ratLie` in
-`OAI/NumberTheory/Transcendence/MixedTate/AV/HomDesc.lean`). Averaging over a finite Galois
-group gives endomorphisms over the number field. This route needs the comparison of the
-rational Tate module with étale cohomology as an isomorphism, not only as an embedding.
-
-The project uses only `ℓ = 2` and `K = ℂ_[p]`. -/
+Commutation extends to algebraic monodromy. Given an expansion in geometric
+endomorphisms, average over the finite action on the terms and descend the invariant
+sums to the number field. The geometric comparison remains in
+`exists_geometric_expansion_of_monodromy`. -/
 theorem faltings_commutant : LogBound.FixedField.FaltingsCommutant := by
-  sorry
+  intro F K _ _ _ _ _ A ℓ _ X hX
+  exact commutant_of_geometric_expansion A ℓ X hX
 
 end SectionConjecture.Standard
