@@ -14,6 +14,8 @@ import SectionConjecture.Phase2.CollarSplit
 import SectionConjecture.Phase2.CollarLevel
 import SectionConjecture.Phase2.NodeParts
 import SectionConjecture.Phase2.ExteriorPoint
+import SectionConjecture.Phase2.HorizontalValues
+import SectionConjecture.Phase2.RootOfSplit
 
 /-!
 # Phase 2: the p-adic section conjecture
@@ -376,13 +378,11 @@ theorem exists_auxiliary_cover_with_collar_root
     a, b, ha, hab, q, fun n ↦ hcover (hq n), hreg, hbd⟩
 
 /-- **Gluing along split collars**, *The p-adic section conjecture* (6 October
-2026), §3, `lem:local-normal-form`, `prop:patching` and §6. Take disjoint
-branch disks avoiding the valued point, with the local ramification
-profiles of the given cover. On a closed collar the split algebra
-identifies the pullback with trivial sheets. Restrict to its interior,
-glue in trivial covers of the inner regions and descend the resulting
-finite étale cover. Use the exterior comparison at the chosen point.
-This needs further decomposition. -/
+2026), §3, `prop:patching`, `lem:point-transfer` and §6. For a branched Galois
+cover the degree is a common multiple of the inertia orders. Use one factor
+of that degree on each collar. Recover a uniform root and apply the sheet
+map construction with denominator one. For an étale cover take the
+compositum and restrict the sheets. -/
 theorem exists_patch_of_split_collars
     (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -392,7 +392,28 @@ theorem exists_patch_of_split_collars
       (∀ i, (t i : Ω F) ∉ Kbar k F) ∧ (∀ i j, 0 < e i j) ∧
         ∀ D : IntermediateField K₀ (Ω F), FiniteDimensional K₀ D →
           (∀ i, SplitsOnCollar p W D (t i) (N i) (e i)) → HasExteriorPoint W E D := by
-  sorry
+  let : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have hn : ∃ u : K₀, algebraMap K₀ (Ω F) u ∉ W :=
+    ⟨(p : K₀)⁻¹, by rwa [map_inv₀, map_natCast]⟩
+  by_cases h : ∃ σ ∈ inertiaSet k F, ∃ x ∈ E, σ x ≠ x
+  · let m := Module.finrank K₀ E
+    have hm : 0 < m := Module.finrank_pos
+    obtain ⟨ι, _, t, N, ht, hpatch⟩ :=
+      exists_tame_patching_sheets p k F hF W hW hp hr m hm E (inertia_pow_finrank E) h
+    refine ⟨ι, inferInstance, t, N, fun _ ↦ 1, fun _ _ ↦ m, ht, fun _ _ ↦ hm, ?_⟩
+    intro D hD hsplit
+    obtain ⟨U, _, hDU, hunr, φ, hφ⟩ := hpatch D hD fun i ↦ by
+      refine ⟨0, ?_⟩
+      rw [mul_zero, zero_add, pow_one, one_mul]
+      exact (hsplit i).hasCollarRoot hF hp hr
+    exact HasExteriorPoint.of_sheet_map W hr hn E D U hDU hunr φ hφ
+  · push Not at h
+    refine ⟨Empty, inferInstance, Empty.elim, Empty.elim, Empty.elim, fun i ↦ i.elim,
+      fun i ↦ i.elim, fun i ↦ i.elim, ?_⟩
+    intro D hD _
+    exact HasExteriorPoint.of_sheet_map W hr hn E D (D ⊔ E) le_sup_left
+      (exists_same_value_of_inertia_trivial hF h D)
+      (fun i ↦ i.comp (IntermediateField.inclusion le_sup_right)) (fun _ _ _ ↦ rfl)
 
 /-- **Exterior patching with collar roots**, *The p-adic section conjecture*
 (6 October 2026), §3, `lem:local-normal-form`, `prop:patching`,
