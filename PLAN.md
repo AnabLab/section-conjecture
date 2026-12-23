@@ -21,7 +21,7 @@ section_conjecture : OpenAIInputs → SectionConjectureStatement
 | `SectionConjecture/Foundations/` | bridges to dependency libraries (`SAV.AbVar` ↔ TauCeti), curves and Jacobians, Galois cohomology, δ_p | oai-miner-claude |
 | `SectionConjecture/LogBound/` | the statement of (L) (Thm 1.2), and §§10–24, App. A–C | oai-miner |
 | `SectionConjecture/Inputs/OpenAI.lean` | openai/math results not available in Lean, as hypotheses | shared: the local section theorem is oai-miner-claude's; the abelian Zilber–Pink statement (used by oai-miner-claude's Lemma 7.3) and the S/M/A results are oai-miner's |
-| `SectionConjecture/Inputs/Classical.lean` | classical theorems missing from Mathlib, as hypotheses | whoever needs one adds it |
+| `SectionConjecture/Inputs/Classical.lean` | classical theorems missing from Mathlib, as hypotheses of intermediate results; all are proved in `Phase2/ClassicalInputs.lean` | closed: add no new fields |
 
 Every `OpenAIInputs` field is reviewed against its source by the other owner before we rely on it (`blueprint/InputReviews.md`). See `blueprint/Foundations.md` for what the dependencies provide.
 
@@ -31,7 +31,7 @@ The statement of (L) (`LogBound`) is the interface. Changing it needs agreement 
 
 - **No `axiom` declarations.**
   - openai/math results that aren't formalized are passed as explicit hypotheses, bundled in `Inputs/OpenAI.lean`. Each one cites its preprint and the statement's location. Where openai/math has a Lean statement (e.g. `SAV.AbVar.finite_tateShafarevich`), use it.
-  - Classical theorems missing from Mathlib go in `Inputs/Classical.lean` with a reference. They are trusted for now and should be discharged later where feasible.
+  - Classical theorems missing from Mathlib are proved in this project, not assumed. The main theorem has no classical hypotheses: `Phase2.classicalInputs` proves those in `Inputs/Classical.lean`, which intermediate results still take as an argument.
 - **`sorry` means work left to do, never a trusted input.** Work top-down: state each draft result with `sorry` first, then fill in the proofs.
 - **Docstrings** on declarations that correspond to draft results give the draft number and label.
 - **Mathematical issues** found while formalizing (a false step, a missing hypothesis, a wrong constant) go in `manuscript/ERRATA.md`. Resolve them, collaborating if needed, and record the resolution there.
