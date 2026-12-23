@@ -27,6 +27,8 @@ import SectionConjecture.PartI.RadicalDivisor
 import SectionConjecture.PartI.GenericAbel
 import SectionConjecture.PartI.AbelRigidity
 import SectionConjecture.PartI.IntrinsicDivisor
+import SectionConjecture.PartI.KummerCriterion
+import SectionConjecture.PartI.ForgetCentreReduction
 import SectionConjecture.NumberField.SplitCompletely
 
 /-!
@@ -2467,10 +2469,13 @@ point. On the curve over the algebraic closure of the constants, write
 `div(c) = n D`. The character associated to the class of `D` vanishes on the
 stabilizer of a division point of this Abel value.
 
-Apply Milne, *Jacobian Varieties*, Proposition 9.1 and Lemma 9.2 over the
-algebraic closure of the constants. The character is represented by adjoining
-an `n`th root of `c`. The pullback of multiplication by `n` along the Abel map
-trivializes this character. This needs further decomposition. -/
+Extend the constants of the geometric curve from `K̄` to `Ω`. The generic point
+gives the diagonal place `P`, and the geometric base point gives a constant
+place `Q`. The Albanese property transfers the division point to the Picard
+scheme. After dividing `c` by an `n`th power, Weil reciprocity gives a fixed
+`n`th root of `c(P)/c(Q)`. The roots of `c(Q)` lie in `K̄`, and `c(P)` is
+`c` in `Ω`. This supplies the character calculation for the abelian tests in
+Lemma 9.3 (cf. Milne, *Jacobian Varieties*, Proposition 9.1 and Lemma 9.2). -/
 theorem fixes_radical_of_abel_division [NumberField K]
     (E : IntermediateField F (Ω F)) [FiniteDimensional F E] [IsScalarTower K E (Ω F)]
     (hE : IsCurveFunctionField K E) (hg : 2 ≤ genus K E)
@@ -2485,7 +2490,29 @@ theorem fixes_radical_of_abel_division [NumberField K]
       ∀ z : Ω F, z ^ n = algebraMap B (Ω F) (c : B) →
       ∀ σ ∈ (E ⊔ IntermediateField.adjoin F (Kbar K F : Set (Ω F))).fixingSubgroup,
         (ofTC jd.J).map (σ.toAlgHom.restrictScalars K) b = b → σ z = z := by
-  sorry
+  -- The reciprocity argument works in every genus.
+  clear hg
+  intro B c D hc z hz σ hσ hσb
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  have : CharZero E := charZero_of_injective_algebraMap (algebraMap K E).injective
+  have : CharZero (Kbar K F) :=
+    charZero_of_injective_algebraMap (algebraMap K (Kbar K F)).injective
+  have : CharZero (Ω F) := charZero_of_injective_algebraMap (algebraMap K (Ω F)).injective
+  have hs : ∀ b : B, σ b = b := ConstantExtension.fixes_geometric_cover hσ
+  let s : Gal(Ω F / Kbar K F) :=
+    { σ.toRingEquiv with commutes' := fun a ↦ hs (algebraMap (Kbar K F) B a) }
+  obtain ⟨hB, hf, hm⟩ :=
+    ConstantExtension.geometricCoverGenericPoint_properties E hE X η hflat hmono
+  refine ConstantExtension.fixes_root_of_tensor_division X η
+    (ConstantExtension.geometricCoverGenericPoint E X η) hf hm hB B.val
+    (X.forgetCentre_geometricCoverGenericPoint E η) (X.liftCentre q) hn s hs ?_ ?_ z hz
+  · intro A ψ
+    rw [X.forgetCentre_specMap_kbar q]
+    exact jd.exists_fixed_abelDifference_division E η q A ψ n b hb σ hσ hσb
+  · intro R
+    let u := (AlgEquiv.refl : B ≃ₐ[Kbar K F] B)
+    obtain ⟨P, rfl⟩ := (Place.tauCetiEquiv u).surjective R
+    exact ⟨D.val P, (Place.ord_tauCetiEquiv u P (c : B)).trans (hc P)⟩
 
 /-- **Pullback of a divisible principal divisor by the division cover**, for the
 Abel maps in §6 (`sec:solv`) and Lemma 9.3 (`lem:fibre`). Let `M` be the geometric
@@ -2497,7 +2524,7 @@ If the divisor of `c` on the geometric curve is divisible by `n`, then `c` becom
 valuation condition says that at each place the value of `c` is the `n`th power of
 a value attained in `M`. Apply the Jacobian pullback to the torsion divisor class
 `div(c) / n`. See Milne, *Jacobian Varieties*, Proposition 9.1 and Lemma 9.2.
-The remaining comparison is `fixes_radical_of_abel_division`. -/
+The character calculation is `fixes_radical_of_abel_division`. -/
 theorem exists_abel_division_of_divisible_divisor [NumberField K] (hJ : JacobiansExist)
     (hF : IsCurveFunctionField K F) (E : IntermediateField F (Ω F)) [FiniteDimensional F E]
     (hE : IsCurveFunctionField K E) (hg : 2 ≤ genus K E) :
