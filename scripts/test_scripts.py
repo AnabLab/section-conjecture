@@ -384,6 +384,16 @@ class ExtraCache(unittest.TestCase):
                           ("R.Big.X.M1", "R.Big.Z.M1", "R.Small.A", "S", "R.BigX.M")],
                          ["R.Big.X", "R.Big", "R", "rest", "R"])
 
+    def test_added_groups(self):
+        old = ["R.A.X.One", "R.A.Y.One", "R.B"]
+        new = [f"R.A.X.New{i}" for i in range(200)] + [f"R.C.Z.M{i}" for i in range(200)] + ["R.D"]
+        groups = extra.added_groups(new, old, {"R", "R.A.Y"})
+        # R.A.X would take R.A.X.One away from the group R that has it.
+        self.assertEqual((groups["R.A.X.New1"], groups["R.C.Z.M1"], groups["R.D"]), ("R", "R.C", "R"))
+        after = set(groups.values()) | {"R", "R.A.Y"}
+        for m in old:
+            self.assertEqual(extra.group(m, after), extra.group(m, {"R", "R.A.Y"}))
+
 
 class Tasks(unittest.TestCase):
     def test_priority_first(self):

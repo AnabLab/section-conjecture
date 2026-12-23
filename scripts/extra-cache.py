@@ -21,6 +21,9 @@ group (a prefix of module names), so that nobody downloads what they don't use.
       In the extra cache OUT that `pack` made, replace the groups of one library,
       such as TauCeti, by what is compiled in this checkout. Stops if that
       would lose modules that OUT has now.
+  scripts/extra-cache.py add ARCHIVE BASE OUT
+      Add the modules of ARCHIVE that neither BASE nor the extra cache OUT has.
+      They go into new archives; the ones that OUT has stay as they are.
 """
 import concurrent.futures, json, os, re, subprocess, sys, tempfile
 
@@ -168,24 +171,9 @@ def listing(archive):
     return [f for f in out if not f.endswith("/")]
 
 
-def pack_tree(tree, files, out, library=""):
-    """Pack these files of the directory `tree` into group archives and an index in OUT.
-    With `library`, replace only the groups of that library in OUT."""
-    modules = {f: module_of(f) for f in files}
-    prefixes = make_groups(
-        sorted({m for f, m in modules.items() if m and f.endswith(".olean")}), library)
-    members = {}
-    for f in files:
-        members.setdefault(group(modules[f], prefixes - {"rest"}), []).append(f)
-    index, first, path = {"groups": {}, "modules": {}}, 0, os.path.join(out, "extra-index.json")
-    if library:
-        index = json.load(open(path))
-        first = 1 + max(int(a.split("-")[1]) for g in index["groups"].values() for a in g)
-        for g in [g for g in index["groups"] if (g + ".").startswith(library + ".")]:
-            for a in index["groups"].pop(g):
-                os.remove(os.path.join(out, a))
-            del index["modules"][g]
-
+def write_groups(tree, members, out, index, first):
+    """Pack the files `members[g]` of the directory `tree` for each group g into new
+    archives in OUT, numbered from `first`, and add them to the index."""
     def one(item):
         number, (g, names) = item
         stem = f"extra-{number:03d}-" + re.sub(r"[^A-Za-z0-9._-]", "_", g) + ".tar.zst.part"
@@ -199,14 +187,39 @@ def pack_tree(tree, files, out, library=""):
         tar.stdin.close()
         if tar.wait() or pipe.wait():
             raise RuntimeError(f"packing {g} failed")
-        index["groups"][g] = sorted(f for f in os.listdir(out) if f.startswith(stem))
-        index["modules"][g] = sum(f.endswith(".olean") for f in names)
+        index["groups"][g] = index["groups"].get(g, []) \
+            + sorted(f for f in os.listdir(out) if f.startswith(stem))
+        index["modules"][g] = index["modules"].get(g, 0) + sum(f.endswith(".olean") for f in names)
 
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         list(pool.map(one, enumerate(sorted(members.items()), first)))
-    json.dump(index, open(path, "w"), indent=1, sort_keys=True)
+    json.dump(index, open(os.path.join(out, "extra-index.json"), "w"), indent=1, sort_keys=True)
     size = sum(os.path.getsize(os.path.join(out, a)) for g in index["groups"].values() for a in g)
     print(f"{len(index['groups'])} groups, {sum(index['modules'].values())} modules, {size >> 20} MiB")
+
+
+def next_number(index):
+    return 1 + max(int(a.split("-")[1]) for g in index["groups"].values() for a in g)
+
+
+def pack_tree(tree, files, out, library=""):
+    """Pack these files of the directory `tree` into group archives and an index in OUT.
+    With `library`, replace only the groups of that library in OUT."""
+    modules = {f: module_of(f) for f in files}
+    prefixes = make_groups(
+        sorted({m for f, m in modules.items() if m and f.endswith(".olean")}), library)
+    members = {}
+    for f in files:
+        members.setdefault(group(modules[f], prefixes - {"rest"}), []).append(f)
+    index, first = {"groups": {}, "modules": {}}, 0
+    if library:
+        index = json.load(open(os.path.join(out, "extra-index.json")))
+        first = next_number(index)
+        for g in [g for g in index["groups"] if (g + ".").startswith(library + ".")]:
+            for a in index["groups"].pop(g):
+                os.remove(os.path.join(out, a))
+            del index["modules"][g]
+    write_groups(tree, members, out, index, first)
 
 
 def pack(archives, base, out):
@@ -244,6 +257,42 @@ def repack(library, base, out):
     pack_tree(ROOT, files, out, library)
 
 
+def added_groups(new, old, prefixes):
+    """The group of each module in `new`, next to groups `prefixes` that hold the modules
+    `old`. A module's group is its longest prefix, so a further prefix must not take
+    modules in `old` away from the group that has them."""
+    taken = {}
+    for m in old:
+        g, parts = group(m, prefixes), m.split(".")
+        start = 0 if g == "rest" else g.count(".") + 1
+        taken.update({".".join(parts[:n]): g for n in range(start + 1, len(parts) + 1)})
+    further = {p for p in make_groups(sorted(new)) - {"rest"} if p not in taken}
+    return {m: group(m, set(prefixes) | further) for m in new}
+
+
+def add(archive, base, out):
+    index = json.load(open(os.path.join(out, "extra-index.json")))
+    archives = [os.path.join(out, a) for g in index["groups"].values() for a in g if a.endswith("part00")]
+    if any(not a.endswith("part00") for g in index["groups"].values() for a in g):
+        sys.exit("an archive of the extra cache has several parts, which `add` can't list")
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        extra = {f for files in pool.map(listing, archives) for f in files}
+    known = {module_of(f) for f in extra | set(listing(base)) if f.endswith(".olean")}
+    files = [f for f in listing(archive) if module_of(f) and module_of(f) not in known]
+    new = {module_of(f) for f in files if f.endswith(".olean")}
+    groups = added_groups(new, {module_of(f) for f in extra if f.endswith(".olean")},
+                          set(index["groups"]) - {"rest"})
+    members = {}
+    for f in files:
+        if module_of(f) in new:
+            members.setdefault(groups[module_of(f)], []).append(f)
+    print(f"{len(new)} new modules in {len(members)} archives")
+    with tempfile.TemporaryDirectory(dir=os.path.dirname(os.path.abspath(out))) as tmp:
+        subprocess.run(["tar", "-I", "zstd", "-xf", archive, "-C", tmp, "--null", "-T", "-"],
+                       input="\0".join(f for g in members.values() for f in g).encode(), check=True)
+        write_groups(tmp, members, out, index, next_number(index))
+
+
 if __name__ == "__main__":
     command, args = (sys.argv[1:2] or [""])[0], sys.argv[2:]
     if command == "missing" and not args:
@@ -256,5 +305,7 @@ if __name__ == "__main__":
         pack(args[:-2], *args[-2:])
     elif command == "repack" and len(args) == 3:
         repack(*args)
+    elif command == "add" and len(args) == 3:
+        add(*args)
     else:
         sys.exit(__doc__)
