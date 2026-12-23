@@ -335,7 +335,8 @@ def collect_assumptions():
                 proved_by.setdefault(t.group(2).split(".")[-1], {
                     "name": full.removeprefix("SectionConjecture."), "file": os.path.relpath(path, ROOT),
                     "line": src[:t.start()].count("\n") + 1})
-    return {"hypotheses": [h.split(".")[-1] for h in hyps], "proved_by": proved_by}
+    hyps = [h.split(".")[-1] for h in hyps]
+    return {"hypotheses": [h for h in hyps if h not in ("Type", "Sort", "Prop")], "proved_by": proved_by}
 
 
 def collect_note():
