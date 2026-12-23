@@ -4,6 +4,7 @@ import SectionConjecture.AbelianVarieties.MordellWeil
 import SectionConjecture.AbelianVarieties.NeronTate
 import SectionConjecture.AbelianVarieties.PointTrdeg
 import SectionConjecture.AbelianVarieties.RationalPoints
+import SectionConjecture.AbelianVarieties.Reduction
 import SectionConjecture.AbelianVarieties.Subvariety.Image
 import SectionConjecture.AbelianVarieties.Transcendence
 import SectionConjecture.Curves.BelyiPlaces
@@ -147,7 +148,10 @@ import SectionConjecture.LogBound.Flags.Step
 import SectionConjecture.LogBound.Flags.System
 import SectionConjecture.LogBound.Flags.Uniformity
 import SectionConjecture.LogBound.Flags.Windows
+import SectionConjecture.LogBound.Height.Place
 import SectionConjecture.LogBound.Height.PoleDegree
+import SectionConjecture.LogBound.Height.RootsOfUnity
+import SectionConjecture.LogBound.Height.Specialize
 import SectionConjecture.LogBound.JetHeight.Cleared
 import SectionConjecture.LogBound.JetHeight.Coefficients
 import SectionConjecture.LogBound.JetHeight.Comparison

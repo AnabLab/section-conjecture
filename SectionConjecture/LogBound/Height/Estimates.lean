@@ -5,6 +5,7 @@ import SectionConjecture.LogBound.Height.PoleDegree
 import SectionConjecture.Ported.WeilCurves.FunctionField.Divisor
 import SectionConjecture.Standard.NeronTate
 import SectionConjecture.AbelianVarieties.ChartMap
+import SectionConjecture.LogBound.Height.Specialize
 import OAI.NumberTheory.Transcendence.Arith.AlgHeight.Basic
 import OAI.NumberTheory.Transcendence.Fields.Automorphism
 import Mathlib.Algebra.QuadraticDiscriminant
@@ -1668,19 +1669,14 @@ theorem finrank_constants_le (π : Projector G p) (j : ℕ) :
     fun z hz => hL (inf_le_left (b := algebraicClosure π.F ℂ_[p]) hz)
   exact ⟨hf, hd.trans hM⟩
 
-/-- **Open.** Proposition 11.1 (`prop:kummer2`), (11.2) `eq:qform6`,
-specialization at a lift of a low-height point. Let `k_L` be the algebraic
-closure of `F` in the arithmetic graph field `L`. Choose a smooth model of
-`L` over `k_L`. Every point of the target over `L` extends to this model
-(Weil's extension theorem for maps to abelian varieties), so evaluation at a
-point of the model over the algebraic numbers, compatible with the given
-embedding of `k_L`, is a homomorphism which fixes the constants. Take the
-point over parameter values that are roots of unity, inside the principal open
-where the fixed formulas for the endomorphisms are defined (`Plot.Formula`).
-The roots of the graph equations then have height `O(H)` by
-`Arith.height_root_le`, and fixed rational formulas preserve this bound, in
-one of the fixed charts of the formulas. This step needs further
-decomposition. -/
+/-- Proposition 11.1 (`prop:kummer2`), (11.2) `eq:qform6`, specialization
+at roots of unity. At each level take a place of `ℂ_[p]` over the specialization
+of the independent parameters at roots of unity, with values in the algebraic
+numbers (Chevalley's extension theorem). By the valuative criterion of properness
+it gives a reduction homomorphism on all points, which fixes the constants. The
+fixed endomorphisms are given by fixed formulas on fixed charts, so their values
+at the projected point have height `O(H)` after reduction
+(`exists_specialization`). -/
 theorem specialization (π : Projector G p) {t : ℕ}
     (v : Fin t → LogBound.Projection.ring π.A ℂ_[p]) :
     ∃ (N : ℕ) (C : Fin N → AV.Chart π.A) (s : ∀ l, Finset (C l).R),
@@ -1694,7 +1690,13 @@ theorem specialization (π : Projector G p) {t : ℕ}
               (∀ r, IsAlgebraic ℚ (g r)) ∧
               OAI.NumberTheory.Transcendence.Arith.affineHeight (fun r : s l => g r) ≤
                 2 ^ b j := by
-  sorry
+  obtain ⟨N, C, s, hs, b, hb, h⟩ := d.exists_specialization π v
+  refine ⟨N, C, s, hs, b, hb, ?_⟩
+  filter_upwards [h] with j ⟨σ, hc, hid, hh⟩
+  refine ⟨σ.comp (fixedSubgroup _).subtype, fun x => hc x, fun x hx => hid x hx,
+    fun i z hz => ?_⟩
+  obtain ⟨l, g, hg, ha, hl⟩ := hh i
+  exact ⟨l, g, hg.trans (congrArg σ hz.symm), ha, hl⟩
 
 set_option maxHeartbeats 400000 in
 /-- Proposition 11.1 (`prop:kummer2`), (11.2) `eq:qform6`, arithmetic
