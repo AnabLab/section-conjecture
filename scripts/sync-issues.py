@@ -129,10 +129,10 @@ def labels(goal, only=frozenset()):
     # makes later goals meaningless, so only maintainers take those.
     if goal["kind"] == "definition":
         out.append("reserved")
-    elif doc.startswith("**Standard result.**"):
-        out += ["standard-result", "reserved"]  # phase 1 may assume it, if a maintainer agrees
     else:
         out.append("available")
+        if doc.startswith("**Standard result.**"):
+            out.append("standard-result")  # a well-known theorem; to be proved like any other goal
         if not phase2:
             out.append("priority")  # phase 1 waits for it; agents take these first
     if "needs further decomposition" in doc:

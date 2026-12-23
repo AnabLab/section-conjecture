@@ -1,5 +1,8 @@
 import SectionConjecture.Inputs.OpenAI
 import SectionConjecture.PartI.PointSection
+import SectionConjecture.PartI.PointKummer
+import SectionConjecture.AbelianVarieties.Local.Recurrence
+import SectionConjecture.Curves.Hurwitz
 import SectionConjecture.Standard.PopStix
 import SectionConjecture.Standard.Koenigsmann
 import SectionConjecture.Phase2.Coarsening
@@ -24,26 +27,124 @@ Search it and the other dependencies for the ingredients before proving them.
 
 namespace SectionConjecture.Phase2
 
-/-- **Large, needs further decomposition.** Phase 2. Injectivity in the p-adic section
-conjecture: a Galois section is a point section for at most one rational place. openai/math,
-*The p-adic section conjecture* (6 October 2026), Section 7 (`sec:sections`), proof of the
-injectivity in Theorem `thm:section` (`build/sections/07-sections.tex`, lines 185–218).
+open scoped Classical in
+/-- Phase 2. **A function with divisor `P - Q` forces `P = Q` in positive genus**, over a
+perfect field of constants. Let `Q` be a rational place and `u ∈ F` with `div u = P - Q`. If
+the genus of `F/k` is not `0`, then `P = Q`. openai/math, *The p-adic section conjecture*
+(6 October 2026), Section 7 (`sec:sections`), last step of the injectivity in Theorem
+`thm:section` (`build/sections/07-sections.tex`, lines 185–218).
+
+If `P ≠ Q`, then `u` has a single simple pole, at `Q`: the preprint's degree-one morphism
+`X → ℙ¹`. Its powers `1, u, …, u^m` give `ℓ(m Q) ≥ m + 1`, which Riemann–Roch (through
+`Curves/Hurwitz.lean`) allows only in genus `0`. `Place.eq_of_ord_eq_single_sub_single` is the
+number-field case. -/
+theorem eq_of_ord_eq_single_sub_single {k F : Type} [Field k] [PerfectField k] [Field F]
+    [Algebra k F]
+    (hF : IsCurveFunctionField k F) (hg : genus k F ≠ 0) {P Q : Place k F}
+    (hQ : Q.IsRational) {u : F}
+    (hu : ∀ R : Place k F, R.ord u = (if R = P then 1 else 0) - (if R = Q then 1 else 0)) :
+    P = Q := by
+  by_contra hPQ
+  have huQ : Q.ord u = -1 := by rw [hu, ite_eq_right (Ne.symm hPQ), ite_eq_left rfl]; rfl
+  have hu' : ∀ R : Place k F, R ≠ Q → 0 ≤ R.ord u := fun R hR => by
+    rw [hu, ite_eq_right hR]; split_ifs <;> omega
+  have hu0 : u ≠ 0 := by
+    rintro rfl
+    rw [Q.ord_zero] at huQ
+    omega
+  have htK : Transcendental k u := fun h => by
+    obtain ⟨a, rfl⟩ := hF.algClosed u h
+    rw [Q.ord_algebraMap] at huQ
+    omega
+  have hpow : ∀ (R : Place k F) (n : ℕ), R.ord (u ^ n) = n * R.ord u := by
+    intro R n
+    induction n with
+    | zero =>
+      have h1 := R.ord_mul (one_ne_zero (α := F)) (one_ne_zero (α := F))
+      rw [mul_one] at h1
+      simp only [pow_zero, Nat.cast_zero, zero_mul]
+      omega
+    | succ n ih =>
+      rw [pow_succ, R.ord_mul (pow_ne_zero n hu0) hu0, ih]
+      push_cast
+      ring
+  -- `ℓ(m Q) ≥ m + 1`.
+  have hli : LinearIndependent k (fun n : ℕ => u ^ n) := by
+    have := (Polynomial.basisMonomials k).linearIndependent.map'
+      (Polynomial.aeval u).toLinearMap
+      (LinearMap.ker_eq_bot.mpr ((transcendental_iff_injective).mp htK))
+    convert this using 1
+    ext n
+    simp [Polynomial.coe_basisMonomials]
+  have hell : ∀ m : ℕ, m + 1 ≤ Divisor.ell (Finsupp.single Q (m : ℤ) : Divisor k F) := by
+    intro m
+    have hmemL : ∀ i : Fin (m + 1),
+        u ^ (i : ℕ) ∈ Divisor.space (Finsupp.single Q (m : ℤ) : Divisor k F) := by
+      intro i
+      refine .inr fun R => ?_
+      rw [hpow, Finsupp.single_apply]
+      by_cases hR : Q = R
+      · subst hR
+        rw [ite_eq_left rfl, huQ]
+        have := i.isLt
+        omega
+      · rw [ite_eq_right hR, neg_zero]
+        exact mul_nonneg (Int.natCast_nonneg _) (hu' R (Ne.symm hR))
+    let v : Fin (m + 1) → Divisor.space (Finsupp.single Q (m : ℤ) : Divisor k F) :=
+      fun i => ⟨_, hmemL i⟩
+    have hv : LinearIndependent k v := by
+      apply LinearIndependent.of_comp
+        (Divisor.space (Finsupp.single Q (m : ℤ) : Divisor k F)).subtype
+      exact hli.comp (fun i : Fin (m + 1) => (i : ℕ)) Fin.val_injective
+    have : FiniteDimensional k (Divisor.space (Finsupp.single Q (m : ℤ) : Divisor k F)) := by
+      have := hF.isFunctionField
+      rw [← Divisor.L_toWC]
+      infer_instance
+    simpa [Divisor.ell] using hv.fintype_card_le_finrank
+  -- Riemann–Roch for a large multiple of `Q` gives genus `0`.
+  have := hF.isFunctionField
+  have hgen := genus_eq hF
+  let m : ℕ := 2 * genus k F
+  have hdeg : (Divisor.toWC (Finsupp.single Q (m : ℤ) : Divisor k F)).deg = m := by
+    rw [Divisor.deg_toWC, Divisor.deg, Finsupp.sum_single_index (by simp)]
+    rw [show Q.degree = 1 from hQ]
+    simp
+  have hRR := WeilCurves.FunctionField.ell_eq_of_deg_gt
+    (A := (Divisor.toWC (Finsupp.single Q (m : ℤ) : Divisor k F))) (by rw [hdeg, ← hgen]; omega)
+  rw [Divisor.ell_toWC, hdeg, ← hgen] at hRR
+  have := hell m
+  omega
+
+/-- Phase 2. Injectivity in the p-adic section conjecture: a Galois section is a point
+section for at most one rational place. openai/math, *The p-adic section conjecture*
+(6 October 2026), Section 7 (`sec:sections`), proof of the injectivity in Theorem
+`thm:section` (`build/sections/07-sections.tex`, lines 185–218).
 
 If `s` is a point section for `a` and `b`, the Abel–Jacobi image of `b` with base point `a`
-lies in `⋂ n J(k)`: conjugate sections act alike on the fibres of `[n] : J → J`. This
-intersection is zero, because `J(k)` has an open subgroup isomorphic to `ℤ_p^{g [k : ℚ_p]}`
-(Mattuck). In positive genus `[b - a] = 0` forces `a = b`.
-
-The number-field case is `pointSection_injective`, with the same Kummer step
-(`exists_sub_nsmul_mem_principals_of_isPointSection`) and the finitely generated Mordell–Weil
-group in place of Mattuck's theorem. Both that step and
-`Place.eq_of_ord_eq_single_sub_single` are stated for number fields only. -/
+is divisible in `J(k)`: conjugate sections act alike on the fibres of `[n] : J → J`
+(`PointKummer.principal_of_sections_mod_commutator` with `D = ⊥`). Only zero is divisible in
+`J(k)` (`AV.Local.eq_zero_of_forall_nsmul`; the preprint uses the open subgroup
+`ℤ_p^{g [k : ℚ_p]}` given by the local logarithm).
+So `b - a` is principal, and in positive genus `a = b` (`eq_of_ord_eq_single_sub_single`). -/
 theorem eq_of_isPointSection_of_pAdic (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
     [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (F : Type) [Field F] [Algebra k F]
     (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (s : GaloisSection k F)
     {P Q : Place k F} (hP : P.IsRational) (hQ : Q.IsRational)
     (hsP : IsPointSection k F P s) (hsQ : IsPointSection k F Q s) : P = Q := by
-  sorry
+  classical
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have hD (σ : Gal(Ω F / F)) (hσ : (σ : Pi1 k F) ∈ (⊥ : Subgroup (Pi1 k F))) :
+      res k F σ = 1 := by
+    rw [Subgroup.mem_bot, QuotientGroup.eq_one_iff] at hσ
+    exact MonoidHom.mem_ker.mp (inertiaKernel_le_ker_res hσ)
+  obtain ⟨u, -, hu⟩ := PointKummer.principal_of_sections_mod_commutator hF hP hQ hsP hsQ ⊥ hD
+    (fun g => by
+      rw [mul_inv_cancel]
+      exact one_mem _)
+    (fun J x hx => AV.Local.eq_zero_of_forall_nsmul p J x hx)
+  refine eq_of_ord_eq_single_sub_single hF (by omega) hQ (u := u) fun R => ?_
+  rw [← hu, Finsupp.sub_apply, Finsupp.single_apply, Finsupp.single_apply]
+  simp only [eq_comm]
 
 open _root_.ValuationSubring
 
