@@ -38,8 +38,7 @@ echo ">> forbidden constructs"
 scripts/check-sources.sh || status=1
 
 echo ">> files that are never compiled"
-# LogBound.Spreading will be imported once its dependencies are in the cache.
-unreached="$(scripts/extra-cache.py unreached | grep -vx SectionConjecture.LogBound.Spreading || true)"
+unreached="$(scripts/extra-cache.py unreached)"
 if [ -n "$unreached" ]; then
   echo "::error::SectionConjecture.lean doesn't import these files, so nothing checks them; add the imports:"
   echo "$unreached"

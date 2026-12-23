@@ -82,6 +82,7 @@ import SectionConjecture.LogBound.Scales.Rounding
 import SectionConjecture.LogBound.Scales.Scaled
 import SectionConjecture.LogBound.Scales.Stages
 import SectionConjecture.LogBound.SheetField
+import SectionConjecture.LogBound.Spreading
 import SectionConjecture.LogBound.Statement
 import SectionConjecture.LogBound.Trace.Estimate
 import SectionConjecture.PartI.AffineOrbits
