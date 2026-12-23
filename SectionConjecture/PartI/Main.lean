@@ -1,3 +1,5 @@
+import Mathlib.RingTheory.Localization.BaseChange
+import SectionConjecture.AbelianVarieties.Tate
 import SectionConjecture.AbelianVarieties.Local.Recurrence
 import SectionConjecture.Curves.GenusComparison
 import SectionConjecture.Inputs.OpenAI
@@ -565,6 +567,184 @@ theorem GaloisSection.conj_mul_inv_mem_of_mem_pointedSubgroup {s t : GaloisSecti
   rw [← he, hh, mul_inv_cancel_right]
   exact hd.2
 
+section TateComparison
+
+open TauCeti
+open scoped TensorProduct nonZeroDivisors
+
+local instance (p : Nat.Primes) : Fact p.val.Prime := ⟨p.property⟩
+
+/-- The Abel comparison for the pointed cover in draft Lemma 9.3 (`lem:fibre`).
+The geometrically connected cover with group `D s(G_K)` has a Jacobian whose rational Tate
+representations admit coordinates. The Abel map gives the equivariant additive maps out of
+`D` with common kernel its closed derived subgroup. This needs further decomposition. -/
+theorem exists_pointedCover_tateCoordinates [NumberField K] (hJ : JacobiansExist)
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) (s : GaloisSection K F)
+    (U : OpenNormalSubgroup (Pi1 K F)) :
+    let D := (pi1Res K F).ker ⊓ U.toSubgroup
+    ∃ (J : SAV.AbVar K) (dim : Nat.Primes → ℕ)
+      (ρ : ∀ p : Nat.Primes, GK K F →*
+        (PartI.AdicSpace p (dim p) →L[ℚ_[p.val]] PartI.AdicSpace p (dim p)))
+      (e : ∀ p : Nat.Primes, PartI.AdicSpace p (dim p) ≃ₗ[ℚ_[p.val]]
+        LogBound.FixedField.V J (Kbar K F) p.val)
+      (τ : ∀ p : Nat.Primes, D → PartI.AdicSpace p (dim p)),
+      (∀ p, Continuous (ρ p)) ∧
+      (∀ p g x, e p (ρ p g x) =
+        LogBound.FixedField.linear J (Kbar K F) p.val (J.map g.toAlgHom) (e p x)) ∧
+      (∀ p x y, τ p (x * y) = τ p x + τ p y) ∧ (∀ p, Continuous (τ p)) ∧
+      (∀ p g x, τ p (MulAut.conjNormal (s.toHom g) x) = ρ p g (τ p x)) ∧
+      (∀ x : D, (x : Pi1 K F) ∈ (⁅D, D⁆ : Subgroup (Pi1 K F)).topologicalClosure ↔
+        ∀ p, τ p x = 0) := by
+  sorry
+
+/-- Geometric points fixed by a subgroup of the arithmetic Galois group. Used for the local
+Tate comparison in draft Lemma 9.3 (`lem:fibre`). -/
+def tateFixedPoints (J : SAV.AbVar K) (H : Subgroup (GK K F)) :
+    AddSubgroup (J.Point (Kbar K F)) where
+  carrier := {x | ∀ g ∈ H, J.map g.toAlgHom x = x}
+  zero_mem' := fun g _ ↦ map_zero (J.map g.toAlgHom)
+  add_mem' := fun hx hy g hg ↦ by rw [map_add, hx g hg, hy g hg]
+  neg_mem' := fun hx g hg ↦ by rw [map_neg, hx g hg]
+
+/-- The local point comparison for draft Lemma 9.3 (`lem:fibre`). For the decomposition group
+of an odd place and an open arithmetic subgroup, the fixed points embed into the points of the
+base-changed abelian variety over a finite extension of the corresponding local field.
+The fixed field embeds there via the chosen prolongation. This needs further decomposition. -/
+theorem exists_localPointEmbedding [NumberField K] (J : SAV.AbVar K)
+    (G' : OpenSubgroup (GK K F)) (V : ValuationSubring (Kbar K F))
+    (hV : Odd (ringChar (IsLocalRing.ResidueField V))) :
+    ∃ (q : Nat.Primes) (L : Type) (_ : Field L) (_ : Algebra ℚ_[q.val] L)
+      (_ : FiniteDimensional ℚ_[q.val] L) (B : SAV.AbVar L)
+      (f : tateFixedPoints J (G'.toSubgroup ⊓ decompositionSubgroup K V) →+ B.Point L),
+      ringChar (IsLocalRing.ResidueField V) = q.val ∧ Function.Injective f := by
+  sorry
+
+/-- Restrict the Bogomolov homothety of draft Lemma 8.1 (`lem:avoid`) to the open subgroup
+needed in Lemma 9.3 (`lem:fibre`). Finite index supplies a positive power still acting by
+a scalar different from one, since the original scalar is an integer greater than one. -/
+private theorem exists_tateScalar_onOpen [NumberField K] (ci : ClassicalInputs) (J : SAV.AbVar K)
+    (G' : OpenSubgroup (GK K F)) (p : Nat.Primes) (d : ℕ)
+    (ρ : GK K F →* (PartI.AdicSpace p d →L[ℚ_[p.val]] PartI.AdicSpace p d))
+    (e : PartI.AdicSpace p d ≃ₗ[ℚ_[p.val]] LogBound.FixedField.V J (Kbar K F) p.val)
+    (he : ∀ g x, e (ρ g x) =
+      LogBound.FixedField.linear J (Kbar K F) p.val (J.map g.toAlgHom) (e x)) :
+    ∃ (g : G') (c : ℚ_[p.val]), c ≠ 1 ∧ ∀ x, ρ g x = c • x := by
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  obtain ⟨b, hb⟩ := ci.logarithm.scalar K (Kbar K F) J p.val
+  obtain ⟨g, hg⟩ := hb b le_rfl
+  let n : ℕ := 1 + p.val ^ b
+  have hn : 1 < n := Nat.lt_add_of_pos_right (pow_pos p.property.pos _)
+  have hlin : LogBound.FixedField.linear J (Kbar K F) p.val (J.map g.toAlgHom) =
+      n • (1 : Module.End ℚ_[p.val] (LogBound.FixedField.V J (Kbar K F) p.val)) := by
+    unfold LogBound.FixedField.linear
+    rw [hg, map_nsmul, map_one]
+  have hscalar (x : PartI.AdicSpace p d) : ρ g x = (n : ℚ_[p.val]) • x := by
+    apply e.injective
+    rw [he, hlin, e.map_smul, Nat.cast_smul_eq_nsmul]
+    simp
+  have hpow (m : ℕ) (x : PartI.AdicSpace p d) :
+      ρ (g ^ m) x = (n : ℚ_[p.val]) ^ m • x := by
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      rw [pow_succ', map_mul]
+      change ρ g (ρ (g ^ m) x) = _
+      rw [ih, hscalar, pow_succ', mul_smul]
+  have : Finite (GK K F ⧸ G'.toSubgroup) :=
+    Subgroup.quotient_finite_of_isOpen _ G'.isOpen
+  have hfin : G'.toSubgroup.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  obtain ⟨m, hm, _, hmem⟩ :=
+    G'.toSubgroup.exists_pow_mem_of_index_ne_zero hfin.index_ne_zero g
+  refine ⟨⟨g ^ m, hmem⟩, (n : ℚ_[p.val]) ^ m, ?_, hpow m⟩
+  exact_mod_cast (one_lt_pow₀ hn hm.ne').ne'
+
+/-- The levels of a compatible tower of `p`-power torsion points are divisible by every
+positive integer. This is the local finite-quotient step of draft Lemma 8.1 (`lem:avoid`)
+in the Tate comparison for Lemma 9.3 (`lem:fibre`). -/
+private theorem tate_tower_divisible {M : Type*} [AddCommGroup M] {p : ℕ} (hp : p.Prime)
+    (x : ℕ → M) (hstep : ∀ k, p • x (k + 1) = x k)
+    (htorsion : ∀ k, p ^ k • x k = 0) (n : ℕ) (hn : 0 < n) (k : ℕ) :
+    ∃ y : M, n • y = x k := by
+  induction n using Nat.strong_induction_on generalizing k with
+  | h n ih =>
+    by_cases h : p ∣ n
+    · obtain ⟨m, rfl⟩ := h
+      have hm : 0 < m := Nat.pos_of_ne_zero fun hm ↦ by simp [hm] at hn
+      obtain ⟨y, hy⟩ := ih m (by simpa using Nat.mul_lt_mul_of_pos_right hp.one_lt hm) hm (k + 1)
+      exact ⟨y, by rw [mul_smul, hy, hstep]⟩
+    · have hcop : n.Coprime (p ^ k) := hp.coprime_pow_of_not_dvd h
+      have he := Nat.gcd_eq_gcd_ab n (p ^ k)
+      rw [hcop.gcd_eq_one, Nat.cast_one] at he
+      refine ⟨Nat.gcdA n (p ^ k) • x k, ?_⟩
+      have hzero : ((p ^ k : ℕ) : ℤ) • x k = 0 := by
+        simpa only [natCast_zsmul] using htorsion k
+      have hh := congrArg (fun a : ℤ ↦ a • x k) he
+      rw [one_zsmul, add_zsmul, mul_zsmul, mul_comm ((p ^ k : ℕ) : ℤ), mul_zsmul,
+        hzero, smul_zero, add_zero, natCast_zsmul] at hh
+      exact hh.symm
+
+/-- The local invariant vanishing for the integral Tate module, in draft Lemma 9.3
+(`lem:fibre`). The tower descends into the local point group, where the finite quotients
+detect each of its infinitely divisible levels. -/
+private theorem tate_fixed_zero [NumberField K] (J : SAV.AbVar K)
+    (G' : OpenSubgroup (GK K F)) (V : ValuationSubring (Kbar K F))
+    (hV : Odd (ringChar (IsLocalRing.ResidueField V))) (p : Nat.Primes)
+    (t : TateModule p.val (J.Point (Kbar K F)))
+    (ht : ∀ g : G', (g : GK K F) ∈ decompositionSubgroup K V →
+      TateModule.mapLinearMap (J.map g.val.toAlgHom) t = t) : t = 0 := by
+  obtain ⟨q, L, _, _, _, B, f, _, hf⟩ := exists_localPointEmbedding J G' V hV
+  let u (k : ℕ) : tateFixedPoints J (G'.toSubgroup ⊓ decompositionSubgroup K V) :=
+    ⟨(TateModule.proj k t).val, fun g hg ↦ by
+      exact congrArg (fun a : TateModule p.val (J.Point (Kbar K F)) ↦
+        (TateModule.proj k a).val) (ht ⟨g, hg.1⟩ hg.2)⟩
+  have hstep (k : ℕ) : p.val • f (u (k + 1)) = f (u k) := by
+    rw [← map_nsmul]
+    congr 1
+    apply Subtype.ext
+    change p.val • (TateModule.proj (k + 1) t).val = (TateModule.proj k t).val
+    simpa only [pow_one] using (TateModule.coe_proj_eq_pow_nsmul t k 1).symm
+  have htorsion (k : ℕ) : p.val ^ k • f (u k) = 0 := by
+    rw [← map_nsmul, ← map_zero f]
+    congr 1
+    apply Subtype.ext
+    exact AddSubgroup.torsionBy.nsmul_iff.mp (TateModule.proj k t).property
+  apply TateModule.ext
+  intro k
+  have hk : f (u k) = 0 :=
+    AV.Local.eq_zero_of_forall_nsmul q.val B _ fun n hn ↦
+      tate_tower_divisible p.property (f ∘ u) hstep htorsion n hn k
+  have hu : u k = 0 := hf (hk.trans (map_zero f).symm)
+  rw [map_zero]
+  exact Subtype.ext (show (u k : J.Point (Kbar K F)) = 0 from congrArg Subtype.val hu)
+
+/-- Clearing a denominator reduces the local fixed-vector calculation in draft Lemma 9.3
+(`lem:fibre`) to the integral Tate module. -/
+private theorem rationalTate_fixed_zero [NumberField K] (J : SAV.AbVar K)
+    (G' : OpenSubgroup (GK K F)) (V : ValuationSubring (Kbar K F))
+    (hV : Odd (ringChar (IsLocalRing.ResidueField V))) (p : Nat.Primes)
+    (v : LogBound.FixedField.V J (Kbar K F) p.val)
+    (hv : ∀ g : G', (g : GK K F) ∈ decompositionSubgroup K V →
+      LogBound.FixedField.linear J (Kbar K F) p.val (J.map g.val.toAlgHom) v = v) :
+    v = 0 := by
+  let M := TateModule p.val (J.Point (Kbar K F))
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  have : Module.Free ℤ_[p.val] M := by
+    obtain ⟨r, hr⟩ := AV.tate_card J (Kbar K F) p.val
+    exact TateModule.free_of_natCard hr
+  let ι := TensorProduct.mk ℤ_[p.val] ℚ_[p.val] M 1
+  let S := (ℤ_[p.val])⁰
+  have hι : Function.Injective ι :=
+    (IsLocalizedModule.injective_iff_isRegular S ι).mpr fun c ↦
+      IsSMulRegular.of_ne_zero (nonZeroDivisors.ne_zero c.property)
+  obtain ⟨⟨t, c⟩, ht⟩ := IsLocalizedModule.surj S ι v
+  have htzero : t = 0 := tate_fixed_zero J G' V hV p t fun g hg ↦ by
+    apply hι
+    change LogBound.FixedField.linear J (Kbar K F) p.val (J.map g.val.toAlgHom) (ι t) = ι t
+    rw [← ht]
+    simp only [Submonoid.smul_def, LinearMap.map_smul_of_tower, hv g hg]
+  rw [htzero, map_zero] at ht
+  exact IsLocalizedModule.smul_injective ι c (ht.trans (smul_zero c).symm)
+
 /-- **Tate comparison for the pointed cover** in draft Lemma 9.3 (`lem:fibre`), for the
 restriction argument of Lemma 8.1 (`lem:avoid`). The cover with group `D s(G_K)` is
 geometrically connected since this group maps onto `G_K`. The Abel map identifies `D / D'`
@@ -582,7 +762,24 @@ theorem exists_pointedCover_tateComparison [NumberField K] (ci : ClassicalInputs
       ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
         ∀ p (v : PartI.AdicSpace p (T.dim p)),
           (∀ g : G', (g : GK K F) ∈ decompositionSubgroup K V → T.ρ p g v = v) → v = 0 := by
-  sorry
+  intro D σ
+  obtain ⟨J, dim, ρ, e, τ, hcont, hρ, hmul, hτ, he, hker⟩ :=
+    exists_pointedCover_tateCoordinates ci.jacobians hF hg s U
+  let T : PartI.AdicSystem G' :=
+    { dim := dim
+      ρ := fun p ↦ (ρ p).comp G'.toSubgroup.subtype
+      cont := fun p ↦ (hcont p).comp continuous_subtype_val
+      scalar := fun p ↦ exists_tateScalar_onOpen ci J G' p (dim p) (ρ p) (e p) (hρ p) }
+  refine ⟨T, ⟨⟨τ, hmul, hτ, fun p g x ↦ he p g x, hker⟩⟩, ?_⟩
+  intro V hV p v hv
+  apply (e p).injective
+  rw [map_zero]
+  apply rationalTate_fixed_zero J G' V hV p
+  intro g hg
+  have hvg : ρ p g v = v := hv g hg
+  rw [← hρ p, hvg]
+
+end TateComparison
 
 /-- **Restriction of the sheet classes** in draft Lemma 8.1 (`lem:avoid`), applied to the
 pointed cover in Lemma 9.3 (`lem:fibre`). A conjugator at a passing place determines any
