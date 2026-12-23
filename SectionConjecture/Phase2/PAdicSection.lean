@@ -6,6 +6,7 @@ import SectionConjecture.Phase2.Coarsening
 import SectionConjecture.Phase2.HorizontalSection
 import SectionConjecture.Phase2.LocalSection
 import SectionConjecture.Phase2.CoverTransfer
+import SectionConjecture.Phase2.CollarTransfer
 
 /-!
 # Phase 2: the p-adic section conjecture
@@ -70,13 +71,57 @@ theorem exists_unramified_transfer_of_tame_cover
     HasCoverTransfer W E 1 := by
   sorry
 
+/-- **Collar roots of arbitrary order**, *The p-adic section conjecture*
+(6 October 2026), §5, Proposition `prop:arbitrary-roots`, pulled back as in
+§6, `sec:realization`. Use the nonconstant function `t` as the map to the
+line. Choose the integer in that proposition larger than `N` and the
+valuation of the parameter large enough to leave a closed annulus with
+integral endpoints strictly inside the open annulus. Take a normalized
+connected component of the pullback. On the finite preimage of the closed
+annulus, approximate the analytic root by algebraic functions regular
+over the punctured line. Indeed the coordinate ring over the punctured
+line is finite over the Laurent polynomials, whose scalar extensions to
+the annulus are dense. The required horizontal indices divide `ℓ` by
+`lem:horizontal-closure`. This needs further decomposition. -/
+theorem exists_auxiliary_cover_with_collar_root
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (t : K₀) (ht : (t : Ω F) ∉ Kbar k F)
+    (m : ℕ) (hm : 0 < m) (N : ℕ) :
+    ∃ B : IntermediateField K₀ (Ω F), FiniteDimensional K₀ B ∧
+      (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∀ x ∈ B, ∃ a : K₀, V.valuation x ^ ℓ = V.valuation (a : Ω F)) ∧
+      HasCollarRoot p W B t m N := by
+  sorry
+
+/-- **Exterior patching with collar roots**, *The p-adic section conjecture*
+(6 October 2026), §3, `lem:local-normal-form`, `prop:patching`,
+`lem:point-transfer` and §6, `sec:realization`. Choose one local
+parameter per branch point, the lcm of the indices there and a depth
+inside disjoint disks avoiding the specified point. The uniform limits
+in `HasCollarRoot` give analytic roots on the inverse images of the
+collars. Restrict to the open annuli in those disks to patch the
+exterior pullback to trivial covers. Descend the resulting finite
+étale cover and evaluate the exterior map above the chosen valued
+point. This needs further decomposition. -/
+theorem exists_exterior_patching_data
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (E : IntermediateField K₀ (Ω F))
+    [FiniteDimensional K₀ E] [IsGalois K₀ E] :
+    ∃ (ι : Type) (_ : Finite ι) (t : ι → K₀) (m N : ι → ℕ),
+      (∀ i, (t i : Ω F) ∉ Kbar k F) ∧ (∀ i, 0 < m i) ∧
+        ∀ D : IntermediateField K₀ (Ω F), FiniteDimensional K₀ D →
+          (∀ i, HasCollarRoot p W D (t i) (m i) (N i)) → HasPatchedEvaluation W E D := by
+  sorry
+
 /-- **Second stage** of Theorem `thm:completion`, *The p-adic section conjecture*
 (6 October 2026), §§5–6, Proposition `prop:arbitrary-roots` and `sec:realization`.
 For each branch point take an auxiliary cover giving all required collar roots,
 with horizontal indices dividing `ℓ`. Pull back and take their compositum. The
 upper cover from patching is étale, so the composite still has this inertia
-bound. Transfer the exterior point into the completion of that composite cover.
-This needs further decomposition. -/
+bound. Transfer the exterior point into the completion of that composite cover. -/
 theorem exists_tame_transfer_of_branched_cover
     (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -85,7 +130,17 @@ theorem exists_tame_transfer_of_branched_cover
     [FiniteDimensional K₀ E] [IsGalois K₀ E]
     (hbranch : ∃ σ ∈ inertiaSet k F, ∃ x ∈ E, (σ ^ ℓ) x ≠ x) :
     HasCoverTransfer W E ℓ := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨ι, _, t, m, N, ht, hm, hpatch⟩ :=
+    exists_exterior_patching_data p k F hF W hW hp hr E
+  choose B hfin hram hroot using fun i ↦
+    exists_auxiliary_cover_with_collar_root p k F hF W hW hp hr ℓ hℓ ho hne (t i) (ht i)
+      (m i) (hm i) (N i)
+  have hB (i : ι) : ∀ σ ∈ inertiaSet k F, ∀ x ∈ B i, (σ ^ ℓ) x = x := by
+    have := hfin i
+    exact inertia_pow_fixes_of_index hF (hram i)
+  obtain ⟨hD, hpow⟩ := finite_compositum_fixed_by_inertia_powers B ℓ hfin hB
+  exact (hpatch _ hD fun i ↦ (hroot i).mono (le_iSup B i)).transfer hF hpow
 
 end CoverTransfer
 
