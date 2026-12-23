@@ -8,6 +8,7 @@ import SectionConjecture.AbelianVarieties.Transcendence
 import SectionConjecture.Curves.BelyiPlaces
 import SectionConjecture.Curves.Pi1
 import SectionConjecture.Curves.Places
+import SectionConjecture.Curves.PointDifference
 import SectionConjecture.Foundations.AbVarBridge
 import SectionConjecture.Foundations.Jacobian
 import SectionConjecture.Inputs.Classical
