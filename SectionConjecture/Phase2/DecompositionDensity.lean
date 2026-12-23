@@ -140,4 +140,67 @@ theorem exists_trace_approximation {K L M : Type} [Field K] [Field L] [NormedFie
   simpa only [map_div₀, map_natCast, trace_eq_sum_automorphisms, map_sum, map_mul,
     mul_div_cancel_left₀ _ hd] using hsum.div_const (S.card : M)
 
+open scoped Pointwise
+
+open _root_.ValuationSubring in
+/-- For point transfer in *The p-adic section conjecture*, §3 (`lem:point-transfer`),
+an automorphism preserving the restricted valuation ring lifts to the decomposition
+group of the chosen prolongation. -/
+private theorem exists_decomposition_lift_of_intermediateField {K M : Type}
+    [Field K] [CharZero K] [Field M] [Algebra K M] [IsAlgClosure K M]
+    (W : ValuationSubring M) (L : IntermediateField K M) (τ : Gal(L / K))
+    (hτ : ∀ z : L, algebraMap L M (τ z) ∈ W ↔ algebraMap L M z ∈ W) :
+    ∃ σ : Gal(M / K), σ • W = W ∧ ∀ z : L, σ (algebraMap L M z) = algebraMap L M (τ z) := by
+  let σ := τ.liftNormal M
+  have hσ (z : L) : σ (algebraMap L M z) = algebraMap L M (τ z) :=
+    τ.liftNormal_commutes M z
+  have he : (σ⁻¹ • W).comap (algebraMap L M) = W.comap (algebraMap L M) := by
+    ext z
+    rw [mem_comap, mem_inv_pointwise_smul_iff, AlgEquiv.smul_def, hσ, mem_comap]
+    exact hτ z
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap K L).injective
+  have : IsAlgClosure L M :=
+    ⟨IsAlgClosure.isAlgClosed K, Algebra.IsAlgebraic.tower_top (K := K) L⟩
+  obtain ⟨δ, hδ⟩ := exists_smul_eq_of_eq_comap W (σ⁻¹ • W) he.symm
+  refine ⟨σ * δ.restrictScalars K, ?_, ?_⟩
+  · rw [mul_smul]
+    change σ • (δ • W) = W
+    rw [hδ, smul_inv_smul]
+  · intro z
+    change σ (δ (algebraMap L M z)) = algebraMap L M (τ z)
+    rw [δ.commutes, hσ]
+
+/-- For point transfer in *The p-adic section conjecture*, §3 (`lem:point-transfer`)
+and §4 (`prop:first-stage`), every element fixed by the decomposition group of a
+rank-one valuation nontrivial on the base lies in the closure of the base field. -/
+theorem mem_closure_of_decomposition_fixed {K M : Type} [Field K] [CharZero K] [Field M]
+    [Algebra K M] [IsAlgClosure K M] (W : ValuationSubring M) (hr : IsCoatom W)
+    (hn : ∃ u : K, algebraMap K M u ∉ W) (x : M)
+    (hx : ∀ σ : Gal(M / K), σ • W = W → σ x = x) :
+    letI := Valued.mk' W.valuation
+    x ∈ closure (Set.range (algebraMap K M)) := by
+  let := Valued.mk' W.valuation
+  obtain ⟨hrank⟩ := rankOne_of_isCoatom W hr
+  let := Valued.toNormedField M W.ValueGroup
+  have : CharZero M := charZero_of_injective_algebraMap (algebraMap K M).injective
+  have hball (z : M) : ‖z‖ ≤ 1 ↔ z ∈ W :=
+    Valued.toNormedField.norm_le_one_iff.trans (W.valuation_le_one_iff z)
+  let L := FiniteGaloisIntermediateField.adjoin K {x}
+  let xL : L := ⟨x, FiniteGaloisIntermediateField.subset_adjoin K {x} rfl⟩
+  have hnL : ∃ u : L, 1 < ‖algebraMap L M u‖ := by
+    obtain ⟨u, hu⟩ := hn
+    refine ⟨algebraMap K L u, ?_⟩
+    rwa [← IsScalarTower.algebraMap_apply K L M, ← not_le, hball]
+  have hfix (τ : Gal(L / K))
+      (hτ : ∀ z : L, ‖algebraMap L M (τ z)‖ ≤ 1 ↔ ‖algebraMap L M z‖ ≤ 1) :
+      τ xL = xL := by
+    obtain ⟨σ, hσ, hlift⟩ := exists_decomposition_lift_of_intermediateField W
+      L.toIntermediateField τ (by simpa only [hball] using hτ)
+    apply (algebraMap L M).injective
+    rw [← hlift]
+    exact hx σ hσ
+  obtain ⟨y, hy⟩ := exists_trace_approximation (K := K) (algebraMap L M) hnL xL hfix
+  exact mem_closure_of_tendsto hy (Filter.Eventually.of_forall fun n ↦
+    ⟨y n, IsScalarTower.algebraMap_apply K L M (y n)⟩)
+
 end SectionConjecture.Phase2
