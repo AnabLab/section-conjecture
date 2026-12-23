@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.JointPlan.Locations
+import SectionConjecture.LogBound.JointPlan.Work
 import SectionConjecture.LogBound.Construction.Arithmetic
 
 /-!
@@ -18,12 +18,6 @@ open Filter Topology MeasureTheory ProbabilityTheory
 open scoped ENNReal Classical
 open Sampling Construction
 attribute [local instance] Model.space Model.prob Model.aux Model.markov
-
-/-- Draw the alternative uniformly, keeping the data in the
-same space at every choice. -/
-def average {I Ω : Type} [Fintype I] [MeasurableSpace Ω]
-    (μ : I → Measure Ω) : Measure Ω :=
-  ∑ i, (Fintype.card I : ℝ≥0∞)⁻¹ • μ i
 
 /-- The law of one cloud before and after the complex working
 condition. At fixed alternative the receiver embeddings may already
@@ -93,7 +87,18 @@ theorem marginal (c : Observation w)
       (Fintype.card w.I : ℝ) ≤ boxCost h w.q * Nat.card {i // box w.q (w.loc z i)}) :
     (B.product b).map c.see ≤ ∑ i, (ENNReal.ofReal (boxCost h w.q) *
       (Fintype.card w.I : ℝ≥0∞)⁻¹) • ProbabilityTheory.cond (c.source i) (c.sheets i).event := by
-  sorry
+  have hm : (average w.before w.work)⁻¹ ≤ ENNReal.ofReal (boxCost h w.q) :=
+    work_mass w.before w.marginal w.measurable w.test w.inside
+      (by unfold boxCost; positivity) count
+  rw [← w.after.map_eq, Measure.map_map c.measurable w.after.measurable]
+  refine Measure.le_iff.mpr fun s hs => ?_
+  rw [Measure.map_apply (c.measurable.comp w.after.measurable) hs,
+    ProbabilityTheory.cond_apply w.measurable]
+  refine (mul_le_mul' hm (measure_mono Set.inter_subset_right)).trans ?_
+  rw [average, Measure.finsetSum_apply, Finset.mul_sum, Measure.finsetSum_apply]
+  refine Finset.sum_le_sum fun i _ => ?_
+  rw [Measure.smul_apply, Measure.smul_apply, smul_eq_mul, smul_eq_mul, mul_assoc,
+    (c.marginal i).measure_preimage hs.nullMeasurableSet]
 
 /-- Each conditional law is charged for one recorded event and
 one complex working condition. -/

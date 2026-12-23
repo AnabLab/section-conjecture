@@ -1,4 +1,4 @@
-import SectionConjecture.LogBound.JointPlan.Marginal
+import SectionConjecture.LogBound.JointPlan.Projections
 import SectionConjecture.LogBound.Planning.Protocol
 
 /-!
@@ -21,33 +21,33 @@ open Flags Planning
 attribute [local instance] Draw.finite Draw.inhabited Draw.space Draw.prob Draw.base Draw.complex
 attribute [local instance] Observation.space Observation.prob Observation.component
 
-variable {B : Model} {b h j n : ℕ} {w : Draw B b h}
+variable {B : Model} {b h j n : ℕ} {w : Source B b h}
   {band : Scales.Band} {k u C : ℝ}
 
 /-- The numerical test and its projection on the unselected law.
 A preliminary finite bound gives integrability even for the
 part of the cloud before the asymptotic estimates apply. -/
-structure Entry (w : Draw B b h) where
-  c : Observation w
-  f : c.X → ℝ
-  integrable : Integrable f c.law
-  positive : ∀ᵐ x ∂c.law, 0 ≤ f x
+structure Entry (w : Source B b h) where
+  c : Channel w
+  f : c.observe.X → ℝ
+  integrable : Integrable f c.observe.law
+  positive : ∀ᵐ x ∂c.observe.law, 0 ≤ f x
   factor : ℝ
   scale : 0 ≤ factor
 
 /-- Actual value tested in the joint sample. -/
-def Entry.cost (e : Entry w) (x : B.Point b) := e.factor * e.f (e.c.see x)
+def Entry.cost (e : Entry w) (x : B.Point b) := e.factor * e.f (e.c.observe.see x)
 
 /-- Attach the price of conditioning without changing a single
 sample point or the value tested at that point. -/
 def Entry.price (e : Entry w) : Price B b where
-  X := e.c.X
-  μ := e.c.law
-  obs := e.c.see
-  measurable := e.c.measurable
+  X := e.c.observe.X
+  μ := e.c.observe.law
+  obs := e.c.observe.see
+  measurable := e.c.observe.measurable
   loss := boxCost h w.q * e.c.L
   nonneg := mul_nonneg (by unfold boxCost; positivity) e.c.nonneg
-  sample := e.c.condition
+  sample := e.c.observe.condition
   error := e.f
   integrable := e.integrable
   positive := e.positive
@@ -58,7 +58,7 @@ def Entry.price (e : Entry w) : Price B b where
 the fixed cost of the complex working event. -/
 def Entry.Rate (e : Entry w) (band : Scales.Band) (k u C : ℝ) : Prop :=
   ∃ (x : RowCost.Input band k u) (q : ℝ),
-    Fund e.c.law e.f q ∧ RowTests.Estimate x C e.c.L (e.factor * q)
+    Fund e.c.observe.law e.f q ∧ RowTests.Estimate x C e.c.L (e.factor * q)
 
 /-- Pay the fixed factor for the complex condition only after
 integrating. In particular this applies to the trace entry. -/
@@ -75,7 +75,7 @@ theorem Entry.bounded {e : Entry w} (he : e.Rate band k u C) :
 
 /-- All tests use the same draw. A zero-measure failure may be
 included in the bad set and every test passes pointwise outside it. -/
-structure ListAt (w : Draw B b h) (n j : ℕ) where
+structure ListAt (w : Source B b h) (n j : ℕ) where
   exception : Set (B.Point b)
   measurable : MeasurableSet exception
   entry : Fin n → Entry w
@@ -97,7 +97,7 @@ structure Stage (h n q : ℕ) where
   B : Model
   T : Templates B
   keep : ℕ → ℕ → Prop
-  draw : ∀ b, Draw B b h
+  draw : ∀ b, Source B b h
   width : ∀ b, (draw b).q = q
   tests : ∀ j b, ListAt (draw b) n j
 

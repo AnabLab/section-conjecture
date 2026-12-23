@@ -28,9 +28,10 @@ variable {k : Type} [Field k] [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic 
 (`st:191`), Appendices A–C and erratum A-1.
 
 * Give the division labels, ordered columns of (23.1)–(23.3),
-  draws with the specified marginals and working event, individual
-  moments and rates before conditioning. Include the exceptional
-  sets, sufficient preparation conditions and the catalogue
+  initial laws with the specified working event, auxiliary kernels
+  with the right local marginals, individual moments and rates
+  before conditioning. Include the exceptional sets, sufficient
+  preparation conditions and the catalogue
   indexed by cloud point, replica and block.
 * For each schedule choose the fields before the amplitudes,
   then the lifts and registers. Provide the rectangular tests and
