@@ -98,20 +98,5 @@ theorem agree (ha : a.ActivatedSeed K) (hb : b.ActivatedSeed K) (hw : 0 < t.widt
   have e := unique ap bp ep
   exact ⟨unique ar br er, e, by rw [minus hm ha hw, minus hn hb hw, e]⟩
 
-omit [Digit] [B.VanishingBatch] in
-/-- Reduction of the pinned diamond laws to their first field,
-the construction of the traced activation. -/
-theorem diamonds (produce : ∀ [Digit] [Arena.Facts] {α : Type} {B : Batch α}
-    [B.VanishingBatch] {a : Activation B} {K : LogScale B.U}, a.ActivatedSeed K →
-      a.TracedActivation K CuspComparison.bound) :
-    CuspComparison.Diamonds where
-  applies := produce
-  agree := by
-    intro _ _ _ _ _ _ _ _ ha hb _ hw
-    have x := (produce ha).diamond _ hw
-    have y := (produce hb).diamond _ hw
-    exact agree ha hb hw x.red_edge y.red_edge x.plus_edge y.plus_edge
-  common := common
-
 end
 end SectionConjecture.LogBound.SeedGrid
