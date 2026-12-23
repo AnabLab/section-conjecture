@@ -1,11 +1,20 @@
 import SectionConjecture.PartI.FreeCover
+import SectionConjecture.PartI.ChartDerivation
+import SectionConjecture.PartI.DerivationLifts
+import SectionConjecture.PartI.Horizontal
+import SectionConjecture.PartI.SeparatingDerivations
+import SectionConjecture.Ported.WeilCurves.ConstantExtension.Basic
 
 /-!
 # Free actions give étale normalizations
 
 The étaleness step in the geometric comparison of Corollary 9.4 (`cor:full`).
 A finite group acting freely on the closed points of the normalization makes it
-étale over every affine chart of the base curve.
+étale over every affine chart of the base curve. To descend it, take the
+derivations in the directions of a transcendence basis of the new constants.
+They preserve the two charts and all places of the cover. The horizontal
+functions are algebraic over the original function field, and evaluation on finite-dimensional
+Riemann–Roch spaces shows that they generate the covering field over the new constants.
 -/
 
 namespace SectionConjecture
@@ -250,6 +259,7 @@ theorem etale_charts_of_free_action {C T : Type} [Field C] [CharZero C] [Field T
   apply WeilCurves.FunctionField.inv_notMem_chartRing ht
   rw [inv_eq_of_mul_eq_one_right hy']
   exact y.property
+
 /-- A parameter for the two affine charts in Corollary 9.4 (`cor:full`) can be
 taken in the original function field. Otherwise the compositum is constant. -/
 theorem exists_parameter_of_adjoin {E C T : Type} [Field E] [Field C] [Field T]
@@ -302,8 +312,121 @@ theorem cover_le_of_integral_elements {C T : Type} [Field C] [CharZero C] [Field
   have : IsScalarTower (chartRing C t) B N := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   exact cover_le_of_integral_aux N (chartRing C t) S h
 
+/-- A derivation preserving a Dedekind chart preserves every place of an étale
+normalization that contains the chart. Used in Corollary 9.4 (`cor:full`). -/
+theorem derivation_mem_valuationSubring_of_etaleNormalization {R A N : Type*} (B : Type*)
+    [CommRing R] [Field B] [Field N] [Algebra B N] [FiniteDimensional B N] [IsGalois B N]
+    [CommRing A] [IsDedekindDomain A] [Algebra A B] [IsFractionRing A B]
+    [Algebra A N] [IsScalarTower A B N] [Algebra R N]
+    (he : EtaleNormalization A N) (D : Derivation R N N)
+    (hD : ∀ a : A, D (algebraMap A N a) ∈ Set.range (algebraMap A N))
+    (V : ValuationSubring N) (hAV : ∀ a : A, algebraMap A N a ∈ V) {x : N} (hx : x ∈ V) :
+    D x ∈ V := by
+  let S := integralClosure A N
+  have : IsDedekindDomain S := integralClosure.isDedekindDomain A B N
+  have : IsFractionRing S N := integralClosure.isFractionRing_of_finite_extension B N
+  have : Algebra.Etale A S := he
+  have : Algebra.FormallyUnramified A S := inferInstance
+  have : IsIntegrallyClosedIn V.toSubring N := inferInstanceAs (IsIntegrallyClosedIn V N)
+  have hle : (integralClosure A N).toSubring ≤ V.toSubring :=
+    Subring.integralClosure_le_iff.mpr hAV
+  have hSV (s : S) : algebraMap S N s ∈ V := hle s.property
+  have hDS (s : S) : D (algebraMap S N s) ∈ Set.range (algebraMap S N) := by
+    refine derivation_mem_range_of_formallyUnramified (A := A) D (fun a ↦ ?_) s
+    obtain ⟨b, hb⟩ := hD a
+    exact ⟨algebraMap A S b, (IsScalarTower.algebraMap_apply A S N b).symm.trans hb⟩
+  exact derivation_mem_valuationSubring_of_dedekind D hDS V hSV hx
+
 open WeilCurves.FunctionField (chartRing) in
-/-- **Descent on the two charts of a parameter**, the remaining geometric input
+/-- **One étale chart.** If the normalization of the chart of `u` in `N` is étale, a
+derivation preserving the chart preserves every place of `N` over `C` at which `u` is
+regular. Used in Corollary 9.4 (`cor:full`). -/
+theorem derivation_mem_valuationSubring_of_etale_chart {C T : Type} [Field C] [CharZero C]
+    [Field T] [Algebra C T] (B : IntermediateField C T) (hB : IsCurveFunctionField C B)
+    (N : IntermediateField B T) [FiniteDimensional B N] [IsGalois B N]
+    {u : B} (hu : Transcendental C u) (he : EtaleNormalization (chartRing C u) N)
+    (D : Derivation ℤ N N)
+    (hD : ∀ b ∈ chartRing C u, ∃ b' ∈ chartRing C u,
+      D (algebraMap B N b) = algebraMap B N b')
+    (V : ValuationSubring N) (hV : ∀ c : C, algebraMap C N c ∈ V)
+    (huV : algebraMap B N u ∈ V) {x : N} (hx : x ∈ V) : D x ∈ V := by
+  have : WeilCurves.FunctionField.IsFunctionField C B := hB.isFunctionField
+  have : Fact (Transcendental C u) := ⟨hu⟩
+  have : IsScalarTower (chartRing C u) B N := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  refine derivation_mem_valuationSubring_of_etaleNormalization (A := chartRing C u) B he D
+    (fun a ↦ ?_) V (fun a ↦ ?_) hx
+  · obtain ⟨b, hb, h⟩ := hD a a.property
+    exact ⟨⟨b, hb⟩, h.symm⟩
+  · have h : (a : B) ∈ V.comap (algebraMap B N) :=
+      WeilCurves.FunctionField.mem_of_mem_chartRing (V.comap (algebraMap B N))
+        (fun c ↦ ValuationSubring.mem_comap.mpr
+          (show algebraMap B N (algebraMap C B c) ∈ V from hV c))
+        (ValuationSubring.mem_comap.mpr huV) a.property
+    exact ValuationSubring.mem_comap.mp h
+
+open WeilCurves.FunctionField (chartRing) in
+/-- **Derivations preserve the places of an étale cover**, for the descent in Corollary 9.4
+(`cor:full`). Suppose the normalizations in `N` of the charts of `t` and `t⁻¹` are étale.
+A derivation of `N` preserving both chart rings preserves every valuation subring of `N`
+that contains the constants, since `t` or `t⁻¹` is regular there. -/
+theorem derivation_mem_valuationSubring_of_etale_charts {C T : Type} [Field C] [CharZero C]
+    [Field T] [Algebra C T] (B : IntermediateField C T) (hB : IsCurveFunctionField C B)
+    (N : IntermediateField B T) [FiniteDimensional B N] [IsGalois B N]
+    {t : B} (ht : Transcendental C t)
+    (hf : EtaleNormalization (chartRing C t) N)
+    (hi : EtaleNormalization (chartRing C t⁻¹) N)
+    (D : Derivation ℤ N N)
+    (hD : ∀ b ∈ chartRing C t, ∃ b' ∈ chartRing C t,
+      D (algebraMap B N b) = algebraMap B N b')
+    (hD' : ∀ b ∈ chartRing C t⁻¹, ∃ b' ∈ chartRing C t⁻¹,
+      D (algebraMap B N b) = algebraMap B N b')
+    (V : ValuationSubring N) (hV : ∀ c : C, algebraMap C N c ∈ V) {x : N} (hx : x ∈ V) :
+    D x ∈ V := by
+  rcases V.mem_or_inv_mem (algebraMap B N t) with h | h
+  · exact derivation_mem_valuationSubring_of_etale_chart B hB N ht hf D hD V hV h hx
+  · exact derivation_mem_valuationSubring_of_etale_chart B hB N
+      (WeilCurves.FunctionField.transcendental_inv ht) hi D hD' V hV
+      (by rwa [map_inv₀]) hx
+
+open WeilCurves.FunctionField (chartRing) in
+/-- If the coefficient derivations preserve both base charts and separate the
+elements transcendental over the old function field, the covering field is
+generated by elements algebraic over that field and the new constants.
+This is the descent step in Corollary 9.4 (`cor:full`). -/
+theorem mem_compositum_of_etale_derivations {E C T : Type}
+    [Field E] [Field C] [CharZero C] [IsAlgClosed C] [Field T] [Algebra C T] [Algebra E T]
+    (B : IntermediateField C T) (hB : IsCurveFunctionField C B)
+    (N : IntermediateField B T) [FiniteDimensional B N] [IsGalois B N]
+    (t : B) (ht : Transcendental C t)
+    (hf : EtaleNormalization (chartRing C t) N)
+    (hi : EtaleNormalization (chartRing C t⁻¹) N)
+    {ι : Type} (D : ι → Derivation ℤ N N)
+    (hker : ∀ x : N, (∀ j, D j x = 0) → (x : T) ∈ algebraicClosure E T)
+    (hz : Transcendental C (algebraMap B N t)) (hDz : ∀ j, D j (algebraMap B N t) = 0)
+    (hD : ∀ j, ∀ b ∈ chartRing C t, ∃ b' ∈ chartRing C t,
+      D j (algebraMap B N b) = algebraMap B N b')
+    (hD' : ∀ j, ∀ b ∈ chartRing C t⁻¹, ∃ b' ∈ chartRing C t⁻¹,
+      D j (algebraMap B N b) = algebraMap B N b')
+    (x : N) : (x : T) ∈ (algebraicClosure E T).toSubfield ⊔ (algebraMap C T).fieldRange := by
+  have : WeilCurves.FunctionField.IsFunctionField C B := hB.isFunctionField
+  have : WeilCurves.FunctionField.IsFunctionField C N :=
+    WeilCurves.FunctionField.IsFunctionField.of_finite (K := B)
+  have hplace (j) (Q : WeilCurves.FunctionField.Place C N) (a : N) (ha : a ∈ Q.1) :
+      D j a ∈ Q.1 :=
+    derivation_mem_valuationSubring_of_etale_charts B hB N ht hf hi (D j)
+      (hD j) (hD' j) Q.1 Q.algebraMap_mem ha
+  have hmem := FreeCoverRigidity.mem_closure_of_derivations D hz hDz hplace x
+  have hle : Subfield.closure (Set.range (algebraMap C N) ∪ {y : N | ∀ j, D j y = 0}) ≤
+      ((algebraicClosure E T).toSubfield ⊔ (algebraMap C T).fieldRange).comap
+        (algebraMap N T) := by
+    rw [Subfield.closure_le]
+    rintro y (⟨c, rfl⟩ | hy)
+    · exact le_sup_right (a := (algebraicClosure E T).toSubfield) ⟨c, rfl⟩
+    · exact le_sup_left (b := (algebraMap C T).fieldRange) (hker y hy)
+  exact hle hmem
+
+open WeilCurves.FunctionField (chartRing) in
+/-- **Descent on the two charts of a parameter**, the geometric input
 for Corollary 9.4 (`cor:full`). Let `t` come from the original function field.
 Suppose the normalizations of the charts of `t` and `t⁻¹` in the finite Galois
 extension are étale. Then every regular function on the first normalized chart
@@ -311,9 +434,8 @@ lies in the compositum of the old algebraic closure and the new constants.
 
 The two charts cover the smooth proper model. Their normalizations give a
 finite étale cover, which descends to the algebraic closure of the old constants
-by the Stacks Project, Tag 0A49. Its function field after extension of constants
-is generated by elements algebraic over the original function field. This needs
-further decomposition. -/
+(compare Stacks Project, Tag 0A49). Here the descent is proved directly with
+coefficient derivations. It holds for every element of the covering field. -/
 theorem geometric_integral_of_etale_charts {K E C T : Type}
     [Field K] [CharZero K] [Field E] [Algebra K E] [Field C] [CharZero C]
     [IsAlgClosed C] [Field T] [IsAlgClosed T] [Algebra C T] [Algebra E T]
@@ -328,6 +450,17 @@ theorem geometric_integral_of_etale_charts {K E C T : Type}
     (hi' : EtaleNormalization (chartRing C t⁻¹) N)
     (x : N) (hx : IsIntegral (chartRing C t) x) :
     (x : T) ∈ (algebraicClosure E T).toSubfield ⊔ (algebraMap C T).fieldRange := by
-  sorry
+  -- The descent gives containment for every field element.
+  clear hx
+  obtain ⟨ι, D, hDC, hDE, hker, hz, hDz⟩ :=
+    FreeCoverRigidity.exists_horizontal_derivations_of_parameter hE i hi B hb hB N t ht htE
+  have htE' : (t⁻¹ : B).val ∈ Set.range (algebraMap E T) := by
+    obtain ⟨a, ha⟩ := htE
+    exact ⟨a⁻¹, (map_inv₀ (algebraMap E T) a).trans (congrArg Inv.inv ha)⟩
+  exact mem_compositum_of_etale_derivations B hB N t ht hf hi' D hker hz hDz
+    (fun j ↦ ConstantExtension.derivation_preserves_chart hE i hi B hb N t ht htE
+      (D j) (hDC j) (hDE j))
+    (fun j ↦ ConstantExtension.derivation_preserves_chart hE i hi B hb N t⁻¹
+      (WeilCurves.FunctionField.transcendental_inv ht) htE' (D j) (hDC j) (hDE j)) x
 
 end SectionConjecture
