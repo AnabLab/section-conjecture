@@ -38,6 +38,12 @@ update_main() {
 
 count() { local out; out="$("$@" 2>/dev/null)" || { echo 1; return; }; grep -c . <<< "$out"; }
 
+# True when there is no goal to claim, no pull request to review and no work of our own.
+idle() {
+  [ "$(count python3 scripts/tasks.py)" = 0 ] && [ "$(count python3 scripts/review-queue.py)" = 0 ] \
+    && [ "$(count python3 scripts/my-work.py)" = 0 ]
+}
+
 # Everything happens inside a function and ends in `exec`, so updating this
 # file while it runs is safe.
 main() {
@@ -52,9 +58,13 @@ main() {
   update_main
   echo "=== $(date -u +%FT%TZ) starting a session"
   "${cmd[@]}" "$prompt"
-  if [ "$(count python3 scripts/tasks.py)" = 0 ] && [ "$(count python3 scripts/review-queue.py)" = 0 ] \
-      && [ "$(count python3 scripts/my-work.py)" = 0 ]; then
-    sleep 1800
+  if idle; then
+    # Nothing to do: look again every 5 minutes without starting the agent, so that new goals
+    # (for example from a reduction that just merged) are taken soon. Start anyway after 30.
+    for _ in 1 2 3 4 5 6; do
+      sleep 300
+      idle || break
+    done
   else
     sleep 60
   fi
