@@ -863,6 +863,230 @@ theorem concave_correctedDeficit (hg : 0 < g) (hε : 0 ≤ ε) (hv : Potential B
   exact le_of_tendsto_of_tendsto' (((hlim s).const_smul α).add ((hlim t).const_smul β))
     (hlim _) fun n => (hc n).2 hs ht hα hβ hab
 
+/-! ### Analytic discs in the chart comparison (addendum Proposition 41, Step 6) -/
+
+section
+
+open Metric OAI.Analysis.Harmonic
+open scoped ComplexConjugate
+
+/-- Recentring at x preserves the local submean on every translated complex line. -/
+private lemma Potential.subharmonic_affine (hv : Potential B ε v) (hc : Continuous v)
+    (x y d : Space g) :
+    Subharmonic (fun t : ℂ => v (x + (y + t • d)) + ε * square (y + t • d)) univ := by
+  refine ⟨(show Continuous _ by unfold square; fun_prop).continuousOn, ?_⟩
+  intro u _
+  filter_upwards [hv.submean (x + (y + u • d)) d] with r hr
+  have hi : CircleIntegrable (fun t : ℂ => v (x + (y + u • d + t • d))) 0 r := by
+    simpa only [add_assoc] using hv.circleIntegrable (x + (y + u • d)) d r
+  rw [← Real.circleAverage_map_add_const]
+  simp only [add_comm _ u, add_smul, ← add_assoc y]
+  rw [circleAverage_add_square (f := fun b => v (x + b)) (x := y + u • d) (d := d) hi]
+  simp only [add_assoc] at hr ⊢
+  linarith only [hr]
+
+/-- A subharmonic line restriction plus a harmonic term cannot have a strict local maximum. -/
+private lemma no_strict_max {f : ℂ → ℝ} (hf : Subharmonic f univ) {H : ℂ → ℂ}
+    (hH : AnalyticAt ℂ H 0)
+    (h : ∀ᶠ t in 𝓝[≠] (0 : ℂ), f t + (H t).re < f 0 + (H 0).re) : False := by
+  let s := {t | AnalyticAt ℂ H t}
+  have h0 : (0 : ℂ) ∈ interior s :=
+    mem_interior_iff_mem_nhds.mpr hH.eventually_analyticAt
+  have hs : Subharmonic (fun t => (H t).re) s :=
+    Subharmonic.harmonicOnNhd fun _ ht => AnalyticAt.harmonicAt_re ht
+  have hm : IsLocalMax (fun t => f t + (H t).re) 0 := by
+    filter_upwards [eventually_nhdsWithin_iff.mp h] with t ht
+    rcases eq_or_ne t 0 with rfl | hne
+    · exact le_rfl
+    · exact (ht hne).le
+  have he := ((hf.mono (subset_univ s)).add hs).of_localMax h0 hm
+  obtain ⟨t, ht, heq⟩ := (h.and (eventually_nhdsWithin_of_eventually_nhds he)).exists
+  exact ht.ne heq
+
+/-- The two norms in the chart comparison bound the quadratic penalty from below and above. -/
+private lemma square_bounds (h : Space g) :
+    ‖h‖ ^ 2 ≤ square h ∧ square h ≤ g * ‖h‖ ^ 2 := by
+  constructor
+  · have hq : 0 ≤ square h := Finset.sum_nonneg fun _ _ => Complex.normSq_nonneg _
+    rw [← Real.le_sqrt (norm_nonneg _) hq, pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)]
+    intro i
+    apply Real.le_sqrt_of_sq_le
+    rw [← Complex.normSq_eq_norm_sq]
+    exact Finset.single_le_sum (f := fun j => Complex.normSq (h j))
+      (fun _ _ => Complex.normSq_nonneg _) (Finset.mem_univ i)
+  · calc
+      _ ≤ ∑ _i : Fin g, ‖h‖ ^ 2 := by
+        apply Finset.sum_le_sum
+        intro i _
+        rw [Complex.normSq_eq_norm_sq]
+        gcongr
+        exact norm_le_pi_norm h i
+      _ = _ := by simp
+
+/-- The squared error of the tangent approximation is negligible compared with the
+strict quadratic perturbation in the disc variable. -/
+private lemma tangent_penalty {e : ℂ → Space g}
+    (he : e =o[𝓝 0] fun t => t) {A η : ℝ} (hA : 0 < A) (hη : 0 < η) :
+    ∀ᶠ t in 𝓝[≠] (0 : ℂ), A * square (e t) < η * Complex.normSq t := by
+  have h := ((he.norm_norm.pow (n := 2) (by decide)).const_mul_left (A * g)).bound (half_pos hη)
+  filter_upwards [eventually_nhdsWithin_of_eventually_nhds h, self_mem_nhdsWithin] with t ht hne
+  have ht₀ : 0 < ‖t‖ ^ 2 := pow_pos (norm_pos_iff.mpr hne) _
+  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg ht₀.le] at ht
+  calc
+    _ ≤ A * (g * ‖e t‖ ^ 2) := mul_le_mul_of_nonneg_left (square_bounds _).2 hA.le
+    _ = A * g * ‖e t‖ ^ 2 := (mul_assoc ..).symm
+    _ ≤ η / 2 * ‖t‖ ^ 2 := ht
+    _ < _ := by rw [Complex.normSq_eq_norm_sq]; exact mul_lt_mul_of_pos_right (half_lt_self hη) ht₀
+
+/-- The cross term in the penalty is the real part of a complex linear functional. -/
+private lemma square_add_cross (e h : Space g) :
+    square (e + h) = square e + square h + 2 * (∑ i, e i * conj (h i)).re := by
+  simp only [square, Pi.add_apply, Complex.normSq_add, Finset.sum_add_distrib,
+    Complex.re_sum, Finset.mul_sum]
+
+variable {U : Space g → ℝ} {γ : ℂ → Space g} {F : ℂ → ℂ} {c : ℂ} {R : ℝ}
+
+/-- Excess over the analytic majorant, with a strict perturbation in the disc
+variable and a penalty for translating the disc. -/
+private def discExcess (U : Space g → ℝ) (γ : ℂ → Space g) (F : ℂ → ℂ) (η A : ℝ)
+    (p : ℂ × Space g) : ℝ :=
+  U (γ p.1 + p.2) - (F p.1).re + η * Complex.normSq p.1 - A * square p.2
+
+/-- Strict comparison on the boundary persists for small translations and perturbations. -/
+private lemma discExcess_boundary (hu : Continuous U)
+    (ha : AnalyticOnNhd ℂ γ (closedBall c R)) (hF : AnalyticOnNhd ℂ F (closedBall c R))
+    (hb : ∀ z ∈ sphere c R, U (γ z) < (F z).re) :
+    ∃ δ > 0, ∀ h ∈ closedBall (0 : Space g) δ, ∀ z ∈ sphere c R,
+      discExcess U γ F δ 0 (z, h) < 0 := by
+  have hnear : ∀ᶠ q : Space g × ℝ in 𝓝 (0, 0), ∀ z ∈ sphere c R,
+      discExcess U γ F q.2 0 (z, q.1) < 0 := by
+    refine (isCompact_sphere c R).eventually_forall_of_forall_eventually
+      (P := fun (q : Space g × ℝ) z => discExcess U γ F q.2 0 (z, q.1) < 0) ?_
+    intro z hz
+    have hγ := (ha z (sphere_subset_closedBall hz)).continuousAt
+    have hf := (hF z (sphere_subset_closedBall hz)).continuousAt
+    have hc : ContinuousAt (fun p : (Space g × ℝ) × ℂ =>
+        discExcess U γ F p.1.2 0 (p.2, p.1.1)) ((0, 0), z) := by
+      simp only [discExcess, zero_mul, sub_zero]
+      exact ((hu.continuousAt.comp (hγ.snd'.add continuousAt_fst.fst)).sub
+        (Complex.continuous_re.continuousAt.comp hf.snd')).add
+          (continuousAt_fst.snd.mul (Complex.continuous_normSq.continuousAt.comp continuousAt_snd))
+    exact hc.eventually (gt_mem_nhds (by simpa [discExcess] using sub_neg.mpr (hb z hz)))
+  obtain ⟨δ, hδ, hsub⟩ := nhds_basis_closedBall.mem_iff.mp hnear
+  rw [← closedBall_prod_same] at hsub
+  refine ⟨δ, hδ, fun h hh => hsub (a := (h, δ)) ⟨hh, ?_⟩⟩
+  simp [mem_closedBall, abs_of_pos hδ]
+
+/-- Failure of comparison forces a local maximum inside the product of the disc
+and a small closed ball of translations. -/
+private lemma discExcess_exists_max (hu : Continuous U) (hR : 0 < R)
+    (ha : AnalyticOnNhd ℂ γ (closedBall c R)) (hF : AnalyticOnNhd ℂ F (closedBall c R))
+    (hb : ∀ z ∈ sphere c R, U (γ z) < (F z).re) (hc : (F c).re < U (γ c)) :
+    ∃ η A : ℝ, 0 < η ∧ 0 < A ∧ ∃ w ∈ closedBall c R, ∃ h : Space g,
+      IsLocalMax (discExcess U γ F η A) (w, h) := by
+  obtain ⟨δ, hδ, hbd⟩ := discExcess_boundary hu ha hF hb
+  let K := closedBall c R ×ˢ closedBall (0 : Space g) δ
+  have hk : IsCompact K := (isCompact_closedBall ..).prod (isCompact_closedBall ..)
+  have hcont (A : ℝ) : ContinuousOn (discExcess U γ F δ A) K := by
+    rintro ⟨w, h⟩ hw
+    apply ContinuousAt.continuousWithinAt
+    exact (((hu.continuousAt.comp ((ha w hw.1).continuousAt.fst'.add continuousAt_snd)).sub
+      (Complex.continuous_re.continuousAt.comp (hF w hw.1).continuousAt.fst')).add
+      (continuousAt_const.mul (Complex.continuous_normSq.continuousAt.comp continuousAt_fst))).sub
+      (continuousAt_const.mul (continuous_square.continuousAt.comp continuousAt_snd))
+  obtain ⟨M, hM⟩ := hk.bddAbove_image (hcont 0)
+  let A := (|M| + 1) / δ ^ 2
+  have hA : 0 < A := by unfold A; positivity
+  have h0 : (c, (0 : Space g)) ∈ K := ⟨mem_closedBall_self hR.le, mem_closedBall_self hδ.le⟩
+  obtain ⟨⟨w, h⟩, hw, hm⟩ := hk.exists_isMaxOn ⟨_, h0⟩ (hcont A)
+  have hp : 0 < discExcess U γ F δ A (w, h) := by
+    refine lt_of_lt_of_le ?_ (hm h0)
+    simpa [discExcess, square] using add_pos_of_pos_of_nonneg (sub_pos.mpr hc)
+      (mul_nonneg hδ.le (Complex.normSq_nonneg c))
+  have hw' : w ∈ ball c R := by
+    refine (mem_closedBall.mp hw.1).lt_of_ne fun he => ?_
+    have hn := hbd h hw.2 w (mem_sphere.mpr he)
+    have hq : 0 ≤ A * square h :=
+      mul_nonneg hA.le ((sq_nonneg _).trans (square_bounds h).1)
+    simp only [discExcess, zero_mul, sub_zero] at hn hp
+    linarith only [hn, hp, hq]
+  have hh : h ∈ ball (0 : Space g) δ := by
+    refine (mem_closedBall.mp hw.2).lt_of_ne fun he => ?_
+    rw [dist_zero_right] at he
+    have hq : |M| + 1 ≤ A * square h := by
+      have hle := mul_le_mul_of_nonneg_left (square_bounds h).1 hA.le
+      rwa [he, show A * δ ^ 2 = |M| + 1 from div_mul_cancel₀ _ (by positivity)] at hle
+    have hm' : discExcess U γ F δ 0 (w, h) ≤ M := hM (mem_image_of_mem _ hw)
+    simp only [discExcess, zero_mul, sub_zero] at hm' hp
+    linarith only [hp, hm', hq, le_abs_self M]
+  exact ⟨δ, A, hδ, hA, w, hw.1, h, hm.isLocalMax
+    (prod_mem_nhds (closedBall_mem_nhds_of_mem hw') (closedBall_mem_nhds_of_mem hh))⟩
+
+/-- The two cross terms along the tangent lift combine with the majorant to
+give the real part of an analytic function. -/
+private lemma analyticAt_cross_terms {w : ℂ} {e : ℂ → Space g}
+    (hF : AnalyticAt ℂ F w) (he : AnalyticAt ℂ e 0) (h : Space g) (η A : ℝ) :
+    AnalyticAt ℂ (fun t => -F (w + t) + ↑(2 * η) * (t * conj w) -
+      ↑(2 * A) * (∑ i, e t i * conj (h i))) 0 := by
+  have hf : AnalyticAt ℂ (fun t => F (w + t)) 0 :=
+    hF.comp_of_eq (show AnalyticAt ℂ (fun t => w + t) 0 by fun_prop) (add_zero w)
+  have hs : AnalyticAt ℂ (fun t => ∑ i, e t i * conj (h i)) 0 := by
+    refine Finset.analyticAt_fun_sum _ fun i _ => ?_
+    have hi : AnalyticAt ℂ (fun t => e t i) 0 :=
+      ((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin g => ℂ) i).analyticAt _).comp he
+    exact hi.mul analyticAt_const
+  exact (hf.neg.add (analyticAt_const.mul (analyticAt_id.mul analyticAt_const))).sub
+    (analyticAt_const.mul hs)
+
+/-- At an interior maximum compensate for the curvature of the disc by translating it
+by the error of its tangent approximation. The strict perturbation dominates the cost. -/
+private lemma discExcess_no_max
+    (hl : ∀ y d : Space g, Subharmonic (fun t : ℂ => U (y + t • d)) univ)
+    {w : ℂ} (ha : AnalyticAt ℂ γ w) (hF : AnalyticAt ℂ F w)
+    {η A : ℝ} (hη : 0 < η) (hA : 0 < A) {h : Space g}
+    (hm : IsLocalMax (discExcess U γ F η A) (w, h)) : False := by
+  let d := deriv γ w
+  let e := fun t : ℂ => -(γ (w + t) - γ w - t • d)
+  have he0 : e 0 = 0 := by simp [e]
+  have he : e =o[𝓝 0] fun t => t :=
+    (hasDerivAt_iff_isLittleO_nhds_zero.mp ha.differentiableAt.hasDerivAt).neg_left
+  have he' : AnalyticAt ℂ e 0 := by
+    have hg : AnalyticAt ℂ (fun t => γ (w + t)) 0 :=
+      ha.comp_of_eq (show AnalyticAt ℂ (fun t => w + t) 0 by fun_prop) (add_zero w)
+    exact ((hg.sub analyticAt_const).sub (analyticAt_id.smul analyticAt_const)).neg
+  have hpath : Tendsto (fun t => (w + t, e t + h)) (𝓝 0) (𝓝 (w, h)) := by
+    have hp : ContinuousAt (fun t => (w + t, e t + h)) 0 :=
+      (continuousAt_const.add continuousAt_id).prodMk (he'.continuousAt.add continuousAt_const)
+    simpa only [he0, zero_add, add_zero] using hp.tendsto
+  apply no_strict_max (hl (γ w + h) d) (analyticAt_cross_terms hF he' h η A)
+  filter_upwards [eventually_nhdsWithin_of_eventually_nhds (hpath.eventually hm),
+    tangent_penalty he hA hη] with t ht hlt
+  have heq : γ (w + t) + (e t + h) = γ w + h + t • d := by unfold e; abel
+  have hsq : Complex.normSq (w + t) =
+      Complex.normSq t + Complex.normSq w + 2 * (t * conj w).re := by
+    rw [add_comm w t, Complex.normSq_add]
+  simp only [discExcess, heq, hsq, square_add_cross (e t) h] at ht
+  simp only [he0, Pi.zero_apply, zero_mul, Finset.sum_const_zero, zero_smul, add_zero,
+    Complex.sub_re, Complex.add_re, Complex.neg_re, Complex.re_ofReal_mul, mul_zero, sub_zero]
+  linarith only [ht, hlt]
+
+/-- Theorem 22.3, addendum Proposition 41, Step 6. After recentering the correction
+in Lie coordinates, the continuous potential restricts to a subharmonic function
+along every analytic disc. -/
+theorem Potential.subharmonic_disc (hv : Potential B ε v) (hc : Continuous v)
+    (x : Space g) {γ : ℂ → Space g} {s : Set ℂ} (ha : AnalyticOnNhd ℂ γ s) :
+    Subharmonic (fun z => v (x + γ z) + ε * square (γ z)) s := by
+  let U := fun y => v (x + y) + ε * square y
+  have hu : Continuous U := by unfold U square; fun_prop
+  refine Subharmonic.of_compare (hu.comp_continuousOn ha.continuousOn) ?_
+  intro c R hR hs F hF hb
+  by_contra! h
+  have hd : AnalyticOnNhd ℂ γ (closedBall c R) := fun z hz => ha z (hs hz)
+  obtain ⟨η, A, hη, hA, w, hw, t, hm⟩ := discExcess_exists_max hu hR hd hF hb h
+  exact discExcess_no_max (U := U) (hv.subharmonic_affine hc x) (hd w hw) (hF w hw) hη hA hm
+
+end
+
 /-- **Open, needs further decomposition.** Theorem 22.3, addendum Proposition 41,
 Step 6 for one centre. The inverse chart sends the smaller ball into the half
 polydisc. Apply product Poisson after correcting for the chart derivative. -/
