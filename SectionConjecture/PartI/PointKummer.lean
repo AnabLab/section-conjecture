@@ -3,6 +3,7 @@ import OAI.NumberTheory.ShaAV.Statement.Points
 import SectionConjecture.AbelianVarieties.Points
 import SectionConjecture.Curves.DivisorClasses
 import SectionConjecture.PartI.PointSection
+import SectionConjecture.Standard.CurveModel
 
 /-!
 # Kummer theory for two rational points with the same section
@@ -39,18 +40,131 @@ def Specializes {J : SAV.AbVar K} (a : J.Point F) (P : Place K F) (y : J.Point K
   ∃ (C : AV.Chart J) (f : C.R →ₐ[K] F) (g : C.R →ₐ[K] K),
     C.point f = a ∧ C.point g = y ∧ ∀ u, f u - algebraMap K F (g u) ∈ P.maxSubmodule
 
+section AbelMap
+
+open AlgebraicGeometry CategoryTheory
+
+-- The same valuative lift also gives surjectivity in `generic_bijective` below.
+private theorem exists_valuativeLift {X : Over (Spec (.of K))} [IsProper X.hom]
+    (W : ValuationSubring F) [Algebra K W] [IsScalarTower K W F] (x : SAV.spec K F ⟶ X) :
+    ∃ l : SAV.spec K W ⟶ X, SAV.specMap (IsScalarTower.toAlgHom K W F) ≫ l = x := by
+  have hp : ValuativeCriterion X.hom := by
+    have h : IsProper X.hom := inferInstance
+    rw [IsProper.eq_valuativeCriterion] at h
+    exact h.1.1.1
+  let sq : ValuativeCommSq X.hom :=
+    { R := W
+      K := F
+      i₁ := x.left
+      i₂ := (SAV.spec K W).hom
+      commSq := ⟨x.w.trans (SAV.specMap (IsScalarTower.toAlgHom K W F)).w.symm⟩ }
+  obtain ⟨l, hl, hb⟩ := (hp.existence sq).exists_lift
+  refine ⟨Over.homMk l hb, ?_⟩
+  ext1
+  exact hl
+
+local instance (P : Place K F) : Algebra K P.valuationSubring :=
+  ((algebraMap K F).codRestrict P.valuationSubring.toSubring
+    fun k => P.mem_valuationSubring_iff.mpr (.inr (P.ord_algebraMap k).ge)).toAlgebra
+
+local instance (P : Place K F) : IsScalarTower K P.valuationSubring F :=
+  .of_algebraMap_eq fun _ => rfl
+
+private theorem residue_eq_zero_iff_mem {P : Place K F} (u : P.valuationSubring) :
+    residue P.valuationSubring u = 0 ↔ (u : F) ∈ P.maxSubmodule := by
+  rw [residue_eq_zero_iff, ← coe_mem_nonunits_iff, mem_nonunits_iff_or]
+  change _ ↔ (u : F) = 0 ∨ 0 < P.ord u
+  by_cases hu : (u : F) = 0
+  · simp [hu]
+  · simp [hu, P.mem_valuationSubring_iff, P.ord_inv hu]
+
+-- At a rational place the constants give the entire residue field.
+private theorem exists_residueMap {P : Place K F} (hP : P.IsRational) :
+    ∃ r : P.valuationSubring →ₐ[K] K, ∀ u : P.valuationSubring,
+      (u : F) - algebraMap K F (r u) ∈ P.maxSubmodule := by
+  let q := IsScalarTower.toAlgHom K P.valuationSubring (ResidueField P.valuationSubring)
+  let i := Algebra.ofId K (ResidueField P.valuationSubring)
+  have hq (u : P.valuationSubring) (k : K) :
+      q u = i k ↔ (u : F) - algebraMap K F k ∈ P.maxSubmodule := by
+    change q u = algebraMap K _ k ↔ _
+    rw [← q.commutes, ← sub_eq_zero, ← map_sub]
+    exact residue_eq_zero_iff_mem (u - algebraMap K P.valuationSubring k)
+  have hi : Function.Surjective i := by
+    intro z
+    obtain ⟨u, rfl⟩ := residue_surjective z
+    obtain ⟨k, hk⟩ := exists_sub_mem_maxSubmodule hP u.2
+    exact ⟨k, ((hq u k).mpr hk).symm⟩
+  let e := AlgEquiv.ofBijective i ⟨i.injective, hi⟩
+  exact ⟨e.symm.toAlgHom.comp q, fun u => (hq u _).mp (e.apply_symm_apply (q u)).symm⟩
+
+/-- The `K`-valued centre of a rational place on the proper model, obtained by
+evaluating the valuative lift of `η` at the closed point of its valuation ring. -/
+def centre {X : SmoothProjCurve K} (η : SAV.spec K F ⟶ X.toOver)
+    {P : Place K F} (hP : P.IsRational) : SAV.spec K K ⟶ X.toOver :=
+  SAV.specMap (exists_residueMap hP).choose ≫ (exists_valuativeLift P.valuationSubring η).choose
+
+private theorem specializes_centre {X : SmoothProjCurve K} (η : SAV.spec K F ⟶ X.toOver)
+    {J : SAV.AbVar K} (φ : X.toOver ⟶ J.sch) {P : Place K F} (hP : P.IsRational) :
+    Specializes (J := J) (Additive.ofMul (η ≫ φ)) P (Additive.ofMul (centre η hP ≫ φ)) := by
+  let l := (exists_valuativeLift P.valuationSubring η).choose
+  let i := IsScalarTower.toAlgHom K P.valuationSubring F
+  let r := (exists_residueMap hP).choose
+  have hl : SAV.specMap i ≫ l = η := (exists_valuativeLift P.valuationSubring η).choose_spec
+  -- An open containing the closed image contains the image of the whole local spectrum.
+  obtain ⟨R, ring, alg, j, hj, hx⟩ := SAV.exists_spec_patch (X := J.sch)
+    ((l ≫ φ).left (closedPoint P.valuationSubring))
+  let C : AV.Chart J := { R := R, inclusion := j }
+  obtain ⟨d, hd⟩ := SAV.lift_spec_patch j (l ≫ φ) (by
+    rintro _ ⟨x, rfl⟩
+    exact ((specializes_closedPoint x).map (l ≫ φ).left.continuous).mem_open
+      j.left.opensRange.isOpen hx)
+  have eval {L : Type} [Field L] [Algebra K L] (f : P.valuationSubring →ₐ[K] L) :
+      C.point (f.comp d) = Additive.ofMul (SAV.specMap f ≫ l ≫ φ) := by
+    change Additive.ofMul (SAV.specMap (f.comp d) ≫ j) = _
+    rw [SAV.specMap_comp, Category.assoc, hd]
+  refine ⟨C, i.comp d, r.comp d, ?_, ?_, fun u => (exists_residueMap hP).choose_spec (d u)⟩
+  · rw [eval, ← Category.assoc, hl]
+  · rw [eval, ← Category.assoc]
+    rfl
+
+/-- **Jacobian comparison on a given model.** Draft Cor 9.4 (`cor:full`), last sentence.
+Identify the project's normalized places with the closed points of `X` via `η`, matching
+degrees and principal divisors. Rigidifying at the centre of `Q` identifies the resulting
+degree-zero divisor classes with the rational points of the Jacobian. The diagonal minus
+the constant section at this centre gives the indicated Abel morphism. The Albanese
+property alone does not supply this comparison. This needs further decomposition. -/
+theorem exists_jacobian_comparison [NumberField K] (hF : IsCurveFunctionField K F)
+    {Q : Place K F} (hQ : Q.IsRational) (X : SmoothProjCurve K) (η : SAV.spec K F ⟶ X.toOver)
+    (hflat : Flat η.left) (hmono : Mono η.left) :
+    ∃ (J : SAV.AbVar K) (φ : X.toOver ⟶ J.sch) (e : Divisor.Pic0 K F ≃+ J.Point K),
+      ∀ (P : Place K F) (hP : P.IsRational),
+        Additive.ofMul (centre η hP ≫ φ) = e (QuotientAddGroup.mk (difference hP hQ)) := by
+  sorry
+
 /-- **The Abel map on the function field.** Draft Cor 9.4 (`cor:full`), last sentence.
-On the smooth projective model take the degree-zero Picard variety rigidified at `Q`.
-The family given by the diagonal minus the constant section `Q` gives the generic point
-`a` and its specializations. The divisor class map is onto because of the rational
-basepoint. This needs further decomposition. -/
+Apply the Jacobian comparison on a smooth proper model. The quotient by principal
+divisors gives the class map and its kernel. The generic value of the Abel morphism
+specializes at each rational place by evaluating its valuative lift in an affine chart. -/
 theorem exists_abel_map [NumberField K] (hF : IsCurveFunctionField K F)
     {Q : Place K F} (hQ : Q.IsRational) :
     ∃ (J : SAV.AbVar K) (cl : Divisor.degZero K F →+ J.Point K) (a : J.Point F),
       Function.Surjective cl ∧
       (∀ D, cl D = 0 ↔ D.val ∈ Divisor.principals K F) ∧
       ∀ (P : Place K F) (hP : P.IsRational), Specializes a P (cl (difference hP hQ)) := by
-  sorry
+  obtain ⟨X, η, hflat, hmono⟩ := hF.exists_smoothProjCurve
+  obtain ⟨J, φ, e, he⟩ := exists_jacobian_comparison hF hQ X η hflat hmono
+  let H := (Divisor.principals K F).addSubgroupOf (Divisor.degZero K F)
+  refine ⟨J, e.toAddMonoidHom.comp (QuotientAddGroup.mk' H), Additive.ofMul (η ≫ φ),
+    e.surjective.comp (QuotientAddGroup.mk'_surjective H), ?_, ?_⟩
+  · intro D
+    change e (QuotientAddGroup.mk D) = 0 ↔ _
+    rw [e.map_eq_zero_iff, QuotientAddGroup.eq_zero_iff, AddSubgroup.mem_addSubgroupOf]
+  · intro P hP
+    have hs := specializes_centre η φ hP
+    rw [he P hP] at hs
+    exact hs
+
+end AbelMap
 
 section Valuation
 
@@ -85,25 +199,9 @@ private abbrev incl (K : Type) [Field K] [Algebra K F] (W : ValuationSubring (Ω
 
 -- The restriction to the generic point is bijective by the valuative criterion.
 private theorem generic_bijective : Function.Bijective (J.map (incl K W)) := by
-  have hp : ValuativeCriterion J.sch.hom := by
-    have h := J.proper
-    rw [IsProper.eq_valuativeCriterion] at h
-    exact h.1.1.1
-  let sq (x : J.Point (Ω F)) : ValuativeCommSq J.sch.hom :=
-    { R := W
-      K := Ω F
-      i₁ := (Additive.toMul x).left
-      i₂ := (SAV.spec K W).hom
-      commSq := ⟨(Additive.toMul x).w.trans (SAV.specMap (incl K W)).w.symm⟩ }
-  constructor
-  · exact map_injective J (incl K W) Subtype.val_injective
-  · intro x
-    obtain ⟨l, hl, hb⟩ := (hp.existence (sq x)).exists_lift
-    refine ⟨Additive.ofMul (Over.homMk l hb), ?_⟩
-    have e : SAV.specMap (incl K W) ≫ Over.homMk l hb = Additive.toMul x := by
-      ext1
-      exact hl
-    exact congrArg Additive.ofMul e
+  refine ⟨map_injective J (incl K W) Subtype.val_injective, fun x => ?_⟩
+  obtain ⟨l, hl⟩ := exists_valuativeLift W (Additive.toMul x)
+  exact ⟨Additive.ofMul l, congrArg Additive.ofMul hl⟩
 
 private abbrev gal (K : Type) [Field K] [Algebra K F] (σ : Gal(Ω F / F)) :
     Ω F →ₐ[K] Ω F := σ.toAlgHom.restrictScalars K

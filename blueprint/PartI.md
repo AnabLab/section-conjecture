@@ -28,15 +28,24 @@ Lean status legend:
 ## Injectivity in Corollary 9.4
 
 The last sentence of [Corollary 9.4](../manuscript/genapp.tex) uses the
-Abel map and Kummer theory. In `PartI/PointKummer.lean`, the remaining
-geometric step `PointKummer.exists_abel_map` asks for the Jacobian with
-its divisor class map and the generic Abel image $a\in J(F)$ based at a
-rational place $Q$. On the smooth projective model $X$, rigidify the
-degree-zero Picard functor along $Q$. The rational basepoint identifies
-$J(K)$ with degree-zero divisors modulo principal divisors. The diagonal
-minus $Q\times X$ on $X\times X$ gives the Abel map. An affine chart at
-its value at $P$ contains the image of the local spectrum at $P$.
-This gives the coordinate congruences in `PointKummer.Specializes`.
+Abel map and Kummer theory. In `PartI/PointKummer.lean`,
+`PointKummer.exists_abel_map` reduces the geometric input to two results.
+The [smooth model theorem](https://stacks.math.columbia.edu/tag/0BXX)
+in `Standard/CurveModel.lean` supplies a smooth proper curve $X$ with
+generic point $\eta\colon\operatorname{Spec} F\to X$. The open
+`PointKummer.exists_jacobian_comparison` asks for the Abel morphism
+$X\to J$ and the identification $\operatorname{Pic}^0(F/K)\simeq J(K)$
+on this model. Rigidify the degree-zero Picard functor at the rational
+basepoint $Q$. The diagonal minus $Q\times X$ on $X\times X$ then gives
+the family of classes $[P]-[Q]$.
+
+Lean constructs the centre of each rational place $P$ by extending
+$\eta$ over its valuation ring and evaluating at the residue map to $K$.
+An affine chart around the Abel image of this centre contains the image
+of the entire local spectrum. Its coordinates therefore give the
+congruences in `PointKummer.Specializes` for the generic image
+$a\in J(F)$. The quotient map to divisor classes gives surjectivity
+and identifies the kernel with principal divisors.
 
 Choose $b\in J(\Omega)$ with $Nb=a$. For $\sigma\in\mathrm{Gal}(\Omega/F)$,
 the difference $\sigma b-b$ is $N$-torsion, hence comes from
