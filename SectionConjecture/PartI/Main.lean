@@ -27,6 +27,7 @@ import SectionConjecture.PartI.JointLogs
 import SectionConjecture.PartI.GeometricValues
 import SectionConjecture.PartI.OmissionLevel
 import SectionConjecture.PartI.CompleteSplit
+import SectionConjecture.PartI.MarkedTuple
 import SectionConjecture.PartI.LocalTower
 import SectionConjecture.PartI.UnramifiedRadicals
 import SectionConjecture.PartI.RadicalDivisor
@@ -3350,21 +3351,6 @@ theorem exists_kummerCoverCocycle [NumberField K] (J : SAV.AbVar K)
   · show J.map (Kbar K F).val (J.map φ.toAlgHom (J.map ψ (c n ⟨(σ : Pi1 K F), hσ⟩))) = _
     rw [hψ, hc n σ hσ]
 
-/-- A place on the global algebraic closure, with a value map into a local algebraic
-closure, as used for specialization of the division towers in Proposition 9.1
-(`prop:pairtest`). The restriction of the valuation to the global field may be trivial. -/
-structure MarkedPlace [NumberField K] (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F)
-    (f : GK K F → Pi1 K F) (v : SAV.Place K) where
-  W : ValuationSubring (Ω F)
-  [alg : Algebra K W]
-  [tower : IsScalarTower K W (Ω F)]
-  r : W →ₐ[K] AlgebraicClosure v.Completion
-  c : Kbar K F →ₐ[K] W
-  coe_c : ∀ x, (c x : Ω F) = x
-  on_constants : ∀ x, r (c (φ x)) = (v.lift K).top x
-  equivariant : ∀ g : SAV.GK v.Completion, ∃ τ : decompositionSubgroup F W,
-    (τ.val : Pi1 K F) = f (φ.autCongr ((v.lift K).res g)) ∧ ∀ z : W, r (τ • z) = g (r z)
-
 attribute [local instance] MarkedPlace.alg MarkedPlace.tower
 
 /-- The local point condition in Proposition 9.1 (`prop:pairtest`), together with
@@ -4327,8 +4313,114 @@ def RealizesExceptions {X : Type} (T : Nat.Primes → Set X) (Exc : Set (Set X))
           Nonempty ((SAV.Place.finite w).Completion ≃+* ℚ_[p.val]) →
             ∃ x ∈ T p, ∀ i : C, x ∈ i.val → ∃ z, (B i).HasValue w z ∧ (D i).HasValue w z
 
+section
+
+variable [NumberField K] (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) (f : GK K F → Pi1 K F)
+
+/-- An odd place witnessing failure of the point condition, or an odd
+prime where the graph fails to permute the family of marked values. -/
+def MarkCondition.Separated : MarkCondition K F → Prop
+  | .point _ W => (∀ c : Kbar K F, (c : Ω F) ∈ W) ∧ (∃ a : F, algebraMap F (Ω F) a ∉ W) ∧
+      ∃ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) ∧
+        ¬ IsLocalMark f W V
+  | .graph _ σ => (∀ x, x ∈ geomField K F ↔ σ x ∈ geomField K F) ∧
+      ∃ (p : Nat.Primes) (_ : Odd p.val) (G : Set (Ω F × Qpbar p)),
+        ¬ (G ∈ markedResidueGraphs φ f p ↔ (Prod.map σ id) ⁻¹' G ∈ markedResidueGraphs φ f p)
+
+/-- After passing to the fixed field, no graph between distinct coordinates
+can preserve the marks everywhere (draft Lemma 8.2, `lem:graph`). -/
+theorem MarkCondition.separated_of_allowed
+    (hne : ∀ W : ValuationSubring (Ω F), (∀ c : Kbar K F, (c : Ω F) ∈ W) →
+      (∃ a : F, algebraMap F (Ω F) a ∉ W) →
+        ∃ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) ∧
+          ¬ IsLocalMark f W V)
+    (D : MarkCondition K F) (hD : D.Allowed (fixedConstantsField K (markGraphSubgroup φ f))) :
+    D.Separated φ f := by
+  cases D with
+  | point τ W => exact ⟨hD.1, hD.2, hne W hD.1 hD.2⟩
+  | graph τ σ =>
+    obtain ⟨hC, a, ha, hmove⟩ := hD
+    refine ⟨hC, ?_⟩
+    by_contra hf
+    apply hmove
+    refine (mem_fixedConstantsField_iff K _ a).mp ha σ ⟨hC, ?_⟩
+    intro p hp ho G
+    exact of_not_not fun h ↦ hf ⟨⟨p, hp.out⟩, ho, G, h⟩
+
+end
+
+section
+
+variable [NumberField K]
+
+/-- Exceptional loci in the product of the conjugate curves at the fixed
+field of the marked subgroup. For each odd split embedding one tuple
+works for all the loci (draft Theorem 7.5 and Lemma 8.2). -/
+def HasExceptionalConditions (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F)
+    (f : GK K F → Pi1 K F) {X : Type} (T : Nat.Primes → Set X) (Exc : Set (Set X)) : Prop :=
+  ∃ D : Exc → MarkCondition K F,
+    (∀ i, (D i).Allowed (fixedConstantsField K (markGraphSubgroup φ f))) ∧
+    ∀ᶠ p : Nat.Primes in cofinite, Odd p.val → ∀ e : Kbar K F →+* Qpbar p,
+      SplitsConjugates p e → ∀ t : MarkedTuple φ f p e,
+        ∃ x ∈ T p, ∀ i : Exc, x ∈ i.val → t.Satisfies (D i)
+
+/-- **Realization of separated point and graph conditions** (draft §8,
+`lem:graph`, first two paragraphs). Work over a common Galois field
+containing the conjugates of the original field and defining the listed
+points and isomorphisms. Use a product of Jacobians, with an Abel map
+against a constant in the point case and two Abel maps after identification
+in the graph case. Base change the marks to that field. Separation gives
+unequal values at a place for each pair by injectivity of the Abel map.
+At a split place choose one comparison of algebraic closures for all the
+conditions. This needs further decomposition. -/
+theorem exists_marked_maps_of_separated
+    (ci : ClassicalInputs) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) (hmarks : HasMarkedPlaces φ f)
+    {ι : Type} [Finite ι] (D : ι → MarkCondition K F) (hD : ∀ i, (D i).Separated φ f) :
+    ∃ (L : Type) (_ : Field L) (_ : NumberField L) (_ : IsGalois ℚ L)
+      (A : SAV.AbVar L) (B C : ι → MarkedMap A),
+      (∀ i, ∃ w x y, (B i).HasValue w x ∧ (C i).HasValue w y ∧ x ≠ y) ∧
+      ∀ᶠ p : Nat.Primes in cofinite, Odd p.val →
+        ∀ w : HeightOneSpectrum (𝓞 L), ‖(p.val : (SAV.Place.finite w).Completion)‖ < 1 →
+          Nonempty ((SAV.Place.finite w).Completion ≃+* ℚ_[p.val]) →
+            ∃ e : Kbar K F →+* Qpbar p, SplitsConjugates p e ∧
+              ∀ i, (D i).Holds φ f p e → ∃ z, (B i).HasValue w z ∧ (C i).HasValue w z := by
+  sorry
+
+/-- **The tower over the fixed field of the marked subgroup** (draft §5,
+`thm:metrotower`, Proposition 7.2, `prop:generate`, and Lemma 8.2,
+`lem:graph`). Descend along the isomorphisms preserving the marks. Over
+the fixed field use the product of the conjugate curves. In each exceptional
+locus choose a constant coordinate or a graph between distinct coordinates.
+For the other loci use generation on the dominant components and the
+defect estimate at a sufficiently high level, depending on the locus.
+Pull back the pointed levels to the original field and transfer the
+logarithm test by norm, trace and projection. This needs further decomposition. -/
+theorem exists_tower_with_exceptional_conditions
+    (ci : ClassicalInputs) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) (hmarks : HasMarkedPlaces φ f)
+    (hne : ∀ W : ValuationSubring (Ω F), (∀ c : Kbar K F, (c : Ω F) ∈ W) →
+      (∃ a : F, algebraMap F (Ω F) a ∉ W) →
+        ∃ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) ∧
+          ¬ IsLocalMark f W V) :
+    ∃ (X : Type) (_ : TopologicalSpace X) (_ : T0Space X)
+      (_ : TopologicalSpace.NoetherianSpace X) (_ : QuasiSober X)
+      (T : Nat.Primes → Set X) (Exc : Set (Set X)) (C : ℕ → MarkedLevel φ f),
+      HasExceptionalConditions φ f T Exc ∧
+        ∀ η, closure {η} ∉ Exc → Nonempty (OmissionLevel (testedTuples T C) η) := by
+  sorry
+
+end
+
 end PartI
 
+set_option maxHeartbeats 400000 in
 /-- **Tower and generating factors for the nondiagonal marks**, draft §5
 (`thm:metrotower`), Proposition 7.2 (`prop:generate`) and Lemma 8.2 (`lem:graph`).
 Descend the curve, abelian section and marks along universal graphs to a
@@ -4359,7 +4451,25 @@ theorem exists_generating_tower_of_nonconstant_marks [NumberField K]
       (T : Nat.Primes → Set X) (Exc : Set (Set X)) (C : ℕ → PartI.MarkedLevel φ f),
       PartI.RealizesExceptions T Exc ∧
         ∀ η, closure {η} ∉ Exc → Nonempty (PartI.OmissionLevel (PartI.testedTuples T C) η) := by
-  sorry
+  obtain ⟨X, t, t0, no, qs, T, Exc, C, ⟨D, ha, ht⟩, hlevels⟩ :=
+    PartI.exists_tower_with_exceptional_conditions ci hF hg f hcont hres hab φ hmarks hne
+  refine ⟨X, t, t0, no, qs, T, Exc, C, ?_, hlevels⟩
+  intro S hs
+  let j : S → Exc := fun i ↦ ⟨i.val, hs i.property⟩
+  obtain ⟨L, kL, nL, gL, A, B, B', hsep, hm⟩ :=
+    PartI.exists_marked_maps_of_separated ci hF hg f hcont hres hab φ hmarks (D ∘ j)
+      fun i ↦ (D (j i)).separated_of_allowed φ f hne (ha (j i))
+  refine ⟨L, kL, nL, gL, A, B, B', hsep, ?_⟩
+  filter_upwards [ht, hm] with p hp hmap
+  intro ho w hw hsplit
+  obtain ⟨e, he, heq⟩ := hmap ho w hw hsplit
+  have hmax (v : HeightOneSpectrum (𝓞 K)) :
+      ∃ Z : MarkedPlace φ f (SAV.Place.finite v), Z.HasMaximalDomain := by
+    obtain ⟨Z⟩ := hmarks.nonempty_markedPlace hF hg v
+    exact Z.exists_maximalDomain
+  obtain ⟨u⟩ := PartI.exists_markedTuple hF hmax he
+  obtain ⟨x, hx, hcond⟩ := hp ho e he u
+  exact ⟨x, hx, fun i hi ↦ heq i (u.holds (hcond (j i) hi))⟩
 
 /-- **Point and graph equalities at a split prime**, draft Theorem 7.5 (`thm:cutoff`)
 and Lemma 8.2 (`lem:graph`). For the fixed nondiagonal marks, descend the abelian
