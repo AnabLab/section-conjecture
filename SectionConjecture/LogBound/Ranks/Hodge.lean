@@ -42,7 +42,17 @@ match opposite fibers by their cardinalities and reassemble. No
 conjugation action on the falling factorial basis is required. -/
 theorem conjugation :
     ∃ e : Equiv.Perm (Request h d), ∀ ν, b.p ν + b.p (e ν) = ν.degree := by
-  sorry
+  let f (ν : Request h d) := (b.p ν, b.q ν)
+  let g (ν : Request h d) := (b.q ν, b.p ν)
+  let fibers : ∀ c, {ν // f ν = c} ≃ {ν // g ν = c} := by
+    rintro ⟨i, j⟩
+    apply Classical.choice
+    apply Finite.card_eq.mp
+    simpa only [f, g, Prod.mk.injEq, and_comm] using b.symmetry i j
+  refine ⟨Equiv.ofFiberEquiv fibers, fun ν => ?_⟩
+  have hp : b.p (Equiv.ofFiberEquiv fibers ν) = b.q ν :=
+    congrArg Prod.snd (Equiv.ofFiberEquiv_map fibers ν)
+  rw [hp, b.weight]
 
 /-- Costs in the notation of Lemma 17.1. -/
 def costs : Costs h d R where
