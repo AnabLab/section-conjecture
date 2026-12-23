@@ -13,7 +13,7 @@ Lean status legend:
 |---|---|---|
 | Thm 1.1 `thm:main6` | Cor 9.4 with the local section theorem | `section_conjecture_of_logBound` is proved from three goals in `PartI/Main.lean`: `exists_pointSection_of_isRational` (point sections exist), `pointSection_injective` (Cor 9.4, last sentence) and `exists_isRational_pointSection` (Cor 9.4 with the local section theorem) |
 | Cor 9.4 `cor:full` | Prop 9.1, Lemma 9.3, local section theorem (`OpenAIInputs.pAdicSection`), compactness | Surjectivity reduced to [two arithmetic assertions](#surjectivity-in-corollary-94) in `PartI/Main.lean`. The compactness argument is proved. |
-| Prop 9.1 `prop:pairtest` | Criterion 6.1, `T_ℓШ = 0` (`SAV.AbVar.finite_tateShafarevich`), Kummer theory | blocked(Jacobians of covers, Kummer) |
+| Prop 9.1 `prop:pairtest` | Criterion 6.1, `T_ℓШ = 0` (`SAV.main`), Kummer theory | [Simultaneous descent and logarithms](#tests-for-a-full-section) proved for locally Kummer towers. Application to the geometric covers remains open. |
 | Lemma 9.3 `lem:fibre` | Lemma 8.1 for one curve | [Simultaneous choice of a sheet](#one-sheet-for-all-odd-places) reduced to the [Tate comparison for the pointed cover](#restriction-of-the-sheet-classes) |
 | Criterion 6.1 `crit:sc` | Thm 7.5, Lemmas 8.1 and 8.2, induction on `[K:ℚ]` | blocked(abelian varieties, log tests) |
 | Lemma 8.2 `lem:graph` | Lemma 8.1, descent of curves, sections and marks | blocked |
@@ -104,17 +104,70 @@ For a rational point, specialization at a prolongation of its place identifies t
 generic fibre of each cover with the fibre at the point. The stabilizer acts through the
 residue field, so its image is the point section for this choice of path.
 
-At each finite place $v$ of odd residue characteristic choose a prolongation $V$ to $\bar K$.
-Its decomposition group identifies with $G_{K_v}$. Proper base change for geometric
-fundamental groups and the two fundamental exact sequences identify
-$\pi_1(X_{K_v})$ with $\Pi\times_G G_{K_v}$, compatibly with points and covers.
-Thus `OpenAIInputs.pAdicSection` gives a local point inducing the pullback of $s$.
-The geometric abelianization of $s$ gives the first test of §6. For the auxiliary $p$
-of §5, project the same $s$ to each geometric metabelian quotient at $\{p,\ell\}$.
-These projections agree on the pro-$p$ abelian quotient and retain the local point
-condition above $\ell$. Proposition 9.1 therefore gives one rational point inducing
-all these marks, using Criterion 6.1 under (L) and the Zilber–Pink input, and
-$T_\ell\operatorname{Sha}=0$ from finiteness of the Tate–Shafarevich group.
+### Tests for a full section
+
+For each finite place $v$ choose a prolongation $V$ to $\bar K$.
+The comparison at $v$ identifies $G_{K_v}$ with $D_V$ and
+$\pi_1(X_{K_v})$ with $\Pi\times_G G_{K_v}$, compatibly with points
+and covers. Constructing these comparisons is part of the geometry
+still required. Given such maps, `GaloisSection.hasLocalMarks` lifts
+$s$ through the local group. First lift an element of $G_{K_v}$, then
+correct the image of the lift by a geometric element. Injectivity gives
+multiplicativity and compactness gives continuity. Applying
+`OpenAIInputs.pAdicSection` gives the mark. We can also do this above
+$2$ since the given local section theorem holds there.
+
+For the full section in Corollary 9.4, the lift in Proposition 9.1 is
+particularly simple. On any open subgroup $H$ containing the image of
+$s$, use $s$ itself with codomain restricted to $H$. In particular this
+works for the subgroups of the tower in §5. The change of algebraic
+closure from `SAV.GK` to `GK` is made explicit in `PassesPointedLogTests`.
+
+* In `PartI/Selmer.lean`, pull a compatible family of continuous
+  $J[\ell^n]$-valued cocycles on $H$ back along this lift. Suppose that
+  at every place the restrictions are Kummer classes of $y_v\in J(K_v)$.
+  Their images $w_n$ in $H^1(K,J)$ lie in $\operatorname{Sha}(J/K)$, satisfy
+  $\ell w_{n+1}=w_n$, and start at $w_0=0$. By `SAV.main` the range is
+  finite. Multiplication by $\ell$ maps this range onto itself and is
+  therefore injective there. Induction gives $w_n=0$. Kummer exactness
+  gives a single $P_n\in J(K)$ with $y_v-P_n\in\ell^n J(K_v)$ for
+  **every** $v$.
+* In `PartI/LogTest.lean`, let $L$ be a bounded additive map from the
+  product of local groups to a finite-dimensional $\mathbf Q_\ell$-space.
+  Then $L(y)-L(P_n)=\ell^n L(Q_n)$ for some tuple $Q_n$, and the right
+  side tends to zero. The span of the diagonal images is closed, so
+  $L(y)$ lies in it. Taking all logarithm coordinates above $\ell$ in
+  one map gives a common list of coefficients, as (6.1) requires.
+
+### Remaining application of Criterion 6.1
+
+`exists_diagonal_of_pointedLogTests` uses a continuous representative
+$f:G\to\Pi$ of a section modulo the closed derived subgroup $\Delta'$.
+It takes one to one and respects involutions. The local point condition
+and the simultaneous logarithm test are hypotheses. In the application
+$f=s$ and the preceding arguments supply both.
+
+For the first test of §6, take the local marks using the actual
+comparisons. They agree with the abelian section. Use its pro-$p$
+projection to choose the tower $C_n$. The open subgroup of each
+pointed cover contains $f(G)$ and $\Delta'$. At a finite place the
+point section given by the local condition therefore fixes the
+distinguished sheet, giving compatible rational lifts of the mark.
+The tower of lifts is unique since $(T_p J_X)^{G_{K_v}}=0$.
+
+For the second test take $b_n:C_n\to J_n$ of §6. A compatible choice
+of division points above the image of the geometric base point gives
+the cocycles on the group of $C_n$. The division maps are étale.
+Specialize along the paths of the lifted marks to get the local
+Kummer representatives of $b_n(x_{n,v})$ at every finite place.
+At an infinite place the group has order at most two. Its lift by
+$f$ is a homomorphism by the conditions at one and at involutions.
+For odd $\ell$ the restricted cocycle is a coboundary in the torsion
+module, by averaging, so take $y_v=0$ there. This gives the hypotheses
+of `PassesLogTest`. At a completely split testing prime the logarithms
+in coordinates are bounded on the compact local groups. Their joint
+image therefore satisfies (6.1). Applying Criterion 6.1 under (L) and
+relative abelian Zilber–Pink gives a rational point with these marks.
 
 For any section $t$ of this point, changing the local path gives a single $b\in\Delta$
 with $b t(g)b^{-1}=s(g)$ for **all** $g$ in the decomposition group at $V$.
