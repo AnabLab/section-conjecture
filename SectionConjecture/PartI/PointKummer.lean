@@ -1,5 +1,6 @@
 import OAI.NumberTheory.ShaAV.Pow.Points
-import SectionConjecture.AbelianVarieties.ChartMap
+import OAI.NumberTheory.ShaAV.Statement.Points
+import SectionConjecture.AbelianVarieties.Points
 import SectionConjecture.Curves.DivisorClasses
 import SectionConjecture.PartI.PointSection
 
@@ -245,21 +246,11 @@ private theorem exists_reduction (hP : P.IsRational) (hW : LiesOver K F W P) :
 private theorem descent [NumberField K] (y : J.Point (Kbar K F))
     (hy : ∀ g : GK K F, J.map g.toAlgHom y = y) :
     ∃ z : J.Point K, J.map (Algebra.ofId K (Kbar K F)) z = y := by
-  obtain ⟨C, f, rfl⟩ := AV.exists_chart y
-  obtain ⟨s, hs⟩ := C.generators
-  let L : IntermediateField K (Kbar K F) := ⊥
-  have hf (u : s) : f u ∈ L := by
-    rw [show L = ⊥ from rfl, IntermediateField.mem_bot]
-    apply (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := K) (f u)).mpr
-    intro g
-    have h := hy g
-    rw [AV.Chart.map_point] at h
-    exact DFunLike.congr_fun (C.point_injective h) u.val
-  obtain ⟨v, hv⟩ := AV.Chart.descend f hs L hf
-  let e := IntermediateField.botEquiv K (Kbar K F)
-  have he : (Algebra.ofId K (Kbar K F)).comp e.toAlgHom = L.val :=
-    AlgHom.ext fun u => congrArg Subtype.val (e.symm_apply_apply u)
-  exact ⟨J.map e.toAlgHom v, by rw [← J.map_comp, he, hv]⟩
+  obtain ⟨z, hz⟩ := SAV.spec_descent_of_fixed (X := J.sch) (Algebra.ofId K (Kbar K F))
+    (fun g : GK K F => g.toAlgHom)
+    (fun x => (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := K) x).mpr)
+    (Additive.toMul y) (fun g => congrArg Additive.toMul (hy g))
+  exact ⟨Additive.ofMul z, congrArg Additive.ofMul hz⟩
 
 private theorem act_mul (σ τ : Gal(Ω F / F)) (x : J.Point (Ω F)) :
     J.map (gal K (σ * τ)) x = J.map (gal K σ) (J.map (gal K τ) x) :=
