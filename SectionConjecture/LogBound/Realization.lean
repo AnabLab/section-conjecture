@@ -1,14 +1,11 @@
-import SectionConjecture.Inputs.Classical
-import SectionConjecture.Inputs.OpenAI
-import SectionConjecture.LogBound.Kummer
-import SectionConjecture.LogBound.Flags.System
+import SectionConjecture.LogBound.Realization.Joint
 
 /-!
-# Remaining simultaneous realization problem in §§10–23
+# From the projected calculations to a simultaneous system
 
-Theorem 19.1 (`thm:pair5`) needs geometric and arithmetic estimates on
-the same moving system. The construction of that system remains open.
-No new hypothesis about it is made in the project inputs.
+Choose the original logarithms before learning the approximation
+and projector. Fix the range for the exponents before the two jet
+orders, and the word bounds before time and accuracy.
 -/
 
 open SAV
@@ -22,20 +19,10 @@ variable {k : Type} [Field k] [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic 
   {G : AbVar k} {U : Set G.sch.left} {m : ℕ} {y : G.Point (PadicAlgCl p)}
   {x : Counterexample G U m y}
 
-/-- **Large, needs further decomposition.** §§10–14 and the
-realization estimates for Theorem 19.1 (`thm:pair5`), §§18–23 and
-Appendices A–C. Choose the coordinates u of the universal vector
-lift and logarithm before approximation. For a fixed projection of
-Proposition 11.1 use the projected field bound in Lemma 12.2. The
-choice of the range in (12.2) (`eq:scales`) fixes a positive lower
-bound on active length before the orders d,R. At fixed orders the
-cap and speeds are bounded independently of recentering depth.
-
-The conclusion asks for the data before the rank bounds for induced
-flags, selection of a replica, a phase and unit tuples, and passage
-to the five simultaneous comparisons. It still requires the smooth
-locus, the simultaneous frames for the upper estimates and the S/M/A
-inputs to the geometric and arithmetic estimates. -/
+/-- Choose the lifts, logarithms and projected charts of §§10–12,
+then use the finite tests for (17.3) on a single sampling band.
+The constant controlling the speeds comes from the number of
+levels and the word lengths at fixed orders. -/
 theorem systems (c : x.Coordinates) (oai : OpenAIInputs) (ci : ClassicalInputs) :
     ∃ (n : ℕ) (u : Fin n → PadicAlgCl p),
       ∀ (b : c.Prepared u) (f : b.Fixed), m ≤ f.π.a →
@@ -46,6 +33,18 @@ theorem systems (c : x.Coordinates) (oai : OpenAIInputs) (ci : ClassicalInputs) 
         ∃ η₀ : ℝ, 0 < η₀ ∧ ∀ d R : ℕ, 0 < d → d < R →
           ∃ C : ℝ, 0 ≤ C ∧ ∀ t : ℕ, 1 ≤ t → ∀ δ : ℝ, 0 < δ → δ ≤ 1 →
             Nonempty (Flags.System (2 * f.π.a) d R t η₀ C δ) := by
-  sorry
+  obtain ⟨o⟩ := x.original_exists
+  refine ⟨_, o.I.u, ?_⟩
+  intro b f ha hT
+  obtain ⟨l⟩ := o.charts_exist f.π.toProjector
+  obtain ⟨C₁, hv⟩ := joint c oai ci o b f l ha hT
+  obtain ⟨r, hr⟩ := Coordinates.Prepared.Stages.choose_affine f C₁ ha
+  refine ⟨Active.floor r.window.toBand, Active.floor_pos _, ?_⟩
+  intro d R hd hR
+  obtain ⟨m₀, N, hw⟩ := hv r hr d R hd hR
+  refine ⟨MeasuredFlags.cap (m₀ + 4) N, MeasuredFlags.cap_nonneg _ _, ?_⟩
+  intro t ht δ hδ hδ'
+  obtain ⟨w⟩ := hw t ht δ hδ hδ'
+  exact w.system
 
 end SectionConjecture.LogBound.Counterexample
