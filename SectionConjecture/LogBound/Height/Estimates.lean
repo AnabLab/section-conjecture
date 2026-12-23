@@ -1,6 +1,7 @@
 import Mathlib.Algebra.Module.Submodule.Union
 import SectionConjecture.Inputs.Classical
 import SectionConjecture.LogBound.Height.Combine
+import SectionConjecture.LogBound.Height.PoleDegree
 
 /-!
 # Two height estimates on the arithmetic graph
@@ -544,12 +545,598 @@ theorem constant_of_sliceDegree_zero (π : Projector G p) (j : ℕ) (z : ℂ_[p]
 
 end
 
-/-- **Open.** Proposition 11.1 (`prop:kummer2`), `eq:qform6`, degree bound
-for one fixed map in one affine patch at the original point. Clear a
-common denominator on a principal neighborhood. On a parameter curve,
-each nonconstant root has pole degree at most H to the number of roots,
-up to the fixed cost of adjoining coefficients. The linear combinations
-all have bounded formula degree. This step needs further decomposition. -/
+section
+
+open AlgebraicGeometry CategoryTheory PrimeSpectrum Topology
+
+-- Plot.exists_formula chooses its own patch. Here the generator list is prescribed.
+private theorem formula_on_chart {F R Ω : Type} [Field F] [CommRing R] [Field Ω]
+    [Algebra F R] [Algebra F Ω] {A : AbVar F} (C : AV.Chart A) (s : Finset C.R)
+    (x : A.Point R) (q₀ : R →ₐ[F] Ω) (h : ∃ g : C.R →ₐ[F] Ω, C.point g = A.map q₀ x) :
+    ∃ (r : R) (b : s → R) (e : s → ℕ), q₀ r ≠ 0 ∧
+      ∀ q : R →ₐ[F] Ω, q r ≠ 0 → ∃ g : C.R →ₐ[F] Ω, C.point g = A.map q x ∧
+        ∀ a : s, g a = q (b a) / q (r ^ e a) := by
+  let v := Additive.toMul x
+  let z : PrimeSpectrum R := ⟨RingHom.ker q₀, RingHom.ker_isPrime q₀⟩
+  have hm : v.left z ∈ Set.range C.inclusion.left := by
+    obtain ⟨g, hg⟩ := h
+    refine ⟨AV.Chart.support g, ?_⟩
+    rw [← AV.Chart.point_image, hg]
+    change v.left (PrimeSpectrum.comap q₀.toRingHom (default : PrimeSpectrum Ω)) = _
+    rw [show (default : PrimeSpectrum Ω) = ⟨⊥, inferInstance⟩ from Subsingleton.elim _ _]
+    rfl
+  have ho : v.left ⁻¹' Set.range C.inclusion.left ∈ 𝓝 z :=
+    (C.inclusion.left.isOpenEmbedding.isOpen_range.preimage v.left.continuous).mem_nhds hm
+  obtain ⟨_, ⟨r, rfl⟩, hr, hsub⟩ := isTopologicalBasis_basic_opens.mem_nhds_iff.mp ho
+  let l : R →ₐ[F] Localization.Away r := IsScalarTower.toAlgHom F R _
+  have hd : Set.range (specMap l ≫ v).left ⊆ Set.range C.inclusion.left := by
+    rintro _ ⟨u, rfl⟩
+    apply hsub
+    intro h
+    change algebraMap R (Localization.Away r) r ∈ u.asIdeal at h
+    exact u.isPrime.ne_top (u.asIdeal.eq_top_of_isUnit_mem h
+      (IsLocalization.Away.algebraMap_isUnit _))
+  obtain ⟨f, hf⟩ := lift_spec_patch C.inclusion (specMap l ≫ v) hd
+  choose e b he using fun a : s => IsLocalization.Away.surj r (f a)
+  refine ⟨r, b, e, (mem_basicOpen r z).mp hr, fun q hq => ?_⟩
+  have hu : ∀ y : Submonoid.powers r, IsUnit (q y) := by
+    rintro ⟨_, m, rfl⟩
+    exact (map_pow q r m).symm ▸ (isUnit_iff_ne_zero.mpr hq).pow m
+  let q' : Localization.Away r →ₐ[F] Ω := IsLocalization.liftAlgHom hu
+  have hl : q'.comp l = q := by
+    ext z
+    exact IsLocalization.lift_eq (g := q.toRingHom) hu _
+  refine ⟨q'.comp f, ?_, fun a => ?_⟩
+  · change Additive.ofMul (specMap (q'.comp f) ≫ C.inclusion) =
+      Additive.ofMul (specMap q ≫ v)
+    rw [specMap_comp, Category.assoc, hf, ← Category.assoc, ← specMap_comp, hl]
+  · have h : f a * l r ^ e a = l (b a) := he a
+    rw [map_pow, eq_div_iff (pow_ne_zero _ hq), ← hl, AlgHom.comp_apply,
+      AlgHom.comp_apply, AlgHom.comp_apply, ← map_pow, ← map_mul, h]
+
+omit [IsAlgClosed k] in
+private theorem projected_formula (π : Projector G p) (v : LogBound.Projection.ring π.A ℂ_[p])
+    (D : DegreeChart π) (hD : ∃ g : D.C.R →ₐ[π.F] ℂ_[p],
+      D.C.point g = v.val (π.point (w.chart.point ((completion k p).comp w.f)))) :
+    ∃ (b r : D.s → w.chart.R), ∀ᶠ j in atTop,
+      ∃ (q : w.chart.R →ₐ[k] ℂ_[p]) (g : D.C.R →ₐ[π.F] ℂ_[p]),
+        (∀ a : c.s, q a = d.model.point j (.inl (.inl a))) ∧
+        D.C.point g = v.val (d.projected (π.model c) j) ∧
+        ∀ a : D.s, g a = q (b a) / q (r a) := by
+  obtain ⟨f, hf⟩ := (show Represented v.val from v.property)
+  let : Algebra π.F w.chart.R := Projector.base π w.chart
+  let x : π.A.Point w.chart.R := Additive.ofMul (Additive.toMul (π.plot w.chart) ≫ f)
+  have hx (q : w.chart.R →ₐ[k] ℂ_[p]) :
+      π.A.map (π.restrict w.chart q) x = v.val (π.point (w.chart.point q)) := by
+    rw [← π.apply_plot w.chart]
+    apply Additive.toMul.injective
+    refine Eq.trans ?_ (hf _).symm
+    exact (Category.assoc (specMap (π.restrict w.chart q))
+      (Additive.toMul (π.plot w.chart)) f).symm
+  rw [← hx] at hD
+  obtain ⟨r, b, e, hr, he⟩ := formula_on_chart D.C D.s x _ hD
+  refine ⟨b, fun a => r ^ e a, ?_⟩
+  filter_upwards [d.regular (r := r) hr] with j hj
+  obtain ⟨q, hq, hne, ha⟩ := hj
+  obtain ⟨g, hg, hb⟩ := he (π.restrict w.chart q) hne
+  rw [hx, hq] at hg
+  exact ⟨q, g, ha, hg, hb⟩
+
+end
+
+section
+
+open IntermediateField
+
+omit [IsAlgClosed k] in
+private theorem sliceDegree_algebraic (π : Projector G p) (j : ℕ) (i : Fin d.model.centres.m)
+    (z : ℂ_[p]) (hz : IsAlgebraic (adjoin π.F (d.model.centres.base '' {i}ᶜ)) z) :
+    d.sliceDegree π j i z = 0 := by
+  let K := adjoin π.F (d.model.centres.base '' {i}ᶜ)
+  let E := adjoin K {z}
+  let L := d.arithmetic (π.model c) j
+  have ht : Transcendental K (d.model.centres.base i) :=
+    transcendental_adjoin_iff.mpr ((d.model.centres.independent π.F).transcendental_adjoin
+      (s := {i}ᶜ) (by simp))
+  have hm : d.model.centres.base i ∈ L := by
+    unfold L arithmetic
+    rw [adjoin_adjoin_left]
+    exact (show adjoin π.F _ ≤ _ from le_sup_right)
+      (subset_adjoin π.F _ (.inl ⟨i, rfl⟩))
+  by_contra hn
+  have : FiniteDimensional E (adjoin E (L : Set ℂ_[p])) :=
+    .of_finrank_pos (Nat.pos_of_ne_zero hn)
+  have : FiniteDimensional K E := adjoin.finiteDimensional hz.isIntegral
+  have : Algebra.IsAlgebraic K E := Algebra.IsAlgebraic.of_finite K E
+  have ha := (isAlgebraic_adjoin_iff_isAlgebraic E ℂ_[p] (S := L)).mp
+    (Algebra.IsAlgebraic.of_finite E (adjoin E (L : Set ℂ_[p]))) _ hm
+  exact ht (ha.restrictScalars K)
+
+private theorem simple_degree_le {F E Ω : Type} [Field F] [Field E] [Field Ω]
+    [Algebra F E] [Algebra F Ω] [Algebra E Ω] [IsScalarTower F E Ω]
+    {z : Ω} (hz : IsAlgebraic F z) :
+    Module.finrank E (adjoin E {z}) ≤ (minpoly F z).natDegree := by
+  rw [adjoin.finrank (hz.tower_top E).isIntegral]
+  exact (Polynomial.natDegree_le_of_dvd (minpoly.dvd_map_of_isScalarTower F E z)
+    ((minpoly.monic hz.isIntegral).map (algebraMap F E)).ne_zero).trans
+      Polynomial.natDegree_map_le
+
+private theorem finrank_adjoin_union (E : Type) {Ω : Type} [Field E] [Field Ω] [Algebra E Ω]
+    (S U : Set Ω) :
+    Module.finrank E (adjoin E (S ∪ U)) =
+      Module.finrank E (adjoin E S) * Module.finrank (adjoin E S) (adjoin (adjoin E S) U) := by
+  rw [← adjoin_adjoin_left]
+  exact (Module.finrank_mul_finrank E (adjoin E S) (adjoin (adjoin E S) U)).symm
+
+/-- Compute the degree over a simple subfield of `K(S)` in the ambient field. -/
+private theorem finrank_over_simple {K Ω : Type} [Field K] [Field Ω] [Algebra K Ω]
+    (S : Set Ω) (a : adjoin K S) :
+    Module.finrank (adjoin K {a}) (adjoin K S) =
+      Module.finrank (adjoin K {a.val}) (adjoin (adjoin K {a.val}) S) := by
+  have h : (adjoin (adjoin K {a.val}) S).restrictScalars K = adjoin K S := by
+    rw [adjoin_adjoin_left, adjoin_union, sup_eq_right.mpr (adjoin_simple_le_iff.mpr a.property)]
+  let i : adjoin K {a} ≃ₐ[K] adjoin K {a.val} :=
+    (liftAlgEquiv _).trans (equivOfEq (lift_adjoin_simple K (adjoin K S) a))
+  let j : adjoin K S ≃+* adjoin (adjoin K {a.val}) S := (equivOfEq h.symm).toRingEquiv
+  exact Algebra.finrank_eq_of_equiv_equiv i.toRingEquiv j (RingHom.ext fun _ => rfl)
+
+/-- If `K(S)` is finite over the parameter field, a transcendental element
+of `K(S)` can replace the parameter. -/
+private theorem finite_over_simple {K Ω : Type} [Field K] [Field Ω] [Algebra K Ω]
+    (S : Set Ω) (t : Ω)
+    (hf : ∀ E : IntermediateField K Ω, IsAlgebraic E t → FiniteDimensional E (adjoin E S))
+    {a : Ω} (ha : a ∈ adjoin K S) (htr : Transcendental K a) :
+    FiniteDimensional (adjoin K {a}) (adjoin (adjoin K {a}) S) := by
+  let B := adjoin K {t}
+  have : FiniteDimensional B (adjoin B (adjoin K S : Set Ω)) := by
+    rw [adjoin_adjoin_right]
+    exact hf B (isAlgebraic_algebraMap (⟨t, mem_adjoin_simple_self K t⟩ : B))
+  have halg := (isAlgebraic_adjoin_iff_isAlgebraic B Ω (S := adjoin K S)).mp
+    (Algebra.IsAlgebraic.of_finite B (adjoin B (adjoin K S : Set Ω))) a ha
+  let v : Unit → Ω := fun _ => t
+  obtain ⟨i, hi⟩ := exists_algebraic_parameter v htr (by
+    rw [show Set.range v = {t} from Set.range_const]
+    exact halg)
+  change IsAlgebraic ((adjoin (adjoin K (v '' {i}ᶜ)) {a}).restrictScalars K) t at hi
+  have he : ({i}ᶜ : Set Unit) = ∅ := by ext j; simp [Subsingleton.elim j i]
+  apply hf
+  rwa [adjoin_adjoin_left, he, Set.image_empty, Set.empty_union] at hi
+
+/-- Adjoining the two inputs after the graph preserves finiteness. -/
+private theorem finite_adjoin_graph_pair {F Ω : Type} [Field F] [Field Ω] [Algebra F Ω]
+    (L E : IntermediateField F Ω) {x y : Ω} (hx : IsAlgebraic L x) (hy : IsAlgebraic L y)
+    (hf : FiniteDimensional E (adjoin E (L : Set Ω))) :
+    FiniteDimensional E (adjoin E ((L : Set Ω) ∪ {x, y})) := by
+  let T := adjoin E (L : Set Ω)
+  let : Algebra L T := (inclusion (show L ≤ T.restrictScalars F from subset_adjoin E _)).toAlgebra
+  have : IsScalarTower L T Ω := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  have : FiniteDimensional T (adjoin T {x, y}) :=
+    finiteDimensional_adjoin_pair (hx.tower_top T).isIntegral (hy.tower_top T).isIntegral
+  apply FiniteDimensional.of_finrank_pos
+  rw [finrank_adjoin_union]
+  exact Nat.mul_pos Module.finrank_pos Module.finrank_pos
+
+/-- Over a field already containing `x`, the only additional cost beyond
+the graph is the degree of `y`, which can only decrease under base change. -/
+private theorem finrank_adjoin_graph_le {F Ω : Type} [Field F] [Field Ω] [Algebra F Ω]
+    (L E : IntermediateField F Ω) {x y : Ω} (hx : x ∈ E) (hy : IsAlgebraic L y) :
+    Module.finrank E (adjoin E ((L : Set Ω) ∪ {x, y})) ≤
+      Module.finrank L (adjoin L {y}) * Module.finrank E (adjoin E (L : Set Ω)) := by
+  have h : adjoin E {x} = ⊥ := adjoin_simple_eq_bot_iff.mpr (mem_bot.mpr ⟨⟨x, hx⟩, rfl⟩)
+  rw [adjoin_union, ← Set.singleton_union, adjoin_union, h, sup_eq_right.mpr bot_le, ← adjoin_union,
+    finrank_adjoin_union, mul_comm, adjoin.finrank hy.isIntegral]
+  let T := adjoin E (L : Set Ω)
+  let : Algebra L T := (inclusion (show L ≤ T.restrictScalars F from subset_adjoin E _)).toAlgebra
+  have : IsScalarTower L T Ω := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  exact Nat.mul_le_mul_right _ (simple_degree_le (E := T) hy)
+
+/-- Apply the pole inequality inside the common field, then compute all
+three degrees in the ambient field. -/
+private theorem finrank_adjoin_add_mul_le {K Ω : Type} [Field K] [Field Ω] [Algebra K Ω]
+    (S : Set Ω) (hf : ∀ a ∈ adjoin K S, Transcendental K a →
+      FiniteDimensional (adjoin K {a}) (adjoin (adjoin K {a}) S))
+    {x y z : Ω} (hx : x ∈ adjoin K S) (hy : y ∈ adjoin K S) (hz : z ∈ adjoin K S)
+    (he : z = x + y ∨ z = x * y) (ht : Transcendental K z) :
+    Module.finrank (adjoin K {z}) (adjoin (adjoin K {z}) S) ≤
+      Module.finrank (adjoin K {x}) (adjoin (adjoin K {x}) S) +
+      Module.finrank (adjoin K {y}) (adjoin (adjoin K {y}) S) := by
+  let M := adjoin K S
+  let X : M := ⟨x, hx⟩
+  let Y : M := ⟨y, hy⟩
+  let Z : M := ⟨z, hz⟩
+  have hfin (a : M) (ha : Transcendental K a) : FiniteDimensional (adjoin K {a}) M := by
+    have := hf a.val a.property (fun h => ha (IntermediateField.isAlgebraic_iff.mpr h))
+    apply FiniteDimensional.of_finrank_pos
+    rw [finrank_over_simple]
+    exact Module.finrank_pos
+  have he' : Z = X + Y ∨ Z = X * Y := he.imp Subtype.ext Subtype.ext
+  have ht' : Transcendental K Z := fun h => ht (IntermediateField.isAlgebraic_iff.mp h)
+  have h := PoleDegree.finrank_add_mul_le (hfin X) (hfin Y) he' ht'
+  rw [finrank_over_simple, finrank_over_simple, finrank_over_simple] at h
+  exact h
+
+omit [IsAlgClosed k] in
+/-- Proposition 11.1 (`prop:kummer2`), (11.2) `eq:qform6`.
+On one parameter curve, work in the compositum of two finite extensions
+of the arithmetic graph. Bound pole orders of sums and products there,
+then account for the two degrees of pullback. -/
+theorem sliceDegree_add_mul_le (π : Projector G p) (j : ℕ) (i : Fin d.model.centres.m)
+    (x y z : ℂ_[p]) (hx : IsAlgebraic (d.arithmetic (π.model c) j) x)
+    (hy : IsAlgebraic (d.arithmetic (π.model c) j) y) (hz : z = x + y ∨ z = x * y) :
+    let L := d.arithmetic (π.model c) j
+    d.sliceDegree π j i z ≤ Module.finrank L (adjoin L {y}) * d.sliceDegree π j i x +
+      Module.finrank L (adjoin L {x}) * d.sliceDegree π j i y := by
+  intro L
+  let t := d.model.centres.base
+  let K := adjoin π.F (t '' {i}ᶜ)
+  by_cases ht : IsAlgebraic K z
+  · rw [d.sliceDegree_algebraic π j i z ht]
+    exact Nat.zero_le _
+  let S := (L : Set ℂ_[p]) ∪ {x, y}
+  let M := adjoin K S
+  have hf (E : IntermediateField K ℂ_[p]) (hi : IsAlgebraic E (t i)) :
+      FiniteDimensional E (adjoin E S) := by
+    refine finite_adjoin_graph_pair L (E.restrictScalars π.F) hx hy
+      (d.finite_adjoin_arithmetic (π.model c) j (E.restrictScalars π.F) ?_)
+    intro l
+    by_cases hl : l = i
+    · exact hl ▸ hi
+    · exact isAlgebraic_algebraMap
+        (⟨t l, E.algebraMap_mem ⟨t l, subset_adjoin π.F _ ⟨l, hl, rfl⟩⟩⟩ : E)
+  have hfin (a : ℂ_[p]) (ha : a ∈ M) := finite_over_simple S (t i) hf ha
+  have hX : x ∈ M := subset_adjoin K S (.inr (Set.mem_insert x {y}))
+  have hY : y ∈ M := subset_adjoin K S (.inr (Set.mem_insert_of_mem x rfl))
+  have hZ : z ∈ M := by
+    rcases hz with rfl | rfl
+    · exact M.add_mem hX hY
+    · exact M.mul_mem hX hY
+  have := hfin z hZ ht
+  refine (finrank_le_of_le_right (adjoin.mono (adjoin K {z}) (L : Set ℂ_[p]) S
+    Set.subset_union_left)).trans ((finrank_adjoin_add_mul_le S hfin hX hY hZ hz ht).trans
+      (Nat.add_le_add ?_ ?_))
+  · exact finrank_adjoin_graph_le L ((adjoin K {x}).restrictScalars π.F)
+      (mem_adjoin_simple_self K x) hy
+  · unfold S
+    rw [Set.pair_comm x y]
+    exact finrank_adjoin_graph_le L ((adjoin K {y}).restrictScalars π.F)
+      (mem_adjoin_simple_self K y) hx
+
+section
+
+open MvPolynomial OAI.NumberTheory.Transcendence.Arith.Elim
+
+/-- Specializing at independent parameters preserves a nonzero coefficient.
+The resulting equation bounds the degree over any field containing them. -/
+private theorem specialized_degree_le {ι E Ω : Type} [Field E] [Field Ω] [Algebra E Ω]
+    {t : ι → Ω} (ht : AlgebraicIndependent ℤ t)
+    (hm : ∀ l, t l ∈ Set.range (algebraMap E Ω))
+    {P : MvPolynomial (Option ι) ℤ} (hP : P ≠ 0) {z : Ω}
+    (hz : (atTuple t P).IsRoot z) :
+    Module.finrank E (adjoin E {z}) ≤ P.totalDegree := by
+  choose b hb using hm
+  have he : (atTuple b P).map (algebraMap E Ω) = atTuple t P := by
+    ext r
+    rw [Polynomial.coeff_map, coeff_atTuple, coeff_atTuple, ← aeval_algebraMap_apply,
+      show algebraMap E Ω ∘ b = t from funext hb]
+  have hn : atTuple t P ≠ 0 := by
+    rw [atTuple_eq_map, Ne, ← Polynomial.map_zero ((aeval (R := ℤ) t).toRingHom)]
+    have hp : optionEquivLeft ℤ ι P ≠ 0 := by simpa using hP
+    exact fun h => hp (Polynomial.map_injective _ ht h)
+  have hb' : atTuple b P ≠ 0 := fun h => hn (by rw [← he, h, Polynomial.map_zero])
+  have hr : Polynomial.aeval z (atTuple b P) = 0 := by
+    rw [Polynomial.aeval_def, ← Polynomial.eval_map, he]
+    exact hz
+  have ha : IsAlgebraic E z := ⟨_, hb', hr⟩
+  rw [adjoin.finrank ha.isIntegral]
+  exact (Polynomial.natDegree_le_of_dvd (minpoly.dvd E z hr) hb').trans (natDegree_atTuple b P)
+
+/-- Exchange the last variable of a sheet equation with the missing parameter. -/
+private theorem exchange_degree_le {ι F Ω : Type} [Field F] [CharZero F] [Field Ω] [Algebra F Ω]
+    {t : ι → Ω} (ht : AlgebraicIndependent F t) (i : ι) {z : Ω}
+    (hz : Transcendental (adjoin F (t '' {i}ᶜ)) z)
+    (E : IntermediateField (adjoin F (t '' {i}ᶜ)) Ω) (hm : z ∈ E)
+    {P : MvPolynomial (Option ι) ℤ} (hP : P ≠ 0) (hr : (atTuple t P).IsRoot z) :
+    Module.finrank E (adjoin E {t i}) ≤ P.totalDegree := by
+  classical
+  let b := Function.update t i z
+  have hb (l : ι) (h : l ≠ i) : b l = t l := Function.update_of_ne h _ _
+  have hi : b i = z := Function.update_self _ _ _
+  have hind : AlgebraicIndependent F b := by
+    apply (AlgebraicIndependent.iff_transcendental_adjoin_image i).mpr
+    constructor
+    · rw [show (fun l : {l // l ≠ i} => b l) = (fun l : {l // l ≠ i} => t l) from
+        funext (fun l => hb l l.property)]
+      exact (AlgebraicIndependent.iff_transcendental_adjoin_image i |>.mp ht).1
+    · rw [hi, show b '' {i}ᶜ = t '' {i}ᶜ from Set.image_congr fun l hl => hb l hl]
+      exact transcendental_adjoin_iff.mp hz
+  let σ := Equiv.swap (none : Option ι) (some i)
+  have hs : snoc b (t i) ∘ σ = snoc t z := by
+    funext l
+    cases l with
+    | none => simp [σ, snoc, hi]
+    | some l =>
+      by_cases h : l = i
+      · subst l; simp [σ, snoc]
+      · simp [σ, Equiv.swap_apply_def, snoc, h, hb l h]
+  refine le_trans (specialized_degree_le (E := E)
+    (hind.restrictScalars (Int.cast_injective (α := F))) ?_
+    (mt (rename_eq_zero_iff_of_injective P σ.injective).mp hP) ?_)
+    (totalDegree_rename_le σ P)
+  · intro l
+    by_cases h : l = i
+    · rw [h, hi]; exact ⟨⟨z, hm⟩, rfl⟩
+    · rw [hb l h]
+      exact ⟨⟨t l, E.algebraMap_mem ⟨t l, subset_adjoin F _ ⟨l, h, rfl⟩⟩⟩, rfl⟩
+  · rw [Polynomial.IsRoot, eval_atTuple, aeval_rename, hs, ← eval_atTuple]
+    exact hr
+
+end
+
+section
+
+open Approximation
+
+variable {ι : Type} [Fintype ι] {x : ι → ℂ_[p]}
+
+/-- One coordinate already lies in the base field. Count the other roots
+only after the base contains all the parameters. -/
+private theorem remaining_roots_degree (s : Centres x) (j : ℕ) (a : ι)
+    (E : Type) [Field E] [Algebra E ℂ_[p]]
+    (ht : ∀ l, s.base l ∈ Set.range (algebraMap E ℂ_[p]))
+    (ha : s.point j a ∈ Set.range (algebraMap E ℂ_[p])) :
+    s.family.H j * Module.finrank E (adjoin E (Set.range (s.point j))) ≤
+      s.family.H j ^ Fintype.card ι := by
+  classical
+  let v : {l // l ≠ a} → ℂ_[p] := fun l => s.point j l
+  have he : adjoin E (Set.range (s.point j)) = adjoin E (Set.range v) := by
+    apply le_antisymm
+    · apply adjoin_le_iff.mpr
+      rintro _ ⟨l, rfl⟩
+      by_cases h : l = a
+      · obtain ⟨b, hb⟩ := ha
+        rw [h, ← hb]
+        exact IntermediateField.algebraMap_mem _ _
+      · exact subset_adjoin E _ ⟨⟨l, h⟩, rfl⟩
+    · exact adjoin.mono _ _ _ (by rintro _ ⟨l, rfl⟩; exact ⟨l.val, rfl⟩)
+  rw [he]
+  refine (Nat.mul_le_mul_left _ (tuple_degree v (s.family.H j) ?_)).trans ?_
+  · choose b hb using ht
+    intro l
+    have hi := coordinate_algebraic s.family E b hb j (some l.val)
+    have := adjoin.finiteDimensional hi.isIntegral
+    have hm : v l ∈ adjoin E {s.family.w j (some l.val)} :=
+      div_mem (mem_adjoin_simple_self _ _) (pow_mem (IntermediateField.natCast_mem _ _) _)
+    exact (finrank_le_of_le_right (adjoin_simple_le_iff.mpr hm)).trans
+      (coordinate_degree s.family E b hb j (some l.val))
+  · rw [← pow_succ']
+    exact Nat.pow_le_pow_right (s.family.hH j)
+      (Fintype.card_subtype_lt (p := fun l => l ≠ a) (x := a) (by simp))
+
+set_option maxHeartbeats 400000 in
+/-- Undo the normalization to exchange a nonconstant coordinate for the
+missing parameter. -/
+private theorem parameter_degree (s : Centres x) (F : Type) [Field F] [CharZero F]
+    [Algebra.IsAlgebraic ℚ F] [Algebra F ℂ_[p]] (j : ℕ) (i : Fin s.m) (a : ι)
+    (ha : Transcendental (adjoin F (s.base '' {i}ᶜ)) (s.point j a)) :
+    let E := adjoin (adjoin F (s.base '' {i}ᶜ)) {s.point j a}
+    Module.finrank E (adjoin E {s.base i}) ≤ s.family.H j := by
+  let K := adjoin F (s.base '' {i}ᶜ)
+  intro E
+  have hw : Transcendental K (s.family.w j (some a)) := by
+    intro h
+    apply ha
+    rw [Centres.point, recover, div_eq_mul_inv]
+    exact h.mul ((isAlgebraic_natCast p).pow s.b).inv
+  have hm : s.family.w j (some a) ∈ E := by
+    have h : s.point j a ∈ E := mem_adjoin_simple_self _ _
+    have h' := E.mul_mem h (pow_mem (IntermediateField.natCast_mem E p) s.b)
+    rwa [Centres.point, recover, div_mul_cancel₀ _ (factor_ne p s.b)] at h'
+  obtain ⟨P, hp, _, hn, hr, _⟩ := (s.family.sheet j).root (some a)
+  change (OAI.NumberTheory.Transcendence.Arith.Elim.atTuple s.base P).IsRoot
+    (s.family.w j (some a)) at hr
+  -- The sheet uses the integer algebra induced from the completion.
+  have hℤ : (inferInstance : Algebra ℤ ℂ_[p]) = Ring.toIntAlgebra ℂ_[p] :=
+    Subsingleton.elim _ _
+  refine (exchange_degree_le (s.independent F) i hw E hm hn ?_).trans hp
+  rw [← hℤ]
+  exact hr
+
+/-- On a nonconstant slice, adjoining the parameters costs one sheet
+degree, in place of the degree of the chosen root. -/
+private theorem sheet_slice_degree (s : Centres x) (F : Type) [Field F] [CharZero F]
+    [Algebra.IsAlgebraic ℚ F] [Algebra F ℂ_[p]] (j : ℕ) (i : Fin s.m) (a : ι)
+    (ha : Transcendental (adjoin F (s.base '' {i}ᶜ)) (s.point j a)) :
+    let E := adjoin (adjoin F (s.base '' {i}ᶜ)) {s.point j a}
+    Module.finrank E (adjoin E (Set.range s.base ∪ Set.range (s.point j))) ≤
+      s.family.H j ^ Fintype.card ι := by
+  intro E
+  let T := adjoin E (Set.range s.base)
+  have ht : T = adjoin E {s.base i} := by
+    apply le_antisymm
+    · apply adjoin_le_iff.mpr
+      rintro _ ⟨l, rfl⟩
+      by_cases h : l = i
+      · rw [h]; exact mem_adjoin_simple_self _ _
+      · exact IntermediateField.algebraMap_mem _ (⟨s.base l, E.algebraMap_mem
+          ⟨s.base l, subset_adjoin F _ ⟨l, h, rfl⟩⟩⟩ : E)
+    · exact adjoin_simple_le_iff.mpr (subset_adjoin E _ ⟨i, rfl⟩)
+  have hd : Module.finrank E T ≤ s.family.H j := by
+    rw [ht]
+    exact parameter_degree s F j i a ha
+  rw [finrank_adjoin_union]
+  refine (Nat.mul_le_mul_right _ hd).trans (remaining_roots_degree s j a T ?_ ?_)
+  · exact fun l => ⟨⟨s.base l, subset_adjoin E _ ⟨l, rfl⟩⟩, rfl⟩
+  · have hm : s.point j a ∈ E := mem_adjoin_simple_self _ _
+    exact ⟨⟨s.point j a, T.algebraMap_mem ⟨_, hm⟩⟩, rfl⟩
+
+end
+
+/-- Adjoining the fixed constants after base change costs at most their
+original degree, by the primitive element theorem. -/
+private theorem with_constants_degree {F Ω : Type} [Field F] [CharZero F] [Field Ω] [Algebra F Ω]
+    (B E : IntermediateField F Ω) [FiniteDimensional F B] (S : Set Ω) :
+    Module.finrank E (adjoin E (↑(B ⊔ adjoin F S) : Set Ω)) ≤
+      Module.finrank F B * Module.finrank E (adjoin E S) := by
+  obtain ⟨b, hb⟩ := Field.exists_primitive_element F B
+  have he : adjoin F {(b : Ω)} = B := by
+    simpa only [lift_adjoin_simple, IntermediateField.lift_top] using congrArg lift hb
+  have ha : IsAlgebraic F (b : Ω) :=
+    mem_algebraicClosure_iff.mp (le_algebraicClosure F _ B b.property)
+  rw [← he, ← adjoin_union, adjoin_adjoin_right, adjoin_union, adjoin.finrank ha.isIntegral]
+  exact (finrank_sup_le _ _).trans (Nat.mul_le_mul_right _ (simple_degree_le ha))
+
+omit [IsAlgClosed k] in
+/-- Proposition 11.1 (`prop:kummer2`), (11.2) `eq:qform6`.
+Exchange a nonconstant source generator for the missing parameter in
+its sheet relation, then adjoin the other roots. -/
+theorem generator_slice_bound (π : Projector G p) (a : c.s) :
+    ∃ C : ℕ, ∀ j i, d.sliceDegree π j i (d.model.point j (.inl (.inl a))) ≤
+      C * d.model.centres.family.H j ^
+        Fintype.card (((c.s ⊕ c.t) ⊕ Fin n) ⊕ d.model.params) := by
+  let B : IntermediateField π.F ℂ_[p] := (π.model c).constants
+  have : FiniteDimensional π.F B := (π.model c).finiteConstants
+  refine ⟨Module.finrank π.F B, fun j i => ?_⟩
+  let s := d.model.centres
+  let K := adjoin π.F (s.base '' {i}ᶜ)
+  let z := d.model.point j (.inl (.inl a))
+  by_cases hz : IsAlgebraic K z
+  · rw [d.sliceDegree_algebraic π j i _ hz]
+    exact Nat.zero_le _
+  let E := adjoin K {z}
+  unfold sliceDegree arithmetic
+  rw [adjoin_adjoin_left]
+  exact (with_constants_degree B (E.restrictScalars π.F)
+    (Set.range s.base ∪ Set.range (s.point j))).trans
+    (Nat.mul_le_mul_left _ (sheet_slice_degree s π.F j i (.inl (.inl (.inl a))) hz))
+
+end
+
+section
+
+open IntermediateField
+
+omit [IsAlgClosed k]
+
+-- A fixed chart coefficient may lie outside the arithmetic graph.
+private structure SliceBound (π : Projector G p) (j C : ℕ) (x : ℂ_[p]) : Prop where
+  alg : IsAlgebraic (d.arithmetic (π.model c) j) x
+  degree : Module.finrank (d.arithmetic (π.model c) j)
+    (adjoin (d.arithmetic (π.model c) j) {x}) ≤ C
+  poles : ∀ i, d.sliceDegree π j i x ≤ C * d.model.centres.family.H j ^
+    Fintype.card (((c.s ⊕ c.t) ⊕ Fin n) ⊕ d.model.params)
+
+namespace SliceBound
+
+variable {d} {π : Projector G p} {j B C : ℕ} {x y z : ℂ_[p]}
+
+private theorem combine (hx : d.SliceBound π j B x) (hy : d.SliceBound π j C y)
+    (hz : z = x + y ∨ z = x * y) : d.SliceBound π j (2 * B * C) z := by
+  let L := d.arithmetic (π.model c) j
+  have : FiniteDimensional L (adjoin L {x}) := adjoin.finiteDimensional hx.alg.isIntegral
+  have : FiniteDimensional L (adjoin L {y}) := adjoin.finiteDimensional hy.alg.isIntegral
+  have h : z ∈ adjoin L {x} ⊔ adjoin L {y} := by
+    let M := adjoin L {x} ⊔ adjoin L {y}
+    have h₁ : x ∈ M := (le_sup_left : adjoin L {x} ≤ M) (mem_adjoin_simple_self L x)
+    have h₂ : y ∈ M := (le_sup_right : adjoin L {y} ≤ M) (mem_adjoin_simple_self L y)
+    rcases hz with rfl | rfl
+    · exact M.add_mem h₁ h₂
+    · exact M.mul_mem h₁ h₂
+  constructor
+  · rcases hz with rfl | rfl
+    · exact hx.alg.add hy.alg
+    · exact hx.alg.mul hy.alg
+  · refine (finrank_le_of_le_right (adjoin_simple_le_iff.mpr h)).trans
+      ((finrank_sup_le _ _).trans ((Nat.mul_le_mul hx.degree hy.degree).trans ?_))
+    rw [mul_assoc]
+    exact Nat.le_mul_of_pos_left _ (by decide)
+  · intro i
+    refine (d.sliceDegree_add_mul_le π j i x y z hx.alg hy.alg hz).trans
+      ((Nat.add_le_add (Nat.mul_le_mul hy.degree (hx.poles i))
+        (Nat.mul_le_mul hx.degree (hy.poles i))).trans ?_)
+    exact le_of_eq (by ring)
+
+private theorem inv (hx : d.SliceBound π j B x) : d.SliceBound π j B x⁻¹ := by
+  have he (E : Type) [Field E] [Algebra E ℂ_[p]] : adjoin E {x⁻¹} = adjoin E {x} := by
+    apply le_antisymm
+    · exact adjoin_simple_le_iff.mpr (inv_mem (mem_adjoin_simple_self E x))
+    · exact adjoin_simple_le_iff.mpr (by simpa using inv_mem (mem_adjoin_simple_self E x⁻¹))
+  refine ⟨hx.alg.inv, ?_, fun i => ?_⟩
+  · rw [he]; exact hx.degree
+  · let K := adjoin π.F (d.model.centres.base '' {i}ᶜ)
+    let δ (E : IntermediateField K ℂ_[p]) :=
+      Module.finrank E (adjoin E (d.arithmetic (π.model c) j : Set ℂ_[p]))
+    exact (congrArg δ (he K)).le.trans (hx.poles i)
+
+private theorem scalar (a : π.F) : d.SliceBound π j 1 (algebraMap π.F ℂ_[p] a) := by
+  let L := d.arithmetic (π.model c) j
+  refine ⟨(isAlgebraic_algebraMap a).tower_top L, ?_, fun i => ?_⟩
+  · exact (finrank_adjoin_simple_eq_one_iff.mpr
+      (mem_bot.mpr ⟨algebraMap π.F L a, IsScalarTower.algebraMap_apply π.F L ℂ_[p] a |>.symm⟩)).le
+  · rw [d.sliceDegree_algebraic π j i _ ((isAlgebraic_algebraMap a).tower_top _)]
+    exact Nat.zero_le _
+
+end SliceBound
+
+private theorem regular_slice_bound (π : Projector G p) (r : w.chart.R) :
+    ∃ B : ℕ, ∀ (j : ℕ) (q : w.chart.R →ₐ[k] ℂ_[p]),
+      (∀ a : c.s, q a = d.model.point j (.inl (.inl a))) → d.SliceBound π j B (q r) := by
+  have hr : r ∈ Algebra.adjoin k (c.s : Set w.chart.R) := by rw [c.gens]; trivial
+  induction hr using Algebra.adjoin_induction with
+  | mem a ha =>
+    obtain ⟨B, hb⟩ := d.generator_slice_bound π ⟨a, ha⟩
+    refine ⟨B + 1, fun j q hq => ?_⟩
+    rw [hq ⟨a, ha⟩]
+    let L := d.arithmetic (π.model c) j
+    let b : L := ⟨_, d.coord_mem (π.model c) j (.inl (.inl ⟨a, ha⟩))⟩
+    refine ⟨isAlgebraic_algebraMap b, ?_, fun i =>
+      (hb j i).trans (Nat.mul_le_mul_right _ (Nat.le_succ B))⟩
+    have he : Module.finrank L (adjoin L {(b : ℂ_[p])}) = 1 :=
+      finrank_adjoin_simple_eq_one_iff.mpr (mem_bot.mpr ⟨b, rfl⟩)
+    exact he.le.trans (Nat.succ_pos B)
+  | algebraMap a =>
+    have ha : IsAlgebraic ℚ (algebraMap k ℂ_[p] a) :=
+      (Algebra.IsAlgebraic.isAlgebraic (R := ℚ) a).algebraMap
+    refine ⟨(minpoly π.F (algebraMap k ℂ_[p] a)).natDegree, fun j q _ => ?_⟩
+    rw [AlgHom.commutes]
+    have hf := ha.tower_top π.F
+    exact ⟨hf.tower_top _, simple_degree_le hf, fun i => by
+      rw [d.sliceDegree_algebraic π j i _ (hf.tower_top _)]
+      exact Nat.zero_le _⟩
+  | add _ _ _ _ hx hy =>
+    obtain ⟨B, hb⟩ := hx
+    obtain ⟨C, hc⟩ := hy
+    exact ⟨2 * B * C, fun j q h => (hb j q h).combine (hc j q h) (.inl (map_add q _ _))⟩
+  | mul _ _ _ _ hx hy =>
+    obtain ⟨B, hb⟩ := hx
+    obtain ⟨C, hc⟩ := hy
+    exact ⟨2 * B * C, fun j q h => (hb j q h).combine (hc j q h) (.inr (map_mul q _ _))⟩
+
+private theorem linear_slice_bound (π : Projector G p) {ι : Type} (b r : ι → w.chart.R)
+    (s : Finset ι) :
+    ∃ B : ℕ, ∀ (j : ℕ) (q : w.chart.R →ₐ[k] ℂ_[p]),
+      (∀ a : c.s, q a = d.model.point j (.inl (.inl a))) →
+      ∀ f : ι → π.F, d.SliceBound π j B (∑ a ∈ s, algebraMap π.F ℂ_[p] (f a) *
+        (q (b a) / q (r a))) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    refine ⟨1, fun j _ _ _ => ?_⟩
+    rw [Finset.sum_empty, ← map_zero (algebraMap π.F ℂ_[p])]
+    exact SliceBound.scalar _
+  | @insert a s ha ih =>
+    obtain ⟨B, hb⟩ := d.regular_slice_bound π (b a)
+    obtain ⟨C, hc⟩ := d.regular_slice_bound π (r a)
+    obtain ⟨D, hd⟩ := ih
+    refine ⟨2 * (2 * 1 * (2 * B * C)) * D, fun j q hq f => ?_⟩
+    rw [Finset.sum_insert ha, div_eq_mul_inv]
+    have h := (hb j q hq).combine (hc j q hq).inv (.inr rfl)
+    exact ((SliceBound.scalar (f a)).combine h (.inr rfl)).combine (hd j q hq f) (.inl rfl)
+
+end
+
+/-- Proposition 11.1 (`prop:kummer2`), (11.2) `eq:qform6`, degree bound
+for one fixed map in the prescribed affine patch. A principal neighborhood
+gives fixed fractions, with a uniform bound for their linear span. -/
 theorem projected_slice_bound (π : Projector G p) (v : LogBound.Projection.ring π.A ℂ_[p])
     (D : DegreeChart π) (hD : ∃ g : D.C.R →ₐ[π.F] ℂ_[p],
       D.C.point g = v.val (π.point (w.chart.point ((completion k p).comp w.f)))) :
@@ -557,7 +1144,20 @@ theorem projected_slice_bound (π : Projector G p) (v : LogBound.Projection.ring
       D.C.point g = v.val (d.projected (π.model c) j) ∧
       ∀ i, ∀ b ∈ d.tests π j i D g, b ≤ B * (d.model.centres.family.H j) ^
         Fintype.card (((c.s ⊕ c.t) ⊕ Fin n) ⊕ d.model.params) := by
-  sorry
+  obtain ⟨b, r, he⟩ := d.projected_formula π v D hD
+  obtain ⟨B, hb⟩ := d.linear_slice_bound π b r Finset.univ
+  refine ⟨B, ?_⟩
+  filter_upwards [he] with j hj
+  obtain ⟨q, g, hq, hg, ha⟩ := hj
+  refine ⟨g, hg, fun i => ?_⟩
+  rintro _ ⟨z, hz, rfl⟩
+  obtain ⟨f, rfl⟩ := Submodule.mem_span_finset'.mp hz
+  have heq : g (∑ a : D.s, f a • a.val) =
+      ∑ a : D.s, algebraMap π.F ℂ_[p] (f a) * (q (b a) / q (r a)) := by
+    rw [map_sum]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [Algebra.smul_def, map_mul, AlgHom.commutes, ha]
+  exact (congrArg (d.sliceDegree π j i) heq).le.trans ((hb j q hq f).poles i)
 
 /-- Zero on all parameter curves forces descent to the algebraic constants. -/
 private theorem constant_of_sum_zero (π : Projector G p) (j : ℕ)

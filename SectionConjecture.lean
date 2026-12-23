@@ -5,8 +5,11 @@ import SectionConjecture.AbelianVarieties.PointTrdeg
 import SectionConjecture.AbelianVarieties.RationalPoints
 import SectionConjecture.AbelianVarieties.Subvariety.Image
 import SectionConjecture.AbelianVarieties.Transcendence
+import SectionConjecture.Curves.BelyiPlaces
+import SectionConjecture.Curves.DivisorClasses
 import SectionConjecture.Curves.Pi1
 import SectionConjecture.Curves.Places
+import SectionConjecture.Curves.PointDifference
 import SectionConjecture.Foundations.AbVarBridge
 import SectionConjecture.Foundations.Jacobian
 import SectionConjecture.Inputs.Classical
@@ -98,6 +101,7 @@ import SectionConjecture.LogBound.Flags.Step
 import SectionConjecture.LogBound.Flags.System
 import SectionConjecture.LogBound.Flags.Uniformity
 import SectionConjecture.LogBound.Flags.Windows
+import SectionConjecture.LogBound.Height.PoleDegree
 import SectionConjecture.LogBound.Kummer.Average
 import SectionConjecture.LogBound.Kummer.Denominators
 import SectionConjecture.LogBound.Kummer.Restriction
