@@ -5,7 +5,7 @@ import SectionConjecture.LogBound.Construction.Analytic
 /-!
 # Recovery in an individual complex window
 
-Section 21.3 and [M], Proposition K4innovation, lines 8627–8650.
+Equation (21.4) (`eq:mean5`) and [M], Proposition K4innovation, lines 8627–8650.
 The window estimate is the pinned Lean theorem `Recovery.of_prerequisites`.
 The thresholds depend only on strip width, inner depth and tolerance.
 -/

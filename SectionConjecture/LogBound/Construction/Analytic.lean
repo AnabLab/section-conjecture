@@ -4,7 +4,7 @@ import SectionConjecture.LogBound.Flags.Retention
 /-!
 # Preparation on every retained subsequence
 
-Equations (21.1) and (21.4), addendum Propositions 16 and 19
+Equations (21.1) and (21.4), addendum Proposition 16 and Lemma 19
 and erratum A-1. Fix one cloud and the actual windows for each test
 before using compactness in the space of centres. The error bounds
 must survive every restriction to an increasing sequence of scales.
