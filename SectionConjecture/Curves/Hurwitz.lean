@@ -26,7 +26,7 @@ characteristic zero, both with full constant field `K` (`IsCurveFunctionField`).
 * `isFunctionField`: a curve function field is a function field in the sense of `WeilCurves`.
 * `Place.toWC`, `Place.ofWC`, `Place.equivWC`: places of `F/K` correspond to the valuation
   subrings of `WeilCurves`, compatibly with the valuations (`Place.ord_toWC`) and the degrees
-  (`Place.deg_toWC`). The key point is that a normalized discrete valuation is determined by its
+  (`Place.degree_eq_deg_toWC`). The key point is that a normalized discrete valuation is determined by its
   valuation ring (`ord_eq_of_nonneg_iff`).
 * `genus_eq`: the two genera agree.
 -/
@@ -320,5 +320,134 @@ theorem degree_eq_deg_toWC : P.degree = (P.toWC).deg := by
   exact ((residueLinearMap P).quotKerEquivOfSurjective hsurj).finrank_eq
 
 end Place
+
+/-! ### Divisors and the genus -/
+
+namespace Divisor
+
+variable [PerfectField K] [WeilCurves.FunctionField.IsFunctionField K F]
+
+/-- A divisor of `F/K` as a divisor of `WeilCurves`. -/
+def toWC (D : Divisor K F) : WeilCurves.FunctionField.Divisor K F :=
+  Finsupp.equivMapDomain (Place.equivWC K F) D
+
+theorem toWC_apply (D : Divisor K F) (P : Place K F) : D.toWC P.toWC = D P := by
+  rw [toWC, Finsupp.equivMapDomain_apply]
+  exact congrArg D (Place.ofWC_toWC P)
+
+theorem toWC_surjective : Function.Surjective (toWC (K := K) (F := F)) := fun A ↦
+  ⟨Finsupp.equivMapDomain (Place.equivWC K F).symm A, by
+    ext Q
+    rw [toWC, Finsupp.equivMapDomain_apply, Finsupp.equivMapDomain_symm_apply,
+      Equiv.apply_symm_apply]⟩
+
+theorem deg_toWC (D : Divisor K F) : (D.toWC).deg = D.deg := by
+  rw [toWC, Finsupp.equivMapDomain_eq_mapDomain, WeilCurves.FunctionField.Divisor.deg,
+    Finsupp.sum_mapDomain_index (fun _ ↦ zero_mul _) (fun _ _ _ ↦ add_mul _ _ _), deg]
+  refine Finsupp.sum_congr fun P _ ↦ ?_
+  rw [Place.equivWC_apply, ← Place.degree_eq_deg_toWC]
+
+theorem L_toWC (D : Divisor K F) : WeilCurves.FunctionField.Divisor.L D.toWC = D.space := by
+  ext x
+  rw [WeilCurves.FunctionField.Divisor.mem_L]
+  change _ ↔ x = 0 ∨ ∀ P : Place K F, -D P ≤ P.ord x
+  refine or_congr Iff.rfl ⟨fun h P ↦ ?_, fun h Q ↦ ?_⟩
+  · simpa [toWC_apply] using h P.toWC
+  · obtain ⟨P, rfl⟩ := (Place.equivWC K F).surjective Q
+    simpa [toWC_apply] using h P
+
+theorem ell_toWC (D : Divisor K F) : WeilCurves.FunctionField.Divisor.ell D.toWC = D.ell := by
+  rw [WeilCurves.FunctionField.Divisor.ell, L_toWC, ell]
+
+end Divisor
+
+variable [PerfectField K]
+
+/-- The genus of a curve function field is the genus of `WeilCurves`. -/
+theorem genus_eq (hF : IsCurveFunctionField K F) :
+    haveI := hF.isFunctionField
+    (genus K F : ℤ) = WeilCurves.FunctionField.genus K F := by
+  have := hF.isFunctionField
+  set c := WeilCurves.FunctionField.Divisor.riemannConst K F
+  -- `ℓ(0) = 1`, since `K` is algebraically closed in `F`
+  have hell0 : WeilCurves.FunctionField.Divisor.ell (0 : WeilCurves.FunctionField.Divisor K F) =
+      1 := by
+    rw [WeilCurves.FunctionField.Divisor.ell_zero]
+    have : integralClosure K F = ⊥ := by
+      refine eq_bot_iff.mpr fun x hx ↦ ?_
+      obtain ⟨a, rfl⟩ := hF.algClosed x (IsIntegral.isAlgebraic hx)
+      exact Subalgebra.algebraMap_mem _ a
+    rw [this, Subalgebra.finrank_bot]
+  have hc : 0 ≤ c + 1 := by
+    have := WeilCurves.FunctionField.Divisor.deg_sub_ell_le_riemannConst
+      (0 : WeilCurves.FunctionField.Divisor K F)
+    rw [hell0, WeilCurves.FunctionField.Divisor.deg_zero] at this
+    omega
+  have hle (D : Divisor K F) : D.deg + 1 - D.ell ≤ c + 1 := by
+    have := WeilCurves.FunctionField.Divisor.deg_sub_ell_le_riemannConst D.toWC
+    rw [Divisor.deg_toWC, Divisor.ell_toWC] at this
+    omega
+  obtain ⟨A, hA⟩ := WeilCurves.FunctionField.Divisor.exists_deg_sub_ell_eq_riemannConst (k := K)
+    (K := F)
+  obtain ⟨D, rfl⟩ := Divisor.toWC_surjective A
+  rw [Divisor.deg_toWC, Divisor.ell_toWC] at hA
+  have hg : genus K F = (c + 1).toNat := by
+    refine le_antisymm (ciSup_le fun D ↦ Int.toNat_le_toNat (hle D)) ?_
+    have hbdd : BddAbove (Set.range fun D : Divisor K F ↦ (D.deg + 1 - (D.ell : ℤ)).toNat) :=
+      ⟨(c + 1).toNat, by rintro _ ⟨D, rfl⟩; exact Int.toNat_le_toNat (hle D)⟩
+    refine le_trans (le_of_eq ?_) (le_ciSup hbdd D)
+    congr 1
+    omega
+  rw [hg, Int.toNat_of_nonneg hc]
+  rfl
+
+/-! ### Riemann–Hurwitz -/
+
+variable {F' : Type} [Field F'] [Algebra K F'] [Algebra F F'] [IsScalarTower K F F']
+  [FiniteDimensional F F']
+
+/-- **Riemann–Hurwitz.** Let `F'/F` be a finite extension of curve function fields over a field
+`K` of characteristic zero. Then `2 g(F') - 2 = [F' : F] (2 g(F) - 2) + R` for some `R ≥ 0`.
+Here `R` is the degree of the ramification divisor `∑_Q (e_Q - 1) Q`
+(`WeilCurves.FunctionField.riemannHurwitz`, `WeilCurves.FunctionField.riemannHurwitz_charZero`;
+Stichtenoth, *Algebraic Function Fields and Codes*, Thm. 3.4.13). -/
+theorem exists_two_mul_genus_sub_two_eq [CharZero K] (hF : IsCurveFunctionField K F)
+    (hF' : IsCurveFunctionField K F') :
+    ∃ R : ℤ, 0 ≤ R ∧
+      2 * (genus K F' : ℤ) - 2 = finrank F F' * (2 * (genus K F : ℤ) - 2) + R := by
+  have := hF.isFunctionField
+  have := hF'.isFunctionField
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  refine ⟨_, WeilCurves.FunctionField.Divisor.deg_nonneg
+    (WeilCurves.FunctionField.different_nonneg (k := K) (K := F) (L := F')), ?_⟩
+  rw [genus_eq hF, genus_eq hF']
+  exact WeilCurves.FunctionField.riemannHurwitz
+
+/-- The genus does not decrease in finite extensions of curve function fields. -/
+theorem genus_le_genus [CharZero K] (hF : IsCurveFunctionField K F)
+    (hF' : IsCurveFunctionField K F') : genus K F ≤ genus K F' := by
+  obtain ⟨R, hR, h⟩ := exists_two_mul_genus_sub_two_eq hF hF'
+  rcases Nat.eq_zero_or_pos (genus K F) with h0 | hpos
+  · rw [h0]
+    exact Nat.zero_le _
+  have hn : (1 : ℤ) ≤ finrank F F' := by exact_mod_cast Module.finrank_pos
+  have hg : (1 : ℤ) ≤ genus K F := by exact_mod_cast hpos
+  have : (genus K F : ℤ) ≤ genus K F' := by nlinarith
+  exact_mod_cast this
+
+/-- A finite extension of a curve function field of genus at least two has genus at least two.
+This is the step "The genus is at least two by Hurwitz" in the proof of draft Cor 9.4
+(`cor:full`). -/
+theorem two_le_genus_of_finite [CharZero K] (hF : IsCurveFunctionField K F)
+    (hF' : IsCurveFunctionField K F') (hg : 2 ≤ genus K F) : 2 ≤ genus K F' :=
+  hg.trans (genus_le_genus hF hF')
+
+/-- **The Riemann–Hurwitz step of draft Lemma 7.1** (`lem:separate`). If `F'/F` is a finite
+extension of curve function fields with `2 ≤ g(F')` and `g(F') ≤ g(F)`, then `F' = F`. -/
+theorem finrank_eq_one_of_genus_le [CharZero K] (hF : IsCurveFunctionField K F)
+    (hF' : IsCurveFunctionField K F') (hg : 2 ≤ genus K F') (hle : genus K F' ≤ genus K F) :
+    finrank F F' = 1 := by
+  obtain ⟨R, hR, h⟩ := exists_two_mul_genus_sub_two_eq hF hF'
+  exact PartI.eq_one_of_hurwitz h hR Module.finrank_pos hg hle
 
 end SectionConjecture

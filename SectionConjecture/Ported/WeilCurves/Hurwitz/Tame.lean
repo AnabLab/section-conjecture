@@ -127,7 +127,7 @@ theorem ord_differentIdeal_gen {Q : Place k L} (hQ : Q.restrict (K := K) = P) {r
 attribute [local instance] Ideal.Quotient.field FractionRing.liftAlgebra
   FractionRing.isScalarTower_liftAlgebra
 
-set_option maxHeartbeats 1000000 in
+set_option maxHeartbeats 400000 in
 -- the trace computation unfolds the quotient algebra structures
 /-- **Dedekind's different theorem in characteristic zero**: `d(Q|P) = e(Q|P) - 1`. -/
 theorem diffExp_eq_of_charZero [CharZero k] (Q : Place k L) :
