@@ -11,6 +11,8 @@ import SectionConjecture.Phase2.LocalSection
 import SectionConjecture.Phase2.CoverTransfer
 import SectionConjecture.Phase2.CollarTransfer
 import SectionConjecture.Phase2.CollarSplit
+import SectionConjecture.Phase2.CollarLevel
+import SectionConjecture.Phase2.NodeParts
 import SectionConjecture.Phase2.ExteriorPoint
 
 /-!
@@ -157,6 +159,35 @@ variable (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
 
 local notation "K₀" => IntermediateField.adjoin F (Kbar k F : Set (Ω F))
 
+/-- **Stable node annuli above a common range of levels**, *The p-adic
+section conjecture* (6 October 2026), §4, `lem:etale-collars`,
+`lem:stable-edge-root` and `lem:annular-unit`. Near each zero of `t`,
+use its order and the valuation of the leading unit to translate a common
+deep interval to the local parameter. Choose node annuli by blowups and
+apply model domination. The part outside the source node annuli over a
+closed interval is compact. Its levels are rational, by the vertex and
+smooth tube cases of `lem:etale-collars`.
+
+Over a closed subinterval avoiding these levels, use the common étale
+cover extracting roots of the stable edge coordinates. Restrict the
+annular factorizations to the disjoint pieces. On the full inverse annulus
+use base change from the Laurent polynomials and continuity of evaluation
+at each rank-one point. This needs further decomposition. -/
+theorem exists_stable_node_data
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (t : K₀) (ht : (t : Ω F) ∉ Kbar k F) (N : ℕ) :
+    ∃ (u v : ℝ) (S : Set ℝ), (N : ℝ) ≤ u ∧ u < v ∧
+      IsCompact S ∧ (∀ x ∈ S, ∃ q : ℚ, (q : ℝ) = x) ∧
+      ∀ r a b : ℕ, 0 < r → a < b →
+        Set.Icc ((a : ℝ) / r) ((b : ℝ) / r) ⊆ Set.Ioo u v \ S →
+          ∃ Y : IntermediateField K₀ (Ω F), FiniteDimensional K₀ Y ∧
+            (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+              ∀ x ∈ Y, ∃ a : K₀, V.valuation x = V.valuation (a : Ω F)) ∧
+            HasNodeData p ℓ W Y t r a b := by
+  sorry
+
 /-- **Étale collar roots**, *The p-adic section conjecture* (6 October 2026),
 §4, `lem:etale-collars`, `lem:stable-edge-root` and `lem:annular-unit`.
 Choose a common sufficiently deep irrational level of the valuation of `t`.
@@ -177,7 +208,12 @@ theorem exists_etale_collar_root
       (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
         ∀ x ∈ Y, ∃ a : K₀, V.valuation x = V.valuation (a : Ω F)) ∧
       ∃ j : ℕ, HasCollarRoot p W Y (t ^ (ℓ * j + 1)) ℓ ((ℓ * j + 1) * N) := by
-  sorry
+  obtain ⟨u, v, S, hu, huv, hc, hq, hnode⟩ :=
+    exists_stable_node_data p k F hF hg W hW hp hr ℓ hℓ ho hne t ht N
+  obtain ⟨j, a, b, ha, hab, hI⟩ := exists_collar_levels ℓ N hℓ.pos hc hq hu huv
+  obtain ⟨Y, hfin, het, hy⟩ := hnode (ℓ * j + 1) a b (Nat.succ_pos _) hab hI
+  let : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  exact ⟨Y, hfin, het, j, hy.hasCollarRoot hℓ.pos ha hab⟩
 
 /-- **Patching a tame cover and mapping its sheets**, *The p-adic section conjecture*
 (6 October 2026), §3, `lem:local-normal-form`, `prop:patching`, `lem:point-transfer`
