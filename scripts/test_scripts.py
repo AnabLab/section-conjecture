@@ -19,9 +19,9 @@ def load(name):
     return m
 
 
-claim, classify, compare, contributors, enqueue, extra, stale, sync, tasks = map(
-    load, ["claim", "classify-pr", "compare-tasks", "contributors", "enqueue", "extra-cache", "release-stale-claims",
-           "sync-issues", "tasks"])
+claim, classify, compare, contributors, enqueue, extra, project_cache, stale, sync, tasks = map(
+    load, ["claim", "classify-pr", "compare-tasks", "contributors", "enqueue", "extra-cache",
+           "project-cache", "release-stale-claims", "sync-issues", "tasks"])
 gate = enqueue.gate
 
 
@@ -441,6 +441,49 @@ class ExtraCache(unittest.TestCase):
         after = set(groups.values()) | {"R", "R.A.Y"}
         for m in old:
             self.assertEqual(extra.group(m, after), extra.group(m, {"R", "R.A.Y"}))
+
+
+class ProjectCache(unittest.TestCase):
+    def test_newest(self):
+        self.assertEqual(project_cache.newest(["mine", "c", "b", "a"], {"a", "b"}), "b")
+        self.assertIsNone(project_cache.newest(["mine"], {"a"}))
+
+    def test_affected(self):
+        imports = {"P.A": ["Mathlib"], "P.B": ["P.A"], "P.C": ["P.B"], "P.D": ["Mathlib"], "P": ["P.C", "P.D"]}
+        self.assertEqual(project_cache.affected(imports, {"P.B"}), {"P.B", "P.C", "P"})
+        self.assertEqual(project_cache.affected(imports, set()), set())
+
+    def test_module_of(self):
+        for f in ("./lib/lean/P/A.olean", "lib/lean/P/A.olean.hash", "ir/P/A.c"):
+            self.assertEqual(project_cache.module_of(f), "P.A")
+        self.assertEqual(project_cache.module_of("lib/lean/P.trace"), "P")
+
+    def test_install(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            def write(folder, text):
+                for n in ("lib/lean/P/A.olean", "lib/lean/P/A.trace", "lib/lean/P/B.olean", "lib/lean/P/B.trace"):
+                    path = os.path.join(tmp, folder, n)
+                    os.makedirs(os.path.dirname(path), exist_ok=True)
+                    with open(path, "w") as f:
+                        f.write(text)
+            write("theirs", "main")
+            write(".lake/build", "mine")
+            archive, build = os.path.join(tmp, "a.tar.zst"), os.path.join(tmp, ".lake", "build")
+            subprocess.run(["tar", "-I", "zstd", "-cf", archive, "-C", os.path.join(tmp, "theirs"), "."], check=True)
+            with mock.patch.object(project_cache, "BUILD", build), \
+                    mock.patch.object(project_cache, "STAMP", os.path.join(tmp, ".lake", "stamp")):
+                self.assertEqual(project_cache.install(archive, {"P.B"}), 1)
+                read = lambda n: open(os.path.join(build, "lib/lean/P", n)).read()
+                self.assertEqual([read(n) for n in ("A.olean", "A.trace", "B.olean", "B.trace")],
+                                 ["main", "main", "mine", "mine"])
+                self.assertFalse(project_cache.present("c", {"P.B"}))
+                with open(project_cache.STAMP, "w") as f:
+                    f.write("c\nP.B\n")
+                self.assertTrue(project_cache.present("c", {"P.B", "P.C"}))
+                # Someone undid a change: main's build of that module is needed now.
+                self.assertFalse(project_cache.present("c", set()))
+                self.assertFalse(project_cache.present("d", {"P.B"}))
+            self.assertEqual(sorted(os.listdir(os.path.join(tmp, ".lake"))), ["build", "stamp"])
 
 
 class Contributors(unittest.TestCase):
