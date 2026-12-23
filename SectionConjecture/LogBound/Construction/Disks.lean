@@ -1,7 +1,7 @@
 import OAI.NumberTheory.Transcendence.PeriodBounds.HodgeBounds.FourierGates.RecoveryProof
 import OAI.NumberTheory.Transcendence.PeriodBounds.HodgeBounds.Lift.TransportLeakageProofs
 import SectionConjecture.LogBound.Construction.Analytic
-import SectionConjecture.LogBound.Construction.Arrays
+import SectionConjecture.LogBound.Construction.Expressions
 
 /-!
 # Recovery in an individual complex window
@@ -117,11 +117,9 @@ as the disk. The distance is taken in signal units, after any
 common Fourier isometry. -/
 structure Boundary (z : DiskSample r k o y) (x e : ℝ) where
   f : Circle → z.s.P z.X
-  continuous : Continuous f
   A : z.s.P (z.w.Belt z.F ◇ z.X)
   many : Tendsto z.w.N z.F.b.U atTop
-  captures : ArrayOf (z.w.Belt z.F)
-    (pick z.F.b.U z.w.all (fun i j => z.τ i * Window.sample j) f) A
+  expression : Built z.s z.X z.w z.τ f A
   identifies : x = dist A z.Y / (z.R / √2)
   energy : e = ∫ u, (dist (f u) (sliceAt z.G z.S u) / (z.R / √2)) ^ 2
     ∂OAI.Analysis.Harmonic.circleMeasure
@@ -132,7 +130,8 @@ theorem Boundary.sq {z : DiskSample r k o y} {x e : ℝ}
     (c : Boundary z x e) (h : r.Ready k) : x ^ 2 = e := by
   have hr := (h _ _ _ _ _ z.large z.positive z.narrow z.exponent z.power z.signal).2.2
     z.axes z.s z.X z.G z.D z.disk z.w z.fits
-  have he := sampled hr.1 c.many c.continuous hr.2.1 c.captures z.captures
+  obtain ⟨hf, ha⟩ := c.expression.captures hr.1 c.many
+  have he := sampled hr.1 c.many hf hr.2.1 ha z.captures
   refine (congrArg (fun x : ℝ => x ^ 2) c.identifies).trans (Eq.trans ?_ c.energy.symm)
   simp only [div_pow, integral_div, he]
 
