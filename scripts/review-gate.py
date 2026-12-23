@@ -3,6 +3,8 @@
 
     scripts/review-gate.py            # every open pull request
     scripts/review-gate.py 12 15      # these pull requests
+    scripts/review-gate.py --head SHA # the open pull requests with this head commit
+    scripts/review-gate.py --pending  # those that are ready but don't pass yet
     scripts/review-gate.py --check 12 # exit 0 iff pull request 12 passes; post nothing
 
 See REVIEWING.md for the verdict format. A pull request passes when, for its
@@ -203,13 +205,44 @@ def post(pr, state, desc, url):
     print(f"#{pr['number']} {head[:8]}: {state} ({desc})")
 
 
+PENDING = """
+query($owner:String!,$name:String!,$endCursor:String){repository(owner:$owner,name:$name){
+ pullRequests(states:OPEN,baseRefName:"main",first:100,after:$endCursor){
+  pageInfo{hasNextPage endCursor}
+  nodes{number isDraft commits(last:1){nodes{commit{status{context(name:"review"){state}}}}}}}}}"""
+
+
+def pending():
+    """The open pull requests that are ready but whose `review` status isn't a success.
+    One request, whereas `gate` needs about six for each pull request, and the
+    workflows' token has an hourly limit."""
+    owner, name = REPO.split("/")
+    out = gh("api", "graphql", "--paginate", "-f", f"query={PENDING}", "-f", f"owner={owner}",
+             "-f", f"name={name}", "--jq", ".data.repository.pullRequests.nodes[]")
+    numbers = []
+    for pr in map(json.loads, out.splitlines()):
+        status = pr["commits"]["nodes"][0]["commit"]["status"] or {}
+        if not pr["isDraft"] and (status.get("context") or {}).get("state") != "SUCCESS":
+            numbers.append(pr["number"])
+    return numbers
+
+
+def selected(argv):
+    """The pull requests that the arguments ask for."""
+    if argv[:1] == ["--pending"]:
+        return pending()
+    if argv and argv[0] != "--head":
+        return [int(a) for a in argv]
+    return [p["number"] for p in lines(f"repos/{REPO}/pulls?state=open&base=main&per_page=100")
+            if not argv or p["head"]["sha"] == argv[1]]
+
+
 def main(argv):
     if argv[:1] == ["--check"]:
         _, state, desc, _ = gate(int(argv[1]))
         print(f"#{argv[1]}: {state} ({desc})")
         return 0 if state == "success" else 1
-    numbers = [int(a) for a in argv] or [p["number"] for p in
-                                         lines(f"repos/{REPO}/pulls?state=open&base=main&per_page=100")]
+    numbers = selected(argv)
     status = 0
     for n in numbers:
         try:

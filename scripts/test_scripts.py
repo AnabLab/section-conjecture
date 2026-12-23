@@ -299,6 +299,24 @@ class Gate(unittest.TestCase):
             self.author, self.files = author, ["PLAN.md", file]
             self.assertEqual(self.state(), "pending", (author, file))
 
+    def test_selected(self):
+        pulls = [{"number": 1, "head": {"sha": "a"}}, {"number": 2, "head": {"sha": "b"}}]
+        with mock.patch.object(gate, "lines", lambda path: pulls):
+            self.assertEqual(gate.selected([]), [1, 2])
+            self.assertEqual(gate.selected(["--head", "b"]), [2])
+            self.assertEqual(gate.selected(["--head", "c"]), [])
+            self.assertEqual(gate.selected(["7", "9"]), [7, 9])
+
+        def node(n, draft, status):
+            return json.dumps({"number": n, "isDraft": draft,
+                               "commits": {"nodes": [{"commit": {"status": status}}]}})
+        out = "\n".join([node(1, False, None), node(2, True, None),
+                         node(3, False, {"context": {"state": "SUCCESS"}}),
+                         node(4, False, {"context": {"state": "FAILURE"}}),
+                         node(5, False, {"context": None})])
+        with mock.patch.object(gate, "gh", lambda *a: out):
+            self.assertEqual(gate.selected(["--pending"]), [1, 4, 5])
+
 
 class Stale(unittest.TestCase):
     now = dt.datetime(2026, 1, 10, tzinfo=dt.timezone.utc)
