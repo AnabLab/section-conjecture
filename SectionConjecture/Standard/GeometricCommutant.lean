@@ -4,6 +4,7 @@ import OAI.NumberTheory.Transcendence.Groups.Group.Equations
 import OAI.NumberTheory.Transcendence.MixedTate.AV.Twist
 import SectionConjecture.Inputs.LogBound.Tate
 import SectionConjecture.LogBound.Extension.Models
+import SectionConjecture.Standard.EndomorphismOrbit
 
 /-!
 # Geometric endomorphisms and the commutant of the Tate representation
@@ -364,10 +365,10 @@ noncomputable section
 variable {F K : Type} [Field F] [NumberField F] [Field K] [Algebra F K] [IsAlgClosed K]
   (A : SAV.AbVar F) (ℓ : ℕ) [hℓ : Fact ℓ.Prime]
 
-/-- **Geometric commutant in (11.4)** (Proposition 11.1, `prop:kummer2`, `eq:matrix`).
-An endomorphism centralizing algebraic monodromy is a linear combination of geometric
-endomorphisms. Enlarge the finite family by the conjugates of its members, which are
-defined over a finite extension. No descent of those endomorphisms to `F` is required.
+/-- The comparison step of the commutant assertion in Proposition 11.1
+(`prop:kummer2`, `eq:matrix`). A map centralizing algebraic monodromy is in the
+span of the actions of geometric endomorphisms on the rational Tate module.
+No field of definition or Galois stability of the generators is required here.
 
 For this part of the proof of Faltings' theorem (Milne, *Abelian Varieties*, v1.1,
 Theorem 19.3), identify the dual Tate module with degree-one étale cohomology. The
@@ -375,6 +376,24 @@ inclusion of the Mumford–Tate group in algebraic monodromy in
 `MumfordTate.Spec.Claim.Theorem.assembled` reduces the comparison to Hodge
 endomorphisms and the algebraization of homomorphisms of abelian varieties
 (`MixedTate/AV/HomDesc.lean`). This needs further decomposition. -/
+theorem mem_geometric_span_of_monodromy
+    (X : Module.End ℚ_[ℓ] (V A K ℓ)) {n : ℕ}
+    (b : Module.Basis (Fin n) ℚ_[ℓ] (V A K ℓ))
+    (ρ : Gal(K/F) → GL (Fin n) ℚ_[ℓ])
+    (hρ : ∀ σ, (ρ σ).val = LinearMap.toMatrix b b (linear A K ℓ (A.map σ.toAlgHom)))
+    (hX : letI : Algebra ℚ_[ℓ] ℂ := (stdEmb ℓ).toAlgebra
+      let M := (LinearMap.toMatrix b b X).map (algebraMap ℚ_[ℓ] ℂ)
+      ∀ g ∈ zClosureOver ℚ_[ℓ]
+        (Set.range fun σ ↦ GeneralLinearGroup.map (algebraMap ℚ_[ℓ] ℂ) (ρ σ)),
+        g.val * M = M * g.val)
+    {G : AGp (Sp K)} (a : AGp.Cart (Sp.map (algebraMap F K)) G (model A)) :
+    X ∈ Submodule.span ℚ_[ℓ] (Set.range fun f : G.End ↦ linear A K ℓ (geometricEnd A a f)) := by
+  sorry
+
+/-- **Geometric commutant in (11.4)** (Proposition 11.1, `prop:kummer2`, `eq:matrix`).
+Enlarge a finite family spanning the given endomorphism by the conjugates of
+each of its members. They are defined over finite extensions of the base
+field, so the resulting family is still finite. -/
 theorem exists_geometric_expansion_of_monodromy
     (X : Module.End ℚ_[ℓ] (V A K ℓ)) {n : ℕ}
     (b : Module.Basis (Fin n) ℚ_[ℓ] (V A K ℓ))
@@ -390,7 +409,9 @@ theorem exists_geometric_expansion_of_monodromy
       (∀ σ : Gal(K/F), ∃ p : Equiv.Perm (Fin m), ∀ i,
         (galoisTwist a σ).Comm (galoisTwist a σ) (f (p i)) (f i)) ∧
       X ∈ Submodule.span ℚ_[ℓ] (Set.range fun i ↦ linear A K ℓ (geometricEnd A a (f i))) := by
-  sorry
+  exact EndomorphismOrbit.finite_family a (galoisTwist a) (galoisTwist_hom A a)
+    (LogBound.Vertical.model_abVar A) (fun f ↦ linear A K ℓ (geometricEnd A a f))
+    (mem_geometric_span_of_monodromy A ℓ X b ρ hρ hX a)
 
 /-- Faltings' commutant assertion in (11.4), combining passage to algebraic
 monodromy with finite averaging and descent. -/
