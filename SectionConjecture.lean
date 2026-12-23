@@ -280,7 +280,10 @@ import SectionConjecture.LogBound.Projection.FieldModel
 import SectionConjecture.LogBound.Projection.TateCuts
 import SectionConjecture.LogBound.Radii.UnitSquare
 import SectionConjecture.LogBound.RankProfiles.Affine
+import SectionConjecture.LogBound.RankProfiles.Batch
+import SectionConjecture.LogBound.RankProfiles.Local
 import SectionConjecture.LogBound.RankProfiles.Rows
+import SectionConjecture.LogBound.RankProfiles.Table
 import SectionConjecture.LogBound.RankTests.Average
 import SectionConjecture.LogBound.RankTests.Bounds
 import SectionConjecture.LogBound.RankTests.Charge
