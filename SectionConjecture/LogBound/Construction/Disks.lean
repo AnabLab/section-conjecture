@@ -1,6 +1,7 @@
 import OAI.NumberTheory.Transcendence.PeriodBounds.HodgeBounds.FourierGates.RecoveryProof
 import OAI.NumberTheory.Transcendence.PeriodBounds.HodgeBounds.Lift.TransportLeakageProofs
 import SectionConjecture.LogBound.Construction.Analytic
+import SectionConjecture.LogBound.Construction.Arrays
 
 /-!
 # Recovery in an individual complex window
@@ -111,20 +112,50 @@ theorem DiskSample.bound (z : DiskSample r k o y) (h : r.Ready k) : y ≤ o ^ 2 
   rw [z.identifies]
   exact (Real.sqrt_le_iff.mp he).2
 
+/-- The prepared expression on the same board and the same phase
+as the disk. The distance is taken in signal units, after any
+common Fourier isometry. -/
+structure Boundary (z : DiskSample r k o y) (x e : ℝ) where
+  f : Circle → z.s.P z.X
+  continuous : Continuous f
+  A : z.s.P (z.w.Belt z.F ◇ z.X)
+  many : Tendsto z.w.N z.F.b.U atTop
+  captures : ArrayOf (z.w.Belt z.F)
+    (pick z.F.b.U z.w.all (fun i j => z.τ i * Window.sample j) f) A
+  identifies : x = dist A z.Y / (z.R / √2)
+  energy : e = ∫ u, (dist (f u) (sliceAt z.G z.S u) / (z.R / √2)) ^ 2
+    ∂OAI.Analysis.Harmonic.circleMeasure
+
+/-- Addendum Proposition `prop:array`. Recover exactly the
+boundary mean square in (21.1) from the array distance. -/
+theorem Boundary.sq {z : DiskSample r k o y} {x e : ℝ}
+    (c : Boundary z x e) (h : r.Ready k) : x ^ 2 = e := by
+  have hr := (h _ _ _ _ _ z.large z.positive z.narrow z.exponent z.power z.signal).2.2
+    z.axes z.s z.X z.G z.D z.disk z.w z.fits
+  have he := sampled hr.1 c.many c.continuous hr.2.1 c.captures z.captures
+  refine (congrArg (fun x : ℝ => x ^ 2) c.identifies).trans (Eq.trans ?_ c.energy.symm)
+  simp only [div_pow, integral_div, he]
+
 /-- The outer boundary and centre estimates of (21.1), with
 the inner error given on the small circle of an actual disk. -/
 structure Circles (r : Regime) (k : ℝ) (W : Windows d n) (b o a : ℝ) (j : Fin W.rows) :
     Prop where
-  boundary : (∫ w, W.boundary w j ^ 2 ∂law d) ≤ b ^ 2
-  sample : ∀ w, Nonempty (DiskSample r k o (meanSq (W.inner j w)))
+  samples : ∃ e : UnitAddTorus (Fin d) → ℝ,
+    (∫ w, e w ∂law d) ≤ b ^ 2 ∧
+    ∀ w, ∃ z : DiskSample r k o (meanSq (W.inner j w)),
+      Nonempty (Boundary z (W.boundary w j) (e w))
   centre : ∀ i, dist (W.centre j i) (W.target j i) ≤ a
 
 /-- Apply recovery at each phase before integrating in (21.4). -/
 theorem Circles.prepared {W : Windows d n} {j : Fin W.rows} (h : Circles r k W b o a j)
     (hr : r.Ready k) : Prepared W b o a j := by
-  refine ⟨h.boundary, ?_, h.centre⟩
+  obtain ⟨e, he, hs⟩ := h.samples
+  refine ⟨?_, ?_, h.centre⟩
+  · have hb : (fun w => W.boundary w j ^ 2) = e :=
+      funext fun w => (hs w).choose_spec.some.sq hr
+    rwa [hb]
   have hle : ∀ w, meanSq (W.inner j w) ≤ o ^ 2 := fun w =>
-    (h.sample w).some.bound hr
+    (hs w).choose.bound hr
   simpa using integral_mono_of_nonneg (μ := law d)
     (Eventually.of_forall fun w => meanSq_nonneg (W.inner j w))
     (integrable_const (o ^ 2)) (Eventually.of_forall hle)
