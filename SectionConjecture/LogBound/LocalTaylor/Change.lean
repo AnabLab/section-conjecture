@@ -25,7 +25,29 @@ entry is zero. Thus `Window.jetMatrix_inv` for the unnormalized
 translation suffices after cancellation of the diagonal factors. -/
 theorem reexpand_inverse (n : ℕ) {a b : ℂ} (ha : a ≠ 0) (hb : b ≠ 0) :
     reexpand n a b * reexpand n b a = 1 := by
-  sorry
+  let D (z : ℂ) : Matrix (Fin n) (Fin n) ℂ := diagonal fun i ↦ z ^ i.val
+  have hfactor (x y : ℂ) :
+      reexpand n x y = D y * Window.jetMatrix n n (y - x) * D x⁻¹ := by
+    ext i j
+    dsimp only [D]
+    rw [mul_diagonal, diagonal_mul]
+    simp only [reexpand, Window.jetMatrix, of_apply]
+    by_cases hij : i.val ≤ j.val
+    · have hpow : x ^ (j.val - i.val) * x ^ i.val = x ^ j.val := by
+        rw [← pow_add, Nat.sub_add_cancel hij]
+      rw [div_pow, div_pow, inv_pow, ← hpow]
+      simp only [div_eq_mul_inv, _root_.mul_inv_rev]
+      ring
+    · simp [Nat.choose_eq_zero_of_lt (lt_of_not_ge hij)]
+  have hcancel (x : ℂ) (hx : x ≠ 0) : D x⁻¹ * D x = 1 := by
+    simp [D, diagonal_mul_diagonal, inv_pow, hx]
+  calc
+    _ = D b * (Window.jetMatrix n n (b - a) *
+        ((D a⁻¹ * D a) * Window.jetMatrix n n (a - b))) * D b⁻¹ := by
+      simp only [hfactor, mul_assoc]
+    _ = D b * D b⁻¹ := by
+      rw [hcancel a ha, one_mul, ← neg_sub b a, Window.jetMatrix_inv le_rfl, mul_one]
+    _ = 1 := by simpa only [inv_inv] using hcancel b⁻¹ (inv_ne_zero hb)
 
 end
 end SectionConjecture.LogBound.LocalTaylor
