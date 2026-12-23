@@ -30,7 +30,20 @@ theorem coefficient_bound (v : FinitePlace) (f : Laurent (Fin m))
     (h : ∀ u : Fin m → ℂˣ, (∀ i, v.abv (u i) = 1) →
       v.abv (Laurent.eval (.id ℂ) u f) ≤ C) (j : Fin m → ℤ) :
     v.abv (f.coeff j) ≤ C := by
-  sorry
+  obtain ⟨d, hd⟩ := Laurent.exists_box_family (fun _ : Unit ↦ f)
+  have hbox := hd ()
+  by_cases hj : j ∈ Laurent.box (Fin m) d
+  · obtain ⟨g⟩ := Laurent.exists_interpolationGrid (.fin v) (Fin m) d
+    have hcoeff : f.coeff j = ∑ t : g.J, g.w j t * Laurent.eval (.id ℂ) (g.u t) f := by
+      simpa [Laurent.powz] using g.extract hj (.id ℂ) 1 hbox
+    rw [hcoeff]
+    refine (v.nonarch.apply_sum_le_sup Finset.univ_nonempty).trans (Finset.sup'_le _ _ ?_)
+    intro t _
+    rw [map_mul]
+    exact (mul_le_of_le_one_left (v.abv.nonneg _) (g.w_le_one j t)).trans (h (g.u t) (g.unit t))
+  · have hj0 : f.coeff j = 0 := Finsupp.notMem_support_iff.mp fun hj' ↦ hj (hbox hj')
+    rw [hj0, map_zero]
+    exact hC
 
 end
 end SectionConjecture.LogBound.MixedCoefficients
