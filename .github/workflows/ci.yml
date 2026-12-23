@@ -129,6 +129,12 @@ jobs:
           restore-keys: project-
 
       - name: Build
+        # Two compilers at a time. The runner has 16 GB of memory, and the compiled files
+        # that Lean maps take 19 GB, so more compilers evict each other's pages. Rebuilding
+        # 81 modules with 4 and then 2 threads (or 2, then 4) on the same runner took
+        # 831 and 801 s, 968 and 866 s, 1069 and 684 s. One thread was slower than two.
+        env:
+          LEAN_NUM_THREADS: 2
         run: lake build
 
       - name: Fetch the published state of main
