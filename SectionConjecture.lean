@@ -5,6 +5,7 @@ import SectionConjecture.AbelianVarieties.PointTrdeg
 import SectionConjecture.AbelianVarieties.RationalPoints
 import SectionConjecture.AbelianVarieties.Subvariety.Image
 import SectionConjecture.AbelianVarieties.Transcendence
+import SectionConjecture.Curves.BelyiPlaces
 import SectionConjecture.Curves.Pi1
 import SectionConjecture.Curves.Places
 import SectionConjecture.Foundations.AbVarBridge
