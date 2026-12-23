@@ -1,3 +1,6 @@
+import OAI.NumberTheory.Transcendence.Geo.Limit.Approximation
+import OAI.NumberTheory.Transcendence.MixedTate.AV.CoverageProper
+import OAI.NumberTheory.Transcendence.MixedTate.AV.NFProof
 import SectionConjecture.Inputs.LogBound.Tate
 import SectionConjecture.LogBound.Projection.FieldModel
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
@@ -175,17 +178,121 @@ theorem Refines.descends {P P' : Projector A p} (h : Refines P P')
     exact h.1 f g hg
   | inr y => exact h.2 _ he
 
+section Descent
+
+open OAI.NumberTheory.Transcendence OAI.NumberTheory.Transcendence.Spread
+open IntermediateField
+
+/-- The number fields in the image of `k`, before a projector has been chosen. -/
+private abbrev ModelField (k : Type) [Field k] (p : ℕ) [Fact p.Prime]
+    [Algebra k (PadicAlgCl p)] :=
+  {E : IntermediateField ℚ ℂ_[p] // FiniteDimensional ℚ E ∧ E ≤ kRange k p}
+
+local instance (i : ModelField k p) : FiniteDimensional ℚ i.1 := i.2.1
+
+local instance : Nonempty (ModelField k p) := ⟨⟨⊥, inferInstance, bot_le⟩⟩
+
+local instance : IsDirectedOrder (ModelField k p) where
+  directed i j :=
+    ⟨⟨i.1 ⊔ j.1, finiteDimensional_sup _ _, sup_le i.2.2 j.2.2⟩,
+      le_sup_left (a := i.1), le_sup_right (a := i.1)⟩
+
+/-- Invert the given embedding on each number field in its image. -/
+private def modelIncl (i : ModelField k p) : i.1 →+* k :=
+  (algebraMap k ℂ_[p]).rangeRestrictFieldEquiv.symm.toRingHom.comp
+    ((algebraMap i.1 ℂ_[p]).codRestrict (algebraMap k ℂ_[p]).fieldRange fun x => i.2.2 x.2)
+
+private theorem modelIncl_apply (i : ModelField k p) (x : i.1) :
+    algebraMap k ℂ_[p] (modelIncl i x) = x :=
+  RingHom.rangeRestrictFieldEquiv_apply_symm_apply _ _
+
+/-- The filtered system of number fields with apex `k`. -/
+private abbrev modelTower (k : Type) [Field k] (p : ℕ) [Fact p.Prime]
+    [Algebra k (PadicAlgCl p)] : RingTower (WithTop (ModelField k p)) :=
+  (RingTower.intermediateFieldsStages (fun i : ModelField k p => i.1)
+    (fun _ _ h => h)).withTop (A := CommRingCat.of k)
+      (fun i => CommRingCat.ofHom (modelIncl i)) (fun _ _ _ => by ext; rfl)
+
+/-- For Proposition 11.1, every element of `k` comes from a finite stage. -/
+local instance [CharZero k] [Algebra.IsAlgebraic ℚ k] : (modelTower k p).Good := by
+  apply RingTower.good_withTop
+  · intro (x : k)
+    have hx : IsIntegral ℚ (algebraMap k ℂ_[p] x) :=
+      (Algebra.IsIntegral.isIntegral x).map (algebraMap k ℂ_[p]).toRatAlgHom
+    let i : ModelField k p := ⟨ℚ⟮algebraMap k ℂ_[p] x⟯, adjoin.finiteDimensional hx,
+      adjoin_simple_le_iff.mpr ⟨x, rfl⟩⟩
+    refine ⟨i, (⟨_, mem_adjoin_simple_self ℚ _⟩ : i.1), ?_⟩
+    exact (algebraMap k ℂ_[p]).injective (modelIncl_apply i _)
+  · intro i a b e
+    obtain rfl : a = b := (modelIncl i).injective e
+    exact ⟨i, le_rfl, rfl⟩
+
+/-- The proper geometrically integral group scheme of an OAI abelian variety. -/
+private abbrev asAbVar {K : Type} [Field K] {B : AGp (Sp K)} (hB : B.AbVar) : AbVar K where
+  sch := B.over
+  proper := (B.abVar_iff_of_field.mp hB).1
+  integral := (B.abVar_iff_of_field.mp hB).2
+  group := B.overGrp
+
+/-- Evaluation identifies the two descriptions of the group of points. -/
+private def evalPoints {K : Type} [Field K] {B : AGp (Sp K)} (hB : B.AbVar)
+    (R : Type) [CommRing R] [Algebra K R] :
+    (asAbVar hB).Point R ≃+ B.pt (Sp.pt (algebraMap K R)) where
+  toEquiv := Additive.toMul.trans (B.evalOver (Sp.pt (algebraMap K R)))
+  map_add' x y := B.evalOver_mul (s := Sp.pt (algebraMap K R))
+    (Additive.toMul x) (Additive.toMul y)
+
+/-- For Proposition 11.1, the cartesian group arrow identifies the two fibres
+over the compatible embeddings in `ℂ_[p]`. -/
+private theorem cartesian_of_cart {B : AGp (Sp k)} (hB : B.AbVar) (i : ModelField k p)
+    (H : AGp (Sp i.1)) (b : AGp.Cart (Sp.map (modelIncl i)) B H) :
+    ∃ P : Projector (asAbVar hB) p, Cartesian P := by
+  have hH := b.desc_abVar hB
+  have e : (Sp.map (modelIncl i)).pt (Sp.pt (algebraMap k ℂ_[p])) =
+      Sp.pt (algebraMap i.1 ℂ_[p]) := by
+    rw [Sp.map_pt, Sp.toRingHom_pt]
+    exact congrArg Sp.pt (RingHom.ext (modelIncl_apply i))
+  let f := ((evalPoints hB ℂ_[p]).trans (b.pt e)).trans (evalPoints hH ℂ_[p]).symm
+  exact ⟨{
+    F := i.1
+    A := asAbVar hH
+    a := H.dim
+    dim := hH.toGood.topologicalKrullDim
+    incl := modelIncl i
+    compatible := modelIncl_apply i
+    morphism := b.alg.hom
+    «over» := b.alg.over
+    point := f.toAddMonoidHom
+    surj := f.surjective
+    interp := fun _ => rfl
+  }, b.alg.pb⟩
+
+variable [CharZero k] [Algebra.IsAlgebraic ℚ k]
+
+/-- For Proposition 11.1, spread the group law together with its scheme of
+finite presentation and use the cartesian arrow at the first stage obtained. -/
+private theorem cartesian_of_agp {B : AGp (Sp k)} (hB : B.AbVar) :
+    ∃ P : Projector (asAbVar hB) p, Cartesian P := by
+  have fp : IsFP B.alg.π := by
+    have : LocallyOfFinitePresentation B.alg.π :=
+      LocallyOfFinitePresentation.iff_locallyOfFiniteType.mpr inferInstance
+    constructor
+  obtain ⟨i, L, ⟨U⟩⟩ := (spread_agp (modelTower k p).spec B fp).exists
+  let H : AGp (Sp i.1) := L.val (.of i le_rfl)
+  exact cartesian_of_cart hB i H (U.cart (i := Scope.of i le_rfl) le_top)
+
+end Descent
+
 variable [CharZero k] [Algebra.IsAlgebraic ℚ k] [IsAlgClosed k]
 
-/-- Proposition 11.1 (`prop:kummer2`), first step: A has a model over a
-number field in `ℂ_[p]` with a cartesian square. Write k as the union
-of its number subfields. The proper group scheme A is of finite
-presentation, so it descends with its group law, properness and
-geometric integrality to one of them (EGA IV 8.8.2, 8.10.5 and 4.6).
-Embed the model into `ℂ_[p]` through k. See OAI
-`ArithmeticGeometry/Models/SpreadingOut/GroupOperationDescent`. -/
+/-- Proposition 11.1 (`prop:kummer2`), first step. Use `AGp.covered` to retain the
+given group law and `Spread.spread_agp` over the number fields in the image of
+`k` in `ℂ_[p]`. Properness and geometric integrality descend along the resulting
+cartesian arrow, which also induces the equivalence on geometric points. -/
 theorem exists_cartesian : ∃ P : Projector A p, Cartesian P := by
-  sorry
+  obtain ⟨X, hp, hi, g⟩ := A
+  obtain ⟨B, hB, rfl, rfl⟩ := OAI.NumberTheory.Transcendence.AGp.covered X
+  exact cartesian_of_agp hB
 
 /-- Proposition 11.1 (`prop:kummer2`), one geometric endomorphism. A
 representing morphism over k descends to a finite extension of `P.F`
