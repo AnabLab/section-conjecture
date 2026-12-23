@@ -387,6 +387,11 @@ import SectionConjecture.LogBound.SpecializedProjection.Uniform
 import SectionConjecture.LogBound.Spreading
 import SectionConjecture.LogBound.Statement
 import SectionConjecture.LogBound.Trace.Estimate
+import SectionConjecture.LogBound.UnitGrid.Count
+import SectionConjecture.LogBound.UnitGrid.Interpolation
+import SectionConjecture.LogBound.UnitGrid.Replica
+import SectionConjecture.LogBound.UnitGrid.Transfer
+import SectionConjecture.LogBound.UnitGrid.Units
 import SectionConjecture.NumberField.SplitCompletely
 import SectionConjecture.PartI.AffineOrbits
 import SectionConjecture.PartI.ApproxRank
