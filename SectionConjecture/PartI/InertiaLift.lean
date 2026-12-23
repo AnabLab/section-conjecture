@@ -315,13 +315,11 @@ theorem exists_residue_eq_of_liesOver_curve {k L : Type} [Field k] [Field L] [Al
 /-- A decomposition automorphism of a curve's geometric function field is in inertia
 if it fixes the algebraic constants. This applies at arbitrary places in the
 base-change step of draft Corollary 9.4 (`cor:full`). -/
-theorem mem_inertiaKernel_of_geometric_stabilizer {k L : Type} [Field k] [Field L] [Algebra k L]
+theorem mem_inertiaSet_of_geometric_stabilizer {k L : Type} [Field k] [Field L] [Algebra k L]
     [CharZero k] (hL : IsCurveFunctionField k L) {P : Place k L} {Z : ValuationSubring (Ω L)}
     (hZ : LiesOver k L Z P) (g : Gal(Ω L / L)) (hg : res k L g = 1) (hstab : g • Z = Z) :
-    g ∈ inertiaKernel k L := by
+    g ∈ inertiaSet k L := by
   have hdec : g ∈ decompositionSubgroup L Z := MulAction.mem_stabilizer_iff.mpr hstab
-  apply Subgroup.le_topologicalClosure
-  apply Subgroup.subset_normalClosure
   refine ⟨Z, P, hZ, ⟨g, hdec⟩, ?_, rfl⟩
   refine MonoidHom.mem_ker.mpr (RingEquiv.ext fun r ↦ ?_)
   obtain ⟨z, rfl⟩ := residue_surjective r
@@ -333,6 +331,15 @@ theorem mem_inertiaKernel_of_geometric_stabilizer {k L : Type} [Field k] [Field 
   change g c = c
   rw [← res_apply_coe, hg]
   rfl
+
+/-- The geometric stabilizer of a prolongation acts trivially on the maximal
+unramified extension, as used in Corollary 9.4 (`cor:full`). -/
+theorem mem_inertiaKernel_of_geometric_stabilizer {k L : Type} [Field k] [Field L] [Algebra k L]
+    [CharZero k] (hL : IsCurveFunctionField k L) {P : Place k L} {Z : ValuationSubring (Ω L)}
+    (hZ : LiesOver k L Z P) (g : Gal(Ω L / L)) (hg : res k L g = 1) (hstab : g • Z = Z) :
+    g ∈ inertiaKernel k L := by
+  exact Subgroup.le_topologicalClosure _ (Subgroup.subset_normalClosure
+    (mem_inertiaSet_of_geometric_stabilizer hL hZ g hg hstab))
 
 end SectionConjecture
 
