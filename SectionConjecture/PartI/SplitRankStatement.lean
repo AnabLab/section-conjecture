@@ -1277,7 +1277,58 @@ theorem exists_weightedPush_witness (hf : 1 ≤ f) (hΓ : IsAffineGroup G Γ)
         MvPolynomial.homogeneousComponent e
             (weightedPush hΓ (μ.primitivePart hμ) n v x (.inr j)) =
           if e = s then P j else 0 := by
-  sorry
+  classical
+  have hp1 : 1 < p := (Fact.out : p.Prime).one_lt
+  have hp0 : 0 < p := by omega
+  set μ' := μ.primitivePart hμ
+  obtain ⟨n₀, hn₀, γ₀, hγ₀⟩ := exists_level_toZMod_ne_zero μ hμ
+  obtain ⟨v, hv⟩ := exists_alphaW_ne_zero hf hΓ hn₀ γ₀
+  set j₀ : Fin f := ⟨0, hf⟩
+  obtain ⟨x, n₂, hn₂, hC⟩ := exists_weightedPush_ne_zero hΓ μ' v (.inr j₀) hn₀ γ₀
+    (mul_ne_zero hγ₀ hv)
+  let C : ℕ → Fin f → MvPolynomial (Index k f) (ZMod p) := fun n j =>
+    weightedPush hΓ μ' n v x (.inr j)
+  obtain ⟨ν₀, hν₀⟩ : ∃ ν, ν ∈ (C n₂ j₀).support := by
+    by_contra hne
+    push Not at hne
+    exact hC (MvPolynomial.ext _ _ fun ν => by
+      simpa using MvPolynomial.notMem_support_iff.mp (hne ν))
+  have hν₀lt (i : Index k f) : ν₀ i < p ^ n₂ :=
+    lt_of_mem_support_pushPoly (proj ℤ_[p] Γ (congruence Γ n₂) μ').coeff
+      (alphaW hΓ n₂ v (.inr j₀)) (fun γ => actOn hΓ γ (reduceVec n₂ x))
+      (by rw [← weightedPush_eq_pushPoly]; exact hν₀) i
+  set D := ν₀.degree
+  set N := n₂ + D
+  have hDN : D < p ^ N := (Nat.lt_pow_self hp1).trans_le (Nat.pow_le_pow_right hp0 (by omega))
+  have hstab (n : ℕ) (hn : N ≤ n) (j : Fin f) (e : ℕ) (he : e ≤ D) :
+      MvPolynomial.homogeneousComponent e (C n j) =
+        MvPolynomial.homogeneousComponent e (C N j) := by
+    ext ν
+    rw [MvPolynomial.coeff_homogeneousComponent, MvPolynomial.coeff_homogeneousComponent]
+    split_ifs with hν
+    · exact coeff_weightedPush_eq hΓ μ' v x _ (by omega) hn fun i =>
+        ((Finsupp.le_degree i ν).trans (hν.le.trans he)).trans_lt hDN
+    · rfl
+  have hν₀N : (C N j₀).coeff ν₀ ≠ 0 := by
+    rw [coeff_weightedPush_eq hΓ μ' v x _ hn₂ (by omega) hν₀lt]
+    exact MvPolynomial.mem_support_iff.mp hν₀
+  have hex : ∃ e, e ≤ D ∧ ∃ j, MvPolynomial.homogeneousComponent e (C N j) ≠ 0 := by
+    refine ⟨D, le_rfl, j₀, fun h => hν₀N ?_⟩
+    have := congrArg (fun y : MvPolynomial (Index k f) (ZMod p) => y.coeff ν₀) h
+    simpa [MvPolynomial.coeff_homogeneousComponent, D] using this
+  refine ⟨v, x, Nat.find hex, N,
+    fun j => MvPolynomial.homogeneousComponent (Nat.find hex) (C N j),
+    fun j => MvPolynomial.homogeneousComponent_isHomogeneous _ _, ?_, ?_⟩
+  · obtain ⟨-, j, hj⟩ := Nat.find_spec hex
+    exact ⟨j, hj⟩
+  · intro n hn j e he
+    rw [show weightedPush hΓ μ' n v x (.inr j) = C n j from rfl,
+      hstab n hn j e (he.trans (Nat.find_spec hex).1)]
+    split_ifs with hes
+    · rw [hes]
+    · by_contra hne
+      exact Nat.find_min hex (lt_of_le_of_ne he hes)
+        ⟨he.trans (Nat.find_spec hex).1, j, hne⟩
 
 /-- **Draft Prop 4.4 from the witness** (`layer.tex` l.124–194: forcing exact order,
 invariants in a truncated polynomial ring, lifting the leading terms). Given the witness of
