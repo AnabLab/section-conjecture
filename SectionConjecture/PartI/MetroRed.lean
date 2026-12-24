@@ -9,6 +9,7 @@ import SectionConjecture.Standard.MultiplicativeTate
 import SectionConjecture.Standard.GoodReductionFactor
 import SectionConjecture.Standard.GoodReductionPRank
 import SectionConjecture.Foundations.IntSubringDVR
+import SectionConjecture.AbelianVarieties.GoodModelTrivial
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
@@ -624,7 +625,16 @@ theorem exists_isogenyFactor_imageAV
         AbelianVariety.End.ofHom (u i ≫ r i) = (M i : AbelianVariety.End (C i))) ∧
       ∀ i, ∃ (𝒜 : (ofTC (A i)).GoodModel (CpExt.intSubring p E))
         (𝒞 : (ofTC (C i)).GoodModel (CpExt.intSubring p E)), 𝒜.pRank p = 𝒞.pRank p := by
-  sorry
+  obtain ⟨E, hE, a, t, Y, hY, hsplit⟩ := exists_split_factors p 𝒥 z hk hg hp 𝒢 hf hn
+  obtain ⟨𝒜, h𝒜⟩ := hsplit n le_rfl qZ 𝒥Z
+  let T := AbelianVariety.trivial E
+  refine ⟨E, hE, Unit, inferInstance, fun _ ↦ _, fun _ ↦ T, fun _ ↦ 𝟙 _, fun _ ↦ 𝟙 _,
+    fun _ ↦ AbelianVariety.toTrivial _, fun _ ↦ AbelianVariety.fromTrivial _, 1, fun _ ↦ 1,
+    one_pos, ?_, fun _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨one_pos, Subsingleton.elim _ _⟩,
+    fun _ ↦ ⟨𝒜, trivialGoodModel _, ?_⟩⟩
+  · simp only [Finset.univ_unique, Finset.sum_singleton, Category.id_comp, Nat.cast_one]
+    rfl
+  · exact (h𝒜.pRank_eq_zero hY).trans (trivialGoodModel_pRank _ p).symm
 
 variable {𝒥 z} in
 /-- **Proposition 3.1** (`prop:metrored`, metrodisks.tex l.10–16) for `M = 1`: at every level
