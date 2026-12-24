@@ -4,6 +4,8 @@ import SectionConjecture.LogBound.Extension.Algebraic
 import OAI.NumberTheory.Transcendence.MixedTate.Andre.Integral
 import OAI.NumberTheory.Transcendence.MixedTate.AV.Dual
 import OAI.NumberTheory.ShaAV.Torus.Basic
+import OAI.AlgebraicGeometry.AbelianScheme.TateComparison.CountableComplexEmbedding
+import SectionConjecture.Standard.AbVarDescent
 
 /-!
 # The rank of the Tate module of an abelian variety
@@ -19,13 +21,14 @@ dimension `2 dim A` (openai/math's integral markings `AGp.Mark.torus`), so their
 `n ^ (2 dim A)` points (`TateRank.card_torsion_complex`). Multiplication by `n` is étale, so the
 `n`-torsion does not grow under extensions of algebraically closed fields
 (`TateRank.card_torsion_eq_of_algHom`). This proves the count when the ground field embeds in
-`ℂ` (`card_tateModuleLevel_eq_of_ringHom`). The general case descends `A` to a subfield that
-embeds in `ℂ` (`TateRank.exists_complex_descent`).
+`ℂ` (`card_tateModuleLevel_eq_of_ringHom`). The general case descends `A` to a countable
+subfield (`exists_countable_descent`), which embeds in `ℂ`.
 -/
 
 namespace SectionConjecture.Standard
 
 open SAV TauCeti AlgebraicGeometry OAI.NumberTheory.Transcendence
+open OAI.AlgebraicGeometry.AbelianScheme.TateComparison
 open SectionConjecture.LogBound.Vertical (model model_abVar points points_map base base_map
   model_dimension)
 
@@ -100,25 +103,6 @@ theorem card_tateModuleLevel_eq_of_ringHom (ι : F →+* ℂ) :
     ∀ n, Nat.card (TateModuleLevel p (A.Point K) n) = (p ^ n) ^ (2 * A.dimNat) := fun n => by
   rw [card_tateModuleLevel, card_torsion_of_ringHom A ι K (pow_pos (Fact.out : p.Prime).pos n)]
 
-namespace TateRank
-
-/-- **Standard result (descent to a subfield of `ℂ`).** An abelian variety over a field of
-characteristic zero is the base change of an abelian variety over a subfield that embeds in `ℂ`:
-the equations and the group law involve finitely many coefficients, so `A` is defined over a
-finitely generated extension `k` of `ℚ`, which embeds in `ℂ`; properness and geometric
-integrality descend. A. Grothendieck, *EGA IV₃*, Publ. Math. IHÉS 28 (1966), Théorème 8.8.2,
-Proposition 8.9.1 and Théorème 8.10.5; J. S. Milne, *Abelian Varieties* (in *Arithmetic
-Geometry*, Springer, 1986), Remark 8.4 (the Lefschetz principle for the torsion count).
-
-Searched Mathlib, TauCeti and openai/math: no spreading out of schemes of finite presentation
-over a field to a finitely generated subfield. -/
-theorem exists_complex_descent :
-    ∃ (k : Type) (_ : Field k) (j : k →+* F) (_ : k →+* ℂ) (B : SAV.AbVar k),
-      Nonempty (AGp.Cart (Sp.map j) (model A) (model B)) := by
-  sorry
-
-end TateRank
-
 /-- Over an algebraically closed field of characteristic zero, the
 `p^n`-torsion of an abelian variety of dimension `g` has `p^{2gn}` points. D. Mumford,
 *Abelian Varieties*, 2nd ed., Oxford University Press, 1974, §4, Application 2;
@@ -127,8 +111,10 @@ Theorem 8.2 and Remark 8.4. -/
 theorem card_tateModuleLevel_eq :
     ∀ n, Nat.card (TateModuleLevel p (A.Point K) n) = (p ^ n) ^ (2 * A.dimNat) := by
   intro n
-  obtain ⟨k, _, j, ι, B, ⟨a⟩⟩ := exists_complex_descent A
+  obtain ⟨k, _, B, ⟨a⟩⟩ := exists_countable_descent A
+  let j : k →+* F := k.subtype
   have : CharZero k := j.charZero
+  obtain ⟨ι⟩ := CountableComplexEmbedding.countable_field_has_complex_embedding k
   let : Algebra k K := ((algebraMap F K).comp j).toAlgebra
   have e : (Sp.map j).pt (base F K) = base k K := by
     rw [Sp.map_pt, Sp.toRingHom_pt]
