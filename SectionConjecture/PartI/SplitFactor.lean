@@ -55,7 +55,7 @@ The local group `Π_v = OuterPullback ρ_v` for `ρ_v = ρ ∘ ι` (P2's `localO
     (`Standard.eq_zero_of_map_eq_zero_of_isInverseLimit`) and the finiteness of the cohomology of
     `Π_v` with finite coefficients (`finite_continuousCohomology_local`, l.126–129). That holds
     for the extension `1 → incl(Δ) → Π_v → G_k → 1` by Hochschild–Serre
-    (`Standard.finite_continuousCohomology_of_normal`, `sorry`), since it holds for `incl(Δ)`
+    (`Standard.finite_continuousCohomology_of_normal`), since it holds for `incl(Δ)`
     (`finite_continuousCohomology_geomKernel`, `sorry`) and for `G_k` (Tate,
     `Standard.finite_continuousCohomology_padic`).
 -/
