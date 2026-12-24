@@ -1,4 +1,7 @@
 import SectionConjecture.Curves.Pi1
+import SectionConjecture.Standard.InertiaSupport
+import SectionConjecture.Standard.StableCenters
+import SectionConjecture.Standard.TreeFixedPoint
 import Mathlib.NumberTheory.Padics.PadicNumbers
 
 /-!
@@ -8,6 +11,11 @@ For a projective coordinate system indexed by D, a point is described
 on the common chart where the coordinates in T are nonzero. Its prime
 ideal records the vanishing of the ratios there. Invariance of a scheme
 point means invariance of this prime, with no rationality requirement.
+
+Following Pop–Stix, arXiv:1111.1354v1, §5.2, pp. 19–20, we reduce Theorem 27
+to `exists_sturdy_centers`. The tame inertia line selects an invariant set
+of components. A fixed vertex of the corresponding tree then gives a local
+ring whose maximal ideal contracts to the required prime.
 -/
 
 namespace SectionConjecture.Standard
@@ -110,6 +118,32 @@ theorem pop_stix_projective_fixed_point (p : ℕ) [Fact p.Prime] (k : Type) [Fie
         (p : Ω F) ∈ Z ∧ (∀ d ∈ D, ∀ t ∈ T, d / t ∈ Z ↔ d ∉ T) ∧
         ∀ (g : GK k F) (σ : Gal(Ω F / F)), (σ : Pi1 k F) = s.toHom g →
           (∀ x, σ x ∈ T ↔ x ∈ T) ∧ ∀ x, σ x ∈ Z ↔ x ∈ Z := by
-  sorry
+  intro A
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
+  let E := FiniteGaloisIntermediateField.adjoin F (D : Set (Ω F))
+  have hE : E.toIntermediateField ≤ IntermediateField.fixedField (inertiaKernel k F) := by
+    rw [FiniteGaloisIntermediateField.adjoin_val, IntermediateField.normalClosure_le_iff_of_normal,
+      IntermediateField.adjoin_le_iff]
+    exact fun d hd => het d hd
+  have hD : ∀ d ∈ D, d ∈ E.toIntermediateField :=
+    fun _ hd => FiniteGaloisIntermediateField.subset_adjoin F (D : Set (Ω F)) hd
+  obtain ⟨C, _, _, S, -, hinertia, htree⟩ :=
+    exists_sturdy_centers p k F hF hg s E hE D hne h0 hD hgal
+  obtain ⟨ℓ, _, -, V, _, _, I, f, hi, hf, hs⟩ := hinertia
+  obtain ⟨U, hU, hUS, hstable⟩ := exists_invariant_inertia_support I hi f hf S hs
+  obtain ⟨Y, hlift⟩ := htree U hU hUS
+  have := Y.finite
+  obtain ⟨v, hv⟩ := exists_fixed_vertex_of_colored_tree Y.graph Y.tree Y.color Y.proper
+  obtain ⟨T, hT, hTD, J, hJ, hp, hratios, hinv⟩ :=
+    exists_prime_of_local_chart A p D h0 (Y.ring v) (Y.constants v) (Y.special v) (Y.chart v)
+  refine ⟨T, hT, hTD, J, hJ, hp, hratios, ?_⟩
+  intro g σ hσ
+  obtain ⟨e, he, hr⟩ := hlift g σ hσ (hstable g)
+  refine hinv σ.toRingEquiv ?_ (hgal σ) ?_
+  · intro x
+    exact exists_congr fun a => and_congr Iff.rfl <|
+      σ.injective.eq_iff' ((σ.restrictScalars k).commutes (algebraMap ℚ_[p] k a))
+  · simpa only [hv e he] using hr v
 
 end SectionConjecture.Standard
