@@ -5,6 +5,7 @@ import SectionConjecture.PartI.InertiaProlongation
 import SectionConjecture.PartI.InertiaModel
 import SectionConjecture.Standard.MultiplicativeTate
 import SectionConjecture.Standard.EtaleInertia
+import SectionConjecture.Standard.PrimeToResidueCover
 
 /-!
 # Specialization of the geometric pro-`p` fundamental group over inertia
@@ -308,63 +309,10 @@ variable {X : SmoothProjCurve K} (W : ValuationSubring (Kbar K F))
   (𝒳 : X.GoodModel (W.comap (algebraMap K (Kbar K F))))
 
 local notation "E" => GeometricTower.base K F
-local notation "O₀" => W.comap (algebraMap K (Kbar K F))
 local notation "I" => Subgroup.map (Subgroup.subtype (ValuationSubring.decompositionSubgroup K W))
   (ValuationSubring.inertiaSubgroup K W)
 
-/-- The valuation ring of the inertia field in draft §5 (`splitglobal.tex` l.103–108),
-viewed as the subring of `W` fixed by inertia. -/
-def inertiaRing : Subring W :=
-  (IntermediateField.fixedField I).toSubalgebra.toSubring.comap W.subtype
-
-/-- The map from the valuation ring of `K` to the inertia ring in draft §5
-(`splitglobal.tex` l.103–108). Inertia fixes the constants in `K`. -/
-def inertiaRingMap : O₀ →+* inertiaRing W :=
-  (inertiaModelRingMap W).codRestrict (inertiaRing W) fun a =>
-    (IntermediateField.fixedField I).algebraMap_mem (a : K)
-
-/-- The map of spectra for the base change in draft §5 (`splitglobal.tex` l.103–108). -/
-abbrev inertiaBaseMap : Spec (.of (inertiaRing W)) ⟶ Spec (.of O₀) :=
-  Spec.map (CommRingCat.ofHom (inertiaRingMap W))
-
-/-- The good model after base change to the inertia ring in draft §5
-(`splitglobal.tex` l.103–108). -/
-abbrev strictInertiaModel (𝒳 : X.GoodModel (W.comap (algebraMap K (Kbar K F)))) : Scheme.{0} :=
-  pullback 𝒳.sch.hom (inertiaBaseMap W)
-
-/-- The structure morphism of the model over the inertia ring in draft §5
-(`splitglobal.tex` l.103–108). -/
-abbrev strictInertiaModelProj : strictInertiaModel W 𝒳 ⟶ Spec (.of (inertiaRing W)) :=
-  pullback.snd 𝒳.sch.hom (inertiaBaseMap W)
-
-/-- Properness of the model in draft §5 (`splitglobal.tex` l.103–108) survives base change. -/
-theorem isProper_strictInertiaModelProj : IsProper (strictInertiaModelProj W 𝒳) := inferInstance
-
-/-- The inclusion of the inertia ring into `W` induces the projection from the model
-over the geometric constants in draft §5 (`splitglobal.tex` l.103–108). -/
-def inertiaModelToStrict : (inertiaModel W 𝒳).left ⟶ strictInertiaModel W 𝒳 :=
-  pullback.lift (pullback.fst 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (inertiaModelRingMap W))))
-    ((inertiaModel W 𝒳).hom ≫ Spec.map (CommRingCat.ofHom (inertiaRing W).subtype)) (by
-      rw [Category.assoc, inertiaBaseMap, ← Spec.map_comp]
-      exact pullback.condition)
-
 variable (ηX : SAV.spec K F ⟶ X.toOver)
-
-/-- The geometric point of the model over the inertia ring induced by the generic point
-`ηX` in draft §5 (`splitglobal.tex` l.103–108). -/
-def strictInertiaModelPoint : Spec (.of (Ω F)) ⟶ strictInertiaModel W 𝒳 :=
-  Spec.map (CommRingCat.ofHom (algebraMap E (Ω F))) ≫
-    inertiaModelGenericPoint W 𝒳 ηX ≫ inertiaModelToStrict W 𝒳
-
-/-- The point in draft §5 (`splitglobal.tex` l.103–108) lies over the inclusion of the
-inertia ring into `Ω F` through `W`. -/
-theorem strictInertiaModelPoint_proj :
-    strictInertiaModelPoint W 𝒳 ηX ≫ strictInertiaModelProj W 𝒳 = Spec.map (CommRingCat.ofHom
-      ((algebraMap (Kbar K F) (Ω F)).comp (W.subtype.comp (inertiaRing W).subtype))) := by
-  rw [strictInertiaModelPoint, strictInertiaModelProj, Category.assoc, Category.assoc,
-    inertiaModelToStrict, pullback.lift_snd, inertiaModelGenericPoint_snd_assoc,
-    ← Spec.map_comp, ← Spec.map_comp]
-  rfl
 
 /-- The preimage of inertia fixes the geometric point of the model in draft §5
 (`splitglobal.tex` l.103–108). -/
@@ -438,7 +386,20 @@ theorem geomProPMk_eq_one_of_mem_specialInertia [NumberField K]
     (hgood : X.HasGoodReduction (W.comap (algebraMap K (Kbar K F)))) (d : (pi1Res K F).ker)
     (hd : Subgroup.inclusion (ker_pi1Res_le_inertiaPreimage W) d ∈ specialInertia K F W) :
     geomProPMk K F p d = 1 := by
-  sorry
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  obtain ⟨𝒳⟩ := hgood
+  apply (QuotientGroup.eq_one_iff (N := proPKernel p (pi1Res K F).ker) d).mpr
+  refine mem_proPKernel_iff.mpr fun U hU ↦ ?_
+  obtain ⟨Y, q, hfin, het, y, hy, hstab⟩ :=
+    exists_finiteEtaleModel_of_geometric_p_cover hF p X ηX hflat hmono W hW 𝒳 U hU
+  have := isProper_strictInertiaModelProj W 𝒳
+  obtain ⟨σ, hσ, hyσ⟩ := exists_lift_fixing_of_mem_specialInertia W (inertiaRing W).subtype
+    (strictInertiaModelProj W 𝒳) q y (by rw [← Category.assoc, hy, strictInertiaModelPoint_proj])
+    (fun τ hτ ↦ by rw [hy, galSpec_strictInertiaModelPoint W 𝒳 ηX τ hτ]) _ hd
+  change (σ : Pi1 K F) = d.val at hσ
+  have hmem : (σ : Pi1 K F) ∈ (pi1Res K F).ker := hσ.symm ▸ d.property
+  have he : (⟨_, hmem⟩ : (pi1Res K F).ker) = d := Subtype.ext hσ
+  exact he ▸ (hstab σ hmem).mp hyσ
 
 /-- **Standard result.** The geometric pro-`p` fundamental group retracts from the
 fundamental group over the strict henselization, at a place of good reduction of residue
