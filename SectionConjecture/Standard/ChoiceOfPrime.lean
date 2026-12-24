@@ -198,9 +198,9 @@ positive `p`-adic valuation, and `a_v` would be divisible by `p`.
 
 Here: `tendsto_ncard_splitCompletely_div_primeCounting` (Chebotarev), `exists_torsionField`
 (the field `M`), `pos_pRank_of_card_torsion` (the trace argument) and
-`SmoothProjCurve.exists_finset_hasGoodReduction` (good reduction outside a finite set), for the
-model `hF.model` and its Jacobian. The conditions pass to every model and every Jacobian through
-`SmoothProjCurve.nonempty_iso_of_models` and `nonempty_iso_jacobianData`. -/
+`SmoothProjCurve.exists_finset_hasGoodReduction_placeSubring` (good reduction outside a finite
+set), for the model `hF.model` and its Jacobian. The conditions pass to every model and every
+Jacobian through `SmoothProjCurve.nonempty_iso_of_models` and `nonempty_iso_jacobianData`. -/
 theorem exists_pos_lowerDensity_isGoodPrime (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) :
     ∃ c : ℝ, 0 < c ∧ ∀ᶠ N in atTop,
@@ -211,7 +211,7 @@ theorem exists_pos_lowerDensity_isGoodPrime (hF : IsCurveFunctionField K F)
   obtain ⟨l, hl2, hl⟩ := Nat.exists_infinite_primes (2 * genus K F + 1)
   have := Fact.mk hl
   obtain ⟨M, _, _, _, _, hM⟩ := exists_torsionField hF.jacobian l
-  obtain ⟨S₀, hS₀⟩ := hF.model.exists_finset_hasGoodReduction
+  obtain ⟨S₀, hS₀⟩ := hF.model.exists_finset_hasGoodReduction_placeSubring
   refine exists_pos_mul_primeCounting_le (S₀ ∪ Finset.range (4 * genus K F ^ 2 + l + 1))
     (fun p hpS hP ↦ ?_) (one_div_pos.mpr (Nat.cast_pos.mpr Module.finrank_pos))
     (tendsto_ncard_splitCompletely_div_primeCounting M)
