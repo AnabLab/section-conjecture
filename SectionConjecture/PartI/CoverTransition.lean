@@ -36,8 +36,8 @@ theorem fieldInclusion_refl (n : ℕ) : fieldInclusion f p (le_refl n) = AlgHom.
 omit [Fact p.Prime] in
 theorem fieldInclusion_trans {n m k : ℕ} (h₁ : n ≤ m) (h₂ : m ≤ k) :
     (fieldInclusion f p h₂).comp (fieldInclusion f p h₁) = fieldInclusion f p (h₁.trans h₂) :=
-  AlgHom.ext fun x ↦
-    IntermediateField.inclusion_inclusion (coverField_monotone f p h₁) (coverField_monotone f p h₂) x
+  AlgHom.ext fun x ↦ IntermediateField.inclusion_inclusion (coverField_monotone f p h₁)
+    (coverField_monotone f p h₂) x
 
 omit [Fact p.Prime] in
 theorem fieldInclusion_comp_toAlgHom {n m : ℕ} (h : n ≤ m) :

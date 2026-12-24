@@ -21,8 +21,8 @@ module `ℤ_p[T_n]` of the subgroup of `Π` fixing the origin of `T_n`.
 
 Searched Mathlib and TauCeti. Mathlib has the coinduced module `coind₁` of the standard
 resolution only. TauCeti proves Shapiro's lemma for discrete coefficients
-(`TauCeti/RepresentationTheory/Homological/ContCohomology/Shapiro/AllDegrees.lean`), but those
-files don't compile with our Mathlib yet (#605).
+(`TauCeti/RepresentationTheory/Homological/ContCohomology/Shapiro/AllDegrees.lean`). Since #662
+those files compile with our Mathlib.
 -/
 
 noncomputable section
@@ -121,9 +121,11 @@ Springer, 2008, Proposition 1.6.4; for continuous cochains and topological modul
 *Relations between K₂ and Galois cohomology*, Invent. Math. 36 (1976), §2.
 
 TauCeti proves this for discrete coefficients (`ContCohomology/Shapiro/AllDegrees.lean`,
-`isIso_shapiroMap`), in files that don't compile with our Mathlib yet (#605). -/
+`isIso_shapiroMap`). Since #662 those files compile with our Mathlib, so a proof can start from
+there. -/
 theorem bijective_shapiroMap [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G]
-    (H : Subgroup G) (hH : IsOpen (H : Set G)) [H.FiniteIndex] (n : ℕ) : Function.Bijective (shapiroMap R A H n) := by
+    (H : Subgroup G) (hH : IsOpen (H : Set G)) [H.FiniteIndex]
+    (n : ℕ) : Function.Bijective (shapiroMap R A H n) := by
   sorry
 
 end SectionConjecture.Standard

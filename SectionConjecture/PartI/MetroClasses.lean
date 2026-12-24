@@ -126,7 +126,8 @@ def rightMul (μ : Lam ρ p) : lambdaRep p s χ ⟶ lambdaRep p s χ :=
       isIntertwining' := fun x ↦ by
         refine ContinuousLinearMap.ext fun l ↦ ?_
         change (((χ (OuterPullback.proj ρ x) : ℤ_[p]ˣ) : ℤ_[p]) •
-            (completedGroupAlgebra.of ℤ_[p] (Gamma ρ) (AbelianSplitting.toGammaHom ρ s x) * l)) * μ =
+            (completedGroupAlgebra.of ℤ_[p] (Gamma ρ) (AbelianSplitting.toGammaHom ρ s x) * l)) *
+              μ =
           ((χ (OuterPullback.proj ρ x) : ℤ_[p]ˣ) : ℤ_[p]) •
             (completedGroupAlgebra.of ℤ_[p] (Gamma ρ) (AbelianSplitting.toGammaHom ρ s x) * (l * μ))
         rw [smul_mul_assoc, mul_assoc] }
