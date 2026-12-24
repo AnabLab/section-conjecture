@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.JetRepresentability
+import SectionConjecture.PartI.GoodModelsSpecialFibre
 import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 import Mathlib.AlgebraicGeometry.Morphisms.Finite
 import SectionConjecture.Foundations.ImageProper
@@ -567,7 +568,15 @@ immersion, and a proper morphism that is a closed immersion on fibres is one. -/
 theorem GoodModels.isClosedImmersion_abel (hg : 2 ≤ (ofTC 𝒥.J).dimNat)
     (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p]))) :
     IsClosedImmersion 𝒢.abel.left := by
-  sorry
+  refine GoodModels.isClosedImmersion_abel_of_pos 𝒥 z ?_ 𝒢
+  change 2 ≤ (WithBot.unbotD 0 𝒥.J.dim).toNat at hg
+  generalize 𝒥.J.dim = d at hg ⊢
+  induction d using WithBot.recBotCoe with
+  | bot => simp at hg
+  | coe n =>
+    refine WithBot.coe_pos.mpr (pos_iff_ne_zero.mpr ?_)
+    rintro rfl
+    simp at hg
 
 /-- **`jet(𝒳)` contains no complete curve** (draft §2 l.259–310). Let `p` be odd, `k/ℚ_p` finite
 unramified, `X/k` of genus `g ≥ 2` with good models `𝒳 → 𝒜` over `O_k`, and `θ : O_k → W(F̄_p)` a
