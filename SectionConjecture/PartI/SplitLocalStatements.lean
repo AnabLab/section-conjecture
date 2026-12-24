@@ -13,9 +13,9 @@ objects defined in `LocalCoverQuotient.lean` and `SplitLocal.lean` (splitlocal.t
   `Aut(Ω/k)`, so `Y_n`, `Z_n` and the `D_{χ,n}` exist;
 * `exists_smallE_descent` (proved): "the rational projector `E` is defined over `k`" (l.72–74): `|W| E`
   descends to `k` when `L` and `W` are Galois stable;
-* `projectorNum_mul_self` (proved): `(|W| E)² = |W| (|W| E)` over `Ω`, and `smallE_mul_self` (proved), the
-  same over `k`, which follows by injectivity of base change; so `a_n i_n = [|W|]`
-  (`imageIncl_imageProj`, proved from it as for `AbelianVariety.exists_factor_of_mul_self`);
+* `projectorNum_mul_self` (proved): `(|W| E)² = |W| (|W| E)` over `Ω`, and `smallE_mul_self`
+  (proved), the same over `k`, by injectivity of base change; so `a_n i_n = [|W|]`
+  (`imageIncl_imageProj`, proved from it by `AbelianVariety.comp_eq_mulBy_of_mul_self`);
 * `card_wImage` (proved): `w ↦ p^{b-1} w` identifies `W/pL` with its image in `T_{b,n}`, so
   `|W| = p^f` for the draft's `W` of dimension `f`.
 -/
@@ -405,47 +405,22 @@ theorem smallE_mul_self {b n : ℕ} (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n)
     smallE qZ 𝒥Z W * smallE qZ 𝒥Z W = Nat.card (wImage 𝒢 hV p b n W) • smallE qZ 𝒥Z W := by
   by_cases h : ∃ e : AbelianVariety.End 𝒥Z.J,
       AbelianVariety.End.baseChange 𝒥Z.J Ω e = projectorNum qZ 𝒥Z W
-  · have hb := baseChange_smallE qZ 𝒥Z W h
-    apply AbelianVariety.End.toHom_injective
+  · apply AbelianVariety.End.toHom_injective
     apply AbelianVariety.baseChange_injective (L := Ω)
-    rw [← AbelianVariety.End.toHom_baseChange, ← AbelianVariety.End.toHom_baseChange,
-      map_mul, map_nsmul, hb, projectorNum_mul_self]
-  · simp [smallE, h]
+    rw [← AbelianVariety.End.toHom_baseChange, ← AbelianVariety.End.toHom_baseChange, map_mul,
+      map_nsmul, baseChange_smallE qZ 𝒥Z W h, projectorNum_mul_self]
+  · have h0 : smallE qZ 𝒥Z W = 0 := by
+      rw [smallE, dite_eq_right_of_eq_false (eq_false h)]
+    rw [h0, mul_zero, smul_zero]
 
-/-- **`a_n i_n = [|W|]`** on `B_n` (eq:smallE), from `smallE² = |W| smallE`: the argument of
-`AbelianVariety.exists_factor_of_mul_self`, since `a_n` is surjective and `i_n` is a closed
-immersion. -/
+/-- **`a_n i_n = [|W|]`** on `B_n` (eq:smallE), from `smallE² = |W| smallE`, since `a_n` is
+surjective and `i_n` is a closed immersion (`AbelianVariety.comp_eq_mulBy_of_mul_self`). -/
 theorem imageIncl_imageProj {b n : ℕ} (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n)
     (𝒥Z : qZ.curve.AbelJacobiSystem) (W : Submodule ℤ_[p] (tate 𝒥 Ω p)) :
     imageIncl qZ 𝒥Z W ≫ imageProj qZ 𝒥Z W =
-      AbelianVariety.mulBy (imageAV qZ 𝒥Z W) (Nat.card (wImage 𝒢 hV p b n W)) := by
-  set a := imageProj qZ 𝒥Z W
-  set i := imageIncl qZ 𝒥Z W
-  set N := Nat.card (wImage 𝒢 hV p b n W)
-  have hai : a ≫ i = AbelianVariety.End.toHom (smallE qZ 𝒥Z W) := imageProj_imageIncl qZ 𝒥Z W
-  have ha : Surjective (AbelianVariety.Hom.toOverHom a).left := surjective_imageProj qZ 𝒥Z W
-  have hi : IsClosedImmersion (AbelianVariety.Hom.toOverHom i).left :=
-    isClosedImmersion_imageIncl qZ 𝒥Z W
-  have hsq : a ≫ (i ≫ a) ≫ i = a ≫ AbelianVariety.mulBy (imageAV qZ 𝒥Z W) N ≫ i := by
-    rw [AbelianVariety.mulBy_comp]
-    calc a ≫ (i ≫ a) ≫ i = (a ≫ i) ≫ (a ≫ i) := by simp only [Category.assoc]
-      _ = (a ≫ i) ≫ AbelianVariety.mulBy 𝒥Z.J N := by
-        rw [hai, AbelianVariety.mulBy, ← AbelianVariety.End.toHom_mul,
-          ← AbelianVariety.End.toHom_mul, Int.cast_natCast, ← nsmul_eq_mul, smallE_mul_self]
-      _ = a ≫ i ≫ AbelianVariety.mulBy 𝒥Z.J N := Category.assoc _ _ _
-  have hi' : (i ≫ a) ≫ i = AbelianVariety.mulBy (imageAV qZ 𝒥Z W) N ≫ i := by
-    have : Surjective (AbelianVariety.Hom.toSchemeHom a) := ha
-    apply AbelianVariety.Hom.ext
-    have h := congrArg AbelianVariety.Hom.toSchemeHom hsq
-    simp only [AbelianVariety.Hom.toSchemeHom_comp] at h ⊢
-    refine ext_of_isDominant_of_isSeparated 𝒥Z.J.toOver.hom ?_
-      (AbelianVariety.Hom.toSchemeHom a) ?_
-    · simp only [Category.assoc, AbelianVariety.Hom.toSchemeHom_comp_hom]
-    · simpa only [Category.assoc] using h
-  apply AbelianVariety.Hom.ext
-  have := congrArg AbelianVariety.Hom.toSchemeHom hi'
-  simp only [AbelianVariety.Hom.toSchemeHom_comp] at this
-  exact (cancel_mono _).mp this
+      AbelianVariety.mulBy (imageAV qZ 𝒥Z W) (Nat.card (wImage 𝒢 hV p b n W)) :=
+  AbelianVariety.comp_eq_mulBy_of_mul_self (imageProj_imageIncl qZ 𝒥Z W) (smallE_mul_self qZ 𝒥Z W)
+    (surjective_imageProj qZ 𝒥Z W) (isClosedImmersion_imageIncl qZ 𝒥Z W)
 
 omit [Fact p.Prime] in
 /-- A `p`-adic Tate module has no `p`-torsion. -/
@@ -480,9 +455,9 @@ theorem mem_connected_of_pow_smul {t : tate 𝒥 Ω p} (m : ℕ)
 
 /-- **`|W| = p^f`** (eq:smallE, where `E = 1 − p^{-f} Σ_{w ∈ W} [p^{b-1} w]` for `W ⊆ L/pL` of
 dimension `f`): for `1 ≤ b ≤ n` and `W ⊆ L`, the map `w ↦ p^{b-1} w` identifies `W/(W ∩ pL)`
-with its image `wImage` in `T_{b,n}`; for `pL ⊆ W` this is `W/pL`. Its kernel is `W ∩ pL`: if `p^{b-1} w = p^b l + p^n t`, then
-`p^n t ∈ L`, so `t ∈ L` because `T/L ⊆ U` has no torsion, and `w = p (l + p^{n-b} t)` because
-`T` has no torsion. -/
+with its image `wImage` in `T_{b,n}`; for `pL ⊆ W` this is `W/pL`. Its kernel is `W ∩ pL`: if
+`p^{b-1} w = p^b l + p^n t`, then `p^n t ∈ L`, so `t ∈ L` because `T/L ⊆ U` has no torsion, and
+`w = p (l + p^{n-b} t)` because `T` has no torsion. -/
 theorem card_wImage {b n : ℕ} (hb : 1 ≤ b) (hbn : b ≤ n) (W : Submodule ℤ_[p] (tate 𝒥 Ω p))
     (hWL : W ≤ connected 𝒥 z 𝒢 hV p) :
     Nat.card (wImage 𝒢 hV p b n W) =

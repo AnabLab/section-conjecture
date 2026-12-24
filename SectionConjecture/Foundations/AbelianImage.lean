@@ -68,17 +68,14 @@ theorem AbelianVariety.exists_image_factorization {A B : AbelianVariety K} (φ :
   · rw [hI]
     exact hi
 
-/-- **The factor of `A` cut out by `e`**, for `e ∈ End A` with `e² = N e`: an abelian variety `B`
-with `a : A → B` surjective and `i : B → A` a closed immersion, such that `i ∘ a = e` and
-`a ∘ i = [N]`. Multiplication in `End A` is composition in `Function.comp` order. -/
-theorem AbelianVariety.exists_factor_of_mul_self {A : AbelianVariety K} (e : AbelianVariety.End A)
-    (N : ℕ) (he : e * e = N • e) :
-    ∃ (B : AbelianVariety K) (a : A ⟶ B) (i : B ⟶ A),
-      a ≫ i = AbelianVariety.End.toHom e ∧ i ≫ a = AbelianVariety.mulBy B N ∧
-      Surjective (AbelianVariety.Hom.toOverHom a).left ∧
-      IsClosedImmersion (AbelianVariety.Hom.toOverHom i).left := by
-  obtain ⟨B, a, i, hai, ha, hi⟩ := exists_image_factorization (AbelianVariety.End.toHom e)
-  refine ⟨B, a, i, hai, ?_, ha, hi⟩
+/-- **`i ∘ a = [N]` for a factorization of `e` with `e² = N e`**: if `a : A → B` is surjective,
+`i : B → A` is a closed immersion and `a ≫ i = e`, then `i ≫ a = [N]`. Indeed
+`a ≫ (i ≫ a) ≫ i = e² = N e = a ≫ [N] ≫ i`, and `a` is an epimorphism and `i` a monomorphism. -/
+theorem AbelianVariety.comp_eq_mulBy_of_mul_self {A B : AbelianVariety K} {a : A ⟶ B}
+    {i : B ⟶ A} {e : AbelianVariety.End A} {N : ℕ} (hai : a ≫ i = AbelianVariety.End.toHom e)
+    (he : e * e = N • e) (ha : Surjective (AbelianVariety.Hom.toOverHom a).left)
+    (hi : IsClosedImmersion (AbelianVariety.Hom.toOverHom i).left) :
+    i ≫ a = AbelianVariety.mulBy B N := by
   have hsq : a ≫ (i ≫ a) ≫ i = a ≫ AbelianVariety.mulBy B N ≫ i := by
     rw [AbelianVariety.mulBy_comp]
     calc a ≫ (i ≫ a) ≫ i = (a ≫ i) ≫ (a ≫ i) := by simp only [Category.assoc]
@@ -99,6 +96,18 @@ theorem AbelianVariety.exists_factor_of_mul_self {A : AbelianVariety K} (e : Abe
   have := congrArg AbelianVariety.Hom.toSchemeHom hi'
   simp only [AbelianVariety.Hom.toSchemeHom_comp] at this
   exact (cancel_mono _).mp this
+
+/-- **The factor of `A` cut out by `e`**, for `e ∈ End A` with `e² = N e`: an abelian variety `B`
+with `a : A → B` surjective and `i : B → A` a closed immersion, such that `i ∘ a = e` and
+`a ∘ i = [N]`. Multiplication in `End A` is composition in `Function.comp` order. -/
+theorem AbelianVariety.exists_factor_of_mul_self {A : AbelianVariety K} (e : AbelianVariety.End A)
+    (N : ℕ) (he : e * e = N • e) :
+    ∃ (B : AbelianVariety K) (a : A ⟶ B) (i : B ⟶ A),
+      a ≫ i = AbelianVariety.End.toHom e ∧ i ≫ a = AbelianVariety.mulBy B N ∧
+      Surjective (AbelianVariety.Hom.toOverHom a).left ∧
+      IsClosedImmersion (AbelianVariety.Hom.toOverHom i).left := by
+  obtain ⟨B, a, i, hai, ha, hi⟩ := exists_image_factorization (AbelianVariety.End.toHom e)
+  exact ⟨B, a, i, hai, AbelianVariety.comp_eq_mulBy_of_mul_self hai he ha hi, ha, hi⟩
 
 end
 
