@@ -37,6 +37,39 @@ variable {K F : Type} [Field K] [CharZero K] [Field F] [Algebra K F]
   (hgen : ∀ y : F, algebraMap F (Ω F) y ∈
     IntermediateField.adjoin K (Set.range fun x : FE ↦ e (algebraMap FE (Ω FE) x)))
 
+include he in
+/-- Write `ρ = e τ e⁻¹`. If `σ' ρ = ρ σ`, then `e⁻¹ σ' e = τ (e⁻¹ σ e) τ⁻¹`. -/
+theorem conjGal_eq_of_rel (τ : Gal(Ω FE / FE)) {σ σ' : Gal(Ω F / F)}
+    (hrel : ∀ x, σ' (e (τ (e.symm x))) = e (τ (e.symm (σ x)))) :
+    conjGal e he σ' = τ * conjGal e he σ * τ⁻¹ := by
+  refine AlgEquiv.ext fun w ↦ ?_
+  have h1 := hrel (e (τ⁻¹ w))
+  rw [e.symm_apply_apply, AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply] at h1
+  rw [conjGal_apply, h1, e.symm_apply_apply, AlgEquiv.mul_apply, AlgEquiv.mul_apply,
+    conjGal_apply, AlgEquiv.aut_inv]
+
+include he hc hF hgen in
+/-- **Conjugation by the descent data preserves `Δ'`.** Write `ρ = e τ e⁻¹` and `Δ'` for the
+closure of the commutator subgroup of the geometric fundamental group. If `κ' ρ = ρ κ` and the
+class of `κ` lies in `Δ'`, so does the class of `κ'`. Through `ι : π₁(K) ↪ π₁(E)`
+(`exists_pi1_descent`), the class of `κ'` is the conjugate of the class of `κ` by the class of `τ`,
+and `Δ'` over `K` is the preimage of `Δ'` over `E` (`mem_closure_commutator_iff_of_pi1_descent`),
+which is normal. -/
+theorem mem_closure_commutator_of_descent_rel [NumberField K] (hFE : IsCurveFunctionField E FE)
+    (τ : Gal(Ω FE / FE)) {κ κ' : Gal(Ω F / F)}
+    (hrel : ∀ x, κ' (e (τ (e.symm x))) = e (τ (e.symm (κ x))))
+    (hκ : (κ : Pi1 K F) ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure) :
+    (κ' : Pi1 K F) ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  have : CharZero FE := charZero_of_injective_algebraMap (algebraMap E FE).injective
+  obtain ⟨ι, hιi, hιker, -, hιj⟩ := exists_pi1_descent he hc hF hgen hFE
+  have hιD := mem_closure_commutator_iff_of_pi1_descent ι hιi hιker
+  rw [← hιD, ← hιj, conjGal_eq_of_rel he τ hrel, QuotientGroup.mk_mul, QuotientGroup.mk_mul,
+    QuotientGroup.mk_inv, hιj]
+  exact (Subgroup.is_normal_topologicalClosure _).conj_mem _ ((hιD _).mpr hκ) _
+
 include he hc hF hgen in
 /-- **The class of the section is invariant under the descent data, from local conjugacy**
 (draft Lemma 8.2, `lem:graph`, cutjoint.tex l.144–156). Write `Δ'` for the closure of the
@@ -175,12 +208,8 @@ theorem exists_conj_of_local_conj [NumberField K] (hFE : IsCurveFunctionField E 
   -- The transport by `ρ = e τ e⁻¹` of a value of `f` is a value of `v`.
   have hrel_conj (σ σ' : Gal(Ω F / F))
       (hrel : ∀ x, σ' (e (τ (e.symm x))) = e (τ (e.symm (σ x)))) :
-      conjGal e he σ' = τ * conjGal e he σ * τ⁻¹ := by
-    refine AlgEquiv.ext fun w ↦ ?_
-    have h1 := hrel (e (τ⁻¹ w))
-    rw [e.symm_apply_apply, AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply] at h1
-    rw [conjGal_apply, h1, e.symm_apply_apply, AlgEquiv.mul_apply, AlgEquiv.mul_apply,
-      conjGal_apply, AlgEquiv.aut_inv]
+      conjGal e he σ' = τ * conjGal e he σ * τ⁻¹ :=
+    conjGal_eq_of_rel he τ hrel
   have hισ' (σ σ' : Gal(Ω F / F)) (hrel : ∀ x, σ' (e (τ (e.symm x))) = e (τ (e.symm (σ x)))) :
       ι (σ' : Pi1 K F) = y * ι (σ : Pi1 K F) * y⁻¹ := by
     rw [← hιj, ← hιj, hrel_conj σ σ' hrel, QuotientGroup.mk_mul, QuotientGroup.mk_mul,
