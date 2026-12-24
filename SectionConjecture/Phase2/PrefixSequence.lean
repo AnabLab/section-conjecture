@@ -5,6 +5,7 @@ import SectionConjecture.AbelianVarieties.ClosedDimension
 import SectionConjecture.AbelianVarieties.RationalPoints
 import SectionConjecture.Standard.FiberDimension
 import SectionConjecture.Standard.TorsionFinite
+import SectionConjecture.Phase2.RealCalculus
 
 /-!
 # Prefix data for the auxiliary sequence theorem
@@ -341,6 +342,50 @@ section AllHigh
 
 variable {k : Type} [Field k] [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k]
 
+/-- **The all-high sequence theorem on one ambient variety**, §2 of *The Abelian Zilber–Pink
+Conjecture* (24 September 2026, `02-sequences.tex`): `def:sequence-data` (lines 120–155) and
+`thm:sequence` (lines 162–178) for all-high data, which §4 proves as `thm:all-high`
+(`04-high.tex`, lines 193–433).
+
+Every ambient `A_ℓ` is `G`, with distinguished subgroup `W l`, the image of the projection
+`e l`, parent `Y l`, integer `μ l`, marked points `y i l` and scale `R i l ^ 2`. The
+hypotheses are `eq:sequence-fibers`, after discarding finitely many terms, the conditions on
+the scales, and `eq:sequence-nondegenerate` for endomorphisms; other targets reduce to these
+by composing with a homomorphism back, by Poincaré reducibility. The map `j` sending `p` to
+`(e l p)_l` is an isogeny onto `∏ W l`, with left inverse `ρ = n⁻² ∑ l, e l ∘ pr_l`. The
+limit `P = ∑ a, z a • E a` of rational projectors is idempotent and has complex Lie rank at
+most `d`, by continuity of minors. Hence `V = j (im P)` is the image of the idempotent
+`j P ρ` and has codimension greater than `∑ l, μ l` in `Lie (∏ W l)`. The last hypothesis
+says that `n ^ 2` times the complementary idempotent `1 - j P ρ`, whose kernel is `V`, sends
+the normalized points `(y i l / R i l)_l` to zero. By `lemma:real-calculus` so does the
+orthogonal projector with kernel `V`. This is `eq:forbidden-sequence`. This needs further
+decomposition. -/
+theorem no_forbidden_sequence_allHigh (G : AbVar k)
+    {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (h : G.Point k →+ V) (hh : IsHeightNorm h)
+    {s : ℕ} (e : Fin s → (G.Point k →+ G.Point k)) (he : ∀ l, Represented (e l))
+    (hne : ∀ l, e l ≠ 0) {n : ℕ} (hn : 0 < n) (hsum : ∑ l, e l = n • AddMonoidHom.id _)
+    (hsquare : ∀ l, (e l).comp (e l) = n • e l)
+    (hdisj : ∀ j l, j ≠ l → (e j).comp (e l) = 0)
+    (W : Fin s → Subvariety G) (hW : ∀ l p, p ∈ (W l).points ↔ ∃ t, e l t = p)
+    (Y : Fin s → Set G.sch.left) (hYc : ∀ l, IsClosed (Y l)) (hYi : ∀ l, IsIrreducible (Y l))
+    (μ : Fin s → ℕ) (y : ℕ → Fin s → G.Point k) (hy : ∀ i l, image (y i l) ∈ Y l)
+    (R : ℕ → Fin s → ℝ) (hR : ∀ i l, 1 ≤ R i l)
+    (hfib : ∀ᶠ i in atTop, ∀ l,
+      LocalDimLE (Y l ∩ (shift (y i l)).left ⁻¹' (W l).carrier) (image (y i l)) (μ l))
+    (hbound : ∃ C : ℝ, ∀ᶠ i in atTop, ∀ l, ‖(R i l)⁻¹ • h (y i l)‖ ≤ C)
+    (hsep : ∀ j l, j < l → Tendsto (fun i => R i j / R i l) atTop (𝓝 0))
+    (hgrow : ∀ l, Tendsto (fun i => R i l) atTop atTop)
+    (hnd : ∀ (l : Fin s) (g : G.Point k →+ G.Point k), Represented g → g.comp (e l) ≠ 0 →
+      ∃ c : ℝ, 0 < c ∧ ∀ᶠ i in atTop, c ≤ ‖(R i l)⁻¹ • h (g (y i l))‖)
+    (d : ℕ) (hd : ((d + ∑ l, μ l : ℕ) : WithBot ℕ∞) < G.dim)
+    {m : ℕ} (E : Fin m → (G.Point k →+ G.Point k)) (hE : ∀ a, Represented (E a))
+    (z : Fin m → ℝ) (hz : z ∈ closure (projectorCoefficients E d))
+    (hΦ : ∀ l, Tendsto (fun i => ((n : ℝ) ^ 2 * (R i l)⁻¹) • h (y i l) -
+      ∑ a, ∑ l', (z a * (R i l')⁻¹) • h (e l (E a (e l' (y i l'))))) atTop (𝓝 0)) :
+    False := by
+  sorry
+
 /-- **The all-high sequence theorem for prefix data**, §2 of *The Abelian Zilber–Pink
 Conjecture* (24 September 2026, `02-sequences.tex`): `def:sequence-data` (lines 120–155),
 `thm:sequence` (lines 162–178) and the enlargement in the proof of
@@ -377,7 +422,91 @@ theorem no_forbidden_prefix_sequence_allHigh (G : AbVar k) (x : ℕ → G.Point 
     (z : Fin m → ℝ) (hz : z ∈ closure (projectorCoefficients E d))
     (hl : Tendsto (fun n => S.normalized n (AddMonoidHom.id _) -
       ∑ a, z a • S.normalized n (E a)) atTop (𝓝 0)) : False := by
-  sorry
+  have hsq (i : ℕ) (l : Fin S.s) : S.e l (S.e l (x i)) = S.m • S.e l (x i) := by
+    simpa [AddMonoidHom.smul_apply] using DFunLike.congr_fun (S.square l) (x i)
+  have hoff (i : ℕ) (l j : Fin S.s) (hj : j ≠ l) : S.e l (S.e j (x i)) = 0 := by
+    simpa using DFunLike.congr_fun (S.disjoint l j (Ne.symm hj)) (x i)
+  have hey (i : ℕ) (l : Fin S.s) :
+      S.e l (∑ j ∈ Finset.Iic l, S.e j (x i)) = S.m • S.e l (x i) := by
+    rw [map_sum, Finset.sum_eq_single l (fun j _ hj => hoff i l j hj)
+      (fun hl => absurd (Finset.mem_Iic.mpr le_rfl) hl), hsq]
+  have hslow1 (l : Fin S.s) : Tendsto (fun i =>
+      ∑ j ∈ Finset.Iio l, (S.R i l : ℝ)⁻¹ • h (S.e j (x i))) atTop (𝓝 0) := by
+    refine (hslow (fun l' _ => if l' = l then AddMonoidHom.id _ else 0)
+      fun l' j _ => ?_).congr fun i => ?_
+    · beta_reduce
+      split_ifs
+      exacts [Represented.id, Represented.zero]
+    · rw [Finset.sum_eq_single l]
+      · simp
+      · intro l' _ hl'
+        simp [hl']
+      · simp
+  refine no_forbidden_sequence_allHigh G h hh S.e S.represented S.ne S.pos S.sum S.square
+    S.disjoint W hW Y hYc hYi μ (fun i l => ∑ j ∈ Finset.Iic l, S.e j (x i)) hxY
+    (fun i l => (S.R i l : ℝ)) (fun i l => Nat.one_le_cast.mpr (S.one i l)) hfib ?_ S.separated
+    (fun l => tendsto_natCast_atTop_atTop.comp (S.grows l)) ?_ d hd E hE z hz ?_
+  · obtain ⟨C, hC⟩ := S.bounded (AddMonoidHom.id _) Represented.id
+    refine ⟨C + 1, Filter.eventually_all.mpr fun l => ?_⟩
+    filter_upwards [(tendsto_zero_iff_norm_tendsto_zero.mp (hslow1 l)).eventually
+      (gt_mem_nhds one_pos)] with i hi
+    beta_reduce
+    rw [← Finset.add_sum_Iio_eq_sum_Iic, map_add, smul_add, map_sum, Finset.smul_sum]
+    refine (norm_add_le _ _).trans (add_le_add ?_ hi.le)
+    simpa using hC i l
+  · intro l g hg hne
+    obtain ⟨c, hc, hev⟩ := hprefix l (fun _ => g) (fun _ _ => hg) hne
+    refine ⟨c, hc, hev.mono fun i hi => ?_⟩
+    beta_reduce
+    rwa [map_sum, map_sum, Finset.smul_sum]
+  · intro l
+    obtain ⟨C, hC⟩ := hh.exists_norm_sum_smul_map_le hh (S.represented l)
+    have hw : Tendsto (fun i => ∑ l', (S.R i l' : ℝ)⁻¹ • h (S.e l (S.e l' (x i))) -
+        ∑ a, ∑ l', (z a * (S.R i l' : ℝ)⁻¹) • h (S.e l (E a (S.e l' (x i))))) atTop (𝓝 0) := by
+      refine squeeze_zero_norm (a := fun i => C * ‖S.normalized i (AddMonoidHom.id _) -
+        ∑ a, z a • S.normalized i (E a)‖) (fun i => ?_) (by simpa using hl.norm.const_mul C)
+      let c : Fin S.s ⊕ (Fin m × Fin S.s) → ℝ :=
+        Sum.elim (fun l' => (S.R i l' : ℝ)⁻¹) fun q => -(z q.1 * (S.R i q.2 : ℝ)⁻¹)
+      let p : Fin S.s ⊕ (Fin m × Fin S.s) → G.Point k :=
+        Sum.elim (fun l' => S.e l' (x i)) fun q => E q.1 (S.e q.2 (x i))
+      have h1 : ∑ j, c j • h (S.e l (p j)) =
+          ∑ l', (S.R i l' : ℝ)⁻¹ • h (S.e l (S.e l' (x i))) -
+            ∑ a, ∑ l', (z a * (S.R i l' : ℝ)⁻¹) • h (S.e l (E a (S.e l' (x i)))) := by
+        simp only [c, p, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
+          Fintype.sum_prod_type, neg_smul, Finset.sum_neg_distrib, ← sub_eq_add_neg]
+      have h2 : ∑ j, c j • h (p j) =
+          S.normalized i (AddMonoidHom.id _) - ∑ a, z a • S.normalized i (E a) := by
+        simp only [c, p, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
+          Fintype.sum_prod_type, neg_smul, Finset.sum_neg_distrib, ← sub_eq_add_neg,
+          HighScales.normalized, AddMonoidHom.id_apply, Finset.smul_sum, smul_smul]
+      have := hC Finset.univ c p
+      rwa [h1, h2] at this
+    have key (i : ℕ) : ((S.m : ℝ) ^ 2) • ∑ j ∈ Finset.Iio l, (S.R i l : ℝ)⁻¹ • h (S.e j (x i)) +
+        (S.m : ℝ) • (∑ l', (S.R i l' : ℝ)⁻¹ • h (S.e l (S.e l' (x i))) -
+          ∑ a, ∑ l', (z a * (S.R i l' : ℝ)⁻¹) • h (S.e l (E a (S.e l' (x i))))) =
+        ((S.m : ℝ) ^ 2 * (S.R i l : ℝ)⁻¹) • h (∑ j ∈ Finset.Iic l, S.e j (x i)) -
+          ∑ a, ∑ l', (z a * (S.R i l' : ℝ)⁻¹) •
+            h (S.e l (E a (S.e l' (∑ j ∈ Finset.Iic l', S.e j (x i))))) := by
+      have hdiag : ∑ l', (S.R i l' : ℝ)⁻¹ • h (S.e l (S.e l' (x i))) =
+          (S.m : ℝ) • ((S.R i l : ℝ)⁻¹ • h (S.e l (x i))) := by
+        rw [Finset.sum_eq_single l (fun j _ hj => by rw [hoff i l j hj, map_zero, smul_zero])
+          (by simp), hsq, map_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, smul_comm]
+      have hsplit : h (∑ j ∈ Finset.Iic l, S.e j (x i)) =
+          h (S.e l (x i)) + ∑ j ∈ Finset.Iio l, h (S.e j (x i)) := by
+        rw [← Finset.add_sum_Iio_eq_sum_Iic, map_add, map_sum]
+      have hcopy : ∑ a, ∑ l', (z a * (S.R i l' : ℝ)⁻¹) •
+            h (S.e l (E a (S.e l' (∑ j ∈ Finset.Iic l', S.e j (x i))))) =
+          (S.m : ℝ) • ∑ a, ∑ l', (z a * (S.R i l' : ℝ)⁻¹) • h (S.e l (E a (S.e l' (x i)))) := by
+        simp only [Finset.smul_sum]
+        refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun l' _ => ?_
+        rw [hey, map_nsmul, map_nsmul, map_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, smul_comm]
+      rw [hdiag, hsplit, hcopy, ← Finset.smul_sum]
+      module
+    have := ((hslow1 l).const_smul ((S.m : ℝ) ^ 2)).add (hw.const_smul (S.m : ℝ))
+    rw [smul_zero, smul_zero, add_zero] at this
+    refine this.congr fun i => ?_
+    beta_reduce
+    exact key i
 
 end AllHigh
 
