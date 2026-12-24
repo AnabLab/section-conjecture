@@ -1,5 +1,6 @@
 import SectionConjecture.Standard.KummerLocalization
 import SectionConjecture.Standard.LocalInvariant
+import SectionConjecture.Standard.FiniteTateDuality
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
 import TauCeti.RepresentationTheory.Homological.ContCohomology.RestrictScalars
 import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
@@ -185,13 +186,14 @@ openai/math have no local Tate duality and no local cohomology of abelian variet
 theorem subsingleton_tateRep_H0 : Subsingleton (continuousCohomology 0 (tateRep A L p)) := by
   sorry
 
-/-- **Standard result.** `H²(G_L, T_pA)` is torsion: it is finite, dual to the `p`-power torsion of
-the dual abelian variety over `L` (Milne, *Arithmetic Duality Theorems*, I.2 and I.3). No Lean
-proof: Mathlib, TauCeti and openai/math have no local Tate duality and no local cohomology of
-abelian varieties. -/
+/-- **Standard result.** `H²(G_L, T_pA)` is torsion. Finite local Tate duality bounds the
+exponents at all levels by the exponent of the rational `p`-primary torsion of the dual
+abelian variety. The finite-level projections detect classes by finiteness of local `H¹`
+with finite coefficients. -/
 theorem exists_nsmul_eq_zero_tateRep_H2 (x : continuousCohomology 2 (tateRep A L p)) :
     ∃ m : ℕ, m ≠ 0 ∧ m • x = 0 := by
-  sorry
+  obtain ⟨m, hm, h⟩ := exists_annihilator_tateRep_H2 A L p
+  exact ⟨m, hm, h x⟩
 
 /-- **Standard result.** `H¹(G_L, T_pA)` is finitely generated over `ℤ_p` (Tate; Milne, *Arithmetic
 Duality Theorems*, I.2). No Lean proof: Mathlib, TauCeti and openai/math have no local Tate duality
