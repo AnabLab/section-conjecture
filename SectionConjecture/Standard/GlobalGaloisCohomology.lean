@@ -4,13 +4,14 @@ import Mathlib.RepresentationTheory.Homological.ContCohomology.Basic
 /-!
 # Galois cohomology of finite modules over `G_{K,S}`
 
-Finiteness and cohomological dimension for the Galois group `G_{K,S}` of the maximal extension of
+Finiteness, cohomological dimension and the Euler characteristic formula for the Galois group
+`G_{K,S}` of the maximal extension of
 a number field `K` unramified outside the places above a set `S` of rational primes
 (`PartI.GalS`; the archimedean places are always allowed to ramify). The draft uses them in §5
 (`sec:metrotower`): for the classes `eq:metroclasses` (splitglobal.tex l.163–171, "the only
 possible outgoing target in degree three of `G_{K,S}` vanishes for odd `p` by cohomological
 dimension and finiteness") and for the hypotheses of Lemma 5.2 `lem:approx` (l.289–295), citing
-Neukirch–Schmidt–Wingberg `[nsw]`. This is part of item B9 of #557.
+Neukirch–Schmidt–Wingberg `[nsw]`. These are items B9 (#591) and #622 of #557.
 
 A finite discrete module is a `TopRep ℤ G` whose underlying group is finite and discrete, with a
 jointly continuous action (`IsFiniteDiscreteRep`). For `G = G_k` with `k` a `p`-adic field this is
@@ -63,6 +64,26 @@ theorem subsingleton_continuousCohomology_galS (S : Set ℕ) (M : TopRep.{0} ℤ
     (hM : IsFiniteDiscreteRep M) (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S)
     (hodd : Odd (Nat.card M)) {n : ℕ} (hn : 3 ≤ n) :
     Subsingleton (continuousCohomology n M) := by
+  sorry
+
+/-- **Standard result.** Tate's global Euler characteristic formula. Let `K` be a number field,
+`S` a finite set of rational primes and `M` a finite discrete `G_{K,S}`-module whose order is
+divisible only by primes in `S`. For each infinite place `v` let `c v` generate the decomposition
+group: complex conjugation for an embedding `Kb → ℂ` extending `v` if `v` is real, and `1` if
+`v` is complex. Then
+`#H¹(G_{K,S}, M) · ∏_{v | ∞} #M^{c v} = #H⁰(G_{K,S}, M) · #H²(G_{K,S}, M) · (#M)^{[K:ℚ]}`.
+J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I, Theorem 5.1
+(p. 67): `#H⁰ · #H² / #H¹ = ∏_{v arch} #H⁰(G_v, M) / |#M|_v`, where the normalized absolute
+values give `∏_{v arch} |#M|_v = (#M)^{[K:ℚ]}`. -/
+theorem card_continuousCohomology_one_galS (S : Finset ℕ) (M : TopRep.{0} ℤ (GalS K Kb S))
+    (hM : IsFiniteDiscreteRep M) (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S)
+    (c : NumberField.InfinitePlace K → Gal(Kb/K))
+    (hc : ∀ v, (v.IsReal → ∃ ψ : Kb →+* ℂ, ψ.comp (algebraMap K Kb) = v.embedding ∧
+      ∀ x, ψ (c v x) = starRingEnd ℂ (ψ x)) ∧ (v.IsComplex → c v = 1)) :
+    Nat.card (continuousCohomology 1 M) *
+        ∏ v, Nat.card {m : M // M.ρ (c v : GalS K Kb S) m = m} =
+      Nat.card (continuousCohomology 0 M) * Nat.card (continuousCohomology 2 M) *
+        Nat.card M ^ Module.finrank ℚ K := by
   sorry
 
 end SectionConjecture.Standard
