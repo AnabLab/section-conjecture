@@ -17,13 +17,14 @@ jobs:
       !github.event.issue.pull_request &&
       (startsWith(github.event.comment.body, '/claim') ||
        startsWith(github.event.comment.body, '/release'))
+    # One job at a time answers all comments that wait, so a newer one may replace a
+    # waiting one. On the job, not the workflow: a skipped run must not do that.
+    concurrency:
+      group: claim
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      ISSUE: ${{ github.event.issue.number }}
-      LOGIN: ${{ github.event.comment.user.login }}
-      BODY: ${{ github.event.comment.body }}
-      ASSOC: ${{ github.event.comment.author_association }}
     steps:
       - uses: actions/checkout@v4
         with:
