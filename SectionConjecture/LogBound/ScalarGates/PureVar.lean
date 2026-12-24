@@ -547,16 +547,20 @@ theorem yExpand_zAt_constUnit (c : Kˣ) :
     simp only [map_mul, PowerSeries.map_C, map_add, map_one, PowerSeries.map_X, map_pow]
     rfl
 
+omit [DecidableEq L] [NeZero N] in
+theorem yNonneg_zAt_constUnit_inv (c : Kˣ) :
+    YNonneg (↑(zAt N (constUnit L c))⁻¹ : Puiseux (Option L) K) := by
+  rw [zAt_inv_val]
+  exact (yNonneg_lift _).mul
+    (yNonneg_of_mem (by simpa using yRoot_zpow_mem (L := L) (K := K) N (-1)))
+
 omit [DecidableEq L] in
 theorem yExpand_zAt_constUnit_inv (c : Kˣ) :
     yExpand (↑(zAt N (constUnit L c))⁻¹ : Puiseux (Option L) K) =
       PowerSeries.map (HahnSeries.C : K →+* Puiseux L K)
         (((rootSeries N c)⁻¹ : (PowerSeries K)ˣ) : PowerSeries K) := by
   have h1 := yNonneg_zAt (L := L) (K := K) N (constUnit L c)
-  have h2 : YNonneg (↑(zAt N (constUnit L c))⁻¹ : Puiseux (Option L) K) := by
-    rw [zAt_inv_val]
-    exact (yNonneg_lift _).mul
-      (yNonneg_of_mem (by simpa using yRoot_zpow_mem (L := L) (K := K) N (-1)))
+  have h2 := yNonneg_zAt_constUnit_inv (L := L) (N := N) c
   have e1 : PowerSeries.map (HahnSeries.C : K →+* Puiseux L K)
       (((rootSeries N c)⁻¹ : (PowerSeries K)ˣ) : PowerSeries K) *
       PowerSeries.map (HahnSeries.C : K →+* Puiseux L K)
@@ -572,6 +576,23 @@ theorem yExpand_zAt_constUnit_inv (c : Kˣ) :
           ((rootSeries N c : (PowerSeries K)ˣ) : PowerSeries K)) *
         yExpand (↑(zAt N (constUnit L c))⁻¹ : Puiseux (Option L) K) := by rw [e1, one_mul]
     _ = _ := by rw [mul_assoc, ← yExpand_zAt_constUnit c, e2, mul_one]
+
+omit [DecidableEq L] [Fintype A] [DecidableEq A] in
+/-- **The arc roots at a constant centre converge** at every tuple `z`: the `y`-slices of
+`c (1+y)^{1/N}` and of its inverse are constants of `K`, and with no marked monomials there
+are no sheets. -/
+theorem arcRootsConverge_constUnit {W : Type} [NormedField W] (σ : K →+* W) (z : L → W)
+    (ζ : K) (c : Kˣ) (mon : A → Puiseux L K) (deg : A → ℕ) :
+    ArcRootsConverge σ z N ζ (constUnit L c) mon deg where
+  root := ⟨yNonneg_zAt N _, fun k => by
+    rw [← coeff_yExpand, yExpand_zAt_constUnit, PowerSeries.coeff_map]
+    exact absolute_C _⟩
+  root_inv := ⟨yNonneg_zAt_constUnit_inv c, fun k => by
+    rw [← coeff_yExpand, yExpand_zAt_constUnit_inv, PowerSeries.coeff_map]
+    exact absolute_C _⟩
+  sheet s := isEmptyElim s.1
+  sheet_inv s := isEmptyElim s.1
+  marked a := isEmptyElim a
 
 include hζ hP in
 omit [DecidableEq L] in
@@ -589,10 +610,7 @@ omit [DecidableEq L] in
 theorem constFrameInvAt_eq_arcPsi (c : Kˣ) (mon : A → Puiseux L K) (deg : A → ℕ) :
     constFrameInvAt L ζ T c = arcPsi ζ P T (constUnit L c) mon deg := by
   have hZ : ∀ _ : Unit, YNonneg (↑(zAt N (constUnit L c))⁻¹ : Puiseux (Option L) K) :=
-    fun _ => by
-      rw [zAt_inv_val]
-      exact (yNonneg_lift _).mul
-        (yNonneg_of_mem (by simpa using yRoot_zpow_mem (L := L) (K := K) N (-1)))
+    fun _ => yNonneg_zAt_constUnit_inv c
   rw [arcPsi, arcFrameInv, monomialFrameInv_of_isEmpty hζ hP, mul_one,
     map_yExpand_charMatrix ζ T hZ, constFrameInvAt, pureFrameInvAt, charMatrix_map_C,
     yExpand_zAt_constUnit_inv]
