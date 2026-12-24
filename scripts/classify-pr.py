@@ -110,7 +110,13 @@ def main(base_dir, pr_dir):
         if not re.fullmatch(r"[0-9a-f]{40}", sha):
             raise ValueError("bad main.sha")
         files = git("diff", "--name-only", "--no-renames", "HEAD^1", "HEAD").splitlines()
-        git("fetch", "-q", "--depth=1", "origin", sha)
+        for attempt in range(3):  # GitHub sometimes doesn't answer
+            try:
+                git("fetch", "-q", "--depth=1", "origin", sha)
+                break
+            except subprocess.CalledProcessError:
+                if attempt == 2:
+                    raise
         moved = set(git("diff", "--name-only", "--no-renames", sha, "HEAD^1").splitlines())
         why = reasons(files, moved,
                       read_decls(os.path.join(base_dir, "decls.lock")),
