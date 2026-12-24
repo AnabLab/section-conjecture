@@ -51,6 +51,7 @@ import SectionConjecture.PartI.DefectRank
 import SectionConjecture.PartI.EmbCpLogarithm
 import SectionConjecture.Standard.ChoiceOfPrime
 import SectionConjecture.PartI.LevelChart
+import SectionConjecture.PartI.JointLogsHom
 
 /-!
 # Part I: from the logarithm bound (L) to the section conjecture (draft §§2–9)
@@ -4995,20 +4996,45 @@ def IsTowerLevel {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi
   (L.U : Subgroup (Pi1 K F)) = coverSubgroup f p n ∧
     ∃ hJ : L.J = (ofTC (𝒞.𝒥 n).J).baseChange K, D.IsTowerAbelValue 𝒞 n (L.valueE _ hJ)
 
+/-- **The marked levels of the descended tower, and their norms** (cuttest.tex, `eq:mv`, §5, and
+l.64–70). Let `C n` be level `n` of the tower `𝒞` of the descended section, pulled back to `K`:
+the subgroup `coverSubgroup f p n` (by `compat`, the base change of the cover `C_n` to `K` is the
+cover of `coverSubgroup f p n`), the abelian variety `(J_n)_K`, the normalized Abel point
+`b_n = (2g_n − 2)·η − K_{C_n}` at the generic point, and its values at the marks (`hmarks`). The
+value at a mark depends only on the point of `C_n(K_w)` that the mark gives, and that point is
+determined by the section (Kummer injectivity), so the local lifts of a mark through the tower are
+compatible.
+
+For `b ≤ n` the map `π : C_n → C_b` is étale of degree `d = p^{2g(n−b)}`, so
+`2g_n − 2 = d (2g_b − 2)` (Hurwitz) and `π_* K_{C_n} = d · K_{C_b}` (canonical bundle formula for an
+étale map). So the pushforward `π_* : J_n → J_b`, base changed to `K`, carries `b_n(y)` to
+`d · b_b(π y)`, and in particular the value of `C n` at each mark to `d` times the value of `C b`
+there ("norm to any lower level `b` takes `b_n(y)` to `[p^{2g(n−b)}] b_b(y_b)`").
+
+This needs further decomposition. -/
+theorem exists_towerLevels_homPoint (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F) {f : GK K F → Pi1 K F} (hcont : Continuous f)
+    (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} (hmarks : HasMarkedPlaces φ f)
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime]
+    (𝒞 : CoverTower D.fE p) :
+    ∃ C : ℕ → MarkedLevel φ f, (∀ n, D.IsTowerLevel 𝒞 n (C n)) ∧
+      ∀ b n, b ≤ n → ∃ (h : (C n).J.sch ⟶ (C b).J.sch) (_ : IsMonHom h) (d : ℕ), d ≠ 0 ∧
+        ∀ w, AV.homPoint h _ ((C n).y w) = d • (C b).y w := by
+  sorry
+
 /-- **The marked levels of the descended tower** (cuttest.tex, `eq:mv`, §5, and "Descending the
 tests" of Lemma 8.2, cutjoint.tex l.150–163). Let `C n` be level `n` of the tower `𝒞` of the
-descended section, pulled back to `K`: the subgroup `coverSubgroup f p n` (by `compat`, the base
-change of the cover `C_n` to `K` is the cover of `coverSubgroup f p n`), the abelian variety
-`(J_n)_K`, the normalized Abel point `b_n = (2g_n − 2)·η − K_{C_n}` at the generic point, and its
-values at the marks (`hmarks`). The value at a mark depends only on the point of `C_n(K_w)` that
-the mark gives, and that point is determined by the section (Kummer injectivity), so the values
-at different levels are compatible.
+descended section, pulled back to `K`, with the normalized Abel point `b_n` and its values at the
+marks. The test descends along the tower ("The logarithmic test is rational and hence passes
+down", cuttest.tex l.64–70).
 
-The test descends along the tower. For `b ≤ n` the map `π : C_n → C_b` is étale of degree
-`d = p^{2g(n−b)}`, so `2g_n − 2 = d (2g_b − 2)` and `π_* K_{C_n} = d · K_{C_b}`, and the
-pushforward `π_* : J_n → J_b` carries `b_n` to `d · b_b`. Applying `π_*` to the logarithm relation
-at level `n` and dividing by `d` gives one at level `b`, with the points `π_* P` for
-`P ∈ J_n(K)`. This needs further decomposition. -/
+Proof. For `b ≤ n` the pushforward `π_* : J_n → J_b` carries the value of `C n` at each mark to
+`d = p^{2g(n−b)}` times the value of `C b` (`exists_towerLevels_homPoint`). Applying `π_*` to the
+logarithm relation at level `n` and dividing by `d` gives one at level `b`, with the points
+`π_* P` for `P ∈ J_n(K)` (`JointLogTest.of_homPoint`). -/
 theorem exists_towerLevels (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) {f : GK K F → Pi1 K F} (hcont : Continuous f)
     (hres : ∀ g, pi1Res K F (f g) = g)
@@ -5020,7 +5046,10 @@ theorem exists_towerLevels (ci : ClassicalInputs) (hF : IsCurveFunctionField K F
     ∃ C : ℕ → MarkedLevel φ f, (∀ n, D.IsTowerLevel 𝒞 n (C n)) ∧
       ∀ (ℓ : ℕ) [Fact ℓ.Prime] (b n : ℕ), b ≤ n → JointLogTest (C n).J (C n).y ℓ →
         JointLogTest (C b).J (C b).y ℓ := by
-  sorry
+  obtain ⟨C, hC, hnorm⟩ := D.exists_towerLevels_homPoint ci hF hg hcont hres hab hmarks p 𝒞
+  refine ⟨C, hC, fun ℓ _ b n hbn htest ↦ ?_⟩
+  obtain ⟨h, _, d, hd, hy⟩ := hnorm b n hbn
+  exact htest.of_homPoint h hd hy
 
 open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety in
 /-- **Lemma 7.1, (eq:lonesep) and Proposition 7.2** (`lem:separate`, `prop:generate`,
