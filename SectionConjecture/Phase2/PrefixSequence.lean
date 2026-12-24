@@ -434,8 +434,7 @@ theorem no_forbidden_prefix_sequence_allHigh (G : AbVar k) (x : ℕ → G.Point 
       ∑ j ∈ Finset.Iio l, (S.R i l : ℝ)⁻¹ • h (S.e j (x i))) atTop (𝓝 0) := by
     refine (hslow (fun l' _ => if l' = l then AddMonoidHom.id _ else 0)
       fun l' j _ => ?_).congr fun i => ?_
-    · beta_reduce
-      split_ifs
+    · split_ifs
       exacts [Represented.id, Represented.zero]
     · rw [Finset.sum_eq_single l]
       · simp
@@ -450,14 +449,12 @@ theorem no_forbidden_prefix_sequence_allHigh (G : AbVar k) (x : ℕ → G.Point 
     refine ⟨C + 1, Filter.eventually_all.mpr fun l => ?_⟩
     filter_upwards [(tendsto_zero_iff_norm_tendsto_zero.mp (hslow1 l)).eventually
       (gt_mem_nhds one_pos)] with i hi
-    beta_reduce
     rw [← Finset.add_sum_Iio_eq_sum_Iic, map_add, smul_add, map_sum, Finset.smul_sum]
     refine (norm_add_le _ _).trans (add_le_add ?_ hi.le)
     simpa using hC i l
   · intro l g hg hne
     obtain ⟨c, hc, hev⟩ := hprefix l (fun _ => g) (fun _ _ => hg) hne
     refine ⟨c, hc, hev.mono fun i hi => ?_⟩
-    beta_reduce
     rwa [map_sum, map_sum, Finset.smul_sum]
   · intro l
     obtain ⟨C, hC⟩ := hh.exists_norm_sum_smul_map_le hh (S.represented l)
@@ -505,7 +502,6 @@ theorem no_forbidden_prefix_sequence_allHigh (G : AbVar k) (x : ℕ → G.Point 
     have := ((hslow1 l).const_smul ((S.m : ℝ) ^ 2)).add (hw.const_smul (S.m : ℝ))
     rw [smul_zero, smul_zero, add_zero] at this
     refine this.congr fun i => ?_
-    beta_reduce
     exact key i
 
 end AllHigh
