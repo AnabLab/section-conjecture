@@ -1,6 +1,6 @@
 import SectionConjecture.PartI.LocalGoodModels
 import SectionConjecture.PartI.Defect
-import SectionConjecture.PartI.JetSchemes
+import SectionConjecture.PartI.JetRepresentability
 import Mathlib.RingTheory.WittVector.Truncated
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.NumberTheory.Padics.Complex
@@ -45,15 +45,6 @@ open AlgebraicGeometry CategoryTheory Polynomial
 variable (p : ℕ) [Fact p.Prime]
 
 local notation "F̄" => AlgebraicClosure (ZMod p)
-
-/-- The zeroth Witt coordinate `W₂(R) → R`, a ring map. -/
-def wittZero (R : Type) [CommRing R] : TruncatedWittVector p 2 R →+* R :=
-  (WittVector.truncate 2).liftOfSurjective (WittVector.truncate_surjective p 2 R)
-    ⟨WittVector.constantCoeff, fun x hx ↦ by
-      rw [RingHom.mem_ker] at hx ⊢
-      have h := WittVector.coeff_truncate (n := 2) x 0
-      rw [hx, TruncatedWittVector.coeff_zero] at h
-      exact h.symm⟩
 
 /-- `F̄_p[t]/(t^N)`. -/
 abbrev truncPoly (N : ℕ) : Type := F̄[X] ⧸ Ideal.span {(X : F̄[X]) ^ N}

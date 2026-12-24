@@ -507,7 +507,7 @@ origin of `T_{b,n}` is the geometric fundamental group of `Z_n` (splitlocal.tex 
 
 needs further decomposition -/
 theorem exists_deckComparison_localLevelComparisonZ (hF : IsCurveFunctionField K F)
-    (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hg : 2 ≤ genus K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
     (π : GK K F →* G) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
     (hs : ∀ g, s.toHom (toDescended ρ (π.comp (pi1Res K F)) hπ (f g)) =
@@ -560,12 +560,12 @@ theorem exists_deckComparison_localLevelComparisonZ (hF : IsCurveFunctionField K
   sorry
 
 /-- **The global comparison with the deck action and compatible local comparisons exist** (draft
-§5, splitglobal.tex l.132–154 and l.174–183). Let `F/K` be a curve function field in
-characteristic zero, `f` a splitting of the geometrically pro-`p` abelian quotient of `π₁(X)` with
-tower `𝒞`, and `π : G_K → G` a homomorphism through which the outer action of `π₁(X)` on `Δ`
-descends to `ρ`, with `s` the splitting of `f` and `χ ∘ π` the cyclotomic character. Let `k` be a
-field of characteristic zero over `K` with an embedding `ι_v : K̄ → k̄`, and
-`ι_G = π ∘ decompHom ι_v : G_k → G`, so that the local group is `Π_v = OuterPullback (ρ ∘ ι_G)`
+§5, splitglobal.tex l.132–154 and l.174–183). Let `F/K` be a curve function field of genus at
+least two in characteristic zero, `f` a splitting of the geometrically pro-`p` abelian quotient
+of `π₁(X)` with tower `𝒞`, and `π : G_K → G` a homomorphism through which the outer action of
+`π₁(X)` on `Δ` descends to `ρ`, with `s` the splitting of `f` and `χ ∘ π` the cyclotomic
+character. Let `k` be a field of characteristic zero over `K` with an embedding `ι_v : K̄ → k̄`,
+and `ι_G = π ∘ decompHom ι_v : G_k → G`, so that the local group is `Π_v = OuterPullback (ρ ∘ ι_G)`
 with the splitting `s.comap ι_G _`. Let `z ∈ X(k)` lift to `C_n(k)` for every `n` (the hypothesis
 `hloc` of `metrotower`, here for `X_k` and `C_{n,k}`), take good models `𝒢` of `J_{X_k}` at `z`,
 and an algebraically closed `Ω` with a valuation ring `V` over `O`. Let `W' ⊆ L' ⊆ T_pJ(Ω)`, where
@@ -576,6 +576,10 @@ stable under `Γ_v`, such that for every `b` and all choices of `Z_n`, `C_n` and
 there is a `LocalLevelComparison` for the levels `T_{b,n}` given by `L` and `W` which is compatible
 with `𝒟` along `ι_K = ι_v ∘ ι⁻¹ : K̄ → k̄`. `L` and `W` come before `b`, since the coordinates of
 Prop. 4.4 adapted to `(L, W)`, and with them `b₀`, are fixed before `b` (l.493–497).
+
+The genus must be at least two. In genus one `Δ` is abelian, so its image `incl Δ` in
+`OuterPullback ρ` is trivial and the coefficients `V_{n,m}` vanish, while `J_n[p^m]` does not
+(#1345). In genus at least two the centre of `Δ` is trivial, so `incl` is injective.
 
 The global comparison is produced here rather than given. `LevelComparison` determines `e` only up
 to automorphisms that commute with the Galois action and the norms between the levels, and such an
@@ -609,7 +613,7 @@ the local comparison, and `L`, `W` are the preimages of `L'`, `W'`.
   `|W| E` is the base change of `smallE` since `L'` and `W'` are Galois stable
   (`exists_smallE_descent`). -/
 theorem exists_deckComparison_localLevelComparison (hF : IsCurveFunctionField K F)
-    (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hg : 2 ≤ genus K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
     (π : GK K F →* G) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
     (hs : ∀ g, s.toHom (toDescended ρ (π.comp (pi1Res K F)) hπ (f g)) =
@@ -647,8 +651,8 @@ theorem exists_deckComparison_localLevelComparison (hF : IsCurveFunctionField K 
         ∃ ℒ : LocalLevelComparison (s.comap ιG hιc) (χ.comp ιG) hW (hρ.comp hιc) (hχ.comp hιc)
           hqv hH W' qZ 𝒥Z isoC 𝒥C,
           ℒ.IsCompatible 𝒟.toLevelComparison (ιv.comp ι.symm.toAlgHom) := by
-  obtain ⟨𝒟, θ, hL, hW, H⟩ := exists_deckComparison_localLevelComparisonZ 𝒞 s χ hF hcont hres
-    hab π hπ hs hcyc hρ hχ hq ι ιv ιG hιG hιc hz 𝒢 hV W' hW'L hL' hW'
+  obtain ⟨𝒟, θ, hL, hW, H⟩ := exists_deckComparison_localLevelComparisonZ 𝒞 s χ hF hg hcont
+    hres hab π hπ hs hcyc hρ hχ hq ι ιv ιG hιG hιc hz 𝒢 hV W' hW'L hL' hW'
   refine ⟨𝒟, _, _, hL, hW, fun t ht ↦ hW'L ht, ?_⟩
   intro b qZ 𝒥Z Cn isoC 𝒥C _ _ _ hqv hH
   obtain ⟨φ, ℰ, hpush⟩ := H b qZ 𝒥Z Cn isoC 𝒥C hqv hH

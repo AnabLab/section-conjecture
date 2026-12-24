@@ -4,6 +4,7 @@ import Mathlib.ModelTheory.Algebra.Ring.Basic
 import Mathlib.ModelTheory.ElementaryMaps
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RingTheory.Valuation.ValuationSubring
+import SectionConjecture.Standard.PadicValuationRing
 
 /-!
 # p-adically closed fields
@@ -92,7 +93,36 @@ decomposition. -/
 theorem isPadicallyClosed_of_finiteDimensional (p : ℕ) [Fact p.Prime] {d : ℕ}
     (F : Type) [Field F] [Algebra ℚ_[p] F] [FiniteDimensional ℚ_[p] F]
     {W : ValuationSubring F} (hW : IsPValuation p d W) : IsPadicallyClosed p d W := by
-  sorry
+  have hp := (Fact.out : p.Prime)
+  have hp0 (E : Type) [Field E] [Algebra ℚ_[p] E] : (p : E) ≠ 0 := by
+    simpa using (map_ne_zero (algebraMap ℚ_[p] E)).2
+      (show (p : ℚ_[p]) ≠ 0 by exact_mod_cast hp.ne_zero)
+  obtain ⟨hWfin, hWu⟩ := finite_and_not_isUnit_of_natCard_eq hp hW.pos hW.card_quotient
+  have hdF : d = Module.finrank ℚ_[p] F := by
+    have h := natCard_quotient_eq_pow_finrank F W hWu
+    rw [hW.card_quotient] at h
+    exact Nat.pow_right_injective hp.two_le h
+  refine ⟨hW, fun L _ _ _ W' _ hW' x ↦ ?_⟩
+  obtain ⟨hfin', hu'⟩ := finite_and_not_isUnit_of_natCard_eq hp hW'.pos hW'.card_quotient
+  -- `x` generates a finite extension `E` of `F` inside `L`, whose valuation ring `W' ∩ E` has
+  -- `p`-rank `[E : ℚ_p]` and at most `d = [F : ℚ_p]`.
+  let : Algebra ℚ_[p] L := ((algebraMap F L).comp (algebraMap ℚ_[p] F)).toAlgebra
+  have : IsScalarTower ℚ_[p] F L := IsScalarTower.of_algebraMap_eq' rfl
+  let E := IntermediateField.adjoin F {x}
+  have : FiniteDimensional F E :=
+    IntermediateField.adjoin.finiteDimensional (Algebra.IsAlgebraic.isAlgebraic x).isIntegral
+  have : FiniteDimensional ℚ_[p] E := Module.Finite.trans F E
+  have : Finite ((W'.comap (algebraMap E L)) ⧸ Ideal.span {(p : W'.comap (algebraMap E L))}) :=
+    finite_quotient_comap _ W' p (hp0 E)
+  have hle := natCard_quotient_comap_le (algebraMap E L) W' p (hp0 E)
+  rw [natCard_quotient_eq_pow_finrank E _ (not_isUnit_natCast_comap _ W' p hu'),
+    hW'.card_quotient, Nat.pow_le_pow_iff_right hp.one_lt, ← Module.finrank_mul_finrank ℚ_[p] F E,
+    ← hdF] at hle
+  have h1 : Module.finrank F E = 1 :=
+    le_antisymm (by nlinarith [hW.pos]) Module.finrank_pos
+  have hx : x ∈ E := IntermediateField.mem_adjoin_simple_self F x
+  rw [IntermediateField.finrank_eq_one_iff.1 h1] at hx
+  exact IntermediateField.mem_bot.1 hx
 
 /-- **Standard result.** Every p-adically closed field of p-rank `d` is elementarily equivalent,
 in the language of rings, to a finite extension of `ℚ_p` of degree `d`. Prestel–Roquette,
