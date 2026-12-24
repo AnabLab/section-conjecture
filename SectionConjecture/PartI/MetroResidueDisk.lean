@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.GoodReductionValuations
+import SectionConjecture.PartI.MetroArtinSchreier
 import SectionConjecture.PartI.MetroLevels
 import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 import Mathlib.RingTheory.PowerSeries.Basic
@@ -251,7 +252,131 @@ theorem adjoin_eq_top_of_topLevel {V : OverInt p F} {s : F} (hs : s ∈ V.1)
     (hdeg : Module.finrank F FD = p ^ N) (y : FD)
     (hy : y ^ (p ^ N) = algebraMap F FD (1 + algebraMap ℂ_[p] F lam * g)) :
     IntermediateField.adjoin F {y} = ⊤ := by
-  sorry
+  open Polynomial in
+  subst hjN
+  classical
+  have hp := (Fact.out : p.Prime)
+  obtain ⟨e, he, hQe⟩ := hQred
+  rw [Nat.sub_self, pow_zero, pow_one] at hQ
+  set ε := ζ - 1 with hε
+  have hε0 : ε ≠ 0 := sub_ne_zero.2 (hζ.ne_one (Nat.one_lt_pow (by omega) hp.one_lt))
+  have hK := MetroLevels.coeff_kummerPoly (p := p) j ε
+  rw [MetroLevels.kummerPoly, ← hQ] at hK
+  -- `λ ≠ 0`, and `Q` has degree at most `p^j`
+  have hlam : lam ≠ 0 := by
+    rintro rfl
+    have := hK (p ^ j)
+    simp only [map_zero, mul_zero, coeff_zero, Nat.choose_self, Nat.cast_one, mul_one] at this
+    split_ifs at this with h
+    · exact pow_ne_zero j hp.ne_zero h
+    · exact pow_ne_zero _ hε0 this.symm
+  have hQdeg : Q.natDegree ≤ p ^ j := by
+    refine natDegree_le_iff_coeff_eq_zero.2 fun k hk ↦ ?_
+    have hk0 : k ≠ 0 := by omega
+    have := hK k
+    simp only [hk0, ↓reduceIte] at this
+    rw [coeff_mul_C, coeff_map, Nat.choose_eq_zero_of_lt (by exact_mod_cast hk),
+      Nat.cast_zero, mul_zero] at this
+    exact Subtype.ext ((mul_eq_zero.1 this).resolve_right hlam)
+  -- `θ = (y − 1)/ε` is a root of `Q − g`
+  have hε' : algebraMap ℂ_[p] FD ε ≠ 0 := (_root_.map_ne_zero _).2 hε0
+  have hlam' : algebraMap ℂ_[p] FD lam ≠ 0 := (_root_.map_ne_zero _).2 hlam
+  set θ := (y - 1) * (algebraMap ℂ_[p] FD ε)⁻¹ with hθ
+  have hy1 : 1 + algebraMap ℂ_[p] FD ε * θ = y := by
+    rw [hθ, mul_comm (y - 1), ← mul_assoc, mul_inv_cancel₀ hε', one_mul, add_sub_cancel]
+  have hQθ : aeval θ (Q.map (algebraMap (PadicComplexInt p) ℂ_[p])) = algebraMap F FD g := by
+    have h := congrArg (aeval θ) hQ
+    simp only [map_mul, aeval_C, map_sub, map_pow, map_add, map_one, aeval_X, hy1, hy,
+      map_mul, ← IsScalarTower.algebraMap_apply, add_sub_cancel_left] at h
+    exact mul_right_cancel₀ hlam' (h.trans (mul_comm _ _))
+  let _ : Algebra V.1 FD := ((algebraMap F FD).comp (algebraMap V.1 F)).toAlgebra
+  have : IsScalarTower V.1 F FD := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : Module.IsTorsionFree V.1 FD := Module.isTorsionFree_iff_algebraMap_injective.2
+    ((algebraMap F FD).injective.comp (IsFractionRing.injective V.1 F))
+  have : IsLocalHom (integralMap V.2) := Standard.isLocalHom_integralMap V.2
+  set QV : V.1[X] := Q.map (integralMap V.2) - C ⟨g, hg⟩ with hQV
+  have hcomp : (algebraMap V.1 FD).comp (integralMap V.2) =
+      (algebraMap ℂ_[p] FD).comp (algebraMap (PadicComplexInt p) ℂ_[p]) := by
+    ext a
+    exact (IsScalarTower.algebraMap_apply ℂ_[p] F FD _).symm
+  have hQVθ : aeval θ QV = 0 := by
+    rw [hQV, map_sub, aeval_C, aeval_def, eval₂_map, hcomp, ← eval₂_map, ← aeval_def, hQθ]
+    exact sub_self _
+  -- the reduction of `Q − g` is the twisted Artin–Schreier polynomial
+  have := MetroLevels.charP_residueField (p := p)
+  set R : (ResidueField V.1)[X] := C (algebraMap (κ p) (ResidueField V.1) e) *
+    (X ^ p - X) ^ (p ^ (j - 1)) - C (aeval (residue V.1 ⟨s, hs⟩) P) with hR
+  have hirr : Irreducible R :=
+    irreducible_artinSchreier_twist p htr hgen he P hd1 hdp (j - 1)
+  have hQVred : QV.map (residue V.1) = R := by
+    have hres : (residue V.1).comp (integralMap V.2) =
+        (algebraMap (κ p) (ResidueField V.1)).comp (residue (PadicComplexInt p)) := by
+      ext a
+      exact (ResidueField.map_residue _ a).symm
+    rw [hQV, Polynomial.map_sub, map_map, hres, ← map_map, hQe, map_C, hgP, hR]
+    simp only [Polynomial.map_mul, map_C, Polynomial.map_pow, Polynomial.map_sub, map_X]
+  have hmon : (X ^ p - X : (ResidueField V.1)[X]).Monic :=
+    monic_X_pow_sub (by rw [degree_X]; exact_mod_cast hp.one_lt)
+  have hdegX : (X ^ p - X : (ResidueField V.1)[X]).natDegree = p := by
+    rw [natDegree_sub_eq_left_of_natDegree_lt] <;> simp [hp.one_lt]
+  have he' : algebraMap (κ p) (ResidueField V.1) e ≠ 0 := (_root_.map_ne_zero _).2 he
+  have hRdeg : R.natDegree = p ^ j := by
+    rw [hR, natDegree_sub_C, natDegree_C_mul he', natDegree_pow, hdegX, ← pow_succ,
+      Nat.sub_add_cancel hj]
+  have hMdeg : ((X ^ p - X : (ResidueField V.1)[X]) ^ (p ^ (j - 1))).natDegree = p ^ j := by
+    rw [natDegree_pow, hdegX, ← pow_succ, Nat.sub_add_cancel hj]
+  have hRlead : R.coeff (p ^ j) = algebraMap (κ p) (ResidueField V.1) e := by
+    rw [hR, coeff_sub, coeff_C_of_ne_zero (pow_ne_zero j hp.ne_zero), sub_zero, coeff_C_mul,
+      ← hMdeg, (hmon.pow _).coeff_natDegree, mul_one]
+  -- so the leading coefficient of `Q − g` is a unit, and `θ` is integral over `V`
+  have hunit : IsUnit (QV.coeff (p ^ j)) := by
+    rw [← residue_ne_zero_iff_isUnit, ← coeff_map, hQVred, hRlead]
+    exact he'
+  have hQVdeg : QV.natDegree = p ^ j := by
+    refine le_antisymm ?_ (le_natDegree_of_ne_zero hunit.ne_zero)
+    rw [hQV]
+    refine (natDegree_sub_le _ _).trans ?_
+    rw [natDegree_C, max_eq_left (Nat.zero_le _)]
+    exact (natDegree_map_le).trans hQdeg
+  obtain ⟨u, hu⟩ := hunit
+  set M := C (↑u⁻¹ : V.1) * QV with hM
+  have hMmon : M.Monic := by
+    refine monic_C_mul_of_mul_leadingCoeff_eq_one ?_
+    rw [leadingCoeff, hQVdeg, ← hu, Units.inv_mul]
+  have hMθ : aeval θ M = 0 := by rw [hM, map_mul, hQVθ, mul_zero]
+  have hint : IsIntegral V.1 θ := ⟨M, hMmon, by rwa [← aeval_def]⟩
+  -- the minimal polynomial of `θ` reduces to a divisor of the irreducible `R`
+  have hdvd := minpoly.isIntegrallyClosed_dvd hint hMθ
+  have hμmon := minpoly.monic hint
+  have hμ : (minpoly V.1 θ).natDegree = p ^ j := by
+    obtain ⟨r, hr⟩ := Polynomial.map_dvd (residue V.1) hdvd
+    have hMred : M.map (residue V.1) = C (residue V.1 ↑u⁻¹) * R := by
+      rw [hM, Polynomial.map_mul, map_C, hQVred]
+    have hc : residue V.1 ↑u⁻¹ ≠ 0 := (residue_ne_zero_iff_isUnit _).2 (Units.isUnit _)
+    rw [hMred] at hr
+    have hr' : R = (minpoly V.1 θ).map (residue V.1) * (C (residue V.1 ↑u⁻¹)⁻¹ * r) := by
+      rw [mul_left_comm, ← hr, ← mul_assoc, ← C_mul, inv_mul_cancel₀ hc, C_1, one_mul]
+    rcases hirr.isUnit_or_isUnit hr' with h | h
+    · rw [(hμmon.map _).isUnit_iff] at h
+      have := congrArg natDegree h
+      rw [hμmon.natDegree_map, natDegree_one] at this
+      exact absurd this (minpoly.natDegree_pos hint).ne'
+    · rw [← hRdeg, hr', natDegree_mul (hμmon.map _).ne_zero h.ne_zero,
+        natDegree_eq_zero_of_isUnit h, add_zero, hμmon.natDegree_map]
+  -- so `[F(θ) : F] = p^N`, and `F(θ) ⊆ F(y)`
+  have hfin : FiniteDimensional F FD := Module.finite_of_finrank_pos (hdeg ▸ pow_pos hp.pos _)
+  have hintF : IsIntegral F θ := hint.tower_top
+  have hθdeg : Module.finrank F (IntermediateField.adjoin F {θ}) = p ^ j := by
+    rw [IntermediateField.adjoin.finrank hintF,
+      minpoly.isIntegrallyClosed_eq_field_fractions' F hint, hμmon.natDegree_map, hμ]
+  have htop : IntermediateField.adjoin F {θ} = ⊤ :=
+    IntermediateField.eq_of_le_of_finrank_eq le_top
+      (by rw [hθdeg, IntermediateField.finrank_top', hdeg])
+  rw [eq_top_iff, ← htop, IntermediateField.adjoin_simple_le_iff, hθ]
+  refine mul_mem (sub_mem (IntermediateField.mem_adjoin_simple_self F y) (one_mem _))
+    (inv_mem ?_)
+  rw [IsScalarTower.algebraMap_apply ℂ_[p] F FD]
+  exact IntermediateField.algebraMap_mem _ _
 
 /-- `𝒪_{ℂ_p}` is the closed unit ball. (The same as openai/math's `Model.mem_iff_norm`, which
 lies in a transcendence file.) -/
