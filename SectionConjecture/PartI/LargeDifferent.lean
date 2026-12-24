@@ -1,5 +1,6 @@
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.AbelianVarieties.Logarithm
+import OAI.NumberTheory.ShaAV.Statement.Points
 
 /-!
 # Large differents and the logarithm (#715, Lemma 2.2 `lem:large`)
@@ -33,6 +34,35 @@ open CpExt
 
 variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
   [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
+
+omit [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+/-- The sum of conjugates in draft §2, `intnorms.tex` l.35–37, is defined over `k`
+for every finite extension, as used in Lemma 2.2 (`lem:large`, l.95–101). -/
+theorem pointTrace_rational (B : SAV.AbVar k) (L : IntermediateField k ℂ_[p])
+    [FiniteDimensional k L] (P : B.Point L) :
+    ∃ Q : B.Point k, pointTrace p B L P = B.map (Algebra.ofId k ℂ_[p]) Q := by
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  let T := ∑ σ : L →ₐ[k] AlgebraicClosure k, B.map σ P
+  have hfixed (g : SAV.GK k) : B.act g T = T := by
+    unfold T
+    rw [SAV.AbVar.act, map_sum]
+    exact Fintype.sum_equiv (AlgEquiv.arrowCongr .refl g) _ _ fun σ ↦
+      (B.map_comp g.toAlgHom σ P).symm
+  obtain ⟨Q, hQ⟩ := B.descent T hfixed
+  -- Every embedding of L into ℂ_p factors uniquely through j.
+  let j : AlgebraicClosure k →ₐ[k] ℂ_[p] := IsAlgClosed.lift
+  let : Algebra (AlgebraicClosure k) ℂ_[p] := j.toRingHom.toAlgebra
+  let : IsScalarTower k (AlgebraicClosure k) ℂ_[p] := .of_algHom j
+  let e : (L →ₐ[k] AlgebraicClosure k) ≃ (L →ₐ[k] ℂ_[p]) :=
+    Algebra.IsAlgebraic.algHomEquivAlgHomOfSplits ℂ_[p] (AlgebraicClosure k)
+      fun _ ↦ IsAlgClosed.splits _
+  have hT : B.map j T = pointTrace p B L P := by
+    unfold T pointTrace
+    rw [map_sum, finsum_eq_sum_of_fintype, AddMonoidHom.finsetSum_apply]
+    exact Fintype.sum_equiv e _ _ fun σ ↦ (B.map_comp j σ P).symm
+  have hj : j.comp (SAV.toClosure k k) = Algebra.ofId k ℂ_[p] := Subsingleton.elim _ _
+  refine ⟨Q, ?_⟩
+  rw [← hT, ← hQ, ← B.map_comp, hj]
 
 /-- **Lemma 2.2** (`lem:large`, draft §2 l.88–102). For `B/k` with potentially good reduction of
 `p`-rank zero there are `D ≥ 2` and `C` such that for every finite extension `L/k` in `ℂ_p` and
