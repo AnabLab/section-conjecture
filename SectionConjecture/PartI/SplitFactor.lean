@@ -1,3 +1,4 @@
+import SectionConjecture.PartI.GeomKernelFinite
 import SectionConjecture.PartI.MetroClassesLocal
 import SectionConjecture.PartI.LocalGamma
 import SectionConjecture.Standard.HochschildSerreCup
@@ -56,7 +57,7 @@ The local group `Π_v = OuterPullback ρ_v` for `ρ_v = ρ ∘ ι` (P2's `localO
     `Π_v` with finite coefficients (`finite_continuousCohomology_local`, l.126–129). That holds
     for the extension `1 → incl(Δ) → Π_v → G_k → 1` by Hochschild–Serre
     (`Standard.finite_continuousCohomology_of_normal`), since it holds for `incl(Δ)`
-    (`finite_continuousCohomology_geomKernel`, `sorry`) and for `G_k` (Tate,
+    (`finite_continuousCohomology_geomKernel`) and for `G_k` (Tate,
     `Standard.finite_continuousCohomology_padic`).
 -/
 
@@ -1237,20 +1238,23 @@ l.126–129): in the setting of `finite_continuousCohomology_local`, `Hᵇ(incl(
 every finite discrete `incl(Δ)`-module `A` and every `b`. These are the coefficients of the
 `E₂` terms of the Hochschild–Serre spectral sequence of `1 → incl(Δ) → Π → G_k → 1`.
 
-Proof sketch: `Δ` is the pro-`p` completion of the surface group `Γ_g`, `g = genus K F`
+Proof (the two cases are in `PartI/GeomKernelFinite.lean`): `Δ` is the pro-`p` completion of
+the surface group `Γ_g`, `g = genus K F`
 (`Standard.nonempty_continuousMulEquiv_completion_surfaceGroup`), hence the one-relator pro-`p`
 group `⟨x₁, …, x_{2g} ∣ (x₁, x₂) ⋯ (x_{2g-1}, x_{2g})⟩` (a pro-`p` completion of a presented
-group is presented by the same generators and relators).
-* For `g ≥ 2`, `Δ` has trivial centre (`center_geomProP_eq_bot`), so `incl : Δ → incl(Δ)` is an
-  isomorphism of topological groups (`inclRangeInv`). By Labute's criterion the one-relator group
-  is a Demushkin group of rank `2g` (TauCeti's `isDemushkin_presentedProP_demushkinWordNeTwo`;
-  J.-P. Serre, *Galois Cohomology*, Ch. I, §4.5), infinite, so `cd_p Δ = 2`
-  (`IsDemushkin.cohomologicalDimensionAt_eq_two`) and `Hᵇ(Δ, 𝔽_p)` is finite for every `b`.
-  Hence `Hᵇ(Δ, A)` is finite for finite `p`-primary `A`
+group is presented by the same generators and relators, `nonempty_continuousMulEquiv_geomProP`).
+* For `g ≥ 2` (`finite_continuousCohomology_geomKernel_of_continuousMulEquiv`), `Δ` has trivial
+  centre (`center_geomProP_eq_bot`), so `incl : Δ → incl(Δ)` is an isomorphism of topological
+  groups (`inclRangeInv`). By Labute's criterion the one-relator group is a Demushkin group of
+  rank `2g` (TauCeti's `isDemushkin_presentedProP_demushkinWordNeTwo`; J.-P. Serre, *Galois
+  Cohomology*, Ch. I, §4.5), infinite, so `cd_p Δ = 2`
+  (`IsDemushkin.cohomologicalDimensionAt_eq_two`) and `Hᵇ(Δ, 𝔽_p)` is finite for every `b`
+  (`finite_cohomFp_of_isDemushkin`). Hence `Hᵇ(Δ, A)` is finite for finite `p`-primary `A`
   (`IsProP.finite_continuousCohomology_of_finite_cohomFp`), and it vanishes for `b > 0` when `A`
   has order prime to `p`, as `Δ` is pro-`p`. A finite `A` is an extension of a module of order
   prime to `p` by its `p`-primary part.
-* For `g ≤ 1`, `Γ_g` is trivial or `ℤ²`, so `Δ` is abelian and `incl(Δ)`, made of conjugations
+* For `g ≤ 1` (`finite_continuousCohomology_geomKernel_of_isMulCommutative`), `Γ_g` is trivial
+  or `ℤ²`, so `Δ` is abelian (`isMulCommutative_geomProP`) and `incl(Δ)`, made of conjugations
   by elements of `Δ`, is trivial: `Hᵇ(incl(Δ), A)` vanishes for `b > 0`, and `H⁰ ⊆ A` is
   finite. -/
 theorem finite_continuousCohomology_geomKernel (hF : IsCurveFunctionField K F)
@@ -1258,7 +1262,13 @@ theorem finite_continuousCohomology_geomKernel (hF : IsCurveFunctionField K F)
     [DiscreteTopology A] [DistribMulAction (geomKernel ρ) A] [ContinuousSMul (geomKernel ρ) A]
     [Finite A] (b : ℕ) :
     Finite (continuousCohomology b (ofDiscreteModule ℤ (geomKernel ρ) A)) := by
-  sorry
+  have : CharZero K := (RingHom.charZero_iff (algebraMap K F).injective).2 inferInstance
+  rcases lt_or_ge (genus K F) 2 with hg | hg
+  · have := isMulCommutative_geomProP hF (by omega) p
+    exact finite_continuousCohomology_geomKernel_of_isMulCommutative ρ A b
+  · obtain ⟨e⟩ := nonempty_continuousMulEquiv_geomProP hF p
+    exact finite_continuousCohomology_geomKernel_of_continuousMulEquiv ρ (by omega) e
+      (center_geomProP_eq_bot hF hg p) A b
 
 omit [CharZero F] [TotallyDisconnectedSpace (OuterPullback ρ)] in
 /-- **`Π ⧸ incl(Δ)` has finite cohomology with finite coefficients**: the quotient is `G_k`
