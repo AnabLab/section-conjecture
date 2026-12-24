@@ -3,6 +3,7 @@ import Mathlib.NumberTheory.Padics.LocalField
 import TauCeti.NumberTheory.LocalField.Norm.Unramified
 import TauCeti.NumberTheory.LocalField.ResidueCorrespondence
 import TauCeti.NumberTheory.LocalField.Unramified.Existence
+import SectionConjecture.Standard.CyclicAlgebra
 
 /-!
 # Cyclic division algebras over nonarchimedean local fields
@@ -42,7 +43,18 @@ theorem exists_centralDivisionAlgebra_of_forall_ne_norm (K L : Type u) [Field K]
     (ha : ∀ i : ℕ, 0 < i → i < finrank K L → ∀ x : L, Algebra.norm K x ≠ a ^ i) :
     ∃ (D : Type u) (_ : DivisionRing D) (_ : Algebra K D), Algebra.IsCentral K D ∧
       FiniteDimensional K D ∧ finrank K D = finrank K L ^ 2 := by
-  sorry
+  classical
+  obtain ⟨m, hm⟩ : ∃ m, finrank K L = m + 1 := Nat.exists_eq_succ_of_ne_zero finrank_pos.ne'
+  obtain ⟨σ, hσ⟩ := IsCyclic.exists_generator (α := L ≃ₐ[K] L)
+  have hord : orderOf σ = m + 1 := by
+    rw [orderOf_eq_card_of_forall_mem_zpowers hσ, IsGalois.card_aut_eq_finrank, hm]
+  have hσn : σ ^ (m + 1) = 1 := hord ▸ pow_orderOf_eq_one σ
+  have ha' : ∀ i : ℕ, 0 < i → i < m + 1 → ∀ x : L, Algebra.norm K x ≠ a ^ i := hm ▸ ha
+  let := DivisionRing.ofIsUnitOrEqZero (R := CyclicAlgebra.cyclicAlgebra σ m a)
+    (CyclicAlgebra.isUnit_or_eq_zero hσ hord ha')
+  refine ⟨CyclicAlgebra.cyclicAlgebra σ m a, this, inferInstance,
+    CyclicAlgebra.isCentral hσ hord, CyclicAlgebra.finiteDimensional_cyclicAlgebra hσn, ?_⟩
+  rw [CyclicAlgebra.finrank_cyclicAlgebra hσn, hm, sq]
 
 open TauCeti ValuativeRel
 
