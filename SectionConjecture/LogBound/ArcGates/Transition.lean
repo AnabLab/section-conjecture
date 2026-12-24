@@ -253,6 +253,120 @@ theorem map_yEval_sheetRoot (hmon : ∀ e, Based (mon e)) (hγa : Aground (γ : 
 
 end Endpoints
 
+/-! ### The transition matrix -/
+
+section Gate
+
+variable {N : ℕ} [NeZero N] {s : Polylogarithm.Shape} {c : s.Code} {i : s.Q} {m : Type}
+  [Fintype m] [DecidableEq m] (pc : Matrix.GeneralLinearGroup s.Wire (ZMod N) →* Perm m)
+
+theorem rescale_algebraMap (β x : ℂ) :
+    PowerSeries.rescale β (algebraMap ℂ (PowerSeries ℂ) x) = algebraMap ℂ (PowerSeries ℂ) x := by
+  rw [PowerSeries.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply, rescale_C']
+
+theorem frameMatrix_map_rescale (ζ' β : ℂ) (r : PowerSeries ℂ)
+    (w : s.Sheet c i (ZMod N) → PowerSeries ℂ) :
+    (frameMatrix pc ζ' r w).map (PowerSeries.rescale β) =
+      characterMatrix ζ' (sheetAction pc c i) (fun e => PowerSeries.rescale β (w e)) *
+        characterMatrix ζ' (translationAction pc i) (fun _ => PowerSeries.rescale β r) := by
+  rw [frameMatrix, Matrix.map_mul, characterMatrix_map_ringHom _ (rescale_algebraMap β),
+    characterMatrix_map_ringHom _ (rescale_algebraMap β)]
+
+theorem frameMatrixInv_map_rescale (ζ' β : ℂ) (r : PowerSeries ℂ)
+    (w : s.Sheet c i (ZMod N) → PowerSeries ℂ) :
+    (frameMatrixInv pc ζ' r w).map (PowerSeries.rescale β) =
+      characterMatrix ζ' (translationAction pc i) (fun _ => PowerSeries.rescale β r⁻¹) *
+        characterMatrix ζ' (sheetAction pc c i) (fun e => PowerSeries.rescale β (w e)⁻¹) := by
+  rw [frameMatrixInv, Matrix.map_mul, characterMatrix_map_ringHom _ (rescale_algebraMap β),
+    characterMatrix_map_ringHom _ (rescale_algebraMap β)]
+  rfl
+
+omit [Fintype m] in
+theorem kron_one_reindex (D : ℕ) (S : Matrix (Fin D) (Fin D) ℂ) :
+    ((1 : Matrix m m ℂ) ⊗ₖ S).reindex (Equiv.prodComm m (Fin D)) (Equiv.prodComm m (Fin D)) =
+      S ⊗ₖ (1 : Matrix m m ℂ) := by
+  ext ⟨x, a⟩ ⟨y, b⟩
+  simp [mul_comm]
+
+omit [DecidableEq m] in
+theorem reindex_mul_reindex (D : ℕ) (M M' : Matrix (m × Fin D) (m × Fin D) ℂ) :
+    M.reindex (Equiv.prodComm m (Fin D)) (Equiv.prodComm m (Fin D)) *
+        M'.reindex (Equiv.prodComm m (Fin D)) (Equiv.prodComm m (Fin D)) =
+      (M * M').reindex (Equiv.prodComm m (Fin D)) (Equiv.prodComm m (Fin D)) := by
+  rw [Matrix.reindex_apply, Matrix.reindex_apply, Matrix.reindex_apply,
+    Matrix.submatrix_mul_equiv]
+
+variable [CompleteSpace W] (ι : W →+* ℂ)
+
+/-- **The evaluated arc gate is openai/math's transition matrix.** At centres `p, q` of the
+arc in the coordinate `i`, with endpoint roots `a, b` at the evaluated centres, the evaluated
+arc gate, sent to `ℂ` by `ι` and with its ports reordered, is the transition matrix from
+`a.expand` to `b.expand`, after rescaling the jets by `diag((r_i^N)^k)` at each end. -/
+theorem arcGate_transition (D : ℕ) {ζ : K} {mon : s.active c i → Puiseux L K}
+    {deg : s.active c i → ℕ} {p q : ArcCentre L K}
+    (hp : ArcRootsConverge σ z N ζ p.root mon deg) (hq : ArcRootsConverge σ z N ζ q.root mon deg)
+    (hmon : ∀ e, Based (mon e)) (hdeg : ∀ e, deg e = e.val i) {a b : EndpointRoots s c i N}
+    (ha : a.Good (ι (σ ζ))) (hb : b.Good (ι (σ ζ)))
+    (hra : ι (eval σ z p.root) = a.r i) (hrb : ι (eval σ z q.root) = b.r i)
+    (hma : ∀ e, ι (eval σ z (mon e)) = monoEval e.val (Function.update a.r i 1))
+    (hmb : ∀ e, ι (eval σ z (mon e)) = monoEval e.val (Function.update b.r i 1))
+    (hwa : ∀ e, ι (eval σ z (sheetRoot N ζ (fun e => mon e * (p.root : Puiseux L K) ^ deg e) e :
+      Puiseux L K)) = a.w e)
+    (hwb : ∀ e, ι (eval σ z (sheetRoot N ζ (fun e => mon e * (q.root : Puiseux L K) ^ deg e) e :
+      Puiseux L K)) = b.w e) :
+    ((evalM σ z (arcGate D ζ (sheetAction pc c i) (translationAction pc i) mon deg p q)).map
+        ι).reindex (Equiv.prodComm m (Fin D)) (Equiv.prodComm m (Fin D)) *
+        (modeScale D (a.r i ^ N) ⊗ₖ (1 : Matrix m m ℂ)) =
+      (modeScale D (b.r i ^ N) ⊗ₖ (1 : Matrix m m ℂ)) *
+        transitionMatrix D pc (ι (σ ζ)) (a.expand (ι (σ ζ))) (b.expand (ι (σ ζ))) := by
+  have hF := arcFrame_mem_yAbsRing hq (sheetAction pc c i) (translationAction pc i)
+  have hG := arcFrameInv_mem_yAbsRing hp (sheetAction pc c i) (translationAction pc i)
+  set α : ℂˣ := Units.map ι.toMonoidHom
+    (evalUnit σ z _ (hp.absolute_pow N) (hp.absolute_pow_inv N)) with hαdef
+  set β : ℂˣ := Units.map ι.toMonoidHom
+    (evalUnit σ z _ (hq.absolute_pow N) (hq.absolute_pow_inv N)) with hβdef
+  have hα : (α : ℂ) = a.r i ^ N := by
+    rw [hαdef, Units.coe_map, evalUnit_val, Units.val_pow_eq_pow_val,
+      eval_pow' hp.absolute_root]
+    simp [hra]
+  have hβ : (β : ℂ) = b.r i ^ N := by
+    rw [hβdef, Units.coe_map, evalUnit_val, Units.val_pow_eq_pow_val,
+      eval_pow' hq.absolute_root]
+    simp [hrb]
+  have hΦ : (yEvalM σ z _ hF).map (PowerSeries.map ι) =
+      (frameMatrix pc (ι (σ ζ)) ((b.expand (ι (σ ζ))).v i).val
+        (fun e => ((b.expand (ι (σ ζ))).w e).val)).map (PowerSeries.rescale (β : ℂ)) := by
+    rw [yEvalM_arcFrame hq _ _ ι hF, frameMatrix_map_rescale, hβ]
+    congr 2
+    · funext e
+      exact map_yEval_sheetRoot ι hq hb hrb hmon q.aground hmb hdeg hwb e
+    · funext _
+      exact map_yEval_zAt ι hq hb hrb
+  have hΨ : (yEvalM σ z _ hG).map (PowerSeries.map ι) =
+      (frameMatrixInv pc (ι (σ ζ)) ((a.expand (ι (σ ζ))).v i).val
+        (fun e => ((a.expand (ι (σ ζ))).w e).val)).map (PowerSeries.rescale (α : ℂ)) := by
+    rw [yEvalM_arcFrameInv hp _ _ ι hG, frameMatrixInv_map_rescale, hα]
+    congr 2
+    · funext _
+      exact map_yEval_inv ι hp.root hp.root_inv (by rw [ha.v_cc i]; exact ha.r_ne i)
+        (map_yEval_zAt ι hp ha hra)
+    · funext e
+      exact map_yEval_inv ι (hp.sheet e) (hp.sheet_inv e) (by rw [ha.w_cc e]; exact ha.w_ne e)
+        (map_yEval_sheetRoot ι hp ha hra hmon p.aground hma hdeg hwa e)
+  have hgate : (evalM σ z
+      (arcGate D ζ (sheetAction pc c i) (translationAction pc i) mon deg p q)).map ι =
+      centreGate D ((frameMatrix pc (ι (σ ζ)) ((b.expand (ι (σ ζ))).v i).val
+        (fun e => ((b.expand (ι (σ ζ))).w e).val)).map (PowerSeries.rescale (β : ℂ)))
+        ((frameMatrixInv pc (ι (σ ζ)) ((a.expand (ι (σ ζ))).v i).val
+        (fun e => ((a.expand (ι (σ ζ))).w e).val)).map (PowerSeries.rescale (α : ℂ))) α β := by
+    rw [evalM_arcGate σ z D hF hG (hp.absolute_pow N) (hp.absolute_pow_inv N)
+      (hq.absolute_pow N) (hq.absolute_pow_inv N), centreGate_map, hΦ, hΨ]
+  rw [hgate, ← hα, ← hβ, ← kron_one_reindex, ← kron_one_reindex, reindex_mul_reindex,
+    centreGate_rescale, ← reindex_mul_reindex, kron_one_reindex, taylorGate_reindex,
+    transitionMatrix, EndpointRoots.expand_x, EndpointRoots.expand_x, ← hα, ← hβ]
+
+end Gate
+
 end
 
 end SectionConjecture.LogBound.ArcGates
