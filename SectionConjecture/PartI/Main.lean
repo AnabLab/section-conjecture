@@ -4959,6 +4959,22 @@ def IsTowerAbelValue {p : ℕ} [Fact p.Prime] (𝒞 : CoverTower D.fE p) (n : �
     (κ : AlgebraicClosure E →ₐ[E] Ω F) (t : (ofTC (𝒞.𝒥 n).J).Point (AlgebraicClosure E)),
     g = m • D.towerAbelValue 𝒞 n q κ + (ofTC (𝒞.𝒥 n).J).map κ t
 
+/-- An automorphism of `Ω_{FE}` over `FE`, as an automorphism of `Ω` over `E` through `e`:
+`e ∘ τ ∘ e⁻¹`. -/
+noncomputable def galConj (τ : Gal(Ω D.FE / D.FE)) : Ω F →ₐ[E] Ω F where
+  toRingHom := (D.e.toRingHom.comp (τ : Ω D.FE →+* Ω D.FE)).comp D.e.symm.toRingHom
+  commutes' a := by
+    change D.e (τ (D.e.symm (algebraMap K (Ω F) (a : K)))) = algebraMap K (Ω F) (a : K)
+    rw [← D.e_constants, RingEquiv.symm_apply_apply, AlgEquiv.commutes]
+
+/-- The point `g` is defined over the cover `C_n` over `E`: it is fixed by `e ∘ τ ∘ e⁻¹` for every
+`τ ∈ Gal(Ω_{FE}/FE)` whose class lies in `coverSubgroup D.fE p n`. A morphism `C_n → J_n` over `E`,
+such as the normalized Abel map `b_n`, has such a generic value. -/
+def IsDescendedValue {p : ℕ} [Fact p.Prime] (𝒞 : CoverTower D.fE p) (n : ℕ)
+    (g : (ofTC (𝒞.𝒥 n).J).Point (Ω F)) : Prop :=
+  ∀ τ : Gal(Ω D.FE / D.FE), (τ : Pi1 E D.FE) ∈ coverSubgroup D.fE p n →
+    (ofTC (𝒞.𝒥 n).J).map (D.galConj τ) g = g
+
 end MarkDescent
 
 /-- The generic value of a marked level whose abelian variety is the base change of `J`, as a
@@ -4990,12 +5006,14 @@ namespace MarkDescent
 /-- The marked level `L` is level `n` of the tower `𝒞` of the descended section, pulled back to
 `K` (cuttest.tex, `eq:mv`): its subgroup is `coverSubgroup f p n`, its abelian variety is
 `(J_n)_K`, and its generic value is, through `(J_n)_K(Ω) = J_n(Ω)`, a generic value of a
-normalized Abel map of `C_n` with denominators cleared (`IsTowerAbelValue`). -/
+normalized Abel map of `C_n` with denominators cleared (`IsTowerAbelValue`) that is defined over
+`E` (`IsDescendedValue`). -/
 def IsTowerLevel {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     {E : IntermediateField ℚ K} (D : MarkDescent φ f E) {p : ℕ} [Fact p.Prime]
     (𝒞 : CoverTower D.fE p) (n : ℕ) (L : MarkedLevel φ f) : Prop :=
   (L.U : Subgroup (Pi1 K F)) = coverSubgroup f p n ∧
-    ∃ hJ : L.J = (ofTC (𝒞.𝒥 n).J).baseChange K, D.IsTowerAbelValue 𝒞 n (L.valueE _ hJ)
+    ∃ hJ : L.J = (ofTC (𝒞.𝒥 n).J).baseChange K,
+      D.IsTowerAbelValue 𝒞 n (L.valueE _ hJ) ∧ D.IsDescendedValue 𝒞 n (L.valueE _ hJ)
 
 /-- **The marked levels of the descended tower** (cuttest.tex l.25–29 and l.64–70; the
 tower over `E` pulls back to the one over `K`, cutjoint.tex l.170–173). Let `C n` be level `n` of
@@ -5005,7 +5023,8 @@ the abelian variety
 `(J_n)_K`, the normalized Abel point `b_n = (2g_n − 2)·η − K_{C_n}` at the generic point, and its
 values at the marks (`hmarks`). The value at a mark depends only on the point of `C_n(K_w)` that
 the mark gives, and that point is determined by the section (Kummer injectivity), so the values
-at different levels are compatible.
+at different levels are compatible. `b_n` is a morphism over `E`, so its generic value is defined
+over `E`.
 
 The test descends along the tower. For `b ≤ n` the map `π : C_n → C_b` is étale of degree
 `d = p^{2g(n−b)}`, so `2g_n − 2 = d (2g_b − 2)` and `π_* K_{C_n} = d · K_{C_b}`, and the
@@ -5069,8 +5088,9 @@ theorem exists_submodules_generates (ci : ClassicalInputs) (hF : IsCurveFunction
 open TauCeti.AlgebraicGeometry in
 /-- **The test at level `b` gives the logarithm condition on the cover space** (draft Theorem 7.5,
 layerfinite.tex l.241–247; the trace to `E` as in cutjoint.tex l.174–178). Let `L` be a
-marked level with the subgroup and the abelian variety of level `b` of the tower, and `f_b` its
-generic value followed by `a`, extended over the charts of the cover (`hP'`). Let `x` be a base
+marked level with the subgroup and the abelian variety of level `b` of the tower, whose generic
+value is defined over `E` (`hE`), and `f_b` its generic value followed by `a`, extended over the
+charts of the cover (`hP'`). Let `x` be a base
 tuple at an odd prime `ℓ` in the chart `s`, and suppose that `L` passes the simultaneous test at
 `ℓ`.
 * **Lift.** The residue maps of the marks of the tuple extend its evaluation from `ChartRing s` to
@@ -5079,7 +5099,10 @@ tuple at an odd prime `ℓ` in the chart `s`, and suppose that `L` passes the si
 * **Values.** The value of `L.a` at a mark depends only on the point of `C_b(K_w)` that the mark
   gives, and that point is determined by the section (Kummer injectivity). So the coordinates of
   `Q` are the images under `a` of the values `L.y w`, and those at the places `w` over one place
-  `u` of `E` agree, since the marks descend (`D.marks`).
+  `u` of `E` agree: the marks descend (`D.marks`), and the generic value is defined over `E`
+  (`hE`), so these values are those of one map over `E` at one point of `C_b(E_u)`. Without `hE`
+  this fails, for instance for `b_b + π^* s` with `s ∈ J_X(K)` of infinite order and `J_X(E)`
+  finite.
 * **Logarithms.** The test gives the logarithms of `L.y w` at all `w ∣ ℓ` as one combination of
   the logarithms of points of `J_b(K)`. Take the trace to `E` (`Σ_{w ∣ u} log_w P = log_u Tr P`,
   as `ℓ` splits), apply `a` (functoriality of logarithms), and use `B(ℚ) = F_b(E)`, generated by
@@ -5095,7 +5118,7 @@ theorem exists_levelSpace_logInSpan (ci : ClassicalInputs) (hF : IsCurveFunction
     {E : IntermediateField ℚ K} (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime]
     (𝒞 : CoverTower D.fE p) (b : ℕ) (L : MarkedLevel φ f)
     (hU : (L.U : Subgroup (Pi1 K F)) = coverSubgroup f p b)
-    (hJ : L.J = (ofTC (𝒞.𝒥 b).J).baseChange K)
+    (hJ : L.J = (ofTC (𝒞.𝒥 b).J).baseChange K) (hE : D.IsDescendedValue 𝒞 b (L.valueE _ hJ))
     (Fb : AbelianVariety E) (a : (𝒞.𝒥 b).J ⟶ Fb) (W : Weil.Restriction ℚ E (ofTC Fb))
     {s' : ℕ} (P : Fin s' → W.abVar.Point ℚ) (hP : Submodule.span ℤ (Set.range P) = ⊤)
     (j : AlgebraicClosure ℚ →+* Kbar K F)
@@ -5184,7 +5207,7 @@ theorem exists_markedLevels_omissionLevel
   obtain ⟨ℋ, hℋ, hℋ₀, hℋc, hℋG, hgen⟩ := D.exists_submodules_generates ci hF hg p 𝒞 x hx
   refine ⟨ℋ, hℋ, hℋ₀, hℋc, hℋG, fun b Fb a i ha hi hai W s' P hP _ r hr hdim ↦ ?_⟩
   obtain ⟨s, η, -, rfl⟩ := hx
-  obtain ⟨hU, hJ, habel⟩ := hC b
+  obtain ⟨hU, hJ, habel, hEd⟩ := hC b
   have hUo : IsOpen ((coverSubgroup f p b : Subgroup (Pi1 K F)) : Set (Pi1 K F)) :=
     hU ▸ (C b).U.isOpen
   -- The generic value of `f_b`, and its extension over the charts of the cover.
@@ -5232,7 +5255,7 @@ theorem exists_markedLevels_omissionLevel
         (isClosedEmbedding_chartPoint s).isClosed_range hcl
     have : Fact ℓ.val.Prime := ⟨ℓ.prop⟩
     obtain ⟨y, hy, alg, Q, hQ, hlog⟩ := D.exists_levelSpace_logInSpan ci hF hg hcont hres
-      hab hmarks p 𝒞 b (C b) hU hJ Fb a W P hP j P' hP' s ℓ hℓ (hdesc ℓ.val b n hn htest)
+      hab hmarks p 𝒞 b (C b) hU hJ hEd Fb a W P hP j P' hP' s ℓ hℓ (hdesc ℓ.val b n hn htest)
       x' hxT hxs
     exact ⟨y, hy, ℓ.val, this, alg, Q, hℓ, hQ, hlog⟩
 
