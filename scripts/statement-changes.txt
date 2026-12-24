@@ -38,3 +38,4 @@ SectionConjecture.SplitLocal.splitnear_disk
 SectionConjecture.SplitLocal.splitnorm_closedPoints
 SectionConjecture.SplitLocal.splitnorm_nearTrace
 SectionConjecture.SplitLocal.splitnorm_orbitTrace
+SectionConjecture.exists_deckComparison_localLevelComparisonZ
