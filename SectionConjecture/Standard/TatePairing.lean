@@ -70,30 +70,6 @@ theorem coe_torsionMap (f : M →+ N) (n : ℕ) (x : AddSubgroup.torsionBy M (n 
     (torsionMap f n x : N) = f x :=
   rfl
 
-variable (k : Type*) [CommMonoid k]
-
-/-- The `n`-th roots of unity, as the `n`-torsion of `kˣ` written additively. -/
-def rootsToTorsion (n : ℕ) :
-    Additive (rootsOfUnity n k) →+ AddSubgroup.torsionBy (Additive kˣ) (n : ℤ) :=
-  (MonoidHom.toAdditive (rootsOfUnity n k).subtype).codRestrict _ fun ζ ↦
-    AddSubgroup.torsionBy.nsmul_iff.mpr (by
-      change Additive.ofMul (((Additive.toMul ζ : rootsOfUnity n k) : kˣ) ^ n) = 0
-      rw [(mem_rootsOfUnity _ _).mp (Additive.toMul ζ).2]
-      rfl)
-
-variable {k}
-
-@[simp]
-theorem coe_rootsToTorsion (n : ℕ) (ζ : Additive (rootsOfUnity n k)) :
-    Additive.toMul (rootsToTorsion k n ζ : Additive kˣ) = (Additive.toMul ζ : rootsOfUnity n k) :=
-  rfl
-
-theorem rootsToTorsion_injective (n : ℕ) : Function.Injective (rootsToTorsion k n) := by
-  intro ζ ξ h
-  have h' := congrArg (fun z : AddSubgroup.torsionBy (Additive kˣ) (n : ℤ) ↦
-    Additive.toMul (z : Additive kˣ)) h
-  exact Additive.toMul.injective (Subtype.ext h')
-
 /-- `p^m ≠ 0` in an algebra over a field of characteristic zero. -/
 theorem neZero_pow (K : Type*) {Kb : Type*} [Field K] [CharZero K] [Field Kb] [Algebra K Kb]
     (p : ℕ) [Fact p.Prime] (m : ℕ) : NeZero ((p ^ m : ℕ) : Kb) :=
@@ -170,18 +146,6 @@ theorem tatePair_self {e : ∀ m, TateModuleLevel p A m →+ TateModuleLevel p A
       e m (tateModuleTransition p A m x) (tateModuleTransition p A m y))
     (hself : ∀ m x, e m x x = 0) (x : TateModule p A) : tatePair e he x x = 0 :=
   TateModule.ext fun m ↦ by rw [proj_tatePair, hself, map_zero]
-
-/-- Level pairings that intertwine additive maps `f, g, h` give a pairing of Tate modules that
-intertwines the induced maps. -/
-theorem tatePair_map (f : A →+ A) (g : B →+ B) (h : C →+ C)
-    (hfgh : ∀ m x y, e m (TateModule.levelMap f m x) (TateModule.levelMap g m y) =
-      TateModule.levelMap h m (e m x y))
-    (x : TateModule p A) (y : TateModule p B) :
-    tatePair e he (TateModule.map f x) (TateModule.map g y) =
-      TateModule.map h (tatePair e he x y) :=
-  TateModule.ext fun m ↦ by
-    rw [proj_tatePair, TateModule.proj_map, TateModule.proj_map, TateModule.proj_map,
-      proj_tatePair, hfgh]
 
 end TateModule
 
@@ -383,12 +347,14 @@ def levelPairing (m : ℕ) :
       TateModuleLevel p (Additive Kbˣ) m :=
   haveI := IsAlgClosure.isAlgClosed (R := K) (K := Kb)
   haveI := neZero_pow K (Kb := Kb) p m
-  (d.abel.weilPairing (p ^ m)).compr₂ (rootsToTorsion Kb (p ^ m))
+  (d.abel.weilPairing (p ^ m)).compr₂
+    (PadicTateTwist.levelAddEquivRootsOfUnity (p := p) (K := Kb) m).symm.toAddMonoidHom
 
 theorem levelPairing_apply (m : ℕ) (x y : TateModuleLevel p (A.Point Kb) m) :
     haveI := IsAlgClosure.isAlgClosed (R := K) (K := Kb)
     haveI := neZero_pow K (Kb := Kb) p m
-    d.levelPairing p m x y = rootsToTorsion Kb (p ^ m) (d.abel.weilPairing (p ^ m) x y) :=
+    d.levelPairing p m x y = (PadicTateTwist.levelAddEquivRootsOfUnity m).symm
+      (d.abel.weilPairing (p ^ m) x y) :=
   rfl
 
 theorem levelPairing_compat (m : ℕ) (x y : TateModuleLevel p (A.Point Kb) (m + 1)) :
@@ -400,26 +366,35 @@ theorem levelPairing_compat (m : ℕ) (x y : TateModuleLevel p (A.Point Kb) (m +
   apply Subtype.ext
   rw [tateModuleTransition_apply, ← AddSubgroup.coe_nsmul, ← map_nsmul, levelPairing_apply,
     levelPairing_apply]
-  apply Additive.toMul.injective
-  rw [coe_rootsToTorsion, coe_rootsToTorsion]
+  rw [PadicTateTwist.coe_levelAddEquivRootsOfUnity_symm,
+    PadicTateTwist.coe_levelAddEquivRootsOfUnity_symm]
+  refine congrArg Additive.ofMul ?_
   exact d.abel.weilPairing_mul_left (pow_succ' p m) x (p • y) _ _
     (tateModuleTransition_apply p _ m x) (by simp)
 
 theorem levelPairing_map (σ : Gal(Kb/K)) (m : ℕ) (x y : TateModuleLevel p (A.Point Kb) m) :
-    d.levelPairing p m (TateModule.levelMap (A.map σ.toAlgHom) m x)
-        (TateModule.levelMap (A.map σ.toAlgHom) m y) =
-      TateModule.levelMap (unitsAct K Kb σ) m (d.levelPairing p m x y) := by
+    Additive.toMul (d.levelPairing p m (TateModule.levelMap (A.map σ.toAlgHom) m x)
+        (TateModule.levelMap (A.map σ.toAlgHom) m y) : Additive Kbˣ) =
+      Units.map (σ : Kb →* Kb) (Additive.toMul (d.levelPairing p m x y : Additive Kbˣ)) := by
   have := IsAlgClosure.isAlgClosed (R := K) (K := Kb)
   have := neZero_pow K (Kb := Kb) p m
   have hl (z : TateModuleLevel p (A.Point Kb) m) : TateModule.levelMap (A.map σ.toAlgHom) m z =
       torsionMap (A.map σ.toAlgHom) (p ^ m) z :=
     Subtype.ext (by rw [TateModule.levelMap_apply, coe_torsionMap])
-  apply Subtype.ext
-  apply Additive.toMul.injective
-  rw [TateModule.levelMap_apply, hl, hl, levelPairing_apply, levelPairing_apply,
-    coe_rootsToTorsion]
+  rw [hl, hl, levelPairing_apply, levelPairing_apply,
+    PadicTateTwist.coe_levelAddEquivRootsOfUnity_symm,
+    PadicTateTwist.coe_levelAddEquivRootsOfUnity_symm, toMul_ofMul, toMul_ofMul]
   exact d.abel.weilPairing_transport (p ^ m) σ.toRingEquiv (d.aut σ) (d.aut_algebraMap σ)
     (A.map σ.toAlgHom) (d.abelSum_transport σ) x y
+
+omit [IsAlgClosure K Kb] [CharZero K] in
+/-- The action on `ℤ_p(1)` is levelwise the action on roots of unity. -/
+theorem proj_globalCycloRep_ρ (σ : Gal(Kb/K)) (z : globalCycloRep K Kb p) (m : ℕ) :
+    ((Additive.toMul (TateModule.proj m ((globalCycloRep K Kb p).ρ σ z) : Additive Kbˣ) : Kbˣ) :
+        Kb) =
+      σ ((Additive.toMul (TateModule.proj m (z : PadicTateTwist p Kb) : Additive Kbˣ) : Kbˣ) :
+        Kb) :=
+  PadicTateTwist.coe_tateModuleProj_galoisRepresentation σ z m
 
 /-- **The Tate pairing** `T_pA × T_pA → ℤ_p(1)` of Galois-equivariant Abel data: levelwise the Weil
 pairing, `(x, y) ↦ (e_{p^m}(x_m, y_m))_m`. It is continuous, `ℤ_p`-bilinear and
@@ -429,12 +404,13 @@ def tatePairing :
     TopPairing (globalTateRep A Kb p) (globalTateRep A Kb p) (globalCycloRep K Kb p) where
   bil := TateModule.tatePair (d.levelPairing p) (d.levelPairing_compat p)
   cont := TateModule.continuous_tatePair (d.levelPairing p) (d.levelPairing_compat p)
-  equivariant σ x y := TateModule.tatePair_map (d.levelPairing p) (d.levelPairing_compat p)
-    (A.map σ.toAlgHom) (A.map σ.toAlgHom)
-    (unitsAct K Kb σ) (d.levelPairing_map p σ) x y
+  equivariant σ x y := TateModule.ext fun m ↦ Subtype.ext <| Additive.toMul.injective <|
+    Units.ext <| by
+      rw [proj_globalCycloRep_ρ]
+      exact congrArg Units.val (d.levelPairing_map p σ m _ _)
 
 theorem proj_tatePairing (x y : globalTateRep A Kb p) (m : ℕ) :
-    TateModule.proj m ((d.tatePairing p).bil x y : CycloMod Kb p) =
+    TateModule.proj m ((d.tatePairing p).bil x y : PadicTateTwist p Kb) =
       d.levelPairing p m (TateModule.proj m (x : TateModule p (A.Point Kb)))
         (TateModule.proj m (y : TateModule p (A.Point Kb))) :=
   rfl
@@ -450,7 +426,8 @@ theorem tatePairing_nondegenerate (x : globalTateRep A Kb p)
     (TateModule.tateModuleTransition_surjective_of_natCard (Fact.out : p.Prime).ne_zero
       (card_tateModuleLevel_eq A Kb p))) (fun m z hz ↦ ?_) x h
   have := neZero_pow K (Kb := Kb) p m
-  refine d.abel.weilPairing_nondegenerate (p ^ m) z fun y ↦ rootsToTorsion_injective _ ?_
+  refine d.abel.weilPairing_nondegenerate (p ^ m) z fun y ↦
+    (PadicTateTwist.levelAddEquivRootsOfUnity (p := p) (K := Kb) m).symm.injective ?_
   rw [map_zero]
   exact hz y
 
