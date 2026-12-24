@@ -8,6 +8,7 @@ import SectionConjecture.PartI.AffineOrbitsPadic
 import SectionConjecture.Standard.ConnectedEtale
 import SectionConjecture.PartI.MetroRed
 import SectionConjecture.PartI.SplitNear
+import SectionConjecture.PartI.TraceDescent
 
 /-!
 # The lemmas of §4 for Theorem 4.3 (#717)
@@ -122,11 +123,11 @@ variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [CharZero k] [Algebra ℚ
   [FiniteDimensional ℚ_[p] k] [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
 
 /-- **Uniform trace for a fixed list of factors** (draft §4, `splitlocal.tex` l.179–203,
-`eq:splittrace`). The finite list gives one Frobenius bound `D₀` by §2, `intnorms.tex`
-l.113–126. For every model in the statement, transfer it through the factorization to
-`D = max 2 (D₀ * (a + 1))`. The uniform form of Lemma 2.2 then applies with the same
-extension and exponent, regardless of the number of factors. This step needs further
-decomposition. -/
+`eq:splittrace`). By `exists_frobeniusBound_of_no_geometric_p_torsion` (§2, `intnorms.tex`
+l.113–126), the finite list admits a common Frobenius bound `D₀ ≥ 2`. The factorization
+transfers it to `D = D₀ * (a + 1)` for every model, regardless of the number of factors.
+For fixed `E` and `D`, `PartI.uniform_trace_of_good_reduction` descends the estimate of
+`PartI.uniform_good_trace` to `k` with one constant for all these models. -/
 theorem exists_trace_of_special_factors (hp : p ≠ 2) (E : IntermediateField k ℂ_[p])
     [FiniteDimensional k E] (a : ℕ) {t : ℕ}
     (Y : Fin t → SAV.AbVar (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E))))
@@ -138,7 +139,20 @@ theorem exists_trace_of_special_factors (hp : p ≠ 2) (E : IntermediateField k 
         D * (m + C) ≤ different p k K' → ∀ P : B.Point K',
           ∃ Q : B.Point k, ∃ j : ℕ, 0 < j ∧
             j • (pointTrace p B K' P - B.map (Algebra.ofId k ℂ_[p]) (p ^ m • Q)) = 0 := by
-  sorry
+  have := PartI.charP_geometric_intSubring p E
+  obtain ⟨D₀, hD₀, hY'⟩ := exists_common_frobeniusBound p Y hY
+  let D := D₀ * (a + 1)
+  have hD : 2 ≤ D := hD₀.trans (Nat.le_mul_of_pos_right D₀ (Nat.succ_pos a))
+  obtain ⟨C, hC⟩ := PartI.uniform_trace_of_good_reduction p hp hD E
+  refine ⟨D, hD, C, fun B 𝒜 hfac ↦ ?_⟩
+  obtain ⟨r, l, hfac⟩ := hfac
+  have hf : 𝒜.FrobeniusBound p D := by
+    refine SAV.AbVar.GoodModel.frobeniusBound_of_factorization (D₀ := D₀) (by omega) a
+      (fun i ↦ Y (l i)) (fun i ↦ hY' (l i)) ?_
+    intro R _ _ f
+    obtain ⟨u, v, hcomp, hker⟩ := hfac R f
+    exact ⟨u, v, hcomp, fun x hx i ↦ hker (iterateFrobenius R p D) x hx i⟩
+  exact hC B 𝒜 hf
 
 variable {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
 

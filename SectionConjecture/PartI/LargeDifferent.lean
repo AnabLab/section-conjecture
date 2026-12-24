@@ -225,6 +225,7 @@ theorem charP_geometric_intSubring (E : IntermediateField k ℂ_[p]) :
     simpa using hp.ne
   infer_instance
 
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
 /-- **Special-fibre Frobenius bound** for Lemma 2.2 (draft §2, `intnorms.tex` l.113–126).
 Specialize `exists_frobeniusBound_of_no_geometric_p_torsion` to the good model at its
 geometric special point. The resulting kernel inclusion holds on every test algebra,
