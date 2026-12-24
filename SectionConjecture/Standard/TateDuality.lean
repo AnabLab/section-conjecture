@@ -418,6 +418,7 @@ theorem proj_pow_nsmul_cyclo (n : ℕ) (z : PadicTateTwist p (AlgebraicClosure L
     PadicTateTwist.proj (p := p) (K := AlgebraicClosure L) n (p ^ n • z) = 0 := by
   rw [PadicTateTwist.proj_def, map_nsmul, AddSubgroup.torsionBy.nsmul, map_zero]
 
+omit [CharZero k] in
 theorem levelPairAux_eq_zero_left {n : ℕ} {x : tateRep A L p} (hx : levelProjHom A L p n x = 0)
     (y : tateRep A L p) : levelPairAux e n x y = 0 := by
   obtain ⟨x', hx'⟩ := exists_pow_nsmul_eq_of_proj_eq_zero (p := p) (k := n)
@@ -426,6 +427,7 @@ theorem levelPairAux_eq_zero_left {n : ℕ} {x : tateRep A L p} (hx : levelProjH
   rw [hxx, levelPairAux_apply, map_nsmul, LinearMap.smul_apply]
   exact proj_pow_nsmul_cyclo n _
 
+omit [CharZero k] in
 theorem levelPairAux_eq_zero_right {n : ℕ} {y : tateRep A L p} (hy : levelProjHom A L p n y = 0)
     (x : tateRep A L p) : levelPairAux e n x y = 0 := by
   obtain ⟨y', hy'⟩ := exists_pow_nsmul_eq_of_proj_eq_zero (p := p) (k := n)
@@ -475,6 +477,7 @@ theorem levelPairHom_levelProjHom (n : ℕ) (x y : tateRep A L p) :
       PadicTateTwist.proj (p := p) (K := AlgebraicClosure L) n (e.bil x y) :=
   levelPairAux_levelLift e n x y
 
+omit [CharZero k] in
 theorem levelRep_ρ_levelProjHom (n : ℕ) (g : Field.absoluteGaloisGroup L) (x : tateRep A L p) :
     (levelRep A L p n).ρ g (levelProjHom A L p n x) =
       levelProjHom A L p n ((tateRep A L p).ρ g x) :=
