@@ -5,6 +5,8 @@ import SectionConjecture.Foundations.CpEmbeddingExtension
 import SectionConjecture.Standard.AxSenTatePoints
 import SectionConjecture.Standard.ReductionKernelConjugate
 import SectionConjecture.Standard.ReductionKernelTorsion
+import SectionConjecture.Standard.JacobianTraces
+import SectionConjecture.Foundations.AbelJacobiBaseChange
 
 /-!
 # The remaining steps of the proof of Theorem 4.3 (#890)
@@ -194,6 +196,17 @@ theorem splitnorm_nearTrace [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
 
 variable [CharZero k] {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
 
+omit [CharZero k] in
+/-- `Y_k ≅ Y` is natural in `Y`. -/
+@[reassoc]
+theorem baseChangeSelfIso_inv_naturality {Y Y' : Over (Spec (.of k))} (f : Y ⟶ Y') :
+    (baseChangeSelfIso Y).inv ≫ (baseChangeOver k k).map f = f ≫ (baseChangeSelfIso Y').inv := by
+  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
+  ext1
+  simp only [baseChangeSelfIso, Over.isoMk_hom_left, asIso_hom, Over.comp_left,
+    Over.pullback_map_left]
+  exact Limits.pullback.lift_fst _ _ _
+
 /-- **Divisor representation** (draft §4 l.348–350: "This holds for the entire local Jacobian by
 divisor representation using `o_n`"). Every `P ∈ J_{C_n}(k)` gives `a_n π_{n,*} P` as an
 integral combination `Σ c_i Tr_{K_i/k} h_n(π_n x_i)` of traces over closed points
@@ -217,7 +230,66 @@ theorem splitnorm_closedPoints (𝒢 : GoodModels 𝒥 z (placeSubring p (algebr
           (AbelianVariety.pointHom (𝒥C.pushforward 𝒥Z (e.hom ≫ qZ.π) ≫ imageProj qZ 𝒥Z W) k P) =
         ∑ i, c i • pointTrace p (ofTC (imageAV qZ 𝒥Z W)) (K i)
           (nearPoint qZ 𝒥Z W (x i ≫ qZ.π)) := by
-  sorry
+  -- `o_n ∈ C_n(k)`, the base point of the cover, and `f = π_n` on `C_n`.
+  set f : Cn.toOver ⟶ qZ.curve.toOver := e.hom ≫ qZ.π with hf
+  let o : Cn.Point k :=
+    (LocalCover.basePoint 𝒥 z (p ^ n) ≫ e.inv) ≫ (baseChangeSelfIso Cn.toOver).inv
+  obtain ⟨N, K, hK, y, c, h⟩ :=
+    𝒥C.toJacobianData.exists_eq_sum_finsum_abelJacobi o ℂ_[p] P
+  refine ⟨N, K, hK, fun i ↦ y i ≫ e.hom, c, ?_⟩
+  set g := 𝒥C.pushforward 𝒥Z f ≫ imageProj qZ 𝒥Z W with hg
+  -- `π_{n,*} [y − o_n] = [π_n y − π_n o_n]`, followed by `a_n`.
+  have key : (baseChangeSelfIso Cn.toOver).inv ≫ 𝒥C.abelJacobi k o ≫
+      (baseChangeSelfIso 𝒥C.J.toOver).hom ≫ AbelianVariety.Hom.toOverHom g =
+        f ≫ nearMap qZ 𝒥Z W := by
+    have h₁ := 𝒥C.abelJacobi_pushforward 𝒥Z f k o
+    have h₂ : (AbelianVariety.Hom.toOverHom
+        (AbelianVariety.Hom.baseChange (𝒥C.pushforward 𝒥Z f) k)) ≫
+          (baseChangeSelfIso 𝒥Z.J.toOver).hom =
+        (baseChangeSelfIso 𝒥C.J.toOver).hom ≫
+          AbelianVariety.Hom.toOverHom (𝒥C.pushforward 𝒥Z f) := by
+      ext1
+      exact toOverHom_baseChange_fst _
+    have h₃ : o ≫ SmoothProjCurve.baseChangeMap f k =
+        qZ.basePoint ≫ (baseChangeSelfIso qZ.curve.toOver).inv := by
+      simp only [o, Category.assoc, baseChangeSelfIso_inv_naturality, Iso.inv_hom_id_assoc, f,
+        CoverQuotient.basePoint]
+    have h₂' : AbelianVariety.Hom.toOverHom
+        (AbelianVariety.Hom.baseChange (𝒥C.pushforward 𝒥Z f) k) ≫
+          (baseChangeSelfIso 𝒥Z.J.toOver).hom ≫ AbelianVariety.Hom.toOverHom (imageProj qZ 𝒥Z W) =
+        (baseChangeSelfIso 𝒥C.J.toOver).hom ≫
+          AbelianVariety.Hom.toOverHom (𝒥C.pushforward 𝒥Z f) ≫
+            AbelianVariety.Hom.toOverHom (imageProj qZ 𝒥Z W) := by
+      exact (Category.assoc _ _ _).symm.trans ((h₂ =≫ _).trans (Category.assoc _ _ _))
+    rw [hg, AbelianVariety.Hom.toOverHom_comp]
+    refine (congrArg (fun t ↦ (baseChangeSelfIso Cn.toOver).inv ≫ 𝒥C.abelJacobi k o ≫ t)
+      h₂'.symm).trans ?_
+    rw [reassoc_of% h₁, h₃]
+    exact baseChangeSelfIso_inv_naturality_assoc f _
+  have hcomm : ∀ {R S : Type} [CommRing R] [Algebra k R] [CommRing S] [Algebra k S]
+      (φ : R →ₐ[k] S) (Q : (ofTC 𝒥C.J).Point R),
+      (ofTC (imageAV qZ 𝒥Z W)).map φ (AbelianVariety.pointHom g R Q) =
+        AbelianVariety.pointHom g S ((ofTC 𝒥C.J).map φ Q) := fun φ Q ↦
+    congrArg Additive.ofMul (Category.assoc (SAV.specMap φ) (Additive.toMul Q) _).symm
+  rw [hcomm, h, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have := hK i
+  rw [map_zsmul, pointTrace, finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, map_sum,
+    AddMonoidHom.finsetSum_apply]
+  congr 1
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  refine (hcomm σ _).symm.trans ?_
+  congr 1
+  change Additive.ofMul ((y i ≫ (baseChangeSelfIso Cn.toOver).inv ≫ 𝒥C.abelJacobi k o ≫
+      (baseChangeSelfIso 𝒥C.J.toOver).hom) ≫ AbelianVariety.Hom.toOverHom g) =
+    Additive.ofMul (((y i ≫ e.hom) ≫ qZ.π) ≫ nearMap qZ 𝒥Z W)
+  have key' : y i ≫ (baseChangeSelfIso Cn.toOver).inv ≫ 𝒥C.abelJacobi k o ≫
+      (baseChangeSelfIso 𝒥C.J.toOver).hom ≫ AbelianVariety.Hom.toOverHom g =
+        ((y i ≫ e.hom) ≫ qZ.π) ≫ nearMap qZ 𝒥Z W := by
+    rw [key, hf]
+    simp only [Category.assoc]
+  exact congrArg Additive.ofMul (((Category.assoc _ _ _).trans (congrArg (y i ≫ ·)
+    ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Category.assoc _ _ _))))).trans key')
 
 end Steps
 
