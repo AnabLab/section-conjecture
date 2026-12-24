@@ -2,6 +2,8 @@ import SectionConjecture.AbelianVarieties.GoodReductionGalois
 import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.RingTheory.Valuation.RamificationGroup
+import OAI.NumberTheory.Transcendence.Arith.Local.ModCyc
+import OAI.NumberTheory.Transcendence.Arith.Local.Unramified
 
 /-!
 # The multiplicative part of the Tate module
@@ -143,7 +145,66 @@ end MultTate
 
 /-! ### The `p`-adic case -/
 
+section PadicInertia
+
+open OAI.NumberTheory.Transcendence.Arith.Local
+
+variable (p : ℕ) [Fact p.Prime]
+
+/-- An element of `ℂ_p` algebraic over `ℚ_p` lies in `ℚ̄_p`: its minimal polynomial splits over
+the algebraically closed field `ℚ̄_p`. -/
+theorem exists_algebraMap_eq_of_isAlgebraic {z : ℂ_[p]} (hz : IsAlgebraic ℚ_[p] z) :
+    ∃ y : Qpbar p, algebraMap (Qpbar p) ℂ_[p] y = z := by
+  set f := (minpoly ℚ_[p] z).map (algebraMap ℚ_[p] (Qpbar p))
+  have hf : f ≠ 0 := Polynomial.map_ne_zero (minpoly.ne_zero hz.isIntegral)
+  have hz' : z ∈ (f.map (algebraMap (Qpbar p) ℂ_[p])).roots := by
+    rw [Polynomial.mem_roots_map hf, ← Polynomial.eval_map, Polynomial.map_map,
+      ← IsScalarTower.algebraMap_eq, Polynomial.eval_map_algebraMap, minpoly.aeval]
+  rw [(IsAlgClosed.splits f).roots_map] at hz'
+  obtain ⟨y, -, hy⟩ := Multiset.mem_map.mp hz'
+  exact ⟨y, hy⟩
+
+/-- Some element of the inertia group of `ℚ̄_p/ℚ_p` fixing a finite extension `F` of `ℚ_p` has
+nontrivial cyclotomic character: on inertia, `χ` is an open map onto `ℤ_p^×`
+(`isOpenMap_cyc_inertia`), and `ℤ_p^×` has no isolated points. -/
+theorem exists_mem_inertia_fixingSubgroup_cyc_ne_one
+    (F : IntermediateField ℚ_[p] (Qpbar p)) [FiniteDimensional ℚ_[p] F] :
+    ∃ g ∈ inertia p, g ∈ F.fixingSubgroup ∧ cyc p g ≠ 1 := by
+  set H : Set (inertia p) := {g | (g : GQp p) ∈ F.fixingSubgroup}
+  have hH : IsOpen H := F.fixingSubgroup_isOpen.preimage continuous_subtype_val
+  have hU : IsOpen (Units.val '' ((fun g : inertia p ↦ cyc p g) '' H) : Set ℤ_[p]) :=
+    Units.isOpenMap_val _ (isOpenMap_cyc_inertia p H hH)
+  have h1U : (1 : ℤ_[p]) ∈ Units.val '' ((fun g : inertia p ↦ cyc p g) '' H) :=
+    ⟨1, ⟨1, F.fixingSubgroup.one_mem, map_one _⟩, rfl⟩
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hU 1 h1U
+  have hp1 : ‖(p : ℤ_[p])‖ < 1 := by
+    rw [PadicInt.norm_p]
+    exact inv_lt_one_of_one_lt₀ (by exact_mod_cast (Fact.out : p.Prime).one_lt)
+  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hε hp1
+  have hmem : 1 + (p : ℤ_[p]) ^ n ∈ Metric.ball (1 : ℤ_[p]) ε := by
+    rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_pow]
+    exact hn
+  obtain ⟨u, ⟨g, hg, rfl⟩, hu⟩ := hball hmem
+  refine ⟨g, g.2, hg, fun h ↦ ?_⟩
+  simp only [h, Units.val_one, left_eq_add] at hu
+  exact pow_ne_zero n (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) hu
+
+theorem mem_padicComplexInt_iff (x : ℂ_[p]) : x ∈ PadicComplexInt p ↔ ‖x‖ ≤ 1 := by
+  rw [PadicComplex.norm_eq_norm]
+  exact (@Valued.toNormedField.norm_le_one_iff ℂ_[p] _ NNReal _ _ _ x).symm
+
+theorem valuation_padicComplexInt_lt_one_iff (x : ℂ_[p]) :
+    (PadicComplexInt p).valuation x < 1 ↔ ‖x‖ < 1 := by
+  rw [PadicComplex.norm_eq_norm]
+  exact ((Valuation.isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one).symm.trans
+    (@Valued.toNormedField.norm_lt_one_iff ℂ_[p] _ NNReal _ _ _ x).symm
+
+end PadicInertia
+
 section Padic
+
+-- Keeps the instance path of `ℂ_[p]`'s field structure that the statements below were frozen with.
+attribute [local instance 2000] Valued.completable
 
 variable (p : ℕ) [Fact p.Prime] (k : Type) [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
   [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
@@ -151,20 +212,107 @@ variable (p : ℕ) [Fact p.Prime] (k : Type) [Field k] [Algebra ℚ_[p] k] [Fini
 /-- **Standard result.** The cyclotomic character is nontrivial on the inertia group of `𝒪_{ℂ_p}`
 in `Aut(ℂ_p/k)`, for `k/ℚ_p` finite. For `ζ` a primitive `p^m`-th root of unity, `ℚ_p(ζ)/ℚ_p` is
 totally ramified of degree `(p − 1)p^{m−1}` (J. Neukirch, *Algebraic Number Theory*, Ch. II,
-Proposition 7.13). So for `m` with `(p − 1)p^{m−1} > e(k/ℚ_p)`, `k(ζ)/k` is ramified and has an
-element `τ₀ ≠ 1` of its inertia group, and `χ(τ₀) ≠ 1`. `τ₀` lifts to the inertia group of `k̄/k`
-(J.-P. Serre, *Local Fields*, Ch. I, §7, Proposition 22). An automorphism of `k̄/k` is an isometry,
-because the absolute value of `k` extends uniquely to `k̄` (Neukirch, Ch. II, Theorem 4.8). So it
-extends by continuity to `ℂ_p`; the extension preserves `𝒪_{ℂ_p}` and acts trivially on its
-residue field `𝔽̄_p`, which is the residue field of `k̄`.
+Proposition 7.13), so `χ` maps the inertia group of `ℚ̄_p/ℚ_p` onto `ℤ_p^×`, and it is an open
+map there. The elements fixing `k ⊆ ℚ̄_p` form an open subgroup of the inertia group, so their
+image is an open neighbourhood of `1` in `ℤ_p^×`, hence not `{1}`. Such an element acts
+isometrically on `ℚ̄_p` (Neukirch, Ch. II, Theorem 4.8), so it extends by continuity to `ℂ_p`,
+preserves `𝒪_{ℂ_p}` and acts trivially on its residue field.
 
-Searched in Mathlib, TauCeti and openai/math: Mathlib has the cyclotomic character and the
-inertia group, but not the ramification of `p`-adic cyclotomic extensions, and none of them
-extends automorphisms of `k̄` to `ℂ_p`. -/
+The surjectivity and openness of `χ` on inertia and the action on `ℂ_p` are openai/math's
+`isOpenMap_cyc_inertia` and the scoped instances of `Local.Action`. -/
 theorem exists_inertia_cyclotomicCharacter_ne_one :
     ∃ τ ∈ (PadicComplexInt p).inertiaSubgroup k,
       cyclotomicCharacter ℂ_[p] p
         (MulSemiringAction.toRingAut (ℂ_[p] ≃ₐ[k] ℂ_[p]) ℂ_[p] (τ : ℂ_[p] ≃ₐ[k] ℂ_[p])) ≠ 1 := by
+  open OAI.NumberTheory.Transcendence.Arith.Local in
+  let b := Module.finBasis ℚ_[p] k
+  choose y hy using fun i ↦ exists_algebraMap_eq_of_isAlgebraic p
+    ((Algebra.IsAlgebraic.isAlgebraic (b i)).algHom (IsScalarTower.toAlgHom ℚ_[p] k ℂ_[p]))
+  let F := IntermediateField.adjoin ℚ_[p] (Set.range y)
+  have : FiniteDimensional ℚ_[p] F :=
+    IntermediateField.finiteDimensional_adjoin fun x _ ↦ Algebra.IsIntegral.isIntegral x
+  obtain ⟨g, hgI, hgF, hcyc⟩ := exists_mem_inertia_fixingSubgroup_cyc_ne_one p F
+  have hb (i) : g • algebraMap k ℂ_[p] (b i) = algebraMap k ℂ_[p] (b i) := by
+    have h := (IntermediateField.mem_fixingSubgroup_iff F g).mp hgF (y i)
+      (IntermediateField.subset_adjoin _ _ ⟨i, rfl⟩)
+    have h' : algebraMap (Qpbar p) ℂ_[p] (y i) = algebraMap k ℂ_[p] (b i) := hy i
+    rw [← h', ← algebraMap_gqp_apply, h]
+  have hk (x : k) : g • algebraMap k ℂ_[p] x = algebraMap k ℂ_[p] x := by
+    rw [← b.sum_repr x, map_sum, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have h := map_smul (IsScalarTower.toAlgHom ℚ_[p] k ℂ_[p]) (b.repr x i) (b i)
+    simp only [IsScalarTower.coe_toAlgHom'] at h
+    rw [h, smul_comm, hb]
+  let τ : ℂ_[p] ≃ₐ[k] ℂ_[p] :=
+    { MulSemiringAction.toRingEquiv (GQp p) ℂ_[p] g with commutes' := hk }
+  have hτ : τ ∈ ((PadicComplexInt p).inertiaSubgroup k).map
+      ((PadicComplexInt p).decompositionSubgroup k).subtype := by
+    rw [mem_inertiaSubgroup_map_iff]
+    refine ⟨fun x ↦ ?_, fun x hx ↦ ?_⟩
+    · change g • x ∈ _ ↔ _
+      rw [mem_padicComplexInt_iff, mem_padicComplexInt_iff, norm_smul_cp]
+    · change (PadicComplexInt p).valuation (g • x - x) < 1
+      rw [valuation_padicComplexInt_lt_one_iff]
+      simpa using (isGeoFrob_one.mpr hgI).cp x ((mem_padicComplexInt_iff p x).mp hx)
+  obtain ⟨τ', hτ', hττ⟩ := hτ
+  refine ⟨τ', hτ', ?_⟩
+  have he : MulSemiringAction.toRingAut (ℂ_[p] ≃ₐ[k] ℂ_[p]) ℂ_[p]
+      (τ' : ℂ_[p] ≃ₐ[k] ℂ_[p]) = MulSemiringAction.toRingAut (GQp p) ℂ_[p] g := by
+    ext x
+    change ((τ' : ℂ_[p] ≃ₐ[k] ℂ_[p]) : ℂ_[p] → ℂ_[p]) x = g • x
+    rw [show ((τ' : ℂ_[p] ≃ₐ[k] ℂ_[p])) = τ from hττ]
+    rfl
+  rw [he, ← cyc_cp]
+  exact hcyc
+
+variable {k} in
+/-- **Standard result.** `f ≤ rank T_mult` for an abelian variety `A` over `k/ℚ_p` finite with
+good reduction `𝒜`, where `f` is the `p`-rank of the special fibre: `T_p A` contains the Tate
+module `ℤ_p(1)^f` of the multiplicative part of `G = 𝒜[p^∞]`.
+* The Cartier dual of `G` is `G^∨ = 𝒜^∨[p^∞]`, for the dual abelian scheme `𝒜^∨` (J. Tate,
+  *p-divisible groups*, Proc. Conf. Local Fields, Driebergen 1966, Springer 1967, §2.3). Dualizing
+  the connected–étale sequence `0 → G^{∨,0} → G^∨ → G^{∨,et} → 0` (Tate, §2.2) gives a
+  `p`-divisible subgroup `G^mult = (G^{∨,et})^∨` of `G`. Its height is that of `G^{∨,et}`, the
+  `p`-rank of the special fibre `𝒜_0^∨` of `𝒜^∨`. It is `f`: the `p`-rank is defined in D. Mumford,
+  *Abelian Varieties*, 2nd ed., 1974, §15, and `𝒜_0^∨` is isogenous to `𝒜_0` through `φ_L` for
+  an ample line bundle `L` (Mumford, §6, Application 1).
+* Over the ring of integers of `k^ur`, which is strictly henselian, `G^{∨,et}` is constant,
+  `(ℚ_p/ℤ_p)^f`, so `G^mult ≅ μ_{p^∞}^f`. Its Tate module is a rank-`f` submodule of `T_p A(k̄)` on
+  which `Gal(k̄/k^ur)`, the inertia group of `k`, acts through `χ`. `geomInertia` acts on `T`
+  through that group (its docstring), and `T_p A(k̄) = T_p A(ℂ_p)`.
+
+`T_mult` is a submodule of the free `ℤ_p`-module `T` of rank `2g`, so its `finrank` is its rank.
+
+Searched in Mathlib, TauCeti and openai/math: none of them has `p`-divisible groups over `O_k`,
+their connected–étale sequence or dual abelian schemes over a valuation ring. -/
+theorem pRank_le_finrank_multTate (A : SAV.AbVar k) {O : ValuationSubring k}
+    (𝒜 : A.GoodModel O) (hO : (PadicComplexInt p).comap (algebraMap k ℂ_[p]) = O) :
+    𝒜.pRank p ≤ Module.finrank ℤ_[p] (multTate A (PadicComplexInt p) p) := by
+  sorry
+
+variable {k} in
+/-- **Standard result.** `rank T_mult ≤ f` for an abelian variety `A` over `k/ℚ_p` finite with
+good reduction `𝒜`, where `f` is the `p`-rank of the special fibre (Tate's theorem).
+* Let `R` be the ring of integers of `k^ur`, with fraction field `k^ur`, whose absolute Galois
+  group `Gal(k̄/k^ur)` is the inertia group of `k`; `geomInertia` acts on `T = T_p A(ℂ_p) =
+  T_p A(k̄)` through that group (its docstring). `T_mult ≅ Hom_{Gal(k̄/k^ur)}(ℤ_p(1), T)`, by
+  evaluation at a generator of `ℤ_p(1)`.
+* `R` is an integrally closed noetherian domain whose fraction field has characteristic `0`, so
+  Tate's theorem gives `Hom_R(μ_{p^∞}, G_R) ≅ Hom_{Gal(k̄/k^ur)}(ℤ_p(1), T)` for `G = 𝒜[p^∞]`
+  (J. Tate, *p-divisible groups*, Proc. Conf. Local Fields, Driebergen 1966, Springer 1967, §4,
+  Theorem 4 and Corollary 1).
+* By Cartier duality `Hom_R(μ_{p^∞}, G_R) ≅ Hom_R(G^∨_R, ℚ_p/ℤ_p)`, for `G^∨ = 𝒜^∨[p^∞]` (Tate,
+  §2.3). A homomorphism from the connected part of `G^∨_R` to an étale group is `0` (Tate, §2.2),
+  so this is `Hom_R(G^{∨,et}_R, ℚ_p/ℤ_p) ≅ ℤ_p^f`: `G^{∨,et}_R` is constant since `R` is strictly
+  henselian, of height the `p`-rank of the special fibre `𝒜_0^∨` of `𝒜^∨`. It is `f`: the `p`-rank
+  is defined in D. Mumford, *Abelian Varieties*, 2nd ed., 1974, §15, and `𝒜_0^∨` is isogenous to
+  `𝒜_0` through `φ_L` for an ample line bundle `L` (Mumford, §6, Application 1).
+
+Searched in Mathlib, TauCeti and openai/math: none of them has `p`-divisible groups over `O_k`
+or Tate's theorem. -/
+theorem finrank_multTate_le_pRank (A : SAV.AbVar k) {O : ValuationSubring k}
+    (𝒜 : A.GoodModel O) (hO : (PadicComplexInt p).comap (algebraMap k ℂ_[p]) = O) :
+    Module.finrank ℤ_[p] (multTate A (PadicComplexInt p) p) ≤ 𝒜.pRank p := by
   sorry
 
 variable {k} in
@@ -184,8 +332,8 @@ Searched in Mathlib, TauCeti and openai/math: none of them has `p`-divisible gro
 or Tate's theorem. -/
 theorem finrank_multTate (A : SAV.AbVar k) {O : ValuationSubring k} (𝒜 : A.GoodModel O)
     (hO : (PadicComplexInt p).comap (algebraMap k ℂ_[p]) = O) :
-    Module.finrank ℤ_[p] (multTate A (PadicComplexInt p) p) = 𝒜.pRank p := by
-  sorry
+    Module.finrank ℤ_[p] (multTate A (PadicComplexInt p) p) = 𝒜.pRank p :=
+  (finrank_multTate_le_pRank p A 𝒜 hO).antisymm (pRank_le_finrank_multTate p A 𝒜 hO)
 
 end Padic
 
