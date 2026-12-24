@@ -2,6 +2,8 @@ import SectionConjecture.PartI.MetroResidueDisk
 import SectionConjecture.PartI.KummerGenus
 import SectionConjecture.PartI.ModelDisks
 import SectionConjecture.PartI.LogDifferential
+import SectionConjecture.Foundations.MonogenicValuation
+import SectionConjecture.Curves.FrobeniusTwist
 
 /-!
 # The residue curves of a Kummer cover (§3, step D3)
@@ -36,7 +38,7 @@ so that finite sets of them are `Finset`s.
 * D3.8 `exists_residueDisks_kummer` (goal, for `N ≥ 1`): the residue disks at the zeros of
   `df̄/f̄`, from a smooth model, with local frames `a_i = f g_i^{p^N}`, pairwise disjoint, with
   `Σ (b_i − 1) = 2g − 2`;
-* `exists_centralResidueCurve` (goal): the valuation `w_0` over `O_Y`. Its proof is D3.6
+* `exists_centralResidueCurve` (proved): the valuation `w_0` over `O_Y`. Its proof is D3.6
   (`MonogenicValuation.Data.kummer`, #918, proved): `O_Y` has a unique extension to `F_D`, with
   residue field `F_0(f̄^{1/p^N})`, purely inseparable of degree `p^N`; its genus and `p`-rank are
   those of `F_0` by D3.3 (#896);
@@ -163,6 +165,28 @@ theorem coeff_eq_zero_of_ord_sub {k K : Type*} [Field k] [Field K] [Algebra k K]
       exact_mod_cast hadd.symm
   exact ⟨fun i h1 h2 => hmin i h1 (by omega), hjeq ▸ hcj⟩
 
+/-- **`κ = 𝔽̄_p` has characteristic `p`**: `p` is not a unit of `𝒪_{ℂ_p}`, since `‖p‖ < 1`. -/
+theorem charP_κ : CharP (κ p) p := by
+  rw [CharP.charP_iff_prime_eq_zero (Fact.out : p.Prime), ← map_natCast (residue _),
+    residue_eq_zero_iff, mem_maximalIdeal, mem_nonunits_iff]
+  intro hu
+  obtain ⟨y, hy⟩ := hu.exists_right_inv
+  have hy1 : ‖(y : ℂ_[p])‖ ≤ 1 := by
+    rw [PadicComplex.norm_eq_norm]
+    exact (Valued.toNormedField.norm_le_one_iff (L := ℂ_[p]) (Γ₀ := NNReal)).mpr y.2
+  have hpn : ‖(p : ℂ_[p])‖ = ‖(p : ℚ_[p])‖ := by
+    rw [← PadicComplex.norm_extends']
+    congr 1
+    exact (map_natCast (algebraMap ℚ_[p] ℂ_[p]) p).symm
+  have h2 : ‖(p : ℂ_[p])‖ * ‖(y : ℂ_[p])‖ = 1 := by
+    have h : ((p : PadicComplexInt p) : ℂ_[p]) * y = 1 := by
+      exact_mod_cast congrArg Subtype.val hy
+    have h' := congrArg norm h
+    rw [norm_mul, norm_one] at h'
+    exact_mod_cast h'
+  have hp1 : ‖(p : ℂ_[p])‖ < 1 := hpn ▸ Padic.norm_p_lt_one
+  nlinarith [norm_nonneg (y : ℂ_[p]), norm_nonneg (p : ℂ_[p])]
+
 /-- **D3.8: residue disks at the zeros of the special differential** (draft §3, `metrodisks.tex`
 l.62–80 and l.95–102).
 
@@ -224,27 +248,7 @@ theorem exists_residueDisks_kummer {F : Type} [Field F] [Algebra ℂ_[p] F]
       ∑ i, (b i - 1) + 2 = 2 * TauCeti.genus ℂ_[p] F := by
   classical
   set F0 := ResidueField OY.1
-  -- `κ` has characteristic `p`: `p` is not a unit of `𝒪_{ℂ_p}`, since `‖p‖ < 1`
-  have : CharP (κ p) p := by
-    rw [CharP.charP_iff_prime_eq_zero (Fact.out : p.Prime), ← map_natCast (residue _),
-      residue_eq_zero_iff, mem_maximalIdeal, mem_nonunits_iff]
-    intro hu
-    obtain ⟨y, hy⟩ := hu.exists_right_inv
-    have hy1 : ‖(y : ℂ_[p])‖ ≤ 1 := by
-      rw [PadicComplex.norm_eq_norm]
-      exact (Valued.toNormedField.norm_le_one_iff (L := ℂ_[p]) (Γ₀ := NNReal)).mpr y.2
-    have hpn : ‖(p : ℂ_[p])‖ = ‖(p : ℚ_[p])‖ := by
-      rw [← PadicComplex.norm_extends']
-      congr 1
-      exact (map_natCast (algebraMap ℚ_[p] ℂ_[p]) p).symm
-    have h2 : ‖(p : ℂ_[p])‖ * ‖(y : ℂ_[p])‖ = 1 := by
-      have h : ((p : PadicComplexInt p) : ℂ_[p]) * y = 1 := by
-        exact_mod_cast congrArg Subtype.val hy
-      have h' := congrArg norm h
-      rw [norm_mul, norm_one] at h'
-      exact_mod_cast h'
-    have hp1 : ‖(p : ℂ_[p])‖ < 1 := hpn ▸ Padic.norm_p_lt_one
-    nlinarith [norm_nonneg (y : ℂ_[p]), norm_nonneg (p : ℂ_[p])]
+  have : CharP (κ p) p := charP_κ p
   obtain ⟨Dk, hk, ht, hexp, hhY, hframe, hdisj⟩ :=
     exists_modelDisks p hF OY X 𝒳 η hη hY hF0 f hfY hdiv
   -- units of `O_Y` have nonzero residues
@@ -374,7 +378,193 @@ theorem exists_centralResidueCurve {F : Type} [Field F] [Algebra ℂ_[p] F]
       TauCeti.genus (κ p) (ResidueField w₀.1) = TauCeti.genus (κ p) (ResidueField OY.1) ∧
       ∀ h₀ : TauCeti.IsFunctionField (κ p) (ResidueField w₀.1),
         Standard.funFieldPRank p h₀ = Standard.funFieldPRank p hF0 := by
-  sorry
+  classical
+  have : CharP (κ p) p := charP_κ p
+  have : ExpChar (κ p) p := ExpChar.prime Fact.out
+  set F0 := ResidueField OY.1
+  have hfO : (f : F) ∈ OY.1 := (OY.1.valuation_le_one_iff _).mp hfY.le
+  set fA : OY.1 := ⟨f, hfO⟩
+  set fb : F0 := residue OY.1 fA
+  -- the extension `w = O_Y[u]` of `O_Y` (D3.6)
+  obtain ⟨d, hdpb⟩ : ∃ d : MonogenicValuation.Data OY.1 FD, d.pb = pb := by
+    rcases hp2 with hp2 | hN
+    · exact ⟨MonogenicValuation.Data.kummer Fact.out hp2 N fA hnp pb hu hdim, rfl⟩
+    · subst hN
+      refine ⟨{ pb := pb
+                P := Polynomial.X - Polynomial.C fA
+                monic := Polynomial.monic_X_sub_C fA
+                aeval_gen := ?_
+                natDegree_eq := ?_
+                irreducible := ?_ }, rfl⟩
+      · rw [Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C, map_sub, Polynomial.aeval_X,
+          Polynomial.aeval_C]
+        rw [pow_zero, pow_one] at hu
+        exact sub_eq_zero.mpr hu
+      · rw [Polynomial.natDegree_X_sub_C, hdim, pow_zero]
+      · rw [Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C]
+        exact Polynomial.irreducible_of_degree_eq_one (Polynomial.degree_X_sub_C _)
+  set w := d.valuationSubring
+  have hw : w.comap (algebraMap F FD) = OY.1 := d.comap_valuationSubring
+  have hwO : w.comap (algebraMap ℂ_[p] FD) = PadicComplexInt p := by
+    rw [IsScalarTower.algebraMap_eq ℂ_[p] F FD, ← ValuationSubring.comap_comap, hw]
+    exact OY.2
+  let w₀ : OverInt p FD := ⟨w, hwO⟩
+  let _ : Algebra (κ p) (ResidueField w) := Standard.residueAlgebra hwO
+  refine ⟨w₀, hw, ?_⟩
+  -- `F_0 → κ(w)`, compatible with `κ`
+  have := (OAI.NumberTheory.Transcendence.RZ.local_iff (algebraMap F FD) (integralMap hw)
+    (fun _ => rfl)).mpr hw
+  let _ : Algebra F0 (ResidueField w) := (ResidueField.map (integralMap hw)).toAlgebra
+  have halg : ∀ a : OY.1, algebraMap F0 (ResidueField w) (residue OY.1 a) =
+      residue w (integralMap hw a) := fun _ => rfl
+  have : IsScalarTower (κ p) F0 (ResidueField w) := by
+    refine IsScalarTower.of_algebraMap_eq fun x => ?_
+    obtain ⟨a, rfl⟩ := residue_surjective x
+    exact congrArg (residue w) (Subtype.ext (IsScalarTower.algebraMap_apply ℂ_[p] F FD a))
+  have : CharP F0 p := charP_of_injective_algebraMap (algebraMap (κ p) F0).injective p
+  have : ExpChar F0 p := ExpChar.prime Fact.out
+  have : CharP (ResidueField w) p :=
+    charP_of_injective_algebraMap (algebraMap (κ p) (ResidueField w)).injective p
+  have : ExpChar (ResidueField w) p := ExpChar.prime Fact.out
+  -- the residue `ū` of `u`, with `ū^{p^N} = f̄`, generates `κ(w)` over `F_0`
+  have hu_mem : pb.gen ∈ w := by
+    have h := d.ev_mem Polynomial.X
+    rw [d.ev_X, hdpb] at h
+    exact d.mem_valuationSubring.mpr h
+  set ub : ResidueField w := residue w ⟨pb.gen, hu_mem⟩
+  have hub : ub ^ (p ^ N) = algebraMap F0 (ResidueField w) fb := by
+    rw [← map_pow, halg]
+    exact congrArg (residue w) (Subtype.ext (by rw [SubmonoidClass.coe_pow]; exact hu))
+  have hgen : ∀ y : ResidueField w, ∃ q : Polynomial F0, Polynomial.aeval ub q = y := by
+    have key : (residue w).comp d.evV =
+        (Polynomial.aeval ub).toRingHom.comp (Polynomial.mapRingHom (residue OY.1)) := by
+      refine Polynomial.ringHom_ext (fun a => ?_) ?_
+      · simp only [RingHom.comp_apply, Polynomial.coe_mapRingHom, Polynomial.map_C,
+          AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Polynomial.aeval_C]
+        exact congrArg (residue w) (Subtype.ext (d.ev_C a))
+      · simp only [RingHom.comp_apply, Polynomial.coe_mapRingHom, Polynomial.map_X,
+          AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Polynomial.aeval_X]
+        exact congrArg (residue w) (Subtype.ext (d.ev_X.trans (congrArg _ hdpb)))
+    intro y
+    obtain ⟨z, rfl⟩ := residue_surjective y
+    obtain ⟨q, rfl⟩ := d.evV_surjective z
+    exact ⟨q.map (residue OY.1), (congrArg (fun φ => φ q) key).symm⟩
+  have hfrob : ∀ q : Polynomial F0, Polynomial.aeval ub q ^ (p ^ N) = algebraMap F0 (ResidueField w)
+      (Polynomial.aeval fb (q.map (iterateFrobenius F0 p N))) := by
+    have key : (iterateFrobenius (ResidueField w) p N).comp (Polynomial.aeval ub).toRingHom =
+        (algebraMap F0 (ResidueField w)).comp ((Polynomial.aeval fb).toRingHom.comp
+          (Polynomial.mapRingHom (iterateFrobenius F0 p N))) := by
+      refine Polynomial.ringHom_ext (fun c => ?_) ?_
+      · simp [iterateFrobenius_def]
+      · simp [iterateFrobenius_def, hub]
+    intro q
+    exact congrArg (fun φ => φ q) key
+  -- `F_0` is generated by its `p^n`-th powers and `f̄`
+  have hT1 : ∀ x : F0, x ∈ Subring.closure (Set.range (frobenius F0 p) ∪ {fb}) := by
+    set E := (frobenius F0 p).fieldRange
+    have hfin : Module.finrank E F0 = p :=
+      TauCeti.IsFunctionField.finrank_fieldRange_frobenius hF0 p
+    have : FiniteDimensional E F0 :=
+      Module.finite_of_finrank_pos (by rw [hfin]; exact (Fact.out : p.Prime).pos)
+    have hfE : fb ∉ E := by
+      intro h
+      obtain ⟨b, hb⟩ := RingHom.mem_fieldRange.mp h
+      exact hnp b hb
+    have hint : IsIntegral E fb := by
+      refine ⟨Polynomial.X ^ p - Polynomial.C ⟨fb ^ p, RingHom.mem_fieldRange.mpr ⟨fb, rfl⟩⟩,
+        Polynomial.monic_X_pow_sub_C _ (Fact.out : p.Prime).ne_zero, ?_⟩
+      rw [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_C]
+      exact sub_eq_zero.mpr rfl
+    have htop : IntermediateField.adjoin E {fb} = ⊤ := by
+      have hmul := Module.finrank_mul_finrank E (IntermediateField.adjoin E {fb}) F0
+      rw [hfin] at hmul
+      rcases (Nat.dvd_prime (Fact.out : p.Prime)).mp (Dvd.intro _ hmul) with h1 | hp
+      · exact absurd (IntermediateField.adjoin_simple_eq_bot_iff.mp
+          (IntermediateField.finrank_eq_one_iff.mp h1)) fun h => hfE (by
+            obtain ⟨c, hc⟩ := IntermediateField.mem_bot.mp h
+            exact hc ▸ c.2)
+      · refine IntermediateField.eq_of_le_of_finrank_eq le_top ?_
+        rw [hp, IntermediateField.finrank_top', hfin]
+    intro x
+    have hx : x ∈ (IntermediateField.adjoin E {fb}).toSubalgebra := by rw [htop]; trivial
+    rw [IntermediateField.adjoin_toSubalgebra_of_isAlgebraic
+      (fun y hy => (Set.mem_singleton_iff.mp hy ▸ hint).isAlgebraic)] at hx
+    have hx' : x ∈ (Algebra.adjoin E {fb}).toSubring := hx
+    rw [Algebra.adjoin_eq_ring_closure] at hx'
+    have hrange : Set.range (algebraMap E F0) = Set.range (frobenius F0 p) := by
+      ext y
+      constructor
+      · rintro ⟨c, rfl⟩
+        exact RingHom.mem_fieldRange.mp c.2
+      · rintro ⟨b, rfl⟩
+        exact ⟨⟨_, RingHom.mem_fieldRange.mpr ⟨b, rfl⟩⟩, rfl⟩
+    rwa [hrange] at hx'
+  have hTn : ∀ n : ℕ, ∀ x : F0,
+      x ∈ Subring.closure (Set.range (iterateFrobenius F0 p n) ∪ {fb}) := by
+    intro n
+    induction n with
+    | zero =>
+      intro x
+      exact Subring.subset_closure (Or.inl ⟨x, by simp⟩)
+    | succ n ih =>
+      intro x
+      refine (Subring.closure_le.mpr ?_) (ih x)
+      rintro _ (⟨y, rfl⟩ | h)
+      · have hy : iterateFrobenius F0 p n y ∈
+            (Subring.closure (Set.range (frobenius F0 p) ∪ {fb})).map (iterateFrobenius F0 p n) :=
+          ⟨y, hT1 y, rfl⟩
+        rw [RingHom.map_closure] at hy
+        refine (Subring.closure_le.mpr ?_) hy
+        rintro _ ⟨z, (⟨v, rfl⟩ | hz), rfl⟩
+        · refine Subring.subset_closure (Or.inl ⟨v, ?_⟩)
+          rw [iterateFrobenius_def, iterateFrobenius_def, frobenius_def, ← pow_mul, pow_succ']
+        · rw [Set.mem_singleton_iff.mp hz, iterateFrobenius_def]
+          refine pow_mem ?_ _
+          exact Subring.subset_closure (Or.inr rfl)
+      · rw [Set.mem_singleton_iff.mp h]
+        exact Subring.subset_closure (Or.inr rfl)
+  -- the Frobenius twist: `y ↦ y^{p^N}` maps `κ(w)` onto `F_0`
+  have h₁ : ∀ y : ResidueField w, ∃ x : F0, algebraMap F0 (ResidueField w) x = y ^ p ^ N := by
+    intro y
+    obtain ⟨q, rfl⟩ := hgen y
+    exact ⟨_, (hfrob q).symm⟩
+  have h₂ : ∀ x : F0, ∃ y : ResidueField w, y ^ p ^ N = algebraMap F0 (ResidueField w) x := by
+    let T : Subring F0 :=
+      { carrier := {x | ∃ y : ResidueField w, y ^ p ^ N = algebraMap F0 (ResidueField w) x}
+        zero_mem' := ⟨0, by rw [zero_pow (expChar_pow_pos (ResidueField w) p N).ne', map_zero]⟩
+        one_mem' := ⟨1, by simp⟩
+        add_mem' := by
+          rintro a b ⟨y, hy⟩ ⟨z, hz⟩
+          exact ⟨y + z, by rw [add_pow_expChar_pow, hy, hz, map_add]⟩
+        mul_mem' := by
+          rintro a b ⟨y, hy⟩ ⟨z, hz⟩
+          exact ⟨y * z, by rw [mul_pow, hy, hz, map_mul]⟩
+        neg_mem' := by
+          rintro a ⟨y, hy⟩
+          exact ⟨-y, by rw [neg_pow, neg_one_pow_expChar_pow, neg_one_mul, hy, map_neg]⟩ }
+    have hT : Subring.closure (Set.range (iterateFrobenius F0 p N) ∪ {fb}) ≤ T := by
+      rw [Subring.closure_le]
+      rintro _ (⟨c, rfl⟩ | h)
+      · exact ⟨algebraMap F0 _ c, by rw [← map_pow, iterateFrobenius_def]⟩
+      · rw [Set.mem_singleton_iff.mp h]
+        exact ⟨ub, hub⟩
+    exact fun x => hT (hTn N x)
+  -- `κ(w)` is a function field, a Frobenius twist of `F_0`
+  have : Module.Finite F0 (ResidueField w) := by
+    have hint : IsIntegral F0 ub :=
+      ⟨Polynomial.X ^ p ^ N - Polynomial.C fb,
+        Polynomial.monic_X_pow_sub_C _ (expChar_pow_pos F0 p N).ne', by simp [hub]⟩
+    have htop : Algebra.adjoin F0 {ub} = ⊤ := by
+      refine eq_top_iff.mpr fun y _ => ?_
+      obtain ⟨q, rfl⟩ := hgen y
+      exact Polynomial.aeval_mem_adjoin_singleton _ _
+    have hfg := hint.fg_adjoin_singleton
+    rw [htop, Algebra.top_toSubmodule] at hfg
+    exact ⟨hfg⟩
+  have hfun : TauCeti.IsFunctionField (κ p) (ResidueField w) := hF0.finite_extension
+  refine ⟨hfun, Curves.genus_eq_of_isFrobeniusTwist N h₁ h₂, fun h₀ => ?_⟩
+  obtain ⟨e⟩ := Curves.nonempty_pic0_addEquiv_of_isFrobeniusTwist hF0 h₀ N h₁ h₂
+  exact (Standard.tateCongr p e).finrank_eq
 
 /-- **D3.9: the valuations are defined over a finite extension** (requirement (d) of S1 on #870;
 draft §3 l.62–66, "over a finite extension"). This is what lets S1
