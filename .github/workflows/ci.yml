@@ -198,6 +198,29 @@ jobs:
           key: project-${{ github.sha }}
           restore-keys: project-
 
+      # Nine tenths of the compiling for a pull request were for files that only import what it
+      # changes. The merge queue compiles those anyway, and hardly ever finds one that breaks. So
+      # compile and check only what the pull request changes, as long as nothing that main already
+      # has changes (scripts/light-build.py). Otherwise the full build and checks below follow.
+      - name: Is a light build enough?
+        id: plan
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          scripts/main-state.sh /tmp/main
+          python3 scripts/light-build.py plan /tmp/main /tmp/part
+      - name: Light build
+        id: light
+        if: steps.plan.outputs.modules != ''
+        env:
+          LEAN_NUM_THREADS: 2
+          CHECK_MODULES: ${{ steps.plan.outputs.modules }}
+        run: |
+          lake build $CHECK_MODULES
+          scripts/check.sh /tmp/part/tasks.lock
+          python3 scripts/light-build.py verify /tmp/main /tmp/part .lake/check | tee -a "$GITHUB_STEP_SUMMARY"
+
       # An entry of the merge queue contains all entries ahead of it. Before each part of its
       # build it takes over what they have compiled, and after it shares its own modules
       # (scripts/queue-build.sh). Without this, most of the compiling in the queue is repetition.
@@ -236,7 +259,9 @@ jobs:
 
       - name: Build
         id: build
-        if: steps.part1.outputs.done != 'true' && steps.part2.outputs.done != 'true'
+        if: >-
+          steps.part1.outputs.done != 'true' && steps.part2.outputs.done != 'true' &&
+          steps.light.outputs.enough != 'true'
         # Two compilers at a time. The runner has 16 GB of memory, and the compiled files
         # that Lean maps take 19 GB, so more compilers evict each other's pages. Rebuilding
         # 81 modules with 4 and then 2 threads (or 2, then 4) on the same runner took
@@ -262,42 +287,21 @@ jobs:
           compression-level: 0
 
       - name: Fetch the published state of main
-        if: github.ref != 'refs/heads/main'
+        if: github.ref != 'refs/heads/main' && steps.light.outputs.enough != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p /tmp/main
-          published() {
-            gh release download check-main --repo "$GITHUB_REPOSITORY" --pattern "$1" --output - \
-              | tar -xzf - -C /tmp/main
-          }
-          # A pull request was merged with main as it was when this run began. The
-          # newest state may have goals that were added since, which would look
-          # deleted here. The merge queue compares with the newest state.
-          # When several pull requests land together, only the last one's state is
-          # published. For the others, take the newest state before them: goals that
-          # were added in between just look new.
-          state=check.tar.gz
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            base="$(git rev-parse HEAD^1)"
-            gh release view check-main --repo "$GITHUB_REPOSITORY" --json assets \
-              --jq '.assets[].name' > /tmp/states || true
-            c="$base" # Then the commit that main was at before, and so on: always the first parent.
-            for _ in $(seq 30); do
-              if grep -qxF "check-$c.tar.gz" /tmp/states; then state="check-$c.tar.gz"; break; fi
-              c="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$c" --jq '.parents[0].sha')" || break
-            done
-            echo "merged with main at $base, comparing with $state"
-          fi
-          published "$state" || published check.tar.gz || echo "nothing published for main yet"
+        run: scripts/main-state.sh /tmp/main
 
       - name: Checks
+        if: steps.light.outputs.enough != 'true'
         run: scripts/check.sh /tmp/main/tasks.lock
 
       - name: Does this pull request need a review?
         id: classify
         if: github.event_name == 'pull_request'
-        run: python3 scripts/classify-pr.py /tmp/main .lake/check | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          MAIN: ${{ steps.light.outputs.enough == 'true' && '/tmp/part' || '/tmp/main' }}
+        run: python3 scripts/classify-pr.py "$MAIN" .lake/check | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Lake never reads these files again (scripts/shrink-packages.sh).
       - name: Drop Lake's setup files

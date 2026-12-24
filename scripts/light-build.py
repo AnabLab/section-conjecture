@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Can CI compile only the files that a pull request changes?
+
+    scripts/light-build.py plan MAIN_DIR PART_DIR
+    scripts/light-build.py verify MAIN_DIR PART_DIR CHECK_DIR
+
+Most of the compiling for a pull request used to be for files that only import what it changes,
+and the merge queue compiles them again. If no statement or definition of main changes, they
+hardly ever break. So CI compiles the changed files and what they import, and leaves the others
+to the merge queue, which always compiles and checks the whole project before anything lands.
+
+`plan` decides from the changed files. It prints the modules to compile, and writes to PART_DIR
+what CI on main published (MAIN_DIR: decls.lock, tasks.lock, main.sha), restricted to the modules
+that will be loaded, so that scripts/check.sh and scripts/classify-pr.py can compare with it.
+`verify` decides again after the checks (CHECK_DIR is .lake/check): every declaration of main in
+the loaded modules must still be there and say the same, and no new name may exist elsewhere.
+If the answer is no, CI builds everything, as it does in the merge queue. Anything unclear is a no.
+
+Run in a checkout of the pull request's merge commit (HEAD^1 is main). With GITHUB_OUTPUT set,
+`plan` writes modules=..., and `verify` enough=true|false. Both always exit 0.
+"""
+import importlib.util
+import os
+import shutil
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def load(name):
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), os.path.join(HERE, name + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+classify = load("classify-pr")
+
+
+def changed():
+    """[(status, file)] of the pull request."""
+    out = subprocess.run(["git", "diff", "--name-status", "--no-renames", "HEAD^1", "HEAD"],
+                         check=True, capture_output=True, text=True).stdout
+    return [tuple(line.split("\t", 1)) for line in out.splitlines()]
+
+
+def refusal(changes, patterns):
+    """Why these changes need a full build, or None."""
+    for status, f in changes:
+        if status not in ("A", "M"):
+            return f"it deletes {f}"
+        if not (classify.LEAN.fullmatch(f) or classify.NOTES.fullmatch(f)):
+            return f"it changes {f}"
+        if classify.protected(f, patterns):
+            return f"it changes the protected file {f}"
+    if not any(f.endswith(".lean") for _, f in changes):
+        return "it changes no Lean file"
+    return None
+
+
+def closure(graph, modules):
+    """The project's modules that `modules` import, directly or not, and themselves."""
+    seen, todo = set(), list(modules)
+    while todo:
+        m = todo.pop()
+        if m in graph and m not in seen:
+            seen.add(m)
+            todo += graph[m]
+    return seen
+
+
+def restrict(main_dir, part_dir, loaded):
+    """Copy what main published, without the declarations and goals of other modules."""
+    os.makedirs(part_dir, exist_ok=True)
+    shutil.copy(os.path.join(main_dir, "main.sha"), part_dir)
+    names = set()
+    with open(os.path.join(main_dir, "decls.lock")) as f, \
+            open(os.path.join(part_dir, "decls.lock"), "w") as out:
+        for line in f:
+            parts = line.rstrip("\n").split("\t")
+            if parts[0] in loaded:
+                out.write(line)
+                names.add(parts[3])
+    with open(os.path.join(main_dir, "tasks.lock")) as f, \
+            open(os.path.join(part_dir, "tasks.lock"), "w") as out:
+        out.writelines(line for line in f if line.split() and line.split()[0] in names)
+
+
+def objections(why, base, pr, loaded, moved=frozenset()):
+    """Why the light build isn't enough. `why`: what scripts/classify-pr.py found; new open goals are
+    fine, they only need a review. `base`, `pr`: the declarations of main and of the light build."""
+    out = [w for w in why if not w.startswith("adds the open goal")]
+    for name in pr:
+        module = base.get(name, ("",))[0]
+        if module and module not in loaded and module not in moved:
+            out.append(f"declares {name}, which {module} declares too")
+    return out
+
+
+def plan(main_dir, part_dir):
+    changes = changed()
+    why = refusal(changes, classify.owned_patterns(".github/CODEOWNERS"))
+    if why:
+        print(f"A full build, because {why}.")
+        return
+    modules = sorted(classify.module(f) for _, f in changes if f.endswith(".lean"))
+    restrict(main_dir, part_dir, closure(load("extra-cache").project(), modules))
+    print("Compiling only the files that this pull request changes, and what they import:")
+    print("\n".join(f"  {m}" for m in modules))
+    output("modules", " ".join(modules))
+
+
+def verify(main_dir, part_dir, check_dir):
+    modules = [classify.module(f) for _, f in changed() if f.endswith(".lean")]
+    loaded = closure(load("extra-cache").project(), modules)
+    why, moved = classify.compare(part_dir, check_dir)
+    why = objections(why, classify.read_decls(os.path.join(main_dir, "decls.lock")),
+                     classify.read_decls(os.path.join(check_dir, "decls.lock")), loaded,
+                     {classify.module(f) for f in moved if f.endswith(".lean")})
+    if why:
+        print("Now a full build, because this pull request")
+        print("\n".join(f"  - {w}" for w in why[:20]))
+    else:
+        print("No statement or definition of main changed. The merge queue compiles the other files.")
+    output("enough", "false" if why else "true")
+
+
+def output(name, value):
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+            f.write(f"{name}={value}\n")
+
+
+if __name__ == "__main__":
+    try:
+        {"plan": plan, "verify": verify}[sys.argv[1]](*sys.argv[2:])
+    except (OSError, IndexError, subprocess.CalledProcessError) as e:
+        print(f"A full build, because something went wrong here: {e}")

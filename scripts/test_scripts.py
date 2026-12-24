@@ -24,6 +24,7 @@ claim, classify, compare, contributors, enqueue, extra, project_cache, queue_cac
     load, ["claim", "classify-pr", "compare-tasks", "contributors", "enqueue", "extra-cache",
            "project-cache", "queue-cache", "release-stale-claims", "sync-issues", "tasks", "work-items"])
 gate = enqueue.gate
+light = load("light-build")
 
 
 class FakeIssues:
@@ -283,6 +284,54 @@ class Classify(unittest.TestCase):
         moved = {**self.base, "u": ("SectionConjecture.B", "theorem", "new", None),
                  "v": ("SectionConjecture.B", "definition", "8", None)}
         self.assertEqual(self.why([self.A], moved, moved=[self.B]), [])
+
+
+class LightBuild(unittest.TestCase):
+    A = ("M", "SectionConjecture/A.lean")
+
+    def test_refusal(self):
+        owned = ["/SectionConjecture/Inputs/", "/SectionConjecture/Statement.lean"]
+        for changes in ([self.A], [self.A, ("A", "SectionConjecture/X/New.lean"), ("M", "blueprint/x.md")]):
+            self.assertIsNone(light.refusal(changes, owned), changes)
+        for change in (("D", "SectionConjecture/B.lean"), ("M", "SectionConjecture.lean"), ("M", "lakefile.lean"),
+                       ("M", "scripts/check.sh"), ("A", "SectionConjecture/Inputs/X.lean"),
+                       ("M", "SectionConjecture/Statement.lean"), ("A", "SectionConjecture/a b.lean"),
+                       ("T", "SectionConjecture/C.lean")):
+            self.assertIsNotNone(light.refusal([self.A, change], owned), change)
+        self.assertIsNotNone(light.refusal([("M", "blueprint/x.md")], owned))
+        self.assertIsNotNone(light.refusal([], owned))
+
+    def test_closure(self):
+        graph = {"S.A": ["S.B", "Mathlib.X"], "S.B": ["S.C"], "S.C": [], "S.D": ["S.A"]}
+        self.assertEqual(light.closure(graph, ["S.A"]), {"S.A", "S.B", "S.C"})
+
+    def test_restrict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            main, part = os.path.join(tmp, "main"), os.path.join(tmp, "part")
+            os.mkdir(main)
+            files = {"main.sha": "x\n", "decls.lock": "S.A\ttheorem\t1\ta\t2:1\nS.D\ttheorem\t2\td\t2:2\n",
+                     "tasks.lock": "a 1 theorem 1 2:1\nd 2 theorem 2 2:2\n"}
+            for name, text in files.items():
+                with open(os.path.join(main, name), "w") as f:
+                    f.write(text)
+            light.restrict(main, part, {"S.A"})
+            for name, text in files.items():
+                with open(os.path.join(part, name)) as f:
+                    self.assertEqual(f.read(), text if name == "main.sha" else text.splitlines(True)[0])
+
+    def test_objections(self):
+        base = {"a": ("S.A", "theorem", "1", None), "d": ("S.D", "theorem", "2", None)}
+        pr = {"a": ("S.A", "theorem", "1", None), "new": ("S.A", "theorem", "3", None)}
+
+        def ask(why, pr, **moved):
+            return light.objections(why, base, pr, {"S.A"}, **moved)
+        self.assertEqual(ask([], pr), [])
+        self.assertEqual(ask(["adds the open goal new"], pr), [])
+        self.assertTrue(ask(["changes theorem a"], pr))
+        self.assertTrue(ask(["could not compare with main (x)"], pr))
+        clash = {**pr, "d": ("S.A", "theorem", "9", None)}  # S.D has it too: both can't be imported
+        self.assertTrue(ask([], clash))
+        self.assertEqual(ask([], clash, moved={"S.D"}), [])  # main may have moved it here
 
 
 class Gate(unittest.TestCase):
