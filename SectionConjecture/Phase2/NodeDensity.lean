@@ -1,6 +1,7 @@
 import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.Topology.Algebra.Ring.Basic
 import SectionConjecture.Phase2.CollarTransfer
+import SectionConjecture.Foundations.RankOneValuation
 
 /-!
 # Approximation of analytic collar roots
@@ -103,50 +104,6 @@ theorem valuation_le_pow_of_norm_le_pow {R A M Γ₀ : Type*} [CommRing R] [Semi
         rw [← map_mul v, ← map_mul j, Units.mul_inv_cancel_left]
       _ ≤ v (j (c : R)) * v (j (c : R)) ^ n := mul_le_mul' le_rfl (ih _ hx')
       _ = v (j (c : R)) ^ (n + 1) := (pow_succ' _ _).symm
-
-/-- In a rank-one valuation ring, an element with bounded powers is integral. -/
-theorem mem_of_forall_mul_pow_mem {M : Type*} [Field M] {V : ValuationSubring M}
-    (hV : IsCoatom V) {c x : M} (hc : c ≠ 0) (h : ∀ n : ℕ, c * x ^ (n + 1) ∈ V) : x ∈ V := by
-  by_contra hx
-  have hx0 : x ≠ 0 := by
-    rintro rfl
-    exact hx V.zero_mem
-  obtain ⟨u, huV, hux⟩ : ∃ u ∈ V, u * x = 1 :=
-    ⟨x⁻¹, (V.mem_or_inv_mem x).resolve_left hx, inv_mul_cancel₀ hx0⟩
-  obtain ⟨d, hdc⟩ : ∃ d, d * c = 1 := ⟨c⁻¹, inv_mul_cancel₀ hc⟩
-  let S : Subring M :=
-    { carrier := {y | ∃ n : ℕ, u ^ n * y ∈ V}
-      zero_mem' := ⟨0, by rw [mul_zero]; exact V.zero_mem⟩
-      one_mem' := ⟨0, by rw [pow_zero, one_mul]; exact V.one_mem⟩
-      add_mem' := by
-        rintro y z ⟨n, hn⟩ ⟨l, hl⟩
-        refine ⟨n + l, ?_⟩
-        rw [show u ^ (n + l) * (y + z) = u ^ l * (u ^ n * y) + u ^ n * (u ^ l * z) by ring]
-        exact add_mem (mul_mem (pow_mem huV l) hn) (mul_mem (pow_mem huV n) hl)
-      mul_mem' := by
-        rintro y z ⟨n, hn⟩ ⟨l, hl⟩
-        refine ⟨n + l, ?_⟩
-        rw [show u ^ (n + l) * (y * z) = (u ^ n * y) * (u ^ l * z) by ring]
-        exact mul_mem hn hl
-      neg_mem' := by
-        rintro y ⟨n, hn⟩
-        refine ⟨n, ?_⟩
-        rw [mul_neg]
-        exact neg_mem hn }
-  have hVS : V.toSubring ≤ S := fun y hy ↦ ⟨0, by rw [pow_zero, one_mul]; exact hy⟩
-  have hle : V ≤ V.ofLE S hVS := hVS
-  have hxS : x ∈ V.ofLE S hVS :=
-    show ∃ n : ℕ, u ^ n * x ∈ V from ⟨1, by rw [pow_one, hux]; exact V.one_mem⟩
-  have hlt : V < V.ofLE S hVS := lt_of_le_of_ne hle fun he ↦ hx (by rw [he]; exact hxS)
-  have hdS : d ∈ V.ofLE S hVS := by
-    rw [hV.2 _ hlt]
-    trivial
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, u ^ n * d ∈ V := hdS
-  have hxn : x = u ^ n * d * (c * x ^ (n + 1)) := by
-    calc
-      x = (u * x) ^ n * (d * c) * x := by rw [hux, hdc]; simp
-      _ = u ^ n * d * (c * x ^ (n + 1)) := by ring
-  exact hx (by rw [hxn]; exact mul_mem hn (h n))
 
 /-- At a rank-one valuation, any bound on the norm unit ball improves to integrality. -/
 theorem mem_of_norm_le_one {R A M : Type*} [CommRing R] [SeminormedCommRing A] [Field M]
