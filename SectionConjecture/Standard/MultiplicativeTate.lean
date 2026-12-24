@@ -1,5 +1,6 @@
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
 import SectionConjecture.Standard.ConnectedEtale
+import SectionConjecture.Standard.ConnectedInertia
 import SectionConjecture.Standard.TatePolarization
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import OAI.NumberTheory.ShaAV.Pow.Points
@@ -525,7 +526,25 @@ or Tate's theorem. -/
 theorem finrank_multTate_le_pRank (A : SAV.AbVar k) {O : ValuationSubring k}
     (𝒜 : A.GoodModel O) (hO : (PadicComplexInt p).comap (algebraMap k ℂ_[p]) = O) :
     Module.finrank ℤ_[p] (multTate A (PadicComplexInt p) p) ≤ 𝒜.pRank p := by
-  sorry
+  let : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨e, he, hnd⟩ := hasTateForm_padicComplex A p
+  obtain ⟨r, hr⟩ := AV.tate_card A ℂ_[p] p
+  have := TateModule.finite_of_natCard hr
+  refine (Submodule.finrank_mono fun y hy ↦ ?_).trans
+    (finrank_orthogonal_connectedTate_le_pRank 𝒜 hO p e hnd)
+  refine LinearMap.BilinForm.mem_orthogonal_iff.mpr fun x hx ↦
+    eq_zero_of_mem_connectedTate_of_inertia p A 𝒜 hO (e.flip y) (fun τ hτ x _ ↦ ?_) hx
+  set σ : ℂ_[p] ≃ₐ[k] ℂ_[p] := τ.1
+  have hσ : σ ∈ geomInertia k (PadicComplexInt p) :=
+    Subgroup.subset_normalClosure ⟨τ, hτ, rfl⟩
+  have hy' := (mem_multTate.mp hy) σ⁻¹ (inv_mem hσ)
+  have h := he σ x (TateModule.mapLinearMap (A.map (σ⁻¹ : ℂ_[p] ≃ₐ[k] ℂ_[p]).toAlgHom) y)
+  rw [tateAct_inv] at h
+  change e _ y = e x y
+  have hc : cyclotomicCharacter ℂ_[p] p σ.toRingEquiv * cycloChar k ℂ_[p] p σ⁻¹ = 1 := by
+    change cycloChar k ℂ_[p] p σ * cycloChar k ℂ_[p] p σ⁻¹ = 1
+    rw [← map_mul, mul_inv_cancel, map_one]
+  rw [h, hy', map_smul, smul_eq_mul, ← mul_assoc, ← Units.val_mul, hc, Units.val_one, one_mul]
 
 variable {k} in
 /-- **Standard result.** `rank T_mult = f` for an abelian variety `A` over `k/ℚ_p` finite with

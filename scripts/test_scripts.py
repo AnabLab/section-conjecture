@@ -4,6 +4,7 @@ import datetime as dt
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -19,9 +20,9 @@ def load(name):
     return m
 
 
-claim, classify, compare, contributors, enqueue, extra, project_cache, stale, sync, tasks, work = map(
+claim, classify, compare, contributors, enqueue, extra, project_cache, queue_cache, stale, sync, tasks, work = map(
     load, ["claim", "classify-pr", "compare-tasks", "contributors", "enqueue", "extra-cache",
-           "project-cache", "release-stale-claims", "sync-issues", "tasks", "work-items"])
+           "project-cache", "queue-cache", "release-stale-claims", "sync-issues", "tasks", "work-items"])
 gate = enqueue.gate
 
 
@@ -297,13 +298,16 @@ class Gate(unittest.TestCase):
                     "files": [{"filename": f} for f in self.files]}[part]
 
         def gh(*a, check=True):
+            if "/compare/" in a[-1]:
+                return None
             if "check-runs" in a[1]:
                 return json.dumps({"check_runs": self.runs})
             return json.dumps({"number": 1, "head": {"sha": self.HEAD}, "user": {"login": self.author},
                                "html_url": "u", "state": "open"})
         for p in (mock.patch.object(gate, "lines", lines), mock.patch.object(gate, "gh", gh),
                   mock.patch.object(gate, "trusted", lambda l: l in ("ann", "bob", "own")),
-                  mock.patch.object(gate, "code_owners", lambda: [("/scripts/", {"own"})])):
+                  mock.patch.object(gate, "code_owners", lambda: [("/scripts/", {"own"})]),
+                  mock.patch.dict(gate._change, clear=True)):
             p.start()
             self.addCleanup(p.stop)
 
@@ -330,6 +334,46 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.state(), "success")
         self.verdict("bob", "request_changes", "3")
         self.assertEqual(self.state(), "failure")
+
+    def test_change(self):
+        def diff(at, before, text, after=" theorem b", index="1..2"):
+            return "\n".join([
+                "diff --git a/A.lean b/A.lean", f"index {index}", "--- a/A.lean", "+++ b/A.lean",
+                f"@@ -{at},3 +{at},4 @@{before}", before, "+import New", " ", " /-! doc -/",
+                f"@@ -9{at},2 +9{at},3 @@ theorem a", " theorem a", f"+{text}", after])
+        old = gate.change(diff(1, " import A", "  simp"))
+        # A merge of main moves lines and adds other imports.
+        self.assertEqual(old, gate.change(diff(2, " import B", "  simp", index="3..4")))
+        # The change itself, its surroundings and its imports count.
+        self.assertNotEqual(old, gate.change(diff(1, " import A", "  sorry")))
+        self.assertNotEqual(old, gate.change(diff(1, " import A", "  simp", " theorem c")))
+        self.assertNotEqual(old, gate.change(diff(1, " import A", "  simp").replace("import New", "import X")))
+        self.assertNotEqual(old, gate.change(diff(1, " import A", "  simp").replace("A.lean", "B.lean")))
+
+    def test_verdict_survives_merge_of_main(self):
+        self.files = ["SectionConjecture/A.lean"]
+        same, other = "b" * 40, "c" * 40
+        changes = {self.HEAD: ["+x"], same: ["+x"], other: ["+y"]}
+        with mock.patch.object(gate, "change_at", changes.get):
+            self.verdict("bob", "approve", head=other)
+            self.verdict("bob", "approve", head="d" * 40)  # GitHub doesn't know it
+            self.assertEqual(self.state(), "pending")
+            self.verdict("bob", "approve", "2", head=same)
+            self.assertEqual(self.state(), "success")
+            self.verdict("own", "request_changes", "3", head=other)  # the approval is out of date
+            self.assertEqual(self.state(), "pending")
+            self.verdict("bob", "approve", "4")
+            self.assertEqual(self.state(), "success")
+            self.comments.clear()
+            self.verdict("bob", "request_changes", head=same)  # it still stands
+            self.assertEqual(self.state(), "failure")
+
+    def test_code_owner_approves_the_head(self):
+        self.files, same = ["scripts/check.sh"], "b" * 40
+        self.reviews.append({"state": "APPROVED", "commit_id": same, "user": {"login": "own"},
+                             "submitted_at": "1", "html_url": "v"})
+        with mock.patch.object(gate, "change_at", lambda commit: ["+x"]):
+            self.assertEqual(self.state(), "pending")
 
     def test_proof_only(self):
         self.files = ["SectionConjecture/A.lean", "SectionConjecture.lean", "blueprint/a.md"]
@@ -567,6 +611,32 @@ class Enqueue(unittest.TestCase):
                 replay.git("update-ref", "refs/heads/main", replay.main)  # 1 and 2 are merged
                 self.assertEqual([replay.landed(n) for n in (1, 2, 3)], [True, True, False])
 
+    def test_stack(self):
+        """After #1, #2 changes the same line again. That conflicts only if #1 was squashed."""
+        def git(*args):
+            subprocess.run(["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True)
+
+        def commit(number, start, text):
+            git("checkout", "-q", "--detach", start)
+            with open(os.path.join(repo, "a"), "w") as f:
+                f.write(text)
+            git("add", "a")
+            git("commit", "-q", "-m", "x")
+            git("update-ref", f"refs/pull/{number}/head", "HEAD")
+        with tempfile.TemporaryDirectory() as repo:
+            git("init", "-q", "-b", "main")
+            git("commit", "-q", "--allow-empty", "-m", "start")
+            commit(1, "main", "one\n")
+            commit(2, "refs/pull/1/head", "two\n")
+            real = subprocess.run
+
+            def local(args, **kw):
+                return real([repo if str(a).startswith("https://") else a for a in args], **kw)
+            for squash in (True, False):
+                with tempfile.TemporaryDirectory() as scratch, mock.patch.object(enqueue.subprocess, "run", local):
+                    replay = enqueue.Replay(scratch, [1, 2], squash)
+                    self.assertEqual([replay.add(1), replay.add(2)], [True, not squash])
+
 
 class ExtraCache(unittest.TestCase):
     def test_imports(self):
@@ -658,6 +728,82 @@ class ProjectCache(unittest.TestCase):
                 self.assertFalse(project_cache.present("c", set()))
                 self.assertFalse(project_cache.present("d", {"P.B"}))
             self.assertEqual(sorted(os.listdir(os.path.join(tmp, ".lake"))), ["build", "stamp"])
+
+
+class QueueCache(unittest.TestCase):
+    IMPORTS = {"P.A": ["Mathlib"], "P.B": ["P.A"], "P.C": ["P.B"], "P.D": ["Mathlib"]}
+
+    def test_hashes(self):
+        old = queue_cache.hashes(self.IMPORTS, {"P.A": "a", "P.B": "b", "P.C": "c", "P.D": "d"}.get)
+        new = queue_cache.hashes(self.IMPORTS, {"P.A": "a", "P.B": "x", "P.C": "c", "P.D": "d"}.get)
+        self.assertEqual({m for m in old if old[m] != new[m]}, {"P.B", "P.C"})
+        salted = queue_cache.hashes(self.IMPORTS, {"P.A": "a", "P.B": "b", "P.C": "c", "P.D": "d"}.get, "other pins")
+        self.assertFalse(set(old.values()) & set(salted.values()))
+
+    def test_candidates(self):
+        def a(name, run, time, expired=False):
+            return {"name": name, "workflow_run": {"id": run}, "created_at": time, "expired": expired}
+        found = queue_cache.candidates(
+            [a("queue-modules-1", 1, "10:00"), a("queue-modules-1b", 1, "10:05"), a("queue-modules-2", 2, "10:03"),
+             a("queue-modules-3", 3, "10:09"), a("check", 2, "10:10"), a("queue-modules-4", 4, "10:11"),
+             a("queue-modules-5", 5, "10:12", True), {**a("queue-modules-6", 6, "10:13"), "workflow_run": None}],
+            {1, 2, 4, 5, 6}, "queue-modules-", 4)  # 3 isn't a run of the merge queue, and 4 is this run
+        self.assertEqual([x["name"] for x in found], ["queue-modules-1b", "queue-modules-2"])
+
+    def test_two_runs(self):
+        """A run takes from another what it needs, and no more."""
+        with tempfile.TemporaryDirectory() as tmp:
+            def compiled(build, module, text, time):
+                for n in ("lib/lean/%s.olean", "lib/lean/%s.trace", "lib/lean/%s.setup.json", "ir/%s.c"):
+                    path = os.path.join(build, n % module.replace(".", "/"))
+                    os.makedirs(os.path.dirname(path), exist_ok=True)
+                    with open(path, "w") as f:
+                        f.write(text)
+                    os.utime(path, (time, time))
+
+            def run(number, build, want):
+                return (mock.patch.object(queue_cache, "RUN", number), mock.patch.object(queue_cache, "BUILD", build),
+                        mock.patch.object(queue_cache.project_cache, "BUILD", build),
+                        mock.patch.object(queue_cache, "wanted", lambda: want))
+            main = {"P.A": "a", "P.B": "b", "P.C": "c", "P.D": "d"}
+            first, second = os.path.join(tmp, "1", "build"), os.path.join(tmp, "2", "build")
+            for build in (first, second):
+                for m in main:
+                    compiled(build, m, "main", 1)
+                with open(os.path.join(build, "modules.json"), "w") as f:
+                    json.dump({"run": 0, "have": main, "new": {}, "traces": {}}, f)
+            # The first run changes B and C, and has compiled only B so far.
+            want = {**main, "P.B": "b2", "P.C": "c2"}
+            for p in run(1, first, want):
+                p.start()
+            queue_cache.save(queue_cache.load(want))
+            compiled(first, "P.B", "first", 2)
+            queue_cache.put(os.path.join(tmp, "out"))
+            mock.patch.stopall()
+            with open(os.path.join(tmp, "out", "modules.json")) as f:
+                self.assertEqual(json.load(f), {"P.B": "b2"})
+            shutil.make_archive(os.path.join(tmp, "a"), "zip", os.path.join(tmp, "out"))
+            # The second run contains the first one and changes D.
+            want = {**want, "P.D": "d2"}
+            for p in run(2, second, want):
+                p.start()
+            state = queue_cache.load(want)
+            with open(os.path.join(tmp, "a.zip"), "rb") as f:
+                zipped = f.read()
+            real = subprocess.run
+            with mock.patch.object(queue_cache.subprocess, "run", side_effect=lambda c, **k: (
+                    k["stdout"].write(zipped) if c[0] == "gh" else real(c, **k))):
+                self.assertEqual(queue_cache.take({"id": 7}, want, state), {"P.B"})
+            mock.patch.stopall()
+            self.assertEqual(state["have"], {**main, "P.B": "b2"})
+            self.assertEqual(state["new"], {"P.B": "b2"})
+
+            def read(m, n="lib/lean/%s.olean"):
+                with open(os.path.join(second, n % m.replace(".", "/"))) as f:
+                    return f.read()
+            self.assertEqual([read(m) for m in main], ["main", "first", "main", "main"])
+            self.assertEqual(read("P.B", "ir/%s.c"), "first")
+            self.assertEqual(read("P.B", "lib/lean/%s.setup.json"), "main")  # not shared
 
 
 class Contributors(unittest.TestCase):

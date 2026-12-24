@@ -1,5 +1,8 @@
+import SectionConjecture.PartI.LargeDifferent
+import SectionConjecture.PartI.TraceDescent
 import SectionConjecture.PartI.SplitLocalStatements
 import SectionConjecture.PartI.BoundedDifferent
+import SectionConjecture.PartI.LiftsTorsor
 import SectionConjecture.Foundations.JacobianPushforward
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.Foundations.AbVarProduct
@@ -7,6 +10,7 @@ import SectionConjecture.PartI.AffineOrbitsPadic
 import SectionConjecture.Standard.ConnectedEtale
 import SectionConjecture.PartI.MetroRed
 import SectionConjecture.PartI.SplitNear
+import SectionConjecture.PartI.SplitNormFrobenius
 
 /-!
 # The lemmas of §4 for Theorem 4.3 (#717)
@@ -121,11 +125,11 @@ variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [CharZero k] [Algebra ℚ
   [FiniteDimensional ℚ_[p] k] [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
 
 /-- **Uniform trace for a fixed list of factors** (draft §4, `splitlocal.tex` l.179–203,
-`eq:splittrace`). The finite list gives one Frobenius bound `D₀` by §2, `intnorms.tex`
-l.113–126. For every model in the statement, transfer it through the factorization to
-`D = max 2 (D₀ * (a + 1))`. The uniform form of Lemma 2.2 then applies with the same
-extension and exponent, regardless of the number of factors. This step needs further
-decomposition. -/
+`eq:splittrace`). By `exists_frobeniusBound_of_no_geometric_p_torsion` (§2, `intnorms.tex`
+l.113–126), the finite list admits a common Frobenius bound `D₀ ≥ 2`. The factorization
+transfers it to `D = D₀ * (a + 1)` for every model, regardless of the number of factors.
+For fixed `E` and `D`, `PartI.uniform_trace_of_good_reduction` descends the estimate of
+`PartI.uniform_good_trace` to `k` with one constant for all these models. -/
 theorem exists_trace_of_special_factors (hp : p ≠ 2) (E : IntermediateField k ℂ_[p])
     [FiniteDimensional k E] (a : ℕ) {t : ℕ}
     (Y : Fin t → SAV.AbVar (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E))))
@@ -137,7 +141,20 @@ theorem exists_trace_of_special_factors (hp : p ≠ 2) (E : IntermediateField k 
         D * (m + C) ≤ different p k K' → ∀ P : B.Point K',
           ∃ Q : B.Point k, ∃ j : ℕ, 0 < j ∧
             j • (pointTrace p B K' P - B.map (Algebra.ofId k ℂ_[p]) (p ^ m • Q)) = 0 := by
-  sorry
+  have := PartI.charP_geometric_intSubring p E
+  obtain ⟨D₀, hD₀, hY'⟩ := exists_common_frobeniusBound p Y hY
+  let D := D₀ * (a + 1)
+  have hD : 2 ≤ D := hD₀.trans (Nat.le_mul_of_pos_right D₀ (Nat.succ_pos a))
+  obtain ⟨C, hC⟩ := PartI.uniform_trace_of_good_reduction p hp hD E
+  refine ⟨D, hD, C, fun B 𝒜 hfac ↦ ?_⟩
+  obtain ⟨r, l, hfac⟩ := hfac
+  have hf : 𝒜.FrobeniusBound p D := by
+    refine SAV.AbVar.GoodModel.frobeniusBound_of_factorization (D₀ := D₀) (by omega) a
+      (fun i ↦ Y (l i)) (fun i ↦ hY' (l i)) ?_
+    intro R _ _ f
+    obtain ⟨u, v, hcomp, hker⟩ := hfac R f
+    exact ⟨u, v, hcomp, fun x hx i ↦ hker (iterateFrobenius R p D) x hx i⟩
+  exact hC B 𝒜 hf
 
 variable {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
 
@@ -180,9 +197,12 @@ theorem lifts_torsor (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ
         tate 𝒥 ℂ_[p] p ⧸
           (connected 𝒥 z 𝒢 (comap_padicComplexInt p) p ⊔ ((p : ℤ_[p]) ^ (n - b)) • ⊤),
       ∃ a, ∀ Q₁ Q₂, Q₂.1 = SAV.specMap (σ : ℂ_[p] →ₐ[k] ℂ_[p]) ≫ Q₁.1 → ∀ x,
-        e Q₁ = Submodule.Quotient.mk x → e Q₂ = Submodule.Quotient.mk (galoisTate 𝒥 p σ x) + a := by
-  sorry
+        e Q₁ = Submodule.Quotient.mk x → e Q₂ = Submodule.Quotient.mk (galoisTate 𝒥 p σ x) + a :=
+  exists_lifts_equiv hbn qZ (rho hbn qZ) (π_rho hbn qZ)
+    (fun σ' _ ht ↦ galoisTate_mem_connected_padic p 𝒢 σ' ht) q σ hσ
 
+-- The statement keeps the section's `[CharZero k]`, although the proof does not use it.
+set_option linter.unusedSectionVars false in
 /-- **A Frobenius element whose action on `U` is `1 + p E` with `det E ≠ 0`** (`lem:splitcount`,
 draft §4 l.294–300: "Use a further fixed power so that the linear part `D` is `1` modulo `p`
 (...). The map `D − 1` has nonzero determinant since the residual abelian variety has only
@@ -205,7 +225,9 @@ theorem exists_frobenius_one_add_mul (𝒢 : GoodModels 𝒥 z (placeSubring p (
         LinearMap.ker φ = connected 𝒥 z 𝒢 (comap_padicComplexInt p) p →
         ∃ E : Matrix (Fin (𝒢.jac.pRank p)) (Fin (𝒢.jac.pRank p)) ℤ_[p], E.det ≠ 0 ∧
           ∀ t, φ (galoisTate 𝒥 p σ t) = φ t + (p : ℤ_[p]) • E.mulVec (φ t) := by
-  sorry
+  obtain ⟨σ, hσK, hσO, h1, h2⟩ := exists_galoisTate_sub_mem p 𝒥 z 𝒢 K₀ hK₀
+  exact ⟨σ, hσK, hσO, fun φ hφs hφk => exists_one_add_smul_matrix _ (galoisTate 𝒥 p σ)
+    (fun _ ht => 𝒢.jac.map_mem_connectedTate _ p σ hσO ht) h1 h2 φ hφs hφk⟩
 
 omit [CharZero k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
   [IsScalarTower ℚ_[p] k ℂ_[p]] in

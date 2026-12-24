@@ -1,4 +1,5 @@
 import SectionConjecture.Curves.LineInertia
+import SectionConjecture.Standard.PuncturedLineBaseChange
 
 /-!
 # Geometric monodromy of finite covers of the punctured projective line
@@ -125,7 +126,30 @@ theorem exists_complex_model_punctured_line (k T M : Type) [Field k] [Field T] [
       IsGalois (RatFunc ℂ) E' ∧
       inertiaSetOverPlaces (AlgebraicClosure (RatFunc ℂ)) S'ᶜ ⊆ E'.fixingSubgroup ∧
       Nonempty (Gal(E' / RatFunc ℂ) ≃* Gal(E / T)) := by
-  sorry
+  classical
+  obtain ⟨e⟩ := hT
+  let z : Place k T → T := fun P ↦ P.exists_ord_one.choose
+  let C : Set k := ⋃ P ∈ S, ((e (z P)).num.coeffs ∪ (e (z P)).denom.coeffs : Set k)
+  have hC : C.Finite :=
+    hS.biUnion fun P _ ↦ (Finset.finite_toSet _).union (Finset.finite_toSet _)
+  obtain ⟨k₀, hk₀, hk₀c, hCk₀⟩ := exists_countable_isAlgClosed_subfield C hC
+  have : CharZero k₀ := (algebraMap k₀ k).charZero
+  have hSdef (P : Place k T) (hP : P ∈ S) :
+      ∃ z₀ : RatFunc k₀, P.ord (e.symm (ratFuncMap k₀.subtype z₀)) = 1 := by
+    have hmem (c : k) (hc : c ∈ ((e (z P)).num.coeffs ∪ (e (z P)).denom.coeffs : Set k)) :
+        c ∈ Set.range k₀.subtype :=
+      ⟨⟨c, hCk₀ (Set.mem_biUnion hP hc)⟩, rfl⟩
+    obtain ⟨g₀, hg₀⟩ := exists_ratFuncMap_eq k₀.subtype (e (z P))
+      (fun c hc ↦ hmem c (Set.mem_union_left _ (Finset.mem_coe.mpr hc)))
+      (fun c hc ↦ hmem c (Set.mem_union_right _ (Finset.mem_coe.mpr hc)))
+    exact ⟨g₀, by rw [hg₀, AlgEquiv.symm_apply_apply]; exact P.exists_ord_one.choose_spec⟩
+  obtain ⟨S₀, E₀, hS₀, hcard₀, hfin₀, hgal₀, hE₀, ⟨i₀⟩⟩ :=
+    exists_descent_ratFunc k₀ k T M k₀.subtype e S hS hSdef E hE
+  obtain ⟨j⟩ := nonempty_ringHom_complex_of_countable k₀
+  obtain ⟨S', E', hS', hcard', hfin, hgal, hE', ⟨i₁⟩⟩ :=
+    exists_baseChange_ratFunc k₀ ℂ (RatFunc ℂ) (AlgebraicClosure (RatFunc ℂ)) j AlgEquiv.refl
+      S₀ hS₀ E₀ hE₀
+  exact ⟨S', E', hS', hcard'.trans hcard₀, hfin, hgal, hE', ⟨i₁.trans i₀⟩⟩
 
 /-- **Standard result.** Over an algebraically closed field `k` of characteristic zero, the
 Galois group of a finite Galois extension of `k(t)` unramified outside a finite set `S` of

@@ -5,6 +5,7 @@ import SectionConjecture.PartI.MetroLevels
 import SectionConjecture.PartI.ArtinSchreierExtensions
 import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 import Mathlib.RingTheory.PowerSeries.Basic
+import SectionConjecture.PartI.DiskValuation
 
 /-!
 # Residue disks, their Gauss points and the Artin–Schreier valuations (§3, D3.5 and D3.7)
@@ -21,7 +22,7 @@ fibre is recorded by:
 * the expansion `R → 𝒪_{ℂ_p}[[T]]`, `t ↦ T`, injective, compatible with the Gauss norm of `O_Y`:
   `g ∈ 𝔪_Y` exactly when all coefficients of its expansion lie in `𝔪_{ℂ_p}`.
 
-**D3.5** (`ResidueDisk.exists_gaussPoint`, goal). For `c ∈ 𝔪_{ℂ_p}` and `0 < |ρ| < 1`, the
+**D3.5** (`ResidueDisk.exists_gaussPoint`, proved). For `c ∈ 𝔪_{ℂ_p}` and `0 < |ρ| < 1`, the
 closed disk `|t − c| ≤ |ρ|` in `]x[` has a Gauss point. This is a valuation subring `V` of `F`
 over `𝒪_{ℂ_p}` containing `R`, in which `s = (t − c)/ρ` has transcendental residue `s̄`, and
 `κ(V) = κ(s̄)`. On `R` it is the Gauss norm at radius `|ρ|` of the expansion recentred at `c`
@@ -35,6 +36,11 @@ the same disk in `]x'[` also contains `R`. With it, `V` is unique: since `s̄` i
 `V` is the Gauss norm in `s` on `ℂ_p[s]`, so `|g|_V = lim_M |Σ_{m<M} g_m (c + ρS)^m|_{Gauss}` on
 `R`, which determines `V` on `F = Frac R`. The approximation property is also what the computations
 of D3.7 use.
+
+The proof of D3.5 (`ResidueDisk.gaussPoint`) takes, on `R`, the disk valuation of
+`DiskValuation.lean`: the limit of the Gauss norms of `Σ_{m<M} g_m (c + ρS)^m`. It is
+multiplicative with trivial support (`DiskValuation.diskValuation`), so it extends to
+`F = Frac R`. Its valuation subring is `V`.
 
 **D3.7** (`ResidueDisk.exists_artinSchreier`, proved from the goals below). Let `a ∈ R` be a unit on
 the disk whose expansion `Σ a_m T^m` has `a_1, …, a_{b−1} ∈ 𝔪_{ℂ_p}` and `a_b` a unit, with
@@ -73,7 +79,8 @@ points are disjoint.
 
 noncomputable section
 
-open IsLocalRing
+open IsLocalRing Filter Topology
+open scoped NNReal
 
 namespace SectionConjecture
 
@@ -329,7 +336,8 @@ theorem adjoin_eq_top_of_topLevel {V : OverInt p F} {s : F} (hs : s ∈ V.1)
         (algebraMap (κ p) (ResidueField V.1)).comp (residue (PadicComplexInt p)) := by
       ext a
       exact (ResidueField.map_residue _ a).symm
-    rw [hQV, Polynomial.map_sub, map_map, hres, ← map_map, hQe, map_C, hgP, hR]
+    rw [hQV, Polynomial.map_sub, Polynomial.map_map, hres, ← Polynomial.map_map, hQe, map_C, hgP,
+      hR]
     simp only [Polynomial.map_mul, map_C, Polynomial.map_pow, Polynomial.map_sub, map_X]
   have hmon : (X ^ p - X : (ResidueField V.1)[X]).Monic :=
     monic_X_pow_sub (by rw [degree_X]; exact_mod_cast hp.one_lt)
@@ -444,9 +452,479 @@ private lemma adjoin_div_algebraMap {FD : Type} [Field FD] [Algebra F FD] [Algeb
         (algebraMap ℂ_[p] F c))
     rwa [← hc', div_mul_cancel₀ _ hc0] at h
 
+private lemma exists_integral_scale (L : Polynomial ℂ_[p]) :
+    ∃ a : ℂ_[p], a ≠ 0 ∧ ∀ n, ‖a * L.coeff n‖ ≤ 1 := by
+  rcases eq_or_ne L 0 with rfl | hL
+  · exact ⟨1, one_ne_zero, fun n ↦ by simp⟩
+  obtain ⟨n₀, hn₀, hmax⟩ := L.support.exists_max_image (fun n ↦ ‖L.coeff n‖)
+    (Polynomial.support_nonempty.mpr hL)
+  have h0 : L.coeff n₀ ≠ 0 := Polynomial.mem_support_iff.mp hn₀
+  refine ⟨(L.coeff n₀)⁻¹, inv_ne_zero h0, fun n ↦ ?_⟩
+  rw [norm_mul, norm_inv, inv_mul_le_iff₀ (norm_pos_iff.mpr h0), mul_one]
+  by_cases hn : n ∈ L.support
+  · exact hmax n hn
+  · rw [Polynomial.notMem_support_iff.mp hn, norm_zero]
+    exact norm_nonneg _
+
+/-- A polynomial over `ℂ_p` with coefficients of norm `≤ 1` comes from `𝒪_{ℂ_p}[X]`. -/
+private lemma exists_map_eq_of_norm_coeff_le (H : Polynomial ℂ_[p]) (hH : ∀ n, ‖H.coeff n‖ ≤ 1) :
+    ∃ P : Polynomial (PadicComplexInt p), P.map (algebraMap (PadicComplexInt p) ℂ_[p]) = H := by
+  rw [← Polynomial.mem_lifts, Polynomial.lifts_iff_coeff_lifts]
+  exact fun n ↦ ⟨⟨_, (mem_padicComplexInt_iff _).mpr (hH n)⟩, rfl⟩
+
+/-- The Gauss norm at radius `1` of a polynomial over `ℂ_p`: the largest norm of a coefficient. -/
+abbrev gauss1 (H : Polynomial ℂ_[p]) : ℝ := (H : PowerSeries ℂ_[p]).gaussNorm norm 1
+
+private lemma norm_coeff_le_gauss1 (H : Polynomial ℂ_[p]) (n : ℕ) : ‖H.coeff n‖ ≤ gauss1 H := by
+  have h := PowerSeries.le_gaussNorm norm 1 (H : PowerSeries ℂ_[p])
+    (TauCeti.PowerSeries.hasGaussNorm_of_isRestricted
+      (TauCeti.PowerSeries.isRestricted_polynomial (c := 1) H)) n
+  rwa [Polynomial.coeff_coe, one_pow, mul_one] at h
+
+private lemma exists_norm_coeff_eq_gauss1 {H : Polynomial ℂ_[p]} (hH : H ≠ 0) :
+    ∃ n, ‖H.coeff n‖ = gauss1 H := by
+  obtain ⟨n, hn⟩ := TauCeti.PowerSeries.exists_isDistinguished one_pos
+    (TauCeti.PowerSeries.isRestricted_polynomial (c := 1) H)
+    (by rwa [Ne, Polynomial.coe_eq_zero_iff])
+  refine ⟨n, ?_⟩
+  have h := hn.norm_coeff_mul_pow_eq
+  rwa [Polynomial.coeff_coe, one_pow, mul_one] at h
+
+variable (p) in
+/-- **A closed subdisk** `|t − c| ≤ |ρ|` of the open unit disk: `|c| < 1` and `0 < |ρ| < 1`. -/
+structure Subdisk where
+  /-- The centre. -/
+  c : ℂ_[p]
+  /-- The radius, as an element of `ℂ_p`. -/
+  ρ : ℂ_[p]
+  norm_c_lt_one : ‖c‖ < 1
+  ρ_ne_zero : ρ ≠ 0
+  norm_ρ_lt_one : ‖ρ‖ < 1
+
+namespace Subdisk
+
+variable (B : Subdisk p)
+
+/-- `r = max(|c|, |ρ|) < 1`: the subdisk lies in `|t| ≤ r`. -/
+def r : ℝ := max ‖B.c‖ ‖B.ρ‖
+
+theorem r_pos : 0 < B.r := lt_max_of_lt_right (norm_pos_iff.mpr B.ρ_ne_zero)
+
+theorem r_lt_one : B.r < 1 := max_lt B.norm_c_lt_one B.norm_ρ_lt_one
+
+theorem norm_c_le : ‖B.c‖ ≤ B.r := le_max_left _ _
+
+theorem norm_ρ_le : ‖B.ρ‖ ≤ B.r := le_max_right _ _
+
+/-- The Gauss norm of the subdisk on series restricted at radius `r` (`DiskValuation`). -/
+abbrev val : Valuation (DiskValuation.Rst ℂ_[p] B.r) ℝ≥0 :=
+  DiskValuation.diskValuation B.c B.ρ B.r_pos B.norm_c_le B.norm_ρ_le
+
+/-- `t = c + ρ s` inverted: `s = ρ⁻¹ (t − c)`. -/
+def linInv : Polynomial ℂ_[p] := Polynomial.C B.ρ⁻¹ * (Polynomial.X - Polynomial.C B.c)
+
+theorem linInv_comp_lin : B.linInv.comp (DiskValuation.lin B.c B.ρ) = Polynomial.X := by
+  simp only [linInv, DiskValuation.lin, Polynomial.mul_comp, Polynomial.C_comp,
+    Polynomial.sub_comp, Polynomial.X_comp, add_sub_cancel_left, ← mul_assoc, ← Polynomial.C_mul,
+    inv_mul_cancel₀ B.ρ_ne_zero, Polynomial.C_1, one_mul]
+
+end Subdisk
+
 namespace ResidueDisk
 
 variable {OY : OverInt p F} (D : ResidueDisk OY)
+
+/-! ### The Gauss point of a subdisk (the proof of D3.5) -/
+
+section GaussPoint
+
+open TauCeti.PowerSeries (gaussValuation polynomialToRestricted coe_polynomialToRestricted
+  coe_gaussValuation)
+
+variable (B : Subdisk p)
+
+/-- `𝒪_{ℂ_p} → R`. -/
+def intMap : PadicComplexInt p →+* D.R :=
+  ((algebraMap ℂ_[p] F).comp (PadicComplexInt p).subtype).codRestrict D.R D.algebraMap_mem
+
+/-- **The expansion of `R`, as series over `ℂ_p` restricted at the radius `r < 1` of `B`.** -/
+def toRst : D.R →+* DiskValuation.Rst ℂ_[p] B.r :=
+  ((PowerSeries.map (algebraMap (PadicComplexInt p) ℂ_[p])).comp D.expand).codRestrict _
+    fun g ↦ by
+      change PowerSeries.IsRestricted B.r _
+      rw [PowerSeries.isRestricted_iff']
+      refine squeeze_zero (fun m ↦ mul_nonneg (norm_nonneg _) (pow_nonneg B.r_pos.le m))
+        (fun m ↦ ?_)
+        (tendsto_pow_atTop_nhds_zero_of_lt_one B.r_pos.le B.r_lt_one)
+      rw [RingHom.comp_apply, PowerSeries.coeff_map]
+      exact mul_le_of_le_one_left (pow_nonneg B.r_pos.le m)
+        ((mem_padicComplexInt_iff _).mp (PowerSeries.coeff m (D.expand g)).2)
+
+theorem coe_toRst (g : D.R) : (D.toRst B g : PowerSeries ℂ_[p]) =
+    PowerSeries.map (algebraMap (PadicComplexInt p) ℂ_[p]) (D.expand g) := rfl
+
+theorem toRst_intMap (a : PadicComplexInt p) :
+    D.toRst B (D.intMap a) = polynomialToRestricted B.r (Polynomial.C (a : ℂ_[p])) := by
+  apply Subtype.ext
+  rw [coe_toRst, coe_polynomialToRestricted, Polynomial.coe_C]
+  change PowerSeries.map _ (D.expand ⟨_, D.algebraMap_mem a⟩) = _
+  rw [D.expand_algebraMap, PowerSeries.map_C]
+  rfl
+
+theorem toRst_t : D.toRst B D.t = polynomialToRestricted B.r Polynomial.X := by
+  apply Subtype.ext
+  rw [coe_toRst, coe_polynomialToRestricted, Polynomial.coe_X, D.expand_t, PowerSeries.map_X]
+
+theorem toRst_eval₂ (L : Polynomial (PadicComplexInt p)) :
+    D.toRst B (L.eval₂ D.intMap D.t) =
+      polynomialToRestricted B.r (L.map (algebraMap (PadicComplexInt p) ℂ_[p])) := by
+  have h := Polynomial.ringHom_ext
+    (f := (D.toRst B).comp (Polynomial.eval₂RingHom D.intMap D.t))
+    (g := (polynomialToRestricted B.r).toRingHom.comp
+      (Polynomial.mapRingHom (algebraMap (PadicComplexInt p) ℂ_[p])))
+    (fun a ↦ by
+      simp only [RingHom.comp_apply, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C,
+        toRst_intMap, Polynomial.coe_mapRingHom, Polynomial.map_C]
+      rfl)
+    (by
+      simp only [RingHom.comp_apply, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_X, toRst_t,
+        Polynomial.coe_mapRingHom, Polynomial.map_X]
+      rfl)
+  exact RingHom.congr_fun h L
+
+theorem coe_eval₂ (L : Polynomial (PadicComplexInt p)) :
+    ((L.eval₂ D.intMap D.t : D.R) : F) =
+      Polynomial.aeval (D.t : F) (L.map (algebraMap (PadicComplexInt p) ℂ_[p])) := by
+  rw [Polynomial.aeval_def, Polynomial.eval₂_map]
+  exact Polynomial.hom_eval₂ L D.intMap D.R.subtype D.t
+
+/-- The Gauss norm of the subdisk on `R`. -/
+def gaussValR : Valuation D.R ℝ≥0 := B.val.comap (D.toRst B)
+
+theorem gaussValR_eq_zero_iff {g : D.R} : D.gaussValR B g = 0 ↔ g = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero]⟩
+  have h1 := (DiskValuation.diskValuation_eq_zero_iff B.r_pos B.norm_c_le B.norm_ρ_le
+    B.ρ_ne_zero).mp h
+  apply D.expand_injective
+  rw [map_zero]
+  apply PowerSeries.map_injective (algebraMap (PadicComplexInt p) ℂ_[p]) Subtype.val_injective
+  rw [map_zero, ← coe_toRst, h1]
+  rfl
+
+/-- `F` is the fraction field of `R`. -/
+theorem isFractionRing : IsFractionRing D.R F := by
+  have : FaithfulSMul D.R F :=
+    (faithfulSMul_iff_algebraMap_injective D.R F).mpr Subtype.val_injective
+  refine IsFractionRing.of_field D.R F fun z ↦ ?_
+  obtain ⟨a, b, hb, h⟩ := D.exists_mul_eq z
+  exact ⟨a, b, (eq_div_iff hb).mpr h⟩
+
+/-- **The Gauss norm of the subdisk on `F`.** -/
+def gaussValF : Valuation F ℝ≥0 :=
+  letI := D.isFractionRing
+  (D.gaussValR B).extendToLocalization (S := nonZeroDivisors D.R) (fun _ hx ↦
+    Ideal.mem_primeCompl_iff.mpr fun h ↦ nonZeroDivisors.ne_zero hx
+      ((D.gaussValR_eq_zero_iff B).mp ((Valuation.mem_supp_iff _ _).mp h))) F
+
+theorem gaussValF_coe (g : D.R) : D.gaussValF B (g : F) = D.gaussValR B g := by
+  have := D.isFractionRing
+  exact Valuation.extendToLocalization_apply_map_apply _ _ F g
+
+theorem gaussValF_algebraMap (x : ℂ_[p]) : D.gaussValF B (algebraMap ℂ_[p] F x) = ‖x‖₊ := by
+  have hint : ∀ a : PadicComplexInt p, D.gaussValF B (algebraMap ℂ_[p] F a) = ‖(a : ℂ_[p])‖₊ := by
+    intro a
+    rw [show algebraMap ℂ_[p] F a = ((D.intMap a : D.R) : F) from rfl, gaussValF_coe, gaussValR,
+      Valuation.comap_apply, toRst_intMap, DiskValuation.diskValuation_polynomial,
+      DiskValuation.polyVal_C]
+  by_cases hx : ‖x‖ ≤ 1
+  · exact hint ⟨x, (mem_padicComplexInt_iff x).mpr hx⟩
+  · have hinv : ‖x⁻¹‖ ≤ 1 := by
+      rw [norm_inv]
+      exact inv_le_one_of_one_le₀ (le_of_not_ge hx)
+    have h := hint ⟨x⁻¹, (mem_padicComplexInt_iff _).mpr hinv⟩
+    simp only [map_inv₀, nnnorm_inv] at h
+    exact inv_injective h
+
+theorem gaussValF_eval₂ (L : Polynomial (PadicComplexInt p)) :
+    D.gaussValF B ((L.eval₂ D.intMap D.t : D.R) : F) =
+      DiskValuation.polyVal B.c B.ρ (L.map (algebraMap (PadicComplexInt p) ℂ_[p])) := by
+  rw [gaussValF_coe, gaussValR, Valuation.comap_apply, toRst_eval₂,
+    DiskValuation.diskValuation_polynomial]
+
+/-- On polynomials in `t`, the Gauss norm of the subdisk is `L ↦ ‖L(c + ρS)‖`. -/
+theorem gaussValF_aeval_t (L : Polynomial ℂ_[p]) :
+    D.gaussValF B (Polynomial.aeval (D.t : F) L) = DiskValuation.polyVal B.c B.ρ L := by
+  obtain ⟨a, ha0, ha⟩ := exists_integral_scale L
+  obtain ⟨L', hL'⟩ := exists_map_eq_of_norm_coeff_le (Polynomial.C a * L)
+    (fun n ↦ by rw [Polynomial.coeff_C_mul]; exact ha n)
+  have h := D.gaussValF_eval₂ B L'
+  rw [coe_eval₂, hL'] at h
+  simp only [map_mul, Polynomial.aeval_C, gaussValF_algebraMap, DiskValuation.polyVal_C] at h
+  exact mul_left_cancel₀ (by simpa using ha0) h
+
+/-- `s = (t − c)/ρ`. -/
+def s : F := ((D.t : F) - algebraMap ℂ_[p] F B.c) / algebraMap ℂ_[p] F B.ρ
+
+theorem aeval_linInv : Polynomial.aeval (D.t : F) B.linInv = D.s B := by
+  simp [Subdisk.linInv, s, div_eq_inv_mul, map_inv₀]
+
+/-- On polynomials in `s`, the Gauss norm of the subdisk is the Gauss norm at radius `1`. -/
+theorem gaussValF_aeval_s (H : Polynomial ℂ_[p]) :
+    (D.gaussValF B (Polynomial.aeval (D.s B) H) : ℝ) = gauss1 H := by
+  rw [← D.aeval_linInv B, ← Polynomial.aeval_comp, gaussValF_aeval_t, DiskValuation.coe_polyVal,
+    Polynomial.comp_assoc, B.linInv_comp_lin, Polynomial.comp_X]
+
+theorem aeval_lin : Polynomial.aeval (D.s B) (DiskValuation.lin B.c B.ρ) = D.t := by
+  have hρF : algebraMap ℂ_[p] F B.ρ ≠ 0 := (map_ne_zero _).mpr B.ρ_ne_zero
+  rw [DiskValuation.lin, map_add, map_mul, Polynomial.aeval_C, Polynomial.aeval_C,
+    Polynomial.aeval_X, s, mul_div_cancel₀ _ hρF, add_sub_cancel]
+
+theorem aeval_t_eq_aeval_s (L : Polynomial ℂ_[p]) :
+    Polynomial.aeval (D.t : F) L =
+      Polynomial.aeval (D.s B) (L.comp (DiskValuation.lin B.c B.ρ)) := by
+  rw [Polynomial.aeval_comp, aeval_lin]
+
+theorem comap_gaussPoint :
+    (D.gaussValF B).valuationSubring.comap (algebraMap ℂ_[p] F) = PadicComplexInt p := by
+  ext x
+  rw [ValuationSubring.mem_comap, Valuation.mem_valuationSubring_iff, gaussValF_algebraMap,
+    mem_padicComplexInt_iff, ← NNReal.coe_le_coe, coe_nnnorm, NNReal.coe_one]
+
+/-- **The Gauss point of the subdisk `B` of `D`**: the valuation subring of the Gauss norm of the
+subdisk. -/
+def gaussPoint : OverInt p F := ⟨(D.gaussValF B).valuationSubring, D.comap_gaussPoint B⟩
+
+theorem mem_gaussPoint_iff (x : F) : x ∈ (D.gaussPoint B).1 ↔ D.gaussValF B x ≤ 1 := Iff.rfl
+
+/-- The tail of the expansion of an element of `R` at radius `r` is at most `r^M`. -/
+theorem gaussValuation_toRst_sub_trunc_le (g : D.R) (M : ℕ) :
+    (gaussValuation B.r_pos (D.toRst B g - polynomialToRestricted B.r
+      (PowerSeries.trunc M (D.toRst B g : PowerSeries ℂ_[p]))) : ℝ) ≤ B.r ^ M := by
+  rw [coe_gaussValuation, PowerSeries.gaussNorm_eq]
+  refine ciSup_le fun m ↦ ?_
+  rw [DiskValuation.coe_tail_sub, DiskValuation.coeff_sub_trunc]
+  split_ifs with hm
+  · rw [norm_zero, zero_mul]
+    exact pow_nonneg B.r_pos.le M
+  · rw [coe_toRst, PowerSeries.coeff_map]
+    exact (mul_le_of_le_one_left (pow_nonneg B.r_pos.le m)
+      ((mem_padicComplexInt_iff _).mp (PowerSeries.coeff m (D.expand g)).2)).trans
+      (pow_le_pow_of_le_one B.r_pos.le B.r_lt_one.le (not_lt.mp hm))
+
+theorem gaussValR_le_one (g : D.R) : D.gaussValR B g ≤ 1 := by
+  rw [gaussValR, Valuation.comap_apply]
+  refine (DiskValuation.diskValuation_le_gaussValuation B.r_pos B.norm_c_le B.norm_ρ_le _).trans ?_
+  have h := D.gaussValuation_toRst_sub_trunc_le B g 0
+  rw [PowerSeries.trunc_zero', map_zero, sub_zero, pow_zero] at h
+  exact_mod_cast h
+
+/-- The truncation `Σ_{m<M} g_m t^m` of `g ∈ R`, as an element of `R`. -/
+def truncR (g : D.R) (M : ℕ) : D.R := (PowerSeries.trunc M (D.expand g)).eval₂ D.intMap D.t
+
+theorem coe_truncR (g : D.R) (M : ℕ) : ((D.truncR g M : D.R) : F) =
+    ∑ m ∈ Finset.range M,
+      algebraMap ℂ_[p] F ↑(PowerSeries.coeff m (D.expand g)) * (D.t : F) ^ m := by
+  have hn : (PowerSeries.trunc M (D.expand g)).natDegree < M + 1 := by
+    rcases eq_or_ne (PowerSeries.trunc M (D.expand g)) 0 with h0 | h0
+    · rw [h0, Polynomial.natDegree_zero]
+      omega
+    · exact ((Polynomial.natDegree_lt_iff_degree_lt h0).mpr
+        (PowerSeries.degree_trunc_lt _ _)).trans (Nat.lt_succ_self M)
+  rw [truncR, Polynomial.eval₂_eq_sum_range' D.intMap hn D.t, Finset.sum_range_succ]
+  simp only [PowerSeries.coeff_trunc, lt_irrefl, ↓reduceIte, map_zero, zero_mul, add_zero]
+  push_cast
+  refine Finset.sum_congr rfl fun m hm ↦ ?_
+  simp only [Finset.mem_range.mp hm, ↓reduceIte]
+  rfl
+
+theorem toRst_truncR (g : D.R) (M : ℕ) : D.toRst B (D.truncR g M) =
+    polynomialToRestricted B.r (PowerSeries.trunc M (D.toRst B g : PowerSeries ℂ_[p])) := by
+  rw [truncR, toRst_eval₂, coe_toRst, PowerSeries.trunc_map]
+
+/-- **The approximation property**: `g − Σ_{m<M} g_m t^m` has norm at most `r^M`. -/
+theorem gaussValF_sub_truncR_le (g : D.R) (M : ℕ) :
+    (D.gaussValF B ((g : F) - (D.truncR g M : F)) : ℝ) ≤ B.r ^ M := by
+  rw [show (g : F) - (D.truncR g M : F) = ((g - D.truncR g M : D.R) : F) from rfl, gaussValF_coe,
+    gaussValR, Valuation.comap_apply, map_sub, toRst_truncR]
+  exact (NNReal.coe_le_coe.mpr (DiskValuation.diskValuation_le_gaussValuation B.r_pos
+    B.norm_c_le B.norm_ρ_le _)).trans (D.gaussValuation_toRst_sub_trunc_le B g M)
+
+private lemma gauss1_le_one {H : Polynomial ℂ_[p]} (hH : ∀ n, ‖H.coeff n‖ ≤ 1) : gauss1 H ≤ 1 := by
+  rw [gauss1, PowerSeries.gaussNorm_eq]
+  exact ciSup_le fun n ↦ by rw [Polynomial.coeff_coe, one_pow, mul_one]; exact hH n
+
+theorem gaussValF_s : D.gaussValF B (D.s B) = 1 := by
+  have h := D.gaussValF_aeval_s B Polynomial.X
+  rw [Polynomial.aeval_X] at h
+  have h1 : gauss1 (Polynomial.X : Polynomial ℂ_[p]) = 1 := by
+    refine le_antisymm (gauss1_le_one fun n ↦ ?_) ?_
+    · rw [Polynomial.coeff_X]
+      split_ifs <;> simp
+    · simpa using norm_coeff_le_gauss1 (Polynomial.X : Polynomial ℂ_[p]) 1
+  exact NNReal.coe_eq_one.mp (h.trans h1)
+
+theorem s_mem : D.s B ∈ (D.gaussPoint B).1 := (D.gaussValF_s B).le
+
+theorem coe_eval₂_gaussPoint (P : Polynomial (PadicComplexInt p)) {x : F}
+    (hx : x ∈ (D.gaussPoint B).1) :
+    ((P.eval₂ (integralMap (D.gaussPoint B).2) ⟨x, hx⟩ : (D.gaussPoint B).1) : F) =
+      Polynomial.aeval x (P.map (algebraMap (PadicComplexInt p) ℂ_[p])) := by
+  rw [Polynomial.aeval_def, Polynomial.eval₂_map]
+  exact Polynomial.hom_eval₂ P (integralMap (D.gaussPoint B).2) (D.gaussPoint B).1.subtype ⟨x, hx⟩
+
+theorem residue_eval₂ (P : Polynomial (PadicComplexInt p)) {x : F} (hx : x ∈ (D.gaussPoint B).1) :
+    residue (D.gaussPoint B).1 (P.eval₂ (integralMap (D.gaussPoint B).2) ⟨x, hx⟩) =
+      Polynomial.aeval (residue (D.gaussPoint B).1 ⟨x, hx⟩)
+        (P.map (residue (PadicComplexInt p))) := by
+  rw [Polynomial.aeval_def, Polynomial.eval₂_map, Polynomial.hom_eval₂]
+  rfl
+
+theorem residue_eq_zero_iff (y : (D.gaussPoint B).1) :
+    residue (D.gaussPoint B).1 y = 0 ↔ D.gaussValF B y < 1 := by
+  rw [IsLocalRing.residue_eq_zero_iff, ValuationSubring.valuation_lt_one_iff]
+  exact (D.gaussValF B).isEquiv_valuation_valuationSubring.lt_one_iff_lt_one.symm
+
+/-- **The residue of `s` is transcendental over `κ`.** -/
+theorem transcendental_residue_s :
+    Transcendental (κ p) (residue (D.gaussPoint B).1 ⟨D.s B, D.s_mem B⟩) := by
+  rintro ⟨Qb, hQb0, hQb⟩
+  obtain ⟨P, rfl⟩ :=
+    Polynomial.map_surjective (residue (PadicComplexInt p)) IsLocalRing.residue_surjective Qb
+  rw [← D.residue_eval₂ B P (D.s_mem B), residue_eq_zero_iff, coe_eval₂_gaussPoint] at hQb
+  have h1 := D.gaussValF_aeval_s B (P.map (algebraMap (PadicComplexInt p) ℂ_[p]))
+  obtain ⟨n, hn⟩ : ∃ n, (P.map (residue (PadicComplexInt p))).coeff n ≠ 0 := by
+    by_contra h
+    exact hQb0 (Polynomial.ext fun n ↦ by
+      rw [Polynomial.coeff_zero]
+      exact not_not.mp (not_exists.mp h n))
+  rw [Polynomial.coeff_map] at hn
+  have hn1 : 1 ≤ ‖algebraMap (PadicComplexInt p) ℂ_[p] (P.coeff n)‖ := by
+    by_contra hlt
+    exact hn ((IsLocalRing.residue_eq_zero_iff _).mpr
+      (mem_maximalIdeal_of_norm_lt_one (not_le.mp hlt)))
+  have h2 := norm_coeff_le_gauss1 (P.map (algebraMap (PadicComplexInt p) ℂ_[p])) n
+  rw [Polynomial.coeff_map] at h2
+  have h3 : (D.gaussValF B (Polynomial.aeval (D.s B)
+      (P.map (algebraMap (PadicComplexInt p) ℂ_[p]))) : ℝ) < 1 := by exact_mod_cast hQb
+  linarith
+
+/-- **The residue field of the Gauss point is generated by the residue of `s`.** -/
+theorem adjoin_residue_s :
+    IntermediateField.adjoin (κ p) {residue (D.gaussPoint B).1 ⟨D.s B, D.s_mem B⟩} = ⊤ := by
+  set V := D.gaussPoint B
+  set v := D.gaussValF B
+  set φ := algebraMap (PadicComplexInt p) ℂ_[p]
+  set sbar := residue V.1 ⟨D.s B, D.s_mem B⟩
+  rw [eq_top_iff]
+  rintro y -
+  obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective y
+  obtain ⟨a, b, hb, hab⟩ := D.exists_mul_eq (x : F)
+  have hvb : 0 < (v b : ℝ) := by
+    have : v (b : F) ≠ 0 := by
+      rw [gaussValF_coe, Ne, gaussValR_eq_zero_iff]
+      exact fun h ↦ hb (by rw [h]; rfl)
+    exact_mod_cast pos_iff_ne_zero.mpr this
+  obtain ⟨M, hM⟩ := exists_pow_lt_of_lt_one hvb B.r_lt_one
+  have hA := D.gaussValF_sub_truncR_le B a M
+  have hB := D.gaussValF_sub_truncR_le B b M
+  set At := ((D.truncR a M : D.R) : F)
+  set Bt := ((D.truncR b M : D.R) : F)
+  have hx1 : (v x : ℝ) ≤ 1 := by exact_mod_cast x.2
+  have hvab : (v a : ℝ) ≤ v b := by
+    have h := congrArg v hab
+    rw [map_mul] at h
+    have h' : (v a : ℝ) = v x * v b := by exact_mod_cast h.symm
+    nlinarith
+  -- the values of the truncations
+  have hvBt : (v Bt : ℝ) = v b := by
+    have h1 : v (Bt - b) < v b := by
+      rw [Valuation.map_sub_swap]
+      exact_mod_cast hB.trans_lt hM
+    have h2 : v ((b : F) + (Bt - b)) = v b := Valuation.map_add_eq_of_lt_left _ h1
+    rw [add_sub_cancel] at h2
+    rw [h2]
+  have hvAt : (v At : ℝ) ≤ v b := by
+    have h1 := Valuation.map_add v (a : F) (At - a)
+    rw [add_sub_cancel] at h1
+    have h2 : (v (At - a) : ℝ) ≤ v b := by
+      rw [Valuation.map_sub_swap]
+      exact hA.trans hM.le
+    calc (v At : ℝ) ≤ max (v (a : F) : ℝ) (v (At - a)) := by exact_mod_cast h1
+      _ ≤ v b := max_le hvab h2
+  -- `At` and `Bt` as polynomials in `s`
+  set HA := ((PowerSeries.trunc M (D.expand a)).map φ).comp (DiskValuation.lin B.c B.ρ)
+  set HB := ((PowerSeries.trunc M (D.expand b)).map φ).comp (DiskValuation.lin B.c B.ρ)
+  have hAt : At = Polynomial.aeval (D.s B) HA := by
+    rw [← D.aeval_t_eq_aeval_s B, ← coe_eval₂]
+    rfl
+  have hBt : Bt = Polynomial.aeval (D.s B) HB := by
+    rw [← D.aeval_t_eq_aeval_s B, ← coe_eval₂]
+    rfl
+  have hgA : gauss1 HA = v At := by rw [hAt, D.gaussValF_aeval_s B]
+  have hgB : gauss1 HB = v b := by rw [← hvBt, hBt, D.gaussValF_aeval_s B]
+  have hHB : HB ≠ 0 := by
+    rintro h
+    rw [h] at hgB
+    simp only [gauss1, Polynomial.coe_zero] at hgB
+    rw [PowerSeries.gaussNorm_zero norm 1 norm_zero] at hgB
+    exact hvb.ne hgB
+  obtain ⟨n, hn⟩ := exists_norm_coeff_eq_gauss1 hHB
+  set lam := HB.coeff n
+  have hlam : ‖lam‖ = v b := hn.trans hgB
+  have hlam0 : lam ≠ 0 := by
+    rw [← norm_pos_iff, hlam]
+    exact hvb
+  have hcoeff : ∀ H : Polynomial ℂ_[p], gauss1 H ≤ v b →
+      ∀ k, ‖(Polynomial.C lam⁻¹ * H).coeff k‖ ≤ 1 := fun H hH k ↦ by
+    rw [Polynomial.coeff_C_mul, norm_mul, norm_inv, inv_mul_le_iff₀ (norm_pos_iff.mpr hlam0),
+      mul_one, hlam]
+    exact (norm_coeff_le_gauss1 H k).trans hH
+  obtain ⟨PA, hPA⟩ := exists_map_eq_of_norm_coeff_le _ (hcoeff HA (hgA ▸ hvAt))
+  obtain ⟨PB, hPB⟩ := exists_map_eq_of_norm_coeff_le _ (hcoeff HB hgB.le)
+  set w := PA.eval₂ (integralMap V.2) ⟨D.s B, D.s_mem B⟩
+  set u := PB.eval₂ (integralMap V.2) ⟨D.s B, D.s_mem B⟩
+  have hw : (w : F) = algebraMap ℂ_[p] F lam⁻¹ * At := by
+    rw [coe_eval₂_gaussPoint, hPA, map_mul, Polynomial.aeval_C, hAt]
+  have hu : (u : F) = algebraMap ℂ_[p] F lam⁻¹ * Bt := by
+    rw [coe_eval₂_gaussPoint, hPB, map_mul, Polynomial.aeval_C, hBt]
+  -- `x u − w` lies in the maximal ideal, and `u` is a unit
+  have hkey : (x : F) * u - w =
+      algebraMap ℂ_[p] F lam⁻¹ * ((x : F) * (Bt - b) + ((a : F) - At)) := by
+    rw [hu, hw, ← hab]
+    ring
+  have hlt : (v ((x : F) * u - w) : ℝ) < 1 := by
+    rw [hkey, map_mul, gaussValF_algebraMap, NNReal.coe_mul, coe_nnnorm, norm_inv, hlam]
+    have h1 : (v ((x : F) * (Bt - b) + ((a : F) - At)) : ℝ) ≤ B.r ^ M := by
+      have h2 : (v ((x : F) * (Bt - b)) : ℝ) ≤ B.r ^ M := by
+        rw [map_mul, NNReal.coe_mul]
+        have h3 : (v (Bt - b) : ℝ) ≤ B.r ^ M := by
+          rw [Valuation.map_sub_swap]
+          exact hB
+        nlinarith [NNReal.coe_nonneg (v (Bt - b)), NNReal.coe_nonneg (v (x : F))]
+      have h4 := Valuation.map_add v ((x : F) * (Bt - b)) ((a : F) - At)
+      calc (v ((x : F) * (Bt - b) + ((a : F) - At)) : ℝ)
+          ≤ max (v ((x : F) * (Bt - b)) : ℝ) (v ((a : F) - At)) := by exact_mod_cast h4
+        _ ≤ B.r ^ M := max_le h2 hA
+    calc (v b : ℝ)⁻¹ * v ((x : F) * (Bt - b) + ((a : F) - At)) ≤ (v b : ℝ)⁻¹ * B.r ^ M := by
+          gcongr
+      _ < (v b : ℝ)⁻¹ * v b := by gcongr
+      _ = 1 := inv_mul_cancel₀ hvb.ne'
+  have hres : residue V.1 x * residue V.1 u = residue V.1 w := by
+    rw [← map_mul, ← sub_eq_zero, ← map_sub, residue_eq_zero_iff]
+    exact_mod_cast hlt
+  have hu0 : residue V.1 u ≠ 0 := by
+    rw [Ne, residue_eq_zero_iff, not_lt, hu, map_mul, gaussValF_algebraMap, ← NNReal.coe_le_coe,
+      NNReal.coe_mul, coe_nnnorm, norm_inv, hlam, hvBt, NNReal.coe_one, inv_mul_cancel₀ hvb.ne']
+  have hx : residue V.1 x = residue V.1 w / residue V.1 u := by
+    rw [← hres, mul_div_cancel_right₀ _ hu0]
+  rw [hx, D.residue_eval₂ B PA, D.residue_eval₂ B PB]
+  exact div_mem
+    (IntermediateField.algebra_adjoin_le_adjoin (κ p) _
+      (Polynomial.aeval_mem_adjoin_singleton (κ p) _))
+    (IntermediateField.algebra_adjoin_le_adjoin (κ p) _
+      (Polynomial.aeval_mem_adjoin_singleton (κ p) _))
+
+end GaussPoint
 
 /-- **D3.5: the Gauss point of a closed subdisk** (draft §3 l.104–117, l.145). For
 `c ∈ 𝔪_{ℂ_p}` and `0 < |ρ| < 1`, there is a valuation subring `V` of `F` over `𝒪_{ℂ_p}` such
@@ -457,14 +935,14 @@ that:
 * for every `μ ∈ ℂ_p` with `|c|, |ρ| ≤ |μ|`, every `g ∈ R` with expansion `Σ g_m T^m` and every
   `M`, `(g − Σ_{m<M} g_m t^m)/μ^M ∈ V`.
 
-Proof: on `R`, take the Gauss norm at radius `|ρ|` of the expansion recentred at `c`, that is,
-of the image of the expansion under `T ↦ c + ρS`. The recentred series has coefficients in
-`𝒪_{ℂ_p}` tending to zero, since `|c|, |ρ| < 1`. Recentring is injective, since a nonzero series
-in `𝒪_{ℂ_p}[[T]]` has finitely many zeros on `|T − c| ≤ |ρ|`. The Gauss norm is multiplicative
-(`TauCeti.PowerSeries.gaussValuation`), so it extends to `F = Frac R`. The residue of a
-normalized `g ∈ R` is the reduction of its recentred series, a polynomial in `s̄`, so
-`κ(V) = κ(s̄)`. The expansion of `g − Σ_{m<M} g_m t^m` is `T^M h` with `h` integral, and
-`|c + ρS|^M ≤ |μ|^M`. Needs further decomposition. -/
+Proof: `V` is `gaussPoint`, the valuation subring of the extension to `F = Frac R` of the disk
+valuation `v(g) = lim_M |Σ_{m<M} g_m (c + ρS)^m|_{Gauss}` of `DiskValuation.lean`. It contains
+`R` since the expansion is integral (`gaussValR_le_one`); `v(s) = 1` (`gaussValF_s`). The residue
+of `s` is transcendental since `v(P(s)) = |P|_{Gauss}` for polynomials `P`
+(`transcendental_residue_s`), and it generates `κ(V)` since every `x` with `v(x) = 1` is, up to
+`𝔪_V`, a quotient of polynomials in `s` (`adjoin_residue_s`, by truncating expansions). The
+approximation property is `v(g − Σ_{m<M} g_m t^m) ≤ max(|c|, |ρ|)^M` (`gaussValF_sub_truncR_le`).
+-/
 theorem exists_gaussPoint {c ρ : ℂ_[p]} (hc : ‖c‖ < 1) (hρ0 : ρ ≠ 0) (hρ : ‖ρ‖ < 1) :
     ∃ V : OverInt p F, D.R ≤ V.1.toSubring ∧
       (∃ hs : ((D.t : F) - algebraMap ℂ_[p] F c) / algebraMap ℂ_[p] F ρ ∈ V.1,
@@ -474,7 +952,18 @@ theorem exists_gaussPoint {c ρ : ℂ_[p]} (hc : ‖c‖ < 1) (hρ0 : ρ ≠ 0) 
         ((g : F) - ∑ m ∈ Finset.range M,
           algebraMap ℂ_[p] F ↑(PowerSeries.coeff m (D.expand g)) * (D.t : F) ^ m) /
             algebraMap ℂ_[p] F (μ ^ M) ∈ V.1 := by
-  sorry
+  let B : Subdisk p := ⟨c, ρ, hc, hρ0, hρ⟩
+  refine ⟨D.gaussPoint B, fun g hg ↦ ?_, ⟨D.s_mem B, D.transcendental_residue_s B,
+    D.adjoin_residue_s B⟩, fun μ hcμ hρμ g M ↦ ?_⟩
+  · change D.gaussValF B ((⟨g, hg⟩ : D.R) : F) ≤ 1
+    rw [gaussValF_coe]
+    exact D.gaussValR_le_one B _
+  · have hμ : B.r ≤ ‖μ‖ := max_le hcμ hρμ
+    have hμ0 : 0 < ‖μ‖ := B.r_pos.trans_le hμ
+    rw [← D.coe_truncR g M, mem_gaussPoint_iff, map_div₀, gaussValF_algebraMap,
+      ← NNReal.coe_le_coe, NNReal.coe_div, coe_nnnorm, NNReal.coe_one, norm_pow,
+      div_le_one (pow_pos hμ0 M)]
+    exact (D.gaussValF_sub_truncR_le B g M).trans (pow_le_pow_left₀ B.r_pos.le hμ M)
 
 /-- `V` is a Gauss point of the closed disk `|t − c| ≤ |ρ|` of `D`: the properties of D3.5. -/
 def IsGaussPoint (c ρ : ℂ_[p]) (V : OverInt p F) : Prop :=

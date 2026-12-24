@@ -1,5 +1,11 @@
 import SectionConjecture.PartI.ArithmeticGroups
-import SectionConjecture.AbelianVarieties.GoodReduction
+import SectionConjecture.AbelianVarieties.GoodReductionGalois
+import SectionConjecture.PartI.CurveRestriction
+import SectionConjecture.PartI.InertiaProlongation
+import SectionConjecture.PartI.InertiaModel
+import SectionConjecture.Standard.MultiplicativeTate
+import SectionConjecture.Standard.EtaleInertia
+import SectionConjecture.Standard.PrimeToResidueCover
 
 /-!
 # Specialization of the geometric pro-`p` fundamental group over inertia
@@ -109,6 +115,227 @@ def specialInertia (W : ValuationSubring (Kbar K F)) : Subgroup (inertiaPreimage
 instance (W : ValuationSubring (Kbar K F)) : (specialInertia K F W).Normal :=
   Subgroup.is_normal_topologicalClosure _
 
+section
+
+open IsLocalRing
+open scoped SectionConjecture.Standard.GeometricTower
+
+private theorem sup_of_lift (W : ValuationSubring (Kbar K F))
+    (hlift : ∀ σ ∈ (W.inertiaSubgroup K).map (W.decompositionSubgroup K).subtype,
+      ∃ x ∈ inertiaOverSet K F W, pi1Res K F x = σ) :
+    (pi1Res K F).ker.subgroupOf (inertiaPreimage K F W) ⊔ specialInertia K F W = ⊤ := by
+  apply top_unique
+  intro g _
+  obtain ⟨x, hx, h⟩ := hlift (pi1Res K F g.val) g.property
+  let y : inertiaPreimage K F W := ⟨x, inertiaOverSet_subset W hx⟩
+  have hy : y ∈ specialInertia K F W :=
+    Subgroup.le_topologicalClosure _ (Subgroup.subset_normalClosure hx)
+  have he : g * y⁻¹ ∈ (pi1Res K F).ker.subgroupOf (inertiaPreimage K F W) := by
+    change pi1Res K F (g.val * x⁻¹) = 1
+    rw [map_mul, map_inv, h, mul_inv_cancel]
+  simpa only [inv_mul_cancel_right] using Subgroup.mul_mem_sup he hy
+
+private theorem inertia_of_restrict {E : Type} [Field E] (V : ValuationSubring E)
+    (σ : E →+* E) (t : V →+* V)
+    (ht : (algebraMap V E).comp t = σ.comp (algebraMap V E))
+    (hr : (residue V).comp t = residue V) :
+    (∀ x : E, σ x ∈ V ↔ x ∈ V) ∧ ∀ x : V, V.valuation (σ x.val - x.val) < 1 := by
+  have he (x : V) : (t x : E) = σ x := DFunLike.congr_fun ht x
+  have hs (x : V) : residue V (t x) = residue V x := DFunLike.congr_fun hr x
+  constructor
+  · intro x
+    refine ⟨fun hx ↦ ?_, fun h ↦ (he ⟨x, h⟩) ▸ (t ⟨x, h⟩).property⟩
+    by_contra hn
+    have hx0 : x ≠ 0 := fun h ↦ hn (h ▸ V.zero_mem)
+    let y : V := ⟨x⁻¹, (V.mem_or_inv_mem x).resolve_left hn⟩
+    have hy : residue V y = 0 := by
+      rw [residue_eq_zero_iff, V.valuation_lt_one_iff]
+      change V.valuation x⁻¹ < 1
+      rw [map_inv₀]
+      exact inv_lt_one_of_one_lt₀ (lt_of_not_ge ((V.valuation_le_one_iff x).not.mpr hn))
+    have hprod : t y * (⟨σ x, hx⟩ : V) = 1 := by
+      apply Subtype.ext
+      change (t y : E) * σ x = 1
+      rw [he, ← map_mul, show y.val * x = 1 from inv_mul_cancel₀ hx0, map_one]
+    have heq := congrArg (residue V) hprod
+    rw [map_mul, hs, hy, zero_mul, map_one] at heq
+    exact zero_ne_one heq
+  · intro x
+    rw [← he]
+    apply (V.valuation_lt_one_iff (t x - x)).mp
+    rw [← residue_eq_zero_iff, map_sub, hs, sub_self]
+
+section
+variable {X : SmoothProjCurve K} (W : ValuationSubring (Kbar K F))
+  (𝒳 : X.GoodModel (W.comap (algebraMap K (Kbar K F))))
+local notation "E" => GeometricTower.base K F
+
+private theorem fixed_residue_point
+    (V : ValuationSubring E) (hV : V.comap (algebraMap (Kbar K F) E) = W)
+    [IsLocalHom (integralMap hV)] (φ : Spec (.of V) ⟶ (inertiaModel W 𝒳).left)
+    (hφ : φ ≫ (inertiaModel W 𝒳).hom = Spec.map (CommRingCat.ofHom (integralMap hV)))
+    (r : W →+* W) (h : r.comp (inertiaModelRingMap W) = inertiaModelRingMap W)
+    (hr : ∀ x : W, residue W (r x) = residue W x) :
+    Spec.map (CommRingCat.ofHom (residue V)) ≫ φ ≫ inertiaModelMap W 𝒳 r h =
+      Spec.map (CommRingCat.ofHom (residue V)) ≫ φ := by
+  have hv : ((residue V).comp (integralMap hV)).comp r = (residue V).comp (integralMap hV) := by
+    ext x
+    change residue V (integralMap hV (r x)) = residue V (integralMap hV x)
+    rw [← ResidueField.map_residue (integralMap hV),
+      ← ResidueField.map_residue (integralMap hV), hr]
+  apply Limits.pullback.hom_ext
+  · rw [Category.assoc, Category.assoc, inertiaModelMap_fst, Category.assoc]
+  · change (_ ≫ φ ≫ _) ≫ (inertiaModel W 𝒳).hom = (_ ≫ φ) ≫ (inertiaModel W 𝒳).hom
+    rw [Category.assoc, Category.assoc, inertiaModelMap_snd, Category.assoc, ← Category.assoc φ,
+      hφ, ← Spec.map_comp, ← Spec.map_comp, ← Spec.map_comp,
+      ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
+    exact congrArg (fun f ↦ Spec.map (CommRingCat.ofHom f)) hv
+
+private theorem lift_from_model [CharZero K] (hF : IsCurveFunctionField K F)
+    (η : SAV.spec K F ⟶ X.toOver)
+    (V : ValuationSubring E) (hV : V.comap (algebraMap (Kbar K F) E) = W)
+    [IsLocalHom (integralMap hV)] (φ : Spec (.of V) ⟶ (inertiaModel W 𝒳).left)
+    [IsIso (φ.stalkMap (closedPoint V))]
+    (hgen : Spec.map (CommRingCat.ofHom (algebraMap V E)) ≫ φ =
+      inertiaModelGenericPoint W 𝒳 η)
+    (hφ : φ ≫ (inertiaModel W 𝒳).hom = Spec.map (CommRingCat.ofHom (integralMap hV)))
+    (σ : GK K F) (hσ : ∀ x, σ x ∈ W ↔ x ∈ W) (hI : ∀ x ∈ W, W.valuation (σ x - x) < 1) :
+    ∃ x ∈ inertiaOverSet K F W, pi1Res K F x = σ := by
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  obtain ⟨τ, hτ⟩ := surjective_res_of_curve hF σ
+  have : IsGalois F E := by
+    rw [← InfiniteGalois.normal_iff_isGalois, GeometricTower.fixing_base]
+    infer_instance
+  let e := τ.restrictNormal E
+  have he (x : E) : τ (algebraMap E (Ω F) x) = algebraMap E (Ω F) (e x) :=
+    (AlgEquiv.restrictNormal_apply E τ x).symm
+  have hec (x : Kbar K F) : e (algebraMap (Kbar K F) E x) = algebraMap (Kbar K F) E (σ x) := by
+    apply (algebraMap E (Ω F)).injective
+    rw [← he, ← hτ]
+    exact (res_apply_coe K F τ x).symm
+  let r := (restrictValuationSubring σ hσ).toRingHom
+  have hr : r.comp (inertiaModelRingMap W) = inertiaModelRingMap W :=
+    restrictValuationSubring_comp_integralMap rfl σ hσ
+  let f := inertiaModelMap W 𝒳 r hr
+  have hcomm : Spec.map (CommRingCat.ofHom e.toAlgHom.toRingHom) ≫
+      Spec.map (CommRingCat.ofHom (algebraMap V E)) ≫ φ =
+      Spec.map (CommRingCat.ofHom (algebraMap V E)) ≫ φ ≫ f := by
+    rw [← Category.assoc _ φ, hgen]
+    exact inertiaModelGenericPoint_comm W 𝒳 η r hr _ (RingHom.ext e.commutes)
+      (RingHom.ext fun x ↦ hec x.val)
+  have hres (x : W) : residue W (r x) = residue W x := by
+    rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, W.valuation_lt_one_iff]
+    exact hI x x.property
+  obtain ⟨t, ht, ht'⟩ := exists_restrict_of_fixed_specialization V φ f _ hcomm
+    (fixed_residue_point W 𝒳 V hV φ hφ r hr hres)
+  obtain ⟨heV, heI⟩ := inertia_of_restrict V _ t ht ht'
+  have : IsAlgClosure E (Ω F) := ⟨inferInstance, Algebra.IsAlgebraic.tower_top (K := F) E⟩
+  obtain ⟨w, g, hw, hg, hge⟩ := PartI.exists_inertia_lift_of_valuation τ e he V heV heI
+  refine ⟨(g.val : Pi1 K F), ⟨w, ?_, g, hg, rfl⟩, ?_⟩
+  · rw [IsScalarTower.algebraMap_eq (Kbar K F) E (Ω F), ← ValuationSubring.comap_comap, hw, hV]
+  · change res K F g.val = σ
+    apply AlgEquiv.ext
+    intro x
+    apply Subtype.ext
+    rw [res_apply_coe]
+    exact (hge (algebraMap (Kbar K F) E x)).trans (congrArg (algebraMap E (Ω F)) (hec x))
+
+end
+
+end
+
+/-- In the specialization argument of draft §5 (`splitglobal.tex` l.103–108), suppose the
+preimage of inertia fixes the point of the proper model under `y`. Then every element of
+`specialInertia` has a Galois representative fixing `y` on the proper étale cover. -/
+theorem exists_lift_fixing_of_mem_specialInertia [CharZero F]
+    (W : ValuationSubring (Kbar K F)) {R : Type} [CommRing R] (b : R →+* W)
+    {X Y : Scheme.{0}} (π : X ⟶ Spec (.of R)) [IsProper π] (q : Y ⟶ X) [IsProper q] [Etale q]
+    (y : Spec (.of (Ω F)) ⟶ Y)
+    (hbase : y ≫ q ≫ π = Spec.map (CommRingCat.ofHom
+      ((algebraMap (Kbar K F) (Ω F)).comp (W.subtype.comp b))))
+    (hfix : ∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ inertiaPreimage K F W →
+      galSpec σ ≫ y ≫ q = y ≫ q)
+    (d : inertiaPreimage K F W) (hd : d ∈ specialInertia K F W) :
+    ∃ σ : Gal(Ω F / F), (σ : Pi1 K F) = d.val ∧ galSpec σ ≫ y = y := by
+  let φ := QuotientGroup.mk' (inertiaKernel K F)
+  let H := (geometricPointStabilizer F y).map φ
+  have := t2Space_pi1 K F
+  have hφ : Continuous φ := QuotientGroup.continuous_mk
+  have hH : IsClosed (H : Set (Pi1 K F)) :=
+    ((isClosed_geometricPointStabilizer F y).isCompact.image hφ).isClosed
+  have hle : specialInertia K F W ≤ H.comap (inertiaPreimage K F W).subtype := by
+    refine Subgroup.topologicalClosure_minimal _ ?_ (hH.preimage continuous_subtype_val)
+    rw [Subgroup.normalClosure, Subgroup.closure_le]
+    intro x hx
+    obtain ⟨a, ha, hconj⟩ := Group.mem_conjugatesOfSet_iff.mp hx
+    obtain ⟨c, rfl⟩ := isConj_iff.mp hconj
+    obtain ⟨w, hw, τ, hτ, hτa⟩ := ha
+    obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective c.val
+    -- Apply the valuative lemma to the translate of y lying over the same point of X.
+    let z := galSpec σ⁻¹ ≫ y
+    have hz : z ≫ q = y ≫ q := by
+      dsimp only [z]
+      rw [Category.assoc]
+      apply hfix
+      rw [QuotientGroup.mk_inv, hσ]
+      exact inv_mem c.property
+    have hτz : galSpec τ.val ≫ z = z := by
+      refine inertia_fixes_of_finite_etale w τ hτ π q z ((integralMap hw).comp b) ?_ ?_
+      · rw [← Category.assoc, hz, Category.assoc, hbase, ← Spec.map_comp,
+          ← CommRingCat.ofHom_comp, ← RingHom.comp_assoc b (integralMap hw),
+          algebraMap_comp_integralMap hw]
+        rfl
+      · rw [hz]
+        apply hfix
+        rw [hτa]
+        exact a.property
+    refine ⟨σ * τ.val * σ⁻¹, ?_, ?_⟩
+    · dsimp only [z] at hτz
+      rw [SetLike.mem_coe, mem_geometricPointStabilizer, galSpec_mul, galSpec_mul,
+        Category.assoc, Category.assoc, hτz, ← Category.assoc, ← galSpec_mul,
+        mul_inv_cancel, galSpec_one, Category.id_comp]
+    · rw [QuotientGroup.mk'_apply, QuotientGroup.mk_mul, QuotientGroup.mk_mul,
+        QuotientGroup.mk_inv, hσ, hτa]
+      rfl
+  obtain ⟨σ, hσ, he⟩ := hle hd
+  exact ⟨σ, he, (mem_geometricPointStabilizer F y σ).mp hσ⟩
+
+section InertiaModel
+
+open CategoryTheory.Limits
+open scoped GeometricTower
+
+variable {X : SmoothProjCurve K} (W : ValuationSubring (Kbar K F))
+  (𝒳 : X.GoodModel (W.comap (algebraMap K (Kbar K F))))
+
+local notation "E" => GeometricTower.base K F
+local notation "I" => Subgroup.map (Subgroup.subtype (ValuationSubring.decompositionSubgroup K W))
+  (ValuationSubring.inertiaSubgroup K W)
+
+variable (ηX : SAV.spec K F ⟶ X.toOver)
+
+/-- The preimage of inertia fixes the geometric point of the model in draft §5
+(`splitglobal.tex` l.103–108). -/
+theorem galSpec_strictInertiaModelPoint (σ : Gal(Ω F / F))
+    (hσ : (σ : Pi1 K F) ∈ inertiaPreimage K F W) :
+    galSpec σ ≫ strictInertiaModelPoint W 𝒳 ηX = strictInertiaModelPoint W 𝒳 ηX := by
+  apply pullback.hom_ext
+  · have hF : galSpec σ ≫ Spec.map (CommRingCat.ofHom (algebraMap F (Ω F))) =
+        Spec.map (CommRingCat.ofHom (algebraMap F (Ω F))) := spec_map_galois_comp σ
+    rw [Category.assoc, strictInertiaModelPoint, Category.assoc, Category.assoc,
+      inertiaModelToStrict, pullback.lift_fst, inertiaModelGenericPoint_fst,
+      ← Spec.map_comp_assoc (CommRingCat.ofHom (algebraMap F E)), ← CommRingCat.ofHom_comp,
+      ← IsScalarTower.algebraMap_eq F E (Ω F), ← Category.assoc, hF]
+  · change (_ ≫ _) ≫ strictInertiaModelProj W 𝒳 = _ ≫ strictInertiaModelProj W 𝒳
+    rw [Category.assoc, strictInertiaModelPoint_proj, galSpec, ← Spec.map_comp, Spec.map_inj]
+    refine ConcreteCategory.hom_ext _ _ fun (a : inertiaRing W) => ?_
+    let c := W.subtype ((inertiaRing W).subtype a)
+    have hc : res K F σ c = c :=
+      (IntermediateField.mem_fixedField_iff I c).mp a.property (res K F σ) hσ
+    exact (res_apply_coe K F σ c).symm.trans (congrArg (algebraMap (Kbar K F) (Ω F)) hc)
+
+end InertiaModel
+
 /-- **Standard result.** Surjectivity of specialization: at a place `W` of good reduction,
 `π₁(X_{K^{sh}}) = inertiaPreimage K F W` is generated by the geometric fundamental group `Δ_X`
 and `specialInertia`. With `𝒳` a smooth proper model of `X` over `O = W ∩ K`:
@@ -129,7 +356,12 @@ theorem geomPi1_sup_specialInertia [NumberField K] (hF : IsCurveFunctionField K 
     (hmono : Mono ηX.left) (W : ValuationSubring (Kbar K F))
     (hgood : X.HasGoodReduction (W.comap (algebraMap K (Kbar K F)))) :
     (pi1Res K F).ker.subgroupOf (inertiaPreimage K F W) ⊔ specialInertia K F W = ⊤ := by
-  sorry
+  obtain ⟨𝒳⟩ := hgood
+  obtain ⟨V, hV, φ, hgen, hφ, -, hst, hloc⟩ :=
+    exists_inertiaModelValuation W 𝒳 hF ηX hflat hmono
+  refine sup_of_lift W fun σ hσ ↦ ?_
+  obtain ⟨hσW, hI⟩ := mem_inertiaSubgroup_map_iff.mp hσ
+  exact lift_from_model W 𝒳 hF ηX V hV φ hgen hφ σ hσW hI
 
 /-- **Standard result.** Injectivity of specialization on pro-`p` quotients: at a place `W` of
 good reduction of residue characteristic `ℓ ≠ p`, an element of the geometric fundamental group
@@ -154,7 +386,20 @@ theorem geomProPMk_eq_one_of_mem_specialInertia [NumberField K]
     (hgood : X.HasGoodReduction (W.comap (algebraMap K (Kbar K F)))) (d : (pi1Res K F).ker)
     (hd : Subgroup.inclusion (ker_pi1Res_le_inertiaPreimage W) d ∈ specialInertia K F W) :
     geomProPMk K F p d = 1 := by
-  sorry
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  obtain ⟨𝒳⟩ := hgood
+  apply (QuotientGroup.eq_one_iff (N := proPKernel p (pi1Res K F).ker) d).mpr
+  refine mem_proPKernel_iff.mpr fun U hU ↦ ?_
+  obtain ⟨Y, q, hfin, het, y, hy, hstab⟩ :=
+    exists_finiteEtaleModel_of_geometric_p_cover hF p X ηX hflat hmono W hW 𝒳 U hU
+  have := isProper_strictInertiaModelProj W 𝒳
+  obtain ⟨σ, hσ, hyσ⟩ := exists_lift_fixing_of_mem_specialInertia W (inertiaRing W).subtype
+    (strictInertiaModelProj W 𝒳) q y (by rw [← Category.assoc, hy, strictInertiaModelPoint_proj])
+    (fun τ hτ ↦ by rw [hy, galSpec_strictInertiaModelPoint W 𝒳 ηX τ hτ]) _ hd
+  change (σ : Pi1 K F) = d.val at hσ
+  have hmem : (σ : Pi1 K F) ∈ (pi1Res K F).ker := hσ.symm ▸ d.property
+  have he : (⟨_, hmem⟩ : (pi1Res K F).ker) = d := Subtype.ext hσ
+  exact he ▸ (hstab σ hmem).mp hyσ
 
 /-- **Standard result.** The geometric pro-`p` fundamental group retracts from the
 fundamental group over the strict henselization, at a place of good reduction of residue

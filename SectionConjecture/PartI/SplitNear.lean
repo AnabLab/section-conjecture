@@ -1,6 +1,12 @@
 import SectionConjecture.PartI.SplitLocal
 import SectionConjecture.PartI.BoundedDifferent
+import SectionConjecture.PartI.SplitNear.AbelImage
+import SectionConjecture.PartI.SplitNear.FormalBall
+import SectionConjecture.PartI.SplitNear.ModelComparison
 import SectionConjecture.Foundations.AbVarProduct
+import SectionConjecture.Standard.FormalGroupDivision
+import SectionConjecture.PartI.SplitNearDisk
+import SectionConjecture.PartI.UnramifiedLift
 
 /-!
 # Finitely many disks downstairs (#968, (eq:splitnear))
@@ -76,36 +82,8 @@ theorem exists_unramified_lift {A : SAV.AbVar k}
       ∀ L : IntermediateField k ℂ_[p], FiniteDimensional k L →
         ∀ u' : A.Point (maxUnramified p k L),
           𝒜.reduction (comap_padicComplexInt p) (A.map (maxUnramified p k L).val u') = σ →
-            Lσ ≤ maxUnramified p k L := by
-  sorry
-
-/-- **An unramified point of `C_b` near a given point** (draft §4 l.229–247). Let `k/ℚ_p` and
-`L/k` be finite unramified, `p` odd and `u ∈ A(L)`. If some point of `C_b(ℂ_p)` has second
-coordinate congruent to `u` modulo `p^{s+1}`, then so does some point of `C_b(L)`.
-
-Proof in the draft: for `(x, u_b) ∈ C_b(ℂ_p)` with `u_b ≡ u`, `ι(x) = [p^b] u_b ≡ [p^b] u` modulo
-`p^{b+s+1}` on `𝒜`. So the truncation of `[p^b] u` modulo `p^{b+s+1}` lies on the closed `𝒳`
-over `O_L`, by faithful flatness of `O_L/p^m → O_{ℂ_p}/p^m`. Lift it to `x' ∈ 𝒳(O_L)` by
-smoothness, and correct `u` by the point `w` of the `p^{s+1}`-ball with
-`[p^b] w = ι(x') − [p^b] u`, given by the formal logarithm and exponential on the `p`-ball. Then
-`(x', u + w) ∈ C_b(L)`. -/
-theorem exists_cover_point_of_congr (hp : p ≠ 2)
-    (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m)
-    (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
-    (b s : ℕ) (L : IntermediateField k ℂ_[p]) (hL : FiniteDimensional k L)
-    (hL₀ : maxUnramified p k L = L) (u : (ofTC 𝒥.J).Point L)
-    (P : SAV.spec k ℂ_[p] ⟶ cover 𝒥 z (p ^ b))
-    (hP : 𝒢.jac.reductionMod (comap_padicComplexInt p)
-        (Ideal.span {(p : PadicComplexInt p) ^ (s + 1)}) (jacCoord 𝒥 z P) =
-      𝒢.jac.reductionMod (comap_padicComplexInt p)
-        (Ideal.span {(p : PadicComplexInt p) ^ (s + 1)}) ((ofTC 𝒥.J).map L.val u)) :
-    ∃ q : SAV.spec k L ⟶ cover 𝒥 z (p ^ b),
-      𝒢.jac.reductionMod (comap_padicComplexInt p)
-          (Ideal.span {(p : PadicComplexInt p) ^ (s + 1)})
-          (jacCoord 𝒥 z (SAV.specMap L.val ≫ q)) =
-        𝒢.jac.reductionMod (comap_padicComplexInt p)
-          (Ideal.span {(p : PadicComplexInt p) ^ (s + 1)}) ((ofTC 𝒥.J).map L.val u) := by
-  sorry
+            Lσ ≤ maxUnramified p k L :=
+  exists_unramifiedLift p 𝒜 σ
 
 /-- **The disk around an unramified point** (draft §4 l.252–281). Let `q ∈ C_b(K'_0)` and
 `P ∈ C_n(K')` with `π_{nb} P` congruent to `q` modulo `p^{s+1}` in the second coordinate. Then
@@ -149,7 +127,24 @@ theorem splitnear_disk (hp : p ≠ 2)
           ((Additive.ofMul ((SAV.specMap K'.val ≫ P ≫ qZ.π) ≫ h) : (ofTC B).Point ℂ_[p]) -
             (Additive.ofMul ((SAV.specMap (maxUnramified p k K').val ≫ Q') ≫ h) :
               (ofTC B).Point ℂ_[p]))) = 0 := by
-  sorry
+  have hE : FiniteDimensional k ↥(K' ⊔ E' : IntermediateField k ℂ_[p]) :=
+    @IntermediateField.finiteDimensional_sup _ _ _ _ _ K' E' hK' hE'
+  obtain ⟨c, e₀, e₁, D, hc, he₀, he₁, hD₀, hD₁⟩ :=
+    exists_disk_cover p 𝒥 z hp hg 𝒢 hs hbn K' hK' q P hqP _ hE le_sup_left
+  have hc1 : ‖c‖ < 1 := hc.trans_lt (zpow_lt_one_of_neg₀
+    (by exact_mod_cast (Fact.out : p.Prime).one_lt) (by omega))
+  obtain ⟨Q', D', hQ', -, hD'₀, hD'₁⟩ := exists_disk_lift p 𝒥 z 𝒢 hbn qZ ρ hρ K' hK' q P
+    _ hE le_sup_left hc1 he₀ he₁ D hD₀ hD₁
+  refine ⟨Q', hQ', ?_⟩
+  have h₁ : (SAV.specMap K'.val ≫ P ≫ qZ.π) ≫ h =
+      SAV.specMap (e₁.restrictScalars k) ≫ D' ≫ h := by
+    rw [← hD'₁, Category.assoc]
+  have h₀ : (SAV.specMap (maxUnramified p k K').val ≫ Q') ≫ h =
+      SAV.specMap (e₀.restrictScalars k) ≫ D' ≫ h := by
+    rw [← hD'₀, Category.assoc]
+  have key := disk_reductionMod_eq p E' hE' 𝒜 _ hE le_sup_right hc he₀ he₁ (D' ≫ h)
+  convert key using 5
+  exact congrArg _ (congrArg₂ (· - ·) (congrArg Additive.ofMul h₁) (congrArg Additive.ofMul h₀))
 
 /-- **Division on the formal group** (draft §4 l.264–268, "the logarithm is an isomorphism of
 the formal `p`-ball with the corresponding additive ball", and l.280). Let `p` be odd, `E/k`
@@ -168,7 +163,78 @@ theorem exists_eq_pow_smul_of_reductionMod_eq_zero (hp : p ≠ 2) (E : Intermedi
       (Ideal.span {(p : PadicComplexInt p) ^ s}) x = 0) :
     ∃ y : A.Point ℂ_[p], 𝒜.reductionMod (W := PadicComplexInt p) rfl
         (Ideal.span {(p : PadicComplexInt p)}) y = 0 ∧ p ^ (s - 1) • y = x := by
-  sorry
+  induction s, hs using Nat.le_induction generalizing x with
+  | base => exact ⟨x, by rwa [pow_one] at hx, by simp⟩
+  | succ s hs ih =>
+    obtain ⟨y', hy', rfl⟩ := Standard.exists_nsmul_p_eq_of_reductionMod_eq_zero p hp E hE 𝒜 hs hx
+    obtain ⟨y, hy, rfl⟩ := ih hy'
+    refine ⟨y, hy, ?_⟩
+    rw [smul_smul, ← pow_succ', Nat.sub_add_cancel hs, Nat.add_sub_cancel]
+
+set_option maxHeartbeats 400000 in
+/-- **An unramified point of `C_b` near a given point** (draft §4 l.229–247). Let `k/ℚ_p` and
+`L/k` be finite unramified, `p` odd and `u ∈ A(L)`. If some point of `C_b(ℂ_p)` has second
+coordinate congruent to `u` modulo `p^{s+1}`, then so does some point of `C_b(L)`.
+
+Proof in the draft: for `(x, u_b) ∈ C_b(ℂ_p)` with `u_b ≡ u`, `ι(x) = [p^b] u_b ≡ [p^b] u` modulo
+`p^{b+s+1}` on `𝒜`. So the truncation of `[p^b] u` modulo `p^{b+s+1}` lies on the closed `𝒳`
+over `O_L`, by faithful flatness of `O_L/p^m → O_{ℂ_p}/p^m`. Lift it to `x' ∈ 𝒳(O_L)` by
+smoothness, and correct `u` by the point `w` of the `p^{s+1}`-ball with
+`[p^b] w = ι(x') − [p^b] u`, given by the formal logarithm and exponential on the `p`-ball. Then
+`(x', u + w) ∈ C_b(L)`. -/
+theorem exists_cover_point_of_congr (hp : p ≠ 2)
+    (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m)
+    (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
+    (b s : ℕ) (L : IntermediateField k ℂ_[p]) (hL : FiniteDimensional k L)
+    (hL₀ : maxUnramified p k L = L) (u : (ofTC 𝒥.J).Point L)
+    (P : SAV.spec k ℂ_[p] ⟶ cover 𝒥 z (p ^ b))
+    (hP : 𝒢.jac.reductionMod (comap_padicComplexInt p)
+        (Ideal.span {(p : PadicComplexInt p) ^ (s + 1)}) (jacCoord 𝒥 z P) =
+      𝒢.jac.reductionMod (comap_padicComplexInt p)
+        (Ideal.span {(p : PadicComplexInt p) ^ (s + 1)}) ((ofTC 𝒥.J).map L.val u)) :
+    ∃ q : SAV.spec k L ⟶ cover 𝒥 z (p ^ b),
+      𝒢.jac.reductionMod (comap_padicComplexInt p)
+          (Ideal.span {(p : PadicComplexInt p) ^ (s + 1)})
+          (jacCoord 𝒥 z (SAV.specMap L.val ≫ q)) =
+        𝒢.jac.reductionMod (comap_padicComplexInt p)
+          (Ideal.span {(p : PadicComplexInt p) ^ (s + 1)}) ((ofTC 𝒥.J).map L.val u) := by
+  let A := ofTC 𝒥.J
+  let I (m : ℕ) := Ideal.span {(p : PadicComplexInt p) ^ (m + 1)}
+  -- Multiplication gains the precision needed for division after lifting.
+  have hm := reductionMod_pow_nsmul_eq_of_congr p 𝒢.jac b s hP
+  rw [← map_nsmul] at hm
+  obtain ⟨x, hx⟩ := exists_congruent_abel_image p 𝒥 z hg 𝒢 L hL (b + s) (p ^ b • u)
+    (p ^ b • jacCoord 𝒥 z P) ⟨_, abelValue_toCurve 𝒥 z _ P⟩ hm
+  let v := abelValue 𝒥 z x - p ^ b • u
+  have hv : 𝒢.jac.reductionMod (comap_padicComplexInt p) (I (b + s)) (A.map L.val v) = 0 := by
+    unfold v
+    rw [map_sub, map_sub]
+    exact sub_eq_zero.mpr hx
+  -- Apply division over the completion to the base change of the original model.
+  obtain ⟨ℬ, hℬ⟩ := exists_goodModel_baseChange_reductionMod_eq_zero_iff
+    (F := L) (V := intSubring p L) 𝒢.jac rfl (W := PadicComplexInt p) rfl
+    (comap_padicComplexInt p)
+  let E := AV.baseChangePointEquiv (k := L) A ℂ_[p]
+  obtain ⟨y, hy, hyv⟩ := exists_eq_pow_smul_of_reductionMod_eq_zero p hp L hL
+    ℬ (s := b + s + 1) (by omega)
+    ((hℬ _ _).mpr hv)
+  have hy₀ : 𝒢.jac.reductionMod (comap_padicComplexInt p)
+      (Ideal.span {(p : PadicComplexInt p)}) (E y) = 0 := by
+    apply (hℬ _ _).mp
+    change ℬ.reductionMod (W := PadicComplexInt p) rfl
+      (Ideal.span {(p : PadicComplexInt p)}) (E.symm (E y)) = 0
+    rwa [E.symm_apply_apply]
+  have hyv' : p ^ (b + s) • E y = A.map L.val v := by
+    rw [← map_nsmul]
+    change p ^ (b + s) • y = E.symm (A.map L.val v) at hyv
+    rw [hyv, E.apply_symm_apply]
+  obtain ⟨w, hw, hw₀⟩ := exists_correction_of_division p hp 𝒢.jac L hL b s v
+    (E y) hy₀ hyv'
+  obtain ⟨q, hq⟩ := exists_jacCoord_eq_of_abelValue_eq 𝒥 z (p ^ b) x (u + w) (by
+    rw [smul_add, hw, add_comm]
+    exact (sub_add_cancel _ _).symm)
+  refine ⟨q, ?_⟩
+  rw [← map_jacCoord, hq, map_add, map_add, hw₀, add_zero]
 
 /-! ### Finitely many disks downstairs -/
 

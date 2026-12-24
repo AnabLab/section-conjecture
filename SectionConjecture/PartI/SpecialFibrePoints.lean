@@ -7,9 +7,10 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 import TauCeti.AlgebraicGeometry.Scheme.FunctionField
 import TauCeti.Topology.KrullDimension
+import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 
 /-!
-# The points of the special fibre of a smooth curve over a valuation ring (step D3.8 of #869)
+# The points of the special fibre of a smooth scheme over a local ring (step D3.8 of #869)
 
 The parts (a), (a′) and (d) of `exists_modelDisks` (`ModelDisks.lean`) use that the special fibre
 `𝒳_s` of a good model is a smooth curve. This file proves what they need, for any smooth
@@ -27,12 +28,13 @@ the assumption that the residue field `κ(W)` has transcendence degree at most o
 The transcendence degree is bounded by that of the function field:
 * `algebraicIndependent_of_residue`: elements of `W` with algebraically independent residues are
   algebraically independent, for a local ring `W` over a valuation ring `O`;
-* `trdeg_residueField_le`: so `trdeg κ(W)/κ(O) ≤ trdeg F/k`, for `W ⊆ F` and `k = Frac O`;
+* `ValuationRing.trdeg_residueField_le`: so `trdeg κ(W)/κ(O) ≤ trdeg F/k`, for `W ⊆ F` and
+  `k = Frac O`;
 * `SmoothProjCurve.trdeg_le_one`: the function field of a curve has transcendence degree at most
   one.
 
-`stalkTo f h : 𝒪_{Y,y} → R` is the ring map of a morphism `f : Spec R → Y` from a local ring `R`, at
-a point `y` with `f(closed point) ⤳ y`.
+`Scheme.stalkTo f h : 𝒪_{Y,y} → R` is the ring map of a morphism `f : Spec R → Y` from a local ring
+`R`, at a point `y` with `f(closed point) ⤳ y`.
 -/
 
 noncomputable section
@@ -110,10 +112,10 @@ end Residue
 /-- **The transcendence degree of the residue field.** Let `O` be a valuation ring with fraction
 field `k`, and `W ⊆ F` a local ring over `O` in an extension `F` of `k`. The transcendence degree of
 `κ(W)` over `κ(O)` is at most that of `F` over `k`. -/
-theorem trdeg_residueField_le {O k W F : Type} [CommRing O] [IsDomain O] [ValuationRing O]
-    [Field k] [Algebra O k] [IsFractionRing O k] [CommRing W] [IsLocalRing W] [Algebra O W]
-    [IsLocalHom (algebraMap O W)] [Field F] [Algebra W F] [FaithfulSMul W F] [Algebra k F]
-    [Algebra O F] [IsScalarTower O k F] [IsScalarTower O W F] :
+theorem _root_.ValuationRing.trdeg_residueField_le {O k W F : Type} [CommRing O] [IsDomain O]
+    [ValuationRing O] [Field k] [Algebra O k] [IsFractionRing O k] [CommRing W] [IsLocalRing W]
+    [Algebra O W] [IsLocalHom (algebraMap O W)] [Field F] [Algebra W F] [FaithfulSMul W F]
+    [Algebra k F] [Algebra O F] [IsScalarTower O k F] [IsScalarTower O W F] :
     Algebra.trdeg (ResidueField O) (ResidueField W) ≤ Algebra.trdeg k F := by
   obtain ⟨ι, y, hy⟩ := exists_isTranscendenceBasis' (ResidueField O) (ResidueField W)
   choose x hx using fun i => residue_surjective (y i)
@@ -123,20 +125,19 @@ theorem trdeg_residueField_le {O k W F : Type} [CommRing O] [IsDomain O] [Valuat
   rw [← hy.cardinalMk_eq_trdeg]
   exact (algebraicIndependent_of_residue (k := k) (F := F) h).cardinalMk_le_trdeg
 
-/-- The function field `F` of a smooth projective curve `X` over `K`, given by a flat monomorphism
-`η : Spec F → X`, has transcendence degree at most one over `K`. -/
-theorem SmoothProjCurve.trdeg_le_one {K F : Type} [Field K] [Field F] [Algebra K F]
+/-- A field giving a flat monomorphism to a smooth projective curve is a function
+field of one variable over the base field. -/
+theorem SmoothProjCurve.isFunctionField_of_flat_mono {K F : Type} [Field K] [Field F] [Algebra K F]
     (X : SmoothProjCurve K) (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left) :
-    Algebra.trdeg K F ≤ 1 := by
+    TauCeti.IsFunctionField K F := by
   obtain ⟨_, _⟩ := hη
   have : IsIntegral X.toOver.left := GeometricallyIntegral.isIntegral_of_subsingleton X.toOver.hom
   let : X.toOver.left.Over (Spec (.of K)) := ⟨X.toOver.hom⟩
   have : LocallyOfFiniteType (X.toOver.left ↘ Spec (.of K)) :=
     inferInstanceAs (LocallyOfFiniteType X.toOver.hom)
   obtain ⟨i, hi⟩ := Scheme.Hom.exists_iso_generic_of_flat_mono (K := F) η.left
-  have hX : Algebra.trdeg K X.toOver.left.functionField = 1 :=
-    TauCeti.isFunctionField_iff_trdeg_eq_one.mp
-      ((TauCeti.AlgebraicGeometry.isFunctionField_functionField_iff K).mpr X.dim_eq_one)
+  have hX : TauCeti.IsFunctionField K X.toOver.left.functionField :=
+    (TauCeti.AlgebraicGeometry.isFunctionField_functionField_iff K).mpr X.dim_eq_one
   -- `F → K(X)` is a map of `K`-algebras
   have h : CommRingCat.ofHom (algebraMap K F) ≫ Spec.preimage i.inv =
       CommRingCat.ofHom (algebraMap K X.toOver.left.functionField) := by
@@ -146,7 +147,23 @@ theorem SmoothProjCurve.trdeg_le_one {K F : Type} [Field K] [Field F] [Algebra K
     exact X.toOver.left.fromSpecStalk_genericPoint_comp_over (k := K)
   let f : F →ₐ[K] X.toOver.left.functionField :=
     ⟨(Spec.preimage i.inv).hom, RingHom.congr_fun (congrArg CommRingCat.Hom.hom h)⟩
-  exact (trdeg_le_of_injective f f.toRingHom.injective).trans_eq hX
+  have : IsIso (Spec.preimage i.inv) := by
+    have : IsIso (Scheme.Spec.map (Spec.preimage i.inv).op) := by
+      change IsIso (Spec.map (Spec.preimage i.inv))
+      rw [Spec.map_preimage]
+      infer_instance
+    exact (isIso_unop_iff (Spec.preimage i.inv).op).2
+      (isIso_of_reflects_iso (Spec.preimage i.inv).op Scheme.Spec)
+  let e := AlgEquiv.ofBijective f (ConcreteCategory.bijective_of_isIso (Spec.preimage i.inv))
+  have := (Algebra.EssFiniteType.iff_of_algEquiv e).mpr hX.essFiniteType
+  exact TauCeti.isFunctionField_iff_trdeg_eq_one.mpr (e.trdeg_eq.trans hX.trdeg_eq_one)
+
+/-- The function field `F` of a smooth projective curve `X` over `K`, given by a flat monomorphism
+`η : Spec F → X`, has transcendence degree at most one over `K`. -/
+theorem SmoothProjCurve.trdeg_le_one {K F : Type} [Field K] [Field F] [Algebra K F]
+    (X : SmoothProjCurve K) (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left) :
+    Algebra.trdeg K F ≤ 1 :=
+  (X.isFunctionField_of_flat_mono η hη).trdeg_eq_one.le
 
 /-! ### The ring map `𝒪_{Y,y} → R` of a morphism `Spec R → Y` -/
 
@@ -156,45 +173,48 @@ variable {Y : Scheme.{0}} {R : Type} [CommRing R] [IsLocalRing R]
 
 /-- **The ring map `𝒪_{Y,y} → R` of a morphism `f : Spec R → Y`**, for a local ring `R` and a point
 `y` that the image of the closed point specializes to: generization, then the map of stalks. -/
-def stalkTo (f : Spec (.of R) ⟶ Y) {y : Y} (h : f (closedPoint R) ⤳ y) :
-    Y.presheaf.stalk y ⟶ .of R :=
+def _root_.AlgebraicGeometry.Scheme.stalkTo (f : Spec (.of R) ⟶ Y) {y : Y}
+    (h : f (closedPoint R) ⤳ y) : Y.presheaf.stalk y ⟶ .of R :=
   Y.presheaf.stalkSpecializes h ≫ Scheme.stalkClosedPointTo f
 
-/-- `f` factors through `Spec 𝒪_{Y,y}`, by `stalkTo f h`. -/
-theorem specMap_stalkTo (f : Spec (.of R) ⟶ Y) {y : Y} (h : f (closedPoint R) ⤳ y) :
-    Spec.map (stalkTo f h) ≫ Y.fromSpecStalk y = f := by
-  rw [stalkTo, Spec.map_comp, Category.assoc, Scheme.SpecMap_stalkSpecializes_fromSpecStalk,
+/-- `f` factors through `Spec 𝒪_{Y,y}`, by `Scheme.stalkTo f h`. -/
+theorem _root_.AlgebraicGeometry.Scheme.specMap_stalkTo (f : Spec (.of R) ⟶ Y) {y : Y}
+    (h : f (closedPoint R) ⤳ y) : Spec.map (Scheme.stalkTo f h) ≫ Y.fromSpecStalk y = f := by
+  rw [Scheme.stalkTo, Spec.map_comp, Category.assoc, Scheme.SpecMap_stalkSpecializes_fromSpecStalk,
     Scheme.Spec_stalkClosedPointTo_fromSpecStalk]
 
-/-- At the image of the closed point, `stalkTo f` is Mathlib's `stalkClosedPointTo f`. -/
-theorem stalkTo_rfl (f : Spec (.of R) ⟶ Y) (h : f (closedPoint R) ⤳ f (closedPoint R)) :
-    stalkTo f h = Scheme.stalkClosedPointTo f := by
-  rw [stalkTo, TopCat.Presheaf.stalkSpecializes_refl, Category.id_comp]
+/-- At the image of the closed point, `Scheme.stalkTo f` is Mathlib's `stalkClosedPointTo f`. -/
+theorem _root_.AlgebraicGeometry.Scheme.stalkTo_rfl (f : Spec (.of R) ⟶ Y)
+    (h : f (closedPoint R) ⤳ f (closedPoint R)) :
+    Scheme.stalkTo f h = Scheme.stalkClosedPointTo f := by
+  rw [Scheme.stalkTo, TopCat.Presheaf.stalkSpecializes_refl, Category.id_comp]
 
-/-- `stalkTo` is compatible with generization. -/
-theorem stalkSpecializes_stalkTo (f : Spec (.of R) ⟶ Y) {y z : Y}
+/-- `Scheme.stalkTo` is compatible with generization. -/
+theorem _root_.AlgebraicGeometry.Scheme.stalkSpecializes_stalkTo (f : Spec (.of R) ⟶ Y) {y z : Y}
     (h : f (closedPoint R) ⤳ y) (hyz : y ⤳ z) :
-    Y.presheaf.stalkSpecializes hyz ≫ stalkTo f h = stalkTo f (h.trans hyz) := by
-  rw [stalkTo, stalkTo, ← Category.assoc, TopCat.Presheaf.stalkSpecializes_comp]
+    Y.presheaf.stalkSpecializes hyz ≫ Scheme.stalkTo f h = Scheme.stalkTo f (h.trans hyz) := by
+  rw [Scheme.stalkTo, Scheme.stalkTo, ← Category.assoc, TopCat.Presheaf.stalkSpecializes_comp]
 
 /-- `𝒪_{Y,y} → R` is local if `f` maps the closed point to `y`. -/
-theorem isLocalHom_stalkTo (f : Spec (.of R) ⟶ Y) {y : Y} (h : f (closedPoint R) = y) :
-    IsLocalHom (stalkTo f (specializes_of_eq h)).hom := by
+theorem _root_.AlgebraicGeometry.Scheme.isLocalHom_stalkTo (f : Spec (.of R) ⟶ Y) {y : Y}
+    (h : f (closedPoint R) = y) : IsLocalHom (Scheme.stalkTo f (specializes_of_eq h)).hom := by
   subst h
-  rw [stalkTo_rfl]
+  rw [Scheme.stalkTo_rfl]
   infer_instance
 
-/-- **`stalkTo` depends only on the generic point.** If `f : Spec R → Y` and `f' : Spec R' → Y`
-agree on `Spec S`, then so do the ring maps `𝒪_{Y,y} → R → S` and `𝒪_{Y,y} → R' → S`: ring maps out
-of `𝒪_{Y,y}` are determined by the morphisms to `Y`, as `Spec 𝒪_{Y,y} → Y` is a monomorphism. -/
-theorem stalkTo_comp_eq_of_comp_eq {R' S : Type} [CommRing R'] [IsLocalRing R'] [CommRing S]
-    {f : Spec (.of R) ⟶ Y} {f' : Spec (.of R') ⟶ Y} {g : R →+* S} {g' : R' →+* S}
+/-- **`Scheme.stalkTo` depends only on the generic point.** If `f : Spec R → Y` and
+`f' : Spec R' → Y` agree on `Spec S`, then so do the ring maps `𝒪_{Y,y} → R → S` and
+`𝒪_{Y,y} → R' → S`: ring maps out of `𝒪_{Y,y}` are determined by the morphisms to `Y`, as
+`Spec 𝒪_{Y,y} → Y` is a monomorphism. -/
+theorem _root_.AlgebraicGeometry.Scheme.stalkTo_comp_eq_of_comp_eq {R' S : Type} [CommRing R']
+    [IsLocalRing R'] [CommRing S] {f : Spec (.of R) ⟶ Y} {f' : Spec (.of R') ⟶ Y}
+    {g : R →+* S} {g' : R' →+* S}
     (e : Spec.map (CommRingCat.ofHom g) ≫ f = Spec.map (CommRingCat.ofHom g') ≫ f') {y : Y}
     (h : f (closedPoint R) ⤳ y) (h' : f' (closedPoint R') ⤳ y) :
-    stalkTo f h ≫ CommRingCat.ofHom g = stalkTo f' h' ≫ CommRingCat.ofHom g' := by
+    Scheme.stalkTo f h ≫ CommRingCat.ofHom g = Scheme.stalkTo f' h' ≫ CommRingCat.ofHom g' := by
   apply Spec.map_injective
   rw [← cancel_mono (Y.fromSpecStalk y), Spec.map_comp, Spec.map_comp, Category.assoc,
-    Category.assoc, specMap_stalkTo, specMap_stalkTo, e]
+    Category.assoc, Scheme.specMap_stalkTo, Scheme.specMap_stalkTo, e]
 
 end StalkTo
 
@@ -202,8 +222,8 @@ end StalkTo
 
 /-- **A discrete valuation ring is a maximal proper subring of its fraction field**, for valuation
 rings: a valuation subring `V ≠ K` of `K = Frac A` that contains the image of `A` is that image. -/
-theorem range_algebraMap_eq_of_le {A K : Type*} [CommRing A] [IsDomain A]
-    [IsDiscreteValuationRing A] [Field K] [Algebra A K] [IsFractionRing A K]
+theorem _root_.IsDiscreteValuationRing.range_algebraMap_eq_of_le {A K : Type*} [CommRing A]
+    [IsDomain A] [IsDiscreteValuationRing A] [Field K] [Algebra A K] [IsFractionRing A K]
     {V : ValuationSubring K} (hV : V ≠ ⊤) (hle : (algebraMap A K).range ≤ V.toSubring) :
     (algebraMap A K).range = V.toSubring := by
   let V₀ := ((IsDiscreteValuationRing.maximalIdeal A).valuation K).valuationSubring
@@ -250,14 +270,14 @@ private theorem coheight_le_one (z : Z) : coheight z ≤ 1 := by
   have : IsIntegral Z := isIntegral_of_forall_specializes q ψ hgen
   let : Z.Over (Spec (.of κ)) := ⟨q⟩
   have : LocallyOfFiniteType (Z ↘ Spec (.of κ)) := inferInstanceAs (LocallyOfFiniteType q)
-  let b : Z.functionField ⟶ .of E := stalkTo ψ (hgen (genericPoint Z))
+  let b : Z.functionField ⟶ .of E := Scheme.stalkTo ψ (hgen (genericPoint Z))
   have hb : CommRingCat.ofHom (algebraMap κ Z.functionField) ≫ b =
       CommRingCat.ofHom (algebraMap κ E) := by
     apply Spec.map_injective
     rw [Spec.map_comp, ← Scheme.fromSpecStalk_genericPoint_comp_over (k := κ) (X := Z), ← hψ,
       ← Category.assoc]
     congr 1
-    exact specMap_stalkTo ψ (hgen (genericPoint Z))
+    exact Scheme.specMap_stalkTo ψ (hgen (genericPoint Z))
   let f : Z.functionField →ₐ[κ] E :=
     ⟨b.hom, RingHom.congr_fun (congrArg CommRingCat.Hom.hom hb)⟩
   have h1 : Algebra.trdeg κ Z.functionField ≤ 1 :=
@@ -280,8 +300,8 @@ include q hψ htr in
 private theorem range_stalkTo_eq_of_le
     (hsurj : Function.Surjective (Scheme.stalkClosedPointTo ψ).hom)
     {z : Z} (hz : z ≠ ψ (closedPoint E)) {V : ValuationSubring E} (hV : V ≠ ⊤)
-    (hle : (stalkTo ψ (hgen z)).hom.range ≤ V.toSubring) :
-    (stalkTo ψ (hgen z)).hom.range = V.toSubring := by
+    (hle : (Scheme.stalkTo ψ (hgen z)).hom.range ≤ V.toSubring) :
+    (Scheme.stalkTo ψ (hgen z)).hom.range = V.toSubring := by
   have : IsIntegral Z := isIntegral_of_forall_specializes q ψ hgen
   have : IsLocallyNoetherian Z := LocallyOfFiniteType.isLocallyNoetherian q
   have hreg : ∀ z : Z, IsRegularLocalRing (Z.presheaf.stalk z) :=
@@ -289,24 +309,24 @@ private theorem range_stalkTo_eq_of_le
   have hdvr : IsDiscreteValuationRing (Z.presheaf.stalk z) :=
     TauCeti.AlgebraicGeometry.CodimensionOnePoint.isDiscreteValuationRing_stalk
       ⟨z, coheight_eq_one q ψ hgen hψ htr hz⟩
-  let a : Z.presheaf.stalk z ⟶ .of E := stalkTo ψ (hgen z)
-  let b : Z.functionField ⟶ .of E := stalkTo ψ (hgen (genericPoint Z))
+  let a : Z.presheaf.stalk z ⟶ .of E := Scheme.stalkTo ψ (hgen z)
+  let b : Z.functionField ⟶ .of E := Scheme.stalkTo ψ (hgen (genericPoint Z))
   let : Algebra (Z.presheaf.stalk z) E := a.hom.toAlgebra
   have hab : b.hom.comp (algebraMap (Z.presheaf.stalk z) Z.functionField) = a.hom :=
     congrArg CommRingCat.Hom.hom
-      (stalkSpecializes_stalkTo ψ (hgen (genericPoint Z)) (genericPoint_specializes z))
+      (Scheme.stalkSpecializes_stalkTo ψ (hgen (genericPoint Z)) (genericPoint_specializes z))
   have hb : Function.Bijective b.hom := by
     refine ⟨b.hom.injective, fun e => ?_⟩
     obtain ⟨t, rfl⟩ := hsurj e
-    have h := stalkSpecializes_stalkTo ψ (hgen (genericPoint Z))
+    have h := Scheme.stalkSpecializes_stalkTo ψ (hgen (genericPoint Z))
       (genericPoint_specializes (ψ (closedPoint E)))
-    rw [stalkTo_rfl] at h
+    rw [Scheme.stalkTo_rfl] at h
     exact ⟨_, congrArg (fun g => g.hom t) h⟩
   let e : Z.functionField ≃ₐ[Z.presheaf.stalk z] E :=
     AlgEquiv.ofBijective ⟨b.hom, RingHom.congr_fun hab⟩ hb
   have : IsFractionRing (Z.presheaf.stalk z) E :=
     IsLocalization.isLocalization_of_algEquiv (nonZeroDivisors (Z.presheaf.stalk z)) e
-  exact range_algebraMap_eq_of_le (A := Z.presheaf.stalk z) hV hle
+  exact IsDiscreteValuationRing.range_algebraMap_eq_of_le (A := Z.presheaf.stalk z) hV hle
 
 end Curve
 
@@ -349,19 +369,14 @@ private theorem specialFiberι_lift_closedPoint :
     congrArg (fun g => g (closedPoint (ResidueField W))) (lift_specialFiberι π φ hφ)
   exact h.trans (congrArg φ Spec_closedPoint)
 
-/-- The special fibre consists of the points over the closed point. -/
+/-- The special fibre consists of the points over the closed point: it is Mathlib's fibre at the
+closed point. This is TauCeti's `range_specialFiberι`, with its proof; its file
+(`SpecialFiber/Components`) is not imported here, as it is heavy. -/
 private theorem range_specialFiberι :
     Set.range (TauCeti.specialFiberι O π) = {y | π y = closedPoint O} := by
-  have : IsLocalHom (CommRingCat.ofHom (algebraMap O (ResidueField O))).hom :=
-    inferInstanceAs (IsLocalHom (residue O))
-  ext y
-  rw [Scheme.Pullback.range_fst, Set.mem_preimage, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨t, ht⟩
-    rw [← ht, Subsingleton.elim t (closedPoint (ResidueField O))]
-    exact Spec_closedPoint
-  · intro h
-    exact ⟨closedPoint (ResidueField O), Spec_closedPoint.trans h.symm⟩
+  rw [← TauCeti.specialFiberIsoFiberClosedPoint_hom_fiberι (.of O) π, Scheme.Hom.comp_base,
+    TopCat.coe_comp, (TauCeti.specialFiberIsoFiberClosedPoint (.of O) π).hom.surjective.range_comp]
+  exact Scheme.Hom.range_fiberι π (closedPoint O)
 
 include hφ in
 /-- A specialization of the image `ξ` of the closed point of `Spec W` lies in the special fibre. -/
@@ -430,8 +445,8 @@ there is no such `V`. Otherwise it is a discrete valuation ring with fraction fi
 theorem range_residue_stalkTo_eq_of_le
     (hsurj : Function.Surjective (Scheme.stalkClosedPointTo φ).hom) {y : Y}
     (hy : φ (closedPoint W) ⤳ y) {V : ValuationSubring (ResidueField W)} (hV : V ≠ ⊤)
-    (hle : ((residue W).comp (stalkTo φ hy).hom).range ≤ V.toSubring) :
-    ((residue W).comp (stalkTo φ hy).hom).range = V.toSubring := by
+    (hle : ((residue W).comp (Scheme.stalkTo φ hy).hom).range ≤ V.toSubring) :
+    ((residue W).comp (Scheme.stalkTo φ hy).hom).range = V.toSubring := by
   have := TauCeti.isClosedImmersion_specialFiberι O π
   have : Smooth (TauCeti.specialFiber O π).hom := by
     rw [TauCeti.specialFiber_hom]
@@ -443,21 +458,22 @@ theorem range_residue_stalkTo_eq_of_le
     specialFiberι_lift_closedPoint π φ hφ
   -- `𝒪_{Y,ξ} → κ(W)` is onto
   have hξ (h : φ (closedPoint W) ⤳ j (ψ (closedPoint (ResidueField W)))) :
-      Function.Surjective ((residue W).comp (stalkTo φ h).hom) := by
+      Function.Surjective ((residue W).comp (Scheme.stalkTo φ h).hom) := by
     intro e
     obtain ⟨r, rfl⟩ := residue_surjective e
     obtain ⟨t, rfl⟩ := hsurj r
-    have h1 := stalkSpecializes_stalkTo φ h (specializes_of_eq hj)
-    rw [stalkTo_rfl] at h1
+    have h1 := Scheme.stalkSpecializes_stalkTo φ h (specializes_of_eq hj)
+    rw [Scheme.stalkTo_rfl] at h1
     exact ⟨Y.presheaf.stalkSpecializes (specializes_of_eq hj) t,
       congrArg (fun g => residue W (g.hom t)) h1⟩
   -- the maps `𝒪_{Y,y} → κ(W)` factor through the local rings of the special fibre
   have key (w) (h : φ (closedPoint W) ⤳ j w) :
-      j.stalkMap w ≫ stalkTo ψ (hψ w) = stalkTo φ h ≫ CommRingCat.ofHom (residue W) := by
+      j.stalkMap w ≫ Scheme.stalkTo ψ (hψ w) =
+        Scheme.stalkTo φ h ≫ CommRingCat.ofHom (residue W) := by
     apply Spec.map_injective
     rw [← cancel_mono (Y.fromSpecStalk (j w)), Spec.map_comp, Spec.map_comp, Category.assoc,
-      Category.assoc, Scheme.SpecMap_stalkMap_fromSpecStalk, specMap_stalkTo, ← Category.assoc,
-      specMap_stalkTo]
+      Category.assoc, Scheme.SpecMap_stalkMap_fromSpecStalk, Scheme.specMap_stalkTo,
+      ← Category.assoc, Scheme.specMap_stalkTo]
     exact lift_specialFiberι π φ hφ
   obtain ⟨z, rfl⟩ := (range_specialFiberι π).ge (apply_eq_closedPoint π φ hφ hy)
   by_cases hz : z = ψ (closedPoint (ResidueField W))
@@ -468,9 +484,10 @@ theorem range_residue_stalkTo_eq_of_le
     intro e
     obtain ⟨t, rfl⟩ := hξ (specializes_of_eq hj.symm) e
     have h := key _ (specializes_of_eq hj.symm)
-    rw [stalkTo_rfl] at h
+    rw [Scheme.stalkTo_rfl] at h
     exact ⟨j.stalkMap _ t, congrArg (fun g => g.hom t) h⟩
-  have hr : ((residue W).comp (stalkTo φ hy).hom).range = (stalkTo ψ (hψ z)).hom.range := by
+  have hr : ((residue W).comp (Scheme.stalkTo φ hy).hom).range =
+      (Scheme.stalkTo ψ (hψ z)).hom.range := by
     refine (congrArg (fun g => g.hom.range) (key z hy)).symm.trans ?_
     ext e
     constructor

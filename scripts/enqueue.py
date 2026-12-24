@@ -41,7 +41,7 @@ _spec = importlib.util.spec_from_file_location("review_gate", os.path.join(HERE,
 gate = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gate)
 
-QUEUE_LENGTH = 24  # GitHub tests the first 15 at once; the others are ready to move up
+QUEUE_LENGTH = 34  # GitHub tests the first 25 at once; the others are ready to move up
 PATIENCE = 6  # hours
 
 QUERY = """
@@ -150,10 +150,11 @@ def rank(pr, labels, now):
 
 class Replay:
     """The heads of pull requests in a scratch repository, and `main` after the
-    queue has merged the ones given to `add`."""
+    queue has merged the ones given to `add`: squashed, or with a merge commit. After a
+    merge commit, a pull request that contains the merged one doesn't conflict with it."""
 
-    def __init__(self, folder, numbers):
-        self.folder = folder
+    def __init__(self, folder, numbers, squash=False):
+        self.folder, self.squash = folder, squash
         self.git("init", "-q", "--bare")
         self.git("fetch", "-q", "--no-tags", f"https://github.com/{gate.REPO}.git", "refs/heads/main:refs/heads/main",
                  *[f"+refs/pull/{n}/head:refs/pr/{n}" for n in numbers])
@@ -183,13 +184,21 @@ class Replay:
         return merged.stdout.split()[0] == self.git("rev-parse", "refs/heads/main^{tree}").stdout.strip()
 
     def add(self, number):
-        """Squash the pull request onto `main`. False if that conflicts."""
+        """Merge the pull request into `main`. False if that conflicts."""
         merged = self.git("merge-tree", "--write-tree", self.main, f"refs/pr/{number}", ok=(0, 1))
         if merged.returncode:
             return False
         tree = merged.stdout.split()[0]
-        self.main = self.git("commit-tree", tree, "-p", self.main, "-m", f"#{number}").stdout.strip()
+        parents = [self.main] if self.squash else [self.main, self.head(number)]
+        self.main = self.git("commit-tree", tree, *[a for p in parents for a in ("-p", p)],
+                             "-m", f"#{number}").stdout.strip()
         return True
+
+
+def squashes():
+    """Whether the merge queue squashes pull requests (a setting of the ruleset for `main`)."""
+    return "SQUASH" in (gate.gh("api", f"repos/{gate.REPO}/rules/branches/main", "--jq",
+                                '.[] | select(.type == "merge_queue").parameters.merge_method', check=False) or "")
 
 
 def plan(ready, queued, replay, room):
@@ -248,7 +257,7 @@ def main(argv):
     queued = [pr["number"] for pr in sorted((p for p in prs if p["mergeQueueEntry"]),
                                             key=lambda p: p["mergeQueueEntry"]["position"])]
     with tempfile.TemporaryDirectory() as folder:
-        replay = Replay(folder, queued + [pr["number"] for pr in ready])
+        replay = Replay(folder, queued + [pr["number"] for pr in ready], squashes())
         for pr in [pr for pr in ready if replay.landed(pr["number"])]:
             ready.remove(pr)
             print(f"#{pr['number']}: main has all of it; {'would close' if dry else 'closing'} it")

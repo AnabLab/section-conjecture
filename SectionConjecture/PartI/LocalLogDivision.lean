@@ -209,6 +209,43 @@ theorem exists_p_pow_division_of_mem_symBall (p : ℕ) [Fact p.Prime]
   refine ⟨Q, sub_eq_zero.mp (hker _ (H.sub_mem (H.nsmul_mem hQ _) hPH) ?_)⟩
   rw [map_sub, map_nsmul, hy, sub_self]
 
+omit [IsUltrametricDist L] [CharZero L] in
+/-- For a fixed chart in Lemma 2.2 (draft §2, `intnorms.tex` l.210–230), a single
+prime-to-`p` multiplier and a fixed extra power of `p` send all `p ^ m`-multiples
+into the symmetric ball of radius `‖p‖ ^ m * r`, for every `m`. -/
+theorem exists_nsmul_p_pow_mem_symBall (p : ℕ) [Fact p.Prime]
+    [NormedAlgebra ℚ_[p] L] [FiniteDimensional ℚ_[p] L]
+    (hs : Algebra.adjoin k (s : Set O.R) = ⊤) {r : ℝ} (hr : 0 < r) :
+    ∃ t N : ℕ, N.Coprime p ∧ ∀ (m : ℕ) (P : G.Point L),
+      N • ((p ^ (m + t)) • P) ∈ symBall O s L (‖(p : ℚ_[p])‖ ^ m * r) := by
+  have : IsUltrametricDist L := IsUltrametricDist.of_normedAlgebra ℚ_[p]
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ_[p] L).injective
+  have : ProperSpace L := FiniteDimensional.proper ℚ_[p] L
+  have hp : p.Prime := Fact.out
+  have hnorm : ‖(p : L)‖ = ‖(p : ℚ_[p])‖ := by
+    rw [← map_natCast (algebraMap ℚ_[p] L), norm_algebraMap']
+  obtain ⟨F⟩ := scaledLaw O hp (hnorm.trans_lt Padic.norm_p_lt_one) hs
+  obtain ⟨a, ha, har, had⟩ := F.small_radius
+  let b := min a r
+  have hb : 0 < b := lt_min ha hr
+  have hbr : b ≤ F.radius := (min_le_left _ _).trans har
+  have hbd : F.D * b ≤ 1 := (mul_le_mul_of_nonneg_left (min_le_left _ _) F.positive.le).trans had
+  have hK : F.K ≤ F.D := F.bound.trans (mul_le_of_le_one_right F.positive.le F.hv.le)
+  obtain ⟨n, hn, hnear⟩ := F.toLaw.exists_nsmul_near hb hbr
+    ((mul_le_mul_of_nonneg_right hK hb.le).trans hbd)
+  obtain ⟨t, N, hN, he⟩ := Nat.exists_eq_pow_mul_and_not_dvd hn.ne' p hp.ne_one
+  refine ⟨t, N, (hp.coprime_iff_not_dvd.mpr hN).symm, fun m P ↦ ?_⟩
+  rw [← mul_nsmul, pow_add, mul_assoc, ← he, mul_nsmul']
+  have hball (Q : G.Point L) : (p ^ m) • (n • Q) ∈ chartBall O s L (‖(p : ℚ_[p])‖ ^ m * r) := by
+    obtain ⟨x, hx, hnx⟩ := hnear Q
+    obtain ⟨y, hy, hny, -⟩ :=
+      F.toLaw.scaled F.hp F.hv F.positive.le F.bound hb.le hbr hbd hnx (p ^ m)
+    rw [hx] at hy
+    refine chartBall_mono (mul_le_mul_of_nonneg_left (min_le_right a r)
+      (pow_nonneg (norm_nonneg _) m)) ⟨y, hy, ?_⟩
+    simpa only [Nat.cast_pow, norm_pow, hnorm] using hny
+  exact ⟨hball P, by simpa only [smul_neg] using hball (-P)⟩
+
 end
 
 end SectionConjecture.AV.Local

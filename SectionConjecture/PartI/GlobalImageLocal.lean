@@ -1,0 +1,622 @@
+import SectionConjecture.PartI.LocalPairing
+import SectionConjecture.PartI.MetroClassesLim
+import SectionConjecture.PartI.MetroIndex
+import SectionConjecture.PartI.PermutationLevels
+import SectionConjecture.Standard.HochschildSerreCupRational
+import SectionConjecture.Standard.OrbitShapiroFinrank
+
+/-!
+# The local group of P3: dimension and the bottom filtration step
+
+Inputs for `localH2_finrank_eq` and `exists_global_of_orthogonal` (`GlobalImage.lean`, draft §5,
+splitglobal.tex l.331–376). Here `Π_v` is the local group of `LocalPairing.lean` at a finite
+extension `k` of `ℚ_p`, `P ≤ Γ` is open of finite index, and the coefficients are `ℚ_p[Γ/P](1)`.
+
+## Dimension (`localH2_finrank_eq`)
+
+* `finrank_H2_ratPermRep_eq_finsum`: Shapiro's lemma. The dimension of
+  `H²(Q, ℚ_p[Γ/P](1))` is the sum over the orbits of `Q` on `Γ/P` of the dimensions of
+  `H²(Q_x, ℚ_p(1))` on the stabilizers.
+* `finrank_H2_ratTwist_of_isOpen` (`sorry`): on an open subgroup `U` of `Π_v`, with image `G_L`
+  in `G_k`, `H²(U, ℚ_p(1))` has dimension `2 + 2 g_U [L : ℚ_p]`, where
+  `g_U = 1 + (g − 1)[Δ : Δ ∩ U]` (Hochschild–Serre and the local Euler characteristic).
+* `finrank_range_resGeom_eq_card` (`sorry`): the image of restriction to `Δ` has one dimension
+  for each orbit of `Π_v` on `Γ/P` (the top graded pieces).
+* `index_comap_incl_stabilizer`, `finsum_index_map_proj_stabilizer`: for `P = T^{p^n} ⋊ H`, each
+  stabilizer meets `Δ` in a subgroup of index `p^{2gn}`, and the degrees `[L_w : k]` of the
+  orbits add up to `[G : H]`.
+
+## The bottom filtration step (`exists_global_of_orthogonal`)
+
+* `inflH2`: inflation `H²(G_k, ℚ_p[Γ/PT](1)) → H²(Π_v, ℚ_p[Γ/P](1))`, where
+  `ℚ_p[Γ/PT](1)` (`ratPermRepBase`) is the module of `Δ`-invariants. Its image is the bottom step
+  `F²` of the Hochschild–Serre filtration.
+* `cup_inflH2_eq_zero` (`sorry`): `F²` is orthogonal to the kernel `F¹` of restriction to `Δ`.
+* `exists_sub_mem_range_inflH2` (`sorry`): a class of `F¹` orthogonal to the global image agrees
+  with the localization of a global class modulo `F²` (Poitou–Tate on the middle piece).
+-/
+
+noncomputable section
+
+namespace SectionConjecture
+
+open CategoryTheory TauCeti Standard ContRepresentation PartI
+
+open scoped Semidirect
+
+section Index
+
+/-- For `N` normal, `[U ⊔ N : U] = [N : U ⊓ N]`. -/
+theorem Subgroup.relIndex_sup_of_normal {A : Type*} [Group A] (U N : Subgroup A) [hN : N.Normal] :
+    U.relIndex (U ⊔ N) = U.relIndex N := by
+  unfold Subgroup.relIndex Subgroup.index
+  symm
+  apply Nat.card_congr
+  refine Equiv.ofBijective (Quotient.map' (fun n : N ↦
+    (⟨n, Subgroup.mem_sup_right n.2⟩ : ↥(U ⊔ N))) fun a b h ↦ ?_) ⟨?_, ?_⟩
+  · rw [QuotientGroup.leftRel_apply] at h ⊢
+    simpa [Subgroup.mem_subgroupOf] using h
+  · rintro ⟨a⟩ ⟨b⟩ h
+    have h' := Quotient.exact' h
+    refine Quotient.sound' ?_
+    rw [QuotientGroup.leftRel_apply] at h' ⊢
+    simpa [Subgroup.mem_subgroupOf] using h'
+  · rintro ⟨x⟩
+    have hx : (x : A) ∈ ((U ⊔ N : Subgroup A) : Set A) := x.2
+    rw [Subgroup.mul_normal] at hx
+    obtain ⟨u, hu, n, hn, hun⟩ := hx
+    refine ⟨Quotient.mk'' ⟨u * n * u⁻¹, hN.conj_mem n hn u⟩, Quotient.sound' ?_⟩
+    rw [QuotientGroup.leftRel_apply, Subgroup.mem_subgroupOf]
+    simp only [Subgroup.coe_mul, Subgroup.coe_inv]
+    rw [← hun]
+    simpa [mul_assoc] using U.inv_mem hu
+
+/-- For a surjection `f`, `[A : U] = [B : f(U)] [ker f : U ∩ ker f]`. -/
+theorem Subgroup.index_eq_index_map_mul_relIndex_ker {A B : Type*} [Group A] [Group B]
+    (f : A →* B) (hf : Function.Surjective f) (U : Subgroup A) :
+    U.index = (U.map f).index * U.relIndex f.ker := by
+  rw [Subgroup.index_map, MonoidHom.range_eq_top.mpr hf, Subgroup.index_top, mul_one,
+    ← Subgroup.relIndex_sup_of_normal, mul_comm, Subgroup.relIndex_mul_index le_sup_left]
+
+/-- The stabilizers of the action of a topological group on the cosets of an open subgroup are
+open. -/
+theorem isOpen_stabilizer_quotient {A : Type*} [Group A] [TopologicalSpace A]
+    [IsTopologicalGroup A] {P : Subgroup A} (hP : IsOpen (P : Set A)) (x : A ⧸ P) :
+    IsOpen (MulAction.stabilizer A x : Set A) := by
+  induction x using QuotientGroup.induction_on with
+  | H γ =>
+    have hc : Continuous fun g : A ↦ γ⁻¹ * g * γ :=
+      (continuous_const.mul continuous_id).mul continuous_const
+    refine Subgroup.isOpen_of_mem_nhds _ (Filter.mem_of_superset
+      ((hc.isOpen_preimage _ hP).mem_nhds
+        (by simp : (1 : A) ∈ (fun g : A ↦ γ⁻¹ * g * γ) ⁻¹' P)) fun g hg ↦ ?_)
+    rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff]
+    refine (QuotientGroup.eq.mpr ?_).symm
+    simpa [mul_assoc] using (show γ⁻¹ * g * γ ∈ P from hg)
+
+end Index
+
+section Shapiro
+
+variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
+  (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ)
+
+/-- **Shapiro's lemma for the dimension of `H²(Q, ℚ_p[Γ/P](1))`** (draft §5, splitglobal.tex
+l.320–324: "By Shapiro the rational cohomology in degree two is computed over `L_j` […] Locally
+it is the corresponding sum over all `w ∣ v`"). Let `Q` be a profinite group with a homomorphism
+`w : Q → Π` such that the stabilizers `Q_x` of the action of `Q` on `Γ/P` are open, the
+character `χ` is continuous on `Q`, and `H²(U, ℚ_p(χ))` is finite dimensional for every open
+subgroup `U` of `Q`. Then `dim H²(Q, ℚ_p[Γ/P](χ))` is the sum over the orbits of `Q` on `Γ/P` of
+`dim H²(Q_x, ℚ_p(χ))`, for any representative `x` of the orbit. The orbits are finite in number,
+so the `finsum` is an honest sum.
+
+Proof: `ℚ_p[Γ/P](χ)` is the direct sum over the orbits `Q x` of `ℚ_p[Q/Q_x](χ)`, which is induced
+from `ℚ_p(χ)` on the open subgroup `Q_x`. By Shapiro's lemma (J. Neukirch, A. Schmidt,
+K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Prop. 1.6.4),
+`H²(Q, ℚ_p[Q/Q_x](χ)) ≅ H²(Q_x, ℚ_p(χ))`. This is the dimension count of the decomposition in
+`dotPairing_res_perfect_of_forall_isOpen` (#1107). -/
+theorem finrank_H2_ratPermRep_eq_finsum (P : Subgroup (Gamma ρ)) [Finite (Gamma ρ ⧸ P)]
+    {Q : Type} [Group Q] [TopologicalSpace Q] [IsTopologicalGroup Q] [CompactSpace Q]
+    [T2Space Q] [TotallyDisconnectedSpace Q] (w : Q →* OuterPullback ρ)
+    (hχw : Continuous fun q ↦ ((ratChar p χ (OuterPullback.proj ρ (w q)) : ℚ_[p]ˣ) : ℚ_[p]))
+    (hw : ∀ x : Gamma ρ ⧸ P,
+      IsOpen (((MulAction.stabilizer (Gamma ρ) x).comap ((AbelianSplitting.toGammaHom ρ s).comp
+        w) : Subgroup Q) : Set Q))
+    (hfin : ∀ U : Subgroup Q, IsOpen (U : Set Q) →
+      FiniteDimensional ℚ_[p]
+        (continuousCohomology 2 (TopRep.res (w.comp U.subtype) (ratTwistRep p χ 1)))) :
+    Module.finrank ℚ_[p] (continuousCohomology 2 (TopRep.res w (ratPermRep p s χ P))) =
+      ∑ᶠ O : MulAction.orbitRel.Quotient ((AbelianSplitting.toGammaHom ρ s).comp w).range
+          (Gamma ρ ⧸ P),
+        Module.finrank ℚ_[p] (continuousCohomology 2 (TopRep.res
+          (w.comp ((MulAction.stabilizer (Gamma ρ) (Quotient.out O)).comap
+            ((AbelianSplitting.toGammaHom ρ s).comp w)).subtype) (ratTwistRep p χ 1))) := by
+  classical
+  let I := Gamma ρ ⧸ P
+  let g := (AbelianSplitting.toGammaHom ρ s).comp w
+  let _ : MulAction Q I := MulAction.compHom I g
+  let X := TopRep.res w (ratTwistRep p χ 1)
+  let Y := TopRep.res w (ratPermRep p s χ P)
+  let d : OrbitShapiro.Coordinates Q I X Y :=
+    { e := ContinuousLinearEquiv.refl ℚ_[p] (I → ℚ_[p])
+      comm := fun q i y ↦ by
+        change ((ratChar p χ (OuterPullback.proj ρ (w q)) : ℚ_[p]ˣ) : ℚ_[p]) •
+          (y ((g q)⁻¹ • (g q • i))) =
+            (((ratChar p χ ^ 1) (OuterPullback.proj ρ (w q)) : ℚ_[p]ˣ) : ℚ_[p]) • (y i)
+        rw [inv_smul_smul, pow_one] }
+  -- The orbits of `Q` on `Γ/P` are those of the image of `Q` in `Γ`.
+  have horbit (i j : I) : i ∈ MulAction.orbit Q j ↔ i ∈ MulAction.orbit g.range j :=
+    ⟨fun ⟨q, hq⟩ ↦ ⟨⟨g q, q, rfl⟩, hq⟩, fun ⟨⟨_, q, rfl⟩, hq⟩ ↦ ⟨q, hq⟩⟩
+  let _ : Fintype (MulAction.orbitRel.Quotient g.range I) := Fintype.ofFinite _
+  rw [finsum_eq_sum_of_fintype]
+  refine OrbitShapiro.finrank_eq_sum d (fun O ↦ Quotient.out O) hw (fun i ↦ ?_)
+    (fun O O' h ↦ ?_) 2 (fun O ↦ hfin _ (hw _))
+  · refine ⟨Quotient.mk _ i, (horbit _ _).mpr ?_⟩
+    exact MulAction.mem_orbit_symm.mp (Quotient.mk_out (s := MulAction.orbitRel g.range I) i)
+  · rw [← Quotient.out_eq O, ← Quotient.out_eq O']
+    exact Quotient.sound ((horbit _ _).mp h)
+
+end Shapiro
+
+section Local
+
+variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F] [CharZero F]
+  (p : ℕ) [Fact p.Prime]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  {ρ : G →* ContinuousOut (GeomProP K F p)} (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ)
+  (π : GK K F →* G)
+  (k : Type) [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [Algebra K k]
+  (ι : Kbar K F →ₐ[K] AlgebraicClosure k)
+
+/-- **The dimension of `H²(U, ℚ_p(1))` on an open subgroup of `Π_v`** (draft §5,
+splitglobal.tex l.337–346 and l.372–374). Let `F/K` be the function field of a curve of genus
+`g ≥ 2`, `k` a finite extension of `ℚ_p` over `K`, and `U` an open subgroup of the local group
+`Π_v`, with image `G_L` in `G_k` for a finite extension `L` of `k`. Then
+`dim H²(U, ℚ_p(1)) = 2 + 2 g_U [L : ℚ_p]`, where `g_U = 1 + (g − 1)[Δ : Δ ∩ U]` and
+`[L : ℚ_p] = [G_k : G_L][k : ℚ_p]`.
+
+`Δ ∩ U` is open of index `d` in the pro-`p` surface group `Δ`, so it is a pro-`p` surface group
+of genus `g_U = 1 + (g − 1)d`: the geometric pro-`p` fundamental group of a curve `C` over `L`,
+with Jacobian `J`. Its cohomology with `ℚ_p(1)` is `ℚ_p(1)`, `V_p J` and `ℚ_p` in degrees
+`0, 1, 2`. Hochschild–Serre along `U → G_L` has the graded pieces `H²(L, ℚ_p(1)) ≅ ℚ_p`,
+`H¹(L, V_p J)` and `H⁰(L, ℚ_p) = ℚ_p`: no differential is nonzero, since `H⁰(L, V_p J) = 0`
+(local torsion is finite), `H²(L, V_p J) = 0` (by duality) and `cd_p G_L = 2`. By the local
+Euler characteristic formula (J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number
+Fields*, 2nd ed., Theorem 7.3.1; `Standard.card_continuousCohomology_one_padic`, #609),
+`dim H¹(L, V_p J) = 2 g_U [L : ℚ_p]`. For `g = 1` the statement fails: `Δ` is abelian and its
+image in `Π_v` is trivial. Needs further decomposition. -/
+theorem finrank_H2_ratTwist_of_isOpen (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hcyc : ∀ g, χ (π g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
+    (U : Subgroup (OuterPullback (localOuter p π k ι (ρ := ρ))))
+    (hU : IsOpen (U : Set (OuterPullback (localOuter p π k ι (ρ := ρ))))) :
+    Module.finrank ℚ_[p] (continuousCohomology 2
+        (TopRep.res ((localToGlobal (ρ := ρ) p π k ι).comp U.subtype) (ratTwistRep p χ 1))) =
+      2 + 2 * ((1 + (genus K F - 1) * (U.comap (OuterPullback.incl _)).index) *
+        (U.map (OuterPullback.proj _)).index * Module.finrank ℚ_[p] k) := by
+  sorry
+
+/-- **The top graded pieces: the image of restriction to `Δ`** (draft §5, splitglobal.tex
+l.338–346, "in each summand the two outside graded pieces are one-dimensional"). Let `P ≤ Γ` be
+open of finite index. The image of restriction
+`H²(Π_v, ℚ_p[Γ/P](1)) → H²(Δ, ℚ_p[Γ/P](1))` has dimension the number of orbits of `Π_v` on
+`Γ/P`, that is the number of places `w ∣ v` of the field cut out by `P`.
+
+By Shapiro's lemma for `Π_v` and for `Δ`, the target is the sum over the orbits `O` of the sums
+over the `Δ`-orbits in `O` of `H²(Δ_x, ℚ_p(1)) ≅ ℚ_p` (the trace of the open pro-`p` surface group
+`Δ_x`). The image lies in the invariants of `Π_v`, which permutes the `Δ`-orbits in `O`
+transitively and acts trivially on these lines, so it lies in a space of dimension the number of
+orbits. It is all of it: in Hochschild–Serre for the stabilizer `U` of a point the edge map
+`H²(U, ℚ_p(1)) → H⁰(L, H²(Δ ∩ U, ℚ_p(1))) = ℚ_p` is onto, since `H²(L, V_p J) = 0` and
+`cd_p G_L = 2` (J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed.,
+Theorem 2.4.1 and Theorem 7.2.6). Needs further decomposition. -/
+theorem finrank_range_resGeom_eq_card (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hρ : Continuous ρ) (hπc : Continuous π) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hcyc : ∀ g, χ (π g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
+    (P : Subgroup (Gamma ρ)) (hP : IsOpen (P : Set (Gamma ρ))) [Finite (Gamma ρ ⧸ P)] :
+    Module.finrank ℚ_[p] (LinearMap.range
+      (ContinuousCohomology.map (OuterPullback.inclHom (localOuter p π k ι (ρ := ρ)))
+        (X := TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratPermRep p s χ P)) (𝟙 _)
+        2).hom.toLinearMap) =
+      Nat.card (MulAction.orbitRel.Quotient
+        ((AbelianSplitting.toGammaHom ρ s).comp (localToGlobal (ρ := ρ) p π k ι)).range
+        (Gamma ρ ⧸ P)) := by
+  sorry
+
+omit [CharZero F] [IsTopologicalGroup G] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] in
+/-- **The geometric part of a stabilizer** (draft §5, splitglobal.tex l.308–314). For
+`P = T^{p^n} ⋊ H`, the stabilizer in `Π_v` of a point of `Γ/P` meets `Δ` in a subgroup of index
+`p^{2gn}`: `Δ` acts on `Γ/P = T_n × G/H` through translation by `T` on the first factor
+(`affineLevelQuotientEquiv_smul`), and `[T : T^{p^n}] = p^{2gn}` (`index_powRange_geomTate`). -/
+theorem index_comap_incl_stabilizer (hF : IsCurveFunctionField K F) (n : ℕ)
+    (H : Subgroup (tateImage ρ)) (x : Gamma ρ ⧸ affineLevel (tateImageAction ρ) (p ^ n) H) :
+    (((MulAction.stabilizer (Gamma ρ) x).comap ((AbelianSplitting.toGammaHom ρ s).comp
+      (localToGlobal (ρ := ρ) p π k ι))).comap (OuterPullback.incl _)).index =
+        p ^ (2 * genus K F * n) := by
+  have hc : ((AbelianSplitting.toGammaHom ρ s).comp (localToGlobal (ρ := ρ) p π k ι)).comp
+      (OuterPullback.incl (localOuter p π k ι (ρ := ρ))) =
+        (SemidirectProduct.inl : GeomTate K F p →* Gamma ρ).comp (QuotientGroup.mk' _) := by
+    refine MonoidHom.ext fun d ↦ ?_
+    simp only [MonoidHom.comp_apply, AbelianSplitting.toGammaHom, OuterPullback.comap_incl,
+      AbelianSplitting.toHom_incl, toGamma, QuotientGroup.mk'_apply]
+    exact (SemidirectProduct.map_inl _ _ _ _).trans rfl
+  rw [Subgroup.comap_comap, hc, ← Subgroup.comap_comap,
+    Subgroup.index_comap_of_surjective _ (QuotientGroup.mk'_surjective _)]
+  have hs : (MulAction.stabilizer (Gamma ρ) x).comap
+      (SemidirectProduct.inl : GeomTate K F p →* Gamma ρ) =
+        (powMonoidHom (p ^ n) : GeomTate K F p →* GeomTate K F p).range := by
+    induction x using QuotientGroup.induction_on with
+    | H γ =>
+      ext t
+      rw [Subgroup.mem_comap, MulAction.mem_stabilizer_iff,
+        ← (affineLevelQuotientEquiv (tateImageAction ρ) (p ^ n) H).injective.eq_iff,
+        affineLevelQuotientEquiv_smul, affineLevelQuotientEquiv_mk]
+      simp only [SemidirectProduct.left_inl, SemidirectProduct.right_inl, map_one,
+        MulAut.one_apply, one_mul, Prod.mk.injEq, and_true, QuotientGroup.eq]
+      rw [mul_comm t, mul_inv_rev, inv_mul_cancel_right, Subgroup.inv_mem_iff]
+  rw [hs, index_powRange_geomTate K F hF p n]
+
+omit [CharZero F] [IsTopologicalGroup G] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] in
+/-- **The degrees of the places over `v` add up to `[G : H]`** (draft §5, splitglobal.tex
+l.320–324). For `P = T^{p^n} ⋊ H`, the indices `[G_k : G_{L_w}]` of the images in `G_k` of the
+stabilizers of the orbits of `Π_v` on `Γ/P` add up to `[G : H]`. Each orbit has
+`[Π_v : U] = [G_k : G_{L_w}] [Δ : Δ ∩ U] = [G_k : G_{L_w}] p^{2gn}` points
+(`index_comap_incl_stabilizer`), and there are `[Γ : P] = p^{2gn} [G : H]` points in all. -/
+theorem finsum_index_map_proj_stabilizer (hF : IsCurveFunctionField K F) (n : ℕ)
+    (H : Subgroup (tateImage ρ)) [Finite (Gamma ρ ⧸ affineLevel (tateImageAction ρ) (p ^ n) H)] :
+    ∑ᶠ O : MulAction.orbitRel.Quotient ((AbelianSplitting.toGammaHom ρ s).comp
+        (localToGlobal (ρ := ρ) p π k ι)).range
+          (Gamma ρ ⧸ affineLevel (tateImageAction ρ) (p ^ n) H),
+      (((MulAction.stabilizer (Gamma ρ) (Quotient.out O)).comap
+        ((AbelianSplitting.toGammaHom ρ s).comp (localToGlobal (ρ := ρ) p π k ι))).map
+          (OuterPullback.proj _)).index = H.index := by
+  set φ := (AbelianSplitting.toGammaHom ρ s).comp (localToGlobal (ρ := ρ) p π k ι)
+  set X := Gamma ρ ⧸ affineLevel (tateImageAction ρ) (p ^ n) H
+  have hpos : 0 < p ^ (2 * genus K F * n) := pow_pos (Fact.out : p.Prime).pos _
+  have hU (x : X) : ((MulAction.stabilizer (Gamma ρ) x).comap φ).index =
+      (((MulAction.stabilizer (Gamma ρ) x).comap φ).map (OuterPullback.proj _)).index *
+        p ^ (2 * genus K F * n) := by
+    rw [Subgroup.index_eq_index_map_mul_relIndex_ker _ (OuterPullback.proj_surjective _),
+      OuterPullback.ker_proj, ← Subgroup.index_comap,
+      index_comap_incl_stabilizer p s π k ι hF n H x]
+  have horb (x : X) : ((MulAction.stabilizer (Gamma ρ) x).comap φ).index =
+      Nat.card (MulAction.orbit φ.range x) := by
+    have : (MulAction.stabilizer (Gamma ρ) x).comap φ =
+        (MulAction.stabilizer φ.range x).comap φ.rangeRestrict := Subgroup.ext fun g ↦ Iff.rfl
+    rw [this, Subgroup.index_comap_of_surjective _ φ.rangeRestrict_surjective,
+      MulAction.index_stabilizer, Nat.card_coe_set_eq]
+  have hcard : Nat.card X = p ^ (2 * genus K F * n) * H.index := by
+    rw [← Subgroup.index_eq_card, index_affineLevel, index_powRange_geomTate K F hF p n]
+  have : Finite (MulAction.orbitRel.Quotient φ.range X) := Quotient.finite _
+  let _ : Fintype (MulAction.orbitRel.Quotient φ.range X) := Fintype.ofFinite _
+  have hsum : Nat.card X = ∑ O : MulAction.orbitRel.Quotient φ.range X,
+      Nat.card (MulAction.orbit φ.range (Quotient.out O)) := by
+    rw [Nat.card_congr (MulAction.selfEquivSigmaOrbits φ.range X), Nat.card_sigma]
+  rw [finsum_eq_sum_of_fintype]
+  apply Nat.eq_of_mul_eq_mul_right hpos
+  rw [Finset.sum_mul, mul_comm H.index, ← hcard, hsum]
+  exact Finset.sum_congr rfl fun O _ ↦ by rw [← hU, horb]
+
+/-- `Π_v → Π` as a continuous homomorphism, for continuous `π` (`localToGlobalHom` in
+`GlobalImage.lean` is the case `G = G_{K,S}`). -/
+def localToGlobalCont (hπc : Continuous π) :
+    OuterPullback (localOuter p π k ι (ρ := ρ)) →ₜ* OuterPullback ρ where
+  toMonoidHom := localToGlobal (ρ := ρ) p π k ι
+  continuous_toFun := OuterPullback.continuous_comap _ _
+    (hπc.comp (Standard.decompHom ι).continuous)
+
+/-- The projection `Π_v → G_k` as a continuous homomorphism. -/
+def localProjHom :
+    OuterPullback (localOuter p π k ι (ρ := ρ)) →ₜ* Field.absoluteGaloisGroup k :=
+  ⟨OuterPullback.proj _, OuterPullback.continuous_proj _⟩
+
+/-- **The dimension of the local group** (`localH2_finrank_eq` in `GlobalImage.lean`, draft §5,
+splitglobal.tex l.331–351 and l.374–376), for any continuous `π`. By Shapiro
+(`finrank_H2_ratPermRep_eq_finsum`), `dim H²(Π_v, ℚ_p[Γ/P](1))` is the sum over the orbits `w ∣ v`
+of `2 + 2 g_n [L_w : ℚ_p]` (`finrank_H2_ratTwist_of_isOpen`, `index_comap_incl_stabilizer`). The
+degrees add up to `[G : H]` (`finsum_index_map_proj_stabilizer`), and the orbits are counted by
+the rank of restriction to `Δ` (`finrank_range_resGeom_eq_card`). -/
+theorem finrank_localH2_eq (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hρ : Continuous ρ) (hχ : Continuous χ) (hπc : Continuous π)
+    (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hcyc : ∀ g, χ (π g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
+    (n : ℕ) (H : Subgroup (tateImage ρ))
+    (hP : IsOpen (affineLevel (tateImageAction ρ) (p ^ n) H : Set (Gamma ρ)))
+    [Finite (Gamma ρ ⧸ affineLevel (tateImageAction ρ) (p ^ n) H)] :
+    Module.finrank ℚ_[p] (continuousCohomology 2 (TopRep.res (localToGlobal (ρ := ρ) p π k ι)
+        (ratPermRep p s χ (affineLevel (tateImageAction ρ) (p ^ n) H)))) =
+      2 * ((1 + (genus K F - 1) * p ^ (2 * genus K F * n)) * H.index * Module.finrank ℚ_[p] k) +
+        2 * Module.finrank ℚ_[p] (LinearMap.range
+          (ContinuousCohomology.map (OuterPullback.inclHom (localOuter p π k ι (ρ := ρ)))
+            (X := TopRep.res (localToGlobal (ρ := ρ) p π k ι)
+              (ratPermRep p s χ (affineLevel (tateImageAction ρ) (p ^ n) H))) (𝟙 _)
+            2).hom.toLinearMap) := by
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have : CompactSpace (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (CompactSpace Gal(AlgebraicClosure k/k))
+  have : T2Space (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+  have : TotallyDisconnectedSpace (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (TotallyDisconnectedSpace Gal(AlgebraicClosure k/k))
+  have hloc : Continuous (localOuter p π k ι (ρ := ρ)) :=
+    hρ.comp (hπc.comp (Standard.decompHom ι).continuous)
+  have := OuterPullback.compactSpace (localOuter p π k ι (ρ := ρ)) hD hloc
+  have := OuterPullback.t2Space (localOuter p π k ι (ρ := ρ)) hD
+  have := OuterPullback.totallyDisconnectedSpace (localOuter p π k ι (ρ := ρ)) hD
+  have := isTopologicalGroup_gamma ρ hD
+  have hwc : Continuous (localToGlobal (ρ := ρ) p π k ι) :=
+    (localToGlobalCont p π k ι hπc).continuous
+  have hφ : Continuous ((AbelianSplitting.toGammaHom ρ s).comp (localToGlobal (ρ := ρ) p π k ι)) :=
+    (AbelianSplitting.continuous_toGammaHom ρ s hρ).comp hwc
+  have hw (x : Gamma ρ ⧸ affineLevel (tateImageAction ρ) (p ^ n) H) :
+      IsOpen (((MulAction.stabilizer (Gamma ρ) x).comap ((AbelianSplitting.toGammaHom ρ s).comp
+        (localToGlobal (ρ := ρ) p π k ι)) : Subgroup _) :
+          Set (OuterPullback (localOuter p π k ι (ρ := ρ)))) :=
+    (isOpen_stabilizer_quotient hP x).preimage hφ
+  have hχw : Continuous fun q ↦
+      ((ratChar p χ (OuterPullback.proj ρ (localToGlobal (ρ := ρ) p π k ι q)) : ℚ_[p]ˣ) :
+        ℚ_[p]) := by
+    have h1 : Continuous fun q ↦
+        ((χ (OuterPullback.proj ρ (localToGlobal (ρ := ρ) p π k ι q)) : ℤ_[p]ˣ) : ℤ_[p]) :=
+      Units.continuous_val.comp (hχ.comp ((OuterPullback.continuous_proj ρ).comp hwc))
+    exact continuous_subtype_val.comp h1
+  have hC := finrank_H2_ratTwist_of_isOpen p χ π k ι hF hg hπ hcyc
+  have hfin (U : Subgroup (OuterPullback (localOuter p π k ι (ρ := ρ))))
+      (hU : IsOpen (U : Set (OuterPullback (localOuter p π k ι (ρ := ρ))))) :
+      FiniteDimensional ℚ_[p] (continuousCohomology 2
+        (TopRep.res ((localToGlobal (ρ := ρ) p π k ι).comp U.subtype) (ratTwistRep p χ 1))) :=
+    Module.finite_of_finrank_pos (by rw [hC U hU]; omega)
+  rw [finrank_H2_ratPermRep_eq_finsum p s χ _ _ hχw hw hfin,
+    finrank_range_resGeom_eq_card p s χ π k ι hF hg hρ hπc hπ hcyc _ hP]
+  have hO (O : MulAction.orbitRel.Quotient ((AbelianSplitting.toGammaHom ρ s).comp
+      (localToGlobal (ρ := ρ) p π k ι)).range
+        (Gamma ρ ⧸ affineLevel (tateImageAction ρ) (p ^ n) H)) :
+      Module.finrank ℚ_[p] (continuousCohomology 2 (TopRep.res
+        ((localToGlobal (ρ := ρ) p π k ι).comp ((MulAction.stabilizer (Gamma ρ)
+          (Quotient.out O)).comap ((AbelianSplitting.toGammaHom ρ s).comp
+            (localToGlobal (ρ := ρ) p π k ι))).subtype) (ratTwistRep p χ 1))) =
+        2 + 2 * (1 + (genus K F - 1) * p ^ (2 * genus K F * n)) * Module.finrank ℚ_[p] k *
+          (((MulAction.stabilizer (Gamma ρ) (Quotient.out O)).comap
+            ((AbelianSplitting.toGammaHom ρ s).comp (localToGlobal (ρ := ρ) p π k ι))).map
+              (OuterPullback.proj _)).index := by
+    rw [hC _ (hw _), index_comap_incl_stabilizer p s π k ι hF n H]
+    ring
+  have hsum := finsum_index_map_proj_stabilizer p s π k ι hF n H
+  have : Finite (MulAction.orbitRel.Quotient ((AbelianSplitting.toGammaHom ρ s).comp
+      (localToGlobal (ρ := ρ) p π k ι)).range
+        (Gamma ρ ⧸ affineLevel (tateImageAction ρ) (p ^ n) H)) := Quotient.finite _
+  let _ : Fintype (MulAction.orbitRel.Quotient ((AbelianSplitting.toGammaHom ρ s).comp
+      (localToGlobal (ρ := ρ) p π k ι)).range
+        (Gamma ρ ⧸ affineLevel (tateImageAction ρ) (p ^ n) H)) := Fintype.ofFinite _
+  rw [finsum_congr hO, finsum_eq_sum_of_fintype]
+  rw [finsum_eq_sum_of_fintype] at hsum
+  rw [Finset.sum_add_distrib, ← Finset.mul_sum, hsum, Finset.sum_const, Finset.card_univ,
+    Nat.card_eq_fintype_card, smul_eq_mul]
+  ring
+
+end Local
+
+section Inflation
+
+variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
+
+/-- `PT`, the subgroup of `Γ` generated by `P` and `T`. The functions on `Γ/PT` are the functions
+on `Γ/P` invariant under `T`, which is the image of `Δ` in `Γ`. -/
+def geomSup (P : Subgroup (Gamma ρ)) : Subgroup (Gamma ρ) :=
+  P ⊔ (SemidirectProduct.inl : TopologicalAbelianization D →* Gamma ρ).range
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] in
+theorem inl_smul_geomSup (P : Subgroup (Gamma ρ)) (t : TopologicalAbelianization D)
+    (x : Gamma ρ ⧸ geomSup P) : (SemidirectProduct.inl t : Gamma ρ) • x = x := by
+  induction x using QuotientGroup.induction_on with
+  | H γ =>
+    have hn : (SemidirectProduct.inl : TopologicalAbelianization D →* Gamma ρ).range.Normal := by
+      rw [SemidirectProduct.range_inl_eq_ker_rightHom]
+      infer_instance
+    refine (QuotientGroup.eq.mpr ?_).symm
+    refine Subgroup.mem_sup_right ?_
+    have := hn.conj_mem _ ⟨t, rfl⟩ γ⁻¹
+    simpa [mul_assoc] using this
+
+omit [IsTopologicalGroup G] in
+/-- The right component of `Π → Γ` is the image of `G` in `Aut T`. -/
+theorem toGammaHom_right (s : AbelianSplitting ρ) (y : OuterPullback ρ) :
+    (AbelianSplitting.toGammaHom ρ s y).right =
+      ((outerAb D).comp ρ).rangeRestrict (OuterPullback.proj ρ y) :=
+  Subtype.ext (by simp [AbelianSplitting.toGammaHom])
+
+omit [IsTopologicalGroup G] in
+theorem toGammaHom_inv_smul_geomSup (s : AbelianSplitting ρ) (P : Subgroup (Gamma ρ))
+    (y : OuterPullback ρ) (x : Gamma ρ ⧸ geomSup P) :
+    (AbelianSplitting.toGammaHom ρ s y)⁻¹ • x =
+      (SemidirectProduct.inr (((outerAb D).comp ρ).rangeRestrict (OuterPullback.proj ρ y)) :
+        Gamma ρ)⁻¹ • x := by
+  calc (AbelianSplitting.toGammaHom ρ s y)⁻¹ • x
+      = (SemidirectProduct.inl (AbelianSplitting.toGammaHom ρ s y).left *
+          SemidirectProduct.inr (AbelianSplitting.toGammaHom ρ s y).right)⁻¹ • x := by
+        rw [SemidirectProduct.inl_left_mul_inr_right]
+    _ = (SemidirectProduct.inr (AbelianSplitting.toGammaHom ρ s y).right : Gamma ρ)⁻¹ • x := by
+        rw [mul_inv_rev, mul_smul,
+          ← map_inv (SemidirectProduct.inl : TopologicalAbelianization D →* Gamma ρ),
+          inl_smul_geomSup]
+    _ = _ := by rw [toGammaHom_right]
+
+end Inflation
+
+section LocalInflation
+
+variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F] [CharZero F]
+  (p : ℕ) [Fact p.Prime]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  {ρ : G →* ContinuousOut (GeomProP K F p)} (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ)
+  (π : GK K F →* G)
+  (k : Type) [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [Algebra K k]
+  (ι : Kbar K F →ₐ[K] AlgebraicClosure k)
+
+/-- **The `Δ`-invariants `ℚ_p[Γ/PT](1)` as a representation of `G_k`** (draft §5, splitglobal.tex
+l.338–344): functions on `Γ/PT`, with `G_k` acting through its image in `G = Im(G → Aut T) ≤ Γ`
+by translation, twisted by `χ`. For `P = T^{p^n} ⋊ H` this is `ℚ_p[G/H](1)`. -/
+abbrev ratPermRepBase (P : Subgroup (Gamma ρ)) : TopRep ℚ_[p] (Field.absoluteGaloisGroup k) :=
+  twistRep ((ratChar p χ).comp (π.comp (Standard.decompHom ι).toMonoidHom))
+    (TopRep.res ((SemidirectProduct.inr : tateImage ρ →* Gamma ρ).comp
+        (((outerAb _).comp ρ).rangeRestrict.comp (π.comp (Standard.decompHom ι).toMonoidHom)))
+      (TopRep.of (ContRepresentation.ofMonoidHom (ratPermAction p (geomSup P)))))
+
+/-- The inclusion of the `Δ`-invariants `ℚ_p[Γ/PT](1) → ℚ_p[Γ/P](1)`, `φ ↦ φ ∘ (Γ/P → Γ/PT)`,
+as a map of representations of `Π_v` along `Π_v → G_k`. -/
+def inflCoeff (P : Subgroup (Gamma ρ)) :
+    TopRep.res (OuterPullback.proj (localOuter p π k ι (ρ := ρ))) (ratPermRepBase p χ π k ι P) ⟶
+      TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratPermRep p s χ P) :=
+  TopRep.ofHom
+    { toContinuousLinearMap := ContinuousLinearMap.pi fun x : Gamma ρ ⧸ P ↦
+        ContinuousLinearMap.proj (Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P) x)
+      isIntertwining' := fun y ↦ ContinuousLinearMap.ext fun φ ↦ funext fun x ↦ by
+        change ((ratChar p χ (π (Standard.decompHom ι (OuterPullback.proj _ y))) : ℚ_[p]ˣ) :
+            ℚ_[p]) * φ ((SemidirectProduct.inr (((outerAb _).comp ρ).rangeRestrict
+              (π (Standard.decompHom ι (OuterPullback.proj _ y)))) : Gamma ρ)⁻¹ •
+                Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P) x) =
+          ((ratChar p χ (OuterPullback.proj ρ (localToGlobal (ρ := ρ) p π k ι y)) : ℚ_[p]ˣ) :
+            ℚ_[p]) * φ (Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P)
+              ((AbelianSplitting.toGammaHom ρ s (localToGlobal (ρ := ρ) p π k ι y))⁻¹ • x))
+        have h1 := quotientMapOfLE_smul (le_sup_left : P ≤ geomSup P)
+          (AbelianSplitting.toGammaHom ρ s (localToGlobal (ρ := ρ) p π k ι y))⁻¹ x
+        have h2 := toGammaHom_inv_smul_geomSup s P (localToGlobal (ρ := ρ) p π k ι y)
+          (Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P) x)
+        exact (congrArg (HMul.hMul _) (congrArg φ (h1.trans h2))).symm }
+
+/-- **Inflation** `H²(G_k, ℚ_p[Γ/PT](1)) → H²(Π_v, ℚ_p[Γ/P](1))` along `Π_v → G_k`. Its image
+is the bottom step `F²` of the Hochschild–Serre filtration (draft §5, splitglobal.tex
+l.338–346). -/
+abbrev inflH2 (P : Subgroup (Gamma ρ)) :
+    continuousCohomology 2 (ratPermRepBase p χ π k ι P) ⟶
+      continuousCohomology 2 (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratPermRep p s χ P)) :=
+  ContinuousCohomology.map (localProjHom p π k ι) (inflCoeff p s χ π k ι P) 2
+
+/-- **The bottom filtration step is orthogonal to the classes of geometric degree zero** (draft
+§5, splitglobal.tex l.331–346, "Only bidegree `(2,2)` occurs"). Let `P ≤ Γ` be open of finite
+index. If `z ∈ H²(Π_v, ℚ_p[Γ/P](1))` restricts to zero on `Δ`, its cup product (for the dot
+product) with an inflated class `infl u`, `u ∈ H²(G_k, ℚ_p[Γ/PT](1))`, is zero.
+
+In the Hochschild–Serre filtration of `Π_v → G_k`, `infl u ∈ F²` and `z ∈ F¹`, and the cup product
+respects the filtrations, so `infl u ∪ z ∈ F³H⁴(Π_v, ℚ_p(2))`. This is zero, since
+`H⁴(Π_v, ℚ_p(2)) = H²(k, H²(Δ, ℚ_p(2)))` sits in bidegree `(2, 2)` (`cd_p G_k = 2` and
+`cd_p Δ = 2`). J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed.,
+Theorem 2.4.1; the spectral sequence is multiplicative (G. Hochschild and J.-P. Serre,
+*Cohomology of group extensions*, Trans. Amer. Math. Soc. 74 (1953), 110–134). -/
+theorem cup_inflH2_eq_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hρ : Continuous ρ) (hπc : Continuous π) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hcyc : ∀ g, χ (π g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
+    (P : Subgroup (Gamma ρ)) (hP : IsOpen (P : Set (Gamma ρ))) [Finite (Gamma ρ ⧸ P)]
+    (u : continuousCohomology 2 (ratPermRepBase p χ π k ι P))
+    (z : continuousCohomology 2 (TopRep.res (localToGlobal (ρ := ρ) p π k ι)
+      (ratPermRep p s χ P)))
+    (hz : (ContinuousCohomology.map (OuterPullback.inclHom (localOuter p π k ι (ρ := ρ)))
+      (X := TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratPermRep p s χ P)) (𝟙 _)
+        2).hom.toLinearMap z = 0) :
+    ((dotPairing p s χ P).res (localToGlobal (ρ := ρ) p π k ι)).cup 2 2
+      ((inflH2 p s χ π k ι P).hom u) z = 0 := by
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
+  have : T2Space (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+  have hloc : Continuous (localOuter p π k ι (ρ := ρ)) :=
+    hρ.comp (hπc.comp (Standard.decompHom ι).continuous)
+  have := OuterPullback.compactSpace (localOuter p π k ι (ρ := ρ)) hD hloc
+  have := OuterPullback.t2Space (localOuter p π k ι (ρ := ρ)) hD
+  have := OuterPullback.totallyDisconnectedSpace (localOuter p π k ι (ρ := ρ)) hD
+  have : Finite (Gamma ρ ⧸ geomSup P) :=
+    Finite.of_surjective (Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P)) fun x ↦ by
+      induction x using QuotientGroup.induction_on with
+      | H γ => exact ⟨(γ : Gamma ρ ⧸ P), rfl⟩
+  have : FiniteDimensional ℚ_[p]
+      (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratPermRep p s χ P)).V :=
+    inferInstanceAs (FiniteDimensional ℚ_[p] (Gamma ρ ⧸ P → ℚ_[p]))
+  have : T2Space (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratPermRep p s χ P)).V :=
+    inferInstanceAs (T2Space (Gamma ρ ⧸ P → ℚ_[p]))
+  have : FiniteDimensional ℚ_[p]
+      (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratTwistRep p χ 2)).V :=
+    inferInstanceAs (FiniteDimensional ℚ_[p] ℚ_[p])
+  have : T2Space (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratTwistRep p χ 2)).V :=
+    inferInstanceAs (T2Space ℚ_[p])
+  have : FiniteDimensional ℚ_[p] (ratPermRepBase p χ π k ι P).V :=
+    inferInstanceAs (FiniteDimensional ℚ_[p] (Gamma ρ ⧸ geomSup P → ℚ_[p]))
+  have : T2Space (ratPermRepBase p χ π k ι P).V :=
+    inferInstanceAs (T2Space (Gamma ρ ⧸ geomSup P → ℚ_[p]))
+  exact Standard.rat_cup_inflation_eq_zero_of_restriction_eq_zero_local p k
+    (localProjHom p π k ι) (OuterPullback.proj_surjective _) (OuterPullback.inclHom _)
+    (OuterPullback.incl_injective _ (center_geomProP_eq_bot hF hg p))
+    (OuterPullback.ker_proj _).symm p (ratPermRepBase p χ π k ι P) (inflCoeff p s χ π k ι P)
+    _ u z hz
+
+end LocalInflation
+
+/-- The step from `exists_sub_eq_inflH2` and `cup_inflH2_eq_zero` to
+`exists_global_of_orthogonal`. -/
+theorem exists_forall_sub_of_exists_sub_eq {Y X U Z E : Type*} [AddGroup Y] [Zero Z] [Zero E]
+    (r : Y → Z) (f : X → Y) (g : U → Y) (B : Y → Y → E)
+    (hkey : ∀ y, r y = 0 → (∀ x, B y (f x) = 0) → ∃ x u, y - f x = g u)
+    (hcup : ∀ u z, r z = 0 → B (g u) z = 0) :
+    ∀ y, r y = 0 → (∀ x, B y (f x) = 0) → ∃ x, ∀ z, r z = 0 → B (y - f x) z = 0 := by
+  intro y hy hyo
+  obtain ⟨x, u, hxu⟩ := hkey y hy hyo
+  exact ⟨x, fun z hz ↦ hxu ▸ hcup u z hz⟩
+
+section GlobalInflation
+
+variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F] [CharZero F]
+  (S : Finset ℕ) (p : ℕ) [Fact p.Prime]
+  {ρ : PartI.GalS K (Kbar K F) (S : Set ℕ) →* ContinuousOut (GeomProP K F p)}
+  (k : Type) [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [Algebra K k]
+  (ι : Kbar K F →ₐ[K] AlgebraicClosure k)
+
+/-- **Poitou–Tate on the middle graded piece** (draft §5, splitglobal.tex l.352–375). In the
+setting of `exists_global_of_orthogonal`, let `y ∈ H²(Π_v, ℚ_p[Γ/P](1))` restrict to zero on `Δ`
+and be orthogonal, for the cup product of the dot product, to the localizations of all global
+classes. Then `y` is the localization of a global class modulo the image of inflation from
+`H²(G_k, ℚ_p[Γ/PT](1))`, the bottom step of the Hochschild–Serre filtration.
+
+Proof sketch (l.355–375). By Shapiro, the middle graded piece of `y` is a class `ȳ` in
+`⊕_{w ∣ v} H¹(L_w, V_p J_n)`, and the cup product of two classes of geometric degree zero is the
+sum of the local Tate pairings of their middle pieces. The global classes of geometric degree zero
+surject onto `H¹(G_{L,S}, V_p J_n)` (`exists_levelEdgeMod_eq`, G3), compatibly with
+localization, so `ȳ` annihilates the image of `H¹(G_{L,S}, V_p J_n)`. Extended by zero to the
+other places of `S`, it annihilates the image in `⊕_{w ∈ S} H¹(L_w, V_p J_n)`, which is its own
+annihilator by Poitou–Tate duality and the Weil self-duality of `V_p J_n` (J. Neukirch,
+A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 8.6.10; J. S. Milne,
+*Arithmetic Duality Theorems*, 2nd ed., Chapter I, Theorem 4.10;
+`Standard.exists_locTate_eq_nsmul_of_forall_finsum_cycloInv_cup_eq_zero`, #988). So `ȳ` is the
+localization of a global class `x` of geometric degree zero, and `y − loc x` has middle piece
+zero, so it lies in the image of inflation. Here `k = ℚ_p · K` is the completion at `v ∣ p`.
+Needs further decomposition. -/
+theorem exists_sub_eq_inflH2 (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hp : Odd p) (hpS : p ∈ S) (s : AbelianSplitting ρ)
+    (χ : PartI.GalS K (Kbar K F) (S : Set ℕ) →* ℤ_[p]ˣ) (hρ : Continuous ρ) (hχ : Continuous χ)
+    (hπ : ρ.comp ((Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom.comp
+      (pi1Res K F)) = outerPi1 K F p)
+    (hcyc : ∀ g, χ ((Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom g) =
+      cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
+    (hk : IntermediateField.adjoin ℚ_[p] (Set.range (algebraMap K k)) = ⊤)
+    (n : ℕ) (H : Subgroup (tateImage ρ)) (hH : IsOpen (H : Set (tateImage ρ)))
+    (hP : IsOpen (PartI.affineLevel (tateImageAction ρ) (p ^ n) H : Set (Gamma ρ)))
+    [Finite (Gamma ρ ⧸ PartI.affineLevel (tateImageAction ρ) (p ^ n) H)] :
+    let π := (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom
+    let P := PartI.affineLevel (tateImageAction ρ) (p ^ n) H
+    let v := localToGlobal (ρ := ρ) p π k ι
+    let M := ratPermRep p s χ P
+    let r := (ContinuousCohomology.map (OuterPullback.inclHom (localOuter p π k ι (ρ := ρ)))
+      (X := TopRep.res v M) (𝟙 _) 2).hom.toLinearMap
+    let f := (ContinuousCohomology.map (localToGlobalCont p π k ι
+      (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous) (X := M)
+        (Y := TopRep.res v M) (𝟙 _) 2).hom.toLinearMap
+    let B := ((dotPairing p s χ P).res v).cup 2 2
+    ∀ y, r y = 0 → (∀ x, B y (f x) = 0) →
+      ∃ x u, y - f x = (inflH2 p s χ π k ι P).hom u := by
+  sorry
+
+end GlobalInflation
+
+end SectionConjecture
+
+end

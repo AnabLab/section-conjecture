@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.LocalGoodModels
 import SectionConjecture.PartI.Defect
+import SectionConjecture.PartI.JetSchemes
 import Mathlib.RingTheory.WittVector.Truncated
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.NumberTheory.Padics.Complex
@@ -44,15 +45,6 @@ open AlgebraicGeometry CategoryTheory Polynomial
 variable (p : ℕ) [Fact p.Prime]
 
 local notation "F̄" => AlgebraicClosure (ZMod p)
-
-/-- The zeroth Witt coordinate `W₂(R) → R`, a ring map. -/
-def wittZero (R : Type) [CommRing R] : TruncatedWittVector p 2 R →+* R :=
-  (WittVector.truncate 2).liftOfSurjective (WittVector.truncate_surjective p 2 R)
-    ⟨WittVector.constantCoeff, fun x hx ↦ by
-      rw [RingHom.mem_ker] at hx ⊢
-      have h := WittVector.coeff_truncate (n := 2) x 0
-      rw [hx, TruncatedWittVector.coeff_zero] at h
-      exact h.symm⟩
 
 /-- `F̄_p[t]/(t^N)`. -/
 abbrev truncPoly (N : ℕ) : Type := F̄[X] ⧸ Ideal.span {(X : F̄[X]) ^ N}
@@ -156,7 +148,90 @@ theorem firstJet_finite (hp : p ≠ 2)
           Spec.map (CommRingCat.ofHom g.toRingHom) ≫ ρ =
             Spec.map (CommRingCat.ofHom (wittZero p (truncPoly p N))) ≫
               (Additive.toMul (p • Q)).left := by
-  sorry
+  classical
+  obtain ⟨J𝒳⟩ := JetScheme.nonempty p θ 𝒢.curve.sch
+  obtain ⟨J𝒜⟩ := JetScheme.nonempty p θ 𝒢.jac.sch
+  obtain ⟨j, hj⟩ := J𝒳.exists_isHom J𝒜 𝒢.abel
+  open scoped MonObj in
+  obtain ⟨P, hP⟩ := J𝒜.exists_isHom J𝒜 (𝟙 𝒢.jac.sch ^ p)
+  have := GoodModels.isClosedImmersion_abel 𝒥 z hg 𝒢
+  have := J𝒳.isClosedImmersion_of_isHom J𝒜 𝒢.abel j hj
+  have := JetScheme.isProper_image_pow 𝒢.jac J𝒜 P hP
+  -- `Z = jet(𝒳) ∩ [p] jet(𝒜)` is a closed subscheme of `jet(𝒳)`, proper over `F̄_p`.
+  let i₁ := Limits.pullback.fst j.left P.left.imageι
+  have hπ : i₁ ≫ J𝒳.sch.hom =
+      Limits.pullback.snd j.left P.left.imageι ≫ P.left.imageι ≫ J𝒜.sch.hom := by
+    rw [← Limits.pullback.condition_assoc, Over.w j]
+  have : IsProper (i₁ ≫ J𝒳.sch.hom) := by rw [hπ]; infer_instance
+  have hfin : IsFinite (i₁ ≫ J𝒳.sch.hom) :=
+    JetScheme.isFinite_of_isProper_curve 𝒥 z hp hk hg 𝒢 J𝒳 i₁
+  let Z := Limits.pullback j.left P.left.imageι
+  have : IsAffine Z := isAffine_of_isAffineHom (i₁ ≫ J𝒳.sch.hom)
+  let ψ : CommRingCat.of F̄ ⟶ Γ(Z, ⊤) := Spec.preimage (Z.isoSpec.inv ≫ i₁ ≫ J𝒳.sch.hom)
+  have hψ : Spec.map ψ = Z.isoSpec.inv ≫ i₁ ≫ J𝒳.sch.hom := Spec.map_preimage _
+  have hψfin : ψ.hom.Finite := by
+    rw [← IsFinite.SpecMap_iff, hψ]
+    infer_instance
+  let : Algebra F̄ Γ(Z, ⊤) := ψ.hom.toAlgebra
+  have : Module.Finite F̄ Γ(Z, ⊤) := hψfin
+  -- The universal point of `Z`, as a point of `jet(𝒜)`.
+  let u : specOver (algebraMap F̄ Γ(Z, ⊤)) ⟶ J𝒜.sch :=
+    Over.homMk (Z.isoSpec.inv ≫ i₁ ≫ j.left) (by
+      change _ = Spec.map ψ
+      rw [hψ, Category.assoc, Category.assoc, Over.w j])
+  refine ⟨Γ(Z, ⊤), inferInstance, inferInstance, inferInstance,
+    Spec.map (CommRingCat.ofHom (wittZero p Γ(Z, ⊤))) ≫ (J𝒜.equiv _ u).left, ?_⟩
+  rintro N Q ⟨x, hx⟩
+  let x' : specOver (jetBase p θ N) ⟶ 𝒢.curve.sch := Over.homMk x (by
+    change x ≫ 𝒢.curve.sch.hom = _
+    rw [← Over.w 𝒢.abel, ← Category.assoc, hx, Over.w (Additive.toMul (p • Q))])
+  let ξ := (J𝒳.equiv (truncPoly p N)).symm x'
+  let Q' : specOver (jetBase p θ N) ⟶ 𝒢.jac.sch := Additive.toMul Q
+  let q := (J𝒜.equiv (truncPoly p N)).symm Q'
+  have hξ : J𝒳.equiv (truncPoly p N) ξ = x' := (J𝒳.equiv _).apply_symm_apply x'
+  have hq : J𝒜.equiv (truncPoly p N) q = Q' := (J𝒜.equiv _).apply_symm_apply Q'
+  have hξq : ξ ≫ j = q ≫ P := by
+    apply (J𝒜.equiv (truncPoly p N)).injective
+    rw [hj, hP, hξ, hq]
+    have hpow : Q' ≫ 𝟙 𝒢.jac.sch ^ p = Q' ^ p := by
+      rw [MonObj.comp_pow, Category.comp_id]
+    erw [hpow]
+    ext
+    change x ≫ _ = _
+    rw [hx]
+    exact congrArg Over.Hom.left
+      (toMul_nsmul (α := specOver (jetBase p θ N) ⟶ 𝒢.jac.sch) p Q)
+  let ℓ : Spec (.of (truncPoly p N)) ⟶ Z :=
+    Limits.pullback.lift ξ.left (q.left ≫ P.left.toImage) (by
+      rw [Category.assoc, Scheme.Hom.toImage_imageι, ← Over.comp_left, hξq, Over.comp_left])
+  let φ : Γ(Z, ⊤) ⟶ CommRingCat.of (truncPoly p N) := Spec.preimage (ℓ ≫ Z.isoSpec.hom)
+  have hφ : Spec.map φ = ℓ ≫ Z.isoSpec.hom := Spec.map_preimage _
+  have hℓ : ℓ ≫ i₁ = ξ.left := Limits.pullback.lift_fst _ _ _
+  have hψφ : ψ ≫ φ = CommRingCat.ofHom (algebraMap F̄ (truncPoly p N)) := by
+    apply Spec.map_injective
+    rw [Spec.map_comp, hφ, hψ, Category.assoc, Iso.hom_inv_id_assoc, reassoc_of% hℓ]
+    exact Over.w ξ
+  let g : Γ(Z, ⊤) →ₐ[F̄] truncPoly p N :=
+    { φ.hom with commutes' := fun c ↦ congrArg (fun f ↦ f.hom c) hψφ }
+  refine ⟨g, ?_⟩
+  have hu : specOverMap g.toRingHom g.comp_algebraMap ≫ u = ξ ≫ j := by
+    ext
+    change Spec.map (CommRingCat.ofHom φ.hom) ≫ Z.isoSpec.inv ≫ i₁ ≫ j.left = ξ.left ≫ j.left
+    rw [CommRingCat.ofHom_hom, hφ, Category.assoc, Iso.hom_inv_id_assoc, reassoc_of% hℓ]
+  have hnat := J𝒜.equiv_naturality g u
+  rw [hu, hj, hξ] at hnat
+  have hleft := congrArg Over.Hom.left hnat
+  change x ≫ 𝒢.abel.left = Spec.map (CommRingCat.ofHom (truncatedWittMap p g.toRingHom)) ≫
+    (J𝒜.equiv _ u).left at hleft
+  have hw : (wittZero p (truncPoly p N)).comp (truncatedWittMap p g.toRingHom) =
+      g.toRingHom.comp (wittZero p Γ(Z, ⊤)) := by
+    ext y
+    obtain ⟨y, rfl⟩ := WittVector.truncate_surjective p 2 _ y
+    simp only [RingHom.comp_apply, truncatedWittMap_truncate, wittZero,
+      RingHom.liftOfSurjective_comp_apply]
+    simp [WittVector.constantCoeff, WittVector.map_coeff]
+  rw [← hx, hleft, ← Category.assoc, ← Spec.map_comp, ← Category.assoc, ← Spec.map_comp,
+    ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp, hw]
 
 /-- **First jets, in the form used for Lemma 2.5** (`lem:firstjet`, draft §2 l.251–311). Let `p` be
 odd, `k/ℚ_p` finite unramified, `X/k` of genus `g ≥ 2` with good models `𝒳 → 𝒜` over `O_k`,
