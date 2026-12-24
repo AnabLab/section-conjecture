@@ -3,7 +3,11 @@ import SectionConjecture.PartI.BoundedDifferent
 import SectionConjecture.Foundations.JacobianPushforward
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
 import SectionConjecture.AbelianVarieties.PointTrace
+import SectionConjecture.Standard.ConnectedEtale
 import SectionConjecture.Standard.MultiplicativeTate
+import SectionConjecture.Standard.GoodReductionFactor
+import SectionConjecture.Standard.GoodReductionPRank
+import SectionConjecture.Foundations.IntSubringDVR
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
@@ -38,16 +42,16 @@ Proved here:
   (written with values in `ℤ_p` and the twist by `χ`), `L^⊥ ⊆ T_mult`.
 
 For `k/ℚ_p` finite and `Ω = ℂ_p`:
-* `exists_decomposition_eq` (goal): every `σ ∈ Aut(ℂ_p/k)` acts on `T` as an automorphism that
+* `exists_decomposition_eq` (proved): every `σ ∈ Aut(ℂ_p/k)` acts on `T` as an automorphism that
   preserves `O_{ℂ_p}`. So `L` and `W` are stable under `Aut(ℂ_p/k)`
   (`galoisTate_mem_connected_padic`, `galoisTate_mem_wSub_padic`);
 * `exists_inertia_cycloChar_ne_one`: `χ` is nontrivial on inertia, and `finrank_multTate`:
   `rank T_mult = f`. Both come from the standard results of `Standard/MultiplicativeTate.lean`
   (`Standard.exists_inertia_cyclotomicCharacter_ne_one`, `Standard.finrank_multTate`, Tate's
   theorem);
-* `orthogonal_eq_multTate` (goal): `L^⊥ = T_mult` for a pairing as above, so that `W` is the
+* `orthogonal_eq_multTate`: `L^⊥ = T_mult` for a pairing as above, so that `W` is the
   draft's `L^⊥ mod p`. This is the bridge that the proof of Lemma 4.1 uses;
-* `card_wSub` (goal): `|W/pL| = p^f`;
+* `card_wSub`: `|W/pL| = p^f`;
 * `wSub_spec`: the three properties of `W` asserted in `splitnorm` and `splitgood`;
 * `metrored` (goal): **Proposition 3.1** for `M = 1`.
 
@@ -133,6 +137,31 @@ theorem galoisTate_one (t : tate 𝒥 Ω p) : galoisTate 𝒥 p (1 : Ω ≃ₐ[k
 theorem galoisTate_inv_apply (σ : Ω ≃ₐ[k] Ω) (t : tate 𝒥 Ω p) :
     galoisTate 𝒥 p σ (galoisTate 𝒥 p σ⁻¹ t) = t := by
   rw [← galoisTate_mul, mul_inv_cancel, galoisTate_one]
+
+/-- **Torsion points are defined over the algebraic closure of `k`.** For `char k = 0` and `Ω`
+algebraically closed, two `k`-algebra maps `Ω → Ω` that agree on the algebraic closure of `k` in
+`Ω` act in the same way on the torsion points of an abelian variety over `k`: such a point comes
+from a point over the algebraic closure (`SAV.PowAPI.desc`). -/
+theorem abVarMap_eq_of_forall_mem_algebraicClosure [CharZero k] [IsAlgClosed Ω] (A : SAV.AbVar k)
+    {σ τ : Ω →ₐ[k] Ω} (h : ∀ x ∈ algebraicClosure k Ω, σ x = τ x) {n : ℕ} (hn : 0 < n)
+    {P : A.Point Ω} (hP : n • P = 0) : A.map σ P = A.map τ P := by
+  have : IsAlgClosed (algebraicClosure k Ω) := IsAlgClosure.isAlgClosed k
+  obtain ⟨Q, -, rfl⟩ := SAV.PowAPI.desc A hn (algebraicClosure k Ω).val P hP
+  have he : σ.comp (algebraicClosure k Ω).val = τ.comp (algebraicClosure k Ω).val :=
+    AlgHom.ext fun z ↦ h z z.2
+  rw [← A.map_comp, ← A.map_comp, he]
+
+/-- **Automorphisms that agree on `k̄` act in the same way on `T`**, for `char k = 0` and `Ω`
+algebraically closed: the components of `t ∈ T` are `p`-power torsion points
+(`abVarMap_eq_of_forall_mem_algebraicClosure`). -/
+theorem galoisTate_eq_of_forall_mem_algebraicClosure [CharZero k] [IsAlgClosed Ω]
+    {σ τ : Ω ≃ₐ[k] Ω} (h : ∀ x ∈ algebraicClosure k Ω, σ x = τ x) (t : tate 𝒥 Ω p) :
+    galoisTate 𝒥 p σ t = galoisTate 𝒥 p τ t := by
+  refine TauCeti.TateModule.ext fun n ↦ Subtype.ext ?_
+  simp only [galoisTate, TauCeti.TateModule.mapLinearMap_apply, TauCeti.TateModule.proj_map,
+    TauCeti.TateModule.levelMap_apply]
+  exact abVarMap_eq_of_forall_mem_algebraicClosure _ h (pow_pos (Fact.out : p.Prime).pos n)
+    (AddSubgroup.torsionBy.nsmul_iff.mp (TauCeti.TateModule.proj n t).2)
 
 end Galois
 
@@ -272,6 +301,73 @@ theorem orthogonal_le_multTate (e : LinearMap.BilinForm ℤ_[p] (tate 𝒥 Ω p)
 
 end W
 
+/-! ### Automorphisms of `ℂ_p` -/
+
+section PadicComplex
+
+variable (p : ℕ) [Fact p.Prime]
+
+/-- `O_{ℂ_p}` is the closed unit ball of `ℂ_p`. -/
+theorem mem_padicComplexInt_iff {x : ℂ_[p]} : x ∈ PadicComplexInt p ↔ ‖x‖ ≤ 1 := by
+  rw [PadicComplex.norm_eq_norm]
+  exact (Valued.toNormedField.norm_le_one_iff (x := x)).symm
+
+/-- An element of `ℂ_p` that is algebraic over `ℚ_p` lies in `ℚ̄_p` (`PadicAlgCl p`), since
+`ℚ̄_p` is algebraically closed. -/
+theorem exists_algebraMap_eq_of_isAlgebraic {x : ℂ_[p]} (hx : IsAlgebraic ℚ_[p] x) :
+    ∃ y : PadicAlgCl p, algebraMap (PadicAlgCl p) ℂ_[p] y = x := by
+  have h : x ∈ algebraicClosure (PadicAlgCl p) ℂ_[p] :=
+    mem_algebraicClosure_iff.mpr (hx.tower_top (PadicAlgCl p))
+  rwa [IntermediateField.eq_bot_of_isAlgClosed_of_isAlgebraic
+    (algebraicClosure (PadicAlgCl p) ℂ_[p]), IntermediateField.mem_bot] at h
+
+variable {p} {k : Type*} [Field k] [Algebra ℚ_[p] k] [Algebra.IsAlgebraic ℚ_[p] k]
+  [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
+
+/-- **Every automorphism of `ℂ_p/k` agrees on `ℚ̄_p` with an isometric one**, for `k/ℚ_p`
+algebraic. `σ` maps `ℚ̄_p` (`PadicAlgCl p`) onto itself, because it fixes `ℚ_p` and the elements
+of `ℂ_p` algebraic over `ℚ_p` are those of `ℚ̄_p`. The restriction preserves the spectral norm
+(`spectralNorm_eq_of_equiv`), which is the norm of `ℚ̄_p`, so it extends by continuity to an
+isometric automorphism `τ` of the completion `ℂ_p`. And `τ` is `k`-linear because `k` lies in
+`ℚ̄_p`, where `τ = σ`. -/
+theorem exists_algEquiv_norm_eq (σ : ℂ_[p] ≃ₐ[k] ℂ_[p]) :
+    ∃ τ : ℂ_[p] ≃ₐ[k] ℂ_[p], (∀ x, ‖τ x‖ = ‖x‖) ∧
+      ∀ y : PadicAlgCl p, τ (algebraMap (PadicAlgCl p) ℂ_[p] y) =
+        σ (algebraMap (PadicAlgCl p) ℂ_[p] y) := by
+  let ι : PadicAlgCl p →ₐ[ℚ_[p]] ℂ_[p] := IsScalarTower.toAlgHom ℚ_[p] (PadicAlgCl p) ℂ_[p]
+  let σ' : ℂ_[p] →ₐ[ℚ_[p]] ℂ_[p] := σ.restrictScalars ℚ_[p]
+  have hf : ∀ y, σ'.comp ι y ∈ ι.range := fun y ↦ exists_algebraMap_eq_of_isAlgebraic p
+    (((Algebra.IsAlgebraic.isAlgebraic (R := ℚ_[p]) y).algHom ι).algHom σ')
+  let e := AlgEquiv.ofInjective ι ι.injective
+  -- `σ₀ : ℚ̄_p → ℚ̄_p`, the restriction of `σ`
+  let σ₀ : PadicAlgCl p →ₐ[ℚ_[p]] PadicAlgCl p :=
+    (e.symm : ι.range →ₐ[ℚ_[p]] PadicAlgCl p).comp ((σ'.comp ι).codRestrict ι.range hf)
+  have hσ₀ : ∀ y, ι (σ₀ y) = σ (ι y) := fun y ↦ by
+    rw [← AlgEquiv.ofInjective_apply ι ι.injective (σ₀ y)]
+    change ((e (e.symm ⟨σ'.comp ι y, hf y⟩) : ι.range) : ℂ_[p]) = _
+    rw [AlgEquiv.apply_symm_apply]
+    rfl
+  let σ₁ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p :=
+    AlgEquiv.ofBijective σ₀ (Algebra.IsAlgebraic.algHom_bijective σ₀)
+  have hiso : ∀ g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p, Isometry g := fun g ↦
+    AddMonoidHomClass.isometry_of_norm g fun y ↦ (spectralNorm_eq_of_equiv g y).symm
+  let τ₀ : ℂ_[p] ≃+* ℂ_[p] := UniformSpace.Completion.mapRingEquiv σ₁.toRingEquiv
+    (hiso σ₁).continuous (hiso σ₁.symm).continuous
+  have hτ₀ : ∀ y : PadicAlgCl p, τ₀ (ι y) = σ (ι y) := fun y ↦ by
+    rw [← hσ₀]
+    exact UniformSpace.Completion.mapRingHom_coe (hiso σ₁).continuous y
+  have hnorm : ∀ x, ‖τ₀ x‖ = ‖x‖ :=
+    (AddMonoidHomClass.isometry_iff_norm τ₀).mp (hiso σ₁).completion_map
+  have hk : ∀ a : k, τ₀ (algebraMap k ℂ_[p] a) = algebraMap k ℂ_[p] a := fun a ↦ by
+    obtain ⟨y, hy⟩ := exists_algebraMap_eq_of_isAlgebraic p
+      ((Algebra.IsAlgebraic.isAlgebraic (R := ℚ_[p]) a).algebraMap (A := ℂ_[p]))
+    have h := hτ₀ y
+    change τ₀ (algebraMap (PadicAlgCl p) ℂ_[p] y) = σ (algebraMap (PadicAlgCl p) ℂ_[p] y) at h
+    rw [← hy, h, hy, σ.commutes]
+  exact ⟨AlgEquiv.ofRingEquiv (f := τ₀) hk, hnorm, hτ₀⟩
+
+end PadicComplex
+
 /-! ### The `p`-adic case -/
 
 section Padic
@@ -286,12 +382,19 @@ isometry, because the absolute value of `k` extends uniquely to `k̄` (J. Neukir
 Number Theory*, Ch. II, Theorem 4.8). So it extends by continuity to an automorphism `τ` of
 the completion `ℂ_p` of `k̄`, and `τ` preserves `O_{ℂ_p}`. The `p`-power torsion points of `J`
 over `ℂ_p` are defined over `k̄` (`J[p^n]` is finite étale over `k` and `k̄` is algebraically
-closed), and `σ` and `τ` agree on `k̄`, so they act on `T` in the same way. Needs further
-decomposition. -/
+closed), and `σ` and `τ` agree on `k̄`, so they act on `T` in the same way.
+
+In Lean, `k̄ = ℚ̄_p` since `k/ℚ_p` is finite: `τ` comes from `exists_algEquiv_norm_eq`, and
+`galoisTate_eq_of_forall_mem_algebraicClosure` compares the actions on `T`. -/
 theorem exists_decomposition_eq (σ : ℂ_[p] ≃ₐ[k] ℂ_[p]) :
     ∃ τ : ℂ_[p] ≃ₐ[k] ℂ_[p], (∀ x, τ x ∈ PadicComplexInt p ↔ x ∈ PadicComplexInt p) ∧
       ∀ t, galoisTate 𝒥 p τ t = galoisTate 𝒥 p σ t := by
-  sorry
+  obtain ⟨τ, hτn, hτσ⟩ := exists_algEquiv_norm_eq σ
+  refine ⟨τ, fun x ↦ by rw [mem_padicComplexInt_iff, mem_padicComplexInt_iff, hτn],
+    galoisTate_eq_of_forall_mem_algebraicClosure fun x hx ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := exists_algebraMap_eq_of_isAlgebraic p
+    ((mem_algebraicClosure_iff.mp hx).restrictScalars ℚ_[p])
+  exact hτσ y
 
 variable {𝒥 z} in
 /-- **`L` is stable under `Aut(ℂ_p/k)`** (splitlocal.tex l.21–23): by `exists_decomposition_eq`,
@@ -328,6 +431,40 @@ theorem finrank_multTate (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k
     Module.finrank ℤ_[p] (multTate 𝒥 (PadicComplexInt p) p) = 𝒢.jac.pRank p :=
   Standard.finrank_multTate p (ofTC 𝒥.J) 𝒢.jac (comap_padicComplexInt p)
 
+/-- Base change of a basis to the residue field counts the elements of `M/pM`. -/
+private theorem card_mod_p (p : ℕ) [Fact p.Prime] (M : Type) [AddCommGroup M]
+    [Module ℤ_[p] M] [Module.Finite ℤ_[p] M] [Module.Free ℤ_[p] M] :
+    Nat.card (M ⧸ (p : ℤ_[p]) • (⊤ : Submodule ℤ_[p] M)) = p ^ Module.finrank ℤ_[p] M := by
+  let I := IsLocalRing.maximalIdeal ℤ_[p]
+  have hI : I • (⊤ : Submodule ℤ_[p] M) = (p : ℤ_[p]) • (⊤ : Submodule ℤ_[p] M) := by
+    rw [show I = _ from PadicInt.maximalIdeal_eq_span_p, Submodule.ideal_span_singleton_smul]
+  let b := (Module.finBasis ℤ_[p] M).baseChange (ℤ_[p] ⧸ I)
+  have hc : Nat.card (ℤ_[p] ⧸ I) = p := by
+    change Nat.card (IsLocalRing.ResidueField ℤ_[p]) = p
+    rw [Nat.card_congr (PadicInt.residueField (p := p)).toEquiv,
+      Nat.card_eq_fintype_card, ZMod.card]
+  rw [← hI, Nat.card_congr (TensorProduct.quotTensorEquivQuotSMul M I).symm.toEquiv,
+    Nat.card_congr b.equivFun.toEquiv, Nat.card_fun, Nat.card_fin, hc]
+
+/-- For a saturated submodule `M ≤ L`, the second isomorphism theorem identifies
+`(M + pL)/pL` with `M/pM`. -/
+private theorem card_sup_mod_p (p : ℕ) [Fact p.Prime] {T : Type} [AddCommGroup T]
+    [Module ℤ_[p] T] (M L : Submodule ℤ_[p] T) [Module.Finite ℤ_[p] M] [Module.Free ℤ_[p] M]
+    (hle : M ≤ L) (hsat : ∀ t : T, (p : ℤ_[p]) • t ∈ M → t ∈ M) :
+    Nat.card (↥(M ⊔ (p : ℤ_[p]) • L) ⧸
+      ((p : ℤ_[p]) • L).comap (M ⊔ (p : ℤ_[p]) • L).subtype) = p ^ Module.finrank ℤ_[p] M := by
+  have h : ((p : ℤ_[p]) • L).comap M.subtype = (p : ℤ_[p]) • (⊤ : Submodule ℤ_[p] M) := by
+    ext x
+    rw [Submodule.mem_comap, Submodule.mem_smul_pointwise_iff_exists,
+      Submodule.mem_smul_pointwise_iff_exists]
+    constructor
+    · rintro ⟨y, _, hy⟩
+      exact ⟨⟨y, hsat y (hy.symm ▸ x.property)⟩, Submodule.mem_top, Subtype.ext hy⟩
+    · rintro ⟨y, _, rfl⟩
+      exact ⟨y, hle y.property, rfl⟩
+  rw [← Nat.card_congr (LinearMap.quotientInfEquivSupQuotient M ((p : ℤ_[p]) • L)).toEquiv,
+    Submodule.comap_subtype_self, top_inf_eq, h, card_mod_p]
+
 variable {𝒥 z} in
 /-- **`|W/pL| = p^f`** (splitlocal.tex l.48–50: `W ⊆ L/pL` has dimension `f`).
 
@@ -339,7 +476,17 @@ theorem card_wSub (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p
     Nat.card (wSub 𝒢 (comap_padicComplexInt p) p ⧸
       ((p : ℤ_[p]) • connected 𝒥 z 𝒢 (comap_padicComplexInt p) p).comap
         (wSub 𝒢 (comap_padicComplexInt p) p).subtype) = p ^ 𝒢.jac.pRank p := by
-  sorry
+  obtain ⟨_, hr⟩ := AV.tate_card (ofTC 𝒥.J) ℂ_[p] p
+  have := TauCeti.TateModule.finite_of_natCard hr
+  have := TauCeti.TateModule.free_of_natCard hr
+  rw [← finrank_multTate p 𝒢]
+  refine card_sup_mod_p p _ _ (multTate_le_connected (exists_inertia_cycloChar_ne_one p)) ?_
+  intro t ht
+  rw [mem_multTate] at ht ⊢
+  intro τ hτ
+  apply smul_right_injective (tate 𝒥 ℂ_[p] p) (PadicInt.prime_p (p := p)).ne_zero
+  dsimp only
+  rw [← map_smul, ht τ hτ, smul_comm]
 
 variable {𝒥 z} in
 /-- **The properties of `W` used in §4**, in the form of `splitnorm` (#824) and `splitgood`
@@ -354,6 +501,34 @@ theorem wSub_spec (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p
   ⟨wSub_le_connected (exists_inertia_cycloChar_ne_one p),
     fun σ _ hw ↦ galoisTate_mem_wSub_padic p 𝒢 σ hw, card_wSub p 𝒢⟩
 
+/-- If `L^⊥ ≤ M` and the ranks of `L` and `M` add up to the rank of `T`, the restriction
+of `T → Lᵛ` to `M` has the same kernel and its image has rank zero. -/
+private theorem orthogonal_eq_of_finrank (p : ℕ) [Fact p.Prime] {T : Type} [AddCommGroup T]
+    [Module ℤ_[p] T] [Module.Finite ℤ_[p] T] [Module.Free ℤ_[p] T]
+    (e : LinearMap.BilinForm ℤ_[p] T) (L M : Submodule ℤ_[p] T)
+    (hle : e.orthogonal L ≤ M)
+    (hr : Module.finrank ℤ_[p] L + Module.finrank ℤ_[p] M = Module.finrank ℤ_[p] T) :
+    e.orthogonal L = M := by
+  let f : T →ₗ[ℤ_[p]] (L →ₗ[ℤ_[p]] ℤ_[p]) := (e.domRestrict L).flip
+  have hk : f.ker = e.orthogonal L := by
+    ext y
+    rw [LinearMap.mem_ker, LinearMap.BilinForm.mem_orthogonal_iff]
+    exact ⟨fun h x hx ↦ LinearMap.congr_fun h ⟨x, hx⟩,
+      fun h ↦ LinearMap.ext fun x ↦ h x x.property⟩
+  have hr₁ := f.ker.finrank_quotient_add_finrank
+  rw [f.quotKerEquivRange.finrank_eq] at hr₁
+  have hbound := f.range.finrank_le
+  rw [Module.finrank_linearMap_self] at hbound
+  have hkm : f.ker ≤ M := hk ▸ hle
+  have hr₂ := (f.domRestrict M).ker.finrank_quotient_add_finrank
+  rw [(f.domRestrict M).quotKerEquivRange.finrank_eq, LinearMap.ker_domRestrict,
+    (Submodule.comapSubtypeEquivOfLe hkm).finrank_eq] at hr₂
+  have hz : (f.domRestrict M).range = ⊥ := Submodule.finrank_eq_zero.mp (by omega)
+  refine le_antisymm hle ?_
+  rw [← hk]
+  exact fun y hy ↦ LinearMap.mem_ker.mpr
+    (LinearMap.congr_fun (LinearMap.range_eq_bot.mp hz) ⟨y, hy⟩)
+
 variable {𝒥 z} in
 /-- **`W = L^⊥ mod p`**: the bridge to the draft's definition of `W` (splitlocal.tex l.37–50),
 which the proof of Lemma 4.1 uses through the special Kummer classes. For a nondegenerate pairing
@@ -362,9 +537,9 @@ twist by `χ` (for example the Weil pairing of `J`, `Standard.GaloisAbelData.tat
 #880, after the choice of a generator of `ℤ_p(1)`), the orthogonal of `L` is `T_mult`. So
 `W/pL = (L^⊥ + pL)/pL`. Under the Weil pairing on `J[p]`, this is the annihilator of `L/pL`.
 
-Proof: `L^⊥ ⊆ T_mult` (`orthogonal_le_multTate`, with `galoisTate_mem_connected_padic`). Both
-are saturated in `T`. `rank L^⊥ ≥ rank T − rank L = f` (`finrank_connectedTate_add_pRank`), and
-`rank T_mult = f` (`finrank_multTate`). So `T_mult/L^⊥` is torsion free of rank `0`, hence `0`. -/
+`orthogonal_le_multTate` gives `L^⊥ ⊆ T_mult`. The rank identities
+`finrank_connectedTate_add_pRank` and `finrank_multTate` then give the reverse inclusion
+by `orthogonal_eq_of_finrank`. -/
 theorem orthogonal_eq_multTate (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
     (e : LinearMap.BilinForm ℤ_[p] (tate 𝒥 ℂ_[p] p))
     (he : ∀ σ x y, e (galoisTate 𝒥 p σ x) (galoisTate 𝒥 p σ y) =
@@ -372,6 +547,57 @@ theorem orthogonal_eq_multTate (𝒢 : GoodModels 𝒥 z (placeSubring p (algebr
     (hnd : ∀ y, (∀ x, e x y = 0) → y = 0) :
     LinearMap.BilinForm.orthogonal e (connected 𝒥 z 𝒢 (comap_padicComplexInt p) p) =
       multTate 𝒥 (PadicComplexInt p) p := by
+  obtain ⟨_, hr⟩ := AV.tate_card (ofTC 𝒥.J) ℂ_[p] p
+  have := TauCeti.TateModule.finite_of_natCard hr
+  have := TauCeti.TateModule.free_of_natCard hr
+  refine orthogonal_eq_of_finrank p e _ _ (orthogonal_le_multTate e he hnd
+    (fun σ _ hl ↦ galoisTate_mem_connected_padic p 𝒢 σ hl)) ?_
+  rw [finrank_multTate p 𝒢]
+  exact Standard.finrank_connectedTate_add_pRank 𝒢.jac (comap_padicComplexInt p) p
+
+variable {𝒥 z} in
+open scoped TauCeti.AlgebraicGeometry.AbelianVariety.Hom in
+/-- **The geometric part of Proposition 3.1** (metrodisks.tex l.49–76 and l.218–237, for `M = 1`,
+so that `Y = C_0 = X`). Over a finite extension `E/k` in `ℂ_p`, `B_n` is an isogeny factor of
+`∏_i A_i` (`Σ_i s_i t_i = [N]`), whose maps `t_i` land in the kernels of maps `r_i : A_i → C_i`
+that are surjective up to an integer (`r_i u_i = [M_i]`), and `A_i`, `C_i` have good models over
+`O_E` of the same `p`-rank.
+
+In the draft: `i` runs over one row `λ ∈ 𝒰` per unit orbit, i.e. one character `χ` of `T_n` that
+is nonzero on `p^{n-1} W` (it has order `p^n`). `A_χ = J_{D_χ}` for the cyclic cover
+`D_χ = C_n / ker χ → X` of degree `p^n` (l.54–58), `C_χ = J_X`, `r_χ` and `u_χ` are the
+pushforward and pullback along `D_χ → X`, `t_χ = q_{χ,*} i_n` and `s_χ = a_n q_χ^*` for
+`q_χ : C_n → D_χ`; everything over an `E` over which the `D_χ` are defined and have semistable
+models. Then:
+* `t_χ` lands in the kernel of `r_χ`: `(C_n → X)_*` is invariant under the deck group, so it kills
+  the image of `E_n = 1 − |W|^{-1} Σ_{w} [p^{n-1} w]`;
+* `Σ_χ s_χ t_χ = [N]` on `B_n`: each selected character occurs in the invariants of its own
+  kernel, and the primitive powers of `χ` are the selected characters trivial on `ker χ`
+  (l.231–236; at `b = n` this is the identity behind `SplitIsog.splitisog`);
+* `J_{D_χ}` has potentially good reduction and its `p`-rank is that of `J_X` (l.218–224): the
+  type-II points of `D_χ` are the Gauss point of `X`, with purely inseparable residue extension of
+  degree `p^n`, and Artin–Schreier points of `p`-rank zero over the zeros of the special
+  differential, and their genera add up to `g(D_χ)` (§3.2, the D3 computation of #869, and S1,
+  `Standard.exists_goodModel_pRank_eq_sum`).
+
+Needs further decomposition. -/
+theorem exists_isogenyFactor_imageAV
+    (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m)
+    (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (hp : 2 * (ofTC 𝒥.J).dimNat < p)
+    (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p]))) (hf : 0 < 𝒢.jac.pRank p)
+    {n : ℕ} (hn : 1 ≤ n) (qZ : ZQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p n n)
+    (𝒥Z : qZ.curve.AbelJacobiSystem) :
+    ∃ (E : IntermediateField k ℂ_[p]) (_ : FiniteDimensional k E) (ι : Type) (_ : Fintype ι)
+      (A C : ι → AbelianVariety E)
+      (t : ∀ i, (imageAV qZ 𝒥Z (wSub 𝒢 (comap_padicComplexInt p) p)).baseChange E ⟶ A i)
+      (s : ∀ i, A i ⟶ (imageAV qZ 𝒥Z (wSub 𝒢 (comap_padicComplexInt p) p)).baseChange E)
+      (r : ∀ i, A i ⟶ C i) (u : ∀ i, C i ⟶ A i) (N : ℕ) (M : ι → ℕ),
+      0 < N ∧ ∑ i, AbelianVariety.End.ofHom (t i ≫ s i) = (N : AbelianVariety.End _) ∧
+      (∀ i, t i ≫ r i = 1) ∧
+      (∀ i, 0 < M i ∧
+        AbelianVariety.End.ofHom (u i ≫ r i) = (M i : AbelianVariety.End (C i))) ∧
+      ∀ i, ∃ (𝒜 : (ofTC (A i)).GoodModel (CpExt.intSubring p E))
+        (𝒞 : (ofTC (C i)).GoodModel (CpExt.intSubring p E)), 𝒜.pRank p = 𝒞.pRank p := by
   sorry
 
 variable {𝒥 z} in
@@ -397,7 +623,14 @@ theorem metrored (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[
     (𝒥Z : qZ.curve.AbelJacobiSystem) :
     CpExt.PotentiallyGoodPRankZero p
       (ofTC (imageAV qZ 𝒥Z (wSub 𝒢 (comap_padicComplexInt p) p))) := by
-  sorry
+  obtain ⟨E, _, ι, _, A, C, t, s, r, u, N, M, hN, hts, htr, hur, hAC⟩ :=
+    exists_isogenyFactor_imageAV p hk hg hp 𝒢 hf hn qZ 𝒥Z
+  have := CpExt.isDiscreteValuationRing_intSubring hk E
+  choose 𝒜 𝒞 hAC using hAC
+  obtain ⟨ℬ⟩ := Standard.hasGoodReduction_of_sum_comp_eq (CpExt.intSubring p E) t s hN hts
+    fun i ↦ ⟨𝒜 i⟩
+  exact ⟨E, inferInstance, ℬ, Standard.pRank_eq_zero_of_sum_comp_eq (CpExt.intSubring p E) p t s
+    r u hN hts htr (fun i ↦ (hur i).1) (fun i ↦ (hur i).2) 𝒜 𝒞 hAC ℬ⟩
 
 end Padic
 
