@@ -3,6 +3,7 @@ import SectionConjecture.Foundations.GaloisDense
 import SectionConjecture.Foundations.AbelianImage
 import SectionConjecture.Standard.AbelianCoverPullback
 import SectionConjecture.Standard.GaloisTensor
+import SectionConjecture.PartI.DeckGalois
 
 /-!
 # The factors `F_n` of Theorem 5.1
@@ -13,7 +14,9 @@ with `a : J_n → F_n` surjective and `i : F_n → J_n` a closed immersion, `(i 
 are the factors that `metrotower` takes as parameters (its `Fn`, `a`, `i`, `ha`, `hi`, `hai`).
 
 * `CoverTower.galoisConjAut_τ`: Galois conjugation acts on the deck transformations through the
-  Galois action on `T_n = J_X[p^n]`: `σ τ_n(t) σ⁻¹ = τ_n(σ t)`.
+  Galois action on `T_n = J_X[p^n]`: `σ τ_n(t) σ⁻¹ = τ_n(σ t)`. The geometric inputs (deck
+  transformations are determined by `π_n` and `φ_n`, and `φ_n ∘ σ - φ_n` is constant) are in
+  PartI/DeckGalois.lean.
 * `CoverTower.galoisConjEndRing_retainedEnd`: `E_n` is fixed by Galois conjugation, since `σ`
   permutes the translations and the set of retained kernels (`mapAut_retainedNum`,
   `mem_levelSubgroups_map_iff`).
@@ -28,10 +31,12 @@ namespace SectionConjecture
 
 open AlgebraicGeometry CategoryTheory TauCeti TauCeti.AlgebraicGeometry
   TauCeti.AlgebraicGeometry.AbelianVariety
+open scoped CategoryTheory.MonObj
 
 variable {K F : Type} [Field K] [Field F] [Algebra K F]
 
 local notation "K̄" => AlgebraicClosure K
+local notation "sK̄" => Spec.map (CommRingCat.ofHom (algebraMap K (AlgebraicClosure K)))
 
 namespace CoverTower
 
@@ -55,24 +60,45 @@ theorem retainedEnd_mul_self [CharZero K] (ℋ : Set (Submodule ℤ_[p] 𝒞.T))
   rw [← map_mul, GroupRing.retainedNum_mul_self Fact.out, map_zsmul,
     natCast_zsmul]
 
-/-- **Standard result.** **Galois conjugation of the deck transformations**: for `σ ∈ G_K`,
-`σ τ_n(t) σ⁻¹ = τ_n(σ t)`, where `σ` acts on `T_n = J_X[p^n]` through its points.
+/-- **The deck transformations are Galois-equivariant**: `σ τ_n(t) σ⁻¹ = τ_n(σ t)` on
+`C_{n,K̄}`, for `σ ∈ Gal(K̄/K)` and `t ∈ T_n = J_X[p^n]`.
 
-Proof in the literature. `C_n`, `π_n` and the group law of `J_X` are defined over `K`. Conjugating
-`φ_n` by `σ` gives another `p^n`-th root of `AJ_{x₀} ∘ π_n` up to the constant `[σ x₀ − x₀]`, so
-`σ φ_n σ⁻¹ = φ_n + c` for a constant `c`, because a map from the connected curve `C_{n,K̄}` to
-`J_X` with constant `p^n`-th multiple is constant (`J_X[p^n]` is finite étale in characteristic
-zero). Hence `φ_n ∘ σ τ_n(t) σ⁻¹ = φ_n + σ t`, and `σ τ_n(t) σ⁻¹` lies over `X_{K̄}`. A deck
-transformation of `C_{n,K̄}/X_{K̄}` is determined by its effect on `φ_n`, since `C_{n,K̄}` is the
-pullback of `[p^n]` by the Abel map (`Standard.exists_iso_cover_of_coverField`): S. Lang,
-*Abelian varieties*, Interscience, 1959, Chapter VI, Theorem 3; J.-P. Serre, *Algebraic groups and
-class fields*, Springer, 1988, Chapter VI, Proposition 9. Needs further decomposition. -/
+Proof. By `eq_τ_hom` it suffices that `σ τ_n(t) σ⁻¹` lies over `X_{K̄}` (as `π_n` is defined over
+`K`) and that `φ_n ∘ σ τ_n(t) σ⁻¹ = φ_n + σ t`. Write `φ_n ∘ σ = φ_n + c_σ` with `c_σ` constant
+(`exists_galoisConjOver_comp_φ`). Then
+`φ_n ∘ σ τ_n(t) σ⁻¹ = φ_n + c_σ + σ(t) + σ(c_{σ⁻¹})`, and `c_σ + σ(c_{σ⁻¹}) = 0` from
+`σ σ⁻¹ = 1`. -/
 theorem galoisConjAut_τ [CharZero K] (hF : IsCurveFunctionField K F) (hcont : Continuous f)
     (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
     (σ : Gal(K̄/K)) (n : ℕ) (t : 𝒞.Deck n) :
     galoisConjAut σ (𝒞.C n).toOver (𝒞.τ n t) = 𝒞.τ n (𝒞.galLevel σ n t) := by
-  sorry
+  refine Iso.ext ?_
+  rw [galoisConjAut_hom]
+  refine 𝒞.eq_τ_hom hF hcont hres hab n _ _ ?_ ?_
+  · have hfix : galoisConjHom σ ((baseChangeOver K K̄).map (𝒞.π n)) =
+        (baseChangeOver K K̄).map (𝒞.π n) :=
+      (galoisConjHom_eq_self_iff σ _).2 (galoisConj_naturality (𝒞.π n) σ)
+    calc galoisConjHom σ (𝒞.τ n t).hom ≫ (baseChangeOver K K̄).map (𝒞.π n)
+        = galoisConjHom σ (𝒞.τ n t).hom ≫ galoisConjHom σ ((baseChangeOver K K̄).map (𝒞.π n)) := by
+          rw [hfix]
+      _ = (baseChangeOver K K̄).map (𝒞.π n) := by
+          rw [← galoisConjHom_comp, 𝒞.τ_π, hfix]
+  · obtain ⟨c, hc⟩ := 𝒞.exists_galoisConjOver_comp_φ σ n
+    obtain ⟨c', hc'⟩ := 𝒞.exists_galoisConjOver_comp_φ σ⁻¹ n
+    have hcoc : (toSpecOver ((𝒞.C n).baseChange K̄) ≫ c) *
+        (toSpecOver ((𝒞.C n).baseChange K̄) ≫ SAV.specMap σ.toAlgHom ≫ c') = 1 := by
+      have h := congrArg (galoisConjOver σ (𝒞.C n).toOver ≫ ·) hc'
+      rw [← Category.assoc, galoisConjOver_mul_inv, Category.id_comp, MonObj.comp_mul, hc,
+        galoisConjOver_toSpecOver_assoc, mul_assoc] at h
+      exact mul_eq_left.mp h.symm
+    have hpt : SAV.specMap σ.toAlgHom ≫ 𝒞.deckPt t = 𝒞.deckPt (𝒞.galLevel σ n t) := rfl
+    have hτ : (Over.map sK̄).map (𝒞.τ n t).hom ≫ 𝒞.φ n =
+        𝒞.φ n * (toSpecOver _ ≫ 𝒞.deckPt t) := 𝒞.τ_φ n t
+    rw [map_galoisConjHom, Category.assoc, Category.assoc, hc', MonObj.comp_mul, hτ,
+      map_toSpecOver_assoc, MonObj.comp_mul,
+      MonObj.comp_mul, hc, galoisConjOver_toSpecOver_assoc, galoisConjOver_toSpecOver_assoc,
+      hpt, mul_right_comm (𝒞.φ n * _), mul_assoc (𝒞.φ n), hcoc, mul_one]
 
 /-- **`E_n` is fixed by Galois conjugation**, when `σ τ_n(t) σ⁻¹ = τ_n(σ t)` and `ℋ` is
 `G_K`-stable: `σ` permutes the deck transformations through `galLevel σ`, which preserves the set
