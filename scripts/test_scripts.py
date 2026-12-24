@@ -467,6 +467,70 @@ class Enqueue(unittest.TestCase):
                        {"author": {"login": "eve", "__typename": "User"}}):
                 self.assertTrue(enqueue.skip_reason(self.pr(**kw)), kw)
 
+    def test_rank(self):
+        def pr(number, title, closes=(), build="2026-01-01T12:00:00Z"):
+            return self.pr(number=number, title=title, body=None,
+                           closingIssuesReferences={"nodes": [{"number": n} for n in closes]},
+                           commits={"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [
+                               {"name": "build", "conclusion": "SUCCESS", "completedAt": build},
+                               {"context": "review", "state": "SUCCESS", "createdAt": "2026-01-01T09:00:00Z"},
+                               {"context": "review", "state": "PENDING", "createdAt": "2026-01-01T19:00:00Z"}]}}}}]})
+        labels = {5: {"priority"}, 6: {"area:phase-2"}}
+        now = enqueue.datetime.datetime.fromisoformat("2026-01-01T17:00:00+00:00")
+        prs = [pr(1, "Prove a (#6)"), pr(2, "Prove b (part of #5)", build="2026-01-01T13:00:00Z"),
+               pr(3, "CI: less waiting"), pr(4, "Prove c (#5)", [6]), pr(7, "Prove d", [6], "2026-01-01T10:00:00Z")]
+        order = sorted(prs, key=lambda p: enqueue.rank(p, labels, now))
+        self.assertEqual([p["number"] for p in order], [7, 3, 2, 1, 4])  # 7 has waited for more than PATIENCE hours
+
+    def test_plan(self):
+        def plan(ready, queued, room=9, inside=(), conflicts=()):
+            merged = []
+
+            class Replay:
+                contains = staticmethod(lambda outer, inner: (inner, outer) in inside)
+                add = staticmethod(lambda n: not any((m, n) in conflicts for m in merged) and not merged.append(n))
+            waits = list(enqueue.plan([{"number": n} for n in ready], queued, Replay, room))
+            return [p["number"] for p, why in waits if not why], [p["number"] for p, why in waits if why]
+        self.assertEqual(plan([3, 1, 2], [9]), ([3, 1, 2], []))
+        self.assertEqual(plan([3, 1, 2], [9], room=2), ([3, 1], [2]))
+        self.assertEqual(plan([3, 1, 2], [9], room=-4), ([], [3, 1, 2]))
+        self.assertEqual(plan([1, 2, 3], [9], inside={(1, 3), (2, 9)}), ([3], [1, 2]))
+        self.assertEqual(plan([1, 2, 3], [9], conflicts={(9, 1), (2, 3)}), ([2], [1, 3]))
+
+    def test_replay(self):
+        def git(*args):
+            return subprocess.run(["git", "-C", repo, "-c", "user.name=a", "-c", "user.email=a", *args], check=True,
+                                  capture_output=True, text=True).stdout
+
+        def commit(number, start, name, text):
+            git("checkout", "-q", "--detach", start)
+            with open(os.path.join(repo, name), "w") as f:
+                f.write(text)
+            git("add", name)
+            git("commit", "-q", "-m", "x")
+            git("update-ref", f"refs/pull/{number}/head", "HEAD")
+        with tempfile.TemporaryDirectory() as folder:
+            repo, scratch = os.path.join(folder, "repo"), os.path.join(folder, "scratch")
+            os.mkdir(repo), os.mkdir(scratch)
+            git("init", "-q", "-b", "main")
+            git("commit", "-q", "--allow-empty", "-m", "start")
+            commit(1, "main", "a", "one\n")
+            commit(2, "refs/pull/1/head", "b", "two\n")
+            commit(3, "main", "a", "three\n")
+            real = subprocess.run
+
+            def local(args, **kw):
+                return real([repo if str(a).startswith("https://") else a for a in args], **kw)
+            with mock.patch.object(enqueue.subprocess, "run", local):
+                replay = enqueue.Replay(scratch, [1, 2, 3])
+                self.assertTrue(replay.contains(2, 1))
+                self.assertFalse(replay.contains(1, 2))
+                self.assertFalse(replay.contains(3, 1))
+                self.assertEqual([replay.add(n) for n in (1, 2, 3)], [True, True, False])
+                self.assertFalse(replay.landed(1))
+                replay.git("update-ref", "refs/heads/main", replay.main)  # 1 and 2 are merged
+                self.assertEqual([replay.landed(n) for n in (1, 2, 3)], [True, True, False])
+
 
 class ExtraCache(unittest.TestCase):
     def test_imports(self):
