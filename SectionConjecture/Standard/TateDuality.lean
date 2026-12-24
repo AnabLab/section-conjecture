@@ -1,16 +1,16 @@
 import SectionConjecture.Standard.KummerLocalization
 import SectionConjecture.Standard.LocalInvariant
-import SectionConjecture.Standard.TateRank
-import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
-import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
-import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.RestrictScalars
 import TauCeti.RepresentationTheory.Homological.ContCohomology.RestrictScalars
-import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete
 import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
-import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
 import Mathlib.NumberTheory.NumberField.Basic
 import Mathlib.NumberTheory.Padics.LocalField
+import SectionConjecture.Standard.TateRank
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.RestrictScalars
+import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete
+import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
 
 /-!
 # Local Tate duality and global reciprocity for `V_pA` (statements)
