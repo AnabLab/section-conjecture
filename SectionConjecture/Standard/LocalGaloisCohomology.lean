@@ -1,3 +1,4 @@
+import SectionConjecture.Standard.LocalDimension
 import Mathlib.FieldTheory.AbsoluteGaloisGroup
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
@@ -15,11 +16,8 @@ of Lemma 5.3 `lem:kcost`), citing Neukirch–Schmidt–Wingberg `[nsw]`.
 A finite discrete `G_k`-module is a `TopRep ℤ G_k` whose underlying group is finite and discrete,
 with a jointly continuous action. Cohomology is Mathlib's `continuousCohomology`.
 
-Searched Mathlib, TauCeti, openai/math and the other pinned dependencies. TauCeti
-(`NumberTheory/ClassFieldTheory/FiniteCohomology.lean`) proves finiteness of `H⁰` and `H¹` for
-finite modules over nonarchimedean local fields, and the dimension of `H¹(G_k, 𝔽_p)`; it does
-not build against our Mathlib. No dependency has finiteness of `H²`, the cohomological
-dimension or the Euler characteristic formula.
+For the dimension bound we use Tate's theorem for finite Galois extensions,
+the local Brauer group calculation, Kummer theory and the Sylow criterion.
 -/
 
 namespace SectionConjecture.Standard
@@ -45,6 +43,7 @@ theorem finite_continuousCohomology_padic (M : TopRep.{0} ℤ (Field.absoluteGal
     Finite (continuousCohomology n M) := by
   sorry
 
+attribute [local instance] TopRep.distribMulAction in
 include p in
 /-- **Standard result.** The absolute Galois group of a finite extension `k` of `ℚ_p` has
 cohomological dimension `2`: the cohomology of a finite discrete module vanishes in degrees
@@ -54,7 +53,15 @@ J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of Number Fields*, 2nd ed.,
 theorem subsingleton_continuousCohomology_padic (M : TopRep.{0} ℤ (Field.absoluteGaloisGroup k))
     (hM : IsFiniteDiscrete k M) {n : ℕ} (hn : 3 ≤ n) :
     Subsingleton (continuousCohomology n M) := by
-  sorry
+  let : Finite M.V := hM.finite
+  let : DiscreteTopology M.V := hM.discrete
+  let : ContinuousSMul (Field.absoluteGaloisGroup k) M.V := ⟨hM.continuous_action⟩
+  let := TauCeti.finiteExtensionValuativeRel ℚ_[p] k
+  let := TauCeti.finiteExtensionNormedFieldTopology ℚ_[p] k
+  have := TauCeti.finiteExtension_isNonarchimedeanLocalField ℚ_[p] k
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  exact subsingleton_continuousCohomology_of_forall_prime_cd_le M
+    (local_cohomologicalDimensionAt_le_two k) hn
 
 /-- **Standard result.** Tate's local Euler characteristic formula: for a finite discrete
 Galois module `M` over a finite extension `k` of `ℚ_p`,
