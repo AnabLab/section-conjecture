@@ -157,7 +157,7 @@ variable {N : ℕ} [NeZero N] {ζ : K} {γ : (Puiseux L K)ˣ} {mon : S.active c 
 /-- **Small arguments from the costs.** At a tame place, the endpoint whose moving root and
 marked monomials are the evaluated ones has small arguments for the active monomials. -/
 theorem small_of_bill (hw : wild v n = 0) (hν : ∀ x, ν (ι x) = ‖x‖) (hνa : IsNonarchimedean ν)
-    (d : ℕ) (hmon : ∀ e, Based (mon e))
+    (d : ℕ) (hB0 : ∀ e, Based (mon e * (γ : Puiseux L K) ^ deg e))
     (Hmon : ∀ a, Bill (fun j => e (some j)) v σ (fun j => h (some j)) 0 (β a) (mon a))
     (Hc : Bill (fun j => e (some j)) v σ (fun j => h (some j)) 0 bc (γ : Puiseux L K))
     (hβ : ∀ a, β a + deg a * (bc + infinity v / n) ≤ rootCost v n d)
@@ -177,7 +177,7 @@ theorem small_of_bill (hw : wild v n = 0) (hν : ∀ x, ν (ι x) = ‖x‖) (h�
   have HB := H1.mul (Hf ⟨u, hu⟩)
   rw [zero_add, zero_add] at HB
   have hB := branch_eval_radical (N := n) ι hw hν hνa HB
-    ((hmon ⟨u, hu⟩).mul (Aground.pow (aground_of_bill Hc) _) |>.mul_left (aground_C _)) hz
+    ((hB0 ⟨u, hu⟩).mul_left (aground_C _)) hz
   have hs := hB.small
   rw [map_eval_sheetArg (ζ := 1) ι hγ hmarked hdeg hr hm (⟨u, hu⟩, 0)] at hs
   simp only [rise, neg_zero, ZMod.val_zero, pow_zero, one_mul, AbsoluteValue.map_neg] at hs
@@ -227,8 +227,10 @@ theorem arcGate_basic_of_bill (hw : wild v n = 0) (hν : ∀ x, ν (ι x) = ‖x
       monoEval e.val (Function.update (fun j => (A.right.r j : ℂ)) i 1) :=
     fun e => (hma e).trans (congrArg _ (update_left_eq_right A))
   refine arcGate_basic ι pc ν c D A hpc hqc hmon hdeg (Or.inr ⟨hνa, hN⟩)
-    (small_of_bill ι hw hν hνa d hmon Hmon Hp hβp hdeg hz A.left hra hma)
-    (small_of_bill ι hw hν hνa d hmon Hmon Hq hβq hdeg hz A.right hrb hmb) hζ hra hrb hma
+    (small_of_bill ι hw hν hνa d (fun a => (hmon a).mul (p.aground.pow _)) Hmon Hp hβp hdeg hz
+      A.left hra hma)
+    (small_of_bill ι hw hν hνa d (fun a => (hmon a).mul (q.aground.pow _)) Hmon Hq hβq hdeg hz
+      A.right hrb hmb) hζ hra hrb hma
     (fun s => ?_) (fun s => ?_)
   · rw [eval_sheetRoot_eq_branchRoot ι hw hν hνa hζn
       (fun a => (hmon a).mul (p.aground.pow _)) (bill_sheetBase hw d Hmon Hp hβp) hz s,
