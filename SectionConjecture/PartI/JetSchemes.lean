@@ -7,6 +7,7 @@ import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 import Mathlib.AlgebraicGeometry.Morphisms.Finite
 import SectionConjecture.Foundations.ImageProper
+import SectionConjecture.AbelianVarieties.WittTwoPoints
 
 /-!
 # Arithmetic first-jet schemes (#1244, the steps of Lemma 2.3 `lem:firstjet`)
@@ -373,7 +374,101 @@ theorem JetScheme.exists_pow_eq_comp {k : Type} [Field k] {A : SAV.AbVar k}
     (J : JetScheme p θ 𝒜.sch) (P : J.sch ⟶ J.sch) (hP : J.IsHom J (𝟙 𝒜.sch ^ p) P) :
     ∃ (r : J.sch ⟶ jetSpecialFibre p θ 𝒜.sch) (s : jetSpecialFibre p θ 𝒜.sch ⟶ J.sch),
       P = r ≫ s := by
-  sorry
+  let F := jetSpecialFibre p θ 𝒜.sch
+  let c : O →+* F̄ := WittVector.constantCoeff.comp θ
+  have hpR (R : Type) [CommRing R] [Algebra F̄ R] : (p : R) = 0 := by
+    rw [← map_natCast ((algebraMap F̄ R).comp (algebraMap (ZMod p) F̄)),
+      CharP.cast_eq_zero (ZMod p) p, map_zero]
+  have hbase (R : Type) [CommRing R] [Algebra F̄ R] :
+      (wittReduction p R).comp (wittBase p θ R) = (algebraMap F̄ R).comp c := by
+    ext a
+    simp [wittBase, c, WittVector.coeff_truncate, WittVector.map_coeff]
+  have hc {R R' : Type} [CommRing R] [Algebra F̄ R] [CommRing R'] [Algebra F̄ R']
+      (φ : R →ₐ[F̄] R') : φ.toRingHom.comp ((algebraMap F̄ R).comp c) = (algebraMap F̄ R').comp c :=
+    RingHom.ext fun _ ↦ φ.commutes _
+  -- the points of the special fibre over `R` are the points of `𝒜` over `O → F̄_p → R`
+  let π₁ : F.left ⟶ 𝒜.sch.left := pullback.fst _ _
+  have hπ : π₁ ≫ 𝒜.sch.hom = F.hom ≫ Spec.map (CommRingCat.ofHom c) := pullback.condition
+  have hspec (R : Type) [CommRing R] [Algebra F̄ R] :
+      Spec.map (CommRingCat.ofHom ((algebraMap F̄ R).comp c)) =
+        Spec.map (CommRingCat.ofHom (algebraMap F̄ R)) ≫ Spec.map (CommRingCat.ofHom c) := by
+    rw [CommRingCat.ofHom_comp, Spec.map_comp]
+  let lift (R : Type) [CommRing R] [Algebra F̄ R]
+      (y : specOver ((algebraMap F̄ R).comp c) ⟶ 𝒜.sch) : Spec (.of R) ⟶ F.left :=
+    pullback.lift y.left (Spec.map (CommRingCat.ofHom (algebraMap F̄ R)))
+      ((Over.w y).trans (hspec R))
+  have hlift₁ (R : Type) [CommRing R] [Algebra F̄ R]
+      (y : specOver ((algebraMap F̄ R).comp c) ⟶ 𝒜.sch) : lift R y ≫ π₁ = y.left :=
+    pullback.lift_fst _ _ _
+  have hlift₂ (R : Type) [CommRing R] [Algebra F̄ R]
+      (y : specOver ((algebraMap F̄ R).comp c) ⟶ 𝒜.sch) :
+      lift R y ≫ F.hom = Spec.map (CommRingCat.ofHom (algebraMap F̄ R)) :=
+    pullback.lift_snd _ _ _
+  let e (R : Type) [CommRing R] [Algebra F̄ R] :
+      (SAV.spec F̄ R ⟶ F) ≃ (specOver ((algebraMap F̄ R).comp c) ⟶ 𝒜.sch) :=
+    { toFun := fun ξ ↦ Over.homMk (ξ.left ≫ π₁) (by
+        change (ξ.left ≫ π₁) ≫ 𝒜.sch.hom = Spec.map (CommRingCat.ofHom ((algebraMap F̄ R).comp c))
+        rw [Category.assoc, hπ, ← Category.assoc, Over.w ξ]
+        exact (hspec R).symm)
+      invFun := fun y ↦ Over.homMk (lift R y) (hlift₂ R y)
+      left_inv := fun ξ ↦ Over.OverMorphism.ext (pullback.hom_ext (hlift₁ R _)
+        ((hlift₂ R _).trans (Over.w ξ).symm))
+      right_inv := fun y ↦ Over.OverMorphism.ext (hlift₁ R y) }
+  have he {R R' : Type} [CommRing R] [Algebra F̄ R] [CommRing R'] [Algebra F̄ R']
+      (φ : R →ₐ[F̄] R') (ξ : SAV.spec F̄ R ⟶ F) :
+      e R' (SAV.specMap φ ≫ ξ) = specOverMap φ.toRingHom (hc φ) ≫ e R ξ :=
+    Over.OverMorphism.ext (Category.assoc _ _ _)
+  have hsq {R R' : Type} [CommRing R] [Algebra F̄ R] [CommRing R'] [Algebra F̄ R']
+      (φ : R →ₐ[F̄] R') :
+      specOverMap (wittReduction p R') (hbase R') ≫
+          specOverMap (truncatedWittMap p φ.toRingHom) (truncatedWittMap_comp_wittBase p θ φ) =
+        specOverMap φ.toRingHom (hc φ) ≫ specOverMap (wittReduction p R) (hbase R) := by
+    apply Over.OverMorphism.ext
+    change Spec.map _ ≫ Spec.map _ = Spec.map _ ≫ Spec.map _
+    rw [← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
+    congr 2
+    ext x
+    simp [coeff_truncatedWittMap]
+  -- `r`: reduction `𝒜(W₂(R)) → 𝒜(R)`
+  let Φr (R : Type) [CommRing R] [Algebra F̄ R] (ξ : SAV.spec F̄ R ⟶ J.sch) : SAV.spec F̄ R ⟶ F :=
+    (e R).symm (specOverMap (wittReduction p R) (hbase R) ≫ J.equiv R ξ)
+  have hΦr : AffinePoints.IsNat Φr := by
+    apply AffinePoints.isNat_of_specMap
+    intro R R' _ _ _ _ φ ξ
+    apply (e R').injective
+    simp only [Φr, Equiv.apply_symm_apply]
+    rw [he, Equiv.apply_symm_apply]
+    change _ ≫ J.equiv R' (specOverMap φ.toRingHom φ.comp_algebraMap ≫ ξ) = _
+    rw [J.equiv_naturality, ← Category.assoc, hsq, Category.assoc]
+  -- `s`: `p` times any lift to `W₂(R)`
+  let L (R : Type) [CommRing R] [Algebra F̄ R] (y : specOver ((algebraMap F̄ R).comp c) ⟶ 𝒜.sch) :
+      specOver (wittBase p θ R) ⟶ 𝒜.sch :=
+    (𝒜.exists_wittLift (hbase R) (hpR R) y).choose
+  have hL (R : Type) [CommRing R] [Algebra F̄ R] (y : specOver ((algebraMap F̄ R).comp c) ⟶ 𝒜.sch) :
+      specOverMap _ (hbase R) ≫ L R y = y :=
+    (𝒜.exists_wittLift (hbase R) (hpR R) y).choose_spec
+  let Φs (R : Type) [CommRing R] [Algebra F̄ R] (ξ : SAV.spec F̄ R ⟶ F) : SAV.spec F̄ R ⟶ J.sch :=
+    (J.equiv R).symm (L R (e R ξ) ^ p)
+  have hΦs : AffinePoints.IsNat Φs := by
+    apply AffinePoints.isNat_of_specMap
+    intro R R' _ _ _ _ φ ξ
+    apply (J.equiv R').injective
+    change J.equiv R' ((J.equiv R').symm _) =
+      J.equiv R' (specOverMap φ.toRingHom φ.comp_algebraMap ≫ (J.equiv R).symm _)
+    rw [Equiv.apply_symm_apply, J.equiv_naturality, Equiv.apply_symm_apply, MonObj.comp_pow]
+    apply 𝒜.pow_eq_of_wittReduction (hbase R') (hpR R')
+    rw [hL, he, ← Category.assoc, hsq, Category.assoc, hL]
+  refine ⟨AffinePoints.glue Φr hΦr, AffinePoints.glue Φs hΦs, ?_⟩
+  apply AffinePoints.hom_ext
+  intro R _ _ ξ
+  rw [← Category.assoc, AffinePoints.comp_glue, AffinePoints.comp_glue]
+  apply (J.equiv R).injective
+  change J.equiv R (ξ ≫ P) = J.equiv R ((J.equiv R).symm _)
+  rw [hP R ξ, Equiv.apply_symm_apply, MonObj.comp_pow, Category.comp_id]
+  symm
+  apply 𝒜.pow_eq_of_wittReduction (hbase R) (hpR R)
+  rw [hL]
+  simp only [Φr, Equiv.apply_symm_apply]
 
 /-- **The image of `[p]` on `jet(𝒜)` is proper** (draft §2 l.264–267). Let `𝒜` be an abelian
 scheme over `O`. The kernel of `𝒜(W₂(R)) → 𝒜(R)` is a vector group killed by `p`, so `[p]` on
