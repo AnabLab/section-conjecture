@@ -1,8 +1,9 @@
 import SectionConjecture.PartI.SplitNormLemmas
 import SectionConjecture.AbelianVarieties.PointTraceGalois
 import SectionConjecture.AbelianVarieties.PointTraceTower
-import SectionConjecture.Foundations.CpEmbeddingExtension
 import SectionConjecture.Standard.AxSenTatePoints
+import SectionConjecture.Standard.GaloisTensor
+import SectionConjecture.Standard.MultiplicativeTate
 import SectionConjecture.Standard.ReductionKernelConjugate
 import SectionConjecture.Standard.ReductionKernelTorsion
 import SectionConjecture.Standard.JacobianTraces
@@ -108,6 +109,21 @@ theorem splitnorm_orbitTrace {Z : Over (Spec (.of k))} (B : SAV.AbVar k) (g : Z 
     obtain ⟨ι, -⟩ := key K x σ hx
     exact FiniteDimensional.of_injective ι.toLinearMap ι.injective
 
+/-- A `k`-embedding `τ : K → ℂ_p` of an algebraic `K/k` extends to an isometric automorphism of
+`ℂ_p/k`: extend it to some automorphism, then replace that by an isometric one agreeing with it
+on `ℚ̄_p ⊇ K`. -/
+theorem exists_isometric_algEquiv_comp_eq [Algebra ℚ_[p] k] [Algebra.IsAlgebraic ℚ_[p] k]
+    [IsScalarTower ℚ_[p] k ℂ_[p]] (K : IntermediateField k ℂ_[p]) [Algebra.IsAlgebraic k K]
+    (τ : K →ₐ[k] ℂ_[p]) :
+    ∃ σ : ℂ_[p] ≃ₐ[k] ℂ_[p], (∀ z, ‖σ z‖ = ‖z‖) ∧ (σ : ℂ_[p] →ₐ[k] ℂ_[p]).comp K.val = τ := by
+  obtain ⟨σ₀, hσ₀⟩ := Standard.exists_algEquiv_comp_eq_of_isAlgebraic K.val τ
+  obtain ⟨σ, hσn, hσ⟩ := Standard.exists_algEquiv_norm_eq σ₀
+  refine ⟨σ, hσn, AlgHom.ext fun z ↦ ?_⟩
+  obtain ⟨w, hw⟩ := Standard.exists_algebraMap_eq_of_isAlgebraic p
+    (((Algebra.IsAlgebraic.isAlgebraic (R := k) z).algHom K.val).restrictScalars ℚ_[p])
+  change σ (K.val z) = τ z
+  rw [← hσ₀, ← hw, hσ]
+
 /-- **Traces of points near zero** (draft §4 l.344–345 and l.352–356). Let `k/ℚ_p` be finite,
 `p` odd, `B/k` an abelian variety with a good model `𝒜` over `O_{E'}` for a finite `E'/k` in
 `ℂ_p`, and `K/k` finite in `ℂ_p`. If `x ∈ B(K)` is `p^{s−1} y` up to torsion, for a point
@@ -158,8 +174,7 @@ theorem splitnorm_nearTrace [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     have h₁ := Standard.eq_zero_of_reductionMod_eq_zero_of_nsmul_eq_zero p hp E' hE' 𝒜 hw hn
       (by rw [← map_nsmul, hnw, map_zero])
     exact (AddEquiv.map_eq_zero_iff _).mp h₁
-  -- `σ τ` extends the embedding `τ` to an isometric automorphism of `ℂ_p`
-  choose σ hσn hστ using fun τ : K →ₐ[k] ℂ_[p] ↦ exists_algEquiv_comp_eq K τ
+  choose σ hσn hστ using exists_isometric_algEquiv_comp_eq p K
   obtain ⟨t, ht, hmt⟩ : ∃ t, B.map K.val x = p ^ (s - 1) • e y + t ∧ m • t = 0 :=
     ⟨_, (add_sub_cancel _ _).symm, h⟩
   obtain ⟨Y, hY⟩ : ∃ Y, Y = ∑ τ, B.map (σ τ : ℂ_[p] →ₐ[k] ℂ_[p]) (e y) := ⟨_, rfl⟩

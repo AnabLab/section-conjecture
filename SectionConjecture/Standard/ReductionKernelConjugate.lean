@@ -18,7 +18,7 @@ open CpExt
 
 variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [Algebra k ℂ_[p]]
 
-/-- **Standard result** (uniqueness of good models). Let `k/ℚ_p` be finite, `k ⊆ ℂ_p`, `B/k` an
+/-- **Standard result.** (uniqueness of good models). Let `k/ℚ_p` be finite, `k ⊆ ℂ_p`, `B/k` an
 abelian variety, `E/k` finite inside `ℂ_p` and `𝒜` an abelian scheme over `O_E` with generic
 fibre `B_E`. If `y ∈ B(ℂ_p)` reduces to zero modulo `p^n` on `𝒜` and `σ` is an isometric
 (equivalently continuous) automorphism of `ℂ_p/k`, then `σ(y)` reduces to zero modulo `p^n` on

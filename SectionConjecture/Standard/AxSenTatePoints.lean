@@ -16,7 +16,7 @@ open AlgebraicGeometry CategoryTheory
 
 variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [Algebra k ℂ_[p]]
 
-/-- **Standard result** (Ax–Sen–Tate, for points). Let `k/ℚ_p` be finite, `k ⊆ ℂ_p`, and `X` a
+/-- **Standard result.** (Ax–Sen–Tate, for points). Let `k/ℚ_p` be finite, `k ⊆ ℂ_p`, and `X` a
 `k`-scheme. A point `P ∈ X(ℂ_p)` fixed by every isometric (equivalently continuous) automorphism
 of `ℂ_p/k` comes from a point of `X(k)`.
 
