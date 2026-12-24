@@ -1,4 +1,6 @@
 import SectionConjecture.AbelianVarieties.GoodReduction
+import SectionConjecture.PartI.CyclotomicGalS
+import SectionConjecture.PartI.MetroLevels
 
 /-!
 # Good reduction of a curve at almost all places
@@ -23,6 +25,15 @@ theorem _root_.SectionConjecture.SmoothProjCurve.exists_finset_hasGoodReduction_
     {K : Type} [Field K] [NumberField K] (X : SmoothProjCurve K) :
     ∃ S : Finset ℕ, ∀ p ∉ S, ∀ hp : p.Prime, haveI := Fact.mk hp;
       ∀ σ : K →+* ℂ_[p], X.HasGoodReduction (placeSubring p σ) := by
-  sorry
+  obtain ⟨S, hS⟩ := X.exists_finset_hasGoodReduction
+  refine ⟨S, fun p hpS hp ↦ ?_⟩
+  let : Fact p.Prime := ⟨hp⟩
+  intro σ
+  let : Algebra K ℂ_[p] := σ.toAlgebra
+  apply hS
+  change ringChar (IsLocalRing.ResidueField
+    ((PadicComplexInt p).comap (algebraMap K ℂ_[p]))) ∉ S
+  have := MetroLevels.charP_residueField (p := p)
+  rwa [ringChar_residueField_comap, ringChar.eq _ p]
 
 end SectionConjecture.Standard
