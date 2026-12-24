@@ -371,6 +371,137 @@ theorem exists_dim_closure_levelMap_le (hF : IsCurveFunctionField K F) {U : Subg
 
 end Map
 
+section Field
+
+/-! ### The function field of the cover
+
+`levelGeom U` is a field and the fraction field of each chart `levelChart U b`, so an injective map
+of a chart into a field extends uniquely to it (`exists_levelGeom_lift`). -/
+
+open Classical in
+/-- `levelChartMap` on the coordinate `ι`: the inclusion of the conjugate chart of `X` into the
+conjugate chart of the cover. -/
+theorem levelChartMap_chartCoord (U : Subgroup (Pi1 K F))
+    (s : Coord K F E → Bool) (ι : Coord K F E) (a : ConjRing K F (s ι) ι) :
+    levelChartMap U s (chartCoord s ι a) =
+      PiTensorProduct.singleAlgHom (R := Kbar K F)
+        (A := fun ι ↦ LevelRing K F E U (s ι) ι) ι (conjRingToLevelRing U (s ι) ι a) := by
+  simp only [levelChartMap, chartCoord, PiTensorProduct.singleAlgHom_apply,
+    PiTensorProduct.liftAlgHom_apply, PiTensorProduct.lift.tprod,
+    MultilinearMap.compLinearMap_apply]
+  congr 1
+  funext ι'
+  exact Pi.apply_mulSingle (fun ι' ↦ (conjRingToLevelRing U (s ι') ι').toLinearMap)
+    (fun ι' ↦ map_one (conjRingToLevelRing U (s ι') ι')) ι a ι'
+
+open Classical in
+/-- `levelDeckMap` on the coordinate `ι` is the deck transformation `g ι`. -/
+theorem levelDeckMap_single {U : Subgroup (Pi1 K F)}
+    (s : Coord K F E → Bool) (g : Coord K F E → levelDeck K F U) (ι : Coord K F E)
+    (a : LevelRing K F E U (s ι) ι) :
+    levelDeckMap s g (PiTensorProduct.singleAlgHom (R := Kbar K F)
+        (A := fun ι ↦ LevelRing K F E U (s ι) ι) ι a) =
+      PiTensorProduct.singleAlgHom (R := Kbar K F)
+        (A := fun ι ↦ LevelRing K F E U (s ι) ι) ι (levelDeckRing (g ι) (s ι) ι a) := by
+  simp only [levelDeckMap, PiTensorProduct.singleAlgHom_apply,
+    PiTensorProduct.liftAlgHom_apply, PiTensorProduct.lift.tprod,
+    MultilinearMap.compLinearMap_apply]
+  congr 1
+  funext ι'
+  exact Pi.apply_mulSingle (fun ι' ↦ (levelDeckRing (g ι') (s ι') ι').toLinearMap)
+    (fun ι' ↦ map_one (levelDeckRing (g ι') (s ι') ι')) ι a ι'
+
+omit [NumberField K] in
+/-- The function field of the cover is closed under inverses, since it is algebraic over `F`. -/
+theorem levelGeom_inv_mem (U : Subgroup (Pi1 K F)) {x : Ω F} (hx : x ∈ levelGeom K F U) :
+    x⁻¹ ∈ levelGeom K F U := by
+  let A : Subalgebra F (Ω F) :=
+    { (levelGeom K F U).toSubsemiring with
+      algebraMap_mem' := fun c ↦ Algebra.subset_adjoin ((levelFixedField K F U).algebraMap_mem c) }
+  exact Subalgebra.inv_mem_of_algebraic (A := A) (x := ⟨x, hx⟩)
+    (Algebra.IsAlgebraic.isAlgebraic (R := F) x)
+
+omit [NumberField K] in
+/-- The function field of the cover is a field. -/
+theorem isField_levelGeom (U : Subgroup (Pi1 K F)) : IsField (levelGeom K F U) where
+  exists_pair_ne := ⟨0, 1, fun h ↦ zero_ne_one (congrArg Subtype.val h)⟩
+  mul_comm := mul_comm
+  mul_inv_cancel {x} hx := ⟨⟨(x : Ω F)⁻¹, levelGeom_inv_mem U x.2⟩,
+    Subtype.ext (mul_inv_cancel₀ fun h ↦ hx (Subtype.ext h))⟩
+
+/-- Every element of the function field of the cover has a nonzero denominator in the chart of
+`X`: it is algebraic over the fraction field `K̄ F` of `geomChart K F b`
+(`geomChart_isFractionRing`). -/
+theorem exists_mul_mem_levelChart (hF : IsCurveFunctionField K F) (U : Subgroup (Pi1 K F))
+    (b : Bool) {z : Ω F} (hz : z ∈ levelGeom K F U) :
+    ∃ y : geomChart K F b, y ≠ 0 ∧ (y : Ω F) * z ∈ levelChart K F U b := by
+  let G := geomField K F
+  let : Algebra (geomChart K F b) G := geomChartAlgebra K F b
+  have : IsFractionRing (geomChart K F b) G := geomChart_isFractionRing hF b
+  let j : F →+* G := (algebraMap F (Ω F)).codRestrict G
+    fun x ↦ (le_sup_right : (algebraMap F (Ω F)).fieldRange ≤ geomField K F) ⟨x, rfl⟩
+  let : Algebra F G := j.toAlgebra
+  have : IsScalarTower F G (Ω F) := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : Algebra.IsAlgebraic G (Ω F) := Algebra.IsAlgebraic.tower_top (K := F) G
+  have : IsScalarTower (geomChart K F b) G (Ω F) := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have halg : IsAlgebraic (geomChart K F b) z :=
+    (IsFractionRing.isAlgebraic_iff (geomChart K F b) G (Ω F)).mpr
+      (Algebra.IsAlgebraic.isAlgebraic z)
+  obtain ⟨y, hy, hint⟩ := halg.exists_integral_multiple
+  refine ⟨y, hy, ⟨hint, ?_⟩⟩
+  exact mul_mem ((inf_le_right : levelChart K F U b ≤ levelGeom K F U)
+    (geomChart_le_levelChart U b y.2)) hz
+
+/-- An injective map of a chart of the cover into a field extends, uniquely, to the function
+field of the cover: `levelGeom U` is the fraction field of `levelChart U b`, by
+`levelGeom_inv_mem` and `exists_mul_mem_levelChart`. -/
+theorem exists_levelGeom_lift (hF : IsCurveFunctionField K F) (U : Subgroup (Pi1 K F))
+    (b : Bool) {R : Type} [Field R] (f : levelChart K F U b →+* R)
+    (hf : Function.Injective f) :
+    ∃ ε : levelGeom K F U →+* R, Function.Injective ε ∧
+      (∀ a : levelChart K F U b, ε (Subalgebra.inclusion inf_le_right a) = f a) ∧
+      ∀ ε' : levelGeom K F U →+* R,
+        (∀ a : levelChart K F U b, ε' (Subalgebra.inclusion inf_le_right a) = f a) → ε' = ε := by
+  let : Algebra (levelChart K F U b) (levelGeom K F U) :=
+    (Subalgebra.inclusion (inf_le_right : levelChart K F U b ≤ levelGeom K F U)).toRingHom.toAlgebra
+  have hinj : Function.Injective (algebraMap (levelChart K F U b) (levelGeom K F U)) :=
+    Subalgebra.inclusion_injective _
+  have : IsFractionRing (levelChart K F U b) (levelGeom K F U) := by
+    refine (isLocalization_iff _ _).mpr ⟨fun y ↦ ?_, fun z ↦ ?_, fun {x y} hxy ↦ ⟨1, ?_⟩⟩
+    · have hy : ((y : levelChart K F U b) : Ω F) ≠ 0 := fun h ↦
+        nonZeroDivisors.coe_ne_zero y (Subtype.ext h)
+      refine isUnit_iff_exists_inv.mpr ⟨⟨((y : levelChart K F U b) : Ω F)⁻¹,
+        levelGeom_inv_mem U ((inf_le_right : levelChart K F U b ≤ levelGeom K F U)
+          (y : levelChart K F U b).2)⟩, Subtype.ext (mul_inv_cancel₀ hy)⟩
+    · obtain ⟨y, hy0, hyz⟩ := exists_mul_mem_levelChart hF U b z.2
+      refine ⟨(⟨_, hyz⟩, ⟨⟨y, geomChart_le_levelChart U b y.2⟩,
+        mem_nonZeroDivisors_of_ne_zero fun h ↦ hy0 (Subtype.ext (congrArg Subtype.val h :))⟩), ?_⟩
+      exact Subtype.ext (mul_comm _ _)
+    · rw [hinj hxy]
+  have hu : ∀ y : nonZeroDivisors (levelChart K F U b), IsUnit (f y) := fun y ↦
+    (map_ne_zero_iff f hf).mpr (nonZeroDivisors.coe_ne_zero y) |>.isUnit
+  refine ⟨IsLocalization.lift hu, ?_, fun a ↦ IsLocalization.lift_eq hu a, fun ε' hε' ↦ ?_⟩
+  · exact IsLocalization.lift_injective_iff (M := nonZeroDivisors (levelChart K F U b)) hu
+      |>.mpr fun x y ↦ ⟨fun h ↦ congrArg f (hinj h), fun h ↦ congrArg _ (hf h)⟩
+  · refine IsLocalization.ringHom_ext (nonZeroDivisors (levelChart K F U b)) ?_
+    ext a
+    rw [RingHom.comp_apply, RingHom.comp_apply, IsLocalization.lift_eq]
+    exact hε' a
+
+/-- A deck transformation as an automorphism of the function field of the cover. -/
+def levelGeomAut {U : Subgroup (Pi1 K F)} (g : levelDeck K F U) :
+    levelGeom K F U →ₐ[E] levelGeom K F U where
+  toFun x := ⟨(g : Gal(Ω F / F)) x, by
+    have h := Set.mem_image_of_mem (g : Gal(Ω F / F)) x.2
+    rwa [g.2.2] at h⟩
+  map_one' := Subtype.ext (map_one _)
+  map_mul' _ _ := Subtype.ext (map_mul _ _ _)
+  map_zero' := Subtype.ext (map_zero _)
+  map_add' _ _ := Subtype.ext (map_add _ _ _)
+  commutes' c := Subtype.ext ((galAlgHomE (E := E) (g : Gal(Ω F / F))).commutes c)
+
+end Field
+
 end SectionConjecture.PartI
 
 end

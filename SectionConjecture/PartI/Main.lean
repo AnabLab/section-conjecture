@@ -5274,6 +5274,241 @@ theorem levelGeom_roots {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F
       ∀ a ∈ levelGeom K F (coverSubgroup f p b), g a = a := by
   sorry
 
+open Classical in
+/-- **The coordinate of a point over a nondegenerate locus is injective on the cover's chart.**
+Let `e` map the coordinate ring of the cover into a field `R`, extending the function field of `η`
+on the chart. Its factor `ι` is injective: the coordinate `ι` of `η` is injective on
+`ConjRing (s ι) ι` (`Nondegenerate`), `levelChart (s ι)` is integral over it, and a prime of a
+ring integral over a domain that lies over `0` is `0`. -/
+theorem injective_levelCoord {E : IntermediateField ℚ K} {U : Subgroup (Pi1 K F)}
+    {s : Coord K F E → Bool} {η : PrimeSpectrum (ChartRing K F E s)} (hη : Nondegenerate η)
+    {R : Type} [Field R] [Algebra (MarkDescent.LocusField η) R]
+    (e : LevelChartRing K F E U s →+* R)
+    (he : e.comp (levelChartMap U s).toRingHom =
+      (algebraMap (MarkDescent.LocusField η) R).comp
+        (algebraMap (ChartRing K F E s) (MarkDescent.LocusField η)))
+    (ι : Coord K F E) :
+    Function.Injective (e.comp (PiTensorProduct.singleAlgHom (R := Kbar K F)
+      (A := fun ι ↦ LevelRing K F E U (s ι) ι) ι).toRingHom) := by
+  set f := e.comp (PiTensorProduct.singleAlgHom (R := Kbar K F)
+      (A := fun ι ↦ LevelRing K F E U (s ι) ι) ι).toRingHom with hf
+  let : Algebra (ConjRing K F (s ι) ι) (LevelRing K F E U (s ι) ι) :=
+    (conjRingToLevelRing U (s ι) ι).toRingHom.toAlgebra
+  have : IsDomain (LevelRing K F E U (s ι) ι) :=
+    inferInstanceAs (IsDomain (levelChart K F U (s ι)))
+  have : Nontrivial (ConjRing K F (s ι) ι) := inferInstanceAs (Nontrivial (geomChart K F (s ι)))
+  have hint : Algebra.IsIntegral (ConjRing K F (s ι) ι) (LevelRing K F E U (s ι) ι) := by
+    refine ⟨fun x ↦ ?_⟩
+    obtain ⟨p, hp, hpx⟩ := (x : levelChart K F U (s ι)).2.1
+    refine ⟨p, hp, Subtype.val_injective ?_⟩
+    exact (Polynomial.hom_eval₂ p _ (levelChart K F U (s ι)).val.toRingHom x).trans hpx
+  have hcomp : f.comp (algebraMap (ConjRing K F (s ι) ι) (LevelRing K F E U (s ι) ι)) =
+      ((algebraMap (MarkDescent.LocusField η) R).comp
+        (algebraMap (ChartRing K F E s) (MarkDescent.LocusField η))).comp
+          (chartCoord s ι).toRingHom := by
+    rw [← he]
+    ext a
+    change e _ = e (levelChartMap U s (chartCoord s ι a))
+    rw [levelChartMap_chartCoord]
+    rfl
+  refine (RingHom.injective_iff_ker_eq_bot f).mpr
+    (Ideal.eq_bot_of_under_eq_bot (R := ConjRing K F (s ι) ι) ?_)
+  change Ideal.comap (algebraMap (ConjRing K F (s ι) ι) (LevelRing K F E U (s ι) ι))
+    (RingHom.ker f) = ⊥
+  rw [RingHom.comap_ker, hcomp, ← RingHom.comap_ker, RingHom.ker_comp_of_injective _
+    (algebraMap (MarkDescent.LocusField η) R).injective]
+  exact (congrArg (Ideal.comap (chartCoord s ι).toRingHom)
+    (Ideal.ker_algebraMap_residueField (I := η.asIdeal))).trans (hη.1 ι)
+
+/-- `e(FE)` lies in the function field of the cover. -/
+theorem baseEmb_mem_levelGeom {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) (U : Subgroup (Pi1 K F)) (a : D.FE) :
+    D.baseEmb a ∈ levelGeom K F U := by
+  obtain ⟨y, hy⟩ := D.e_field a
+  change D.e (algebraMap D.FE (Ω D.FE) a) ∈ _
+  rw [hy]
+  exact Algebra.subset_adjoin ((levelFixedField K F U).algebraMap_mem y)
+
+/-- The embedding of the function field of `X` into the function field of the cover. -/
+noncomputable def baseEmbGeom {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) (U : Subgroup (Pi1 K F)) :
+    D.FE →ₐ[E] levelGeom K F U where
+  toFun a := ⟨D.baseEmb a, D.baseEmb_mem_levelGeom U a⟩
+  map_one' := Subtype.ext (map_one _)
+  map_mul' _ _ := Subtype.ext (map_mul _ _ _)
+  map_zero' := Subtype.ext (map_zero _)
+  map_add' _ _ := Subtype.ext (map_add _ _ _)
+  commutes' c := Subtype.ext (D.baseEmb.commutes c)
+
+/-- **The coordinate `ι` of a point of the cover, on the function field of the cover.** Let `e`
+and `g` be as in `exists_levelResidue`. The factor `ι` of `e` extends to an `E`-embedding `ε` of
+`levelGeom` into `L̄`, with `E` acting through `ι`. It is `ι.aut` on `K̄`, it is `j` on the
+function field of `X` (`IsCoordEmb`, through fractions of chart elements), and it carries the deck
+transformation `g ι` to `σ` (`levelDeckMap_single`, and uniqueness in `exists_levelGeom_lift`). -/
+theorem exists_levelCoordEmb {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (hF : IsCurveFunctionField K F) (D : MarkDescent φ f E)
+    {U : Subgroup (Pi1 K F)} {s : Coord K F E → Bool}
+    {η : PrimeSpectrum (ChartRing K F E s)} (hη : Nondegenerate η) (ι : Coord K F E)
+    (j : D.FE →ₐ[E] Twist (ι : E →+* Kbar K F).toRatAlgHom (LocusField η))
+    (hj : D.IsCoordEmb η ι j)
+    (e : LevelChartRing K F E U s →+* AlgebraicClosure (LocusField η))
+    (he : e.comp (levelChartMap _ s).toRingHom =
+        (algebraMap (LocusField η) (AlgebraicClosure (LocusField η))).comp
+          (algebraMap (ChartRing K F E s) (LocusField η)))
+    (σ : AlgebraicClosure (LocusField η) ≃ₐ[LocusField η] AlgebraicClosure (LocusField η))
+    (g : Coord K F E → levelDeck K F U)
+    (hg : e.comp (levelDeckMap s g).toRingHom = (σ : _ →+* _).comp e) :
+    ∃ ε : levelGeom K F U →ₐ[E]
+        Twist (ι : E →+* Kbar K F).toRatAlgHom (AlgebraicClosure (LocusField η)),
+      (∀ z : Kbar K F, ε (algebraMap (Kbar K F) _ z) =
+        algebraMap (Kbar K F) (AlgebraicClosure (LocusField η)) (ι.aut z)) ∧
+      ε.comp (D.baseEmbGeom U) = (AV.twistMap (ι : E →+* Kbar K F).toRatAlgHom
+        (IsScalarTower.toAlgHom (Kbar K F) (LocusField η)
+          (AlgebraicClosure (LocusField η)))).comp j ∧
+      ε.comp (levelGeomAut (g ι)) = (AV.twistMap (ι : E →+* Kbar K F).toRatAlgHom
+        (σ.toAlgHom.restrictScalars (Kbar K F))).comp ε := by
+  classical
+  set f₀ := e.comp (PiTensorProduct.singleAlgHom (R := Kbar K F)
+      (A := fun ι ↦ LevelRing K F E U (s ι) ι) ι).toRingHom with hf₀def
+  have hf₀ : Function.Injective f₀ := injective_levelCoord hη e he ι
+  obtain ⟨ε, -, hεf, -⟩ := exists_levelGeom_lift hF U (s ι) f₀ hf₀
+  -- on the chart of `X`, `ε` is the coordinate of `η`
+  have hmemG : ∀ c : ConjRing K F (s ι) ι, c.val ∈ levelGeom K F U := fun c ↦
+    (inf_le_right : levelChart K F U (s ι) ≤ levelGeom K F U) (geomChart_le_levelChart U (s ι) c.2)
+  have hεb : ∀ c : ConjRing K F (s ι) ι, ε ⟨c.val, hmemG c⟩ =
+      algebraMap (LocusField η) (AlgebraicClosure (LocusField η))
+        (algebraMap (ChartRing K F E s) (LocusField η) (chartCoord s ι c)) := by
+    intro c
+    refine (hεf ⟨c.val, geomChart_le_levelChart U (s ι) c.2⟩).trans ?_
+    change e (PiTensorProduct.singleAlgHom ι (conjRingToLevelRing U (s ι) ι c)) = _
+    rw [← levelChartMap_chartCoord]
+    exact congr($he (chartCoord s ι c))
+  have hεK : ∀ z : Kbar K F, ε (algebraMap (Kbar K F) _ z) =
+      algebraMap (Kbar K F) (AlgebraicClosure (LocusField η)) (ι.aut z) := by
+    intro z
+    have h1 : algebraMap (Kbar K F) (levelGeom K F U) z =
+        ⟨(algebraMap (Kbar K F) (ConjRing K F (s ι) ι) (ι.aut z)).val, hmemG _⟩ :=
+      Subtype.ext (by
+        change algebraMap (Kbar K F) (Ω F) z =
+          algebraMap (Kbar K F) (Ω F) (ι.aut.symm (ι.aut z))
+        rw [RingEquiv.symm_apply_apply])
+    rw [h1, hεb, AlgHom.commutes]
+    rfl
+  have hεj : ∀ a, ε (D.baseEmbGeom U a) =
+      algebraMap (LocusField η) (AlgebraicClosure (LocusField η)) (j a) := by
+    intro a
+    let : Algebra (geomChart K F (s ι)) (geomField K F) := geomChartAlgebra K F (s ι)
+    have : IsFractionRing (geomChart K F (s ι)) (geomField K F) :=
+      geomChart_isFractionRing hF (s ι)
+    have hmem : D.baseEmb a ∈ geomField K F := by
+      obtain ⟨y, hy⟩ := D.e_field a
+      change D.e (algebraMap D.FE (Ω D.FE) a) ∈ _
+      rw [hy]
+      exact (le_sup_right : (algebraMap F (Ω F)).fieldRange ≤ geomField K F) ⟨y, rfl⟩
+    obtain ⟨⟨b₁, b₂⟩, hb⟩ := IsLocalization.surj (nonZeroDivisors (geomChart K F (s ι)))
+      (⟨D.baseEmb a, hmem⟩ : geomField K F)
+    let c₂ : ConjRing K F (s ι) ι := (b₂ : geomChart K F (s ι))
+    let c₁ : ConjRing K F (s ι) ι := b₁
+    have hx : D.baseEmb a * c₂.val = c₁.val := congrArg Subtype.val hb
+    have hjb := hj a c₁ c₂ hx
+    have hne : algebraMap (LocusField η) (AlgebraicClosure (LocusField η))
+        (algebraMap (ChartRing K F E s) (LocusField η) (chartCoord s ι c₂)) ≠ 0 := by
+      refine (map_ne_zero_iff _
+        (algebraMap (LocusField η) (AlgebraicClosure (LocusField η))).injective).mpr fun h0 ↦ ?_
+      have h0' : chartCoord s ι c₂ ∈ η.asIdeal :=
+        Ideal.algebraMap_residueField_eq_zero (I := η.asIdeal) |>.mp h0
+      have hmem2 : c₂ ∈ η.asIdeal.comap (chartCoord s ι) := h0'
+      rw [hη.1 ι, Ideal.mem_bot] at hmem2
+      exact nonZeroDivisors.coe_ne_zero b₂ hmem2
+    have hε2 : ε (D.baseEmbGeom U a) * ε ⟨c₂.val, hmemG c₂⟩ = ε ⟨c₁.val, hmemG c₁⟩ := by
+      rw [← map_mul]
+      exact congrArg ε (Subtype.ext hx)
+    rw [hεb, hεb] at hε2
+    apply mul_right_cancel₀ hne
+    rw [hε2]
+    exact (congrArg (algebraMap (LocusField η) (AlgebraicClosure (LocusField η))) hjb).symm.trans
+      (map_mul _ _ _)
+  have hεg : ε.comp (levelGeomAut (E := E) (g ι)).toRingHom =
+      (σ : AlgebraicClosure (LocusField η) →+* AlgebraicClosure (LocusField η)).comp ε := by
+    obtain ⟨ε₁, -, -, huniq⟩ := exists_levelGeom_lift hF U (s ι)
+      ((σ : AlgebraicClosure (LocusField η) →+* AlgebraicClosure (LocusField η)).comp f₀)
+      (fun x y h ↦ hf₀ (σ.injective h))
+    refine (huniq _ fun a ↦ ?_).trans (huniq _ fun a ↦ ?_).symm
+    · show ε (levelGeomAut (E := E) (g ι) (Subalgebra.inclusion inf_le_right a)) = σ (f₀ a)
+      refine (hεf (levelDeckRing (g ι) (s ι) ι a)).trans ?_
+      change e (PiTensorProduct.singleAlgHom ι (levelDeckRing (g ι) (s ι) ι a)) =
+        σ (e (PiTensorProduct.singleAlgHom ι a))
+      refine (congrArg e (levelDeckMap_single s g ι a).symm).trans ?_
+      exact congr($hg (PiTensorProduct.singleAlgHom ι a))
+    · exact congrArg σ (hεf a)
+  refine ⟨{ ε with
+      commutes' := fun c ↦ by
+        change ε (algebraMap (Kbar K F) _ (algebraMap K (Kbar K F) (c : K))) = _
+        rw [hεK, Coord.aut_apply_embedding]
+        rfl }, hεK, AlgHom.ext hεj, AlgHom.ext fun x ↦ congr($hεg x)⟩
+
+/-- The image under a coordinate embedding `ε : G → L̄` of a root over a field `G` is a root of the
+Abel value of `j`, provided `ε` is `j` on the function field of `X` and `coordTransport` on
+constants (`map_abelValue`, `conjTwistEquiv_symm_map`). -/
+theorem smul_conjTwist_map_eq_coordAbel {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
+    {f : GK K F → Pi1 K F} {E : IntermediateField ℚ K} (D : MarkDescent φ f E) {p : ℕ}
+    [Fact p.Prime] (𝒞 : CoverTower D.fE p) (n : ℕ) {L : Type} [Field L] [Algebra (Kbar K F) L]
+    (κ₀ : AlgebraicClosure E →ₐ[E] Kbar K F)
+    (q : SAV.spec E (AlgebraicClosure E) ⟶ 𝒞.X.toOver) (ι : Coord K F E)
+    (j : D.FE →ₐ[E] Twist (ι : E →+* Kbar K F).toRatAlgHom L)
+    {G : Type} [Field G] [Algebra E G]
+    (ε : G →ₐ[E] Twist (ι : E →+* Kbar K F).toRatAlgHom (AlgebraicClosure L))
+    (jG : D.FE →ₐ[E] G) (κG : AlgebraicClosure E →ₐ[E] G)
+    (hεj : ε.comp jG = (AV.twistMap (ι : E →+* Kbar K F).toRatAlgHom
+      (IsScalarTower.toAlgHom (Kbar K F) L (AlgebraicClosure L))).comp j)
+    (hεκ : ε.comp κG = ((AV.twistMap (ι : E →+* Kbar K F).toRatAlgHom
+      (IsScalarTower.toAlgHom (Kbar K F) L (AlgebraicClosure L))).comp
+        (AV.twistMap (ι : E →+* Kbar K F).toRatAlgHom
+          (Algebra.ofId (Kbar K F) L))).comp (coordTransport ι κ₀))
+    (Φ₀ : (ofTC 𝒞.𝒥X.J).Point G)
+    (hroot : n • Φ₀ = abelValue (ofTC 𝒞.𝒥X.J) (𝒞.𝒥X.genericAbel 𝒞.ηX) jG (SAV.specMap κG ≫ q)) :
+    n • (conjTwistEquiv (ι : E →+* Kbar K F).toRatAlgHom (AlgebraicClosure L)
+      (ofTC 𝒞.𝒥X.J)).symm ((ofTC 𝒞.𝒥X.J).map ε Φ₀) =
+      ((ofTC 𝒞.𝒥X.J).conj _).map (IsScalarTower.toAlgHom (Kbar K F) L (AlgebraicClosure L))
+        (D.coordAbel 𝒞 ι κ₀ q j) := by
+  simp only [coordAbel]
+  rw [← map_nsmul, ← map_nsmul, hroot, ← conjTwistEquiv_symm_map,
+    map_abelValue _ _ _ _ ε rfl, map_abelValue _ _ _ _ _ rfl, hεj, ← Category.assoc,
+    ← SAV.specMap_comp, ← Category.assoc, ← Category.assoc, ← SAV.specMap_comp,
+    ← SAV.specMap_comp, hεκ]
+
+/-- If `σ` translates the image of `Φ₀` under the coordinate embedding `ε` by the moved `u`, then an
+automorphism of `G` that lifts `σ` through `ε` translates `Φ₀` by `κ_G(u)`: `ε` is injective on
+points (`SAV.AbVar.map_injective`). -/
+theorem map_eq_add_of_conjTwist {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
+    {f : GK K F → Pi1 K F} {E : IntermediateField ℚ K} (D : MarkDescent φ f E) {p : ℕ}
+    [Fact p.Prime] (𝒞 : CoverTower D.fE p) {L : Type} [Field L] [Algebra (Kbar K F) L]
+    (κ₀ : AlgebraicClosure E →ₐ[E] Kbar K F) (ι : Coord K F E)
+    {G : Type} [Field G] [Algebra E G]
+    (ε : G →ₐ[E] Twist (ι : E →+* Kbar K F).toRatAlgHom (AlgebraicClosure L))
+    (κG : AlgebraicClosure E →ₐ[E] G) (gG : G →ₐ[E] G)
+    (σ : AlgebraicClosure L ≃ₐ[L] AlgebraicClosure L)
+    (hεg : ε.comp gG = (AV.twistMap (ι : E →+* Kbar K F).toRatAlgHom
+        (σ.toAlgHom.restrictScalars (Kbar K F))).comp ε)
+    (hεκ : ε.comp κG = (AV.twistMap (ι : E →+* Kbar K F).toRatAlgHom
+      (Algebra.ofId (Kbar K F) (AlgebraicClosure L))).comp (coordTransport ι κ₀))
+    (u : (ofTC 𝒞.𝒥X.J).Point (AlgebraicClosure E)) (Φ₀ : (ofTC 𝒞.𝒥X.J).Point G)
+    (hσ : ((ofTC 𝒞.𝒥X.J).conj (ι : E →+* Kbar K F).toRatAlgHom).map
+        (σ.toAlgHom.restrictScalars (Kbar K F))
+        ((conjTwistEquiv (ι : E →+* Kbar K F).toRatAlgHom (AlgebraicClosure L)
+          (ofTC 𝒞.𝒥X.J)).symm ((ofTC 𝒞.𝒥X.J).map ε Φ₀)) =
+      (conjTwistEquiv (ι : E →+* Kbar K F).toRatAlgHom (AlgebraicClosure L)
+          (ofTC 𝒞.𝒥X.J)).symm ((ofTC 𝒞.𝒥X.J).map ε Φ₀) +
+        ((ofTC 𝒞.𝒥X.J).conj _).map (Algebra.ofId (Kbar K F) _)
+          ((conjTwistEquiv (ι : E →+* Kbar K F).toRatAlgHom (Kbar K F) (ofTC 𝒞.𝒥X.J)).symm
+            ((ofTC 𝒞.𝒥X.J).map (coordTransport ι κ₀) u))) :
+    (ofTC 𝒞.𝒥X.J).map gG Φ₀ = Φ₀ + (ofTC 𝒞.𝒥X.J).map κG u := by
+  apply SAV.AbVar.map_injective (ofTC 𝒞.𝒥X.J) ε
+  apply (conjTwistEquiv (ι : E →+* Kbar K F).toRatAlgHom (AlgebraicClosure L)
+    (ofTC 𝒞.𝒥X.J)).symm.injective
+  rw [← SAV.AbVar.map_comp, hεg, SAV.AbVar.map_comp, conjTwistEquiv_symm_map, hσ, map_add,
+    map_add, ← SAV.AbVar.map_comp, hεκ, SAV.AbVar.map_comp, conjTwistEquiv_symm_map]
+
 /-- **The deck action read through a coordinate** (layerfinite.tex l.41–44: "the geometric covers
 are pullbacks of multiplication by `p^n` by the Abel maps"). Let `e` and `g` be as in
 `exists_levelResidue`, so that `e ∘ g = σ ∘ e` for some `σ ∈ Gal(L̄/L)`. Suppose `σ` translates
@@ -5281,16 +5516,13 @@ every `p^b`-th root of the Abel value `AJ(j)` of the coordinate `ι` by the poin
 conjugate `J_X^ι` along `coordTransport ι κ₀`. Then `g ι` translates every `p^b`-th root `Φ` of
 `abelXValue` by `κ(u)`.
 
-Proof: `η` is nondegenerate, so the coordinate `ι` of `η` is injective on `ConjRing (s ι) ι`.
-Since `levelChart (s ι)` is integral over it, the factor `ι` of `e` is injective too, and it
-extends to an embedding of the fraction field `levelGeom` into `L̄`. This embedding is `ι.aut` on
-`K̄` (by `he`, through the twisted `K̄`-structure of `LevelRing`), and it is `j` on the function
-field of `X` (`IsCoordEmb`, which determines `j`). Some root `Φ₀` is defined over `levelGeom`
-(`levelGeom_roots`). By `map_abelValue` and `conjTwistEquiv`, its image under the embedding is a
-root `Q` of `AJ(j)`. Then `e ∘ g ι = σ ∘ e` gives `e(g ι Φ₀) = σ Q = Q + u' = e(Φ₀ + κ(u))`,
-where `u'` is the moved `u`, and the embedding is injective on points. Any other root differs
-from `Φ₀` by a `p^b`-torsion point, which is defined over `K̄` and so fixed by `g ι`. This needs
-further decomposition. -/
+Proof: by `exists_levelCoordEmb`, the factor `ι` of `e` extends to an embedding `ε` of the
+function field `levelGeom` of the cover into `L̄`. It is injective because `η` is nondegenerate
+(`injective_levelCoord`). It is `ι.aut` on `K̄`, `j` on the function field of `X`, and it carries
+`g ι` to `σ`. The root `Φ` is defined over `levelGeom` (`levelGeom_roots`), say `Φ = Φ₀`. Its image
+`Q` under `ε` is a root of `AJ(j)` (`smul_conjTwist_map_eq_coordAbel`), so `σ Q = Q + u'`, where
+`u'` is the moved `u`. Since `ε` is injective on points, `g ι` translates `Φ₀` by `κ(u)`
+(`map_eq_add_of_conjTwist`). -/
 theorem map_root_of_levelDeck {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     {E : IntermediateField ℚ K} (hF : IsCurveFunctionField K F) (D : MarkDescent φ f E)
     {p : ℕ} [Fact p.Prime] (𝒞 : CoverTower D.fE p) (b : ℕ) {s : Coord K F E → Bool}
@@ -5319,7 +5551,46 @@ theorem map_root_of_levelDeck {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : 
     (hΦ : p ^ b • Φ = D.abelXValue 𝒞 q ((IsScalarTower.toAlgHom E (Kbar K F) (Ω F)).comp κ₀)) :
     (ofTC 𝒞.𝒥X.J).map (galAlgHomE (g ι : Gal(Ω F / F))) Φ =
       Φ + (ofTC 𝒞.𝒥X.J).map ((IsScalarTower.toAlgHom E (Kbar K F) (Ω F)).comp κ₀) u := by
-  sorry
+  classical
+  let : Field (levelGeom K F (coverSubgroup f p b)) := (isField_levelGeom _).toField
+  obtain ⟨⟨Φ₀, hΦ₀⟩, -⟩ := D.levelGeom_roots hF 𝒞 b q _ Φ hΦ
+  let ιG := IsScalarTower.toAlgHom E (levelGeom K F (coverSubgroup f p b)) (Ω F)
+  let baseEmbG := D.baseEmbGeom (coverSubgroup f p b)
+  let gG : levelGeom K F (coverSubgroup f p b) →ₐ[E] levelGeom K F (coverSubgroup f p b) :=
+    levelGeomAut (g ι)
+  let κG : AlgebraicClosure E →ₐ[E] levelGeom K F (coverSubgroup f p b) :=
+    (IsScalarTower.toAlgHom E (Kbar K F) _).comp κ₀
+  have hbase : ιG.comp baseEmbG = D.baseEmb := AlgHom.ext fun _ ↦ rfl
+  have hκ : ιG.comp κG = (IsScalarTower.toAlgHom E (Kbar K F) (Ω F)).comp κ₀ :=
+    AlgHom.ext fun _ ↦ rfl
+  have hroot : p ^ b • Φ₀ =
+      abelValue (ofTC 𝒞.𝒥X.J) (𝒞.𝒥X.genericAbel 𝒞.ηX) baseEmbG (SAV.specMap κG ≫ q) := by
+    apply SAV.AbVar.map_injective (ofTC 𝒞.𝒥X.J) ιG
+    rw [map_nsmul, hΦ₀, hΦ, map_abelValue _ _ _ _ ιG hbase, ← Category.assoc,
+      ← SAV.specMap_comp, hκ]
+    rfl
+  obtain ⟨ε', hεK, hεj', hεg⟩ := D.exists_levelCoordEmb hF hη ι j hj e he σ g hg
+  have hgG : (galAlgHomE (g ι : Gal(Ω F / F))).comp ιG = ιG.comp gG := AlgHom.ext fun _ ↦ rfl
+  have hεκ : ε'.comp κG = ((AV.twistMap (ι : E →+* Kbar K F).toRatAlgHom
+      (IsScalarTower.toAlgHom (Kbar K F) (LocusField η) (AlgebraicClosure (LocusField η)))).comp
+        (AV.twistMap (ι : E →+* Kbar K F).toRatAlgHom
+          (Algebra.ofId (Kbar K F) (LocusField η)))).comp (coordTransport ι κ₀) :=
+    AlgHom.ext fun x ↦ hεK (κ₀ x)
+  have hεκ' : ε'.comp κG = (AV.twistMap (ι : E →+* Kbar K F).toRatAlgHom
+      (Algebra.ofId (Kbar K F) (AlgebraicClosure (LocusField η)))).comp (coordTransport ι κ₀) :=
+    AlgHom.ext fun x ↦ hεK (κ₀ x)
+  have hkey : (ofTC 𝒞.𝒥X.J).map gG Φ₀ = Φ₀ + (ofTC 𝒞.𝒥X.J).map κG u :=
+    D.map_eq_add_of_conjTwist 𝒞 κ₀ ι ε' κG gG σ hεg hεκ' u Φ₀
+      (hσ _ (D.smul_conjTwist_map_eq_coordAbel 𝒞 (p ^ b) κ₀ q ι j ε' baseEmbG κG hεj' hεκ Φ₀
+        hroot))
+  have c1 : (ofTC 𝒞.𝒥X.J).map (galAlgHomE (g ι : Gal(Ω F / F))) Φ =
+      (ofTC 𝒞.𝒥X.J).map ιG ((ofTC 𝒞.𝒥X.J).map gG Φ₀) := by
+    rw [← SAV.AbVar.map_comp _ ιG gG, ← hgG, SAV.AbVar.map_comp, hΦ₀]
+  have c2 : (ofTC 𝒞.𝒥X.J).map ιG (Φ₀ + (ofTC 𝒞.𝒥X.J).map κG u) =
+      Φ + (ofTC 𝒞.𝒥X.J).map ((IsScalarTower.toAlgHom E (Kbar K F) (Ω F)).comp κ₀) u := by
+    rw [map_add, hΦ₀, ← SAV.AbVar.map_comp, hκ]
+  rw [c1, hkey]
+  exact c2
 
 /-- Two charts give the same point of the space of base tuples only if they are the same
 chart: the idempotent of the chart `s` lies outside every point of the chart `s` and inside
