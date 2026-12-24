@@ -48,6 +48,9 @@ row with the canonical scores `canonicalScore u v q C₁ C₂` (`struck_volₚ_e
   `struck_volₚ_eq_limit`: the receiver row at a point of the common torus.
 * `minus_eq_limit`: the negative reading `ValuedWindow.Reading.minus` at one window, which is
   what `ValuedWindow.Samples` and `ValuedWindow.Rows.negative` see.
+* `liftM`, `liftUnit`, `frozen_submatrix`, `minus_eq_limit_of_absolute`: the same for the leaf
+  gates and fills of a full row over the Puiseux series, when they and the inverse gates converge
+  absolutely at the embedded tuple and the window carries their frozen evaluations.
 -/
 
 namespace SectionConjecture.LogBound.FullRows
@@ -320,6 +323,47 @@ theorem frozen_evalM (box : DenseValueField) (E : LocalPriceExtension p) (σ : K
   rw [ReceiverRows.eval_glaze]
   rfl
 
+omit [HasFullValueGroup] in
+/-- A matrix of series converging absolutely at `y`, as a matrix over `absoluteRing σ y`. -/
+def liftM {σ : K →+* ℂ_[p]} {y : J → ℂ_[p]} {X' Y' : Type} (N : Matrix X' Y' (Puiseux J K))
+    (h : AbsoluteM σ y N) : Matrix X' Y' (absoluteRing σ y) :=
+  Matrix.of fun i j => ⟨N i j, h i j⟩
+
+omit [HasFullValueGroup] in
+theorem liftM_map {σ : K →+* ℂ_[p]} {y : J → ℂ_[p]} {X' Y' : Type}
+    (N : Matrix X' Y' (Puiseux J K)) (h : AbsoluteM σ y N) :
+    (liftM N h).map (absoluteRing σ y).subtype = N :=
+  rfl
+
+omit [HasFullValueGroup] in
+/-- A unit matrix of series converging absolutely at `y`, with its inverse, as a unit over
+`absoluteRing σ y`. -/
+def liftUnit {σ : K →+* ℂ_[p]} {y : J → ℂ_[p]} {X' : Type} [Fintype X'] [DecidableEq X']
+    (G : (Matrix X' X' (Puiseux J K))ˣ) (h : AbsoluteM σ y G.val) (h' : AbsoluteM σ y G.inv) :
+    (Matrix X' X' (absoluteRing σ y))ˣ where
+  val := liftM G.val h
+  inv := liftM G.inv h'
+  val_inv := Matrix.map_injective (f := (absoluteRing σ y).subtype) Subtype.val_injective (by
+    change (liftM G.val h * liftM G.inv h').map (absoluteRing σ y).subtype =
+      (1 : Matrix X' X' (absoluteRing σ y)).map (absoluteRing σ y).subtype
+    rw [Matrix.map_mul, liftM_map, liftM_map, G.val_inv,
+      Matrix.map_one _ (map_zero _) (map_one _)])
+  inv_val := Matrix.map_injective (f := (absoluteRing σ y).subtype) Subtype.val_injective (by
+    change (liftM G.inv h' * liftM G.val h).map (absoluteRing σ y).subtype =
+      (1 : Matrix X' X' (absoluteRing σ y)).map (absoluteRing σ y).subtype
+    rw [Matrix.map_mul, liftM_map, liftM_map, G.inv_val,
+      Matrix.map_one _ (map_zero _) (map_one _)])
+
+/-- At the embedded tuple, the frozen evaluation of a matrix of series converging absolutely
+there, relabelled along `r`, is `relabel` of its lift. -/
+theorem frozen_submatrix (box : DenseValueField) (E : LocalPriceExtension p) (σ : K →+* ℂ_[p])
+    (y : J → ℂ_[p]) {X' P' : Type} [Fintype X'] [DecidableEq X'] [Fintype P'] [DecidableEq P']
+    (r : X' ≃ P') (N : Matrix P' P' (Puiseux J K)) (h : AbsoluteM σ y N) :
+    ((Port.frozen box E σ fun j => glaze E (y j)).evalM N).submatrix r r =
+      relabel (E.ι.comp (evalRingHom σ y)) r (liftM N h) := by
+  ext x x'
+  exact congrFun (congrFun (frozen_evalM box E σ y (liftM N h)) (r x)) (r x')
+
 variable [CharZero K] {B : Scored.Bank X} {t θ : ℝ} {N' : ℕ} [Nonempty (Rows u v)]
   {box : DenseValueField}
 
@@ -479,6 +523,44 @@ theorem minus_eq_limit [ValuedLatticeLaws] {pr : ℝ} (a : ValuedWindow.Reading 
     hC₁ ?_ hY σ x wind slot z gate f₁ f₂ E r hW hV hP₁ hP₂ L₁ L₂ qProj y w hw P hsw
   change (a.S.T k).floor true + -q = C₂ - q
   rw [hC₂, sub_eq_add_neg]
+
+/-- **The negative reading at one window is the receiver row of the negative marked row.**
+`minus_eq_limit` for gates and fills over the Puiseux series themselves: if the leaf gates (with
+their inverses) and the fills of a full row converge absolutely at the embedded tuple, and the
+gates and projections of the window are their frozen evaluations relabelled along a plain wire,
+then the negative reading at the window is the hub volume at `z` of the receiver row of that
+negative full row with the canonical scores. -/
+theorem minus_eq_limit_of_absolute [ValuedLatticeLaws] {pr : ℝ}
+    (a : ValuedWindow.Reading u v pr) (q C₁ C₂ : ℝ) (k : a.ι) (hθ : a.W.t k ≠ 0)
+    (hC₁ : (a.S.T k).floor false = C₁) (hC₂ : (a.S.T k).floor true = C₂)
+    (hY : (a.S.bank k).sites.Nonempty) (σ : K →+* ℂ_[p]) (x : J → ℂ_[p]) (wind : J → ℕ)
+    (slot : J → Fin N') (z : UnitGrid.Torus p N')
+    (G : α → (Block (a.S.bank k).W.gen.portLayout J K)ˣ)
+    (F₁ F₂ : Block (a.S.bank k).W.gen.portLayout J K)
+    (hG : ∀ b, AbsoluteM σ (fun j => x j * ReceiverRows.restrict slot z j ^ wind j) (G b).val)
+    (hG' : ∀ b, AbsoluteM σ (fun j => x j * ReceiverRows.restrict slot z j ^ wind j) (G b).inv)
+    (hF₁ : AbsoluteM σ (fun j => x j * ReceiverRows.restrict slot z j ^ wind j) F₁)
+    (hF₂ : AbsoluteM σ (fun j => x j * ReceiverRows.restrict slot z j ^ wind j) F₂)
+    (E : LocalPriceExtension p) (r : a.R k ≃ (a.S.bank k).Leg) (hW : (a.S.bank k).W.Plain r)
+    (hV : ∀ b, ((a.S.T k).V b).val = ((Port.frozen box E σ fun j =>
+      glaze E (x j * ReceiverRows.restrict slot z j ^ wind j)).evalM (G b).val).submatrix r r)
+    (hP₁ : (a.S.T k).P false = ((Port.frozen box E σ fun j =>
+      glaze E (x j * ReceiverRows.restrict slot z j ^ wind j)).evalM F₁).submatrix r r)
+    (hP₂ : (a.S.T k).P true = ((Port.frozen box E σ fun j =>
+      glaze E (x j * ReceiverRows.restrict slot z j ^ wind j)).evalM F₂).submatrix r r)
+    (L₁ L₂ : (Block (a.S.bank k).W.gen.portLayout J K)ˣ)
+    (qProj : Block (a.S.bank k).W.gen.portLayout J K) (y : (a.S.bank k).sites)
+    (w : Cols u v ⊕ Fills → ℂ_[p]) (hw : ∀ c, w c ≠ 0)
+    (P : NonarchimedeanPrice ℂ_[p] (a.W.t k)) (hbell : a.W.bell k = ⟨a.W.t k, E.up P, .east⟩)
+    (hsw : (row u v G L₁ L₂ qProj F₁ F₂ false hY (canonicalScore u v q C₁ C₂)).Scored
+      (.frost box) (a.W.t k) 0 (E.ι ∘ w)) :
+    a.minus q k = (ReceiverRows.row (row u v G L₁ L₂ qProj F₁ F₂ false hY
+      (canonicalScore u v q C₁ C₂)) y σ w x wind slot hw P).limit z :=
+  minus_eq_limit a q C₁ C₂ k hθ hC₁ hC₂ hY σ x wind slot z
+    (fun b => liftUnit (G b) (hG b) (hG' b)) (liftM F₁ hF₁) (liftM F₂ hF₂) E r hW
+    (fun b => Units.ext ((hV b).trans (frozen_submatrix box E σ _ r _ (hG b))))
+    (hP₁.trans (frozen_submatrix box E σ _ r F₁ hF₁))
+    (hP₂.trans (frozen_submatrix box E σ _ r F₂ hF₂)) L₁ L₂ qProj y w hw P hbell hsw
 
 end Frozen
 
