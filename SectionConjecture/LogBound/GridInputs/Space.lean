@@ -180,6 +180,67 @@ theorem cabin_exact (o : Oven B) (hl : Laws o) : (cabin o hl).Exact where
 
 end Construction
 
+/-! ## Ultralimits of shifted defects -/
+
+section Limits
+
+variable {α : Type} {U : Ultrafilter α}
+
+theorem tendsto_limUnder (f : α → ℝ≥0∞) : Tendsto f U (𝓝 (limUnder (U : Filter α) f)) := by
+  obtain ⟨x, -, hx⟩ := isCompact_univ.ultrafilter_le_nhds (U.map f) (by simp)
+  rw [Ultrafilter.coe_map] at hx
+  exact tendsto_nhds_limUnder ⟨x, hx⟩
+
+theorem limUnder_mono {f g : α → ℝ≥0∞} (h : ∀ᶠ i in U, f i ≤ g i) :
+    limUnder (U : Filter α) f ≤ limUnder (U : Filter α) g :=
+  le_of_tendsto_of_tendsto (tendsto_limUnder f) (tendsto_limUnder g) h
+
+theorem limUnder_add (f g : α → ℝ≥0∞) :
+    limUnder (U : Filter α) (fun i => f i + g i) =
+      limUnder (U : Filter α) f + limUnder (U : Filter α) g :=
+  tendsto_nhds_unique (tendsto_limUnder _) ((tendsto_limUnder f).add (tendsto_limUnder g))
+
+theorem limUnder_eq {f : α → ℝ≥0∞} {c : ℝ≥0∞} (h : Tendsto f U (𝓝 c)) :
+    limUnder (U : Filter α) f = c :=
+  tendsto_nhds_unique (tendsto_limUnder f) h
+
+end Limits
+
+/-- The ultralimit of the shifted defect at shift `s` in macroscopic
+units, as in the definition of `Oven.gap`. -/
+def shiftLim {α : Type} {B : Batch α} (o : Oven B) (s : ℝ) (x y : Stick B) : ℝ≥0∞ :=
+  limUnder (B.U : Filter α) fun i => (x i).Ds s (y i) / ENNReal.ofReal (o.r i)
+
+theorem gap_eq {α : Type} {B : Batch α} (o : Oven B) (x y : Stick B) :
+    o.gap x y = ⨆ s : ℝ, ⨆ _ : 0 < s, shiftLim o s x y := rfl
+
+theorem shiftLim_anti {α : Type} {B : Batch α} [B.VanishingBatch] (o : Oven B) {r s : ℝ}
+    (hr : 0 ≤ r) (hrs : r ≤ s) (x y : Stick B) : shiftLim o s x y ≤ shiftLim o r x y :=
+  limUnder_mono (.of_forall fun _ =>
+    ENNReal.div_le_div_right (StateSpace.Ds_anti hr hrs _ _) _)
+
+theorem shiftLim_le_gap {α : Type} {B : Batch α} (o : Oven B) {s : ℝ} (hs : 0 < s)
+    (x y : Stick B) : shiftLim o s x y ≤ o.gap x y :=
+  le_iSup₂ (f := fun s (_ : 0 < s) => shiftLim o s x y) s hs
+
+/-- Two antitone families of shifted limits: the suprema over positive
+shifts can be taken together. -/
+theorem gap_add_le {α : Type} {B : Batch α} [B.VanishingBatch] (o o' : Oven B)
+    {x y x' y' : Stick B} {c : ℝ≥0∞}
+    (h : ∀ s, 0 < s → shiftLim o s x y + shiftLim o' s x' y' ≤ c) :
+    o.gap x y + o'.gap x' y' ≤ c := by
+  rw [gap_eq, gap_eq]
+  refine ENNReal.iSup_add_iSup_le fun s t => ?_
+  by_cases hs : 0 < s <;> by_cases ht : 0 < t
+  · rw [iSup_pos hs, iSup_pos ht]
+    refine le_trans (add_le_add (shiftLim_anti o (lt_min hs ht).le (min_le_left s t) x y)
+      (shiftLim_anti o' (lt_min hs ht).le (min_le_right s t) x' y')) (h _ (lt_min hs ht))
+  · rw [iSup_pos hs, iSup_neg ht, bot_eq_zero, add_zero]
+    exact le_self_add.trans (h s hs)
+  · rw [iSup_neg hs, iSup_pos ht, bot_eq_zero, zero_add]
+    exact le_add_self.trans (h t ht)
+  · simp [iSup_neg hs, iSup_neg ht]
+
 /-! ## The setting of §G.6 -/
 
 /-- The hypotheses of [A, §G.6] on a thermal sequence and an
@@ -213,14 +274,30 @@ def pilot : Pilot h.o Vec.gauge a :=
 with §E.6 (`sec:E6`). Self-defects of slow nodes vanish in
 macroscopic units. -/
 theorem gap_self {x : Stick Z.B} (hx : h.o.Slow x) : h.o.gap x x = 0 := by
-  sorry
+  rw [gap_eq]
+  refine le_antisymm (iSup₂_le fun s hs => ?_) bot_le
+  have t : Tendsto (fun i => ENNReal.ofReal (1 / h.o.r i)) Z.B.U (𝓝 0) := by
+    rw [← ENNReal.ofReal_zero]
+    exact ENNReal.tendsto_ofReal (tendsto_const_nhds.div_atTop h.o.tends)
+  refine (limUnder_mono (.of_forall fun i => ?_)).trans (limUnder_eq t).le
+  rw [ENNReal.ofReal_div_of_pos (h.pilot.rp i), ENNReal.ofReal_one]
+  exact ENNReal.div_le_div_right (defect_self (hx.clamped i).maxwell ((hx.clamped i).localized (h.pilot.high i)) hs.le) _
 
 /-- **Needs further decomposition.** [A, §G.6, lines 12935–12937],
 with §E.6 (`sec:E6`). The triangle inequality for `δ` on slow nodes,
 by splitting a positive shift into two halves. -/
-theorem gap_triangle {x y z : Stick Z.B} (hx : h.o.Slow x) (hy : h.o.Slow y)
-    (hz : h.o.Slow z) : h.o.gap x z ≤ h.o.gap x y + h.o.gap y z := by
-  sorry
+theorem gap_triangle (x y z : Stick Z.B) : h.o.gap x z ≤ h.o.gap x y + h.o.gap y z := by
+  rw [gap_eq]
+  refine iSup₂_le fun s hs => ?_
+  refine le_trans ?_ (add_le_add (shiftLim_le_gap h.o (half_pos hs) x y)
+    (shiftLim_le_gap h.o (half_pos hs) y z))
+  unfold shiftLim
+  rw [← limUnder_add]
+  refine limUnder_mono (.of_forall fun i => ?_)
+  rw [← ENNReal.add_div]
+  refine ENNReal.div_le_div_right ?_ _
+  have := StateSpace.Ds_triangle (half_pos hs).le (half_pos hs).le (x i) (y i) (z i)
+  rwa [add_halves] at this
 
 /-- **Needs further decomposition.** [A, §G.6, lines 12943–12944],
 with (D8) (`eq:D8`). Slow nodes at vanishing macroscopic distance are
@@ -246,15 +323,43 @@ theorem contraction {x y x' y' : Stick Z.B} (hx : h.o.Slow x) (hy : h.o.Slow y)
     h.o.gapDist (h.o.R (x, y)).1 (h.o.R (x', y')).1 +
         h.o.gapDist (h.o.R (x, y)).2 (h.o.R (x', y')).2 ≤
       h.o.gapDist x x' + h.o.gapDist y y' := by
-  sorry
+  have t : Tendsto (fun i => ENNReal.ofReal error / ENNReal.ofReal (h.o.r i)) Z.B.U (𝓝 0) := by
+    rw [← ENNReal.ofReal_zero]
+    refine (ENNReal.tendsto_ofReal ((tendsto_const_nhds (x := (error : ℝ))).div_atTop
+      h.o.tends)).congr fun i => ?_
+    rw [ENNReal.ofReal_div_of_pos (h.pilot.rp i)]
+  have half {x y x' y' : Stick Z.B} (hx : h.o.Slow x) (hy : h.o.Slow y)
+      (hx' : h.o.Slow x') (hy' : h.o.Slow y') :
+      h.o.gap (h.o.R (x, y)).1 (h.o.R (x', y')).1 +
+          h.o.gap (h.o.R (x, y)).2 (h.o.R (x', y')).2 ≤ h.o.gap x x' + h.o.gap y y' := by
+    refine gap_add_le h.o h.o fun s hs => ?_
+    refine le_trans ?_ (add_le_add (shiftLim_le_gap h.o hs x x') (shiftLim_le_gap h.o hs y y'))
+    unfold shiftLim
+    rw [← limUnder_add]
+    refine le_trans (limUnder_mono (g := fun i => ((x i).Ds s (x' i) / ENNReal.ofReal (h.o.r i) +
+        (y i).Ds s (y' i) / ENNReal.ofReal (h.o.r i)) +
+        ENNReal.ofReal error / ENNReal.ofReal (h.o.r i)) (.of_forall fun i => ?_))
+      (le_of_eq (by rw [limUnder_add, limUnder_eq t, add_zero, limUnder_add]))
+    simp only [← ENNReal.add_div]
+    exact ENNReal.div_le_div_right
+      ((h.pilot.compares (X := (x, y)) (Y := (x', y')) hx hy hx' hy' i).defect hs.le) _
+  have a := half hx hy hx' hy'
+  have b := half hx' hy' hx hy
+  unfold Oven.gapDist
+  calc _ = (h.o.gap (h.o.R (x, y)).1 (h.o.R (x', y')).1 +
+          h.o.gap (h.o.R (x, y)).2 (h.o.R (x', y')).2) +
+        (h.o.gap (h.o.R (x', y')).1 (h.o.R (x, y)).1 +
+          h.o.gap (h.o.R (x', y')).2 (h.o.R (x, y)).2) := by ring
+    _ ≤ (h.o.gap x x' + h.o.gap y y') + (h.o.gap x' x + h.o.gap y' y) := add_le_add a b
+    _ = _ := by ring
 
-/-- `ρ` satisfies the triangle inequality on slow nodes. -/
-theorem dist_triangle {x y z : Stick Z.B} (hx : h.o.Slow x) (hy : h.o.Slow y)
-    (hz : h.o.Slow z) : h.o.gapDist x z ≤ h.o.gapDist x y + h.o.gapDist y z := by
+/-- `ρ` satisfies the triangle inequality. -/
+theorem dist_triangle (x y z : Stick Z.B) :
+    h.o.gapDist x z ≤ h.o.gapDist x y + h.o.gapDist y z := by
   unfold Oven.gapDist
   calc h.o.gap x z + h.o.gap z x ≤
         (h.o.gap x y + h.o.gap y z) + (h.o.gap z y + h.o.gap y x) :=
-        add_le_add (h.gap_triangle hx hy hz) (h.gap_triangle hz hy hx)
+        add_le_add (h.gap_triangle x y z) (h.gap_triangle z y x)
     _ = h.o.gap x y + h.o.gap y x + (h.o.gap y z + h.o.gap z y) := by ring
 
 /-- The clamped marker is kept. -/
@@ -272,7 +377,7 @@ theorem seed_kept : h.o.Kept (h.o.seed a).1 ∧ h.o.Kept (h.o.seed a).2 :=
 
 /-- Kept nodes are at finite distance. -/
 theorem near {x y : Stick Z.B} (hx : h.o.Kept x) (hy : h.o.Kept y) : h.o.gapDist x y < ⊤ := by
-  refine (h.dist_triangle hx.toSlow h.marker.toSlow hy.toSlow).trans_lt ?_
+  refine (h.dist_triangle _ (h.o.pinch (wick Z.B)) _).trans_lt ?_
   rw [Laws.gapDist_comm _ y]
   exact ENNReal.add_lt_top.mpr ⟨hx.near, hy.near⟩
 
@@ -290,21 +395,21 @@ theorem kept_R {x y : Stick Z.B} (hx : h.o.Kept x) (hy : h.o.Kept y) :
   have fin : h.o.gapDist x (h.o.seed a).1 + h.o.gapDist y (h.o.seed a).2 < ⊤ :=
     ENNReal.add_lt_top.mpr ⟨h.near hx s₁, h.near hy s₂⟩
   refine ⟨⟨sl.1, ?_⟩, ⟨sl.2, ?_⟩⟩
-  · refine (h.dist_triangle sl.1 ss.1 h.marker.toSlow).trans_lt (ENNReal.add_lt_top.mpr
+  · refine (h.dist_triangle _ (h.o.R (h.o.seed a)).1 _).trans_lt (ENNReal.add_lt_top.mpr
       ⟨(le_self_add.trans c).trans_lt fin, ?_⟩)
-    refine (h.dist_triangle ss.1 s₁.toSlow h.marker.toSlow).trans_lt ?_
+    refine (h.dist_triangle _ (h.o.seed a).1 _).trans_lt ?_
     rw [z₁, zero_add]
     exact s₁.near
-  · refine (h.dist_triangle sl.2 ss.2 h.marker.toSlow).trans_lt (ENNReal.add_lt_top.mpr
+  · refine (h.dist_triangle _ (h.o.R (h.o.seed a)).2 _).trans_lt (ENNReal.add_lt_top.mpr
       ⟨(le_add_self.trans c).trans_lt fin, ?_⟩)
-    refine (h.dist_triangle ss.2 s₂.toSlow h.marker.toSlow).trans_lt ?_
+    refine (h.dist_triangle _ (h.o.seed a).2 _).trans_lt ?_
     rw [z₂, zero_add]
     exact s₂.near
 
 /-- The laws of the construction of `𝒫` hold in the setting of §G.6. -/
 theorem laws : Laws h.o where
   self := h.gap_self
-  triangle := h.gap_triangle
+  triangle _ _ _ := h.gap_triangle _ _ _
   marker := h.marker
   kept := h.kept_R
   contract hx hy hx' hy' := h.contraction hx.toSlow hy.toSlow hx'.toSlow hy'.toSlow
