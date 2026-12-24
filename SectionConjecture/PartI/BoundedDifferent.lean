@@ -2,6 +2,7 @@ import SectionConjecture.PartI.LocalGoodModels
 import SectionConjecture.PartI.LocalTorsionPoints
 import SectionConjecture.AbelianVarieties.ReductionMod
 import SectionConjecture.Foundations.CpExtensions
+import SectionConjecture.PartI.UnramifiedReduction
 import SectionConjecture.PartI.LocalCovers
 import SectionConjecture.AbelianVarieties.GoodReduction
 import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
@@ -279,8 +280,8 @@ theorem reductionMod_p_eq_zero_of_reduction_eq_zero
     {y : A.Point (unramifiedCompletion p k)}
     (hy : 𝒜.reduction (comap_padicComplexInt p) (A.map (unramifiedCompletion p k).val y) = 0) :
     𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p)})
-      (A.map (unramifiedCompletion p k).val y) = 0 := by
-  sorry
+      (A.map (unramifiedCompletion p k).val y) = 0 :=
+  reductionMod_natCast_eq_zero_of_reduction_eq_zero p 𝒜 hk hy
 
 /-- **The `p`-parts of `𝒜₀(F_q)` have bounded exponent when `v_p([L₀ : k])` is bounded** (draft
 §2 l.433–441). There is `E` such that for every finite `L/k` with `v_p([L₀ : k]) ≤ H'` and every
