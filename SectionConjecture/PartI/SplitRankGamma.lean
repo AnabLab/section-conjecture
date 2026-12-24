@@ -21,8 +21,9 @@ the statement: the map `τ` and the target `R_n` of layer.tex `eq:tausplit` are 
 with the property that `splitfactor` (Lemma 5.4) asks of them, namely that `τ` kills `N_W`.
 
 **The input.** Instead of a basis, the statement takes an identification `θ : T ≃ V` with a finite
-free `ℤ_p`-module, carrying `L` and `W` to submodules `L'` and `W'`, with `V/L'` free of rank `f ≥ 1`,
-`L'` of rank `r + 1`, and `W' ⊄ pL'`. These are the fields `θ`, `mem_L`, `mem_W` of the local
+free `ℤ_p`-module, carrying `L` and `W` to submodules `L'` and `W'`, with `V/L'` free of rank
+`f ≥ 1`, `L'` of rank `r + 1`, and `W' ⊄ pL'`. The group `Γ` is compact, as in the proof of
+Theorem 5.1 (P5). These are the fields `θ`, `mem_L`, `mem_W` of the local
 comparison (`LocalLevelComparison`, #996/#1005), for `V = T_pJ(Ω)`, `L'` its connected part
 (rank `2g − f`, cokernel free of rank `f`, the `p`-rank) and `W'` the `W` of Theorem 4.3
 (`|W'/(W' ∩ pL')| = p^f`). The basis adapted to `(L, W)` (layer.tex: "choose a basis of `L` whose
@@ -43,10 +44,12 @@ Proof sketch of `splitRank_gamma`.
    `w ∈ W' ∖ pL'`, extend its image to a basis of `L'/pL'`, lift (Nakayama), and extend by a basis
    of the free module `V/L'`. This gives `V ≅ ℤ_p^{Index r f}`.
 2. `θ` is a homeomorphism: it carries `p^n T` onto `p^n V`, `p^n T` is open (`hq`), and an open
-   subgroup of the compact group `T` has finite index, hence contains some `p^n T`.
-3. In these coordinates `Γ = T ⋊ tateImage ρ` is a closed group of affine matrices
-   (`IsAffineGroup`), and `Λ` is identified with the integral measures on it, preserving `≠ 0`
-   and `ord_p`.
+   subgroup of the compact group `T` has finite index, hence contains some `p^n T`. Additive maps
+   between finite free `ℤ_p`-modules are `ℤ_p`-linear, so `tateImage ρ` acts by matrices.
+3. In these coordinates `Γ = T ⋊ tateImage ρ` is a group of affine matrices (`IsAffineGroup`),
+   closed since `Γ` is compact, and `Γ ≅ Γ_coord` is a homeomorphism (a continuous bijection from
+   a compact space). Hence `Λ` is identified with the integral measures on `Γ_coord`
+   (`completedGroupAlgebra.map`), preserving `≠ 0` and `ord_p`.
 4. Under this identification `Γ/gammaLevel ρ (p^n)` is the coordinate level `T_n`, `Γ_v/localLevel`
    is `SplitLevel p r f b n`, `lamAct` is `rho`, the pushforward to `T_{n-1}` is `down` (so
    `gammaNewLayer` is `newLayer`), and `localPush` is `push`.
@@ -108,11 +111,12 @@ variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
   (χ : G →* ℤ_[p]ˣ)
 
 /-- **Proposition 4.4 for `Γ`, `μ` and `(L, W)`** (draft §5, splitglobal.tex l.493–510; draft §4,
-`prop:splitrank` and layer.tex `eq:tausplit`). Let `Γ = Gamma ρ` with `T/p^n` open, `Γ_v` the group
-of `ρ ∘ ι`, and `W ≤ L ≤ T` stable under `Γ_v`. Let `θ : T ≃ V` be an identification with a finite
-free `ℤ_p`-module carrying `L` and `W` to `L'` and `W'`, where `L'` has rank `r + 1`, `V/L'` is free
-of rank `f ≥ 1`, and `W' ⊄ pL'`. Let `μ ∈ Λ` be nonzero and `h₀ = ord_p μ`. Then there are
-`b₀ ≥ 1` and `c₀ > 0` such that for all `b₀ ≤ b < n` there are linear maps
+`prop:splitrank` and layer.tex `eq:tausplit`). Let `Γ = Gamma ρ` be compact with `T/p^n` open,
+`Γ_v` the group of `ρ ∘ ι`, and `W ≤ L ≤ T` stable under `Γ_v`. Let `θ : T ≃ V` be an
+identification with a finite free `ℤ_p`-module carrying `L` and `W` to `L'` and `W'`, where `L'`
+has rank `r + 1`, `V/L'` is free of rank `f ≥ 1`, and `W' ⊄ pL'`. Let `μ ∈ Λ` be nonzero and
+`h₀ = ord_p μ`. Then there are `b₀ ≥ 1` and `c₀ > 0` such that for all `b₀ ≤ b < n` there are
+linear maps
 `τ : ℤ_p[T_{b,n}] → R_n` and `L_n : ℤ_p[T_n] → R_n` to the target `R_n = R p r f b n` of
 Proposition 4.4 with
 * `τ ∘ N_W = 0`, where `N_W` is the pushforward to `T/(p^{b-1}W + p^bL + p^nT)` followed by the
@@ -122,7 +126,7 @@ Proposition 4.4 with
 
 In the proof of Theorem 5.1, `μ = μ'`, `r + 1 = 2g − f` and `f` is the `p`-rank. See the module
 docstring for the proof. -/
-theorem splitRank_gamma [CompactSpace D]
+theorem splitRank_gamma [CompactSpace (Gamma ρ)]
     [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)]
     [∀ n : ℕ, Finite (Gamma ρ ⧸ gammaLevel ρ (p ^ n))]
     [∀ n : ℕ, Finite (Gamma (ρ.comp ι) ⧸ gammaLevel (ρ.comp ι) (p ^ n))]
