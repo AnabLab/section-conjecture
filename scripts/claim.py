@@ -11,8 +11,10 @@
 Reads ISSUE, LOGIN, ASSOC and BODY from the environment; the comment text is
 only ever parsed here, never passed to a shell.
 
-A person may hold at most MAX_GOALS goals. If two people claim the same goal at
-the same moment, both claims are recorded and then the earlier one is kept.
+A person may hold at most MAX_GOALS goals, not counting those that an open pull
+request of theirs closes (unless it is a draft): these only wait for a review or
+for the merge queue. If two people claim the same goal at the same moment, both
+claims are recorded and then the earlier one is kept.
 """
 import json
 import os
@@ -109,6 +111,16 @@ def blockers(n):
     return [int(line) for line in out.split()]
 
 
+def finished(login):
+    """The goals that an open pull request of `login` closes, unless it is a draft."""
+    try:
+        prs = json.loads(gh("pr", "list", "--repo", REPO, "--state", "open", "--author", login,
+                            "--limit", "200", "--json", "isDraft,closingIssuesReferences"))
+    except subprocess.CalledProcessError:
+        return set()  # then every goal counts
+    return {i["number"] for p in prs if not p["isDraft"] for i in p["closingIssuesReferences"]}
+
+
 def refusal(n, login, tasks):
     """Why `login` cannot claim goal n, or None."""
     t = tasks.get(n)
@@ -142,12 +154,15 @@ def claim(issue, words, login, tasks, sleep=time.sleep):
     else:
         others = [int(w.lstrip("#")) for w in words if re.fullmatch(r"#?\d+", w)]
     wanted = list(dict.fromkeys([issue, *others]))
-    held = sum(login in t["holders"] for t in tasks.values())
+    mine = {n for n, t in tasks.items() if login in t["holders"]}
+    if len(mine) + len(wanted) > MAX_GOALS:
+        mine -= finished(login)
+    held = len(mine)
     got, notes = [], []
     for n in wanted:
         why = refusal(n, login, tasks)
         if why is None and held + len(got) >= MAX_GOALS:
-            why = f"you would hold more than {MAX_GOALS} goals"
+            why = f"you would hold more than {MAX_GOALS} goals without a finished pull request"
         if why:
             notes.append(f"#{n}: {why}.")
             continue

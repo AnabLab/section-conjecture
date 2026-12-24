@@ -61,7 +61,9 @@ theorem exists_liesOver_of_liesOver_intermediate [CharZero K]
       exact (h _).mpr (.inr (P.ord_algebraMap a).ge)⟩
   exact ⟨Place.ofWC Q, fun x ↦ Q.mem_iff_ord_nonneg (f := x)⟩
 
-private theorem mem_inertiaSubgroup_iff_sub_mem_nonunits {E L : Type*}
+/-- An element of the decomposition group is inertial iff it moves every integral element by a
+nonunit. -/
+theorem mem_inertiaSubgroup_iff_sub_mem_nonunits {E L : Type*}
     [Field E] [Field L] [Algebra E L] {W : ValuationSubring L}
     (τ : decompositionSubgroup E W) :
     τ ∈ inertiaSubgroup E W ↔ ∀ x : W, τ.val (x : L) - (x : L) ∈ W.nonunits := by
