@@ -15,6 +15,10 @@ import Mathlib.Topology.Instances.ZMod
 import Mathlib.RingTheory.Finiteness.Finsupp
 import SectionConjecture.Standard.AugmentationNilpotent
 import SectionConjecture.Standard.OrderedEvaluation
+import SectionConjecture.Standard.AdicLifting
+import SectionConjecture.Standard.CompletedOpposite
+import SectionConjecture.Standard.CompletedReduction
+import SectionConjecture.Standard.PolynomialSymbols
 
 /-!
 # Uniform groups and their Iwasawa algebras
@@ -171,18 +175,6 @@ theorem exists_uniformLevel {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [IsTop
     isOpen' := P.isOpen.isOpenEmbedding_subtypeVal.isOpenMap _
       (isOpen_uniformPower p P.toSubgroup hP j)
     isNormal' := powerSubgroup_map_normal P.toSubgroup _ }, fun _ ↦ rfl⟩
-
-/-- **Standard result.** The integral Iwasawa algebra of a uniform pro-`p` group is
-left and right Noetherian and is a domain. See Ardakov and Brown,
-*Ring-theoretic properties of Iwasawa algebras: a survey* (2006), Theorems 4.1 and 4.3.
-The pinned TauCeti sources construct the completed group algebra and do not establish
-these properties. No proof was found in the pinned Mathlib or OAI sources. -/
-theorem uniform_iwasawa_noetherian_domain (P : Type*) [Group P] [TopologicalSpace P]
-    [IsTopologicalGroup P] (hP : IsUniform p P) :
-    IsNoetherianRing (completedGroupAlgebra ℤ_[p] P) ∧
-    IsNoetherianRing (completedGroupAlgebra ℤ_[p] P)ᵐᵒᵖ ∧
-    IsDomain (completedGroupAlgebra ℤ_[p] P) := by
-  sorry
 
 section Augmentation
 
@@ -347,19 +339,35 @@ private theorem ideal_span_range_mul_span_range {A ι κ : Type*} [Semiring A]
   · rintro ⟨⟨i, j⟩, rfl⟩
     exact Set.mul_mem_mul (Set.mem_range_self i) (Set.mem_range_self j)
 
+universe u
+
+/-- Every power of a finitely generated two-sided ideal in a compact Hausdorff
+topological ring is closed. -/
+theorem isClosed_pow_of_span_range {A : Type*} {ι : Type u} [Ring A] [TopologicalSpace A]
+    [IsTopologicalRing A] [CompactSpace A] [T2Space A] [Fintype ι] (I : Ideal A) [I.IsTwoSided]
+    (v : ι → A) (hv : I = Ideal.span (Set.range v)) (n : ℕ) :
+    IsClosed (↑(I ^ n) : Set A) := by
+  let : (Ideal.span (Set.range v)).IsTwoSided := hv ▸ ‹I.IsTwoSided›
+  have hspan (m : ℕ) :
+      ∃ (κ : Type u) (_ : Fintype κ) (w : κ → A), I ^ m = Ideal.span (Set.range w) := by
+    induction m with
+    | zero =>
+      refine ⟨PUnit, inferInstance, fun _ ↦ 1, ?_⟩
+      rw [Submodule.pow_zero, Ideal.one_eq_top, Set.range_const, Ideal.span_singleton_one]
+    | succ m ih =>
+      obtain ⟨κ, hκ, w, hw⟩ := ih
+      let : Fintype κ := hκ
+      refine ⟨ι × κ, inferInstance, fun ij ↦ v ij.1 * w ij.2, ?_⟩
+      rw [Ideal.IsTwoSided.pow_succ, hw, hv, ideal_span_range_mul_span_range]
+  obtain ⟨κ, hκ, w, hw⟩ := hspan n
+  let : Fintype κ := hκ
+  rw [hw]
+  exact isClosed_ideal_span_range_of_compact w
+
 private theorem isClosed_cube_of_span_range {A ι : Type*} [Ring A] [TopologicalSpace A]
     [IsTopologicalRing A] [CompactSpace A] [T2Space A] [Fintype ι] (I : Ideal A) [I.IsTwoSided]
-    (v : ι → A) (hv : I = Ideal.span (Set.range v)) : IsClosed (↑(I ^ 3) : Set A) := by
-  let : (Ideal.span (Set.range v)).IsTwoSided := hv ▸ ‹I.IsTwoSided›
-  have h₂ : I ^ 2 = Ideal.span (Set.range fun ij : ι × ι ↦ v ij.1 * v ij.2) := by
-    rw [show (2 : ℕ) = 1 + 1 from rfl, Ideal.IsTwoSided.pow_succ, Submodule.pow_one,
-      hv, ideal_span_range_mul_span_range]
-  have h₃ : I ^ 3 = Ideal.span (Set.range fun ijk : ι × (ι × ι) ↦
-      v ijk.1 * (v ijk.2.1 * v ijk.2.2)) := by
-    rw [show (3 : ℕ) = 2 + 1 from rfl, Ideal.IsTwoSided.pow_succ, h₂,
-      hv, ideal_span_range_mul_span_range]
-  rw [h₃]
-  exact isClosed_ideal_span_range_of_compact _
+    (v : ι → A) (hv : I = Ideal.span (Set.range v)) : IsClosed (↑(I ^ 3) : Set A) :=
+  isClosed_pow_of_span_range I v hv 3
 
 /-- In the mod-`p` completed group algebra of a uniform pro-`p` group, the two Dirac
 differences commute modulo the cube of the augmentation ideal. At the prime two, powerfulness
@@ -721,5 +729,95 @@ theorem uniform_iwasawa_graded (P : Type*) [Group P] [TopologicalSpace P]
     hx hc hs.le hres (completedGroupAlgebra.proj_surjective _ _ _)
     (fun i ↦ proj_of_sub_one_pow_eq_zero U (g i) j (hU _)) hdim
     (exists_proj_eq_zero_on_augmentation_pow U hQ) hj hf he
+
+section LeadingForms
+
+open MvPolynomial
+
+variable {A k : Type*} [Ring A] [Field k] [Algebra k A] {d : ℕ} (I : Ideal A) [I.IsTwoSided]
+
+namespace PolynomialSymbols
+
+open AdicGraded
+
+/-- An equivalence on each homogeneous quotient that respects products
+determines a system of leading forms on the ideal powers. -/
+noncomputable def ofGrading
+    (e : ∀ n : ℕ, Piece (k := k) I n ≃ₗ[k] homogeneousSubmodule (Fin d) k n)
+    (he : ∀ (m n : ℕ) (x : Piece (k := k) I m) (y : Piece (k := k) I n),
+      (e (m + n) (AdicGraded.mul (k := k) I m n x y) : MvPolynomial (Fin d) k) =
+        (e m x).val * (e n y).val) : PolynomialSymbols k I d where
+  symbol n := (homogeneousSubmodule (Fin d) k n).subtype.comp
+    ((e n).toLinearMap.comp (AdicGraded.next (k := k) I n).mkQ)
+  homogeneous n a := (mem_homogeneousSubmodule n _).mp (e n (Submodule.Quotient.mk a)).property
+  onto n f hf := by
+    obtain ⟨z, hz⟩ := (e n).surjective ⟨f, (mem_homogeneousSubmodule n f).mpr hf⟩
+    obtain ⟨a, rfl⟩ := (AdicGraded.next (k := k) I n).mkQ_surjective z
+    exact ⟨a, congrArg Subtype.val hz⟩
+  kernel n a := by
+    let x : filtration (k := k) I n := a
+    change (e n (Submodule.Quotient.mk x)).val = 0 ↔
+      x ∈ AdicGraded.next (k := k) I n
+    rw [← Submodule.Quotient.mk_eq_zero, ← (e n).map_eq_zero_iff]
+    exact ⟨fun h ↦ Subtype.ext h, fun h ↦ congrArg Subtype.val h⟩
+  product m n a b := by
+    refine ⟨⟨a.val * b.val, mul_mem_filtration I (k := k) a.property b.property⟩, ?_, rfl⟩
+    let x : filtration (k := k) I m := a
+    let y : filtration (k := k) I n := b
+    have h := he m n (Submodule.Quotient.mk x) (Submodule.Quotient.mk y)
+    rw [mul_mk] at h
+    exact h
+
+end PolynomialSymbols
+
+end LeadingForms
+
+/-- The filtration by powers of the mod-`p` augmentation ideal is separated:
+each finite group algebra projection kills some power. -/
+theorem eq_zero_of_mem_completedAugmentationIdeal_pow {p : ℕ} [Fact p.Prime] {P : Type*}
+    [Group P] [TopologicalSpace P] [IsTopologicalGroup P] (hP : IsProP p P)
+    (a : completedGroupAlgebra (ZMod p) P)
+    (ha : ∀ n : ℕ, a ∈ (completedAugmentationIdeal (ZMod p) P) ^ n) : a = 0 := by
+  let : CompactSpace P := hP.1
+  apply completedGroupAlgebra.ext
+  intro U
+  obtain ⟨r, hr⟩ := exists_proj_eq_zero_on_augmentation_pow U (hP.2.2.2 U)
+  rw [hr a (ha r), map_zero]
+
+/-- The mod-`p` completed group algebra is a left Noetherian domain by its polynomial
+associated graded. The augmentation powers are closed and separated. -/
+theorem uniform_iwasawa_modP_noetherian_domain (p : ℕ) [Fact p.Prime]
+    (P : Type*) [Group P] [TopologicalSpace P] [IsTopologicalGroup P] (hP : IsUniform p P) :
+    IsNoetherianRing (completedGroupAlgebra (ZMod p) P) ∧
+    IsDomain (completedGroupAlgebra (ZMod p) P) := by
+  let : CompactSpace P := hP.1.1.1
+  let I := completedAugmentationIdeal (ZMod p) P
+  obtain ⟨e, he⟩ := uniform_iwasawa_graded p P hP
+  let s := PolynomialSymbols.ofGrading (k := ZMod p) I e he
+  obtain ⟨g, hg⟩ := exists_uniformDimension_generators hP
+  have hc := isClosed_pow_of_span_range I _ (completedAugmentationIdeal_zmod_eq_span g hg)
+  have hs := eq_zero_of_mem_completedAugmentationIdeal_pow hP.1.1
+  exact ⟨s.isNoetherianRing hc hs (fun _ _ ↦ isClosed_ideal_span_range_of_compact), s.isDomain hs⟩
+
+/-- **Standard result.** The integral Iwasawa algebra of a uniform pro-`p` group is
+left and right Noetherian and is a domain. See Ardakov and Brown,
+*Ring-theoretic properties of Iwasawa algebras: a survey* (2006), Theorems 4.1 and 4.3.
+The proof lifts the result for the mod-`p` algebra through the powers of `p`,
+and uses inversion to obtain right Noetherianity. -/
+theorem uniform_iwasawa_noetherian_domain (P : Type*) [Group P] [TopologicalSpace P]
+    [IsTopologicalGroup P] (hP : IsUniform p P) :
+    IsNoetherianRing (completedGroupAlgebra ℤ_[p] P) ∧
+    IsNoetherianRing (completedGroupAlgebra ℤ_[p] P)ᵐᵒᵖ ∧
+    IsDomain (completedGroupAlgebra ℤ_[p] P) := by
+  let : CompactSpace P := hP.1.1.1
+  obtain ⟨hnoeth, hdom⟩ := uniform_iwasawa_modP_noetherian_domain p P hP
+  let ρ := completedGroupAlgebraModP p P
+  have hker := completedGroupAlgebraModP_eq_zero_iff p P
+  have hsep := completedGroupAlgebra_eq_zero_of_forall_pow_dvd p P
+  have hN := isNoetherianRing_of_adic_reduction p ρ
+    (completedGroupAlgebraModP_surjective p P) hker hsep
+    (fun _ _ ↦ isClosed_ideal_span_range_of_compact)
+  exact ⟨hN, isNoetherianRing_completedGroupAlgebra_opposite ℤ_[p] P,
+    isDomain_of_adic_reduction p ρ hker hsep (completedGroupAlgebra_mul_p_injective p P)⟩
 
 end SectionConjecture.Standard
