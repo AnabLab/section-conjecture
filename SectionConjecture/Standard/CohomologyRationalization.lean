@@ -6,7 +6,9 @@ import SectionConjecture.PartI.CohomologySpecialization
 
 For a compact group `G` and a `ℤ_p`-lattice `X` in a `ℚ_p`-representation `Y`, every class of
 `Hⁿ(G, Y)` becomes, after multiplication by a power of `p`, the specialization of a class of
-`Hⁿ(G, X)`. Draft §5 uses it to pass from `ℚ_p`-coefficients to the integral edge classes of
+`Hⁿ(G, X)` (`exists_pow_smul_eq_cohomologySpecialization`), and the kernel of the specialization
+is `p`-power torsion (`exists_pow_smul_eq_zero_of_cohomologySpecialization_eq_zero`). Draft §5
+uses the first to pass from `ℚ_p`-coefficients to the integral edge classes of
 `MetroClassesLim.lean` (splitglobal.tex l.352–375, through `exists_sub_eq_inflH2`).
 -/
 
@@ -39,6 +41,20 @@ private theorem resolutionSpec_d' (f : X →SL[algebraMap ℤ_[p] ℚ_[p]] Y) (i
     simp only [hom_d_succ, ContIntertwiningMap.sub_apply, map_sub]
     congr 1
     exact ContinuousMap.ext fun g ↦ ih (x g)
+
+/-- The specialization on homogeneous cochains commutes with the differentials. -/
+private theorem cochainSpec_d' (f : X →SL[algebraMap ℤ_[p] ℚ_[p]] Y)
+    (hf : ∀ g x, f (X.ρ g x) = Y.ρ g (f x)) (i j : ℕ) (x : (homogeneousCochains X).X i) :
+    cochainSpec f hf j (((homogeneousCochains X).d i j).hom x) =
+      ((homogeneousCochains Y).d i j).hom (cochainSpec f hf i x) := by
+  by_cases h : i + 1 = j
+  · subst j
+    refine Subtype.ext ?_
+    rw [coe_cochainSpec, homogeneousCochains.d_apply, homogeneousCochains.d_apply,
+      coe_cochainSpec]
+    exact resolutionSpec_d' f (i + 1) x.val
+  · rw [(homogeneousCochains X).shape i j h, (homogeneousCochains Y).shape i j h]
+    simp
 
 /-- The range of a `ℤ_p`-semilinear map into a `ℚ_p`-module is stable under `p`. -/
 private theorem pow_smul_mem_range_mono {A B : Type*} [AddCommGroup A] [Module ℤ_[p] A]
@@ -139,5 +155,47 @@ theorem exists_pow_smul_eq_cohomologySpecialization [CompactSpace G] {X : TopRep
   rw [← map_smul]
   refine congrArg (KY.homologyπ n).hom (KY.iCycles_injective n ?_)
   rw [iCycles_cocyclesSpecialization, HomologicalComplex.iCycles_cyclesMkOfEq, hv', map_smul]
+
+/-- **Standard result.** The kernel half of `exists_pow_smul_eq_cohomologySpecialization`: in the
+same situation, a class of `Hⁿ(G, X)` whose specialization to `Hⁿ(G, Y)` vanishes is killed by a
+power of `p`. With it, `Hⁿ(G, X) ⊗ ℚ_p ≅ Hⁿ(G, Y)`.
+
+If the specialization of a cocycle `z` is the coboundary of a cochain `w` with values in `Y`, then
+`p^a w` lifts to a cochain with values in `X`, as in the proof above, and its coboundary is `p^a z`
+because `f` is injective (J. Tate, *Relations between K₂ and Galois cohomology*, Invent. Math. 36
+(1976), 257–274, §2). -/
+theorem exists_pow_smul_eq_zero_of_cohomologySpecialization_eq_zero [CompactSpace G]
+    {X : TopRep ℤ_[p] G} {Y : TopRep ℚ_[p] G} (f : X →SL[algebraMap ℤ_[p] ℚ_[p]] Y)
+    (hf : ∀ g x, f (X.ρ g x) = Y.ρ g (f x)) (hfe : Topology.IsOpenEmbedding f)
+    (hspan : ∀ y : Y, ∃ a : ℕ, (p : ℚ_[p]) ^ a • y ∈ Set.range f) (n : ℕ)
+    (b : continuousCohomology n X) (hb : cohomologySpecialization f hf n b = 0) :
+    ∃ a : ℕ, (p : ℤ_[p]) ^ a • b = 0 := by
+  set KX := homogeneousCochains X
+  set KY := homogeneousCochains Y
+  obtain ⟨z, rfl⟩ := KX.homologyπ_surjective n b
+  obtain ⟨m, hm⟩ : ∃ m, (ComplexShape.up ℕ).prev n = m := ⟨_, rfl⟩
+  rw [cohomologySpecialization_π] at hb
+  obtain ⟨w, hw⟩ := (KY.homologyπ_eq_zero_iff n hm).1 hb
+  obtain ⟨hE, hEs⟩ := resolutionSpec_isOpenEmbedding f hfe hspan (m + 1)
+  obtain ⟨a, v, hv⟩ := hEs w.val
+  have hinv : ∀ g : G, (resolutionX X (m + 1)).ρ g v = v := fun g ↦ hE.injective (by
+    rw [resolutionSpec_equivariant' f hf, hv, map_smul, w.prop g])
+  let v' : KX.X m := ⟨v, hinv⟩
+  have hv' : cochainSpec f hf m v' = (p : ℚ_[p]) ^ a • w := Subtype.ext hv
+  have htiX : ∀ u : KX.X m, KX.iCycles n ((KX.toCycles m n).hom u) = (KX.d m n).hom u :=
+    fun u ↦ ConcreteCategory.congr_hom (KX.toCycles_i m n) u
+  have htiY : ∀ u : KY.X m, KY.iCycles n ((KY.toCycles m n).hom u) = (KY.d m n).hom u :=
+    fun u ↦ ConcreteCategory.congr_hom (KY.toCycles_i m n) u
+  have hw' : (KY.d m n).hom w = KY.iCycles n (cocyclesSpecialization f hf n z) := by
+    rw [← hw]
+    exact (htiY w).symm
+  refine ⟨a, ?_⟩
+  rw [← map_smul]
+  refine (KX.homologyπ_eq_zero_iff n hm).2 ⟨v', KX.iCycles_injective n (Subtype.ext
+    ((resolutionSpec_isOpenEmbedding f hfe hspan (n + 1)).1.injective ?_))⟩
+  change (cochainSpec f hf n _).val = (cochainSpec f hf n _).val
+  refine congrArg Subtype.val ?_
+  rw [htiX, cochainSpec_d' f hf, hv', map_smul, hw', iCycles_cocyclesSpecialization, map_smul,
+    (cochainSpec f hf n).map_smulₛₗ, map_pow, map_natCast]
 
 end SectionConjecture.Standard
