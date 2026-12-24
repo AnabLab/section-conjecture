@@ -3147,11 +3147,14 @@ theorem exists_padic_completion [NumberField K] (w : HeightOneSpectrum (𝓞 K))
   let : Algebra (v.adicCompletion ℚ) (w.adicCompletion K) := ι0.toAlgebra
   have : ContinuousSMul (v.adicCompletion ℚ) (w.adicCompletion K) :=
     continuousSMul_of_algebraMap _ _ hι0
-  have : IsScalarTower ℚ (v.adicCompletion ℚ) (w.adicCompletion K) :=
-    IsScalarTower.of_algebraMap_eq fun _ ↦ by
-      rw [← RingHom.comp_apply]
-      exact congrFun (congrArg DFunLike.coe (Subsingleton.elim _ _)) _
-  have hfin : Module.Finite (v.adicCompletion ℚ) (w.adicCompletion K) := inferInstance
+  -- The `ℚ`-algebra structures on the completions that Mathlib's statements use (other imports
+  -- provide a second one, `DivisionRing.toRatAlgebra`).
+  letI : Algebra ℚ (v.adicCompletion ℚ) := HeightOneSpectrum.instAlgebraAdicCompletion (𝓞 ℚ) ℚ v
+  letI : Algebra ℚ (w.adicCompletion K) := HeightOneSpectrum.instAlgebraAdicCompletion (𝓞 K) K w
+  -- Mathlib's finiteness of `K_w` over `ℚ_v`, with its scalar tower hypothesis given explicitly.
+  have hfin : Module.Finite (v.adicCompletion ℚ) (w.adicCompletion K) :=
+    @NumberField.HeightOneSpectrum.instFiniteAdicCompletionRingOfIntegers ℚ K _ _ _ _ _ v w _ _
+      (IsScalarTower.of_algebraMap_eq' (RingHom.ext_rat _ _))
   let e := Rat.HeightOneSpectrum.adicCompletion.padicEquiv v
   let p := (Rat.HeightOneSpectrum.primesEquiv v : Nat.Primes)
   have : Fact p.val.Prime := ⟨p.property⟩
