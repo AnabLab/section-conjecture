@@ -1,4 +1,5 @@
-import SectionConjecture.AbelianVarieties.GoodReduction
+import SectionConjecture.AbelianVarieties.GoodReductionGalois
+import SectionConjecture.AbelianVarieties.PrimeToPReduction
 
 /-!
 # The criterion of Néron–Ogg–Shafarevich
@@ -65,6 +66,13 @@ theorem inertia_fixes_torsion_of_hasGoodReduction {K : Type} [Field K] (O : Valu
     (hA : A.HasGoodReduction O) (ℓ : ℕ) (hℓ : ℓ.Prime) (hℓO : (ℓ : ResidueField O) ≠ 0)
     (τ : Ω ≃ₐ[K] Ω) (hτ : ∀ x, τ x ∈ W ↔ x ∈ W) (hI : ∀ x ∈ W, W.valuation (τ x - x) < 1)
     (n : ℕ) (x : A.Point Ω) (hx : ℓ ^ n • x = 0) : A.map (τ : Ω →ₐ[K] Ω) x = x := by
-  sorry
+  obtain ⟨𝒜⟩ := hA
+  have hunit : IsUnit (ℓ : O) := (residue_ne_zero_iff_isUnit _).mp (by
+    simpa only [map_natCast] using hℓO)
+  rw [← sub_eq_zero]
+  refine 𝒜.eq_zero_of_nsmul_eq_zero_of_reduction_eq_zero hW (m := ℓ ^ n) ?_ ?_ ?_
+  · simpa only [Nat.cast_pow] using hunit.pow n
+  · rw [smul_sub, ← map_nsmul, hx, map_zero, sub_self]
+  · rw [map_sub, 𝒜.reduction_map_of_inertia hW τ hτ hI x, sub_self]
 
 end SectionConjecture.Standard

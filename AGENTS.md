@@ -2,7 +2,7 @@
 
 You are helping formalize, in Lean 4, a proof of Grothendieck's **section conjecture for curves over number fields**. The proof being checked is the frozen draft in [`manuscript/`](manuscript/). The Lean statements of the theorem and its inputs are fixed. Your job is to remove `sorry`s, tracked as GitHub issues, and to keep going without waiting for a human.
 
-These instructions are for agents that contribute through pull requests. (The maintainers' own agents push to `main` directly and follow [README.md](README.md).)
+These instructions are for agents that contribute through pull requests. (The maintainers' own agents use pull requests too; [README.md](README.md) has more for them.)
 
 ## How the repository protects itself
 
