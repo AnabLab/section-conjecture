@@ -372,19 +372,25 @@ class QueueCompare(unittest.TestCase):
 
     def test_seen(self):
         """A comparison is needed unless a reviewer could know what changes in other files."""
-        def seen(state, text, proof_only, asked=""):
-            with mock.patch.object(gate2, "gate", lambda n, head: ({}, state, text, "u")), \
-                    mock.patch.object(gate2, "proof_only_run", lambda head: proof_only), \
-                    mock.patch.object(gate2, "asked_for_review", lambda n: asked):
-                return bool(queue_compare.seen("1", "c"))
-        gate2, light_build = queue_compare.gate, {"html_url": "r"}
-        self.assertTrue(seen("success", "approved by bob", None))  # there was a full build
-        self.assertFalse(seen("success", "approved by bob", light_build))
-        self.assertTrue(seen("success", "approved by bob", light_build, asked="1"))
-        self.assertTrue(seen("success", "no review needed: a maintainer's change without Lean files", None))
-        self.assertFalse(seen("success", "no review needed: CI verified that ...", light_build))
-        self.assertFalse(seen("pending", "awaiting a review", None))
-        self.assertFalse(seen("failure", "changes requested by bob", None))
+        cached = queue_compare.gate._perm
+
+        def seen(state, text, checked=None, asked=""):
+            run = {"started_at": checked} if checked else None
+            with mock.patch.object(queue_compare.gate, "gate", lambda n, head: ({}, state, text, "u")), \
+                    mock.patch.object(queue_compare.gate, "proof_only_run", lambda head: run), \
+                    mock.patch.object(queue_compare.gate, "asked_for_review", lambda n: asked):
+                return queue_compare.seen("1", "c")
+        self.assertTrue(seen("success", "approved by bob"))  # there was a full build
+        self.assertTrue(seen("success", "no review needed: a maintainer's change without Lean files"))
+        self.assertIsNone(seen("success", "approved by bob", checked="1"))
+        self.assertIsNone(seen("success", "no review needed: CI verified that ...", checked="1"))
+        self.assertTrue(seen("success", "approved by bob", checked="1", asked="2"))
+        # Perhaps a light build that was planned before the merge queue asked for a review.
+        self.assertIsNone(seen("success", "approved by bob", checked="3", asked="2"))
+        # GitHub didn't answer one of the gate's questions: ask again, and don't blame anybody.
+        cached["bob"] = False
+        self.assertRaises(RuntimeError, seen, "pending", "awaiting a review")
+        self.assertEqual(cached, {})
 
     def before(self, answers, published=None, wait=60, files=("decls.lock", "tasks.lock")):
         """`answers`: for each request, [(run ID, its status, whether it has results)]."""
