@@ -25,7 +25,10 @@ of `Ω` with `W.comap φ = O`.
   uses the uniqueness of good models over a DVR (`GoodModel.reductionPRank_eq`).
 * `SAVGoodModel.curve_hasGoodReduction_baseChange`, `SAVGoodModel.jacobian_reductionPRank_eq` and
   `SAVGoodModel.dimNat_baseChange_jacobian`: the three statements in the form used by the proof of
-  Theorem 5.1, for `X_k` and the Jacobian `J_k` of `AbelJacobiSystem.baseChange`.
+  Theorem 5.1, for `X_k` and the Jacobian `J_k` of `AbelJacobiSystem.baseChange`. There, the
+  good reduction of `J` at `O` comes from a positive `p`-rank
+  (`SAVGoodModel.hasGoodReduction_of_reductionPRank_pos`), and `W` lies over
+  `placeSubring p σ₀` when `σ₀ = τ ∘ (K → k)` (`SAVGoodModel.placeSubring_comap`).
 
 For `k = ℚ_p`, the valuation ring `placeSubring p (algebraMap ℚ_[p] ℂ_[p])` is a discrete
 valuation ring with residue field `𝔽_p` (`Standard/SplitPlace.lean`, #975), which gives the
@@ -69,6 +72,7 @@ def residueFieldMap (φ : k →+* Ω) (hW : W.comap φ = O) :
   haveI := isLocalHom_comapRingHom φ hW
   IsLocalRing.ResidueField.map (comapRingHom φ hW)
 
+/-- `κ(O) → κ(W)` sends the residue of `x` to the residue of its image in `W`. -/
 theorem residueFieldMap_residue (φ : k →+* Ω) (hW : W.comap φ = O) (x : O) :
     residueFieldMap φ hW (IsLocalRing.residue O x) =
       IsLocalRing.residue W (comapRingHom φ hW x) :=
@@ -267,5 +271,53 @@ theorem reductionPRank_eq_pRank [IsDiscreteValuationRing W]
     rfl
   rw [h₁, ← pRank_baseChange h.some φ hW B e hκ p]
   exact SAV.AbVar.GoodModel.pRank_eq _ _ p
+
+omit [Field Ω] in
+/-- A positive `p`-rank of the reduction forces good reduction: the `p`-rank is `0` at a place of
+bad reduction. -/
+theorem hasGoodReduction_of_reductionPRank_pos {p : ℕ} [Fact p.Prime]
+    (h : 0 < A.reductionPRank O p) : A.HasGoodReduction O := by
+  by_contra h'
+  simp [SAV.AbVar.reductionPRank, h'] at h
+
+/-- The place of `τ ∘ φ` is the restriction along `φ` of the place of `τ`. -/
+theorem placeSubring_comap {K : Type} [Field K] (p : ℕ) [Fact p.Prime] (τ : k →+* ℂ_[p])
+    (φ : K →+* k) : (placeSubring p τ).comap φ = placeSubring p (τ.comp φ) := by
+  ext x
+  rfl
+
+/-! ### The form used in Theorem 5.1 -/
+
+section Jacobian
+
+variable {K : Type} [Field K] [Algebra K k] {O' : ValuationSubring K} {W' : ValuationSubring k}
+
+/-- **(a) Good reduction of the curve after base change**: if `X` has good reduction at `O'` and
+`W'` lies over `O'`, then `X_k` has good reduction at `W'`. -/
+theorem curve_hasGoodReduction_baseChange {X : SmoothProjCurve K} (h : X.HasGoodReduction O')
+    (hW : W'.comap (algebraMap K k) = O') : (X.baseChangeCurve k).HasGoodReduction W' :=
+  h.baseChange (algebraMap K k) hW (X.baseChangeCurve k) (Iso.refl _)
+
+/-- **(b) The `p`-rank of the Jacobian after base change.** If the reduction of `J` at `O'` has
+positive `p`-rank, `W'` is a discrete valuation ring over `O'` and its residue field is algebraic
+over that of `O'`, then the `p`-rank of the reduction of `J` at `O'` is the `p`-rank of any good
+model of `J_k` over `W'`. -/
+theorem jacobian_reductionPRank_eq {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem)
+    [IsDiscreteValuationRing W'] (hW : W'.comap (algebraMap K k) = O')
+    (hκ : (residueFieldMap (algebraMap K k) hW).IsIntegral) {p : ℕ} [Fact p.Prime]
+    (h : 0 < (ofTC 𝒥.J).reductionPRank O' p) (ℬ : (ofTC (𝒥.baseChange k).J).GoodModel W') :
+    (ofTC 𝒥.J).reductionPRank O' p = ℬ.pRank p :=
+  let e : (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap K k)))).obj (ofTC 𝒥.J).sch ≅
+      (ofTC (𝒥.baseChange k).J).sch := Iso.refl _
+  have : IsMonHom e.hom := inferInstanceAs (IsMonHom (𝟙 _))
+  reductionPRank_eq_pRank (algebraMap K k) hW (ofTC (𝒥.baseChange k).J) e hκ
+    (hasGoodReduction_of_reductionPRank_pos h) ℬ p
+
+/-- **(d) The dimension of the Jacobian** does not change under base change. -/
+theorem dimNat_baseChange_jacobian {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) :
+    (ofTC (𝒥.baseChange k).J).dimNat = (ofTC 𝒥.J).dimNat :=
+  congrArg (fun d => (WithBot.unbotD 0 d).toNat) (AV.baseChange_dim (k := k) (ofTC 𝒥.J))
+
+end Jacobian
 
 end SectionConjecture.SAVGoodModel
