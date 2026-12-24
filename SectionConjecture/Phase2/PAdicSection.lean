@@ -14,6 +14,7 @@ import SectionConjecture.Phase2.CollarSplit
 import SectionConjecture.Phase2.BranchPlaces
 import SectionConjecture.Phase2.ExteriorSheets
 import SectionConjecture.Phase2.RationalCollar
+import SectionConjecture.Phase2.SpectralCollar
 import SectionConjecture.Phase2.CollarLevel
 import SectionConjecture.Phase2.NodeParts
 import SectionConjecture.Phase2.StableNodes
@@ -240,6 +241,44 @@ def HorizontalIndexAt (E : IntermediateField K₀ (Ω F)) (P : Place k F) (e : �
   0 < e ∧ ∃ V : ValuationSubring (Ω F), LiesOver k F V P ∧
     ∀ n : ℕ, (∀ x ∈ E, ∃ a : K₀, V.valuation x ^ n = V.valuation (a : Ω F)) ↔ e ∣ n
 
+/-- **Exterior evaluations from split collars, tested at all points**, *The p-adic section
+conjecture* (6 October 2026), §3, `lem:local-normal-form`, `prop:patching`,
+`lem:point-transfer` and §4, `prop:first-stage`. This is
+`exists_exterior_evaluations_of_rational_splits` after its norm test. The splitting is
+assumed only for complete algebras bounded by the supremum over all points of the full
+preimage of the closed collar (`IsCollarPoint`). The affinoid algebra of that preimage
+with its supremum norm is such an algebra; it carries the overlap in `prop:patching`.
+
+Geometric inertia lifts to a prolongation above a place in `S`. Extending constants
+preserves its parameter, so choose one depth for all branch disks above that place,
+disjoint from each other and the fixed point. Restrict the product splitting to the open
+interior in each branch disk and glue the exterior pullback to trivial inner covers.
+Algebraize and descend a connected finite étale component over the auxiliary curve as in
+§6 (`sec:realization`). This preserves horizontal value groups. For each embedding of the
+upper field, evaluate the exterior map on affine charts in the completion of its image.
+This needs further decomposition. -/
+theorem exists_exterior_evaluations_of_spectral_splits
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W)
+    (E : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ E] [IsGalois K₀ E]
+    (hbranch : ∃ σ ∈ inertiaSet k F, ∃ x ∈ E, σ x ≠ x)
+    (S : Set (Place k F)) [Finite S] (hS : S = {P | RamifiesOver E P})
+    (t : S → F) (ht : ∀ i : S, i.val.ord (t i) = 1) :
+    ∃ N : S → ℕ,
+      ∀ D : IntermediateField K₀ (Ω F), FiniteDimensional K₀ D →
+        (∀ (i : S) (s : ℕ) (e : Fin s → ℕ), (∀ j, HorizontalIndexAt E i.val (e j)) →
+          SplitsOnSpectralCollar p W D (algebraMap F K₀ (t i)) (N i) e) →
+        ∃ U : IntermediateField K₀ (Ω F), FiniteDimensional K₀ U ∧ D ≤ U ∧
+          (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+            ∀ x ∈ U, ∃ y ∈ D, V.valuation x = V.valuation y) ∧
+          (letI := Valued.mk' W.valuation
+           letI : Algebra K₀ (UniformSpace.Completion (Ω F)) :=
+             ((algebraMap (Ω F) (UniformSpace.Completion (Ω F))).comp
+               (algebraMap K₀ (Ω F))).toAlgebra
+           ∀ i : U →ₐ[K₀] Ω F, HasAffineEvaluation K₀ E (completionClosure i.fieldRange)) := by
+  sorry
+
 /-- **Exterior evaluations from split rational collars**, *The p-adic section conjecture*
 (6 October 2026), §3, `lem:local-normal-form`, `prop:patching`, `lem:point-transfer`
 and §4, `prop:first-stage`. Geometric inertia lifts to a prolongation above a place
@@ -279,7 +318,11 @@ theorem exists_exterior_evaluations_of_rational_splits
              ((algebraMap (Ω F) (UniformSpace.Completion (Ω F))).comp
                (algebraMap K₀ (Ω F))).toAlgebra
            ∀ i : U →ₐ[K₀] Ω F, HasAffineEvaluation K₀ E (completionClosure i.fieldRange)) := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨N, hN⟩ :=
+    exists_exterior_evaluations_of_spectral_splits p k F hF W hW hp hr E hbranch S hS t ht
+  exact ⟨N, fun D hD hsplit ↦ hN D hD fun i s e he ↦ (hsplit i s e he).toSpectral hF hp hr
+    (algebraMap_notMem_Kbar_of_ord_eq_one hF (ht i))⟩
 
 /-- **Patching a tame cover and mapping its sheets**, *The p-adic section conjecture*
 (6 October 2026), §3, `lem:local-normal-form`, `prop:patching`, `lem:point-transfer`
