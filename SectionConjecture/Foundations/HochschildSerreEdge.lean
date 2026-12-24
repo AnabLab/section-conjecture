@@ -313,4 +313,249 @@ theorem exists_isNormalized (hN : IsClosed (N : Set G)) (x : H2 G M)
 
 end Normalization
 
+section Edge
+
+variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  {N : Subgroup G} [N.Normal]
+
+variable (C : EdgeCoefficients G N) in
+open Classical in
+/-- The map `H²(G, M)₁ → H¹(G ⧸ N, V)` on the explicit model: the class of the edge cocycle of a
+normalized representative, and `0` on classes without one. -/
+noncomputable def edgeExplicit (x : H2 G C.M) : H1 (G ⧸ N) C.V :=
+  if h : ∃ f : Z2 G C.M, IsNormalized N (f : G × G → C.M) ∧ (f : H2 G C.M) = x then
+    (edgeCocycle C h.choose.2 h.choose_spec.1 : H1 (G ⧸ N) C.V)
+  else 0
+
+variable {C : EdgeCoefficients G N}
+
+/-- On the class of a normalized cocycle, `edgeExplicit` is the class of its edge cocycle. -/
+theorem edgeExplicit_mk (f : Z2 G C.M) (h0 : IsNormalized N (f : G × G → C.M)) :
+    edgeExplicit C (f : H2 G C.M) = (edgeCocycle C f.2 h0 : H1 (G ⧸ N) C.V) := by
+  have h : ∃ f' : Z2 G C.M, IsNormalized N (f' : G × G → C.M) ∧
+      (f' : H2 G C.M) = (f : H2 G C.M) := ⟨f, h0, rfl⟩
+  simp only [edgeExplicit, h, ↓reduceDIte]
+  have hcl := h.choose_spec.2
+  rw [H2pi_eq_iff, mem_B2_iff'] at hcl
+  obtain ⟨c, hc, hcf⟩ := hcl
+  refine mk_edgeCocycle_eq f.2 h0 h.choose.2 h.choose_spec.1 c hc fun g k => ?_
+  have := hcf g k
+  simp only [Pi.sub_apply] at this
+  rw [this]
+  abel
+
+/-- `edgeExplicit` is additive on classes with normalized representatives. -/
+theorem edgeExplicit_add (f f' : Z2 G C.M) (h0 : IsNormalized N (f : G × G → C.M))
+    (h0' : IsNormalized N (f' : G × G → C.M)) :
+    edgeExplicit C ((f : H2 G C.M) + f') = edgeExplicit C f + edgeExplicit C f' := by
+  have h0'' : IsNormalized N ((f + f' : Z2 G C.M) : G × G → C.M) := fun g n => by
+    simp [h0 g n, h0' g n]
+  rw [← QuotientAddGroup.mk_add, edgeExplicit_mk _ h0'', edgeExplicit_mk _ h0,
+    edgeExplicit_mk _ h0', ← QuotientAddGroup.mk_add]
+  congr 1
+  refine Subtype.ext (funext fun q => ?_)
+  induction q using QuotientGroup.induction_on with
+  | H g =>
+    change edgeValue C _ h0'' g = edgeValue C _ h0 g + edgeValue C _ h0' g
+    simp only [edgeValue, ← map_add, ← QuotientAddGroup.mk_add]
+    rfl
+
+end Edge
+
+section Kernel
+
+variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  {M : Type} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M]
+  [ContinuousSMul G M] {N : Subgroup G} [N.Normal]
+
+omit [ContinuousSMul G M] [N.Normal] in
+/-- **A continuous choice of primitives.** If, for a jointly continuous family `Φ g` of functions
+on a compact normal subgroup `N`, each `Φ g` is a coboundary, the primitives can be chosen to
+depend continuously on `g`. -/
+theorem exists_continuous_primitive [CompactSpace N] {Φ : G → N → M}
+    (hΦ : Continuous fun p : N × G => Φ p.2 p.1)
+    (h : ∀ g : G, ∃ m : M, ∀ n : N, Φ g n = (n : G) • m - m) :
+    ∃ F : G → M, Continuous F ∧ ∀ (g : G) (n : N), Φ g n = (n : G) • F g - F g := by
+  let ψ : N × G → M := fun p => Φ p.2 p.1
+  have hloc : IsLocallyConstant ψ := (IsLocallyConstant.iff_continuous ψ).2 hΦ
+  let V : Subgroup G := (rightTranslationStabilizer ψ).comap (MonoidHom.inr N G)
+  have hV : IsOpen (V : Set G) :=
+    (isOpen_rightTranslationStabilizer hloc).preimage (continuous_const.prodMk continuous_id)
+  have hψV : ∀ (x : G) (v : V) (n : N), Φ (x * v) n = Φ x n := fun x v n => by
+    simpa [ψ] using (mem_rightTranslationStabilizer.1 (Subgroup.mem_comap.1 v.2)) (n, x)
+  have : DiscreteTopology (G ⧸ V) := QuotientGroup.discreteTopology hV
+  choose m hm using h
+  refine ⟨fun g => m (g : G ⧸ V).out,
+    (continuous_of_discreteTopology (f := fun q : G ⧸ V => m q.out)).comp
+      QuotientGroup.continuous_mk, fun g n => ?_⟩
+  have hx : (g : G ⧸ V).out⁻¹ * g ∈ V := QuotientGroup.eq.1 (QuotientGroup.out_eq' _)
+  have hψ := hψV (g : G ⧸ V).out ⟨_, hx⟩ n
+  simp only [mul_inv_cancel_left] at hψ
+  rw [hψ]
+  exact hm _ n
+
+omit [CompactSpace G] in
+/-- A normalized cocycle that also vanishes when its first argument lies in `N` is inflated from
+`G ⧸ N`. -/
+theorem mem_range_explicitInfl2 (f : Z2 G M) (h0 : IsNormalized N (f : G × G → M))
+    (h1 : ∀ (n : N) (g : G), (f : G × G → M) (n, g) = 0) :
+    (f : H2 G M) ∈ (explicitInfl2 G M N).range := by
+  have hc := (mem_Z2_iff.1 f.2).2
+  have hright : ∀ (g h : G) (n n' : N),
+      (f : G × G → M) (g * n, h * n') = (f : G × G → M) (g, h) := fun g h n n' => by
+    rw [h0.apply_mul_coe hc, h0.mul_coe_apply hc, h1, smul_zero, zero_add,
+      h0.coe_mul_apply hc]
+  have hfixed : ∀ (n : N) (g h : G), n • (f : G × G → M) (g, h) = (f : G × G → M) (g, h) :=
+    fun n g h => by
+      have := hc n g h
+      rw [h1, h1, add_zero, add_zero, ← mul_coe_conjInv] at this
+      have h2 := hright g h (conjInv g n) 1
+      rw [OneMemClass.coe_one, mul_one] at h2
+      rw [h2] at this
+      exact this.symm
+  exact ⟨_, explicitInfl2_descendZ2 f hright hfixed⟩
+
+end Kernel
+
+section EdgeKernel
+
+variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  {N : Subgroup G} [N.Normal] {C : EdgeCoefficients G N}
+
+/-- Inflated classes have zero edge class. -/
+theorem edgeExplicit_explicitInfl2 (z : H2 (G ⧸ N) (FixedPoints.addSubgroup N C.M)) :
+    edgeExplicit C (explicitInfl2 G C.M N z) = 0 := by
+  obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective z
+  let z' := addCoboundary z
+    (fun _ => -(z : (G ⧸ N) × (G ⧸ N) → FixedPoints.addSubgroup N C.M) (1, 1))
+    continuous_const
+  have hz' : (z' : H2 (G ⧸ N) (FixedPoints.addSubgroup N C.M)) = z := mk_addCoboundary _ _ _
+  change edgeExplicit C (explicitInfl2 G C.M N (z : H2 (G ⧸ N) _)) = 0
+  rw [← hz', explicitInfl2_mk]
+  set f := cocyclesMap2 (G ⧸ N) (FixedPoints.addSubgroup N C.M) G C.M
+    (ContinuousMonoidHom.quotientMk N) (FixedPoints.addSubgroup N C.M).subtype
+    (continuous_fixedPoints_addSubgroup_subtype G C.M N) (subtype_quotientMk_smul G C.M N) z'
+  have hz1 : ∀ q, (z' : (G ⧸ N) × (G ⧸ N) → FixedPoints.addSubgroup N C.M) (q, 1) = 0 := fun q => by
+    simp only [z', addCoboundary_apply, smul_neg]
+    rw [map_one_snd_of_mem_Z2 z.2]
+    abel
+  have hz2 : ∀ q, (z' : (G ⧸ N) × (G ⧸ N) → FixedPoints.addSubgroup N C.M) (1, q) = 0 := fun q => by
+    rw [map_one_fst_of_mem_Z2 z'.2, hz1]
+  have hf : ∀ g h : G, (f : G × G → C.M) (g, h) =
+      ((z' : (G ⧸ N) × (G ⧸ N) → FixedPoints.addSubgroup N C.M) (g, h) : C.M) := fun _ _ => rfl
+  have hN : ∀ n : N, ((n : G) : G ⧸ N) = 1 := fun n => (QuotientGroup.eq_one_iff _).2 n.2
+  have h0 : IsNormalized N (f : G × G → C.M) := fun g n => by
+    rw [hf]
+    rw [hN, hz1, ZeroMemClass.coe_zero]
+  rw [edgeExplicit_mk f h0, H1pi_eq_zero_iff, mem_B1_iff]
+  refine ⟨0, fun q => ?_⟩
+  induction q using QuotientGroup.induction_on with
+  | H g =>
+    have : fiberCocycle f.2 h0 g = 0 := Subtype.ext (funext fun n => by
+      rw [fiberCocycle_apply, hf]
+      rw [hN, hz2, ZeroMemClass.coe_zero]
+      rfl)
+    simp [edgeValue, this]
+
+
+/-- **Exactness at `H²(G, M)₁`.** A class with a normalized representative and zero edge class is
+inflated from `G ⧸ N`. -/
+theorem mem_range_of_edgeExplicit_eq_zero [TotallyDisconnectedSpace G]
+    (hN : IsClosed (N : Set G)) (f : Z2 G C.M) (h0 : IsNormalized N (f : G × G → C.M))
+    (hx : edgeExplicit C (f : H2 G C.M) = 0) :
+    (f : H2 G C.M) ∈ (explicitInfl2 G C.M N).range := by
+  have : CompactSpace N := isCompact_iff_compactSpace.mp hN.isCompact
+  have hfc := (mem_Z2_iff.1 f.2).2
+  rw [edgeExplicit_mk f h0, H1pi_eq_zero_iff, mem_B1_iff] at hx
+  obtain ⟨w, hw⟩ := hx
+  obtain ⟨y, rfl⟩ := C.e.surjective w
+  obtain ⟨y, rfl⟩ := (explicitH1AddEquivContinuousCohomology N C.M).surjective y
+  obtain ⟨c₀, rfl⟩ := QuotientAddGroup.mk_surjective y
+  have hc₀ := mem_Z1_iff.1 c₀.2
+  -- the classes of the fiber cocycles are the coboundaries of `[c₀]`
+  have hcls : ∀ g : G, (fiberCocycle f.2 h0 g : H1 N C.M) =
+      g • ((c₀ : Z1 N C.M) : H1 N C.M) - (c₀ : H1 N C.M) := fun g => by
+    have h := hw g
+    rw [edgeCocycle_apply, edgeValue, ← C.e_conj, conj_apply, ← map_sub, ← map_sub] at h
+    rw [← explicitConj1_apply_eq_smul]
+    exact ((explicitH1AddEquivContinuousCohomology N C.M).injective (C.e.injective h)).symm
+  let Φ : G → N → C.M := fun g n =>
+    (f : G × G → C.M) (n, g) - (g • (c₀ : N → C.M) (conjInv g n) - (c₀ : N → C.M) n)
+  have hconj : Continuous fun p : N × G => conjInv p.2 p.1 :=
+    continuous_induced_rng.2 (by simp only [Function.comp_def, coe_conjInv]; fun_prop)
+  have hΦc : Continuous fun p : N × G => Φ p.2 p.1 :=
+    ((mem_Z2_iff.1 f.2).1.comp ((continuous_subtype_val.comp continuous_fst).prodMk
+      continuous_snd)).sub ((continuous_snd.smul (hc₀.1.comp hconj)).sub
+        (hc₀.1.comp continuous_fst))
+  have hΦ : ∀ g : G, ∃ m : C.M, ∀ n : N, Φ g n = (n : G) • m - m := fun g => by
+    have h := hcls g
+    rw [smul_mk, ← QuotientAddGroup.mk_sub, H1pi_eq_iff, mem_B1_iff] at h
+    obtain ⟨m, hm⟩ := h
+    refine ⟨m, fun n => ?_⟩
+    have := hm n
+    simp only [Pi.sub_apply, AddSubgroup.coe_sub, fiberCocycle_apply, cocyclesMap1_apply,
+      DistribSMul.toAddMonoidHom_apply, inverseConjugationHom_eq_conjInv,
+      Subgroup.smul_def] at this
+    rw [this]
+  obtain ⟨F, hF, hFΦ⟩ := exists_continuous_primitive hΦc hΦ
+  have hconj1 : ∀ n : N, conjInv 1 n = n := fun n => Subtype.ext (by simp)
+  have hF1 : ∀ n : N, (n : G) • F 1 = F 1 := fun n => by
+    have h01 : (f : G × G → C.M) (n, 1) = 0 := by simpa using h0 (n : G) 1
+    have := hFΦ 1 n
+    simp only [Φ, hconj1, one_smul, sub_self, h01] at this
+    exact sub_eq_zero.1 this.symm
+  let F' : G → C.M := fun g => F g - F 1
+  have hF'Φ : ∀ (g : G) (n : N), Φ g n = (n : G) • F' g - F' g := fun g n => by
+    simp only [F', smul_sub, hF1, hFΦ g n]
+    abel
+  have hF'1 : F' 1 = 0 := sub_self _
+  -- the continuous section and the correcting cochain
+  obtain ⟨s, hs_cont, hs, hs1⟩ := exists_continuous_section N hN
+  have hsq : Continuous fun g : G => s g := hs_cont.comp QuotientGroup.continuous_mk
+  have hsN : ∀ n : N, s (n : G) = 1 := fun n => by
+    rw [← hs1]
+    congr 1
+    exact (QuotientGroup.eq_one_iff _).2 n.2
+  have hkN : ∀ g : G, (s g)⁻¹ * g ∈ N := fun g => QuotientGroup.eq.1 (hs g)
+  let k : G → N := fun g => ⟨(s g)⁻¹ * g, hkN g⟩
+  have hk : Continuous k := continuous_induced_rng.2 (hsq.inv.mul continuous_id)
+  have hkN' : ∀ n : N, k n = n := fun n => Subtype.ext (by simp [k, hsN])
+  have hsk : ∀ g : G, s g * (k g : G) = g := fun g => by simp [k]
+  let c : G → C.M := fun g => -F' (s g) + s g • (c₀ : N → C.M) (k g)
+  have hcc : Continuous c := ((hF.comp hsq).sub continuous_const).neg.add
+    (hsq.smul (hc₀.1.comp hk))
+  have hcN : ∀ n : N, c n = (c₀ : N → C.M) n := fun n => by
+    simp only [c, hsN, hkN', hF'1, neg_zero, zero_add, one_smul]
+  have hcmul : ∀ (g : G) (n : N), c (g * n) = c g + g • (c₀ : N → C.M) n := fun g n => by
+    have hsg : s ((g * n : G) : G ⧸ N) = s g := by rw [QuotientGroup.mk_mul_of_mem g n.2]
+    have hkmul : k (g * n) = k g * n := Subtype.ext (by simp [k, mul_assoc])
+    simp only [c]
+    rw [hkmul, hsg, hc₀.2, smul_add, Subgroup.smul_def, smul_smul, hsk]
+    abel
+  let f' := addCoboundary f c hcc
+  have h0' : IsNormalized N (f' : G × G → C.M) := fun g n => by
+    simp only [f', addCoboundary_apply, h0 g n, hcmul, hcN]
+    abel
+  -- `f'` vanishes at `(n, t)` for `t` in the image of the section
+  have hst : ∀ (n : N) (q : G ⧸ N), (f' : G × G → C.M) (n, s q) = 0 := fun n q => by
+    have hsq' : s ((s q : G) : G ⧸ N) = s q := by rw [hs]
+    have hk1 : k (s q) = 1 := Subtype.ext (by simp [k, hsq'])
+    have hct : c (s q) = -F' (s q) := by
+      simp only [c, hsq', hk1, map_one_of_mem_Z1 c₀.2, smul_zero, add_zero]
+    have hnt : c ((n : G) * s q) = c (s q) + s q • (c₀ : N → C.M) (conjInv (s q) n) := by
+      rw [← mul_coe_conjInv, hcmul]
+    have := hF'Φ (s q) n
+    simp only [Φ] at this
+    simp only [f', addCoboundary_apply, hnt, hcN, hct, smul_neg]
+    linear_combination (norm := abel) this
+  -- hence everywhere, by the crossed-homomorphism identity
+  have h1' : ∀ (n : N) (g : G), (f' : G × G → C.M) (n, g) = 0 := fun n g => by
+    have h := h0'.apply_mul (mem_Z2_iff.1 f'.2).2 (s g) (k g) n
+    rw [hsk, h0' _ (k g), h0' (s g) (k g), hst, smul_zero] at h
+    simpa using h
+  have hmem := mem_range_explicitInfl2 f' h0' h1'
+  rwa [show (f' : H2 G C.M) = f from mk_addCoboundary _ _ _] at hmem
+
+end EdgeKernel
+
 end SectionConjecture.Foundations.HochschildSerre
