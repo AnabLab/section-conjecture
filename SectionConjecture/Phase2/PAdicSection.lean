@@ -17,6 +17,7 @@ import SectionConjecture.Phase2.ExteriorPoint
 import SectionConjecture.Phase2.InertiaIndex
 import SectionConjecture.Phase2.HorizontalValues
 import SectionConjecture.Phase2.RootOfSplit
+import SectionConjecture.Phase2.ArbitraryRoots
 
 /-!
 # Phase 2: the p-adic section conjecture
@@ -346,7 +347,36 @@ theorem exists_line_cover_with_collar_root
           V.valuation (t : Ω F) ≤ V.valuation (p : Ω F) ^ a →
           ∀ n, V.valuation (q n ^ m - (t : Ω F)) ≤ V.valuation (p : Ω F) ^ n ∧
             V.valuation (q (n + 1) - q n) ≤ V.valuation (p : Ω F) ^ n := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  let : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
+  have hp0 : (p : Ω F) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+  have hv0 : 0 < W.valuation (p : Ω F) := zero_lt_iff.mpr ((map_ne_zero _).mpr hp0)
+  have hv1 : W.valuation (p : Ω F) < 1 := by
+    by_contra h
+    refine hp ((W.valuation_le_one_iff _).mp ?_)
+    rw [map_inv₀]
+    exact inv_le_one_of_one_le₀ (not_lt.mp h)
+  have hD : (padicValNat p m : ℝ) + 1 / ((p : ℝ) - 1) < (N + m + 1 : ℕ) := by
+    have hlt : padicValNat p m < m := (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).trans_le
+      (Nat.le_of_dvd hm pow_padicValNat_dvd)
+    have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast (Fact.out : p.Prime).two_le
+    have h1 : 1 / ((p : ℝ) - 1) ≤ 1 := by
+      rw [div_le_one (by linarith)]
+      linarith
+    have h2 : (padicValNat p m : ℝ) + 1 ≤ m := by exact_mod_cast hlt
+    push_cast
+    linarith
+  let α : Kbar k F := (p : Kbar k F) ^ (2 * (N + m + 1) + 3)
+  have hα : W.valuation (α : Ω F) = W.valuation (p : Ω F) ^ (2 * (N + m + 1) + 3) := by
+    simp [α]
+  have hα0 : α ≠ 0 := fun h ↦ (pow_ne_zero _ hv0.ne') (by
+    rw [← hα, h, IntermediateField.coe_zero, map_zero])
+  obtain ⟨y, hram, hroot⟩ := exists_line_cover_with_annulus_root p k F hF W hW hp hr ℓ hℓ ho
+    hne t ht m hm (N + m + 1) hD α hα0
+    (by rw [hα]; exact pow_lt_pow_right_of_lt_one₀ hv0 hv1 (by omega))
+  obtain ⟨q, hq, hreg, hbd⟩ := (hroot (N + m + 2) (N + m + 3) (by omega) (by omega)
+    (by rw [hα]; exact pow_lt_pow_right_of_lt_one₀ hv0 hv1 (by omega))).exists_collarBounds
+  exact ⟨y, hram, N + m + 2, N + m + 3, by omega, by omega, q, hq, hreg, hbd⟩
 
 /-- **Collar roots of arbitrary order**, *The p-adic section conjecture*
 (6 October 2026), §5, Proposition `prop:arbitrary-roots`, pulled back as in
