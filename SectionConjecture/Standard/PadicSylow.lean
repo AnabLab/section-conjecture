@@ -1,6 +1,7 @@
 import OAI.NumberTheory.Transcendence.Arith.Galois
 import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
 import TauCeti.NumberTheory.LocalField.Padic
+import TauCeti.NumberTheory.LocalField.Tame.Character
 import TauCeti.NumberTheory.LocalField.Unramified.ZHat
 import TauCeti.NumberTheory.LocalField.WildInertia
 import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Containment
@@ -72,7 +73,43 @@ theorem inertia_commutator_mem_and_torsionFree_mod_wildInertia :
       x * y * x⁻¹ * y⁻¹ ∈ wildInertiaSubgroup K) ∧
     (∀ x ∈ inertiaSubgroup K, ∀ n : ℕ, n ≠ 0 → x ^ n ∈ wildInertiaSubgroup K →
       x ∈ wildInertiaSubgroup K) := by
-  sorry
+  set p := ringChar 𝓀[K]
+  have hp : p.Prime := prime_ringChar_residueField K
+  -- `ℤ̂^{(p')}(1)` is torsion-free: write `n = p ^ e * n'` with `p ∤ n'`; the level-`m` component
+  -- is the `n'`-th power of the level-`m n'` one, which is killed by `gcd (m n', n) = n'`.
+  have htf : ∀ (t : PrimeToPTateModule p (AlgebraicClosure K)) (n : ℕ), n ≠ 0 → t ^ n = 1 →
+      t = 1 := by
+    intro t n hn ht
+    obtain ⟨e, n', hn', rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hn p hp.one_lt.ne'
+    have hn'p : n'.Coprime p := Nat.coprime_comm.1 (hp.coprime_iff_not_dvd.2 hn')
+    refine PrimeToPTateModule.ext fun m ↦ Subtype.ext ?_
+    let M : {m : ℕ // m ≠ 0 ∧ m.Coprime p} :=
+      ⟨m * n', mul_ne_zero m.2.1 (fun h ↦ hn' (h ▸ dvd_zero p)), Nat.Coprime.mul_left m.2.2 hn'p⟩
+    set ζ : (AlgebraicClosure K)ˣ := (PrimeToPTateModule.proj M t : (AlgebraicClosure K)ˣ)
+    have hζn : ζ ^ (p ^ e * n') = 1 := by
+      simpa [ζ] using congrArg (fun s ↦ (PrimeToPTateModule.proj M s : (AlgebraicClosure K)ˣ)) ht
+    have hζM : ζ ^ (m * n' : ℕ) = 1 := (mem_rootsOfUnity _ _).1 (PrimeToPTateModule.proj M t).2
+    have hgcd : (m * n' : ℕ).gcd (p ^ e * n') = n' := by
+      rw [Nat.gcd_mul_right, (Nat.Coprime.pow_right e m.2.2).gcd_eq_one, one_mul]
+    have h := PrimeToPTateModule.proj_pow_div t (m := M) (n := m) (dvd_mul_right _ _)
+    rw [show (M : ℕ) / m = n' from Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero m.2.1)] at h
+    rw [← h, map_one]
+    simpa [hgcd] using pow_gcd_eq_one.2 ⟨hζM, hζn⟩
+  have hker (σ : inertiaSubgroup K) :
+      inertiaTameCharacter K σ = 1 ↔ (σ : Field.absoluteGaloisGroup K) ∈ wildInertiaSubgroup K := by
+    rw [← Subgroup.mem_subgroupOf, ← ker_inertiaTameCharacter K]
+    rfl
+  refine ⟨fun x hx y hy ↦ ?_, fun x hx n hn h ↦ ?_⟩
+  · set a : inertiaSubgroup K := ⟨x, hx⟩
+    set b : inertiaSubgroup K := ⟨y, hy⟩
+    have key : inertiaTameCharacter K (a * b * a⁻¹ * b⁻¹) = 1 := by
+      rw [map_mul, map_mul, map_mul, map_inv, map_inv, mul_inv_eq_one, mul_inv_eq_iff_eq_mul,
+        mul_comm]
+    exact (hker _).1 key
+  · set a : inertiaSubgroup K := ⟨x, hx⟩
+    refine (hker a).1 (htf _ n hn ?_)
+    rw [← map_pow]
+    exact (hker (a ^ n)).2 h
 
 /-- **Standard result.** Let `K` be a nonarchimedean local field with residue field of order `Q`
 and characteristic `p`, and `q ≠ p` a prime. Then `G_K` has a pro-`q` subgroup containing an
