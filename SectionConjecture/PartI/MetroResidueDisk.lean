@@ -1,6 +1,7 @@
 import SectionConjecture.Standard.GoodReductionValuations
 import SectionConjecture.PartI.MetroArtinSchreier
 import SectionConjecture.PartI.MetroLevels
+import SectionConjecture.PartI.ArtinSchreierExtensions
 import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 import Mathlib.RingTheory.PowerSeries.Basic
 
@@ -197,7 +198,8 @@ compare `MonogenicValuation`, #918, for monic polynomials. The roots `ζ'` in on
 differ by more than `1`. So the `p^{N−j}` residue degrees `p^j` exhaust `[F_D : F] = p^N`, since
 `F_D = F(y)`; these are all the extensions, with residue fields `κ(s̄)(θ̄)`. The residue
 field is a Frobenius twist of the Artin–Schreier curve `Y^p − Y = P(S)/e`, of genus
-`(p − 1)(d − 1)/2` and `p`-rank `0` (S4, #872, and D3.3, #896). Needs further decomposition. -/
+`(p − 1)(d − 1)/2` and `p`-rank `0` (S4, #872, and D3.3, #896). The proof is
+`ArtinSchreierExtensions.exists_artinSchreier_valuations` (`ArtinSchreierExtensions.lean`). -/
 theorem exists_artinSchreier_extensions (hp2 : p ≠ 2) {V : OverInt p F} {s : F} (hs : s ∈ V.1)
     (htr : Transcendental (κ p) (residue V.1 ⟨s, hs⟩))
     (hgen : IntermediateField.adjoin (κ p) {residue V.1 ⟨s, hs⟩} = ⊤)
@@ -217,7 +219,19 @@ theorem exists_artinSchreier_extensions (hp2 : p ≠ 2) {V : OverInt p F} {s : F
       w.1.comap (algebraMap F FD) = V.1 ∧ TauCeti.IsFunctionField (κ p) (ResidueField w.1) ∧
       2 * TauCeti.genus (κ p) (ResidueField w.1) = (p - 1) * (P.natDegree - 1) ∧
       ∀ hw : TauCeti.IsFunctionField (κ p) (ResidueField w.1), Standard.funFieldPRank p hw = 0 := by
-  sorry
+  -- `p ≠ 2` is not needed: `irreducible_artinSchreier_twist` holds for every `p`.
+  have _ := hp2
+  classical
+  obtain ⟨w, hinj, hw⟩ := ArtinSchreierExtensions.exists_artinSchreier_valuations V.2 hs htr hgen
+    hj hjN hζ Q hQ hQred hg P hd1 hdp hgP hdeg y hy hgen_y
+  let W : Fin (p ^ (N - j)) → OverInt p FD := fun i ↦
+    ⟨w i, ArtinSchreierExtensions.comap_eq V.2 (hw i).1⟩
+  have hWinj : Function.Injective W := fun i i' h ↦ hinj (congrArg Subtype.val h)
+  refine ⟨Finset.univ.image W, ?_, fun w' hw' ↦ ?_⟩
+  · rw [Finset.card_image_of_injective _ hWinj, Finset.card_univ, Fintype.card_fin]
+  obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hw'
+  obtain ⟨hF, hgenus, hrank⟩ := (hw i).2 (W i).2
+  exact ⟨(hw i).1, hF, hgenus, fun _ ↦ hrank⟩
 
 /-- **At the top level, `y` generates `F_D`** (draft §3, `metrodisks.tex` l.145–200; the step
 `F_D = F(u)` of D3.7).
