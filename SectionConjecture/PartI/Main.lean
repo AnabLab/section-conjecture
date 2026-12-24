@@ -2,6 +2,7 @@ import Mathlib.GroupTheory.Abelianization.Finite
 import Mathlib.RingTheory.Localization.BaseChange
 import SectionConjecture.AbelianVarieties.Tate
 import SectionConjecture.AbelianVarieties.Local.Recurrence
+import SectionConjecture.AbelianVarieties.Subvariety.Projectors
 import SectionConjecture.Curves.GenusComparison
 import SectionConjecture.Curves.Hurwitz
 import SectionConjecture.Inputs.OpenAI
@@ -59,7 +60,6 @@ import SectionConjecture.PartI.CoverDescent
 import SectionConjecture.Foundations.BaseChangeHom
 import SectionConjecture.PartI.LevelTuples
 import SectionConjecture.PartI.CoordEmb
-import SectionConjecture.AbelianVarieties.Subvariety.Projectors
 
 /-!
 # Part I: from the logarithm bound (L) to the section conjecture (draft §§2–9)
