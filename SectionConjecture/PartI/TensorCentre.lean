@@ -48,6 +48,33 @@ private theorem tensorLift_spec {X : SmoothProjCurve K} (η : spec K E ⟶ X.toO
     specMap (IsScalarTower.toAlgHom k R.integers L) ≫ tensorLift η R = tensorGenericPoint η :=
   (exists_tensorLift η R).choose_spec
 
+omit [IsFractionRing (k ⊗[K] E) L] in
+/-- Any lift of the generic point to the valuation ring of a place is the chosen one, since the
+base change of the curve is separated. -/
+private theorem eq_tensorLift {X : SmoothProjCurve K} (η : spec K E ⟶ X.toOver)
+    (R : TauCeti.Place k L) (l : spec k R.integers ⟶ X.baseChange k)
+    (hl : specMap (IsScalarTower.toAlgHom k R.integers L) ≫ l = tensorGenericPoint η) :
+    l = tensorLift η R := by
+  have : IsProper (X.baseChange k).hom := (X.baseChangeModel k).proper
+  exact valuativeLift_unique R.integers (hl.trans (tensorLift_spec η R).symm)
+
+omit [Algebra (k ⊗[K] E) L] [IsScalarTower k (k ⊗[K] E) L] [IsFractionRing (k ⊗[K] E) L] in
+/-- A local `k`-algebra map from the valuation ring of a place to `k` is the residue map. -/
+private theorem eq_placeResidue [IsAlgClosed k] (hL : TauCeti.IsFunctionField k L)
+    (R : TauCeti.Place k L) (r : R.integers →ₐ[k] k) (hr : IsLocalHom r.toRingHom) :
+    r = placeResidue hL R := by
+  ext a
+  set c := placeResidue hL R a
+  have h0 : placeResidue hL R (a - algebraMap k R.integers c) = 0 := by
+    rw [map_sub, AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply, sub_self]
+  have hnu : ¬ IsUnit (a - algebraMap k R.integers c) := fun h ↦
+    not_isUnit_zero (h0 ▸ h.map (placeResidue hL R).toRingHom)
+  have h1 : r (a - algebraMap k R.integers c) = 0 := by
+    by_contra hne
+    exact hnu (IsLocalHom.map_nonunit (f := r.toRingHom) _ (isUnit_iff_ne_zero.mpr hne))
+  rw [map_sub, AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply, sub_eq_zero] at h1
+  exact h1
+
 /-- The rational point of the original curve defined by reduction at a place
 of the scalar-extended function field over algebraically closed constants. -/
 def tensorCentre [IsAlgClosed k] {X : SmoothProjCurve K} (η : spec K E ⟶ X.toOver)
@@ -63,6 +90,27 @@ def tensorCentre [IsAlgClosed k] {X : SmoothProjCurve K} (η : spec K E ⟶ X.to
         simp only [SAV.spec, Over.mk_hom, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
       rw [hId]
       exact Category.id_comp (obj := Scheme) (spec K k).hom)
+
+omit [Algebra (k ⊗[K] E) L] [IsScalarTower k (k ⊗[K] E) L] [IsFractionRing (k ⊗[K] E) L] in
+/-- The valuation ring of a place has a local `k`-algebra map to `k`: the residue map, since the
+place has degree one. -/
+theorem exists_isLocalHom_residue [IsAlgClosed k] (hL : TauCeti.IsFunctionField k L)
+    (R : TauCeti.Place k L) : ∃ r : R.integers →ₐ[k] k, IsLocalHom r.toRingHom :=
+  ⟨placeResidue hL R, IsLocalHom.of_surjective _ (placeResidue_surjective hL R)⟩
+
+omit [IsFractionRing (k ⊗[K] E) L] in
+/-- **The centre of a place is read off any lift of the generic point**: for a lift
+`l : Spec O_R → X_k` of the generic point of `X_k` and a local `k`-algebra map `r : O_R → k`,
+the centre of `R` is `Spec k → Spec O_R → X_k → X`. -/
+theorem tensorCentre_left_eq [IsAlgClosed k] {X : SmoothProjCurve K} (η : spec K E ⟶ X.toOver)
+    (hL : TauCeti.IsFunctionField k L) (R : TauCeti.Place k L)
+    (l : spec k R.integers ⟶ X.baseChange k)
+    (hl : specMap (IsScalarTower.toAlgHom k R.integers L) ≫ l = tensorGenericPoint η)
+    (r : R.integers →ₐ[k] k) (hr : IsLocalHom r.toRingHom) :
+    (tensorCentre η hL R).left =
+      (specMap r).left ≫ l.left ≫ pullback.fst X.toOver.hom (spec K k).hom := by
+  rw [eq_tensorLift η R l hl, eq_placeResidue hL R r hr]
+  rfl
 
 omit [IsFractionRing (k ⊗[K] E) L] in
 /-- The specialization of the generic point at a place is its chosen rational centre. -/
@@ -105,6 +153,14 @@ private theorem tensorGenericPoint_fst {X : SmoothProjCurve K} (η : spec K E �
     pullbackSpecIso_inv_snd_assoc]
   rw [← Spec.map_comp_assoc]
   rfl
+
+omit [IsFractionRing (k ⊗[K] E) L] in
+/-- The generic point of `X_k`, projected to `X`, is `Spec L → Spec E → X` along the inclusion
+`E → L`. -/
+theorem tensorGenericPoint_left_fst {X : SmoothProjCurve K} (η : spec K E ⟶ X.toOver) :
+    (tensorGenericPoint (k := k) (L := L) η).left ≫ pullback.fst X.toOver.hom (spec K k).hom =
+      Spec.map (CommRingCat.ofHom (inc (K := K) k L)) ≫ η.left :=
+  tensorGenericPoint_fst η
 
 private theorem valuationRing_transport [IsAlgClosed k]
     (hL : TauCeti.IsFunctionField k L) (R : TauCeti.Place k L)

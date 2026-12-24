@@ -109,7 +109,8 @@ instance : IsScalarTower (Kbar K F) (Kbar K F ⊗[K] coverField f p n) (coverGeo
 
 variable {f p n} in
 /-- `K̄ · F_n` is the field of fractions of `K̄ ⊗_K F_n`. -/
-theorem isFractionRing_coverGeomField [CharZero K] (hE : IsCurveFunctionField K (coverField f p n)) :
+theorem isFractionRing_coverGeomField [CharZero K]
+    (hE : IsCurveFunctionField K (coverField f p n)) :
     IsFractionRing (Kbar K F ⊗[K] coverField f p n) (coverGeomField f p n) :=
   ConstantExtension.isFractionRing_tensor_of_adjoin hE (coverEmb f p n) _ rfl
     (Standard.compositumTensorMap (Kbar K F) (coverEmb f p n))
@@ -184,8 +185,9 @@ theorem isFunctionField_levelCoverField [CharZero K]
     (isFunctionField_coverGeomField hE)
 
 /-- **The norm of divisors** from `K̄ · F_n` to `L_U ∩ K̄ · F_n`: `P ↦ P|_{L_U}`. Over the
-algebraically closed `K̄` every residue degree is one, so this is the norm of Stichtenoth,
-Definition 3.1.8 and `div N(a) = N(div a)`. -/
+algebraically closed `K̄` every residue degree is one, so this is the norm of divisors
+`N(P) = f(P|P') · P'` (J.-P. Serre, *Local fields*, GTM 67, Springer, 1979, Chapter I, §5), and
+`div N(a) = N(div a)` (`WeilReciprocity.principal_normU`). -/
 def divisorRestrict (D : TauCeti.Divisor (Kbar K F) (coverGeomField f p n)) :
     TauCeti.Divisor (Kbar K F) (levelCoverField f p n U) :=
   Finsupp.mapDomain (fun P ↦ TauCeti.Place.restrict (Kbar K F) (levelCoverField f p n U) P) D
@@ -208,7 +210,8 @@ def coverAbel (n : ℕ) (R : TauCeti.Place (Kbar K F) (coverGeomField f p n)) :
   haveI := isFractionRing_coverGeomField (hE n)
   haveI : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
   abelValue (ofTC (𝒞.𝒥 n).J)
-    ((𝒞.𝒥 n).abelJacobi (Kbar K F) (SmoothProjCurve.extendPoint ι.symm.toAlgHom (𝒞.c₀ n))) (AlgHom.id K _)
+    ((𝒞.𝒥 n).abelJacobi (Kbar K F) (SmoothProjCurve.extendPoint ι.symm.toAlgHom (𝒞.c₀ n)))
+    (AlgHom.id K _)
     (ConstantExtension.tensorCentre (𝒞.ηC n) (isFunctionField_coverGeomField (hE n)) R)
 
 end Abel

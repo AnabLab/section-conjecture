@@ -5,6 +5,7 @@ import SectionConjecture.PartI.SplitNear.FormalBall
 import SectionConjecture.PartI.SplitNear.ModelComparison
 import SectionConjecture.Foundations.AbVarProduct
 import SectionConjecture.Standard.FormalGroupDivision
+import SectionConjecture.PartI.SplitNearDisk
 import SectionConjecture.PartI.UnramifiedLift
 
 /-!
@@ -126,7 +127,24 @@ theorem splitnear_disk (hp : p ≠ 2)
           ((Additive.ofMul ((SAV.specMap K'.val ≫ P ≫ qZ.π) ≫ h) : (ofTC B).Point ℂ_[p]) -
             (Additive.ofMul ((SAV.specMap (maxUnramified p k K').val ≫ Q') ≫ h) :
               (ofTC B).Point ℂ_[p]))) = 0 := by
-  sorry
+  have hE : FiniteDimensional k ↥(K' ⊔ E' : IntermediateField k ℂ_[p]) :=
+    @IntermediateField.finiteDimensional_sup _ _ _ _ _ K' E' hK' hE'
+  obtain ⟨c, e₀, e₁, D, hc, he₀, he₁, hD₀, hD₁⟩ :=
+    exists_disk_cover p 𝒥 z hp hg 𝒢 hs hbn K' hK' q P hqP _ hE le_sup_left
+  have hc1 : ‖c‖ < 1 := hc.trans_lt (zpow_lt_one_of_neg₀
+    (by exact_mod_cast (Fact.out : p.Prime).one_lt) (by omega))
+  obtain ⟨Q', D', hQ', -, hD'₀, hD'₁⟩ := exists_disk_lift p 𝒥 z 𝒢 hbn qZ ρ hρ K' hK' q P
+    _ hE le_sup_left hc1 he₀ he₁ D hD₀ hD₁
+  refine ⟨Q', hQ', ?_⟩
+  have h₁ : (SAV.specMap K'.val ≫ P ≫ qZ.π) ≫ h =
+      SAV.specMap (e₁.restrictScalars k) ≫ D' ≫ h := by
+    rw [← hD'₁, Category.assoc]
+  have h₀ : (SAV.specMap (maxUnramified p k K').val ≫ Q') ≫ h =
+      SAV.specMap (e₀.restrictScalars k) ≫ D' ≫ h := by
+    rw [← hD'₀, Category.assoc]
+  have key := disk_reductionMod_eq p E' hE' 𝒜 _ hE le_sup_right hc he₀ he₁ (D' ≫ h)
+  convert key using 5
+  exact congrArg _ (congrArg₂ (· - ·) (congrArg Additive.ofMul h₁) (congrArg Additive.ofMul h₀))
 
 /-- **Division on the formal group** (draft §4 l.264–268, "the logarithm is an isomorphism of
 the formal `p`-ball with the corresponding additive ball", and l.280). Let `p` be odd, `E/k`

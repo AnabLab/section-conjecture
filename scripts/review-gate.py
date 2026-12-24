@@ -22,7 +22,9 @@ current head commit:
 Only each reviewer's latest verdict for the current head counts; a GitHub
 review (Approve / Request changes) on the head commit counts as a verdict. Trusted means
 write access to the repository or a login in the list that scripts/contributors.py reads.
-A new commit needs a new review.
+A new commit needs a new review, unless it leaves the pull request's own change against
+main as it was, as a merge of main does: then the earlier verdicts still count (`change`).
+A code owner's approval always has to name the head itself.
 
 Never reads or runs code from pull requests. Needs `gh` with permission to read
 pull requests and issues and to write commit statuses.
@@ -128,40 +130,92 @@ def upkeep(author, files, rules):
     return bool(files) and author.lower() in owners and not any(f.endswith(".lean") for f in files)
 
 
+def change(diff):
+    """What a diff changes, without what a merge of main can shift: line numbers, blob names,
+    and the import lines around a change. Two commits with the same `change` need one review."""
+    out, hunk = [], None
+
+    def close():
+        if hunk is None:
+            return
+        body = hunk[1:]
+        edits = [l for l in body if l[:1] in "+-"]
+        if all(re.match(r"[+-]import ", l) for l in edits):
+            out.extend(sorted(edits))  # other pull requests add imports at the same place
+        else:
+            out.extend([hunk[0], *(l for l in body if not l.startswith(" import "))])
+
+    for line in diff.splitlines():
+        if line.startswith("diff --git "):
+            close()
+            hunk = None
+            out.append(line)
+        elif m := re.match(r"@@ -\S+ \+\S+ @@(.*)", line):
+            close()
+            hunk = ["@@" + ("" if m[1].startswith(" import ") else m[1])]
+        elif hunk is not None:
+            hunk.append(line)
+        elif not line.startswith("index "):
+            out.append(line)
+    close()
+    return out
+
+
+_change = {}
+
+
+def change_at(commit):
+    """The `change` of a commit against its merge base with main, or None if GitHub doesn't
+    give it (an unknown commit, or a very large diff)."""
+    if commit not in _change:
+        out = None
+        if re.fullmatch(r"[0-9a-f]{40}", commit or ""):
+            out = gh("api", "-H", "Accept: application/vnd.github.diff",
+                     f"repos/{REPO}/compare/main...{commit}", check=False)
+        _change[commit] = change(out) if out else None
+    return _change[commit]
+
+
+def same_change(commit, head):
+    """Does a verdict on `commit` still hold for `head`?"""
+    return commit == head or (change_at(commit) is not None and change_at(commit) == change_at(head))
+
+
 def verdicts(number, head, author, reviews):
     """Latest valid verdict for `head` per eligible reviewer: login -> (verdict, url).
 
-    Verdict comments count, and so do GitHub reviews (Approve / Request changes)
-    on the head commit, for example a maintainer's approval in the web UI."""
+    Verdict comments count, and so do GitHub reviews (Approve / Request changes),
+    for example a maintainer's approval in the web UI. A verdict on an earlier commit
+    counts if the change is still the same (`same_change`); an approval of an earlier
+    commit doesn't if somebody has requested changes since, on whatever commit."""
     events = []
     for r in reviews:
         verdict = {"APPROVED": "approve", "CHANGES_REQUESTED": "request_changes"}.get(r["state"])
-        if verdict and r.get("commit_id") == head and r.get("user"):
-            events.append((r["submitted_at"], r["user"]["login"], verdict, r["html_url"]))
-    latest = {}
-    for when, login, verdict, url in sorted(events):
-        if login.lower() != author.lower() and trusted(login):
-            latest[login.lower()] = (when, verdict, url)
-    comments = lines(f"repos/{REPO}/issues/{number}/comments?per_page=100")
-    for c in sorted(comments, key=lambda c: c["updated_at"]):
-        login = c["user"]["login"]
-        if login.lower() == author.lower():
-            continue
+        if verdict and r.get("user"):
+            events.append((r["submitted_at"], r["user"]["login"], verdict, r["html_url"],
+                           r.get("commit_id")))
+    for c in lines(f"repos/{REPO}/issues/{number}/comments?per_page=100"):
         for m in MARK.finditer(c.get("body") or ""):
             try:
                 v = json.loads(m.group(1))
             except json.JSONDecodeError:
                 continue
             verdict, rubrics = v.get("verdict"), v.get("rubrics") or {}
-            if v.get("head") != head or verdict not in ("approve", "request_changes", "block"):
+            if verdict not in ("approve", "request_changes", "block"):
                 continue
             if verdict == "approve" and not all(rubrics.get(k) in ("green", "na") for k in RUBRICS):
                 continue
-            if trusted(login):
-                prev = latest.get(login.lower())
-                if prev is None or prev[0] <= c["updated_at"]:
-                    latest[login.lower()] = (c["updated_at"], verdict, c["html_url"])
-    return {u: (v, url) for u, (_, v, url) in latest.items()}
+            events.append((c["updated_at"], c["user"]["login"], verdict, c["html_url"], v.get("head")))
+    events = [e for e in sorted(events, key=lambda e: e[0])
+              if e[1].lower() != author.lower() and trusted(e[1])]
+    objection = max((when for when, _, verdict, _, _ in events if verdict != "approve"), default="")
+    latest = {}
+    for when, login, verdict, url, commit in events:
+        if commit != head and verdict == "approve" and when <= objection:
+            continue
+        if same_change(commit, head):
+            latest[login.lower()] = (verdict, url)
+    return latest
 
 
 def gate(number):
