@@ -6,6 +6,7 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 import Mathlib.AlgebraicGeometry.Morphisms.Finite
+import SectionConjecture.Foundations.ImageProper
 
 /-!
 # Arithmetic first-jet schemes (#1244, the steps of Lemma 2.3 `lem:firstjet`)
@@ -322,6 +323,58 @@ theorem JetScheme.isClosedImmersion_of_isHom {θ : O →+* WittVector p F̄}
     have : Mono f := Over.mono_of_mono_left f
     exact (J.equiv T).injective ((cancel_mono f).mp hab')
 
+/-- **Jets are separated** (Bertapelle–González-Avilés, *The Greenberg functor revisited*,
+Eur. J. Math. 4 (2018), arXiv:1311.0051, Prop. 11.3(iii); Greenberg, *Schemata over local rings*,
+Ann. of Math. 73 (1961)). If `𝒵` is separated over `O`, then `jet(𝒵)` is separated over `F̄_p`:
+by Yoneda `jet(𝒵)` is the Greenberg realization (loc. cit. Prop.-Def. 7.10) over `W₂(F̄_p)` of the
+base change of `𝒵` along `O → W(F̄_p) → W₂(F̄_p)`, and the Greenberg functor preserves fibre
+products and closed immersions, hence the diagonal being a closed immersion. Searched Mathlib,
+TauCeti and OAI: no Greenberg functor or arithmetic jet space. -/
+theorem JetScheme.isSeparated {θ : O →+* WittVector p F̄} {𝒵 : Over (Spec (.of O))}
+    (J : JetScheme p θ 𝒵) [IsSeparated 𝒵.hom] : IsSeparated J.sch.hom := by
+  sorry
+
+/-- **Jets are locally of finite type** (Bertapelle–González-Avilés, *The Greenberg functor
+revisited*, Eur. J. Math. 4 (2018), arXiv:1311.0051, Prop.-Def. 7.10 and Prop. 11.3(iv);
+Greenberg, *Schemata over local rings*, Ann. of Math. 73 (1961)). If `𝒵` is locally of finite
+type over `O`, then so is `jet(𝒵)` over `F̄_p`: on an affine chart `O[x₁, …, xₙ]/(fⱼ)` it is
+`F̄_p[x₁₀, x₁₁, …, xₙ₀, xₙ₁]` modulo the two Witt components of each `fⱼ` (draft §2 l.244–246).
+Searched Mathlib, TauCeti and OAI: no Greenberg functor or arithmetic jet space. -/
+theorem JetScheme.locallyOfFiniteType {θ : O →+* WittVector p F̄} {𝒵 : Over (Spec (.of O))}
+    (J : JetScheme p θ 𝒵) [LocallyOfFiniteType 𝒵.hom] : LocallyOfFiniteType J.sch.hom := by
+  sorry
+
+variable (p) in
+/-- The special fibre `𝒵 ⊗_O F̄_p` of `𝒵`, along `O → W(F̄_p) → F̄_p` (`θ`, then the first Witt
+coordinate). Its `R`-points are the `R`-points of `𝒵`, where `R` is an `O`-algebra through
+`O → F̄_p → R`, that is through `wittBase` and `W₂(R) → R`. -/
+def jetSpecialFibre (θ : O →+* WittVector p F̄) (𝒵 : Over (Spec (.of O))) : Over (Spec (.of F̄)) :=
+  Over.mk (Limits.pullback.snd 𝒵.hom
+    (Spec.map (CommRingCat.ofHom (WittVector.constantCoeff.comp θ))))
+
+instance {θ : O →+* WittVector p F̄} {𝒵 : Over (Spec (.of O))} [IsProper 𝒵.hom] :
+    IsProper (jetSpecialFibre p θ 𝒵).hom := by
+  dsimp [jetSpecialFibre]; infer_instance
+
+/-- **`[p]` on `jet(𝒜)` factors through the special fibre** (draft §2 l.259–267: "the kernel of
+`W₂(R) → R` is square-zero with scalar action by `p`-th powers … For `jet(𝒜)` the kernel over
+zero is a vector group killed by `p`. Thus `[p]` factors through the projective special fibre of
+`𝒜`"). Let `𝒜` be an abelian scheme over `O` and `P` the jet of `[p]`. Then `P = r ≫ s` with
+`r : jet(𝒜) → 𝒜 ⊗ F̄_p` the reduction `𝒜(W₂(R)) → 𝒜(R)` and `s : 𝒜 ⊗ F̄_p → jet(𝒜)` sending
+`a ∈ 𝒜(R)` to `p·ã` for any lift `ã ∈ 𝒜(W₂(R))`.
+
+Needs further decomposition: (1) the ideal `V(R) = ker(W₂(R) → R)` is square-zero and killed by
+`p`, so the kernel of `𝒜(W₂(R)) → 𝒜(R)` is `Hom(e^*Ω_𝒜, V(R))` and is killed by `p` (deformation
+theory; Bertapelle–González-Avilés, arXiv:1311.0051, (14.16)–(14.17)); (2) lifts `ã` exist since
+`𝒜` is smooth (Stacks 02H6); (3) the natural maps on `R`-points glue to `r` and `s`
+(`AffinePoints.glue`). -/
+theorem JetScheme.exists_pow_eq_comp {k : Type} [Field k] {A : SAV.AbVar k}
+    {O : ValuationSubring k} {θ : O →+* WittVector p F̄} (𝒜 : A.GoodModel O)
+    (J : JetScheme p θ 𝒜.sch) (P : J.sch ⟶ J.sch) (hP : J.IsHom J (𝟙 𝒜.sch ^ p) P) :
+    ∃ (r : J.sch ⟶ jetSpecialFibre p θ 𝒜.sch) (s : jetSpecialFibre p θ 𝒜.sch ⟶ J.sch),
+      P = r ≫ s := by
+  sorry
+
 /-- **The image of `[p]` on `jet(𝒜)` is proper** (draft §2 l.264–267). Let `𝒜` be an abelian
 scheme over `O`. The kernel of `𝒜(W₂(R)) → 𝒜(R)` is a vector group killed by `p`, so `[p]` on
 `jet(𝒜)` factors through the special fibre `𝒜 ⊗ F̄_p`, which is proper. Hence the
@@ -330,7 +383,11 @@ theorem JetScheme.isProper_image_pow {k : Type} [Field k] {A : SAV.AbVar k}
     {O : ValuationSubring k} {θ : O →+* WittVector p F̄} (𝒜 : A.GoodModel O)
     (J : JetScheme p θ 𝒜.sch) (P : J.sch ⟶ J.sch) (hP : J.IsHom J (𝟙 𝒜.sch ^ p) P) :
     IsProper (P.left.imageι ≫ J.sch.hom) := by
-  sorry
+  obtain ⟨r, s, rfl⟩ := J.exists_pow_eq_comp 𝒜 P hP
+  have := J.isSeparated
+  have := J.locallyOfFiniteType
+  have : IsProper (s.left ≫ J.sch.hom) := by rw [Over.w s]; infer_instance
+  exact Scheme.Hom.isProper_imageι_comp_of_comp r.left s.left J.sch.hom
 
 variable {k : Type} [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [Algebra k ℂ_[p]]
   [IsScalarTower ℚ_[p] k ℂ_[p]] {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
