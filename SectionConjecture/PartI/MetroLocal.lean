@@ -35,6 +35,9 @@ def specPoint {k : Type} [Field k] [Algebra K k] {Y : Over (Spec (.of K))}
     (z : SAV.spec K k ⟶ Y) : 𝟙_ (Over (Spec (.of k))) ⟶ (baseChangeOver K k).obj Y :=
   Over.homMk (pullback.lift z.left (𝟙 _) (by simp)) (pullback.lift_snd _ _ _)
 
+/-! ### Helpers for the local cover isomorphism -/
+
+namespace MetroLocal
 
 /-! ### Rigidity of maps into an étale separated scheme -/
 
@@ -730,6 +733,10 @@ theorem exists_iso_of_algebraicClosure {S Y Z : Over (Spec (.of k))}
     rw [Functor.map_comp, hg, hEy]
 
 end Descent
+
+end MetroLocal
+
+open MetroLocal
 
 namespace CoverTower
 
