@@ -1,4 +1,9 @@
 import SectionConjecture.PartI.SplitNormLemmas
+import SectionConjecture.AbelianVarieties.PointTraceGalois
+import SectionConjecture.Foundations.CpEmbeddingExtension
+import SectionConjecture.Standard.AxSenTatePoints
+import SectionConjecture.Standard.ReductionKernelConjugate
+import SectionConjecture.Standard.ReductionKernelTorsion
 
 /-!
 # The remaining steps of the proof of Theorem 4.3 (#890)
@@ -80,7 +85,63 @@ theorem splitnorm_nearTrace [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     (h : m • (B.map K.val x - p ^ (s - 1) • AV.baseChangePointEquiv B ℂ_[p] y) = 0) :
     ∃ R : B.Point k, ∃ j : ℕ, 0 < j ∧
       j • (pointTrace p B K x - B.map (Algebra.ofId k ℂ_[p]) (p ^ (s - 1) • R)) = 0 := by
-  sorry
+  classical
+  have : Algebra.IsAlgebraic ℚ_[p] k := Algebra.IsAlgebraic.of_finite ℚ_[p] k
+  have : Algebra.IsAlgebraic k K := Algebra.IsAlgebraic.of_finite k K
+  have : Fintype (K →ₐ[k] ℂ_[p]) := Fintype.ofFinite _
+  obtain ⟨e, he⟩ : ∃ e, e = AV.baseChangePointEquiv (k := E') B ℂ_[p] := ⟨_, rfl⟩
+  rw [← he] at h
+  obtain ⟨red, hred⟩ : ∃ red, red = 𝒜.reductionMod (comap_padicComplexInt_intSubring p E')
+      (Ideal.span {(p : PadicComplexInt p)}) := ⟨_, rfl⟩
+  rw [← hred] at hy
+  have hconj (σ : ℂ_[p] ≃ₐ[k] ℂ_[p]) (hσ : ∀ z, ‖σ z‖ = ‖z‖) (z) (hz : red z = 0) :
+      red (e.symm (B.map (σ : ℂ_[p] →ₐ[k] ℂ_[p]) (e z))) = 0 := by
+    subst hred he
+    have h₁ := Standard.reductionMod_map_eq_zero p B E' hE' 𝒜 1 σ hσ (y := z)
+      (by rw [pow_one]; exact hz)
+    rw [pow_one] at h₁
+    exact h₁
+  have htors (w : B.Point ℂ_[p]) (hw : red (e.symm w) = 0) {n : ℕ} (hn : 0 < n)
+      (hnw : n • w = 0) : w = 0 := by
+    subst hred he
+    have h₁ := Standard.eq_zero_of_reductionMod_eq_zero_of_nsmul_eq_zero p hp E' hE' 𝒜 hw hn
+      (by rw [← map_nsmul, hnw, map_zero])
+    exact (AddEquiv.map_eq_zero_iff _).mp h₁
+  -- `σ τ` extends the embedding `τ` to an isometric automorphism of `ℂ_p`
+  choose σ hσn hστ using fun τ : K →ₐ[k] ℂ_[p] ↦ exists_algEquiv_comp_eq K τ
+  obtain ⟨t, ht, hmt⟩ : ∃ t, B.map K.val x = p ^ (s - 1) • e y + t ∧ m • t = 0 :=
+    ⟨_, (add_sub_cancel _ _).symm, h⟩
+  obtain ⟨Y, hY⟩ : ∃ Y, Y = ∑ τ, B.map (σ τ : ℂ_[p] →ₐ[k] ℂ_[p]) (e y) := ⟨_, rfl⟩
+  obtain ⟨T, hT'⟩ : ∃ T, T = ∑ τ, B.map (σ τ : ℂ_[p] →ₐ[k] ℂ_[p]) t := ⟨_, rfl⟩
+  have hT : m • T = 0 := by
+    rw [hT', Finset.smul_sum]
+    exact Finset.sum_eq_zero fun τ _ ↦ by rw [← map_nsmul, hmt, map_zero]
+  have htr : pointTrace p B K x = p ^ (s - 1) • Y + T := by
+    rw [pointTrace_eq_sum p B K σ hστ, ht, hY, hT', Finset.smul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun τ _ ↦ by rw [map_add, map_nsmul]
+  have hYred : red (e.symm Y) = 0 := by
+    rw [hY, map_sum, map_sum]
+    exact Finset.sum_eq_zero fun τ _ ↦ hconj (σ τ) (hσn τ) y hy
+  have hYfix (ρ : ℂ_[p] ≃ₐ[k] ℂ_[p]) (hρ : ∀ z, ‖ρ z‖ = ‖z‖) :
+      B.map (ρ : ℂ_[p] →ₐ[k] ℂ_[p]) Y = Y := by
+    refine (red.comp e.symm.toAddMonoidHom).ker.map_eq_self_of_nsmul_add
+      (fun z hz n hn hnz ↦ htors z (AddMonoidHom.mem_ker.mp hz) hn hnz)
+      (B.map (ρ : ℂ_[p] →ₐ[k] ℂ_[p])) (fun z hz ↦ AddMonoidHom.mem_ker.mpr ?_)
+      (pow_pos (Fact.out : p.Prime).pos _) hm htr hT (pointTrace_map p B K x ρ)
+      (AddMonoidHom.mem_ker.mpr hYred)
+    have h₁ := hconj ρ hρ (e.symm z) (AddMonoidHom.mem_ker.mp hz)
+    rwa [AddEquiv.apply_symm_apply] at h₁
+  obtain ⟨Q, hQ⟩ := Standard.exists_comp_eq_of_isometric_fixed p B.sch (Additive.toMul Y)
+    fun ρ hρ ↦ congrArg Additive.toMul (hYfix ρ hρ)
+  obtain ⟨R, hR'⟩ : ∃ R : B.Point k, R = Additive.ofMul Q := ⟨_, rfl⟩
+  have hRY : B.map (Algebra.ofId k ℂ_[p]) R = Y := by
+    rw [hR']
+    exact congrArg Additive.ofMul hQ
+  refine ⟨R, m, hm, ?_⟩
+  have hR : B.map (Algebra.ofId k ℂ_[p]) (p ^ (s - 1) • R) = p ^ (s - 1) • Y := by
+    rw [← hRY]
+    exact map_nsmul _ _ _
+  rw [hR, htr, add_sub_cancel_left, hT]
 
 variable [CharZero k] {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
 
