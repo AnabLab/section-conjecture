@@ -399,7 +399,8 @@ def toQuotientGeomKernel [CompactSpace (OuterPullback ρ)] [T2Space G] :
     G →ₜ* OuterPullback ρ ⧸ geomKernel ρ where
   toMonoidHom := (quotientGeomKernelEquiv ρ).symm.toMonoidHom
   continuous_toFun := (Continuous.homeoOfEquivCompactToT2
-    (f := (quotientGeomKernelEquiv ρ).toEquiv) (continuous_quotientGeomKernelEquiv ρ)).symm.continuous
+    (f := (quotientGeomKernelEquiv ρ).toEquiv)
+    (continuous_quotientGeomKernelEquiv ρ)).symm.continuous
 
 end GeomKernel
 
@@ -468,8 +469,8 @@ def levelModPush : levelModRep p s χ q' m ⟶ levelModRep p s χ q m :=
       let := Fintype.ofFinite (Gamma ρ ⧸ gammaLevel ρ q')
       show LevelMod.toFun p s χ q m (levelModPushLin p s χ m h (g • φ)) y =
         LevelMod.toFun p s χ q m (g • levelModPushLin p s χ m h φ) y
-      rw [LevelMod.smul_apply, toFun_levelModPushLin, toFun_levelModPushLin, toFun_smul, fiberSum_apply,
-        fiberSum_apply, Finset.mul_sum]
+      rw [LevelMod.smul_apply, toFun_levelModPushLin, toFun_levelModPushLin, toFun_smul,
+        fiberSum_apply, fiberSum_apply, Finset.mul_sum]
       refine Fintype.sum_equiv (MulAction.toPerm (AbelianSplitting.toGammaHom ρ s g)⁻¹) _ _
         fun x ↦ ?_
       simp only [MulAction.toPerm_apply, quotientMapOfLE_smul, smul_left_cancel_iff]
