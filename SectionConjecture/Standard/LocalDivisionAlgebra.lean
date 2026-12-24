@@ -1,6 +1,7 @@
 import Mathlib.Algebra.Central.Defs
 import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.NumberTheory.Padics.PadicNumbers
+import SectionConjecture.Standard.CyclicDivisionAlgebra
 
 /-!
 # Central division algebras over p-adic fields
@@ -26,6 +27,9 @@ theorem exists_centralDivisionAlgebra_finrank_eq_sq (p : ℕ) [Fact p.Prime] (k 
     [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (n : ℕ) (hn : 0 < n) :
     ∃ (D : Type) (_ : DivisionRing D) (_ : Algebra k D), Algebra.IsCentral k D ∧
       FiniteDimensional k D ∧ Module.finrank k D = n ^ 2 := by
-  sorry
+  let := TauCeti.finiteExtensionValuativeRel ℚ_[p] k
+  let := TauCeti.finiteExtensionNormedFieldTopology ℚ_[p] k
+  have := TauCeti.finiteExtension_isNonarchimedeanLocalField ℚ_[p] k
+  exact exists_centralDivisionAlgebra_finrank_eq_sq_of_isNonarchimedeanLocalField k hn
 
 end SectionConjecture.Standard

@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.SplitLocalStatements
 import SectionConjecture.PartI.BoundedDifferent
+import SectionConjecture.PartI.LiftsTorsor
 import SectionConjecture.Foundations.JacobianPushforward
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.Foundations.AbVarProduct
@@ -7,6 +8,7 @@ import SectionConjecture.PartI.AffineOrbitsPadic
 import SectionConjecture.Standard.ConnectedEtale
 import SectionConjecture.PartI.MetroRed
 import SectionConjecture.PartI.SplitNear
+import SectionConjecture.PartI.SplitNormFrobenius
 
 /-!
 # The lemmas of §4 for Theorem 4.3 (#717)
@@ -180,9 +182,12 @@ theorem lifts_torsor (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ
         tate 𝒥 ℂ_[p] p ⧸
           (connected 𝒥 z 𝒢 (comap_padicComplexInt p) p ⊔ ((p : ℤ_[p]) ^ (n - b)) • ⊤),
       ∃ a, ∀ Q₁ Q₂, Q₂.1 = SAV.specMap (σ : ℂ_[p] →ₐ[k] ℂ_[p]) ≫ Q₁.1 → ∀ x,
-        e Q₁ = Submodule.Quotient.mk x → e Q₂ = Submodule.Quotient.mk (galoisTate 𝒥 p σ x) + a := by
-  sorry
+        e Q₁ = Submodule.Quotient.mk x → e Q₂ = Submodule.Quotient.mk (galoisTate 𝒥 p σ x) + a :=
+  exists_lifts_equiv hbn qZ (rho hbn qZ) (π_rho hbn qZ)
+    (fun σ' _ ht ↦ galoisTate_mem_connected_padic p 𝒢 σ' ht) q σ hσ
 
+-- The statement keeps the section's `[CharZero k]`, although the proof does not use it.
+set_option linter.unusedSectionVars false in
 /-- **A Frobenius element whose action on `U` is `1 + p E` with `det E ≠ 0`** (`lem:splitcount`,
 draft §4 l.294–300: "Use a further fixed power so that the linear part `D` is `1` modulo `p`
 (...). The map `D − 1` has nonzero determinant since the residual abelian variety has only
@@ -205,7 +210,9 @@ theorem exists_frobenius_one_add_mul (𝒢 : GoodModels 𝒥 z (placeSubring p (
         LinearMap.ker φ = connected 𝒥 z 𝒢 (comap_padicComplexInt p) p →
         ∃ E : Matrix (Fin (𝒢.jac.pRank p)) (Fin (𝒢.jac.pRank p)) ℤ_[p], E.det ≠ 0 ∧
           ∀ t, φ (galoisTate 𝒥 p σ t) = φ t + (p : ℤ_[p]) • E.mulVec (φ t) := by
-  sorry
+  obtain ⟨σ, hσK, hσO, h1, h2⟩ := exists_galoisTate_sub_mem p 𝒥 z 𝒢 K₀ hK₀
+  exact ⟨σ, hσK, hσO, fun φ hφs hφk => exists_one_add_smul_matrix _ (galoisTate 𝒥 p σ)
+    (fun _ ht => 𝒢.jac.map_mem_connectedTate _ p σ hσO ht) h1 h2 φ hφs hφk⟩
 
 omit [CharZero k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
   [IsScalarTower ℚ_[p] k ℂ_[p]] in

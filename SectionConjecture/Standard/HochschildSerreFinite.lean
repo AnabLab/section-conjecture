@@ -195,66 +195,64 @@ end HochschildSerreFinite
 
 open HochschildSerreFinite
 
-/-- **Standard result.** Let `N` be a closed normal subgroup of a profinite group `G`. Suppose
-that `Hᵇ(N, A)` is finite for every finite discrete `N`-module `A` and every `b`, and that
-`Hᵃ(G ⧸ N, B)` is finite for every finite discrete `G ⧸ N`-module `B` and every `a`. Then
-`Hⁿ(G, M)` is finite for every finite discrete `G`-module `M` and every `n`.
+/-- **Finite cohomology passes to extensions, for coefficients killed by `e`.** Let `N` be a
+closed normal subgroup of a profinite group `G` and `e` a natural number. Suppose that `Hᵇ(N, A)`
+is finite for every finite discrete `N`-module `A` killed by `e` and every `b`, and that
+`Hᵃ(G ⧸ N, B)` is finite for every finite discrete `G ⧸ N`-module `B` killed by `e` and every
+`a`. Then `Hⁿ(G, M)` is finite for every finite discrete `G`-module `M` killed by `e` and every
+`n`.
 
-This is the finiteness of the abutment of the Hochschild–Serre spectral sequence
-`H^a(G ⧸ N, H^b(N, M)) ⇒ H^{a+b}(G, M)`, whose `E₂` terms are finite since `H^b(N, M)` is a finite
-discrete `G ⧸ N`-module: G. Hochschild and J.-P. Serre, *Cohomology of group extensions*,
-Trans. Amer. Math. Soc. 74 (1953), 110–134; J. Neukirch, A. Schmidt and K. Wingberg,
-*Cohomology of Number Fields*, 2nd ed., Springer, 2008, Thm. 2.4.1 (the spectral sequence for
-profinite groups and discrete modules). Searched Mathlib, TauCeti and openai/math, see the module
-docstring.
-
-The proof here avoids the spectral sequence. Call a discrete `G`-module `X` good if `Hᵇ(N, X)` and
-`Hᵃ(G ⧸ N, X ^ N)` are finite for all `a, b ≥ 1`, and show by induction on `n ≥ 1` that
-`Hⁿ(G, X)` is finite for good `X`. For `n = 1` this is the inflation–restriction sequence
-`0 → H¹(G ⧸ N, X ^ N) → H¹(G, X) → H¹(N, X)`. For the step, embed `X` into `I = Coind_1^G X`,
-with quotient `X'`. Then `Hⁿ(G, X') → Hⁿ⁺¹(G, X)` is onto, and `X'` is good: `I` is acyclic for
-`N` (a continuous section of `G → G ⧸ N`, L. Ribes and P. Zalesskii, *Profinite Groups*,
-Prop. 2.2.2), so `Hᵇ(N, X') ⊆ Hᵇ⁺¹(N, X)`; and `I ^ N ≅ Coind_1^{G ⧸ N} X` is acyclic for
-`G ⧸ N`, while `X' ^ N` is an extension of `K`, a subgroup of `H¹(N, X)` and so finite, by the
-image `J` of `I ^ N`, and `Hᵃ(G ⧸ N, J) ⊆ Hᵃ⁺¹(G ⧸ N, X ^ N)`. A finite discrete module is good
-by hypothesis, and `H⁰(G, M) ⊆ M` is finite. -/
-theorem finite_continuousCohomology_of_normal {G : Type} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G]
-    (N : Subgroup G) [N.Normal] (hN : IsClosed (N : Set G))
+The proof is that of `finite_continuousCohomology_of_normal`: the dimension shift only uses the
+hypotheses on `M` and on the subquotient `K` of `(Coind_1^G M ⧸ M) ^ N`, both killed by `e`. With
+`e = p^m` it applies to finite `p`-primary coefficients. -/
+theorem finite_continuousCohomology_of_normal_of_nsmul_eq_zero {G : Type} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G]
+    (N : Subgroup G) [N.Normal] (hN : IsClosed (N : Set G)) (e : ℕ)
     (hNfin : ∀ (A : Type) [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
-      [DistribMulAction N A] [ContinuousSMul N A] [Finite A] (b : ℕ),
+      [DistribMulAction N A] [ContinuousSMul N A] [Finite A], (∀ x : A, e • x = 0) → ∀ b : ℕ,
       Finite (continuousCohomology b (ofDiscreteModule ℤ N A)))
     (hQfin : ∀ (B : Type) [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
-      [DistribMulAction (G ⧸ N) B] [ContinuousSMul (G ⧸ N) B] [Finite B] (a : ℕ),
+      [DistribMulAction (G ⧸ N) B] [ContinuousSMul (G ⧸ N) B] [Finite B],
+      (∀ x : B, e • x = 0) → ∀ a : ℕ,
       Finite (continuousCohomology a (ofDiscreteModule ℤ (G ⧸ N) B)))
     (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
-    [DistribMulAction G M] [ContinuousSMul G M] [Finite M] (n : ℕ) :
+    [DistribMulAction G M] [ContinuousSMul G M] [Finite M] (hM : ∀ x : M, e • x = 0) (n : ℕ) :
     Finite (continuousCohomology n (ofDiscreteModule ℤ G M)) := by
   have : CompactSpace N := isCompact_iff_compactSpace.mp hN.isCompact
   -- `Hᵏ⁺¹(G, X)` is finite for every good `X`
   suffices H : ∀ (k : ℕ) (X : Type) [AddCommGroup X] [TopologicalSpace X] [DiscreteTopology X]
       [DistribMulAction G X] [ContinuousSMul G X],
+      (∀ x : X, e • x = 0) →
       (∀ b, Finite (continuousCohomology (b + 1) (ofDiscreteModule ℤ N X))) →
       (∀ a, Finite (continuousCohomology (a + 1)
         (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N X)))) →
       Finite (continuousCohomology (k + 1) (ofDiscreteModule ℤ G X)) by
     cases n with
     | zero => exact finite_continuousCohomology_zero M
-    | succ k => exact H k M (fun b ↦ hNfin M (b + 1)) (fun a ↦ hQfin _ (a + 1))
+    | succ k => exact H k M hM (fun b ↦ hNfin M hM (b + 1)) (fun a ↦ hQfin _
+        (fun x ↦ Subtype.ext (hM x)) (a + 1))
   intro k
   induction k with
   | zero =>
     -- inflation–restriction
-    intro X _ _ _ _ _ hX hXQ
+    intro X _ _ _ _ _ _ hX hXQ
     have hex : Function.Exact (inflation G X N 1) (restriction G X N 1) := fun x ↦
       restriction_one_eq_zero_iff G X N x
     have := hX 0
     have := hXQ 0
     exact hex.finite
   | succ k ih =>
-    intro X _ _ _ _ _ hX hXQ
+    intro X _ _ _ _ _ hXe hX hXQ
     let S := coindShortExact G ⊥ X
     let R := S.restrict N
+    -- `X' = Coind_1^G X ⧸ X` is killed by `e`
+    have hX'e : ∀ y : CoindQuotient G ⊥ X, e • y = 0 := fun y ↦ by
+      obtain ⟨f, rfl⟩ := S.proj_surjective y
+      have hf : e • f = 0 := DiscreteCoind.ext fun g ↦ by
+        let ev : DiscreteCoind G ⊥ X →+ X :=
+          AddMonoidHom.mk' (fun f ↦ f g) fun f f' ↦ congrFun (DiscreteCoind.coe_add f f') g
+        exact (map_nsmul ev e f).trans (hXe (f g))
+      rw [← map_nsmul, hf, map_zero]
     -- the `N` side: `Hᵇ⁺¹(N, X') ⊆ Hᵇ⁺²(N, X)`
     have hX'N (b : ℕ) :
         Finite (continuousCohomology (b + 1) (ofDiscreteModule ℤ N (CoindQuotient G ⊥ X))) := by
@@ -307,10 +305,52 @@ theorem finite_continuousCohomology_of_normal {G : Type} [Group G] [TopologicalS
       have := hXQ (a + 1)
       have : Finite (continuousCohomology (a + 1) (ofDiscreteModule ℤ (G ⧸ N) J)) :=
         (S₁.longExact_exact₃ (a + 1)).finite
-      have := hQfin (FixedPoints.addSubgroup N (CoindQuotient G ⊥ X) ⧸ J) (a + 1)
+      have := hQfin (FixedPoints.addSubgroup N (CoindQuotient G ⊥ X) ⧸ J) (fun y ↦ by
+        induction y using QuotientAddGroup.induction_on with
+        | H y => rw [← QuotientAddGroup.mk_nsmul, show e • y = 0 from Subtype.ext (hX'e y),
+          QuotientAddGroup.mk_zero]) (a + 1)
       exact (S₂.longExact_exact₂ (a + 1)).finite
     -- the dimension shift `Hᵏ⁺¹(G, X') ↠ Hᵏ⁺²(G, X)`
-    have := ih (CoindQuotient G ⊥ X) hX'N hX'Q
+    have := ih (CoindQuotient G ⊥ X) hX'e hX'N hX'Q
     exact (S.longExact_exact₁ (k + 1)).finite
+
+/-- **Standard result.** Let `N` be a closed normal subgroup of a profinite group `G`. Suppose
+that `Hᵇ(N, A)` is finite for every finite discrete `N`-module `A` and every `b`, and that
+`Hᵃ(G ⧸ N, B)` is finite for every finite discrete `G ⧸ N`-module `B` and every `a`. Then
+`Hⁿ(G, M)` is finite for every finite discrete `G`-module `M` and every `n`.
+
+This is the finiteness of the abutment of the Hochschild–Serre spectral sequence
+`H^a(G ⧸ N, H^b(N, M)) ⇒ H^{a+b}(G, M)`, whose `E₂` terms are finite since `H^b(N, M)` is a finite
+discrete `G ⧸ N`-module: G. Hochschild and J.-P. Serre, *Cohomology of group extensions*,
+Trans. Amer. Math. Soc. 74 (1953), 110–134; J. Neukirch, A. Schmidt and K. Wingberg,
+*Cohomology of Number Fields*, 2nd ed., Springer, 2008, Thm. 2.4.1 (the spectral sequence for
+profinite groups and discrete modules). Searched Mathlib, TauCeti and openai/math, see the module
+docstring.
+
+The proof here avoids the spectral sequence. Call a discrete `G`-module `X` good if `Hᵇ(N, X)` and
+`Hᵃ(G ⧸ N, X ^ N)` are finite for all `a, b ≥ 1`, and show by induction on `n ≥ 1` that
+`Hⁿ(G, X)` is finite for good `X`. For `n = 1` this is the inflation–restriction sequence
+`0 → H¹(G ⧸ N, X ^ N) → H¹(G, X) → H¹(N, X)`. For the step, embed `X` into `I = Coind_1^G X`,
+with quotient `X'`. Then `Hⁿ(G, X') → Hⁿ⁺¹(G, X)` is onto, and `X'` is good: `I` is acyclic for
+`N` (a continuous section of `G → G ⧸ N`, L. Ribes and P. Zalesskii, *Profinite Groups*,
+Prop. 2.2.2), so `Hᵇ(N, X') ⊆ Hᵇ⁺¹(N, X)`; and `I ^ N ≅ Coind_1^{G ⧸ N} X` is acyclic for
+`G ⧸ N`, while `X' ^ N` is an extension of `K`, a subgroup of `H¹(N, X)` and so finite, by the
+image `J` of `I ^ N`, and `Hᵃ(G ⧸ N, J) ⊆ Hᵃ⁺¹(G ⧸ N, X ^ N)`. A finite discrete module is good
+by hypothesis, and `H⁰(G, M) ⊆ M` is finite. -/
+theorem finite_continuousCohomology_of_normal {G : Type} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G]
+    (N : Subgroup G) [N.Normal] (hN : IsClosed (N : Set G))
+    (hNfin : ∀ (A : Type) [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
+      [DistribMulAction N A] [ContinuousSMul N A] [Finite A] (b : ℕ),
+      Finite (continuousCohomology b (ofDiscreteModule ℤ N A)))
+    (hQfin : ∀ (B : Type) [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
+      [DistribMulAction (G ⧸ N) B] [ContinuousSMul (G ⧸ N) B] [Finite B] (a : ℕ),
+      Finite (continuousCohomology a (ofDiscreteModule ℤ (G ⧸ N) B)))
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction G M] [ContinuousSMul G M] [Finite M] (n : ℕ) :
+    Finite (continuousCohomology n (ofDiscreteModule ℤ G M)) :=
+  finite_continuousCohomology_of_normal_of_nsmul_eq_zero N hN (Nat.card M)
+    (fun A _ _ _ _ _ _ _ b ↦ hNfin A b) (fun B _ _ _ _ _ _ _ a ↦ hQfin B a) M
+    (fun _ ↦ card_nsmul_eq_zero') n
 
 end SectionConjecture.Standard

@@ -16,19 +16,6 @@ namespace SectionConjecture.Phase2
 
 open UniformSpace Polynomial
 
-/-- At rank one, the powers of a topologically nilpotent element
-clear the denominator of any element. -/
-theorem exists_mul_pow_mem_of_isCoatom {M : Type*} [Field M]
-    {V : ValuationSubring M} (hV : IsCoatom V) {p : M} (hp : p⁻¹ ∉ V) (x : M) :
-    ∃ n : ℕ, p ^ n * x ∈ V := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · exact ⟨0, by rw [mul_zero]; exact V.zero_mem⟩
-  have hn : ¬ ∀ n : ℕ, x⁻¹ * (p⁻¹) ^ (n + 1) ∈ V :=
-    fun h ↦ hp (mem_of_forall_mul_pow_mem hV (inv_ne_zero hx) h)
-  obtain ⟨n, hn⟩ := not_forall.mp hn
-  refine ⟨n + 1, ?_⟩
-  simpa only [mul_inv_rev, inv_pow, inv_inv] using (V.mem_or_inv_mem _).resolve_left hn
-
 /-- On a completely split factor of the overlap, the tautological
 root evaluates to a root in the base ring (§3, `prop:patching`). -/
 theorem exists_root_of_split_factor {A C₀ : Type*} [CommRing A] [Field C₀] (m : ℕ) (u : A)
