@@ -100,16 +100,6 @@ def JetScheme.IsHom {θ : O →+* WittVector p F̄} {𝒵 𝒵' : Over (Spec (.o
   ∀ (R : Type) [CommRing R] [Algebra F̄ R] (ξ : specOver (algebraMap F̄ R) ⟶ J.sch),
     J'.equiv R (ξ ≫ g) = J.equiv R ξ ≫ f
 
-variable (p) in
-/-- **Representability of first jets** (draft §2 l.237–249; Greenberg, *Schemata over local
-rings*, Ann. of Math. 73 (1961)). For a scheme `𝒵` locally of finite type over `O`, the functor
-`R ↦ 𝒵(W₂(R))` on `F̄_p`-algebras is represented by an `F̄_p`-scheme. In affine coordinates one
-replaces each coordinate by a pair and each equation by its two Witt components; the affine
-pieces glue because a Witt vector is invertible exactly when its first coordinate is. -/
-theorem JetScheme.nonempty (θ : O →+* WittVector p F̄) (𝒵 : Over (Spec (.of O)))
-    [LocallyOfFiniteType 𝒵.hom] : Nonempty (JetScheme p θ 𝒵) := by
-  sorry
-
 /-- **Jets of morphisms** (draft §2 l.237–249: `jet` is a functor). Every morphism `f : 𝒵 → 𝒵'`
 over `O` has a jet `jet(𝒵) → jet(𝒵')` over `F̄_p`. It is the morphism that the natural map
 `𝒵(W₂(R)) → 𝒵'(W₂(R))` defines by the Yoneda lemma, as a scheme is determined by its points
