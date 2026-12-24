@@ -354,13 +354,19 @@ These are self-contained algebra. Each is a genuine step of the draft, so provin
    - `finite_quotient_truncIdeal`: the truncated ring is finite dimensional.
    - `pow_le_finrank_leadingImage`: with `p ≥ 3`, `b < n`, `2s < p^b`, `q = p^{n−1}`, `N = p^n` and `Y`-truncations `t_i > 2s` with `p^b ≤ 2t_i` (true for `φ(p^b)` and `p^b`), `p^{cb+fn} ≤ 4^c·3^f·dim \overline{P^{(n)}R}`. The constant is independent of `b, n`.
    - No issue found. The draft's inequality `q_n + s + p^n/3 < p^n` needs `p ≥ 3`; the draft has `p > 2g` (splitlocal.tex l.7).
-   - Invariant-ring step **done** (`PartI/Invariants.lean`):
+   - Invariant-ring step **done** (`PartI/Invariants.lean`, for variables indexed by any finite type, `d` its cardinality):
      - `linearFormsPoly_coeff_mem`, `exists_monic_glInvariantsPow`: `∏_{v∈𝔽_p^d}(t + vᵗX)` has `GL_d(𝔽_p)`-invariant coefficients and kills each `X_i`. Its `p^l`-th power is monic of degree `p^{d+l}` over `B^{p^l}`.
      - `exists_sum_glInvariantsPow`: `R` is spanned over `B^{p^l}` by the monomials with exponents `< p^{d+l}`.
      - `finrank_image_le_glInvariantsPow`: `dim \overline{PR} ≤ m_0 · dim \overline{P B^{p^l}}` with `m_0 = p^{d(d+l)}`, for any truncation.
    - Leading-term identity **done** (`PartI/LeadingTerm.lean`): in characteristic `p`, `∏_j (1+z_j)^{p^m a_j} − 1 − Σ_j a_j z_j^{p^m} ∈ (z_j^{p^m})^2`. A variable with `z^{p^m} = 0` contributes `1`.
    - Detection step **done** (`PartI/Detection.lean`): after `X_u ↦ X^{P^u}`, the colex-least exponent vector `ν` of a nonzero series has no partner of equal weight once `P > Σν_u` (`exists_unique_substWeight`). So the substituted series is nonzero for `P = p^m`, `m ≫ 0` (`eventually_sum_substFiber_ne_zero`). This matches the draft's "an increase of one costs more than all lower positions".
-   - Still open, and needing the group-ring model: the identification `δ_y ↦ (1+X)^y` with truncation, the measure-theoretic setup (`Γ = T ⋊ G`, pushforward to `T ⊕ End T`), and the lifting to `M_n^{new}`.
+   - Group-ring model **done** (`PartI/SplitRankStatement.lean`, `PartI/SplitRankAlgebra.lean`: `splitRank`). Standard axioms only.
+     - `monPoly`, `Phi_rho_input_eq`: the identification `δ_y ↦ (1+X)^y` with truncation, and the output on an input.
+     - `exists_weightedPush_ne_zero`, `exists_weightedPush_witness`: the weighted measure and its pushforward under `(a, h) ↦ a + hx` are nonzero. This uses bounded digits and a colex minimum over all levels (`sum_pow_mul_lt_of_colex`), not `exists_unique_substWeight`.
+     - `monPoly_pow_pred_nsmul_mem_fil`, `outputPoly_sub_mem_fil`: forcing exact order and the leading term of the output, from `prod_one_add_pow_sub_mem`.
+     - `finrank_leading_le`: the first inequality, from `finrank_image_le_glInvariantsPow` and `image_glInvariantsPow_le_leadingInvImage` (the image of `P·B^{p^l}` is spanned by the `P·Q^{p^l}` with `Q` a homogeneous invariant).
+     - `linearIndependent_of_leading` (in `SplitRank`): the least-degree argument for the image of the degree filtration, from item 4.
+     - The counting step uses `prod_le_finrank_map_span` with the factor `4^d`, since `pow_le_finrank_leadingImage` needs `p ≥ 3` and `splitRank` allows `p = 2`.
 3. **The rank step of Lemma 5.2 `lem:approx`.** Truncated-ring core **done** (`PartI/ApproxRank.lean`). Standard axioms only.
    - `mul_not_mem_truncIdeal`: suppose `b` has a monomial of degree `≤ t`, and every monomial of `Q ≠ 0` has exponents `< N_i − t`. Then `bQ ∉ (X_i^{N_i})`. The proof takes the deg-lex least monomials of `b` and `Q`; their sum survives truncation. This is the draft's "no term of the product is lost to truncation". `b` need not be homogeneous, so the lemma covers both the initial form on `gr` and `b` itself.
    - `prod_sub_le_finrank_range_truncMul`: multiplication by `b` on `k[X]/(X_i^{N_i})` has rank at least `∏(N_i − t)`.
