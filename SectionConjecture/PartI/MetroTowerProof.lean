@@ -19,6 +19,9 @@ import SectionConjecture.PartI.LocalGoodModels
 import SectionConjecture.Standard.CoverInvariants
 import SectionConjecture.PartI.MetroRed
 import SectionConjecture.PartI.MetroTowerRes
+import SectionConjecture.PartI.PointOverBaseChange
+import SectionConjecture.PartI.SplitTate
+import SectionConjecture.PartI.GammaTopology
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 
 /-!
@@ -153,11 +156,14 @@ theorem metrotower [NumberField K] (hF : IsCurveFunctionField K F)
       hpS₀ q hq ((Nat.prime_dvd_prime_iff_eq (Fact.out) q.2).mp hdvd).symm
   have hobt4 := hloc _ hw
   obtain ⟨z₀, hz₀⟩ := hobt4
-  -- GAP (item 8): a `K`-point over `K_w` gives a `k`-point of `X_k`, compatibly with `C_n → X`.
+  -- The `K_w`-point gives a `k`-point of `X_k`, compatibly with `C_n → X`.
   obtain ⟨z, hz⟩ : ∃ z : (𝒞.X.baseChangeCurve k).Point k, ∀ n,
       ∃ z' : ((𝒞.C n).baseChangeCurve k).Point k,
         z' ≫ (baseChangeOver k k).map ((baseChangeOver K k).map (𝒞.π n)) = z := by
-    sorry
+    refine ⟨pointOverBaseChange (Standard.adicCompletionToLocalField σ₀) z₀, fun n ↦ ?_⟩
+    obtain ⟨z', hz'⟩ := hz₀ n
+    exact ⟨pointOverBaseChange (Standard.adicCompletionToLocalField σ₀) z', by
+      rw [pointOverBaseChange_comp, hz']⟩
   -- Step 2: good models over `k`.
   let Ok := placeSubring p (algebraMap k ℂ_[p])
   -- GAP: `k = K_v` is a finite extension of `ℚ_p` (here `ℚ_p` itself, by `hsplit`).
@@ -203,9 +209,7 @@ theorem metrotower [NumberField K] (hF : IsCurveFunctionField K F)
   have : CompactSpace (Gamma ρ) := compactSpace_gamma ρ hρc
   have : ∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup) := fun U ↦
     finite_quotient_gamma ρ hD hρc _ U.isOpen'
-  -- GAP (routine): `Γ` is totally disconnected.
-  have : TotallyDisconnectedSpace (Gamma ρ) := by
-    sorry
+  have : TotallyDisconnectedSpace (Gamma ρ) := totallyDisconnectedSpace_gamma ρ hD
   -- GAP (routine): `a_H = θT⁻¹(h_H)` for nonzero `h_H ∈ H`, and one more nonzero element.
   obtain ⟨as, hasK, hasP⟩ : ∃ as : List (TopologicalAbelianization (GeomProP K F p)),
       (∀ n, ∀ S ∈ 𝒟.levelSet ℋ n, ∃ a ∈ as, (a : TLevel (GeomProP K F p) (p ^ n)) ∈ S) ∧
@@ -259,22 +263,29 @@ theorem metrotower [NumberField K] (hF : IsCurveFunctionField K F)
   obtain ⟨qZ₁, 𝒥Z₁, Cn₁, isoC₁, 𝒥C₁, -⟩ := hobt7
   have hobt8 := hloc' 1 qZ₁ 𝒥Z₁ Cn₁ isoC₁ 𝒥C₁ hqv (hHo 1)
   obtain ⟨ℒ₁, -⟩ := hobt8
-  -- GAP (standard): `T_pJ(ℂ_p)` is free of rank `2g`, its connected part `L'` is saturated of
-  -- rank `2g − f` (`finrank_connectedTate_add_pRank`).
-  have : Module.Free ℤ_[p] (SplitLocal.tate (𝒞.𝒥X.baseChange k) ℂ_[p] p) := by
-    sorry
-  have : Module.Finite ℤ_[p] (SplitLocal.tate (𝒞.𝒥X.baseChange k) ℂ_[p] p) := by
-    sorry
+  -- `T_pJ(ℂ_p)` is free of rank `2g`, and its connected part `L'` is saturated of rank `2g − f`.
+  have : Module.Free ℤ_[p] (SplitLocal.tate (𝒞.𝒥X.baseChange k) ℂ_[p] p) :=
+    SplitLocal.free_tate (𝒥 := 𝒞.𝒥X.baseChange k) (Ω := ℂ_[p]) (p := p)
+  have : Module.Finite ℤ_[p] (SplitLocal.tate (𝒞.𝒥X.baseChange k) ℂ_[p] p) :=
+    SplitLocal.finite_tate (𝒥 := 𝒞.𝒥X.baseChange k) (Ω := ℂ_[p]) (p := p)
   have : Module.IsTorsionFree ℤ_[p] (SplitLocal.tate (𝒞.𝒥X.baseChange k) ℂ_[p] p ⧸
-      SplitLocal.connected (𝒞.𝒥X.baseChange k) z 𝒢 (LocalCover.comap_padicComplexInt p) p) := by
-    sorry
+      SplitLocal.connected (𝒞.𝒥X.baseChange k) z 𝒢 (LocalCover.comap_padicComplexInt p) p) :=
+    SplitLocal.isTorsionFree_quotient_connected (𝒥 := 𝒞.𝒥X.baseChange k) (p := p) (z := z)
+      (𝒢 := 𝒢) (hV := LocalCover.comap_padicComplexInt p)
   have hfr : finrank ℤ_[p] (SplitLocal.tate (𝒞.𝒥X.baseChange k) ℂ_[p] p ⧸
       SplitLocal.connected (𝒞.𝒥X.baseChange k) z 𝒢 (LocalCover.comap_padicComplexInt p) p) =
-      𝒢.jac.pRank p := by
+      𝒢.jac.pRank p :=
+    SplitLocal.finrank_quotient_connected (𝒥 := 𝒞.𝒥X.baseChange k) (p := p) (z := z)
+      (𝒢 := 𝒢) (hV := LocalCover.comap_padicComplexInt p)
+  -- GAP (#975, #1124): the residue field of `Ok` has characteristic `p`.
+  have : CharP (IsLocalRing.ResidueField Ok) p := by
     sorry
+  have hfg' : 𝒢.jac.pRank p ≤ genus K F := hdim ▸ Standard.pRank_le_dimNat 𝒢.jac (p := p)
   have hr : finrank ℤ_[p] (SplitLocal.connected (𝒞.𝒥X.baseChange k) z 𝒢
       (LocalCover.comap_padicComplexInt p) p) = (2 * genus K F - 𝒢.jac.pRank p - 1) + 1 := by
-    sorry
+    rw [SplitLocal.finrank_connected (𝒥 := 𝒞.𝒥X.baseChange k) (p := p) (z := z) (𝒢 := 𝒢)
+      (hV := LocalCover.comap_padicComplexInt p), hdim]
+    omega
   have hW'p : ¬ W' ≤ (p : ℤ_[p]) • SplitLocal.connected (𝒞.𝒥X.baseChange k) z 𝒢
       (LocalCover.comap_padicComplexInt p) p := by
     sorry
@@ -291,11 +302,6 @@ theorem metrotower [NumberField K] (hF : IsCurveFunctionField K F)
   refine PartI.tendsto_defect_div_pow_atTop (c := 2 * genus K F - 𝒢.jac.pRank p - 1 + 1)
     (Fact.out : p.Prime).one_lt (by omega) hf hc₀ ?_
   -- The level estimate (l.559–595).
-  -- GAP (#1123): `G_{K,S}` is Hausdorff and totally disconnected.
-  have : T2Space (PartI.GalS K (Kbar K F) (S : Set ℕ)) := by
-    sorry
-  have : TotallyDisconnectedSpace (PartI.GalS K (Kbar K F) (S : Set ℕ)) := by
-    sorry
   have : CompactSpace (OuterPullback ρ) := OuterPullback.compactSpace ρ hD hρc
   have : T2Space (OuterPullback ρ) := OuterPullback.t2Space ρ hD
   have : TotallyDisconnectedSpace (OuterPullback ρ) := OuterPullback.totallyDisconnectedSpace ρ hD
