@@ -22,7 +22,7 @@ cohomology. On the deck side it is `E_n` (part (c)).
 * `levelRingAct R A q`: the action of `ℤ[T/q]` on functions `Γ/gammaLevel ρ q → A` by
   translation.
 * `retainedPerm`, `retainedCoeff`: translation by `retainedNum p n 𝒮` on `ℤ_p[T_n]` and on
-  `ℤ_p[T_n](1)`; `retainedMod`, `retainedEdgeCoeffs`: the same on `ℤ/p^m[T_n](1)` and on the
+  `ℤ_p[T_n](1)`; `retainedModHom`, `retainedEdgeCoeffs`: the same on `ℤ/p^m[T_n](1)` and on the
   Hochschild–Serre coefficients `V_{n,m} = H¹(incl(Δ), ℤ/p^m[T_n](1))`.
 * `retainedCoeff_spec_diffProd`: **K1 on `H²(Π, ℤ_p[T_n](1))`**. For `x ∈ M_n^new` the
   specialization of `c' = c·R_ℋ` at `x` is multiplied by `|T_n|` under `retainedCoeff`.
