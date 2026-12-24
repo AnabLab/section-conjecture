@@ -134,7 +134,7 @@ noncomputable def tameSymbol (P : TauCeti.Place k F) (f g : Fˣ) : kˣ :=
     P.normResidueOrOne (f ^ P.ord (g : F) / g ^ P.ord (f : F))
 
 open scoped Classical in
-/-- **Standard result: Weil reciprocity in general form.** For all `f, g ∈ Fˣ` the tame symbols
+/-- **Standard result.** Weil reciprocity in general form. For all `f, g ∈ Fˣ` the tame symbols
 multiply to `1`: `∏_P (f, g)_P = 1`, the product running over the zeros and poles of `f` and `g`
 (the symbol is `1` at every other place). For `div f` and `div g` disjoint this is
 `f(div g) = g(div f)`, which is `WeilReciprocity.eval_principal_comm`. The tame symbol is the
