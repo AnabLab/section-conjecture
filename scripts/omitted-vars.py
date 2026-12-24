@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Warn when an open goal silently drops a section variable.
 
-    scripts/omitted-vars.py .lake/check/sorries.json
+    scripts/omitted-vars.py .lake/check/sorries.json [MAIN_TASKS_LOCK]
 
 Lean includes a section `variable` in a theorem only if the statement mentions it
 (or `include` names it), and an instance binder only if every variable it
@@ -12,6 +12,9 @@ commands in scope at its line with the binder names of its elaborated type
 (`binders` in sorries.json, written by scripts/Check.lean) and reports every
 variable in scope that is missing, and every anonymous instance binder that
 mentions one. A warning is not always a mistake: a variable may be unneeded.
+
+GitHub shows at most ten warnings of a step. With the tasks.lock of main, only goals
+that are not on main yet get one, for the review; the others are just printed.
 """
 
 import json
@@ -120,6 +123,10 @@ def tokens(ty):
 
 def main():
     sorries = json.load(open(sys.argv[1]))
+    try:
+        known = {line.split()[0] for line in open(sys.argv[2]) if line.strip()}
+    except (IndexError, OSError):
+        known = set()
     cache, count = {}, 0
     for e in sorries:
         name, f, line = e['name'], e['file'], e['line']
@@ -136,7 +143,8 @@ def main():
         if omitted or lost:
             count += 1
             what = [f"({nm} : {ty})" for nm, ty in omitted] + [f"[{ty}]" for ty in lost]
-            print(f"::warning file={f},line={line}::{name} omits the section variables "
+            where = f"{f}:{line}: " if name in known else f"::warning file={f},line={line}::"
+            print(f"{where}{name} omits the section variables "
                   f"{', '.join(what)}. Lean drops variables that the statement does not mention; "
                   f"use `include ... in` if the goal needs them.")
     print(f">> open goals that omit section variables: {count}")
