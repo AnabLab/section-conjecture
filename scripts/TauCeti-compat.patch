@@ -1,4 +1,4 @@
-Make sixty-four TauCeti files compile with our Mathlib version.
+Make sixty-five TauCeti files compile with our Mathlib version.
 
 TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 
@@ -484,6 +484,17 @@ If you change a file that the cache already holds in compiled form, change the k
      ← (Ideal.Quotient.mk (𝓂[K] ^ i)).map_one, Ideal.Quotient.mk_eq_mk_iff_sub_mem]
  
  /-- Membership in the unit filtration at positive depth for a unit of `𝒪[K]`: the congruence
+--- a/TauCeti/NumberTheory/LocalField/UnitFiltration/Graded.lean
++++ b/TauCeti/NumberTheory/LocalField/UnitFiltration/Graded.lean
+@@ -207,7 +207,7 @@ theorem unitFiltrationToMaximalIdealGraded_surjective (n : ℕ) :
+     apply Units.ext
+     apply Subtype.ext
+     simp only [coe_unitFiltrationToIntegerUnits, x, Units.coe_map,
+-      RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, Subring.coe_subtype]
++      RingHom.toMonoidHom_eq_coe, MonoidHom.coe_coe, Subring.coe_subtype]
+   refine ⟨x, ?_⟩
+   -- Strip the multiplicative type tag to compare the two representatives in the module quotient.
+   change Submodule.Quotient.mk (unitFiltrationDifference n x) = Submodule.Quotient.mk a
 --- a/TauCeti/NumberTheory/Padics/DyadicUnits.lean
 +++ b/TauCeti/NumberTheory/Padics/DyadicUnits.lean
 @@ -359,7 +359,7 @@
