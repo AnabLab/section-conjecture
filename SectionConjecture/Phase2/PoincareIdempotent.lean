@@ -1,5 +1,8 @@
 import SectionConjecture.AbelianVarieties.Cosets
 import SectionConjecture.AbelianVarieties.Represented
+import SectionConjecture.LogBound.Projection.Recovery
+import OAI.NumberTheory.ShaAV.Pow.Points
+import Mathlib.RingTheory.Localization.BaseChange
 
 /-!
 # Poincaré reducibility as integral idempotents
@@ -14,6 +17,7 @@ bounded torsion.
 -/
 
 open SAV
+open scoped TensorProduct
 
 noncomputable section
 
@@ -22,6 +26,19 @@ namespace SectionConjecture.Phase2
 open AV
 
 variable {k : Type} [Field k]
+
+/-- **Semisimplicity of the rational endomorphism algebra** (Poincaré reducibility):
+`End⁰(G) = ℚ ⊗ End(G)` is a semisimple `ℚ`-algebra. Mumford, *Abelian Varieties*, §19,
+from Theorem 1 (Poincaré): `G` is isogenous to `∏ Gᵢ^{nᵢ}` with `Gᵢ` simple and pairwise
+non-isogenous, so `End⁰(G) ≅ ∏ M_{nᵢ}(End⁰(Gᵢ))` with each `End⁰(Gᵢ)` a division algebra. Here
+`End(G)` is `LogBound.Projection.ring G k`, the represented endomorphisms of the geometric
+points: since `k` is algebraically closed and `G` is reduced, a morphism `G → G` is
+determined by its action on `G(k)`, and it is a homomorphism when that action is additive.
+Used in §2, `lemma:height-decomposition`, of *The Abelian Zilber–Pink Conjecture*
+(24 September 2026, `02-sequences.tex`, lines 210–213). -/
+theorem isSemisimpleRing_rationalEnd [CharZero k] [IsAlgClosed k] (G : AbVar k) :
+    IsSemisimpleRing (ℚ ⊗[ℤ] LogBound.Projection.ring G k) := by
+  sorry
 
 /-- **Poincaré reducibility**, in the form used in the proof of §2,
 `lemma:height-decomposition`, of *The Abelian Zilber–Pink Conjecture*
@@ -36,7 +53,72 @@ theorem exists_idempotent_of_leftIdeal [CharZero k] [IsAlgClosed k] (G : AbVar k
     (hsat : ∀ (n : ℕ) (f : AddMonoid.End (G.Point k)), 0 < n → Represented f →
       n • f ∈ J → f ∈ J) :
     ∃ N : ℕ, 0 < N ∧ ∃ p ∈ J, p * p = N • p ∧ ∀ f ∈ J, f * p = N • f := by
-  sorry
+  classical
+  let R := LogBound.Projection.ring G k
+  let ι : R →ₗ[ℤ] ℚ ⊗[ℤ] R := TensorProduct.mk ℤ ℚ R 1
+  have hloc : IsLocalizedModule (nonZeroDivisors ℤ) ι :=
+    (isLocalizedModule_iff_isBaseChange (nonZeroDivisors ℤ) ℚ ι).mpr
+      (TensorProduct.isBaseChange ℤ R ℚ)
+  have hι (r s : R) : ι (r * s) = ι r * ι s := by
+    change (1 : ℚ) ⊗ₜ (r * s) = (1 ⊗ₜ r) * (1 ⊗ₜ s)
+    rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul]
+  have hsq (c : ℤ) (hc : c ≠ 0) : 0 < (c * c).toNat ∧ (((c * c).toNat : ℕ) : ℤ) = c * c :=
+    ⟨by have := mul_self_pos.mpr hc; omega, Int.toNat_of_nonneg (mul_self_nonneg c)⟩
+  -- Represented endomorphisms are torsion free, since the points are divisible.
+  have hinj (r s : R) (h : ι r = ι s) : r = s := by
+    obtain ⟨⟨c, hc⟩, hcs⟩ := hloc.exists_of_eq h
+    replace hcs : c • r = c • s := hcs
+    obtain ⟨hN, hNc⟩ := hsq c (nonZeroDivisors.ne_zero hc)
+    have hrs : ((c * c).toNat : ℕ) • (r - s) = 0 := by
+      rw [← natCast_zsmul, hNc, mul_smul, smul_sub]
+      change c • (c • r - c • s) = 0
+      rw [hcs, sub_self, smul_zero]
+    rw [← sub_eq_zero]
+    ext y
+    obtain ⟨z, rfl⟩ := PowAPI.surj G k hN y
+    have h := DFunLike.congr_fun (congrArg Subtype.val hrs) z
+    change ((r - s : R) : AddMonoid.End (G.Point k)) (_ • z) = 0
+    rw [map_nsmul]
+    exact h
+  have hden (x : ℚ ⊗[ℤ] R) : ∃ n : ℕ, 0 < n ∧ ∃ r : R, n • x = ι r := by
+    obtain ⟨⟨r, ⟨c, hc⟩⟩, hx⟩ := hloc.surj x
+    obtain ⟨hN, hNc⟩ := hsq c (nonZeroDivisors.ne_zero hc)
+    refine ⟨_, hN, c • r, ?_⟩
+    rw [← natCast_zsmul, hNc, mul_smul, map_zsmul]
+    exact congrArg (c • ·) hx
+  let I : Ideal (ℚ ⊗[ℤ] R) :=
+    { carrier := {x | ∃ n : ℕ, 0 < n ∧ ∃ j : R, (j : AddMonoid.End (G.Point k)) ∈ J ∧
+        n • x = ι j}
+      zero_mem' := ⟨1, one_pos, 0, J.zero_mem, by simp⟩
+      add_mem' := by
+        rintro x y ⟨n, hn, j, hj, hx⟩ ⟨m, hm, j', hj', hy⟩
+        refine ⟨n * m, Nat.mul_pos hn hm, m • j + n • j', ?_, ?_⟩
+        · simpa using J.add_mem (J.nsmul_mem hj m) (J.nsmul_mem hj' n)
+        · rw [smul_add, map_add, map_nsmul, map_nsmul, ← hx, ← hy, ← mul_smul, ← mul_smul,
+            mul_comm m n]
+      smul_mem' := by
+        rintro a x ⟨n, hn, j, hj, hx⟩
+        obtain ⟨m, hm, r, hr⟩ := hden a
+        refine ⟨m * n, Nat.mul_pos hm hn, r * j, hmul _ _ r.2 hj, ?_⟩
+        rw [smul_eq_mul, hι, ← hr, ← hx, smul_mul_smul_comm] }
+  have := isSemisimpleRing_rationalEnd G
+  obtain ⟨e, he, hIe⟩ := IsSemisimpleRing.ideal_eq_span_idempotent I
+  have hxe : ∀ x ∈ I, x * e = x := by
+    intro x hx
+    rw [hIe, Ideal.mem_span_singleton'] at hx
+    obtain ⟨a, rfl⟩ := hx
+    rw [mul_assoc, he.eq]
+  have heI : e ∈ I := hIe ▸ Ideal.subset_span (Set.mem_singleton e)
+  obtain ⟨N, hN, p, hpJ, hpe⟩ := heI
+  refine ⟨N, hN, p, hpJ, ?_, fun f hf => ?_⟩
+  · have h : ι (p * p) = ι (N • p) := by
+      rw [hι, map_nsmul, ← hpe, smul_mul_smul_comm, he.eq, mul_smul]
+    exact congrArg Subtype.val (hinj _ _ h)
+  · let f' : R := ⟨f, hrep f hf⟩
+    have hfI : ι f' ∈ I := ⟨1, one_pos, f', hf, one_smul _ _⟩
+    have h : ι (f' * p) = ι (N • f') := by
+      rw [hι, map_nsmul, ← hpe, mul_smul_comm, hxe _ hfI]
+    exact congrArg Subtype.val (hinj _ _ h)
 
 /-- **An endomorphism killing an abelian subvariety, with kernel `B` up to bounded
 torsion**, used with Poincaré reducibility in §2, `lemma:real-calculus`, of *The Abelian
