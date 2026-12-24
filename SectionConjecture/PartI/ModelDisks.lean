@@ -222,24 +222,75 @@ theorem eq_one_of_isStandardEtale {S : Type} [CommRing S] [Algebra (PadicComplex
     [Algebra.IsStandardEtale (MvPolynomial (Fin n) (PadicComplexInt p)) S] : n = 1 := by
   sorry
 
-/-- **`κ(x) = κ` at a closed point of the special fibre** (step of `exists_standardEtaleChart`;
-the Nullstellensatz). Let `Spec S` be an open affine of `𝒳` over `Spec 𝒪_{ℂ_p}`, with `S` of
-finite type over `𝒪_{ℂ_p}`, and `y ∈ Spec S` over a closed point `x` of `𝒳_s`. Then there is a
+omit hη hφ in
+/-- **`κ(x) = κ` at a closed point of `𝒳`** (step of `exists_standardEtaleChart`; the
+Nullstellensatz). Let `Spec S` be an open affine of `𝒳` over `Spec 𝒪_{ℂ_p}`, with `S` of finite
+type over `𝒪_{ℂ_p}`, and `y ∈ Spec S` over a closed point `x` of `𝒳`. Then there is a
 homomorphism `ψ : S → κ` over `𝒪_{ℂ_p}` with kernel `y`.
 
 Proof. `x` is closed in `𝒳` and `j` is injective, so `y` is closed in `Spec S`: `y` is a maximal
-ideal. `ξ` lies over the closed point of `Spec 𝒪_{ℂ_p}` (as `O_Y` lies over `𝒪_{ℂ_p}`, `hφ`),
-and so does its specialization `x`; hence `𝔪 S ⊆ y`. So `S/y` is a field of finite type over the
-algebraically closed field `κ = 𝒪_{ℂ_p}/𝔪`, and `κ → S/y` is an isomorphism (Zariski's lemma).
-`ψ` is `S → S/y ≅ κ`. -/
+ideal. `𝒳 → Spec 𝒪_{ℂ_p}` is proper, hence closed, so `x` lies over the closed point of
+`Spec 𝒪_{ℂ_p}`: `𝔪 S ⊆ y`. So `S/y` is a field of finite type over the algebraically closed field
+`κ = 𝒪_{ℂ_p}/𝔪`, and `κ → S/y` is an isomorphism (Zariski's lemma). `ψ` is `S → S/y ≅ κ`. -/
 theorem exists_algHom_of_isClosed {S : Type} [CommRing S] [Algebra (PadicComplexInt p) S]
     [Algebra.FiniteType (PadicComplexInt p) S] (j : Spec (.of S) ⟶ 𝒳.sch.left)
     [IsOpenImmersion j]
     (hj : j ≫ 𝒳.sch.hom = Spec.map (CommRingCat.ofHom (algebraMap (PadicComplexInt p) S)))
-    (x : 𝒳.sch.left) (hx : φ.base (IsLocalRing.closedPoint OY.1) ⤳ x)
-    (hxc : IsClosed ({x} : Set 𝒳.sch.left)) (y : Spec (.of S)) (hy : j.base y = x) :
+    (x : 𝒳.sch.left) (hxc : IsClosed ({x} : Set 𝒳.sch.left)) (y : Spec (.of S))
+    (hy : j.base y = x) :
     ∃ ψ : S →ₐ[PadicComplexInt p] κ p, ∀ s, ψ s = 0 ↔ s ∈ y.asIdeal := by
-  sorry
+  classical
+  -- `y` is a maximal ideal
+  have hyc : IsClosed ({y} : Set (Spec (.of S))) := by
+    have : ({y} : Set (Spec (.of S))) = j.base ⁻¹' {x} := by
+      ext z
+      simp only [Set.mem_singleton_iff, Set.mem_preimage]
+      exact ⟨fun h ↦ h ▸ hy, fun h ↦ j.isOpenEmbedding.injective (h.trans hy.symm)⟩
+    rw [this]
+    exact hxc.preimage j.base.hom.continuous
+  have hmax : y.asIdeal.IsMaximal := (PrimeSpectrum.isClosed_singleton_iff_isMaximal y).mp hyc
+  -- `x` lies over the closed point of `Spec 𝒪_{ℂ_p}`, since `𝒳` is proper
+  have hcl : 𝒳.sch.hom.base x = IsLocalRing.closedPoint (PadicComplexInt p) := by
+    have h1 : IsClosed ({𝒳.sch.hom.base x} : Set (Spec (.of (PadicComplexInt p)))) := by
+      simpa using 𝒳.sch.hom.isClosedMap _ hxc
+    have := (PrimeSpectrum.isClosed_singleton_iff_isMaximal _).mp h1
+    exact PrimeSpectrum.ext (IsLocalRing.eq_maximalIdeal this)
+  have hcomap : maximalIdeal (PadicComplexInt p) ≤
+      y.asIdeal.comap (algebraMap (PadicComplexInt p) S) := by
+    have h2 : 𝒳.sch.hom.base (j.base y) =
+        PrimeSpectrum.comap (algebraMap (PadicComplexInt p) S) y :=
+      congrArg (fun f ↦ f.base y) hj
+    rw [hy, hcl] at h2
+    exact (congrArg PrimeSpectrum.asIdeal h2).le
+  -- `S/y` is a finite extension of `κ`, hence `κ`
+  let _ : Field (S ⧸ y.asIdeal) := Ideal.Quotient.field _
+  let f : κ p →+* S ⧸ y.asIdeal := Ideal.Quotient.lift (maximalIdeal (PadicComplexInt p))
+    ((Ideal.Quotient.mk y.asIdeal).comp (algebraMap (PadicComplexInt p) S)) fun a ha ↦
+      Ideal.Quotient.eq_zero_iff_mem.mpr (hcomap ha)
+  let _ : Algebra (κ p) (S ⧸ y.asIdeal) := f.toAlgebra
+  have hf : ∀ a : PadicComplexInt p, algebraMap (κ p) (S ⧸ y.asIdeal) (residue _ a) =
+      Ideal.Quotient.mk y.asIdeal (algebraMap (PadicComplexInt p) S a) := fun a ↦
+    Ideal.Quotient.lift_mk _ _ _
+  have : IsScalarTower (PadicComplexInt p) (κ p) (S ⧸ y.asIdeal) :=
+    IsScalarTower.of_algebraMap_eq fun a ↦ (hf a).symm
+  have : Algebra.FiniteType (PadicComplexInt p) (S ⧸ y.asIdeal) :=
+    Algebra.FiniteType.trans (S := S) inferInstance inferInstance
+  have : Algebra.FiniteType (κ p) (S ⧸ y.asIdeal) :=
+    Algebra.FiniteType.of_restrictScalars_finiteType (PadicComplexInt p) (κ p) _
+  have : Module.Finite (κ p) (S ⧸ y.asIdeal) :=
+    finite_of_finite_type_of_isJacobsonRing (κ p) (S ⧸ y.asIdeal)
+  have hbij : Function.Bijective (algebraMap (κ p) (S ⧸ y.asIdeal)) :=
+    IsAlgClosed.algebraMap_bijective_of_isIntegral
+  let e : κ p ≃ₐ[κ p] S ⧸ y.asIdeal := AlgEquiv.ofBijective (Algebra.ofId (κ p) _) hbij
+  have hcomm : ∀ a : PadicComplexInt p, e.symm (Ideal.Quotient.mk y.asIdeal
+      (algebraMap (PadicComplexInt p) S a)) = algebraMap (PadicComplexInt p) (κ p) a := by
+    intro a
+    rw [AlgEquiv.symm_apply_eq, IsLocalRing.ResidueField.algebraMap_eq]
+    exact (hf a).symm
+  refine ⟨{ toRingHom := e.symm.toRingEquiv.toRingHom.comp (Ideal.Quotient.mk y.asIdeal)
+            commutes' := hcomm }, fun s ↦ ?_⟩
+  change e.symm (Ideal.Quotient.mk y.asIdeal s) = 0 ↔ s ∈ y.asIdeal
+  rw [map_eq_zero_iff _ e.symm.injective, Ideal.Quotient.eq_zero_iff_mem]
 
 /-- **`𝔪S` is the prime of `ξ`** (step of `exists_standardEtaleChart`). Let `Spec S` be an open
 affine of `𝒳` over `Spec 𝒪_{ℂ_p}` with `S` smooth over `𝒪_{ℂ_p}`, and `ζ ∈ Spec S` the point
@@ -327,7 +378,7 @@ theorem exists_standardEtaleChart (x : 𝒳.sch.left)
       inferInstance
   have : Algebra.Smooth (PadicComplexInt p) S :=
     Algebra.Smooth.comp _ (MvPolynomial (Fin 1) (PadicComplexInt p)) S
-  obtain ⟨ψ, hψ⟩ := exists_algHom_of_isClosed p OY X 𝒳 η hη φ hφ j hj x hx hxc y hy
+  obtain ⟨ψ, hψ⟩ := exists_algHom_of_isClosed p X 𝒳 j hj x hxc y hy
   have hζm := asIdeal_eq_map_maximalIdeal p OY X 𝒳 η hη φ hφ j hj ζ hζ
   obtain ⟨ι, hι, hι𝒪, hR, hOY⟩ :=
     exists_ringHom_eq_localization p OY X 𝒳 η hη φ hφ j hj x hx y hy ζ hζ
