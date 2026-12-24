@@ -17,7 +17,7 @@ the truncated polynomial ring `𝔽_p[X] / (X_i ^ t_i)`.
 
 noncomputable section
 
-namespace SectionConjecture
+namespace SectionConjecture.PartI.SplitRank
 
 open MvPolynomial Finset
 
@@ -760,4 +760,4 @@ theorem sum_pow_mul_lt_of_colex {K P : ℕ} {ν μ : ℕ →₀ ℕ} (hν : ∀ 
 
 end Witness
 
-end SectionConjecture
+end SectionConjecture.PartI.SplitRank
