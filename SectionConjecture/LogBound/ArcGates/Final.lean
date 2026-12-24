@@ -13,7 +13,12 @@ the two final arc gates are the Taylor gates of the arc frame from `w₀ = 2` to
   `ρ (1 − t/(1+θ))^{1/N}` of `Mid.lean`) and `oneCentre`, with values `2`, `w_mid`, `1`
   (`twoCentre_pow`, `midCentre_pow`, `oneCentre_pow`).
 * `arcGateUnit p q`: the gate `T_{pq}` as a unit, with inverse the gate back
-  (`arcGate_inv`). `T₂ T₁ = T_{2→1}` is `arcGate_trans`.
+  (`arcGate_inv`). For one fixed frame (one code `P`, `mon`, `deg` and one mode register `Λ`)
+  the gates compose: `T_{qr} T_{pq} = T_{pr}` (`arcGate_trans`). In `pocode.tex` l.98–105 the
+  second step adds `B_f` to the code of the first, so `T₁` and `T₂` have different frames: they
+  are stored separately, sharing the middle root `midCentre e t N θ ρ` and the translation `T`
+  (`stored_arcGates` in `Monomials.lean`), and `T₂ T₁` is not one gate `T_{2→1}`: it contains
+  the change of code at the middle marking.
 * `stored_arcGate`: over every number field `K` containing the coefficients, the gate is
   `FullRows.Stored` (interface of #1441) for every budget whose slopes pay for the marked roots
   and the centres at every place and whose offsets dominate `arcGateCost` for the gate and for its

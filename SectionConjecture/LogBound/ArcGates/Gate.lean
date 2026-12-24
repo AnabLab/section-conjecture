@@ -9,7 +9,8 @@ A centre is a unit `c` with nonnegative exponents (and so is `c⁻¹`), the valu
 `c^N` (`ArcCentre`). The gate `T_{pq} = U_q U_p⁻¹` (`arcGate`) is helper-2's `centreGate` with
 the expansion of `F` at `c_q^N (1+y)` and that of `F⁻¹` at `c_p^N (1+x)`.
 
-* `arcGate_trans`: `T_{qr} T_{pq} = T_{pr}`, and `arcGate_inv`: the gate back is the inverse.
+* `arcGate_trans`: `T_{qr} T_{pq} = T_{pr}` for one fixed frame (code `P`, `mon`, `deg` and mode
+  register `Λ`), and `arcGate_inv`: the gate back is the inverse.
 * `quote_arcGate`: at every place, the gate has the slopes `h` of the variables of `L`, no
   pole, and the offset `arcGateCost`: twice the frame offsets, `h_y · D` from each expansion
   (with `h_y ≥ 10 · wild v N`, so `O(D)` at infinity, `O(D log N)` at the dyadic place and `0` at
