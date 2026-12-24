@@ -31,8 +31,8 @@ sequences and is torsion-free." In detail:
 * The image of `A(K_σ)^∧_p` is the `ℤ_p`-span of `κ(A(K_σ))`, since `A(K_σ)` is a compact
   `p`-adic Lie group. -/
 theorem isTorsionFree_kummerImage (A : AbVar K) (σ : K →+* ℂ_[p]) :
-    Module.IsTorsionFree ℤ_[p]
-      (continuousCohomology 1 (tateRep A (localField p σ) p) ⧸ kummerImage A (localField p σ) p) := by
+    Module.IsTorsionFree ℤ_[p] (continuousCohomology 1 (tateRep A (localField p σ) p) ⧸
+      kummerImage A (localField p σ) p) := by
   sorry
 
 end SectionConjecture.Standard
