@@ -577,6 +577,123 @@ theorem lift_inputPoly (hΓ : IsAffineGroup G Γ) {b : ℕ} (hbn : b ≤ n)
   refine congrArg MvPolynomial.aeval (funext fun i => ?_)
   simp [linHom]
 
+theorem val_pow_pred_nsmul (hn : 1 ≤ n) (w : ZMod (p ^ n)) :
+    (p ^ (n - 1) • w).val = p ^ (n - 1) * (w.val % p) := by
+  have hp := (Fact.out : p.Prime).two_le
+  have hpn : p ^ n = p ^ (n - 1) * p := by rw [← pow_succ]; congr 1; omega
+  have hq : p ^ (n - 1) < p ^ n := Nat.pow_lt_pow_right (by omega) (by omega)
+  rw [nsmul_eq_mul, ZMod.val_mul, ZMod.val_natCast, Nat.mod_eq_of_lt hq]
+  generalize w.val = a
+  rw [hpn]
+  exact Nat.mul_mod_mul_left _ _ _
+
+/-- `(1 + X)^w = 1 + w · X` up to degree `2` (`layer.tex` l.182). -/
+theorem monPoly_sub_linear_mem_fil {t : Index k f → ℕ} (w : Level p (Index k f) n) :
+    monPoly w - 1 - ∑ l, (((w l).val : ℕ) : MvPolynomial (Index k f) (ZMod p)) *
+      MvPolynomial.X l ∈ fil t 2 := by
+  have := prod_sub_one_sub_sum_mem_fil (t := t) (d := 1) Finset.univ
+    (fun l => (1 + MvPolynomial.X l) ^ (w l).val)
+    (fun l => (((w l).val : ℕ) : MvPolynomial (Index k f) (ZMod p)) * MvPolynomial.X l)
+    (fun l _ => one_add_pow_sub_mem_fil (X_mem_fil l) _)
+    (fun l _ => Ideal.mul_mem_left _ _ (X_mem_fil l))
+  simpa only [monPoly] using this
+
+/-- **Forcing exact order** (`layer.tex` l.131–136): for `q = p^{n-1}` and `b < n`,
+`(1 + X)^{q w} - 1 = ∑_j w_j Z_j^q` up to degree `2q`, since the `Y_i^q` are truncated. -/
+theorem monPoly_pow_pred_nsmul_mem_fil {b : ℕ} (hn : 1 ≤ n) (hbn : b ≤ n - 1)
+    (w : Level p (Index k f) n) :
+    monPoly (p ^ (n - 1) • w) - 1 - ∑ j, (((w (.inr j)).val : ℕ) : MvPolynomial (Index k f) (ZMod p)) *
+      MvPolynomial.X (.inr j) ^ p ^ (n - 1) ∈ fil (truncOrders p k f b n) (2 * p ^ (n - 1)) := by
+  set q := p ^ (n - 1)
+  have hp := (Fact.out : p.Prime).pos
+  have hXq (i : Index k f) : (MvPolynomial.X i : MvPolynomial (Index k f) (ZMod p)) ^ q ∈
+      fil (truncOrders p k f b n) q :=
+    degFil_le_fil _ _ (mem_degFil_of_isHomogeneous (MvPolynomial.isHomogeneous_X_pow _ _))
+  have hpow (i : Index k f) (m : ℕ) : (1 + MvPolynomial.X i : MvPolynomial (Index k f) (ZMod p)) ^
+      (q * m) = (1 + MvPolynomial.X i ^ q) ^ m := by
+    rw [pow_mul, add_pow_char_pow, one_pow]
+  have key := prod_sub_one_sub_sum_mem_fil (t := truncOrders p k f b n) (d := q) Finset.univ
+    (fun i => (1 + MvPolynomial.X i) ^ (q * ((w i).val % p)))
+    (fun i => Sum.elim (fun _ => 0) (fun j => ((((w (.inr j)).val % p : ℕ)) :
+      MvPolynomial (Index k f) (ZMod p)) * MvPolynomial.X (.inr j) ^ q) i)
+    (fun i _ => by
+      rcases i with a | j
+      · simp only [Sum.elim_inl, sub_zero, hpow]
+        apply truncIdeal_le_fil
+        have hX : (MvPolynomial.X (Sum.inl a : Index k f) : MvPolynomial (Index k f) (ZMod p)) ^ q ∈
+            truncIdeal (truncOrders p k f b n) :=
+          X_pow_mem_truncIdeal _ ((truncOrders_le_pow_b a).trans (Nat.pow_le_pow_right hp hbn))
+        obtain ⟨c, hc⟩ := sub_dvd_pow_sub_pow
+          (1 + (MvPolynomial.X (Sum.inl a : Index k f) : MvPolynomial (Index k f) (ZMod p)) ^ q) 1
+          ((w (Sum.inl a)).val % p)
+        rw [one_pow, add_sub_cancel_left] at hc
+        rw [hc]
+        exact Ideal.mul_mem_right _ _ hX
+      · simp only [Sum.elim_inr, hpow]
+        exact one_add_pow_sub_mem_fil (hXq _) _)
+    (fun i _ => by
+      rcases i with a | j
+      · exact zero_mem _
+      · exact Ideal.mul_mem_left _ _ (hXq _))
+  have e1 : monPoly (q • w) = ∏ i, (1 + MvPolynomial.X i) ^ (q * ((w i).val % p)) := by
+    simp only [monPoly, Pi.smul_apply]
+    refine Finset.prod_congr rfl fun i _ => ?_
+    congr 1
+    exact val_pow_pred_nsmul hn (w i)
+  rw [e1]
+  convert key using 2
+  rw [Fintype.sum_sum_type]
+  simp only [Sum.elim_inl, Finset.sum_const_zero, zero_add, Sum.elim_inr]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [← CharP.cast_eq_mod]
+
+/-- The matrix of the linear part of a class modulo `p` is invertible. -/
+theorem isUnit_linOn_matrix (hΓ : IsAffineGroup G Γ) (hn : 1 ≤ n)
+    (γ : Γ ⧸ (congruence Γ n).toSubgroup) :
+    IsUnit (Matrix.of fun l i => (((linOn hΓ γ (Pi.single i 1)) l).val : ZMod p)) := by
+  obtain ⟨h, a, hh⟩ := exists_affine_rep hΓ γ
+  set hm := h.val.map (PadicInt.toZModPow (p := p) n)
+  have hu : IsUnit hm := h.isUnit.map (PadicInt.toZModPow (p := p) n).mapMatrix
+  have he : (Matrix.of fun l i => (((linOn hΓ γ (Pi.single i 1)) l).val : ZMod p)) =
+      (ZMod.castHom (dvd_pow_self p (by omega : n ≠ 0)) (ZMod p)).mapMatrix hm := by
+    ext l i
+    simp only [Matrix.of_apply, RingHom.mapMatrix_apply, Matrix.map_apply,
+      linOn_eq_mulVec hΓ γ h a hh, Matrix.mulVec_single_one, ZMod.castHom_apply,
+      ZMod.cast_eq_val]
+    rfl
+  rw [he]
+  exact hu.map _
+
+/-- **The substituted invariant** (`layer.tex` l.181–188): for a homogeneous invariant `Q`
+of degree `r`, `Q((1 + X)^{h e_i} - 1)^{p^l} = Q^{p^l}` up to degree `(r + 1) p^l`. -/
+theorem aeval_linOn_pow_mem_fil (hΓ : IsAffineGroup G Γ) (hn : 1 ≤ n) {t : Index k f → ℕ}
+    (γ : Γ ⧸ (congruence Γ n).toSubgroup) (l : ℕ) {Q : MvPolynomial (Index k f) (ZMod p)}
+    (hQ : Q ∈ homInv) {r : ℕ} (hr : Q.IsHomogeneous r) :
+    MvPolynomial.aeval (fun i => monPoly (linOn hΓ γ (Pi.single i 1)) - 1) Q ^ p ^ l -
+        Q ^ p ^ l ∈ fil t ((r + 1) * p ^ l) ∧
+      MvPolynomial.aeval (fun i => monPoly (linOn hΓ γ (Pi.single i 1)) - 1) Q ^ p ^ l ∈
+        fil t (r * p ^ l) := by
+  set A := Matrix.of fun l i => (((linOn hΓ γ (Pi.single i 1)) l).val : ZMod p)
+  have hA := isUnit_linOn_matrix hΓ hn γ
+  have hab (i : Index k f) : monPoly (linOn hΓ γ (Pi.single i 1)) - 1 -
+      ∑ l, A l i • MvPolynomial.X l ∈ fil t 2 := by
+    have := monPoly_sub_linear_mem_fil (t := t) (linOn hΓ γ (Pi.single i 1))
+    convert this using 2
+    refine Finset.sum_congr rfl fun l _ => ?_
+    rw [MvPolynomial.smul_eq_C_mul, ← map_natCast MvPolynomial.C]
+    rfl
+  have hb (i : Index k f) : ∑ l, A l i • MvPolynomial.X l ∈ fil t 1 :=
+    Ideal.sum_mem _ fun l _ => by
+      rw [MvPolynomial.smul_eq_C_mul]
+      exact Ideal.mul_mem_left _ _ (X_mem_fil l)
+  obtain ⟨h1, -, h3⟩ := aeval_sub_aeval_mem_fil _ _ hab hb hr
+  have hinv : MvPolynomial.aeval (fun i => ∑ l, A l i • MvPolynomial.X l) Q = Q :=
+    hQ.2 hA.unit
+  rw [hinv] at h1
+  refine ⟨?_, pow_mem_fil h3 _⟩
+  rw [← sub_pow_char_pow]
+  exact pow_mem_fil h1 _
+
 /-- Reduction of a `p`-adic vector to the level `n`. -/
 def reduceVec {ι : Type} (n : ℕ) (v : ι → ℤ_[p]) : Level p ι n :=
   fun i => PadicInt.toZModPow n (v i)
@@ -590,6 +707,120 @@ def weightedPush (hΓ : IsAffineGroup G Γ) (μ : IntegralMeasure p Γ) (n : ℕ
   (proj ℤ_[p] Γ (congruence Γ n) μ).coeff.sum fun γ c =>
     (PadicInt.toZMod c * ((γ • reduceVec n v - γ • reduceVec n 0 : Level p (Index k f) n) j).val) •
       monPoly (γ • reduceVec n x)
+
+/-- The weighted pushforward as a sum of point masses with scalar coefficients. -/
+theorem weightedPush_eq (hΓ : IsAffineGroup G Γ) (μ : IntegralMeasure p Γ)
+    (v x : Index k f → ℤ_[p]) (j : Index k f) :
+    weightedPush hΓ μ n v x j = (proj ℤ_[p] Γ (congruence Γ n) μ).coeff.sum fun γ c =>
+      MvPolynomial.C (PadicInt.toZMod c * (((linOn hΓ γ (reduceVec n v)) j).val : ZMod p)) *
+        monPoly (actOn hΓ γ (reduceVec n x)) := by
+  refine Finsupp.sum_congr fun γ _ => ?_
+  rw [MvPolynomial.smul_eq_C_mul]
+  have h0 : reduceVec (p := p) n (0 : Index k f → ℤ_[p]) = 0 := by
+    funext i; simp [reduceVec]
+  rw [h0]
+  rfl
+
+
+/-- The polynomial representative of the output on the input with multiplier `Q`. -/
+def outputPoly (hΓ : IsAffineGroup G Γ) (μ : IntegralMeasure p Γ) (x v : Level p (Index k f) n)
+    (l : ℕ) (Q : MvPolynomial (Index k f) (ZMod p)) : MvPolynomial (Index k f) (ZMod p) :=
+  (proj ℤ_[p] Γ (congruence Γ n) μ).coeff.sum fun γ c =>
+    MvPolynomial.C (PadicInt.toZMod c) * monPoly (actOn hΓ γ x) *
+      (monPoly (linOn hΓ γ (p ^ (n - 1) • v)) - 1) *
+      MvPolynomial.aeval (fun i => monPoly (linOn hΓ γ (Pi.single i 1)) - 1) Q ^ p ^ l
+
+theorem Phi_rho_input_eq (hΓ : IsAffineGroup G Γ) {b : ℕ} (hb : 1 ≤ b) (hbn : b ≤ n)
+    (μ : IntegralMeasure p Γ) (x v : Level p (Index k f) n) (l : ℕ)
+    (Q : MvPolynomial (Index k f) (ZMod p)) :
+    Phi b n hb hbn (rho n hΓ μ (input x (p ^ (n - 1) • v) (liftInput (inputPoly l Q)))) =
+      Ideal.Quotient.mk _ (outputPoly hΓ μ x v l Q) := by
+  have hs (c : ZMod p) (Y : MvPolynomial (Index k f) (ZMod p)) :
+      c • Ideal.Quotient.mk (truncIdeal (k := ZMod p) (truncOrders p k f b n)) Y =
+        Ideal.Quotient.mk _ (MvPolynomial.C c * Y) := by
+    rw [← MvPolynomial.smul_eq_C_mul, ← Ideal.Quotient.mkₐ_eq_mk (ZMod p), map_smul]
+  rw [Phi_rho_input, outputPoly, map_finsuppSum]
+  refine Finsupp.sum_congr fun γ _ => ?_
+  rw [sum_liftInput hΓ hbn, lift_inputPoly, ← map_one (Ideal.Quotient.mk _), ← map_sub,
+    ← map_mul, ← map_mul, hs, mul_assoc, mul_assoc, mul_assoc]
+
+/-- **The leading term of the output** (`layer.tex` l.131–137 and l.177–190): the output on
+the input with multiplier `Q^{p^l}` is `P^{(n)} Q^{p^l}` up to degree `q + s + r p^l + 1`. -/
+theorem outputPoly_sub_mem_fil (hΓ : IsAffineGroup G Γ) (hn : 1 ≤ n) {b : ℕ} (hbn : b ≤ n - 1)
+    (μ : IntegralMeasure p Γ) (v x : Index k f → ℤ_[p]) (s l : ℕ)
+    (P : Fin f → MvPolynomial (Index k f) (ZMod p)) (hsq : s < p ^ (n - 1)) (hsl : s < p ^ l)
+    (hP : ∀ j, (P j).IsHomogeneous s)
+    (hw : ∀ j, ∀ e ≤ s, MvPolynomial.homogeneousComponent e (weightedPush hΓ μ n v x (.inr j)) =
+      if e = s then P j else 0)
+    {Q : MvPolynomial (Index k f) (ZMod p)} (hQ : Q ∈ homInv) {r : ℕ} (hr : Q.IsHomogeneous r) :
+    outputPoly hΓ μ (reduceVec n x) (reduceVec n v) l Q - leadingForm (p ^ (n - 1)) P * Q ^ p ^ l ∈
+      fil (truncOrders p k f b n) (p ^ (n - 1) + s + r * p ^ l + 1) := by
+  classical
+  set t := truncOrders p k f b n
+  set q := p ^ (n - 1)
+  set x' := reduceVec (p := p) n x
+  set v' := reduceVec (p := p) n v
+  set Q' := Q ^ p ^ l
+  set μn := (proj ℤ_[p] Γ (congruence Γ n) μ).coeff
+  let α : (Γ ⧸ (congruence Γ n).toSubgroup) → Fin f → ZMod p := fun γ j =>
+    (((linOn hΓ γ v') (.inr j)).val : ZMod p)
+  let Lin : (Γ ⧸ (congruence Γ n).toSubgroup) → MvPolynomial (Index k f) (ZMod p) := fun γ =>
+    ∑ j, MvPolynomial.C (α γ j) * MvPolynomial.X (.inr j) ^ q
+  have hXq (j : Fin f) : (MvPolynomial.X (Sum.inr j : Index k f) :
+      MvPolynomial (Index k f) (ZMod p)) ^ q ∈ fil t q :=
+    degFil_le_fil _ _ (mem_degFil_of_isHomogeneous (MvPolynomial.isHomogeneous_X_pow _ _))
+  have hQ' : Q' ∈ fil t (r * p ^ l) :=
+    degFil_le_fil _ _ (mem_degFil_of_isHomogeneous (hr.pow _))
+  -- Step 1: replace `(1 + X)^{q h v} - 1` by its linear part and the substituted invariant by `Q`.
+  have step1 : outputPoly hΓ μ x' v' l Q -
+      μn.sum (fun γ c => MvPolynomial.C (PadicInt.toZMod c) * monPoly (actOn hΓ γ x') * Lin γ * Q')
+      ∈ fil t (q + s + r * p ^ l + 1) := by
+    rw [outputPoly, Finsupp.sum, Finsupp.sum, ← Finset.sum_sub_distrib]
+    refine Ideal.sum_mem _ fun γ _ => ?_
+    obtain ⟨hS1, hS2⟩ := aeval_linOn_pow_mem_fil (t := t) hΓ hn γ l hQ hr
+    set S := MvPolynomial.aeval (fun i => monPoly (linOn hΓ γ (Pi.single i 1)) - 1) Q ^ p ^ l
+    have hB : monPoly (linOn hΓ γ (q • v')) - 1 - Lin γ ∈ fil t (2 * q) := by
+      rw [map_nsmul]
+      convert monPoly_pow_pred_nsmul_mem_fil hn hbn (linOn hΓ γ v') using 2
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [map_natCast]
+    have hL : Lin γ ∈ fil t q :=
+      Ideal.sum_mem _ fun j _ => Ideal.mul_mem_left _ _ (hXq j)
+    have e : MvPolynomial.C (PadicInt.toZMod (μn γ)) * monPoly (actOn hΓ γ x') *
+        (monPoly (linOn hΓ γ (q • v')) - 1) * S -
+        MvPolynomial.C (PadicInt.toZMod (μn γ)) * monPoly (actOn hΓ γ x') * Lin γ * Q' =
+        MvPolynomial.C (PadicInt.toZMod (μn γ)) * monPoly (actOn hΓ γ x') *
+          ((monPoly (linOn hΓ γ (q • v')) - 1 - Lin γ) * S + Lin γ * (S - Q')) := by ring
+    rw [e]
+    refine Ideal.mul_mem_left _ _ (add_mem ?_ ?_)
+    · exact fil_antitone t (by nlinarith) (mul_mem_fil hB hS2)
+    · exact fil_antitone t (by nlinarith) (mul_mem_fil hL hS1)
+  -- Step 2: collect the weighted pushforwards.
+  have step2 : μn.sum (fun γ c =>
+      MvPolynomial.C (PadicInt.toZMod c) * monPoly (actOn hΓ γ x') * Lin γ * Q') =
+      ∑ j, MvPolynomial.X (.inr j) ^ q * Q' * weightedPush hΓ μ n v x (.inr j) := by
+    simp only [weightedPush_eq, Finsupp.sum, Finset.mul_sum, Lin, α, Finset.sum_mul]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun γ _ => ?_
+    rw [map_mul]
+    ring
+  -- Step 3: compare with the leading form.
+  have step3 : ∑ j, MvPolynomial.X (.inr j) ^ q * Q' * weightedPush hΓ μ n v x (.inr j) -
+      leadingForm q P * Q' ∈ fil t (q + s + r * p ^ l + 1) := by
+    rw [leadingForm, Finset.sum_mul, ← Finset.sum_sub_distrib]
+    refine Ideal.sum_mem _ fun j _ => ?_
+    have hC : weightedPush hΓ μ n v x (.inr j) - P j ∈ fil t (s + 1) := by
+      refine degFil_le_fil _ _ (mem_degFil_of_homogeneousComponent fun e he => ?_)
+      rw [map_sub, hw j e he, MvPolynomial.homogeneousComponent_of_mem (hP j), sub_self]
+    have e : MvPolynomial.X (.inr j) ^ q * Q' * weightedPush hΓ μ n v x (.inr j) -
+        MvPolynomial.X (.inr j) ^ q * P j * Q' =
+        MvPolynomial.X (.inr j) ^ q * Q' * (weightedPush hΓ μ n v x (.inr j) - P j) := by ring
+    rw [e]
+    exact fil_antitone t (by omega) (mul_mem_fil (mul_mem_fil (hXq j) hQ') hC)
+  have := add_mem step1 step3
+  rw [step2] at this
+  convert this using 1
+  ring
 
 /-- **The witness of draft Prop 4.4** (`layer.tex` l.71–123: "Detecting a weighted measure"
 and the choice of `s` and `P_j`). For a nonzero measure there are `v, x ∈ T` such that, for
