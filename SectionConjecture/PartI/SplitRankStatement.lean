@@ -824,6 +824,175 @@ theorem outputPoly_sub_mem_fil (hΓ : IsAffineGroup G Γ) (hn : 1 ≤ n) {b : �
   convert this using 1
   ring
 
+/-! ### Comparing levels -/
+
+theorem reduceMatrix_apply (g : Γ) :
+    reduceMatrix Γ n g = g.val.val.map (PadicInt.toZModPow n) := rfl
+
+/-- Congruence kernels decrease with the level. -/
+theorem congruence_antitone {m n : ℕ} (h : m ≤ n) : congruence Γ n ≤ congruence Γ m := by
+  intro g hg
+  have hg' : reduceMatrix Γ n g = 1 := hg
+  change reduceMatrix Γ m g = 1
+  have e : reduceMatrix Γ m g =
+      (reduceMatrix Γ n g).map (ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m))) := by
+    ext i j
+    simp [reduceMatrix_apply, ZMod.castHom_apply, PadicInt.cast_toZModPow m n h]
+  rw [e, hg', Matrix.map_one _ (map_zero _) (map_one _)]
+
+/-- The reduction map between congruence quotients. -/
+def lvlMap {m n : ℕ} (h : m ≤ n) :
+    Γ ⧸ (congruence Γ n).toSubgroup →* Γ ⧸ (congruence Γ m).toSubgroup :=
+  TauCeti.QuotientGroup.mapOfLE (congruence_antitone h)
+
+theorem quotientMatrix_lvlMap {m n : ℕ} (h : m ≤ n) (γ : Γ ⧸ (congruence Γ n).toSubgroup) :
+    quotientMatrix Γ m (lvlMap h γ) =
+      (quotientMatrix Γ n γ).map (ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m))) := by
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective γ
+  ext i j
+  change reduceMatrix Γ m g i j = (reduceMatrix Γ n g).map _ i j
+  simp [reduceMatrix_apply, ZMod.castHom_apply, PadicInt.cast_toZModPow m n h]
+
+theorem quotientMatrix_injective : Function.Injective (quotientMatrix Γ n) := by
+  intro a b hab
+  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective a
+  obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective b
+  have h : reduceMatrix Γ n a = reduceMatrix Γ n b := hab
+  rw [QuotientGroup.eq]
+  exact (MonoidHom.eq_iff _).mp h.symm
+
+/-- The last row of an affine matrix is `(0, 1)`. -/
+theorem quotientMatrix_inr (hΓ : IsAffineGroup G Γ) (γ : Γ ⧸ (congruence Γ n).toSubgroup)
+    (l : Index k f ⊕ Unit) :
+    quotientMatrix Γ n γ (.inr ()) l = if l = .inr () then 1 else 0 := by
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective γ
+  obtain ⟨h, _, a, ha⟩ := (hΓ g.val).mp g.property
+  change (g.val.val.map (PadicInt.toZModPow n)) (.inr ()) l = _
+  rw [Matrix.map_apply, ha]
+  rcases l with l | ⟨⟩
+  · simp [fromBlocks_apply₂₁]
+  · simp [fromBlocks_apply₂₂]
+
+theorem actOn_apply (hΓ : IsAffineGroup G Γ) (γ : Γ ⧸ (congruence Γ n).toSubgroup)
+    (y : Level p (Index k f) n) (i : Index k f) :
+    actOn hΓ γ y i = ∑ l, quotientMatrix Γ n γ (.inl i) l * Sum.elim y (fun _ => 1) l := rfl
+
+theorem actOn_lvlMap (hΓ : IsAffineGroup G Γ) {m n : ℕ} (h : m ≤ n)
+    (γ : Γ ⧸ (congruence Γ n).toSubgroup) (y : Level p (Index k f) n) :
+    actOn hΓ (lvlMap h γ) (fun i => ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m)) (y i)) =
+      fun i => ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m)) (actOn hΓ γ y i) := by
+  funext i
+  rw [actOn_apply, actOn_apply, quotientMatrix_lvlMap, map_sum]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  rw [map_mul, Matrix.map_apply]
+  rcases l with l | _
+  · rfl
+  · simp only [Sum.elim_inr, map_one]
+
+theorem linOn_lvlMap (hΓ : IsAffineGroup G Γ) {m n : ℕ} (h : m ≤ n)
+    (γ : Γ ⧸ (congruence Γ n).toSubgroup) (z : Level p (Index k f) n) :
+    linOn hΓ (lvlMap h γ) (fun i => ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m)) (z i)) =
+      fun i => ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m)) (linOn hΓ γ z i) := by
+  have h0 : (0 : Level p (Index k f) m) =
+      fun i => ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m)) ((0 : Level p (Index k f) n) i) := by
+    funext i
+    simp
+  change actOn hΓ _ _ - actOn hΓ _ 0 = _
+  rw [h0, actOn_lvlMap, actOn_lvlMap]
+  funext i
+  change _ = ZMod.castHom _ _ ((actOn hΓ γ z - actOn hΓ γ 0) i)
+  rw [Pi.sub_apply, Pi.sub_apply, map_sub]
+
+theorem reduceVec_lvl {ι : Type} {m n : ℕ} (h : m ≤ n) (v : ι → ℤ_[p]) :
+    (fun i => ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m)) (reduceVec n v i)) =
+      reduceVec m v := by
+  funext i
+  simp [reduceVec, ZMod.castHom_apply, PadicInt.cast_toZModPow m n h]
+
+/-- The weight `α_j(h) = (h v)_j mod p` of `layer.tex` l.75–78 at level `n`. -/
+def alphaW (hΓ : IsAffineGroup G Γ) (n : ℕ) (v : Index k f → ℤ_[p]) (j : Index k f)
+    (γ : Γ ⧸ (congruence Γ n).toSubgroup) : ZMod p :=
+  (((linOn hΓ γ (reduceVec n v)) j).val : ZMod p)
+
+theorem alphaW_lvlMap (hΓ : IsAffineGroup G Γ) {m n : ℕ} (hm : 1 ≤ m) (h : m ≤ n)
+    (v : Index k f → ℤ_[p]) (j : Index k f) (γ : Γ ⧸ (congruence Γ n).toSubgroup) :
+    alphaW hΓ m v j (lvlMap h γ) = alphaW hΓ n v j γ := by
+  rw [alphaW, alphaW, ← reduceVec_lvl h, linOn_lvlMap]
+  simp only [ZMod.castHom_apply, ZMod.cast_eq_val, ZMod.val_natCast]
+  rw [ZMod.natCast_eq_natCast_iff', Nat.mod_mod_of_dvd _ (dvd_pow_self p (by omega))]
+
+theorem coeff_proj_lvlMap (μ : IntegralMeasure p Γ) {m n : ℕ} (h : m ≤ n) :
+    (proj ℤ_[p] Γ (congruence Γ m) μ).coeff =
+      Finsupp.mapDomain (lvlMap h) (proj ℤ_[p] Γ (congruence Γ n) μ).coeff := by
+  rw [← TauCeti.completedGroupAlgebra.mapDomain_mapOfLE_proj (congruence_antitone h) μ]
+  rfl
+
+/-- The pushforward polynomial `∑_γ c_γ wt(γ) (1 + X)^{F γ}` of a weighted finite measure. -/
+def pushPoly {Q : Type*} {σ : Type} [Fintype σ] {m : ℕ} (c : Q →₀ ℤ_[p]) (wt : Q → ZMod p)
+    (F : Q → Level p σ m) : MvPolynomial σ (ZMod p) :=
+  c.sum fun γ r => MvPolynomial.C (PadicInt.toZMod r * wt γ) * monPoly (F γ)
+
+/-- **Compatibility of levels** (`layer.tex` l.54–58): the pushforward polynomials at two levels
+agree modulo `X_i^{p^m}`. -/
+theorem pushPoly_sub_mem_truncIdeal {Q Q' : Type*} {σ : Type} [Fintype σ] {m n : ℕ}
+    (h : m ≤ n) (π : Q → Q') (c : Q →₀ ℤ_[p]) (wt : Q → ZMod p) (wt' : Q' → ZMod p)
+    (F : Q → Level p σ n) (F' : Q' → Level p σ m) (hwt : ∀ γ, wt' (π γ) = wt γ)
+    (hF : ∀ γ i, F' (π γ) i = ZMod.castHom (pow_dvd_pow p h) _ (F γ i)) :
+    pushPoly c wt F - pushPoly (Finsupp.mapDomain π c) wt' F' ∈
+      truncIdeal (k := ZMod p) (fun _ : σ => p ^ m) := by
+  classical
+  rw [pushPoly, pushPoly, Finsupp.sum_mapDomain_index (fun _ => by simp)
+    (fun _ r₁ r₂ => by rw [map_add, add_mul, map_add, add_mul]), Finsupp.sum, Finsupp.sum,
+    ← Finset.sum_sub_distrib]
+  refine Ideal.sum_mem _ fun γ _ => ?_
+  rw [hwt, ← mul_sub]
+  refine Ideal.mul_mem_left _ _ ?_
+  rw [← Ideal.Quotient.eq]
+  simp only [monPoly, map_prod]
+  refine Finset.prod_congr rfl fun i _ => ?_
+  refine mk_one_add_X_pow_congr i (X_pow_self_mem_truncIdeal (fun _ => p ^ m) i) ?_
+  rw [hF, ZMod.castHom_apply, ZMod.cast_eq_val, ZMod.val_natCast, Nat.mod_mod]
+
+theorem coeff_pushPoly_eq {Q Q' : Type*} {σ : Type} [Fintype σ] {m n : ℕ}
+    (h : m ≤ n) (π : Q → Q') (c : Q →₀ ℤ_[p]) (wt : Q → ZMod p) (wt' : Q' → ZMod p)
+    (F : Q → Level p σ n) (F' : Q' → Level p σ m) (hwt : ∀ γ, wt' (π γ) = wt γ)
+    (hF : ∀ γ i, F' (π γ) i = ZMod.castHom (pow_dvd_pow p h) _ (F γ i)) {ν : σ →₀ ℕ}
+    (hν : ∀ i, ν i < p ^ m) :
+    (pushPoly c wt F).coeff ν = (pushPoly (Finsupp.mapDomain π c) wt' F').coeff ν :=
+  coeff_eq_of_sub_mem_truncIdeal (pushPoly_sub_mem_truncIdeal h π c wt wt' F F' hwt hF) hν
+
+/-- The exponents of a pushforward polynomial at level `m` are below `p^m`. -/
+theorem lt_of_mem_support_pushPoly {Q : Type*} {σ : Type} [Fintype σ] {m : ℕ}
+    (c : Q →₀ ℤ_[p]) (wt : Q → ZMod p) (F : Q → Level p σ m) {ν : σ →₀ ℕ}
+    (hν : ν ∈ (pushPoly c wt F).support) (i : σ) : ν i < p ^ m := by
+  classical
+  by_contra hge
+  rw [not_lt] at hge
+  refine MvPolynomial.mem_support_iff.mp hν ?_
+  rw [pushPoly, Finsupp.sum, MvPolynomial.coeff_sum]
+  refine Finset.sum_eq_zero fun γ _ => ?_
+  rw [MvPolynomial.coeff_C_mul]
+  refine mul_eq_zero_of_right _ (MvPolynomial.notMem_support_iff.mp fun h' => ?_)
+  have := le_of_mem_support_prod_one_add_X_pow (a := fun i => (F γ i).val) h' i
+  have := ZMod.val_lt (F γ i)
+  omega
+
+theorem weightedPush_eq_pushPoly (hΓ : IsAffineGroup G Γ) (μ : IntegralMeasure p Γ)
+    (v x : Index k f → ℤ_[p]) (j : Index k f) :
+    weightedPush hΓ μ n v x j = pushPoly (proj ℤ_[p] Γ (congruence Γ n) μ).coeff
+      (alphaW hΓ n v j) (fun γ => actOn hΓ γ (reduceVec n x)) :=
+  weightedPush_eq hΓ μ v x j
+
+/-- **Stability in the level** (`layer.tex` l.54–58): coefficients below `p^m` of the weighted
+pushforward do not change from level `m` on. -/
+theorem coeff_weightedPush_eq (hΓ : IsAffineGroup G Γ) (μ : IntegralMeasure p Γ)
+    (v x : Index k f → ℤ_[p]) (j : Index k f) {m n : ℕ} (hm : 1 ≤ m) (h : m ≤ n)
+    {ν : Index k f →₀ ℕ} (hν : ∀ i, ν i < p ^ m) :
+    (weightedPush hΓ μ n v x j).coeff ν = (weightedPush hΓ μ m v x j).coeff ν := by
+  rw [weightedPush_eq_pushPoly, weightedPush_eq_pushPoly, coeff_proj_lvlMap μ h]
+  exact coeff_pushPoly_eq h (lvlMap h) _ _ _ _ _ (fun γ => alphaW_lvlMap hΓ hm h v j γ)
+    (fun γ i => by rw [← reduceVec_lvl h, actOn_lvlMap]) hν
+
 /-- **The witness of draft Prop 4.4** (`layer.tex` l.71–123: "Detecting a weighted measure"
 and the choice of `s` and `P_j`). For a nonzero measure there are `v, x ∈ T` such that, for
 all levels `n ≥ N`, the weighted pushforwards `C_j` of the primitive part have no homogeneous
