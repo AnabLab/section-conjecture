@@ -55,6 +55,78 @@ theorem prodMap_preimage_eq_of_agree {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F
 
 variable {L : Type} [Field L] [NumberField L]
 
+/-- **Marks do not depend on the comparison of algebraic closures** (draft §8, `sec:joint`,
+first paragraph, where the marks are the points of the local sections; local injectivity as in
+the proof of `lem:avoid`, cutjoint.tex l.45–48: "The full local Kummer map is injective over a
+local field"). Two marked residue graphs at `p`, for comparisons `φ` and `φ'` of algebraic
+closures, that take the same values `e` on the algebraic constants are equal.
+
+Both graphs come from marks at the place of `K` below `e`. Write `φ' = h ∘ φ` with `h ∈ G_K`,
+and move the mark for `φ'` by a lift of `f h` to `Gal(Ω/F)`. It becomes a mark for `φ` up to the
+closed commutator of the geometric group. Two integral local embeddings agreeing on `K` differ by
+a local Galois element, and equivariance absorbs it into the twist; agreement on the constants
+then makes the twists agree on the geometric function field. With maximal domains, both marks
+restrict to the geometric function field as points of the curve over the completion, with the
+same local section in the geometrically abelian fundamental group. Their difference in the
+Jacobian has zero Kummer class, so it vanishes, and the points agree. This needs further
+decomposition. -/
+theorem markedResidueGraphs_eq_of_constants (ci : ClassicalInputs)
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) {f : GK K F → Pi1 K F}
+    (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    {φ φ' : AlgebraicClosure K ≃ₐ[K] Kbar K F} {p : ℕ} [Fact p.Prime]
+    {e : Kbar K F →+* Qpbar p} {G G' : Set (Ω F × Qpbar p)}
+    (hG : G ∈ markedResidueGraphs φ f p) (hG' : G' ∈ markedResidueGraphs φ' f p)
+    (he : ∀ a : Kbar K F, ((a : Ω F), e a) ∈ G) (he' : ∀ a : Kbar K F, ((a : Ω F), e a) ∈ G') :
+    G = G' := by
+  sorry
+
+/-- **A mark of the restricted section from a mark of `f`** (draft §8, `sec:joint`, first
+paragraph: "by base extension along each embedding"; `lem:graph`, proof, l.115–116: "the marks all
+come by base extension"). Let `E` be the function field of the curve over `L`, embedded by `κ`
+onto the compositum of `F` with the image of `L`, and restrict the section to the absolute Galois
+group of that image. At a place `w` of `L` over an odd prime, for embeddings of the constants
+compatible with `w`, some comparison `φ'` of algebraic closures has a marked residue graph with
+those constants which a mark of the restricted section at `w` with maximal domain has on `E`.
+
+Identify `Gal(Ω/E)` with the automorphisms over `F` fixing the image of `L`, and the arithmetic
+fundamental groups compatibly, as `MarkedConstantExtension` does for its own model of the
+compositum; restrict the section with `exists_abelian_section_lift`. Choose `φ'` so that the
+decomposition group at `w` maps into the one at the place `v` of `K` below `w`. Pull a mark of
+`f` for `φ'` at `v` with maximal domain (`hmk`, `MarkedPlace.exists_maximalDomain`) back as in
+`MarkedConstantExtension.exists_pullback_residue`; its decomposition lifts restrict exactly. A
+twist over `F` fixing the image of `L` aligns the constants with `e`. This needs further
+decomposition. -/
+theorem exists_baseChange_marks_of_comparison (hF : IsCurveFunctionField K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (hmk : ∀ (φ' : AlgebraicClosure K ≃ₐ[K] Kbar K F) (w : HeightOneSpectrum (𝓞 K)),
+      Nonempty (MarkedPlace φ' f (SAV.Place.finite w)))
+    (i₀ : L →+* Kbar K F) (hK : ∀ a : K, ∃ t : L, i₀ t = algebraMap K (Kbar K F) a)
+    (E : Type) [Field E] [Algebra L E] (κ : E →+* Ω F)
+    (hκ : ∀ t : L, κ (algebraMap L E t) = (i₀ t : Ω F))
+    (hE : κ.fieldRange =
+      ((Kbar K F).val.toRingHom.comp i₀).fieldRange ⊔ (algebraMap F (Ω F)).fieldRange) :
+    ∃ (φE : AlgebraicClosure L ≃ₐ[L] Kbar L E) (fE : GK L E → Pi1 L E),
+      Continuous fE ∧ (∀ g, pi1Res L E (fE g) = g) ∧
+      (∀ g h, fE (g * h) * (fE g * fE h)⁻¹ ∈
+        (⁅(pi1Res L E).ker, (pi1Res L E).ker⁆ : Subgroup (Pi1 L E)).topologicalClosure) ∧
+      ∀ (p : Nat.Primes), Odd p.val → ∀ w : HeightOneSpectrum (𝓞 L),
+        ‖(p.val : (SAV.Place.finite w).Completion)‖ < 1 →
+        ∀ (e : Kbar K F →+* Qpbar p)
+          (β : AlgebraicClosure (SAV.Place.finite w).Completion →+* Qpbar p),
+          IsIntegralLocalEmbedding w β →
+          (∀ t : L, e (i₀ t) = β (algebraMap (SAV.Place.finite w).Completion _
+            (algebraMap L (SAV.Place.finite w).Completion t))) →
+          ∃ (φ' : AlgebraicClosure K ≃ₐ[K] Kbar K F), ∃ G ∈ markedResidueGraphs φ' f p,
+            (∀ a : Kbar K F, ((a : Ω F), e a) ∈ G) ∧
+            ∃ Z : MarkedPlace φE fE (SAV.Place.finite w), Z.HasMaximalDomain ∧
+              ∀ (y : E) (z : Qpbar p), (κ y, z) ∈ G ↔
+                ∃ h : algebraMap E (Ω E) y ∈ Z.W, β (Z.r ⟨_, h⟩) = z := by
+  sorry
+
 /-- **Base change of the section and of its marks** (draft §8, `sec:joint`, first paragraph:
 "Over a common finite field of definition of the embeddings of `K` the family of points gives a
 tuple on `X` at every permitted place of that field, by base extension along each embedding").
@@ -98,7 +170,12 @@ theorem exists_baseChange_marks (ci : ClassicalInputs) (hF : IsCurveFunctionFiel
             ∃ Z : MarkedPlace φE fE (SAV.Place.finite w), Z.HasMaximalDomain ∧
               ∀ (y : E) (z : Qpbar p), (κ y, z) ∈ G ↔
                 ∃ h : algebraMap E (Ω E) y ∈ Z.W, β (Z.r ⟨_, h⟩) = z := by
-  sorry
+  obtain ⟨φE, fE, hcE, hrE, haE, hmE⟩ := exists_baseChange_marks_of_comparison hF f hcont hres
+    hab hmk i₀ hK E κ hκ hE
+  refine ⟨φE, fE, hcE, hrE, haE, fun p hp w hw e β hβ hc G hG hGe ↦ ?_⟩
+  obtain ⟨φ', G', hG', hG'e, Z, hZ, hZG⟩ := hmE p hp w hw e β hβ hc
+  obtain rfl := markedResidueGraphs_eq_of_constants ci hF hg hres hab hG hG' hGe hG'e
+  exact ⟨Z, hZ, hZG⟩
 
 /-- **The based Abel map detects residue graphs** (draft §8, `lem:graph`, first paragraph:
 "A graph condition is an abelian test by the Abel difference on the target curve"). Let `E` be
