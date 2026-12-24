@@ -42,9 +42,7 @@ variable {K F : Type} [Field K] [Field F] [Algebra K F]
 /-- **Pro-`p` surface groups of genus at least two have trivial centre** (draft §5,
 splitglobal.tex l.92–102). A nontrivial central element survives in a finite quotient and acts
 trivially on the rational first homology of the corresponding open subgroup, which contains the
-regular representation of the quotient with multiplicity `2g - 2`. This is the slimness of
-pro-`p` surface groups (S. Mochizuki and A. Tamagawa, *The algebraic and anabelian geometry of
-configuration spaces*, Def. 1.2 and Prop. 1.4, for the formation of finite `p`-groups). -/
+regular representation of the quotient. -/
 theorem center_geomProP_eq_bot [CharZero K] (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (p : ℕ) [Fact p.Prime] : Subgroup.center (GeomProP K F p) = ⊥ := by
   sorry
@@ -94,10 +92,8 @@ theorem continuous_outerGK [CharZero K] (hF : IsCurveFunctionField K F) (p : ℕ
 splitglobal.tex l.103–106; A. Grothendieck, *SGA 1*, Exp. X, Thm 3.8 and Cor 3.9). If `X` has
 good reduction at `W ∩ K` and the residue characteristic of `W` is not `p`, the inertia group of
 `W` acts on the geometric pro-`p` fundamental group by inner automorphisms: `Δ` is the pro-`p`
-fundamental group of the geometric special fibre, on which inertia acts trivially. It suffices
-that the specialization isomorphism over the strict henselization is equivariant for the
-decomposition group; no point or based trivialization is needed. Here `X` is a model of `F`,
-with `ηX` the inclusion of its generic point. -/
+fundamental group of the geometric special fibre, on which inertia acts trivially. Here `X` is a
+model of `F`, with `ηX` the inclusion of its generic point. -/
 theorem outerGK_inertia [NumberField K] (hF : IsCurveFunctionField K F) (p : ℕ) [Fact p.Prime]
     (X : SmoothProjCurve K) (ηX : SAV.spec K F ⟶ X.toOver) (hflat : Flat ηX.left)
     (hmono : Mono ηX.left) (W : ValuationSubring (Kbar K F))
