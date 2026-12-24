@@ -25,16 +25,21 @@ output of D3 feeds into `Standard.exists_goodModel_pRank_eq_sum` without bridges
 `OverInt p F` (`MetroResidueDisk.lean`) is the type of valuation subrings of `F` over `𝒪_{ℂ_p}`,
 so that finite sets of them are `Finset`s.
 
-The proof of `exists_residueCurves_kummer` splits as on #869:
+`exists_residueCurves_kummer` is proved here from these statements:
 
-* D3.6, the valuation `w_0` (`MonogenicValuation.Data.kummer`, #918, proved): `O_Y` has a unique
-  extension to `F_D`, with residue field `F_0(f̄^{1/p^N})`, purely inseparable of degree `p^N`;
-  its `p`-rank is that of `F_0` by D3.3 (#896);
-* D3.5 and D3.7, the Artin–Schreier valuations: over each zero of `df̄/f̄` of order `b − 1`, the
-  Gauss points of the disks of D3.1 (#894) at the radii of D3.2 (#895) have extensions with
-  residue fields `(V^p − V)^{p^{j−1}} = P(S)` (eq:asredmetro), of genus `(p − 1)(d − 1)/2` and
-  `p`-rank `0` (S4, #872, and D3.3);
-* D3.4 (#897), the count: `g + (2g − 2)(p^N − 1)/2 = 1 + p^N (g − 1) = g(F_D)`.
+* D3.8 `exists_residueDisks_kummer` (goal): the residue disks at the zeros of `df̄/f̄`, from a
+  smooth model, with local frames `a_i = f g_i^{p^N}`, pairwise disjoint, with
+  `Σ (b_i − 1) = 2g − 2`;
+* `exists_centralResidueCurve` (goal): the valuation `w_0` over `O_Y`. Its proof is D3.6
+  (`MonogenicValuation.Data.kummer`, #918, proved): `O_Y` has a unique extension to `F_D`, with
+  residue field `F_0(f̄^{1/p^N})`, purely inseparable of degree `p^N`; its genus and `p`-rank are
+  those of `F_0` by D3.3 (#896);
+* D3.7 `ResidueDisk.exists_artinSchreier` (goal, `MetroResidueDisk.lean`), for each disk: the
+  Gauss points of the disks of D3.1 (#894) at the radii of D3.2 (#895) (D3.5) have extensions
+  with residue fields `(V^p − V)^{p^{j−1}} = P(S)` (eq:asredmetro), of genus `(p − 1)(d − 1)/2`
+  and `p`-rank `0` (S4, #872, and D3.3);
+* D3.4 `genus_add_pow_eq_kummer` (goal, part of #897): `g(F_D) = 1 + p^N (g − 1)`, so that the
+  genera add up: `g + (2g − 2)(p^N − 1)/2 = g(F_D)`.
 
 Since `2g < p`, every zero of `df̄/f̄` has order at most `2g − 2 ≤ p − 3`, as D3.1 requires.
 -/
@@ -45,9 +50,98 @@ open IsLocalRing
 
 namespace SectionConjecture
 
-/-! ### The output of D3 -/
-
 variable (p : ℕ) [Fact p.Prime]
+
+/-! ### The inputs of the assembly -/
+
+/-- **D3.8: residue disks at the zeros of the special differential** (draft §3, `metrodisks.tex`
+l.62–80 and l.95–102). In the setting of `exists_residueCurves_kummer`, there are finitely many
+residue disks `D_i` of `O_Y`, one at each zero `x_i` of the regular differential `df̄/f̄` on the
+special fibre `Y_0`, with:
+* local frames `a_i = f g_i^{p^N}` (`g_i ∈ F^×`) that are units on `D_i`, whose expansion has
+  `a_1, …, a_{b_i − 1} ∈ 𝔪` and `a_{b_i}` a unit, `2 ≤ b_i < p`: `dā_i/ā_i = df̄/f̄` has a zero of
+  order `b_i − 1` at `x_i`;
+* disjointness: a valuation subring over `𝒪_{ℂ_p}` that contains the rings `R` of two of the disks
+  is `O_Y`;
+* `Σ_i (b_i − 1) = 2g − 2`.
+
+Proof. Since `κ(O_Y)` is a function field of genus `g(F)`, `F` has a smooth proper model `𝒳` over
+`𝒪_{ℂ_p}` with `O_Y = 𝒪_{𝒳,η}` for the generic point `η` of the special fibre (the genus formula,
+M. Baker, S. Payne, J. Rabinoff, *On the structure of non-archimedean analytic curves*, Contemp.
+Math. 605 (2013), Remarks 4.17–4.18; it can be defined over a finite extension). For a closed
+point `x` of the special fibre, take `R = 𝒪_{𝒳,x}`, `t` a lift of a uniformizer at `x`, and the
+expansion on the residue disk `]x[`, which `t` identifies with the open unit disk. As `O_Y` is the
+only point with centre `η`, a valuation subring containing `𝒪_{𝒳,x}` and `𝒪_{𝒳,x'}` for `x ≠ x'`
+has centre `η`, so it is `O_Y`. Since `div f = p^N D` and `f` is a unit at `η`, near `x` we have
+`f = (unit) h^{p^N}`, and `a = f h^{−p^N}`. Then `dā/ā = df̄/f̄` is regular and nonzero, since
+`f̄` is not a `p`-th power, and its zeros have total order `2g − 2`. Each order is at most
+`2g − 2 < p − 2`. Needs further decomposition. -/
+theorem exists_residueDisks_kummer {F : Type} [Field F] [Algebra ℂ_[p] F]
+    (hF : TauCeti.IsFunctionField ℂ_[p] F) (OY : OverInt p F)
+    (hF0 : TauCeti.IsFunctionField (κ p) (ResidueField OY.1))
+    (hgenus : TauCeti.genus (κ p) (ResidueField OY.1) = TauCeti.genus ℂ_[p] F)
+    (hp : 2 * TauCeti.genus ℂ_[p] F < p) {N : ℕ} (f : Fˣ) (hfY : OY.1.valuation f = 1)
+    (hdiv : ∃ D : TauCeti.Divisor ℂ_[p] F, TauCeti.Divisor.principal hF f = ((p ^ N : ℕ) : ℤ) • D)
+    (hnp : ∀ b : ResidueField OY.1,
+      b ^ p ≠ residue OY.1 ⟨f, (OY.1.valuation_le_one_iff _).mp hfY.le⟩) :
+    ∃ (ι : Type) (_ : Fintype ι) (D : ι → ResidueDisk OY) (a : ∀ i, (D i).R) (b : ι → ℕ)
+      (g : ι → Fˣ),
+      (∀ i, 2 ≤ b i ∧ b i < p) ∧
+      (∀ i, PowerSeries.constantCoeff ((D i).expand (a i)) ∉
+        maximalIdeal (PadicComplexInt p)) ∧
+      (∀ i m, 1 ≤ m → m < b i →
+        PowerSeries.coeff m ((D i).expand (a i)) ∈ maximalIdeal (PadicComplexInt p)) ∧
+      (∀ i, PowerSeries.coeff (b i) ((D i).expand (a i)) ∉ maximalIdeal (PadicComplexInt p)) ∧
+      (∀ i, ((a i : F)) = f * (g i : F) ^ (p ^ N)) ∧
+      (∀ i j, i ≠ j → ∀ W : OverInt p F,
+        (D i).R ≤ W.1.toSubring → (D j).R ≤ W.1.toSubring → W = OY) ∧
+      ∑ i, (b i - 1) + 2 = 2 * TauCeti.genus ℂ_[p] F := by
+  sorry
+
+/-- **D3.4: the genus of an unramified Kummer cover** (draft §3, `metrodisks.tex` l.213–215;
+part of #897). If `div f ∈ p^N Div(F)` and `F_D = F(f^{1/p^N})` has degree `p^N`, then
+`g(F_D) = 1 + p^N (g(F) − 1)`, written without subtraction.
+
+Proof: `F_D/F` is unramified at every place, since `v(f) ∈ p^N ℤ` and the characteristic is `0`,
+so Riemann–Hurwitz gives `2g(F_D) − 2 = p^N (2g(F) − 2)`. -/
+theorem genus_add_pow_eq_kummer {F : Type} [Field F] [Algebra ℂ_[p] F]
+    (hF : TauCeti.IsFunctionField ℂ_[p] F) {N : ℕ} (f : Fˣ)
+    (hdiv : ∃ D : TauCeti.Divisor ℂ_[p] F, TauCeti.Divisor.principal hF f = ((p ^ N : ℕ) : ℤ) • D)
+    {FD : Type} [Field FD] [Algebra F FD] [Algebra ℂ_[p] FD] [IsScalarTower ℂ_[p] F FD]
+    (pb : PowerBasis F FD) (hu : pb.gen ^ (p ^ N) = algebraMap F FD f) (hdim : pb.dim = p ^ N) :
+    TauCeti.genus ℂ_[p] FD + p ^ N = p ^ N * TauCeti.genus ℂ_[p] F + 1 := by
+  sorry
+
+/-- **The central residue curve** (D3.6 and D3.3; draft §3, `metrodisks.tex` l.112–121). `O_Y` has
+an extension `w_0` to `F_D` whose residue field is a function field over `κ` with the genus and the
+`p`-rank of `F_0 = κ(O_Y)`.
+
+Proof: `MonogenicValuation.Data.kummer` (D3.6, #918) gives the unique extension `w_0`, with
+residue field `F_0[X]/(X^{p^N} − f̄)`. Since `f̄` is not a `p`-th power and `[F_0 : F_0^p] = p`,
+this is `F_0^{1/p^N}`, a Frobenius twist of `F_0`, which has the same genus and `p`-rank (D3.3,
+#896). -/
+theorem exists_centralResidueCurve (hp2 : p ≠ 2) {F : Type} [Field F] [Algebra ℂ_[p] F]
+    (OY : OverInt p F) (hF0 : TauCeti.IsFunctionField (κ p) (ResidueField OY.1)) {N : ℕ} (f : Fˣ)
+    (hfY : OY.1.valuation f = 1)
+    (hnp : ∀ b : ResidueField OY.1,
+      b ^ p ≠ residue OY.1 ⟨f, (OY.1.valuation_le_one_iff _).mp hfY.le⟩)
+    {FD : Type} [Field FD] [Algebra F FD] [Algebra ℂ_[p] FD] [IsScalarTower ℂ_[p] F FD]
+    (pb : PowerBasis F FD) (hu : pb.gen ^ (p ^ N) = algebraMap F FD f) (hdim : pb.dim = p ^ N) :
+    ∃ w₀ : OverInt p FD, w₀.1.comap (algebraMap F FD) = OY.1 ∧
+      TauCeti.IsFunctionField (κ p) (ResidueField w₀.1) ∧
+      TauCeti.genus (κ p) (ResidueField w₀.1) = TauCeti.genus (κ p) (ResidueField OY.1) ∧
+      ∀ h₀ : TauCeti.IsFunctionField (κ p) (ResidueField w₀.1),
+        Standard.funFieldPRank p h₀ = Standard.funFieldPRank p hF0 := by
+  sorry
+
+/-- The restriction to `F` of a valuation subring of `F_D` over `𝒪_{ℂ_p}`. -/
+def OverInt.restrict {F FD : Type} [Field F] [Algebra ℂ_[p] F] [Field FD] [Algebra F FD]
+    [Algebra ℂ_[p] FD] [IsScalarTower ℂ_[p] F FD] (w : OverInt p FD) : OverInt p F :=
+  ⟨w.1.comap (algebraMap F FD), by
+    rw [ValuationSubring.comap_comap, ← IsScalarTower.algebraMap_eq]
+    exact w.2⟩
+
+/-! ### The output of D3 -/
 
 /-- **Step D3: the residue curves of a Kummer cover** (draft §3, `metrodisks.tex` l.80–215; plan
 #868, item #869; the form agreed with S1 on #870).
@@ -60,13 +154,16 @@ over `𝒪_{ℂ_p}` whose residue fields are function fields over `κ`, with `Σ
 g(F_D)`, containing a `w_0` over `O_Y` such that `κ(w_0)` has the `p`-rank of `F_0`, while the
 other residue fields have `p`-rank `0`.
 
-Proof in the draft: `w_0` is the unique extension of `O_Y` (D3.6, proved in
-`MonogenicValuation.Data.kummer`, #918). Its residue field `F_0(f̄^{1/p^N})` is purely
-inseparable over `F_0`, so it has the same genus and `p`-rank (D3.3). The others are the
-Artin–Schreier valuations over the zeros of `df̄/f̄` (D3.5, D3.7), whose residue fields are
-Frobenius twists of `Y'^p − Y' = P(S)` with `deg P = d < p`, of genus `(p − 1)(d − 1)/2` and
-`p`-rank `0` (S4). Their genera add up to `(g − 1)(p^N − 1)`, and `g(F_D) = 1 + p^N (g − 1)` by
-Riemann–Hurwitz for the unramified extension `F_D/F` (D3.4). Needs further decomposition. -/
+Proof: `ws` consists of
+* the central valuation `w_0` over `O_Y` (`exists_centralResidueCurve`, from D3.6 and D3.3), of
+  genus `g`;
+* for each residue disk `D_i` of `exists_residueDisks_kummer`, the Artin–Schreier valuations of
+  `ResidueDisk.exists_artinSchreier` (D3.7) for `a_i = f g_i^{p^N}` and `u_i = u g_i`. Their genera
+  add up to `(b_i − 1)(p^N − 1)/2`, and they have `p`-rank `0`.
+
+These sets are disjoint: the valuations of D3.7 lie over valuations other than `O_Y` that contain
+the ring of their disk, and the disks are disjoint. So the genera add up to
+`g + (2g − 2)(p^N − 1)/2 = 1 + p^N (g − 1)`, which is `g(F_D)` by `genus_add_pow_eq_kummer`. -/
 theorem exists_residueCurves_kummer {F : Type} [Field F] [Algebra ℂ_[p] F]
     (hF : TauCeti.IsFunctionField ℂ_[p] F) (OY : OverInt p F)
     (hF0 : TauCeti.IsFunctionField (κ p) (ResidueField OY.1))
@@ -85,6 +182,62 @@ theorem exists_residueCurves_kummer {F : Type} [Field F] [Algebra ℂ_[p] F]
           Standard.funFieldPRank p h₀ = Standard.funFieldPRank p hF0) ∧
         ∀ w ∈ ws, w ≠ w₀ → ∀ hw : TauCeti.IsFunctionField (κ p) (ResidueField w.1),
           Standard.funFieldPRank p hw = 0 := by
-  sorry
+  classical
+  obtain ⟨ι, _, D, a, b, g, hb, ha, hlow, hbm, hag, hdisj, hsum⟩ :=
+    exists_residueDisks_kummer p hF OY hF0 hgenus hp f hfY hdiv hnp
+  have hp2 : p ≠ 2 := by
+    rintro rfl
+    omega
+  obtain ⟨w₀, hw₀Y, hw₀F, hw₀g, hw₀p⟩ :=
+    exists_centralResidueCurve p hp2 OY hF0 f hfY hnp pb hu hdim
+  have hgD := genus_add_pow_eq_kummer p hF f hdiv pb hu hdim
+  have hdeg : Module.finrank F FD = p ^ N := by rw [pb.finrank, hdim]
+  have hS : ∀ i, ∃ S : Finset (OverInt p FD),
+      (∀ w ∈ S, (D i).R ≤ (w.1.comap (algebraMap F FD)).toSubring ∧
+        w.1.comap (algebraMap F FD) ≠ OY.1) ∧
+      (∀ w ∈ S, TauCeti.IsFunctionField (κ p) (ResidueField w.1)) ∧
+      (∀ w ∈ S, ∀ hw : TauCeti.IsFunctionField (κ p) (ResidueField w.1),
+        Standard.funFieldPRank p hw = 0) ∧
+      2 * ∑ w ∈ S, TauCeti.genus (κ p) (ResidueField w.1) = (b i - 1) * (p ^ N - 1) :=
+    fun i ↦ (D i).exists_artinSchreier hp2 (hb i).1 (hb i).2 (a i) (ha i) (hlow i) (hbm i) hdeg
+      (pb.gen * algebraMap F FD (g i)) (by rw [mul_pow, hu, ← map_pow, ← map_mul, hag i])
+  choose S hSR hSF hSp hSg using hS
+  have hdisjS : ∀ i j, i ≠ j → Disjoint (S i) (S j) := by
+    intro i j hij
+    rw [Finset.disjoint_left]
+    intro w hwi hwj
+    exact (hSR i w hwi).2 (congrArg Subtype.val
+      (hdisj i j hij (OverInt.restrict p w) (hSR i w hwi).1 (hSR j w hwj).1))
+  have hw₀S : w₀ ∉ Finset.univ.biUnion S := by
+    simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, not_exists]
+    exact fun i h ↦ (hSR i w₀ h).2 hw₀Y
+  refine ⟨insert w₀ (Finset.univ.biUnion S), ?_, ?_, w₀, Finset.mem_insert_self _ _, hw₀Y,
+    hw₀p, ?_⟩
+  · intro w hw
+    rcases Finset.mem_insert.mp hw with rfl | hw
+    · exact hw₀F
+    · obtain ⟨i, -, hi⟩ := Finset.mem_biUnion.mp hw
+      exact hSF i w hi
+  · rw [Finset.sum_insert hw₀S,
+      Finset.sum_biUnion fun i _ j _ hij ↦ hdisjS i j hij, hw₀g, hgenus]
+    have h2 : 2 * ∑ i, ∑ w ∈ S i, TauCeti.genus (κ p) (ResidueField w.1) =
+        (∑ i, (b i - 1)) * (p ^ N - 1) := by
+      rw [Finset.mul_sum, Finset.sum_mul]
+      exact Finset.sum_congr rfl fun i _ ↦ hSg i
+    have hpN : 1 ≤ p ^ N := Nat.one_le_pow _ _ (Fact.out : p.Prime).pos
+    generalize ∑ i, ∑ w ∈ S i, TauCeti.genus (κ p) (ResidueField w.1) = X at h2 ⊢
+    generalize ∑ i, (b i - 1) = s at h2 hsum
+    generalize TauCeti.genus ℂ_[p] F = G at hsum hgD ⊢
+    generalize TauCeti.genus ℂ_[p] FD = GD at hgD ⊢
+    generalize p ^ N = P at h2 hgD hpN
+    zify [hpN] at h2 hsum hgD ⊢
+    have h : 2 * ((G : ℤ) + X) = 2 * GD := by
+      linear_combination h2 + ((P : ℤ) - 1) * hsum - 2 * hgD
+    omega
+  · intro w hw hne
+    rcases Finset.mem_insert.mp hw with rfl | hw
+    · exact absurd rfl hne
+    · obtain ⟨i, -, hi⟩ := Finset.mem_biUnion.mp hw
+      exact hSp i w hi
 
 end SectionConjecture
