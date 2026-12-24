@@ -1,5 +1,6 @@
 import SectionConjecture.Inputs.AbelianZP
 import SectionConjecture.AbelianVarieties.Subvariety.Relative
+import SectionConjecture.Phase2.PrefixSequence
 import SectionConjecture.Phase2.GenericSequence
 import SectionConjecture.Phase2.HeightDecomposition
 import SectionConjecture.Phase2.LowScales
@@ -87,7 +88,15 @@ theorem no_fixed_projector_allHigh (G : AbVar k) (X : Set G.sch.left) (hc : IsCl
     (z : Fin m → ℝ) (hz : z ∈ closure (projectorCoefficients E d))
     (hl : Tendsto (fun n => S.normalized n (AddMonoidHom.id _) -
       ∑ a, z a • S.normalized n (E a)) atTop (𝓝 0)) : False := by
-  sorry
+  obtain ⟨W, hW⟩ := exists_image_subvarieties S.e S.represented
+  obtain ⟨Y, μ, hYc, hYi, hxY, hμ, hfib⟩ := exists_prefix_fiber_bounds_of_generic X hc hi x hx
+    hgen S.e S.represented S.pos S.sum S.square S.disjoint W hW
+  refine no_forbidden_prefix_sequence_allHigh G x h hh S hprefix hslow W hW Y hYc hYi hxY μ
+    hfib d ?_ E hE z hz hl
+  calc ((d + ∑ l, μ l : ℕ) : WithBot ℕ∞) = d + ((∑ l, μ l : ℕ) : WithBot ℕ∞) := by
+        push_cast; rfl
+    _ ≤ d + topologicalKrullDim X := by gcongr
+    _ < G.dim := hd
 
 end AllHigh
 

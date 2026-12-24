@@ -1,4 +1,7 @@
 import SectionConjecture.Curves.Pi1
+import SectionConjecture.Standard.InertiaSupport
+import SectionConjecture.Standard.StableCenters
+import SectionConjecture.Standard.TreeFixedPoint
 import Mathlib.NumberTheory.Padics.PadicNumbers
 
 /-!
@@ -8,6 +11,11 @@ For a projective coordinate system indexed by D, a point is described
 on the common chart where the coordinates in T are nonzero. Its prime
 ideal records the vanishing of the ratios there. Invariance of a scheme
 point means invariance of this prime, with no rationality requirement.
+
+Following Pop–Stix, arXiv:1111.1354v1, §5.2, pp. 19–20, we reduce Theorem 27
+to `exists_sturdy_centers`. The tame inertia line selects an invariant set
+of components. A fixed vertex of the corresponding tree then gives a local
+ring whose maximal ideal contracts to the required prime.
 -/
 
 namespace SectionConjecture.Standard
@@ -17,6 +25,72 @@ with denominator in T. This is the coordinate ring of the closure of the
 generic image on that chart. -/
 def projectiveChartRing {M : Type*} [Field M] (A : Set M) (D T : Finset M) : Subring M :=
   Subring.closure (A ∪ {x | ∃ d ∈ D, ∃ t ∈ T, x = d / t})
+
+/-- Project the center in Pop–Stix, arXiv:1111.1354v1, §5.2, Theorem 27, to the
+common chart. A coordinate is nonvanishing at the image exactly when all ratios
+with that denominator lie in the local ring of the center. -/
+theorem exists_prime_of_local_chart {M : Type*} [Field M] (A : Set M) (p : ℕ)
+    (D : Finset M) (h0 : 0 ∉ D) (R : LocalSubring M) (hA : A ⊆ R.toSubring)
+    (hp : (p : M)⁻¹ ∉ R.toSubring)
+    (hchart : ∃ t ∈ D, ∀ d ∈ D, d / t ∈ R.toSubring) :
+    ∃ T : Finset M, T.Nonempty ∧ T ⊆ D ∧
+      ∃ I : Ideal (projectiveChartRing A D T), I.IsPrime ∧
+        let Z := Subtype.val '' (I : Set (projectiveChartRing A D T))
+        (p : M) ∈ Z ∧ (∀ d ∈ D, ∀ t ∈ T, d / t ∈ Z ↔ d ∉ T) ∧
+        ∀ σ : M ≃+* M, (∀ x, σ x ∈ A ↔ x ∈ A) → (∀ x, σ x ∈ D ↔ x ∈ D) →
+          (∀ x, σ x ∈ R.toSubring ↔ x ∈ R.toSubring) →
+          (∀ x, σ x ∈ T ↔ x ∈ T) ∧ ∀ x, σ x ∈ Z ↔ x ∈ Z := by
+  classical
+  let T := D.filter fun t => ∀ d ∈ D, d / t ∈ R.toSubring
+  have memT (t : M) : t ∈ T ↔ t ∈ D ∧ ∀ d ∈ D, d / t ∈ R.toSubring :=
+    Finset.mem_filter
+  have hTD : T ⊆ D := Finset.filter_subset _ _
+  let B := projectiveChartRing A D T
+  have hBR : B ≤ R.toSubring := by
+    refine Subring.closure_le.mpr (Set.union_subset hA ?_)
+    rintro _ ⟨d, hd, t, ht, rfl⟩
+    exact ((memT t).mp ht).2 d hd
+  let I := (IsLocalRing.maximalIdeal R.toSubring).comap (Subring.inclusion hBR)
+  have hI (x : B) : x ∈ I ↔ (x : M) = 0 ∨ (x : M)⁻¹ ∉ R.toSubring :=
+    Submonoid.mem_nonunits_iff_or (a := Subring.inclusion hBR x)
+  have hZ (x : M) : x ∈ Subtype.val '' (I : Set B) ↔
+      x ∈ B ∧ (x = 0 ∨ x⁻¹ ∉ R.toSubring) := by
+    constructor
+    · rintro ⟨y, hy, rfl⟩
+      exact ⟨y.2, (hI y).mp hy⟩
+    · rintro ⟨hx, h⟩
+      exact ⟨⟨x, hx⟩, (hI _).mpr h, rfl⟩
+  refine ⟨T, ?_, hTD, I, inferInstance, (hZ _).mpr ⟨natCast_mem B p, Or.inr hp⟩, ?_, ?_⟩
+  · obtain ⟨t, ht, h⟩ := hchart
+    exact ⟨t, (memT t).mpr ⟨ht, h⟩⟩
+  · intro d hd t ht
+    have hne {x : M} (hx : x ∈ D) : x ≠ 0 := fun h => h0 (h ▸ hx)
+    have ht0 := hne (hTD ht)
+    have hdt : d / t ∈ B := Subring.subset_closure (Or.inr ⟨d, hd, t, ht, rfl⟩)
+    rw [hZ, and_iff_right hdt, or_iff_right (div_ne_zero (hne hd) ht0), inv_div]
+    apply not_congr
+    refine ⟨fun h => (memT d).mpr ⟨hd, fun e he => ?_⟩, fun h => ((memT d).mp h).2 t (hTD ht)⟩
+    simpa only [div_mul_div_cancel₀ ht0] using mul_mem (((memT t).mp ht).2 e he) h
+  · intro σ hσA hσD hσR
+    have hσT (t : M) : σ t ∈ T ↔ t ∈ T := by
+      rw [memT, memT, hσD, σ.surjective.forall]
+      simp only [hσD, ← map_div₀, hσR]
+    have hσB : B.comap (σ : M →+* M) = B := by
+      unfold B projectiveChartRing
+      rw [Subring.comap_equiv_eq_map_symm, RingHom.map_closure]
+      apply congrArg Subring.closure
+      ext x
+      refine (Set.mem_image_iff_of_inverse (g := σ) σ.apply_symm_apply σ.symm_apply_apply).trans ?_
+      refine or_congr (hσA x) (Iff.symm (σ.toEquiv.exists_congr fun d => ?_))
+      refine and_congr (hσD d).symm (σ.toEquiv.exists_congr fun t => ?_)
+      refine and_congr (hσT t).symm ?_
+      change x = d / t ↔ σ x = σ d / σ t
+      rw [← map_div₀, σ.injective.eq_iff]
+    refine ⟨hσT, fun x => ?_⟩
+    have hx : σ x ∈ B ↔ x ∈ B := by
+      change x ∈ B.comap (σ : M →+* M) ↔ x ∈ B
+      rw [hσB]
+    rw [hZ, hZ, hx, map_eq_zero_iff σ σ.injective, ← map_inv₀, hσR]
 
 /-- **Standard result.** F. Pop and J. Stix, *Arithmetic in the fundamental
 group of a p-adic curve: On the p-adic section conjecture for curves*,
@@ -44,6 +118,32 @@ theorem pop_stix_projective_fixed_point (p : ℕ) [Fact p.Prime] (k : Type) [Fie
         (p : Ω F) ∈ Z ∧ (∀ d ∈ D, ∀ t ∈ T, d / t ∈ Z ↔ d ∉ T) ∧
         ∀ (g : GK k F) (σ : Gal(Ω F / F)), (σ : Pi1 k F) = s.toHom g →
           (∀ x, σ x ∈ T ↔ x ∈ T) ∧ ∀ x, σ x ∈ Z ↔ x ∈ Z := by
-  sorry
+  intro A
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
+  let E := FiniteGaloisIntermediateField.adjoin F (D : Set (Ω F))
+  have hE : E.toIntermediateField ≤ IntermediateField.fixedField (inertiaKernel k F) := by
+    rw [FiniteGaloisIntermediateField.adjoin_val, IntermediateField.normalClosure_le_iff_of_normal,
+      IntermediateField.adjoin_le_iff]
+    exact fun d hd => het d hd
+  have hD : ∀ d ∈ D, d ∈ E.toIntermediateField :=
+    fun _ hd => FiniteGaloisIntermediateField.subset_adjoin F (D : Set (Ω F)) hd
+  obtain ⟨C, _, _, S, -, hinertia, htree⟩ :=
+    exists_sturdy_centers p k F hF hg s E hE D hne h0 hD hgal
+  obtain ⟨ℓ, _, -, V, _, _, I, f, hi, hf, hs⟩ := hinertia
+  obtain ⟨U, hU, hUS, hstable⟩ := exists_invariant_inertia_support I hi f hf S hs
+  obtain ⟨Y, hlift⟩ := htree U hU hUS
+  have := Y.finite
+  obtain ⟨v, hv⟩ := exists_fixed_vertex_of_colored_tree Y.graph Y.tree Y.color Y.proper
+  obtain ⟨T, hT, hTD, J, hJ, hp, hratios, hinv⟩ :=
+    exists_prime_of_local_chart A p D h0 (Y.ring v) (Y.constants v) (Y.special v) (Y.chart v)
+  refine ⟨T, hT, hTD, J, hJ, hp, hratios, ?_⟩
+  intro g σ hσ
+  obtain ⟨e, he, hr⟩ := hlift g σ hσ (hstable g)
+  refine hinv σ.toRingEquiv ?_ (hgal σ) ?_
+  · intro x
+    exact exists_congr fun a => and_congr Iff.rfl <|
+      σ.injective.eq_iff' ((σ.restrictScalars k).commutes (algebraMap ℚ_[p] k a))
+  · simpa only [hv e he] using hr v
 
 end SectionConjecture.Standard

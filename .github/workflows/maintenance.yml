@@ -5,6 +5,7 @@ name: Maintenance
 # - Reruns CI on main when no run exists for its head (merges made by GitHub
 #   do not always trigger push workflows).
 # - Releases stale claims.
+# - Keeps `blocked` and `available` right on work items (scripts/work-items.py).
 # It never checks out or runs code from pull requests.
 on:
   schedule:
@@ -75,6 +76,10 @@ jobs:
 
       - name: Release stale claims
         run: python3 scripts/release-stale-claims.py
+
+      - name: Close finished work items and free those that waited for them
+        if: always()
+        run: python3 scripts/work-items.py
 
       - name: Requests left for the workflows' token
         if: always()
