@@ -356,11 +356,91 @@ variable {k : Type} [Field k] [CharZero k]
 local notation "k̄" => AlgebraicClosure k
 local notation "sk̄" => Spec.map (CommRingCat.ofHom (algebraMap k (AlgebraicClosure k)))
 
+omit [CharZero k] in
 /-- Base change to `k̄` is faithful: `Y_{k̄} → Y` is faithfully flat and quasi-compact, hence an
 epimorphism. -/
 theorem baseChange_map_injective {Y Z : Over (Spec (.of k))} {g₁ g₂ : Y ⟶ Z}
     (h : (Over.pullback sk̄).map g₁ = (Over.pullback sk̄).map g₂) : g₁ = g₂ := by
-  sorry
+  have : Flat sk̄ := inferInstance
+  have : Surjective sk̄ := inferInstance
+  have : QuasiCompact sk̄ := inferInstance
+  have : Epi (pullback.fst Y.hom sk̄) := inferInstance
+  ext1
+  rw [← cancel_epi (pullback.fst Y.hom sk̄)]
+  have h' := congrArg (fun g ↦ g.left ≫ pullback.fst Z.hom sk̄) h
+  simpa only [Over.pullback_map_left, pullback.lift_fst] using h'
+
+section GaloisConj
+
+variable {L : Type} [Field L] [Algebra k L]
+
+local notation "sL" => Spec.map (CommRingCat.ofHom (algebraMap k L))
+
+omit [CharZero k] in
+@[reassoc]
+theorem galoisConj_naturality {Y Z : Over (Spec (.of k))} (f : Y ⟶ Z) (σ : L ≃ₐ[k] L) :
+    Standard.galoisConj Y σ ≫ ((Over.pullback sL).map f).left =
+      ((Over.pullback sL).map f).left ≫ Standard.galoisConj Z σ := by
+  apply pullback.hom_ext
+  · simp only [Standard.galoisConj, Over.pullback_map_left, Category.assoc, pullback.lift_fst,
+      pullback.lift_fst_assoc, Category.comp_id]
+  · simp only [Standard.galoisConj, Over.pullback_map_left, Category.assoc, pullback.lift_snd,
+      pullback.lift_snd_assoc]
+
+omit [CharZero k] in
+theorem spec_galois_inv (σ : L ≃ₐ[k] L) :
+    Spec.map (CommRingCat.ofHom (σ : L →+* L)) ≫
+      Spec.map (CommRingCat.ofHom ((σ⁻¹ : L ≃ₐ[k] L) : L →+* L)) = 𝟙 _ := by
+  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, ← Spec.map_id]
+  congr 2
+  ext x
+  exact σ.apply_symm_apply x
+
+omit [CharZero k] in
+theorem galoisConj_inv (Y : Over (Spec (.of k))) (σ : L ≃ₐ[k] L) :
+    Standard.galoisConj Y σ ≫ Standard.galoisConj Y σ⁻¹ = 𝟙 _ := by
+  apply pullback.hom_ext
+  · simp only [Standard.galoisConj, Category.assoc, pullback.lift_fst, Category.comp_id,
+      Category.id_comp]
+  · simp only [Standard.galoisConj, Category.assoc, pullback.lift_snd, pullback.lift_snd_assoc,
+      Category.id_comp, spec_galois_inv, Category.comp_id]
+
+omit [CharZero k] in
+theorem galoisConj_inv' (Y : Over (Spec (.of k))) (σ : L ≃ₐ[k] L) :
+    Standard.galoisConj Y σ⁻¹ ≫ Standard.galoisConj Y σ = 𝟙 _ := by
+  simpa using galoisConj_inv Y σ⁻¹
+
+/-- The `L`-point of `Y_L` given by a `k`-point of `Y`. -/
+def pointBar {Y : Over (Spec (.of k))} (y : 𝟙_ _ ⟶ Y) :
+    Spec (.of L) ⟶ ((Over.pullback sL).obj Y).left :=
+  pullback.lift sL (𝟙 _) (by simp) ≫ ((Over.pullback sL).map y).left
+
+omit [CharZero k] in
+theorem pointBar_galoisConj {Y : Over (Spec (.of k))} (y : 𝟙_ _ ⟶ Y) (σ : L ≃ₐ[k] L) :
+    pointBar y ≫ Standard.galoisConj Y σ =
+      Spec.map (CommRingCat.ofHom (σ : L →+* L)) ≫ pointBar y := by
+  rw [pointBar, Category.assoc, ← galoisConj_naturality, ← Category.assoc, ← Category.assoc]
+  congr 1
+  apply pullback.hom_ext
+  · simp only [Standard.galoisConj, Category.assoc, pullback.lift_fst, Category.comp_id]
+    exact (Standard.spec_map_galois_comp σ).symm
+  · simp only [Standard.galoisConj, Category.assoc, pullback.lift_snd, pullback.lift_snd_assoc,
+      Category.comp_id, Category.id_comp]
+
+omit [CharZero k] in
+theorem isPullback_baseChange_map {S Z : Over (Spec (.of k))} (q : Z ⟶ S) :
+    IsPullback (pullback.fst Z.hom sL) ((Over.pullback sL).map q).left q.left
+      (pullback.fst S.hom sL) := by
+  refine IsPullback.of_bot (v₂₁ := pullback.snd S.hom sL) (v₂₂ := S.hom) (h₃₁ := sL) ?_ ?_
+    (IsPullback.of_hasPullback S.hom sL)
+  · have h₁ : ((Over.pullback sL).map q).left ≫ pullback.snd S.hom sL = pullback.snd Z.hom sL :=
+      Over.w ((Over.pullback sL).map q)
+    have h₂ : q.left ≫ S.hom = Z.hom := Over.w q
+    rw [h₁, h₂]
+    exact IsPullback.of_hasPullback Z.hom sL
+  · simp only [Over.pullback_map_left, pullback.lift_fst]
+
+end GaloisConj
 
 /-- **Pointed descent from `k̄`** (draft §5, splitglobal.tex l.18–19: "The unique pointed geometric
 isomorphism of the covers thus descends"). Let `Y → S` and `Z → S` be schemes over `S` over `k`,
@@ -378,7 +458,51 @@ theorem exists_iso_of_algebraicClosure {S Y Z : Over (Spec (.of k))}
     (hE : E.hom ≫ (Over.pullback sk̄).map q = (Over.pullback sk̄).map p)
     (hEy : (Over.pullback sk̄).map y ≫ E.hom = (Over.pullback sk̄).map w) :
     ∃ e : Y ≅ Z, e.hom ≫ q = p ∧ y ≫ e.hom = w := by
-  sorry
+  have : Etale ((Over.pullback sk̄).map q).left :=
+    MorphismProperty.of_isPullback (isPullback_baseChange_map q) ‹_›
+  have : IsSeparated ((Over.pullback sk̄).map q).left :=
+    MorphismProperty.of_isPullback (isPullback_baseChange_map q) ‹_›
+  have : Nonempty (Spec (.of k̄)) := inferInstance
+  have hE' : E.hom.left ≫ ((Over.pullback sk̄).map q).left = ((Over.pullback sk̄).map p).left := by
+    rw [← Over.comp_left, hE]
+  have hEy' : pointBar y ≫ E.hom.left = pointBar (L := k̄) w := by
+    rw [pointBar, pointBar, Category.assoc, ← Over.comp_left, hEy]
+  -- `E` commutes with the Galois action, by rigidity
+  have hinv : ∀ σ : k̄ ≃ₐ[k] k̄, Standard.galoisConj Y σ ≫ E.hom.left =
+      E.hom.left ≫ Standard.galoisConj Z σ := by
+    intro σ
+    have key : Standard.galoisConj Y σ ≫ E.hom.left ≫ Standard.galoisConj Z σ⁻¹ = E.hom.left := by
+      refine eq_of_etale_of_connected ((Over.pullback sk̄).map q).left _ _ ?_ (pointBar y) ?_
+      · rw [Category.assoc, Category.assoc, galoisConj_naturality, reassoc_of% hE',
+          galoisConj_naturality_assoc, galoisConj_inv, Category.comp_id, hE']
+      · rw [reassoc_of% pointBar_galoisConj, reassoc_of% hEy', pointBar_galoisConj,
+          ← Category.assoc, spec_galois_inv, Category.id_comp, hEy']
+    calc Standard.galoisConj Y σ ≫ E.hom.left
+        = (Standard.galoisConj Y σ ≫ E.hom.left ≫ Standard.galoisConj Z σ⁻¹) ≫
+            Standard.galoisConj Z σ := by
+          rw [Category.assoc, Category.assoc, galoisConj_inv', Category.comp_id]
+      _ = E.hom.left ≫ Standard.galoisConj Z σ := by rw [key]
+  have hinv' : ∀ σ : k̄ ≃ₐ[k] k̄, Standard.galoisConj Z σ ≫ E.inv.left =
+      E.inv.left ≫ Standard.galoisConj Y σ := by
+    intro σ
+    have h₁ : E.inv.left ≫ E.hom.left = 𝟙 _ := by rw [← Over.comp_left, E.inv_hom_id]; rfl
+    have h₂ : E.hom.left ≫ E.inv.left = 𝟙 _ := by rw [← Over.comp_left, E.hom_inv_id]; rfl
+    calc Standard.galoisConj Z σ ≫ E.inv.left
+        = E.inv.left ≫ (E.hom.left ≫ Standard.galoisConj Z σ) ≫ E.inv.left := by
+          rw [← Category.assoc, ← Category.assoc, h₁, Category.id_comp]
+      _ = E.inv.left ≫ Standard.galoisConj Y σ := by
+          rw [← hinv, Category.assoc, h₂, Category.comp_id]
+  obtain ⟨g, hg⟩ := Standard.exists_galoisDescent_hom_of_isGalois Y Z E.hom hinv
+  obtain ⟨g', hg'⟩ := Standard.exists_galoisDescent_hom_of_isGalois Z Y E.inv hinv'
+  refine ⟨⟨g, g', ?_, ?_⟩, ?_, ?_⟩
+  · apply baseChange_map_injective
+    rw [Functor.map_comp, hg, hg', E.hom_inv_id, CategoryTheory.Functor.map_id]
+  · apply baseChange_map_injective
+    rw [Functor.map_comp, hg, hg', E.inv_hom_id, CategoryTheory.Functor.map_id]
+  · apply baseChange_map_injective
+    rw [Functor.map_comp, hg, hE]
+  · apply baseChange_map_injective
+    rw [Functor.map_comp, hg, hEy]
 
 end Descent
 
