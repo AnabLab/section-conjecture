@@ -282,8 +282,10 @@ jobs:
             base="$(git rev-parse HEAD^1)"
             gh release view check-main --repo "$GITHUB_REPOSITORY" --json assets \
               --jq '.assets[].name' > /tmp/states || true
-            for c in $(gh api "repos/$GITHUB_REPOSITORY/commits?sha=$base&per_page=50" --jq '.[].sha'); do
+            c="$base" # Then the commit that main was at before, and so on: always the first parent.
+            for _ in $(seq 30); do
               if grep -qxF "check-$c.tar.gz" /tmp/states; then state="check-$c.tar.gz"; break; fi
+              c="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$c" --jq '.parents[0].sha')" || break
             done
             echo "merged with main at $base, comparing with $state"
           fi
