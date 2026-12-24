@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.InertiaLift
+import Mathlib.Algebra.Polynomial.GroupRingAction
 
 /-!
 # Comparing residue maps by Galois conjugacy
@@ -16,7 +17,7 @@ open Polynomial
 section Orbit
 
 variable {G B D : Type*} [Group G] [TopologicalSpace G] [CompactSpace G] [CommRing B]
-  [MulSemiringAction G B] [Field D] (f g : B →+* D)
+  [MulSemiringAction G B] [CommRing D] [IsDomain D] (f g : B →+* D)
   (hlc : ∀ b : B, IsLocallyConstant fun σ : G ↦ σ • b)
 
 include hlc in
@@ -46,62 +47,85 @@ private theorem exists_smul_value (h : ∀ b : B, (∀ σ : G, σ • b = b) →
   obtain ⟨⟨_, σ, rfl⟩, _, heq⟩ := hz
   exact ⟨σ, heq⟩
 
-variable [CharZero D]
-
 include hlc in
-/-- For a compact group acting with open stabilizers, maps into a characteristic-zero field
+/-- For a compact group acting with open stabilizers, maps into an integral domain
 that agree on the invariants are conjugate. -/
-theorem exists_smul_of_agree_on_fixed (h : ∀ b : B, (∀ σ : G, σ • b = b) → f b = g b) :
+theorem exists_smul_of_agree_on_fixed_of_isDomain
+    (h : ∀ b : B, (∀ σ : G, σ • b = b) → f b = g b) :
     ∃ σ : G, ∀ b : B, f b = g (σ • b) := by
   classical
-  -- Choose a natural number outside the finite set of slopes at which two values cancel.
-  have combine (x y : B) : ∃ z : B, ∀ σ : G, f z = g (σ • z) →
-      f x = g (σ • x) ∧ f y = g (σ • y) := by
-    let m (σ : G) := (f x - g (σ • x)) / (g (σ • y) - f y)
-    have hm : IsLocallyConstant m :=
-      ((hlc x).prodMk (hlc y)).comp fun p ↦ (f x - g p.1) / (g p.2 - f y)
-    obtain ⟨n, hn⟩ :=
-      (hm.range_finite.preimage (Nat.cast_injective (R := D)).injOn).exists_notMem
-    refine ⟨x + n • y, fun σ he ↦ ?_⟩
-    rw [map_add, map_nsmul, smul_add, smul_comm σ n, map_add, map_nsmul,
-      nsmul_eq_mul, nsmul_eq_mul] at he
-    have hy : f y = g (σ • y) := by
-      by_contra hne
-      apply hn
-      refine ⟨σ, (div_eq_iff (sub_ne_zero.mpr (Ne.symm hne))).mpr ?_⟩
-      rw [mul_sub, sub_eq_sub_iff_add_eq_add, he, add_comm (g (σ • x))]
-    rw [hy] at he
-    exact ⟨add_right_cancel he, hy⟩
-  have collapse (s : Finset B) : ∃ z : B, ∀ σ : G, f z = g (σ • z) →
-      ∀ b ∈ s, f b = g (σ • b) := by
+  have hlc' (q : B[X]) : IsLocallyConstant fun σ : G ↦ σ • q := by
+    induction q using Polynomial.induction_on' with
+    | add q r hq hr =>
+      simpa only [smul_add, Function.comp_def] using (hq.prodMk hr).comp (fun p ↦ p.1 + p.2)
+    | monomial n b =>
+      simpa only [smul_monomial, Function.comp_def] using (hlc b).comp (monomial n)
+  have he (q : B[X]) (hq : ∀ σ : G, σ • q = q) :
+      mapRingHom f q = mapRingHom g q := by
+    ext n
+    change (q.map f).coeff n = (q.map g).coeff n
+    simp only [coeff_map]
+    apply h
+    intro σ
+    have hc := congrArg (fun r : B[X] ↦ r.coeff n) (hq σ)
+    rwa [congrFun (smul_eq_map B σ) q, coeff_map] at hc
+  -- Encode the values on the finite set as coefficients of one polynomial.
+  have collapse (s : Finset B) : ∃ q : B[X],
+      ∀ σ : G, mapRingHom f q = mapRingHom g (σ • q) →
+        ∀ b ∈ s, f b = g (σ • b) := by
     induction s using Finset.induction_on with
     | empty => exact ⟨0, by simp⟩
     | @insert b s _ ih =>
-      obtain ⟨x, hx⟩ := ih
-      obtain ⟨z, hz⟩ := combine b x
-      refine ⟨z, fun σ he a ha ↦ ?_⟩
+      obtain ⟨q, hq⟩ := ih
+      refine ⟨C b + X * q, fun σ hσ a ha ↦ ?_⟩
+      have hp : C (f b) + X * q.map f =
+          C (g (σ • b)) + X * (σ • q).map g := by
+        change (C b + X * q).map f = (σ • (C b + X * q)).map g at hσ
+        simpa only [smul_add, smul_mul', smul_C, smul_X,
+          Polynomial.map_add, Polynomial.map_mul, map_C, map_X] using hσ
       rcases Finset.mem_insert.mp ha with rfl | ha
-      · exact (hz σ he).1
-      · exact hx σ (hz σ he).2 a ha
+      · simpa only [coeff_add, coeff_C_zero, coeff_X_mul_zero, add_zero] using
+          congrArg (fun r : D[X] ↦ r.coeff 0) hp
+      · apply hq σ _ a ha
+        ext n
+        change (q.map f).coeff n = ((σ • q).map g).coeff n
+        simpa only [coeff_add, coeff_C_of_ne_zero (Nat.succ_ne_zero n),
+          coeff_X_mul, zero_add] using congrArg (fun r : D[X] ↦ r.coeff (n + 1)) hp
   let t (b : B) := {σ : G | g (σ • b) = f b}
   have hc (b : B) : IsClosed (t b) := ((hlc b).comp g).isClosed_fiber _
   have hs (s : Finset B) : (⋂ b ∈ s, t b).Nonempty := by
     obtain ⟨z, hz⟩ := collapse s
-    obtain ⟨σ, he⟩ := exists_smul_value f g hlc h z
-    exact ⟨σ, Set.mem_iInter₂.mpr fun b hb ↦ (hz σ he b hb).symm⟩
+    obtain ⟨σ, hzσ⟩ := exists_smul_value (mapRingHom f) (mapRingHom g) hlc' he z
+    exact ⟨σ, Set.mem_iInter₂.mpr fun b hb ↦ (hz σ hzσ b hb).symm⟩
   obtain ⟨σ, hσ⟩ := CompactSpace.iInter_nonempty hc hs
   exact ⟨σ, fun b ↦ (Set.mem_iInter.mp hσ b : g (σ • b) = f b).symm⟩
 
 end Orbit
 
+section CharZeroOrbit
+
+variable {G B D : Type*} [Group G] [TopologicalSpace G] [CompactSpace G] [CommRing B]
+  [MulSemiringAction G B] [Field D] (f g : B →+* D)
+  (hlc : ∀ b : B, IsLocallyConstant fun σ : G ↦ σ • b)
+
+include hlc in
+/-- For a compact group acting with open stabilizers, maps into a characteristic-zero field
+that agree on the invariants are conjugate. -/
+theorem exists_smul_of_agree_on_fixed [CharZero D] (h : ∀ b : B, (∀ σ : G, σ • b = b) → f b = g b) :
+    ∃ σ : G, ∀ b : B, f b = g (σ • b) :=
+  exists_smul_of_agree_on_fixed_of_isDomain f g hlc h
+
+end CharZeroOrbit
+
 section Residue
 
 variable {E M D : Type*} [Field E] [CharZero E] [Field M] [Algebra E M] [IsAlgClosure E M]
-  [Field D] [CharZero D]
+  [CommRing D] [IsDomain D]
 
-/-- Two places of an algebraic closure with values in a characteristic-zero field are
+/-- Two places of an algebraic closure with values in an integral domain are
 Galois conjugate if their domains and values agree on the base field. -/
-theorem exists_conjugate_residue_maps (W V : ValuationSubring M) (f : W →+* D) (g : V →+* D)
+theorem exists_conjugate_residue_maps_of_isDomain
+    (W V : ValuationSubring M) (f : W →+* D) (g : V →+* D)
     (hf : ∀ a : W, f a ≠ 0 → (a.val)⁻¹ ∈ W)
     (hg : ∀ a : V, g a ≠ 0 → (a.val)⁻¹ ∈ V)
     (h : ∀ (a : E) (z : D),
@@ -150,7 +174,7 @@ theorem exists_conjugate_residue_maps (W V : ValuationSubring M) (f : W →+* D)
     rw [show i b = ⟨_, haW⟩ from Subtype.ext ha.symm,
       show j b = ⟨_, haV⟩ from Subtype.ext ha.symm]
     exact ha'.symm
-  obtain ⟨σ, hσ⟩ := exists_smul_of_agree_on_fixed (f.comp i) (g.comp j) hlc he
+  obtain ⟨σ, hσ⟩ := exists_smul_of_agree_on_fixed_of_isDomain (f.comp i) (g.comp j) hlc he
   -- Clear the denominator in the first valuation ring. Its image is a unit in the second.
   have forward (x : M) (hx : x ∈ W) : ∃ hy : σ x ∈ V, g ⟨_, hy⟩ = f ⟨x, hx⟩ := by
     obtain ⟨s, hs, hd⟩ := exists_denominator_for_conjugates (E := E) W hx
@@ -192,5 +216,25 @@ theorem exists_conjugate_residue_maps (W V : ValuationSubring M) (f : W →+* D)
     exact ⟨hx, (forward x hx).choose_spec.symm⟩
 
 end Residue
+
+section CharZeroResidue
+
+variable {E M D : Type*} [Field E] [CharZero E] [Field M] [Algebra E M] [IsAlgClosure E M]
+  [Field D]
+
+/-- Two places of an algebraic closure with values in a characteristic-zero field are
+Galois conjugate if their domains and values agree on the base field. -/
+theorem exists_conjugate_residue_maps [CharZero D]
+    (W V : ValuationSubring M) (f : W →+* D) (g : V →+* D)
+    (hf : ∀ a : W, f a ≠ 0 → (a.val)⁻¹ ∈ W)
+    (hg : ∀ a : V, g a ≠ 0 → (a.val)⁻¹ ∈ V)
+    (h : ∀ (a : E) (z : D),
+      (∃ ha : algebraMap E M a ∈ W, f ⟨_, ha⟩ = z) ↔
+      (∃ ha : algebraMap E M a ∈ V, g ⟨_, ha⟩ = z)) :
+    ∃ σ : Gal(M / E), ∀ (x : M) (z : D),
+      (∃ hx : x ∈ W, f ⟨x, hx⟩ = z) ↔ (∃ hx : σ x ∈ V, g ⟨_, hx⟩ = z) :=
+  exists_conjugate_residue_maps_of_isDomain W V f g hf hg h
+
+end CharZeroResidue
 
 end SectionConjecture.PartI
