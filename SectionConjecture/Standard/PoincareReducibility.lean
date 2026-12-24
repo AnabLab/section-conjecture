@@ -1,4 +1,5 @@
 import SectionConjecture.AbelianVarieties.Cosets
+import SectionConjecture.Standard.DualRestriction
 
 /-!
 # Poincaré complete reducibility
@@ -31,6 +32,13 @@ theorem exists_poincare_complement {k : Type} [Field k] [IsAlgClosed k] {G : AbV
     (B : Subvariety G) :
     ∃ C : Subvariety G, (∀ x : G.Point k, ∃ b ∈ B.points, ∃ c ∈ C.points, b + c = x) ∧
       ((B.points ⊓ C.points : AddSubgroup (G.Point k)) : Set (G.Point k)).Finite := by
-  sorry
+  obtain ⟨H, ψ, hψ, hsurj, hfin⟩ := exists_hom_restrict_isogeny B
+  obtain ⟨C, hCψ, n, hn, hnC⟩ := exists_kernel_identityComponent hψ
+  refine ⟨C, fun x ↦ ?_, hfin.subset fun b hb ↦ ⟨hb.1, hCψ b hb.2⟩⟩
+  obtain ⟨y, rfl⟩ := nsmul_surjective G hn x
+  obtain ⟨b, hb, hby⟩ := hsurj (ψ y)
+  refine ⟨n • b, B.points.nsmul_mem hb n, n • (y - b), hnC _ ?_, ?_⟩
+  · rw [map_sub, hby, sub_self]
+  · simp only [smul_sub, add_sub_cancel]
 
 end SectionConjecture.Standard

@@ -16,7 +16,7 @@ degree-zero divisor:
   `k`-points of an abelian variety, in every characteristic. It is finite (openai/math's cube
   identity), hence surjective, and a proper surjection has `k`-points in every fibre;
 * `exists_smoothProjCurve_of_isAlgClosed`: `F` is the function field of a smooth projective
-  curve over `k`, from `IsCurveFunctionField.exists_smoothProjCurve` in characteristic zero;
+  curve over `k`, using a separating parameter over the perfect ground field;
 * `exists_principal_eq_sub_nsmul`: the divisibility, from Abel's theorem and Jacobi inversion
   (`JacobianData.abel_jacobi`) for the Jacobian of that curve, applied with `E = L = F`.
 -/
@@ -83,14 +83,12 @@ R. Hartshorne, *Algebraic Geometry*, Springer, 1977, Corollary I.6.12), which is
 `k` is perfect (openai/math's `OAI.AlgebraicGeometry.Smooth.smooth_of_regular`) and
 geometrically integral because `k` is algebraically closed.
 
-Search: `IsCurveFunctionField.exists_smoothProjCurve` (`Standard/CurveModel.lean`) proves this
-in characteristic zero; the openai/math lemmas on the normalization of `ℙ¹` in `F` that it uses
-(`OAI/NumberTheory/PiExponent/Geometry/CurveNormalizationDimension.lean`) assume `CharZero`.
-Nothing in Mathlib or TauCeti. -/
+The separating parameter in `IsCurveFunctionField.exists_smoothProjCurve_of_perfectField`
+makes both normalization charts finite even in positive characteristic. -/
 theorem exists_smoothProjCurve_of_charP {k F : Type} [Field k] [IsAlgClosed k] [Field F]
     [Algebra k F] (p : ℕ) [Fact p.Prime] [CharP k p] (hF : TauCeti.IsFunctionField k F) :
     ∃ (X : SmoothProjCurve k) (ξ : SAV.spec k F ⟶ X.toOver), Flat ξ.left ∧ Mono ξ.left := by
-  sorry
+  exact (isCurveFunctionField_of_isAlgClosed hF).exists_smoothProjCurve_of_perfectField
 
 /-- A function field over an algebraically closed field is the function field of a smooth
 projective geometrically integral curve. -/
