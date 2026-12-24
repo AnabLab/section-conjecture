@@ -8,6 +8,9 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
 import SectionConjecture.AbelianVarieties.PrimeToPReduction
+import SectionConjecture.AbelianVarieties.TorsionLift
+import SectionConjecture.Standard.AxSenTate
+import SectionConjecture.LogBound.Equations.Chart
 
 /-!
 # Bounded differents (#715, Lemma 2.5 `lem:bounded` and (eq:unrclose))
@@ -310,7 +313,47 @@ theorem exists_nsmul_eq_zero_reduction_eq (L : IntermediateField k ℂ_[p])
     ∃ t : A.Point (maxUnramified p k L), m • t = 0 ∧
       𝒜.reduction (comap_padicComplexInt p) (A.map (maxUnramified p k L).val t) =
         𝒜.reduction (comap_padicComplexInt p) (A.map (maxUnramified p k L).val u) := by
-  sorry
+  have hW := comap_padicComplexInt (k := k) p
+  have hunit : IsUnit (m : placeSubring p (algebraMap k ℂ_[p])) := by
+    have hm0 : (m : k) ≠ 0 := fun h => by
+      have h' := congrArg (algebraMap k ℂ_[p]) h
+      rw [map_natCast, map_zero, Nat.cast_eq_zero] at h'
+      omega
+    have hv : Valued.v (m : ℂ_[p]) = 1 := by
+      rw [← PadicComplex.coe_natCast, PadicComplex.valuation_extends, PadicAlgCl.valuation_def,
+        ← map_natCast (algebraMap ℚ_[p] (PadicAlgCl p)), ← NNReal.coe_eq_one, coe_nnnorm]
+      exact (PadicAlgCl.norm_extends p _).trans
+        (Padic.norm_natCast_eq_one_iff.mpr ((Nat.coprime_comm).mp hmp))
+    have hinv : algebraMap k ℂ_[p] (m : k)⁻¹ ∈ PadicComplexInt p := by
+      rw [map_inv₀, map_natCast]
+      exact (Valuation.mem_valuationSubring_iff _ _).mpr (by rw [map_inv₀, hv, inv_one])
+    exact IsUnit.of_mul_eq_one ⟨(m : k)⁻¹, hinv⟩ (Subtype.ext (by simp [hm0]))
+  -- lift the reduction to a point of `A(ℂ_p)[m]`
+  obtain ⟨t', ht'm, ht'r⟩ := 𝒜.exists_nsmul_eq_zero_reduction_eq hW hm _ hu
+  -- the lift is fixed by every automorphism of `ℂ_p` over `L₀`, since reduction is injective
+  -- on `A(ℂ_p)[m]`
+  have hfix : ∀ σ : ℂ_[p] ≃ₐ[k] ℂ_[p], (∀ y, σ y ∈ PadicComplexInt p ↔ y ∈ PadicComplexInt p) →
+      (∀ y ∈ maxUnramified p k L, σ y = y) → A.map (σ : ℂ_[p] →ₐ[k] ℂ_[p]) t' = t' := by
+    intro σ hσ hσE
+    have hu' : A.map (σ : ℂ_[p] →ₐ[k] ℂ_[p]) (A.map (maxUnramified p k L).val u) =
+        A.map (maxUnramified p k L).val u := by
+      rw [← SAV.AbVar.map_comp]
+      exact congrArg (fun g => A.map g u)
+        (AlgHom.ext fun x : maxUnramified p k L => hσE x x.2)
+    rw [← sub_eq_zero]
+    apply 𝒜.eq_zero_of_nsmul_eq_zero_of_reduction_eq_zero hW hunit
+    · rw [smul_sub, ← map_nsmul, ht'm, map_zero, sub_zero]
+    · rw [map_sub, 𝒜.reduction_map hW σ hσ, ht'r, ← 𝒜.reduction_map hW σ hσ, hu', sub_self]
+  have hle : maxUnramified p k L ≤ L :=
+    IntermediateField.adjoin_le_iff.mpr Set.inter_subset_left
+  have : FiniteDimensional k (maxUnramified p k L) :=
+    FiniteDimensional.of_injective (IntermediateField.inclusion hle).toLinearMap
+      (IntermediateField.inclusion hle).toRingHom.injective
+  obtain ⟨t, ht⟩ := Standard.exists_map_val_eq_of_forall_map_eq p k _ A t' hfix
+  refine ⟨t, ?_, by rw [ht, ht'r]⟩
+  apply LogBound.Equations.injective A (maxUnramified p k L).toSubalgebra
+  change A.map (maxUnramified p k L).val (m • t) = A.map (maxUnramified p k L).val 0
+  rw [map_nsmul, ht, ht'm, map_zero]
 
 omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
 /-- **Reduction is injective on prime-to-`p` torsion** (draft §2 l.24–26, "injectivity of
