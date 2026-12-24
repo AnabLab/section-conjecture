@@ -1,5 +1,7 @@
 import SectionConjecture.AbelianVarieties.GoodReduction
 import SectionConjecture.AbelianVarieties.Tate
+import SectionConjecture.AbelianVarieties.TateLifting
+import SectionConjecture.AbelianVarieties.TorsionReduction
 import SectionConjecture.Foundations.CurveJacobian
 import SectionConjecture.PartI.Defect
 
@@ -38,17 +40,19 @@ variable {k : Type} [Field k] {A : SAV.AbVar k} {O : ValuationSubring k} (𝒜 :
 
 /-- **Standard result.** Over a valuation ring `W` with algebraically closed fraction field `Ω`,
 reduction of `p`-power torsion points of an abelian scheme is onto the `p`-power torsion of the
-special fibre, and so `T_p A(Ω) → T_p 𝒜(κ(W))` is onto. `W` is strictly henselian, so the
-smooth `𝒜` has `𝒜(W) → 𝒜(κ(W))` onto (Hensel's lemma: S. Bosch, W. Lütkebohmert, M. Raynaud,
-*Néron Models*, Springer 1990, §2.3, Proposition 5). The kernel of reduction is `p`-divisible:
-`[p^n]` is finite flat, and the local factor over `0` of its fibre at a point in the kernel has an
-`Ω`-point, which is integral over `W`. The levels are finite, so the maps on Tate modules are
-onto. This is the étale quotient in the connected–étale sequence of `𝒜[p^∞]`:
+special fibre, and so `T_p A(Ω) → T_p 𝒜(κ(W))` is onto. The kernel of `[p^n]` is finite flat
+over `W`. Going down gives a point of the generic fibre specializing to any given `κ(W)`-point.
+Its closure is a copy of `Spec W` since `Ω` is algebraically closed and `W` is integrally closed.
+Thus each level has a finite nonempty set of lifts, and König's lemma gives compatible lifts.
+This is the étale quotient in the connected–étale sequence of `𝒜[p^∞]`:
 J. Tate, *p-divisible groups*, in Proc. Conf. Local Fields (Driebergen, 1966), Springer 1967,
 §2. -/
 theorem tateReduction_surjective [IsAlgClosed Ω] :
     Function.Surjective (𝒜.tateReduction hW p) := by
-  sorry
+  have (n : ℕ) : Finite (TateModuleLevel p (A.Point Ω) n) :=
+    (AV.finite_and_surjective_torsionReduction 𝒜 hW p n).1
+  exact AV.tateMap_surjective_of_levelMap_surjective p (𝒜.reduction hW) fun n =>
+    (AV.finite_and_surjective_torsionReduction 𝒜 hW p n).2
 
 /-- **Standard result.** The `p^n`-torsion of the special fibre over an algebraically closed
 field has `p^{nf}` points, where `f = 𝒜.pRank p`. For `p` the residue characteristic,
