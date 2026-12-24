@@ -21,8 +21,9 @@ import SectionConjecture
    it is hashed with its body, transitively. Proving a theorem does not change
    the lock; changing a frozen statement or a definition it uses does.
 4. **All declarations.** Writes module, kind, hash, name and the hash without
-   the names of auxiliary constants of every declaration to `.lake/check/decls.lock`. CI uses it to recognize pull
-   requests that only add proofs (`scripts/classify-pr.py`).
+   the names of auxiliary constants of every declaration to
+   `.lake/check/decls.lock`. CI uses it to recognize pull requests that only add
+   proofs (`scripts/classify-pr.py`).
 -/
 
 open Lean Elab Command
@@ -146,21 +147,21 @@ def meaning (ctx : Ctx) (ci : ConstantInfo) : List Expr :=
 
 def hashExprs (l : List Expr) : UInt64 := l.foldl (fun h e => mixHash h (hash e)) 7
 
-/-- Like `statementHash`, but it does not depend on the names of auxiliary constants. -/
-partial def stableStatementHash (ctx : Ctx) (ci : ConstantInfo) : UInt64 :=
-  let consts (l : List Expr) : List Name :=
-    l.flatMap fun e => e.getUsedConstants.toList
+/-- Hash of `es`, whose auxiliary constants are inlined, together with the constants of this project
+satisfying `p` that `es` still names, transitively. Unlike `statementHash` and `fullHash`, it does
+not depend on the names of shared helper proofs. -/
+partial def stableHash (ctx : Ctx) (p : Name → Bool) (es : List Expr) : UInt64 :=
+  let consts (l : List Expr) : List Name := l.flatMap (·.getUsedConstants.toList)
   let rec go : List Name → NameMap UInt64 → NameMap UInt64
     | [], seen => seen
     | n :: todo, seen =>
-      if seen.contains n || !ctx.inProject n then go todo seen else
+      if seen.contains n || !p n || !ctx.inProject n then go todo seen else
       match ctx.env.find? n with
       | none => go todo seen
       | some c =>
         let m := meaning ctx c
         go (consts m ++ todo) (seen.insert n (hashExprs m))
-  let type := inlineAux ctx ci.type
-  (go (consts [type]) {}).foldl (init := hash type) fun h n k => mixHash h (mixHash (hash n) k)
+  (go (consts es) {}).foldl (init := hashExprs es) fun h n k => mixHash h (mixHash (hash n) k)
 
 /-- Hash of the statement of `n` and of every definition of this project that
 the statement uses, transitively. -/
@@ -231,7 +232,7 @@ def jsonEscape (s : String) : String :=
     let binders ← liftTermElabM <| Meta.forallTelescope ci.type fun xs _ =>
       xs.mapM fun x => return jsonEscape (← x.fvarId!.getUserName).toString
     tasks := tasks.push s!"{n} {h} {kind} {(statementHash ctx ci).toNat} \
-      {(stableStatementHash ctx ci).toNat}"
+      {(stableHash ctx (fun _ => true) [inlineAux ctx ci.type]).toNat}"
     entries := entries.push <| "{" ++ s!"\"name\": {jsonEscape n.toString}, \"file\": {jsonEscape file}, \"line\": {line}, \"hash\": \"{h}\", \"kind\": {jsonEscape kind}, \"doc\": {jsonEscape doc}, \"binders\": [{String.intercalate ", " binders.toList}]" ++ "}"
   IO.FS.writeFile ".lake/check/sorries.json"
     ("[\n" ++ String.intercalate ",\n" entries.toList ++ "\n]\n")
@@ -241,7 +242,7 @@ def jsonEscape (s : String) : String :=
   for (n, ci) in env.constants.map₁.toList do
     if ctx.inProject n && !isAux n then
       declLines := declLines.push s!"{ctx.moduleOf n}\t{kindOf ci}\t{(fullHash ctx n).toNat}\t{n}\t\
-        {(hashExprs (meaning ctx ci)).toNat}"
+        {(stableHash ctx isAux (meaning ctx ci)).toNat}"
   IO.FS.writeFile ".lake/check/decls.lock"
     (String.intercalate "\n" (declLines.qsort (· < ·)).toList ++ "\n")
   logInfo m!"{decls.length} declarations checked; {sorries.size} use sorry directly; \
