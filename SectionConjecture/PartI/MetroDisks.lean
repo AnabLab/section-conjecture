@@ -55,9 +55,16 @@ variable (p : ℕ) [Fact p.Prime]
 /-! ### The inputs of the assembly -/
 
 /-- **D3.8: residue disks at the zeros of the special differential** (draft §3, `metrodisks.tex`
-l.62–80 and l.95–102). In the setting of `exists_residueCurves_kummer`, there are finitely many
-residue disks `D_i` of `O_Y`, one at each zero `x_i` of the regular differential `df̄/f̄` on the
-special fibre `Y_0`, with:
+l.62–80 and l.95–102).
+
+Setting: `F/ℂ_p` is a function field of genus `g` with `2g < p`, and `O_Y` (an `OverInt p F`) is a
+valuation subring over `𝒪_{ℂ_p}` whose residue field `F_0` is a function field over `κ = 𝔽̄_p` of
+the same genus `g`, i.e. `F` has good reduction at `O_Y`. The element `f ∈ F^×` has `|f|_Y = 1`
+and `div f ∈ p^N Div(F)`, and its residue `f̄ ∈ F_0` is not a `p`-th power. So `df̄/f̄` is a
+nonzero regular differential on the special fibre `Y_0`, the curve with function field `F_0`.
+
+Claim: there are finitely many residue disks `D_i` of `O_Y` (`ResidueDisk`, in
+`MetroResidueDisk.lean`), one at each zero `x_i` of `df̄/f̄`, with:
 * local frames `a_i = f g_i^{p^N}` (`g_i ∈ F^×`) that are units on `D_i`, whose expansion has
   `a_1, …, a_{b_i − 1} ∈ 𝔪` and `a_{b_i}` a unit, `2 ≤ b_i < p`: `dā_i/ā_i = df̄/f̄` has a zero of
   order `b_i − 1` at `x_i`;
@@ -99,8 +106,10 @@ theorem exists_residueDisks_kummer {F : Type} [Field F] [Algebra ℂ_[p] F]
   sorry
 
 /-- **D3.4: the genus of an unramified Kummer cover** (draft §3, `metrodisks.tex` l.213–215;
-part of #897). If `div f ∈ p^N Div(F)` and `F_D = F(f^{1/p^N})` has degree `p^N`, then
-`g(F_D) = 1 + p^N (g(F) − 1)`, written without subtraction.
+part of #897). Let `F/ℂ_p` be a function field and `f ∈ F^×` with `div f ∈ p^N Div(F)`, and let
+`F_D/F` have a power basis whose generator `u` satisfies `u^{p^N} = f`, of dimension `p^N`. So
+`F_D = F(f^{1/p^N})` has degree `p^N`. Then `g(F_D) = 1 + p^N (g(F) − 1)`, written without
+subtraction.
 
 Proof: `F_D/F` is unramified at every place, since `v(f) ∈ p^N ℤ` and the characteristic is `0`,
 so Riemann–Hurwitz gives `2g(F_D) − 2 = p^N (2g(F) − 2)`. -/
@@ -112,9 +121,12 @@ theorem genus_add_pow_eq_kummer {F : Type} [Field F] [Algebra ℂ_[p] F]
     TauCeti.genus ℂ_[p] FD + p ^ N = p ^ N * TauCeti.genus ℂ_[p] F + 1 := by
   sorry
 
-/-- **The central residue curve** (D3.6 and D3.3; draft §3, `metrodisks.tex` l.112–121). `O_Y` has
-an extension `w_0` to `F_D` whose residue field is a function field over `κ` with the genus and the
-`p`-rank of `F_0 = κ(O_Y)`.
+/-- **The central residue curve** (D3.6 and D3.3; draft §3, `metrodisks.tex` l.112–121). Let
+`F/ℂ_p` be a field and `O_Y` a valuation subring over `𝒪_{ℂ_p}` whose residue field `F_0` is a
+function field over `κ = 𝔽̄_p`. Let `f ∈ F^×` have `|f|_Y = 1`, with `f̄ ∈ F_0` not a `p`-th power,
+and let `F_D/F` have a power basis whose generator `u` satisfies `u^{p^N} = f`, of dimension
+`p^N`. Then `O_Y` has an extension `w_0` to `F_D` whose residue field is a function field over `κ`
+with the genus and the `p`-rank (`Standard.funFieldPRank`) of `F_0`.
 
 Proof: `MonogenicValuation.Data.kummer` (D3.6, #918) gives the unique extension `w_0`, with
 residue field `F_0[X]/(X^{p^N} − f̄)`. Since `f̄` is not a `p`-th power and `[F_0 : F_0^p] = p`,
