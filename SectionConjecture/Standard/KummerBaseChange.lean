@@ -7,8 +7,8 @@ import SectionConjecture.Standard.LocalKummer
 Let `A` be an abelian variety over `K`, `K → k → L` field extensions and `p` a prime. Points of
 `A` over a `k`-field go to points of the base change `A_k` (`AV.toBaseChange`), compatibly with
 the action of `G_L` on `L̄`-points (`toBaseChange_act`). So `AV.toBaseChange` induces a morphism
-`T_pA → T_pA_k` of topological `G_L`-representations (`tateBaseChange`), levelwise
-`AV.toBaseChange` itself (`proj_tateBaseChange`). It maps division towers of `P` to division
+`T_pA → T_pA_k` of topological `G_L`-representations (`tateRepBaseChange`), levelwise
+`AV.toBaseChange` itself (`proj_tateRepBaseChange`). It maps division towers of `P` to division
 towers of its image (`mapTower`), and so (`kummer_toBaseChange`), for `P ∈ A(L)`,
 `κ_{A_k}(P) = H¹(toBaseChange)(κ_A P)` in `H¹(G_L, T_pA_k)`.
 
@@ -44,7 +44,7 @@ theorem toBaseChange_toGeom (P : A.Point L) :
 
 /-- **The morphism `T_pA → T_pA_k` of `G_L`-representations** induced by base change of points:
 `T_p` of `AV.toBaseChange : A(L̄) → A_k(L̄)`. -/
-def tateBaseChange : tateRep A L p ⟶ tateRep (A.baseChange k) L p :=
+def tateRepBaseChange : tateRep A L p ⟶ tateRep (A.baseChange k) L p :=
   TopRep.ofHom
     { toLinearMap :=
         TateModule.mapLinearMap (AV.toBaseChange (k := k) (L := AlgebraicClosure L) A)
@@ -54,9 +54,9 @@ def tateBaseChange : tateRep A L p ⟶ tateRep (A.baseChange k) L p :=
 
 variable {A L p}
 
-/-- `tateBaseChange` is levelwise `AV.toBaseChange`. -/
-theorem proj_tateBaseChange (x : tateRep A L p) (n : ℕ) :
-    (TateModule.proj n ((tateBaseChange (k := k) A L p).hom x) :
+/-- `tateRepBaseChange` is levelwise `AV.toBaseChange`. -/
+theorem proj_tateRepBaseChange (x : tateRep A L p) (n : ℕ) :
+    (TateModule.proj n ((tateRepBaseChange (k := k) A L p).hom x) :
         (A.baseChange k).Point (AlgebraicClosure L)) =
       AV.toBaseChange A (TateModule.proj n (x : TateMod A L p) : A.Point (AlgebraicClosure L)) :=
   rfl
@@ -70,7 +70,7 @@ def mapTower (Q : kummerTowers A L p) : kummerTowers (A.baseChange k) L p :=
 /-- The Kummer cocycle of `(toBaseChange Q_n)_n` is the image of that of `(Q_n)_n`. -/
 theorem kummerCocycle_mapTower (Q : kummerTowers A L p) :
     kummerCocycle (mapTower (k := k) Q) =
-      ⟨_, comp_mem_contZ1 (ContinuousMonoidHom.id _) (tateBaseChange A L p)
+      ⟨_, comp_mem_contZ1 (ContinuousMonoidHom.id _) (tateRepBaseChange A L p)
         (kummerCocycle Q)⟩ := by
   have h (σ : Field.absoluteGaloisGroup L) (n : ℕ) :
       (A.baseChange k).act (K := L) σ
@@ -87,19 +87,19 @@ variable [CharZero K] [CharZero k]
 `κ_{A_k}(P) = H¹(toBaseChange)(κ_A P)` in `H¹(G_L, T_pA_k)`. -/
 theorem kummer_toBaseChange (P : A.Point L) :
     kummer (A.baseChange k) L p (AV.toBaseChange A P) =
-      ContinuousCohomology.map (ContinuousMonoidHom.id _) (tateBaseChange A L p) 1
+      ContinuousCohomology.map (ContinuousMonoidHom.id _) (tateRepBaseChange A L p) 1
         (kummer A L p P) := by
   let Q : kummerTowers A L p := ⟨_, divTower_mem P⟩
   rw [kummer_eq P Q rfl, kummer_eq (AV.toBaseChange A P) (mapTower Q)
       (toBaseChange_toGeom A L P), kummerTowerClass, kummerTowerClass, AddMonoidHom.comp_apply,
     AddMonoidHom.comp_apply, kummerCocycle_mapTower]
-  exact (map_cocycleClass (ContinuousMonoidHom.id _) (tateBaseChange A L p)
+  exact (map_cocycleClass (ContinuousMonoidHom.id _) (tateRepBaseChange A L p)
     (continuous_tateRep _ L p) (continuous_tateRep _ L p) (kummerCocycle Q)).symm
 
 /-- `kummer_toBaseChange` as an equality of homomorphisms `A(L) → H¹(G_L, T_pA_k)`. -/
 theorem kummer_comp_toBaseChange :
     (kummer (A.baseChange k) L p).comp (AV.toBaseChange A) =
-      ((ContinuousCohomology.map (ContinuousMonoidHom.id _) (tateBaseChange A L p)
+      ((ContinuousCohomology.map (ContinuousMonoidHom.id _) (tateRepBaseChange A L p)
         1).hom.toLinearMap.toAddMonoidHom).comp (kummer A L p) :=
   AddMonoidHom.ext kummer_toBaseChange
 
