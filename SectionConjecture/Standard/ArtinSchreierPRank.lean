@@ -328,4 +328,315 @@ theorem exists_smul_eq [IsGalois K F] {Q Q' : WPlace k F}
 end Fibres
 
 
+/-! ### Invariant divisors are principal -/
+
+section Invariant
+
+attribute [local instance] placeAction Finsupp.comapDistribMulAction
+
+/-- On a function field of genus `0` over an algebraically closed field, every divisor of degree
+`0` is principal: by Riemann–Roch, `ℓ(D) = 1`. -/
+theorem exists_div_eq_of_genus_eq_zero {k K : Type} [Field k] [Field K] [Algebra k K]
+    [IsAlgClosed k] [IsFunctionField k K] (hK : WeilCurves.FunctionField.genus k K = 0)
+    (D : WDivisor k K) (hD : D.deg = 0) : ∃ h : K, h ≠ 0 ∧ wdiv k h = D := by
+  have hell := WeilCurves.FunctionField.ell_eq_of_deg_gt (A := D) (by rw [hK, hD]; norm_num)
+  rw [hD, hK] at hell
+  have hpos : 0 < Module.finrank k (WeilCurves.FunctionField.Divisor.L D) := by
+    unfold WeilCurves.FunctionField.Divisor.ell at hell; omega
+  obtain ⟨⟨h, hmem⟩, hne⟩ := Module.finrank_pos_iff_exists_ne_zero.mp hpos
+  have h0 : h ≠ 0 := fun h' ↦ hne (Subtype.ext h')
+  have hA : 0 ≤ D + wdiv k h := (WeilCurves.FunctionField.Divisor.mem_L_of_ne_zero h0).mp hmem
+  have hA0 : D + wdiv k h = 0 := by
+    by_contra hne'
+    have := WeilCurves.FunctionField.Divisor.deg_pos_of_nonneg_of_ne_zero hA hne'
+    rw [Divisor.deg_add, hD, Divisor.deg_div] at this
+    exact lt_irrefl _ this
+  exact ⟨h⁻¹, inv_ne_zero h0, by rw [Divisor.div_inv]; exact (neg_eq_of_add_eq_zero_left hA0)⟩
+
+variable {k F K : Type} [Field k] [Field F] [Algebra k F] [Field K] [Algebra k K] [Algebra K F]
+  [IsScalarTower k K F] [IsAlgClosed k] [IsFunctionField k K] [IsFunctionField k F]
+  [FiniteDimensional K F]
+
+/-- Every place of `K` lies under some place of `F`. -/
+theorem exists_restrict_eq (P : WPlace k K) : ∃ Q : WPlace k F, Q.restrict (K := K) = P := by
+  by_contra h
+  push Not at h
+  have h0 : conormOf F (Finsupp.single P 1) = 0 := Finsupp.ext fun Q ↦ by
+    simp [conormOf_apply, Ne.symm (h Q)]
+  have := deg_conormOf_single (L := F) P
+  rw [h0, Divisor.deg_zero, deg_eq_one] at this
+  have h1 := Module.finrank_pos (R := K) (M := F)
+  push_cast at this
+  omega
+
+theorem div_algebraMap (h : K) :
+    wdiv k (algebraMap K F h) = conormOf F (wdiv k h) :=
+  Finsupp.ext fun Q ↦ by
+    rw [Divisor.div_apply, conormOf_apply, Divisor.div_apply, ord_algebraMap_eq_ramIndex_mul]
+
+variable [IsGalois K F]
+
+/-- Let `F / K` be Galois, with `K` of genus `0`, unramified outside one place `P₀`, which has
+one place `Q₀` over it. Then a `Gal(F/K)`-invariant divisor `E` of degree `0` on `F` is
+principal: `E = Con(E_K) + E(Q₀) Q₀ = Con(E_K − deg(E_K) P₀)`. -/
+theorem exists_div_eq_of_invariant (hK : WeilCurves.FunctionField.genus k K = 0)
+    {P₀ : WPlace k K} {Q₀ : WPlace k F} (hQ₀ : Q₀.restrict (K := K) = P₀)
+    (huniq : ∀ Q : WPlace k F, Q.restrict (K := K) = P₀ → Q = Q₀)
+    (hunram : ∀ Q : WPlace k F, Q.restrict (K := K) ≠ P₀ → ramIndex K Q = 1)
+    (E : WDivisor k F) (hE : E.deg = 0) (hinv : ∀ g : F ≃ₐ[K] F, g • E = E) :
+    ∃ z : F, z ≠ 0 ∧ wdiv k z = E := by
+  classical
+  choose s hs using fun P : WPlace k K ↦ exists_restrict_eq (F := F) P
+  have hconst : ∀ Q : WPlace k F, E (s (Q.restrict (K := K))) = E Q := by
+    intro Q
+    obtain ⟨g, hg⟩ := exists_smul_eq (K := K) (Q := s (Q.restrict (K := K))) (Q' := Q)
+      (by rw [hs])
+    calc E (s (Q.restrict (K := K))) = E (g⁻¹ • Q) :=
+          (congrArg E (show g⁻¹ • Q = s (Q.restrict (K := K)) by
+            rw [inv_smul_eq_iff]; exact hg.symm)).symm
+      _ = (g • E) Q := (Finsupp.comapSMul_apply g E Q).symm
+      _ = E Q := by rw [hinv]
+  set EK : WDivisor k K := Finsupp.ofSupportFinite
+    (fun P ↦ if P = P₀ then 0 else E (s P)) (by
+      apply (E.support.finite_toSet.image fun Q ↦ Q.restrict (K := K)).subset
+      intro P hP
+      rw [Function.mem_support] at hP
+      by_cases h : P = P₀
+      · simp [h] at hP
+      · simp only [h, ↓reduceIte] at hP
+        exact ⟨s P, Finsupp.mem_support_iff.mpr hP, hs P⟩)
+  have hEK : ∀ P, EK P = if P = P₀ then 0 else E (s P) := fun P ↦ rfl
+  have hdec : E = conormOf F EK + Finsupp.single Q₀ (E Q₀) := Finsupp.ext fun Q ↦ by
+    rw [Finsupp.add_apply, conormOf_apply, hEK, Finsupp.single_apply]
+    by_cases hQ : Q = Q₀
+    · subst hQ; simp [hQ₀]
+    · have hr : Q.restrict (K := K) ≠ P₀ := fun h ↦ hQ (huniq Q h)
+      simp only [hr, ↓reduceIte, hunram Q hr, one_mul, hconst, Ne.symm hQ, add_zero]
+  have hdeg0 := hE
+  rw [hdec, Divisor.deg_add, deg_conormOf, Divisor.deg_single, deg_eq_one] at hdeg0
+  have hcon : conormOf F (Finsupp.single P₀ 1) = Finsupp.single Q₀ (finrank K F : ℤ) := by
+    have h1 : conormOf F (Finsupp.single P₀ (1 : ℤ)) = Finsupp.single Q₀ (ramIndex K Q₀) :=
+      Finsupp.ext fun Q ↦ by
+        rw [conormOf_apply, Finsupp.single_apply, Finsupp.single_apply]
+        by_cases hQ : Q = Q₀
+        · subst hQ; simp [hQ₀]
+        · have hr : Q.restrict (K := K) ≠ P₀ := fun h ↦ hQ (huniq Q h)
+          simp [Ne.symm hr, Ne.symm hQ]
+    have h2 := deg_conormOf_single (L := F) P₀
+    rw [h1, Divisor.deg_single, deg_eq_one, deg_eq_one] at h2
+    rw [h1]
+    congr 1
+    simpa using h2
+  set DK := EK - EK.deg • Finsupp.single P₀ (1 : ℤ)
+  have hDK : DK.deg = 0 := by
+    rw [Divisor.deg_sub, Divisor.deg_zsmul, Divisor.deg_single, deg_eq_one]
+    ring
+  have hE' : conormOf F DK = E := by
+    change conormOfHom F DK = E
+    rw [map_sub, map_zsmul]
+    change conormOf F EK - EK.deg • conormOf F (Finsupp.single P₀ 1) = E
+    rw [hcon, Finsupp.smul_single, smul_eq_mul]
+    conv_rhs => rw [hdec]
+    have : E Q₀ = -(EK.deg * finrank K F) := by push_cast at hdeg0; linarith
+    rw [this, Finsupp.single_neg, sub_eq_add_neg]
+  obtain ⟨h, h0, hh⟩ := exists_div_eq_of_genus_eq_zero hK DK hDK
+  exact ⟨algebraMap K F h, (_root_.map_ne_zero (algebraMap K F)).mpr h0,
+    by rw [div_algebraMap, hh, hE']⟩
+
+/-- **Hilbert 90 on divisors.** In the situation of `exists_div_eq_of_invariant`, let `σ`
+generate `Gal(F/K)`. If `D` has degree `0` and `σ D − D` is principal, then `D` is principal.
+If `σ D − D = div u`, then `N(u)` has no zeros or poles, so it is a constant `μ^n`; Hilbert 90
+gives `u / μ = v / σ v`, and `D + div v` is invariant. -/
+theorem exists_div_eq_of_sub (hK : WeilCurves.FunctionField.genus k K = 0)
+    {P₀ : WPlace k K} {Q₀ : WPlace k F} (hQ₀ : Q₀.restrict (K := K) = P₀)
+    (huniq : ∀ Q : WPlace k F, Q.restrict (K := K) = P₀ → Q = Q₀)
+    (hunram : ∀ Q : WPlace k F, Q.restrict (K := K) ≠ P₀ → ramIndex K Q = 1)
+    {σ : F ≃ₐ[K] F} (hσ : ∀ g : F ≃ₐ[K] F, g ∈ Subgroup.zpowers σ)
+    (D : WDivisor k F) (hD : D.deg = 0) {u : F} (hu : u ≠ 0) (hdu : wdiv k u = σ • D - D) :
+    ∃ z : F, z ≠ 0 ∧ wdiv k z = D := by
+  classical
+  have : IsCyclic (F ≃ₐ[K] F) := ⟨σ, hσ⟩
+  have hord : ∀ Q : WPlace k F, Q.ord (algebraMap K F (Algebra.norm K u)) = 0 := by
+    intro Q
+    rw [Algebra.norm_eq_prod_automorphisms, ord_prod _ _ _ fun g _ ↦ by simpa using hu]
+    have h1 : ∀ g : F ≃ₐ[K] F, Q.ord (g u) = D ((g * σ)⁻¹ • Q) - D (g⁻¹ • Q) := fun g ↦ by
+      rw [ord_apply_eq, ← Divisor.div_apply, hdu, Finsupp.sub_apply, Finsupp.comapSMul_apply,
+        mul_inv_rev, mul_smul]
+    simp only [h1, Finset.sum_sub_distrib]
+    rw [sub_eq_zero]
+    exact Fintype.sum_equiv (Equiv.mulRight σ) _ _ fun g ↦ rfl
+  have halg : IsAlgebraic k (Algebra.norm K u) :=
+    (isAlgebraic_algebraMap_iff (algebraMap K F).injective).mp
+      ((WeilCurves.FunctionField.Place.isAlgebraic_iff_forall_ord_eq_zero (K := F)).mpr hord)
+  have hnat : (minpoly k (Algebra.norm K u)).natDegree = 1 :=
+    natDegree_eq_of_degree_eq_some
+      (IsAlgClosed.degree_eq_one_of_irreducible k (minpoly.irreducible halg.isIntegral))
+  obtain ⟨c, hc⟩ := minpoly.natDegree_eq_one_iff.mp hnat
+  have hn : 0 < finrank K F := Module.finrank_pos
+  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_pow_nat_eq c hn
+  have hN0 : Algebra.norm K u ≠ 0 := Algebra.norm_ne_zero_iff.mpr hu
+  have hμ0 : algebraMap k F μ ≠ 0 := by
+    intro h0
+    rw [(_root_.map_eq_zero (algebraMap k F)).mp h0, zero_pow hn.ne'] at hμ
+    exact hN0 (by rw [← hc, ← hμ, map_zero])
+  set w := u * (algebraMap k F μ)⁻¹
+  have hw : Algebra.norm K w = 1 := by
+    rw [map_mul, Algebra.norm_inv, IsScalarTower.algebraMap_apply k K F, Algebra.norm_algebraMap,
+      ← map_pow, hμ, hc, mul_inv_cancel₀ hN0]
+  obtain ⟨v, hv⟩ := groupCohomology.exists_div_of_norm_eq_one hσ hw
+  have hv0 : (v : F) ≠ 0 := v.ne_zero
+  have hσv0 : σ (v : F) ≠ 0 := by simp
+  have hdw : wdiv k u = wdiv k (v : F) - σ • wdiv k (v : F) := by
+    have h1 : wdiv k w = wdiv k u := by
+      rw [Divisor.div_mul hu (inv_ne_zero hμ0), Divisor.div_inv,
+        Divisor.div_eq_zero_of_isAlgebraic (isAlgebraic_algebraMap μ), neg_zero, add_zero]
+    rw [← h1, ← hv, Divisor.div_div hv0 hσv0, div_smul]
+  set E := D + wdiv k (v : F) with hEdef
+  have hσE : σ • E = E := by
+    rw [hEdef, smul_add]
+    have : σ • D = D + (wdiv k (v : F) - σ • wdiv k (v : F)) := by
+      rw [← hdw, hdu]; abel
+    rw [this]; abel
+  have hinv : ∀ g : F ≃ₐ[K] F, g • E = E := by
+    have hle : Subgroup.zpowers σ ≤ MulAction.stabilizer (F ≃ₐ[K] F) E :=
+      Subgroup.zpowers_le.mpr (MulAction.mem_stabilizer_iff.mpr hσE)
+    exact fun g ↦ MulAction.mem_stabilizer_iff.mp (hle (hσ g))
+  have hEdeg : E.deg = 0 := by rw [Divisor.deg_add, hD, Divisor.deg_div, add_zero]
+  obtain ⟨z, hz0, hz⟩ := exists_div_eq_of_invariant hK hQ₀ huniq hunram E hEdeg hinv
+  refine ⟨z * (v : F)⁻¹, mul_ne_zero hz0 (inv_ne_zero hv0), ?_⟩
+  rw [Divisor.div_mul hz0 (inv_ne_zero hv0), Divisor.div_inv, hz, hEdef]
+  abel
+
+end Invariant
+
+/-! ### The descent -/
+
+section Descent
+
+/-- `(X − 1)^{p − 1} ≡ 1 + X + ⋯ + X^{p − 1} mod p`. -/
+theorem C_dvd_sub_geom (p : ℕ) [hp : Fact p.Prime] :
+    C (p : ℤ) ∣ (X - 1 : ℤ[X]) ^ (p - 1) - ∑ i ∈ Finset.range p, X ^ i := by
+  rw [C_dvd_iff_dvd_coeff]
+  intro i
+  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+  have h : Polynomial.map (Int.castRingHom (ZMod p))
+      ((X - 1 : ℤ[X]) ^ (p - 1) - ∑ i ∈ Finset.range p, X ^ i) = 0 := by
+    simp only [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_one,
+      Polynomial.map_sum]
+    have hX : (X - 1 : (ZMod p)[X]) ≠ 0 := by simpa using X_sub_C_ne_zero (1 : ZMod p)
+    apply mul_right_cancel₀ hX
+    rw [sub_mul, ← pow_succ, Nat.sub_add_cancel hp.out.one_le, geom_sum_mul, sub_pow_char,
+      one_pow, sub_self, zero_mul]
+  have := congrArg (fun q ↦ q.coeff i) h
+  simp only [Polynomial.coeff_map, eq_intCast, Polynomial.coeff_zero] at this
+  exact this
+
+attribute [local instance] placeAction Finsupp.comapDistribMulAction
+
+variable {k F K : Type} [Field k] [Field F] [Algebra k F] [Field K] [Algebra k K] [Algebra K F]
+  [IsScalarTower k K F] [IsAlgClosed k] [IsFunctionField k K] [IsFunctionField k F]
+  [FiniteDimensional K F] [IsGalois K F]
+
+/-- **The descent.** In the situation of `exists_div_eq_of_sub`, let `σ^p = 1`. If `D` has degree
+`0` and `p D` is principal, then `D` is principal. With `τ = σ − 1`,
+`τ^{p − 1} D = ∑ σ^i D + p R(σ) D` is principal, since `∑ σ^i D` is invariant; and if `τ E` is
+principal, so is `E`. -/
+theorem exists_div_eq_of_nsmul (p : ℕ) [hp : Fact p.Prime]
+    (hK : WeilCurves.FunctionField.genus k K = 0)
+    {P₀ : WPlace k K} {Q₀ : WPlace k F} (hQ₀ : Q₀.restrict (K := K) = P₀)
+    (huniq : ∀ Q : WPlace k F, Q.restrict (K := K) = P₀ → Q = Q₀)
+    (hunram : ∀ Q : WPlace k F, Q.restrict (K := K) ≠ P₀ → ramIndex K Q = 1)
+    {σ : F ≃ₐ[K] F} (hσ : ∀ g : F ≃ₐ[K] F, g ∈ Subgroup.zpowers σ) (hσp : σ ^ p = 1)
+    (D : WDivisor k F) (hD : D.deg = 0) {z : F} (hz : z ≠ 0) (hpD : wdiv k z = (p : ℤ) • D) :
+    ∃ w : F, w ≠ 0 ∧ wdiv k w = D := by
+  classical
+  set Pr : AddSubgroup (WDivisor k F) :=
+    { carrier := {D | ∃ w : F, w ≠ 0 ∧ wdiv k w = D}
+      add_mem' := fun ⟨a, ha, hDa⟩ ⟨b, hb, hDb⟩ ↦
+        ⟨a * b, mul_ne_zero ha hb, by rw [Divisor.div_mul ha hb, hDa, hDb]⟩
+      zero_mem' := ⟨1, one_ne_zero, Divisor.div_one⟩
+      neg_mem' := fun ⟨a, ha, hDa⟩ ↦ ⟨a⁻¹, inv_ne_zero ha, by rw [Divisor.div_inv, hDa]⟩ }
+  have hmem : ∀ E, E ∈ Pr ↔ ∃ w : F, w ≠ 0 ∧ wdiv k w = E := fun E ↦ Iff.rfl
+  set S : Module.End ℤ (WDivisor k F) :=
+    (DistribSMul.toAddMonoidHom (WDivisor k F) σ).toIntLinearMap
+  have hS : ∀ E, S E = σ • E := fun E ↦ rfl
+  have hSpow : ∀ (i : ℕ) E, (S ^ i) E = (σ ^ i) • E := by
+    intro i
+    induction i with
+    | zero => intro E; simp
+    | succ i ih => intro E; simp only [pow_succ', Module.End.mul_apply, ih, hS, mul_smul]
+  have hSmem : ∀ E ∈ Pr, S E ∈ Pr := fun E hE ↦ by
+    obtain ⟨a, ha, hDa⟩ := hE
+    exact ⟨σ a, by simpa using ha, by rw [div_smul, hDa, hS]⟩
+  have hR : ∀ R : ℤ[X], ∀ E ∈ Pr, aeval S R E ∈ Pr := by
+    intro R
+    induction R using Polynomial.induction_on with
+    | C a =>
+      intro E hE
+      rw [aeval_C, Module.algebraMap_end_apply]
+      exact Pr.zsmul_mem hE a
+    | add f g hf hg =>
+      intro E hE
+      rw [map_add, LinearMap.add_apply]
+      exact Pr.add_mem (hf E hE) (hg E hE)
+    | monomial n a ih =>
+      intro E hE
+      rw [pow_succ, ← mul_assoc, map_mul, Module.End.mul_apply, aeval_X]
+      exact ih _ (hSmem E hE)
+  set τ := S - 1
+  have hτ : ∀ E, τ E = σ • E - E := fun E ↦ rfl
+  have hdegS : ∀ E : WDivisor k F, (σ • E).deg = E.deg := fun E ↦ deg_smul σ E
+  have hdegτ : ∀ (m : ℕ) (E : WDivisor k F), E.deg = 0 → ((τ ^ m) E).deg = 0 := by
+    intro m
+    induction m with
+    | zero => intro E hE; simpa using hE
+    | succ m ih =>
+      intro E hE
+      rw [pow_succ', Module.End.mul_apply, hτ, Divisor.deg_sub, hdegS, sub_self]
+  have hsum : (∑ i ∈ Finset.range p, (σ ^ i) • D) ∈ Pr := by
+    have hσs : σ • (∑ i ∈ Finset.range p, (σ ^ i) • D) = ∑ i ∈ Finset.range p, (σ ^ i) • D := by
+      rw [Finset.smul_sum]
+      simp_rw [← mul_smul, ← pow_succ']
+      have e1 := Finset.sum_range_succ' (fun i ↦ (σ ^ i) • D) p
+      have e2 := Finset.sum_range_succ (fun i ↦ (σ ^ i) • D) p
+      simp only [pow_zero, one_smul] at e1
+      simp only [hσp, one_smul] at e2
+      exact add_right_cancel (e1.symm.trans e2)
+    have hle : Subgroup.zpowers σ ≤
+        MulAction.stabilizer (F ≃ₐ[K] F) (∑ i ∈ Finset.range p, (σ ^ i) • D) :=
+      Subgroup.zpowers_le.mpr (MulAction.mem_stabilizer_iff.mpr hσs)
+    have hdeg : (∑ i ∈ Finset.range p, (σ ^ i) • D).deg = 0 := by
+      rw [← Divisor.degHom_apply, map_sum]
+      simp [Divisor.degHom_apply, deg_smul, hD]
+    exact exists_div_eq_of_invariant hK hQ₀ huniq hunram _ hdeg
+      fun g ↦ MulAction.mem_stabilizer_iff.mp (hle (hσ g))
+  have hbase : (τ ^ (p - 1)) D ∈ Pr := by
+    obtain ⟨R, hRdvd⟩ := C_dvd_sub_geom p
+    have h1 : (τ ^ (p - 1)) D = ∑ i ∈ Finset.range p, (σ ^ i) • D + aeval S R ((p : ℤ) • D) := by
+      have h2 := congrArg (fun q ↦ aeval S q D) hRdvd
+      simp only [map_sub, map_pow, aeval_X, map_one, map_sum, map_mul, aeval_C,
+        LinearMap.sub_apply, LinearMap.sum_apply, Module.End.mul_apply,
+        Module.algebraMap_end_apply, hSpow] at h2
+      change ((S - 1) ^ (p - 1)) D = _
+      rw [map_zsmul, ← h2]
+      exact (add_sub_cancel _ _).symm
+    rw [h1]
+    exact Pr.add_mem hsum (hR R _ ⟨z, hz, hpD⟩)
+  have hstep : ∀ j : ℕ, j ≤ p - 1 → (τ ^ (p - 1 - j)) D ∈ Pr := by
+    intro j
+    induction j with
+    | zero => intro _; rw [Nat.sub_zero]; exact hbase
+    | succ j ih =>
+      intro hj
+      have h1 := ih (by omega)
+      have he : p - 1 - j = (p - 1 - (j + 1)) + 1 := by omega
+      rw [he, pow_succ', Module.End.mul_apply, hτ] at h1
+      obtain ⟨u, hu, hdu⟩ := h1
+      exact exists_div_eq_of_sub hK hQ₀ huniq hunram hσ _ (hdegτ _ D hD) hu hdu
+  have := hstep (p - 1) le_rfl
+  rw [Nat.sub_self, pow_zero, Module.End.one_apply] at this
+  exact this
+
+end Descent
+
 end SectionConjecture.ArtinSchreierPRank
