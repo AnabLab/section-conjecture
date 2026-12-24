@@ -57,6 +57,7 @@ import SectionConjecture.PartI.JointLogsHom
 import SectionConjecture.PartI.CoverDescent
 import SectionConjecture.Foundations.BaseChangeHom
 import SectionConjecture.PartI.LevelTuples
+import SectionConjecture.PartI.TransportTate
 
 /-!
 # Part I: from the logarithm bound (L) to the section conjecture (draft §§2–9)
@@ -5609,7 +5610,8 @@ acting through `ι`.
 * `T_p C` has rank `2 dim C > 0` (`SAV.AbVar.finrank_tateModule` for `C.variety`), and `T` is
   torsion free, so `p^c T_p C ≠ 0`.
 * `T_p C` is the set of compatible systems in `C`, which is closed, and the images under `p^c`
-  and `integralTateRep τ` of a compact set are compact. -/
+  and `integralTateRep τ` of a compact set are compact.
+Proof: from `TransportTate.tateSubmodule_transport` and `TransportTate.bijective_of_isAlgebraic`. -/
 theorem transportTate_conj {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     {E : IntermediateField ℚ K} (D : MarkDescent φ f E) {p : ℕ} [Fact p.Prime]
     (𝒞 : CoverTower D.fE p) (ι : Coord K F E) (κ₀ : AlgebraicClosure E →ₐ[E] Kbar K F)
@@ -5620,7 +5622,12 @@ theorem transportTate_conj {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK 
     ∀ τ, (D.transportTate 𝒞 ι κ₀ C c).map (integralTateRep (ofTC 𝒞.𝒥X.J) p τ) ≠ ⊥ ∧
       IsClosed (((D.transportTate 𝒞 ι κ₀ C c).map
         (integralTateRep (ofTC 𝒞.𝒥X.J) p τ) : Submodule ℤ_[p] 𝒞.T) : Set 𝒞.T) := by
-  sorry
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  have : CharZero (Kbar K F) := charZero_of_injective_algebraMap (algebraMap K _).injective
+  have : Algebra.IsAlgebraic ℚ (Kbar K F) := Algebra.IsAlgebraic.trans ℚ K (Kbar K F)
+  have : Algebra.IsAlgebraic E (Kbar K F) := Algebra.IsAlgebraic.tower_top (K := ℚ) E
+  exact TransportTate.tateSubmodule_transport _ _ _
+    (ι.aut.bijective.comp (TransportTate.bijective_of_isAlgebraic κ₀)) C hC p c _ rfl
 
 /-- **Decomposition groups of the cover space** (layerfinite.tex l.41–44). Let `y` be a point of
 the cover space at level `b` over the locus `η`, and `L = κ(η)`. There is a map `e` from the
