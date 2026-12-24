@@ -41,7 +41,7 @@ _spec = importlib.util.spec_from_file_location("review_gate", os.path.join(HERE,
 gate = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gate)
 
-QUEUE_LENGTH = 12  # GitHub tests the first six at once; the others are ready to move up
+QUEUE_LENGTH = 24  # GitHub tests the first 15 at once; the others are ready to move up
 PATIENCE = 6  # hours
 
 QUERY = """
