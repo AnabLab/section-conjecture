@@ -107,6 +107,20 @@ class Claim(unittest.TestCase):
     def held(self, login):
         return [n for n, i in self.f.issues.items() if login in claim.holders(self.f.view(i))]
 
+    def test_waiting(self):
+        def c(i, n, login, body, kind="issues", bot=False, assoc="NONE"):
+            return {"id": i, "issue_url": f"x/issues/{n}", "html_url": f"x/{kind}/{n}#c", "body": body,
+                    "author_association": assoc, "user": {"login": login, "type": "Bot" if bot else "User"}}
+        comments = [
+            c(10, 1, "ann", "/claim"), c(11, 1, "bot", "Claimed by ann: #1. ...", bot=True),  # an old answer
+            c(12, 1, "bob", "/release #1"), c(13, 2, "bob", "/claim file\n\n_Written by x._"),
+            c(14, 3, "ann", "/claim"), c(15, 9, "bot", "Not claimed. ...\n\n<!-- answers 14 -->", bot=True),
+            c(16, 4, "ann", "/claim"), c(17, 4, "eve", "<!-- answers 16 -->"),  # not an answer
+            c(18, 5, "ann", "/claim", kind="pull"), c(19, 5, "ann", "I /claim this"), c(20, 5, "ann", "/claims"),
+            c(21, 6, "own", "/claim (for a worker)", assoc="MEMBER"), c(22, 6, "ann", None)]
+        self.assertEqual([(n, x["id"]) for n, x in claim.waiting(reversed(comments))],
+                         [(1, 12), (2, 13), (4, 16), (6, 21)])
+
     def test_single(self):
         self.assertIn("Claimed by ann: #1.", self.say(1, "Ann", "/claim\n"))
         self.assertEqual(self.held("ann"), [1])
@@ -338,6 +352,33 @@ class Gate(unittest.TestCase):
                          node(5, False, {"context": None})])
         with mock.patch.object(gate, "gh", lambda *a: out):
             self.assertEqual(gate.selected(["--pending"]), [1, 4, 5])
+
+    def test_changed(self):
+        def node(n, draft=False, state=None, checks=(), reviews=()):
+            status = {"context": {"state": state, "createdAt": "2026-01-01T12:00:00Z"}} if state else None
+            return json.dumps({"number": n, "isDraft": draft, "headRefOid": f"h{n}",
+                "latestReviews": {"nodes": [{"state": s, "submittedAt": t, "commit": {"oid": h}}
+                                            for s, t, h in reviews]},
+                "commits": {"nodes": [{"commit": {"status": status, "statusCheckRollup": {"contexts": {
+                    "nodes": [{}] + [{"name": c, "conclusion": r} for c, r in checks]}}}}]}})
+        early, late = "2026-01-01T11:00:00Z", "2026-01-01T13:00:00Z"
+        out = "\n".join([
+            node(1), node(2, draft=True), node(3, state="PENDING"),
+            node(4, state="PENDING", checks=[("proof-only", "SUCCESS")]),
+            node(5, state="PENDING", checks=[("proof-only", "SKIPPED"), ("build", "SUCCESS")]),
+            node(6, state="SUCCESS", checks=[("proof-only", "SUCCESS")]),
+            node(7, state="SUCCESS"), node(8, state="PENDING"), node(9, state="PENDING"),
+            node(10, state="PENDING", reviews=[("APPROVED", late, "h10")]),
+            node(11, state="PENDING", reviews=[("APPROVED", early, "h11"), ("APPROVED", late, "old"),
+                                               ("COMMENTED", late, "h11")])])
+
+        def comment(head, when):
+            return {"updated_at": when, "body": f'x <!-- sc-review:v1 {{"head":"{head}"}} -->'}
+        comments = [comment("h7", late), comment("h8", early), comment("old", late),
+                    {"updated_at": late, "body": 'no verdict, "head":"h9"'}, {"updated_at": late, "body": None}]
+        with mock.patch.object(gate, "gh", lambda *a: out), \
+                mock.patch.object(gate, "lines", lambda path: comments):
+            self.assertEqual(gate.selected(["--changed"]), [1, 4, 7, 10])
 
 
 class Stale(unittest.TestCase):

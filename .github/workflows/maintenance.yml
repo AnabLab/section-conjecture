@@ -11,6 +11,8 @@ name: Maintenance
 on:
   schedule:
     - cron: "*/20 * * * *"
+  issue_comment: # a reviewer's verdict
+    types: [created]
   workflow_run:
     workflows: [CI, Review gate]
     types: [completed]
@@ -25,7 +27,13 @@ permissions:
 
 jobs:
   maintenance:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'skipped'
+    if: >-
+      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion != 'skipped' &&
+       github.event.workflow_run.conclusion != 'cancelled') ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+       contains(github.event.comment.body, 'sc-review:v1'))
     # On the job, not the workflow: a skipped run must not displace a waiting one.
     concurrency:
       group: maintenance
@@ -53,11 +61,12 @@ jobs:
           app-id: ${{ secrets.QUEUE_APP_ID }} # App ID or Client ID
           private-key: ${{ secrets.QUEUE_APP_PRIVATE_KEY }}
 
-      # For approvals given as GitHub reviews, which start no workflow, and for
-      # runs of the review gate that failed. That workflow has just done it itself.
+      # Looking at every pull request that waits for a review takes about six requests
+      # each, and the token has an hourly limit. So that happens only now and then.
       - name: Refresh review statuses
-        if: github.event.workflow_run.name != 'Review gate'
-        run: python3 scripts/review-gate.py --pending || true
+        env:
+          WHICH: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '--pending' || '--changed' }}
+        run: python3 scripts/review-gate.py "$WHICH" || true
 
       - name: Queue ready pull requests from trusted contributors
         if: steps.app.outputs.token != ''
