@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.IntegralMeasure
 import SectionConjecture.PartI.SplitRank
+import SectionConjecture.PartI.SplitRankAlgebra
 
 /-!
 # Rank uniform in both levels (draft Proposition 4.4)
@@ -250,6 +251,66 @@ def modPRank {V W : Type} [AddCommGroup W] [Module ℤ_[p] W] (v : V → W) : �
 /-- Rank modulo `p` on the integral new layer, reduced in the full target `R_n / p R_n`. -/
 def newRank (L : M p (Index k f) n →ₗ[ℤ_[p]] R p k f b n) : ℕ :=
   modPRank (p := p) fun x : newLayer p (Index k f) n => L x
+
+omit [Fact p.Prime] in
+/-- A finitely generated `ℤ_p`-module killed by `p` is finite over `𝔽_p`. -/
+theorem finite_zmod_of_finite [Fact p.Prime] {W : Type} [AddCommGroup W] [Module ℤ_[p] W]
+    [Module (ZMod p) W] [Module.Finite ℤ_[p] W] (hp : ∀ w : W, (p : ℤ_[p]) • w = 0) :
+    Module.Finite (ZMod p) W := by
+  obtain ⟨S, hS⟩ := Module.Finite.fg_top (R := ℤ_[p]) (M := W)
+  refine ⟨⟨S, Submodule.eq_top_iff'.mpr fun w => ?_⟩⟩
+  have hw : w ∈ Submodule.span ℤ_[p] (S : Set W) := hS ▸ Submodule.mem_top
+  induction hw using Submodule.span_induction with
+  | mem x hx => exact Submodule.subset_span hx
+  | zero => exact zero_mem _
+  | add x y _ _ hx hy => exact add_mem hx hy
+  | smul c x _ hx =>
+    have hc : c - ((PadicInt.toZMod c).val : ℤ_[p]) ∈ IsLocalRing.maximalIdeal ℤ_[p] := by
+      have := PadicInt.toZMod_spec c
+      rwa [ZMod.cast_eq_val] at this
+    rw [PadicInt.maximalIdeal_eq_span_p, Ideal.mem_span_singleton'] at hc
+    obtain ⟨d, hd⟩ := hc
+    have hc' : c = ((PadicInt.toZMod c).val : ℤ_[p]) + d * p := by rw [hd]; ring
+    have : c • x = ((PadicInt.toZMod c).val : ZMod p) • x := by
+      calc c • x = (((PadicInt.toZMod c).val : ℤ_[p]) + d * p) • x := congrArg (· • x) hc'
+        _ = ((PadicInt.toZMod c).val : ℤ_[p]) • x := by
+          rw [add_smul, mul_smul, hp, smul_zero, add_zero]
+        _ = _ := by rw [Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul]
+    rw [this]
+    exact Submodule.smul_mem _ _ hx
+
+private theorem finrank_span_comp_le {M Q V : Type} [AddCommGroup M] [hM : Module (ZMod p) M]
+    [hfin : Module.Finite (ZMod p) M] [AddCommGroup Q] [Module (ZMod p) Q] (red : V → M)
+    (φ : M →ₗ[ZMod p] Q) :
+    Module.finrank (ZMod p) (Submodule.span (ZMod p) (Set.range (φ ∘ red))) ≤
+      Module.finrank (ZMod p) (Submodule.span (ZMod p) (Set.range red)) := by
+  rw [Set.range_comp, ← Submodule.map_span]
+  exact Submodule.finrank_map_le _ _
+
+open scoped Pointwise in
+/-- An additive map to an `𝔽_p`-space bounds the rank modulo `p` from below. -/
+theorem finrank_span_le_modPRank {V W Q : Type} [AddCommGroup W] [Module ℤ_[p] W]
+    [Module.Finite ℤ_[p] W] [AddCommGroup Q] [Module (ZMod p) Q]
+    (v : V → W) (θ : W →+ Q) :
+    Module.finrank (ZMod p) (Submodule.span (ZMod p) (Set.range (θ ∘ v))) ≤
+      modPRank (p := p) v := by
+  let N : Submodule ℤ_[p] W := (p : ℤ_[p]) • (⊤ : Submodule ℤ_[p] W)
+  have hp : ∀ x : QuotSMulTop (p : ℤ_[p]) W, p • x = 0 := fun x => by
+    rw [← Nat.cast_smul_eq_nsmul ℤ_[p]]
+    exact Module.mem_annihilator.mp (QuotSMulTop.mem_annihilator W (p : ℤ_[p])) x
+  let inst : Module (ZMod p) (QuotSMulTop (p : ℤ_[p]) W) := AddCommGroup.zmodModule hp
+  have hfin : Module.Finite (ZMod p) (QuotSMulTop (p : ℤ_[p]) W) :=
+    finite_zmod_of_finite fun w =>
+      Module.mem_annihilator.mp (QuotSMulTop.mem_annihilator W (p : ℤ_[p])) w
+  have hker : N.toAddSubgroup ≤ θ.ker := by
+    intro w hw
+    obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp
+      (Submodule.mem_toAddSubgroup N |>.mp hw)
+    rw [AddMonoidHom.mem_ker, Nat.cast_smul_eq_nsmul, map_nsmul, ← Nat.cast_smul_eq_nsmul (ZMod p),
+      ZMod.natCast_self, zero_smul]
+  let θ' : QuotSMulTop (p : ℤ_[p]) W →+ Q := QuotientAddGroup.lift N.toAddSubgroup θ hker
+  let red : V → QuotSMulTop (p : ℤ_[p]) W := fun x => Submodule.Quotient.mk (v x)
+  exact finrank_span_comp_le (hM := inst) (hfin := hfin) red (θ'.toZModLinearMap p)
 
 /-- Reduction of a `p`-adic vector to the level `n`. -/
 def reduceVec {ι : Type} (n : ℕ) (v : ι → ℤ_[p]) : Level p ι n :=
