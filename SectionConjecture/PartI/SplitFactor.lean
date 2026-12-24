@@ -1,6 +1,10 @@
 import SectionConjecture.PartI.MetroClassesLocal
 import SectionConjecture.PartI.LocalGamma
+import SectionConjecture.Standard.HochschildSerreCup
+import SectionConjecture.Standard.LocalGaloisCohomology
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.RestrictScalars
+import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.SingleDegree
 
 /-!
 # Lemma 5.4: the factorization through the local Kummer image (`lem:splitfactor`)
@@ -34,12 +38,21 @@ The local group `Π_v = OuterPullback ρ_v` for `ρ_v = ρ ∘ ι` (P2's `localO
   * `exists_levelEdgeMod_eq_local` (`sorry`): every compatible system of edge classes of `Π_v`
     is the edge system of an integral class of geometric degree zero (the local twin of
     `exists_levelEdgeMod_eq`, l.124–129 and l.172–183);
-  * `intDotPairing_cup_eq_zero` (`sorry`): the cup product of two classes of geometric degree zero
+  * `intDotPairing_cup_eq_zero`: the cup product of two classes of geometric degree zero
     with zero edge classes vanishes ("filtration three vanishes", l.541–543).
 
   The rest of the proof is here: the pairing `intDotPairing` on `ℤ_p[Γ/H](1)`, its
   self-adjointness for `N_W` (`intDotPairing_cup_pushPull`), the coefficient computation
   `tr_cup_spec_localPush` (l.544–553), and the double duality over `ℤ_p` (`splitfactor_of_lift`).
+* `intDotPairing_cup_eq_zero` is proved modulo `p^m` and then lifted to `ℤ_p`:
+  * modulo `p^m` (`map_intTwistReduce_cup`, `levelDotPairing`), the reduction of the first class
+    restricts to zero on `incl(Δ)` and that of the second is inflated from `Π_v ⧸ incl(Δ) ≅ G_k`
+    (`edge_eq_zero_iff`), so their cup product lies in filtration three, which vanishes because
+    `cd_p G_k = 2` (`Standard.cup_inflation_eq_zero_of_restriction_eq_zero`, `sorry`, and
+    `cohomologicalDimensionLE_quotient_geomKernel`);
+  * the lift to `ℤ_p` (`eq_zero_of_map_intTwistReduce_eq_zero`) uses Tate's `lim¹` sequence
+    (`Standard.eq_zero_of_map_eq_zero_of_isInverseLimit`) and the finiteness of the cohomology of
+    `Π_v` with finite coefficients (`finite_continuousCohomology_local`, `sorry`, l.126–129).
 -/
 
 noncomputable section
@@ -231,6 +244,44 @@ theorem _root_.TauCeti.TopPairing.cup_coeffMap_precomp (P : TopPairing X Y Z) (f
   exact h.symm
 
 end Precomp
+
+section RestrictScalars
+
+open TopRep ContCohomology _root_.ContinuousCohomology
+
+variable {R : Type} [CommRing R] [TopologicalSpace R]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  {X Y Z : TopRep.{0} R G} (P : TopPairing X Y Z)
+
+/-- **The cup product in bidegree `(2, 2)` does not see the scalars**, on cocycles: both sides
+are the Alexander–Whitney formula on the same iterated function spaces. -/
+theorem _root_.TauCeti.TopPairing.cupCocycles_two_two_restrictScalarsInt
+    (a : cocycles (TopRep.restrictScalarsInt.obj X) 2)
+    (b : cocycles (TopRep.restrictScalarsInt.obj Y) 2) :
+    cocyclesRestrictScalarsIntEquiv Z (2 + 2) (P.restrictScalarsInt.cupCocycles 2 2 a b) =
+      P.cupCocycles 2 2 (cocyclesRestrictScalarsIntEquiv X 2 a)
+        (cocyclesRestrictScalarsIntEquiv Y 2 b) := by
+  refine (homogeneousCochains Z).iCycles_injective (2 + 2) (Subtype.ext ?_)
+  rw [coe_iCycles_cocyclesRestrictScalarsIntEquiv, TopPairing.iCycles_cupCocycles,
+    TopPairing.iCycles_cupCocycles, TopPairing.coe_cupCochain, TopPairing.coe_cupCochain,
+    coe_iCycles_cocyclesRestrictScalarsIntEquiv, coe_iCycles_cocyclesRestrictScalarsIntEquiv]
+  rfl
+
+/-- **The cup product in bidegree `(2, 2)` does not see the scalars**: under
+`restrictScalarsIntEquiv`, the cup product of the underlying additive pairing is that of `P`. -/
+theorem _root_.TauCeti.TopPairing.cup_two_two_restrictScalarsInt
+    (a : continuousCohomology 2 (TopRep.restrictScalarsInt.obj X))
+    (b : continuousCohomology 2 (TopRep.restrictScalarsInt.obj Y)) :
+    restrictScalarsIntEquiv Z (2 + 2) (P.restrictScalarsInt.cup 2 2 a b) =
+      P.cup 2 2 (restrictScalarsIntEquiv X 2 a) (restrictScalarsIntEquiv Y 2 b) := by
+  obtain ⟨a, rfl⟩ :=
+    (homogeneousCochains (TopRep.restrictScalarsInt.obj X)).homologyπ_surjective 2 a
+  obtain ⟨b, rfl⟩ :=
+    (homogeneousCochains (TopRep.restrictScalarsInt.obj Y)).homologyπ_surjective 2 b
+  rw [TopPairing.cup_π, restrictScalarsIntEquiv_π, restrictScalarsIntEquiv_π,
+    restrictScalarsIntEquiv_π, TopPairing.cup_π, P.cupCocycles_two_two_restrictScalarsInt]
+
+end RestrictScalars
 
 section Dot
 
@@ -1003,6 +1054,142 @@ theorem tr_cup_spec_localPush
 end Pairing
 
 
+section LevelDot
+
+/-! ### The dot product modulo `p^m`
+
+The cup product of `intDotPairing` reduced modulo `p^m` is the cup product of the reductions, for
+the dot product of `ℤ/p^m[Γ/H](1)` with values in `ℤ/p^m(χ²)`. The target is written as the level
+`ℤ/p^m[Γ/Γ](χ²)` of the tower `levelModRep` (functions on the one-point set `Γ ⧸ ⊤`), so that the
+results of `MetroClassesLim.lean` on that tower apply to it. -/
+
+variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
+  (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ) (H : Subgroup (Gamma ρ))
+  [Finite (Gamma ρ ⧸ H)] (m : ℕ)
+
+/-- **The dot product modulo `p^m`** `ℤ/p^m[Γ/H](1) × ℤ/p^m[Γ/H](1) → ℤ/p^m(χ²)`,
+`(φ, ψ) ↦ ∑_t φ(t) ψ(t)`, with `ℤ/p^m(χ²)` the functions on the one-point set `Γ ⧸ ⊤`. -/
+def levelDot : LevelMod p s χ H m →+ LevelMod p s χ H m →+ LevelMod p s (χ ^ 2) ⊤ m :=
+  letI := Fintype.ofFinite (Gamma ρ ⧸ H)
+  AddMonoidHom.mk' (fun φ ↦ AddMonoidHom.mk' (fun ψ ↦ LevelMod.mk p s (χ ^ 2) ⊤ m fun _ ↦
+      ∑ t, LevelMod.toFun p s χ H m φ t * LevelMod.toFun p s χ H m ψ t)
+      fun ψ ψ' ↦ funext fun _ ↦ by
+        change ∑ t, φ t * (ψ t + ψ' t) = ∑ t, φ t * ψ t + ∑ t, φ t * ψ' t
+        simp only [mul_add, Finset.sum_add_distrib])
+    fun φ φ' ↦ AddMonoidHom.ext fun ψ ↦ funext fun _ ↦ by
+      change ∑ t, (φ t + φ' t) * ψ t = ∑ t, φ t * ψ t + ∑ t, φ' t * ψ t
+      simp only [add_mul, Finset.sum_add_distrib]
+
+omit [IsTopologicalGroup G] in
+theorem levelDot_smul (x : OuterPullback ρ) (φ ψ : LevelMod p s χ H m) :
+    levelDot p s χ H m (x • φ) (x • ψ) = x • levelDot p s χ H m φ ψ := by
+  let := Fintype.ofFinite (Gamma ρ ⧸ H)
+  funext y
+  have key := sum_smul_mul_smul (Uv := H) (U := H) (fun t ↦ t) (MonoidHom.id _)
+    (fun _ _ ↦ rfl) (AbelianSplitting.toGammaHom ρ s x)
+    (PadicInt.toZModPow m ((χ (OuterPullback.proj ρ x) : ℤ_[p]ˣ) : ℤ_[p]))
+    (LevelMod.toFun p s χ H m φ) (LevelMod.toFun p s χ H m ψ)
+  simp only [MonoidHom.id_apply, smul_eq_mul] at key
+  change ∑ t, (PadicInt.toZModPow m ((χ (OuterPullback.proj ρ x) : ℤ_[p]ˣ) : ℤ_[p]) *
+        LevelMod.toFun p s χ H m φ ((AbelianSplitting.toGammaHom ρ s x)⁻¹ • t)) *
+      (PadicInt.toZModPow m ((χ (OuterPullback.proj ρ x) : ℤ_[p]ˣ) : ℤ_[p]) *
+        LevelMod.toFun p s χ H m ψ ((AbelianSplitting.toGammaHom ρ s x)⁻¹ • t)) =
+    PadicInt.toZModPow m (((χ ^ 2) (OuterPullback.proj ρ x) : ℤ_[p]ˣ) : ℤ_[p]) *
+      ∑ t, LevelMod.toFun p s χ H m φ t * LevelMod.toFun p s χ H m ψ t
+  rw [key]
+  congr 1
+  simp only [pow_two, MonoidHom.mul_apply, Units.val_mul, map_mul]
+
+/-- `levelDot` as a coefficient pairing of the discrete `Π`-modules `levelModRep`. -/
+def levelDotPairing :
+    TopPairing (levelModRep p s χ H m) (levelModRep p s χ H m) (levelModRep p s (χ ^ 2) ⊤ m) :=
+  ofDiscreteModulePairing (levelDot p s χ H m) (levelDot_smul p s χ H m)
+
+variable (ρ) in
+/-- `ℤ_p(χ²)` as the constant functions `Γ ⧸ ⊤ → ℤ_p` of `ℤ_p[Γ/Γ](χ²)`. -/
+def intTwistConst : intTwistRep ρ p χ 2 ⟶ twistPermRep p s (χ ^ 2) ⊤ :=
+  TopRep.ofHom
+    { toContinuousLinearMap :=
+        { toFun := fun c _ ↦ c
+          map_add' := fun _ _ ↦ rfl
+          map_smul' := fun _ _ ↦ rfl
+          cont := continuous_pi fun _ ↦ continuous_id }
+      isIntertwining' := fun _ ↦ ContinuousLinearMap.ext fun _ ↦ funext fun _ ↦ rfl }
+
+/-- **Reduction** `ℤ_p(χ²) → ℤ/p^m(χ²)`, through `intTwistConst`. -/
+def intTwistReduce :
+    TopRep.restrictScalarsInt.obj (intTwistRep ρ p χ 2) ⟶ levelModRep p s (χ ^ 2) ⊤ m :=
+  TopRep.restrictScalarsInt.map (intTwistConst ρ p s χ) ≫ levelReduce p s (χ ^ 2) ⊤ m
+
+omit [IsTopologicalGroup G] in
+theorem intTwistReduce_comp_levelModCast :
+    intTwistReduce p s χ (m + 1) ≫ levelModCast p s (χ ^ 2) ⊤ (Nat.le_succ m) =
+      intTwistReduce p s χ m := by
+  rw [intTwistReduce, intTwistReduce, Category.assoc, levelReduce_comp_levelModCast]
+
+omit [IsTopologicalGroup G] in
+/-- Reduction `ℤ_p(χ²) → ∏_m ℤ/p^m(χ²)` is a topological embedding. -/
+theorem isEmbedding_intTwistReduce :
+    Topology.IsEmbedding fun (c : TopRep.restrictScalarsInt.obj (intTwistRep ρ p χ 2)) (m : ℕ) ↦
+      (intTwistReduce p s χ m).hom c := by
+  change Topology.IsEmbedding fun (c : ℤ_[p]) (m : ℕ) ↦
+    LevelMod.mk p s (χ ^ 2) ⊤ m fun _ ↦ PadicInt.toZModPow m c
+  refine (Continuous.isClosedEmbedding ?_ ?_).isEmbedding
+  · exact continuous_pi fun m ↦ (continuous_levelReduce p s (χ ^ 2) ⊤ m).comp
+      (continuous_pi fun _ ↦ continuous_id)
+  · intro c c' h
+    exact PadicInt.ext_of_toZModPow.mp fun n ↦
+      congrFun (congrFun h n) (QuotientGroup.mk 1 : Gamma ρ ⧸ (⊤ : Subgroup (Gamma ρ)))
+
+omit [IsTopologicalGroup G] in
+/-- Every compatible family of reductions comes from `ℤ_p(χ²)`. -/
+theorem exists_intTwistReduce_eq (y : ∀ m, levelModRep p s (χ ^ 2) ⊤ m)
+    (hy : ∀ m, (levelModCast p s (χ ^ 2) ⊤ (Nat.le_succ m)).hom (y (m + 1)) = y m) :
+    ∃ c : TopRep.restrictScalarsInt.obj (intTwistRep ρ p χ 2),
+      ∀ m, (intTwistReduce p s χ m).hom c = y m := by
+  obtain ⟨φ, hφ⟩ := LevelEdgeLim.exists_levelReduce_eq p s (χ ^ 2) ⊤ y hy
+  let φ' : Gamma ρ ⧸ (⊤ : Subgroup (Gamma ρ)) → ℤ_[p] := φ
+  refine ⟨(φ' (QuotientGroup.mk 1) : ℤ_[p]), fun m ↦ ?_⟩
+  rw [← hφ m]
+  change (levelReduce p s (χ ^ 2) ⊤ m).hom (fun _ ↦ φ' (QuotientGroup.mk 1)) =
+    (levelReduce p s (χ ^ 2) ⊤ m).hom φ'
+  congr 1
+  funext t
+  refine congrArg φ' ?_
+  induction t using QuotientGroup.induction_on with
+  | H γ => exact QuotientGroup.eq.mpr (Subgroup.mem_top _)
+
+/-- **The cup product commutes with reduction modulo `p^m`**: the reduction of the cup product
+of `X` and `Y` for `intDotPairing` is the cup product of their reductions for `levelDotPairing`. -/
+theorem map_intTwistReduce_cup (X Y : continuousCohomology 2 (twistPermRep p s χ H)) :
+    ContinuousCohomology.map (ContinuousMonoidHom.id _) (intTwistReduce p s χ m) (2 + 2)
+        ((ContCohomology.restrictScalarsIntEquiv (intTwistRep ρ p χ 2) (2 + 2)).symm
+          ((intDotPairing p s χ H).cup 2 2 X Y)) =
+      (levelDotPairing p s χ H m).cup 2 2 (reduceH p s χ H m 2 X) (reduceH p s χ H m 2 Y) := by
+  have h1 : (ContCohomology.restrictScalarsIntEquiv (intTwistRep ρ p χ 2) (2 + 2)).symm
+      ((intDotPairing p s χ H).cup 2 2 X Y) =
+      (intDotPairing p s χ H).restrictScalarsInt.cup 2 2
+        ((ContCohomology.restrictScalarsIntEquiv (twistPermRep p s χ H) 2).symm X)
+        ((ContCohomology.restrictScalarsIntEquiv (twistPermRep p s χ H) 2).symm Y) := by
+    rw [AddEquiv.symm_apply_eq, TopPairing.cup_two_two_restrictScalarsInt,
+      AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+  rw [h1]
+  refine (intDotPairing p s χ H).restrictScalarsInt.cup_map (levelDotPairing p s χ H m)
+    (ContinuousMonoidHom.id _) (levelReduce p s χ H m) (levelReduce p s χ H m)
+    (intTwistReduce p s χ m) (fun φ ψ ↦ ?_) 2 2 _ _
+  let := Fintype.ofFinite (Gamma ρ ⧸ H)
+  let φ' : Gamma ρ ⧸ H → ℤ_[p] := φ
+  let ψ' : Gamma ρ ⧸ H → ℤ_[p] := ψ
+  funext _
+  change PadicInt.toZModPow m (∑ t, φ' t * ψ' t) =
+    ∑ t, PadicInt.toZModPow m (φ' t) * PadicInt.toZModPow m (ψ' t)
+  rw [map_sum]
+  simp only [map_mul]
+
+end LevelDot
+
+
 section LocalSteps
 
 variable {K F : Type} [Field K] [Field F] [Algebra K F] [CharZero F] (p : ℕ) [Fact p.Prime]
@@ -1040,6 +1227,84 @@ theorem exists_levelEdgeMod_eq_local (hF : IsCurveFunctionField K F) (hg : 2 ≤
         ∀ m, levelEdgeMod p s χ H hρ hχ hH m z = y m := by
   sorry
 
+/-- **Finite coefficients have finite cohomology** (draft §5, splitglobal.tex l.126–129: "All
+the systems of finite coefficients in the computations have finite cohomology at each level,
+hence zero derived inverse-limit term"), for the local group. In the setting of
+`exists_levelEdgeMod_eq_local`, `Hⁿ(Π, M)` is finite for every finite discrete `Π`-module `M` and
+every `n`.
+
+Proof sketch: `Π` is an extension of `Π ⧸ incl(Δ) ≅ G_k` (`toQuotientGeomKernel`) by the image
+`incl(Δ)` of `Δ`, and the Hochschild–Serre spectral sequence
+`H^a(G_k, H^b(incl(Δ), M)) ⇒ H^{a+b}(Π, M)` (G. Hochschild and J.-P. Serre, *Cohomology of group
+extensions*, Trans. Amer. Math. Soc. 74 (1953), 110–134; J. Neukirch, A. Schmidt and
+K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Springer, 2008, Thm. 2.4.1) reduces
+finiteness to its `E₂` terms. `H^b(incl(Δ), M)` is finite for every `b`: `incl(Δ)` is a quotient of
+`Δ`, the pro-`p` completion of a surface group
+(`Standard.nonempty_continuousMulEquiv_completion_surfaceGroup`), whose cohomology with finite
+`p`-primary coefficients is finite and vanishes above degree two (a Demushkin group, NSW Ch. III,
+§9, or the trivial or abelian group in genus `0` or `1`) and whose cohomology with coefficients of
+order prime to `p` vanishes in positive degrees. `H^a(G_k, -)` of a finite module is finite
+(`Standard.finite_continuousCohomology_padic`). -/
+theorem finite_continuousCohomology_local (hF : IsCurveFunctionField K F)
+    (M : TopRep.{0} ℤ (OuterPullback ρ)) (hM : Standard.IsFiniteDiscreteRep M) (n : ℕ) :
+    Finite (continuousCohomology n M) := by
+  sorry
+
+omit [CharZero F] [TotallyDisconnectedSpace (OuterPullback ρ)] in
+/-- **`cd_p(Π ⧸ incl(Δ)) ≤ 2`**: the quotient is `G_k` (`toQuotientGeomKernel`), whose
+cohomology with finite coefficients vanishes above degree two
+(`Standard.subsingleton_continuousCohomology_padic`). -/
+theorem cohomologicalDimensionLE_quotient_geomKernel [T2Space (OuterPullback ρ)] :
+    CohomologicalDimensionLE.{0} p (OuterPullback ρ ⧸ geomKernel ρ) 2 := by
+  have : T2Space (Field.absoluteGaloisGroup k) := krullTopology_t2
+  rw [cohomologicalDimensionLE_iff_forall_finite_subsingleton_succ (Fact.out : p.Prime).ne_zero]
+  intro M _ _ _ _ _ _ _
+  let X := ofDiscreteModule ℤ (OuterPullback ρ ⧸ geomKernel ρ) M
+  let φ := toQuotientGeomKernel ρ
+  let ψ : (OuterPullback ρ ⧸ geomKernel ρ) →ₜ* Field.absoluteGaloisGroup k :=
+    ⟨(quotientGeomKernelEquiv ρ).toMonoidHom, continuous_quotientGeomKernelEquiv ρ⟩
+  have hφψ : ∀ g, φ (ψ g) = g := fun g ↦ (quotientGeomKernelEquiv ρ).symm_apply_apply g
+  have hX : IsSmoothDiscrete ℤ X :=
+    (isSmoothDiscrete_iff_continuousSMul X).mpr (inferInstanceAs (ContinuousSMul _ M))
+  have hinj := injective_map_of_rightInverse φ ψ hφψ X hX 3
+  have hfin : Standard.IsFiniteDiscrete k
+      (TopRep.res (φ : Field.absoluteGaloisGroup k →* (OuterPullback ρ ⧸ geomKernel ρ)) X) :=
+    { finite := inferInstanceAs (Finite M)
+      discrete := inferInstanceAs (DiscreteTopology M)
+      continuous_action := by
+        change Continuous fun x : Field.absoluteGaloisGroup k × M ↦ φ x.1 • x.2
+        exact continuous_smul.comp ((φ.continuous.comp continuous_fst).prodMk continuous_snd) }
+  have := Standard.subsingleton_continuousCohomology_padic p k _ hfin (n := 3) le_rfl
+  exact hinj.subsingleton
+
+include hρ hχ in
+/-- **`H⁴(Π, ℤ_p(χ²))` embeds into the inverse limit of the `H⁴(Π, ℤ/p^m(χ²))`** (draft §5,
+splitglobal.tex l.126–129): a class whose reductions modulo every `p^m` vanish is zero. The
+kernel is `lim¹ H³(Π, ℤ/p^m(χ²))` (`Standard.eq_zero_of_map_eq_zero_of_isInverseLimit`), which
+vanishes since these groups are finite (`finite_continuousCohomology_local`). -/
+theorem eq_zero_of_map_intTwistReduce_eq_zero (hF : IsCurveFunctionField K F)
+    (z : continuousCohomology (2 + 2) (intTwistRep ρ p χ 2))
+    (hz : ∀ m, ContinuousCohomology.map (ContinuousMonoidHom.id _) (intTwistReduce p s χ m)
+      (2 + 2) ((ContCohomology.restrictScalarsIntEquiv (intTwistRep ρ p χ 2) (2 + 2)).symm z) =
+        0) :
+    z = 0 := by
+  have hχ2 : Continuous ⇑(χ ^ 2) := (continuous_pow 2).comp hχ
+  have hTop : IsOpen ((⊤ : Subgroup (Gamma ρ)) : Set (Gamma ρ)) := by
+    rw [Subgroup.coe_top]
+    exact isOpen_univ
+  have hY := fun m ↦ LevelEdgeLim.isFiniteDiscreteRep_levelModRep p s (χ ^ 2) ⊤ hρ hχ2 hTop m
+  have h := Standard.eq_zero_of_map_eq_zero_of_isInverseLimit
+    (TopRep.restrictScalarsInt.obj (intTwistRep ρ p χ 2))
+    (fun m ↦ levelModRep p s (χ ^ 2) ⊤ m) hY (fun m ↦ intTwistReduce p s χ m)
+    (fun m ↦ levelModCast p s (χ ^ 2) ⊤ (Nat.le_succ m))
+    (fun m ↦ LevelEdgeLim.levelModCast_surjective p s (χ ^ 2) ⊤ (Nat.le_succ m))
+    (fun m ↦ intTwistReduce_comp_levelModCast p s χ m) (isEmbedding_intTwistReduce p s χ)
+    (exists_intTwistReduce_eq p s χ) 3
+    (fun m ↦ finite_continuousCohomology_local p hF _ (hY m) 3)
+    ((ContCohomology.restrictScalarsIntEquiv (intTwistRep ρ p χ 2) (2 + 2)).symm z) hz
+  simpa using h
+
+include hρ hχ hH in
 /-- **Filtration three vanishes** (draft §5, splitglobal.tex l.541–543: "Both degree-two classes
 have zero geometric degree, so their cup product in degree four uses only the middle edges.
 Indeed they are in arithmetic filtration one, and filtration three vanishes."). In the setting
@@ -1048,22 +1313,40 @@ and let all the edge classes of `Y` vanish. Then the cup product of `X` and `Y` 
 product `ℤ_p[Γ/H](1) × ℤ_p[Γ/H](1) → ℤ_p(χ²)` vanishes in `H⁴(Π, ℤ_p(χ²))`. So the cup
 product of two classes of geometric degree zero depends only on the edge system of each.
 
-Proof sketch: reduce modulo `p^m`. For `incl(Δ) ◁ Π`, the reduction of `X` lies in the first
-step `F¹` of the Hochschild–Serre filtration, and that of `Y` in `F²`, the image of inflation
-from `H²(Π ⧸ incl(Δ), M^{incl(Δ)})` (`edge_eq_zero_iff`). The filtration is multiplicative, so
-the reduction of the cup product lies in `F³H⁴(Π, ℤ/p^m(χ²))`. Its graded pieces are
-subquotients of `H^a(G_k, H^{4-a}(Δ, ℤ/p^m(χ²)))` for `a ≥ 3`, which vanish since
-`cd_p G_k = 2` (`Standard.subsingleton_continuousCohomology_padic`). So the cup product reduces
-to zero modulo every `p^m`. It is zero, since `H⁴(Π, ℤ_p(χ²)) → lim_m H⁴(Π, ℤ/p^m(χ²))` is
-injective: the groups `H³(Π, ℤ/p^m(χ²))` are finite (Tate 1976, Proposition 2.2). Needs further
-decomposition. -/
+Proof: reduce modulo `p^m` (`map_intTwistReduce_cup`). The reduction of `X` restricts to zero on
+`incl(Δ)`, and that of `Y` is inflated from `H²(Π ⧸ incl(Δ), M^{incl(Δ)})`, since its edge class
+vanishes (`edge_eq_zero_iff`). Their cup product vanishes because `cd_p G_k = 2`
+(`Standard.cup_inflation_eq_zero_of_restriction_eq_zero`,
+`cohomologicalDimensionLE_quotient_geomKernel`). So the cup product reduces to zero modulo every
+`p^m`, and it is zero (`eq_zero_of_map_intTwistReduce_eq_zero`). -/
 theorem intDotPairing_cup_eq_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (X Y : continuousCohomology 2 (twistPermRep p s χ H))
     (hX : ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 X = 0)
     (hY : ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 Y = 0)
     (hY0 : ∀ m, levelEdgeMod p s χ H hρ hχ hH m Y = 0) :
     (intDotPairing p s χ H).cup 2 2 X Y = 0 := by
-  sorry
+  have := LevelEdgeLim.t2Space_outerPullback ρ
+  have hN := LevelEdgeLim.isClosed_geomKernel ρ
+  have : CharZero K := (RingHom.charZero_iff (algebraMap K F).injective).2 inferInstance
+  have hc := center_geomProP_eq_bot hF hg p
+  refine eq_zero_of_map_intTwistReduce_eq_zero p s χ hρ hχ hF _ fun m ↦ ?_
+  rw [map_intTwistReduce_cup]
+  obtain ⟨w, hw⟩ := (edge_eq_zero_iff (C := levelEdgeCoeffs p s χ H m hρ hχ hH) hN
+    (reduceH_mem_restrictionKernel p s χ H hc m Y hY)).1 (hY0 m)
+  rw [← hw]
+  have := LevelMod.continuousSMul p s χ H m hρ hχ hH
+  have hχ2 : Continuous ⇑(χ ^ 2) := (continuous_pow 2).comp hχ
+  have hTop : IsOpen ((⊤ : Subgroup (Gamma ρ)) : Set (Gamma ρ)) := by
+    rw [Subgroup.coe_top]
+    exact isOpen_univ
+  have := LevelMod.continuousSMul p s (χ ^ 2) ⊤ m hρ hχ2 hTop
+  have hp : IsPPrimaryTorsion p (LevelMod p s (χ ^ 2) ⊤ m) :=
+    isPPrimaryTorsion_iff.mpr fun φ ↦ ⟨m, funext fun t ↦ by
+      change (p ^ m) • LevelMod.toFun p s (χ ^ 2) ⊤ m φ t = 0
+      rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul]⟩
+  exact Standard.cup_inflation_eq_zero_of_restriction_eq_zero (geomKernel ρ) hN p
+    (cohomologicalDimensionLE_quotient_geomKernel p) hp (levelDotPairing p s χ H m) _
+    (reduceH_mem_restrictionKernel p s χ H hc m X hX) w
 
 end LocalSteps
 
