@@ -21,10 +21,18 @@ import SectionConjecture.Standard.AbelJacobiSystem
 /-!
 # The dimension of the Jacobian is the genus
 
-The Lie algebra of `Pic⁰` of a curve is `H¹(X, 𝒪_X)` in openai/math's cohomology
-(`PicCore.Tangent`), while Tau Ceti identifies `dim H¹(X, 𝒪_X)`, in Mathlib's sheaf cohomology,
-with the genus of the function field
-(`SchemeWeilDivisor.finrank_cohomology_one_sheaf_zero_eq_genus`).
+`dimNat_eq_genus` proves `Standard.dimNat_jacobian_eq_genus`: the abelian variety of an
+Abel–Jacobi system of a curve `X` with function field `E` has dimension the genus of `E`.
+
+* Over a finite extension `K'` with a point, the Jacobian is Albanese, so it is isomorphic to the
+  dual of the abelian part of the descended `Pic⁰` (`exists_albanese_krullDim_eq`). The Lie algebra
+  of `Pic⁰` is `H¹(X_{K'}, 𝒪)` in openai/math's cohomology (`PicCore.Tangent`), which does not
+  change under base change (`h_sftBaseChange`).
+* openai/math's `dim H¹(X, 𝒪_X)` is Tau Ceti's (`h_eq_finrank_cohomology`, below).
+* Tau Ceti's `H¹(X, 𝒪_X)` is dual to the regular Weil differentials of `k(X) ≅ E`, of dimension
+  the genus (`finrank_cohomology_one_eq_genus`). This is the argument of
+  `SchemeWeilDivisor.finrank_cohomology_one_sheaf_zero_eq_genus`, whose file does not build on our
+  Mathlib.
 
 ## Comparison of the two cohomologies of the structure sheaf
 
