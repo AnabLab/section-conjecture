@@ -148,6 +148,59 @@ theorem slide_inv_eq {j : L} {n : ℕ} {u : (Puiseux L K)ˣ} {u' : (Puiseux (Opt
         rw [e2, mul_one]
     _ = yExpand (↑u'⁻¹ : Puiseux (Option L) K) := by rw [← mul_assoc, ← h, e1, one_mul]
 
+omit [Fintype L] [DecidableEq L] [CharZero K] [NeZero N] in
+theorem based_lift {F : Puiseux L K} (hF : Based F) : Based (lift F) := by
+  intro i hi
+  rw [lift, support_rename] at hi
+  obtain ⟨j, hj, rfl⟩ := hi
+  have := hF j hj
+  exact lt_of_le_of_ne ((pad_nonneg _ j).mpr this.le)
+    (fun h0 => this.ne ((pad_injective (someEmb L)) (h0.symm.trans (map_zero _).symm)).symm)
+
+omit [Fintype L] [DecidableEq L] [CharZero K] [NeZero N] in
+theorem Based.pow' {J : Type} {f : Puiseux J K} (hf : Based f) {n : ℕ} (hn : 0 < n) :
+    Based (f ^ n) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt hn
+  rw [zero_add, pow_succ]
+  exact hf.mul_left (hf.aground.pow m)
+
+omit [Fintype L] [CharZero K] [NeZero N] in
+theorem based_rampRoot (hk : (N : ℤ) * k = e a) :
+    Based ((rampRoot a k : (Puiseux L K)ˣ) : Puiseux L K) := by
+  have hk0 : 0 < k := by
+    by_contra h
+    have h1 : (N : ℤ) * k ≤ 0 :=
+      mul_nonpos_of_nonneg_of_nonpos (Int.natCast_nonneg N) (not_lt.mp h)
+    have h2 : (0 : ℤ) < (e a : ℕ) := by exact_mod_cast (e a).pos
+    linarith
+  refine based_single (lt_of_le_of_ne (Pi.single_nonneg.mpr hk0.le) fun h => ?_)
+  have := congrFun h a
+  simp only [Pi.zero_apply, Pi.single_eq_same] at this
+  omega
+
+omit [NeZero N] in
+theorem based_zAt_rampRoot (hk : (N : ℤ) * k = e a) :
+    Based ((zAt N (rampRoot a k) : (Puiseux (Option L) K)ˣ) : Puiseux (Option L) K) := by
+  have hy : ((yRoot N : (Puiseux (Option L) K)ˣ) : Puiseux (Option L) K) ∈
+      agroundRing (Option L) K := by
+    simpa using yRoot_zpow_mem (L := L) (K := K) N 1
+  rw [zAt_val]
+  exact (based_lift (based_rampRoot hk)).mul hy
+
+omit [Fintype L] [CharZero K] [NeZero N] in
+/-- A marked root of positive ramp degree has positive exponents at `y = 0`, -/
+theorem based_rampMarked (hk : (N : ℤ) * k = e a) {A : Type} {mon : A → Puiseux L K}
+    {deg : A → ℕ} (hmon : ∀ b, Aground (mon b)) (hdeg : ∀ b, 0 < deg b) (b : A) :
+    Based (mon b * ((rampRoot a k : (Puiseux L K)ˣ) : Puiseux L K) ^ deg b) :=
+  (Based.pow' (based_rampRoot hk) (hdeg b)).mul_left (hmon b)
+
+omit [NeZero N] in
+/-- and after the displacement. -/
+theorem based_arcRoot_ramp (hk : (N : ℤ) * k = e a) {A : Type} {mon : A → Puiseux L K}
+    {deg : A → ℕ} (hmon : ∀ b, Aground (mon b)) (hdeg : ∀ b, 0 < deg b) (b : A) :
+    Based (arcRoot N (rampRoot a k) mon deg b) :=
+  (Based.pow' (based_zAt_rampRoot hk) (hdeg b)).mul_left (lift_mem_agroundRing (hmon b))
+
 variable (e) in
 /-- The slid moving root is the expanded `zAt` at the centre `γ = X_a^{k/e_a}`. -/
 theorem slide_rampRoot (hk : (N : ℤ) * k = e a) :
@@ -177,25 +230,35 @@ theorem slide_root (hk : (N : ℤ) * k = e a) {A : Type} {mon : A → Puiseux L 
     yExpand_mul (yNonneg_lift _) (yNonneg_pow (yNonneg_zAt N _) _), yExpand_lift,
     yExpand_pow (yNonneg_zAt N _)]
 
+omit [DecidableEq L] [NeZero N] in
+/-- `ArcGates.ySlice_zero_sheetRoot` for marked roots with positive exponents. -/
+theorem ySlice_zero_sheetRoot_of_based {A : Type} {c : (Puiseux L K)ˣ} {mon : A → Puiseux L K}
+    {deg : A → ℕ} (hB : ∀ b, Based (arcRoot N c mon deg b)) (ζ : K) (s : A × ZMod N) :
+    ySlice 0 (sheetRoot N ζ (arcRoot N c mon deg) s : Puiseux (Option L) K) =
+      sheetRoot N ζ (fun b => mon b * (c : Puiseux L K) ^ deg b) s := by
+  rw [sheetRoot, sheetRoot, ySlice_zero_radical N ((hB s.1).mul_left (aground_C _)),
+    ySlice_zero_mul (yNonneg_of_aground (aground_C _)) (yNonneg_arcRoot N c mon deg s.1),
+    ySlice_zero_C, ySlice_zero_arcRoot]
+
 variable (e) in
 /-- The slid sheet radicals are the expanded sheet radicals of the arc frame. -/
 theorem slide_sheetRoot (hk : (N : ℤ) * k = e a) (ζ : K) {A : Type}
-    {mon : A → Puiseux L K} {deg : A → ℕ} (hmon : ∀ b, Based (mon b))
+    {mon : A → Puiseux L K} {deg : A → ℕ} (hmon : ∀ b, Aground (mon b)) (hdeg : ∀ b, 0 < deg b)
     (hfree : ∀ b, ∀ i ∈ (mon b).support, i a = 0) (s : A × ZMod N) :
     slide (e a : ℕ) a (sheetRoot N ζ
         (fun b => mon b * ((rampRoot a k : (Puiseux L K)ˣ) : Puiseux L K) ^ deg b) s :
         Puiseux L K) =
       yExpand (sheetRoot N ζ (arcRoot N (rampRoot a k) mon deg) s : Puiseux (Option L) K) := by
-  have hγ := aground_rampRoot (K := K) hk
   apply eq_of_pow_of_isUnit (F := K) (N := N)
-  · rw [constantCoeff_slide, constantCoeff_yExpand, ySlice_zero_sheetRoot N _ mon deg hmon hγ]
+  · rw [constantCoeff_slide, constantCoeff_yExpand,
+      ySlice_zero_sheetRoot_of_based (based_arcRoot_ramp hk hmon hdeg)]
   · rw [constantCoeff_slide]
     exact Units.isUnit _
   · have hB : Based (C (-(ζ ^ (-s.2).val)) *
         (mon s.1 * ((rampRoot a k : (Puiseux L K)ˣ) : Puiseux L K) ^ deg s.1)) :=
-      ((hmon s.1).mul (hγ.pow _)).mul_left (aground_C _)
+      (based_rampMarked hk hmon hdeg s.1).mul_left (aground_C _)
     have hB' : Based (C (-(ζ ^ (-s.2).val)) * arcRoot N (rampRoot a k) mon deg s.1) :=
-      (based_arcRoot hmon hγ s.1).mul_left (aground_C _)
+      (based_arcRoot_ramp hk hmon hdeg s.1).mul_left (aground_C _)
     have hY : YNonneg (sheetRoot N ζ (arcRoot N (rampRoot a k) mon deg) s :
         Puiseux (Option L) K) :=
       yNonneg_of_mem (by simpa using sheetRoot_zpow_mem ζ (arcRoot N (rampRoot a k) mon deg) s 1)
@@ -224,11 +287,11 @@ structure RampSplit (e : L → ℕ+) (N : ℕ) (q : Endpoint L K A) (mon : A →
 
 variable (e : L → ℕ+) (ζ : K) (P : (A × ZMod N → ZMod N) → Perm Λ)
   (T : (Unit → ZMod N) → Perm Λ) {mon : A → Puiseux L K} {deg : A → ℕ}
-  (hmon : ∀ b, Based (mon b))
-include hmon
+  (hmon : ∀ b, Aground (mon b)) (hdeg : ∀ b, 0 < deg b)
+include hmon hdeg
 
 omit [Fintype L] [DecidableEq L] [CharZero K] [NeZero N] [Fintype A] [DecidableEq A]
-  [DecidableEq Λ] hmon in
+  [DecidableEq Λ] hmon hdeg in
 theorem map_algHom_mul {R S : Type*} [CommRing R] [Algebra K R] [CommRing S] [Algebra K S]
     (g : R →ₐ[K] S) (M M' : Matrix Λ Λ R) : (M * M').map g = M.map g * M'.map g := by
   ext x y
@@ -237,7 +300,6 @@ theorem map_algHom_mul {R S : Type*} [CommRing R] [Algebra K R] [CommRing S] [Al
 /-- The expanded frame at a split ramp endpoint is the arc frame at `γ`. -/
 theorem frameAt_eq_arcPhi {q : Endpoint L K A} (hq : RampSplit e N q mon deg) :
     frameAt e ζ P T q = arcPhi ζ P T (rampRoot q.var q.k) mon deg := by
-  have hγ := aground_rampRoot (K := K) hq.k
   have hS : ∀ s, YNonneg (sheetRoot N ζ (arcRoot N (rampRoot q.var q.k) mon deg) s :
       Puiseux (Option L) K) := fun s =>
     yNonneg_of_mem (by simpa using sheetRoot_zpow_mem ζ (arcRoot N (rampRoot q.var q.k) mon deg) s 1)
@@ -249,7 +311,7 @@ theorem frameAt_eq_arcPhi {q : Endpoint L K A} (hq : RampSplit e N q mon deg) :
     map_yExpand_charMatrix ζ P hS, map_yExpand_charMatrix ζ T hZ, hq.root]
   congr 2
   · funext s
-    exact slide_sheetRoot e hq.k ζ hmon hq.free s
+    exact slide_sheetRoot e hq.k ζ hmon hdeg hq.free s
   · funext _
     exact slide_rampRoot e hq.k
 
@@ -278,9 +340,9 @@ theorem frameInvAt_eq_arcPsi {p : Endpoint L K A} (hp : RampSplit e N p mon deg)
     rw [← monomial_inv]
     exact slide_inv_eq hZ1 (hZ ()) (slide_rampRoot e hp.k)
   · funext s
-    exact slide_inv_eq (hS1 s) (hS s) (slide_sheetRoot e hp.k ζ hmon hp.free s)
+    exact slide_inv_eq (hS1 s) (hS s) (slide_sheetRoot e hp.k ζ hmon hdeg hp.free s)
 
-omit hmon [CharZero K] [NeZero N] [Fintype A] [DecidableEq A] in
+omit hmon hdeg [CharZero K] [NeZero N] [Fintype A] [DecidableEq A] in
 /-- The centre `X_a` is `γ^N`. -/
 theorem centre_eq_pow {q : Endpoint L K A} (hk : (N : ℤ) * q.k = e q.var) :
     centre e q = rampRoot q.var q.k ^ N := by
@@ -304,7 +366,7 @@ theorem rampGate_eq_arc (D : ℕ) {p q : Endpoint L K A} (hp : RampSplit e N p m
       centreGate D (arcPhi ζ P T (rampRoot q.var q.k) mon deg)
         (arcPsi ζ P T (rampRoot p.var p.k) mon deg)
         (rampRoot p.var p.k ^ N) (rampRoot q.var q.k ^ N) := by
-  rw [rampGate, frameAt_eq_arcPhi e ζ P T hmon hq, frameInvAt_eq_arcPsi e ζ P T hmon hp,
+  rw [rampGate, frameAt_eq_arcPhi e ζ P T hmon hdeg hq, frameInvAt_eq_arcPsi e ζ P T hmon hdeg hp,
     centre_eq_pow e hp.k, centre_eq_pow e hq.k]
 
 end Gate
