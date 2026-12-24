@@ -35,7 +35,7 @@ if [ $# -ge 1 ] && [ -f "$1" ]; then
 fi
 
 echo ">> section variables of open goals (warnings only)"
-python3 scripts/omitted-vars.py .lake/check/sorries.json || true
+python3 scripts/omitted-vars.py .lake/check/sorries.json ${1:+"$1"} || true
 
 echo ">> frozen manuscript"
 (cd manuscript && sha256sum -c --quiet SHA256SUMS) || { echo "::error::manuscript/ changed"; status=1; }
