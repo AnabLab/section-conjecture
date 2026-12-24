@@ -245,6 +245,16 @@ theorem metrotower' [NumberField K] (hF : IsCurveFunctionField K F)
     sorry
   obtain ⟨b₀, c₀, hb₀, hc₀, hL3⟩ := splitRank_gamma hιGc p s χ hq hL hW hWL ℒ₁.θ ℒ₁.mem_L
     ℒ₁.mem_W hr hfr hf hW'p μ' hμ'
+  -- Step 7: the counting argument (F0), for any charts and logarithms.
+  let O : ∀ n, AV.OriginChart (ofTC (Fn n)) := fun n ↦ (AV.originChart_nonempty _).some
+  -- GAP (small): `exists_logarithm` for `EmbCp p σ`, with the norm of `ℂ_p`.
+  have hlog : ∀ n, ∀ σ : K →+* ℂ_[p], Nonempty ((O n).Logarithm (EmbCp p σ)) := by
+    sorry
+  let u : ∀ n, ∀ σ : K →+* ℂ_[p], (O n).Logarithm (EmbCp p σ) := fun n σ ↦ (hlog n σ).some
+  refine ⟨O, u, ?_⟩
+  refine PartI.tendsto_defect_div_pow_atTop (c := 2 * genus K F - 𝒢.jac.pRank p - 1 + 1)
+    (Fact.out : p.Prime).one_lt (by omega) hf hc₀ ?_
+  -- The level estimate (l.559–595).
   sorry
 
 end SectionConjecture
