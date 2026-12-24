@@ -65,3 +65,98 @@ theorem exists_p_pow_division :
   · rw [← Nat.cast_smul_eq_nsmul ℚ_[p], Nat.cast_pow, smul_inv_smul₀ (pow_ne_zero m hp)]
 
 end SectionConjecture.AV.Local
+
+namespace SectionConjecture.AV.Local
+
+open Filter SAV
+
+noncomputable section
+
+variable {k : Type} [Field k] {G : AbVar k} {O : OriginChart G} {s : Finset O.R}
+  {L : Type} [NormedField L] [Algebra k L]
+
+/-- The logarithm on a finite list of chart coordinates (Lemma 2.2, draft §2,
+`intnorms.tex` l.219–226). -/
+def logOn (u : O.Logarithm L) (s : Finset O.R) : G.Point L →+ (s → L) :=
+  AddMonoidHom.pi fun a : s ↦ (Pi.evalAddMonoidHom (fun _ : O.R ↦ L) a.val).comp u.log
+
+/-- Shrink the ball so the quadratic error is strictly smaller than the radius
+(Lemma 2.2, draft §2, `intnorms.tex` l.219–222). -/
+private lemma ScaledLaw.exists_smallRadius_lt (F : ScaledLaw O L s) :
+    ∃ r, SmallRadius O s L r ∧ r ≤ F.radius ∧ F.D * r < 1 := by
+  obtain ⟨b, hb, hbr, hbd⟩ := F.small_radius
+  have hr := (half_lt_self hb).le.trans hbr
+  have hd := (mul_lt_mul_of_pos_left (half_lt_self hb) F.positive).trans_le hbd
+  have hK : F.K ≤ F.D := F.bound.trans (mul_le_of_le_one_right F.positive.le F.hv.le)
+  exact ⟨b / 2, ⟨half_pos hb, F.toLaw, hr,
+    (mul_le_mul_of_nonneg_right hK (half_pos hb).le).trans hd.le⟩, hr, hd⟩
+
+variable [IsUltrametricDist L] [CharZero L] {p : ℕ}
+
+/-- The logarithm on generators is continuous for the chart topology (Lemma 2.2,
+draft §2, `intnorms.tex` l.219–226). -/
+theorem continuous_logOn (hs : Algebra.adjoin k (s : Set O.R) = ⊤)
+    (hp : p.Prime) (hv : ‖(p : L)‖ < 1) (u : O.Logarithm L) :
+    Continuous[chartTopology O s L hs, inferInstance] (logOn u s) := by
+  let _ := chartTopology O s L hs
+  have := isTopologicalAddGroup_chartTopology (L := L) hs
+  obtain ⟨F⟩ := scaledLaw O hp hv hs
+  obtain ⟨r, hr, hrr, hd⟩ := F.exists_smallRadius_lt
+  apply continuous_of_tendsto_nhds_zero (logOn u s)
+  rw [Metric.nhds_basis_closedBall.tendsto_right_iff]
+  intro ε hε
+  have ht := hr.mono (lt_min hε hr.1) (min_le_right _ _)
+  have htd := (mul_le_mul_of_nonneg_left (min_le_right ε r) F.positive.le).trans hd.le
+  filter_upwards [symBall_mem_nhds hs ht] with P hP
+  obtain ⟨x, rfl, hx⟩ := hP.1
+  refine mem_closedBall_zero_iff.mpr ((pi_norm_le_iff_of_nonneg hε.le).mpr fun a ↦ ?_)
+  exact (F.norm_le_of_near ht.1.le ((min_le_right _ _).trans hrr) htd hx
+    (u.spec _) a.property).trans (min_le_left _ _)
+
+/-- On a small chart ball the logarithm differs from the coordinate displacement
+by a quadratic error (Lemma 2.2, draft §2, `intnorms.tex` l.219–226). -/
+theorem ScaledLaw.norm_log_sub_le_of_near (F : ScaledLaw O L s) {t : ℝ} (ht : 0 ≤ t)
+    (hr : t ≤ F.radius) (hd : F.D * t ≤ 1) {x : O.R →ₐ[k] L}
+    (hx : Near s (O.atZero L) x t) {z : O.R → L} (hz : O.HasLog (O.toChart.point x) z)
+    {a : O.R} (ha : a ∈ s) : ‖z a - (x a - O.atZero L a)‖ ≤ F.D * t ^ 2 := by
+  obtain ⟨w, hw, hwz⟩ := hz
+  apply le_of_tendsto ((hwz a).2.sub_const (x a - O.atZero L a)).norm
+  filter_upwards [hw] with n hn
+  obtain ⟨y, hy, -, he⟩ :=
+    F.toLaw.scaled F.hp F.hv F.positive.le F.bound ht hr hd hx n.factorial
+  have hne : (n.factorial : L) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
+  rw [O.toChart.point_injective (hn.trans hy.symm), div_sub' hne, norm_div,
+    div_le_iff₀ (norm_pos_iff.mpr hne), mul_right_comm F.D]
+  exact he a ha
+
+/-- The logarithm on generators has trivial kernel on a small symmetric chart
+subgroup (Lemma 2.2, draft §2, `intnorms.tex` l.219–228). -/
+theorem exists_symBall_eq_zero_of_logOn_eq_zero (hs : Algebra.adjoin k (s : Set O.R) = ⊤)
+    (hp : p.Prime) (hv : ‖(p : L)‖ < 1) (u : O.Logarithm L) :
+    ∃ r, SmallRadius O s L r ∧ ∀ P ∈ symBall O s L r, logOn u s P = 0 → P = 0 := by
+  obtain ⟨F⟩ := scaledLaw O hp hv hs
+  obtain ⟨r, hr, hrr, hd⟩ := F.exists_smallRadius_lt
+  refine ⟨r, hr, fun P hP hzero ↦ ?_⟩
+  obtain ⟨x, rfl, hx⟩ := hP.1
+  let v : s → L := fun a ↦ x a - O.atZero L a
+  have hvr : ‖v‖ ≤ r := (pi_norm_le_iff_of_nonneg hr.1.le).mpr fun a ↦ hx _ a.property
+  have hnear : Near s (O.atZero L) x ‖v‖ := fun a ha ↦ norm_le_pi_norm v ⟨a, ha⟩
+  have hdv := (mul_le_mul_of_nonneg_left hvr F.positive.le).trans_lt hd
+  have hbound : ‖v‖ ≤ F.D * ‖v‖ ^ 2 := by
+    refine (pi_norm_le_iff_of_nonneg (mul_nonneg F.positive.le (sq_nonneg _))).mpr fun a ↦ ?_
+    have he := F.norm_log_sub_le_of_near (norm_nonneg v) (hvr.trans hrr) hdv.le hnear
+      (u.spec _) a.property
+    have hz : u.log (O.toChart.point x) a = 0 := congrFun hzero a
+    rw [hz, zero_sub, norm_neg] at he
+    exact he
+  have hv0 : v = 0 := by
+    by_contra hne
+    rw [sq, ← mul_assoc] at hbound
+    exact (mul_lt_of_lt_one_left (norm_pos_iff.mpr hne) hdv).not_ge hbound
+  have hx0 : x = O.atZero L := AlgHom.ext_of_adjoin_eq_top hs fun a ha ↦
+    sub_eq_zero.mp (congrFun hv0 ⟨a, ha⟩)
+  rw [hx0, O.point_atZero]
+
+end
+
+end SectionConjecture.AV.Local
