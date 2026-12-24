@@ -5604,13 +5604,14 @@ acting through `ι`.
   and `N > 0` with `f(J(K̄)) ⊆ C(K̄)` and `f = N` on `C(K̄)`; as `C(K̄)` is divisible,
   `C(K̄) = f(J(K̄))`, so `σ(C(K̄)) = (σ f σ⁻¹)(J(K̄))`. An endomorphism has finitely many
   conjugates, since it is defined over a finite extension of `E`:
-  `Standard.EndomorphismOrbit.finite_orbit`, which is private and has to be made public. It is
+  `Standard.EndomorphismOrbit.finite_orbit`. It is
   stated for OAI's `AGp`, which `AGp.covered` relates to `AbVar`, as in
   `LogBound.Projection.exists_cartesian`.
 * `T_p C` has rank `2 dim C > 0` (`SAV.AbVar.finrank_tateModule` for `C.variety`), and `T` is
   torsion free, so `p^c T_p C ≠ 0`.
 * `T_p C` is the set of compatible systems in `C`, which is closed, and the images under `p^c`
   and `integralTateRep τ` of a compact set are compact.
+
 Proof: from `TransportTate.tateSubmodule_transport` and `TransportTate.bijective_of_isAlgebraic`. -/
 theorem transportTate_conj {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     {E : IntermediateField ℚ K} (D : MarkDescent φ f E) {p : ℕ} [Fact p.Prime]
