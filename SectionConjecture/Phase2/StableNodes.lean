@@ -241,7 +241,7 @@ point of the collar extends to a multiplicative seminorm on `A`. The approximate
 product of complete rings `e i * A`, normed by `σ`. On each factor `T i` is a unit, `ℓ` is a
 unit of norm one since `ℓ ≠ p`, the constant `c i` has an `ℓ`-th root in `Kbar`, and
 `t = c i * (T i ^ ℓ) ^ m i * u` with `σ (u - 1) ≤ p ^ (-1 / q) < 1`. -/
-theorem HasAnnularApproximants.exists_annularFactors [CharZero k]
+theorem HasAnnularApproximants.exists_annularFactors [CharZero k] {W : ValuationSubring (Ω F)}
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
     {ℓ : ℕ} (hℓ : ℓ.Prime) (hne : ℓ ≠ p) {Y : IntermediateField K₀ (Ω F)} {t : K₀}
     {r a b : ℕ} (h : HasAnnularApproximants p ℓ W Y t r a b) (L : RingNorm (collarRing Y t))
