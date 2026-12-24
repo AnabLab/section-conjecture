@@ -1,0 +1,228 @@
+import SectionConjecture.PartI.MetroClassesNaturality
+import SectionConjecture.PartI.MetroClassesTateNaturality
+import SectionConjecture.PartI.SplitFactor
+import SectionConjecture.Standard.KummerBaseChange
+import SectionConjecture.Standard.KummerNaturality
+
+/-!
+# Theorem 5.1: restriction and push-forward of the classes (F1, draft)
+
+Work in progress (#719).
+-/
+
+noncomputable section
+
+namespace SectionConjecture
+
+open CategoryTheory TauCeti TauCeti.ContCohomology Foundations.HochschildSerre SplitLocal LocalCover
+  Standard Standard.KummerNaturality Standard.KummerBaseChange
+open scoped Semidirect
+
+local notation "k̄" => AlgebraicClosure
+
+section EdgeRes
+
+variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D] [CompactSpace D]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
+  {H : Type} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+  (ι : H →* G) (hι : Continuous ι) (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ)
+  (χ : G →* ℤ_[p]ˣ) {L : Subgroup (TopologicalAbelianization D)}
+  (hL : IsImageStable (ρ.comp ι) L) (b n : ℕ)
+  [Finite (Gamma ρ ⧸ gammaLevel ρ (p ^ n))]
+  [Finite (Gamma (ρ.comp ι) ⧸ gammaLevel (ρ.comp ι) (p ^ n))]
+  [Finite (Gamma (ρ.comp ι) ⧸ localLevel (ρ.comp ι) p hL b n)]
+  (hρ : Continuous ρ) (hχ : Continuous χ)
+  (hq : IsOpen (gammaLevel ρ (p ^ n) : Set (Gamma ρ)))
+  (hqv : IsOpen (gammaLevel (ρ.comp ι) (p ^ n) : Set (Gamma (ρ.comp ι))))
+  (hH : IsOpen (localLevel (ρ.comp ι) p hL b n : Set (Gamma (ρ.comp ι))))
+  [CompactSpace (OuterPullback ρ)] [TotallyDisconnectedSpace (OuterPullback ρ)]
+  [T2Space (OuterPullback ρ)] [CompactSpace (OuterPullback (ρ.comp ι))]
+  [TotallyDisconnectedSpace (OuterPullback (ρ.comp ι))] [T2Space (OuterPullback (ρ.comp ι))]
+
+/-- The system obtained from a system `Y` at the level `T/p^n` by restricting it to `Π_v` and
+pushing it to `T_{b,n}` (draft §5, l.174–177). -/
+def localPushRes (Y : ∀ m, LevelEdgeH p s χ (gammaLevel ρ (p ^ n)) hρ hχ hq m) (m : ℕ) :
+    LevelEdgeH p (s.comap ι hι) (χ.comp ι) (localLevel (ρ.comp ι) p hL b n) (hρ.comp hι)
+      (hχ.comp hι) hH m :=
+  TauCeti.ContinuousCohomology.coeffMap
+    (ofDiscreteModuleMap (levelEdgeCoeffsPush p (s.comap ι hι) (χ.comp ι) m
+      (gammaLevel_le_localLevel hL b n) (hρ.comp hι) (hχ.comp hι) hqv hH).u.toIntLinearMap
+      fun g v ↦ (levelEdgeCoeffsPush p (s.comap ι hι) (χ.comp ι) m
+        (gammaLevel_le_localLevel hL b n) (hρ.comp hι) (hχ.comp hι) hqv hH).u_smul g v) 1
+    (ContinuousCohomology.map (quotientGeomKernelComap ι hι)
+      (ofDiscreteModulePair _
+        (levelEdgeCoeffsRes ι hι p s χ (p ^ n) m hρ hχ hq hqv).toIntLinearMap
+        (levelEdgeCoeffsRes_smul ι hι p s χ (p ^ n) m hρ hχ hq hqv)) 1 (Y m))
+
+/-- **Restriction and push-forward of the edge classes** (draft §5, l.174–177): for a class `z` of
+geometric degree zero and a centre-free `Δ`, restricting the edge class of `z` at the level `T/p^n`
+to `Π_v` and pushing it to `T_{b,n}` gives the edge class of `π_{n,*} res z`, the class in
+Lemma 5.4 (`splitfactor`). -/
+theorem levelEdgeMod_localPush (hc : Subgroup.center D = ⊥) (m : ℕ)
+    (z : continuousCohomology 2 (twistPermRep p s χ (gammaLevel ρ (p ^ n))))
+    (hz : ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 z = 0) :
+    TauCeti.ContinuousCohomology.coeffMap
+        (ofDiscreteModuleMap (levelEdgeCoeffsPush p (s.comap ι hι) (χ.comp ι) m
+          (gammaLevel_le_localLevel hL b n) (hρ.comp hι) (hχ.comp hι) hqv hH).u.toIntLinearMap
+          fun g v ↦ (levelEdgeCoeffsPush p (s.comap ι hι) (χ.comp ι) m
+            (gammaLevel_le_localLevel hL b n) (hρ.comp hι) (hχ.comp hι) hqv hH).u_smul g v) 1
+      (ContinuousCohomology.map (quotientGeomKernelComap ι hι)
+        (ofDiscreteModulePair _
+          (levelEdgeCoeffsRes ι hι p s χ (p ^ n) m hρ hχ hq hqv).toIntLinearMap
+          (levelEdgeCoeffsRes_smul ι hι p s χ (p ^ n) m hρ hχ hq hqv)) 1
+        (levelEdgeMod p s χ (gammaLevel ρ (p ^ n)) hρ hχ hq m z)) =
+      levelEdgeMod p (s.comap ι hι) (χ.comp ι) (localLevel (ρ.comp ι) p hL b n) (hρ.comp hι)
+        (hχ.comp hι) hH m (ContinuousCohomology.map (OuterPullback.comapHom ρ ι hι)
+          (localPush hι s χ hL b n) 2 z) := by
+  rw [levelEdgeMod_res (ι := ι) (hι := hι) (m := m) (hρ := hρ) (hχ := hχ) (hq := hq)
+      (hqv := hqv) (hc := hc) (z := z) (hz := hz),
+    levelEdgeMod_push (m := m) (h := gammaLevel_le_localLevel hL b n) (hρ := hρ.comp hι)
+      (hχ := hχ.comp hι) (hH := hqv) (hH' := hH) (hc := hc)
+      (hz := resLevelPull_geom_eq_zero (ι := ι) (hι := hι) (z := z) (hz := hz))]
+  congr 1
+  exact (ConcreteCategory.congr_hom (ContinuousCohomology.map_comp (OuterPullback.comapHom ρ ι hι)
+    (ContinuousMonoidHom.id _) (resLevelPull ι hι p s χ (p ^ n))
+    (twistPermPush p (s.comap ι hι) (χ.comp ι) (gammaLevel_le_localLevel hL b n)) 2) z).symm
+
+end EdgeRes
+
+section TateRes
+
+/-- `A(f ∘ g) = A(f) ∘ A(g)` on points. -/
+theorem _root_.SAV.AbVar.map_map {K₀ : Type} [Field K₀] (A : SAV.AbVar K₀) {R S T : Type}
+    [CommRing R] [Algebra K₀ R] [CommRing S] [Algebra K₀ S] [CommRing T] [Algebra K₀ T]
+    (f : S →ₐ[K₀] T) (g : R →ₐ[K₀] S) (P : A.Point R) :
+    A.map f (A.map g P) = A.map (f.comp g) P := by
+  change Additive.ofMul (SAV.specMap f ≫ SAV.specMap g ≫ Additive.toMul P) =
+    Additive.ofMul (SAV.specMap (f.comp g) ≫ Additive.toMul P)
+  rw [SAV.specMap_comp, Category.assoc]
+
+variable {K F : Type} [Field K] [Field F] [Algebra K F] [CharZero K] [CharZero F]
+  {f : GK K F → Pi1 K F} {p : ℕ} [Fact p.Prime] {𝒞 : CoverTower f p}
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  {ρ : G →* ContinuousOut (GeomProP K F p)} {s : AbelianSplitting ρ} {χ : G →* ℤ_[p]ˣ}
+  [∀ n : ℕ, Finite (Gamma ρ ⧸ gammaLevel ρ (p ^ n))] {hρ : Continuous ρ} {hχ : Continuous χ}
+  {hq : ∀ n : ℕ, IsOpen (gammaLevel ρ (p ^ n) : Set (Gamma ρ))}
+  {r : Pi1 K F →* OuterPullback ρ} {ι : Kbar K F ≃ₐ[K] k̄ K}
+  {k : Type} [Field k] [CharZero k] [Algebra K k] {ιG : Field.absoluteGaloisGroup k →* G}
+  {hιc : Continuous ιG}
+  {L W : Subgroup (TopologicalAbelianization (GeomProP K F p))}
+  {hL : IsImageStable (ρ.comp ιG) L} {hW : IsImageStable (ρ.comp ιG) W} {b : ℕ}
+  [∀ n : ℕ, Finite (Gamma (ρ.comp ιG) ⧸ gammaLevel (ρ.comp ιG) (p ^ n))]
+  [∀ n : ℕ, Finite (Gamma (ρ.comp ιG) ⧸ localLevel (ρ.comp ιG) p hL b n)]
+  [∀ n : ℕ, Finite (Gamma (ρ.comp ιG) ⧸ gammaSubgroup (ρ.comp ιG) (bnwSubgroup p L W b n)
+    (isImageStable_bnwSubgroup hL hW b n))]
+  {hqv : ∀ n : ℕ, IsOpen (gammaLevel (ρ.comp ιG) (p ^ n) : Set (Gamma (ρ.comp ιG)))}
+  {hH : ∀ n : ℕ, IsOpen (localLevel (ρ.comp ιG) p hL b n : Set (Gamma (ρ.comp ιG)))}
+  {X : SmoothProjCurve k} {𝒥 : X.AbelJacobiSystem} {z : X.Point k} {O : ValuationSubring k}
+  {𝒢 : GoodModels 𝒥 z O} {Ω : Type} [Field Ω] [Algebra k Ω] {V : ValuationSubring Ω}
+  {hV : V.comap (algebraMap k Ω) = O} {W' : Submodule ℤ_[p] (tate 𝒥 Ω p)}
+  {qZ : ∀ n : ℕ, ZQuotient 𝒥 z 𝒢 Ω hV p b n} {𝒥Z : ∀ n : ℕ, (qZ n).curve.AbelJacobiSystem}
+  {Cn : ℕ → SmoothProjCurve k} {isoC : ∀ n : ℕ, (Cn n).toOver ≅ cover 𝒥 z (p ^ n)}
+  {𝒥C : ∀ n : ℕ, (Cn n).AbelJacobiSystem}
+
+variable (𝒞 k p) in
+/-- `T_pJ_n(k̄) → T_pJ_{C_n}(k̄)`: base change of `J_n` to `k`, then the norm along
+`φ : C_{n,k} ≅ C_n`; levelwise this is `globalToLocalPoint` after `ι_K`. -/
+def tateRepGlobalToLocal (n : ℕ) {C : SmoothProjCurve k}
+    (φ : ((𝒞.C n).baseChangeCurve k).toOver ≅ C.toOver) (𝒥C : C.AbelJacobiSystem) :
+    tateRep (ofTC (𝒞.𝒥 n).J) k p ⟶ tateRep (ofTC 𝒥C.J) k p :=
+  tateRepBaseChange (k := k) (ofTC (𝒞.𝒥 n).J) k p ≫
+    tateRepHom k p (((𝒞.𝒥 n).baseChange k).pushforward 𝒥C φ.hom)
+
+omit [∀ n : ℕ, Finite (Gamma (ρ.comp ιG) ⧸ gammaSubgroup (ρ.comp ιG) (bnwSubgroup p L W b n)
+    (isImageStable_bnwSubgroup hL hW b n))] in
+set_option maxHeartbeats 400000 in
+/-- **The local class of the restricted system** (draft §5, l.174–183): if `c` is the class of the
+global system `Y` at the level `T/p^n`, then for the isomorphism `φ` of a compatible local comparison,
+the class of the system obtained by restricting `Y` to `Π_v` and pushing it to `T_{b,n}` is the image
+of `loc_v c` under `T_pJ_n → T_pJ_{C_n} → T_pJ'_n`. -/
+theorem isTateClassZ_localPush_res
+    (ℒ : LocalLevelComparison (s.comap ιG hιc) (χ.comp ιG) hW (hρ.comp hιc) (hχ.comp hιc) hqv hH
+      W' qZ 𝒥Z isoC 𝒥C)
+    (𝓛 : LevelComparison 𝒞 s χ hρ hχ hq r ι) (ιv : Kbar K F →ₐ[K] k̄ k)
+    (hcomp : ℒ.IsCompatible 𝓛 (ιv.comp ι.symm.toAlgHom))
+    (π : GK K F →* G) (hπc : Continuous π) (hιG : ιG = π.comp (decompHom ιv).toMonoidHom)
+    [T2Space G] [CompactSpace (OuterPullback ρ)] [CompactSpace (OuterPullback (ρ.comp ιG))]
+    (n : ℕ) {c : continuousCohomology 1 (globalTateRep (ofTC (𝒞.𝒥 n).J) (Kbar K F) p)}
+    {Y : levelEdgeSystem p s χ (gammaLevel ρ (p ^ n)) hρ hχ (hq n)}
+    (hY : 𝓛.IsTateClass ((toQuotientGeomKernel ρ).comp ⟨π, hπc⟩) n c Y) :
+    ∃ φ : ((𝒞.C n).baseChangeCurve k).toOver ≅ (Cn n).toOver,
+      ∃ hmem : localPushRes ιG hιc p s χ hL b n hρ hχ (hq n) (hqv n) (hH n)
+          (Y : ∀ m, LevelEdgeH p s χ (gammaLevel ρ (p ^ n)) hρ hχ (hq n) m) ∈
+          levelEdgeSystem p (s.comap ιG hιc) (χ.comp ιG) (localLevel (ρ.comp ιG) p hL b n)
+            (hρ.comp hιc) (hχ.comp hιc) (hH n),
+        ℒ.IsTateClassZ n (TauCeti.ContinuousCohomology.coeffMap
+          (tateRepGlobalToLocal p 𝒞 k n φ (𝒥C n) ≫
+            tateRepHom k p ((𝒥C n).pushforward (𝒥Z n) ((isoC n).hom ≫ (qZ n).π))) 1
+          (locTate ιv 1 c)) ⟨_, hmem⟩ := by
+  obtain ⟨φ, hφ⟩ := hcomp n
+  have : T2Space (Field.absoluteGaloisGroup k) := krullTopology_t2
+  have hιι : (ιv.comp ι.symm.toAlgHom).comp ι.toAlgHom = ιv :=
+    AlgHom.ext fun x ↦ by simp
+  have hA := IsTateSystemClass.map hY (a := decompHom ιv) (b := quotientGeomKernelComap ιG hιc)
+    (g' := toQuotientGeomKernel (ρ.comp ιG))
+    (fun σ ↦ by
+      rw [quotientGeomKernelComap_toQuotientGeomKernel]
+      change toQuotientGeomKernel ρ (π (decompHom ιv σ)) = _
+      congr 1
+      rw [hιG]
+      rfl)
+    (continuous_tateRep _ k p) (ℒ.eC n) (fun m ↦ TateModule.proj m)
+    (tateComparison ιv ≫ tateRepGlobalToLocal p 𝒞 k n φ (𝒥C n))
+    (fun m ↦ ofDiscreteModulePair _
+      (levelEdgeCoeffsRes ιG hιc p s χ (p ^ n) m hρ hχ (hq n) (hqv n)).toIntLinearMap
+      (levelEdgeCoeffsRes_smul ιG hιc p s χ (p ^ n) m hρ hχ (hq n) (hqv n)))
+    (fun m t x hx ↦ by
+      change ℒ.eC n m (levelEdgeCoeffsRes ιG hιc p s χ (p ^ n) m hρ hχ (hq n) (hqv n) x) = _
+      rw [hφ m x, hx]
+      apply Subtype.ext
+      change AbelianVariety.pointHom (((𝒞.𝒥 n).baseChange k).pushforward (𝒥C n) φ.hom) (k̄ k)
+          (AV.toBaseChange (k := k) (ofTC (𝒞.𝒥 n).J) ((ofTC (𝒞.𝒥 n).J).map
+            (ιv.comp ι.symm.toAlgHom) ((ofTC (𝒞.𝒥 n).J).map ι.toAlgHom
+              (TateModule.proj m (t : TateModule p ((ofTC (𝒞.𝒥 n).J).Point (Kbar K F))))))) =
+        AbelianVariety.pointHom (((𝒞.𝒥 n).baseChange k).pushforward (𝒥C n) φ.hom) (k̄ k)
+          (AV.toBaseChange (k := k) (ofTC (𝒞.𝒥 n).J) ((ofTC (𝒞.𝒥 n).J).map ιv
+            (TateModule.proj m (t : TateModule p ((ofTC (𝒞.𝒥 n).J).Point (Kbar K F))))))
+      rw [SAV.AbVar.map_map, hιι])
+  let v : ∀ m, ofDiscreteModule ℤ (OuterPullback (ρ.comp ιG) ⧸ geomKernel (ρ.comp ιG))
+      (levelEdgeCoeffs p (s.comap ιG hιc) (χ.comp ιG) (gammaLevel (ρ.comp ιG) (p ^ n)) m
+        (hρ.comp hιc) (hχ.comp hιc) (hqv n)).V ⟶
+      ofDiscreteModule ℤ (OuterPullback (ρ.comp ιG) ⧸ geomKernel (ρ.comp ιG))
+        (levelEdgeCoeffs p (s.comap ιG hιc) (χ.comp ιG) (localLevel (ρ.comp ιG) p hL b n) m
+          (hρ.comp hιc) (hχ.comp hιc) (hH n)).V := fun m ↦
+    ofDiscreteModuleMap (levelEdgeCoeffsPush p (s.comap ιG hιc) (χ.comp ιG) m
+      (gammaLevel_le_localLevel hL b n) (hρ.comp hιc) (hχ.comp hιc) (hqv n) (hH n)).u.toIntLinearMap
+      fun g v ↦ (levelEdgeCoeffsPush p (s.comap ιG hιc) (χ.comp ιG) m
+        (gammaLevel_le_localLevel hL b n) (hρ.comp hιc) (hχ.comp hιc) (hqv n) (hH n)).u_smul g v
+  have hB := IsTateSystemClass.map hA (a := ContinuousMonoidHom.id _)
+    (b := ContinuousMonoidHom.id _) (g' := toQuotientGeomKernel (ρ.comp ιG)) (fun _ ↦ rfl)
+    (V' := fun m ↦ (levelEdgeCoeffs p (s.comap ιG hιc) (χ.comp ιG)
+      (localLevel (ρ.comp ιG) p hL b n) m (hρ.comp hιc) (hχ.comp hιc) (hH n)).V)
+    (continuous_tateRep _ k p) (ℒ.eZ n) (fun m ↦ TateModule.proj m)
+    (tateRepHom k p ((𝒥C n).pushforward (𝒥Z n) ((isoC n).hom ≫ (qZ n).π))) v
+    (fun m t x hx ↦ by
+      refine Subtype.ext ?_
+      change ((ℒ.eZ n m ((levelEdgeCoeffsPush p (s.comap ιG hιc) (χ.comp ιG) m
+        (gammaLevel_le_localLevel hL b n) (hρ.comp hιc) (hχ.comp hιc) (hqv n) (hH n)).u x) :
+          TateModuleLevel p ((ofTC (𝒥Z n).J).Point (k̄ k)) m) : (ofTC (𝒥Z n).J).Point (k̄ k)) = _
+      rw [ℒ.push n m x, hx]
+      rfl)
+  have hcls : ContinuousCohomology.map (ContinuousMonoidHom.id _)
+      (tateRepHom k p ((𝒥C n).pushforward (𝒥Z n) ((isoC n).hom ≫ (qZ n).π))) 1
+      (ContinuousCohomology.map (decompHom ιv)
+        (tateComparison ιv ≫ tateRepGlobalToLocal p 𝒞 k n φ (𝒥C n)) 1 c) =
+      TauCeti.ContinuousCohomology.coeffMap
+        (tateRepGlobalToLocal p 𝒞 k n φ (𝒥C n) ≫
+          tateRepHom k p ((𝒥C n).pushforward (𝒥Z n) ((isoC n).hom ≫ (qZ n).π))) 1
+        (locTate ιv 1 c) := by
+    rw [TauCeti.ContinuousCohomology.coeffMap_comp, CategoryTheory.comp_apply]
+    congr 1
+    exact ConcreteCategory.congr_hom (ContinuousCohomology.map_comp (decompHom ιv)
+      (ContinuousMonoidHom.id _) (tateComparison ιv) (tateRepGlobalToLocal p 𝒞 k n φ (𝒥C n)) 1) c
+  rw [hcls] at hB
+  exact ⟨φ, hB.mem_levelEdgeSystem (ℒ.castZ n), hB⟩
+
+end TateRes
+
+end SectionConjecture
