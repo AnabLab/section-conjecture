@@ -3,6 +3,8 @@ import SectionConjecture.LogBound.Pivot.MapFrame
 import SectionConjecture.LogBound.ValuedStack.Window
 import SectionConjecture.LogBound.Scored.Plain
 import SectionConjecture.LogBound.ValuedOutput.TestBank
+import SectionConjecture.LogBound.SignalTerms.Rows
+import SectionConjecture.LogBound.FullRows.ColumnScores
 
 /-!
 # The negative full row at a point is the internal row of the readings
@@ -21,17 +23,28 @@ by the rows of the wire, `Φ N x y = φ (N (r x) (r y))`. If the leaf gates and 
 row are the images under `ι` of gates and fills over `S`, and those of the window are their
 images under `Φ`, then the frame changes scalars along `ι` and along `Φ` (`Pivot.Frame.gated_map`)
 and so does its internal row (`Pivot.Frame.map_internal`). With a plain wire (`Scored.Wire.Plain`)
-the blocks of the internal program of the window are the scaled evaluated blocks of the negative
-row (`internalₚ_A_apply`). This is the block identity asked by
-`ValuedOutput.program_volₚ_eq_limit_of_scored`, with the scalars `scoresₚ` of the window.
+the blocks of the negative program of the evaluated gates are the scaled evaluated blocks of the
+negative row (`program_A_apply`). This is the block identity asked by
+`ValuedOutput.program_volₚ_eq_limit_of_scored`.
+
+At a receiver, `S` is the series converging absolutely in `ℂ_[p]` at the embedded tuple, which
+the frozen port evaluates through `ℂ_[p]` (`frozen_evalM`). The internal program of a window of
+evaluated gates then has the hub volume of the receiver row of the negative full row
+(`internalₚ_volₚ_eq_limit`), with exact scores (`scored_scoresₚ`). A struck window lives over the
+bumped second operand, whose compiled branch only has its scores shifted (`compile_bump`). Its
+frame and fills are those of the unstruck row, so it gives the receiver row of the unstruck full
+row with the canonical scores `canonicalScore u v q C₁ C₂` (`struck_volₚ_eq_limit`).
 
 * `frameOver`, `fillsOver`: the frame and the fills of the full row over any ring of blocks;
   `frame_eq`, `fills_eq`: over the Puiseux series they are `frame` and `fills`.
 * `frameOver_map`, `fillsOver_map`: changes of scalars.
-* `minor_eq`, `stackFills_eq`: the frame and the fills of a window are `frameOver` and
-  `fillsOver` of its gates and projections.
+* `minor_eq`, `stackFills_eq` (and `_scores_eq` for struck windows): the frame and the fills of a
+  window are `frameOver` and `fillsOver` of its gates and projections.
 * `row_false_block_map`: the negative row of the images of gates over `S`.
-* `internalₚ_A`, `internalₚ_A_apply`: the internal program of the window of the evaluated gates.
+* `evalProgram`, `program_A`, `program_A_apply`: the negative program of the evaluated gates.
+* `internalₚ_eq`, `internalₚ_scores_eq`: the internal program of a window of evaluated gates.
+* `relabel`, `frozen_evalM`, `program_volₚ_eq_limit`, `internalₚ_volₚ_eq_limit`,
+  `struck_volₚ_eq_limit`: the receiver row at a point of the common torus.
 -/
 
 namespace SectionConjecture.LogBound.FullRows
@@ -128,12 +141,36 @@ theorem row_false_block_map (ψ : ℚ →+* S) (gate : α → (Matrix M.port M.p
 
 end Puiseux
 
+section Strike
+
+/-- Dilating by `1` changes nothing. -/
+theorem dilate_one (v : Term α) : SignalTerms.dilate 1 v = v := by
+  induction v <;> simp only [SignalTerms.dilate, one_mul, *]
+
+/-- **A strike only moves the scores.** The compiled branch of a bumped term is the compiled
+branch of the term with all scores shifted (`SignalTerms.strike` at scale `1`). -/
+theorem compile_bump (v : Term α) (q : ℝ) :
+    Branch.compile (v.bump q) = SignalTerms.scores 1 q (Branch.compile v) := by
+  simpa only [dilate_one, one_mul] using SignalTerms.strike 1 q v
+
+end Strike
+
 section Window
 
 variable {X : Type} [Fintype X] [DecidableEq X] {B : Scored.Bank X} {t : ℝ}
 
 /-- The frame of a window is the frame of the full row of its gates. -/
 theorem minor_eq (T : Stack.Window B t (Branch.compile u) (Branch.compile v)) :
+    T.minor = frameOver u v (Rat.castHom ℂ) T.V := by
+  unfold Stack.Window.minor Stack.embedded frameOver
+  congr 1
+  funext l
+  cases l <;> rfl
+
+/-- The same for a window over the second operand with shifted scores (a struck window,
+`compile_bump`): the frame reads only the atoms of the labels. -/
+theorem minor_scores_eq (R q : ℝ)
+    (T : Stack.Window B t (Branch.compile u) (SignalTerms.scores R q (Branch.compile v))) :
     T.minor = frameOver u v (Rat.castHom ℂ) T.V := by
   unfold Stack.Window.minor Stack.embedded frameOver
   congr 1
@@ -147,10 +184,57 @@ theorem stackFills_eq (T : Stack.Window B t (Branch.compile u) (Branch.compile v
   ext r b : 2
   rcases r with (_ | _) | (_ | _) <;> cases b <;> rfl
 
-variable [PadicSchanuel.LocalWeights.HasFullValueGroup]
-  {S : Type} [CommRing S] (Φ : Matrix B.Leg B.Leg S →+* Matrix X X ℂ) (φ : S →+* ℂ)
+/-- The same for a window over the second operand with shifted scores. -/
+theorem stackFills_scores_eq (R q : ℝ)
+    (T : Stack.Window B t (Branch.compile u) (SignalTerms.scores R q (Branch.compile v))) :
+    Stack.fills (Stack.index (Branch.compile u) (SignalTerms.scores R q (Branch.compile v))) T.P =
+      fillsOver u v (T.P false) (T.P true) := by
+  ext r b : 2
+  rcases r with (_ | _) | (_ | _) <;> cases b <;> rfl
+
+variable {S : Type} [CommRing S] (Φ : Matrix B.Leg B.Leg S →+* Matrix X X ℂ) (φ : S →+* ℂ)
   (hΦ : ∀ k, Φ (Matrix.scalar B.Leg k) = Matrix.scalar X (φ k)) (ψ : ℚ →+* S)
   (gate : α → (Matrix B.Leg B.Leg S)ˣ) (f₁ f₂ : Matrix B.Leg B.Leg S)
+
+variable (u v) in
+/-- The negative program, with column scalars `s`, of the full row of the images under `Φ` of
+gates and fills over `S`. -/
+abbrev evalProgram (s : Cols u v ⊕ Fills → ℂ) (hs : ∀ j, s j ≠ 0) :
+    Scored.Program B (Rows u v) (Cols u v ⊕ Fills) :=
+  Stack.program B (frameOver u v (Rat.castHom ℂ) fun a => Units.map Φ.toMonoidHom (gate a)) 1 1
+    (fillsOver u v (Φ f₁) (Φ f₂)) s hs
+
+include hΦ in
+/-- **The negative program of the evaluated gates.** It is the image under `Φ` of the internal
+row of the frame over `S`, scaled by `s`. -/
+theorem program_A (s : Cols u v ⊕ Fills → ℂ) (hs : ∀ j, s j ≠ 0) :
+    (evalProgram u v Φ gate f₁ f₂ s hs).A =
+      Stack.block B s (((frameOver u v ψ gate).internal (fillsOver u v f₁ f₂)).map Φ) := by
+  unfold evalProgram
+  rw [Stack.negative, ← fillsOver_map, ← frameOver_map φ Φ hΦ ψ, Frame.map_internal]
+
+variable [PadicSchanuel.LocalWeights.HasFullValueGroup]
+
+include hΦ in
+/-- **The block identity.** With a plain wire (`Scored.Wire.Plain B.W r`) and `Φ` the
+evaluation `φ` followed by the relabelling of the ports by `r`, every entry of the negative
+program of the evaluated gates with column scalars `s` is the scalar of its column times the
+entry of the evaluated block of the negative row of the images under `ι` of the same gates and
+fills, at the relabelled row. -/
+theorem program_A_apply {L K : Type} [Field K] [CharZero K] [Fintype L] (ψ : ℚ →+* S)
+    (ι : S →+* Puiseux L K) {box : DenseValueField} {Y : Finset ℝ} (hY : Y.Nonempty)
+    (p : Port L K (.frost box)) (hφ : ∀ N : Matrix B.Leg B.Leg S, p.evalM (N.map ι) = N.map φ)
+    (r : X ≃ B.Leg) (hW : B.W.Plain r) (hΦr : ∀ N x y, Φ N x y = φ (N (r x) (r y)))
+    (s : Cols u v ⊕ Fills → ℂ) (hs : ∀ j, s j ≠ 0) (L₁ L₂ : (Block B.W.gen.portLayout L K)ˣ)
+    (qProj : Block B.W.gen.portLayout L K) (score : Cols u v ⊕ Fills → ℝ)
+    (i : Rows u v) (c : Cols u v ⊕ Fills) (x : X) (q : B.Leg) :
+    (evalProgram u v Φ gate f₁ f₂ s hs).A i c x q =
+      s c * p.evalM ((row u v (M := B.W.gen.portLayout)
+        (fun a => Units.map ι.mapMatrix.toMonoidHom (gate a)) L₁ L₂ qProj (f₁.map ι)
+        (f₂.map ι) false hY score).block i c) (r x) q := by
+  rw [program_A Φ φ hΦ ψ gate f₁ f₂ s hs, row_false_block_map ι ψ, hφ]
+  simp only [Stack.block, Matrix.map_apply, Matrix.mul_smul, Matrix.smul_apply, smul_eq_mul]
+  rw [hW.mul_mat, hΦr, Equiv.apply_symm_apply]
 
 /-- **The scores of a window are exact.** At the window's own `t ≠ 0`, the valued scores of the
 window realize exactly the scores of any test whose scores are the labels and floors of the
@@ -167,41 +251,27 @@ theorem scored_scoresₚ {A C : Branch α} (T : Stack.Window B t A C) (ht : t �
     rw [Stack.Window.scoresₚ, PadicSchanuel.LocalWeights.HasFullValueGroup.ν_exp, Real.log_exp,
       mul_div_cancel₀ _ ht, hs, sub_self, abs_zero]
 
-include hΦ in
-/-- **The internal program of the window of the evaluated gates.** If the gates and projections
-of a window are the images under `Φ` of gates and fills over `S`, its internal program is the
-image of the internal row of the frame over `S`, with the scores of the window. -/
-theorem internalₚ_A (T : Stack.Window B t (Branch.compile u) (Branch.compile v))
+/-- **The internal program of a window of evaluated gates** is the negative program of the
+evaluated gates and fills, with the scores of the window. -/
+theorem internalₚ_eq (T : Stack.Window B t (Branch.compile u) (Branch.compile v))
     (hV : ∀ a, T.V a = Units.map Φ.toMonoidHom (gate a)) (hP₁ : T.P false = Φ f₁)
     (hP₂ : T.P true = Φ f₂) :
-    T.internalₚ.A =
-      Stack.block B T.scoresₚ (((frameOver u v ψ gate).internal (fillsOver u v f₁ f₂)).map Φ) := by
-  unfold Stack.Window.internalₚ
-  rw [Stack.negative, minor_eq, stackFills_eq, hP₁, hP₂, ← fillsOver_map,
-    show T.V = fun a => Units.map Φ.toMonoidHom (gate a) from funext hV,
-    ← frameOver_map φ Φ hΦ ψ, Frame.map_internal]
+    T.internalₚ = evalProgram u v Φ gate f₁ f₂ T.scoresₚ T.scores_neₚ := by
+  unfold Stack.Window.internalₚ evalProgram
+  rw [minor_eq, stackFills_eq, hP₁, hP₂,
+    show T.V = fun a => Units.map Φ.toMonoidHom (gate a) from funext hV]
 
-include hΦ in
-/-- **The block identity.** With a plain wire (`Scored.Wire.Plain B.W r`) and `Φ` the
-evaluation `φ` followed by the relabelling of the ports by `r`, every entry of the internal
-program of the window is the score of its column times the entry of the evaluated block of the
-negative row of the images under `ι` of the same gates and fills, at the relabelled row. -/
-theorem internalₚ_A_apply {L K : Type} [Field K] [CharZero K] [Fintype L] (ψ : ℚ →+* S)
-    (ι : S →+* Puiseux L K) {box : DenseValueField} {Y : Finset ℝ} (hY : Y.Nonempty)
-    (p : Port L K (.frost box)) (hφ : ∀ N : Matrix B.Leg B.Leg S, p.evalM (N.map ι) = N.map φ)
-    (r : X ≃ B.Leg) (hW : B.W.Plain r) (hΦr : ∀ N x y, Φ N x y = φ (N (r x) (r y)))
-    (T : Stack.Window B t (Branch.compile u) (Branch.compile v))
+/-- The same for a window over the second operand with shifted scores (a struck window). Its
+frame and fills are those of the unstruck full row; only its scores move. -/
+theorem internalₚ_scores_eq (R q : ℝ)
+    (T : Stack.Window B t (Branch.compile u) (SignalTerms.scores R q (Branch.compile v)))
     (hV : ∀ a, T.V a = Units.map Φ.toMonoidHom (gate a)) (hP₁ : T.P false = Φ f₁)
-    (hP₂ : T.P true = Φ f₂) (L₁ L₂ : (Block B.W.gen.portLayout L K)ˣ)
-    (qProj : Block B.W.gen.portLayout L K) (score : Cols u v ⊕ Fills → ℝ)
-    (i : Rows u v) (c : Cols u v ⊕ Fills) (x : X) (q : B.Leg) :
-    T.internalₚ.A i c x q = T.scoresₚ c *
-      p.evalM ((row u v (M := B.W.gen.portLayout)
-        (fun a => Units.map ι.mapMatrix.toMonoidHom (gate a)) L₁ L₂ qProj (f₁.map ι)
-        (f₂.map ι) false hY score).block i c) (r x) q := by
-  rw [internalₚ_A Φ φ hΦ ψ gate f₁ f₂ T hV hP₁ hP₂, row_false_block_map ι ψ, hφ]
-  simp only [Stack.block, Matrix.map_apply, Matrix.mul_smul, Matrix.smul_apply, smul_eq_mul]
-  rw [hW.mul_mat, hΦr, Equiv.apply_symm_apply]
+    (hP₂ : T.P true = Φ f₂) :
+    T.internalₚ = evalProgram u v Φ gate f₁ f₂ T.scoresₚ T.scores_neₚ := by
+  unfold Stack.Window.internalₚ evalProgram
+  rw [minor_scores_eq, stackFills_scores_eq, hP₁, hP₂,
+    show T.V = fun a => Units.map Φ.toMonoidHom (gate a) from funext hV]
+  rfl
 
 end Window
 
@@ -250,12 +320,45 @@ theorem frozen_evalM (box : DenseValueField) (E : LocalPriceExtension p) (σ : K
 variable [CharZero K] {B : Scored.Bank X} {t θ : ℝ} {N' : ℕ} [Nonempty (Rows u v)]
   {box : DenseValueField}
 
-/-- **One negative full row of the readings at a point of the common torus.** Let the gates and
-projections of a window be the evaluations, relabelled along a plain wire, of gates and fills
-over the series converging absolutely at the embedded tuple `y = x · z_{slot}^{wind}`. If the
-scores of the window and the port scalars `w` both realize the scores of the negative full row
-of the same gates and fills exactly, then the internal program of the window has, at the lifted
-price and the east hub, the hub volume at `z` of the receiver row of that full row. -/
+/-- **One negative full row at a point of the common torus.** Take gates and fills over the
+series converging absolutely at the embedded tuple `y = x · z_{slot}^{wind}`, evaluated and
+relabelled along a plain wire. If the column scalars `s` and the port scalars `w` both realize
+the scores of the negative full row of the same gates and fills exactly, then the negative
+program of the evaluated gates with the scalars `s` has, at the lifted price and the east hub,
+the hub volume at `z` of the receiver row of that full row. -/
+theorem program_volₚ_eq_limit (hY : B.sites.Nonempty) (σ : K →+* ℂ_[p]) (x : J → ℂ_[p])
+    (wind : J → ℕ) (slot : J → Fin N') (z : UnitGrid.Torus p N')
+    (gate : α → (Matrix B.Leg B.Leg
+      (absoluteRing σ fun j => x j * ReceiverRows.restrict slot z j ^ wind j))ˣ)
+    (f₁ f₂ : Matrix B.Leg B.Leg
+      (absoluteRing σ fun j => x j * ReceiverRows.restrict slot z j ^ wind j))
+    (E : LocalPriceExtension p) (r : X ≃ B.Leg) (hW : B.W.Plain r)
+    (s : Cols u v ⊕ Fills → ℂ) (hs : ∀ j, s j ≠ 0)
+    (L₁ L₂ : (Block B.W.gen.portLayout J K)ˣ) (qProj : Block B.W.gen.portLayout J K)
+    (score : Cols u v ⊕ Fills → ℝ) (y : B.sites) (w : Cols u v ⊕ Fills → ℂ_[p])
+    (hw : ∀ c, w c ≠ 0) (P : NonarchimedeanPrice ℂ_[p] θ)
+    (hsw : (row u v (M := B.W.gen.portLayout)
+      (fun a => Units.map (absoluteRing σ _).subtype.mapMatrix.toMonoidHom (gate a)) L₁ L₂
+      qProj (f₁.map (absoluteRing σ _).subtype) (f₂.map (absoluteRing σ _).subtype) false hY
+      score).Scored (.frost box) θ 0 (E.ι ∘ w))
+    (hss : (row u v (M := B.W.gen.portLayout)
+      (fun a => Units.map (absoluteRing σ _).subtype.mapMatrix.toMonoidHom (gate a)) L₁ L₂
+      qProj (f₁.map (absoluteRing σ _).subtype) (f₂.map (absoluteRing σ _).subtype) false hY
+      score).Scored (.frost box) θ 0 s) :
+    (evalProgram u v (relabel (E.ι.comp (evalRingHom σ _)) r) gate f₁ f₂ s hs).gen.volₚ
+        ⟨θ, E.up P, .east⟩ =
+      (ReceiverRows.row (row u v (M := B.W.gen.portLayout)
+        (fun a => Units.map (absoluteRing σ _).subtype.mapMatrix.toMonoidHom (gate a)) L₁ L₂
+        qProj (f₁.map (absoluteRing σ _).subtype) (f₂.map (absoluteRing σ _).subtype) false hY
+        score) y σ w x wind slot hw P).limit z :=
+  ValuedOutput.program_volₚ_eq_limit_of_scored B _ y σ w x wind slot hw P E z r _ s hsw hss
+    fun i c x' q =>
+      program_A_apply _ _ (relabel_scalar _ r) gate f₁ f₂ (ratAt σ _) _ hY _
+        (frozen_evalM box E σ _) r hW (relabel_apply _ r) s hs L₁ L₂ qProj score i c x' q
+
+/-- **One negative full row of the readings.** `program_volₚ_eq_limit` for the internal
+program of a window whose gates and projections are the evaluated gates and fills, with its own
+scores. -/
 theorem internalₚ_volₚ_eq_limit (T : Stack.Window B t (Branch.compile u) (Branch.compile v))
     (hY : B.sites.Nonempty) (σ : K →+* ℂ_[p]) (x : J → ℂ_[p]) (wind : J → ℕ)
     (slot : J → Fin N') (z : UnitGrid.Torus p N')
@@ -283,11 +386,57 @@ theorem internalₚ_volₚ_eq_limit (T : Stack.Window B t (Branch.compile u) (Br
       (ReceiverRows.row (row u v (M := B.W.gen.portLayout)
         (fun a => Units.map (absoluteRing σ _).subtype.mapMatrix.toMonoidHom (gate a)) L₁ L₂
         qProj (f₁.map (absoluteRing σ _).subtype) (f₂.map (absoluteRing σ _).subtype) false hY
-        score) y σ w x wind slot hw P).limit z :=
-  ValuedOutput.program_volₚ_eq_limit_of_scored B _ y σ w x wind slot hw P E z r T.internalₚ
-    T.scoresₚ hsw hsw' fun i c x' q =>
-      internalₚ_A_apply _ _ (relabel_scalar _ r) gate f₁ f₂ (ratAt σ _) _ hY _
-        (frozen_evalM box E σ _) r hW (relabel_apply _ r) T hV hP₁ hP₂ L₁ L₂ qProj score i c x' q
+        score) y σ w x wind slot hw P).limit z := by
+  rw [internalₚ_eq _ gate f₁ f₂ T hV hP₁ hP₂]
+  exact program_volₚ_eq_limit hY σ x wind slot z gate f₁ f₂ E r hW _ _ L₁ L₂ qProj score y w hw
+    P hsw hsw'
+
+/-- **One negative full row of the struck readings.** A window over the struck second operand
+(its compiled branch is `compile v` with the scores shifted by `-q`, `compile_bump`) whose floors
+are `C₁` and `C₂ - q` has the frame and fills of the unstruck full row, and its own scores
+realize the canonical scores `canonicalScore u v q C₁ C₂` of the unstruck full row exactly. So
+its internal program has, at the lifted price and the east hub, the hub volume at `z` of the
+receiver row of the unstruck full row with the canonical scores. -/
+theorem struck_volₚ_eq_limit (q C₁ C₂ : ℝ) {D : Branch α}
+    (hD : D = SignalTerms.scores 1 (-q) (Branch.compile v))
+    (T : Stack.Window B θ (Branch.compile u) D) (hθ : θ ≠ 0) (hC₁ : T.floor false = C₁)
+    (hC₂ : T.floor true = C₂ - q) (hY : B.sites.Nonempty) (σ : K →+* ℂ_[p]) (x : J → ℂ_[p])
+    (wind : J → ℕ) (slot : J → Fin N') (z : UnitGrid.Torus p N')
+    (gate : α → (Matrix B.Leg B.Leg
+      (absoluteRing σ fun j => x j * ReceiverRows.restrict slot z j ^ wind j))ˣ)
+    (f₁ f₂ : Matrix B.Leg B.Leg
+      (absoluteRing σ fun j => x j * ReceiverRows.restrict slot z j ^ wind j))
+    (E : LocalPriceExtension p) (r : X ≃ B.Leg) (hW : B.W.Plain r)
+    (hV : ∀ a, T.V a = Units.map
+      (relabel (E.ι.comp (evalRingHom σ _)) r).toMonoidHom (gate a))
+    (hP₁ : T.P false = relabel (E.ι.comp (evalRingHom σ _)) r f₁)
+    (hP₂ : T.P true = relabel (E.ι.comp (evalRingHom σ _)) r f₂)
+    (L₁ L₂ : (Block B.W.gen.portLayout J K)ˣ) (qProj : Block B.W.gen.portLayout J K)
+    (y : B.sites) (w : Cols u v ⊕ Fills → ℂ_[p])
+    (hw : ∀ c, w c ≠ 0) (P : NonarchimedeanPrice ℂ_[p] θ)
+    (hsw : (row u v (M := B.W.gen.portLayout)
+      (fun a => Units.map (absoluteRing σ _).subtype.mapMatrix.toMonoidHom (gate a)) L₁ L₂
+      qProj (f₁.map (absoluteRing σ _).subtype) (f₂.map (absoluteRing σ _).subtype) false hY
+      (canonicalScore u v q C₁ C₂)).Scored (.frost box) θ 0 (E.ι ∘ w)) :
+    T.internalₚ.gen.volₚ ⟨θ, E.up P, .east⟩ =
+      (ReceiverRows.row (row u v (M := B.W.gen.portLayout)
+        (fun a => Units.map (absoluteRing σ _).subtype.mapMatrix.toMonoidHom (gate a)) L₁ L₂
+        qProj (f₁.map (absoluteRing σ _).subtype) (f₂.map (absoluteRing σ _).subtype) false hY
+        (canonicalScore u v q C₁ C₂)) y σ w x wind slot hw P).limit z := by
+  subst hD
+  have hss := scored_scoresₚ T hθ box (row u v (M := B.W.gen.portLayout)
+      (fun a => Units.map (absoluteRing σ _).subtype.mapMatrix.toMonoidHom (gate a)) L₁ L₂
+      qProj (f₁.map (absoluteRing σ _).subtype) (f₂.map (absoluteRing σ _).subtype) false hY
+      (canonicalScore u v q C₁ C₂)) fun c => by
+    rcases c with (l | l) | (_ | _)
+    · rfl
+    · change ((Branch.compile v).label l).2 - q = 1 * (((Branch.compile v).label l).2 + -q)
+      ring
+    · exact hC₁.symm
+    · exact hC₂.symm
+  rw [internalₚ_scores_eq _ gate f₁ f₂ 1 (-q) T hV hP₁ hP₂]
+  exact program_volₚ_eq_limit hY σ x wind slot z gate f₁ f₂ E r hW _ _ L₁ L₂ qProj _ y w hw P
+    hsw hss
 
 end Frozen
 
