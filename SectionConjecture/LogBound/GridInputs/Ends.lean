@@ -128,9 +128,8 @@ theorem interleaves_seed {y z : Stick Z.B} (hy : h.o.Kept y) (hz : h.o.Kept z)
 
 end Setting
 
-/-- [A, §G.6, lines 13032–13040],
-with Sections D.9 (`sec:D9`, line 8583) and F.8 (`sec:F8`,
-line 11139); both entries of `S` lie in `𝒫` (lines 12945–12946).
+/-- [A, §G.6, lines 13032–13040], with Sections D.9 (`sec:D9`,
+line 8583) and F.8 (`sec:F8`, line 11139); both entries of `S` lie in `𝒫` (lines 12945–12946).
 
 For every large stop parameter `C`, slice kept representatives of a
 path through `S` (`InSitu`) to an interior interval. Identification
