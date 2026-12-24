@@ -74,4 +74,50 @@ theorem inertia_fixes_of_finite_etale {F L : Type} [Field F] [Field L] [Algebra 
   change σ ≫ y = y
   rw [← ht, heq, hu]
 
+variable {F : Type} [Field F]
+
+/-- Precomposition with this map gives the Galois action on geometric points in the
+specialization argument of draft §5 (`splitglobal.tex` l.103–108). -/
+noncomputable abbrev galSpec (σ : Gal(Ω F / F)) : Spec (.of (Ω F)) ⟶ Spec (.of (Ω F)) :=
+  Spec.map (CommRingCat.ofHom σ.toRingEquiv.toRingHom)
+
+/-- The identity automorphism acts trivially on the spectrum. -/
+@[simp] theorem galSpec_one : galSpec (1 : Gal(Ω F / F)) = 𝟙 _ :=
+  spec_map_galois_one (K := F) (L := Ω F)
+
+/-- Since `Spec` is contravariant, precomposition with `galSpec` defines a left action. -/
+theorem galSpec_mul (σ τ : Gal(Ω F / F)) : galSpec (σ * τ) = galSpec σ ≫ galSpec τ :=
+  (spec_map_galois_mul σ τ).symm
+
+variable (F) {Y : Scheme.{0}}
+
+/-- The subgroup of the absolute Galois group fixing an `Ω F`-valued point of `Y`. -/
+noncomputable def geometricPointStabilizer (y : Spec (.of (Ω F)) ⟶ Y) :
+    Subgroup Gal(Ω F / F) :=
+  letI : MulAction Gal(Ω F / F) (Spec (.of (Ω F)) ⟶ Y) :=
+    { smul σ z := galSpec σ ≫ z
+      one_smul z := (congrArg (· ≫ z) (galSpec_one (F := F))).trans (Category.id_comp z)
+      mul_smul σ τ z := (congrArg (· ≫ z) (galSpec_mul σ τ)).trans (Category.assoc _ _ _) }
+  MulAction.stabilizer Gal(Ω F / F) y
+
+/-- Membership means that precomposition with `galSpec σ` leaves the point unchanged. -/
+theorem mem_geometricPointStabilizer (y : Spec (.of (Ω F)) ⟶ Y) (σ : Gal(Ω F / F)) :
+    σ ∈ geometricPointStabilizer F y ↔ galSpec σ ≫ y = y :=
+  Iff.rfl
+
+/-- The stabilizer of a geometric point is closed in the Krull topology. Thus in draft §5
+(`splitglobal.tex` l.103–108), a subgroup fixing a lift still fixes it after taking closure. -/
+theorem isClosed_geometricPointStabilizer (y : Spec (.of (Ω F)) ⟶ Y) :
+    IsClosed (geometricPointStabilizer F y : Set Gal(Ω F / F)) := by
+  obtain ⟨⟨z, φ⟩, rfl⟩ := (Y.SpecToEquivOfField (Ω F)).symm.surjective y
+  -- Fixing the point amounts to fixing the image of its residue field elementwise.
+  have he : (geometricPointStabilizer F (Spec.map φ ≫ Y.fromSpecResidueField z) :
+      Set Gal(Ω F / F)) = ⋂ t : Y.residueField z, {σ : Gal(Ω F / F) | σ (φ t) = φ t} := by
+    ext σ
+    rw [SetLike.mem_coe, mem_geometricPointStabilizer, ← Category.assoc, cancel_mono,
+      galSpec, ← Spec.map_comp, Spec.map_inj, Set.mem_iInter]
+    exact ⟨fun h t => ConcreteCategory.congr_hom h t, fun h => ConcreteCategory.hom_ext _ _ h⟩
+  rw [Scheme.SpecToEquivOfField_symm_apply, he]
+  exact isClosed_iInter fun t => (isLocallyConstant_apply (φ t)).isClosed_fiber _
+
 end SectionConjecture.Standard
