@@ -191,7 +191,7 @@ By #760's `edge_surjective`, it suffices that `H³(Π ⧸ incl(Δ), M^{incl(Δ)}
 `M^{incl(Δ)}` is a subgroup of the finite `p`-group `M`, so its order is an odd power of `p`, and
 `p ∈ S`. Moving along `Π ⧸ incl(Δ) ≅ G_{K,S}` (`toQuotientGeomKernel`,
 `injective_map_of_rightInverse`), this is `Standard.subsingleton_continuousCohomology_galS`. -/
-theorem levelEdge_surjective (hp : Odd p) (hpS : p ∈ S)
+theorem levelEdge_surjective (_hF : IsCurveFunctionField K F) (hp : Odd p) (hpS : p ∈ S)
     (hρ : Continuous ρ) (hχ : Continuous χ) (hq : IsOpen (gammaLevel ρ q : Set (Gamma ρ)))
     (m : ℕ) (w : LevelEdgeH p s χ q hρ hχ hq m) :
     ∃ z ∈ restrictionKernel (OuterPullback ρ) (LevelMod p s χ q m) (geomKernel ρ),
