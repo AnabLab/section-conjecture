@@ -3,7 +3,7 @@ import SectionConjecture.PartI.BoundedDifferent
 import SectionConjecture.Standard.ConnectedEtale
 import SectionConjecture.Standard.SplitPlace
 import SectionConjecture.Standard.PadicFrobeniusLift
-import SectionConjecture.Standard.FiniteTypeFixedPoints
+import SectionConjecture.Foundations.FiniteTypeFixedPoints
 
 /-!
 # A Frobenius element acting on `U` as `1 + p E` (#1209)

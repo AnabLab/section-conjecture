@@ -14,7 +14,7 @@ noncomputable section
 
 open AlgebraicGeometry CategoryTheory
 
-namespace SectionConjecture.Standard
+namespace SectionConjecture
 
 /-- The ring maps `B → κ` over `R` from a finitely generated `R`-algebra `B` whose image is fixed
 by `τ` are finite in number, when the fixed points of `τ` are: such a map is determined by the
@@ -118,4 +118,4 @@ theorem _root_.SAV.AbVar.GoodModel.finite_fixed_pointOf {k : Type} [Field k] {A 
   intro x hx
   exact ⟨Additive.toMul x, congrArg Additive.toMul hx, rfl⟩
 
-end SectionConjecture.Standard
+end SectionConjecture
