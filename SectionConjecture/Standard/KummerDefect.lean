@@ -201,7 +201,8 @@ theorem rank_kummerCostAt_add_rank_globalKummerAt_le [NumberField K] (S : Finset
 /-- **Standard result.** The Kummer map and the logarithm have the same kernel on
 `A(K_σ) ⊗ ℤ_p`, up to torsion: for a finitely supported family of `ℤ_p`-coefficients `c` on
 `A(K_σ)`, the class `∑ c(y) κ(y) ∈ H¹(G_{K_σ}, T_pA)` is torsion exactly when
-`∑ c(y) log(y) = 0`, for the logarithm `u` of `A(ℂ_p)` in an origin chart.
+`∑ c(y) log(y) = 0`, for the logarithm `u` of `A(ℂ_p)` in an origin chart. `K` is a number
+field, so `K_σ` is a finite extension of `ℚ_p`; over `ℂ_p` itself all Kummer classes vanish.
 
 The Kummer map extends to an injection of `A(K_σ)^∧_p` into `H¹(G_{K_σ}, T_pA)` (the Kummer
 sequences; Milne, *Arithmetic Duality Theorems*, I.3), and `log` extends to a `ℤ_p`-linear map
@@ -211,7 +212,7 @@ lattice (A. Mattuck, *Abelian varieties over `p`-adic ground fields*, Ann. of Ma
 *L-functions and Tamagawa numbers of motives*, Example 3.11, where `H¹_f = A(K_σ) ⊗ ℚ_p ≅ Lie`.
 No Lean proof: Mathlib, TauCeti and openai/math have no `p`-adic logarithm of abelian varieties
 compared with Kummer classes. -/
-theorem kummer_torsion_iff_log (σ : K →+* ℂ_[p]) (O : AV.OriginChart A)
+theorem kummer_torsion_iff_log [NumberField K] (σ : K →+* ℂ_[p]) (O : AV.OriginChart A)
     (u : O.Logarithm (EmbCp p σ)) (c : A.Point (localField p σ) →₀ ℤ_[p]) :
     (∃ m : ℕ, m ≠ 0 ∧ m • (c.sum fun y a ↦ a • kummer A (localField p σ) p y) = 0) ↔
       (c.sum fun y a ↦ (a : ℚ_[p]) • u.log (A.map (localFieldEmb p σ) y)) = 0 := by
