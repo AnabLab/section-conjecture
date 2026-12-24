@@ -257,6 +257,46 @@ theorem map_incl_reduceH_eq_zero (n : ℕ) (c : continuousCohomology n (levelRep
 
 end Reduce
 
+section Cast
+
+variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
+  (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ) (q : ℕ) {m m' : ℕ}
+  (h : m ≤ m')
+
+/-- **Reduction between finite levels** `ℤ/p^{m'}[T/q](1) → ℤ/p^m[T/q](1)` for `m ≤ m'`. -/
+def levelModCast : levelModRep p s χ q m' ⟶ levelModRep p s χ q m :=
+  ofDiscreteModuleMap
+    { toFun := fun φ ↦ LevelMod.mk p s χ q m fun y ↦
+        ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m)) (LevelMod.toFun p s χ q m' φ y)
+      map_add' := fun φ ψ ↦ funext fun y ↦ map_add _ _ _
+      map_smul' := fun n φ ↦ funext fun y ↦ map_zsmul (ZMod.castHom _ _) n _ }
+    fun x φ ↦ funext fun y ↦ by
+      change ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m))
+          (PadicInt.toZModPow m' ((χ (OuterPullback.proj ρ x) : ℤ_[p]ˣ) : ℤ_[p]) *
+            LevelMod.toFun p s χ q m' φ ((AbelianSplitting.toGammaHom ρ s x)⁻¹ • y)) =
+        PadicInt.toZModPow m ((χ (OuterPullback.proj ρ x) : ℤ_[p]ˣ) : ℤ_[p]) *
+          ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m))
+            (LevelMod.toFun p s χ q m' φ ((AbelianSplitting.toGammaHom ρ s x)⁻¹ • y))
+      rw [map_mul, ZMod.castHom_apply, PadicInt.cast_toZModPow m m' h]
+
+variable [Finite (Gamma ρ ⧸ gammaLevel ρ q)]
+
+omit [IsTopologicalGroup G] in
+theorem levelReduce_comp_levelModCast :
+    levelReduce p s χ q m' ≫ levelModCast p s χ q h = levelReduce p s χ q m :=
+  TopRep.hom_ext (ContIntertwiningMap.ext (ContinuousLinearMap.ext fun φ ↦ funext fun y ↦
+    PadicInt.cast_toZModPow m m' h (φ y)))
+
+/-- Reduction on cohomology is compatible with the transitions between finite levels. -/
+theorem levelModCast_reduceH (n : ℕ) (c : continuousCohomology n (levelRep p s χ q)) :
+    ContinuousCohomology.map (ContinuousMonoidHom.id _) (levelModCast p s χ q h) n
+      (reduceH p s χ q m' n c) = reduceH p s χ q m n c := by
+  rw [reduceH, reduceH, ← CategoryTheory.comp_apply, ← ContinuousCohomology.map_id_comp]
+  erw [levelReduce_comp_levelModCast]
+
+end Cast
+
 end SectionConjecture
 
 end
