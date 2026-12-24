@@ -50,12 +50,15 @@ def ratSpecCLM (U : OpenNormalSubgroup (Gamma ρ)) :
   cont := continuous_pi fun x ↦ continuous_subtype_val.comp
     (completedGroupAlgebra.continuous_coeff_proj ℤ_[p] (Gamma ρ) U x)
 
+omit [IsTopologicalGroup G] in
+/-- The values of the rational regular specialization. -/
 theorem ratSpecCLM_apply (U : OpenNormalSubgroup (Gamma ρ)) (μ : lambdaRep p s χ)
     (x : Gamma ρ ⧸ U.toSubgroup) :
     ratSpecCLM p s χ U μ x = algebraMap ℤ_[p] ℚ_[p]
       ((completedGroupAlgebra.proj ℤ_[p] (Gamma ρ) U (μ : Lam ρ p)).coeff x) :=
   rfl
 
+omit [IsTopologicalGroup G] in
 /-- The rational regular specialization is equivariant. -/
 theorem ratSpecCLM_equivariant (U : OpenNormalSubgroup (Gamma ρ)) (g : OuterPullback ρ)
     (μ : lambdaRep p s χ) :
@@ -96,6 +99,9 @@ def rightTrans (U : OpenNormalSubgroup (Gamma ρ)) (γ : Gamma ρ) :
             φ (((AbelianSplitting.toGammaHom ρ s g)⁻¹ • x) * (γ : Gamma ρ ⧸ U.toSubgroup))
         rw [smul_mul_quotient] }
 
+omit [IsTopologicalGroup G]
+  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
+/-- The values of the right translation. -/
 theorem rightTrans_apply (U : OpenNormalSubgroup (Gamma ρ)) (γ : Gamma ρ)
     (φ : ratPermRep p s χ U.toSubgroup) (x : Gamma ρ ⧸ U.toSubgroup) :
     (rightTrans p s χ U γ).hom φ x = φ (x * (γ : Gamma ρ ⧸ U.toSubgroup)) :=
@@ -116,22 +122,20 @@ variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
 `Π_v → Π`: `H²(Π_v, Λ(1)) → H²(Π_v, ℚ_p[Γ/U](1))`. -/
 def ratSpecRes (U : OpenNormalSubgroup (Gamma ρ)) :
     continuousCohomology 2
-        (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+        (TopRep.res (OuterPullback.comap ρ ι)
           (lambdaRep p s χ)) →ₛₗ[algebraMap ℤ_[p] ℚ_[p]]
       continuousCohomology 2
-        (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+        (TopRep.res (OuterPullback.comap ρ ι)
           (ratPermRep p s χ U.toSubgroup)) :=
-  cohomologySpecialization (X := TopRep.res (OuterPullback.comapHom ρ ι hι :
-      OuterPullback (ρ.comp ι) →* OuterPullback ρ) (lambdaRep p s χ))
-    (Y := TopRep.res (OuterPullback.comapHom ρ ι hι :
-      OuterPullback (ρ.comp ι) →* OuterPullback ρ) (ratPermRep p s χ U.toSubgroup))
+  cohomologySpecialization (X := TopRep.res (OuterPullback.comap ρ ι) (lambdaRep p s χ))
+    (Y := TopRep.res (OuterPullback.comap ρ ι) (ratPermRep p s χ U.toSubgroup))
     (ratSpecCLM p s χ U) (fun g ↦ ratSpecCLM_equivariant p s χ U (OuterPullback.comap ρ ι g)) 2
 
 /-- **The push-forward** `Λ_v(1) → Λ(1)` of measures along `Γ_v → Γ`, a map of representations
 of `Π_v`. -/
 def pushHom :
     lambdaRep p (s.comap ι hι) (χ.comp ι) ⟶
-      TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+      TopRep.res (OuterPullback.comap ρ ι)
         (lambdaRep p s χ) :=
   TopRep.ofHom
     { toContinuousLinearMap :=
@@ -157,7 +161,7 @@ abbrev pushH := ContinuousCohomology.coeffMap (pushHom ι hι p s χ) 2
 /-- Restriction `Hᵐ(Π, M) → Hᵐ(Π_v, M)` along `Π_v → Π`. -/
 abbrev resH (M : TopRep ℚ_[p] (OuterPullback ρ)) (m : ℕ) :
     continuousCohomology m M ⟶ continuousCohomology m
-      (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+      (TopRep.res (OuterPullback.comap ρ ι)
         M) :=
   ContinuousCohomology.map (OuterPullback.comapHom ρ ι hι) (𝟙 _) m
 
@@ -167,27 +171,27 @@ restriction of the specialization of `c ∈ H²(Π, Λ(1))`, in `H⁴(Π_v, ℚ_
 def ratRegPair (U : OpenNormalSubgroup (Gamma ρ))
     (d : metroCohomology p (s.comap ι hι) (χ.comp ι)) (c : metroCohomology p s χ) :
     continuousCohomology (2 + 2)
-      (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+      (TopRep.res (OuterPullback.comap ρ ι)
         (ratTwistRep p χ 2)) :=
   ((dotPairing p s χ U.toSubgroup).res
-      (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)).cup 2 2
-    (ratSpecRes ι hι p s χ U (pushH ι hι p s χ d))
+      (OuterPullback.comap ρ ι)).cup 2 2
+    (ratSpecRes ι p s χ U (pushH ι hι p s χ d))
     (resH ι hι p (ratPermRep p s χ U.toSubgroup) 2 (ratSpec p s χ U c))
 
 /-- **Invariance of the dot product under right translation**: moving a right translation by `γ`
 from the first factor of the rational regular pairing to the second one inverts it. -/
 theorem cup_rightTrans (U : OpenNormalSubgroup (Gamma ρ)) (γ : Gamma ρ)
     (a b : continuousCohomology 2
-      (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+      (TopRep.res (OuterPullback.comap ρ ι)
         (ratPermRep p s χ U.toSubgroup))) :
     ((dotPairing p s χ U.toSubgroup).res
-        (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)).cup 2 2
-      (ContinuousCohomology.coeffMap ((TopRep.resFunctor (OuterPullback.comapHom ρ ι hι :
-        OuterPullback (ρ.comp ι) →* OuterPullback ρ)).map (rightTrans p s χ U γ)) 2 a) b =
+        (OuterPullback.comap ρ ι)).cup 2 2
+      (ContinuousCohomology.coeffMap
+        ((TopRep.resFunctor (OuterPullback.comap ρ ι)).map (rightTrans p s χ U γ)) 2 a) b =
     ((dotPairing p s χ U.toSubgroup).res
-        (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)).cup 2 2 a
-      (ContinuousCohomology.coeffMap ((TopRep.resFunctor (OuterPullback.comapHom ρ ι hι :
-        OuterPullback (ρ.comp ι) →* OuterPullback ρ)).map (rightTrans p s χ U γ⁻¹)) 2 b) := by
+        (OuterPullback.comap ρ ι)).cup 2 2 a
+      (ContinuousCohomology.coeffMap
+        ((TopRep.resFunctor (OuterPullback.comap ρ ι)).map (rightTrans p s χ U γ⁻¹)) 2 b) := by
   sorry
 
 /-- **Right translation of a specialized global class** (draft §5, splitglobal.tex l.404–406):
@@ -195,8 +199,8 @@ the right translation by `γ⁻¹` of the restricted specialization of `c` is th
 specialization of `c · δ_γ`. -/
 theorem rightTrans_resH_ratSpec (U : OpenNormalSubgroup (Gamma ρ)) (γ : Gamma ρ)
     (c : metroCohomology p s χ) :
-    ContinuousCohomology.coeffMap ((TopRep.resFunctor (OuterPullback.comapHom ρ ι hι :
-        OuterPullback (ρ.comp ι) →* OuterPullback ρ)).map (rightTrans p s χ U γ⁻¹)) 2
+    ContinuousCohomology.coeffMap
+      ((TopRep.resFunctor (OuterPullback.comap ρ ι)).map (rightTrans p s χ U γ⁻¹)) 2
         (resH ι hι p (ratPermRep p s χ U.toSubgroup) 2 (ratSpec p s χ U c)) =
       resH ι hι p (ratPermRep p s χ U.toSubgroup) 2 (ratSpec p s χ U
         (ContinuousCohomology.coeffMap
@@ -212,13 +216,13 @@ theorem ratSpecRes_mem_span [CompactSpace D] [TotallyDisconnectedSpace D]
     (hD : IsTopologicallyFinitelyGenerated D) [CompactSpace G] [T2Space G] [CompactSpace G']
     [T2Space G'] (hρ : Continuous ρ) (U : OpenNormalSubgroup (Gamma ρ))
     (x : continuousCohomology 2
-      (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+      (TopRep.res (OuterPullback.comap ρ ι)
         (lambdaRep p s χ))) :
-    ratSpecRes ι hι p s χ U x ∈ Submodule.span ℚ_[p] (⋃ γ : Gamma ρ, Set.range fun
+    ratSpecRes ι p s χ U x ∈ Submodule.span ℚ_[p] (⋃ γ : Gamma ρ, Set.range fun
       d : metroCohomology p (s.comap ι hι) (χ.comp ι) ↦
-        ContinuousCohomology.coeffMap ((TopRep.resFunctor (OuterPullback.comapHom ρ ι hι :
-          OuterPullback (ρ.comp ι) →* OuterPullback ρ)).map (rightTrans p s χ U γ)) 2
-          (ratSpecRes ι hι p s χ U (pushH ι hι p s χ d))) := by
+        ContinuousCohomology.coeffMap
+          ((TopRep.resFunctor (OuterPullback.comap ρ ι)).map (rightTrans p s χ U γ)) 2
+          (ratSpecRes ι p s χ U (pushH ι hι p s χ d))) := by
   sorry
 
 /-- If the rational regular pairing vanishes identically at level `U`, then so does the pairing
@@ -229,14 +233,14 @@ theorem cup_ratSpecRes_eq_zero [CompactSpace D] [TotallyDisconnectedSpace D]
     [T2Space G'] (hρ : Continuous ρ) (U : OpenNormalSubgroup (Gamma ρ))
     (h : ∀ d c, ratRegPair ι hι p s χ U d c = 0)
     (x : continuousCohomology 2
-      (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+      (TopRep.res (OuterPullback.comap ρ ι)
         (lambdaRep p s χ))) (c : metroCohomology p s χ) :
     ((dotPairing p s χ U.toSubgroup).res
-        (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)).cup 2 2
-      (ratSpecRes ι hι p s χ U x)
+        (OuterPullback.comap ρ ι)).cup 2 2
+      (ratSpecRes ι p s χ U x)
       (resH ι hι p (ratPermRep p s χ U.toSubgroup) 2 (ratSpec p s χ U c)) = 0 := by
   set B := ((dotPairing p s χ U.toSubgroup).res
-    (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)).cup 2 2
+    (OuterPullback.comap ρ ι)).cup 2 2
   refine (Submodule.span_le (p := LinearMap.ker (B.flip
     (resH ι hι p (ratPermRep p s χ U.toSubgroup) 2 (ratSpec p s χ U c))))).mpr ?_
     (ratSpecRes_mem_span ι hι p s χ hD hρ U x)
@@ -324,54 +328,71 @@ theorem exists_ratRegPair_ne_zero_of_finrank [CompactSpace D] [TotallyDisconnect
     (hD : IsTopologicallyFinitelyGenerated D) [CompactSpace G] [T2Space G] [CompactSpace G']
     [T2Space G'] (hρ : Continuous ρ) (U : OpenNormalSubgroup (Gamma ρ))
     [FiniteDimensional ℚ_[p] (continuousCohomology 2
-      (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+      (TopRep.res (OuterPullback.comap ρ ι)
         (ratPermRep p s χ U.toSubgroup)))]
     (hL1 : Module.finrank ℚ_[p] (continuousCohomology (2 + 2)
-      (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+      (TopRep.res (OuterPullback.comap ρ ι)
         (ratTwistRep p χ 2))) = 1)
     (hflip : Function.Injective (((dotPairing p s χ U.toSubgroup).res
-      (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)).cup 2 2).flip)
+      (OuterPullback.comap ρ ι)).cup 2 2).flip)
     [FiniteDimensional ℚ_[p] (continuousCohomology 2 (ratPermRep p s χ U.toSubgroup) ⧸
       Submodule.span ℚ_[p] (Set.range (ratSpec p s χ U)))]
     (hW : Nat.card (Gamma ρ ⧸ U.toSubgroup) ≤ Module.finrank ℚ_[p]
       (LinearMap.range (resH ι hι p (ratPermRep p s χ U.toSubgroup) 2).hom.toLinearMap))
-    (hglob : 3 * Module.finrank ℚ_[p] (continuousCohomology 2 (ratPermRep p s χ U.toSubgroup) ⧸
-      Submodule.span ℚ_[p] (Set.range (ratSpec p s χ U))) < Nat.card (Gamma ρ ⧸ U.toSubgroup))
-    (hloc : 3 * Module.finrank ℚ_[p] (continuousCohomology 2
-      (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+    (hglob : (Module.finrank ℚ_[p] (continuousCohomology 2 (ratPermRep p s χ U.toSubgroup) ⧸
+      Submodule.span ℚ_[p] (Set.range (ratSpec p s χ U))) : ℝ) <
+        1 / 3 * Nat.card (Gamma ρ ⧸ U.toSubgroup))
+    (hloc : (Module.finrank ℚ_[p] (continuousCohomology 2
+      (TopRep.res (OuterPullback.comap ρ ι)
         (ratPermRep p s χ U.toSubgroup)) ⧸
-      Submodule.span ℚ_[p] (Set.range (ratSpecRes ι hι p s χ U))) <
-        Nat.card (Gamma ρ ⧸ U.toSubgroup)) :
+      Submodule.span ℚ_[p] (Set.range (ratSpecRes ι p s χ U))) : ℝ) <
+        1 / 3 * Nat.card (Gamma ρ ⧸ U.toSubgroup)) :
     ∃ d c, ratRegPair ι hι p s χ U d c ≠ 0 := by
   by_contra hne
   have h : ∀ d c, ratRegPair ι hι p s χ U d c = 0 := fun d c ↦
     by_contra fun h ↦ hne ⟨d, c, h⟩
   let B := ((dotPairing p s χ U.toSubgroup).res
-    (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)).cup 2 2
+    (OuterPullback.comap ρ ι)).cup 2 2
   let f := (resH ι hι p (ratPermRep p s χ U.toSubgroup) 2).hom.toLinearMap
   let Aglob := Submodule.span ℚ_[p] (Set.range (ratSpec p s χ U))
-  let Aloc := Submodule.span ℚ_[p] (Set.range (ratSpecRes ι hι p s χ U))
+  let Aloc := Submodule.span ℚ_[p] (Set.range (ratSpecRes ι p s χ U))
   have horth : ∀ a ∈ Aloc, ∀ b ∈ Aglob.map f, B a b = 0 := by
     intro a ha b hb
     refine (Submodule.span_le (p := LinearMap.ker (B.flip b))).mpr ?_ ha
     rintro _ ⟨x, rfl⟩
     rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.flip_apply]
     refine (Submodule.map_le_iff_le_comap.mpr ((Submodule.span_le
-      (p := (LinearMap.ker (B (ratSpecRes ι hι p s χ U x))).comap f)).mpr ?_)) hb
+      (p := (LinearMap.ker (B (ratSpecRes ι p s χ U x))).comap f)).mpr ?_)) hb
     rintro _ ⟨c, rfl⟩
-    change B (ratSpecRes ι hι p s χ U x) (f (ratSpec p s χ U c)) = 0
+    change B (ratSpecRes ι p s χ U x) (f (ratSpec p s χ U c)) = 0
     exact cup_ratSpecRes_eq_zero ι hι p s χ hD hρ U h x c
   have hC := finrank_le_finrank_quotient_of_pairing_eq_zero hL1 B hflip Aloc (Aglob.map f) horth
   have hR := finrank_range_le_finrank_map_add f Aglob
   have hC' : Module.finrank ℚ_[p] (Aglob.map f) ≤ Module.finrank ℚ_[p] (continuousCohomology 2
-      (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+      (TopRep.res (OuterPullback.comap ρ ι)
         (ratPermRep p s χ U.toSubgroup)) ⧸
-      Submodule.span ℚ_[p] (Set.range (ratSpecRes ι hι p s χ U))) := hC
+      Submodule.span ℚ_[p] (Set.range (ratSpecRes ι p s χ U))) := hC
   have hR' : Module.finrank ℚ_[p]
       (LinearMap.range (resH ι hι p (ratPermRep p s χ U.toSubgroup) 2).hom.toLinearMap) ≤
       Module.finrank ℚ_[p] (Aglob.map f) + Module.finrank ℚ_[p]
         (continuousCohomology 2 (ratPermRep p s χ U.toSubgroup) ⧸
           Submodule.span ℚ_[p] (Set.range (ratSpec p s χ U))) := hR
+  have hglob' : 3 * Module.finrank ℚ_[p] (continuousCohomology 2
+      (ratPermRep p s χ U.toSubgroup) ⧸ Submodule.span ℚ_[p] (Set.range (ratSpec p s χ U))) <
+      Nat.card (Gamma ρ ⧸ U.toSubgroup) := by
+    exact_mod_cast (by linarith : (3 * Module.finrank ℚ_[p] (continuousCohomology 2
+      (ratPermRep p s χ U.toSubgroup) ⧸ Submodule.span ℚ_[p] (Set.range (ratSpec p s χ U))) :
+        ℝ) < Nat.card (Gamma ρ ⧸ U.toSubgroup))
+  have hloc' : 3 * Module.finrank ℚ_[p] (continuousCohomology 2
+      (TopRep.res (OuterPullback.comap ρ ι)
+        (ratPermRep p s χ U.toSubgroup)) ⧸
+      Submodule.span ℚ_[p] (Set.range (ratSpecRes ι p s χ U))) <
+      Nat.card (Gamma ρ ⧸ U.toSubgroup) := by
+    exact_mod_cast (by linarith : (3 * Module.finrank ℚ_[p] (continuousCohomology 2
+      (TopRep.res (OuterPullback.comap ρ ι)
+        (ratPermRep p s χ U.toSubgroup)) ⧸
+      Submodule.span ℚ_[p] (Set.range (ratSpecRes ι p s χ U))) : ℝ) <
+        Nat.card (Gamma ρ ⧸ U.toSubgroup))
   omega
 
 end Counting
@@ -467,15 +488,16 @@ variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
 theorem nonempty_ratSpecResQuotient_equiv [IsTopologicalGroup (Gamma ρ)]
     [CompactSpace (Gamma ρ)] (hρ : Continuous ρ) (U : OpenNormalSubgroup (Gamma ρ)) :
     Nonempty ((continuousCohomology 2
-        (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+        (TopRep.res (OuterPullback.comap ρ ι)
           (ratPermRep p s χ U.toSubgroup)) ⧸
-        Submodule.span ℚ_[p] (Set.range (ratSpecRes ι hι p s χ U))) ≃ₗ[ℚ_[p]]
+        Submodule.span ℚ_[p] (Set.range (ratSpecRes ι p s χ U))) ≃ₗ[ℚ_[p]]
       ApproximationQuotient
         ((⟨AbelianSplitting.toGammaHom ρ s, AbelianSplitting.continuous_toGammaHom ρ s hρ⟩ :
           OuterPullback ρ →ₜ* Gamma ρ).comp (OuterPullback.comapHom ρ ι hι))
         (charMatrix p ((χ.comp ι).comp (OuterPullback.proj (ρ.comp ι)))) U 2) := by
   sorry
 
+include hι in
 /-- **`lem:approx` for `Π_v`, with the group ring of `Γ`** (draft §5, splitglobal.tex
 l.379–381, "in the latter case still using the group ring of `Γ`"). -/
 theorem tendsto_finrank_ratSpecResQuotient [CompactSpace D] [TotallyDisconnectedSpace D]
@@ -487,13 +509,13 @@ theorem tendsto_finrank_ratSpecResQuotient [CompactSpace D] [TotallyDisconnected
     (L : ℕ → OpenNormalSubgroup (Gamma ρ))
     (hL : ∀ j, (L j).toSubgroup = (powerSubgroup P.toSubgroup (p ^ j)).map P.toSubgroup.subtype) :
     (∀ j, FiniteDimensional ℚ_[p] (continuousCohomology 2
-        (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+        (TopRep.res (OuterPullback.comap ρ ι)
           (ratPermRep p s χ (L j).toSubgroup)) ⧸
-        Submodule.span ℚ_[p] (Set.range (ratSpecRes ι hι p s χ (L j))))) ∧
+        Submodule.span ℚ_[p] (Set.range (ratSpecRes ι p s χ (L j))))) ∧
       Tendsto (fun j ↦ (Module.finrank ℚ_[p] (continuousCohomology 2
-        (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+        (TopRep.res (OuterPullback.comap ρ ι)
           (ratPermRep p s χ (L j).toSubgroup)) ⧸
-          Submodule.span ℚ_[p] (Set.range (ratSpecRes ι hι p s χ (L j)))) : ℝ) /
+          Submodule.span ℚ_[p] (Set.range (ratSpecRes ι p s χ (L j)))) : ℝ) /
         Nat.card (Gamma ρ ⧸ (L j).toSubgroup)) atTop (𝓝 0) := by
   have := compactSpace_gamma ρ hρ
   have := t2Space_gamma (ρ := ρ) hD
@@ -520,7 +542,7 @@ open Filter Topology
 variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F] [CharZero F]
   (S : Finset ℕ) (p : ℕ) [Fact p.Prime]
 
-omit [NumberField K] [CharZero F] in
+omit [NumberField K] [CharZero F] [Fact p.Prime] in
 /-- `Δ = GeomProP K F p` is topologically finitely generated, as a quotient of `Δ_X`
 (`Standard.exists_finite_topologicalClosure_closure_eq_ker`, SGA 1). -/
 theorem isTopologicallyFinitelyGenerated_geomProP_of_curve [CharZero K]
@@ -587,26 +609,26 @@ variable {ρ : PartI.GalS K (Kbar K F) (S : Set ℕ) →* ContinuousOut (GeomPro
 
 /-- The map `G_k → G_K → G_{K,S}` (`localGalHom` of P4). -/
 abbrev localGalSHom : Field.absoluteGaloisGroup k →* PartI.GalS K (Kbar K F) (S : Set ℕ) :=
-  (galSHom S).comp (Standard.decompHom ι).toMonoidHom
+  (galSHom (K := K) (F := F) S).comp (Standard.decompHom ι).toMonoidHom
 
 omit [NumberField K] [CharZero F] [Fact p.Prime] [Algebra ℚ_[p] k]
   [FiniteDimensional ℚ_[p] k] in
 /-- The map `G_k → G_{K,S}` is continuous. -/
-theorem continuous_localGalSHom : Continuous (localGalSHom S k ι) :=
+theorem continuous_localGalSHom : Continuous (localGalSHom (K := K) (F := F) S k ι) :=
   (Standard.galSMk (S : Set ℕ)).continuous.comp (Standard.decompHom ι).continuous
 
 /-- P3 at a subgroup equal to `p^n T ⋊ H`. -/
 theorem le_finrank_range_resH (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (hp : Odd p) (hpS : p ∈ S) (hρ : Continuous ρ) (hχ : Continuous χ)
-    (hπ : ρ.comp ((galSHom S).comp (pi1Res K F)) = outerPi1 K F p)
-    (hcyc : ∀ g, χ (galSHom S g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
+    (hπ : ρ.comp ((galSHom (K := K) (F := F) S).comp (pi1Res K F)) = outerPi1 K F p)
+    (hcyc : ∀ g, χ (galSHom (K := K) (F := F) S g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
     (hk : IntermediateField.adjoin ℚ_[p] (Set.range (algebraMap K k)) = ⊤)
     (n : ℕ) (H : Subgroup (tateImage ρ)) (hH : IsOpen (H : Set (tateImage ρ)))
     (Q : Subgroup (Gamma ρ)) (hQ : Q = PartI.affineLevel (tateImageAction ρ) (p ^ n) H)
     (hQo : IsOpen (Q : Set (Gamma ρ))) [Finite (Gamma ρ ⧸ Q)] :
     (1 + (genus K F - 1) * p ^ (2 * genus K F * n)) * H.index * Module.finrank ℚ_[p] k ≤
       Module.finrank ℚ_[p] (LinearMap.range
-        (resH (localGalSHom S k ι)
+        (resH (localGalSHom (K := K) (F := F) S k ι)
           (continuous_localGalSHom S k ι) p (ratPermRep p s χ Q) 2).hom.toLinearMap) := by
   subst hQ
   exact globalImage_finrank_ge S p k ι hF hg hp hpS s χ hρ hχ hπ hcyc hk n H hH hQo
@@ -623,17 +645,18 @@ product would make the two spans orthogonal for the perfect pairing of P2, so th
 global span would have dimension at most the codimension of the local span. -/
 theorem exists_ratRegPair_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (hp : Odd p) (hpS : p ∈ S) (hρ : Continuous ρ) (hχ : Continuous χ)
-    (hπ : ρ.comp ((galSHom S).comp (pi1Res K F)) = outerPi1 K F p)
-    (hcyc : ∀ g, χ (galSHom S g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
+    (hπ : ρ.comp ((galSHom (K := K) (F := F) S).comp (pi1Res K F)) = outerPi1 K F p)
+    (hcyc : ∀ g, χ (galSHom (K := K) (F := F) S g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
     (hk : IntermediateField.adjoin ℚ_[p] (Set.range (algebraMap K k)) = ⊤)
-    [∀ U : OpenNormalSubgroup (Gamma (ρ.comp (localGalSHom S k ι))),
-      Finite (Gamma (ρ.comp (localGalSHom S k ι)) ⧸ U.toSubgroup)]
+    [∀ U : OpenNormalSubgroup (Gamma (ρ.comp (localGalSHom (K := K) (F := F) S k ι))),
+      Finite (Gamma (ρ.comp (localGalSHom (K := K) (F := F) S k ι)) ⧸ U.toSubgroup)]
     [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] :
     ∃ (U : OpenNormalSubgroup (Gamma ρ)) (c : metroCohomology p s χ)
-      (d : metroCohomology p (s.comap (localGalSHom S k ι)
+      (d : metroCohomology p (s.comap (localGalSHom (K := K) (F := F) S k ι)
         (continuous_localGalSHom S k ι))
-        (χ.comp (localGalSHom S k ι))),
-      ratRegPair (ρ := ρ) (localGalSHom S k ι) (continuous_localGalSHom S k ι) p s χ U d c ≠
+        (χ.comp (localGalSHom (K := K) (F := F) S k ι))),
+      ratRegPair (ρ := ρ) (localGalSHom (K := K) (F := F) S k ι)
+        (continuous_localGalSHom S k ι) p s χ U d c ≠
         0 := by
   classical
   have hιv := continuous_localGalSHom S k ι
@@ -650,16 +673,32 @@ theorem exists_ratRegPair_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ ge
   have : CompactSpace (Field.absoluteGaloisGroup k) :=
     inferInstanceAs (CompactSpace Gal(AlgebraicClosure k/k))
   have := isTopologicalGroup_gamma ρ hD
-  obtain ⟨P, L, n, H, hP, hL, hLH⟩ := exists_uniform_affineLevels p hF hp hρ
-  obtain ⟨hfinG, htG⟩ := tendsto_finrank_ratSpecQuotient p s χ hD hρ hχ
-    (hasFinitePCohomology_outerPullback_galS S p hF hg hp hpS hρ) P hP L hL
-  obtain ⟨hfinL, htL⟩ := tendsto_finrank_ratSpecResQuotient (localGalSHom S k ι) hιv p s χ hD
-    hρ hχ (hasFinitePCohomology_outerPullback_local p k hF hg (hρ.comp hιv)) P hP L hL
-  obtain ⟨j, hjG, hjL⟩ := ((htG.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 3))).and
-    (htL.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 3)))).exists
-  obtain ⟨hHj, hUj⟩ := hLH j
-  obtain ⟨hVfin, hL1, -, hflip⟩ := localPairing_perfect p s χ (galSHom S) p k ι hF (by omega)
-    hρ hχ hπ hcyc (L j).toSubgroup (L j).isOpen
+  have hU := exists_uniform_affineLevels p hF hp hρ
+  obtain ⟨P, L, n, H, hPLH⟩ := hU
+  have hP := hPLH.1
+  have hL := hPLH.2.1
+  have hLH := hPLH.2.2
+  have hfin1 := hasFinitePCohomology_outerPullback_galS S p hF hg hp hpS hρ
+  have hfin2 := hasFinitePCohomology_outerPullback_local (ρ := ρ.comp (localGalSHom S k ι)) p k
+    hF hg (hρ.comp hιv)
+  have hGl := tendsto_finrank_ratSpecQuotient p s χ hD hρ hχ hfin1 P hP L hL
+  have : IsTopologicalGroup (Field.absoluteGaloisGroup k) := inferInstance
+  have hLo := tendsto_finrank_ratSpecResQuotient (G' := Field.absoluteGaloisGroup k) (ρ := ρ)
+    (localGalSHom (K := K) (F := F) S k ι) hιv p s χ hD hρ hχ hfin2 P hP L hL
+  obtain ⟨hfinG, htG⟩ := hGl
+  obtain ⟨hfinL, htL⟩ := hLo
+  have hev := (htG.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 3))).and
+    (htL.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 3)))
+  refine hev.exists.elim fun j hj ↦ ?_
+  have hjG := hj.1
+  have hjL := hj.2
+  have hHj := (hLH j).1
+  have hUj := (hLH j).2
+  have hP2 := localPairing_perfect p s χ (galSHom S) p k ι hF (by omega) hρ hχ hπ hcyc
+    (L j).toSubgroup (L j).isOpen
+  have hVfin := hP2.1
+  have hL1 := hP2.2.1
+  have hflip := hP2.2.2.2
   have hW := le_finrank_range_resH S p k ι s χ hF hg hp hpS hρ hχ hπ hcyc hk (n j) (H j) hHj
     (L j).toSubgroup hUj (L j).isOpen
   have hidx := index_affineLevel_le (ρ := ρ) p k hF hg (n j) (H j)
@@ -667,9 +706,10 @@ theorem exists_ratRegPair_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ ge
   have hd : (0 : ℝ) < Nat.card (Gamma ρ ⧸ (L j).toSubgroup) := by exact_mod_cast Nat.card_pos
   rw [div_lt_iff₀ hd] at hjG hjL
   have := hfinG j
-  obtain ⟨d, c, h⟩ := exists_ratRegPair_ne_zero_of_finrank (localGalSHom S k ι) hιv p s χ hD hρ
-    (L j) (hVfin := hVfin) hL1 hflip (hidx.trans hW) (by exact_mod_cast (by linarith : _))
-    (by exact_mod_cast (by linarith : _))
+  have := hVfin
+  have hex := exists_ratRegPair_ne_zero_of_finrank (localGalSHom S k ι) hιv p s χ hD hρ
+    (L j) hL1 hflip (hidx.trans hW) hjG hjL
+  refine hex.elim fun d hd ↦ hd.elim fun c h ↦ ?_
   exact ⟨L j, c, d, h⟩
 
 end Assembly
