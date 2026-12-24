@@ -2,7 +2,10 @@ import SectionConjecture.PartI.LocalGoodModels
 import SectionConjecture.PartI.LocalTorsionPoints
 import SectionConjecture.AbelianVarieties.ReductionMod
 import SectionConjecture.Foundations.CpExtensions
-import SectionConjecture.PartI.LocalCoverDeck
+import SectionConjecture.PartI.LocalCovers
+import SectionConjecture.AbelianVarieties.GoodReduction
+import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
+import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
 
 /-!
@@ -143,7 +146,7 @@ theorem map_maxUnramified_val {A : SAV.AbVar k} (L : IntermediateField k ℂ_[p]
 section JacCoord
 
 open CartesianMonoidalCategory
-open scoped CategoryTheory.MonObj
+open scoped CategoryTheory.MonObj CategoryTheory.Obj TauCeti.AlgebraicGeometry.AbelianVariety.Hom
 
 omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
 /-- `Y → Y` over `Spec k`, viewed over `Spec k → Spec k`. -/
@@ -156,7 +159,9 @@ def overMapSelf (Y : Over (Spec (.of k))) :
 
 omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
 theorem comp_jacSelfIso {Y : Over (Spec (.of k))} (a : Y ⟶ (jac 𝒥 k).toOver) :
-    a ≫ (jacSelfIso 𝒥).hom = overMapSelf Y ≫ toJacOver 𝒥 a := by
+    a ≫ (jacSelfIso 𝒥).hom = overMapSelf Y ≫
+      ((Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap k k)))).homEquiv _ _).symm
+        a := by
   ext
   change a.left ≫ _ = 𝟙 _ ≫ a.left ≫ _
   rw [Category.id_comp]
@@ -165,8 +170,16 @@ theorem comp_jacSelfIso {Y : Over (Spec (.of k))} (a : Y ⟶ (jac 𝒥 k).toOver
 omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
 theorem pow_comp_jacSelfIso {Y : Over (Spec (.of k))} (a : Y ⟶ (jac 𝒥 k).toOver) (N : ℕ) :
     (a ^ N) ≫ (jacSelfIso 𝒥).hom = (a ≫ (jacSelfIso 𝒥).hom) ^ N := by
-  rw [comp_jacSelfIso, comp_jacSelfIso, toJacOver_pow, MonObj.comp_pow]
-  rfl
+  let adj := Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap k k)))
+  let e : (Y ⟶ (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k k)))).obj
+      𝒥.J.toOver) ≃* ((Over.map (Spec.map (CommRingCat.ofHom (algebraMap k k)))).obj Y ⟶
+        𝒥.J.toOver) :=
+    { (adj.homEquiv Y 𝒥.J.toOver).symm with
+      map_mul' := adjunction_homEquiv_symm_mul adj Y 𝒥.J.toOver }
+  have h : e (a ^ N) = e a ^ N := _root_.map_pow e a N
+  rw [comp_jacSelfIso, comp_jacSelfIso]
+  change _ ≫ e (a ^ N) = (_ ≫ e a) ^ N
+  rw [h, MonObj.comp_pow]
 
 omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
 theorem pow_eq_one_of_comp_jacSelfIso {Y : Over (Spec (.of k))} {a : Y ⟶ (jac 𝒥 k).toOver}
@@ -177,6 +190,21 @@ theorem pow_eq_one_of_comp_jacSelfIso {Y : Over (Spec (.of k))} {a : Y ⟶ (jac 
   rw [← h1] at h
   exact (cancel_mono _).mp h
 
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+/-- Composing with `[N]` is the `N`-th power. -/
+theorem comp_mulMap' {Y : Over (Spec (.of k))} (a : Y ⟶ (jac 𝒥 k).toOver) (N : ℕ) :
+    a ≫ mulMap 𝒥 k N = a ^ N := by
+  have h : ∀ n : ℕ, TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom
+      (𝟙 (jac 𝒥 k) ^ n) = 𝟙 _ ^ n := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ, TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom_mul, ih,
+        TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom_id, pow_succ]
+  rw [mulMap, TauCeti.AlgebraicGeometry.AbelianVariety.mulBy_eq_zpow, zpow_natCast, h,
+    MonObj.comp_pow, Category.comp_id]
+
 omit [Fact p.Prime] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
 /-- `π_{nb}` multiplies the second coordinate by `p^{n-b}`. -/
 theorem jacCoord_levelMap {M b n : ℕ} {R : Type} [CommRing R] [Algebra k R] (h : b ≤ n)
@@ -186,7 +214,7 @@ theorem jacCoord_levelMap {M b n : ℕ} {R : Type} [CommRing R] [Algebra k R] (h
     Additive.ofMul ((P ≫ toJac 𝒥 z _ ≫ (jacSelfIso 𝒥).hom) ^ (p ^ (n - b)))
   congr 1
   rw [Category.assoc, levelMap, map_toJac_assoc, ← Category.assoc, ← Category.assoc,
-    comp_mulMap, pow_comp_jacSelfIso, Category.assoc]
+    comp_mulMap', pow_comp_jacSelfIso, Category.assoc]
 
 omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
 theorem map_jacCoord {N : ℕ} {R S : Type} [CommRing R] [Algebra k R] [CommRing S] [Algebra k S]
