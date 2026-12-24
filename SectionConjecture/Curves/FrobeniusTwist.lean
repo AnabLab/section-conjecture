@@ -9,7 +9,7 @@ Let `K` be a function field in one variable over a perfect field `k` of characte
 `p`, and let `K' = K^{1/p^m}`: an extension `K' / K` such that `y ↦ y^{p^m}` maps `K'` onto `K`.
 Then `K'` has the genus of `K`, and over an algebraically closed `k` the groups `Pic⁰` of `K'`
 and `K` are isomorphic, so their `p`-ranks agree. This is item D3.3 of the split of step D3 of
-the proof of Proposition 3.1 (`prop:metrored`) on #869: draft §3, `metrodisks.tex` l.88–95 (the
+the proof of Proposition 3.1 (`prop:metrored`) on #869: draft §3, `metrodisks.tex` l.88–94 (the
 residue field at the good reduction point is the full `p^n`-th root extension, "a Frobenius twist
 of the special fibre of `Y`, with genus `g_Y` and the same `p`-rank") and l.181–183 (the residue
 curves at the Artin–Schreier points are Frobenius twists of the Artin–Schreier curve).
