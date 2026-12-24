@@ -1,5 +1,7 @@
 import SectionConjecture.PartI.SplitIsogeny
 import SectionConjecture.PartI.SplitFactors
+import SectionConjecture.PartI.SplitField.FactorLocal
+import SectionConjecture.PartI.SplitField.Torsion
 import SectionConjecture.PartI.BoundedDifferent
 import SectionConjecture.AbelianVarieties.GoodReductionSpecialHom
 import SectionConjecture.AbelianVarieties.Tate
@@ -9,6 +11,7 @@ import SectionConjecture.Standard.AbelianHomTorsionFree
 import SectionConjecture.Standard.AbelJacobiSystem
 import SectionConjecture.Standard.GoodReductionFactor
 import SectionConjecture.Standard.MultiplicativeTate
+import SectionConjecture.PartI.TranslationSeparation
 
 /-!
 # The pieces of `exists_split_factors` (#1302)
@@ -16,7 +19,7 @@ import SectionConjecture.Standard.MultiplicativeTate
 The reduction of `SplitLocal.exists_split_factors` (draft §4, `splitlocal.tex` l.98–183),
 following the plan on #1302.
 
-* Piece 1, `exists_splitting_field_setup` (open): pass to a finite extension `K ⊆ ℂ_p` of `k`
+* Piece 1, `exists_splitting_field_setup` (proved): pass to a finite extension `K ⊆ ℂ_p` of `k`
   over which `J[p^b]` is rational (l.99–117).
 * Piece 2, `exists_special_splitting` (open): good models over one finite `E ⊇ K` of the
   Jacobians of the covers `D_{χ,n}`, whose geometric special fibres split into a central factor
@@ -26,7 +29,7 @@ following the plan on #1302.
   back to `k`, `exists_hasSpecialFactorization_of_iso` (proved). `exists_split_factors` combines
   them.
 
-Two smaller facts are open goals too: the deck action on `C_N / H` is faithful modulo `H`
+Two smaller facts are proved here too: the deck action on `C_N / H` is faithful modulo `H`
 (`CoverQuotient.mem_of_deck_eq_one`, #868 item 5), and `q_χ^*` is defined over `k`
 (`exists_baseChange_eq_rowPullbackΩ`, the hypothesis `hq` of `splitisog`).
 -/
@@ -54,11 +57,15 @@ Varieties*, §7; SGA 1, Exposé V, §1), whose fibres over the points of `(C_N /
 `H`-orbits, `Ω` being algebraically closed. If `t` acts trivially on the quotient, then
 `π_Ω (x + t) = π_Ω x`, so `x + t = x + h` for a point `x` and some `h ∈ H`. The translations by
 `J[N](Ω)` act freely on `C_N = X ×_{J,[N]} J`, through the second factor, so `t = h ∈ H`. Here
-`N > 0` and characteristic `0` make `C_N → X_k` finite étale. -/
+`N > 0` and characteristic `0` make `C_N → X_k` finite étale.
+Proof: from `descΩ` and `exists_translateT_comp_eq_self_iff`. -/
 theorem mem_of_deck_eq_one [CharZero k] [IsAlgClosed Ω] {N : ℕ} (hN : 0 < N)
     {H : AddSubgroup (Torsion 𝒥 Ω N)} (q : CoverQuotient 𝒥 z Ω N H) {t : Torsion 𝒥 Ω N}
     (h : q.deck (Multiplicative.ofAdd t) = 1) : t ∈ H := by
-  sorry
+  obtain ⟨V, F, hF⟩ := exists_translateT_comp_eq_self_iff (z := z) hN H
+  have hd : q.deckHom t = 𝟙 _ := congrArg Iso.hom h
+  rw [← hF, ← q.π_liftΩ F fun s hs ↦ (hF s).mpr hs, ← Category.assoc, ← q.π_deckHom, hd,
+    Category.comp_id]
 
 end LocalCover.CoverQuotient
 
@@ -87,6 +94,17 @@ theorem mem_pow_smul_top_of_proj_eq_zero {A : Type*} [AddCommGroup A] {p : ℕ} 
     exact TauCeti.TateModule.coe_proj_eq_pow_nsmul t m n
   rw [hs]
   exact Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top
+
+/-- Rationality of the geometric torsion at level `b` gives the trivial action on
+the Tate module modulo `p ^ b` used for the cyclic rows of §4 (lines 99–117). -/
+theorem galoisTate_sub_mem_of_fixed {k Ω : Type} [Field k] [Field Ω] [Algebra k Ω]
+    {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) {p : ℕ} [Fact p.Prime] {b : ℕ}
+    (h : ∀ (σ : Ω ≃ₐ[k] Ω) (P : (ofTC 𝒥.J).Point Ω),
+      p ^ b • P = 0 → (ofTC 𝒥.J).map σ.toAlgHom P = P) (σ : Ω ≃ₐ[k] Ω) (t : tate 𝒥 Ω p) :
+    galoisTate 𝒥 p σ t - t ∈ ((p : ℤ_[p]) ^ b) • (⊤ : Submodule ℤ_[p] (tate 𝒥 Ω p)) := by
+  apply mem_pow_smul_top_of_proj_eq_zero
+  rw [map_sub, sub_eq_zero]
+  exact Subtype.ext (h σ _ (TauCeti.TateModule.proj b t).property)
 
 section HomGroup
 
@@ -117,6 +135,54 @@ theorem comp_monPow {C : Type*} [Category C] [CartesianMonoidalCategory C] {X Y 
   | succ m ih => rw [pow_succ, pow_succ, MonObj.comp_mul, ih]
 
 end HomGroup
+
+section Descent
+
+open Limits MonoidalCategory
+
+variable {K L : Type} [Field K] [Field L] [Algebra K L] {A B : AbelianVariety K}
+
+/-- Galois conjugation fixes the base change of a homomorphism. -/
+theorem galoisConjHomAV_baseChange (σ : L ≃ₐ[K] L) (g : A ⟶ B) :
+    galoisConjHomAV σ (AbelianVariety.Hom.baseChange g L) = AbelianVariety.Hom.baseChange g L := by
+  apply AbelianVariety.Hom.toOverHom_injective
+  change toBCHom (galoisConjHomAV σ (AbelianVariety.Hom.baseChange g L)) =
+    toBCHom (AbelianVariety.Hom.baseChange g L)
+  rw [toBCHom_galoisConjHomAV, galoisConjHom_eq_self_iff, toBCHom_baseChange]
+  exact galoisConj_naturality _ σ
+
+/-- **Descent of homomorphisms along an overfield whose automorphisms separate `L ⊗_K L`**:
+a homomorphism `A_L → B_L` fixed by `Aut(L/K)` is the base change of a homomorphism `A → B`.
+`exists_end_of_galoisTensorHom_injective` is the case of endomorphisms. -/
+theorem exists_hom_of_galoisTensorHom_injective
+    (hinj : Function.Injective (Standard.galoisTensorHom K L))
+    (f : A.baseChange L ⟶ B.baseChange L) (hf : ∀ σ : L ≃ₐ[K] L, galoisConjHomAV σ f = f) :
+    ∃ g : A ⟶ B, AbelianVariety.Hom.baseChange g L = f := by
+  have := Standard.isReduced_galoisPullback hinj
+  have hd := Standard.dense_galoisPair hinj
+  have hf' (σ : L ≃ₐ[K] L) : Standard.galoisConj A.toOver σ ≫ (toBCHom f).left =
+      (toBCHom f).left ≫ Standard.galoisConj B.toOver σ :=
+    (galoisConjHom_eq_self_iff σ (toBCHom f)).mp (by rw [← toBCHom_galoisConjHomAV, hf σ])
+  obtain ⟨g, hg, -⟩ :=
+    Standard.existsUnique_galoisDescent_hom_of_dense A.toOver B.toOver hd (toBCHom f) hf'
+  have hη : η[A.toOver] ≫ g = η[B.toOver] := by
+    have h : (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).map
+        (η[A.toOver] ≫ g) =
+          (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).map η[B.toOver] := by
+      rw [Functor.map_comp, hg]
+      have h := unitBC_toBCHom (L := L) f
+      rw [unitBC_eq, unitBC_eq, Category.assoc] at h
+      exact (cancel_epi _).mp h
+    apply Over.OverMorphism.ext
+    rw [← cancel_epi (pullback.fst (𝟙_ (Over (Spec (.of K)))).hom
+      (Spec.map (CommRingCat.ofHom (algebraMap K L)))), ← pullback_map_left_fst,
+      ← pullback_map_left_fst, h]
+  refine ⟨(AbelianVariety.Hom.equivPointed A B).symm ⟨g, hη⟩, ?_⟩
+  apply AbelianVariety.Hom.toOverHom_injective
+  change toBCHom (AbelianVariety.Hom.baseChange _ L) = toBCHom f
+  rw [toBCHom_baseChange, AbelianVariety.Hom.toOverHom_equivPointed_symm_apply, hg]
+
+end Descent
 
 section Setting
 
@@ -477,6 +543,56 @@ theorem toHom_deckNorm_comp_rowPull [CharZero Ω] [Finite (Torsion 𝒥 Ω (p ^ 
         rw [hqs, hSG, npow_comp]
     _ = 1 := by rw [hSa, one_pow, AbelianVariety.Hom.comp_one]
 
+/-- If `rowSubgroup χ` is stable under `Aut(Ω/k)`, Galois conjugation by `σ ∈ Aut(Ω/k)` fixes
+`q_χ^*`. It fixes `q_χ*`, which is defined over `k`, and permutes the deck group `G` of `q_χ`, so
+it fixes `q_χ^* ∘ q_χ* = Σ_{τ ∈ G} τ_*`. Composing with `q_χ^*`, `q_χ* ∘ q_χ^* = |G|` gives
+`|G| σ(q_χ^*) = |G| q_χ^*`, and the group of homomorphisms is torsion-free. -/
+theorem galoisConjHomAV_rowPullbackΩ [CharZero k] [Finite (levelQuot 𝒥 z 𝒢 hV p b n)]
+    (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n) (𝒥Z : qZ.curve.AbelJacobiSystem) {χ : Row 𝒢 hV p b n}
+    (qD : CoverQuotient 𝒥 z Ω (p ^ n) (rowSubgroup χ)) (𝒥D : qD.curve.AbelJacobiSystem)
+    (hH : ∀ σ : Ω ≃ₐ[k] Ω, (rowSubgroup χ).map (torsionGalois 𝒥 σ (p ^ n)) ≤ rowSubgroup χ)
+    (σ : Ω ≃ₐ[k] Ω) :
+    galoisConjHomAV σ (rowPullbackΩ qZ 𝒥Z qD 𝒥D) = rowPullbackΩ qZ 𝒥Z qD 𝒥D := by
+  classical
+  have : CharZero Ω := charZero_of_injective_algebraMap (algebraMap k Ω).injective
+  have := finite_rowDeck qZ χ
+  let := Fintype.ofFinite (rowDeck qZ χ)
+  let P := rowPullbackΩ qZ 𝒥Z qD 𝒥D
+  let Q := 𝒥Z.pushforwardAt 𝒥D Ω (baseChangeMap (rowMap qZ qD) Ω) qZ.basePointΩ
+  let Nm := ∏ τ : rowDeck qZ χ, 𝒥Z.pushforwardAt 𝒥Z Ω τ.val.hom qZ.basePointΩ
+  have hqs : Q ≫ P = Nm := pushforwardAt_comp_pullbackAt 𝒥D 𝒥Z (isQuotient_rowMap qZ qD) _
+  have hsq : P ≫ Q = 𝟙 _ ^ Fintype.card (rowDeck qZ χ) :=
+    pullbackAt_comp_pushforwardAt 𝒥D 𝒥Z (isQuotient_rowMap qZ qD) _
+  have hQ : galoisConjHomAV σ Q = Q := by
+    simp only [Q]
+    rw [← baseChange_pushforward 𝒥Z 𝒥D (rowMap qZ qD) Ω qZ.basePointΩ,
+      galoisConjHomAV_baseChange]
+  have hG (σ : Ω ≃ₐ[k] Ω) (τ) (hτ : τ ∈ rowDeck qZ χ) :
+      galoisConjAut σ qZ.curve.toOver τ ∈ rowDeck qZ χ := by
+    obtain ⟨s, hs, rfl⟩ := exists_of_mem_rowDeck qZ hτ
+    rw [galoisConjAut_deck]
+    exact deck_mem_rowDeck qZ (hH σ (AddSubgroup.mem_map_of_mem _ hs))
+  have hNm : galoisConjHomAV σ Nm = Nm := by
+    change galoisConjHomAV σ (∏ τ : rowDeck qZ χ,
+        AbelianVariety.End.toHom (𝒥Z.autAction Ω qZ.basePointΩ τ.val)) =
+      ∏ τ : rowDeck qZ χ, AbelianVariety.End.toHom (𝒥Z.autAction Ω qZ.basePointΩ τ.val)
+    rw [← toHom_finsetSum, ← toHom_galoisConjEnd, ← galoisConjEndRing_apply, map_sum]
+    simp_rw [galoisConjEndRing_apply, ← autAction_galoisConjAut]
+    congr 1
+    exact Fintype.sum_equiv (galoisConjSubgroup σ (rowDeck qZ χ) hG).toEquiv _ _ fun τ ↦ rfl
+  have h₁ : Q ≫ galoisConjHomAV σ P = Q ≫ P := by
+    calc Q ≫ galoisConjHomAV σ P = galoisConjHomAV σ (Q ≫ P) := by
+          rw [galoisConjHomAV_comp, hQ]
+      _ = Q ≫ P := by rw [hqs, hNm]
+  have h₂ : galoisConjHomAV σ P ^ Fintype.card (rowDeck qZ χ) =
+      P ^ Fintype.card (rowDeck qZ χ) := by
+    have h := congrArg (P ≫ ·) h₁
+    simp only [← Category.assoc, hsq, npow_comp, Category.id_comp] at h
+    exact h
+  refine div_eq_one.mp
+    (Standard.hom_eq_one_of_pow_eq_one (Fintype.card_pos (α := rowDeck qZ χ)) ?_)
+  rw [div_pow, h₂, div_self']
+
 /-- **`q_χ^*` is defined over `k`** (`hq` of `splitisog`; splitlocal.tex l.106–113 and
 l.161–163, where `s_χ = a_n q_χ^*` is a homomorphism over `k`): if `rowSubgroup χ` is stable
 under `Aut(Ω/k)`, the pullback `rowPullbackΩ` along `q_χ : Z_n → D_{χ,n}` over `Ω` is the base
@@ -489,14 +605,16 @@ deck group `rowDeck qZ χ` of `q_χ`, and hence fixes `q_χ^*`, which is charact
 `π(y) ↦ Σ_{τ ∈ rowDeck} [τ y] - Σ_{τ ∈ rowDeck} [τ y₀]`. A homomorphism of abelian varieties
 over the algebraically closed field `Ω ⊇ k` of characteristic `0` between base changes from `k`
 that is fixed by `Aut(Ω/k)` is defined over `k` (rigidity and Galois descent, as in
-`exists_smallE_descent`, which does this for endomorphisms). -/
+`exists_smallE_descent`, which does this for endomorphisms).
+Proof: from `galoisConjHomAV_rowPullbackΩ` and `exists_hom_of_galoisTensorHom_injective`. -/
 theorem exists_baseChange_eq_rowPullbackΩ [CharZero k] [IsAlgClosed Ω]
     [Finite (levelQuot 𝒥 z 𝒢 hV p b n)] (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n)
     (𝒥Z : qZ.curve.AbelJacobiSystem) {χ : Row 𝒢 hV p b n}
     (qD : CoverQuotient 𝒥 z Ω (p ^ n) (rowSubgroup χ)) (𝒥D : qD.curve.AbelJacobiSystem)
     (hH : ∀ σ : Ω ≃ₐ[k] Ω, (rowSubgroup χ).map (torsionGalois 𝒥 σ (p ^ n)) ≤ rowSubgroup χ) :
-    ∃ g : 𝒥D.J ⟶ 𝒥Z.J, AbelianVariety.Hom.baseChange g Ω = rowPullbackΩ qZ 𝒥Z qD 𝒥D := by
-  sorry
+    ∃ g : 𝒥D.J ⟶ 𝒥Z.J, AbelianVariety.Hom.baseChange g Ω = rowPullbackΩ qZ 𝒥Z qD 𝒥D :=
+  exists_hom_of_galoisTensorHom_injective (Standard.galoisTensorHom_injective k Ω) _
+    (galoisConjHomAV_rowPullbackΩ qZ 𝒥Z qD 𝒥D hH)
 
 end Setting
 
@@ -834,9 +952,7 @@ the kernel `p^b T` of `T → J[p^b]`. Dimension and `p`-rank do not change under
 `K` acts on `T_mult(k)` by the cyclotomic character, so `T_mult(k) ⊆ T_mult(K)`, and both are
 saturated of rank `f` (`Standard.finrank_multTate`). Hence `Z_n`, `|W| E`, the projector `smallE`
 and its image are the base changes to `K` of those over `k` (quotients by finite groups and
-images commute with flat base change, and `smallE` is determined by its base change to `ℂ_p`).
-
-This step needs further decomposition. -/
+images commute with flat base change, and `smallE` is determined by its base change to `ℂ_p`). -/
 theorem exists_splitting_field_setup {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem)
     (z : X.Point k) (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (hp : 2 * (ofTC 𝒥.J).dimNat < p)
     (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p]))) (hf : 0 < 𝒢.jac.pRank p)
@@ -855,7 +971,17 @@ theorem exists_splitting_field_setup {X : SmoothProjCurve k} (𝒥 : X.AbelJacob
               (p : ℤ_[p]) • connected 𝒥' z' 𝒢' (comap_padicComplexInt p) p) ≅
             (imageAV qZ 𝒥Z (Standard.multTate (ofTC 𝒥.J) (PadicComplexInt p) p ⊔
               (p : ℤ_[p]) • connected 𝒥 z 𝒢 (comap_padicComplexInt p) p)).baseChange K) := by
-  sorry
+  obtain ⟨K, hK, hfix⟩ := exists_torsion_splitting_field (Ω := ℂ_[p]) (ofTC 𝒥.J)
+    (N := p ^ b) (pow_pos (Fact.out : p.Prime).pos _)
+  have hdim := SAVGoodModel.dimNat_baseChange_jacobian (k := K) 𝒥
+  refine ⟨K, hK, X.baseChangeCurve K, 𝒥.baseChange K, baseChangeLocalPoint K z,
+    baseChangeLocalGoodModels p K 𝒢, ?_, ?_, ?_,
+    galoisTate_sub_mem_of_fixed (𝒥.baseChange K) (baseChange_torsion_fixed p K b 𝒥 hfix), ?_⟩
+  · rwa [hdim]
+  · rwa [hdim]
+  · rwa [baseChangeLocalGoodModels_pRank]
+  · intro n _ q 𝒥Z
+    exact exists_imageAV_baseChange p 𝒢 K (map_connected_baseChange p K 𝒢) q 𝒥Z
 
 open CpExt in
 /-- **The assembly over `K`** (splitlocal.tex l.157–183): `exists_split_factors` over a field
