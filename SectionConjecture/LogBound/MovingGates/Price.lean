@@ -21,6 +21,9 @@ The coefficient budget of the doubled transport along a path (`trchoice.tex` §2
   gate is `FullRows.Stored` for the budget `paid (mint w φ b …)`. The slopes are the main slope
   of `w` pressed down to `K` and the offsets a summable envelope `b` of `f.2` (independent of
   `D`). The pole allowance in the variable `j₀` is `2 · 30 n (C₁ + 1) D + f.1`, linear in `D`.
+* `tag_gate_allLabels`, `stored_gate_allLabels`, `stored_gate_zero_allLabels`: one price `f`
+  for every label type, action of the group on the labels and label permutations. The rows
+  choose the price before the labels, which vary with the replicas ([M] l.7219–7226).
 -/
 
 namespace SectionConjecture.LogBound.MovingGates
@@ -106,11 +109,16 @@ def Lights {n : ℕ} (γ : Fin (n + 1) → (M.F.A →+* Puiseux J qbar)) : Prop 
 variable {w e j₀} {n : ℕ} (shear : Fin (n + 1) → Equiv.Perm L)
   {γ : Fin (n + 1) → (M.F.A →+* Puiseux J qbar)}
 
-/-- **The price of the gate.** If the markings at the vertices are priced, the moving leaf gate
-with `D` modes and jets of length `C₁ D`, and its inverse, cost `f + w.tick (30 n (C₁ + 1) D)`,
-with `f` independent of `D`. -/
-theorem tag_gate (hγ : Lights w e j₀ γ) (C₁ : ℕ) :
-    ∃ f : Fare, ∀ D : ℕ,
+/-- **The price of the gate, for all labels at once.** If the markings at the vertices are
+priced, there is one price `f` such that, for every label type `L`, every action `ρ` of the group
+on the labels, all label permutations `shear` and every number `D` of modes, the moving leaf gate
+with jets of length `C₁ D`, and its inverse, cost `f + w.tick (30 n (C₁ + 1) D)`. The price `f`
+depends only on the markings, the number `n` of steps and the chart: the labels enter the gate
+only through permutation matrices, which cost nothing (`tag_toMatrix`), and the step prices of
+`tag_step` hold for every label type. -/
+theorem tag_gate_allLabels (hγ : Lights w e j₀ γ) (C₁ : ℕ) :
+    ∃ f : Fare, ∀ {L : Type} [Fintype L] [DecidableEq L] (ρ : M.G → Equiv.Perm L)
+      (shear : Fin (n + 1) → Equiv.Perm L) (D : ℕ),
       Tag w e j₀ (f + w.tick (30 * n * ((C₁ + 1) * D)))
         (gate HahnSeries.C ρ D (C₁ * D) shear γ).val ∧
       Tag w e j₀ (f + w.tick (30 * n * ((C₁ + 1) * D)))
@@ -118,7 +126,7 @@ theorem tag_gate (hγ : Lights w e j₀ γ) (C₁ : ℕ) :
   obtain ⟨f, hf⟩ := (eventually_all.mpr fun i : Fin n =>
     (tag_step (hγ i.castSucc) (hγ i.succ) M.frame.kit).and
       (tag_step (hγ i.succ) (hγ i.castSucc) M.frame.kit)).exists
-  refine ⟨3 • (n • f) + w.tick 6, fun D => ?_⟩
+  refine ⟨3 • (n • f) + w.tick 6, fun {L} _ _ ρ shear D => ?_⟩
   let g : Fare := f + w.tick (10 * ((C₁ + 1) * D))
   have hD : D + C₁ * D ≤ (C₁ + 1) * D := by rw [add_mul, one_mul, add_comm]
   have hstep (i : Fin n) :
@@ -189,6 +197,41 @@ theorem tag_gate (hγ : Lights w e j₀ γ) (C₁ : ℕ) :
   · rw [gate_inv_val, ← price]
     exact tag_stack b₄ b₃ b₂ b₁
 
+/-- **The price of the gate.** If the markings at the vertices are priced, the moving leaf gate
+with `D` modes and jets of length `C₁ D`, and its inverse, cost `f + w.tick (30 n (C₁ + 1) D)`,
+with `f` independent of `D`. -/
+theorem tag_gate (hγ : Lights w e j₀ γ) (C₁ : ℕ) :
+    ∃ f : Fare, ∀ D : ℕ,
+      Tag w e j₀ (f + w.tick (30 * n * ((C₁ + 1) * D)))
+        (gate HahnSeries.C ρ D (C₁ * D) shear γ).val ∧
+      Tag w e j₀ (f + w.tick (30 * n * ((C₁ + 1) * D)))
+        (gate HahnSeries.C ρ D (C₁ * D) shear γ)⁻¹.val := by
+  obtain ⟨f, hf⟩ := tag_gate_allLabels hγ C₁
+  exact ⟨f, hf ρ shear⟩
+
+/-- **The budget of the moving leaf gate, for all labels at once.** As `stored_gate`, with one
+price `f` for every label type `L`, every action `ρ` and all label permutations `shear`
+(`tag_gate_allLabels`). -/
+theorem stored_gate_allLabels (hγ : Lights w e j₀ γ) (C₁ : ℕ) :
+    ∃ f : Fare, ∀ {L : Type} [Fintype L] [DecidableEq L] (ρ : M.G → Equiv.Perm L)
+      (shear : Fin (n + 1) → Equiv.Perm L) (D : ℕ) {K : Type} [Field K] [NumberField K]
+      (φ : K →+* qbar), (∀ i y j, (γ i y).coeff j ∈ Set.range φ) →
+      ∀ (b : Option Nat.Primes → ℝ) (nn : ∀ p, 0 ≤ b p) (sm : Summable b),
+        (∀ v : Emb qbar, f.2 v ≤ b v.base) →
+        FullRows.Stored φ
+          (paid (mint w φ b nn sm) e j₀ (2 * (30 * n * ((C₁ + 1) * D)) + f.1))
+          (gate HahnSeries.C ρ D (C₁ * D) shear γ) := by
+  obtain ⟨f, hf⟩ := tag_gate_allLabels hγ C₁
+  refine ⟨f, fun {L} _ _ ρ shear D K _ _ φ hφ b nn sm top => ?_⟩
+  have on := onM_gate ρ D (C₁ * D) shear φ hφ
+  have on_inv := onM_gate_inv ρ D (C₁ * D) shear φ hφ
+  obtain ⟨-, hv, hi⟩ := downU_spec φ _ on on_inv
+  refine ⟨on, on_inv, ?_, ?_⟩
+  · rw [hv]
+    exact minted (hf ρ shear D).1 on top le_rfl
+  · rw [hi]
+    exact minted (hf ρ shear D).2 on_inv top le_rfl
+
 /-- **The budget of the moving leaf gate** (`trchoice.tex` §23.1 item 1). If the markings at the
 vertices are priced, there is a price `f` independent of the number `D` of modes such that, over
 every number field `K` containing the coefficients of the markings, the gate is stored for the
@@ -202,16 +245,33 @@ theorem stored_gate (hγ : Lights w e j₀ γ) (C₁ : ℕ) :
         FullRows.Stored φ
           (paid (mint w φ b nn sm) e j₀ (2 * (30 * n * ((C₁ + 1) * D)) + f.1))
           (gate HahnSeries.C ρ D (C₁ * D) shear γ) := by
-  obtain ⟨f, hf⟩ := tag_gate ρ shear hγ C₁
-  refine ⟨f, fun D K _ _ φ hφ b nn sm top => ?_⟩
+  obtain ⟨f, hf⟩ := stored_gate_allLabels hγ C₁
+  exact ⟨f, hf ρ shear⟩
+
+/-- **The budget of a moving leaf gate keeping zero slopes, for all labels at once.** As
+`stored_gate_zero`, with one price `f` for every label type `L`, every action `ρ` and all label
+permutations `shear` (`tag_gate_allLabels`). -/
+theorem stored_gate_zero_allLabels (hγ : Lights w e j₀ γ) (C₁ : ℕ)
+    (T : Option Nat.Primes → Finset J) (hz : ∀ v : Emb qbar, ∀ j ∈ T v.base, w.h v j = 0)
+    (h₀ : ∀ p, j₀ ∉ T p) :
+    ∃ f : Fare, ∀ {L : Type} [Fintype L] [DecidableEq L] (ρ : M.G → Equiv.Perm L)
+      (shear : Fin (n + 1) → Equiv.Perm L) (D : ℕ) {K : Type} [Field K] [NumberField K]
+      (φ : K →+* qbar), (∀ i y j, (γ i y).coeff j ∈ Set.range φ) →
+      ∀ (b : Option Nat.Primes → ℝ) (nn : ∀ p, 0 ≤ b p) (sm : Summable b),
+        (∀ v : Emb qbar, f.2 v ≤ b v.base) →
+        FullRows.Stored φ
+          (paidZero (mint w φ b nn sm) e j₀ (2 * (30 * n * ((C₁ + 1) * D)) + f.1) T)
+          (gate HahnSeries.C ρ D (C₁ * D) shear γ) := by
+  obtain ⟨f, hf⟩ := tag_gate_allLabels hγ C₁
+  refine ⟨f, fun {L} _ _ ρ shear D K _ _ φ hφ b nn sm top => ?_⟩
   have on := onM_gate ρ D (C₁ * D) shear φ hφ
   have on_inv := onM_gate_inv ρ D (C₁ * D) shear φ hφ
   obtain ⟨-, hv, hi⟩ := downU_spec φ _ on on_inv
   refine ⟨on, on_inv, ?_, ?_⟩
   · rw [hv]
-    exact minted (hf D).1 on top le_rfl
+    exact minted_zero T (hf ρ shear D).1 on top le_rfl hz h₀
   · rw [hi]
-    exact minted (hf D).2 on_inv top le_rfl
+    exact minted_zero T (hf ρ shear D).2 on_inv top le_rfl hz h₀
 
 /-- **The budget of a moving leaf gate, keeping zero slopes.** As `stored_gate`, when the
 slopes of `w` vanish on slots `T v.base` that depend only on the place and never contain `j₀`:
@@ -226,16 +286,8 @@ theorem stored_gate_zero (hγ : Lights w e j₀ γ) (C₁ : ℕ) (T : Option Nat
         FullRows.Stored φ
           (paidZero (mint w φ b nn sm) e j₀ (2 * (30 * n * ((C₁ + 1) * D)) + f.1) T)
           (gate HahnSeries.C ρ D (C₁ * D) shear γ) := by
-  obtain ⟨f, hf⟩ := tag_gate ρ shear hγ C₁
-  refine ⟨f, fun D K _ _ φ hφ b nn sm top => ?_⟩
-  have on := onM_gate ρ D (C₁ * D) shear φ hφ
-  have on_inv := onM_gate_inv ρ D (C₁ * D) shear φ hφ
-  obtain ⟨-, hv, hi⟩ := downU_spec φ _ on on_inv
-  refine ⟨on, on_inv, ?_, ?_⟩
-  · rw [hv]
-    exact minted_zero T (hf D).1 on top le_rfl hz h₀
-  · rw [hi]
-    exact minted_zero T (hf D).2 on_inv top le_rfl hz h₀
+  obtain ⟨f, hf⟩ := stored_gate_zero_allLabels hγ C₁ T hz h₀
+  exact ⟨f, hf ρ shear⟩
 
 /-! ### The markings of a route -/
 

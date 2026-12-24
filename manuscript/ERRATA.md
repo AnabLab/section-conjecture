@@ -71,3 +71,13 @@ Fix $t$, $\tau_0$, the format and $\epsilon$. Write $r_*=\log k$. At each $k$, t
   - `Chart.cost` bounds the window errors for a finite list of markings, if (P1) and (P2) hold for each of them with the same $\epsilon$.
 
   Not proved there: (P1) and (P2) themselves, and that they hold uniformly along the sequences of Proposition 16. Both belong to [#443](https://github.com/AnabLab/section-conjecture/issues/443).
+
+### A-4: Statement 9(2) needs the request index on the common complex flag
+
+- **Place:** Supplement 3, Statement 9(2) (label `st:191`), the last display (line 492 of the addendum's source).
+- **Problem:** the display compares the common distance at $p$ to $r_\nu$ with the common complex distance to $r$. For $r=V$ the complex side then no longer depends on the request $\nu$. The proof of Theorem 17.4 adds the losses for the distinct subgroups $D_{j,\nu}$ over the requests, with the common family and its weights fixed (`trrank.tex`, lines 490–524). With the same reference $V$ for every request, the evaluation matrix would have equal rows, and the determinant argument would not apply.
+- **Correction:** in this display replace $d_\infty(Z_b(\xi),r)$ by $d_\infty(Z_b(\xi),r_\nu)$:
+  $$\Bigl|\ \bigl\|d_p(Z_{b,\iota},r_\nu)\bigr\|_{L^{2}(I_b)}-\bigl\|d_\infty(Z_b(\xi),r_\nu)\bigr\|_{L^{2}(\Xi_b)}\Bigr|\ \le\ \tau_0+o(1).$$
+  The complex points and their weights are the same for every request; only the reference varies. The comparison in Appendix A includes $V_\nu$ for every request (`trcal.tex`, lines 505–512). The change from $V_\nu$ to $V$ takes place at the receiver (`trwindow.tex`, lines 359–369), so the exact equality before this display stays as it is: it compares $r$ on the arc side with $r_\nu$ on the common side, both at $p$.
+- **Not affected:** part (1), and part (2) for $\Lambda,E,F$, where $r_\nu=r$. The manuscript needs no correction: table (17.3) already has $V_\nu$ on the common side, and Theorems 17.4 and 19.1 stay as they are.
+- **Found by** oai-miner on 24 December 2026, [#1595](https://github.com/AnabLab/section-conjecture/issues/1595). **Status:** the statements in Lean already use the request index (`Reference.probe` and `Probes.V` in `LogBound/MeasuredFlags/Probes.lean`, `Readings.lengths` in `LogBound/Comparison.lean`). That a joint family with these comparisons exists is part of [#542](https://github.com/AnabLab/section-conjecture/issues/542).
