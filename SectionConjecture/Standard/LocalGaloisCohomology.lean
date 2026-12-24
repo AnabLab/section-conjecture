@@ -35,6 +35,7 @@ structure IsFiniteDiscrete (M : TopRep.{0} ℤ (Field.absoluteGaloisGroup k)) : 
   discrete : DiscreteTopology M
   continuous_action : Continuous fun x : Field.absoluteGaloisGroup k × M ↦ M.ρ x.1 x.2
 
+include p in
 /-- **Standard result.** The continuous cohomology of a finite discrete Galois module over a
 finite extension `k` of `ℚ_p` is finite in every degree. J.-P. Serre, *Galois Cohomology*,
 Springer, 1997, Chapter II, §5.2; J. Neukirch, A. Schmidt and K. Wingberg,
@@ -44,6 +45,7 @@ theorem finite_continuousCohomology_padic (M : TopRep.{0} ℤ (Field.absoluteGal
     Finite (continuousCohomology n M) := by
   sorry
 
+include p in
 /-- **Standard result.** The absolute Galois group of a finite extension `k` of `ℚ_p` has
 cohomological dimension `2`: the cohomology of a finite discrete module vanishes in degrees
 `≥ 3`. J.-P. Serre, *Galois Cohomology*, Springer, 1997, Chapter II, §5.3;
