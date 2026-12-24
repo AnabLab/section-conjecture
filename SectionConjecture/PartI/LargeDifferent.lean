@@ -1,5 +1,8 @@
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.AbelianVarieties.Logarithm
+import SectionConjecture.Foundations.LogTransport
+import SectionConjecture.PartI.LogBounded
 import OAI.NumberTheory.ShaAV.Statement.Points
 
 /-!
@@ -63,6 +66,84 @@ theorem pointTrace_rational (B : SAV.AbVar k) (L : IntermediateField k ℂ_[p])
   have hj : j.comp (SAV.toClosure k k) = Algebra.ofId k ℂ_[p] := Subsingleton.elim _ _
   refine ⟨Q, ?_⟩
   rw [← hT, ← hQ, ← B.map_comp, hj]
+
+/-- In Lemma 2.2 (draft §2, `intnorms.tex` l.88–102), the logarithms of `p^m B(k)`
+in the fixed coordinates have norm at most `p^b / p^m`, uniformly in `m`. -/
+private theorem exists_log_bound_p_pow_smul {B : SAV.AbVar k} (O : AV.OriginChart B)
+    (s : Finset O.R) :
+    ∃ b : ℕ, ∀ (m : ℕ) (Q : B.Point k) (w : O.R → ℂ_[p]),
+      O.HasLog (B.map (Algebra.ofId k ℂ_[p]) ((p ^ m) • Q)) w →
+        ∀ a ∈ s, ‖w a‖ ≤ (p : ℝ) ^ (b : ℝ) * ((p : ℝ) ^ m)⁻¹ := by
+  let i := IsScalarTower.toAlgHom ℚ_[p] k ℂ_[p]
+  let : NormedField k := NormedField.induced k ℂ_[p] i i.injective
+  let : NormedAlgebra ℚ_[p] k := NormedAlgebra.induced ℚ_[p] k ℂ_[p] i
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have : IsUltrametricDist k := IsUltrametricDist.of_normedAlgebra ℚ_[p]
+  have : ProperSpace k := FiniteDimensional.proper ℚ_[p] k
+  have hi : Isometry (Algebra.ofId k ℂ_[p]) := fun _ _ ↦ rfl
+  have hp := (Fact.out : p.Prime)
+  have hp' : 1 < (p : ℝ) := by exact_mod_cast hp.one_lt
+  have hnorm : ‖(p : k)‖ = (p : ℝ)⁻¹ := by
+    rw [← map_natCast (algebraMap ℚ_[p] k), norm_algebraMap', Padic.norm_p]
+  have hv : ‖(p : k)‖ < 1 := hnorm.trans_lt (inv_lt_one_of_one_lt₀ hp')
+  obtain ⟨u⟩ := O.exists_logarithm hp hv
+  obtain ⟨A, hA⟩ := AV.Local.OriginChart.Logarithm.exists_bound u hp hv s
+  obtain ⟨b, hb⟩ := pow_unbounded_of_one_lt A hp'
+  refine ⟨b, fun m Q w hw a ha ↦ ?_⟩
+  have hlog := ((u.spec Q).nsmul (p ^ m)).map (Algebra.ofId k ℂ_[p]) hi.continuous
+  rw [hw.unique hlog, Function.comp_apply, Pi.smul_apply]
+  change ‖(p ^ m) • u.log Q a‖ ≤ _
+  rw [nsmul_eq_mul, Nat.cast_pow, norm_mul, norm_pow, hnorm, inv_pow, mul_comm,
+    Real.rpow_natCast]
+  exact mul_le_mul_of_nonneg_right ((hA Q a ha).trans hb.le) (by positivity)
+
+/-- Round down the exponent in Lemma 2.2 (draft §2, `intnorms.tex` l.93–98).
+The loss is at most one even when the different is too small for divisibility. -/
+private theorem exists_trace_exponent {D : ℝ} (hD : 0 < D) (C₀ δ : ℝ) (b : ℕ) :
+    ∃ m : ℕ, (m = 0 ∨ D * (m + C₀) ≤ δ) ∧
+      (p : ℝ) ^ (b : ℝ) * ((p : ℝ) ^ m)⁻¹ ≤ (p : ℝ) ^ (C₀ + b + 1 - δ / D) := by
+  let m := ⌊δ / D - C₀⌋₊
+  refine ⟨m, ?_, ?_⟩
+  · by_cases hm : m = 0
+    · exact Or.inl hm
+    · have h : (m : ℝ) ≤ δ / D - C₀ := (Nat.le_floor_iff' hm).mp le_rfl
+      exact Or.inr ((le_div_iff₀' hD).mp (le_sub_iff_add_le.mp h))
+  · have hp : 1 < (p : ℝ) := by exact_mod_cast (Fact.out : p.Prime).one_lt
+    have h : δ / D - C₀ < (m : ℝ) + 1 := Nat.lt_floor_add_one _
+    rw [← Real.rpow_natCast (p : ℝ) m, ← div_eq_mul_inv, ← Real.rpow_sub (zero_lt_one.trans hp)]
+    exact Real.rpow_le_rpow_of_exponent_le hp.le (by linarith)
+
+/-- In Lemma 2.2 (draft §2, `intnorms.tex` l.88–102, 207–230), divisibility of the
+group trace implies both estimates after increasing the constant. Rationality of the
+trace supplies the case `m = 0` for every different. -/
+theorem large_different_of_divisibility (B : SAV.AbVar k) (O : AV.OriginChart B)
+    (s : Finset O.R) (D : ℕ) (hD : 2 ≤ D) (C₀ : ℝ)
+    (hdiv : ∀ m : ℕ, ∀ (L : IntermediateField k ℂ_[p]), FiniteDimensional k L →
+      D * (m + C₀) ≤ different p k L → ∀ P : B.Point L,
+        ∃ Q : B.Point k, pointTrace p B L P = B.map (Algebra.ofId k ℂ_[p]) ((p ^ m) • Q)) :
+    ∃ C : ℝ, C₀ ≤ C ∧
+      (∀ (L : IntermediateField k ℂ_[p]), FiniteDimensional k L →
+        ∀ (P : B.Point L) (w : O.R → ℂ_[p]), O.HasLog (pointTrace p B L P) w →
+          ∀ a ∈ s, ‖w a‖ ≤ (p : ℝ) ^ (C - different p k L / D)) ∧
+      (∀ m : ℕ, ∀ (L : IntermediateField k ℂ_[p]), FiniteDimensional k L →
+        D * (m + C) ≤ different p k L → ∀ P : B.Point L,
+          ∃ Q : B.Point k, pointTrace p B L P = B.map (Algebra.ofId k ℂ_[p]) ((p ^ m) • Q)) := by
+  obtain ⟨b, hb⟩ := exists_log_bound_p_pow_smul p O s
+  have hD' : 0 < (D : ℝ) := Nat.cast_pos.mpr (lt_of_lt_of_le (by decide) hD)
+  have hC : C₀ ≤ C₀ + b + 1 := by linarith [Nat.cast_nonneg (α := ℝ) b]
+  refine ⟨C₀ + b + 1, hC, ?_, ?_⟩
+  · intro L hL P w hw
+    obtain ⟨m, hm, hpow⟩ := exists_trace_exponent p hD' C₀ (different p k L) b
+    have htrace : ∃ Q : B.Point k,
+        pointTrace p B L P = B.map (Algebra.ofId k ℂ_[p]) ((p ^ m) • Q) := by
+      rcases hm with rfl | hm
+      · simpa only [pow_zero, one_smul] using pointTrace_rational p B L P
+      · exact hdiv m L hL hm P
+    obtain ⟨Q, hQ⟩ := htrace
+    rw [hQ] at hw
+    exact fun a ha ↦ (hb m Q w hw a ha).trans hpow
+  · intro m L hL h
+    exact hdiv m L hL ((mul_le_mul_of_nonneg_left (add_le_add_right hC _) hD'.le).trans h)
 
 /-- **Lemma 2.2** (`lem:large`, draft §2 l.88–102). For `B/k` with potentially good reduction of
 `p`-rank zero there are `D ≥ 2` and `C` such that for every finite extension `L/k` in `ℂ_p` and
