@@ -7,6 +7,7 @@ import SectionConjecture.AbelianVarieties.GoodReduction
 import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
+import SectionConjecture.AbelianVarieties.ReductionKernel
 
 /-!
 # Bounded differents (#715, Lemma 2.5 `lem:bounded` and (eq:unrclose))
@@ -268,7 +269,30 @@ theorem reductionMod_nsmul_p_eq_zero {a : ℕ} (ha : 1 ≤ a) {x : A.Point ℂ_[
       (Ideal.span {(p : PadicComplexInt p) ^ a}) x = 0) :
     𝒜.reductionMod (comap_padicComplexInt p)
       (Ideal.span {(p : PadicComplexInt p) ^ (a + 1)}) (p • x) = 0 := by
-  sorry
+  obtain ⟨b, rfl⟩ : ∃ b, a = b + 1 := ⟨a - 1, by omega⟩
+  rw [map_nsmul]
+  have hle : Ideal.span {(p : PadicComplexInt p) ^ (b + 1 + 1)} ≤
+      Ideal.span {(p : PadicComplexInt p) ^ (b + 1)} :=
+    Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow _ (Nat.le_succ _))
+  -- the kernel of `O/p^{a+1} → O/p^a` is `p^a O/p^{a+1}`
+  have hker (s) (hs : Ideal.Quotient.factor hle s = 0) :
+      ∃ w, s = Ideal.Quotient.mk _ ((p : PadicComplexInt p) ^ (b + 1) * w) := by
+    obtain ⟨u, rfl⟩ := Ideal.Quotient.mk_surjective s
+    rw [Ideal.Quotient.factor_mk, Ideal.Quotient.eq_zero_iff_mem,
+      Ideal.mem_span_singleton] at hs
+    obtain ⟨w, rfl⟩ := hs
+    exact ⟨w, rfl⟩
+  refine 𝒜.nsmul_eq_zero_of_pointMap_eq_zero (Ideal.Quotient.factor hle) _
+    (Ideal.Quotient.factor_surjective hle) (fun s t hs ht => ?_) (fun s hs => ?_)
+    ((reductionMod_factor 𝒜 _ hle x).trans hx)
+  · obtain ⟨w, rfl⟩ := hker s hs
+    obtain ⟨w', rfl⟩ := hker t ht
+    rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
+    exact ⟨(p : PadicComplexInt p) ^ b * w * w', by ring⟩
+  · obtain ⟨w, rfl⟩ := hker s hs
+    rw [← map_natCast (Ideal.Quotient.mk _), ← map_mul, Ideal.Quotient.eq_zero_iff_mem,
+      Ideal.mem_span_singleton]
+    exact ⟨w, by ring⟩
 
 /-- **Two unramified points with the same reduction agree modulo `p`** (draft §2 l.426–427). Let
 `k/ℚ_p` be unramified. The ring of integers of `\widehat{k^{ur}}` has maximal ideal `p O`, so a
