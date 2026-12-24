@@ -44,6 +44,27 @@ theorem comp_aeval_of_isTaylorAt {q : S.A →+* W} {f : S.A →+* MvPowerSeries 
       MvPolynomial.C) ((baseAt U q).comp MvPolynomial.C)) r
   · simp [baseAt, hf.2 i]
 
+omit [CharZero W] in
+/-- **Étale uniqueness.** Two ring maps from the chart into a ring that is Hausdorff for an ideal
+`I` are equal if they agree on the coordinates and modulo `I`. -/
+theorem etale_ext {R : Type*} [CommRing R] (I : Ideal R) (hI : ⨅ n, I ^ n = ⊥)
+    {f f' : S.A →+* R} (hu : ∀ i, f (U.u i) = f' (U.u i))
+    (hc : ∀ a, Ideal.Quotient.mk I (f a) = Ideal.Quotient.mk I (f' a)) : f = f' := by
+  let _ := (MvPolynomial.aeval (R := ℚ) U.u).toRingHom.toAlgebra
+  have : Algebra.Etale (MvPolynomial U.V ℚ) S.A := U.etale
+  let p : MvPolynomial U.V ℚ →+* R := f.comp (MvPolynomial.aeval U.u).toRingHom
+  have hp : f'.comp (MvPolynomial.aeval U.u).toRingHom = p := by
+    refine MvPolynomial.ringHom_ext (fun r => ?_) (fun i => ?_)
+    · exact RingHom.congr_fun (RingHom.ext_rat ((f'.comp (MvPolynomial.aeval U.u).toRingHom).comp
+        MvPolynomial.C) (p.comp MvPolynomial.C)) r
+    · simp [p, hu i]
+  let _ : Algebra (MvPolynomial U.V ℚ) R := p.toAlgebra
+  let g : S.A →ₐ[MvPolynomial U.V ℚ] R := { f with commutes' := fun _ => rfl }
+  let g' : S.A →ₐ[MvPolynomial U.V ℚ] R :=
+    { f' with commutes' := fun x => RingHom.congr_fun hp x }
+  have := Algebra.FormallyUnramified.ext_of_iInf I hI (g₁ := g) (g₂ := g') fun a => hc a
+  exact RingHom.ext fun a => AlgHom.congr_fun this a
+
 /-- **Uniqueness of the Taylor expansion** over any field of characteristic zero. -/
 theorem isTaylorAt_unique {q : S.A →+* W} {f f' : S.A →+* MvPowerSeries U.V W}
     (hf : IsTaylorAt U q f) (hf' : IsTaylorAt U q f') : f = f' := by
