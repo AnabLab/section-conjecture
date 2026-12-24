@@ -13,16 +13,11 @@ elements belong to the completion.
 
 namespace SectionConjecture.Phase2
 
-open MonoidWithZeroHom in
-/-- A maximal proper valuation subring admits a real-valued rank-one valuation,
-as needed for the completion in *The p-adic section conjecture*, §3
-(`lem:point-transfer`) and §4 (`prop:first-stage`). -/
-theorem rankOne_of_isCoatom {M : Type*} [Field M] (W : ValuationSubring M)
-    (hr : IsCoatom W) : Nonempty W.valuation.RankOne := by
-  have : W.valuation.IsNontrivial := not_not.mp (mt W.eq_top_iff.mpr hr.1)
-  suffices MulArchimedean W.ValueGroup by
-    exact Valuation.nonempty_rankOne_iff_mulArchimedean.mpr
-      (MulArchimedean.comap ValueGroup₀.embedding.toMonoidHom ValueGroup₀.embedding_strictMono)
+/-- The value group of a maximal proper valuation subring is archimedean, as needed for the
+completion in *The p-adic section conjecture*, §3 (`lem:point-transfer`) and §4
+(`prop:first-stage`). -/
+theorem mulArchimedean_valueGroup_of_isCoatom {M : Type*} [Field M] (W : ValuationSubring M)
+    (hr : IsCoatom W) : MulArchimedean W.ValueGroup := by
   constructor
   intro α β hβ
   obtain ⟨x, rfl⟩ := W.valuation_surjective α
@@ -53,6 +48,35 @@ theorem rankOne_of_isCoatom {M : Type*} [Field M] (W : ValuationSubring M)
   change x ∈ Z
   rw [hr.2 Z hlt]
   exact ValuationSubring.mem_top x
+
+open MonoidWithZeroHom in
+/-- A maximal proper valuation subring admits a real-valued rank-one valuation,
+as needed for the completion in *The p-adic section conjecture*, §3
+(`lem:point-transfer`) and §4 (`prop:first-stage`). -/
+theorem rankOne_of_isCoatom {M : Type*} [Field M] (W : ValuationSubring M)
+    (hr : IsCoatom W) : Nonempty W.valuation.RankOne := by
+  have : W.valuation.IsNontrivial := not_not.mp (mt W.eq_top_iff.mpr hr.1)
+  have := mulArchimedean_valueGroup_of_isCoatom W hr
+  exact Valuation.nonempty_rankOne_iff_mulArchimedean.mpr
+    (MulArchimedean.comap ValueGroup₀.embedding.toMonoidHom ValueGroup₀.embedding_strictMono)
+
+/-- A power of a value below one falls below every nonzero value of a maximal proper
+valuation subring. This chooses depths avoiding a fixed point in *The p-adic section
+conjecture*, §3 (`lem:local-normal-form`). -/
+theorem exists_pow_lt_valuation_of_isCoatom {M : Type*} [Field M] {W : ValuationSubring M}
+    (hr : IsCoatom W) {x y : M} (hx : W.valuation x < 1) (hy : y ≠ 0) :
+    ∃ n : ℕ, W.valuation x ^ n < W.valuation y := by
+  have := mulArchimedean_valueGroup_of_isCoatom W hr
+  have hy0 : 0 < W.valuation y := W.valuation.pos_iff.mpr hy
+  rcases eq_or_ne (W.valuation x) 0 with h0 | h0
+  · exact ⟨1, by rwa [pow_one, h0]⟩
+  have hx0 : 0 < W.valuation x := zero_lt_iff.mpr h0
+  obtain ⟨n, hn⟩ := MulArchimedean.arch (W.valuation y)⁻¹ (one_lt_inv₀ hx0 |>.mpr hx)
+  refine ⟨n + 1, ?_⟩
+  rw [inv_pow, inv_le_inv₀ hy0 (pow_pos hx0 n)] at hn
+  calc W.valuation x ^ (n + 1) < W.valuation x ^ n :=
+        pow_lt_pow_right_of_lt_one₀ hx0 hx n.lt_succ_self
+    _ ≤ W.valuation y := hn
 
 /-- For point transfer in *The p-adic section conjecture*, §3 (`lem:point-transfer`),
 weak approximation separates one equivalence class of absolute values from all the others.
