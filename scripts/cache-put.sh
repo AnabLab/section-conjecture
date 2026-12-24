@@ -29,19 +29,25 @@ pack() {
   fi
   scripts/extra-cache.py files | tar -cf - -T - | zstd -q -T4 -12 \
     | split -b 1900m -d -a 2 - "$1/deps-$key.tar.zst.part"
-  ls -l "$1"
+  (cd "$1" && sha256sum deps-* > SHA256SUMS && ls -l && cat SHA256SUMS)
 }
 
 # replace_assets TAG FILE...: upload the files under other names first, and only
 # then delete the old assets and rename the new ones. `gh release upload
 # --clobber` would delete an old asset before it uploads the new one, and
-# downloads would fail in those minutes.
+# downloads would fail in those minutes. An incomplete upload replaces nothing.
 replace_assets() {
   local tag="$1" new f name old ids; shift
   new="$(mktemp -d)"
   for f in "$@"; do ln -s "$(realpath "$f")" "$new/new-${f##*/}"; done
   gh release upload "$tag" --repo "$repo" --clobber "$new"/new-*
   rm -r "$new"
+  gh release view "$tag" --repo "$repo" --json assets --jq '.assets[] | "\(.name) \(.size)"' > "$new.sizes"
+  for f in "$@"; do
+    grep -qxF "new-${f##*/} $(stat -L -c %s "$f")" "$new.sizes" \
+      || { echo "the upload of ${f##*/} is incomplete; keeping the old assets" >&2; return 1; }
+  done
+  rm "$new.sizes"
   ids="$(gh api "repos/$repo/releases/tags/$tag" --jq .id)"
   ids="$(gh api --paginate "repos/$repo/releases/$ids/assets" --jq '.[] | "\(.name) \(.id)"')"
   for f in "$@"; do
@@ -53,7 +59,12 @@ replace_assets() {
   done
 }
 
+# What `pack` made has to arrive here complete: on 2026-12-24 a download of the packed
+# cache stopped early without an error, and the broken archive replaced a good one.
 upload() {
+  if ! (cd "$1" && sha256sum --check --strict SHA256SUMS); then
+    echo "$1 is not what --pack made; nothing uploaded" >&2; exit 1
+  fi
   if ! gh release view "$tag" --repo "$repo" >/dev/null 2>&1; then
     gh release create "$tag" --repo "$repo" --prerelease --title "Dependency oleans $key" \
       --notes "Build outputs of the dependencies (except Mathlib) for cache key $key.

@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.GenericValuation
+import SectionConjecture.PartI.ChartDisk
 
 /-!
 # The residue disks of a good model (step D3.8 of #869, the geometric part)
@@ -31,7 +32,9 @@ and the relation "`P` is centred at `x`" (`GoodModel.IsCentre`):
 * (a) `exists_isCentre`: every place of `F_0` is centred at a closed point of `𝒳_s`;
 * (a′) `eq_of_isCentre`: a point is the centre of at most one place;
 * (b) `exists_residueDisk_eq_localSubring`: the residue disk with `R = 𝒪_{𝒳,x}` at a closed
-  point `x`, from a standard étale chart and Hensel lifting (`HenselLift.lean`);
+  point `x`. It is proved from a standard étale chart at `x` (`exists_standardEtaleChart`, the
+  geometry) and `exists_residueDisk_of_standardEtale` (`ChartDisk.lean`, the algebra: Hensel
+  lifting and reduction modulo `𝔪`);
 * (c) `exists_isUnit_localSubring`: the frame `f h^{p^N}`, a unit of `𝒪_{𝒳,x}`;
 * (d) `eq_of_le_localSubring`: a valuation ring over `𝒪_{ℂ_p}` that contains the local rings at
   two different points of `𝒳_s` is `O_Y`.
@@ -100,7 +103,7 @@ end SmoothProjCurve.GoodModel
 
 open SmoothProjCurve.GoodModel
 
-/-! ### The four parts of `exists_modelDisks`
+/-! ### The parts of `exists_modelDisks`
 
 Throughout, `φ : Spec O_Y → 𝒳` is the map of `IsSpecialFibreValuation` (`IsSpecialFibreMap`), and
 `ξ` is the image of the closed point, the generic point of the special fibre `𝒳_s`. The points `x`
@@ -146,6 +149,51 @@ theorem eq_of_isCentre (x : 𝒳.sch.left) (hx : φ.base (IsLocalRing.closedPoin
     (hQ : IsCentre φ x Q) : P = Q := by
   sorry
 
+/-- **(b1) A standard étale chart at a closed point of the special fibre** (part of
+`exists_residueDisk_eq_localSubring`; draft §3, `metrodisks.tex` l.62–80). Let `x` be a closed
+point of `𝒳_s`. There are an `𝒪_{ℂ_p}`-algebra `S`, standard étale over `𝒪_{ℂ_p}[t]`, an
+injective map `ι : S → F` over `𝒪_{ℂ_p}` and a point `ψ : S → κ` over `𝒪_{ℂ_p}` such that:
+* `𝒪_{𝒳,x}` (`localSubring`) is the localization of `S` at `ker ψ`: the `g ∈ F` with
+  `g ι(s) = ι(a)` for some `a, s ∈ S` with `ψ(s) ≠ 0`;
+* `O_Y = 𝒪_{𝒳,ξ}` is the localization of `S` at `𝔪S`, where `𝔪` is the maximal ideal of
+  `𝒪_{ℂ_p}`.
+
+Geometrically, `Spec S` is an affine neighbourhood of `x`, `ι` is the inclusion of its ring of
+functions into the function field, `ψ` is the point `x`, and `𝔪S` is the generic point `ξ` of
+the special fibre. `exists_residueDisk_of_standardEtale` (`ChartDisk.lean`) builds the residue
+disk at `x` from these data.
+
+Proof.
+* `𝒳` is integral: it is flat over `𝒪_{ℂ_p}`, so its generic fibre `X` is dense, and it is
+  reduced, being smooth.
+* Take an affine open `Spec A ∋ x`. `A` is of finite presentation over `𝒪_{ℂ_p}` and smooth at
+  `x`, so for some `f ∉ 𝔭_x` and some `n`, `S = A_f` is standard étale over
+  `𝒪_{ℂ_p}[t_1, …, t_n]` (`Algebra.IsSmoothAt.exists_isStandardEtale_mvPolynomial`). Then
+  `Ω_{S/𝒪_{ℂ_p}}` is free of rank `n`, and its rank at the generic point of `𝒳` is
+  `trdeg(F/ℂ_p) = 1`; so `n = 1`.
+* `ξ ∈ Spec S`, as `ξ ⤳ x`. `ι` is the composite `S → 𝒪_{𝒳,ξ} ≅ O_Y ⊂ F` (`hφ`), injective
+  since `𝒳` is integral.
+* `x` is a closed point of `𝒳_s`, which is of finite type over `κ = 𝔽̄_p`, so `κ(x) = κ`
+  (Nullstellensatz). `ψ` is `S → κ(x)`.
+* The stalks at points of `Spec S` are localizations of `S`. The special fibre `Spec(S/𝔪S)` is
+  open in `𝒳_s`, hence irreducible (`ξ` specializes to every point of `𝒳_s`, `hφ`), and it is
+  reduced, being smooth over `κ`. So `𝔪S` is prime, and it is the point `ξ`.
+
+Needs further decomposition. -/
+theorem exists_standardEtaleChart (x : 𝒳.sch.left)
+    (hx : φ.base (IsLocalRing.closedPoint OY.1) ⤳ x) (hxc : IsClosed ({x} : Set 𝒳.sch.left)) :
+    ∃ (S : Type) (_ : CommRing S) (_ : Algebra (PadicComplexInt p) S)
+      (_ : Algebra (MvPolynomial (Fin 1) (PadicComplexInt p)) S)
+      (_ : IsScalarTower (PadicComplexInt p) (MvPolynomial (Fin 1) (PadicComplexInt p)) S)
+      (_ : Algebra.IsStandardEtale (MvPolynomial (Fin 1) (PadicComplexInt p)) S)
+      (ι : S →+* F) (ψ : S →ₐ[PadicComplexInt p] κ p),
+      Function.Injective ι ∧
+      (∀ a : PadicComplexInt p, ι (algebraMap _ S a) = algebraMap ℂ_[p] F a) ∧
+      (localSubring φ x : Set F) = {g | ∃ a s : S, ψ s ≠ 0 ∧ g * ι s = ι a} ∧
+      (OY.1 : Set F) = {g | ∃ a s : S,
+        s ∉ (maximalIdeal (PadicComplexInt p)).map (algebraMap _ S) ∧ g * ι s = ι a} := by
+  sorry
+
 /-- **(b) The residue disk at a closed point of the special fibre** (part of `exists_modelDisks`;
 draft §3, `metrodisks.tex` l.62–80 and l.95–102). Let `x` be a closed point of `𝒳_s` and `P` the
 place of `F_0` centred at `x`. There is a residue disk `D` of `O_Y` (`ResidueDisk`) with
@@ -153,24 +201,11 @@ place of `F_0` centred at `x`. There is a residue disk `D` of `O_Y` (`ResidueDis
 reduces to the `t̄`-adic expansion at `P`: for `g ∈ R` with expansion `Σ g_i T^i` and every `m`,
 `ḡ − Σ_{i<m} ḡ_i t̄^i` is `0` or has order at least `m` at `P`.
 
-Proof.
-* Chart. `𝒳 → Spec 𝒪_{ℂ_p}` is smooth of relative dimension `1` at `x`, so near `x` it is
-  standard étale over `𝒪_{ℂ_p}[t]` (`Algebra.IsSmoothAt.exists_isStandardEtale_mvPolynomial`).
-  Then `t̄ − t̄(x)` is a uniformizer of `𝒪_{𝒳_s,x}`.
-* Disk. `x` is a `κ`-point of the chart. It lifts to an `𝒪_{ℂ_p}`-point, since `𝒪_{ℂ_p}` is
-  Henselian (`HenselLift.lean`). Recentre `t` so that `t = 0` at this point. The point is then a
-  map of the chart to `𝒪_{ℂ_p}[[T]]/(T)` over `t ↦ T`, and it lifts to `𝒪_{ℂ_p}[[T]]`, since
-  `(𝒪_{ℂ_p}[[T]], (T))` is a Henselian pair (`exists_lift_standardEtale`,
-  `IsAdicComplete.henselianRing`). Elements outside the prime of `x` have expansions with unit
-  constant term, so the map extends to `expand : 𝒪_{𝒳,x} → 𝒪_{ℂ_p}[[T]]`.
-* Reduction. Modulo `𝔪`, `expand` is the completion `𝒪_{𝒳_s,x} → κ[[t̄]]`, which is injective.
-  This gives the expansion property at `P`, and the field `mem_nonunits_iff` of `ResidueDisk`:
-  `|g|_Y < 1` exactly when `g` maps to `0` in `𝒪_{𝒳_s,x}`.
-* Injectivity. Evaluating at `T = c` for `c ∈ 𝔪` gives infinitely many `ℂ_p`-points of the generic
-  fibre, at which an element of the kernel of `expand` vanishes; a nonzero element of `F` has only
-  finitely many zeros.
-
-Needs further decomposition. -/
+Proof. (b1) `exists_standardEtaleChart` gives a standard étale chart `S` at `x` over
+`𝒪_{ℂ_p}[t]`, in which `𝒪_{𝒳,x}` and `O_Y` are localizations of `S`. From it,
+`exists_residueDisk_of_standardEtale` (`ChartDisk.lean`) builds the disk: Hensel lifting
+gives the expansion, and its reduction modulo `𝔪` is the `t̄`-adic expansion in
+`𝒪_{𝒳_s,x}`. -/
 theorem exists_residueDisk_eq_localSubring (x : 𝒳.sch.left)
     (hx : φ.base (IsLocalRing.closedPoint OY.1) ⤳ x) (hxc : IsClosed ({x} : Set 𝒳.sch.left))
     (P : TauCeti.Place (κ p) (ResidueField OY.1)) (hP : IsCentre φ x P) :
@@ -185,7 +220,10 @@ theorem exists_residueDisk_eq_localSubring (x : 𝒳.sch.left)
             ∑ i ∈ Finset.range m, algebraMap (κ p) (ResidueField OY.1)
               (residue (PadicComplexInt p) (PowerSeries.coeff i (D.expand g))) *
               residue OY.1 ⟨D.t, D.le_OY D.t.2⟩ ^ i) := by
-  sorry
+  obtain ⟨S, _, _, _, _, _, ι, ψ, hι, hι𝒪, hR, hOY⟩ :=
+    exists_standardEtaleChart p OY X 𝒳 η hη φ hφ x hx hxc
+  exact exists_residueDisk_of_standardEtale OY (localSubring φ x) ι ψ hι hι𝒪 hR hOY P
+    fun g hg => hP g hg
 
 /-- **(c) A local frame for `f` at a point of the special fibre** (part of `exists_modelDisks`;
 draft §3, `metrodisks.tex` l.62–80). Let `f ∈ F^×` have `|f|_Y = 1` and `div f = p^N D`. At every
