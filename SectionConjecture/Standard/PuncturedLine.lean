@@ -50,27 +50,22 @@ private theorem fixes_of_mem_adjoin {F L : Type} [Field F] [Field L] [Algebra F 
     { RingHom.eqLocusField σ.toRingHom (RingHom.id L) with algebraMap_mem' := hF }
   exact (IntermediateField.adjoin_le_iff.mpr (fun y hy ↦ hR y hy) : _ ≤ Fix) hx
 
-/-- **Standard result.** In the constant field extension `F' = F·K̄` of a curve function field
-`F/K` by an algebraic closure `K̄` of `K`, only finitely many places of `F'/K̄` lie above a given
-place `P` of `F/K`: exactly `deg P` of them. H. Stichtenoth, *Algebraic Function Fields and
-Codes*, 2nd ed., GTM 254, Springer, 2009, Corollary 3.6.5 (with Proposition 3.6.1 and
-Theorem 3.6.3 for the setting).
-
-`F'` is given abstractly, generated as a field by the images of `F` and `K̄` (`hgen`). Since `K`
-is algebraically closed in `F`, `F ⊗_K K̄` is a field (Stichtenoth, Lemma 3.6.2), so `F'` is
-isomorphic to `F ⊗_K K̄`, which is the compositum `F K̄` inside an algebraic closure of `F`.
-A place `Q` lies above `P` when `O_Q ∩ F = O_P`.
-
-Searched Mathlib, openai/math and TauCeti for constant field extensions of function fields and
-their places: none states this. -/
-theorem finite_setOf_liesOver_constantExtension (K F K' F' : Type) [Field K] [Field F] [Field K']
-    [Field F'] [Algebra K F] [Algebra K K'] [Algebra K' F'] [Algebra F F'] [Algebra K F']
-    [IsScalarTower K F F'] [IsScalarTower K K' F'] [PerfectField K] [IsAlgClosure K K']
-    (hF : IsCurveFunctionField K F)
-    (hgen : (algebraMap F F').fieldRange ⊔ (algebraMap K' F').fieldRange = ⊤) (P : Place K F) :
+/-- In a function field `F'/K'` over a field of characteristic zero, only finitely many places
+lie above a place `P` of a subfield `F`: they are poles of the inverse of a uniformizer at `P`. -/
+theorem finite_places_above (K F K' F' : Type) [Field K] [Field F] [Field K']
+    [Field F'] [Algebra K F] [Algebra K' F'] [Algebra F F']
+    [CharZero K'] [WeilCurves.FunctionField.IsFunctionField K' F'] (P : Place K F) :
     {Q : Place K' F' | ∀ x : F, (x = 0 ∨ 0 ≤ P.ord x) ↔
       (algebraMap F F' x = 0 ∨ 0 ≤ Q.ord (algebraMap F F' x))}.Finite := by
-  sorry
+  obtain ⟨z, hz0, hz⟩ := P.exists_ord_one_ne_zero
+  have hf := WeilCurves.FunctionField.Place.finite_setOf_notMem (k := K')
+    (algebraMap F F' z⁻¹)
+  refine (hf.preimage (Place.equivWC K' F').injective.injOn).subset ?_
+  intro Q hQ hm
+  rcases (hQ z⁻¹).mpr hm with h | h
+  · exact inv_ne_zero hz0 h
+  · rw [P.ord_inv hz0, hz] at h
+    omega
 
 /-- **Standard result.** Over an algebraically closed field `k` of characteristic zero, the
 Galois group of a finite Galois extension of `k(t)` unramified outside a finite set `S` of
@@ -105,10 +100,9 @@ SGA 1, Exp. XIII, Cor. 2.12, applied to the complement of the geometric
 points above `S` in the projective line. One may use the number of these
 geometric points as a bound, padding a generating tuple by identities.
 
-The bound is the number of places of `K̄(t)` above `S`
-(`finite_setOf_liesOver_constantExtension`), and the generators come from the algebraically
-closed case (`exists_generators_punctured_line_of_isAlgClosed`) applied to `T'(E)` over
-`T' = K̄(t)`. -/
+The bound is the number of places of `K̄(t)` above `S` (`finite_places_above`), and the
+generators come from the algebraically closed case
+(`exists_generators_punctured_line_of_isAlgClosed`) applied to `T'(E)` over `T' = K̄(t)`. -/
 theorem exists_generator_bound_punctured_line (K T M : Type) [Field K] [Field T]
     [Field M] [CharZero K] [Algebra K T] [Algebra T M] [Algebra K M]
     [IsScalarTower K T M] [IsAlgClosure T M] (hT : Nonempty (T ≃ₐ[K] RatFunc K))
@@ -118,8 +112,8 @@ theorem exists_generator_bound_punctured_line (K T M : Type) [Field K] [Field T]
         Subgroup.closure (Set.range s) = (constantsFixing K T M).map
           (AlgEquiv.restrictNormalHom E) := by
   obtain ⟨e⟩ := hT
-  have hTc : IsCurveFunctionField K T := isCurveFunctionField_of_algEquiv_ratFunc e
-  have : WeilCurves.FunctionField.IsFunctionField K T := hTc.isFunctionField
+  have : WeilCurves.FunctionField.IsFunctionField K T :=
+    (isCurveFunctionField_of_algEquiv_ratFunc e).isFunctionField
   have : CharZero T := charZero_of_injective_algebraMap (algebraMap K T).injective
   have : CharZero M := charZero_of_injective_algebraMap (algebraMap T M).injective
   have : IsAlgClosed M := IsAlgClosure.isAlgClosed T
@@ -148,25 +142,14 @@ theorem exists_generator_bound_punctured_line (K T M : Type) [Field K] [Field T]
   have : Module.IsTorsionFree T' M :=
     Module.isTorsionFree_iff_algebraMap_injective.mpr (algebraMap T' M).injective
   have : IsAlgClosure T' M := ⟨inferInstance, Algebra.IsAlgebraic.tower_top (K := T) T'⟩
-  have hgen : (algebraMap T T').fieldRange ⊔ (algebraMap Kb T').fieldRange = ⊤ := by
-    set J := (algebraMap T T').fieldRange ⊔ (algebraMap Kb T').fieldRange
-    have hle : T'.toSubfield ≤ J.map (algebraMap T' M) := by
-      rw [IntermediateField.adjoin_toSubfield]
-      refine Subfield.closure_le.mpr ?_
-      rintro _ (⟨c, rfl⟩ | rfl)
-      · exact ⟨algebraMap Kb T' c, (le_sup_right : _ ≤ J) ⟨c, rfl⟩, rfl⟩
-      · exact ⟨algebraMap T T' (e.symm RatFunc.X), (le_sup_left : _ ≤ J) ⟨_, rfl⟩, rfl⟩
-    refine eq_top_iff.mpr fun y _ ↦ ?_
-    obtain ⟨z, hz, hzy⟩ := hle y.2
-    rwa [(algebraMap T' M).injective hzy] at hz
   let S' : Set (Place Kb T') := {Q | ∃ P ∈ S, ∀ x : T, (x = 0 ∨ 0 ≤ P.ord x) ↔
     (algebraMap T T' x = 0 ∨ 0 ≤ Q.ord (algebraMap T T' x))}
+  have hT' : Nonempty (T' ≃ₐ[Kb] RatFunc Kb) := ⟨(RatFunc.algEquivOfTranscendental tM htM).symm⟩
+  have := (isCurveFunctionField_of_algEquiv_ratFunc hT'.some).isFunctionField
   have hS' : S'.Finite := by
-    refine (hS.biUnion fun P _ ↦
-      finite_setOf_liesOver_constantExtension K T Kb T' hTc hgen P).subset ?_
+    refine (hS.biUnion fun P _ ↦ finite_places_above K T Kb T' P).subset ?_
     rintro Q ⟨P, hP, hQ⟩
     exact Set.mem_biUnion hP hQ
-  have hT' : Nonempty (T' ≃ₐ[Kb] RatFunc Kb) := ⟨(RatFunc.algEquivOfTranscendental tM htM).symm⟩
   refine ⟨S'.ncard, fun E _ _ hE ↦ ?_⟩
   obtain ⟨p, hp, hsplit⟩ := IsGalois.is_separable_splitting_field (F := T) (E := E)
   have hEroot : Algebra.adjoin T (p.rootSet M) = E.val.range :=
