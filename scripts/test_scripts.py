@@ -568,6 +568,32 @@ class Enqueue(unittest.TestCase):
                 replay.git("update-ref", "refs/heads/main", replay.main)  # 1 and 2 are merged
                 self.assertEqual([replay.landed(n) for n in (1, 2, 3)], [True, True, False])
 
+    def test_stack(self):
+        """After #1, #2 changes the same line again. That conflicts only if #1 was squashed."""
+        def git(*args):
+            subprocess.run(["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True)
+
+        def commit(number, start, text):
+            git("checkout", "-q", "--detach", start)
+            with open(os.path.join(repo, "a"), "w") as f:
+                f.write(text)
+            git("add", "a")
+            git("commit", "-q", "-m", "x")
+            git("update-ref", f"refs/pull/{number}/head", "HEAD")
+        with tempfile.TemporaryDirectory() as repo:
+            git("init", "-q", "-b", "main")
+            git("commit", "-q", "--allow-empty", "-m", "start")
+            commit(1, "main", "one\n")
+            commit(2, "refs/pull/1/head", "two\n")
+            real = subprocess.run
+
+            def local(args, **kw):
+                return real([repo if str(a).startswith("https://") else a for a in args], **kw)
+            for squash in (True, False):
+                with tempfile.TemporaryDirectory() as scratch, mock.patch.object(enqueue.subprocess, "run", local):
+                    replay = enqueue.Replay(scratch, [1, 2], squash)
+                    self.assertEqual([replay.add(1), replay.add(2)], [True, not squash])
+
 
 class ExtraCache(unittest.TestCase):
     def test_imports(self):
