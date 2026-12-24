@@ -6,6 +6,17 @@ import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.Euler
 import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
+import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.PrincipalParts.RepartitionCohomology
+import TauCeti.AlgebraicGeometry.Geometrically.FunctionField
+import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.EulerCharacteristic
+import TauCeti.FieldTheory.FunctionField.Differential.Dimension
+import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.EulerBase
+import OAI.NumberTheory.Transcendence.Geo.QC.Free
+import SectionConjecture.Curves.GenusComparison
+import SectionConjecture.Curves.ModelPlaces
+import SectionConjecture.Foundations.AbVarBaseChange
+import SectionConjecture.PartI.Defect
+import SectionConjecture.Standard.AbelJacobiSystem
 
 /-!
 # The dimension of the Jacobian is the genus
@@ -121,5 +132,144 @@ theorem h_eq_finrank_cohomology (k : Type) [Field k] (f : X ⟶ Sp k) (n : ℕ) 
   exact (hLinearEquiv X k f n).finrank_eq.trans
     (Scheme.Modules.finrank_cohomology_congr k
       (TauCeti.AlgebraicGeometry.InvertibleSheaf.trivialObjIsoUnit X) n).symm
+
+section Genus
+
+variable {K E L : Type} [Field K] [Field E] [Field L] [Algebra K E] [Algebra K L]
+
+/-- The genus is invariant under isomorphisms of function fields. -/
+theorem genus_eq_tauCeti_of_algEquiv (t : E ≃ₐ[K] L) : genus K E = TauCeti.genus K L := by
+  let e := Place.tauCetiEquiv t
+  rw [genus, TauCeti.genus, sSup_range]
+  refine (Finsupp.equivCongrLeft e).iSup_congr fun (D : Divisor K E) => ?_
+  have hdeg : TauCeti.Divisor.degree (Finsupp.equivMapDomain e D) = D.deg := by
+    simp only [TauCeti.Divisor.degree_apply, Finsupp.sum_equivMapDomain, e,
+      Place.degree_tauCetiEquiv, Divisor.deg]
+  have hspace : TauCeti.riemannRochSpace (Finsupp.equivMapDomain e D) =
+      D.space.map t.toLinearMap := by
+    ext x
+    rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    rw [TauCeti.mem_riemannRochSpace_iff_neg_le_ord hx]
+    have hx' : t.symm x ≠ 0 := by simpa using hx
+    change _ ↔ ∃ y, (y = 0 ∨ ∀ P : Place K E, -D P ≤ P.ord y) ∧ t y = x
+    constructor
+    · intro h
+      refine ⟨t.symm x, .inr fun P => ?_, t.apply_symm_apply x⟩
+      have hord : (e P).ord x = P.ord (t.symm x) := by
+        simpa using Place.ord_tauCetiEquiv t P (t.symm x)
+      have := h (e P)
+      rwa [TauCeti.AlgebraicGeometry.WeilDivisor.coeff, Finsupp.equivMapDomain_apply,
+        Equiv.symm_apply_apply, hord] at this
+    · rintro ⟨y, hy, rfl⟩ Q
+      have hy0 : y ≠ 0 := by rintro rfl; simp at hx
+      obtain ⟨P, rfl⟩ := e.surjective Q
+      rw [TauCeti.AlgebraicGeometry.WeilDivisor.coeff, Finsupp.equivMapDomain_apply,
+        Equiv.symm_apply_apply]
+      exact (Place.ord_tauCetiEquiv t P y).symm ▸ hy.resolve_left hy0 P
+  rw [Finsupp.equivCongrLeft_apply, hdeg, TauCeti.Divisor.dim_def, hspace, Divisor.ell,
+    LinearEquiv.finrank_map_eq]
+
+end Genus
+
+section Curve
+
+open TauCeti.AlgebraicGeometry SchemeWeilDivisor
+
+variable {K E : Type} [Field K] [Field E] [Algebra K E]
+
+/-- A flat monomorphism `Spec E → Y` presents `E` as the function field of `Y` (as in
+`Curves/ModelPlaces.lean`). -/
+theorem exists_genericEquiv {Y : Scheme.{0}} [AlgebraicGeometry.IsIntegral Y]
+    [Y.Over (Spec (.of K))] (η : Spec (.of E) ⟶ Y) [Flat η] [Mono η]
+    (hK : η ≫ (Y ↘ Spec (.of K)) = Spec.map (CommRingCat.ofHom (algebraMap K E))) :
+    Nonempty (E ≃ₐ[K] Y.functionField) := by
+  have hη : η (IsLocalRing.closedPoint E) = genericPoint Y := by
+    obtain ⟨s, _, hs⟩ := Flat.generalizingMap η
+      (genericPoint_specializes (η (IsLocalRing.closedPoint E)))
+    exact (congrArg η (Subsingleton.elim _ s)).trans hs
+  have hfac : ∃ u : Y.presheaf.stalk (η (IsLocalRing.closedPoint E)) ⟶ CommRingCat.of E,
+      Spec.map u ≫ Y.fromSpecStalk (η (IsLocalRing.closedPoint E)) = η :=
+    ⟨Scheme.stalkClosedPointTo η, Scheme.Spec_stalkClosedPointTo_fromSpecStalk η⟩
+  rw [hη] at hfac
+  obtain ⟨u, hu⟩ := hfac
+  have : Mono (Spec.map u) := mono_of_mono_fac hu
+  have : Surjective (Spec.map u) := ⟨Function.surjective_to_subsingleton _⟩
+  have hbij := isIso_SpecMap_iff.mp (Flat.isIso_of_surjective_of_mono (Spec.map u))
+  have hbase : CommRingCat.ofHom (algebraMap K Y.functionField) ≫ u =
+      CommRingCat.ofHom (algebraMap K E) := by
+    apply Spec.map_injective
+    rw [Spec.map_comp, ← Y.fromSpecStalk_genericPoint_comp_over (k := K),
+      ← Category.assoc, hu, hK]
+  exact ⟨(AlgEquiv.ofRingEquiv (f := RingEquiv.ofBijective u.hom hbij)
+    fun c => congrArg (fun f : CommRingCat.of K ⟶ CommRingCat.of E => f c) hbase).symm⟩
+
+/-- **The genus is `dim H¹(X, 𝒪_X)`.** For a smooth projective curve `X` with function field
+`E`, Tau Ceti's first cohomology of `𝒪_X` has dimension the genus of `E`: its dual is the space
+of regular Weil differentials (Stichtenoth, Remark 1.5.12). -/
+theorem finrank_cohomology_one_eq_genus (hE : IsCurveFunctionField K E) (X : SmoothProjCurve K)
+    (η : SAV.spec K E ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left) :
+    letI : X.toOver.left.Over (Spec (.of K)) := ⟨X.toOver.hom⟩
+    Module.finrank K
+      (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X.toOver.left).obj 1) = genus K E := by
+  let : X.toOver.left.Over (Spec (.of K)) := ⟨X.toOver.hom⟩
+  have : AlgebraicGeometry.IsIntegral X.toOver.left :=
+    GeometricallyIntegral.isIntegral_of_subsingleton X.toOver.hom
+  have := hη.1
+  have := hη.2
+  obtain ⟨t⟩ := exists_genericEquiv (K := K) (E := E) (Y := X.toOver.left) η.left η.w
+  have : ∀ x : X.toOver.left, IsRegularLocalRing (X.toOver.left.presheaf.stalk x) :=
+    isRegularLocalRing_stalk_of_smooth X.toOver.hom
+  have : X.toOver.left.IsSeparated := ⟨by
+    rw [← Limits.terminal.comp_from X.toOver.hom]
+    infer_instance⟩
+  have : AlgebraicGeometry.IsNoetherian X.toOver.left := X.toOver.hom.noetherian_dom
+  have hex : ValuativeCriterion.Existence (X.toOver.left ↘ Spec (.of K)) :=
+    (UniversallyClosed.eq_valuativeCriterion ▸
+      (inferInstance : UniversallyClosed X.toOver.hom)).1
+  have hdim (x : X.toOver.left) : Order.coheight x ≤ 1 := by
+    exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim x).trans X.dim_eq_one.le
+  have : Algebra.EssFiniteType K E := IntermediateField.fg_top_iff.mp hE.fg
+  have : Algebra.EssFiniteType K X.toOver.left.functionField :=
+    .of_surjective t.toAlgHom t.surjective
+  have hF : TauCeti.IsFunctionField K X.toOver.left.functionField :=
+    TauCeti.isFunctionField_iff_trdeg_eq_one.mpr (t.trdeg_eq.symm.trans hE.trdeg_eq_one)
+  have : GeometricallyIntegral (X.toOver.left ↘ Spec (.of K)) := X.geometricallyIntegral
+  have hk : IsIntegrallyClosedIn K X.toOver.left.functionField :=
+    isIntegrallyClosedIn_functionField_of_geometricallyIntegral
+  have := finiteDimensional_cohomology_one_sheaf_of_isFunctionField hex hdim hF 0
+  rw [← Scheme.Modules.finrank_cohomology_congr K (sheafZeroIsoTrivial hdim) 1,
+    ← Subspace.dual_finrank_eq,
+    (cohomologyOneDualEquivWeilDifferentialFiltration hex hdim hF 0).finrank_eq, map_zero,
+    TauCeti.finrank_weilDifferentialFiltration_zero hF hk, genus_eq_tauCeti_of_algEquiv t]
+
+/-- openai/math's `h¹(𝒪)` of a curve does not change under extension of the base field. -/
+theorem h_sftBaseChange (X : SmoothProjCurve K) (K' : Type) [Field K'] [Algebra K K'] :
+    (X.sftBaseChange K').X.𝒪.self.h (X.sftBaseChange K').π 1 =
+      X.toSFT.X.𝒪.self.h X.toSFT.π 1 := by
+  have : CompactSpace X.toSFT.X :=
+    (quasiCompact_iff_compactSpace X.toOver.hom).mp inferInstance
+  have : QuasiSeparatedSpace X.toSFT.X := quasiSeparatedSpace_of_quasiSeparated X.toOver.hom
+  exact (X.toSFT.cart _).hom.map𝒪.isBC_toMod.h_eq (X.toSFT.cart _).pb
+    X.toSFT.X.𝒪.vb_self.qc 1
+
+/-- **The Jacobian of a curve has dimension the genus.** -/
+theorem dimNat_eq_genus [CharZero K] (hE : IsCurveFunctionField K E) (X : SmoothProjCurve K)
+    (η : SAV.spec K E ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left) (𝒥 : X.AbelJacobiSystem) :
+    (ofTC 𝒥.J).dimNat = genus K E := by
+  obtain ⟨K', _, _, y, J₀, a, ha, hdim⟩ := exists_albanese_krullDim_eq X
+  have h := AbelianVariety.dim_eq_of_iso ((𝒥.isAlbanese K' y).uniqueUpToIso ha)
+  have h₁ := AV.baseChange_dim (k := K') (ofTC 𝒥.J)
+  have h₂ := AV.baseChange_dim (k := K') (ofTC J₀)
+  have hJ : (ofTC 𝒥.J).dim = topologicalKrullDim J₀.toOver.left := by
+    rw [← h₁]
+    exact h.trans h₂
+  have hg := finrank_cohomology_one_eq_genus hE X η hη
+  rw [← h_eq_finrank_cohomology] at hg
+  unfold SAV.AbVar.dimNat
+  rw [hJ, hdim, h_sftBaseChange X K']
+  simpa using hg
+
+end Curve
 
 end SectionConjecture.JacobianGenus

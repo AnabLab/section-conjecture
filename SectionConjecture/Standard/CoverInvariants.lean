@@ -6,6 +6,7 @@ import SectionConjecture.Foundations.AbVarBaseChange
 import SectionConjecture.Standard.AbelJacobiSystem
 import SectionConjecture.Standard.GeometricAbelianization
 import SectionConjecture.Standard.TateRank
+import SectionConjecture.Standard.JacobianGenus
 
 /-!
 # Degree, ramification and Jacobian of the covers `C_n`
@@ -57,8 +58,8 @@ J.-P. Serre, *Algebraic groups and class fields*, Springer, 1988, Chapter V, §1
 theorem dimNat_jacobian_eq_genus [CharZero K] {E : Type} [Field E] [Algebra K E]
     (hE : IsCurveFunctionField K E) (X : SmoothProjCurve K) (η : SAV.spec K E ⟶ X.toOver)
     (hη : Flat η.left ∧ Mono η.left) (𝒥 : X.AbelJacobiSystem) :
-    (ofTC 𝒥.J).dimNat = genus K E := by
-  sorry
+    (ofTC 𝒥.J).dimNat = genus K E :=
+  JacobianGenus.dimNat_eq_genus hE X η hη 𝒥
 
 /-- The Jacobian `J_X = IsCurveFunctionField.jacobian` of the curve `X` with function field
 `F/K` has dimension the genus `g` of `F/K`. It is Albanese for `X_F` with the generic point, as
