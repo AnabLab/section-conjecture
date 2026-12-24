@@ -216,8 +216,13 @@ class Compare(unittest.TestCase):
         old = {"a": ("1", "theorem", "x", "s")}
         for new, errors in ((("1", "theorem", "w", "s"), 0), (("9", "theorem", "w", "s"), 0),
                             (("1", "theorem", "w", "r"), 1), (("1", "theorem", "w", None), 1),
-                            (("1", "theorem", "x", None), 0)):
+                            (("1", "theorem", "x", None), 0),
+                            # a stable hash that was computed in another way doesn't count
+                            (("1", "theorem", "x", "2:s"), 0), (("9", "theorem", "w", "2:s"), 1)):
             self.assertEqual(len(compare.errors(old, {"a": new})), errors, new)
+        old = {"a": ("1", "theorem", "x", "2:s")}
+        self.assertEqual(compare.errors(old, {"a": ("9", "theorem", "w", "2:s")}), [])
+        self.assertEqual(len(compare.errors(old, {"a": ("1", "theorem", "x", "2:r")})), 1)
 
     def test_read(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -255,8 +260,9 @@ class Classify(unittest.TestCase):
         d = lambda h, stable: {**self.base, "d": ("SectionConjecture.A", "definition", h, stable)}
         with mock.patch.object(self, "base", d("2", "s")):
             self.assertEqual(self.why([self.A], d("9", "s")), [])
-            for pr in (d("2", "r"), d("9", None)):
+            for pr in (d("2", "r"), d("9", None), d("9", "2:s")):
                 self.assertTrue(self.why([self.A], pr))
+            self.assertEqual(self.why([self.A], d("2", "2:r")), [])
 
     def test_read_decls(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -582,10 +582,14 @@ to automorphisms that commute with the Galois action and the norms between the l
 automorphism need not preserve the kernels of the norms `J_{C_n} → J'_n` that the local `push`
 requires. Producing both together avoids this: both are Shapiro's lemma and Kummer theory.
 
-Proof sketch. Take `𝒟` as in `DeckComparison.nonempty`. Shapiro identifies `V_{n,m}` with
-`H¹(Δ ∩ H_n, μ_{p^m})`, Kummer theory on `C_{n,K̄}` identifies that with `J_n[p^m]` (J. S. Milne,
-*Étale cohomology*, Princeton, 1980, III.4.11), and `θT : Δ^ab ⊗ ℤ_p ≅ T_pJ_X` (S. Lang, *Abelian
-varieties*, Interscience, 1959, Chapter VI, Theorem 3). By `CoverTower.existsUnique_localCoverIso`,
+Proof sketch. For `𝒟` (l.143–150): `θT : Δ^ab ⊗ ℤ_p ≅ T_pJ_X` as `G_K`-modules (S. Lang,
+*Abelian varieties*, Interscience, 1959, Chapter VI, Theorem 3; J.-P. Serre, *Algebraic groups and
+class fields*, Springer, 1988, Chapter VI, Proposition 9). Modulo `p^n` it identifies the deck
+group `Δ/Δ_n = T/p^n` of `C_{n,K̄}/X_{K̄}` with `J_X[p^n]`, which gives `θ`. Shapiro identifies
+`V_{n,m}` with `H¹(Δ ∩ H_n, μ_{p^m})`, and Kummer theory on `C_{n,K̄}` identifies that with
+`J_n[p^m]` (J. S. Milne, *Étale cohomology*, Princeton, 1980, III.4.11). Translation by `t` is
+conjugation by a lift of `t` in `Δ`, which there is the deck transformation `τ_n(θ t)` or its
+inverse, depending on the conventions (`deck`). By `CoverTower.existsUnique_localCoverIso`,
 `C_{n,k}` is the local cover `X_k ×_{J,[p^n]} J` at `z`, compatibly in `n`
 (`CoverTower.localCoverIso_comp`); with `isoC n` this gives `φ_n : C_{n,k} ≅ C_n`. The geometric
 fundamental group of `X_k` at `z`, with its `G_k`-action given by the lifts of `z`, is `Δ` with the

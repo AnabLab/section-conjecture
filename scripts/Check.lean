@@ -11,7 +11,8 @@ import SectionConjecture
    names of the statement)
    and `.lake/check/tasks.lock` (name, hash of the statement, kind, a hash
    of the statement together with every definition of this project it uses,
-   transitively, and the same hash without the names of auxiliary constants).
+   transitively, and the same hash without proofs and without the names of
+   auxiliary constants).
    CI uses them to keep one GitHub issue per open goal, and to
    reject a pull request that changes what an open goal says.
 3. **Frozen statements.** Writes hashes of the frozen interfaces to
@@ -21,7 +22,7 @@ import SectionConjecture
    it is hashed with its body, transitively. Proving a theorem does not change
    the lock; changing a frozen statement or a definition it uses does.
 4. **All declarations.** Writes module, kind, hash, name and the hash without
-   the names of auxiliary constants of every declaration to
+   proofs and without the names of auxiliary constants of every declaration to
    `.lake/check/decls.lock`. CI uses it to recognize pull requests that only add
    proofs (`scripts/classify-pr.py`).
 -/
@@ -126,11 +127,27 @@ structure Cache where
   aux : Std.HashMap Name (Name × Array Name) := {}
   meaning : Std.HashMap Name (UInt64 × Array Name) := {}
 
+/-- `e` with one fixed constant for every term that applies a theorem. Such a term is a proof, and any
+two proofs of the same proposition are equal, so `e` says the same whichever proof stands there. The
+proposition itself is fixed by the rest of `e`. Without this, a new import can seem to change a
+statement: Lean then finds the instance of a class like `CompletableTopField` by another theorem. -/
+def eraseProofs (env : Environment) (e : Expr) : Expr :=
+  e.replace fun t => match t.getAppFn with
+    | .const n _ => match env.find? n with
+      | some (.thmInfo _) => some (.const `proof [])
+      | _ => none
+    | _ => none
+
+/-- Written before the stable hashes. Hashes are compared only if this is the same, so change it
+whenever the stable hash is computed in another way. -/
+def stableVersion : String := "2:"
+
 mutual
 
-/-- Hash of `es`, and the constants that they use. Auxiliary proofs and definitions of this project
-have their stable names in it, and count as the constants that they use themselves. -/
+/-- Hash of `es` without their proofs, and the constants that they use. Auxiliary definitions of this
+project have their stable names in it, and count as the constants that they use themselves. -/
 partial def stableExprs (ctx : Ctx) (es : List Expr) : StateM Cache (UInt64 × Array Name) := do
+  let es := es.map (eraseProofs ctx.env)
   let mut names : NameMap Name := {}
   let mut used : NameSet := {}
   for n in es.foldl (fun s e => s.union e.getUsedConstantsAsSet) ({} : NameSet) do
@@ -142,21 +159,18 @@ partial def stableExprs (ctx : Ctx) (es : List Expr) : StateM Cache (UInt64 × A
     | _ => none
   return (es.foldl (fun h e => mixHash h (hash (rename e))) 7, used.toArray)
 
-/-- The stable name of an auxiliary proof (`_proof_1`) or definition (`match_1`) of this project: a
-hash of its statement, or of its type and body. Lean shares these constants between the declarations
-of a file: a lemma added earlier in the file can own a proof that a definition used to own, and the
-definition then names another constant although it says the same. -/
+/-- The stable name of an auxiliary definition (`match_1`) of this project: a hash of its type and
+body. Lean shares these constants between the declarations of a file: a lemma added earlier in the
+file can own one that a definition used to own, and the definition then names another constant
+although it says the same. -/
 partial def stableAux (ctx : Ctx) (n : Name) : StateM Cache (Option (Name × Array Name)) := do
   unless isAux n && ctx.inProject n do return none
   if let some r := (← get).aux[n]? then return some r
-  let (kind, es) ← match ctx.env.find? n with
-    | some (.thmInfo t) => pure (`proof, [t.type])
-    | some (.defnInfo d) => pure (`definition, [d.type, d.value])
-    | _ => return none
+  let some (.defnInfo d) := ctx.env.find? n | return none
   -- a recursive definition keeps its name in its own body
   modify fun c => { c with aux := c.aux.insert n (n, #[]) }
-  let (h, used) ← stableExprs ctx es
-  let r := (Name.num kind h.toNat, used)
+  let (h, used) ← stableExprs ctx [d.type, d.value]
+  let r := (Name.num `definition h.toNat, used)
   modify fun c => { c with aux := c.aux.insert n r }
   return some r
 
@@ -257,7 +271,7 @@ def jsonEscape (s : String) : String :=
       xs.mapM fun x => return jsonEscape (← x.fvarId!.getUserName).toString
     let (stable, c) := (stableExprs ctx [ci.type] >>= stableHash ctx fun _ => true).run cache
     cache := c
-    tasks := tasks.push s!"{n} {h} {kind} {(statementHash ctx ci).toNat} {stable.toNat}"
+    tasks := tasks.push s!"{n} {h} {kind} {(statementHash ctx ci).toNat} {stableVersion}{stable.toNat}"
     entries := entries.push <| "{" ++ s!"\"name\": {jsonEscape n.toString}, \"file\": {jsonEscape file}, \"line\": {line}, \"hash\": \"{h}\", \"kind\": {jsonEscape kind}, \"doc\": {jsonEscape doc}, \"binders\": [{String.intercalate ", " binders.toList}]" ++ "}"
   IO.FS.writeFile ".lake/check/sorries.json"
     ("[\n" ++ String.intercalate ",\n" entries.toList ++ "\n]\n")
@@ -269,7 +283,7 @@ def jsonEscape (s : String) : String :=
       let (stable, c) := (meaning ctx n ci >>= stableHash ctx isAux).run cache
       cache := c
       declLines := declLines.push
-        s!"{ctx.moduleOf n}\t{kindOf ci}\t{(fullHash ctx n).toNat}\t{n}\t{stable.toNat}"
+        s!"{ctx.moduleOf n}\t{kindOf ci}\t{(fullHash ctx n).toNat}\t{n}\t{stableVersion}{stable.toNat}"
   IO.FS.writeFile ".lake/check/decls.lock"
     (String.intercalate "\n" (declLines.qsort (· < ·)).toList ++ "\n")
   logInfo m!"{decls.length} declarations checked; {sorries.size} use sorry directly; \
