@@ -99,6 +99,20 @@ theorem exists_isPushLevel [CompactSpace Γ] [TotallyDisconnectedSpace Γ] (hf :
   simp only [b, Prod.mk.injEq] at this
   exact ⟨Iff.of_eq this.1, this.2⟩
 
+/-- Levels adapted simultaneously to all fibres of a locally constant map exist. -/
+theorem exists_forall_isPushLevel [CompactSpace Γ] [TotallyDisconnectedSpace Γ] {I : Type}
+    (κ : Γ → I) (hκ : IsLocallyConstant κ) (hf : Continuous f) (V' : OpenNormalSubgroup Γ') :
+    ∃ V, ∀ c, IsPushLevel f (fun g ↦ κ g = c) V' V := by
+  let b : Γ → I × (Γ' ⧸ V'.toSubgroup) := fun g ↦ (κ g, (f g : Γ' ⧸ V'.toSubgroup))
+  have hb : IsLocallyConstant b := hκ.prodMk
+    ((IsLocallyConstant.iff_continuous _).2 (QuotientGroup.continuous_mk.comp hf))
+  obtain ⟨V, hV⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one
+    (isOpen_rightTranslationStabilizer hb) (rightTranslationStabilizer b).one_mem
+  refine ⟨V, fun c g v hv ↦ ?_⟩
+  have := (mem_rightTranslationStabilizer.mp (hV hv)) g
+  simp only [b, Prod.mk.injEq] at this
+  exact ⟨by simp only [this.1], this.2⟩
+
 variable {f P}
 
 omit [IsTopologicalGroup Γ] [IsTopologicalGroup Γ'] in

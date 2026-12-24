@@ -6,6 +6,7 @@ import SectionConjecture.Standard.OuterPullbackCohomology
 import SectionConjecture.Standard.GeometricPi1Generators
 import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Map
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
+import SectionConjecture.PartI.MeasurePushforward
 
 /-!
 # The rational regular pairing (P4, rational part)
@@ -111,6 +112,79 @@ theorem coeffMap_cohomologySpecialization {X : TopRep R G} {Y Y' : TopRep S G}
   have h := ContinuousCohomology.map_id X n
   exact congrArg (cohomologySpecialization f' _ n)
     (congrArg (fun F : continuousCohomology n X ⟶ continuousCohomology n X ↦ F a) h)
+
+/-- Specialization on the resolution is additive in the coefficient map. -/
+theorem resolutionSpec_add {X : TopRep R G} {Y : TopRep S G} (f f₁ f₂ : X →SL[algebraMap R S] Y)
+    (h : ∀ x, f x = f₁ x + f₂ x) :
+    ∀ (i : ℕ) (x : resolutionX X i),
+      resolutionSpec f i x = resolutionSpec f₁ i x + resolutionSpec f₂ i x
+  | 0, x => h x
+  | i + 1, x => ContinuousMap.ext fun g ↦ by
+      rw [resolutionSpec_succ_apply, resolutionSpec_add f f₁ f₂ h i]
+      rfl
+
+/-- Specialization on the resolution along the zero map. -/
+theorem resolutionSpec_eq_zero {X : TopRep R G} {Y : TopRep S G} (f : X →SL[algebraMap R S] Y)
+    (h : ∀ x, f x = 0) : ∀ (i : ℕ) (x : resolutionX X i), resolutionSpec f i x = 0
+  | 0, x => h x
+  | i + 1, x => ContinuousMap.ext fun g ↦ by
+      rw [resolutionSpec_succ_apply, resolutionSpec_eq_zero f h i]
+      rfl
+
+/-- **Specialization is additive in the coefficient map.** -/
+theorem cohomologySpecialization_add {X : TopRep R G} {Y : TopRep S G}
+    (f f₁ f₂ : X →SL[algebraMap R S] Y) (hf : ∀ g x, f (X.ρ g x) = Y.ρ g (f x))
+    (hf₁ : ∀ g x, f₁ (X.ρ g x) = Y.ρ g (f₁ x)) (hf₂ : ∀ g x, f₂ (X.ρ g x) = Y.ρ g (f₂ x))
+    (h : ∀ x, f x = f₁ x + f₂ x) (n : ℕ) (a : continuousCohomology n X) :
+    cohomologySpecialization f hf n a =
+      cohomologySpecialization f₁ hf₁ n a + cohomologySpecialization f₂ hf₂ n a := by
+  obtain ⟨a, rfl⟩ := (homogeneousCochains X).homologyπ_surjective n a
+  change cohomologySpecialization f hf n (ContinuousCohomology.π X n a) =
+    cohomologySpecialization f₁ hf₁ n (ContinuousCohomology.π X n a) +
+      cohomologySpecialization f₂ hf₂ n (ContinuousCohomology.π X n a)
+  rw [cohomologySpecialization_π, cohomologySpecialization_π, cohomologySpecialization_π,
+    ← map_add]
+  congr 1
+  apply (homogeneousCochains Y).iCycles_injective n
+  rw [map_add, iCycles_cocyclesSpecialization, iCycles_cocyclesSpecialization,
+    iCycles_cocyclesSpecialization]
+  apply Subtype.ext
+  exact (resolutionSpec_add f f₁ f₂ h (n + 1) _).trans rfl
+
+/-- Specialization along the zero map vanishes. -/
+theorem cohomologySpecialization_eq_zero {X : TopRep R G} {Y : TopRep S G}
+    (f : X →SL[algebraMap R S] Y) (hf : ∀ g x, f (X.ρ g x) = Y.ρ g (f x)) (h : ∀ x, f x = 0)
+    (n : ℕ) (a : continuousCohomology n X) : cohomologySpecialization f hf n a = 0 := by
+  obtain ⟨a, rfl⟩ := (homogeneousCochains X).homologyπ_surjective n a
+  change cohomologySpecialization f hf n (ContinuousCohomology.π X n a) = 0
+  have h0 : cocyclesSpecialization f hf n a = 0 := by
+    apply (homogeneousCochains Y).iCycles_injective n
+    rw [map_zero, iCycles_cocyclesSpecialization]
+    apply Subtype.ext
+    exact (resolutionSpec_eq_zero f h (n + 1) _).trans rfl
+  rw [cohomologySpecialization_π, h0, map_zero]
+
+/-- **Specialization along a finite sum of coefficient maps** is the sum of the
+specializations. -/
+theorem cohomologySpecialization_sum {X : TopRep R G} {Y : TopRep S G} {I : Type} (t : Finset I)
+    (F : I → (X →SL[algebraMap R S] Y)) (hF : ∀ i g x, F i (X.ρ g x) = Y.ρ g (F i x))
+    (f : X →SL[algebraMap R S] Y) (hf : ∀ g x, f (X.ρ g x) = Y.ρ g (f x))
+    (h : ∀ x, f x = ∑ i ∈ t, F i x) (n : ℕ) (a : continuousCohomology n X) :
+    cohomologySpecialization f hf n a = ∑ i ∈ t, cohomologySpecialization (F i) (hF i) n a := by
+  classical
+  induction t using Finset.induction_on generalizing f with
+  | empty =>
+    rw [Finset.sum_empty]
+    exact cohomologySpecialization_eq_zero f hf (fun x ↦ (h x).trans Finset.sum_empty) n a
+  | @insert i t hi ih =>
+    rw [Finset.sum_insert hi]
+    let f' : X →SL[algebraMap R S] Y := ∑ j ∈ t, F j
+    have hf'x : ∀ x, f' x = ∑ j ∈ t, F j x := fun x ↦ ContinuousLinearMap.sum_apply _ _ _
+    have hf' : ∀ g x, f' (X.ρ g x) = Y.ρ g (f' x) := fun g x ↦ by
+      rw [hf'x, hf'x, map_sum]
+      exact Finset.sum_congr rfl fun j _ ↦ hF j g x
+    rw [cohomologySpecialization_add f (F i) f' hf (hF i) hf'
+      (fun x ↦ by rw [h, Finset.sum_insert hi, hf'x]) n a, ih f' hf' hf'x]
 
 variable {X Y Z : TopRep R G} {X' Y' Z' : TopRep S G} (P : TopPairing X Y Z)
   (P' : TopPairing X' Y' Z') (fX : X →SL[algebraMap R S] X') (fY : Y →SL[algebraMap R S] Y')
@@ -424,6 +498,108 @@ theorem rightTrans_resH_ratSpec (U : OpenNormalSubgroup (Gamma ρ)) (γ : Gamma 
   rw [map_mul, completedGroupAlgebra.proj_of, MonoidAlgebra.coeff_mul_single_apply, mul_one,
     QuotientGroup.mk_inv]
 
+omit [TopologicalSpace G] [IsTopologicalGroup G]
+  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
+/-- `Γ` is Hausdorff: both `T = Δ^ab` and `Aut T`, which contains `G = im(G → Aut T)`, are. -/
+theorem t2Space_gamma [CompactSpace D] [TotallyDisconnectedSpace D]
+    (hD : IsTopologicallyFinitelyGenerated D) : T2Space (Gamma ρ) := by
+  have := ContinuousAut.t2Space
+    (isTopologicallyFinitelyGenerated_topologicalAbelianization hD)
+  have := t2Space_topologicalAbelianization D
+  exact (SemidirectProduct.equivProd.toHomeomorphOfIsInducing
+    (Topology.IsInducing.induced _)).symm.t2Space
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace G']
+  [IsTopologicalGroup G']
+  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)]
+  [∀ U : OpenNormalSubgroup (Gamma (ρ.comp ι)), Finite (Gamma (ρ.comp ι) ⧸ U.toSubgroup)] in
+/-- `Γ_v → Γ` is injective: it is the identity on `T` and an inclusion on the images. -/
+theorem gammaComap_injective : Function.Injective (gammaComap ρ ι) := by
+  intro a b h
+  have h1 : (gammaComap ρ ι a).left = (gammaComap ρ ι b).left := congrArg _ h
+  have h2 : (gammaComap ρ ι a).right = (gammaComap ρ ι b).right := congrArg _ h
+  exact SemidirectProduct.ext h1 (Subgroup.inclusion_injective (tateImage_comp_le ρ ι) h2)
+
+/-- **The push-forward `Λ(1) → Λ_v(1)` of a piece**: measures restricted to a `Γ_v`-invariant
+clopen set `{P}` and pushed forward along a continuous map `f : Γ → Γ_v` with
+`f(γ g) = γ f(g)`, as a map of representations of `Π_v`. -/
+def orbitPushHom [CompactSpace (Gamma ρ)] [TotallyDisconnectedSpace (Gamma ρ)]
+    [IsTopologicalGroup (Gamma ρ)] [IsTopologicalGroup (Gamma (ρ.comp ι))]
+    (f : Gamma ρ → Gamma (ρ.comp ι)) (hf : Continuous f) (P : Gamma ρ → Prop)
+    (hP : IsLocallyConstant P) (hfe : ∀ a g, f (gammaComap ρ ι a * g) = a * f g)
+    (hPe : ∀ a g, P (gammaComap ρ ι a * g) ↔ P g) :
+    TopRep.res (OuterPullback.comap ρ ι) (lambdaRep p s χ) ⟶
+      lambdaRep p (s.comap ι hι) (χ.comp ι) :=
+  TopRep.ofHom
+    { toContinuousLinearMap :=
+        { toLinearMap := MeasurePush.push (R := ℤ_[p]) f P hf hP
+          cont := MeasurePush.continuous_push hf hP }
+      isIntertwining' := fun x ↦ by
+        refine ContinuousLinearMap.ext fun μ ↦ ?_
+        change MeasurePush.push f P hf hP
+            (((χ (OuterPullback.proj ρ (OuterPullback.comap ρ ι x)) : ℤ_[p]ˣ) : ℤ_[p]) •
+              (completedGroupAlgebra.of ℤ_[p] (Gamma ρ)
+                (AbelianSplitting.toGammaHom ρ s (OuterPullback.comap ρ ι x)) * μ)) =
+          ((χ (ι (OuterPullback.proj (ρ.comp ι) x)) : ℤ_[p]ˣ) : ℤ_[p]) •
+            (completedGroupAlgebra.of ℤ_[p] (Gamma (ρ.comp ι))
+              (AbelianSplitting.toGammaHom (ρ.comp ι) (s.comap ι hι) x) *
+                MeasurePush.push f P hf hP μ)
+        rw [map_smul, ← gammaComap_toGammaHom (ρ := ρ) (ι := ι) s hι x,
+          MeasurePush.push_of_mul hf hP _ _ (hfe _) (hPe _), OuterPullback.proj_comap] }
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace G']
+  [IsTopologicalGroup G']
+  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)]
+  [∀ U : OpenNormalSubgroup (Gamma (ρ.comp ι)), Finite (Gamma (ρ.comp ι) ⧸ U.toSubgroup)] in
+open scoped Classical in
+/-- **The orbit decomposition at level `U`**, on coefficients: if `g U = f(g) κ(g)` for a
+locally constant `κ : Γ → Γ/U`, then the mass of `μ` on a coset `x` is the sum over `c` of the
+mass of the push-forward of `μ|_{κ = c}` on the translated coset `x c⁻¹`. -/
+theorem coeff_proj_eq_sum_push [CompactSpace (Gamma ρ)] [TotallyDisconnectedSpace (Gamma ρ)]
+    [IsTopologicalGroup (Gamma ρ)] [IsTopologicalGroup (Gamma (ρ.comp ι))]
+    (U : OpenNormalSubgroup (Gamma ρ)) [Fintype (Gamma ρ ⧸ U.toSubgroup)]
+    (f : Gamma ρ → Gamma (ρ.comp ι)) (hf : Continuous f)
+    (κ : Gamma ρ → Gamma ρ ⧸ U.toSubgroup) (hκ : IsLocallyConstant κ)
+    (hdec : ∀ g : Gamma ρ, (g : Gamma ρ ⧸ U.toSubgroup) =
+      (gammaComap ρ ι (f g) : Gamma ρ ⧸ U.toSubgroup) * κ g)
+    (μ : Lam ρ p) (x : Gamma ρ ⧸ U.toSubgroup) :
+    (completedGroupAlgebra.proj ℤ_[p] (Gamma ρ) U μ).coeff x =
+      ∑ c, (completedGroupAlgebra.proj ℤ_[p] (Gamma ρ) U
+        (completedGroupAlgebra.map ℤ_[p] (gammaComap ρ ι) (continuous_gammaComap ρ ι)
+          (MeasurePush.push f (fun g ↦ κ g = c) hf (hκ.comp fun y ↦ y = c) μ))).coeff
+            (x * c⁻¹) := by
+  obtain ⟨V₀, hV₀⟩ := MeasurePush.exists_forall_isPushLevel f κ hκ hf
+    (U.comap (gammaComap ρ ι) (continuous_gammaComap ρ ι))
+  have hV : ∀ c, MeasurePush.IsPushLevel f (fun g ↦ κ g = c)
+      (U.comap (gammaComap ρ ι) (continuous_gammaComap ρ ι)) (V₀ ⊓ U) :=
+    fun c ↦ (hV₀ c).mono inf_le_left
+  simp only [completedGroupAlgebra.proj_map, MeasurePush.proj_push hf _ (hV _),
+    MeasurePush.pushLevel]
+  rw [← completedGroupAlgebra.mapDomain_mapOfLE_proj (inf_le_right : V₀ ⊓ U ≤ U)]
+  generalize completedGroupAlgebra.proj ℤ_[p] (Gamma ρ) (V₀ ⊓ U) μ = z
+  induction z using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add z₁ z₂ h₁ h₂ =>
+    simp only [MonoidAlgebra.mapDomain_add, map_add, MonoidAlgebra.coeff_add, Finsupp.add_apply,
+      h₁, h₂, Finset.sum_add_distrib]
+  | single a r =>
+    induction a using QuotientGroup.induction_on with
+    | H g =>
+      simp only [MonoidAlgebra.mapDomain_single, MeasurePush.levelMap_single]
+      rw [Finset.sum_eq_single (κ g)]
+      · rw [MeasurePush.pushVec_mk (hV _) g, if_pos rfl, MonoidAlgebra.smul_single,
+          MonoidAlgebra.mapDomain_single, MonoidAlgebra.coeff_single, MonoidAlgebra.coeff_single]
+        have key : ((gammaComap ρ ι (f g) : Gamma ρ ⧸ U.toSubgroup) = x * (κ g)⁻¹) ↔
+            ((g : Gamma ρ ⧸ U.toSubgroup) = x) := by
+          rw [hdec g, eq_mul_inv_iff_mul_eq]
+        simp only [Finsupp.single_apply, QuotientGroup.map_mk, TauCeti.QuotientGroup.mapOfLE_mk,
+          key, smul_eq_mul, mul_one]
+      · intro c _ hc
+        rw [MeasurePush.pushVec_mk (hV c) g, if_neg (Ne.symm hc), smul_zero,
+          MonoidAlgebra.mapDomain_zero, MonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      · simp
+
+omit [IsTopologicalGroup G] in
 /-- **The orbit decomposition** (draft §5, splitglobal.tex l.386–404): the specialization at
 level `U` of a class in `H²(Π_v, Λ(1))` is a sum of right translates of specializations of
 push-forwards of classes in `H²(Π_v, Λ_v(1))`. Decompose `Γ` into the clopen preimages of the
@@ -440,7 +616,92 @@ theorem ratSpecRes_mem_span [CompactSpace D] [TotallyDisconnectedSpace D]
         ContinuousCohomology.coeffMap
           ((TopRep.resFunctor (OuterPullback.comap ρ ι)).map (rightTrans p s χ U γ)) 2
           (ratSpecRes ι p s χ U (pushH ι hι p s χ d))) := by
-  sorry
+  have := compactSpace_gamma ρ hρ
+  have := totallyDisconnectedSpace_gamma ρ hD
+  have := isTopologicalGroup_gamma ρ hD
+  have := t2Space_gamma (ρ := ρ) hD
+  have hρι : Continuous (ρ.comp ι) := hρ.comp hι
+  have := compactSpace_gamma (ρ.comp ι) hρι
+  have := isTopologicalGroup_gamma (ρ.comp ι) hD
+  have hj := continuous_gammaComap ρ ι
+  have hH : IsClosed ((gammaComap ρ ι).range : Set (Gamma ρ)) := by
+    rw [MonoidHom.coe_range]
+    exact (isCompact_range hj).isClosed
+  obtain ⟨w, r, hw, hr, hwr, hwh, hrh, -⟩ :=
+    exists_continuous_rightCosetFactorization (gammaComap ρ ι).range hH
+  let E := MonoidHom.ofInjective (gammaComap_injective (ρ := ρ) ι)
+  have hE : Continuous E := hj.subtype_mk _
+  have hEs : Continuous E.symm :=
+    Continuous.continuous_symm_of_equiv_compact_to_t2 (f := E.toEquiv) hE
+  let f : Gamma ρ → Gamma (ρ.comp ι) := fun g ↦ E.symm (w g)
+  have hf : Continuous f := hEs.comp hw
+  have hjf : ∀ g, gammaComap ρ ι (f g) = w g := fun g ↦
+    congrArg Subtype.val (E.apply_symm_apply (w g))
+  have hfe : ∀ a g, f (gammaComap ρ ι a * g) = a * f g := fun a g ↦ by
+    have h1 : w (gammaComap ρ ι a * g) = E a * w g := hwh (E a) g
+    simp only [f, h1, map_mul, MulEquiv.symm_apply_apply]
+  let κ : Gamma ρ → Gamma ρ ⧸ U.toSubgroup := fun g ↦ (r g : Gamma ρ ⧸ U.toSubgroup)
+  have hκ : IsLocallyConstant κ :=
+    (IsLocallyConstant.iff_continuous _).2 (QuotientGroup.continuous_mk.comp hr)
+  have hκe : ∀ a g, κ (gammaComap ρ ι a * g) = κ g := fun a g ↦
+    congrArg (fun y : Gamma ρ ↦ (y : Gamma ρ ⧸ U.toSubgroup)) (hrh (E a) g)
+  have hdec : ∀ g : Gamma ρ, (g : Gamma ρ ⧸ U.toSubgroup) =
+      (gammaComap ρ ι (f g) : Gamma ρ ⧸ U.toSubgroup) * κ g := fun g ↦ by
+    rw [hjf, ← QuotientGroup.mk_mul, hwr]
+  let _ := Fintype.ofFinite (Gamma ρ ⧸ U.toSubgroup)
+  let Gc : Gamma ρ ⧸ U.toSubgroup → (TopRep.res (OuterPullback.comap ρ ι) (lambdaRep p s χ) ⟶
+      lambdaRep p (s.comap ι hι) (χ.comp ι)) := fun c ↦
+    orbitPushHom ι hι p s χ f hf (fun g ↦ κ g = c) (hκ.comp fun y ↦ y = c) hfe
+      (fun a g ↦ by simp only [hκe])
+  let γ : Gamma ρ ⧸ U.toSubgroup → Gamma ρ := fun c ↦ (c⁻¹ : Gamma ρ ⧸ U.toSubgroup).out
+  let Rc : Gamma ρ ⧸ U.toSubgroup →
+      (TopRep.res (OuterPullback.comap ρ ι) (ratPermRep p s χ U.toSubgroup) ⟶
+        TopRep.res (OuterPullback.comap ρ ι) (ratPermRep p s χ U.toSubgroup)) := fun c ↦
+    (TopRep.resFunctor (OuterPullback.comap ρ ι)).map (rightTrans p s χ U (γ c))
+  let F₀ : TopRep.res (OuterPullback.comap ρ ι) (lambdaRep p s χ) →SL[algebraMap ℤ_[p] ℚ_[p]]
+      TopRep.res (OuterPullback.comap ρ ι) (ratPermRep p s χ U.toSubgroup) := ratSpecCLM p s χ U
+  have hF₀ : ∀ g x, F₀ ((TopRep.res (OuterPullback.comap ρ ι) (lambdaRep p s χ)).ρ g x) =
+      (TopRep.res (OuterPullback.comap ρ ι) (ratPermRep p s χ U.toSubgroup)).ρ g (F₀ x) :=
+    fun g ↦ ratSpecCLM_equivariant p s χ U (OuterPullback.comap ρ ι g)
+  let F : Gamma ρ ⧸ U.toSubgroup → (TopRep.res (OuterPullback.comap ρ ι) (lambdaRep p s χ)
+      →SL[algebraMap ℤ_[p] ℚ_[p]]
+        TopRep.res (OuterPullback.comap ρ ι) (ratPermRep p s χ U.toSubgroup)) := fun c ↦
+    (Rc c).hom.toContinuousLinearMap.comp
+      (F₀.comp (Gc c ≫ pushHom ι hι p s χ).hom.toContinuousLinearMap)
+  have hF : ∀ c g x, F c ((TopRep.res (OuterPullback.comap ρ ι) (lambdaRep p s χ)).ρ g x) =
+      (TopRep.res (OuterPullback.comap ρ ι) (ratPermRep p s χ U.toSubgroup)).ρ g (F c x) :=
+    fun c g x ↦ (congrArg (Rc c).hom ((congrArg F₀ (TopRep.hom_comm_apply
+      (Gc c ≫ pushHom ι hι p s χ) g x)).trans (hF₀ g _))).trans
+        (TopRep.hom_comm_apply (Rc c) g _)
+  have hsum : ∀ μ, F₀ μ = ∑ c, F c μ := fun μ ↦ by
+    funext y
+    rw [Finset.sum_apply]
+    change algebraMap ℤ_[p] ℚ_[p] ((completedGroupAlgebra.proj ℤ_[p] (Gamma ρ) U μ).coeff y) =
+      ∑ c, algebraMap ℤ_[p] ℚ_[p] ((completedGroupAlgebra.proj ℤ_[p] (Gamma ρ) U
+        (completedGroupAlgebra.map ℤ_[p] (gammaComap ρ ι) (continuous_gammaComap ρ ι)
+          (MeasurePush.push f (fun g ↦ κ g = c) hf (hκ.comp fun y ↦ y = c) μ))).coeff
+            (y * ((γ c : Gamma ρ) : Gamma ρ ⧸ U.toSubgroup)))
+    simp only [γ, QuotientGroup.out_eq']
+    rw [← map_sum, coeff_proj_eq_sum_push ι p U f hf κ hκ hdec μ y]
+  have hterm : ∀ c, ContinuousCohomology.coeffMap (Rc c) 2
+      (ratSpecRes ι p s χ U (pushH ι hι p s χ (ContinuousCohomology.coeffMap (Gc c) 2 x))) =
+        cohomologySpecialization (F c) (hF c) 2 x := fun c ↦ by
+    have e1 := congrArg (fun φ ↦ φ x)
+      (ContinuousCohomology.coeffMap_comp (Gc c) (pushHom ι hι p s χ) 2)
+    simp only [ConcreteCategory.comp_apply] at e1
+    rw [← e1]
+    unfold ratSpecRes
+    rw [ContinuousCohomology.coeffMap_def (Gc c ≫ pushHom ι hι p s χ),
+      cohomologySpecialization_map_id (Gc c ≫ pushHom ι hι p s χ) F₀ hF₀
+        (F₀.comp (Gc c ≫ pushHom ι hι p s χ).hom.toContinuousLinearMap) (fun _ ↦ rfl) 2 x]
+    exact coeffMap_cohomologySpecialization _ _ (Rc c) (F c) (fun _ ↦ rfl) 2 x
+  have key : ratSpecRes ι p s χ U x = ∑ c, ContinuousCohomology.coeffMap (Rc c) 2
+      (ratSpecRes ι p s χ U (pushH ι hι p s χ (ContinuousCohomology.coeffMap (Gc c) 2 x))) := by
+    rw [Finset.sum_congr rfl fun c _ ↦ hterm c]
+    exact cohomologySpecialization_sum Finset.univ F hF F₀ hF₀ hsum 2 x
+  rw [key]
+  exact Submodule.sum_mem _ fun c _ ↦ Submodule.subset_span
+    (Set.mem_iUnion.2 ⟨γ c, ContinuousCohomology.coeffMap (Gc c) 2 x, rfl⟩)
 
 /-- If the rational regular pairing vanishes identically at level `U`, then so does the pairing
 of the specializations of all classes in `H²(Π_v, Λ(1))` with the restricted specializations of
@@ -634,17 +895,6 @@ theorem continuous_charMatrix {E : Type} [Group E] [TopologicalSpace E] {ψ : E 
   refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
   obtain rfl := Subsingleton.elim i j
   exact (Units.continuous_val.comp hψ).congr fun x ↦ by simp [charMatrix]
-
-omit [TopologicalSpace G] [IsTopologicalGroup G]
-  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
-/-- `Γ` is Hausdorff: both `T = Δ^ab` and `Aut T`, which contains `G = im(G → Aut T)`, are. -/
-theorem t2Space_gamma [CompactSpace D] [TotallyDisconnectedSpace D]
-    (hD : IsTopologicallyFinitelyGenerated D) : T2Space (Gamma ρ) := by
-  have := ContinuousAut.t2Space
-    (isTopologicallyFinitelyGenerated_topologicalAbelianization hD)
-  have := t2Space_topologicalAbelianization D
-  exact (SemidirectProduct.equivProd.toHomeomorphOfIsInducing
-    (Topology.IsInducing.induced _)).symm.t2Space
 
 /-- Two composable coefficient maps whose composite is the identity compose to the identity on
 cohomology. -/
@@ -1043,7 +1293,8 @@ def ratTwistCLM :
   map_smul' _ _ := map_mul (algebraMap ℤ_[p] ℚ_[p]) _ _
   cont := continuous_subtype_val
 
-omit [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace G'] [IsTopologicalGroup G']
+omit [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace G']
+  [IsTopologicalGroup G']
   [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)]
   [∀ U : OpenNormalSubgroup (Gamma (ρ.comp ι)), Finite (Gamma (ρ.comp ι) ⧸ U.toSubgroup)] in
 /-- `ratTwistCLM` is equivariant. -/
