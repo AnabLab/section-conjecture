@@ -1,7 +1,10 @@
 import SectionConjecture.Inputs.AbelianZP
 import SectionConjecture.AbelianVarieties.Subvariety.Relative
+import SectionConjecture.Phase2.PrefixSequence
+import SectionConjecture.Phase2.PrefixSequenceLow
 import SectionConjecture.Phase2.GenericSequence
 import SectionConjecture.Phase2.HeightDecomposition
+import SectionConjecture.Phase2.RationalProjections
 import SectionConjecture.Phase2.HeightSplitting
 import SectionConjecture.Phase2.LowScales
 import SectionConjecture.Phase2.LowAvoid
@@ -54,7 +57,11 @@ theorem exists_rational_projections (G : AbVar k) :
         (_ : FiniteDimensional ℝ W) (L : (Fin m → ℝ) →ₗ[ℝ] (W →L[ℝ] W)),
         Function.Injective L ∧ ∀ B : Subvariety G, ∃ z, ProjectsOnto E z B ∧
           IsStarProjection (L z) := by
-  sorry
+  obtain ⟨m, E, hE, hind, hspan⟩ := exists_endomorphism_basis G
+  obtain ⟨W, w, w', w'', L, hL, hmul, hone, hadj⟩ :=
+    exists_polarized_realization G E hE hind hspan
+  exact ⟨m, E, hE, W, w, w', w'', L, hL,
+    exists_projectsOnto_starProjection E hE hspan L hL hmul hone hadj⟩
 
 /-- **Exclusion of a fixed limit projector**, §2, `eq:initial-limit-projector`
 through `eq:forbidden-sequence`, and §4, `thm:all-high`, in the abelian
@@ -88,7 +95,15 @@ theorem no_fixed_projector_allHigh (G : AbVar k) (X : Set G.sch.left) (hc : IsCl
     (z : Fin m → ℝ) (hz : z ∈ closure (projectorCoefficients E d))
     (hl : Tendsto (fun n => S.normalized n (AddMonoidHom.id _) -
       ∑ a, z a • S.normalized n (E a)) atTop (𝓝 0)) : False := by
-  sorry
+  obtain ⟨W, hW⟩ := exists_image_subvarieties S.e S.represented
+  obtain ⟨Y, μ, hYc, hYi, hxY, hμ, hfib⟩ := exists_prefix_fiber_bounds_of_generic X hc hi x hx
+    hgen S.e S.represented S.pos S.sum S.square S.disjoint W hW
+  refine no_forbidden_prefix_sequence_allHigh G x h hh S hprefix hslow W hW Y hYc hYi hxY μ
+    hfib d ?_ E hE z hz hl
+  calc ((d + ∑ l, μ l : ℕ) : WithBot ℕ∞) = d + ((∑ l, μ l : ℕ) : WithBot ℕ∞) := by
+        push_cast; rfl
+    _ ≤ d + topologicalKrullDim X := by gcongr
+    _ < G.dim := hd
 
 end AllHigh
 
@@ -155,7 +170,23 @@ theorem no_fixed_projector_low {k : Type} [Field k] [CharZero k] [IsAlgClosed k]
     (z : Fin m → ℝ) (hz : z ∈ closure (projectorCoefficients E d))
     (hlm : Tendsto (fun n => D.normalized n (AddMonoidHom.id _) -
       ∑ a, z a • D.normalized n (E a)) atTop (𝓝 0)) : False := by
-  sorry
+  obtain ⟨W, hW⟩ := exists_image_subvarieties D.e D.represented
+  obtain ⟨Y, μ, hYc, hYi, hxY, hμ, hfib⟩ := exists_prefix_fiber_bounds_of_generic X hc hi x hx
+    hgen D.e D.represented D.pos D.sum D.square D.disjoint W hW
+  have hBW : B.carrier = (W l).carrier := by
+    apply Set.Subset.antisymm <;> apply closed_subset_of_points (Subvariety.closed _)
+      (Subvariety.closed _) <;> intro y hy
+    · exact (hW l y).mpr ((hB y).mp hy)
+    · exact (hB y).mpr ((hW l y).mp hy)
+  have hdim : B.dim = (W l).dim := by
+    unfold Subvariety.dim
+    rw [hBW]
+  refine no_forbidden_prefix_sequence_low G x h hh D l hl W hW (fun C hC => ha C (hdim ▸ hC))
+    Y hYc hYi hxY μ hfib d ?_ E hE z hz hlm
+  calc ((d + ∑ j, μ j : ℕ) : WithBot ℕ∞) = d + ((∑ j, μ j : ℕ) : WithBot ℕ∞) := by
+        push_cast; rfl
+    _ ≤ d + topologicalKrullDim X := by gcongr
+    _ < G.dim := hd
 
 /-- **The low-factor case of §2**, `prop:sequence-implies-nondensity`, in
 *The Abelian Zilber–Pink Conjecture* (24 September 2026). Apply the general

@@ -1,0 +1,268 @@
+import SectionConjecture.PartI.IntegralMeasure
+import SectionConjecture.PartI.SplitRank
+
+/-!
+# Rank uniform in both levels (draft Proposition 4.4)
+
+We work in the coordinates of `layer.tex`, with `c = k + 1`. Split the free quotient
+`T → U` and choose a basis of `L` whose first vector reduces into `W ∖ {0}`. Any
+nonzero `W` allows such a choice by extending a basis modulo `p` and lifting it.
+The sum over the line of this vector in the average defining `E` vanishes under
+`τ` by the sum of the `p`-th roots of unity. Thus `τ E = τ` over `ℚ_[p]`
+and neither `W` nor `E` occurs in the bound.
+
+We use the underlying free modules of the group rings. The affine action is on
+the full level. Only its output is projected, so no stability of the splitting,
+`L` or `W` under the linear group is required.
+-/
+
+noncomputable section
+
+namespace SectionConjecture.PartI.SplitRank
+
+open Matrix Polynomial
+open TauCeti.completedGroupAlgebra (of)
+
+set_option autoImplicit false
+
+/-- The first coordinate of `L`, the other `k` coordinates of `L`, and those of `U`. -/
+abbrev Index (k f : ℕ) := (Unit ⊕ Fin k) ⊕ Fin f
+
+/-- The full level `T_n` in a basis indexed by `ι`. -/
+abbrev Level (p : ℕ) (ι : Type) (n : ℕ) := ι → ZMod (p ^ n)
+
+/-- The permutation module `M_n = ℤ_p[T_n]`. -/
+abbrev M (p : ℕ) [Fact p.Prime] (ι : Type) (n : ℕ) := Level p ι n →₀ ℤ_[p]
+
+/-- The coordinates left after evaluation at the first basis vector of `L`. -/
+abbrev Tail (p k f b n : ℕ) := Level p (Fin k) b × Level p (Fin f) n
+
+/-- The split level `T_{b,n} = T / (p^b L + p^n T)` for `b ≤ n`. -/
+abbrev SplitLevel (p k f b n : ℕ) := ZMod (p ^ b) × Tail p k f b n
+
+section Levels
+
+variable (p : ℕ) [Fact p.Prime] (ι : Type) (k f : ℕ) {b n : ℕ}
+
+/-- Pushforward along the full reduction to level `n - 1`. -/
+def down (n : ℕ) : M p ι n →ₗ[ℤ_[p]] M p ι (n - 1) :=
+  Finsupp.lmapDomain ℤ_[p] ℤ_[p] fun x i =>
+    ZMod.castHom (pow_dvd_pow p (Nat.sub_le n 1)) _ (x i)
+
+/-- The integral new layer `M_n^{new}` of draft `prop:splitrank`. -/
+def newLayer (n : ℕ) : Submodule ℤ_[p] (M p ι n) :=
+  LinearMap.ker (down p ι n)
+
+/-- Differences within one fibre belong to the new layer. -/
+theorem sub_single_mem_newLayer (x y : Level p ι n)
+    (h : ∀ i, ZMod.castHom (pow_dvd_pow p (Nat.sub_le n 1)) (ZMod (p ^ (n - 1))) (x i) =
+      ZMod.castHom (pow_dvd_pow p (Nat.sub_le n 1)) _ (y i)) :
+    Finsupp.single x (1 : ℤ_[p]) - Finsupp.single y 1 ∈ newLayer p ι n := by
+  rw [newLayer, LinearMap.mem_ker, map_sub, sub_eq_zero]
+  simp only [down, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
+  exact congrArg (fun z => Finsupp.single z (1 : ℤ_[p])) (funext h)
+
+/-- Projection to the split level, reducing just the `L` coordinates. -/
+def project (hbn : b ≤ n) (x : Level p (Index k f) n) : SplitLevel p k f b n :=
+  let red := ZMod.castHom (pow_dvd_pow p hbn) (ZMod (p ^ b))
+  (red (x (.inl (.inl ()))), fun i => red (x (.inl (.inr i))), fun j => x (.inr j))
+
+/-- The pushforward `π_{n,*}` to the split level. -/
+def push (hbn : b ≤ n) : M p (Index k f) n →ₗ[ℤ_[p]] (SplitLevel p k f b n →₀ ℤ_[p]) :=
+  Finsupp.lmapDomain ℤ_[p] ℤ_[p] (project p k f hbn)
+
+/-- Pushforward preserves the coefficient of a point mass. -/
+@[simp]
+theorem push_single (hbn : b ≤ n) (x : Level p (Index k f) n) (r : ℤ_[p]) :
+    push p k f hbn (Finsupp.single x r) = Finsupp.single (project p k f hbn x) r :=
+  Finsupp.mapDomain_single
+
+/-- The cyclotomic coefficient ring `ℤ_p[ζ_{p^b}]` of draft `eq:tausplit`. -/
+abbrev Coeff (b : ℕ) := AdjoinRoot (cyclotomic (p ^ b) ℤ_[p])
+
+/-- The class of the indeterminate in the cyclotomic ring. -/
+def zeta (b : ℕ) : Coeff p b := AdjoinRoot.root _
+
+/-- The distinguished root has exact order `p^b`. -/
+theorem isPrimitiveRoot_zeta (b : ℕ) : IsPrimitiveRoot (zeta p b) (p ^ b) := by
+  constructor
+  · have h : AdjoinRoot.mk (cyclotomic (p ^ b) ℤ_[p]) (X ^ (p ^ b) - 1) = 0 :=
+      AdjoinRoot.mk_eq_zero.mpr (cyclotomic.dvd_X_pow_sub_one _ _)
+    simpa only [map_sub, map_pow, map_one, AdjoinRoot.mk_X, sub_eq_zero, zeta] using h
+  · intro m hm
+    obtain ⟨ξ, hξ⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot (AlgebraicClosure ℚ_[p]) (p ^ b)
+    let i := (algebraMap ℚ_[p] (AlgebraicClosure ℚ_[p])).comp (algebraMap ℤ_[p] ℚ_[p])
+    have he : (cyclotomic (p ^ b) ℤ_[p]).eval₂ i ξ = 0 := by
+      rw [← eval_map, map_cyclotomic]
+      exact (hξ.isRoot_cyclotomic (NeZero.pos _)).eq_zero
+    apply hξ.dvd_of_pow_eq_one
+    simpa only [zeta, map_pow, AdjoinRoot.lift_root, map_one] using
+      congrArg (AdjoinRoot.lift i ξ he) hm
+
+/-- The target `R_n` of draft `eq:tausplit`, with its dependence on `b` explicit. -/
+abbrev R (b n : ℕ) := Tail p k f b n →₀ Coeff p b
+
+/-- Evaluation of the first coordinate as in draft `eq:tausplit`. -/
+def tau (b n : ℕ) : (SplitLevel p k f b n →₀ ℤ_[p]) →ₗ[ℤ_[p]] R p k f b n :=
+  Finsupp.linearCombination ℤ_[p] fun y => Finsupp.single y.2 (zeta p b ^ y.1.val)
+
+/-- Evaluation on the standard basis. -/
+@[simp]
+theorem tau_single (y : SplitLevel p k f b n) :
+    tau p k f b n (Finsupp.single y 1) = Finsupp.single y.2 (zeta p b ^ y.1.val) := by
+  rw [tau, Finsupp.linearCombination_single, one_smul]
+
+end Levels
+
+section Affine
+
+variable {p : ℕ} [Fact p.Prime] {ι : Type} [Fintype ι] [DecidableEq ι]
+
+/-- The block membership condition of `PartI/UniformAffine.lean` for `Γ = T ⋊ G`. -/
+def IsAffineGroup (G : Subgroup (Matrix ι ι ℤ_[p])ˣ)
+    (Γ : Subgroup (Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℤ_[p])ˣ) : Prop :=
+  ∀ g, g ∈ Γ ↔ ∃ h ∈ G, ∃ a : Matrix ι Unit ℤ_[p], g.val = fromBlocks h.val a 0 1
+
+variable (Γ : Subgroup (Matrix (ι ⊕ Unit) (ι ⊕ Unit) ℤ_[p])ˣ) (n : ℕ)
+
+/-- Reduction of the entire affine matrix, including the translation column. -/
+def reduceMatrix : Γ →* Matrix (ι ⊕ Unit) (ι ⊕ Unit) (ZMod (p ^ n)) :=
+  (PadicInt.toZModPow n).mapMatrix.toMonoidHom.comp ((Units.coeHom _).comp Γ.subtype)
+
+private theorem isOpen_ker_reduceMatrix : IsOpen ((reduceMatrix Γ n).ker : Set Γ) := by
+  let I := RingHom.ker (PadicInt.toZModPow (p := p) n)
+  have hI : IsOpen (I : Set ℤ_[p]) := by
+    simpa only [I, PadicInt.ker_toZModPow, PadicInt.maximalIdeal_eq_span_p,
+      Ideal.span_singleton_pow] using IsLocalRing.isOpen_maximalIdeal_pow ℤ_[p] n
+  have he : ((reduceMatrix Γ n).ker : Set Γ) =
+      (fun g : Γ => g.val.val - 1) ⁻¹' (I : Set ℤ_[p]).matrix := by
+    ext g
+    change (PadicInt.toZModPow n).mapMatrix g.val.val = 1 ↔
+      ∀ i j, (g.val.val - 1) i j ∈ I
+    rw [← sub_eq_zero, ← map_one (PadicInt.toZModPow (p := p) n).mapMatrix, ← map_sub,
+      ← Matrix.ext_iff]
+    rfl
+  rw [he]
+  exact hI.matrix.preimage ((Units.continuous_val.comp continuous_subtype_val).sub continuous_const)
+
+/-- The open normal congruence kernel at level `n` in `Γ`. -/
+def congruence : OpenNormalSubgroup Γ :=
+  ⟨⟨(reduceMatrix Γ n).ker, isOpen_ker_reduceMatrix Γ n⟩, inferInstance⟩
+
+/-- The reduced matrices on the congruence quotient. -/
+def quotientMatrix : (Γ ⧸ (congruence Γ n).toSubgroup) →*
+    Matrix (ι ⊕ Unit) (ι ⊕ Unit) (ZMod (p ^ n)) :=
+  QuotientGroup.lift _ (reduceMatrix Γ n) le_rfl
+
+variable {Γ} {G : Subgroup (Matrix ι ι ℤ_[p])ˣ}
+
+private def augment (x : Level p ι n) : ι ⊕ Unit → ZMod (p ^ n) :=
+  Sum.elim x (fun _ => 1)
+
+/-- The reduced affine map `x ↦ a + h x` on the full level. -/
+def affine (h : (Matrix ι ι ℤ_[p])ˣ) (a : Matrix ι Unit ℤ_[p]) (x : Level p ι n) :
+    Level p ι n :=
+  (fun i => PadicInt.toZModPow n (a i ())) + (h.val.map (PadicInt.toZModPow n)) *ᵥ x
+
+private theorem quotientMatrix_mulVec (g : Γ) (h : (Matrix ι ι ℤ_[p])ˣ)
+    (a : Matrix ι Unit ℤ_[p]) (hg : g.val.val = fromBlocks h.val a 0 1) (x : Level p ι n) :
+    quotientMatrix Γ n g *ᵥ augment n x = augment n (affine n h a x) := by
+  change g.val.val.map (PadicInt.toZModPow n) *ᵥ augment n x = _
+  rw [hg, fromBlocks_map, Matrix.map_zero _ (map_zero _),
+    Matrix.map_one _ (map_zero _) (map_one _), fromBlocks_mulVec, zero_mulVec, one_mulVec,
+    zero_add, add_comm]
+  funext i
+  cases i with
+  | inl i =>
+    change (a.map (PadicInt.toZModPow n) *ᵥ (fun _ : Unit => 1)) i + _ = _
+    simp [affine, mulVec, dotProduct, augment]
+  | inr => rfl
+
+private def act (g : Γ ⧸ (congruence Γ n).toSubgroup) (x : Level p ι n) : Level p ι n :=
+  (quotientMatrix Γ n g *ᵥ augment n x) ∘ Sum.inl
+
+private theorem augment_act (hΓ : IsAffineGroup G Γ)
+    (g : Γ ⧸ (congruence Γ n).toSubgroup) (x : Level p ι n) :
+    augment n (act n g x) = quotientMatrix Γ n g *ᵥ augment n x := by
+  obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective g
+  obtain ⟨h, _, a, ha⟩ := (hΓ γ.val).mp γ.property
+  rw [act, quotientMatrix_mulVec n γ h a ha]
+  rfl
+
+/-- The congruence quotient acts by multiplication on augmented columns `(x, 1)`. -/
+@[instance_reducible]
+def affineAction (hΓ : IsAffineGroup G Γ) :
+    MulAction (Γ ⧸ (congruence Γ n).toSubgroup) (Level p ι n) where
+  smul := act n
+  one_smul x := by
+    change act n (1 : Γ ⧸ (congruence Γ n).toSubgroup) x = x
+    rw [act, map_one, one_mulVec]
+    rfl
+  mul_smul g h x := by
+    change (quotientMatrix Γ n (g * h) *ᵥ augment n x) ∘ Sum.inl =
+      (quotientMatrix Γ n g *ᵥ augment n (act n h x)) ∘ Sum.inl
+    rw [augment_act n hΓ, mulVec_mulVec, map_mul]
+
+/-- The integral measure action `ρ_n` of draft `prop:splitrank`. -/
+def rho (hΓ : IsAffineGroup G Γ) : IntegralMeasure p Γ →ₐ[ℤ_[p]] Module.End ℤ_[p] (M p ι n) :=
+  letI := affineAction n hΓ
+  IntegralMeasure.permutationSpecialization (congruence Γ n)
+
+/-- At a Dirac measure, `ρ_n` takes `r δ_x` to `r δ_{a + h x}`. -/
+theorem rho_of_single (hΓ : IsAffineGroup G Γ) (g : Γ) (h : (Matrix ι ι ℤ_[p])ˣ)
+    (a : Matrix ι Unit ℤ_[p]) (hg : g.val.val = fromBlocks h.val a 0 1)
+    (x : Level p ι n) (r : ℤ_[p]) :
+    rho n hΓ (of ℤ_[p] Γ g) (Finsupp.single x r) = Finsupp.single (affine n h a x) r := by
+  let _ := affineAction n hΓ
+  rw [rho, IntegralMeasure.permutationSpecialization_of_single]
+  change Finsupp.single (act n (g : Γ ⧸ (congruence Γ n).toSubgroup) x) r = _
+  rw [act, quotientMatrix_mulVec n g h a hg]
+  rfl
+
+end Affine
+
+section Rank
+
+variable {p : ℕ} [Fact p.Prime] {k f b n : ℕ}
+  {G : Subgroup (Matrix (Index k f) (Index k f) ℤ_[p])ˣ}
+  {Γ : Subgroup (Matrix (Index k f ⊕ Unit) (Index k f ⊕ Unit) ℤ_[p])ˣ}
+
+/-- The integral map `L_n` in draft Proposition 4.4. Taking the primitive part
+divides by the greatest power of `p` dividing the measure. -/
+def splitMap (hΓ : IsAffineGroup G Γ) (μ : IntegralMeasure p Γ) (hμ : μ ≠ 0)
+    (hbn : b ≤ n) : M p (Index k f) n →ₗ[ℤ_[p]] R p k f b n :=
+  tau p k f b n ∘ₗ push p k f hbn ∘ₗ rho n hΓ (μ.primitivePart hμ)
+
+/-- The dimension of the span of a family of vectors over the residue field. -/
+def spanRank (p : ℕ) [Fact p.Prime] {V W : Type} [AddCommGroup W] [Module (ZMod p) W]
+    (v : V → W) : ℕ :=
+  Module.finrank (ZMod p) (Submodule.span (ZMod p) (Set.range v))
+
+/-- Dimension of the span of a family after reduction in the ambient module. -/
+def modPRank {V W : Type} [AddCommGroup W] [Module ℤ_[p] W] (v : V → W) : ℕ :=
+  letI : Module (ZMod p) (QuotSMulTop (p : ℤ_[p]) W) :=
+    AddCommGroup.zmodModule fun x => by
+      rw [← Nat.cast_smul_eq_nsmul ℤ_[p]]
+      exact Module.mem_annihilator.mp (QuotSMulTop.mem_annihilator W (p : ℤ_[p])) x
+  let red : V → QuotSMulTop (p : ℤ_[p]) W := fun x => Submodule.Quotient.mk (v x)
+  spanRank p red
+
+/-- Rank modulo `p` on the integral new layer, reduced in the full target `R_n / p R_n`. -/
+def newRank (L : M p (Index k f) n →ₗ[ℤ_[p]] R p k f b n) : ℕ :=
+  modPRank (p := p) fun x : newLayer p (Index k f) n => L x
+
+/-- **Rank uniform in both levels** (draft Proposition 4.4, `prop:splitrank`,
+`layer.tex`, needs further decomposition). For every nonzero integral measure
+on `T ⋊ G`, the normalized output on the new layer has rank modulo `p` at
+least `p^(cb+fn) / C` for all `n > b ≥ b₀`, where `c = k + 1`. -/
+theorem splitRank (hf : 1 ≤ f) (hG : IsClosed (G : Set (Matrix (Index k f) (Index k f) ℤ_[p])ˣ))
+    (hΓ : IsAffineGroup G Γ) (μ : IntegralMeasure p Γ) (hμ : μ ≠ 0) :
+    ∃ C b₀ : ℕ, 0 < C ∧ 1 ≤ b₀ ∧ ∀ b n : ℕ, b₀ ≤ b → ∀ hbn : b < n,
+      p ^ ((k + 1) * b + f * n) ≤ C * newRank (splitMap hΓ μ hμ hbn.le) := by
+  sorry
+
+end Rank
+
+end SectionConjecture.PartI.SplitRank
+
+end

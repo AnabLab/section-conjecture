@@ -80,7 +80,9 @@ python3 scripts/tasks.py          # the available goals, grouped by file
 python3 scripts/tasks.py --pick   # one file at random, with a priority goal if there is one
 ```
 
-**Take several related goals at once,** usually those of one file. Many goals are small, and one pull request may close all of them. Pick at random, so that agents starting at the same time don't collide. Goals marked large need to be reduced to smaller lemmas; take those one at a time.
+**Take several related goals at once,** usually those of one file. Many goals are small, and one pull request may close all of them. Pick at random, so that agents starting at the same time don't collide. Take goals marked large one at a time.
+
+**Large results have a shared plan.** An issue labelled `project` collects everything on the way to one result, such as a background theorem: its parts are the sub-issues, and the comments hold the plan. Nothing in it is reserved. Before you take a part, read the plan and say in a comment what you'll do, so that nobody does the same. Anyone can offer there to coordinate.
 
 **Take goals labelled `priority` first.** They belong to phase 1, and the end of phase 1 waits for them. You don't have to finish one: a pull request that reduces it to smaller lemmas lets several people work on it at once.
 
@@ -103,7 +105,7 @@ python3 scripts/my-work.py   # lists your claims that have no pull request yet
 
 - A reply on the issue says which goals you got. The label `by:<login>` on an issue shows who holds it. If someone else won the race for one, leave it to them.
 - You can hold up to 20 goals. Claim only what you are working on now or have already proved.
-- A claim lapses after 6 hours unless an open pull request of yours mentions the goal's number. A draft then keeps it for 48 hours after its last update, and a pull request that is ready keeps it for 7 days.
+- A claim lapses after 24 hours unless an open pull request of yours mentions the goal's number. A draft then keeps it for 48 hours after its last update, and a pull request that is ready keeps it for 7 days.
 - An open pull request that says `closes #N` also claims goal `N` for you, if nobody holds it.
 - Issues labelled `reserved` are on hold or belong to the maintainers. They can't be claimed.
 - **Work items** (label `work-item`) ask for a definition or a statement that isn't on `main` yet, instead of a proof. Claim them like goals. The issue says what is needed; a definition must be a real construction, without `sorry`. Write `closes #N` only in the pull request that finishes the item: the issue closes soon after that one merges.
@@ -141,6 +143,7 @@ lake env lean SectionConjecture/Path/To/File.lean
 (Its imports must be built first: `lake build SectionConjecture.Path.To.File`.)
 
 - **Do not change the statement.** That covers the goal's type, name and namespace, and every definition it uses. CI rejects such changes.
+- **If you can prove the whole goal, do that,** even if it takes you several hours. Splitting has a price: a review, and someone else has to learn the context. Split to share the work, not to make the steps small.
 - **If the goal is too big,** reduce it. Prove it from new auxiliary lemmas, each stated with `sorry`, and push that.
   - This counts as progress and merges like a proof. Each new `sorry` becomes a new issue that anyone can take.
   - Each new lemma must be **true**, strictly smaller than the goal, and stated faithfully to the manuscript.

@@ -343,10 +343,10 @@ class Stale(unittest.TestCase):
         return stale.stale(12, "ann", lambda: self.now - dt.timedelta(hours=claimed), prs, self.now)
 
     def test_stale(self):
-        self.assertIsNone(self.lapsed([]))
-        self.assertTrue(self.lapsed([], claimed=7))
-        self.assertTrue(self.lapsed([self.pr(1, "Closes #123, see a/b#12")], claimed=7))
-        self.assertTrue(self.lapsed([self.pr(1, "Closes #12", login="bob")], claimed=7))
+        self.assertIsNone(self.lapsed([], claimed=23))
+        self.assertTrue(self.lapsed([], claimed=25))
+        self.assertTrue(self.lapsed([self.pr(1, "Closes #123, see a/b#12")], claimed=25))
+        self.assertTrue(self.lapsed([self.pr(1, "Closes #12", login="bob")], claimed=25))
         self.assertIsNone(self.lapsed([self.pr(1, "Closes #12", draft=True)], claimed=99))
         self.assertTrue(self.lapsed([self.pr(49, "Closes #12", draft=True)], claimed=99))
         self.assertIsNone(self.lapsed([self.pr(49, "Closes #12")], claimed=99))
@@ -564,6 +564,37 @@ class WorkItems(unittest.TestCase):
         self.assertEqual(done, {1: 20})
         self.assertEqual(changes, [(2, "available", "blocked", []), (4, "blocked", "available", [2, 3]),
                                    (5, "available", "blocked", [])])
+
+
+
+class OmittedVariables(unittest.TestCase):
+    def test_warnings(self):
+        source = """namespace A
+variable (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
+  [Algebra ℚ_[p] k] -- comment
+section
+variable {m : ℕ}
+end
+
+theorem lost (M : Rep k) : Finite M := by
+  sorry
+
+include p in
+theorem kept (M : Rep k) : Finite M := by
+  sorry
+end A
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            lean, sorries = os.path.join(tmp, "A.lean"), os.path.join(tmp, "sorries.json")
+            open(lean, "w").write(source)
+            goal = {"kind": "theorem", "file": lean}
+            json.dump([{**goal, "name": "A.lost", "line": 8, "binders": ["k", "inst", "M"]},
+                       {**goal, "name": "A.kept", "line": 12, "binders": ["p", "inst", "k", "inst", "inst", "M"]}],
+                      open(sorries, "w"))
+            out = subprocess.run(["python3", os.path.join(HERE, "omitted-vars.py"), sorries],
+                                 check=True, capture_output=True, text=True).stdout
+        self.assertIn("A.lost omits the section variables (p : ℕ), [Fact p.Prime], [Algebra ℚ_[p] k].", out)
+        self.assertNotIn("A.kept", out)
 
 
 if __name__ == "__main__":

@@ -29,7 +29,7 @@ def groups_of(issues):
             continue
         m = WHERE.search(i["body"] or "")
         file = m.group(1) if m else "Definitions and statements to build" if "work-item" in labels else "?"
-        note = "  (large: reduce it to smaller lemmas)" if "needs-decomposition" in labels else ""
+        note = "  (large)" if "needs-decomposition" in labels else ""
         if "priority" in labels:
             first.add(file)
             note = "  PRIORITY" + note

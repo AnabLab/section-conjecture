@@ -1,3 +1,4 @@
+import SectionConjecture.Curves.BranchPlaces
 import SectionConjecture.Phase2.HorizontalInertia
 
 /-!
@@ -33,58 +34,15 @@ theorem algebraMap_notMem_Kbar_of_ord_eq_one (hF : IsCurveFunctionField k F)
   rw [P.ord_algebraMap] at ht
   exact zero_ne_one ht
 
-/-- For the branch set of §3 (`prop:patching`) of *The p-adic section conjecture*,
-exclude the poles of the minimal polynomial's coefficients. Then every prolongation
-of each remaining place contains the given element. -/
 private theorem eventually_mem_of_liesOver [CharZero k] (hF : IsCurveFunctionField k F)
     (x : Ω F) : ∀ᶠ P : Place k F in cofinite, ∀ V : ValuationSubring (Ω F),
-      LiesOver k F V P → x ∈ V := by
-  have := hF.isFunctionField
-  let f := minpoly F x
-  have hcoeff : ∀ᶠ P : Place k F in cofinite, ∀ i ∈ f.support,
-      f.coeff i ∈ P.valuationSubring := by
-    refine (eventually_all_finset _).mpr fun i _ ↦ eventually_cofinite.mpr ?_
-    exact (WeilCurves.FunctionField.Place.finite_setOf_notMem (k := k) (f.coeff i)).preimage
-      (Place.equivWC k F).injective.injOn
-  filter_upwards [hcoeff] with P hP V hV
-  have hlift : f.map (algebraMap F (Ω F)) ∈ Polynomial.lifts (algebraMap V.toSubring (Ω F)) := by
-    rw [Polynomial.lifts_iff_coeff_lifts]
-    intro i
-    rw [Polynomial.coeff_map]
-    by_cases hi : i ∈ f.support
-    · exact ⟨⟨_, (hV _).mpr (hP i hi)⟩, rfl⟩
-    · rw [Polynomial.notMem_support_iff.mp hi, map_zero]
-      exact ⟨0, map_zero _⟩
-  have hf : f.Monic := minpoly.monic (Algebra.IsIntegral.isIntegral x)
-  obtain ⟨q, hq, -, hmon⟩ := Polynomial.lifts_and_natDegree_eq_and_monic hlift (hf.map _)
-  have hx : IsIntegral V.toSubring x := by
-    refine ⟨q, hmon, ?_⟩
-    rw [← Polynomial.eval_map, hq, Polynomial.eval_map_algebraMap]
-    exact minpoly.aeval F x
-  exact LocalSubring.mem_of_isMax_of_isIntegral V.isMax_toLocalSubring hx
+      LiesOver k F V P → x ∈ V :=
+  SectionConjecture.eventually_mem_of_liesOver hF x
 
-open IsLocalRing in
-/-- Away from finitely many base places, inertia fixes `x` because its residue
-distinguishes it from every other conjugate. See §3 (`prop:patching`) of
-*The p-adic section conjecture*. -/
 private theorem eventually_inertia_fixes [CharZero k] (hF : IsCurveFunctionField k F)
     (x : Ω F) : ∀ᶠ P : Place k F in cofinite, ∀ V : ValuationSubring (Ω F),
-      LiesOver k F V P → ∀ τ ∈ inertiaSubgroup F V, (τ : Gal(Ω F / F)) x = x := by
-  have hinv : ∀ᶠ P : Place k F in cofinite, ∀ z ∈ (minpoly F x).rootSet (Ω F),
-      ∀ V : ValuationSubring (Ω F), LiesOver k F V P → (z - x)⁻¹ ∈ V :=
-    ((minpoly F x).rootSet_finite (Ω F)).eventually_all.mpr fun z _ ↦
-      eventually_mem_of_liesOver hF (z - x)⁻¹
-  filter_upwards [eventually_mem_of_liesOver hF x, hinv] with P hx hP V hV τ hτ
-  have hz : (τ : Gal(Ω F / F)) x ∈ (minpoly F x).rootSet (Ω F) :=
-    (isConjRoot_iff_mem_minpoly_rootSet (Algebra.IsIntegral.isIntegral x)).mp
-      (isConjRoot_of_algEquiv x τ.val)
-  let a : V := ⟨x, hx V hV⟩
-  have hr : residue V (τ • a) = residue V a := by
-    rw [ResidueField.residue_smul]
-    exact congrArg (fun g ↦ g (residue V a)) (MonoidHom.mem_ker.mp hτ)
-  rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, ← coe_mem_nonunits_iff,
-    mem_nonunits_iff_or] at hr
-  exact sub_eq_zero.mp (hr.resolve_right fun h ↦ h (hP _ hz V hV))
+      LiesOver k F V P → ∀ τ ∈ inertiaSubgroup F V, (τ : Gal(Ω F / F)) x = x :=
+  SectionConjecture.eventually_inertia_fixes hF x
 
 /-- Only finitely many base places lie below the branch points used in §3
 (`prop:patching`) and §4 (`prop:first-stage`) of *The p-adic section conjecture*.

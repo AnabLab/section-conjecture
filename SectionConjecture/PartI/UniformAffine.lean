@@ -4,6 +4,8 @@ import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Instances.Matrix
 import Mathlib.Data.Matrix.Block
 import SectionConjecture.Foundations.UniformGroups
+import SectionConjecture.PartI.AffineFiltration
+import SectionConjecture.PartI.AffineProP
 
 /-!
 # The uniform subgroup `P = p^u T ⋊ H` of the affine group (draft §5)
@@ -17,9 +19,45 @@ We realize the affine group inside `GL_{d+1}(ℤ_p)` by the block matrices `[[h,
 which act on the vectors `(x, 1)` by `x ↦ hx + a`.
 -/
 
+set_option autoImplicit false
+
 namespace SectionConjecture.PartI
 
 open Matrix
+
+namespace Affine
+
+/-- The affine subgroup of draft §5 (`sec:metrotower`, splitglobal.tex lines 297–308)
+is powerful for odd `p`. Each commutator has linear part in `H^p` and translation
+in `p^(u+1) T`, so the first step of the power filtration contains it. -/
+theorem group_isPowerful {p d u : ℕ} [Fact p.Prime] {H : Subgroup (Lin p d)}
+    (hp : p ≠ 2) (hH : IsPowerful p H)
+    (hcong : ∀ h ∈ H, ∀ i j, (p : ℤ_[p]) ^ (u + 1) ∣ (h.val - 1) i j) :
+    IsPowerful p (group H u) := by
+  refine ⟨group_isProP hH.1 hcong, ?_⟩
+  have hcomm := hH.2
+  rw [ite_eq_right hp, ← commutator_def, ← Subgroup.map_subtype_le_map_subtype,
+    Subgroup.map_subtype_commutator, Subgroup.commutator_le] at hcomm ⊢
+  have hpow := group_powerSubgroup hH.1.1 hcong 1
+  rw [pow_one] at hpow
+  rw [hpow]
+  intro x hx y hy
+  obtain ⟨h, hh, a, _, rfl⟩ := exists_block hx
+  obtain ⟨k, hk, b, _, rfl⟩ := exists_block hy
+  rw [commutatorElement_def, block_conj, block_inv, block_mul, block_mem_group_iff]
+  refine ⟨hcomm h hh k hk, ?_⟩
+  have hq := H.mul_mem (H.mul_mem hh hk) (H.inv_mem hh)
+  have hc := H.mul_mem hq (H.inv_mem hk)
+  have disp (m : Lin p d) (hm : m ∈ H) (v : Col p d) : DivCol (u + 1) (m.val * v - v) :=
+    (DivCol.level_zero v).mul_sub (hcong m hm)
+  rw [Matrix.mul_neg, ← Matrix.mul_assoc, Units.inv_eq_val_inv, ← Units.val_mul,
+    ← add_assoc, neg_add_eq_sub]
+  simpa only [sub_sub_sub_cancel_right, neg_sub] using
+    ((disp _ hh b).sub (disp _ hc b)).add (disp _ hq a).neg
+
+end Affine
+
+open SectionConjecture.PartI.Affine
 
 /-- **The uniform subgroup of the affine group** (draft §5, splitglobal.tex l.297–308). Let `p`
 be odd, `u ≥ 1`, `G` a subgroup of `GL_d(ℤ_p)` and `H ≤ G` a normal uniform subgroup that acts
@@ -45,6 +83,12 @@ theorem exists_uniform_affine (p : ℕ) [Fact p.Prime] (hp : p ≠ 2) (d u : ℕ
         ∃ h ∈ (powerSubgroup H (p ^ j)).map H.subtype, ∃ a : Matrix (Fin d) Unit ℤ_[p],
           (∀ i, (p : ℤ_[p]) ^ (u + j) ∣ a i ()) ∧
           g.val = fromBlocks h.val a 0 1 := by
-  sorry
+  refine ⟨group G 0, group H u, mem_group_zero_iff G, mem_group_iff H u,
+    group_le_group_zero hHG u, group_normal hHG hHn hcong,
+    ⟨group_isPowerful hp hH.1 hcong, group_isTopologicallyFG hH.2.1 u,
+      group_torsionFree hu hH.2.2 hcong⟩, ?_⟩
+  intro j g
+  rw [group_powerSubgroup hH.1.1.1 hcong j]
+  exact mem_group_iff _ _ g
 
 end SectionConjecture.PartI
