@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.AbelPushforward
+import SectionConjecture.PartI.PoleCentres
 
 /-!
 # Normalized Abel points from the pole divisor of a function
@@ -22,7 +23,8 @@ theorem is needed.
 
 * `normalizedAbel`: the definition;
 * `exists_normalizedAbel_eq`: for `x` transcendental over `K`, the point is a nonzero multiple
-  `-deg(D)` of the generic Abel value at a point defined over `K̄`, up to a point of `J(K̄)`;
+  `-deg(D)` of the generic Abel value at a point defined over `K̄`, up to a point of `J(K̄)`
+  (proved from `PartI/PoleCentres.lean`);
 * `map_normalizedAbel`: it is fixed by every `σ ∈ Aut(k/K)` fixing `ι(E)` (proved);
 * `homPoint_pushforward_normalizedAbel`: the pushforward along a finite map `π : Y → X`
   compatible with the generic points sends the point of `Y` to `[K(Y) : K(X)]` times the point
@@ -69,15 +71,12 @@ def normalizedAbel [IsAlgClosed k] {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiS
 Abel point is `m` times the generic Abel value at a point of `X` defined over `K̄`, up to a point
 of `J(K̄)`, with `m = -deg(D) ≠ 0`.
 
-The poles of `1 ⊗ x` lie over the poles of `x` on `X`, which are closed points, so their centres
-are defined over the algebraic closure `κ(K̄) ⊆ k` of `K` in `k`: `z_R = κ ∘ q_R`. By
-`abelValue_abelJacobi_translate`, `AJ_{z_R}(η_ι) = -AJ_{η_ι}(z_R)`, and
-`AJ_{η_ι}(κ q_R) = AJ_{η_ι}(κ q_{R₀}) + κ(AJ_{q_{R₀}}(q_R))` for a fixed pole `R₀`; the value
-`AJ_{η_ι}(w)` is the generic Abel value along `ι` (`abelJacobi_baseChange`). The degree of `D`
-is `[L : k(x)] > 0` (TauCeti's `Divisor.degree_poles`), since `x` stays transcendental over `k`.
-
-Needs further decomposition: the centres of the poles are defined over `K̄`, and the formal
-computation with the Abel–Jacobi system. -/
+Fix a `K`-embedding `κ : K̄ → k`. The centres of the poles `R` of `1 ⊗ x` are defined over `K̄`:
+`z_R = κ q_R` (`exists_tensorCentre_eq_specMap_comp`). For a fixed pole `R₀`,
+`AJ_{z_R}(η_ι) = -AJ_η(κ q_{R₀}) - κ(AJ_{q_{R₀}}(q_R))` (`abelValue_basePoint_eq`), so
+`m = -deg(D)` and `t = -Σ_R n_R AJ_{q_{R₀}}(q_R)`. The degree of `D` is `[L : k(x)] > 0`
+(TauCeti's `Divisor.degree_poles`), since `x` stays transcendental over `k`
+(`ConstantExtension.inc_transcendental`). -/
 theorem exists_normalizedAbel_eq [IsAlgClosed k] {X : SmoothProjCurve K}
     (𝒥 : X.AbelJacobiSystem) (η : spec K E ⟶ X.toOver) (hflat : Flat η.left)
     (hmono : Mono η.left) (hL : TauCeti.IsFunctionField k L) (ι : E →ₐ[K] k) (x : Eˣ)
@@ -86,7 +85,56 @@ theorem exists_normalizedAbel_eq [IsAlgClosed k] {X : SmoothProjCurve K}
       (κ : AlgebraicClosure K →ₐ[K] k) (t : (ofTC 𝒥.J).Point (AlgebraicClosure K)),
       normalizedAbel 𝒥 η hL ι x =
         m • abelValue (ofTC 𝒥.J) (𝒥.genericAbel η) ι (specMap κ ≫ q) + (ofTC 𝒥.J).map κ t := by
-  sorry
+  have hE := isFunctionField_of_genericPoint X η hflat hmono
+  set u := Units.map (inc (K := K) k L).toMonoidHom x
+  set D := TauCeti.Divisor.poles hL u with hD
+  -- `1 ⊗ x` stays transcendental over `k`, so its pole divisor has positive degree
+  have hu : Transcendental k (u : L) :=
+    inc_transcendental (PicardDivisible.isCurveFunctionField_of_isAlgClosed hL) hx
+  have : FiniteDimensional (IntermediateField.adjoin k {(u : L)}) L :=
+    hL.finiteDimensional_adjoin hu
+  have hdeg : 0 < TauCeti.Divisor.degree D := by
+    rw [hD, TauCeti.Divisor.degree_poles hL u hu]
+    exact_mod_cast Module.finrank_pos
+  -- the centres of the poles are defined over `K̄`
+  let κ : AlgebraicClosure K →ₐ[K] k := IsAlgClosed.lift
+  have hq (R : TauCeti.Place k L) (hR : R ∈ D.support) :
+      ∃ q : spec K (AlgebraicClosure K) ⟶ X.toOver, tensorCentre η hL R = specMap κ ≫ q := by
+    refine exists_tensorCentre_eq_specMap_comp η hE hL κ R (x := (x : E)) fun h ↦ ?_
+    rw [TauCeti.Place.mem_integers_iff_ord_nonneg] at h
+    exact (not_lt.mpr h) ((TauCeti.Divisor.mem_support_poles_iff hL).mp hR)
+  obtain ⟨R₀, hR₀⟩ : D.support.Nonempty := Finsupp.support_nonempty_iff.mpr fun h ↦ by
+    rw [h, map_zero] at hdeg
+    exact lt_irrefl 0 hdeg
+  obtain ⟨q₀, -⟩ := hq R₀ hR₀
+  have : Nonempty (spec K (AlgebraicClosure K) ⟶ X.toOver) := ⟨q₀⟩
+  choose! q hq using hq
+  -- the computation
+  set G := abelValue (ofTC 𝒥.J) (𝒥.genericAbel η) ι (specMap κ ≫ q₀)
+  let γ : TauCeti.Place k L → (ofTC 𝒥.J).Point (AlgebraicClosure K) := fun R ↦
+    abelValue (ofTC 𝒥.J) (𝒥.abelJacobi (AlgebraicClosure K) (X.rationalPointOfSpec q₀))
+      (AlgHom.id K (AlgebraicClosure K)) (q R)
+  refine ⟨-TauCeti.Divisor.degree D, neg_ne_zero.mpr hdeg.ne', q₀, κ, -abelSum γ D, ?_⟩
+  have hα : abelSum (placeAbel 𝒥 η hL ι) D =
+      abelSum (fun R ↦ -G - (ofTC 𝒥.J).map κ (γ R)) D := by
+    simp only [abelSum, Finsupp.liftAddHom_apply]
+    refine Finsupp.sum_congr fun R hR ↦ ?_
+    rw [placeAbel, hq R hR, abelValue_basePoint_eq 𝒥 η ι κ q₀ (q R)]
+  have hdeg1 (R : TauCeti.Place k L) : R.degree = 1 :=
+    R.degree_eq_one_of_isAlgClosed_of_isFunctionField hL
+  have key (D' : TauCeti.Divisor k L) :
+      abelSum (fun R ↦ -G - (ofTC 𝒥.J).map κ (γ R)) D' =
+        (-TauCeti.Divisor.degree D') • G + (ofTC 𝒥.J).map κ (-abelSum γ D') := by
+    induction D' using Finsupp.induction_linear with
+    | zero => simp only [map_zero, neg_zero, zero_smul, add_zero]
+    | add D₁ D₂ h₁ h₂ =>
+      simp only [map_add, h₁, h₂, neg_add, add_smul]
+      abel
+    | single P n =>
+      rw [abelSum_single, abelSum_single, TauCeti.Divisor.degree_single, hdeg1, Nat.cast_one,
+        mul_one, map_neg, map_zsmul, smul_sub, smul_neg, neg_smul]
+      abel
+  rw [normalizedAbel, ← hD, hα, key]
 
 /-- Moving the base point by `σ ∈ Aut(k/K)` moves an Abel–Jacobi value of a `σ`-fixed point by
 `σ`: `AJ_{σ(z)}(w) = σ(AJ_z(w))` when `σ(w) = w`. -/
