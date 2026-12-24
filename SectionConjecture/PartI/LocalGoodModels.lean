@@ -42,7 +42,7 @@ namespace LocalCover
 variable {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem)
 
 /-- `A = J_k ≅ J`. -/
-def jacSelfIso : (jac 𝒥).toOver ≅ (ofTC 𝒥.J).sch :=
+def jacSelfIso : (jac 𝒥 k).toOver ≅ (ofTC 𝒥.J).sch :=
   baseChangeSelfIso 𝒥.J.toOver
 
 /-- `X_k ≅ X`. -/
