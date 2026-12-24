@@ -18,6 +18,7 @@ import SectionConjecture.Standard.GeometricPi1Generators
 import SectionConjecture.PartI.LocalGoodModels
 import SectionConjecture.Standard.CoverInvariants
 import SectionConjecture.PartI.MetroRed
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 
 /-!
 # Theorem 5.1 from its lemmas (F1, draft)
@@ -88,10 +89,10 @@ theorem metrotower' [NumberField K] (hF : IsCurveFunctionField K F)
     rw [← Subgroup.topologicalClosure_coe, hSΔ]
     exact x.2
   have hker := ramKernel_le_ker_outerGK hF p hfg 𝒞.X 𝒞.ηX 𝒞.flat_ηX 𝒞.mono_ηX _ hpS hgoodS
-  set ρ := outerGalS hF p (S : Set ℕ) hker with hρ_def
+  let ρ := outerGalS hF p (S : Set ℕ) hker
   obtain ⟨s, hs⟩ := exists_abelianSplitting hF f hcont hres p hab 𝒞 S₀ hloc hg _ hpS hS₀ hgoodS
     hker
-  set χ := cyclotomicGalS K (Kbar K F) p (S : Set ℕ) hpS with hχ_def
+  let χ := cyclotomicGalS K (Kbar K F) p (S : Set ℕ) hpS
   have hπ : ρ.comp ((galSHom (K := K) (F := F) S).comp (pi1Res K F)) = outerPi1 K F p :=
     outerGalS_comp hF p _ hker
   have hcyc : ∀ g, χ (galSHom (K := K) (F := F) S g) =
@@ -100,9 +101,9 @@ theorem metrotower' [NumberField K] (hF : IsCurveFunctionField K F)
   have hρc : Continuous ρ := continuous_outerGalS hF p _ hker
   have hχc : Continuous χ := continuous_cyclotomicGalS K (Kbar K F) p _ hpS
   -- Step 1: the local field and the local point.
-  set k := Standard.localField p σ₀ with hk_def
+  let k := Standard.localField p σ₀
   let ιk : Kbar K F →ₐ[K] AlgebraicClosure k := IsAlgClosed.lift
-  set ιG := localGalHom S k ιk with hιG_def
+  let ιG := localGalHom S k ιk
   have hιGc : Continuous ιG := continuous_localGalHom S k ιk
   have hw : ∀ q ∈ S₀, ((q : ℕ) : 𝓞 K) ∉ (Standard.cpPlace σ₀).asIdeal := fun q hq ↦
     Standard.natCast_notMem_cpPlace σ₀ fun hdvd ↦
@@ -114,12 +115,13 @@ theorem metrotower' [NumberField K] (hF : IsCurveFunctionField K F)
         z' ≫ (baseChangeOver k k).map ((baseChangeOver K k).map (𝒞.π n)) = z := by
     sorry
   -- Step 2: good models over `k`.
-  set Ok := placeSubring p (algebraMap k ℂ_[p]) with hOk_def
+  let Ok := placeSubring p (algebraMap k ℂ_[p])
   -- GAP: `k = K_v` is a finite extension of `ℚ_p` (here `ℚ_p` itself, by `hsplit`).
   have : IsDiscreteValuationRing Ok := by
     sorry
   have hOK : Ok.comap (algebraMap K k) = placeSubring p σ₀ := by
-    rw [hOk_def, SAVGoodModel.placeSubring_comap]
+    show (placeSubring p (algebraMap k ℂ_[p])).comap (algebraMap K k) = _
+    rw [SAVGoodModel.placeSubring_comap]
     rfl
   have hXk : (𝒞.X.baseChangeCurve k).HasGoodReduction Ok :=
     SAVGoodModel.curve_hasGoodReduction_baseChange (hgood σ₀) hOK
@@ -151,6 +153,36 @@ theorem metrotower' [NumberField K] (hF : IsCurveFunctionField K F)
     exists_deckComparison_localLevelComparison 𝒞 s χ hF hcont hres hab (galSHom S) hπ hs hcyc
       hρc hχc hq ιK ιk ιG rfl hιGc hz 𝒢 (LocalCover.comap_padicComplexInt p) W' hW'L
       (fun σ t ht ↦ SplitLocal.galoisTate_mem_connected_padic p 𝒢 σ ht) hW'G
+  -- Step 5: the measure `μ' = μ(d, c) R_ℋ`.
+  have : IsTopologicalGroup (Gamma ρ) := isTopologicalGroup_gamma ρ hD
+  have : CompactSpace (Gamma ρ) := compactSpace_gamma ρ hρc
+  have : ∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup) := fun U ↦
+    finite_quotient_gamma ρ hD hρc _ U.isOpen'
+  -- GAP (routine): `Γ` is totally disconnected.
+  have : TotallyDisconnectedSpace (Gamma ρ) := by
+    sorry
+  -- GAP (routine): `a_H = θT⁻¹(h_H)` for nonzero `h_H ∈ H`, and one more nonzero element.
+  obtain ⟨as, hasK, hasP⟩ : ∃ as : List (TopologicalAbelianization (GeomProP K F p)),
+      (∀ n, ∀ S ∈ 𝒟.levelSet ℋ n, ∃ a ∈ as, (a : TLevel (GeomProP K F p) (p ^ n)) ∈ S) ∧
+      ∀ a ∈ as, (∀ m : ℕ, (SemidirectProduct.inl a : Gamma ρ) ^ p ^ m ≠ 1) ∧
+        ∀ U : OpenNormalSubgroup (Gamma ρ), ∃ m : ℕ,
+          (SemidirectProduct.inl a : Gamma ρ) ^ p ^ m ∈ U := by
+    sorry
+  -- GAP (routine): `K` is dense in `k = K_v`, which is `adjoin ℚ_p σ₀(K)` by definition.
+  have hkK : IntermediateField.adjoin ℚ_[p] (Set.range (algebraMap K k)) = ⊤ := by
+    sorry
+  have : ∀ U : OpenNormalSubgroup (Gamma (ρ.comp ιG)), Finite (Gamma (ρ.comp ιG) ⧸ U.toSubgroup) :=
+    fun U ↦ finite_quotient_gamma (ρ.comp ιG) hD (hρc.comp hιGc) _ U.isOpen'
+  have hpodd : Odd p := (Fact.out : p.Prime).odd_of_ne_two (by omega)
+  obtain ⟨c, d, tr, hμne⟩ := exists_pairMeasure_mul_diffProd_ne_zero S p k ιk s χ
+    hF hg hpodd (Finset.mem_coe.mp hpS) hρc hχc hπ hcyc hkK as hasP
+  let c' := ContinuousCohomology.map (ContinuousMonoidHom.id _)
+    (rightMul p s χ (diffProd ρ p as)) 2 c
+  let μ' := pairMeasure S p k ιk s χ tr d c'
+  have hμ' : μ' ≠ 0 := by
+    change pairMeasure S p k ιk s χ tr d c' ≠ 0
+    rw [pairMeasure_rightMul]; exact hμne
+  have hμP : IsPairingMeasure ιG hιGc p s χ tr d c' μ' := isPairingMeasure_pairMeasure S p k ιk s χ tr d c'
   sorry
 
 end SectionConjecture
