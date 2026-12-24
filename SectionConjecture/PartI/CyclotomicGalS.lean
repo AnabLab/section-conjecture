@@ -6,7 +6,7 @@ import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 # The finite set `S` and the cyclotomic character on `G_{K,S}`
 
 Item #1029 of the Theorem 5.1 work list (#557), item 11 of the assembly sketch (#719). Draft §5
-(splitglobal.tex l.88–108) works with `G_{K,S}` for a finite set `S` that contains `p`, the
+(splitglobal.tex l.85–87) works with `G_{K,S}` for a finite set `S` that contains `p`, the
 given finite set `S₀`, and the residue characteristics of the places of bad reduction of `X`.
 
 * `exists_goodReductionSet`: such a finite `S` exists, in the form of the hypotheses `hpS`,
@@ -61,7 +61,7 @@ theorem ringChar_residueField_comap (W : ValuationSubring L) :
     (ringChar (IsLocalRing.ResidueField W))
   exact ringChar.eq _ _
 
-/-- **The finite set `S`** (draft §5, splitglobal.tex l.88–106): for a smooth projective curve
+/-- **The finite set `S`** (draft §5, splitglobal.tex l.85–87): for a smooth projective curve
 `X` over a number field `K`, a prime `p` and a finite set `S₀` of primes, there is a finite set
 `S` of natural numbers that contains `p` and `S₀`, such that `X` has good reduction at every
 valuation subring `W ∩ K` of `K`, for `W` a valuation subring of an extension `L` of `K` whose
