@@ -57,6 +57,28 @@ structure HighScales (x : ℕ → G.Point k) (h : G.Point k →+ V) where
   lower : ∀ (l) (g : G.Point k →+ G.Point k), Represented g → g.comp (e l) ≠ 0 →
     ∃ c : ℝ, 0 < c ∧ ∀ᶠ i in atTop, c ≤ ‖(R i l : ℝ)⁻¹ • h (g (e l (x i)))‖
 
+/-- Clear the denominators of the normalized height vector in
+`eq:initial-limit-projector` by one integral endomorphism. -/
+theorem clear_scale_denominators {ι : Type*} [Fintype ι]
+    (R : ι → ℕ) (hR : ∀ l, 0 < R l) (e : ι → G.Point k →+ G.Point k)
+    (h : G.Point k →+ V) (x : G.Point k) (g : G.Point k →+ G.Point k) :
+    (∑ l, (R l : ℝ)⁻¹ • h (g (e l x))) =
+      ((∏ l, R l : ℕ) : ℝ)⁻¹ • h (g ((∑ l, ((∏ j, R j) / R l) • e l) x)) := by
+  let D := ∏ l, R l
+  change _ = (D : ℝ)⁻¹ • h (g ((∑ l, (D / R l) • e l) x))
+  simp only [AddMonoidHom.finsetSum_apply, AddMonoidHom.smul_apply, map_sum, map_nsmul,
+    Finset.smul_sum]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  have hd : R l ∣ D := Finset.dvd_prod_of_mem _ (Finset.mem_univ l)
+  have he : ((D / R l : ℕ) : ℝ) * (R l : ℝ) = (D : ℝ) := by
+    exact_mod_cast Nat.div_mul_cancel hd
+  rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
+  congr 1
+  have ha : (R l : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (hR l).ne'
+  have hb : (D : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Finset.prod_pos fun l _ ↦ hR l).ne'
+  field_simp
+  nlinarith [he]
+
 namespace HighScales
 
 variable {x : ℕ → G.Point k} {h : G.Point k →+ V} (S : HighScales x h)
@@ -82,19 +104,8 @@ theorem denom_pos (i : ℕ) : 0 < S.denom i :=
 /-- Clearing denominators commutes with the action of every endomorphism
 on the normalized point. -/
 theorem normalized_eq (i : ℕ) (g : G.Point k →+ G.Point k) :
-    S.normalized i g = (S.denom i : ℝ)⁻¹ • h (g (S.scale i (x i))) := by
-  simp only [normalized, scale, AddMonoidHom.finsetSum_apply, AddMonoidHom.smul_apply,
-    map_sum, map_nsmul, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun l _ => ?_
-  have hd : S.R i l ∣ S.denom i := Finset.dvd_prod_of_mem _ (Finset.mem_univ l)
-  have he : ((S.denom i / S.R i l : ℕ) : ℝ) * (S.R i l : ℝ) = (S.denom i : ℝ) := by
-    exact_mod_cast Nat.div_mul_cancel hd
-  rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
-  congr 1
-  have ha : (S.R i l : ℝ) ≠ 0 := by exact_mod_cast (S.one i l).ne'
-  have hb : (S.denom i : ℝ) ≠ 0 := by exact_mod_cast (S.denom_pos i).ne'
-  field_simp
-  nlinarith [he]
+    S.normalized i g = (S.denom i : ℝ)⁻¹ • h (g (S.scale i (x i))) :=
+  clear_scale_denominators (S.R i) (S.one i) S.e h (x i) g
 
 /-- The projections and all height-scale estimates persist along a subsequence
 in §2, `lemma:height-decomposition`. -/

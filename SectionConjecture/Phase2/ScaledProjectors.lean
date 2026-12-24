@@ -139,6 +139,58 @@ theorem exists_subseq_tendsto_sub_sum_smul
     simpa only [Finset.sum_const_zero] using h
   exact (squeeze_zero_norm hbound hR).congr hdiff
 
+/-- A rational projector for the rescaled image fixes the normalized height
+vector, for any positive integral scales. This is the finite-stage projection in
+§2, `prop:sequence-implies-nondensity`. -/
+theorem exists_fixed_projector_of_scales [IsAlgClosed k] {ι : Type} [Fintype ι]
+    (R : ι → ℕ) (hR : ∀ l, 0 < R l) (e : ι → G.Point k →+ G.Point k)
+    (he : ∀ l, Represented (e l)) (h : G.Point k →+ V)
+    {d : ℕ} (E : Fin m → G.Point k →+ G.Point k) (A : ℝ)
+    (hproj : ∀ B : Subvariety G, B.dim ≤ d → ∃ z, ProjectsOnto E z B ∧ ∀ a, |z a| ≤ A)
+    (C : TorsionCoset G) {x : G.Point k} (hx : x ∈ C.points) (hd : C.B.dim ≤ d) :
+    ∃ z ∈ projectorCoefficients E d, (∀ a, |z a| ≤ A) ∧
+      (∑ l, (R l : ℝ)⁻¹ • h (e l x)) =
+        ∑ a, z a • ∑ l, (R l : ℝ)⁻¹ • h (E a (e l x)) := by
+  let D := ∏ l, R l
+  let s : G.Point k →+ G.Point k := ∑ l, (D / R l) • e l
+  have hs : Represented s :=
+    Represented.sum Finset.univ (f := fun l : ι ↦ (D / R l) • e l) fun l _ ↦ (he l).nsmul _
+  obtain ⟨B, hB, hy⟩ := C.exists_image_of_represented hs hd hx
+  obtain ⟨z, hz, hA⟩ := hproj B hB
+  refine ⟨z, ⟨B, hB, hz⟩, hA, ?_⟩
+  have hleft := clear_scale_denominators R hR e h x (AddMonoidHom.id _)
+  have hright (a : Fin m) := clear_scale_denominators R hR e h x (E a)
+  rw [show (∑ l, (R l : ℝ)⁻¹ • h (e l x)) = (D : ℝ)⁻¹ • h (s x) from hleft]
+  simp only [hright]
+  change (D : ℝ)⁻¹ • h (s x) = ∑ a, z a • ((D : ℝ)⁻¹ • h (E a (s x)))
+  rw [hz.fixed h hy, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun a _ ↦ smul_comm _ _ _
+
+/-- Boundedness of the normalized components suffices to take one fixed limit
+projector on a subsequence in §2, `eq:initial-limit-projector`. This form applies
+both with a low factor and when every scale diverges. -/
+theorem exists_limit_projector_of_scales [IsAlgClosed k] {ι : Type} [Fintype ι]
+    (x : ℕ → G.Point k) (h : G.Point k →+ V) (R : ℕ → ι → ℕ)
+    (hR : ∀ i l, 0 < R i l) (e : ι → G.Point k →+ G.Point k) (he : ∀ l, Represented (e l))
+    {d : ℕ} (E : Fin m → G.Point k →+ G.Point k) (A : ℝ)
+    (hproj : ∀ B : Subvariety G, B.dim ≤ d → ∃ z, ProjectsOnto E z B ∧ ∀ a, |z a| ≤ A)
+    (C : ℕ → TorsionCoset G) (hx : ∀ i, x i ∈ (C i).points) (hd : ∀ i, (C i).B.dim ≤ d)
+    (hb : ∀ a, ∃ M : ℝ, ∀ i l, ‖(R i l : ℝ)⁻¹ • h (E a (e l (x i)))‖ ≤ M) :
+    ∃ z ∈ closure (projectorCoefficients E d), ∃ u : ℕ → ℕ, StrictMono u ∧
+      Tendsto (fun n ↦ (∑ l, (R (u n) l : ℝ)⁻¹ • h (e l (x (u n)))) -
+        ∑ a, z a • ∑ l, (R (u n) l : ℝ)⁻¹ • h (E a (e l (x (u n)))))
+        atTop (𝓝 0) := by
+  choose z hz hzA hef using fun i ↦
+    exists_fixed_projector_of_scales (R i) (hR i) e he h E A hproj (C i) (hx i) (hd i)
+  choose M hM using hb
+  have hbound : ∃ L, ∀ i a l, ‖(R i l : ℝ)⁻¹ • h (E a (e l (x i)))‖ ≤ L := by
+    obtain ⟨L, hL⟩ := (Set.finite_range M).bddAbove
+    exact ⟨L, fun i a l ↦ (hM a i l).trans (hL (Set.mem_range_self a))⟩
+  simp only [Finset.smul_sum] at hef ⊢
+  exact exists_subseq_tendsto_sub_sum_smul _ z hz ⟨A, hzA⟩
+    (fun i a l ↦ (R i l : ℝ)⁻¹ • h (E a (e l (x i)))) hbound
+    (fun i ↦ ∑ l, (R i l : ℝ)⁻¹ • h (e l (x i))) hef
+
 /-- The rational projector for the rescaled image acts exactly on the
 normalized height vector (§2, `prop:sequence-implies-nondensity`). -/
 theorem HighScales.exists_fixed_projector [IsAlgClosed k]
@@ -148,12 +200,8 @@ theorem HighScales.exists_fixed_projector [IsAlgClosed k]
     (i : ℕ) (C : TorsionCoset G) (hx : x i ∈ C.points) (hd : C.B.dim ≤ d) :
     ∃ z ∈ projectorCoefficients E d, (∀ a, |z a| ≤ A) ∧
       S.normalized i (AddMonoidHom.id _) = ∑ a, z a • S.normalized i (E a) := by
-  obtain ⟨B, hB, hy⟩ := C.exists_image_of_represented (S.represented_scale i) hd hx
-  obtain ⟨z, hz, hA⟩ := hproj B hB
-  refine ⟨z, ⟨B, hB, hz⟩, hA, ?_⟩
-  simp only [S.normalized_eq, AddMonoidHom.id_apply]
-  rw [hz.fixed h hy, Finset.smul_sum]
-  exact Finset.sum_congr rfl fun a _ => smul_comm _ _ _
+  simpa only [HighScales.normalized, AddMonoidHom.id_apply] using
+    exists_fixed_projector_of_scales (S.R i) (S.one i) S.e S.represented h E A hproj C hx hd
 
 /-- Take one fixed real projector along a subsequence in the all-high case
 of §2, `eq:initial-limit-projector`. Upper height bounds are needed only
@@ -167,14 +215,8 @@ theorem HighScales.exists_limit_projector [IsAlgClosed k]
     ∃ z ∈ closure (projectorCoefficients E d), ∃ u : ℕ → ℕ, StrictMono u ∧
       Tendsto (fun n => S.normalized (u n) (AddMonoidHom.id _) -
         ∑ a, z a • S.normalized (u n) (E a)) atTop (𝓝 0) := by
-  choose z hz hb he using fun i => S.exists_fixed_projector E A hproj i (C i) (hx i) (hd i)
-  choose M hM using fun a => S.bounded (E a) (hE a)
-  have hbound : ∃ L, ∀ i a l, ‖(S.R i l : ℝ)⁻¹ • h (E a (S.e l (x i)))‖ ≤ L := by
-    obtain ⟨L, hL⟩ := (Set.finite_range M).bddAbove
-    exact ⟨L, fun i a l => (hM a i l).trans (hL (Set.mem_range_self a))⟩
-  simp only [HighScales.normalized, Finset.smul_sum] at he ⊢
-  exact exists_subseq_tendsto_sub_sum_smul _ z hz ⟨A, hb⟩
-    (fun i a l => (S.R i l : ℝ)⁻¹ • h (E a (S.e l (x i)))) hbound
-    (fun i => S.normalized i (AddMonoidHom.id _)) he
+  simpa only [HighScales.normalized, AddMonoidHom.id_apply] using
+    exists_limit_projector_of_scales x h S.R S.one S.e S.represented E A hproj C hx hd
+      (fun a ↦ S.bounded (E a) (hE a))
 
 end SectionConjecture.Phase2
