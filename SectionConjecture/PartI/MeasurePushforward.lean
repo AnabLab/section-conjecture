@@ -220,7 +220,7 @@ theorem continuous_push [TopologicalSpace R] [IsTopologicalRing R] :
   have h := (exists_isPushLevel f P hf hP V').choose_spec
   let _ := Fintype.ofFinite (Γ ⧸ (exists_isPushLevel f P hf hP V').choose.toSubgroup)
   simp only [proj_push hf hP h, pushLevel, coeff_levelMap]
-  exact continuous_finset_sum _ fun a _ ↦ (continuous_coeff_proj _ _ _ a).mul continuous_const
+  exact continuous_finsetSum _ fun a _ ↦ (continuous_coeff_proj _ _ _ a).mul continuous_const
 
 /-- **Equivariance of the push-forward**: if `f (a g) = b f(g)` and `P (a g) ↔ P g`, then the
 push-forward intertwines the left translations by `a` and by `b`. -/
@@ -243,9 +243,9 @@ theorem push_of_mul (a : Γ) (b : Γ') (hfa : ∀ g, f (a * g) = b * f g)
       rw [MonoidAlgebra.single_mul_single, one_mul, levelMap_single, levelMap_single,
         ← QuotientGroup.mk_mul, pushVec_mk h, pushVec_mk h, hfa, mul_smul_comm]
       by_cases hg : P g
-      · rw [if_pos ((hPa g).2 hg), if_pos hg, MonoidAlgebra.single_mul_single, one_mul,
+      · rw [ite_eq_left ((hPa g).2 hg), ite_eq_left hg, MonoidAlgebra.single_mul_single, one_mul,
           QuotientGroup.mk_mul]
-      · rw [if_neg (fun h' ↦ hg ((hPa g).1 h')), if_neg hg, mul_zero]
+      · rw [ite_eq_right (fun h' ↦ hg ((hPa g).1 h')), ite_eq_right hg, mul_zero]
 
 end Push
 

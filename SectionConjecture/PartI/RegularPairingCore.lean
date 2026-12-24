@@ -7,6 +7,7 @@ import SectionConjecture.Standard.GeometricPi1Generators
 import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Map
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
 import SectionConjecture.PartI.MeasurePushforward
+import SectionConjecture.PartI.UniformAffineLevels
 
 /-!
 # The rational regular pairing (P4, rational part)
@@ -179,7 +180,7 @@ theorem cohomologySpecialization_sum {X : TopRep R G} {Y : TopRep S G} {I : Type
   | @insert i t hi ih =>
     rw [Finset.sum_insert hi]
     let f' : X →SL[algebraMap R S] Y := ∑ j ∈ t, F j
-    have hf'x : ∀ x, f' x = ∑ j ∈ t, F j x := fun x ↦ ContinuousLinearMap.sum_apply _ _ _
+    have hf'x : ∀ x, f' x = ∑ j ∈ t, F j x := fun x ↦ sum_apply _ _ _
     have hf' : ∀ g x, f' (X.ρ g x) = Y.ρ g (f' x) := fun g x ↦ by
       rw [hf'x, hf'x, map_sum]
       exact Finset.sum_congr rfl fun j _ ↦ hF j g x
@@ -587,7 +588,7 @@ theorem coeff_proj_eq_sum_push [CompactSpace (Gamma ρ)] [TotallyDisconnectedSpa
     | H g =>
       simp only [MonoidAlgebra.mapDomain_single, MeasurePush.levelMap_single]
       rw [Finset.sum_eq_single (κ g)]
-      · rw [MeasurePush.pushVec_mk (hV _) g, if_pos rfl, MonoidAlgebra.smul_single,
+      · rw [MeasurePush.pushVec_mk (hV _) g, ite_eq_left rfl, MonoidAlgebra.smul_single,
           MonoidAlgebra.mapDomain_single, MonoidAlgebra.coeff_single, MonoidAlgebra.coeff_single]
         have key : ((gammaComap ρ ι (f g) : Gamma ρ ⧸ U.toSubgroup) = x * (κ g)⁻¹) ↔
             ((g : Gamma ρ ⧸ U.toSubgroup) = x) := by
@@ -595,7 +596,7 @@ theorem coeff_proj_eq_sum_push [CompactSpace (Gamma ρ)] [TotallyDisconnectedSpa
         simp only [Finsupp.single_apply, QuotientGroup.map_mk, TauCeti.QuotientGroup.mapOfLE_mk,
           key, smul_eq_mul, mul_one]
       · intro c _ hc
-        rw [MeasurePush.pushVec_mk (hV c) g, if_neg (Ne.symm hc), smul_zero,
+        rw [MeasurePush.pushVec_mk (hV c) g, ite_eq_right (Ne.symm hc), smul_zero,
           MonoidAlgebra.mapDomain_zero, MonoidAlgebra.coeff_zero, Finsupp.zero_apply]
       · simp
 
@@ -1526,7 +1527,23 @@ theorem exists_uniform_affineLevels {G : Type} [Group G] [TopologicalSpace G] [C
       (∀ j, (L j).toSubgroup = (powerSubgroup P.toSubgroup (p ^ j)).map P.toSubgroup.subtype) ∧
       ∀ j, IsOpen (H j : Set (tateImage ρ)) ∧
         (L j).toSubgroup = PartI.affineLevel (tateImageAction ρ) (p ^ n j) (H j) := by
-  sorry
+  have hpp := (Fact.out : p.Prime)
+  have hp2 : p ≠ 2 := by
+    rintro rfl
+    norm_num at hp
+  have := compactSpace_gamma ρ hρ
+  have := compactSpace_topologicalAbelianization (GeomProP K F p)
+  have hD := isTopologicallyFinitelyGenerated_geomProP_of_curve (K := K) (F := F) p hF
+  have hT (n : ℕ) : IsOpen (powSubgroup (GeomTate K F p) (p ^ n) : Set (GeomTate K F p)) :=
+    isOpen_powSubgroup_topologicalAbelianization hD (pow_ne_zero _ hpp.ne_zero)
+  have : IsClosed ((commutator (GeomProP K F p)).topologicalClosure : Set (GeomProP K F p)) :=
+    Subgroup.isClosed_topologicalClosure _
+  have hA : TauCeti.IsProP p (GeomTate K F p) :=
+    (isProP_geomProP K F p).quotient _
+  obtain ⟨c⟩ := PartI.UniformLevels.exists_addEquiv_pi_padicInt hA
+    (isTopologicallyFinitelyGenerated_topologicalAbelianization hD)
+    (index_powRange_geomTate K F hF p)
+  exact PartI.UniformLevels.exists_uniform_affineLevels_of_coord c hp2 hT
 
 omit [CharZero F] in
 /-- **`eq:index` against the bound `eq:pt`** (draft §5, splitglobal.tex l.311–312 and
