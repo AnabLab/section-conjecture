@@ -176,6 +176,31 @@ def rampBudget (K : Type) [Field K] [NumberField K] (e : L → ℕ+)
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.expect_add_distrib]
     ring_nf
 
+/-- **The total slope of `rampBudget`.** Summed over the variables and the places, the slopes
+are at most `2 + ∑_j R_j` for rates `R_j` of the root slopes; the `2` comes from the slope `1` at
+infinity in the two endpoint variables. -/
+theorem rampBudget_slopes_le (K : Type) [Field K] [NumberField K] (e : L → ℕ+)
+    (ρ : (v : Option Nat.Primes) → (K →+* completedAt v) → L → ℝ)
+    (hρ0 : ∀ v σ, 0 ≤ ρ v σ) (hρs : ∀ j, Summable fun v => 𝔼 σ, ρ v σ j)
+    (A : Type) [Fintype A] (D : ℕ) (a b : L) (ka kb : ℤ) (hka : 0 ≤ ka) (hkb : 0 ≤ kb)
+    {R : L → ℝ} (hR : ∀ j, Rate K (fun v σ => ρ v σ j) (R j)) :
+    ∑ j, ∑' v, 𝔼 σ, (rampBudget (N := N) K e ρ hρ0 hρs A D a b ka kb hka hkb).h v σ j ≤
+      2 + ∑ j, R j := by
+  have hc1 : (0 : L → ℝ) ≤ Pi.single a 1 + Pi.single b 1 :=
+    add_nonneg (Pi.single_nonneg.2 zero_le_one) (Pi.single_nonneg.2 zero_le_one)
+  have hc : ∀ j, (0 : ℝ) ≤ (Pi.single a 1 : L → ℝ) j + (Pi.single b 1 : L → ℝ) j := fun j => by
+    simpa only [Pi.add_apply, Pi.zero_apply] using hc1 j
+  have H : ∀ j, ∑' v, 𝔼 σ, (rampBudget (N := N) K e ρ hρ0 hρs A D a b ka kb hka hkb).h v σ j ≤
+      R j + ((Pi.single a 1 : L → ℝ) j + (Pi.single b 1 : L → ℝ) j) * 1 := by
+    intro j
+    refine le_of_eq_of_le (tsum_congr fun v => Finset.expect_congr rfl fun σ _ => ?_)
+      ((hR j).add ((rate_infinity K).scale (hc j))).total
+    simp only [rampBudget, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+  refine (Finset.sum_le_sum fun j _ => H j).trans (le_of_eq ?_)
+  simp only [mul_one, Finset.sum_add_distrib, Finset.sum_pi_single', Finset.mem_univ, ite_true]
+  ring
+
 /-! ### Stored -/
 
 /-- The gate from `a` to `b` at the place `v`, with the slopes `ρ + infinity` in the two

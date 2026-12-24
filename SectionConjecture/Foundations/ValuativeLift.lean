@@ -31,4 +31,26 @@ theorem exists_valuativeLift {K F : Type} [Field K] [Field F] [Algebra K F]
   obtain ⟨l, hl, hb⟩ := (hp.existence sq).exists_lift
   exact ⟨Over.homMk l hb, Over.OverMorphism.ext hl⟩
 
+/-- **Uniqueness of lifts over a valuation ring.** Two points of a separated scheme over a
+valuation ring that agree over its fraction field are equal (the uniqueness part of the valuative
+criterion). -/
+theorem valuativeLift_unique {K F : Type} [Field K] [Field F] [Algebra K F]
+    {X : Over (Spec (.of K))} [IsSeparated X.hom]
+    (W : ValuationSubring F) [Algebra K W] [IsScalarTower K W F] {l₁ l₂ : SAV.spec K W ⟶ X}
+    (h : SAV.specMap (IsScalarTower.toAlgHom K W F) ≫ l₁ =
+      SAV.specMap (IsScalarTower.toAlgHom K W F) ≫ l₂) :
+    l₁ = l₂ := by
+  have hu : ValuativeCriterion.Uniqueness X.hom := IsSeparated.valuativeCriterion X.hom
+  let sq : ValuativeCommSq X.hom :=
+    { R := W
+      K := F
+      i₁ := (SAV.specMap (IsScalarTower.toAlgHom K W F) ≫ l₁).left
+      i₂ := (SAV.spec K W).hom
+      commSq := ⟨(SAV.specMap (IsScalarTower.toAlgHom K W F) ≫ l₁).w.trans
+        (SAV.specMap (IsScalarTower.toAlgHom K W F)).w.symm⟩ }
+  have := hu sq
+  have e := Subsingleton.elim (α := sq.commSq.LiftStruct) ⟨l₁.left, rfl, Over.w l₁⟩
+    ⟨l₂.left, congrArg Over.Hom.left h.symm, Over.w l₂⟩
+  exact Over.OverMorphism.ext (congrArg CommSq.LiftStruct.l e)
+
 end SectionConjecture

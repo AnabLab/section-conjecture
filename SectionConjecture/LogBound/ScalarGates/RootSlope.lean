@@ -260,6 +260,28 @@ def constBudget [NumberField K] (e : L → ℕ+) (D : ℕ) (a b : L) {k : ℤ} (
     (constSlope_nonneg e a b hk i hB0 x N) (summable_constSlope e a b hk i hB0 x N)
     (s.active c i) D a b k k hk.le hk.le
 
+omit [Fintype A] in
+/-- **The total slope of `constBudget`**, summed over the variables and the places: the slope
+`1` at infinity in the two endpoint variables, and one `rootCost` and the envelope per
+endpoint. -/
+theorem constBudget_slopes_le [NumberField K] (e : L → ℕ+) (D : ℕ) (a b : L) {k : ℤ}
+    (hk : 0 < k) (i : s.Q) {B : s.Q → ℝ} (hB0 : 0 ≤ B) (x : s.Q → K) (N : ℕ) [NeZero N] :
+    ∑ j, ∑' v, 𝔼 σ, (constBudget (c := c) e D a b hk i hB0 x N).h v σ j ≤
+      2 + ((e a : ℝ) + e b) / k * ((2 / N) * 1 + (4 * s.R / N) * (1 + log N) +
+        ∑ j ∈ Finset.univ.erase i, B j * (2 * height (x j))) := by
+  refine (rampBudget_slopes_le (N := N) K e _ (constSlope_nonneg e a b hk i hB0 x N)
+    (summable_constSlope e a b hk i hB0 x N) (s.active c i) D a b k k hk.le hk.le
+    (R := fun j => (if j = a then (e a : ℝ) / k * ((2 / N) * 1 + (4 * s.R / N) * (1 + log N) +
+        ∑ j ∈ Finset.univ.erase i, B j * (2 * height (x j))) else 0) +
+      (if j = b then (e b : ℝ) / k * ((2 / N) * 1 + (4 * s.R / N) * (1 + log N) +
+        ∑ j ∈ Finset.univ.erase i, B j * (2 * height (x j))) else 0))
+    (fun j => ?_)).trans (le_of_eq ?_)
+  · simpa only [constSlope, Pi.add_apply] using
+      (rate_rootSlope e a hk N s.R (rate_envelope i hB0 x) j).add
+        (rate_rootSlope e b hk N s.R (rate_envelope i hB0 x) j)
+  · simp only [Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    ring
+
 variable {N : ℕ} [NeZero N] {Y : Type} [Fintype Y] [DecidableEq Y]
   (play : GL s.Wire (ZMod N) →* Perm Y)
 
