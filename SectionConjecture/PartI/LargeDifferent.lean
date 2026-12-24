@@ -1,10 +1,12 @@
 import Mathlib.Analysis.Normed.Module.FiniteDimension
-import SectionConjecture.AbelianVarieties.PointTrace
+import OAI.NumberTheory.ShaAV.Statement.Points
 import SectionConjecture.AbelianVarieties.Logarithm
+import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.Foundations.LogTransport
+import SectionConjecture.PartI.DifferentTower
 import SectionConjecture.PartI.LocalLogDivision
 import SectionConjecture.PartI.LogBounded
-import OAI.NumberTheory.ShaAV.Statement.Points
+import SectionConjecture.PartI.TraceFibers
 
 /-!
 # Large differents and the logarithm (#715, Lemma 2.2 `lem:large`)
@@ -28,6 +30,11 @@ The setting is that of §2 (l.3): `p` is odd and `k/ℚ_p` is finite and unramif
   `B(k)` is compact with an open subgroup isomorphic to `ℤ_p^g`, so
   `B(k)^∧_p / p^m = B(k) / p^m B(k)`. Hence the image of `Tr_{L/k} P ∈ B(k)` lies in
   `p^m B(k)^∧_p` exactly when `Tr_{L/k} P = p^m Q` for some `Q ∈ B(k)`.
+
+We derive the logarithm bound from divisibility using boundedness on `B(k)`.
+`TraceFibers` partitions the embeddings and `DifferentTower` bounds the loss in the
+different after extending the base. `LocalLogDivision` supplies the local division
+radius. The remaining step is `exists_good_trace_bound` over a field of good reduction.
 -/
 
 noncomputable section
@@ -195,6 +202,83 @@ theorem exists_pointTrace_division_of_nsmul_mem_symBall (B : SAV.AbVar k)
   simpa only [add_zsmul, mul_zsmul, natCast_zsmul, one_zsmul] using
     congrArg (fun z : ℤ ↦ z • T) hab.symm
 
+/-- **Good-reduction trace estimate** for Lemma 2.2 (draft §2, `intnorms.tex` l.103–199,
+`eq:multival`, `eq:tracepower`). This step needs further decomposition.
+Multiply by the prime-to-`p` order of the special fibre over the residue field of `M`.
+Frobenius factorization bounds the formal logarithm coefficients. Apply the trace bounds
+to the logarithm of the one-variable formal sum of the conjugates, then recover the same
+depth for the sum by induction on degree, retaining torsion. On a fixed small disk the
+chart functions and their composites with inversion are Lipschitz, so increasing `C`
+gives the symmetric ball bound for any prescribed `r > 0`. -/
+theorem exists_good_trace_bound (hp : p ≠ 2) (B : SAV.AbVar k)
+    (E : IntermediateField k ℂ_[p]) [FiniteDimensional k E]
+    (𝒜 : (B.baseChange E).GoodModel (intSubring p E)) (h𝒜 : 𝒜.pRank p = 0)
+    (O : AV.OriginChart B) (s : Finset O.R) (hs : Algebra.adjoin k (s : Set O.R) = ⊤) :
+    ∃ D : ℕ, 2 ≤ D ∧ ∀ r : ℝ, 0 < r → ∃ C : ℝ,
+      ∀ (m : ℕ) (M : IntermediateField E ℂ_[p]) [FiniteDimensional E M],
+        D * (m + C) ≤ different p E M → ∀ P : B.Point M,
+          ∃ N : ℕ, N.Coprime p ∧
+            N • (∑ τ : M →ₐ[E] ℂ_[p], B.map (τ.restrictScalars k) P) ∈
+              AV.Local.symBall O s ℂ_[p] (‖(p : ℚ_[p])‖ ^ m * r) := by
+  sorry
+
+/-- Prime-to-`p` saturation combines the multipliers of the orbit sums in Lemma 2.2
+(draft §2, `intnorms.tex` l.210–217). -/
+private def primeToPSaturation {A : Type*} [AddCommGroup A] (H : AddSubgroup A) :
+    AddSubgroup A where
+  carrier := {x | ∃ N : ℕ, N.Coprime p ∧ N • x ∈ H}
+  zero_mem' := ⟨1, by simp, by simp⟩
+  add_mem' := by
+    rintro x y ⟨n, hn, hx⟩ ⟨m, hm, hy⟩
+    refine ⟨n * m, hn.mul_left hm, ?_⟩
+    rw [smul_add, mul_smul, mul_smul, smul_comm n m x]
+    exact H.add_mem (H.nsmul_mem hx m) (H.nsmul_mem hy n)
+  neg_mem' := by
+    rintro x ⟨n, hn, hx⟩
+    exact ⟨n, hn, by rw [smul_neg]; exact H.neg_mem hx⟩
+
+/-- Descent of the group estimate in Lemma 2.2 (draft §2, `intnorms.tex` l.200–230).
+Each orbit sum lies in the prime-to-`p` saturation of the same small symmetric ball. -/
+private theorem exists_pointTrace_divisibility (hp : p ≠ 2) (B : SAV.AbVar k)
+    (hB : PotentiallyGoodPRankZero p B) (O : AV.OriginChart B) :
+    ∃ D : ℕ, 2 ≤ D ∧ ∃ C : ℝ,
+      ∀ m : ℕ, ∀ (L : IntermediateField k ℂ_[p]), FiniteDimensional k L →
+        D * (m + C) ≤ different p k L → ∀ P : B.Point L,
+          ∃ Q : B.Point k, pointTrace p B L P = B.map (Algebra.ofId k ℂ_[p]) ((p ^ m) • Q) := by
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨E, hE, 𝒜, h𝒜⟩ := hB
+  obtain ⟨t, ht⟩ := Algebra.FiniteType.out (R := k) (A := O.R)
+  obtain ⟨r₁, hr₁, hdiv⟩ := exists_pointTrace_division_of_nsmul_mem_symBall p B O t ht
+  obtain ⟨r₂, hr₂⟩ := AV.Local.exists_smallRadius O ℂ_[p] ht
+  let r := min r₁ r₂
+  have hr : 0 < r := lt_min hr₁ hr₂.1
+  obtain ⟨D, hD, hgood⟩ := exists_good_trace_bound p hp B E 𝒜 h𝒜 O t ht
+  obtain ⟨C, hC⟩ := hgood r hr
+  obtain ⟨c, hc⟩ := exists_different_le_add p E
+  refine ⟨D, hD, C + c / D, ?_⟩
+  intro m L hL hδ P
+  have hp₀ : 0 < ‖(p : ℚ_[p])‖ :=
+    norm_pos_iff.mpr (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
+  have hsmall : AV.Local.SmallRadius O t ℂ_[p] (‖(p : ℚ_[p])‖ ^ m * r) :=
+    hr₂.mono (mul_pos (pow_pos hp₀ m) hr)
+      ((mul_le_of_le_one_left hr.le (pow_le_one₀ hp₀.le Padic.norm_p_lt_one.le)).trans
+        (min_le_right _ _))
+  let H := AV.Local.symBallSubgroup O t ℂ_[p] hsmall
+  have htrace : pointTrace p B L P ∈ primeToPSaturation p H := by
+    rw [pointTrace, finsum_eq_sum_of_fintype, AddMonoidHom.finsetSum_apply]
+    refine sum_embeddings_mem E _ (fun σ : L →ₐ[k] ℂ_[p] ↦ B.map σ P) ?_
+    intro M _ ι
+    have hM : D * (m + C) ≤ different p E M := by
+      have hD' : 0 < (D : ℝ) := Nat.cast_pos.mpr (lt_of_lt_of_le (by decide) hD)
+      have h := hδ.trans (hc L M ι)
+      rw [← add_assoc, mul_add, mul_div_cancel₀ _ hD'.ne'] at h
+      exact le_of_add_le_add_right h
+    simp only [B.map_comp]
+    exact hC m M hM (B.map ι P)
+  obtain ⟨N, hN, hmem⟩ := htrace
+  exact hdiv m L P N hN (AV.Local.symBall_mono
+    (mul_le_mul_of_nonneg_left (min_le_left _ _) (pow_pos hp₀ m).le) hmem)
+
 /-- **Lemma 2.2** (`lem:large`, draft §2 l.88–102). For `B/k` with potentially good reduction of
 `p`-rank zero there are `D ≥ 2` and `C` such that for every finite extension `L/k` in `ℂ_p` and
 every `P ∈ B(L)`:
@@ -217,6 +301,9 @@ theorem large_different (hp : p ≠ 2)
       (∀ m : ℕ, ∀ (L : IntermediateField k ℂ_[p]), FiniteDimensional k L →
         D * (m + C) ≤ different p k L → ∀ P : B.Point L,
           ∃ Q : B.Point k, pointTrace p B L P = B.map (Algebra.ofId k ℂ_[p]) ((p ^ m) • Q)) := by
-  sorry
+  -- The comparison of differents and local division work even for ramified k.
+  obtain ⟨D, hD, C₀, hdiv⟩ := exists_pointTrace_divisibility p hp B hB O
+  obtain ⟨C, -, hlog, htrace⟩ := large_different_of_divisibility p B O s D hD C₀ hdiv
+  exact ⟨D, hD, C, hlog, htrace⟩
 
 end SectionConjecture.PartI
