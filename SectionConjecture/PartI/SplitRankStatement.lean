@@ -412,6 +412,132 @@ theorem thetaMap_tau_push_single {b n : ℕ} (hb : 1 ≤ b) (hbn : b ≤ n) (y :
   simp only [hc, mul_assoc]
   rfl
 
+/-- The affine action of a class on the full level. -/
+def actOn (hΓ : IsAffineGroup G Γ) (γ : Γ ⧸ (congruence Γ n).toSubgroup)
+    (y : Level p (Index k f) n) : Level p (Index k f) n :=
+  letI := affineAction n hΓ
+  γ • y
+
+/-- The measure action `ρ_n` on a point mass, as a finite sum over the congruence quotient. -/
+theorem rho_apply_single (hΓ : IsAffineGroup G Γ) (μ : IntegralMeasure p Γ)
+    (y : Level p (Index k f) n) (r : ℤ_[p]) :
+    rho n hΓ μ (Finsupp.single y r) =
+      (proj ℤ_[p] Γ (congruence Γ n) μ).coeff.sum fun γ c =>
+        Finsupp.single (actOn hΓ γ y) (c * r) := by
+  obtain ⟨F, hF⟩ : ∃ F, rho n hΓ = IntegralMeasure.specializeQuotient (congruence Γ n) F :=
+    ⟨_, rfl⟩
+  have hFγ (γ : Γ ⧸ (congruence Γ n).toSubgroup) :
+      F γ (Finsupp.single y r) = Finsupp.single (actOn hΓ γ y) r := by
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective γ
+    rw [← IntegralMeasure.specializeQuotient_of (R := ℤ_[p]) (congruence Γ n) F g, ← hF]
+    let _ := affineAction n hΓ
+    exact IntegralMeasure.permutationSpecialization_of_single (congruence Γ n) g y r
+  rw [hF, IntegralMeasure.specializeQuotient, AlgHom.comp_apply, MonoidAlgebra.lift_apply,
+    Finsupp.sum, Finsupp.sum, LinearMap.sum_apply]
+  refine Finset.sum_congr rfl fun γ _ => ?_
+  rw [LinearMap.smul_apply, hFγ, Finsupp.smul_single, smul_eq_mul]
+
+theorem exists_affine_rep (hΓ : IsAffineGroup G Γ) (γ : Γ ⧸ (congruence Γ n).toSubgroup) :
+    ∃ (h : (Matrix (Index k f) (Index k f) ℤ_[p])ˣ) (a : Matrix (Index k f) Unit ℤ_[p]),
+      ∀ y, actOn hΓ γ y = affine n h a y := by
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective γ
+  obtain ⟨h, _, a, ha⟩ := (hΓ g.val).mp g.property
+  refine ⟨h, a, fun y => ?_⟩
+  change act n (g : Γ ⧸ (congruence Γ n).toSubgroup) y = _
+  rw [act, quotientMatrix_mulVec n g h a ha]
+  rfl
+
+theorem actOn_add (hΓ : IsAffineGroup G Γ) (γ : Γ ⧸ (congruence Γ n).toSubgroup)
+    (y z : Level p (Index k f) n) :
+    actOn hΓ γ (y + z) = actOn hΓ γ y + (actOn hΓ γ z - actOn hΓ γ 0) := by
+  obtain ⟨h, a, hh⟩ := exists_affine_rep hΓ γ
+  simp only [hh, affine, Matrix.mulVec_add, Matrix.mulVec_zero, add_zero]
+  abel
+
+/-- The linear part `z ↦ h z` of the affine action of a class. -/
+def linOn (hΓ : IsAffineGroup G Γ) (γ : Γ ⧸ (congruence Γ n).toSubgroup) :
+    Level p (Index k f) n →+ Level p (Index k f) n where
+  toFun z := actOn hΓ γ z - actOn hΓ γ 0
+  map_zero' := sub_self _
+  map_add' y z := by
+    rw [actOn_add hΓ γ y z]
+    abel
+
+theorem actOn_add_eq (hΓ : IsAffineGroup G Γ) (γ : Γ ⧸ (congruence Γ n).toSubgroup)
+    (y z : Level p (Index k f) n) : actOn hΓ γ (y + z) = actOn hΓ γ y + linOn hΓ γ z :=
+  actOn_add hΓ γ y z
+
+theorem linOn_eq_mulVec (hΓ : IsAffineGroup G Γ) (γ : Γ ⧸ (congruence Γ n).toSubgroup)
+    (h : (Matrix (Index k f) (Index k f) ℤ_[p])ˣ) (a : Matrix (Index k f) Unit ℤ_[p])
+    (hh : ∀ y, actOn hΓ γ y = affine n h a y) (z : Level p (Index k f) n) :
+    linOn hΓ γ z = (h.val.map (PadicInt.toZModPow n)) *ᵥ z := by
+  change actOn hΓ γ z - actOn hΓ γ 0 = _
+  simp only [hh, affine, Matrix.mulVec_zero, add_zero, add_sub_cancel_left]
+
+/-- The input `(δ_{x + w} - δ_x) * λ` of `layer.tex` l.128–131 and l.177–180. -/
+def input (x w : Level p (Index k f) n) (lam : M p (Index k f) n) : M p (Index k f) n :=
+  Finsupp.mapDomain (· + (x + w)) lam - Finsupp.mapDomain (· + x) lam
+
+theorem input_mem_newLayer (x w : Level p (Index k f) n)
+    (hw : ∀ i, ZMod.castHom (pow_dvd_pow p (Nat.sub_le n 1)) (ZMod (p ^ (n - 1))) (w i) = 0)
+    (lam : M p (Index k f) n) : input x w lam ∈ newLayer p (Index k f) n := by
+  rw [newLayer, LinearMap.mem_ker, input, map_sub, sub_eq_zero]
+  simp only [down, Finsupp.lmapDomain_apply, ← Finsupp.mapDomain_comp]
+  congr 1
+  funext z
+  funext i
+  simp only [Function.comp_apply, Pi.add_apply, map_add, hw i, add_zero]
+
+/-- The map `M_n → R_n / p` of point masses `δ_y ↦ (1 + X)^y`. -/
+def Phi (b n : ℕ) (hb : 1 ≤ b) (hbn : b ≤ n) : M p (Index k f) n →+ TruncRing p k f b n :=
+  (thetaMap b n hb).comp ((tau p k f b n).comp (push p k f hbn)).toAddMonoidHom
+
+theorem Phi_single {b n : ℕ} (hb : 1 ≤ b) (hbn : b ≤ n) (y : Level p (Index k f) n) (r : ℤ_[p]) :
+    Phi b n hb hbn (Finsupp.single y r) = PadicInt.toZMod r • Ideal.Quotient.mk _ (monPoly y) :=
+  thetaMap_tau_push_single hb hbn y r
+
+theorem mk_monPoly_add {b n : ℕ} (hbn : b ≤ n) (y z : Level p (Index k f) n) :
+    (Ideal.Quotient.mk (truncIdeal (k := ZMod p) (truncOrders p k f b n)) (monPoly (y + z))) =
+      Ideal.Quotient.mk _ (monPoly y) * Ideal.Quotient.mk _ (monPoly z) := by
+  simp only [monPoly, map_prod, ← Finset.prod_mul_distrib, ← map_mul, ← pow_add]
+  refine Finset.prod_congr rfl fun i _ => ?_
+  refine mk_one_add_X_pow_congr i (X_pow_mem_truncIdeal i (truncOrders_le_pow_n hbn i)) ?_
+  rw [Pi.add_apply, ZMod.val_add, Nat.mod_mod]
+
+theorem monPoly_zero : monPoly (0 : Level p (Index k f) n) = 1 := by
+  simp [monPoly]
+
+/-- **The output on an input** (`layer.tex` l.131–137, l.181–184): a sum over the
+congruence quotient of the translated point mass times `(1 + X)^{h w} - 1` times the image of
+`λ` under the linear part. -/
+theorem Phi_rho_input (hΓ : IsAffineGroup G Γ) {b : ℕ} (hb : 1 ≤ b) (hbn : b ≤ n)
+    (μ : IntegralMeasure p Γ) (x w : Level p (Index k f) n) (lam : M p (Index k f) n) :
+    Phi b n hb hbn (rho n hΓ μ (input x w lam)) =
+      (proj ℤ_[p] Γ (congruence Γ n) μ).coeff.sum fun γ c =>
+        PadicInt.toZMod c • (Ideal.Quotient.mk _ (monPoly (actOn hΓ γ x)) *
+          (Ideal.Quotient.mk _ (monPoly (linOn hΓ γ w)) - 1) *
+          lam.sum fun z d => PadicInt.toZMod d • Ideal.Quotient.mk _ (monPoly (linOn hΓ γ z))) := by
+  induction lam using Finsupp.induction_linear with
+  | zero => simp [input]
+  | add u v hu hv =>
+    have hi : input x w (u + v) = input x w u + input x w v := by
+      simp only [input, Finsupp.mapDomain_add]
+      abel
+    rw [hi, map_add, map_add, hu, hv, ← Finsupp.sum_add]
+    refine Finsupp.sum_congr fun γ _ => ?_
+    rw [Finsupp.sum_add_index' (by simp) (by intros; simp [add_smul]), mul_add, smul_add]
+  | single z d =>
+    simp only [input, Finsupp.mapDomain_single, map_sub, rho_apply_single, map_finsuppSum,
+      Phi_single, ← Finsupp.sum_sub]
+    refine Finsupp.sum_congr fun γ _ => ?_
+    rw [Finsupp.sum_single_index (by simp)]
+    rw [show z + (x + w) = x + (w + z) by abel, add_comm z x, actOn_add_eq, actOn_add_eq,
+      map_add, mk_monPoly_add hbn, mk_monPoly_add hbn, mk_monPoly_add hbn, mul_smul_comm,
+      smul_smul, ← smul_sub]
+    congr 1
+    · exact map_mul _ _ _
+    · ring
+
 /-- Reduction of a `p`-adic vector to the level `n`. -/
 def reduceVec {ι : Type} (n : ℕ) (v : ι → ℤ_[p]) : Level p ι n :=
   fun i => PadicInt.toZModPow n (v i)
