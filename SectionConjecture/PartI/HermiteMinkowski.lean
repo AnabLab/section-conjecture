@@ -51,9 +51,17 @@ def ramKernel (S : Set ℕ) : Subgroup Gal(Kb/K) :=
 instance (S : Set ℕ) : (ramKernel K Kb S).Normal :=
   Subgroup.is_normal_topologicalClosure _
 
+/-- The subgroup `ramKernel` is closed. -/
+instance isClosed_ramKernel (S : Set ℕ) : IsClosed (ramKernel K Kb S : Set Gal(Kb/K)) :=
+  Subgroup.isClosed_topologicalClosure _
+
 /-- The Galois group `G_{K,S}` of the maximal extension of `K` unramified outside the places
 above `S` (draft Theorem 7.5, `thm:cutoff`, "The twists"). -/
 abbrev GalS (S : Set ℕ) := Gal(Kb/K) ⧸ ramKernel K Kb S
+
+/-- `G_{K,S}` is Hausdorff, since `ramKernel` is closed. -/
+instance t2Space_galS (S : Set ℕ) : T2Space (GalS K Kb S) :=
+  inferInstance
 
 section Pad
 
