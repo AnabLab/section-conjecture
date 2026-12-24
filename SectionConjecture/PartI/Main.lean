@@ -29,6 +29,8 @@ import SectionConjecture.PartI.OmissionLevel
 import SectionConjecture.PartI.CompleteSplit
 import SectionConjecture.PartI.MarkedTuple
 import SectionConjecture.PartI.MarkCurveDescent
+import SectionConjecture.PartI.LevelResidue
+import SectionConjecture.PartI.DescentPi1
 import SectionConjecture.PartI.TowerSpace
 import SectionConjecture.PartI.MarkedTests
 import SectionConjecture.PartI.MarkedComparison
@@ -59,8 +61,6 @@ import SectionConjecture.PartI.CoverDescent
 import SectionConjecture.Foundations.BaseChangeHom
 import SectionConjecture.PartI.LevelTuples
 import SectionConjecture.PartI.CoordEmb
-import SectionConjecture.PartI.LevelResidue
-import SectionConjecture.PartI.DescentPi1
 
 /-!
 # Part I: from the logarithm bound (L) to the section conjecture (draft §§2–9)
