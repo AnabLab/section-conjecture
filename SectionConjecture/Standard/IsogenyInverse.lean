@@ -1,4 +1,5 @@
 import SectionConjecture.AbelianVarieties.Represented
+import SectionConjecture.Standard.IsogenyFactor
 
 /-!
 # Isogenies are invertible up to multiplication by an integer
@@ -28,7 +29,7 @@ but has no quotients or inverses), openai/math and this repository. -/
 theorem exists_isogeny_inverse {k : Type} [Field k] [CharZero k] [IsAlgClosed k]
     {A Q : AbVar k} {f : A.Point k →+ Q.Point k} (hf : Represented f)
     (hsurj : Function.Surjective f) {n : ℕ} (hn : 0 < n) (hker : ∀ x, f x = 0 → n • x = 0) :
-    ∃ g : Q.Point k →+ A.Point k, Represented g ∧ ∀ x, g (f x) = n • x := by
-  sorry
+    ∃ g : Q.Point k →+ A.Point k, Represented g ∧ ∀ x, g (f x) = n • x :=
+  IsogenyFactor.exists_comp_eq_nsmul hf hsurj hker
 
 end SectionConjecture.Standard
