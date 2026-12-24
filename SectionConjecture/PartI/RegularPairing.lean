@@ -69,26 +69,23 @@ abbrev localSplitting : AbelianSplitting (ρ.comp (localGalHom S k ι)) :=
 variable [∀ U : OpenNormalSubgroup (Gamma (ρ.comp (localGalHom S k ι))),
     Finite (Gamma (ρ.comp (localGalHom S k ι)) ⧸ U.toSubgroup)]
 
-open scoped Classical in
-/-- The basis vector at the origin of `Γ/H`: specialization at it is the regular
-specialization `Λ → ℤ_p[Γ/H]`, `δ_γ ↦ δ_{γH}`. -/
-def originVec {Γ : Type} [Group Γ] (H : Subgroup Γ) : Γ ⧸ H → ℤ_[p] :=
-  fun x ↦ if x = ((1 : Γ) : Γ ⧸ H) then 1 else 0
-
 variable [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)]
 
+open scoped Classical in
 /-- The regular specialization of `d ∈ H²(Π_v, Λ_v(1))` at level `U`, in
-`H²(Π_v, ℤ_p[Γ_v/U_v](1))`. -/
+`H²(Π_v, ℤ_p[Γ_v/U_v](1))`: specialization at the basis vector `Pi.single 1 1` of the origin,
+i.e. `δ_γ ↦ δ_{γU_v}`. -/
 def regSpecLocal (U : OpenNormalSubgroup (Gamma ρ))
     (d : metroCohomology p (localSplitting S p k ι s) (χ.comp (localGalHom S k ι))) :
     continuousCohomology 2 (twistPermRep p (localSplitting S p k ι s) (χ.comp (localGalHom S k ι))
       (gammaComapONS ρ (localGalHom S k ι) U).toSubgroup) :=
   ContinuousCohomology.map (ContinuousMonoidHom.id _)
     (specH p (localSplitting S p k ι s) (χ.comp (localGalHom S k ι))
-      (gammaComapONS ρ (localGalHom S k ι) U) le_rfl (originVec p _)) 2 d
+      (gammaComapONS ρ (localGalHom S k ι) U) le_rfl (Pi.single 1 1)) 2 d
 
-/-- The restriction to `Π_v` of the regular specialization of `c ∈ H²(Π, Λ(1))` at level `U`,
-in `H²(Π_v, ℤ_p[Γ/U](1))`. -/
+open scoped Classical in
+/-- The restriction to `Π_v` of the regular specialization of `c ∈ H²(Π, Λ(1))` at level `U`
+(at `Pi.single 1 1`, i.e. `δ_γ ↦ δ_{γU}`), in `H²(Π_v, ℤ_p[Γ/U](1))`. -/
 def regSpecGlobal (U : OpenNormalSubgroup (Gamma ρ)) (c : metroCohomology p s χ) :
     continuousCohomology 2 (TopRep.res
       (OuterPullback.comapHom ρ (localGalHom S k ι) (continuous_localGalHom S k ι) :
@@ -97,7 +94,7 @@ def regSpecGlobal (U : OpenNormalSubgroup (Gamma ρ)) (c : metroCohomology p s �
   ContinuousCohomology.map
     (OuterPullback.comapHom ρ (localGalHom S k ι) (continuous_localGalHom S k ι)) (𝟙 _) 2
     (ContinuousCohomology.map (ContinuousMonoidHom.id _)
-      (specH p s χ (H := U.toSubgroup) U le_rfl (originVec p U.toSubgroup)) 2 c)
+      (specH p s χ (H := U.toSubgroup) U le_rfl (Pi.single 1 1)) 2 c)
 
 /-- **The regular pairing at level `U`** (draft §5, splitglobal.tex l.380–410): the cup product,
 for the dot pairing `dotLevel … U 1`, `(φ, ψ) ↦ Σ_α φ(α) ψ(α)`, of the regular specialization of
@@ -124,10 +121,11 @@ By P3 the global image in `H²(Π_v, ℚ_p[Γ/P_j](1))` has dimension at least
 `(g − 1)[K_v : ℚ_p] d_j` with `d_j = [Γ : P_j]` (`eq:index`), and the pairing there is perfect
 (P2). By Lemma `lem:approx` with `V = ℤ_p(1)` (#589), globally and locally, the images of
 `H²(Π, Λ(1))` and `H²(Π_v, Λ(1))` have codimension `o(d_j)`, so for `j` large some `c` and some
-`d' ∈ H²(Π_v, Λ(1))` pair nontrivially. Writing `Γ` as a union of clopen sets `Γ_v t` with a
-continuous section, the specialization of `d'` is a sum of specializations of classes in
-`H²(Π_v, Λ_v(1))` followed by right translations (l.386–404); one term pairs nontrivially, and
-its right translation moves to `c` by invariance of the dot product. -/
+`d' ∈ H²(Π_v, Λ(1))` pair nontrivially. Writing `Γ` as the union of the clopen inverse images
+`Γ_v t U` of the `Γ_v`-orbits on `Γ/U`, with a continuous choice of representatives, the
+specialization of `d'` is a sum of specializations of classes in `H²(Π_v, Λ_v(1))` followed by
+right translations (l.386–404); one term pairs nontrivially, and its right translation moves to
+`c` by invariance of the dot product. -/
 theorem exists_regPair_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (hp : Odd p) (hpS : p ∈ S) (hρ : Continuous ρ) (hχ : Continuous χ)
     (hπ : ρ.comp ((galSHom S).comp (pi1Res K F)) = outerPi1 K F p)
