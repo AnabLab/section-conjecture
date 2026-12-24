@@ -22,7 +22,7 @@ The last gates are `L_e = D_e J_e b_{e,γ}` (`lastGate`). The present permutatio
 absorbed into a frequency-independent last permutation, the same over all windows of the program
 (flagpivot.tex l.56–99, trmean.tex l.77–88), so in the row `Q` is the identity on the present. Then `Q Π₂`, `Π_{1,>}` and
 `Π₂ + Π_{2,>}` are the `0/1` projections of the present ports, of the future ports and of both
-(`proj_union`). The column scores are `canonicalScore q C`.
+(`proj_union`). The column scores are `canonicalScore q C₁ C₂`.
 
 The layout `M` is a parameter. In the reduction it is the pre-flag modem
 `(F.wire i).gen.portLayout` of the readings' wire product, the same unreindexed product on both
@@ -91,10 +91,10 @@ theorem proj_union {S T : Set M.port} (h : Disjoint S T) :
 variable (M) in
 /-- **The marked full row** for the instruction `u, v`, the point gates of the marking at the
 placement addresses, the preparation permutations `τ` of the references, the last gates, the present and future ports of the window, the sign,
-the flags, the threshold `q` and the upper bound `C`. -/
+the flags, the threshold `q` and the upper bounds `C₁`, `C₂` of the two fills. -/
 def marked (u v : Term (Atom I J)) (point : I → (Block M L K)ˣ) (τ : J → Equiv.Perm M.port)
     (L₁ L₂ : (Block M L K)ˣ) (present future : Set M.port) (ε : Bool) (Y : Finset ℝ)
-    (hY : Y.Nonempty) (q C : ℝ) : Mark L K where
+    (hY : Y.Nonempty) (q C₁ C₂ : ℝ) : Mark L K where
   M := M
   α := Atom I J
   u := u
@@ -108,7 +108,7 @@ def marked (u v : Term (Atom I J)) (point : I → (Block M L K)ˣ) (τ : J → E
   ε := ε
   Y := Y
   hY := hY
-  score := canonicalScore u v q C
+  score := canonicalScore u v q C₁ C₂
 
 /-- The scalar budget has no pole, so its `pit` is zero. -/
 theorem pit_scalarBudget (S : Finset K) (D : L → ℝ) : (scalarBudget e S).pit D = 0 :=
@@ -120,14 +120,14 @@ last gates, with the scalar budget of the instruction, the mark satisfies the hy
 theorem marked_bounded {d : Level} {N : ℝ} {S : L → ℝ} {s : GrowthBudget K e} {R : ℕ}
     {u v : Term (Atom I J)} {point : I → (Block M L K)ˣ} {τ : J → Equiv.Perm M.port}
     {L₁ L₂ : (Block M L K)ˣ}
-    {present future : Set M.port} {ε : Bool} {Y : Finset ℝ} {hY : Y.Nonempty} {q C : ℝ}
+    {present future : Set M.port} {ε : Bool} {Y : Finset ℝ} {hY : Y.Nonempty} {q C₁ C₂ : ℝ}
     (hpoint : ∀ i, s.Carries (point i)) (hL₁ : s.Carries L₁) (hL₂ : s.Carries L₂)
     (one : 1 ≤ N) (cols : (Fintype.card (Cols u v) : ℝ) + 2 ≤ N) (flags : (Y.card : ℝ) ≤ N)
     (rad : M.rad ≤ (d.lam * d.k) * N) (flag_rad : ∀ y ∈ Y, |y| ≤ (d.lam * d.k) * N)
     (dim : d.lam ^ 2 * Real.log (Fintype.card M.port) ≤ (d.R / d.k) ^ 2 * N)
-    (scores : ∀ c, |canonicalScore u v q C c| ≤ d.R * N) (depth : ∀ j, 0 < S j)
+    (scores : ∀ c, |canonicalScore u v q C₁ C₂ c| ≤ d.R * N) (depth : ∀ j, 0 < S j)
     (pit : d.lam * (5 * s.pit S) ≤ d.R * N) (rows : Fintype.card (Rows u v) ≤ R) :
-    (marked M u v point τ L₁ L₂ present future ε Y hY q C).Bounded d N S s
+    (marked M u v point τ L₁ L₂ present future ε Y hY q C₁ C₂).Bounded d N S s
       (rowScalarBudget K e u v) R where
   gate
     | .point i => hpoint i
