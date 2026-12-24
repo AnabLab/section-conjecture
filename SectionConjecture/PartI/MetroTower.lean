@@ -5,6 +5,10 @@ import SectionConjecture.AbelianVarieties.Tate
 import SectionConjecture.Standard.TateLogarithms
 import SectionConjecture.Foundations.DeckAction
 import SectionConjecture.Foundations.RetainedIdempotent
+import SectionConjecture.PartI.LocalCoverDeck
+import SectionConjecture.Standard.AbelianCoverPullback
+import SectionConjecture.Standard.AbelJacobiSystem
+import SectionConjecture.Standard.ModelMorphism
 import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 import Mathlib.RingTheory.DedekindDomain.AdicValuation
 
@@ -184,7 +188,63 @@ theorem CoverTower.nonempty [CharZero K] (hF : IsCurveFunctionField K F)
     (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (p : ℕ) [Fact p.Prime] (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n) :
     Nonempty (CoverTower f p) := by
-  sorry
+  classical
+  obtain ⟨X, ηX, hflX, hmoX⟩ := hF.exists_smoothProjCurve
+  have hC : ∀ n, ∃ (C : SmoothProjCurve K) (y : SAV.spec K (coverField f p n) ⟶ C.toOver),
+      Flat y.left ∧ Mono y.left := fun n ↦
+    (isCurveFunctionField_coverField hF f hcont hres p n
+      fun g h ↦ hab g h n).exists_smoothProjCurve
+  choose C ηC hflC hmoC using hC
+  have hπ : ∀ n, ∃! π : (C n).toOver ⟶ X.toOver,
+      ηC n ≫ π = SAV.specMap (IsScalarTower.toAlgHom K F (coverField f p n)) ≫ ηX := fun n ↦
+    Standard.exists_unique_model_hom (C n) X (ηC n) ⟨hflC n, hmoC n⟩ ηX ⟨hflX, hmoX⟩ _
+  choose π hπ _ using hπ
+  let 𝒥X : X.AbelJacobiSystem := Classical.choice (SmoothProjCurve.exists_abelJacobiSystem X)
+  obtain ⟨x₀⟩ := LocalCover.nonempty_point_algebraicClosure X
+  have he : ∀ n, ∃ e : (C n).baseChange K̄ ≅ LocalCover.cover 𝒥X x₀ (p ^ n),
+      e.hom ≫ LocalCover.toCurve 𝒥X x₀ (p ^ n) = (baseChangeOver K K̄).map (π n) := fun n ↦
+    Standard.exists_iso_cover_of_coverField hF f hcont hres p n (fun g h ↦ hab g h n) X ηX
+      ⟨hflX, hmoX⟩ 𝒥X (C n) (ηC n) ⟨hflC n, hmoC n⟩ (π n) (hπ n) x₀
+  choose e he using he
+  refine ⟨{
+    X := X
+    ηX := ηX
+    flat_ηX := hflX
+    mono_ηX := hmoX
+    𝒥X := 𝒥X
+    C := C
+    ηC := ηC
+    flat_ηC := hflC
+    mono_ηC := hmoC
+    π := π
+    ηC_π := hπ
+    𝒥 := fun n ↦ Classical.choice (SmoothProjCurve.exists_abelJacobiSystem (C n))
+    x₀ := x₀
+    φ := fun n ↦ LocalCover.toJacOver 𝒥X ((e n).hom ≫ LocalCover.toJac 𝒥X x₀ (p ^ n))
+    φ_pow := fun n ↦ ?_
+    -- `τ n t` is the translation by `t` on the pullback, transported along `e n`.
+    τ := fun n ↦ ((e n).symm.conjAut).toMonoidHom.comp (LocalCover.deck 𝒥X x₀ (p ^ n))
+    τ_π := fun n t ↦ ?_
+    τ_φ := fun n t ↦ ?_
+    c₀ := fun n ↦ (LocalCover.nonempty_point_algebraicClosure (C n)).some }⟩
+  · rw [← LocalCover.toJacOver_pow, ← LocalCover.comp_mulMap, Category.assoc,
+      ← LocalCover.toCurve_abelEmbedding, ← Category.assoc, he n, LocalCover.toJacOver_eq]
+  · change ((e n).hom ≫ (LocalCover.deck 𝒥X x₀ (p ^ n) t).hom ≫ (e n).inv) ≫ _ = _
+    rw [← he n]
+    simp only [Category.assoc, Iso.inv_hom_id_assoc, LocalCover.deck_hom,
+      LocalCover.translate_toCurve]
+  · have hu : (Over.map sK̄).map (CartesianMonoidalCategory.toUnit ((C n).baseChange K̄)) ≫
+        LocalCover.unitSpec = toSpecOver _ := by
+      ext
+      simp [LocalCover.unitSpec, toSpecOver]
+    change (Over.map sK̄).map ((e n).hom ≫ (LocalCover.deck 𝒥X x₀ (p ^ n) t).hom ≫ (e n).inv) ≫
+      _ = _
+    rw [← LocalCover.toJacOver_comp, Category.assoc, Category.assoc, Iso.inv_hom_id_assoc,
+      LocalCover.deck_hom, LocalCover.translate_toJac, MonObj.comp_mul,
+      ← Category.assoc (e n).hom (CartesianMonoidalCategory.toUnit _),
+      CartesianMonoidalCategory.comp_toUnit, LocalCover.toJacOver_mul,
+      LocalCover.toJacOver_jacPoint, ← Category.assoc, hu]
+    rfl
 
 open AbelianVariety in
 /-- **Theorem 5.1, growth at every new level** (`thm:metrotower`, splitglobal.tex l.66–75).
