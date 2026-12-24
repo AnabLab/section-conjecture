@@ -191,24 +191,26 @@ theorem exists_sum_monomialsBelow (S : Subalgebra k (MvPolynomial σ k)) (D : �
 
 end Integral
 
-/-! ### The invariants of `GL_d(𝔽_p)` -/
+/-! ### The invariants of `GL_d(𝔽_p)`
+
+The variables are indexed by a finite type `σ`, and `d` is its cardinality. -/
 
 section GLInvariants
 
-variable (p : ℕ) [hp : Fact p.Prime] (d : ℕ)
+variable (p : ℕ) [hp : Fact p.Prime] (σ : Type*) [Fintype σ] [DecidableEq σ]
 
-local notation "R" => MvPolynomial (Fin d) (ZMod p)
+local notation "R" => MvPolynomial σ (ZMod p)
 
 /-- The linear substitution `X ↦ g X`. -/
-def linSubst (g : GL (Fin d) (ZMod p)) : R →ₐ[ZMod p] R :=
-  aeval fun i => ∑ j, (g : Matrix (Fin d) (Fin d) (ZMod p)) i j • X j
+def linSubst (g : GL σ (ZMod p)) : R →ₐ[ZMod p] R :=
+  aeval fun i => ∑ j, (g : Matrix σ σ (ZMod p)) i j • X j
 
 /-- The subalgebra `B` of `GL_d(𝔽_p)`-invariant polynomials. -/
 def glInvariants : Subalgebra (ZMod p) R :=
-  ⨅ g : GL (Fin d) (ZMod p), AlgHom.equalizer (linSubst p d g) (AlgHom.id _ _)
+  ⨅ g : GL σ (ZMod p), AlgHom.equalizer (linSubst p σ g) (AlgHom.id _ _)
 
 theorem mem_glInvariants {Q : R} :
-    Q ∈ glInvariants p d ↔ ∀ g, linSubst p d g Q = Q := by
+    Q ∈ glInvariants p σ ↔ ∀ g, linSubst p σ g Q = Q := by
   simp [glInvariants, Algebra.mem_iInf, AlgHom.mem_equalizer]
 
 /-- The `p^l`-th power map, as an algebra map over `𝔽_p`. -/
@@ -220,40 +222,40 @@ def frobAlgHom (l : ℕ) : R →ₐ[ZMod p] R :=
 
 /-- `B^{p^l}`. -/
 def glInvariantsPow (l : ℕ) : Subalgebra (ZMod p) R :=
-  (glInvariants p d).map (frobAlgHom p d l)
+  (glInvariants p σ).map (frobAlgHom p σ l)
 
 /-- The polynomial `∏_{v ∈ 𝔽_p^d} (t + vᵗ X)`. -/
 def linearFormsPoly : Polynomial R :=
-  ∏ v : Fin d → ZMod p, (Polynomial.X + Polynomial.C (∑ k, v k • X k))
+  ∏ v : σ → ZMod p, (Polynomial.X + Polynomial.C (∑ k, v k • X k))
 
-theorem linearFormsPoly_monic : (linearFormsPoly p d).Monic :=
+theorem linearFormsPoly_monic : (linearFormsPoly p σ).Monic :=
   Polynomial.monic_prod_of_monic _ _ fun _ _ => Polynomial.monic_X_add_C _
 
-theorem linearFormsPoly_natDegree : (linearFormsPoly p d).natDegree = p ^ d := by
+theorem linearFormsPoly_natDegree : (linearFormsPoly p σ).natDegree = p ^ Fintype.card σ := by
   rw [linearFormsPoly, Polynomial.natDegree_prod_of_monic _ _ fun _ _ =>
     Polynomial.monic_X_add_C _]
   simp only [Polynomial.natDegree_X_add_C, Finset.sum_const, Finset.card_univ, smul_eq_mul,
-    mul_one, Fintype.card_fun, ZMod.card, Fintype.card_fin]
+    mul_one, Fintype.card_fun, ZMod.card]
 
-theorem linearFormsPoly_eval (i : Fin d) : (linearFormsPoly p d).eval (X i) = 0 := by
+theorem linearFormsPoly_eval (i : σ) : (linearFormsPoly p σ).eval (X i) = 0 := by
   classical
   rw [linearFormsPoly, Polynomial.eval_prod]
   refine Finset.prod_eq_zero (Finset.mem_univ (Pi.single i (-1))) ?_
   simp [Pi.single_apply]
 
-theorem linearFormsPoly_coeff_mem (n : ℕ) : (linearFormsPoly p d).coeff n ∈ glInvariants p d := by
+theorem linearFormsPoly_coeff_mem (n : ℕ) : (linearFormsPoly p σ).coeff n ∈ glInvariants p σ := by
   rw [mem_glInvariants]
   intro g
   -- the substitution permutes the linear forms
-  let M : Matrix (Fin d) (Fin d) (ZMod p) := g
-  let e : (Fin d → ZMod p) ≃ (Fin d → ZMod p) :=
+  let M : Matrix σ σ (ZMod p) := g
+  let e : (σ → ZMod p) ≃ (σ → ZMod p) :=
     { toFun := fun v => Matrix.vecMul v M
-      invFun := fun v => Matrix.vecMul v (↑g⁻¹ : Matrix (Fin d) (Fin d) (ZMod p))
+      invFun := fun v => Matrix.vecMul v (↑g⁻¹ : Matrix σ σ (ZMod p))
       left_inv := fun v => by
         simp [M, Matrix.vecMul_vecMul]
       right_inv := fun v => by
         simp [M, Matrix.vecMul_vecMul] }
-  have hmap : (linearFormsPoly p d).map (linSubst p d g : R →+* R) = linearFormsPoly p d := by
+  have hmap : (linearFormsPoly p σ).map (linSubst p σ g : R →+* R) = linearFormsPoly p σ := by
     rw [linearFormsPoly, Polynomial.map_prod]
     simp only [Polynomial.map_add, Polynomial.map_X, Polynomial.map_C]
     refine Fintype.prod_equiv e _ _ fun v => ?_
@@ -267,48 +269,47 @@ theorem linearFormsPoly_coeff_mem (n : ℕ) : (linearFormsPoly p d).coeff n ∈ 
 
 /-- `(∏_v (t + vᵗX))^{p^l}` is a monic equation of degree `p^{d+l}` for each `X_i` over
 `B^{p^l}`. -/
-theorem exists_monic_glInvariantsPow (l : ℕ) (i : Fin d) :
-    ∃ F : Polynomial R, F.Monic ∧ F.natDegree = p ^ (d + l) ∧
-      (∀ n, F.coeff n ∈ glInvariantsPow p d l) ∧ F.eval (X i) = 0 := by
-  refine ⟨linearFormsPoly p d ^ p ^ l, (linearFormsPoly_monic p d).pow _, ?_, fun n => ?_, ?_⟩
-  · rw [(linearFormsPoly_monic p d).natDegree_pow, linearFormsPoly_natDegree, ← pow_add,
+theorem exists_monic_glInvariantsPow (l : ℕ) (i : σ) :
+    ∃ F : Polynomial R, F.Monic ∧ F.natDegree = p ^ (Fintype.card σ + l) ∧
+      (∀ n, F.coeff n ∈ glInvariantsPow p σ l) ∧ F.eval (X i) = 0 := by
+  refine ⟨linearFormsPoly p σ ^ p ^ l, (linearFormsPoly_monic p σ).pow _, ?_, fun n => ?_, ?_⟩
+  · rw [(linearFormsPoly_monic p σ).natDegree_pow, linearFormsPoly_natDegree, ← pow_add,
       add_comm]
   · rw [← Polynomial.map_iterateFrobenius_expand, Polynomial.coeff_map]
     refine ⟨_, ?_, rfl⟩
     rw [Polynomial.coeff_expand (pow_pos hp.out.pos _)]
     split_ifs
-    · exact linearFormsPoly_coeff_mem p d _
-    · exact (glInvariants p d).zero_mem
+    · exact linearFormsPoly_coeff_mem p σ _
+    · exact (glInvariants p σ).zero_mem
   · rw [Polynomial.eval_pow, linearFormsPoly_eval, zero_pow (pow_ne_zero _ hp.out.ne_zero)]
 
 /-- **Invariant-ring step of Prop 4.4.** Every polynomial in `𝔽_p[X_1..X_d]` is a
 `B^{p^l}`-combination of the monomials with all exponents `< p^{d+l}`. -/
 theorem exists_sum_glInvariantsPow (l : ℕ) (Q : R) :
-    ∃ s : (Fin d →₀ ℕ) → R, (∀ μ, s μ ∈ glInvariantsPow p d l) ∧
-      Q = ∑ μ ∈ monomialsBelow (p ^ (d + l)), s μ * monomial μ 1 :=
-  exists_sum_monomialsBelow _ _ (exists_monic_glInvariantsPow p d l) Q
+    ∃ s : (σ →₀ ℕ) → R, (∀ μ, s μ ∈ glInvariantsPow p σ l) ∧
+      Q = ∑ μ ∈ monomialsBelow (p ^ (Fintype.card σ + l)), s μ * monomial μ 1 :=
+  exists_sum_monomialsBelow _ _ (exists_monic_glInvariantsPow p σ l) Q
 
 /-- **Prop 4.4: `dim \overline{P B^{p^l}} ≥ m_0^{-1} dim \overline{P R}`** with
 `m_0 = (p^{d+l})^d`, for any truncation orders. -/
-theorem finrank_image_le_glInvariantsPow (l : ℕ) (t : Fin d → ℕ) (P : R) :
+theorem finrank_image_le_glInvariantsPow (l : ℕ) (t : σ → ℕ) (P : R) :
     Module.finrank (ZMod p)
         ((Ideal.map (Ideal.Quotient.mk (truncIdeal t)) (Ideal.span {P})).restrictScalars
           (ZMod p)) ≤
-      (p ^ (d + l)) ^ d * Module.finrank (ZMod p)
-        ((Subalgebra.toSubmodule (glInvariantsPow p d l)).map (LinearMap.mulLeft (ZMod p) P)
+      (p ^ (Fintype.card σ + l)) ^ Fintype.card σ * Module.finrank (ZMod p)
+        ((Subalgebra.toSubmodule (glInvariantsPow p σ l)).map (LinearMap.mulLeft (ZMod p) P)
           |>.map (Ideal.Quotient.mkₐ (ZMod p) (truncIdeal t)).toLinearMap) := by
   classical
   have := finite_quotient_truncIdeal (k := ZMod p) t
-  refine (finrank_image_mul_le (truncIdeal t) (Subalgebra.toSubmodule (glInvariantsPow p d l))
-    (monomialsBelow (p ^ (d + l)))
+  refine (finrank_image_mul_le (truncIdeal t) (Subalgebra.toSubmodule (glInvariantsPow p σ l))
+    (monomialsBelow (p ^ (Fintype.card σ + l)))
     (fun μ => monomial μ 1) (fun a => ?_) P).trans ?_
-  · obtain ⟨s, hs, h⟩ := exists_sum_glInvariantsPow p d l a
+  · obtain ⟨s, hs, h⟩ := exists_sum_glInvariantsPow p σ l a
     exact ⟨s, fun μ => (Subalgebra.mem_toSubmodule _).mpr (hs μ), h⟩
-  · rw [card_monomialsBelow, Fintype.card_fin]
+  · rw [card_monomialsBelow]
 
 end GLInvariants
 
 end SectionConjecture
 
 end
-
