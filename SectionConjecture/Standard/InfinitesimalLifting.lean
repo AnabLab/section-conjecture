@@ -1,4 +1,5 @@
 import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+import SectionConjecture.Standard.InfinitesimalLiftingLocal
 
 /-!
 # Infinitesimal lifting for smooth morphisms
@@ -27,6 +28,11 @@ theorem exists_lift_of_smooth {X Y : Scheme} (f : X ⟶ Y) [Smooth f] {D D' : Ty
     (h₂ : ∀ s t, g s = 0 → g t = 0 → s * t = 0) (a : Spec (.of D') ⟶ X)
     (b : Spec (.of D) ⟶ Y) (h : a ≫ f = Spec.map (CommRingCat.ofHom g) ≫ b) :
     ∃ l : Spec (.of D) ⟶ X, Spec.map (CommRingCat.ofHom g) ≫ l = a ∧ l ≫ f = b := by
-  sorry
+  refine exists_lift_of_smooth_of_span f g hg h₂ a b h _ ?_ fun _ hr => hr
+  by_contra hne
+  obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
+  obtain ⟨r, hr, hloc⟩ :=
+    exists_localLift_of_smooth f g hg h₂ a b h (⟨m, hm.isPrime⟩ : PrimeSpectrum D)
+  exact hr (hle (Ideal.subset_span hloc))
 
 end SectionConjecture.Standard
