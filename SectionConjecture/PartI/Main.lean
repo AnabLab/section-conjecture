@@ -4253,45 +4253,6 @@ theorem MarkedConstantExtension.mem_domain_iff [CharZero L] {j : L →+* Kbar K 
     obtain ⟨y, hy, rfl⟩ := Subfield.mem_map.mp hx
     exact mem_iff_mem_of_rational_liesOver hP hW h y hy
 
-/-- A point defined over the coefficients restricts to a rational place on
-the chosen constant extension in draft §8, `lem:graph`. -/
-theorem MarkedConstantExtension.exists_rational_place [CharZero L]
-    {j : L →+* Kbar K F} (B : MarkedConstantExtension j)
-    (W : ValuationSubring (Ω F)) (hW : PointDefinedOver W j) :
-    ∃ P : Place L B.fieldType, P.IsRational ∧
-      LiesOver L B.fieldType (W.comap B.e.symm.toRingHom) P := by
-  let m := B.e.symm.toRingHom.comp (algebraMap B.fieldType (Ω B.fieldType))
-  have hm : m.fieldRange =
-      ((Kbar K F).val.toRingHom.comp j).fieldRange ⊔ (algebraMap F (Ω F)).fieldRange := by
-    simpa only [m, RingHom.map_fieldRange] using B.base_range
-  have hc (a : L) : m (algebraMap L B.fieldType a) = (j a : Ω F) := by
-    apply B.e.injective
-    change B.e (B.e.symm (algebraMap B.fieldType (Ω B.fieldType)
-      (algebraMap L B.fieldType a))) = B.e (j a)
-    rw [B.e.apply_symm_apply, B.e_constants, B.w_base]
-    exact ((IsScalarTower.algebraMap_apply L B.fieldType (Ω B.fieldType) a).symm).trans
-      (IsScalarTower.algebraMap_apply L (Kbar L B.fieldType) (Ω B.fieldType) a)
-  obtain ⟨hK, hn, hres⟩ := hW
-  have hk (a : L) : m (algebraMap L B.fieldType a) ∈ W := by
-    rw [hc]
-    exact hK (j a)
-  have hnon : ∃ a : B.fieldType, m a ∉ W := by
-    obtain ⟨x, hx⟩ := hn
-    have hm' : algebraMap F (Ω F) x ∈ m.fieldRange := hm ▸ le_sup_right
-      (α := Subfield (Ω F)) ⟨x, rfl⟩
-    obtain ⟨a, ha⟩ := hm'
-    exact ⟨a, ha ▸ hx⟩
-  have hrs (x : B.fieldType) (hx : m x ∈ W) :
-      ∃ a : L, W.valuation (m x - m (algebraMap L B.fieldType a)) < 1 := by
-    have hx' : m x ∈ ((Kbar K F).val.toRingHom.comp j).fieldRange ⊔
-        (algebraMap F (Ω F)).fieldRange := hm ▸ ⟨x, rfl⟩
-    obtain ⟨d, hd⟩ := hres (m x) hx' hx
-    obtain ⟨a, ha⟩ := d.property
-    change (j a : Ω F) = (d : Ω F) at ha
-    exact ⟨a, by rwa [hc, ha]⟩
-  obtain ⟨P, hP, hval, _⟩ := exists_rational_place_of_residue B.curve m W hk hnon hrs
-  exact ⟨P, hP, fun x ↦ (hval x).trans P.mem_valuationSubring_iff⟩
-
 /-- The rational place construction also applies to the conjugate coefficient
 embedding at a point defined over the original common Galois field. -/
 theorem MarkedConstantExtension.exists_rational_place_twist [NumberField K] [NumberField L]
