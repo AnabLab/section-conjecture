@@ -3,7 +3,9 @@ import SectionConjecture.PartI.AbelGraph
 import SectionConjecture.PartI.MarkedExtension
 import SectionConjecture.PartI.MarkedComparison
 import SectionConjecture.PartI.MarkedCompositum
+import SectionConjecture.PartI.MarkedConjugation
 import SectionConjecture.PartI.MarkedLocalComparison
+import SectionConjecture.PartI.MarkedSupport
 import SectionConjecture.PartI.MarkedTuple
 import SectionConjecture.PartI.MarkedTests
 import SectionConjecture.PartI.PointField
@@ -110,21 +112,20 @@ theorem prodMap_preimage_eq_of_agree {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F
 
 variable {L : Type} [Field L] [NumberField L]
 
+attribute [local instance] MarkedConstantExtension.field MarkedConstantExtension.algebra in
+set_option maxHeartbeats 400000 in
 /-- **Marks do not depend on the comparison of algebraic closures** (draft §8, `sec:joint`,
 first paragraph, where the marks are the points of the local sections; local injectivity as in
 the proof of `lem:avoid`, cutjoint.tex l.45–48: "The full local Kummer map is injective over a
 local field"). Two marked residue graphs at `p`, for comparisons `φ` and `φ'` of algebraic
 closures, that take the same values `e` on the algebraic constants are equal.
 
-Both graphs come from marks at the place of `K` below `e`. Write `φ' = h ∘ φ` with `h ∈ G_K`,
-and move the mark for `φ'` by a lift of `f h` to `Gal(Ω/F)`. It becomes a mark for `φ` up to the
-closed commutator of the geometric group. Two integral local embeddings agreeing on `K` differ by
-a local Galois element, and equivariance absorbs it into the twist; agreement on the constants
-then makes the twists agree on the geometric function field. With maximal domains, both marks
-restrict to the geometric function field as points of the curve over the completion, with the
-same local section in the geometrically abelian fundamental group. Their difference in the
-Jacobian has zero Kummer class, so it vanishes, and the points agree. This needs further
-decomposition. -/
+For each geometric function choose a finite extension containing its coefficients
+over which the curve has a rational place. Pull both marks back to this field, with
+a common embedding of the algebraic constants into the local algebraic closure.
+Their local actions then agree modulo the closed geometric commutator. Local Kummer
+injectivity gives equality of the Abel reductions, which detects both the domain
+and the value of each residue map on the chosen function. -/
 theorem markedResidueGraphs_eq_of_constants (ci : ClassicalInputs)
     (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) {f : GK K F → Pi1 K F}
     (hres : ∀ g, pi1Res K F (f g) = g)
@@ -135,7 +136,46 @@ theorem markedResidueGraphs_eq_of_constants (ci : ClassicalInputs)
     (hG : G ∈ markedResidueGraphs φ f p) (hG' : G' ∈ markedResidueGraphs φ' f p)
     (he : ∀ a : Kbar K F, ((a : Ω F), e a) ∈ G) (he' : ∀ a : Kbar K F, ((a : Ω F), e a) ∈ G') :
     G = G' := by
-  sorry
+  have hdom {ψ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {H : Set (Ω F × Qpbar p)}
+      (h : H ∈ markedResidueGraphs ψ f p) (x : Ω F) (z : Qpbar p) (hm : (x, z) ∈ H) :
+      x ∈ geomField K F := by
+    obtain ⟨_, _, _, _, _, _, rfl⟩ := h
+    exact hm.1
+  ext ⟨x, z⟩
+  by_cases hx : x ∈ geomField K F
+  · obtain ⟨L, _, _, j, i, hj, B, ⟨y, hxy⟩, P, hP⟩ :=
+      exists_markedConstantExtension_of_mem_geomField hF hx
+    obtain ⟨A, a, hA⟩ := exists_abel_graph B.curve (by rw [B.genus_eq]; omega) hP
+    obtain ⟨w, -, β, hβ, hβe⟩ := exists_compatibleLocalEmbedding i ⟨p, Fact.out⟩ e
+    obtain ⟨d, hd, hδ⟩ := B.exists_constants_map e β hβ hβe
+    obtain ⟨fL, hfL⟩ := B.exists_lift_map hres
+    obtain ⟨V, _, _, r, c, hm, hc, hr, hgraph, hl⟩ :=
+      B.exists_comparable_mark j hj hres hab hfL e β hβ hβe d hd hG he
+    obtain ⟨V', _, _, r', c', hm', hc', hr', hgraph', hl'⟩ :=
+      B.exists_comparable_mark j hj hres hab hfL e β hβ hβe d hd hG' he'
+    have hred : PointKummer.reduce A r (A.map
+        (IsScalarTower.toAlgHom L B.fieldType (Ω B.fieldType)) a) =
+        PointKummer.reduce A r' (A.map
+          (IsScalarTower.toAlgHom L B.fieldType (Ω B.fieldType)) a) := by
+      refine PointKummer.eq_reduce_of_mod_commutator A a r r' c c' hc hc'
+        (fun b ↦ (hr b).symm.trans (hr' b)) (pi1Res L B.fieldType).ker
+        (fun _ h ↦ h) (fun s ↦ ?_) (AV.Local.eq_zero_of_forall_nsmul_local (G := A))
+      obtain ⟨δ, hs⟩ := hδ s
+      obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective (fL δ)
+      obtain ⟨τ, hτ, ht⟩ := hl s δ hs σ hσ
+      obtain ⟨τ', hτ', ht'⟩ := hl' s δ hs σ hσ
+      refine ⟨τ, τ', ?_, ht, ht'⟩
+      let N := (⁅(pi1Res L B.fieldType).ker, (pi1Res L B.fieldType).ker⁆ :
+        Subgroup (Pi1 L B.fieldType)).topologicalClosure
+      let q := QuotientGroup.mk' (inertiaKernel L B.fieldType)
+      have h := N.mul_mem (N.inv_mem hτ) hτ'
+      change (q (σ * τ.val⁻¹))⁻¹ * q (σ * τ'.val⁻¹) ∈ N at h
+      rw [← map_inv, ← map_mul, mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel_left] at h
+      exact h
+    obtain ⟨t, rfl⟩ := surjective_of_isIntegralLocalEmbedding hβ z
+    rw [hgraph hx hxy, hgraph' hx hxy]
+    simpa only [β.injective.eq_iff] using (hA V V' _ r r' hm hm').mp hred y t
+  · exact iff_of_false (fun h ↦ hx (hdom hG x z h)) (fun h ↦ hx (hdom hG' x z h))
 
 attribute [local instance] MarkedConstantExtension.field MarkedConstantExtension.algebra in
 /-- **A mark of the restricted section from a mark of `f`** (draft §8, `sec:joint`, first
