@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.LocalGoodModels
 import SectionConjecture.PartI.Defect
+import SectionConjecture.Foundations.AffinePoints
 import Mathlib.RingTheory.WittVector.Truncated
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.NumberTheory.Padics.Complex
@@ -17,7 +18,7 @@ where `W₂(R)` is an `O`-algebra through `θ` (`wittBase`).
   Natural bijections on all affine points determine it up to unique isomorphism.
 * `JetScheme.IsHom J J' f g` says that `g : jet(𝒵) → jet(𝒵')` is the jet of `f : 𝒵 → 𝒵'`.
 
-The steps of the proof of Lemma 2.3 are stated here with `sorry`:
+The following results give the steps of Lemma 2.3.
 * `JetScheme.nonempty`: jet schemes exist (draft l.237–249, Greenberg).
 * `JetScheme.exists_isHom`: jets of morphisms exist.
 * `JetScheme.isClosedImmersion_of_isHom`: jets preserve closed immersions (draft l.249).
@@ -116,7 +117,187 @@ with values in rings. -/
 theorem JetScheme.exists_isHom {θ : O →+* WittVector p F̄} {𝒵 𝒵' : Over (Spec (.of O))}
     (J : JetScheme p θ 𝒵) (J' : JetScheme p θ 𝒵') (f : 𝒵 ⟶ 𝒵') :
     ∃ g : J.sch ⟶ J'.sch, J.IsHom J' f g := by
-  sorry
+  let Φ (R : Type) [CommRing R] [Algebra F̄ R] (ξ : SAV.spec F̄ R ⟶ J.sch) :
+      SAV.spec F̄ R ⟶ J'.sch :=
+    (J'.equiv R).symm (J.equiv R ξ ≫ f)
+  have hΦ : AffinePoints.IsNat Φ := by
+    apply AffinePoints.isNat_of_specMap
+    intro R R' _ _ _ _ φ ξ
+    apply (J'.equiv R').injective
+    change J'.equiv R' ((J'.equiv R').symm
+        (J.equiv R' (specOverMap φ.toRingHom φ.comp_algebraMap ≫ ξ) ≫ f)) =
+      J'.equiv R' (specOverMap φ.toRingHom φ.comp_algebraMap ≫
+        (J'.equiv R).symm (J.equiv R ξ ≫ f))
+    rw [Equiv.apply_symm_apply, J.equiv_naturality, J'.equiv_naturality,
+      Equiv.apply_symm_apply, Category.assoc]
+  refine ⟨AffinePoints.glue Φ hΦ, ?_⟩
+  intro R _ _ ξ
+  rw [show ξ ≫ AffinePoints.glue Φ hΦ = Φ R ξ from AffinePoints.comp_glue Φ hΦ R ξ]
+  exact (J'.equiv R).apply_symm_apply _
+
+section ClosedImmersion
+
+/-- A monomorphism of schemes is an isomorphism if every affine point of its target lifts. -/
+theorem isIso_of_affine_points_surjective {X Y : Scheme} (f : X ⟶ Y) [Mono f]
+    (h : ∀ R : CommRingCat, Function.Surjective (fun t : Spec R ⟶ X ↦ t ≫ f)) :
+    IsIso f := by
+  let 𝒰 := Y.affineOpenCover.openCover
+  have hl (i : 𝒰.I₀) : ∃ t : 𝒰.X i ⟶ X, t ≫ f = 𝒰.f i :=
+    h (Y.affineOpenCover.X i) (𝒰.f i)
+  choose g hg using hl
+  have hc (i j : 𝒰.I₀) :
+      pullback.fst (𝒰.f i) (𝒰.f j) ≫ g i = pullback.snd (𝒰.f i) (𝒰.f j) ≫ g j := by
+    apply (cancel_mono f).mp
+    rw [Category.assoc, Category.assoc, hg i, hg j, pullback.condition]
+  let v := 𝒰.glueMorphisms g hc
+  have hv : v ≫ f = 𝟙 Y := by
+    apply 𝒰.hom_ext
+    intro i
+    change 𝒰.f i ≫ 𝒰.glueMorphisms g hc ≫ f = 𝒰.f i ≫ 𝟙 Y
+    rw [Scheme.Cover.ι_glueMorphisms_assoc, hg, Category.comp_id]
+  refine ⟨⟨v, ?_, hv⟩⟩
+  apply (cancel_mono f).mp
+  rw [Category.assoc, hv, Category.comp_id, Category.id_comp]
+
+private theorem coeff_truncatedWittMap {R T : Type} [CommRing R] [CommRing T]
+    (φ : R →+* T) (x : TruncatedWittVector p 2 R) (i : Fin 2) :
+    (truncatedWittMap p φ x).coeff i = φ (x.coeff i) := by
+  obtain ⟨y, rfl⟩ := WittVector.truncate_surjective p 2 R x
+  rw [truncatedWittMap_truncate, WittVector.coeff_truncate, WittVector.coeff_truncate,
+    WittVector.map_coeff]
+
+private def wittCoeffIdeal {R : Type} [CommRing R]
+    (I : Ideal (TruncatedWittVector p 2 R)) : Ideal R :=
+  Ideal.span {r | ∃ x ∈ I, ∃ i : Fin 2, x.coeff i = r}
+
+private theorem wittCoeffIdeal_le_ker_iff {R T : Type} [CommRing R] [CommRing T]
+    (I : Ideal (TruncatedWittVector p 2 R)) (φ : R →+* T) :
+    wittCoeffIdeal I ≤ RingHom.ker φ ↔ I ≤ RingHom.ker (truncatedWittMap p φ) := by
+  constructor
+  · intro h x hx
+    apply RingHom.mem_ker.mpr
+    ext i
+    rw [coeff_truncatedWittMap, TruncatedWittVector.coeff_zero]
+    exact RingHom.mem_ker.mp (h (Ideal.subset_span ⟨x, hx, i, rfl⟩))
+  · intro h
+    apply Ideal.span_le.mpr
+    rintro _ ⟨x, hx, i, rfl⟩
+    apply RingHom.mem_ker.mpr
+    rw [← coeff_truncatedWittMap, RingHom.mem_ker.mp (h hx), TruncatedWittVector.coeff_zero]
+
+private theorem exists_spec_quotient_factor_iff {R T : Type} [CommRing R] [CommRing T]
+    (I : Ideal R) (φ : R →+* T) :
+    (∃ h : Spec (.of T) ⟶ Spec (.of (R ⧸ I)),
+      h ≫ Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) = Spec.map (CommRingCat.ofHom φ)) ↔
+    I ≤ RingHom.ker φ := by
+  constructor
+  · rintro ⟨h, hf⟩
+    obtain ⟨ψ, rfl⟩ := Spec.map_surjective h
+    have he := Spec.map_injective (by simpa only [← Spec.map_comp] using hf)
+    intro x hx
+    have he' := congrArg (fun a : CommRingCat.of R ⟶ CommRingCat.of T ↦ a.hom x) he
+    exact RingHom.mem_ker.mpr (he'.symm.trans (by simp [Ideal.Quotient.eq_zero_iff_mem.mpr hx]))
+  · intro h
+    refine ⟨Spec.map (CommRingCat.ofHom (Ideal.Quotient.lift I φ h)), ?_⟩
+    rw [← Spec.map_comp]
+    rfl
+
+private theorem exists_ideal_of_closed_immersion {X Y : Scheme} (f : X ⟶ Y)
+    [IsClosedImmersion f] {R : Type} [CommRing R] (ξ : Spec (.of R) ⟶ Y) :
+    ∃ I : Ideal R, ∀ {T : Type} [CommRing T] (φ : R →+* T),
+      (∃ h : Spec (.of T) ⟶ X, h ≫ f = Spec.map (CommRingCat.ofHom φ) ≫ ξ) ↔
+        I ≤ RingHom.ker φ := by
+  obtain ⟨I, e, he⟩ := IsClosedImmersion.Spec_iff.mp
+    (inferInstance : IsClosedImmersion (pullback.snd f ξ))
+  refine ⟨I, fun {T} _ φ ↦ ?_⟩
+  rw [← exists_spec_quotient_factor_iff I φ]
+  constructor
+  · rintro ⟨h, hh⟩
+    refine ⟨pullback.lift h (Spec.map (CommRingCat.ofHom φ)) hh ≫ e.hom, ?_⟩
+    rw [Category.assoc, ← he, pullback.lift_snd]
+  · rintro ⟨u, hu⟩
+    refine ⟨u ≫ e.inv ≫ pullback.fst f ξ, ?_⟩
+    rw [Category.assoc, Category.assoc, pullback.condition, ← Category.assoc e.inv,
+      he, Iso.inv_hom_id_assoc, ← Category.assoc, hu]
+
+private theorem exists_over_factor_iff {S : Scheme} {X Y T : Over S} (f : X ⟶ Y) (ξ : T ⟶ Y) :
+    (∃ h : T ⟶ X, h ≫ f = ξ) ↔ (∃ h : T.left ⟶ X.left, h ≫ f.left = ξ.left) := by
+  constructor
+  · rintro ⟨h, rfl⟩
+    exact ⟨h.left, rfl⟩
+  · rintro ⟨h, hh⟩
+    refine ⟨Over.homMk h ?_, Over.OverMorphism.ext hh⟩
+    rw [← Over.w f, ← Category.assoc, hh, Over.w ξ]
+
+private theorem isClosedImmersion_pullback_of_affine_ideal {k R : Type} [Field k] [CommRing R]
+    [Algebra k R] {X Y : Over (Spec (.of k))} (g : X ⟶ Y)
+    (ξ : specOver (algebraMap k R) ⟶ Y) (I : Ideal R)
+    (hc : ∀ (T : Type) [CommRing T] [Algebra k T] (φ : R →ₐ[k] T),
+      (∃ u : specOver (algebraMap k T) ⟶ X,
+        u ≫ g = specOverMap φ.toRingHom φ.comp_algebraMap ≫ ξ) ↔ I ≤ RingHom.ker φ.toRingHom)
+    (hinj : ∀ (T : Type) [CommRing T] [Algebra k T],
+      Function.Injective (fun u : specOver (algebraMap k T) ⟶ X ↦ u ≫ g)) :
+    IsClosedImmersion (pullback.snd g.left ξ.left) := by
+  let q := Ideal.Quotient.mkₐ k I
+  have hq : I ≤ RingHom.ker q.toRingHom := fun x hx ↦
+    RingHom.mem_ker.mpr (Ideal.Quotient.eq_zero_iff_mem.mpr hx)
+  obtain ⟨u, hu⟩ := (hc (R ⧸ I) q).mpr hq
+  have hu' : u.left ≫ g.left = Spec.map (CommRingCat.ofHom q.toRingHom) ≫ ξ.left :=
+    congrArg Over.Hom.left hu
+  let j := pullback.lift u.left (Spec.map (CommRingCat.ofHom q.toRingHom)) hu'
+  have hj : j ≫ pullback.snd g.left ξ.left = Spec.map (CommRingCat.ofHom q.toRingHom) :=
+    pullback.lift_snd _ _ _
+  have : Mono (j ≫ pullback.snd g.left ξ.left) := by
+    rw [hj]
+    have : IsClosedImmersion (Spec.map (CommRingCat.ofHom q.toRingHom)) :=
+      IsClosedImmersion.spec_of_surjective _ (Ideal.Quotient.mk_surjective (I := I))
+    infer_instance
+  have : Mono j := ⟨fun a b hab ↦ (cancel_mono (j ≫ pullback.snd g.left ξ.left)).mp
+    (by rw [← Category.assoc, hab, Category.assoc])⟩
+  have : IsIso j := isIso_of_affine_points_surjective j fun T z ↦ by
+    let π := pullback.snd g.left ξ.left
+    let α := (Spec.preimage (z ≫ π)).hom
+    let : Algebra k T := (α.comp (algebraMap k R)).toAlgebra
+    let φ : R →ₐ[k] T := { α with commutes' := fun _ ↦ rfl }
+    have hφ : Spec.map (CommRingCat.ofHom φ.toRingHom) = z ≫ π := Spec.map_preimage _
+    let v : specOver (algebraMap k T) ⟶ X := Over.homMk
+      (z ≫ pullback.fst g.left ξ.left) (by
+        change (z ≫ pullback.fst g.left ξ.left) ≫ X.hom =
+          Spec.map (CommRingCat.ofHom (algebraMap k T))
+        rw [Category.assoc, ← Over.w g, pullback.condition_assoc, Over.w ξ]
+        change z ≫ π ≫ Spec.map (CommRingCat.ofHom (algebraMap k R)) = _
+        rw [← Category.assoc, ← hφ, ← Spec.map_comp]
+        rfl)
+    have hv : v ≫ g = specOverMap φ.toRingHom φ.comp_algebraMap ≫ ξ := by
+      apply Over.OverMorphism.ext
+      change (z ≫ pullback.fst g.left ξ.left) ≫ g.left =
+        Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ ξ.left
+      rw [Category.assoc, pullback.condition, hφ, Category.assoc]
+    have hI := (hc T φ).mp ⟨v, hv⟩
+    let ψ := Ideal.Quotient.liftₐ I φ fun x hx ↦ RingHom.mem_ker.mp (hI hx)
+    have hψ : ψ.comp q = φ := Ideal.Quotient.liftₐ_comp I φ _
+    let w := specOverMap ψ.toRingHom ψ.comp_algebraMap
+    have hw : w ≫ specOverMap q.toRingHom q.comp_algebraMap =
+        specOverMap φ.toRingHom φ.comp_algebraMap := by
+      apply Over.OverMorphism.ext
+      change Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫ Spec.map (CommRingCat.ofHom q.toRingHom) =
+        Spec.map (CommRingCat.ofHom φ.toRingHom)
+      rw [← Spec.map_comp]
+      exact congrArg (fun γ : R →ₐ[k] T ↦ Spec.map (CommRingCat.ofHom γ.toRingHom)) hψ
+    refine ⟨w.left, ?_⟩
+    apply pullback.hom_ext
+    · have hwu : w ≫ u = v := hinj T (by
+        change (w ≫ u) ≫ g = v ≫ g
+        rw [Category.assoc, hu, ← Category.assoc, hw, hv])
+      rw [Category.assoc, pullback.lift_fst]
+      exact congrArg Over.Hom.left hwu
+    · rw [Category.assoc, hj]
+      exact (congrArg Over.Hom.left hw).trans hφ
+  refine IsClosedImmersion.Spec_iff.mpr ⟨I, (asIso j).symm, ?_⟩
+  change pullback.snd g.left ξ.left = inv j ≫ Spec.map (CommRingCat.ofHom q.toRingHom)
+  rw [← hj, IsIso.inv_hom_id_assoc]
+
+end ClosedImmersion
 
 /-- **Jets preserve closed immersions** (draft §2 l.249). If `f : 𝒵 → 𝒵'` is a closed immersion,
 so is its jet: a `W₂(R)`-point of `𝒵'` lies on `𝒵` exactly when the two Witt components of the
@@ -125,7 +306,31 @@ theorem JetScheme.isClosedImmersion_of_isHom {θ : O →+* WittVector p F̄}
     {𝒵 𝒵' : Over (Spec (.of O))} (J : JetScheme p θ 𝒵) (J' : JetScheme p θ 𝒵') (f : 𝒵 ⟶ 𝒵')
     [IsClosedImmersion f.left] (g : J.sch ⟶ J'.sch) (hg : J.IsHom J' f g) :
     IsClosedImmersion g.left := by
-  sorry
+  let 𝒰 := J'.sch.left.affineOpenCover
+  refine IsZariskiLocalAtTarget.of_openCover (P := @IsClosedImmersion) 𝒰.openCover fun i ↦ ?_
+  let := AffinePoints.chartAlgebra (𝒰.f i ≫ J'.sch.hom)
+  let ξ := AffinePoints.chartPoint (𝒰.f i)
+  change IsClosedImmersion (pullback.snd g.left ξ.left)
+  let ξ' := J'.equiv (𝒰.X i) ξ
+  obtain ⟨I, hI⟩ := exists_ideal_of_closed_immersion f.left ξ'.left
+  refine isClosedImmersion_pullback_of_affine_ideal g ξ (wittCoeffIdeal I) ?_ ?_
+  · intro T _ _ φ
+    rw [wittCoeffIdeal_le_ker_iff, ← hI]
+    let t := specOverMap (truncatedWittMap p φ.toRingHom) (truncatedWittMap_comp_wittBase p θ φ)
+    change _ ↔ ∃ h, h ≫ f.left = (t ≫ ξ').left
+    refine Iff.trans ?_ (exists_over_factor_iff f (t ≫ ξ'))
+    constructor
+    · rintro ⟨u, hu⟩
+      refine ⟨J.equiv T u, ?_⟩
+      rw [← hg, hu, J'.equiv_naturality]
+    · rintro ⟨u, hu⟩
+      refine ⟨(J.equiv T).symm u, (J'.equiv T).injective ?_⟩
+      rw [hg, Equiv.apply_symm_apply, J'.equiv_naturality, hu]
+  · intro T _ _ a b hab
+    have hab' := congrArg (J'.equiv T) hab
+    rw [hg, hg] at hab'
+    have : Mono f := Over.mono_of_mono_left f
+    exact (J.equiv T).injective ((cancel_mono f).mp hab')
 
 /-- **The image of `[p]` on `jet(𝒜)` is proper** (draft §2 l.264–267). Let `𝒜` be an abelian
 scheme over `O`. The kernel of `𝒜(W₂(R)) → 𝒜(R)` is a vector group killed by `p`, so `[p]` on
