@@ -1,4 +1,6 @@
-import SectionConjecture.PartI.SplitNorm
+import SectionConjecture.PartI.SplitLocalStatements
+import SectionConjecture.PartI.BoundedDifferent
+import SectionConjecture.Foundations.JacobianPushforward
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.Foundations.AbVarProduct
 
