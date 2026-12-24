@@ -23,7 +23,8 @@ data of a splitting `f`.
 
 * `LevelComparison`: isomorphisms `e n m : V_{n,m} ≃ J_n[p^m](K̄)` that are
   * equivariant for `π₁(X)`, acting on `V_{n,m}` through `r : π₁(X) → Π` and on the points of
-    `J_n` through `π₁(X) → G_K` and an identification `ι` of `K̄` with `AlgebraicClosure K`;
+    `J_n` through `π₁(X) → G_K` and an identification `ι` of `Kbar K F` with
+    `AlgebraicClosure K`;
   * compatible with the reductions `ℤ/p^{m'} → ℤ/p^m`, which become multiplication by
     `p^{m'-m}`;
   * compatible with the pushforwards `ℤ/p^m[T/p^{n'}] → ℤ/p^m[T/p^n]`, which become the Jacobian
@@ -47,12 +48,6 @@ variable {K F : Type} [Field K] [Field F] [Algebra K F]
 
 local notation "K̄" => AlgebraicClosure K
 
-/-- The automorphism `ι ∘ σ ∘ ι⁻¹` of `AlgebraicClosure K` induced by `σ ∈ G_K = Gal(K̄/K)`,
-for an identification `ι` of the algebraic closure `K̄ = Kbar K F` of `K` in `Ω` with
-`AlgebraicClosure K`. -/
-def galAlgebraicClosure (ι : Kbar K F ≃ₐ[K] K̄) (σ : GK K F) : K̄ ≃ₐ[K] K̄ :=
-  ι.symm.trans (σ.trans ι)
-
 section Comparison
 
 variable [CharZero K] [CharZero F] {f : GK K F → Pi1 K F} {p : ℕ} [Fact p.Prime]
@@ -62,20 +57,19 @@ variable [CharZero K] [CharZero F] {f : GK K F → Pi1 K F} {p : ℕ} [Fact p.Pr
   [∀ n : ℕ, Finite (Gamma ρ ⧸ gammaLevel ρ (p ^ n))]
   (hρ : Continuous ρ) (hχ : Continuous χ)
   (hq : ∀ n : ℕ, IsOpen (gammaLevel ρ (p ^ n) : Set (Gamma ρ)))
-  (r : Pi1 K F →* OuterPullback ρ)
 
 /-- **The comparison of `H¹(incl(Δ), ℤ/p^m[T/p^n](1))` with `J_n[p^m]`** (draft §5,
 `eq:metrogeo`, splitglobal.tex l.132–154 and l.169–171), as data for the statements about the
 classes `c_n`. `e n m` identifies the coefficients `V_{n,m}` of the edge classes `metroClassMod`
 at level `(p^n, m)` with the `p^m`-torsion of `J_n` over `AlgebraicClosure K`:
 * `galois`: `π₁(X)` acts on `V_{n,m}` through `r : π₁(X) → Π`, and on the points of `J_n`
-  through `G_K` and `ι`;
+  through `G_K` and `ι`, as `ι ∘ σ ∘ ι⁻¹` (`AlgEquiv.autCongr`);
 * `cast`: the reduction `ℤ/p^{m'} → ℤ/p^m` is multiplication by `p^{m'-m}` on points (Kummer
   theory);
 * `push`: the pushforward `ℤ/p^m[T/p^{n'}] → ℤ/p^m[T/p^n]` is the Jacobian norm `π_*` (#764)
   along the transition map `C_{n'} → C_n` ("the permutation pushforward on geometric degree one
   is precisely the Kummer norm", l.170–171). -/
-structure LevelComparison (ι : Kbar K F ≃ₐ[K] K̄) where
+structure LevelComparison (r : Pi1 K F →* OuterPullback ρ) (ι : Kbar K F ≃ₐ[K] K̄) where
   /-- The comparison `V_{n,m} ≃ J_n[p^m](K̄)`. -/
   e : ∀ n m : ℕ, (levelEdgeCoeffs p s χ (gammaLevel ρ (p ^ n)) m hρ hχ (hq n)).V ≃+
     TateModuleLevel p ((ofTC (𝒞.𝒥 n).J).Point K̄) m
@@ -84,7 +78,7 @@ structure LevelComparison (ι : Kbar K F ≃ₐ[K] K̄) where
       (v : (levelEdgeCoeffs p s χ (gammaLevel ρ (p ^ n)) m hρ hχ (hq n)).V),
     e n m ((QuotientGroup.mk (r y) : OuterPullback ρ ⧸ geomKernel ρ) • v) =
       TateModule.levelMap ((ofTC (𝒞.𝒥 n).J).map
-        (galAlgebraicClosure ι (pi1Res K F y)).toAlgHom) m (e n m v)
+        (ι.autCongr (pi1Res K F y)).toAlgHom) m (e n m v)
   /-- The reduction `ℤ/p^{m'} → ℤ/p^m` is multiplication by `p^{m'-m}`. -/
   cast : ∀ (n : ℕ) {m m' : ℕ} (h : m ≤ m')
       (v : (levelEdgeCoeffs p s χ (gammaLevel ρ (p ^ n)) m' hρ hχ (hq n)).V),
@@ -105,7 +99,7 @@ geometrically pro-`p` abelian quotient of `π₁(X)` with tower `𝒞`, and `π 
 homomorphism through which the outer action of `π₁(X)` on `Δ` descends to `ρ`. Suppose the
 splitting `s` of `Π` is the one of `f` (the `T`-part of `s ∘ r ∘ f` is trivial, for
 `r = toDescended`), and `χ ∘ π` is the cyclotomic character. Then for every identification `ι`
-of `K̄` with `AlgebraicClosure K` there is a `LevelComparison`.
+of `Kbar K F` with `AlgebraicClosure K` there is a `LevelComparison` for `r = toDescended`.
 
 Proof sketch. `Π = Δ · H_n` for the stabilizer `H_n` of the origin of `T/p^n`. Shapiro identifies
 `V_{n,m}` with `H¹(Δ ∩ H_n, ℤ/p^m(χ))`. The group `Δ ∩ H_n` is the geometric pro-`p` fundamental
