@@ -12,6 +12,9 @@ scores and the temperature, for both signs and every column, the fills included.
 * `scored_archScalars`: every `VolumeComparison.Test` is scored by them at the infinite place,
   with tolerance `0` (so also with any nonnegative tolerance).
 * `archTest`: the `ArchTest` of a block for given angle projections of its marks.
+* `Angles.ofVars`, `archTestOf`: angle projections from a slot, wind and shift on the variables,
+  in the order `ArchTest.values` reads them, so they line up with the receiver test's slots and
+  winds.
 -/
 
 namespace SectionConjecture.LogBound.PriceRows
@@ -59,6 +62,20 @@ def archTest (c : Parameters) (a : Suite hk b j)
   slots := slots
   w v := archScalars (a.T v).score (units hk b j).lam
   scored v := scored_archScalars (a.T v) (tick_pos b).ne' tolerance_nonneg
+
+/-- **Angle projections read from the variables.** A slot and a wind for each variable, in the
+order of `Fintype.equivFin` that `ArchTest.values` uses. The receiver test takes the same slots
+(composed with `Fin.valEmbedding`) and the same winds, so the two places line up. -/
+def Angles.ofVars {J : Type} [Fintype J] {o d : ℕ} (slot : J ↪ Fin (o + d)) (wind : J → ℕ+)
+    (shift : J → Circle) : Angles o d (Fintype.card J) where
+  slot := (Fintype.equivFin J).symm.toEmbedding.trans slot
+  wind := wind ∘ (Fintype.equivFin J).symm
+  shift := shift ∘ (Fintype.equivFin J).symm
+
+/-- The complex test of a block with the same slots, winds and shifts for every mark. -/
+def archTestOf (c : Parameters) (a : Suite hk b j) (slot : a.J ↪ Fin (c.ordinary + c.privateDim))
+    (wind : a.J → ℕ+) (shift : a.J → Circle) : ArchTest c a :=
+  archTest c a fun _ => Angles.ofVars slot wind shift
 
 /-- Angle projections reading the first coordinates, once the variables fit in the angles. -/
 def Angles.first {o d m : ℕ} (h : m ≤ o + d) : Angles o d m where
