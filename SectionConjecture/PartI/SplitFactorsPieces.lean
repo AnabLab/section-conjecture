@@ -1,5 +1,7 @@
 import SectionConjecture.PartI.SplitIsogeny
 import SectionConjecture.PartI.SplitFactors
+import SectionConjecture.PartI.SplitField.FactorLocal
+import SectionConjecture.PartI.SplitField.Torsion
 import SectionConjecture.PartI.BoundedDifferent
 import SectionConjecture.AbelianVarieties.GoodReductionSpecialHom
 import SectionConjecture.AbelianVarieties.Tate
@@ -17,7 +19,7 @@ import SectionConjecture.PartI.TranslationSeparation
 The reduction of `SplitLocal.exists_split_factors` (draft §4, `splitlocal.tex` l.98–183),
 following the plan on #1302.
 
-* Piece 1, `exists_splitting_field_setup` (open): pass to a finite extension `K ⊆ ℂ_p` of `k`
+* Piece 1, `exists_splitting_field_setup` (proved): pass to a finite extension `K ⊆ ℂ_p` of `k`
   over which `J[p^b]` is rational (l.99–117).
 * Piece 2, `exists_special_splitting` (open): good models over one finite `E ⊇ K` of the
   Jacobians of the covers `D_{χ,n}`, whose geometric special fibres split into a central factor
@@ -92,6 +94,17 @@ theorem mem_pow_smul_top_of_proj_eq_zero {A : Type*} [AddCommGroup A] {p : ℕ} 
     exact TauCeti.TateModule.coe_proj_eq_pow_nsmul t m n
   rw [hs]
   exact Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top
+
+/-- Rationality of the geometric torsion at level `b` gives the trivial action on
+the Tate module modulo `p ^ b` used for the cyclic rows of §4 (lines 99–117). -/
+theorem galoisTate_sub_mem_of_fixed {k Ω : Type} [Field k] [Field Ω] [Algebra k Ω]
+    {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) {p : ℕ} [Fact p.Prime] {b : ℕ}
+    (h : ∀ (σ : Ω ≃ₐ[k] Ω) (P : (ofTC 𝒥.J).Point Ω),
+      p ^ b • P = 0 → (ofTC 𝒥.J).map σ.toAlgHom P = P) (σ : Ω ≃ₐ[k] Ω) (t : tate 𝒥 Ω p) :
+    galoisTate 𝒥 p σ t - t ∈ ((p : ℤ_[p]) ^ b) • (⊤ : Submodule ℤ_[p] (tate 𝒥 Ω p)) := by
+  apply mem_pow_smul_top_of_proj_eq_zero
+  rw [map_sub, sub_eq_zero]
+  exact Subtype.ext (h σ _ (TauCeti.TateModule.proj b t).property)
 
 section HomGroup
 
@@ -939,9 +952,7 @@ the kernel `p^b T` of `T → J[p^b]`. Dimension and `p`-rank do not change under
 `K` acts on `T_mult(k)` by the cyclotomic character, so `T_mult(k) ⊆ T_mult(K)`, and both are
 saturated of rank `f` (`Standard.finrank_multTate`). Hence `Z_n`, `|W| E`, the projector `smallE`
 and its image are the base changes to `K` of those over `k` (quotients by finite groups and
-images commute with flat base change, and `smallE` is determined by its base change to `ℂ_p`).
-
-This step needs further decomposition. -/
+images commute with flat base change, and `smallE` is determined by its base change to `ℂ_p`). -/
 theorem exists_splitting_field_setup {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem)
     (z : X.Point k) (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (hp : 2 * (ofTC 𝒥.J).dimNat < p)
     (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p]))) (hf : 0 < 𝒢.jac.pRank p)
@@ -960,7 +971,17 @@ theorem exists_splitting_field_setup {X : SmoothProjCurve k} (𝒥 : X.AbelJacob
               (p : ℤ_[p]) • connected 𝒥' z' 𝒢' (comap_padicComplexInt p) p) ≅
             (imageAV qZ 𝒥Z (Standard.multTate (ofTC 𝒥.J) (PadicComplexInt p) p ⊔
               (p : ℤ_[p]) • connected 𝒥 z 𝒢 (comap_padicComplexInt p) p)).baseChange K) := by
-  sorry
+  obtain ⟨K, hK, hfix⟩ := exists_torsion_splitting_field (Ω := ℂ_[p]) (ofTC 𝒥.J)
+    (N := p ^ b) (pow_pos (Fact.out : p.Prime).pos _)
+  have hdim := SAVGoodModel.dimNat_baseChange_jacobian (k := K) 𝒥
+  refine ⟨K, hK, X.baseChangeCurve K, 𝒥.baseChange K, baseChangeLocalPoint K z,
+    baseChangeLocalGoodModels p K 𝒢, ?_, ?_, ?_,
+    galoisTate_sub_mem_of_fixed (𝒥.baseChange K) (baseChange_torsion_fixed p K b 𝒥 hfix), ?_⟩
+  · rwa [hdim]
+  · rwa [hdim]
+  · rwa [baseChangeLocalGoodModels_pRank]
+  · intro n _ q 𝒥Z
+    exact exists_imageAV_baseChange p 𝒢 K (map_connected_baseChange p K 𝒢) q 𝒥Z
 
 open CpExt in
 /-- **The assembly over `K`** (splitlocal.tex l.157–183): `exists_split_factors` over a field
