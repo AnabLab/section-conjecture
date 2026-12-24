@@ -15,7 +15,10 @@ Step D3.2 of the split of #869 (`metrodisks.tex` l.130–175). Let `ε_j = ζ_{p
 * (b) `exists_reduction`: divided by any scalar of norm `q_j`, `(1 + ε_j V)^{p^N} − 1` has integral
   coefficients and reduces to `w · (V^p − V)^{p^{j−1}}` in `κ[V]`, with `w ≠ 0`.
 * (c) `rootDist_eq_iff`: the distance from `u ∈ ℂ_p` to `μ_{p^N}` (`rootDist`) is `‖ε_j‖` exactly
-  when `‖u^{p^N} − 1‖ = q_j`.
+  when `‖u^{p^N} − 1‖ = q_j`. No hypothesis `‖u‖ = 1` is needed.
+
+The Gauss norm is Mathlib's `Polynomial.gaussNorm` for the absolute value
+`NormedField.toAbsoluteValue ℂ_[p]` at `c = 1`, i.e. the maximum of the norms of the coefficients.
 
 All statements hold for every primitive `p^j`-th root of unity `ζ`, not only for the chosen one
 `zeta p j` (`gaussNorm_kummerPoly`, `norm_sub_one_eq`).
@@ -424,5 +427,214 @@ theorem strictMonoOn_level (N : ℕ) : StrictMonoOn (level p N) (Set.Icc 1 N) :=
 theorem exists_norm_eq_level {N j : ℕ} (hj : 1 ≤ j) (hjN : j ≤ N) :
     ∃ x : ℂ_[p], ‖x‖ = level p N j :=
   ⟨_, (level_eq hj hjN).symm⟩
+
+/-! ### The reduction of the Kummer polynomial -/
+
+/-- The residue field `κ = 𝔽̄_p` of `𝒪_{ℂ_p}` has characteristic `p`. -/
+theorem charP_residueField : CharP (ResidueField 𝒪) p := by
+  rw [CharP.charP_iff_prime_eq_zero hp.out, ← map_natCast (residue 𝒪), residue_eq_zero_iff]
+  simpa using norm_prime_lt_one (p := p)
+
+/-- **D3.2 (b):** divided by a scalar `λ` of norm `q_j`, the polynomial `(1 + ε V)^{p^N} − 1`,
+`ε = ζ − 1` for a primitive `p^j`-th root of unity `ζ`, has coefficients in `𝒪_{ℂ_p}`, and its
+reduction is `w · (V^p − V)^{p^{j−1}}` with `w ∈ κ` nonzero. -/
+theorem exists_reduction {ζ : ℂ_[p]} {N j : ℕ} (hζ : IsPrimitiveRoot ζ (p ^ j)) (hj : 1 ≤ j)
+    (hjN : j ≤ N) (lam : ℂ_[p]) (hlam : ‖lam‖ = level p N j) :
+    ∃ Q : 𝒪[X], Q.map (algebraMap 𝒪 ℂ_[p]) = C lam⁻¹ * kummerPoly p N (ζ - 1) ∧
+      ∃ w : ResidueField 𝒪, w ≠ 0 ∧
+        Q.map (residue 𝒪) = C w * (X ^ p - X) ^ (p ^ (j - 1)) := by
+  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hj
+  rw [Nat.add_sub_cancel]
+  set K := kummerPoly p N (ζ - 1)
+  set E := p ^ i * (p - 1) * (N - i) + p ^ i
+  have hq : ‖lam‖ = ‖ζ - 1‖ ^ E := by
+    rw [hlam, ← gaussNorm_kummerPoly hζ hj hjN, gaussNorm_kummerPoly_eq_pow hζ hjN,
+      norm_sub_one_eq hζ]
+  have hq0 : 0 < ‖lam‖ := hlam ▸ level_pos hj hjN
+  have hlam0 : lam ≠ 0 := norm_pos_iff.1 hq0
+  have hnorm : ∀ k, ‖(C lam⁻¹ * K).coeff k‖ = ‖K.coeff k‖ / ‖lam‖ := fun k ↦ by
+    rw [coeff_C_mul, norm_mul, norm_inv, inv_mul_eq_div]
+  have hle : ∀ k, ‖(C lam⁻¹ * K).coeff k‖ ≤ 1 := fun k ↦ by
+    rw [hnorm, div_le_one hq0, hq]
+    exact (norm_coeff_kummerPoly_le hζ hjN k).1
+  obtain ⟨Q, hQ⟩ := (mem_lifts _).1 ((lifts_iff_coeff_lifts (f := algebraMap 𝒪 ℂ_[p]) _).2
+    fun n ↦ ⟨⟨_, (mem_iff_norm_le_one _).2 (hle n)⟩, rfl⟩)
+  refine ⟨Q, hQ, ?_⟩
+  have hcoeff : ∀ k, ((Q.coeff k : 𝒪) : ℂ_[p]) = (C lam⁻¹ * K).coeff k := fun k ↦ by
+    rw [← hQ, coeff_map]
+    rfl
+  have hres : ∀ k, residue 𝒪 (Q.coeff k) = 0 ↔ ‖K.coeff k‖ < ‖lam‖ := fun k ↦ by
+    rw [residue_eq_zero_iff, hcoeff, hnorm, div_lt_one hq0]
+  have hpi : p ^ i ≠ p ^ (i + 1) := (Nat.pow_lt_pow_right hp.out.one_lt (Nat.lt_succ_self i)).ne
+  set w := residue 𝒪 (Q.coeff (p ^ (i + 1)))
+  set w' := residue 𝒪 (Q.coeff (p ^ i))
+  have hw : w ≠ 0 := by
+    rw [Ne, hres, hq, (norm_coeff_kummerPoly_pow hζ hjN).2]
+    exact lt_irrefl _
+  have hw' : w' ≠ 0 := by
+    rw [Ne, hres, hq, (norm_coeff_kummerPoly_pow hζ hjN).1]
+    exact lt_irrefl _
+  have hmap : Q.map (residue 𝒪) = C w * X ^ (p ^ (i + 1)) + C w' * X ^ (p ^ i) := by
+    ext k
+    rw [coeff_map, coeff_add, coeff_C_mul_X_pow, coeff_C_mul_X_pow]
+    split_ifs with h1 h2 h2
+    · exact absurd (h1.symm.trans h2) hpi.symm
+    · rw [add_zero, h1]
+    · rw [zero_add, h2]
+    rw [add_zero, hres, hq]
+    exact (norm_coeff_kummerPoly_le hζ hjN k).2 h2 h1
+  have heval : Q.eval 1 = 0 := by
+    have hK : K.eval 1 = 0 := by
+      simp only [K, kummerPoly, eval_sub, eval_pow, eval_add, eval_one, eval_mul, eval_C,
+        eval_X, mul_one, add_sub_cancel, sub_eq_zero]
+      exact (hζ.pow_eq_one_iff_dvd _).2 (pow_dvd_pow p hjN)
+    have := congrArg (eval 1) hQ
+    rw [eval_map, eval₂_at_one, eval_mul, hK, mul_zero] at this
+    exact Subtype.ext this
+  have hww : w' = -w := by
+    have := congrArg (eval 1) hmap
+    rw [eval_map, eval₂_at_one, heval, map_zero] at this
+    simp only [eval_add, eval_mul, eval_C, eval_pow, eval_X, one_pow, mul_one] at this
+    linear_combination -this
+  have := charP_residueField (p := p)
+  refine ⟨w, hw, ?_⟩
+  rw [hmap, hww, sub_pow_char_pow, ← pow_mul, ← pow_succ', C_neg]
+  ring
+
+/-! ### The Gauss norm as a product over the roots of unity -/
+
+theorem gaussNorm_eq_of {P : ℂ_[p][X]} {q : ℝ} (hle : ∀ k, ‖P.coeff k‖ ≤ q)
+    (hex : ∃ k, ‖P.coeff k‖ = q) : P.gaussNorm absv 1 = q := by
+  obtain ⟨i, hi⟩ := P.exists_eq_gaussNorm absv 1
+  obtain ⟨k, hk⟩ := hex
+  have h1 := P.le_gaussNorm absv zero_le_one k
+  simp only [one_pow, mul_one] at hi h1
+  refine le_antisymm ?_ ?_
+  · rw [hi]
+    exact hle i
+  · rw [← hk]
+    exact h1
+
+theorem gaussNorm_linear (x a : ℂ_[p]) : (C x * X + C a).gaussNorm absv 1 = max ‖x‖ ‖a‖ := by
+  have hc : ∀ k, (C x * X + C a).coeff k = (if k = 1 then x else 0) + (if k = 0 then a else 0) :=
+    fun k ↦ by rw [coeff_add, coeff_C_mul_X, coeff_C]
+  refine gaussNorm_eq_of (fun k ↦ ?_) ?_
+  · rw [hc]
+    rcases k with _ | _ | k <;> simp
+  · rcases le_total ‖x‖ ‖a‖ with h | h
+    · exact ⟨0, by rw [hc, max_eq_right h]; simp⟩
+    · exact ⟨1, by rw [hc, max_eq_left h]; simp⟩
+
+theorem isNonarchimedean_absv : IsNonarchimedean (absv) :=
+  fun a b ↦ IsUltrametricDist.norm_add_le_max a b
+
+theorem gaussNorm_prod {ι : Type*} (s : Finset ι) (f : ι → ℂ_[p][X]) :
+    (∏ i ∈ s, f i).gaussNorm absv 1 = ∏ i ∈ s, (f i).gaussNorm absv 1 := by
+  induction s using Finset.cons_induction with
+  | empty =>
+    rw [prod_empty, prod_empty, ← C_1, gaussNorm_C]
+    exact (NormedField.toAbsoluteValue ℂ_[p]).map_one
+  | cons a s ha ih =>
+    rw [prod_cons, prod_cons, gaussNorm_mul isNonarchimedean_absv one_pos, ih]
+
+theorem one_mem_nthRootsFinset (N : ℕ) : (1 : ℂ_[p]) ∈ nthRootsFinset (p ^ N) (1 : ℂ_[p]) :=
+  (mem_nthRootsFinset (pow_pos hp.out.pos N) 1).2 (one_pow _)
+
+/-- `‖(1 + x V)^{p^N} − 1‖ = ∏_{ξ ∈ μ_{p^N}} max(‖x‖, ‖ξ − 1‖)`: factor into linear factors, and
+use that the Gauss norm is multiplicative. -/
+theorem gaussNorm_kummerPoly_eq_prod (N : ℕ) (x : ℂ_[p]) :
+    (kummerPoly p N x).gaussNorm absv 1 =
+      ∏ ξ ∈ nthRootsFinset (p ^ N) (1 : ℂ_[p]), max ‖x‖ ‖ξ - 1‖ := by
+  have hpos := pow_pos hp.out.pos N
+  have h := congrArg (fun P ↦ P.comp (1 + C x * X))
+    (X_pow_sub_one_eq_prod hpos (isPrimitiveRoot_zeta (p := p) N))
+  simp only [sub_comp, pow_comp, X_comp, one_comp, Polynomial.prod_comp, C_comp] at h
+  rw [kummerPoly, h, gaussNorm_prod]
+  refine prod_congr rfl fun ξ _ ↦ ?_
+  rw [show 1 + C x * X - C ξ = C x * X + C (1 - ξ) by rw [C_sub, C_1]; ring, gaussNorm_linear,
+    norm_sub_rev]
+
+/-! ### The closest-root lemma -/
+
+/-- **The distance from `u` to `μ_{p^N}`**: `min_{ξ ∈ μ_{p^N}} ‖u − ξ‖`. -/
+def rootDist (p : ℕ) [Fact p.Prime] (N : ℕ) (u : ℂ_[p]) : ℝ :=
+  (nthRootsFinset (p ^ N) (1 : ℂ_[p])).inf' ⟨1, one_mem_nthRootsFinset N⟩ fun ξ ↦ ‖u - ξ‖
+
+theorem rootDist_nonneg (N : ℕ) (u : ℂ_[p]) : 0 ≤ rootDist p N u :=
+  (le_inf'_iff _ _).2 fun _ _ ↦ norm_nonneg _
+
+/-- `‖u^{p^N} − 1‖ = ∏_{ξ ∈ μ_{p^N}} max(s, ‖ξ − 1‖)`, where `s` is the distance from `u` to
+`μ_{p^N}`. Indeed, if `ξ_0` is a closest root, then `‖u − ξ‖ = max(s, ‖ξ − ξ_0‖)`. -/
+theorem norm_pow_sub_one (N : ℕ) (u : ℂ_[p]) :
+    ‖u ^ (p ^ N) - 1‖ =
+      ∏ ξ ∈ nthRootsFinset (p ^ N) (1 : ℂ_[p]), max (rootDist p N u) ‖ξ - 1‖ := by
+  have hpos := pow_pos hp.out.pos N
+  set μ := nthRootsFinset (p ^ N) (1 : ℂ_[p])
+  obtain ⟨ξ0, hξ0, hmin⟩ :=
+    Finset.exists_mem_eq_inf' ⟨1, one_mem_nthRootsFinset (p := p) N⟩ fun ξ ↦ ‖u - ξ‖
+  have hs : rootDist p N u = ‖u - ξ0‖ := hmin
+  have hle : ∀ ξ ∈ μ, ‖u - ξ0‖ ≤ ‖u - ξ‖ := fun ξ hξ ↦ hs ▸ Finset.inf'_le _ hξ
+  have hξ0n : ‖ξ0‖ = 1 := norm_eq_one_of_pow_eq_one ((mem_nthRootsFinset hpos 1).1 hξ0) hpos.ne'
+  have hξ00 : ξ0 ≠ 0 := norm_ne_zero_iff.1 (by rw [hξ0n]; exact one_ne_zero)
+  have h1 : u ^ (p ^ N) - 1 = ∏ ξ ∈ μ, (u - ξ) := by
+    have := congrArg (eval u) (X_pow_sub_one_eq_prod hpos (isPrimitiveRoot_zeta (p := p) N))
+    simpa [eval_prod] using this
+  have h2 : ∀ ξ ∈ μ, ‖u - ξ‖ = max (rootDist p N u) ‖ξ * ξ0⁻¹ - 1‖ := by
+    intro ξ hξ
+    have e : ‖ξ * ξ0⁻¹ - 1‖ = ‖ξ - ξ0‖ := by
+      rw [← mul_one ‖ξ * ξ0⁻¹ - 1‖, ← hξ0n, ← norm_mul, sub_mul, mul_assoc,
+        inv_mul_cancel₀ hξ00, mul_one, one_mul]
+    rw [e, hs]
+    apply le_antisymm
+    · calc ‖u - ξ‖ = ‖(u - ξ0) + (ξ0 - ξ)‖ := by ring_nf
+        _ ≤ max ‖u - ξ0‖ ‖ξ0 - ξ‖ := IsUltrametricDist.norm_add_le_max _ _
+        _ = max ‖u - ξ0‖ ‖ξ - ξ0‖ := by rw [norm_sub_rev ξ0]
+    · refine max_le (hle ξ hξ) ?_
+      calc ‖ξ - ξ0‖ = ‖(u - ξ0) + -(u - ξ)‖ := by ring_nf
+        _ ≤ max ‖u - ξ0‖ ‖-(u - ξ)‖ := IsUltrametricDist.norm_add_le_max _ _
+        _ ≤ ‖u - ξ‖ := by rw [norm_neg]; exact max_le (hle ξ hξ) le_rfl
+  rw [h1, norm_prod, prod_congr rfl h2]
+  have hmem : ∀ a b : ℂ_[p], a ∈ μ → b ^ (p ^ N) = 1 → a * b ∈ μ := fun a b ha hb ↦ by
+    rw [mem_nthRootsFinset hpos] at ha ⊢
+    rw [mul_pow, ha, hb, one_mul]
+  have hξ0p : ξ0 ^ (p ^ N) = 1 := (mem_nthRootsFinset hpos 1).1 hξ0
+  refine prod_nbij' (fun ξ ↦ ξ * ξ0⁻¹) (fun η ↦ η * ξ0) (fun ξ hξ ↦ hmem _ _ hξ ?_)
+    (fun η hη ↦ hmem _ _ hη hξ0p) (fun ξ _ ↦ ?_) (fun η _ ↦ ?_) (fun ξ _ ↦ rfl)
+  · rw [inv_pow, hξ0p, inv_one]
+  · simp [hξ00]
+  · simp [hξ00]
+
+/-- The product `G(s) = ∏_{ξ ∈ μ_{p^N}} max(s, ‖ξ − 1‖)` is strictly increasing in `s ≥ 0`. -/
+theorem prod_max_lt (N : ℕ) {s s' : ℝ} (hs : 0 ≤ s) (hss : s < s') :
+    ∏ ξ ∈ nthRootsFinset (p ^ N) (1 : ℂ_[p]), max s ‖ξ - 1‖ <
+      ∏ ξ ∈ nthRootsFinset (p ^ N) (1 : ℂ_[p]), max s' ‖ξ - 1‖ := by
+  classical
+  have h1 := one_mem_nthRootsFinset (p := p) N
+  rw [← mul_prod_erase _ _ h1, ← mul_prod_erase _ _ h1, sub_self, norm_zero, max_eq_left hs,
+    max_eq_left (hs.trans hss.le)]
+  have hpos : 0 < ∏ ξ ∈ (nthRootsFinset (p ^ N) (1 : ℂ_[p])).erase 1, max s ‖ξ - 1‖ :=
+    prod_pos fun ξ hξ ↦ lt_max_of_lt_right
+      (norm_pos_iff.2 (sub_ne_zero.2 (ne_of_mem_erase hξ)))
+  have hmono : ∏ ξ ∈ (nthRootsFinset (p ^ N) (1 : ℂ_[p])).erase 1, max s ‖ξ - 1‖ ≤
+      ∏ ξ ∈ (nthRootsFinset (p ^ N) (1 : ℂ_[p])).erase 1, max s' ‖ξ - 1‖ :=
+    Finset.prod_le_prod₀ (fun ξ _ ↦ le_max_of_le_left hs) fun ξ _ ↦ max_le_max hss.le le_rfl
+  calc s * _ < s' * ∏ ξ ∈ (nthRootsFinset (p ^ N) (1 : ℂ_[p])).erase 1, max s ‖ξ - 1‖ :=
+        mul_lt_mul_of_pos_right hss hpos
+    _ ≤ _ := mul_le_mul_of_nonneg_left hmono (hs.trans hss.le)
+
+theorem prod_max_injOn (N : ℕ) {s s' : ℝ} (hs : 0 ≤ s) (hs' : 0 ≤ s')
+    (h : ∏ ξ ∈ nthRootsFinset (p ^ N) (1 : ℂ_[p]), max s ‖ξ - 1‖ =
+      ∏ ξ ∈ nthRootsFinset (p ^ N) (1 : ℂ_[p]), max s' ‖ξ - 1‖) : s = s' := by
+  rcases lt_trichotomy s s' with hlt | heq | hgt
+  · exact absurd h (prod_max_lt N hs hlt).ne
+  · exact heq
+  · exact absurd h (prod_max_lt N hs' hgt).ne'
+
+/-- **D3.2 (c), the closest-root lemma:** the distance from `u` to `μ_{p^N}` is `‖ε_j‖` exactly
+when `‖u^{p^N} − 1‖ = q_j`. -/
+theorem rootDist_eq_iff (N j : ℕ) (u : ℂ_[p]) :
+    rootDist p N u = ‖eps p j‖ ↔ ‖u ^ (p ^ N) - 1‖ = level p N j := by
+  rw [norm_pow_sub_one, level, gaussNorm_kummerPoly_eq_prod]
+  exact ⟨fun h ↦ by rw [h], prod_max_injOn N (rootDist_nonneg N u) (norm_nonneg _)⟩
 
 end SectionConjecture.MetroLevels
