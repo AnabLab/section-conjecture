@@ -1,6 +1,7 @@
 import SectionConjecture.PartI.SplitLocal
 import SectionConjecture.PartI.BoundedDifferent
 import SectionConjecture.Foundations.AbVarProduct
+import SectionConjecture.PartI.UnramifiedLift
 
 /-!
 # Finitely many disks downstairs (#968, (eq:splitnear))
@@ -76,8 +77,8 @@ theorem exists_unramified_lift {A : SAV.AbVar k}
       ∀ L : IntermediateField k ℂ_[p], FiniteDimensional k L →
         ∀ u' : A.Point (maxUnramified p k L),
           𝒜.reduction (comap_padicComplexInt p) (A.map (maxUnramified p k L).val u') = σ →
-            Lσ ≤ maxUnramified p k L := by
-  sorry
+            Lσ ≤ maxUnramified p k L :=
+  exists_unramifiedLift p 𝒜 σ
 
 /-- **An unramified point of `C_b` near a given point** (draft §4 l.229–247). Let `k/ℚ_p` and
 `L/k` be finite unramified, `p` odd and `u ∈ A(L)`. If some point of `C_b(ℂ_p)` has second
