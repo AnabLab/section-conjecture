@@ -172,7 +172,137 @@ def ratRegPair (U : OpenNormalSubgroup (Gamma ρ))
     (ratSpecRes ι hι p s χ U (pushH ι hι p s χ d))
     (resH ι hι p (ratPermRep p s χ U.toSubgroup) 2 (ratSpec p s χ U c))
 
+/-- **Invariance of the dot product under right translation**: moving a right translation by `γ`
+from the first factor of the rational regular pairing to the second one inverts it. -/
+theorem cup_rightTrans (U : OpenNormalSubgroup (Gamma ρ)) (γ : Gamma ρ)
+    (a b : continuousCohomology 2
+      (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+        (ratPermRep p s χ U.toSubgroup))) :
+    ((dotPairing p s χ U.toSubgroup).res
+        (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)).cup 2 2
+      (ContinuousCohomology.coeffMap ((TopRep.resFunctor (OuterPullback.comapHom ρ ι hι :
+        OuterPullback (ρ.comp ι) →* OuterPullback ρ)).map (rightTrans p s χ U γ)) 2 a) b =
+    ((dotPairing p s χ U.toSubgroup).res
+        (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)).cup 2 2 a
+      (ContinuousCohomology.coeffMap ((TopRep.resFunctor (OuterPullback.comapHom ρ ι hι :
+        OuterPullback (ρ.comp ι) →* OuterPullback ρ)).map (rightTrans p s χ U γ⁻¹)) 2 b) := by
+  sorry
+
+/-- **Right translation of a specialized global class** (draft §5, splitglobal.tex l.404–406):
+the right translation by `γ⁻¹` of the restricted specialization of `c` is the restricted
+specialization of `c · δ_γ`. -/
+theorem rightTrans_resH_ratSpec (U : OpenNormalSubgroup (Gamma ρ)) (γ : Gamma ρ)
+    (c : metroCohomology p s χ) :
+    ContinuousCohomology.coeffMap ((TopRep.resFunctor (OuterPullback.comapHom ρ ι hι :
+        OuterPullback (ρ.comp ι) →* OuterPullback ρ)).map (rightTrans p s χ U γ⁻¹)) 2
+        (resH ι hι p (ratPermRep p s χ U.toSubgroup) 2 (ratSpec p s χ U c)) =
+      resH ι hι p (ratPermRep p s χ U.toSubgroup) 2 (ratSpec p s χ U
+        (ContinuousCohomology.coeffMap
+          (rightMul p s χ (completedGroupAlgebra.of ℤ_[p] (Gamma ρ) γ)) 2 c)) := by
+  sorry
+
+/-- **The orbit decomposition** (draft §5, splitglobal.tex l.386–404): the specialization at
+level `U` of a class in `H²(Π_v, Λ(1))` is a sum of right translates of specializations of
+push-forwards of classes in `H²(Π_v, Λ_v(1))`. Decompose `Γ` into the clopen preimages of the
+`Γ_v`-orbits on `Γ/U`, choose continuous representatives of the left `Γ_v`-orbits in each of
+them, and push the restricted measures forward to `Γ_v`. -/
+theorem ratSpecRes_mem_span [CompactSpace D] [TotallyDisconnectedSpace D]
+    (hD : IsTopologicallyFinitelyGenerated D) [CompactSpace G] [T2Space G] [CompactSpace G']
+    [T2Space G'] (hρ : Continuous ρ) (U : OpenNormalSubgroup (Gamma ρ))
+    (x : continuousCohomology 2
+      (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+        (lambdaRep p s χ))) :
+    ratSpecRes ι hι p s χ U x ∈ Submodule.span ℚ_[p] (⋃ γ : Gamma ρ, Set.range fun
+      d : metroCohomology p (s.comap ι hι) (χ.comp ι) ↦
+        ContinuousCohomology.coeffMap ((TopRep.resFunctor (OuterPullback.comapHom ρ ι hι :
+          OuterPullback (ρ.comp ι) →* OuterPullback ρ)).map (rightTrans p s χ U γ)) 2
+          (ratSpecRes ι hι p s χ U (pushH ι hι p s χ d))) := by
+  sorry
+
+/-- If the rational regular pairing vanishes identically at level `U`, then so does the pairing
+of the specializations of all classes in `H²(Π_v, Λ(1))` with the restricted specializations of
+the global classes. -/
+theorem cup_ratSpecRes_eq_zero [CompactSpace D] [TotallyDisconnectedSpace D]
+    (hD : IsTopologicallyFinitelyGenerated D) [CompactSpace G] [T2Space G] [CompactSpace G']
+    [T2Space G'] (hρ : Continuous ρ) (U : OpenNormalSubgroup (Gamma ρ))
+    (h : ∀ d c, ratRegPair ι hι p s χ U d c = 0)
+    (x : continuousCohomology 2
+      (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+        (lambdaRep p s χ))) (c : metroCohomology p s χ) :
+    ((dotPairing p s χ U.toSubgroup).res
+        (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)).cup 2 2
+      (ratSpecRes ι hι p s χ U x)
+      (resH ι hι p (ratPermRep p s χ U.toSubgroup) 2 (ratSpec p s χ U c)) = 0 := by
+  set B := ((dotPairing p s χ U.toSubgroup).res
+    (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)).cup 2 2
+  refine (Submodule.span_le (p := LinearMap.ker (B.flip
+    (resH ι hι p (ratPermRep p s χ U.toSubgroup) 2 (ratSpec p s χ U c))))).mpr ?_
+    (ratSpecRes_mem_span ι hι p s χ hD hρ U x)
+  intro y hy
+  obtain ⟨γ, d, rfl⟩ := Set.mem_iUnion.mp hy
+  rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.flip_apply, cup_rightTrans,
+    ← inv_inv γ, inv_inv γ⁻¹, rightTrans_resH_ratSpec]
+  exact h d _
+
 end Local
+
+section LinearAlgebra
+
+variable {k V W L M : Type*} [Field k] [AddCommGroup V] [Module k V] [AddCommGroup W]
+  [Module k W] [AddCommGroup L] [Module k L] [AddCommGroup M] [Module k M]
+
+/-- For a pairing `B : V × W → L` into a line with zero right kernel, a subspace `C ≤ W`
+orthogonal to a subspace `A ≤ V` has dimension at most the codimension of `A`. -/
+theorem finrank_le_finrank_quotient_of_pairing_eq_zero [FiniteDimensional k V]
+    (hL : Module.finrank k L = 1) (B : V →ₗ[k] W →ₗ[k] L) (hB : Function.Injective B.flip)
+    (A : Submodule k V) (C : Submodule k W) (h : ∀ a ∈ A, ∀ c ∈ C, B a c = 0) :
+    Module.finrank k C ≤ Module.finrank k (V ⧸ A) := by
+  have : Module.Finite k L := Module.finite_of_finrank_eq_succ hL
+  let φ : C →ₗ[k] (V ⧸ A) →ₗ[k] L :=
+    { toFun := fun c ↦ A.liftQ (B.flip c) fun a ha ↦ by
+        rw [LinearMap.mem_ker, LinearMap.flip_apply]
+        exact h a ha c c.2
+      map_add' := fun c c' ↦ by
+        refine Submodule.linearMap_qext _ (LinearMap.ext fun v ↦ ?_)
+        simp
+      map_smul' := fun r c ↦ by
+        refine Submodule.linearMap_qext _ (LinearMap.ext fun v ↦ ?_)
+        simp }
+  have hφ : Function.Injective φ := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro c hc
+    have h0 : B.flip c = 0 := LinearMap.ext fun v ↦ by
+      have := LinearMap.congr_fun hc (A.mkQ v)
+      simpa [φ] using this
+    exact Subtype.ext (hB (h0.trans (map_zero B.flip).symm))
+  calc Module.finrank k C ≤ Module.finrank k ((V ⧸ A) →ₗ[k] L) :=
+        LinearMap.finrank_le_finrank_of_injective hφ
+    _ = Module.finrank k (V ⧸ A) := by rw [Module.finrank_linearMap, hL, mul_one]
+
+/-- The image of a subspace of finite codimension has codimension at most that in the image:
+`dim f(M) ≤ dim f(A) + dim M/A`. -/
+theorem finrank_range_le_finrank_map_add [FiniteDimensional k V] (f : M →ₗ[k] V)
+    (A : Submodule k M) [FiniteDimensional k (M ⧸ A)] :
+    Module.finrank k (LinearMap.range f) ≤
+      Module.finrank k (A.map f) + Module.finrank k (M ⧸ A) := by
+  let P := A.map f
+  let ψ : LinearMap.range f →ₗ[k] V ⧸ P := P.mkQ.comp (LinearMap.range f).subtype
+  have h1 := LinearMap.finrank_range_add_finrank_ker ψ
+  have h2 : Module.finrank k (LinearMap.ker ψ) ≤ Module.finrank k (A.map f) := by
+    rw [← Submodule.finrank_map_subtype_eq]
+    refine Submodule.finrank_mono ?_
+    rintro _ ⟨x, hx, rfl⟩
+    simpa [ψ, P] using hx
+  have hg : A ≤ LinearMap.ker (P.mkQ.comp f) := fun a ha ↦ by
+    simpa using Submodule.mem_map_of_mem ha
+  have h3 : LinearMap.range ψ ≤ LinearMap.range (A.liftQ (P.mkQ.comp f) hg) := by
+    rintro _ ⟨⟨_, m, rfl⟩, rfl⟩
+    exact ⟨A.mkQ m, rfl⟩
+  have h4 := Submodule.finrank_mono h3
+  have h5 := LinearMap.finrank_range_le (A.liftQ (P.mkQ.comp f) hg)
+  omega
+
+end LinearAlgebra
 
 end SectionConjecture
 
