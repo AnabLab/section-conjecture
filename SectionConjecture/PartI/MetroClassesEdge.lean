@@ -8,8 +8,13 @@ The Hochschild–Serre edge classes of draft §5 (splitglobal.tex l.160–168, "
 their canonical Hochschild–Serre edge classes"), at the finite levels `ℤ/p^m[T/q](1)` of
 `MetroClassesMod.lean` (l.124–126), for step G3 (#704).
 
-* `levelEdgeCoeffs`: the coefficients of the edge map at level `(q, m)`:
-  `M = ℤ/p^m[T/q](1)` over `Π`, `N = incl(Δ)` and `V = H¹(N, M)`.
+The coefficients and their transition maps are set up for any open subgroup `H ≤ Γ` of finite
+index, so that they serve also for the local classes of l.174–183, with `Γ/H = T_{b,n}`. The
+classes of `𝒞` use `H = gammaLevel ρ q`.
+
+* `levelEdgeCoeffs`: the coefficients of the edge map at level `(H, m)`:
+  `M = ℤ/p^m[Γ/H](1)` over `Π`, `N = incl(Δ)` and `V = H¹(N, M)`; `levelEdgeCoeffsCast` and
+  `levelEdgeCoeffsPush` the morphisms of coefficients for `m ≤ m'` and for `H ≤ H'`.
 * `metroClassMod`: the edge class of the reduction of the specialization `spec x c` of
   `c ∈ 𝒞 = H²(Π, Λ(1))`. It lies in `H¹(Π ⧸ incl(Δ), H¹(incl(Δ), ℤ/p^m[T/q](1)))`.
 * `reduceH_spec_mem_restrictionKernel`: for a centre-free `Δ`, the input lies in `H²(Π, M)₁`
@@ -42,17 +47,17 @@ theorem compactSpace_geomKernel : CompactSpace (geomKernel ρ) := by
     exact isCompact_range (OuterPullback.continuous_incl ρ)
   exact isCompact_iff_compactSpace.mp h
 
-variable (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ) (q m : ℕ)
-  [Finite (Gamma ρ ⧸ gammaLevel ρ q)]
+variable (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ)
+  (H : Subgroup (Gamma ρ)) (m : ℕ) [Finite (Gamma ρ ⧸ H)]
 
-/-- **The Hochschild–Serre coefficients at level `(q, m)`**: `M = ℤ/p^m[T/q](1)` over `Π`,
-`N = incl(Δ)` and `V = H¹(N, M)`. -/
+/-- **The Hochschild–Serre coefficients at level `(H, m)`**: `M = ℤ/p^m[Γ/H](1)` over `Π`,
+`N = incl(Δ)` and `V = H¹(N, M)`. For `H = gammaLevel ρ q` this is `M = ℤ/p^m[T/q](1)`. -/
 def levelEdgeCoeffs (hρ : Continuous ρ) (hχ : Continuous χ)
-    (hq : IsOpen (gammaLevel ρ q : Set (Gamma ρ))) :
+    (hH : IsOpen (H : Set (Gamma ρ))) :
     EdgeCoefficients (OuterPullback ρ) (geomKernel ρ) :=
-  haveI := LevelMod.continuousSMul p s χ q m hρ hχ hq
+  haveI := LevelMod.continuousSMul p s χ H m hρ hχ hH
   haveI := compactSpace_geomKernel ρ
-  EdgeCoefficients.canonical (geomKernel ρ) (LevelMod p s χ q m)
+  EdgeCoefficients.canonical (geomKernel ρ) (LevelMod p s χ H m)
 
 end Coeffs
 
@@ -74,9 +79,9 @@ Hochschild–Serre edge class of the reduction mod `p^m` of the specialization `
 `spec x c` has geometric degree zero (`reduceH_spec_mem_restrictionKernel`). -/
 def metroClassMod (m : ℕ) (c : metroCohomology p s χ) :
     continuousCohomology 1 (ofDiscreteModule ℤ (OuterPullback ρ ⧸ geomKernel ρ)
-      (levelEdgeCoeffs p s χ q m hρ hχ hq).V) :=
-  edge (levelEdgeCoeffs p s χ q m hρ hχ hq)
-    (reduceH p s χ q m 2 (ContinuousCohomology.map (ContinuousMonoidHom.id _)
+      (levelEdgeCoeffs p s χ (gammaLevel ρ q) m hρ hχ hq).V) :=
+  edge (levelEdgeCoeffs p s χ (gammaLevel ρ q) m hρ hχ hq)
+    (reduceH p s χ (gammaLevel ρ q) m 2 (ContinuousCohomology.map (ContinuousMonoidHom.id _)
       (spec p s χ q U hU x) 2 c))
 
 omit [CompactSpace (OuterPullback ρ)] [TotallyDisconnectedSpace (OuterPullback ρ)] in
@@ -86,11 +91,11 @@ theorem reduceH_spec_mem_restrictionKernel [T2Space (OuterPullback ρ)]
     (hc : Subgroup.center D = ⊥) (m : ℕ) (c : metroCohomology p s χ)
     (hgeo : ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2
       (ContinuousCohomology.map (ContinuousMonoidHom.id _) (spec p s χ q U hU x) 2 c) = 0) :
-    reduceH p s χ q m 2 (ContinuousCohomology.map (ContinuousMonoidHom.id _)
+    reduceH p s χ (gammaLevel ρ q) m 2 (ContinuousCohomology.map (ContinuousMonoidHom.id _)
         (spec p s χ q U hU x) 2 c) ∈
-      restrictionKernel (OuterPullback ρ) (LevelMod p s χ q m) (geomKernel ρ) :=
-  res_geomKernel_eq_zero ρ hc (levelModRep p s χ q m) 2 _
-    (map_incl_reduceH_eq_zero p s χ q m 2 _ hgeo)
+      restrictionKernel (OuterPullback ρ) (LevelMod p s χ (gammaLevel ρ q) m) (geomKernel ρ) :=
+  res_geomKernel_eq_zero ρ hc (levelModRep p s χ (gammaLevel ρ q) m) 2 _
+    (map_incl_reduceH_eq_zero p s χ (gammaLevel ρ q) m 2 _ hgeo)
 
 end Classes
 
@@ -98,26 +103,25 @@ section Compat
 
 variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D] [CompactSpace D]
   {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
-  (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ) (q : ℕ)
-  [Finite (Gamma ρ ⧸ gammaLevel ρ q)]
-  (hρ : Continuous ρ) (hχ : Continuous χ) (hq : IsOpen (gammaLevel ρ q : Set (Gamma ρ)))
+  (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ) (H : Subgroup (Gamma ρ))
+  [Finite (Gamma ρ ⧸ H)] (hρ : Continuous ρ) (hχ : Continuous χ) (hH : IsOpen (H : Set (Gamma ρ)))
   {m m' : ℕ} (h : m ≤ m')
 
 /-- `levelModCast` as a map of discrete `Π`-modules. -/
 def levelModCastHom :
-    LevelMod p s χ q m' →+[OuterPullback ρ] LevelMod p s χ q m where
-  toFun φ := (levelModCast p s χ q h).hom φ
-  map_zero' := map_zero (levelModCast p s χ q h).hom.toContinuousLinearMap
-  map_add' := map_add (levelModCast p s χ q h).hom.toContinuousLinearMap
-  map_smul' g φ := DFunLike.congr_fun ((levelModCast p s χ q h).hom.isIntertwining' g) φ
+    LevelMod p s χ H m' →+[OuterPullback ρ] LevelMod p s χ H m where
+  toFun φ := (levelModCast p s χ H h).hom φ
+  map_zero' := map_zero (levelModCast p s χ H h).hom.toContinuousLinearMap
+  map_add' := map_add (levelModCast p s χ H h).hom.toContinuousLinearMap
+  map_smul' g φ := DFunLike.congr_fun ((levelModCast p s χ H h).hom.isIntertwining' g) φ
 
-/-- The morphism of edge coefficients `(q, m') → (q, m)` induced by `levelModCast`. -/
+/-- The morphism of edge coefficients `(H, m') → (H, m)` induced by `levelModCast`. -/
 def levelEdgeCoeffsCast :
-    (levelEdgeCoeffs p s χ q m' hρ hχ hq).Hom (levelEdgeCoeffs p s χ q m hρ hχ hq) :=
-  haveI := LevelMod.continuousSMul p s χ q m hρ hχ hq
-  haveI := LevelMod.continuousSMul p s χ q m' hρ hχ hq
+    (levelEdgeCoeffs p s χ H m' hρ hχ hH).Hom (levelEdgeCoeffs p s χ H m hρ hχ hH) :=
+  haveI := LevelMod.continuousSMul p s χ H m hρ hχ hH
+  haveI := LevelMod.continuousSMul p s χ H m' hρ hχ hH
   haveI := compactSpace_geomKernel ρ
-  EdgeCoefficients.canonicalHom (geomKernel ρ) (levelModCastHom p s χ q h)
+  EdgeCoefficients.canonicalHom (geomKernel ρ) (levelModCastHom p s χ H h)
 
 end Compat
 
@@ -141,16 +145,17 @@ theorem metroClassMod_levelModCast (hc : Subgroup.center D = ⊥) {m m' : ℕ} (
     (hgeo : ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2
       (ContinuousCohomology.map (ContinuousMonoidHom.id _) (spec p s χ q U hU x) 2 c) = 0) :
     TauCeti.ContinuousCohomology.coeffMap
-        (ofDiscreteModuleMap (levelEdgeCoeffsCast p s χ q hρ hχ hq h).u.toIntLinearMap
-          fun g v ↦ (levelEdgeCoeffsCast p s χ q hρ hχ hq h).u_smul g v) 1
+        (ofDiscreteModuleMap
+          (levelEdgeCoeffsCast p s χ (gammaLevel ρ q) hρ hχ hq h).u.toIntLinearMap
+          fun g v ↦ (levelEdgeCoeffsCast p s χ (gammaLevel ρ q) hρ hχ hq h).u_smul g v) 1
         (metroClassMod p s χ q hρ hχ hq U hU x m' c) =
       metroClassMod p s χ q hρ hχ hq U hU x m c := by
   have hN : IsClosed ((geomKernel ρ : Subgroup (OuterPullback ρ)) : Set (OuterPullback ρ)) := by
     have := compactSpace_geomKernel ρ
     exact (isCompact_iff_compactSpace.mpr this).isClosed
   have hx := reduceH_spec_mem_restrictionKernel p s χ q U hU x hc m' c hgeo
-  exact (edge_coeffMap hN (levelEdgeCoeffsCast p s χ q hρ hχ hq h) hx).symm.trans
-    (congrArg _ (levelModCast_reduceH p s χ q h 2 _))
+  exact (edge_coeffMap hN (levelEdgeCoeffsCast p s χ (gammaLevel ρ q) hρ hχ hq h) hx).symm.trans
+    (congrArg _ (levelModCast_reduceH p s χ (gammaLevel ρ q) h 2 _))
 
 end CompatClasses
 
@@ -158,24 +163,24 @@ section Push
 
 variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D] [CompactSpace D]
   {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
-  (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ) (m : ℕ) {q q' : ℕ}
-  (h : q ∣ q') [Finite (Gamma ρ ⧸ gammaLevel ρ q')] [Finite (Gamma ρ ⧸ gammaLevel ρ q)]
-  (hρ : Continuous ρ) (hχ : Continuous χ) (hq : IsOpen (gammaLevel ρ q : Set (Gamma ρ)))
-  (hq' : IsOpen (gammaLevel ρ q' : Set (Gamma ρ)))
+  (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ) (m : ℕ)
+  {H H' : Subgroup (Gamma ρ)} (h : H ≤ H') [Finite (Gamma ρ ⧸ H)] [Finite (Gamma ρ ⧸ H')]
+  (hρ : Continuous ρ) (hχ : Continuous χ) (hH : IsOpen (H : Set (Gamma ρ)))
+  (hH' : IsOpen (H' : Set (Gamma ρ)))
 
 /-- `levelModPush` as a map of discrete `Π`-modules. -/
 def levelModPushHom :
-    LevelMod p s χ q' m →+[OuterPullback ρ] LevelMod p s χ q m where
+    LevelMod p s χ H m →+[OuterPullback ρ] LevelMod p s χ H' m where
   toFun φ := (levelModPush p s χ m h).hom φ
   map_zero' := map_zero (levelModPush p s χ m h).hom.toContinuousLinearMap
   map_add' := map_add (levelModPush p s χ m h).hom.toContinuousLinearMap
   map_smul' g φ := DFunLike.congr_fun ((levelModPush p s χ m h).hom.isIntertwining' g) φ
 
-/-- The morphism of edge coefficients `(q', m) → (q, m)` induced by `levelModPush`. -/
+/-- The morphism of edge coefficients `(H, m) → (H', m)` induced by `levelModPush`. -/
 def levelEdgeCoeffsPush :
-    (levelEdgeCoeffs p s χ q' m hρ hχ hq').Hom (levelEdgeCoeffs p s χ q m hρ hχ hq) :=
-  haveI := LevelMod.continuousSMul p s χ q m hρ hχ hq
-  haveI := LevelMod.continuousSMul p s χ q' m hρ hχ hq'
+    (levelEdgeCoeffs p s χ H m hρ hχ hH).Hom (levelEdgeCoeffs p s χ H' m hρ hχ hH') :=
+  haveI := LevelMod.continuousSMul p s χ H m hρ hχ hH
+  haveI := LevelMod.continuousSMul p s χ H' m hρ hχ hH'
   haveI := compactSpace_geomKernel ρ
   EdgeCoefficients.canonicalHom (geomKernel ρ) (levelModPushHom p s χ m h)
 
@@ -203,8 +208,10 @@ theorem metroClassMod_levelModPush (hc : Subgroup.center D = ⊥) (c : metroCoho
     (hgeo : ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2
       (ContinuousCohomology.map (ContinuousMonoidHom.id _) (spec p s χ q' U hU x) 2 c) = 0) :
     TauCeti.ContinuousCohomology.coeffMap
-        (ofDiscreteModuleMap (levelEdgeCoeffsPush p s χ m h hρ hχ hq hq').u.toIntLinearMap
-          fun g v ↦ (levelEdgeCoeffsPush p s χ m h hρ hχ hq hq').u_smul g v) 1
+        (ofDiscreteModuleMap
+          (levelEdgeCoeffsPush p s χ m (gammaLevel_le_of_dvd h) hρ hχ hq' hq).u.toIntLinearMap
+          fun g v ↦
+            (levelEdgeCoeffsPush p s χ m (gammaLevel_le_of_dvd h) hρ hχ hq' hq).u_smul g v) 1
         (metroClassMod p s χ q' hρ hχ hq' U hU x m c) =
       metroClassMod p s χ q hρ hχ hq U (hU.trans (gammaLevel_le_of_dvd h))
         ((gammaPush p (gammaLevel_le_of_dvd h)).hom.toContinuousLinearMap x) m c := by
@@ -219,8 +226,9 @@ theorem metroClassMod_levelModPush (hc : Subgroup.center D = ⊥) (c : metroCoho
           ((gammaPush p (gammaLevel_le_of_dvd h)).hom.toContinuousLinearMap x)) 2 c := by
     rw [← CategoryTheory.comp_apply, ← ContinuousCohomology.map_id_comp]
     erw [spec_comp_levelPush]
-  exact (edge_coeffMap hN (levelEdgeCoeffsPush p s χ m h hρ hχ hq hq') hx).symm.trans
-    (congrArg _ ((levelModPush_reduceH p s χ m h 2 _).trans (congrArg _ hspec)))
+  exact (edge_coeffMap hN (levelEdgeCoeffsPush p s χ m (gammaLevel_le_of_dvd h) hρ hχ hq' hq)
+    hx).symm.trans (congrArg _
+      ((levelModPush_reduceH p s χ m (gammaLevel_le_of_dvd h) 2 _).trans (congrArg _ hspec)))
 
 end PushClasses
 
