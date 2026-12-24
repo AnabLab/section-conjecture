@@ -1,4 +1,5 @@
 import SectionConjecture.Inputs.Classical
+import SectionConjecture.PartI.AbelGraph
 import SectionConjecture.PartI.MarkedExtension
 import SectionConjecture.PartI.MarkedTests
 import SectionConjecture.PartI.PointField
@@ -23,7 +24,7 @@ namespace SectionConjecture.PartI
 
 open IsDedekindDomain
 open OAI.NumberTheory.Transcendence.Arith.Local (Qpbar)
-open scoped _root_.NumberField
+open scoped _root_.NumberField TensorProduct
 
 local instance (p : Nat.Primes) : Fact p.val.Prime := ⟨p.property⟩
 
@@ -128,7 +129,110 @@ theorem exists_abel_embedding (ci : ClassicalInputs) (hF : IsCurveFunctionField 
               PointKummer.reduce A r₂ (A.map (IsScalarTower.toAlgHom L E (Ω E)) a) ↔
             ∀ (y : E) (z : R), (∃ h : algebraMap E (Ω E) y ∈ W₁, r₁ ⟨_, h⟩ = z) ↔
               ∃ h : algebraMap E (Ω E) y ∈ W₂, r₂ ⟨_, h⟩ = z) := by
-  sorry
+  obtain ⟨hWc, hWn, hWres⟩ := hW
+  let M := ((Kbar K F).val.toRingHom.comp i₀).fieldRange
+  -- The rational point is a constant there, so the constants of `K` lie in the image of `L`.
+  have hKM (a : K) : ∃ t : L, i₀ t = algebraMap K (Kbar K F) a := by
+    let c : Kbar K F := algebraMap K (Kbar K F) a
+    have hy : algebraMap F (Ω F) (algebraMap K F a) = (c : Ω F) :=
+      (IsScalarTower.algebraMap_apply K F (Ω F) a).symm
+    have hmem : (c : Ω F) ∈ M ⊔ (algebraMap F (Ω F)).fieldRange :=
+      (le_sup_right : (algebraMap F (Ω F)).fieldRange ≤ M ⊔ _) ⟨algebraMap K F a, hy⟩
+    obtain ⟨d, hd⟩ := hWres _ hmem (hWc c)
+    obtain ⟨t, ht⟩ := d.property
+    refine ⟨t, Subtype.ext ?_⟩
+    change ((i₀ t : Kbar K F) : Ω F) = c
+    by_contra hne
+    let v : Kbar K F := c - i₀ t
+    have hv : (v : Ω F) ≠ 0 := sub_ne_zero.mpr (Ne.symm hne)
+    have hunit : IsUnit (⟨v, hWc v⟩ : W) := isUnit_iff_exists_inv.mpr
+      ⟨⟨(v : Ω F)⁻¹, hWc v⁻¹⟩, Subtype.ext (mul_inv_cancel₀ hv)⟩
+    have h1 : W.valuation (v : Ω F) = 1 := (W.valuation_eq_one_iff _).mp hunit
+    have hdv : (c : Ω F) - (d : Ω F) = (v : Ω F) := by
+      rw [← ht]
+      rfl
+    rw [hdv, h1] at hd
+    exact lt_irrefl _ hd
+  choose u hu using hKM
+  let jK : K →+* L :=
+    { toFun := u
+      map_one' := i₀.injective (by rw [hu, map_one, map_one])
+      map_mul' := fun a b ↦ i₀.injective (by rw [hu, map_mul, map_mul, hu, hu])
+      map_zero' := i₀.injective (by rw [hu, map_zero, map_zero])
+      map_add' := fun a b ↦ i₀.injective (by rw [hu, map_add, map_add, hu, hu]) }
+  have hjK (a : K) : i₀ (jK a) = algebraMap K (Kbar K F) a := hu a
+  have hrange (x : F) : algebraMap F (Ω F) x ∈ κ.fieldRange := by
+    rw [hE]
+    exact (le_sup_right : (algebraMap F (Ω F)).fieldRange ≤ M ⊔ _) ⟨x, rfl⟩
+  -- `E` is the extension of constants of `F` from `K` to `L`.
+  have hcurve : IsCurveFunctionField L E ∧ genus L E = genus K F := by
+    let : Algebra K L := jK.toAlgebra
+    let : Algebra K E := ((algebraMap L E).comp jK).toAlgebra
+    have : IsScalarTower K L E := .of_algebraMap_eq fun _ ↦ rfl
+    let : Algebra L (Kbar K F) := i₀.toAlgebra
+    have : IsScalarTower K L (Kbar K F) := .of_algebraMap_eq fun a ↦ (hjK a).symm
+    have : Algebra.IsAlgebraic K L := ⟨fun a ↦
+      (isAlgebraic_algebraMap_iff i₀.injective).mp (Algebra.IsAlgebraic.isAlgebraic (i₀ a))⟩
+    let κr : E ≃+* κ.fieldRange := κ.rangeRestrictFieldEquiv
+    let φ₀ : F →+* E :=
+      κr.symm.toRingHom.comp ((algebraMap F (Ω F)).codRestrict κ.fieldRange hrange)
+    have hφ (x : F) : κ (φ₀ x) = algebraMap F (Ω F) x :=
+      κ.rangeRestrictFieldEquiv_apply_symm_apply ⟨_, hrange x⟩
+    let φ : F →ₐ[K] E :=
+      { φ₀ with
+        commutes' := fun a ↦ κ.injective (by
+          change κ (φ₀ (algebraMap K F a)) = κ (algebraMap L E (jK a))
+          rw [hφ, hκ, hjK]
+          exact IsScalarTower.algebraMap_apply K F (Ω F) a |>.symm) }
+    let μ : L ⊗[K] F →ₐ[L] E :=
+      Algebra.TensorProduct.lift (Algebra.ofId L E) φ (fun _ _ ↦ mul_comm _ _)
+    have hμ (x : F) : μ ((1 : L) ⊗ₜ[K] x) = φ x :=
+      (Algebra.TensorProduct.lift_tmul _ _ _ _ _).trans (by rw [map_one, one_mul])
+    let : Algebra (L ⊗[K] F) E := μ.toAlgebra
+    have : IsScalarTower L (L ⊗[K] F) E := .of_algebraMap_eq fun x ↦ (μ.commutes x).symm
+    have : IsDomain (L ⊗[K] F) := ConstantExtension.tensor_domain L hF
+    let : Field (L ⊗[K] F) := (Algebra.TensorProduct.isField_of_isAlgebraic K L F
+      (Or.inl (inferInstance : Algebra.IsAlgebraic K L))).toField
+    have hsurj : Function.Surjective μ := by
+      intro y
+      let S : Subfield E := μ.toRingHom.fieldRange
+      have hle : M ⊔ (algebraMap F (Ω F)).fieldRange ≤ S.map κ := by
+        refine sup_le ?_ ?_
+        · rintro _ ⟨t, rfl⟩
+          exact Subfield.mem_map.mpr ⟨algebraMap L E t,
+            RingHom.mem_fieldRange.mpr ⟨algebraMap L (L ⊗[K] F) t, μ.commutes t⟩, hκ t⟩
+        · rintro _ ⟨x, rfl⟩
+          exact Subfield.mem_map.mpr ⟨φ x, RingHom.mem_fieldRange.mpr ⟨_, hμ x⟩, hφ x⟩
+      have hy : κ y ∈ M ⊔ (algebraMap F (Ω F)).fieldRange := by
+        rw [← hE]
+        exact ⟨y, rfl⟩
+      obtain ⟨z, hz, hzy⟩ := Subfield.mem_map.mp (hle hy)
+      obtain ⟨w, rfl⟩ := RingHom.mem_fieldRange.mp hz
+      exact ⟨w, κ.injective hzy⟩
+    have : IsFractionRing (L ⊗[K] F) E := IsFractionRing.of_algEquiv
+      (AlgEquiv.ofBijective (Algebra.ofId (L ⊗[K] F) E) ⟨μ.injective, hsurj⟩)
+    have hC : IsCurveFunctionField L E := ConstantExtension.curve hF E
+    exact ⟨hC, ConstantExtension.genus_eq hF hC⟩
+  obtain ⟨hC, hgenus⟩ := hcurve
+  -- The place `W` restricts to a rational place of `E`.
+  obtain ⟨P, hP, -, -⟩ := exists_rational_place_of_residue hC κ W
+    (fun a ↦ by
+      rw [hκ]
+      exact hWc (i₀ a))
+    (by
+      obtain ⟨x, hx⟩ := hWn
+      obtain ⟨y, hy⟩ := hrange x
+      exact ⟨y, hy ▸ hx⟩)
+    (fun x hx ↦ by
+      have hx' : κ x ∈ M ⊔ (algebraMap F (Ω F)).fieldRange := by
+        rw [← hE]
+        exact ⟨x, rfl⟩
+      obtain ⟨d, hd⟩ := hWres (κ x) hx' hx
+      obtain ⟨t, ht⟩ := d.property
+      refine ⟨t, ?_⟩
+      rw [hκ]
+      exact (congrArg (fun z ↦ W.valuation (κ x - z)) ht).trans_lt hd)
+  exact exists_abel_graph hC (by omega) hP
 
 /-- **Two Abel maps on an isomorphism graph** (draft §8, `lem:graph`, first paragraph). Let `E`
 be the compositum of `F` with the image of `L`, with `L` acting through `τ⁻¹ ∘ i`. Both sides
