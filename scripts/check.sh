@@ -34,6 +34,9 @@ if [ $# -ge 1 ] && [ -f "$1" ]; then
   python3 scripts/compare-tasks.py "$1" .lake/check/tasks.lock .lake/check/decls.lock || status=1
 fi
 
+echo ">> section variables of open goals (warnings only)"
+python3 scripts/omitted-vars.py .lake/check/sorries.json || true
+
 echo ">> frozen manuscript"
 (cd manuscript && sha256sum -c --quiet SHA256SUMS) || { echo "::error::manuscript/ changed"; status=1; }
 
