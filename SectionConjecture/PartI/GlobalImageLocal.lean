@@ -2,6 +2,7 @@ import SectionConjecture.PartI.LocalPairing
 import SectionConjecture.PartI.MetroClassesLim
 import SectionConjecture.PartI.MetroIndex
 import SectionConjecture.PartI.PermutationLevels
+import SectionConjecture.Standard.HochschildSerreCupRational
 
 /-!
 # The local group of P3: dimension and the bottom filtration step
@@ -493,7 +494,37 @@ theorem cup_inflH2_eq_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F
         2).hom.toLinearMap z = 0) :
     ((dotPairing p s χ P).res (localToGlobal (ρ := ρ) p π k ι)).cup 2 2
       ((inflH2 p s χ π k ι P).hom u) z = 0 := by
-  sorry
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
+  have : T2Space (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+  have hloc : Continuous (localOuter p π k ι (ρ := ρ)) :=
+    hρ.comp (hπc.comp (Standard.decompHom ι).continuous)
+  have := OuterPullback.compactSpace (localOuter p π k ι (ρ := ρ)) hD hloc
+  have := OuterPullback.t2Space (localOuter p π k ι (ρ := ρ)) hD
+  have := OuterPullback.totallyDisconnectedSpace (localOuter p π k ι (ρ := ρ)) hD
+  have : Finite (Gamma ρ ⧸ geomSup P) :=
+    Finite.of_surjective (Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P)) fun x ↦ by
+      induction x using QuotientGroup.induction_on with
+      | H γ => exact ⟨(γ : Gamma ρ ⧸ P), rfl⟩
+  have : FiniteDimensional ℚ_[p]
+      (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratPermRep p s χ P)).V :=
+    inferInstanceAs (FiniteDimensional ℚ_[p] (Gamma ρ ⧸ P → ℚ_[p]))
+  have : T2Space (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratPermRep p s χ P)).V :=
+    inferInstanceAs (T2Space (Gamma ρ ⧸ P → ℚ_[p]))
+  have : FiniteDimensional ℚ_[p]
+      (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratTwistRep p χ 2)).V :=
+    inferInstanceAs (FiniteDimensional ℚ_[p] ℚ_[p])
+  have : T2Space (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratTwistRep p χ 2)).V :=
+    inferInstanceAs (T2Space ℚ_[p])
+  have : FiniteDimensional ℚ_[p] (ratPermRepBase p χ π k ι P).V :=
+    inferInstanceAs (FiniteDimensional ℚ_[p] (Gamma ρ ⧸ geomSup P → ℚ_[p]))
+  have : T2Space (ratPermRepBase p χ π k ι P).V :=
+    inferInstanceAs (T2Space (Gamma ρ ⧸ geomSup P → ℚ_[p]))
+  exact Standard.rat_cup_inflation_eq_zero_of_restriction_eq_zero_local p k
+    (localProjHom p π k ι) (OuterPullback.proj_surjective _) (OuterPullback.inclHom _)
+    (OuterPullback.incl_injective _ (center_geomProP_eq_bot hF hg p))
+    (OuterPullback.ker_proj _).symm p (ratPermRepBase p χ π k ι P) (inflCoeff p s χ π k ι P)
+    _ u z hz
 
 end LocalInflation
 
