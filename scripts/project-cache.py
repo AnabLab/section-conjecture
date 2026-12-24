@@ -4,7 +4,7 @@
     python3 scripts/project-cache.py
 
 CI stores the build of each commit that lands on main in the release
-`project-builds` (job `project-cache` in .github/workflows/ci.yml). This takes the
+`project-builds` (job `queue-run` in .github/workflows/ci.yml). This takes the
 newest one that your checkout contains. It installs the modules whose files, and
 all project files they import, are the same here as in that commit. Everything else
 stays as it is, so `lake build` compiles only what you changed. scripts/cache-get.sh
