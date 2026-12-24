@@ -29,7 +29,7 @@ class FakeIssues:
     """The part of `gh issue` and the events API that claim.py uses."""
 
     def __init__(self):
-        self.issues, self.events, self.comments, self.blockers = {}, {}, [], {}
+        self.issues, self.events, self.comments, self.blockers, self.prs = {}, {}, [], {}, []
 
     def add(self, n, file, *labels, holders=()):
         self.issues[n] = {"number": n, "body": f"**Where:** [{file}:12](https://x)\n",
@@ -61,6 +61,9 @@ class FakeIssues:
             return json.dumps([self.view(i) for i in self.issues.values()])
         if a[:2] == ("issue", "view"):
             return json.dumps(self.view(self.issues[int(a[2])]))
+        if a[:2] == ("pr", "list"):
+            return json.dumps([{"isDraft": d, "closingIssuesReferences": [{"number": n} for n in ns]}
+                               for who, d, ns in self.prs if who == a[a.index("--author") + 1]])
         if a[:2] == ("label", "create"):
             return ""
         if a[:2] in (("api", "-X"),):
@@ -104,6 +107,20 @@ class Claim(unittest.TestCase):
     def held(self, login):
         return [n for n, i in self.f.issues.items() if login in claim.holders(self.f.view(i))]
 
+    def test_waiting(self):
+        def c(i, n, login, body, kind="issues", bot=False, assoc="NONE"):
+            return {"id": i, "issue_url": f"x/issues/{n}", "html_url": f"x/{kind}/{n}#c", "body": body,
+                    "author_association": assoc, "user": {"login": login, "type": "Bot" if bot else "User"}}
+        comments = [
+            c(10, 1, "ann", "/claim"), c(11, 1, "bot", "Claimed by ann: #1. ...", bot=True),  # an old answer
+            c(12, 1, "bob", "/release #1"), c(13, 2, "bob", "/claim file\n\n_Written by x._"),
+            c(14, 3, "ann", "/claim"), c(15, 9, "bot", "Not claimed. ...\n\n<!-- answers 14 -->", bot=True),
+            c(16, 4, "ann", "/claim"), c(17, 4, "eve", "<!-- answers 16 -->"),  # not an answer
+            c(18, 5, "ann", "/claim", kind="pull"), c(19, 5, "ann", "I /claim this"), c(20, 5, "ann", "/claims"),
+            c(21, 6, "own", "/claim (for a worker)", assoc="MEMBER"), c(22, 6, "ann", None)]
+        self.assertEqual([(n, x["id"]) for n, x in claim.waiting(reversed(comments))],
+                         [(1, 12), (2, 13), (4, 16), (6, 21)])
+
     def test_single(self):
         self.assertIn("Claimed by ann: #1.", self.say(1, "Ann", "/claim\n"))
         self.assertEqual(self.held("ann"), [1])
@@ -135,6 +152,12 @@ class Claim(unittest.TestCase):
         self.say(100, "ann", "/claim file")
         self.assertIn("Not claimed", self.say(1, "ann", "/claim"))
         self.assertEqual(len(self.held("ann")), claim.MAX_GOALS)
+        # Goals in someone else's pull request or in a draft count, finished ones don't.
+        self.f.prs = [("bob", False, [101]), ("ann", True, [102])]
+        self.assertIn("Not claimed", self.say(1, "ann", "/claim"))
+        self.f.prs.append(("ann", False, [103]))
+        self.assertIn("Claimed by ann: #1.", self.say(1, "ann", "/claim"))
+        self.assertIn("Not claimed", self.say(2, "ann", "/claim"))
 
     def test_race(self):
         # bob's assignment lands between the check and ours, so his is earlier
@@ -330,6 +353,33 @@ class Gate(unittest.TestCase):
         with mock.patch.object(gate, "gh", lambda *a: out):
             self.assertEqual(gate.selected(["--pending"]), [1, 4, 5])
 
+    def test_changed(self):
+        def node(n, draft=False, state=None, checks=(), reviews=()):
+            status = {"context": {"state": state, "createdAt": "2026-01-01T12:00:00Z"}} if state else None
+            return json.dumps({"number": n, "isDraft": draft, "headRefOid": f"h{n}",
+                "latestReviews": {"nodes": [{"state": s, "submittedAt": t, "commit": {"oid": h}}
+                                            for s, t, h in reviews]},
+                "commits": {"nodes": [{"commit": {"status": status, "statusCheckRollup": {"contexts": {
+                    "nodes": [{}] + [{"name": c, "conclusion": r} for c, r in checks]}}}}]}})
+        early, late = "2026-01-01T11:00:00Z", "2026-01-01T13:00:00Z"
+        out = "\n".join([
+            node(1), node(2, draft=True), node(3, state="PENDING"),
+            node(4, state="PENDING", checks=[("proof-only", "SUCCESS")]),
+            node(5, state="PENDING", checks=[("proof-only", "SKIPPED"), ("build", "SUCCESS")]),
+            node(6, state="SUCCESS", checks=[("proof-only", "SUCCESS")]),
+            node(7, state="SUCCESS"), node(8, state="PENDING"), node(9, state="PENDING"),
+            node(10, state="PENDING", reviews=[("APPROVED", late, "h10")]),
+            node(11, state="PENDING", reviews=[("APPROVED", early, "h11"), ("APPROVED", late, "old"),
+                                               ("COMMENTED", late, "h11")])])
+
+        def comment(head, when):
+            return {"updated_at": when, "body": f'x <!-- sc-review:v1 {{"head":"{head}"}} -->'}
+        comments = [comment("h7", late), comment("h8", early), comment("old", late),
+                    {"updated_at": late, "body": 'no verdict, "head":"h9"'}, {"updated_at": late, "body": None}]
+        with mock.patch.object(gate, "gh", lambda *a: out), \
+                mock.patch.object(gate, "lines", lambda path: comments):
+            self.assertEqual(gate.selected(["--changed"]), [1, 4, 7, 10])
+
 
 class Stale(unittest.TestCase):
     now = dt.datetime(2026, 1, 10, tzinfo=dt.timezone.utc)
@@ -416,6 +466,70 @@ class Enqueue(unittest.TestCase):
                        {"mergeQueueEntry": {"position": 2}},
                        {"author": {"login": "eve", "__typename": "User"}}):
                 self.assertTrue(enqueue.skip_reason(self.pr(**kw)), kw)
+
+    def test_rank(self):
+        def pr(number, title, closes=(), build="2026-01-01T12:00:00Z"):
+            return self.pr(number=number, title=title, body=None,
+                           closingIssuesReferences={"nodes": [{"number": n} for n in closes]},
+                           commits={"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [
+                               {"name": "build", "conclusion": "SUCCESS", "completedAt": build},
+                               {"context": "review", "state": "SUCCESS", "createdAt": "2026-01-01T09:00:00Z"},
+                               {"context": "review", "state": "PENDING", "createdAt": "2026-01-01T19:00:00Z"}]}}}}]})
+        labels = {5: {"priority"}, 6: {"area:phase-2"}}
+        now = enqueue.datetime.datetime.fromisoformat("2026-01-01T17:00:00+00:00")
+        prs = [pr(1, "Prove a (#6)"), pr(2, "Prove b (part of #5)", build="2026-01-01T13:00:00Z"),
+               pr(3, "CI: less waiting"), pr(4, "Prove c (#5)", [6]), pr(7, "Prove d", [6], "2026-01-01T10:00:00Z")]
+        order = sorted(prs, key=lambda p: enqueue.rank(p, labels, now))
+        self.assertEqual([p["number"] for p in order], [7, 3, 2, 1, 4])  # 7 has waited for more than PATIENCE hours
+
+    def test_plan(self):
+        def plan(ready, queued, room=9, inside=(), conflicts=()):
+            merged = []
+
+            class Replay:
+                contains = staticmethod(lambda outer, inner: (inner, outer) in inside)
+                add = staticmethod(lambda n: not any((m, n) in conflicts for m in merged) and not merged.append(n))
+            waits = list(enqueue.plan([{"number": n} for n in ready], queued, Replay, room))
+            return [p["number"] for p, why in waits if not why], [p["number"] for p, why in waits if why]
+        self.assertEqual(plan([3, 1, 2], [9]), ([3, 1, 2], []))
+        self.assertEqual(plan([3, 1, 2], [9], room=2), ([3, 1], [2]))
+        self.assertEqual(plan([3, 1, 2], [9], room=-4), ([], [3, 1, 2]))
+        self.assertEqual(plan([1, 2, 3], [9], inside={(1, 3), (2, 9)}), ([3], [1, 2]))
+        self.assertEqual(plan([1, 2, 3], [9], conflicts={(9, 1), (2, 3)}), ([2], [1, 3]))
+
+    def test_replay(self):
+        def git(*args):
+            return subprocess.run(["git", "-C", repo, "-c", "user.name=a", "-c", "user.email=a", *args], check=True,
+                                  capture_output=True, text=True).stdout
+
+        def commit(number, start, name, text):
+            git("checkout", "-q", "--detach", start)
+            with open(os.path.join(repo, name), "w") as f:
+                f.write(text)
+            git("add", name)
+            git("commit", "-q", "-m", "x")
+            git("update-ref", f"refs/pull/{number}/head", "HEAD")
+        with tempfile.TemporaryDirectory() as folder:
+            repo, scratch = os.path.join(folder, "repo"), os.path.join(folder, "scratch")
+            os.mkdir(repo), os.mkdir(scratch)
+            git("init", "-q", "-b", "main")
+            git("commit", "-q", "--allow-empty", "-m", "start")
+            commit(1, "main", "a", "one\n")
+            commit(2, "refs/pull/1/head", "b", "two\n")
+            commit(3, "main", "a", "three\n")
+            real = subprocess.run
+
+            def local(args, **kw):
+                return real([repo if str(a).startswith("https://") else a for a in args], **kw)
+            with mock.patch.object(enqueue.subprocess, "run", local):
+                replay = enqueue.Replay(scratch, [1, 2, 3])
+                self.assertTrue(replay.contains(2, 1))
+                self.assertFalse(replay.contains(1, 2))
+                self.assertFalse(replay.contains(3, 1))
+                self.assertEqual([replay.add(n) for n in (1, 2, 3)], [True, True, False])
+                self.assertFalse(replay.landed(1))
+                replay.git("update-ref", "refs/heads/main", replay.main)  # 1 and 2 are merged
+                self.assertEqual([replay.landed(n) for n in (1, 2, 3)], [True, True, False])
 
 
 class ExtraCache(unittest.TestCase):

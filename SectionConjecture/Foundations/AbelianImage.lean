@@ -68,7 +68,7 @@ theorem AbelianVariety.exists_image_factorization {A B : AbelianVariety K} (φ :
   · rw [hI]
     exact hi
 
-/-- **`i ∘ a = [N]` for a factorization of `e` with `e² = N e`**: if `a : A → B` is surjective,
+/-- **`a ∘ i = [N]` for a factorization of `e` with `e² = N e`**: if `a : A → B` is surjective,
 `i : B → A` is a closed immersion and `a ≫ i = e`, then `i ≫ a = [N]`. Indeed
 `a ≫ (i ≫ a) ≫ i = e² = N e = a ≫ [N] ≫ i`, and `a` is an epimorphism and `i` a monomorphism. -/
 theorem AbelianVariety.comp_eq_mulBy_of_mul_self {A B : AbelianVariety K} {a : A ⟶ B}

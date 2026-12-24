@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.OreMatrix
+import SectionConjecture.PartI.UniformQuotientRank
 import SectionConjecture.Foundations.UniformGroups
 import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Basic
 
@@ -148,16 +149,53 @@ section Limits
 
 variable [IsTopologicalGroup P]
 
-/-- The scalar rank limit in draft §5, Lemma 5.2 (`lem:approx`, lines 257–270).
+/-- The scalar rank limit in draft §5, Lemma 5.2 (`lem:approx`, lines 254–270).
 For nonzero `b`, reduce its primitive part modulo `p` and estimate the rank on the
-truncated polynomial associated graded rings of a uniform group. The graded rank bound is proved in
-`PartI/ApproxRank.lean`. This step needs further decomposition. -/
+truncated polynomial associated graded rings of a uniform group: the rank is at least
+`(p^j - t)^d` for large `j` (`exists_pow_sub_le_finrank_range_lmul` in
+`PartI/UniformQuotientRank.lean`) and at most `[P : P_j] = p^(j d)`. -/
 theorem tendsto_uniformQuotientScalarRank (hP : IsUniform p P)
     (U : ℕ → OpenNormalSubgroup P)
     (hU : ∀ j, (U j).toSubgroup = powerSubgroup P (p ^ j)) (b : R) (hb : b ≠ 0) :
     Tendsto (fun j ↦ (uniformQuotientScalarRank (U j) b : ℝ) /
       Nat.card (P ⧸ (U j).toSubgroup)) atTop (𝓝 1) := by
-  sorry
+  have : CompactSpace P := hP.1.1.1
+  obtain ⟨t, J, hJ⟩ := exists_pow_sub_le_finrank_range_lmul hP U hU hb
+  set d := Standard.uniformDimension P
+  have hp1 : 1 < p := (Fact.out : p.Prime).one_lt
+  have hcard : ∀ j, (Nat.card (P ⧸ (U j).toSubgroup) : ℝ) = ((p : ℝ) ^ j) ^ d := by
+    intro j
+    have h : Nat.card (P ⧸ (U j).toSubgroup) = p ^ (j * d) := by
+      change (U j).toSubgroup.index = _
+      rw [hU j]
+      exact Standard.uniform_power_index p P hP j
+    rw [h, pow_mul, Nat.cast_pow, Nat.cast_pow]
+  have hup : ∀ j, uniformQuotientScalarRank (U j) b ≤ Nat.card (P ⧸ (U j).toSubgroup) := by
+    intro j
+    have : Finite (P ⧸ (U j).toSubgroup) := Subgroup.quotient_finite_of_isOpen _ (U j).isOpen
+    have : FiniteDimensional ℚ_[p] (MonoidAlgebra ℚ_[p] (P ⧸ (U j).toSubgroup)) :=
+      Module.Finite.of_basis (MonoidAlgebra.basis _ _)
+    rw [← monoidAlgebra_dim (K := ℚ_[p])]
+    exact Submodule.finrank_le _
+  have hlim : Tendsto (fun j : ℕ ↦ (1 - (t : ℝ) / (p : ℝ) ^ j) ^ d) atTop (𝓝 1) := by
+    have h0 : Tendsto (fun j : ℕ ↦ (t : ℝ) / (p : ℝ) ^ j) atTop (𝓝 0) :=
+      tendsto_const_nhds.div_atTop (tendsto_pow_atTop_atTop_of_one_lt (by exact_mod_cast hp1))
+    simpa using ((tendsto_const_nhds (x := (1 : ℝ))).sub h0).pow d
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlim tendsto_const_nhds ?_ ?_
+  · filter_upwards [eventually_ge_atTop J,
+      (tendsto_pow_atTop_atTop_of_one_lt hp1).eventually_ge_atTop t] with j hJj htj
+    have hpos : (0 : ℝ) < (p : ℝ) ^ j := by positivity
+    have key : ((p : ℝ) ^ j - t) ^ d ≤ uniformQuotientScalarRank (U j) b := by
+      have h := (Nat.cast_le (α := ℝ)).2 (hJ j hJj)
+      push_cast [Nat.cast_sub htj] at h
+      exact h
+    rw [hcard, le_div_iff₀ (by positivity), one_sub_div hpos.ne', div_pow,
+      div_mul_cancel₀ _ (by positivity)]
+    exact key
+  · filter_upwards with j
+    have : Finite (P ⧸ (U j).toSubgroup) := Subgroup.quotient_finite_of_isOpen _ (U j).isOpen
+    rw [div_le_one (by exact_mod_cast Nat.card_pos)]
+    exact_mod_cast hup j
 
 /-- For an arbitrary sequence of finite quotients, the scalar limit implies
 the matrix limit. Use independent coordinate projections on the image and
