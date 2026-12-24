@@ -4390,6 +4390,66 @@ theorem exists_marked_maps_of_separated
               ∀ i, (D i).Holds φ f p e → ∃ z, (B i).HasValue w z ∧ (C i).HasValue w z := by
   sorry
 
+/-- The conclusion of `exists_tower_with_exceptional_conditions`: a Noetherian space of base
+tuples with exceptional loci realized by allowed point and graph conditions, and pointed levels
+with an omission level at every nonexceptional locus (draft Theorem 7.5, `thm:cutoff`, and
+Lemma 8.2, `lem:graph`). -/
+def HasTowerWithExceptionalConditions (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F)
+    (f : GK K F → Pi1 K F) : Prop :=
+  ∃ (X : Type) (_ : TopologicalSpace X) (_ : T0Space X)
+    (_ : TopologicalSpace.NoetherianSpace X) (_ : QuasiSober X)
+    (T : Nat.Primes → Set X) (Exc : Set (Set X)) (C : ℕ → MarkedLevel φ f),
+    HasExceptionalConditions φ f T Exc ∧
+      ∀ η, closure {η} ∉ Exc → Nonempty (OmissionLevel (testedTuples T C) η)
+
+/-- **Descent to a field of smaller degree** (draft Lemma 8.2, `lem:graph`, from "Take
+$Z=X$" to the end of "Descending the tests", used in the induction on `[K:ℚ]` in the proof of
+Criterion 6.1, `crit:sc`). Suppose an automorphism preserving the geometric marks moves a
+constant of `K`. Then the fixed constants have smaller degree (`finrank_fixedConstantsField_lt`),
+and the curve descends to them. The abelian section descends through the normalizer of its
+image, since sections conjugate at every permitted place are conjugate and have trivial
+geometric centralizer. The marks descend at every place by their equivariance.
+
+A tower over the smaller field gives one over `K`, with the same space, base tuples and
+exceptional loci. Pull the pointed levels back to `K`. At a split testing prime the logarithm
+test over `K` passes down: apply the sum over the embeddings over the smaller field to the
+logarithms, and divide by the degree. This needs further decomposition. -/
+theorem exists_descent_of_fixedConstantsField_ne_top
+    (ci : ClassicalInputs) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) (hmarks : HasMarkedPlaces φ f)
+    (hE : fixedConstantsField K (markGraphSubgroup φ f) ≠ ⊤) :
+    ∃ (K' F' : Type) (_ : Field K') (_ : NumberField K') (_ : Field F') (_ : Algebra K' F')
+      (f' : GK K' F' → Pi1 K' F') (φ' : AlgebraicClosure K' ≃ₐ[K'] Kbar K' F'),
+      Module.finrank ℚ K' < Module.finrank ℚ K ∧ IsCurveFunctionField K' F' ∧
+      2 ≤ genus K' F' ∧ Continuous f' ∧ (∀ g, pi1Res K' F' (f' g) = g) ∧
+      (∀ g h, f' (g * h) * (f' g * f' h)⁻¹ ∈
+        (⁅(pi1Res K' F').ker, (pi1Res K' F').ker⁆ : Subgroup (Pi1 K' F')).topologicalClosure) ∧
+      HasMarkedPlaces φ' f' ∧
+      (HasTowerWithExceptionalConditions φ' f' → HasTowerWithExceptionalConditions φ f) := by
+  sorry
+
+/-- **The tower when no automorphism preserving the marks moves a constant** (draft §5,
+`thm:metrotower`, Lemma 7.1, `lem:separate`, Proposition 7.2, `prop:generate`, and the proof of
+Theorem 7.5, `thm:cutoff`). Use the product over `ℚ̄` of the conjugate curves, with the base
+tuples at odd split primes. The exceptional loci are those with a constant coordinate or lying on
+the graph of an isomorphism between distinct coordinates. The automorphism of such a graph moves
+a constant, so its condition is allowed. For each other irreducible locus apply Proposition 7.2
+at a level depending on the locus, where the defect exceeds twice the number of coordinates.
+The logarithm test passes down by norm to that level and by projection to the factor, and Weil
+restriction identifies the points (eq:big). This needs further decomposition. -/
+theorem hasTowerWithExceptionalConditions_of_fixedConstantsField_eq_top
+    (ci : ClassicalInputs) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) (hmarks : HasMarkedPlaces φ f)
+    (hE : fixedConstantsField K (markGraphSubgroup φ f) = ⊤) :
+    HasTowerWithExceptionalConditions φ f := by
+  sorry
+
 /-- **The tower over the fixed field of the marked subgroup** (draft §5,
 `thm:metrotower`, Proposition 7.2, `prop:generate`, and Lemma 8.2,
 `lem:graph`). Descend along the isomorphisms preserving the marks. Over
@@ -4398,7 +4458,9 @@ locus choose a constant coordinate or a graph between distinct coordinates.
 For the other loci use generation on the dominant components and the
 defect estimate at a sufficiently high level, depending on the locus.
 Pull back the pointed levels to the original field and transfer the
-logarithm test by norm, trace and projection. This needs further decomposition. -/
+logarithm test by norm, trace and projection. By induction on `[K:ℚ]` this reduces to
+`exists_descent_of_fixedConstantsField_ne_top` and
+`hasTowerWithExceptionalConditions_of_fixedConstantsField_eq_top`. -/
 theorem exists_tower_with_exceptional_conditions
     (ci : ClassicalInputs) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
@@ -4414,7 +4476,24 @@ theorem exists_tower_with_exceptional_conditions
       (T : Nat.Primes → Set X) (Exc : Set (Set X)) (C : ℕ → MarkedLevel φ f),
       HasExceptionalConditions φ f T Exc ∧
         ∀ η, closure {η} ∉ Exc → Nonempty (OmissionLevel (testedTuples T C) η) := by
-  sorry
+  have key : ∀ (n : ℕ) (K F : Type) [Field K] [NumberField K] [Field F] [Algebra K F],
+      Module.finrank ℚ K = n → IsCurveFunctionField K F → 2 ≤ genus K F →
+      ∀ f : GK K F → Pi1 K F, Continuous f → (∀ g, pi1Res K F (f g) = g) →
+      (∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+        (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure) →
+      ∀ φ : AlgebraicClosure K ≃ₐ[K] Kbar K F, HasMarkedPlaces φ f →
+        HasTowerWithExceptionalConditions φ f := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      intro K F _ _ _ _ hn hF hg f hcont hres hab φ hmarks
+      by_cases hE : fixedConstantsField K (markGraphSubgroup φ f) = ⊤
+      · exact hasTowerWithExceptionalConditions_of_fixedConstantsField_eq_top ci hF hg f hcont
+          hres hab φ hmarks hE
+      · obtain ⟨K', F', _, _, _, _, f', φ', hlt, hF', hg', hcont', hres', hab', hmarks', htower⟩ :=
+          exists_descent_of_fixedConstantsField_ne_top ci hF hg f hcont hres hab φ hmarks hE
+        exact htower (ih _ (hn ▸ hlt) K' F' rfl hF' hg' f' hcont' hres' hab' φ' hmarks')
+  exact key _ K F rfl hF hg f hcont hres hab φ hmarks
 
 end
 
