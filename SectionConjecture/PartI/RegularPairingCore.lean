@@ -80,6 +80,21 @@ theorem cohomologySpecialization_map {H : Type} [Group H] [TopologicalSpace H]
     ContinuousCohomology.coe_cochainsMap_f_apply, coe_cochainSpec]
   exact resolutionSpec_resolutionMap φ f g g' f' hc (n + 1) _
 
+/-- **Specialization after a coefficient map** is the specialization along the composite. -/
+theorem cohomologySpecialization_map_id {X Y : TopRep R G} {Y' : TopRep S G} (g : X ⟶ Y)
+    (f' : Y →SL[algebraMap R S] Y') (hf' : ∀ h y, f' (Y.ρ h y) = Y'.ρ h (f' y))
+    (f : X →SL[algebraMap R S] Y') (hc : ∀ x, f' (g.hom x) = f x) (n : ℕ)
+    (a : continuousCohomology n X) :
+    cohomologySpecialization f' hf' n (ContinuousCohomology.map (ContinuousMonoidHom.id G) g n a) =
+      cohomologySpecialization f
+        (fun h x ↦ by rw [← hc, ← hc, TopRep.hom_comm_apply, hf']) n a := by
+  have := cohomologySpecialization_map (ContinuousMonoidHom.id G) f
+    (fun h x ↦ by rw [← hc, ← hc, TopRep.hom_comm_apply, hf']) g (𝟙 _) f' hf' hc n a
+  refine this.trans ?_
+  have h := ContinuousCohomology.map_id Y' n
+  exact congrArg (fun F : continuousCohomology n Y' ⟶ continuousCohomology n Y' ↦
+    F (cohomologySpecialization f _ n a)) h
+
 variable {X Y Z : TopRep R G} {X' Y' Z' : TopRep S G} (P : TopPairing X Y Z)
   (P' : TopPairing X' Y' Z') (fX : X →SL[algebraMap R S] X') (fY : Y →SL[algebraMap R S] Y')
   (fZ : Z →SL[algebraMap R S] Z') (hpair : ∀ x y, fZ (P.bil x y) = P'.bil (fX x) (fY y))
@@ -666,6 +681,239 @@ theorem tendsto_finrank_ratSpecResQuotient [CompactSpace D] [TotallyDisconnected
   simpa only [(e _).finrank_eq] using h2
 
 end ApproxLocal
+
+section Origin
+
+variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
+  (p : ℕ) [Fact p.Prime]
+
+open scoped Classical in
+omit [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- The action of `λ ∈ Λ` on the basis vector at the origin of `ℤ_p[Γ/U]` is the image of `λ` in
+`ℤ_p[Γ/U]`. -/
+theorem lamAct_single_one (U : OpenNormalSubgroup (Gamma ρ)) [Finite (Gamma ρ ⧸ U.toSubgroup)]
+    (μ : Lam ρ p)
+    (x : Gamma ρ ⧸ U.toSubgroup) :
+    lamAct p U le_rfl μ (Pi.single 1 1) x =
+      (completedGroupAlgebra.proj ℤ_[p] (Gamma ρ) U μ).coeff x := by
+  let _ := Fintype.ofFinite (Gamma ρ ⧸ U.toSubgroup)
+  rw [lamAct_apply_apply, Finset.sum_apply, Finset.sum_eq_single x]
+  · induction x using QuotientGroup.induction_on with
+    | H γ =>
+      rw [Pi.smul_apply, quotPermAction_mk]
+      have : γ⁻¹ • (γ : Gamma ρ ⧸ U.toSubgroup) = 1 := by
+        change ((γ⁻¹ * γ : Gamma ρ) : Gamma ρ ⧸ U.toSubgroup) = 1
+        rw [inv_mul_cancel, QuotientGroup.mk_one]
+      rw [this, Pi.single_eq_same, smul_eq_mul, mul_one]
+  · intro g _ hg
+    induction g using QuotientGroup.induction_on with
+    | H γ =>
+      induction x using QuotientGroup.induction_on with
+      | H y =>
+        rw [Pi.smul_apply, quotPermAction_mk, Pi.single_eq_of_ne, smul_zero]
+        intro h
+        apply hg
+        change ((γ⁻¹ * y : Gamma ρ) : Gamma ρ ⧸ U.toSubgroup) = ((1 : Gamma ρ) : _) at h
+        rw [QuotientGroup.eq, mul_one] at h
+        exact QuotientGroup.eq.mpr (by simpa using U.toSubgroup.inv_mem h)
+  · intro h
+    exact absurd (Finset.mem_univ x) h
+
+end Origin
+
+section Maps
+
+variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
+  {G' : Type} [Group G'] [TopologicalSpace G'] [IsTopologicalGroup G']
+  (ι : G' →* G) (hι : Continuous ι) (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ)
+  (χ : G →* ℤ_[p]ˣ) [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)]
+  [∀ U : OpenNormalSubgroup (Gamma (ρ.comp ι)), Finite (Gamma (ρ.comp ι) ⧸ U.toSubgroup)]
+
+/-- `ℤ_p[Γ/H](1) → ℚ_p[Γ/H](1)`, `φ ↦ φ` with values in `ℚ_p`. -/
+def ratPermCLM (H : Subgroup (Gamma ρ)) :
+    twistPermRep p s χ H →SL[algebraMap ℤ_[p] ℚ_[p]] ratPermRep p s χ H where
+  toFun φ x := algebraMap ℤ_[p] ℚ_[p] ((φ : Gamma ρ ⧸ H → ℤ_[p]) x)
+  map_add' _ _ := funext fun _ ↦ map_add (algebraMap ℤ_[p] ℚ_[p]) _ _
+  map_smul' _ _ := funext fun _ ↦ map_mul (algebraMap ℤ_[p] ℚ_[p]) _ _
+  cont := continuous_pi fun x ↦ continuous_subtype_val.comp (continuous_apply x)
+
+omit [IsTopologicalGroup G]
+  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
+/-- The values of `ratPermCLM`. -/
+theorem ratPermCLM_apply (H : Subgroup (Gamma ρ)) (φ : Gamma ρ ⧸ H → ℤ_[p])
+    (x : Gamma ρ ⧸ H) :
+    ratPermCLM p s χ H φ x = algebraMap ℤ_[p] ℚ_[p] (φ x) :=
+  rfl
+
+omit [IsTopologicalGroup G]
+  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
+/-- `ratPermCLM` is equivariant. -/
+theorem ratPermCLM_equivariant (H : Subgroup (Gamma ρ)) (g : OuterPullback ρ)
+    (φ : twistPermRep p s χ H) :
+    ratPermCLM p s χ H ((twistPermRep p s χ H).ρ g φ) =
+      (ratPermRep p s χ H).ρ g (ratPermCLM p s χ H φ) := by
+  funext x
+  change algebraMap ℤ_[p] ℚ_[p] (((χ (OuterPullback.proj ρ g) : ℤ_[p]ˣ) : ℤ_[p]) *
+      (φ : Gamma ρ ⧸ H → ℤ_[p]) ((AbelianSplitting.toGammaHom ρ s g)⁻¹ • x)) =
+    ((ratChar p χ (OuterPullback.proj ρ g) : ℚ_[p]ˣ) : ℚ_[p]) *
+      algebraMap ℤ_[p] ℚ_[p] ((φ : Gamma ρ ⧸ H → ℤ_[p]) ((AbelianSplitting.toGammaHom ρ s g)⁻¹ • x))
+  rw [map_mul]
+  rfl
+
+/-- `ℤ_p(χ²) → ℚ_p(χ²)` on `Π_v`, with the target restricted from `Π`. -/
+def ratTwistCLM :
+    intTwistRep (ρ.comp ι) p (χ.comp ι) 2 →SL[algebraMap ℤ_[p] ℚ_[p]]
+      TopRep.res (OuterPullback.comap ρ ι) (ratTwistRep p χ 2) where
+  toFun x := algebraMap ℤ_[p] ℚ_[p] (x : ℤ_[p])
+  map_add' _ _ := map_add (algebraMap ℤ_[p] ℚ_[p]) _ _
+  map_smul' _ _ := map_mul (algebraMap ℤ_[p] ℚ_[p]) _ _
+  cont := continuous_subtype_val
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace G'] [IsTopologicalGroup G']
+  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)]
+  [∀ U : OpenNormalSubgroup (Gamma (ρ.comp ι)), Finite (Gamma (ρ.comp ι) ⧸ U.toSubgroup)] in
+/-- `ratTwistCLM` is equivariant. -/
+theorem ratTwistCLM_equivariant (g : OuterPullback (ρ.comp ι))
+    (x : intTwistRep (ρ.comp ι) p (χ.comp ι) 2) :
+    ratTwistCLM ι p χ ((intTwistRep (ρ.comp ι) p (χ.comp ι) 2).ρ g x) =
+      (TopRep.res (OuterPullback.comap ρ ι) (ratTwistRep p χ 2)).ρ g (ratTwistCLM ι p χ x) := by
+  change algebraMap ℤ_[p] ℚ_[p] ((((χ.comp ι) ^ 2) (OuterPullback.proj (ρ.comp ι) g) : ℤ_[p]ˣ) *
+      (x : ℤ_[p])) =
+    (((ratChar p χ ^ 2) (OuterPullback.proj ρ (OuterPullback.comap ρ ι g)) : ℚ_[p]ˣ) : ℚ_[p]) *
+      algebraMap ℤ_[p] ℚ_[p] (x : ℤ_[p])
+  rw [map_mul]
+  rfl
+
+open scoped Classical in
+/-- **The push-forward** `ℤ_p[Γ_v/U_v](1) → ℚ_p[Γ/U](1)` along the injection `Γ_v/U_v → Γ/U`,
+`φ ↦ (x ↦ ∑_{α ↦ x} φ(α))`, a map of representations of `Π_v`. -/
+def pushRat (U : OpenNormalSubgroup (Gamma ρ)) :
+    twistPermRep p (s.comap ι hι) (χ.comp ι) (gammaComapONS ρ ι U).toSubgroup
+      →SL[algebraMap ℤ_[p] ℚ_[p]]
+      TopRep.res (OuterPullback.comap ρ ι) (ratPermRep p s χ U.toSubgroup) :=
+  letI := Fintype.ofFinite (Gamma (ρ.comp ι) ⧸ (gammaComapONS ρ ι U).toSubgroup)
+  { toFun := fun φ x ↦ ∑ α, if gammaComapQuot ρ ι U α = x then
+        algebraMap ℤ_[p] ℚ_[p]
+          ((φ : Gamma (ρ.comp ι) ⧸ (gammaComapONS ρ ι U).toSubgroup → ℤ_[p]) α) else 0
+    map_add' := fun φ ψ ↦ funext fun x ↦ by
+      simp only [Pi.add_apply, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun α _ ↦ ?_
+      split_ifs
+      · exact map_add _ _ _
+      · exact (add_zero 0).symm
+    map_smul' := fun r φ ↦ funext fun x ↦ by
+      simp only [Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun α _ ↦ ?_
+      split_ifs
+      · exact map_mul _ _ _
+      · exact (mul_zero _).symm
+    cont := continuous_pi fun x ↦ continuous_finsetSum _ fun α _ ↦ by
+      split_ifs
+      · exact continuous_subtype_val.comp (continuous_apply α)
+      · exact continuous_const }
+
+open scoped Classical in
+omit [IsTopologicalGroup G] [IsTopologicalGroup G']
+  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
+/-- The values of `pushRat`. -/
+theorem pushRat_apply (U : OpenNormalSubgroup (Gamma ρ))
+    (φ : Gamma (ρ.comp ι) ⧸ (gammaComapONS ρ ι U).toSubgroup → ℤ_[p])
+    (x : Gamma ρ ⧸ U.toSubgroup) :
+    letI := Fintype.ofFinite (Gamma (ρ.comp ι) ⧸ (gammaComapONS ρ ι U).toSubgroup)
+    pushRat ι hι p s χ U φ x = ∑ α, if gammaComapQuot ρ ι U α = x then
+      algebraMap ℤ_[p] ℚ_[p] (φ α) else 0 :=
+  rfl
+
+omit [IsTopologicalGroup G] [IsTopologicalGroup G']
+  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
+/-- `pushRat` is equivariant. -/
+theorem pushRat_equivariant (U : OpenNormalSubgroup (Gamma ρ)) (g : OuterPullback (ρ.comp ι))
+    (φ : twistPermRep p (s.comap ι hι) (χ.comp ι) (gammaComapONS ρ ι U).toSubgroup) :
+    pushRat ι hι p s χ U
+        ((twistPermRep p (s.comap ι hι) (χ.comp ι) (gammaComapONS ρ ι U).toSubgroup).ρ g φ) =
+      (TopRep.res (OuterPullback.comap ρ ι) (ratPermRep p s χ U.toSubgroup)).ρ g
+        (pushRat ι hι p s χ U φ) := by
+  classical
+  let _ := Fintype.ofFinite (Gamma (ρ.comp ι) ⧸ (gammaComapONS ρ ι U).toSubgroup)
+  funext x
+  set γ := AbelianSplitting.toGammaHom (ρ.comp ι) (s.comap ι hι) g
+  set c := ((χ (ι (OuterPullback.proj (ρ.comp ι) g)) : ℤ_[p]ˣ) : ℤ_[p])
+  change (∑ α, if gammaComapQuot ρ ι U α = x then algebraMap ℤ_[p] ℚ_[p]
+      (c * (φ : Gamma (ρ.comp ι) ⧸ (gammaComapONS ρ ι U).toSubgroup → ℤ_[p]) (γ⁻¹ • α))
+      else 0) =
+    ((ratChar p χ (OuterPullback.proj ρ (OuterPullback.comap ρ ι g)) : ℚ_[p]ˣ) : ℚ_[p]) *
+      ∑ α, if gammaComapQuot ρ ι U α =
+        (AbelianSplitting.toGammaHom ρ s (OuterPullback.comap ρ ι g))⁻¹ • x then
+          algebraMap ℤ_[p] ℚ_[p]
+            ((φ : Gamma (ρ.comp ι) ⧸ (gammaComapONS ρ ι U).toSubgroup → ℤ_[p]) α) else 0
+  rw [← gammaComap_toGammaHom ι s hι g, Finset.mul_sum]
+  refine Fintype.sum_equiv (MulAction.toPerm γ⁻¹) _ _ fun α ↦ ?_
+  rw [MulAction.toPerm_apply, gammaComapQuot_smul, map_inv]
+  simp only [γ, smul_left_cancel_iff]
+  split_ifs
+  · rw [map_mul]
+    rfl
+  · exact (mul_zero _).symm
+
+omit [IsTopologicalGroup G] [IsTopologicalGroup G'] in
+/-- The dot products correspond: `ratTwistCLM ∘ dotLevel = dotPairing ∘ (pushRat, ratPermCLM)`. -/
+theorem ratTwistCLM_dotLevel (U : OpenNormalSubgroup (Gamma ρ))
+    (φ : twistPermRep p (s.comap ι hι) (χ.comp ι) (gammaComapONS ρ ι U).toSubgroup)
+    (ψ : twistPermRep p s χ U.toSubgroup) :
+    ratTwistCLM ι p χ ((dotLevel ι hι p s χ U 1).bil φ ψ) =
+      ((dotPairing p s χ U.toSubgroup).res (OuterPullback.comap ρ ι)).bil
+        (pushRat ι hι p s χ U φ) (ratPermCLM p s χ U.toSubgroup ψ) := by
+  classical
+  let _ := Fintype.ofFinite (Gamma (ρ.comp ι) ⧸ (gammaComapONS ρ ι U).toSubgroup)
+  let _ := Fintype.ofFinite (Gamma ρ ⧸ U.toSubgroup)
+  change algebraMap ℤ_[p] ℚ_[p] (∑ α, (φ : Gamma (ρ.comp ι) ⧸ _ → ℤ_[p]) α *
+      (ψ : Gamma ρ ⧸ U.toSubgroup → ℤ_[p]) (gammaComapQuot ρ ι U α * 1)) =
+    ∑ x, (∑ α, if gammaComapQuot ρ ι U α = x then
+      algebraMap ℤ_[p] ℚ_[p] ((φ : Gamma (ρ.comp ι) ⧸ _ → ℤ_[p]) α) else 0) *
+        algebraMap ℤ_[p] ℚ_[p] ((ψ : Gamma ρ ⧸ U.toSubgroup → ℤ_[p]) x)
+  simp only [map_sum, map_mul, mul_one, Finset.sum_mul, ite_mul, zero_mul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun α _ ↦ ?_
+  rw [Finset.sum_ite_eq]
+  simp
+
+open scoped Classical in
+omit [IsTopologicalGroup G] in
+/-- The regular specialization followed by `ℤ_p → ℚ_p` is the rational regular
+specialization. -/
+theorem ratPermCLM_specH (U : OpenNormalSubgroup (Gamma ρ)) (μ : lambdaRep p s χ) :
+    ratPermCLM p s χ U.toSubgroup (specH p s χ (H := U.toSubgroup) U le_rfl (Pi.single 1 1) μ) =
+      ratSpecCLM p s χ U μ := by
+  funext x
+  rw [ratPermCLM_apply, ratSpecCLM_apply]
+  exact congrArg _ (lamAct_single_one p U μ x)
+
+open scoped Classical in
+omit [IsTopologicalGroup G] [IsTopologicalGroup G'] in
+/-- The local regular specialization pushed forward to `Γ/U` is the rational regular
+specialization of the push-forward of measures. -/
+theorem pushRat_specH (U : OpenNormalSubgroup (Gamma ρ))
+    (μ : lambdaRep p (s.comap ι hι) (χ.comp ι)) :
+    pushRat ι hι p s χ U (specH p (s.comap ι hι) (χ.comp ι)
+        (H := (gammaComapONS ρ ι U).toSubgroup) (gammaComapONS ρ ι U) le_rfl
+        (Pi.single 1 1) μ) =
+      ratSpecCLM p s χ U (pushHom ι hι p s χ μ) := by
+  let _ := Fintype.ofFinite (Gamma (ρ.comp ι) ⧸ (gammaComapONS ρ ι U).toSubgroup)
+  funext x
+  rw [pushRat_apply, ratSpecCLM_apply]
+  change _ = algebraMap ℤ_[p] ℚ_[p] ((completedGroupAlgebra.proj ℤ_[p] (Gamma ρ) U
+    (completedGroupAlgebra.map ℤ_[p] (gammaComap ρ ι) (continuous_gammaComap ρ ι)
+      (μ : Lam (ρ.comp ι) p))).coeff x)
+  rw [completedGroupAlgebra.proj_map, MonoidAlgebra.coeff_mapDomain, Finsupp.mapDomain_apply,
+    Finsupp.sum_fintype _ _ (fun _ ↦ by simp), map_sum]
+  refine Finset.sum_congr rfl fun α _ ↦ ?_
+  rw [Finsupp.single_apply, apply_ite (algebraMap ℤ_[p] ℚ_[p]), map_zero]
+  exact if_congr Iff.rfl
+    (congrArg _ (lamAct_single_one p (gammaComapONS ρ ι U) (μ : Lam (ρ.comp ι) p) α)) rfl
+
+end Maps
 
 section Assembly
 
