@@ -18,6 +18,31 @@ variable {G H : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {N : Subgroup G} [N.Normal] {P : Subgroup H} [P.Normal]
   {C : EdgeCoefficients G N} {B : EdgeCoefficients H P}
 
+variable {M M' : Type} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+  [DistribMulAction G M] [ContinuousSMul G M]
+  [AddCommGroup M'] [TopologicalSpace M'] [DiscreteTopology M']
+  [DistribMulAction H M'] [ContinuousSMul H M']
+
+/-- Pullback on the cohomology of the normal subgroups intertwines conjugation. -/
+theorem explicitMap1_conj (φ : H →ₜ* G) (φN : P →ₜ* N) (hφN : ∀ p : P, (φN p : G) = φ p)
+    (f : M →+ M') (hf : ∀ (h : H) (m : M), f (φ h • m) = h • f m)
+    (hfN : ∀ (p : P) (m : M), f (φN p • m) = p • f m) (h : H) (v : H1 N M) :
+    explicitMap1 N M P M' φN f continuous_of_discreteTopology hfN (explicitConj1 N (φ h) v) =
+      explicitConj1 P h (explicitMap1 N M P M' φN f continuous_of_discreteTopology hfN v) := by
+  induction v using QuotientAddGroup.induction_on with
+  | H c =>
+    rw [explicitConj1_apply_eq_smul, explicitConj1_apply_eq_smul, smul_mk, explicitMap1_mk,
+      explicitMap1_mk, smul_mk]
+    congr 1
+    refine Subtype.ext (funext fun p ↦ ?_)
+    have he : Subgroup.inverseConjugationHom N (φ h) (φN p) =
+        φN (Subgroup.inverseConjugationHom P h p) := by
+      apply Subtype.ext
+      rw [hφN, Subgroup.inverseConjugationHom_apply, Subgroup.inverseConjugationHom_apply]
+      change (φ h)⁻¹ * (φN p : G) * φ h = φ (h⁻¹ * (p : H) * h)
+      rw [hφN, map_mul, map_mul, map_inv]
+    exact (hf h _).trans (congrArg (fun n ↦ h • f (c.val n)) he)
+
 variable (φ : H →ₜ* G) (φN : P →ₜ* N) (φQ : (H ⧸ P) →ₜ* (G ⧸ N))
   (hφN : ∀ p : P, (φN p : G) = φ p)
   (hφQ : ∀ h : H, φQ (h : H ⧸ P) = (φ h : G ⧸ N))
