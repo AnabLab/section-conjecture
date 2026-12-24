@@ -1,0 +1,379 @@
+import SectionConjecture.PartI.MetroClasses
+import SectionConjecture.PartI.GeomKernelFinite
+import SectionConjecture.Standard.GaloisLocalization
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
+
+/-!
+# Duality in the middle degree on an open subgroup of `Π_v`
+
+Inputs for `localPD_of_isOpen` (`LocalPairing.lean`, draft §5, splitglobal.tex l.337–346). Let
+`k` be a finite extension of `ℚ_ℓ` over `K`, `Π_v` the pullback of `Π` along `G_k → G_K → G`, and
+`U` an open subgroup of `Π_v`, with image `G_L = H_U` in `G_k` and geometric part
+`Δ_U = Δ ∩ U`. The coefficients are `ℚ_p(φ^e)` for a character `φ` of `G_k` that is the
+cyclotomic character (in `LocalPairing.lean`, `φ = χ ∘ π ∘ decomp`).
+
+The Hochschild–Serre filtration `F² ⊆ F¹ ⊆ H²(U, ℚ_p(1))` of `U → G_L` has `F¹` the kernel of
+restriction to `Δ_U` (`resGeomTwist`) and `F²` the image of inflation from `H²(G_L, ℚ_p(1))`
+(`inflTwist`). Its graded pieces are `H²(L, ℚ_p(1))`, `H¹(L, V_p J)` and `H⁰(L, ℚ_p)`, for `J` the
+Jacobian of the curve over `L` with geometric pro-`p` fundamental group `Δ_U`.
+
+* `two_le_genus_of_abelianSplitting`: an abelian splitting excludes genus one. In genus `≤ 1`
+  the group `Δ` is commutative, so its image in `Π` is trivial, while the splitting restricts to
+  the abelianization `Δ → Δ^ab = Δ`, and `Δ` is infinite.
+* `LinearMap.injective_of_filtration`: the linear algebra of "perfection follows from the
+  filtration" (l.346).
+* `finiteDimensional_H2_twistOpen`, `finrank_H4_twistOpen` (`sorry`): the cohomology of `U`.
+* `finrank_H2_twistImage` (`sorry`): `H²(G_L, ℚ_p(1))` is a line (local invariant).
+* `exists_resGeomTwist_ne_zero`, `cup_inflTwist_ne_zero` (`sorry`): the outer pieces are lines
+  and pair perfectly.
+* `exists_cup_ne_zero_of_resGeomTwist_eq_zero` (`sorry`): the middle piece pairs perfectly
+  (local Tate duality for `V_p J` and the Weil pairing).
+-/
+
+noncomputable section
+
+namespace SectionConjecture
+
+open CategoryTheory TauCeti Standard ContRepresentation PartI
+
+section Genus
+
+variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F] (p : ℕ) [Fact p.Prime]
+  {G : Type} [Group G] [TopologicalSpace G] {ρ : G →* ContinuousOut (GeomProP K F p)}
+
+/-- **An abelian splitting excludes genus one** (draft §5, splitglobal.tex l.88–112). If the
+curve has genus `g ≥ 1` and `Π → Δ^ab ⋊ G` is an abelian splitting, then `g ≥ 2`. Otherwise
+`Δ ≅ SurfaceProP p g` is commutative (`isMulCommutative_geomProP`), so `Δ → Π`, `d ↦ (conj d, 1)`,
+is trivial (`OuterPullback.ker_incl`), and so is its composite with the splitting, which is the
+abelianization `Δ → Δ^ab = Δ`. But `Δ` is infinite (`infinite_surfaceProP`). -/
+theorem two_le_genus_of_abelianSplitting (hF : IsCurveFunctionField K F) (hg : 1 ≤ genus K F)
+    (s : AbelianSplitting ρ) : 2 ≤ genus K F := by
+  by_contra h
+  have hg1 : genus K F ≤ 1 := by omega
+  have := isMulCommutative_geomProP hF hg1 p
+  obtain ⟨e⟩ := nonempty_continuousMulEquiv_geomProP hF p
+  have : Infinite (SurfaceProP p (genus K F)) := infinite_surfaceProP hg
+  have hinf : Infinite (GeomProP K F p) := Infinite.of_injective _ e.symm.injective
+  have htriv (d : GeomProP K F p) : d = 1 := by
+    have h1 : OuterPullback.incl ρ d = 1 := by
+      rw [← MonoidHom.mem_ker, OuterPullback.ker_incl, Subgroup.center_eq_top]
+      trivial
+    have h2 := s.toHom_incl d
+    rw [h1, map_one] at h2
+    have h3 : ((d : TopologicalAbelianization (GeomProP K F p))) = 1 :=
+      SemidirectProduct.inl_injective h2.symm
+    rw [QuotientGroup.eq_one_iff, commutator_eq_bot, ← SetLike.mem_coe,
+      Subgroup.coe_topologicalClosure_bot] at h3
+    simpa using h3
+  exact not_subsingleton (GeomProP K F p) ⟨fun a b ↦ by rw [htriv a, htriv b]⟩
+
+end Genus
+
+/-- **Perfection from a filtration** (draft §5, splitglobal.tex l.338–346, "perfection follows
+from the filtration"). Let `B : V × V → L` be bilinear, `r : V → R` and `i : W → V` linear (in the
+application, restriction to the geometric part and inflation from the arithmetic quotient, so
+that `F¹ = ker r ⊇ F² = im i`). Suppose that `W` and the image of `r` are nonzero, that every
+nonzero class of `F²` pairs nontrivially, on either side, with every class outside `F¹` (the outer
+pieces pair perfectly), and that every class of `F¹` outside `F²` pairs nontrivially with a class
+of `F¹` (the middle piece pairs perfectly). Then `B` has zero left kernel. -/
+theorem LinearMap.injective_of_filtration {R₀ V W Rr L : Type*} [CommRing R₀] [AddCommGroup V]
+    [Module R₀ V] [AddCommGroup W] [Module R₀ W] [AddCommGroup Rr] [Module R₀ Rr]
+    [AddCommGroup L] [Module R₀ L] (B : V →ₗ[R₀] V →ₗ[R₀] L) (r : V →ₗ[R₀] Rr) (i : W →ₗ[R₀] V)
+    (hW : Nontrivial W) (hr : ∃ y, r y ≠ 0)
+    (hout : ∀ w, w ≠ 0 → ∀ y, r y ≠ 0 → B y (i w) ≠ 0 ∧ B (i w) y ≠ 0)
+    (hmid : ∀ x, r x = 0 → x ∉ LinearMap.range i → ∃ y, r y = 0 ∧ B x y ≠ 0) :
+    Function.Injective B := by
+  refine (injective_iff_map_eq_zero B).mpr fun x hx ↦ ?_
+  have hB (y : V) : B x y = 0 := by rw [hx]; rfl
+  by_contra hx0
+  by_cases hrx : r x = 0
+  · by_cases hxi : x ∈ LinearMap.range i
+    · obtain ⟨w, rfl⟩ := hxi
+      have hw : w ≠ 0 := by rintro rfl; exact hx0 (map_zero i)
+      obtain ⟨y, hy⟩ := hr
+      exact (hout w hw y hy).2 (hB y)
+    · obtain ⟨y, -, hy⟩ := hmid x hrx hxi
+      exact hy (hB y)
+  · obtain ⟨w, hw⟩ := exists_ne (0 : W)
+    exact (hout w hw x hrx).1 (hB _)
+
+section Local
+
+variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F] [CharZero F]
+  (p : ℕ) [Fact p.Prime]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  {ρ : G →* ContinuousOut (GeomProP K F p)} (π : GK K F →* G)
+  (k : Type) [Field k] [Algebra K k] (ι : Kbar K F →ₐ[K] AlgebraicClosure k)
+  (φ : Field.absoluteGaloisGroup k →* ℚ_[p]ˣ)
+
+variable (ρ) in
+/-- The local group `Π_v`, the pullback of `Π` along `G_k → G_K → G`: the group
+`OuterPullback (localOuter p π k ι)` of `LocalPairing.lean`. -/
+abbrev LocalGroup : Type := OuterPullback (ρ.comp (π.comp (Standard.decompHom ι).toMonoidHom))
+
+/-- The representation `ℚ_p(φ^e)` of an open subgroup `U` of `Π_v`, through `U → G_k`. -/
+abbrev twistOpen (U : Subgroup (LocalGroup p ρ π k ι)) (e : ℕ) : TopRep ℚ_[p] U :=
+  twistRep ((φ ^ e).comp ((OuterPullback.proj _).comp U.subtype))
+    (trivialRep ℚ_[p] ℚ_[p] U)
+
+/-- The representation `ℚ_p(φ^e)` of a subgroup `H` of `G_k`. -/
+abbrev twistSub (H : Subgroup (Field.absoluteGaloisGroup k)) (e : ℕ) : TopRep ℚ_[p] H :=
+  twistRep ((φ ^ e).comp H.subtype) (trivialRep ℚ_[p] ℚ_[p] H)
+
+/-- **The product** `ℚ_p(φ) × ℚ_p(φ) → ℚ_p(φ²)` on an open subgroup `U` of `Π_v`. -/
+def twistOpenPairing (U : Subgroup (LocalGroup p ρ π k ι)) :
+    TopPairing (twistOpen p π k ι φ U 1) (twistOpen p π k ι φ U 1) (twistOpen p π k ι φ U 2) where
+  bil := LinearMap.mul ℚ_[p] ℚ_[p]
+  cont := continuous_mul
+  equivariant g a b := by
+    change (((φ ^ 1) (OuterPullback.proj _ (g : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) • a *
+        ((((φ ^ 1) (OuterPullback.proj _ (g : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) • b) =
+      (((φ ^ 2) (OuterPullback.proj _ (g : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) • (a * b)
+    simp only [smul_eq_mul, pow_two, pow_one, Units.val_mul, MonoidHom.mul_apply]
+    ring
+
+/-- The image `H_U = G_L` of `U` in `G_k`. -/
+abbrev imageSub (U : Subgroup (LocalGroup p ρ π k ι)) : Subgroup (Field.absoluteGaloisGroup k) :=
+  U.map (OuterPullback.proj _)
+
+/-- The geometric part `Δ_U = Δ ∩ U` of `U`, as a subgroup of `Δ`. -/
+abbrev geomSub (U : Subgroup (LocalGroup p ρ π k ι)) : Subgroup (GeomProP K F p) :=
+  U.comap (OuterPullback.incl _)
+
+/-- The projection `U → H_U = G_L`. -/
+def projOpen (U : Subgroup (LocalGroup p ρ π k ι)) : U →ₜ* imageSub p π k ι U where
+  toFun u := ⟨OuterPullback.proj _ (u : LocalGroup p ρ π k ι), Subgroup.mem_map_of_mem _ u.2⟩
+  map_one' := rfl
+  map_mul' _ _ := rfl
+  continuous_toFun :=
+    (((OuterPullback.continuous_proj _).comp continuous_subtype_val).subtype_mk _)
+
+/-- The inclusion `Δ_U → U`. -/
+def inclOpen (U : Subgroup (LocalGroup p ρ π k ι)) : geomSub p π k ι U →ₜ* U where
+  toFun d := ⟨OuterPullback.incl _ (d : GeomProP K F p), d.2⟩
+  map_one' := Subtype.ext (map_one _)
+  map_mul' _ _ := Subtype.ext (map_mul _ _ _)
+  continuous_toFun :=
+    (((OuterPullback.continuous_incl _).comp continuous_subtype_val).subtype_mk _)
+
+/-- `ℚ_p(φ)` on `H_U`, restricted to `U`, is `ℚ_p(φ)` on `U`. -/
+def twistInflCoeff (U : Subgroup (LocalGroup p ρ π k ι)) :
+    TopRep.res (projOpen p π k ι U : U →* imageSub p π k ι U)
+        (twistSub p k φ (imageSub p π k ι U) 1)
+      ⟶ twistOpen p π k ι φ U 1 :=
+  TopRep.ofHom
+    { toContinuousLinearMap := ContinuousLinearMap.id ℚ_[p] ℚ_[p]
+      isIntertwining' := fun _ ↦ rfl }
+
+/-- **Inflation** `H²(G_L, ℚ_p(1)) → H²(U, ℚ_p(1))` along `U → G_L`. Its image is the bottom step
+`F²` of the Hochschild–Serre filtration. -/
+def inflTwist (U : Subgroup (LocalGroup p ρ π k ι)) :
+    continuousCohomology 2 (twistSub p k φ (imageSub p π k ι U) 1) →ₗ[ℚ_[p]]
+      continuousCohomology 2 (twistOpen p π k ι φ U 1) :=
+  (ContinuousCohomology.map (projOpen p π k ι U) (twistInflCoeff p π k ι φ U) 2).hom.toLinearMap
+
+/-- **Restriction** `H²(U, ℚ_p(1)) → H²(Δ_U, ℚ_p(1))` to the geometric part. Its kernel is the
+step `F¹` of the Hochschild–Serre filtration. -/
+def resGeomTwist (U : Subgroup (LocalGroup p ρ π k ι)) :
+    continuousCohomology 2 (twistOpen p π k ι φ U 1) →ₗ[ℚ_[p]]
+      continuousCohomology 2 (TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U)
+        (twistOpen p π k ι φ U 1)) :=
+  (ContinuousCohomology.map (inclOpen p π k ι U) (X := twistOpen p π k ι φ U 1) (𝟙 _)
+    2).hom.toLinearMap
+
+omit [NumberField K] [CharZero F] [Fact p.Prime] [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- The image in `G_k` of an open subgroup of the compact group `Π_v` is open: it is compact,
+hence closed, and of finite index. -/
+theorem isOpen_imageSub [CompactSpace (LocalGroup p ρ π k ι)] (U : Subgroup (LocalGroup p ρ π k ι))
+    (hU : IsOpen (U : Set (LocalGroup p ρ π k ι))) :
+    IsOpen (imageSub p π k ι U : Set (Field.absoluteGaloisGroup k)) := by
+  have : T2Space (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+  have := Subgroup.quotient_finite_of_isOpen U hU
+  have hfi : U.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  have hd : (imageSub p π k ι U).index ∣ U.index :=
+    Subgroup.index_map_dvd (H := U) (OuterPullback.proj_surjective _)
+  have : (imageSub p π k ι U).FiniteIndex :=
+    ⟨fun h ↦ hfi.index_ne_zero (Nat.eq_zero_of_zero_dvd (h ▸ hd))⟩
+  have hc : IsClosed (imageSub p π k ι U : Set (Field.absoluteGaloisGroup k)) := by
+    rw [Subgroup.coe_map]
+    exact ((U.isClosed_of_isOpen hU).isCompact.image (OuterPullback.continuous_proj _)).isClosed
+  exact Subgroup.isOpen_of_isClosed_of_finiteIndex _ hc
+
+variable (ℓ : ℕ) [Fact ℓ.Prime] [Algebra ℚ_[ℓ] k] [FiniteDimensional ℚ_[ℓ] k]
+
+include ℓ in
+/-- **`H²(U, ℚ_p(1))` is finite dimensional** (draft §5, splitglobal.tex l.337–346). Let the curve
+have genus `g ≥ 2`, let `φ` be the cyclotomic character of `G_k`, and let `U` be an open subgroup
+of `Π_v`, with image `G_L` in `G_k`. Then `H²(U, ℚ_p(1))` is finite dimensional.
+
+`Δ_U = Δ ∩ U` is open in the pro-`p` surface group `Δ`, so it is a pro-`p` surface group of
+genus `g_U = 1 + (g − 1)[Δ : Δ_U]` (the geometric pro-`p` fundamental group of a cover `C` of
+`X_L`), with `H^b(Δ_U, ℚ_p(1))` equal to `ℚ_p(1)`, `V_p J_C` and `ℚ_p` for `b = 0, 1, 2`, and `0`
+for `b ≥ 3`. In the Hochschild–Serre spectral sequence of `U → G_L` the terms
+`H^a(L, H^b(Δ_U, ℚ_p(1)))` are finite dimensional (J. Neukirch, A. Schmidt, K. Wingberg,
+*Cohomology of Number Fields*, 2nd ed., Theorem 2.4.1 for the spectral sequence; J.-P. Serre,
+*Galois Cohomology*, Ch. II, §5.2, for the finiteness of local cohomology with finite
+coefficients; for `ℚ_p`-coefficients pass to the limit over `ℤ/p^n`, U. Jannsen, *Continuous
+étale cohomology*, Math. Ann. 280 (1988), 207–245, §2). Needs further decomposition. -/
+theorem finiteDimensional_H2_twistOpen (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hρ : Continuous ρ) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
+    (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι))) :
+    FiniteDimensional ℚ_[p] (continuousCohomology 2 (twistOpen p π k ι φ U 1)) := by
+  sorry
+
+include ℓ in
+/-- **`H⁴(U, ℚ_p(2))` is a line** (draft §5, splitglobal.tex l.331–334, "Only bidegree `(2,2)`
+occurs, with geometric trace followed by the local invariant"). In the setting of
+`finiteDimensional_H2_twistOpen`, `H⁴(U, ℚ_p(2))` is one dimensional.
+
+`cd_p G_L = 2` and `cd_p Δ_U = 2`, so the Hochschild–Serre spectral sequence of `U → G_L` gives
+`H⁴(U, ℚ_p(2)) = H²(L, H²(Δ_U, ℚ_p(2)))`. The trace `H²(Δ_U, ℚ_p(1)) ≅ ℚ_p` of the pro-`p` surface
+group `Δ_U` is `G_L`-equivariant (`Δ_U` is the geometric pro-`p` fundamental group of a curve over
+`L`), so this is `H²(L, ℚ_p(1)) ≅ ℚ_p`, by the local invariant (`finrank_H2_twistSub`).
+J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 2.4.1, and
+Ch. III, §7 and §9 (pro-`p` surface groups are Demushkin groups, the pro-`p` Poincaré groups of
+dimension 2); J.-P. Serre, *Galois Cohomology*, Ch. II, §5.2–5.3 (`cd_p G_L = 2`). Needs further
+decomposition. -/
+theorem finrank_H4_twistOpen (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hρ : Continuous ρ) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
+    (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι))) :
+    Module.finrank ℚ_[p] (continuousCohomology (2 + 2) (twistOpen p π k ι φ U 2)) = 1 := by
+  sorry
+
+include ℓ in
+/-- **`H²(G_L, ℚ_p(1))` is a line** (draft §5, splitglobal.tex l.333–334, "the local invariant").
+Let `φ` be the cyclotomic character of `G_k` and `H` an open subgroup of `G_k`, so `H = G_L` for
+a finite extension `L` of `k`. Then `H²(H, ℚ_p(1))` is one dimensional.
+
+By Kummer theory `H²(L, μ_{p^n}) = Br(L)[p^n]`, which the local invariant identifies with
+`ℤ/p^n`, compatibly in `n`, so `H²(L, ℤ_p(1)) ≅ ℤ_p` and `H²(L, ℚ_p(1)) ≅ ℚ_p` (J.-P. Serre,
+*Local Fields*, Ch. XIII, §3; J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number
+Fields*, 2nd ed., Ch. VII, §1 and Theorem 7.2.6; for `ℚ_p`-coefficients, U. Jannsen, *Continuous
+étale cohomology*, Math. Ann. 280 (1988), 207–245, §2). The invariant of `μ_n`-classes is
+`Standard.inv` and its `ℤ_p(1)`-version `Standard.cycloInv`; neither is stated for
+`ℚ_p`-coefficients. -/
+theorem finrank_H2_twistSub
+    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
+    (H : Subgroup (Field.absoluteGaloisGroup k))
+    (hH : IsOpen (H : Set (Field.absoluteGaloisGroup k))) :
+    Module.finrank ℚ_[p] (continuousCohomology 2 (twistSub p k φ H 1)) = 1 := by
+  sorry
+
+include ℓ in
+/-- **The top graded piece is a line, reached by restriction** (draft §5, splitglobal.tex
+l.338–346, "the two outside graded pieces are one-dimensional"). In the setting of
+`finiteDimensional_H2_twistOpen`, restriction `H²(U, ℚ_p(1)) → H²(Δ_U, ℚ_p(1))` is nonzero.
+
+In the Hochschild–Serre spectral sequence of `U → G_L` the edge map
+`H²(U, ℚ_p(1)) → E₂^{0,2} = H⁰(L, H²(Δ_U, ℚ_p(1))) = ℚ_p` (the trace of the pro-`p` surface group
+`Δ_U`, which is `G_L`-equivariant) is restriction, and it is onto: the differentials leaving
+`E^{0,2}` land in `E₂^{2,1} = H²(L, V_p J)`, which is dual to `H⁰(L, V_p J) = 0` (local torsion is
+finite) through the Weil pairing, and in `E₃^{3,0} = 0` (`cd_p G_L = 2`). J. Neukirch, A. Schmidt,
+K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 2.4.1 and Theorem 7.2.6. Needs
+further decomposition. -/
+theorem exists_resGeomTwist_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hρ : Continuous ρ) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
+    (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι))) :
+    ∃ y, resGeomTwist p π k ι φ U y ≠ 0 := by
+  sorry
+
+include ℓ in
+/-- **The outer graded pieces pair perfectly** (draft §5, splitglobal.tex l.338–346, "the two
+outside graded pieces are one-dimensional and pair perfectly"). In the setting of
+`finiteDimensional_H2_twistOpen`, let `u ∈ H²(G_L, ℚ_p(1))` be nonzero and let
+`y ∈ H²(U, ℚ_p(1))` restrict to a nonzero class on `Δ_U`. Then the cup products of `y` and of the
+inflation of `u`, in either order, are nonzero in `H⁴(U, ℚ_p(2))`.
+
+The Hochschild–Serre filtration of `U → G_L` is multiplicative. The inflation of `u` lies in
+`F²`, and `F²H² ⌣ F¹H² ⊆ F³H⁴ = 0`, since `E₂^{3,1}` and `E₂^{4,0}` vanish (`cd_p G_L = 2`).
+So the cup products depend on `y` only through its image `res y ∈ E₂^{0,2} = H²(Δ_U, ℚ_p(1))^{G_L}`,
+and they are the images in `H⁴(U, ℚ_p(2)) = E₂^{2,2}` of the products `u ⌣ res y` in
+`H²(L, H²(Δ_U, ℚ_p(2)))`. The coefficient pairing `ℚ_p(1) × H²(Δ_U, ℚ_p(1)) → H²(Δ_U, ℚ_p(2))`
+is an isomorphism `ℚ_p(1) ⊗ ℚ_p ≅ ℚ_p(1)` after the trace, so these products are nonzero
+multiples of `u`. G. Hochschild and J.-P. Serre, *Cohomology of group extensions*, Trans. Amer.
+Math. Soc. 74 (1953), 110–134 (the multiplicative structure); J. Neukirch, A. Schmidt,
+K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 2.4.1. Needs further
+decomposition. -/
+theorem cup_inflTwist_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hρ : Continuous ρ) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
+    (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι)))
+    (u : continuousCohomology 2 (twistSub p k φ (imageSub p π k ι U) 1)) (hu : u ≠ 0)
+    (y : continuousCohomology 2 (twistOpen p π k ι φ U 1))
+    (hy : resGeomTwist p π k ι φ U y ≠ 0) :
+    (twistOpenPairing p π k ι φ U).cup 2 2 y (inflTwist p π k ι φ U u) ≠ 0 ∧
+      (twistOpenPairing p π k ι φ U).cup 2 2 (inflTwist p π k ι φ U u) y ≠ 0 := by
+  sorry
+
+include ℓ in
+/-- **The middle graded piece pairs perfectly** (draft §5, splitglobal.tex l.339–346, "The middle
+piece is `H¹(L_{j,w}, V_p J_n)` with its local Tate pairing. The canonical polarization identifies
+the dual."). In the setting of `finiteDimensional_H2_twistOpen`, let `x ∈ H²(U, ℚ_p(1))` restrict
+to zero on `Δ_U` and not be inflated from `G_L`. Then some `y` restricting to zero on `Δ_U` has
+`x ⌣ y ≠ 0` in `H⁴(U, ℚ_p(2))`.
+
+In the Hochschild–Serre filtration of `U → G_L`, `x ∈ F¹ ∖ F²`, so it has a nonzero image `x̄` in
+`F¹/F² = E₂^{1,1} = H¹(L, V)`, where `V = H¹(Δ_U, ℚ_p(1)) ≅ V_p J` for `J` the Jacobian of the
+curve over `L` with geometric pro-`p` fundamental group `Δ_U` (no differential meets `E^{1,1}`:
+`E₂^{3,0} = 0` and `E₂^{-1,2} = 0`). The cup product `F¹ × F¹ → F²H⁴ = H⁴(U, ℚ_p(2))` induces on
+`E₂^{1,1} × E₂^{1,1} → E₂^{2,2} = H²(L, ℚ_p(1))` the cup product of `G_L` for the pairing
+`V × V → H²(Δ_U, ℚ_p(2)) ≅ ℚ_p(1)`, which is perfect (Poincaré duality of the pro-`p` surface
+group `Δ_U`, the Weil pairing on `V_p J`). By local Tate duality this pairing of `H¹(L, V)` is
+perfect, so `x̄ ⌣ ȳ ≠ 0` for some `ȳ`, and any lift `y ∈ F¹` of `ȳ` will do. J. Neukirch,
+A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 2.4.1 and
+Theorem 7.2.6; J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., Corollary I.2.3. For
+`ℓ ≠ p` the hypothesis is never met, as `H¹(L, V_p J) = 0` by the local Euler characteristic
+formula (NSW Theorem 7.3.1). Needs further decomposition. -/
+theorem exists_cup_ne_zero_of_resGeomTwist_eq_zero (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F)
+    (hρ : Continuous ρ) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
+    (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι)))
+    (x : continuousCohomology 2 (twistOpen p π k ι φ U 1))
+    (hx : resGeomTwist p π k ι φ U x = 0) (hxi : x ∉ LinearMap.range (inflTwist p π k ι φ U)) :
+    ∃ y, resGeomTwist p π k ι φ U y = 0 ∧ (twistOpenPairing p π k ι φ U).cup 2 2 x y ≠ 0 := by
+  sorry
+
+include ℓ in
+/-- **Duality in the middle degree on an open subgroup of `Π_v`** (draft §5, splitglobal.tex
+l.337–346), for the cyclotomic character `φ` of `G_k` and genus `g ≥ 2`: `H²(U, ℚ_p(1))` is
+finite dimensional, `H⁴(U, ℚ_p(2))` is a line, and the cup product `H² × H² → H⁴` has zero left
+kernel. Perfection follows from the Hochschild–Serre filtration
+(`LinearMap.injective_of_filtration`): the outer graded pieces are lines that pair perfectly
+(`finrank_H2_twistSub`, `exists_resGeomTwist_ne_zero`, `cup_inflTwist_ne_zero`) and so does the
+middle one (`exists_cup_ne_zero_of_resGeomTwist_eq_zero`). -/
+theorem twistOpen_pd [CompactSpace (LocalGroup p ρ π k ι)] (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F)
+    (hρ : Continuous ρ) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
+    (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι))) :
+    FiniteDimensional ℚ_[p] (continuousCohomology 2 (twistOpen p π k ι φ U 1)) ∧
+      Module.finrank ℚ_[p] (continuousCohomology (2 + 2) (twistOpen p π k ι φ U 2)) = 1 ∧
+      Function.Injective ((twistOpenPairing p π k ι φ U).cup 2 2) := by
+  refine ⟨finiteDimensional_H2_twistOpen p π k ι φ ℓ hF hg hρ hπ hφ U hU,
+    finrank_H4_twistOpen p π k ι φ ℓ hF hg hρ hπ hφ U hU, ?_⟩
+  have hH := isOpen_imageSub p π k ι U hU
+  have hW : Nontrivial (continuousCohomology 2 (twistSub p k φ (imageSub p π k ι U) 1)) :=
+    Module.nontrivial_of_finrank_eq_succ (finrank_H2_twistSub p k ι φ ℓ hφ _ hH)
+  exact LinearMap.injective_of_filtration _ (resGeomTwist p π k ι φ U) (inflTwist p π k ι φ U) hW
+    (exists_resGeomTwist_ne_zero p π k ι φ ℓ hF hg hρ hπ hφ U hU)
+    (fun u hu y hy ↦ cup_inflTwist_ne_zero p π k ι φ ℓ hF hg hρ hπ hφ U hU u hu y hy)
+    (fun x hx hxi ↦ exists_cup_ne_zero_of_resGeomTwist_eq_zero p π k ι φ ℓ hF hg hρ hπ hφ U hU
+      x hx hxi)
+
+end Local
+
+end SectionConjecture
+
+end

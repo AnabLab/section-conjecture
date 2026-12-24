@@ -1,6 +1,9 @@
 import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.FieldTheory.AlgebraicClosure
 import SectionConjecture.Standard.MultiplicativeTate
+import Mathlib.FieldTheory.Galois.Infinite
+import Mathlib.FieldTheory.Galois.Profinite
+import Mathlib.RingTheory.Invariant.Profinite
 
 /-!
 # Frobenius lifts in `Aut(ℂ_p)`
@@ -11,7 +14,10 @@ automorphism of `ℂ_p` over `K₀` preserving the norm that acts on the residue
 (`lem:splitcount`, draft §4, `splitlocal.tex` l.294–300): the Frobenius of the residual abelian
 variety acts on `U = T_p 𝒜₀(𝔽̄_p)` through such an automorphism.
 
-* `exists_padicAlgCl_frobeniusLift` (standard result): the same over `ℚ̄_p = PadicAlgCl p`;
+* `exists_padicAlgCl_frobeniusLift` (standard result): the same over `ℚ̄_p = PadicAlgCl p`. For
+  `K₁ ⊆ ℚ̄_p` finite over `ℚ_p`, the elements of `K₁` of norm at most `1` have finitely many
+  residues (`exists_finite_padicAlgCl_norm_sub_lt_one`), which form a finite field `𝔽_q`, and
+  `x ↦ x^q` lifts to `Gal(ℚ̄_p/K₁)` (Serre, *Local Fields*, Ch. I, §7, Proposition 20);
 * `exists_padicComplex_algEquiv_extend`: an automorphism of `ℚ̄_p` over `ℚ_p` is an isometry, so
   it extends by continuity to an automorphism of the completion `ℂ_p`;
 * `exists_padicComplex_frobeniusLift`: every element of `O_{ℂ_p}` is congruent to an element of
@@ -19,9 +25,33 @@ variety acts on `U = T_p 𝒜₀(𝔽̄_p)` through such an automorphism.
   `ℂ_p`.
 -/
 
+open scoped Valued
+
 namespace SectionConjecture.Standard
 
 variable (p : ℕ) [Fact p.Prime]
+
+/-- The elements of norm at most `1` of a finite extension `K₁ ⊆ ℚ̄_p` of `ℚ_p` have finitely many
+residues modulo the maximal ideal of `𝒪_{ℚ̄_p}`: they all lie at distance `< 1` from a finite set
+`T ⊆ 𝒪_{ℚ̄_p}`. The closed unit ball of `K₁` is compact, as `K₁` is a finite-dimensional normed
+space over the locally compact field `ℚ_p` (`FiniteDimensional.proper`), so finitely many open
+balls of radius `1` cover it. -/
+theorem exists_finite_padicAlgCl_norm_sub_lt_one (K₁ : IntermediateField ℚ_[p] (PadicAlgCl p))
+    [FiniteDimensional ℚ_[p] K₁] :
+    ∃ T : Set 𝒪[PadicAlgCl p], T.Finite ∧ ∀ x ∈ K₁, ‖x‖ ≤ 1 → ∃ t ∈ T, ‖x - t‖ < 1 := by
+  have : ProperSpace K₁ := FiniteDimensional.proper ℚ_[p] K₁
+  obtain ⟨t, hts, htf, hcover⟩ := (isCompact_closedBall (0 : K₁) 1).finite_cover_balls one_pos
+  have : Finite t := htf.to_subtype
+  refine ⟨Set.range fun s : t => ⟨((s : K₁) : PadicAlgCl p), Valued.integer.mem_iff.mpr ?_⟩,
+    Set.finite_range _, fun x hx hx1 => ?_⟩
+  · simpa using hts s.2
+  · have hmem : (⟨x, hx⟩ : K₁) ∈ Metric.closedBall (0 : K₁) 1 := by
+      rw [Metric.mem_closedBall, dist_zero_right]
+      exact hx1
+    obtain ⟨s, hs, hxs⟩ := Set.mem_iUnion₂.mp (hcover hmem)
+    refine ⟨_, ⟨⟨s, hs⟩, rfl⟩, ?_⟩
+    rw [Metric.mem_ball, dist_eq_norm] at hxs
+    exact hxs
 
 /-- **Standard result.** Let `K₁ ⊆ ℚ̄_p` be a finite extension of `ℚ_p`. There are an automorphism
 `σ` of `ℚ̄_p` over `K₁` and an integer `q ≥ 2` (the cardinality of the residue field of `K₁`)
@@ -44,7 +74,98 @@ theorem exists_padicAlgCl_frobeniusLift (K₁ : IntermediateField ℚ_[p] (Padic
     [FiniteDimensional ℚ_[p] K₁] :
     ∃ σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p, (∀ x ∈ K₁, σ x = x) ∧
       ∃ q : ℕ, 2 ≤ q ∧ ∀ y : PadicAlgCl p, ‖y‖ ≤ 1 → ‖σ y - y ^ q‖ < 1 := by
-  sorry
+  -- `G = Gal(ℚ̄_p/K₁)` is profinite and acts on `B = 𝒪_{ℚ̄_p}` with open stabilizers, so
+  -- continuously for the discrete topology on `B`. Let `A = B^G`, let `Q` be the maximal ideal
+  -- of `B` and `P = Q ∩ A`.
+  let G := PadicAlgCl p ≃ₐ[K₁] PadicAlgCl p
+  let B := 𝒪[PadicAlgCl p]
+  have hnorm (g : G) (x : PadicAlgCl p) : ‖g x‖ = ‖x‖ := by
+    rw [← PadicAlgCl.spectralNorm_eq, ← PadicAlgCl.spectralNorm_eq]
+    exact (spectralNorm_eq_of_equiv (g.restrictScalars ℚ_[p]) x).symm
+  have : IsInvariantSubring G B := ⟨fun g x hx => by
+    rw [Valued.integer.mem_iff] at hx ⊢
+    rwa [AlgEquiv.smul_def, hnorm]⟩
+  let : TopologicalSpace B := ⊥
+  have : DiscreteTopology B := ⟨rfl⟩
+  have : ContinuousSMul G B := continuousSMul_iff_stabilizer_isOpen.mpr fun x => by
+    have : (MulAction.stabilizer G x : Set G) = MulAction.stabilizer G (x : PadicAlgCl p) := by
+      ext g
+      simp only [SetLike.mem_coe, MulAction.mem_stabilizer_iff, Subtype.ext_iff]
+      rfl
+    rw [this]
+    exact stabilizer_isOpen_of_isIntegral _
+  let A := FixedPoints.subring B G
+  have : Algebra.IsInvariant A B G := ⟨fun b hb => ⟨⟨b, hb⟩, rfl⟩⟩
+  let Q := IsLocalRing.maximalIdeal B
+  let P := Q.under A
+  have hQ (b : B) : b ∈ Q ↔ ‖(b : PadicAlgCl p)‖ < 1 := by
+    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, Valued.integer.isUnit_iff_norm_eq_one]
+    exact (Valued.integer.norm_le_one b).lt_iff_ne.symm
+  have hp : p.Prime := Fact.out
+  have hpQ : (p : B) ∈ Q := by
+    rw [hQ, SubringClass.coe_natCast, ← map_natCast (algebraMap ℚ_[p] (PadicAlgCl p)),
+      PadicAlgCl.norm_extends, Padic.norm_p]
+    exact inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.mpr hp.one_lt)
+  have : CharP (B ⧸ Q) p := (CharP.charP_iff_prime_eq_zero hp).mpr (by
+    rw [← map_natCast (Ideal.Quotient.mk Q), Ideal.Quotient.eq_zero_iff_mem]
+    exact hpQ)
+  -- `A ⊆ K₁` by infinite Galois theory, so `A ⧸ P` is a finite field `𝔽_q`
+  have hA (a : A) : ((a : B) : PadicAlgCl p) ∈ K₁ := by
+    obtain ⟨y, hy⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := K₁)
+      ((a : B) : PadicAlgCl p)).mpr fun f => congrArg Subtype.val (a.2 f)
+    rw [← hy]
+    exact y.2
+  obtain ⟨T, hTf, hT⟩ := exists_finite_padicAlgCl_norm_sub_lt_one p K₁
+  have : Finite (A ⧸ P) := by
+    have : Finite (Ideal.Quotient.mk Q '' T) := (hTf.image _).to_subtype
+    refine Finite.of_injective (β := Ideal.Quotient.mk Q '' T)
+      (fun x => ⟨algebraMap (A ⧸ P) (B ⧸ Q) x, ?_⟩) fun x y h =>
+        FaithfulSMul.algebraMap_injective (A ⧸ P) (B ⧸ Q) (congrArg Subtype.val h)
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    obtain ⟨t, ht, hat⟩ := hT _ (hA a) (Valued.integer.norm_le_one (a : B))
+    refine ⟨t, ht, ?_⟩
+    rw [Ideal.Quotient.algebraMap_mk_of_liesOver, Ideal.Quotient.eq, hQ, AddSubgroupClass.coe_sub,
+      norm_sub_rev]
+    exact hat
+  have : P.IsMaximal := Ideal.Quotient.maximal_of_isField P (Finite.isField_of_domain (A ⧸ P))
+  let : Field (A ⧸ P) := Ideal.Quotient.field P
+  let : Fintype (A ⧸ P) := Fintype.ofFinite _
+  have : CharP (A ⧸ P) p := (CharP.charP_iff_prime_eq_zero hp).mpr (by
+    rw [← map_natCast (Ideal.Quotient.mk P), Ideal.Quotient.eq_zero_iff_mem]
+    exact (Ideal.mem_under A Q).mpr (by rwa [map_natCast]))
+  obtain ⟨n, -, hn⟩ := FiniteField.card (A ⧸ P) p
+  -- `x ↦ x ^ q` is an automorphism of `B ⧸ Q` over `A ⧸ P`: `q`-th roots exist in `ℚ̄_p`
+  have hq0 : p ^ (n : ℕ) ≠ 0 := pow_ne_zero _ hp.ne_zero
+  let F : (B ⧸ Q) →ₐ[A ⧸ P] (B ⧸ Q) :=
+    { iterateFrobenius (B ⧸ Q) p n with
+      commutes' := fun x => by
+        change iterateFrobenius (B ⧸ Q) p n _ = _
+        rw [iterateFrobenius_def, ← map_pow, ← hn, FiniteField.pow_card] }
+  have hFsurj : Function.Surjective F := by
+    intro z
+    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective z
+    obtain ⟨w, hw⟩ := IsAlgClosed.exists_pow_nat_eq (b : PadicAlgCl p) (Nat.pos_of_ne_zero hq0)
+    have hw1 : ‖w‖ ≤ 1 := by
+      have : ‖(b : PadicAlgCl p)‖ ≤ 1 := Valued.integer.norm_le_one b
+      rw [← hw, norm_pow] at this
+      exact (pow_le_one_iff_of_nonneg (norm_nonneg _) hq0).mp this
+    refine ⟨Ideal.Quotient.mk Q ⟨w, Valued.integer.mem_iff.mpr hw1⟩, ?_⟩
+    change iterateFrobenius (B ⧸ Q) p n _ = _
+    rw [iterateFrobenius_def, ← map_pow]
+    congr 1
+    exact Subtype.ext (by simpa using hw)
+  let φ : (B ⧸ Q) ≃ₐ[A ⧸ P] (B ⧸ Q) :=
+    AlgEquiv.ofBijective F ⟨iterateFrobenius_inj (B ⧸ Q) p n, hFsurj⟩
+  -- the stabilizer of `Q` in `G` surjects onto `Aut((B ⧸ Q)/(A ⧸ P))` (J.-P. Serre, *Local
+  -- Fields*, Springer 1979, Ch. I, §7, Proposition 20, for the profinite group `G`)
+  obtain ⟨σ, hσ⟩ := Ideal.Quotient.stabilizerHom_surjective_of_profinite (G := G) P Q φ
+  refine ⟨(σ : G).restrictScalars ℚ_[p], fun x hx => (σ : G).commutes ⟨x, hx⟩, p ^ (n : ℕ),
+    hp.two_le.trans (Nat.le_self_pow n.ne_zero p), fun y hy => ?_⟩
+  have h := DFunLike.congr_fun hσ (Ideal.Quotient.mk Q ⟨y, Valued.integer.mem_iff.mpr hy⟩)
+  rw [Ideal.Quotient.stabilizerHom_apply] at h
+  change _ = iterateFrobenius (B ⧸ Q) p n _ at h
+  rw [iterateFrobenius_def, ← map_pow, Ideal.Quotient.eq, hQ] at h
+  exact h
 
 variable {p}
 
