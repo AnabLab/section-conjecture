@@ -25,8 +25,10 @@ Chapter VII, Theorem 13.4 (Dirichlet density form).
 
 TauCeti proves the ideal-theoretic form,
 `NumberField.Chebotarev.hasNaturalDensity_frobeniusPrimeSet_one`
-(`TauCeti/NumberTheory/Chebotarev/PrimeCounting/SplitsCompletely.lean`), but about a hundred of
-the modules it needs are not in the dependency cache. This statement follows from it for
+(`TauCeti/NumberTheory/Chebotarev/PrimeCounting/SplitsCompletely.lean`), but two modules it
+imports do not compile against the pinned Mathlib and are not covered by
+`scripts/TauCeti-compat.patch`: `NumberField/PrimeIdeal.lean` (l.98) and
+`NumberField/TotallyPositive.lean` (l.140, l.176, `MonoidHom.coe_ofClass`). This follows from it for
 `K = ℚ`, once the prime count over `HeightOneSpectrum (𝓞 ℚ)` is matched with `Nat.primeCounting`
 and complete splitting (`frobeniusPrimeSet_one_eq_setOf_ncard_primesOver_eq_finrank`) with the
 embedding condition. -/
