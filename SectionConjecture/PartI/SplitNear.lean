@@ -5,6 +5,7 @@ import SectionConjecture.PartI.SplitNear.FormalBall
 import SectionConjecture.PartI.SplitNear.ModelComparison
 import SectionConjecture.Foundations.AbVarProduct
 import SectionConjecture.Standard.FormalGroupDivision
+import SectionConjecture.PartI.UnramifiedLift
 
 /-!
 # Finitely many disks downstairs (#968, (eq:splitnear))
@@ -80,8 +81,8 @@ theorem exists_unramified_lift {A : SAV.AbVar k}
       ∀ L : IntermediateField k ℂ_[p], FiniteDimensional k L →
         ∀ u' : A.Point (maxUnramified p k L),
           𝒜.reduction (comap_padicComplexInt p) (A.map (maxUnramified p k L).val u') = σ →
-            Lσ ≤ maxUnramified p k L := by
-  sorry
+            Lσ ≤ maxUnramified p k L :=
+  exists_unramifiedLift p 𝒜 σ
 
 /-- **The disk around an unramified point** (draft §4 l.252–281). Let `q ∈ C_b(K'_0)` and
 `P ∈ C_n(K')` with `π_{nb} P` congruent to `q` modulo `p^{s+1}` in the second coordinate. Then
