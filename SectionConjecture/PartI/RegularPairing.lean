@@ -1,7 +1,7 @@
 import SectionConjecture.PartI.GlobalImage
 import SectionConjecture.PartI.LocalGamma
 import SectionConjecture.PartI.MetroClassesLocal
-import SectionConjecture.PartI.RegularPairingCore
+import SectionConjecture.PartI.RegularPairingApprox
 
 /-!
 # The nonzero regular pairing (P4)
@@ -45,15 +45,6 @@ variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F] [CharZer
   {ρ : PartI.GalS K (Kbar K F) (S : Set ℕ) →* ContinuousOut (GeomProP K F p)}
   (k : Type) [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [Algebra K k]
   (ι : Kbar K F →ₐ[K] AlgebraicClosure k)
-
-/-- The map `G_k → G_{K,S}` along which the local outer action is pulled back. -/
-abbrev localGalHom : Field.absoluteGaloisGroup k →* PartI.GalS K (Kbar K F) (S : Set ℕ) :=
-  (galSHom S).comp (Standard.decompHom ι).toMonoidHom
-
-omit [NumberField K] [CharZero F] in
-/-- `localGalHom` is continuous. -/
-theorem continuous_localGalHom : Continuous (localGalHom S k ι) :=
-  (Standard.galSMk (S : Set ℕ)).continuous.comp (Standard.decompHom ι).continuous
 
 omit [NumberField K] [CharZero F] [Fact (Nat.Prime p)] [Algebra ℚ_[p] k]
   [FiniteDimensional ℚ_[p] k] in
@@ -142,7 +133,7 @@ theorem exists_regPair_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus
       tr (regPair S p k ι s χ U d c) ≠ 0 := by
   obtain ⟨U, c, d, h⟩ := exists_ratRegPair_ne_zero S p k ι s χ hF hg hp hpS hρ hχ hπ hcyc hk
   have hv := continuous_localGalHom (K := K) (F := F) S k ι
-  have hD := isTopologicallyFinitelyGenerated_geomProP_of_curve (K := K) (F := F) p hF
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated (K := K) (F := F) p hF
   have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
   have : T2Space (Field.absoluteGaloisGroup k) :=
     inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))

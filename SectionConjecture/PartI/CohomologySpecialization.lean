@@ -1,6 +1,7 @@
 import Mathlib.RepresentationTheory.Homological.ContCohomology.Functoriality
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.Quotient.Basic
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
 
 /-! # Cohomological specialization with change of coefficients -/
 
@@ -278,3 +279,227 @@ theorem cohomologySpecialization_π (f : X →SL[algebraMap R S] Y)
 end CochainLevel
 
 end SectionConjecture.PartI
+
+noncomputable section
+
+namespace SectionConjecture
+
+open CategoryTheory TauCeti ContRepresentation PartI
+
+section SpecCompat
+
+open TopRep
+
+variable {R S G : Type} [CommRing R] [CommRing S] [Algebra R S]
+  [TopologicalSpace R] [TopologicalSpace S] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+
+/-- Specialization on the resolution commutes with the maps induced by compatible pairs. -/
+theorem resolutionSpec_resolutionMap {H : Type} [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] (φ : H →ₜ* G) {X : TopRep R G} {X' : TopRep S G} {Y : TopRep R H}
+    {Y' : TopRep S H} (f : X →SL[algebraMap R S] X') (g : TopRep.res (φ : H →* G) X ⟶ Y)
+    (g' : TopRep.res (φ : H →* G) X' ⟶ Y') (f' : Y →SL[algebraMap R S] Y')
+    (hc : ∀ x, f' (g x) = g' (f x)) :
+    ∀ (i : ℕ) (F : resolutionX X i),
+      resolutionSpec f' i (ContinuousCohomology.resolutionMap φ g i F) =
+        ContinuousCohomology.resolutionMap φ g' i (resolutionSpec f i F)
+  | 0, F => hc F
+  | i + 1, F => ContinuousMap.ext fun h ↦ by
+      rw [resolutionSpec_succ_apply, ContinuousCohomology.resolutionMap_succ_apply,
+        ContinuousCohomology.resolutionMap_succ_apply, resolutionSpec_succ_apply]
+      exact resolutionSpec_resolutionMap φ f g g' f' hc i _
+
+/-- **Specialization commutes with the maps induced by compatible pairs**: for coefficient maps
+with `f' ∘ g = g' ∘ f`, `spec f' ∘ map φ g = map φ g' ∘ spec f`. -/
+theorem cohomologySpecialization_map {H : Type} [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] (φ : H →ₜ* G) {X : TopRep R G} {X' : TopRep S G} {Y : TopRep R H}
+    {Y' : TopRep S H} (f : X →SL[algebraMap R S] X') (hf : ∀ g x, f (X.ρ g x) = X'.ρ g (f x))
+    (g : TopRep.res (φ : H →* G) X ⟶ Y) (g' : TopRep.res (φ : H →* G) X' ⟶ Y')
+    (f' : Y →SL[algebraMap R S] Y') (hf' : ∀ g x, f' (Y.ρ g x) = Y'.ρ g (f' x))
+    (hc : ∀ x, f' (g x) = g' (f x)) (n : ℕ) (a : continuousCohomology n X) :
+    cohomologySpecialization f' hf' n (ContinuousCohomology.map φ g n a) =
+      ContinuousCohomology.map φ g' n (cohomologySpecialization f hf n a) := by
+  obtain ⟨a, rfl⟩ := (homogeneousCochains X).homologyπ_surjective n a
+  change cohomologySpecialization f' hf' n
+      (ContinuousCohomology.map φ g n (ContinuousCohomology.π X n a)) =
+    ContinuousCohomology.map φ g' n
+      (cohomologySpecialization f hf n (ContinuousCohomology.π X n a))
+  rw [ContinuousCohomology.map_π_apply, cohomologySpecialization_π, cohomologySpecialization_π,
+    ContinuousCohomology.map_π_apply]
+  congr 1
+  apply (homogeneousCochains Y').iCycles_injective n
+  rw [iCycles_cocyclesSpecialization, ContinuousCohomology.iCycles_cocyclesMap_apply,
+    ContinuousCohomology.iCycles_cocyclesMap_apply, iCycles_cocyclesSpecialization]
+  apply Subtype.ext
+  rw [coe_cochainSpec, ContinuousCohomology.coe_cochainsMap_f_apply,
+    ContinuousCohomology.coe_cochainsMap_f_apply, coe_cochainSpec]
+  exact resolutionSpec_resolutionMap φ f g g' f' hc (n + 1) _
+
+/-- **Specialization after a coefficient map** is the specialization along the composite. -/
+theorem cohomologySpecialization_map_id {X Y : TopRep R G} {Y' : TopRep S G} (g : X ⟶ Y)
+    (f' : Y →SL[algebraMap R S] Y') (hf' : ∀ h y, f' (Y.ρ h y) = Y'.ρ h (f' y))
+    (f : X →SL[algebraMap R S] Y') (hc : ∀ x, f' (g.hom x) = f x) (n : ℕ)
+    (a : continuousCohomology n X) :
+    cohomologySpecialization f' hf' n (ContinuousCohomology.map (ContinuousMonoidHom.id G) g n a) =
+      cohomologySpecialization f
+        (fun h x ↦ by rw [← hc, ← hc, TopRep.hom_comm_apply, hf']) n a := by
+  have := cohomologySpecialization_map (ContinuousMonoidHom.id G) f
+    (fun h x ↦ by rw [← hc, ← hc, TopRep.hom_comm_apply, hf']) g (𝟙 _) f' hf' hc n a
+  refine this.trans ?_
+  have h := ContinuousCohomology.map_id Y' n
+  exact congrArg (fun F : continuousCohomology n Y' ⟶ continuousCohomology n Y' ↦
+    F (cohomologySpecialization f _ n a)) h
+
+/-- **A coefficient map after a specialization** is the specialization along the composite. -/
+theorem coeffMap_cohomologySpecialization {X : TopRep R G} {Y Y' : TopRep S G}
+    (f : X →SL[algebraMap R S] Y) (hf : ∀ h x, f (X.ρ h x) = Y.ρ h (f x)) (g : Y ⟶ Y')
+    (f' : X →SL[algebraMap R S] Y') (hc : ∀ x, g.hom (f x) = f' x) (n : ℕ)
+    (a : continuousCohomology n X) :
+    ContinuousCohomology.coeffMap g n (cohomologySpecialization f hf n a) =
+      cohomologySpecialization f'
+        (fun h x ↦ by rw [← hc, ← hc, hf, TopRep.hom_comm_apply]) n a := by
+  have := cohomologySpecialization_map (ContinuousMonoidHom.id G) f hf (𝟙 X) g f'
+    (fun h x ↦ by rw [← hc, ← hc, hf, TopRep.hom_comm_apply]) (fun x ↦ (hc x).symm) n a
+  rw [ContinuousCohomology.coeffMap_def]
+  refine this.symm.trans ?_
+  have h := ContinuousCohomology.map_id X n
+  exact congrArg (cohomologySpecialization f' _ n)
+    (congrArg (fun F : continuousCohomology n X ⟶ continuousCohomology n X ↦ F a) h)
+
+/-- Specialization on the resolution is additive in the coefficient map. -/
+theorem resolutionSpec_add {X : TopRep R G} {Y : TopRep S G} (f f₁ f₂ : X →SL[algebraMap R S] Y)
+    (h : ∀ x, f x = f₁ x + f₂ x) :
+    ∀ (i : ℕ) (x : resolutionX X i),
+      resolutionSpec f i x = resolutionSpec f₁ i x + resolutionSpec f₂ i x
+  | 0, x => h x
+  | i + 1, x => ContinuousMap.ext fun g ↦ by
+      rw [resolutionSpec_succ_apply, resolutionSpec_add f f₁ f₂ h i]
+      rfl
+
+/-- Specialization on the resolution along the zero map. -/
+theorem resolutionSpec_eq_zero {X : TopRep R G} {Y : TopRep S G} (f : X →SL[algebraMap R S] Y)
+    (h : ∀ x, f x = 0) : ∀ (i : ℕ) (x : resolutionX X i), resolutionSpec f i x = 0
+  | 0, x => h x
+  | i + 1, x => ContinuousMap.ext fun g ↦ by
+      rw [resolutionSpec_succ_apply, resolutionSpec_eq_zero f h i]
+      rfl
+
+/-- **Specialization is additive in the coefficient map.** -/
+theorem cohomologySpecialization_add {X : TopRep R G} {Y : TopRep S G}
+    (f f₁ f₂ : X →SL[algebraMap R S] Y) (hf : ∀ g x, f (X.ρ g x) = Y.ρ g (f x))
+    (hf₁ : ∀ g x, f₁ (X.ρ g x) = Y.ρ g (f₁ x)) (hf₂ : ∀ g x, f₂ (X.ρ g x) = Y.ρ g (f₂ x))
+    (h : ∀ x, f x = f₁ x + f₂ x) (n : ℕ) (a : continuousCohomology n X) :
+    cohomologySpecialization f hf n a =
+      cohomologySpecialization f₁ hf₁ n a + cohomologySpecialization f₂ hf₂ n a := by
+  obtain ⟨a, rfl⟩ := (homogeneousCochains X).homologyπ_surjective n a
+  change cohomologySpecialization f hf n (ContinuousCohomology.π X n a) =
+    cohomologySpecialization f₁ hf₁ n (ContinuousCohomology.π X n a) +
+      cohomologySpecialization f₂ hf₂ n (ContinuousCohomology.π X n a)
+  rw [cohomologySpecialization_π, cohomologySpecialization_π, cohomologySpecialization_π,
+    ← map_add]
+  congr 1
+  apply (homogeneousCochains Y).iCycles_injective n
+  rw [map_add, iCycles_cocyclesSpecialization, iCycles_cocyclesSpecialization,
+    iCycles_cocyclesSpecialization]
+  apply Subtype.ext
+  exact (resolutionSpec_add f f₁ f₂ h (n + 1) _).trans rfl
+
+/-- Specialization along the zero map vanishes. -/
+theorem cohomologySpecialization_eq_zero {X : TopRep R G} {Y : TopRep S G}
+    (f : X →SL[algebraMap R S] Y) (hf : ∀ g x, f (X.ρ g x) = Y.ρ g (f x)) (h : ∀ x, f x = 0)
+    (n : ℕ) (a : continuousCohomology n X) : cohomologySpecialization f hf n a = 0 := by
+  obtain ⟨a, rfl⟩ := (homogeneousCochains X).homologyπ_surjective n a
+  change cohomologySpecialization f hf n (ContinuousCohomology.π X n a) = 0
+  have h0 : cocyclesSpecialization f hf n a = 0 := by
+    apply (homogeneousCochains Y).iCycles_injective n
+    rw [map_zero, iCycles_cocyclesSpecialization]
+    apply Subtype.ext
+    exact (resolutionSpec_eq_zero f h (n + 1) _).trans rfl
+  rw [cohomologySpecialization_π, h0, map_zero]
+
+/-- **Specialization along a finite sum of coefficient maps** is the sum of the
+specializations. -/
+theorem cohomologySpecialization_sum {X : TopRep R G} {Y : TopRep S G} {I : Type} (t : Finset I)
+    (F : I → (X →SL[algebraMap R S] Y)) (hF : ∀ i g x, F i (X.ρ g x) = Y.ρ g (F i x))
+    (f : X →SL[algebraMap R S] Y) (hf : ∀ g x, f (X.ρ g x) = Y.ρ g (f x))
+    (h : ∀ x, f x = ∑ i ∈ t, F i x) (n : ℕ) (a : continuousCohomology n X) :
+    cohomologySpecialization f hf n a = ∑ i ∈ t, cohomologySpecialization (F i) (hF i) n a := by
+  classical
+  induction t using Finset.induction_on generalizing f with
+  | empty =>
+    rw [Finset.sum_empty]
+    exact cohomologySpecialization_eq_zero f hf (fun x ↦ (h x).trans Finset.sum_empty) n a
+  | @insert i t hi ih =>
+    rw [Finset.sum_insert hi]
+    let f' : X →SL[algebraMap R S] Y := ∑ j ∈ t, F j
+    have hf'x : ∀ x, f' x = ∑ j ∈ t, F j x := fun x ↦ sum_apply _ _ _
+    have hf' : ∀ g x, f' (X.ρ g x) = Y.ρ g (f' x) := fun g x ↦ by
+      rw [hf'x, hf'x, map_sum]
+      exact Finset.sum_congr rfl fun j _ ↦ hF j g x
+    rw [cohomologySpecialization_add f (F i) f' hf (hF i) hf'
+      (fun x ↦ by rw [h, Finset.sum_insert hi, hf'x]) n a, ih f' hf' hf'x]
+
+variable {X Y Z : TopRep R G} {X' Y' Z' : TopRep S G} (P : TopPairing X Y Z)
+  (P' : TopPairing X' Y' Z') (fX : X →SL[algebraMap R S] X') (fY : Y →SL[algebraMap R S] Y')
+  (fZ : Z →SL[algebraMap R S] Z') (hpair : ∀ x y, fZ (P.bil x y) = P'.bil (fX x) (fY y))
+
+include hpair
+
+/-- Specialization of the pointwise pairing. -/
+theorem resolutionSpec_pointwise : ∀ (n k : ℕ) (hk : k = n) (x : X.V)
+    (F : (TopRep.resolutionX Y n).V),
+    resolutionSpec fZ k (P.pointwise n k hk (x, F)) =
+      P'.pointwise n k hk (fX x, resolutionSpec fY n F)
+  | 0, 0, _, x, F => by
+    rw [TopPairing.pointwise_zero_apply, TopPairing.pointwise_zero_apply]
+    exact hpair x F
+  | n + 1, k + 1, hk, x, F => ContinuousMap.ext fun h ↦ by
+    rw [resolutionSpec_succ_apply, TopPairing.pointwise_succ_apply,
+      TopPairing.pointwise_succ_apply, resolutionSpec_succ_apply]
+    exact resolutionSpec_pointwise n k (Nat.succ.inj hk) x _
+  | 0, _ + 1, hk, _, _ => absurd hk (by omega)
+  | _ + 1, 0, hk, _, _ => absurd hk (by omega)
+
+/-- Specialization of the Alexander–Whitney pairing on the resolution. -/
+theorem resolutionSpec_resolutionCup : ∀ (m n k : ℕ) (hk : k = n + m)
+    (a : (TopRep.resolutionX X (m + 1)).V) (b : (TopRep.resolutionX Y (n + 1)).V),
+    resolutionSpec fZ (k + 1) (P.resolutionCup m n k hk (a, b)) =
+      P'.resolutionCup m n k hk (resolutionSpec fX (m + 1) a, resolutionSpec fY (n + 1) b)
+  | 0, n, k, hk, a, b => ContinuousMap.ext fun h ↦ by
+    rw [resolutionSpec_succ_apply, TopPairing.resolutionCup_zero_apply,
+      TopPairing.resolutionCup_zero_apply, resolutionSpec_succ_apply, resolutionSpec_succ_apply,
+      resolutionSpec_pointwise P P' fX fY fZ hpair]
+    rfl
+  | m + 1, n, k + 1, hk, a, b => ContinuousMap.ext fun h ↦ by
+    rw [resolutionSpec_succ_apply, TopPairing.resolutionCup_succ_apply,
+      TopPairing.resolutionCup_succ_apply, resolutionSpec_succ_apply]
+    exact resolutionSpec_resolutionCup m n k (Nat.succ.inj hk) _ b
+  | _ + 1, _, 0, hk, _, _ => absurd hk (by omega)
+
+/-- **Specialization is compatible with cup products**: for coefficient maps intertwining the
+pairings, `spec fZ (a ⌣ b) = spec fX a ⌣ spec fY b`. -/
+theorem cohomologySpecialization_cup (hfX : ∀ g x, fX (X.ρ g x) = X'.ρ g (fX x))
+    (hfY : ∀ g x, fY (Y.ρ g x) = Y'.ρ g (fY x)) (hfZ : ∀ g x, fZ (Z.ρ g x) = Z'.ρ g (fZ x))
+    (m n : ℕ) (a : continuousCohomology m X) (b : continuousCohomology n Y) :
+    cohomologySpecialization fZ hfZ (m + n) (P.cup m n a b) =
+      P'.cup m n (cohomologySpecialization fX hfX m a) (cohomologySpecialization fY hfY n b) := by
+  obtain ⟨a, rfl⟩ := (homogeneousCochains X).homologyπ_surjective m a
+  obtain ⟨b, rfl⟩ := (homogeneousCochains Y).homologyπ_surjective n b
+  change cohomologySpecialization fZ hfZ (m + n)
+      (P.cup m n (ContinuousCohomology.π X m a) (ContinuousCohomology.π Y n b)) =
+    P'.cup m n (cohomologySpecialization fX hfX m (ContinuousCohomology.π X m a))
+      (cohomologySpecialization fY hfY n (ContinuousCohomology.π Y n b))
+  rw [TopPairing.cup_π, cohomologySpecialization_π, cohomologySpecialization_π,
+    cohomologySpecialization_π, TopPairing.cup_π]
+  congr 1
+  apply (homogeneousCochains Z').iCycles_injective (m + n)
+  rw [iCycles_cocyclesSpecialization, TopPairing.iCycles_cupCocycles,
+    TopPairing.iCycles_cupCocycles, iCycles_cocyclesSpecialization,
+    iCycles_cocyclesSpecialization]
+  apply Subtype.ext
+  rw [coe_cochainSpec, TopPairing.coe_cupCochain, TopPairing.coe_cupCochain, coe_cochainSpec,
+    coe_cochainSpec, TopPairing.resolutionCupPairing_apply, TopPairing.resolutionCupPairing_apply]
+  exact resolutionSpec_resolutionCup P P' fX fY fZ hpair m n (m + n) _ _ _
+
+end SpecCompat
+
+end SectionConjecture

@@ -30,8 +30,6 @@ uniform with `P^{p^j} = p^{1+j} T ⋊ H^{p^j}` (`exists_uniform_affine`). Pulled
 are `affineLevel`s (`exists_uniform_affineLevels_of_coord`).
 -/
 
-set_option autoImplicit false
-
 namespace SectionConjecture.PartI.UniformLevels
 
 variable {p : ℕ} [Fact p.Prime]
@@ -145,26 +143,12 @@ section Transport
 variable {A B : Type*} [Group A] [TopologicalSpace A] [IsTopologicalGroup A] [Group B]
   [TopologicalSpace B] [IsTopologicalGroup B]
 
-/-- A continuous homomorphism maps `A^n` into `B^n`. -/
-theorem powerSubgroup_le_comap_of_continuous (n : ℕ) (f : A →* B) (hf : Continuous f) :
-    powerSubgroup A n ≤ (powerSubgroup B n).comap f := by
-  have hC : (Subgroup.closure {g : A | ∃ x : A, x ^ n = g}).map f ≤
-      Subgroup.closure {g : B | ∃ x : B, x ^ n = g} := by
-    rw [MonoidHom.map_closure]
-    refine Subgroup.closure_mono ?_
-    rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
-    exact ⟨f x, (map_pow f x n).symm⟩
-  have hC' : f '' ((Subgroup.closure {g : A | ∃ x : A, x ^ n = g} : Subgroup A) : Set A) ⊆
-      Subgroup.closure {g : B | ∃ x : B, x ^ n = g} := hC
-  intro x hx
-  exact ((image_closure_subset_closure_image hf).trans (closure_mono hC')) ⟨x, hx, rfl⟩
-
 /-- **`e(A^n) = B^n`** for an isomorphism `e : A ≃ₜ* B` of topological groups. -/
 theorem powerSubgroup_map_continuousMulEquiv (e : A ≃ₜ* B) (n : ℕ) :
     (powerSubgroup A n).map (e : A →* B) = powerSubgroup B n := by
   refine le_antisymm (Subgroup.map_le_iff_le_comap.2
-    (powerSubgroup_le_comap_of_continuous n _ e.continuous)) fun x hx ↦ ?_
-  exact ⟨e.symm x, powerSubgroup_le_comap_of_continuous n (e.symm : B →* A) e.symm.continuous hx,
+    (Standard.powerSubgroup_le_comap n _ e.continuous)) fun x hx ↦ ?_
+  exact ⟨e.symm x, Standard.powerSubgroup_le_comap n (e.symm : B →* A) e.symm.continuous hx,
     e.apply_symm_apply x⟩
 
 omit [Fact p.Prime] [IsTopologicalGroup A] [IsTopologicalGroup B] in
