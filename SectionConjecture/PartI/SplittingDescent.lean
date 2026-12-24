@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.OuterGalS
 import SectionConjecture.PartI.MetroTower
+import SectionConjecture.PartI.LocalPointInertia
 
 /-!
 # The splitting kills inertia outside `S`
@@ -224,7 +225,28 @@ theorem exists_conjAut_eq_one_mul_inv_mem_abelianLevel [NumberField K]
     (hgood : 𝒞.X.HasGoodReduction (W.comap (algebraMap K (Kbar K F))))
     (τ : W.decompositionSubgroup K) (hτ : τ ∈ ValuationSubring.inertiaSubgroup K W) (n : ℕ) :
     ∃ c : Pi1 K F, conjAut K F p c = 1 ∧ f (τ : GK K F) * c⁻¹ ∈ abelianLevel K F p n := by
-  sorry
+  by_cases h0 : ringChar (IsLocalRing.ResidueField W) = 0
+  · refine ⟨1, map_one _, ?_⟩
+    rw [coe_eq_one_of_ringChar_eq_zero W h0 τ hτ, inv_one, mul_one]
+    exact section_one_mem hab n
+  obtain ⟨w, hw⟩ := exists_heightOneSpectrum_of_ringChar_ne_zero W h0
+  obtain ⟨_, hz⟩ := hloc w fun q hq hqw =>
+    hWS₀ q hq (ringChar_eq_of_natCast_mem_asIdeal hw q.2 hqw)
+  obtain ⟨z', -⟩ := hz n
+  obtain ⟨x, hx, hxτ, a, ha, hax⟩ := exists_mem_specialInertia_conj_mem_coverSubgroup hF f hcont
+    hres p hab 𝒞 w W hw hgood n z' τ hτ
+  have hxc := conjAut_eq_one_of_mem_specialInertia hF p 𝒞.X 𝒞.ηX 𝒞.flat_ηX 𝒞.mono_ηX W hWp
+    hgood hx
+  refine ⟨a * (x : Pi1 K F) * a⁻¹, by simp [hxc], ?_⟩
+  have hcτ : pi1Res K F (a * (x : Pi1 K F) * a⁻¹) = τ := by simp [MonoidHom.mem_ker.mp ha, hxτ]
+  obtain ⟨g, hg⟩ := exists_mem_abelianLevel_of_mem_coverSubgroup f p n (fun g h => hab g h n) hax
+  have hgτ : g = τ := by
+    have := MonoidHom.mem_ker.mp (abelianLevel_le_ker p n hg)
+    rwa [map_mul, map_inv, hres, hcτ, inv_mul_eq_one] at this
+  rw [hgτ] at hg
+  have := (abelianLevel_normal p n).conj_mem _ (inv_mem hg) (a * (x : Pi1 K F) * a⁻¹)
+  convert this using 1
+  group
 
 /-- The inertia groups outside `S` map, modulo `Δ_n`, into the image of the centralizer of `Δ`.
 That image is closed and normal, so it contains the image of `ker (G_K → G_{K,S})`. -/
