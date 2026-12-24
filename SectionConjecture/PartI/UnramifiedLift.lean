@@ -36,7 +36,7 @@ variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [Algebra ℚ_[p] k]
 
 /-- A finite extension of `k` inside `ℂ_p` is closed. -/
 theorem isClosed_of_finiteDimensional (L : IntermediateField k ℂ_[p])
-    (hL : FiniteDimensional k L) : IsClosed (L : Set ℂ_[p]) := by
+    (hL : FiniteDimensional k L) (_test : True := trivial) : IsClosed (L : Set ℂ_[p]) := by
   have : IsScalarTower ℚ_[p] k L := ⟨fun a b x => Subtype.ext (smul_assoc a b (x : ℂ_[p]))⟩
   have h : FiniteDimensional ℚ_[p] L := Module.Finite.trans k L
   have : FiniteDimensional ℚ_[p] (L.toSubalgebra.restrictScalars ℚ_[p]).toSubmodule := h
