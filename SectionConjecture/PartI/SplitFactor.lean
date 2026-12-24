@@ -34,11 +34,11 @@ The local group `Π_v = OuterPullback ρ_v` for `ρ_v = ρ ∘ ι` (P2's `localO
   * `exists_levelEdgeMod_eq_local` (`sorry`): every compatible system of edge classes of `Π_v`
     is the edge system of an integral class of geometric degree zero (the local twin of
     `exists_levelEdgeMod_eq`, l.124–129 and l.172–183);
-  * `dotPairing_cup_eq_zero` (`sorry`): the cup product of two classes of geometric degree zero
+  * `intDotPairing_cup_eq_zero` (`sorry`): the cup product of two classes of geometric degree zero
     with zero edge classes vanishes ("filtration three vanishes", l.541–543).
 
-  The rest of the proof is here: the pairing `dotPairing` on `ℤ_p[Γ/H](1)`, its
-  self-adjointness for `N_W` (`dotPairing_cup_pushPull`), the coefficient computation
+  The rest of the proof is here: the pairing `intDotPairing` on `ℤ_p[Γ/H](1)`, its
+  self-adjointness for `N_W` (`intDotPairing_cup_pushPull`), the coefficient computation
   `tr_cup_spec_localPush` (l.544–553), and the double duality over `ℤ_p` (`splitfactor_of_lift`).
 -/
 
@@ -239,8 +239,9 @@ variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
   (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ) (H : Subgroup (Gamma ρ))
   [Finite (Gamma ρ ⧸ H)]
 
-/-- **The dot product** `ℤ_p[Γ/H](1) × ℤ_p[Γ/H](1) → ℤ_p(2)`, `(φ, ψ) ↦ ∑_t φ(t) ψ(t)`. -/
-def dotPairing :
+/-- **The integral dot product** `ℤ_p[Γ/H](1) × ℤ_p[Γ/H](1) → ℤ_p(2)`, `(φ, ψ) ↦ ∑_t φ(t) ψ(t)`,
+the integral form of `LocalPairing`'s `dotPairing`. -/
+def intDotPairing :
     TopPairing (twistPermRep p s χ H) (twistPermRep p s χ H) (intTwistRep ρ p χ 2) :=
   letI := Fintype.ofFinite (Gamma ρ ⧸ H)
   { bil := LinearMap.mk₂ ℤ_[p]
@@ -268,9 +269,9 @@ def dotPairing :
       simp only [pow_two, MonoidHom.mul_apply, Units.val_mul] }
 
 omit [IsTopologicalGroup G] in
-theorem dotPairing_bil (φ ψ : Gamma ρ ⧸ H → ℤ_[p]) :
+theorem intDotPairing_bil (φ ψ : Gamma ρ ⧸ H → ℤ_[p]) :
     letI := Fintype.ofFinite (Gamma ρ ⧸ H)
-    (dotPairing p s χ H).bil φ ψ = ∑ t, φ t * ψ t :=
+    (intDotPairing p s χ H).bil φ ψ = ∑ t, φ t * ψ t :=
   rfl
 
 end Dot
@@ -390,7 +391,7 @@ theorem gammaQuotMap_smul (q : ℕ) (a : Gamma (ρ.comp ι))
 omit [IsTopologicalGroup G] [IsTopologicalGroup G'] in
 open scoped Classical in
 /-- `π_{n,*}` on functions: the sum over the fibre of `T_n → T_{b,n}`. -/
-theorem localPush_apply {L : Subgroup (TopologicalAbelianization D)}
+theorem localPush_apply_eq_sum {L : Subgroup (TopologicalAbelianization D)}
     (hL : IsImageStable (ρ.comp ι) L) (b n : ℕ)
     [Finite (Gamma (ρ.comp ι) ⧸ gammaLevel (ρ.comp ι) (p ^ n))]
     (F : Gamma ρ ⧸ gammaLevel ρ (p ^ n) → ℤ_[p])
@@ -420,7 +421,7 @@ theorem localPush_apply_smul {L : Subgroup (TopologicalAbelianization D)}
         (fun x ↦ F (gammaComap ρ ι a • x)) t := by
   classical
   let := Fintype.ofFinite (Gamma (ρ.comp ι) ⧸ gammaLevel (ρ.comp ι) (p ^ n))
-  rw [localPush_apply, localPush_apply]
+  rw [localPush_apply_eq_sum, localPush_apply_eq_sum]
   refine Fintype.sum_equiv (MulAction.toPerm a⁻¹) _ _ fun x ↦ ?_
   simp only [MulAction.toPerm_apply, quotientMapOfLE_smul, gammaQuotMap_smul, map_inv,
     smul_inv_smul, inv_smul_eq_iff]
@@ -567,13 +568,13 @@ theorem twistPermPushPull_apply (φ : Gamma ρ ⧸ H → ℤ_[p]) (t : Gamma ρ 
 
 omit [IsTopologicalGroup G] [Finite (Gamma ρ ⧸ H')] in
 /-- **`N_W` is self-adjoint** for the dot product. -/
-theorem dotPairing_precomp_pushPull :
-    (dotPairing p s χ H).precomp (twistPermPush p s χ h ≫ twistPermPull p s χ h) (𝟙 _) =
-      (dotPairing p s χ H).precomp (𝟙 _) (twistPermPush p s χ h ≫ twistPermPull p s χ h) := by
+theorem intDotPairing_precomp_pushPull :
+    (intDotPairing p s χ H).precomp (twistPermPush p s χ h ≫ twistPermPull p s χ h) (𝟙 _) =
+      (intDotPairing p s χ H).precomp (𝟙 _) (twistPermPush p s χ h ≫ twistPermPull p s χ h) := by
   classical
   let := Fintype.ofFinite (Gamma ρ ⧸ H)
   refine TopPairing.ext (LinearMap.ext₂ fun φ ψ ↦ ?_)
-  rw [TopPairing.precomp_bil, TopPairing.precomp_bil, dotPairing_bil, dotPairing_bil]
+  rw [TopPairing.precomp_bil, TopPairing.precomp_bil, intDotPairing_bil, intDotPairing_bil]
   change ∑ t, (twistPermPush p s χ h ≫ twistPermPull p s χ h).hom.toContinuousLinearMap φ t *
       ψ t = ∑ t, φ t *
         (twistPermPush p s χ h ≫ twistPermPull p s χ h).hom.toContinuousLinearMap ψ t
@@ -588,16 +589,17 @@ theorem dotPairing_precomp_pushPull :
 
 omit [Finite (Gamma ρ ⧸ H')] in
 /-- `N_W` moves across the cup product for the dot product. -/
-theorem dotPairing_cup_pushPull (X Y : continuousCohomology 2 (twistPermRep p s χ H)) :
-    (dotPairing p s χ H).cup 2 2 (coeffMap (twistPermPush p s χ h ≫ twistPermPull p s χ h) 2 X) Y =
-      (dotPairing p s χ H).cup 2 2 X
+theorem intDotPairing_cup_pushPull (X Y : continuousCohomology 2 (twistPermRep p s χ H)) :
+    (intDotPairing p s χ H).cup 2 2
+        (coeffMap (twistPermPush p s χ h ≫ twistPermPull p s χ h) 2 X) Y =
+      (intDotPairing p s χ H).cup 2 2 X
         (coeffMap (twistPermPush p s χ h ≫ twistPermPull p s χ h) 2 Y) := by
-  have h1 := (dotPairing p s χ H).cup_coeffMap_precomp
+  have h1 := (intDotPairing p s χ H).cup_coeffMap_precomp
     (twistPermPush p s χ h ≫ twistPermPull p s χ h) (𝟙 _) 2 2 X Y
-  have h2 := (dotPairing p s χ H).cup_coeffMap_precomp (𝟙 _)
+  have h2 := (intDotPairing p s χ H).cup_coeffMap_precomp (𝟙 _)
     (twistPermPush p s χ h ≫ twistPermPull p s χ h) 2 2 X Y
   rw [ContinuousCohomology.coeffMap_id] at h1 h2
-  rw [dotPairing_precomp_pushPull] at h1
+  rw [intDotPairing_precomp_pushPull] at h1
   exact h1.trans h2.symm
 
 variable [CompactSpace D] [CompactSpace (OuterPullback ρ)]
@@ -862,9 +864,9 @@ theorem sum_quotConv_mul_localPush (φ : Gamma (ρ.comp ι) ⧸ (gammaComapONS �
 omit [IsTopologicalGroup G] [IsTopologicalGroup G'] in
 /-- The dot product of the two specializations at finite level is a combination of the pairings
 `dotLevel U x`, after right translations. -/
-theorem dotPairing_precomp_eq :
+theorem intDotPairing_precomp_eq :
     letI := Fintype.ofFinite (Gamma ρ ⧸ U.toSubgroup)
-    (dotPairing p (s.comap ι hι) (χ.comp ι) (localLevel (ρ.comp ι) p hL b n)).precomp
+    (intDotPairing p (s.comap ι hι) (χ.comp ι) (localLevel (ρ.comp ι) p hL b n)).precomp
         (twistMap _ ((TopRep.resFunctor (s.comap ι hι).toGammaHom).map
           (quotConv p (gammaComapONS ρ ι U) hUv u)))
         ((TopRep.resFunctor _).map (twistMap _ ((TopRep.resFunctor s.toGammaHom).map
@@ -874,13 +876,13 @@ theorem dotPairing_precomp_eq :
   let := Fintype.ofFinite (Gamma ρ ⧸ U.toSubgroup)
   refine TopPairing.ext (LinearMap.ext₂ fun φ ψ ↦ ?_)
   rw [TopPairing.precomp_bil, TopPairing.precomp_bil, sum_hom_apply]
-  change (dotPairing p (s.comap ι hι) (χ.comp ι) (localLevel (ρ.comp ι) p hL b n)).bil
+  change (intDotPairing p (s.comap ι hι) (χ.comp ι) (localLevel (ρ.comp ι) p hL b n)).bil
       ((quotConv p (gammaComapONS ρ ι U) hUv u).hom.toContinuousLinearMap φ)
       ((localPush hι s χ hL b n).hom.toContinuousLinearMap
         ((quotConv p U hU z).hom.toContinuousLinearMap ψ)) =
     (dotLevel ι hι p s χ U 1).bil φ
       (∑ x, pairCoeff hι s χ hL b n U hU u z x • fun β ↦ ψ (β * x))
-  rw [dotPairing_bil, quotConv_apply, quotConv_apply, sum_quotConv_mul_localPush]
+  rw [intDotPairing_bil, quotConv_apply, quotConv_apply, sum_quotConv_mul_localPush]
   simp only [dotLevel, LinearMap.mk₂_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
 
 omit [IsTopologicalGroup G] in
@@ -893,14 +895,14 @@ theorem cup_quotConv_localPush
       (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
         (twistPermRep p s χ U.toSubgroup))) :
     letI := Fintype.ofFinite (Gamma ρ ⧸ U.toSubgroup)
-    (dotPairing p (s.comap ι hι) (χ.comp ι) (localLevel (ρ.comp ι) p hL b n)).cup 2 2
+    (intDotPairing p (s.comap ι hι) (χ.comp ι) (localLevel (ρ.comp ι) p hL b n)).cup 2 2
         (coeffMap (twistMap _ ((TopRep.resFunctor (s.comap ι hι).toGammaHom).map
           (quotConv p (gammaComapONS ρ ι U) hUv u))) 2 dU)
         (coeffMap ((TopRep.resFunctor _).map (twistMap _ ((TopRep.resFunctor s.toGammaHom).map
           (quotConv p U hU z))) ≫ localPush hι s χ hL b n) 2 cU) =
       ∑ x, pairCoeff hι s χ hL b n U hU u z x • (dotLevel ι hι p s χ U x).cup 2 2 dU cU := by
   let := Fintype.ofFinite (Gamma ρ ⧸ U.toSubgroup)
-  rw [TopPairing.cup_coeffMap_precomp, dotPairing_precomp_eq, ← TopPairing.cup_coeffMap_precomp,
+  rw [TopPairing.cup_coeffMap_precomp, intDotPairing_precomp_eq, ← TopPairing.cup_coeffMap_precomp,
     ContinuousCohomology.coeffMap_id, coeffMap_sum_smul_apply, map_sum]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [map_smul, ← dotLevel_precomp_resRightTransl hι s χ U x, ← TopPairing.cup_coeffMap_precomp,
@@ -949,7 +951,7 @@ theorem tr_cup_spec_localPush
     (hμ : IsPairingMeasure ι hι p s χ tr d c μ) (U₀ : OpenNormalSubgroup (Gamma (ρ.comp ι)))
     (hU₀ : U₀.toSubgroup ≤ localLevel (ρ.comp ι) p hL b n) :
     letI := Fintype.ofFinite (Gamma (ρ.comp ι) ⧸ localLevel (ρ.comp ι) p hL b n)
-    tr ((dotPairing p (s.comap ι hι) (χ.comp ι) (localLevel (ρ.comp ι) p hL b n)).cup 2 2
+    tr ((intDotPairing p (s.comap ι hι) (χ.comp ι) (localLevel (ρ.comp ι) p hL b n)).cup 2 2
         (ContinuousCohomology.map (ContinuousMonoidHom.id _)
           (specH p (s.comap ι hι) (χ.comp ι) U₀ hU₀ u) 2 d)
         (ContinuousCohomology.map (OuterPullback.comapHom ρ ι hι) (localPush hι s χ hL b n) 2
@@ -1055,12 +1057,12 @@ subquotients of `H^a(G_k, H^{4-a}(Δ, ℤ/p^m(χ²)))` for `a ≥ 3`, which vani
 to zero modulo every `p^m`. It is zero, since `H⁴(Π, ℤ_p(χ²)) → lim_m H⁴(Π, ℤ/p^m(χ²))` is
 injective: the groups `H³(Π, ℤ/p^m(χ²))` are finite (Tate 1976, Proposition 2.2). Needs further
 decomposition. -/
-theorem dotPairing_cup_eq_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+theorem intDotPairing_cup_eq_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (X Y : continuousCohomology 2 (twistPermRep p s χ H))
     (hX : ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 X = 0)
     (hY : ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 Y = 0)
     (hY0 : ∀ m, levelEdgeMod p s χ H hρ hχ hH m Y = 0) :
-    (dotPairing p s χ H).cup 2 2 X Y = 0 := by
+    (intDotPairing p s χ H).cup 2 2 X Y = 0 := by
   sorry
 
 end LocalSteps
@@ -1118,17 +1120,17 @@ variable {K F : Type} [Field K] [Field F] [Algebra K F] [CharZero F] (p : ℕ) [
 /-- **The local pairing depends only on the edge system** (draft §5, splitglobal.tex l.534–543):
 for `X` of geometric degree zero, the cup product `X ⌣ Y` for `ℤ_p[Γ/H](1)` depends only on the
 edge system of `Y` of geometric degree zero, because filtration three vanishes
-(`dotPairing_cup_eq_zero`). -/
-theorem dotPairing_cup_eq_of_levelEdgeMod_eq (hF : IsCurveFunctionField K F)
+(`intDotPairing_cup_eq_zero`). -/
+theorem intDotPairing_cup_eq_of_levelEdgeMod_eq (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (X Y Y' : continuousCohomology 2 (twistPermRep p s χ H))
     (hX : ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 X = 0)
     (hY : ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 Y = 0)
     (hY' : ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 Y' = 0)
     (hYY' : ∀ m, levelEdgeMod p s χ H hρ hχ hH m Y = levelEdgeMod p s χ H hρ hχ hH m Y') :
-    (dotPairing p s χ H).cup 2 2 X Y = (dotPairing p s χ H).cup 2 2 X Y' := by
+    (intDotPairing p s χ H).cup 2 2 X Y = (intDotPairing p s χ H).cup 2 2 X Y' := by
   have : CharZero K := (RingHom.charZero_iff (algebraMap K F).injective).2 inferInstance
   have hc : Subgroup.center (GeomProP K F p) = ⊥ := center_geomProP_eq_bot hF hg p
-  have h := dotPairing_cup_eq_zero p s χ H hρ hχ hH hF hg X (Y - Y') hX
+  have h := intDotPairing_cup_eq_zero p s χ H hρ hχ hH hF hg X (Y - Y') hX
     (by rw [map_sub, hY, hY', sub_zero]) fun m ↦ by
       rw [levelEdgeMod_sub p s χ H hρ hχ hH hc m hY hY', hYY' m, sub_self]
   rwa [map_sub, sub_eq_zero] at h
@@ -1137,7 +1139,7 @@ theorem dotPairing_cup_eq_of_levelEdgeMod_eq (hF : IsCurveFunctionField K F)
 degree zero and `N_W X = 0`, then `X ⌣ Y' = 0` for every `Y'` of geometric degree zero whose
 edge system is `N_W` of the edge system of a class `Y` of geometric degree zero, because `N_W`
 is self-adjoint. -/
-theorem dotPairing_cup_eq_zero_of_pushPull (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+theorem intDotPairing_cup_eq_zero_of_pushPull (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     {H' : Subgroup (Gamma ρ)} (h : H ≤ H') [Finite (Gamma ρ ⧸ H')]
     (X Y Y' : continuousCohomology 2 (twistPermRep p s χ H))
     (hX : ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 X = 0)
@@ -1146,21 +1148,21 @@ theorem dotPairing_cup_eq_zero_of_pushPull (hF : IsCurveFunctionField K F) (hg :
     (hY' : ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 Y' = 0)
     (hYY' : ∀ m, levelEdgeMod p s χ H hρ hχ hH m Y' =
       levelEdgePushPull p s χ m h hρ hχ hH (levelEdgeMod p s χ H hρ hχ hH m Y)) :
-    (dotPairing p s χ H).cup 2 2 X Y' = 0 := by
+    (intDotPairing p s χ H).cup 2 2 X Y' = 0 := by
   have : CharZero K := (RingHom.charZero_iff (algebraMap K F).injective).2 inferInstance
   have hc : Subgroup.center (GeomProP K F p) = ⊥ := center_geomProP_eq_bot hF hg p
   have hNY := map_map_id_eq_zero (OuterPullback.inclHom ρ)
     (twistPermPush p s χ h ≫ twistPermPull p s χ h) 2 Y hY
-  rw [dotPairing_cup_eq_of_levelEdgeMod_eq p s χ H hρ hχ hH hF hg X Y' _ hX hY' hNY fun m ↦
+  rw [intDotPairing_cup_eq_of_levelEdgeMod_eq p s χ H hρ hχ hH hF hg X Y' _ hX hY' hNY fun m ↦
     (hYY' m).trans (levelEdgeMod_pushPull p s χ h m hρ hχ hH hc Y hY).symm]
-  erw [← dotPairing_cup_pushPull, hXN]
+  erw [← intDotPairing_cup_pushPull, hXN]
   rw [map_zero, LinearMap.zero_apply]
 
 /-- **The pairing with the edge systems, as a map to the double dual** (draft §5,
 splitglobal.tex l.534–540): given classes `X φ` of geometric degree zero, linear in a linear form
 `φ` on `R`, and lifts `Yl y` of geometric degree zero of the compatible systems `y`, the
 functional `y ↦ (φ ↦ tr(X φ ⌣ Yl y))` is additive, since the pairing depends only on the edge
-system (`dotPairing_cup_eq_of_levelEdgeMod_eq`). -/
+system (`intDotPairing_cup_eq_of_levelEdgeMod_eq`). -/
 theorem exists_edgePairing (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (R : Type) [AddCommGroup R] [Module ℤ_[p] R]
     (tr : continuousCohomology (2 + 2) (intTwistRep ρ p χ 2) →ₗ[ℤ_[p]] ℤ_[p])
@@ -1171,17 +1173,17 @@ theorem exists_edgePairing (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F
     (hYle : ∀ y m, levelEdgeMod p s χ H hρ hχ hH m (Yl y) =
       (y : ∀ m, LevelEdgeH p s χ H hρ hχ hH m) m) :
     ∃ Λ : levelEdgeSystem p s χ H hρ hχ hH →+ Module.Dual ℤ_[p] (Module.Dual ℤ_[p] R),
-      ∀ y φ, Λ y φ = tr ((dotPairing p s χ H).cup 2 2 (X φ) (Yl y)) := by
+      ∀ y φ, Λ y φ = tr ((intDotPairing p s χ H).cup 2 2 (X φ) (Yl y)) := by
   have : CharZero K := (RingHom.charZero_iff (algebraMap K F).injective).2 inferInstance
   have hc : Subgroup.center (GeomProP K F p) = ⊥ := center_geomProP_eq_bot hF hg p
-  refine ⟨AddMonoidHom.mk' (fun y ↦ tr ∘ₗ ((dotPairing p s χ H).cup 2 2).flip (Yl y) ∘ₗ X)
+  refine ⟨AddMonoidHom.mk' (fun y ↦ tr ∘ₗ ((intDotPairing p s χ H).cup 2 2).flip (Yl y) ∘ₗ X)
     fun y y' ↦ ?_, fun _ _ ↦ rfl⟩
   have hadd : ∀ m, levelEdgeMod p s χ H hρ hχ hH m (Yl (y + y')) =
       levelEdgeMod p s χ H hρ hχ hH m (Yl y + Yl y') := fun m ↦
     (hYle (y + y') m).trans ((congrArg₂ (· + ·) (hYle y m).symm (hYle y' m).symm).trans
       (levelEdgeMod_add' p s χ H hρ hχ hH hc m (hYl y) (hYl y')).symm)
   refine LinearMap.ext fun φ ↦ ?_
-  have h := dotPairing_cup_eq_of_levelEdgeMod_eq p s χ H hρ hχ hH hF hg (X φ) (Yl (y + y'))
+  have h := intDotPairing_cup_eq_of_levelEdgeMod_eq p s χ H hρ hχ hH hF hg (X φ) (Yl (y + y'))
     (Yl y + Yl y') (hX φ) (hYl _) (by rw [map_add, hYl, hYl, add_zero]) hadd
   simp only [LinearMap.comp_apply, LinearMap.flip_apply, LinearMap.add_apply]
   rw [h, map_add, map_add]
@@ -1246,7 +1248,7 @@ theorem tr_cup_eq_of_levelEdgeMod_eq_spec (hF : IsCurveFunctionField K F) (hg : 
         (ContinuousCohomology.map (OuterPullback.comapHom ρ ιv hιc) (localPush hιc s χ hL b n) 2
           (ContinuousCohomology.map (ContinuousMonoidHom.id _) (spec p s χ (p ^ n) U hU z) 2 c))) :
     letI := Fintype.ofFinite (Gamma (ρ.comp ιv) ⧸ localLevel (ρ.comp ιv) p hL b n)
-    tr ((dotPairing p (s.comap ιv hιc) (χ.comp ιv) (localLevel (ρ.comp ιv) p hL b n)).cup 2 2
+    tr ((intDotPairing p (s.comap ιv hιc) (χ.comp ιv) (localLevel (ρ.comp ιv) p hL b n)).cup 2 2
         (ContinuousCohomology.map (ContinuousMonoidHom.id _)
           (specH p (s.comap ιv hιc) (χ.comp ιv) U₀ hU₀ u) 2 d) Y) =
       ∑ t, u t * (localPush hιc s χ hL b n).hom.toContinuousLinearMap (lamAct p U hU μ z) t := by
@@ -1256,7 +1258,7 @@ theorem tr_cup_eq_of_levelEdgeMod_eq_spec (hF : IsCurveFunctionField K F) (hg : 
       | H g => exact ⟨g, rfl⟩
   have hYgeo := map_incl_map_comapHom_eq_zero hιc (localPush hιc s χ hL b n) 2 _
     (resGeom_spec_eq_zero_geomProP p s χ hF (le_trans (by norm_num) hg) hρ (p ^ n) U hU z hz c)
-  rw [dotPairing_cup_eq_of_levelEdgeMod_eq p (s.comap ιv hιc) (χ.comp ιv) _ (hρ.comp hιc)
+  rw [intDotPairing_cup_eq_of_levelEdgeMod_eq p (s.comap ιv hιc) (χ.comp ιv) _ (hρ.comp hιc)
     (hχ.comp hιc) hH hF hg _ Y _ hX hY hYgeo hYe]
   exact tr_cup_spec_localPush hιc s χ hL b n U hU u z tr d c μ hμ U₀ hU₀
 
@@ -1474,7 +1476,7 @@ theorem splitfactor_of_lift (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K 
     rw [← Module.forall_dual_apply_eq_zero_iff ℤ_[p]]
     intro φ
     change φ ((Module.evalEquiv ℤ_[p] R).symm (Λ y')) = 0
-    have h := dotPairing_cup_eq_zero_of_pushPull p (s.comap ιv hιc) (χ.comp ιv)
+    have h := intDotPairing_cup_eq_zero_of_pushPull p (s.comap ιv hιc) (χ.comp ιv)
       (localLevel (ρ.comp ιv) p hL b n) (hρ.comp hιc) (hχ.comp hιc) hH hF hg hHA (X φ) (Yl y)
       (Yl y') (hXgeo φ) (hXN φ) (hYlgeo y) (hYlgeo y') fun m ↦
         (hYledge y' m).trans ((hy' m).trans (congrArg _ (hYledge y m).symm))
