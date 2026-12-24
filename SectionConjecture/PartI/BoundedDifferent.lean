@@ -7,6 +7,7 @@ import SectionConjecture.AbelianVarieties.GoodReduction
 import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
+import SectionConjecture.Foundations.PointsSeparated
 
 /-!
 # Bounded differents (#715, Lemma 2.5 `lem:bounded` and (eq:unrclose))
@@ -329,7 +330,9 @@ neighbourhood of the origin of the special fibre agree with those of `0` modulo 
 theorem eq_zero_of_forall_reductionMod_eq_zero {x : A.Point ℂ_[p]}
     (hx : ∀ m : ℕ, 𝒜.reductionMod (comap_padicComplexInt p)
       (Ideal.span {(p : PadicComplexInt p) ^ m}) x = 0) : x = 0 := by
-  sorry
+  refine 𝒜.eq_of_forall_reductionMod_eq (comap_padicComplexInt p) _
+    (PadicComplexInt.iInf_span_natCast_pow_eq_bot p) fun m => ?_
+  rw [hx m, map_zero]
 
 omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
 /-- **`A(\widehat{k^{ur}})` is `p`-adically complete** (draft §2 l.427–429, "convergence of
