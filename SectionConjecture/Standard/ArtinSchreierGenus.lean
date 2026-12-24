@@ -251,12 +251,197 @@ theorem separable_asPoly [CharP k p] : (asPoly x p Q).Separable := by
 theorem isIntegral_of_asPoly [Fact p.Prime] (hxy : y ^ p - y = aeval x Q) : IsIntegral k⟮x⟯ y :=
   ⟨asPoly x p Q, monic_asPoly, by rw [← aeval_def]; exact aeval_asPoly hxy⟩
 
+theorem adjoin_simple_eq_top (hgen : IntermediateField.adjoin k {x, y} = ⊤) : k⟮x⟯⟮y⟯ = ⊤ := by
+  rw [← restrictScalars_eq_top_iff (K := k), adjoin_adjoin_left, ← Set.insert_eq, hgen]
+
 theorem adjoin_eq_top_of_adjoin [Fact p.Prime] (hgen : IntermediateField.adjoin k {x, y} = ⊤)
     (hxy : y ^ p - y = aeval x Q) : Algebra.adjoin k⟮x⟯ {y} = ⊤ := by
-  have h : k⟮x⟯⟮y⟯ = ⊤ := by
-    rw [← restrictScalars_eq_top_iff (K := k), adjoin_adjoin_left, ← Set.insert_eq, hgen]
+  have h := adjoin_simple_eq_top hgen
   rw [← adjoin_simple_toSubalgebra_of_isAlgebraic (isIntegral_of_asPoly hxy).isAlgebraic, h,
     top_toSubalgebra]
+
+theorem finrank_eq_natDegree_minpoly [Fact p.Prime] (hgen : IntermediateField.adjoin k {x, y} = ⊤)
+    (hxy : y ^ p - y = aeval x Q) : finrank k⟮x⟯ F = (minpoly k⟮x⟯ y).natDegree :=
+  (PowerBasis.ofAdjoinEqTop (isIntegral_of_asPoly hxy) (adjoin_eq_top_of_adjoin hgen hxy)).finrank
+
+theorem finrank_le [Fact p.Prime] (hgen : IntermediateField.adjoin k {x, y} = ⊤)
+    (hxy : y ^ p - y = aeval x Q) : finrank k⟮x⟯ F ≤ p := by
+  rw [finrank_eq_natDegree_minpoly hgen hxy, ← natDegree_asPoly (x := x) (p := p) (Q := Q)]
+  exact natDegree_le_of_dvd (minpoly.dvd _ _ (aeval_asPoly hxy)) monic_asPoly.ne_zero
+
+theorem minpoly_eq [Fact p.Prime] (hgen : IntermediateField.adjoin k {x, y} = ⊤)
+    (hxy : y ^ p - y = aeval x Q) (hfin : finrank k⟮x⟯ F = p) :
+    minpoly k⟮x⟯ y = asPoly x p Q := by
+  refine (eq_of_monic_of_dvd_of_natDegree_le (minpoly.monic (isIntegral_of_asPoly hxy))
+    monic_asPoly (minpoly.dvd _ _ (aeval_asPoly hxy)) ?_).symm
+  rw [natDegree_asPoly, ← finrank_eq_natDegree_minpoly hgen hxy, hfin]
+
+theorem isSeparable [Fact p.Prime] [CharP k p] (hgen : IntermediateField.adjoin k {x, y} = ⊤)
+    (hxy : y ^ p - y = aeval x Q) : Algebra.IsSeparable k⟮x⟯ F := by
+  have hsep : IsSeparable k⟮x⟯ y :=
+    separable_asPoly.of_dvd (minpoly.dvd _ _ (aeval_asPoly hxy))
+  have := (isSeparable_adjoin_simple_iff_isSeparable k⟮x⟯ F).mpr hsep
+  have htop := adjoin_simple_eq_top hgen
+  exact ⟨fun z ↦ isSeparable_of_mem_isSeparable k⟮x⟯ F (L := k⟮x⟯⟮y⟯) (by rw [htop]; exact mem_top)⟩
+
+/-! ### The place at infinity -/
+
+variable [IsAlgClosed k] [IsFunctionField k F] [IsFunctionField k k⟮x⟯] [FiniteDimensional k⟮x⟯ F]
+
+/-- **Total ramification at `∞`.** Over the pole `∞` of `x` there is a unique place `Q₀` of `F`; it
+is totally ramified, of degree `1`, and `ord_{Q₀} y = −d`. -/
+theorem infty_analysis [hp : Fact p.Prime] (hx : Transcendental k x) {f : k[X]}
+    (hd : ¬ p ∣ f.natDegree) (hxy : y ^ p - y = aeval x f) (hfin : finrank k⟮x⟯ F ≤ p)
+    {P₀ : WPlace k k⟮x⟯} (hP₀ : P₀.ord (AdjoinSimple.gen k x) = -1) (hdeg : P₀.deg = 1) :
+    finrank k⟮x⟯ F = p ∧ ∃ Q₀ : WPlace k F, Q₀.restrict (K := k⟮x⟯) = P₀ ∧
+      (∀ Q : WPlace k F, Q.restrict (K := k⟮x⟯) = P₀ → Q = Q₀) ∧
+      Q₀.ord y = -(f.natDegree : ℤ) ∧ Q₀.deg = 1 ∧
+      ∀ c : k⟮x⟯, Q₀.ord (algebraMap k⟮x⟯ F c) = p * P₀.ord c := by
+  classical
+  set g := AdjoinSimple.gen k x
+  set d := f.natDegree with hd_def
+  have hd0 : d ≠ 0 := fun h ↦ hd (h ▸ dvd_zero p)
+  have hf0 : f ≠ 0 := fun h ↦ hd0 (by rw [hd_def, h, natDegree_zero])
+  have hπ : P₀.ord g⁻¹ = 1 := by rw [P₀.ord_inv, hP₀]; norm_num
+  have hpos : 0 < finrank k⟮x⟯ F := finrank_pos
+  have hp2 := hp.out.two_le
+  have key : ∀ Q : WPlace k F, Q.restrict (K := k⟮x⟯) = P₀ →
+      (p : ℤ) ≤ Q.ord (algebraMap k⟮x⟯ F g⁻¹) ∧
+      (p : ℤ) * Q.ord y = -(Q.ord (algebraMap k⟮x⟯ F g⁻¹) * d) := by
+    intro Q hQ
+    have hπQ : (Q.restrict (K := k⟮x⟯)).ord g⁻¹ = 1 := hQ ▸ hπ
+    set e := Q.ord (algebraMap k⟮x⟯ F g⁻¹)
+    have he : 0 < e := Q.ord_algebraMap_uniformizer_pos hπQ
+    have hxo : Q.ord x = -e := by
+      have := Q.ord_algebraMap_eq hπQ g
+      rw [AdjoinSimple.algebraMap_gen, hQ, hP₀] at this
+      rw [this]; ring
+    have hPo : Q.ord (aeval x f) = -(e * d) := ord_aeval_of_ord_neg Q he hxo hf0
+    have hne : aeval x f ≠ 0 := fun h ↦ hx ⟨f, hf0, h⟩
+    have hy0 : y ≠ 0 := by
+      rintro rfl; apply hne; rw [← hxy, zero_pow hp.out.ne_zero, sub_zero]
+    have hed : 0 < e * d := mul_pos he (by exact_mod_cast Nat.pos_of_ne_zero hd0)
+    have hyneg : Q.ord y < 0 := by
+      by_contra h
+      push Not at h
+      have hmem : y ^ p - y ∈ Q.1 :=
+        Q.1.sub_mem (Q.1.pow_mem (Q.mem_of_ord_nonneg h) _) (Q.mem_of_ord_nonneg h)
+      have := Q.ord_nonneg_of_mem hmem
+      rw [hxy, hPo] at this
+      linarith
+    have hsum : Q.ord (y ^ p - y) = p * Q.ord y := by
+      have hlt : Q.ord (y ^ p) < Q.ord (-y) := by
+        rw [Q.ord_neg, Q.ord_pow]
+        have : (2 : ℤ) ≤ p := by exact_mod_cast hp2
+        nlinarith
+      rw [sub_eq_add_neg, Q.ord_add_eq_of_lt (pow_ne_zero _ hy0) (neg_ne_zero.mpr hy0) hlt,
+        Q.ord_pow]
+    rw [hxy, hPo] at hsum
+    refine ⟨?_, hsum.symm⟩
+    have hdvd : (p : ℤ) ∣ e * d := ⟨-Q.ord y, by linarith⟩
+    have hprime : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp.out
+    rcases hprime.dvd_or_dvd hdvd with h | h
+    · exact Int.le_of_dvd he h
+    · exact absurd (Int.natCast_dvd_natCast.mp h) hd
+  obtain ⟨Q₀, hQ₀⟩ : ∃ Q₀ : WPlace k F, Q₀.restrict (K := k⟮x⟯) = P₀ := by
+    have h := deg_conormOf_single (L := F) P₀
+    by_contra hno
+    push Not at hno
+    have h0 : conormOf F (Finsupp.single P₀ 1) = 0 := by
+      refine Finsupp.ext fun Q ↦ ?_
+      simp [conormOf_apply, (hno Q).symm]
+    rw [h0, Divisor.deg_zero, hdeg, Nat.cast_one, mul_one] at h
+    have : (0 : ℤ) < finrank k⟮x⟯ F := by exact_mod_cast hpos
+    linarith
+  have hdegpos : ∀ Q : WPlace k F, (1 : ℤ) ≤ Q.deg := fun Q ↦ by exact_mod_cast Q.deg_pos
+  obtain ⟨he₀, hy₀⟩ := key Q₀ hQ₀
+  have hle := WeilCurves.FunctionField.Place.sum_le_finrank_mul_deg (L := F) P₀ hπ {Q₀} (by simp [hQ₀])
+  rw [Finset.sum_singleton, hdeg, Nat.cast_one, mul_one] at hle
+  have hfin' : (finrank k⟮x⟯ F : ℤ) ≤ p := by exact_mod_cast hfin
+  have hd₀ := hdegpos Q₀
+  set e₀ := Q₀.ord (algebraMap k⟮x⟯ F g⁻¹)
+  have hn : (finrank k⟮x⟯ F : ℤ) = p := by nlinarith
+  have he : e₀ = p := by nlinarith
+  have hdQ : (Q₀.deg : ℤ) = 1 := by
+    rw [he, hn] at hle
+    have : (p : ℤ) * Q₀.deg ≤ p * 1 := by linarith
+    have hp0 : (0 : ℤ) < p := by exact_mod_cast hp.out.pos
+    have := le_of_mul_le_mul_left this hp0
+    omega
+  refine ⟨by exact_mod_cast hn, Q₀, hQ₀, fun Q hQ ↦ ?_, ?_, by exact_mod_cast hdQ, fun c ↦ ?_⟩
+  · by_contra hne
+    have hle2 := WeilCurves.FunctionField.Place.sum_le_finrank_mul_deg (L := F) P₀ hπ {Q₀, Q} (by
+      intro Q' hQ'
+      rcases Finset.mem_insert.mp hQ' with rfl | h
+      · exact hQ₀
+      · rw [Finset.mem_singleton.mp h]; exact hQ)
+    rw [Finset.sum_pair (Ne.symm hne), hdeg, Nat.cast_one, mul_one, hn, hdQ] at hle2
+    have h1 := (key Q hQ).1
+    have h2 := hdegpos Q
+    change e₀ * 1 + _ ≤ _ at hle2
+    nlinarith
+  · rw [he] at hy₀
+    have hp0 : (p : ℤ) ≠ 0 := by exact_mod_cast hp.out.ne_zero
+    exact mul_left_cancel₀ hp0 (by rw [hy₀]; ring)
+  · have hπQ : (Q₀.restrict (K := k⟮x⟯)).ord g⁻¹ = 1 := hQ₀ ▸ hπ
+    rw [Q₀.ord_algebraMap_eq hπQ c, hQ₀]
+    change e₀ * _ = _
+    rw [he]
+
+/-! ### The finite places -/
+
+omit [IsAlgClosed k] [IsFunctionField k F] [IsFunctionField k k⟮x⟯] [FiniteDimensional k⟮x⟯ F] in
+theorem aeval_gen_mem [PerfectField k] (P : WPlace k k⟮x⟯) (hg : AdjoinSimple.gen k x ∈ P.1)
+    (f : k[X]) : aeval (AdjoinSimple.gen k x) f ∈ P.1 := by
+  rw [aeval_eq_sum_range]
+  refine sum_mem fun i _ ↦ ?_
+  rw [Algebra.smul_def]
+  exact mul_mem (P.algebraMap_mem _) (pow_mem hg i)
+
+/-- **Away from `∞` the extension is unramified**: `y` is integral at a finite place and
+`f′(y) = −1`, so Dedekind's bound gives `d(Q|P) = 0`. -/
+theorem diffExp_eq_zero_of_mem [Fact p.Prime] [CharP k p] [Algebra.IsSeparable k⟮x⟯ F]
+    (hgen : IntermediateField.adjoin k {x, y} = ⊤) {f : k[X]} (hxy : y ^ p - y = aeval x f)
+    (hfin : finrank k⟮x⟯ F = p) (Q : WPlace k F)
+    (hQ : AdjoinSimple.gen k x ∈ (Q.restrict (K := k⟮x⟯)).1) : diffExp k⟮x⟯ Q = 0 := by
+  set P := Q.restrict (K := k⟮x⟯)
+  have hmin := minpoly_eq hgen hxy hfin
+  have ha := aeval_gen_mem P hQ f
+  have hint : y ∈ intClo F P := isIntegral_of_coeff_mem fun i ↦ by
+    rw [hmin]
+    simp only [asPoly, coeff_sub, coeff_X_pow, coeff_X, coeff_C]
+    refine sub_mem (sub_mem ?_ ?_) ?_ <;> split_ifs <;>
+      first | exact one_mem _ | exact zero_mem _ | exact ha
+  have hle := diffExp_le_ord_derivative hint (adjoin_eq_top_of_adjoin hgen hxy) (Q := Q) rfl
+  rw [hmin, derivative_asPoly, map_neg, map_one, Q.ord_neg, Q.ord_one] at hle
+  have := diffExp_nonneg (K := k⟮x⟯) Q
+  omega
+
+/-! ### The dual basis -/
+
+omit [IsAlgClosed k] [IsFunctionField k F] [IsFunctionField k k⟮x⟯] [FiniteDimensional k⟮x⟯ F] in
+theorem minpolyDiv_eq [Fact p.Prime] (hgen : IntermediateField.adjoin k {x, y} = ⊤) {f : k[X]}
+    (hxy : y ^ p - y = aeval x f) (hfin : finrank k⟮x⟯ F = p) :
+    minpolyDiv k⟮x⟯ y = ∑ j ∈ Finset.range p, C (y ^ (p - 1 - j)) * X ^ j - 1 := by
+  have hspec := minpolyDiv_spec k⟮x⟯ y
+  rw [minpoly_eq hgen hxy hfin] at hspec
+  refine mul_right_cancel₀ (X_sub_C_ne_zero y) (hspec.trans ?_)
+  have hgeom := (Commute.all (X : F[X]) (C y)).geom_sum₂_mul p
+  have hsum : ∑ j ∈ Finset.range p, C (y ^ (p - 1 - j)) * X ^ j =
+      ∑ i ∈ Finset.range p, X ^ i * C y ^ (p - 1 - i) :=
+    Finset.sum_congr rfl fun j _ ↦ by rw [C_pow, mul_comm]
+  rw [sub_mul, hsum, hgeom, asPoly, Polynomial.map_sub, Polynomial.map_sub, Polynomial.map_pow,
+    map_X, map_C, algebraMap_aeval_gen, ← hxy, C_sub, C_pow]
+  ring
+
+omit [IsAlgClosed k] [IsFunctionField k F] [IsFunctionField k k⟮x⟯] [FiniteDimensional k⟮x⟯ F] in
+theorem coeff_minpolyDiv [Fact p.Prime] (hgen : IntermediateField.adjoin k {x, y} = ⊤)
+    {f : k[X]} (hxy : y ^ p - y = aeval x f) (hfin : finrank k⟮x⟯ F = p) {i : ℕ} (hi : i < p) :
+    (minpolyDiv k⟮x⟯ y).coeff i = y ^ (p - 1 - i) - if i = 0 then 1 else 0 := by
+  rw [minpolyDiv_eq hgen hxy hfin, coeff_sub, finsetSum_coeff, coeff_one]
+  simp_rw [coeff_C_mul_X_pow]
+  rw [Finset.sum_ite_eq]
+  simp [hi]
 
 end Extension
 
