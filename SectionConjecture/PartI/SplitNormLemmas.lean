@@ -49,17 +49,6 @@ section Tate
 
 variable {p : ℕ} {A : Type*} [AddCommGroup A]
 
-/-- `p^d x_{b+d} = x_b` for the levels `x_m ∈ A[p^m]` of `x ∈ T_p A`. -/
-theorem pow_nsmul_proj (x : TauCeti.TateModule p A) (b d : ℕ) :
-    p ^ d • (TauCeti.TateModule.proj (b + d) x : A) = TauCeti.TateModule.proj b x := by
-  induction d with
-  | zero => simp
-  | succ d ih =>
-    rw [pow_succ, mul_smul, ← ih]
-    congr 1
-    rw [← TauCeti.tateModuleTransition_apply]
-    exact congrArg Subtype.val (TauCeti.TateModule.proj_succ x (b + d))
-
 /-- The level `b` of `p^n y` vanishes for `b ≤ n`. -/
 theorem proj_pow_smul [Fact p.Prime] {b n : ℕ} (hbn : b ≤ n) (y : TauCeti.TateModule p A) :
     TauCeti.TateModule.proj b ((p : ℤ_[p]) ^ n • y) = 0 := by
@@ -77,38 +66,29 @@ variable {k : Type} [Field k] {X : SmoothProjCurve k} {𝒥 : X.AbelJacobiSystem
   {Ω : Type} [Field Ω] [Algebra k Ω] {V : ValuationSubring Ω}
   {hV : V.comap (algebraMap k Ω) = O} {p : ℕ} [Fact p.Prime]
 
-omit [Fact p.Prime] in
-variable (p) in
-/-- `p^n = p^b p^{n-b}` for `b ≤ n`. -/
-theorem pow_eq_pow_mul_pow_sub {b n : ℕ} (hbn : b ≤ n) : p ^ n = p ^ b * p ^ (n - b) := by
-  rw [← pow_add, Nat.add_sub_cancel' hbn]
-
 /-- `[p^{n-b}]` kills the image of `p^b L + p^n T` in `J[p^n](Ω)`. -/
 theorem torsionMap_eq_zero {b n : ℕ} (hbn : b ≤ n) {t : Torsion 𝒥 Ω (p ^ n)}
     (ht : t ∈ subgroupOf 𝒥 p (levelSubmodule 𝒥 z 𝒢 hV p b n) n) :
-    torsionMap 𝒥 (pow_eq_pow_mul_pow_sub p hbn) t = 0 := by
+    torsionMap 𝒥 (pow_mul_pow_sub p hbn).symm t = 0 := by
   obtain ⟨x, hx, rfl⟩ := ht
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hbn
   apply Subtype.ext
-  rw [coe_torsionMap, Nat.add_sub_cancel_left]
-  change p ^ d • (TauCeti.TateModule.proj (b + d) x : (ofTC 𝒥.J).Point Ω) = _
-  rw [pow_nsmul_proj]
+  rw [coe_torsionMap, ← TauCeti.TateModule.coe_proj_eq_pow_sub_nsmul x hbn]
   obtain ⟨y, hy, w, hw, rfl⟩ := Submodule.mem_sup.mp hx
   obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hy
   obtain ⟨w, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hw
-  rw [map_add, proj_pow_smul le_rfl, proj_pow_smul (Nat.le_add_right b d), add_zero]
+  rw [map_add, proj_pow_smul le_rfl, proj_pow_smul hbn, add_zero]
 
 /-- **`Z_n → C_b`** (splitlocal.tex l.52–57): the projection of `Z_n = C_b ×_{Y_b} Y_n` to
 `C_b`, the descent of `π_{nb} : C_n → C_b` through `π_n : C_n → Z_n`. -/
 def rho {b n : ℕ} (hbn : b ≤ n) (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n) :
     qZ.curve.toOver ⟶ cover 𝒥 z (p ^ b) :=
-  qZ.lift (map 𝒥 z (pow_eq_pow_mul_pow_sub p hbn)) fun t ht => by
+  qZ.lift (map 𝒥 z (pow_mul_pow_sub p hbn).symm) fun t ht => by
     rw [translateT_map, torsionMap_eq_zero hbn ht, translateT_zero, Category.comp_id]
 
 /-- `ρ_n π_n = π_{nb}`. -/
 @[reassoc (attr := simp)]
 theorem π_rho {b n : ℕ} (hbn : b ≤ n) (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n) :
-    qZ.π ≫ rho hbn qZ = map 𝒥 z (pow_eq_pow_mul_pow_sub p hbn) :=
+    qZ.π ≫ rho hbn qZ = map 𝒥 z (pow_mul_pow_sub p hbn).symm :=
   qZ.π_lift _ _
 
 /-- **`h_n : Z_n → B_n`**, `P ↦ a_n [P − π_n(o_n)]` (splitlocal.tex l.207): the Abel–Jacobi map of
