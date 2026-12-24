@@ -2,6 +2,7 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.AbelianVarieties.Logarithm
 import SectionConjecture.Foundations.LogTransport
+import SectionConjecture.PartI.LocalLogDivision
 import SectionConjecture.PartI.LogBounded
 import OAI.NumberTheory.ShaAV.Statement.Points
 
@@ -144,6 +145,55 @@ theorem large_different_of_divisibility (B : SAV.AbVar k) (O : AV.OriginChart B)
     exact fun a ha ↦ (hb m Q w hw a ha).trans hpow
   · intro m L hL h
     exact hdiv m L hL ((mul_le_mul_of_nonneg_left (add_le_add_right hC _) hD'.le).trans h)
+
+/-- Descent of a chart ball along an isometric field embedding, as in the intersection
+with `B(k)` in Lemma 2.2 (draft §2, `intnorms.tex` l.219–225). -/
+private theorem mem_chartBall_of_map_mem {K : Type} [Field K] {B : SAV.AbVar K}
+    {O : AV.OriginChart B} {s : Finset O.R} {F E : Type} [NormedField F] [NormedField E]
+    [Algebra K F] [Algebra K E] {e : F →ₐ[K] E} (he : Isometry e) {Y : B.Point F} {t : ℝ}
+    (h : B.map e Y ∈ AV.Local.chartBall O s E t) : Y ∈ AV.Local.chartBall O s F t := by
+  obtain ⟨x, hx, hn⟩ := h
+  obtain ⟨y, hy⟩ := SAV.lift_spec_patch O.inclusion (Additive.toMul Y) (by
+    rintro _ ⟨z, rfl⟩
+    rw [Subsingleton.elim (α := PrimeSpectrum F) z default]
+    change AV.image Y ∈ _
+    rw [← AV.image_map e Y, ← hx]
+    exact ⟨(SAV.specMap x).left (default : PrimeSpectrum E), rfl⟩)
+  have hy' : O.toChart.point y = Y := congrArg Additive.ofMul hy
+  have hxy : e.comp y = x := O.toChart.point_injective (by
+    rw [← O.toChart.map_point, hy', hx])
+  rw [← hxy, ← O.atZero_comp e] at hn
+  refine ⟨y, hy', fun a ha ↦ ?_⟩
+  rw [← dist_eq_norm, ← he.dist_eq, dist_eq_norm]
+  exact hn a ha
+
+/-- In Lemma 2.2 (draft §2, `intnorms.tex` l.210–230), a prime-to-`p` multiple of the
+trace in a symmetric chart ball of radius `‖p‖ ^ m * r` gives a `p ^ m`-division point
+of the trace over `k`. The same positive radius works for all extensions and multipliers. -/
+theorem exists_pointTrace_division_of_nsmul_mem_symBall (B : SAV.AbVar k)
+    (O : AV.OriginChart B) (s : Finset O.R) (hs : Algebra.adjoin k (s : Set O.R) = ⊤) :
+    ∃ r : ℝ, 0 < r ∧ ∀ (m : ℕ) (L : IntermediateField k ℂ_[p]) [FiniteDimensional k L]
+      (P : B.Point L) (N : ℕ), N.Coprime p →
+        N • pointTrace p B L P ∈ AV.Local.symBall O s ℂ_[p] (‖(p : ℚ_[p])‖ ^ m * r) →
+          ∃ Q : B.Point k, pointTrace p B L P = B.map (Algebra.ofId k ℂ_[p]) ((p ^ m) • Q) := by
+  let i := IsScalarTower.toAlgHom ℚ_[p] k ℂ_[p]
+  let : NormedField k := NormedField.induced k ℂ_[p] i i.injective
+  let : NormedAlgebra ℚ_[p] k := NormedAlgebra.induced ℚ_[p] k ℂ_[p] i
+  have hi : Isometry (Algebra.ofId k ℂ_[p]) := fun _ _ ↦ rfl
+  obtain ⟨r, hr, hdiv⟩ := AV.Local.exists_p_pow_division_of_mem_symBall (O := O) (L := k) p hs
+  refine ⟨r, hr, ?_⟩
+  intro m L _ P N hN h
+  obtain ⟨T, hT⟩ := pointTrace_rational p B L P
+  rw [hT, ← map_nsmul] at h
+  obtain ⟨V, hV⟩ := hdiv m (N • T)
+    ⟨mem_chartBall_of_map_mem hi h.1, mem_chartBall_of_map_mem hi (by
+      rw [map_neg]
+      exact h.2)⟩
+  obtain ⟨a, b, hab⟩ := Nat.isCoprime_iff_coprime.mpr (hN.pow_right m)
+  refine ⟨a • V + b • T, hT.trans (congrArg (B.map (Algebra.ofId k ℂ_[p])) ?_)⟩
+  rw [nsmul_add, smul_comm (p ^ m) a, smul_comm (p ^ m) b, hV]
+  simpa only [add_zsmul, mul_zsmul, natCast_zsmul, one_zsmul] using
+    congrArg (fun z : ℤ ↦ z • T) hab.symm
 
 /-- **Lemma 2.2** (`lem:large`, draft §2 l.88–102). For `B/k` with potentially good reduction of
 `p`-rank zero there are `D ≥ 2` and `C` such that for every finite extension `L/k` in `ℂ_p` and
