@@ -1,4 +1,4 @@
-import SectionConjecture.PartI.LocalCoverDeck
+import SectionConjecture.PartI.LocalCoverTranslation
 
 /-!
 # Quotients of the local covers by groups of translations (#586)
