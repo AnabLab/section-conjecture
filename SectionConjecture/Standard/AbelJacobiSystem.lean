@@ -201,3 +201,64 @@ theorem exists_abelJacobiSystem (X : SmoothProjCurve K) : Nonempty X.AbelJacobiS
   exact assemble_system X e he hi q
 
 end SectionConjecture.SmoothProjCurve
+
+namespace SectionConjecture.JacobianGenus
+
+open AlgebraicGeometry CategoryTheory Limits OAI.NumberTheory.Transcendence
+open OAI.NumberTheory.Transcendence.AGp
+open OAI.NumberTheory.Transcendence.PeriodRelations.ModularPeriods
+open OAI.AlgebraicGeometry.FunctionFieldBSD OAI.AlgebraicGeometry.FunctionFieldBSD.PicCore
+open TauCeti.AlgebraicGeometry JacobianExistence SmoothProjCurve
+
+variable {K : Type} [Field K]
+
+/-- The Jacobian built by `exists_abelJacobiSystem` has the dimension of `H¹(X_{K'}, 𝒪)`, for a
+finite extension `K'` of `K` over which `X` has a point `y`: it is the dual of the abelian part
+of the descended `Pic⁰`, whose Lie algebra is `H¹(X_{K'}, 𝒪)` (`PicCore.Tangent`). Over `K'` it
+is Albanese for `(X_{K'}, y)`. -/
+theorem exists_albanese_krullDim_eq [CharZero K] (X : SmoothProjCurve K) :
+    ∃ (K' : Type) (_ : Field K') (_ : Algebra K K') (y : X.Point K') (J₀ : AbelianVariety K)
+      (a : X.baseChange K' ⟶ (J₀.baseChange K').toOver), AbelianVariety.IsAlbanese y a ∧
+      topologicalKrullDim J₀.toOver.left =
+        ((X.sftBaseChange K').X.𝒪.self.h (X.sftBaseChange K').π 1 : ℕ) := by
+  have : IsIntegral X.toOver.left :=
+    GeometricallyIntegral.isIntegral_of_subsingleton X.toOver.hom
+  obtain ⟨K', _, _, hfin, ⟨η⟩⟩ := exists_finite_point X
+  have : CharZero K' := charZero_of_injective_algebraMap (algebraMap K K').injective
+  have : IsFinite (Sp.map (algebraMap K K')) :=
+    (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr hfin)
+  have : IsProjective (X.sftBaseChange K').π :=
+    X.isProjective_sftBaseChange K' (X.sftPointOfSpec K' η)
+  have : Smooth X.toSFT.π := X.smooth
+  obtain ⟨E, hEp, hEc, e, he⟩ := exists_picZero_descent (Sp.map (algebraMap K K'))
+    (X.toSFT.cart _) (X.sftPointOfSpec K' η)
+  obtain ⟨C, i, hi⟩ := exists_abPart E
+  obtain ⟨J, Q, q⟩ := DualTheory.exists_dual hi.ab
+  let x₀ := X.sftPointOfSpec K' η
+  let y : X.Point K' := Over.homMk x₀.hom x₀.over
+  obtain ⟨a, -⟩ := exists_cart_baseChange_proj q.right K'
+  obtain ⟨b, -, hb⟩ := exists_classifying_map X e he hi q K' a y
+  refine ⟨K', inferInstance, inferInstance, y, asTC q.right, _, hb, ?_⟩
+  let u := Sp.map (algebraMap K K')
+  obtain ⟨P, r, -⟩ := exists_based_family e he (X.toSFT.cart u) (E.cart u) x₀
+  have hE : E.Good := ⟨E.cartier, hEc⟩
+  have hE' : (E.baseChange u).Good := ⟨(E.baseChange u).cartier,
+    MorphismProperty.of_isPullback (P := @GeometricallyConnected) (E.cart u).alg.pb hEc⟩
+  have h₁ : ((E.baseChange u).dim : WithBot ℕ∞) =
+      ((X.sftBaseChange K').X.𝒪.self.h (X.sftBaseChange K').π 1 : ℕ) := by
+    exact_mod_cast PicCore.Tangent.h r
+  have h₂ : topologicalKrullDim (E.baseChange u).alg.X = topologicalKrullDim E.alg.X := by
+    rw [IsHomeomorph.topologicalKrullDim_eq _
+      ((E.cart u).alg.pb.isoPullback.hom.homeomorph.isHomeomorph)]
+    exact topologicalKrullDim_pullback_Spec_map_of_field E.alg.π
+  have h₃ : topologicalKrullDim C.alg.X = topologicalKrullDim E.alg.X := by
+    have := hi.closed
+    exact IsHomeomorph.topologicalKrullDim_eq _
+      (isHomeomorph_iff_isEmbedding_surjective.mpr
+        ⟨i.alg.hom.isClosedEmbedding.isEmbedding, hi.surj.surj⟩)
+  have h₄ : J.dim = C.dim := DualTheory.dim q
+  change topologicalKrullDim J.alg.X = _
+  rw [q.right.toGood.topologicalKrullDim, h₄, ← hi.ab.toGood.topologicalKrullDim, h₃, ← h₂,
+    hE'.topologicalKrullDim, h₁]
+
+end SectionConjecture.JacobianGenus

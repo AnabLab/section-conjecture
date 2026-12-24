@@ -5,6 +5,9 @@ import SectionConjecture.PartI.SplitFactors
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.Standard.MultiplicativeTate
+import SectionConjecture.Standard.GoodReductionFactor
+import SectionConjecture.Standard.GoodReductionPRank
+import SectionConjecture.Foundations.IntSubringDVR
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
@@ -401,6 +404,51 @@ theorem exists_split_factors (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebr
   sorry
 
 variable {𝒥 z} in
+open scoped TauCeti.AlgebraicGeometry.AbelianVariety.Hom in
+/-- **The geometric part of Proposition 3.1** (metrodisks.tex l.49–76 and l.218–237, for `M = 1`,
+so that `Y = C_0 = X`). Over a finite extension `E/k` in `ℂ_p`, `B_n` is an isogeny factor of
+`∏_i A_i` (`Σ_i s_i t_i = [N]`), whose maps `t_i` land in the kernels of maps `r_i : A_i → C_i`
+that are surjective up to an integer (`r_i u_i = [M_i]`), and `A_i`, `C_i` have good models over
+`O_E` of the same `p`-rank.
+
+In the draft: `i` runs over one row `λ ∈ 𝒰` per unit orbit, i.e. one character `χ` of `T_n` that
+is nonzero on `p^{n-1} W` (it has order `p^n`). `A_χ = J_{D_χ}` for the cyclic cover
+`D_χ = C_n / ker χ → X` of degree `p^n` (l.54–58), `C_χ = J_X`, `r_χ` and `u_χ` are the
+pushforward and pullback along `D_χ → X`, `t_χ = q_{χ,*} i_n` and `s_χ = a_n q_χ^*` for
+`q_χ : C_n → D_χ`; everything over an `E` over which the `D_χ` are defined and have semistable
+models. Then:
+* `t_χ` lands in the kernel of `r_χ`: `(C_n → X)_*` is invariant under the deck group, so it kills
+  the image of `E_n = 1 − |W|^{-1} Σ_{w} [p^{n-1} w]`;
+* `Σ_χ s_χ t_χ = [N]` on `B_n`: each selected character occurs in the invariants of its own
+  kernel, and the primitive powers of `χ` are the selected characters trivial on `ker χ`
+  (l.231–236; at `b = n` this is the identity behind `SplitIsog.splitisog`);
+* `J_{D_χ}` has potentially good reduction and its `p`-rank is that of `J_X` (l.218–224): the
+  type-II points of `D_χ` are the Gauss point of `X`, with purely inseparable residue extension of
+  degree `p^n`, and Artin–Schreier points of `p`-rank zero over the zeros of the special
+  differential, and their genera add up to `g(D_χ)` (§3.2, the D3 computation of #869, and S1,
+  `Standard.exists_goodModel_pRank_eq_sum`).
+
+Needs further decomposition. -/
+theorem exists_isogenyFactor_imageAV
+    (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m)
+    (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (hp : 2 * (ofTC 𝒥.J).dimNat < p)
+    (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p]))) (hf : 0 < 𝒢.jac.pRank p)
+    {n : ℕ} (hn : 1 ≤ n) (qZ : ZQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p n n)
+    (𝒥Z : qZ.curve.AbelJacobiSystem) :
+    ∃ (E : IntermediateField k ℂ_[p]) (_ : FiniteDimensional k E) (ι : Type) (_ : Fintype ι)
+      (A C : ι → AbelianVariety E)
+      (t : ∀ i, (imageAV qZ 𝒥Z (wSub 𝒢 (comap_padicComplexInt p) p)).baseChange E ⟶ A i)
+      (s : ∀ i, A i ⟶ (imageAV qZ 𝒥Z (wSub 𝒢 (comap_padicComplexInt p) p)).baseChange E)
+      (r : ∀ i, A i ⟶ C i) (u : ∀ i, C i ⟶ A i) (N : ℕ) (M : ι → ℕ),
+      0 < N ∧ ∑ i, AbelianVariety.End.ofHom (t i ≫ s i) = (N : AbelianVariety.End _) ∧
+      (∀ i, t i ≫ r i = 1) ∧
+      (∀ i, 0 < M i ∧
+        AbelianVariety.End.ofHom (u i ≫ r i) = (M i : AbelianVariety.End (C i))) ∧
+      ∀ i, ∃ (𝒜 : (ofTC (A i)).GoodModel (CpExt.intSubring p E))
+        (𝒞 : (ofTC (C i)).GoodModel (CpExt.intSubring p E)), 𝒜.pRank p = 𝒞.pRank p := by
+  sorry
+
+variable {𝒥 z} in
 /-- **Proposition 3.1** (`prop:metrored`, metrodisks.tex l.10–16) for `M = 1`: at every level
 `n ≥ 1`, the factor `B_n` of `J_{C_n}` cut out by the characters of `T_n` that are nonzero on
 `p^{n-1} W` (`imageAV` at `b = n`; see the module docstring) has potentially good reduction of
@@ -423,7 +471,14 @@ theorem metrored (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[
     (𝒥Z : qZ.curve.AbelJacobiSystem) :
     CpExt.PotentiallyGoodPRankZero p
       (ofTC (imageAV qZ 𝒥Z (wSub 𝒢 (comap_padicComplexInt p) p))) := by
-  sorry
+  obtain ⟨E, _, ι, _, A, C, t, s, r, u, N, M, hN, hts, htr, hur, hAC⟩ :=
+    exists_isogenyFactor_imageAV p hk hg hp 𝒢 hf hn qZ 𝒥Z
+  have := CpExt.isDiscreteValuationRing_intSubring hk E
+  choose 𝒜 𝒞 hAC using hAC
+  obtain ⟨ℬ⟩ := Standard.hasGoodReduction_of_sum_comp_eq (CpExt.intSubring p E) t s hN hts
+    fun i ↦ ⟨𝒜 i⟩
+  exact ⟨E, inferInstance, ℬ, Standard.pRank_eq_zero_of_sum_comp_eq (CpExt.intSubring p E) p t s
+    r u hN hts htr (fun i ↦ (hur i).1) (fun i ↦ (hur i).2) 𝒜 𝒞 hAC ℬ⟩
 
 end Padic
 
