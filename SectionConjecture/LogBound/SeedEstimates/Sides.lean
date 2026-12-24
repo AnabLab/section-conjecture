@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.SeedEstimates.Chords
+import OAI.NumberTheory.Transcendence.PeriodBounds.HodgeBounds.AnnularComparison.Focus
 import OAI.NumberTheory.Transcendence.PeriodBounds.DiagramBounds.ExternalRay
 
 /-!
@@ -49,7 +50,10 @@ theorem of_comparisons (h : 0 ≤ η)
 right angle uses the external template. -/
 theorem Sides.upper (h : Sides s δ b θ) (hR : s.MeshScale) :
     s.diag b.n θ ^ 2 ≤ 2 * s.amp b.n ^ 2 + 2 * δ := by
-  have hD := diagonal (s.o b.n) (s.peak b θ) (s.edge b.n) (s.moved b.n θ) (hR.right b θ)
+  have hr := hR.right b θ
+  rw [dist_comm (s.peak b θ) (s.edge b.n)] at hr
+  have hD := AnnularComparison.Rect.diag_sq (s.o b.n) (s.edge b.n) (s.peak b θ)
+    (s.moved b.n θ) hr
   rw [s.diag_eq, div_pow]
   refine (div_le_div_of_nonneg_right hD (sq_nonneg _)).trans ?_
   rw [add_div, ← div_pow, ← div_pow]
