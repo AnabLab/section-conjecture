@@ -61,6 +61,38 @@ theorem isOpen_gammaSubgroup_of_powSubgroup_le {D : Type} [Group D] [Topological
   Subgroup.isOpen_mono (H₁ := gammaLevel ρ q) (fun _ hγ ↦ h hγ)
     (isOpen_setOf_left_mem_powSubgroup ρ hD hq)
 
+namespace DeckComparison
+
+variable {K F : Type} [Field K] [Field F] [Algebra K F] [CharZero K] [CharZero F]
+  {f : GK K F → Pi1 K F} {p : ℕ} [Fact p.Prime] {𝒞 : CoverTower f p}
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  {ρ : G →* ContinuousOut (GeomProP K F p)} {s : AbelianSplitting ρ} {χ : G →* ℤ_[p]ˣ}
+  [∀ n : ℕ, Finite (Gamma ρ ⧸ gammaLevel ρ (p ^ n))] {hρ : Continuous ρ} {hχ : Continuous χ}
+  {hq : ∀ n : ℕ, IsOpen (gammaLevel ρ (p ^ n) : Set (Gamma ρ))}
+  {r : Pi1 K F →* OuterPullback ρ} {ιK : Kbar K F ≃ₐ[K] AlgebraicClosure K}
+
+/-- **The translations `a_H`** (draft §5, `eq:diffprod`, splitglobal.tex l.427–432: "for each
+`H ∈ ℋ` choose a nonzero `a_H ∈ H`"; work item #1235). There are finitely many elements `a` of
+`T = Δ^ab` such that every subgroup of `T/p^n` in `levelSet ℋ n` contains one of them, at every
+level `n` at once, and each `a` has infinite order in `Γ` while `a^{p^m} → 1`.
+
+Proof sketch. Take `a_H = θT⁻¹(h_H)` for a nonzero `h_H ∈ H`, for `H ∈ ℋ` and for `H = T`
+(`levelSubgroups` uses `insert ⊤ ℋ`; `T ≠ 0` because `g ≥ 2`). By `θ_mk`, `θ n` maps `a_H` mod
+`p^n` into the image of `H`. `T_pJ_X` is torsion-free, so `a_H` has infinite order, and `Δ^ab` is
+pro-`p`, so `a_H^{p^m} → 1`. -/
+theorem exists_translations_mem_levelSet (𝒟 : DeckComparison 𝒞 s χ hρ hχ hq r ιK)
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hD : IsTopologicallyFinitelyGenerated (GeomProP K F p)) {ℋ : Set (Submodule ℤ_[p] 𝒞.T)}
+    (hℋ : ℋ.Finite) (hℋ₀ : ∀ H ∈ ℋ, H ≠ ⊥) :
+    ∃ as : List (TopologicalAbelianization (GeomProP K F p)),
+      (∀ n, ∀ S ∈ 𝒟.levelSet ℋ n, ∃ a ∈ as, (a : TLevel (GeomProP K F p) (p ^ n)) ∈ S) ∧
+      ∀ a ∈ as, (∀ m : ℕ, (SemidirectProduct.inl a : Gamma ρ) ^ p ^ m ≠ 1) ∧
+        ∀ U : OpenNormalSubgroup (Gamma ρ), ∃ m : ℕ,
+          (SemidirectProduct.inl a : Gamma ρ) ^ p ^ m ∈ U := by
+  sorry
+
+end DeckComparison
+
 namespace SplitLocal
 
 open LocalCover
@@ -247,13 +279,9 @@ theorem metrotower [NumberField K] (hF : IsCurveFunctionField K F)
   have : ∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup) := fun U ↦
     finite_quotient_gamma ρ hD hρc _ U.isOpen'
   have : TotallyDisconnectedSpace (Gamma ρ) := totallyDisconnectedSpace_gamma ρ hD
-  -- GAP (routine): `a_H = θT⁻¹(h_H)` for nonzero `h_H ∈ H`, and one more nonzero element.
-  obtain ⟨as, hasK, hasP⟩ : ∃ as : List (TopologicalAbelianization (GeomProP K F p)),
-      (∀ n, ∀ S ∈ 𝒟.levelSet ℋ n, ∃ a ∈ as, (a : TLevel (GeomProP K F p) (p ^ n)) ∈ S) ∧
-      ∀ a ∈ as, (∀ m : ℕ, (SemidirectProduct.inl a : Gamma ρ) ^ p ^ m ≠ 1) ∧
-        ∀ U : OpenNormalSubgroup (Gamma ρ), ∃ m : ℕ,
-          (SemidirectProduct.inl a : Gamma ρ) ^ p ^ m ∈ U := by
-    sorry
+  -- The translations `a_H` of `eq:diffprod`.
+  have hobtAs := 𝒟.exists_translations_mem_levelSet hF hg hD hℋ hℋ₀
+  obtain ⟨as, hasK, hasP⟩ := hobtAs
   -- GAP (routine): `K` is dense in `k = K_v`, which is `adjoin ℚ_p σ₀(K)` by definition.
   have hkK : IntermediateField.adjoin ℚ_[p] (Set.range (algebraMap K k)) = ⊤ := by
     sorry
