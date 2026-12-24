@@ -11,9 +11,8 @@ needs the expansion in `y`. This file evaluates the `y`-slices.
 * `yAbsRing σ z`: the series without negative powers of `y` whose `y`-slices all converge
   absolutely at `z`. It is a subring.
 * `yEval σ z : yAbsRing σ z →+* PowerSeries W`: the series `∑_k eval σ z (ySlice k F) y^k`.
-  It is a ring homomorphism (`ySlice_mul`, from `yExpand_mul`).
-* `yEval_lift`, `yEval_C`, `yEval_yVar`: series without `y` evaluate to constants, and the
-  displacement to `X`.
+  It is a ring homomorphism (`ySlice_mul`, from `yExpand_mul`). `coeff_yEval` gives its
+  coefficients.
 -/
 
 namespace SectionConjecture.LogBound.ArcGates
