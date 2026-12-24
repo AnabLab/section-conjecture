@@ -1,4 +1,4 @@
-import SectionConjecture.AbelianVarieties.GoodReduction
+import SectionConjecture.Foundations.PointsSeparated
 import OAI.AlgebraicGeometry.AbelianScheme.TorsionQuotient.Etale
 import Mathlib.AlgebraicGeometry.Stalk
 
@@ -64,15 +64,6 @@ theorem eq_of_comp_eq_of_residue_comp_eq {X Y : Scheme.{u}} (f : X ⟶ Y) [Forma
 variable {k : Type} [Field k] {A : SAV.AbVar k} {O : ValuationSubring k} (𝒜 : A.GoodModel O)
   {Ω : Type} [Field Ω] [Algebra k Ω] {W : ValuationSubring Ω}
 
-/-- `A(Ω) → 𝒜(Ω)`, through the generic fibre, is injective. -/
-theorem genericPoint_injective : Function.Injective (𝒜.genericPoint (Ω := Ω)) := by
-  let a := Spec.map (CommRingCat.ofHom (algebraMap O k))
-  let i : specOver ((algebraMap k Ω).comp (algebraMap O k)) ≅
-      (Over.map a).obj (SAV.spec k Ω) :=
-    Over.isoMk (Iso.refl _) (Over.w (SAV.AbVar.GoodModel.specGeneric O Ω))
-  let adj := (Over.mapPullbackAdj a).homEquiv (SAV.spec k Ω) 𝒜.sch
-  exact (𝒜.generic.symm.homToEquiv.trans (adj.symm.trans i.homFromEquiv.symm)).injective
-
 /-- **Reduction is injective on torsion of invertible order** (draft §2 l.24–26). If `m` is a
 unit of `O`, a point of `A(Ω)` killed by `m` whose reduction over `W` is `0` is `0`. -/
 theorem _root_.SAV.AbVar.GoodModel.eq_zero_of_nsmul_eq_zero_of_reduction_eq_zero
@@ -96,7 +87,7 @@ theorem _root_.SAV.AbVar.GoodModel.eq_zero_of_nsmul_eq_zero_of_reduction_eq_zero
           𝒜.pointMap (IsLocalRing.residue W) rfl 0 := hred.trans (map_zero _).symm
       exact congrArg (fun z => (Additive.toMul z).left) h0
   have he0 : e = 0 := Additive.toMul.injective (Over.OverMorphism.ext hs)
-  apply genericPoint_injective 𝒜
+  apply 𝒜.bijective_genericPoint.1
   rw [map_zero]
   simpa [e] using he0
 
