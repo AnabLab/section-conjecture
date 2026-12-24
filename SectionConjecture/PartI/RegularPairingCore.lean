@@ -2,6 +2,7 @@ import SectionConjecture.PartI.GlobalImage
 import SectionConjecture.PartI.LocalGamma
 import SectionConjecture.PartI.MetroClassesLocal
 import SectionConjecture.Standard.OuterPullbackCohomology
+import SectionConjecture.Standard.GeometricPi1Generators
 import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Map
 
 /-!
@@ -303,6 +304,143 @@ theorem finrank_range_le_finrank_map_add [FiniteDimensional k V] (f : M →ₗ[k
   omega
 
 end LinearAlgebra
+
+section Approx
+
+open Filter Topology
+
+variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
+  (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ)
+  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)]
+
+/-- A character `ψ : E → ℤ_p^×` as a `1 × 1` matrix, the twist matrix of `lem:approx` for
+`V = ℤ_p(ψ)`. -/
+def charMatrix {E : Type} [Group E] (ψ : E →* ℤ_[p]ˣ) : E →* Matrix (Fin 1) (Fin 1) ℤ_[p] :=
+  (Matrix.scalar (Fin 1) : ℤ_[p] →+* Matrix (Fin 1) (Fin 1) ℤ_[p]).toMonoidHom.comp
+    ((Units.coeHom ℤ_[p]).comp ψ)
+
+theorem continuous_charMatrix {E : Type} [Group E] [TopologicalSpace E] {ψ : E →* ℤ_[p]ˣ}
+    (hψ : Continuous ψ) : Continuous (charMatrix p ψ) := by
+  refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
+  obtain rfl := Subsingleton.elim i j
+  exact (Units.continuous_val.comp hψ).congr fun x ↦ by simp [charMatrix]
+
+/-- `Γ` is Hausdorff. -/
+theorem t2Space_gamma [CompactSpace D] [TotallyDisconnectedSpace D]
+    (hD : IsTopologicallyFinitelyGenerated D) : T2Space (Gamma ρ) := by
+  sorry
+
+/-- `Γ` is totally disconnected. -/
+theorem totallyDisconnectedSpace_gamma [CompactSpace D] [TotallyDisconnectedSpace D]
+    (hD : IsTopologicallyFinitelyGenerated D) : TotallyDisconnectedSpace (Gamma ρ) := by
+  sorry
+
+/-- **The global approximation quotient** of `lem:approx` for `V = ℤ_p(1)` is the cokernel of
+the rational regular specialization `H²(Π, Λ(1)) → H²(Π, ℚ_p[Γ/U](1))`, up to its span. -/
+theorem nonempty_ratSpecQuotient_equiv [IsTopologicalGroup (Gamma ρ)] [CompactSpace (Gamma ρ)]
+    (hρ : Continuous ρ) (U : OpenNormalSubgroup (Gamma ρ)) :
+    Nonempty ((continuousCohomology 2 (ratPermRep p s χ U.toSubgroup) ⧸
+        Submodule.span ℚ_[p] (Set.range (ratSpec p s χ U))) ≃ₗ[ℚ_[p]]
+      ApproximationQuotient
+        ⟨AbelianSplitting.toGammaHom ρ s, AbelianSplitting.continuous_toGammaHom ρ s hρ⟩
+        (charMatrix p (χ.comp (OuterPullback.proj ρ))) U 2) := by
+  sorry
+
+/-- **`lem:approx` for `Π`** (draft §5, splitglobal.tex l.378–381): along the levels `P^{p^j}`
+of a uniform open normal subgroup `P ≤ Γ`, the rational span of the regular specializations of
+`H²(Π, Λ(1))` has codimension `o([Γ : P^{p^j}])` in `H²(Π, ℚ_p[Γ/P^{p^j}](1))`. -/
+theorem tendsto_finrank_ratSpecQuotient [CompactSpace D] [TotallyDisconnectedSpace D]
+    (hD : IsTopologicallyFinitelyGenerated D) [CompactSpace G] [T2Space G]
+    [TotallyDisconnectedSpace G] [IsTopologicalGroup (Gamma ρ)] (hρ : Continuous ρ)
+    (hχ : Continuous χ) (hfin : HasFinitePCohomology p (OuterPullback ρ))
+    (P : OpenNormalSubgroup (Gamma ρ)) (hP : IsUniform p P.toSubgroup)
+    (L : ℕ → OpenNormalSubgroup (Gamma ρ))
+    (hL : ∀ j, (L j).toSubgroup = (powerSubgroup P.toSubgroup (p ^ j)).map P.toSubgroup.subtype) :
+    (∀ j, FiniteDimensional ℚ_[p] (continuousCohomology 2 (ratPermRep p s χ (L j).toSubgroup) ⧸
+        Submodule.span ℚ_[p] (Set.range (ratSpec p s χ (L j))))) ∧
+      Tendsto (fun j ↦ (Module.finrank ℚ_[p]
+        (continuousCohomology 2 (ratPermRep p s χ (L j).toSubgroup) ⧸
+          Submodule.span ℚ_[p] (Set.range (ratSpec p s χ (L j)))) : ℝ) /
+        Nat.card (Gamma ρ ⧸ (L j).toSubgroup)) atTop (𝓝 0) := by
+  have := compactSpace_gamma ρ hρ
+  have := t2Space_gamma (ρ := ρ) hD
+  have := totallyDisconnectedSpace_gamma (ρ := ρ) hD
+  have := OuterPullback.compactSpace ρ hD hρ
+  have := OuterPullback.t2Space ρ hD
+  have := OuterPullback.totallyDisconnectedSpace ρ hD
+  have hA : Continuous (charMatrix p (χ.comp (OuterPullback.proj ρ))) :=
+    continuous_charMatrix p (hχ.comp (OuterPullback.continuous_proj ρ))
+  obtain ⟨h1, h2⟩ := tendsto_approximation_codimension
+    ⟨AbelianSplitting.toGammaHom ρ s, AbelianSplitting.continuous_toGammaHom ρ s hρ⟩
+    (charMatrix p (χ.comp (OuterPullback.proj ρ))) hfin hA P hP L hL 2
+  let e := fun j ↦ (nonempty_ratSpecQuotient_equiv p s χ hρ (L j)).some
+  refine ⟨fun j ↦ (e j).symm.finiteDimensional, ?_⟩
+  simpa only [(e _).finrank_eq] using h2
+
+end Approx
+
+section ApproxLocal
+
+open Filter Topology
+
+variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
+  {G' : Type} [Group G'] [TopologicalSpace G'] [IsTopologicalGroup G']
+  (ι : G' →* G) (hι : Continuous ι) (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ)
+  (χ : G →* ℤ_[p]ˣ) [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)]
+
+/-- **The local approximation quotient** of `lem:approx` for `V = ℤ_p(1)` and `Π_v → Γ`
+(proper image) is the cokernel of the rational regular specialization
+`H²(Π_v, Λ(1)) → H²(Π_v, ℚ_p[Γ/U](1))`, up to its span. -/
+theorem nonempty_ratSpecResQuotient_equiv [IsTopologicalGroup (Gamma ρ)]
+    [CompactSpace (Gamma ρ)] (hρ : Continuous ρ) (U : OpenNormalSubgroup (Gamma ρ)) :
+    Nonempty ((continuousCohomology 2
+        (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+          (ratPermRep p s χ U.toSubgroup)) ⧸
+        Submodule.span ℚ_[p] (Set.range (ratSpecRes ι hι p s χ U))) ≃ₗ[ℚ_[p]]
+      ApproximationQuotient
+        ((⟨AbelianSplitting.toGammaHom ρ s, AbelianSplitting.continuous_toGammaHom ρ s hρ⟩ :
+          OuterPullback ρ →ₜ* Gamma ρ).comp (OuterPullback.comapHom ρ ι hι))
+        (charMatrix p ((χ.comp ι).comp (OuterPullback.proj (ρ.comp ι)))) U 2) := by
+  sorry
+
+/-- **`lem:approx` for `Π_v`, with the group ring of `Γ`** (draft §5, splitglobal.tex
+l.379–381, "in the latter case still using the group ring of `Γ`"). -/
+theorem tendsto_finrank_ratSpecResQuotient [CompactSpace D] [TotallyDisconnectedSpace D]
+    (hD : IsTopologicallyFinitelyGenerated D) [CompactSpace G] [T2Space G] [CompactSpace G']
+    [T2Space G'] [TotallyDisconnectedSpace G'] [IsTopologicalGroup (Gamma ρ)]
+    (hρ : Continuous ρ) (hχ : Continuous χ)
+    (hfin : HasFinitePCohomology p (OuterPullback (ρ.comp ι)))
+    (P : OpenNormalSubgroup (Gamma ρ)) (hP : IsUniform p P.toSubgroup)
+    (L : ℕ → OpenNormalSubgroup (Gamma ρ))
+    (hL : ∀ j, (L j).toSubgroup = (powerSubgroup P.toSubgroup (p ^ j)).map P.toSubgroup.subtype) :
+    (∀ j, FiniteDimensional ℚ_[p] (continuousCohomology 2
+        (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+          (ratPermRep p s χ (L j).toSubgroup)) ⧸
+        Submodule.span ℚ_[p] (Set.range (ratSpecRes ι hι p s χ (L j))))) ∧
+      Tendsto (fun j ↦ (Module.finrank ℚ_[p] (continuousCohomology 2
+        (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+          (ratPermRep p s χ (L j).toSubgroup)) ⧸
+          Submodule.span ℚ_[p] (Set.range (ratSpecRes ι hι p s χ (L j)))) : ℝ) /
+        Nat.card (Gamma ρ ⧸ (L j).toSubgroup)) atTop (𝓝 0) := by
+  have := compactSpace_gamma ρ hρ
+  have := t2Space_gamma (ρ := ρ) hD
+  have := totallyDisconnectedSpace_gamma (ρ := ρ) hD
+  have := OuterPullback.compactSpace (ρ.comp ι) hD (hρ.comp hι)
+  have := OuterPullback.t2Space (ρ.comp ι) hD
+  have := OuterPullback.totallyDisconnectedSpace (ρ.comp ι) hD
+  have hA : Continuous (charMatrix p ((χ.comp ι).comp (OuterPullback.proj (ρ.comp ι)))) :=
+    continuous_charMatrix p ((hχ.comp hι).comp (OuterPullback.continuous_proj (ρ.comp ι)))
+  obtain ⟨h1, h2⟩ := tendsto_approximation_codimension
+    ((⟨AbelianSplitting.toGammaHom ρ s, AbelianSplitting.continuous_toGammaHom ρ s hρ⟩ :
+      OuterPullback ρ →ₜ* Gamma ρ).comp (OuterPullback.comapHom ρ ι hι))
+    (charMatrix p ((χ.comp ι).comp (OuterPullback.proj (ρ.comp ι)))) hfin hA P hP L hL 2
+  let e := fun j ↦ (nonempty_ratSpecResQuotient_equiv ι hι p s χ hρ (L j)).some
+  refine ⟨fun j ↦ (e j).symm.finiteDimensional, ?_⟩
+  simpa only [(e _).finrank_eq] using h2
+
+end ApproxLocal
 
 end SectionConjecture
 
