@@ -1,3 +1,4 @@
+import SectionConjecture.PartI.GlobalImageLocal
 import SectionConjecture.PartI.LocalPairing
 import SectionConjecture.PartI.PermutationLevels
 import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -17,8 +18,9 @@ of `H` in `G_K`, so `[L : K] = [G : H]` (`finrank_levelField`) and
 `[Γ : P] = p^{2gn}[L : K]` (`metro_index`, l.304–318).
 
 * `localToGlobalHom`: the map `Π_v → Π` as a continuous homomorphism, for `G = G_{K,S}`.
-* `localH2_finrank_eq` and `exists_global_of_orthogonal` (`sorry`): the local dimension
-  calculation and the Poitou–Tate argument on the middle graded piece.
+* `localH2_finrank_eq` and `exists_global_of_orthogonal`: the local dimension calculation and
+  the Poitou–Tate argument on the middle graded piece, from the inputs of
+  `GlobalImageLocal.lean`.
 * `globalImage_finrank_ge`: the bound `eq:pt` for the image of the restriction
   `H²(Π, ℚ_p[Γ/P](1)) → H²(Π_v, ℚ_p[Γ/P](1))`, at a place `v ∣ p` given by an embedding
   `ι : K̄ → k̄` into a completion `k = K_v`.
@@ -147,7 +149,8 @@ theorem localH2_finrank_eq (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F
     Module.finrank ℚ_[p] (continuousCohomology 2 M) =
       2 * ((1 + (genus K F - 1) * p ^ (2 * genus K F * n)) * H.index * Module.finrank ℚ_[p] k) +
         2 * Module.finrank ℚ_[p] (LinearMap.range (resGeomRat M)) := by
-  sorry
+  exact finrank_localH2_eq p s χ (galSHom S) k ι hF hg hρ hχ
+    (Standard.galSMk (S : Set ℕ)).continuous hπ hcyc n H hP
 
 /-- **Orthogonality on the middle graded piece** (draft §5, `splitglobal.tex` l.352–375).
 Let `y` be a local class of geometric degree zero orthogonal to the global image. Its
@@ -173,7 +176,12 @@ theorem exists_global_of_orthogonal (hF : IsCurveFunctionField K F) (hg : 2 ≤ 
     let B := ((dotPairing p s χ P).res v).cup 2 2
     ∀ y, r y = 0 → (∀ x, B y (f x) = 0) →
       ∃ x, ∀ z, r z = 0 → B (y - f x) z = 0 := by
-  sorry
+  intro P v M r f B
+  exact exists_forall_sub_of_exists_sub_eq (fun a ↦ r a) (fun a ↦ f a)
+    (fun u ↦ (inflH2 p s χ (galSHom S) k ι P).hom u) (fun a b ↦ B a b)
+    (exists_sub_eq_inflH2 S p k ι hF hg hp hpS s χ hρ hχ hπ hcyc hk n H hH hP)
+    fun u z hz ↦ cup_inflH2_eq_zero p s χ (galSHom S) k ι hF hg hρ
+      (Standard.galSMk (S : Set ℕ)).continuous hπ hcyc P hP u z hz
 
 /-- **The lower bound `eq:pt` for the global image** (draft §5, splitglobal.tex l.348–376). Let
 `K` be a number field, `F/K` the function field of a curve of genus `g ≥ 2`, `S` a finite set of
