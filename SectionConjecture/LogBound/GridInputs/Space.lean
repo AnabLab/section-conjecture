@@ -29,6 +29,7 @@ private local instance : OriginalSpaceLaws := OriginalSpaceLaws.holds
 private local instance : Arena.Facts := Arena.Facts.holds
 private local instance : Digit := ⟨2, Nat.prime_two⟩
 private local instance : StateLaws := StateLaws.holds
+private local instance : FullBandLaws := FullBandLaws.holds
 private local instance : Compass := Compass.holds
 private local instance : Aura := Aura.holds
 private local instance : Vec.Meter := Vec.Meter.holds
@@ -270,6 +271,54 @@ abbrev o (_ : Setting C Z a) : Oven Z.B := Oven.mk Z.K C
 def pilot : Pilot h.o Vec.gauge a :=
   ⟨Vec.Meter.canonical, _, h.traced, h.theta.choose, h.theta.choose_spec, h.ready.1⟩
 
+/-- Slow nodes are good. -/
+theorem good {x : Stick Z.B} (hx : h.o.Slow x) : x.Good :=
+  ⟨.of_forall fun i => (hx.clamped i).localized (h.pilot.high i),
+    .of_forall fun i => (hx.clamped i).maxwell⟩
+
+/-- The ultralimit of a shifted defect in macroscopic units is the
+macroscopic shifted defect, when the latter is a real number. -/
+theorem shiftLim_iff {x y : Stick Z.B} (hx : h.o.Slow x) (hy : h.o.Slow y) {s : ℝ}
+    (hs : 0 ≤ s) {c : ℝ} (hc : 0 ≤ c) :
+    shiftLim h.o s x y = ENNReal.ofReal c ↔ x.obj.Dshift s y.obj = algebraMap ℝ _ c := by
+  have gx := h.good hx
+  have gy := h.good hy
+  rw [← gx.shows.Dshift gy.shows hs, BandFamily.Dshift, h.pilot.scale]
+  have eq : (fun i => (x i).Ds s (y i) / ENNReal.ofReal (h.o.r i)) =
+      fun i => ENNReal.ofReal (((x i).Ds s (y i)).toReal / h.o.r i) := by
+    funext i
+    rw [ENNReal.ofReal_div_of_pos (h.pilot.rp i), ENNReal.ofReal_toReal
+      (StateSpace.Ds_lt_top hs ((hx.clamped i).localized (h.pilot.high i))
+        ((hy.clamped i).localized (h.pilot.high i))).ne]
+  unfold shiftLim
+  rw [eq]
+  constructor
+  · intro e
+    have t := tendsto_limUnder (U := Z.B.U)
+      (fun i => ENNReal.ofReal (((x i).Ds s (y i)).toReal / h.o.r i))
+    rw [e] at t
+    have t' := (ENNReal.tendsto_toReal ENNReal.ofReal_ne_top).comp t
+    rw [ENNReal.toReal_ofReal hc] at t'
+    refine t'.congr fun i => ?_
+    exact ENNReal.toReal_ofReal (div_nonneg ENNReal.toReal_nonneg (h.pilot.rp i).le)
+  · intro t
+    exact limUnder_eq (by simpa using ENNReal.tendsto_ofReal t)
+
+/-- `δ` is at most the macroscopic defect. -/
+theorem gap_le {x y : Stick Z.B} (hx : h.o.Slow x) (hy : h.o.Slow y) {c : ℝ} (hc : 0 ≤ c)
+    (e : x.obj.D y.obj = algebraMap ℝ _ c) : h.o.gap x y ≤ ENNReal.ofReal c :=
+  iSup₂_le fun _ hs => (shiftLim_anti h.o le_rfl hs.le x y).trans
+    ((h.shiftLim_iff hx hy le_rfl hc).mpr ((FullBand.Dshift_zero ..).trans e)).le
+
+/-- Vanishing `δ` means vanishing shifted defects at every positive
+shift. -/
+theorem Dshift_of_gap {x y : Stick Z.B} (hx : h.o.Slow x) (hy : h.o.Slow y)
+    (e : h.o.gap x y = 0) {s : ℝ} (hs : 0 < s) : x.obj.Dshift s y.obj = 0 := by
+  have := (h.shiftLim_iff hx hy hs.le le_rfl).mp (by
+    rw [ENNReal.ofReal_zero]
+    exact le_antisymm ((shiftLim_le_gap h.o hs x y).trans e.le) bot_le)
+  rwa [map_zero] at this
+
 /-- **Needs further decomposition.** [A, §G.6, lines 12933–12938],
 with §E.6 (`sec:E6`). Self-defects of slow nodes vanish in
 macroscopic units. -/
@@ -282,6 +331,15 @@ theorem gap_self {x : Stick Z.B} (hx : h.o.Slow x) : h.o.gap x x = 0 := by
   refine (limUnder_mono (.of_forall fun i => ?_)).trans (limUnder_eq t).le
   rw [ENNReal.ofReal_div_of_pos (h.pilot.rp i), ENNReal.ofReal_one]
   exact ENNReal.div_le_div_right (defect_self (hx.clamped i).maxwell ((hx.clamped i).localized (h.pilot.high i)) hs.le) _
+
+/-- The clamped marker is kept. -/
+theorem marker : h.o.Kept (h.o.pinch (wick Z.B)) := by
+  have hm : h.o.Slow (h.o.pinch (wick Z.B)) := by
+    refine ⟨fun i => ⟨_, lantern_maxwell, rfl⟩, ?_⟩
+    exact (h.pilot.together_of_eq (h.o.pinch_good Oven.wick_good) Oven.wick_good
+      h.pilot.wick_eq).close
+  refine ⟨hm, ?_⟩
+  simp [Oven.gapDist, h.gap_self hm]
 
 /-- **Needs further decomposition.** [A, §G.6, lines 12935–12937],
 with §E.6 (`sec:E6`). The triangle inequality for `δ` on slow nodes,
@@ -304,14 +362,37 @@ with (D8) (`eq:D8`). Slow nodes at vanishing macroscopic distance are
 at `ρ` distance zero. -/
 theorem gap_together {x y : Stick Z.B} (hx : h.o.Slow x) (hy : h.o.Slow y)
     (hxy : h.o.Together x y) : h.o.gapDist x y = 0 := by
-  sorry
+  have one {x y : Stick Z.B} (hx : h.o.Slow x) (hy : h.o.Slow y) (hxy : h.o.Together x y) :
+      h.o.gap x y = 0 := by
+    have sq : x.obj.full.sq y.obj.full = 0 := by
+      rw [FullBand.full_sq, (h.pilot.together (h.good hx) (h.good hy)).mp hxy, map_zero]
+    rw [gap_eq]
+    refine le_antisymm (iSup₂_le fun s hs => ?_) bot_le
+    have d := Obj.le_def.mp (Obj.shift_le_of_sq_eq_zero sq hs)
+    rw [FullBand.full_Dshift _ _ hs.le, Batch.below_zero] at d
+    refine ((h.shiftLim_iff hx hy hs.le le_rfl).mpr ?_).le.trans ENNReal.ofReal_zero.le
+    rw [d, map_zero]
+  rw [Oven.gapDist, one hx hy hxy, one hy hx hxy.symm, add_zero]
 
 /-- **Needs further decomposition.** [A, §G.6, lines 12945–12946],
 with §F.8 (`sec:F8`, line 11139). Both entries of `S` are at finite
 `ρ` distance from the clamped marker. -/
 theorem seed_near : h.o.gapDist (h.o.seed a).1 (h.o.pinch (wick Z.B)) < ⊤ ∧
     h.o.gapDist (h.o.seed a).2 (h.o.pinch (wick Z.B)) < ⊤ := by
-  sorry
+  have dim := h.pilot.dim
+  have wm : (h.o.pinch (wick Z.B)).obj = Z.B.MC Therm.unit :=
+    h.pilot.wick_eq.trans Pilot.wick_obj
+  have w1 : (1 : ℝ) = Therm.unit.width := by simp [Therm.width_unit]
+  have fin {x : Stick Z.B} (hx : h.o.Slow x) (hm : h.o.Slow (h.o.pinch (wick Z.B)))
+      (e : Activation.Edge (Z.B.MC Therm.unit) x.obj) :
+      h.o.gapDist x (h.o.pinch (wick Z.B)) < ⊤ := by
+    refine (add_le_add (h.gap_le hx hm zero_le_one ?_) (h.gap_le hm hx le_rfl ?_)).trans_lt
+      (by simp)
+    · rw [wm, FullBand.D_of_le e.le, e.length, w1]
+    · rw [wm, map_zero]
+      exact FullBand.le_iff.mp e.le
+  exact ⟨fin h.pilot.slow₁ h.marker.toSlow (h.pilot.seed1_eq ▸ dim.minus_edge),
+    fin h.pilot.slow₂ h.marker.toSlow (h.pilot.seed2_eq ▸ dim.plus_edge)⟩
 
 /-- **Needs further decomposition.** [A, proof of Lemma G.7
 (`lem:heat-paths`), lines 12976–12978], with Lemma G.6
@@ -361,15 +442,6 @@ theorem dist_triangle (x y z : Stick Z.B) :
         (h.o.gap x y + h.o.gap y z) + (h.o.gap z y + h.o.gap y x) :=
         add_le_add (h.gap_triangle x y z) (h.gap_triangle z y x)
     _ = h.o.gap x y + h.o.gap y x + (h.o.gap y z + h.o.gap z y) := by ring
-
-/-- The clamped marker is kept. -/
-theorem marker : h.o.Kept (h.o.pinch (wick Z.B)) := by
-  have hm : h.o.Slow (h.o.pinch (wick Z.B)) := by
-    refine ⟨fun i => ⟨_, lantern_maxwell, rfl⟩, ?_⟩
-    exact (h.pilot.together_of_eq (h.o.pinch_good Oven.wick_good) Oven.wick_good
-      h.pilot.wick_eq).close
-  refine ⟨hm, ?_⟩
-  simp [Oven.gapDist, h.gap_self hm]
 
 /-- [A, §G.6, lines 12945–12946]. Both entries of `S` are kept. -/
 theorem seed_kept : h.o.Kept (h.o.seed a).1 ∧ h.o.Kept (h.o.seed a).2 :=
