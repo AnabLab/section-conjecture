@@ -1,3 +1,4 @@
+import SectionConjecture.Foundations.AbelJacobiSystem
 import SectionConjecture.Standard.Jacobian
 import SectionConjecture.Foundations.AbVarBridge
 import SectionConjecture.LogBound.Extension.Models
@@ -68,14 +69,15 @@ private theorem exists_agpHom {A B : AbelianVariety K} (Ψ : A ⟶ B) :
   exact @AGp.exists_asOver _ (model (ofTC A)) (model (ofTC B)) f h
 
 /-- TauCeti's base change is Cartesian on the corresponding MixedTate group schemes. -/
-theorem exists_cart_baseChange {J₀ : AGp (Sp K)} (hJ₀ : J₀.AbVar)
+theorem exists_cart_baseChange_proj {J₀ : AGp (Sp K)} (hJ₀ : J₀.AbVar)
     (L : Type) [Field L] [Algebra K L] :
-    Nonempty (Cart (Sp.map (algebraMap K L)) (model (ofTC ((asTC hJ₀).baseChange L))) J₀) := by
+    ∃ g : Cart (Sp.map (algebraMap K L)) (model (ofTC ((asTC hJ₀).baseChange L))) J₀,
+      g.alg.hom = SmoothProjCurve.baseChangeFst (asTC hJ₀) L := by
   let u := Sp.map (algebraMap K L)
   let J := (asTC hJ₀).baseChange L
   let G := model (ofTC J)
   let a : SFT.Cart u G.alg J₀.alg := ⟨pullback.fst J₀.alg.π u, IsPullback.of_hasPullback _ _⟩
-  refine ⟨⟨a, AGp.cartAdditive_of_add ?_⟩⟩
+  refine ⟨⟨a, AGp.cartAdditive_of_add ?_⟩, rfl⟩
   let T := J.toOver ⊗ J.toOver
   let e := TauCeti.GroupScheme.baseChangePointMulEquiv u (Grp.mk J₀.over) T
   have he (f : T ⟶ J.toOver) : (e f).left = f.left ≫ a.hom := rfl
@@ -103,6 +105,66 @@ theorem exists_cart_baseChange {J₀ : AGp (Sp K)} (hJ₀ : J₀.AbVar)
     rw [← Over.comp_left, lift_snd, he]
     exact (a.prod_snd a).symm
 
+/-- TauCeti's base change is Cartesian on the corresponding MixedTate group schemes. -/
+theorem exists_cart_baseChange {J₀ : AGp (Sp K)} (hJ₀ : J₀.AbVar)
+    (L : Type) [Field L] [Algebra K L] :
+    Nonempty (Cart (Sp.map (algebraMap K L)) (model (ofTC ((asTC hJ₀).baseChange L))) J₀) := by
+  obtain ⟨g, -⟩ := exists_cart_baseChange_proj hJ₀ L
+  exact ⟨g⟩
+
+/-- The pointed universal property for a specified map is preserved by the
+comparison between group schemes and TauCeti's category of abelian varieties. -/
+theorem isAlbanese_of_pointed {X : SmoothProjCurve K} {L : Type} [Field L] [Algebra K L]
+    (x₀ : X.Point L) (J : AbelianVariety L)
+    (b : X.sftBaseChange L ⟶ (model (ofTC J)).alg)
+    (hb : (⟨x₀.left, Over.w x₀⟩ : star L ⟶ X.sftBaseChange L) ≫ b =
+      (model (ofTC J)).zeroHom)
+    (hu : ∀ A : AGp (Sp L), A.AbVar → ∀ f : X.sftBaseChange L ⟶ A.alg,
+      (⟨x₀.left, Over.w x₀⟩ : star L ⟶ X.sftBaseChange L) ≫ f = A.zeroHom →
+        ∃! ψ : model (ofTC J) ⟶ A, b ≫ ψ.alg = f) :
+    AbelianVariety.IsAlbanese x₀ (Over.homMk b.hom b.over : X.baseChange L ⟶ J.toOver) := by
+  let x : star L ⟶ X.sftBaseChange L := ⟨x₀.left, Over.w x₀⟩
+  refine ⟨?_, fun A f hf ↦ ?_⟩
+  · apply Over.OverMorphism.ext
+    change x.hom ≫ b.hom = η[J.toOver].left
+    exact (congrArg SFT.Hom.hom hb).trans (model_zero J).symm
+  · let f' : X.sftBaseChange L ⟶ (model (ofTC A)).alg := ⟨f.left, Over.w f⟩
+    have hf' : x ≫ f' = (model (ofTC A)).zeroHom := by
+      apply SFT.Hom.ext
+      exact (congrArg Over.Hom.left hf).trans (model_zero A)
+    obtain ⟨ψ, hψ, huniq⟩ := hu (model (ofTC A)) (model_abVar _) f' hf'
+    obtain ⟨Ψ, hΨ⟩ := exists_tcHom ψ
+    refine ⟨Ψ, ?_, fun Ψ' h' ↦ ?_⟩
+    · apply Over.OverMorphism.ext
+      change b.hom ≫ (AbelianVariety.Hom.toOverHom Ψ).left = f.left
+      rw [hΨ]
+      exact congrArg SFT.Hom.hom hψ
+    · obtain ⟨ψ', hψ'⟩ := exists_agpHom Ψ'
+      have hbψ' : b ≫ ψ'.alg = f' := by
+        apply SFT.Hom.ext
+        change b.hom ≫ ψ'.asOver.left = f.left
+        rw [hψ']
+        exact congrArg Over.Hom.left h'
+      apply AbelianVariety.Hom.toOverHom_injective
+      rw [← hψ', hΨ, huniq ψ' hbψ']
+
+open OAI.AlgebraicGeometry.FunctionFieldBSD.PicCore (toOver)
+open OAI.AlgebraicGeometry.FunctionFieldBSD
+
+/-- Changing the base point in the group scheme presentation gives the same
+translation in the abelian variety presentation. -/
+theorem translate_of_model {X : SmoothProjCurve K} {L : Type} [Field L] [Algebra K L]
+    (J : AbelianVariety L) (y : X.Point L)
+    (b b' : X.sftBaseChange L ⟶ (model (ofTC J)).alg)
+    (h : letI : GrpObj (PicCore.over (model (ofTC J)).alg) := (model (ofTC J)).overGrp
+         toOver b' = toOver b / toOver ((X.sftBaseChange L).toBase ≫
+           (⟨y.left, Over.w y⟩ : star L ⟶ X.sftBaseChange L) ≫ b)) :
+    (Over.homMk b'.hom b'.over : X.baseChange L ⟶ J.toOver) =
+      (Over.homMk b.hom b.over : X.baseChange L ⟶ J.toOver) /
+        (toUnit _ ≫ y ≫ (Over.homMk b.hom b.over : X.baseChange L ⟶ J.toOver)) := by
+  rw [model_group J] at h
+  exact h
+
 /-- The pointed Albanese property for the MixedTate group scheme supplies Jacobian
 data in TauCeti's conventions over every field extension. -/
 theorem jacobiansExist_of_albaneseModel
@@ -121,29 +183,7 @@ theorem jacobiansExist_of_albaneseModel
     obtain ⟨g⟩ := exists_cart_baseChange hJ₀ L
     let x : star L ⟶ X.sftBaseChange L := ⟨x₀.left, Over.w x₀⟩
     obtain ⟨b, hb, hu⟩ := H L g x
-    refine ⟨Over.homMk b.hom b.over, ⟨?_, fun A f hf ↦ ?_⟩⟩
-    · apply Over.OverMorphism.ext
-      change x.hom ≫ b.hom = η[J.toOver].left
-      exact (congrArg SFT.Hom.hom hb).trans (model_zero J).symm
-    · let f' : X.sftBaseChange L ⟶ (model (ofTC A)).alg := ⟨f.left, Over.w f⟩
-      have hf' : x ≫ f' = (model (ofTC A)).zeroHom := by
-        apply SFT.Hom.ext
-        exact (congrArg Over.Hom.left hf).trans (model_zero A)
-      obtain ⟨ψ, hψ, huniq⟩ := hu (model (ofTC A)) (model_abVar _) f' hf'
-      obtain ⟨Ψ, hΨ⟩ := exists_tcHom ψ
-      refine ⟨Ψ, ?_, fun Ψ' h' ↦ ?_⟩
-      · apply Over.OverMorphism.ext
-        change b.hom ≫ (AbelianVariety.Hom.toOverHom Ψ).left = f.left
-        rw [hΨ]
-        exact congrArg SFT.Hom.hom hψ
-      · obtain ⟨ψ', hψ'⟩ := exists_agpHom Ψ'
-        have hbψ' : b ≫ ψ'.alg = f' := by
-          apply SFT.Hom.ext
-          change b.hom ≫ ψ'.asOver.left = f.left
-          rw [hψ']
-          exact congrArg Over.Hom.left h'
-        apply AbelianVariety.Hom.toOverHom_injective
-        rw [← hψ', hΨ, huniq ψ' hbψ']
+    exact ⟨_, isAlbanese_of_pointed x₀ J b hb hu⟩
   let a (L : Type) [Field L] [Algebra K L] (x₀ : X.Point L) := (key L x₀).choose
   exact ⟨⟨asTC hJ₀, a, fun L _ _ x₀ ↦ (key L x₀).choose_spec⟩⟩
 

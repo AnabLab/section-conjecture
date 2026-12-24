@@ -501,17 +501,26 @@ lemma cls_nat {T U : Over (Sp L)} (f : T ⟶ U) (N : Lines Y U) :
 end Point
 
 /-- Evaluate a natural equivalence at the identity to get a universal family. -/
-lemma exists_of_natural_equiv (e : ∀ T : Over (Sp k), Sec D T.hom ≃+ picZero X x T)
+private lemma represents_of_natural_equiv (e : ∀ T : Over (Sp k), Sec D T.hom ≃+ picZero X x T)
     (h : ∀ {T U : Over (Sp k)} (f : T ⟶ U) (a : Sec D U.hom),
       specializeZero X x f (e U a) = e T (Sec.pull f.left (Over.w f) a)) :
-    ∃ P, RepresentsZero X x D P := by
-  refine ⟨(e (PicCore.over D.alg) (Sec.identity D)).val, RepresentsZero.of_equiv e fun T a => ?_⟩
+    RepresentsZero X x D (e (PicCore.over D.alg) (Sec.identity D)).val := by
+  refine RepresentsZero.of_equiv e fun T a => ?_
   have h' : specializeZero X x (secOver D T a) (e _ (Sec.identity D)) =
       e T (Sec.pull _ a.over (Sec.identity D)) := h (secOver D T a) _
   rw [Sec.pull_identity] at h'
   exact congrArg Subtype.val h'
 
-private lemma exists_pointedRep_of_descRep [IsIntegralHom i] {E : AGp (Sp k)}
+/-- Evaluate a natural equivalence at the identity to get a universal family. -/
+lemma exists_of_natural_equiv (e : ∀ T : Over (Sp k), Sec D T.hom ≃+ picZero X x T)
+    (h : ∀ {T U : Over (Sp k)} (f : T ⟶ U) (a : Sec D U.hom),
+      specializeZero X x f (e U a) = e T (Sec.pull f.left (Over.w f) a)) :
+    ∃ P, RepresentsZero X x D P := by
+  exact ⟨_, represents_of_natural_equiv e h⟩
+
+/-- The representing family for a base point can be chosen to realize
+the fixed descent class at the identity of the representing group. -/
+lemma exists_based_family [IsIntegralHom i] {E : AGp (Sp k)}
     (eE : ∀ T : Over (Sp k), Sec E T.hom ≃+ Desc X i T)
     (hE : ∀ {T U : Over (Sp k)} (f : T ⟶ U) (a : Sec E U.hom),
       Tw.pull X (prod.map f (𝟙 _)) (eE U a).val =
@@ -519,7 +528,9 @@ private lemma exists_pointedRep_of_descRep [IsIntegralHom i] {E : AGp (Sp k)}
     {L : Type} [Field L] {j : Sp L ⟶ Sp k} {Y : SchFT L}
     (d : SFT.Cart j Y X) [IsProjective Y.π] [Smooth X.π] [GeometricallyConnected X.π]
     {E' : AGp (Sp L)} (e : Cart j E' E) (x₀ : star L ⟶ Y) :
-    ∃ P, RepresentsZero Y x₀ E' P := by
+    ∃ P, RepresentsZero Y x₀ E' P ∧
+      cls d i (PicCore.over E'.alg) P =
+        (eE (down j (PicCore.over E'.alg)) (Sec.cart e rfl (Sec.identity E'))).val := by
   have : Smooth Y.π := MorphismProperty.of_isPullback (P := @Smooth) d.pb inferInstance
   have : GeometricallyConnected Y.π :=
     MorphismProperty.of_isPullback (P := @GeometricallyConnected) d.pb inferInstance
@@ -532,7 +543,7 @@ private lemma exists_pointedRep_of_descRep [IsIntegralHom i] {E : AGp (Sp k)}
     rw [← toDesc_val (i := i) d]
     exact congrArg (fun z : Desc X i (down j T) => z.val)
       ((toDesc (i := i) d x₀ T).apply_symm_apply (eE (down j T) (Sec.cart e rfl a)))
-  refine exists_of_natural_equiv eL ?_
+  refine ⟨_, represents_of_natural_equiv eL ?_, heL _ _⟩
   intro T U f a
   apply (toDesc (i := i) d x₀ T).injective
   apply Subtype.ext
@@ -543,6 +554,43 @@ private lemma exists_pointedRep_of_descRep [IsIntegralHom i] {E : AGp (Sp k)}
   exact congrArg (fun s : Sec E (down j T).hom => (eE (down j T) s).val)
     (Sec.pull_cart f.left (Over.w f) (Over.w (downMap j f)) e rfl a)
 
+private lemma exists_pointedRep_of_descRep [IsIntegralHom i] {E : AGp (Sp k)}
+    (eE : ∀ T : Over (Sp k), Sec E T.hom ≃+ Desc X i T)
+    (hE : ∀ {T U : Over (Sp k)} (f : T ⟶ U) (a : Sec E U.hom),
+      Tw.pull X (prod.map f (𝟙 _)) (eE U a).val =
+        (eE T (Sec.pull f.left (Over.w f) a)).val)
+    {L : Type} [Field L] {j : Sp L ⟶ Sp k} {Y : SchFT L}
+    (d : SFT.Cart j Y X) [IsProjective Y.π] [Smooth X.π] [GeometricallyConnected X.π]
+    {E' : AGp (Sp L)} (e : Cart j E' E) (x₀ : star L ⟶ Y) :
+    ∃ P, RepresentsZero Y x₀ E' P := by
+  obtain ⟨P, r, -⟩ := exists_based_family eE hE d e x₀
+  exact ⟨P, r⟩
+
+/-- Descend the connected Picard scheme together with the functorial
+identification of its sections with descent data. -/
+theorem exists_picZero_descent {X : SchFT k} [Smooth X.π] [GeometricallyConnected X.π]
+    (i : Sp K ⟶ Sp k) [IsFinite i] {X' : SchFT K} (c : SFT.Cart i X' X) [IsProjective X'.π]
+    (x' : star K ⟶ X') :
+    ∃ E : AGp (Sp k), IsProper E.alg.π ∧ GeometricallyConnected E.alg.π ∧
+      ∃ (e : ∀ T : Over (Sp k), Sec E T.hom ≃+ Desc X i T),
+        ∀ {T U : Over (Sp k)} (f : T ⟶ U) (a : Sec E U.hom),
+          Tw.pull X (prod.map f (𝟙 _)) (e U a).val =
+            (e T (Sec.pull f.left (Over.w f) a)).val := by
+  have : Smooth X'.π := MorphismProperty.of_isPullback (P := @Smooth) c.pb inferInstance
+  have : GeometricallyConnected X'.π :=
+    MorphismProperty.of_isPullback (P := @GeometricallyConnected) c.pb inferInstance
+  obtain ⟨D', P', hD', hD'c, r'⟩ := Picard.exists_rep X' x'
+  obtain ⟨E, eE, hE⟩ := exists_descRep c r'
+  -- properness and connectedness descend from D' (as `geometry` in PicardSchemes/Rep.lean)
+  obtain ⟨P'', r'', -⟩ := exists_based_family eE hE c (E.cart i) x'
+  obtain ⟨e, -⟩ := r'.exists_iso r''
+  have d : Cart i D' E := by simpa using (Cart.ofIso e).comp (E.cart i)
+  have := IsProjective.isProper D'.alg.π
+  have : Surjective d.alg.hom := MorphismProperty.of_isPullback d.alg.pb.flip inferInstance
+  have : UniversallyClosed (d.alg.hom ≫ E.alg.π) := by rw [d.alg.pb.w]; infer_instance
+  have := UniversallyClosed.of_comp_surjective d.alg.hom E.alg.π
+  exact ⟨E, {}, descent_geomConnected d.alg.pb inferInstance, eE, hE⟩
+
 /-- The descended group represents the rigidified Pic⁰ for every base change
 equipped with a point, including changes to infinite extensions. -/
 theorem exists_picZero_form {X : SchFT k} [Smooth X.π] [GeometricallyConnected X.π]
@@ -552,23 +600,9 @@ theorem exists_picZero_form {X : SchFT k} [Smooth X.π] [GeometricallyConnected 
       ∀ {L : Type} [Field L] (j : Sp L ⟶ Sp k) {Y : SchFT L} (_ : SFT.Cart j Y X)
         [IsProjective Y.π] {E' : AGp (Sp L)} (_ : Cart j E' E) (x₀ : star L ⟶ Y),
         ∃ P, RepresentsZero Y x₀ E' P := by
-  have : Smooth X'.π := MorphismProperty.of_isPullback (P := @Smooth) c.pb inferInstance
-  have : GeometricallyConnected X'.π :=
-    MorphismProperty.of_isPullback (P := @GeometricallyConnected) c.pb inferInstance
-  obtain ⟨D', P', hD', hD'c, r'⟩ := Picard.exists_rep X' x'
-  obtain ⟨E, eE, hE⟩ := exists_descRep c r'
-  have key {L : Type} [Field L] (j : Sp L ⟶ Sp k) {Y : SchFT L} (d : SFT.Cart j Y X)
-      [IsProjective Y.π] {E' : AGp (Sp L)} (e : Cart j E' E) (x₀ : star L ⟶ Y) :
-      ∃ P, RepresentsZero Y x₀ E' P :=
-    exists_pointedRep_of_descRep eE hE d e x₀
-  -- properness and connectedness descend from D' (as `geometry` in PicardSchemes/Rep.lean)
-  obtain ⟨P'', r''⟩ := key i c (E.cart i) x'
-  obtain ⟨e, -⟩ := r'.exists_iso r''
-  have d : Cart i D' E := by simpa using (Cart.ofIso e).comp (E.cart i)
-  have := IsProjective.isProper D'.alg.π
-  have : Surjective d.alg.hom := MorphismProperty.of_isPullback d.alg.pb.flip inferInstance
-  have : UniversallyClosed (d.alg.hom ≫ E.alg.π) := by rw [d.alg.pb.w]; infer_instance
-  have := UniversallyClosed.of_comp_surjective d.alg.hom E.alg.π
-  exact ⟨E, {}, descent_geomConnected d.alg.pb inferInstance, key⟩
+  obtain ⟨E, hp, hc, eE, hE⟩ := exists_picZero_descent i c x'
+  refine ⟨E, hp, hc, ?_⟩
+  intro L _ j Y d _ E' e x₀
+  exact exists_pointedRep_of_descRep eE hE d e x₀
 
 end SectionConjecture.JacobianExistence
