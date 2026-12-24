@@ -28,6 +28,62 @@ open TauCeti
 
 variable {K F : Type} [Field K] [CharZero K] [Field F] [Algebra K F]
 
+/-- **Standard result.** Kummer theory on the geometric curve: the continuous characters of the
+geometric fundamental group with values in `μ_m` are as many as the `m`-torsion points of the
+Jacobian. Let `F/K` be the function field of a curve `X` over a field of characteristic zero,
+with Jacobian `J_X` (`IsCurveFunctionField.jacobian`), and `m ≥ 1`. Then the homomorphisms
+`χ : Δ_X → μ_m(K̄)` with open kernel, that is the continuous ones, are as many as the points of
+`J_X(K̄)[m]`.
+
+`Δ_X` is `π₁(X_{K̄})` by SGA 1, Exp. V, Prop. 8.2, as in `Pi1`, and `μ_m(K̄) ≅ ℤ/m`. J. S. Milne,
+*Abelian Varieties* (v2.00, 2008), Chapter III, Lemma 9.2: for a complete nonsingular variety
+`V` over a separably closed field and `m` prime to the characteristic,
+`Hom_conts(π₁(V, P), ℤ/m) ≅ Pic(V)_m`; see also J. S. Milne, *Étale cohomology*, Princeton,
+1980, Chapter III, Proposition 4.11, for `H¹(V, μ_m) ≅ Pic(V)_m`. For a curve the `m`-torsion
+classes have degree `0`, so `Pic(X_{K̄})_m = Pic⁰(X_{K̄})_m = J_X(K̄)_m` (J. S. Milne, *Jacobian
+varieties*, in *Arithmetic Geometry* (Storrs, 1984), Springer, 1986, Theorem 1.1, and §6 for
+the Albanese property of `J_X`). For genus `0` both sides are trivial.
+
+Searched Mathlib, TauCeti, openai/math, pi1 and the other pinned dependencies for étale
+fundamental groups or étale cohomology of curves, Kummer theory of function fields and Picard
+groups of curves: none has them. -/
+theorem card_hom_rootsOfUnity_eq_card_torsionBy (hF : IsCurveFunctionField K F) (m : ℕ)
+    (hm : 0 < m) :
+    Nat.card {χ : (pi1Res K F).ker →* rootsOfUnity m (Kbar K F) //
+        IsOpen (χ.ker : Set (pi1Res K F).ker)} =
+      Nat.card (AddSubgroup.torsionBy (hF.jacobian.Point (Kbar K F)) (m : ℤ)) := by
+  sorry
+
+/-- **Standard result.** The monodromy of the covering `[p^n] : J_X → J_X` pulled back to the
+curve. Let `F/K` be the function field of a curve `X` over a field of characteristic zero, with
+Jacobian `J_X` (`IsCurveFunctionField.jacobian`), and `n ≥ 0`. There is a surjective
+homomorphism `ψ : Δ_X → J_X(K̄)[p^n]` with open kernel such that `ψ(γ δ γ⁻¹) = g · ψ(δ)` for
+`γ ∈ π₁(X)` with image `g ∈ G_K`.
+
+`Δ_X` is `π₁(X_{K̄})` by SGA 1, Exp. V, Prop. 8.2, as in `Pi1`. J. S. Milne, *Abelian
+Varieties* (v2.00, 2008), Chapter I, discussion after Theorem 12.1: `[p^n] : J → J` is a finite
+étale covering with group of covering transformations `J[p^n](K̄)`, which gives a canonical
+epimorphism `π₁(J, 0) → J[p^n](K̄)`. Ibid., Chapter III, Proposition 9.1 (over a separably
+closed field): the pullback of a connected étale covering of `J` by the Abel–Jacobi map
+`f^P : X_{K̄} → J` is connected; equivalently `f^P` induces `π₁(X_{K̄}, P)^ab ≅ π₁(J, 0)`. So
+`Δ_X` acts on the pulled-back covering, which is finite, through a surjection `ψ` onto
+`J[p^n](K̄)` with open kernel. Changing `P` changes `f^P` by a translation, which commutes with
+the covering transformations, so `ψ` does not depend on `P` and commutes with `G_K`. For genus
+`0`, `J_X = 0` and `Δ_X = 1`.
+
+Searched Mathlib, TauCeti, openai/math, pi1 and the other pinned dependencies for étale
+fundamental groups of curves or abelian varieties: none has them. -/
+theorem exists_surjective_geometricPi1_torsion (hF : IsCurveFunctionField K F)
+    (p : ℕ) [Fact p.Prime] (n : ℕ) :
+    ∃ ψ : (pi1Res K F).ker →*
+        Multiplicative (TateModuleLevel p (hF.jacobian.Point (Kbar K F)) n),
+      IsOpen (ψ.ker : Set (pi1Res K F).ker) ∧ Function.Surjective ψ ∧
+      ∀ (γ : Pi1 K F) (δ : (pi1Res K F).ker),
+        (ψ (MulAut.conjNormal γ δ)).toAdd =
+          TateModule.levelMap (p := p) (hF.jacobian.map (pi1Res K F γ).toAlgHom) n
+            (ψ δ).toAdd := by
+  sorry
+
 /-- **Standard result.** The finite levels of `exists_geometricAbelianization_tateModule`:
 `Δ_X / Δ_n ≅ J_X[p^n]` as `G_K`-modules. Let `F/K` be the function field of a curve `X` over a
 field of characteristic zero, with Jacobian `J_X` (`IsCurveFunctionField.jacobian`), and let
@@ -58,7 +114,138 @@ theorem exists_geometricAbelianization_torsion (hF : IsCurveFunctionField K F)
         (ψ (MulAut.conjNormal γ δ)).toAdd =
           TateModule.levelMap (p := p) (hF.jacobian.map (pi1Res K F γ).toAlgHom) n
             (ψ δ).toAdd := by
-  sorry
+  classical
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  have : CharZero (Kbar K F) :=
+    charZero_of_injective_algebraMap (algebraMap K (Kbar K F)).injective
+  have hp : 0 < p := (Fact.out : p.Prime).pos
+  set Δ := (pi1Res K F).ker
+  set D := abelianLevel K F p n
+  set N : Subgroup Δ := D.subgroupOf Δ
+  obtain ⟨ψ, hopen, hsurj, hequiv⟩ := exists_surjective_geometricPi1_torsion hF p n
+  have hpow (y : Pi1 K F) (hy : y ∈ Δ) : y ^ p ^ n ∈ D :=
+    Subgroup.le_topologicalClosure _
+      (Subgroup.mem_sup_right (Subgroup.subset_normalClosure ⟨y, hy, rfl⟩))
+  -- `Δ_n ⊆ ker ψ`: the image of `ker ψ` in `π₁(X)` is closed and normal, and contains the
+  -- commutators and the `p^n`-th powers of `Δ`.
+  have hNle : N ≤ ψ.ker := by
+    let H : Subgroup (Pi1 K F) := ψ.ker.map Δ.subtype
+    have hH : ∀ δ : Δ, (δ : Pi1 K F) ∈ H ↔ ψ δ = 1 := by
+      intro δ
+      refine ⟨?_, fun h ↦ ⟨δ, h, rfl⟩⟩
+      rintro ⟨δ', hδ', h⟩
+      rwa [← Subtype.ext h]
+    have hnormal : H.Normal := by
+      refine ⟨?_⟩
+      rintro _ ⟨δ, hδ, rfl⟩ γ
+      have hmem := (hH (MulAut.conjNormal γ δ)).2 (by
+        apply Multiplicative.toAdd.injective
+        rw [hequiv, show (ψ δ).toAdd = 0 from hδ, map_zero]
+        rfl)
+      rwa [MulAut.conjNormal_apply] at hmem
+    have hclosed : IsClosed (H : Set (Pi1 K F)) := by
+      rw [Subgroup.coe_map]
+      have := Subgroup.isClosed_of_isOpen _ hopen
+      exact (isClosed_ker_pi1Res K F).isClosedEmbedding_subtypeVal.isClosedMap _ this
+    have hD : D ≤ H := by
+      refine Subgroup.topologicalClosure_minimal _ (sup_le ?_ ?_) hclosed
+      · rw [Subgroup.commutator_le]
+        intro g₁ h₁ g₂ h₂
+        open scoped commutatorElement in
+        refine (hH ⁅(⟨g₁, h₁⟩ : Δ), ⟨g₂, h₂⟩⁆).2 ?_
+        rw [map_commutatorElement, commutatorElement_eq_one_iff_mul_comm]
+        exact mul_comm _ _
+      · refine Subgroup.normalClosure_le_normal ?_
+        rintro _ ⟨y, hy, rfl⟩
+        refine (hH (⟨y, hy⟩ ^ p ^ n)).2 ?_
+        apply Multiplicative.toAdd.injective
+        apply Subtype.ext
+        change ((ψ (⟨y, hy⟩ ^ p ^ n)).toAdd : hF.jacobian.Point (Kbar K F)) = 0
+        rw [map_pow, toAdd_pow, AddSubgroup.coe_nsmul]
+        exact AddSubgroup.torsionBy.nsmul_iff.mp (ψ ⟨y, hy⟩).toAdd.2
+    intro δ hδ
+    exact (hH δ).1 (hD (Subgroup.mem_subgroupOf.mp hδ))
+  -- `Δ/Δ_n` is a finite abelian group of exponent dividing `p^n`.
+  let f : Δ →* Pi1 K F ⧸ D := (QuotientGroup.mk' D).comp Δ.subtype
+  have hfker : f.ker = N := by
+    ext δ
+    simp [f, N, Subgroup.mem_subgroupOf]
+  have hfrange : f.range = Δ.map (QuotientGroup.mk' D) := by
+    rw [MonoidHom.range_comp, Subgroup.range_subtype]
+  have : Finite (Δ ⧸ N) := by
+    have := finite_map_ker_abelianLevel hF hp n
+    rw [← hfrange] at this
+    rw [← hfker]
+    exact Finite.of_equiv _ (QuotientGroup.quotientKerEquivRange f).toEquiv.symm
+  have : N.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  have hNopen : IsOpen (N : Set Δ) :=
+    Subgroup.isOpen_of_isClosed_of_finiteIndex _
+      ((Subgroup.isClosed_topologicalClosure _).preimage continuous_subtype_val)
+  let : CommGroup (Δ ⧸ N) :=
+    { (inferInstance : Group (Δ ⧸ N)) with
+      mul_comm := by
+        rintro ⟨a⟩ ⟨b⟩
+        change (a : Δ ⧸ N) * b = b * a
+        rw [← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul, QuotientGroup.eq,
+          Subgroup.mem_subgroupOf]
+        open scoped commutatorElement in
+        have : ((a * b)⁻¹ * (b * a) : Δ) = ⁅b⁻¹, a⁻¹⁆ := by group
+        rw [this]
+        exact Subgroup.le_topologicalClosure _ (Subgroup.mem_sup_left
+          (Subgroup.commutator_mem_commutator (b⁻¹).2 (a⁻¹).2)) }
+  have hexp (x : Δ ⧸ N) : x ^ p ^ n = 1 := by
+    obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
+    rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf,
+      Subgroup.coe_pow]
+    exact hpow a a.2
+  have : NeZero (p ^ n) := ⟨(pow_pos hp n).ne'⟩
+  have : NeZero ((p ^ n : ℕ) : Kbar K F) := ⟨by exact_mod_cast (pow_pos hp n).ne'⟩
+  have : HasEnoughRootsOfUnity (Kbar K F) (Monoid.exponent (Δ ⧸ N)) :=
+    HasEnoughRootsOfUnity.of_dvd (Kbar K F) (Monoid.exponent_dvd_of_forall_pow_eq_one hexp)
+  -- `[Δ : Δ_n] = #Hom(Δ/Δ_n, K̄ˣ) ≤ #Hom(Δ, μ_{p^n}) = #J[p^n]`.
+  let T := {χ : Δ →* rootsOfUnity (p ^ n) (Kbar K F) // IsOpen (χ.ker : Set Δ)}
+  have hT : Nat.card T = Nat.card (TateModuleLevel p (hF.jacobian.Point (Kbar K F)) n) :=
+    card_hom_rootsOfUnity_eq_card_torsionBy hF (p ^ n) (pow_pos hp n)
+  have hA : Nat.card (TateModuleLevel p (hF.jacobian.Point (Kbar K F)) n) ≠ 0 := by
+    rw [card_tateModuleLevel_eq hF.jacobian (Kbar K F) p n]
+    exact pow_ne_zero _ (pow_ne_zero _ hp.ne')
+  have : Finite T := Nat.finite_of_card_ne_zero (hT ▸ hA)
+  let ι : (Δ ⧸ N →* (Kbar K F)ˣ) → T := fun φ ↦
+    ⟨(φ.comp (QuotientGroup.mk' N)).codRestrict (rootsOfUnity (p ^ n) (Kbar K F)) fun δ ↦ by
+        rw [mem_rootsOfUnity, MonoidHom.comp_apply, ← map_pow, hexp, map_one],
+      Subgroup.isOpen_mono (fun δ hδ ↦ by
+        rw [MonoidHom.mem_ker]
+        apply Subtype.ext
+        simp [(QuotientGroup.eq_one_iff δ).mpr hδ]) hNopen⟩
+  have hι : Function.Injective ι := by
+    intro φ₁ φ₂ h
+    refine MonoidHom.ext fun x ↦ ?_
+    obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
+    exact congrArg Subtype.val (DFunLike.congr_fun (congrArg Subtype.val h) a)
+  have hcard : N.index ≤ ψ.ker.index := by
+    rw [Subgroup.index_ker, MonoidHom.range_eq_top.mpr hsurj, Subgroup.card_top]
+    change Nat.card (Δ ⧸ N) ≤ Nat.card (TateModuleLevel p (hF.jacobian.Point (Kbar K F)) n)
+    rw [← CommGroup.card_monoidHom_of_hasEnoughRootsOfUnity (Δ ⧸ N) (Kbar K F), ← hT]
+    exact Nat.card_le_card_of_injective ι hι
+  -- So `ker ψ = Δ_n`.
+  have hrel : N.relIndex ψ.ker = 1 := by
+    have h := Subgroup.relIndex_mul_index hNle
+    have hk : ψ.ker.index ≠ 0 := by
+      rw [Subgroup.index_ker, MonoidHom.range_eq_top.mpr hsurj, Subgroup.card_top]
+      exact hA
+    have h0 : N.relIndex ψ.ker ≠ 0 := by
+      intro h0
+      rw [h0, zero_mul] at h
+      exact Subgroup.FiniteIndex.index_ne_zero h.symm
+    rcases Nat.lt_or_ge (N.relIndex ψ.ker) 2 with h1 | h1
+    · omega
+    · have : 2 * ψ.ker.index ≤ N.index := by
+        rw [← h]
+        exact Nat.mul_le_mul_right _ h1
+      omega
+  have hle : ψ.ker ≤ N := Subgroup.relIndex_eq_one.mp hrel
+  refine ⟨ψ, hsurj, fun δ ↦ ⟨fun h ↦ ?_, fun h ↦ hNle (Subgroup.mem_subgroupOf.mpr h)⟩, hequiv⟩
+  exact Subgroup.mem_subgroupOf.mp (hle h)
 
 namespace GeometricAbelianization
 

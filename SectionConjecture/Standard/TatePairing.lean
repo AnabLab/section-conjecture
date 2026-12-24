@@ -3,6 +3,7 @@ import SectionConjecture.Standard.TateDuality
 import SectionConjecture.Standard.TateRank
 import SectionConjecture.Foundations.AbelJacobiSystem
 import SectionConjecture.Foundations.AbVarBridge
+import SectionConjecture.Standard.AbelJacobiTheorem
 
 /-!
 # The Weil pairing on `A[n]` and the Tate pairing on `T_pA`
@@ -455,17 +456,45 @@ point `y₀ ∈ X(K̄)`, read on the places of `K̄(X)`, which are the points of
   (`abelJacobi_baseChange`). The base point drops out on degree-zero divisors
   (`abelJacobi_translate`).
 
-Lean inputs on main: `exists_abelJacobiSystem` (#664); `exists_centre_model`
-(`PartI/CentreModel.lean`), which identifies the places of `L = Frac(k ⊗_K E)` with the prime
-divisors of `X_k`, with degrees, orders and centres; and `exists_geometric_abel_classes`
-(`PartI/PointPicard.lean`), Abel and Jacobi for the Picard variety it builds. Missing in Lean:
-* the comparison of `𝒥.J` with that Picard variety (`JacobianData` determines `J` only through
-  `IsAlbanese`; this is Milne's Proposition 6.1);
-* the semilinear action of `Gal(K̄/K)` on `K̄(X)` and the equivariance of the Abel sums under
-  it. -/
+In Lean, `L = Frac(K̄ ⊗_K K(X))` with `σ` acting as `σ ⊗ 1` (`extendConstants`), the places
+read as points by `tensorCentre`, and Abel and Jacobi are `JacobianData.abel_jacobi`
+(`Standard/AbelJacobiTheorem.lean`). Moving a place by `σ` moves its centre by `σ`
+(`tensorCentre_transport`), which moves its Abel–Jacobi value by `σ` up to a constant
+(`abelValue_specMap`). -/
 theorem nonempty_galoisAbelData {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) :
     Nonempty (GaloisAbelData (ofTC 𝒥.J) Kb) := by
-  sorry
+  have := IsAlgClosure.isAlgClosed (R := K) (K := Kb)
+  obtain ⟨E, _, _, ξ, hflat, hmono⟩ := X.exists_genericPoint
+  have := X.isDomain_tensor ξ hflat hmono Kb
+  let L := FractionRing (TensorProduct K Kb E)
+  have hL : TauCeti.IsFunctionField Kb L := X.isFunctionField_tensor ξ hflat hmono Kb L
+  obtain ⟨R₀⟩ := TauCeti.Place.nonempty hL
+  let q₀ := ConstantExtension.tensorCentre ξ hL R₀
+  let α := fun R : TauCeti.Place Kb L ↦ abelValue (ofTC 𝒥.J)
+    (𝒥.abelJacobi Kb (X.rationalPointOfSpec q₀)) (AlgHom.id K Kb)
+    (ConstantExtension.tensorCentre ξ hL R)
+  obtain ⟨h₁, h₂, h₃⟩ :=
+    𝒥.toJacobianData.abel_jacobi ξ hflat hmono hL (X.rationalPointOfSpec q₀)
+  refine ⟨{
+    L := L
+    isFunctionField := hL
+    abel := ⟨α, h₁, h₂, h₃⟩
+    aut := fun σ ↦ ConstantExtension.extendConstants (E := E) (L := L) σ
+    aut_algebraMap := fun σ c ↦ ConstantExtension.extendConstants_algebraMap_const σ c
+    abelSum_transport := fun σ D hD ↦ ?_ }⟩
+  have hα (R : TauCeti.Place Kb L) :
+      α (TauCeti.Place.equivOfRingEquiv σ.toRingEquiv
+        (ConstantExtension.extendConstants (E := E) (L := L) σ)
+        (ConstantExtension.extendConstants_algebraMap_const σ) R) =
+      (ofTC 𝒥.J).map σ.toAlgHom (α R) + abelValue (ofTC 𝒥.J)
+        (𝒥.abelJacobi Kb (X.rationalPointOfSpec q₀)) (AlgHom.id K Kb)
+        (SAV.specMap σ.toAlgHom ≫ q₀) :=
+    (congrArg (abelValue (ofTC 𝒥.J) (𝒥.abelJacobi Kb (X.rationalPointOfSpec q₀))
+      (AlgHom.id K Kb)) (ConstantExtension.tensorCentre_transport ξ hL σ R)).trans
+      (abelValue_specMap 𝒥 σ q₀ _)
+  refine (abelSum_transport_add _ _ _
+    (fun R ↦ R.degree_eq_one_of_isAlgClosed_of_isFunctionField hL) α _ _ hα D).trans ?_
+  rw [hD, zero_smul, add_zero]
 
 /-- **The Weil pairing on the Tate module of a Jacobian**: for a coherent system of Abel–Jacobi
 maps `𝒥` of a curve over a field `K` of characteristic zero, `T_p(𝒥.J)` carries a continuous,

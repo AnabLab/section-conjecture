@@ -351,14 +351,21 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: dependency-cache
-          path: /tmp/dependency-cache
+      # `actions/download-artifact` can stop early without an error; `--upload` checks the files.
+      - name: Download what the build packed
+        run: |
+          for try in 1 2 3 4; do
+            rm -rf /tmp/dependency-cache
+            gh run download "$GITHUB_RUN_ID" --name dependency-cache --dir /tmp/dependency-cache \
+              && (cd /tmp/dependency-cache && sha256sum --check --strict SHA256SUMS) && exit 0
+            echo "attempt $try of 4 failed" >&2; sleep 20
+          done
+          exit 1
       - run: scripts/cache-put.sh --upload /tmp/dependency-cache
 
   report:
