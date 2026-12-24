@@ -9,9 +9,10 @@ import SectionConjecture
 2. **Open goals.** Writes the declarations whose own proof or body uses
    `sorry` to `.lake/check/sorries.json` (name, file, line, docstring, kind, binder
    names of the statement)
-   and `.lake/check/tasks.lock` (name, hash of the statement, kind, and a hash
+   and `.lake/check/tasks.lock` (name, hash of the statement, kind, a hash
    of the statement together with every definition of this project it uses,
-   transitively). CI uses them to keep one GitHub issue per open goal, and to
+   transitively, and the same hash without the names of auxiliary constants).
+   CI uses them to keep one GitHub issue per open goal, and to
    reject a pull request that changes what an open goal says.
 3. **Frozen statements.** Writes hashes of the frozen interfaces to
    `.lake/check/interfaces.lock`; CI compares it with `scripts/interfaces.lock`.
@@ -19,8 +20,8 @@ import SectionConjecture
    hashed, and every definition, structure or inductive of the project used in
    it is hashed with its body, transitively. Proving a theorem does not change
    the lock; changing a frozen statement or a definition it uses does.
-4. **All declarations.** Writes module, kind, hash and name of every
-   declaration to `.lake/check/decls.lock`. CI uses it to recognize pull
+4. **All declarations.** Writes module, kind, hash, name and the hash without
+   the names of auxiliary constants of every declaration to `.lake/check/decls.lock`. CI uses it to recognize pull
    requests that only add proofs (`scripts/classify-pr.py`).
 -/
 
@@ -118,6 +119,49 @@ partial def fullHash (ctx : Ctx) (n : Name) : UInt64 :=
       | some c => mixHash h (mixHash (hash m) (hashOf env c))
       | none => h
 
+/-- `e`, with the auxiliary constants of this project replaced by what they stand for: a proof by
+its statement, a definition such as `match_1` by its body. Lean shares these constants between the
+declarations of a file: a lemma added earlier in the file can own a proof that a definition used to
+own, and the definition then names another constant although it says the same. -/
+partial def inlineAux (ctx : Ctx) (e : Expr) : Expr :=
+  e.replace fun
+    | .const n us =>
+      if isAux n && ctx.inProject n then
+        match ctx.env.find? n with
+        | some (.thmInfo t) => some <| .app (.const `proof [])
+            (inlineAux ctx (t.type.instantiateLevelParams t.levelParams us))
+        | some (.defnInfo d) => some <|
+            inlineAux ctx (d.value.instantiateLevelParams d.levelParams us)
+        | _ => none
+      else none
+    | _ => none
+
+/-- What `ci` says, without the names of auxiliary constants: its type, the types of its
+constructors, and its body unless it is a theorem. -/
+def meaning (ctx : Ctx) (ci : ConstantInfo) : List Expr :=
+  let body := match ci with
+    | .thmInfo _ => []
+    | _ => (valueOf? ci).toList
+  (ci.type :: ctorTypes ctx.env ci ++ body).map (inlineAux ctx)
+
+def hashExprs (l : List Expr) : UInt64 := l.foldl (fun h e => mixHash h (hash e)) 7
+
+/-- Like `statementHash`, but it does not depend on the names of auxiliary constants. -/
+partial def stableStatementHash (ctx : Ctx) (ci : ConstantInfo) : UInt64 :=
+  let consts (l : List Expr) : List Name :=
+    l.flatMap fun e => e.getUsedConstants.toList
+  let rec go : List Name → NameMap UInt64 → NameMap UInt64
+    | [], seen => seen
+    | n :: todo, seen =>
+      if seen.contains n || !ctx.inProject n then go todo seen else
+      match ctx.env.find? n with
+      | none => go todo seen
+      | some c =>
+        let m := meaning ctx c
+        go (consts m ++ todo) (seen.insert n (hashExprs m))
+  let type := inlineAux ctx ci.type
+  (go (consts [type]) {}).foldl (init := hash type) fun h n k => mixHash h (mixHash (hash n) k)
+
 /-- Hash of the statement of `n` and of every definition of this project that
 the statement uses, transitively. -/
 def statementHash (ctx : Ctx) (ci : ConstantInfo) : UInt64 :=
@@ -186,7 +230,8 @@ def jsonEscape (s : String) : String :=
     -- binder names of the elaborated type, for scripts/omitted-vars.py
     let binders ← liftTermElabM <| Meta.forallTelescope ci.type fun xs _ =>
       xs.mapM fun x => return jsonEscape (← x.fvarId!.getUserName).toString
-    tasks := tasks.push s!"{n} {h} {kind} {(statementHash ctx ci).toNat}"
+    tasks := tasks.push s!"{n} {h} {kind} {(statementHash ctx ci).toNat} \
+      {(stableStatementHash ctx ci).toNat}"
     entries := entries.push <| "{" ++ s!"\"name\": {jsonEscape n.toString}, \"file\": {jsonEscape file}, \"line\": {line}, \"hash\": \"{h}\", \"kind\": {jsonEscape kind}, \"doc\": {jsonEscape doc}, \"binders\": [{String.intercalate ", " binders.toList}]" ++ "}"
   IO.FS.writeFile ".lake/check/sorries.json"
     ("[\n" ++ String.intercalate ",\n" entries.toList ++ "\n]\n")
@@ -195,7 +240,8 @@ def jsonEscape (s : String) : String :=
   let mut declLines : Array String := #[]
   for (n, ci) in env.constants.map₁.toList do
     if ctx.inProject n && !isAux n then
-      declLines := declLines.push s!"{ctx.moduleOf n}\t{kindOf ci}\t{(fullHash ctx n).toNat}\t{n}"
+      declLines := declLines.push s!"{ctx.moduleOf n}\t{kindOf ci}\t{(fullHash ctx n).toNat}\t{n}\t\
+        {(hashExprs (meaning ctx ci)).toNat}"
   IO.FS.writeFile ".lake/check/decls.lock"
     (String.intercalate "\n" (declLines.qsort (· < ·)).toList ++ "\n")
   logInfo m!"{decls.length} declarations checked; {sorries.size} use sorry directly; \
