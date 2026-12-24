@@ -613,4 +613,216 @@ theorem key (h : Cond b a) {P : Polynomial 𝒪} {u : PowerSeries 𝒪} (hP : P.
     rw [← hD2, mul_comm]
     rfl
 
+/-! ### (a) The Weierstrass factorization of `a'` -/
+
+theorem isRestricted_of_norm_le_one (hg : ∀ m, ‖coeff m g‖ ≤ 1) (hr0 : 0 ≤ r) (hr1 : r < 1) :
+    g.IsRestricted r := by
+  rw [PowerSeries.isRestricted_iff']
+  refine squeeze_zero (fun m ↦ by positivity) (fun m ↦ ?_)
+    (tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1)
+  calc ‖coeff m g‖ * r ^ m ≤ 1 * r ^ m := by gcongr; exact hg m
+    _ = r ^ m := one_mul _
+
+theorem isRestricted_of_le {r' : ℝ} (hg : g.IsRestricted r') (h0 : 0 ≤ r) (h : r ≤ r') :
+    g.IsRestricted r := by
+  rw [PowerSeries.isRestricted_iff'] at hg ⊢
+  exact squeeze_zero (fun m ↦ by positivity) (fun m ↦ by gcongr) hg
+
+theorem toC_injective : Function.Injective (toC (p := p)) := by
+  intro f g hfg
+  ext n
+  have := congrArg (coeff n) hfg
+  rw [coeff_toC, coeff_toC] at this
+  exact this
+
+theorem norm_coeff_b_eq_one (h : Cond b a) : ‖((coeff b a : 𝒪) : ℂ_[p])‖ = 1 :=
+  le_antisymm (norm_coe_le_one _) (not_lt.mp ((mem_maximalIdeal_iff _).not.mp h.coeff_notMem))
+
+/-- Near the boundary, `a'` is distinguished of degree `b − 1`, with Gauss norm `r^{b−1}`. -/
+theorem isDistinguished_derivative (h : Cond b a) (hr0 : 0 < r) (hr1 : r < 1)
+    (hM : ∀ m, 1 ≤ m → m < b → ‖((coeff m a : 𝒪) : ℂ_[p])‖ < r ^ b) :
+    TauCeti.PowerSeries.IsDistinguished r (b - 1) (d⁄dX (toC a)) ∧
+      (d⁄dX (toC a)).gaussNorm norm r = r ^ (b - 1) := by
+  have hb2 := h.two_le
+  have hcoeff : ∀ m, ‖coeff m (d⁄dX (toC a))‖ =
+      ‖((coeff (m + 1) a : 𝒪) : ℂ_[p])‖ * ‖(m : ℂ_[p]) + 1‖ := by
+    intro m
+    rw [coeff_derivative, coeff_toC, norm_mul]
+  have hnat : ∀ m : ℕ, ‖(m : ℂ_[p]) + 1‖ ≤ 1 := fun m ↦ by
+    exact_mod_cast norm_natCast_le_one (p := p) (m + 1)
+  have hs : ‖coeff (b - 1) (d⁄dX (toC a))‖ * r ^ (b - 1) = r ^ (b - 1) := by
+    rw [hcoeff, Nat.sub_add_cancel (by omega : 1 ≤ b), norm_coeff_b_eq_one h, one_mul]
+    have : ((b - 1 : ℕ) : ℂ_[p]) + 1 = (b : ℂ_[p]) := by
+      rw [Nat.cast_sub (by omega), Nat.cast_one, sub_add_cancel]
+    rw [this, norm_natCast_eq_one (Nat.not_dvd_of_pos_of_lt (by omega) h.lt), one_mul]
+  have hr1' : r ^ (b - 1) ≤ 1 := pow_le_one₀ hr0.le hr1.le
+  have hle : ∀ m, ‖coeff m (d⁄dX (toC a))‖ * r ^ m ≤ r ^ (b - 1) := by
+    intro m
+    rcases lt_trichotomy m (b - 1) with hm | hm | hm
+    · rw [hcoeff]
+      calc ‖((coeff (m + 1) a : 𝒪) : ℂ_[p])‖ * ‖(m : ℂ_[p]) + 1‖ * r ^ m
+          ≤ ‖((coeff (m + 1) a : 𝒪) : ℂ_[p])‖ * 1 * 1 := by
+            gcongr
+            · exact hnat m
+            · exact pow_le_one₀ hr0.le hr1.le
+        _ ≤ r ^ (b - 1) := by
+            rw [mul_one, mul_one]
+            exact (hM (m + 1) (by omega) (by omega)).le.trans
+              (pow_le_pow_of_le_one hr0.le hr1.le (by omega))
+    · rw [hm]; exact hs.le
+    · rw [hcoeff]
+      calc ‖((coeff (m + 1) a : 𝒪) : ℂ_[p])‖ * ‖(m : ℂ_[p]) + 1‖ * r ^ m ≤ 1 * 1 * r ^ m := by
+            gcongr
+            · exact norm_coe_le_one _
+            · exact hnat m
+        _ ≤ r ^ (b - 1) := by
+            rw [one_mul, one_mul]; exact pow_le_pow_of_le_one hr0.le hr1.le hm.le
+  have hgn : (d⁄dX (toC a)).gaussNorm norm r = r ^ (b - 1) := by
+    rw [TauCeti.PowerSeries.gaussNorm_eq_of_forall_le (s := b - 1)
+      fun m ↦ (hle m).trans hs.ge, hs]
+  refine ⟨⟨by rw [hs, hgn], fun m hm ↦ ?_⟩, hgn⟩
+  rw [hgn, hcoeff]
+  calc ‖((coeff (m + 1) a : 𝒪) : ℂ_[p])‖ * ‖(m : ℂ_[p]) + 1‖ * r ^ m ≤ 1 * 1 * r ^ m := by
+        gcongr
+        · exact norm_coe_le_one _
+        · exact hnat m
+    _ < r ^ (b - 1) := by
+        rw [one_mul, one_mul]; exact pow_lt_pow_right_of_lt_one₀ hr0 hr1 hm
+
+theorem exists_radius (h : Cond b a) :
+    ∃ r₀ : ℝ, 0 < r₀ ∧ r₀ < 1 ∧
+      ∀ m, 1 ≤ m → m < b → ‖((coeff m a : 𝒪) : ℂ_[p])‖ < r₀ ^ b := by
+  have hT : Tendsto (fun r : ℝ ↦ r ^ b) (𝓝[<] 1) (𝓝 1) := by
+    simpa using ((continuous_pow b).tendsto (1 : ℝ)).mono_left nhdsWithin_le_nhds
+  have hall : ∀ᶠ r in 𝓝[<] (1 : ℝ), ∀ m ∈ Finset.Ico 1 b,
+      ‖((coeff m a : 𝒪) : ℂ_[p])‖ < r ^ b := by
+    refine (Finset.eventually_all _).2 fun m hm ↦ hT.eventually (lt_mem_nhds ?_)
+    obtain ⟨h1, h2⟩ := Finset.mem_Ico.mp hm
+    exact (mem_maximalIdeal_iff _).1 (h.coeff_mem m h1 h2)
+  obtain ⟨r, hr, hIoo⟩ := (hall.and (Ioo_mem_nhdsLT (by norm_num : (0 : ℝ) < 1))).exists
+  exact ⟨r, hIoo.1, hIoo.2, fun m h1 h2 ↦ hr m (Finset.mem_Ico.mpr ⟨h1, h2⟩)⟩
+
+/-- **D3.1 (a): the critical points by Weierstrass preparation** (draft §3 l.98–102). The
+derivative `a'` is a distinguished polynomial `P` of degree `b − 1` times a unit of `𝒪⟦X⟧`. -/
+theorem exists_isWeierstrassFactorization (h : Cond b a) :
+    ∃ (P : Polynomial 𝒪) (u : PowerSeries 𝒪),
+      (d⁄dX a).IsWeierstrassFactorization P u ∧ P.natDegree = b - 1 := by
+  obtain ⟨r₀, h0, h1, hM⟩ := exists_radius h
+  set f := d⁄dX (toC a) with hfdef
+  have hf : ∀ m, ‖coeff m f‖ ≤ 1 := fun m ↦ by
+    rw [hfdef, coeff_derivative, norm_mul]
+    calc ‖coeff (m + 1) (toC a)‖ * ‖(m : ℂ_[p]) + 1‖ ≤ 1 * 1 := by
+          gcongr
+          · exact norm_coeff_toC_le_one a _
+          · exact_mod_cast norm_natCast_le_one (p := p) (m + 1)
+      _ = 1 := one_mul 1
+  have hA : ∀ r, r₀ ≤ r → r < 1 → TauCeti.PowerSeries.IsDistinguished r (b - 1) f ∧
+      f.gaussNorm norm r = r ^ (b - 1) := fun r hr hr1 ↦
+    isDistinguished_derivative h (h0.trans_le hr) hr1
+      fun m h1 h2 ↦ (hM m h1 h2).trans_le (pow_le_pow_left₀ h0.le hr b)
+  obtain ⟨hA1, hA2⟩ := hA r₀ le_rfl h1
+  obtain ⟨e, ω, he, hω, heq⟩ := hA1.exists_isUnit_isMonicOfDegree_mul_eq
+    (Ne.isUnit hA1.coeff_ne_zero) h0 (isRestricted_of_norm_le_one hf h0.le h1)
+  have hωb : ω.coeff (b - 1) = 1 := by
+    rw [← hω.natDegree_eq]; exact hω.monic.coeff_natDegree
+  -- the cofactor `e` has Gauss norm `1` at every radius in `[r₀, 1)`
+  have hgn : ∀ r, r₀ ≤ r → r < 1 →
+      (∀ i, ‖coeff i (e : PowerSeries ℂ_[p])‖ * r ^ i ≤ 1) ∧
+        ‖coeff 0 (e : PowerSeries ℂ_[p])‖ = 1 := by
+    intro r hr hr1
+    have hr0 : 0 < r := h0.trans_le hr
+    obtain ⟨hB1, hB2⟩ := hA r hr hr1
+    obtain ⟨e', ω', he', hω', heq'⟩ := hB1.exists_isUnit_isMonicOfDegree_mul_eq
+      (Ne.isUnit hB1.coeff_ne_zero) hr0 (isRestricted_of_norm_le_one hf hr0.le hr1)
+    have he'd := TauCeti.PowerSeries.isDistinguished_zero_of_isUnit hr0 he'
+    have hres : (e' : PowerSeries ℂ_[p]).IsRestricted r₀ := isRestricted_of_le e'.2 h0.le hr
+    have he0 := he'd.norm_coeff_mul_pow_eq
+    rw [pow_zero, mul_one] at he0
+    have hle0 : ∀ m, ‖coeff m (e' : PowerSeries ℂ_[p])‖ * r₀ ^ m ≤
+        ‖coeff m (e' : PowerSeries ℂ_[p])‖ * r ^ m := fun m ↦ by gcongr
+    have he''d : TauCeti.PowerSeries.IsDistinguished r₀ 0 (e' : PowerSeries ℂ_[p]) := by
+      have hb : ∀ m, ‖coeff m (e' : PowerSeries ℂ_[p])‖ * r₀ ^ m ≤
+          ‖coeff 0 (e' : PowerSeries ℂ_[p])‖ * r₀ ^ 0 := fun m ↦ by
+        rw [pow_zero, mul_one, he0]
+        exact (hle0 m).trans (PowerSeries.le_gaussNorm norm r _ he'd.hasGaussNorm m)
+      have hg0 := TauCeti.PowerSeries.gaussNorm_eq_of_forall_le hb
+      refine ⟨hg0.symm, fun m hm ↦ ?_⟩
+      rw [hg0, pow_zero, mul_one, he0]
+      exact (hle0 m).trans_lt (he'd.norm_coeff_mul_pow_lt m hm)
+    have he''u : IsUnit (⟨e', hres⟩ : PowerSeries.IsRestricted.subring (R := ℂ_[p]) r₀) :=
+      (TauCeti.PowerSeries.isUnit_iff_isDistinguished_zero_and_isUnit_coeff_zero h0 _).2
+        ⟨he''d, Ne.isUnit he''d.coeff_ne_zero⟩
+    obtain ⟨hee, -⟩ := hA1.eq_and_eq_of_mul_eq_mul h0 he he''u hω hω' heq heq'
+    have hcoe : (e : PowerSeries ℂ_[p]) = e' := congrArg Subtype.val hee
+    have hω'd : TauCeti.PowerSeries.IsDistinguished r (b - 1) (ω' : PowerSeries ℂ_[p]) :=
+      TauCeti.PowerSeries.IsDistinguished.of_isUnit_mul (by rw [heq']; exact hB1) hr0 he'
+    have hω'b : (ω' : PowerSeries ℂ_[p]).coeff (b - 1) = 1 := by
+      rw [Polynomial.coeff_coe, ← hω'.natDegree_eq]; exact hω'.monic.coeff_natDegree
+    have hω'n : (ω' : PowerSeries ℂ_[p]).gaussNorm norm r = r ^ (b - 1) := by
+      rw [← hω'd.norm_coeff_mul_pow_eq, hω'b, norm_one, one_mul]
+    have hn := he'd.norm_coeff_mul_mul_pow_eq_gaussNorm_mul hω'd hr0
+    rw [zero_add, heq', hB1.norm_coeff_mul_pow_eq, hB2, hω'n] at hn
+    have hgE : (e' : PowerSeries ℂ_[p]).gaussNorm norm r = 1 := by
+      have hpos : 0 < r ^ (b - 1) := pow_pos hr0 _
+      field_simp at hn
+      linarith
+    rw [hcoe]
+    exact ⟨fun i ↦ hgE ▸ PowerSeries.le_gaussNorm norm r _ he'd.hasGaussNorm i, he0.trans hgE⟩
+  have hint : ∀ i, ‖coeff i (e : PowerSeries ℂ_[p])‖ ≤ 1 := by
+    intro i
+    have hT : Tendsto (fun r : ℝ ↦ ‖coeff i (e : PowerSeries ℂ_[p])‖ * r ^ i) (𝓝[<] 1)
+        (𝓝 ‖coeff i (e : PowerSeries ℂ_[p])‖) := by
+      have hp : Tendsto (fun r : ℝ ↦ r ^ i) (𝓝[<] 1) (𝓝 1) := by
+        simpa using ((continuous_pow i).tendsto (1 : ℝ)).mono_left nhdsWithin_le_nhds
+      simpa using hp.const_mul ‖coeff i (e : PowerSeries ℂ_[p])‖
+    refine le_of_tendsto hT ?_
+    filter_upwards [Ioo_mem_nhdsLT h1] with r hr
+    exact (hgn r hr.1.le hr.2).1 i
+  have he0 : ‖coeff 0 (e : PowerSeries ℂ_[p])‖ = 1 := (hgn r₀ le_rfl h1).2
+  -- the polynomial `ω` has integral coefficients, small below the top degree
+  have hωd : TauCeti.PowerSeries.IsDistinguished r₀ (b - 1) (ω : PowerSeries ℂ_[p]) :=
+    TauCeti.PowerSeries.IsDistinguished.of_isUnit_mul (by rw [heq]; exact hA1) h0 he
+  have hωn : (ω : PowerSeries ℂ_[p]).gaussNorm norm r₀ = r₀ ^ (b - 1) := by
+    rw [← hωd.norm_coeff_mul_pow_eq, Polynomial.coeff_coe, hωb, norm_one, one_mul]
+  have hωlt : ∀ n, n < b - 1 → ‖ω.coeff n‖ < 1 := by
+    intro n hn
+    by_contra hge
+    have h2 := PowerSeries.le_gaussNorm norm r₀ _ hωd.hasGaussNorm n
+    rw [hωn, Polynomial.coeff_coe] at h2
+    have h3 : r₀ ^ n ≤ ‖ω.coeff n‖ * r₀ ^ n :=
+      le_mul_of_one_le_left (pow_nonneg h0.le _) (not_lt.mp hge)
+    exact absurd (h3.trans h2) (not_le.mpr (pow_lt_pow_right_of_lt_one₀ h0 h1 hn))
+  have hωle : ∀ n, ‖ω.coeff n‖ ≤ 1 := by
+    intro n
+    rcases lt_trichotomy n (b - 1) with hn | hn | hn
+    · exact (hωlt n hn).le
+    · rw [hn, hωb, norm_one]
+    · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by rw [hω.natDegree_eq]; exact hn),
+        norm_zero]
+      exact zero_le_one
+  have hlifts : ω ∈ Polynomial.lifts (ι (p := p)) :=
+    (Polynomial.lifts_iff_coeff_lifts _).2 fun n ↦ ⟨⟨_, (mem_iff_norm_le_one _).2 (hωle n)⟩, rfl⟩
+  obtain ⟨P, hPmap, hPdeg, hPmon⟩ := Polynomial.lifts_and_degree_eq_and_monic hlifts hω.monic
+  have hPnat : P.natDegree = b - 1 := by
+    rw [← hω.natDegree_eq, ← hPmap, Polynomial.natDegree_map_eq_of_injective
+      (fun x y hxy ↦ Subtype.ext hxy)]
+  have hPcoeff : ∀ n, ((P.coeff n : 𝒪) : ℂ_[p]) = ω.coeff n := fun n ↦ by
+    rw [← hPmap, Polynomial.coeff_map]; rfl
+  let u : PowerSeries 𝒪 := PowerSeries.mk fun i ↦ ⟨_, (mem_iff_norm_le_one _).2 (hint i)⟩
+  have hu : toC u = (e : PowerSeries ℂ_[p]) := by
+    ext i
+    rw [coeff_toC]
+    simp [u]
+  refine ⟨P, u, ⟨⟨⟨fun {n} hn ↦ ?_⟩, hPmon⟩, ?_, ?_⟩, hPnat⟩
+  · rw [mem_maximalIdeal_iff, hPcoeff]
+    exact hωlt n (hPnat ▸ hn)
+  · rw [PowerSeries.isUnit_iff_constantCoeff, isUnit_iff_norm_eq_one]
+    simpa [u] using he0
+  · apply toC_injective
+    rw [toC_derivative]
+    change f = PowerSeries.map ι ((P : PowerSeries 𝒪) * u)
+    rw [map_mul, ← Polynomial.polynomial_map_coe, hPmap]
+    change f = (ω : PowerSeries ℂ_[p]) * toC u
+    rw [hu, ← heq, mul_comm]
+
 end SectionConjecture.MetroSeries
