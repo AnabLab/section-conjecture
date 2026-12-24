@@ -257,7 +257,7 @@ C_N / H` is the quotient by the free action of `H`). Let `char k = 0`, `Ω` alge
 some `P ∈ C_N(Ω)`.
 
 Proof: `H` descends to a finite étale subgroup scheme `𝓗 ⊆ A[N]` (as in `exists_coverQuotient`),
-and the quotient `π' : C_N → C_N / 𝓗` of `TranslationQuotient.exists_quotient` is finite étale and
+and the quotient `π' : C_N → C_N / 𝓗` of `TranslationSubgroup.exists_quotient` is finite étale and
 surjective. It satisfies the universal property `desc`, so `q.curve ≅ C_N / 𝓗` compatibly with
 `π`. The fibre of `π'` over `Q : Spec Ω → C_N / 𝓗` is finite étale and nonempty over `Spec Ω`, so
 it has an `Ω`-point since `Ω` is algebraically closed (D. Mumford, *Abelian Varieties*, 1970,
@@ -275,7 +275,7 @@ algebraically closed, `N > 0`, and `H ⊆ J[N](Ω)` stable under `Aut(Ω/k)`. If
 converse is `CoverQuotient.translatePoint_comp_π`.
 
 Proof: as in `exists_comp_π_eq`, `q.curve` is the quotient `C_N / 𝓗` of
-`TranslationQuotient.exists_quotient` by a finite étale subgroup scheme `𝓗 ⊆ A[N]` whose
+`TranslationSubgroup.exists_quotient` by a finite étale subgroup scheme `𝓗 ⊆ A[N]` whose
 `Ω`-points are `H`. That quotient is effective: `C_N ×_{C_N / 𝓗} C_N ≅ 𝓗 × C_N`, by
 `(h, P) ↦ (P, P + h)` (the `IsKernelPair` clause; D. Mumford, *Abelian Varieties*, 1970, §12,
 Theorem 1). So `(P, P')` is `(P, P + h)` for an `Ω`-point `h` of `𝓗`, that is an element of
