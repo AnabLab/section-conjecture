@@ -92,13 +92,15 @@ theorem exists_quotient [CharZero k] (hN : 0 < N) :
   exact Over.OverMorphism.ext (hg' a.left (congrArg Over.Hom.left ha))
 
 include hi in
-/-- The quotient of the finite étale subgroup scheme has both universal properties of
-the local cover quotient (§4, splitlocal.tex l.21–75). -/
-theorem exists_coverQuotient_of_translationSubgroup [CharZero k] (hN : 0 < N)
+/-- Keep the finite étale surjection and kernel pair in the quotient construction.
+The two projections of the kernel pair are the projection and the translation action
+(draft §4, `splitlocal.tex` l.21–33 and l.52–60). -/
+theorem exists_effective_coverQuotient [CharZero k] (hN : 0 < N)
     (S : AddSubgroup (Torsion 𝒥 Ω N))
     (hS : Set.range (fun x : SAV.spec k Ω ⟶ H ↦ x ≫ i) =
       Set.image (fun t : Torsion 𝒥 Ω N ↦ pointMorph 𝒥 k (t : (ofTC 𝒥.J).Point Ω)) S) :
-    Nonempty (CoverQuotient 𝒥 z Ω N S) := by
+    ∃ q : CoverQuotient 𝒥 z Ω N S, IsFinite q.π.left ∧ Etale q.π.left ∧ Surjective q.π.left ∧
+      IsKernelPair q.π.left (prod.snd : H ⨯ cover 𝒥 z N ⟶ cover 𝒥 z N).left (hi.target z).left := by
   obtain ⟨Q, π, hf, he, hs, hk, hu⟩ := hi.exists_quotient z hN
   obtain ⟨C, ⟨e⟩⟩ := exists_smoothProjCurve 𝒥 z hN
   have : IsIso e.hom.left := inferInstanceAs (IsIso ((Over.forget _).map e.hom))
@@ -108,7 +110,7 @@ theorem exists_coverQuotient_of_translationSubgroup [CharZero k] (hN : 0 < N)
   let D := C.ofFiniteEtale Q (e.hom ≫ π)
   let s := (prod.snd : H ⨯ cover 𝒥 z N ⟶ cover 𝒥 z N)
   have heq : s ≫ π = hi.target z ≫ π := Over.OverMorphism.ext hk.w
-  refine ⟨⟨D, π, (hi.invariant_iff z S hS ((B).map π)).mp ?_, ?_, ?_⟩⟩
+  refine ⟨⟨D, π, (hi.invariant_iff z S hS ((B).map π)).mp ?_, ?_, ?_⟩, hf, he, hs, hk⟩
   · rw [← Functor.map_comp, ← Functor.map_comp, show prod.snd ≫ π = _ from heq]
   · intro V f h
     apply hu f
@@ -121,5 +123,16 @@ theorem exists_coverQuotient_of_translationSubgroup [CharZero k] (hN : 0 < N)
   · intro V f h
     exact existsUnique_kernelPair_baseChange s (hi.target z) π hk f
       ((hi.invariant_iff z S hS f).mpr h)
+
+include hi in
+/-- The quotient of the finite étale subgroup scheme has both universal properties of
+the local cover quotient (§4, splitlocal.tex l.21–75). -/
+theorem exists_coverQuotient_of_translationSubgroup [CharZero k] (hN : 0 < N)
+    (S : AddSubgroup (Torsion 𝒥 Ω N))
+    (hS : Set.range (fun x : SAV.spec k Ω ⟶ H ↦ x ≫ i) =
+      Set.image (fun t : Torsion 𝒥 Ω N ↦ pointMorph 𝒥 k (t : (ofTC 𝒥.J).Point Ω)) S) :
+    Nonempty (CoverQuotient 𝒥 z Ω N S) := by
+  obtain ⟨q, -⟩ := hi.exists_effective_coverQuotient z hN S hS
+  exact ⟨q⟩
 
 end SectionConjecture.LocalCover.TranslationSubgroup

@@ -1,6 +1,7 @@
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.Valuation.RamificationGroup
+import SectionConjecture.Standard.DecompositionResidue
 
 /-!
 # Lifting automorphisms of residue fields to inertia
@@ -31,6 +32,29 @@ theorem exists_mem_inertiaSubgroup_inv_mul_mem_fixingSubgroup {K L : Type} [Fiel
     (W : ValuationSubring L) (τ : L ≃ₐ[K] L) (hτ : τ ∈ decompositionSubgroup K W)
     (h : ∀ x ∈ E, x ∈ W → τ x - x ∈ W.nonunits) :
     ∃ τ' ∈ inertiaSubgroup K W, τ⁻¹ * (τ' : L ≃ₐ[K] L) ∈ E.fixingSubgroup := by
-  sorry
+  set τD : decompositionSubgroup K W := ⟨τ, hτ⟩
+  set φ := MulSemiringAction.toRingAut (decompositionSubgroup K W)
+    (IsLocalRing.ResidueField W) τD⁻¹
+  have hφ (a : E) (ha : algebraMap E L a ∈ W) :
+      φ (IsLocalRing.residue W ⟨_, ha⟩) = IsLocalRing.residue W ⟨_, ha⟩ := by
+    change τD⁻¹ • IsLocalRing.residue W ⟨_, ha⟩ = _
+    rw [inv_smul_eq_iff, ← IsLocalRing.ResidueField.residue_smul]
+    refine (Ideal.Quotient.eq.mpr ?_).symm
+    rw [← ValuationSubring.coe_mem_nonunits_iff]
+    exact h a a.2 ha
+  obtain ⟨ρ, hρW, hρres⟩ := exists_galois_residue_eq W φ hφ
+  set ρK : L ≃ₐ[K] L := ρ.restrictScalars K
+  have hρK : ρK ∈ decompositionSubgroup K W := restrictScalars_mem_decompositionSubgroup K hρW
+  refine ⟨τD * ⟨ρK, hρK⟩, ?_, ?_⟩
+  · refine MonoidHom.mem_ker.mpr (RingEquiv.ext fun r ↦ ?_)
+    obtain ⟨⟨x, hx⟩, rfl⟩ := IsLocalRing.residue_surjective r
+    change (τD * ⟨ρK, hρK⟩) • IsLocalRing.residue W ⟨x, hx⟩ = IsLocalRing.residue W ⟨x, hx⟩
+    rw [mul_smul, ← IsLocalRing.ResidueField.residue_smul]
+    have hρx : ρ x ∈ W := (hρW x).mpr hx
+    have hsmul : (⟨ρK, hρK⟩ : decompositionSubgroup K W) • (⟨x, hx⟩ : W) = ⟨ρ x, hρx⟩ := rfl
+    rw [hsmul, hρres x hx hρx]
+    exact smul_inv_smul τD (IsLocalRing.residue W ⟨x, hx⟩)
+  · rw [Subgroup.coe_mul, inv_mul_cancel_left, IntermediateField.mem_fixingSubgroup_iff]
+    exact fun x hx ↦ ρ.commutes ⟨x, hx⟩
 
 end SectionConjecture.Standard

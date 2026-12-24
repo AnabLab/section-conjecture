@@ -6,8 +6,10 @@ import OAI.NumberTheory.PiExponent.Geometry.CurveModelGenericPoint
 import OAI.NumberTheory.PiExponent.Geometry.CurveNormalizationDimension
 import OAI.NumberTheory.PiExponent.Geometry.CurveParameterFinite
 import OAI.NumberTheory.ShaAV.Statement.AbVar
+import TauCeti.FieldTheory.Separable.TranscendenceDegreeOne
 import SectionConjecture.Curves.Places
 import SectionConjecture.Foundations.Jacobian
+import SectionConjecture.Standard.SeparatingParameter
 
 /-!
 # Smooth proper models of curve function fields
@@ -64,35 +66,18 @@ open OAI.PiExponent.CurveNormalizationModel
 open OAI.AlgebraicGeometry.FormalGeometry.Completion
 open Proper.FieldGeometricConnectedness.Construction SmoothGeometricIntegrality.Construction
 
-/-- A function field of one variable over a field of characteristic zero, which is
-algebraically closed in it, has a smooth proper geometrically integral curve as its
-model. The flat monomorphism identifies the generic point with `Spec F`. On any
-nonempty affine open this is localization to the fraction field.
-
-This is not an input: it follows from openai/math and Mathlib. A route:
-* `OAI.AlgebraicGeometry.FunctionFieldBSD.Resolution.projective_field_model` gives an
-  integral projective model `X` with a flat monomorphism `Spec F ⟶ X` over `K`.
-* Its generic point is in the smooth locus `U`, by Mathlib's
-  `AlgebraicGeometry.Scheme.Hom.genericPoint_mem_smoothLocus_of_perfectField`.
-* The field `compactify` of `OAI.NumberTheory.Transcendence.Resolution.assembled`
-  embeds `U` as a dense open subscheme of a smooth projective `Y`.
-* The global sections of `Y` are integral over `K` and embed in `F`, so they are `K`.
-  Then `Y` is geometrically connected and geometrically integral, by
-  `proper_field_geometricallyConnected_of_appTop_isIso` and
-  `proper_smooth_geometricallyIntegral_of_geometricallyConnected` in openai/math.
-* The dimension is the transcendence degree, which is one.
-
-`OAI/NumberTheory/PiExponent/Geometry/CurveNormalization*.lean` is an alternative: it
-builds the normalization of the projective line in a function field.
-
-See also the Stacks Project, Theorem 53.2.6 and Lemmas 53.2.8 and 33.8.6. -/
-theorem IsCurveFunctionField.exists_smoothProjCurve {K F : Type} [Field K] [CharZero K]
+/-- A curve function field over a perfect field has a smooth proper geometrically
+integral model. For the Abel map in Corollary 9.4 and the divisibility of the Picard
+group, choose a separating parameter and normalize the projective line in the given
+function field. The global functions are integral over the full constant field, hence
+constant. This gives geometric connectedness, and smoothness then gives geometric
+integrality. See Stacks Project, Theorem 53.2.6 and Lemmas 53.2.8 and 33.8.6. -/
+theorem IsCurveFunctionField.exists_smoothProjCurve_of_perfectField {K F : Type} [Field K] [PerfectField K]
     [Field F] [Algebra K F] (hF : IsCurveFunctionField K F) :
     ∃ (X : SmoothProjCurve K) (η : SAV.spec K F ⟶ X.toOver), Flat η.left ∧ Mono η.left := by
-  have : Algebra.Transcendental K F :=
-    trdeg_ne_zero_iff.mp (by rw [hF.trdeg_eq_one]; exact one_ne_zero)
-  obtain ⟨t, ht⟩ := Algebra.Transcendental.transcendental (R := K) (A := F)
   have : Algebra.EssFiniteType K F := IntermediateField.fg_top_iff.mp hF.fg
+  obtain ⟨t, ht, hsep⟩ :=
+    TauCeti.exists_transcendental_and_isSeparable_adjoin_of_perfectField hF.trdeg_eq_one
   have : FiniteDimensional (IntermediateField.adjoin K {t}) F :=
     OAI.PiExponent.CurveParameterFinite.finiteDimensional_adjoin_singleton K F
       hF.trdeg_eq_one.le ht
@@ -102,13 +87,16 @@ theorem IsCurveFunctionField.exists_smoothProjCurve {K F : Type} [Field K] [Char
   have hη : η ≫ π = Spec.map (CommRingCat.ofHom (algebraMap K F)) :=
     parameterCurveGenericPoint_over_base t ht
   have : IsIntegral X := parameterCurve_isIntegral t ht
-  have : IsProper π := parameterCurveStructureMap_isProper t ht
+  have : IsProper π := by
+    let := CurveModel.projection_finite t ht
+    unfold π parameterCurveStructureMap
+    infer_instance
   have : Smooth π := OAI.AlgebraicGeometry.Smooth.smooth_of_regular π fun x ↦ by
     by_cases hx : x = genericPoint X
     · subst x
       change IsRegularLocalRing X.functionField
       infer_instance
-    · have := parameterCurve_stalkDVR t ht x hx
+    · have := CurveModel.stalkDVR t ht x hx
       infer_instance
   obtain ⟨hflat, hmono⟩ : Flat η ∧ Mono η := by
     apply (Scheme.Hom.flat_mono_iff_generic η).mpr
@@ -116,21 +104,19 @@ theorem IsCurveFunctionField.exists_smoothProjCurve {K F : Type} [Field K] [Char
   have : IsIso π.appTop := curveModel_appTop_isIso π η hη hF.algClosed
   have : GeometricallyConnected π := proper_field_geometricallyConnected_of_appTop_isIso K π
   have : GeometricallyIntegral π := proper_smooth_geometricallyIntegral_of_geometricallyConnected π
-  have hdim : topologicalKrullDim X = 1 := by
-    refine le_antisymm (parameterCurve_dimension_le_one t ht) ?_
-    obtain ⟨x, hx⟩ := parameterCurve_exists_nongeneric t ht
-    let c (y : X) : TopologicalSpace.IrreducibleCloseds X :=
-      ⟨closure {y}, isIrreducible_singleton.closure, isClosed_closure⟩
-    refine Order.one_le_krullDim_iff.mpr ⟨c x, c (genericPoint X), lt_of_le_of_ne ?_ ?_⟩
-    · exact specializes_iff_closure_subset.mp (genericPoint_specializes x)
-    · intro he
-      exact hx (inseparable_iff_closure_eq.mpr (congrArg SetLike.coe he)).eq
   let C : SmoothProjCurve K :=
     { toOver := Over.mk π
       smooth := ‹Smooth π›
       proper := ‹IsProper π›
       geometricallyIntegral := ‹GeometricallyIntegral π›
-      dim_eq_one := hdim }
+      dim_eq_one := CurveModel.dimension_eq_one t ht }
   exact ⟨C, Over.homMk η hη, hflat, hmono⟩
+
+/-- The characteristic-zero case of the smooth curve model theorem. The flat
+monomorphism identifies the generic point with `Spec F` as used in Corollary 9.4. -/
+theorem IsCurveFunctionField.exists_smoothProjCurve {K F : Type} [Field K] [CharZero K]
+    [Field F] [Algebra K F] (hF : IsCurveFunctionField K F) :
+    ∃ (X : SmoothProjCurve K) (η : SAV.spec K F ⟶ X.toOver), Flat η.left ∧ Mono η.left := by
+  exact hF.exists_smoothProjCurve_of_perfectField
 
 end SectionConjecture
