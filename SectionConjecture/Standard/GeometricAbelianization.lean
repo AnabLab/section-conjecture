@@ -2,6 +2,7 @@ import SectionConjecture.PartI.AbelianCovers
 import SectionConjecture.PartI.ArithmeticGroups
 import SectionConjecture.Foundations.CurveJacobian
 import SectionConjecture.Standard.TateRank
+import SectionConjecture.Standard.GeometricKummer
 import TauCeti.Algebra.Module.Torsion.TateModule
 import Mathlib.GroupTheory.GroupAction.ConjAct
 
@@ -52,7 +53,17 @@ theorem card_hom_rootsOfUnity_eq_card_torsionBy (hF : IsCurveFunctionField K F) 
     Nat.card {χ : (pi1Res K F).ker →* rootsOfUnity m (Kbar K F) //
         IsOpen (χ.ker : Set (pi1Res K F).ker)} =
       Nat.card (AddSubgroup.torsionBy (hF.jacobian.Point (Kbar K F)) (m : ℤ)) := by
-  sorry
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  have := ConstantExtension.tensor_domain (Kbar K F) hF
+  let L := FractionRing (TensorProduct K (Kbar K F) F)
+  have hL : IsFunctionField (Kbar K F) L :=
+    hF.model.isFunctionField_tensor hF.toModel hF.flat_toModel hF.mono_toModel (Kbar K F) L
+  obtain ⟨R₀⟩ := TauCeti.Place.nonempty hL
+  let y₀ := hF.model.rationalPointOfSpec (ConstantExtension.tensorCentre hF.toModel hL R₀)
+  obtain ⟨h₁, h₂, h₃⟩ :=
+    hF.model.jacobianData.abel_jacobi hF.toModel hF.flat_toModel hF.mono_toModel hL y₀
+  let ab : AbelIso hL (hF.jacobian.Point (Kbar K F)) := ⟨_, h₁, h₂, h₃⟩
+  rw [card_hom_rootsOfUnity_eq_card_kummerGroup hF m hm L hL, ab.card_kummerGroup hm.ne']
 
 /-- **Standard result.** The monodromy of the covering `[p^n] : J_X → J_X` pulled back to the
 curve. Let `F/K` be the function field of a curve `X` over a field of characteristic zero, with
