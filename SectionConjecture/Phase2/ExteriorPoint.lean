@@ -142,4 +142,33 @@ theorem HasExteriorPoint.toPatchedEvaluation {W : ValuationSubring (Ω F)}
   rw [RingHom.comp_apply, hf]
   exact e.commutes _
 
+open scoped Pointwise in
+/-- Point transfer in §3 (`lem:point-transfer`) of *The p-adic section conjecture*.
+The equivariant map on geometric sheets sends the inclusion of the auxiliary
+cover to a sheet defined over its completion at the chosen valuation. -/
+theorem HasExteriorPoint.of_sheet_map [CharZero k]
+    (W : ValuationSubring (Ω F)) (hr : IsCoatom W)
+    (hn : ∃ u : K₀, algebraMap K₀ (Ω F) u ∉ W)
+    (E D U : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ U]
+    (hDU : D ≤ U)
+    (hunr : ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∀ x ∈ U, ∃ y ∈ D, V.valuation x = V.valuation y)
+    (φ : (U →ₐ[K₀] Ω F) → (E →ₐ[K₀] Ω F))
+    (hφ : ∀ σ ∈ ValuationSubring.decompositionSubgroup K₀ W, ∀ i : U →ₐ[K₀] Ω F,
+      φ (σ.toAlgHom.comp i) = σ.toAlgHom.comp (φ i)) : HasExteriorPoint W E D := by
+  let := Valued.mk' W.valuation
+  let : Algebra K₀ (Completion (Ω F)) :=
+    ((algebraMap (Ω F) (Completion (Ω F))).comp (algebraMap K₀ (Ω F))).toAlgebra
+  let : Algebra K₀ (Completion U) :=
+    ((algebraMap U (Completion U)).comp (algebraMap K₀ U)).toAlgebra
+  obtain ⟨j, hj⟩ := exists_completion_embedding_of_sheet_map W hr hn E U φ hφ
+  let f : E →ₐ[K₀] completionClosure U :=
+    j.codRestrict (completionClosure U).toSubalgebra fun x ↦
+      (mem_completionClosure_iff U _).mpr (hj x)
+  let i := (completionClosureEquiv U).symm.toAlgHom.comp f
+  refine ⟨U, inferInstance, hDU, hunr, K₀, E, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, inferInstance, i.toRingHom, fun a ↦ ?_⟩
+  exact i.commutes a
+
 end SectionConjecture.Phase2
