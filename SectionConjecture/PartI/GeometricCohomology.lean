@@ -389,6 +389,8 @@ theorem bijective_sum_two_zmod [CharZero F] (hF : IsCurveFunctionField K F)
       (X := permRep ℤ (ZMod (p ^ m)) U) (permRep.sum U) 2) := by
   sorry
 
+section
+
 open TauCeti TauCeti.ContCohomology Standard Standard.GeometricKummer Standard.GeometricTower
 open scoped Standard.GeometricKummer Standard.GeometricTower
 
@@ -440,6 +442,8 @@ theorem exists_H2_equiv_zmod [CharZero F] (hF : IsCurveFunctionField K F) (hg : 
     (ContinuousMonoidHom.toContinuousMonoidHom (conjAut K F p (π σ))⁻¹)
     (pi1Res K F (π σ)).toRingEquiv (act K F p σ)
     (act_inv_smul K F p σ) (act_constant K F p σ) (hdegAct σ) z
+
+end
 
 private theorem card_H2_zmod [CharZero F] (hF : IsCurveFunctionField K F) (hg : 1 ≤ genus K F)
     (n : ℕ) :
