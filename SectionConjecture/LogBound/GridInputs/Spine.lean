@@ -379,9 +379,131 @@ theorem windows (p : Cabin h.o) (hp : p.Exact) (z : ℤ → p.P)
     Win p Vec.gauge z Set.univ := by
   sorry
 
+/-- Distances in an exact `𝒫` are the `ρ` distances of representatives. -/
+theorem dist_send {p : Cabin h.o} (hp : p.Exact) {x y : Stick Z.B} (hx : h.o.Kept x)
+    (hy : h.o.Kept y) : dist (p.send x) (p.send y) = (h.o.gapDist x y).toReal := by
+  rw [dist_edist, hp.dist hx hy]
+
+/-- [A, lines 12991–13005], with Lemma G.6 (`lem:parallel-energy`).
+The column estimate: `ℛ` applied across two rows keeps both column
+edges of low cost. -/
+theorem column {x y x' y' : Stick Z.B} (hx : h.o.Slow x) (hy : h.o.Slow y)
+    (hx' : h.o.Slow x') (hy' : h.o.Slow y') (ex : Vec.gauge.LowCost Z.K x x')
+    (ey : Vec.gauge.LowCost Z.K y y') :
+    Vec.gauge.LowCost Z.K (h.o.R (x, y)).1 (h.o.R (x', y')).1 ∧
+      Vec.gauge.LowCost Z.K (h.o.R (x, y)).2 (h.o.R (x', y')).2 := by
+  have c (i : ℕ) := h.pilot.compares (X := (x, y)) (Y := (x', y')) hx hy hx' hy' i
+  have hP : Vec.Matches Vec.gauge := Vec.Meter.canonical
+  have f (i : ℕ) : 0 ≤ h.o.k i / h.o.r i :=
+    div_nonneg (zero_le_one.trans (h.pilot.high i)) (h.pilot.rp i).le
+  have n₁ (i : ℕ) := (Vec.Meter.atA hP).nonneg (c i).orbit1
+  have n₂ (i : ℕ) := (Vec.Meter.atA hP).nonneg (c i).orbit2
+  have g := (ex.add ey).add (h.pilot.error_limit (E := error))
+  simp only [add_zero] at g
+  have b (i : ℕ) := mul_le_mul_of_nonneg_left (c i).cost (f i)
+  constructor
+  · refine squeeze_zero (fun i => mul_nonneg (f i) (n₁ i)) (fun i => ?_) g
+    have := b i
+    have := mul_nonneg (f i) (n₂ i)
+    simp only [mul_add] at *
+    linarith
+  · refine squeeze_zero (fun i => mul_nonneg (f i) (n₂ i)) (fun i => ?_) g
+    have := b i
+    have := mul_nonneg (f i) (n₁ i)
+    simp only [mul_add] at *
+    linarith
+
+/-- [A, Lemma G.7]. The map induced by `ℛ` fixes `S`, which `ℛ` fixes
+in macroscopic order (§G.5). -/
+theorem fixes {p : Cabin h.o} (hp : p.Exact) : p.step (p.seed a) = p.seed a := by
+  obtain ⟨s₁, s₂⟩ := h.seed_kept
+  obtain ⟨k₁, k₂, e⟩ := hp.map s₁ s₂
+  have ss := h.pilot.preserves s₁.toSlow s₂.toSlow
+  rw [Cabin.seed, e]
+  refine Prod.ext ?_ ?_
+  · rw [← edist_eq_zero, hp.dist k₁ s₁]
+    exact h.gap_together ss.1 s₁.toSlow h.pilot.stable.1
+  · rw [← edist_eq_zero, hp.dist k₂ s₂]
+    exact h.gap_together ss.2 s₂.toSlow h.pilot.stable.2
+
+/-- [A, Lemma G.7]. The outputs of the map induced by `ℛ` form a
+realizable edge, by the final estimate of §G.5. -/
+theorem horizontal {p : Cabin h.o} (hp : p.Exact) (x : p.P × p.P) :
+    p.Edge Vec.gauge (p.step x).1 (p.step x).2 := by
+  obtain ⟨u, v⟩ := x
+  obtain ⟨x, hx, rfl⟩ := hp.onto u
+  obtain ⟨y, hy, rfl⟩ := hp.onto v
+  obtain ⟨k₁, k₂, e⟩ := hp.map hx hy
+  rw [e]
+  refine ⟨fun b => cond b (h.o.R (x, y)).2 (h.o.R (x, y)).1, fun b => ?_, fun b => ?_, ?_⟩
+  · cases b
+    exacts [k₁, k₂]
+  · cases b <;> rfl
+  · rintro j k ⟨rfl, rfl⟩
+    exact h.pilot.step_low hx.toSlow hy.toSlow
+
+/-- [A, Lemma G.7]. Each component of the map induced by `ℛ` is
+`1/2`-Lipschitz for the sum metric: `ℛ` contracts the sum of the two
+distances, and the two output distances agree by the isometry. -/
+theorem lipschitz {p : Cabin h.o} (hp : p.Exact) (x y : p.P × p.P) :
+    dist (p.step x).1 (p.step y).1 ≤ (dist x.1 y.1 + dist x.2 y.2) / 2 ∧
+      dist (p.step x).2 (p.step y).2 ≤ (dist x.1 y.1 + dist x.2 y.2) / 2 := by
+  have iso := h.isometry p hp (h.horizontal hp x) (h.horizontal hp y)
+  obtain ⟨u, v⟩ := x
+  obtain ⟨u', v'⟩ := y
+  obtain ⟨x, hx, rfl⟩ := hp.onto u
+  obtain ⟨y, hy, rfl⟩ := hp.onto v
+  obtain ⟨x', hx', rfl⟩ := hp.onto u'
+  obtain ⟨y', hy', rfl⟩ := hp.onto v'
+  obtain ⟨k₁, k₂, e⟩ := hp.map hx hy
+  obtain ⟨k₁', k₂', e'⟩ := hp.map hx' hy'
+  simp only [e, e'] at iso ⊢
+  rw [h.dist_send hp k₁ k₁', h.dist_send hp k₂ k₂'] at iso ⊢
+  rw [h.dist_send hp hx hx', h.dist_send hp hy hy']
+  have c := h.contraction hx.toSlow hy.toSlow hx'.toSlow hy'.toSlow
+  have c' := ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨(h.near hx hx').ne,
+    (h.near hy hy').ne⟩) c
+  rw [ENNReal.toReal_add (h.near k₁ k₁').ne (h.near k₂ k₂').ne,
+    ENNReal.toReal_add (h.near hx hx').ne (h.near hy hy').ne] at c'
+  constructor <;> linarith
+
+/-- [A, lines 12991–13005]. The ladder over two realized graphs, with
+the outputs of `ℛ` as representatives. -/
+theorem lift {p : Cabin h.o} (hp : p.Exact) {V : Type} {r : V → V → Prop}
+    {x y : V → Stick Z.B} {u v : V → p.P} (hu : p.Realizes Vec.gauge r x u)
+    (hv : p.Realizes Vec.gauge r y v) :
+    p.Realizes Vec.gauge (rung r)
+      (fun i => let z := h.o.R (x i.1, y i.1); cond i.2 z.2 z.1) (p.join u v) := by
+  have m (j : V) := hp.map (hu.kept j) (hv.kept j)
+  refine ⟨fun ⟨j, b⟩ => ?_, fun ⟨j, b⟩ => ?_, ?_⟩
+  · cases b
+    exacts [(m j).1, (m j).2.1]
+  · simp only [Cabin.join, ← hu.send j, ← hv.send j, (m j).2.2]
+    cases b <;> rfl
+  · rintro ⟨j, b⟩ ⟨k, b'⟩ (⟨e, hb⟩ | ⟨hjk, hb, hb'⟩)
+    · simp only at hb e
+      subst hb
+      have c := h.column (hu.kept j).toSlow (hv.kept j).toSlow (hu.kept k).toSlow
+        (hv.kept k).toSlow (hu.cost e) (hv.cost e)
+      cases b
+      exacts [c.1, c.2]
+    · simp only at hjk hb hb'
+      subst hjk hb hb'
+      exact h.pilot.step_low (hu.kept j).toSlow (hv.kept j).toSlow
+
 /-- [A, Lemma G.7 (`lem:heat-paths`) and lines 12991–13005]. -/
-theorem paths (p : Cabin h.o) (hp : p.Exact) : p.Paths Vec.gauge a := by
-  sorry
+theorem paths (p : Cabin h.o) (hp : p.Exact) : p.Paths Vec.gauge a where
+  complete := h.complete p hp
+  closed r := h.closed p hp r
+  isometry e e' := h.isometry p hp e e'
+  fixes := h.fixes hp
+  horizontal := h.horizontal hp
+  lipschitz₁ x y := (h.lipschitz hp x y).1
+  lipschitz₂ x y := (h.lipschitz hp x y).2
+  lift hu hv := h.lift hp hu hv
+  ladder := by
+    rintro V r u v ⟨x, hu⟩ ⟨y, hv⟩
+    exact ⟨_, h.lift hp hu hv⟩
 
 end Setting
 
