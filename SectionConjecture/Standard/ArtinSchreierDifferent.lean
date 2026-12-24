@@ -26,8 +26,6 @@ variable {k F K : Type} [Field k] [Field F] [Algebra k F] [Field K] [Algebra k K
 attribute [local instance] Ideal.Quotient.field FractionRing.liftAlgebra
   FractionRing.isScalarTower_liftAlgebra
 
-set_option maxHeartbeats 400000 in
--- the different ideal of `O'_P / O_P` unfolds the quotient algebra structures, as in `Tame.lean`
 /-- **Dedekind's lower bound** `d(Q|P) ≥ e(Q|P) − 1`, in any characteristic. The proof is the
 first half of `WeilCurves.FunctionField.diffExp_eq_of_charZero`. -/
 theorem ramIndex_sub_one_le_diffExp [Algebra.IsSeparable K F] (Q : WPlace k F) :

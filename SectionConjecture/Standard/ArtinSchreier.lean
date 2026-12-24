@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.ArtinSchreierGenus
+import SectionConjecture.Standard.ArtinSchreierPRank
 import SectionConjecture.Standard.WeilPairing
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 
@@ -60,7 +61,7 @@ Deuring–Shafarevich formula. -/
 theorem pRank_artinSchreier_eq_zero (hF : TauCeti.IsFunctionField k F) {x y : F}
     (hx : Transcendental k x) (hgen : IntermediateField.adjoin k {x, y} = ⊤) {P : k[X]}
     (hP : ¬ p ∣ P.natDegree) (hxy : y ^ p - y = Polynomial.aeval x P)
-    (c : WeilPairing.Pic0 hF) (hc : p • c = 0) : c = 0 := by
-  sorry
+    (c : WeilPairing.Pic0 hF) (hc : p • c = 0) : c = 0 :=
+  ArtinSchreierPRank.eq_zero_of_nsmul_eq_zero hF hx hgen hP hxy c hc
 
 end SectionConjecture.Standard

@@ -8,11 +8,22 @@ import Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90
 # The `p`-rank of an Artin–Schreier curve
 
 Let `F = k(x, y)`, `y^p − y = P(x)`, be an Artin–Schreier function field over an algebraically
-closed field `k` of characteristic `p`, with `deg P` prime to `p`. We show `Pic⁰(F)[p] = 0`
-(#961), through the Galois group `G = ⟨σ⟩`, `σ y = y + 1`, of `F / k(x)`.
+closed field `k` of characteristic `p`, with `deg P` prime to `p`. We show that `Pic⁰(F)` has no
+`p`-torsion (`eq_zero_of_nsmul_eq_zero`, #961), through the Galois group `G = ⟨σ⟩`, `σ y = y + 1`,
+of `F / K`, `K = k(x)`.
 
-This file is work in progress: so far it has the Galois group and its action on places and
-divisors.
+* `exists_generator`: `F / K` is Galois, and `σ` generates `G`, with `σ^p = 1`.
+* `exists_smul_eq`: `G` acts transitively on the places over a place of `K`.
+* `exists_div_eq_of_invariant`: as `K` has genus `0`, `F / K` is unramified outside `∞` and a
+  single place `Q₀` lies over `∞`, every `G`-invariant divisor of degree `0` is principal.
+* `exists_div_eq_of_sub`: by Hilbert 90, if `σ D − D` is principal, so is `D`.
+* `exists_div_eq_of_nsmul`: with `τ = σ − 1`, `τ^{p − 1} ≡ 1 + σ + ⋯ + σ^{p − 1}` mod `p`, so
+  `τ^{p − 1} D` is principal when `p D` is; descending, `D` is principal.
+
+This is the case `G = ℤ/p` of the Deuring–Shafarevich formula. For the places we follow
+H. Stichtenoth, *Algebraic Function Fields and Codes*, Theorem 3.7.1 and Proposition 3.7.8; for
+the classes we use Hilbert 90. The places and divisors are those of `WeilCurves`; the last step
+transfers the result to TauCeti's `Pic⁰`.
 -/
 
 noncomputable section
@@ -638,5 +649,98 @@ theorem exists_div_eq_of_nsmul (p : ℕ) [hp : Fact p.Prime]
   exact this
 
 end Descent
+
+/-! ### Artin–Schreier curves -/
+
+section ArtinSchreier
+
+variable {k F : Type} [Field k] [IsAlgClosed k] [Field F] [Algebra k F] {p : ℕ} [Fact p.Prime]
+  [CharP k p]
+
+/-- On an Artin–Schreier function field, a divisor `D` of degree `0` with `p D` principal is
+principal (for the divisors of `WeilCurves`). Here `F / k(x)` is cyclic of degree `p`, `k(x)` has
+genus `0`, and `F / k(x)` is unramified outside `∞`, which has a single place over it. -/
+theorem exists_div_eq_of_nsmul_artinSchreier [IsFunctionField k F] {x y : F}
+    (hx : Transcendental k x) (hgen : IntermediateField.adjoin k {x, y} = ⊤) {f : k[X]}
+    (hd : ¬ p ∣ f.natDegree) (hxy : y ^ p - y = aeval x f) (D : WDivisor k F) (hD : D.deg = 0)
+    {z : F} (hz : z ≠ 0) (hpD : wdiv k z = (p : ℤ) • D) : ∃ w : F, w ≠ 0 ∧ wdiv k w = D := by
+  have := isFunctionField_adjoin hx
+  have : FiniteDimensional k⟮x⟯ F := finiteDimensional_adjoin hx
+  obtain ⟨P₀, hP₀, hdeg, hpole⟩ := exists_infty (k := k) hx
+  obtain ⟨hfin, Q₀, hQ₀, huniq, -⟩ := infty_analysis hx hd hxy (finrank_le hgen hxy) hP₀ hdeg
+  obtain ⟨σ, -, hσp, hgal, hσ⟩ := exists_generator hgen hxy hfin
+  have := hgal
+  have := isSeparable hgen hxy
+  have hunram : ∀ Q : WPlace k F, Q.restrict (K := k⟮x⟯) ≠ P₀ → ramIndex k⟮x⟯ Q = 1 := by
+    intro Q hQ
+    have hmem : AdjoinSimple.gen k x ∈ (Q.restrict (K := k⟮x⟯)).1 :=
+      (Q.restrict (K := k⟮x⟯)).mem_of_ord_nonneg (not_lt.mp fun h ↦ hQ (hpole _ h))
+    have h0 := diffExp_eq_zero_of_mem hgen hxy hfin Q hmem
+    have h1 := ramIndex_sub_one_le_diffExp (K := k⟮x⟯) Q
+    have h2 := ramIndex_pos (K := k⟮x⟯) Q
+    omega
+  exact exists_div_eq_of_nsmul p (genus_adjoin_eq_zero hx) hQ₀ huniq hunram hσ hσp D hD hz hpD
+
+/-- Over an algebraically closed field, a function field in the sense of TauCeti is a curve
+function field. (A copy of the private `ArtinSchreierGenus.isCurveFunctionField_of_tauCeti`.) -/
+private theorem isCurveFunctionField_of_tauCeti (hF : TauCeti.IsFunctionField k F) :
+    IsCurveFunctionField k F where
+  fg := by
+    have := hF.essFiniteType
+    exact IntermediateField.fg_top k F
+  trdeg_eq_one := hF.trdeg_eq_one
+  algClosed z hz := by
+    have := IntermediateField.isAlgebraic_adjoin_simple hz.isIntegral
+    have h := IntermediateField.eq_bot_of_isAlgClosed_of_isAlgebraic k⟮z⟯
+    have hz' : z ∈ (⊥ : IntermediateField k F) := h ▸ IntermediateField.mem_adjoin_simple_self k z
+    exact IntermediateField.mem_bot.mp hz'
+
+/-- The places of `WeilCurves` are the places of TauCeti. -/
+private def placeEquiv [IsFunctionField k F] : WPlace k F ≃ TauCeti.Place k F :=
+  (SectionConjecture.Place.equivWC k F).symm.trans
+    (SectionConjecture.Place.tauCetiEquiv (AlgEquiv.refl : F ≃ₐ[k] F))
+
+private theorem ord_placeEquiv [IsFunctionField k F] (Q : WPlace k F) (z : F) :
+    (placeEquiv Q).ord z = Q.ord z :=
+  (SectionConjecture.Place.ord_tauCetiEquiv AlgEquiv.refl _ z).trans
+    (SectionConjecture.Place.ord_ofWC Q z)
+
+/-- **An Artin–Schreier curve has `p`-rank `0`**: `Pic⁰(F)` has no `p`-torsion. -/
+theorem eq_zero_of_nsmul_eq_zero (hF : TauCeti.IsFunctionField k F) {x y : F}
+    (hx : Transcendental k x) (hgen : IntermediateField.adjoin k {x, y} = ⊤) {f : k[X]}
+    (hd : ¬ p ∣ f.natDegree) (hxy : y ^ p - y = aeval x f)
+    (c : WeilPairing.Pic0 hF) (hc : p • c = 0) : c = 0 := by
+  have hF' := isCurveFunctionField_of_tauCeti hF
+  have := hF'.isFunctionField
+  obtain ⟨⟨D, hD⟩, rfl⟩ := TauCeti.Divisor.degreeZeroClassHom_surjective hF c
+  change p • WeilPairing.cls hF D hD = 0 at hc
+  change WeilPairing.cls hF D hD = 0
+  obtain ⟨g, hg⟩ := WeilPairing.exists_principal_eq_nsmul hD hc
+  have hdeg : WeilCurves.FunctionField.Divisor.deg
+      (Finsupp.equivMapDomain (placeEquiv (k := k) (F := F)).symm D : WDivisor k F) = 0 := by
+    rw [deg_eq_sum, Finsupp.sum_equivMapDomain]
+    have hD' : TauCeti.Divisor.degree D = 0 := hD
+    rw [TauCeti.Divisor.degree_apply] at hD'
+    simpa [WeilPairing.degree_place hF] using hD'
+  obtain ⟨DW, hDW, hDWdeg⟩ : ∃ DW : WDivisor k F, (∀ Q, DW Q = D (placeEquiv Q)) ∧ DW.deg = 0 :=
+    ⟨_, fun Q ↦ by rw [Finsupp.equivMapDomain_apply, Equiv.symm_symm], hdeg⟩
+  have hpDW : wdiv k (g : F) = (p : ℤ) • DW := Finsupp.ext fun Q ↦ by
+    rw [Divisor.div_apply, Finsupp.smul_apply, hDW, ← ord_placeEquiv,
+      ← TauCeti.Divisor.coeff_principal hF, hg]
+    rfl
+  obtain ⟨w, hw, hwD⟩ :=
+    exists_div_eq_of_nsmul_artinSchreier hx hgen hd hxy DW hDWdeg g.ne_zero hpDW
+  have hprinc : TauCeti.Divisor.principal hF (Units.mk0 w hw) = D := Finsupp.ext fun P ↦ by
+    have h1 := TauCeti.Divisor.coeff_principal hF (Units.mk0 w hw) P
+    rw [TauCeti.AlgebraicGeometry.WeilDivisor.coeff] at h1
+    rw [h1, Units.val_mk0, ← (placeEquiv (k := k) (F := F)).apply_symm_apply P, ord_placeEquiv,
+      ← Divisor.div_apply, hwD, hDW]
+  have h0 : WeilPairing.cls hF 0 (map_zero _) = 0 :=
+    map_zero (TauCeti.Divisor.degreeZeroClassHom hF)
+  rw [← h0]
+  exact (WeilPairing.cls_eq_cls_iff hD (map_zero _)).mpr
+    ⟨(Units.mk0 w hw)⁻¹, by rw [TauCeti.Divisor.principal_inv, hprinc, zero_sub]⟩
+
+end ArtinSchreier
 
 end SectionConjecture.ArtinSchreierPRank
