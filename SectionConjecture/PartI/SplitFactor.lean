@@ -1325,6 +1325,7 @@ theorem exists_levelEdgeMod_eq_local (hF : IsCurveFunctionField K F) (hg : 2 ≤
   · rw [levelEdgeMod, reduceH, AddEquiv.symm_apply_apply, hz m]
     exact (u (Opposite.op m)).2.2
 
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] in
 /-- **`incl(Δ)` has finite cohomology with finite coefficients** (draft §5, splitglobal.tex
 l.126–129): in the setting of `finite_continuousCohomology_local`, `Hᵇ(incl(Δ), A)` is finite for
 every finite discrete `incl(Δ)`-module `A` and every `b`. These are the coefficients of the
@@ -1362,11 +1363,14 @@ theorem finite_continuousCohomology_geomKernel (hF : IsCurveFunctionField K F)
     exact finite_continuousCohomology_geomKernel_of_continuousMulEquiv ρ (by omega) e
       (center_geomProP_eq_bot hF hg p) A b
 
-omit [CharZero F] [TotallyDisconnectedSpace (OuterPullback ρ)] in
+omit [CharZero F] [TotallyDisconnectedSpace (OuterPullback ρ)] [Algebra ℚ_[p] k]
+  [FiniteDimensional ℚ_[p] k] in
 /-- **`Π ⧸ incl(Δ)` has finite cohomology with finite coefficients**: the quotient is `G_k`
 (`toQuotientGeomKernel`), whose cohomology with finite coefficients is finite
-(`Standard.finite_continuousCohomology_padic`, Tate). -/
-theorem finite_continuousCohomology_quotient_geomKernel [T2Space (OuterPullback ρ)]
+(`Standard.finite_continuousCohomology_padic`, Tate). Here `k` is a finite extension of `ℚ_ℓ`
+for any prime `ℓ`. -/
+theorem finite_continuousCohomology_quotient_geomKernel (ℓ : ℕ) [Fact ℓ.Prime] [Algebra ℚ_[ℓ] k]
+    [FiniteDimensional ℚ_[ℓ] k] [T2Space (OuterPullback ρ)]
     (B : Type) [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
     [DistribMulAction (OuterPullback ρ ⧸ geomKernel ρ) B]
     [ContinuousSMul (OuterPullback ρ ⧸ geomKernel ρ) B] [Finite B] (a : ℕ) :
@@ -1387,7 +1391,7 @@ theorem finite_continuousCohomology_quotient_geomKernel [T2Space (OuterPullback 
       continuous_action := by
         change Continuous fun x : Field.absoluteGaloisGroup k × B ↦ φ x.1 • x.2
         exact continuous_smul.comp ((φ.continuous.comp continuous_fst).prodMk continuous_snd) }
-  have := Standard.finite_continuousCohomology_padic p k _ hfin a
+  have := Standard.finite_continuousCohomology_padic ℓ k _ hfin a
   exact Finite.of_injective _ hinj
 
 /-- **Finite coefficients have finite cohomology** (draft §5, splitglobal.tex l.126–129: "All
@@ -1419,15 +1423,18 @@ theorem finite_continuousCohomology_local (hF : IsCurveFunctionField K F)
   have h := Standard.finite_continuousCohomology_of_normal (geomKernel ρ)
     (LevelEdgeLim.isClosed_geomKernel ρ)
     (fun A _ _ _ _ _ _ b ↦ finite_continuousCohomology_geomKernel p hF A b)
-    (fun B _ _ _ _ _ _ a ↦ finite_continuousCohomology_quotient_geomKernel p B a) M.V n
+    (fun B _ _ _ _ _ _ a ↦ finite_continuousCohomology_quotient_geomKernel p p B a) M.V n
   exact Finite.of_equiv _
     (ContCohomology.ofDiscreteModuleRestrictScalarsIntIso M n).toContinuousLinearEquiv.toEquiv
 
-omit [CharZero F] [TotallyDisconnectedSpace (OuterPullback ρ)] in
+omit [CharZero F] [TotallyDisconnectedSpace (OuterPullback ρ)] [Algebra ℚ_[p] k]
+  [FiniteDimensional ℚ_[p] k] in
 /-- **`cd_p(Π ⧸ incl(Δ)) ≤ 2`**: the quotient is `G_k` (`toQuotientGeomKernel`), whose
 cohomology with finite coefficients vanishes above degree two
-(`Standard.subsingleton_continuousCohomology_padic`). -/
-theorem cohomologicalDimensionLE_quotient_geomKernel [T2Space (OuterPullback ρ)] :
+(`Standard.subsingleton_continuousCohomology_padic`). Here `k` is a finite extension of `ℚ_ℓ`
+for any prime `ℓ`. -/
+theorem cohomologicalDimensionLE_quotient_geomKernel (ℓ : ℕ) [Fact ℓ.Prime] [Algebra ℚ_[ℓ] k]
+    [FiniteDimensional ℚ_[ℓ] k] [T2Space (OuterPullback ρ)] :
     CohomologicalDimensionLE.{0} p (OuterPullback ρ ⧸ geomKernel ρ) 2 := by
   have : T2Space (Field.absoluteGaloisGroup k) := krullTopology_t2
   rw [cohomologicalDimensionLE_iff_forall_finite_subsingleton_succ (Fact.out : p.Prime).ne_zero]
@@ -1447,7 +1454,7 @@ theorem cohomologicalDimensionLE_quotient_geomKernel [T2Space (OuterPullback ρ)
       continuous_action := by
         change Continuous fun x : Field.absoluteGaloisGroup k × M ↦ φ x.1 • x.2
         exact continuous_smul.comp ((φ.continuous.comp continuous_fst).prodMk continuous_snd) }
-  have := Standard.subsingleton_continuousCohomology_padic p k _ hfin (n := 3) le_rfl
+  have := Standard.subsingleton_continuousCohomology_padic ℓ k _ hfin (n := 3) le_rfl
   exact hinj.subsingleton
 
 include hρ hχ in
@@ -1518,7 +1525,7 @@ theorem intDotPairing_cup_eq_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ ge
       change (p ^ m) • LevelMod.toFun p s (χ ^ 2) ⊤ m φ t = 0
       rw [nsmul_eq_mul, ZMod.natCast_self, zero_mul]⟩
   exact Standard.cup_inflation_eq_zero_of_restriction_eq_zero (geomKernel ρ) hN p
-    (cohomologicalDimensionLE_quotient_geomKernel p) hp (levelDotPairing p s χ H m) _
+    (cohomologicalDimensionLE_quotient_geomKernel p p) hp (levelDotPairing p s χ H m) _
     (reduceH_mem_restrictionKernel p s χ H hc m X hX) w
 
 end LocalSteps
