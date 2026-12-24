@@ -63,13 +63,14 @@ theorem actual_pow (a : Endpoint n y) : (actual ν c i a).r i ^ n = (y i : ℂ) 
   change (a.r i : ℂ) ^ n = _
   rw [← Units.val_pow_eq_pow_val, a.power]
 
-/-- `arcGate_basic` for centre roots `γp, γq` that are only units with an aground value (for
-instance `γ = X^{1/N}` at a monomial centre), with the gate written out as a `centreGate`. -/
+/-- `arcGate_basic` for centre roots `γp, γq` that are only units, assuming only that the
+marked roots `arcRoot` at each end are based (for instance `γ = X^{1/N}` at a monomial centre,
+with a constant stationary part), with the gate written out as a `centreGate`. -/
 theorem arcGate_basic_of_units (D : ℕ) (A : Route n i y y') {ζ : K}
     {mon : S.active c i → Puiseux L K} {deg : S.active c i → ℕ} {γp γq : (Puiseux L K)ˣ}
-    (hγp : Aground (γp : Puiseux L K)) (hγq : Aground (γq : Puiseux L K))
+    (hBp : ∀ e, Based (arcRoot n γp mon deg e)) (hBq : ∀ e, Based (arcRoot n γq mon deg e))
     (hp : ArcRootsConverge σ z n ζ γp mon deg) (hq : ArcRootsConverge σ z n ζ γq mon deg)
-    (hmon : ∀ e, Based (mon e)) (hdeg : ∀ e, deg e = e.val i)
+    (hdeg : ∀ e, deg e = e.val i)
     (hv : Radicals.Tame n ν) (hy : Small ν c i y) (hy' : Small ν c i y')
     (hζ : ι (σ ζ) = A.left.ζ)
     (hra : ι (eval σ z γp) = A.left.r i) (hrb : ι (eval σ z γq) = A.right.r i)
@@ -93,7 +94,7 @@ theorem arcGate_basic_of_units (D : ℕ) (A : Route n i y y') {ζ : K}
   have hb : (actual ν c i A.right).Good (ι (σ ζ)) := by
     rw [hζ, A.gen]
     exact (settled ν c i A.right hv hy').good
-  have key := arcGate_transition_of_units pc ι D hγp hγq hp hq hmon hdeg ha hb hra hrb hma
+  have key := arcGate_transition_of_units pc ι D hBp hBq hp hq hdeg ha hb hra hrb hma
     (fun e => (hma e).trans (congrArg _ (update_left_eq_right A))) hwa hwb
   rw [actual_pow, actual_pow, hζ] at key
   rw [key, Route.basic, Vertex.leg, rootTransport_val D pc hζ']
@@ -117,7 +118,8 @@ theorem arcGate_basic (D : ℕ) (A : Route n i y y') {ζ : K} {mon : S.active c 
         (modeScale D (y i : ℂ) ⊗ₖ (1 : Matrix Λ Λ ℂ)) =
       (modeScale D (y' i : ℂ) ⊗ₖ (1 : Matrix Λ Λ ℂ)) *
         (Route.basic pc ν c D A : Matrix (Fin D × Λ) (Fin D × Λ) ℂ) :=
-  arcGate_basic_of_units ι pc ν c D A p.aground q.aground hp hq hmon hdeg hv hy hy' hζ hra hrb hma
+  arcGate_basic_of_units ι pc ν c D A (based_arcRoot hmon p.aground) (based_arcRoot hmon q.aground)
+    hp hq hdeg hv hy hy' hζ hra hrb hma
     hwa hwb
 
 end General
