@@ -10,3 +10,7 @@ SectionConjecture.LocalCover.unrclose
 SectionConjecture.localPairing_perfect
 SectionConjecture.exists_residueDisks_kummer
 SectionConjecture.exists_residueCurves_kummer
+SectionConjecture.SplitLocal.splitcount
+SectionConjecture.SplitLocal.splitgood
+SectionConjecture.SplitLocal.splitnear
+SectionConjecture.SplitLocal.splitnorm
