@@ -132,7 +132,25 @@ valuative criterion, and restricts to `Spec κ`. -/
 theorem exists_point_closedFibre {X : SmoothProjCurve k} (𝒳 : X.GoodModel O)
     (x : 𝟙_ (Over (Spec (.of k))) ⟶ X.toOver) :
     Nonempty (𝟙_ (Over (Spec (.of κ))) ⟶ (closedFibre O).obj 𝒳.sch) := by
-  sorry
+  have hp : ValuativeCriterion 𝒳.sch.hom := by
+    have h : IsProper 𝒳.sch.hom := inferInstance
+    rw [IsProper.eq_valuativeCriterion] at h
+    exact h.1.1.1
+  let xg := x ≫ 𝒳.generic.inv
+  have hxg : xg.left ≫ pullback.snd 𝒳.sch.hom
+      (Spec.map (CommRingCat.ofHom (algebraMap O k))) = 𝟙 _ := Over.w xg
+  let sq : ValuativeCommSq 𝒳.sch.hom :=
+    { R := O
+      K := k
+      i₁ := xg.left ≫ pullback.fst _ _
+      i₂ := 𝟙 _
+      commSq := ⟨by rw [Category.assoc, pullback.condition, reassoc_of% hxg,
+        Category.comp_id]⟩ }
+  obtain ⟨u⟩ := hp sq
+  let l := u.default.l
+  have hl : l ≫ 𝒳.sch.hom = 𝟙 _ := u.default.fac_right
+  exact ⟨Over.homMk (pullback.lift (Spec.map (CommRingCat.ofHom (algebraMap O κ)) ≫ l) (𝟙 _)
+    (by rw [Category.assoc, hl, Category.comp_id, Category.id_comp])) (pullback.lift_snd _ _ _)⟩
 
 /-! ### Albanese maps and translations -/
 
