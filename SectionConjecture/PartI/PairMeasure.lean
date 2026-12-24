@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.RegularPairing
+import SectionConjecture.PartI.TranslationDifferences
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
 
@@ -25,8 +26,8 @@ one that does not vanish on a regular pairing. The pairing at level `U` has the 
 * `coeff_proj_pairMeasure_one`: its coefficient at the identity is `tr (regPair U d c)`.
 * `exists_pairMeasure_coeff_ne_zero`: from `eq:pair` (P4).
 * `diffProd as = ∏ (δ_a − 1)` (`R_ℋ`), `pairClassSystem` (`c_{n,x}`), and
-  `mul_diffProd_ne_zero`: `μ' = μ·R_ℋ ≠ 0`, from `IntegralMeasure.mul_of_sub_one_ne_zero`
-  (`sorry`, l.435–443).
+  `mul_diffProd_ne_zero`: `μ' = μ·R_ℋ ≠ 0`, from `IntegralMeasure.mul_sub_one_ne_zero_of_pro_p`
+  (`TranslationDifferences.lean`, l.435–443).
 * `pairMeasure_rightMul` (`sorry`): `μ(d, c·λ) = μ(d, c)·λ`, so `μ' = μ(d, c')`.
 -/
 
@@ -172,24 +173,25 @@ variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
   (p : ℕ) [Fact p.Prime]
 
 omit [TopologicalSpace G] [IsTopologicalGroup G] in
+open scoped Classical in
 /-- The pushforward of the basis vector at the origin is the basis vector at the origin. -/
-theorem gammaPush_originVec {H H' : Subgroup (Gamma ρ)} (h : H ≤ H') [Finite (Gamma ρ ⧸ H)] :
-    (gammaPush p h).hom.toContinuousLinearMap (originVec p H) = originVec p H' := by
-  classical
+theorem gammaPush_single_one {H H' : Subgroup (Gamma ρ)} [H.Normal] [H'.Normal] (h : H ≤ H')
+    [Finite (Gamma ρ ⧸ H)] :
+    (gammaPush p h).hom.toContinuousLinearMap (Pi.single 1 1) = Pi.single 1 1 := by
   let _ := Fintype.ofFinite (Gamma ρ ⧸ H)
   funext y
   change (∑ x, (if Subgroup.quotientMapOfLE h x = y then ContinuousLinearMap.proj x else 0 :
-      (Gamma ρ ⧸ H → ℤ_[p]) →L[ℤ_[p]] ℤ_[p])) (originVec p H) = originVec p H' y
-  rw [FunLike.coe_sum, Finset.sum_apply,
-    Finset.sum_eq_single ((1 : Gamma ρ) : Gamma ρ ⧸ H)]
-  · rw [ite_proj_apply]
-    by_cases hy : y = ((1 : Gamma ρ) : Gamma ρ ⧸ H')
+      (Gamma ρ ⧸ H → ℤ_[p]) →L[ℤ_[p]] ℤ_[p])) (Pi.single 1 1) =
+    (Pi.single 1 1 : Gamma ρ ⧸ H' → ℤ_[p]) y
+  rw [FunLike.coe_sum, Finset.sum_apply, Finset.sum_eq_single (1 : Gamma ρ ⧸ H)]
+  · rw [ite_proj_apply, quotientMapOfLE_eq_mapOfLE, map_one]
+    by_cases hy : y = 1
     · subst hy
-      simp [originVec]
-    · simp [originVec, hy, Ne.symm hy]
+      simp
+    · simp [hy, Ne.symm hy]
   · intro b _ hb
     rw [ite_proj_apply]
-    split_ifs <;> simp [originVec, hb]
+    split_ifs <;> simp [hb]
   · simp
 
 open scoped Classical in
@@ -212,9 +214,7 @@ open scoped Classical in
 /-- The sum over the fibres of `Γ/U → Γ/V`, as a continuous linear map. -/
 def measurePushCLM {U V : OpenNormalSubgroup (Gamma ρ)} (h : U ≤ V) :
     (Gamma ρ ⧸ U.toSubgroup → ℤ_[p]) →L[ℤ_[p]] (Gamma ρ ⧸ V.toSubgroup → ℤ_[p]) :=
-  letI := Fintype.ofFinite (Gamma ρ ⧸ U.toSubgroup)
-  ContinuousLinearMap.pi fun y ↦
-    ∑ x, if QuotientGroup.mapOfLE h x = y then ContinuousLinearMap.proj x else 0
+  (gammaPush p (show U.toSubgroup ≤ V.toSubgroup from h)).hom.toContinuousLinearMap
 
 open scoped Classical in
 omit [TopologicalSpace G] [IsTopologicalGroup G] in
@@ -222,10 +222,9 @@ theorem measurePushCLM_apply {U V : OpenNormalSubgroup (Gamma ρ)} (h : U ≤ V)
     (φ : Gamma ρ ⧸ U.toSubgroup → ℤ_[p]) (y : Gamma ρ ⧸ V.toSubgroup) :
     let := Fintype.ofFinite (Gamma ρ ⧸ U.toSubgroup)
     measurePushCLM p h φ y = ∑ x, if QuotientGroup.mapOfLE h x = y then φ x else 0 := by
-  let := Fintype.ofFinite (Gamma ρ ⧸ U.toSubgroup)
-  rw [measurePushCLM, ContinuousLinearMap.pi_apply, FunLike.coe_sum,
-    Finset.sum_apply]
-  simp only [ite_proj_apply]
+  intro _
+  rw [measurePushCLM, gammaPush_apply_eq]
+  simp only [quotientMapOfLE_eq_mapOfLE]
 
 omit [IsTopologicalGroup G] in
 /-- Specialization does not depend on the open normal subgroup through which `Λ` acts. -/
@@ -239,34 +238,19 @@ theorem specH_eq_of_le {H : Subgroup (Gamma ρ)} (U V : OpenNormalSubgroup (Gamm
   rw [lamAct_eq p U V hU hV]
 
 omit [IsTopologicalGroup G] in
+open scoped Classical in
 /-- The pushforward of the regular specialization at level `U` is the regular specialization at
 level `V ≥ U`. -/
 theorem specH_comp_twistPermPush {U V : OpenNormalSubgroup (Gamma ρ)}
     (h : U.toSubgroup ≤ V.toSubgroup) :
-    specH p s χ U le_rfl (originVec p U.toSubgroup) ≫ twistPermPush p s χ h =
-      specH p s χ V le_rfl (originVec p V.toSubgroup) := by
-  rw [twistPermPush, specH_comp p s χ (gammaPush p h) U le_rfl h, gammaPush_originVec,
+    specH p s χ U le_rfl (Pi.single 1 1) ≫ twistPermPush p s χ h =
+      specH p s χ V le_rfl (Pi.single 1 1) := by
+  rw [twistPermPush, specH_comp p s χ (gammaPush p h) U le_rfl h, gammaPush_single_one,
     specH_eq_of_le]
 
 end Push
 
 section DiffProd
-
-/-- **A nonzero integral measure is not invariant under right translation by an element of
-infinite `p`-power order** (splitglobal.tex l.435–443): "suppose a nonzero integral measure `ν`
-satisfies `ν·(δ_a − 1) = 0` with `a ≠ 0`. Then `ν` is invariant under right translation by the
-infinite procyclic group generated by `a`. At a fixed finite level each fibre over a group element
-in any deeper regular quotient is partitioned into orbits of the subgroup of translations trivial
-at the fixed level. The orbit lengths grow without bound in powers of `p`, making every mass at the
-fixed level divisible by every power of `p`, contrary to `ν ≠ 0`." Here the closure of `⟨a⟩` is
-pro-`p` (`hpro`: `a` has `p`-power order in every finite quotient) and infinite (`hinf`). -/
-theorem PartI.IntegralMeasure.mul_of_sub_one_ne_zero {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
-    [IsTopologicalGroup Γ] [CompactSpace Γ] [TotallyDisconnectedSpace Γ] [T2Space Γ] {p : ℕ}
-    [Fact p.Prime] {ν : PartI.IntegralMeasure p Γ} (hν : ν ≠ 0) {a : Γ}
-    (hpro : ∀ U : OpenNormalSubgroup Γ, ∃ m : ℕ, (a : Γ ⧸ U.toSubgroup) ^ p ^ m = 1)
-    (hinf : ∀ m : ℕ, a ^ p ^ m ≠ 1) :
-    ν * (completedGroupAlgebra.of ℤ_[p] Γ a - 1) ≠ 0 := by
-  sorry
 
 variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
   {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
@@ -282,18 +266,19 @@ omit [TopologicalSpace G] [IsTopologicalGroup G] in
 /-- **`μ' = μ·R_ℋ ≠ 0`** (splitglobal.tex l.434–443, "Apply this successively to all factors"),
 for translations of infinite order whose closures are pro-`p`. -/
 theorem mul_diffProd_ne_zero [IsTopologicalGroup (Gamma ρ)] [CompactSpace (Gamma ρ)]
-    [TotallyDisconnectedSpace (Gamma ρ)] [T2Space (Gamma ρ)] {ν : Lam ρ p} (hν : ν ≠ 0)
+    [TotallyDisconnectedSpace (Gamma ρ)] {ν : Lam ρ p} (hν : ν ≠ 0)
     (as : List (TopologicalAbelianization D))
-    (has : ∀ a ∈ as, (∀ U : OpenNormalSubgroup (Gamma ρ), ∃ m : ℕ,
-        ((SemidirectProduct.inl a : Gamma ρ) : Gamma ρ ⧸ U.toSubgroup) ^ p ^ m = 1) ∧
-      ∀ m : ℕ, (SemidirectProduct.inl a : Gamma ρ) ^ p ^ m ≠ 1) :
+    (has : ∀ a ∈ as, (∀ m : ℕ, (SemidirectProduct.inl a : Gamma ρ) ^ p ^ m ≠ 1) ∧
+      ∀ U : OpenNormalSubgroup (Gamma ρ), ∃ m : ℕ,
+        (SemidirectProduct.inl a : Gamma ρ) ^ p ^ m ∈ U) :
     ν * diffProd ρ p as ≠ 0 := by
   induction as generalizing ν with
   | nil => simpa [diffProd] using hν
   | cons a as ih =>
     rw [diffProd, List.map_cons, List.prod_cons, ← mul_assoc]
-    exact ih (PartI.IntegralMeasure.mul_of_sub_one_ne_zero hν (has a List.mem_cons_self).1
-      (has a List.mem_cons_self).2) fun b hb ↦ has b (List.mem_cons_of_mem a hb)
+    exact ih (PartI.IntegralMeasure.mul_sub_one_ne_zero_of_pro_p ν hν _
+      (has a List.mem_cons_self).1 (has a List.mem_cons_self).2)
+      fun b hb ↦ has b (List.mem_cons_of_mem a hb)
 
 end DiffProd
 
@@ -472,6 +457,7 @@ def globalPush {U V : OpenNormalSubgroup (Gamma ρ)} (h : U ≤ V) :
     (twistPermPush p s χ (show U.toSubgroup ≤ V.toSubgroup from h))
 
 omit [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
+open scoped Classical in
 /-- The pushforward of the regular specialization of `d` at level `U` is the one at level `V`. -/
 theorem coeffMap_twistPermPush_regSpecLocal {U V : OpenNormalSubgroup (Gamma ρ)} (h : U ≤ V)
     (d : metroCohomology p (localSplitting S p k ι s) (χ.comp (localGalHom S k ι))) :
@@ -482,14 +468,15 @@ theorem coeffMap_twistPermPush_regSpecLocal {U V : OpenNormalSubgroup (Gamma ρ)
   change ContinuousCohomology.coeffMap _ 2 (ContinuousCohomology.coeffMap
       (specH p (localSplitting S p k ι s) (χ.comp (localGalHom S k ι))
           (gammaComapONS ρ (localGalHom S k ι) U) le_rfl
-        (originVec p _)) 2 d) = ContinuousCohomology.coeffMap
+        (Pi.single 1 1)) 2 d) = ContinuousCohomology.coeffMap
       (specH p (localSplitting S p k ι s) (χ.comp (localGalHom S k ι))
           (gammaComapONS ρ (localGalHom S k ι) V) le_rfl
-        (originVec p _)) 2 d
+        (Pi.single 1 1)) 2 d
   rw [ContinuousCohomology.coeffMap_coeffMap_apply, specH_comp_twistPermPush]
 
 omit [∀ U : OpenNormalSubgroup (Gamma (ρ.comp (localGalHom S k ι))),
     Finite (Gamma (ρ.comp (localGalHom S k ι)) ⧸ U.toSubgroup)] in
+open scoped Classical in
 /-- The pushforward of the restriction of the regular specialization of `c` at level `U` is the one
 at level `V`. -/
 theorem coeffMap_twistPermPush_regSpecGlobal {U V : OpenNormalSubgroup (Gamma ρ)} (h : U ≤ V)
@@ -506,8 +493,8 @@ theorem coeffMap_twistPermPush_regSpecGlobal {U V : OpenNormalSubgroup (Gamma ρ
   rw [CategoryTheory.comp_apply]
   congr 1
   change ContinuousCohomology.coeffMap _ 2 (ContinuousCohomology.coeffMap
-      (specH p s χ U le_rfl (originVec p U.toSubgroup)) 2 c) =
-    ContinuousCohomology.coeffMap (specH p s χ V le_rfl (originVec p V.toSubgroup)) 2 c
+      (specH p s χ U le_rfl (Pi.single 1 1)) 2 c) =
+    ContinuousCohomology.coeffMap (specH p s χ V le_rfl (Pi.single 1 1)) 2 c
   rw [ContinuousCohomology.coeffMap_coeffMap_apply, specH_comp_twistPermPush]
 
 set_option maxHeartbeats 400000 in
@@ -707,11 +694,11 @@ theorem exists_pairMeasure_mul_diffProd_ne_zero (hF : IsCurveFunctionField K F)
     (hcyc : ∀ g, χ (galSHom S g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
     (hk : IntermediateField.adjoin ℚ_[p] (Set.range (algebraMap K k)) = ⊤)
     [IsTopologicalGroup (Gamma ρ)] [CompactSpace (Gamma ρ)]
-    [TotallyDisconnectedSpace (Gamma ρ)] [T2Space (Gamma ρ)]
+    [TotallyDisconnectedSpace (Gamma ρ)]
     (as : List (TopologicalAbelianization (GeomProP K F p)))
-    (has : ∀ a ∈ as, (∀ U : OpenNormalSubgroup (Gamma ρ), ∃ m : ℕ,
-        ((SemidirectProduct.inl a : Gamma ρ) : Gamma ρ ⧸ U.toSubgroup) ^ p ^ m = 1) ∧
-      ∀ m : ℕ, (SemidirectProduct.inl a : Gamma ρ) ^ p ^ m ≠ 1) :
+    (has : ∀ a ∈ as, (∀ m : ℕ, (SemidirectProduct.inl a : Gamma ρ) ^ p ^ m ≠ 1) ∧
+      ∀ U : OpenNormalSubgroup (Gamma ρ), ∃ m : ℕ,
+        (SemidirectProduct.inl a : Gamma ρ) ^ p ^ m ∈ U) :
     ∃ (c : metroCohomology p s χ)
       (d : metroCohomology p (localSplitting S p k ι s) (χ.comp (localGalHom S k ι)))
       (tr : continuousCohomology (2 + 2)
