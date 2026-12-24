@@ -230,16 +230,6 @@ theorem slide_root (hk : (N : ℤ) * k = e a) {A : Type} {mon : A → Puiseux L 
     yExpand_mul (yNonneg_lift _) (yNonneg_pow (yNonneg_zAt N _) _), yExpand_lift,
     yExpand_pow (yNonneg_zAt N _)]
 
-omit [DecidableEq L] [NeZero N] in
-/-- `ArcGates.ySlice_zero_sheetRoot` for marked roots with positive exponents. -/
-theorem ySlice_zero_sheetRoot_of_based {A : Type} {c : (Puiseux L K)ˣ} {mon : A → Puiseux L K}
-    {deg : A → ℕ} (hB : ∀ b, Based (arcRoot N c mon deg b)) (ζ : K) (s : A × ZMod N) :
-    ySlice 0 (sheetRoot N ζ (arcRoot N c mon deg) s : Puiseux (Option L) K) =
-      sheetRoot N ζ (fun b => mon b * (c : Puiseux L K) ^ deg b) s := by
-  rw [sheetRoot, sheetRoot, ySlice_zero_radical N ((hB s.1).mul_left (aground_C _)),
-    ySlice_zero_mul (yNonneg_of_aground (aground_C _)) (yNonneg_arcRoot N c mon deg s.1),
-    ySlice_zero_C, ySlice_zero_arcRoot]
-
 variable (e) in
 /-- The slid sheet radicals are the expanded sheet radicals of the arc frame. -/
 theorem slide_sheetRoot (hk : (N : ℤ) * k = e a) (ζ : K) {A : Type}
@@ -251,7 +241,7 @@ theorem slide_sheetRoot (hk : (N : ℤ) * k = e a) (ζ : K) {A : Type}
       yExpand (sheetRoot N ζ (arcRoot N (rampRoot a k) mon deg) s : Puiseux (Option L) K) := by
   apply eq_of_pow_of_isUnit (F := K) (N := N)
   · rw [constantCoeff_slide, constantCoeff_yExpand,
-      ySlice_zero_sheetRoot_of_based (based_arcRoot_ramp hk hmon hdeg)]
+      ySlice_zero_sheetRoot N _ mon deg (based_arcRoot_ramp hk hmon hdeg)]
   · rw [constantCoeff_slide]
     exact Units.isUnit _
   · have hB : Based (C (-(ζ ^ (-s.2).val)) *

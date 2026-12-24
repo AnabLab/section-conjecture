@@ -88,6 +88,88 @@ theorem arcRootsConverge_ramp (hw : wild v N = 0) (hζ : IsPrimitiveRoot ζ N) (
 
 end Converge
 
+/-! ### The evaluated gate of a shape -/
+
+section Basic
+
+open Polylogarithm FourierFrames TorusActions TorusCovariance
+open OAI.NumberTheory.Transcendence.PolyAction (monoEval)
+open Equiv (Perm)
+open scoped Kronecker
+
+variable {L K : Type} [Fintype L] [DecidableEq L] [Field K] [CharZero K] {e : Option L → ℕ+}
+  {v : Option Nat.Primes} {σ : K →+* completedAt v} {h : Option L → ℝ}
+  {z : L → completedAt v} (ι : completedAt v →+* ℂ) {ν : AbsoluteValue ℂ ℝ}
+  {S : Shape} {n : ℕ} [NeZero n] {Λ : Type} [Fintype Λ] [DecidableEq Λ]
+  (pc : GL S.Wire (ZMod n) →* Perm Λ) {c : S.Code} {i : S.Q} {y y' : S.Q → ℂˣ}
+
+/-- **At a tame place the evaluated gate of a shape is the step `Route.basic`**, rescaled on
+its fresh modes by the moving coordinate at the two vertices. The gate runs from the ramp
+endpoint `X_var` to `X_var'` with moving roots `X^{k/e}` (`n k = e`) and the same stationary
+roots `r_j`, free of both endpoint variables. The convergence, the principal branches and the
+small arguments come from the per-place costs of the marked roots, strictly inside the
+polydisc of the slopes and off the endpoint variables' zeros. The remaining hypotheses align
+the data: the generator, the moving roots and the stationary parts of the marked roots. -/
+theorem shapeGate_basic_of_bill (hw : wild v n = 0) (hν : ∀ x, ν (ι x) = ‖x‖)
+    (hνa : IsNonarchimedean ν) (D : ℕ) (A : Route n i y y') {ζ : K} (hζn : IsPrimitiveRoot ζ n)
+    (d : ℕ) {var var' : L} {k k' : ℤ} (hk : (n : ℤ) * k = e (some var))
+    (hk' : (n : ℤ) * k' = e (some var')) {r r' : S.Q → Puiseux L K}
+    (hri : r i = ((rampRoot var k : (Puiseux L K)ˣ) : Puiseux L K))
+    (hri' : r' i = ((rampRoot var' k' : (Puiseux L K)ˣ) : Puiseux L K))
+    (hr : ∀ j, j ≠ i → r' j = r j) (hfree : ∀ j, j ≠ i → r j ∈ freeOf var)
+    (hfree' : ∀ j, j ≠ i → r j ∈ freeOf var') (hag : ∀ j, j ≠ i → Aground (r j))
+    {β : S.active c i → ℝ} {bp bq : ℝ}
+    (Hmon : ∀ a, Bill (fun j => e (some j)) v σ (fun j => h (some j)) 0 (β a)
+      (stationaryPart r a))
+    (Hp : Bill (fun j => e (some j)) v σ (fun j => h (some j)) 0 bp
+      ((rampRoot var k : (Puiseux L K)ˣ) : Puiseux L K))
+    (Hq : Bill (fun j => e (some j)) v σ (fun j => h (some j)) 0 bq
+      ((rampRoot var' k' : (Puiseux L K)ˣ) : Puiseux L K))
+    (hβp : ∀ a, β a + (a.val i : ℕ) * (bp + infinity v / n) ≤ rootCost v n d)
+    (hβq : ∀ a, β a + (a.val i : ℕ) * (bq + infinity v / n) ≤ rootCost v n d)
+    (hy0 : 10 * wild v n ≤ h none / (e none : ℕ))
+    (hz : ∀ j, ‖z j‖ < rad (fun j => e (some j)) (fun j => h (some j)) j)
+    (hzp : z var ≠ 0) (hzq : z var' ≠ 0) (hζ : ι (σ ζ) = A.left.ζ)
+    (hra : ι (eval σ z ((rampRoot var k : (Puiseux L K)ˣ) : Puiseux L K)) = A.left.r i)
+    (hrb : ι (eval σ z ((rampRoot var' k' : (Puiseux L K)ˣ) : Puiseux L K)) = A.right.r i)
+    (hma : ∀ a : S.active c i, ι (eval σ z (stationaryPart r a)) =
+      monoEval a.val (Function.update (fun j => (A.left.r j : ℂ)) i 1)) :
+    ((evalM σ z (shapeGate pc (fun j => e (some j)) D ζ
+        (shapeEndpoint (c := c) (i := i) var k r)
+        (shapeEndpoint (c := c) (i := i) var' k' r'))).map ι).reindex
+        (Equiv.prodComm Λ (Fin D)) (Equiv.prodComm Λ (Fin D)) *
+        (modeScale D (y i : ℂ) ⊗ₖ (1 : Matrix Λ Λ ℂ)) =
+      (modeScale D (y' i : ℂ) ⊗ₖ (1 : Matrix Λ Λ ℂ)) *
+        (Route.basic pc ν c D A : Matrix (Fin D × Λ) (Fin D × Λ) ℂ) := by
+  have hN : ν (n : ℂ) = 1 := by rw [← map_natCast ι, hν, norm_natCast_of_wild (σ := σ) hw]
+  have hmon := aground_stationaryPart (c := c) hag
+  have hdeg : ∀ a : S.active c i, 0 < a.val i := fun a => active_pos a
+  have hpc := arcRootsConverge_ramp hw hζn d hk hmon hdeg Hmon Hp hβp hy0 hz hzp
+  have hqc := arcRootsConverge_ramp hw hζn d hk' hmon hdeg Hmon Hq hβq hy0 hz hzq
+  have hB0p := based_rampMarked (e := fun j => e (some j)) hk hmon hdeg
+  have hB0q := based_rampMarked (e := fun j => e (some j)) hk' hmon hdeg
+  have hmb : ∀ a : S.active c i, ι (eval σ z (stationaryPart r a)) =
+      monoEval a.val (Function.update (fun j => (A.right.r j : ℂ)) i 1) :=
+    fun a => (hma a).trans (congrArg _ (update_left_eq_right A))
+  rw [shapeGate_eq_arc pc (fun j => e (some j)) D ζ hk hk' hri hri' hr hfree hfree' hag]
+  refine arcGate_basic_of_units ι pc ν c D A
+    (based_arcRoot_ramp (e := fun j => e (some j)) hk hmon hdeg)
+    (based_arcRoot_ramp (e := fun j => e (some j)) hk' hmon hdeg) hpc hqc (fun _ => rfl)
+    (Or.inr ⟨hνa, hN⟩)
+    (small_of_bill ι hw hν hνa d hB0p Hmon Hp hβp (fun _ => rfl) hz A.left hra hma)
+    (small_of_bill ι hw hν hνa d hB0q Hmon Hq hβq (fun _ => rfl) hz A.right hrb hmb) hζ hra hrb
+    hma (fun s => ?_) (fun s => ?_)
+  · rw [eval_sheetRoot_eq_branchRoot ι hw hν hνa hζn hB0p (bill_sheetBase hw d Hmon Hp hβp) hz s,
+      map_eval_sheetArg (r := fun j => (A.left.r j : ℂ)) ι hpc.absolute_root hpc.marked
+        (fun _ => rfl) hra hma s, hζ]
+    rfl
+  · rw [eval_sheetRoot_eq_branchRoot ι hw hν hνa hζn hB0q (bill_sheetBase hw d Hmon Hq hβq) hz s,
+      map_eval_sheetArg (r := fun j => (A.right.r j : ℂ)) ι hqc.absolute_root hqc.marked
+        (fun _ => rfl) hrb hmb s, hζ, A.gen]
+    rfl
+
+end Basic
+
 end
 
 end SectionConjecture.LogBound.ScalarGates
