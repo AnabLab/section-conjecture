@@ -2,6 +2,7 @@ import SectionConjecture.LogBound.FullRows.Row
 import SectionConjecture.LogBound.Pivot.MapFrame
 import SectionConjecture.LogBound.ValuedStack.Window
 import SectionConjecture.LogBound.Scored.Plain
+import SectionConjecture.LogBound.ValuedOutput.TestBank
 
 /-!
 # The negative full row at a point is the internal row of the readings
@@ -188,6 +189,92 @@ theorem internalₚ_A_apply {L K : Type} [Field K] [CharZero K] [Fintype L] (ψ 
   rw [hW.mul_mat, hΦr, Equiv.apply_symm_apply]
 
 end Window
+
+section Frozen
+
+open PadicSchanuel.LocalWeights
+
+variable {X : Type} [Fintype X] [DecidableEq X] {P : Type} [Fintype P] [DecidableEq P]
+  {S : Type} [CommRing S]
+
+/-- Evaluation by `φ`, followed by the relabelling of the ports by `r`. -/
+def relabel (φ : S →+* ℂ) (r : X ≃ P) : Matrix P P S →+* Matrix X X ℂ :=
+  (Matrix.reindexRingEquiv ℂ r.symm).toRingHom.comp φ.mapMatrix
+
+theorem relabel_apply (φ : S →+* ℂ) (r : X ≃ P) (N : Matrix P P S) (x y : X) :
+    relabel φ r N x y = φ (N (r x) (r y)) :=
+  rfl
+
+theorem relabel_scalar (φ : S →+* ℂ) (r : X ≃ P) (k : S) :
+    relabel φ r (Matrix.scalar P k) = Matrix.scalar X (φ k) := by
+  ext x y
+  rw [relabel_apply]
+  simp only [Matrix.scalar_apply, Matrix.diagonal_apply, r.apply_eq_iff_eq]
+  split_ifs <;> simp
+
+variable [HasFullValueGroup] {p : ℕ} [Fact p.Prime] {J K : Type} [Field K] [Fintype J]
+
+/-- The rationals, as series converging absolutely at `y`. -/
+def ratAt (σ : K →+* ℂ_[p]) (y : J → ℂ_[p]) [CharZero K] : ℚ →+* absoluteRing σ y :=
+  (HahnSeries.C.codRestrict (absoluteRing σ y) fun c => absolute_C c).comp (algebraMap ℚ K)
+
+/-- **The frozen port evaluates through `ℂ_[p]`.** At the embedded tuple, a matrix of series
+converging absolutely in `ℂ_[p]` evaluates to its image under the evaluation in `ℂ_[p]`
+followed by the embedding into `ℂ` (`ReceiverRows.eval_glaze`). -/
+theorem frozen_evalM (box : DenseValueField) (E : LocalPriceExtension p) (σ : K →+* ℂ_[p])
+    (y : J → ℂ_[p]) {X' Y' : Type} (N : Matrix X' Y' (absoluteRing σ y)) :
+    (Port.frozen box E σ fun j => glaze E (y j)).evalM (N.map (absoluteRing σ y).subtype) =
+      N.map (E.ι.comp (evalRingHom σ y)) := by
+  ext a b
+  rw [Port.evalM_apply]
+  change (WithAbs.equiv _) (eval ((glaze E).comp σ) (glaze E ∘ y) (N a b).val) =
+    E.ι (eval σ y (N a b).val)
+  rw [ReceiverRows.eval_glaze]
+  rfl
+
+variable [CharZero K] {B : Scored.Bank X} {t θ : ℝ} {N' : ℕ} [Nonempty (Rows u v)]
+  {box : DenseValueField}
+
+/-- **One negative full row of the readings at a point of the common torus.** Let the gates and
+projections of a window be the evaluations, relabelled along a plain wire, of gates and fills
+over the series converging absolutely at the embedded tuple `y = x · z_{slot}^{wind}`. If the
+scores of the window and the port scalars `w` both realize the scores of the negative full row
+of the same gates and fills exactly, then the internal program of the window has, at the lifted
+price and the east hub, the hub volume at `z` of the receiver row of that full row. -/
+theorem internalₚ_volₚ_eq_limit (T : Stack.Window B t (Branch.compile u) (Branch.compile v))
+    (hY : B.sites.Nonempty) (σ : K →+* ℂ_[p]) (x : J → ℂ_[p]) (wind : J → ℕ)
+    (slot : J → Fin N') (z : UnitGrid.Torus p N')
+    (gate : α → (Matrix B.Leg B.Leg
+      (absoluteRing σ fun j => x j * ReceiverRows.restrict slot z j ^ wind j))ˣ)
+    (f₁ f₂ : Matrix B.Leg B.Leg
+      (absoluteRing σ fun j => x j * ReceiverRows.restrict slot z j ^ wind j))
+    (E : LocalPriceExtension p) (r : X ≃ B.Leg) (hW : B.W.Plain r)
+    (hV : ∀ a, T.V a = Units.map
+      (relabel (E.ι.comp (evalRingHom σ _)) r).toMonoidHom (gate a))
+    (hP₁ : T.P false = relabel (E.ι.comp (evalRingHom σ _)) r f₁)
+    (hP₂ : T.P true = relabel (E.ι.comp (evalRingHom σ _)) r f₂)
+    (L₁ L₂ : (Block B.W.gen.portLayout J K)ˣ) (qProj : Block B.W.gen.portLayout J K)
+    (score : Cols u v ⊕ Fills → ℝ) (y : B.sites) (w : Cols u v ⊕ Fills → ℂ_[p])
+    (hw : ∀ c, w c ≠ 0) (P : NonarchimedeanPrice ℂ_[p] θ)
+    (hsw : (row u v (M := B.W.gen.portLayout)
+      (fun a => Units.map (absoluteRing σ _).subtype.mapMatrix.toMonoidHom (gate a)) L₁ L₂
+      qProj (f₁.map (absoluteRing σ _).subtype) (f₂.map (absoluteRing σ _).subtype) false hY
+      score).Scored (.frost box) θ 0 (E.ι ∘ w))
+    (hsw' : (row u v (M := B.W.gen.portLayout)
+      (fun a => Units.map (absoluteRing σ _).subtype.mapMatrix.toMonoidHom (gate a)) L₁ L₂
+      qProj (f₁.map (absoluteRing σ _).subtype) (f₂.map (absoluteRing σ _).subtype) false hY
+      score).Scored (.frost box) θ 0 T.scoresₚ) :
+    T.internalₚ.gen.volₚ ⟨θ, E.up P, .east⟩ =
+      (ReceiverRows.row (row u v (M := B.W.gen.portLayout)
+        (fun a => Units.map (absoluteRing σ _).subtype.mapMatrix.toMonoidHom (gate a)) L₁ L₂
+        qProj (f₁.map (absoluteRing σ _).subtype) (f₂.map (absoluteRing σ _).subtype) false hY
+        score) y σ w x wind slot hw P).limit z :=
+  ValuedOutput.program_volₚ_eq_limit_of_scored B _ y σ w x wind slot hw P E z r T.internalₚ
+    T.scoresₚ hsw hsw' fun i c x' q =>
+      internalₚ_A_apply _ _ (relabel_scalar _ r) gate f₁ f₂ (ratAt σ _) _ hY _
+        (frozen_evalM box E σ _) r hW (relabel_apply _ r) T hV hP₁ hP₂ L₁ L₂ qProj score i c x' q
+
+end Frozen
 
 end
 
