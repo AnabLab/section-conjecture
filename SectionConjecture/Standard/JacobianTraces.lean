@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.LocalGoodModels
 import OAI.NumberTheory.ShaAV.Statement.H1
+import SectionConjecture.Standard.InvariantDivisorClass
 
 /-!
 # Rational points of a Jacobian are sums of traces of Abel–Jacobi values
@@ -192,7 +193,55 @@ theorem exists_galoisInvariant_divisor [PerfectField k] (𝒥 : JacobianData k C
         D.sum fun y n ↦ n • show (ofTC 𝒥.J).Point (AlgebraicClosure k) from
           Additive.ofMul (y ≫ (baseChangeSelfIso C.toOver).inv ≫ 𝒥.abelJacobi k o ≫
             (baseChangeSelfIso 𝒥.J.toOver).hom) := by
-  sorry
+  -- Transfer from a coherent system `𝒮`, whose Jacobian is `𝒥.J` by the Albanese property at `o`.
+  obtain ⟨𝒮⟩ := SmoothProjCurve.exists_abelJacobiSystem C
+  let e := (𝒮.isAlbanese k o).uniqueUpToIso (𝒥.isAlbanese k o)
+  have he : 𝒮.abelJacobi k o ≫ AbelianVariety.Hom.toOverHom e.hom = 𝒥.abelJacobi k o :=
+    (𝒮.isAlbanese k o).comp_uniqueUpToIso_hom (𝒥.isAlbanese k o)
+  let ψ : 𝒮.J.toOver ≅ 𝒥.J.toOver := (abelianVarietySelfIso 𝒮.J).symm ≪≫
+    AbelianVariety.isoToOver e ≪≫ abelianVarietySelfIso 𝒥.J
+  have hψ : IsMonHom ψ.hom := by
+    have := isMonHom_abelianVarietySelfIso 𝒮.J
+    have := isMonHom_abelianVarietySelfIso 𝒥.J
+    have : IsMonHom (AbelianVariety.isoToOver e).hom := by
+      rw [AbelianVariety.isoToOver_hom]
+      infer_instance
+    change IsMonHom ((abelianVarietySelfIso 𝒮.J).inv ≫ (AbelianVariety.isoToOver e).hom ≫
+      (abelianVarietySelfIso 𝒥.J).hom)
+    infer_instance
+  let Ψ : (ofTC 𝒮.J).Point (AlgebraicClosure k) →+ (ofTC 𝒥.J).Point (AlgebraicClosure k) :=
+    { toFun := fun Q ↦ Additive.ofMul (Additive.toMul Q ≫ ψ.hom)
+      map_zero' := congrArg Additive.ofMul
+        (MonObj.one_comp (M := 𝒮.J.toOver) (X := SAV.spec k (AlgebraicClosure k)) ψ.hom)
+      map_add' := fun Q Q' ↦ congrArg Additive.ofMul
+        (MonObj.mul_comp (M := 𝒮.J.toOver) (Additive.toMul Q) (Additive.toMul Q') ψ.hom) }
+  let Pm : SAV.spec k k ⟶ 𝒥.J.toOver := Additive.toMul P
+  obtain ⟨D, hD, hdeg, hP⟩ := 𝒮.exists_galoisInvariant_divisor o (Additive.ofMul (Pm ≫ ψ.inv))
+  refine ⟨D, hD, hdeg, ?_⟩
+  have h := congrArg Ψ hP
+  rw [map_finsuppSum] at h
+  refine Eq.trans ?_ (h.trans (Finsupp.sum_congr fun y _ ↦ ?_))
+  · have h₂ : SAV.specMap (Algebra.ofId k (AlgebraicClosure k)) ≫ Pm =
+        (SAV.specMap (Algebra.ofId k (AlgebraicClosure k)) ≫ Pm ≫ ψ.inv) ≫ ψ.hom := by
+      rw [Category.assoc, Category.assoc, ψ.inv_hom_id, Category.comp_id]
+    exact congrArg Additive.ofMul h₂
+  · rw [map_zsmul]
+    congr 1
+    have h₂ : ((baseChangeSelfIso C.toOver).inv ≫ 𝒮.abelJacobi k o ≫
+        (abelianVarietySelfIso 𝒮.J).hom) ≫ ψ.hom =
+          (baseChangeSelfIso C.toOver).inv ≫ 𝒥.abelJacobi k o ≫
+            (abelianVarietySelfIso 𝒥.J).hom := by
+      rw [← he]
+      change _ ≫ ((abelianVarietySelfIso 𝒮.J).inv ≫ (AbelianVariety.isoToOver e).hom ≫
+        (abelianVarietySelfIso 𝒥.J).hom) = _
+      rw [AbelianVariety.isoToOver_hom]
+      simp only [Category.assoc, Iso.hom_inv_id_assoc]
+    have h₃ : (y ≫ (baseChangeSelfIso C.toOver).inv ≫ 𝒮.abelJacobi k o ≫
+        (abelianVarietySelfIso 𝒮.J).hom) ≫ ψ.hom =
+          y ≫ (baseChangeSelfIso C.toOver).inv ≫ 𝒥.abelJacobi k o ≫
+            (abelianVarietySelfIso 𝒥.J).hom := by
+      rw [Category.assoc, h₂]
+    exact congrArg Additive.ofMul h₃
 
 /-- **Standard result.** Let `C` be a smooth projective geometrically integral curve over a
 perfect field `k`, `𝒥` a Jacobian of `C` (`JacobianData`), `o ∈ C(k)`, and `Ω/k` algebraically
