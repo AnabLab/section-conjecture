@@ -13,6 +13,7 @@ import SectionConjecture.Standard.JacobianUnique
 import SectionConjecture.Standard.ModelMorphism
 import SectionConjecture.Standard.SplitDensity
 import SectionConjecture.Standard.SplitPlace
+import SectionConjecture.Standard.TorsionField
 import Mathlib.NumberTheory.PrimeCounting
 import TauCeti.Algebra.Module.Torsion.Basic
 
@@ -132,7 +133,17 @@ theorem exists_torsionField (A : SAV.AbVar K) (l : ℕ) [Fact l.Prime] :
           ∀ (σ : K →+* ℂ_[p]) (𝒜 : A.GoodModel (placeSubring p σ)),
             Nat.card (TauCeti.TateModuleLevel l
               (𝒜.PointOf (IsLocalRing.residue (placeSubring p σ))) 1) = l ^ (2 * A.dimNat) := by
-  sorry
+  obtain ⟨M, _, _, _, _, _, hM⟩ := TorsionField.exists_galois_le_card A l
+  refine ⟨M, inferInstance, inferInstance, inferInstance, inferInstance, ?_⟩
+  intro p hpl hp
+  have := Fact.mk hp
+  intro hsplit σ 𝒜
+  let : Algebra K ℂ_[p] := σ.toAlgebra
+  let τ : M →ₐ[K] ℂ_[p] := IsAlgClosed.lift
+  have hτ : τ.toRingHom.comp (algebraMap K M) = σ := RingHom.ext τ.commutes
+  obtain ⟨_, hle⟩ := TorsionField.card_tateModuleLevel_le (Classical.arbitrary (K →+* ℂ)) 𝒜 l
+  exact le_antisymm hle
+    (hM.trans (TorsionField.card_le_card_tateModuleLevel _ hτ (hsplit τ) l hpl 𝒜))
 
 /-- **Positive `p`-rank from rational `l`-torsion** (`splitglobal.tex` l.32–40). Let `𝒜` be a
 good model of an abelian variety `A` of dimension `g` over a valuation ring with residue field
