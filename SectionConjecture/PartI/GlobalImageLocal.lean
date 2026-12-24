@@ -2,6 +2,8 @@ import SectionConjecture.PartI.LocalPairing
 import SectionConjecture.PartI.MetroClassesLim
 import SectionConjecture.PartI.MetroIndex
 import SectionConjecture.PartI.PermutationLevels
+import SectionConjecture.Standard.HochschildSerreCupRational
+import SectionConjecture.Standard.OrbitShapiroFinrank
 
 /-!
 # The local group of P3: dimension and the bottom filtration step
@@ -12,7 +14,7 @@ extension `k` of `ℚ_p`, `P ≤ Γ` is open of finite index, and the coefficien
 
 ## Dimension (`localH2_finrank_eq`)
 
-* `finrank_H2_ratPermRep_eq_finsum` (`sorry`): Shapiro's lemma. The dimension of
+* `finrank_H2_ratPermRep_eq_finsum`: Shapiro's lemma. The dimension of
   `H²(Q, ℚ_p[Γ/P](1))` is the sum over the orbits of `Q` on `Γ/P` of the dimensions of
   `H²(Q_x, ℚ_p(1))` on the stabilizers.
 * `finrank_H2_ratTwist_of_isOpen` (`sorry`): on an open subgroup `U` of `Π_v`, with image `G_L`
@@ -130,7 +132,30 @@ theorem finrank_H2_ratPermRep_eq_finsum (P : Subgroup (Gamma ρ)) [Finite (Gamma
         Module.finrank ℚ_[p] (continuousCohomology 2 (TopRep.res
           (w.comp ((MulAction.stabilizer (Gamma ρ) (Quotient.out O)).comap
             ((AbelianSplitting.toGammaHom ρ s).comp w)).subtype) (ratTwistRep p χ 1))) := by
-  sorry
+  classical
+  let I := Gamma ρ ⧸ P
+  let g := (AbelianSplitting.toGammaHom ρ s).comp w
+  let _ : MulAction Q I := MulAction.compHom I g
+  let X := TopRep.res w (ratTwistRep p χ 1)
+  let Y := TopRep.res w (ratPermRep p s χ P)
+  let d : OrbitShapiro.Coordinates Q I X Y :=
+    { e := ContinuousLinearEquiv.refl ℚ_[p] (I → ℚ_[p])
+      comm := fun q i y ↦ by
+        change ((ratChar p χ (OuterPullback.proj ρ (w q)) : ℚ_[p]ˣ) : ℚ_[p]) •
+          (y ((g q)⁻¹ • (g q • i))) =
+            (((ratChar p χ ^ 1) (OuterPullback.proj ρ (w q)) : ℚ_[p]ˣ) : ℚ_[p]) • (y i)
+        rw [inv_smul_smul, pow_one] }
+  -- The orbits of `Q` on `Γ/P` are those of the image of `Q` in `Γ`.
+  have horbit (i j : I) : i ∈ MulAction.orbit Q j ↔ i ∈ MulAction.orbit g.range j :=
+    ⟨fun ⟨q, hq⟩ ↦ ⟨⟨g q, q, rfl⟩, hq⟩, fun ⟨⟨_, q, rfl⟩, hq⟩ ↦ ⟨q, hq⟩⟩
+  let _ : Fintype (MulAction.orbitRel.Quotient g.range I) := Fintype.ofFinite _
+  rw [finsum_eq_sum_of_fintype]
+  refine OrbitShapiro.finrank_eq_sum d (fun O ↦ Quotient.out O) hw (fun i ↦ ?_)
+    (fun O O' h ↦ ?_) 2 (fun O ↦ hfin _ (hw _))
+  · refine ⟨Quotient.mk _ i, (horbit _ _).mpr ?_⟩
+    exact MulAction.mem_orbit_symm.mp (Quotient.mk_out (s := MulAction.orbitRel g.range I) i)
+  · rw [← Quotient.out_eq O, ← Quotient.out_eq O']
+    exact Quotient.sound ((horbit _ _).mp h)
 
 end Shapiro
 
@@ -493,7 +518,37 @@ theorem cup_inflH2_eq_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F
         2).hom.toLinearMap z = 0) :
     ((dotPairing p s χ P).res (localToGlobal (ρ := ρ) p π k ι)).cup 2 2
       ((inflH2 p s χ π k ι P).hom u) z = 0 := by
-  sorry
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
+  have : T2Space (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+  have hloc : Continuous (localOuter p π k ι (ρ := ρ)) :=
+    hρ.comp (hπc.comp (Standard.decompHom ι).continuous)
+  have := OuterPullback.compactSpace (localOuter p π k ι (ρ := ρ)) hD hloc
+  have := OuterPullback.t2Space (localOuter p π k ι (ρ := ρ)) hD
+  have := OuterPullback.totallyDisconnectedSpace (localOuter p π k ι (ρ := ρ)) hD
+  have : Finite (Gamma ρ ⧸ geomSup P) :=
+    Finite.of_surjective (Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P)) fun x ↦ by
+      induction x using QuotientGroup.induction_on with
+      | H γ => exact ⟨(γ : Gamma ρ ⧸ P), rfl⟩
+  have : FiniteDimensional ℚ_[p]
+      (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratPermRep p s χ P)).V :=
+    inferInstanceAs (FiniteDimensional ℚ_[p] (Gamma ρ ⧸ P → ℚ_[p]))
+  have : T2Space (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratPermRep p s χ P)).V :=
+    inferInstanceAs (T2Space (Gamma ρ ⧸ P → ℚ_[p]))
+  have : FiniteDimensional ℚ_[p]
+      (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratTwistRep p χ 2)).V :=
+    inferInstanceAs (FiniteDimensional ℚ_[p] ℚ_[p])
+  have : T2Space (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratTwistRep p χ 2)).V :=
+    inferInstanceAs (T2Space ℚ_[p])
+  have : FiniteDimensional ℚ_[p] (ratPermRepBase p χ π k ι P).V :=
+    inferInstanceAs (FiniteDimensional ℚ_[p] (Gamma ρ ⧸ geomSup P → ℚ_[p]))
+  have : T2Space (ratPermRepBase p χ π k ι P).V :=
+    inferInstanceAs (T2Space (Gamma ρ ⧸ geomSup P → ℚ_[p]))
+  exact Standard.rat_cup_inflation_eq_zero_of_restriction_eq_zero_local p k
+    (localProjHom p π k ι) (OuterPullback.proj_surjective _) (OuterPullback.inclHom _)
+    (OuterPullback.incl_injective _ (center_geomProP_eq_bot hF hg p))
+    (OuterPullback.ker_proj _).symm p (ratPermRepBase p χ π k ι P) (inflCoeff p s χ π k ι P)
+    _ u z hz
 
 end LocalInflation
 

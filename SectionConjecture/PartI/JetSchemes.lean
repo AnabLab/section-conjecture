@@ -1,12 +1,9 @@
-import SectionConjecture.PartI.LocalGoodModels
-import SectionConjecture.PartI.Defect
-import SectionConjecture.Foundations.AffinePoints
-import Mathlib.RingTheory.WittVector.Truncated
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.NumberTheory.Padics.Complex
+import SectionConjecture.PartI.JetRepresentability
+import SectionConjecture.PartI.GoodModelsSpecialFibre
 import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 import Mathlib.AlgebraicGeometry.Morphisms.Finite
 import SectionConjecture.Foundations.ImageProper
+import SectionConjecture.AbelianVarieties.WittTwoPoints
 
 /-!
 # Arithmetic first-jet schemes (#1244, the steps of Lemma 2.3 `lem:firstjet`)
@@ -44,87 +41,7 @@ variable (p : ℕ) [Fact p.Prime]
 
 local notation "F̄" => AlgebraicClosure (ZMod p)
 
-/-- The ring map `W₂(R) → W₂(R')` induced by a ring map `R → R'`. -/
-def truncatedWittMap {R R' : Type} [CommRing R] [CommRing R'] (φ : R →+* R') :
-    TruncatedWittVector p 2 R →+* TruncatedWittVector p 2 R' :=
-  (WittVector.truncate 2).liftOfSurjective (WittVector.truncate_surjective p 2 R)
-    ⟨(WittVector.truncate 2).comp (WittVector.map φ), fun x hx ↦ by
-      rw [WittVector.mem_ker_truncate] at hx
-      rw [RingHom.mem_ker, RingHom.comp_apply, ← RingHom.mem_ker, WittVector.mem_ker_truncate]
-      intro i hi
-      rw [WittVector.map_coeff, hx i hi, map_zero]⟩
-
-theorem truncatedWittMap_truncate {R R' : Type} [CommRing R] [CommRing R'] (φ : R →+* R')
-    (x : WittVector p R) :
-    truncatedWittMap p φ (WittVector.truncate 2 x) = WittVector.truncate 2 (WittVector.map φ x) :=
-  RingHom.liftOfSurjective_comp_apply _ _ _ x
-
-variable {O : Type} [CommRing O]
-
-/-- The structure map `O → W(F̄_p) → W(R) → W₂(R)` of `W₂(R)`-points, for an `F̄_p`-algebra `R` and
-a ring map `θ : O → W(F̄_p)`. -/
-def wittBase (θ : O →+* WittVector p F̄) (R : Type) [CommRing R] [Algebra F̄ R] :
-    O →+* TruncatedWittVector p 2 R :=
-  (WittVector.truncate 2).comp ((WittVector.map (algebraMap F̄ R)).comp θ)
-
-theorem truncatedWittMap_comp_wittBase (θ : O →+* WittVector p F̄) {R R' : Type} [CommRing R]
-    [Algebra F̄ R] [CommRing R'] [Algebra F̄ R'] (φ : R →ₐ[F̄] R') :
-    (truncatedWittMap p φ.toRingHom).comp (wittBase p θ R) = wittBase p θ R' := by
-  ext c
-  simp only [wittBase, RingHom.comp_apply, truncatedWittMap_truncate]
-  congr 1
-  ext n
-  simp [WittVector.map_coeff]
-
-/-- **The first-jet scheme** of `𝒵` over `O` (draft §2 l.237–249): an `F̄_p`-scheme `jet(𝒵)`
-with bijections `jet(𝒵)(R) ≃ 𝒵(W₂(R))` for `F̄_p`-algebras `R`, natural in `R`. Here `W₂(R)` is
-an `O`-algebra through `θ : O → W(F̄_p)`. -/
-structure JetScheme (θ : O →+* WittVector p F̄) (𝒵 : Over (Spec (.of O))) where
-  /-- The scheme `jet(𝒵)` over `F̄_p`. -/
-  sch : Over (Spec (.of F̄))
-  /-- `jet(𝒵)(R) ≃ 𝒵(W₂(R))`. -/
-  equiv (R : Type) [CommRing R] [Algebra F̄ R] :
-    (specOver (algebraMap F̄ R) ⟶ sch) ≃ (specOver (wittBase p θ R) ⟶ 𝒵)
-  /-- The bijections are natural in the `F̄_p`-algebra `R`. -/
-  equiv_naturality {R R' : Type} [CommRing R] [Algebra F̄ R] [CommRing R'] [Algebra F̄ R']
-    (φ : R →ₐ[F̄] R') (ξ : specOver (algebraMap F̄ R) ⟶ sch) :
-    equiv R' (specOverMap φ.toRingHom φ.comp_algebraMap ≫ ξ) =
-      specOverMap (truncatedWittMap p φ.toRingHom) (truncatedWittMap_comp_wittBase p θ φ) ≫
-        equiv R ξ
-
-variable {p}
-
-/-- `g : jet(𝒵) → jet(𝒵')` is the jet of `f : 𝒵 → 𝒵'`: on `R`-points it is `f` on
-`W₂(R)`-points. -/
-def JetScheme.IsHom {θ : O →+* WittVector p F̄} {𝒵 𝒵' : Over (Spec (.of O))}
-    (J : JetScheme p θ 𝒵) (J' : JetScheme p θ 𝒵') (f : 𝒵 ⟶ 𝒵') (g : J.sch ⟶ J'.sch) : Prop :=
-  ∀ (R : Type) [CommRing R] [Algebra F̄ R] (ξ : specOver (algebraMap F̄ R) ⟶ J.sch),
-    J'.equiv R (ξ ≫ g) = J.equiv R ξ ≫ f
-
-/-- **Jets of morphisms** (draft §2 l.237–249: `jet` is a functor). Every morphism `f : 𝒵 → 𝒵'`
-over `O` has a jet `jet(𝒵) → jet(𝒵')` over `F̄_p`. It is the morphism that the natural map
-`𝒵(W₂(R)) → 𝒵'(W₂(R))` defines by the Yoneda lemma, as a scheme is determined by its points
-with values in rings. -/
-theorem JetScheme.exists_isHom {θ : O →+* WittVector p F̄} {𝒵 𝒵' : Over (Spec (.of O))}
-    (J : JetScheme p θ 𝒵) (J' : JetScheme p θ 𝒵') (f : 𝒵 ⟶ 𝒵') :
-    ∃ g : J.sch ⟶ J'.sch, J.IsHom J' f g := by
-  let Φ (R : Type) [CommRing R] [Algebra F̄ R] (ξ : SAV.spec F̄ R ⟶ J.sch) :
-      SAV.spec F̄ R ⟶ J'.sch :=
-    (J'.equiv R).symm (J.equiv R ξ ≫ f)
-  have hΦ : AffinePoints.IsNat Φ := by
-    apply AffinePoints.isNat_of_specMap
-    intro R R' _ _ _ _ φ ξ
-    apply (J'.equiv R').injective
-    change J'.equiv R' ((J'.equiv R').symm
-        (J.equiv R' (specOverMap φ.toRingHom φ.comp_algebraMap ≫ ξ) ≫ f)) =
-      J'.equiv R' (specOverMap φ.toRingHom φ.comp_algebraMap ≫
-        (J'.equiv R).symm (J.equiv R ξ ≫ f))
-    rw [Equiv.apply_symm_apply, J.equiv_naturality, J'.equiv_naturality,
-      Equiv.apply_symm_apply, Category.assoc]
-  refine ⟨AffinePoints.glue Φ hΦ, ?_⟩
-  intro R _ _ ξ
-  rw [show ξ ≫ AffinePoints.glue Φ hΦ = Φ R ξ from AffinePoints.comp_glue Φ hΦ R ξ]
-  exact (J'.equiv R).apply_symm_apply _
+variable {p} {O : Type} [CommRing O]
 
 section ClosedImmersion
 
@@ -323,6 +240,22 @@ theorem JetScheme.isClosedImmersion_of_isHom {θ : O →+* WittVector p F̄}
     have : Mono f := Over.mono_of_mono_left f
     exact (J.equiv T).injective ((cancel_mono f).mp hab')
 
+section Diagonal
+
+open MonoidalCategory CartesianMonoidalCategory
+
+/-- The square of the jet scheme represents the jets of the square, since an
+`R`-point of either amounts to two `W₂(R)`-points of the original scheme. -/
+private def JetScheme.square {θ : O →+* WittVector p F̄} {𝒵 : Over (Spec (.of O))}
+    (J : JetScheme p θ 𝒵) : JetScheme p θ (𝒵 ⊗ 𝒵) where
+  sch := J.sch ⊗ J.sch
+  equiv R := liftEquiv.symm.trans (((J.equiv R).prodCongr (J.equiv R)).trans liftEquiv)
+  equiv_naturality := by
+    intro R R' _ _ _ _ φ ξ
+    change lift (J.equiv R' ((_ ≫ ξ) ≫ fst _ _)) (J.equiv R' ((_ ≫ ξ) ≫ snd _ _)) =
+      _ ≫ lift (J.equiv R (ξ ≫ fst _ _)) (J.equiv R (ξ ≫ snd _ _))
+    rw [Category.assoc, Category.assoc, J.equiv_naturality, J.equiv_naturality, comp_lift]
+
 /-- **Jets are separated** (Bertapelle–González-Avilés, *The Greenberg functor revisited*,
 Eur. J. Math. 4 (2018), arXiv:1311.0051, Prop. 11.3(iii); Greenberg, *Schemata over local rings*,
 Ann. of Math. 73 (1961)). If `𝒵` is separated over `O`, then `jet(𝒵)` is separated over `F̄_p`:
@@ -332,7 +265,127 @@ products and closed immersions, hence the diagonal being a closed immersion. Sea
 TauCeti and OAI: no Greenberg functor or arithmetic jet space. -/
 theorem JetScheme.isSeparated {θ : O →+* WittVector p F̄} {𝒵 : Over (Spec (.of O))}
     (J : JetScheme p θ 𝒵) [IsSeparated 𝒵.hom] : IsSeparated J.sch.hom := by
-  sorry
+  let d := lift (𝟙 𝒵) (𝟙 𝒵)
+  let e := lift (𝟙 J.sch) (𝟙 J.sch)
+  have : IsClosedImmersion d.left :=
+    inferInstanceAs (IsClosedImmersion (pullback.diagonal 𝒵.hom))
+  refine ⟨J.isClosedImmersion_of_isHom J.square d e ?_⟩
+  intro R _ _ ξ
+  change lift (J.equiv R ((ξ ≫ e) ≫ fst _ _)) (J.equiv R ((ξ ≫ e) ≫ snd _ _)) =
+    J.equiv R ξ ≫ d
+  simp only [d, e, lift_fst, lift_snd, Category.comp_id, comp_lift]
+
+end Diagonal
+
+section FiniteType
+
+variable (p)
+
+/-- A length-two Witt point of a finite-type affine scheme descends to the subalgebra
+generated by the Witt coordinates of a finite set of algebra generators
+(draft §2, `intnorms.tex` l.237–249). -/
+private theorem exists_finiteType_wittLift (θ : O →+* WittVector p F̄) {B R : Type}
+    [CommRing B] [CommRing R] [Algebra F̄ R] (ψ : O →+* B) (hψ : ψ.FiniteType)
+    (f : B →+* TruncatedWittVector p 2 R) (hf : f.comp ψ = wittBase p θ R) :
+    ∃ (S : Subalgebra F̄ R) (_ : Algebra.FiniteType F̄ S)
+      (g : B →+* TruncatedWittVector p 2 S),
+      g.comp ψ = wittBase p θ S ∧ (truncatedWittMap p S.val.toRingHom).comp g = f := by
+  classical
+  let : Algebra O B := ψ.toAlgebra
+  obtain ⟨s, hs⟩ := (show Algebra.FiniteType O B from hψ).out
+  let coeff (x : B × Fin 2) : R := (f x.1).coeff x.2
+  let t := (s.product (Finset.univ : Finset (Fin 2))).image coeff
+  let S : Subalgebra F̄ R := Algebra.adjoin F̄ (t : Set R)
+  let j := truncatedWittMap p S.val.toRingHom
+  have hj : Function.Injective j := by
+    intro x y hxy
+    apply TruncatedWittVector.ext
+    intro i
+    apply Subtype.ext
+    have h := congrArg (fun z : TruncatedWittVector p 2 R ↦ z.coeff i) hxy
+    simp only [j, truncatedWittMap_coeff] at h
+    exact h
+  have hbase : j.comp (wittBase p θ S) = wittBase p θ R :=
+    truncatedWittMap_comp_wittBase p θ S.val
+  have hmem (b : B) : f b ∈ j.range := by
+    have hb : b ∈ Algebra.adjoin O (s : Set B) := by
+      simp [hs]
+    induction hb using Algebra.adjoin_induction with
+    | mem x hx =>
+      have hcoeff (i : Fin 2) : (f x).coeff i ∈ S := by
+        apply Algebra.subset_adjoin
+        exact Finset.mem_image.mpr
+          ⟨(x, i), Finset.mem_product.mpr ⟨hx, Finset.mem_univ _⟩, rfl⟩
+      refine ⟨TruncatedWittVector.mk p (fun i ↦ ⟨(f x).coeff i, hcoeff i⟩), ?_⟩
+      apply TruncatedWittVector.ext
+      intro i
+      simp only [j, truncatedWittMap_coeff, TruncatedWittVector.coeff_mk]
+      rfl
+    | algebraMap a =>
+      refine ⟨wittBase p θ S a, ?_⟩
+      exact (DFunLike.congr_fun hbase a).trans (DFunLike.congr_fun hf a).symm
+    | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
+    | mul x y _ _ hx hy => rw [map_mul]; exact mul_mem hx hy
+  let e := RingEquiv.ofBijective j.rangeRestrict
+    ⟨fun _ _ hxy ↦ hj (congrArg Subtype.val hxy), j.rangeRestrict_surjective⟩
+  let g := e.symm.toRingHom.comp (f.codRestrict j.range hmem)
+  have hg : j.comp g = f := by
+    ext1 b
+    exact congrArg Subtype.val (e.apply_symm_apply ((f.codRestrict j.range hmem) b))
+  refine ⟨S, Algebra.FiniteType.adjoin_of_finite t.finite_toSet, g, ?_, hg⟩
+  ext1 a
+  apply hj
+  exact (DFunLike.congr_fun hg (ψ a)).trans
+    ((DFunLike.congr_fun hf a).trans (DFunLike.congr_fun hbase a).symm)
+
+/-- For an affine target, the universal Witt point of a chart descends to a
+finitely generated subalgebra. Its open immersion factors through the spectrum of
+that subalgebra, so the chart is locally of finite type over the residue field. -/
+private theorem JetScheme.locallyOfFiniteType_specOver {θ : O →+* WittVector p F̄}
+    (B : CommRingCat.{0}) (ψ : CommRingCat.of O ⟶ B) (hψ : ψ.hom.FiniteType)
+    (J : JetScheme p θ (specOver ψ.hom)) : LocallyOfFiniteType J.sch.hom := by
+  let U := J.sch.left.affineOpenCover
+  have : IsZariskiLocalAtSource @LocallyOfFiniteType.{0} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (P := @LocallyOfFiniteType)
+  refine IsZariskiLocalAtSource.of_openCover (P := @LocallyOfFiniteType) U.openCover fun i ↦ ?_
+  let R := U.X i
+  let := AffinePoints.chartAlgebra (U.f i ≫ J.sch.hom)
+  let x := AffinePoints.chartPoint (U.f i)
+  let w := J.equiv R x
+  obtain ⟨f, hf⟩ := Spec.map_surjective w.left
+  have hbase : f.hom.comp ψ.hom = wittBase p θ R := by
+    have e : ψ ≫ f = CommRingCat.ofHom (wittBase p θ R) := by
+      apply Spec.map_injective
+      rw [Spec.map_comp, hf]
+      exact Over.w w
+    exact congrArg CommRingCat.Hom.hom e
+  obtain ⟨S, hS, g, hg, he⟩ := exists_finiteType_wittLift p θ ψ.hom hψ f.hom hbase
+  let u := specOverMap S.val.toRingHom S.val.comp_algebraMap
+  let v : specOver (wittBase p θ S) ⟶ specOver ψ.hom :=
+    Over.homMk (Spec.map (CommRingCat.ofHom g)) (by
+      change Spec.map _ ≫ Spec.map ψ = Spec.map (CommRingCat.ofHom _)
+      rw [← Spec.map_comp]
+      exact congrArg Spec.map (CommRingCat.hom_ext hg))
+  let y := (J.equiv S).symm v
+  have hxy : u ≫ y = x := by
+    apply (J.equiv R).injective
+    rw [J.equiv_naturality, Equiv.apply_symm_apply]
+    apply Over.OverMorphism.ext
+    change Spec.map (CommRingCat.ofHom (truncatedWittMap p S.val.toRingHom)) ≫
+      Spec.map (CommRingCat.ofHom g) = w.left
+    rw [← Spec.map_comp, ← hf]
+    exact congrArg Spec.map (CommRingCat.hom_ext he)
+  have heq : u.left ≫ y.left = U.f i := congrArg Over.Hom.left hxy
+  have : IsOpenImmersion (u.left ≫ y.left) := heq.symm ▸ U.map_prop i
+  have : LocallyOfFiniteType u.left := locallyOfFiniteType_of_comp _ y.left
+  have : LocallyOfFiniteType (specOver (algebraMap F̄ S)).hom :=
+    (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mpr
+      (RingHom.finiteType_algebraMap.mpr hS)
+  change LocallyOfFiniteType (U.f i ≫ J.sch.hom)
+  rw [← heq, Category.assoc, Over.w y]
+  exact locallyOfFiniteType_comp _ _
+
+end FiniteType
 
 /-- **Jets are locally of finite type** (Bertapelle–González-Avilés, *The Greenberg functor
 revisited*, Eur. J. Math. 4 (2018), arXiv:1311.0051, Prop.-Def. 7.10 and Prop. 11.3(iv);
@@ -342,7 +395,28 @@ type over `O`, then so is `jet(𝒵)` over `F̄_p`: on an affine chart `O[x₁, 
 Searched Mathlib, TauCeti and OAI: no Greenberg functor or arithmetic jet space. -/
 theorem JetScheme.locallyOfFiniteType {θ : O →+* WittVector p F̄} {𝒵 : Over (Spec (.of O))}
     (J : JetScheme p θ 𝒵) [LocallyOfFiniteType 𝒵.hom] : LocallyOfFiniteType J.sch.hom := by
-  sorry
+  let U := 𝒵.left.affineOpenCover
+  have : IsZariskiLocalAtSource @LocallyOfFiniteType.{0} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (P := @LocallyOfFiniteType)
+  refine IsZariskiLocalAtSource.of_openCover (P := @LocallyOfFiniteType)
+    (f := J.sch.hom) (U.openCover.pullback₁ J.reduction) ?_
+  intro i
+  let ψ : CommRingCat.of O ⟶ U.X i := Spec.preimage (U.f i ≫ 𝒵.hom)
+  have : IsOpenImmersion (U.f i) := U.map_prop i
+  have hψ : Spec.map ψ = U.f i ≫ 𝒵.hom := Spec.map_preimage _
+  have hft : ψ.hom.FiniteType := (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mp (by
+    rw [hψ]
+    exact locallyOfFiniteType_comp (U.f i) 𝒵.hom)
+  let f : specOver ψ.hom ⟶ 𝒵 := Over.homMk (U.f i) hψ.symm
+  have : IsOpenImmersion f.left := ‹IsOpenImmersion (U.f i)›
+  have : IsAffine (specOver ψ.hom).left := isAffine_Spec (U.X i)
+  obtain ⟨L, -⟩ := JetScheme.exists_affine p θ (specOver ψ.hom)
+  have : LocallyOfFiniteType L.sch.hom :=
+    JetScheme.locallyOfFiniteType_specOver p (U.X i) ψ hft L
+  have hpb := L.isPullback_map_reduction J f
+  change LocallyOfFiniteType (pullback.fst J.reduction f.left ≫ J.sch.hom)
+  rw [← hpb.isoPullback_inv_fst_assoc, Over.w (L.map J f)]
+  infer_instance
 
 variable (p) in
 /-- The special fibre `𝒵 ⊗_O F̄_p` of `𝒵`, along `O → W(F̄_p) → F̄_p` (`θ`, then the first Witt
@@ -373,7 +447,101 @@ theorem JetScheme.exists_pow_eq_comp {k : Type} [Field k] {A : SAV.AbVar k}
     (J : JetScheme p θ 𝒜.sch) (P : J.sch ⟶ J.sch) (hP : J.IsHom J (𝟙 𝒜.sch ^ p) P) :
     ∃ (r : J.sch ⟶ jetSpecialFibre p θ 𝒜.sch) (s : jetSpecialFibre p θ 𝒜.sch ⟶ J.sch),
       P = r ≫ s := by
-  sorry
+  let F := jetSpecialFibre p θ 𝒜.sch
+  let c : O →+* F̄ := WittVector.constantCoeff.comp θ
+  have hpR (R : Type) [CommRing R] [Algebra F̄ R] : (p : R) = 0 := by
+    rw [← map_natCast ((algebraMap F̄ R).comp (algebraMap (ZMod p) F̄)),
+      CharP.cast_eq_zero (ZMod p) p, map_zero]
+  have hbase (R : Type) [CommRing R] [Algebra F̄ R] :
+      (wittReduction p R).comp (wittBase p θ R) = (algebraMap F̄ R).comp c := by
+    ext a
+    simp [wittBase, c, WittVector.coeff_truncate, WittVector.map_coeff]
+  have hc {R R' : Type} [CommRing R] [Algebra F̄ R] [CommRing R'] [Algebra F̄ R']
+      (φ : R →ₐ[F̄] R') : φ.toRingHom.comp ((algebraMap F̄ R).comp c) = (algebraMap F̄ R').comp c :=
+    RingHom.ext fun _ ↦ φ.commutes _
+  -- the points of the special fibre over `R` are the points of `𝒜` over `O → F̄_p → R`
+  let π₁ : F.left ⟶ 𝒜.sch.left := pullback.fst _ _
+  have hπ : π₁ ≫ 𝒜.sch.hom = F.hom ≫ Spec.map (CommRingCat.ofHom c) := pullback.condition
+  have hspec (R : Type) [CommRing R] [Algebra F̄ R] :
+      Spec.map (CommRingCat.ofHom ((algebraMap F̄ R).comp c)) =
+        Spec.map (CommRingCat.ofHom (algebraMap F̄ R)) ≫ Spec.map (CommRingCat.ofHom c) := by
+    rw [CommRingCat.ofHom_comp, Spec.map_comp]
+  let lift (R : Type) [CommRing R] [Algebra F̄ R]
+      (y : specOver ((algebraMap F̄ R).comp c) ⟶ 𝒜.sch) : Spec (.of R) ⟶ F.left :=
+    pullback.lift y.left (Spec.map (CommRingCat.ofHom (algebraMap F̄ R)))
+      ((Over.w y).trans (hspec R))
+  have hlift₁ (R : Type) [CommRing R] [Algebra F̄ R]
+      (y : specOver ((algebraMap F̄ R).comp c) ⟶ 𝒜.sch) : lift R y ≫ π₁ = y.left :=
+    pullback.lift_fst _ _ _
+  have hlift₂ (R : Type) [CommRing R] [Algebra F̄ R]
+      (y : specOver ((algebraMap F̄ R).comp c) ⟶ 𝒜.sch) :
+      lift R y ≫ F.hom = Spec.map (CommRingCat.ofHom (algebraMap F̄ R)) :=
+    pullback.lift_snd _ _ _
+  let e (R : Type) [CommRing R] [Algebra F̄ R] :
+      (SAV.spec F̄ R ⟶ F) ≃ (specOver ((algebraMap F̄ R).comp c) ⟶ 𝒜.sch) :=
+    { toFun := fun ξ ↦ Over.homMk (ξ.left ≫ π₁) (by
+        change (ξ.left ≫ π₁) ≫ 𝒜.sch.hom = Spec.map (CommRingCat.ofHom ((algebraMap F̄ R).comp c))
+        rw [Category.assoc, hπ, ← Category.assoc, Over.w ξ]
+        exact (hspec R).symm)
+      invFun := fun y ↦ Over.homMk (lift R y) (hlift₂ R y)
+      left_inv := fun ξ ↦ Over.OverMorphism.ext (pullback.hom_ext (hlift₁ R _)
+        ((hlift₂ R _).trans (Over.w ξ).symm))
+      right_inv := fun y ↦ Over.OverMorphism.ext (hlift₁ R y) }
+  have he {R R' : Type} [CommRing R] [Algebra F̄ R] [CommRing R'] [Algebra F̄ R']
+      (φ : R →ₐ[F̄] R') (ξ : SAV.spec F̄ R ⟶ F) :
+      e R' (SAV.specMap φ ≫ ξ) = specOverMap φ.toRingHom (hc φ) ≫ e R ξ :=
+    Over.OverMorphism.ext (Category.assoc _ _ _)
+  have hsq {R R' : Type} [CommRing R] [Algebra F̄ R] [CommRing R'] [Algebra F̄ R']
+      (φ : R →ₐ[F̄] R') :
+      specOverMap (wittReduction p R') (hbase R') ≫
+          specOverMap (truncatedWittMap p φ.toRingHom) (truncatedWittMap_comp_wittBase p θ φ) =
+        specOverMap φ.toRingHom (hc φ) ≫ specOverMap (wittReduction p R) (hbase R) := by
+    apply Over.OverMorphism.ext
+    change Spec.map _ ≫ Spec.map _ = Spec.map _ ≫ Spec.map _
+    rw [← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
+    congr 2
+    ext x
+    simp [coeff_truncatedWittMap]
+  -- `r`: reduction `𝒜(W₂(R)) → 𝒜(R)`
+  let Φr (R : Type) [CommRing R] [Algebra F̄ R] (ξ : SAV.spec F̄ R ⟶ J.sch) : SAV.spec F̄ R ⟶ F :=
+    (e R).symm (specOverMap (wittReduction p R) (hbase R) ≫ J.equiv R ξ)
+  have hΦr : AffinePoints.IsNat Φr := by
+    apply AffinePoints.isNat_of_specMap
+    intro R R' _ _ _ _ φ ξ
+    apply (e R').injective
+    simp only [Φr, Equiv.apply_symm_apply]
+    rw [he, Equiv.apply_symm_apply]
+    change _ ≫ J.equiv R' (specOverMap φ.toRingHom φ.comp_algebraMap ≫ ξ) = _
+    rw [J.equiv_naturality, ← Category.assoc, hsq, Category.assoc]
+  -- `s`: `p` times any lift to `W₂(R)`
+  let L (R : Type) [CommRing R] [Algebra F̄ R] (y : specOver ((algebraMap F̄ R).comp c) ⟶ 𝒜.sch) :
+      specOver (wittBase p θ R) ⟶ 𝒜.sch :=
+    (𝒜.exists_wittLift (hbase R) (hpR R) y).choose
+  have hL (R : Type) [CommRing R] [Algebra F̄ R] (y : specOver ((algebraMap F̄ R).comp c) ⟶ 𝒜.sch) :
+      specOverMap _ (hbase R) ≫ L R y = y :=
+    (𝒜.exists_wittLift (hbase R) (hpR R) y).choose_spec
+  let Φs (R : Type) [CommRing R] [Algebra F̄ R] (ξ : SAV.spec F̄ R ⟶ F) : SAV.spec F̄ R ⟶ J.sch :=
+    (J.equiv R).symm (L R (e R ξ) ^ p)
+  have hΦs : AffinePoints.IsNat Φs := by
+    apply AffinePoints.isNat_of_specMap
+    intro R R' _ _ _ _ φ ξ
+    apply (J.equiv R').injective
+    change J.equiv R' ((J.equiv R').symm _) =
+      J.equiv R' (specOverMap φ.toRingHom φ.comp_algebraMap ≫ (J.equiv R).symm _)
+    rw [Equiv.apply_symm_apply, J.equiv_naturality, Equiv.apply_symm_apply, MonObj.comp_pow]
+    apply 𝒜.pow_eq_of_wittReduction (hbase R') (hpR R')
+    rw [hL, he, ← Category.assoc, hsq, Category.assoc, hL]
+  refine ⟨AffinePoints.glue Φr hΦr, AffinePoints.glue Φs hΦs, ?_⟩
+  apply AffinePoints.hom_ext
+  intro R _ _ ξ
+  rw [← Category.assoc, AffinePoints.comp_glue, AffinePoints.comp_glue]
+  apply (J.equiv R).injective
+  change J.equiv R (ξ ≫ P) = J.equiv R ((J.equiv R).symm _)
+  rw [hP R ξ, Equiv.apply_symm_apply, MonObj.comp_pow, Category.comp_id]
+  symm
+  apply 𝒜.pow_eq_of_wittReduction (hbase R) (hpR R)
+  rw [hL]
+  simp only [Φr, Equiv.apply_symm_apply]
 
 /-- **The image of `[p]` on `jet(𝒜)` is proper** (draft §2 l.264–267). Let `𝒜` be an abelian
 scheme over `O`. The kernel of `𝒜(W₂(R)) → 𝒜(R)` is a vector group killed by `p`, so `[p]` on
@@ -400,7 +568,15 @@ immersion, and a proper morphism that is a closed immersion on fibres is one. -/
 theorem GoodModels.isClosedImmersion_abel (hg : 2 ≤ (ofTC 𝒥.J).dimNat)
     (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p]))) :
     IsClosedImmersion 𝒢.abel.left := by
-  sorry
+  refine GoodModels.isClosedImmersion_abel_of_pos 𝒥 z ?_ 𝒢
+  change 2 ≤ (WithBot.unbotD 0 𝒥.J.dim).toNat at hg
+  generalize 𝒥.J.dim = d at hg ⊢
+  induction d using WithBot.recBotCoe with
+  | bot => simp at hg
+  | coe n =>
+    refine WithBot.coe_pos.mpr (pos_iff_ne_zero.mpr ?_)
+    rintro rfl
+    simp at hg
 
 /-- **`jet(𝒳)` contains no complete curve** (draft §2 l.259–310). Let `p` be odd, `k/ℚ_p` finite
 unramified, `X/k` of genus `g ≥ 2` with good models `𝒳 → 𝒜` over `O_k`, and `θ : O_k → W(F̄_p)` a
