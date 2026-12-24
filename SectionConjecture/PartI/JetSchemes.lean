@@ -336,6 +336,53 @@ private theorem exists_finiteType_wittLift (θ : O →+* WittVector p F̄) {B R 
   exact (DFunLike.congr_fun hg (ψ a)).trans
     ((DFunLike.congr_fun hf a).trans (DFunLike.congr_fun hbase a).symm)
 
+/-- For an affine target, the universal Witt point of a chart descends to a
+finitely generated subalgebra. Its open immersion factors through the spectrum of
+that subalgebra, so the chart is locally of finite type over the residue field. -/
+private theorem JetScheme.locallyOfFiniteType_specOver {θ : O →+* WittVector p F̄}
+    (B : CommRingCat.{0}) (ψ : CommRingCat.of O ⟶ B) (hψ : ψ.hom.FiniteType)
+    (J : JetScheme p θ (specOver ψ.hom)) : LocallyOfFiniteType J.sch.hom := by
+  let U := J.sch.left.affineOpenCover
+  have : IsZariskiLocalAtSource @LocallyOfFiniteType.{0} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (P := @LocallyOfFiniteType)
+  refine IsZariskiLocalAtSource.of_openCover (P := @LocallyOfFiniteType) U.openCover fun i ↦ ?_
+  let R := U.X i
+  let := AffinePoints.chartAlgebra (U.f i ≫ J.sch.hom)
+  let x := AffinePoints.chartPoint (U.f i)
+  let w := J.equiv R x
+  obtain ⟨f, hf⟩ := Spec.map_surjective w.left
+  have hbase : f.hom.comp ψ.hom = wittBase p θ R := by
+    have e : ψ ≫ f = CommRingCat.ofHom (wittBase p θ R) := by
+      apply Spec.map_injective
+      rw [Spec.map_comp, hf]
+      exact Over.w w
+    exact congrArg CommRingCat.Hom.hom e
+  obtain ⟨S, hS, g, hg, he⟩ := exists_finiteType_wittLift p θ ψ.hom hψ f.hom hbase
+  let u := specOverMap S.val.toRingHom S.val.comp_algebraMap
+  let v : specOver (wittBase p θ S) ⟶ specOver ψ.hom :=
+    Over.homMk (Spec.map (CommRingCat.ofHom g)) (by
+      change Spec.map _ ≫ Spec.map ψ = Spec.map (CommRingCat.ofHom _)
+      rw [← Spec.map_comp]
+      exact congrArg Spec.map (CommRingCat.hom_ext hg))
+  let y := (J.equiv S).symm v
+  have hxy : u ≫ y = x := by
+    apply (J.equiv R).injective
+    rw [J.equiv_naturality, Equiv.apply_symm_apply]
+    apply Over.OverMorphism.ext
+    change Spec.map (CommRingCat.ofHom (truncatedWittMap p S.val.toRingHom)) ≫
+      Spec.map (CommRingCat.ofHom g) = w.left
+    rw [← Spec.map_comp, ← hf]
+    exact congrArg Spec.map (CommRingCat.hom_ext he)
+  have heq : u.left ≫ y.left = U.f i := congrArg Over.Hom.left hxy
+  have : IsOpenImmersion (u.left ≫ y.left) := heq.symm ▸ U.map_prop i
+  have : LocallyOfFiniteType u.left := locallyOfFiniteType_of_comp _ y.left
+  have : LocallyOfFiniteType (specOver (algebraMap F̄ S)).hom :=
+    (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mpr
+      (RingHom.finiteType_algebraMap.mpr hS)
+  change LocallyOfFiniteType (U.f i ≫ J.sch.hom)
+  rw [← heq, Category.assoc, Over.w y]
+  exact locallyOfFiniteType_comp _ _
+
 end FiniteType
 
 /-- **Jets are locally of finite type** (Bertapelle–González-Avilés, *The Greenberg functor
@@ -346,7 +393,28 @@ type over `O`, then so is `jet(𝒵)` over `F̄_p`: on an affine chart `O[x₁, 
 Searched Mathlib, TauCeti and OAI: no Greenberg functor or arithmetic jet space. -/
 theorem JetScheme.locallyOfFiniteType {θ : O →+* WittVector p F̄} {𝒵 : Over (Spec (.of O))}
     (J : JetScheme p θ 𝒵) [LocallyOfFiniteType 𝒵.hom] : LocallyOfFiniteType J.sch.hom := by
-  sorry
+  let U := 𝒵.left.affineOpenCover
+  have : IsZariskiLocalAtSource @LocallyOfFiniteType.{0} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (P := @LocallyOfFiniteType)
+  refine IsZariskiLocalAtSource.of_openCover (P := @LocallyOfFiniteType)
+    (f := J.sch.hom) (U.openCover.pullback₁ J.reduction) ?_
+  intro i
+  let ψ : CommRingCat.of O ⟶ U.X i := Spec.preimage (U.f i ≫ 𝒵.hom)
+  have : IsOpenImmersion (U.f i) := U.map_prop i
+  have hψ : Spec.map ψ = U.f i ≫ 𝒵.hom := Spec.map_preimage _
+  have hft : ψ.hom.FiniteType := (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).mp (by
+    rw [hψ]
+    exact locallyOfFiniteType_comp (U.f i) 𝒵.hom)
+  let f : specOver ψ.hom ⟶ 𝒵 := Over.homMk (U.f i) hψ.symm
+  have : IsOpenImmersion f.left := ‹IsOpenImmersion (U.f i)›
+  have : IsAffine (specOver ψ.hom).left := isAffine_Spec (U.X i)
+  obtain ⟨L, -⟩ := JetScheme.exists_affine p θ (specOver ψ.hom)
+  have : LocallyOfFiniteType L.sch.hom :=
+    JetScheme.locallyOfFiniteType_specOver p (U.X i) ψ hft L
+  have hpb := L.isPullback_map_reduction J f
+  change LocallyOfFiniteType (pullback.fst J.reduction f.left ≫ J.sch.hom)
+  rw [← hpb.isoPullback_inv_fst_assoc, Over.w (L.map J f)]
+  infer_instance
 
 variable (p) in
 /-- The special fibre `𝒵 ⊗_O F̄_p` of `𝒵`, along `O → W(F̄_p) → F̄_p` (`θ`, then the first Witt
