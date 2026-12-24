@@ -5,6 +5,7 @@
     scripts/review-gate.py 12 15      # these pull requests
     scripts/review-gate.py --head SHA # the open pull requests with this head commit
     scripts/review-gate.py --pending  # those that are ready but don't pass yet
+    scripts/review-gate.py --changed  # those with news since their last status
     scripts/review-gate.py --check 12 # exit 0 iff pull request 12 passes; post nothing
 
 See REVIEWING.md for the verdict format. A pull request passes when, for its
@@ -26,6 +27,7 @@ A new commit needs a new review.
 Never reads or runs code from pull requests. Needs `gh` with permission to read
 pull requests and issues and to write commit statuses.
 """
+import datetime as dt
 import json
 import os
 import re
@@ -205,24 +207,53 @@ def post(pr, state, desc, url):
     print(f"#{pr['number']} {head[:8]}: {state} ({desc})")
 
 
-PENDING = """
+OPEN = """
 query($owner:String!,$name:String!,$endCursor:String){repository(owner:$owner,name:$name){
  pullRequests(states:OPEN,baseRefName:"main",first:100,after:$endCursor){
   pageInfo{hasNextPage endCursor}
-  nodes{number isDraft commits(last:1){nodes{commit{status{context(name:"review"){state}}}}}}}}}"""
+  nodes{number isDraft headRefOid
+   latestReviews(first:20){nodes{state submittedAt commit{oid}}}
+   commits(last:1){nodes{commit{status{context(name:"review"){state createdAt}}
+    statusCheckRollup{contexts(first:50){nodes{... on CheckRun{name conclusion}}}}}}}}}}}"""
+
+
+def open_pulls():
+    """The open pull requests, with their `review` status. One request, whereas `gate` needs
+    about six for each pull request, and the workflows' token has an hourly limit."""
+    owner, name = REPO.split("/")
+    out = gh("api", "graphql", "--paginate", "-f", f"query={OPEN}", "-f", f"owner={owner}",
+             "-f", f"name={name}", "--jq", ".data.repository.pullRequests.nodes[]")
+    for pr in map(json.loads, out.splitlines()):
+        commit = pr["commits"]["nodes"][0]["commit"]
+        yield pr, commit, (commit["status"] or {}).get("context") or {}
 
 
 def pending():
-    """The open pull requests that are ready but whose `review` status isn't a success.
-    One request, whereas `gate` needs about six for each pull request, and the
-    workflows' token has an hourly limit."""
-    owner, name = REPO.split("/")
-    out = gh("api", "graphql", "--paginate", "-f", f"query={PENDING}", "-f", f"owner={owner}",
-             "-f", f"name={name}", "--jq", ".data.repository.pullRequests.nodes[]")
+    """The pull requests that are ready but whose `review` status isn't a success."""
+    return [pr["number"] for pr, _, status in open_pulls()
+            if not pr["isDraft"] and status.get("state") != "SUCCESS"]
+
+
+def changed(hours=3):
+    """The pull requests whose `review` status may be out of date: a verdict on the head
+    commit is newer than the status, or it is ready and has no status yet, or CI found that
+    it needs no review. `--pending` also finds what this misses, but needs many requests."""
+    since = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours)
+    newest = {}  # head commit -> time of its newest verdict comment
+    for c in lines(f"repos/{REPO}/issues/comments?since={since:%Y-%m-%dT%H:%M:%SZ}&per_page=100"):
+        for head in re.findall(r'"head"\s*:\s*"(\w+)"', " ".join(MARK.findall(c.get("body") or ""))):
+            newest[head] = max(c["updated_at"], newest.get(head, ""))
     numbers = []
-    for pr in map(json.loads, out.splitlines()):
-        status = pr["commits"]["nodes"][0]["commit"]["status"] or {}
-        if not pr["isDraft"] and (status.get("context") or {}).get("state") != "SUCCESS":
+    for pr, commit, status in open_pulls():
+        head, when = pr["headRefOid"], status.get("createdAt") or ""
+        checks = ((commit["statusCheckRollup"] or {}).get("contexts") or {"nodes": []})["nodes"]
+        ready = not pr["isDraft"] and status.get("state") != "SUCCESS"
+        if (newest.get(head, "") > when
+                or any((r["commit"] or {}).get("oid") == head and r["submittedAt"] > when
+                       and r["state"] in ("APPROVED", "CHANGES_REQUESTED")
+                       for r in pr["latestReviews"]["nodes"])
+                or ready and (not status or any(c.get("name") == "proof-only"
+                                                and c["conclusion"] == "SUCCESS" for c in checks))):
             numbers.append(pr["number"])
     return numbers
 
@@ -231,6 +262,8 @@ def selected(argv):
     """The pull requests that the arguments ask for."""
     if argv[:1] == ["--pending"]:
         return pending()
+    if argv[:1] == ["--changed"]:
+        return changed()
     if argv and argv[0] != "--head":
         return [int(a) for a in argv]
     return [p["number"] for p in lines(f"repos/{REPO}/pulls?state=open&base=main&per_page=100")
