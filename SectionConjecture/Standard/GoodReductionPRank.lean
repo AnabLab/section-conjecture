@@ -1,4 +1,5 @@
 import SectionConjecture.AbelianVarieties.GoodReduction
+import SectionConjecture.AbelianVarieties.GoodReductionSpecialHom
 import SectionConjecture.Foundations.AbVarBridge
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
@@ -58,6 +59,101 @@ theorem pRank_eq_zero_of_sum_comp_eq (O : ValuationSubring k) [IsDiscreteValuati
     (𝒜 : ∀ i, (ofTC (A i)).GoodModel O) (𝒞 : ∀ i, (ofTC (C i)).GoodModel O)
     (hAC : ∀ i, (𝒜 i).pRank p = (𝒞 i).pRank p) (ℬ : (ofTC B).GoodModel O) :
     ℬ.pRank p = 0 := by
-  sorry
+  open TauCeti in
+  open scoped CategoryTheory.MonObj in
+  classical
+  choose T hT using fun i => (ℬ.existsUnique_isExtension (𝒜 i) (t i)).exists
+  choose S hS using fun i => ((𝒜 i).existsUnique_isExtension ℬ (s i)).exists
+  choose R hR using fun i => ((𝒜 i).existsUnique_isExtension (𝒞 i) (r i)).exists
+  choose U hU using fun i => ((𝒞 i).existsUnique_isExtension (𝒜 i) (u i)).exists
+  have : ∀ i, IsMonHom (T i) := fun i => (hT i).1
+  have : ∀ i, IsMonHom (S i) := fun i => (hS i).1
+  have : ∀ i, IsMonHom (R i) := fun i => (hR i).1
+  have : ∀ i, IsMonHom (U i) := fun i => (hU i).1
+  -- The three relations hold on the good models, by uniqueness of extensions.
+  have hts : ∏ i, (T i ≫ S i) = 𝟙 ℬ.sch ^ N := by
+    have hf : ∏ i, (t i ≫ s i) = 𝟙 B ^ N := by
+      rw [← AbelianVariety.End.toHom_natCast, ← h]
+      exact (toMul_sum _ _).symm
+    have e := SAV.AbVar.GoodModel.IsExtension.prod Finset.univ fun i => (hT i).comp (hS i)
+    rw [hf] at e
+    exact e.unique (ℬ.isExtension_id.pow N)
+  have htr' i : T i ≫ R i = 1 := by
+    have e := (hT i).comp (hR i)
+    rw [htr i] at e
+    exact e.unique (ℬ.isExtension_one (𝒞 i))
+  have hur' i : U i ≫ R i = 𝟙 (𝒞 i).sch ^ M i := by
+    have hf : u i ≫ r i = 𝟙 (C i) ^ M i := by
+      rw [← AbelianVariety.End.toHom_natCast, ← hur i]
+      rfl
+    have e := (hU i).comp (hR i)
+    rw [hf] at e
+    exact e.unique ((𝒞 i).isExtension_id.pow (M i))
+  -- On points of the geometric special fibres.
+  let g := specialGeometric O
+  let pT i := ℬ.pointHom (𝒜 i) g (T i)
+  let pS i := (𝒜 i).pointHom ℬ g (S i)
+  let pR i := (𝒜 i).pointHom (𝒞 i) g (R i)
+  let pU i := (𝒞 i).pointHom (𝒜 i) g (U i)
+  have pts : ∑ i, (pS i).comp (pT i) = N • AddMonoidHom.id _ := by
+    ext x
+    apply Additive.toMul.injective
+    let φ : (ℬ.sch ⟶ ℬ.sch) →* (specOver g ⟶ ℬ.sch) :=
+      { toFun := fun F => Additive.toMul x ≫ F
+        map_one' := MonObj.comp_one _
+        map_mul' := MonObj.comp_mul _ }
+    have e := congrArg φ hts
+    rw [map_prod] at e
+    simp only [φ, MonoidHom.coe_mk, OneHom.coe_mk, MonObj.comp_pow, Category.comp_id] at e
+    rw [AddMonoidHom.finsetSum_apply, AddMonoidHom.smul_apply, AddMonoidHom.id_apply]
+    refine (toMul_sum (M := specOver g ⟶ ℬ.sch) Finset.univ fun i => pS i (pT i x)).trans ?_
+    refine Eq.trans ?_ (toMul_nsmul (α := specOver g ⟶ ℬ.sch) N x).symm
+    rw [← e]
+    refine Finset.prod_congr rfl fun i _ => ?_
+    change (Additive.toMul x ≫ T i) ≫ S i = _
+    exact Category.assoc _ _ _
+  have ptr i : (pR i).comp (pT i) = 0 := by
+    ext x
+    apply Additive.toMul.injective
+    change (Additive.toMul x ≫ T i) ≫ R i = 1
+    rw [Category.assoc, htr' i, MonObj.comp_one]
+  have pur i : (pR i).comp (pU i) = M i • AddMonoidHom.id _ := by
+    ext y
+    apply Additive.toMul.injective
+    rw [AddMonoidHom.smul_apply, AddMonoidHom.id_apply]
+    refine Eq.trans ?_ (toMul_nsmul (α := specOver g ⟶ (𝒞 i).sch) (M i) y).symm
+    change (Additive.toMul y ≫ U i) ≫ R i = _
+    rw [Category.assoc, hur' i, MonObj.comp_pow, Category.comp_id]
+  -- On Tate modules.
+  have := ℬ.free_specialGeometricTate p
+  have : ∀ i, Module.Free ℤ_[p] (TateModule p ((𝒜 i).PointOf g)) :=
+    fun i => (𝒜 i).free_specialGeometricTate p
+  have : ∀ i, Module.Finite ℤ_[p] (TateModule p ((𝒜 i).PointOf g)) :=
+    fun i => (𝒜 i).finite_specialGeometricTate p
+  have : ∀ i, Module.Free ℤ_[p] (TateModule p ((𝒞 i).PointOf g)) :=
+    fun i => (𝒞 i).free_specialGeometricTate p
+  have : ∀ i, Module.Finite ℤ_[p] (TateModule p ((𝒞 i).PointOf g)) :=
+    fun i => (𝒞 i).finite_specialGeometricTate p
+  have key := subsingleton_of_sum_comp_eq (R := ℤ_[p])
+    (fun i => TateModule.mapLinearMap (pT i)) (fun i => TateModule.mapLinearMap (pS i))
+    (fun i => TateModule.mapLinearMap (pR i)) (fun i => TateModule.mapLinearMap (pU i))
+    hN
+    (fun v => by
+      have e := congrArg (fun φ => tateMapHom p φ v) pts
+      simpa only [map_sum, map_nsmul, AddMonoidHom.finsetSum_apply, AddMonoidHom.smul_apply,
+        tateMapHom_apply, TateModule.map_comp, TateModule.map_id, AddMonoidHom.comp_apply,
+        AddMonoidHom.id_apply, TateModule.mapLinearMap_apply] using e)
+    (fun i v => by
+      have e := congrArg (fun φ => tateMapHom p φ v) (ptr i)
+      simpa only [map_zero, AddMonoidHom.zero_apply, tateMapHom_apply, TateModule.map_comp,
+        AddMonoidHom.comp_apply, TateModule.mapLinearMap_apply] using e)
+    hM
+    (fun i y => by
+      have e := congrArg (fun φ => tateMapHom p φ y) (pur i)
+      simpa only [map_nsmul, AddMonoidHom.smul_apply, tateMapHom_apply, TateModule.map_comp,
+        TateModule.map_id, AddMonoidHom.comp_apply, AddMonoidHom.id_apply,
+        TateModule.mapLinearMap_apply] using e)
+    hAC
+  exact Module.finrank_zero_of_subsingleton
 
 end SectionConjecture.Standard

@@ -1,4 +1,4 @@
-import SectionConjecture.Standard.KummerLocalization
+import SectionConjecture.Standard.TateLocalization
 import SectionConjecture.PartI.Defect
 import SectionConjecture.PartI.HermiteMinkowski
 import SectionConjecture.Standard.KummerOrthogonality
@@ -51,6 +51,86 @@ abbrev localField (σ : K →+* ℂ_[p]) : IntermediateField ℚ_[p] ℂ_[p] :=
 instance localField.algebra (σ : K →+* ℂ_[p]) : Algebra K (localField p σ) :=
   (σ.codRestrict (localField p σ) fun x ↦
     IntermediateField.subset_adjoin ℚ_[p] (Set.range σ) ⟨x, rfl⟩).toAlgebra
+
+section
+
+open Topology
+
+private theorem denseRange_algebraMap_localField (ρ : K →+* ℂ_[p]) :
+    DenseRange (algebraMap K (localField p ρ)) := by
+  let S := ρ.fieldRange.topologicalClosure
+  have hQ (q : ℚ_[p]) : algebraMap ℚ_[p] ℂ_[p] q ∈ S := by
+    refine (Padic.denseRange_ratCast p).induction_on q
+      (ρ.fieldRange.isClosed_topologicalClosure.preimage (continuous_algebraMap ℚ_[p] ℂ_[p])) ?_
+    intro r
+    rw [map_ratCast]
+    exact SubfieldClass.ratCast_mem S r
+  let T : IntermediateField ℚ_[p] ℂ_[p] := { S with algebraMap_mem' := hQ }
+  have hP : localField p ρ ≤ T := IntermediateField.adjoin_le_iff.mpr
+    ρ.fieldRange.le_topologicalClosure
+  intro x
+  have hi : IsInducing ((↑) : localField p ρ → ℂ_[p]) := IsInducing.subtypeVal
+  rw [hi.closure_eq_preimage_closure_image, ← Set.range_comp]
+  exact hP x.property
+
+/-- Two embeddings that induce the same norm on the ground field have isomorphic local fields
+over that field. -/
+theorem exists_localField_algEquiv {ρ σ : K →+* ℂ_[p]} (h : ∀ x, ‖ρ x‖ = ‖σ x‖) :
+    Nonempty (localField p ρ ≃ₐ[K] localField p σ) := by
+  let P := localField p ρ
+  let Q := localField p σ
+  let i := algebraMap K P
+  let : NormedField K := NormedField.induced K ℂ_[p] ρ ρ.injective
+  have hi : Isometry i := Isometry.of_dist_eq fun x y => by
+    rw [dist_eq_norm, dist_eq_norm, ← map_sub]
+    rfl
+  have hs : Isometry σ := Isometry.of_dist_eq fun x y => by
+    rw [dist_eq_norm, dist_eq_norm, ← map_sub]
+    exact (h (x - y)).symm
+  have hd : DenseRange i := denseRange_algebraMap_localField p ρ
+  let f : P →+* ℂ_[p] :=
+    IsDenseInducing.extendRingHom hi.isUniformInducing hd hs.uniformContinuous
+  have hf (x : K) : f (i x) = σ x :=
+    IsDenseInducing.extend_eq (hi.isUniformInducing.isDenseInducing hd) hs.continuous x
+  have hcont : Continuous f :=
+    (uniformContinuous_uniformly_extend hi.isUniformInducing hd hs.uniformContinuous).continuous
+  have hQ (q : ℚ_[p]) : f (algebraMap ℚ_[p] P q) = algebraMap ℚ_[p] ℂ_[p] q := by
+    refine (Padic.denseRange_ratCast p).induction_on q
+      (isClosed_eq (hcont.comp (continuous_algebraMap ℚ_[p] P))
+        (continuous_algebraMap ℚ_[p] ℂ_[p])) ?_
+    intro r
+    simp only [map_ratCast]
+  let g : P →ₐ[ℚ_[p]] ℂ_[p] := ⟨f, hQ⟩
+  have hrange : Q ≤ g.fieldRange := IntermediateField.adjoin_le_iff.mpr fun _ ⟨x, hx⟩ =>
+    ⟨i x, (hf x).trans hx⟩
+  have hP : P ≤ (Q.comap g).map P.val := IntermediateField.adjoin_le_iff.mpr fun _ ⟨x, hx⟩ =>
+    ⟨i x, show f (i x) ∈ Q from hf x ▸ IntermediateField.subset_adjoin _ _ ⟨x, rfl⟩, hx⟩
+  have hmem (x : P) : f x ∈ Q := by
+    obtain ⟨y, hy, heq⟩ := hP x.property
+    rwa [P.val.injective heq] at hy
+  let f' := f.codRestrict Q hmem
+  have hsurj : Function.Surjective f' := by
+    intro x
+    obtain ⟨y, hy⟩ := hrange x.property
+    exact ⟨y, Subtype.ext hy⟩
+  exact ⟨AlgEquiv.ofRingEquiv (f := RingEquiv.ofBijective f' ⟨f'.injective, hsurj⟩)
+    fun x => Subtype.ext (hf x)⟩
+
+omit [Fact p.Prime] in
+/-- An equivalence of extension fields over `K` extends to their algebraic closures over `K`. -/
+theorem exists_algebraicClosure_algEquiv_extending {L M : Type} [Field L] [Field M]
+    [Algebra K L] [Algebra K M] (e : L ≃ₐ[K] M) :
+    ∃ E : AlgebraicClosure L ≃ₐ[K] AlgebraicClosure M, ∀ x : L,
+      E (algebraMap L (AlgebraicClosure L) x) = algebraMap M (AlgebraicClosure M) (e x) := by
+  let E := IsAlgClosure.equivOfEquiv (AlgebraicClosure L) (AlgebraicClosure M) e.toRingEquiv
+  have hE (x : L) : E (algebraMap L (AlgebraicClosure L) x) =
+      algebraMap M (AlgebraicClosure M) (e x) :=
+    IsAlgClosure.equivOfEquiv_algebraMap _ _ _ x
+  exact ⟨AlgEquiv.ofRingEquiv (f := E) fun x => by
+    rw [IsScalarTower.algebraMap_apply K L, hE, e.commutes, ← IsScalarTower.algebraMap_apply K M],
+    hE⟩
+
+end
 
 variable [CharZero K] (A : AbVar K) (Kb : Type) [Field Kb] [Algebra K Kb] [IsAlgClosure K Kb]
 
@@ -176,8 +256,7 @@ onto `A(K_σ)`. It carries `loc_ρ` to the localization along a second embedding
 an element of a group acts trivially on its cohomology (J.-P. Serre, *Local Fields*, Chapter VII;
 for profinite groups, Neukirch–Schmidt–Wingberg, *Cohomology of Number Fields*, Chapter I). This is
 the remark of `PartI/Defect.lean` and of this file's module docstring that several `σ` over one
-place give isomorphic components. No Lean proof: Mathlib, TauCeti and openai/math have no
-transport of continuous cohomology along isomorphisms of fields. -/
+place give isomorphic components. -/
 theorem exists_linearEquiv_locTate
     (ι : ∀ σ : K →+* ℂ_[p], Kb →ₐ[K] AlgebraicClosure (localField p σ)) {ρ σ : K →+* ℂ_[p]}
     (h : ∀ x, ‖ρ x‖ = ‖σ x‖) :
@@ -185,7 +264,10 @@ theorem exists_linearEquiv_locTate
         continuousCohomology 1 (tateRep A (localField p σ) p),
       (kummerImage A (localField p ρ) p).map e.toLinearMap = kummerImage A (localField p σ) p ∧
         ∀ c, e (locTate (A := A) (p := p) (ι ρ) 1 c) = locTate (A := A) (p := p) (ι σ) 1 c := by
-  sorry
+  obtain ⟨e⟩ := exists_localField_algEquiv p h
+  obtain ⟨E, hE⟩ := exists_algebraicClosure_algEquiv_extending (K := K) e
+  exact ⟨TateTransport.equiv A p e E hE, TateTransport.map_kummerImage A p e E hE,
+    TateTransport.equiv_locTate A p e E hE (ι ρ) (ι σ)⟩
 
 /-- **Orthogonality of global classes and global points at the places over `p`** (draft §5,
 proof of `lem:kcost`, `splitglobal.tex` l.489–501). Let `f : I → (K → ℂ_p)` represent each place

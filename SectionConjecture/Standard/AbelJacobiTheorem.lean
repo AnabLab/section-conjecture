@@ -1,4 +1,6 @@
 import SectionConjecture.PartI.TensorCentre
+import SectionConjecture.Standard.JacobianGenus
+import TauCeti.AlgebraicGeometry.Scheme.FunctionField
 import SectionConjecture.PartI.AbelKummer
 import SectionConjecture.PartI.AbelFactor
 import SectionConjecture.Foundations.AbelJacobiSystem
@@ -59,13 +61,18 @@ monomorphism from the spectrum of a field, so `E = K(X)`) and any field `k/K`, t
 open `U ⊆ X`, and `X_k` is integral because `X` is geometrically integral (Stacks Project,
 Definition 33.9.1, Tag 020H).
 
-Search: not in Mathlib, TauCeti or openai/math in this form. `ConstantExtension.tensor_domain`
-(`PartI/ConstantExtension.lean`) proves it in characteristic zero from `IsCurveFunctionField`,
-by linear disjointness, and openai/math's `field_tensor_domain_of_algClosure` reduces any `k` to
-the algebraic closure of `K`. -/
+We transport geometric integrality of the function field along the equivalence given by
+the flat monomorphism. -/
 theorem isDomain_tensor (X : SmoothProjCurve K) (η : spec K E ⟶ X.toOver) (hflat : Flat η.left)
     (hmono : Mono η.left) (k : Type) [Field k] [Algebra K k] : IsDomain (k ⊗[K] E) := by
-  sorry
+  let : X.toOver.left.Over (Spec (.of K)) := ⟨X.toOver.hom⟩
+  have : IsIntegral X.toOver.left := GeometricallyIntegral.isIntegral_of_subsingleton X.toOver.hom
+  have : GeometricallyIntegral (X.toOver.left ↘ Spec (.of K)) :=
+    inferInstanceAs (GeometricallyIntegral X.toOver.hom)
+  obtain ⟨t⟩ := JacobianGenus.exists_genericEquiv (K := K) (E := E) η.left η.w
+  let e := (Algebra.TensorProduct.comm K k E).trans
+    (Algebra.TensorProduct.congr t (AlgEquiv.refl : k ≃ₐ[K] k))
+  exact Function.Injective.isDomain e e.injective
 
 /-- **Standard result.** For a curve `X/K` with generic point `η : Spec E → X` and any field
 `k/K`, the fraction field `L` of `k ⊗_K K(X)` is an algebraic function field of one variable over
@@ -74,14 +81,26 @@ Fields and Codes*, 2nd ed., Springer, 2009, Definition 1.1.1). `L` is the functi
 integral curve `X_k` (`isDomain_tensor`), finitely generated over `k`, of transcendence degree
 `dim X_k = dim X = 1` (Stacks Project, Lemma 10.116.1, Tag 00P0, and Lemma 10.116.5, Tag 07NB).
 
-Search: not in Mathlib, TauCeti or openai/math in this form. `ConstantExtension.curve`
-(`PartI/ConstantExtension.lean`) proves `IsCurveFunctionField k L` in characteristic zero, from
-`IsCurveFunctionField K E`. -/
+The base-changed generic morphism identifies this field with the function field of the
+base-changed curve. -/
 theorem isFunctionField_tensor (X : SmoothProjCurve K) (η : spec K E ⟶ X.toOver)
     (hflat : Flat η.left) (hmono : Mono η.left) (k L : Type) [Field k] [Algebra K k] [Field L]
     [Algebra k L] [Algebra (k ⊗[K] E) L] [IsScalarTower k (k ⊗[K] E) L]
     [IsFractionRing (k ⊗[K] E) L] : TauCeti.IsFunctionField k L := by
-  sorry
+  let Y := X.baseChangeModel k
+  let ξ : spec k L ⟶ Y.toOver := tensorGenericPoint (k := k) (L := L) η
+  have : Flat ξ.left := tensorGenericPoint_flat η hflat
+  have : Mono ξ.left := tensorGenericPoint_mono η hmono
+  let : Y.toOver.left.Over (Spec (.of k)) := ⟨Y.toOver.hom⟩
+  have : IsIntegral Y.toOver.left := GeometricallyIntegral.isIntegral_of_subsingleton Y.toOver.hom
+  have : LocallyOfFiniteType (Y.toOver.left ↘ Spec (.of k)) :=
+    inferInstanceAs (LocallyOfFiniteType Y.toOver.hom)
+  obtain ⟨t⟩ := JacobianGenus.exists_genericEquiv (K := k) (E := L) ξ.left ξ.w
+  have : Algebra.EssFiniteType k L := .of_surjective t.symm.toAlgHom t.symm.surjective
+  have h : TauCeti.IsFunctionField k Y.toOver.left.functionField :=
+    (TauCeti.AlgebraicGeometry.isFunctionField_functionField_iff (X := Y.toOver.left) k).mpr
+      Y.dim_eq_one
+  exact TauCeti.isFunctionField_iff_trdeg_eq_one.mpr (t.trdeg_eq.trans h.trdeg_eq_one)
 
 end SmoothProjCurve
 
