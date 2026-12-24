@@ -76,13 +76,16 @@ variable {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
 There are `c ∈ ℂ_p` with `‖c‖ ≤ p^{-s}` and a point `D` of `C_b` over `R[1/p]`,
 `R = O_E[[w]]`, whose values at `w = 0` and `w = c` are `q` and `π_{nb} P`.
 
-Proof in the draft: write `q = (x', u'')` and `π_{nb} P = (x, u_b)`. Then `ι(x) = [p^b] u_b` and
+Proof in the draft: write `q = (x', u'')` and `π_{nb} P = (x, u_b)`. Since `[p]` maps the points
+that are `0` modulo `p^m` to points that are `0` modulo `p^{m+1}`, `ι(x) = [p^b] u_b` and
 `ι(x') = [p^b] u''` agree modulo `p^{b+s+1}` on `𝒜`, so `x ≡ x'` modulo `p^{b+s+1}` on `𝒳`. Take
 a smooth parameter `t` of `𝒳` at `x'`, put `t = p^{b+1} w` and let `x(t) ∈ 𝒳(R)` with
 `x(0) = x'`. Then `u(t) = u'' + exp(p^{-b} log(ι(x(t)) − ι(x')))` is defined: the argument of the
 logarithm has coordinates divisible by `p^{b+1}`, and for `p` odd the logarithm is an isomorphism
 of the formal `p`-ball onto the additive one. Put `D = (x(t), u(t))` and `c = t(x)/p^{b+1}`; the
-value of `D` at `c` is `(x, u_b)` by uniqueness of division in the `p`-ball. -/
+value of `D` at `c` is `(x, u_b)` by uniqueness of division in the `p`-ball.
+
+Needs further decomposition. -/
 theorem exists_disk_cover (hp : p ≠ 2) (hg : 2 ≤ (ofTC 𝒥.J).dimNat)
     (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
     {b s n : ℕ} (hs : 1 ≤ s) (hbn : b ≤ n)
@@ -111,11 +114,11 @@ let `D` be a point of `C_b` over `R[1/p]`, `R = O_E[[w]]` for a finite `E ⊇ K'
 
 Proof in the draft: `Z_n = C_b ×_{Y_b} Y_n`, and `Y_n → Y_b` extends to a finite étale map
 `𝒴_n → 𝒴_b` of proper good models (the good étale tower). The image of `D` in `Y_b` extends to
-`Spec R → 𝒴_b`, with closed point the common reduction of `q` and `π_{nb} P`. The reduction of the
-image of `P` in `Y_n` lies over it and is defined over the residue field of `K'`, which is that of
-`K'_0`. By étaleness it lifts the image of `q` uniquely to `𝒴_n(O_{K'_0})`, giving `Q'`, and by
-henselianity it lifts the whole disk over `R`, giving `D'`. The value of `D'` at `c` is `π_n P`,
-the unique lift of `π_{nb} P` with that reduction.
+`Spec R → 𝒴_b` (as in `disk_reductionMod_eq`), with closed point the common reduction of `q`
+and `π_{nb} P`. The reduction of the image of `P` in `Y_n` lies over it and is defined over the
+residue field of `K'`, which is that of `K'_0`. By étaleness it lifts the image of `q` uniquely
+to `𝒴_n(O_{K'_0})`, giving `Q'`, and by henselianity it lifts the whole disk over `R`, giving
+`D'`. The value of `D'` at `c` is `π_n P`, the unique lift of `π_{nb} P` with that reduction.
 
 Needs further decomposition. -/
 theorem exists_disk_lift (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
@@ -149,7 +152,9 @@ Proof in the draft: `y` extends to `Spec R → 𝒜`. It is defined in codimensi
 valuative criterion. Resolve the rational map by point blowups (Stacks, Tag 0C5H): the
 exceptional curves are rational and have constant image in the abelian special fibre, and the
 graph closure over the normal surface `Spec R` is finite birational, hence trivial. The two
-evaluations agree on `R` modulo `c`, since `f = f(0) + w g` with `g ∈ R`. -/
+evaluations agree on `R` modulo `c`, since `f = f(0) + w g` with `g ∈ R`.
+
+Needs further decomposition. -/
 theorem disk_reductionMod_eq {B : AbelianVariety k}
     (E' : IntermediateField k ℂ_[p]) (hE' : FiniteDimensional k E')
     (𝒜 : ((ofTC B).baseChange E').GoodModel (intSubring p E'))
