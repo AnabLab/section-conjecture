@@ -378,7 +378,8 @@ theorem exists_level_of_forall_reductionMod (𝒜 : (ofTC 𝒥.J).GoodModel
         𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ m})
           ((ofTC 𝒥.J).map (unramifiedCompletion p k).val y)) :
     ∃ Q : SAV.spec k (unramifiedCompletion p k) ⟶ level 𝒥 z M p b, jacCoord 𝒥 z Q = y := by
-  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have : CharZero k := ⟨fun m n h ↦ Nat.cast_injective (R := ℂ_[p])
+    (by simpa only [map_natCast] using congrArg (algebraMap k ℂ_[p]) h)⟩
   obtain ⟨F, _, _, ξ, hF, hflat, hmono⟩ := X.exists_curveFunctionField
   let E := IntermediateField.adjoin k (primeToPRootsOfUnity p)
   have he : E.toSubalgebra = Algebra.adjoin k (primeToPRootsOfUnity p) := by
