@@ -47,7 +47,33 @@ variable (p : ℕ) [Fact p.Prime] (k : Type) [Field k] [Algebra ℚ_[p] k] [Fini
 for the image `E ⊆ ℂ_p` of `k`, which is one (`CpExt.isDiscreteValuationRing_intSubring`). -/
 theorem isDiscreteValuationRing_placeSubring_algebraMap :
     IsDiscreteValuationRing (placeSubring p (algebraMap k ℂ_[p])) := by
-  sorry
+  let E : IntermediateField k ℂ_[p] := ⊥
+  have hE : FiniteDimensional ℚ_[p] E := Module.Finite.trans k E
+  have : FiniteDimensional ℚ_[p] (E.restrictScalars ℚ_[p]) := hE
+  have hD : IsDiscreteValuationRing (CpExt.intSubring p E) := by
+    apply CpExt.isDiscreteValuationRing_intSubring (p := p) _ (E.restrictScalars ℚ_[p])
+    intro x hx
+    rw [Standard.norm_algebraMap_padic]
+    exact ⟨_, Padic.norm_eq_zpow_neg_valuation hx⟩
+  let g := IntermediateField.botEquiv k ℂ_[p]
+  have key (y : E) : algebraMap k ℂ_[p] (g y) = y := by
+    conv_rhs => rw [← g.symm_apply_apply y]
+    rw [IntermediateField.botEquiv_symm]
+    rfl
+  let f : CpExt.intSubring p E ≃+* placeSubring p (algebraMap k ℂ_[p]) :=
+    { toFun y := ⟨g y.1, by
+        change algebraMap k ℂ_[p] (g y.1) ∈ PadicComplexInt p
+        rw [key]
+        exact y.2⟩
+      invFun x := ⟨g.symm x.1, by
+        change ((g.symm x.1 : E) : ℂ_[p]) ∈ PadicComplexInt p
+        rw [← key, AlgEquiv.apply_symm_apply]
+        exact x.2⟩
+      left_inv y := Subtype.ext (g.symm_apply_apply y.1)
+      right_inv x := Subtype.ext (g.apply_symm_apply x.1)
+      map_mul' y y' := Subtype.ext (map_mul g y.1 y'.1)
+      map_add' y y' := Subtype.ext (map_add g y.1 y'.1) }
+  exact IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing f
 
 end DVR
 
