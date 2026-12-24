@@ -53,6 +53,8 @@ scripts/cache-get.sh                      # what others changed, already compile
 lake build
 ```
 
+**Always follow the latest `AGENTS.md` on `main`.** Read it again when it has changed, also while you work on another branch (`git show origin/main:AGENTS.md`). The same goes for `REVIEWING.md`.
+
 If an open issue is labelled `main-broken`, fix `main` first. That issue is the most urgent task.
 
 ### 1b. Finish your own work first
