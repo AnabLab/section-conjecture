@@ -1,5 +1,6 @@
 import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
-import SectionConjecture.Foundations.UniformGroups
+import SectionConjecture.Standard.LowerSeries
+import TauCeti.Topology.Algebra.Group.Profinite.ProP.Rank
 import Mathlib.NumberTheory.Padics.PadicIntegers
 import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
@@ -102,17 +103,38 @@ dimension as a `p`-adic analytic group. -/
 noncomputable def uniformDimension (P : Type*) [Group P] [TopologicalSpace P] : ℕ :=
   sInf {n | ∃ S : Finset P, S.card = n ∧ Dense ((Subgroup.closure (S : Set P)) : Set P)}
 
+/-- The index of the first step of the lower `p`-series of a uniform pro-`p` group
+is `p` to the power of the least number of topological generators. -/
+theorem index_pLowerCentralSeries_one (p : ℕ) [Fact p.Prime] (P : Type*) [Group P]
+    [TopologicalSpace P] [IsTopologicalGroup P] (hP : IsUniform p P) :
+    (TauCeti.pLowerCentralSeries p P 1).index = p ^ (uniformDimension P) := by
+  let : CompactSpace P := hP.1.1.1
+  let : TotallyDisconnectedSpace P := hP.1.1.2.2.1
+  have hpro : TauCeti.IsProP p P := hP.1.1.toTauCeti
+  have hgen := hP.2.1.toTauCeti
+  have hrank : TauCeti.topologicalGeneratorRankNat P hgen = uniformDimension P := by
+    simp only [TauCeti.topologicalGeneratorRankNat_def, uniformDimension,
+      topologicalClosure_eq_top_iff_dense]
+  rw [TauCeti.pLowerCentralSeries_one_eq_proPFrattini (Fact.out : p.Prime),
+    Subgroup.index_eq_card, ← hrank]
+  exact hpro.natCard_quotient_proPFrattini hgen
+
 variable (p : ℕ) [Fact p.Prime]
 
 /-- **Standard result.** For a uniform pro-`p` group, the lower `p`-series consists of the
 closed power subgroups and its successive quotients have cardinality `p^d`, where `d`
 is the least number of topological generators. See Dixon, du Sautoy, Mann and Segal,
 *Analytic pro-p Groups*, 2nd ed. (1999), Theorem 3.6, Definition 4.1 and Theorem 4.5.
-There is no uniform power-index theorem in the pinned Mathlib, TauCeti or OAI sources. -/
+The proof uses the graded power maps on TauCeti’s lower `p`-series. -/
 theorem uniform_power_index (P : Type*) [Group P] [TopologicalSpace P] [IsTopologicalGroup P]
     (hP : IsUniform p P) (j : ℕ) :
     (powerSubgroup P (p ^ j)).index = p ^ (j * uniformDimension P) := by
-  sorry
+  have hs := gradedPow_surjective_of_powerful hP.1 hP.2.1.toTauCeti
+  have hb (n : ℕ) : Function.Bijective (gradedPow p P n) :=
+    ⟨gradedPow_injective_of_isUniform hP n, hs n⟩
+  rw [← pLowerCentralSeries_eq_powerSubgroup hP.1 hP.2.1.toTauCeti,
+    pLowerCentralSeries_index_eq_pow_of_gradedPow_bijective hb,
+    index_pLowerCentralSeries_one p P hP, ← pow_mul, Nat.mul_comm]
 
 /-- The closed power subgroup of a uniform pro-`p` group is open. -/
 theorem isOpen_uniformPower (P : Type*) [Group P] [TopologicalSpace P] [IsTopologicalGroup P]
@@ -239,6 +261,9 @@ noncomputable def mul (m n : ℕ) :
 
 end AdicGraded
 
+-- The graded-series imports bring in the field instance on ZMod p. Keep the
+-- original commutative semiring instance on this statement.
+attribute [-instance] ZMod.instField in
 /-- **Standard result.** The augmentation associated graded of the mod-`p` Iwasawa algebra
 of a uniform pro-`p` group of dimension `d` is the polynomial algebra in `d` variables of
 degree one. The equivalence is stated on each homogeneous quotient with compatibility

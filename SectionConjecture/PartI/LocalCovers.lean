@@ -4,7 +4,7 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 /-!
 # The local covers `C_n` of §2 (#557, item L1)
 
-Draft §2, `intnorms.tex` l.1–17. For a curve `X` over a field `k` with a `k`-point `z`, let `A`
+Draft §2, `intnorms.tex` l.1–17. For a curve `X` with a `k`-point `z`, let `A`
 be its Jacobian and `ι : X → A` the Abel embedding based at `z`. The draft puts
 `C_n = X ×_{A,[M p^n]} A`, with maps `π_{nb} : C_n → C_b`, `(x, u) ↦ (x, [p^{n-b}] u)`, and
 compatible points `o_n = (z, 0)`.
@@ -20,7 +20,12 @@ Here everything is for an arbitrary `N` in place of `M p^n`:
 
 The Jacobian and the Abel embedding come from a coherent system of Abel–Jacobi maps
 `𝒥 : X.AbelJacobiSystem` (`Foundations/AbelJacobiSystem.lean`): `A` is `𝒥.J` over `k`, and
-`ι = 𝒥.abelJacobi k z`. That `C_N` is a smooth projective geometrically integral curve when
+`ι = 𝒥.abelJacobi k z`.
+
+The curve may be defined over a smaller field: `X` is a curve over `K`, `k` is a field over `K`,
+`z ∈ X(k)`, and `C_N` is a cover of `X_k`. The draft's setting is `K = k`. A curve over a number
+field `K` with a point over a completion `k = K_v` gives the local covers at `v` directly (step L0
+of #557), with no base change of `X` or `𝒥` to `k`. That `C_N` is a smooth projective geometrically integral curve when
 `char k = 0` and `N ≥ 1` is a theorem about the Abel map, not part of the construction.
 -/
 
@@ -31,45 +36,50 @@ open scoped CategoryTheory.MonObj
 
 namespace SectionConjecture.LocalCover
 
-variable {k : Type} [Field k] {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
+variable {K : Type} [Field K] {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem)
+  {k : Type} [Field k] [Algebra K k] (z : X.Point k)
 
-/-- The Jacobian `A` over `k`, where the Abel–Jacobi maps of `𝒥` at `k`-points land. -/
+variable (k) in
+/-- The Jacobian `A = J_k` over `k`, where the Abel–Jacobi maps of `𝒥` at `k`-points land. -/
 abbrev jac : AbelianVariety k := 𝒥.J.baseChange k
 
-/-- The Abel embedding `ι : X → A` based at `z` (draft §2 l.6). -/
-abbrev abelEmbedding : X.baseChange k ⟶ (jac 𝒥).toOver := 𝒥.abelJacobi k z
+/-- The Abel embedding `ι : X_k → A` based at `z` (draft §2 l.6). -/
+abbrev abelEmbedding : X.baseChange k ⟶ (jac 𝒥 k).toOver := 𝒥.abelJacobi k z
 
+variable (k) in
 /-- Multiplication by `N` on `A`. -/
-abbrev mulMap (N : ℕ) : (jac 𝒥).toOver ⟶ (jac 𝒥).toOver :=
-  AbelianVariety.Hom.toOverHom (AbelianVariety.mulBy (jac 𝒥) N)
+abbrev mulMap (N : ℕ) : (jac 𝒥 k).toOver ⟶ (jac 𝒥 k).toOver :=
+  AbelianVariety.Hom.toOverHom (AbelianVariety.mulBy (jac 𝒥 k) N)
 
-theorem mulMap_mul (N d : ℕ) : mulMap 𝒥 (N * d) = mulMap 𝒥 d ≫ mulMap 𝒥 N := by
+variable (k) in
+theorem mulMap_mul (N d : ℕ) : mulMap 𝒥 k (N * d) = mulMap 𝒥 k d ≫ mulMap 𝒥 k N := by
   rw [mulMap, mulMap, mulMap, Nat.cast_mul, AbelianVariety.mulBy_mul,
     AbelianVariety.Hom.toOverHom_comp]
 
-theorem mulMap_one : mulMap 𝒥 1 = 𝟙 _ := by
+variable (k) in
+theorem mulMap_one : mulMap 𝒥 k 1 = 𝟙 _ := by
   rw [mulMap, Nat.cast_one, AbelianVariety.mulBy_one, AbelianVariety.Hom.toOverHom_id]
 
 /-- The Abel embedding sends `z` to the origin. -/
-theorem basePoint_abelEmbedding : z ≫ abelEmbedding 𝒥 z = η[(jac 𝒥).toOver] :=
+theorem basePoint_abelEmbedding : z ≫ abelEmbedding 𝒥 z = η[(jac 𝒥 k).toOver] :=
   (𝒥.isAlbanese k z).comp_eq_one
 
 /-- **The cover `C_N = X ×_{A,[N]} A`** (draft §2 l.10, where `N = M p^n`): the fibre product of
 the Abel embedding and multiplication by `N`. -/
 def cover (N : ℕ) : Over (Spec (.of k)) :=
-  pullback (abelEmbedding 𝒥 z) (mulMap 𝒥 N)
+  pullback (abelEmbedding 𝒥 z) (mulMap 𝒥 k N)
 
 /-- The projection `C_N → X`, `(x, u) ↦ x`. -/
 def toCurve (N : ℕ) : cover 𝒥 z N ⟶ X.baseChange k :=
   pullback.fst _ _
 
 /-- The projection `C_N → A`, `(x, u) ↦ u`. -/
-def toJac (N : ℕ) : cover 𝒥 z N ⟶ (jac 𝒥).toOver :=
+def toJac (N : ℕ) : cover 𝒥 z N ⟶ (jac 𝒥 k).toOver :=
   pullback.snd _ _
 
 /-- The defining square: `ι(x) = [N] u`. -/
 theorem toCurve_abelEmbedding (N : ℕ) :
-    toCurve 𝒥 z N ≫ abelEmbedding 𝒥 z = toJac 𝒥 z N ≫ mulMap 𝒥 N :=
+    toCurve 𝒥 z N ≫ abelEmbedding 𝒥 z = toJac 𝒥 z N ≫ mulMap 𝒥 k N :=
   pullback.condition
 
 @[ext]
@@ -80,7 +90,7 @@ theorem hom_ext {N : ℕ} {Y : Over (Spec (.of k))} {f g : Y ⟶ cover 𝒥 z N}
 
 /-- **The map `C_N → C_{N'}`**, `(x, u) ↦ (x, [d] u)`, for `N = N' * d` (the draft's `π_{nb}`). -/
 def map {N N' d : ℕ} (h : N = N' * d) : cover 𝒥 z N ⟶ cover 𝒥 z N' :=
-  pullback.lift (toCurve 𝒥 z N) (toJac 𝒥 z N ≫ mulMap 𝒥 d) (by
+  pullback.lift (toCurve 𝒥 z N) (toJac 𝒥 z N ≫ mulMap 𝒥 k d) (by
     rw [toCurve_abelEmbedding, Category.assoc, ← mulMap_mul, h])
 
 @[reassoc (attr := simp)]
@@ -90,7 +100,7 @@ theorem map_toCurve {N N' d : ℕ} (h : N = N' * d) :
 
 @[reassoc (attr := simp)]
 theorem map_toJac {N N' d : ℕ} (h : N = N' * d) :
-    map 𝒥 z h ≫ toJac 𝒥 z N' = toJac 𝒥 z N ≫ mulMap 𝒥 d :=
+    map 𝒥 z h ≫ toJac 𝒥 z N' = toJac 𝒥 z N ≫ mulMap 𝒥 k d :=
   pullback.lift_snd _ _ _
 
 /-- The maps compose: `C_N → C_{N'} → C_{N''}` is the map for the product of the degrees. -/
@@ -108,7 +118,7 @@ theorem map_one {N : ℕ} (h : N = N * 1) : map 𝒥 z h = 𝟙 _ := by
 
 /-- **The point `o_N = (z, 0)`** of `C_N` (draft §2 l.16). -/
 def basePoint (N : ℕ) : 𝟙_ (Over (Spec (.of k))) ⟶ cover 𝒥 z N :=
-  pullback.lift z η[(jac 𝒥).toOver] (by
+  pullback.lift z η[(jac 𝒥 k).toOver] (by
     rw [basePoint_abelEmbedding, IsMonHom.one_hom])
 
 @[reassoc (attr := simp)]
@@ -116,7 +126,7 @@ theorem basePoint_toCurve (N : ℕ) : basePoint 𝒥 z N ≫ toCurve 𝒥 z N = 
   pullback.lift_fst _ _ _
 
 @[reassoc (attr := simp)]
-theorem basePoint_toJac (N : ℕ) : basePoint 𝒥 z N ≫ toJac 𝒥 z N = η[(jac 𝒥).toOver] :=
+theorem basePoint_toJac (N : ℕ) : basePoint 𝒥 z N ≫ toJac 𝒥 z N = η[(jac 𝒥 k).toOver] :=
   pullback.lift_snd _ _ _
 
 /-- The points `o_N` are compatible: `π(o_N) = o_{N'}`. -/
