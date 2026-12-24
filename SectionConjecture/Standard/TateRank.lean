@@ -103,14 +103,12 @@ theorem card_tateModuleLevel_eq_of_ringHom (ι : F →+* ℂ) :
     ∀ n, Nat.card (TateModuleLevel p (A.Point K) n) = (p ^ n) ^ (2 * A.dimNat) := fun n => by
   rw [card_tateModuleLevel, card_torsion_of_ringHom A ι K (pow_pos (Fact.out : p.Prime).pos n)]
 
-/-- Over an algebraically closed field of characteristic zero, the
-`p^n`-torsion of an abelian variety of dimension `g` has `p^{2gn}` points. D. Mumford,
-*Abelian Varieties*, 2nd ed., Oxford University Press, 1974, §4, Application 2;
-J. S. Milne, *Abelian Varieties* (in *Arithmetic Geometry*, Springer, 1986),
-Theorem 8.2 and Remark 8.4. -/
-theorem card_tateModuleLevel_eq :
-    ∀ n, Nat.card (TateModuleLevel p (A.Point K) n) = (p ^ n) ^ (2 * A.dimNat) := by
-  intro n
+/-- Over an algebraically closed field of characteristic zero, the `n`-torsion of an abelian
+variety of dimension `g` has `n^{2g}` points, for `n ≥ 1`. D. Mumford, *Abelian Varieties*,
+2nd ed., Oxford University Press, 1974, §4, Application 2; J. S. Milne, *Abelian Varieties*
+(in *Arithmetic Geometry*, Springer, 1986), Theorem 8.2 and Remark 8.4. -/
+theorem card_torsion_eq {n : ℕ} (hn : 0 < n) :
+    Nat.card {x : A.Point K // n • x = 0} = n ^ (2 * A.dimNat) := by
   obtain ⟨k, _, B, ⟨a⟩⟩ := exists_countable_descent A
   let j : k →+* F := k.subtype
   have : CharZero k := j.charZero
@@ -124,10 +122,16 @@ theorem card_tateModuleLevel_eq :
     rw [dimNat_eq, dimNat_eq, ← AGp.finrank_lie_eq (model A) (base F F),
       ← AGp.finrank_lie_eq (model B) ((Sp.map j).pt (base F F))]
     exact (a.d rfl).finrank_eq
-  rw [card_tateModuleLevel, hd,
-    ← card_torsion_of_ringHom B ι K (pow_pos (Fact.out : p.Prime).pos n)]
+  rw [hd, ← card_torsion_of_ringHom B ι K hn]
   exact Nat.card_congr (E.toEquiv.subtypeEquiv fun x => by
     rw [← E.map_eq_zero_iff, map_nsmul]; rfl)
+
+/-- Over an algebraically closed field of characteristic zero, the
+`p^n`-torsion of an abelian variety of dimension `g` has `p^{2gn}` points
+(`card_torsion_eq` for `p ^ n`). -/
+theorem card_tateModuleLevel_eq :
+    ∀ n, Nat.card (TateModuleLevel p (A.Point K) n) = (p ^ n) ^ (2 * A.dimNat) := fun n => by
+  rw [card_tateModuleLevel, card_torsion_eq A K (pow_pos (Fact.out : p.Prime).pos n)]
 
 end
 
