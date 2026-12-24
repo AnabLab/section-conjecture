@@ -1,6 +1,7 @@
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
 import SectionConjecture.Standard.UnramifiedValueGroup
 import SectionConjecture.AbelianVarieties.ReductionMod
+import SectionConjecture.Foundations.IntSubringDVR
 
 /-!
 # Points over `\widehat{k^{ur}}` modulo `p` (#715)
@@ -137,36 +138,16 @@ namespace CpExt
 
 variable (p : ℕ) [Fact p.Prime]
 
-theorem mem_padicComplexInt_iff (x : ℂ_[p]) : x ∈ PadicComplexInt p ↔ ‖x‖ ≤ 1 := by
-  rw [PadicComplex.norm_eq_norm]
-  exact (Valued.toNormedField.norm_le_one_iff (x := x)).symm
-
-theorem norm_natCast_p : ‖(p : ℂ_[p])‖ = (p : ℝ)⁻¹ := by
-  have h := PadicComplex.norm_extends' p (p : ℚ_[p])
-  rw [Padic.norm_p] at h
-  rw [← h]
-  congr 1
-  exact (map_natCast (algebraMap ℚ_[p] ℂ_[p]) p).symm
-
 theorem norm_eq_one_of_isUnit {u : PadicComplexInt p} (hu : IsUnit u) : ‖(u : ℂ_[p])‖ = 1 := by
   obtain ⟨u, rfl⟩ := hu
-  have h1 := (mem_padicComplexInt_iff p _).mp (u : PadicComplexInt p).2
-  have h2 := (mem_padicComplexInt_iff p _).mp (↑u⁻¹ : PadicComplexInt p).2
+  have h1 := mem_padicComplexInt_iff.mp (u : PadicComplexInt p).2
+  have h2 := mem_padicComplexInt_iff.mp (↑u⁻¹ : PadicComplexInt p).2
   have h3 : ((u : PadicComplexInt p) : ℂ_[p]) * ((↑u⁻¹ : PadicComplexInt p) : ℂ_[p]) = 1 := by
     rw [← MulMemClass.coe_mul, Units.mul_inv, OneMemClass.coe_one]
   have h4 := congrArg norm h3
   rw [norm_mul, norm_one] at h4
   nlinarith [norm_nonneg ((u : PadicComplexInt p) : ℂ_[p]),
     norm_nonneg ((↑u⁻¹ : PadicComplexInt p) : ℂ_[p])]
-
-theorem natCast_mem_maximalIdeal :
-    (p : PadicComplexInt p) ∈ IsLocalRing.maximalIdeal (PadicComplexInt p) := by
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-  intro hu
-  have h := norm_eq_one_of_isUnit p hu
-  rw [show ((p : PadicComplexInt p) : ℂ_[p]) = (p : ℂ_[p]) from rfl, norm_natCast_p] at h
-  have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
-  exact absurd h (inv_lt_one_of_one_lt₀ hp).ne
 
 variable (k : Type) [Field k] [Algebra k ℂ_[p]]
 
@@ -215,20 +196,8 @@ def intSubringToPadicComplexInt :
     (intSubring p (unramifiedCompletionField p k)).subtype).codRestrict
       (PadicComplexInt p).toSubring fun w => w.2
 
-variable {k} in
-theorem isUnit_of_norm_eq_one {w : intSubring p (unramifiedCompletionField p k)}
-    (h1 : ‖((w : unramifiedCompletionField p k) : ℂ_[p])‖ = 1) : IsUnit w := by
-  have hw0 : ((w : unramifiedCompletionField p k) : ℂ_[p]) ≠ 0 := by
-    intro h
-    rw [h, norm_zero] at h1
-    exact zero_ne_one h1
-  refine IsUnit.of_mul_eq_one ⟨(w : unramifiedCompletionField p k)⁻¹, ?_⟩ (Subtype.ext ?_)
-  · change ((w : unramifiedCompletionField p k) : ℂ_[p])⁻¹ ∈ PadicComplexInt p
-    rw [mem_padicComplexInt_iff, norm_inv, h1, inv_one]
-  · exact mul_inv_cancel₀ fun h => hw0 (by rw [h]; rfl)
-
 instance : IsLocalHom (intSubringToPadicComplexInt p k) where
-  map_nonunit _ hw := isUnit_of_norm_eq_one p (norm_eq_one_of_isUnit p hw)
+  map_nonunit _ hw := isUnit_intSubring_iff.2 (norm_eq_one_of_isUnit p hw)
 
 variable {k} [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]]
   (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m)
@@ -273,11 +242,11 @@ theorem exists_eq_natCast_mul (w : intSubring p (unramifiedCompletionField p k))
   · refine ⟨0, Subtype.ext (Subtype.ext ?_)⟩
     rw [mul_zero]
     exact hw0
-  have hle := (mem_padicComplexInt_iff p _).mp w.2
+  have hle := mem_padicComplexInt_iff.mp w.2
   obtain ⟨m, hm⟩ := exists_norm_eq_zpow p hk (w : unramifiedCompletionField p k).2 hw0
   -- `‖w‖ < 1`, since otherwise `w` is a unit
   have hlt : ‖((w : unramifiedCompletionField p k) : ℂ_[p])‖ < 1 :=
-    lt_of_le_of_ne hle fun h1 => hw (isUnit_of_norm_eq_one p h1)
+    lt_of_le_of_ne hle fun h1 => hw (isUnit_intSubring_iff.2 h1)
   have hm1 : m + 1 ≤ 0 := by
     by_contra h
     have : (1 : ℝ) ≤ (p : ℝ) ^ m := one_le_zpow₀ hp1.le (by omega)
