@@ -1,6 +1,7 @@
 import SectionConjecture.Standard.KummerLocalization
 import SectionConjecture.PartI.Defect
 import SectionConjecture.PartI.HermiteMinkowski
+import SectionConjecture.Standard.KummerOrthogonality
 
 /-!
 # The abstract core of Lemma 5.3
@@ -72,6 +73,19 @@ def kummerCost (ι : ∀ σ : K →+* ℂ_[p], Kb →ₐ[K] AlgebraicClosure (lo
     (kummerImage A (localField p σ) p).mkQ ∘ₗ
       (ConcreteCategory.hom (locTate (A := A) (p := p) (ι σ) 1)).toLinearMap
 
+/-- **Standard result.** `ℚ_p ⊗_ℚ K` is the product of the completions of `K` at the places over
+`p`: if `f : I → (K → ℂ_p)` represents each place of `K` over `p` exactly once, the canonical map
+`ℚ_p ⊗_ℚ K → ∏ᵢ K_{f i}` is bijective. Two embeddings `K → ℂ_p` induce the same place exactly
+when they are conjugate over `ℚ_p`, and `K_{f i} = ℚ_p(f i (K))` is finite over `ℚ_p`, hence
+complete, with `f i (K)` dense in it: it is the completion at the place of `f i`
+(J. Neukirch, *Algebraic Number Theory*, Chapter II, Proposition 8.3 and Theorem 8.1; J. W. S.
+Cassels and A. Fröhlich, *Algebraic Number Theory*, Chapter II, §10, Theorem 1). No Lean proof:
+Mathlib, TauCeti and openai/math do not decompose `ℚ_p ⊗_ℚ K` into completions. -/
+theorem bijective_completionsMap_localField [NumberField K] {I : Type} (f : I → (K →+* ℂ_[p]))
+    (hf : ∀ σ : K →+* ℂ_[p], ∃! i, ∀ x, ‖σ x‖ = ‖f i x‖) :
+    Function.Bijective (completionsMap p K fun i ↦ localField p (f i)) := by
+  sorry
+
 section Reduction
 
 omit [Fact p.Prime] in
@@ -118,6 +132,8 @@ private theorem rank_span_padicInt_eq {Y : Type} [AddCommGroup Y] [Module ℚ_[p
       Subtype.ext (congrArg (fun z : Submodule.span ℚ_[p] S ↦ (z : Y)) hxy)).trans_eq ?_
     exact (IsFractionRing.rank_right_eq ℤ_[p] ℚ_[p] _).symm
   · obtain ⟨b, hbS, hspan, hli⟩ := exists_linearIndependent ℚ_[p] S
+    have : FaithfulSMul ℤ_[p] ℚ_[p] :=
+      (faithfulSMul_iff_algebraMap_injective ℤ_[p] ℚ_[p]).2 (IsFractionRing.injective ℤ_[p] ℚ_[p])
     rw [← hspan, rank_span_set hli, ← rank_span_set (hli.restrict_scalars' ℤ_[p])]
     exact Submodule.rank_mono (Submodule.span_mono hbS)
 
@@ -196,7 +212,17 @@ theorem rank_kummerCostAt_add_rank_globalKummerAt_le [NumberField K] (S : Finset
     (hf : ∀ σ : K →+* ℂ_[p], ∃! i, ∀ x, ‖σ x‖ = ‖f i x‖) :
     Module.rank ℤ_[p] ((unramifiedOutside p A Kb S).map (kummerCostAt p A Kb f ι)) +
         Module.rank ℤ_[p] (globalKummerAt p A f) ≤ (Module.finrank ℚ K * A.dimNat : ℕ) := by
-  sorry
+  classical
+  have : Finite I := Finite.of_injective f fun i j hij ↦
+    (hf (f i)).unique (fun _ ↦ rfl) fun x ↦ by rw [hij]
+  have := Fintype.ofFinite I
+  have hcost : kummerCostAt p A Kb f ι = LinearMap.pi fun i ↦
+      (kummerImage A (localField p (f i)) p).mkQ ∘ₗ
+        (ConcreteCategory.hom (locTate (A := A) (p := p) (ι (f i)) 1)).toLinearMap :=
+    LinearMap.ext fun _ ↦ rfl
+  rw [hcost, globalKummerAt]
+  exact rank_map_kummerCost_add_rank_span_kummer_le A (bijective_completionsMap_localField p f hf)
+    (fun i ↦ ι (f i)) _
 
 /-- **Standard result.** The Kummer map and the logarithm have the same kernel on
 `A(K_σ) ⊗ ℤ_p`, up to torsion: for a finitely supported family of `ℤ_p`-coefficients `c` on
