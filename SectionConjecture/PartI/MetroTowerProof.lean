@@ -22,9 +22,14 @@ import SectionConjecture.PartI.MetroTowerRes
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 
 /-!
-# Theorem 5.1 from its lemmas (F1, draft)
+# Theorem 5.1: the proof
 
-Work in progress: the assembly of `metrotower` (#719).
+The proof of Theorem 5.1 (`metrotower`, `thm:metrotower`, `manuscript/splitglobal.tex`
+l.66–75, proof l.559–595) from its lemmas: the setting of `PartI/MetroTower.lean`, the abelian
+splitting over `G_{K,S}`, the local field `k = K_v` at `σ₀` with good models (Step 2),
+Theorem 4.3 (`SplitLocal.splitnorm`), the comparisons of §5, the measure `μ(d, c)R_ℋ`,
+Proposition 4.4 (`splitRank_gamma`), Lemma 5.3 (`kcost`) and Lemma 5.4 (`splitfactor`), combined
+by the counting argument `PartI.tendsto_defect_div_pow_atTop`.
 -/
 
 noncomputable section
@@ -53,7 +58,20 @@ theorem isOpen_gammaSubgroup_of_powSubgroup_le {D : Type} [Group D] [Topological
     (isOpen_setOf_left_mem_powSubgroup ρ hD hq)
 
 open AbelianVariety in
-theorem metrotower' [NumberField K] (hF : IsCurveFunctionField K F)
+/-- **Theorem 5.1, growth at every new level** (`thm:metrotower`, splitglobal.tex l.66–75).
+Let `K` be a number field, `F/K` the function field of a curve `X` of genus `g ≥ 2`, and `f` a
+splitting of the geometrically pro-`p` abelian quotient of `π₁(X)` that is the pro-`p` abelian
+section of a local point at every finite place with residue characteristic outside `S₀`. Let
+`p > 2g` be a prime outside `S₀`, split completely in `K`, with good reduction of `X` and
+positive `p`-rank of the reduction of `J_X` at every place over `p`. Let `ℋ` be a finite
+`G_K`-stable set of nonzero closed submodules of `T = T_p J_X`, `F_n` the factor of `J_n` cut out
+by the retained characters, `σ₀` a place over `p` and `f` the `p`-rank of `J_X` there. Then
+`p^{-fn} δ_p(F_n/K) → +∞`.
+
+`Fn n` with `a n` and `i n` is the factor `F_n`, the image of the retained endomorphism; its
+existence is #582. The conclusion includes the existence of origin charts and local logarithms
+for the defect; by `defect_eq_of_chart` the limit then holds for any choice. -/
+theorem metrotower [NumberField K] (hF : IsCurveFunctionField K F)
     (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (p : ℕ) [Fact p.Prime] (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
     (𝒞 : CoverTower f p)

@@ -13,10 +13,11 @@ import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 import Mathlib.RingTheory.DedekindDomain.AdicValuation
 
 /-!
-# Theorem 5.1: growth of the defect at every new level (statement)
+# Theorem 5.1: growth of the defect at every new level (setting)
 
-The statement of Theorem 5.1 of the draft (`thm:metrotower`, `manuscript/splitglobal.tex`
-l.66–75), item #594 of the work list in #557.
+The setting of Theorem 5.1 of the draft (`thm:metrotower`, `manuscript/splitglobal.tex`
+l.66–75), item #594 of the work list in #557. The theorem `metrotower` and its proof are in
+`PartI/MetroTowerProof.lean`.
 
 **Setting** (splitglobal.tex l.3–14). `K` is a number field and `F/K` the function field of a
 curve `X` of genus `g ≥ 2`. A splitting `s_p` of the geometrically pro-`p` abelian quotient of
@@ -245,45 +246,5 @@ theorem CoverTower.nonempty [CharZero K] (hF : IsCurveFunctionField K F)
       CartesianMonoidalCategory.comp_toUnit, LocalCover.toJacOver_mul,
       LocalCover.toJacOver_jacPoint, ← Category.assoc, hu]
     rfl
-
-open AbelianVariety in
-/-- **Theorem 5.1, growth at every new level** (`thm:metrotower`, splitglobal.tex l.66–75).
-Let `K` be a number field, `F/K` the function field of a curve `X` of genus `g ≥ 2`, and `f` a
-splitting of the geometrically pro-`p` abelian quotient of `π₁(X)` that is the pro-`p` abelian
-section of a local point at every finite place with residue characteristic outside `S₀`. Let
-`p > 2g` be a prime outside `S₀`, split completely in `K`, with good reduction of `X` and
-positive `p`-rank of the reduction of `J_X` at every place over `p`. Let `ℋ` be a finite
-`G_K`-stable set of nonzero closed submodules of `T = T_p J_X`, `F_n` the factor of `J_n` cut out
-by the retained characters, `σ₀` a place over `p` and `f` the `p`-rank of `J_X` there. Then
-`p^{-fn} δ_p(F_n/K) → +∞`.
-
-`Fn n` with `a n` and `i n` is the factor `F_n`, the image of the retained endomorphism; its
-existence is #582. The conclusion includes the existence of origin charts and local logarithms
-for the defect; by `defect_eq_of_chart` the limit then holds for any choice. -/
-theorem metrotower [NumberField K] (hF : IsCurveFunctionField K F)
-    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
-    (p : ℕ) [Fact p.Prime] (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
-    (𝒞 : CoverTower f p)
-    (S₀ : Finset Nat.Primes)
-    (hloc : ∀ w : HeightOneSpectrum (𝓞 K), (∀ q ∈ S₀, ((q : ℕ) : 𝓞 K) ∉ w.asIdeal) →
-      ∃ z : SAV.spec K (w.adicCompletion K) ⟶ 𝒞.X.toOver, ∀ n,
-        ∃ z' : SAV.spec K (w.adicCompletion K) ⟶ (𝒞.C n).toOver, z' ≫ 𝒞.π n = z)
-    (hg : 2 ≤ genus K F) (hpg : 2 * genus K F < p) (hpS₀ : ∀ q ∈ S₀, (q : ℕ) ≠ p)
-    (hsplit : ∀ σ : K →+* ℂ_[p], Set.range σ ⊆ Set.range (algebraMap ℚ_[p] ℂ_[p]))
-    (hgood : ∀ σ : K →+* ℂ_[p], 𝒞.X.HasGoodReduction (placeSubring p σ))
-    (hrank : ∀ σ : K →+* ℂ_[p], 0 < (ofTC 𝒞.𝒥X.J).reductionPRank (placeSubring p σ) p)
-    (ℋ : Set (Submodule ℤ_[p] 𝒞.T)) (hℋ : ℋ.Finite) (hℋ₀ : ∀ H ∈ ℋ, H ≠ ⊥)
-    (hℋc : ∀ H ∈ ℋ, IsClosed (H : Set 𝒞.T))
-    (hℋG : ∀ g, ∀ H ∈ ℋ, H.map (Standard.integralTateRep (ofTC 𝒞.𝒥X.J) p g) ∈ ℋ)
-    (σ₀ : K →+* ℂ_[p])
-    (Fn : ℕ → AbelianVariety K) (a : ∀ n, (𝒞.𝒥 n).J ⟶ Fn n) (i : ∀ n, Fn n ⟶ (𝒞.𝒥 n).J)
-    (ha : ∀ n, AlgebraicGeometry.Surjective (Hom.toOverHom (a n)).left)
-    (hi : ∀ n, IsClosedImmersion (Hom.toOverHom (i n)).left)
-    (hai : ∀ n, Hom.baseChange (a n ≫ i n) K̄ = End.toHom (𝒞.retainedEnd ℋ n)) :
-    ∃ (O : ∀ n, AV.OriginChart (ofTC (Fn n)))
-      (u : ∀ n, ∀ σ : K →+* ℂ_[p], (O n).Logarithm (EmbCp p σ)),
-      Tendsto (fun n ↦ (defect p (ofTC (Fn n)) (O n) (u n) : ℝ) /
-        (p : ℝ) ^ ((ofTC 𝒞.𝒥X.J).reductionPRank (placeSubring p σ₀) p * n)) atTop atTop := by
-  sorry
 
 end SectionConjecture
