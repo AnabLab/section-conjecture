@@ -35,6 +35,9 @@ sides. The leaf gates act on its ports through an identification of `Pump.Hub n 
 * `marked_bounded`: the mark is bounded for every budget `s` carrying the point gates and the two
   last gates, with the scalar budget of the instruction, given the numerical conditions at the
   level. The reference permutation and the projections have every budget.
+* `absoluteM_proj`, `absoluteM_pmat`, `absoluteM_atomGate`: the projections, the references and
+  the base converge everywhere, so the atom gates and their inverses converge wherever the point
+  gates do (the convergence hypotheses of `minus_eq_limit_of_absolute` at a receiver).
 -/
 
 namespace SectionConjecture.LogBound.FullRows
@@ -151,6 +154,46 @@ theorem marked_bounded {d : Level} {N : ℝ} {S : L → ℝ} {s : GrowthBudget K
     rw [rowScalarBudget, pit_scalarBudget, mul_zero, zero_add]
     exact pit
   rows := rows
+
+section Absolute
+
+variable {W : Type} [NormedField W] (σ : K →+* W) (z : L → W)
+
+omit [NumberField K] in
+/-- Constant series converge everywhere. -/
+theorem absoluteM_map_C {X Y : Type} (N : Matrix X Y K) : AbsoluteM σ z (N.map HahnSeries.C) :=
+  fun _ _ => absolute_C _
+
+omit [NumberField K] in
+/-- The `0/1` projections converge everywhere. -/
+theorem absoluteM_proj (S : Set M.port) : AbsoluteM σ z (proj (Puiseux L K) S) := by
+  rw [← proj_map HahnSeries.C]
+  exact absoluteM_map_C σ z _
+
+omit [NumberField K] in
+/-- Permutation matrices converge everywhere. -/
+theorem absoluteM_pmat (d : Equiv.Perm M.port) : AbsoluteM σ z (d.pmat (Puiseux L K)) := by
+  rw [← d.pmat_map (R := K) HahnSeries.C]
+  exact absoluteM_map_C σ z _
+
+omit [NumberField K] in
+/-- **The atom gates of a marked row converge wherever the point gates do**, with their inverses:
+the references are permutations and the base is the identity. -/
+theorem absoluteM_atomGate {point : I → (Block M L K)ˣ} (τ : J → Equiv.Perm M.port)
+    (hp : ∀ i, AbsoluteM σ z (point i).val) (hp' : ∀ i, AbsoluteM σ z (point i).inv)
+    (b : Atom I J) :
+    AbsoluteM σ z (atomGate point (fun j => glPerm (Puiseux L K) (τ j)) b).val ∧
+      AbsoluteM σ z (atomGate point (fun j => glPerm (Puiseux L K) (τ j)) b).inv := by
+  cases b with
+  | point i => exact ⟨hp i, hp' i⟩
+  | ref j => exact ⟨absoluteM_pmat σ z (τ j), absoluteM_pmat σ z (τ j).symm⟩
+  | base =>
+    refine ⟨?_, ?_⟩ <;>
+    · change AbsoluteM σ z (1 : Matrix M.port M.port (Puiseux L K))
+      rw [← Matrix.map_one HahnSeries.C (map_zero _) (map_one _)]
+      exact absoluteM_map_C σ z _
+
+end Absolute
 
 end
 
