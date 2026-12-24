@@ -1,5 +1,5 @@
 import SectionConjecture.LogBound.ArcGates.Transition
-import SectionConjecture.LogBound.ScalarGates.RampGate
+import SectionConjecture.LogBound.ScalarGates.RootSlope
 
 /-!
 # The ramp gate is the arc gate at a monomial centre
@@ -370,6 +370,129 @@ theorem rampGate_eq_arc (D : ℕ) {p q : Endpoint L K A} (hp : RampSplit e N p m
     centre_eq_pow e hp.k, centre_eq_pow e hq.k]
 
 end Gate
+
+/-! ### Shapes -/
+
+section Shape
+
+open Polylogarithm
+
+variable {L K : Type} [Fintype L] [DecidableEq L] [Field K] {N : ℕ}
+  {s : Shape} {c : s.Code} {i : s.Q}
+
+/-- The series not involving the variable `a`. -/
+def freeOf (a : L) : Subring (Puiseux L K) where
+  carrier := {F | ∀ x ∈ F.support, x a = 0}
+  mul_mem' {F G} hF hG x hx := by
+    obtain ⟨u, hu, v, hv, rfl⟩ := HahnSeries.support_mul_subset hx
+    simp [hF u hu, hG v hv]
+  one_mem' x hx := by
+    rw [← HahnSeries.single_zero_one] at hx
+    rw [HahnSeries.support_single_subset hx]
+    rfl
+  add_mem' {F G} hF hG x hx := by
+    rcases HahnSeries.support_add_subset F G hx with h | h
+    · exact hF x h
+    · exact hG x h
+  zero_mem' x hx := by simp at hx
+  neg_mem' {F} hF x hx := hF x (by simpa using hx)
+
+omit [Fintype L] [DecidableEq L] in
+theorem C_mem_freeOf (a : L) (x : K) : C x ∈ freeOf (K := K) a := by
+  intro y hy
+  rw [HahnSeries.C_apply] at hy
+  rw [HahnSeries.support_single_subset hy]
+  rfl
+
+/-- The stationary part `∏_{j ≠ i} r_j^{a_j}` of the marked root of the monomial `a`. -/
+def stationaryPart (r : s.Q → Puiseux L K) (a : s.active c i) : Puiseux L K :=
+  (a.val.erase i).prod fun j n => r j ^ n
+
+/-- A shape endpoint whose moving root is `X_var^{k/e_var}`, with `N k = e_var`, and whose
+stationary roots do not involve `X_var`, is split, with the stationary parts of the marked
+roots and the degrees in the moving coordinate. -/
+theorem rampSplit_shapeEndpoint (e : L → ℕ+) {var : L} {k : ℤ} (hk : (N : ℤ) * k = e var)
+    {r : s.Q → Puiseux L K} (hri : r i = ((rampRoot var k : (Puiseux L K)ˣ) : Puiseux L K))
+    (hfree : ∀ j, j ≠ i → r j ∈ freeOf var) :
+    RampSplit e N (shapeEndpoint (c := c) (i := i) var k r) (stationaryPart r)
+      (fun a => a.val i) where
+  root := by
+    funext a
+    have hi : i ∈ a.val.support := Finsupp.mem_support_iff.2 (active_ne_zero a)
+    simp only [shapeEndpoint]
+    rw [Finsupp.prod, ← Finset.mul_prod_erase _ _ hi, mul_comm, stationaryPart, Finsupp.prod,
+      Finsupp.support_erase, hri]
+    congr 1
+    exact Finset.prod_congr rfl fun j hj => by rw [Finsupp.erase_ne (Finset.ne_of_mem_erase hj)]
+  k := hk
+  free b := by
+    show stationaryPart r b ∈ freeOf var
+    refine Subring.prod_mem _ fun j hj => Subring.pow_mem _ (hfree j ?_) _
+    rw [Finsupp.support_erase] at hj
+    exact Finset.ne_of_mem_erase hj
+
+omit [Fintype L] [DecidableEq L] in
+theorem aground_stationaryPart {r : s.Q → Puiseux L K} (hr : ∀ j, j ≠ i → Aground (r j))
+    (a : s.active c i) : Aground (stationaryPart r a) := by
+  show stationaryPart r a ∈ agroundRing L K
+  refine Subring.prod_mem _ fun j hj => Subring.pow_mem _ (hr j ?_) _
+  rw [Finsupp.support_erase] at hj
+  exact Finset.ne_of_mem_erase hj
+
+omit [Fintype L] [DecidableEq L] [Field K] in
+theorem active_pos (a : s.active c i) : 0 < a.val i :=
+  Nat.pos_of_ne_zero (active_ne_zero a)
+
+/-- With constant stationary coordinates the endpoint is split. -/
+theorem rampSplit_constRoots (e : L → ℕ+) {var : L} {k : ℤ} (hk : (N : ℤ) * k = e var)
+    (x : s.Q → K) :
+    RampSplit e N (shapeEndpoint (c := c) (i := i) var k (constRoots i var k x))
+      (stationaryPart (constRoots i var k x)) (fun a => a.val i) :=
+  rampSplit_shapeEndpoint e hk (by simp [constRoots]; rfl) fun j hj => by
+    simpa [constRoots, hj] using C_mem_freeOf var (x j)
+
+omit [Fintype L] [DecidableEq L] in
+theorem stationaryPart_congr {r r' : s.Q → Puiseux L K} (hr : ∀ j, j ≠ i → r' j = r j) :
+    stationaryPart (c := c) (i := i) r' = stationaryPart r := by
+  funext a
+  refine Finset.prod_congr rfl fun j hj => ?_
+  rw [Finsupp.support_erase] at hj
+  simp only [hr j (Finset.ne_of_mem_erase hj)]
+
+end Shape
+
+section ShapeGate
+
+open Polylogarithm FourierFrames
+
+variable {L K : Type} [Fintype L] [DecidableEq L] [Field K] [CharZero K] {N : ℕ} [NeZero N]
+  {s : Shape} {c : s.Code} {i : s.Q} {Y : Type} [Fintype Y] [DecidableEq Y]
+  (play : GL s.Wire (ZMod N) →* Perm Y)
+
+/-- **The gate of a shape is the arc gate at the monomial centres.** From the endpoint
+`X_var` to `X_var'`, with moving roots `X^{k/e}`, `N k = e`, and the same stationary roots,
+free of both endpoint variables and without negative exponents. -/
+theorem shapeGate_eq_arc (e : L → ℕ+) (D : ℕ) (ζ : K) {var var' : L} {k k' : ℤ}
+    (hk : (N : ℤ) * k = e var) (hk' : (N : ℤ) * k' = e var') {r r' : s.Q → Puiseux L K}
+    (hri : r i = ((rampRoot var k : (Puiseux L K)ˣ) : Puiseux L K))
+    (hri' : r' i = ((rampRoot var' k' : (Puiseux L K)ˣ) : Puiseux L K))
+    (hr : ∀ j, j ≠ i → r' j = r j) (hfree : ∀ j, j ≠ i → r j ∈ freeOf var)
+    (hfree' : ∀ j, j ≠ i → r j ∈ freeOf var') (hag : ∀ j, j ≠ i → Aground (r j)) :
+    shapeGate play e D ζ (shapeEndpoint (c := c) (i := i) var k r)
+        (shapeEndpoint (c := c) (i := i) var' k' r') =
+      centreGate D
+        (arcPhi ζ (sheetAction play c i) (translationAction play i) (rampRoot var' k')
+          (stationaryPart r) (fun a => a.val i))
+        (arcPsi ζ (sheetAction play c i) (translationAction play i) (rampRoot var k)
+          (stationaryPart r) (fun a => a.val i))
+        (rampRoot var k ^ N) (rampRoot var' k' ^ N) := by
+  have hq := rampSplit_shapeEndpoint (c := c) e hk' hri'
+    (fun j hj => (hr j hj).symm ▸ hfree' j hj)
+  rw [stationaryPart_congr hr] at hq
+  exact rampGate_eq_arc e ζ _ _ (aground_stationaryPart hag) (fun a => active_pos a) D
+    (rampSplit_shapeEndpoint e hk hri hfree) hq
+
+end ShapeGate
 
 end
 
