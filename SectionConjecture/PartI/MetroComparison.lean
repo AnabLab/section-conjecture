@@ -77,21 +77,25 @@ at level `(p^n, m)` with the `p^m`-torsion of `J_n` over `AlgebraicClosure K`:
   is precisely the Kummer norm", l.170–171). -/
 structure LevelComparison (ι : Kbar K F ≃ₐ[K] K̄) where
   /-- The comparison `V_{n,m} ≃ J_n[p^m](K̄)`. -/
-  e : ∀ n m : ℕ, (levelEdgeCoeffs p s χ (p ^ n) m hρ hχ (hq n)).V ≃+
+  e : ∀ n m : ℕ, (levelEdgeCoeffs p s χ (gammaLevel ρ (p ^ n)) m hρ hχ (hq n)).V ≃+
     TateModuleLevel p ((ofTC (𝒞.𝒥 n).J).Point K̄) m
   /-- Equivariance for `π₁(X)`. -/
-  galois : ∀ (n m : ℕ) (y : Pi1 K F) (v : (levelEdgeCoeffs p s χ (p ^ n) m hρ hχ (hq n)).V),
+  galois : ∀ (n m : ℕ) (y : Pi1 K F)
+      (v : (levelEdgeCoeffs p s χ (gammaLevel ρ (p ^ n)) m hρ hχ (hq n)).V),
     e n m ((QuotientGroup.mk (r y) : OuterPullback ρ ⧸ geomKernel ρ) • v) =
       TateModule.levelMap ((ofTC (𝒞.𝒥 n).J).map
         (galAlgebraicClosure ι (pi1Res K F y)).toAlgHom) m (e n m v)
   /-- The reduction `ℤ/p^{m'} → ℤ/p^m` is multiplication by `p^{m'-m}`. -/
-  cast : ∀ (n : ℕ) {m m' : ℕ} (h : m ≤ m') (v : (levelEdgeCoeffs p s χ (p ^ n) m' hρ hχ (hq n)).V),
-    (e n m ((levelEdgeCoeffsCast p s χ (p ^ n) hρ hχ (hq n) h).u v) :
+  cast : ∀ (n : ℕ) {m m' : ℕ} (h : m ≤ m')
+      (v : (levelEdgeCoeffs p s χ (gammaLevel ρ (p ^ n)) m' hρ hχ (hq n)).V),
+    (e n m ((levelEdgeCoeffsCast p s χ (gammaLevel ρ (p ^ n)) hρ hχ (hq n) h).u v) :
         (ofTC (𝒞.𝒥 n).J).Point K̄) =
       p ^ (m' - m) • (e n m' v : (ofTC (𝒞.𝒥 n).J).Point K̄)
   /-- The pushforward between levels is the Jacobian norm. -/
-  push : ∀ {n n' : ℕ} (h : n ≤ n') (m : ℕ) (v : (levelEdgeCoeffs p s χ (p ^ n') m hρ hχ (hq n')).V),
-    e n m ((levelEdgeCoeffsPush p s χ m (pow_dvd_pow p h) hρ hχ (hq n) (hq n')).u v) =
+  push : ∀ {n n' : ℕ} (h : n ≤ n') (m : ℕ)
+      (v : (levelEdgeCoeffs p s χ (gammaLevel ρ (p ^ n')) m hρ hχ (hq n')).V),
+    e n m ((levelEdgeCoeffsPush p s χ m (gammaLevel_le_of_dvd (pow_dvd_pow p h)) hρ hχ (hq n')
+      (hq n)).u v) =
       TateModule.levelMap (AbelianVariety.pointHom
         ((𝒞.𝒥 n').pushforward (𝒞.𝒥 n) (𝒞.transition h)) K̄) m (e n' m v)
 
