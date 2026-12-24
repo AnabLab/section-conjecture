@@ -4,6 +4,7 @@ import SectionConjecture.PartI.MetroComparisonLocal
 import SectionConjecture.Foundations.AbelJacobiBaseChange
 import SectionConjecture.Foundations.AbVarBaseChange
 import SectionConjecture.Foundations.HochschildSerreRestriction
+import SectionConjecture.PartI.KummerPairs
 
 /-!
 # The local comparison restricts the global one
@@ -465,6 +466,163 @@ variable {K F : Type} [Field K] [Field F] [Algebra K F] [CharZero K] [CharZero F
   {ρ : G →* ContinuousOut (GeomProP K F p)} (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ)
   [∀ n : ℕ, Finite (Gamma ρ ⧸ gammaLevel ρ (p ^ n))]
 
+/-- **Kummer pairs push forward to the levels `T_{b,n}`** (draft §5, splitglobal.tex l.176–177:
+"the coefficient map `π_{n,*}` corresponds to norm on the geometric middle group by trace in
+Shapiro"). Let `(v, x)` be a global Kummer pair at the level `T/p^n` (`IsGlobalKummerPair`) with
+witness `(a, D)`. Then for every `g : J_n(K̄) → M` and `x' ∈ M[p^m]` with `x' = g(x)`, the class
+`π_{n,*}(res v)` at the level `T_{b,n}` and `x'` are a local Kummer pair (`IsLocalKummerPair`),
+with witness `(N(a), D)` for the norm `N` from `K̄ · F_n` to `B_H`:
+* `p^m N(D) = N(div a) = div N(a)`;
+* `g(ι(Σ D)) = g(x) = x'`;
+* under Shapiro, restriction to `Π_v` does not change the character of `Δ_n`
+  (`geomKernelComapEquiv`), and `π_{n,*}` is the corestriction from `Δ_n` to `Δ_H`
+  (`levelShapiroH1_push`), which is the transfer on characters; under Kummer theory the transfer
+  `Gal(Ω/B_H) → Gal(Ω/K̄ · F_n)^ab` is the norm `N(a)` (J.-P. Serre, *Local fields*, Springer,
+  1979, Chapter XIV, §1; J. S. Milne, *Étale cohomology*, Princeton, 1980, V.1.12). -/
+theorem IsGlobalKummerPair.push (hF : IsCurveFunctionField K F) (hcont : Continuous f)
+    (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
+    (hρ : Continuous ρ) (hχ : Continuous χ)
+    (hq : ∀ n : ℕ, IsOpen (gammaLevel ρ (p ^ n) : Set (Gamma ρ))) (ι : Kbar K F ≃ₐ[K] k̄ K)
+    (hE : ∀ n, IsCurveFunctionField K (coverField f p n))
+    {k : Type} [Field k] (ιG : Field.absoluteGaloisGroup k →* G) (hιc : Continuous ιG)
+    {L : Subgroup (TopologicalAbelianization (GeomProP K F p))} (hL : IsImageStable (ρ.comp ιG) L)
+    (b n m : ℕ) [Finite (Gamma (ρ.comp ιG) ⧸ gammaLevel (ρ.comp ιG) (p ^ n))]
+    [Finite (Gamma (ρ.comp ιG) ⧸ localLevel (ρ.comp ιG) p hL b n)]
+    (hqv : IsOpen (gammaLevel (ρ.comp ιG) (p ^ n) : Set (Gamma (ρ.comp ιG))))
+    (hH : IsOpen (localLevel (ρ.comp ιG) p hL b n : Set (Gamma (ρ.comp ιG))))
+    (ζ : ℕ → Ω F) (hζ : IsPrimitiveRoot (ζ m) (p ^ m))
+    (v : (levelEdgeCoeffs p s χ (gammaLevel ρ (p ^ n)) m hρ hχ (hq n)).V)
+    (x : TateModuleLevel p ((ofTC (𝒞.𝒥 n).J).Point (k̄ K)) m)
+    (hvx : IsGlobalKummerPair 𝒞 s χ (LevelEdgeLim.isTopologicallyFinitelyGenerated p hF) hρ hχ ι
+      hE ζ n m (hq n) v x)
+    {M : Type} [AddCommGroup M] (g : (ofTC (𝒞.𝒥 n).J).Point (k̄ K) →+ M)
+    (x' : TateModuleLevel p M m) (hx' : (x' : M) = g x) :
+    IsLocalKummerPair 𝒞 s χ (LevelEdgeLim.isTopologicallyFinitelyGenerated p hF) hρ hχ ι hE ιG
+      hιc hL b ζ n m hH g
+      ((levelEdgeCoeffsPush p (s.comap ιG hιc) (χ.comp ιG) m (gammaLevel_le_localLevel hL b n)
+        (hρ.comp hιc) (hχ.comp hιc) hqv hH).u
+        (levelEdgeCoeffsRes ιG hιc p s χ (p ^ n) m hρ hχ (hq n) hqv v)) x' := by
+  sorry
+
+/-- **The global comparison is Shapiro's lemma followed by Kummer theory** (draft §5,
+splitglobal.tex l.141–150), in the setting of `exists_deckComparison_localLevelComparisonZ`:
+there are a compatible system `ζ` of primitive `p^m`-th roots of unity and a `DeckComparison` `𝒟`
+for `r = toDescended` whose `e n m v` is, for every `v`, the Kummer partner of `v`
+(`IsGlobalKummerPair`): `e n m v = ι(Σ D)` for `a ∈ (K̄ · F_n)ˣ` and `p^m D = div a` such that `a`
+has the Kummer character `ζ_m^{Sh(v)}` on `Gal(Ω/K̄ · F_n)`.
+
+Proof sketch. Shapiro (`levelShapiro`) identifies `V_{n,m}` with `Hom(Δ_n, ℤ/p^m)`. A character
+`ζ_m^{Sh(v)}` of `Gal(Ω/K̄ · F_n)` is the Kummer character of some `a`
+(Kummer theory with Hilbert 90 on `Gal(Ω/K̄ · F_n)`, #1417), and `K̄ · F_n(a^{1/p^m})` is unramified over `C_{n,K̄}`
+since it lies in the maximal pro-`p` unramified extension (`towerKernel_le_geomPreimage`), so
+`div a = p^m D`. The class of `D` in `Pic⁰(C_{n,K̄})[p^m]` is determined by `v`, which gives
+`e n m v = ι(Σ D)` (J. S. Milne, *Étale cohomology*, Princeton, 1980, III.4.11;
+`JacobianData.abel_jacobi`); `e` is bijective by Kummer theory. `galois`, `cast` and `push` are
+the naturality of Shapiro and Kummer theory (`hcyc` for the twist), and `θT`, `θ`, `deck` come
+from `θT : Δ^ab ⊗ ℤ_p ≅ T_pJ_X` (S. Lang, *Abelian varieties*, Interscience, 1959, Chapter VI,
+Theorem 3), under which `Δ/Δ_n = Gal(K̄ · F_n/K̄ · F)` is the deck group `J_X[p^n]` of
+`C_{n,K̄}/X_{K̄}`.
+
+needs further decomposition -/
+theorem exists_deckComparison_isGlobalKummerPair (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
+    (π : GK K F →* G) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hs : ∀ g, s.toHom (toDescended ρ (π.comp (pi1Res K F)) hπ (f g)) =
+      SemidirectProduct.inr (π g))
+    (hcyc : ∀ g, χ (π g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
+    (hρ : Continuous ρ) (hχ : Continuous χ)
+    (hq : ∀ n : ℕ, IsOpen (gammaLevel ρ (p ^ n) : Set (Gamma ρ))) (ι : Kbar K F ≃ₐ[K] k̄ K)
+    (hE : ∀ n, IsCurveFunctionField K (coverField f p n)) :
+    ∃ ζ : ℕ → Ω F, (∀ m, IsPrimitiveRoot (ζ m) (p ^ m)) ∧ (∀ m, ζ (m + 1) ^ p = ζ m) ∧
+      ∃ 𝒟 : DeckComparison 𝒞 s χ hρ hχ hq (toDescended ρ (π.comp (pi1Res K F)) hπ) ι,
+        ∀ (n m : ℕ) (v : (levelEdgeCoeffs p s χ (gammaLevel ρ (p ^ n)) m hρ hχ (hq n)).V),
+          IsGlobalKummerPair 𝒞 s χ (LevelEdgeLim.isTopologicallyFinitelyGenerated p hF) hρ hχ ι
+            hE ζ n m (hq n) v (𝒟.e n m v) := by
+  sorry
+
+/-- **The comparisons at the levels `T_{b,n}` are Shapiro's lemma followed by Kummer theory**
+(draft §5, splitglobal.tex l.174–183; splitlocal.tex l.21–74), in the setting of
+`exists_deckComparison_localLevelComparisonZ`, for a compatible system `ζ` of primitive `p^m`-th
+roots of unity. There is `θ : T = Δ^ab ≃ T_pJ(Ω)` such that `L = θ⁻¹(L')` and `W = θ⁻¹(W')` are
+stable under `Γ_v`, and, for every `b` and all choices of `Z_n`, `C_n` and of the Jacobians,
+isomorphisms `φ_n : C_{n,k} ≅ C_n` and comparisons `eZ` at the levels `T_{b,n}`
+(`LocalLevelComparisonZ`) such that `eZ n m u = x` for every local Kummer pair `(u, x)`
+(`IsLocalKummerPair`) along `g : J_n(K̄) → J_n(k̄) = J_{n,k}(k̄) → J_{C_n}(k̄) → J'_n(k̄)` (along
+`ι_K = ι_v ∘ ι⁻¹`, `φ_n` and the norm along `C_n → Z_n`).
+
+Proof sketch. Let `θ` be `θT : Δ^ab ⊗ ℤ_p ≅ T_pJ_X` (S. Lang, *Abelian varieties*,
+Interscience, 1959, Chapter VI, Theorem 3) followed by `T_pJ_X(K̄) → T_pJ_{X_k}(Ω)` along `ι_K`
+and an embedding `k̄ → Ω`; it is equivariant for `G_k`, so `L` and `W` are `Γ_v`-stable since `L'`
+and `W'` are Galois stable. `φ_n` comes from `CoverTower.existsUnique_localCoverIso` and `isoC n`.
+Under `θ`, the deck action of `T/p^n` on `C_{n,k̄}` through `φ_n` is the action of `J[p^n](Ω)` on
+the local cover, so `A = Δ_H/Δ_n` for the stabilizer `Δ_H` of the origin of `T_{b,n}` is the
+group with `Z_{n,k̄} = C_{n,k̄}/A`, and `B_H ⊗_{K̄} k̄` is the function field of `Z_{n,k̄}`, with the
+norm of divisors along `C_n → Z_n` corresponding to `N` and the Jacobian norm. Shapiro identifies
+`V(T_{b,n}, m)` with `Hom(Δ_H, ℤ/p^m)`, and Kummer theory on `Z_{n,k̄}` (J. S. Milne, *Étale
+cohomology*, Princeton, 1980, III.4.11), transported from `B_H` along `K̄ → k̄`, gives
+`eZ : V(T_{b,n}, m) ≃ J'_n[p^m](k̄)` sending local Kummer pairs to partners. `galoisZ` and `castZ`
+are the naturality of Shapiro and Kummer theory; for `pushPull`, the translations of `T_{b,n}`
+act through the deck transformations of `Z_n` (up to inversion, which does not change the sum
+over `W`), so `N_W = Σ_{w ∈ W} [p^{b-1} w] = |W| − |W| E`, and `|W| E` is the base change of
+`smallE` since `L'` and `W'` are Galois stable (`exists_smallE_descent`).
+
+needs further decomposition -/
+theorem exists_localLevelComparisonZ_isLocalKummerPair (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
+    (π : GK K F →* G) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hs : ∀ g, s.toHom (toDescended ρ (π.comp (pi1Res K F)) hπ (f g)) =
+      SemidirectProduct.inr (π g))
+    (hcyc : ∀ g, χ (π g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
+    (hρ : Continuous ρ) (hχ : Continuous χ)
+    (hq : ∀ n : ℕ, IsOpen (gammaLevel ρ (p ^ n) : Set (Gamma ρ))) (ι : Kbar K F ≃ₐ[K] k̄ K)
+    (hE : ∀ n, IsCurveFunctionField K (coverField f p n))
+    {k : Type} [Field k] [CharZero k] [Algebra K k] (ιv : Kbar K F →ₐ[K] k̄ k)
+    (ιG : Field.absoluteGaloisGroup k →* G)
+    (hιG : ιG = π.comp (Standard.decompHom ιv).toMonoidHom) (hιc : Continuous ιG)
+    {z : (𝒞.X.baseChangeCurve k).Point k}
+    (hz : ∀ n, ∃ z' : ((𝒞.C n).baseChangeCurve k).Point k,
+      z' ≫ (baseChangeOver k k).map ((baseChangeOver K k).map (𝒞.π n)) = z)
+    {O : ValuationSubring k} (𝒢 : GoodModels (𝒞.𝒥X.baseChange k) z O)
+    {Ωv : Type} [Field Ωv] [IsAlgClosed Ωv] [Algebra k Ωv] {V : ValuationSubring Ωv}
+    (hV : V.comap (algebraMap k Ωv) = O)
+    (W' : Submodule ℤ_[p] (tate (𝒞.𝒥X.baseChange k) Ωv p))
+    (hW'L : W' ≤ connected (𝒞.𝒥X.baseChange k) z 𝒢 hV p)
+    (hL' : ∀ σ : Ωv ≃ₐ[k] Ωv, ∀ t ∈ connected (𝒞.𝒥X.baseChange k) z 𝒢 hV p,
+      galoisTate (𝒞.𝒥X.baseChange k) p σ t ∈ connected (𝒞.𝒥X.baseChange k) z 𝒢 hV p)
+    (hW' : ∀ σ : Ωv ≃ₐ[k] Ωv, ∀ w ∈ W', galoisTate (𝒞.𝒥X.baseChange k) p σ w ∈ W')
+    (ζ : ℕ → Ω F) (hζ : ∀ m, IsPrimitiveRoot (ζ m) (p ^ m)) (hζp : ∀ m, ζ (m + 1) ^ p = ζ m) :
+    ∃ (θ : Additive (TopologicalAbelianization (GeomProP K F p)) ≃+
+        tate (𝒞.𝒥X.baseChange k) Ωv p)
+      (hL : IsImageStable (ρ.comp ιG)
+        (tatePreimage θ (connected (𝒞.𝒥X.baseChange k) z 𝒢 hV p).toAddSubgroup))
+      (hW : IsImageStable (ρ.comp ιG) (tatePreimage θ W'.toAddSubgroup)),
+      ∀ (b : ℕ) (qZ : ∀ n : ℕ, ZQuotient (𝒞.𝒥X.baseChange k) z 𝒢 Ωv hV p b n)
+        (𝒥Z : ∀ n : ℕ, (qZ n).curve.AbelJacobiSystem) (Cn : ℕ → SmoothProjCurve k)
+        (isoC : ∀ n : ℕ, (Cn n).toOver ≅ cover (𝒞.𝒥X.baseChange k) z (p ^ n))
+        (𝒥C : ∀ n : ℕ, (Cn n).AbelJacobiSystem)
+        [∀ n : ℕ, Finite (Gamma (ρ.comp ιG) ⧸ localLevel (ρ.comp ιG) p hL b n)]
+        [∀ n : ℕ, Finite (Gamma (ρ.comp ιG) ⧸ gammaSubgroup (ρ.comp ιG)
+          (bnwSubgroup p (tatePreimage θ (connected (𝒞.𝒥X.baseChange k) z 𝒢 hV p).toAddSubgroup)
+            (tatePreimage θ W'.toAddSubgroup) b n) (isImageStable_bnwSubgroup hL hW b n))]
+        (hH : ∀ n : ℕ, IsOpen (localLevel (ρ.comp ιG) p hL b n : Set (Gamma (ρ.comp ιG)))),
+        ∃ (φ : ∀ n : ℕ, ((𝒞.C n).baseChangeCurve k).toOver ≅ (Cn n).toOver)
+          (ℰ : LocalLevelComparisonZ (s.comap ιG hιc) (χ.comp ιG) hW (hρ.comp hιc) (hχ.comp hιc)
+            hH W' qZ 𝒥Z),
+          ∀ (n m : ℕ)
+            (u : (levelEdgeCoeffs p (s.comap ιG hιc) (χ.comp ιG) (localLevel (ρ.comp ιG) p hL b n)
+              m (hρ.comp hιc) (hχ.comp hιc) (hH n)).V)
+            (x : TateModuleLevel p ((ofTC (𝒥Z n).J).Point (k̄ k)) m),
+            IsLocalKummerPair 𝒞 s χ (LevelEdgeLim.isTopologicallyFinitelyGenerated p hF) hρ hχ ι
+              hE ιG hιc hL b ζ n m (hH n)
+              ((AbelianVariety.pointHom ((𝒥C n).pushforward (𝒥Z n) ((isoC n).hom ≫ (qZ n).π))
+                (k̄ k)).comp (globalToLocalPoint 𝒞 k (ιv.comp ι.symm.toAlgHom) n (φ n) (𝒥C n)))
+              u x →
+            ℰ.eZ n m u = x := by
+  sorry
+
 /-- **The global comparison with the deck action and the local comparisons at the levels
 `T_{b,n}`** (draft §5, splitglobal.tex l.132–154 and l.174–183), in the setting of
 `exists_deckComparison_localLevelComparison`. There are a `DeckComparison` `𝒟` for
@@ -482,32 +640,15 @@ the level `T/p^n` is defined as that transport. Restriction from `Π` to `Π_v` 
 (`levelMap_globalToLocalPoint_bijective`). The equivariance and the reductions of `eC` follow
 from those of `e` (`globalToLocalPoint_map`).
 
-Proof sketch. Take for `𝒟` the comparison of `DeckComparison.nonempty`, from Shapiro's lemma and
-Kummer theory on `C_{n,K̄}` (J. S. Milne, *Étale cohomology*, Princeton, 1980, III.4.11), and
-`θ_T : Δ^ab ⊗ ℤ_p ≅ T_pJ_X` (S. Lang, *Abelian varieties*, Interscience, 1959, Chapter VI,
-Theorem 3). By `CoverTower.existsUnique_localCoverIso`, `C_{n,k}` is the local cover
-`X_k ×_{J,[p^n]} J` at `z`, compatibly in `n` (`CoverTower.localCoverIso_comp`); with `isoC n`
-this gives `φ_n`. Let `θ` be `θ_T` followed by `T_pJ_X(K̄) → T_pJ_{X_k}(Ω)` along `ι_K` and an
-embedding `k̄ → Ω`. It is equivariant for `G_k`, acting on `Δ^ab` through `Π_v` and on `T_pJ(Ω)`
-through extensions of `g ∈ G_k` to `Aut(Ω/k)`, so `θ⁻¹(L')` and `θ⁻¹(W')` are `Γ_v`-stable
-since `L'` and `W'` are Galois stable. Under `θ`, the deck action of `T/p^n` on `C_{n,k̄}`
-through `φ_n` is the action of `J[p^n](Ω)` on the local cover, so the stabilizer `H` of the
-origin of `T_{b,n}` is the geometric fundamental group of `Z_n` (splitlocal.tex l.21–60).
-* `eZ` is Shapiro's lemma `V_{n,m} = H¹(Δ ∩ H, μ_{p^m})` at the level `T_{b,n}` followed by
-  Kummer theory on `Z_{n,k̄}`, which gives `J'_n[p^m]`; it is equivariant and compatible with the
-  reductions for the same reasons as `e`.
-* `π_{n,*}` is the corestriction under Shapiro, the sum over the fibres, which under Kummer theory
-  is the norm along `C_n → Z_n` ("the coefficient map `π_{n,*}` corresponds to norm on the
-  geometric middle group by trace in Shapiro", l.176–177). Shapiro and Kummer theory on `C_{n,k̄}`
-  are the base change of those on `C_{n,K̄}`, which is the transport of `e`.
-* The translations of `T_{b,n}` act through the deck transformations of `Z_n` (up to inversion,
-  which does not change the sum over `W`). So `N_W` is `Σ_{w ∈ W} [p^{b-1} w] = |W| − |W| E`, and
-  `|W| E` is the base change of `smallE` since `L'` and `W'` are Galois stable
-  (`exists_smallE_descent`).
-
-needs further decomposition -/
+Proof. `e` of `𝒟` and `eZ` are both Shapiro's lemma followed by Kummer theory, expressed by Kummer
+pairs (`IsGlobalKummerPair`, `IsLocalKummerPair`). `exists_deckComparison_isGlobalKummerPair`
+gives `𝒟` with `e n m v` the global partner of `v`, and
+`exists_localLevelComparisonZ_isLocalKummerPair` gives `θ`, `φ_n` and `eZ` sending local pairs to
+partners. `IsGlobalKummerPair.push` turns the global pair `(v, e n m v)` into the local pair
+`(π_{n,*}(res v), π_{n,*}(φ_n(ι_K(e n m v))))`: "the coefficient map `π_{n,*}` corresponds to norm
+on the geometric middle group by trace in Shapiro" (l.176–177). -/
 theorem exists_deckComparison_localLevelComparisonZ (hF : IsCurveFunctionField K F)
-    (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hg : 2 ≤ genus K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
     (π : GK K F →* G) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
     (hs : ∀ g, s.toHom (toDescended ρ (π.comp (pi1Res K F)) hπ (f g)) =
@@ -557,15 +698,24 @@ theorem exists_deckComparison_localLevelComparisonZ (hF : IsCurveFunctionField K
                 ((𝒥C n).pushforward (𝒥Z n) ((isoC n).hom ≫ (qZ n).π)) (k̄ k)) m
                 (TateModule.levelMap (globalToLocalPoint 𝒞 k (ιv.comp ι.symm.toAlgHom) n (φ n)
                   (𝒥C n)) m (𝒟.e n m v)) := by
-  sorry
+  have hE (n : ℕ) : IsCurveFunctionField K (coverField f p n) :=
+    isCurveFunctionField_coverField hF f hcont hres p n fun g h ↦ hab g h n
+  obtain ⟨ζ, hζ, hζp, 𝒟, h𝒟⟩ := exists_deckComparison_isGlobalKummerPair 𝒞 s χ hF hg hcont hres
+    hab π hπ hs hcyc hρ hχ hq ι hE
+  obtain ⟨θ, hL, hW, H⟩ := exists_localLevelComparisonZ_isLocalKummerPair 𝒞 s χ hF hg hcont hres
+    hab π hπ hs hcyc hρ hχ hq ι hE ιv ιG hιG hιc hz 𝒢 hV W' hW'L hL' hW' ζ hζ hζp
+  refine ⟨𝒟, θ, hL, hW, fun b qZ 𝒥Z Cn isoC 𝒥C _ _ _ hqv hH ↦ ?_⟩
+  obtain ⟨φ, ℰ, hℰ⟩ := H b qZ 𝒥Z Cn isoC 𝒥C hH
+  exact ⟨φ, ℰ, fun n m v ↦ hℰ n m _ _ (IsGlobalKummerPair.push 𝒞 s χ hF hcont hres hab hρ hχ hq
+    ι hE ιG hιc hL b n m (hqv n) (hH n) ζ (hζ m) v _ (h𝒟 n m v) _ _ rfl)⟩
 
 /-- **The global comparison with the deck action and compatible local comparisons exist** (draft
-§5, splitglobal.tex l.132–154 and l.174–183). Let `F/K` be a curve function field in
-characteristic zero, `f` a splitting of the geometrically pro-`p` abelian quotient of `π₁(X)` with
-tower `𝒞`, and `π : G_K → G` a homomorphism through which the outer action of `π₁(X)` on `Δ`
-descends to `ρ`, with `s` the splitting of `f` and `χ ∘ π` the cyclotomic character. Let `k` be a
-field of characteristic zero over `K` with an embedding `ι_v : K̄ → k̄`, and
-`ι_G = π ∘ decompHom ι_v : G_k → G`, so that the local group is `Π_v = OuterPullback (ρ ∘ ι_G)`
+§5, splitglobal.tex l.132–154 and l.174–183). Let `F/K` be a curve function field of genus at
+least two in characteristic zero, `f` a splitting of the geometrically pro-`p` abelian quotient
+of `π₁(X)` with tower `𝒞`, and `π : G_K → G` a homomorphism through which the outer action of
+`π₁(X)` on `Δ` descends to `ρ`, with `s` the splitting of `f` and `χ ∘ π` the cyclotomic
+character. Let `k` be a field of characteristic zero over `K` with an embedding `ι_v : K̄ → k̄`,
+and `ι_G = π ∘ decompHom ι_v : G_k → G`, so that the local group is `Π_v = OuterPullback (ρ ∘ ι_G)`
 with the splitting `s.comap ι_G _`. Let `z ∈ X(k)` lift to `C_n(k)` for every `n` (the hypothesis
 `hloc` of `metrotower`, here for `X_k` and `C_{n,k}`), take good models `𝒢` of `J_{X_k}` at `z`,
 and an algebraically closed `Ω` with a valuation ring `V` over `O`. Let `W' ⊆ L' ⊆ T_pJ(Ω)`, where
@@ -576,6 +726,12 @@ stable under `Γ_v`, such that for every `b` and all choices of `Z_n`, `C_n` and
 there is a `LocalLevelComparison` for the levels `T_{b,n}` given by `L` and `W` which is compatible
 with `𝒟` along `ι_K = ι_v ∘ ι⁻¹ : K̄ → k̄`. `L` and `W` come before `b`, since the coordinates of
 Prop. 4.4 adapted to `(L, W)`, and with them `b₀`, are fixed before `b` (l.493–497).
+
+The hypothesis `2 ≤ genus K F` is a simplification (#1345). With it the centre of `Δ` is trivial
+(`center_geomProP_eq_bot`), so `incl : Δ → OuterPullback ρ` is injective and `incl Δ ∩ H` is the
+geometric fundamental group of `C_n` and `Z_n`. Without it the statement still holds, vacuously in
+genus at most one: there `Δ` is abelian, so `incl` is trivial while `Δ^ab ≠ 0` in genus one, and
+no `AbelianSplitting ρ` exists (`AbelianSplitting.comp_incl`).
 
 The global comparison is produced here rather than given. `LevelComparison` determines `e` only up
 to automorphisms that commute with the Galois action and the norms between the levels, and such an
@@ -609,7 +765,7 @@ the local comparison, and `L`, `W` are the preimages of `L'`, `W'`.
   `|W| E` is the base change of `smallE` since `L'` and `W'` are Galois stable
   (`exists_smallE_descent`). -/
 theorem exists_deckComparison_localLevelComparison (hF : IsCurveFunctionField K F)
-    (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hg : 2 ≤ genus K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
     (π : GK K F →* G) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
     (hs : ∀ g, s.toHom (toDescended ρ (π.comp (pi1Res K F)) hπ (f g)) =
@@ -647,8 +803,8 @@ theorem exists_deckComparison_localLevelComparison (hF : IsCurveFunctionField K 
         ∃ ℒ : LocalLevelComparison (s.comap ιG hιc) (χ.comp ιG) hW (hρ.comp hιc) (hχ.comp hιc)
           hqv hH W' qZ 𝒥Z isoC 𝒥C,
           ℒ.IsCompatible 𝒟.toLevelComparison (ιv.comp ι.symm.toAlgHom) := by
-  obtain ⟨𝒟, θ, hL, hW, H⟩ := exists_deckComparison_localLevelComparisonZ 𝒞 s χ hF hcont hres
-    hab π hπ hs hcyc hρ hχ hq ι ιv ιG hιG hιc hz 𝒢 hV W' hW'L hL' hW'
+  obtain ⟨𝒟, θ, hL, hW, H⟩ := exists_deckComparison_localLevelComparisonZ 𝒞 s χ hF hg hcont
+    hres hab π hπ hs hcyc hρ hχ hq ι ιv ιG hιG hιc hz 𝒢 hV W' hW'L hL' hW'
   refine ⟨𝒟, _, _, hL, hW, fun t ht ↦ hW'L ht, ?_⟩
   intro b qZ 𝒥Z Cn isoC 𝒥C _ _ _ hqv hH
   obtain ⟨φ, ℰ, hpush⟩ := H b qZ 𝒥Z Cn isoC 𝒥C hqv hH

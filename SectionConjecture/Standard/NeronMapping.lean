@@ -1,5 +1,6 @@
 import SectionConjecture.AbelianVarieties.GoodReduction
 import OAI.AlgebraicGeometry.AbelianScheme.HomExtension
+import SectionConjecture.Standard.NeronExtension
 
 /-!
 # The Néron mapping property for an abelian scheme over a DVR
@@ -29,7 +30,19 @@ theorem Standard.surjective_genericFibre_map_of_abelianScheme
     (X A : Over (Spec (.of O))) [Smooth X.hom] [GrpObj A] [IsCommMonObj A]
     [IsProper A.hom] [Smooth A.hom] [GeometricallyConnected A.hom] :
     Function.Surjective ((genericFibre O).map (X := X) (Y := A)) := by
-  sorry
+  intro f
+  have : IsOpenImmersion (Spec.map (CommRingCat.ofHom (algebraMap O k))) :=
+    open OAI.AlgebraicGeometry.AbelianScheme in
+    HomExtensionLocalRings.LocalRings.fraction_inclusion_isOpenImmersion
+  have hf : f.left ≫ Limits.pullback.snd A.hom (Spec.map (CommRingCat.ofHom (algebraMap O k))) =
+      Limits.pullback.snd X.hom (Spec.map (CommRingCat.ofHom (algebraMap O k))) := f.w
+  obtain ⟨F, hF⟩ := NeronExtension.exists_extension_of_genericFibre X A _ rfl
+    (f.left ≫ Limits.pullback.fst A.hom _) (by
+      rw [Category.assoc, Limits.pullback.condition (f := A.hom), reassoc_of% hf,
+        Limits.pullback.condition])
+  refine ⟨F, Over.OverMorphism.ext ((cancel_mono (Limits.pullback.fst A.hom
+    (Spec.map (CommRingCat.ofHom (algebraMap O k))))).mp ?_)⟩
+  exact (OAI.AlgebraicGeometry.AbelianScheme.HomExtension.pullback_map_fst _ F).trans hF
 
 /-- Extend a map from the generic fibre of a smooth scheme to an abelian variety with
 good reduction, using the given identification of its generic fibre. -/

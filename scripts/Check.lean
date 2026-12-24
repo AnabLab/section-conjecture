@@ -49,6 +49,17 @@ def Ctx.inProject (c : Ctx) (n : Name) : Bool :=
   | some idx => c.project.getD idx.toNat false
   | none => false
 
+/-- The constants of the project. Going through all constants of `env` instead takes minutes in CI:
+there are millions, and their files don't fit into the runner's memory. -/
+def Ctx.constants (c : Ctx) : Array (Name × ConstantInfo) := Id.run do
+  let mut out := #[]
+  for h : i in [0:c.env.header.moduleData.size] do
+    if c.project.getD i false then
+      for n in c.env.header.moduleData[i].constNames do
+        if c.env.getModuleIdxFor? n == some i then
+          if let some ci := c.env.constants.map₁[n]? then out := out.push (n, ci)
+  return out
+
 def Ctx.moduleOf (c : Ctx) (n : Name) : Name :=
   match c.env.getModuleIdxFor? n with
   | some idx => c.moduleNames.getD idx.toNat .anonymous
@@ -226,14 +237,12 @@ def jsonEscape (s : String) : String :=
 #eval show CommandElabM Unit from do
   let env ← getEnv
   let ctx := mkCtx env
-  let decls := env.constants.map₁.toList.filterMap fun (n, ci) =>
-    if ctx.inProject n && !n.isInternal then some (n, ci) else none
+  let all := ctx.constants
+  let decls := all.filter fun (n, _) => !n.isInternal
   -- 1 and 2: axioms and sorries
   let mut bad : Array String := #[]
   let mut sorries : Array (Name × ConstantInfo) := #[]
-  let all := env.constants.map₁.toList.filterMap fun (n, _) =>
-    if ctx.inProject n then some n else none
-  for n in all do
+  for (n, _) in all do
     for a in ← liftCoreM <| collectAxioms n do
       unless allowedAxioms.contains a do
         bad := bad.push s!"{n} depends on axiom {a}"
@@ -278,15 +287,15 @@ def jsonEscape (s : String) : String :=
   IO.FS.writeFile ".lake/check/tasks.lock" (String.intercalate "\n" tasks.toList ++ "\n")
   -- 4: all declarations, except auxiliary ones (hashed with their users)
   let mut declLines : Array String := #[]
-  for (n, ci) in env.constants.map₁.toList do
-    if ctx.inProject n && !isAux n then
+  for (n, ci) in all do
+    unless isAux n do
       let (stable, c) := (meaning ctx n ci >>= stableHash ctx isAux).run cache
       cache := c
       declLines := declLines.push
         s!"{ctx.moduleOf n}\t{kindOf ci}\t{(fullHash ctx n).toNat}\t{n}\t{stableVersion}{stable.toNat}"
   IO.FS.writeFile ".lake/check/decls.lock"
     (String.intercalate "\n" (declLines.qsort (· < ·)).toList ++ "\n")
-  logInfo m!"{decls.length} declarations checked; {sorries.size} use sorry directly; \
+  logInfo m!"{decls.size} declarations checked; {sorries.size} use sorry directly; \
     {lock.size} frozen interface entries"
   unless bad.isEmpty do
     throwError m!"check failed:\n{String.intercalate "\n" bad.toList}"

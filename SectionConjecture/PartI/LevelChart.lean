@@ -1,0 +1,438 @@
+import SectionConjecture.PartI.TowerSpace
+import SectionConjecture.Foundations.AbVarProduct
+import SectionConjecture.PartI.AbelianCovers
+
+/-!
+# The cover space at a level, over a chart of `𝒳` (draft Theorem 7.5, `thm:cutoff`)
+
+In the proof of Theorem 7.5 (layerfinite.tex l.228–247) one works, for an irreducible locus `V`
+of `𝒳 = ∏_ι X^ι` and a level `b`, on the product `𝒴_b = ∏_ι C_b^ι` of the conjugate covers, with
+its finite map to `𝒳` and the product `f` of the conjugate maps `f_b : C_b → F_b` into
+`B = (Res_{E/ℚ} F_b)_{ℚ̄} = ∏_ι F_b^ι`. Here we define the part of `𝒴_b` over a chart of
+`TowerSpace` and its map to `B`.
+
+* `levelFixedField U`: the function field of the cover cut out by an open subgroup `U` of `π₁(X)`,
+  the fixed field of its preimage in `Gal(Ω/F)`;
+* `levelChart U b`: its chart over the chart `geomChart K F b` of `X_{K̄}`, the integral closure
+  of `geomChart K F b` in `K̄ · levelFixedField U`;
+* `LevelChartRing U s`: the tensor product over `K̄` of the conjugate charts, as `ChartRing` is
+  for `X`, with `levelChartMap U s : ChartRing K F E s → LevelChartRing U s`;
+* `levelProj U s`: the map `Spec (LevelChartRing U s) → TowerSpace K F E`;
+* `levelMap`: the map `Spec (LevelChartRing U s) → B` given by points of `F_b` over the two
+  charts `levelChart U b`, through `B(R) = F_b(E ⊗_ℚ R) = ∏_σ F_b(R)` (`Restriction.pointEquiv`,
+  `splitEquiv`).
+
+Nothing here depends on choices beyond the data given. For `U` open three standard facts are
+stated: the cover chart is finite over the chart (`finite_levelChartMap`, from which the
+topology of the cover space follows), a point of an abelian variety over `Ω` fixed by the preimage
+of `U` extends over the charts of the cover (`exists_levelCoord_point`), and the images in `B` have
+dimension at most `[E : ℚ]` (`exists_dim_closure_levelMap_le`).
+-/
+
+noncomputable section
+
+namespace SectionConjecture.PartI
+
+open IntermediateField
+
+variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F]
+  {E : IntermediateField ℚ K}
+
+/-! ### Two finiteness criteria for ring maps -/
+
+section FiniteMaps
+
+/-- **A tensor product of finite maps is finite.** Let `φ : ⨂ᵢ Aᵢ → ⨂ᵢ Bᵢ` be a map of finite
+tensor products of algebras sending `⨂ᵢ aᵢ` to `⨂ᵢ fᵢ aᵢ`, where each `fᵢ : Aᵢ → Bᵢ` is finite.
+Then `φ` is finite: if `Sᵢ` generates `Bᵢ` as an `Aᵢ`-module, the tensors `⨂ᵢ sᵢ` with `sᵢ ∈ Sᵢ`
+generate `⨂ᵢ Bᵢ` as a module over `⨂ᵢ Aᵢ`. -/
+theorem finite_piTensorProduct_map {R ι : Type*} [CommRing R] [Finite ι] {A B : ι → Type*}
+    [∀ i, CommRing (A i)] [∀ i, Algebra R (A i)] [∀ i, CommRing (B i)] [∀ i, Algebra R (B i)]
+    (f : ∀ i, A i →ₐ[R] B i) (hf : ∀ i, (f i).toRingHom.Finite)
+    (φ : PiTensorProduct R A →ₐ[R] PiTensorProduct R B)
+    (hφ : ∀ a, φ (PiTensorProduct.tprod R a) = PiTensorProduct.tprod R fun i ↦ f i (a i)) :
+    φ.toRingHom.Finite := by
+  classical
+  have := Fintype.ofFinite ι
+  have hgen (i : ι) : ∃ s : Finset (B i), ∀ b : B i, ∃ c : B i → A i,
+      ∑ x ∈ s, f i (c x) * x = b := by
+    let := (f i).toRingHom.toAlgebra
+    have : Module.Finite (A i) (B i) := hf i
+    obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A i) (M := B i)
+    refine ⟨s, fun b ↦ ?_⟩
+    have hb : b ∈ Submodule.span (A i) (s : Set (B i)) := hs ▸ Submodule.mem_top
+    obtain ⟨c, -, hc⟩ := Submodule.mem_span_finset.mp hb
+    exact ⟨c, hc⟩
+  choose s c hc using hgen
+  let := φ.toRingHom.toAlgebra
+  let T : Finset (PiTensorProduct R B) := (Fintype.piFinset s).image (PiTensorProduct.tprod R)
+  refine ⟨⟨T, Submodule.eq_top_iff'.mpr fun x ↦ ?_⟩⟩
+  have htprod (b : ∀ i, B i) :
+      PiTensorProduct.tprod R b ∈ Submodule.span (PiTensorProduct R A) (T : Set _) := by
+    have hb : b = fun i ↦ ∑ x ∈ s i, f i (c i (b i) x) * x := funext fun i ↦ (hc i (b i)).symm
+    rw [hb, MultilinearMap.map_sum_finset]
+    refine Submodule.sum_mem _ fun t ht ↦ ?_
+    have : PiTensorProduct.tprod R (fun i ↦ f i (c i (b i) (t i)) * t i) =
+        (PiTensorProduct.tprod R fun i ↦ c i (b i) (t i)) • PiTensorProduct.tprod R t := by
+      rw [Algebra.smul_def, RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe,
+        AlgHom.coe_toRingHom, hφ, PiTensorProduct.tprod_mul_tprod]
+      rfl
+    rw [this]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span (Finset.mem_image_of_mem _ ht))
+  induction x using PiTensorProduct.induction_on with
+  | smul_tprod r b =>
+    have : r • PiTensorProduct.tprod R b =
+        (algebraMap R (PiTensorProduct R A) r) • PiTensorProduct.tprod R b := by
+      rw [Algebra.smul_def, Algebra.smul_def, RingHom.algebraMap_toAlgebra,
+        AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgHom.commutes]
+    rw [this]
+    exact Submodule.smul_mem _ _ (htprod b)
+  | add x y hx hy => exact add_mem hx hy
+
+/-- Let `A` be a noetherian integrally closed domain with fraction field `K`, and `L/K` a finite
+separable extension. A ring map `f : A → C` is finite if `C` embeds into `L` compatibly with `A`
+and its image is integral over `A`: then `C` is an `A`-submodule of the integral closure of `A`
+in `L`, which is noetherian over `A` (`IsIntegralClosure.isNoetherian`). -/
+theorem finite_of_isIntegral_of_injective {A K L C : Type*} [CommRing A] [IsDomain A]
+    [IsIntegrallyClosed A] [IsNoetherianRing A] [Field K] [Algebra A K] [IsFractionRing A K]
+    [Field L] [Algebra K L] [Algebra A L] [IsScalarTower A K L] [FiniteDimensional K L]
+    [Algebra.IsSeparable K L] [CommRing C] (f : A →+* C) (g : C →+* L)
+    (hg : Function.Injective g) (hgf : g.comp f = algebraMap A L)
+    (hint : ∀ x, IsIntegral A (g x)) : f.Finite := by
+  let := f.toAlgebra
+  have := IsIntegralClosure.isNoetherian A K L (integralClosure A L)
+  let φ : C →ₗ[A] integralClosure A L :=
+    { toFun x := ⟨g x, hint x⟩
+      map_add' x y := Subtype.ext (map_add g x y)
+      map_smul' a x := Subtype.ext <| by
+        change g (f a * x) = a • g x
+        rw [map_mul, Algebra.smul_def, ← hgf, RingHom.comp_apply] }
+  exact Module.Finite.of_injective φ fun x y h ↦ hg (congrArg Subtype.val h)
+
+end FiniteMaps
+
+section Charts
+
+variable (K F) in
+/-- The function field of the cover cut out by a subgroup `U` of `π₁(X)`: the fixed field in `Ω`
+of the preimage of `U` in `Gal(Ω/F)`. -/
+def levelFixedField (U : Subgroup (Pi1 K F)) : IntermediateField F (Ω F) :=
+  fixedField (U.comap (QuotientGroup.mk' (inertiaKernel K F)))
+
+variable (K F) in
+/-- The geometric function field `K̄ · levelFixedField U` of the cover. -/
+def levelGeom (U : Subgroup (Pi1 K F)) : Subalgebra (Kbar K F) (Ω F) :=
+  Algebra.adjoin (Kbar K F) (levelFixedField K F U : Set (Ω F))
+
+variable (K F) in
+/-- The chart of the cover over the chart `geomChart K F b` of `X_{K̄}`: the integral closure of
+`geomChart K F b` in `K̄ · levelFixedField U`. -/
+def levelChart (U : Subgroup (Pi1 K F)) (b : Bool) : Subalgebra (Kbar K F) (Ω F) :=
+  (integralClosure (geomChart K F b) (Ω F)).restrictScalars (Kbar K F) ⊓ levelGeom K F U
+
+omit [NumberField K] in
+/-- The chart of the curve lies in the chart of the cover. -/
+theorem geomChart_le_levelChart (U : Subgroup (Pi1 K F)) (b : Bool) :
+    geomChart K F b ≤ levelChart K F U b := by
+  intro x hx
+  refine ⟨isIntegral_algebraMap (x := (⟨x, hx⟩ : geomChart K F b)), ?_⟩
+  refine Algebra.adjoin_le ?_ hx
+  rintro _ ⟨a, -, rfl⟩
+  refine Algebra.subset_adjoin ?_
+  change algebraMap F (Ω F) a ∈ levelFixedField K F U
+  exact (levelFixedField K F U).algebraMap_mem a
+
+variable (K F E) in
+/-- The chart of the conjugate cover along `ι`: the same ring as `levelChart K F U b`, with the
+constants acting through the inverse of `ι.aut`, as in `ConjRing`. -/
+def LevelRing (U : Subgroup (Pi1 K F)) (b : Bool) (_ι : Coord K F E) : Type :=
+  levelChart K F U b
+
+instance (U : Subgroup (Pi1 K F)) (b : Bool) (ι : Coord K F E) :
+    CommRing (LevelRing K F E U b ι) :=
+  inferInstanceAs (CommRing (levelChart K F U b))
+
+instance (U : Subgroup (Pi1 K F)) (b : Bool) (ι : Coord K F E) :
+    Algebra (Kbar K F) (LevelRing K F E U b ι) :=
+  ((algebraMap (Kbar K F) (levelChart K F U b)).comp ι.aut.symm.toRingHom).toAlgebra
+
+variable (K F E) in
+/-- The coordinate ring of the cover over the chart `s` of `𝒳`: the tensor product over `K̄` of
+the conjugate charts `LevelRing U (s ι) ι`. -/
+abbrev LevelChartRing (U : Subgroup (Pi1 K F)) (s : Coord K F E → Bool) : Type :=
+  PiTensorProduct (Kbar K F) fun ι : Coord K F E ↦ LevelRing K F E U (s ι) ι
+
+/-- The inclusion of a conjugate chart of `X` into the corresponding chart of the cover. -/
+def conjRingToLevelRing (U : Subgroup (Pi1 K F)) (b : Bool) (ι : Coord K F E) :
+    ConjRing K F b ι →ₐ[Kbar K F] LevelRing K F E U b ι where
+  toRingHom := (Subalgebra.inclusion (geomChart_le_levelChart U b)).toRingHom
+  commutes' _ := rfl
+
+/-- The map of coordinate rings `ChartRing K F E s → LevelChartRing U s`, the tensor product of
+the inclusions of the conjugate charts. -/
+def levelChartMap (U : Subgroup (Pi1 K F)) (s : Coord K F E → Bool) :
+    ChartRing K F E s →ₐ[Kbar K F] LevelChartRing K F E U s :=
+  PiTensorProduct.liftAlgHom
+    ((PiTensorProduct.tprod (Kbar K F)).compLinearMap
+      fun ι ↦ (conjRingToLevelRing U (s ι) ι).toLinearMap)
+    (by simp; rfl)
+    (fun x y ↦ by simp; rfl)
+
+variable (K F E) in
+/-- **The cover space over a chart** (draft Theorem 7.5): the spectrum of `LevelChartRing U s`. -/
+abbrev LevelSpace (U : Subgroup (Pi1 K F)) (s : Coord K F E → Bool) : Type :=
+  PrimeSpectrum (LevelChartRing K F E U s)
+
+/-- The projection of the cover space to the space of base tuples. -/
+def levelProj (U : Subgroup (Pi1 K F)) (s : Coord K F E → Bool) :
+    LevelSpace K F E U s → TowerSpace K F E :=
+  fun y ↦ chartPoint s (PrimeSpectrum.comap (levelChartMap U s) y)
+
+/-- For `U` open, the function field `levelFixedField U` of the cover is a finite extension of
+`F`. The preimage of `U` in `Gal(Ω/F)` is open, hence closed, so it is the fixing subgroup of its
+fixed field (`InfiniteGalois.fixingSubgroup_fixedField`). An intermediate field with open fixing
+subgroup is finite over `F` (`InfiniteGalois.isOpen_iff_finite`). -/
+theorem finiteDimensional_levelFixedField {U : Subgroup (Pi1 K F)}
+    (hU : IsOpen (U : Set (Pi1 K F))) : FiniteDimensional F (levelFixedField K F U) := by
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  let H := U.comap (QuotientGroup.mk' (inertiaKernel K F))
+  have hH : IsOpen (H : Set Gal(Ω F / F)) := hU.preimage QuotientGroup.continuous_mk
+  rw [← InfiniteGalois.isOpen_iff_finite]
+  change IsOpen ((fixedField H).fixingSubgroup : Set Gal(Ω F / F))
+  rwa [InfiniteGalois.fixingSubgroup_fixedField ⟨H, H.isClosed_of_isOpen hH⟩]
+
+/-- For `U` open, the chart `levelChart K F U b` of the cover is a finite module over the chart
+`geomChart K F b` of the curve. Adjoining `levelFixedField U` to the fraction field `K̄ · F` of
+the Dedekind domain `geomChart K F b` gives a finite extension `L`, separable in characteristic
+zero, which contains `levelGeom U`. The elements of `levelChart K F U b` are integral over
+`geomChart K F b`, so `finite_of_isIntegral_of_injective` applies. -/
+theorem finite_inclusion_levelChart (hF : IsCurveFunctionField K F) {U : Subgroup (Pi1 K F)}
+    (hU : IsOpen (U : Set (Pi1 K F))) (b : Bool) :
+    (Subalgebra.inclusion (geomChart_le_levelChart U b)).toRingHom.Finite := by
+  let A := geomChart K F b
+  let G := geomField K F
+  let M := levelFixedField K F U
+  have : FiniteDimensional F M := finiteDimensional_levelFixedField hU
+  let : Algebra A G := geomChartAlgebra K F b
+  have : IsFractionRing A G := geomChart_isFractionRing hF b
+  have : IsDedekindDomain A := geomChart_isDedekindDomain hF b
+  let i : F →+* G := (algebraMap F (Ω F)).codRestrict G fun x ↦
+    (le_sup_right : (algebraMap F (Ω F)).fieldRange ≤ G) ⟨x, rfl⟩
+  let : Algebra F G := i.toAlgebra
+  have : IsScalarTower F G (Ω F) := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  have : CharZero G := charZero_of_injective_algebraMap i.injective
+  let L := adjoin G (M : Set (Ω F))
+  have : FiniteDimensional G L := Module.rank_lt_aleph0_iff.mp
+    ((adjoin_rank_le_of_isAlgebraic_right G M).trans_lt (Module.rank_lt_aleph0 F M))
+  let : Algebra A L := ((algebraMap G L).comp (algebraMap A G)).toAlgebra
+  have : IsScalarTower A G L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have hL (x : Ω F) (hx : x ∈ levelGeom K F U) : x ∈ L := by
+    induction hx using Algebra.adjoin_induction with
+    | mem x hx => exact subset_adjoin G _ hx
+    | algebraMap r =>
+      exact L.algebraMap_mem (⟨r, (le_sup_left : (Kbar K F).toSubfield ≤ G) r.2⟩ : G)
+    | add x y _ _ hx hy => exact add_mem hx hy
+    | mul x y _ _ hx hy => exact mul_mem hx hy
+  let v : L →ₐ[A] Ω F := { L.val.toRingHom with commutes' := fun _ ↦ rfl }
+  let g : levelChart K F U b →+* L :=
+    (levelChart K F U b).val.toRingHom.codRestrict L fun x ↦ hL x x.2.2
+  exact finite_of_isIntegral_of_injective (K := G) _ g
+    (fun x y h ↦ Subtype.ext (congrArg (fun z : L ↦ (z : Ω F)) h)) (RingHom.ext fun _ ↦ rfl)
+    fun x ↦ (isIntegral_algHom_iff v L.val.injective).mp x.2.1
+
+/-- **The cover chart is finite over the chart** (draft Theorem 7.5, layerfinite.tex l.3–5:
+"`𝒴_n = ∏_i C_n^{(i)}` with its finite map to `𝒳`"). For `U` open, `levelFixedField U` is finite
+over `F`, so `K̄ · levelFixedField U` is a finite separable extension of the fraction field
+`K̄ · F` of the Dedekind domain `geomChart K F b`, and the integral closure `levelChart K F U b`
+is a finite module over it (Mathlib's `IsIntegralClosure.finite`). The tensor product of these
+finite maps over the coordinates is finite. -/
+theorem finite_levelChartMap (hF : IsCurveFunctionField K F) {U : Subgroup (Pi1 K F)}
+    (hU : IsOpen (U : Set (Pi1 K F))) (s : Coord K F E → Bool) :
+    (levelChartMap U s).toRingHom.Finite :=
+  finite_piTensorProduct_map (fun ι ↦ conjRingToLevelRing U (s ι) ι)
+    (fun ι ↦ finite_inclusion_levelChart hF hU (s ι)) (levelChartMap U s)
+    fun a ↦ by simp [levelChartMap]
+
+/-- The projection of the cover space is continuous. -/
+theorem continuous_levelProj (U : Subgroup (Pi1 K F)) (s : Coord K F E → Bool) :
+    Continuous (levelProj (E := E) U s) :=
+  (PrimeSpectrum.continuous_comap _).comp (PrimeSpectrum.continuous_comap _)
+
+/-- A chart of the space of base tuples is a closed subspace, as `TowerRing K F E` is the finite
+product of the chart rings. -/
+theorem isClosedEmbedding_chartPoint (s : Coord K F E → Bool) :
+    Topology.IsClosedEmbedding (chartPoint (K := K) (F := F) (E := E) s) :=
+  PrimeSpectrum.isClosedEmbedding_comap_of_surjective _ _ (Function.surjective_eval s)
+
+/-- The projection of the cover space is closed, since the cover chart is finite. -/
+theorem isClosedMap_levelProj (hF : IsCurveFunctionField K F) {U : Subgroup (Pi1 K F)}
+    (hU : IsOpen (U : Set (Pi1 K F))) (s : Coord K F E → Bool) :
+    IsClosedMap (levelProj (E := E) U s) :=
+  (isClosedEmbedding_chartPoint s).isClosedMap.comp
+    (PrimeSpectrum.isClosedMap_comap_of_isIntegral _ (finite_levelChartMap hF hU s).to_isIntegral)
+
+/-- The fibres of the projection of the cover space are discrete, since the cover chart is
+finite. -/
+theorem isDiscrete_levelProj_preimage (hF : IsCurveFunctionField K F) {U : Subgroup (Pi1 K F)}
+    (hU : IsOpen (U : Set (Pi1 K F))) (s : Coord K F E → Bool) (x : TowerSpace K F E) :
+    IsDiscrete (levelProj (E := E) U s ⁻¹' {x}) := by
+  let := (levelChartMap (E := E) U s).toRingHom.toAlgebra
+  have : Module.Finite (ChartRing K F E s) (LevelChartRing K F E U s) :=
+    finite_levelChartMap hF hU s
+  by_cases hx : x ∈ Set.range (chartPoint s)
+  · obtain ⟨η, rfl⟩ := hx
+    refine (Algebra.QuasiFinite.isDiscrete_comap_preimage_singleton
+      (R := ChartRing K F E s) (S := LevelChartRing K F E U s) η).mono fun y hy ↦ ?_
+    exact (isClosedEmbedding_chartPoint s).injective hy
+  · refine Set.Subsingleton.isDiscrete fun y hy ↦ (hx ⟨_, hy⟩).elim
+
+/-- The cover space over a chart is noetherian, since the cover chart is finite over the
+noetherian chart. -/
+theorem isNoetherianRing_levelChartRing (hF : IsCurveFunctionField K F) {U : Subgroup (Pi1 K F)}
+    (hU : IsOpen (U : Set (Pi1 K F))) (s : Coord K F E → Bool) :
+    IsNoetherianRing (LevelChartRing K F E U s) := by
+  classical
+  have : IsNoetherianRing (ChartRing K F E s) := by
+    have : ∀ i : Coord K F E, Algebra.FiniteType (Kbar K F) (ConjRing K F (s i) i) :=
+      fun i ↦ finiteType_conjRing hF _ i
+    exact isNoetherianRing_piTensorProduct (Kbar K F)
+      (fun i : Coord K F E ↦ ConjRing K F (s i) i)
+  let := (levelChartMap (E := E) U s).toRingHom.toAlgebra
+  have : Module.Finite (ChartRing K F E s) (LevelChartRing K F E U s) :=
+    finite_levelChartMap hF hU s
+  exact Algebra.FiniteType.isNoetherianRing (ChartRing K F E s) _
+
+end Charts
+
+section Map
+
+open SAV AV Weil
+
+variable (K F) in
+/-- The chart `levelChart K F U b` as a `K`-algebra, through the constants `K ⊆ K̄`, and hence as an
+`E`-algebra. The points of `F_b` over it are the maps from the chart of the cover to `F_b`. -/
+def LevelCoord (_E : IntermediateField ℚ K) (U : Subgroup (Pi1 K F)) (b : Bool) : Type :=
+  levelChart K F U b
+
+instance (U : Subgroup (Pi1 K F)) (b : Bool) : CommRing (LevelCoord K F E U b) :=
+  inferInstanceAs (CommRing (levelChart K F U b))
+
+instance (U : Subgroup (Pi1 K F)) (b : Bool) : Algebra K (LevelCoord K F E U b) :=
+  ((algebraMap (Kbar K F) (levelChart K F U b)).comp (algebraMap K (Kbar K F))).toAlgebra
+
+/-- The inclusion of the chart of the cover into `Ω`, as an `E`-algebra map. -/
+def levelCoordVal (U : Subgroup (Pi1 K F)) (b : Bool) : LevelCoord K F E U b →ₐ[E] Ω F where
+  toRingHom := (levelChart K F U b).val.toRingHom
+  commutes' a := by
+    change ((algebraMap (Kbar K F) (Ω F)) (algebraMap K (Kbar K F) (a : K))) =
+      algebraMap K (Ω F) (a : K)
+    rfl
+
+/-- An automorphism `σ ∈ Gal(Ω/F)` as an automorphism of `Ω` over `E`. -/
+def galAlgHomE (σ : Gal(Ω F / F)) : Ω F →ₐ[E] Ω F where
+  toRingHom := (σ : Ω F ≃+* Ω F).toRingHom
+  commutes' a := by
+    change σ (algebraMap K (Ω F) (a : K)) = algebraMap K (Ω F) (a : K)
+    rw [IsScalarTower.algebraMap_apply K F (Ω F), AlgEquiv.commutes]
+
+/-- **The generic value extends over the cover chart** (draft Theorem 7.5, layerfinite.tex
+l.231–232; the maps `f_b : C_b → F_b` are morphisms). Let `U` be open and `g ∈ A(Ω)` a point of an
+abelian variety over `E` fixed by the preimage of `U` in `Gal(Ω/F)`. Then `g` comes from a point
+over the fixed field `levelFixedField U` (Galois descent for points over fields), hence over the
+field `K̄ · levelFixedField U`. Its subring `levelChart K F U b` is a Dedekind domain with that
+fraction field, and `A` is proper, so the point extends over it (valuative criterion of
+properness; for curves, Hartshorne, *Algebraic Geometry*, I.6.8 and II.4.7). -/
+theorem exists_levelCoord_point (hF : IsCurveFunctionField K F) {U : Subgroup (Pi1 K F)}
+    (hU : IsOpen (U : Set (Pi1 K F))) (b : Bool) {A : AbVar E} (g : A.Point (Ω F))
+    (hg : ∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ U → A.map (galAlgHomE σ) g = g) :
+    ∃ P : A.Point (LevelCoord K F E U b), A.map (levelCoordVal U b) P = g := by
+  sorry
+
+variable (j : AlgebraicClosure ℚ →+* Kbar K F)
+
+/-- The coordinate of `𝒳` matching an embedding `σ : E → ℚ̄`, through `j : ℚ̄ → K̄`. -/
+def coordOf (σ : E →ₐ[ℚ] AlgebraicClosure ℚ) : Coord K F E :=
+  j.comp σ.toRingHom
+
+/-- `LevelChartRing U s` as an algebra over `ℚ̄`, through `j : ℚ̄ → K̄`. -/
+abbrev levelAlgebra (U : Subgroup (Pi1 K F)) (s : Coord K F E → Bool) :
+    Algebra (AlgebraicClosure ℚ) (LevelChartRing K F E U s) :=
+  ((algebraMap (Kbar K F) _).comp j).toAlgebra
+
+open Classical in
+/-- The coordinate `σ` of the map to `B`: the chart `levelChart U (s ι)` of the coordinate
+`ι = coordOf σ` included into `LevelChartRing U s`, as an `E`-algebra map into `Twist σ`. -/
+def levelCoordIncl (U : Subgroup (Pi1 K F)) (s : Coord K F E → Bool)
+    (σ : E →ₐ[ℚ] AlgebraicClosure ℚ) :
+    letI := levelAlgebra (E := E) j U s
+    LevelCoord K F E U (s (coordOf j σ)) →ₐ[E] Twist σ (LevelChartRing K F E U s) :=
+  letI := levelAlgebra (E := E) j U s
+  { toRingHom := (PiTensorProduct.singleAlgHom (R := Kbar K F)
+      (A := fun ι : Coord K F E ↦ LevelRing K F E U (s ι) ι) (coordOf j σ)).toRingHom
+    commutes' := fun a ↦ by
+      have h : (algebraMap E (LevelCoord K F E U (s (coordOf j σ))) a :
+          LevelRing K F E U (s (coordOf j σ)) (coordOf j σ)) =
+          algebraMap (Kbar K F) (LevelRing K F E U (s (coordOf j σ)) (coordOf j σ))
+            (j (σ a)) := by
+        have hj : j (σ a) = (coordOf j σ) a := rfl
+        change (algebraMap (Kbar K F) (levelChart K F U _)
+            (algebraMap K (Kbar K F) (a : K)) : levelChart K F U _) =
+          algebraMap (Kbar K F) (levelChart K F U _) ((coordOf j σ).aut.symm _)
+        rw [hj, ← Coord.aut_apply_embedding (coordOf j σ) a, RingEquiv.symm_apply_apply]
+      change (PiTensorProduct.singleAlgHom (R := Kbar K F)
+        (A := fun ι : Coord K F E ↦ LevelRing K F E U (s ι) ι) (coordOf j σ))
+          (algebraMap E (LevelCoord K F E U (s (coordOf j σ))) a) = _
+      rw [h, AlgHom.commutes]
+      rfl }
+
+/-- **The map of the cover space to `B`, as a point** (draft Theorem 7.5: "let `f` be the product
+of the conjugates of `f_b` on `𝒴_b`"). Given points `P b` of `F` over the two charts of the cover,
+the point of `B = (Res_{E/ℚ} F)_{ℚ̄}` over `LevelChartRing U s` whose coordinate `σ` is `P (s ι)`
+on the factor `ι = coordOf σ`, through `B(R) = F(E ⊗_ℚ R) = ∏_σ F(Twist σ R)`. -/
+def levelPoint (U : Subgroup (Pi1 K F)) (s : Coord K F E → Bool) {Fb : AbVar E}
+    (W : Restriction ℚ E Fb) (P : ∀ b : Bool, Fb.Point (LevelCoord K F E U b)) :
+    letI := levelAlgebra (E := E) j U s
+    (W.abVar.baseChange (AlgebraicClosure ℚ)).Point (LevelChartRing K F E U s) :=
+  letI := levelAlgebra (E := E) j U s
+  haveI : IsScalarTower ℚ (AlgebraicClosure ℚ) (LevelChartRing K F E U s) :=
+    IsScalarTower.of_algebraMap_eq' (RingHom.ext_rat _ _)
+  ((baseChangePointEquiv W.abVar _).trans <| (W.pointEquiv _).trans <|
+    (Fb.mapEquiv (splitEquiv (k := ℚ) (Ω := AlgebraicClosure ℚ) _)).trans <|
+      piRingPointEquiv Fb fun σ : E →ₐ[ℚ] AlgebraicClosure ℚ ↦
+        Twist σ (LevelChartRing K F E U s)).symm
+    fun σ ↦ Fb.map (levelCoordIncl j U s σ) (P (s (coordOf j σ)))
+
+/-- **The map of the cover space to `B`** (draft Theorem 7.5), the underlying map of
+`levelPoint`. -/
+def levelMap (U : Subgroup (Pi1 K F)) (s : Coord K F E → Bool) {Fb : AbVar E}
+    (W : Restriction ℚ E Fb) (P : ∀ b : Bool, Fb.Point (LevelCoord K F E U b)) :
+    LevelSpace K F E U s → (W.abVar.baseChange (AlgebraicClosure ℚ)).sch.left :=
+  fun y ↦ (Additive.toMul (levelPoint j U s W P)).left y
+
+/-- The map of the cover space to `B` is continuous. -/
+theorem continuous_levelMap (U : Subgroup (Pi1 K F)) (s : Coord K F E → Bool) {Fb : AbVar E}
+    (W : Restriction ℚ E Fb) (P : ∀ b : Bool, Fb.Point (LevelCoord K F E U b)) :
+    Continuous (levelMap j U s W P) :=
+  (Additive.toMul (levelPoint j U s W P)).left.continuous
+
+/-- **The images of the cover space have dimension at most `[E : ℚ]`** (draft Theorem 7.5,
+layerfinite.tex l.236–237: each image has dimension at most the number of coordinates). The ring
+`LevelChartRing U s` is a tensor product over `K̄` of `[E : ℚ]` finitely generated domains of
+dimension one, so its residue fields have transcendence degree at most `[E : ℚ]` over
+`K̄ ≅ ℚ̄`. The map to `B` is over `ℚ̄`, so the residue field of the image point embeds into that of
+`y`, and the closure of a point of a scheme of finite type over `ℚ̄` has dimension equal to the
+transcendence degree of its residue field. -/
+theorem exists_dim_closure_levelMap_le (hF : IsCurveFunctionField K F) {U : Subgroup (Pi1 K F)}
+    (hU : IsOpen (U : Set (Pi1 K F))) (s : Coord K F E → Bool) {Fb : AbVar E}
+    (W : Restriction ℚ E Fb) (P : ∀ b : Bool, Fb.Point (LevelCoord K F E U b))
+    (y : LevelSpace K F E U s) :
+    ∃ e : ℕ, topologicalKrullDim (closure {levelMap j U s W P y}) = e ∧
+      e ≤ Module.finrank ℚ E := by
+  sorry
+
+end Map
+
+end SectionConjecture.PartI
+
+end

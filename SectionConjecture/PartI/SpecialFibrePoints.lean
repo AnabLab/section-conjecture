@@ -125,20 +125,19 @@ theorem _root_.ValuationRing.trdeg_residueField_le {O k W F : Type} [CommRing O]
   rw [← hy.cardinalMk_eq_trdeg]
   exact (algebraicIndependent_of_residue (k := k) (F := F) h).cardinalMk_le_trdeg
 
-/-- The function field `F` of a smooth projective curve `X` over `K`, given by a flat monomorphism
-`η : Spec F → X`, has transcendence degree at most one over `K`. -/
-theorem SmoothProjCurve.trdeg_le_one {K F : Type} [Field K] [Field F] [Algebra K F]
+/-- A field giving a flat monomorphism to a smooth projective curve is a function
+field of one variable over the base field. -/
+theorem SmoothProjCurve.isFunctionField_of_flat_mono {K F : Type} [Field K] [Field F] [Algebra K F]
     (X : SmoothProjCurve K) (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left) :
-    Algebra.trdeg K F ≤ 1 := by
+    TauCeti.IsFunctionField K F := by
   obtain ⟨_, _⟩ := hη
   have : IsIntegral X.toOver.left := GeometricallyIntegral.isIntegral_of_subsingleton X.toOver.hom
   let : X.toOver.left.Over (Spec (.of K)) := ⟨X.toOver.hom⟩
   have : LocallyOfFiniteType (X.toOver.left ↘ Spec (.of K)) :=
     inferInstanceAs (LocallyOfFiniteType X.toOver.hom)
   obtain ⟨i, hi⟩ := Scheme.Hom.exists_iso_generic_of_flat_mono (K := F) η.left
-  have hX : Algebra.trdeg K X.toOver.left.functionField = 1 :=
-    TauCeti.isFunctionField_iff_trdeg_eq_one.mp
-      ((TauCeti.AlgebraicGeometry.isFunctionField_functionField_iff K).mpr X.dim_eq_one)
+  have hX : TauCeti.IsFunctionField K X.toOver.left.functionField :=
+    (TauCeti.AlgebraicGeometry.isFunctionField_functionField_iff K).mpr X.dim_eq_one
   -- `F → K(X)` is a map of `K`-algebras
   have h : CommRingCat.ofHom (algebraMap K F) ≫ Spec.preimage i.inv =
       CommRingCat.ofHom (algebraMap K X.toOver.left.functionField) := by
@@ -148,7 +147,23 @@ theorem SmoothProjCurve.trdeg_le_one {K F : Type} [Field K] [Field F] [Algebra K
     exact X.toOver.left.fromSpecStalk_genericPoint_comp_over (k := K)
   let f : F →ₐ[K] X.toOver.left.functionField :=
     ⟨(Spec.preimage i.inv).hom, RingHom.congr_fun (congrArg CommRingCat.Hom.hom h)⟩
-  exact (trdeg_le_of_injective f f.toRingHom.injective).trans_eq hX
+  have : IsIso (Spec.preimage i.inv) := by
+    have : IsIso (Scheme.Spec.map (Spec.preimage i.inv).op) := by
+      change IsIso (Spec.map (Spec.preimage i.inv))
+      rw [Spec.map_preimage]
+      infer_instance
+    exact (isIso_unop_iff (Spec.preimage i.inv).op).2
+      (isIso_of_reflects_iso (Spec.preimage i.inv).op Scheme.Spec)
+  let e := AlgEquiv.ofBijective f (ConcreteCategory.bijective_of_isIso (Spec.preimage i.inv))
+  have := (Algebra.EssFiniteType.iff_of_algEquiv e).mpr hX.essFiniteType
+  exact TauCeti.isFunctionField_iff_trdeg_eq_one.mpr (e.trdeg_eq.trans hX.trdeg_eq_one)
+
+/-- The function field `F` of a smooth projective curve `X` over `K`, given by a flat monomorphism
+`η : Spec F → X`, has transcendence degree at most one over `K`. -/
+theorem SmoothProjCurve.trdeg_le_one {K F : Type} [Field K] [Field F] [Algebra K F]
+    (X : SmoothProjCurve K) (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left) :
+    Algebra.trdeg K F ≤ 1 :=
+  (X.isFunctionField_of_flat_mono η hη).trdeg_eq_one.le
 
 /-! ### The ring map `𝒪_{Y,y} → R` of a morphism `Spec R → Y` -/
 

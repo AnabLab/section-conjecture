@@ -129,7 +129,7 @@ jobs:
 
       - name: Install elan
         run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+          curl -sSfL --retry 5 --retry-all-errors https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
             | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
@@ -146,6 +146,14 @@ jobs:
           path: .lake/packages
           key: ${{ steps.deps.outputs.key }}-${{ github.run_id }}
           restore-keys: ${{ steps.deps.outputs.key }}
+
+      # To look for local changes, Git reads every restored file again, because the inode
+      # numbers and change times are new. That took half a minute or more. Comparing
+      # modification times and sizes is enough here.
+      - name: Compare restored files by time and size
+        run: |
+          git config --global core.checkStat minimal
+          git config --global core.trustctime false
 
       - name: Fetch dependencies and Mathlib oleans
         timeout-minutes: 20 # it takes 2 to 3; once it hung for hours
@@ -274,8 +282,10 @@ jobs:
             base="$(git rev-parse HEAD^1)"
             gh release view check-main --repo "$GITHUB_REPOSITORY" --json assets \
               --jq '.assets[].name' > /tmp/states || true
-            for c in $(gh api "repos/$GITHUB_REPOSITORY/commits?sha=$base&per_page=50" --jq '.[].sha'); do
+            c="$base" # Then the commit that main was at before, and so on: always the first parent.
+            for _ in $(seq 30); do
               if grep -qxF "check-$c.tar.gz" /tmp/states; then state="check-$c.tar.gz"; break; fi
+              c="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$c" --jq '.parents[0].sha')" || break
             done
             echo "merged with main at $base, comparing with $state"
           fi
