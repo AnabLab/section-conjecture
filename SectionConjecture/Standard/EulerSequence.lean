@@ -56,6 +56,80 @@ private theorem coeffMap_incl_zero_injective (S : DiscreteShortExact G A B C) :
   exact Subtype.ext (S.incl_injective (congrArg Subtype.val
     ((ConcreteCategory.bijective_of_isIso eB.hom).injective hAB)))
 
+omit [Finite A] [Finite C] in
+private theorem card_sequence_two (S : DiscreteShortExact G A B C) :
+    Nat.card H[0,A] * Nat.card H[0,C] * Nat.card H[1,B] * Nat.card H[2,A] *
+      Nat.card (coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap
+        S.proj_equivariant) 2).hom.toLinearMap.toAddMonoidHom.range =
+    Nat.card H[0,B] * Nat.card H[1,A] * Nat.card H[1,C] * Nat.card H[2,B] := by
+  let i := ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant
+  let p := ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant
+  let fi (n : ℕ) := (coeffMap i n).hom.toLinearMap.toAddMonoidHom
+  let fp (n : ℕ) := (coeffMap p n).hom.toLinearMap.toAddMonoidHom
+  let δ (n : ℕ) := (S.delta n).hom.toLinearMap.toAddMonoidHom
+  have hi (n : ℕ) : Function.Exact (fi n) (fp n) := S.longExact_exact₂ n
+  have hp (n : ℕ) : Function.Exact (fp n) (δ n) := S.longExact_exact₃ n
+  have hd (n : ℕ) : Function.Exact (δ n) (fi (n + 1)) := S.longExact_exact₁ n
+  have hlast : (fi 2).range = (fp 2).rangeRestrict.ker := by
+    rw [AddMonoidHom.ker_rangeRestrict]
+    exact (hi 2).addMonoidHom_ker_eq.symm
+  exact AddMonoidHom.card_mul_card_mul_card_mul_card_mul_card_of_exact
+    (fi 0) (fp 0) (δ 0) (fi 1) (fp 1) (δ 1) (fi 2) (fp 2).rangeRestrict
+    (coeffMap_incl_zero_injective S)
+    (hi 0).addMonoidHom_ker_eq.symm (hp 0).addMonoidHom_ker_eq.symm
+    (hd 0).addMonoidHom_ker_eq.symm (hi 1).addMonoidHom_ker_eq.symm
+    (hp 1).addMonoidHom_ker_eq.symm (hd 1).addMonoidHom_ker_eq.symm hlast
+    (AddMonoidHom.rangeRestrict_surjective _)
+
+private theorem last_card_eq_of_euler (a₀ a₁ a₂ b₀ b₁ b₂ c₀ c₁ c₂ r fA fC mA mC : ℕ)
+    (ha : a₁ * fA = a₀ * a₂ * mA) (hb : b₁ * (fA * fC) = b₀ * b₂ * (mA * mC))
+    (hc : c₁ * fC = c₀ * c₂ * mC) (hseq : a₀ * c₀ * b₁ * a₂ * r = b₀ * a₁ * c₁ * b₂)
+    (hpos : 0 < (a₀ * c₀ * b₁ * a₂) * (mA * mC)) : r = c₂ := by
+  apply Nat.eq_of_mul_eq_mul_left hpos
+  calc
+    (a₀ * c₀ * b₁ * a₂) * (mA * mC) * r = (a₀ * c₀ * b₁ * a₂ * r) * (mA * mC) := by ring
+    _ = (b₀ * a₁ * c₁ * b₂) * (mA * mC) := by rw [hseq]
+    _ = (b₀ * b₂ * (mA * mC)) * (a₁ * c₁) := by ring
+    _ = (b₁ * (fA * fC)) * (a₁ * c₁) := by rw [hb]
+    _ = b₁ * (a₁ * fA) * (c₁ * fC) := by ring
+    _ = b₁ * (a₀ * a₂ * mA) * (c₀ * c₂ * mC) := by rw [ha, hc]
+    _ = (a₀ * c₀ * b₁ * a₂) * (mA * mC) * c₂ := by ring
+
+/-- The three-term Euler formula for each member of a short exact sequence, with
+multiplicative fixed-point orders, forces the sequence to be right exact on `H²`.
+Compare the degree-zero to degree-two part of the long exact sequence with the
+three Euler identities, ending the alternating product at the image in `H²(G, C)`. -/
+theorem surjective_continuousCohomology_two_of_euler (S : DiscreteShortExact G A B C)
+    {ι : Type*} [Fintype ι] (c : ι → G) (d : ℕ)
+    (hfinA : ∀ n ≤ 2, Finite H[n,A]) (hfinB : ∀ n ≤ 2, Finite H[n,B])
+    (hfinC : ∀ n ≤ 2, Finite H[n,C])
+    (hEulerA : Nat.card H[1,A] * FP[c,A] = Nat.card H[0,A] * Nat.card H[2,A] * Nat.card A ^ d)
+    (hEulerB : Nat.card H[1,B] * FP[c,B] = Nat.card H[0,B] * Nat.card H[2,B] * Nat.card B ^ d)
+    (hEulerC : Nat.card H[1,C] * FP[c,C] = Nat.card H[0,C] * Nat.card H[2,C] * Nat.card C ^ d)
+    (hfixed : ∀ v, Nat.card {m : B // c v • m = m} =
+      Nat.card {m : A // c v • m = m} * Nat.card {m : C // c v • m = m}) :
+    Function.Surjective
+      (coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) 2) := by
+  let fp (n : ℕ) := (coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant)
+    n).hom.toLinearMap.toAddMonoidHom
+  have hseq := card_sequence_two S
+  have hfp : FP[c,B] = FP[c,A] * FP[c,C] := by
+    simp only [hfixed, Finset.prod_mul_distrib]
+  rw [card_of_discreteShortExact S, mul_pow, hfp] at hEulerB
+  let : Finite H[0,A] := hfinA 0 (by decide)
+  let : Finite H[0,C] := hfinC 0 (by decide)
+  let : Finite H[1,B] := hfinB 1 (by decide)
+  let : Finite H[2,A] := hfinA 2 (by decide)
+  let : Finite H[2,C] := hfinC 2 (by decide)
+  have hcard : Nat.card (fp 2).range = Nat.card H[2,C] :=
+    last_card_eq_of_euler _ _ _ _ _ _ _ _ _ _ _ _ _ _ hEulerA hEulerB hEulerC hseq
+      (Nat.mul_pos (Nat.mul_pos (Nat.mul_pos (Nat.mul_pos Nat.card_pos Nat.card_pos)
+        Nat.card_pos) Nat.card_pos) (Nat.mul_pos (pow_pos Nat.card_pos _) (pow_pos Nat.card_pos _)))
+  have hsurj : Function.Surjective ((fp 2).range.subtype : (fp 2).range → H[2,C]) :=
+    ((Nat.bijective_iff_injective_and_card _).mpr ⟨Subtype.val_injective, hcard⟩).surjective
+  have h := hsurj.comp (AddMonoidHom.rangeRestrict_surjective (fp 2))
+  exact h
+
 private theorem boundary_card_of_order_identities
     (a₀ a₁ a₂ b₀ b₁ b₂ c₀ c₁ c₂ r q fA fB fC mA mC : ℕ)
     (ha : a₁ * fA = a₀ * a₂ * mA) (hc : c₁ * fC = c₀ * c₂ * mC)
@@ -91,24 +165,11 @@ theorem euler_two_iff_boundary_card (S : DiscreteShortExact G A B C)
     (Nat.card H[1,B] * FP[c,B] = Nat.card H[0,B] * Nat.card H[2,B] * Nat.card B ^ d) ↔
       Nat.card (S.delta 2).hom.toLinearMap.toAddMonoidHom.range * FP[c,B] =
         FP[c,A] * FP[c,C] := by
-  let i := ofDiscreteModuleMap S.incl.toIntLinearMap S.incl_equivariant
-  let p := ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant
-  let fi (n : ℕ) := (coeffMap i n).hom.toLinearMap.toAddMonoidHom
-  let fp (n : ℕ) := (coeffMap p n).hom.toLinearMap.toAddMonoidHom
+  let fp (n : ℕ) := (coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant)
+    n).hom.toLinearMap.toAddMonoidHom
   let δ (n : ℕ) := (S.delta n).hom.toLinearMap.toAddMonoidHom
-  have hi (n : ℕ) : Function.Exact (fi n) (fp n) := S.longExact_exact₂ n
   have hp (n : ℕ) : Function.Exact (fp n) (δ n) := S.longExact_exact₃ n
-  have hd (n : ℕ) : Function.Exact (δ n) (fi (n + 1)) := S.longExact_exact₁ n
-  have hlast : (fi 2).range = (fp 2).rangeRestrict.ker := by
-    rw [AddMonoidHom.ker_rangeRestrict]
-    exact (hi 2).addMonoidHom_ker_eq.symm
-  have hseq := AddMonoidHom.card_mul_card_mul_card_mul_card_mul_card_of_exact
-    (fi 0) (fp 0) (δ 0) (fi 1) (fp 1) (δ 1) (fi 2) (fp 2).rangeRestrict
-    (coeffMap_incl_zero_injective S)
-    (hi 0).addMonoidHom_ker_eq.symm (hp 0).addMonoidHom_ker_eq.symm
-    (hd 0).addMonoidHom_ker_eq.symm (hi 1).addMonoidHom_ker_eq.symm
-    (hp 1).addMonoidHom_ker_eq.symm (hd 1).addMonoidHom_ker_eq.symm hlast
-    (AddMonoidHom.rangeRestrict_surjective _)
+  have hseq := card_sequence_two S
   let : Finite H[0,A] := hfinA 0 (by decide)
   let : Finite H[0,C] := hfinC 0 (by decide)
   let : Finite H[1,B] := hfinB 1 (by decide)
@@ -125,60 +186,6 @@ theorem euler_two_iff_boundary_card (S : DiscreteShortExact G A B C)
     hEulerA hEulerC hseq hr
     (Nat.mul_pos (Nat.mul_pos (Nat.mul_pos Nat.card_pos Nat.card_pos) Nat.card_pos) Nat.card_pos)
     Nat.card_pos Nat.card_pos
-
-omit [Finite A] [Finite C] in
-/-- The order identity for the degree-two connecting map can also be expressed using
-the cokernel of the degree-two projection. -/
-theorem euler_two_iff_coker_card (S : DiscreteShortExact G A B C)
-    {ι : Type*} [Fintype ι] (c : ι → G) (d : ℕ)
-    (hfinA : ∀ n ≤ 2, Finite H[n,A]) (hfinB : ∀ n ≤ 2, Finite H[n,B])
-    (hfinC : ∀ n ≤ 2, Finite H[n,C])
-    (hEulerA : Nat.card H[1,A] * FP[c,A] = Nat.card H[0,A] * Nat.card H[2,A] * Nat.card A ^ d)
-    (hEulerC : Nat.card H[1,C] * FP[c,C] = Nat.card H[0,C] * Nat.card H[2,C] * Nat.card C ^ d) :
-    (Nat.card H[1,B] * FP[c,B] = Nat.card H[0,B] * Nat.card H[2,B] * Nat.card B ^ d) ↔
-      Nat.card (H[2,C] ⧸ (coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap
-        S.proj_equivariant) 2).hom.toLinearMap.toAddMonoidHom.range) * FP[c,B] =
-          FP[c,A] * FP[c,C] := by
-  let fp := (coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant)
-    2).hom.toLinearMap.toAddMonoidHom
-  let δ := (S.delta 2).hom.toLinearMap.toAddMonoidHom
-  have hp : Function.Exact fp δ := S.longExact_exact₃ 2
-  have heq : Nat.card (H[2,C] ⧸ fp.range) = Nat.card δ.range := by
-    rw [hp.addMonoidHom_ker_eq.symm]
-    exact Nat.card_congr (QuotientAddGroup.quotientKerEquivRange δ).toEquiv
-  change _ ↔ Nat.card (H[2,C] ⧸ fp.range) * FP[c,B] = _
-  rw [heq]
-  exact euler_two_iff_boundary_card S c d hfinA hfinB hfinC hEulerA hEulerC
-
-/-- The three-term Euler formula for each member of a short exact sequence, with
-multiplicative fixed-point orders, forces the sequence to be right exact on `H²`.
-Compare the degree-zero to degree-two part of the long exact sequence with the
-three Euler identities, ending the alternating product at the image in `H²(G, C)`. -/
-theorem surjective_continuousCohomology_two_of_euler (S : DiscreteShortExact G A B C)
-    {ι : Type*} [Fintype ι] (c : ι → G) (d : ℕ)
-    (hfinA : ∀ n ≤ 2, Finite H[n,A]) (hfinB : ∀ n ≤ 2, Finite H[n,B])
-    (hfinC : ∀ n ≤ 2, Finite H[n,C])
-    (hEulerA : Nat.card H[1,A] * FP[c,A] = Nat.card H[0,A] * Nat.card H[2,A] * Nat.card A ^ d)
-    (hEulerB : Nat.card H[1,B] * FP[c,B] = Nat.card H[0,B] * Nat.card H[2,B] * Nat.card B ^ d)
-    (hEulerC : Nat.card H[1,C] * FP[c,C] = Nat.card H[0,C] * Nat.card H[2,C] * Nat.card C ^ d)
-    (hfixed : ∀ v, Nat.card {m : B // c v • m = m} =
-      Nat.card {m : A // c v • m = m} * Nat.card {m : C // c v • m = m}) :
-    Function.Surjective
-      (coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) 2) := by
-  let fp := (coeffMap (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant)
-    2).hom.toLinearMap.toAddMonoidHom
-  have h := (euler_two_iff_coker_card S c d hfinA hfinB hfinC hEulerA hEulerC).mp hEulerB
-  have hfp : FP[c,B] = FP[c,A] * FP[c,C] := by
-    simp only [hfixed, Finset.prod_mul_distrib]
-  rw [hfp] at h
-  have fixed_pos (M : Type) [AddCommGroup M] [DistribMulAction G M] [Finite M] :
-      0 < FP[c,M] := by
-    refine Finset.prod_pos fun i _ ↦ ?_
-    have : Nonempty {m : M // c i • m = m} := ⟨0, smul_zero _⟩
-    exact Nat.card_pos
-  have hq : fp.range.index = 1 := Nat.eq_of_mul_eq_mul_right
-    (Nat.mul_pos (fixed_pos A) (fixed_pos C)) (h.trans (one_mul _).symm)
-  exact AddMonoidHom.range_eq_top.mp (AddSubgroup.index_eq_one.mp hq)
 
 /-- The Euler formulas and multiplicativity of fixed-point orders force the
 inclusion in degree three to be injective. -/
