@@ -1,4 +1,5 @@
-import Mathlib
+import SectionConjecture.Standard.SemisimpleProjection
+import SectionConjecture.Standard.SurfaceCocycle
 
 /-!
 # Surface groups and the Chevalley–Weil formula
@@ -43,14 +44,34 @@ the character of `H₀ − H₁ + H₂` is `χ(X) = 2 − 2g` times the regular 
 die von freien Gruppen induziert werden*, Math. Z. 60 (1954), 274–286, proves the analogue for
 free groups.
 
-Searched Mathlib, TauCeti, openai/math (also `preprints/`) and the dependencies about
-fundamental groups (`pi1`, `tempered-fundamental-groups`, `orbicurve-cores`, `belyi`, `iut`)
-for surface groups, Chevalley–Weil and Gaschütz's theorem: none has them. -/
+Use the universal cocycle of the free group with values in the free rational group
+algebra module on the generators. Kill two vectors, the value at the relator and
+the sum of the values along a transversal, by projecting onto a free module of rank
+`2g − 2`. The first condition lets the cocycle descend. The second makes its
+restriction to `N` span the entire target. Clear denominators there. -/
 theorem exists_linearIndependent_conj_surfaceGroup (g : ℕ) (N : Subgroup (SurfaceGroup g))
     [N.Normal] [N.FiniteIndex] :
     ∃ x : Fin (2 * g - 2) → N,
       LinearIndependent ℤ fun i : Fin (2 * g - 2) × (SurfaceGroup g ⧸ N) ↦
         Additive.ofMul (Abelianization.of (MulAut.conjNormal (Quotient.out i.2) (x i.1))) := by
-  sorry
+  classical
+  let G := SurfaceGroup g ⧸ N
+  let p := PresentedGroup.mk {surfaceRelator g}
+  let π := QuotientGroup.mk' N
+  let : Fintype G := Fintype.ofFinite G
+  obtain ⟨d, hd, hgen⟩ := exists_freeGroup_cocycle (π.comp p)
+  choose s hs using fun q : G ↦ PresentedGroup.mk_surjective {surfaceRelator g} (Quotient.out q)
+  obtain ⟨P, hp, hr, hsum⟩ := exists_projection_killing_pair g
+    (d (surfaceRelator g)) (∑ q : G, d (s q))
+  obtain ⟨c, hc, hcd⟩ := exists_presentedGroup_cocycle {surfaceRelator g} π
+    (fun t ↦ P (d t)) (fun x y ↦ by rw [hd, map_add, map_smul]; rfl)
+    (by rintro r (hr' : r = surfaceRelator g); exact hr' ▸ hr)
+  have hc0 : ∑ q : G, c (Quotient.out q) = 0 := by
+    refine Eq.trans ?_ hsum
+    rw [map_sum]
+    exact Finset.sum_congr rfl fun q _ ↦ (congrArg c (hs q).symm).trans (hcd (s q))
+  apply exists_independent_conjugates_of_cocycle N (2 * g - 2) c hc
+  refine span_restriction_eq_top N (2 * g - 2) c hc hc0 P hp fun i ↦ ?_
+  exact ⟨p (FreeGroup.of i), (hcd _).trans (congrArg P (hgen i))⟩
 
 end SectionConjecture.Standard
