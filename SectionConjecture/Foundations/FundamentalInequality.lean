@@ -123,28 +123,13 @@ theorem algebraMap_V_mem (hw : w.comap (algebraMap F L) = V) (a : V) : algebraMa
   exact (toMap hw a).2
 
 /-- **Elements of `L` integral over `V` lie in every valuation subring over `V`**: valuation
-rings are integrally closed. -/
+rings are integrally closed (`IsIntegrallyClosed.isIntegral_iff`), and `b` is integral over `w`
+since `V → L` factors through `w` (`IsIntegral.map_of_comp_eq`). -/
 theorem mem_of_isIntegral (hw : w.comap (algebraMap F L) = V) {b : L} (hb : IsIntegral V b) :
     b ∈ w := by
-  obtain ⟨f, hmo, hf⟩ := hb
-  by_contra hbw
-  have hv : 1 < w.valuation b := not_le.mp fun h ↦ hbw ((w.valuation_le_one_iff _).mp h)
-  rw [hmo.as_sum, eval₂_add, eval₂_finsetSum] at hf
-  simp only [eval₂_mul, eval₂_C, eval₂_X_pow] at hf
-  have hlt : w.valuation (∑ i ∈ Finset.range f.natDegree, algebraMap V L (f.coeff i) * b ^ i) <
-      w.valuation b ^ f.natDegree := by
-    refine Valuation.map_sum_lt _ (pow_ne_zero _ (ne_of_gt (zero_lt_one.trans hv)))
-      fun i hi ↦ ?_
-    rw [map_mul, map_pow]
-    calc w.valuation (algebraMap V L (f.coeff i)) * w.valuation b ^ i
-        ≤ w.valuation b ^ i :=
-          mul_le_of_le_one_left zero_le
-            ((w.valuation_le_one_iff _).mpr (algebraMap_V_mem hw _))
-      _ < w.valuation b ^ f.natDegree :=
-          pow_lt_pow_right₀ hv (Finset.mem_range.mp hi)
-  have heq := congrArg w.valuation (eq_neg_of_add_eq_zero_left hf)
-  rw [map_pow, Valuation.map_neg] at heq
-  exact absurd heq (ne_of_gt hlt)
+  obtain ⟨y, hy : (y : L) = b⟩ := IsIntegrallyClosed.isIntegral_iff.mp
+    (hb.map_of_comp_eq (toMap hw) (.id L) (RingHom.ext fun a ↦ (algebraMap_V_apply a).symm))
+  exact hy ▸ y.2
 
 omit [Algebra F L] [IsScalarTower V F L] in
 /-- **Elements of `V[x] ∩ V[x⁻¹]` are integral over `V`**: if `z = g₁(x)` and `x^e z = g₂(x)`

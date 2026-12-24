@@ -3,6 +3,7 @@ import SectionConjecture.Standard.KummerLocalization
 import SectionConjecture.Standard.CocycleRepresentatives
 import SectionConjecture.Standard.LocalInvariant
 import SectionConjecture.Standard.FiniteTateDuality
+import SectionConjecture.Standard.TateModuleH1
 import SectionConjecture.Standard.SectionCokernel
 import SectionConjecture.PartI.LocalTower
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
@@ -470,8 +471,8 @@ theorem exists_nsmul_eq_zero_tateRep_H2 (x : continuousCohomology 2 (tateRep A L
 /-- **Standard result.** `H¹(G_L, T_pA)` is finitely generated over `ℤ_p` (Tate; Milne, *Arithmetic
 Duality Theorems*, I.2). No Lean proof: Mathlib, TauCeti and openai/math have no local Tate duality
 and no local cohomology of abelian varieties. -/
-theorem finite_tateRep_H1 : Module.Finite ℤ_[p] (continuousCohomology 1 (tateRep A L p)) := by
-  sorry
+theorem finite_tateRep_H1 : Module.Finite ℤ_[p] (continuousCohomology 1 (tateRep A L p)) :=
+  finite_tateRep_H1_of_isNonarchimedeanLocalField
 
 variable {A L p}
 

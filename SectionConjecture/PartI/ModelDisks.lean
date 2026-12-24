@@ -150,10 +150,10 @@ theorem eq_of_extends {W : OverInt p F} {l l' : Spec (.of W.1) ⟶ 𝒳.sch.left
     (Spec.map (CommRingCat.ofHom (algebraMap W.1 F))) (hl.trans hl'.symm)
 
 /-- The elements of `𝒪_{𝒳,x} ⊂ F` (`localSubring`) are the images of the germs at `x` under
-`stalkTo φ hx : 𝒪_{𝒳,x} → O_Y`. -/
+`Scheme.stalkTo φ hx : 𝒪_{𝒳,x} → O_Y`. -/
 theorem mem_localSubring_iff {OY : OverInt p F} {φ : Spec (.of OY.1) ⟶ 𝒳.sch.left}
     {x : 𝒳.sch.left} (hx : φ (closedPoint OY.1) ⤳ x) {g : F} :
-    g ∈ localSubring φ x ↔ ∃ t, ((stalkTo φ hx).hom t : F) = g := by
+    g ∈ localSubring φ x ↔ ∃ t, ((Scheme.stalkTo φ hx).hom t : F) = g := by
   rw [localSubring, dite_eq_left hx]
   constructor
   · rintro ⟨_, ⟨t, rfl⟩, rfl⟩
@@ -171,11 +171,11 @@ theorem exists_extends_of_localSubring_le {OY : OverInt p F} {φ : Spec (.of OY.
       Spec.map (CommRingCat.ofHom (algebraMap W.1 F)) ≫ l = 𝒳.genericPoint η ∧
         l (closedPoint W.1) ⤳ x := by
   let a : 𝒳.sch.left.presheaf.stalk x →+* W.1 :=
-    (OY.1.subtype.comp (stalkTo φ hx).hom).codRestrict W.1.toSubring
+    (OY.1.subtype.comp (Scheme.stalkTo φ hx).hom).codRestrict W.1.toSubring
       fun t => hW ((mem_localSubring_iff hx).mpr ⟨t, rfl⟩)
   refine ⟨Spec.map (CommRingCat.ofHom a) ≫ 𝒳.sch.left.fromSpecStalk x, ?_, ?_⟩
   · rw [← hφ, ← Category.assoc, ← Spec.map_comp]
-    conv_rhs => rw [← specMap_stalkTo φ hx, ← Category.assoc, ← Spec.map_comp]
+    conv_rhs => rw [← Scheme.specMap_stalkTo φ hx, ← Category.assoc, ← Spec.map_comp]
     rfl
   · exact 𝒳.sch.left.range_fromSpecStalk.le
       ⟨Spec.map (CommRingCat.ofHom a) (closedPoint W.1), rfl⟩
@@ -203,7 +203,7 @@ theorem trdeg_residueField_overInt_le_one (hη : Flat η.left ∧ Mono η.left) 
   let : Algebra (PadicComplexInt p) F := ((algebraMap ℂ_[p] F).comp (algebraMap _ _)).toAlgebra
   have : IsScalarTower (PadicComplexInt p) ℂ_[p] F := .of_algebraMap_eq fun _ => rfl
   have : IsScalarTower (PadicComplexInt p) W.1 F := .of_algebraMap_eq fun _ => rfl
-  exact trdeg_residueField_le.trans (X.trdeg_le_one η hη)
+  exact ValuationRing.trdeg_residueField_le.trans (X.trdeg_le_one η hη)
 
 /-- A morphism `Spec W → 𝒳` that extends the generic point maps the closed point into the special
 fibre. -/
@@ -242,8 +242,8 @@ for a point `x` of `𝒳_s`, consists of these residues. -/
 theorem range_residue_stalkTo_eq_of_le (hφ : 𝒳.IsSpecialFibreMap η OY φ)
     (hη : Flat η.left ∧ Mono η.left) {x : 𝒳.sch.left} (hx : φ (closedPoint OY.1) ⤳ x)
     {V : ValuationSubring (ResidueField OY.1)} (hV : V ≠ ⊤)
-    (hle : ((residue OY.1).comp (stalkTo φ hx).hom).range ≤ V.toSubring) :
-    ((residue OY.1).comp (stalkTo φ hx).hom).range = V.toSubring :=
+    (hle : ((residue OY.1).comp (Scheme.stalkTo φ hx).hom).range ≤ V.toSubring) :
+    ((residue OY.1).comp (Scheme.stalkTo φ hx).hom).range = V.toSubring :=
   SpecialFibre.range_residue_stalkTo_eq_of_le 𝒳.sch.hom φ (comp_hom_of_extends hφ.1) hφ.2.1
     (trdeg_residueField_overInt_le_one hη OY) hφ.bijective_stalkClosedPointTo.2 hx hV hle
 
@@ -253,14 +253,15 @@ theorem eq_of_apply_closedPoint_eq (hφ : 𝒳.IsSpecialFibreMap η OY φ) {W : 
     {l : Spec (.of W.1) ⟶ 𝒳.sch.left}
     (hl : Spec.map (CommRingCat.ofHom (algebraMap W.1 F)) ≫ l = 𝒳.genericPoint η)
     (h : l (closedPoint W.1) = φ (closedPoint OY.1)) : W = OY := by
-  let b := stalkTo l (specializes_of_eq h)
-  have hb : IsLocalHom b.hom := isLocalHom_stalkTo l h
+  let b := Scheme.stalkTo l (specializes_of_eq h)
+  have hb : IsLocalHom b.hom := Scheme.isLocalHom_stalkTo l h
   -- `𝒪_{𝒳,ξ} → O_Y ⊂ F` and `b : 𝒪_{𝒳,ξ} → W ⊂ F` agree
   have key (g : OY.1) :
       ∃ t, (Scheme.stalkClosedPointTo φ).hom t = g ∧ ((b.hom t : W.1) : F) = g := by
     obtain ⟨t, rfl⟩ := hφ.bijective_stalkClosedPointTo.2 g
-    have e := stalkTo_comp_eq_of_comp_eq (hl.trans hφ.1.symm) (specializes_of_eq h) specializes_rfl
-    rw [stalkTo_rfl] at e
+    have e := Scheme.stalkTo_comp_eq_of_comp_eq (hl.trans hφ.1.symm) (specializes_of_eq h)
+      specializes_rfl
+    rw [Scheme.stalkTo_rfl] at e
     exact ⟨t, rfl, congrArg (fun g => g.hom t) e⟩
   have hle : OY.1.toSubring ≤ W.1.toSubring := fun g hg => by
     obtain ⟨t, -, ht⟩ := key ⟨g, hg⟩
@@ -336,18 +337,18 @@ theorem exists_isCentre (hF0 : TauCeti.IsFunctionField (κ p) (ResidueField OY.1
   have hx : φ (closedPoint OY.1) ⤳ x := hφ.2.1 x
     ((congrArg (fun g => g (closedPoint P.integers)) hl').trans Spec_closedPoint)
   -- the residues of the elements of `𝒪_{𝒳,x}` lie in `𝒪_P`
-  have hres (t) : residue OY.1 ((stalkTo φ hx).hom t) ∈ P.integers := by
-    have h : ((stalkTo l specializes_rfl).hom t : ResidueField OY.1) =
-        residue OY.1 ((stalkTo φ hx).hom t) :=
-      congrArg (fun g => g.hom t) (stalkTo_comp_eq_of_comp_eq hl specializes_rfl hx)
-    exact h ▸ ((stalkTo l specializes_rfl).hom t).2
+  have hres (t) : residue OY.1 ((Scheme.stalkTo φ hx).hom t) ∈ P.integers := by
+    have h : ((Scheme.stalkTo l specializes_rfl).hom t : ResidueField OY.1) =
+        residue OY.1 ((Scheme.stalkTo φ hx).hom t) :=
+      congrArg (fun g => g.hom t) (Scheme.stalkTo_comp_eq_of_comp_eq hl specializes_rfl hx)
+    exact h ▸ ((Scheme.stalkTo l specializes_rfl).hom t).2
   refine ⟨x, hx, hφ.isClosed_singleton hη hx fun h => ?_, fun g hg => ?_⟩
   · -- `x ≠ ξ`: the residues of the elements of `𝒪_{𝒳,ξ} = O_Y` are all of `F_0 ≠ 𝒪_P`
     refine P.integers_ne_top (top_le_iff.mp fun e _ => ?_)
     obtain ⟨r, rfl⟩ := residue_surjective e
     obtain ⟨t, rfl⟩ := hφ.bijective_stalkClosedPointTo.2 r
-    have h1 := stalkSpecializes_stalkTo φ hx (specializes_of_eq h)
-    rw [stalkTo_rfl] at h1
+    have h1 := Scheme.stalkSpecializes_stalkTo φ hx (specializes_of_eq h)
+    rw [Scheme.stalkTo_rfl] at h1
     exact (congrArg (fun g => residue OY.1 (g.hom t)) h1) ▸ hres _
   · obtain ⟨t, rfl⟩ := (mem_localSubring_iff hx).mp hg
     exact P.mem_integers_iff_ord_nonneg.mp (hres t)
@@ -366,7 +367,7 @@ theorem eq_of_isCentre (x : 𝒳.sch.left) (hx : φ.base (IsLocalRing.closedPoin
     (hQ : IsCentre φ x Q) : P = Q := by
   -- `𝒪_P` consists of the residues of the elements of `𝒪_{𝒳,x}`
   have key (P : TauCeti.Place (κ p) (ResidueField OY.1)) (hP : IsCentre φ x P) :
-      ((residue OY.1).comp (stalkTo φ hx).hom).range = P.integers.toSubring := by
+      ((residue OY.1).comp (Scheme.stalkTo φ hx).hom).range = P.integers.toSubring := by
     refine hφ.range_residue_stalkTo_eq_of_le hη hx P.integers_ne_top ?_
     rintro _ ⟨t, rfl⟩
     exact P.mem_integers_iff_ord_nonneg.mpr (hP _ ((mem_localSubring_iff hx).mpr ⟨t, rfl⟩))
