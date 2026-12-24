@@ -1,3 +1,5 @@
+import SectionConjecture.Curves.FrobeniusTwist
+import SectionConjecture.Foundations.MonogenicValuation
 import SectionConjecture.PartI.MetroDisks
 import SectionConjecture.Standard.EtaleValuationRing
 
@@ -26,7 +28,7 @@ inside `F_D` and `F_{D,n}`, the function fields of `D_χ` and `D_{χ,n}` over `E
 * `isDefinedOver_of_etaleGenerator` (D4.1): if `w` is defined over `E` and `F_{D,n,E}/F_{D,E}`
   is étale at `w` (`EtaleGenerator`), every extension of `w` to `F_{D,n}` is defined over `E`.
 * `exists_residueCurves_pullback` (D4): the input of S1 for `D_{χ,n}`, over the same `E` as for
-  `D_χ`.
+  `D_χ`. It is proved here from D4.0–D4.2 and D3.6 (`exists_centralResidueCurve`).
 
 D4.1 and D4.2 rest on the Stacks Project, Tag 0ASJ (`Standard.valuationRing_localization_of_etale`):
 the localization of an étale algebra over a valuation ring at a prime over the maximal ideal is a
@@ -168,6 +170,85 @@ theorem isDefinedOver_of_etaleGenerator {k : Type} [Field k] [Algebra k ℂ_[p]]
     Standard.IsDefinedOver E FDnE w'.1 w'.2 := by
   sorry
 
+/-! ### Helpers for D4 -/
+
+section Helpers
+
+/-- **The extension of a valuation to a Kummer cover is unique.** Let `A` be a valuation subring
+of `F`, let `f ∈ A` have a residue that is not a `p`-th power in `κ(A)`, and let `L/F` have a
+power basis of dimension `p^N` whose generator `u` satisfies `u^{p^N} = f`. If `p ≠ 2` or
+`N = 0`, then `A` has exactly one extension to `L`. For `p ≠ 2` this is
+`MonogenicValuation.Data.kummer` (D3.6). For `N = 0`, `X − f` has the irreducible reduction
+`X − f̄`. -/
+theorem existsUnique_comap_eq_of_kummer {F L : Type*} [Field F] [Field L] [Algebra F L]
+    {A : ValuationSubring F} {N : ℕ} (hp2 : p ≠ 2 ∨ N = 0) (f : A)
+    (hf : ∀ b : ResidueField A, b ^ p ≠ residue A f) (pb : PowerBasis F L)
+    (hu : pb.gen ^ (p ^ N) = algebraMap F L f) (hdim : pb.dim = p ^ N) :
+    ∃! B : ValuationSubring L, B.comap (algebraMap F L) = A := by
+  rcases hp2 with hp2 | rfl
+  · exact MonogenicValuation.Data.existsUnique_comap_eq
+      (.kummer Fact.out hp2 N f hf pb hu hdim)
+  · rw [pow_zero, pow_one] at hu
+    exact MonogenicValuation.Data.existsUnique_comap_eq
+      { pb := pb
+        P := X - C f
+        monic := monic_X_sub_C f
+        aeval_gen := by
+          rw [Polynomial.map_sub, map_X, map_C, map_sub, aeval_X, aeval_C, hu]
+          exact sub_self _
+        natDegree_eq := by rw [natDegree_X_sub_C, hdim, pow_zero]
+        irreducible := by
+          rw [Polynomial.map_sub, map_X, map_C]
+          exact irreducible_X_sub_C _ }
+
+/-- **A unit of `B ∩ K` stays a unit of `B`**: if `x ∈ K` has value `1` for the restriction of
+a valuation subring `B` of `L` along `φ : K → L`, then `φ x` has value `1` for `B`. -/
+theorem valuation_apply_eq_one_of_comap {K L : Type*} [Field K] [Field L]
+    (B : ValuationSubring L) (φ : K →+* L) {x : K} (hx : (B.comap φ).valuation x = 1) :
+    B.valuation (φ x) = 1 := by
+  have hx0 : x ≠ 0 := by
+    rintro rfl
+    rw [Valuation.map_zero] at hx
+    exact zero_ne_one hx
+  have h1 : φ x ∈ B := ((B.comap φ).valuation_le_one_iff x).mp hx.le
+  have h2 : (φ x)⁻¹ ∈ B := by
+    rw [← map_inv₀]
+    exact ((B.comap φ).valuation_le_one_iff x⁻¹).mp (by rw [map_inv₀, hx, inv_one])
+  exact (B.valuation_eq_one_iff ⟨φ x, h1⟩).mp
+    (.of_mul_eq_one ⟨_, h2⟩ (Subtype.ext (mul_inv_cancel₀ ((map_ne_zero φ).mpr hx0))))
+
+/-- **Being a function field is invariant under isomorphisms** of `k`-algebras: through `e⁻¹`,
+`K` is an algebraic extension of `K'`, so `TauCeti.IsFunctionField.of_isAlgebraic_top` applies. -/
+theorem isFunctionField_of_algEquiv {k K K' : Type*} [Field k] [Field K] [Field K']
+    [Algebra k K] [Algebra k K'] (hK : TauCeti.IsFunctionField k K) (e : K ≃ₐ[k] K') :
+    TauCeti.IsFunctionField k K' := by
+  let : Algebra K' K := e.symm.toRingHom.toAlgebra
+  have : IsScalarTower k K' K :=
+    IsScalarTower.of_algebraMap_eq fun c ↦ (e.symm.commutes c).symm
+  have : Algebra.IsAlgebraic K' K := ⟨fun y ↦ by
+    have hy : algebraMap K' K (e y) = y := e.symm_apply_apply y
+    exact hy ▸ isAlgebraic_algebraMap (e y)⟩
+  exact hK.of_isAlgebraic_top
+
+/-- **Isomorphic function fields have the same genus**: `Curves.genus_eq_of_ringEquiv` with
+`σ = id`. -/
+theorem genus_eq_of_algEquiv {k K K' : Type} [Field k] [Field K] [Field K'] [Algebra k K]
+    [Algebra k K'] (e : K ≃ₐ[k] K') : TauCeti.genus k K = TauCeti.genus k K' :=
+  Curves.genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv fun c ↦ e.commutes c
+
+variable (p) in
+/-- **Isomorphic function fields have the same `p`-rank**: `Pic⁰` is preserved
+(`Curves.nonempty_pic0_addEquiv` with `σ = id`), hence so is its Tate module. -/
+theorem funFieldPRank_eq_of_algEquiv {k K K' : Type} [Field k] [IsAlgClosed k] [Field K]
+    [Field K'] [Algebra k K] [Algebra k K'] (e : K ≃ₐ[k] K') (hK : TauCeti.IsFunctionField k K)
+    (hK' : TauCeti.IsFunctionField k K') :
+    Standard.funFieldPRank p hK = Standard.funFieldPRank p hK' := by
+  obtain ⟨φ⟩ := Curves.nonempty_pic0_addEquiv hK' hK (RingEquiv.refl k) e.toRingEquiv
+    fun c ↦ e.commutes c
+  exact (Standard.tateCongr p φ).finrank_eq
+
+end Helpers
+
 /-! ### D4 -/
 
 /-- **Step D4: the residue curves of `D_{χ,n} = D_χ ×_X Y_n`** (draft §4, `splitlocal.tex`
@@ -264,6 +345,141 @@ theorem exists_residueCurves_pullback {k : Type} [Field k] [Algebra k ℂ_[p]]
           Standard.funFieldPRank p h₀ = Standard.funFieldPRank p hFY0) ∧
         ∀ w ∈ ws', w ≠ w₀' → ∀ hw : TauCeti.IsFunctionField (κ p) (ResidueField w.1),
           Standard.funFieldPRank p hw = 0 := by
-  sorry
+  classical
+  have hm : 0 < Module.finrank F FY := Module.finrank_pos
+  have hfXmem : (f : F) ∈ OX.1 := (OX.1.valuation_le_one_iff _).mp hfX.le
+  -- `w₀` is the only valuation subring of `F_D` over `O_X`
+  have huniq : ∀ w : OverInt p FD, w.1.comap (algebraMap F FD) = OX.1 → w = w₀ := by
+    obtain ⟨B, -, hB⟩ :=
+      existsUnique_comap_eq_of_kummer hp2 (⟨f, hfXmem⟩ : OX.1) hnp pb hu hdim
+    exact fun w hw ↦ Subtype.ext ((hB w.1 hw).trans (hB w₀.1 hw₀X).symm)
+  -- so it is the valuation of D3.6, and `κ(w₀)` has the genus of `F`
+  have hgw₀ : TauCeti.genus (κ p) (ResidueField w₀.1) = TauCeti.genus ℂ_[p] F := by
+    obtain ⟨w₁, hw₁X, -, hw₁g, -⟩ :=
+      exists_centralResidueCurve p OX hF0 hp2 f hfX hnp pb hu hdim
+    rw [← huniq w₁ hw₁X, hw₁g, hgenus]
+  -- D4.0: `O_{Y_n}` lies over `O_X`, and `f̄` is not a `p`-th power in `κ(O_{Y_n})`
+  obtain ⟨hOY, hres⟩ := restrict_specialFibreValuation_of_etale hη hηY π hπ OX hX OY hY
+  have hOYX : OY.1.comap (algebraMap F FY) = OX.1 := congrArg Subtype.val hOY
+  have hfY : OY.1.valuation (Units.map (algebraMap F FY : F →* FY) f : FY) = 1 :=
+    valuation_apply_eq_one_of_comap OY.1 (algebraMap F FY) (by rw [hOYX]; exact hfX)
+  have hnpY : ∀ b : ResidueField OY.1, b ^ p ≠ residue OY.1
+      ⟨Units.map (algebraMap F FY : F →* FY) f, (OY.1.valuation_le_one_iff _).mp hfY.le⟩ :=
+    hres f hfXmem _ hnp
+  -- the degrees: `[F_{D,n} : F_Y] = p^N`
+  have : FiniteDimensional F FD := pb.finite
+  have : FiniteDimensional FD FDn := Module.finite_of_finrank_pos (hdeg ▸ hm)
+  have : FiniteDimensional F FDn := Module.Finite.trans FD FDn
+  have : FiniteDimensional FY FDn := Module.Finite.of_restrictScalars_finite F FY FDn
+  have hdegY : Module.finrank FY FDn = p ^ N := by
+    refine Nat.eq_of_mul_eq_mul_left hm ?_
+    rw [Module.finrank_mul_finrank F FY FDn, ← Module.finrank_mul_finrank F FD FDn, hdeg,
+      pb.finrank, hdim, mul_comm]
+  -- `F_{D,n} = F_Y(u)` with `u^{p^N} = f`
+  have hu' : (algebraMap FD FDn pb.gen) ^ (p ^ N) =
+      algebraMap FY FDn (Units.map (algebraMap F FY : F →* FY) f : FY) := by
+    rw [← map_pow, hu, ← IsScalarTower.algebraMap_apply F FD FDn,
+      IsScalarTower.algebraMap_apply F FY FDn]
+    rfl
+  have hgenY : IntermediateField.adjoin FY {algebraMap FD FDn pb.gen} = ⊤ := by
+    have hFD : ∀ y : FD,
+        algebraMap FD FDn y ∈ IntermediateField.adjoin FY {algebraMap FD FDn pb.gen} := by
+      intro y
+      obtain ⟨g, rfl⟩ := pb.exists_eq_aeval' y
+      rw [← Polynomial.aeval_algebraMap_apply, ← Polynomial.aeval_map_algebraMap FY]
+      exact IntermediateField.algebra_adjoin_le_adjoin FY _
+        (Polynomial.aeval_mem_adjoin_singleton FY _)
+    have hle : Subfield.closure (Set.range (algebraMap FD FDn) ∪ Set.range (algebraMap FY FDn)) ≤
+        (IntermediateField.adjoin FY {algebraMap FD FDn pb.gen}).toSubfield := by
+      rw [Subfield.closure_le]
+      rintro _ (⟨y, rfl⟩ | ⟨y, rfl⟩)
+      · exact hFD y
+      · exact IntermediateField.algebraMap_mem _ y
+    rw [eq_top_iff]
+    intro x _
+    have hx : x ∈ (IntermediateField.adjoin FD (Set.range (algebraMap FY FDn))).toSubfield := by
+      rw [hFDn]
+      trivial
+    exact hle hx
+  have hint : IsIntegral FY (algebraMap FD FDn pb.gen) := .of_finite FY _
+  let pbY : PowerBasis FY FDn := .ofAdjoinEqTop hint
+    (Algebra.adjoin_eq_top_of_primitive_element hint.isAlgebraic hgenY)
+  have hdimY : pbY.dim = p ^ N := by rw [← pbY.finrank, hdegY]
+  -- D3.6 for `F_{D,n}/F_Y` gives `w₀'` over `O_{Y_n}`; it lies over `w₀`
+  obtain ⟨w₀', hw₀'Y, hw₀'F, hw₀'g, hw₀'p⟩ := exists_centralResidueCurve p OY hFY0 hp2
+    (Units.map (algebraMap F FY : F →* FY) f) hfY hnpY pbY hu' hdimY
+  have hw₀'D : OverInt.restrict p w₀' = w₀ := by
+    refine huniq _ ?_
+    change (w₀'.1.comap (algebraMap FD FDn)).comap (algebraMap F FD) = OX.1
+    rw [ValuationSubring.comap_comap, ← IsScalarTower.algebraMap_eq,
+      IsScalarTower.algebraMap_eq F FY FDn, ← ValuationSubring.comap_comap, hw₀'Y, hOYX]
+  -- D4.2 at each `w ≠ w₀`
+  have hsplit : ∀ w : OverInt p FD, ∃ S : Finset (OverInt p FDn), w ≠ w₀ →
+      S.card = Module.finrank FD FDn ∧ ∀ w' ∈ S, OverInt.restrict p w' = w ∧
+        Nonempty (ResidueField w.1 ≃ₐ[κ p] ResidueField w'.1) := by
+    intro w
+    by_cases hw : w = w₀
+    · exact ⟨∅, fun h ↦ absurd hw h⟩
+    · obtain ⟨S, hS⟩ := exists_split_extensions_of_etale hη hηY π hπ OX hX hFDn hdeg w
+        fun h ↦ hw (huniq w (congrArg Subtype.val h))
+      exact ⟨S, fun _ ↦ hS⟩
+  choose S hS using hsplit
+  have hSw : ∀ w ∈ ws.erase w₀, ∀ w' ∈ S w, OverInt.restrict p w' = w ∧
+      TauCeti.IsFunctionField (κ p) (ResidueField w'.1) ∧
+      TauCeti.genus (κ p) (ResidueField w'.1) = TauCeti.genus (κ p) (ResidueField w.1) ∧
+      ∀ hw' : TauCeti.IsFunctionField (κ p) (ResidueField w'.1),
+        Standard.funFieldPRank p hw' = 0 := by
+    intro w hw w' hw'
+    obtain ⟨hw'w, ⟨e⟩⟩ := (hS w (Finset.ne_of_mem_erase hw)).2 w' hw'
+    have hwF := hκ w (Finset.mem_of_mem_erase hw)
+    refine ⟨hw'w, isFunctionField_of_algEquiv hwF e, (genus_eq_of_algEquiv e).symm,
+      fun hw'F ↦ ?_⟩
+    rw [← funFieldPRank_eq_of_algEquiv p e hwF hw'F]
+    exact hp₀ w (Finset.mem_of_mem_erase hw) (Finset.ne_of_mem_erase hw) hwF
+  have hw₀'T : w₀' ∉ (ws.erase w₀).biUnion S := by
+    intro h
+    obtain ⟨w, hw, hw'⟩ := Finset.mem_biUnion.mp h
+    exact Finset.ne_of_mem_erase hw ((hSw w hw w₀' hw').1.symm.trans hw₀'D)
+  have hdisj : (ws.erase w₀ : Set (OverInt p FD)).PairwiseDisjoint S := by
+    intro w₁ hw₁ w₂ hw₂ h12
+    rw [Function.onFun, Finset.disjoint_left]
+    intro w' h1 h2
+    exact h12 ((hSw w₁ hw₁ w' h1).1.symm.trans (hSw w₂ hw₂ w' h2).1)
+  have hsumT : ∑ w' ∈ (ws.erase w₀).biUnion S, TauCeti.genus (κ p) (ResidueField w'.1) =
+      Module.finrank F FY * ∑ w ∈ ws.erase w₀, TauCeti.genus (κ p) (ResidueField w.1) := by
+    rw [Finset.sum_biUnion hdisj, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun w hw ↦ ?_
+    rw [Finset.sum_congr rfl fun w' hw' ↦ (hSw w hw w' hw').2.2.1, Finset.sum_const,
+      smul_eq_mul, (hS w (Finset.ne_of_mem_erase hw)).1, hdeg]
+  have hsum₀ :
+      TauCeti.genus ℂ_[p] F + ∑ w ∈ ws.erase w₀, TauCeti.genus (κ p) (ResidueField w.1) =
+        TauCeti.genus ℂ_[p] FD := by
+    rw [← hsum, ← hgw₀]
+    exact Finset.add_sum_erase ws (fun w ↦ TauCeti.genus (κ p) (ResidueField w.1)) hw₀
+  refine ⟨insert w₀' ((ws.erase w₀).biUnion S), ?_, ?_, ?_, w₀', Finset.mem_insert_self _ _,
+    Subtype.ext hw₀'Y, hw₀'p, ?_⟩
+  · intro w' hw'
+    rcases Finset.mem_insert.mp hw' with rfl | hw'
+    · exact hw₀'F
+    · obtain ⟨w, hw, hw'⟩ := Finset.mem_biUnion.mp hw'
+      exact (hSw w hw w' hw').2.1
+  · rw [Finset.sum_insert hw₀'T, hsumT, hw₀'g, hgenusY]
+    rw [hdeg] at hRHD
+    generalize ∑ w ∈ ws.erase w₀, TauCeti.genus (κ p) (ResidueField w.1) = s at hsum₀ ⊢
+    zify at hsum₀ ⊢
+    linear_combination hRHY - hRHD + (Module.finrank F FY : ℤ) * hsum₀
+  · intro w' hw'
+    obtain ⟨w, hw, hw'w⟩ : ∃ w ∈ ws, OverInt.restrict p w' = w := by
+      rcases Finset.mem_insert.mp hw' with rfl | hw'
+      · exact ⟨w₀, hw₀, hw₀'D⟩
+      · obtain ⟨w, hw, hw'⟩ := Finset.mem_biUnion.mp hw'
+        exact ⟨w, Finset.mem_of_mem_erase hw, (hSw w hw w' hw').1⟩
+    obtain ⟨d, hgen, hdeg'⟩ := het w hw
+    exact isDefinedOver_of_etaleGenerator w (hdef w hw) d hgen hdeg' w' hw'w
+  · intro w' hw' hne hw'F
+    rcases Finset.mem_insert.mp hw' with rfl | hw'
+    · exact absurd rfl hne
+    · obtain ⟨w, hw, hw'⟩ := Finset.mem_biUnion.mp hw'
+      exact (hSw w hw w' hw').2.2.2 hw'F
 
 end SectionConjecture
