@@ -4,7 +4,7 @@ import SectionConjecture.PartI.MetroComparisonLocal
 import SectionConjecture.Foundations.AbelJacobiBaseChange
 import SectionConjecture.Foundations.AbVarBaseChange
 import SectionConjecture.Foundations.HochschildSerreRestriction
-import SectionConjecture.PartI.KummerPairs
+import SectionConjecture.PartI.KummerPairsPush
 import SectionConjecture.PartI.KummerGraph
 
 /-!
@@ -33,10 +33,15 @@ of the global one. The proof of Theorem 5.1 needs this, to move the classes `c_{
 * `levelMap_globalToLocalPoint_bijective`, `globalToLocalPoint_map`:
   `J_n[p^m](K̄) → J_{C_n}[p^m](k̄)` is a bijection and Galois equivariant.
 * `LocalLevelComparisonZ`: the fields of `LocalLevelComparison` at the levels `T_{b,n}`.
-* `exists_deckComparison_localLevelComparisonZ` (`sorry`): a global comparison with the deck action
+* `levelShapiro_levelEdgeCoeffsRes`: restriction to `Π_v` does not change Shapiro characters.
+* `exists_deckComparison_localLevelComparisonZ`: a global comparison with the deck action
   (`DeckComparison`), `θ : T ≃ T_pJ(Ω)` and, for every `b` and all choices of the local curves,
   isomorphisms `φ_n : C_{n,k} ≅ C_n` and comparisons at the levels `T_{b,n}` for which `π_{n,*}` is
-  the norm against the transport of `e`.
+  the norm against the transport of `e`. It follows from three statements on Kummer pairs
+  (`KummerPairs.lean`): `exists_deckComparison_isGlobalKummerPair` (`sorry`), the global
+  comparison is Shapiro followed by Kummer theory; `exists_localLevelComparisonZ_isLocalKummerPair`
+  (`sorry`), so is the local one; and `IsGlobalKummerPair.push`, the pairs push forward along the
+  norm (`KummerPairsPush.lean`).
 * `exists_deckComparison_localLevelComparison`: a global comparison with the deck action together
   with subgroups `W ≤ L` and, for every `b` and all choices of the local curves, a compatible local
   comparison, for the local data of a point `z ∈ X(k)` that lifts through the tower. Its `eC` is
@@ -236,6 +241,39 @@ theorem levelEdgeCoeffsRes_mk_smul (x : OuterPullback (ρ.comp ι))
   exact explicitMap1_conj (OuterPullback.comapHom ρ ι hι) (geomKernelComap ι hι) (fun _ ↦ rfl)
     (levelModRes ι hι p s χ q m) (levelModRes_smul ι hι p s χ q m)
     (fun n z ↦ levelModRes_smul ι hι p s χ q m n z) x v
+
+/-- **Restriction under Shapiro**: the Shapiro character (`levelShapiro`) of the restriction
+`levelEdgeCoeffsRes v` to `Π_v` at `incl d` is that of `v` at `incl d`, since `incl(Δ)` for `Π_v`
+maps to `incl(Δ)` for `Π` by `incl d ↦ incl d` (`OuterPullback.comap_incl`) and `T/q` for `Γ_v` is
+`T/q` for `Γ` (`gammaQuotMap`). -/
+theorem levelShapiro_levelEdgeCoeffsRes [TotallyDisconnectedSpace (geomKernel ρ)]
+    [TotallyDisconnectedSpace (geomKernel (ρ.comp ι))]
+    (hHG : ∀ g : tateImage ρ, SemidirectProduct.inr g ∈ gammaLevel ρ q)
+    (hHGv : ∀ g : tateImage (ρ.comp ι), SemidirectProduct.inr g ∈ gammaLevel (ρ.comp ι) q)
+    (v : (levelEdgeCoeffs p s χ (gammaLevel ρ q) m hρ hχ hq).V) (d : D)
+    (hd : (OuterPullback.incl (ρ.comp ι)).rangeRestrict d ∈
+      levelStab (s.comap ι hι) (gammaLevel (ρ.comp ι) q))
+    (hd' : (OuterPullback.incl ρ).rangeRestrict d ∈ levelStab s (gammaLevel ρ q)) :
+    Additive.toMul (levelShapiro p (s.comap ι hι) (χ.comp ι) (gammaLevel (ρ.comp ι) q) m
+        (hρ.comp hι) (hχ.comp hι) hqv hHGv (levelEdgeCoeffsRes ι hι p s χ q m hρ hχ hq hqv v))
+        ⟨_, hd⟩ =
+      Additive.toMul (levelShapiro p s χ (gammaLevel ρ q) m hρ hχ hq hHG v) ⟨_, hd'⟩ := by
+  have := LevelMod.continuousSMul p s χ (gammaLevel ρ q) m hρ hχ hq
+  have := LevelMod.continuousSMul p (s.comap ι hι) (χ.comp ι) (gammaLevel (ρ.comp ι) q) m
+    (hρ.comp hι) (hχ.comp hι) hqv
+  induction v using QuotientAddGroup.induction_on with
+  | H c =>
+    refine Multiplicative.toAdd.injective ?_
+    erw [explicitMap1_mk]
+    rw [levelShapiro_mk, levelShapiro_mk]
+    have hc : geomKernelComap ι hι ((OuterPullback.incl (ρ.comp ι)).rangeRestrict d) =
+        (OuterPullback.incl ρ).rangeRestrict d :=
+      Subtype.ext (OuterPullback.comap_incl ρ ι d)
+    change LevelMod.toFun p s χ (gammaLevel ρ q) m
+      ((c : geomKernel ρ → LevelMod p s χ (gammaLevel ρ q) m)
+        (geomKernelComap ι hι ((OuterPullback.incl (ρ.comp ι)).rangeRestrict d)))
+      (gammaQuotMap ι q ((1 : Gamma (ρ.comp ι)) : Gamma (ρ.comp ι) ⧸ _)) = _
+    rw [hc, gammaQuotMap_mk, _root_.map_one]
 
 end Restriction
 
@@ -467,19 +505,24 @@ variable {K F : Type} [Field K] [Field F] [Algebra K F] [CharZero K] [CharZero F
   {ρ : G →* ContinuousOut (GeomProP K F p)} (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ)
   [∀ n : ℕ, Finite (Gamma ρ ⧸ gammaLevel ρ (p ^ n))]
 
+open Standard.GeometricTower in
 /-- **Kummer pairs push forward to the levels `T_{b,n}`** (draft §5, splitglobal.tex l.176–177:
 "the coefficient map `π_{n,*}` corresponds to norm on the geometric middle group by trace in
 Shapiro"). Let `(v, x)` be a global Kummer pair at the level `T/p^n` (`IsGlobalKummerPair`) with
 witness `(a, D)`. Then for every `g : J_n(K̄) → M` and `x' ∈ M[p^m]` with `x' = g(x)`, the class
 `π_{n,*}(res v)` at the level `T_{b,n}` and `x'` are a local Kummer pair (`IsLocalKummerPair`),
 with witness `(N(a), D)` for the norm `N` from `K̄ · F_n` to `B_H`:
-* `p^m N(D) = N(div a) = div N(a)`;
+* `p^m N(D) = N(div a) = div N(a)` (`WeilReciprocity.principal_normU`);
 * `g(ι(Σ D)) = g(x) = x'`;
 * under Shapiro, restriction to `Π_v` does not change the character of `Δ_n`
-  (`geomKernelComapEquiv`), and `π_{n,*}` is the corestriction from `Δ_n` to `Δ_H`
-  (`levelShapiroH1_push`), which is the transfer on characters; under Kummer theory the transfer
-  `Gal(Ω/B_H) → Gal(Ω/K̄ · F_n)^ab` is the norm `N(a)` (J.-P. Serre, *Local fields*, Springer,
-  1979, Chapter XIV, §1; J. S. Milne, *Étale cohomology*, Princeton, 1980, V.1.12). -/
+  (`levelShapiro_levelEdgeCoeffsRes`), and `π_{n,*}` is the corestriction from `Δ_n` to `Δ_H`
+  (`levelShapiroH1_push`), which is the transfer on characters (`levelShapiro_push`); under Kummer
+  theory the transfer `Gal(Ω/B_H) → Gal(Ω/K̄ · F_n)^ab` is the norm `N(a)`
+  (`Standard.KummerFixing.kummerChar_norm_eq_transfer`, `hasKummer_norm`; J.-P. Serre, *Local
+  fields*, Springer, 1979, Chapter XIV, §1; J. S. Milne, *Étale cohomology*, Princeton, 1980,
+  V.1.12). Here `K̄ · F_n = L_{Δ_n}` and `B_H = L_{Δ_H}` (`coverGeomFieldF_eq`,
+  `levelField_le_coverGeomFieldF`), and the norm over `K̄` is the norm over `F`
+  (`coe_norm_levelCoverField`). -/
 theorem IsGlobalKummerPair.push (hF : IsCurveFunctionField K F) (hcont : Continuous f)
     (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -504,7 +547,80 @@ theorem IsGlobalKummerPair.push (hF : IsCurveFunctionField K F) (hcont : Continu
       ((levelEdgeCoeffsPush p (s.comap ιG hιc) (χ.comp ιG) m (gammaLevel_le_localLevel hL b n)
         (hρ.comp hιc) (hχ.comp hιc) hqv hH).u
         (levelEdgeCoeffsRes ιG hιc p s χ (p ^ n) m hρ hχ (hq n) hqv v)) x' := by
-  sorry
+  classical
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
+  have := totallyDisconnectedSpace_geomKernel ρ hD
+  have := totallyDisconnectedSpace_geomKernel (ρ.comp ιG) hD
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  obtain ⟨a, D, hDa, hDx, hk⟩ := hvx
+  have hle := gammaLevel_le_localLevel (p := p) hL b n
+  -- `Δ_n ≤ Δ_H`, and the fields `L_{Δ_n} = K̄ · F_n ⊇ L_{Δ_H} = B_H`.
+  set U := geomStab (s.comap ιG hιc) (localLevel (ρ.comp ιG) p hL b n) with hUdef
+  set V := geomStab s (gammaLevel ρ (p ^ n)) with hVdef
+  have hVn : V = geomTateLevel K F p n := geomStab_gammaLevel s n
+  have hVU : V ≤ U := hVn ▸ geomTateLevel_le_geomStab (s.comap ιG hιc) hle
+  have hUc : levelField U ≤ coverGeomFieldF f p n :=
+    levelField_le_coverGeomFieldF hF hcont hres (hab · · n) (hVn ▸ hVU)
+  have hVeq : levelField V = coverGeomFieldF f p n := by
+    rw [hVn, levelField_geomTateLevel p hF f hcont hres n (hab · · n), coverGeomFieldF_eq]
+  have := finiteDimensional_levelCoverField (U := U) (hE n)
+  have := finiteDimensional_extendScalars hVU hUc hVeq (hE n)
+  refine ⟨WeilReciprocity.normU (levelCoverField f p n U) a, D, ?_, ?_, ?_⟩
+  · -- `p^m N(D) = N(div a) = div N(a)`
+    change ((p ^ m : ℕ) : ℤ) • WeilReciprocity.divisorNorm (Kbar K F) (levelCoverField f p n U)
+      (coverGeomField f p n) D = _
+    rw [← map_zsmul, hDa, WeilReciprocity.principal_normU]
+  · rw [hDx, hx']
+  · -- the Kummer character of `N(a)` is the transfer of that of `a`
+    intro β hβ σ hσ
+    have hm : p ^ m ≠ 0 := pow_ne_zero _ (Fact.out : p.Prime).ne_zero
+    have hUcl : IsClosed (U : Set (GeomProP K F p)) :=
+      isClosed_geomStab (s.comap ιG hιc) (hρ.comp hιc) _ hH
+    have hVcl : IsClosed (V : Set (GeomProP K F p)) := isClosed_geomStab s hρ _ (hq n)
+    have hVo : IsOpen (V : Set (GeomProP K F p)) := isOpen_geomStab s hρ _ (hq n)
+    have : CompactSpace U := isCompact_iff_compactSpace.mp hUcl.isCompact
+    have := Subgroup.quotient_finite_of_isOpen (V.subgroupOf U)
+      (hVo.preimage continuous_subtype_val)
+    have : (V.subgroupOf U).FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+    let ψ : V →* Multiplicative (ZMod (p ^ m)) :=
+      (Additive.toMul (levelShapiro p s χ (gammaLevel ρ (p ^ n)) m hρ hχ (hq n)
+        (inr_mem_gammaLevel n) v)).toMonoidHom.comp
+        (inclK.subgroupComap (levelStab s (gammaLevel ρ (p ^ n))))
+    let a' : (levelField V)ˣ := Units.map (coverLevelEquiv hVeq).toMonoidHom a
+    let bN : (levelField U)ˣ := Units.map (levelCoverFieldEquiv hUc).toMonoidHom
+      (WeilReciprocity.normU (levelCoverField f p n U) a)
+    have hbN : (bN : levelField U) = Algebra.norm (levelField U)
+        (⟨((a' : levelField V) : Ω F), (a' : levelField V).2⟩ :
+          IntermediateField.extendScalars (levelField_antitone hVU)) :=
+      Subtype.ext (coe_norm_levelCoverField hVU hUc hVeq (a : coverGeomField f p n))
+    have key := hasKummer_norm hVU hUcl hVcl (ζ m) hζ.pow_eq_one ψ a' (fun α hα τ hτ ↦ hk α hα τ hτ)
+      bN hbN β hβ σ hσ
+    refine key.trans (congrArg (fun z : ZMod (p ^ m) ↦ ζ m ^ z.val * β) ?_)
+    -- `Sh(π_{n,*} res v)` is the transfer of `Sh(v)` from `Δ_n` to `Δ_H`
+    have hπ2 : Function.Surjective (inclK.subgroupComap
+        (levelStab (s.comap ιG hιc) (localLevel (ρ.comp ιG) p hL b n))) :=
+      MonoidHom.subgroupComap_surjective _ _ (OuterPullback.incl _).rangeRestrict_surjective
+    have hcomap : (levelStabRel (s.comap ιG hιc) (H := gammaLevel (ρ.comp ιG) (p ^ n))
+        (H' := localLevel (ρ.comp ιG) p hL b n)).comap (inclK.subgroupComap _) =
+          V.subgroupOf U := by
+      ext d
+      rw [Subgroup.mem_comap, Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf]
+      change inclK (d : GeomProP K F p) ∈
+          levelStab (s.comap ιG hιc) (gammaLevel (ρ.comp ιG) (p ^ n)) ↔
+        inclK (d : GeomProP K F p) ∈ levelStab s (gammaLevel ρ (p ^ n))
+      rw [inclK_mem_levelStab_gammaLevel, inclK_mem_levelStab_gammaLevel]
+    have := finiteIndex_levelStabRel (s.comap ιG hιc) (H := gammaLevel (ρ.comp ιG) (p ^ n))
+      (H' := localLevel (ρ.comp ιG) p hL b n) (hρ.comp hιc) hqv hH
+    rw [transfer_eq_of_comap_eq _ hπ2
+      ((Additive.toMul (levelShapiro p (s.comap ιG hιc) (χ.comp ιG) (gammaLevel (ρ.comp ιG) (p ^ n))
+        m (hρ.comp hιc) (hχ.comp hιc) hqv (inr_mem_gammaLevel n)
+        (levelEdgeCoeffsRes ιG hιc p s χ (p ^ n) m hρ hχ (hq n) hqv v))).toMonoidHom.comp
+          (levelStabRelHom (s.comap ιG hιc) hle).toMonoidHom) hcomap _ (fun d ↦
+        (levelShapiro_levelEdgeCoeffsRes ιG hιc p s χ (p ^ n) m hρ hχ (hq n) hqv
+          (inr_mem_gammaLevel n) (inr_mem_gammaLevel n) v _ _ _).symm)]
+    exact (congrArg Multiplicative.toAdd (levelShapiro_push p (s.comap ιG hιc) (χ.comp ιG) m hle
+      (hρ.comp hιc) (hχ.comp hιc) hqv hH (inr_mem_gammaLevel n)
+      (levelEdgeCoeffsRes ιG hιc p s χ (p ^ n) m hρ hχ (hq n) hqv v) _)).symm
 
 /-- **The global comparison is Shapiro's lemma followed by Kummer theory** (draft §5,
 splitglobal.tex l.141–150), in the setting of `exists_deckComparison_localLevelComparisonZ`:
@@ -515,8 +631,9 @@ has the Kummer character `ζ_m^{Sh(v)}` on `Gal(Ω/K̄ · F_n)`.
 
 Proof sketch. Shapiro (`levelShapiro`) identifies `V_{n,m}` with `Hom(Δ_n, ℤ/p^m)`. A character
 `ζ_m^{Sh(v)}` of `Gal(Ω/K̄ · F_n)` is the Kummer character of some `a`
-(Kummer theory with Hilbert 90 on `Gal(Ω/K̄ · F_n)`, #1417), and `K̄ · F_n(a^{1/p^m})` is unramified over `C_{n,K̄}`
-since it lies in the maximal pro-`p` unramified extension (`towerKernel_le_geomPreimage`), so
+(Kummer theory with Hilbert 90 on `Gal(Ω/K̄ · F_n)`, `Standard.KummerFixing.exists_kummerChar_eq`
+and `kummerChar_eq_one_iff`), and `K̄ · F_n(a^{1/p^m})` is unramified over `C_{n,K̄}` since it
+lies in the maximal pro-`p` unramified extension (`towerKernel_le_geomPreimage`), so
 `div a = p^m D`. The class of `D` in `Pic⁰(C_{n,K̄})[p^m]` is determined by `v`, which gives
 `e n m v = ι(Σ D)` (J. S. Milne, *Étale cohomology*, Princeton, 1980, III.4.11;
 `JacobianData.abel_jacobi`); `e` is bijective by Kummer theory. `galois`, `cast` and `push` are
@@ -564,8 +681,8 @@ and an embedding `k̄ → Ω`; it is equivariant for `G_k`, so `L` and `W` are `
 and `W'` are Galois stable. `φ_n` comes from `CoverTower.existsUnique_localCoverIso` and `isoC n`.
 Under `θ`, the deck action of `T/p^n` on `C_{n,k̄}` through `φ_n` is the action of `J[p^n](Ω)` on
 the local cover, so `A = Δ_H/Δ_n` for the stabilizer `Δ_H` of the origin of `T_{b,n}` is the
-group with `Z_{n,k̄} = C_{n,k̄}/A`, and `B_H ⊗_{K̄} k̄` is the function field of `Z_{n,k̄}`, with the
-norm of divisors along `C_n → Z_n` corresponding to `N` and the Jacobian norm. Shapiro identifies
+group with `Z_{n,k̄} = C_{n,k̄}/A`, and `B_H ⊗_{K̄} k̄` is the function field of `Z_{n,k̄}`, with
+the norm of divisors along `C_n → Z_n` corresponding to `N` and the Jacobian norm. Shapiro identifies
 `V(T_{b,n}, m)` with `Hom(Δ_H, ℤ/p^m)`, and Kummer theory on `Z_{n,k̄}` (J. S. Milne, *Étale
 cohomology*, Princeton, 1980, III.4.11), transported from `B_H` along `K̄ → k̄`, gives
 `eZ : V(T_{b,n}, m) ≃ J'_n[p^m](k̄)` sending local Kummer pairs to partners. `galoisZ` and `castZ`

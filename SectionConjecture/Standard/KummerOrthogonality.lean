@@ -1,5 +1,6 @@
 import SectionConjecture.Standard.PoitouTate
 import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
+import SectionConjecture.Standard.GlobalTateForm
 
 /-!
 # Orthogonality of global classes and global points at the places over `p`
@@ -261,12 +262,16 @@ The Weil pairings `e_{p^n} : A[p^n] × A^∨[p^n] → μ_{p^n}` are nondegenerat
 and compatible in `n` (Mumford, §20), and `e^λ(x, y) = e(x, λ y)` is nondegenerate on `T_pA`
 because `λ(T_pA)` has finite index in `T_pA^∨` and `ℤ_p(1)` is torsion free (Mumford, §23;
 J. S. Milne, *Abelian Varieties*, in *Arithmetic Geometry*, Springer, 1986, §16). For Jacobians
-this is `exists_tatePairing` (`Standard/TatePairing.lean`). No Lean proof: Mathlib, TauCeti and
-openai/math have no dual abelian variety and no polarizations. -/
+this is `exists_tatePairing` (`Standard/TatePairing.lean`). Proof: from openai/math's Riemann
+form of a polarization of the complex points (`AGp.exists_weil`), whose `p`-adic Tate form is
+nondegenerate and transforms by the cyclotomic character (`exists_complexTatePairing_of_weil`):
+`A` descends to a countable subfield, which embeds in `ℂ`, and the form moves to `K̄`
+(`hasTateForm_of_isAlgClosed`, `exists_topPairing_of_hasTateForm`). -/
 theorem exists_topPairing_globalTateRep :
     ∃ e : TopPairing (globalTateRep A Kb p) (globalTateRep A Kb p) (globalCycloRep K Kb p),
-      ∀ x, (∀ y, e.bil x y = 0) → x = 0 := by
-  sorry
+      ∀ x, (∀ y, e.bil x y = 0) → x = 0 :=
+  have := IsAlgClosure.isAlgClosed (R := K) (K := Kb)
+  exists_topPairing_of_hasTateForm (hasTateForm_of_isAlgClosed A Kb p)
 
 variable {A Kb}
 

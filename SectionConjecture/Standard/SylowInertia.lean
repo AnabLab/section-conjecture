@@ -2,6 +2,7 @@ import Mathlib.FieldTheory.KrullTopology
 import Mathlib.GroupTheory.Sylow
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RingTheory.Valuation.RamificationGroup
+import SectionConjecture.Standard.SylowInertiaBridge
 
 /-!
 # The `ℓ`-Sylow subgroup of inertia of a `p`-adic field
@@ -41,6 +42,30 @@ theorem exists_mem_sylow_inertia_not_isOfFinOrder (p : ℕ) [Fact p.Prime] (K : 
     (hPs : ∀ U : OpenNormalSubgroup Gal(L/K), ∃ Q : Sylow ℓ (Gal(L/K) ⧸ U.toSubgroup),
       P.map (QuotientGroup.mk' U.toSubgroup) = Q) :
     ∃ g ∈ P, g ∈ (inertiaSubgroup K R).map (Subgroup.subtype _) ∧ ¬ IsOfFinOrder g := by
-  sorry
+  let := TauCeti.finiteExtensionValuativeRel ℚ_[p] K
+  let := TauCeti.finiteExtensionNormedFieldTopology ℚ_[p] K
+  have := TauCeti.finiteExtension_isNonarchimedeanLocalField ℚ_[p] K
+  have := TauCeti.finiteExtension_valuativeExtension ℚ_[p] K
+  have hchar := ringChar_residueField_of_padic p K
+  have hRK := algebraMap_mem_iff_valuation_le_one p K R hR hp
+  -- Transport `P` to `G_K = Gal(K^{alg}/K)`, where TauCeti describes inertia.
+  let φ : L ≃ₐ[K] AlgebraicClosure K := IsAlgClosure.equiv K L (AlgebraicClosure K)
+  let e : Gal(L/K) ≃ₜ* Field.absoluteGaloisGroup K :=
+    { toMulEquiv := AlgEquiv.autCongr φ
+      continuous_toFun := continuous_algEquiv_autCongr φ
+      continuous_invFun := continuous_algEquiv_autCongr φ.symm }
+  have hP : TauCeti.IsProPSylow ℓ P := isProPSylow_of_forall_map_eq_sylow ℓ hPc hPs
+  obtain ⟨htf, a, ha, haI, ha1⟩ := isProPSylow_torsionFree_and_exists_mem_inertia K ℓ
+    (hchar ▸ hℓ) (hP.map_continuousMulEquiv e)
+  obtain ⟨g, hg, rfl⟩ := ha
+  refine ⟨g, hg, mem_inertiaSubgroup_of_forall_pow_eq_one R hRK g fun ζ m hm hζ ↦ ?_,
+    fun hfin ↦ ha1 ?_⟩
+  · have h := TauCeti.apply_eq_self_of_mem_inertiaSubgroup_of_pow_eq_one haI hm (ζ := φ ζ)
+      (by rw [← map_pow, hζ, map_one])
+    change φ (g (φ.symm (φ ζ))) = φ ζ at h
+    rw [φ.symm_apply_apply] at h
+    exact φ.injective h
+  · obtain ⟨n, hn, hgn⟩ := hfin.exists_pow_eq_one
+    exact htf _ ⟨g, hg, rfl⟩ n hn.ne' (by rw [← map_pow, hgn, map_one])
 
 end SectionConjecture.Standard
