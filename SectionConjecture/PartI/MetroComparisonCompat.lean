@@ -577,9 +577,11 @@ there is a `LocalLevelComparison` for the levels `T_{b,n}` given by `L` and `W` 
 with `𝒟` along `ι_K = ι_v ∘ ι⁻¹ : K̄ → k̄`. `L` and `W` come before `b`, since the coordinates of
 Prop. 4.4 adapted to `(L, W)`, and with them `b₀`, are fixed before `b` (l.493–497).
 
-The genus must be at least two. In genus one `Δ` is abelian, so its image `incl Δ` in
-`OuterPullback ρ` is trivial and the coefficients `V_{n,m}` vanish, while `J_n[p^m]` does not
-(#1345). In genus at least two the centre of `Δ` is trivial, so `incl` is injective.
+The hypothesis `2 ≤ genus K F` is a simplification (#1345). With it the centre of `Δ` is trivial
+(`center_geomProP_eq_bot`), so `incl : Δ → OuterPullback ρ` is injective and `incl Δ ∩ H` is the
+geometric fundamental group of `C_n` and `Z_n`. Without it the statement still holds, vacuously in
+genus at most one: there `Δ` is abelian, so `incl` is trivial while `Δ^ab ≠ 0` in genus one, and
+no `AbelianSplitting ρ` exists (`AbelianSplitting.comp_incl`).
 
 The global comparison is produced here rather than given. `LevelComparison` determines `e` only up
 to automorphisms that commute with the Galois action and the norms between the levels, and such an
