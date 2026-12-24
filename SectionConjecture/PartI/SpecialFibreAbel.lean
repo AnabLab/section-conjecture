@@ -3,7 +3,7 @@ import SectionConjecture.Standard.RelativeJacobian
 import SectionConjecture.Standard.NeronMapping
 import SectionConjecture.Standard.SplitPlace
 import SectionConjecture.Foundations.IntSubringDVR
-import SectionConjecture.Foundations.CurveJacobian
+import SectionConjecture.Phase2.Jacobians
 import OAI.ArithmeticGeometry.OrdinaryLocus.Openness.FiberDimension
 import OAI.ArithmeticGeometry.OrdinaryLocus.Openness.GeometricDimension
 import OAI.NumberTheory.Transcendence.Geo.Smooth.DimensionSmooth
@@ -362,7 +362,7 @@ theorem exists_closedFibre_abel (𝒢 : GoodModels 𝒥 z O) :
   -- The special fibre: `a` is Albanese at a reduced point `y₀`.
   obtain ⟨y₀⟩ := exists_point_closedFibre 𝒢.curve (z ≫ (curveSelfIso (X := X)).hom)
   let X₀ := 𝒢.curve.closedCurve
-  let 𝒥₀ := X₀.jacobianData
+  let 𝒥₀ := (Phase2.jacobiansExist κ X₀).some
   let e : (closedFibre O).obj 𝒢.curve.sch ≅ X₀.baseChange κ := (baseChangeSelfIso X₀.toOver).symm
   let z₀ : X₀.Point κ := y₀ ≫ e.hom
   obtain ⟨b₀, hb₀⟩ : ∃ b₀, b₀ = (closedFibre O).map a ≫ i₀.hom := ⟨_, rfl⟩
