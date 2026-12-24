@@ -993,6 +993,99 @@ theorem coeff_weightedPush_eq (hΓ : IsAffineGroup G Γ) (μ : IntegralMeasure p
   exact coeff_pushPoly_eq h (lvlMap h) _ _ _ _ _ (fun γ => alphaW_lvlMap hΓ hm h v j γ)
     (fun γ i => by rw [← reduceVec_lvl h, actOn_lvlMap]) hν
 
+/-! ### Nonvanishing modulo `p` at a congruence level -/
+
+open Topology in
+/-- A neighbourhood of `1` contains all matrices congruent to `1` modulo `p^n`, for large `n`. -/
+theorem exists_level_subset_of_mem_nhds {ι : Type} [Fintype ι] [DecidableEq ι]
+    {s : Set (Matrix ι ι ℤ_[p])} (hs : s ∈ 𝓝 (1 : Matrix ι ι ℤ_[p])) :
+    ∃ n, ∀ A : Matrix ι ι ℤ_[p], A.map (PadicInt.toZModPow n) = 1 → A ∈ s := by
+  have hs' : s ∈ @nhds (ι → ι → ℤ_[p]) _ (fun i j => (1 : Matrix ι ι ℤ_[p]) i j) := hs
+  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp hs'
+  obtain ⟨n, hn⟩ := PadicInt.exists_pow_neg_lt p hε
+  refine ⟨n, fun A hA => ?_⟩
+  suffices h : (fun i j => A i j) ∈ Metric.ball (fun i j => (1 : Matrix ι ι ℤ_[p]) i j) ε from
+    hball h
+  rw [Metric.mem_ball, dist_pi_lt_iff hε]
+  intro i
+  rw [dist_pi_lt_iff hε]
+  intro j
+  have h1 := congrFun (congrFun hA i) j
+  rw [Matrix.map_apply] at h1
+  have hij : PadicInt.toZModPow n (A i j - (1 : Matrix ι ι ℤ_[p]) i j) = 0 := by
+    rw [map_sub, h1]
+    by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
+  have hmem : A i j - (1 : Matrix ι ι ℤ_[p]) i j ∈ Ideal.span {(p : ℤ_[p]) ^ n} := by
+    rw [← PadicInt.ker_toZModPow]
+    exact RingHom.mem_ker.mpr hij
+  rw [dist_eq_norm]
+  exact lt_of_le_of_lt ((PadicInt.norm_le_pow_iff_mem_span_pow _ n).mpr hmem) hn
+
+open Topology in
+/-- **Congruence kernels are cofinal** among the open normal subgroups. -/
+theorem exists_congruence_le (U : OpenNormalSubgroup Γ) : ∃ n, congruence Γ n ≤ U := by
+  have hU : (U : Set Γ) ∈ 𝓝 (1 : Γ) := U.toOpenSubgroup.isOpen.mem_nhds U.toOpenSubgroup.one_mem
+  rw [nhds_subtype, Filter.mem_comap] at hU
+  obtain ⟨t, ht, hts⟩ := hU
+  rw [Units.isInducing_embedProduct.nhds_eq_comap, Filter.mem_comap] at ht
+  obtain ⟨t', ht', htt⟩ := ht
+  have ht'' : t' ∈ 𝓝 ((1 : Matrix (Index k f ⊕ Unit) (Index k f ⊕ Unit) ℤ_[p]),
+      MulOpposite.op (1 : Matrix (Index k f ⊕ Unit) (Index k f ⊕ Unit) ℤ_[p])) := ht'
+  obtain ⟨t1, ht1, t2, ht2, h12⟩ := mem_nhds_prod_iff.mp ht''
+  have ht2' : MulOpposite.op ⁻¹' t2 ∈
+      𝓝 (1 : Matrix (Index k f ⊕ Unit) (Index k f ⊕ Unit) ℤ_[p]) :=
+    MulOpposite.continuous_op.continuousAt.preimage_mem_nhds ht2
+  obtain ⟨n1, hn1⟩ := exists_level_subset_of_mem_nhds ht1
+  obtain ⟨n2, hn2⟩ := exists_level_subset_of_mem_nhds ht2'
+  refine ⟨max n1 n2, fun g hg => hts (htt (h12 (Set.mk_mem_prod (hn1 _ ?_) (hn2 _ ?_))))⟩
+  · exact congruence_antitone (le_max_left _ _) hg
+  · exact congruence_antitone (le_max_right _ _) (inv_mem hg)
+
+/-- The primitive part is nonzero modulo `p` at some congruence level. -/
+theorem exists_level_toZMod_ne_zero (μ : IntegralMeasure p Γ) (hμ : μ ≠ 0) :
+    ∃ n, 1 ≤ n ∧ ∃ γ : Γ ⧸ (congruence Γ n).toSubgroup,
+      PadicInt.toZMod ((proj ℤ_[p] Γ (congruence Γ n) (μ.primitivePart hμ)).coeff γ) ≠ 0 := by
+  classical
+  obtain ⟨U, g, hg⟩ := μ.primitivePart_nonzero_mod hμ
+  obtain ⟨n', hn'⟩ := exists_congruence_le U
+  refine ⟨max n' 1, le_max_right _ _, ?_⟩
+  have hle : congruence Γ (max n' 1) ≤ U := (congruence_antitone (le_max_left _ _)).trans hn'
+  by_contra hall
+  push Not at hall
+  apply hg
+  rw [← TauCeti.completedGroupAlgebra.mapDomain_mapOfLE_proj hle]
+  change PadicInt.toZMod (Finsupp.mapDomain _
+    (proj ℤ_[p] Γ (congruence Γ (max n' 1)) (μ.primitivePart hμ)).coeff g) = 0
+  rw [Finsupp.mapDomain, Finsupp.sum_apply, map_finsuppSum, Finsupp.sum]
+  refine Finset.sum_eq_zero fun γ _ => ?_
+  rw [Finsupp.single_apply]
+  split_ifs
+  · exact hall γ
+  · exact map_zero _
+
+/-- **Choice of `v`** (`layer.tex` l.80–83): invertibility modulo `p` makes the weight
+nonzero at a given class. -/
+theorem exists_alphaW_ne_zero (hf : 1 ≤ f) (hΓ : IsAffineGroup G Γ) (hn : 1 ≤ n)
+    (γ : Γ ⧸ (congruence Γ n).toSubgroup) :
+    ∃ v : Index k f → ℤ_[p], alphaW hΓ n v (.inr ⟨0, hf⟩) γ ≠ 0 := by
+  classical
+  obtain ⟨h, a, hh⟩ := exists_affine_rep hΓ γ
+  set e : Index k f → ℤ_[p] := Pi.single (.inr ⟨0, hf⟩) 1
+  refine ⟨h⁻¹.val *ᵥ e, ?_⟩
+  have hv : linOn hΓ γ (reduceVec n (h⁻¹.val *ᵥ e)) = fun i => PadicInt.toZModPow n (e i) := by
+    rw [linOn_eq_mulVec hΓ γ h a hh]
+    funext i
+    change (h.val.map (PadicInt.toZModPow n) *ᵥ
+      (PadicInt.toZModPow n ∘ (h⁻¹.val *ᵥ e))) i = _
+    rw [← RingHom.map_mulVec, mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one,
+      one_mulVec]
+  have h1 : ((1 : ZMod (p ^ n)).val : ZMod p) = 1 := by
+    rw [← ZMod.cast_eq_val]
+    exact ZMod.cast_one (dvd_pow_self p (by omega))
+  rw [alphaW, hv]
+  simp only [e, Pi.single_eq_same, map_one, h1]
+  exact one_ne_zero
+
 /-- **The witness of draft Prop 4.4** (`layer.tex` l.71–123: "Detecting a weighted measure"
 and the choice of `s` and `P_j`). For a nonzero measure there are `v, x ∈ T` such that, for
 all levels `n ≥ N`, the weighted pushforwards `C_j` of the primitive part have no homogeneous
