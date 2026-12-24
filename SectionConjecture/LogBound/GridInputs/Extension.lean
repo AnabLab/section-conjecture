@@ -17,13 +17,13 @@ open Filter Topology OAI.NumberTheory.Transcendence
 open PeriodBounds LimitStates Schanuel.MovingFlags
 open Grid Grid.PuiseuxBounds
 
-local instance : OriginalSpaceLaws := OriginalSpaceLaws.holds
-local instance : Arena.Facts := Arena.Facts.holds
-local instance : Vec.Meter := Vec.Meter.holds
-local instance : FullBandLaws := FullBandLaws.holds
-local instance : Vec.Speed := Vec.Speed.holds
-local instance : Vec.MoreSpeed := Vec.MoreSpeed.holds
-local instance : Digit := ⟨2, Nat.prime_two⟩
+local instance extendOriginalSpaceLaws : OriginalSpaceLaws := OriginalSpaceLaws.holds
+local instance extendArenaFacts : Arena.Facts := Arena.Facts.holds
+local instance extendMeter : Vec.Meter := Vec.Meter.holds
+local instance extendFullBandLaws : FullBandLaws := FullBandLaws.holds
+local instance extendSpeed : Vec.Speed := Vec.Speed.holds
+local instance extendMoreSpeed : Vec.MoreSpeed := Vec.MoreSpeed.holds
+local instance extendDigit : Digit := ⟨2, Nat.prime_two⟩
 
 /-- The nodes whose recursion reads only the path entries in `[-A, A + 1]`. -/
 def box (A : ℤ) : Sheet where
