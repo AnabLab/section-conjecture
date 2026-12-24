@@ -473,8 +473,8 @@ theorem exists_ratRegPair_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ ge
   have hL := hPLH.2.1
   have hLH := hPLH.2.2
   have hfin1 := hasFinitePCohomology_outerPullback_galS S p hF hg hp hpS hρ
-  have hfin2 := hasFinitePCohomology_outerPullback_local (ρ := ρ.comp (localGalHom S k ι)) p k
-    hF hg (hρ.comp hιv)
+  have hfin2 := hasFinitePCohomology_outerPullback_local (ρ := ρ.comp (localGalHom S k ι)) p p
+    k hF hg (hρ.comp hιv)
   have hGl := tendsto_finrank_ratSpecQuotient p s χ hD hρ hχ hfin1 P hP L hL
   have : IsTopologicalGroup (Field.absoluteGaloisGroup k) := inferInstance
   have hLo := tendsto_finrank_ratSpecResQuotient (G' := Field.absoluteGaloisGroup k) (ρ := ρ)
