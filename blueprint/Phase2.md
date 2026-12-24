@@ -38,26 +38,28 @@ sequence. The images of the translates need not be distinct.
 
 `HeightQuotient.lean` tests boundedness on positive-dimensional quotient abelian
 varieties, including quotients with disconnected kernel. Each quotient comes with
-a projective embedding. For boundedness and divergence the logarithmic projective
-height is interchangeable with a symmetric ample canonical height by ample comparison
-and the bounded difference between Weil and canonical heights for a symmetric bundle.
-The comparison is only needed for each fixed quotient. It remains to formalize this
-comparison and the following two applications of §2, `lemma:height-decomposition`.
+a projective embedding. The two sequence arguments use the same height
+decomposition from §2, `lemma:height-decomposition`. Its existence and the
+construction of rational orthogonal projectors are still open.
 
-* If all quotient heights diverge, the isogeny in the decomposition cannot have a
-  low factor. Its projection to that factor would give a bounded quotient on a
-  subsequence. Use §4, `thm:all-high`.
-* Otherwise we have a bounded quotient $Q$ and divergence on every larger-dimensional
-  quotient. Compose an isogeny back from the product with the quotient map to $Q$.
-  If it is nonzero on any high factor, take the fastest such factor. Its contribution
-  has norm at least a positive constant times the square root of its scale by
-  `eq:sequence-nondegenerate`. All slower terms are little-oh of that square root.
-  This contradicts boundedness of the fixed multiple of the points on $Q$.
-  Thus the low factor surjects onto $Q$, and its dimension equals $\dim Q$ since
-  its projection is bounded. Use the low-factor argument at the end of §8.
+* If every quotient height diverges, a bounded factor would give a contradiction.
+  Restrict the given embedding to the image of the corresponding endomorphism.
+  This gives a positive-dimensional quotient with bounded height on the subsequence
+  (`HeightDecomposition.lean`).
+* In the other case, use the decomposition directly. If all scales diverge,
+  apply the all-high argument. Otherwise the bounded first projection has scale
+  one. Its image sequence eventually avoids each torsion coset of smaller dimension.
+  Indeed, the inverse image of such a coset is covered by finitely many proper
+  torsion cosets. Genericity and the hypothesis on $X$ exclude each of these
+  (`LowAvoid.lean`). This supplies the bounded coordinate for the end of §8
+  without comparing its dimension with that of the chosen quotient.
 
-Both cases still need the scaled Lie projectors and the enlarged products in
-`prop:sequence-implies-nondensity`. The strict dimension bound on the cosets gives
+In both cases `ScaledProjectors.lean` gives a fixed limit of rational projectors
+on a subsequence. For real scales, `LowScales.lean` rounds up before clearing
+denominators. The rounded normalization retains the uniform upper bounds.
+The two fixed-projector statements in `AbelianZP.lean` still require the Lie
+rank estimate and the enlarged products of `prop:sequence-implies-nondensity`.
+The strict dimension bound on the cosets gives
 the forbidden codimension. The normalized slower coordinates copied into each
 larger product tend to zero, so the complementary projector still sends the
 normalized points to zero. This contradicts §2, `thm:sequence`.
