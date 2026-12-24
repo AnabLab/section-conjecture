@@ -4,6 +4,7 @@ name: Maintenance
 #   contributors into the merge queue (scripts/enqueue.py).
 # - Reruns CI on main when no run exists for its head (merges made by GitHub
 #   do not always trigger push workflows).
+# - Cancels runs of merge groups that no longer exist (scripts/cancel-stale-groups.py).
 # - Releases stale claims.
 # - Keeps `blocked` and `available` right on work items (scripts/work-items.py).
 # It never checks out or runs code from pull requests.
@@ -73,6 +74,9 @@ jobs:
             echo "no CI run for main at $head: dispatching one"
             gh workflow run ci.yml --ref main
           fi
+
+      - name: Cancel runs of merge groups that no longer exist
+        run: python3 scripts/cancel-stale-groups.py || true
 
       - name: Release stale claims
         run: python3 scripts/release-stale-claims.py
