@@ -1,5 +1,7 @@
 import SectionConjecture.PartI.GenericValuation
 import SectionConjecture.PartI.ChartDisk
+import SectionConjecture.PartI.ChartHorizontal
+import SectionConjecture.PartI.ChartVertical
 import SectionConjecture.PartI.SpecialFibrePoints
 import OAI.ArithmeticGeometry.Models.SpreadingOut.SmoothGeometricIntegrality
 import OAI.NumberTheory.Transcendence.Shared.Smooth
@@ -693,30 +695,60 @@ this is said as: some valuation subring `W ⊂ 𝒪_Q` over `𝒪_{ℂ_p}` conta
 is the composite of `𝒪_Q` with `𝒪_{ℂ_p}` on the residue field `ℂ_p` of `Q`.) If `g ∈ O_Y` has
 `ord_Q g ≥ 0` at every `Q` in `]x[`, then `g ∈ 𝒪_{𝒳,x}`.
 
-Proof. For `x = ξ`, `𝒪_{𝒳,ξ} = O_Y` by `hφ`. Otherwise take an affine open `U = Spec A ∋ x` of
-the integral scheme `𝒳`, so `A ⊂ F` and `𝒪_{𝒳,x} = A_𝔮`, `𝔮` the prime of `x`.
-* `A[1/p]`, the ring of the smooth affine curve `U_η` over `ℂ_p`, is a Dedekind domain. Its maximal
-  ideals are the places `Q` of `F` with `A ⊂ 𝒪_Q`, and `A[1/p] = ⋂ 𝒪_Q` over them.
-* A pole `Q` of `g` on `U_η` is not in `]x[`. If the `𝒪_{ℂ_p}`-algebra `ev_Q(A) ⊂ ℂ_p` is not in
-  `𝒪_{ℂ_p}`, it contains the inverse of an element of `𝔪`, so the closure of `Q` in `U` misses
-  `U_s`. Otherwise `ev_Q(A) = 𝒪_{ℂ_p}`, and the closure meets `U_s` in one point. It is not `x`:
-  else `𝒪_{𝒳,x}` lies in the composite of `𝒪_Q` and `𝒪_{ℂ_p}`, and `Q ∈ ]x[`. Either way some
-  `s_Q ∈ A` vanishes at `Q` and not at `x`. For `s` a product of powers of the `s_Q`,
-  `s ∉ 𝔮` and `s g ∈ A[1/p]`.
-* `A[1/p] ∩ O_Y = A`. `U_s` is open in the irreducible `𝒳_s` and reduced, so `𝔪A` is the prime
-  of `ξ`, and `O_Y = A_{𝔪A}`. If `b ∈ A` and `b / c ∈ O_Y` for some `c ∈ 𝒪_{ℂ_p}`, then
-  `u b ∈ cA` for some `u ∉ 𝔪A`. `u` is a nonzerodivisor on `A/𝔪A`, a domain, so it is one on
-  `A/cA` (Stacks Project, Tag 046Z, applied at the maximal ideals of `A` over `𝔪`; `A` is flat
-  and of finite presentation over `𝒪_{ℂ_p}`). So `b ∈ cA`.
-
-Hence `s g ∈ A` and `g ∈ A_𝔮`. -/
+Proof. At the generic point `ξ` use the stalk isomorphism. Otherwise take a standard étale
+chart `S` at the closed point `x` and write `J = 𝔪S` for the prime of the special fibre.
+* Invert the nonzero constants in the local ring. The result is normal by smoothness.
+  If it does not contain `g`, a valuation ring containing it but missing `g` defines
+  a place of the function field. Refine the valuation on its residue field so that
+  it lies over the base valuation ring and still contains the original local ring.
+  This puts the place in the tube, contradicting the hypothesis (`ChartHorizontal`).
+* We now have `g s c = a` for `s, a ∈ S`, with `s` nonvanishing at `x` and `c` a nonzero
+  constant. Since `g ∈ S_J`, some `u ∉ J` has `u a ∈ cS`. Such `u` is regular modulo
+  `c` by flatness over the polynomial ring (`ChartVertical`), so `a ∈ cS`. -/
 theorem mem_localSubring_of_forall_ord_nonneg (x : 𝒳.sch.left)
     (hx : φ.base (IsLocalRing.closedPoint OY.1) ⤳ x) (g : F) (hg : g ∈ OY.1)
     (hQ : ∀ Q : TauCeti.Place ℂ_[p] F,
       (∃ W : OverInt p F, W.1 ≤ Q.integers ∧ localSubring φ x ≤ W.1.toSubring) →
         0 ≤ Q.ord g) :
     g ∈ localSubring φ x := by
-  sorry
+  by_cases hxξ : x = φ.base (IsLocalRing.closedPoint OY.1)
+  · subst x
+    rw [mem_localSubring_iff hx, Scheme.stalkTo_rfl]
+    obtain ⟨t, ht⟩ := hφ.bijective_stalkClosedPointTo.2 ⟨g, hg⟩
+    exact ⟨t, congrArg Subtype.val ht⟩
+  obtain ⟨S, _, _, _, _, _, ι, ψ, hι, hι𝒪, hR, hOY⟩ :=
+    exists_standardEtaleChart p OY X 𝒳 η hη φ hφ x hx (hφ.isClosed_singleton hη hx hxξ)
+  have : IsDomain S := hι.isDomain ι
+  have : Algebra.Smooth (PadicComplexInt p) S :=
+    Algebra.Smooth.comp _ (MvPolynomial (Fin 1) (PadicComplexInt p)) S
+  let J := (maximalIdeal (PadicComplexInt p)).map (algebraMap _ S)
+  have hmem : ∀ z, z ∈ OY.1 ↔ ∃ a s : S, s ∉ J ∧ z * ι s = ι a := fun z ↦ by
+    rw [← SetLike.mem_coe, hOY]; rfl
+  -- Invert the nonzero constants, then apply the order hypothesis.
+  obtain ⟨T, _, hAT, hk, hT⟩ := exists_normal_subring_of_chart (localSubring φ x)
+    ι ψ hι hι𝒪 hR OY.1 (by
+      intro z hz
+      obtain ⟨a, s, hs, ha⟩ := (hmem z).mp hz
+      exact ⟨a, s, fun h ↦ hs (h ▸ J.zero_mem), ha⟩)
+  have hgT := mem_of_forall_ord_nonneg (X.isFunctionField_of_flat_mono η hη)
+    (localSubring φ x) ι ψ hι hι𝒪 hR T hAT hk g hQ
+  obtain ⟨a, s, c, hs, hc, ha⟩ := hT g hgT
+  -- The second expression for g, regular at the generic point of the special fibre,
+  -- shows that the constant denominator c divides a already in the chart ring.
+  obtain ⟨r, u, hu, hr⟩ := (hmem g).mp hg
+  have hua : u * a ∈ Ideal.span {algebraMap (PadicComplexInt p) S c} := by
+    refine Ideal.mem_span_singleton.mpr ⟨r * s, hι ?_⟩
+    rw [map_mul, map_mul, map_mul, ← ha, ← hr]
+    ring
+  have hJ := isPrime_of_localization_eq_subring ι hι OY.1.toSubring J hmem
+  obtain ⟨b, hb⟩ := Ideal.mem_span_singleton.mp
+    (mem_span_of_mul_mem_of_isStandardEtale hJ hc hu a hua)
+  have hc' : ι (algebraMap _ S c) ≠ 0 := by
+    rw [hι𝒪]
+    exact (map_ne_zero _).mpr (fun h ↦ hc (Subtype.ext h))
+  rw [← SetLike.mem_coe, hR]
+  refine ⟨b, s, hs, mul_right_cancel₀ hc' ?_⟩
+  rw [ha, hb, map_mul, mul_comm]
 
 /-- **(c2) The equation of a section through `x`** (part of `exists_isUnit_localSubring`; draft
 §3, `metrodisks.tex` l.62–80). Let `x` be a point of `𝒳_s` and `Q` a place of `F/ℂ_p` in the tube
