@@ -1,5 +1,6 @@
 import SectionConjecture.Standard.KummerFunctoriality
-import SectionConjecture.Standard.KummerSaturation
+import SectionConjecture.Standard.KummerSaturated
+import SectionConjecture.Standard.LocalFieldFinite
 import SectionConjecture.PartI.DefectProperties
 import Mathlib.Algebra.Module.Torsion.Prod
 
@@ -11,11 +12,12 @@ with a submodule `M^new`, and `Φ : M → H¹(Gal(K̄/K), T_pJ)` a linear map wi
 outside a finite set `S`. Suppose that `J` and an abelian variety `F` are related by
 `a : J → F` and `i : F → J` with `i_* a_* Φ(x) = N Φ(x)` for `x ∈ M^new` and some `N ≠ 0`. For an
 embedding `σ : K → ℂ_p`, let `N_σ = {x ∈ M^new : loc_σ Φ(x) ∈ κ(J(K_σ))}` (`kummerLocus`). Then:
-* `isTorsionFree_quotient_kummerLocus`: if `M^new` is saturated in `M`, so is `N_σ`;
+* `isTorsionFree_quotient_kummerLocus`, `isTorsionFree_quotient_kummerLocus_localField`: if
+  `M^new` is saturated in `M`, so is `N_σ`;
 * `finrank_le_finrank_kummerLocus_add_defect`: `rank M^new ≤ rank N_σ + δ_p(F/K)`.
 
 Proof. Saturation: `M / N_σ` embeds in `M / M^new × H¹(K_σ, T_pJ) / κ(J(K_σ))`, and the second
-factor is torsion-free (`isTorsionFree_kummerImage`). Rank: consider
+factor is torsion-free (`isTorsionFree_quotient_kummerImage`, #911). Rank: consider
 `ψ : M^new → H¹(K_σ, T_pF) / κ(F(K_σ))`, `x ↦ loc_σ (a_* Φ x)`. Its image lies in the
 `σ`-component of the image of the classes of `F` unramified outside `S` under `kummerCost`, which
 has rank at most `δ_p(F/K)` (`rank_kummerCost_le`). Its kernel lies in `N_σ`: if
@@ -71,6 +73,15 @@ theorem isTorsionFree_quotient_kummerLocus (ισ : Kb →ₐ[K] AlgebraicClosure
 
 variable [NumberField K]
 
+/-- **Saturation of the locally Kummer part at a place over `p`**: if `M^new` is saturated in
+`M`, so is `kummerLocus` along `ι : K̄ → \overline{K_σ}`, since the integral Kummer image over the
+finite extension `K_σ` of `ℚ_p` is saturated (`isTorsionFree_quotient_kummerImage`). -/
+theorem isTorsionFree_quotient_kummerLocus_localField (σ : K →+* ℂ_[p])
+    (ισ : Kb →ₐ[K] AlgebraicClosure (localField p σ)) [Module.IsTorsionFree ℤ_[p] (M ⧸ Mnew)] :
+    Module.IsTorsionFree ℤ_[p] (M ⧸ kummerLocus Mnew Φ ισ) :=
+  have := isTorsionFree_quotient_kummerImage (ofTC J) (localField p σ) p
+  isTorsionFree_quotient_kummerLocus Mnew Φ ισ
+
 /-- **Lemma 5.3, general form, the rank bound** (draft §5, `lem:kcost`, l.471–498): under
 `i_* a_* Φ = N Φ` on `M^new` with `N ≠ 0` and `Φ` unramified outside `S`, the locally Kummer part
 of `M^new` at `σ` has corank at most `δ_p(F/K)` in `M^new`. -/
@@ -99,7 +110,7 @@ theorem finrank_le_finrank_kummerLocus_add_toNat_defect [Module.Finite ℤ_[p] M
       exact (congrArg (locTate (ι σ) 1) (hai x x.2)).trans (map_smul _ _ _)
     change coeffMap (tateRepHom (localField p σ) p i) 1 (locTate (ι σ) 1 (aS (Φ x))) ∈ _ at h2
     rw [h3] at h2
-    have := isTorsionFree_kummerImage p (ofTC J) σ
+    have := isTorsionFree_quotient_kummerImage (ofTC J) (localField p σ) p
     have h4 : N • (Submodule.Quotient.mk (locTate (ι σ) 1 (Φ x)) :
         _ ⧸ kummerImage (ofTC J) (localField p σ) p) = 0 := by
       rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
