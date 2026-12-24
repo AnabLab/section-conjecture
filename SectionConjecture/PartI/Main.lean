@@ -40,6 +40,7 @@ import SectionConjecture.PartI.LocalTower
 import SectionConjecture.PartI.UnramifiedRadicals
 import SectionConjecture.PartI.RadicalDivisor
 import SectionConjecture.PartI.GenericAbel
+import SectionConjecture.PartI.NormalizedAbel
 import SectionConjecture.PartI.Separation
 import SectionConjecture.PartI.TowerNormalizedAbel
 import SectionConjecture.PartI.AbelRigidity
@@ -5967,20 +5968,130 @@ theorem exists_levelResidue {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK
           e.comp (levelDeckMap s g).toRingHom = (σ : _ →+* _).comp e := by
   sorry
 
+/-- **The geometric cover is the base change of the descended one** (draft §5, splitglobal.tex
+l.9–14, with Lemma 8.2: `F = K · e(FE)`). The isomorphism `e : Ω_{FE} ≃ Ω_F` carries the function
+field `M_E` of the cover of `X_Ē` at level `b` for `fE` (`Standard.geometricAbelianField`) onto the
+field `levelGeom` of the geometric cover at level `b` for `f`.
+
+Proof:
+* `⊆`: `e(Ē) = K̄`, and `M_E = Ē · coverField fE` (the step `hEq` inside
+  `Standard.exists_iso_cover_of_coverField`). `e(coverField fE) ⊆ coverField f` by
+  `CoverDescent.apply_coverField`, which needs `f` to be a geometrically abelian section. Both
+  follow from `D.compat`: for `g ∈ G_K` pick `σ` over `g` such that `e⁻¹ σ e` represents a value of
+  `fE`; then `compat` puts `σ` in `f(g) · closure ⁅Δ, Δ⁆`.
+* `⊇` by degrees: `levelGeom ⊆ K̄ · Fix(Δ_b(F))`, which has degree `p^{2gb}` over `K̄ F`
+  (`Standard.finrank_geometricAbelianField`), as does `e(M_E)` over `e(Ē · FE) = K̄ F`
+  (`D.generates`, `D.genus_eq`). This avoids continuity of `f`, which is not given.
+
+This needs further decomposition. -/
+theorem image_geometricAbelianField {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
+    {f : GK K F → Pi1 K F} {E : IntermediateField ℚ K} (hF : IsCurveFunctionField K F)
+    (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime] (b : ℕ)
+    [Algebra (AlgebraicClosure E) (Ω D.FE)] [IsScalarTower E (AlgebraicClosure E) (Ω D.FE)] :
+    D.e '' (Standard.geometricAbelianField E D.FE (AlgebraicClosure E) p b : Set (Ω D.FE)) =
+      (levelGeom K F (coverSubgroup f p b) : Set (Ω F)) := by
+  sorry
+
+/-- `e⁻¹ : Ω_F ≃ Ω_{FE}` as an isomorphism of `E`-algebras (`e_constants`). -/
+noncomputable def eSymm {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) : Ω F ≃ₐ[E] Ω D.FE :=
+  { D.e.symm with
+    commutes' := fun a ↦ D.e.symm_apply_eq.mpr (D.e_constants a).symm }
+
+/-- **The Abel value of `X` read over `Ω_{FE}`**: `e⁻¹` carries `abelXValue = AJ_η(q)` to
+`-AJ_q(η)`, the value of the Abel map based at `q` at the generic point of `X`
+(`abelValue_abelJacobi_swap`). -/
+theorem map_eSymm_abelXValue {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) {p : ℕ} [Fact p.Prime]
+    (𝒞 : CoverTower D.fE p) (q : SAV.spec E (AlgebraicClosure E) ⟶ 𝒞.X.toOver)
+    (κ : AlgebraicClosure E →ₐ[E] Ω F) :
+    (ofTC 𝒞.𝒥X.J).map (D.eSymm : Ω F →ₐ[E] Ω D.FE) (D.abelXValue 𝒞 q κ) =
+      -abelValue (ofTC 𝒞.𝒥X.J)
+        (𝒞.𝒥X.abelJacobi (AlgebraicClosure E) (𝒞.X.rationalPointOfSpec q))
+        ((D.eSymm : Ω F →ₐ[E] Ω D.FE).comp κ)
+        (specMap (IsScalarTower.toAlgHom E D.FE (Ω D.FE)) ≫ 𝒞.ηX) := by
+  have hbase : (D.eSymm : Ω F →ₐ[E] Ω D.FE).comp D.baseEmb =
+      IsScalarTower.toAlgHom E D.FE (Ω D.FE) := by
+    ext x
+    exact D.e.symm_apply_apply _
+  rw [abelXValue, map_abelValue _ _ D.baseEmb _ _ hbase, ← Category.assoc, ← specMap_comp,
+    JacobianData.genericAbel,
+    abelValue_abelJacobi_baseChange_field 𝒞.𝒥X (IsScalarTower.toAlgHom E D.FE (Ω D.FE)) 𝒞.ηX,
+    abelValue_abelJacobi_swap,
+    abelValue_abelJacobi_baseChange_field 𝒞.𝒥X ((D.eSymm : Ω F →ₐ[E] Ω D.FE).comp κ) q]
+
+/-- **A deck transformation, read over `Ω_{FE}`**: for `g` in `levelDeck`, `e⁻¹ g e` fixes `FE`
+(`e_field`) and the algebraic closure of `E` in `Ω_{FE}`, which `e` carries into `K̄`. -/
+theorem exists_conj_of_mem_levelDeck {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
+    {f : GK K F → Pi1 K F} {E : IntermediateField ℚ K} (D : MarkDescent φ f E)
+    {U : Subgroup (Pi1 K F)} {g : Gal(Ω F / F)} (hg : g ∈ levelDeck K F U) :
+    ∃ τ : Gal(Ω D.FE / D.FE), τ ∈ (res E D.FE).ker ∧ ∀ y, D.e (τ y) = g (D.e y) := by
+  have hFE (x : D.FE) : D.e.symm (g (D.e (algebraMap D.FE (Ω D.FE) x))) =
+      algebraMap D.FE (Ω D.FE) x := by
+    obtain ⟨y, hy⟩ := D.e_field x
+    rw [hy, AlgEquiv.commutes, ← hy, RingEquiv.symm_apply_apply]
+  let τ : Gal(Ω D.FE / D.FE) :=
+    AlgEquiv.ofRingEquiv (f := D.e.trans (g.toRingEquiv.trans D.e.symm)) hFE
+  have hτ (y : Ω D.FE) : D.e (τ y) = g (D.e y) := D.e.apply_symm_apply _
+  refine ⟨τ, ?_, hτ⟩
+  rw [MonoidHom.mem_ker]
+  refine AlgEquiv.ext fun c ↦ Subtype.ext ?_
+  rw [res_apply_coe]
+  apply D.e.injective
+  rw [hτ]
+  have h1 : IsAlgebraic E (c : Ω D.FE) := mem_algebraicClosure_iff.mp c.2
+  have h3 : IsAlgebraic E ((D.eSymm.symm : Ω D.FE →ₐ[E] Ω F) c) :=
+    h1.algHom (D.eSymm.symm : Ω D.FE →ₐ[E] Ω F)
+  exact hg.1 _ (mem_algebraicClosure_iff.mpr (h3.tower_top K))
+
+/-- **Points over the descended cover field move to the geometric cover field**: by
+`image_geometricAbelianField`, `e` maps the function field `M_E` of the cover of `X_Ē` onto
+`levelGeom`, so a point over `M_E` gives one over `levelGeom` with the same image under `e`. -/
+theorem exists_point_levelGeom {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (hF : IsCurveFunctionField K F) (D : MarkDescent φ f E)
+    (p : ℕ) [Fact p.Prime] (b : ℕ) [Algebra (AlgebraicClosure E) (Ω D.FE)]
+    [IsScalarTower E (AlgebraicClosure E) (Ω D.FE)] (A : SAV.AbVar E)
+    (x : A.Point (Standard.geometricAbelianField E D.FE (AlgebraicClosure E) p b)) :
+    ∃ y : A.Point (levelGeom K F (coverSubgroup f p b)),
+      A.map (IsScalarTower.toAlgHom E (levelGeom K F (coverSubgroup f p b)) (Ω F)) y =
+        A.map (D.eSymm.symm : Ω D.FE →ₐ[E] Ω F)
+          (A.map ((Standard.geometricAbelianField E D.FE (AlgebraicClosure E) p b).val.restrictScalars
+            E) x) := by
+  let M := Standard.geometricAbelianField E D.FE (AlgebraicClosure E) p b
+  have h2 := D.image_geometricAbelianField hF p b
+  have hmem (m : M) : D.e (m : Ω D.FE) ∈ levelGeom K F (coverSubgroup f p b) := by
+    have : D.e (m : Ω D.FE) ∈ (levelGeom K F (coverSubgroup f p b) : Set (Ω F)) :=
+      h2 ▸ ⟨m, m.2, rfl⟩
+    exact this
+  let ψ : M →ₐ[E] levelGeom K F (coverSubgroup f p b) :=
+    { toFun := fun m ↦ ⟨D.e (m : Ω D.FE), hmem m⟩
+      map_one' := Subtype.ext (map_one D.e)
+      map_mul' := fun x y ↦ Subtype.ext (map_mul D.e (x : Ω D.FE) y)
+      map_zero' := Subtype.ext (map_zero D.e)
+      map_add' := fun x y ↦ Subtype.ext (map_add D.e (x : Ω D.FE) y)
+      commutes' := fun a ↦ Subtype.ext
+        (((D.eSymm.symm : Ω D.FE →ₐ[E] Ω F).comp (M.val.restrictScalars E)).commutes a) }
+  refine ⟨A.map ψ x, ?_⟩
+  rw [← SAV.AbVar.map_comp, ← SAV.AbVar.map_comp]
+  rfl
+
 /-- **The cover is generated by a root of the Abel value** (layerfinite.tex l.41–44: "the
 geometric covers are pullbacks of multiplication by `p^n` by the Abel maps"; splitglobal.tex
 l.9–12). Let `Φ` be a `p^b`-th root of `abelXValue` in `J_X(Ω)`. Then `Φ` is defined over the
 function field `levelGeom` of the geometric cover at level `b`, and a deck transformation that
 fixes `Φ` fixes `levelGeom` pointwise. Together: `levelGeom = K̄ F(Φ)`.
 
-Proof: the cover depends on `f` only modulo `Δ_b`. By `D.compat`, `f` agrees modulo
-`closure ⁅Δ, Δ⁆ ⊆ Δ_b` with the base change of the section `fE`, which is continuous and
-geometrically abelian. `Standard.exists_iso_cover_of_coverField`, for that section and for the
-base change of `X` to `K` with the Abel–Jacobi system `𝒥X`, identifies the cover over `K̄` with
-the pullback of `[p^b]` by the Abel map at the `K̄`-point `q` (through `κ`). So `levelGeom` is
-generated over `K̄ F` by one root, and it contains every root, since two roots differ by a
-`p^b`-torsion point, which is defined over `K̄`. A deck transformation fixes `K̄` and `F`. This
-needs further decomposition. -/
+Proof: pass to `FE` through `e`. There the cover is the pullback of `[p^b]` by the Abel map of `X`
+over `Ē` at `q` (`Standard.exists_iso_cover_of_coverField`, for the continuous geometrically
+abelian section `fE`). Let `M_E` be its function field, and `Ψ ∈ J_X(M_E)` a `p^b`-th root of
+`AJ_q(η)` such that an automorphism over `Ē · FE` fixing `Ψ` fixes `M_E`
+(`Standard.exists_root_abelValue_geometricAbelianField`, the Kummer theory of the cover).
+* `e⁻¹` carries `abelXValue = AJ_η(q)` to `-AJ_q(η)` (`map_eSymm_abelXValue`), so `e⁻¹ Φ = -Ψ + t`
+  for a `p^b`-torsion point `t` over `Ē` (`PowAPI.desc`).
+* `e` carries `M_E` onto `levelGeom` (`image_geometricAbelianField`), so `Φ` is defined over
+  `levelGeom` (`exists_point_levelGeom`).
+* A deck transformation `g` fixing `Φ` gives `τ = e⁻¹ g e`, which fixes `FE` and `Ē`
+  (`exists_conj_of_mem_levelDeck`), hence `t` and `Ψ`, hence `M_E`; so `g` fixes `levelGeom`. -/
 theorem levelGeom_roots {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     {E : IntermediateField ℚ K} (hF : IsCurveFunctionField K F) (D : MarkDescent φ f E)
     {p : ℕ} [Fact p.Prime] (𝒞 : CoverTower D.fE p) (b : ℕ)
@@ -5991,7 +6102,72 @@ theorem levelGeom_roots {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F
         Φ₀ = Φ) ∧
     ∀ g ∈ levelDeck K F (coverSubgroup f p b), (ofTC 𝒞.𝒥X.J).map (galAlgHomE g) Φ = Φ →
       ∀ a ∈ levelGeom K F (coverSubgroup f p b), g a = a := by
-  sorry
+  classical
+  let e'' : Ω F →ₐ[E] Ω D.FE := D.eSymm
+  let eInv : Ω D.FE →ₐ[E] Ω F := D.eSymm.symm
+  let κ' : AlgebraicClosure E →ₐ[E] Ω D.FE := e''.comp κ
+  let : Algebra (AlgebraicClosure E) (Ω D.FE) := κ'.toAlgebra
+  have : IsScalarTower E (AlgebraicClosure E) (Ω D.FE) :=
+    IsScalarTower.of_algebraMap_eq fun a ↦ (κ'.commutes a).symm
+  have hab (g h : GK E D.FE) : D.fE (g * h) * (D.fE g * D.fE h)⁻¹ ∈ abelianLevel E D.FE p b :=
+    closure_commutator_le_abelianLevel p b (D.ab_fE g h)
+  -- the Kummer theory of the cover over `Ē`
+  obtain ⟨eC, -⟩ := Standard.exists_iso_cover_of_coverField D.curve D.fE D.continuous_fE
+    D.res_fE p b hab 𝒞.X 𝒞.ηX ⟨𝒞.flat_ηX, 𝒞.mono_ηX⟩ 𝒞.𝒥X (𝒞.C b) (𝒞.ηC b)
+    ⟨𝒞.flat_ηC b, 𝒞.mono_ηC b⟩ (𝒞.π b) (𝒞.ηC_π b) (𝒞.X.rationalPointOfSpec q)
+  obtain ⟨Ψ, hΨ, hfix⟩ := Standard.exists_root_abelValue_geometricAbelianField D.curve 𝒞.X 𝒞.ηX
+    ⟨𝒞.flat_ηX, 𝒞.mono_ηX⟩ 𝒞.𝒥X (AlgebraicClosure E) q p b ((𝒞.C b).baseChangeCurve _) eC
+  let M := Standard.geometricAbelianField E D.FE (AlgebraicClosure E) p b
+  obtain ⟨Ψ', hΨ'⟩ : ∃ Ψ', (ofTC 𝒞.𝒥X.J).map (M.val.restrictScalars E) Ψ = Ψ' := ⟨_, rfl⟩
+  rw [hΨ'] at hΨ hfix
+  obtain ⟨Φ', hΦ'⟩ : ∃ Φ', (ofTC 𝒞.𝒥X.J).map e'' Φ = Φ' := ⟨_, rfl⟩
+  -- `e⁻¹ Φ = -Ψ + t` with `t` torsion over `Ē`
+  have hpow : p ^ b • Φ' = -(p ^ b • Ψ') := by
+    rw [hΨ, ← hΦ', ← map_nsmul, hΦ]
+    exact D.map_eSymm_abelXValue 𝒞 q κ
+  have htor : p ^ b • (Φ' + Ψ') = 0 := by rw [smul_add, hpow, neg_add_cancel]
+  obtain ⟨t₀, -, ht₀⟩ := PowAPI.desc (ofTC 𝒞.𝒥X.J) (pow_pos (Fact.out : p.Prime).pos b) κ'
+    (Φ' + Ψ') htor
+  have hjM : (M.val.restrictScalars E).comp (IsScalarTower.toAlgHom E (AlgebraicClosure E) M) =
+      κ' := by
+    ext
+    rfl
+  -- the base change along `e`
+  obtain ⟨Φ₀, hΦ₀⟩ := D.exists_point_levelGeom hF p b (ofTC 𝒞.𝒥X.J)
+    (-Ψ + (ofTC 𝒞.𝒥X.J).map (IsScalarTower.toAlgHom E (AlgebraicClosure E) M) t₀)
+  refine ⟨⟨Φ₀, ?_⟩, ?_⟩
+  · have hinv : eInv.comp e'' = AlgHom.id E (Ω F) := AlgEquiv.symm_comp D.eSymm
+    have h3 : (ofTC 𝒞.𝒥X.J).map (M.val.restrictScalars E)
+        ((ofTC 𝒞.𝒥X.J).map (IsScalarTower.toAlgHom E (AlgebraicClosure E) M) t₀) = Φ' + Ψ' := by
+      rw [← SAV.AbVar.map_comp, hjM, ht₀]
+    rw [hΦ₀, map_add, map_neg, h3, hΨ', show -Ψ' + (Φ' + Ψ') = Φ' by abel, ← hΦ',
+      ← SAV.AbVar.map_comp, hinv, SAV.AbVar.map_id]
+  · intro g hg hgΦ a ha
+    obtain ⟨τ, hτres, hτ⟩ := D.exists_conj_of_mem_levelDeck hg
+    let τE : Ω D.FE →ₐ[E] Ω D.FE := τ.toAlgHom.restrictScalars E
+    have hfixK (y : Ω D.FE) (hy : y ∈ Kbar E D.FE) : τ y = y := by
+      have h := congrArg (fun σ : GK E D.FE ↦ ((σ ⟨y, hy⟩ : Kbar E D.FE) : Ω D.FE))
+        (MonoidHom.mem_ker.mp hτres)
+      simpa only [res_apply_coe, AlgEquiv.one_apply] using h
+    have hτe : τE.comp e'' = e''.comp (galAlgHomE g) := by
+      ext y
+      change τ (D.e.symm y) = D.e.symm (g y)
+      rw [RingEquiv.eq_symm_apply, hτ, RingEquiv.apply_symm_apply]
+    have hτκ : τE.comp κ' = κ' := by
+      ext c
+      exact hfixK _ (mem_algebraicClosure_iff.mpr
+        ((Algebra.IsAlgebraic.isAlgebraic c).algHom κ'))
+    have hΦfix : (ofTC 𝒞.𝒥X.J).map τE Φ' = Φ' := by
+      rw [← hΦ', ← SAV.AbVar.map_comp, hτe, SAV.AbVar.map_comp, hgΦ]
+    have hΨfix : (ofTC 𝒞.𝒥X.J).map τE Ψ' = Ψ' := by
+      have : Ψ' = (ofTC 𝒞.𝒥X.J).map κ' t₀ - Φ' := by rw [ht₀]; abel
+      rw [this, map_sub, hΦfix, ← SAV.AbVar.map_comp, hτκ]
+    have hMfix := hfix τ hτres hΨfix
+    have ha' : a ∈ D.e '' (M : Set (Ω D.FE)) := by
+      rw [D.image_geometricAbelianField hF p b]
+      exact ha
+    obtain ⟨m, hm, rfl⟩ := ha'
+    rw [← hτ, hMfix m hm]
 
 open Classical in
 /-- **The coordinate of a point over a nondegenerate locus is injective on the cover's chart.**
