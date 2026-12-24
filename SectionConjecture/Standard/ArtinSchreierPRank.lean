@@ -360,7 +360,7 @@ theorem exists_div_eq_of_genus_eq_zero {k K : Type} [Field k] [Field K] [Algebra
   have hA0 : D + wdiv k h = 0 := by
     by_contra hne'
     have := WeilCurves.FunctionField.Divisor.deg_pos_of_nonneg_of_ne_zero hA hne'
-    rw [Divisor.deg_add, hD, Divisor.deg_div] at this
+    rw [WeilCurves.FunctionField.Divisor.deg_add, hD, Divisor.deg_div] at this
     exact lt_irrefl _ this
   exact ⟨h⁻¹, inv_ne_zero h0, by rw [Divisor.div_inv]; exact (neg_eq_of_add_eq_zero_left hA0)⟩
 
@@ -424,7 +424,8 @@ theorem exists_div_eq_of_invariant (hK : WeilCurves.FunctionField.genus k K = 0)
     · have hr : Q.restrict (K := K) ≠ P₀ := fun h ↦ hQ (huniq Q h)
       simp only [hr, ↓reduceIte, hunram Q hr, one_mul, hconst, Ne.symm hQ, add_zero]
   have hdeg0 := hE
-  rw [hdec, Divisor.deg_add, deg_conormOf, Divisor.deg_single, deg_eq_one] at hdeg0
+  rw [hdec, WeilCurves.FunctionField.Divisor.deg_add, deg_conormOf,
+    WeilCurves.FunctionField.Divisor.deg_single, deg_eq_one] at hdeg0
   have hcon : conormOf F (Finsupp.single P₀ 1) = Finsupp.single Q₀ (finrank K F : ℤ) := by
     have h1 : conormOf F (Finsupp.single P₀ (1 : ℤ)) = Finsupp.single Q₀ (ramIndex K Q₀) :=
       Finsupp.ext fun Q ↦ by
@@ -434,13 +435,13 @@ theorem exists_div_eq_of_invariant (hK : WeilCurves.FunctionField.genus k K = 0)
         · have hr : Q.restrict (K := K) ≠ P₀ := fun h ↦ hQ (huniq Q h)
           simp [Ne.symm hr, Ne.symm hQ]
     have h2 := deg_conormOf_single (L := F) P₀
-    rw [h1, Divisor.deg_single, deg_eq_one, deg_eq_one] at h2
+    rw [h1, WeilCurves.FunctionField.Divisor.deg_single, deg_eq_one, deg_eq_one] at h2
     rw [h1]
     congr 1
     simpa using h2
   set DK := EK - EK.deg • Finsupp.single P₀ (1 : ℤ)
   have hDK : DK.deg = 0 := by
-    rw [Divisor.deg_sub, Divisor.deg_zsmul, Divisor.deg_single, deg_eq_one]
+    rw [Divisor.deg_sub, Divisor.deg_zsmul, WeilCurves.FunctionField.Divisor.deg_single, deg_eq_one]
     ring
   have hE' : conormOf F DK = E := by
     change conormOfHom F DK = E
@@ -512,7 +513,8 @@ theorem exists_div_eq_of_sub (hK : WeilCurves.FunctionField.genus k K = 0)
     have hle : Subgroup.zpowers σ ≤ MulAction.stabilizer (F ≃ₐ[K] F) E :=
       Subgroup.zpowers_le.mpr (MulAction.mem_stabilizer_iff.mpr hσE)
     exact fun g ↦ MulAction.mem_stabilizer_iff.mp (hle (hσ g))
-  have hEdeg : E.deg = 0 := by rw [Divisor.deg_add, hD, Divisor.deg_div, add_zero]
+  have hEdeg : E.deg = 0 := by
+    rw [WeilCurves.FunctionField.Divisor.deg_add, hD, Divisor.deg_div, add_zero]
   obtain ⟨z, hz0, hz⟩ := exists_div_eq_of_invariant hK hQ₀ huniq hunram E hEdeg hinv
   refine ⟨z * (v : F)⁻¹, mul_ne_zero hz0 (inv_ne_zero hv0), ?_⟩
   rw [Divisor.div_mul hz0 (inv_ne_zero hv0), Divisor.div_inv, hz, hEdef]
@@ -617,8 +619,8 @@ theorem exists_div_eq_of_nsmul (p : ℕ) [hp : Fact p.Prime]
         MulAction.stabilizer (F ≃ₐ[K] F) (∑ i ∈ Finset.range p, (σ ^ i) • D) :=
       Subgroup.zpowers_le.mpr (MulAction.mem_stabilizer_iff.mpr hσs)
     have hdeg : (∑ i ∈ Finset.range p, (σ ^ i) • D).deg = 0 := by
-      rw [← Divisor.degHom_apply, map_sum]
-      simp [Divisor.degHom_apply, deg_smul, hD]
+      rw [← WeilCurves.FunctionField.Divisor.degHom_apply, map_sum]
+      simp [WeilCurves.FunctionField.Divisor.degHom_apply, deg_smul, hD]
     exact exists_div_eq_of_invariant hK hQ₀ huniq hunram _ hdeg
       fun g ↦ MulAction.mem_stabilizer_iff.mp (hle (hσ g))
   have hbase : (τ ^ (p - 1)) D ∈ Pr := by

@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.AbelKummer
 import SectionConjecture.Standard.PairingSupport
+import SectionConjecture.Standard.PicardDivisible
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 
 /-!
@@ -112,7 +113,11 @@ Jacobian and nothing on divisibility of `Pic⁰`; openai/math's abelian varietie
 function fields. -/
 theorem exists_nsmul_eq (hF : TauCeti.IsFunctionField k F) {m : ℕ} (hm : m ≠ 0) (x : Pic0 hF) :
     ∃ y : Pic0 hF, m • y = x := by
-  sorry
+  obtain ⟨⟨D, hD⟩, rfl⟩ := degreeZeroClassHom_surjective hF x
+  obtain ⟨E, hE, f, hf⟩ := PicardDivisible.exists_principal_eq_sub_nsmul hF hm D hD
+  refine ⟨cls hF E hE, ?_⟩
+  rw [← natCast_zsmul, ← cls_zsmul]
+  exact (cls_eq_cls_iff _ hD).mpr ⟨f, hf⟩
 
 omit [IsAlgClosed k] in
 theorem support_zsmul {m : ℤ} (hm : m ≠ 0) (D : TauCeti.Divisor k F) :
