@@ -62,12 +62,15 @@ theorem exists_subvariety_idempotent [CharZero k] [IsAlgClosed k] {G : AbVar k}
       add_mem' := by
         rintro f g ⟨hf, n, hn, hfn⟩ ⟨hg, n', hn', hgn⟩
         refine ⟨hf.add hg, n * n', Nat.mul_pos hn hn', fun y hy => ?_⟩
-        rw [AddMonoidHom.add_apply, smul_add, mul_comm, mul_nsmul, hfn y hy, mul_nsmul,
-          hgn y hy, smul_zero, smul_zero, add_zero]
+        have h1 : (n * n') • f y = 0 := by rw [mul_comm, mul_smul, hfn y hy, smul_zero]
+        have h2 : (n * n') • g y = 0 := by rw [mul_smul, hgn y hy, smul_zero]
+        change (n * n') • (f y + g y) = 0
+        rw [smul_add, h1, h2, add_zero]
       neg_mem' := by
         rintro f ⟨hf, n, hn, hfn⟩
         refine ⟨hf.neg, n, hn, fun y hy => ?_⟩
-        rw [AddMonoidHom.neg_apply, smul_neg, hfn y hy, neg_zero] }
+        change n • -(f y) = 0
+        rw [smul_neg, hfn y hy, neg_zero] }
   have hmul : ∀ g f : AddMonoid.End (G.Point k), Represented g → f ∈ J → g * f ∈ J := by
     rintro g f hg ⟨hf, n, hn, hfn⟩
     refine ⟨hg.comp hf, n, hn, fun y hy => ?_⟩
@@ -77,7 +80,7 @@ theorem exists_subvariety_idempotent [CharZero k] [IsAlgClosed k] {G : AbVar k}
       n • f ∈ J → f ∈ J := by
     rintro n f hn hf ⟨-, n', hn', hfn⟩
     refine ⟨hf, n' * n, Nat.mul_pos hn' hn, fun y hy => ?_⟩
-    rw [mul_nsmul]
+    rw [mul_smul]
     exact hfn y hy
   obtain ⟨N, hN, p, ⟨hp, n, hn, hpn⟩, -, hfp⟩ :=
     exists_idempotent_of_leftIdeal G J (fun f hf => hf.1) hmul hsat
@@ -89,9 +92,9 @@ theorem exists_subvariety_idempotent [CharZero k] [IsAlgClosed k] {G : AbVar k}
     refine (hker _).mp ?_
     have h := congrArg (fun φ : AddMonoid.End (G.Point k) => φ y) hπp
     change π (p y) = N • π y at h
-    rw [hq, AddMonoidHom.sub_apply, map_sub, h, AddMonoidHom.smul_apply, map_nsmul]
-    exact sub_self _
+    change π (N • y - p y) = 0
+    rw [map_sub, h, map_nsmul, sub_self]
   refine ⟨n • q, n * N, (((Represented.id.nsmul N).sub hp).nsmul n), Nat.mul_pos hn hN,
     fun y => B.points.nsmul_mem (hqB y) n, fun y hy => ?_⟩
   change n • (N • y - p y) = (n * N) • y
-  rw [smul_sub, hpn y hy, sub_zero, mul_nsmul]
+  rw [smul_sub, hpn y hy, sub_zero, mul_smul]
