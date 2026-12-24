@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.SplitNormLemmas
+import SectionConjecture.AbelianVarieties.PointTraceTower
 
 /-!
 # The remaining steps of the proof of Theorem 4.3 (#890)
@@ -50,7 +51,55 @@ theorem splitnorm_orbitTrace {Z : Over (Spec (.of k))} (B : SAV.AbVar k) (g : Z 
         SAV.specMap K.val ≫ x = SAV.specMap (σ : ℂ_[p] →ₐ[k] ℂ_[p]) ≫ r →
         ∃ N : ℕ, 0 < N ∧ pointTrace p B K (Additive.ofMul (x ≫ g)) =
           N • B.map (Algebra.ofId k ℂ_[p]) τ := by
-  sorry
+  -- `r` lies in an affine patch `i : Spec R → Z`, as the `k`-algebra map `f : R → ℂ_p`.
+  obtain ⟨R, _, _, i, f, _, rfl⟩ := SAV.point_in_patch r
+  -- The field of definition `F` of `r` is generated over `k` by the image of `f`.
+  let F := IntermediateField.adjoin k (Set.range f)
+  let fF : R →ₐ[k] F := f.codRestrict F.toSubalgebra fun y ↦
+    IntermediateField.subset_adjoin k _ ⟨y, rfl⟩
+  -- Each `x` as in the statement is `r_F` mapped along a `k`-embedding `F → K`, namely `σ`.
+  have key (K : IntermediateField k ℂ_[p]) (x : SAV.spec k K ⟶ Z) (σ : ℂ_[p] ≃ₐ[k] ℂ_[p])
+      (hx : SAV.specMap K.val ≫ x = SAV.specMap (σ : ℂ_[p] →ₐ[k] ℂ_[p]) ≫ SAV.specMap f ≫ i) :
+      ∃ ι : F →ₐ[k] K, x = SAV.specMap ι ≫ SAV.specMap fF ≫ i := by
+    let : Unique (SAV.spec k K).left := SAV.spec_singleton
+    let : Unique (SAV.spec k ℂ_[p]).left := SAV.spec_singleton
+    -- `x` lies in the patch too, so it is given by some `a : R → K`.
+    obtain ⟨a, rfl⟩ := SAV.lift_spec_patch i x (by
+      rintro _ ⟨y, rfl⟩
+      have h := congrArg (fun z ↦ z.left default) hx
+      simp only [Over.comp_left, Scheme.Hom.comp_apply] at h
+      rw [Subsingleton.elim y ((SAV.specMap K.val).left default), h]
+      exact Set.mem_range_self _)
+    have ha : K.val.comp a = (σ : ℂ_[p] →ₐ[k] ℂ_[p]).comp f := by
+      apply SAV.specMap_patch_injective i
+      simp only [SAV.specMap_comp, Category.assoc]
+      exact hx
+    have hσ : F.map (σ : ℂ_[p] →ₐ[k] ℂ_[p]) ≤ K := by
+      rw [IntermediateField.adjoin_map, IntermediateField.adjoin_le_iff]
+      rintro _ ⟨_, ⟨y, rfl⟩, rfl⟩
+      rw [← AlgHom.comp_apply, ← ha]
+      exact (a y).2
+    refine ⟨(IntermediateField.inclusion hσ).comp (F.equivMap _).toAlgHom, ?_⟩
+    rw [← Category.assoc, ← SAV.specMap_comp]
+    congr 2
+    ext y
+    exact (AlgHom.congr_fun ha y).trans rfl
+  by_cases hF : FiniteDimensional k F
+  · -- `τ` is `Tr_{F/k} g(r_F)`, which is `k`-rational.
+    obtain ⟨τ, hτ⟩ :=
+      exists_pointTrace_eq_map p B F (Additive.ofMul (SAV.specMap fF ≫ i ≫ g))
+    refine ⟨τ, fun K _ x σ hx ↦ ?_⟩
+    obtain ⟨ι, rfl⟩ := key K x σ hx
+    obtain ⟨N, hN, h⟩ :=
+      exists_pointTrace_map_eq_nsmul p B ι (Additive.ofMul (SAV.specMap fF ≫ i ≫ g))
+    refine ⟨N, hN, ?_⟩
+    rw [← hτ, ← h]
+    simp only [Category.assoc]
+    rfl
+  · -- Otherwise there is no `x`: `F` embeds in every `K` as in the statement.
+    refine ⟨0, fun K _ x σ hx ↦ (hF ?_).elim⟩
+    obtain ⟨ι, -⟩ := key K x σ hx
+    exact FiniteDimensional.of_injective ι.toLinearMap ι.injective
 
 /-- **Traces of points near zero** (draft §4 l.344–345 and l.352–356). Let `k/ℚ_p` be finite,
 `p` odd, `B/k` an abelian variety with a good model `𝒜` over `O_{E'}` for a finite `E'/k` in
