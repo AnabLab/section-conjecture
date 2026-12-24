@@ -1,6 +1,7 @@
 import OAI.NumberTheory.Transcendence.PeriodBounds.HodgeBounds.PuiseuxBounds.Syntax
 import OAI.NumberTheory.Transcendence.PeriodBounds.HodgeBounds.Jet.Frame
 import OAI.NumberTheory.Transcendence.PeriodBounds.HodgeBounds.PuiseuxBounds.Stock
+import SectionConjecture.LogBound.MarkedCharts.RootLaw
 
 /-!
 # Marked charts: the frame functions of §20.1
@@ -106,10 +107,11 @@ common to all levels, centres, root orders, markings and frame entries:
 distances from the vertex to the punctures, and `log |G|`. The offset `B`
 is common to any finite set of markings and to all frame entries.
 
-The proof is the height principle of openai/math, whose prerequisite
-`Puiseux.RootLaw` (Abhyankar's lemma, purity, regularity) is an
-assumption here. -/
-theorem bounded [Puiseux.RootLaw] (S : Bottom) :
+The proof is the height principle of openai/math, with its prerequisite
+`Puiseux.RootLaw` proved in `MarkedCharts.RootLaw`. This is the two-slot
+estimate (movement and `z^{1/e}`); the mixed estimate in the étale
+coordinates is built on it. -/
+theorem bounded (S : Bottom) :
     ∃ (N : ℕ) (T : Finset S.A), ∀ (M : MarkedChart S) (Γ : Finset M.Marking)
       (δ : Option Nat.Primes → ℝ), (∀ w, 0 < δ w) → Summable δ →
       ∃ B : Emb qbar → ℝ, (∀ v, 0 ≤ B v) ∧ Emb.light B ∧
@@ -117,7 +119,7 @@ theorem bounded [Puiseux.RootLaw] (S : Bottom) :
           v.abv (M.coeff γ x i) ≤
             Real.exp (B v + (N * rate S.m S.C S.c T M.q M.G v + δ v.base) * weight M.e i) := by
   obtain ⟨N, T, h⟩ :=
-    (Principle.of_prerequisites ‹_›).height S.m S.c Nat.prime_two S.F₀
+    (Principle.of_prerequisites rootLaw).height S.m S.c Nat.prime_two S.F₀
   refine ⟨N, T, fun M Γ δ hδ hs => ?_⟩
   have key (γ : M.Marking) (x : M.Entry) := h M.q M.clear M.F M.reduces M.e M.pitch γ.2
     (M.fn x) δ hδ hs
