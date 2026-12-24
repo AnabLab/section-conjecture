@@ -100,7 +100,9 @@ open OAI.ArithmeticGeometry.OrdinaryLocus.Openness
 
 /-- Base change of a fibre along an algebraic extension of the residue field keeps its
 dimension (as `AV.topologicalKrullDim_pullback_residueField` in
-`AbelianVarieties/SpecialPRank.lean`). -/
+`AbelianVarieties/SpecialPRank.lean`).
+A private copy, because importing `SpecialPRank` brings Mathlib's scoped notation `γ`
+(`CategoryTheory.MonObj`) into `JetSchemes.lean`, which binds `γ` under `open scoped MonObj`. -/
 private theorem topologicalKrullDim_pullback_residueField' {S : Scheme.{0}} (A : Over S) (x : S)
     {K : Type} [Field K] [Algebra (S.residueField x) K]
     [Algebra.IsAlgebraic (S.residueField x) K] :
@@ -114,7 +116,9 @@ private theorem topologicalKrullDim_pullback_residueField' {S : Scheme.{0}} (A :
 
 /-- Base change along a field point `Spec K → S` has the dimension of the fibre at its image,
 when `K` is algebraic over the residue field there (as `AV.topologicalKrullDim_pullback_eq_fiber`
-in `AbelianVarieties/SpecialPRank.lean`). -/
+in `AbelianVarieties/SpecialPRank.lean`).
+A private copy, because importing `SpecialPRank` brings Mathlib's scoped notation `γ`
+(`CategoryTheory.MonObj`) into `JetSchemes.lean`, which binds `γ` under `open scoped MonObj`. -/
 private theorem topologicalKrullDim_pullback_eq_fiber' {S : Scheme.{0}} (A : Over S) {K : Type}
     [Field K] (j : Spec (.of K) ⟶ S)
     (h : letI := (S.descResidueField (Scheme.stalkClosedPointTo j)).hom.toAlgebra
@@ -127,7 +131,9 @@ private theorem topologicalKrullDim_pullback_eq_fiber' {S : Scheme.{0}} (A : Ove
   exact topologicalKrullDim_pullback_residueField' A _
 
 /-- The field map `κ(x) → K` of a field point `Spec K → Spec R` with image `x`, through which
-`R → K` factors (as `AV.exists_descResidueField_comp` in `AbelianVarieties/SpecialPRank.lean`). -/
+`R → K` factors (as `AV.exists_descResidueField_comp` in `AbelianVarieties/SpecialPRank.lean`).
+A private copy, because importing `SpecialPRank` brings Mathlib's scoped notation `γ`
+(`CategoryTheory.MonObj`) into `JetSchemes.lean`, which binds `γ` under `open scoped MonObj`. -/
 private theorem exists_descResidueField_comp' {R : CommRingCat.{0}} {K : Type} [Field K]
     (f : R ⟶ CommRingCat.of K) :
     ∃ ψ : R →+* (Spec R).residueField (Spec.map f (IsLocalRing.closedPoint K)),
