@@ -126,8 +126,9 @@ rational and have constant image in the abelian special fibre.
 Needs further decomposition. -/
 theorem splitnear_disk (hp : p ≠ 2)
     (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m)
-    (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p]))) {b s n : ℕ} (hb : 1 ≤ b)
-    (hs : 1 ≤ s) (hbn : b ≤ n) (qZ : ZQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p b n)
+    (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
+    {b s n : ℕ} (hb : 1 ≤ b) (hs : 1 ≤ s) (hbn : b ≤ n)
+    (qZ : ZQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p b n)
     (ρ : qZ.curve.toOver ⟶ cover 𝒥 z (p ^ b))
     (hρ : qZ.π ≫ ρ = map 𝒥 z (pow_mul_pow_sub p hbn).symm)
     {B : AbelianVariety k} (h : qZ.curve.toOver ⟶ B.toOver)
