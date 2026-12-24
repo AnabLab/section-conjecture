@@ -16,7 +16,7 @@ the shears on the labels, evaluated at the radicals `(1 − ζ^{−b} m^{1/N})^{
 frequency `χ` it is `∏_m H_{χ(m,·)}(m^{1/N})` with the cyclic radical products
 of `CyclicRadical.lean` (`monomialFrame_eq`).
 
-Costs (`quote_monomialFrame`). If every `m^{1/N}` has, at the place `v`, offset
+Costs (`quote_charMatrix_sheetRoot`). If every `m^{1/N}` has, at the place `v`, offset
 at most `−4d log ‖N‖_v⁻¹ / N` (at infinity `−2/N`) for the slopes `h`, and the
 frequencies of nonzero projectors have vanishing `d`-th cyclic differences
 ([S] "Application to the frame", l.9738–9748), then the frame and its inverse

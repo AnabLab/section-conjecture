@@ -8,7 +8,7 @@ Every step of the construction (substitution into a power series, radicals, spec
 projectors, character matrices, monomials, the frames, `slide`, the re-expansion and the
 truncated products) commutes with `up φ : Puiseux L K →+* Puiseux L K'` for a field
 embedding `φ : K →+* K'` (`up_rampGate`). So the gate over `qbar` built from data in
-`φ K` is `upU φ` of the gate built over `K` (`upU_rampUnit`): this is what makes it
+`φ K` is `upU φ` of the gate built over `K` (`upU_shapeUnit`): this is what makes it
 stored over every number field containing the data (`Stored.lean`).
 -/
 
