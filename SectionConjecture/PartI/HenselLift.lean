@@ -19,7 +19,8 @@ closed point `x` of the special fibre (Mathlib's
 
 This file proves the two lifting statements:
 * `exists_lift_standardEtale`: for a Henselian pair `(T, I)`, every map from a standard étale
-  algebra to `T ⧸ I` lifts to `T`;
+  algebra to `T ⧸ I` lifts to `T` (`exists_lift_of_isStandardEtale` for algebras with
+  `Algebra.IsStandardEtale`);
 * `ValuationSubring.henselianLocalRing`: a valuation ring of an algebraically closed field is
   Henselian. So `𝒪_{ℂ_p}` is.
 -/
@@ -62,6 +63,20 @@ theorem exists_lift_standardEtale {R T : Type*} [CommRing R] [CommRing T] [Algeb
     exact hφ.2
   refine ⟨P.lift x hx', P.hom_ext ?_⟩
   rw [AlgHom.comp_apply, P.lift_X, Ideal.Quotient.mkₐ_eq_mk, hxI]
+
+/-- **Maps out of a standard étale algebra lift along a Henselian pair**, for an algebra `S`
+that is standard étale over `R` (`Algebra.IsStandardEtale`), as the charts of
+`Algebra.IsSmoothAt.exists_isStandardEtale_mvPolynomial` are: `exists_lift_standardEtale`
+through a presentation `S ≃ R[X]_g/(f)`. -/
+theorem exists_lift_of_isStandardEtale {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
+    [Algebra R S] [Algebra R T] [Algebra.IsStandardEtale R S] (I : Ideal T) [HenselianRing T I]
+    (φ : S →ₐ[R] T ⧸ I) : ∃ ψ : S →ₐ[R] T, (Ideal.Quotient.mkₐ R I).comp ψ = φ := by
+  let Q := (Algebra.IsStandardEtale.nonempty_standardEtalePresentation (R := R) (S := S)).some
+  obtain ⟨ψ, hψ⟩ := exists_lift_standardEtale Q.P I (φ.comp Q.equivRing.symm.toAlgHom)
+  refine ⟨ψ.comp Q.equivRing.toAlgHom, ?_⟩
+  rw [← AlgHom.comp_assoc, hψ, AlgHom.comp_assoc]
+  ext s
+  simp
 
 /-- **A valuation ring of an algebraically closed field is Henselian.** Let `O` be a valuation
 subring of an algebraically closed field `K`, and `f ∈ O[X]` monic with `f(a₀) ∈ 𝔪`. Over `K`,
