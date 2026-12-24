@@ -110,7 +110,7 @@ private theorem pow_mem_of_mem_one {u : A} (hu : u ∈ F 1) : ∀ a : ℕ, u ^ a
   | 0 => by simpa using h1
   | a + 1 => by
     rw [pow_succ]
-    exact hmul (pow_mem_of_mem_one hmul h1 hu a) hu
+    exact hmul (pow_mem_of_mem_one hu a) hu
 
 /-- An ordered monomial in elements of `F 1` lies in the filtration step of its degree. -/
 theorem orderedMonomial_mem : ∀ {d : ℕ} (y : Fin d → A), (∀ i, y i ∈ F 1) →
@@ -119,21 +119,21 @@ theorem orderedMonomial_mem : ∀ {d : ℕ} (y : Fin d → A), (∀ i, y i ∈ F
   | d + 1, y, hy, γ => by
     rw [orderedMonomial_succ, Fin.sum_univ_succ]
     exact hmul (pow_mem_of_mem_one hmul h1 (hy 0) _)
-      (orderedMonomial_mem hmul h1 (Fin.tail y) (fun i ↦ hy i.succ) (Fin.tail γ))
+      (orderedMonomial_mem (Fin.tail y) (fun i ↦ hy i.succ) (Fin.tail γ))
 
 private theorem pow_comm {u v : A} {n : ℕ} (hu : u ∈ F 1) (h : u * v - v * u ∈ F (1 + n + 1)) :
     ∀ a : ℕ, u ^ a * v - v * u ^ a ∈ F (a + n + 1)
   | 0 => by simp
   | a + 1 => by
     rw [pow_succ]
-    exact comm_mul_left hmul (pow_mem_of_mem_one hmul h1 hu a) hu (pow_comm hmul h1 hu h a) h
+    exact comm_mul_left hmul (pow_mem_of_mem_one hmul h1 hu a) hu (pow_comm hu h a) h
 
 private theorem comm_pow {u v : A} {m : ℕ} (hv : v ∈ F 1) (h : u * v - v * u ∈ F (m + 1 + 1)) :
     ∀ b : ℕ, u * v ^ b - v ^ b * u ∈ F (m + b + 1)
   | 0 => by simp
   | b + 1 => by
     rw [pow_succ]
-    exact comm_mul_right hmul (pow_mem_of_mem_one hmul h1 hv b) hv (comm_pow hmul h1 hv h b) h
+    exact comm_mul_right hmul (pow_mem_of_mem_one hmul h1 hv b) hv (comm_pow hv h b) h
 
 private theorem orderedMonomial_comm : ∀ {d : ℕ} (y : Fin d → A), (∀ i, y i ∈ F 1) →
     ∀ {v : A} {n : ℕ}, (∀ i, y i * v - v * y i ∈ F (1 + n + 1)) →
@@ -144,7 +144,7 @@ private theorem orderedMonomial_comm : ∀ {d : ℕ} (y : Fin d → A), (∀ i, 
     exact comm_mul_left hmul (pow_mem_of_mem_one hmul h1 (hy 0) _)
       (orderedMonomial_mem hmul h1 (Fin.tail y) (fun i ↦ hy i.succ) _)
       (pow_comm hmul h1 (hy 0) (h 0) _)
-      (orderedMonomial_comm hmul h1 (Fin.tail y) (fun i ↦ hy i.succ) (fun i ↦ h i.succ) _)
+      (orderedMonomial_comm (Fin.tail y) (fun i ↦ hy i.succ) (fun i ↦ h i.succ) _)
 
 /-- **Ordered monomials multiply like monomials up to higher filtration degree.** If elements
 `y i ∈ F 1` commute modulo `F 3`, then `y^α * y^β ≡ y^(α + β)` modulo `F (|α| + |β| + 1)`:
@@ -158,7 +158,7 @@ theorem orderedMonomial_mul_sub_mem : ∀ {d : ℕ} (y : Fin d → A), (∀ i, y
     have hy' : ∀ i, Fin.tail y i ∈ F 1 := fun i ↦ hy i.succ
     have hXw := orderedMonomial_comm hmul h1 (Fin.tail y) hy' (v := y 0 ^ β 0) (n := β 0)
       (fun i ↦ comm_pow hmul h1 (hy 0) (hc i.succ 0) (β 0)) (Fin.tail α)
-    have IH := orderedMonomial_mul_sub_mem hmul h1 (Fin.tail y) hy' (fun i j ↦ hc i.succ j.succ)
+    have IH := orderedMonomial_mul_sub_mem (Fin.tail y) hy' (fun i j ↦ hc i.succ j.succ)
       (Fin.tail α) (Fin.tail β)
     have hu := pow_mem_of_mem_one hmul h1 (hy 0) (α 0)
     have huw := hmul hu (pow_mem_of_mem_one hmul h1 (hy 0) (β 0))
@@ -303,7 +303,7 @@ theorem pow_sub_le_finrank_range_lmul_of_basis [FiniteDimensional k A] {F : ℕ 
   have hf : f ≠ 0 := by
     obtain ⟨γ₀, hγ₀, hrepr⟩ : ∃ γ : B, ∑ i, (γ : Fin d → ℕ) i < s + 1 ∧ bas.repr a γ ≠ 0 := by
       by_contra hcon
-      push_neg at hcon
+      push Not at hcon
       exact has1 ((memF _ _).2 hcon)
     have hγ₀s : ∑ i, (γ₀ : Fin d → ℕ) i = s := by
       by_contra hne
