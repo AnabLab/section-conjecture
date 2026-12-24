@@ -44,6 +44,12 @@ def module(path):
     return path[:-len(".lean")].replace("/", ".")
 
 
+def generated(name):
+    """Whether Lean writes this lemma itself, whenever a proof first needs it. What it says follows from
+    the definition it is about, and any file may have it, so it doesn't matter if it is gone."""
+    return bool(re.fullmatch(r"congr_simp|hcongr_\d+|eq_\d+|eq_def|eq_unfold", name.rpartition(".")[2]))
+
+
 def comparable(a, b):
     """Whether two stable hashes exist and were computed in the same way: `2:HASH`, or `HASH` before."""
     return bool(a and b) and a.rpartition(":")[0] == b.rpartition(":")[0]
@@ -89,7 +95,8 @@ def reasons(files, main_moved, base, pr, base_goals, pr_goals, patterns):
         if mod in moved:
             continue  # main itself changed this file; the pull request did not
         if name not in pr:
-            out.append(f"removes {kind} {name}")
+            if not generated(name):
+                out.append(f"removes {kind} {name}")
         elif pr[name][1] != kind or (pr[name][3] != stable if comparable(pr[name][3], stable)
                                      else pr[name][2] != h):
             out.append(f"changes {kind} {name}")
