@@ -60,14 +60,13 @@ theorem prime_ringChar_residueField : (ringChar 𝓀[K]).Prime :=
 *Local Fields*, Ch. IV, §2, Prop. 7 and its corollaries; J. Neukirch, A. Schmidt,
 K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Proposition 7.5.2.
 
-The pinned TauCeti proves the isomorphism, `TauCeti.quotientWildInertiaSubgroupEquiv` in
-`TauCeti/NumberTheory/LocalField/Tame/Character.lean`, but that file and its import
-`TauCeti/FieldTheory/Kummer/Character.lean` do not compile with our Mathlib
-(`MonoidHom.coe_ofClass`) and are not covered by `scripts/TauCeti-compat.patch`. Once they are,
-the first part follows from commutativity of `TauCeti.PrimeToPTateModule`, and the second from
-its torsion-freeness: for `n = p ^ a * n'` with `p ∤ n'` and `m` prime to `p`, the level-`m`
-component of a point killed by `n` is the `n'`-th power of its level-`m n'` component, whose
-order divides `gcd (m n', n) = n'`. -/
+The pinned TauCeti proves the isomorphism (`TauCeti.quotientWildInertiaSubgroupEquiv` in
+`TauCeti/NumberTheory/LocalField/Tame/Character.lean`). The proof uses its tame character
+`TauCeti.inertiaTameCharacter`, whose kernel is `P_K`. The first part follows from commutativity
+of `TauCeti.PrimeToPTateModule`, and the second from its torsion-freeness: for
+`n = p ^ a * n'` with `p ∤ n'` and `m` prime to `p`, the level-`m` component of a point killed by
+`n` is the `n'`-th power of its level-`m n'` component, whose order divides
+`gcd (m n', n) = n'`. -/
 theorem inertia_commutator_mem_and_torsionFree_mod_wildInertia :
     (∀ x ∈ inertiaSubgroup K, ∀ y ∈ inertiaSubgroup K,
       x * y * x⁻¹ * y⁻¹ ∈ wildInertiaSubgroup K) ∧
