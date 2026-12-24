@@ -1,0 +1,459 @@
+import SectionConjecture.PartI.SplitRank
+
+/-!
+# Algebra for draft Prop 4.4 (`prop:splitrank`)
+
+The pure algebra in the proof of `prop:splitrank` (`layer.tex` l.124–194), over `𝔽_p` in
+the truncated polynomial ring `𝔽_p[X] / (X_i ^ t_i)`.
+
+* `degFil e`: the polynomials with all monomials of total degree at least `e`, and the
+  filtration `fil t e = degFil e ⊔ truncIdeal t` of the truncated ring.
+* `linearIndependent_of_leading`: "Their corresponding outputs are independent by considering
+  the least degree in any relation" (`layer.tex` l.191–193).
+* `dickson` and `monomial_mem_span_invariant`: the module generators of `𝔽_p[X]` over the
+  `p^l`-th powers of the invariants of `GL_d(𝔽_p)` (`layer.tex` l.153–166).
+* `finrank_leading_le`: the first inequality of `layer.tex` l.168–173.
+-/
+
+noncomputable section
+
+namespace SectionConjecture
+
+open MvPolynomial Finset
+
+section Filtration
+
+variable {k σ : Type*} [Field k]
+
+/-- The polynomials all of whose monomials have total degree at least `e`. -/
+def degFil (e : ℕ) : Ideal (MvPolynomial σ k) where
+  carrier := {x | ∀ ν ∈ x.support, e ≤ ν.degree}
+  add_mem' := by
+    classical
+    intro a b ha hb ν hν
+    rcases Finset.mem_union.mp (support_add hν) with h | h
+    exacts [ha ν h, hb ν h]
+  zero_mem' := by simp
+  smul_mem' := by
+    classical
+    intro c x hx ν hν
+    obtain ⟨a, -, b, hb, rfl⟩ := Finset.mem_add.mp (support_mul c x hν)
+    rw [map_add]
+    exact le_add_left (hx b hb)
+
+theorem mem_degFil {e : ℕ} {x : MvPolynomial σ k} :
+    x ∈ degFil e ↔ ∀ ν ∈ x.support, e ≤ ν.degree := Iff.rfl
+
+theorem degFil_mul_le (a b : ℕ) :
+    degFil (σ := σ) (k := k) a * degFil b ≤ degFil (a + b) := by
+  classical
+  rw [Ideal.mul_le]
+  intro x hx y hy ν hν
+  obtain ⟨α, hα, β, hβ, rfl⟩ := Finset.mem_add.mp (support_mul x y hν)
+  rw [map_add]
+  exact add_le_add (hx α hα) (hy β hβ)
+
+theorem degFil_antitone {a b : ℕ} (h : a ≤ b) :
+    degFil (σ := σ) (k := k) b ≤ degFil a :=
+  fun _ hx ν hν => h.trans (hx ν hν)
+
+theorem degFil_zero : degFil (σ := σ) (k := k) 0 = ⊤ :=
+  eq_top_iff.mpr fun _ _ _ _ => Nat.zero_le _
+
+theorem mem_degFil_of_isHomogeneous {e : ℕ} {x : MvPolynomial σ k} (hx : x.IsHomogeneous e) :
+    x ∈ degFil e := by
+  intro ν hν
+  have := hx (mem_support_iff.mp hν)
+  rw [Finsupp.degree_eq_weight_one]
+  exact this.ge
+
+theorem homogeneousComponent_eq_zero_of_mem_degFil {e e' : ℕ} {x : MvPolynomial σ k}
+    (hx : x ∈ degFil e) (he : e' < e) : homogeneousComponent e' x = 0 := by
+  classical
+  ext ν
+  rw [coeff_homogeneousComponent, show (0 : MvPolynomial σ k).coeff ν = 0 by simp]
+  split_ifs with h
+  · by_contra hc
+    have := hx ν (mem_support_iff.mpr hc)
+    omega
+  · rfl
+
+/-- The truncation ideal is homogeneous. -/
+theorem homogeneousComponent_mem_truncIdeal {t : σ → ℕ} {x : MvPolynomial σ k}
+    (hx : x ∈ truncIdeal t) (e : ℕ) : homogeneousComponent e x ∈ truncIdeal t := by
+  classical
+  rw [truncIdeal, mem_ideal_span_monomial_image] at hx ⊢
+  intro ν hν
+  apply hx ν
+  rw [mem_support_iff, coeff_homogeneousComponent] at hν
+  rw [mem_support_iff]
+  split_ifs at hν
+  · exact hν
+  · exact absurd rfl hν
+
+/-- The filtration of the truncated polynomial ring by total degree. -/
+def fil (t : σ → ℕ) (e : ℕ) : Ideal (MvPolynomial σ k) :=
+  degFil e ⊔ truncIdeal t
+
+theorem fil_mul_le (t : σ → ℕ) (a b : ℕ) :
+    fil (k := k) t a * fil t b ≤ fil t (a + b) := by
+  unfold fil
+  rw [Ideal.sup_mul, Ideal.mul_sup, Ideal.mul_sup]
+  refine sup_le (sup_le (le_sup_of_le_left (degFil_mul_le a b)) ?_) (sup_le ?_ ?_)
+  · exact le_sup_of_le_right Ideal.mul_le_right
+  · exact le_sup_of_le_right Ideal.mul_le_left
+  · exact le_sup_of_le_right Ideal.mul_le_left
+
+theorem fil_antitone (t : σ → ℕ) {a b : ℕ} (h : a ≤ b) :
+    fil (k := k) t b ≤ fil t a :=
+  sup_le_sup_right (degFil_antitone h) _
+
+theorem mul_mem_fil {t : σ → ℕ} {a b : ℕ} {x y : MvPolynomial σ k}
+    (hx : x ∈ fil t a) (hy : y ∈ fil t b) : x * y ∈ fil t (a + b) :=
+  fil_mul_le t a b (Ideal.mul_mem_mul hx hy)
+
+theorem pow_mem_fil {t : σ → ℕ} {a : ℕ} {x : MvPolynomial σ k}
+    (hx : x ∈ fil t a) (m : ℕ) : x ^ m ∈ fil t (a * m) := by
+  induction m with
+  | zero => simp [fil, degFil_zero]
+  | succ m ih => rw [pow_succ, Nat.mul_succ]; exact mul_mem_fil ih hx
+
+theorem truncIdeal_le_fil (t : σ → ℕ) (e : ℕ) : truncIdeal t ≤ fil (k := k) t e :=
+  le_sup_right
+
+theorem degFil_le_fil (t : σ → ℕ) (e : ℕ) : degFil e ≤ fil (k := k) t e :=
+  le_sup_left
+
+theorem fil_zero (t : σ → ℕ) : fil (k := k) t 0 = ⊤ := by
+  simp [fil, degFil_zero]
+
+/-- Below the degree `e`, an element of `fil t e` has its homogeneous components in the
+truncation ideal. -/
+theorem homogeneousComponent_mem_of_mem_fil {t : σ → ℕ} {e e' : ℕ} {x : MvPolynomial σ k}
+    (hx : x ∈ fil t e) (he : e' < e) : homogeneousComponent e' x ∈ truncIdeal t := by
+  obtain ⟨d, hd, i, hi, rfl⟩ := Submodule.mem_sup.mp hx
+  rw [map_add, homogeneousComponent_eq_zero_of_mem_degFil hd he, zero_add]
+  exact homogeneousComponent_mem_truncIdeal hi e'
+
+/-- **Least degree in a relation** (`layer.tex` l.191–193). Suppose the classes of the
+homogeneous `u i` of degree `e i` are linearly independent modulo the truncation ideal, and
+`O i ≡ u i` modulo degrees above `e i` and truncation. Then the classes of the `O i` are
+linearly independent. -/
+theorem linearIndependent_of_leading {ι : Type*} (t : σ → ℕ) (O u : ι → MvPolynomial σ k)
+    (e : ι → ℕ) (hu : ∀ i, (u i).IsHomogeneous (e i))
+    (hO : ∀ i, O i - u i ∈ fil t (e i + 1))
+    (hli : LinearIndependent k fun i => Ideal.Quotient.mk (truncIdeal t) (u i)) :
+    LinearIndependent k fun i => Ideal.Quotient.mk (truncIdeal t) (O i) := by
+  classical
+  rw [linearIndependent_iff'] at hli ⊢
+  intro s g hg
+  by_contra hne
+  push Not at hne
+  let s' := s.filter fun i => g i ≠ 0
+  have hs' : s'.Nonempty := by
+    obtain ⟨i, hi, hgi⟩ := hne
+    exact ⟨i, Finset.mem_filter.mpr ⟨hi, hgi⟩⟩
+  obtain ⟨i₀, hi₀, hmin⟩ := s'.exists_min_image e hs'
+  set e₀ := e i₀
+  have hsum : ∑ i ∈ s, g i • O i ∈ truncIdeal t := by
+    rw [← Ideal.Quotient.eq_zero_iff_mem, ← Ideal.Quotient.mkₐ_eq_mk k, map_sum]
+    simpa only [map_smul, Ideal.Quotient.mkₐ_eq_mk] using hg
+  have hcomp := homogeneousComponent_mem_truncIdeal hsum e₀
+  rw [map_sum] at hcomp
+  simp only [map_smul] at hcomp
+  have hterm : ∀ i ∈ s, g i • homogeneousComponent e₀ (O i) -
+      (if e₀ = e i then g i • u i else 0) ∈ truncIdeal t := by
+    intro i hi
+    by_cases hgi : g i = 0
+    · simp [hgi]
+    have hle : e₀ ≤ e i := hmin i (Finset.mem_filter.mpr ⟨hi, hgi⟩)
+    have h1 : homogeneousComponent e₀ (O i - u i) ∈ truncIdeal t :=
+      homogeneousComponent_mem_of_mem_fil (hO i) (by omega)
+    have h2 : homogeneousComponent e₀ (u i) = if e₀ = e i then u i else 0 :=
+      homogeneousComponent_of_mem (hu i)
+    rw [map_sub, h2] at h1
+    have := Ideal.mul_mem_left _ (C (g i)) h1
+    split_ifs at this ⊢ with h
+    · simpa [smul_eq_C_mul, mul_sub] using this
+    · simpa [smul_eq_C_mul] using this
+  have hrel : ∑ i ∈ s.filter (fun i => e₀ = e i), g i • u i ∈ truncIdeal t := by
+    have := Ideal.sub_mem _ hcomp (Ideal.sum_mem _ hterm)
+    rwa [Finset.sum_sub_distrib, sub_sub_cancel, ← Finset.sum_filter] at this
+  have hz : ∑ i ∈ s.filter (fun i => e₀ = e i),
+      g i • Ideal.Quotient.mk (truncIdeal t) (u i) = 0 := by
+    rw [← Ideal.Quotient.eq_zero_iff_mem, ← Ideal.Quotient.mkₐ_eq_mk k, map_sum] at hrel
+    simpa only [map_smul, Ideal.Quotient.mkₐ_eq_mk] using hrel
+  have := hli _ g hz i₀ (Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hi₀).1, rfl⟩)
+  exact (Finset.mem_filter.mp hi₀).2 this
+
+end Filtration
+
+section Dickson
+
+variable {R : Type*} [CommRing R] {σ : Type*}
+
+/-- The coefficients of `∏ (t + a_i)` with `a_i` linear forms are homogeneous. -/
+theorem isHomogeneous_coeff_prod {ι : Type*} (s : Finset ι) (a : ι → MvPolynomial σ R)
+    (ha : ∀ i ∈ s, (a i).IsHomogeneous 1) (m : ℕ) :
+    ((∏ i ∈ s, (Polynomial.X + Polynomial.C (a i))).coeff m).IsHomogeneous (s.card - m) := by
+  classical
+  induction s using Finset.induction_on generalizing m with
+  | empty =>
+    rcases m with _ | m
+    · simpa using isHomogeneous_one σ R
+    · simp [Polynomial.coeff_one, isHomogeneous_zero]
+  | insert j s hj ih =>
+    have ha' : ∀ i ∈ s, (a i).IsHomogeneous 1 := fun i hi => ha i (Finset.mem_insert_of_mem hi)
+    have hdeg : (∏ i ∈ s, (Polynomial.X + Polynomial.C (a i))).natDegree ≤ s.card := by
+      refine (Polynomial.natDegree_prod_le _ _).trans ?_
+      refine (Finset.sum_le_sum fun i _ => Polynomial.natDegree_add_le_of_degree_le
+        (Polynomial.natDegree_X_le) (by simp)).trans ?_
+      simp
+    rw [Finset.prod_insert hj, Finset.card_insert_of_notMem hj, add_mul]
+    set F := ∏ i ∈ s, (Polynomial.X + Polynomial.C (a i))
+    have hj1 := ha j (Finset.mem_insert_self j s)
+    rcases m with _ | m
+    · rw [Polynomial.coeff_add, Polynomial.coeff_X_mul_zero, zero_add, Polynomial.coeff_C_mul]
+      have := hj1.mul (ih ha' 0)
+      convert this using 1
+      omega
+    · rw [Polynomial.coeff_add, Polynomial.coeff_X_mul, Polynomial.coeff_C_mul]
+      refine IsHomogeneous.add ?_ ?_
+      · convert ih ha' m using 1
+        omega
+      · by_cases hm : m + 1 ≤ s.card
+        · convert hj1.mul (ih ha' (m + 1)) using 1
+          omega
+        · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), mul_zero]
+          exact isHomogeneous_zero _ _ _
+
+variable {p : ℕ} [Fact p.Prime] [Fintype σ] [DecidableEq σ]
+
+/-- The linear substitution `X_i ↦ ∑_l A_{l i} X_l`. -/
+def linSubst (A : Matrix σ σ (ZMod p)) :
+    MvPolynomial σ (ZMod p) →ₐ[ZMod p] MvPolynomial σ (ZMod p) :=
+  aeval fun i => ∑ l, A l i • X l
+
+/-- Invariance under all linear substitutions by `GL_d(𝔽_p)`. -/
+def IsLinInvariant (Q : MvPolynomial σ (ZMod p)) : Prop :=
+  ∀ A : (Matrix σ σ (ZMod p))ˣ, linSubst A.val Q = Q
+
+/-- The linear form `v · X`. -/
+def linForm (v : σ → ZMod p) : MvPolynomial σ (ZMod p) :=
+  ∑ i, v i • X i
+
+omit [DecidableEq σ] in
+theorem linSubst_linForm (A : Matrix σ σ (ZMod p)) (v : σ → ZMod p) :
+    linSubst A (linForm v) = linForm (A.mulVec v) := by
+  simp only [linForm, map_sum, map_smul, linSubst, aeval_X, Finset.smul_sum, smul_smul,
+    Matrix.mulVec, dotProduct, Finset.sum_smul]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun i _ => by rw [mul_comm]
+
+omit [DecidableEq σ] in
+theorem isHomogeneous_linForm (v : σ → ZMod p) : (linForm v).IsHomogeneous 1 := by
+  refine IsHomogeneous.sum _ _ _ fun i _ => ?_
+  rw [smul_eq_C_mul]
+  simpa using (isHomogeneous_X (ZMod p) i).C_mul (v i)
+
+/-- The polynomial `∏_{v ∈ 𝔽_p^d} (t + v · X)` of `layer.tex` l.160–163. -/
+def dickson : Polynomial (MvPolynomial σ (ZMod p)) :=
+  ∏ v : σ → ZMod p, (Polynomial.X + Polynomial.C (linForm v))
+
+theorem monic_dickson : (dickson (σ := σ) (p := p)).Monic :=
+  Polynomial.monic_prod_of_monic _ _ fun _ _ => Polynomial.monic_X_add_C _
+
+theorem natDegree_dickson :
+    (dickson (σ := σ) (p := p)).natDegree = Fintype.card (σ → ZMod p) := by
+  rw [dickson, Polynomial.natDegree_prod_of_monic _ _ fun _ _ => Polynomial.monic_X_add_C _]
+  simp
+
+theorem isHomogeneous_coeff_dickson (m : ℕ) :
+    ((dickson (σ := σ) (p := p)).coeff m).IsHomogeneous (Fintype.card (σ → ZMod p) - m) :=
+  isHomogeneous_coeff_prod _ _ (fun v _ => isHomogeneous_linForm v) m
+
+theorem isLinInvariant_coeff_dickson (m : ℕ) :
+    IsLinInvariant ((dickson (σ := σ) (p := p)).coeff m) := by
+  intro A
+  have hbij : Function.Bijective fun v : σ → ZMod p => A.val.mulVec v := by
+    refine Function.bijective_iff_has_inverse.mpr ⟨fun v => A⁻¹.val.mulVec v, fun v => ?_, fun v => ?_⟩
+    · simp [Matrix.mulVec_mulVec]
+    · simp [Matrix.mulVec_mulVec]
+  have hmap : (dickson (σ := σ) (p := p)).map (linSubst A.val).toRingHom = dickson := by
+    rw [dickson, Polynomial.map_prod]
+    simp only [Polynomial.map_add, Polynomial.map_X, Polynomial.map_C, AlgHom.toRingHom_eq_coe,
+      RingHom.coe_coe, linSubst_linForm]
+    exact Fintype.prod_bijective _ hbij _ _ fun _ => rfl
+  have := congrArg (fun F => Polynomial.coeff F m) hmap
+  simpa [Polynomial.coeff_map] using this
+
+/-- Each variable is a root of `dickson`. -/
+theorem eval_X_dickson (i : σ) : (dickson (σ := σ) (p := p)).eval (X i) = 0 := by
+  rw [dickson, Polynomial.eval_prod]
+  refine Finset.prod_eq_zero (Finset.mem_univ (-Pi.single i 1)) ?_
+  simp [linForm, Pi.single_apply]
+
+/-- The monic relation of `X_i` over the invariants. -/
+theorem X_pow_card_eq (i : σ) :
+    X i ^ Fintype.card (σ → ZMod p) =
+      -∑ e ∈ Finset.range (Fintype.card (σ → ZMod p)),
+        (dickson (σ := σ) (p := p)).coeff e * X i ^ e := by
+  have h := eval_X_dickson (σ := σ) (p := p) i
+  rw [Polynomial.eval_eq_sum_range, natDegree_dickson, Finset.sum_range_succ,
+    ← natDegree_dickson (σ := σ) (p := p), monic_dickson.coeff_natDegree, one_mul,
+    natDegree_dickson] at h
+  exact eq_neg_of_add_eq_zero_left (by rw [add_comm]; exact h)
+
+/-- The homogeneous invariants of `GL_d(𝔽_p)`. -/
+def homInv : Set (MvPolynomial σ (ZMod p)) :=
+  {Q | (∃ r, Q.IsHomogeneous r) ∧ IsLinInvariant Q}
+
+theorem mul_mem_homInv {Q Q' : MvPolynomial σ (ZMod p)} (hQ : Q ∈ homInv) (hQ' : Q' ∈ homInv) :
+    Q * Q' ∈ homInv := by
+  obtain ⟨⟨r, hr⟩, hi⟩ := hQ
+  obtain ⟨⟨r', hr'⟩, hi'⟩ := hQ'
+  exact ⟨⟨r + r', hr.mul hr'⟩, fun A => by rw [map_mul, hi A, hi' A]⟩
+
+theorem one_mem_homInv : (1 : MvPolynomial σ (ZMod p)) ∈ homInv :=
+  ⟨⟨0, isHomogeneous_one _ _⟩, fun _ => map_one _⟩
+
+/-- The products `Q^{p^l} X^μ` with `Q` a homogeneous invariant and all exponents of `μ`
+below `p^{d+l}`. -/
+def invGens (l : ℕ) : Set (MvPolynomial σ (ZMod p)) :=
+  {y | ∃ Q ∈ homInv, ∃ μ : σ →₀ ℕ,
+    (∀ i, μ i < Fintype.card (σ → ZMod p) * p ^ l) ∧ y = Q ^ p ^ l * monomial μ 1}
+
+theorem mul_mem_span_invGens {l : ℕ} {c : MvPolynomial σ (ZMod p)} (hc : c ∈ homInv)
+    {y : MvPolynomial σ (ZMod p)} (hy : y ∈ Submodule.span (ZMod p) (invGens l)) :
+    c ^ p ^ l * y ∈ Submodule.span (ZMod p) (invGens l) := by
+  have : Submodule.span (ZMod p) (invGens (p := p) (σ := σ) l) ≤
+      (Submodule.span (ZMod p) (invGens l)).comap (LinearMap.mulLeft (ZMod p) (c ^ p ^ l)) := by
+    rw [Submodule.span_le]
+    rintro _ ⟨Q, hQ, μ, hμ, rfl⟩
+    refine Submodule.subset_span ⟨c * Q, mul_mem_homInv hc hQ, μ, hμ, ?_⟩
+    simp only [LinearMap.mulLeft_apply, mul_pow, mul_assoc]
+  exact this hy
+
+/-- **Module generators over the invariants** (`layer.tex` l.153–166): `𝔽_p[X]` is spanned
+over `𝔽_p` by the products `Q^{p^l} X^μ` with `Q` a homogeneous invariant of `GL_d(𝔽_p)` and
+all exponents of `μ` below `p^{d+l}`. -/
+theorem monomial_mem_span_invGens (l : ℕ) (ν : σ →₀ ℕ) :
+    monomial ν (1 : ZMod p) ∈ Submodule.span (ZMod p) (invGens l) := by
+  classical
+  set N := Fintype.card (σ → ZMod p)
+  induction h : ν.degree using Nat.strong_induction_on generalizing ν with
+  | _ D ih =>
+  by_cases hν : ∀ i, ν i < N * p ^ l
+  · exact Submodule.subset_span ⟨1, one_mem_homInv, ν, hν, by simp⟩
+  push Not at hν
+  obtain ⟨i, hi⟩ := hν
+  set ν' := ν - Finsupp.single i (N * p ^ l)
+  have hνeq : ν = ν' + Finsupp.single i (N * p ^ l) := by
+    ext j
+    simp only [ν', Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+      Finsupp.single_apply]
+    split_ifs with hj
+    · subst hj; omega
+    · omega
+  have hX : X i ^ (N * p ^ l) = -∑ e ∈ Finset.range N,
+      ((dickson (σ := σ) (p := p)).coeff e) ^ p ^ l * X i ^ (e * p ^ l) := by
+    rw [pow_mul, X_pow_card_eq, ← iterateFrobenius_def (p := p), map_neg, map_sum]
+    simp only [map_mul, iterateFrobenius_def, ← pow_mul]
+    rfl
+  have hmon : monomial ν (1 : ZMod p) = -∑ e ∈ Finset.range N,
+      ((dickson (σ := σ) (p := p)).coeff e) ^ p ^ l *
+        monomial (ν' + Finsupp.single i (e * p ^ l)) 1 := by
+    have hm (c : ℕ) : monomial (ν' + Finsupp.single i c) (1 : ZMod p) =
+        monomial ν' 1 * X i ^ c := by
+      rw [X_pow_eq_monomial, monomial_mul_monomial, mul_one]
+    rw [hνeq, hm, hX, mul_neg, Finset.mul_sum]
+    congr 1
+    refine Finset.sum_congr rfl fun e _ => ?_
+    rw [hm]
+    ring
+  rw [hmon]
+  refine Submodule.neg_mem _ (Submodule.sum_mem _ fun e he => ?_)
+  refine mul_mem_span_invGens ⟨⟨_, isHomogeneous_coeff_dickson e⟩,
+    isLinInvariant_coeff_dickson e⟩ (ih _ ?_ _ rfl)
+  rw [Finset.mem_range] at he
+  have hlt : e * p ^ l < N * p ^ l :=
+    Nat.mul_lt_mul_of_pos_right he (pow_pos (Fact.out : p.Prime).pos l)
+  rw [← h, hνeq, map_add, map_add, Finsupp.degree_single, Finsupp.degree_single]
+  omega
+
+theorem mem_span_invGens (l : ℕ) (y : MvPolynomial σ (ZMod p)) :
+    y ∈ Submodule.span (ZMod p) (invGens l) := by
+  rw [y.as_sum]
+  refine Submodule.sum_mem _ fun ν _ => ?_
+  rw [← mul_one (y.coeff ν), ← smul_eq_mul, ← smul_monomial]
+  exact Submodule.smul_mem _ _ (monomial_mem_span_invGens l ν)
+
+end Dickson
+
+section Counting
+
+variable {p : ℕ} [Fact p.Prime] {σ : Type*} [Fintype σ] [DecidableEq σ]
+
+/-- The span `\overline{P B^{p^l}}` of the classes of `P Q^{p^l}` with `Q` a homogeneous
+invariant (`layer.tex` l.168). -/
+def leadingInvImage (t : σ → ℕ) (l : ℕ) (P : MvPolynomial σ (ZMod p)) :
+    Submodule (ZMod p) (MvPolynomial σ (ZMod p) ⧸ truncIdeal t) :=
+  Submodule.span (ZMod p) ((fun Q => Ideal.Quotient.mk (truncIdeal t) (P * Q ^ p ^ l)) '' homInv)
+
+/-- **The first inequality of `layer.tex` l.168–173**: `\overline{P R}` is the sum of the
+images of `\overline{P B^{p^l}}` under multiplication by the `p^{d(d+l)}` module generators. -/
+theorem finrank_leading_le (t : σ → ℕ) (l : ℕ) (P : MvPolynomial σ (ZMod p)) :
+    Module.finrank (ZMod p)
+        ((Ideal.map (Ideal.Quotient.mk (truncIdeal t)) (Ideal.span {P})).restrictScalars
+          (ZMod p)) ≤
+      (Fintype.card (σ → ZMod p) * p ^ l) ^ Fintype.card σ *
+        Module.finrank (ZMod p) (leadingInvImage t l P) := by
+  classical
+  have := finite_quotient_truncIdeal (k := ZMod p) t
+  set N' := Fintype.card (σ → ZMod p) * p ^ l
+  set S := leadingInvImage t l P
+  let mk := Ideal.Quotient.mkₐ (ZMod p) (truncIdeal (k := ZMod p) t)
+  let mon : (σ → Fin N') → MvPolynomial σ (ZMod p) := fun μ =>
+    monomial (Finsupp.equivFunOnFinite.symm fun i => (μ i : ℕ)) 1
+  let Ψ : ((σ → Fin N') → S) →ₗ[ZMod p] (MvPolynomial σ (ZMod p) ⧸ truncIdeal t) :=
+    ∑ μ, (LinearMap.mulLeft (ZMod p) (mk (mon μ))) ∘ₗ S.subtype ∘ₗ LinearMap.proj μ
+  have hΨ (μ : σ → Fin N') (z : S) : Ψ (Pi.single μ z) = mk (mon μ) * z := by
+    rw [LinearMap.sum_apply, Finset.sum_eq_single μ]
+    · simp
+    · intro b _ hb; simp [hb]
+    · intro h; exact absurd (Finset.mem_univ μ) h
+  have hgen (y : MvPolynomial σ (ZMod p)) : mk (y * P) ∈ LinearMap.range Ψ := by
+    induction mem_span_invGens (p := p) l y using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨Q, hQ, μ, hμ, rfl⟩ := hx
+      let μ' : σ → Fin N' := fun i => ⟨μ i, hμ i⟩
+      have hmon : mon μ' = monomial μ 1 := by
+        simp only [mon]
+        congr 1
+        ext i
+        simp [μ']
+      have hS : mk (P * Q ^ p ^ l) ∈ S := Submodule.subset_span ⟨Q, hQ, rfl⟩
+      refine ⟨Pi.single μ' ⟨_, hS⟩, ?_⟩
+      rw [hΨ, hmon, Submodule.coe_mk, ← map_mul]
+      congr 1
+      ring
+    | zero => simp
+    | add x y _ _ hx hy => rw [add_mul, map_add]; exact add_mem hx hy
+    | smul c x _ hx => rw [smul_mul_assoc, map_smul]; exact Submodule.smul_mem _ c hx
+  have hle : (Ideal.map (Ideal.Quotient.mk (truncIdeal t)) (Ideal.span {P})).restrictScalars
+      (ZMod p) ≤ LinearMap.range Ψ := by
+    intro z hz
+    rw [Submodule.restrictScalars_mem,
+      Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective] at hz
+    obtain ⟨w, hw, rfl⟩ := hz
+    obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton'.mp hw
+    exact hgen y
+  calc _ ≤ Module.finrank (ZMod p) (LinearMap.range Ψ) := Submodule.finrank_mono hle
+    _ ≤ Module.finrank (ZMod p) ((σ → Fin N') → S) := LinearMap.finrank_range_le Ψ
+    _ = _ := by
+      rw [Module.finrank_pi_fintype]
+      simp [Finset.sum_const]
+
+end Counting
+
+end SectionConjecture
