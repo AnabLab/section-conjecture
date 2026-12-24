@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.ScalarGates.Stored
 import SectionConjecture.LogBound.ScalarGates.PureLog
 import SectionConjecture.LogBound.ScalarGates.ArcForm
+import SectionConjecture.LogBound.ArcGates.Final
 
 /-!
 # Pure logarithmic steps between a constant centre and an endpoint variable
@@ -28,6 +29,9 @@ root `X_a^{k/e_a}` (`n k = e_a` for the ramp roots).
 * `pureInGate_eq_arc`, `pureOutGate_eq_arc`: both are the arc gates of `ArcGates` with an
   empty set of marked monomials, at the constant root `c` and the ramp root `X_a^{k/e_a}`,
   so the evaluation theorems for arc gates at raw unit roots apply to them.
+* `stored_pureArcGate`: a pure step between two series units (for instance from `1` to
+  `1 + θ − t`), whose roots and inverse roots have no negative exponents, is the arc gate with
+  no marked monomials, stored by `ArcGates.stored_arcGate`.
 -/
 
 namespace SectionConjecture.LogBound.ScalarGates
@@ -638,6 +642,37 @@ theorem pureOutGate_eq_arc (e : L → ℕ+) (D : ℕ) (c : Kˣ) {a : L} {k : ℤ
     trFrameInvAt_eq_arcPsi hζ hP T e hk mon deg, constCentre_eq_pow, varCentre_eq_pow e hk]
 
 end Arc
+
+
+/-! ### Pure steps between series units -/
+
+section Units
+
+open ArcGates
+
+variable {K : Type} [Field K] [NumberField K] (φ : K →+* qbar) {e : L → ℕ+}
+  (s : GrowthBudget K e) (D : ℕ) {ζ : K} (hζ : IsPrimitiveRoot ζ N)
+  {P : (PEmpty × ZMod N → ZMod N) → Perm Λ} (hP : ∀ d d', P (d + d') = P d * P d')
+  {T : (Unit → ZMod N) → Perm Λ} (hT : ∀ d d', T (d + d') = T d * T d')
+
+omit [DecidableEq L] in
+/-- **A pure step between two series units is stored**: the arc gate with no marked
+monomials, from `p.root^N` to `q.root^N`, whose roots and inverse roots have no negative
+exponents, for instance from `1` to `1 + θ − t`. Only the costs of the two roots and their
+inverses enter. -/
+theorem stored_pureArcGate (p q : ArcCentre L K)
+    {bp bp' bq bq' : (v : Option Nat.Primes) → (K →+* completedAt v) → ℝ}
+    (Hp : ∀ v σ, Bill e v σ (s.h v σ) 0 (bp v σ) (p.root : Puiseux L K))
+    (Hp' : ∀ v σ, Bill e v σ (s.h v σ) 0 (bp' v σ) ((p.root⁻¹ : (Puiseux L K)ˣ) : Puiseux L K))
+    (Hq : ∀ v σ, Bill e v σ (s.h v σ) 0 (bq v σ) (q.root : Puiseux L K))
+    (Hq' : ∀ v σ, Bill e v σ (s.h v σ) 0 (bq' v σ) ((q.root⁻¹ : (Puiseux L K)ˣ) : Puiseux L K))
+    (hb : ∀ v σ, arcGateCost v N PEmpty D (10 * wild v N) (bp' v σ) (bq v σ) ≤ s.b v σ)
+    (hb' : ∀ v σ, arcGateCost v N PEmpty D (10 * wild v N) (bq' v σ) (bp v σ) ≤ s.b v σ) :
+    FullRows.Stored φ s (upU φ (arcGateUnit D hζ hP hT (fun a => a.elim) (fun a => a.elim) p q)) :=
+  stored_arcGate φ s D hζ hP hT 0 (fun _ _ a => a.elim) (fun a => a.elim) (β := fun _ _ a => a.elim)
+    (fun _ _ a => a.elim) p q Hp Hp' Hq Hq' (fun _ _ a => a.elim) (fun _ _ a => a.elim) hb hb'
+
+end Units
 
 end
 
