@@ -81,6 +81,17 @@ If you change a file that the cache already holds in compiled form, change the k
  
  /-- The characteristic property of `toPowerSeries`: the coefficient at `m` of the coefficient of
  `Xⁿ` of the image is the coefficient of `Xⁿ` of the coefficient at `m`. -/
+--- a/TauCeti/Algebra/Order/Group/Subgroup.lean
++++ b/TauCeti/Algebra/Order/Group/Subgroup.lean
+@@ -41,7 +41,7 @@
+ `Δ < Γ'` admits a member of `Γ'` outside `Δ` that exceeds `1`. -/
+ theorem Subgroup.exists_one_lt_of_lt {Γ' Δ : Subgroup Γ} (hlt : Δ < Γ') :
+     ∃ z, z ∈ Γ' ∧ z ∉ Δ ∧ 1 < z := by
+-  obtain ⟨x, hxQ, hxD⟩ := IsConcreteLE.exists_of_lt hlt
++  obtain ⟨x, hxQ, hxD⟩ := SetLike.exists_of_lt hlt
+   rcases lt_trichotomy x 1 with hl | he | hg
+   · exact ⟨x⁻¹, inv_mem hxQ, fun e ↦ hxD (by simpa using inv_mem e), one_lt_inv'.mpr hl⟩
+   · exact absurd (he ▸ one_mem Δ) hxD
 --- a/TauCeti/AlgebraicGeometry/Scheme/Place/Injective.lean
 +++ b/TauCeti/AlgebraicGeometry/Scheme/Place/Injective.lean
 @@ -61,7 +61,7 @@
@@ -363,6 +374,22 @@ If you change a file that the cache already holds in compiled form, change the k
      rcases Int.units_eq_one_or u with rfl | rfl
      · exact ⟨1, by simp⟩
      · exact ⟨a, by simp [ha]⟩
+--- a/TauCeti/GroupTheory/Solvable.lean
++++ b/TauCeti/GroupTheory/Solvable.lean
+@@ -84,7 +84,12 @@
+   have : M.Normal := .of_commutator_le (G := G) hle
+   have := Subgroup.Normal.quotient_commutative_iff_commutator_le.mpr hle
+   exact ⟨M, inferInstance,
+-    M.index_eq_card ▸ Group.is_simple_iff_prime_card.mp (Group.isSimpleGroup_of_isCoatom hM)⟩
++    M.index_eq_card ▸ Group.is_simple_iff_prime_card.mp (by
++      have : IsSimpleOrder (Subgroup (G ⧸ M)) :=
++        (QuotientGroup.comapMk'OrderIso M).isSimpleOrder_iff.mpr
++          (Set.isSimpleOrder_Ici_iff_isCoatom.mpr hM)
++      have : Nontrivial (G ⧸ M) := Subgroup.nontrivial_iff.mp inferInstance
++      exact ⟨fun N _ ↦ IsSimpleOrder.eq_bot_or_eq_top N⟩)⟩
+ 
+ universe u v
+ 
 --- a/TauCeti/NumberTheory/ClassFieldTheory/Brauer/Basic.lean
 +++ b/TauCeti/NumberTheory/ClassFieldTheory/Brauer/Basic.lean
 @@ -384,7 +384,8 @@
@@ -484,6 +511,54 @@ If you change a file that the cache already holds in compiled form, change the k
      ← (Ideal.Quotient.mk (𝓂[K] ^ i)).map_one, Ideal.Quotient.mk_eq_mk_iff_sub_mem]
  
  /-- Membership in the unit filtration at positive depth for a unit of `𝒪[K]`: the congruence
+--- a/TauCeti/NumberTheory/LocalField/UnitFiltration/GaloisAction.lean
++++ b/TauCeti/NumberTheory/LocalField/UnitFiltration/GaloisAction.lean
+@@ -6,7 +6,7 @@
+ module
+ 
+ public import TauCeti.NumberTheory.LocalField.GaloisAction
+-public import TauCeti.NumberTheory.LocalField.Logarithm
++public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
+ public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
+ 
+ /-!
+@@ -28,8 +28,6 @@
+ * `AlgEquiv.coe_smul_unitFiltration`: the restricted action agrees with the action on `Lˣ`.
+ * `AlgEquiv.val_coe_smul_unitFiltration`: the restricted action agrees with applying the
+   automorphism on `L`.
+-* `AlgEquiv.map_log_of_mem_unitFiltration_one`: on a finite extension of `ℚ_[p]`, the logarithm of
+-  principal units commutes with every extension automorphism.
+ 
+ ## References
+ 
+@@ -61,7 +59,7 @@
+   have hsub : valuation L (σ (x : L) - 1) = valuation L ((x : L) - 1) := by
+     simpa only [map_sub, map_one] using σ.valuation_eq ((x : L) - 1)
+   rw [mem_unitFiltration_iff_valuation_le hπ, mem_unitFiltration_iff_valuation_le hπ]
+-  simp only [Units.coe_map, MonoidHom.coe_ofClass]
++  simp only [Units.coe_map, MonoidHom.coe_coe]
+   rw [σ.valuation_eq, hsub]
+ 
+ /-- Every automorphism of a finite extension of a nonarchimedean local field maps each step of
+@@ -115,18 +113,4 @@
+     (((σ • x : unitFiltration L i) : Lˣ) : L) = σ ((x : Lˣ) : L) :=
+   (rfl)
+ 
+-/-- **The logarithm is Galois-equivariant.** On a finite extension `L` of `ℚ_[p]`, every
+-automorphism of `L/K` commutes with the logarithm of a principal unit: `σ (log u) = log (σ u)`.
+-The logarithm series of `u` converges on `U(L,1)`, and `σ` is continuous and maps it termwise to
+-the logarithm series of `σ u`. -/
+-theorem map_log_of_mem_unitFiltration_one (σ : L ≃ₐ[K] L) (p : ℕ) [Fact p.Prime]
+-    [FinitePadicExtension L p] {u : Lˣ} (hu : u ∈ unitFiltration L 1) :
+-    σ (NormedSpace.log (u : L)) = NormedSpace.log (σ (u : L)) := by
+-  have h := (hasSum_log_of_mem_unitFiltration_one p hu).map σ.toAddMonoidHom
+-    σ.continuous_of_valuativeExtension
+-  have h' := hasSum_log_of_mem_unitFiltration_one p (σ.unitsMap_mem_unitFiltration_iff.mpr hu)
+-  rw [Units.coe_map, MonoidHom.coe_ofClass] at h'
+-  refine h.unique (h'.congr_fun fun n ↦ ?_)
+-  simp
+-
+ end AlgEquiv
 --- a/TauCeti/NumberTheory/LocalField/UnitFiltration/Graded.lean
 +++ b/TauCeti/NumberTheory/LocalField/UnitFiltration/Graded.lean
 @@ -207,7 +207,7 @@ theorem unitFiltrationToMaximalIdealGraded_surjective (n : ℕ) :
@@ -495,6 +570,17 @@ If you change a file that the cache already holds in compiled form, change the k
    refine ⟨x, ?_⟩
    -- Strip the multiplicative type tag to compare the two representatives in the module quotient.
    change Submodule.Quotient.mk (unitFiltrationDifference n x) = Submodule.Quotient.mk a
+--- a/TauCeti/NumberTheory/LocalField/UnitFiltration/Lattice.lean
++++ b/TauCeti/NumberTheory/LocalField/UnitFiltration/Lattice.lean
+@@ -314,7 +314,7 @@
+     (hx : x ∈ hA.filtration j) : Units.map (σ : L →* L) x ∈ hA.filtration j := by
+   obtain ⟨a, ha, hx⟩ := hx
+   refine ⟨σ • a, hσ a ha, ?_⟩
+-  rw [Units.coe_map, MonoidHom.coe_ofClass, hx, ← AlgEquiv.coe_smul_integerRing, smul_add,
++  rw [Units.coe_map, MonoidHom.coe_coe, hx, ← AlgEquiv.coe_smul_integerRing, smul_add,
+     smul_one, smul_comm]
+ 
+ end IsUnitFiltrationLattice
 --- a/TauCeti/NumberTheory/Padics/DyadicUnits.lean
 +++ b/TauCeti/NumberTheory/Padics/DyadicUnits.lean
 @@ -359,7 +359,7 @@
