@@ -276,7 +276,8 @@ theorem isLinInvariant_coeff_dickson (m : ℕ) :
     IsLinInvariant ((dickson (σ := σ) (p := p)).coeff m) := by
   intro A
   have hbij : Function.Bijective fun v : σ → ZMod p => A.val.mulVec v := by
-    refine Function.bijective_iff_has_inverse.mpr ⟨fun v => A⁻¹.val.mulVec v, fun v => ?_, fun v => ?_⟩
+    refine Function.bijective_iff_has_inverse.mpr
+      ⟨fun v => A⁻¹.val.mulVec v, fun v => ?_, fun v => ?_⟩
     · simp [Matrix.mulVec_mulVec]
     · simp [Matrix.mulVec_mulVec]
   have hmap : (dickson (σ := σ) (p := p)).map (linSubst A.val).toRingHom = dickson := by
@@ -484,7 +485,8 @@ theorem one_add_pow_sub_mem_fil {d : ℕ} {y : MvPolynomial σ k} (hy : y ∈ fi
   | succ w ih =>
     have h2 : y * y ∈ fil t (2 * d) := by rw [two_mul]; exact mul_mem_fil hy hy
     have : (1 + y) ^ (w + 1) - 1 - ((w + 1 : ℕ) : MvPolynomial σ k) * y =
-        (1 + y) * ((1 + y) ^ w - 1 - (w : MvPolynomial σ k) * y) + (w : MvPolynomial σ k) * (y * y) := by
+        (1 + y) * ((1 + y) ^ w - 1 - (w : MvPolynomial σ k) * y) +
+          (w : MvPolynomial σ k) * (y * y) := by
       push_cast; ring
     rw [this]
     exact add_mem (Ideal.mul_mem_left _ _ ih) (Ideal.mul_mem_left _ _ h2)

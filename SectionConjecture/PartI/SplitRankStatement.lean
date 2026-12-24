@@ -550,7 +550,8 @@ def liftInput (lam : AddMonoidAlgebra (ZMod p) (Level p (Index k f) n)) : M p (I
   Finsupp.mapRange (fun c : ZMod p => ((c.val : ℕ) : ℤ_[p])) (by simp) lam.coeff
 
 theorem sum_liftInput (hΓ : IsAffineGroup G Γ) {b : ℕ} (hbn : b ≤ n)
-    (γ : Γ ⧸ (congruence Γ n).toSubgroup) (lam : AddMonoidAlgebra (ZMod p) (Level p (Index k f) n)) :
+    (γ : Γ ⧸ (congruence Γ n).toSubgroup)
+    (lam : AddMonoidAlgebra (ZMod p) (Level p (Index k f) n)) :
     ((liftInput lam).sum fun z d =>
         PadicInt.toZMod d • Ideal.Quotient.mk (truncIdeal (k := ZMod p) (truncOrders p k f b n))
           (monPoly (linOn hΓ γ z))) =
@@ -602,8 +603,9 @@ theorem monPoly_sub_linear_mem_fil {t : Index k f → ℕ} (w : Level p (Index k
 `(1 + X)^{q w} - 1 = ∑_j w_j Z_j^q` up to degree `2q`, since the `Y_i^q` are truncated. -/
 theorem monPoly_pow_pred_nsmul_mem_fil {b : ℕ} (hn : 1 ≤ n) (hbn : b ≤ n - 1)
     (w : Level p (Index k f) n) :
-    monPoly (p ^ (n - 1) • w) - 1 - ∑ j, (((w (.inr j)).val : ℕ) : MvPolynomial (Index k f) (ZMod p)) *
-      MvPolynomial.X (.inr j) ^ p ^ (n - 1) ∈ fil (truncOrders p k f b n) (2 * p ^ (n - 1)) := by
+    monPoly (p ^ (n - 1) • w) - 1 -
+      ∑ j, (((w (.inr j)).val : ℕ) : MvPolynomial (Index k f) (ZMod p)) *
+        MvPolynomial.X (.inr j) ^ p ^ (n - 1) ∈ fil (truncOrders p k f b n) (2 * p ^ (n - 1)) := by
   set q := p ^ (n - 1)
   have hp := (Fact.out : p.Prime).pos
   have hXq (i : Index k f) : (MvPolynomial.X i : MvPolynomial (Index k f) (ZMod p)) ^ q ∈
@@ -849,7 +851,130 @@ theorem splitRank_of_witness (hΓ : IsAffineGroup G Γ) (μ : IntegralMeasure p 
         if e = s then P j else 0) :
     ∃ C b₀ : ℕ, 0 < C ∧ 1 ≤ b₀ ∧ ∀ b n : ℕ, b₀ ≤ b → ∀ hbn : b < n,
       p ^ ((k + 1) * b + f * n) ≤ C * newRank (splitMap hΓ μ hμ hbn.le) := by
-  sorry
+  classical
+  have hp2 := (Fact.out : p.Prime).two_le
+  have hp0 : 0 < p := by omega
+  have : NeZero p := ⟨by omega⟩
+  obtain ⟨l, hl⟩ : ∃ l, s < p ^ l := ⟨s, Nat.lt_pow_self (by omega)⟩
+  obtain ⟨b₁, hb₁⟩ : ∃ b₁, 4 * s < p ^ b₁ := ⟨4 * s, Nat.lt_pow_self (by omega)⟩
+  set d := Fintype.card (Index k f)
+  set N' := Fintype.card (Index k f → ZMod p) * p ^ l
+  refine ⟨4 ^ d * N' ^ d, max (max N 1) b₁, by positivity, le_max_of_le_left (le_max_right _ _),
+    fun b n hb hbn => ?_⟩
+  have hb1 : 1 ≤ b := le_trans (le_max_right _ _) (le_trans (le_max_left _ _) hb)
+  have hbN : N ≤ b := le_trans (le_max_left _ _) (le_trans (le_max_left _ _) hb)
+  have hbb₁ : b₁ ≤ b := le_trans (le_max_right _ _) hb
+  have hn : 1 ≤ n := by omega
+  have hbn' : b ≤ n - 1 := by omega
+  set μ' := μ.primitivePart hμ
+  set q := p ^ (n - 1)
+  set t := truncOrders p k f b n
+  have hpb : 4 * s < p ^ b := lt_of_lt_of_le hb₁ (Nat.pow_le_pow_right hp0 hbb₁)
+  have hqb : p ^ b ≤ q := Nat.pow_le_pow_right hp0 hbn'
+  have hsq : s < q := by omega
+  have hpn : p ^ n = p * q := by rw [← pow_succ']; congr 1; omega
+  have hpb' : p ^ b = p * p ^ (b - 1) := by rw [← pow_succ']; congr 1; omega
+  have h2b : 2 * p ^ (b - 1) ≤ p ^ b := by rw [hpb']; exact Nat.mul_le_mul_right _ hp2
+  have h2q : 2 * q ≤ p ^ n := by rw [hpn]; exact Nat.mul_le_mul_right _ hp2
+  have hdeg : ∀ j, ∀ ν ∈ (P j).support, ∀ x, ν x ≤ s :=
+    fun j ν hν x => exponent_le_of_isHomogeneous (hP j) hν x
+  set PL := leadingForm q P
+  have hPL : PL ≠ 0 := leadingForm_ne_zero hsq hdeg hne
+  have hPLhom : PL.IsHomogeneous (q + s) :=
+    MvPolynomial.IsHomogeneous.sum _ _ _ fun j _ =>
+      (MvPolynomial.isHomogeneous_X_pow _ _).mul (hP j)
+  have hfinT := finite_quotient_truncIdeal (k := ZMod p) t
+  -- (I) the counting step
+  have hcount : p ^ ((k + 1) * b + f * n) ≤ 4 ^ d *
+      Module.finrank (ZMod p) ((Ideal.map (Ideal.Quotient.mk (truncIdeal t))
+        (Ideal.span {PL})).restrictScalars (ZMod p)) := by
+    let bd : Index k f → ℕ := Sum.elim (fun i => t (.inl i) - s) fun _ => p ^ n - q - s
+    have key := prod_le_finrank_map_span hPL t bd (by
+      intro ν hν i
+      obtain ⟨h1, h2⟩ := exponent_le_of_mem_support_leadingForm hdeg hν
+      rcases i with i | j
+      · have := h1 i
+        have ht : 2 * s < t (.inl i) := by
+          rcases i with _ | _ <;> simp [t, truncOrders, splitTrunc] <;> omega
+        simp only [bd, Sum.elim_inl]
+        omega
+      · have := h2 j
+        simp only [bd, Sum.elim_inr, t, truncOrders, splitTrunc]
+        omega)
+    have hprod : p ^ ((k + 1) * b + f * n) = ∏ i : Index k f,
+        p ^ (Sum.elim (fun _ => b) (fun _ => n) i : ℕ) := by
+      simp only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, Finset.prod_const,
+        Finset.card_univ, Fintype.card_unit, Fintype.card_fin, Fintype.card_sum, ← pow_mul,
+        ← pow_add]
+      congr 1
+      ring
+    rw [hprod]
+    refine le_trans ?_ (Nat.mul_le_mul_left _ key)
+    rw [show 4 ^ d * ∏ i, bd i = ∏ i, 4 * bd i by
+      rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]]
+    refine Finset.prod_le_prod fun i _ => ?_
+    rcases i with (_ | i) | j
+    · simp only [bd, Sum.elim_inl, t, truncOrders, splitTrunc]
+      omega
+    · simp only [bd, Sum.elim_inl, Sum.elim_inr, t, truncOrders, splitTrunc]
+      omega
+    · simp only [bd, Sum.elim_inr]
+      omega
+  -- (II) the invariants
+  have hinv := finrank_leading_le t l PL
+  -- (III) the independence of the outputs
+  have hind : Module.finrank (ZMod p) (leadingInvImage t l PL) ≤
+      newRank (splitMap hΓ μ hμ hbn.le) := by
+    obtain ⟨B, hBsub, hBspan, hBli⟩ := exists_linearIndependent (ZMod p)
+      ((fun Q => Ideal.Quotient.mk (truncIdeal t) (PL * Q ^ p ^ l)) '' homInv)
+    have : Finite B := hBli.finite
+    let _ : Fintype B := Fintype.ofFinite B
+    have hcard : Module.finrank (ZMod p) (leadingInvImage t l PL) = Fintype.card B := by
+      rw [leadingInvImage, ← hBspan, ← finrank_span_eq_card hBli, Subtype.range_coe]
+    rw [hcard]
+    have hmem (y : B) : ∃ Q, Q ∈ homInv ∧
+        Ideal.Quotient.mk (truncIdeal t) (PL * Q ^ p ^ l) = y := hBsub y.2
+    choose Qf hQf hQeq using hmem
+    choose rf hrf using fun y => (hQf y).1
+    let inp : B → newLayer p (Index k f) n := fun y =>
+      ⟨input (reduceVec n x) (p ^ (n - 1) • reduceVec n v) (liftInput (inputPoly l (Qf y))),
+        input_mem_newLayer _ _ (fun i => by
+          rw [Pi.smul_apply, map_nsmul, nsmul_eq_mul, ZMod.natCast_self, zero_mul])
+          _⟩
+    have hO : LinearIndependent (ZMod p) fun y => Ideal.Quotient.mk (truncIdeal t)
+        (outputPoly hΓ μ' (reduceVec n x) (reduceVec n v) l (Qf y)) := by
+      refine linearIndependent_of_leading t _ (fun y => PL * Qf y ^ p ^ l)
+        (fun y => q + s + rf y * p ^ l) (fun y => hPLhom.mul ((hrf y).pow _)) (fun y => ?_) ?_
+      · exact outputPoly_sub_mem_fil hΓ hn hbn' μ' v x s l P hsq hl hP (hw n (hbN.trans hbn.le))
+          (hQf y) (hrf y)
+      · convert hBli using 1
+        funext y
+        exact hQeq y
+    have : Module.Finite ℤ_[p] (Coeff p b) :=
+      (AdjoinRoot.powerBasis' (Polynomial.cyclotomic.monic (p ^ b) ℤ_[p])).finite
+    let F : newLayer p (Index k f) n → TruncRing p k f b n :=
+      (thetaMap b n hb1) ∘ fun z => splitMap hΓ μ hμ hbn.le z
+    have hle := finrank_span_le_modPRank (p := p)
+      (fun z : newLayer p (Index k f) n => splitMap hΓ μ hμ hbn.le z) (thetaMap b n hb1)
+    have hF (y : B) : Ideal.Quotient.mk (truncIdeal t)
+        (outputPoly hΓ μ' (reduceVec n x) (reduceVec n v) l (Qf y)) = F (inp y) :=
+      (Phi_rho_input_eq hΓ hb1 hbn.le μ' _ _ l (Qf y)).symm
+    have hO' : LinearIndependent (ZMod p) fun y =>
+        (⟨F (inp y), Submodule.subset_span ⟨inp y, rfl⟩⟩ :
+          Submodule.span (ZMod p) (Set.range F)) := by
+      refine LinearIndependent.of_comp (Submodule.span (ZMod p) (Set.range F)).subtype ?_
+      convert hO using 1
+      funext y
+      exact (hF y).symm
+    exact hO'.fintype_card_le_finrank.trans hle
+  calc p ^ ((k + 1) * b + f * n)
+      ≤ 4 ^ d * Module.finrank (ZMod p) ((Ideal.map (Ideal.Quotient.mk (truncIdeal t))
+          (Ideal.span {PL})).restrictScalars (ZMod p)) := hcount
+    _ ≤ 4 ^ d * (N' ^ d * Module.finrank (ZMod p) (leadingInvImage t l PL)) :=
+        Nat.mul_le_mul_left _ hinv
+    _ ≤ 4 ^ d * (N' ^ d * newRank (splitMap hΓ μ hμ hbn.le)) :=
+        Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hind)
+    _ = 4 ^ d * N' ^ d * newRank (splitMap hΓ μ hμ hbn.le) := by ring
 
 /-- **Rank uniform in both levels** (draft Proposition 4.4, `prop:splitrank`,
 `layer.tex`, needs further decomposition). For every nonzero integral measure
