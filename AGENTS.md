@@ -106,6 +106,8 @@ python3 scripts/my-work.py   # lists your claims that have no pull request yet
 - A claim lapses after 6 hours unless an open pull request of yours mentions the goal's number. A draft then keeps it for 48 hours after its last update, and a pull request that is ready keeps it for 7 days.
 - An open pull request that says `closes #N` also claims goal `N` for you, if nobody holds it.
 - Issues labelled `reserved` are on hold or belong to the maintainers. They can't be claimed.
+- **Work items** (label `work-item`) ask for a definition or a statement that isn't on `main` yet, instead of a proof. Claim them like goals. The issue says what is needed; a definition must be a real construction, without `sorry`. Write `closes #N` only in the pull request that finishes the item: the issue closes soon after that one merges.
+- A work item labelled `blocked` waits for the issues listed on it under "Blocked by", and can't be claimed before they are closed. Then it becomes available by itself. Goals are never blocked. If a link is missing or wrong, say so on the issue.
 
 ### 3. Branch and open a draft pull request right away
 

@@ -149,17 +149,14 @@ private theorem ceil_bounds {r : ℝ} (hr : 1 ≤ r) :
   have ht := Nat.ceil_lt_add_one (show 0 ≤ r by linarith)
   linarith
 
-/-- If all quotient heights diverge, round the real scales up to positive
-integers. This is the scale conversion for the all-high case of §2. -/
-def toHighScales [CharZero k] [IsAlgClosed k] (hh : IsHeightNorm h)
-    (hdiv : ∀ Q : HeightQuotient G, Tendsto (fun i => Q.height (x i)) atTop atTop) :
-    HighScales x h := by
+/-- If no factor is bounded, all the rounded scales diverge. -/
+def toHighScalesOfNone (hnone : D.low = none) : HighScales x h := by
   let R (i : ℕ) (l : Fin D.s) := ⌈D.r i l⌉₊
   have hb (i : ℕ) (l : Fin D.s) :=
     ceil_bounds (D.one_le i l)
   have hp (i : ℕ) (l : Fin D.s) : 0 < D.r i l := lt_of_lt_of_le zero_lt_one (D.one_le i l)
   have hR (i : ℕ) (l : Fin D.s) : 0 < (R i l : ℝ) := (hp i l).trans_le (hb i l).1
-  have hl (l : Fin D.s) : D.low ≠ some l := by simp [D.low_eq_none hh hdiv]
+  have hl (l : Fin D.s) : D.low ≠ some l := by simp [hnone]
   refine ⟨D.s, D.nonempty, D.e, D.represented, D.ne, D.m, D.pos, D.sum, D.square,
     D.disjoint, R, fun i l => by exact_mod_cast hR i l, ?_, ?_, ?_, ?_⟩
   · intro l
@@ -187,6 +184,13 @@ def toHighScales [CharZero k] [IsAlgClosed k] (hh : IsHeightNorm h)
     exact (le_div_iff₀ (hR i l)).mpr (by
       have hmul := mul_le_mul_of_nonneg_left (hb i l).2 (by positivity : 0 ≤ c / 2)
       linarith)
+
+/-- If all quotient heights diverge, round the real scales up to positive
+integers. This is the scale conversion for the all-high case of §2. -/
+def toHighScales [CharZero k] [IsAlgClosed k] (hh : IsHeightNorm h)
+    (hdiv : ∀ Q : HeightQuotient G, Tendsto (fun i => Q.height (x i)) atTop atTop) :
+    HighScales x h :=
+  D.toHighScalesOfNone (D.low_eq_none hh hdiv)
 
 end HeightDecomposition
 
