@@ -1,4 +1,4 @@
-import SectionConjecture.PartI.JetSchemes
+import SectionConjecture.PartI.JetBasic
 import SectionConjecture.Foundations.AffinePoints
 import Mathlib.RingTheory.WittVector.Teichmuller
 import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
