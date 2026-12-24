@@ -2,6 +2,7 @@ import SectionConjecture.Standard.AbelJacobiTheorem
 import SectionConjecture.Standard.AbelJacobiSystem
 import SectionConjecture.Foundations.AbelJacobiBaseChange
 import SectionConjecture.PartI.LocalGoodModels
+import SectionConjecture.Standard.InvariantDivisorDescent
 
 /-!
 # Rational points of a Jacobian are classes of Galois-invariant divisors
@@ -67,7 +68,9 @@ Proposition 2) gives `g_σ = σ(h)/h`; take `f = h⁻¹`.
 
 Search: not in Mathlib, TauCeti or openai/math (searched `Pic`, `invariant`, `Hilbert90`,
 `transport`, `principal`). `Standard/ArtinSchreierPRank.lean` has the analogue for a cyclic
-cover of the projective line (`exists_div_eq_of_invariant`). -/
+cover of the projective line (`exists_div_eq_of_invariant`).
+Proof: from `exists_transport_add_principal_eq` (the normalized cocycle and Hilbert 90), at the
+fixed place of `exists_tensorCentre_constant`, with `exists_finiteDimensional_transport_eq`. -/
 theorem exists_invariant_add_principal [PerfectField K] {E Kb L : Type} [Field E] [Algebra K E]
     [Field Kb] [Algebra K Kb] [IsAlgClosure K Kb] [Field L] [Algebra Kb L]
     [Algebra (Kb ⊗[K] E) L] [IsScalarTower Kb (Kb ⊗[K] E) L] [IsFractionRing (Kb ⊗[K] E) L]
@@ -81,7 +84,13 @@ theorem exists_invariant_add_principal [PerfectField K] {E Kb L : Type} [Field E
       transport σ.toRingEquiv (extendConstants (E := E) (L := L) σ)
           (extendConstants_algebraMap_const σ) (D + TauCeti.Divisor.principal hL f) =
         D + TauCeti.Divisor.principal hL f := by
-  sorry
+  have := IsAlgClosure.isAlgClosed (R := K) (K := Kb)
+  have : Algebra.IsAlgebraic K Kb := IsAlgClosure.isAlgebraic
+  obtain ⟨o⟩ := hX
+  obtain ⟨R₀, -, hR₀, -⟩ := exists_tensorCentre_constant X ξ hL hflat hmono
+    (toUnit (SAV.spec K K) ≫ o ≫ (baseChangeSelfIso X.toOver).hom)
+  obtain ⟨F, hF, hFD⟩ := exists_finiteDimensional_transport_eq X ξ hflat hmono hL D
+  exact exists_transport_add_principal_eq hL hR₀ F hFD hD
 
 namespace AbelJacobiSystem
 
