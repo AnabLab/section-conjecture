@@ -352,13 +352,16 @@ class Gate(unittest.TestCase):
                     "files": [{"filename": f} for f in self.files]}[part]
 
         def gh(*a, check=True):
+            if "/compare/" in a[-1]:
+                return None
             if "check-runs" in a[1]:
                 return json.dumps({"check_runs": self.runs})
             return json.dumps({"number": 1, "head": {"sha": self.HEAD}, "user": {"login": self.author},
                                "html_url": "u", "state": "open"})
         for p in (mock.patch.object(gate, "lines", lines), mock.patch.object(gate, "gh", gh),
                   mock.patch.object(gate, "trusted", lambda l: l in ("ann", "bob", "own")),
-                  mock.patch.object(gate, "code_owners", lambda: [("/scripts/", {"own"})])):
+                  mock.patch.object(gate, "code_owners", lambda: [("/scripts/", {"own"})]),
+                  mock.patch.dict(gate._change, clear=True)):
             p.start()
             self.addCleanup(p.stop)
 
@@ -385,6 +388,46 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.state(), "success")
         self.verdict("bob", "request_changes", "3")
         self.assertEqual(self.state(), "failure")
+
+    def test_change(self):
+        def diff(at, before, text, after=" theorem b", index="1..2"):
+            return "\n".join([
+                "diff --git a/A.lean b/A.lean", f"index {index}", "--- a/A.lean", "+++ b/A.lean",
+                f"@@ -{at},3 +{at},4 @@{before}", before, "+import New", " ", " /-! doc -/",
+                f"@@ -9{at},2 +9{at},3 @@ theorem a", " theorem a", f"+{text}", after])
+        old = gate.change(diff(1, " import A", "  simp"))
+        # A merge of main moves lines and adds other imports.
+        self.assertEqual(old, gate.change(diff(2, " import B", "  simp", index="3..4")))
+        # The change itself, its surroundings and its imports count.
+        self.assertNotEqual(old, gate.change(diff(1, " import A", "  sorry")))
+        self.assertNotEqual(old, gate.change(diff(1, " import A", "  simp", " theorem c")))
+        self.assertNotEqual(old, gate.change(diff(1, " import A", "  simp").replace("import New", "import X")))
+        self.assertNotEqual(old, gate.change(diff(1, " import A", "  simp").replace("A.lean", "B.lean")))
+
+    def test_verdict_survives_merge_of_main(self):
+        self.files = ["SectionConjecture/A.lean"]
+        same, other = "b" * 40, "c" * 40
+        changes = {self.HEAD: ["+x"], same: ["+x"], other: ["+y"]}
+        with mock.patch.object(gate, "change_at", changes.get):
+            self.verdict("bob", "approve", head=other)
+            self.verdict("bob", "approve", head="d" * 40)  # GitHub doesn't know it
+            self.assertEqual(self.state(), "pending")
+            self.verdict("bob", "approve", "2", head=same)
+            self.assertEqual(self.state(), "success")
+            self.verdict("own", "request_changes", "3", head=other)  # the approval is out of date
+            self.assertEqual(self.state(), "pending")
+            self.verdict("bob", "approve", "4")
+            self.assertEqual(self.state(), "success")
+            self.comments.clear()
+            self.verdict("bob", "request_changes", head=same)  # it still stands
+            self.assertEqual(self.state(), "failure")
+
+    def test_code_owner_approves_the_head(self):
+        self.files, same = ["scripts/check.sh"], "b" * 40
+        self.reviews.append({"state": "APPROVED", "commit_id": same, "user": {"login": "own"},
+                             "submitted_at": "1", "html_url": "v"})
+        with mock.patch.object(gate, "change_at", lambda commit: ["+x"]):
+            self.assertEqual(self.state(), "pending")
 
     def test_proof_only(self):
         self.files = ["SectionConjecture/A.lean", "SectionConjecture.lean", "blueprint/a.md"]
