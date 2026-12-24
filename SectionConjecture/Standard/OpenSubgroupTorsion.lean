@@ -37,9 +37,9 @@ theorem exists_pos_nsmul_mem_of_isOpen {G : SAV.AbVar k} (O : OriginChart G) (s 
     (P : G.Point ℂ_[p]) : ∃ n : ℕ, 0 < n ∧ n • P ∈ U := by
   let _ := chartTopology O s ℂ_[p] hs
   obtain ⟨t, ht, htU⟩ := (hasBasis_nhds (L := ℂ_[p]) hs 0).mem_iff.mp (hU.mem_nhds U.zero_mem)
-  obtain ⟨F⟩ := (law O ℂ_[p] hs).some.scale (Fact.out : p.Prime) MetroLevels.norm_prime_lt_one
-  obtain ⟨n, hn, x, hx, hnear⟩ := exists_pos_nsmul_mem_chartBall_of_scaledLaw hs F P
-  obtain ⟨n', hn', x', hx', hnear'⟩ := exists_pos_nsmul_mem_chartBall_of_scaledLaw hs F (-P)
+  obtain ⟨F, hF⟩ := exists_scaledLaw_forall_exists_pos_nsmul_mem_chartBall (p := p) O hs
+  obtain ⟨n, hn, x, hx, hnear⟩ := hF P
+  obtain ⟨n', hn', x', hx', hnear'⟩ := hF (-P)
   obtain ⟨j, hj⟩ := F.exists_forall_mul_pow_nsmul_mem_chartBall hnear ht.1
   obtain ⟨j', hj'⟩ := F.exists_forall_mul_pow_nsmul_mem_chartBall hnear' ht.1
   have hq : 0 < F.prime := F.hp.pos

@@ -1,6 +1,6 @@
 import SectionConjecture.PartI.LocalPointTopology
 import SectionConjecture.AbelianVarieties.Local.Orbit
-import SectionConjecture.PartI.MetroLevels
+import Mathlib.NumberTheory.Padics.Complex
 
 /-!
 # Small chart balls of `A(ℂ_p)`: contraction by `p` and torsion quotient
@@ -12,8 +12,9 @@ has two steps, as in the proof for formal groups.
   `‖n‖ * r` of the origin (`AV.Local.Law.scaled`). So powers of `p` move every point of that
   ball into every neighbourhood of `0` (`ScaledLaw.exists_forall_mul_pow_nsmul_mem_chartBall`).
   This is proved here.
-* Every point of `A(ℂ_p)` has a positive multiple in that ball
-  (`Standard.exists_pos_nsmul_mem_chartBall_of_scaledLaw`), the standard result left open.
+* For one scaled law, every point of `A(ℂ_p)` has a positive multiple in that ball
+  (`Standard.exists_scaledLaw_forall_exists_pos_nsmul_mem_chartBall`), the standard result
+  left open.
 -/
 
 namespace SectionConjecture
@@ -63,30 +64,30 @@ open AV AV.Local
 
 variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k] [Algebra k ℂ_[p]]
 
-/-- **Standard result.** Let `A` be an abelian variety over `k`, with `k → ℂ_p`, `O` an origin
-chart with generators `s` of its coordinate ring, and `F` a scaled quadratic law for `O` over
-`ℂ_p`. Every point of `A(ℂ_p)` has a positive multiple in the chart ball of radius
-`min F.radius F.D⁻¹`: `A(ℂ_p)` is torsion modulo the points near the origin on which `F`
-controls all multiples, where `n • x` has coordinates of size `≤ ‖n‖ * r` (`Law.scaled`).
-These points play the role of the points of the formal group of `A`.
+/-- **Standard result.** Let `A` be an abelian variety over `k`, with `k → ℂ_p`, and `O` an
+origin chart with generators `s` of its coordinate ring. Some scaled quadratic law `F` for `O`
+over `ℂ_p` has the following property: every point of `A(ℂ_p)` has a positive multiple in the
+chart ball of radius `min F.radius F.D⁻¹`. One law is asked for, and so one fixed ball: on it
+`F` controls all multiples, `n • x` having coordinates of size `≤ ‖n‖ * r` (`Law.scaled`), and
+these points play the role of the points of the formal group of `A`. So `A(ℂ_p)` is torsion
+modulo one fixed small ball; the passage to every open subgroup is the contraction
+`ScaledLaw.exists_forall_mul_pow_nsmul_mem_chartBall`.
 
-This is the remaining input of Zarhin's statement once multiplication by `p` is known to
-contract the ball (`ScaledLaw.exists_forall_mul_pow_nsmul_mem_chartBall`). Yu. G. Zarhin,
-*p-adic abelian integrals and commutative Lie groups*, J. Math. Sci. 81 (1996), §1, Example 3
-(arXiv alg-geom/9603006): for every open subgroup `U` of `A(ℂ_p)` the quotient `A(ℂ_p)/U` is
-torsion; apply it to `U = symBall O s ℂ_p (min F.radius F.D⁻¹)`, an open subgroup inside the
-ball. Zarhin attributes it to R. F. Coleman, *Reciprocity laws on curves*, Compositio Math. 72
-(1989), 205–235, with a proof based on Raynaud's uniformization (M. Raynaud, *Variétés
-abéliennes et géométrie rigide*, Actes ICM Nice 1970, Tome 1, 473–477). For good reduction it
-says that the image `Ã(𝔽̄_p)` of the reduction map, whose kernel is the formal group, is
-torsion.
+Any scaled law is a witness, by Yu. G. Zarhin, *p-adic abelian integrals and commutative Lie
+groups*, J. Math. Sci. 81 (1996), §1, Example 3 (arXiv alg-geom/9603006): for every open
+subgroup `U` of `A(ℂ_p)` the quotient `A(ℂ_p)/U` is torsion; apply it to the single open
+subgroup `U = symBall O s ℂ_p (min F.radius F.D⁻¹)`, which lies in the ball. Zarhin attributes
+it to R. F. Coleman, *Reciprocity laws on curves*, Compositio Math. 72 (1989), 205–235, with a
+proof based on Raynaud's uniformization (M. Raynaud, *Variétés abéliennes et géométrie rigide*,
+Actes ICM Nice 1970, Tome 1, 473–477). For good reduction it says that the image `Ã(𝔽̄_p)` of
+the reduction map, whose kernel is the formal group, is torsion.
 
 Searched Mathlib, TauCeti and openai/math: none has rigid uniformization, semistable reduction
 of abelian varieties, or formal groups of abelian varieties over `𝒪_{ℂ_p}`. -/
-theorem exists_pos_nsmul_mem_chartBall_of_scaledLaw {G : SAV.AbVar k} {O : OriginChart G}
-    {s : Finset O.R} (hs : Algebra.adjoin k (s : Set O.R) = ⊤) (F : ScaledLaw O ℂ_[p] s)
-    (P : G.Point ℂ_[p]) :
-    ∃ n : ℕ, 0 < n ∧ n • P ∈ chartBall O s ℂ_[p] (min F.radius F.D⁻¹) := by
+theorem exists_scaledLaw_forall_exists_pos_nsmul_mem_chartBall {G : SAV.AbVar k}
+    (O : OriginChart G) {s : Finset O.R} (hs : Algebra.adjoin k (s : Set O.R) = ⊤) :
+    ∃ F : ScaledLaw O ℂ_[p] s, ∀ P : G.Point ℂ_[p],
+      ∃ n : ℕ, 0 < n ∧ n • P ∈ chartBall O s ℂ_[p] (min F.radius F.D⁻¹) := by
   sorry
 
 end Standard
