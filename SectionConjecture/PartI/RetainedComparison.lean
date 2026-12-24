@@ -20,9 +20,9 @@ So, under `V_{n,m} ≅ J_n[p^m]`, the retained translation is the point map of `
   `incl(Δ)`-modules, and on `V_{n,m} = H¹(incl(Δ), ℤ/p^m[T_n](1))`.
 * `CoverTower.mem_levelSubgroups_map_iff`: `G_K` permutes `levelSubgroups ℋ n` when `ℋ` is
   `G_K`-stable.
-* `DeckComparison`: a `LevelComparison` together with `θ_n : T/p^n ≅ J_X[p^n]`, compatible with
-  `G_K`, and the compatibility `deck` of translation with the deck action `τ_n(θ_n t)^ε`,
-  `ε = ±1`. `DeckComparison.nonempty` (`sorry`): it exists.
+* `DeckComparison`: a `LevelComparison` together with `θ_T : T ≅ T_pJ_X` and its reductions
+  `θ_n : T/p^n ≅ J_X[p^n]`, compatible with `G_K`, and the compatibility `deck` of translation with
+  the deck action `τ_n(θ_n t)^ε`, `ε = ±1`. `DeckComparison.nonempty` (`sorry`): it exists.
 * `DeckComparison.levelSet`: the subgroups of `T/p^n` corresponding to `levelSubgroups ℋ n`;
   `levelSet_stable`: `tateImage ρ` permutes them when `ℋ` is `G_K`-stable.
 * `DeckComparison.e_retainedEdgeCoeffs`: **K1 on `J_n`**. Under `e n m`, the retained translation
@@ -342,6 +342,7 @@ end CoverTower
 
 /-- **The comparison with the deck action** (draft §5, splitglobal.tex l.143–150): a
 `LevelComparison` with
+* `θT : T = Δ^ab ≅ T_pJ_X`, and its reductions `θ n` (`θ_mk`);
 * `θ n : T/p^n ≅ J_X[p^n] = T_n`, the identification of the translations of `Γ/gammaLevel ρ (p^n)`
   with the deck group of `C_n/X` (`CoverTower.τ`), compatible with `π₁(X)`, which acts on `T/p^n`
   through `r` and on `J_X[p^n]` through `G_K` and `ι`;
@@ -349,11 +350,20 @@ end CoverTower
   action of `θ_n(x)^ε` on `J_n`, for a sign `ε = ±1` ("up to inversion", l.150).
 
 `deck` is stated for every `x ∈ ℤ[T/p^n]`, the `ℤ`-linear extension of the statement for single
-translations (`DeckComparison.deck_single`). `θ` is given level by level, as `e` is. -/
+translations (`DeckComparison.deck_single`). `θ` is a field, rather than defined from `θT`, so
+that the statements at level `n` do not depend on the proof that `θT` induces an isomorphism
+modulo `p^n`. `θT` is needed to choose translations that lie in the given subgroups at every
+level at once (the elements `a_H` of `eq:diffprod`, splitglobal.tex l.428–432). -/
 structure DeckComparison (r : Pi1 K F →* OuterPullback ρ) (ι : Kbar K F ≃ₐ[K] K̄) extends
     LevelComparison 𝒞 s χ hρ hχ hq r ι where
+  /-- The identification `T = Δ^ab ≅ T_pJ_X`. -/
+  θT : Additive (TopologicalAbelianization (GeomProP K F p)) ≃+ 𝒞.T
   /-- The identification `T/p^n ≅ J_X[p^n]`. -/
   θ : ∀ n : ℕ, TLevel (GeomProP K F p) (p ^ n) ≃* 𝒞.Deck n
+  /-- `θ n` is the reduction of `θT` modulo `p^n`. -/
+  θ_mk : ∀ (n : ℕ) (t : TopologicalAbelianization (GeomProP K F p)),
+    θ n (t : TLevel (GeomProP K F p) (p ^ n)) =
+      Multiplicative.ofAdd (TateModule.proj n (θT (Additive.ofMul t)))
   /-- `θ n` is equivariant for `π₁(X)`. -/
   θ_galois : ∀ (n : ℕ) (y : Pi1 K F) (t : TLevel (GeomProP K F p) (p ^ n)),
     θ n (levelAut ρ (p ^ n) (AbelianSplitting.toGammaHom ρ s (r y)).right t) =
@@ -375,12 +385,12 @@ setting of `LevelComparison.nonempty`.
 
 Proof sketch. `Δ^{ab} ⊗ ℤ_p ≅ T_pJ_X` as `G_K`-modules (S. Lang, *Abelian varieties*,
 Interscience, 1959, Chapter VI, Theorem 3; J.-P. Serre, *Algebraic groups and class fields*,
-Springer, 1988, Chapter VI, Proposition 9). Modulo `p^n` this identifies the deck group
-`Δ/Δ_n = T/p^n` of `C_{n,K̄}/X_{K̄}` with `J_X[p^n]`, which gives `θ`. Under Shapiro's lemma
-`V_{n,m} ≅ H¹(Δ ∩ H_n, μ_{p^m})`, translation by `t` is conjugation by a lift of `t` in `Δ`, which
-on `H¹(π₁(C_{n,K̄}), μ_{p^m}) = J_n[p^m]` (Kummer theory, J. S. Milne, *Étale cohomology*,
-Princeton, 1980, III.4.11) is the action of the deck transformation `τ_n(θ t)` or its inverse,
-depending on the conventions. Both sides of `deck` are additive in `x`. -/
+Springer, 1988, Chapter VI, Proposition 9), which gives `θT`. Modulo `p^n` this identifies the
+deck group `Δ/Δ_n = T/p^n` of `C_{n,K̄}/X_{K̄}` with `J_X[p^n]`, which gives `θ`. Under
+Shapiro's lemma `V_{n,m} ≅ H¹(Δ ∩ H_n, μ_{p^m})`, translation by `t` is conjugation by a lift of
+`t` in `Δ`, which on `H¹(π₁(C_{n,K̄}), μ_{p^m}) = J_n[p^m]` (Kummer theory, J. S. Milne, *Étale
+cohomology*, Princeton, 1980, III.4.11) is the action of the deck transformation `τ_n(θ t)` or its
+inverse, depending on the conventions. Both sides of `deck` are additive in `x`. -/
 theorem DeckComparison.nonempty (hF : IsCurveFunctionField K F) (hcont : Continuous f)
     (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
