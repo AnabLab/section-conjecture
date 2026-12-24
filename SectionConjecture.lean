@@ -26,7 +26,6 @@ import SectionConjecture.Curves.PointDifference
 import SectionConjecture.Curves.TauCetiPlaces
 import SectionConjecture.Foundations.AbVarBridge
 import SectionConjecture.Foundations.Jacobian
-import SectionConjecture.Foundations.UniformGroups
 import SectionConjecture.Inputs.Classical
 import SectionConjecture.Inputs.LogBound.Tate
 import SectionConjecture.Inputs.OpenAI
@@ -432,7 +431,6 @@ import SectionConjecture.PartI.Avoid
 import SectionConjecture.PartI.Cutoff
 import SectionConjecture.PartI.CyclicDim
 import SectionConjecture.PartI.Defect
-import SectionConjecture.PartI.DefectProperties
 import SectionConjecture.PartI.Detection
 import SectionConjecture.PartI.GenericRank
 import SectionConjecture.PartI.Invariants
@@ -447,7 +445,6 @@ import SectionConjecture.PartI.PointSectionSurj
 import SectionConjecture.PartI.Separate
 import SectionConjecture.PartI.SplitRank
 import SectionConjecture.PartI.TangentIdeal
-import SectionConjecture.PartI.UniformAffine
 import SectionConjecture.PartI.ZPOpen
 import SectionConjecture.Ported.WeilCurves.ConstantExtension.Basic
 import SectionConjecture.Ported.WeilCurves.ConstantExtension.ExtPlaces
@@ -473,12 +470,10 @@ import SectionConjecture.Ported.WeilCurves.Hurwitz.Tame
 import SectionConjecture.Ported.WeilCurves.LinearAlgebra.RelRank
 import SectionConjecture.Standard.CurveModel
 import SectionConjecture.Standard.Jacobian
-import SectionConjecture.Standard.LocalGaloisCohomology
 import SectionConjecture.Standard.Masser
 import SectionConjecture.Standard.NeronTate
 import SectionConjecture.Standard.NeronTateLimit
 import SectionConjecture.Standard.Projective
-import SectionConjecture.Standard.UniformSubgroups
 import SectionConjecture.Standard.WeilHeight
 import SectionConjecture.Statement
 import SectionConjecture.Valuation.Chevalley
