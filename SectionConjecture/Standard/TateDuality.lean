@@ -1,12 +1,19 @@
 import SectionConjecture.Standard.IsotropicRank
 import SectionConjecture.Standard.KummerLocalization
 import SectionConjecture.Standard.LocalInvariant
+import SectionConjecture.Standard.FiniteTateDuality
 import SectionConjecture.PartI.LocalTower
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
 import TauCeti.RepresentationTheory.Homological.ContCohomology.RestrictScalars
 import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 import Mathlib.NumberTheory.NumberField.Basic
 import Mathlib.NumberTheory.Padics.LocalField
+import SectionConjecture.Standard.TateRank
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.RestrictScalars
+import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete
+import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
 import Mathlib.RepresentationTheory.Homological.ContCohomology.LowDegree
 
 /-!
@@ -417,8 +424,6 @@ variable {k : Type} [Field k] [CharZero k] (A : AbVar k) (L : Type) [Field L] [A
   [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [CharZero L]
   (p : ℕ) [Fact p.Prime]
 
-open ValuativeRel in
-open scoped Valued in
 /-- **Standard result.** `H⁰(G_L, T_pA) = 0` (draft §5, `splitglobal.tex` l.343 and §6,
 `cuttest.tex` l.21). Each level of a fixed Tate vector descends to an `L`-point. These points
 form a compatible division tower, which vanishes by separation by finite quotients. -/
@@ -442,29 +447,22 @@ theorem subsingleton_tateRep_H0 : Subsingleton (continuousCohomology 0 (tateRep 
     apply A.map_injective (toClosure k L)
     rw [map_nsmul, hP, hP]
     exact congrArg Subtype.val (TateModule.proj_succ v n)
-  -- Equip the local field with the ultrametric norm inducing its given topology.
-  let := IsTopologicalAddGroup.rightUniformSpace L
-  have := isUniformAddGroup_of_addCommGroup (G := L)
-  let : (Valued.v (R := L)).RankOne :=
-    { hom' := (IsRankLeOne.nonempty.some.emb (R := L)).comp
-        MonoidWithZeroHom.ValueGroup₀.embedding
-      strictMono' := IsRankLeOne.nonempty.some.strictMono.comp
-        MonoidWithZeroHom.ValueGroup₀.embedding_strictMono }
-  have : ProperSpace L := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace L
   have hzero := PartI.eq_zero_of_compatible_tower
-    (AV.Local.eq_zero_of_forall_nsmul_local (G := A)) (Fact.out : p.Prime) P ht hs
+    (AV.Local.eq_zero_of_forall_nsmul_nonarchimedean_local_field (G := A))
+    (Fact.out : p.Prime) P ht hs
   change t = 0
   refine Subtype.ext (TateModule.ext fun n ↦ Subtype.ext ?_)
   change (TateModule.proj n v).val = 0
   rw [← hP, hzero, map_zero]
 
-/-- **Standard result.** `H²(G_L, T_pA)` is torsion: it is finite, dual to the `p`-power torsion of
-the dual abelian variety over `L` (Milne, *Arithmetic Duality Theorems*, I.2 and I.3). No Lean
-proof: Mathlib, TauCeti and openai/math have no local Tate duality and no local cohomology of
-abelian varieties. -/
+/-- **Standard result.** `H²(G_L, T_pA)` is torsion. Finite local Tate duality (J. S. Milne,
+*Arithmetic Duality Theorems*, 2nd ed., I, Corollary 2.3) bounds the exponents at all levels by
+that of the rational `p`-primary torsion of the dual abelian variety. The finite-level projections
+detect classes by finiteness of local `H¹` with finite coefficients. -/
 theorem exists_nsmul_eq_zero_tateRep_H2 (x : continuousCohomology 2 (tateRep A L p)) :
     ∃ m : ℕ, m ≠ 0 ∧ m • x = 0 := by
-  sorry
+  obtain ⟨m, hm, h⟩ := exists_annihilator_tateRep_H2 A L p
+  exact ⟨m, hm, h x⟩
 
 /-- **Standard result.** `H¹(G_L, T_pA)` is finitely generated over `ℤ_p` (Tate; Milne, *Arithmetic
 Duality Theorems*, I.2). No Lean proof: Mathlib, TauCeti and openai/math have no local Tate duality
@@ -474,19 +472,704 @@ theorem finite_tateRep_H1 : Module.Finite ℤ_[p] (continuousCohomology 1 (tateR
 
 variable {A L p}
 
+end Local
+
+/-! ### Local Tate duality for `V_pA`, from the finite levels -/
+
+namespace LocalTate
+
+/-- A point of a Tate module whose image in level `k` vanishes is divisible by `p ^ k`. -/
+theorem exists_pow_nsmul_eq_of_proj_eq_zero {p : ℕ} {M : Type*} [AddCommGroup M]
+    {x : TateModule p M} {k : ℕ}
+    (hx : TateModule.proj k x = 0) : ∃ y : TateModule p M, p ^ k • y = x := by
+  refine ⟨TateModule.mk (fun n ↦ ⟨(TateModule.proj (n + k) x : M), ?_⟩) fun n ↦ ?_, ?_⟩
+  · rw [AddSubgroup.torsionBy.nsmul_iff]
+    have h := TateModule.coe_proj_eq_pow_nsmul x k n
+    rw [hx, add_comm] at h
+    exact h.symm
+  · apply Subtype.ext
+    have h := congrArg Subtype.val (TateModule.proj_succ x (n + k))
+    rw [tateModuleTransition_apply] at h
+    simp only [tateModuleTransition_apply]
+    rw [show n + 1 + k = n + k + 1 by omega, h]
+  · refine TateModule.ext fun n ↦ Subtype.ext ?_
+    rw [map_nsmul, AddSubgroup.coe_nsmul, TateModule.proj_mk]
+    exact (TateModule.coe_proj_eq_pow_nsmul x n k).symm
+
+
+section LinearAlgebra
+
+open Matrix
+
+variable {p : ℕ} [Fact p.Prime]
+
+theorem exists_bil_eq_det_smul {ι T : Type*} [Fintype ι] [DecidableEq ι] [AddCommGroup T]
+    [Module ℤ_[p] T] (b : Module.Basis ι ℤ_[p] T) (e : T →ₗ[ℤ_[p]] T →ₗ[ℤ_[p]] ℤ_[p])
+    (ψ : T →ₗ[ℤ_[p]] ℤ_[p]) :
+    ∃ c : T, ∀ t, e c t = (LinearMap.toMatrix₂ b b e).det * ψ t := by
+  set B := LinearMap.toMatrix₂ b b e with hB
+  have key : ∀ c t, e c t = ∑ i, ∑ j, b.equivFun c i * B i j * b.equivFun t j := by
+    intro c t
+    conv_lhs => rw [← b.sum_equivFun c, ← b.sum_equivFun t]
+    simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, hB,
+      LinearMap.toMatrix₂_apply, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+  let u : ι → ℤ_[p] := fun j ↦ ψ (b j)
+  refine ⟨b.equivFun.symm (vecMul u B.adjugate), fun t ↦ ?_⟩
+  have hψ : ψ t = ∑ j, u j * b.equivFun t j := by
+    conv_lhs => rw [← b.sum_equivFun t]
+    simp only [map_sum, map_smul, smul_eq_mul, u, mul_comm]
+  have hv : vecMul (vecMul u B.adjugate) B = B.det • u := by
+    rw [Matrix.vecMul_vecMul, Matrix.adjugate_mul, Matrix.vecMul_smul, Matrix.vecMul_one]
+  rw [key, hψ, Finset.mul_sum, Finset.sum_comm, LinearEquiv.apply_symm_apply]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  have := congrFun hv j
+  simp only [Matrix.vecMul, dotProduct, Pi.smul_apply, smul_eq_mul] at this
+  rw [← Finset.sum_mul, ← mul_assoc, ← this]
+  rfl
+
+
+theorem exists_nsmul_eq_bil {T C : Type*} [AddCommGroup T] [Module ℤ_[p] T] [Module.Free ℤ_[p] T]
+    [Module.Finite ℤ_[p] T] [AddCommGroup C] [Module ℤ_[p] C] (eC : C ≃ₗ[ℤ_[p]] ℤ_[p])
+    (e : T →ₗ[ℤ_[p]] T →ₗ[ℤ_[p]] C) (he : ∀ x, (∀ y, e x y = 0) → x = 0) :
+    (∀ y, (∀ x, e x y = 0) → y = 0) ∧ ∃ N : ℕ, N ≠ 0 ∧
+      (∀ φ : T →ₗ[ℤ_[p]] C, ∃ c, ∀ t, N • φ t = e c t) ∧
+      (∀ φ : T →ₗ[ℤ_[p]] C, ∃ c, ∀ t, N • φ t = e t c) := by
+  classical
+  let b := Module.Free.chooseBasis ℤ_[p] T
+  let e' := e.compr₂ eC.toLinearMap
+  have hl : e'.SeparatingLeft := fun x hx ↦ he x fun y ↦ eC.injective (by simpa [e'] using hx y)
+  have hd₁ := (LinearMap.separatingLeft_iff_det_ne_zero b).1 hl
+  have hr : e'.SeparatingRight := (LinearMap.separatingRight_iff_det_ne_zero b).2 hd₁
+  have hl' : e'.flip.SeparatingLeft := fun y hy ↦ hr y fun x ↦ hy x
+  have hd₂ := (LinearMap.separatingLeft_iff_det_ne_zero b).1 hl'
+  set d₁ := (LinearMap.toMatrix₂ b b e').det
+  set d₂ := (LinearMap.toMatrix₂ b b e'.flip).det
+  have hd : d₁ * d₂ ≠ 0 := mul_ne_zero hd₁ hd₂
+  set u := PadicInt.unitCoeff hd
+  have hu := PadicInt.unitCoeff_spec hd
+  refine ⟨fun y hy ↦ hr y fun x ↦ by simp [e', hy x], p ^ (d₁ * d₂).valuation,
+    pow_ne_zero _ (Fact.out : p.Prime).ne_zero, fun φ ↦ ?_, fun φ ↦ ?_⟩
+  · obtain ⟨c, hc⟩ := exists_bil_eq_det_smul b e' (eC.toLinearMap ∘ₗ φ)
+    refine ⟨((↑u⁻¹ : ℤ_[p]) * d₂) • c, fun t ↦ eC.injective ?_⟩
+    have h1 : eC (e c t) = d₁ * eC (φ t) := hc t
+    simp only [map_nsmul, LinearMap.map_smul, LinearMap.smul_apply, LinearEquiv.map_smul,
+      smul_eq_mul, nsmul_eq_mul]
+    rw [h1]
+    calc ((p ^ (d₁ * d₂).valuation : ℕ) : ℤ_[p]) * eC (φ t)
+        = (↑u⁻¹ : ℤ_[p]) * (↑u * (p : ℤ_[p]) ^ (d₁ * d₂).valuation) * eC (φ t) := by
+          rw [← mul_assoc, Units.inv_mul, one_mul]; push_cast; ring
+      _ = _ := by rw [← hu]; ring
+  · obtain ⟨c, hc⟩ := exists_bil_eq_det_smul b e'.flip (eC.toLinearMap ∘ₗ φ)
+    refine ⟨((↑u⁻¹ : ℤ_[p]) * d₁) • c, fun t ↦ eC.injective ?_⟩
+    have h1 : eC (e t c) = d₂ * eC (φ t) := hc t
+    simp only [map_nsmul, LinearMap.map_smul, LinearEquiv.map_smul, smul_eq_mul, nsmul_eq_mul]
+    rw [h1]
+    calc ((p ^ (d₁ * d₂).valuation : ℕ) : ℤ_[p]) * eC (φ t)
+        = (↑u⁻¹ : ℤ_[p]) * (↑u * (p : ℤ_[p]) ^ (d₁ * d₂).valuation) * eC (φ t) := by
+          rw [← mul_assoc, Units.inv_mul, one_mul]; push_cast; ring
+      _ = _ := by rw [← hu]; ring
+
+
+/-- Division by `m` in a torsion-free module, when every value of `f` is divisible by `m`. -/
+theorem exists_linearMap_nsmul_eq {T C : Type*} [AddCommGroup T] [Module ℤ_[p] T]
+    [AddCommGroup C] [Module ℤ_[p] C] {m : ℕ} (hinj : Function.Injective fun z : C ↦ m • z)
+    (f : T →ₗ[ℤ_[p]] C) (hf : ∀ y, ∃ z, m • z = f y) :
+    ∃ φ : T →ₗ[ℤ_[p]] C, ∀ y, m • φ y = f y := by
+  choose g hg using hf
+  refine ⟨{ toFun := g, map_add' := fun y y' ↦ hinj ?_, map_smul' := fun r y ↦ hinj ?_ }, hg⟩
+  · change m • g (y + y') = m • (g y + g y')
+    rw [smul_add, hg, hg, hg, map_add]
+  · change m • g (r • y) = m • (r • g y)
+    rw [hg, smul_comm, hg, map_smul]
+
+end LinearAlgebra
+
+section Level
+
+variable {k : Type} [Field k] [CharZero k] (A : AbVar k) (L : Type) [Field L] [Algebra k L]
+  (p : ℕ) [Fact p.Prime]
+
+/-- The torsion level `A[p^n](L̄)`, as a discrete abelian group. -/
+def LevelPt (n : ℕ) : Type := TateModuleLevel p (A.Point (AlgebraicClosure L)) n
+
+instance (n : ℕ) : AddCommGroup (LevelPt A L p n) :=
+  inferInstanceAs (AddCommGroup (TateModuleLevel p _ n))
+
+instance (n : ℕ) : TopologicalSpace (LevelPt A L p n) := ⊥
+
+instance (n : ℕ) : DiscreteTopology (LevelPt A L p n) := ⟨rfl⟩
+
+variable {A L p} in
+/-- The underlying point of an element of `A[p^n]`. -/
+abbrev LevelPt.val {n : ℕ} (x : LevelPt A L p n) : A.Point (AlgebraicClosure L) :=
+  ((show TateModuleLevel p (A.Point (AlgebraicClosure L)) n from x) : A.Point _)
+
+omit [CharZero k] [Fact p.Prime] in
+variable {A L p} in
+theorem LevelPt.val_injective {n : ℕ} :
+    Function.Injective (LevelPt.val : LevelPt A L p n → A.Point (AlgebraicClosure L)) :=
+  Subtype.val_injective
+
+instance (n : ℕ) : DistribMulAction (Field.absoluteGaloisGroup L) (LevelPt A L p n) where
+  smul σ x := TateModule.levelMap (p := p) (A.act (K := L) σ) n x
+  one_smul _ := Subtype.ext (A.act_one (K := L) _)
+  mul_smul σ τ _ := Subtype.ext (A.act_mul (K := L) σ τ _)
+  smul_zero _ := map_zero _
+  smul_add _ x y := map_add _ x y
+
+omit [CharZero k] [Fact p.Prime] in
+variable {A L p} in
+theorem LevelPt.coe_smul {n : ℕ} (σ : Field.absoluteGaloisGroup L) (x : LevelPt A L p n) :
+    (σ • x : LevelPt A L p n).val = A.act (K := L) σ x.val :=
+  rfl
+
+instance (n : ℕ) : ContinuousSMul (Field.absoluteGaloisGroup L) (LevelPt A L p n) := by
+  refine ⟨continuous_prod_of_discrete_right.2 fun x ↦ ?_⟩
+  refine IsLocallyConstant.continuous ?_
+  have h := A.continuous_action (K := L) x.val
+  exact IsLocallyConstant.desc _ LevelPt.val h LevelPt.val_injective
+
+/-- **The level `A[p^n](L̄)` as a discrete representation** of `G_L` over `ℤ`. -/
+abbrev levelRep (n : ℕ) : TopRep ℤ (Field.absoluteGaloisGroup L) :=
+  ofDiscreteModule ℤ (Field.absoluteGaloisGroup L) (LevelPt A L p n)
+
+/-- The projection `T_pA → A[p^n]`. -/
+def levelProjHom (n : ℕ) : tateRep A L p →+ LevelPt A L p n :=
+  TateModule.proj (p := p) (A := A.Point (AlgebraicClosure L)) n
+
+omit [CharZero k] in
+theorem continuous_levelProjHom (n : ℕ) : Continuous (levelProjHom A L p n) :=
+  IsLocallyConstant.continuous (Y := LevelPt A L p n) (TateModule.isLocallyConstant_proj n)
+
+/-- The projection `T_pA → A[p^n]`, as a morphism of representations over `ℤ`. -/
+def levelProj (n : ℕ) : TopRep.restrictScalarsInt.obj (tateRep A L p) ⟶ levelRep A L p n :=
+  TopRep.ofHom
+    { toLinearMap := (levelProjHom A L p n).toIntLinearMap
+      cont := continuous_levelProjHom A L p n
+      isIntertwining' _ := ContinuousLinearMap.ext fun _ ↦ rfl }
+
+theorem levelProjHom_surjective (n : ℕ) : Function.Surjective (levelProjHom A L p n) :=
+  TateModule.proj_surjective (fun m ↦ TateModule.tateModuleTransition_surjective_of_natCard
+    (Fact.out : p.Prime).ne_zero (card_tateModuleLevel_eq A (AlgebraicClosure L) p) m) n
+
+variable {A L p}
+
+omit [CharZero k] in
+theorem levelProjHom_pow_nsmul (n : ℕ) (x : tateRep A L p) :
+    levelProjHom A L p n (p ^ n • x) = 0 := by
+  rw [map_nsmul]
+  exact AddSubgroup.torsionBy.nsmul _
+
+variable (e : TopPairing (tateRep A L p) (tateRep A L p) (cycloRep L p))
+
+/-- `(x, y) ↦ e(x, y) mod p^n`, with values in `μ_{p^n}`. -/
+def levelPairAux (n : ℕ) : tateRep A L p →+ tateRep A L p →+ MuCoeff L (p ^ n) :=
+  AddMonoidHom.mk' (fun x ↦ (PadicTateTwist.proj (p := p) (K := AlgebraicClosure L) n).comp
+      (e.bil x).toAddMonoidHom) fun x y ↦ AddMonoidHom.ext fun z ↦ by
+    change PadicTateTwist.proj n (e.bil (x + y) z) =
+      PadicTateTwist.proj n (e.bil x z) + PadicTateTwist.proj n (e.bil y z)
+    rw [map_add, LinearMap.add_apply]
+    exact map_add (PadicTateTwist.proj (p := p) (K := AlgebraicClosure L) n) _ _
+
+omit [CharZero k] in
+theorem levelPairAux_apply (n : ℕ) (x y : tateRep A L p) :
+    levelPairAux e n x y = PadicTateTwist.proj (p := p) (K := AlgebraicClosure L) n (e.bil x y) :=
+  rfl
+
+omit [Fact p.Prime] in
+theorem proj_pow_nsmul_cyclo (n : ℕ) (z : PadicTateTwist p (AlgebraicClosure L)) :
+    PadicTateTwist.proj (p := p) (K := AlgebraicClosure L) n (p ^ n • z) = 0 := by
+  rw [PadicTateTwist.proj_def, map_nsmul, AddSubgroup.torsionBy.nsmul, map_zero]
+
+omit [CharZero k] in
+theorem levelPairAux_eq_zero_left {n : ℕ} {x : tateRep A L p} (hx : levelProjHom A L p n x = 0)
+    (y : tateRep A L p) : levelPairAux e n x y = 0 := by
+  obtain ⟨x', hx'⟩ := exists_pow_nsmul_eq_of_proj_eq_zero (p := p) (k := n)
+    (x := (x : TateMod A L p)) hx
+  have hxx : x = p ^ n • (show tateRep A L p from x') := hx'.symm
+  rw [hxx, levelPairAux_apply, map_nsmul, LinearMap.smul_apply]
+  exact proj_pow_nsmul_cyclo n _
+
+omit [CharZero k] in
+theorem levelPairAux_eq_zero_right {n : ℕ} {y : tateRep A L p} (hy : levelProjHom A L p n y = 0)
+    (x : tateRep A L p) : levelPairAux e n x y = 0 := by
+  obtain ⟨y', hy'⟩ := exists_pow_nsmul_eq_of_proj_eq_zero (p := p) (k := n)
+    (x := (y : TateMod A L p)) hy
+  have hyy : y = p ^ n • (show tateRep A L p from y') := hy'.symm
+  rw [hyy, levelPairAux_apply, map_nsmul]
+  exact proj_pow_nsmul_cyclo n _
+
+/-- A lift of a point of `A[p^n]` to `T_pA`. -/
+def levelLift (n : ℕ) (a : LevelPt A L p n) : tateRep A L p :=
+  Function.surjInv (levelProjHom_surjective A L p n) a
+
+theorem levelProjHom_levelLift (n : ℕ) (a : LevelPt A L p n) :
+    levelProjHom A L p n (levelLift n a) = a :=
+  Function.surjInv_eq (levelProjHom_surjective A L p n) a
+
+theorem levelPairAux_levelLift (n : ℕ) (x y : tateRep A L p) :
+    levelPairAux e n (levelLift n (levelProjHom A L p n x)) (levelLift n (levelProjHom A L p n y)) =
+      levelPairAux e n x y := by
+  have h1 : levelProjHom A L p n (levelLift n (levelProjHom A L p n x) - x) = 0 := by
+    rw [map_sub, levelProjHom_levelLift, sub_self]
+  have h2 : levelProjHom A L p n (levelLift n (levelProjHom A L p n y) - y) = 0 := by
+    rw [map_sub, levelProjHom_levelLift, sub_self]
+  have e1 := levelPairAux_eq_zero_left e h1 (levelLift n (levelProjHom A L p n y))
+  have e2 := levelPairAux_eq_zero_right e h2 x
+  rw [map_sub, AddMonoidHom.sub_apply, sub_eq_zero] at e1
+  rw [map_sub, sub_eq_zero] at e2
+  rw [e1, e2]
+
+/-- **The pairing `e mod p^n`** on `A[p^n]`, with values in `μ_{p^n}`. -/
+def levelPairHom (n : ℕ) : LevelPt A L p n →+ LevelPt A L p n →+ MuCoeff L (p ^ n) :=
+  AddMonoidHom.mk' (fun a ↦ AddMonoidHom.mk' (fun b ↦ levelPairAux e n (levelLift n a)
+      (levelLift n b)) fun b b' ↦ by
+        conv_lhs => rw [← levelProjHom_levelLift n b, ← levelProjHom_levelLift n b', ← map_add,
+          ← levelProjHom_levelLift n a, levelPairAux_levelLift]
+        rw [map_add])
+    fun a a' ↦ AddMonoidHom.ext fun b ↦ by
+      change levelPairAux e n (levelLift n (a + a')) (levelLift n b) =
+        levelPairAux e n (levelLift n a) (levelLift n b) +
+          levelPairAux e n (levelLift n a') (levelLift n b)
+      conv_lhs => rw [← levelProjHom_levelLift n a, ← levelProjHom_levelLift n a', ← map_add,
+        ← levelProjHom_levelLift n b, levelPairAux_levelLift]
+      rw [map_add, AddMonoidHom.add_apply]
+
+theorem levelPairHom_levelProjHom (n : ℕ) (x y : tateRep A L p) :
+    levelPairHom e n (levelProjHom A L p n x) (levelProjHom A L p n y) =
+      PadicTateTwist.proj (p := p) (K := AlgebraicClosure L) n (e.bil x y) :=
+  levelPairAux_levelLift e n x y
+
+omit [CharZero k] in
+theorem levelRep_ρ_levelProjHom (n : ℕ) (g : Field.absoluteGaloisGroup L) (x : tateRep A L p) :
+    (levelRep A L p n).ρ g (levelProjHom A L p n x) =
+      levelProjHom A L p n ((tateRep A L p).ρ g x) :=
+  LevelPt.val_injective (proj_tateRep g x n).symm
+
+theorem proj_cycloRep_ρ (n : ℕ) (g : Field.absoluteGaloisGroup L) (z : cycloRep L p) :
+    PadicTateTwist.proj (p := p) (K := AlgebraicClosure L) n ((cycloRep L p).ρ g z) =
+      (muRep L (p ^ n)).ρ g (PadicTateTwist.proj (p := p) (K := AlgebraicClosure L) n z) :=
+  TopRep.hom_comm_apply (cycloToMu L p n) g z
+
+/-- **The pairing `e mod p^n`** on `A[p^n]`, as a coefficient pairing over `ℤ`. -/
+def levelPair (n : ℕ) : TopPairing (levelRep A L p n) (levelRep A L p n) (muRep L (p ^ n)) where
+  bil := LinearMap.mk₂ ℤ (fun a b ↦ levelPairHom e n a b)
+    (fun a a' b ↦ DFunLike.congr_fun (map_add (levelPairHom e n) a a') b)
+    (fun c a b ↦ DFunLike.congr_fun (map_zsmul (levelPairHom e n) c a) b)
+    (fun a b b' ↦ map_add _ _ _) (fun c a b ↦ map_zsmul _ _ _)
+  cont := continuous_of_discreteTopology
+  equivariant g a b := by
+    obtain ⟨x, rfl⟩ := levelProjHom_surjective A L p n a
+    obtain ⟨y, rfl⟩ := levelProjHom_surjective A L p n b
+    show levelPairHom e n ((levelRep A L p n).ρ g (levelProjHom A L p n x))
+        ((levelRep A L p n).ρ g (levelProjHom A L p n y)) =
+      (muRep L (p ^ n)).ρ g (levelPairHom e n (levelProjHom A L p n x) (levelProjHom A L p n y))
+    rw [levelRep_ρ_levelProjHom, levelRep_ρ_levelProjHom, levelPairHom_levelProjHom,
+      levelPairHom_levelProjHom, e.equivariant, proj_cycloRep_ρ]
+
+theorem levelPair_bil (n : ℕ) (x y : tateRep A L p) :
+    (levelPair e n).bil (levelProjHom A L p n x) (levelProjHom A L p n y) =
+      PadicTateTwist.proj (p := p) (K := AlgebraicClosure L) n (e.bil x y) :=
+  levelPairHom_levelProjHom e n x y
+
+theorem levelPairHom_smul (n : ℕ) (g : Field.absoluteGaloisGroup L) (a b : LevelPt A L p n) :
+    levelPairHom e n (g • a) (g • b) = (muRep L (p ^ n)).ρ g (levelPairHom e n a b) :=
+  (levelPair e n).equivariant g a b
+
+/-- The left kernel of `e mod p^n`. -/
+abbrev leftKer (n : ℕ) : AddSubgroup (LevelPt A L p n) := (levelPairHom e n).ker
+
+/-- The right kernel of `e mod p^n`. -/
+abbrev rightKer (n : ℕ) : AddSubgroup (LevelPt A L p n) := (levelPairHom e n).flip.ker
+
+theorem leftKer_stable (n : ℕ) :
+    ∀ g : Field.absoluteGaloisGroup L, ∀ a ∈ leftKer e n, g • a ∈ leftKer e n := by
+  intro g a ha
+  rw [AddMonoidHom.mem_ker] at ha ⊢
+  refine AddMonoidHom.ext fun b ↦ ?_
+  have h := levelPairHom_smul e n g a (g⁻¹ • b)
+  rw [smul_inv_smul, ha, AddMonoidHom.zero_apply] at h
+  exact h.trans (map_zero _)
+
+theorem rightKer_stable (n : ℕ) :
+    ∀ g : Field.absoluteGaloisGroup L, ∀ b ∈ rightKer e n, g • b ∈ rightKer e n := by
+  intro g b hb
+  rw [AddMonoidHom.mem_ker] at hb ⊢
+  refine AddMonoidHom.ext fun a ↦ ?_
+  have h := levelPairHom_smul e n g (g⁻¹ • a) b
+  have hb' : levelPairHom e n (g⁻¹ • a) b = 0 := DFunLike.congr_fun hb (g⁻¹ • a)
+  rw [smul_inv_smul, hb'] at h
+  exact h.trans (map_zero _)
+
+instance (n : ℕ) : SeparatelyContinuousAdd (LevelPt A L p n) := inferInstance
+
+instance (n : ℕ) : DistribMulAction (Field.absoluteGaloisGroup L) (LevelPt A L p n ⧸ leftKer e n) :=
+  (leftKer e n).quotientDistribMulAction (leftKer_stable e n)
+
+instance (n : ℕ) :
+    DistribMulAction (Field.absoluteGaloisGroup L) (LevelPt A L p n ⧸ rightKer e n) :=
+  (rightKer e n).quotientDistribMulAction (rightKer_stable e n)
+
+instance (n : ℕ) : DiscreteTopology (LevelPt A L p n ⧸ leftKer e n) :=
+  QuotientAddGroup.discreteTopology (isOpen_discrete _)
+
+instance (n : ℕ) : DiscreteTopology (LevelPt A L p n ⧸ rightKer e n) :=
+  QuotientAddGroup.discreteTopology (isOpen_discrete _)
+
+instance (n : ℕ) :
+    ContinuousSMul (Field.absoluteGaloisGroup L) (LevelPt A L p n ⧸ leftKer e n) :=
+  (leftKer e n).quotientDistribMulAction_continuousSMul (leftKer_stable e n)
+
+instance (n : ℕ) :
+    ContinuousSMul (Field.absoluteGaloisGroup L) (LevelPt A L p n ⧸ rightKer e n) :=
+  (rightKer e n).quotientDistribMulAction_continuousSMul (rightKer_stable e n)
+
+/-- `A[p^n]` modulo the left kernel of `e mod p^n`. -/
+abbrev leftRep (n : ℕ) : TopRep ℤ (Field.absoluteGaloisGroup L) :=
+  ofDiscreteModule ℤ (Field.absoluteGaloisGroup L) (LevelPt A L p n ⧸ leftKer e n)
+
+/-- `A[p^n]` modulo the right kernel of `e mod p^n`. -/
+abbrev rightRep (n : ℕ) : TopRep ℤ (Field.absoluteGaloisGroup L) :=
+  ofDiscreteModule ℤ (Field.absoluteGaloisGroup L) (LevelPt A L p n ⧸ rightKer e n)
+
+/-- The projection onto `leftRep`. -/
+def leftMk (n : ℕ) : levelRep A L p n ⟶ leftRep e n :=
+  TopRep.ofHom
+    { toLinearMap := (QuotientAddGroup.mk' (leftKer e n)).toIntLinearMap
+      cont := continuous_of_discreteTopology
+      isIntertwining' _ := ContinuousLinearMap.ext fun _ ↦ rfl }
+
+/-- The projection onto `rightRep`. -/
+def rightMk (n : ℕ) : levelRep A L p n ⟶ rightRep e n :=
+  TopRep.ofHom
+    { toLinearMap := (QuotientAddGroup.mk' (rightKer e n)).toIntLinearMap
+      cont := continuous_of_discreteTopology
+      isIntertwining' _ := ContinuousLinearMap.ext fun _ ↦ rfl }
+
+variable {e} in
+/-- The kernels of `e mod p^n` are killed by one integer `N`, independent of `n`. -/
+theorem exists_nsmul_eq_zero_of_mem_ker (he : ∀ x, (∀ y, e.bil x y = 0) → x = 0) :
+    ∃ N : ℕ, N ≠ 0 ∧ ∀ n, (∀ a ∈ leftKer e n, N • a = 0) ∧ (∀ b ∈ rightKer e n, N • b = 0) := by
+  have hcard := card_tateModuleLevel_eq A (AlgebraicClosure L) p
+  have : Module.Free ℤ_[p] (tateRep A L p) :=
+    (TateModule.free_of_natCard hcard : Module.Free ℤ_[p] (TateMod A L p))
+  have : Module.Finite ℤ_[p] (tateRep A L p) :=
+    (TateModule.finite_of_natCard hcard : Module.Finite ℤ_[p] (TateMod A L p))
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap k L).injective
+  have : CharZero (AlgebraicClosure L) :=
+    charZero_of_injective_algebraMap (algebraMap L (AlgebraicClosure L)).injective
+  have : NeZero (p : AlgebraicClosure L) :=
+    ⟨Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero⟩
+  obtain ⟨eC₀⟩ := PadicTateTwist.nonempty_linearEquiv p (AlgebraicClosure L)
+  let eC : cycloRep L p ≃ₗ[ℤ_[p]] ℤ_[p] := eC₀
+  obtain ⟨hr, N, hN, hNl, hNr⟩ := exists_nsmul_eq_bil eC e.bil he
+  have hinj (n : ℕ) : Function.Injective fun z : cycloRep L p ↦ p ^ n • z := by
+    intro z z' h
+    apply eC.injective
+    have h' : eC (p ^ n • z) = eC (p ^ n • z') := congrArg eC h
+    rw [map_nsmul, map_nsmul] at h'
+    exact nsmul_right_injective (pow_ne_zero n (Fact.out : p.Prime).ne_zero) h'
+  have hdiv (n : ℕ) (z : PadicTateTwist p (AlgebraicClosure L))
+      (hz : PadicTateTwist.proj (p := p) (K := AlgebraicClosure L) n z = 0) :
+      ∃ w : PadicTateTwist p (AlgebraicClosure L), p ^ n • w = z := by
+    rw [PadicTateTwist.proj_def] at hz
+    exact exists_pow_nsmul_eq_of_proj_eq_zero
+      ((AddEquiv.map_eq_zero_iff _).1 hz)
+  refine ⟨N, hN, fun n ↦ ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩⟩
+  · obtain ⟨x, rfl⟩ := levelProjHom_surjective A L p n a
+    have hxy (y : tateRep A L p) :
+        ∃ z : cycloRep L p, p ^ n • z = e.bil x y := by
+      refine hdiv n _ ?_
+      rw [← levelPairHom_levelProjHom, (AddMonoidHom.mem_ker).1 ha, AddMonoidHom.zero_apply]
+    obtain ⟨φ, hφ⟩ := exists_linearMap_nsmul_eq (hinj n) (e.bil x) hxy
+    obtain ⟨c, hc⟩ := hNl φ
+    have hx : N • x = p ^ n • c := by
+      refine sub_eq_zero.1 (he _ fun t ↦ ?_)
+      have h : N • e.bil x t = p ^ n • e.bil c t :=
+        (congrArg (N • ·) (hφ t)).symm.trans ((smul_comm N (p ^ n) (φ t)).trans
+          (congrArg (p ^ n • ·) (hc t)))
+      rw [map_sub, LinearMap.sub_apply, sub_eq_zero, map_nsmul, map_nsmul]
+      exact h
+    rw [← map_nsmul, hx, levelProjHom_pow_nsmul]
+  · obtain ⟨y, rfl⟩ := levelProjHom_surjective A L p n b
+    have hxy (x : tateRep A L p) :
+        ∃ z : cycloRep L p, p ^ n • z = e.bil.flip y x := by
+      refine hdiv n _ ?_
+      rw [LinearMap.flip_apply, ← levelPairHom_levelProjHom]
+      exact DFunLike.congr_fun ((AddMonoidHom.mem_ker).1 hb) _
+    obtain ⟨φ, hφ⟩ := exists_linearMap_nsmul_eq (hinj n) (e.bil.flip y) hxy
+    obtain ⟨c, hc⟩ := hNr φ
+    have hy : N • y = p ^ n • c := by
+      refine sub_eq_zero.1 (hr _ fun t ↦ ?_)
+      have h : N • e.bil t y = p ^ n • e.bil t c :=
+        (congrArg (N • ·) (hφ t)).symm.trans ((smul_comm N (p ^ n) (φ t)).trans
+          (congrArg (p ^ n • ·) (hc t)))
+      rw [map_sub, sub_eq_zero, map_nsmul, map_nsmul]
+      exact h
+    rw [← map_nsmul, hy, levelProjHom_pow_nsmul]
+
+/-- Multiplication by `N`, from `leftRep` back to `A[p^n]`. -/
+def leftMul (n N : ℕ) (hN : ∀ a ∈ leftKer e n, N • a = 0) : leftRep e n ⟶ levelRep A L p n :=
+  TopRep.ofHom
+    { toLinearMap := (QuotientAddGroup.lift (leftKer e n) (N • AddMonoidHom.id _)
+        fun a ha ↦ AddMonoidHom.mem_ker.2 (hN a ha)).toIntLinearMap
+      cont := continuous_of_discreteTopology
+      isIntertwining' g := ContinuousLinearMap.ext fun a ↦ by
+        induction a using QuotientAddGroup.induction_on with
+        | H a => exact (smul_comm g N a).symm }
+
+/-- Multiplication by `N`, from `rightRep` back to `A[p^n]`. -/
+def rightMul (n N : ℕ) (hN : ∀ b ∈ rightKer e n, N • b = 0) : rightRep e n ⟶ levelRep A L p n :=
+  TopRep.ofHom
+    { toLinearMap := (QuotientAddGroup.lift (rightKer e n) (N • AddMonoidHom.id _)
+        fun b hb ↦ AddMonoidHom.mem_ker.2 (hN b hb)).toIntLinearMap
+      cont := continuous_of_discreteTopology
+      isIntertwining' g := ContinuousLinearMap.ext fun b ↦ by
+        induction b using QuotientAddGroup.induction_on with
+        | H b => exact (smul_comm g N b).symm }
+
+theorem leftMk_leftMul (n N : ℕ) (hN : ∀ a ∈ leftKer e n, N • a = 0) :
+    leftMk e n ≫ leftMul e n N hN = (N : ℤ) • 𝟙 _ := by
+  ext a
+  exact (natCast_zsmul a N).symm
+
+theorem rightMul_rightMk (n N : ℕ) (hN : ∀ b ∈ rightKer e n, N • b = 0) :
+    rightMul e n N hN ≫ rightMk e n = (N : ℤ) • 𝟙 _ := by
+  ext b
+  induction b using QuotientAddGroup.induction_on with
+  | H b => exact (natCast_zsmul (b : LevelPt A L p n ⧸ rightKer e n) N).symm
+
+/-- `e mod p^n` on the quotients by its kernels. -/
+def quotPairHom (n : ℕ) :
+    LevelPt A L p n ⧸ leftKer e n →+ LevelPt A L p n ⧸ rightKer e n →+ MuCoeff L (p ^ n) :=
+  QuotientAddGroup.lift (leftKer e n)
+    (QuotientAddGroup.lift (rightKer e n) (levelPairHom e n).flip le_rfl).flip fun a ha ↦ by
+      refine AddMonoidHom.ext fun b ↦ ?_
+      induction b using QuotientAddGroup.induction_on with
+      | H b => exact DFunLike.congr_fun ((AddMonoidHom.mem_ker).1 ha) b
+
+theorem quotPairHom_mk (n : ℕ) (a b : LevelPt A L p n) :
+    quotPairHom e n (a : LevelPt A L p n ⧸ leftKer e n) (b : LevelPt A L p n ⧸ rightKer e n) =
+      levelPairHom e n a b :=
+  rfl
+
+/-- **The perfect pairing** induced by `e mod p^n` on the quotients by its kernels. -/
+def quotPair (n : ℕ) : TopPairing (leftRep e n) (rightRep e n) (muRep L (p ^ n)) where
+  bil := LinearMap.mk₂ ℤ (fun a b ↦ quotPairHom e n a b)
+    (fun a a' b ↦ DFunLike.congr_fun (map_add (quotPairHom e n) a a') b)
+    (fun c a b ↦ DFunLike.congr_fun (map_zsmul (quotPairHom e n) c a) b)
+    (fun a b b' ↦ map_add _ _ _) (fun c a b ↦ map_zsmul _ _ _)
+  cont := continuous_of_discreteTopology
+  equivariant g a b := by
+    induction a using QuotientAddGroup.induction_on with
+    | H a =>
+      induction b using QuotientAddGroup.induction_on with
+      | H b => exact levelPairHom_smul e n g a b
+
+theorem quotPair_left (n : ℕ) (a : leftRep e n) (ha : ∀ b, (quotPair e n).bil a b = 0) : a = 0 := by
+  induction a using QuotientAddGroup.induction_on with
+  | H a =>
+    refine (QuotientAddGroup.eq_zero_iff a).2
+      ((AddMonoidHom.mem_ker).2 (AddMonoidHom.ext fun b ↦ ?_))
+    exact ha (b : LevelPt A L p n ⧸ rightKer e n)
+
+theorem quotPair_right (n : ℕ) (b : rightRep e n) (hb : ∀ a, (quotPair e n).bil a b = 0) :
+    b = 0 := by
+  induction b using QuotientAddGroup.induction_on with
+  | H b =>
+    refine (QuotientAddGroup.eq_zero_iff b).2
+      ((AddMonoidHom.mem_ker).2 (AddMonoidHom.ext fun a ↦ ?_))
+    exact hb (a : LevelPt A L p n ⧸ leftKer e n)
+
+theorem quotPair_bil (n : ℕ) (a b : LevelPt A L p n) :
+    (quotPair e n).bil (leftMk e n a) (rightMk e n b) = (levelPair e n).bil a b :=
+  rfl
+
+end Level
+
+section FiniteDuality
+
+variable {L : Type} [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  [CharZero L]
+
+/-- **Standard result.** Local Tate duality for finite modules: for finite discrete
+`G_L`-modules `M`, `M'` and an equivariant pairing `β : M × M' → μ_n` that is nondegenerate on
+both sides (so `M' ≅ Hom(M, μ_n)`), the cup product pairing
+`H¹(G_L, M) × H¹(G_L, M') → H²(G_L, μ_n) → ℚ/ℤ` is perfect; in particular a class of
+`H¹(G_L, M)` pairing to zero with every class is zero (J. S. Milne, *Arithmetic Duality
+Theorems*, 2nd ed., Corollary I.2.3; J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of
+Number Fields*, 2nd ed., (7.2.6); J.-P. Serre, *Galois Cohomology*, II.5.2, Theorem 2). No Lean
+proof: Mathlib, TauCeti and openai/math have the invariant but no local Tate duality. -/
+theorem eq_zero_of_forall_inv_cup_eq_zero {n : ℕ} [NeZero (n : L)]
+    {M M' : TopRep ℤ (Field.absoluteGaloisGroup L)} (hM : IsSmoothDiscrete ℤ M)
+    (hM' : IsSmoothDiscrete ℤ M') [Finite M] [Finite M'] (β : TopPairing M M' (muRep L n))
+    (hl : ∀ a, (∀ b, β.bil a b = 0) → a = 0) (hr : ∀ b, (∀ a, β.bil a b = 0) → b = 0)
+    (x : continuousCohomology 1 M) (hx : ∀ y, inv L n (β.cup 1 1 x y) = 0) : x = 0 := by
+  sorry
+
+end FiniteDuality
+
+section LevelCohomology
+
+variable {k : Type} [Field k] [CharZero k] (A : AbVar k) (L : Type) [Field L] [Algebra k L]
+  (p : ℕ) [Fact p.Prime]
+
+/-- The image of a class of `H¹(G_L, T_pA)` in `H¹(G_L, A[p^n])`. -/
+def levelClass (n : ℕ) :
+    continuousCohomology 1 (tateRep A L p) →+ continuousCohomology 1 (levelRep A L p n) :=
+  AddMonoidHom.mk' (fun x ↦ ContinuousCohomology.coeffMap (levelProj A L p n) 1
+      ((restrictScalarsIntEquiv (tateRep A L p) 1).symm x)) fun x y ↦ by simp [map_add]
+
+/-- **Standard result.** A class of `H¹(G_L, T_pA)` is determined by its images in the
+`H¹(G_L, A[p^n])`. For a profinite group and a module `T = lim T/p^n` with finite levels, the
+kernel of `H¹(G, T) → lim H¹(G, T/p^n)` is `lim¹ H⁰(G, T/p^n)`, which vanishes because the
+`H⁰(G, A[p^n])` are finite (J. Tate, *Relations between K₂ and Galois cohomology*, Invent. Math.
+36 (1976), §2; J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of Number Fields*, 2nd ed.,
+(2.7.6)). No Lean proof: Mathlib, TauCeti and openai/math compare continuous cohomology with
+limits only for discrete coefficients. -/
+theorem eq_zero_of_forall_levelClass_eq_zero (x : continuousCohomology 1 (tateRep A L p))
+    (hx : ∀ n, levelClass A L p n x = 0) : x = 0 := by
+  sorry
+
+theorem coeffMap_coeffMap_apply {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+    {X Y Z : TopRep.{0} ℤ G} (f : X ⟶ Y) (g : Y ⟶ Z) (n : ℕ) (c : continuousCohomology n X) :
+    ContinuousCohomology.coeffMap g n (ContinuousCohomology.coeffMap f n c) =
+      ContinuousCohomology.coeffMap (f ≫ g) n c := by
+  rw [ContinuousCohomology.coeffMap_comp]
+  rfl
+
+theorem coeffMap_smul_id_apply {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+    (X : TopRep.{0} ℤ G) (N : ℤ) (n : ℕ) (c : continuousCohomology n X) :
+    ContinuousCohomology.coeffMap (N • 𝟙 X) n c = N • c := by
+  have h : ContinuousCohomology.coeffMap (N • 𝟙 X) n = N • 𝟙 _ := by
+    have := Functor.Linear.map_smul (F := ContinuousCohomology.continuousCohomologyFunctor ℤ G n)
+      (𝟙 X) N
+    rw [CategoryTheory.Functor.map_id] at this
+    exact this
+  rw [h]
+  rfl
+
+variable {A L p}
+
+variable (e : TopPairing (tateRep A L p) (tateRep A L p) (cycloRep L p))
+
+omit [CharZero k] in
+theorem symm_cup_eq (x y : continuousCohomology 1 (tateRep A L p)) :
+    (restrictScalarsIntEquiv (cycloRep L p) 2).symm (e.cup 1 1 x y) =
+      e.restrictScalarsInt.cup 1 1 ((restrictScalarsIntEquiv _ 1).symm x)
+        ((restrictScalarsIntEquiv _ 1).symm y) := by
+  have h := TopPairing.cup_one_one_restrictScalarsInt e ((restrictScalarsIntEquiv _ 1).symm x)
+    ((restrictScalarsIntEquiv _ 1).symm y)
+  rw [AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply] at h
+  rw [← h]
+  exact AddEquiv.symm_apply_apply _ _
+
+variable [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [CharZero L]
+
+theorem cycloInv_cup_eq (n : ℕ) (x y : continuousCohomology 1 (tateRep A L p)) :
+    haveI : NeZero ((p ^ n : ℕ) : L) :=
+      ⟨Nat.cast_ne_zero.2 (pow_ne_zero n (Fact.out : p.Prime).ne_zero)⟩
+    cycloInv L p n (e.cup 1 1 x y) =
+      inv L (p ^ n) ((levelPair e n).cup 1 1 (levelClass A L p n x) (levelClass A L p n y)) := by
+  have h2 := TopPairing.cup_coeffMap e.restrictScalarsInt (levelPair e n) (levelProj A L p n)
+    (levelProj A L p n) (cycloToMu L p n) (fun x y ↦ (levelPair_bil e n x y).symm) 1 1
+    ((restrictScalarsIntEquiv _ 1).symm x) ((restrictScalarsIntEquiv _ 1).symm y)
+  change inv L (p ^ n) (ContinuousCohomology.coeffMap (cycloToMu L p n) 2
+    ((restrictScalarsIntEquiv (cycloRep L p) 2).symm (e.cup 1 1 x y))) = _
+  rw [symm_cup_eq]
+  exact congrArg _ h2
+
+variable (A L p) in
+/-- **Standard result.** The cokernels of `H¹(G_L, T_pA) → H¹(G_L, A[p^n])` are killed by one
+integer. The sequence `0 → T_pA → T_pA → A[p^n] → 0` (multiplication by `p^n`) has a continuous
+section, so it gives an exact sequence `H¹(G_L, T_pA) → H¹(G_L, A[p^n]) → H²(G_L, T_pA)` (J. Tate,
+*Relations between K₂ and Galois cohomology*, Invent. Math. 36 (1976), §2), and `H²(G_L, T_pA)`
+is finite: by local duality it is dual to the `p`-power torsion of the dual abelian variety over
+`L`, which is finite (J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., I.2.3 and I.3). No Lean
+proof: Mathlib, TauCeti and openai/math have no local Tate duality and no long exact sequence for
+continuous cohomology with profinite coefficients. -/
+theorem exists_nsmul_mem_range_levelClass :
+    ∃ m : ℕ, m ≠ 0 ∧ ∀ n (w : continuousCohomology 1 (levelRep A L p n)),
+      ∃ y, levelClass A L p n y = m • w := by
+  sorry
+
+theorem levelClass_nsmul_eq_zero (n N m : ℕ) (hNl : ∀ a ∈ leftKer e n, N • a = 0)
+    (hNr : ∀ b ∈ rightKer e n, N • b = 0)
+    (hm : ∀ w : continuousCohomology 1 (levelRep A L p n), ∃ y, levelClass A L p n y = m • w)
+    (x : continuousCohomology 1 (tateRep A L p)) (hx : ∀ y, e.cup 1 1 x y = 0) :
+    levelClass A L p n ((N * m * N) • x) = 0 := by
+  have : NeZero ((p ^ n : ℕ) : L) :=
+    ⟨Nat.cast_ne_zero.2 (pow_ne_zero n (Fact.out : p.Prime).ne_zero)⟩
+  have : Finite (TateModuleLevel p (A.Point (AlgebraicClosure L)) n) :=
+    Nat.finite_of_card_ne_zero (by
+      rw [card_tateModuleLevel_eq A (AlgebraicClosure L) p n]
+      exact pow_ne_zero _ (pow_ne_zero _ (Fact.out : p.Prime).ne_zero))
+  have : Finite (LevelPt A L p n) := inferInstanceAs (Finite (TateModuleLevel _ _ n))
+  have : Finite (leftRep e n) := Finite.of_surjective _ (QuotientAddGroup.mk'_surjective _)
+  have : Finite (rightRep e n) := Finite.of_surjective _ (QuotientAddGroup.mk'_surjective _)
+  have hcup (u v : continuousCohomology 1 (levelRep A L p n)) :
+      (quotPair e n).cup 1 1 (ContinuousCohomology.coeffMap (leftMk e n) 1 u)
+        (ContinuousCohomology.coeffMap (rightMk e n) 1 v) = (levelPair e n).cup 1 1 u v := by
+    have h := TopPairing.cup_coeffMap (levelPair e n) (quotPair e n) (leftMk e n) (rightMk e n)
+      (𝟙 _) (fun a b ↦ rfl) 1 1 u v
+    rw [ContinuousCohomology.coeffMap_id] at h
+    exact h.symm
+  have key : (m * N) • ContinuousCohomology.coeffMap (leftMk e n) 1 (levelClass A L p n x) = 0 := by
+    refine eq_zero_of_forall_inv_cup_eq_zero
+      (ofDiscreteModule_isSmoothDiscrete ℤ (Field.absoluteGaloisGroup L) _)
+      (ofDiscreteModule_isSmoothDiscrete ℤ (Field.absoluteGaloisGroup L) _) (quotPair e n)
+      (quotPair_left e n)
+      (quotPair_right e n) _ fun w ↦ ?_
+    obtain ⟨y, hy⟩ := hm (ContinuousCohomology.coeffMap (rightMul e n N hNr) 1 w)
+    have h1 : ContinuousCohomology.coeffMap (rightMk e n) 1 (levelClass A L p n y) =
+        (m * N) • w := by
+      rw [hy, map_nsmul, coeffMap_coeffMap_apply, rightMul_rightMk, coeffMap_smul_id_apply,
+        natCast_zsmul, mul_smul]
+    have h2 : (quotPair e n).cup 1 1
+        ((m * N) • ContinuousCohomology.coeffMap (leftMk e n) 1 (levelClass A L p n x)) w =
+        (quotPair e n).cup 1 1 (ContinuousCohomology.coeffMap (leftMk e n) 1
+          (levelClass A L p n x)) ((m * N) • w) := by
+      rw [map_nsmul, LinearMap.smul_apply, map_nsmul]
+    rw [h2, ← h1, hcup, ← cycloInv_cup_eq, hx, map_zero]
+  have h3 := congrArg (ContinuousCohomology.coeffMap (leftMul e n N hNl) 1) key
+  rw [← map_nsmul, coeffMap_coeffMap_apply, leftMk_leftMul, coeffMap_smul_id_apply,
+    natCast_zsmul, ← mul_smul, map_zero] at h3
+  rw [map_nsmul, mul_assoc]
+  exact h3
+
+end LevelCohomology
+
+end LocalTate
+
+section Local
+
+variable {k : Type} [Field k] [CharZero k] {A : AbVar k} {L : Type} [Field L] [Algebra k L]
+  [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [CharZero L]
+  {p : ℕ} [Fact p.Prime]
+
 /-- **Standard result.** Local Tate duality for `V_pA`, as nondegeneracy: for a nondegenerate
 equivariant pairing `e : T_pA × T_pA → ℤ_p(1)`, a class of `H¹(G_L, T_pA)` whose cup product with
 every class vanishes is torsion. Rationally, `e` identifies `V_pA` with `V_pA^*(1)`, and the cup
 product pairing `H¹(G_L, V) × H¹(G_L, V^*(1)) → H²(G_L, ℚ_p(1)) = ℚ_p` is perfect (Milne,
-*Arithmetic Duality Theorems*, I.2); `H²(G_L, ℤ_p(1)) ≅ ℤ_p` is torsion free. No Lean proof:
-Mathlib, TauCeti and openai/math have no local Tate duality and no local cohomology of abelian
-varieties. -/
+*Arithmetic Duality Theorems*, I.2); `H²(G_L, ℤ_p(1)) ≅ ℤ_p` is torsion free.
+
+The proof works at the finite levels `A[p^n]`: one `N` kills the kernels of `e mod p^n` for every
+`n`, duality for the finite quotients (`LocalTate.eq_zero_of_forall_inv_cup_eq_zero`) kills the
+image of `N² m x` in `H¹(G_L, A[p^n])`, where `m` bounds the cokernels of
+`H¹(G_L, T_pA) → H¹(G_L, A[p^n])` (`LocalTate.exists_nsmul_mem_range_levelClass`), and the levels
+detect classes (`LocalTate.eq_zero_of_forall_levelClass_eq_zero`). -/
 theorem exists_nsmul_eq_zero_of_forall_cup_eq_zero
     (e : TopPairing (tateRep A L p) (tateRep A L p) (cycloRep L p))
     (he : ∀ x, (∀ y, e.bil x y = 0) → x = 0) (x : continuousCohomology 1 (tateRep A L p))
     (hx : ∀ y, e.cup 1 1 x y = 0) :
     ∃ m : ℕ, m ≠ 0 ∧ m • x = 0 := by
-  sorry
+  obtain ⟨N, hN0, hN⟩ := LocalTate.exists_nsmul_eq_zero_of_mem_ker he
+  obtain ⟨m, hm0, hm⟩ := LocalTate.exists_nsmul_mem_range_levelClass A L p
+  exact ⟨N * m * N, mul_ne_zero (mul_ne_zero hN0 hm0) hN0,
+    LocalTate.eq_zero_of_forall_levelClass_eq_zero A L p _ fun n ↦
+      LocalTate.levelClass_nsmul_eq_zero e n N m (hN n).1 (hN n).2 (hm n) x hx⟩
 
 /-- **Standard result.** The Kummer image is isotropic: the cup product of two local Kummer classes
 vanishes, for every equivariant pairing `e : T_pA × T_pA → ℤ_p(1)`. Rationally, the Kummer image is
