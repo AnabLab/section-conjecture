@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.LocalGoodModels
 import SectionConjecture.PartI.Defect
+import SectionConjecture.Foundations.AffinePoints
 import Mathlib.RingTheory.WittVector.Truncated
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.NumberTheory.Padics.Complex
@@ -17,7 +18,7 @@ where `W₂(R)` is an `O`-algebra through `θ` (`wittBase`).
   Natural bijections on all affine points determine it up to unique isomorphism.
 * `JetScheme.IsHom J J' f g` says that `g : jet(𝒵) → jet(𝒵')` is the jet of `f : 𝒵 → 𝒵'`.
 
-The steps of the proof of Lemma 2.3 are stated here with `sorry`:
+The following results give the steps of Lemma 2.3.
 * `JetScheme.nonempty`: jet schemes exist (draft l.237–249, Greenberg).
 * `JetScheme.exists_isHom`: jets of morphisms exist.
 * `JetScheme.isClosedImmersion_of_isHom`: jets preserve closed immersions (draft l.249).
@@ -116,7 +117,23 @@ with values in rings. -/
 theorem JetScheme.exists_isHom {θ : O →+* WittVector p F̄} {𝒵 𝒵' : Over (Spec (.of O))}
     (J : JetScheme p θ 𝒵) (J' : JetScheme p θ 𝒵') (f : 𝒵 ⟶ 𝒵') :
     ∃ g : J.sch ⟶ J'.sch, J.IsHom J' f g := by
-  sorry
+  let Φ (R : Type) [CommRing R] [Algebra F̄ R] (ξ : SAV.spec F̄ R ⟶ J.sch) :
+      SAV.spec F̄ R ⟶ J'.sch :=
+    (J'.equiv R).symm (J.equiv R ξ ≫ f)
+  have hΦ : AffinePoints.IsNat Φ := by
+    apply AffinePoints.isNat_of_specMap
+    intro R R' _ _ _ _ φ ξ
+    apply (J'.equiv R').injective
+    change J'.equiv R' ((J'.equiv R').symm
+        (J.equiv R' (specOverMap φ.toRingHom φ.comp_algebraMap ≫ ξ) ≫ f)) =
+      J'.equiv R' (specOverMap φ.toRingHom φ.comp_algebraMap ≫
+        (J'.equiv R).symm (J.equiv R ξ ≫ f))
+    rw [Equiv.apply_symm_apply, J.equiv_naturality, J'.equiv_naturality,
+      Equiv.apply_symm_apply, Category.assoc]
+  refine ⟨AffinePoints.glue Φ hΦ, ?_⟩
+  intro R _ _ ξ
+  rw [show ξ ≫ AffinePoints.glue Φ hΦ = Φ R ξ from AffinePoints.comp_glue Φ hΦ R ξ]
+  exact (J'.equiv R).apply_symm_apply _
 
 /-- **Jets preserve closed immersions** (draft §2 l.249). If `f : 𝒵 → 𝒵'` is a closed immersion,
 so is its jet: a `W₂(R)`-point of `𝒵'` lies on `𝒵` exactly when the two Witt components of the
