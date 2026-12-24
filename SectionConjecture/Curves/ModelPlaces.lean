@@ -52,15 +52,17 @@ private theorem exists_genericEquiv (η : Spec (.of F) ⟶ Y) [Flat η] [Mono η
   exact ⟨s.symm, hu⟩
 
 -- Identify the local spectrum at x with Spec V and compare the two extensions on Spec F.
-private theorem centre_eq [Y.IsSeparated] (t : F ≃ₐ[K] Y.functionField) (P : Place K F)
-    (x : Y) [IsDiscreteValuationRing (Y.presheaf.stalk x)]
+private theorem exists_stalk_equiv [Y.IsSeparated] (t : F ≃ₐ[K] Y.functionField)
+    (P : Place K F) (x : Y) [IsDiscreteValuationRing (Y.presheaf.stalk x)]
     (hx : Y.toPlace (k := K) x = Place.tauCetiEquiv t P)
     (V : ValuationSubring F) (hV : ∀ f : F, f ∈ V ↔ 0 ≤ P.ord f)
     (l : Spec (.of V) ⟶ Y)
     (hl : Spec.map (CommRingCat.ofHom (algebraMap V F)) ≫ l =
       Spec.map (CommRingCat.ofHom (t.symm : Y.functionField →+* F)) ≫
         Y.fromSpecStalk (genericPoint Y)) :
-    x = l (IsLocalRing.closedPoint V) := by
+    ∃ g : Y.presheaf.stalk x ≃+* V,
+      (∀ a, (g a : F) = t.symm (algebraMap (Y.presheaf.stalk x) Y.functionField a)) ∧
+      Spec.map (CommRingCat.ofHom g.toRingHom) ≫ Y.fromSpecStalk x = l := by
   have hmem (f : F) : f ∈ V ↔ t f ∈ (Y.toPlace (k := K) x).integers := by
     rw [hx, TauCeti.Place.mem_integers_iff_ord_nonneg, Place.ord_tauCetiEquiv, hV]
   let g : Y.presheaf.stalk x ≃+* V :=
@@ -81,6 +83,18 @@ private theorem centre_eq [Y.IsSeparated] (t : F ≃ₐ[K] Y.functionField) (P :
   have hext : Spec.map (CommRingCat.ofHom g.toRingHom) ≫ Y.fromSpecStalk x = l := by
     apply ext_of_isDominant (Spec.map (CommRingCat.ofHom (algebraMap V F)))
     rw [← Spec.map_comp_assoc, hg, Spec.map_comp_assoc, hgen, hl]
+  exact ⟨g, fun a ↦ congrArg t.symm (Y.coe_stalkToPlaceIntegersAlgEquiv (k := K) x a), hext⟩
+
+private theorem centre_eq [Y.IsSeparated] (t : F ≃ₐ[K] Y.functionField) (P : Place K F)
+    (x : Y) [IsDiscreteValuationRing (Y.presheaf.stalk x)]
+    (hx : Y.toPlace (k := K) x = Place.tauCetiEquiv t P)
+    (V : ValuationSubring F) (hV : ∀ f : F, f ∈ V ↔ 0 ≤ P.ord f)
+    (l : Spec (.of V) ⟶ Y)
+    (hl : Spec.map (CommRingCat.ofHom (algebraMap V F)) ≫ l =
+      Spec.map (CommRingCat.ofHom (t.symm : Y.functionField →+* F)) ≫
+        Y.fromSpecStalk (genericPoint Y)) :
+    x = l (IsLocalRing.closedPoint V) := by
+  obtain ⟨g, -, hext⟩ := exists_stalk_equiv t P x hx V hV l hl
   have : IsLocalHom g.toRingHom := isLocalHom_of_leftInverse g.symm.toRingHom g.left_inv
   rw [← hext]
   have hp := Spec_closedPoint (f := CommRingCat.ofHom g.toRingHom)
@@ -125,5 +139,44 @@ theorem exists_model_places (X : SmoothProjCurve K) [AlgebraicGeometry.IsIntegra
     rfl
   · intro P V hV l hl
     exact centre_eq t P (e P).val (he P) V hV l (hl.trans ht.symm)
+
+/-- The generic map of the model is the function field of its generic point, and every
+extension of it over the valuation ring of a place is the stalk at the corresponding
+codimension-one point, identified with that valuation ring inside the function field. This is
+the evaluation of functions at a point of the curve used in draft §8, `lem:graph`. -/
+theorem exists_model_stalks (X : SmoothProjCurve K) [AlgebraicGeometry.IsIntegral X.toOver.left]
+    [IsLocallyNoetherian X.toOver.left] (η : SAV.spec K F ⟶ X.toOver)
+    (hflat : Flat η.left) (hmono : Mono η.left) :
+    ∃ (e : Place K F ≃ CodimensionOnePoint X.toOver.left)
+      (t : F ≃+* X.toOver.left.functionField),
+      Spec.map (CommRingCat.ofHom t.symm.toRingHom) ≫
+          X.toOver.left.fromSpecStalk (genericPoint X.toOver.left) = η.left ∧
+      ∀ (P : Place K F) (V : ValuationSubring F), (∀ f : F, f ∈ V ↔ 0 ≤ P.ord f) →
+        ∀ l : Spec (.of V) ⟶ X.toOver.left,
+          Spec.map (CommRingCat.ofHom (algebraMap V F)) ≫ l = η.left →
+            ∃ g : X.toOver.left.presheaf.stalk (e P).val ≃+* V,
+              (∀ a, (g a : F) =
+                t.symm (algebraMap _ X.toOver.left.functionField a)) ∧
+              Spec.map (CommRingCat.ofHom g.toRingHom) ≫
+                X.toOver.left.fromSpecStalk (e P).val = l := by
+  let : X.toOver.left.Over (Spec (.of K)) := ⟨X.toOver.hom⟩
+  obtain ⟨t, ht⟩ := exists_genericEquiv (K := K) (F := F) (Y := X.toOver.left) η.left η.w
+  have : ∀ x : X.toOver.left, IsRegularLocalRing (X.toOver.left.presheaf.stalk x) :=
+    isRegularLocalRing_stalk_of_smooth X.toOver.hom
+  have : X.toOver.left.IsSeparated := ⟨by
+    rw [← Limits.terminal.comp_from X.toOver.hom]
+    infer_instance⟩
+  have hex : ValuativeCriterion.Existence (X.toOver.left ↘ Spec (.of K)) :=
+    (UniversallyClosed.eq_valuativeCriterion ▸
+      (inferInstance : UniversallyClosed X.toOver.hom)).1
+  have hdim (x : X.toOver.left) : Order.coheight x ≤ 1 := by
+    exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim x).trans X.dim_eq_one.le
+  let e := (Place.tauCetiEquiv t).trans (CodimensionOnePoint.equivPlace hex hdim).symm
+  have he (P : Place K F) :
+      X.toOver.left.toPlace (k := K) (e P).val = Place.tauCetiEquiv t P := by
+    rw [← CodimensionOnePoint.equivPlace_apply hex hdim]
+    exact Equiv.apply_symm_apply _ _
+  exact ⟨e, t.toRingEquiv, ht, fun P V hV l hl ↦
+    exists_stalk_equiv t P (e P).val (he P) V hV l (hl.trans ht.symm)⟩
 
 end SectionConjecture.SmoothProjCurve

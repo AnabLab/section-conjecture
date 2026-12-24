@@ -1355,25 +1355,6 @@ theorem exists_local_cover_comparison [NumberField K] (hF : IsCurveFunctionField
   have : IsAlgClosure k (Qpbar q.val) := ⟨inferInstance, inferInstance⟩
   exact exists_local_cover_over hF hg H hH _ q.val k (Qpbar q.val) i t γ hi hγi hγr hγ
 
-/-- A place is rational if every element of its valuation ring is congruent to a constant. -/
-private theorem Place.isRational_of_forall_exists_sub_mem {P : Place K F}
-    (h : ∀ a ∈ P.valuationSubring, ∃ k : K, a - algebraMap K F k ∈ P.maxSubmodule) :
-    P.IsRational := by
-  have h1 : (1 : F) ∈ P.intSubmodule := .inr P.ord_one.ge
-  have hne : (Submodule.Quotient.mk ⟨1, h1⟩ :
-      P.intSubmodule ⧸ P.maxSubmodule.comap P.intSubmodule.subtype) ≠ 0 := by
-    rw [Ne, Submodule.Quotient.mk_eq_zero]
-    rintro (h | h)
-    · exact one_ne_zero h
-    · rw [Submodule.subtype_apply, P.ord_one] at h
-      exact lt_irrefl _ h
-  refine (finrank_eq_one_iff_of_nonzero' _ hne).mpr fun w ↦ ?_
-  obtain ⟨⟨a, ha⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ w
-  obtain ⟨k, hk⟩ := h a ha
-  refine ⟨k, ?_⟩
-  rw [← Submodule.Quotient.mk_smul, eq_comm, Submodule.Quotient.eq]
-  simpa [Algebra.smul_def] using hk
-
 /-- A restriction to the function field descends to a rational place if residue classes on
 the geometric compositum are constants and the valuation there is Galois invariant. -/
 theorem exists_rational_place_of_invariant_valuation [CharZero K]
@@ -4804,42 +4785,6 @@ theorem MarkedConstantExtension.mem_domain_iff [CharZero L] {j : L →+* Kbar K 
     rw [← B.geomField_map_symm] at hx
     obtain ⟨y, hy, rfl⟩ := Subfield.mem_map.mp hx
     exact mem_iff_mem_of_rational_liesOver hP hW h y hy
-
-/-- Restrict an ambient valuation to a curve field and identify the normalized
-place. If every residue is represented by a scalar, the place is rational. -/
-theorem exists_rational_place_of_residue {k E N : Type} [Field k] [CharZero k]
-    [Field E] [Field N] [Algebra k E] (hE : IsCurveFunctionField k E)
-    (e : E →+* N) (W : ValuationSubring N) (hk : ∀ a : k, e (algebraMap k E a) ∈ W)
-    (hn : ∃ a : E, e a ∉ W)
-    (hres : ∀ x : E, e x ∈ W → ∃ a : k, W.valuation (e x - e (algebraMap k E a)) < 1) :
-    ∃ P : Place k E, P.IsRational ∧
-      (∀ x, e x ∈ W ↔ x ∈ P.valuationSubring) ∧
-      (∀ x, W.valuation (e x) < 1 ↔ x ∈ P.maxSubmodule) := by
-  have : CharZero E := charZero_of_injective_algebraMap (algebraMap k E).injective
-  let : WeilCurves.FunctionField.IsFunctionField k E := hE.isFunctionField
-  let Q : WeilCurves.FunctionField.Place k E :=
-    ⟨W.comap e, fun h ↦ by
-      obtain ⟨a, ha⟩ := hn
-      exact ha (show a ∈ W.comap e from h ▸ trivial), hk⟩
-  let P := Place.ofWC Q
-  have hP (x : E) : e x ∈ W ↔ x ∈ P.valuationSubring := Q.mem_iff_ord_nonneg
-  have hlt (x : E) : W.valuation (e x) < 1 ↔ x ∈ P.maxSubmodule := by
-    by_cases h0 : x = 0
-    · simp [h0]
-    have hv (y : E) : W.valuation (e y) ≤ 1 ↔ y ∈ P.valuationSubring :=
-      (W.valuation_le_one_iff _).trans (hP y)
-    have hpos : 0 < W.valuation (e x) := zero_lt_iff.mpr (by simp [h0])
-    have hh := hv x⁻¹
-    rw [map_inv₀, map_inv₀, inv_le_one₀ hpos, P.mem_valuationSubring_iff,
-      P.ord_inv h0, or_iff_right (inv_ne_zero h0), neg_nonneg] at hh
-    rw [← not_le, hh]
-    change ¬ P.ord x ≤ 0 ↔ (x = 0 ∨ 0 < P.ord x)
-    simp [h0]
-  refine ⟨P, Place.isRational_of_forall_exists_sub_mem ?_, hP, hlt⟩
-  intro x hx
-  obtain ⟨a, ha⟩ := hres x ((hP x).mpr hx)
-  refine ⟨a, (hlt _).mp ?_⟩
-  simpa only [map_sub] using ha
 
 /-- A point defined over the coefficients restricts to a rational place on
 the chosen constant extension in draft §8, `lem:graph`. -/
