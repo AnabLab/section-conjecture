@@ -4,6 +4,8 @@ import SectionConjecture.PartI.CurveRestriction
 import SectionConjecture.PartI.InertiaProlongation
 import SectionConjecture.PartI.InertiaModel
 import SectionConjecture.Standard.MultiplicativeTate
+import SectionConjecture.Standard.EtaleInertia
+import SectionConjecture.Standard.PrimeToResidueCover
 
 /-!
 # Specialization of the geometric pro-`p` fundamental group over inertia
@@ -242,6 +244,98 @@ end
 
 end
 
+/-- In the specialization argument of draft §5 (`splitglobal.tex` l.103–108), suppose the
+preimage of inertia fixes the point of the proper model under `y`. Then every element of
+`specialInertia` has a Galois representative fixing `y` on the proper étale cover. -/
+theorem exists_lift_fixing_of_mem_specialInertia [CharZero F]
+    (W : ValuationSubring (Kbar K F)) {R : Type} [CommRing R] (b : R →+* W)
+    {X Y : Scheme.{0}} (π : X ⟶ Spec (.of R)) [IsProper π] (q : Y ⟶ X) [IsProper q] [Etale q]
+    (y : Spec (.of (Ω F)) ⟶ Y)
+    (hbase : y ≫ q ≫ π = Spec.map (CommRingCat.ofHom
+      ((algebraMap (Kbar K F) (Ω F)).comp (W.subtype.comp b))))
+    (hfix : ∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ inertiaPreimage K F W →
+      galSpec σ ≫ y ≫ q = y ≫ q)
+    (d : inertiaPreimage K F W) (hd : d ∈ specialInertia K F W) :
+    ∃ σ : Gal(Ω F / F), (σ : Pi1 K F) = d.val ∧ galSpec σ ≫ y = y := by
+  let φ := QuotientGroup.mk' (inertiaKernel K F)
+  let H := (geometricPointStabilizer F y).map φ
+  have := t2Space_pi1 K F
+  have hφ : Continuous φ := QuotientGroup.continuous_mk
+  have hH : IsClosed (H : Set (Pi1 K F)) :=
+    ((isClosed_geometricPointStabilizer F y).isCompact.image hφ).isClosed
+  have hle : specialInertia K F W ≤ H.comap (inertiaPreimage K F W).subtype := by
+    refine Subgroup.topologicalClosure_minimal _ ?_ (hH.preimage continuous_subtype_val)
+    rw [Subgroup.normalClosure, Subgroup.closure_le]
+    intro x hx
+    obtain ⟨a, ha, hconj⟩ := Group.mem_conjugatesOfSet_iff.mp hx
+    obtain ⟨c, rfl⟩ := isConj_iff.mp hconj
+    obtain ⟨w, hw, τ, hτ, hτa⟩ := ha
+    obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective c.val
+    -- Apply the valuative lemma to the translate of y lying over the same point of X.
+    let z := galSpec σ⁻¹ ≫ y
+    have hz : z ≫ q = y ≫ q := by
+      dsimp only [z]
+      rw [Category.assoc]
+      apply hfix
+      rw [QuotientGroup.mk_inv, hσ]
+      exact inv_mem c.property
+    have hτz : galSpec τ.val ≫ z = z := by
+      refine inertia_fixes_of_finite_etale w τ hτ π q z ((integralMap hw).comp b) ?_ ?_
+      · rw [← Category.assoc, hz, Category.assoc, hbase, ← Spec.map_comp,
+          ← CommRingCat.ofHom_comp, ← RingHom.comp_assoc b (integralMap hw),
+          algebraMap_comp_integralMap hw]
+        rfl
+      · rw [hz]
+        apply hfix
+        rw [hτa]
+        exact a.property
+    refine ⟨σ * τ.val * σ⁻¹, ?_, ?_⟩
+    · dsimp only [z] at hτz
+      rw [SetLike.mem_coe, mem_geometricPointStabilizer, galSpec_mul, galSpec_mul,
+        Category.assoc, Category.assoc, hτz, ← Category.assoc, ← galSpec_mul,
+        mul_inv_cancel, galSpec_one, Category.id_comp]
+    · rw [QuotientGroup.mk'_apply, QuotientGroup.mk_mul, QuotientGroup.mk_mul,
+        QuotientGroup.mk_inv, hσ, hτa]
+      rfl
+  obtain ⟨σ, hσ, he⟩ := hle hd
+  exact ⟨σ, he, (mem_geometricPointStabilizer F y σ).mp hσ⟩
+
+section InertiaModel
+
+open CategoryTheory.Limits
+open scoped GeometricTower
+
+variable {X : SmoothProjCurve K} (W : ValuationSubring (Kbar K F))
+  (𝒳 : X.GoodModel (W.comap (algebraMap K (Kbar K F))))
+
+local notation "E" => GeometricTower.base K F
+local notation "I" => Subgroup.map (Subgroup.subtype (ValuationSubring.decompositionSubgroup K W))
+  (ValuationSubring.inertiaSubgroup K W)
+
+variable (ηX : SAV.spec K F ⟶ X.toOver)
+
+/-- The preimage of inertia fixes the geometric point of the model in draft §5
+(`splitglobal.tex` l.103–108). -/
+theorem galSpec_strictInertiaModelPoint (σ : Gal(Ω F / F))
+    (hσ : (σ : Pi1 K F) ∈ inertiaPreimage K F W) :
+    galSpec σ ≫ strictInertiaModelPoint W 𝒳 ηX = strictInertiaModelPoint W 𝒳 ηX := by
+  apply pullback.hom_ext
+  · have hF : galSpec σ ≫ Spec.map (CommRingCat.ofHom (algebraMap F (Ω F))) =
+        Spec.map (CommRingCat.ofHom (algebraMap F (Ω F))) := spec_map_galois_comp σ
+    rw [Category.assoc, strictInertiaModelPoint, Category.assoc, Category.assoc,
+      inertiaModelToStrict, pullback.lift_fst, inertiaModelGenericPoint_fst,
+      ← Spec.map_comp_assoc (CommRingCat.ofHom (algebraMap F E)), ← CommRingCat.ofHom_comp,
+      ← IsScalarTower.algebraMap_eq F E (Ω F), ← Category.assoc, hF]
+  · change (_ ≫ _) ≫ strictInertiaModelProj W 𝒳 = _ ≫ strictInertiaModelProj W 𝒳
+    rw [Category.assoc, strictInertiaModelPoint_proj, galSpec, ← Spec.map_comp, Spec.map_inj]
+    refine ConcreteCategory.hom_ext _ _ fun (a : inertiaRing W) => ?_
+    let c := W.subtype ((inertiaRing W).subtype a)
+    have hc : res K F σ c = c :=
+      (IntermediateField.mem_fixedField_iff I c).mp a.property (res K F σ) hσ
+    exact (res_apply_coe K F σ c).symm.trans (congrArg (algebraMap (Kbar K F) (Ω F)) hc)
+
+end InertiaModel
+
 /-- **Standard result.** Surjectivity of specialization: at a place `W` of good reduction,
 `π₁(X_{K^{sh}}) = inertiaPreimage K F W` is generated by the geometric fundamental group `Δ_X`
 and `specialInertia`. With `𝒳` a smooth proper model of `X` over `O = W ∩ K`:
@@ -292,7 +386,20 @@ theorem geomProPMk_eq_one_of_mem_specialInertia [NumberField K]
     (hgood : X.HasGoodReduction (W.comap (algebraMap K (Kbar K F)))) (d : (pi1Res K F).ker)
     (hd : Subgroup.inclusion (ker_pi1Res_le_inertiaPreimage W) d ∈ specialInertia K F W) :
     geomProPMk K F p d = 1 := by
-  sorry
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  obtain ⟨𝒳⟩ := hgood
+  apply (QuotientGroup.eq_one_iff (N := proPKernel p (pi1Res K F).ker) d).mpr
+  refine mem_proPKernel_iff.mpr fun U hU ↦ ?_
+  obtain ⟨Y, q, hfin, het, y, hy, hstab⟩ :=
+    exists_finiteEtaleModel_of_geometric_p_cover hF p X ηX hflat hmono W hW 𝒳 U hU
+  have := isProper_strictInertiaModelProj W 𝒳
+  obtain ⟨σ, hσ, hyσ⟩ := exists_lift_fixing_of_mem_specialInertia W (inertiaRing W).subtype
+    (strictInertiaModelProj W 𝒳) q y (by rw [← Category.assoc, hy, strictInertiaModelPoint_proj])
+    (fun τ hτ ↦ by rw [hy, galSpec_strictInertiaModelPoint W 𝒳 ηX τ hτ]) _ hd
+  change (σ : Pi1 K F) = d.val at hσ
+  have hmem : (σ : Pi1 K F) ∈ (pi1Res K F).ker := hσ.symm ▸ d.property
+  have he : (⟨_, hmem⟩ : (pi1Res K F).ker) = d := Subtype.ext hσ
+  exact he ▸ (hstab σ hmem).mp hyσ
 
 /-- **Standard result.** The geometric pro-`p` fundamental group retracts from the
 fundamental group over the strict henselization, at a place of good reduction of residue

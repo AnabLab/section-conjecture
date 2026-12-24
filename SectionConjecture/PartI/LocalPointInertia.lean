@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.MetroTower
+import SectionConjecture.PartI.LocalPointPlace
 import SectionConjecture.Standard.InertiaSpecialization
 import TauCeti.RingTheory.Valuation.Center
 
@@ -63,7 +64,31 @@ theorem exists_mem_specialInertia_conj_mem_coverSubgroup [NumberField K]
     ∃ x : Standard.inertiaPreimage K F W, x ∈ Standard.specialInertia K F W ∧
       pi1Res K F x = τ ∧
         ∃ a ∈ (pi1Res K F).ker, a * (x : Pi1 K F) * a⁻¹ ∈ coverSubgroup f p n := by
-  sorry
+  set E := coverField f p n
+  have hE := isCurveFunctionField_coverField hF f hcont hres p n fun g h ↦ hab g h n
+  obtain ⟨ι⟩ := Standard.nonempty_algHom_adicCompletion_of_point (𝒞.C n) (𝒞.ηC n)
+    (𝒞.flat_ηC n) (𝒞.mono_ηC n) w z'
+  obtain ⟨v, hvW, hvE⟩ := exists_valuationSubring_comap_eq_of_algHom E hE.algClosed w ι W hwW
+  let ι₀ : F →ₐ[K] w.adicCompletion K := ι.comp (IsScalarTower.toAlgHom K F E)
+  have hvF : v.comap (algebraMap F (Ω F)) =
+      (w.adicCompletionIntegers K).comap (ι₀ : F →+* w.adicCompletion K) := by
+    rw [IsScalarTower.algebraMap_eq F E (Ω F), ← ValuationSubring.comap_comap, hvE,
+      ValuationSubring.comap_comap]
+    rfl
+  obtain ⟨σ, hσI, hστ⟩ := exists_mem_inertiaSubgroup_res_eq hF w ι₀ v hvF W hvW τ hτ
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  have hfix : E.fixingSubgroup = (coverSubgroup f p n).comap (QuotientGroup.mk' _) :=
+    InfiniteGalois.fixingSubgroup_fixedField ⟨_, (Subgroup.isClosed_of_isOpen _
+      (isOpen_coverSubgroup hF f hcont hres p n fun g h ↦ hab g h n)).preimage
+        QuotientGroup.continuous_mk⟩
+  have hσE : (σ : Gal(Ω F / F)) ∈ E.fixingSubgroup := fun e ↦
+    apply_eq_of_mem_decompositionSubgroup E w ι v hvE σ.2 e
+  rw [hfix] at hσE
+  have hx : ((σ : Gal(Ω F / F)) : Pi1 K F) ∈ Standard.inertiaOverSet K F W :=
+    ⟨v, hvW, σ, hσI, rfl⟩
+  refine ⟨⟨_, Standard.inertiaOverSet_subset W hx⟩,
+    Subgroup.le_topologicalClosure _ (Subgroup.subset_normalClosure hx), hστ, 1, one_mem _, ?_⟩
+  simpa using hσE
 
 /-- At a place of good reduction of residue characteristic `≠ p`, the elements of
 `specialInertia` act trivially on `Δ`: their commutators with `Δ_X` lie in `Δ_X ∩ specialInertia`,
