@@ -63,6 +63,41 @@ theorem actual_pow (a : Endpoint n y) : (actual ν c i a).r i ^ n = (y i : ℂ) 
   change (a.r i : ℂ) ^ n = _
   rw [← Units.val_pow_eq_pow_val, a.power]
 
+/-- `arcGate_basic` for centre roots `γp, γq` that are only units with an aground value (for
+instance `γ = X^{1/N}` at a monomial centre), with the gate written out as a `centreGate`. -/
+theorem arcGate_basic_of_units (D : ℕ) (A : Route n i y y') {ζ : K}
+    {mon : S.active c i → Puiseux L K} {deg : S.active c i → ℕ} {γp γq : (Puiseux L K)ˣ}
+    (hγp : Aground (γp : Puiseux L K)) (hγq : Aground (γq : Puiseux L K))
+    (hp : ArcRootsConverge σ z n ζ γp mon deg) (hq : ArcRootsConverge σ z n ζ γq mon deg)
+    (hmon : ∀ e, Based (mon e)) (hdeg : ∀ e, deg e = e.val i)
+    (hv : Radicals.Tame n ν) (hy : Small ν c i y) (hy' : Small ν c i y')
+    (hζ : ι (σ ζ) = A.left.ζ)
+    (hra : ι (eval σ z γp) = A.left.r i) (hrb : ι (eval σ z γq) = A.right.r i)
+    (hma : ∀ e, ι (eval σ z (mon e)) =
+      monoEval e.val (Function.update (fun j => (A.left.r j : ℂ)) i 1))
+    (hwa : ∀ e, ι (eval σ z (sheetRoot n ζ (fun e => mon e * (γp : Puiseux L K) ^ deg e) e :
+      Puiseux L K)) = (actual ν c i A.left).w e)
+    (hwb : ∀ e, ι (eval σ z (sheetRoot n ζ (fun e => mon e * (γq : Puiseux L K) ^ deg e) e :
+      Puiseux L K)) = (actual ν c i A.right).w e) :
+    ((evalM σ z (centreGate D (arcPhi ζ (sheetAction pc c i) (translationAction pc i) γq mon deg)
+        (arcPsi ζ (sheetAction pc c i) (translationAction pc i) γp mon deg)
+        (γp ^ n) (γq ^ n))).map ι).reindex (Equiv.prodComm Λ (Fin D)) (Equiv.prodComm Λ (Fin D)) *
+        (modeScale D (y i : ℂ) ⊗ₖ (1 : Matrix Λ Λ ℂ)) =
+      (modeScale D (y' i : ℂ) ⊗ₖ (1 : Matrix Λ Λ ℂ)) *
+        (Route.basic pc ν c D A : Matrix (Fin D × Λ) (Fin D × Λ) ℂ) := by
+  have hζ' : IsPrimitiveRoot (A.left.ζ : ℂ) n :=
+    IsPrimitiveRoot.coe_units_iff.mpr A.left.primitive
+  have ha : (actual ν c i A.left).Good (ι (σ ζ)) := by
+    rw [hζ]
+    exact (settled ν c i A.left hv hy).good
+  have hb : (actual ν c i A.right).Good (ι (σ ζ)) := by
+    rw [hζ, A.gen]
+    exact (settled ν c i A.right hv hy').good
+  have key := arcGate_transition_of_units pc ι D hγp hγq hp hq hmon hdeg ha hb hra hrb hma
+    (fun e => (hma e).trans (congrArg _ (update_left_eq_right A))) hwa hwb
+  rw [actual_pow, actual_pow, hζ] at key
+  rw [key, Route.basic, Vertex.leg, rootTransport_val D pc hζ']
+
 /-- **The evaluated arc gate is the terminal step `Route.basic`.** -/
 theorem arcGate_basic (D : ℕ) (A : Route n i y y') {ζ : K} {mon : S.active c i → Puiseux L K}
     {deg : S.active c i → ℕ} {p q : ArcCentre L K}
@@ -81,19 +116,9 @@ theorem arcGate_basic (D : ℕ) (A : Route n i y y') {ζ : K} {mon : S.active c 
         ι).reindex (Equiv.prodComm Λ (Fin D)) (Equiv.prodComm Λ (Fin D)) *
         (modeScale D (y i : ℂ) ⊗ₖ (1 : Matrix Λ Λ ℂ)) =
       (modeScale D (y' i : ℂ) ⊗ₖ (1 : Matrix Λ Λ ℂ)) *
-        (Route.basic pc ν c D A : Matrix (Fin D × Λ) (Fin D × Λ) ℂ) := by
-  have hζ' : IsPrimitiveRoot (A.left.ζ : ℂ) n :=
-    IsPrimitiveRoot.coe_units_iff.mpr A.left.primitive
-  have ha : (actual ν c i A.left).Good (ι (σ ζ)) := by
-    rw [hζ]
-    exact (settled ν c i A.left hv hy).good
-  have hb : (actual ν c i A.right).Good (ι (σ ζ)) := by
-    rw [hζ, A.gen]
-    exact (settled ν c i A.right hv hy').good
-  have key := arcGate_transition (pc := pc) ι D hp hq hmon hdeg ha hb hra hrb hma
-    (fun e => (hma e).trans (congrArg _ (update_left_eq_right A))) hwa hwb
-  rw [actual_pow, actual_pow, hζ] at key
-  rw [key, Route.basic, Vertex.leg, rootTransport_val D pc hζ']
+        (Route.basic pc ν c D A : Matrix (Fin D × Λ) (Fin D × Λ) ℂ) :=
+  arcGate_basic_of_units ι pc ν c D A p.aground q.aground hp hq hmon hdeg hv hy hy' hζ hra hrb hma
+    hwa hwb
 
 end General
 
