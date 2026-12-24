@@ -1,4 +1,4 @@
-Make eighty-two TauCeti files compile with our Mathlib version.
+Make eighty-six TauCeti files compile with our Mathlib version.
 
 TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 
@@ -15,6 +15,8 @@ TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 - `Subgroup.relIndex_dvd_two_iff'` is `Subgroup.relIindex_dvd_two_iff'` (sic),
 - the module `Mathlib.Topology.Algebra.Module.Equiv.Basic` is
   `Mathlib.Topology.Algebra.Module.Equiv`,
+- `Polynomial.algEquivOfTranscendental` is in `Mathlib.RingTheory.Algebraic.Basic`; there is no
+  `Mathlib.RingTheory.Adjoin.Polynomial.Transcendental`,
 - `ULift.ext` takes its two arguments explicitly,
 - instances of `IsZeroApply`, `IsAddApply` and `IsSMulApply` need their field,
 - `IsLocalization.AtPrime.equivQuotMaximalIdeal` is a ring isomorphism already,
@@ -22,7 +24,8 @@ TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 - `Ideal.ramificationIdx_pos` takes the ideal first,
 - `(v : Valuation R Γ).ValueGroup₀` is `(MonoidWithZeroHom.ofClass v).ValueGroup₀`,
 - `Valuation.map` takes a `→*₀` map and a proof that it is monotone, and
-  `Valuation.isEquiv_map_self_of_strictMono` takes `StrictMono` instead of injectivity.
+  `Valuation.isEquiv_map_self_of_strictMono` takes `StrictMono` instead of injectivity,
+- `AddSubgroup.card_dvd_of_surjective` takes the homomorphism explicitly.
 
 `Subgroup.card_ker_mul_card_range`, `Subgroup.relIndex_mul_card`,
 `MulAction.stabilizer_subgroupOf`, `Subgroup.isCoatom_of_index_prime` and
@@ -53,6 +56,10 @@ above degree two need six more (#815), all but one by Riccardo Brasca. The local
 characteristic needs `ArtinCoefficient`, `Cyclic/CoprimePart`, `LocalField/ExpLog` and
 `IntegerRing/Padic` (#853, also by Riccardo Brasca). Chebotarev's density theorem,
 `NumberTheory/Chebotarev`, needs seven files of `NumberTheory/NumberField` (#975).
+Riemann-Roch on `k(X)`, and with it the canonical divisor and the Weil differential `dx` of a
+separating element (`Differential/CanonicalDivisor`, `Differential/Comparison`), need four:
+`RiemannRoch/AffineClassNumber`, `RingTheory/Length`, `Divisor/Conorm` and
+`IntegralClosure/MvPolynomial` (#869).
 
 scripts/cache-get.sh applies this patch. None of the files compiled before, so no
 older cached file depends on their text, and the key in scripts/cache-key.sh can stay.
@@ -189,6 +196,17 @@ If you change a file that the cache already holds in compiled form, change the k
    have hy0 : y ≠ 0 := by
      rintro rfl
      exact hyP (zero_mem _)
+--- a/TauCeti/FieldTheory/FunctionField/Divisor/Conorm.lean
++++ b/TauCeti/FieldTheory/FunctionField/Divisor/Conorm.lean
+@@ -407,7 +407,7 @@
+ theorem conorm_zeros (hF : IsFunctionField k F) (hF' : IsFunctionField k' F') (z : Fˣ) :
+     conorm k' F' (zeros hF z) = zeros hF' (Units.map (algebraMap F F' : F →* F') z) := by
+   refine WeilDivisor.ext fun P' ↦ ?_
+-  rw [coeff_conorm, coeff_zeros, coeff_zeros, Units.coe_map, MonoidHom.coe_ofClass,
++  rw [coeff_conorm, coeff_zeros, coeff_zeros, Units.coe_map, MonoidHom.coe_coe,
+     Place.ord_algebraMap_restrict k F P' (z : F), mul_max_of_nonneg _ _ (Int.natCast_nonneg _),
+     mul_zero]
+ 
 --- a/TauCeti/FieldTheory/FunctionField/Place/Adic.lean
 +++ b/TauCeti/FieldTheory/FunctionField/Place/Adic.lean
 @@ -212,8 +212,8 @@
@@ -237,6 +255,17 @@ If you change a file that the cache already holds in compiled form, change the k
      exact (mem_integers_restrict_iff k F P' f).mpr (h f hf)
  
  /-- **`P' ∣ P` by valuations**: `P'` lies over `P` exactly when the restriction of its valuation
+--- a/TauCeti/FieldTheory/FunctionField/RiemannRoch/AffineClassNumber.lean
++++ b/TauCeti/FieldTheory/FunctionField/RiemannRoch/AffineClassNumber.lean
+@@ -118,7 +118,7 @@
+     (hP : ∃ r : R, algebraMap R F r ∉ P.integers) (hdeg : P.degree = 1) :
+     Nat.card (ClassGroup R) ∣ classNumber hF := by
+   rw [Nat.card_congr (Additive.ofMul (α := ClassGroup R)), classNumber_def]
+-  exact AddSubgroup.card_dvd_of_surjective
++  exact AddSubgroup.card_dvd_of_surjective _
+     (classGroupHom_comp_subtype_surjective R hF hP hdeg)
+ 
+ end Divisor
 --- a/TauCeti/FieldTheory/Galois/AbsoluteGaloisGroup/Extension.lean
 +++ b/TauCeti/FieldTheory/Galois/AbsoluteGaloisGroup/Extension.lean
 @@ -117,7 +117,7 @@
@@ -1053,6 +1082,28 @@ If you change a file that the cache already holds in compiled form, change the k
    rw [← not_not (a := Algebra.IsSeparable (A ⧸ p) (B ⧸ P)), ne_eq, ← not_or,
      ← ramificationIdx_le_multiplicity_differentIdeal_iff A hp P]
    omega
+--- a/TauCeti/RingTheory/IntegralClosure/MvPolynomial.lean
++++ b/TauCeti/RingTheory/IntegralClosure/MvPolynomial.lean
+@@ -15,7 +15,7 @@
+ -- and the transfer lemmas).
+ import Mathlib.Algebra.MvPolynomial.Equiv
+ import Mathlib.FieldTheory.Normal.Closure
+-import Mathlib.RingTheory.Adjoin.Polynomial.Transcendental
++import Mathlib.RingTheory.Algebraic.Basic
+ import Mathlib.RingTheory.DedekindDomain.IntegralClosure
+ import TauCeti.FieldTheory.Normal.FixedField
+ import TauCeti.RingTheory.IntegralClosure.PurelyInseparable
+--- a/TauCeti/RingTheory/Length.lean
++++ b/TauCeti/RingTheory/Length.lean
+@@ -114,7 +114,7 @@
+   obtain ⟨l, hl⟩ := Order.le_krullDim_iff.mp hkd
+   -- Pick a witness for each strict step, and span them: the chain survives inside that span.
+   have hx : ∀ i : Fin l.length, ∃ x : M, x ∈ l i.succ ∧ x ∉ l i.castSucc := fun i =>
+-    IsConcreteLE.exists_of_lt (l.strictMono (Fin.castSucc_lt_succ : i.castSucc < i.succ))
++    SetLike.exists_of_lt (l.strictMono (Fin.castSucc_lt_succ : i.castSucc < i.succ))
+   choose x hx1 hx2 using hx
+   set N : Submodule A M := Submodule.span A (Set.range x) with hN
+   have hxN : ∀ i, x i ∈ N := fun i => Submodule.subset_span ⟨i, rfl⟩
 --- a/TauCeti/RingTheory/Valuation/Discrete/Order.lean
 +++ b/TauCeti/RingTheory/Valuation/Discrete/Order.lean
 @@ -209,12 +209,12 @@
