@@ -1,4 +1,6 @@
 import Mathlib.NumberTheory.Padics.Complex
+import Mathlib.RingTheory.AdicCompletion.Completeness
+import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.Etale.StandardEtale
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
@@ -21,6 +23,8 @@ This file proves the two lifting statements:
 * `exists_lift_standardEtale`: for a Henselian pair `(T, I)`, every map from a standard étale
   algebra to `T ⧸ I` lifts to `T` (`exists_lift_of_isStandardEtale` for algebras with
   `Algebra.IsStandardEtale`);
+* `exists_expansion_of_isStandardEtale`: both lifts together, the expansion `S → O[[T]]` of a
+  standard étale chart over `O[t]` around a `κ`-point;
 * `ValuationSubring.henselianLocalRing`: a valuation ring of an algebraically closed field is
   Henselian. So `𝒪_{ℂ_p}` is.
 -/
@@ -77,6 +81,89 @@ theorem exists_lift_of_isStandardEtale {R S T : Type*} [CommRing R] [CommRing S]
   rw [← AlgHom.comp_assoc, hψ, AlgHom.comp_assoc]
   ext s
   simp
+
+open PowerSeries in
+/-- **The expansion of a standard étale chart around a residual point.** Let `O` be a Henselian
+local ring with residue field `κ`, and `S` standard étale over `O[t]` (here
+`MvPolynomial (Fin 1) O`, as in `Algebra.IsSmoothAt.exists_isStandardEtale_mvPolynomial`). Let
+`ψ : S → κ` be an `O`-algebra map, a `κ`-point of the chart, and `c ∈ O` a lift of `ψ(t)`. Then
+there is an `O`-algebra map `e : S → O[[T]]` with `e(t) = c + T` whose constant coefficient
+reduces to `ψ`: the expansion of the chart in `t − c` around a point over `ψ`.
+
+Proof: lift `ψ` to an `O`-point `σ` with `σ(t) = c` along `(O, 𝔪)`, then lift `σ`, seen as a
+map to `O[[T]]/(T)`, along `(O[[T]], (T))` (`exists_lift_of_isStandardEtale` twice; the second
+pair is Henselian by `IsAdicComplete.henselianRing`). -/
+theorem exists_expansion_of_isStandardEtale {O S : Type*} [CommRing O] [HenselianLocalRing O]
+    [CommRing S] [Algebra O S] [Algebra (MvPolynomial (Fin 1) O) S]
+    [IsScalarTower O (MvPolynomial (Fin 1) O) S]
+    [Algebra.IsStandardEtale (MvPolynomial (Fin 1) O) S]
+    (ψ : S →ₐ[O] ResidueField O) (c : O)
+    (hc : ψ (algebraMap (MvPolynomial (Fin 1) O) S (MvPolynomial.X 0)) = residue O c) :
+    ∃ e : S →ₐ[O] (PowerSeries O),
+      e (algebraMap (MvPolynomial (Fin 1) O) S (MvPolynomial.X 0)) =
+        PowerSeries.C c + PowerSeries.X ∧
+      ∀ s, residue O (PowerSeries.constantCoeff (e s)) = ψ s := by
+  let R := MvPolynomial (Fin 1) O
+  -- Step 1: an `O`-point `σ` over `ψ` with `σ(t) = c`
+  let _ : Algebra R O := (MvPolynomial.aeval fun _ => c).toRingHom.toAlgebra
+  have hR (q : R) : algebraMap R O q = MvPolynomial.aeval (fun _ => c) q := rfl
+  have hψ (q : R) : ψ (algebraMap R S q) = residue O (algebraMap R O q) := by
+    have h := MvPolynomial.algHom_ext (f := ψ.comp (IsScalarTower.toAlgHom O R S))
+      (g := (Algebra.ofId O (ResidueField O)).comp (MvPolynomial.aeval fun _ => c)) (fun i => by
+        rw [Subsingleton.elim i 0, AlgHom.comp_apply, AlgHom.comp_apply,
+          IsScalarTower.toAlgHom_apply, MvPolynomial.aeval_X, hc, Algebra.ofId_apply,
+          ResidueField.algebraMap_eq])
+    rw [hR]
+    simpa only [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply, Algebra.ofId_apply,
+      ResidueField.algebraMap_eq] using DFunLike.congr_fun h q
+  let φ₁ : S →ₐ[R] O ⧸ maximalIdeal O :=
+    { (ψ : S →+* ResidueField O) with commutes' := hψ }
+  obtain ⟨σ, hσ⟩ := exists_lift_of_isStandardEtale (maximalIdeal O) φ₁
+  have hσres (s : S) : residue O (σ s) = ψ s := DFunLike.congr_fun hσ s
+  -- Step 2: lift `σ` to `O[[T]]`, with `t ↦ c + T`
+  let _ : Algebra R (PowerSeries O) :=
+    (MvPolynomial.aeval fun _ => PowerSeries.C c + PowerSeries.X).toRingHom.toAlgebra
+  have hR' (q : R) : algebraMap R (PowerSeries O) q =
+      MvPolynomial.aeval (fun _ => PowerSeries.C c + PowerSeries.X) q :=
+    rfl
+  have : IsScalarTower O R (PowerSeries O) := IsScalarTower.of_algebraMap_eq fun a => by
+    rw [hR', MvPolynomial.algebraMap_eq, MvPolynomial.aeval_C]
+  -- modulo `T`, `c + T` is `c`
+  have hJ (q : R) : Ideal.Quotient.mk (Ideal.span {PowerSeries.X})
+      (PowerSeries.C (MvPolynomial.aeval (fun _ : Fin 1 => c) q)) =
+        Ideal.Quotient.mk (Ideal.span {PowerSeries.X})
+          (MvPolynomial.aeval (fun _ : Fin 1 => PowerSeries.C c + PowerSeries.X) q) := by
+    have h := MvPolynomial.algHom_ext
+      (f := (Ideal.Quotient.mkₐ O (Ideal.span {PowerSeries.X})).comp
+        ((Algebra.ofId O (PowerSeries O)).comp (MvPolynomial.aeval fun _ : Fin 1 => c)))
+      (g := (Ideal.Quotient.mkₐ O (Ideal.span {PowerSeries.X})).comp
+        (MvPolynomial.aeval fun _ : Fin 1 => PowerSeries.C c + PowerSeries.X)) (fun i => by
+        simp only [AlgHom.comp_apply, MvPolynomial.aeval_X, Algebra.ofId_apply,
+          Ideal.Quotient.mkₐ_eq_mk]
+        refine Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr ⟨-1, ?_⟩)
+        rw [PowerSeries.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+        ring)
+    simpa only [AlgHom.comp_apply, Algebra.ofId_apply, Ideal.Quotient.mkₐ_eq_mk,
+      PowerSeries.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply] using
+      DFunLike.congr_fun h q
+  let φ₂ : S →ₐ[R] PowerSeries O ⧸ Ideal.span {PowerSeries.X} :=
+    { (Ideal.Quotient.mk (Ideal.span {PowerSeries.X})).comp (PowerSeries.C.comp (σ : S →+* O)) with
+      commutes' := fun q => by
+        show Ideal.Quotient.mk _ (PowerSeries.C (σ (algebraMap R S q))) =
+          Ideal.Quotient.mk _ (algebraMap R (PowerSeries O) q)
+        rw [σ.commutes, hR, hR']
+        exact hJ q }
+  obtain ⟨e, he⟩ := exists_lift_of_isStandardEtale (Ideal.span {PowerSeries.X}) φ₂
+  refine ⟨e.restrictScalars O, ?_, fun s => ?_⟩
+  · rw [AlgHom.restrictScalars_apply, e.commutes, hR', MvPolynomial.aeval_X]
+  · have h1 : Ideal.Quotient.mk (Ideal.span {PowerSeries.X}) (e s) =
+        Ideal.Quotient.mk _ (PowerSeries.C (σ s)) := DFunLike.congr_fun he s
+    obtain ⟨d, hd⟩ := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq.mp h1)
+    have h2 : PowerSeries.constantCoeff (e s) = σ s := by
+      have := congrArg PowerSeries.constantCoeff hd
+      rwa [map_sub, map_mul, PowerSeries.constantCoeff_X, zero_mul, PowerSeries.constantCoeff_C,
+        sub_eq_zero] at this
+    rw [AlgHom.restrictScalars_apply, h2, hσres]
 
 /-- **A valuation ring of an algebraically closed field is Henselian.** Let `O` be a valuation
 subring of an algebraically closed field `K`, and `f ∈ O[X]` monic with `f(a₀) ∈ 𝔪`. Over `K`,
