@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.FullRows.Evaluate
 import SectionConjecture.LogBound.ValuedAction.Gate
 import OAI.NumberTheory.Transcendence.VolumeComparison.ArithmeticTests.Evaluation
+import OAI.NumberTheory.Transcendence.VolumeComparison.ArithmeticTests.Comparison
 
 /-!
 # The gates of the readings at a receiver
@@ -17,6 +18,8 @@ the depths of `s` there, every entry of its frozen evaluation has absolute value
 `LocalPriceExtension.norm`). So it has the local bound `c / W.t k` as soon as
 `W.t k * (b + depth r m) ≤ c`.
 
+* `absoluteM_of_holds`, `absoluteM_of_carries`: matrices and units with a budget converge
+  absolutely at the point (`Puiseux.Guard.absolute_ext`).
 * `frozen_entry_le`, `localBound_frozen`, `localBound_div`: the entry bounds at the frozen port.
 * `temperature_bound`, `h_lt_of_valid`: at a matched point the constant is uniform. With
   `θ = A λ`, the offset and slope bounds of `RowMean.valid`, radii between `S / (2 A)` and
@@ -63,6 +66,25 @@ theorem frozen_entry_le (box : DenseValueField) (E : LocalPriceExtension p) (σ 
   change ν (E.ι (eval σ y (M x x'))) ≤ _
   rw [E.norm]
   exact Guard.entry_le_ext (hM.guard _ σ') hM.pole hi hg compat x x'
+
+omit [HasFullValueGroup] in
+/-- **Convergence at the frozen point.** A matrix of series with a budget `s` converges
+absolutely at a point inside the radii `r` strictly above the depths of `s` at `σ'`. -/
+theorem absoluteM_of_holds (σ : K →+* ℂ_[p]) (y : J → ℂ_[p]) {X' Y' : Type} [Fintype X']
+    [Fintype Y'] {s : GrowthBudget K e} {M : Matrix X' Y' (Puiseux J K)} (hM : s.Holds M)
+    (σ' : K →+* completedAt (some (primeAt p))) (compat : ∀ c, ‖σ c‖ = ‖σ' c‖) {r : J → ℝ}
+    (hi : Inside e s.m r y) (hg : ∀ j, s.h _ σ' j < r j) : AbsoluteM σ y M :=
+  Guard.absolute_ext (hM.guard _ σ') hM.pole hi hg compat
+
+omit [HasFullValueGroup] in
+/-- A unit matrix of series carrying a budget converges absolutely there, with its inverse. -/
+theorem absoluteM_of_carries (σ : K →+* ℂ_[p]) (y : J → ℂ_[p]) {X' : Type} [Fintype X']
+    [DecidableEq X'] {s : GrowthBudget K e} {G : (Matrix X' X' (Puiseux J K))ˣ}
+    (hG : s.Carries G) (σ' : K →+* completedAt (some (primeAt p)))
+    (compat : ∀ c, ‖σ c‖ = ‖σ' c‖) {r : J → ℝ} (hi : Inside e s.m r y)
+    (hg : ∀ j, s.h _ σ' j < r j) : AbsoluteM σ y G.val ∧ AbsoluteM σ y G.inv :=
+  ⟨absoluteM_of_holds σ y hG.1.holds σ' compat hi hg,
+    absoluteM_of_holds σ y hG.2.holds σ' compat hi hg⟩
 
 /-- The entry bound as a local bound of the relabelled frozen evaluation. -/
 theorem localBound_frozen (box : DenseValueField) (E : LocalPriceExtension p) (σ : K →+* ℂ_[p])
