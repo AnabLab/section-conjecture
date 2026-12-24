@@ -169,6 +169,243 @@ def cycloInv (k : ℕ) : continuousCohomology 2 (cycloRep L p) →+ AddCircle (1
 
 end Invariant
 
+/-! ### Detection by the Brauer classes of the finite levels
+
+We work in the homogeneous cochain complex. At each level a vanishing Brauer class
+gives a primitive with values in units. Hilbert 90 lets us correct these primitives
+by coboundaries to make them compatible, starting at zero. Thus their values are
+automatically roots of unity of the required orders.
+-/
+
+section CycloDetection
+
+open TauCeti.ClassFieldTheory
+
+variable (L : Type) [Field L] [CharZero L] (p : ℕ) [Fact p.Prime]
+
+private abbrev cycloZ := TopRep.restrictScalarsInt.obj (cycloRep L p)
+
+private def cycloToUnits (n : ℕ) : cycloZ L p ⟶ unitsRep L :=
+  have : NeZero ((p ^ n : ℕ) : L) :=
+    ⟨Nat.cast_ne_zero.2 (pow_ne_zero n (Fact.out : p.Prime).ne_zero)⟩
+  cycloToMu L p n ≫ muToUnits L (p ^ n)
+
+attribute [local instance] TopRep.distribMulAction
+
+-- Transport TauCeti's Hilbert 90 instance along restriction to the separable closure.
+omit [CharZero L] in
+private theorem subsingleton_units_H1 : Subsingleton (continuousCohomology 1 (unitsRep L)) := by
+  let e := (explicitMap1Equiv (AbsoluteGaloisGroup L) (UnitsCoeff L) (Field.absoluteGaloisGroup L)
+      (unitsRep L).V (absoluteGaloisGroupRestrictEquiv L) (unitsCoeffEquivUnitsRep L)
+      continuous_of_discreteTopology continuous_of_discreteTopology
+      fun g x ↦ (unitsCoeffEquivUnitsRep_smul L g x).trans
+        (TopRep.distribMulAction_smul _ g _).symm).trans
+    (unitsRep L).explicitH1AddEquivContinuousCohomologyOfDiscrete
+  exact e.symm.injective.subsingleton
+
+private abbrev unitCochains := TopRep.homogeneousCochains (unitsRep L)
+
+open Limits in
+omit [CharZero L] in
+private theorem exists_primitive_units (x : (unitCochains L).X 1)
+    (hx : (unitCochains L).d 1 2 x = 0) :
+    ∃ t : (unitCochains L).X 0, (unitCochains L).d 0 1 t = x := by
+  let e := kerIsoCocycles (unitsRep L)
+  let c : TopModuleCat.ker ((unitCochains L).d 1 2) := ⟨x, hx⟩
+  have hc : (unitCochains L).homologyπ 1 (e.hom c) = 0 := (subsingleton_units_H1 L).elim _ _
+  obtain ⟨t, ht⟩ := ((unitCochains L).homologyπ_eq_zero_iff 1 (m := 0) (by simp)).mp hc
+  refine ⟨t, ?_⟩
+  have he := ConcreteCategory.congr_hom (IsLimit.conePointUniqueUpToIso_inv_comp
+    (TopModuleCat.isLimitKer _) ((unitCochains L).cyclesIsKernel 1 2 (by simp))
+    WalkingParallelPair.zero) (((unitCochains L).toCycles 0 1) t)
+  have he' := ConcreteCategory.congr_hom ((unitCochains L).toCycles_i 0 1) t
+  simp only [Fork.ofι_π_app, ConcreteCategory.comp_apply] at he he'
+  have hd : (e.inv ((unitCochains L).toCycles 0 1 t)).val = (unitCochains L).d 0 1 t := he.trans he'
+  change (unitCochains L).toCycles 0 1 t = e.hom c at ht
+  rw [ht, Iso.hom_inv_id_apply] at hd
+  exact hd.symm
+
+private theorem exists_unitCochain_root (x : (unitCochains L).X 0) :
+    ∃ t : (unitCochains L).X 0, p • t = x := by
+  let e := cochainEquiv0 (Field.absoluteGaloisGroup L) (unitsRep L).V
+  let u : (SeparableClosure L)ˣ := Additive.toMul (e.symm x : Additive (SeparableClosure L)ˣ)
+  obtain ⟨y, hy⟩ := IsAlgClosed.exists_pow_nat_eq (u : SeparableClosure L) (Fact.out : p.Prime).pos
+  have h : y ≠ 0 := by
+    intro hz
+    rw [hz, zero_pow (Fact.out : p.Prime).ne_zero] at hy
+    exact u.ne_zero hy.symm
+  let a : (unitsRep L).V := (Additive.ofMul (Units.mk0 y h) : Additive (SeparableClosure L)ˣ)
+  have ha : p • a = e.symm x := by
+    change ((Units.mk0 y h) ^ p : (SeparableClosure L)ˣ) = u
+    exact Units.ext ((Units.val_pow_eq_pow_val _ _).trans hy)
+  exact ⟨e a, (map_nsmul e p a).symm.trans ((congrArg e ha).trans (e.apply_symm_apply x))⟩
+
+/-- Given a primitive `x` at level `n` and any primitive `y` at the next level,
+write `p • y - x = d z` by Hilbert 90. Subtracting `d t` for `p • t = z` corrects `y`. -/
+private theorem exists_compatible_primitives {u : ℕ → (unitCochains L).X 2} (h0 : u 0 = 0)
+    (hs : ∀ n, p • u (n + 1) = u n) (hu : ∀ n, ∃ t, (unitCochains L).d 1 2 t = u n) :
+    ∃ f : ℕ → (unitCochains L).X 1, f 0 = 0 ∧ (∀ n, p • f (n + 1) = f n) ∧
+      ∀ n, (unitCochains L).d 1 2 (f n) = u n := by
+  let F (n : ℕ) := {x : (unitCochains L).X 1 // (unitCochains L).d 1 2 x = u n}
+  have step (n : ℕ) (x : F n) : ∃ y : F (n + 1), p • y.val = x.val := by
+    obtain ⟨y, hy⟩ := hu (n + 1)
+    have hxy : (unitCochains L).d 1 2 (p • y - x.val) = 0 := by
+      rw [map_sub, map_nsmul, hy, hs, x.property, sub_self]
+    obtain ⟨z, hz⟩ := exists_primitive_units L _ hxy
+    obtain ⟨t, ht⟩ := exists_unitCochain_root L p z
+    have hd := ConcreteCategory.congr_hom ((unitCochains L).d_comp_d 0 1 2) t
+    change (unitCochains L).d 1 2 ((unitCochains L).d 0 1 t) = 0 at hd
+    refine ⟨⟨y - (unitCochains L).d 0 1 t, by rw [map_sub, hd, sub_zero, hy]⟩, ?_⟩
+    change p • (y - (unitCochains L).d 0 1 t) = x.val
+    rw [smul_sub, ← map_nsmul, ht, hz, sub_sub_cancel]
+  let f : ∀ n, F n := Nat.rec ⟨0, by rw [map_zero, h0]⟩ fun n x ↦ (step n x).choose
+  exact ⟨fun n ↦ (f n).val, rfl, fun n ↦ (step n (f n)).choose_spec, fun n ↦ (f n).property⟩
+
+private def includeUnits : (unitsRep L).V →+ Additive (AlgebraicClosure L)ˣ :=
+  (Units.map (algebraMap (SeparableClosure L) (AlgebraicClosure L) : _ →* _)).toAdditive
+
+omit [CharZero L] in
+private theorem includeUnits_injective : Function.Injective (includeUnits L) := by
+  intro a b h
+  change (Additive.toMul (a : Additive (SeparableClosure L)ˣ)) = Additive.toMul b
+  exact Units.ext (Subtype.ext (congrArg (fun x ↦ (Additive.toMul x).val) h))
+
+private theorem includeUnits_proj (n : ℕ) (x : cycloZ L p) :
+    includeUnits L ((cycloToUnits L p n).hom x) =
+      (TateModule.proj n (x : PadicTateTwist p (AlgebraicClosure L))).val :=
+  Additive.toMul.injective (Units.ext rfl)
+
+private theorem cycloToUnits_succ (n : ℕ) (x : cycloZ L p) :
+    p • (cycloToUnits L p (n + 1)).hom x = (cycloToUnits L p n).hom x := by
+  apply includeUnits_injective
+  rw [map_nsmul, includeUnits_proj, includeUnits_proj]
+  exact congrArg Subtype.val (TateModule.proj_succ _ n)
+
+private theorem cycloToUnits_zero (x : cycloZ L p) : (cycloToUnits L p 0).hom x = 0 := by
+  apply includeUnits_injective
+  rw [includeUnits_proj, map_zero]
+  have h := AddSubgroup.torsionBy.nsmul_iff.mp
+    (TateModule.proj 0 (x : PadicTateTwist p (AlgebraicClosure L))).property
+  exact (one_smul ℕ _).symm.trans h
+
+private theorem cycloToUnits_ext {x y : cycloZ L p}
+    (h : ∀ n, (cycloToUnits L p n).hom x = (cycloToUnits L p n).hom y) : x = y := by
+  refine TateModule.ext fun n ↦ Subtype.ext ?_
+  exact (includeUnits_proj L p n x).symm.trans
+    ((congrArg (includeUnits L) (h n)).trans (includeUnits_proj L p n y))
+
+/-- Compatible continuous maps into discrete units define a continuous Tate twist map
+when their zeroth component vanishes. -/
+private theorem exists_continuous_cyclo {X : Type} [TopologicalSpace X] (f : ℕ → X → (unitsRep L).V)
+    (hc : ∀ n, Continuous (f n)) (h0 : ∀ x, f 0 x = 0)
+    (hs : ∀ n x, p • f (n + 1) x = f n x) :
+    ∃ g : C(X, (cycloZ L p).V), ∀ n x, (cycloToUnits L p n).hom (g x) = f n x := by
+  let a := fun n x ↦ includeUnits L (f n x)
+  have h (n : ℕ) (x : X) : p • a (n + 1) x = a n x :=
+    (map_nsmul (includeUnits L) p _).symm.trans (congrArg (includeUnits L) (hs n x))
+  have ht (n : ℕ) (x : X) : p ^ n • a n x = 0 := by
+    induction n with
+    | zero => simp [a, h0]
+    | succ n ih => rw [pow_succ, mul_smul, h, ih]
+  let g : X → PadicTateTwist p (AlgebraicClosure L) := fun x ↦
+    TateModule.mk (fun n ↦ ⟨a n x, AddSubgroup.torsionBy.nsmul_iff.mpr (ht n x)⟩)
+      fun n ↦ Subtype.ext (h n x)
+  have hg : Continuous g := by
+    apply TateModule.continuous_iff.mpr
+    intro n
+    rw [IsLocallyConstant.iff_eventually_eq]
+    intro x
+    filter_upwards [(IsLocallyConstant.iff_eventually_eq _).mp
+      ((IsLocallyConstant.iff_continuous _).mpr (hc n)) x] with y hy
+    exact Subtype.ext (congrArg (includeUnits L) hy)
+  refine ⟨⟨g, hg⟩, fun n x ↦ includeUnits_injective L ?_⟩
+  exact includeUnits_proj L p n (g x)
+
+private abbrev cycloCochains := TopRep.homogeneousCochains (cycloZ L p)
+
+private abbrev projectCochains (n : ℕ) : cycloCochains L p ⟶ unitCochains L :=
+  ContinuousCohomology.cochainsMap (ContinuousMonoidHom.id _) (cycloToUnits L p n)
+
+/-- Equivariance of a homogeneous cochain can be checked on its components. -/
+private theorem exists_cyclo_cochain (f : ℕ → (unitCochains L).X 1) (h0 : f 0 = 0)
+    (hs : ∀ n, p • f (n + 1) = f n) :
+    ∃ g : (cycloCochains L p).X 1, ∀ n, (projectCochains L p n).f 1 g = f n := by
+  let G := Field.absoluteGaloisGroup L
+  let F (n : ℕ) : C(G × G, (unitsRep L).V) := (f n).val.uncurry
+  have zero (x : G × G) : F 0 x = 0 := by
+    change (f 0).val x.1 x.2 = 0
+    rw [h0]
+    rfl
+  have step (n : ℕ) (x : G × G) : p • F (n + 1) x = F n x :=
+    congrArg (fun c : (unitCochains L).X 1 ↦ c.val x.1 x.2) (hs n)
+  obtain ⟨g, hg⟩ :=
+    exists_continuous_cyclo L p (fun n ↦ ⇑(F n)) (fun n ↦ (F n).continuous) zero step
+  have hmem : g.curry ∈ (cycloZ L p).ρ.coind₁.coind₁.invariants := by
+    intro σ
+    ext x y
+    change (cycloZ L p).ρ σ (g (σ⁻¹ * x, σ⁻¹ * y)) = g (x, y)
+    apply cycloToUnits_ext
+    intro n
+    have e : (cycloToUnits L p n).hom ((cycloZ L p).ρ σ (g (σ⁻¹ * x, σ⁻¹ * y))) =
+        (unitsRep L).ρ σ ((cycloToUnits L p n).hom (g (σ⁻¹ * x, σ⁻¹ * y))) :=
+      congr($((cycloToUnits L p n).hom.isIntertwining' σ) _)
+    rw [e, hg, hg]
+    exact congrArg (fun c : C(G, C(G, (unitsRep L).V)) ↦ c x y) ((f n).property σ)
+  refine ⟨⟨g.curry, hmem⟩, fun n ↦ ?_⟩
+  apply Subtype.ext
+  ext x y
+  exact hg n (x, y)
+
+private theorem primitive_of_coeffMap_eq_zero {G : Type} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {X Y : TopRep ℤ G} (f : X ⟶ Y)
+    (z : ContinuousCohomology.cocycles X 2)
+    (h : ContinuousCohomology.coeffMap f 2 (ContinuousCohomology.π X 2 z) = 0) :
+    ∃ t, Y.homogeneousCochains.d 1 2 t =
+      (ContinuousCohomology.cochainsMap (X := X) (ContinuousMonoidHom.id G) f).f 2
+        (X.homogeneousCochains.iCycles 2 z) := by
+  have hπ :=
+    (ContinuousCohomology.map_π_apply (X := X) (ContinuousMonoidHom.id G) f 2 z).symm.trans h
+  obtain ⟨t, ht⟩ := (Y.homogeneousCochains.homologyπ_eq_zero_iff 2 (m := 1) (by simp)).mp hπ
+  have e := ConcreteCategory.congr_hom (Y.homogeneousCochains.toCycles_i 1 2) t
+  refine ⟨t, e.symm.trans ?_⟩
+  rw [ConcreteCategory.comp_apply]
+  change Y.homogeneousCochains.toCycles 1 2 t = _ at ht
+  rw [ht]
+  exact ContinuousCohomology.iCycles_cocyclesMap_apply (X := X) (ContinuousMonoidHom.id G) f 2 z
+
+private theorem eq_zero_of_forall_units_eq_zero (x : continuousCohomology 2 (cycloZ L p))
+    (hx : ∀ n, ContinuousCohomology.coeffMap (cycloToUnits L p n) 2 x = 0) : x = 0 := by
+  obtain ⟨z, rfl⟩ := (cycloCochains L p).homologyπ_surjective 2 x
+  let c := (cycloCochains L p).iCycles 2 z
+  let u := fun n ↦ (projectCochains L p n).f 2 c
+  have h0 : u 0 = 0 := by
+    apply Subtype.ext
+    ext a b d
+    exact cycloToUnits_zero L p (c.val a b d)
+  have hs (n : ℕ) : p • u (n + 1) = u n := by
+    apply Subtype.ext
+    ext a b d
+    exact cycloToUnits_succ L p n (c.val a b d)
+  have hu (n : ℕ) : ∃ t, (unitCochains L).d 1 2 t = u n :=
+    primitive_of_coeffMap_eq_zero (cycloToUnits L p n) z (hx n)
+  obtain ⟨f, hf0, hfs, hf⟩ := exists_compatible_primitives L p h0 hs hu
+  obtain ⟨g, hg⟩ := exists_cyclo_cochain L p f hf0 hfs
+  apply ((cycloCochains L p).homologyπ_eq_zero_iff 2 (m := 1) (by simp)).mpr
+  refine ⟨g, (cycloCochains L p).iCycles_injective 2 ?_⟩
+  have he := ConcreteCategory.congr_hom ((cycloCochains L p).toCycles_i 1 2) g
+  refine he.trans ?_
+  have hproj (n : ℕ) : (projectCochains L p n).f 2 ((cycloCochains L p).d 1 2 g) = u n := by
+    have e := ConcreteCategory.congr_hom ((projectCochains L p n).comm 1 2) g
+    simp only [ConcreteCategory.comp_apply] at e
+    rw [← e, hg, hf]
+  apply Subtype.ext
+  ext a b d
+  apply cycloToUnits_ext
+  intro n
+  exact congrArg (fun v : (unitCochains L).X 2 ↦ v.val a b d) (hproj n)
+
+end CycloDetection
+
 /-! ### Local Tate duality -/
 
 section Local
@@ -242,11 +479,21 @@ theorem exists_nsmul_mem_kummerImage_of_forall_cup_kummer_eq_zero
 
 /-- **Standard result.** The invariants detect `ℤ_p(1)`-classes: a class of `H²(G_L, ℤ_p(1))` whose
 invariants vanish at every level is zero. That is, `H²(G_L, ℤ_p(1)) → lim H²(G_L, μ_{p^k}) ≅ ℤ_p` is
-injective (Serre, *Local Fields*, XIII §3, with Kummer theory). No Lean proof: Mathlib, TauCeti and
-openai/math have no computation of `H²(G_L, ℤ_p(1))`. -/
+injective (Serre, *Local Fields*, XIII §3, with Kummer theory). For the integral trace in
+draft §5 (`splitglobal.tex`, l.333–334), use injectivity of the Brauer invariant at each level
+and lift the resulting primitives compatibly by Hilbert 90. -/
 theorem eq_zero_of_forall_cycloInv_eq_zero (x : continuousCohomology 2 (cycloRep L p))
     (hx : ∀ k, cycloInv L p k x = 0) : x = 0 := by
-  sorry
+  apply (restrictScalarsIntEquiv (cycloRep L p) 2).symm.injective
+  rw [map_zero]
+  apply eq_zero_of_forall_units_eq_zero
+  intro n
+  apply (brInv_bijective L).injective
+  have hz : brInv L 0 = 0 := by
+    have h := brInv_add L 0 0
+    rwa [add_zero, left_eq_add] at h
+  rw [hz, cycloToUnits, ContinuousCohomology.coeffMap_comp, ConcreteCategory.comp_apply]
+  exact hx n
 
 end Local
 
