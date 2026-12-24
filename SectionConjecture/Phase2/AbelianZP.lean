@@ -4,6 +4,7 @@ import SectionConjecture.Phase2.PrefixSequence
 import SectionConjecture.Phase2.PrefixSequenceLow
 import SectionConjecture.Phase2.GenericSequence
 import SectionConjecture.Phase2.HeightDecomposition
+import SectionConjecture.Phase2.RationalProjections
 import SectionConjecture.Phase2.LowScales
 import SectionConjecture.Phase2.LowAvoid
 
@@ -55,7 +56,11 @@ theorem exists_rational_projections (G : AbVar k) :
         (_ : FiniteDimensional ℝ W) (L : (Fin m → ℝ) →ₗ[ℝ] (W →L[ℝ] W)),
         Function.Injective L ∧ ∀ B : Subvariety G, ∃ z, ProjectsOnto E z B ∧
           IsStarProjection (L z) := by
-  sorry
+  obtain ⟨m, E, hE, hind, hspan⟩ := exists_endomorphism_basis G
+  obtain ⟨W, w, w', w'', L, hL, hmul, hone, hadj⟩ :=
+    exists_polarized_realization G E hE hind hspan
+  exact ⟨m, E, hE, W, w, w', w'', L, hL,
+    exists_projectsOnto_starProjection E hE hspan L hL hmul hone hadj⟩
 
 /-- **Exclusion of a fixed limit projector**, §2, `eq:initial-limit-projector`
 through `eq:forbidden-sequence`, and §4, `thm:all-high`, in the abelian
