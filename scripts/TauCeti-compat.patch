@@ -1,4 +1,4 @@
-Make seventy-five TauCeti files compile with our Mathlib version.
+Make eighty-six TauCeti files compile with our Mathlib version.
 
 TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 
@@ -15,13 +15,17 @@ TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 - `Subgroup.relIndex_dvd_two_iff'` is `Subgroup.relIindex_dvd_two_iff'` (sic),
 - the module `Mathlib.Topology.Algebra.Module.Equiv.Basic` is
   `Mathlib.Topology.Algebra.Module.Equiv`,
+- `Polynomial.algEquivOfTranscendental` is in `Mathlib.RingTheory.Algebraic.Basic`; there is no
+  `Mathlib.RingTheory.Adjoin.Polynomial.Transcendental`,
 - `ULift.ext` takes its two arguments explicitly,
 - instances of `IsZeroApply`, `IsAddApply` and `IsSMulApply` need their field,
 - `IsLocalization.AtPrime.equivQuotMaximalIdeal` is a ring isomorphism already,
 - the ramification index in `HeightOneSpectrum.valuation_liesOver` is `Ideal.ramificationIdx'`,
 - `Ideal.ramificationIdx_pos` takes the ideal first,
+- `(v : Valuation R Γ).ValueGroup₀` is `(MonoidWithZeroHom.ofClass v).ValueGroup₀`,
 - `Valuation.map` takes a `→*₀` map and a proof that it is monotone, and
-  `Valuation.isEquiv_map_self_of_strictMono` takes `StrictMono` instead of injectivity.
+  `Valuation.isEquiv_map_self_of_strictMono` takes `StrictMono` instead of injectivity,
+- `AddSubgroup.card_dvd_of_surjective` takes the homomorphism explicitly.
 
 `Subgroup.card_ker_mul_card_range`, `Subgroup.relIndex_mul_card`,
 `MulAction.stabilizer_subgroupOf`, `Subgroup.isCoatom_of_index_prime` and
@@ -50,7 +54,12 @@ The finiteness of the Galois cohomology of local fields, `ClassFieldTheory/Finit
 needs `UnitFiltration/Graded` (#676), and the splitting of local Brauer classes and the vanishing
 above degree two need six more (#815), all but one by Riccardo Brasca. The local Euler
 characteristic needs `ArtinCoefficient`, `Cyclic/CoprimePart`, `LocalField/ExpLog` and
-`IntegerRing/Padic` (#853, also by Riccardo Brasca).
+`IntegerRing/Padic` (#853, also by Riccardo Brasca). Chebotarev's density theorem,
+`NumberTheory/Chebotarev`, needs seven files of `NumberTheory/NumberField` (#975).
+Riemann-Roch on `k(X)`, and with it the canonical divisor and the Weil differential `dx` of a
+separating element (`Differential/CanonicalDivisor`, `Differential/Comparison`), need four:
+`RiemannRoch/AffineClassNumber`, `RingTheory/Length`, `Divisor/Conorm` and
+`IntegralClosure/MvPolynomial` (#869).
 
 scripts/cache-get.sh applies this patch. None of the files compiled before, so no
 older cached file depends on their text, and the key in scripts/cache-key.sh can stay.
@@ -187,6 +196,17 @@ If you change a file that the cache already holds in compiled form, change the k
    have hy0 : y ≠ 0 := by
      rintro rfl
      exact hyP (zero_mem _)
+--- a/TauCeti/FieldTheory/FunctionField/Divisor/Conorm.lean
++++ b/TauCeti/FieldTheory/FunctionField/Divisor/Conorm.lean
+@@ -407,7 +407,7 @@
+ theorem conorm_zeros (hF : IsFunctionField k F) (hF' : IsFunctionField k' F') (z : Fˣ) :
+     conorm k' F' (zeros hF z) = zeros hF' (Units.map (algebraMap F F' : F →* F') z) := by
+   refine WeilDivisor.ext fun P' ↦ ?_
+-  rw [coeff_conorm, coeff_zeros, coeff_zeros, Units.coe_map, MonoidHom.coe_ofClass,
++  rw [coeff_conorm, coeff_zeros, coeff_zeros, Units.coe_map, MonoidHom.coe_coe,
+     Place.ord_algebraMap_restrict k F P' (z : F), mul_max_of_nonneg _ _ (Int.natCast_nonneg _),
+     mul_zero]
+ 
 --- a/TauCeti/FieldTheory/FunctionField/Place/Adic.lean
 +++ b/TauCeti/FieldTheory/FunctionField/Place/Adic.lean
 @@ -212,8 +212,8 @@
@@ -235,6 +255,17 @@ If you change a file that the cache already holds in compiled form, change the k
      exact (mem_integers_restrict_iff k F P' f).mpr (h f hf)
  
  /-- **`P' ∣ P` by valuations**: `P'` lies over `P` exactly when the restriction of its valuation
+--- a/TauCeti/FieldTheory/FunctionField/RiemannRoch/AffineClassNumber.lean
++++ b/TauCeti/FieldTheory/FunctionField/RiemannRoch/AffineClassNumber.lean
+@@ -118,7 +118,7 @@
+     (hP : ∃ r : R, algebraMap R F r ∉ P.integers) (hdeg : P.degree = 1) :
+     Nat.card (ClassGroup R) ∣ classNumber hF := by
+   rw [Nat.card_congr (Additive.ofMul (α := ClassGroup R)), classNumber_def]
+-  exact AddSubgroup.card_dvd_of_surjective
++  exact AddSubgroup.card_dvd_of_surjective _
+     (classGroupHom_comp_subtype_surjective R hF hP hdeg)
+ 
+ end Divisor
 --- a/TauCeti/FieldTheory/Galois/AbsoluteGaloisGroup/Extension.lean
 +++ b/TauCeti/FieldTheory/Galois/AbsoluteGaloisGroup/Extension.lean
 @@ -117,7 +117,7 @@
@@ -685,6 +716,120 @@ If you change a file that the cache already holds in compiled form, change the k
      smul_one, smul_comm]
  
  end IsUnitFiltrationLattice
+--- a/TauCeti/NumberTheory/NumberField/Global/Approximation/Weak.lean
++++ b/TauCeti/NumberTheory/NumberField/Global/Approximation/Weak.lean
+@@ -233,14 +233,16 @@
+   -- Convert the value-group radii supplied by the valued topology back to `ℤᵐ⁰` radii.
+   let εₑ : FinitePlace K Sₑ → ℤᵐ⁰ := fun v =>
+     MonoidWithZeroHom.ValueGroup₀.embedding
+-      (γ v : (Valued.v : Valuation (v.1.adicCompletion K) ℤᵐ⁰).ValueGroup₀)
++      (γ v : (MonoidWithZeroHom.ofClass
++        (Valued.v : Valuation (v.1.adicCompletion K) ℤᵐ⁰)).ValueGroup₀)
+   have hεₑ : ∀ v, εₑ v ≠ 0 := fun v => by
+     intro h
+     apply Units.ne_zero (γ v)
+     apply MonoidWithZeroHom.ValueGroup₀.embedding_injective
+     -- Unfold only the chosen radius; the value-group embedding itself remains abstract.
+     change MonoidWithZeroHom.ValueGroup₀.embedding
+-      (γ v : (Valued.v : Valuation (v.1.adicCompletion K) ℤᵐ⁰).ValueGroup₀) = 0 at h
++      (γ v : (MonoidWithZeroHom.ofClass
++        (Valued.v : Valuation (v.1.adicCompletion K) ℤᵐ⁰)).ValueGroup₀) = 0 at h
+     rw [map_zero]
+     exact h
+   obtain ⟨x, hxₑ, hxinf⟩ := exists_mixed_approximation aₑ ainf εₑ hεₑ einf heinf
+--- a/TauCeti/NumberTheory/NumberField/Global/RayClass/Basic.lean
++++ b/TauCeti/NumberTheory/NumberField/Global/RayClass/Basic.lean
+@@ -359,7 +359,7 @@
+   rw [Subgroup.mem_map, MonoidHom.mem_range]
+   refine ⟨fun ⟨J, hJ, hJI⟩ ↦ ?_, fun ⟨x, hx⟩ ↦ ?_⟩
+   · obtain ⟨x, _, hxJ⟩ := mem_ray_iff.mp hJ
+-    exact ⟨x, by rw [hxJ, ← hJI, MonoidHom.coe_ofClass, idealsPrimeToEquiv_apply]⟩
++    exact ⟨x, by rw [hxJ, ← hJI, MonoidHom.coe_coe, idealsPrimeToEquiv_apply]⟩
+   · exact ⟨⟨I, idealsPrimeTo_eq_top (Modulus.support_one (K := K)) ▸ Subgroup.mem_top I⟩,
+       mem_ray_iff.mpr ⟨x, isCongrOne_one x, hx⟩, rfl⟩
+ 
+--- a/TauCeti/NumberTheory/NumberField/Global/RayClass/Modulus.lean
++++ b/TauCeti/NumberTheory/NumberField/Global/RayClass/Modulus.lean
+@@ -447,7 +447,7 @@
+ theorem unitsMap_mem_primeToSubgroup (𝔪 : Modulus K) (u : (𝓞 K)ˣ) :
+     Units.map (algebraMap (𝓞 K) K).toMonoidHom u ∈ primeToSubgroup 𝔪 := by
+   refine mem_primeToSubgroup.mpr fun v _ ↦ ?_
+-  rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, valuation_of_algebraMap]
++  rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_coe, valuation_of_algebraMap]
+   refine intValuation_eq_one_iff.mpr fun hu ↦ v.isPrime.ne_top ?_
+   exact Ideal.eq_top_of_isUnit_mem _ hu u.isUnit
+ 
+@@ -495,7 +495,7 @@
+   ext u
+   rw [mem_unitsCongruenceSubgroup, isCongrOne_narrowModulus_iff,
+     mem_totallyPositiveIntegerUnits]
+-  simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
++  simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_coe]
+ 
+ /-! ### Ideals prime to a modulus -/
+ 
+--- a/TauCeti/NumberTheory/NumberField/PrimeIdeal.lean
++++ b/TauCeti/NumberTheory/NumberField/PrimeIdeal.lean
+@@ -95,7 +95,7 @@
+         ← IsDedekindDomain.coe_primesOverFinset hp0 (𝓞 K), Set.ncard_coe_finset]
+     _ ≤ ∑ q : p.primesOver (𝓞 K), q.1.ramificationIdx ℤ * q.1.inertiaDeg ℤ :=
+       Finset.sum_le_sum fun q _ => Nat.one_le_iff_ne_zero.mpr
+-        (Nat.mul_ne_zero (Ideal.ramificationIdx_pos ℤ q.1).ne'
++        (Nat.mul_ne_zero (Ideal.ramificationIdx_pos q.1 ℤ).ne'
+           (Ideal.inertiaDeg_pos q.1 ℤ).ne')
+     _ = Module.finrank ℤ (𝓞 K) := Ideal.sum_ramification_inertia_eq_finrank p (𝓞 K)
+     _ = Module.finrank ℚ K := _root_.NumberField.RingOfIntegers.rank K
+--- a/TauCeti/NumberTheory/NumberField/TotallyPositive.lean
++++ b/TauCeti/NumberTheory/NumberField/TotallyPositive.lean
+@@ -137,7 +137,7 @@
+ theorem mem_totallyPositiveUnits {u : Kˣ} :
+     u ∈ totallyPositiveUnits ↔ IsTotallyPositive (u : K) := by
+   simp only [totallyPositiveUnits, Subgroup.mem_iInf, Subgroup.mem_comap,
+-    Units.mem_posSubgroup, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
++    Units.mem_posSubgroup, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_coe,
+     isTotallyPositive_iff]
+ 
+ /-- Every square of a unit is a totally positive unit. -/
+@@ -173,7 +173,7 @@
+ @[simp] theorem mem_totallyPositiveIntegerUnits {u : (𝓞 K)ˣ} :
+     u ∈ totallyPositiveIntegerUnits ↔ IsTotallyPositive (algebraMap (𝓞 K) K (u : 𝓞 K)) := by
+   simp only [totallyPositiveIntegerUnits, Subgroup.mem_comap, mem_totallyPositiveUnits,
+-    Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
++    Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_coe]
+ 
+ omit [NumberField K] in
+ /-- Every square of an integer unit is a totally positive integer unit. -/
+--- a/TauCeti/NumberTheory/NumberField/Units/Signature/Basic.lean
++++ b/TauCeti/NumberTheory/NumberField/Units/Signature/Basic.lean
+@@ -62,7 +62,7 @@
+   ext u
+   simp only [MonoidHom.mem_ker, funext_iff, Pi.one_apply, fieldUnitSignature_apply,
+     QuotientGroup.eq_one_iff, Units.mem_posSubgroup, Units.coe_map,
+-    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, mem_totallyPositiveUnits,
++    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_coe, mem_totallyPositiveUnits,
+     isTotallyPositive_iff,
+     Subtype.forall]
+ 
+@@ -100,7 +100,7 @@
+ @[simp] theorem unitSignature_eq_one_iff {u : (𝓞 K)ˣ} :
+     unitSignature u = 1 ↔ IsTotallyPositive (algebraMap (𝓞 K) K (u : 𝓞 K)) := by
+   simp only [unitSignature, MonoidHom.comp_apply, fieldUnitSignature_eq_one_iff, Units.coe_map,
+-    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
++    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_coe]
+ 
+ omit [NumberField K] in
+ /-- The kernel of the integer-unit signature is exactly the totally positive integer units. -/
+--- a/TauCeti/NumberTheory/NumberField/Units/Signature/Surjective.lean
++++ b/TauCeti/NumberTheory/NumberField/Units/Signature/Surjective.lean
+@@ -70,7 +70,7 @@
+   -- The real embedding of `x` at `w` has the sign of `ε w`, hence so does its inverse.
+   have h := hx w
+   simp only [Units.val_mul, Units.val_inv_eq_inv_val, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+-    MonoidHom.coe_ofClass, Units.val_mk0]
++    MonoidHom.coe_coe, Units.val_mk0]
+   rcases mul_pos_iff.mp h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+   · exact mul_pos (inv_pos.mpr h2) h1
+   · exact mul_pos_of_neg_of_neg (inv_lt_zero.mpr h2) h1
 --- a/TauCeti/NumberTheory/Padics/DyadicUnits.lean
 +++ b/TauCeti/NumberTheory/Padics/DyadicUnits.lean
 @@ -359,7 +359,7 @@
@@ -937,6 +1082,28 @@ If you change a file that the cache already holds in compiled form, change the k
    rw [← not_not (a := Algebra.IsSeparable (A ⧸ p) (B ⧸ P)), ne_eq, ← not_or,
      ← ramificationIdx_le_multiplicity_differentIdeal_iff A hp P]
    omega
+--- a/TauCeti/RingTheory/IntegralClosure/MvPolynomial.lean
++++ b/TauCeti/RingTheory/IntegralClosure/MvPolynomial.lean
+@@ -15,7 +15,7 @@
+ -- and the transfer lemmas).
+ import Mathlib.Algebra.MvPolynomial.Equiv
+ import Mathlib.FieldTheory.Normal.Closure
+-import Mathlib.RingTheory.Adjoin.Polynomial.Transcendental
++import Mathlib.RingTheory.Algebraic.Basic
+ import Mathlib.RingTheory.DedekindDomain.IntegralClosure
+ import TauCeti.FieldTheory.Normal.FixedField
+ import TauCeti.RingTheory.IntegralClosure.PurelyInseparable
+--- a/TauCeti/RingTheory/Length.lean
++++ b/TauCeti/RingTheory/Length.lean
+@@ -114,7 +114,7 @@
+   obtain ⟨l, hl⟩ := Order.le_krullDim_iff.mp hkd
+   -- Pick a witness for each strict step, and span them: the chain survives inside that span.
+   have hx : ∀ i : Fin l.length, ∃ x : M, x ∈ l i.succ ∧ x ∉ l i.castSucc := fun i =>
+-    IsConcreteLE.exists_of_lt (l.strictMono (Fin.castSucc_lt_succ : i.castSucc < i.succ))
++    SetLike.exists_of_lt (l.strictMono (Fin.castSucc_lt_succ : i.castSucc < i.succ))
+   choose x hx1 hx2 using hx
+   set N : Submodule A M := Submodule.span A (Set.range x) with hN
+   have hxN : ∀ i, x i ∈ N := fun i => Submodule.subset_span ⟨i, rfl⟩
 --- a/TauCeti/RingTheory/Valuation/Discrete/Order.lean
 +++ b/TauCeti/RingTheory/Valuation/Discrete/Order.lean
 @@ -209,12 +209,12 @@
