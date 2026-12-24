@@ -14,6 +14,8 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
 import SectionConjecture.Foundations.PointsSeparated
 import SectionConjecture.AbelianVarieties.PrimeToPReduction
+import SectionConjecture.Foundations.PointsComplete
+import SectionConjecture.PartI.IntegralLimits
 
 /-!
 # Bounded differents (#715, Lemma 2.5 `lem:bounded` and (eq:unrclose))
@@ -376,7 +378,53 @@ theorem exists_limit_unramifiedCompletion (y : ℕ → A.Point (unramifiedComple
           (A.map (unramifiedCompletion p k).val y') =
         𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
           (A.map (unramifiedCompletion p k).val (y l)) := by
-  sorry
+  let E := IntermediateField.adjoin k (primeToPRootsOfUnity p)
+  have he : E.toSubalgebra = Algebra.adjoin k (primeToPRootsOfUnity p) := by
+    refine IntermediateField.adjoin_toSubalgebra_of_isAlgebraic ?_
+    rintro x ⟨m, hm, -, hx⟩
+    exact ⟨Polynomial.X ^ m - 1, Polynomial.X_pow_sub_C_ne_zero hm 1, by simp [hx]⟩
+  let L : IntermediateField k ℂ_[p] :=
+    { toSubalgebra := unramifiedCompletion p k
+      inv_mem' := by
+        intro x hx
+        unfold unramifiedCompletion at hx ⊢
+        rw [← he] at hx ⊢
+        exact E.toSubfield.topologicalClosure.inv_mem hx }
+  have hL : IsClosed (L : Set ℂ_[p]) :=
+    isClosed_closure (s := (Algebra.adjoin k (primeToPRootsOfUnity p) : Set ℂ_[p]))
+  have hV : (intSubring p L).comap (algebraMap k L) =
+      placeSubring p (algebraMap k ℂ_[p]) := rfl
+  let I (i : ℕ) := Ideal.span {(p : PadicComplexInt p) ^ (i + 1)}
+  let : ∀ i, IsLocalRing (PadicComplexInt p ⧸ I i) :=
+    isLocalRing_padicComplexInt_mod p (natCast_mem_maximalIdeal p)
+  let F (x : A.Point L) := (𝒜.integralPointEquiv hV).symm (𝒜.genericPoint x)
+  let f (x : A.Point L) := (Additive.toMul (F x)).left
+  have hr (i : ℕ) (x : A.Point L) :
+      (Additive.toMul (𝒜.reductionMod (comap_padicComplexInt p) (I i) (A.map L.val x))).left =
+        Spec.map (CommRingCat.ofHom (intSubringReduction p L i)) ≫ f x :=
+    𝒜.reductionMod_map_extension hV (comap_padicComplexInt p) L.val
+      (intSubringToPadicComplexInt p L) (fun _ ↦ rfl) (I i) x
+  have hs (i : ℕ) : Spec.map (CommRingCat.ofHom (intSubringReduction p L i)) ≫ f (y (i + 1)) =
+      Spec.map (CommRingCat.ofHom (intSubringReduction p L i)) ≫ f (y i) := by
+    rw [← hr, ← hr]
+    exact congrArg (fun z ↦ (Additive.toMul z).left) (hy i)
+  obtain ⟨g, hg, heq⟩ := exists_limit_congruent (intSubringReduction p L)
+    (existsUnique_intSubringReduction_limit p L hL)
+    (isLocalHom_intSubringReduction p L (natCast_mem_maximalIdeal p))
+    𝒜.sch.hom (specOver (integralMap hV)).hom (fun i ↦ f (y i))
+    (fun i ↦ Over.w (Additive.toMul (F (y i)))) hs
+  let t : 𝒜.PointOf (integralMap hV) := Additive.ofMul (Over.homMk g hg)
+  obtain ⟨x, hx⟩ := (𝒜.bijective_genericPoint (Ω := L)).surjective (𝒜.integralPointEquiv hV t)
+  have hxt : F x = t := by
+    unfold F
+    rw [hx, AddEquiv.symm_apply_apply]
+  refine ⟨x, fun i ↦ Additive.toMul.injective (Over.OverMorphism.ext ?_)⟩
+  change (Additive.toMul (𝒜.reductionMod (comap_padicComplexInt p) (I i) (A.map L.val x))).left =
+    (Additive.toMul (𝒜.reductionMod (comap_padicComplexInt p) (I i) (A.map L.val (y i)))).left
+  rw [hr, hr]
+  change Spec.map _ ≫ (Additive.toMul (F x)).left = _
+  rw [hxt]
+  exact heq i
 
 end Model
 
