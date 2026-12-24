@@ -1,0 +1,193 @@
+import SectionConjecture.Standard.AbelJacobiTheorem
+import SectionConjecture.Foundations.JacobianPushforward
+import SectionConjecture.Foundations.LogHom
+
+/-!
+# Normalized Abel points from the pole divisor of a function
+
+Let `X/K` be a curve with generic point `η : Spec E → X` (so `E = K(X)`), `𝒥` a coherent system
+of Abel–Jacobi maps for `X` (`SmoothProjCurve.AbelJacobiSystem`), `k/K` algebraically closed and
+`L = Frac(k ⊗_K E)` the function field of `X_k`. Over `k` the places `R` of `L` are the points
+`z_R ∈ X(k)`, by their centres (`ConstantExtension.tensorCentre`). An embedding `ι : E → k` over `K`
+gives the point `η_ι ∈ X(k)`.
+
+For a function `x ∈ E^×`, let `D = Σ_R n_R R` be the pole divisor of `1 ⊗ x` in `L`. The
+*normalized Abel point* of `(ι, x)` is
+`normalizedAbel 𝒥 η hL ι x = Σ_R n_R · AJ_{z_R}(η_ι) ∈ J(k)`,
+the sum of the Abel–Jacobi values of `η_ι` based at the poles of `x`. In divisor terms it is the
+class of `deg(D)·η_ι − D`. This is the normalized Abel point of cuttest.tex (`eq:mv`) with the
+canonical divisor replaced by the pole divisor of a function on the base curve: it is defined at
+the generic point of every finite cover of `X` at once, and it is compatible with the norm along
+finite maps, because the pole divisor of `x` on a cover is the conorm of its pole divisor on `X`
+(TauCeti's `Divisor.conorm_poles`). No canonical divisor, Riemann–Hurwitz formula or Abel's
+theorem is needed.
+
+* `normalizedAbel`: the definition;
+* `exists_normalizedAbel_eq`: for `x` transcendental over `K`, the point is a nonzero multiple
+  `-deg(D)` of the generic Abel value at a point defined over `K̄`, up to a point of `J(K̄)`;
+* `map_normalizedAbel`: it is fixed by every `σ ∈ Aut(k/K)` fixing `ι(E)` (proved);
+* `homPoint_pushforward_normalizedAbel`: the pushforward along a finite map `π : Y → X`
+  compatible with the generic points sends the point of `Y` to `[K(Y) : K(X)]` times the point
+  of `X`.
+
+In the proof of Theorem 7.5 (cuttest.tex l.64–70) they give the generic values of the levels of
+the tower of covers `C_n → X`, with `x` one fixed nonconstant function on the base curve `X`:
+the first makes them Abel values of the required shape, the second makes them rational over the
+field of definition, and the third relates the levels through the transition maps `C_m → C_n`.
+-/
+
+noncomputable section
+
+namespace SectionConjecture
+
+open AlgebraicGeometry CategoryTheory SAV AbelKummer ConstantExtension
+open scoped TensorProduct
+
+section Definition
+
+variable {K E k L : Type} [Field K] [Field E] [Algebra K E] [Field k] [Algebra K k]
+  [Field L] [Algebra k L] [Algebra (k ⊗[K] E) L] [IsScalarTower k (k ⊗[K] E) L]
+  [IsFractionRing (k ⊗[K] E) L]
+
+/-- The Abel–Jacobi value of `η_ι = η ∘ Spec ι ∈ X(k)` based at the centre of a place `R` of
+`L = Frac(k ⊗_K E)`. -/
+def placeAbel [IsAlgClosed k] {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem)
+    (η : spec K E ⟶ X.toOver) (hL : TauCeti.IsFunctionField k L) (ι : E →ₐ[K] k)
+    (R : TauCeti.Place k L) : (ofTC 𝒥.J).Point k :=
+  abelValue (ofTC 𝒥.J) (𝒥.abelJacobi k (X.rationalPointOfSpec (tensorCentre η hL R)))
+    (AlgHom.id K k) (specMap ι ≫ η)
+
+/-- **The normalized Abel point of `(ι, x)`.** For `x ∈ E^×` with pole divisor
+`D = Σ_R n_R R` of `1 ⊗ x` in `L = Frac(k ⊗_K E)`, the sum `Σ_R n_R · AJ_{z_R}(η_ι)` of the
+Abel–Jacobi values of `η_ι` based at the poles `z_R ∈ X(k)` of `x`: the class of
+`deg(D)·η_ι − D` in `J(k)`. -/
+def normalizedAbel [IsAlgClosed k] {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem)
+    (η : spec K E ⟶ X.toOver) (hL : TauCeti.IsFunctionField k L) (ι : E →ₐ[K] k) (x : Eˣ) :
+    (ofTC 𝒥.J).Point k :=
+  abelSum (placeAbel 𝒥 η hL ι)
+    (TauCeti.Divisor.poles hL (Units.map (inc (K := K) k L).toMonoidHom x))
+
+/-- **Shape of the normalized Abel point.** For `x ∈ E` transcendental over `K`, the normalized
+Abel point is `m` times the generic Abel value at a point of `X` defined over `K̄`, up to a point
+of `J(K̄)`, with `m = -deg(D) ≠ 0`.
+
+The poles of `1 ⊗ x` lie over the poles of `x` on `X`, which are closed points, so their centres
+are defined over the algebraic closure `κ(K̄) ⊆ k` of `K` in `k`: `z_R = κ ∘ q_R`. By
+`abelValue_abelJacobi_translate`, `AJ_{z_R}(η_ι) = -AJ_{η_ι}(z_R)`, and
+`AJ_{η_ι}(κ q_R) = AJ_{η_ι}(κ q_{R₀}) + κ(AJ_{q_{R₀}}(q_R))` for a fixed pole `R₀`; the value
+`AJ_{η_ι}(w)` is the generic Abel value along `ι` (`abelJacobi_baseChange`). The degree of `D`
+is `[L : k(x)] > 0` (TauCeti's `Divisor.degree_poles`), since `x` stays transcendental over `k`.
+
+Needs further decomposition: the centres of the poles are defined over `K̄`, and the formal
+computation with the Abel–Jacobi system. -/
+theorem exists_normalizedAbel_eq [IsAlgClosed k] {X : SmoothProjCurve K}
+    (𝒥 : X.AbelJacobiSystem) (η : spec K E ⟶ X.toOver) (hflat : Flat η.left)
+    (hmono : Mono η.left) (hL : TauCeti.IsFunctionField k L) (ι : E →ₐ[K] k) (x : Eˣ)
+    (hx : Transcendental K (x : E)) :
+    ∃ (m : ℤ) (_ : m ≠ 0) (q : spec K (AlgebraicClosure K) ⟶ X.toOver)
+      (κ : AlgebraicClosure K →ₐ[K] k) (t : (ofTC 𝒥.J).Point (AlgebraicClosure K)),
+      normalizedAbel 𝒥 η hL ι x =
+        m • abelValue (ofTC 𝒥.J) (𝒥.genericAbel η) ι (specMap κ ≫ q) + (ofTC 𝒥.J).map κ t := by
+  sorry
+
+/-- Moving the base point by `σ ∈ Aut(k/K)` moves an Abel–Jacobi value of a `σ`-fixed point by
+`σ`: `AJ_{σ(z)}(w) = σ(AJ_z(w))` when `σ(w) = w`. -/
+theorem abelValue_specMap_basePoint {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem)
+    (σ : k ≃ₐ[K] k) (z w : spec K k ⟶ X.toOver) (hw : specMap σ.toAlgHom ≫ w = w) :
+    abelValue (ofTC 𝒥.J) (𝒥.abelJacobi k (X.rationalPointOfSpec (specMap σ.toAlgHom ≫ z)))
+        (AlgHom.id K k) w =
+      (ofTC 𝒥.J).map σ.toAlgHom
+        (abelValue (ofTC 𝒥.J) (𝒥.abelJacobi k (X.rationalPointOfSpec z)) (AlgHom.id K k) w) := by
+  have h₁ := abelValue_abelJacobi_translate 𝒥 z (specMap σ.toAlgHom ≫ z) w
+  have h₂ := abelValue_specMap 𝒥 σ z w
+  rw [hw] at h₂
+  rw [h₁, sub_eq_iff_eq_add]
+  exact h₂
+
+/-- The pole divisor of `1 ⊗ x` is fixed by the action of `σ ∈ Aut(k/K)` on `L`. -/
+theorem transport_poles_inc [IsAlgClosed k] (hL : TauCeti.IsFunctionField k L) (σ : k ≃ₐ[K] k)
+    (x : Eˣ) :
+    transport σ.toRingEquiv (extendConstants (E := E) (L := L) σ)
+        (extendConstants_algebraMap_const σ)
+        (TauCeti.Divisor.poles hL (Units.map (inc (K := K) k L).toMonoidHom x)) =
+      TauCeti.Divisor.poles hL (Units.map (inc (K := K) k L).toMonoidHom x) := by
+  set u := Units.map (inc (K := K) k L).toMonoidHom x
+  have hu : Units.map (extendConstants (E := E) (L := L) σ : L →* L) u = u :=
+    Units.ext (extendConstants_inc (K := K) σ (x : E))
+  have hp := transport_principal σ.toRingEquiv (extendConstants (E := E) (L := L) σ)
+    (extendConstants_algebraMap_const σ) hL u
+  rw [hu] at hp
+  refine TauCeti.AlgebraicGeometry.WeilDivisor.ext fun R ↦ ?_
+  have hR := congrArg (fun D : TauCeti.Divisor k L ↦ D.coeff R) hp
+  simp only [coeff_transport, TauCeti.Divisor.coeff_principal] at hR
+  rw [coeff_transport, TauCeti.Divisor.coeff_poles, TauCeti.Divisor.coeff_poles, hR]
+
+/-- **Rationality of the normalized Abel point.** Every `σ ∈ Aut(k/K)` fixing `ι(E)` fixes the
+normalized Abel point of `(ι, x)`: `σ` permutes the poles of `1 ⊗ x` and moves their centres by
+`σ` (`tensorCentre_transport`), and it fixes `η_ι`. -/
+theorem map_normalizedAbel [IsAlgClosed k] {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem)
+    (η : spec K E ⟶ X.toOver) (hL : TauCeti.IsFunctionField k L) (ι : E →ₐ[K] k) (x : Eˣ)
+    (σ : k ≃ₐ[K] k) (hσ : σ.toAlgHom.comp ι = ι) :
+    (ofTC 𝒥.J).map σ.toAlgHom (normalizedAbel 𝒥 η hL ι x) = normalizedAbel 𝒥 η hL ι x := by
+  have hw : specMap σ.toAlgHom ≫ specMap ι ≫ η = specMap ι ≫ η := by
+    rw [← Category.assoc, ← specMap_comp, hσ]
+  have hs : ∀ R, placeAbel 𝒥 η hL ι (TauCeti.Place.equivOfRingEquiv σ.toRingEquiv
+      (extendConstants (E := E) (L := L) σ) (extendConstants_algebraMap_const σ) R) =
+        (ofTC 𝒥.J).map σ.toAlgHom (placeAbel 𝒥 η hL ι R) := by
+    intro R
+    unfold placeAbel
+    rw [tensorCentre_transport η hL σ R]
+    exact abelValue_specMap_basePoint 𝒥 σ _ _ hw
+  unfold normalizedAbel
+  rw [← abelSum_transport σ.toRingEquiv (extendConstants (E := E) (L := L) σ)
+    (extendConstants_algebraMap_const σ) _ _ hs, transport_poles_inc]
+
+end Definition
+
+section Pushforward
+
+variable {K k : Type} [Field K] [Field k] [Algebra K k]
+
+/-- A homomorphism of abelian varieties respects the group laws of the schemes of `ofTC`. -/
+instance isMonHom_toOverHom_ofTC {A B : TauCeti.AlgebraicGeometry.AbelianVariety K} (f : A ⟶ B) :
+    IsMonHom (M := (ofTC A).sch) (N := (ofTC B).sch)
+      (TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom f) :=
+  inferInstanceAs (IsMonHom (TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom f))
+
+/-- **Norm compatibility of normalized Abel points.** Let `π : Y → X` be a map of curves over a
+perfect field `K` that is compatible with generic points `η_Y : Spec K(Y) → Y` and
+`η_X : Spec K(X) → X` for a finite extension `K(X) ⊆ K(Y)`. For `x ∈ K(X)^×` and `ι : K(Y) → k`,
+the pushforward `π_* : J_Y → J_X` sends the normalized Abel point of `(ι, x)` on `Y` to
+`[K(Y) : K(X)]` times the normalized Abel point of `(ι|_{K(X)}, x)` on `X`.
+
+The pole divisor of `x` on `Y_k` is the conorm of its pole divisor on `X_k`
+(TauCeti's `Divisor.conorm_poles`). By `AbelJacobiSystem.abelJacobi_pushforward`,
+`π_*(AJ_{z}(η_ι)) = AJ_{π(z)}(π(η_ι))`; the centre of a place of `k(Y)` maps to the centre of the
+place of `k(X)` below it, and over the algebraically closed `k` the ramification indices of the
+places above a place of `k(X)` add up to `[k(Y) : k(X)] = [K(Y) : K(X)]`.
+
+Needs further decomposition: the pushforward of Abel–Jacobi values, the centres of restricted
+places, and the sum of the ramification indices. -/
+theorem homPoint_pushforward_normalizedAbel [IsAlgClosed k] [PerfectField K]
+    {X Y : SmoothProjCurve K} (𝒥X : X.AbelJacobiSystem) (𝒥Y : Y.AbelJacobiSystem)
+    (π : Y.toOver ⟶ X.toOver) {EX EY : Type} [Field EX] [Algebra K EX] [Field EY] [Algebra K EY]
+    [Algebra EX EY] [IsScalarTower K EX EY] [FiniteDimensional EX EY]
+    (ηX : spec K EX ⟶ X.toOver) (hflatX : Flat ηX.left) (hmonoX : Mono ηX.left)
+    (ηY : spec K EY ⟶ Y.toOver) (hflatY : Flat ηY.left) (hmonoY : Mono ηY.left)
+    (hπ : ηY ≫ π = specMap (IsScalarTower.toAlgHom K EX EY) ≫ ηX)
+    {LX LY : Type} [Field LX] [Algebra k LX] [Algebra (k ⊗[K] EX) LX]
+    [IsScalarTower k (k ⊗[K] EX) LX] [IsFractionRing (k ⊗[K] EX) LX]
+    [Field LY] [Algebra k LY] [Algebra (k ⊗[K] EY) LY]
+    [IsScalarTower k (k ⊗[K] EY) LY] [IsFractionRing (k ⊗[K] EY) LY]
+    (hLX : TauCeti.IsFunctionField k LX) (hLY : TauCeti.IsFunctionField k LY)
+    (ι : EY →ₐ[K] k) (x : EXˣ) :
+    AV.homPoint (A := ofTC 𝒥Y.J) (A' := ofTC 𝒥X.J)
+        (TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom (𝒥Y.pushforward 𝒥X π)) k
+        (normalizedAbel 𝒥Y ηY hLY ι (Units.map (algebraMap EX EY : EX →* EY) x)) =
+      Module.finrank EX EY •
+        normalizedAbel 𝒥X ηX hLX (ι.comp (IsScalarTower.toAlgHom K EX EY)) x := by
+  sorry
+
+end Pushforward
+
+end SectionConjecture
