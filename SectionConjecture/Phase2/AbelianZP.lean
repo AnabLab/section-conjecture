@@ -1,7 +1,8 @@
 import SectionConjecture.Inputs.AbelianZP
 import SectionConjecture.AbelianVarieties.Subvariety.Relative
 import SectionConjecture.Phase2.GenericSequence
-import SectionConjecture.Phase2.HeightQuotient
+import SectionConjecture.Phase2.HeightDecomposition
+import SectionConjecture.Phase2.ScaledProjectors
 
 /-!
 # Phase 2: abelian Zilber–Pink non-density
@@ -20,6 +21,71 @@ namespace SectionConjecture.Phase2
 open AV
 open Filter (Tendsto atTop)
 
+open scoped Topology
+
+section AllHigh
+
+variable {k : Type} [Field k] [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ k]
+
+/-- **Height decomposition**, §2, `lemma:height-decomposition`, of *The Abelian
+Zilber–Pink Conjecture* (24 September 2026). Use a symmetric ample height on the
+original variety. Compose the isogeny to the product with an isogeny back,
+clearing one common denominator. The identity on each factor is then scaled
+by the same positive integer. No restriction is imposed on the sequence,
+and a bounded factor is allowed. This needs further decomposition. -/
+theorem exists_heightDecomposition (G : AbVar k) (hG : 0 < G.dim) (x : ℕ → G.Point k) :
+    ∃ (V : Type) (_ : NormedAddCommGroup V) (_ : NormedSpace ℝ V)
+      (h : G.Point k →+ V) (_ : IsHeightNorm h) (u : ℕ → ℕ), StrictMono u ∧
+        Nonempty (HeightDecomposition (x ∘ u) h) := by
+  sorry
+
+/-- **Rational projections**, §2, `lemma:real-calculus` and the proof of
+`prop:sequence-implies-nondensity` in the abelian Zilber–Pink preprint.
+Fix a polarization and a basis of rational endomorphisms chosen integral.
+Use the faithful action on the underlying real Lie algebra with its
+polarization metric. The orthogonal projector onto a subvariety is rational
+by the formula using the adjoint of the inclusion and the inverse of the
+restricted polarization. This needs further decomposition. -/
+theorem exists_rational_projections (G : AbVar k) :
+    ∃ (m : ℕ) (E : Fin m → (G.Point k →+ G.Point k)), (∀ a, Represented (E a)) ∧
+      ∃ (W : Type) (_ : NormedAddCommGroup W) (_ : InnerProductSpace ℝ W)
+        (_ : FiniteDimensional ℝ W) (L : (Fin m → ℝ) →ₗ[ℝ] (W →L[ℝ] W)),
+        Function.Injective L ∧ ∀ B : Subvariety G, ∃ z, ProjectsOnto E z B ∧
+          IsStarProjection (L z) := by
+  sorry
+
+/-- **Exclusion of a fixed limit projector**, §2, `eq:initial-limit-projector`
+through `eq:forbidden-sequence`, and §4, `thm:all-high`, in the abelian
+Zilber–Pink preprint. The images of the scaled idempotents give the high
+factors up to isogeny. Compare the norm with canonical heights by applying
+the two bounds to large multiples and then passing to real linear combinations.
+The limit of the rational projectors is idempotent and has complex Lie rank
+at most `d` by continuity of minors. For the enlarged products of prefixes use
+genericity for the fiber bounds and the indicated prefix estimates after
+normalization. The orthogonal projection away from the limit image kills
+the same image even if the isogeny changed the metric. Apply the all-high
+sequence theorem. This needs further decomposition. -/
+theorem no_fixed_projector_allHigh (G : AbVar k) (X : Set G.sch.left) (hc : IsClosed X)
+    (hi : IsIrreducible X) (x : ℕ → G.Point k) (hx : ∀ i, image (x i) ∈ X)
+    (hgen : ZariskiGeneric X x) {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (h : G.Point k →+ V) (hh : IsHeightNorm h) (S : HighScales x h)
+    (hprefix : ∀ (l : Fin S.s) (g : Fin S.s → G.Point k →+ G.Point k),
+      (∀ j, j ≤ l → Represented (g j)) → (g l).comp (S.e l) ≠ 0 →
+        ∃ c : ℝ, 0 < c ∧ ∀ᶠ i in Filter.atTop,
+          c ≤ ‖∑ j ∈ Finset.Iic l, (S.R i l : ℝ)⁻¹ • h (g j (S.e j (x i)))‖)
+    (hslow : ∀ g : Fin S.s → Fin S.s → G.Point k →+ G.Point k,
+      (∀ l j, j < l → Represented (g l j)) →
+        Tendsto (fun i => ∑ l, ∑ j ∈ Finset.Iio l, (S.R i l : ℝ)⁻¹ • h (g l j (S.e j (x i))))
+          atTop (𝓝 0))
+    (d : ℕ) (hd : (d : WithBot ℕ∞) + topologicalKrullDim X < G.dim)
+    {m : ℕ} (E : Fin m → (G.Point k →+ G.Point k)) (hE : ∀ a, Represented (E a))
+    (z : Fin m → ℝ) (hz : z ∈ closure (projectorCoefficients E d))
+    (hl : Tendsto (fun n => S.normalized n (AddMonoidHom.id _) -
+      ∑ a, z a • S.normalized n (E a)) atTop (𝓝 0)) : False := by
+  sorry
+
+end AllHigh
+
 /-- **Large, needs further decomposition.** The all-high case of §2,
 `prop:sequence-implies-nondensity`, in *The Abelian Zilber–Pink Conjecture*
 (24 September 2026, `02-sequences.tex`, lines 186–336). In `lemma:height-decomposition`,
@@ -33,7 +99,22 @@ theorem no_exceptionalSequence_allHigh {k : Type} [Field k] [CharZero k] [IsAlgC
     (hi : IsIrreducible X) (hn : NoProperTorsionCoset G X)
     (x : ℕ → G.Point k) (C : ℕ → TorsionCoset G) (d : ℕ) (h : ExceptionalSequence X x C d)
     (hhigh : ∀ Q : HeightQuotient G, Tendsto (fun i => Q.height (x i)) atTop atTop) : False := by
-  sorry
+  have hX : 0 ≤ topologicalKrullDim X := by
+    have : IrreducibleSpace X := isIrreducible_iff_irreducibleSpace.mp hi
+    exact Order.krullDim_nonneg_iff.mpr
+      ⟨⟨Set.univ, IrreducibleSpace.isIrreducible_univ X, isClosed_univ⟩⟩
+  have hG : 0 < G.dim := lt_of_le_of_lt (add_nonneg (Nat.cast_nonneg d) hX) h.codim
+  obtain ⟨V, v, v', H, hH, hex⟩ := exists_heightDecomposition G hG x
+  obtain ⟨a, ha, ⟨S⟩⟩ := exists_highScales_of_decomposition x H hH hhigh hex
+  obtain ⟨m, E, hE, W, w, w', w'', L, hL, hproj⟩ := exists_rational_projections G
+  obtain ⟨A, hA⟩ := exists_bounded_projector_coefficients E L hL hproj
+  have h' := h.comp ha
+  obtain ⟨z, hz, u, hu, hl⟩ := S.exists_limit_projector (d := d) E hE A
+    (fun B _ => hA B) (C ∘ a) h'.mem_coset (fun i => (h'.dim_eq i).le)
+  let T := S.comp u hu
+  have h'' := h'.comp hu
+  exact no_fixed_projector_allHigh G X hc hi _ h''.mem h''.generic H hH T
+    T.lower_prefix T.tendsto_sum_sum_slower d h.codim E hE z hz hl
 
 /-- **Large, needs further decomposition.** The low-factor case of §2,
 `prop:sequence-implies-nondensity`, in *The Abelian Zilber–Pink Conjecture*
