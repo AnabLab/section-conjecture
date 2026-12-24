@@ -4964,14 +4964,16 @@ end MarkDescent
 /-- The generic value of a marked level whose abelian variety is the base change of `J`, as a
 point of `J` over `Ω`. -/
 noncomputable def MarkedLevel.valueE {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
-    (L : MarkedLevel φ f) {E : IntermediateField ℚ K} (J : TauCeti.AlgebraicGeometry.AbelianVariety E)
-    (hJ : L.J = (ofTC J).baseChange K) : (ofTC J).Point (Ω F) :=
+    (L : MarkedLevel φ f) {E : IntermediateField ℚ K}
+    (J : TauCeti.AlgebraicGeometry.AbelianVariety E) (hJ : L.J = (ofTC J).baseChange K) :
+    (ofTC J).Point (Ω F) :=
   baseChangePointEquiv (ofTC J) (Ω F) (hJ ▸ L.a)
 
 /-- The generic value over `E` of a marked level is fixed by the preimage of its subgroup. -/
 theorem MarkedLevel.map_valueE {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
-    (L : MarkedLevel φ f) {E : IntermediateField ℚ K} (J : TauCeti.AlgebraicGeometry.AbelianVariety E)
-    (hJ : L.J = (ofTC J).baseChange K) (σ : Gal(Ω F / F)) (hσ : (σ : Pi1 K F) ∈ L.U) :
+    (L : MarkedLevel φ f) {E : IntermediateField ℚ K}
+    (J : TauCeti.AlgebraicGeometry.AbelianVariety E) (hJ : L.J = (ofTC J).baseChange K)
+    (σ : Gal(Ω F / F)) (hσ : (σ : Pi1 K F) ∈ L.U) :
     (ofTC J).map (galAlgHomE σ) (L.valueE J hJ) = L.valueE J hJ := by
   cases L with
   | mk U pointed normal abelian J' a fixed y specializes =>
@@ -4995,10 +4997,11 @@ def IsTowerLevel {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi
   (L.U : Subgroup (Pi1 K F)) = coverSubgroup f p n ∧
     ∃ hJ : L.J = (ofTC (𝒞.𝒥 n).J).baseChange K, D.IsTowerAbelValue 𝒞 n (L.valueE _ hJ)
 
-/-- **The marked levels of the descended tower** (cuttest.tex, `eq:mv`, §5, and "Descending the
-tests" of Lemma 8.2, cutjoint.tex l.150–163). Let `C n` be level `n` of the tower `𝒞` of the
-descended section, pulled back to `K`: the subgroup `coverSubgroup f p n` (by `compat`, the base
-change of the cover `C_n` to `K` is the cover of `coverSubgroup f p n`), the abelian variety
+/-- **The marked levels of the descended tower** (cuttest.tex l.25–29 and l.64–70; the
+tower over `E` pulls back to the one over `K`, cutjoint.tex l.170–173). Let `C n` be level `n` of
+the tower `𝒞` of the descended section, pulled back to `K`: the subgroup `coverSubgroup f p n`
+(by `compat`, the base change of the cover `C_n` to `K` is the cover of `coverSubgroup f p n`),
+the abelian variety
 `(J_n)_K`, the normalized Abel point `b_n = (2g_n − 2)·η − K_{C_n}` at the generic point, and its
 values at the marks (`hmarks`). The value at a mark depends only on the point of `C_n(K_w)` that
 the mark gives, and that point is determined by the section (Kummer injectivity), so the values
@@ -5024,7 +5027,7 @@ theorem exists_towerLevels (ci : ClassicalInputs) (hF : IsCurveFunctionField K F
 
 open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety in
 /-- **Lemma 7.1, (eq:lonesep) and Proposition 7.2** (`lem:separate`, `prop:generate`,
-layerfinite.tex l.10–118). Let `x` be a nondegenerate locus: all coordinates are dominant and no
+layerfinite.tex l.10–112). Let `x` be a nondegenerate locus: all coordinates are dominant and no
 two are related by the graph of an isomorphism. Take a resolution `U → V = closure {x}`, and
 `D = im(Alb U → ∏_ι J^ι)` with its projections `q_ι`. By Lemma 7.1 (Riemann–Hurwitz, `g ≥ 2`),
 `q_ι((ker q_κ)^0)` has positive dimension for `ι ≠ κ`. `ℋ` consists of the submodules
@@ -5065,7 +5068,7 @@ theorem exists_submodules_generates (ci : ClassicalInputs) (hF : IsCurveFunction
 
 open TauCeti.AlgebraicGeometry in
 /-- **The test at level `b` gives the logarithm condition on the cover space** (draft Theorem 7.5,
-layerfinite.tex l.240–247, and "Descending the tests", cutjoint.tex l.150–163). Let `L` be a
+layerfinite.tex l.241–247; the trace to `E` as in cutjoint.tex l.174–178). Let `L` be a
 marked level with the subgroup and the abelian variety of level `b` of the tower, and `f_b` its
 generic value followed by `a`, extended over the charts of the cover (`hP'`). Let `x` be a base
 tuple at an odd prime `ℓ` in the chart `s`, and suppose that `L` passes the simultaneous test at

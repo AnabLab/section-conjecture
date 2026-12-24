@@ -115,12 +115,12 @@ def levelProj (U : Subgroup (Pi1 K F)) (s : Coord K F E → Bool) :
     LevelSpace K F E U s → TowerSpace K F E :=
   fun y ↦ chartPoint s (PrimeSpectrum.comap (levelChartMap U s) y)
 
-/-- **The cover chart is finite over the chart** (draft Theorem 7.5, layerfinite.tex l.2–3:
+/-- **The cover chart is finite over the chart** (draft Theorem 7.5, layerfinite.tex l.3–5:
 "`𝒴_n = ∏_i C_n^{(i)}` with its finite map to `𝒳`"). For `U` open, `levelFixedField U` is finite
-over `F`, so `K̄ · levelFixedField U` is a finite separable extension of the fraction field `K̄ · F` of
-the Dedekind domain `geomChart K F b`, and the integral closure `levelChart K F U b` is a finite
-module over it (Mathlib's `IsIntegralClosure.finite`). The tensor product of these finite maps
-over the coordinates is finite. -/
+over `F`, so `K̄ · levelFixedField U` is a finite separable extension of the fraction field
+`K̄ · F` of the Dedekind domain `geomChart K F b`, and the integral closure `levelChart K F U b`
+is a finite module over it (Mathlib's `IsIntegralClosure.finite`). The tensor product of these
+finite maps over the coordinates is finite. -/
 theorem finite_levelChartMap (hF : IsCurveFunctionField K F) {U : Subgroup (Pi1 K F)}
     (hU : IsOpen (U : Set (Pi1 K F))) (s : Coord K F E → Bool) :
     (levelChartMap U s).toRingHom.Finite := by
@@ -150,7 +150,8 @@ theorem isDiscrete_levelProj_preimage (hF : IsCurveFunctionField K F) {U : Subgr
     (hU : IsOpen (U : Set (Pi1 K F))) (s : Coord K F E → Bool) (x : TowerSpace K F E) :
     IsDiscrete (levelProj (E := E) U s ⁻¹' {x}) := by
   let := (levelChartMap (E := E) U s).toRingHom.toAlgebra
-  have : Module.Finite (ChartRing K F E s) (LevelChartRing K F E U s) := finite_levelChartMap hF hU s
+  have : Module.Finite (ChartRing K F E s) (LevelChartRing K F E U s) :=
+    finite_levelChartMap hF hU s
   by_cases hx : x ∈ Set.range (chartPoint s)
   · obtain ⟨η, rfl⟩ := hx
     refine (Algebra.QuasiFinite.isDiscrete_comap_preimage_singleton
@@ -170,7 +171,8 @@ theorem isNoetherianRing_levelChartRing (hF : IsCurveFunctionField K F) {U : Sub
     exact isNoetherianRing_piTensorProduct (Kbar K F)
       (fun i : Coord K F E ↦ ConjRing K F (s i) i)
   let := (levelChartMap (E := E) U s).toRingHom.toAlgebra
-  have : Module.Finite (ChartRing K F E s) (LevelChartRing K F E U s) := finite_levelChartMap hF hU s
+  have : Module.Finite (ChartRing K F E s) (LevelChartRing K F E U s) :=
+    finite_levelChartMap hF hU s
   exact Algebra.FiniteType.isNoetherianRing (ChartRing K F E s) _
 
 end Charts
@@ -209,10 +211,10 @@ def galAlgHomE (σ : Gal(Ω F / F)) : Ω F →ₐ[E] Ω F where
 /-- **The generic value extends over the cover chart** (draft Theorem 7.5, layerfinite.tex
 l.231–232; the maps `f_b : C_b → F_b` are morphisms). Let `U` be open and `g ∈ A(Ω)` a point of an
 abelian variety over `E` fixed by the preimage of `U` in `Gal(Ω/F)`. Then `g` comes from a point
-over the fixed field `levelFixedField U` (Galois descent for points over fields), hence over the field
-`K̄ · levelFixedField U`. Its subring `levelChart K F U b` is a Dedekind domain with that fraction field,
-and `A` is proper, so the point extends over it (valuative criterion of properness; for curves,
-Hartshorne, *Algebraic Geometry*, I.6.8 and II.4.7). -/
+over the fixed field `levelFixedField U` (Galois descent for points over fields), hence over the
+field `K̄ · levelFixedField U`. Its subring `levelChart K F U b` is a Dedekind domain with that
+fraction field, and `A` is proper, so the point extends over it (valuative criterion of
+properness; for curves, Hartshorne, *Algebraic Geometry*, I.6.8 and II.4.7). -/
 theorem exists_levelCoord_point (hF : IsCurveFunctionField K F) {U : Subgroup (Pi1 K F)}
     (hU : IsOpen (U : Set (Pi1 K F))) (b : Bool) {A : AbVar E} (g : A.Point (Ω F))
     (hg : ∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ U → A.map (galAlgHomE σ) g = g) :
@@ -287,7 +289,7 @@ theorem continuous_levelMap (U : Subgroup (Pi1 K F)) (s : Coord K F E → Bool) 
   (Additive.toMul (levelPoint j U s W P)).left.continuous
 
 /-- **The images of the cover space have dimension at most `[E : ℚ]`** (draft Theorem 7.5,
-layerfinite.tex l.235–236: each image has dimension at most the number of coordinates). The ring
+layerfinite.tex l.236–237: each image has dimension at most the number of coordinates). The ring
 `LevelChartRing U s` is a tensor product over `K̄` of `[E : ℚ]` finitely generated domains of
 dimension one, so its residue fields have transcendence degree at most `[E : ℚ]` over
 `K̄ ≅ ℚ̄`. The map to `B` is over `ℚ̄`, so the residue field of the image point embeds into that of
