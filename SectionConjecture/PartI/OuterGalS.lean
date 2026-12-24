@@ -3,6 +3,7 @@ import SectionConjecture.PartI.AbelianCovers
 import SectionConjecture.PartI.HermiteMinkowski
 import SectionConjecture.PartI.CurveRestriction
 import SectionConjecture.AbelianVarieties.GoodReduction
+import SectionConjecture.Standard.InertiaSpecialization
 
 /-!
 # The descended extension `Π` of `G_{K,S}`
@@ -101,7 +102,26 @@ theorem outerGK_inertia [NumberField K] (hF : IsCurveFunctionField K F) (p : ℕ
     (hgood : X.HasGoodReduction (W.comap (algebraMap K (Kbar K F))))
     (τ : W.decompositionSubgroup K) (hτ : τ ∈ ValuationSubring.inertiaSubgroup K W) :
     outerGK hF p (τ : GK K F) = 1 := by
-  sorry
+  obtain ⟨r, -, hr⟩ :=
+    Standard.exists_retraction_inertiaPreimage hF p X ηX hflat hmono W hW hgood
+  obtain ⟨x, hx⟩ := surjective_pi1Res hF (τ : GK K F)
+  have hxD : x ∈ Standard.inertiaPreimage K F W := ⟨τ, hτ, hx.symm⟩
+  obtain ⟨d, hd⟩ := geomProPMk_surjective K F p (r ⟨x, hxD⟩)
+  have hle := Standard.ker_pi1Res_le_inertiaPreimage (K := K) (F := F) W
+  -- `y = x d⁻¹` lifts `τ` and lies in the kernel of the retraction.
+  set y : Standard.inertiaPreimage K F W := ⟨x, hxD⟩ * (Subgroup.inclusion hle d)⁻¹
+  have hry : r y = 1 := by simp [y, hr, hd]
+  have hy : pi1Res K F (y : Pi1 K F) = τ := by simp [y, hx, MonoidHom.mem_ker.mp d.2]
+  have hconj : conjAut K F p (y : Pi1 K F) = 1 := by
+    ext z
+    obtain ⟨e, rfl⟩ := geomProPMk_surjective K F p z
+    rw [conjAut_mk, ContinuousAut.one_apply, ← hr, ← hr]
+    have : Subgroup.inclusion hle (conjGeom K F y e) =
+        y * Subgroup.inclusion hle e * y⁻¹ := Subtype.ext rfl
+    rw [this, map_mul, map_mul, map_inv, hry]
+    simp
+  rw [← hy, outerGK_pi1Res]
+  simp [outerPi1, hconj]
 
 /-- The inertia groups outside `S` act on `Δ` by inner automorphisms, when `p ∈ S` and `X` has
 good reduction at the places whose residue characteristic is not in `S`. -/
