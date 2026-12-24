@@ -1,20 +1,17 @@
-import SectionConjecture.Curves.GenusComparison
-import SectionConjecture.Curves.Hurwitz
-import SectionConjecture.PartI.ConstantGenus
-import SectionConjecture.PartI.GeometricBaseChange
+import SectionConjecture.PartI.MarkedExtension
 import SectionConjecture.PartI.CurveRestriction
 import SectionConjecture.PartI.GeometricRestriction
 import SectionConjecture.PartI.InertiaLift
 import SectionConjecture.PartI.FreeEtale
-import SectionConjecture.PartI.LocalConstants
 import SectionConjecture.PartI.Restriction
-import SectionConjecture.PartI.MarkedTests
+import SectionConjecture.PartI.LocalConstants
+import SectionConjecture.PartI.GeometricBaseChange
 
 /-!
-# Arithmetic fundamental groups under extension of constants
+# Restriction of the fundamental group to a cover and change of constants
 
-Restrictions of automorphisms, the geometric subgroup and the comparison of
-inertia for the base changes in §8 and Corollary 9.4 of the draft.
+These comparisons apply both to the open subgroups used in the trace calculation
+of §5 and to the pointed covers of §§8–9.
 -/
 
 namespace SectionConjecture
@@ -24,8 +21,8 @@ open scoped Pointwise
 
 variable {K F : Type} [Field K] [Field F] [Algebra K F]
 
-/-- The inverse image of an open subgroup fixes exactly the associated cover. -/
-theorem fixingSubgroup_fixedField_open_preimage {K F : Type}
+/-- The subgroup defining the pointed cover is closed, hence recovered from its fixed field. -/
+theorem PartI.fixingSubgroup_fixedField_open_preimage {K F : Type}
     [Field K] [Field F] [Algebra K F] [CharZero F] (H : OpenSubgroup (Pi1 K F)) :
     (IntermediateField.fixedField
       (H.toSubgroup.comap (QuotientGroup.mk' (inertiaKernel K F)))).fixingSubgroup =
@@ -46,7 +43,7 @@ theorem image_geometric_restriction {K F L : Type}
   let : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
   intro σ
   change j σ ∈ H.toSubgroup.comap (QuotientGroup.mk' (inertiaKernel K F))
-  rw [← fixingSubgroup_fixedField_open_preimage H]
+  rw [← PartI.fixingSubgroup_fixedField_open_preimage H]
   apply (IntermediateField.mem_fixingSubgroup_iff _ _).mpr
   intro x hx
   apply e.injective
@@ -62,7 +59,7 @@ theorem finiteDimensional_fixedField_open_preimage {K F : Type}
       (H.toSubgroup.comap (QuotientGroup.mk' (inertiaKernel K F)))) := by
   let : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
   apply (InfiniteGalois.isOpen_iff_finite _).mp
-  rw [fixingSubgroup_fixedField_open_preimage H]
+  rw [PartI.fixingSubgroup_fixedField_open_preimage H]
   exact H.isOpen.preimage QuotientGroup.continuous_mk
 
 /-- If the pointed cover subgroup surjects onto the constants, its function field has
@@ -105,7 +102,7 @@ theorem algebraic_mem_range_pointed_fixedField {K F : Type}
 /-- The extension of the geometric function field is still of transcendence degree one,
 and the image of the global field contains an element transcendental over the new
 constants. Otherwise the compositum would be algebraic over the local base. -/
-theorem trdeg_one_of_pointed_baseChange {k L : Type} [Field k] [Field L] [Algebra k L]
+theorem PartI.trdeg_one_of_pointed_baseChange {k L : Type} [Field k] [Field L] [Algebra k L]
     (hF : IsCurveFunctionField K F) (hL : IsCurveFunctionField k L)
     (E : IntermediateField F (Ω F)) (e : Ω F →+* Ω L)
     (hbase : (algebraMap L (Ω L)).fieldRange =
@@ -277,6 +274,26 @@ theorem inertiaKernel_le_comap_restriction {K F k L : Type} [Field K] [Field F] 
     apply Subgroup.subset_normalClosure
     exact ⟨V, Place.ofWC Q, hQ, τ', hI, rfl⟩
 
+/-- Extending the constants of a curve preserves its genus and realizes its function field
+as the compositum with the new constants. -/
+theorem exists_curve_constant_extension_genus_eq [CharZero K] (E : IntermediateField F (Ω F))
+    [FiniteDimensional F E] (hE : IsCurveFunctionField K E)
+    {k A : Type} [Field k] [CharZero k] [Field A] [Algebra k A] [IsAlgClosure k A]
+    (i : K →+* k) (t : Kbar K F →+* A)
+    (ht : (algebraMap k A).comp i = t.comp (algebraMap K (Kbar K F))) :
+    ∃ (L : Type) (_ : Field L) (_ : Algebra k L), IsCurveFunctionField k L ∧
+      genus k L = genus K E ∧
+      ∃ (e : Ω F →+* Ω L) (w : A ≃ₐ[k] Kbar k L),
+        (∀ x : Kbar K F, e x = (w (t x) : Ω L)) ∧
+        (algebraMap L (Ω L)).fieldRange =
+          (algebraMap k (Ω L)).fieldRange ⊔ E.toSubfield.map e := by
+  let : Algebra K k := i.toAlgebra
+  have := ConstantExtension.tensor_domain k hE
+  let L := FractionRing (TensorProduct K k E)
+  have hL : IsCurveFunctionField k L := ConstantExtension.curve hE L
+  exact ⟨L, inferInstance, inferInstance, hL, ConstantExtension.genus_eq hE hL,
+    ConstantExtension.realize E hE t ht L⟩
+
 /-- **Extension of the constants of a curve**, for the pointed cover in draft
 Corollary 9.4 (`cor:full`) and Lemma 9.3 (`lem:fibre`). Given a finite extension
 `E/F` with full field of constants `K`, base change its smooth projective model
@@ -293,12 +310,8 @@ theorem exists_curve_constant_extension [CharZero K] (E : IntermediateField F (�
         (∀ x : Kbar K F, e x = (w (t x) : Ω L)) ∧
         (algebraMap L (Ω L)).fieldRange =
           (algebraMap k (Ω L)).fieldRange ⊔ E.toSubfield.map e := by
-  let : Algebra K k := i.toAlgebra
-  have := ConstantExtension.tensor_domain k hE
-  let L := FractionRing (TensorProduct K k E)
-  have hL : IsCurveFunctionField k L := ConstantExtension.curve hE L
-  refine ⟨L, inferInstance, inferInstance, hL, ?_, ConstantExtension.realize E hE t ht L⟩
-  rwa [ConstantExtension.genus_eq hE hL]
+  obtain ⟨L, _, _, hL, heq, h⟩ := exists_curve_constant_extension_genus_eq E hE i t ht
+  exact ⟨L, inferInstance, inferInstance, hL, heq.symm ▸ hg, h⟩
 
 /-- **Geometric descent for an everywhere free Galois cover**, in the local
 comparison in Corollary 9.4 (`cor:full`). Extend the constants of the curve
@@ -427,7 +440,7 @@ theorem mem_inertiaKernel_of_geometric_restriction [CharZero K]
     mem_algebraicClosure_iff.mpr
       ((mem_algebraicClosure_iff.mp x.2).ringHom_of_comp_eq i e i.injective hi)
   obtain ⟨j, hc, hj⟩ := exists_continuous_restriction e he
-  obtain ⟨htr, hz⟩ := trdeg_one_of_pointed_baseChange hF hL E e hbase
+  obtain ⟨htr, hz⟩ := PartI.trdeg_one_of_pointed_baseChange hF hL E e hbase
   have hgeom := geometric_restriction_surjective H e j hj hbase hconst htr hz
   have hlift : inertiaKernel K F ≤ (inertiaKernel k L).map j := by
     apply inertiaKernel_le_map_of_inertiaSet_subset_map j hc
@@ -464,4 +477,144 @@ theorem mem_inertiaKernel_of_geometric_restriction [CharZero K]
   exact (show σ x = g x from hagree (hfix hx)).trans
     ((IntermediateField.mem_fixedField_iff _ _).mp hx g hg)
 
+namespace PartI
+
+section
+variable {K F L : Type} [Field K] [CharZero K] [Field F] [Algebra K F] [Field L] [CharZero L]
+
+attribute [local instance] MarkedConstantExtension.field MarkedConstantExtension.algebra
+
+set_option maxHeartbeats 400000 in
+/-- To prove a property of the compositum with its inclusion in `Ω F`, one may
+work with the field and the comparison of a marked constant extension.
+The comparison identifies geometric groups by descent of finite étale covers. -/
+theorem of_markedConstantExtension (hF : IsCurveFunctionField K F)
+    (jK : K →+* L) (i : L →+* Kbar K F)
+    (hi : ∀ a : K, i (jK a) = algebraMap K (Kbar K F) a)
+    {E' : Type} [Field E'] [Algebra L E'] (hE : IsCurveFunctionField L E')
+    (hgE : genus L E' = genus K F) (e : Ω F ≃+* Ω E') (w : Kbar K F ≃+* Kbar L E')
+    (hwe : ∀ a : Kbar K F, e a = (w a : Ω E'))
+    (hwL : ∀ a : L, w (i a) = algebraMap L (Kbar L E') a)
+    (hbase : (algebraMap E' (Ω E')).fieldRange = (algebraMap L (Ω E')).fieldRange ⊔
+      (algebraMap F (Ω F)).fieldRange.map e.toRingHom)
+    {P : ∀ (E : Type) [Field E] [Algebra L E], (E →+* Ω F) → Prop}
+    (hP : ∀ B : MarkedConstantExtension i,
+      P B.fieldType (B.e.symm.toRingHom.comp (algebraMap B.fieldType (Ω B.fieldType)))) :
+    P E' (e.symm.toRingHom.comp (algebraMap E' (Ω E'))) := by
+  let : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  let : CharZero E' := charZero_of_injective_algebraMap (algebraMap L E').injective
+  have he : (algebraMap F (Ω F)).fieldRange.map e.toRingHom ≤
+      (algebraMap E' (Ω E')).fieldRange := by rw [hbase]; exact le_sup_right
+  obtain ⟨j, hjc, hj⟩ := exists_continuous_restriction e.toRingHom he
+  let : Algebra K L := jK.toAlgebra
+  let : Algebra L (Kbar K F) := i.toAlgebra
+  have : IsScalarTower K L (Kbar K F) := .of_algebraMap_eq fun a ↦ (hi a).symm
+  let wL : Kbar K F ≃ₐ[L] Kbar L E' := AlgEquiv.ofRingEquiv (f := w) hwL
+  let γ₀ : Gal(Kbar K F / L) →* GK K F := AlgEquiv.restrictScalarsHom K
+  have hγ₀i : Function.Injective γ₀ := fun g h he ↦ AlgEquiv.ext fun a ↦ DFunLike.congr_fun he a
+  obtain ⟨γ, hγi, hγc, hγr, hγcomm⟩ := transfer_constants hE γ₀.range
+    (RingHom.id (Kbar K F)) γ₀ hγ₀i rfl (fun _ _ ↦ rfl) e.toRingHom wL hwe j hjc hj
+  have hγact (g : GK L E') (a : Kbar K F) : w (γ g a) = g (w a) := by
+    obtain ⟨σ, rfl⟩ := surjective_res_of_curve hE g
+    apply Subtype.ext
+    calc
+      (w (γ (res L E' σ) a) : Ω E') = e (j σ (a : Ω F)) := by
+        rw [← hwe, ← hγcomm, res_apply_coe]
+      _ = σ (e a) := hj _ _
+      _ = (res L E' σ (w a) : Ω E') := by rw [hwe, res_apply_coe]
+  have hγ_range (g : GK K F) : g ∈ γ.range ↔ ∀ a : L, g (i a) = i a := by
+    rw [hγr]
+    constructor
+    · rintro ⟨σ, rfl⟩ a
+      exact σ.commutes a
+    · intro hg
+      let gL : Gal(Kbar K F / L) := AlgEquiv.ofRingEquiv (f := g.toRingEquiv) hg
+      exact ⟨gL, AlgEquiv.ext fun _ ↦ rfl⟩
+  have hiΩ : (algebraMap L (Ω E')).comp jK = e.toRingHom.comp (algebraMap K (Ω F)) := by
+    ext a
+    change algebraMap L (Ω E') (jK a) = e (algebraMap K (Ω F) a)
+    change _ = e ((algebraMap K (Kbar K F) a : Kbar K F) : Ω F)
+    rw [hwe, ← hi a, hwL]
+    rfl
+  let H : OpenSubgroup (Pi1 K F) := ⊤
+  have hH : H.toSubgroup.map (pi1Res K F) = ⊤ := by
+    rw [show H.toSubgroup = ⊤ from rfl, Subgroup.map_top]
+    exact MonoidHom.range_eq_top.mpr fun g ↦ by
+      obtain ⟨σ, rfl⟩ := surjective_res_of_curve hF g
+      exact ⟨(σ : Pi1 K F), rfl⟩
+  have hFtop : (IntermediateField.fixedField
+      (H.toSubgroup.comap (QuotientGroup.mk' (inertiaKernel K F)))).toSubfield =
+      (algebraMap F (Ω F)).fieldRange := by
+    rw [show H.toSubgroup = ⊤ from rfl, Subgroup.comap_top]
+    ext x
+    change x ∈ IntermediateField.fixedField (⊤ : Subgroup Gal(Ω F / F)) ↔
+      x ∈ Set.range (algebraMap F (Ω F))
+    rw [IntermediateField.mem_fixedField_iff, InfiniteGalois.mem_range_algebraMap_iff_fixed]
+    exact ⟨fun h σ ↦ h σ (Subgroup.mem_top _), fun h σ _ ↦ h σ⟩
+  have hbase' : (algebraMap E' (Ω E')).fieldRange = (algebraMap L (Ω E')).fieldRange ⊔
+      (IntermediateField.fixedField
+        (H.toSubgroup.comap (QuotientGroup.mk' (inertiaKernel K F)))).toSubfield.map
+          e.toRingHom := by rwa [hFtop]
+  have hker : (inertiaKernel K F).comap j = inertiaKernel L E' := by
+    refine le_antisymm ?_ (inertiaKernel_le_comap_restriction hF jK e.toRingHom hiΩ j hjc hj)
+    intro σ hσ
+    have hr : res L E' σ = 1 := by
+      apply hγi
+      rw [← hγcomm, map_one]
+      exact inertiaKernel_le_ker_res hσ
+    exact mem_inertiaKernel_of_geometric_restriction hF H hH hE jK e.toRingHom hiΩ hbase'
+      σ hr (j σ) hσ (hj σ)
+  have hjr : j.range = γ.range.comap (res K F) := by
+    ext σ
+    change (∃ τ, j τ = σ) ↔ res K F σ ∈ γ.range
+    refine ⟨?_, fun hσ ↦ ?_⟩
+    · rintro ⟨τ, rfl⟩
+      rw [hγcomm]
+      exact ⟨_, rfl⟩
+    let s : RingAut (Ω E') := e.symm.trans (σ.toRingEquiv.trans e)
+    have hse (x : Ω F) : s (e x) = e (σ x) := by
+      change e (σ (e.symm (e x))) = e (σ x)
+      rw [e.symm_apply_apply]
+    have hfix : (algebraMap E' (Ω E')).fieldRange ≤ s.toRingHom.eqLocusField (RingHom.id _) := by
+      rw [hbase]
+      refine sup_le ?_ ?_
+      · rintro _ ⟨a, rfl⟩
+        have ha : e (i a : Ω F) = algebraMap L (Ω E') a := by
+          rw [hwe, hwL]
+          rfl
+        change s (algebraMap L (Ω E') a) = algebraMap L (Ω E') a
+        rw [← ha, hse, ← res_apply_coe, (hγ_range _).mp hσ a]
+      · rintro _ ⟨x, ⟨a, rfl⟩, rfl⟩
+        change s (e (algebraMap F (Ω F) a)) = e (algebraMap F (Ω F) a)
+        rw [hse, σ.commutes]
+    let τ : Gal(Ω E' / E') := AlgEquiv.ofRingEquiv (f := s) fun a ↦ hfix ⟨a, rfl⟩
+    exact ⟨τ, AlgEquiv.ext fun x ↦ e.injective ((hj τ x).trans (hse x))⟩
+  have hgeom (σ : Gal(Ω F / F)) (hσ : σ ∈ (res K F).ker) :
+      ∃ τ ∈ (res L E').ker, j τ = σ := by
+    have hσj : σ ∈ j.range := by
+      rw [hjr, Subgroup.mem_comap, MonoidHom.mem_ker.mp hσ]
+      exact γ.range.one_mem
+    obtain ⟨τ, rfl⟩ := hσj
+    refine ⟨τ, MonoidHom.mem_ker.mpr (hγi ?_), rfl⟩
+    rw [← hγcomm, map_one]
+    exact MonoidHom.mem_ker.mp hσ
+  obtain ⟨ι, hιi, hιg, hιcomm, hιr, hιj⟩ := exists_pi1_restriction H γ j hjc hγcomm
+    (surjective_res_of_curve hE) (fun _ ↦ Subgroup.mem_top _) hker (fun σ hσ _ ↦ hgeom σ hσ)
+  rw [show H.toSubgroup = ⊤ from rfl, inf_top_eq] at hιg
+  rw [show H.toSubgroup = ⊤ from rfl, top_inf_eq] at hιr
+  exact hP ⟨E', hE, hgE, e, w, hwe, hwL, hbase, γ, hγi, hγc, hγact, hγ_range,
+    j, hjc, hj, hjr, ι, hιi, hιcomm, hιg, hιr, hιj⟩
+
+/-- Construct the comparison at a field of definition of a point or graph
+condition before choosing the Abel map. Draft §8, `lem:graph`. -/
+theorem exists_markedConstantExtension (hF : IsCurveFunctionField K F)
+    (jK : K →+* L) (i : L →+* Kbar K F)
+    (hi : ∀ a : K, i (jK a) = algebraMap K (Kbar K F) a) :
+    Nonempty (MarkedConstantExtension i) := by
+  obtain ⟨E', _, _, hE, hgE, e, w, hwe, hwL, hbase⟩ := exists_marked_extension_fields hF jK i hi
+  exact of_markedConstantExtension hF jK i hi hE hgE e w hwe hwL hbase
+    (P := fun _ _ _ _ ↦ Nonempty (MarkedConstantExtension i)) (fun B ↦ ⟨B⟩)
+
+end
+end PartI
 end SectionConjecture

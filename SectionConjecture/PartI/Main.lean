@@ -16,7 +16,7 @@ import SectionConjecture.PartI.Pic0FG
 import SectionConjecture.PartI.PointKummer
 import SectionConjecture.PartI.PointSection
 import SectionConjecture.PartI.GeometricBaseChange
-import SectionConjecture.PartI.CurveRestriction
+import SectionConjecture.PartI.PointedRestriction
 import SectionConjecture.PartI.GeometricRestriction
 import SectionConjecture.PartI.InertiaLift
 import SectionConjecture.PartI.FreeEtale
@@ -762,6 +762,24 @@ private theorem exists_padicEmbedding_comap_integers [NumberField K]
   rfl
 
 end ValuationCenters
+
+private theorem fixingSubgroup_fixedField_open_preimage {K F : Type}
+    [Field K] [Field F] [Algebra K F] [CharZero F] (H : OpenSubgroup (Pi1 K F)) :
+    (IntermediateField.fixedField
+      (H.toSubgroup.comap (QuotientGroup.mk' (inertiaKernel K F)))).fixingSubgroup =
+      H.toSubgroup.comap (QuotientGroup.mk' (inertiaKernel K F)) :=
+  PartI.fixingSubgroup_fixedField_open_preimage H
+
+/-- The extension of the geometric function field is still of transcendence degree one,
+and the image of the global field contains an element transcendental over the new
+constants. Otherwise the compositum would be algebraic over the local base. -/
+private theorem trdeg_one_of_pointed_baseChange {k L : Type} [Field k] [Field L] [Algebra k L]
+    (hF : IsCurveFunctionField K F) (hL : IsCurveFunctionField k L)
+    (E : IntermediateField F (Ω F)) (e : Ω F →+* Ω L)
+    (hbase : (algebraMap L (Ω L)).fieldRange =
+      (algebraMap k (Ω L)).fieldRange ⊔ E.toSubfield.map e) :
+    Algebra.trdeg (Kbar K F) (Ω F) = 1 ∧ ∃ z, Transcendental (Kbar k L) (e z) :=
+  PartI.trdeg_one_of_pointed_baseChange hF hL E e hbase
 
 set_option maxHeartbeats 400000 in
 /-- Assemble the comparison of the pointed cover in draft Corollary 9.4 (`cor:full`)
