@@ -11,6 +11,9 @@ whose goal no longer has a `sorry` on main.
 Pull requests close their issues when they merge, and CI for an older commit may
 finish after that. So a goal whose issue was closed after COMMIT is not open any
 more, and gets no new issue.
+
+A new goal belongs to a project (label `project`) if it comes from a pull request by the
+project's owner that mentions the project. Then it is claimed for the owner.
 Needs `gh` authenticated with permission to write issues.
 """
 import importlib.util
@@ -147,11 +150,30 @@ def missing(goals, tracked, closed, since):
     return [n for n in sorted(goals) if n not in tracked and n not in later]
 
 
+def project_of(pulls, projects):
+    """(project, owner) for a goal that comes from one of these pull requests, or None.
+    pulls: [{login, body}]; projects: {number: the logins holding it}."""
+    for p in pulls:
+        for n in map(int, re.findall(r"(?<![\w/])#(\d+)\b", p["body"] or "")):
+            if p["login"].lower() in projects.get(n, ()):
+                return n, p["login"].lower()
+    return None
+
+
+def pulls_of(path, commit):
+    """The pull requests that the last commit to a file came from."""
+    sha = json.loads(gh("api", f"repos/{REPO}/commits?path={path}&sha={commit}&per_page=1"))[0]["sha"]
+    return [{"login": p["user"]["login"], "body": p["body"]}
+            for p in json.loads(gh("api", f"repos/{REPO}/commits/{sha}/pulls"))]
+
+
 def main():
     goals = {g["name"]: g for g in json.load(open(sys.argv[1]))}
     commit = sys.argv[2]
     issues = json.loads(gh("issue", "list", "--repo", REPO, "--label", "task", "--state", "open",
-                           "--limit", "2000", "--json", "number,body"))
+                           "--limit", "2000", "--json", "number,body,labels"))
+    names = {i["number"]: [l["name"] for l in i["labels"]] for i in issues}
+    projects = {n: [l[3:].lower() for l in ls if l.startswith("by:")] for n, ls in names.items() if "project" in ls}
     tracked = {}
     for issue in issues:
         m = MARK.search(issue["body"] or "")
@@ -172,10 +194,22 @@ def main():
         goal = goals[name]
         short = name.removeprefix("SectionConjecture.")
         is_def = goal["kind"] == "definition"
-        gh("issue", "create", "--repo", REPO,
-           "--title", f"{'Define' if is_def else 'Prove'} {short}",
-           "--label", ",".join(labels(goal, only)), "--body-file", "-", stdin=body(goal, commit))
-        print(f"created issue for {name}")
+        own = None
+        if any(projects.values()):
+            try:
+                own = project_of(pulls_of(goal["file"], commit), projects)
+            except (subprocess.CalledProcessError, LookupError) as e:  # the issue matters more
+                print(f"cannot tell whether {name} belongs to a project: {e}")
+        ls = labels(goal, only)
+        if own and "available" in ls:
+            ls = [l for l in ls if l != "available"] + ["claimed", f"by:{own[1]}"]
+        url = gh("issue", "create", "--repo", REPO,
+                 "--title", f"{'Define' if is_def else 'Prove'} {short}",
+                 "--label", ",".join(ls), "--body-file", "-", stdin=body(goal, commit))
+        print(f"created issue for {name}" + (f", for {own[1]} in project #{own[0]}" if own else ""))
+        if own:
+            new = gh("api", f"repos/{REPO}/issues/{url.strip().rsplit('/', 1)[1]}", "--jq", ".id").strip()
+            gh("api", "-X", "POST", f"repos/{REPO}/issues/{own[0]}/sub_issues", "-F", f"sub_issue_id={new}")
     for name, number in sorted(tracked.items()):
         if name not in goals:
             gh("issue", "close", str(number), "--repo", REPO, "--comment",

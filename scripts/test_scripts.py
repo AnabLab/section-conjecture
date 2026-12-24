@@ -29,7 +29,7 @@ class FakeIssues:
     """The part of `gh issue` and the events API that claim.py uses."""
 
     def __init__(self):
-        self.issues, self.events, self.comments, self.blockers = {}, {}, [], {}
+        self.issues, self.events, self.comments, self.blockers, self.parts = {}, {}, [], {}, {}
 
     def add(self, n, file, *labels, holders=()):
         self.issues[n] = {"number": n, "body": f"**Where:** [{file}:12](https://x)\n",
@@ -72,6 +72,8 @@ class FakeIssues:
             return ""
         if a[0] == "api" and a[1].endswith("/dependencies/blocked_by"):
             return "".join(f"{b}\n" for b in self.blockers.get(int(a[1].split("/")[4]), []))
+        if a[0] == "api" and "/sub_issues" in a[2]:
+            return "".join(f"{p}\n" for p in self.parts.get(int(a[2].split("/")[4]), []))
         if a[0] == "api":
             n = int(a[2].split("/")[4])
             return "\n".join(map(json.dumps, self.events[n]))
@@ -128,6 +130,27 @@ class Claim(unittest.TestCase):
         self.f.blockers[8] = []  # finished, but the labels are not updated yet
         self.assertIn("Claimed by ann: #8.", self.say(8, "ann", "/claim file"))
         self.assertEqual(self.f.issues[8]["labels"], {"task", "work-item", "claimed", "by:ann"})
+
+    def test_project(self):
+        self.f.add(10, "x", "work-item", "project", "available")
+        self.f.add(11, "x", "work-item", "blocked")
+        self.f.add(12, "x", "work-item", "blocked")
+        self.f.blockers = {11: [4], 12: [4]}
+        self.f.parts[10] = [2, 6, 11]
+        text = self.say(10, "ann", "/claim")
+        self.assertEqual(self.held("ann"), [2, 10, 11])  # also the part that waits for something
+        self.assertIn("This is a project", text)
+        self.assertIn("#6: already claimed by bob", text)
+        self.assertIn("already claimed by ann", self.say(10, "cat", "/claim"))  # and none of its parts
+        self.assertEqual(self.held("cat"), [])
+        self.f.parts[10].append(12)  # a part added later: only the owner may take it early
+        self.assertIn("it waits for #4", self.say(12, "cat", "/claim"))
+        self.assertIn("Claimed by ann: #12.", self.say(10, "ann", "/claim"))
+        self.say(2, "ann", "/release")  # offers one goal, keeps the project
+        self.assertEqual(self.held("ann"), [10, 11, 12])
+        self.say(10, "ann", "/release")
+        self.assertEqual(self.held("ann"), [])
+        self.assertEqual(self.held("bob"), [6])
 
     def test_limit(self):
         for n in range(100, 100 + claim.MAX_GOALS):
@@ -351,6 +374,35 @@ class Stale(unittest.TestCase):
         self.assertTrue(self.lapsed([self.pr(49, "Closes #12", draft=True)], claimed=99))
         self.assertIsNone(self.lapsed([self.pr(49, "Closes #12")], claimed=99))
 
+    def test_projects(self):
+        merged = self.pr(20, "Part of #12.")
+        self.assertTrue(stale.recently([merged], 12, "Ann", self.now))
+        self.assertFalse(stale.recently([merged], 12, "bob", self.now))
+        self.assertFalse(stale.recently([self.pr(30, "Part of #12.")], 12, "ann", self.now))
+
+        def run(hours, prs):
+            """Which claims lapse: ann holds project 1 with goals 2 and 3, bob holds its goal 4."""
+            def issue(n, login, *labels):
+                return {"number": n, "assignees": [], "labels": [{"name": l} for l in (f"by:{login}", *labels)]}
+            answers = {"pr": prs, "issue": [issue(2, "ann"), issue(4, "bob"), issue(1, "ann", "project"), issue(3, "ann")]}
+            dropped, now = [], dt.datetime.now(dt.timezone.utc)
+            when = (now - dt.timedelta(hours=hours)).isoformat()
+            for p in prs:
+                p["updatedAt"] = (now - dt.timedelta(hours=2)).isoformat()
+            with mock.patch.object(stale, "gh", lambda *a: json.dumps(
+                    [] if a[0] == "pr" and "open" in a else answers.get(a[0]) if a[1] == "list" else None)), \
+                    mock.patch.object(stale.claim, "open_tasks", dict), \
+                    mock.patch.object(stale.claim, "events_of", lambda n: []), \
+                    mock.patch.object(stale.claim, "held_since", lambda e, l: {"created_at": when}), \
+                    mock.patch.object(stale.claim, "sub_issues", lambda n: [2, 3, 4]), \
+                    mock.patch.object(stale.claim, "drop", lambda n, l: dropped.append((n, l))), \
+                    mock.patch("builtins.print"):
+                stale.main()
+            return sorted(dropped)
+        self.assertEqual(run(10, []), [(4, "bob")])  # younger than a day
+        self.assertEqual(run(30, [self.pr(1, "Part of #1.")]), [(4, "bob")])  # ann merged something
+        self.assertEqual(run(30, []), [(1, "ann"), (2, "ann"), (3, "ann"), (4, "bob")])
+
     def test_unclaimed(self):
         t = {1: {"holders": [], "labels": set()}, 2: {"holders": ["bob"], "labels": set()},
              3: {"holders": [], "labels": {"reserved"}}, 4: {"holders": [], "labels": set()}}
@@ -377,6 +429,15 @@ class Sync(unittest.TestCase):
         self.assertEqual(labels("**Standard result.** Koenigsmann.", file="SectionConjecture/Phase2/B.lean"),
                          {"task", "area:phase-2", "available", "standard-result"})
         self.assertEqual(labels("", "definition"), base | {"reserved"})
+
+    def test_project_of(self):
+        projects = {10: ["ann"], 11: []}
+        def of(login, body):
+            return sync.project_of([{"login": login, "body": body}], projects)
+        self.assertEqual(of("Ann", "Closes #5. Part of #10."), (10, "ann"))
+        self.assertIsNone(of("bob", "Uses #10."))
+        self.assertIsNone(of("ann", "Part of #11, see a/b#10 and #101."))
+        self.assertIsNone(of("ann", None))
 
     def test_phase2_outside_its_folder(self):
         s = "SectionConjecture."
@@ -545,6 +606,8 @@ class Tasks(unittest.TestCase):
                          [("B", True, [3, 4]), ("A", False, [1, 2])])
         item = {**issue(7, "A", "work-item", "priority"), "body": "Build it."}
         self.assertEqual(tasks.groups_of([item])[0][0], "Definitions and statements to build")
+        project = {**issue(8, "A", "work-item", "project"), "body": "Prove Lazard's theorem."}
+        self.assertEqual(tasks.groups_of([item, project])[0][0], tasks.PROJECTS)
 
 
 class WorkItems(unittest.TestCase):

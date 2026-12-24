@@ -7,6 +7,9 @@ says `closes #N`, so that nobody else starts on it.
 A claim lapses 6 hours after it was made unless an open pull request by the
 claimant mentions the issue. A draft keeps it for 48 hours after its last
 update, a pull request that is ready for 7 days (it may be waiting for others).
+
+A project (label `project`) lapses only after 24 hours without a pull request of its
+owner, open or merged, that mentions it. The owner's claims on its goals last as long.
 Needs `gh` authenticated with permission to write issues.
 """
 import datetime as dt
@@ -50,6 +53,12 @@ def stale(n, login, claimed_at, prs, now):
     return None
 
 
+def recently(prs, n, login, now):
+    """Whether a pull request by login, open or not, mentioned project n in the last hours."""
+    return any(p["author"]["login"].lower() == login.lower() and mentions(p, n)
+               and now - ts(p["updatedAt"]) <= dt.timedelta(hours=claim.PROJECT_HOURS) for p in prs)
+
+
 CLOSES = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+#(\d+)\b", re.I)
 
 
@@ -75,13 +84,24 @@ def main():
         print(f"#{n} claimed for {login}: an open pull request closes it")
     issues = json.loads(gh("issue", "list", "--repo", REPO, "--label", "claimed", "--state", "open",
                            "--limit", "1000", "--json", "number,assignees,labels"))
-    for issue in issues:
+    is_project = {i["number"]: any(l["name"] == "project" for l in i["labels"]) for i in issues}
+    kept = set()  # (goal, login) for the goals of a project whose owner is active
+    for issue in sorted(issues, key=lambda i: not is_project[i["number"]]):
         n = issue["number"]
         for login in claim.holders(issue):
             def claimed_at():
                 since = claim.held_since(claim.events_of(n), login)
                 return ts(since["created_at"]) if since else now
-            why = stale(n, login, claimed_at, prs, now)
+            why = None if (n, login) in kept else stale(n, login, claimed_at, prs, now)
+            if why and is_project[n]:
+                recent = json.loads(gh("pr", "list", "--repo", REPO, "--author", login, "--state", "all",
+                                       "--limit", "100", "--json", "title,body,updatedAt,author"))
+                if now - claimed_at() <= dt.timedelta(hours=claim.PROJECT_HOURS) or recently(recent, n, login, now):
+                    why = None
+                else:
+                    why = f"no pull request by {login} mentioned #{n} within {claim.PROJECT_HOURS} hours"
+            if is_project[n] and not why:
+                kept |= {(m, login) for m in claim.sub_issues(n)}
             if why:
                 claim.drop(n, login)
                 gh("issue", "comment", str(n), "--repo", REPO, "--body",

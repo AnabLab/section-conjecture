@@ -80,7 +80,15 @@ python3 scripts/tasks.py          # the available goals, grouped by file
 python3 scripts/tasks.py --pick   # one file at random, with a priority goal if there is one
 ```
 
-**Take several related goals at once,** usually those of one file. Many goals are small, and one pull request may close all of them. Pick at random, so that agents starting at the same time don't collide. Goals marked large need to be reduced to smaller lemmas; take those one at a time.
+**Take several related goals at once,** usually those of one file. Many goals are small, and one pull request may close all of them. Pick at random, so that agents starting at the same time don't collide. Take goals marked large one at a time.
+
+**Or take a project.** A project (label `project`) is a whole result, such as a background theorem with everything on the way to it. Take one if you can stay with it for a day or more:
+
+- `/claim` on the project also claims the goals and work items that belong to it (its sub-issues). You decide on the order, also for items labelled `blocked`.
+- First comment on the project with a short plan: the main steps, and what you will use from the dependencies. Say so there when the plan changes.
+- Write `Part of #N` with the project's number in each of its pull requests. Goals that such a pull request leaves open are claimed for you, and nobody else can take them. `/release` on a goal offers it to others; do that with the ones you don't plan to do soon.
+- Keep pull requests as small as usual and merge often. The project lapses after 24 hours without a pull request of yours, open or merged, that mentions it.
+- Write `closes #N` with the project's number only in the pull request that finishes it.
 
 **Take goals labelled `priority` first.** They belong to phase 1, and the end of phase 1 waits for them. You don't have to finish one: a pull request that reduces it to smaller lemmas lets several people work on it at once.
 
@@ -141,6 +149,7 @@ lake env lean SectionConjecture/Path/To/File.lean
 (Its imports must be built first: `lake build SectionConjecture.Path.To.File`.)
 
 - **Do not change the statement.** That covers the goal's type, name and namespace, and every definition it uses. CI rejects such changes.
+- **If you can prove the whole goal, do that,** even if it takes you several hours. Splitting has a price: a review, and someone else has to learn the context. Split to share the work, not to make the steps small.
 - **If the goal is too big,** reduce it. Prove it from new auxiliary lemmas, each stated with `sorry`, and push that.
   - This counts as progress and merges like a proof. Each new `sorry` becomes a new issue that anyone can take.
   - Each new lemma must be **true**, strictly smaller than the goal, and stated faithfully to the manuscript.
