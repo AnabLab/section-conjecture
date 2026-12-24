@@ -18,6 +18,10 @@ the depths of `s` there, every entry of its frozen evaluation has absolute value
 `W.t k * (b + depth r m) ≤ c`.
 
 * `frozen_entry_le`, `localBound_frozen`, `localBound_div`: the entry bounds at the frozen port.
+* `temperature_bound`, `h_lt_of_valid`: at a matched point the constant is uniform. With
+  `θ = A λ`, the offset and slope bounds of `RowMean.valid`, radii between `S / (2 A)` and
+  `3 S / (2 A)` and the format `λ pit S ≤ R N`, the depths lie below the radii and
+  `θ (b + depth r m) ≤ R (1/4 + 3 N / 2)`.
 * `frozenUnit`: the relabelled frozen evaluation of a unit matrix of series that converges
   absolutely, with its inverse, as a unit; `frozenUnit_val`, `frozenUnit_inv`,
   `frozenUnit_localBound`.
@@ -82,6 +86,44 @@ theorem localBound_div (box : DenseValueField) (E : LocalPriceExtension p) (σ :
       (((Port.frozen box E σ fun j => glaze E (y j)).evalM M).submatrix rel rel) :=
   fun x x' => (localBound_frozen box E σ y rel hM σ' compat hi hg x x').trans
     (Real.exp_le_exp.mpr ((le_div_iff₀ ht).mpr (by rw [mul_comm]; exact hc)))
+
+omit [HasFullValueGroup] in
+/-- **The temperature bound at a matched point.** With the temperature `θ = A λ`, the offset
+bound `A λ b / R < 1/4` of `RowMean.valid`, radii `r ≤ 3 S / (2 A)` of the rounded point, and the
+format `λ pit S ≤ R N`, the temperature times the entry bound is at most `R (1/4 + 3 N / 2)`. -/
+theorem temperature_bound {s : GrowthBudget K e} {S r : J → ℝ} {A lam R N b θ : ℝ} (hA : 0 < A)
+    (hθ : θ = A * lam) (hR : 0 < R) (hb : A * lam * b / R < 1 / 4)
+    (hr : ∀ j, r j ≤ 3 / (2 * A) * S j) (hpit : lam * s.pit S ≤ R * N) (hlam : 0 ≤ lam) :
+    θ * (b + depth e r s.m) ≤ R * (1 / 4 + 3 * N / 2) := by
+  have hd : depth e r s.m ≤ 3 / (2 * A) * s.pit S := by
+    rw [GrowthBudget.pit, ← depth_smul]
+    exact depth_mono_left e (fun j => hr j) s.m_nonneg
+  have hb' : A * lam * b ≤ R / 4 := by
+    have := (div_lt_iff₀ hR).mp hb
+    linarith
+  have hθd : θ * depth e r s.m ≤ 3 / 2 * (lam * s.pit S) := by
+    calc θ * depth e r s.m ≤ θ * (3 / (2 * A) * s.pit S) :=
+          mul_le_mul_of_nonneg_left hd (by rw [hθ]; positivity)
+      _ = 3 / 2 * (lam * s.pit S) := by rw [hθ]; field_simp
+  rw [hθ] at hθd ⊢
+  rw [mul_add]
+  linarith
+
+omit [HasFullValueGroup] [Fintype J] in
+/-- **The depths lie strictly below the radii at a matched point**: the slope bound
+`A h_j / S_j < 1/4` of `RowMean.valid` and radii `r ≥ S / (2 A)`. -/
+theorem h_lt_of_valid {s : GrowthBudget K e} {S r : J → ℝ} {A : ℝ} {v : Option Nat.Primes}
+    {σ' : K →+* completedAt v} (hA : 0 < A) (hS : ∀ j, 0 < S j)
+    (hh : ∀ j, A * (s.h v σ' j + if v = none then 1 else 0) / S j < 1 / 4)
+    (hr : ∀ j, S j / (2 * A) ≤ r j) (j : J) : s.h v σ' j < r j := by
+  have h1 := (div_lt_iff₀ (hS j)).mp (hh j)
+  have h0 : (0 : ℝ) ≤ if v = none then 1 else 0 := by split_ifs <;> norm_num
+  have h2 : s.h v σ' j < S j / (4 * A) := by
+    rw [lt_div_iff₀ (by positivity)]
+    nlinarith
+  calc s.h v σ' j < S j / (4 * A) := h2
+    _ ≤ S j / (2 * A) := div_le_div_of_nonneg_left (hS j).le (by positivity) (by linarith)
+    _ ≤ r j := hr j
 
 section Unit
 
