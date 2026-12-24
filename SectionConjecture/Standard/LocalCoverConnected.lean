@@ -5,7 +5,7 @@ import SectionConjecture.Standard.PointedComponent
 /-!
 # Pullbacks of multiplication by `N` along an Albanese map of a curve are connected
 
-Draft §2, `intnorms.tex` l.13–15. We prove connectedness directly over the base field,
+Draft §2, `intnorms.tex` l.13–16. We prove connectedness directly over the base field,
 using the universal property of the Albanese map.
 -/
 
@@ -13,6 +13,9 @@ namespace SectionConjecture.Standard
 
 open AlgebraicGeometry CategoryTheory Limits MonoidalCategory TauCeti.AlgebraicGeometry
 open scoped CategoryTheory.MonObj CategoryTheory.Obj
+
+-- Keep the category instance used in the original statement when importing the descent API.
+attribute [local instance high] CategoryStruct.toQuiver
 
 /-- Let `X` be a smooth projective geometrically integral curve over a field
 `k` of characteristic zero, `x₀ ∈ X(k)`, and `a : X → A` an Albanese morphism for `(X, x₀)` (so

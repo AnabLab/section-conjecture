@@ -1,3 +1,4 @@
+import OAI.AlgebraicGeometry.Albanese.Construction.GroupLifts
 import OAI.AlgebraicGeometry.FormalGeometry.Completion.SmoothGeometricIntegrality
 import OAI.AlgebraicGeometry.Quotients.FiniteDescent.Scheme
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
@@ -12,49 +13,7 @@ open scoped CategoryTheory.MonObj
 
 namespace SectionConjecture.Standard
 
-private theorem exists_grpObj_of_points {C : Type*} [Category C] [CartesianMonoidalCategory C]
-    {A H : C} [GrpObj A] (i : H ⟶ A) [Mono i]
-    (hone : ∀ {V : C}, ∃ e : V ⟶ H, e ≫ i = 1)
-    (hinv : ∀ {V : C} (x : V ⟶ H), ∃ y : V ⟶ H, y ≫ i = (x ≫ i)⁻¹)
-    (hmul : ∀ {V : C} (x y : V ⟶ H), ∃ z : V ⟶ H, z ≫ i = (x ≫ i) * (y ≫ i)) :
-    ∃ G : GrpObj H, letI := G; IsMonHom i := by
-  obtain ⟨e, he⟩ := hone (V := 𝟙_ C)
-  obtain ⟨v, hv⟩ := hinv (𝟙 H)
-  obtain ⟨m, hm⟩ := hmul (fst H H) (snd H H)
-  have hpoint {T : C} (a : T ⟶ H ⊗ H) :
-      a ≫ m ≫ i = (a ≫ fst H H ≫ i) * (a ≫ snd H H ≫ i) := by
-    rw [hm, MonObj.comp_mul]
-  have hv' : v ≫ i = i⁻¹ := by simpa only [Category.id_comp] using hv
-  let G : GrpObj H :=
-    { one := e
-      mul := m
-      inv := v
-      one_mul := by
-        rw [← cancel_mono i, Category.assoc, hpoint, whiskerRight_fst_assoc,
-          whiskerRight_snd_assoc, leftUnitor_hom, he, MonObj.comp_one, one_mul]
-      mul_one := by
-        rw [← cancel_mono i, Category.assoc, hpoint, whiskerLeft_fst_assoc,
-          whiskerLeft_snd_assoc, rightUnitor_hom, he, MonObj.comp_one, mul_one]
-      mul_assoc := by
-        rw [← cancel_mono i]
-        simp only [Category.assoc, hpoint, whiskerRight_fst_assoc, whiskerRight_snd_assoc,
-          whiskerLeft_fst_assoc, whiskerLeft_snd_assoc, associator_hom_fst_assoc,
-          associator_hom_snd_fst_assoc, associator_hom_snd_snd_assoc, MonObj.comp_mul, mul_assoc]
-      left_inv := by
-        rw [← cancel_mono i, Category.assoc, hpoint]
-        simp only [lift_fst_assoc, lift_snd_assoc, Category.id_comp, Category.assoc, he,
-          MonObj.comp_one, hv', inv_mul_cancel]
-      right_inv := by
-        rw [← cancel_mono i, Category.assoc, hpoint]
-        simp only [lift_fst_assoc, lift_snd_assoc, Category.id_comp, Category.assoc, he,
-          MonObj.comp_one, hv', mul_inv_cancel] }
-  refine ⟨G, ⟨?_, ?_⟩⟩
-  · change e ≫ i = η[A]
-    exact he.trans (MonObj.one_eq_one A).symm
-  · change m ≫ i = (i ⊗ₘ i) ≫ μ[A]
-    rw [hm, MonObj.mul_eq_mul A, MonObj.comp_mul]
-    simp
-
+open OAI.AlgebraicGeometry.Albanese.Construction.GroupLifts
 open OAI.AlgebraicGeometry.Quotients.FiniteDescent.AbelianQuotient.Construction (AbelianScheme)
 open OAI.AlgebraicGeometry.Quotients.FiniteDescent.Scheme.Construction
   (exists_abelian_scheme_quotient)
@@ -79,9 +38,12 @@ theorem exists_abelianVariety_quotient {k : Type} [Field k]
           (∀ (U : Over (Spec (.of k))) (a : U ⟶ A.toOver) (h : U ⟶ H),
             ((h ≫ i) * a) ≫ x = a ≫ x) →
           ∃! g : B.toOver ⟶ T, f ≫ g = x) := by
-  obtain ⟨G, hG⟩ := exists_grpObj_of_points i hone hinv hmul
-  let : GrpObj H := G
-  let : IsMonHom i := hG
+  obtain ⟨e, he⟩ := hone (V := 𝟙_ _)
+  obtain ⟨v, hv⟩ := hinv (𝟙 H)
+  obtain ⟨m, hm⟩ := hmul (fst H H) (snd H H)
+  have hv' : v ≫ i = i⁻¹ := by simpa only [Category.id_comp] using hv
+  let : GrpObj H := groupOfMono i e m v he hm hv'
+  have : IsMonHom i := groupOfMono_isMonHom i e m v he hm hv'
   let A' : AbelianScheme (Spec (.of k)) :=
     { toOver := A.toOver
       group := A.grpObj

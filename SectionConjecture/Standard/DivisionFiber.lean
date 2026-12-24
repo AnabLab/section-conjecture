@@ -1,11 +1,12 @@
-import SectionConjecture.PartI.LocalCoverDeck
+import SectionConjecture.Foundations.JacobianPullback
+import SectionConjecture.Foundations.AbVarBridge
 import OAI.NumberTheory.ShaAV.Pow.Etale
 import OAI.ArithmeticGeometry.Models.SpreadingOut.SmoothComponents
 
 /-!
 # Clopen subschemes of division covers
 
-For §2 (intnorms.tex, l.13–15), the pullback of multiplication by a positive integer on
+For §2 (intnorms.tex, l.13–16), the pullback of multiplication by a positive integer on
 an abelian variety is finite étale over the curve. A nonempty clopen subscheme still
 covers the curve. Its fiber at a rational point embeds as a closed subscheme of the
 abelian variety.
@@ -30,7 +31,7 @@ curve is finite étale over the curve, proper over the base field, and reduced. 
 theorem divisionPullback_properties [CharZero k] (hc : IsPullback c d a m) (hN : 0 < N) :
     IsFinite c.left ∧ Etale c.left ∧ IsProper C.hom ∧ IsReduced C.left := by
   have hm : m = (ofTC A).times N := by
-    rw [AbelianVariety.mulBy_eq_zpow, zpow_natCast, LocalCover.toOverHom_pow,
+    rw [AbelianVariety.mulBy_eq_zpow, zpow_natCast, SmoothProjCurve.toOverHom_pow,
       AbelianVariety.Hom.toOverHom_id]
     rfl
   have hEt : Etale (m).left := hm ▸ SAV.AbVar.times_etale (ofTC A) hN

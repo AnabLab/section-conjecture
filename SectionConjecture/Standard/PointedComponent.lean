@@ -1,9 +1,9 @@
 import Mathlib.AlgebraicGeometry.Geometrically.Connected
 import Mathlib.AlgebraicGeometry.PullbackCarrier
-import OAI.AlgebraicGeometry.FormalGeometry.Completion.GlobalDomainConnected
+import OAI.AlgebraicGeometry.Quotients.FiniteDescent.Proper
 import OAI.AlgebraicGeometry.FormalGeometry.Completion.NoetherianComponents
 import OAI.AlgebraicGeometry.FormalGeometry.Completion.Proper.ConnectedFunctions
-import OAI.AlgebraicGeometry.FormalGeometry.Completion.Proper.FlatSections
+import OAI.AlgebraicGeometry.FormalGeometry.Completion.Proper.FieldGeometricConnectedness
 
 /-! Connected components through rational points of proper schemes over a field. -/
 
@@ -26,19 +26,7 @@ theorem geometricallyConnected_of_proper_reduced_pointed {k : Type} [Field k]
   have hpf : p.appTop ≫ f.appTop = 𝟙 _ := by
     rw [← cancel_mono p.appTop, Category.assoc, hfp, Category.comp_id, Category.id_comp]
   have : IsIso f.appTop := ⟨⟨p.appTop, hfp, hpf⟩⟩
-  refine ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun L _ g ↦ ?_⟩
-  have : Flat g := by
-    obtain ⟨φ, rfl⟩ := Spec.map_surjective g
-    apply Flat.SpecMap_iff.mpr
-    let := φ.hom.toAlgebra
-    exact inferInstanceAs (Module.Flat k L)
-  have : IsIso (pullback.snd f g).appTop :=
-    (Proper.FlatSections.Construction.proper_flat_affine_sections_isPushout f g).isIso_inr_of_isIso
-  have : IsDomain Γ(Spec (.of L), ⊤) :=
-    (Scheme.ΓSpecIso (.of L)).commRingCatIsoToRingEquiv.toMulEquiv.isDomain _
-  have : IsDomain Γ(pullback f g, ⊤) :=
-    (asIso (pullback.snd f g).appTop).symm.commRingCatIsoToRingEquiv.toMulEquiv.isDomain _
-  exact GlobalDomainConnected.Construction.scheme_connected_of_globalFunctionDomain _
+  exact Proper.FieldGeometricConnectedness.Construction.proper_field_geometricallyConnected_of_appTop_isIso k f
 
 /-- The connected component through a rational point of a proper reduced scheme is open, closed,
 and geometrically connected. The point factors through the open subscheme of that component. -/
@@ -74,40 +62,21 @@ theorem exists_geometricallyConnected_component {k : Type} [Field k]
 /-- If an open subscheme is saturated for a morphism and its composite to the target is
 surjective, then its geometric connectedness is inherited by the whole scheme. -/
 theorem geometricallyConnected_of_saturated_open {S : Scheme} {C X U : Over S}
-    (e : U ⟶ C) [IsOpenImmersion e.left] [GeometricallyConnected U.hom]
+    (e : U ⟶ C) [GeometricallyConnected U.hom]
     (c : C ⟶ X) [Surjective (e ≫ c).left]
     (h : ∀ {V : Over S} (y : V ⟶ U) (w : V ⟶ C),
       y ≫ e ≫ c = w ≫ c → ∃ z : V ⟶ U, z ≫ e = w) :
     GeometricallyConnected C.hom := by
-  let V := Over.mk (pullback.snd (e.left ≫ c.left) c.left ≫ C.hom)
-  let y : V ⟶ U := Over.homMk (pullback.fst (e.left ≫ c.left) c.left) (by
-    change pullback.fst (e.left ≫ c.left) c.left ≫ U.hom =
-      pullback.snd (e.left ≫ c.left) c.left ≫ C.hom
-    rw [← Over.w (e ≫ c), ← Over.w c]
-    change pullback.fst (e.left ≫ c.left) c.left ≫ (e.left ≫ c.left) ≫ X.hom =
-      pullback.snd (e.left ≫ c.left) c.left ≫ c.left ≫ X.hom
-    rw [← Category.assoc, pullback.condition, Category.assoc])
-  let w : V ⟶ C := Over.homMk (pullback.snd (e.left ≫ c.left) c.left)
-  have hyw : y ≫ e ≫ c = w ≫ c := by
-    apply Over.OverMorphism.ext
-    exact pullback.condition
-  obtain ⟨z, hz⟩ := h y w hyw
-  have : Surjective (e.left ≫ c.left) := ‹Surjective (e ≫ c).left›
-  have : Surjective w.left := by
-    change Surjective (pullback.snd (e.left ≫ c.left) c.left)
-    infer_instance
+  obtain ⟨z, hz⟩ := h (pullback.fst (e ≫ c) c) (pullback.snd (e ≫ c) c) pullback.condition
+  have hs : Surjective (pullback.snd (e ≫ c) c).left :=
+    MorphismProperty.of_isPullback (P := @Surjective)
+      ((IsPullback.of_hasPullback (e ≫ c) c).map (Over.forget S)) ‹Surjective (e ≫ c).left›
   have : Surjective (z.left ≫ e.left) := by
-    change Surjective (z ≫ e).left
-    rw [hz]
-    infer_instance
+    rw [← Over.comp_left, hz]
+    exact hs
   have : Surjective e.left := Surjective.of_comp z.left e.left
-  have : Epi e.left.base := (TopCat.epi_iff_surjective _).mpr e.left.surjective
-  have : IsIso e.left := IsOpenImmersion.isIso _
-  constructor
-  intro L _ i Z a b hp
-  have hp' : IsPullback (a ≫ inv e.left) b U.hom i :=
-    hp.of_iso' (.refl _) (asIso e.left) (.refl _) (.refl _)
-      (by simp) (by simp) (by simp) (by simp)
-  exact GeometricallyConnected.geometrically_connectedSpace i _ _ hp'
+  have : GeometricallyConnected (e.left ≫ C.hom) := by rw [Over.w]; infer_instance
+  exact OAI.AlgebraicGeometry.Quotients.FiniteDescent.Proper.Construction.Geometry.geometricallyConnected_of_comp
+    e.left C.hom
 
 end SectionConjecture.Standard

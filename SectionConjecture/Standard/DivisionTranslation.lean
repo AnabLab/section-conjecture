@@ -1,4 +1,4 @@
-import SectionConjecture.Foundations.Jacobian
+import SectionConjecture.Foundations.JacobianPullback
 import Mathlib.AlgebraicGeometry.Geometrically.Connected
 import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.Descent
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
@@ -6,7 +6,7 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 /-!
 # Stabilizer of the pointed component of a division cover
 
-In §2 (intnorms.tex l.13–15), translate any family of points on the pointed component by
+In §2 (intnorms.tex l.13–16), translate any family of points on the pointed component by
 the difference of two families over the same base point. The result remains on the
 component since the translation takes one of the two families to the other.
 -/
@@ -65,11 +65,7 @@ variable {k : Type} [Field k] {C U V X : Over (Spec (.of k))} {A : AbelianVariet
 
 private theorem toOverHom_pow_mulBy (f : V ⟶ A.toOver) (n : ℕ) :
     f ≫ toOverHom (AbelianVariety.mulBy A n) = f ^ n := by
-  have hp (g : A ⟶ A) (m : ℕ) : toOverHom (g ^ m) = toOverHom g ^ m := by
-    induction m with
-    | zero => simp
-    | succ m ih => rw [pow_succ, toOverHom_mul, ih, pow_succ]
-  rw [AbelianVariety.mulBy_eq_zpow, zpow_natCast, hp, toOverHom_id,
+  rw [AbelianVariety.mulBy_eq_zpow, zpow_natCast, SmoothProjCurve.toOverHom_pow, toOverHom_id,
     MonObj.comp_pow, Category.comp_id]
 
 /-- On a clopen geometrically connected subcover, differences in a single fiber act by

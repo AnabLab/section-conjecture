@@ -1,3 +1,4 @@
+import OAI.AlgebraicGeometry.Quotients.FiniteDescent.Epi
 import SectionConjecture.Standard.DivisionTranslation
 import SectionConjecture.Standard.AbelianQuotient
 import Mathlib.AlgebraicGeometry.Sites.Fpqc
@@ -5,7 +6,7 @@ import Mathlib.AlgebraicGeometry.Sites.Fpqc
 /-!
 # Saturation of the component through the origin
 
-For §2 (intnorms.tex, l.13–15), quotient the Albanese variety by the fiber of the pointed
+For §2 (intnorms.tex, l.13–16), quotient the Albanese variety by the fiber of the pointed
 component over the base point. The quotient map factors through multiplication by `N`,
 so this fiber contains the full kernel of multiplication.
 -/
@@ -35,13 +36,9 @@ theorem exists_mulBy_fac_of_isAlbanese (ha : AbelianVariety.IsAlbanese x₀ a)
     (q : A ⟶ B) (hq : ∀ {V : Over (Spec (.of k))} (y z : V ⟶ U),
       y ≫ p = z ≫ p → y ≫ u ≫ toOverHom q = z ≫ u ≫ toOverHom q) :
     ∃ g : A ⟶ B, q = AbelianVariety.mulBy A N ≫ g := by
-  let f := u ≫ toOverHom q
-  have hp := (IsPullback.of_hasPullback p p).map (Over.forget _)
-  obtain ⟨b, hb⟩ := IsRegularEpi.exists_of_isKernelPair p.left hp f.left
-    (congrArg Over.Hom.left (hq _ _ pullback.condition))
-  let b' : X ⟶ B.toOver := Over.homMk b (by
-    rw [← cancel_epi p.left, ← Category.assoc, hb, Over.w, Over.w])
-  have hb' : p ≫ b' = f := Over.OverMorphism.ext hb
+  obtain ⟨b', hb', -⟩ :=
+    OAI.AlgebraicGeometry.Quotients.FiniteDescent.Epi.Construction.existsUnique_desc_over
+      p (u ≫ toOverHom q) fun _ y z ↦ hq y z
   have hb₀ : x₀ ≫ b' = η[B.toOver] := by
     rw [← hx, Category.assoc, hb']
     exact AbelianVariety.comp_toOverHom_eq_one hu q
