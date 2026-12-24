@@ -63,7 +63,7 @@ Grade each rubric `green`, `red` or `na` (not applicable).
 | `reuse` | Results already in Mathlib, openai/math or another dependency are used, not re-proved or assumed. Nothing duplicates a lemma that is already in the project. |
 | `proofs` | The proofs are reasonable and robust: no `maxHeartbeats` above `400000`, no needlessly slow or fragile tactic scripts. A goal the pull request claims to prove has no `sorry` left. |
 | `style` | Mathlib naming conventions, docstrings on public declarations, sensible file placement. New files needn't be imported from `SectionConjecture.lean`. |
-| `scope` | One goal, or several related ones (for example all goals of one file). The body says what was done. There are no unrelated changes. A missing `closes #N` is never a reason to request changes: goals close by themselves once `main` proves them. |
+| `scope` | One goal, or several related ones (for example all goals of one file). The body says what was done. There are no unrelated changes. **A reduction divides the goal where its proof divides** (AGENTS.md, step 5): every new sorried lemma is a real step of the proof, and the pull request or the docstrings say why. It is red if a new lemma is only the goal in other words, or the place where the author stopped. A missing `closes #N` is never a reason to request changes: goals close by themselves once `main` proves them. |
 
 ## Verdicts
 

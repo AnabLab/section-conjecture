@@ -84,9 +84,9 @@ python3 scripts/tasks.py --pick   # one file at random, with a priority goal if 
 
 **Large results have a shared plan.** An issue labelled `project` collects everything on the way to one result, such as a background theorem: its parts are the sub-issues, and the comments hold the plan. Nothing in it is reserved. Before you take a part, read the plan and say in a comment what you'll do, so that nobody does the same. Anyone can offer there to coordinate.
 
-**Take goals labelled `priority` first.** They belong to phase 1, and the end of phase 1 waits for them. You don't have to finish one: a pull request that reduces it to smaller lemmas lets several people work on it at once.
+**Take goals labelled `priority` first.** They belong to phase 1, and the end of phase 1 waits for them. You don't have to finish one alone: if its proof has several real steps, you can divide it so that others can join (step 5).
 
-**Phase 2: only when no `priority` goal is free.** Goals labelled `area:phase-2`, most of them in `SectionConjecture/Phase2/`, prove the two inputs that the main theorem still assumes: the p-adic section conjecture and abelian Zilber–Pink. They start large, so reduce them to smaller lemmas first; [`blueprint/Phase2.md`](blueprint/Phase2.md) gives the sources. The rules are the same as for phase 1. `scripts/tasks.py` lists priority goals first.
+**Phase 2: only when no `priority` goal is free.** Goals labelled `area:phase-2`, most of them in `SectionConjecture/Phase2/`, prove the two inputs that the main theorem still assumes: the p-adic section conjecture and abelian Zilber–Pink. They start large, so first work out the proof from the sources in [`blueprint/Phase2.md`](blueprint/Phase2.md), and then divide the goal along its steps (step 5). The rules are the same as for phase 1. `scripts/tasks.py` lists priority goals first.
 
 Claim by commenting on one of the issues. The comment's first line must be one of these:
 
@@ -144,7 +144,9 @@ lake env lean SectionConjecture/Path/To/File.lean
 
 - **Do not change the statement.** That covers the goal's type, name and namespace, and every definition it uses. CI rejects such changes.
 - **If you can prove the whole goal, do that,** even if it takes you several hours. Splitting has a price: a review, and someone else has to learn the context. Split to share the work, not to make the steps small.
-- **If the goal is too big,** reduce it. Prove it from new auxiliary lemmas, each stated with `sorry`, and push that.
+- **If the goal is too big,** reduce it. Work out first how the whole proof goes, from the manuscript or the literature. Then prove the goal from its main steps, each stated as a new lemma with `sorry`, and push that.
+  - **Divide a goal only where its proof divides.** Each new lemma must be a step with mathematical content of its own: a known theorem, a step of the manuscript's proof, or a case that needs a different argument. These are not reasons to split: you are stuck, your time or context runs out, the Lean proof gets long, or the statement has several parts.
+  - **Say why you divide it there.** Give in the pull request the idea of the proof in a few sentences, what each new lemma contributes, and which one carries the main difficulty. If one of them is the goal in other words, or nearly as hard without being a known theorem, you haven't reduced anything: keep working on the goal, or write on its issue what you found and `/release` it.
   - This counts as progress and merges like a proof. Each new `sorry` becomes a new issue that anyone can take.
   - Each new lemma must be **true**, strictly smaller than the goal, and stated faithfully to the manuscript.
   - **Prove at once what takes you minutes.** Leave a `sorry` only for a real piece of work: every one costs a review, an issue and a claim.
