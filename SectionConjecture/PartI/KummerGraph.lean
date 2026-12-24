@@ -189,8 +189,8 @@ setting of `exists_deckComparison_isGlobalKummerPair`: for a primitive `p^m`-th 
 `p^m D = div a`, `a` with the Kummer character `ζ_m^{Sh(v)}` on `Gal(Ω/K̄ · F_n)`, and
 `ι(Σ D) ∈ J_n[p^m](K̄)` (`IsGlobalKummerPair`).
 
-Proof sketch. The stabilizer of the level `T/p^n` is `Δ_n` (`geomStab`), and
-`geomPreimage Δ_n = Gal(Ω/K̄ · F_n)`. The character `σ ↦ ζ_m^{Sh(v)(σ̄)}` of `Gal(Ω/K̄ · F_n)` is
+Proof sketch. The stabilizer of the level `T/p^n` is `Δ_n` (`geomStab_gammaLevel`), and
+`geomPreimage Δ_n = Gal(Ω/K̄ · F_n)` (`geomPreimage_geomTateLevel`). The character `σ ↦ ζ_m^{Sh(v)(σ̄)}` of `Gal(Ω/K̄ · F_n)` is
 continuous, so by Hilbert 90 (`Standard.KummerFixing.exists_kummerChar_eq`) it is the Kummer
 character of some `a ∈ (K̄ · F_n)ˣ`. It is trivial on `towerKernel ⊆ geomPreimage Δ_n`
 (`towerKernel_le_geomPreimage`), which contains the inertia groups, so `p^m` divides the order
