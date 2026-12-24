@@ -301,3 +301,6 @@ def IsLocalKummerPair (ζ : ℕ → Ω F) (n m : ℕ)
 end Pair
 
 end SectionConjecture
+
+/-- Only a test of CI. -/
+theorem SectionConjecture.lightBuildTest : 1 + 1 = 2 := rfl
