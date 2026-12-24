@@ -507,6 +507,7 @@ theorem map_inclHom_eq_zero_of_mem {m : ℕ} {w : continuousCohomology 2 (levelM
     (OuterPullback.inclHom ρ) (ContinuousMonoidHom.ext fun _ ↦ rfl) (levelModRep p s χ H m) 2 w
     hw
 
+omit [TotallyDisconnectedSpace D] in
 include hρ hχ hH in
 /-- **Geometric degree zero passes to the limit**: if all the reductions of a class of
 `H²(Π, ℤ_p[Γ/H](1))` lie in `H²(Π, ℤ/p^m[Γ/H](1))₁`, then the class restricts to zero on `Δ`.
