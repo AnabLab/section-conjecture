@@ -204,6 +204,60 @@ theorem exists_mem_inertiaSubgroup_res_eq_of_padic [NumberField K] {p : ℕ} [Fa
     rw [res_apply_coe, hσ]
     exact (ht c).symm
 
+/-- **Inertia at the place of a `K_w`-point maps onto inertia of the constants.** Let
+`ι : F → K_w` be a `K`-embedding and `v` a valuation subring of `Ω` with `v ∩ F = ι⁻¹(O_w)`
+and `v ∩ K̄ = W`. Every `τ` in the inertia group of `W` over `K` is the restriction of an
+element of the inertia group of `v` over `F`.
+
+Take `κ : K_w → ℚ̄_p` from `exists_padic_integral_embedding` and extend `κ ι` to
+`J : Ω → ℚ̄_p`. The pullback of the integers of `ℚ̄_p` along `J` lies over `v ∩ F`, so it is
+`ρ⁻¹ v` for some `ρ ∈ Gal(Ω/F)` (`exists_smul_eq_of_eq_comap`), and `J ρ⁻¹` realizes `v`. An
+element of `G_{ℚ_p}` fixing `κ(K)` fixes `κ(K_w)`, as it is continuous and `K` is dense in `K_w`;
+so `exists_mem_inertiaSubgroup_res_eq_of_padic` applies. -/
+theorem exists_mem_inertiaSubgroup_res_eq_of_algHom [NumberField K]
+    (w : HeightOneSpectrum (𝓞 K)) (ι : F →ₐ[K] w.adicCompletion K) (v : ValuationSubring (Ω F))
+    (hvF : v.comap (algebraMap F (Ω F)) =
+      (w.adicCompletionIntegers K).comap (ι : F →+* w.adicCompletion K))
+    (W : ValuationSubring (Kbar K F)) (hvW : v.comap (algebraMap (Kbar K F) (Ω F)) = W)
+    (τ : W.decompositionSubgroup K) (hτ : τ ∈ ValuationSubring.inertiaSubgroup K W) :
+    ∃ σ : v.decompositionSubgroup F, σ ∈ ValuationSubring.inertiaSubgroup F v ∧
+      res K F σ = τ := by
+  obtain ⟨p, _, κ, hκ, hint⟩ := exists_padic_integral_embedding w
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  let : Algebra F (Qpbar p) := (κ.comp (ι : F →+* w.adicCompletion K)).toAlgebra
+  let J : Ω F →ₐ[F] Qpbar p := IsAlgClosed.lift
+  have hJ (x : F) : J (algebraMap F (Ω F) x) = κ (ι x) := J.commutes x
+  -- move the pullback of the integers of `ℚ̄_p` to `v` by an element of `Gal(Ω/F)`
+  have h₀ : ((integers (Qpbar p)).comap J.toRingHom).comap (algebraMap F (Ω F)) =
+      v.comap (algebraMap F (Ω F)) := by
+    rw [hvF]
+    ext x
+    rw [ValuationSubring.mem_comap, ValuationSubring.mem_comap, ValuationSubring.mem_comap,
+      mem_integers, ← hint]
+    exact iff_of_eq (congrArg (‖·‖ ≤ 1) (hJ x))
+  obtain ⟨ρ, hρ⟩ := exists_smul_eq_of_eq_comap _ v h₀
+  have hρF (y : F) : ρ.symm (algebraMap F (Ω F) y) = algebraMap F (Ω F) y := ρ.symm.commutes y
+  refine exists_mem_inertiaSubgroup_res_eq_of_padic (J.toRingHom.comp ρ.symm.toRingHom) v ?_ ?_
+    W hvW τ hτ
+  · rw [← hρ]
+    ext x
+    rw [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, AlgEquiv.smul_def,
+      AlgEquiv.aut_inv]
+    rfl
+  · intro t ht x
+    change t (J (ρ.symm (algebraMap F (Ω F) x))) = J (ρ.symm (algebraMap F (Ω F) x))
+    rw [hρF, hJ]
+    have hK (k : K) : t (κ (algebraMap K (w.adicCompletion K) k)) =
+        κ (algebraMap K (w.adicCompletion K) k) := by
+      have h := ht k
+      change t (J (ρ.symm (algebraMap K (Ω F) k))) = J (ρ.symm (algebraMap K (Ω F) k)) at h
+      rw [IsScalarTower.algebraMap_apply K F (Ω F), hρF, hJ, AlgHom.commutes] at h
+      exact h
+    have htc : Continuous t :=
+      (AddMonoidHomClass.isometry_of_norm t (norm_gqp_apply t)).continuous
+    exact (HeightOneSpectrum.denseRange_algebraMap (K := K) (v := w)).induction_on (ι x)
+      (isClosed_eq (htc.comp hκ) hκ) hK
+
 end Lift
 
 end SectionConjecture

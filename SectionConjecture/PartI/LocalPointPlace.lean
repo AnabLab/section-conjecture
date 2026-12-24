@@ -1,4 +1,5 @@
 import SectionConjecture.Curves.Pi1
+import SectionConjecture.PartI.LocalPointLift
 import SectionConjecture.Standard.GenericLocalPoint
 
 /-!
@@ -13,7 +14,8 @@ the place `v` of `Ω` extends the valuation ring `ι⁻¹(O_w)` of `E`.
 * `exists_valuationSubring_comap_eq_of_algHom`: such a `v` exists over any given place `W` of
   `K̄` over `w`, if `K` is algebraically closed in `E`.
 * `apply_eq_of_mem_decompositionSubgroup`: the decomposition group of `v` over `F` fixes `E`.
-* `exists_mem_inertiaSubgroup_res_eq`: its inertia group over `F` maps onto that of `W`.
+* `exists_mem_inertiaSubgroup_res_eq`: its inertia group over `F` maps onto that of `W`. This is
+  proved in `PartI/LocalPointLift.lean` by realizing `v` through an embedding `Ω → ℚ̄_p`.
 
 Mathlib has Chevalley's extension theorem (`LocalSubring.exists_le_valuationSubring`) and the
 transitivity of the Galois action on the primes over a prime in a finite Galois extension
@@ -95,6 +97,8 @@ theorem exists_mem_inertiaSubgroup_res_eq [NumberField K] (hF : IsCurveFunctionF
     (τ : W.decompositionSubgroup K) (hτ : τ ∈ ValuationSubring.inertiaSubgroup K W) :
     ∃ σ : v.decompositionSubgroup F, σ ∈ ValuationSubring.inertiaSubgroup F v ∧
       res K F σ = τ := by
-  sorry
+  -- the route through `ℚ̄_p` does not need `hF`
+  have _ := hF
+  exact exists_mem_inertiaSubgroup_res_eq_of_algHom w ι v hvF W hvW τ hτ
 
 end SectionConjecture
