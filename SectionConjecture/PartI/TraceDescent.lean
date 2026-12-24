@@ -8,6 +8,8 @@ In Lemma 4.1 (`splitlocal.tex`, lines 193–202), the field of good reduction is
 After summing the orbits of Lemma 2.2 (`intnorms.tex`, lines 200–217), divisibility
 by `p ^ (m + t)` over `E` gives divisibility by `p ^ m` over `k` up to `p ^ t`-torsion,
 where `t = v_p([E : k])` is independent of the abelian variety.
+The open input to `uniform_trace_of_good_reduction` is `uniform_good_trace` over
+the field of good reduction.
 -/
 
 namespace SectionConjecture.PartI
@@ -72,5 +74,44 @@ theorem exists_division_descent [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ
   refine ⟨t, fun B m T U h ↦ ?_⟩
   obtain ⟨Q, hQ⟩ := ht B m T U h
   exact ⟨Q, p ^ t, pow_pos (Fact.out : p.Prime).pos t, hQ⟩
+
+/-- The group form of `eq:splittrace` in Lemma 4.1 (`splitlocal.tex`, lines 87–98 and
+193–202). For fixed `E/k` and Frobenius exponent `D`, one constant works for all `B`.
+We sum the orbits of Lemma 2.2 (`intnorms.tex`, lines 200–217) before descending
+division to `k` up to torsion. -/
+theorem uniform_trace_of_good_reduction [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]]
+    {D : ℕ} (hp : p ≠ 2) (hD : 2 ≤ D) (E : IntermediateField k ℂ_[p]) [FiniteDimensional k E] :
+    ∃ C : ℝ, ∀ (B : SAV.AbVar k) (𝒜 : (B.baseChange E).GoodModel (intSubring p E)),
+      𝒜.FrobeniusBound p D →
+      ∀ (m : ℕ) (L : IntermediateField k ℂ_[p]) [FiniteDimensional k L],
+        D * (m + C) ≤ different p k L → ∀ P : B.Point L,
+          ∃ Q : B.Point k, ∃ j : ℕ, 0 < j ∧
+            j • (pointTrace p B L P - B.map (Algebra.ofId k ℂ_[p]) (p ^ m • Q)) = 0 := by
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨t, ht⟩ := exists_division_descent p E
+  obtain ⟨c, hc⟩ := exists_different_le_add p E
+  obtain ⟨C₀, hgood⟩ := uniform_good_trace_baseChange p hp hD E
+  refine ⟨(t : ℝ) + C₀ + c / D, ?_⟩
+  intro B 𝒜 h𝒜 m L _ hδ P
+  let S : AddSubgroup (B.Point ℂ_[p]) :=
+    ((B.map E.val).comp (nsmulAddMonoidHom (p ^ (m + t)))).range
+  have htrace : pointTrace p B L P ∈ S := by
+    rw [pointTrace, finsum_eq_sum_of_fintype, AddMonoidHom.finsetSum_apply]
+    refine sum_embeddings_mem E S (fun σ : L →ₐ[k] ℂ_[p] ↦ B.map σ P) ?_
+    intro M _ ι
+    have hM : D * (↑(m + t) + C₀) ≤ different p E M := by
+      have hD' : 0 < (D : ℝ) := Nat.cast_pos.mpr (lt_of_lt_of_le (by decide) hD)
+      have h := hδ.trans (hc L M ι)
+      rw [← add_assoc, mul_add, mul_div_cancel₀ _ hD'.ne'] at h
+      rw [Nat.cast_add, add_assoc]
+      exact le_of_add_le_add_right h
+    simp only [B.map_comp]
+    obtain ⟨U, hU⟩ := hgood B 𝒜 h𝒜 (m + t) M hM (B.map ι P)
+    exact ⟨U, hU.symm⟩
+  obtain ⟨U, hU⟩ := htrace
+  obtain ⟨T, hT⟩ := pointTrace_rational p B L P
+  obtain ⟨Q, j, hj, hQ⟩ := ht B m T U (hT.symm.trans hU.symm)
+  refine ⟨Q, j, hj, ?_⟩
+  rw [hT, ← map_sub, ← map_nsmul, hQ, map_zero]
 
 end SectionConjecture.PartI
