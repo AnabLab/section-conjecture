@@ -1,4 +1,4 @@
-Make fifty-three TauCeti files compile with our Mathlib version.
+Make fifty-five TauCeti files compile with our Mathlib version.
 
 TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 
@@ -35,7 +35,8 @@ The places and divisors of function fields and Riemann-Roch need six of the file
 `Profinite.CompletedGroupAlgebra`, needs `Group/Quotient/Basic` (#598, also by Riccardo Brasca).
 Continuous cohomology, `RepresentationTheory/Homological/ContCohomology`, needs eighteen, and
 the pro-`p` groups and the completed group algebra, `Profinite/ProP` and
-`Profinite/CompletedGroupAlgebra`, the other twenty-six (#605).
+`Profinite/CompletedGroupAlgebra`, the other twenty-six (#605). The tangent space at an
+augmentation point, `TangentSpace/Affine` and `Dimension`, needs two (#640, by Riccardo Brasca).
 
 scripts/cache-get.sh applies this patch. None of the files compiled before, so no
 older cached file depends on their text, and the key in scripts/cache-key.sh can stay.
@@ -85,6 +86,39 @@ If you change a file that the cache already holds in compiled form, change the k
          AlgEquiv.apply_symm_apply]
        exact RingEquiv.coe_subringCongr_apply _ _
      have hg (z : X) :
+--- a/TauCeti/AlgebraicGeometry/TangentSpace/Affine.lean
++++ b/TauCeti/AlgebraicGeometry/TangentSpace/Affine.lean
+@@ -83,11 +83,14 @@
+ `k`-algebra. -/
+ noncomputable def kernelResidueFieldAlgEquiv :
+     k ≃ₐ[k] IsLocalRing.ResidueField
+-      ((Spec (CommRingCat.of H)).presheaf.stalk (kernelPoint f)) :=
+-  (Ideal.quotientKerAlgEquivOfRightInverse (f := f) (g := algebraMap k H)
+-    (fun r ↦ f.commutes r)).symm.trans
+-    ((IsLocalization.AtPrime.equivQuotMaximalIdeal (RingHom.ker (f : H →+* k))
+-      ((Spec (CommRingCat.of H)).presheaf.stalk (kernelPoint f))).restrictScalars k)
++      ((Spec (CommRingCat.of H)).presheaf.stalk (kernelPoint f)) := by
++  let S := (Spec (CommRingCat.of H)).presheaf.stalk (kernelPoint f)
++  let I := RingHom.ker (f : H →+* k)
++  let e : (H ⧸ I) ≃ₐ[k] IsLocalRing.ResidueField S :=
++    AlgEquiv.ofRingEquiv (f := IsLocalization.AtPrime.equivQuotMaximalIdeal I S)
++      fun r ↦ IsLocalization.AtPrime.equivQuotMaximalIdeal_apply_mk I S (algebraMap k H r)
++  exact (Ideal.quotientKerAlgEquivOfRightInverse (f := f) (g := algebraMap k H)
++    (fun r ↦ f.commutes r)).symm.trans e
+ 
+ /-- The cotangent space of an augmentation kernel is canonically the Zariski cotangent space of
+ the affine spectrum at the corresponding point.
+--- a/TauCeti/AlgebraicGeometry/TangentSpace/Dimension.lean
++++ b/TauCeti/AlgebraicGeometry/TangentSpace/Dimension.lean
+@@ -45,7 +45,7 @@
+     (kernelCotangentLinearEquivZariski f).toAddEquiv
+     (kernelResidueFieldAlgEquiv f).bijective (fun r x ↦ by
+       have hr : kernelResidueFieldAlgEquiv f r = _ := (kernelResidueFieldAlgEquiv f).commutes r
+-      simpa only [AlgEquiv.coe_toRingEquiv, LinearEquiv.coe_toAddEquiv,
++      simpa only [AlgEquiv.coe_ringEquiv, LinearEquiv.coe_toAddEquiv,
+         LinearEquiv.coe_addEquiv_apply, hr,
+         IsScalarTower.algebraMap_smul] using (kernelCotangentLinearEquivZariski f).map_smul r x)
+   simpa only [Cardinal.toNat_lift, Module.finrank] using congrArg Cardinal.toNat h
 --- a/TauCeti/FieldTheory/FunctionField/AffineModel/Extension.lean
 +++ b/TauCeti/FieldTheory/FunctionField/AffineModel/Extension.lean
 @@ -163,7 +163,8 @@
