@@ -44,7 +44,9 @@ REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 CONTEXT = "review"
 RUBRICS = ["faithfulness", "integrity", "reuse", "proofs", "style", "scope"]
 MARK = re.compile(r"<!--\s*sc-review:v1\s*(\{.*?\})\s*-->", re.S)
-NEEDS_REVIEW = "<!-- sc-needs-review:v1 -->"  # the job `needs-review` in ci.yml writes this
+# The job `needs-review` in ci.yml ends its comments with this. It contains a fingerprint of the
+# changes in files that the pull request doesn't touch (scripts/queue-compare.py).
+NEEDS_REVIEW = re.compile(r"<!-- sc-needs-review:v1 (\w+) -->\s*\Z")
 HERE = os.path.dirname(os.path.abspath(__file__))
 OWNERS_FILE = os.path.join(HERE, "..", ".github", "CODEOWNERS")
 FREE = re.compile(r"SectionConjecture(/[\w/]+)?\.lean|blueprint/[\w-]+\.md")
@@ -111,18 +113,12 @@ def changed_files(number):
 
 
 def asked_for_review(number):
-    """When the merge queue last found that this pull request changes what another file says, or ""."""
-    return max((c["created_at"] for c in lines(f"repos/{REPO}/issues/{number}/comments?per_page=100")
-                if NEEDS_REVIEW in (c.get("body") or "") and c["user"]["login"] == "github-actions[bot]"),
-               default="")
-
-
-def proof_only_run(head):
-    """CI's successful `proof-only` check of this commit, or None."""
-    runs = json.loads(gh("api", f"repos/{REPO}/commits/{head}/check-runs?check_name=proof-only"
-                                "&per_page=100"))["check_runs"]
-    runs = sorted((r for r in runs if r["app"]["slug"] == "github-actions"), key=lambda r: r["id"])
-    return runs[-1] if runs and runs[-1]["conclusion"] == "success" else None
+    """When the merge queue last found that this pull request changes what other files say, and
+    the fingerprint of these changes; two empty strings if it never did."""
+    return max(((c["created_at"], m[1])
+                for c in lines(f"repos/{REPO}/issues/{number}/comments?per_page=100")
+                if c["user"]["login"] == "github-actions[bot]" and (m := NEEDS_REVIEW.search(c.get("body") or ""))),
+               default=("", ""))
 
 
 def proof_only(head, author, files, rules, asked):
@@ -133,9 +129,13 @@ def proof_only(head, author, files, rules, asked):
         return None
     if not trusted(author):
         return None
-    run = proof_only_run(head)
+    runs = json.loads(gh("api", f"repos/{REPO}/commits/{head}/check-runs?check_name=proof-only"
+                                "&per_page=100"))["check_runs"]
+    runs = sorted((r for r in runs if r["app"]["slug"] == "github-actions"), key=lambda r: r["id"])
+    if not runs or runs[-1]["conclusion"] != "success":
+        return None
     # After the merge queue has found a change, CI compiles the whole project (scripts/light-build.py).
-    return run["html_url"] if run and run["started_at"] > asked else None
+    return runs[-1]["html_url"] if runs[-1]["started_at"] > asked else None
 
 
 def upkeep(author, files, rules):
@@ -240,7 +240,7 @@ def gate(number, head=None):
     pr = json.loads(gh("api", f"repos/{REPO}/pulls/{number}"))
     head, author = head or pr["head"]["sha"], pr["user"]["login"]
     reviews = lines(f"repos/{REPO}/pulls/{number}/reviews?per_page=100")
-    asked = asked_for_review(number)
+    asked, _ = asked_for_review(number)
     latest = verdicts(number, head, author, reviews, asked)
     blocks = [(u, url) for u, (v, url) in latest.items() if v == "block"]
     changes = [(u, url) for u, (v, url) in latest.items() if v == "request_changes"]

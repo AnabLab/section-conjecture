@@ -110,7 +110,7 @@ jobs:
     outputs:
       proof_only: ${{ steps.classify.outputs.proof_only }}
       changes: ${{ steps.compare.outputs.changes }}
-      pr: ${{ steps.compare.outputs.pr }}
+      fingerprint: ${{ steps.compare.outputs.fingerprint }}
       deps_packed: ${{ steps.deps-pack.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v4
@@ -317,8 +317,8 @@ jobs:
           path: .lake/check
           if-no-files-found: ignore
 
-      # Everything is compiled only here, so only here it shows if a pull request without a review
-      # changes what another file says. Then the job `needs-review` asks for one.
+      # Everything is compiled only here, so only here it shows if a pull request changes what
+      # another file says. Then the job `needs-review` asks for a review of that.
       - name: Does another file say something else now?
         id: compare
         if: github.event_name == 'merge_group'
@@ -428,8 +428,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      PR: ${{ needs.build.outputs.pr }}
       CHANGES: ${{ needs.build.outputs.changes }}
+      FINGERPRINT: ${{ needs.build.outputs.fingerprint }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -439,11 +439,15 @@ jobs:
           {
             echo "**This pull request needs a review after all.** The merge queue compiled the whole project with it and found that it"
             printf '\n```\n%s\n```\n\n' "${CHANGES//\`/}"
-            echo "A new instance, name or import can do that to a file that you didn't touch. If you don't want it, change the pull request. If it is right, explain it here for the reviewer, merge \`main\` into the branch and push. From now on, CI builds the whole project for this pull request and says there if it needs a review. Approvals from before this comment no longer count."
-            echo "<!-- sc-needs-review:v1 -->"
+            echo "A new instance, name or import can do that to a file that you didn't touch. If you don't want it, change the pull request. If it is right, explain it here for the reviewer, merge \`main\` into the branch and push. From now on, CI builds the whole project for this pull request."
+            echo
+            echo "**Reviewers:** please check this list. Only approvals from after this comment count, and they cover exactly these changes in files that the pull request doesn't touch. If they change, the merge queue asks again."
+            echo "<!-- sc-needs-review:v1 ${FINGERPRINT//[^0-9a-f]/} -->"
           } > /tmp/comment
-          gh pr comment "$PR" --body-file /tmp/comment
-          python3 scripts/review-gate.py "$PR"
+          # From the queue's branch, not from the build job, which has run the pull request's code.
+          pr="$(sed -nE 's#.*/pr-([0-9]+)-[0-9a-f]+$#\1#p' <<< "$GITHUB_REF")"
+          gh pr comment "$pr" --body-file /tmp/comment
+          python3 scripts/review-gate.py "$pr"
 
   publish:
     needs: [queue-run, build]

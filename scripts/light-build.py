@@ -68,7 +68,7 @@ def refusal(changes, patterns):
 
 def history(number):
     """Why the merge queue's experience with this pull request calls for a full build, or None."""
-    if gate.asked_for_review(number):
+    if gate.asked_for_review(number)[0]:
         return "the merge queue found that it changes what another file says"
     runs = json.loads(gate.gh("api", f"repos/{gate.REPO}/actions/workflows/ci.yml/runs"
                                      "?event=merge_group&status=failure&per_page=100"))["workflow_runs"]

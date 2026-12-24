@@ -308,7 +308,7 @@ class LightBuild(unittest.TestCase):
     def test_history(self):
         def ask(asked, *branches):
             runs = json.dumps({"workflow_runs": [{"head_branch": b} for b in branches]})
-            with mock.patch.object(light.gate, "asked_for_review", lambda n: asked), \
+            with mock.patch.object(light.gate, "asked_for_review", lambda n: (asked, "ab")), \
                     mock.patch.object(light.gate, "gh", lambda *a: runs):
                 return light.history("12")
         self.assertIsNone(ask("", "gh-readonly-queue/main/pr-123-ab", "gh-readonly-queue/main/pr-1-ab", None))
@@ -370,26 +370,48 @@ class QueueCompare(unittest.TestCase):
             self.assertEqual(why(same), [])
             self.assertEqual(why(other), ["changes theorem b"])
 
-    def test_seen(self):
-        """A comparison is needed unless a reviewer could know what changes in other files."""
-        cached = queue_compare.gate._perm
+    def test_elsewhere(self):
+        """A.lean is touched. B.lean isn't, but `b` now uses an instance from A.lean."""
+        def state(folder, a, b, more=""):
+            os.mkdir(folder)
+            with open(os.path.join(folder, "decls.lock"), "w") as f:
+                f.write(f"SectionConjecture.A\tdefinition\t{a}\ta\t2:{a}\n"
+                        f"SectionConjecture.B\ttheorem\t{b}\tb\t2:{b}\n" + more)
+            open(os.path.join(folder, "tasks.lock"), "w").close()
+        with tempfile.TemporaryDirectory() as tmp:
+            def ask(name, *args):
+                state(os.path.join(tmp, name), *args)
+                return queue_compare.elsewhere(os.path.join(tmp, "before"), os.path.join(tmp, name),
+                                               ["SectionConjecture/A.lean", "blueprint/x.md"])
+            nothing = ask("before", 1, 1)
+            self.assertEqual(nothing[0], [])
+            self.assertEqual(ask("own", 2, 1, "SectionConjecture.A\ttheorem\t5\tnew\t2:5\n"), nothing)
+            self.assertEqual(ask("b2", 1, 2)[0], ["changes theorem b"])
+            self.assertEqual(ask("b2again", 3, 2)[1], ask("b2more", 1, 2)[1])
+            self.assertNotEqual(ask("b3", 1, 3)[1], ask("b2last", 1, 2)[1])  # it says something else
 
-        def seen(state, text, checked=None, asked=""):
-            run = {"started_at": checked} if checked else None
-            with mock.patch.object(queue_compare.gate, "gate", lambda n, head: ({}, state, text, "u")), \
-                    mock.patch.object(queue_compare.gate, "proof_only_run", lambda head: run), \
-                    mock.patch.object(queue_compare.gate, "asked_for_review", lambda n: asked):
-                return queue_compare.seen("1", "c")
-        self.assertTrue(seen("success", "approved by bob"))  # there was a full build
-        self.assertTrue(seen("success", "no review needed: a maintainer's change without Lean files"))
-        self.assertIsNone(seen("success", "approved by bob", checked="1"))
-        self.assertIsNone(seen("success", "no review needed: CI verified that ...", checked="1"))
-        self.assertTrue(seen("success", "approved by bob", checked="1", asked="2"))
-        # Perhaps a light build that was planned before the merge queue asked for a review.
-        self.assertIsNone(seen("success", "approved by bob", checked="3", asked="2"))
-        # GitHub didn't answer one of the gate's questions: ask again, and don't blame anybody.
+    def test_objections(self):
+        def ask(text, listed="", all_changes=(), other=(), fingerprint="0"):
+            return queue_compare.objections(text, listed, list(all_changes), list(other), fingerprint)
+        proof, bob = "no review needed: CI verified that it only adds proved results", "approved by bob"
+        self.assertEqual(ask(proof), [])
+        self.assertEqual(ask(proof, all_changes=["x"]), ["x"])
+        self.assertEqual(ask(bob, all_changes=["changes theorem in A"]), [])  # in a file that bob saw
+        # Whatever CI compiled when bob approved, bob knows about other files only from the comment.
+        self.assertEqual(ask(bob, all_changes=["x", "y"], other=["y"]), ["y"])
+        self.assertEqual(ask(bob, all_changes=["y"], other=["y"], fingerprint="1", listed="1"), [])
+        # Another head was in the queue then, and its list was a different one.
+        self.assertEqual(ask(bob, all_changes=["y"], other=["y"], fingerprint="1", listed="2"), ["y"])
+        self.assertEqual(ask("no review needed: a maintainer's change without Lean files", other=["y"]), [])
+
+    def test_review(self):
+        """If GitHub doesn't answer a question of the gate, ask again, and don't blame anybody."""
+        cached = queue_compare.gate._perm
+        with mock.patch.object(queue_compare.gate, "gate", lambda n, head: ({}, "success", "approved by bob", "u")):
+            self.assertEqual(queue_compare.review("1", "c"), "approved by bob")
         cached["bob"] = False
-        self.assertRaises(RuntimeError, seen, "pending", "awaiting a review")
+        with mock.patch.object(queue_compare.gate, "gate", lambda n, head: ({}, "pending", "awaiting", "u")):
+            self.assertRaises(RuntimeError, queue_compare.review, "1", "c")
         self.assertEqual(cached, {})
 
     def before(self, answers, published=None, wait=60, files=("decls.lock", "tasks.lock")):
@@ -437,7 +459,7 @@ class QueueCompare(unittest.TestCase):
 
     def test_main(self):
         """Only a comparison may ask for a review."""
-        def ask(reason=None, why=(), error=None):
+        def ask(text="no review needed: CI verified it", found=(), other=(), listed="", error=None):
             def before(*_):
                 if error:
                     raise queue_compare.Unknown(error)
@@ -445,18 +467,27 @@ class QueueCompare(unittest.TestCase):
                 out = os.path.join(tmp, "out")
                 with mock.patch.dict(os.environ, {"GITHUB_REF": "refs/heads/gh-readonly-queue/main/pr-7-ab",
                                                   "GITHUB_OUTPUT": out}), \
-                        mock.patch.object(queue_compare, "seen", lambda n, head: reason), \
+                        mock.patch.object(queue_compare, "review", lambda n, head: text), \
+                        mock.patch.object(queue_compare.gate, "asked_for_review", lambda n: ("1", listed)), \
                         mock.patch.object(queue_compare, "before", before), \
-                        mock.patch.object(queue_compare, "changes", lambda *_: list(why)), \
+                        mock.patch.object(queue_compare, "changes", lambda *_: list(found)), \
+                        mock.patch.object(queue_compare, "elsewhere", lambda *_: (list(other), "f1")), \
                         mock.patch.object(queue_compare.classify, "git", lambda *_: ""), \
                         contextlib.redirect_stdout(io.StringIO()):
                     code = queue_compare.main("now", "main")
-                text = open(out).read() if os.path.exists(out) else ""
-            return code, text
-        self.assertEqual(ask(reason="is approved by bob", why=["x"]), (0, ""))
+                if not os.path.exists(out):
+                    return code, ""
+                with open(out) as f:
+                    return code, f.read()
+        b, maintenance = ["changes theorem b"], "no review needed: a maintainer's change without Lean files"
         self.assertEqual(ask(), (0, ""))
-        self.assertEqual(ask(why=["changes theorem b"]), (1, "changes=changes theorem b\npr=7\n"))
+        self.assertEqual(ask(found=b, other=b), (1, "changes=changes theorem b\nfingerprint=f1\n"))
+        self.assertEqual(ask("approved by bob", b, b), (1, "changes=changes theorem b\nfingerprint=f1\n"))
+        self.assertEqual(ask("approved by bob", b, b, listed="f1"), (0, ""))
         self.assertEqual(ask(error="no results"), (1, ""))
+        self.assertEqual(ask("approved by bob", error="no results"), (1, ""))
+        self.assertEqual(ask(maintenance, b, b), (0, ""))
+        self.assertEqual(ask(maintenance, error="no results"), (0, ""))
 
     def test_patient(self):
         answers = [RuntimeError("x"), RuntimeError("x"), 5]
@@ -575,10 +606,10 @@ class Gate(unittest.TestCase):
         self.run_ok("skipped", i=3)
         self.assertEqual(self.state(), "pending")
 
-    def asked(self, when, login="github-actions[bot]"):
+    def asked(self, when, login="github-actions[bot]", fingerprint="ab1"):
         """The merge queue has found a change in another file."""
         self.comments.append({"user": {"login": login}, "created_at": when, "updated_at": when,
-                              "html_url": "c", "body": f"x\n{gate.NEEDS_REVIEW}"})
+                              "html_url": "c", "body": f"x\n<!-- sc-needs-review:v1 {fingerprint} -->\n"})
 
     def test_the_queue_asks_for_a_review(self):
         self.files = ["SectionConjecture/A.lean"]
@@ -586,6 +617,7 @@ class Gate(unittest.TestCase):
         self.asked("1", login="eve")
         self.assertEqual(self.state(), "success")
         self.asked("1")
+        self.assertEqual(gate.asked_for_review(1), ("1", "ab1"))
         self.assertEqual(self.state(), "pending")
         self.run_ok(i=2, when="2")  # a full build of a later version
         self.assertEqual(self.state(), "success")
