@@ -465,6 +465,131 @@ theorem minted_here
     exact (w.s.press_le _ _).trans (h u)
   every (Emb.ofCompleted p σ)
 
+/-! ### Keeping zero slopes
+
+trchoice §23.1 item 1 needs the slope of `t` to stay `0` at the places over `p`. `level`
+flattens every slope to the main slope; the variants below flatten all slopes except those in a
+set of slots `T` that depends only on the place, where the slope stays `0`. The ticks are still
+paid in the pole variable `j₀`, which is never in `T`, at the full main slope. -/
+
+omit [Fintype J] in
+/-- The slope `a` in every variable outside `T`, and `0` on `T`. -/
+def zeroOn (T : Finset J) (a : ℝ) : J → ℝ := fun j => if j ∈ T then 0 else a
+
+omit [Fintype J] in
+theorem zeroOn_nonneg {T : Finset J} {a : ℝ} (ha : 0 ≤ a) : 0 ≤ zeroOn T a := fun j => by
+  unfold zeroOn
+  split_ifs
+  · exact le_rfl
+  · exact ha
+
+omit [Fintype J] in
+theorem zeroOn_of_not_mem {T : Finset J} {j : J} (hj : j ∉ T) (a : ℝ) : zeroOn T a j = a := by
+  simp [zeroOn, hj]
+
+omit [Fintype J] in
+theorem zeroOn_mono {T : Finset J} {a a' : ℝ} (h : a ≤ a') : zeroOn T a ≤ zeroOn T a' :=
+  fun j => by
+    unfold zeroOn
+    split_ifs
+    · exact le_rfl
+    · exact h
+
+/-- Flatten all slopes outside `T` to the main slope `s`, keeping the zero slopes on `T`, and
+pay the ticks with poles in `w`. -/
+theorem level_zero (T : Finset J) {n : ℕ} {M : Matrix X Y (Puiseux J qbar)}
+    (h : Tag w e j₀ (f + w.tick n) M) (v : Emb qbar) (hz : ∀ j ∈ T, w.h v j = 0)
+    (h₀ : j₀ ∉ T) :
+    Quote e v.base v.cHom (zeroOn T (w.s v)) (pin e j₀ (2 * n + f.1)) (f.2 v) M := by
+  have flat : w.h v ≤ zeroOn T (w.s v) := fun j => by
+    unfold zeroOn
+    split_ifs with hj
+    · exact (hz j hj).le
+    · exact w.hs v j
+  refine ((h v).mono flat (zeroOn_nonneg (w.s.nonneg v)) le_rfl le_rfl).discount ?_
+  intro i hi
+  change 0 ≤ _ ∧ f.2 v + n * w.s v + depth _ _ (i + pin e j₀ (f.1 + n)) ≤ _
+  rw [show 2 * n + f.1 = f.1 + n + n by omega, pin_add e j₀ _ n, ← add_assoc,
+    depth_add_right (k := pin e j₀ n), depth_pin, zeroOn_of_not_mem h₀]
+  exact ⟨add_nonneg ((h v).pole i hi) (pin_nonneg _ _ _), le_of_eq (by ring)⟩
+
+omit [DecidableEq J] in
+/-- Slopes of the form `zeroOn T y` form a closed set (openai/math `close_quote`, with zero
+slots). -/
+theorem close_quote_zero {K : Type} [Field K] {X Y : Type} [Fintype X] [Fintype Y]
+    [DecidableEq J] (T : Finset J) {p : Option Nat.Primes} {σ : K →+* completedAt p}
+    {m : J → ℤ} {b : ℝ} {M : Matrix X Y (Puiseux J K)} {s : Set ℝ} {x : ℝ}
+    (H : ∀ y ∈ s, Quote e p σ (zeroOn T y) m b M) (hx : x ∈ closure s) :
+    Quote e p σ (zeroOn T x) m b M := by
+  obtain ⟨w, hw⟩ : s.Nonempty := by
+    by_contra h
+    simp [Set.not_nonempty_iff_eq_empty.mp h] at hx
+  have cz (j : J) : Continuous fun y : ℝ => zeroOn T y j := by
+    unfold zeroOn
+    split_ifs
+    · exact continuous_const
+    · exact continuous_id
+  have ct (i : J → ℤ) :
+      Continuous (fun y => fiberCost e m p σ (zeroOn T y) M i) := by
+    unfold fiberCost depth
+    fun_prop
+  refine ⟨(H w hw).pole, fun i => ?_, fun hp t => ?_⟩
+  · exact le_on_closure (fun y hy => (H y hy).bulk.single i)
+      (ct i).continuousOn continuousOn_const hx
+  · exact le_on_closure (fun y hy => (H y hy).bulk.range hp t)
+      (continuous_finsetSum _ (fun _ _ => ct _)).continuousOn continuousOn_const hx
+
+omit [DecidableEq J] in
+/-- Descend with the infimal main slope, keeping zero slots (openai/math `press_quote`, with
+zero slots; the slots depend only on the place). -/
+theorem press_quote_zero [DecidableEq J] (φ : K →+* qbar) (T : Finset J) (a : Airy qbar)
+    {p : Option Nat.Primes} {σ : K →+* completedAt p} {m : J → ℤ} {b : ℝ}
+    {P : Matrix X Y (Puiseux J qbar)} (ok : OnM φ P)
+    (H : ∀ v : Emb qbar, v.base = p → Quote e v.base v.cHom (zeroOn T (a v)) m b P) :
+    Quote e p σ (zeroOn T (a.press φ (Emb.ofCompleted p σ))) m b (downM φ P) := by
+  refine close_quote_zero T ?_ (csInf_mem_closure (a.nonempty_fares φ (Emb.ofCompleted p σ))
+    ⟨_, a.floor_fares φ _⟩)
+  rintro _ ⟨u, ⟨bu, au⟩, rfl⟩
+  change u.base = p at bu
+  subst p
+  refine CompositeHeights.descent φ u.cHom (fun x => ?_) ?_
+  · rw [Emb.norm_cHom, ← Emb.abv_comap, au, ← Emb.norm_cHom, Emb.cHom_ofCompleted]
+  · rw [ok]
+    exact H u rfl
+
+omit [Fintype J] in
+/-- The budget of a `Wage` with `m` units of pole allowance in `w`: slope `0` in the slots
+`T p` at the places `p`, and the same slope in all other variables. -/
+def paidZero (f : Wage K) (e : J → ℕ+) (j₀ : J) (m : ℕ) (T : Option Nat.Primes → Finset J) :
+    GrowthBudget K e where
+  m := pin e j₀ m
+  m_nonneg := pin_nonneg e j₀ m
+  b := f.b
+  h v σ := zeroOn (T v) (f.a v σ)
+  b_nonneg := f.b_nonneg
+  h_nonneg v σ := zeroOn_nonneg (f.a_nonneg v σ)
+  b_summable := f.b_sum
+  h_summable j := by
+    refine (f.a_sum.indicator {v | j ∉ T v}).congr fun v => ?_
+    by_cases hv : j ∈ T v <;> simp [zeroOn, hv]
+
+/-- **A priced matrix keeps its zero slopes over `K`.** If the slopes of `w` vanish on the
+slots `T v.base` at every embedding `v`, and `j₀` is in none of them, the descended matrix
+satisfies `paidZero (mint w φ b nn sm)` with `gap + f.1` units of pole allowance. -/
+theorem minted_zero (T : Option Nat.Primes → Finset J) {n gap : ℕ}
+    {M : Matrix X Y (Puiseux J qbar)}
+    (h : Tag w e j₀ (f + w.tick n) M) (hM : OnM φ M)
+    (top : ∀ v : Emb qbar, f.2 v ≤ b v.base) (cap : 2 * n ≤ gap)
+    (hz : ∀ v : Emb qbar, ∀ j ∈ T v.base, w.h v j = 0) (h₀ : ∀ p, j₀ ∉ T p) :
+    (paidZero (mint w φ b nn sm) e j₀ (gap + f.1) T).Full (downM φ M) := by
+  have Q p σ : Quote e p σ (zeroOn (T p) (w.s.press φ (Emb.ofCompleted p σ)))
+      (pin e j₀ (gap + f.1)) (b p) (downM φ M) := by
+    refine press_quote_zero φ (T p) w.s hM (fun v hv => ?_)
+    subst p
+    exact (level_zero (T v.base) h v (hz v) (h₀ v.base)).mono le_rfl
+      (zeroOn_nonneg (w.s.nonneg _)) (pin_mono e j₀ (Nat.add_le_add_right cap _)) (top v)
+  exact ⟨(Q none (qbar.subtype.comp φ)).pole, fun _ _ => (Q _ _).bulk⟩
+
 end Field
 
 end
