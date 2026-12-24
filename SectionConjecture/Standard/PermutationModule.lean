@@ -669,9 +669,11 @@ Springer, 2008, Proposition 1.6.4; for continuous cochains and topological modul
 *Relations between K₂ and Galois cohomology*, Invent. Math. 36 (1976), §2.
 
 TauCeti proves this for discrete coefficients (`ContCohomology/Shapiro/AllDegrees.lean`,
-`isIso_shapiroMap`), in files that don't compile with our Mathlib yet (#605). -/
+`isIso_shapiroMap`) by dimension shifting, which needs discrete modules; the proof here works
+directly on continuous cochains (see the module docstring). -/
 theorem bijective_shapiroMap [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G]
-    (H : Subgroup G) (hH : IsOpen (H : Set G)) [H.FiniteIndex] (n : ℕ) : Function.Bijective (shapiroMap R A H n) := by
+    (H : Subgroup G) (hH : IsOpen (H : Set G)) [H.FiniteIndex]
+    (n : ℕ) : Function.Bijective (shapiroMap R A H n) := by
   classical
   let := Fintype.ofFinite (G ⧸ H)
   obtain ⟨r, hr, hr1⟩ := Shapiro.exists_retraction H hH
