@@ -3,6 +3,7 @@ import SectionConjecture.PartI.JointLogs
 import SectionConjecture.PartI.Omit
 import SectionConjecture.Foundations.LogHom
 import SectionConjecture.AbelianVarieties.GoodReductionHom
+import SectionConjecture.PartI.LevelLogs
 
 /-!
 # The level `b` tuple and its logarithm condition (draft Theorem 7.5)
@@ -83,7 +84,9 @@ coefficients at every `u`. Dividing by `[K : E]`, `log Q₀` is a `ℚ_ℓ`-comb
 continuous map `ℚ_ℓ → ℚ̄_ℓ` (`OriginChart.HasLog.baseChange`, `OriginChart.HasLog.map`) give
 the claim.
 
-This needs further decomposition. -/
+This needs further decomposition.
+
+Proof: from `exists_coeff_of_jointLogTest`, `passes_of_forall_algHom`, `logInSpan_of_passes`. -/
 theorem logInSpan_of_jointLogTest {J' : AbVar K}
     (y : ∀ w : HeightOneSpectrum (𝓞 K), J'.Point (Place.finite w).Completion)
     {J : AbelianVariety E} (hJ : J' = (ofTC J).baseChange K) {Fb : AbelianVariety E}
@@ -100,6 +103,10 @@ theorem logInSpan_of_jointLogTest {J' : AbVar K}
         (W.abVar.map (Algebra.ofId ℚ (AlgebraicClosure ℚ)) (P i)))
       (toBaseChange (k := AlgebraicClosure ℚ) W.abVar
         (W.abVar.map (algebraMap ℚ_[ℓ] (PadicAlgCl ℓ)).toRatAlgHom Q₀)) := by
-  sorry
+  obtain ⟨O⟩ := originChart_nonempty (ofTC Fb)
+  let u (τ : E →+* ℂ_[ℓ]) : O.Logarithm (EmbCp ℓ τ) := (EmbCp.exists_logarithm τ O).some
+  obtain ⟨c, hc⟩ := exists_coeff_of_jointLogTest y hJ a ℓ htest _ hQ₀ O u
+  exact (logInSpan_of_passes W P hP ℓ Q₀ u
+    (passes_of_forall_algHom ℓ u _ c hc)).baseChange_algebraicClosure
 
 end SectionConjecture.PartI
