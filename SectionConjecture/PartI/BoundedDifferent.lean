@@ -41,6 +41,9 @@ Congruence modulo `p` over `O_L` is congruence over `O_{ℂ_p}`. Convergence in 
 
 noncomputable section
 
+-- Keep the original completion instance for ℂ_p when importing the Jacobian dimension formula.
+attribute [local instance 2000] Valued.completable
+
 namespace SectionConjecture.LocalCover
 
 open AlgebraicGeometry CategoryTheory Filter CpExt
