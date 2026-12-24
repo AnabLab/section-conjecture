@@ -84,6 +84,26 @@ theorem map_id_eq_zero_of_eq_comp {K : Type} [Group K] [TopologicalSpace K]
   rw [hc, map_zero] at h
   exact h
 
+/-- The identification of the cohomology of the underlying additive representation is natural
+in the coefficients. -/
+theorem map_restrictScalarsInt_map_symm {X Y : TopRep.{0} k G} (f : X ⟶ Y) (n : ℕ)
+    (c : continuousCohomology n X) :
+    ContinuousCohomology.map (ContinuousMonoidHom.id G) (TopRep.restrictScalarsInt.map f) n
+        ((ContCohomology.restrictScalarsIntEquiv X n).symm c) =
+      (ContCohomology.restrictScalarsIntEquiv Y n).symm
+        (ContinuousCohomology.map (ContinuousMonoidHom.id G) f n c) := by
+  apply (ContCohomology.restrictScalarsIntEquiv Y n).injective
+  rw [AddEquiv.apply_symm_apply, ContCohomology.restrictScalarsIntEquiv_apply]
+  have h := congrArg (fun F ↦ F ((ContCohomology.restrictScalarsIntEquiv X n).symm c))
+    (ContCohomology.coeffMap_comp_restrictScalarsIntIso_hom (f := f) (n := n))
+  simp only [CategoryTheory.comp_apply] at h
+  refine h.trans ?_
+  change (TauCeti.ContinuousCohomology.coeffMap f n)
+    ((ContCohomology.restrictScalarsIntEquiv X n)
+      ((ContCohomology.restrictScalarsIntEquiv X n).symm c)) = _
+  rw [AddEquiv.apply_symm_apply]
+  rfl
+
 end RestrictScalars
 
 section LevelMod
@@ -421,6 +441,46 @@ def levelModPush : levelModRep p s χ q' m ⟶ levelModRep p s χ q m :=
       split_ifs <;> simp
 
 end Push
+
+section PushReduce
+
+variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
+  (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ) (m : ℕ) {q q' : ℕ}
+  (h : q ∣ q') [Finite (Gamma ρ ⧸ gammaLevel ρ q')] [Finite (Gamma ρ ⧸ gammaLevel ρ q)]
+
+omit [IsTopologicalGroup G] in
+/-- Reduction commutes with pushforward. -/
+theorem levelPush_comp_levelReduce :
+    TopRep.restrictScalarsInt.map (levelPush p s χ h) ≫ levelReduce p s χ q m =
+      levelReduce p s χ q' m ≫ levelModPush p s χ m h := by
+  classical
+  refine TopRep.hom_ext (ContIntertwiningMap.ext (ContinuousLinearMap.ext fun φ ↦
+    funext fun y ↦ ?_))
+  let := Fintype.ofFinite (Gamma ρ ⧸ gammaLevel ρ q')
+  obtain ⟨ψ, hψ⟩ : ∃ ψ : Gamma ρ ⧸ gammaLevel ρ q' → ℤ_[p], ψ = φ := ⟨φ, rfl⟩
+  subst hψ
+  change PadicInt.toZModPow m ((∑ x, (if Subgroup.quotientMapOfLE (gammaLevel_le_of_dvd h) x = y
+      then ContinuousLinearMap.proj x else 0 :
+        (Gamma ρ ⧸ gammaLevel ρ q' → ℤ_[p]) →L[ℤ_[p]] ℤ_[p])) ψ) =
+    fiberSum p m h (fun x ↦ PadicInt.toZModPow m (ψ x)) y
+  rw [fiberSum_apply]
+  simp only [sum_apply, map_sum]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  split_ifs <;> simp
+
+/-- Reduction on cohomology commutes with pushforward. -/
+theorem levelModPush_reduceH (n : ℕ) (c : continuousCohomology n (levelRep p s χ q')) :
+    ContinuousCohomology.map (ContinuousMonoidHom.id _) (levelModPush p s χ m h) n
+        (reduceH p s χ q' m n c) =
+      reduceH p s χ q m n (ContinuousCohomology.map (ContinuousMonoidHom.id _)
+        (levelPush p s χ h) n c) := by
+  rw [reduceH, reduceH, ← CategoryTheory.comp_apply, ← ContinuousCohomology.map_id_comp,
+    ← map_restrictScalarsInt_map_symm]
+  erw [← levelPush_comp_levelReduce, ContinuousCohomology.map_id_comp]
+  rfl
+
+end PushReduce
 
 end SectionConjecture
 
