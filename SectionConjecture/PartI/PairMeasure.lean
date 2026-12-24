@@ -28,7 +28,9 @@ one that does not vanish on a regular pairing. The pairing at level `U` has the 
 * `diffProd as = ∏ (δ_a − 1)` (`R_ℋ`), `pairClassSystem` (`c_{n,x}`), and
   `mul_diffProd_ne_zero`: `μ' = μ·R_ℋ ≠ 0`, from `IntegralMeasure.mul_sub_one_ne_zero_of_pro_p`
   (`TranslationDifferences.lean`, l.435–443).
-* `pairMeasure_rightMul` (`sorry`): `μ(d, c·λ) = μ(d, c)·λ`, so `μ' = μ(d, c')`.
+* `pairMeasure_rightMul`: `μ(d, c·λ) = μ(d, c)·λ`, so `μ' = μ(d, c')`. Right translation `R_h`
+  on `ℤ_p[Γ/U]` (`gammaRightTrans`) commutes with the left action, `δ_1·λ = Σ_h λ_h R_h δ_1`, and
+  the pairing satisfies `⟨φ, R_h ψ⟩_g = ⟨φ, ψ⟩_{g h⁻¹}` (`measureTranslate_measurePairing`).
 -/
 
 noncomputable section
@@ -87,6 +89,14 @@ theorem ContinuousCohomology.coeffMap_finset_sum_apply {X Y : TopRep R G} {ι : 
     rw [Finset.sum_insert ha, Finset.sum_insert ha, ← ih]
     exact ConcreteCategory.congr_hom
       (TauCeti.ContinuousCohomology.map_add (ContinuousMonoidHom.id G) (f a) (∑ i ∈ s, f i) n) z
+
+omit [IsTopologicalRing R] in
+/-- Coefficient maps are linear in the morphism: a scalar multiple, evaluated. -/
+theorem ContinuousCohomology.coeffMap_smul_apply {X Y : TopRep R G} (a : R) (f : X ⟶ Y) (n : ℕ)
+    (z : continuousCohomology n X) :
+    ContinuousCohomology.coeffMap (a • f) n z = a • ContinuousCohomology.coeffMap f n z :=
+  ConcreteCategory.congr_hom
+    (Functor.map_smul (TauCeti.ContinuousCohomology.continuousCohomologyFunctor R G n) a f) z
 
 omit [IsTopologicalRing R] in
 /-- Cup naturality for a map of the targets only: if `h ∘ P = P'` on coefficients, then
@@ -250,6 +260,113 @@ theorem specH_comp_twistPermPush {U V : OpenNormalSubgroup (Gamma ρ)}
 
 end Push
 
+section RightTrans
+
+variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
+  (p : ℕ) [Fact p.Prime]
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- **Right translation** `φ ↦ φ(· h⁻¹)` on `ℤ_p[Γ/U]`, for `U` normal: it sends `δ_x` to `δ_{xh}`
+and commutes with left translation. -/
+def gammaRightTrans (U : Subgroup (Gamma ρ)) [U.Normal] (h : Gamma ρ ⧸ U) :
+    gammaPermRep ρ p U ⟶ gammaPermRep ρ p U :=
+  TopRep.ofHom
+    { toContinuousLinearMap := ContinuousLinearMap.pi fun x ↦ ContinuousLinearMap.proj (x * h⁻¹)
+      isIntertwining' := fun g ↦ by
+        ext φ x
+        change φ (g⁻¹ • (x * h⁻¹)) = φ ((g⁻¹ • x) * h⁻¹)
+        rw [smul_mul_quotient] }
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- `R_h φ = φ(· h⁻¹)`. -/
+theorem gammaRightTrans_apply (U : Subgroup (Gamma ρ)) [U.Normal] (h : Gamma ρ ⧸ U)
+    (φ : Gamma ρ ⧸ U → ℤ_[p]) (x : Gamma ρ ⧸ U) :
+    (gammaRightTrans p U h).hom.toContinuousLinearMap φ x = φ (x * h⁻¹) :=
+  rfl
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] in
+open scoped Classical in
+/-- `R_h δ_1 = δ_h`. -/
+theorem gammaRightTrans_single_one (U : Subgroup (Gamma ρ)) [U.Normal] (h : Gamma ρ ⧸ U) :
+    (gammaRightTrans p U h).hom.toContinuousLinearMap (Pi.single 1 1) = Pi.single h 1 := by
+  funext x
+  rw [gammaRightTrans_apply]
+  simp only [Pi.single_apply, mul_inv_eq_one]
+
+variable [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)]
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] in
+open scoped Classical in
+/-- `λ • δ_1 = Σ_h λ_h δ_h` at level `U`. -/
+theorem lamAct_single_one (U : OpenNormalSubgroup (Gamma ρ)) (l : Lam ρ p) :
+    lamAct p U le_rfl l (Pi.single 1 1) =
+      ∑ h ∈ @Finset.univ _ (Fintype.ofFinite (Gamma ρ ⧸ U.toSubgroup)),
+        (completedGroupAlgebra.proj ℤ_[p] (Gamma ρ) U l).coeff h • Pi.single h 1 := by
+  let := Fintype.ofFinite (Gamma ρ ⧸ U.toSubgroup)
+  rw [lamAct_apply_apply]
+  refine Finset.sum_congr rfl fun h _ ↦ congrArg _ ?_
+  induction h using QuotientGroup.induction_on with
+  | H γ =>
+    funext x
+    rw [quotPermAction_mk]
+    have h1 : γ • (1 : Gamma ρ ⧸ U.toSubgroup) = γ := by
+      rw [← QuotientGroup.mk_one, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
+    simp only [Pi.single_apply, inv_smul_eq_iff, h1]
+
+variable (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ)
+
+omit [IsTopologicalGroup G] in
+/-- Specialization after right multiplication by `μ` is specialization at `μ • y`. -/
+theorem rightMul_comp_specH (μ : Lam ρ p) (U : OpenNormalSubgroup (Gamma ρ))
+    {H : Subgroup (Gamma ρ)} (hU : U.toSubgroup ≤ H) (y : Gamma ρ ⧸ H → ℤ_[p]) :
+    rightMul p s χ μ ≫ specH p s χ U hU y = specH p s χ U hU (lamAct p U hU μ y) := by
+  apply TopRep.hom_ext
+  apply ContIntertwiningMap.ext
+  refine ContinuousLinearMap.ext fun l ↦ ?_
+  change lamAct p U hU (l * μ) y = lamAct p U hU l (lamAct p U hU μ y)
+  rw [map_mul]
+  rfl
+
+omit [IsTopologicalGroup G] in
+/-- Specialization is linear in the vector. -/
+theorem specH_sum_smul (U : OpenNormalSubgroup (Gamma ρ)) {H : Subgroup (Gamma ρ)}
+    (hU : U.toSubgroup ≤ H) {ι : Type*} (t : Finset ι) (a : ι → ℤ_[p])
+    (y : ι → Gamma ρ ⧸ H → ℤ_[p]) :
+    specH p s χ U hU (∑ i ∈ t, a i • y i) = ∑ i ∈ t, a i • specH p s χ U hU (y i) := by
+  apply TopRep.hom_ext
+  apply ContIntertwiningMap.ext
+  refine ContinuousLinearMap.ext fun l ↦ ?_
+  simp only [ContIntertwiningMap.toContinuousLinearMap_apply]
+  rw [TopRep.sum_hom_apply]
+  change lamAct p U hU l (∑ i ∈ t, a i • y i) = _
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_smul, TopRep.hom_smul]
+  rfl
+
+open scoped Classical in
+/-- The regular specialization of `c·λ` at level `U` is `Σ_h λ_h R_h` applied to that of `c`:
+`δ_1·λ = Σ_h λ_h δ_h` and `δ_h = R_h δ_1`. -/
+theorem coeffMap_specH_rightMul (U : OpenNormalSubgroup (Gamma ρ)) (l : Lam ρ p)
+    (c : metroCohomology p s χ) :
+    ContinuousCohomology.coeffMap (specH p s χ (H := U.toSubgroup) U le_rfl (Pi.single 1 1)) 2
+        (ContinuousCohomology.coeffMap (rightMul p s χ l) 2 c) =
+      ∑ h ∈ @Finset.univ _ (Fintype.ofFinite (Gamma ρ ⧸ U.toSubgroup)),
+        (completedGroupAlgebra.proj ℤ_[p] (Gamma ρ) U l).coeff h •
+          ContinuousCohomology.coeffMap
+            (twistMap _ ((TopRep.resFunctor s.toGammaHom).map (gammaRightTrans p U.toSubgroup h)))
+            2 (ContinuousCohomology.coeffMap
+              (specH p s χ (H := U.toSubgroup) U le_rfl (Pi.single 1 1)) 2 c) := by
+  rw [ContinuousCohomology.coeffMap_coeffMap_apply, rightMul_comp_specH, lamAct_single_one,
+    specH_sum_smul, ContinuousCohomology.coeffMap_finset_sum_apply]
+  refine Finset.sum_congr rfl fun h _ ↦ ?_
+  rw [ContinuousCohomology.coeffMap_smul_apply, ContinuousCohomology.coeffMap_coeffMap_apply,
+    specH_comp, gammaRightTrans_single_one]
+
+end RightTrans
+
+
 section DiffProd
 
 variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
@@ -367,6 +484,34 @@ theorem coeffMap_measureEval_measurePush {U V : OpenNormalSubgroup (Gamma ρ)} (
         ContinuousCohomology.coeffMap (measureEval S p k ι χ U x) n z := by
   rw [ContinuousCohomology.coeffMap_coeffMap_apply, measurePush_comp_measureEval,
     ContinuousCohomology.coeffMap_finset_sum_apply]
+
+/-- Right translation `F ↦ F(· h⁻¹)` on the target of the measure pairing. -/
+def measureTranslate (U : OpenNormalSubgroup (Gamma ρ)) (h : Gamma ρ ⧸ U.toSubgroup) :
+    measureTarget S p k ι χ U ⟶ measureTarget S p k ι χ U :=
+  twistMap _ (trivialRepMap (ContinuousLinearMap.pi fun g ↦ ContinuousLinearMap.proj (g * h⁻¹)))
+
+omit [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
+/-- Translating by `h` and then taking the coordinate at `g` is the coordinate at `g h⁻¹`. -/
+theorem measureTranslate_comp_measureEval (U : OpenNormalSubgroup (Gamma ρ))
+    (h g : Gamma ρ ⧸ U.toSubgroup) :
+    measureTranslate S p k ι χ U h ≫ measureEval S p k ι χ U g =
+      measureEval S p k ι χ U (g * h⁻¹) := by
+  apply TopRep.hom_ext
+  apply ContIntertwiningMap.ext
+  refine ContinuousLinearMap.ext fun φ ↦ ?_
+  rfl
+
+/-- Right translation by `h` on `ℤ_p[Γ/U](1)`, restricted to `Π_v`. -/
+abbrev globalRightTrans (U : OpenNormalSubgroup (Gamma ρ)) (h : Gamma ρ ⧸ U.toSubgroup) :
+    TopRep.res (OuterPullback.comapHom ρ (localGalHom S k ι) (continuous_localGalHom S k ι) :
+        OuterPullback (ρ.comp (localGalHom S k ι)) →* OuterPullback ρ)
+        (twistPermRep p s χ U.toSubgroup) ⟶
+      TopRep.res (OuterPullback.comapHom ρ (localGalHom S k ι) (continuous_localGalHom S k ι) :
+          OuterPullback (ρ.comp (localGalHom S k ι)) →* OuterPullback ρ)
+        (twistPermRep p s χ U.toSubgroup) :=
+  (TopRep.resFunctor (OuterPullback.comapHom ρ (localGalHom S k ι) (continuous_localGalHom S k ι) :
+      OuterPullback (ρ.comp (localGalHom S k ι)) →* OuterPullback ρ)).map
+    (twistMap _ ((TopRep.resFunctor s.toGammaHom).map (gammaRightTrans p U.toSubgroup h)))
 
 variable [∀ U : OpenNormalSubgroup (Gamma (ρ.comp (localGalHom S k ι))),
     Finite (Gamma (ρ.comp (localGalHom S k ι)) ⧸ U.toSubgroup)]
@@ -652,6 +797,90 @@ theorem coeff_proj_pairMeasure_one (U : OpenNormalSubgroup (Gamma ρ)) :
     (measureEval S p k ι χ U 1) (measureEval_one_measurePairing S p k ι s χ U) 2 2
     (regSpecLocal S p k ι s χ U d) (regSpecGlobal S p k ι s χ U c))
 
+omit [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
+/-- The measure pairing intertwines right translation of the global factor with right translation
+of the target: `⟨φ, R_h ψ⟩_g = ⟨φ, ψ⟩_{g h⁻¹}`. -/
+theorem measureTranslate_measurePairing (U : OpenNormalSubgroup (Gamma ρ))
+    (h : Gamma ρ ⧸ U.toSubgroup) :
+    ∀ (φ : (twistPermRep p (localSplitting S p k ι s) (χ.comp (localGalHom S k ι))
+        (gammaComapONS ρ (localGalHom S k ι) U).toSubgroup).V)
+      (ψ : (TopRep.res
+          (OuterPullback.comapHom ρ (localGalHom S k ι) (continuous_localGalHom S k ι) :
+          OuterPullback (ρ.comp (localGalHom S k ι)) →* OuterPullback ρ)
+        (twistPermRep p s χ U.toSubgroup)).V),
+      measureTranslate S p k ι χ U h ((measurePairing S p k ι s χ U).bil φ ψ) =
+        (measurePairing S p k ι s χ U).bil φ (globalRightTrans S p k ι s χ U h ψ) := by
+  intro φ ψ
+  funext g
+  change measureBil S p k ι U φ ψ (g * h⁻¹) =
+    measureBil S p k ι U φ (fun x ↦ ψ (x * h⁻¹)) g
+  simp only [measureBil, mul_assoc]
+
+omit [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
+/-- The coordinate at `g` of the cup product with a right translate by `h` is the coordinate at
+`g h⁻¹` of the cup product. -/
+theorem coeffMap_measureEval_cup_globalRightTrans (U : OpenNormalSubgroup (Gamma ρ))
+    (h g : Gamma ρ ⧸ U.toSubgroup)
+    (x : continuousCohomology 2 (twistPermRep p (localSplitting S p k ι s)
+      (χ.comp (localGalHom S k ι)) (gammaComapONS ρ (localGalHom S k ι) U).toSubgroup))
+    (y : continuousCohomology 2 (TopRep.res
+      (OuterPullback.comapHom ρ (localGalHom S k ι) (continuous_localGalHom S k ι) :
+        OuterPullback (ρ.comp (localGalHom S k ι)) →* OuterPullback ρ)
+      (twistPermRep p s χ U.toSubgroup))) :
+    ContinuousCohomology.coeffMap (measureEval S p k ι χ U g) (2 + 2)
+        ((measurePairing S p k ι s χ U).cup 2 2 x
+          (ContinuousCohomology.coeffMap (globalRightTrans S p k ι s χ U h) 2 y)) =
+      ContinuousCohomology.coeffMap (measureEval S p k ι χ U (g * h⁻¹)) (2 + 2)
+        ((measurePairing S p k ι s χ U).cup 2 2 x y) := by
+  have h1 := TopPairing.cup_coeffMap_left_id (measurePairing S p k ι s χ U)
+    (measurePairing S p k ι s χ U) (globalRightTrans S p k ι s χ U h)
+    (measureTranslate S p k ι χ U h) (measureTranslate_measurePairing S p k ι s χ U h) 2 2 x y
+  refine (congrArg (ContinuousCohomology.coeffMap (measureEval S p k ι χ U g) (2 + 2))
+    h1).symm.trans ?_
+  rw [ContinuousCohomology.coeffMap_coeffMap_apply]
+  exact ConcreteCategory.congr_hom (congrArg (fun f ↦ ContinuousCohomology.coeffMap f (2 + 2))
+    (measureTranslate_comp_measureEval S p k ι χ U h g)) _
+
+omit [∀ U : OpenNormalSubgroup (Gamma (ρ.comp (localGalHom S k ι))),
+    Finite (Gamma (ρ.comp (localGalHom S k ι)) ⧸ U.toSubgroup)] in
+open scoped Classical in
+/-- `regSpecGlobal` of `c·λ`, unfolded. -/
+theorem regSpecGlobal_rightMul_eq (U : OpenNormalSubgroup (Gamma ρ)) (l : Lam ρ p)
+    (c : metroCohomology p s χ) :
+    regSpecGlobal S p k ι s χ U
+        (ContinuousCohomology.map (ContinuousMonoidHom.id _) (rightMul p s χ l) 2 c) =
+      ContinuousCohomology.map
+        (OuterPullback.comapHom ρ (localGalHom S k ι) (continuous_localGalHom S k ι)) (𝟙 _) 2
+        (ContinuousCohomology.coeffMap (specH p s χ (H := U.toSubgroup) U le_rfl (Pi.single 1 1))
+          2 (ContinuousCohomology.coeffMap (rightMul p s χ l) 2 c)) :=
+  rfl
+
+omit [∀ U : OpenNormalSubgroup (Gamma (ρ.comp (localGalHom S k ι))),
+    Finite (Gamma (ρ.comp (localGalHom S k ι)) ⧸ U.toSubgroup)] in
+open scoped Classical in
+/-- The restricted regular specialization of `c·λ` at level `U` is `Σ_h λ_h R_h` applied to that
+of `c`: `δ_1·λ = Σ_h λ_h δ_h` and `δ_h = R_h δ_1`. -/
+theorem regSpecGlobal_rightMul (U : OpenNormalSubgroup (Gamma ρ)) (l : Lam ρ p)
+    (c : metroCohomology p s χ) :
+    regSpecGlobal S p k ι s χ U
+        (ContinuousCohomology.map (ContinuousMonoidHom.id _) (rightMul p s χ l) 2 c) =
+      ∑ h ∈ @Finset.univ _ (Fintype.ofFinite (Gamma ρ ⧸ U.toSubgroup)),
+        (completedGroupAlgebra.proj ℤ_[p] (Gamma ρ) U l).coeff h •
+          ContinuousCohomology.coeffMap (globalRightTrans S p k ι s χ U h) 2
+            (regSpecGlobal S p k ι s χ U c) := by
+  refine (regSpecGlobal_rightMul_eq S p k ι s χ U l c).trans ?_
+  refine (congrArg (ContinuousCohomology.map
+    (OuterPullback.comapHom ρ (localGalHom S k ι) (continuous_localGalHom S k ι)) (𝟙 _) 2)
+    (coeffMap_specH_rightMul p s χ U l c)).trans ?_
+  refine (map_sum _ _ _).trans (Finset.sum_congr rfl fun h _ ↦ ?_)
+  refine (map_smul _ _ _).trans (congrArg _ ?_)
+  exact (ConcreteCategory.congr_hom (ContinuousCohomology.map_comp_coeffMap
+    (OuterPullback.comapHom ρ (localGalHom S k ι) (continuous_localGalHom S k ι)) (𝟙 _) (𝟙 _)
+    (twistMap _ ((TopRep.resFunctor s.toGammaHom).map (gammaRightTrans p U.toSubgroup h)))
+    (globalRightTrans S p k ι s χ U h) ((Category.comp_id _).trans (Category.id_comp _).symm) 2)
+    _).symm
+
+set_option maxHeartbeats 400000 in
 /-- **Right translation of `c` is right multiplication of `μ`**: `μ(d, c·λ) = μ(d, c)·λ`. In
 particular `μ' = μ·R_ℋ` is the measure of `(d, c')` for `c' = c·R_ℋ` (`eq:diffprod`), which is
 what "by the definition of the measure `μ'`" uses in Lemma `lem:splitfactor` (splitglobal.tex
@@ -662,7 +891,27 @@ theorem pairMeasure_rightMul (l : Lam ρ p) :
     pairMeasure S p k ι s χ tr d
         (ContinuousCohomology.map (ContinuousMonoidHom.id _) (rightMul p s χ l) 2 c) =
       pairMeasure S p k ι s χ tr d c * l := by
-  sorry
+  refine completedGroupAlgebra.ext fun U ↦ MonoidAlgebra.ext (Finsupp.ext fun g ↦ ?_)
+  let := Fintype.ofFinite (Gamma ρ ⧸ U.toSubgroup)
+  have key (h : Gamma ρ ⧸ U.toSubgroup) :
+      tr (ContinuousCohomology.coeffMap (measureEval S p k ι χ U g) (2 + 2)
+        ((measurePairing S p k ι s χ U).cup 2 2 (regSpecLocal S p k ι s χ U d)
+          (ContinuousCohomology.coeffMap (globalRightTrans S p k ι s χ U h) 2
+            (regSpecGlobal S p k ι s χ U c)))) =
+        (completedGroupAlgebra.proj ℤ_[p] (Gamma ρ) U
+          (pairMeasure S p k ι s χ tr d c)).coeff (g * h⁻¹) := by
+    rw [coeff_proj_pairMeasure]
+    exact congrArg tr (coeffMap_measureEval_cup_globalRightTrans S p k ι s χ U h g _ _)
+  change (completedGroupAlgebra.proj ℤ_[p] (Gamma ρ) U (pairMeasure S p k ι s χ tr d
+        (ContinuousCohomology.map (ContinuousMonoidHom.id _) (rightMul p s χ l) 2 c))).coeff g =
+    (completedGroupAlgebra.proj ℤ_[p] (Gamma ρ) U (pairMeasure S p k ι s χ tr d c * l)).coeff g
+  rw [coeff_proj_pairMeasure, map_mul (completedGroupAlgebra.proj ℤ_[p] (Gamma ρ) U),
+    MonoidAlgebra.coeff_mul_apply_right, Finsupp.sum_fintype _ _ fun _ ↦ mul_zero _]
+  unfold pairMeasureCoeff
+  rw [regSpecGlobal_rightMul S p k ι s χ U l c]
+  simp only [map_sum, map_smul, key, smul_eq_mul]
+  exact Finset.sum_congr rfl fun h _ ↦ mul_comm _ _
+
 
 variable [NumberField K] [CharZero F] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
 
