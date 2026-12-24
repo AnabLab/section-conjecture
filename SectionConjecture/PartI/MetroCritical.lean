@@ -462,4 +462,155 @@ theorem isDistinguished_recenter_derivative (h : Cond b a) (hc : ‖c‖ < 1) (h
     _ = ‖taylorCoeff a c (m + 1)‖ * r ^ (m + 1) := by ring
     _ < oscillation b a c r := norm_taylorCoeff_mul_pow_lt h hc hr0 hr1 (by omega)
 
+/-! ### Gauss norms of linear factors, of their products and of units -/
+
+theorem norm_eq_of_norm_sub_lt {x y : ℂ_[p]} (h : ‖x - y‖ < ‖y‖) : ‖x‖ = ‖y‖ := by
+  have := IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm h.ne
+  rwa [sub_add_cancel, max_eq_right h.le] at this
+
+theorem isDistinguished_zero_of_norm (hg : ∀ m, ‖coeff m g‖ ≤ 1) (h0 : ‖coeff 0 g‖ = 1)
+    (hr0 : 0 < r) (hr1 : r < 1) :
+    TauCeti.PowerSeries.IsDistinguished r 0 g ∧ g.gaussNorm norm r = 1 := by
+  have hgn : g.gaussNorm norm r = 1 := by
+    rw [TauCeti.PowerSeries.gaussNorm_eq_of_forall_le (s := 0) fun m ↦ ?_, h0, pow_zero, mul_one]
+    rw [h0, pow_zero, mul_one]
+    calc ‖coeff m g‖ * r ^ m ≤ 1 * 1 := by
+          gcongr
+          · exact hg m
+          · exact pow_le_one₀ hr0.le hr1.le
+      _ = 1 := by ring
+  refine ⟨⟨by rw [hgn, h0, pow_zero, mul_one], fun m hm ↦ ?_⟩, hgn⟩
+  rw [hgn]
+  calc ‖coeff m g‖ * r ^ m ≤ 1 * r ^ m := by gcongr; exact hg m
+    _ = r ^ m := one_mul _
+    _ < 1 := pow_lt_one₀ hr0.le hr1 (by omega)
+
+theorem isDistinguished_X_sub_C (w : ℂ_[p]) (hr : 0 < r) :
+    TauCeti.PowerSeries.IsDistinguished r (if ‖w‖ ≤ r then 1 else 0)
+      (X - C w : PowerSeries ℂ_[p]) ∧
+    (X - C w : PowerSeries ℂ_[p]).gaussNorm norm r = max r ‖w‖ := by
+  have hco : ∀ m, ‖coeff m (X - C w : PowerSeries ℂ_[p])‖ =
+      if m = 1 then 1 else if m = 0 then ‖w‖ else 0 := by
+    intro m
+    rcases m with _ | _ | m <;> simp [coeff_X]
+  split_ifs with hw
+  · have hgn : (X - C w : PowerSeries ℂ_[p]).gaussNorm norm r = r := by
+      rw [TauCeti.PowerSeries.gaussNorm_eq_of_forall_le (s := 1) fun m ↦ ?_, hco]
+      · simp
+      · rw [hco, hco]
+        rcases m with _ | _ | m
+        · simpa using hw
+        · simp
+        · simpa using hr.le
+    rw [hgn, max_eq_left hw]
+    refine ⟨⟨by rw [hco, hgn]; simp, fun m hm ↦ ?_⟩, rfl⟩
+    rw [hco, hgn]
+    simp only [show m ≠ 1 by omega, show m ≠ 0 by omega, ↓reduceIte, zero_mul]
+    exact hr
+  · have hw' : r < ‖w‖ := not_le.mp hw
+    have hgn : (X - C w : PowerSeries ℂ_[p]).gaussNorm norm r = ‖w‖ := by
+      rw [TauCeti.PowerSeries.gaussNorm_eq_of_forall_le (s := 0) fun m ↦ ?_, hco]
+      · simp
+      · rw [hco, hco]
+        rcases m with _ | _ | m
+        · simp
+        · simpa using hw'.le
+        · simp
+    rw [hgn, max_eq_right hw'.le]
+    refine ⟨⟨by rw [hco, hgn]; simp, fun m hm ↦ ?_⟩, rfl⟩
+    rw [hco, hgn]
+    rcases m with _ | _ | m
+    · omega
+    · simpa using hw'
+    · simpa using hr.trans hw'
+
+theorem isDistinguished_prod (W : Multiset ℂ_[p]) (hr0 : 0 < r) (hr1 : r < 1) :
+    TauCeti.PowerSeries.IsDistinguished r (W.filter fun w ↦ ‖w‖ ≤ r).card
+      (W.map fun w ↦ (X - C w : PowerSeries ℂ_[p])).prod ∧
+    (W.map fun w ↦ (X - C w : PowerSeries ℂ_[p])).prod.gaussNorm norm r =
+      (W.map fun w ↦ max r ‖w‖).prod := by
+  classical
+  induction W using Multiset.induction_on with
+  | empty =>
+    simp only [Multiset.filter_zero, Multiset.card_zero, Multiset.map_zero, Multiset.prod_zero]
+    exact isDistinguished_zero_of_norm (fun m ↦ by rw [coeff_one]; split_ifs <;> simp)
+      (by simp) hr0 hr1
+  | cons w W ih =>
+    obtain ⟨h1, h2⟩ := isDistinguished_X_sub_C w hr0
+    obtain ⟨ih1, ih2⟩ := ih
+    have hm := h1.mul ih1 hr0
+    have hn := h1.norm_coeff_mul_mul_pow_eq_gaussNorm_mul ih1 hr0
+    simp only [Multiset.map_cons, Multiset.prod_cons, Multiset.filter_cons, Multiset.card_add]
+    have hcard : Multiset.card (if ‖w‖ ≤ r then ({w} : Multiset ℂ_[p]) else 0) =
+        if ‖w‖ ≤ r then 1 else 0 := by split_ifs <;> simp
+    rw [hcard]
+    refine ⟨hm, ?_⟩
+    rw [← hm.norm_coeff_mul_pow_eq, hn, h2, ih2]
+
+/-- Taylor shift of a product of linear factors. -/
+theorem coe_taylor_prod (Z : Multiset ℂ_[p]) (c : ℂ_[p]) :
+    ((Polynomial.taylor c ((Z.map fun z ↦ Polynomial.X - Polynomial.C z).prod) :
+        Polynomial ℂ_[p]) : PowerSeries ℂ_[p]) =
+      ((Z.map fun z ↦ z - c).map fun w ↦ (X - C w : PowerSeries ℂ_[p])).prod := by
+  induction Z using Multiset.induction_on with
+  | empty => simp
+  | cons z Z ih =>
+    simp only [Multiset.map_cons, Multiset.prod_cons, Polynomial.taylor_mul, Polynomial.coe_mul,
+      ih]
+    congr 1
+    simp [Polynomial.taylor_X, Polynomial.taylor_C]
+    ring
+
+/-! ### The key computation -/
+
+/-- The coefficient map `𝒪 → ℂ_p`. -/
+abbrev ι : 𝒪 →+* ℂ_[p] := (PadicComplexInt p).subtype
+
+theorem toC_derivative (f : PowerSeries 𝒪) : toC (d⁄dX f) = d⁄dX (toC f) := by
+  ext n
+  simp [toC, coeff_derivative]
+
+/-- **The key computation.** Let `a' = P · u` with `P` monic over `𝒪` and `u` a unit of `𝒪⟦X⟧`,
+and let `Z` be the roots of `P` in `ℂ_p`. For `‖c‖ < 1` and `0 < r < 1`, the number of roots in
+`D(c, r)` is `d − 1`, and `q_c(r) = r · ∏_{z ∈ Z} max(r, ‖z − c‖)`. -/
+theorem key (h : Cond b a) {P : Polynomial 𝒪} {u : PowerSeries 𝒪} (hP : P.Monic)
+    (hu : IsUnit u) (heq : d⁄dX a = (P : PowerSeries 𝒪) * u) (hc : ‖c‖ < 1) (hr0 : 0 < r)
+    (hr1 : r < 1) :
+    topIndex b a c r - 1 = ((P.map ι).roots.filter fun z ↦ ‖z - c‖ ≤ r).card ∧
+      oscillation b a c r = r * ((P.map ι).roots.map fun z ↦ max r ‖z - c‖).prod := by
+  set Z := (P.map ι).roots with hZ
+  have hPm : (P.map ι).Monic := hP.map ι
+  have hsplit : (Z.map fun z ↦ Polynomial.X - Polynomial.C z).prod = P.map ι :=
+    Polynomial.prod_multiset_X_sub_C_of_monic_of_roots_card_eq hPm
+      (IsAlgClosed.card_roots_eq_natDegree)
+  have hmap : d⁄dX (toC a) = ((P.map ι : Polynomial ℂ_[p]) : PowerSeries ℂ_[p]) * toC u := by
+    rw [← toC_derivative, heq, toC, map_mul, Polynomial.polynomial_map_coe]
+  have hrec : recenter c (d⁄dX (toC a)) =
+      ((Z.map fun z ↦ z - c).map fun w ↦ (X - C w : PowerSeries ℂ_[p])).prod *
+        recenter c (toC u) := by
+    rw [hmap, recenter_coe_mul _ (bddCoeff_toC u) hc, ← hsplit, coe_taylor_prod]
+  -- the recentred unit
+  have hu0 : ‖coeff 0 (toC u)‖ = 1 := by
+    rw [coeff_toC, ← isUnit_iff_norm_eq_one, coeff_zero_eq_constantCoeff_apply]
+    exact (PowerSeries.isUnit_iff_constantCoeff.mp hu)
+  have hR0 : ‖coeff 0 (recenter c (toC u))‖ = 1 := by
+    rw [← hu0]
+    refine norm_eq_of_norm_sub_lt ?_
+    rw [hu0]
+    exact (norm_coeff_recenter_sub_le (norm_coeff_toC_le_one u) hc 0).trans_lt hc
+  obtain ⟨hU1, hU2⟩ := isDistinguished_zero_of_norm
+    (norm_coeff_recenter_le_one (norm_coeff_toC_le_one u) hc) hR0 hr0 hr1
+  obtain ⟨hW1, hW2⟩ := isDistinguished_prod (Z.map fun z ↦ z - c) hr0 hr1
+  have hprod := hW1.mul hU1 hr0
+  have hn := hW1.norm_coeff_mul_mul_pow_eq_gaussNorm_mul hU1 hr0
+  rw [← hrec] at hprod hn
+  obtain ⟨hD1, hD2⟩ := isDistinguished_recenter_derivative (c := c) h hc hr0 hr1
+  refine ⟨?_, ?_⟩
+  · rw [hD1.unique hprod, add_zero, Multiset.filter_map, Multiset.card_map]
+    rfl
+  · rw [← hprod.norm_coeff_mul_pow_eq, hn, hW2, hU2, mul_one, Multiset.map_map] at hD2
+    rw [eq_div_iff hr0.ne'] at hD2
+    rw [← hD2, mul_comm]
+    rfl
+
 end SectionConjecture.MetroSeries
