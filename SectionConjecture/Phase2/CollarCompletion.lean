@@ -1,4 +1,6 @@
-import Mathlib
+import SectionConjecture.Phase2.NodeParts
+import SectionConjecture.Phase2.RootOfSplit
+import Mathlib.Analysis.Normed.Unbundled.SmoothingSeminorm
 
 /-!
 # A power-multiplicative ultrametric norm on the collar completion
@@ -383,8 +385,8 @@ theorem principal_mul (hπ : π < 1) {x y : K} (hx : v (x - 1) ^ q ≤ π)
   have h1 := val_eq_one_of_val_sub_one_lt v (val_sub_one_lt_one v hπ hx)
   have : x * y - 1 = x * (y - 1) + (x - 1) := by ring
   rw [this]
-  calc v (x * (y - 1) + (x - 1)) ^ q ≤ (max (v (x * (y - 1))) (v (x - 1))) ^ q := by
-        gcongr; exact v.map_add _ _
+  calc v (x * (y - 1) + (x - 1)) ^ q ≤ (max (v (x * (y - 1))) (v (x - 1))) ^ q :=
+        pow_le_pow_left₀ zero_le (v.map_add _ _) q
     _ = max (v (y - 1) ^ q) (v (x - 1) ^ q) := by
         rw [v.map_mul, h1, one_mul]
         exact Monotone.map_max fun a b h ↦ pow_le_pow_left₀ zero_le h q
@@ -411,8 +413,8 @@ theorem principal_sub {x y : K} (hx : v (x - 1) ^ q ≤ π)
     (hy : v (y - 1) ^ q ≤ π) : v (x - y) ^ q ≤ π := by
   have : x - y = (x - 1) - (y - 1) := by ring
   rw [this]
-  calc v ((x - 1) - (y - 1)) ^ q ≤ (max (v (x - 1)) (v (y - 1))) ^ q := by
-        gcongr; exact v.map_sub _ _
+  calc v ((x - 1) - (y - 1)) ^ q ≤ (max (v (x - 1)) (v (y - 1))) ^ q :=
+        pow_le_pow_left₀ zero_le (v.map_sub _ _) q
     _ = max (v (x - 1) ^ q) (v (y - 1) ^ q) :=
         Monotone.map_max fun a b h ↦ pow_le_pow_left₀ zero_le h q
     _ ≤ π := max_le hx hy
@@ -439,8 +441,8 @@ theorem val_sum_mul_sub_one_le {ι : Type} [Fintype ι] [DecidableEq ι] (hπ : 
     rwa [pow_one] at this
   · refine v.map_sum_le fun j hj ↦ ?_
     rw [v.map_mul, v.map_pow]
-    calc v (e j) ^ (M + 1) * v (τ j * σ) ≤ π ^ (M + 1) * v (τ j * σ) := by
-          gcongr; exact he' j (Finset.ne_of_mem_erase hj)
+    calc v (e j) ^ (M + 1) * v (τ j * σ) ≤ π ^ (M + 1) * v (τ j * σ) :=
+          mul_le_mul_left (pow_le_pow_left₀ zero_le (he' j (Finset.ne_of_mem_erase hj)) _) _
       _ = π * (π ^ M * v (τ j * σ)) := by rw [pow_succ', mul_assoc]
       _ ≤ π * 1 := by gcongr; exact hbd j
       _ = π := mul_one π
