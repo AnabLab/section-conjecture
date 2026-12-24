@@ -7,7 +7,8 @@ import SectionConjecture
    `Classical.choice`, `Quot.sound` and, while work is in progress, `sorryAx`.
    Any other axiom fails the check.
 2. **Open goals.** Writes the declarations whose own proof or body uses
-   `sorry` to `.lake/check/sorries.json` (name, file, line, docstring, kind)
+   `sorry` to `.lake/check/sorries.json` (name, file, line, docstring, kind, binder
+   names of the statement)
    and `.lake/check/tasks.lock` (name, hash of the statement, kind, and a hash
    of the statement together with every definition of this project it uses,
    transitively). CI uses them to keep one GitHub issue per open goal, and to
@@ -182,8 +183,11 @@ def jsonEscape (s : String) : String :=
     let doc := (← liftCoreM (findDocString? env n)).getD ""
     let h := (hash ci.type).toNat
     let kind := if ci.isTheorem then "theorem" else "definition"
+    -- binder names of the elaborated type, for scripts/omitted-vars.py
+    let binders ← liftTermElabM <| Meta.forallTelescope ci.type fun xs _ =>
+      xs.mapM fun x => return jsonEscape (← x.fvarId!.getUserName).toString
     tasks := tasks.push s!"{n} {h} {kind} {(statementHash ctx ci).toNat}"
-    entries := entries.push <| "{" ++ s!"\"name\": {jsonEscape n.toString}, \"file\": {jsonEscape file}, \"line\": {line}, \"hash\": \"{h}\", \"kind\": {jsonEscape kind}, \"doc\": {jsonEscape doc}" ++ "}"
+    entries := entries.push <| "{" ++ s!"\"name\": {jsonEscape n.toString}, \"file\": {jsonEscape file}, \"line\": {line}, \"hash\": \"{h}\", \"kind\": {jsonEscape kind}, \"doc\": {jsonEscape doc}, \"binders\": [{String.intercalate ", " binders.toList}]" ++ "}"
   IO.FS.writeFile ".lake/check/sorries.json"
     ("[\n" ++ String.intercalate ",\n" entries.toList ++ "\n]\n")
   IO.FS.writeFile ".lake/check/tasks.lock" (String.intercalate "\n" tasks.toList ++ "\n")
