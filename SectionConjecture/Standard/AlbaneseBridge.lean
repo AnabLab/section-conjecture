@@ -34,7 +34,8 @@ private abbrev asSAV {J : AGp (Sp K)} (hJ : J.AbVar) : SAV.AbVar K where
 abbrev asTC {J : AGp (Sp K)} (hJ : J.AbVar) : AbelianVariety K :=
   (asSAV hJ).toTC
 
-private theorem model_group (A : AbelianVariety K) : (model (ofTC A)).overGrp = A.grpObj := by
+/-- The group structure of the MixedTate model of `A` is `A`'s own. -/
+theorem model_group (A : AbelianVariety K) : (model (ofTC A)).overGrp = A.grpObj := by
   have : IsSFT A.toOver.hom := AGp.isSFT_of_over_field A.toOver
   exact AGp.overGrp_fromCommOver A.toOver
 
@@ -57,7 +58,8 @@ private theorem exists_tcHom {A B : AbelianVariety K} (ψ : model (ofTC A) ⟶ m
   exact ⟨AbelianVariety.Hom.mk' f (IsMonHom.one_hom f) (IsMonHom.mul_hom f),
     AbelianVariety.Hom.toOverHom_mk' f _ _⟩
 
-private theorem exists_agpHom {A B : AbelianVariety K} (Ψ : A ⟶ B) :
+/-- A homomorphism of TauCeti abelian varieties is a homomorphism of their MixedTate models. -/
+theorem exists_agpHom {A B : AbelianVariety K} (Ψ : A ⟶ B) :
     ∃ ψ : model (ofTC A) ⟶ model (ofTC B), ψ.asOver = AbelianVariety.Hom.toOverHom Ψ := by
   let f := AbelianVariety.Hom.toOverHom Ψ
   have h : @IsMonHom _ _ _ A.toOver B.toOver (model (ofTC A)).overGrp.toMonObj
