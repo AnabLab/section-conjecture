@@ -27,7 +27,12 @@ Setting: `ρ : G →* Out Δ`, `Π = OuterPullback ρ`, `s : AbelianSplitting ρ
   commutes with pushforward.
 * `resGeom_spec_eq_zero`: **the specialized classes have geometric degree zero** (l.156–160):
   if the coefficients of `x` sum to zero, the specialization of any `c ∈ 𝒞` at `x` restricts to
-  zero on `Δ`, given that the trace to level zero is injective on `H²(Δ, ·)` (SG, #702).
+  zero on `Δ`, given that the trace to level zero is injective on `H²(Δ, ·)`.
+* `levelRepResIso`: as a `Δ`-module, `ℤ_p[T/q](1)` is the permutation module of
+  `Δ/geomLevel ρ s q`, and the pushforward to level one is the trace
+  (`levelPush_comp_levelEvalOne`). So the injectivity follows from the geometric trace
+  (`injective_levelPush`), and for `Δ = GeomProP K F p` from `bijective_sum_two` (SG, #702):
+  `resGeom_spec_eq_zero_geomProP`.
 
 The edge classes `c_n` themselves are the Hochschild–Serre edges of these specializations; they
 are added with the edge map (#698).
@@ -430,6 +435,124 @@ theorem ContinuousCohomology.map_id_zero {X Y : TopRep k G} (n : ℕ) :
 
 end Cohomology
 
+section Link
+
+open scoped Semidirect
+
+variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
+  (s : AbelianSplitting ρ)
+
+/-- The map `Δ → Γ`, `d ↦ (d̄, 1)`. -/
+abbrev geomToGamma : D →* Gamma ρ :=
+  (AbelianSplitting.toGammaHom ρ s).comp (OuterPullback.incl ρ)
+
+omit [IsTopologicalGroup G] in
+theorem geomToGamma_apply (d : D) :
+    geomToGamma s d = SemidirectProduct.inl (d : TopologicalAbelianization D) := by
+  refine SemidirectProduct.ext ?_ (Subtype.ext ?_)
+  · change (s.toHom (OuterPullback.incl ρ d)).left = _
+    rw [AbelianSplitting.toHom_incl]
+    rfl
+  · change ((toGamma ρ (s.toHom (OuterPullback.incl ρ d))).right :
+      ContinuousAut (TopologicalAbelianization D)) = _
+    rw [coe_toGamma_right, AbelianSplitting.toHom_incl, SemidirectProduct.right_inl, map_one,
+      map_one]
+    rfl
+
+variable (ρ) in
+/-- **The geometric level subgroup** `Δ ∩ s⁻¹(T^q ⋊ G)`: the preimage of `T^q` in `Δ`, the
+geometric fundamental group of the cover `C_n` for `q = p^n`. It is
+`(s.levelSubgroup q).comap (incl ρ)` of #737. -/
+abbrev geomLevel (q : ℕ) : Subgroup D := (gammaLevel ρ q).comap (geomToGamma s)
+
+omit [IsTopologicalGroup G] in
+/-- `Δ` meets every coset of `gammaLevel ρ q`. -/
+theorem exists_geomToGamma_inv_mul_mem (q : ℕ) (γ : Gamma ρ) :
+    ∃ d, (geomToGamma s d)⁻¹ * γ ∈ gammaLevel ρ q := by
+  obtain ⟨d, hd⟩ := QuotientGroup.mk'_surjective _ γ.left
+  refine ⟨d, ?_⟩
+  change ((geomToGamma s d)⁻¹ * γ).left ∈ powSubgroup (TopologicalAbelianization D) q
+  rw [geomToGamma_apply, SemidirectProduct.mul_left, SemidirectProduct.inv_left,
+    SemidirectProduct.left_inl, SemidirectProduct.right_inl, inv_one, map_one, MulAut.one_apply,
+    SemidirectProduct.inv_right, SemidirectProduct.right_inl, inv_one, map_one, MulAut.one_apply]
+  change (QuotientGroup.mk' _ d)⁻¹ * γ.left ∈ _
+  rw [hd, inv_mul_cancel]
+  exact one_mem _
+
+variable (ρ) in
+/-- The bijection `Δ / geomLevel ≃ Γ / gammaLevel`, `d ↦ d̄`. -/
+def geomLevelEquiv (q : ℕ) : D ⧸ geomLevel ρ s q ≃ Gamma ρ ⧸ gammaLevel ρ q :=
+  Equiv.ofBijective
+    (Quotient.map' (geomToGamma s) fun d d' h ↦ by
+      rw [QuotientGroup.leftRel_apply] at h ⊢
+      simpa using h)
+    ⟨by
+      rintro ⟨d⟩ ⟨d'⟩ h
+      change ((geomToGamma s d : Gamma ρ) : Gamma ρ ⧸ gammaLevel ρ q) = geomToGamma s d' at h
+      refine QuotientGroup.eq.mpr ?_
+      rw [QuotientGroup.eq] at h
+      simpa using h,
+    by
+      rintro ⟨γ⟩
+      obtain ⟨d, hd⟩ := exists_geomToGamma_inv_mul_mem s q γ
+      exact ⟨(d : D ⧸ geomLevel ρ s q), QuotientGroup.eq.mpr hd⟩⟩
+
+omit [IsTopologicalGroup G] in
+theorem geomLevelEquiv_mk (q : ℕ) (d : D) :
+    geomLevelEquiv ρ s q d = (geomToGamma s d : Gamma ρ ⧸ gammaLevel ρ q) :=
+  rfl
+
+omit [IsTopologicalGroup G] in
+theorem geomLevelEquiv_smul (q : ℕ) (d : D) (y : D ⧸ geomLevel ρ s q) :
+    geomLevelEquiv ρ s q (d • y) = geomToGamma s d • geomLevelEquiv ρ s q y := by
+  induction y using QuotientGroup.induction_on with
+  | H y => simp [geomLevelEquiv_mk]
+
+instance (q : ℕ) [Finite (Gamma ρ ⧸ gammaLevel ρ q)] : (geomLevel ρ s q).FiniteIndex :=
+  have := Finite.of_equiv _ (geomLevelEquiv ρ s q).symm
+  Subgroup.finiteIndex_of_finite_quotient
+
+variable (p : ℕ) [Fact p.Prime] (χ : G →* ℤ_[p]ˣ)
+
+/-- **The level module restricted to `Δ` is a permutation module of `Δ`**: `ℤ_p[T/q](1)` as a
+`Δ`-module is `ℤ_p[Δ/geomLevel]`; the twist is trivial on `Δ`. -/
+def levelRepResIso (q : ℕ) :
+    TopRep.res (OuterPullback.inclHom ρ : D →* OuterPullback ρ) (levelRep p s χ q) ≅
+      permRep ℤ_[p] ℤ_[p] (geomLevel ρ s q) where
+  hom := TopRep.ofHom
+    { toContinuousLinearMap :=
+        ContinuousLinearMap.pi fun y ↦ ContinuousLinearMap.proj (geomLevelEquiv ρ s q y)
+      isIntertwining' := fun d ↦ by
+        ext φ y
+        change (((χ (OuterPullback.proj ρ (OuterPullback.incl ρ d)) : ℤ_[p]ˣ) : ℤ_[p]) •
+            φ ((geomToGamma s d)⁻¹ • geomLevelEquiv ρ s q y)) =
+          φ (geomLevelEquiv ρ s q (d⁻¹ • y))
+        rw [OuterPullback.proj_incl, map_one, Units.val_one, one_smul, geomLevelEquiv_smul,
+          map_inv] }
+  inv := TopRep.ofHom
+    { toContinuousLinearMap :=
+        ContinuousLinearMap.pi fun x ↦ ContinuousLinearMap.proj ((geomLevelEquiv ρ s q).symm x)
+      isIntertwining' := fun d ↦ by
+        ext φ x
+        change φ (d⁻¹ • (geomLevelEquiv ρ s q).symm x) =
+          ((χ (OuterPullback.proj ρ (OuterPullback.incl ρ d)) : ℤ_[p]ˣ) : ℤ_[p]) •
+            φ ((geomLevelEquiv ρ s q).symm ((geomToGamma s d)⁻¹ • x))
+        rw [OuterPullback.proj_incl, map_one, Units.val_one, one_smul]
+        congr 1
+        rw [eq_comm, Equiv.symm_apply_eq, geomLevelEquiv_smul, Equiv.apply_symm_apply,
+          map_inv] }
+  hom_inv_id := by
+    ext φ x
+    change φ (geomLevelEquiv ρ s q ((geomLevelEquiv ρ s q).symm x)) = φ x
+    rw [Equiv.apply_symm_apply]
+  inv_hom_id := by
+    ext φ y
+    change φ ((geomLevelEquiv ρ s q).symm (geomLevelEquiv ρ s q y)) = φ y
+    rw [Equiv.symm_apply_apply]
+
+end Link
+
 section GeomDegree
 
 open scoped Semidirect
@@ -505,6 +628,141 @@ theorem resGeom_spec_eq_zero (q : ℕ) [Finite (Gamma ρ ⧸ gammaLevel ρ q)]
   simpa using congrArg (fun f ↦ f.hom c) h2
 
 end GeomDegree
+
+section Trace
+
+open scoped Semidirect
+
+variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
+  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)]
+  (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ)
+
+omit [TopologicalSpace G] [IsTopologicalGroup G]
+  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
+theorem gammaLevel_one_eq (a b : Gamma ρ) :
+    (a : Gamma ρ ⧸ gammaLevel ρ 1) = (b : Gamma ρ ⧸ gammaLevel ρ 1) :=
+  QuotientGroup.eq.mpr (by rw [gammaLevel_one]; trivial)
+
+omit [TopologicalSpace G] [IsTopologicalGroup G]
+  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
+theorem subsingleton_gammaLevel_one : Subsingleton (Gamma ρ ⧸ gammaLevel ρ 1) :=
+  ⟨fun a b ↦ by
+    induction a using QuotientGroup.induction_on with
+    | H a =>
+      induction b using QuotientGroup.induction_on with
+      | H b => exact gammaLevel_one_eq a b⟩
+
+/-- Evaluation at the unique point of `T/1`, a map of `Δ`-modules `ℤ_p[T/1](1) → ℤ_p`. -/
+def levelEvalOne :
+    TopRep.res (OuterPullback.inclHom ρ : D →* OuterPullback ρ) (levelRep p s χ 1) ⟶
+      trivialRep ℤ_[p] ℤ_[p] D :=
+  TopRep.ofHom
+    { toContinuousLinearMap := ContinuousLinearMap.proj ((1 : Gamma ρ) : Gamma ρ ⧸ gammaLevel ρ 1)
+      isIntertwining' := fun d ↦ by
+        ext φ
+        change ((χ (OuterPullback.proj ρ (OuterPullback.incl ρ d)) : ℤ_[p]ˣ) : ℤ_[p]) •
+            φ ((geomToGamma s d)⁻¹ • ((1 : Gamma ρ) : Gamma ρ ⧸ gammaLevel ρ 1)) =
+          φ ((1 : Gamma ρ) : Gamma ρ ⧸ gammaLevel ρ 1)
+        rw [OuterPullback.proj_incl, map_one, Units.val_one, one_smul,
+          MulAction.Quotient.smul_mk]
+        exact congrArg φ (gammaLevel_one_eq _ _) }
+
+omit [IsTopologicalGroup G]
+  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
+/-- The pushforward to level one is the trace of `Δ`, under `levelRepResIso`. -/
+theorem levelPush_comp_levelEvalOne (q : ℕ) [Finite (Gamma ρ ⧸ gammaLevel ρ q)] :
+    (TopRep.resFunctor (OuterPullback.inclHom ρ : D →* OuterPullback ρ)).map
+        (levelPush p s χ (one_dvd q)) ≫ levelEvalOne p s χ =
+      (levelRepResIso s p χ q).hom ≫ permRep.sum (geomLevel ρ s q) := by
+  apply TopRep.hom_ext
+  apply ContIntertwiningMap.ext
+  refine ContinuousLinearMap.ext fun φ ↦ ?_
+  have : Subsingleton (Gamma ρ ⧸ gammaLevel ρ 1) := subsingleton_gammaLevel_one
+  let _ := Fintype.ofFinite (Gamma ρ ⧸ gammaLevel ρ q)
+  let _ := Fintype.ofFinite (D ⧸ geomLevel ρ s q)
+  simp only [levelEvalOne, levelPush, twistMap, gammaPush, levelRepResIso, permRep.sum,
+    TopRep.hom_comp, TopRep.hom_ofHom, eq_iff_true_of_subsingleton, ite_true]
+  change (∑ x : Gamma ρ ⧸ gammaLevel ρ q, ContinuousLinearMap.proj (R := ℤ_[p])
+      (φ := fun _ : Gamma ρ ⧸ gammaLevel ρ q ↦ ℤ_[p]) x) φ =
+    (∑ y : D ⧸ geomLevel ρ s q, ContinuousLinearMap.proj (R := ℤ_[p])
+      (φ := fun _ : D ⧸ geomLevel ρ s q ↦ ℤ_[p]) y) (fun y ↦ φ (geomLevelEquiv ρ s q y))
+  simp only [sum_apply, ContinuousLinearMap.proj_apply]
+  exact (Fintype.sum_equiv (geomLevelEquiv ρ s q) _ _ fun _ ↦ rfl).symm
+
+omit [IsTopologicalGroup G]
+  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
+/-- **The geometric trace gives the injectivity in `resGeom_spec_eq_zero`**: if the trace
+`ℤ_p[Δ/geomLevel] → ℤ_p` is injective on `H²(Δ, ·)`, so is the pushforward of `ℤ_p[T/q](1)` to
+level one. -/
+theorem injective_levelPush (q : ℕ) [Finite (Gamma ρ ⧸ gammaLevel ρ q)]
+    (hsum : Function.Injective (ContinuousCohomology.map (ContinuousMonoidHom.id D)
+      (X := permRep ℤ_[p] ℤ_[p] (geomLevel ρ s q)) (permRep.sum (geomLevel ρ s q)) 2).hom) :
+    Function.Injective (ContinuousCohomology.map (ContinuousMonoidHom.id D)
+      (X := TopRep.res (OuterPullback.inclHom ρ : D →* OuterPullback ρ) (levelRep p s χ q))
+      ((TopRep.resFunctor (OuterPullback.inclHom ρ : D →* OuterPullback ρ)).map
+        (levelPush p s χ (one_dvd q))) 2).hom := by
+  have hcomp := ContinuousCohomology.map_id_comp
+    ((TopRep.resFunctor (OuterPullback.inclHom ρ : D →* OuterPullback ρ)).map
+      (levelPush p s χ (one_dvd q))) (levelEvalOne p s χ) 2
+  erw [levelPush_comp_levelEvalOne p s χ q, ContinuousCohomology.map_id_comp] at hcomp
+  have hid : ContinuousCohomology.map (ContinuousMonoidHom.id D) (levelRepResIso s p χ q).hom 2 ≫
+      ContinuousCohomology.map (ContinuousMonoidHom.id D)
+        (X := permRep ℤ_[p] ℤ_[p] (geomLevel ρ s q)) (levelRepResIso s p χ q).inv 2 = 𝟙 _ := by
+    rw [← ContinuousCohomology.map_id_comp]
+    erw [Iso.hom_inv_id]
+    exact ContinuousCohomology.map_id _ 2
+  have hE : Function.Injective
+      (ContinuousCohomology.map (ContinuousMonoidHom.id D)
+        (X := TopRep.res (OuterPullback.inclHom ρ : D →* OuterPullback ρ) (levelRep p s χ q))
+        (levelRepResIso s p χ q).hom 2).hom := by
+    intro u v huv
+    have h := congrArg
+      (ContinuousCohomology.map (ContinuousMonoidHom.id D)
+        (X := permRep ℤ_[p] ℤ_[p] (geomLevel ρ s q)) (levelRepResIso s p χ q).inv 2).hom huv
+    have hu := congrArg (fun f ↦ f.hom u) hid
+    have hv := congrArg (fun f ↦ f.hom v) hid
+    simp only [TopModuleCat.hom_comp, ContinuousLinearMap.comp_apply, TopModuleCat.hom_id,
+      ContinuousLinearMap.id_apply] at hu hv
+    rw [← hu, ← hv, h]
+  intro a b hab
+  refine hE (hsum ?_)
+  have h1 := congrArg (fun f ↦ f.hom a) hcomp
+  have h2 := congrArg (fun f ↦ f.hom b) hcomp
+  simp only [TopModuleCat.hom_comp, ContinuousLinearMap.comp_apply] at h1 h2
+  rw [h1, h2, hab]
+
+end Trace
+
+section GeomProP
+
+open scoped Semidirect
+
+variable {K F : Type} [Field K] [Field F] [Algebra K F] (p : ℕ) [Fact p.Prime]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  {ρ : G →* ContinuousOut (GeomProP K F p)}
+  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)]
+  (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ)
+
+/-- **Geometric degree zero for the curve** (draft §5, splitglobal.tex l.156–160): for
+`Δ = GeomProP K F p` and a continuous outer action, the specialization of any `c ∈ 𝒞` at an
+`x ∈ ℤ_p[T/q]` whose coefficients sum to zero restricts to zero on `Δ`. From
+`resGeom_spec_eq_zero` and the geometric trace `bijective_sum_two` (SG, #702). -/
+theorem resGeom_spec_eq_zero_geomProP [CharZero F] (hF : IsCurveFunctionField K F)
+    (hg : 1 ≤ genus K F) (hρ : Continuous ρ) (q : ℕ) [Finite (Gamma ρ ⧸ gammaLevel ρ q)]
+    (U : OpenNormalSubgroup (Gamma ρ)) (hU : U.toSubgroup ≤ gammaLevel ρ q)
+    (x : Gamma ρ ⧸ gammaLevel ρ q → ℤ_[p]) (hx : ∑ᶠ y, x y = 0) (c : metroCohomology p s χ) :
+    (resGeom ρ p (levelRep p s χ q) 2).hom
+      ((ContinuousCohomology.map (ContinuousMonoidHom.id _) (X := lambdaRep p s χ)
+        (spec p s χ q U hU x) 2).hom c) = 0 := by
+  have hc : Continuous (geomToGamma s) :=
+    (AbelianSplitting.continuous_toGammaHom ρ s hρ).comp (OuterPullback.continuous_incl ρ)
+  have hopen : IsOpen (geomLevel ρ s q : Set (GeomProP K F p)) :=
+    Subgroup.isOpen_mono (Subgroup.comap_mono hU) (U.isOpen.preimage hc)
+  exact resGeom_spec_eq_zero p s χ q U hU x hx
+    (injective_levelPush p s χ q (bijective_sum_two p hF hg (geomLevel ρ s q) hopen).1) c
+
+end GeomProP
 
 end SectionConjecture
 
