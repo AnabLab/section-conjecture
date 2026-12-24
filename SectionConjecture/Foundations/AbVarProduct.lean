@@ -27,7 +27,7 @@ This rests on `(Res_{K/ℚ} F)_{ℚ̄} ≅ ∏_σ F^σ`, which also underlies (`
 open CategoryTheory AlgebraicGeometry Limits SAV MonoidalCategory CartesianMonoidalCategory
 open TauCeti.AlgebraicGeometry
 open TauCeti.AlgebraicGeometry.AbelianVariety (trivial isTerminalTrivialToOver dim_trivial)
-open scoped MonObj
+open scoped MonObj TensorProduct
 
 namespace SectionConjecture.AV
 
@@ -294,6 +294,172 @@ theorem conjProd_dim_eq_finrank [IsAlgClosed Ω] [Algebra.IsSeparable k E] (F : 
 
 end Conjugates
 
+/-! ### Points over a finite product of rings -/
+
+section PiRing
+
+variable {K : Type} [Field K] (A : AbVar K) {I : Type} [Finite I] (R : I → Type)
+  [∀ i, CommRing (R i)] [∀ i, Algebra K (R i)]
+
+theorem specMap_left {S T : Type} [CommRing S] [Algebra K S] [CommRing T] [Algebra K T]
+    (f : S →ₐ[K] T) : (specMap f).left = Spec.map (CommRingCat.ofHom f.toRingHom) := rfl
+
+omit [Finite I] in
+private theorem eval_sigmaSpec (i : I) :
+    Sigma.ι _ i ≫ sigmaSpec (fun i => CommRingCat.of (R i)) =
+      (specMap (Pi.evalAlgHom K R i)).left :=
+  ι_sigmaSpec _ i
+
+private theorem pi_injective :
+    Function.Injective (AddMonoidHom.pi fun i => A.map (Pi.evalAlgHom K R i)) := by
+  intro x y h
+  apply Additive.toMul.injective
+  apply Over.OverMorphism.ext
+  rw [← cancel_epi (sigmaSpec fun i => CommRingCat.of (R i))]
+  refine Sigma.hom_ext _ _ fun i => ?_
+  have hi := congrArg (fun z => (Additive.toMul z).left) (congrFun h i)
+  change ((specMap (Pi.evalAlgHom K R i)) ≫ Additive.toMul x).left =
+    ((specMap (Pi.evalAlgHom K R i)) ≫ Additive.toMul y).left at hi
+  rw [Over.comp_left, Over.comp_left, ← eval_sigmaSpec] at hi
+  simpa only [Category.assoc] using hi
+
+private theorem pi_surjective :
+    Function.Surjective (AddMonoidHom.pi fun i => A.map (Pi.evalAlgHom K R i)) := by
+  intro y
+  let s := sigmaSpec fun i => CommRingCat.of (R i)
+  let g : Spec (.of (∀ i, R i)) ⟶ A.sch.left :=
+    inv s ≫ Sigma.desc fun i => (Additive.toMul (y i)).left
+  have hg (i : I) : (specMap (Pi.evalAlgHom K R i)).left ≫ g = (Additive.toMul (y i)).left := by
+    rw [← eval_sigmaSpec (K := K), Category.assoc]
+    change Sigma.ι _ i ≫ s ≫ inv s ≫ _ = _
+    rw [IsIso.hom_inv_id_assoc, Sigma.ι_comp_desc]
+  have hw : g ≫ A.sch.hom = (spec K (∀ i, R i)).hom := by
+    rw [← cancel_epi s]
+    refine Sigma.hom_ext _ _ fun i => ?_
+    change Sigma.ι _ i ≫ s ≫ g ≫ A.sch.hom = Sigma.ι _ i ≫ s ≫ (spec K (∀ i, R i)).hom
+    have hs : Sigma.ι _ i ≫ s = (specMap (Pi.evalAlgHom K R i)).left := eval_sigmaSpec R i
+    simp only [← Category.assoc]
+    rw [hs, hg i]
+    exact (Over.w (show spec K (R i) ⟶ A.sch from Additive.toMul (y i))).trans
+      (Over.w (specMap (Pi.evalAlgHom K R i))).symm
+  refine ⟨Additive.ofMul (Over.homMk g hw), funext fun i => ?_⟩
+  apply Additive.toMul.injective
+  apply Over.OverMorphism.ext
+  exact hg i
+
+/-- **Points over a finite product of rings**: `A(∏ᵢ Rᵢ) ≃ ∏ᵢ A(Rᵢ)`, by the projections.
+It splits `F(K ⊗_ℚ ℚ̄)` into the points of the conjugates (`eq:big`, layerfinite.tex
+l.114–118). -/
+def piRingPointEquiv : A.Point (∀ i, R i) ≃+ ∀ i, A.Point (R i) :=
+  AddEquiv.ofBijective (AddMonoidHom.pi fun i => A.map (Pi.evalAlgHom K R i))
+    ⟨pi_injective A R, pi_surjective A R⟩
+
+theorem piRingPointEquiv_apply (x : A.Point (∀ i, R i)) (i : I) :
+    piRingPointEquiv A R x i = A.map (Pi.evalAlgHom K R i) x := rfl
+
+end PiRing
+
+/-! ### `E ⊗_k L` as a product of copies of `L` -/
+
+section Split
+
+variable {E Ω : Type} [Field E] [Field Ω] [Algebra k E] [Algebra k Ω]
+
+/-- An `Ω`-algebra `L`, made an `E`-algebra through the embedding `σ : E → Ω`. -/
+def Twist (_σ : E →ₐ[k] Ω) (L : Type) : Type := L
+
+variable (σ : E →ₐ[k] Ω) (L : Type) [CommRing L] [Algebra k L] [Algebra Ω L]
+  [IsScalarTower k Ω L]
+
+instance : CommRing (Twist σ L) := inferInstanceAs (CommRing L)
+
+instance : Algebra Ω (Twist σ L) := inferInstanceAs (Algebra Ω L)
+
+instance : Algebra k (Twist σ L) := inferInstanceAs (Algebra k L)
+
+instance : Algebra E (Twist σ L) := ((algebraMap Ω L).comp σ.toRingHom).toAlgebra
+
+omit [Algebra k L] [IsScalarTower k Ω L] in
+theorem twist_algebraMap (e : E) :
+    algebraMap E (Twist σ L) e = (algebraMap Ω L (σ e) : L) := rfl
+
+instance : IsScalarTower k E (Twist σ L) :=
+  IsScalarTower.of_algebraMap_eq fun c => by
+    change algebraMap k L c = algebraMap Ω L (σ (algebraMap k E c))
+    rw [σ.commutes, ← IsScalarTower.algebraMap_apply]
+
+/-- `σ` makes `Ω` an `E`-algebra. -/
+abbrev conjAlgebra : Algebra E Ω := σ.toRingHom.toAlgebra
+
+/-- Points of `F^σ` over `L` are points of `F` over `L`, through `σ`. -/
+def conjTwistEquiv (F : AbVar E) : (F.conj σ).Point L ≃+ F.Point (Twist σ L) :=
+  letI := conjAlgebra σ
+  haveI : IsScalarTower E Ω (Twist σ L) := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  baseChangePointEquiv (k := Ω) (K := E) F (Twist σ L)
+
+/-- `L → Twist σ L`, as a `k`-algebra map. -/
+def toTwist : L →ₐ[k] Twist σ L where
+  toRingHom := RingHom.id L
+  commutes' _ := rfl
+
+variable [FiniteDimensional k E]
+
+/-- `e ⊗ l ↦ (σ(e) l)_σ`. -/
+def splitHom : E ⊗[k] L →ₐ[E] ∀ σ : E →ₐ[k] Ω, Twist σ L :=
+  Algebra.TensorProduct.lift (Algebra.ofId E _) (AlgHom.pi fun σ => toTwist σ L)
+    fun _ _ => Commute.all _ _
+
+omit [FiniteDimensional k E] in
+theorem splitHom_tmul (e : E) (l : L) (σ : E →ₐ[k] Ω) :
+    splitHom (k := k) L (e ⊗ₜ l) σ = (algebraMap Ω L (σ e) * l : L) :=
+  rfl
+
+theorem splitHom_bijective [IsAlgClosed Ω] [Algebra.IsSeparable k E] :
+    Function.Bijective (splitHom (k := k) (E := E) (Ω := Ω) L) := by
+  classical
+  let J := E →ₐ[k] Ω
+  have hcard : Fintype.card J = Module.finrank k E := AlgHom.card k E Ω
+  let b : Module.Basis J k E :=
+    (Module.finBasisOfFinrankEq k E hcard.symm).reindex (Fintype.equivFin J).symm
+  let M : Matrix J J Ω := fun σ j => σ (b j)
+  have hM : IsUnit M := by
+    rw [← Matrix.linearIndependent_rows_iff_isUnit]
+    have h := linearIndependent_toLinearMap k E Ω
+    have := h.map' (b.constr Ω).symm.toLinearMap (b.constr Ω).symm.ker
+    convert this using 1
+    funext σ j
+    simp [M, Module.Basis.constr_symm_apply, Matrix.row]
+  let M' : Matrix J J L := M.map (algebraMap Ω L)
+  have hM' : IsUnit M' := hM.map (algebraMap Ω L).mapMatrix
+  obtain ⟨u, hu⟩ := hM'
+  have hmul : Function.Bijective (fun c : J → L => Matrix.mulVec M' c) := by
+    refine Function.bijective_iff_has_inverse.mpr ⟨fun c => Matrix.mulVec (↑u⁻¹ : Matrix J J L) c,
+      fun c => ?_, fun c => ?_⟩
+    · simp only [Matrix.mulVec_mulVec, ← hu, Units.inv_mul, Matrix.one_mulVec]
+    · simp only [Matrix.mulVec_mulVec, ← hu, Units.mul_inv, Matrix.one_mulVec]
+  let T : (J → L) → E ⊗[k] L := fun c => ∑ j, b j ⊗ₜ c j
+  have hT : Function.Bijective T := by
+    have he : T = TensorProduct.comm k L E ∘ (Algebra.TensorProduct.basis L b).equivFun.symm := by
+      funext c
+      simp only [T, Function.comp_apply, Module.Basis.equivFun_symm_apply,
+        Algebra.TensorProduct.basis_repr_symm_apply', map_sum, TensorProduct.comm_tmul]
+    rw [he]
+    exact (TensorProduct.comm k L E).bijective.comp
+      (Algebra.TensorProduct.basis L b).equivFun.symm.bijective
+  have hcomp : splitHom (k := k) (E := E) (Ω := Ω) L ∘ T = fun c => Matrix.mulVec M' c := by
+    funext c σ
+    simp only [T, Function.comp_apply, map_sum, Finset.sum_apply, splitHom_tmul]
+    rfl
+  exact (Function.Bijective.of_comp_iff _ hT).mp (hcomp ▸ hmul)
+
+/-- **`E ⊗_k L ≃ ∏_σ L`** for an algebra `L` over an algebraically closed `Ω ⊇ k` and separable
+`E/k` (`eq:big`, layerfinite.tex l.114–118). -/
+def splitEquiv [IsAlgClosed Ω] [Algebra.IsSeparable k E] :
+    E ⊗[k] L ≃ₐ[E] ∀ σ : E →ₐ[k] Ω, Twist σ L :=
+  AlgEquiv.ofBijective (splitHom L) (splitHom_bijective L)
+
+end Split
+
 end
 
 end SectionConjecture.AV
@@ -304,6 +470,18 @@ open SectionConjecture.AV
 
 variable {k E Ω : Type} [Field k] [Field E] [Field Ω] [Algebra k E] [Algebra k Ω]
   [FiniteDimensional k E] [Algebra.IsSeparable k E] {F : AbVar E}
+
+/-- **Points of (`eq:big`)**: for every algebra `L` over an algebraically closed `Ω ⊇ k`,
+`(Res_{E/k} F)(L) ≃ ∏_σ F^σ(L)`, through `F(E ⊗_k L) ≃ ∏_σ F(L)` (Prop 7.2, layerfinite.tex
+l.67–80 and l.114–118). -/
+noncomputable def conjPointEquiv [IsAlgClosed Ω] (W : Restriction k E F) (L : Type) [CommRing L]
+    [Algebra k L] [Algebra Ω L] [IsScalarTower k Ω L] :
+    (W.abVar.baseChange Ω).Point L ≃+ (F.conjProd k Ω).Point L :=
+  (baseChangePointEquiv W.abVar L).trans <| (W.pointEquiv L).trans <|
+    (F.mapEquiv (splitEquiv (k := k) (Ω := Ω) L)).trans <|
+      (piRingPointEquiv F fun σ : E →ₐ[k] Ω => Twist σ L).trans <|
+        (AddEquiv.piCongrRight fun σ => (conjTwistEquiv σ L F).symm).trans
+          (conjProdPointEquiv F L).symm
 
 /-- **(`eq:big`)**: over an algebraically closed field `Ω`, the Weil restriction
 `Res_{E/k} F` becomes the product of the conjugates `∏_σ F^σ` (Prop 7.2 and (`eq:big`),
