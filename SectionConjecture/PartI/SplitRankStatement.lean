@@ -474,7 +474,7 @@ theorem linOn_eq_mulVec (hΓ : IsAffineGroup G Γ) (γ : Γ ⧸ (congruence Γ n
   change actOn hΓ γ z - actOn hΓ γ 0 = _
   simp only [hh, affine, Matrix.mulVec_zero, add_zero, add_sub_cancel_left]
 
-/-- The input `(δ_{x + w} - δ_x) * λ` of `layer.tex` l.128–131 and l.177–180. -/
+/-- The input `(δ_{x + w} - δ_x) * λ` of `layer.tex` l.118–121 and l.169–173. -/
 def input (x w : Level p (Index k f) n) (lam : M p (Index k f) n) : M p (Index k f) n :=
   Finsupp.mapDomain (· + (x + w)) lam - Finsupp.mapDomain (· + x) lam
 
@@ -599,7 +599,7 @@ theorem monPoly_sub_linear_mem_fil {t : Index k f → ℕ} (w : Level p (Index k
     (fun l _ => Ideal.mul_mem_left _ _ (X_mem_fil l))
   simpa only [monPoly] using this
 
-/-- **Forcing exact order** (`layer.tex` l.131–136): for `q = p^{n-1}` and `b < n`,
+/-- **Forcing exact order** (`layer.tex` l.117–130): for `q = p^{n-1}` and `b < n`,
 `(1 + X)^{q w} - 1 = ∑_j w_j Z_j^q` up to degree `2q`, since the `Y_i^q` are truncated. -/
 theorem monPoly_pow_pred_nsmul_mem_fil {b : ℕ} (hn : 1 ≤ n) (hbn : b ≤ n - 1)
     (w : Level p (Index k f) n) :
@@ -607,47 +607,35 @@ theorem monPoly_pow_pred_nsmul_mem_fil {b : ℕ} (hn : 1 ≤ n) (hbn : b ≤ n -
       ∑ j, (((w (.inr j)).val : ℕ) : MvPolynomial (Index k f) (ZMod p)) *
         MvPolynomial.X (.inr j) ^ p ^ (n - 1) ∈ fil (truncOrders p k f b n) (2 * p ^ (n - 1)) := by
   set q := p ^ (n - 1)
+  set t := truncOrders p k f b n
   have hp := (Fact.out : p.Prime).pos
   have hXq (i : Index k f) : (MvPolynomial.X i : MvPolynomial (Index k f) (ZMod p)) ^ q ∈
-      fil (truncOrders p k f b n) q :=
+      fil t q :=
     degFil_le_fil _ _ (mem_degFil_of_isHomogeneous (MvPolynomial.isHomogeneous_X_pow _ _))
-  have hpow (i : Index k f) (m : ℕ) : (1 + MvPolynomial.X i : MvPolynomial (Index k f) (ZMod p)) ^
-      (q * m) = (1 + MvPolynomial.X i ^ q) ^ m := by
-    rw [pow_mul, add_pow_char_pow, one_pow]
-  have key := prod_sub_one_sub_sum_mem_fil (t := truncOrders p k f b n) (d := q) Finset.univ
-    (fun i => (1 + MvPolynomial.X i) ^ (q * ((w i).val % p)))
-    (fun i => Sum.elim (fun _ => 0) (fun j => ((((w (.inr j)).val % p : ℕ)) :
-      MvPolynomial (Index k f) (ZMod p)) * MvPolynomial.X (.inr j) ^ q) i)
-    (fun i _ => by
-      rcases i with a | j
-      · simp only [Sum.elim_inl, sub_zero, hpow]
-        apply truncIdeal_le_fil
-        have hX : (MvPolynomial.X (Sum.inl a : Index k f) : MvPolynomial (Index k f) (ZMod p)) ^ q ∈
-            truncIdeal (truncOrders p k f b n) :=
-          X_pow_mem_truncIdeal _ ((truncOrders_le_pow_b a).trans (Nat.pow_le_pow_right hp hbn))
-        obtain ⟨c, hc⟩ := sub_dvd_pow_sub_pow
-          (1 + (MvPolynomial.X (Sum.inl a : Index k f) : MvPolynomial (Index k f) (ZMod p)) ^ q) 1
-          ((w (Sum.inl a)).val % p)
-        rw [one_pow, add_sub_cancel_left] at hc
-        rw [hc]
-        exact Ideal.mul_mem_right _ _ hX
-      · simp only [Sum.elim_inr, hpow]
-        exact one_add_pow_sub_mem_fil (hXq _) _)
-    (fun i _ => by
-      rcases i with a | j
-      · exact zero_mem _
-      · exact Ideal.mul_mem_left _ _ (hXq _))
+  -- `J = (X_i^q)` lies in `fil t q`, so `J^2` lies in `fil t (2 q)`
+  have hJ : Ideal.span (Set.range fun i : Index k f =>
+      (MvPolynomial.X i : MvPolynomial (Index k f) (ZMod p)) ^ q) ^ 2 ≤ fil t (2 * q) := by
+    have h := Ideal.span_le.mpr (Set.range_subset_iff.mpr hXq)
+    rw [sq, two_mul]
+    exact (Ideal.mul_mono h h).trans (fil_mul_le t q q)
+  have key := hJ (prod_one_add_pow_sub_mem p Finset.univ
+    (fun i => (MvPolynomial.X i : MvPolynomial (Index k f) (ZMod p))) (fun i => (w i).val % p)
+    (n - 1))
+  -- the variables on `L` disappear since their `q`-th powers are truncated
+  have hL : ∑ a : Unit ⊕ Fin k, ((((w (.inl a)).val % p : ℕ)) :
+      MvPolynomial (Index k f) (ZMod p)) * MvPolynomial.X (.inl a) ^ q ∈ fil t (2 * q) :=
+    Ideal.sum_mem _ fun a _ => Ideal.mul_mem_left _ _ (truncIdeal_le_fil _ _
+      (X_pow_mem_truncIdeal _ ((truncOrders_le_pow_b a).trans (Nat.pow_le_pow_right hp hbn))))
   have e1 : monPoly (q • w) = ∏ i, (1 + MvPolynomial.X i) ^ (q * ((w i).val % p)) := by
     simp only [monPoly, Pi.smul_apply]
     refine Finset.prod_congr rfl fun i _ => ?_
     congr 1
     exact val_pow_pred_nsmul hn (w i)
   rw [e1]
-  convert key using 2
+  convert add_mem key hL using 1
   rw [Fintype.sum_sum_type]
-  simp only [Sum.elim_inl, Finset.sum_const_zero, zero_add, Sum.elim_inr]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [← CharP.cast_eq_mod]
+  simp only [← CharP.cast_eq_mod]
+  ring
 
 /-- The matrix of the linear part of a class modulo `p` is invertible. -/
 theorem isUnit_linOn_matrix (hΓ : IsAffineGroup G Γ) (hn : 1 ≤ n)
@@ -690,7 +678,7 @@ theorem aeval_linOn_pow_mem_fil (hΓ : IsAffineGroup G Γ) (hn : 1 ≤ n) {t : I
       exact Ideal.mul_mem_left _ _ (X_mem_fil l)
   obtain ⟨h1, -, h3⟩ := aeval_sub_aeval_mem_fil _ _ hab hb hr
   have hinv : MvPolynomial.aeval (fun i => ∑ l, A l i • MvPolynomial.X l) Q = Q :=
-    hQ.2 hA.unit
+    (mem_glInvariants _ _).mp hQ.2 ((Matrix.isUnit_transpose A).mpr hA).unit
   rw [hinv] at h1
   refine ⟨?_, pow_mem_fil h3 _⟩
   rw [← sub_pow_char_pow]
@@ -1086,11 +1074,14 @@ theorem exists_alphaW_ne_zero (hf : 1 ≤ f) (hΓ : IsAffineGroup G Γ) (hn : 1 
   simp only [e, Pi.single_eq_same, map_one, h1]
   exact one_ne_zero
 
-/-- **Detecting a weighted measure** (`layer.tex` l.84–107). If the weighted measure is nonzero
+/-- **Detecting a weighted measure** (`layer.tex` l.72–102). If the weighted measure is nonzero
 modulo `p` at some level, then for `x_l = p^{l d m}` with `m` large its image under
 `(a, h) ↦ a + h x` is nonzero at a large level. The coefficients of the affine matrices are
 the variables of `S`, and `β (a + h x) = ∑_u p^{w_u m} c_u` for `β_i = p^{i m}`; the least
-exponent vector of `S` in the colexicographic order survives. -/
+exponent vector of `S` in the colexicographic order survives. This differs from
+`SectionConjecture.exists_unique_substWeight` (`PartI/Detection.lean`): the digits are bounded
+by `p^m` for all levels, by `sum_pow_mul_lt_of_colex`, instead of bounding `p^m` by the digit
+sum of the least vector. -/
 theorem exists_weightedPush_ne_zero (hΓ : IsAffineGroup G Γ) (μ : IntegralMeasure p Γ)
     (v : Index k f → ℤ_[p]) (j : Index k f) {n₀ : ℕ} (hn₀ : 1 ≤ n₀)
     (γ₀ : Γ ⧸ (congruence Γ n₀).toSubgroup)
@@ -1349,7 +1340,7 @@ theorem splitRank_of_witness (hΓ : IsAffineGroup G Γ) (μ : IntegralMeasure p 
   obtain ⟨l, hl⟩ : ∃ l, s < p ^ l := ⟨s, Nat.lt_pow_self (by omega)⟩
   obtain ⟨b₁, hb₁⟩ : ∃ b₁, 4 * s < p ^ b₁ := ⟨4 * s, Nat.lt_pow_self (by omega)⟩
   set d := Fintype.card (Index k f)
-  set N' := Fintype.card (Index k f → ZMod p) * p ^ l
+  set N' := p ^ (d + l)
   refine ⟨4 ^ d * N' ^ d, max (max N 1) b₁, by positivity, le_max_of_le_left (le_max_right _ _),
     fun b n hb hbn => ?_⟩
   have hb1 : 1 ≤ b := le_trans (le_max_right _ _) (le_trans (le_max_left _ _) hb)
