@@ -4,6 +4,7 @@ import SectionConjecture.AbelianVarieties.Power
 import SectionConjecture.AbelianVarieties.Subvariety.ProductDimension
 import TauCeti.AlgebraicGeometry.GroupScheme.CentralIsogeny.BaseChange
 import Mathlib.FieldTheory.PrimitiveElement
+import SectionConjecture.Foundations.AffinePoints
 
 /-!
 # Finite products of abelian varieties and the product of the conjugates
@@ -27,8 +28,8 @@ This rests on `(Res_{K/ℚ} F)_{ℚ̄} ≅ ∏_σ F^σ`, which also underlies (`
 * `Weil.Restriction.conjPointEquiv`: the points of (`eq:big`),
   `(Res_{E/k} F)_Ω(L) ≃ (∏_σ F^σ)(L)` for every `Ω`-algebra `L`, natural in `L`
   (`conjPointEquiv_map`).
-* `Weil.Restriction.nonempty_baseChange_iso`: `(Res_{E/k} F)_Ω ≅ ∏_σ F^σ` as abelian varieties
-  (stated; open).
+* `Weil.Restriction.nonempty_baseChange_iso`: `(Res_{E/k} F)_Ω ≅ ∏_σ F^σ` as abelian varieties,
+  from the points by `AffinePoints.iso`.
 -/
 
 open CategoryTheory AlgebraicGeometry Limits SAV MonoidalCategory CartesianMonoidalCategory
@@ -583,11 +584,85 @@ theorem conjPointEquiv_map [IsAlgClosed Ω] (W : Restriction k E F) {L M : Type}
   rw [AddEquiv.piCongrRight_apply, AddEquiv.piCongrRight_apply, piRingPointEquiv_map,
     conjTwistEquiv_symm_map]
 
+/-- `conjPointEquiv` on morphisms from affine schemes over `Spec Ω`. -/
+noncomputable def pointsEquiv [IsAlgClosed Ω] (W : Restriction k E F) (L : Type) [CommRing L]
+    [Algebra Ω L] :
+    (spec Ω L ⟶ (W.abVar.baseChange Ω).sch) ≃ (spec Ω L ⟶ (F.conjProd k Ω).sch) :=
+  letI : Algebra k L := ((algebraMap Ω L).comp (algebraMap k Ω)).toAlgebra
+  haveI : IsScalarTower k Ω L := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  Additive.ofMul.trans ((W.conjPointEquiv L).toEquiv.trans Additive.toMul)
+
+section Points
+
+variable [IsAlgClosed Ω] (W : Restriction k E F) (L : Type) [CommRing L] [Algebra Ω L]
+
+
+theorem pointsEquiv_mul (p q : spec Ω L ⟶ (W.abVar.baseChange Ω).sch) :
+    pointsEquiv (Ω := Ω) W L (p * q) = pointsEquiv (Ω := Ω) W L p * pointsEquiv (Ω := Ω) W L q :=
+  letI : Algebra k L := ((algebraMap Ω L).comp (algebraMap k Ω)).toAlgebra
+  haveI : IsScalarTower k Ω L := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  congrArg Additive.toMul ((W.conjPointEquiv L).map_add (Additive.ofMul p) (Additive.ofMul q))
+
+
+theorem pointsEquiv_symm_mul (p q : spec Ω L ⟶ (F.conjProd k Ω).sch) :
+    (pointsEquiv (Ω := Ω) W L).symm (p * q) =
+      (pointsEquiv (Ω := Ω) W L).symm p * (pointsEquiv (Ω := Ω) W L).symm q :=
+  letI : Algebra k L := ((algebraMap Ω L).comp (algebraMap k Ω)).toAlgebra
+  haveI : IsScalarTower k Ω L := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  congrArg Additive.toMul
+    ((W.conjPointEquiv L).symm.map_add (Additive.ofMul p) (Additive.ofMul q))
+
+theorem pointsEquiv_one : pointsEquiv (Ω := Ω) W L 1 = 1 :=
+  (MonoidHom.mk' (pointsEquiv (Ω := Ω) W L) (pointsEquiv_mul W L)).map_one
+
+theorem pointsEquiv_symm_one : (pointsEquiv (Ω := Ω) W L).symm 1 = 1 :=
+  (MonoidHom.mk' (pointsEquiv (Ω := Ω) W L).symm (pointsEquiv_symm_mul W L)).map_one
+
+end Points
+
+theorem isNat_pointsEquiv [IsAlgClosed Ω] (W : Restriction k E F) :
+    AffinePoints.IsNat fun L _ _ => pointsEquiv (Ω := Ω) W L :=
+  AffinePoints.isNat_of_specMap fun L M _ _ _ _ f p =>
+    letI : Algebra k L := ((algebraMap Ω L).comp (algebraMap k Ω)).toAlgebra
+    haveI : IsScalarTower k Ω L := IsScalarTower.of_algebraMap_eq fun _ => rfl
+    letI : Algebra k M := ((algebraMap Ω M).comp (algebraMap k Ω)).toAlgebra
+    haveI : IsScalarTower k Ω M := IsScalarTower.of_algebraMap_eq fun _ => rfl
+    congrArg Additive.toMul (W.conjPointEquiv_map f (Additive.ofMul p))
+
 /-- **(`eq:big`)**: over an algebraically closed field `Ω`, the Weil restriction
 `Res_{E/k} F` becomes the product of the conjugates `∏_σ F^σ` (Prop 7.2 and (`eq:big`),
 layerfinite.tex l.67–80 and l.114–118). -/
 theorem nonempty_baseChange_iso [IsAlgClosed Ω] (W : Restriction k E F) :
     Nonempty ((W.abVar.baseChange Ω).toTC ≅ (F.conjProd k Ω).toTC) := by
-  sorry
+  let e := AffinePoints.iso (fun L _ _ => pointsEquiv (Ω := Ω) W L) (isNat_pointsEquiv (Ω := Ω) W)
+  have hom1 := AffinePoints.one_comp (e := e.hom) fun L _ _ => by
+    rw [AffinePoints.comp_iso_hom]
+    exact pointsEquiv_one (Ω := Ω) W L
+  have hom2 := AffinePoints.mul_comp (e := e.hom) fun L _ _ p q => by
+    rw [AffinePoints.comp_iso_hom, AffinePoints.comp_iso_hom, AffinePoints.comp_iso_hom]
+    exact pointsEquiv_mul (Ω := Ω) W L p q
+  have inv1 := AffinePoints.one_comp (e := e.inv) fun L _ _ => by
+    rw [AffinePoints.comp_iso_inv]
+    exact pointsEquiv_symm_one (Ω := Ω) W L
+  have inv2 := AffinePoints.mul_comp (e := e.inv) fun L _ _ p q => by
+    rw [AffinePoints.comp_iso_inv, AffinePoints.comp_iso_inv, AffinePoints.comp_iso_inv]
+    exact pointsEquiv_symm_mul (Ω := Ω) W L p q
+  let f : (W.abVar.baseChange Ω).toTC.toOver ⟶ (F.conjProd k Ω).toTC.toOver := e.hom
+  let g : (F.conjProd k Ω).toTC.toOver ⟶ (W.abVar.baseChange Ω).toTC.toOver := e.inv
+  exact ⟨{
+    hom := TauCeti.AlgebraicGeometry.AbelianVariety.Hom.mk' f hom1 hom2
+    inv := TauCeti.AlgebraicGeometry.AbelianVariety.Hom.mk' g inv1 inv2
+    hom_inv_id := TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom_injective (by
+      rw [TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom_comp,
+        TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom_mk' f hom1 hom2,
+        TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom_mk' g inv1 inv2,
+        TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom_id]
+      exact e.hom_inv_id)
+    inv_hom_id := TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom_injective (by
+      rw [TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom_comp,
+        TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom_mk' f hom1 hom2,
+        TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom_mk' g inv1 inv2,
+        TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom_id]
+      exact e.inv_hom_id) }⟩
 
 end SectionConjecture.Weil.Restriction
