@@ -27,7 +27,10 @@ duality, `eq:pt` (`splitglobal.tex` l.348–376) and Lemma 5.3 (`lem:kcost`) use
 * `weilPairing_mul_left`: `e_{mn}(x, y) = e_n(m • x, y)`;
 * `weilPairing_transport`: equivariance under semilinear automorphisms of `k ⊆ F`, so under
   `Gal(K̄/K)` acting on `K̄(X)`;
-* `weilPairing_self` (alternating) and `weilPairing_nondegenerate`, stated as standard results.
+* `weilPairing_self` (alternating), from Weil reciprocity in its general form,
+  `prod_tameSymbol_eq_one` (the tame symbols of two functions multiply to `1`), stated as a
+  standard result;
+* `weilPairing_nondegenerate`, stated as a standard result.
 
 The divisors, principal divisors, evaluation, moving lemma and `Pic⁰(F) = (degreeClass hF).ker` are
 TauCeti's (`FieldTheory/FunctionField/Divisor`). The divisor computations follow
@@ -117,6 +120,99 @@ theorem eval_const_mul (hF : TauCeti.IsFunctionField k F) {E : TauCeti.Divisor k
     one_mul]
 
 end Divisors
+
+/-! ### The tame symbol and Weil reciprocity in general form -/
+
+section Tame
+
+omit [IsAlgClosed k] in
+/-- The **tame symbol** `(f, g)_P = (-1)^{v_P(f) v_P(g)} (f^{v_P(g)} / g^{v_P(f)})(P)`. The
+function `f^{v_P(g)} / g^{v_P(f)}` has order `0` at `P`, and `P.normResidueOrOne` is its value
+there (the norm from the residue field, which is `k` itself when `k` is algebraically closed). -/
+noncomputable def tameSymbol (P : TauCeti.Place k F) (f g : Fˣ) : kˣ :=
+  (-1) ^ (P.ord (f : F) * P.ord (g : F)) *
+    P.normResidueOrOne (f ^ P.ord (g : F) / g ^ P.ord (f : F))
+
+open scoped Classical in
+/-- **Standard result.** Weil reciprocity in general form. For all `f, g ∈ Fˣ` the tame symbols
+multiply to `1`: `∏_P (f, g)_P = 1`, the product running over the zeros and poles of `f` and `g`
+(the symbol is `1` at every other place). For `div f` and `div g` disjoint this is
+`f(div g) = g(div f)`, which is `WeilReciprocity.eval_principal_comm`. The tame symbol is the
+local symbol of the multiplicative group and this is its reciprocity law: J.-P. Serre,
+*Algebraic Groups and Class Fields*, GTM 117, Ch. III, §1 (pp. 44–46 of the French original
+*Groupes algébriques et corps de classes*); also E. Arbarello, C. De Concini, V. G. Kac, *The
+infinite wedge representation and the reciprocity law for algebraic curves*, Proc. Sympos.
+Pure Math. 49 (1989), 171–190. -/
+theorem prod_tameSymbol_eq_one (hF : TauCeti.IsFunctionField k F) (f g : Fˣ) :
+    ∏ P ∈ (principal hF f).support ∪ (principal hF g).support, tameSymbol P f g = 1 := by
+  sorry
+
+omit [IsAlgClosed k] in
+theorem tameSymbol_of_ord_eq_zero {P : TauCeti.Place k F} {f g : Fˣ} (hf : P.ord (f : F) = 0)
+    (hg : P.ord (g : F) = 0) : tameSymbol P f g = 1 := by
+  simp [tameSymbol, hf, hg]
+
+/-- The calculation behind `weilPairing_self`: if `div f = n • D`, `div h = E - D`, the supports
+of `D` and `E` are disjoint and `deg D = 0`, then `f(E) = (f h^n)(D)`. -/
+theorem eval_eq_eval_mul_zpow (hF : TauCeti.IsFunctionField k F) {n : ℕ} (hn : (n : ℤ) ≠ 0)
+    {D E : TauCeti.Divisor k F} (hD : degree D = 0) (hdisj : Disjoint D.support E.support)
+    {f h : Fˣ} (hf : principal hF f = (n : ℤ) • D) (hh : principal hF h = E - D) :
+    eval E f = eval D (f * h ^ (n : ℤ)) := by
+  classical
+  have hordf (P : TauCeti.Place k F) : P.ord (f : F) = n * D P := by
+    rw [← coeff_principal hF, hf]; rfl
+  have hordh (P : TauCeti.Place k F) : P.ord (h : F) = E P - D P := by
+    rw [← coeff_principal hF, hh]; rfl
+  have hsub : (principal hF f).support ∪ (principal hF h).support ⊆ D.support ∪ E.support := by
+    rw [hf, support_zsmul hn, hh]
+    exact Finset.union_subset Finset.subset_union_left
+      (Finsupp.support_sub.trans (Finset.union_comm _ _).subset)
+  have hrec := prod_tameSymbol_eq_one hF f h
+  rw [Finset.prod_subset hsub fun P _ hP ↦ tameSymbol_of_ord_eq_zero
+    (by_contra fun h' ↦ hP (Finset.mem_union_left _ ((mem_support_principal_iff hF).2 h')))
+    (by_contra fun h' ↦ hP (Finset.mem_union_right _ ((mem_support_principal_iff hF).2 h'))),
+    Finset.prod_union hdisj] at hrec
+  have hDP (P : TauCeti.Place k F) (hP : P ∈ D.support) :
+      tameSymbol P f h = ((-1) ^ D P) ^ (-(n : ℤ)) *
+        (P.normResidueOrOne (f * h ^ (n : ℤ)) ^ D P)⁻¹ := by
+    have hE : E P = 0 := Finsupp.notMem_support_iff.mp (Finset.disjoint_left.mp hdisj hP)
+    rw [tameSymbol, hordf, hordh, hE, zero_sub]
+    have hfun : f ^ (-D P) / h ^ ((n : ℤ) * D P) = (f * h ^ (n : ℤ)) ^ (-D P) := by
+      rw [mul_zpow, ← zpow_mul, div_eq_mul_inv, ← zpow_neg]
+      congr 2
+      ring
+    have hsign : ((-1 : kˣ) ^ ((n : ℤ) * D P * -D P)) = ((-1) ^ D P) ^ (-(n : ℤ)) := by
+      rw [← zpow_mul]
+      have hev : Even ((n : ℤ) * D P * -D P - D P * -(n : ℤ)) := by
+        have : (n : ℤ) * D P * -D P - D P * -(n : ℤ) = -((n : ℤ) * (D P * (D P - 1))) := by ring
+        rw [this, even_neg]
+        exact (Int.even_mul_pred_self (D P)).mul_left _
+      rw [← sub_add_cancel ((n : ℤ) * D P * -D P) (D P * -(n : ℤ)), zpow_add,
+        hev.neg_one_zpow, one_mul]
+    rw [hfun, hsign, TauCeti.Place.normResidueOrOne_zpow]
+    exact congrArg _ (zpow_neg _ _)
+  have hEP (P : TauCeti.Place k F) (hP : P ∈ E.support) :
+      tameSymbol P f h = P.normResidueOrOne f ^ E P := by
+    have hD0 : D P = 0 := Finsupp.notMem_support_iff.mp (Finset.disjoint_right.mp hdisj hP)
+    rw [tameSymbol, hordf, hordh, hD0, mul_zero, zero_mul, sub_zero, zpow_zero, one_mul,
+      zpow_zero, div_one, TauCeti.Place.normResidueOrOne_zpow]
+  have hpow (a : kˣ) (s : Finset (TauCeti.Place k F)) (c : TauCeti.Place k F → ℤ) :
+      ∏ P ∈ s, a ^ c P = a ^ ∑ P ∈ s, c P := by
+    induction s using Finset.induction_on with
+    | empty => simp
+    | insert x s hx ih => rw [Finset.prod_insert hx, Finset.sum_insert hx, ih, zpow_add]
+  rw [Finset.prod_congr rfl hDP, Finset.prod_congr rfl hEP, Finset.prod_mul_distrib,
+    Finset.prod_inv_distrib, Finset.prod_zpow, hpow] at hrec
+  have hsum : ∑ P ∈ D.support, D P = 0 := by
+    rw [degree_apply] at hD
+    rw [← hD, Finsupp.sum]
+    refine Finset.sum_congr rfl fun P _ ↦ ?_
+    rw [degree_place hF P, Nat.cast_one, mul_one]
+  rw [hsum, zpow_zero, one_zpow, one_mul] at hrec
+  rw [eval_eq_finsuppProd, eval_eq_finsuppProd, Finsupp.prod, Finsupp.prod]
+  exact (eq_of_inv_mul_eq_one hrec).symm
+
+end Tame
 
 /-! ### The value on admissible data -/
 
@@ -455,7 +551,16 @@ A Lean proof exists only for elliptic curves (TauCeti,
 `AlgebraicGeometry/EllipticCurve/Isogeny/MulByInt/WeilPairing/Basic.lean`, `weilPairing_self`);
 Mathlib and openai/math have no Weil pairing. -/
 theorem weilPairing_self (x : PicTorsion hF n) : weilPairing hF n x x = 0 := by
-  sorry
+  have hn' : (n : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr (NeZero.of_neZero_natCast k).out
+  obtain ⟨D, hD, hx, -⟩ := exists_cls_eq (x : Pic0 hF) ∅
+  obtain ⟨E, hE, hx', hdisj⟩ := exists_cls_eq (x : Pic0 hF) D.support
+  obtain ⟨f, hf⟩ := exists_principal_eq_nsmul hD (hx ▸ AddSubgroup.torsionBy.nsmul_iff.mp x.2)
+  obtain ⟨h, hh⟩ := (cls_eq_cls_iff hD hE).mp (hx.trans hx'.symm)
+  have hg : principal hF (f * h ^ (n : ℤ)) = (n : ℤ) • E := by
+    rw [principal_mul, principal_zpow, hf, hh, ← smul_add, add_sub_cancel]
+  have key := weilPairing_eq (⟨hD, hE, hf, hg, hdisj.symm⟩ : Admissible hF n D E f _) hx hx'
+  rw [eval_eq_eval_mul_zpow hF hn' hD hdisj.symm hf hh, div_self'] at key
+  exact Additive.toMul.injective (Subtype.ext key)
 
 /-- **Standard result.** The Weil pairing is nondegenerate when `n ≠ 0` in `k`: a class pairing
 trivially with all of `Pic⁰(F)[n]` is zero. Same references as `weilPairing_self`: by Howe's

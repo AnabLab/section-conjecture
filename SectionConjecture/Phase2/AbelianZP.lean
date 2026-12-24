@@ -5,6 +5,7 @@ import SectionConjecture.Phase2.PrefixSequenceLow
 import SectionConjecture.Phase2.GenericSequence
 import SectionConjecture.Phase2.HeightDecomposition
 import SectionConjecture.Phase2.RationalProjections
+import SectionConjecture.Phase2.HeightSplitting
 import SectionConjecture.Phase2.LowScales
 import SectionConjecture.Phase2.LowAvoid
 
@@ -40,8 +41,8 @@ and a bounded factor is allowed. This needs further decomposition. -/
 theorem exists_heightDecomposition (G : AbVar k) (hG : 0 < G.dim) (x : ℕ → G.Point k) :
     ∃ (V : Type) (_ : NormedAddCommGroup V) (_ : NormedSpace ℝ V)
       (h : G.Point k →+ V) (_ : IsHeightNorm h) (u : ℕ → ℕ), StrictMono u ∧
-        Nonempty (HeightDecomposition (x ∘ u) h) := by
-  sorry
+        Nonempty (HeightDecomposition (x ∘ u) h) :=
+  heightDecomposition_exists G hG x
 
 /-- **Rational projections**, §2, `lemma:real-calculus` and the proof of
 `prop:sequence-implies-nondensity` in the abelian Zilber–Pink preprint.
