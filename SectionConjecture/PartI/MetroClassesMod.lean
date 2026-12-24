@@ -70,6 +70,20 @@ theorem map_restrictScalarsIntEquiv_symm_eq_zero (φ : H →ₜ* G) (X : TopRep.
     exact hc
   exact h1
 
+/-- If the restriction of `c` along `φ` vanishes, so does its restriction along any `θ` that
+factors through `φ`. -/
+theorem map_id_eq_zero_of_eq_comp {K : Type} [Group K] [TopologicalSpace K]
+    [IsTopologicalGroup K] (φ : H →ₜ* G) (ψ : K →ₜ* H) (θ : K →ₜ* G) (hθ : θ = φ.comp ψ)
+    (X : TopRep.{0} k G) (n : ℕ) (c : continuousCohomology n X)
+    (hc : ContinuousCohomology.map φ (𝟙 (TopRep.res (φ : H →* G) X)) n c = 0) :
+    ContinuousCohomology.map θ (𝟙 (TopRep.res (θ : K →* G) X)) n c = 0 := by
+  subst hθ
+  have h := congrArg (fun f ↦ f c)
+    (ContinuousCohomology.map_comp φ ψ (𝟙 (TopRep.res (φ : H →* G) X)) (𝟙 _) n)
+  simp only [CategoryTheory.comp_apply] at h
+  rw [hc, map_zero] at h
+  exact h
+
 end RestrictScalars
 
 section LevelMod
@@ -296,6 +310,43 @@ theorem levelModCast_reduceH (n : ℕ) (c : continuousCohomology n (levelRep p s
   erw [levelReduce_comp_levelModCast]
 
 end Cast
+
+section GeomKernel
+
+variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D] [CompactSpace D]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] (ρ : G →* ContinuousOut D)
+  [T2Space (OuterPullback ρ)]
+
+/-- **The geometric subgroup** `incl(Δ) = ker(Π → G)` of `Π` (`OuterPullback.ker_proj`), as a
+subgroup, in the form the Hochschild–Serre maps of #760 take. -/
+abbrev geomKernel : Subgroup (OuterPullback ρ) := (OuterPullback.incl ρ).range
+
+/-- The inverse `incl(Δ) → Δ` of `incl` for a centre-free `Δ`, a continuous homomorphism: a
+continuous bijection from a compact space to a Hausdorff space is a homeomorphism. -/
+def inclRangeInv (hc : Subgroup.center D = ⊥) : geomKernel ρ →ₜ* D where
+  toMonoidHom := (MonoidHom.ofInjective (OuterPullback.incl_injective ρ hc)).symm.toMonoidHom
+  continuous_toFun := (Continuous.homeoOfEquivCompactToT2
+    (f := (MonoidHom.ofInjective (OuterPullback.incl_injective ρ hc)).toEquiv)
+    ((OuterPullback.continuous_incl ρ).subtype_mk _)).symm.continuous
+
+omit [IsTopologicalGroup G] in
+theorem subgroupSubtype_geomKernel (hc : Subgroup.center D = ⊥) :
+    ContinuousMonoidHom.subgroupSubtype (geomKernel ρ) =
+      (OuterPullback.inclHom ρ).comp (inclRangeInv ρ hc) := by
+  refine ContinuousMonoidHom.ext fun x ↦ ?_
+  exact (MonoidHom.apply_ofInjective_symm (OuterPullback.incl_injective ρ hc) x).symm
+
+/-- **Geometric degree zero on `incl(Δ)`**: for a centre-free compact `Δ`, a class whose
+restriction to `Δ` vanishes lies in the kernel of the restriction to `geomKernel ρ`, the
+`H²(G, M)₁` of #760. -/
+theorem res_geomKernel_eq_zero (hc : Subgroup.center D = ⊥) {k : Type} [CommRing k]
+    [TopologicalSpace k] (X : TopRep.{0} k (OuterPullback ρ)) (n : ℕ)
+    (c : continuousCohomology n X)
+    (h : ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) n c = 0) :
+    TauCeti.ContinuousCohomology.res (geomKernel ρ) X n c = 0 :=
+  map_id_eq_zero_of_eq_comp _ _ _ (subgroupSubtype_geomKernel ρ hc) X n c h
+
+end GeomKernel
 
 end SectionConjecture
 
