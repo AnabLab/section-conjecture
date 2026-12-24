@@ -1,3 +1,4 @@
+import SectionConjecture.PartI.SplitNear.Conjugate
 import SectionConjecture.AbelianVarieties.ReductionMod
 import SectionConjecture.Foundations.AbVarProduct
 import SectionConjecture.Foundations.CpExtensions
@@ -34,11 +35,8 @@ uniqueness in §1.2, Definition 1; G. Faltings and C.-L. Chai, *Degeneration of 
 Varieties*, Ch. I, Proposition 2.7). Reduction of `ℂ_p`-points modulo `p^n` through `O_E → O_L`
 or `O_{σE} → O_L` is reduction on these base changes, so the two kernels agree.
 
-Searched Mathlib, TauCeti and openai/math: openai/math has
-`AbelianScheme.HomExtension.neron_extension_of_abelian_hom` (homomorphisms of generic fibres of
-abelian schemes extend). This project has base change of good models of curves
-(`SmoothProjCurve.GoodModel.baseChange`) but not of abelian varieties, which the argument
-needs. -/
+The comparison uses `SplitLocal.reductionMod_tower` and `SplitLocal.reductionMod_transfer`
+with the extension property of abelian schemes over a discrete valuation ring. -/
 theorem Standard.reductionMod_map_eq_zero [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [IsScalarTower ℚ_[p] k ℂ_[p]] (B : SAV.AbVar k) (E : IntermediateField k ℂ_[p])
     (hE : FiniteDimensional k E) (𝒜 : (B.baseChange E).GoodModel (intSubring p E)) (n : ℕ)
@@ -48,6 +46,16 @@ theorem Standard.reductionMod_map_eq_zero [Algebra ℚ_[p] k] [FiniteDimensional
     𝒜.reductionMod (W := PadicComplexInt p) rfl (Ideal.span {(p : PadicComplexInt p) ^ n})
       ((AV.baseChangePointEquiv B ℂ_[p]).symm
         (B.map (σ : ℂ_[p] →ₐ[k] ℂ_[p]) (AV.baseChangePointEquiv B ℂ_[p] y))) = 0 := by
-  sorry
+  obtain ⟨L, hL, hEL, j, hj⟩ := SplitLocal.exists_conjugate_overfield p E hE σ
+  let : Algebra E L := (IntermediateField.inclusion hEL).toAlgebra
+  have : IsScalarTower k E L := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  have : IsScalarTower E L ℂ_[p] := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  have hV : (intSubring p L).comap (algebraMap E L) = intSubring p E := rfl
+  obtain ⟨⟨ℬ⟩, hℬ⟩ := SplitLocal.reductionMod_tower (W := PadicComplexInt p) B 𝒜 hV rfl rfl
+  have hσ' (z : ℂ_[p]) : σ z ∈ PadicComplexInt p ↔ z ∈ PadicComplexInt p := by
+    rw [mem_padicComplexInt_iff, mem_padicComplexInt_iff, hσ]
+  apply (hℬ ℬ _ _).mp
+  exact SplitLocal.reductionMod_transfer (W := PadicComplexInt p) B 𝒜 ℬ rfl rfl j
+    (σ : ℂ_[p] →ₐ[k] ℂ_[p]) hσ' hj p n y hy
 
 end SectionConjecture

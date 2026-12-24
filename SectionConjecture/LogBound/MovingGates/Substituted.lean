@@ -268,6 +268,28 @@ theorem stored_gate_subst (hγ : Lights w e j₀ γ) (hs : s.Fits e e' j₀ w w'
     (fun a => RingHom.mem_range.mpr (hφ i y a))
     (fun j hj a => RingHom.mem_range.mpr (hU j hj a)) j)
 
+/-- **The budget of the substituted gate, keeping zero slopes.** As `stored_gate_subst`, when
+the slopes of `w'` vanish on slots `T v.base` that depend only on the place and never contain the
+pole variable `s.ι j₀` (the slope `0` of `t` at the places over `p` allowed by `Subst.Fits.pays`):
+the gate is stored for `paidZero (mint w' φ b …) … T`, which keeps these slopes `0` over `K`. -/
+theorem stored_gate_subst_zero (hγ : Lights w e j₀ γ) (hs : s.Fits e e' j₀ w w') (C₁ : ℕ)
+    (T : Option Nat.Primes → Finset J') (hz : ∀ v : Emb qbar, ∀ j ∈ T v.base, w'.h v j = 0)
+    (h₀ : ∀ p, s.ι j₀ ∉ T p) :
+    ∃ f : Fare, ∀ (D : ℕ) {K : Type} [Field K] [NumberField K] (φ : K →+* qbar),
+      (∀ i y j, (γ i y).coeff j ∈ Set.range φ) →
+      (∀ j ∈ s.moved, ∀ a, (s.U j).coeff a ∈ Set.range φ) →
+      ∀ (b : Option Nat.Primes → ℝ) (nn : ∀ p, 0 ≤ b p) (sm : Summable b),
+        (∀ v : Emb qbar, f.2 v ≤ b v.base) →
+        FullRows.Stored φ
+          (paidZero (mint w' φ b nn sm) e' (s.ι j₀) (2 * (30 * n * ((C₁ + 1) * D)) + f.1) T)
+          (gate HahnSeries.C ρ D (C₁ * D) shear
+            fun i => substMarking s (γ i) ((hγ i).2.rooted s hs.kept)) := by
+  obtain ⟨f, hf⟩ := stored_gate_zero ρ shear (hγ.subst hs) C₁ T hz h₀
+  refine ⟨f, fun D K _ _ φ hφ hU b nn sm top => hf D φ (fun i y j => ?_) b nn sm top⟩
+  exact RingHom.mem_range.mp (s.coeff_run_mem φ.range
+    (fun a => RingHom.mem_range.mpr (hφ i y a))
+    (fun j hj a => RingHom.mem_range.mpr (hU j hj a)) j)
+
 end Gate
 
 end

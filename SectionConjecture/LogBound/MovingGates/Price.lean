@@ -213,6 +213,30 @@ theorem stored_gate (hγ : Lights w e j₀ γ) (C₁ : ℕ) :
   · rw [hi]
     exact minted (hf D).2 on_inv top le_rfl
 
+/-- **The budget of a moving leaf gate, keeping zero slopes.** As `stored_gate`, when the
+slopes of `w` vanish on slots `T v.base` that depend only on the place and never contain `j₀`:
+then the gate is stored for `paidZero …`, which keeps these slopes `0` over `K`
+(trchoice §23.1 item 1, the slope of `t` at the places over `p`). -/
+theorem stored_gate_zero (hγ : Lights w e j₀ γ) (C₁ : ℕ) (T : Option Nat.Primes → Finset J)
+    (hz : ∀ v : Emb qbar, ∀ j ∈ T v.base, w.h v j = 0) (h₀ : ∀ p, j₀ ∉ T p) :
+    ∃ f : Fare, ∀ (D : ℕ) {K : Type} [Field K] [NumberField K] (φ : K →+* qbar),
+      (∀ i y j, (γ i y).coeff j ∈ Set.range φ) →
+      ∀ (b : Option Nat.Primes → ℝ) (nn : ∀ p, 0 ≤ b p) (sm : Summable b),
+        (∀ v : Emb qbar, f.2 v ≤ b v.base) →
+        FullRows.Stored φ
+          (paidZero (mint w φ b nn sm) e j₀ (2 * (30 * n * ((C₁ + 1) * D)) + f.1) T)
+          (gate HahnSeries.C ρ D (C₁ * D) shear γ) := by
+  obtain ⟨f, hf⟩ := tag_gate ρ shear hγ C₁
+  refine ⟨f, fun D K _ _ φ hφ b nn sm top => ?_⟩
+  have on := onM_gate ρ D (C₁ * D) shear φ hφ
+  have on_inv := onM_gate_inv ρ D (C₁ * D) shear φ hφ
+  obtain ⟨-, hv, hi⟩ := downU_spec φ _ on on_inv
+  refine ⟨on, on_inv, ?_, ?_⟩
+  · rw [hv]
+    exact minted_zero T (hf D).1 on top le_rfl hz h₀
+  · rw [hi]
+    exact minted_zero T (hf D).2 on_inv top le_rfl hz h₀
+
 /-! ### The markings of a route -/
 
 variable {U : Coords S}
