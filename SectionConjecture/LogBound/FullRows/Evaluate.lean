@@ -5,6 +5,7 @@ import SectionConjecture.LogBound.Scored.Plain
 import SectionConjecture.LogBound.ValuedOutput.TestBank
 import SectionConjecture.LogBound.SignalTerms.Rows
 import SectionConjecture.LogBound.FullRows.ColumnScores
+import SectionConjecture.LogBound.ValuedWindow.Price
 
 /-!
 # The negative full row at a point is the internal row of the readings
@@ -45,6 +46,8 @@ row with the canonical scores `canonicalScore u v q C₁ C₂` (`struck_volₚ_e
 * `internalₚ_eq`, `internalₚ_scores_eq`: the internal program of a window of evaluated gates.
 * `relabel`, `frozen_evalM`, `program_volₚ_eq_limit`, `internalₚ_volₚ_eq_limit`,
   `struck_volₚ_eq_limit`: the receiver row at a point of the common torus.
+* `minus_eq_limit`: the negative reading `ValuedWindow.Reading.minus` at one window, which is
+  what `ValuedWindow.Samples` and `ValuedWindow.Rows.negative` see.
 -/
 
 namespace SectionConjecture.LogBound.FullRows
@@ -437,6 +440,45 @@ theorem struck_volₚ_eq_limit (q C₁ C₂ : ℝ) {D : Branch α}
   rw [internalₚ_scores_eq _ gate f₁ f₂ 1 (-q) T hV hP₁ hP₂]
   exact program_volₚ_eq_limit hY σ x wind slot z gate f₁ f₂ E r hW _ _ L₁ L₂ qProj _ y w hw P
     hsw hss
+
+/-- **The negative reading at one window is the receiver row of the unstruck full row.** The
+negative price of a valued reading at the strike `q` and the window `k` (`Reading.minus`) is the
+internal volume of the struck window. If that window's gates and projections are the evaluated
+gates and fills and its floors are `C₁` and `C₂`, and if its price data are those of the lifted
+price on the east side, then the reading is the hub volume at `z` of the receiver row of the
+unstruck full row with the canonical scores `canonicalScore u v q C₁ C₂`. -/
+theorem minus_eq_limit [ValuedLatticeLaws] {pr : ℝ} (a : ValuedWindow.Reading u v pr)
+    (q C₁ C₂ : ℝ) (k : a.ι) (hθ : a.W.t k ≠ 0) (hC₁ : (a.S.T k).floor false = C₁)
+    (hC₂ : (a.S.T k).floor true = C₂) (hY : (a.S.bank k).sites.Nonempty) (σ : K →+* ℂ_[p])
+    (x : J → ℂ_[p]) (wind : J → ℕ) (slot : J → Fin N') (z : UnitGrid.Torus p N')
+    (gate : α → (Matrix (a.S.bank k).Leg (a.S.bank k).Leg
+      (absoluteRing σ fun j => x j * ReceiverRows.restrict slot z j ^ wind j))ˣ)
+    (f₁ f₂ : Matrix (a.S.bank k).Leg (a.S.bank k).Leg
+      (absoluteRing σ fun j => x j * ReceiverRows.restrict slot z j ^ wind j))
+    (E : LocalPriceExtension p) (r : a.R k ≃ (a.S.bank k).Leg) (hW : (a.S.bank k).W.Plain r)
+    (hV : ∀ b, (a.S.T k).V b = Units.map
+      (relabel (E.ι.comp (evalRingHom σ _)) r).toMonoidHom (gate b))
+    (hP₁ : (a.S.T k).P false = relabel (E.ι.comp (evalRingHom σ _)) r f₁)
+    (hP₂ : (a.S.T k).P true = relabel (E.ι.comp (evalRingHom σ _)) r f₂)
+    (L₁ L₂ : (Block (a.S.bank k).W.gen.portLayout J K)ˣ)
+    (qProj : Block (a.S.bank k).W.gen.portLayout J K) (y : (a.S.bank k).sites)
+    (w : Cols u v ⊕ Fills → ℂ_[p]) (hw : ∀ c, w c ≠ 0)
+    (P : NonarchimedeanPrice ℂ_[p] (a.W.t k)) (hbell : a.W.bell k = ⟨a.W.t k, E.up P, .east⟩)
+    (hsw : (row u v (M := (a.S.bank k).W.gen.portLayout)
+      (fun b => Units.map (absoluteRing σ _).subtype.mapMatrix.toMonoidHom (gate b)) L₁ L₂
+      qProj (f₁.map (absoluteRing σ _).subtype) (f₂.map (absoluteRing σ _).subtype) false hY
+      (canonicalScore u v q C₁ C₂)).Scored (.frost box) (a.W.t k) 0 (E.ι ∘ w)) :
+    a.minus q k =
+      (ReceiverRows.row (row u v (M := (a.S.bank k).W.gen.portLayout)
+        (fun b => Units.map (absoluteRing σ _).subtype.mapMatrix.toMonoidHom (gate b)) L₁ L₂
+        qProj (f₁.map (absoluteRing σ _).subtype) (f₂.map (absoluteRing σ _).subtype) false hY
+        (canonicalScore u v q C₁ C₂)) y σ w x wind slot hw P).limit z := by
+  change ((ValuedWindow.strike a.S q).T k).internalₚ.gen.volₚ (a.W.bell k) = _
+  rw [hbell]
+  refine struck_volₚ_eq_limit q C₁ C₂ (compile_bump v (-q)) ((ValuedWindow.strike a.S q).T k) hθ
+    hC₁ ?_ hY σ x wind slot z gate f₁ f₂ E r hW hV hP₁ hP₂ L₁ L₂ qProj y w hw P hsw
+  change (a.S.T k).floor true + -q = C₂ - q
+  rw [hC₂, sub_eq_add_neg]
 
 end Frozen
 
