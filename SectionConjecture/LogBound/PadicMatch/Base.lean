@@ -59,6 +59,46 @@ theorem puiseux_ext {f f' : S.A →+* Puiseux B W}
     exact hc a
   rw [this]
 
+omit [Fintype B] [Field W] in
+/-- **Étale uniqueness over any base.** If `A'` is formally unramified over `R₀`, two ring maps
+from `A'` into a ring Hausdorff for an ideal `I` are equal if they agree on `R₀` and modulo `I`. -/
+theorem ext_of_formallyUnramified {R₀ A' R : Type*} [CommRing R₀] [CommRing A'] [CommRing R]
+    [Algebra R₀ A'] [Algebra.FormallyUnramified R₀ A'] (I : Ideal R) (hI : ⨅ n, I ^ n = ⊥)
+    {f f' : A' →+* R} (h₀ : f.comp (algebraMap R₀ A') = f'.comp (algebraMap R₀ A'))
+    (hc : ∀ a, Ideal.Quotient.mk I (f a) = Ideal.Quotient.mk I (f' a)) : f = f' := by
+  let _ : Algebra R₀ R := (f.comp (algebraMap R₀ A')).toAlgebra
+  let g : A' →ₐ[R₀] R := { f with commutes' := fun _ => rfl }
+  let g' : A' →ₐ[R₀] R := { f' with commutes' := fun r => (RingHom.congr_fun h₀ r).symm }
+  have := Algebra.FormallyUnramified.ext_of_iInf I hI (g₁ := g) (g₂ := g') hc
+  exact RingHom.ext fun a => AlgHom.congr_fun this a
+
+/-- **Étale uniqueness for Puiseux series over any base** (trmark l.136–141, "the image of `q_b`
+determines `q_a` uniquely by the local inverse"). If `A'` is formally unramified over `R₀` (for
+the chart, `R₀` the coordinate ring of `A⁰` times the `σ`-line), two ring maps from `A'` to
+Puiseux series with nonnegative exponents are equal if they agree on `R₀` and on constant
+terms. -/
+theorem puiseux_ext_of {R₀ A' : Type*} [CommRing R₀] [CommRing A'] [Algebra R₀ A']
+    [Algebra.FormallyUnramified R₀ A'] {f f' : A' →+* Puiseux B W}
+    (hf : ∀ a, ∀ i ∈ (f a).support, 0 ≤ i) (hf' : ∀ a, ∀ i ∈ (f' a).support, 0 ≤ i)
+    (h₀ : f.comp (algebraMap R₀ A') = f'.comp (algebraMap R₀ A'))
+    (hc : ∀ a, (f a).coeff 0 = (f' a).coeff 0) : f = f' := by
+  classical
+  let _ : LinearOrder B :=
+    LinearOrder.lift' (Fintype.equivFin B) (Fintype.equivFin B).injective
+  obtain ⟨f₀, rfl⟩ := exists_sew_comp f hf
+  obtain ⟨f₀', rfl⟩ := exists_sew_comp f' hf'
+  have hcoeff : ∀ x : MvPowerSeries B W, (sew B W x).coeff 0 = constantCoeff x := fun x => by
+    have h := coeff_sew x 0
+    rwa [map_zero, MvPowerSeries.coeff_zero_eq_constantCoeff_apply] at h
+  let I : Ideal (MvPowerSeries B W) := Ideal.span (Set.range X)
+  have hI : ⨅ i, I ^ i = ⊥ := by
+    simpa using (inferInstance : IsHausdorff I (MvPowerSeries B W)).iInf_pow_smul
+  have : f₀ = f₀' := ext_of_formallyUnramified I hI
+    (RingHom.ext fun r => sew_injective (RingHom.congr_fun h₀ r)) fun a => by
+      rw [PowerSeriesIdeal.mk_eq_iff, ← hcoeff, ← hcoeff]
+      exact hc a
+  rw [this]
+
 /-- **Two marking systems differ by one group element**, from agreement on the base in the
 sense of `puiseux_ext` and on the line coordinate. -/
 theorem existsUnique_push_eq_of_base (M : MarkedChart S) {y z : M.F.A →+* Puiseux B W}
