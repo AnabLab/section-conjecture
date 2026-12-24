@@ -3,6 +3,7 @@ import OAI.NumberTheory.ShaAV.Statement.Points
 import SectionConjecture.AbelianVarieties.Logarithm
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.AbelianVarieties.SpecialMultiplication
+import SectionConjecture.Foundations.IntSubringDVR
 import SectionConjecture.Foundations.LogTransport
 import SectionConjecture.PartI.DifferentTower
 import SectionConjecture.PartI.LocalLogDivision
@@ -38,8 +39,10 @@ We derive the logarithm bound from divisibility using boundedness on `B(k)`.
 `TraceFibers` partitions the embeddings and `DifferentTower` bounds the loss in the
 different after extending the base. Over the field of good reduction, we deduce
 `exists_good_trace_bound` from `uniform_good_trace_baseChange` and the scaling estimate
-of `LocalLogDivision`, which also supplies the local division radius. The open inputs
-are the special-fibre Frobenius bound below and `uniform_good_trace` in `UniformTrace`.
+of `LocalLogDivision`, which also supplies the local division radius. We prove that the
+geometric residue field has characteristic `p` and specialize the shared Frobenius bound
+to the good model. The open inputs are `exists_frobeniusBound_of_no_geometric_p_torsion`
+in `FrobeniusBound` and `uniform_good_trace` in `UniformTrace`.
 -/
 
 noncomputable section
@@ -207,21 +210,33 @@ private theorem geometric_p_torsion_eq_zero_of_pRank_eq_zero {K : Type} [Field K
     ⟨x, AddSubgroup.torsionBy.nsmul_iff.mpr (by rwa [pow_one])⟩
   exact congrArg Subtype.val (Subsingleton.elim y 0)
 
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+/-- The geometric residue field in Lemmas 2.2 (`intnorms.tex` l.113–126) and 4.1
+(`splitlocal.tex` l.179–191) has characteristic `p`, since `‖p‖ < 1` in `ℂ_[p]`. -/
+theorem charP_geometric_intSubring (E : IntermediateField k ℂ_[p]) :
+    CharP (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E))) p := by
+  have : CharP (IsLocalRing.ResidueField (intSubring p E)) p := by
+    rw [CharP.charP_iff_prime_eq_zero (Fact.out : p.Prime), ← map_natCast (IsLocalRing.residue _),
+      IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
+      isUnit_intSubring_iff]
+    have hp : ‖(p : ℂ_[p])‖ < 1 := by
+      rw [← map_natCast (algebraMap ℚ_[p] ℂ_[p]), norm_algebraMap']
+      exact Padic.norm_p_lt_one
+    simpa using hp.ne
+  infer_instance
+
 /-- **Special-fibre Frobenius bound** for Lemma 2.2 (draft §2, `intnorms.tex` l.113–126).
-If the geometric special fibre has no nonzero geometric `p`-torsion points, its dual
-also has `p`-rank zero by isogeny invariance. The dual's finite connected `p`-torsion
-has nilpotent augmentation ideal, so some `F^D` with `D ≥ 2` kills it and factors
-through `[p]`. Dualizing gives `V^D = [p] ∘ ψᵛ` on the original fibre. In
-`[p^D] = V^D ∘ F^D` we may cancel `[p]` since every homomorphism from an abelian
-variety to a finite group scheme is zero. Thus `[p^(D-1)]` factors through `F^D`,
-giving the kernel inclusion on all test algebras, including nonreduced ones.
-This step needs further decomposition. -/
+Specialize `exists_frobeniusBound_of_no_geometric_p_torsion` to the good model at its
+geometric special point. The resulting kernel inclusion holds on every test algebra,
+including nonreduced ones. -/
 theorem exists_frobeniusBound_of_geometric_p_torsion_eq_zero (B : SAV.AbVar k)
     (E : IntermediateField k ℂ_[p]) [FiniteDimensional k E]
     (𝒜 : (B.baseChange E).GoodModel (intSubring p E))
     (h : ∀ x : 𝒜.PointOf (specialGeometric (intSubring p E)), p • x = 0 → x = 0) :
     ∃ D : ℕ, 2 ≤ D ∧ 𝒜.FrobeniusBound p D := by
-  sorry
+  have := charP_geometric_intSubring p E
+  exact exists_frobeniusBound_of_no_geometric_p_torsion 𝒜.sch p
+    (specialGeometric (intSubring p E)) h
 
 /-- Extension of a chart ball along an isometric field embedding in Lemma 2.2
 (draft §2, `intnorms.tex` l.210–225). -/
