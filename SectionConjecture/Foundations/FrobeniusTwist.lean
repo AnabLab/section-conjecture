@@ -31,12 +31,6 @@ namespace SectionConjecture.FrobeniusTwist
 
 variable {p : ℕ} [hp : Fact p.Prime] {k : Type*} [Field k] [CharP k p] [PerfectRing k p]
 
-/-- `x ↦ x^{p^m}` is injective on a reduced ring of characteristic `p`. -/
-theorem eq_of_pow_eq_pow {R : Type*} [CommRing R] [IsReduced R] [CharP R p] (m : ℕ) {x y : R}
-    (h : x ^ p ^ m = y ^ p ^ m) : x = y := by
-  have h' : (x - y) ^ p ^ m = 0 := by rw [sub_pow_char_pow, h, sub_self]
-  exact sub_eq_zero.mp (IsNilpotent.eq_zero ⟨_, h'⟩)
-
 /-- **`P^{(p^{-m})}(σ)^{p^m} = P(σ^{p^m})`**, where `P^{(p^{-m})}` takes the `p^m`-th roots of the
 coefficients of `P`. -/
 theorem aeval_map_symm_pow {M : Type*} [Field M] [Algebra k M] (m : ℕ) (P : k[X]) (σ : M) :
@@ -75,8 +69,9 @@ theorem exists_pow_eq_of_pow_eq_aeval {M : Type*} [Field M] [Algebra k M] (m : �
   obtain ⟨σ', hσ'⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap M Ω t) hq
   -- `P'(σ') = u`
   have hu : aeval σ' P' = algebraMap M Ω u := by
-    refine eq_of_pow_eq_pow (p := p) m ?_
-    rw [aeval_map_symm_pow, hσ', aeval_algebraMap_apply, ← h, map_pow]
+    refine iterateFrobenius_inj Ω p m ?_
+    rw [iterateFrobenius_def, iterateFrobenius_def, aeval_map_symm_pow, hσ',
+      aeval_algebraMap_apply, ← h, map_pow]
   -- the minimal polynomial of `σ'` over `M` is `(X - σ')^r`
   have hroot : aeval σ' (X ^ p ^ m - C t) = 0 := by
     rw [map_sub, map_pow, aeval_X, aeval_C, hσ', sub_self]
