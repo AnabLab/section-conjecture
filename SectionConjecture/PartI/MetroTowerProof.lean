@@ -60,6 +60,42 @@ theorem isOpen_gammaSubgroup_of_powSubgroup_le {D : Type} [Group D] [Topological
   Subgroup.isOpen_mono (H₁ := gammaLevel ρ q) (fun _ hγ ↦ h hγ)
     (isOpen_setOf_left_mem_powSubgroup ρ hD hq)
 
+namespace SplitLocal
+
+open LocalCover
+
+variable {k : Type} [Field k] {X : SmoothProjCurve k} {𝒥 : X.AbelJacobiSystem} {z : X.Point k}
+  {O : ValuationSubring k} {𝒢 : GoodModels 𝒥 z O} {Ω : Type} [Field Ω] [Algebra k Ω]
+  {V : ValuationSubring Ω} {hV : V.comap (algebraMap k Ω) = O} {p : ℕ} [Fact p.Prime]
+
+/-- **`Z_n` is defined over `k`** (splitlocal.tex l.52–60): the image of `p^b L + p^n T` in
+`J[p^n](Ω)` is stable under `Aut(Ω/k)`, when `L` is. -/
+theorem map_torsionGalois_subgroupOf_levelSubmodule
+    (hL : ∀ σ : Ω ≃ₐ[k] Ω, ∀ t ∈ connected 𝒥 z 𝒢 hV p, galoisTate 𝒥 p σ t ∈ connected 𝒥 z 𝒢 hV p)
+    (b n : ℕ) (σ : Ω ≃ₐ[k] Ω) :
+    (subgroupOf 𝒥 p (levelSubmodule 𝒥 z 𝒢 hV p b n) n).map (torsionGalois 𝒥 σ (p ^ n)) ≤
+      subgroupOf 𝒥 p (levelSubmodule 𝒥 z 𝒢 hV p b n) n := by
+  sorry
+
+/-- The covers `Z_n` and `C_n` of draft §4 with Abel–Jacobi systems exist at every level, for a
+fixed `b` (splitlocal.tex l.13–15 and l.52–60). -/
+theorem exists_zQuotient_family [CharZero k] [IsAlgClosed Ω]
+    (hL : ∀ σ : Ω ≃ₐ[k] Ω, ∀ t ∈ connected 𝒥 z 𝒢 hV p, galoisTate 𝒥 p σ t ∈ connected 𝒥 z 𝒢 hV p)
+    (b : ℕ) :
+    ∃ (qZ : ∀ n : ℕ, ZQuotient 𝒥 z 𝒢 Ω hV p b n) (_ : ∀ n : ℕ, (qZ n).curve.AbelJacobiSystem)
+      (Cn : ℕ → SmoothProjCurve k) (_ : ∀ n : ℕ, (Cn n).toOver ≅ cover 𝒥 z (p ^ n))
+      (_ : ∀ n : ℕ, (Cn n).AbelJacobiSystem), True := by
+  have hpn : ∀ n : ℕ, 0 < p ^ n := fun n ↦ pow_pos (Fact.out : p.Prime).pos n
+  let qZ : ∀ n : ℕ, ZQuotient 𝒥 z 𝒢 Ω hV p b n := fun n ↦
+    (exists_coverQuotient (𝒥 := 𝒥) (z := z) (Ω := Ω) (hpn n) _
+      (map_torsionGalois_subgroupOf_levelSubmodule hL b n)).some
+  choose Cn hCn using fun n : ℕ ↦ exists_smoothProjCurve (𝒥 := 𝒥) (z := z) (hpn n)
+  exact ⟨qZ, fun n ↦ (qZ n).curve.exists_abelJacobiSystem.some, Cn, fun n ↦ (hCn n).some,
+    fun n ↦ (Cn n).exists_abelJacobiSystem.some, trivial⟩
+
+end SplitLocal
+
+set_option maxHeartbeats 400000 in
 open AbelianVariety in
 /-- **Theorem 5.1, growth at every new level** (`thm:metrotower`, splitglobal.tex l.66–75).
 Let `K` be a number field, `F/K` the function field of a curve `X` of genus `g ≥ 2`, and `f` a
@@ -251,14 +287,15 @@ theorem metrotower [NumberField K] (hF : IsCurveFunctionField K F)
   have : ∀ b n : ℕ, Finite (Gamma (ρ.comp ιG) ⧸ gammaSubgroup (ρ.comp ιG)
       (bnwSubgroup p L W b n) (isImageStable_bnwSubgroup hL hW b n)) := fun b n ↦
     finite_quotient_gamma (ρ.comp ιG) hD (hρc.comp hιGc) _ (hWo b n)
-  -- GAP (standard): choices of `Z_n`, `C_n` and Jacobians exist for every `b`
-  -- (`exists_coverQuotient`, the local cover as a curve, `exists_abelJacobiSystem`).
+  -- Choices of `Z_n`, `C_n` and of their Jacobians, for every `b`.
   have hfam : ∀ b : ℕ, ∃ (qZ : ∀ n : ℕ, SplitLocal.ZQuotient (𝒞.𝒥X.baseChange k) z 𝒢 ℂ_[p]
         (LocalCover.comap_padicComplexInt p) p b n)
       (_ : ∀ n : ℕ, (qZ n).curve.AbelJacobiSystem) (Cn : ℕ → SmoothProjCurve k)
       (_ : ∀ n : ℕ, (Cn n).toOver ≅ LocalCover.cover (𝒞.𝒥X.baseChange k) z (p ^ n))
-      (_ : ∀ n : ℕ, (Cn n).AbelJacobiSystem), True := by
-    sorry
+      (_ : ∀ n : ℕ, (Cn n).AbelJacobiSystem), True :=
+    fun b ↦ SplitLocal.exists_zQuotient_family (𝒥 := 𝒞.𝒥X.baseChange k) (z := z) (𝒢 := 𝒢)
+      (hV := LocalCover.comap_padicComplexInt p)
+      (fun σ t ht ↦ SplitLocal.galoisTate_mem_connected_padic p 𝒢 σ ht) b
   have hobt7 := hfam 1
   obtain ⟨qZ₁, 𝒥Z₁, Cn₁, isoC₁, 𝒥C₁, -⟩ := hobt7
   have hobt8 := hloc' 1 qZ₁ 𝒥Z₁ Cn₁ isoC₁ 𝒥C₁ hqv (hHo 1)
