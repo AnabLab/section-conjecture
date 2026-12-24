@@ -2,6 +2,8 @@ import SectionConjecture.PartI.LocalPairing
 import SectionConjecture.PartI.MetroClassesLim
 import SectionConjecture.PartI.MetroIndex
 import SectionConjecture.PartI.PermutationLevels
+import SectionConjecture.PartI.RatPermSpec
+import SectionConjecture.Standard.CohomologyRationalization
 import SectionConjecture.Standard.HochschildSerreCupRational
 import SectionConjecture.Standard.OrbitShapiroFinrank
 
@@ -35,8 +37,15 @@ extension `k` of `ℚ_p`, `P ≤ Γ` is open of finite index, and the coefficien
   `ℚ_p[Γ/PT](1)` (`ratPermRepBase`) is the module of `Δ`-invariants. Its image is the bottom step
   `F²` of the Hochschild–Serre filtration.
 * `cup_inflH2_eq_zero` (`sorry`): `F²` is orthogonal to the kernel `F¹` of restriction to `Δ`.
-* `exists_sub_mem_range_inflH2` (`sorry`): a class of `F¹` orthogonal to the global image agrees
-  with the localization of a global class modulo `F²` (Poitou–Tate on the middle piece).
+* `exists_sub_eq_inflH2`: a class of `F¹` orthogonal to the global image agrees with the
+  localization of a global class modulo `F²` (Poitou–Tate on the middle piece). It reduces to
+  classes that come from integral ones (`exists_spec_sub_eq_inflH2`), by
+  `Standard.exists_pow_smul_eq_cohomologySpecialization`, and these to two steps:
+  * `exists_sub_intInflH2_eq_pow_smul_of_orthogonal` (`sorry`): Poitou–Tate at the finite levels
+    `ℤ/p^m`. Some `p^a Y − loc X` agrees with an integral inflated class (`intInflH2`) modulo
+    `p^m`, for every `m`.
+  * `exists_inflH2_eq_of_forall_sub_intInflH2_eq_pow_smul` (`sorry`): a class that is integrally
+    inflated modulo every `p^m` is rationally inflated.
 -/
 
 noncomputable section
@@ -563,6 +572,44 @@ abbrev inflH2 (P : Subgroup (Gamma ρ)) :
       continuousCohomology 2 (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratPermRep p s χ P)) :=
   ContinuousCohomology.map (localProjHom p π k ι) (inflCoeff p s χ π k ι P) 2
 
+/-- **The `Δ`-invariants `ℤ_p[Γ/PT](1)` as a representation of `G_k`**, the integral form of
+`ratPermRepBase`: functions `Γ/PT → ℤ_p`, with `G_k` acting through its image in
+`G = Im(G → Aut T) ≤ Γ` by translation, twisted by `χ`. -/
+abbrev intPermRepBase (P : Subgroup (Gamma ρ)) : TopRep ℤ_[p] (Field.absoluteGaloisGroup k) :=
+  twistRep (χ.comp (π.comp (Standard.decompHom ι).toMonoidHom))
+    (TopRep.res ((SemidirectProduct.inr : tateImage ρ →* Gamma ρ).comp
+        (((outerAb _).comp ρ).rangeRestrict.comp (π.comp (Standard.decompHom ι).toMonoidHom)))
+      (gammaPermRep ρ p (geomSup P)))
+
+/-- The inclusion of the `Δ`-invariants `ℤ_p[Γ/PT](1) → ℤ_p[Γ/P](1)`, `φ ↦ φ ∘ (Γ/P → Γ/PT)`,
+as a map of representations of `Π_v` along `Π_v → G_k`; the integral form of `inflCoeff`. -/
+def intInflCoeff (P : Subgroup (Gamma ρ)) :
+    TopRep.res (OuterPullback.proj (localOuter p π k ι (ρ := ρ))) (intPermRepBase p χ π k ι P) ⟶
+      TopRep.res (localToGlobal (ρ := ρ) p π k ι) (twistPermRep p s χ P) :=
+  TopRep.ofHom
+    { toContinuousLinearMap := ContinuousLinearMap.pi fun x : Gamma ρ ⧸ P ↦
+        ContinuousLinearMap.proj (Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P) x)
+      isIntertwining' := fun y ↦ ContinuousLinearMap.ext fun φ ↦ funext fun x ↦ by
+        change ((χ (π (Standard.decompHom ι (OuterPullback.proj _ y))) : ℤ_[p]ˣ) :
+            ℤ_[p]) * φ ((SemidirectProduct.inr (((outerAb _).comp ρ).rangeRestrict
+              (π (Standard.decompHom ι (OuterPullback.proj _ y)))) : Gamma ρ)⁻¹ •
+                Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P) x) =
+          ((χ (OuterPullback.proj ρ (localToGlobal (ρ := ρ) p π k ι y)) : ℤ_[p]ˣ) :
+            ℤ_[p]) * φ (Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P)
+              ((AbelianSplitting.toGammaHom ρ s (localToGlobal (ρ := ρ) p π k ι y))⁻¹ • x))
+        have h1 := quotientMapOfLE_smul (le_sup_left : P ≤ geomSup P)
+          (AbelianSplitting.toGammaHom ρ s (localToGlobal (ρ := ρ) p π k ι y))⁻¹ x
+        have h2 := toGammaHom_inv_smul_geomSup s P (localToGlobal (ρ := ρ) p π k ι y)
+          (Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P) x)
+        exact (congrArg (HMul.hMul _) (congrArg φ (h1.trans h2))).symm }
+
+/-- **Integral inflation** `H²(G_k, ℤ_p[Γ/PT](1)) → H²(Π_v, ℤ_p[Γ/P](1))` along `Π_v → G_k`, the
+integral form of `inflH2`. -/
+abbrev intInflH2 (P : Subgroup (Gamma ρ)) :
+    continuousCohomology 2 (intPermRepBase p χ π k ι P) ⟶
+      continuousCohomology 2 (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (twistPermRep p s χ P)) :=
+  ContinuousCohomology.map (localProjHom p π k ι) (intInflCoeff p s χ π k ι P) 2
+
 /-- **The bottom filtration step is orthogonal to the classes of geometric degree zero** (draft
 §5, splitglobal.tex l.331–346, "Only bidegree `(2,2)` occurs"). Let `P ≤ Γ` be open of finite
 index. If `z ∈ H²(Π_v, ℚ_p[Γ/P](1))` restricts to zero on `Δ`, its cup product (for the dot
@@ -618,6 +665,33 @@ theorem cup_inflH2_eq_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F
     (OuterPullback.ker_proj _).symm p (ratPermRepBase p χ π k ι P) (inflCoeff p s χ π k ι P)
     _ u z hz
 
+/-- **Inflated at every finite level gives inflated rationally** (draft §5, splitglobal.tex
+l.338–346 and l.372–375). Let `Y ∈ H²(Π_v, ℤ_p[Γ/P](1))` be congruent modulo `p^m`, for every
+`m`, to an integral inflated class `infl z` with `z ∈ H²(G_k, ℤ_p[Γ/PT](1))`. Then `Y ⊗ 1` lies in
+the image of `inflH2`.
+
+`H²(Π_v, ℤ_p[Γ/P](1))` is a finitely generated `ℤ_p`-module. Indeed `Π_v` is an extension of `G_k`
+by the finitely generated pro-`p` group `Δ`, so `H²(Π_v, -)` of a finite module is finite
+(`Standard.HochschildSerreFinite.finite_continuousCohomology_of_normal`), and
+`H²(Π_v, ℤ_p[Γ/P](1)) = lim_m H²(Π_v, ℤ/p^m[Γ/P](1))` (J. Tate, *Relations between K₂ and Galois
+cohomology*, Invent. Math. 36 (1976), 257–274, §2). In a finitely generated module over the
+noetherian local ring `ℤ_p` every submodule is closed for the `p`-adic topology (Krull's
+intersection theorem, M. F. Atiyah and I. G. Macdonald, *Introduction to Commutative Algebra*,
+Chapter 10). So `Y` is an integral inflated class, and specialization commutes with inflation
+(`cohomologySpecialization_map`). -/
+theorem exists_inflH2_eq_of_forall_sub_intInflH2_eq_pow_smul (hF : IsCurveFunctionField K F)
+    (hρ : Continuous ρ) (hχ : Continuous χ) (hπc : Continuous π) (P : Subgroup (Gamma ρ))
+    (hP : IsOpen (P : Set (Gamma ρ))) [Finite (Gamma ρ ⧸ P)]
+    (Y : continuousCohomology 2
+      (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (twistPermRep p s χ P)))
+    (hY : ∀ m : ℕ, ∃ z W, Y - (intInflH2 p s χ π k ι P).hom z = (p : ℤ_[p]) ^ m • W) :
+    ∃ u, cohomologySpecialization (X := TopRep.res (localToGlobal (ρ := ρ) p π k ι)
+        (twistPermRep p s χ P)) (Y := TopRep.res (localToGlobal (ρ := ρ) p π k ι)
+          (ratPermRep p s χ P)) (ratPermCLM p s χ P)
+        (fun g φ ↦ ratPermCLM_equivariant p s χ P (localToGlobal (ρ := ρ) p π k ι g) φ) 2 Y =
+      (inflH2 p s χ π k ι P).hom u := by
+  sorry
+
 end LocalInflation
 
 /-- The step from `exists_sub_eq_inflH2` and `cup_inflH2_eq_zero` to
@@ -631,6 +705,20 @@ theorem exists_forall_sub_of_exists_sub_eq {Y X U Z E : Type*} [AddGroup Y] [Zer
   obtain ⟨x, u, hxu⟩ := hkey y hy hyo
   exact ⟨x, fun z hz ↦ hxu ▸ hcup u z hz⟩
 
+/-- If `c • y − f x = g u` with `c ≠ 0`, then `y − f (c⁻¹ • x) = g (c⁻¹ • u)`. -/
+theorem sub_map_inv_smul_eq {R V W U : Type*} [Field R] [AddCommGroup V] [Module R V]
+    [AddCommGroup W] [Module R W] [AddCommGroup U] [Module R U] {F₁ F₂ : Type*} [FunLike F₁ W V]
+    [LinearMapClass F₁ R W V] [FunLike F₂ U V] [LinearMapClass F₂ R U V] (f : F₁) (g : F₂) {c : R}
+    (hc : c ≠ 0) {y : V} {x : W} {u : U} (h : c • y - f x = g u) :
+    y - f (c⁻¹ • x) = g (c⁻¹ • u) := by
+  rw [map_smul, map_smul, ← h, smul_sub, smul_smul, inv_mul_cancel₀ hc, one_smul]
+
+/-- A `ℤ_p`-semilinear map to a `ℚ_p`-module turns `p^a •` into `p^a •`. -/
+theorem pow_smul_eq_map_pow_smul {p : ℕ} [Fact p.Prime] {M N : Type*} [AddCommGroup M]
+    [Module ℤ_[p] M] [AddCommGroup N] [Module ℚ_[p] N] (g : M →ₛₗ[algebraMap ℤ_[p] ℚ_[p]] N)
+    (a : ℕ) (Y : M) : (p : ℚ_[p]) ^ a • g Y = g ((p : ℤ_[p]) ^ a • Y) := by
+  rw [g.map_smulₛₗ, map_pow, map_natCast]
+
 section GlobalInflation
 
 variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F] [CharZero F]
@@ -639,6 +727,134 @@ variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F] [CharZer
   (k : Type) [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [Algebra K k]
   (ι : Kbar K F →ₐ[K] AlgebraicClosure k)
 
+/-- **Poitou–Tate on the middle graded piece, at finite levels** (draft §5, splitglobal.tex
+l.352–375). Let `Y ∈ H²(Π_v, ℤ_p[Γ/P](1))` be integral, and let `y = Y ⊗ 1` restrict to zero on
+`Δ` and be orthogonal, for the cup product of the dot product, to the localizations of all
+global classes. Then for some `a` and some global integral class `X`, `p^a Y − loc X` is
+congruent modulo `p^m` to an integral inflated class `infl z`, `z ∈ H²(G_k, ℤ_p[Γ/PT](1))`, for
+every `m`.
+
+Proof sketch. By the kernel half of rationalization
+(`Standard.exists_pow_smul_eq_zero_of_cohomologySpecialization_eq_zero`), some `p^b Y` restricts
+to zero on `Δ` integrally, and its cup products with the localizations of global integral classes
+of geometric degree zero are torsion. Its reductions mod `p^m` have edge classes in `H¹(G_k, A_m)`
+with `A_m = H¹(Δ, ℤ/p^m[Γ/P](1))` (`Foundations.HochschildSerre.edge`). They are compatible in
+`m` and with localization (`Foundations.HochschildSerre.map_edge`). The cup product of two classes
+of geometric degree zero is the local Tate pairing of their edge classes, for the self-duality of
+`A_m` given by Poincaré duality of `Δ` and the dot product. This is the multiplicativity of the
+Hochschild–Serre spectral sequence (G. Hochschild and J.-P. Serre, *Cohomology of group
+extensions*, Trans. Amer. Math. Soc. 74 (1953), 110–134). So, up to a power of `p` that does not
+depend on `m` (it bounds the torsion of `H²(G_{K,S}, lim_m A_m)` and of `H⁴(Π_v, ℤ_p(2))`), the
+edge class at level `m` is orthogonal to the localizations of `H¹(G_{K,S}, A_m)`. By Poitou–Tate
+for the finite module `A_m` (J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*,
+2nd ed., Theorem 8.6.10), extended by zero to the other places of `S`, it is the localization of a
+global class. These global classes form finite nonempty compatible sets, so a compatible system
+exists. It is the edge system of a global integral class `X` of geometric degree zero
+(`exists_levelEdgeMod_eq`). Then `p^a Y − loc X` has zero edge classes, so its reductions are
+inflated from `G_k` (`Foundations.HochschildSerre.edge_eq_zero_iff`). The inflated classes at
+level `m` lift to `H²(G_k, ℤ_p[Γ/PT](1))` because `cd_p G_k = 2`, and a class whose reduction
+mod `p^m` vanishes is divisible by `p^m`. Needs further decomposition. -/
+theorem exists_sub_intInflH2_eq_pow_smul_of_orthogonal (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F)
+    (hp : Odd p) (hpS : p ∈ S) (s : AbelianSplitting ρ)
+    (χ : PartI.GalS K (Kbar K F) (S : Set ℕ) →* ℤ_[p]ˣ) (hρ : Continuous ρ) (hχ : Continuous χ)
+    (hπ : ρ.comp ((Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom.comp
+      (pi1Res K F)) = outerPi1 K F p)
+    (hcyc : ∀ g, χ ((Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom g) =
+      cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
+    (hk : IntermediateField.adjoin ℚ_[p] (Set.range (algebraMap K k)) = ⊤)
+    (n : ℕ) (H : Subgroup (tateImage ρ)) (hH : IsOpen (H : Set (tateImage ρ)))
+    (hP : IsOpen (PartI.affineLevel (tateImageAction ρ) (p ^ n) H : Set (Gamma ρ)))
+    [Finite (Gamma ρ ⧸ PartI.affineLevel (tateImageAction ρ) (p ^ n) H)] :
+    let π := (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom
+    let P := PartI.affineLevel (tateImageAction ρ) (p ^ n) H
+    let v := localToGlobal (ρ := ρ) p π k ι
+    let M := ratPermRep p s χ P
+    let r := (ContinuousCohomology.map (OuterPullback.inclHom (localOuter p π k ι (ρ := ρ)))
+      (X := TopRep.res v M) (𝟙 _) 2).hom.toLinearMap
+    let f := (ContinuousCohomology.map (localToGlobalCont p π k ι
+      (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous) (X := M)
+        (Y := TopRep.res v M) (𝟙 _) 2).hom.toLinearMap
+    let B := ((dotPairing p s χ P).res v).cup 2 2
+    let sp := cohomologySpecialization (X := TopRep.res v (twistPermRep p s χ P))
+      (Y := TopRep.res v M) (ratPermCLM p s χ P)
+      (fun g φ ↦ ratPermCLM_equivariant p s χ P (v g) φ) 2
+    let fZ := (ContinuousCohomology.map (localToGlobalCont p π k ι
+      (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous)
+        (X := twistPermRep p s χ P) (Y := TopRep.res v (twistPermRep p s χ P)) (𝟙 _) 2).hom
+    ∀ Y, r (sp Y) = 0 → (∀ x, B (sp Y) (f x) = 0) →
+      ∃ (a : ℕ) (X : continuousCohomology 2 (twistPermRep p s χ P)), ∀ m : ℕ, ∃ z W,
+        (p : ℤ_[p]) ^ a • Y - fZ X - (intInflH2 p s χ π k ι P).hom z = (p : ℤ_[p]) ^ m • W := by
+  sorry
+
+set_option maxHeartbeats 400000 in
+/-- **Poitou–Tate on the middle graded piece, for integral classes** (draft §5, splitglobal.tex
+l.352–375). `exists_sub_eq_inflH2` for the classes `y = Y ⊗ 1` that come from integral classes
+`Y ∈ H²(Π_v, ℤ_p[Γ/P](1))` by specialization (`ratPermCLM`): if such a `y` restricts to zero on
+`Δ` and is orthogonal to the localizations of all global classes, then it is the localization of
+a global class modulo the image of inflation from `H²(G_k, ℚ_p[Γ/PT](1))`. Every class is
+`p^{-a}` times such a `y` (`Standard.exists_pow_smul_eq_cohomologySpecialization`), so this is
+`exists_sub_eq_inflH2`.
+
+Proof: by Poitou–Tate at finite levels (`exists_sub_intInflH2_eq_pow_smul_of_orthogonal`), some
+`p^a Y − loc X` is congruent modulo every `p^m` to an integral inflated class, so its
+specialization `p^a y − loc (X ⊗ 1)` is inflated
+(`exists_inflH2_eq_of_forall_sub_intInflH2_eq_pow_smul`). -/
+theorem exists_spec_sub_eq_inflH2 (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hp : Odd p) (hpS : p ∈ S) (s : AbelianSplitting ρ)
+    (χ : PartI.GalS K (Kbar K F) (S : Set ℕ) →* ℤ_[p]ˣ) (hρ : Continuous ρ) (hχ : Continuous χ)
+    (hπ : ρ.comp ((Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom.comp
+      (pi1Res K F)) = outerPi1 K F p)
+    (hcyc : ∀ g, χ ((Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom g) =
+      cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
+    (hk : IntermediateField.adjoin ℚ_[p] (Set.range (algebraMap K k)) = ⊤)
+    (n : ℕ) (H : Subgroup (tateImage ρ)) (hH : IsOpen (H : Set (tateImage ρ)))
+    (hP : IsOpen (PartI.affineLevel (tateImageAction ρ) (p ^ n) H : Set (Gamma ρ)))
+    [Finite (Gamma ρ ⧸ PartI.affineLevel (tateImageAction ρ) (p ^ n) H)] :
+    let π := (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom
+    let P := PartI.affineLevel (tateImageAction ρ) (p ^ n) H
+    let v := localToGlobal (ρ := ρ) p π k ι
+    let M := ratPermRep p s χ P
+    let r := (ContinuousCohomology.map (OuterPullback.inclHom (localOuter p π k ι (ρ := ρ)))
+      (X := TopRep.res v M) (𝟙 _) 2).hom.toLinearMap
+    let f := (ContinuousCohomology.map (localToGlobalCont p π k ι
+      (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous) (X := M)
+        (Y := TopRep.res v M) (𝟙 _) 2).hom.toLinearMap
+    let B := ((dotPairing p s χ P).res v).cup 2 2
+    let sp := cohomologySpecialization (X := TopRep.res v (twistPermRep p s χ P))
+      (Y := TopRep.res v M) (ratPermCLM p s χ P)
+      (fun g φ ↦ ratPermCLM_equivariant p s χ P (v g) φ) 2
+    ∀ y, (∃ Y, sp Y = y) → r y = 0 → (∀ x, B y (f x) = 0) →
+      ∃ x u, y - f x = (inflH2 p s χ π k ι P).hom u := by
+  have key := exists_sub_intInflH2_eq_pow_smul_of_orthogonal S p k ι hF hg hp hpS s χ hρ hχ hπ
+    hcyc hk n H hH hP
+  dsimp only at key ⊢
+  rintro y ⟨Y, hY⟩ hr ho
+  have hπc := (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous
+  obtain ⟨a, X, hX⟩ := key Y (by rw [hY]; exact hr) (by rw [hY]; exact ho)
+  obtain ⟨u, hu⟩ := exists_inflH2_eq_of_forall_sub_intInflH2_eq_pow_smul p s χ
+    (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom k ι hF hρ hχ hπc _ hP _ hX
+  -- specialization commutes with localization
+  have hnat := cohomologySpecialization_map (localToGlobalCont p
+    (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom k ι hπc)
+    (ratPermCLM p s χ (PartI.affineLevel (tateImageAction ρ) (p ^ n) H))
+    (fun g φ ↦ ratPermCLM_equivariant p s χ _ g φ) (𝟙 _) (𝟙 _)
+    (ratPermCLM p s χ (PartI.affineLevel (tateImageAction ρ) (p ^ n) H))
+    (fun g φ ↦ ratPermCLM_equivariant p s χ _ (localToGlobal (ρ := ρ) p
+      (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom k ι g) φ)
+    (fun _ ↦ rfl) 2 X
+  have hc0 : (p : ℚ_[p]) ^ a ≠ 0 :=
+    pow_ne_zero _ (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
+  refine ⟨((p : ℚ_[p]) ^ a)⁻¹ • cohomologySpecialization
+    (ratPermCLM p s χ (PartI.affineLevel (tateImageAction ρ) (p ^ n) H))
+    (fun g φ ↦ ratPermCLM_equivariant p s χ _ g φ) 2 X, ((p : ℚ_[p]) ^ a)⁻¹ • u,
+    sub_map_inv_smul_eq _ _ hc0 ?_⟩
+  refine Eq.trans ?_ hu
+  refine Eq.trans ?_ (map_sub _ _ _).symm
+  refine congrArg₂ (· - ·) ?_ hnat.symm
+  exact (congrArg (fun t ↦ (p : ℚ_[p]) ^ a • t) hY).symm.trans (pow_smul_eq_map_pow_smul _ a Y)
+
+set_option maxHeartbeats 400000 in
 /-- **Poitou–Tate on the middle graded piece** (draft §5, splitglobal.tex l.352–375). In the
 setting of `exists_global_of_orthogonal`, let `y ∈ H²(Π_v, ℚ_p[Γ/P](1))` restrict to zero on `Δ`
 and be orthogonal, for the cup product of the dot product, to the localizations of all global
@@ -657,7 +873,10 @@ A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 8.6.10;
 `Standard.exists_locTate_eq_nsmul_of_forall_finsum_cycloInv_cup_eq_zero`, #988). So `ȳ` is the
 localization of a global class `x` of geometric degree zero, and `y − loc x` has middle piece
 zero, so it lies in the image of inflation. Here `k = ℚ_p · K` is the completion at `v ∣ p`.
-Needs further decomposition. -/
+
+Proof: some `p^a y` is the specialization of an integral class
+(`Standard.exists_pow_smul_eq_cohomologySpecialization`), and `exists_spec_sub_eq_inflH2` applies
+to it. -/
 theorem exists_sub_eq_inflH2 (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (hp : Odd p) (hpS : p ∈ S) (s : AbelianSplitting ρ)
     (χ : PartI.GalS K (Kbar K F) (S : Set ℕ) →* ℤ_[p]ˣ) (hρ : Continuous ρ) (hχ : Continuous χ)
@@ -681,7 +900,32 @@ theorem exists_sub_eq_inflH2 (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K
     let B := ((dotPairing p s χ P).res v).cup 2 2
     ∀ y, r y = 0 → (∀ x, B y (f x) = 0) →
       ∃ x u, y - f x = (inflH2 p s χ π k ι P).hom u := by
-  sorry
+  have key := exists_spec_sub_eq_inflH2 S p k ι hF hg hp hpS s χ hρ hχ hπ hcyc hk n H hH hP
+  dsimp only at key ⊢
+  intro y hy hyo
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
+  have hloc : Continuous (localOuter p
+      (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom k ι (ρ := ρ)) :=
+    hρ.comp ((Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous.comp
+      (Standard.decompHom ι).continuous)
+  have hc := OuterPullback.compactSpace _ hD hloc
+  obtain ⟨a, Y, hY⟩ := @Standard.exists_pow_smul_eq_cohomologySpecialization p _ _ _ _ _ hc
+    (TopRep.res (localToGlobal (ρ := ρ) p
+      (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom k ι)
+      (twistPermRep p s χ (PartI.affineLevel (tateImageAction ρ) (p ^ n) H)))
+    (TopRep.res (localToGlobal (ρ := ρ) p
+      (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom k ι)
+      (ratPermRep p s χ (PartI.affineLevel (tateImageAction ρ) (p ^ n) H)))
+    (ratPermCLM p s χ (PartI.affineLevel (tateImageAction ρ) (p ^ n) H))
+    (fun g φ ↦ ratPermCLM_equivariant p s χ _ (localToGlobal (ρ := ρ) p
+      (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom k ι g) φ)
+    (isOpenEmbedding_ratPermCLM p s χ _) (exists_pow_smul_mem_range_ratPermCLM p s χ _) 2 y
+  have hc0 : (p : ℚ_[p]) ^ a ≠ 0 :=
+    pow_ne_zero _ (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
+  have k1 := key (((p : ℚ_[p]) ^ a) • y) ⟨Y, hY.symm⟩
+  have k2 := k1 ((LinearMap.map_smul _ _ _).trans (by rw [hy, smul_zero]))
+  obtain ⟨x, u, hxu⟩ := k2 fun x ↦ (LinearMap.map_smul₂ _ _ _ _).trans (by rw [hyo x, smul_zero])
+  exact ⟨((p : ℚ_[p]) ^ a)⁻¹ • x, ((p : ℚ_[p]) ^ a)⁻¹ • u, sub_map_inv_smul_eq _ _ hc0 hxu⟩
 
 end GlobalInflation
 
