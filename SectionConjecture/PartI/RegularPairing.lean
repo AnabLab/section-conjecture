@@ -149,7 +149,7 @@ theorem exists_regPair_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus
       (OuterPullback.proj (ρ.comp (localGalHom (K := K) (F := F) S k ι)))) :=
     (((hχ.comp hv).pow 2).comp (OuterPullback.continuous_proj _)).congr fun _ ↦ rfl
   have hfin := Standard.finite_continuousCohomology_twistRep p
-    (Standard.hasFinitePCohomology_outerPullback_local
+    (hasFinitePCohomology_outerPullback_local
       (ρ := ρ.comp (localGalHom (K := K) (F := F) S k ι)) p k hF hg hρv) _ hψ (2 + 2)
   obtain ⟨tr, htr⟩ := exists_linearMap_ne_zero_of_semilinear p
     (PartI.cohomologySpecialization (ratTwistCLM (ρ := ρ) (localGalHom (K := K) (F := F) S k ι) p χ)

@@ -1,6 +1,7 @@
 import SectionConjecture.PartI.RegularPairingCore
 import SectionConjecture.PartI.MetroIndex
 import SectionConjecture.PartI.UniformAffineLevels
+import SectionConjecture.PartI.OuterPullbackFinite
 import SectionConjecture.Standard.OuterPullbackCohomology
 
 /-!
