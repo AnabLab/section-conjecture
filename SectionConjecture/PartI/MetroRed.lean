@@ -1,6 +1,7 @@
 import SectionConjecture.PartI.SplitLocalStatements
 import SectionConjecture.PartI.BoundedDifferent
 import SectionConjecture.Foundations.JacobianPushforward
+import SectionConjecture.PartI.SplitFactors
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.Standard.ConnectedEtale
@@ -554,6 +555,31 @@ theorem orthogonal_eq_multTate (𝒢 : GoodModels 𝒥 z (placeSubring p (algebr
     (fun σ _ hl ↦ galoisTate_mem_connected_padic p 𝒢 σ hl)) ?_
   rw [finrank_multTate p 𝒢]
   exact Standard.finrank_connectedTate_add_pRank 𝒢.jac (comap_padicComplexInt p) p
+
+open CpExt in
+/-- **The geometry of Lemma 4.1** (draft §4, `splitlocal.tex` l.98–182, `eq:splitisog`).
+Use the rows selected by the canonical `W` of §3. Choose a common field of definition and
+semistable reduction for the finitely many cyclic covers at level `b`. Pullback along the
+étale tower repeats the noncentral components, whose Jacobians form the list `Y`.
+Apply `SplitIsog.exists_goodModel_imageAV` (step C of #1015) to the row isogeny for
+good reduction and the extensions of the maps. The maps back to `B_n` kill the central
+factors, so multiplication by a fixed `p ^ a` factors through a product drawn from `Y`.
+At `b = n`, the resulting `p`-rank bound also gives Proposition 3.1 (`metrored`).
+This step needs further decomposition. -/
+theorem exists_split_factors (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m)
+    (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (hp : 2 * (ofTC 𝒥.J).dimNat < p)
+    (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p]))) (hf : 0 < 𝒢.jac.pRank p)
+    {b : ℕ} (hb : 1 ≤ b) :
+    ∃ E : IntermediateField k ℂ_[p], FiniteDimensional k E ∧
+      ∃ (a t : ℕ) (Y : Fin t → SAV.AbVar (AlgebraicClosure (IsLocalRing.ResidueField
+        (intSubring p E)))),
+        (∀ i (x : (Y i).Point (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)))),
+          p • x = 0 → x = 0) ∧
+        ∀ n, b ≤ n → ∀ (qZ : ZQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p b n)
+          (𝒥Z : qZ.curve.AbelJacobiSystem),
+          ∃ 𝒜 : ((ofTC (imageAV qZ 𝒥Z (wSub 𝒢 (comap_padicComplexInt p) p))).baseChange E).GoodModel
+            (intSubring p E), HasSpecialFactorization 𝒜 p a Y := by
+  sorry
 
 variable {𝒥 z} in
 open scoped TauCeti.AlgebraicGeometry.AbelianVariety.Hom in

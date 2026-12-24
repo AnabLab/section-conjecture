@@ -7,11 +7,14 @@ import SectionConjecture.Curves.Places
 import SectionConjecture.Standard.ConnectedEtale
 import SectionConjecture.Standard.CoverInvariants
 import SectionConjecture.Standard.CurveGoodReduction
+import SectionConjecture.Standard.FrobeniusTorsion
+import SectionConjecture.Standard.GoodModelSpecialFibre
 import SectionConjecture.Standard.JacobianUnique
 import SectionConjecture.Standard.ModelMorphism
 import SectionConjecture.Standard.SplitDensity
 import SectionConjecture.Standard.SplitPlace
 import Mathlib.NumberTheory.PrimeCounting
+import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
 # The choice of `p` in §5
@@ -138,15 +141,10 @@ good model of an abelian variety `A` of dimension `g` over a valuation ring with
 
 The draft's argument: Frobenius `π` acts trivially on `𝒜₀[l]`, so its characteristic polynomial
 on `T_l 𝒜₀` is `(x - 1)^{2g}` modulo `l` and its trace `a` is `2g` modulo `l`, hence nonzero.
-By the Weil bound `|a| ≤ 2g √p < p`, so `p ∤ a`. The `p`-rank is the number of roots of the
-characteristic polynomial that are `p`-adic units; if it were zero, every root would have
-positive `p`-adic valuation and `p` would divide `a`. (The draft reaches `p ∣ a` through point
-counts over residue extensions instead.) D. Mumford, *Abelian Varieties*, 2nd ed., 1974, §19
-(characteristic polynomial of an endomorphism) and §21 (the Riemann hypothesis), and Yu. Manin,
-*The theory of commutative formal groups over fields of finite characteristic*, Russian Math.
-Surveys 18 (1963), Chapter IV (unit roots and the `p`-rank).
-
-This needs further decomposition. -/
+By the Weil bound `|a| ≤ 2g √p < p`, so `p ∤ a`. A root survives reduction modulo a prime
+above `p` and has finite multiplicative order there. The Frobenius determinant formula then
+makes the point count over a finite extension divisible by `p`. A point of order `p` over
+that extension gives positive `p`-rank. -/
 theorem pos_pRank_of_card_torsion {k : Type} [Field k] {A : SAV.AbVar k}
     {O : ValuationSubring k} (𝒜 : A.GoodModel O) {p l : ℕ} [Fact p.Prime] [Fact l.Prime]
     (hO : Nat.card (IsLocalRing.ResidueField O) = p) (hlp : l ≠ p) (hl : ¬ l ∣ 2 * A.dimNat)
@@ -154,7 +152,16 @@ theorem pos_pRank_of_card_torsion {k : Type} [Field k] {A : SAV.AbVar k}
     (htors : Nat.card (TauCeti.TateModuleLevel l (𝒜.PointOf (IsLocalRing.residue O)) 1) =
       l ^ (2 * A.dimNat)) :
     0 < 𝒜.pRank p := by
-  sorry
+  have : Finite (IsLocalRing.ResidueField O) :=
+    Nat.finite_of_card_ne_zero (hO ▸ (Fact.out : p.Prime).ne_zero)
+  obtain ⟨G, hG, hdim, hpts⟩ := exists_specialFibre 𝒜
+  obtain ⟨e⟩ := hpts (RingHom.id _)
+  have hcard : Nat.card (TauCeti.TateModuleLevel l G.ratPt 1) = l ^ (2 * A.dimNat) :=
+    (Nat.card_congr (e.torsionByCongr ((l ^ 1 : ℕ) : ℤ)).toEquiv).trans htors
+  obtain ⟨L, _, _, i, hfin, hdvd⟩ := exists_dvd_card_of_card_torsion hG hdim hO hlp hl hp hcard
+  obtain ⟨e'⟩ := hpts i
+  rw [Nat.card_congr e'.toEquiv] at hfin hdvd
+  exact pos_pRank_of_dvd_card_pointOf 𝒜 i hfin hdvd
 
 /-- A set of primes of positive natural density, enlarged outside a finite set, has positive
 lower density. -/
