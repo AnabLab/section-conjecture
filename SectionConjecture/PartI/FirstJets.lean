@@ -1,6 +1,6 @@
 import SectionConjecture.PartI.LocalGoodModels
 import SectionConjecture.PartI.Defect
-import SectionConjecture.PartI.JetRepresentability
+import SectionConjecture.PartI.JetSchemes
 import Mathlib.RingTheory.WittVector.Truncated
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.NumberTheory.Padics.Complex
