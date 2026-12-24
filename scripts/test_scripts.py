@@ -19,9 +19,9 @@ def load(name):
     return m
 
 
-claim, classify, compare, contributors, enqueue, extra, project_cache, stale, sync, tasks = map(
+claim, classify, compare, contributors, enqueue, extra, project_cache, stale, sync, tasks, work = map(
     load, ["claim", "classify-pr", "compare-tasks", "contributors", "enqueue", "extra-cache",
-           "project-cache", "release-stale-claims", "sync-issues", "tasks"])
+           "project-cache", "release-stale-claims", "sync-issues", "tasks", "work-items"])
 gate = enqueue.gate
 
 
@@ -29,7 +29,7 @@ class FakeIssues:
     """The part of `gh issue` and the events API that claim.py uses."""
 
     def __init__(self):
-        self.issues, self.events, self.comments = {}, {}, []
+        self.issues, self.events, self.comments, self.blockers = {}, {}, [], {}
 
     def add(self, n, file, *labels, holders=()):
         self.issues[n] = {"number": n, "body": f"**Where:** [{file}:12](https://x)\n",
@@ -70,6 +70,8 @@ class FakeIssues:
             elif login in self.issues[n]["assignees"]:
                 self.issues[n]["assignees"].remove(login)
             return ""
+        if a[0] == "api" and a[1].endswith("/dependencies/blocked_by"):
+            return "".join(f"{b}\n" for b in self.blockers.get(int(a[1].split("/")[4]), []))
         if a[0] == "api":
             n = int(a[2].split("/")[4])
             return "\n".join(map(json.dumps, self.events[n]))
@@ -117,6 +119,15 @@ class Claim(unittest.TestCase):
         self.assertEqual(self.held("ann"), [1, 4])
         for part in ("#5: on hold", "#6: already claimed by bob", "#99: not an open task"):
             self.assertIn(part, text)
+
+    def test_blocked(self):
+        self.f.add(8, "x", "work-item", "blocked")
+        self.f.issues[8]["body"] = "Build the Tate module."
+        self.f.blockers[8] = [1, 2]
+        self.assertIn("#8: it waits for #1, #2 and", self.say(8, "ann", "/claim"))
+        self.f.blockers[8] = []  # finished, but the labels are not updated yet
+        self.assertIn("Claimed by ann: #8.", self.say(8, "ann", "/claim file"))
+        self.assertEqual(self.f.issues[8]["labels"], {"task", "work-item", "claimed", "by:ann"})
 
     def test_limit(self):
         for n in range(100, 100 + claim.MAX_GOALS):
@@ -532,6 +543,27 @@ class Tasks(unittest.TestCase):
                                   issue(5, "C", "priority", "reserved"), issue(6, "D", assignees=["x"])])
         self.assertEqual([(f, p, [n for _, n, _ in g]) for f, p, g in groups],
                          [("B", True, [3, 4]), ("A", False, [1, 2])])
+        item = {**issue(7, "A", "work-item", "priority"), "body": "Build it."}
+        self.assertEqual(tasks.groups_of([item])[0][0], "Definitions and statements to build")
+
+
+class WorkItems(unittest.TestCase):
+    def item(self, n, *labels, waits=(), prs=()):
+        return {"number": n, "labels": {"nodes": [{"name": l} for l in ("task", "work-item", *labels)]},
+                "blockedBy": {"nodes": [{"number": b, "state": s} for b, s in waits]},
+                "closedByPullRequestsReferences": {"nodes": [{"number": p, "merged": m} for p, m in prs]}}
+
+    def test_plan(self):
+        done, changes = work.plan([
+            self.item(1, "claimed", "by:ann", prs=[(20, True), (21, False)]),
+            self.item(2, "blocked", waits=[(1, "OPEN"), (9, "CLOSED")]),      # freed by 1
+            self.item(3, "blocked", waits=[(2, "OPEN"), (1, "OPEN")]),        # still waits for 2
+            self.item(4, "available", waits=[(2, "OPEN"), (3, "OPEN")]),      # released, or a new link
+            self.item(5), self.item(6, "available", prs=[(22, False)]),
+            self.item(7, "claimed", "by:bob", waits=[(2, "OPEN")])])
+        self.assertEqual(done, {1: 20})
+        self.assertEqual(changes, [(2, "available", "blocked", []), (4, "blocked", "available", [2, 3]),
+                                   (5, "available", "blocked", [])])
 
 
 if __name__ == "__main__":
