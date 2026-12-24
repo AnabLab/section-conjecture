@@ -2,6 +2,7 @@ import SectionConjecture.PartI.AbelianCovers
 import SectionConjecture.Curves.Hurwitz
 import SectionConjecture.Foundations.AbelJacobiSystem
 import SectionConjecture.PartI.Defect
+import SectionConjecture.Standard.InertiaRamification
 
 /-!
 # Degree, ramification and Jacobian of the covers `C_n`
@@ -54,8 +55,8 @@ theorem ramIndex_eq_one_of_le_fixedField [CharZero K] (hF : IsCurveFunctionField
     (hle : E ≤ fixedField (inertiaKernel K F)) :
     haveI := hF.isFunctionField
     haveI := hE.isFunctionField
-    ∀ Q : WeilCurves.FunctionField.Place K E, WeilCurves.FunctionField.ramIndex F Q = 1 := by
-  sorry
+    ∀ Q : WeilCurves.FunctionField.Place K E, WeilCurves.FunctionField.ramIndex F Q = 1 :=
+  ramIndex_eq_one_of_le_fixedField_inertiaKernel hF E hE hle
 
 /-- **Standard result.** The Jacobian of a smooth projective curve `X` with function field `E`
 has dimension the genus of `E`: here `J` is the abelian variety of a coherent Abel–Jacobi
