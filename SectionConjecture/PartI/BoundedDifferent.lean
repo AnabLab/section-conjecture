@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
 import SectionConjecture.Foundations.PointsSeparated
+import SectionConjecture.AbelianVarieties.PrimeToPReduction
 
 /-!
 # Bounded differents (#715, Lemma 2.5 `lem:bounded` and (eq:unrclose))
@@ -328,7 +329,20 @@ J. Tate, *Good reduction of abelian varieties*, Ann. of Math. 88 (1968), 492–5
 theorem eq_zero_of_nsmul_eq_zero_of_reduction_eq_zero {x : A.Point ℂ_[p]} {m : ℕ} (hm : 0 < m)
     (hmp : m.Coprime p) (hx : m • x = 0)
     (hred : 𝒜.reduction (comap_padicComplexInt p) x = 0) : x = 0 := by
-  sorry
+  refine 𝒜.eq_zero_of_nsmul_eq_zero_of_reduction_eq_zero (comap_padicComplexInt p) ?_ hx hred
+  have hm0 : (m : k) ≠ 0 := fun h => by
+    have h' := congrArg (algebraMap k ℂ_[p]) h
+    rw [map_natCast, map_zero, Nat.cast_eq_zero] at h'
+    omega
+  have hv : Valued.v (m : ℂ_[p]) = 1 := by
+    rw [← PadicComplex.coe_natCast, PadicComplex.valuation_extends, PadicAlgCl.valuation_def,
+      ← map_natCast (algebraMap ℚ_[p] (PadicAlgCl p)), ← NNReal.coe_eq_one, coe_nnnorm]
+    exact (PadicAlgCl.norm_extends p _).trans
+      (Padic.norm_natCast_eq_one_iff.mpr ((Nat.coprime_comm).mp hmp))
+  have hinv : algebraMap k ℂ_[p] (m : k)⁻¹ ∈ PadicComplexInt p := by
+    rw [map_inv₀, map_natCast]
+    exact (Valuation.mem_valuationSubring_iff _ _).mpr (by rw [map_inv₀, hv, inv_one])
+  exact IsUnit.of_mul_eq_one ⟨(m : k)⁻¹, hinv⟩ (Subtype.ext (by simp [hm0]))
 
 omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
 /-- **The `p`-adic topology on `A(ℂ_p)` is separated** (used in draft §2 l.427–450, where limits
