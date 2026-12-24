@@ -38,7 +38,61 @@ closed point, whose residue field is `k`. -/
 theorem exists_map_eq_of_nsmul_eq_zero {G : AbVar k} {K : Type} [Field K] [Algebra k K]
     {m : ℕ} (hm : 0 < m) {T : G.Point K} (hT : m • T = 0) :
     ∃ x : G.Point k, G.map (Algebra.ofId k K) x = T := by
-  sorry
+  have : IsFinite ((𝟙 G.sch) ^ m).left := Standard.isFinite_times G hm
+  have : JacobsonSpace G.sch.left := LocallyOfFiniteType.jacobsonSpace G.sch.hom
+  set φ := ((𝟙 G.sch) ^ m).left
+  have hφ : φ (image T) = image (0 : G.Point k) := by
+    have h1 : image (m • T) = φ (image T) := by
+      change ((Additive.toMul T) ^ m).left _ = _
+      rw [← Category.comp_id (Additive.toMul T), ← MonObj.comp_pow]
+      rfl
+    rw [← h1, hT, ← image_map (Algebra.ofId k K) (0 : G.Point k), map_zero]
+  -- The point `image T` lies in a finite fibre, hence is closed.
+  have hF : (φ ⁻¹' {image (0 : G.Point k)}).Finite := φ.finite_preimage_singleton _
+  have hZ : closure {image T} ⊆ φ ⁻¹' {image (0 : G.Point k)} :=
+    closure_minimal (Set.singleton_subset_iff.mpr hφ)
+      ((isClosed_image 0).preimage φ.continuous)
+  have hfin : (closure {image T} ∩ closedPoints G.sch.left).Finite :=
+    (hF.subset hZ).subset Set.inter_subset_left
+  have hcl : IsClosed (closure {image T} ∩ closedPoints G.sch.left) := by
+    have h := hfin.isClosed_biUnion (f := fun z => ({z} : Set G.sch.left)) fun z hz => hz.2
+    rwa [Set.biUnion_of_singleton] at h
+  have hxc : IsClosed {image T} := by
+    have h := closure_inter_closedPoints (X := G.sch.left) (Z := closure {image T})
+      isClosed_closure
+    rw [hcl.closure_eq] at h
+    have hx : image T ∈ closedPoints G.sch.left :=
+      (h.symm ▸ subset_closure (Set.mem_singleton _) :
+        image T ∈ closure {image T} ∩ closedPoints G.sch.left).2
+    exact hx
+  obtain ⟨y, hy⟩ := exists_point_of_nonempty (G := G) (Set.singleton_nonempty _)
+    hxc.isLocallyClosed
+  refine ⟨y, ?_⟩
+  -- The `k`-point `y` is a closed immersion through which `T` factors.
+  let s := (Additive.toMul y).left
+  have hs : s ≫ G.sch.hom = 𝟙 _ := by
+    rw [Over.w (Additive.toMul y), spec_self]
+  have : IsClosedImmersion (s ≫ G.sch.hom) := by rw [hs]; infer_instance
+  have : IsClosedImmersion s := IsClosedImmersion.of_comp s G.sch.hom
+  have : IsReduced (spec k K).left := inferInstanceAs (IsReduced (Spec (.of K)))
+  have hr : Set.range (Additive.toMul T).left ⊆ Set.range s := by
+    rintro _ ⟨z, rfl⟩
+    refine ⟨(default : PrimeSpectrum k), ?_⟩
+    rw [Subsingleton.elim (α := PrimeSpectrum K) z default]
+    exact hy
+  let g := OAI.AlgebraicGeometry.Albanese.Construction.ReducedFactor.factorThroughClosed s
+    (Additive.toMul T).left hr
+  have hg : g ≫ s = (Additive.toMul T).left :=
+    OAI.AlgebraicGeometry.Albanese.Construction.ReducedFactor.factorThroughClosed_comp _ _ _
+  have hg' : g = (spec k K).hom := by
+    rw [← Category.comp_id g, ← hs, ← Category.assoc, hg, Over.w (Additive.toMul T)]
+  have he : (specMap (Algebra.ofId k K)).left = (spec k K).hom := by
+    rw [← Category.comp_id (specMap (Algebra.ofId k K)).left, ← spec_self,
+      Over.w (specMap (Algebra.ofId k K))]
+  apply Additive.toMul.injective
+  apply Over.OverMorphism.ext
+  change (specMap (Algebra.ofId k K)).left ≫ s = (Additive.toMul T).left
+  rw [he, ← hg', hg]
 
 /-- Multiplication by `m > 0` is onto on points over an algebraically closed extension `K` of
 `k`: it is a finite surjective morphism, and the fibre over a `K`-point has a `K`-point. -/
