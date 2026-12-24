@@ -19,7 +19,10 @@ isomorphism `C_{n,k} ≅ X_k ×_{J,[p^n]} J` over `X_k` that sends `z'` to `o_n 
 (`CoverTower.existsUnique_localCoverIso`). Here the right side is `LocalCover.level 𝒞.𝒥X z 1 p n`,
 the local cover of §2 with `M = 1`. These isomorphisms are compatible with every map
 `C_n → C_b` over `X` that matches the lifts (`CoverTower.localCoverIso_comp`). `CoverTower`
-has no maps `C_n → C_b`, so the compatibility is stated for any such map.
+has no maps `C_n → C_b`, so the compatibility is stated for any such map. It holds because
+`C_b^{loc} → X_k` is finite étale (`LocalCover.etale_toCurve`, `LocalCover.isFinite_toCurve`) and
+`C_{n,k}` is connected, so a map `C_{n,k} → C_b^{loc}` over `X_k` is determined by its value at
+one point (`ext_of_formallyUnramified`).
 -/
 
 noncomputable section
@@ -37,43 +40,83 @@ def specPoint {k : Type} [Field k] [Algebra K k] {Y : Over (Spec (.of K))}
     (z : SAV.spec K k ⟶ Y) : 𝟙_ (Over (Spec (.of k))) ⟶ (baseChangeOver K k).obj Y :=
   Over.homMk (pullback.lift z.left (𝟙 _) (by simp)) (pullback.lift_snd _ _ _)
 
-/-! ### Helpers for the local cover isomorphism -/
+/-- `specPoint` is natural: the base change of `g : Y → Y'` sends the point `z` to `z ≫ g`. -/
+@[reassoc]
+theorem specPoint_comp {k : Type} [Field k] [Algebra K k] {Y Y' : Over (Spec (.of K))}
+    (z : SAV.spec K k ⟶ Y) (g : Y ⟶ Y') :
+    specPoint z ≫ (baseChangeOver K k).map g = specPoint (z ≫ g) := by
+  apply Over.OverMorphism.ext
+  apply pullback.hom_ext
+  · exact ((Category.assoc _ _ _).trans
+      (congrArg ((specPoint z).left ≫ ·) (pullback.lift_fst _ _ _))).trans
+      (((Category.assoc _ _ _).symm.trans (congrArg (· ≫ g.left) (pullback.lift_fst _ _ _))).trans
+        (pullback.lift_fst _ _ _).symm)
+  · exact ((Category.assoc _ _ _).trans
+      (congrArg ((specPoint z).left ≫ ·) (pullback.lift_snd _ _ _))).trans
+      ((pullback.lift_snd _ _ _).trans (pullback.lift_snd _ _ _).symm)
 
-/-! ### Rigidity of maps into an étale separated scheme -/
+/-! ### Maps into an unramified separated scheme -/
+
+/-- The equalizer of two maps into a scheme that is formally unramified and locally of finite
+type over the base is open: it is a pullback of the diagonal, an open immersion
+(`FormallyUnramified.isOpenImmersion_diagonal`). -/
+instance isOpenImmersion_equalizer_ι_left {S : Scheme} {X Y : Over S}
+    [FormallyUnramified Y.hom] [LocallyOfFiniteType Y.hom] (f g : X ⟶ Y) :
+    IsOpenImmersion (equalizer.ι f g).left := by
+  refine MorphismProperty.of_isPullback
+    ((Limits.isPullback_equalizer_prod f g).map (Over.forget _)).flip ?_
+  rw [← MorphismProperty.cancel_right_of_respectsIso @IsOpenImmersion _
+    (Over.prodLeftIsoPullback Y Y).hom]
+  convert! (inferInstance : IsOpenImmersion (pullback.diagonal Y.hom))
+  ext1 <;> simp [← Over.comp_left]
+
+/-- **Maps into an unramified separated scheme agree if they agree at one point** (SGA 1,
+Exp. I, Cor. 5.4). Let `f : Y → X` be formally unramified, locally of finite type and separated,
+and let `g₁ g₂ : S → Y` agree over `X`, with `S` connected. If `x ≫ g₁ = x ≫ g₂` for some
+`x : T → S` with `T` nonempty, then `g₁ = g₂`: their equalizer is open
+(`isOpenImmersion_equalizer_ι_left`), closed (`isClosedImmersion_equalizer_ι_left`) and
+nonempty. -/
+theorem ext_of_formallyUnramified {X Y S T : Scheme} (f : Y ⟶ X) [FormallyUnramified f]
+    [LocallyOfFiniteType f] [IsSeparated f] [ConnectedSpace S] [Nonempty T]
+    {g₁ g₂ : S ⟶ Y} (h : g₁ ≫ f = g₂ ≫ f) (x : T ⟶ S) (hx : x ≫ g₁ = x ≫ g₂) : g₁ = g₂ := by
+  let g₁' : Over.mk (g₁ ≫ f) ⟶ Over.mk f := Over.homMk g₁
+  let g₂' : Over.mk (g₁ ≫ f) ⟶ Over.mk f := Over.homMk g₂ h.symm
+  have : FormallyUnramified (Over.mk f).hom := ‹_›
+  have : LocallyOfFiniteType (Over.mk f).hom := ‹_›
+  have : IsSeparated (Over.mk f).hom := ‹_›
+  have : ConnectedSpace (Over.mk (g₁ ≫ f)).left := inferInstanceAs (ConnectedSpace S)
+  have hclopen : IsClopen (Set.range (equalizer.ι g₁' g₂').left) :=
+    ⟨(equalizer.ι g₁' g₂').left.isClosedEmbedding.isClosed_range,
+      (equalizer.ι g₁' g₂').left.isOpenEmbedding.isOpen_range⟩
+  have hne : (Set.range (equalizer.ι g₁' g₂').left).Nonempty := by
+    obtain ⟨t⟩ := ‹Nonempty T›
+    let x' : Over.mk (x ≫ g₁ ≫ f) ⟶ Over.mk (g₁ ≫ f) := Over.homMk x
+    refine ⟨x t, (equalizer.lift x' (by ext1; exact hx)).left t, ?_⟩
+    rw [← Scheme.Hom.comp_apply, ← Over.comp_left, equalizer.lift_ι]
+    rfl
+  have : Surjective (equalizer.ι g₁' g₂').left :=
+    ⟨Set.range_eq_univ.mp (hclopen.eq_univ hne)⟩
+  have : IsIso (equalizer.ι g₁' g₂').left :=
+    (isIso_iff_isOpenImmersion_and_surjective _).mpr ⟨inferInstance, this⟩
+  rw [← cancel_epi (equalizer.ι g₁' g₂').left]
+  exact congr($(equalizer.condition g₁' g₂').left)
 
 /-- **Rigidity**: two morphisms from a connected scheme `Y` to a scheme `Z` étale and separated
-over `S`, that agree over `S` and at one point, are equal. The equalizer is the pullback of the
-diagonal of `Z/S`, which is an open and closed immersion. -/
+over `S`, that agree over `S` and at one point, are equal. The case of `ext_of_formallyUnramified`
+for an étale morphism. -/
 theorem eq_of_etale_of_connected {Y Z S T : Scheme} (q : Z ⟶ S) [Etale q]
     [IsSeparated q] (f g : Y ⟶ Z) (hfg : f ≫ q = g ≫ q) [ConnectedSpace Y] (y : T ⟶ Y)
-    [Nonempty T] (hy : y ≫ f = y ≫ g) : f = g := by
-  let h : Y ⟶ pullback q q := pullback.lift f g hfg
-  have h1 : IsOpenImmersion (pullback.snd (pullback.diagonal q) h) := inferInstance
-  have h2 : IsClosedImmersion (pullback.snd (pullback.diagonal q) h) := inferInstance
-  have hclopen : IsClopen (Set.range (pullback.snd (pullback.diagonal q) h)) :=
-    ⟨(pullback.snd (pullback.diagonal q) h).isClosedEmbedding.isClosed_range,
-      (pullback.snd (pullback.diagonal q) h).isOpenEmbedding.isOpen_range⟩
-  have hne : (Set.range (pullback.snd (pullback.diagonal q) h)).Nonempty := by
-    obtain ⟨t⟩ := ‹Nonempty T›
-    let u : T ⟶ pullback (pullback.diagonal q) h :=
-      pullback.lift (y ≫ f) y (by
-        apply pullback.hom_ext <;>
-          simp only [Category.assoc, pullback.diagonal_fst, pullback.diagonal_snd,
-            Category.comp_id, h, pullback.lift_fst, pullback.lift_snd, hy])
-    exact ⟨_, u t, by rw [← Scheme.Hom.comp_apply, pullback.lift_snd]⟩
-  have hsurj : Function.Surjective (pullback.snd (pullback.diagonal q) h) := by
-    rw [← Set.range_eq_univ]
-    exact (isClopen_iff.mp hclopen).resolve_left hne.ne_empty
-  have : Surjective (pullback.snd (pullback.diagonal q) h) := ⟨hsurj⟩
-  have : IsIso (pullback.snd (pullback.diagonal q) h) :=
-    (isIso_iff_isOpenImmersion_and_surjective _).mpr ⟨inferInstance, inferInstance⟩
-  have hf : f = inv (pullback.snd (pullback.diagonal q) h) ≫ pullback.fst _ _ := by
-    rw [IsIso.eq_inv_comp, ← pullback.lift_fst f g hfg, ← Category.assoc, ← pullback.condition]
-    simp
-  have hg : g = inv (pullback.snd (pullback.diagonal q) h) ≫ pullback.fst _ _ := by
-    rw [IsIso.eq_inv_comp, ← pullback.lift_snd f g hfg, ← Category.assoc, ← pullback.condition]
-    simp
-  rw [hf, hg]
+    [Nonempty T] (hy : y ≫ f = y ≫ g) : f = g :=
+  ext_of_formallyUnramified q hfg y hy
+
+/-- The base change `X_k` of a curve is integral, since `X` is geometrically integral. -/
+instance SmoothProjCurve.isIntegral_baseChange (X : SmoothProjCurve K) (k : Type) [Field k]
+    [Algebra K k] : IsIntegral (X.baseChange k).left :=
+  have : GeometricallyIntegral (X.baseChange k).hom :=
+    inferInstanceAs (GeometricallyIntegral (pullback.snd X.toOver.hom _))
+  GeometricallyIntegral.isIntegral_of_subsingleton (X.baseChange k).hom
+
+/-! ### Helpers for the local cover isomorphism -/
 
 section FieldChange
 
@@ -361,14 +404,6 @@ theorem extendPoint_comp {X Y : SmoothProjCurve K} (y : X.Point L) (g : X.toOver
   rw [extendPoint_eq, extendPoint_eq, Category.assoc, Category.assoc, ← bcComp_naturality,
     Functor.map_comp, Category.assoc]
 
-/-- `specPoint` commutes with composition. -/
-theorem specPoint_comp {k : Type} [Field k] [Algebra K k] {Y Y' : Over (Spec (.of K))}
-    (s : SAV.spec K k ⟶ Y) (g : Y ⟶ Y') :
-    specPoint s ≫ (baseChangeOver K k).map g = specPoint (s ≫ g) := by
-  refine SmoothProjCurve.AbelJacobiSystem.hom_ext_baseChangeField_iff.mpr ?_
-  simp only [specPoint, Over.comp_left, Over.homMk_left, Over.pullback_map_left, Category.assoc,
-    pullback.lift_fst, pullback.lift_fst_assoc]
-
 /-- The forward map of `shift`. -/
 theorem shift_hom {L : Type} [Field L] [Algebra K L] {X : SmoothProjCurve K}
     (𝒥 : X.AbelJacobiSystem) {N : ℕ} (y₀ y₁ : X.Point L)
@@ -570,7 +605,7 @@ isomorphism of the covers thus descends"). Let `Y → S` and `Z → S` be scheme
 `Z → S` étale and separated, `Y_{k̄}` connected, and `y ∈ Y(k)`, `w ∈ Z(k)`. An isomorphism
 `Y_{k̄} ≅ Z_{k̄}` over `S_{k̄}` sending `y` to `w` descends to an isomorphism `Y ≅ Z` over `S`
 sending `y` to `w`. Its Galois conjugates are again such isomorphisms, so they agree with it by
-rigidity (`eq_of_etale_of_connected`), and it descends
+rigidity (`ext_of_formallyUnramified`), and it descends
 (`Standard.exists_galoisDescent_hom_of_isGalois`). -/
 theorem exists_iso_of_algebraicClosure {S Y Z : Over (Spec (.of k))}
     [QuasiCompact Y.hom] [QuasiSeparated Y.hom] [LocallyOfFinitePresentation Y.hom]
@@ -595,7 +630,7 @@ theorem exists_iso_of_algebraicClosure {S Y Z : Over (Spec (.of k))}
       E.hom.left ≫ Standard.galoisConj Z σ := by
     intro σ
     have key : Standard.galoisConj Y σ ≫ E.hom.left ≫ Standard.galoisConj Z σ⁻¹ = E.hom.left := by
-      refine eq_of_etale_of_connected ((Over.pullback sk̄).map q).left _ _ ?_ (pointBar y) ?_
+      refine ext_of_formallyUnramified ((Over.pullback sk̄).map q).left ?_ (pointBar y) ?_
       · rw [Category.assoc, Category.assoc, galoisConj_naturality, reassoc_of% hE',
           galoisConj_naturality_assoc, Standard.galoisConj_mul_inv, Category.comp_id, hE']
       · have hy : pointBar y ≫ Standard.galoisConj Y σ = _ ≫ pointBar y :=
@@ -727,7 +762,7 @@ theorem existsUnique_localCoverIso [CharZero K] (hF : IsCurveFunctionField K F)
   have : ConnectedSpace ((𝒞.C n).baseChange k).left :=
     GeometricallyConnected.connectedSpace_of_subsingleton (f := ((𝒞.C n).baseChange k).hom)
   have : Nonempty (𝟙_ (Over (Spec (.of k)))).left := inferInstanceAs (Nonempty (Spec (.of k)))
-  exact eq_of_etale_of_connected (LocalCover.toCurve 𝒞.𝒥X (specPoint z) (1 * p ^ n)).left _ _
+  exact ext_of_formallyUnramified (LocalCover.toCurve 𝒞.𝒥X (specPoint z) (1 * p ^ n)).left
     (by rw [← Over.comp_left, ← Over.comp_left, h₁, he₁]) (specPoint z').left
     (by rw [← Over.comp_left, ← Over.comp_left, h₂, he₂])
 
@@ -747,7 +782,28 @@ theorem localCoverIso_comp [CharZero K] {z : SAV.spec K k ⟶ 𝒞.X.toOver} {b 
     (hen' : specPoint zn ≫ en.hom = LocalCover.basePoint 𝒞.𝒥X (specPoint z) _) :
     en.hom ≫ LocalCover.levelMap 𝒞.𝒥X (specPoint z) 1 p hbn =
       (baseChangeOver K k).map g ≫ eb.hom := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap K k).injective
+  have hN : 0 < 1 * p ^ b := mul_pos one_pos (pow_pos (Fact.out : p.Prime).pos b)
+  -- `C_b^{loc} → X_k` is finite étale.
+  have : Etale (LocalCover.toCurve 𝒞.𝒥X (specPoint z) (1 * p ^ b)).left :=
+    LocalCover.etale_toCurve _ _ hN
+  have : IsFinite (LocalCover.toCurve 𝒞.𝒥X (specPoint z) (1 * p ^ b)).left :=
+    LocalCover.isFinite_toCurve _ _ hN
+  have : Nonempty (𝟙_ (Over (Spec (.of k)))).left := ⟨IsLocalRing.closedPoint k⟩
+  -- Both maps lie over `X_k`.
+  have h₁ : en.hom ≫ LocalCover.levelMap 𝒞.𝒥X (specPoint z) 1 p hbn ≫
+        LocalCover.toCurve 𝒞.𝒥X (specPoint z) _ =
+      (baseChangeOver K k).map g ≫ eb.hom ≫ LocalCover.toCurve 𝒞.𝒥X (specPoint z) _ := by
+    rw [LocalCover.levelMap, LocalCover.map_toCurve, hen, heb, ← Functor.map_comp, hg]
+  -- Both maps send `z'_n` to `o_b`.
+  have h₂ : specPoint zn ≫ en.hom ≫ LocalCover.levelMap 𝒞.𝒥X (specPoint z) 1 p hbn =
+      specPoint zn ≫ (baseChangeOver K k).map g ≫ eb.hom := by
+    rw [reassoc_of% hen', LocalCover.basePoint_levelMap, specPoint_comp_assoc, hgz, heb']
+  apply Over.OverMorphism.ext
+  refine ext_of_formallyUnramified (LocalCover.toCurve 𝒞.𝒥X (specPoint z) (1 * p ^ b)).left ?_
+    (specPoint zn).left ?_
+  · simpa only [Over.comp_left, Category.assoc] using congrArg Over.Hom.left h₁
+  · simpa only [Over.comp_left, Category.assoc] using congrArg Over.Hom.left h₂
 
 end CoverTower
 

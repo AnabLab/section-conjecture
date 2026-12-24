@@ -1,5 +1,7 @@
 import SectionConjecture.PartI.ArithmeticGroups
 import SectionConjecture.Standard.PermutationModule
+import SectionConjecture.Standard.PadicCohomologyLimit
+import SectionConjecture.Standard.CyclicLimit
 import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 import Mathlib.NumberTheory.Padics.PadicIntegers
 import Mathlib.Topology.Instances.ZMod
@@ -254,46 +256,6 @@ section Curve
 
 variable {K F : Type} [Field K] [Field F] [Algebra K F] (p : ℕ) [Fact p.Prime]
 
-/-- **The trace on `H²` of a pro-`p` surface group**: for an open subgroup `U` of
-`Δ = GeomProP K F p`, the pushforward `ℤ_p[Δ/U] → ℤ_p` induces an isomorphism on `H²`.
-Under Shapiro it is corestriction `H²(U, ℤ_p) → H²(Δ, ℤ_p)` (draft §5, splitglobal.tex
-l.157–159, "on the last term of (eq:metrogeo) pushforward to level zero is an isomorphism, by
-geometric trace").
-
-**Standard result** (SG, #702). `Δ` is the pro-`p` completion of the fundamental group of a
-compact surface of genus `g ≥ 1`, a Poincaré duality group of dimension `2`, and so is `U`. In
-the top degree corestriction is dual to restriction on `H⁰` with dualizing coefficients, which
-is an isomorphism. Geometrically it is the trace `H²(C_{n,K̄}, ℤ_p) → H²(X_{K̄}, ℤ_p)` for the
-cover of degree `[Δ:U]`. J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*,
-2nd ed., Springer, 2008, Proposition 3.7.6 and Theorem 3.9.4 (Demuškin groups); J. S. Milne,
-*Étale Cohomology*, Princeton, 1980, Chapter VI, Theorem 11.1 and Lemma 11.4. -/
-theorem bijective_sum_two [CharZero F] (hF : IsCurveFunctionField K F) (hg : 1 ≤ genus K F)
-    (U : Subgroup (GeomProP K F p)) (hU : IsOpen (U : Set (GeomProP K F p))) [U.FiniteIndex] :
-    Function.Bijective (ContinuousCohomology.map (ContinuousMonoidHom.id _)
-      (X := permRep ℤ_[p] ℤ_[p] U) (permRep.sum U) 2) := by
-  sorry
-
-/-- **`H²` of a pro-`p` surface group is `ℤ_p(−1)`**: for the curve `X` with function field `F`,
-`H²(Δ, ℤ_p) ≅ ℤ_p`, and `y ∈ π₁(X)` acts by `χ(y)⁻¹`, where `χ` is the `p`-adic cyclotomic
-character of `K̄ = Kbar K F` (draft §5, splitglobal.tex l.137–140, the last term of
-(eq:metrogeo) before the twist).
-
-**Standard result** (SG, #702). By the comparison of the cohomology of `Δ` with étale
-cohomology for `p`-primary coefficients, `H²(Δ, ℤ/p^m) = H²(X_{K̄}, ℤ/p^m)`, and
-`H²(X_{K̄}, μ_{p^m}) = ℤ/p^m` by the degree, compatibly with the Galois action. J. S. Milne,
-*Étale Cohomology*, Princeton, 1980, Chapter V, Corollary 2.2 and Chapter VI, Theorem 11.1;
-A. Grothendieck, SGA 1, Exposé X, Corollaire 3.10 (the fundamental group of a curve is the
-completion of a surface group); for the comparison with `p`-primary coefficients, curves are
-`K(π, 1)` spaces (M. Artin, SGA 4, Exposé XI, §4). -/
-theorem exists_H2_equiv [CharZero F] (hF : IsCurveFunctionField K F) (hg : 1 ≤ genus K F) :
-    ∃ e : continuousCohomology 2 (trivialRep ℤ_[p] ℤ_[p] (GeomProP K F p)) ≃ₗ[ℤ_[p]] ℤ_[p],
-      ∀ (y : Pi1 K F) (c : continuousCohomology 2 (trivialRep ℤ_[p] ℤ_[p] (GeomProP K F p))),
-        e ((autCohomAction ℤ_[p] ℤ_[p] (conjAut K F p y) 2).hom c) =
-          ((cyclotomicCharacter (Kbar K F) p
-            ((pi1Res K F y : Kbar K F ≃ₐ[K] Kbar K F) : Kbar K F ≃+* Kbar K F))⁻¹ : ℤ_[p]ˣ) *
-            e c := by
-  sorry
-
 /-- **The trace on `H²` of a pro-`p` surface group, modulo `p^m`**: `bijective_sum_two` with
 coefficients `ℤ/p^m` (SG, #702).
 
@@ -321,6 +283,97 @@ theorem exists_H2_equiv_zmod [CharZero F] (hF : IsCurveFunctionField K F) (hg : 
             ((pi1Res K F y : Kbar K F ≃ₐ[K] Kbar K F) : Kbar K F ≃+* Kbar K F))⁻¹ : ℤ_[p]ˣ) :
               ℤ_[p]) * e c := by
   sorry
+
+private theorem card_H2_zmod [CharZero F] (hF : IsCurveFunctionField K F) (hg : 1 ≤ genus K F)
+    (n : ℕ) :
+    Nat.card (continuousCohomology 2 (trivialRep ℤ (ZMod (p ^ n)) (GeomProP K F p))) =
+      p ^ n := by
+  obtain ⟨e, -⟩ := exists_H2_equiv_zmod p hF hg n
+  exact (Nat.card_congr e.toEquiv).trans (Nat.card_zmod _)
+
+/-- Reduction of a class with trivial coefficients commutes with the pullback by
+an automorphism (draft §5, `splitglobal.tex` lines 137–154). -/
+private theorem reduce_autCohomAction {D : Type} [Group D] [TopologicalSpace D]
+    [IsTopologicalGroup D] (α : ContinuousAut D) (n : ℕ)
+    (x : continuousCohomology 2 (trivialRep ℤ_[p] ℤ_[p] D)) :
+    autCohomAction ℤ (ZMod (p ^ n)) α 2 (reduceCohomology (trivialReduction D p n) 2 x) =
+      reduceCohomology (trivialReduction D p n) 2 (autCohomAction ℤ_[p] ℤ_[p] α 2 x) := by
+  let φ : D →ₜ* D := ContinuousMonoidHom.toContinuousMonoidHom α⁻¹
+  let f : TopRep.res (φ : D →* D) (trivialRep ℤ_[p] ℤ_[p] D) ⟶
+      trivialRep ℤ_[p] ℤ_[p] D :=
+    TopRep.ofHom
+      { toContinuousLinearMap := ContinuousLinearMap.id ℤ_[p] ℤ_[p]
+        isIntertwining' := fun _ ↦ rfl }
+  let g : TopRep.res (φ : D →* D) (trivialRep ℤ (ZMod (p ^ n)) D) ⟶
+      trivialRep ℤ (ZMod (p ^ n)) D :=
+    TopRep.ofHom
+      { toContinuousLinearMap := ContinuousLinearMap.id ℤ (ZMod (p ^ n))
+        isIntertwining' := fun _ ↦ rfl }
+  exact reduceCohomology_natural (trivialReduction D p n) (trivialReduction D p n)
+    φ f g (Shapiro.hom_ext' fun _ ↦ rfl) 2 x
+
+/-- **The trace on `H²` of a pro-`p` surface group**: for an open subgroup `U` of
+`Δ = GeomProP K F p`, the pushforward `ℤ_p[Δ/U] → ℤ_p` induces an isomorphism on `H²`.
+Under Shapiro it is corestriction `H²(U, ℤ_p) → H²(Δ, ℤ_p)` (draft §5, splitglobal.tex
+l.157–159, "on the last term of (eq:metrogeo) pushforward to level zero is an isomorphism, by
+geometric trace").
+
+**Standard result** (SG, #702). `Δ` is the pro-`p` completion of the fundamental group of a
+compact surface of genus `g ≥ 1`, a Poincaré duality group of dimension `2`, and so is `U`. In
+the top degree corestriction is dual to restriction on `H⁰` with dualizing coefficients, which
+is an isomorphism. Geometrically it is the trace `H²(C_{n,K̄}, ℤ_p) → H²(X_{K̄}, ℤ_p)` for the
+cover of degree `[Δ:U]`. J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*,
+2nd ed., Springer, 2008, Proposition 3.7.6 and Theorem 3.9.4 (Demuškin groups); J. S. Milne,
+*Étale Cohomology*, Princeton, 1980, Chapter VI, Theorem 11.1 and Lemma 11.4. -/
+theorem bijective_sum_two [CharZero F] (hF : IsCurveFunctionField K F) (hg : 1 ≤ genus K F)
+    (U : Subgroup (GeomProP K F p)) (hU : IsOpen (U : Set (GeomProP K F p))) [U.FiniteIndex] :
+    Function.Bijective (ContinuousCohomology.map (ContinuousMonoidHom.id _)
+      (X := permRep ℤ_[p] ℤ_[p] U) (permRep.sum U) 2) := by
+  exact bijective_sum_two_of_finite U hU (card_H2_zmod p hF hg)
+    (fun n ↦ bijective_sum_two_zmod p hF hg n U hU)
+
+/-- **`H²` of a pro-`p` surface group is `ℤ_p(−1)`**: for the curve `X` with function field `F`,
+`H²(Δ, ℤ_p) ≅ ℤ_p`, and `y ∈ π₁(X)` acts by `χ(y)⁻¹`, where `χ` is the `p`-adic cyclotomic
+character of `K̄ = Kbar K F` (draft §5, splitglobal.tex l.137–140, the last term of
+(eq:metrogeo) before the twist).
+
+**Standard result** (SG, #702). By the comparison of the cohomology of `Δ` with étale
+cohomology for `p`-primary coefficients, `H²(Δ, ℤ/p^m) = H²(X_{K̄}, ℤ/p^m)`, and
+`H²(X_{K̄}, μ_{p^m}) = ℤ/p^m` by the degree, compatibly with the Galois action. J. S. Milne,
+*Étale Cohomology*, Princeton, 1980, Chapter V, Corollary 2.2 and Chapter VI, Theorem 11.1;
+A. Grothendieck, SGA 1, Exposé X, Corollaire 3.10 (the fundamental group of a curve is the
+completion of a surface group); for the comparison with `p`-primary coefficients, curves are
+`K(π, 1)` spaces (M. Artin, SGA 4, Exposé XI, §4). -/
+theorem exists_H2_equiv [CharZero F] (hF : IsCurveFunctionField K F) (hg : 1 ≤ genus K F) :
+    ∃ e : continuousCohomology 2 (trivialRep ℤ_[p] ℤ_[p] (GeomProP K F p)) ≃ₗ[ℤ_[p]] ℤ_[p],
+      ∀ (y : Pi1 K F) (c : continuousCohomology 2 (trivialRep ℤ_[p] ℤ_[p] (GeomProP K F p))),
+        e ((autCohomAction ℤ_[p] ℤ_[p] (conjAut K F p y) 2).hom c) =
+          ((cyclotomicCharacter (Kbar K F) p
+            ((pi1Res K F y : Kbar K F ≃ₐ[K] Kbar K F) : Kbar K F ≃+* Kbar K F))⁻¹ : ℤ_[p]ˣ) *
+            e c := by
+  let D := GeomProP K F p
+  let π := fun n ↦ reduceCohomology (trivialReduction D p n) 2
+  let t := fun n ↦ (TauCeti.ContinuousCohomology.coeffMap
+    (zmodTrivialTransition D p n) 2).hom.toLinearMap.toAddMonoidHom
+  have hc := card_H2_zmod p hF hg
+  have hlim := isCohomologyLimit_trivial hc
+  choose e he using exists_H2_equiv_zmod p hF hg
+  obtain ⟨E⟩ := nonempty_linearEquiv_padicInt_of_tower π t hlim.compatible hlim.joint
+    hlim.lift (fun n ↦ (zmodTrivialTransition_surjective_one_two p
+      (Fact.out : p.Prime).ne_zero hc n).2) e
+  refine ⟨E, fun y c ↦ ?_⟩
+  let a : ℤ_[p] := ((cyclotomicCharacter (Kbar K F) p
+    ((pi1Res K F y : Kbar K F ≃ₐ[K] Kbar K F) : Kbar K F ≃+* Kbar K F))⁻¹ : ℤ_[p]ˣ)
+  change E _ = a * E c
+  rw [← smul_eq_mul, ← map_smul]
+  apply congrArg E
+  apply hlim.joint
+  funext n
+  apply (e n).injective
+  change e n (π n (autCohomAction ℤ_[p] ℤ_[p] (conjAut K F p y) 2 c)) = e n (π n (a • c))
+  rw [zmodPow_reduce_smul]
+  exact (congrArg (e n) (reduce_autCohomAction p (conjAut K F p y) n c).symm).trans
+    (he n y (π n c))
 
 end Curve
 
