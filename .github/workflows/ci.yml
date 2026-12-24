@@ -181,9 +181,12 @@ jobs:
           tar -cf - -C .lake/build . | zstd -q -T0 -3 -o /tmp/project-build/project-build.tar.zst
           ls -l /tmp/project-build
 
+      # Without the time limit, a stuck upload holds up the whole merge queue. It
+      # normally takes seconds.
       - uses: actions/upload-artifact@v4
         if: steps.project-pack.outcome == 'success'
         continue-on-error: true
+        timeout-minutes: 3
         with:
           name: project-build
           path: /tmp/project-build
@@ -236,6 +239,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         if: always()
+        timeout-minutes: 5
         with:
           name: check
           path: .lake/check
