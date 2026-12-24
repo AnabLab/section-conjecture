@@ -11,6 +11,7 @@ import SectionConjecture.Standard.GoodReductionPRank
 import SectionConjecture.Foundations.IntSubringDVR
 import SectionConjecture.AbelianVarieties.GoodModelTrivial
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+import SectionConjecture.PartI.SplitFactorsPieces
 
 /-!
 # The draft's `W` and Proposition 3.1 (#716)
@@ -493,7 +494,11 @@ Apply `SplitIsog.exists_goodModel_imageAV` (step C of #1015) to the row isogeny 
 good reduction and the extensions of the maps. The maps back to `B_n` kill the central
 factors, so multiplication by a fixed `p ^ a` factors through a product drawn from `Y`.
 At `b = n`, the resulting `p`-rank bound also gives Proposition 3.1 (`metrored`).
-This step needs further decomposition. -/
+
+Proof, in `SplitFactorsPieces.lean`: pass to a finite `K/k` over which `J[p^b]` is rational
+(`SplitPieces.exists_splitting_field_setup`), prove the statement over `K`
+(`SplitPieces.exists_split_factors_of_setup`) and transport the good models back along
+`B'_n ≅ (B_n)_K` (`SplitPieces.exists_hasSpecialFactorization_of_iso`). -/
 theorem exists_split_factors (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m)
     (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (hp : 2 * (ofTC 𝒥.J).dimNat < p)
     (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p]))) (hf : 0 < 𝒢.jac.pRank p)
@@ -507,7 +512,21 @@ theorem exists_split_factors (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebr
           (𝒥Z : qZ.curve.AbelJacobiSystem),
           ∃ 𝒜 : ((ofTC (imageAV qZ 𝒥Z (wSub 𝒢 (comap_padicComplexInt p) p))).baseChange E).GoodModel
             (intSubring p E), HasSpecialFactorization 𝒜 p a Y := by
-  sorry
+  obtain ⟨K, hK, X', 𝒥', z', 𝒢', hg', hp', hf', hsplit, hiso⟩ :=
+    SplitPieces.exists_splitting_field_setup p 𝒥 z hg hp 𝒢 hf b
+  have : IsScalarTower ℚ_[p] K ℂ_[p] := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : FiniteDimensional ℚ_[p] K := Module.Finite.trans k K
+  obtain ⟨E, hE, _, _, a, t, Y, hY, hfac⟩ := SplitPieces.exists_split_factors_of_setup p hk K
+    𝒥' z' hg' hp' 𝒢' hf' hb hsplit (fun σ _ ht ↦ galoisTate_mem_connected_padic p 𝒢' σ ht)
+    (wSub_spec p 𝒢')
+  have : IsScalarTower k K E := IsScalarTower.of_algebraMap_eq fun x ↦
+    (algebraMap E ℂ_[p]).injective (by
+      rw [← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply,
+        ← IsScalarTower.algebraMap_apply])
+  refine ⟨E, hE, a, t, Y, hY, fun n hn qZ 𝒥Z ↦ ?_⟩
+  obtain ⟨qZ', 𝒥Z', ⟨φ⟩⟩ := hiso n hn qZ 𝒥Z
+  obtain ⟨𝒜', h𝒜'⟩ := hfac n hn qZ' 𝒥Z'
+  exact SplitPieces.exists_hasSpecialFactorization_of_iso φ 𝒜' h𝒜'
 
 variable {𝒥 z} in
 open scoped TauCeti.AlgebraicGeometry.AbelianVariety.Hom in
