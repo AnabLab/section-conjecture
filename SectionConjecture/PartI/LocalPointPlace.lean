@@ -68,7 +68,88 @@ theorem apply_eq_of_mem_decompositionSubgroup [NumberField K] (E : IntermediateF
       (w.adicCompletionIntegers K).comap (ι : E →+* w.adicCompletion K))
     {σ : Gal(Ω F / F)} (hσ : σ ∈ ValuationSubring.decompositionSubgroup F v) (e : E) :
     σ (e : Ω F) = e := by
-  sorry
+  -- `y z ∈ v` for some `y ∈ F×`: `z` is algebraic over `F`, the fraction field of `v ∩ F`.
+  have exists_mul_mem : ∀ z : Ω F, ∃ y : F, y ≠ 0 ∧ algebraMap F (Ω F) y * z ∈ v := by
+    intro z
+    set R := v.comap (algebraMap F (Ω F))
+    let _ : Algebra R v := (RingHom.codRestrict (algebraMap R (Ω F)) v.toSubring
+      fun x => x.2).toAlgebra
+    have _ : IsScalarTower R v (Ω F) := IsScalarTower.of_algebraMap_eq fun _ => rfl
+    have hz : IsAlgebraic R z :=
+      (IsFractionRing.isAlgebraic_iff R F (Ω F)).mpr (Algebra.IsAlgebraic.isAlgebraic z)
+    obtain ⟨y, hy0, hyi⟩ := hz.exists_integral_multiple
+    refine ⟨y, fun h => hy0 (Subtype.ext h), ?_⟩
+    obtain ⟨t, ht⟩ := IsIntegrallyClosed.isIntegral_iff.mp (hyi.tower_top (A := v))
+    have h2 : (t : Ω F) = algebraMap F (Ω F) y * z := by
+      change algebraMap v (Ω F) t = _
+      rw [ht, Algebra.smul_def]; rfl
+    exact h2 ▸ t.2
+  have lt_one_iff : ∀ {x : Ω F}, x ≠ 0 → (v.valuation x < 1 ↔ x⁻¹ ∉ v) := by
+    intro x hx
+    rw [← v.valuation_le_one_iff, map_inv₀, not_le, one_lt_inv₀]
+    exact (Valuation.pos_iff _).mpr hx
+  -- With `d = σ e - e ≠ 0`, take `y ∈ F×` with `|y| ≤ |d|` and `k ∈ K` with `|e - k| < |y|`;
+  -- `σ` fixes `y` and `k` and preserves `v`, so `|d / y| = |σ a - a| < 1` for `a = (e - k) / y`.
+  by_contra hne
+  set d : Ω F := σ (e : Ω F) - e
+  have hd : d ≠ 0 := sub_ne_zero.mpr hne
+  have hσv : ∀ x : Ω F, σ x ∈ v ↔ x ∈ v := by
+    open scoped Pointwise in
+    exact fun x => by
+      have h : σ • v = v := hσ
+      have := ValuationSubring.smul_mem_pointwise_smul_iff (g := σ) (S := v) (x := x)
+      rwa [h] at this
+  have hEv : ∀ a : E, (a : Ω F) ∈ v ↔ Valued.v (ι a) ≤ 1 := fun a => by
+    change a ∈ v.comap (algebraMap E (Ω F)) ↔ _
+    rw [hv]
+    exact HeightOneSpectrum.mem_adicCompletionIntegers (𝓞 K) K w
+  obtain ⟨y, hy0, hyv⟩ := exists_mul_mem d⁻¹
+  set yE : E := algebraMap F E y
+  have hyE : (yE : Ω F) = algebraMap F (Ω F) y := rfl
+  have hιy : Valued.v (ι yE) ≠ 0 := by
+    simpa [yE] using hy0
+  obtain ⟨k, hk⟩ : ∃ k : K, Valued.v (ι e - algebraMap K _ k) < Valued.v (ι yE) := by
+    have hs : {z | Valued.v (z - ι e) < Valued.v (ι yE)} ∈ nhds (ι e) := by
+      rw [Valued.mem_nhds]
+      refine ⟨Units.mk0 _ (by rw [Ne, Valuation.restrict_eq_zero_iff]; exact hιy), fun z hz => ?_⟩
+      exact Valued.v.restrict_lt_iff.mp hz
+    obtain ⟨k, hk⟩ := (w.denseRange_algebraMap K).mem_nhds hs
+    exact ⟨k, by rwa [Valuation.map_sub_swap]⟩
+  set a : E := (e - algebraMap K E k) / yE
+  have hιa : Valued.v (ι a) < 1 := by
+    rw [map_div₀, map_sub, AlgHom.commutes, map_div₀, div_lt_one₀ (zero_lt_iff.mpr hιy)]
+    exact hk
+  have ha : v.valuation (a : Ω F) < 1 := by
+    rcases eq_or_ne a 0 with h0 | h0
+    · simp [h0]
+    rw [lt_one_iff (by simpa using h0), ← IntermediateField.coe_inv,
+      hEv, map_inv₀, map_inv₀, not_le,
+      one_lt_inv₀ ((Valuation.pos_iff _).mpr ((map_ne_zero ι).mpr h0))]
+    exact hιa
+  have hσa : v.valuation (σ (a : Ω F)) < 1 := by
+    rcases eq_or_ne a 0 with h0 | h0
+    · simp [h0]
+    have h0' : (a : Ω F) ≠ 0 := by simpa using h0
+    rw [lt_one_iff (by simpa using h0'), ← map_inv₀, hσv,
+      ← lt_one_iff h0']
+    exact ha
+  have key : d / algebraMap F (Ω F) y = σ (a : Ω F) - a := by
+    have hσk : σ (algebraMap K (Ω F) k) = algebraMap K (Ω F) k := by
+      rw [IsScalarTower.algebraMap_apply K F (Ω F), AlgEquiv.commutes]
+    have ha' : ((a : E) : Ω F) = ((e : Ω F) - algebraMap K (Ω F) k) / algebraMap F (Ω F) y := by
+      have hk' : ((algebraMap K E k : E) : Ω F) = algebraMap K (Ω F) k := by
+        rw [IsScalarTower.algebraMap_apply K F E, IsScalarTower.algebraMap_apply K F (Ω F)]; rfl
+      simp [a, yE, hk']
+    rw [ha', map_div₀, map_sub, AlgEquiv.commutes, hσk]
+    simp only [d]
+    ring
+  have h1 : v.valuation (d / algebraMap F (Ω F) y) < 1 :=
+    key ▸ (v.valuation.map_sub _ _).trans_lt (max_lt hσa ha)
+  have h2 : v.valuation (algebraMap F (Ω F) y * d⁻¹) ≤ 1 := (v.valuation_le_one_iff _).mpr hyv
+  have h3 := mul_lt_one_of_lt_of_le h1 h2
+  rw [← map_mul, show d / algebraMap F (Ω F) y * (algebraMap F (Ω F) y * d⁻¹) = 1 by
+    field_simp [hd, (map_ne_zero _).mpr hy0]] at h3
+  simp at h3
 
 /-- **The inertia group of the place of a `K_w`-point maps onto that of `W`** (draft §5,
 splitglobal.tex l.106–107: "the prescribed local point extends to the good model and its inertia
