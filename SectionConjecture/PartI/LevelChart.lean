@@ -305,6 +305,72 @@ theorem isNoetherianRing_levelChartRing (hF : IsCurveFunctionField K F) {U : Sub
 
 end Charts
 
+section Deck
+
+variable (K F) in
+/-- **The deck transformations of the cover cut out by `U`, over `K̄`**: the elements of
+`Gal(Ω/F)` that fix `K̄` pointwise and map `K̄ · levelFixedField U` onto itself. Modulo the elements
+fixing `K̄ · levelFixedField U`, this is the deck group of the cover over `X_{K̄}`. -/
+def levelDeck (U : Subgroup (Pi1 K F)) : Subgroup Gal(Ω F / F) where
+  carrier := {g | (∀ a ∈ Kbar K F, g a = a) ∧
+    g '' (levelGeom K F U : Set (Ω F)) = levelGeom K F U}
+  mul_mem' {g h} hg hh := by
+    refine ⟨fun a ha ↦ by rw [AlgEquiv.mul_apply, hh.1 a ha, hg.1 a ha], ?_⟩
+    change (fun a ↦ g (h a)) '' _ = _
+    rw [← Set.image_image, hh.2, hg.2]
+  one_mem' := ⟨fun _ _ ↦ rfl, Set.image_id' _⟩
+  inv_mem' {g} hg := by
+    refine ⟨fun a ha ↦ (AlgEquiv.symm_apply_eq g).mpr (hg.1 a ha).symm, ?_⟩
+    change g.symm '' _ = _
+    conv_lhs => rw [← hg.2]
+    rw [Set.image_image]
+    simp
+
+omit [NumberField K] in
+/-- A deck transformation fixes the charts of `X_{K̄}` pointwise. -/
+theorem levelDeck_apply_of_mem_geomChart {U : Subgroup (Pi1 K F)} {g : Gal(Ω F / F)}
+    (hg : g ∈ levelDeck K F U) {b : Bool} {a : Ω F} (ha : a ∈ geomChart K F b) : g a = a := by
+  induction ha using Algebra.adjoin_induction with
+  | mem x hx =>
+    obtain ⟨y, -, rfl⟩ := hx
+    exact g.commutes y
+  | algebraMap k => exact hg.1 _ k.2
+  | add x y _ _ hx hy => rw [map_add, hx, hy]
+  | mul x y _ _ hx hy => rw [map_mul, hx, hy]
+
+omit [NumberField K] in
+/-- A deck transformation maps the chart of the cover into itself. -/
+theorem levelDeck_apply_mem {U : Subgroup (Pi1 K F)} {g : Gal(Ω F / F)}
+    (hg : g ∈ levelDeck K F U) {b : Bool} {a : Ω F} (ha : a ∈ levelChart K F U b) :
+    g a ∈ levelChart K F U b := by
+  refine ⟨?_, hg.2 ▸ Set.mem_image_of_mem g ha.2⟩
+  let gb : Ω F →ₐ[geomChart K F b] Ω F :=
+    { (g : Ω F →+* Ω F) with
+      commutes' := fun c ↦ levelDeck_apply_of_mem_geomChart hg c.2 }
+  exact IsIntegral.map gb ha.1
+
+/-- A deck transformation as an endomorphism of the conjugate chart `LevelRing U b ι` of the
+cover. It is `K̄`-linear for every conjugate structure, since it fixes `K̄`. -/
+def levelDeckRing {U : Subgroup (Pi1 K F)} (g : levelDeck K F U) (b : Bool) (ι : Coord K F E) :
+    LevelRing K F E U b ι →ₐ[Kbar K F] LevelRing K F E U b ι where
+  toRingHom := (g.1 : Ω F →+* Ω F).restrict (levelChart K F U b) (levelChart K F U b)
+    fun _ ha ↦ levelDeck_apply_mem g.2 ha
+  commutes' k := Subtype.ext (g.2.1 _ (ι.aut.symm k).2)
+
+/-- A family of deck transformations, one for each coordinate, as an endomorphism of the
+coordinate ring of the cover space over the chart `s`: the tensor product of the
+`levelDeckRing (g ι)`. -/
+def levelDeckMap {U : Subgroup (Pi1 K F)} (s : Coord K F E → Bool)
+    (g : Coord K F E → levelDeck K F U) :
+    LevelChartRing K F E U s →ₐ[Kbar K F] LevelChartRing K F E U s :=
+  PiTensorProduct.liftAlgHom
+    ((PiTensorProduct.tprod (Kbar K F)).compLinearMap
+      fun ι ↦ (levelDeckRing (g ι) (s ι) ι).toLinearMap)
+    (by simp; rfl)
+    (fun x y ↦ by simp; rfl)
+
+end Deck
+
 section Map
 
 open SAV AV Weil
