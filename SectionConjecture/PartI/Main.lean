@@ -55,6 +55,7 @@ import SectionConjecture.PartI.LevelChart
 import SectionConjecture.PartI.JointLogsHom
 import SectionConjecture.PartI.CoverDescent
 import SectionConjecture.Foundations.BaseChangeHom
+import SectionConjecture.PartI.LevelTuples
 
 /-!
 # Part I: from the logarithm bound (L) to the section conjecture (draft §§2–9)
@@ -5866,6 +5867,72 @@ theorem exists_submodules_generates (ci : ClassicalInputs) (hF : IsCurveFunction
     D.differencesGenerate_of_separates ci hF p 𝒞 x hx hstab hsep b Fb a i ha hi hai W j g hgv P hP
       s y hy⟩
 
+open Classical TauCeti.AlgebraicGeometry in
+/-- **Values** (draft Theorem 7.5, layerfinite.tex l.231–232 and l.243–245; the marks over `E` as
+in cutjoint.tex l.141–144 and l.163–173). Let `L` be as in `exists_levelSpace_logInSpan`, and let
+`ψ : LevelChartRing U s → ℚ̄_ℓ`, for `U = coverSubgroup f p b`, be `ℚ̄`-linear through `j` (`hψ`)
+and, at each coordinate `ι`, the residue map `β ∘ r` of a mark at a place `w` after an element
+`g` over `U` (`hmk`, as given by `exists_levelChartRing_hom_of_mem_baseTuples`). Then the image
+of `ker ψ` in `B = (Res_{E/ℚ} F_b)_{ℚ̄}` is a point `Q₀ ∈ B(ℚ_ℓ)`, whose image under
+`E ⊗ ℚ_ℓ → K_w` is the image under `a` of the local value `L.y w`, for every `w ∣ ℓ`.
+
+Proof. At the coordinate `σ`, `ι = j ∘ σ`, the image of `ker ψ` is the value of `P' (s ι)` under
+`β ∘ r ∘ g`. As `g` lies over `U`, it fixes `L.valueE` (`MarkedLevel.map_valueE`), so this is `β`
+of the reduction of `a(L.valueE)` at the mark. That reduction depends only on `w`: at two marks
+of `f` at `w`, the Kummer cocycles of the reductions of `L.a` are both `γ ↦ c(f(γ))`, where `c`
+is the Kummer cocycle of `L.a`, and the Kummer map of the profinite group `L.J(K_w)` is
+injective. By `L.specializes` it is the image of `L.y w`. The marks over `E` (`D.marks`) give a
+point of `C_b(E_u)` at each place `u ∣ ℓ` of `E`, with a section that agrees with `f` modulo
+`closure ⁅Δ, Δ⁆` (`D.compat`). It is the point of the marks of `f` at every `w ∣ u`: their images
+in `X(K_w)` agree by Kummer injectivity for `J_X(K_w)`, and two points of `C_b(K_w)` over one
+point of `X(K_w)` with such sections differ by an element of `Δ` whose image in `Δ^{ab}` is fixed
+by `G_{K_w}`, hence trivial (the geometric centralizer is zero over a local field, cutjoint.tex
+l.141–144 and l.163–173). The generic value is defined over `E` (`hE`), so the images of `L.y w`
+for `w ∣ u` all come from one point `z_u ∈ F_b(E_u)`. Put
+`Q₀ = (z_u)_u ∈ ∏_u F_b(E_u) = F_b(E ⊗ ℚ_ℓ) = B(ℚ_ℓ)`. On `E`, `β` is `σ` followed by `ℚ̄ → ℚ̄_ℓ`
+(`hψ`), and `β` is continuous on `K_w` (`IsIntegralLocalEmbedding`), so `β` matches the
+coordinate `σ` of `Q₀`. Without `hE` this fails (see `exists_levelSpace_logInSpan`).
+
+This needs further decomposition. -/
+theorem exists_levelMap_eq_image (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F) {f : GK K F → Pi1 K F} (hcont : Continuous f)
+    (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} (hmarks : HasMarkedPlaces φ f)
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime]
+    (𝒞 : CoverTower D.fE p) (b : ℕ) (L : MarkedLevel φ f)
+    (hU : (L.U : Subgroup (Pi1 K F)) = coverSubgroup f p b)
+    (hJ : L.J = (ofTC (𝒞.𝒥 b).J).baseChange K) (hE : D.IsDescendedValue 𝒞 b (L.valueE _ hJ))
+    (Fb : AbelianVariety E) (a : (𝒞.𝒥 b).J ⟶ Fb) (W : Weil.Restriction ℚ E (ofTC Fb))
+    (j : AlgebraicClosure ℚ →+* Kbar K F)
+    (P' : ∀ c : Bool, (ofTC Fb).Point (LevelCoord K F E (coverSubgroup f p b) c))
+    (hP' : ∀ c, (ofTC Fb).map (levelCoordVal _ c) (P' c) =
+      AV.homPoint (ofTCHom a) _ (L.valueE _ hJ))
+    (s : Coord K F E → Bool) (ℓ : ℕ) [Fact ℓ.Prime]
+    [Algebra (AlgebraicClosure ℚ) (PadicAlgCl ℓ)]
+    (ψ : LevelChartRing K F E (coverSubgroup f p b) s →+* PadicAlgCl ℓ)
+    (hψ : ∀ c, ψ (algebraMap (Kbar K F) _ (j c)) = algebraMap (AlgebraicClosure ℚ) _ c)
+    (hmk : ∀ ι : Coord K F E, ∃ (w : HeightOneSpectrum (𝓞 K))
+      (Z : MarkedPlace φ f (SAV.Place.finite w)) (g : Gal(Ω F / F))
+      (β : AlgebraicClosure (SAV.Place.finite w).Completion →+* PadicAlgCl ℓ),
+      (g : Pi1 K F) ∈ coverSubgroup f p b ∧ IsIntegralLocalEmbedding w β ∧
+      ∀ a : levelChart K F (coverSubgroup f p b) (s ι), ∃ h : g a ∈ Z.W,
+        ψ (PiTensorProduct.singleAlgHom (R := Kbar K F)
+          (A := fun ι ↦ LevelRing K F E (coverSubgroup f p b) (s ι) ι) ι a) =
+            β (Z.r ⟨g a, h⟩)) :
+    ∃ Q₀ : W.abVar.Point ℚ_[ℓ],
+      levelMap j _ s W P' ⟨RingHom.ker ψ, RingHom.ker_isPrime ψ⟩ =
+        AV.image (AV.toBaseChange (k := AlgebraicClosure ℚ) W.abVar
+          (W.abVar.map (algebraMap ℚ_[ℓ] (PadicAlgCl ℓ)).toRatAlgHom Q₀)) ∧
+      ∀ w : HeightOneSpectrum (𝓞 K), ‖(ℓ : (SAV.Place.finite w).Completion)‖ < 1 →
+        ∀ ι : ℚ_[ℓ] →+* (SAV.Place.finite w).Completion, Continuous ι →
+          (ofTC Fb).map (Algebra.TensorProduct.lift (Algebra.ofId E _) ι.toRatAlgHom
+              fun _ _ ↦ .all _ _) (W.pointEquiv ℚ_[ℓ] Q₀) =
+            AV.homPoint (ofTCHom a) _
+              (baseChangePointEquiv (ofTC (𝒞.𝒥 b).J) _ (hJ ▸ L.y w)) := by
+  sorry
+
 open TauCeti.AlgebraicGeometry in
 /-- **The test at level `b` gives the logarithm condition on the cover space** (draft Theorem 7.5,
 layerfinite.tex l.241–247; the trace to `E` as in cutjoint.tex l.174–178). Let `L` be a
@@ -5889,7 +5956,8 @@ tuple at an odd prime `ℓ` in the chart `s`, and suppose that `L` passes the si
   as `ℓ` splits), apply `a` (functoriality of logarithms), and use `B(ℚ) = F_b(E)`, generated by
   `P`.
 
-This needs further decomposition. -/
+Proof: from `exists_levelChartRing_hom_of_mem_baseTuples`, `exists_levelMap_eq_image` and
+`logInSpan_of_jointLogTest`. -/
 theorem exists_levelSpace_logInSpan (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) {f : GK K F → Pi1 K F} (hcont : Continuous f)
     (hres : ∀ g, pi1Res K F (f g) = g)
@@ -5915,7 +5983,16 @@ theorem exists_levelSpace_logInSpan (ci : ClassicalInputs) (hF : IsCurveFunction
         levelMap j _ s W P' y = AV.image Q ∧
         LogInSpan (fun i ↦ AV.toBaseChange (k := AlgebraicClosure ℚ) W.abVar
           (W.abVar.map (Algebra.ofId ℚ (AlgebraicClosure ℚ)) (P i))) Q := by
-  sorry
+  -- The argument works at every prime, odd or not.
+  clear hℓ
+  obtain ⟨ψ, hψx, hmk⟩ := exists_levelChartRing_hom_of_mem_baseTuples hres
+    (U := coverSubgroup f p b) (fun g ↦ by rw [← hU]; exact L.pointed g) s ℓ hx hxs
+  let alg : Algebra (AlgebraicClosure ℚ) (PadicAlgCl ℓ.val) :=
+    (ψ.comp ((algebraMap (Kbar K F) _).comp j)).toAlgebra
+  obtain ⟨Q₀, himg, hQ₀⟩ := D.exists_levelMap_eq_image ci hF hg hcont hres hab hmarks p 𝒞 b L
+    hU hJ hE Fb a W j P' hP' s ℓ.val ψ (fun _ ↦ rfl) hmk
+  exact ⟨⟨RingHom.ker ψ, RingHom.ker_isPrime ψ⟩, hψx, alg, _, himg,
+    logInSpan_of_jointLogTest L.y hJ a W P hP ℓ.val htest Q₀ hQ₀⟩
 
 end MarkDescent
 
