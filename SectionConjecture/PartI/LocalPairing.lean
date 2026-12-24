@@ -2,6 +2,7 @@ import SectionConjecture.PartI.MetroClasses
 import SectionConjecture.PartI.OuterGalS
 import SectionConjecture.Standard.GaloisLocalization
 import SectionConjecture.Standard.StrongCompleteness
+import SectionConjecture.Standard.OrbitShapiro
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
 import SectionConjecture.Foundations.TopGenExtension
 import SectionConjecture.Standard.LocalGaloisGeneration
@@ -33,7 +34,7 @@ perfect."
 
 * `localPD_of_isOpen` (`sorry`): every open subgroup `U` of `Π_v` satisfies duality in the
   middle degree for `ℚ_p(1)` (Hochschild–Serre and local Tate duality, l.337–346).
-* `dotPairing_res_perfect_of_forall_isOpen` (`sorry`): Shapiro's lemma turns this into the
+* `dotPairing_res_perfect_of_forall_isOpen`: Shapiro's lemma turns this into the
   statement for `ℚ_p[Γ/P](1)` (l.333–337), once `Π_v` acts continuously on `Γ/P`.
 * The action is continuous because `Π_v` is topologically finitely generated
   (`isTopologicallyFinitelyGenerated_localGroup`, from the finite generation of `G_k`,
@@ -161,7 +162,34 @@ theorem dotPairing_res_perfect_of_forall_isOpen (P : Subgroup (Gamma ρ)) [Finit
     FiniteDimensional ℚ_[p] (continuousCohomology 2 (TopRep.res w (ratPermRep p s χ P))) ∧
       Module.finrank ℚ_[p] (continuousCohomology (2 + 2) (TopRep.res w (ratTwistRep p χ 2))) = 1 ∧
       Function.Injective (((dotPairing p s χ P).res w).cup 2 2) := by
-  sorry
+  classical
+  clear hχw
+  let I := Gamma ρ ⧸ P
+  let g := (AbelianSplitting.toGammaHom ρ s).comp w
+  let _ : MulAction Q I := MulAction.compHom I g
+  let _ : Fintype I := Fintype.ofFinite I
+  let X := TopRep.res w (ratTwistRep p χ 1)
+  let Y := TopRep.res w (ratPermRep p s χ P)
+  let Z := TopRep.res w (ratTwistRep p χ 2)
+  let W := TopRep.res w (twistRep (((ratChar p χ) ^ 2).comp (OuterPullback.proj ρ))
+    (TopRep.res (AbelianSplitting.toGammaHom ρ s)
+      (TopRep.of (ContRepresentation.ofMonoidHom (ratPermAction p P)))))
+  let d : OrbitShapiro.Coordinates Q I X Y :=
+    { e := ContinuousLinearEquiv.refl ℚ_[p] (I → ℚ_[p])
+      comm := fun q i y ↦ by
+        change ((ratChar p χ (OuterPullback.proj ρ (w q)) : ℚ_[p]ˣ) : ℚ_[p]) •
+          (y ((g q)⁻¹ • (g q • i))) =
+            (((ratChar p χ ^ 1) (OuterPullback.proj ρ (w q)) : ℚ_[p]ˣ) : ℚ_[p]) • (y i)
+        rw [inv_smul_smul, pow_one] }
+  let e : OrbitShapiro.Coordinates Q I Z W :=
+    { e := ContinuousLinearEquiv.refl ℚ_[p] (I → ℚ_[p])
+      comm := fun q i y ↦ by
+        change (((ratChar p χ ^ 2) (OuterPullback.proj ρ (w q)) : ℚ_[p]ˣ) : ℚ_[p]) •
+          (y ((g q)⁻¹ • (g q • i))) =
+            (((ratChar p χ ^ 2) (OuterPullback.proj ρ (w q)) : ℚ_[p]ˣ) : ℚ_[p]) • (y i)
+        rw [inv_smul_smul] }
+  exact OrbitShapiro.perfect d e ((mulPairing (ρ := ρ) p χ).res w)
+    ((dotPairing p s χ P).res w) (fun _ _ ↦ rfl) hw hPD
 
 end Rep
 

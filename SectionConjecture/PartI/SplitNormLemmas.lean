@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.SplitLocalStatements
 import SectionConjecture.PartI.BoundedDifferent
+import SectionConjecture.PartI.LiftsTorsor
 import SectionConjecture.Foundations.JacobianPushforward
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.Foundations.AbVarProduct
@@ -180,8 +181,9 @@ theorem lifts_torsor (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ
         tate 𝒥 ℂ_[p] p ⧸
           (connected 𝒥 z 𝒢 (comap_padicComplexInt p) p ⊔ ((p : ℤ_[p]) ^ (n - b)) • ⊤),
       ∃ a, ∀ Q₁ Q₂, Q₂.1 = SAV.specMap (σ : ℂ_[p] →ₐ[k] ℂ_[p]) ≫ Q₁.1 → ∀ x,
-        e Q₁ = Submodule.Quotient.mk x → e Q₂ = Submodule.Quotient.mk (galoisTate 𝒥 p σ x) + a := by
-  sorry
+        e Q₁ = Submodule.Quotient.mk x → e Q₂ = Submodule.Quotient.mk (galoisTate 𝒥 p σ x) + a :=
+  exists_lifts_equiv hbn qZ (rho hbn qZ) (π_rho hbn qZ)
+    (fun σ' _ ht ↦ galoisTate_mem_connected_padic p 𝒢 σ' ht) q σ hσ
 
 /-- **A Frobenius element whose action on `U` is `1 + p E` with `det E ≠ 0`** (`lem:splitcount`,
 draft §4 l.294–300: "Use a further fixed power so that the linear part `D` is `1` modulo `p`
