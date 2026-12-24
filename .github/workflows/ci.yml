@@ -262,7 +262,6 @@ jobs:
       actions: read
       contents: write
       issues: write
-      pull-requests: read
     with:
       run-id: ${{ github.run_id }}
 
@@ -333,7 +332,6 @@ jobs:
       actions: read
       contents: write
       issues: write
-      pull-requests: read
     with:
       run-id: ${{ needs.queue-run.outputs.id }}
 

@@ -8,9 +8,6 @@
     /release #12 #15    give the listed goals up
     /release all        give up every goal you hold
 
-A project (label `project`) is an issue for a whole result; its goals and work items are
-its sub-issues on GitHub. `/claim` on it claims them too, and `/release` gives them up.
-
 Reads ISSUE, LOGIN, ASSOC and BODY from the environment; the comment text is
 only ever parsed here, never passed to a shell.
 
@@ -28,7 +25,7 @@ import contributors
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 MAX_GOALS = 20
-CLAIM_HOURS, PROJECT_HOURS = 24, 48  # see release-stale-claims.py
+CLAIM_HOURS = 24  # see release-stale-claims.py
 HERE = os.path.dirname(os.path.abspath(__file__))
 WHERE = re.compile(r"\*\*Where:\*\* \[([^\]:]+):\d+\]")
 
@@ -112,16 +109,8 @@ def blockers(n):
     return [int(line) for line in out.split()]
 
 
-def sub_issues(n):
-    """The open issues that belong to a project."""
-    out = gh("api", "--paginate", f"repos/{REPO}/issues/{n}/sub_issues?per_page=100", "--jq",
-             '.[] | select(.state == "open") | .number')
-    return [int(line) for line in out.split()]
-
-
-def refusal(n, login, tasks, project=None):
-    """Why `login` cannot claim goal n, or None. project: the project that login claims
-    with it. The owner of a project decides in which order to do its items."""
+def refusal(n, login, tasks):
+    """Why `login` cannot claim goal n, or None."""
     t = tasks.get(n)
     if t is None:
         return "not an open task"
@@ -131,8 +120,7 @@ def refusal(n, login, tasks, project=None):
         return "you already hold it"
     if t["holders"]:
         return f"already claimed by {t['holders'][0]}"
-    if "work-item" in t["labels"] and (waits := blockers(n)) and not project and not any(
-            n in sub_issues(p) for p, u in tasks.items() if "project" in u["labels"] and login in u["holders"]):
+    if "work-item" in t["labels"] and (waits := blockers(n)):
         return f"it waits for {', '.join(f'#{w}' for w in waits)} and becomes available when that is done"
     return None
 
@@ -146,11 +134,7 @@ def first_holder(n):
 
 
 def claim(issue, words, login, tasks, sleep=time.sleep):
-    t = tasks.get(issue, {"labels": ()})  # its owner can claim a project again, for parts added later
-    project = "project" in t["labels"] and (login in t["holders"] or refusal(issue, login, tasks) is None)
-    if project:
-        others = sub_issues(issue)
-    elif words[:1] == ["file"]:
+    if words[:1] == ["file"]:
         here = tasks.get(issue, {}).get("file")
         others = [n for n, t in sorted(tasks.items())
                   if here and n != issue and t["file"] == here and "available" in t["labels"]
@@ -161,7 +145,7 @@ def claim(issue, words, login, tasks, sleep=time.sleep):
     held = sum(login in t["holders"] for t in tasks.values())
     got, notes = [], []
     for n in wanted:
-        why = refusal(n, login, tasks, project=issue if project and n != issue else None)
+        why = refusal(n, login, tasks)
         if why is None and held + len(got) >= MAX_GOALS:
             why = f"you would hold more than {MAX_GOALS} goals"
         if why:
@@ -186,11 +170,6 @@ def claim(issue, words, login, tasks, sleep=time.sleep):
         text = (f"Claimed by {login}: {listed}. A claim lapses after {CLAIM_HOURS} hours unless an open pull "
                 f"request by {login} mentions the goal's number. One pull request may close several goals. `/release` gives "
                 "a goal up.")
-        if project:
-            text += (f"\n\nThis is a project. Its goals stay yours as long as the project does. The project lapses "
-                     f"after {PROJECT_HOURS} hours without an open or merged pull request that mentions #{issue}. New goals "
-                     f"from a pull request of yours that mentions #{issue} are claimed for you. Offer the ones "
-                     "you don't plan to do with `/release` on their issues.")
     if notes:
         text += ("\n\nNot claimed: " if got else "Not claimed. ") + " ".join(notes)
     return text
@@ -201,10 +180,6 @@ def release(issue, words, login, tasks):
         wanted = [n for n, t in sorted(tasks.items()) if login in t["holders"]]
     else:
         wanted = [int(w.lstrip("#")) for w in words if re.fullmatch(r"#?\d+", w)] or [issue]
-        for p in list(wanted):
-            if "project" in tasks.get(p, {}).get("labels", ()) and login in tasks[p]["holders"]:
-                wanted += [n for n in sub_issues(p) if login in tasks.get(n, {}).get("holders", [])]
-        wanted = list(dict.fromkeys(wanted))
     done, notes = [], []
     for n in wanted:
         if login not in tasks.get(n, {}).get("holders", []):

@@ -14,7 +14,6 @@ permissions:
   actions: read
   contents: write
   issues: write
-  pull-requests: read # to find the project that a new goal belongs to
 
 jobs:
   publish:

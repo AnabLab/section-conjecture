@@ -61,13 +61,8 @@ def main():
     claims = {}
     for mine in (["--label", f"by:{me}"], ["--assignee", "@me"]):
         for i in json.loads(gh("issue", "list", "--repo", REPO, *mine, "--label", "task",
-                               "--state", "open", "--limit", "200", "--json", "number,title,labels")):
+                               "--state", "open", "--limit", "200", "--json", "number,title")):
             claims[i["number"]] = i
-    for i in list(claims.values()):  # the goals of a project need no pull request yet
-        if any(l["name"] == "project" for l in i["labels"]):
-            for n in gh("api", "--paginate", f"repos/{REPO}/issues/{i['number']}/sub_issues?per_page=100",
-                        "--jq", ".[].number").split():
-                claims.pop(int(n), None)
     for _, i in sorted(claims.items()):
         if i["number"] not in mentioned:
             print(f"#{i['number']}\t{i['title']}\tclaimed, but no open pull request of yours mentions it")
