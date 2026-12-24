@@ -55,7 +55,7 @@ theorem HeightDecomposition.tendsto_rounded_sum_slower (D : HeightDecomposition 
     {g : G.Point k →+ G.Point k} (hg : Represented g) (l : Fin D.s) :
     Tendsto (fun i => ∑ j ∈ Finset.Iio l, (⌈D.r i l⌉₊ : ℝ)⁻¹ • h (g (D.e j (x i))))
       atTop (𝓝 0) := by
-  have := tendsto_finset_sum (Finset.Iio l) fun j (hj : j ∈ Finset.Iio l) =>
+  have := tendsto_finsetSum (Finset.Iio l) fun j (hj : j ∈ Finset.Iio l) =>
     D.tendsto_rounded_slower hg (Finset.mem_Iio.mp hj)
   rwa [Finset.sum_const_zero] at this
 
@@ -331,31 +331,38 @@ theorem no_forbidden_prefix_sequence_low (G : AbVar k) (x : ℕ → G.Point k)
     exact hi K hKS hiK
   obtain ⟨φ, hφ, hφK⟩ := Filter.extraction_of_frequently_atTop hK
   have hKY : K ⊆ Y l ∩ (W l).carrier := hSU ▸ Set.subset_sUnion_of_mem hKS
-  refine no_forbidden_prefix_sequence_low_of_subset G (x ∘ φ) h hh (D.comp φ hφ) l hl W hW
-    (fun C hC => hφ.tendsto_atTop.eventually (ha C hC)) (Function.update Y l K) ?_ ?_ ?_ ?_ μ
-    ?_ d hd E hE z hz (hlm.comp hφ.tendsto_atTop)
-  · intro j
-    simp only [Function.update_apply]
+  have hY'c (j : Fin D.s) : IsClosed (Function.update Y l K j) := by
+    rw [Function.update_apply]
     split_ifs
     exacts [hSc K hKS, hYc j]
-  · intro j
-    simp only [Function.update_apply]
+  have hY'i (j : Fin D.s) : IsIrreducible (Function.update Y l K j) := by
+    rw [Function.update_apply]
     split_ifs
     exacts [hSi K hKS, hYi j]
-  · simpa [Function.update_apply] using hKY.trans Set.inter_subset_right
-  · intro i j
-    simp only [Function.update_apply]
+  have hY'W : Function.update Y l K l ⊆ (W l).carrier := by
+    rw [Function.update_self]
+    exact hKY.trans Set.inter_subset_right
+  have hY'x (i : ℕ) (j : Fin D.s) :
+      image (∑ t ∈ Finset.Iic j, D.e t (x (φ i))) ∈ Function.update Y l K j := by
+    rw [Function.update_apply]
     split_ifs with hj
     · rw [hj]
       exact hφK i
     · exact hxY (φ i) j
-  · filter_upwards [hφ.tendsto_atTop.eventually hfib] with i hi j
-    simp only [Function.update_apply]
+  have hY'f : ∀ᶠ i in atTop, ∀ j, LocalDimLE (Function.update Y l K j ∩
+      (shift (∑ t ∈ Finset.Iic j, D.e t (x (φ i)))).left ⁻¹' (W j).carrier)
+      (image (∑ t ∈ Finset.Iic j, D.e t (x (φ i)))) (μ j) := by
+    filter_upwards [hφ.tendsto_atTop.eventually hfib] with i hi j
+    rw [Function.update_apply]
     split_ifs with hj
     · rw [hj]
       exact LocalDimLE.mono (Set.inter_subset_inter_left _ (hKY.trans Set.inter_subset_left))
         (hi l)
     · exact hi j
+  exact no_forbidden_prefix_sequence_low_of_subset G (x ∘ φ) h hh (D.comp φ hφ) l hl W hW
+    (fun C hC => hφ.tendsto_atTop.eventually (ha C hC))
+    (Function.update Y l K : Fin D.s → Set G.sch.left) hY'c hY'i hY'W hY'x μ hY'f d hd E hE z hz
+    (hlm.comp hφ.tendsto_atTop)
 
 end Low
 
