@@ -1,4 +1,7 @@
 import SectionConjecture.PartI.SplitLocal
+import SectionConjecture.Foundations.GaloisDense
+import SectionConjecture.Foundations.JacobianPushforward
+import SectionConjecture.Standard.GaloisTensor
 
 /-!
 # Goals for the objects of §4 (#586)
@@ -8,9 +11,9 @@ objects defined in `LocalCoverQuotient.lean` and `SplitLocal.lean` (splitlocal.t
 
 * `exists_coverQuotient`: the quotient `C_N / H` exists for `H ⊆ J[N](Ω)` stable under
   `Aut(Ω/k)`, so `Y_n`, `Z_n` and the `D_{χ,n}` exist;
-* `exists_smallE_descent`: "the rational projector `E` is defined over `k`" (l.72–74): `|W| E`
+* `exists_smallE_descent` (proved): "the rational projector `E` is defined over `k`" (l.72–74): `|W| E`
   descends to `k` when `L` and `W` are Galois stable;
-* `projectorNum_mul_self` (proved): `(|W| E)² = |W| (|W| E)` over `Ω`, and `smallE_mul_self`, the
+* `projectorNum_mul_self` (proved): `(|W| E)² = |W| (|W| E)` over `Ω`, and `smallE_mul_self` (proved), the
   same over `k`, which follows by injectivity of base change; so `a_n i_n = [|W|]`
   (`imageIncl_imageProj`, proved from it as for `AbelianVariety.exists_factor_of_mul_self`);
 * `card_wImage` (proved): `w ↦ p^{b-1} w` identifies `W/pL` with its image in `T_{b,n}`, so
@@ -71,6 +74,237 @@ variable (𝒥 p) in
 def galoisTate (σ : Ω ≃ₐ[k] Ω) : tate 𝒥 Ω p →ₗ[ℤ_[p]] tate 𝒥 Ω p :=
   TauCeti.TateModule.mapLinearMap ((ofTC 𝒥.J).map (σ : Ω →ₐ[k] Ω))
 
+end SplitLocal
+
+section
+
+open Limits
+open scoped CategoryTheory.MonObj CategoryTheory.Obj TauCeti.AlgebraicGeometry.AbelianVariety.Hom
+
+namespace LocalCover
+
+open Standard (baseChangeField galoisConj galoisConj_fst galoisConj_fst_assoc
+  galoisConj_snd spec_map_galois_comp)
+
+variable {k Ω : Type} [Field k] [Field Ω] [Algebra k Ω]
+  {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
+
+local notation "sΩ" => Spec.map (CommRingCat.ofHom (algebraMap k Ω))
+
+private theorem specMap_pointMorph (σ : Ω ≃ₐ[k] Ω) (t : (ofTC 𝒥.J).Point Ω) :
+    SAV.specMap (σ : Ω →ₐ[k] Ω) ≫ pointMorph 𝒥 k t =
+      pointMorph 𝒥 k ((ofTC 𝒥.J).map (σ : Ω →ₐ[k] Ω) t) := by
+  let adj := Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap k k)))
+  apply (adj.homEquiv (SAV.spec k Ω) 𝒥.J.toOver).symm.injective
+  change (adj.homEquiv (SAV.spec k Ω) 𝒥.J.toOver).symm
+      (SAV.specMap (σ : Ω →ₐ[k] Ω) ≫ (adj.homEquiv (SAV.spec k Ω) 𝒥.J.toOver)
+        (specTower ≫ ptHom 𝒥 t)) =
+    (adj.homEquiv (SAV.spec k Ω) 𝒥.J.toOver).symm
+      ((adj.homEquiv (SAV.spec k Ω) 𝒥.J.toOver)
+        (specTower ≫ ptHom 𝒥 ((ofTC 𝒥.J).map (σ : Ω →ₐ[k] Ω) t)))
+  rw [Adjunction.homEquiv_naturality_left_symm, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
+  have h : (Over.map (Spec.map (CommRingCat.ofHom (algebraMap k k)))).map
+      (SAV.specMap (σ : Ω →ₐ[k] Ω)) ≫ specTower = specTower ≫ SAV.specMap (σ : Ω →ₐ[k] Ω) := by
+    apply Over.OverMorphism.ext
+    change _ ≫ 𝟙 _ = 𝟙 _ ≫ _
+    simp
+  rw [← Category.assoc, h, Category.assoc]
+  rfl
+
+/-- Galois conjugation of a translation acts on its translating torsion point. -/
+theorem galoisConjHom_translateT (σ : Ω ≃ₐ[k] Ω) {N : ℕ} (t : Torsion 𝒥 Ω N) :
+    galoisConjHom σ (translateT 𝒥 z t) = translateT 𝒥 z (torsionGalois 𝒥 σ N t) := by
+  let W := cover 𝒥 z N
+  let g : coverΩ 𝒥 z Ω N ⟶ coverΩ 𝒥 z Ω N :=
+    Over.homMk (galoisConj W σ) (by
+      change galoisConj W σ ≫ pullback.snd W.hom sΩ ≫ sΩ = pullback.snd W.hom sΩ ≫ sΩ
+      rw [← Category.assoc, galoisConj_snd, Category.assoc, spec_map_galois_comp])
+  have hg_fst : g ≫ fstΩ 𝒥 z Ω N = fstΩ 𝒥 z Ω N := by
+    apply Over.OverMorphism.ext
+    exact galoisConj_fst W σ
+  have hg_snd : g ≫ sndΩ 𝒥 z Ω N = sndΩ 𝒥 z Ω N ≫ SAV.specMap (σ : Ω →ₐ[k] Ω) := by
+    apply Over.OverMorphism.ext
+    exact galoisConj_snd W σ
+  let t' := torsionGalois 𝒥 σ N t
+  have hτ : g ≫ (Over.map sΩ).map (translateT 𝒥 z t) ≫ fstΩ 𝒥 z Ω N =
+      (Over.map sΩ).map (translateT 𝒥 z t') ≫ fstΩ 𝒥 z Ω N := by
+    rw [map_translateΩ_fstΩ, map_translateΩ_fstΩ]
+    refine hom_ext 𝒥 z ?_ ?_
+    · simp only [Category.assoc, translateBy_toCurve, reassoc_of% hg_fst]
+    · simp only [Category.assoc, translateBy_toJac, MonObj.comp_mul,
+        reassoc_of% hg_fst, reassoc_of% hg_snd, specMap_pointMorph]
+      rfl
+  apply hom_ext_projΩ
+  apply Over.OverMorphism.ext
+  change (galoisConjHom σ (translateT 𝒥 z t)).left ≫ pullback.fst W.hom sΩ =
+    (translateT 𝒥 z t').left ≫ pullback.fst W.hom sΩ
+  dsimp only [W]
+  simp only [galoisConjHom_left, Category.assoc, galoisConj_fst]
+  exact congrArg Over.Hom.left hτ
+
+/-- The descended deck translation is conjugated by acting on its translating torsion point. -/
+theorem galoisConjAut_deck (σ : Ω ≃ₐ[k] Ω) {N : ℕ} {H : AddSubgroup (Torsion 𝒥 Ω N)}
+    (q : CoverQuotient 𝒥 z Ω N H) (t : Torsion 𝒥 Ω N) :
+    galoisConjAut σ q.curve.toOver (q.deck (Multiplicative.ofAdd t)) =
+      q.deck (Multiplicative.ofAdd (torsionGalois 𝒥 σ N t)) := by
+  apply Iso.ext
+  rw [galoisConjAut_hom, CoverQuotient.deck_hom, CoverQuotient.deck_hom]
+  apply q.homΩ_ext
+  have hπ : galoisConjHom σ ((baseChangeOver k Ω).map q.π) = (baseChangeOver k Ω).map q.π :=
+    (galoisConjHom_eq_self_iff σ _).2 (galoisConj_naturality q.π σ)
+  rw [← hπ, ← galoisConjHom_comp, CoverQuotient.π_deckHom,
+    galoisConjHom_comp, galoisConjHom_translateT, hπ, CoverQuotient.π_deckHom]
+  rfl
+
+end LocalCover
+
+namespace SplitLocal
+
+open LocalCover
+
+variable {k Ω : Type} [Field k] [Field Ω] [Algebra k Ω]
+  {X : SmoothProjCurve k} {𝒥 : X.AbelJacobiSystem} {z : X.Point k}
+  {O : ValuationSubring k} {𝒢 : GoodModels 𝒥 z O} {V : ValuationSubring Ω}
+  {hV : V.comap (algebraMap k Ω) = O} {p : ℕ} [Fact p.Prime] {b n : ℕ}
+
+/-- The degree-`n` projection of a Tate-module element is Galois equivariant. -/
+theorem torsionPoint_galoisTate (σ : Ω ≃ₐ[k] Ω) (t : tate 𝒥 Ω p) :
+    torsionPoint 𝒥 p n (galoisTate 𝒥 p σ t) =
+      torsionGalois 𝒥 σ (p ^ n) (torsionPoint 𝒥 p n t) :=
+  Subtype.ext rfl
+
+/-- Conjugation of the deck action of a Tate-module representative on the geometric quotient. -/
+theorem galoisConjAut_deckQuot_mk (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n)
+    (σ : Ω ≃ₐ[k] Ω) (t : tate 𝒥 Ω p) :
+    galoisConjAut σ qZ.curve.toOver (Additive.toMul (deckQuot qZ (Submodule.Quotient.mk t))) =
+      Additive.toMul (deckQuot qZ (Submodule.Quotient.mk (galoisTate 𝒥 p σ t))) := by
+  rw [deckQuot_mk, deckQuot_mk]
+  change galoisConjAut σ qZ.curve.toOver (qZ.deck (Multiplicative.ofAdd (torsionPoint 𝒥 p n t))) =
+    qZ.deck (Multiplicative.ofAdd (torsionPoint 𝒥 p n (galoisTate 𝒥 p σ t)))
+  rw [galoisConjAut_deck, torsionPoint_galoisTate]
+
+/-- Galois conjugation acts on the translating Tate-module element in the action on the Jacobian. -/
+theorem galoisConjEndRing_autAction_deckQuot_mk (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n)
+    (𝒥Z : qZ.curve.AbelJacobiSystem) (σ : Ω ≃ₐ[k] Ω) (t : tate 𝒥 Ω p) :
+    galoisConjEndRing 𝒥Z.J σ
+      (𝒥Z.autAction Ω qZ.basePointΩ (Additive.toMul (deckQuot qZ (Submodule.Quotient.mk t)))) =
+      𝒥Z.autAction Ω qZ.basePointΩ
+        (Additive.toMul (deckQuot qZ (Submodule.Quotient.mk (galoisTate 𝒥 p σ t)))) := by
+  rw [galoisConjEndRing_apply, ← SmoothProjCurve.AbelJacobiSystem.autAction_galoisConjAut,
+    galoisConjAut_deckQuot_mk]
+
+private theorem galoisTate_symm_apply_apply (σ : Ω ≃ₐ[k] Ω) (t : tate 𝒥 Ω p) :
+    galoisTate 𝒥 p σ.symm (galoisTate 𝒥 p σ t) = t := by
+  refine TauCeti.TateModule.ext fun i ↦ Subtype.ext ?_
+  let A := ofTC 𝒥.J
+  change A.map σ.symm.toAlgHom (A.map σ.toAlgHom (TauCeti.TateModule.proj i t).val) =
+    (TauCeti.TateModule.proj i t).val
+  rw [← A.map_comp, show σ.symm.toAlgHom.comp σ.toAlgHom = AlgHom.id k Ω from
+    AlgHom.ext σ.symm_apply_apply, A.map_id]
+
+private theorem galoisTate_mem_smul (S : Submodule ℤ_[p] (tate 𝒥 Ω p))
+    (σ : Ω ≃ₐ[k] Ω) (h : ∀ t ∈ S, galoisTate 𝒥 p σ t ∈ S) (c : ℤ_[p])
+    {t : tate 𝒥 Ω p} (ht : t ∈ c • S) :
+    galoisTate 𝒥 p σ t ∈ c • S := by
+  obtain ⟨x, hx, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists t c S).1 ht
+  rw [map_smul]
+  exact Submodule.smul_mem_pointwise_smul _ _ _ (h x hx)
+
+/-- Stability of the connected Tate module implies stability of the level submodule. -/
+theorem galoisTate_mem_levelSubmodule (σ : Ω ≃ₐ[k] Ω)
+    (hL : ∀ t ∈ connected 𝒥 z 𝒢 hV p, galoisTate 𝒥 p σ t ∈ connected 𝒥 z 𝒢 hV p)
+    {t : tate 𝒥 Ω p} (h : t ∈ levelSubmodule 𝒥 z 𝒢 hV p b n) :
+    galoisTate 𝒥 p σ t ∈ levelSubmodule 𝒥 z 𝒢 hV p b n := by
+  obtain ⟨x, hx, y, hy, rfl⟩ := Submodule.mem_sup.mp h
+  rw [map_add]
+  exact Submodule.mem_sup.mpr ⟨_, galoisTate_mem_smul _ σ hL _ hx,
+    _, galoisTate_mem_smul _ σ (fun _ _ ↦ Submodule.mem_top) _ hy, rfl⟩
+
+variable
+  (hL : ∀ σ : Ω ≃ₐ[k] Ω, ∀ t ∈ connected 𝒥 z 𝒢 hV p,
+    galoisTate 𝒥 p σ t ∈ connected 𝒥 z 𝒢 hV p)
+
+/-- The Galois action induces a linear automorphism of the level quotient. -/
+def galoisLevelQuot (σ : Ω ≃ₐ[k] Ω) :
+    levelQuot 𝒥 z 𝒢 hV p b n ≃ₗ[ℤ_[p]] levelQuot 𝒥 z 𝒢 hV p b n := by
+  let M := levelSubmodule 𝒥 z 𝒢 hV p b n
+  let f (τ : Ω ≃ₐ[k] Ω) : (tate 𝒥 Ω p ⧸ M) →ₗ[ℤ_[p]] (tate 𝒥 Ω p ⧸ M) :=
+    M.mapQ M (galoisTate 𝒥 p τ) (fun _ ht ↦ galoisTate_mem_levelSubmodule τ (hL τ) ht)
+  have hf (τ : Ω ≃ₐ[k] Ω) : (f τ.symm).comp (f τ) = LinearMap.id := by
+    apply LinearMap.ext
+    intro x
+    obtain ⟨t, rfl⟩ := M.mkQ_surjective x
+    exact congrArg M.mkQ (galoisTate_symm_apply_apply τ t)
+  exact LinearEquiv.ofLinearMap (f σ) (f σ.symm) (hf σ.symm) (hf σ)
+
+/-- The quotient automorphism sends the class of a vector to the class of its conjugate. -/
+@[simp]
+theorem galoisLevelQuot_mk (σ : Ω ≃ₐ[k] Ω) (t : tate 𝒥 Ω p) :
+    galoisLevelQuot (b := b) (n := n) hL σ (Submodule.Quotient.mk t) =
+      Submodule.Quotient.mk (galoisTate 𝒥 p σ t) :=
+  rfl
+
+/-- The inverse of the action of `σ` on the level quotient is the action of `σ.symm`. -/
+theorem galoisLevelQuot_symm (σ : Ω ≃ₐ[k] Ω) :
+    (galoisLevelQuot (b := b) (n := n) hL σ).symm = galoisLevelQuot hL σ.symm := by
+  ext x
+  rfl
+
+variable (W : Submodule ℤ_[p] (tate 𝒥 Ω p))
+  (hW : ∀ σ : Ω ≃ₐ[k] Ω, ∀ w ∈ W, galoisTate 𝒥 p σ w ∈ W)
+
+include hW in
+/-- The image of the distinguished submodule is Galois-stable at the quotient level. -/
+theorem galoisLevelQuot_mem_wImage (σ : Ω ≃ₐ[k] Ω) {x : levelQuot 𝒥 z 𝒢 hV p b n}
+    (hx : x ∈ wImage 𝒢 hV p b n W) :
+    galoisLevelQuot hL σ x ∈ wImage 𝒢 hV p b n W := by
+  obtain ⟨t, ht, rfl⟩ := hx
+  exact Submodule.mem_map_of_mem (galoisTate_mem_smul W σ (hW σ) _ ht)
+
+/-- Galois conjugation permutes the elements indexed by the image of `W`. -/
+def galoisWImage (σ : Ω ≃ₐ[k] Ω) :
+    Equiv.Perm (wImage 𝒢 hV p b n W) :=
+  (galoisLevelQuot (b := b) (n := n) hL σ).toEquiv.subtypeEquiv fun x ↦
+    ⟨galoisLevelQuot_mem_wImage hL W hW σ, fun hx ↦ by
+      change galoisLevelQuot hL σ x ∈ _ at hx
+      have hh := galoisLevelQuot_mem_wImage hL W hW σ.symm hx
+      rwa [← galoisLevelQuot_symm hL σ, LinearEquiv.symm_apply_apply] at hh⟩
+
+include hL hW in
+/-- The numerator of the projector is fixed by Galois conjugation. -/
+theorem galoisConjEndRing_projectorNum (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n)
+    (𝒥Z : qZ.curve.AbelJacobiSystem) (σ : Ω ≃ₐ[k] Ω) :
+    galoisConjEndRing 𝒥Z.J σ (projectorNum qZ 𝒥Z W) = projectorNum qZ 𝒥Z W := by
+  let e := galoisWImage (b := b) (n := n) hL W hW σ
+  let f (x : levelQuot 𝒥 z 𝒢 hV p b n) :=
+    𝒥Z.autAction Ω qZ.basePointΩ (Additive.toMul (deckQuot qZ x))
+  have hf (x : levelQuot 𝒥 z 𝒢 hV p b n) :
+      galoisConjEndRing 𝒥Z.J σ (f x) = f (galoisLevelQuot hL σ x) := by
+    obtain ⟨t, rfl⟩ := (levelSubmodule 𝒥 z 𝒢 hV p b n).mkQ_surjective x
+    exact galoisConjEndRing_autAction_deckQuot_mk qZ 𝒥Z σ t
+  change galoisConjEndRing 𝒥Z.J σ
+    ((Nat.card (wImage 𝒢 hV p b n W) : ℤ) • 1 -
+      ∑ᶠ x ∈ (wImage 𝒢 hV p b n W : Set _), f x) = _
+  unfold projectorNum
+  simp only [map_sub, map_zsmul, _root_.map_one, ← finsum_set_coe_eq_finsum_mem, AddEquivClass.map_finsum]
+  congr 1
+  refine finsum_eq_of_bijective e e.bijective ?_
+  intro x
+  exact hf x.val
+
+end SplitLocal
+
+end
+
+namespace SplitLocal
+
+open LocalCover
+
+variable {k : Type} [Field k] {X : SmoothProjCurve k} {𝒥 : X.AbelJacobiSystem} {z : X.Point k}
+  {O : ValuationSubring k} {𝒢 : GoodModels 𝒥 z O}
+  {Ω : Type} [Field Ω] [Algebra k Ω] {V : ValuationSubring Ω}
+  {hV : V.comap (algebraMap k Ω) = O} {p : ℕ} [Fact p.Prime]
+
 /-- **`E` is defined over `k`** (splitlocal.tex l.72–74, "The rational projector `E` is defined
 over `k`"): if `L` and `W` are stable under `Aut(Ω/k)`, then `|W| E` on `(J'_n)_Ω` is the base
 change of an endomorphism of `J'_n`. For `O` henselian (in the draft `k` is a `p`-adic field) `L`
@@ -81,10 +315,9 @@ in the draft `W` is Galois stable by construction (l.37–40).
 Proof: an automorphism `σ` of `Ω/k` conjugates the translation by `t` to the translation by
 `σ t`, because `C_N`, `π` and the group law are defined over `k`; so it conjugates `[x]` to
 `[σ x]` (`pushforwardAt_galoisConj`), and it permutes the elements `p^{b-1} w` of `T_{b,n}`.
-So `|W| E` is fixed by `Aut(Ω/k)`. Homomorphisms of abelian varieties over the algebraically
-closed field `Ω` are defined over `k̄` (rigidity), and those fixed by `Gal(k̄/k)` are defined over
-the perfect field `k` (Galois descent; `existsUnique_baseChange_eq_of_galoisConj` for finite
-extensions). Needs further decomposition. -/
+So `|W| E` is fixed by `Aut(Ω/k)`. The graphs of these automorphisms are dense in the double
+fiber product, which is reduced. Thus Galois invariance gives the descent condition even
+when `Ω` contains transcendental elements. -/
 theorem exists_smallE_descent [CharZero k] [IsAlgClosed Ω] {b n : ℕ}
     (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n) (𝒥Z : qZ.curve.AbelJacobiSystem)
     (W : Submodule ℤ_[p] (tate 𝒥 Ω p))
@@ -93,7 +326,8 @@ theorem exists_smallE_descent [CharZero k] [IsAlgClosed Ω] {b n : ℕ}
     (hW : ∀ σ : Ω ≃ₐ[k] Ω, ∀ w ∈ W, galoisTate 𝒥 p σ w ∈ W) :
     ∃ e : AbelianVariety.End 𝒥Z.J,
       AbelianVariety.End.baseChange 𝒥Z.J Ω e = projectorNum qZ 𝒥Z W := by
-  sorry
+  exact exists_end_of_galoisTensorHom_injective (Standard.galoisTensorHom_injective k Ω)
+    𝒥Z.J (projectorNum qZ 𝒥Z W) (galoisConjEndRing_projectorNum hL W hW qZ 𝒥Z)
 
 /-- The deck translations act on `(J'_n)_Ω` through `T_{b,n}`: `[x + y] = [x] [y]`. -/
 theorem autAction_deckQuot_add {b n : ℕ} (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n)
@@ -169,7 +403,14 @@ endomorphisms is an injective ring homomorphism (`AbelianVariety.baseChange_inje
 theorem smallE_mul_self {b n : ℕ} (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n)
     (𝒥Z : qZ.curve.AbelJacobiSystem) (W : Submodule ℤ_[p] (tate 𝒥 Ω p)) :
     smallE qZ 𝒥Z W * smallE qZ 𝒥Z W = Nat.card (wImage 𝒢 hV p b n W) • smallE qZ 𝒥Z W := by
-  sorry
+  by_cases h : ∃ e : AbelianVariety.End 𝒥Z.J,
+      AbelianVariety.End.baseChange 𝒥Z.J Ω e = projectorNum qZ 𝒥Z W
+  · have hb := baseChange_smallE qZ 𝒥Z W h
+    apply AbelianVariety.End.toHom_injective
+    apply AbelianVariety.baseChange_injective (L := Ω)
+    rw [← AbelianVariety.End.toHom_baseChange, ← AbelianVariety.End.toHom_baseChange,
+      map_mul, map_nsmul, hb, projectorNum_mul_self]
+  · simp [smallE, h]
 
 /-- **`a_n i_n = [|W|]`** on `B_n` (eq:smallE), from `smallE² = |W| smallE`: the argument of
 `AbelianVariety.exists_factor_of_mul_self`, since `a_n` is surjective and `i_n` is a closed
