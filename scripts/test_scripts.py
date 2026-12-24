@@ -107,6 +107,20 @@ class Claim(unittest.TestCase):
     def held(self, login):
         return [n for n, i in self.f.issues.items() if login in claim.holders(self.f.view(i))]
 
+    def test_waiting(self):
+        def c(i, n, login, body, kind="issues", bot=False, assoc="NONE"):
+            return {"id": i, "issue_url": f"x/issues/{n}", "html_url": f"x/{kind}/{n}#c", "body": body,
+                    "author_association": assoc, "user": {"login": login, "type": "Bot" if bot else "User"}}
+        comments = [
+            c(10, 1, "ann", "/claim"), c(11, 1, "bot", "Claimed by ann: #1. ...", bot=True),  # an old answer
+            c(12, 1, "bob", "/release #1"), c(13, 2, "bob", "/claim file\n\n_Written by x._"),
+            c(14, 3, "ann", "/claim"), c(15, 9, "bot", "Not claimed. ...\n\n<!-- answers 14 -->", bot=True),
+            c(16, 4, "ann", "/claim"), c(17, 4, "eve", "<!-- answers 16 -->"),  # not an answer
+            c(18, 5, "ann", "/claim", kind="pull"), c(19, 5, "ann", "I /claim this"), c(20, 5, "ann", "/claims"),
+            c(21, 6, "own", "/claim (for a worker)", assoc="MEMBER"), c(22, 6, "ann", None)]
+        self.assertEqual([(n, x["id"]) for n, x in claim.waiting(reversed(comments))],
+                         [(1, 12), (2, 13), (4, 16), (6, 21)])
+
     def test_single(self):
         self.assertIn("Claimed by ann: #1.", self.say(1, "Ann", "/claim\n"))
         self.assertEqual(self.held("ann"), [1])

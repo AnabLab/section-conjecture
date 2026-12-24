@@ -18,29 +18,40 @@ permissions:
 
 jobs:
   # The merge queue has already built and checked the very commit that lands on
-  # main. Find that run, so that its results can be published at once, and store its
-  # project build, so that the next runs compile only what they change. The build on
-  # main takes 20 to 30 minutes, and a newer commit usually cancels it before it stores
-  # anything. This is one job and not two, because each waits for a runner.
+  # main. Find that run, publish its results at once, and store its project build, so
+  # that the next runs compile only what they change. The build on main takes 20 to 30
+  # minutes, and a newer commit usually cancels it before it stores anything.
+  # When all runners are busy, each job on main waits long for one. So this is a single
+  # job, and only the newest waiting commit gets it: the results of the newest are enough.
   queue-run:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    concurrency:
+      group: publish-queue-run
+      cancel-in-progress: false
     permissions:
       actions: read
       contents: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     outputs:
       id: ${{ steps.find.outputs.id }}
     steps:
       - id: find
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=merge_group&status=success&head_sha=$GITHUB_SHA" \
             --jq '.workflow_runs[0].id // empty')"
           echo "merge queue run: ${id:-none}"
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
-      # Nothing below may keep the results from being published, or delay them for long.
+      - uses: actions/checkout@v4
+        if: steps.find.outputs.id != ''
+      - uses: ./.github/actions/publish-main
+        if: steps.find.outputs.id != ''
+        with:
+          run-id: ${{ steps.find.outputs.id }}
+
       - id: project-build
         if: steps.find.outputs.id != ''
         continue-on-error: true
@@ -71,7 +82,6 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         env:
-          GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           if ! gh release view project-builds >/dev/null 2>&1; then
@@ -313,17 +323,26 @@ jobs:
 
   publish:
     needs: [queue-run, build]
-    # After the queue run's results are found, or else after the build here.
+    # When the queue's results were not found or not published.
     if: >-
       !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
-      needs.queue-run.outputs.id == '' && needs.build.result == 'success'
-    uses: ./.github/workflows/publish.yml
+      (needs.queue-run.outputs.id == '' || needs.queue-run.result != 'success') &&
+      needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish-main
+      cancel-in-progress: false
     permissions:
       actions: read
       contents: write
       issues: write
-    with:
-      run-id: ${{ github.run_id }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/publish-main
+        with:
+          run-id: ${{ github.run_id }}
 
   # Uploads the dependency cache that the build on main packed.
   dependency-cache:
@@ -341,17 +360,6 @@ jobs:
           name: dependency-cache
           path: /tmp/dependency-cache
       - run: scripts/cache-put.sh --upload /tmp/dependency-cache
-
-  publish-early:
-    needs: queue-run
-    if: needs.queue-run.outputs.id != ''
-    uses: ./.github/workflows/publish.yml
-    permissions:
-      actions: read
-      contents: write
-      issues: write
-    with:
-      run-id: ${{ needs.queue-run.outputs.id }}
 
   report:
     needs: build
