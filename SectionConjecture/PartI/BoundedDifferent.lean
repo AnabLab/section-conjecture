@@ -6,12 +6,15 @@ import SectionConjecture.PartI.LocalGoodModels
 import SectionConjecture.PartI.LocalTorsionPoints
 import SectionConjecture.AbelianVarieties.ReductionMod
 import SectionConjecture.Foundations.CpExtensions
+import SectionConjecture.PartI.UnramifiedReduction
 import SectionConjecture.PartI.LocalCovers
 import SectionConjecture.AbelianVarieties.GoodReduction
 import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
+import SectionConjecture.AbelianVarieties.ReductionKernel
 import SectionConjecture.Foundations.PointsSeparated
+import SectionConjecture.AbelianVarieties.PrimeToPReduction
 
 /-!
 # Bounded differents (#715, Lemma 2.5 `lem:bounded` and (eq:unrclose))
@@ -276,7 +279,30 @@ theorem reductionMod_nsmul_p_eq_zero {a : ℕ} (ha : 1 ≤ a) {x : A.Point ℂ_[
       (Ideal.span {(p : PadicComplexInt p) ^ a}) x = 0) :
     𝒜.reductionMod (comap_padicComplexInt p)
       (Ideal.span {(p : PadicComplexInt p) ^ (a + 1)}) (p • x) = 0 := by
-  sorry
+  obtain ⟨b, rfl⟩ : ∃ b, a = b + 1 := ⟨a - 1, by omega⟩
+  rw [map_nsmul]
+  have hle : Ideal.span {(p : PadicComplexInt p) ^ (b + 1 + 1)} ≤
+      Ideal.span {(p : PadicComplexInt p) ^ (b + 1)} :=
+    Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow _ (Nat.le_succ _))
+  -- the kernel of `O/p^{a+1} → O/p^a` is `p^a O/p^{a+1}`
+  have hker (s) (hs : Ideal.Quotient.factor hle s = 0) :
+      ∃ w, s = Ideal.Quotient.mk _ ((p : PadicComplexInt p) ^ (b + 1) * w) := by
+    obtain ⟨u, rfl⟩ := Ideal.Quotient.mk_surjective s
+    rw [Ideal.Quotient.factor_mk, Ideal.Quotient.eq_zero_iff_mem,
+      Ideal.mem_span_singleton] at hs
+    obtain ⟨w, rfl⟩ := hs
+    exact ⟨w, rfl⟩
+  refine 𝒜.nsmul_eq_zero_of_pointMap_eq_zero (Ideal.Quotient.factor hle) _
+    (Ideal.Quotient.factor_surjective hle) (fun s t hs ht => ?_) (fun s hs => ?_)
+    ((reductionMod_factor 𝒜 _ hle x).trans hx)
+  · obtain ⟨w, rfl⟩ := hker s hs
+    obtain ⟨w', rfl⟩ := hker t ht
+    rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
+    exact ⟨(p : PadicComplexInt p) ^ b * w * w', by ring⟩
+  · obtain ⟨w, rfl⟩ := hker s hs
+    rw [← map_natCast (Ideal.Quotient.mk _), ← map_mul, Ideal.Quotient.eq_zero_iff_mem,
+      Ideal.mem_span_singleton]
+    exact ⟨w, by ring⟩
 
 /-- **Two unramified points with the same reduction agree modulo `p`** (draft §2 l.426–427). Let
 `k/ℚ_p` be unramified. The ring of integers of `\widehat{k^{ur}}` has maximal ideal `p O`, so a
@@ -287,8 +313,8 @@ theorem reductionMod_p_eq_zero_of_reduction_eq_zero
     {y : A.Point (unramifiedCompletion p k)}
     (hy : 𝒜.reduction (comap_padicComplexInt p) (A.map (unramifiedCompletion p k).val y) = 0) :
     𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p)})
-      (A.map (unramifiedCompletion p k).val y) = 0 := by
-  sorry
+      (A.map (unramifiedCompletion p k).val y) = 0 :=
+  reductionMod_natCast_eq_zero_of_reduction_eq_zero p 𝒜 hk hy
 
 /-- **The `p`-parts of `𝒜₀(F_q)` have bounded exponent when `v_p([L₀ : k])` is bounded** (draft
 §2 l.433–441). There is `E` such that for every finite `L/k` with `v_p([L₀ : k]) ≤ H'` and every
@@ -327,7 +353,20 @@ J. Tate, *Good reduction of abelian varieties*, Ann. of Math. 88 (1968), 492–5
 theorem eq_zero_of_nsmul_eq_zero_of_reduction_eq_zero {x : A.Point ℂ_[p]} {m : ℕ} (hm : 0 < m)
     (hmp : m.Coprime p) (hx : m • x = 0)
     (hred : 𝒜.reduction (comap_padicComplexInt p) x = 0) : x = 0 := by
-  sorry
+  refine 𝒜.eq_zero_of_nsmul_eq_zero_of_reduction_eq_zero (comap_padicComplexInt p) ?_ hx hred
+  have hm0 : (m : k) ≠ 0 := fun h => by
+    have h' := congrArg (algebraMap k ℂ_[p]) h
+    rw [map_natCast, map_zero, Nat.cast_eq_zero] at h'
+    omega
+  have hv : Valued.v (m : ℂ_[p]) = 1 := by
+    rw [← PadicComplex.coe_natCast, PadicComplex.valuation_extends, PadicAlgCl.valuation_def,
+      ← map_natCast (algebraMap ℚ_[p] (PadicAlgCl p)), ← NNReal.coe_eq_one, coe_nnnorm]
+    exact (PadicAlgCl.norm_extends p _).trans
+      (Padic.norm_natCast_eq_one_iff.mpr ((Nat.coprime_comm).mp hmp))
+  have hinv : algebraMap k ℂ_[p] (m : k)⁻¹ ∈ PadicComplexInt p := by
+    rw [map_inv₀, map_natCast]
+    exact (Valuation.mem_valuationSubring_iff _ _).mpr (by rw [map_inv₀, hv, inv_one])
+  exact IsUnit.of_mul_eq_one ⟨(m : k)⁻¹, hinv⟩ (Subtype.ext (by simp [hm0]))
 
 omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
 /-- **The `p`-adic topology on `A(ℂ_p)` is separated** (used in draft §2 l.427–450, where limits
