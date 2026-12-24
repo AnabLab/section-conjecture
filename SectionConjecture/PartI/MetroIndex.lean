@@ -1,8 +1,6 @@
 import SectionConjecture.PartI.ArithmeticGroups
 import SectionConjecture.PartI.PermutationLevels
-import SectionConjecture.Standard.GeometricAbelianization
-import SectionConjecture.Standard.JacobianDimension
-import SectionConjecture.Standard.TateRank
+import SectionConjecture.Standard.CoverInvariants
 import Mathlib.FieldTheory.Galois.Infinite
 
 /-!
@@ -24,8 +22,8 @@ Here `Γ = Gamma ρ = T ⋊ G` with `T = Δ^{ab}` and `G = tateImage ρ` the ima
 * `index_powRange_toAbProP`: `[T : T^m] = #A` for `T = D(p)^{ab}`, given a surjection `D → A`
   onto a finite abelian `p`-group of exponent dividing `m` whose kernel maps into `T^m`.
 * `index_powRange_geomTate`: `[T : T^{p^n}] = p^{2gn}` for `T = Δ^{ab}`, that is,
-  `rank T = 2g`. It follows from `Δ_X / Δ_n ≅ J_X[p^n]` (#816), `card_tateModuleLevel_eq` (#627)
-  and `dim J_X = g`.
+  `rank T = 2g`. It follows from `Δ_X / Δ_n ≅ J_X[p^n]` (#816) and
+  `[Δ_X : Δ_n] = p^{2gn}` (`Standard.relIndex_abelianLevel`).
 * `metro_index`: the index formula (eq:index), `[Γ : P_j] = p^{2gn} [L_j : K]`.
 -/
 
@@ -203,7 +201,6 @@ theorem index_powRange_geomTate [CharZero K] (hF : IsCurveFunctionField K F) (p 
   have hp := (Fact.out : p.Prime)
   have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
   have := compactSpace_ker_pi1Res K F
-  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
   obtain ⟨φ, -, -, hsurj, hker, -⟩ := Standard.exists_geometricAbelianization_tateModule hF p
   let A := Multiplicative (TateModuleLevel p (hF.jacobian.Point (Kbar K F)) n)
   let ψ : (pi1Res K F).ker →* A := (AddMonoidHom.toMultiplicative (TateModule.proj n)).comp φ
@@ -220,9 +217,10 @@ theorem index_powRange_geomTate [CharZero K] (hF : IsCurveFunctionField K F) (p 
     rw [this]
     exact (Subgroup.isClosed_topologicalClosure _).preimage continuous_subtype_val
   have hA : Nat.card A = p ^ (2 * genus K F * n) := by
-    rw [mul_comm _ n, pow_mul, ← Standard.dimNat_jacobian_eq_genus_of_isCurveFunctionField hF,
-      ← Standard.card_tateModuleLevel_eq hF.jacobian (Kbar K F) p n]
-    rfl
+    rw [← Standard.relIndex_abelianLevel hF p n, Subgroup.relIndex,
+      show (abelianLevel K F p n).subgroupOf (pi1Res K F).ker = ψ.ker from
+        Subgroup.ext fun δ ↦ (hψker δ).symm,
+      Subgroup.index_ker, MonoidHom.range_eq_top.mpr hψ, Subgroup.card_top]
   have hm : ∀ a : A, a ^ p ^ n = 1 := fun a ↦ by
     apply Multiplicative.toAdd.injective
     rw [toAdd_pow, toAdd_one]
