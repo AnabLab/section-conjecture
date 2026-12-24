@@ -26,8 +26,8 @@ For `L` of rank `c` and `|W/(W ∩ pL)| = p^f` the factor is the draft's `p^{(c-
 * `rowPush = t_χ`, `rowPull = s_χ`;
 * `baseChange_pushforward_comp_rowPullback`: `q_χ^* q_{χ,*} = Σ_{g ∈ ker χ} [g]` over `Ω`;
 * `splitisog`: (eq:splitisog). The hypotheses besides the setting are: `T_{b,n}` is finite,
-  it acts faithfully on `Z_n` through `A`, and `E` and the `q_χ^*` are defined over `k`
-  (`exists_smallE_descent` for `E`).
+  it acts faithfully on `Z_n` through `A`, and `E` and the `q_χ^*` are defined over `k`; the
+  docstring of `splitisog` says what discharges each.
 
 The character identity in `ℤ[A]` is `RowCharacters.projector_mul_sum_ker`.
 -/
@@ -197,16 +197,149 @@ theorem baseChange_pushforward_comp_rowPullback [PerfectField k]
         (AbelianVariety.End.ofHom (𝒥Z.pushforward 𝒥D (rowMap qZ qD) ≫ rowPullback qZ 𝒥Z qD 𝒥D)) =
       ∑ᶠ g ∈ (χ.ker : Set (connQuot 𝒢 hV p b n)),
         𝒥Z.autAction Ω qZ.basePointΩ (Additive.toMul (deckQuot qZ g)) := by
-  sorry
+  classical
+  have := finite_rowDeck qZ χ
+  let := Fintype.ofFinite (rowDeck qZ χ)
+  have hpull : AbelianVariety.Hom.baseChange (rowPullback qZ 𝒥Z qD 𝒥D) Ω =
+      rowPullbackΩ qZ 𝒥Z qD 𝒥D := by
+    rw [rowPullback, dite_eq_left hq]
+    exact hq.choose_spec
+  have hprod : 𝒥Z.pushforwardAt 𝒥D Ω (baseChangeMap (rowMap qZ qD) Ω) qZ.basePointΩ ≫
+      rowPullbackΩ qZ 𝒥Z qD 𝒥D =
+        ∏ τ : rowDeck qZ χ, 𝒥Z.pushforwardAt 𝒥Z Ω τ.val.hom qZ.basePointΩ :=
+    pushforwardAt_comp_pullbackAt 𝒥D 𝒥Z (isQuotient_rowMap qZ qD) qZ.basePointΩ
+  rw [AbelianVariety.End.baseChange_ofHom, AbelianVariety.Hom.baseChange_comp,
+    baseChange_pushforward 𝒥Z 𝒥D _ Ω qZ.basePointΩ, hpull, hprod]
+  change Additive.ofMul (∏ τ ∈ Finset.univ, _) = _
+  rw [ofMul_prod]
+  change ∑ τ : rowDeck qZ χ, 𝒥Z.autAction Ω qZ.basePointΩ τ = _
+  rw [← finsum_eq_sum_of_fintype]
+  refine (finsum_set_coe_eq_finsum_mem (f := fun τ ↦ 𝒥Z.autAction Ω qZ.basePointΩ τ)
+    (rowDeck qZ χ : Set (Aut (qZ.curve.baseChange Ω)))).trans ?_
+  have himage : (rowDeck qZ χ : Set (Aut (qZ.curve.baseChange Ω))) =
+      (fun c : connQuot 𝒢 hV p b n ↦ Additive.toMul (deckQuot qZ (c : levelQuot 𝒥 z 𝒢 hV p b n)))
+        '' (χ.ker : Set (connQuot 𝒢 hV p b n)) := by
+    ext τ
+    constructor
+    · rintro ⟨x, ⟨c, hc, rfl⟩, hτ⟩
+      exact ⟨c, hc, congrArg Additive.toMul hτ⟩
+    · rintro ⟨c, hc, rfl⟩
+      exact ⟨c, ⟨c, hc, rfl⟩, rfl⟩
+  have hinj : Set.InjOn
+      (fun c : connQuot 𝒢 hV p b n ↦ Additive.toMul (deckQuot qZ (c : levelQuot 𝒥 z 𝒢 hV p b n)))
+        (χ.ker : Set (connQuot 𝒢 hV p b n)) := by
+    intro c₁ _ c₂ _ h
+    have h0 : deckQuot qZ ((c₁ - c₂ : connQuot 𝒢 hV p b n) : levelQuot 𝒥 z 𝒢 hV p b n) = 0 := by
+      rw [Submodule.coe_sub, map_sub, sub_eq_zero]
+      exact congrArg Additive.ofMul h
+    exact sub_eq_zero.mp (Subtype.ext (hfaith _ (c₁ - c₂).2 h0))
+  rw [himage, finsum_mem_image hinj]
 
 /-! ### The isogeny relation -/
+
+/-- `a_n` is an epimorphism and `i_n` a monomorphism: `a_n f i_n = a_n g i_n` implies `f = g`. -/
+theorem eq_of_imageProj_comp_comp_imageIncl (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n)
+    (𝒥Z : qZ.curve.AbelJacobiSystem) (W : Submodule ℤ_[p] (tate 𝒥 Ω p))
+    {f g : imageAV qZ 𝒥Z W ⟶ imageAV qZ 𝒥Z W}
+    (h : imageProj qZ 𝒥Z W ≫ f ≫ imageIncl qZ 𝒥Z W = imageProj qZ 𝒥Z W ≫ g ≫ imageIncl qZ 𝒥Z W) :
+    f = g := by
+  have ha : Surjective (AbelianVariety.Hom.toSchemeHom (imageProj qZ 𝒥Z W)) :=
+    surjective_imageProj qZ 𝒥Z W
+  have hi : IsClosedImmersion (AbelianVariety.Hom.toSchemeHom (imageIncl qZ 𝒥Z W)) :=
+    isClosedImmersion_imageIncl qZ 𝒥Z W
+  have hi' : f ≫ imageIncl qZ 𝒥Z W = g ≫ imageIncl qZ 𝒥Z W := by
+    apply AbelianVariety.Hom.ext
+    have h' := congrArg AbelianVariety.Hom.toSchemeHom h
+    simp only [AbelianVariety.Hom.toSchemeHom_comp] at h' ⊢
+    refine ext_of_isDominant_of_isSeparated 𝒥Z.J.toOver.hom ?_
+      (AbelianVariety.Hom.toSchemeHom (imageProj qZ 𝒥Z W)) ?_
+    · simp only [Category.assoc, AbelianVariety.Hom.toSchemeHom_comp_hom]
+    · simpa only [Category.assoc] using h'
+  apply AbelianVariety.Hom.ext
+  have h' := congrArg AbelianVariety.Hom.toSchemeHom hi'
+  simp only [AbelianVariety.Hom.toSchemeHom_comp] at h'
+  exact (cancel_mono _).mp h'
+
+/-- The action `[·]` of `A ⊆ T_{b,n}` on `(J'_n)_Ω` by deck transformations. -/
+def deckRep (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n) (𝒥Z : qZ.curve.AbelJacobiSystem) :
+    Multiplicative (connQuot 𝒢 hV p b n) →* AbelianVariety.End (𝒥Z.J.baseChange Ω) where
+  toFun x := 𝒥Z.autAction Ω qZ.basePointΩ
+    (Additive.toMul (deckQuot qZ ((x.toAdd : connQuot 𝒢 hV p b n) : levelQuot 𝒥 z 𝒢 hV p b n)))
+  map_one' := by
+    simp only [toAdd_one, ZeroMemClass.coe_zero, map_zero, toMul_zero, _root_.map_one]
+  map_mul' x y := by
+    rw [toAdd_mul, Submodule.coe_add, autAction_deckQuot_add]
+
+/-- `p^b` kills `A`. -/
+theorem pow_smul_connQuot (a : connQuot 𝒢 hV p b n) : p ^ b • a = 0 := by
+  obtain ⟨_, ⟨l, hl, rfl⟩⟩ := a
+  apply Subtype.ext
+  change p ^ b • Submodule.Quotient.mk l = 0
+  rw [← Nat.cast_smul_eq_nsmul ℤ_[p], ← Submodule.Quotient.mk_smul,
+    Submodule.Quotient.mk_eq_zero, Nat.cast_pow]
+  exact Submodule.mem_sup_left (Submodule.smul_mem_pointwise_smul _ _ _ hl)
+
+/-- `wImage ⊆ A` for `W ⊆ L`. -/
+theorem wImage_le_connQuot {W : Submodule ℤ_[p] (tate 𝒥 Ω p)}
+    (hWL : W ≤ connected 𝒥 z 𝒢 hV p) : wImage 𝒢 hV p b n W ≤ connQuot 𝒢 hV p b n := by
+  rintro _ ⟨y, hy, rfl⟩
+  obtain ⟨w, hw, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hy
+  exact ⟨_, Submodule.smul_mem _ _ (hWL hw), rfl⟩
+
+/-- The elements of `W'` are `p^{b-1}`-multiples in `A`. -/
+theorem exists_eq_pow_smul_of_mem_wSel {W : Submodule ℤ_[p] (tate 𝒥 Ω p)}
+    (hWL : W ≤ connected 𝒥 z 𝒢 hV p) {x : connQuot 𝒢 hV p b n} (hx : x ∈ wSel 𝒢 hV p b n W) :
+    ∃ a, x = p ^ (b - 1) • a := by
+  obtain ⟨y, hy, hyx⟩ := hx
+  obtain ⟨w, hw, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hy
+  refine ⟨⟨Submodule.Quotient.mk w, w, hWL hw, rfl⟩, Subtype.ext ?_⟩
+  change (x : levelQuot 𝒥 z 𝒢 hV p b n) = p ^ (b - 1) • Submodule.Quotient.mk w
+  refine hyx.symm.trans ?_
+  rw [← Nat.cast_smul_eq_nsmul ℤ_[p], Nat.cast_pow]
+  rfl
+
+/-- `|W| E` in terms of `W' ⊆ A` and `deckRep`. -/
+theorem projectorNum_eq {W : Submodule ℤ_[p] (tate 𝒥 Ω p)} (hWL : W ≤ connected 𝒥 z 𝒢 hV p)
+    (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n) (𝒥Z : qZ.curve.AbelJacobiSystem) :
+    projectorNum qZ 𝒥Z W = (Nat.card (wSel 𝒢 hV p b n W) : AbelianVariety.End _) -
+      ∑ᶠ w ∈ (wSel 𝒢 hV p b n W : Set (connQuot 𝒢 hV p b n)),
+        deckRep qZ 𝒥Z (Multiplicative.ofAdd w) := by
+  have hle := wImage_le_connQuot (b := b) (n := n) hWL
+  have hcard : Nat.card (wSel 𝒢 hV p b n W) = Nat.card (wImage 𝒢 hV p b n W) :=
+    Nat.card_congr
+      { toFun := fun w ↦ ⟨w.1.1, w.2⟩
+        invFun := fun x ↦ ⟨⟨x.1, hle x.2⟩, x.2⟩
+        left_inv := fun _ ↦ rfl
+        right_inv := fun _ ↦ rfl }
+  have himage : (wImage 𝒢 hV p b n W : Set (levelQuot 𝒥 z 𝒢 hV p b n)) =
+      Subtype.val '' (wSel 𝒢 hV p b n W : Set (connQuot 𝒢 hV p b n)) := by
+    ext x
+    exact ⟨fun hx ↦ ⟨⟨x, hle hx⟩, hx, rfl⟩, by rintro ⟨w, hw, rfl⟩; exact hw⟩
+  rw [projectorNum, hcard, zsmul_one, Int.cast_natCast, himage,
+    finsum_mem_image Subtype.val_injective.injOn]
+  rfl
 
 /-- **(eq:splitisog)** `Σ_χ s_χ t_χ = [p^{(c-1)b+f}]` on `B_n` (splitlocal.tex l.157–173), with
 `p^{(c-1)b} = |A| / p^b` and `p^f = |W/(W ∩ pL)| = |wImage|` (`card_wImage`). Here `R` is a set of
 representatives of the unit orbits of the rows `χ : A → ℤ/p^b` that are nonzero modulo `p` on
-`W`, `D_{χ,n} = C_n / rowSubgroup χ` and `t_χ = q_{χ,*} i_n`, `s_χ = a_n q_χ^*`. The hypotheses:
-`T_{b,n}` is finite and acts faithfully on `Z_n` through `A`, and `E` and the `q_χ^*` are
-defined over `k`.
+`W`, `D_{χ,n} = C_n / rowSubgroup χ` and `t_χ = q_{χ,*} i_n`, `s_χ = a_n q_χ^*`.
+
+The hypotheses besides the setting, and what discharges them:
+* `[Finite (levelQuot …)]`: `T_{b,n}` is a quotient of `T/p^n T`, which is `J[p^n](Ω)` for
+  `Ω` algebraically closed of characteristic `0`, and `J[p^n](Ω)` is finite (for instance
+  `finite_and_surjective_torsionReduction` over a good model).
+* `hfaith`: `T_{b,n}` acts faithfully on `Z_n`. `C_n → X` is a geometrically connected Galois
+  cover with group `J[p^n]`, so `J[p^n]/H` acts faithfully on `C_n / H`; only the elements of
+  `A ⊆ T_{b,n}` are needed.
+* `hE`: `E` is defined over `k`. This is `exists_smallE_descent` (for `L` and `W` stable under
+  `Aut(Ω/k)`).
+* `hq`: `q_χ^*` is defined over `k`. This is the descent step of `exists_smallE_descent`:
+  `q_χ^*` over `Ω` is fixed by `Aut(Ω/k)` when `rowSubgroup χ` and the group of `Z_n` are
+  Galois stable, since then `σ` conjugates the deck group by `ker χ` to itself and fixes
+  `q_χ` and the base point. A homomorphism over `Ω` fixed by `Aut(Ω/k)` is defined over `k`
+  (rigidity and Galois descent). When `Ω/k` is Galois (e.g. `Ω = k̄`), this descent is the
+  standard result `Standard.exists_galoisDescent_hom_of_isGalois` of #813 (descent of
+  morphisms along a Galois extension), applied to the underlying morphism of schemes.
 
 Proof (l.167–173): `a_n s_χ t_χ i_n = (p^f E) q_χ^* q_{χ,*} (p^f E)` and
 `q_χ^* q_{χ,*} = Σ_{g ∈ ker χ} [g]` (`baseChange_pushforward_comp_rowPullback`), so by the
@@ -228,6 +361,59 @@ theorem splitisog [PerfectField k] [Finite (levelQuot 𝒥 z 𝒢 hV p b n)] (hb
         (rowPush qZ 𝒥Z W (qD χ) (𝒥D χ) ≫ rowPull qZ 𝒥Z W (qD χ) (𝒥D χ)) =
       ((Nat.card (connQuot 𝒢 hV p b n) / p ^ b * Nat.card (wImage 𝒢 hV p b n W) : ℕ) :
         AbelianVariety.End (imageAV qZ 𝒥Z W)) := by
-  sorry
+  set a := imageProj qZ 𝒥Z W
+  set i := imageIncl qZ 𝒥Z W
+  set e := smallE qZ 𝒥Z W
+  set N₀ := Nat.card (connQuot 𝒢 hV p b n) / p ^ b
+  set P : R → AbelianVariety.End 𝒥Z.J := fun χ ↦ AbelianVariety.End.ofHom
+    (𝒥Z.pushforward (𝒥D χ) (rowMap qZ (qD χ)) ≫ rowPullback qZ 𝒥Z (qD χ) (𝒥D χ))
+  let Φ : (imageAV qZ 𝒥Z W ⟶ imageAV qZ 𝒥Z W) →* (𝒥Z.J ⟶ 𝒥Z.J) :=
+    (AbelianVariety.Hom.leftComp _ a).comp (AbelianVariety.Hom.rightComp _ i)
+  have hΦ (f) : Φ f = a ≫ f ≫ i := rfl
+  have hai : a ≫ i = AbelianVariety.End.toHom e := imageProj_imageIncl qZ 𝒥Z W
+  have hterm (χ : R) : AbelianVariety.End.ofHom
+      (Φ (rowPush qZ 𝒥Z W (qD χ) (𝒥D χ) ≫ rowPull qZ 𝒥Z W (qD χ) (𝒥D χ))) = e * P χ * e := by
+    rw [hΦ, rowPush, rowPull]
+    simp only [Category.assoc]
+    rw [← Category.assoc a i, hai, AbelianVariety.End.ofHom_comp, ← Category.assoc,
+      AbelianVariety.End.ofHom_comp]
+    rfl
+  -- the identity in `End J'_n`
+  have key : ∑ χ : R, e * P χ * e = (N₀ * Nat.card (wImage 𝒢 hV p b n W)) • e := by
+    apply AbelianVariety.End.toHom_injective
+    apply AbelianVariety.baseChange_injective (L := Ω)
+    rw [← AbelianVariety.End.toHom_baseChange, ← AbelianVariety.End.toHom_baseChange, map_sum,
+      map_nsmul]
+    have he : AbelianVariety.End.baseChange 𝒥Z.J Ω e = projectorNum qZ 𝒥Z W :=
+      baseChange_smallE qZ 𝒥Z W hE
+    simp only [map_mul, he]
+    have hP (χ : R) : AbelianVariety.End.baseChange 𝒥Z.J Ω (P χ) =
+        ∑ᶠ g ∈ (χ.1.ker : Set (connQuot 𝒢 hV p b n)), deckRep qZ 𝒥Z (Multiplicative.ofAdd g) :=
+      baseChange_pushforward_comp_rowPullback qZ 𝒥Z (qD χ) (𝒥D χ) hfaith (hq χ)
+    simp only [hP]
+    rw [← Finset.sum_mul, ← Finset.mul_sum,
+      Finset.sum_coe_sort R (fun χ ↦ ∑ᶠ g ∈ (χ.ker : Set (connQuot 𝒢 hV p b n)),
+        deckRep qZ 𝒥Z (Multiplicative.ofAdd g)),
+      projectorNum_eq hWL qZ 𝒥Z]
+    rw [RowCharacters.projector_mul_sum_ker (deckRep qZ 𝒥Z) hb pow_smul_connQuot
+      (wSel 𝒢 hV p b n W) (fun _ hx ↦ exists_eq_pow_smul_of_mem_wSel hWL hx) R hR,
+      ← projectorNum_eq hWL qZ 𝒥Z, mul_assoc, projectorNum_mul_self, nsmul_eq_mul, nsmul_eq_mul,
+      Nat.cast_mul, mul_assoc]
+  apply AbelianVariety.End.toHom_injective
+  apply eq_of_imageProj_comp_comp_imageIncl qZ 𝒥Z W
+  rw [← hΦ, ← hΦ]
+  have hl : AbelianVariety.End.ofHom (Φ (AbelianVariety.End.toHom (∑ χ : R,
+      AbelianVariety.End.ofHom
+        (rowPush qZ 𝒥Z W (qD χ) (𝒥D χ) ≫ rowPull qZ 𝒥Z W (qD χ) (𝒥D χ))))) =
+      ∑ χ : R, e * P χ * e := by
+    change Additive.ofMul (Φ (Additive.toMul (∑ χ : R, Additive.ofMul _))) = _
+    rw [toMul_sum, map_prod, ofMul_prod]
+    exact Finset.sum_congr rfl fun χ _ ↦ hterm χ
+  have hr : AbelianVariety.End.ofHom (Φ (AbelianVariety.End.toHom
+      ((N₀ * Nat.card (wImage 𝒢 hV p b n W) : ℕ) : AbelianVariety.End (imageAV qZ 𝒥Z W)))) =
+      (N₀ * Nat.card (wImage 𝒢 hV p b n W)) • e := by
+    rw [AbelianVariety.End.toHom_natCast, map_pow, hΦ, Category.id_comp, hai]
+    rfl
+  exact congrArg AbelianVariety.End.toHom (hl.trans (key.trans hr.symm))
 
 end SectionConjecture.SplitIsog
