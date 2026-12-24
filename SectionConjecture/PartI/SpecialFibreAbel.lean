@@ -4,7 +4,8 @@ import SectionConjecture.Standard.NeronMapping
 import SectionConjecture.Standard.SplitPlace
 import SectionConjecture.Foundations.IntSubringDVR
 import SectionConjecture.Phase2.Jacobians
-import SectionConjecture.AbelianVarieties.SpecialPRank
+import OAI.ArithmeticGeometry.OrdinaryLocus.Openness.FiberDimension
+import OAI.ArithmeticGeometry.OrdinaryLocus.Openness.GeometricDimension
 import OAI.NumberTheory.Transcendence.Geo.Smooth.DimensionSmooth
 
 /-!
@@ -93,9 +94,56 @@ theorem topologicalKrullDim_eq_of_iso {S : Scheme} {Y Y' : Over S} (e : Y ≅ Y'
     topologicalKrullDim Y.left = topologicalKrullDim Y'.left :=
   IsHomeomorph.topologicalKrullDim_eq _ ((Over.forget _).mapIso e).hom.homeomorph.isHomeomorph
 
+section FibreDimension
+
+open OAI.ArithmeticGeometry.OrdinaryLocus.Openness
+
+/-- Base change of a fibre along an algebraic extension of the residue field keeps its
+dimension (as `AV.topologicalKrullDim_pullback_residueField` in
+`AbelianVarieties/SpecialPRank.lean`). -/
+private theorem topologicalKrullDim_pullback_residueField' {S : Scheme.{0}} (A : Over S) (x : S)
+    {K : Type} [Field K] [Algebra (S.residueField x) K]
+    [Algebra.IsAlgebraic (S.residueField x) K] :
+    topologicalKrullDim (pullback A.hom
+      (Spec.map (CommRingCat.ofHom (algebraMap (S.residueField x) K)) ≫
+        S.fromSpecResidueField x) : Scheme) = topologicalKrullDim (A.hom.fiber x) := by
+  rw [← IsHomeomorph.topologicalKrullDim_eq _
+    (pullbackLeftPullbackSndIso A.hom (S.fromSpecResidueField x) _).hom.homeomorph.isHomeomorph]
+  exact GeometricDimension.Construction.topologicalKrullDim_algebraic_baseChange
+    (K := S.residueField x) (L := K) (A.hom.fiberToSpecResidueField x)
+
+/-- Base change along a field point `Spec K → S` has the dimension of the fibre at its image,
+when `K` is algebraic over the residue field there (as `AV.topologicalKrullDim_pullback_eq_fiber`
+in `AbelianVarieties/SpecialPRank.lean`). -/
+private theorem topologicalKrullDim_pullback_eq_fiber' {S : Scheme.{0}} (A : Over S) {K : Type}
+    [Field K] (j : Spec (.of K) ⟶ S)
+    (h : letI := (S.descResidueField (Scheme.stalkClosedPointTo j)).hom.toAlgebra
+      Algebra.IsAlgebraic (S.residueField (j (IsLocalRing.closedPoint K))) K) :
+    topologicalKrullDim (pullback A.hom j : Scheme) =
+      topologicalKrullDim (A.hom.fiber (j (IsLocalRing.closedPoint K))) := by
+  let := (S.descResidueField (Scheme.stalkClosedPointTo j)).hom.toAlgebra
+  have hj := (Scheme.SpecToEquivOfField K S).symm_apply_apply j
+  conv_lhs => rw [← hj]
+  exact topologicalKrullDim_pullback_residueField' A _
+
+/-- The field map `κ(x) → K` of a field point `Spec K → Spec R` with image `x`, through which
+`R → K` factors (as `AV.exists_descResidueField_comp` in `AbelianVarieties/SpecialPRank.lean`). -/
+private theorem exists_descResidueField_comp' {R : CommRingCat.{0}} {K : Type} [Field K]
+    (f : R ⟶ CommRingCat.of K) :
+    ∃ ψ : R →+* (Spec R).residueField (Spec.map f (IsLocalRing.closedPoint K)),
+      ((Spec R).descResidueField (Scheme.stalkClosedPointTo (Spec.map f))).hom.comp ψ =
+        f.hom := by
+  have hj : Spec.map ((Spec R).descResidueField (Scheme.stalkClosedPointTo (Spec.map f))) ≫
+      (Spec R).fromSpecResidueField (Spec.map f (IsLocalRing.closedPoint K)) = Spec.map f :=
+    (Scheme.SpecToEquivOfField K (Spec R)).symm_apply_apply (Spec.map f)
+  refine ⟨(Spec.preimage ((Spec R).fromSpecResidueField _)).hom, ?_⟩
+  have h := congrArg Spec.preimage hj
+  rw [Spec.preimage_comp, Spec.preimage_map, Spec.preimage_map] at h
+  exact congrArg CommRingCat.Hom.hom h
+
 /-- **The special fibre of an abelian scheme has the dimension of its generic fibre**: both are
 the fibres over the points of the connected `Spec O`, where the fibre dimension is locally
-constant (`AV.topologicalKrullDim_fiber_eq`). -/
+constant (openai/math, `FiberDimension.Construction.isLocallyConstant_fiberKrullDim`). -/
 theorem topologicalKrullDim_closedFibre (A : Over (Spec (.of O))) [GrpObj A] [IsCommMonObj A]
     [IsProper A.hom] [Smooth A.hom] [GeometricallyConnected A.hom] :
     topologicalKrullDim ((closedFibre O).obj A).left =
@@ -104,8 +152,8 @@ theorem topologicalKrullDim_closedFibre (A : Over (Spec (.of O))) [GrpObj A] [Is
   let j := Spec.map (CommRingCat.ofHom (algebraMap O k))
   have ht : topologicalKrullDim (pullback A.hom t : Scheme) =
       topologicalKrullDim (A.hom.fiber (t (IsLocalRing.closedPoint _))) := by
-    refine AV.topologicalKrullDim_pullback_eq_fiber A t ?_
-    obtain ⟨ψ, hψ⟩ := AV.exists_descResidueField_comp (CommRingCat.ofHom (algebraMap O κ))
+    refine topologicalKrullDim_pullback_eq_fiber' A t ?_
+    obtain ⟨ψ, hψ⟩ := exists_descResidueField_comp' (CommRingCat.ofHom (algebraMap O κ))
     rw [CommRingCat.hom_ofHom] at hψ
     let := ((Spec (.of O)).descResidueField (Scheme.stalkClosedPointTo t)).hom.toAlgebra
     suffices hs : Function.Surjective
@@ -117,8 +165,8 @@ theorem topologicalKrullDim_closedFibre (A : Over (Spec (.of O))) [GrpObj A] [Is
     exact ⟨ψ a, RingHom.congr_fun hψ a⟩
   have hj : topologicalKrullDim (pullback A.hom j : Scheme) =
       topologicalKrullDim (A.hom.fiber (j (IsLocalRing.closedPoint _))) := by
-    refine AV.topologicalKrullDim_pullback_eq_fiber A j ?_
-    obtain ⟨ψ, hψ⟩ := AV.exists_descResidueField_comp (CommRingCat.ofHom (algebraMap O k))
+    refine topologicalKrullDim_pullback_eq_fiber' A j ?_
+    obtain ⟨ψ, hψ⟩ := exists_descResidueField_comp' (CommRingCat.ofHom (algebraMap O k))
     rw [CommRingCat.hom_ofHom] at hψ
     let := ((Spec (.of O)).descResidueField (Scheme.stalkClosedPointTo j)).hom.toAlgebra
     suffices hs : Function.Surjective
@@ -133,7 +181,10 @@ theorem topologicalKrullDim_closedFibre (A : Over (Spec (.of O))) [GrpObj A] [Is
   change topologicalKrullDim (pullback A.hom t : Scheme) =
     topologicalKrullDim (pullback A.hom j : Scheme)
   rw [ht, hj]
-  exact AV.topologicalKrullDim_fiber_eq A _ _
+  exact (FiberDimension.Construction.isLocallyConstant_fiberKrullDim A
+    ).apply_eq_of_preconnectedSpace _ _
+
+end FibreDimension
 
 /-- **The special fibre of a smooth proper model of a curve has dimension one.** The relative
 dimension of the smooth morphism `𝒳 → Spec O` is locally constant on the connected `𝒳`
