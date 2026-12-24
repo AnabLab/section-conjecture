@@ -168,6 +168,56 @@ theorem exists_inertia_cyclotomicCharacter_ne_one :
   sorry
 
 variable {k} in
+/-- **Standard result.** `f ≤ rank T_mult` for an abelian variety `A` over `k/ℚ_p` finite with
+good reduction `𝒜`, where `f` is the `p`-rank of the special fibre: `T_p A` contains the Tate
+module `ℤ_p(1)^f` of the multiplicative part of `G = 𝒜[p^∞]`.
+* The Cartier dual of `G` is `G^∨ = 𝒜^∨[p^∞]`, for the dual abelian scheme `𝒜^∨` (J. Tate,
+  *p-divisible groups*, Proc. Conf. Local Fields, Driebergen 1966, Springer 1967, §2.3). Dualizing
+  the connected–étale sequence `0 → G^{∨,0} → G^∨ → G^{∨,et} → 0` (Tate, §2.2) gives a
+  `p`-divisible subgroup `G^mult = (G^{∨,et})^∨` of `G`. Its height is that of `G^{∨,et}`, the
+  `p`-rank of the special fibre `𝒜_0^∨` of `𝒜^∨`. It is `f`: the `p`-rank is defined in D. Mumford,
+  *Abelian Varieties*, 2nd ed., 1974, §15, and `𝒜_0^∨` is isogenous to `𝒜_0` through `φ_L` for
+  an ample line bundle `L` (Mumford, §6, Application 1).
+* Over the ring of integers of `k^ur`, which is strictly henselian, `G^{∨,et}` is constant,
+  `(ℚ_p/ℤ_p)^f`, so `G^mult ≅ μ_{p^∞}^f`. Its Tate module is a rank-`f` submodule of `T_p A(k̄)` on
+  which `Gal(k̄/k^ur)`, the inertia group of `k`, acts through `χ`. `geomInertia` acts on `T`
+  through that group (its docstring), and `T_p A(k̄) = T_p A(ℂ_p)`.
+
+`T_mult` is a submodule of the free `ℤ_p`-module `T` of rank `2g`, so its `finrank` is its rank.
+
+Searched in Mathlib, TauCeti and openai/math: none of them has `p`-divisible groups over `O_k`,
+their connected–étale sequence or dual abelian schemes over a valuation ring. -/
+theorem pRank_le_finrank_multTate (A : SAV.AbVar k) {O : ValuationSubring k}
+    (𝒜 : A.GoodModel O) (hO : (PadicComplexInt p).comap (algebraMap k ℂ_[p]) = O) :
+    𝒜.pRank p ≤ Module.finrank ℤ_[p] (multTate A (PadicComplexInt p) p) := by
+  sorry
+
+variable {k} in
+/-- **Standard result.** `rank T_mult ≤ f` for an abelian variety `A` over `k/ℚ_p` finite with
+good reduction `𝒜`, where `f` is the `p`-rank of the special fibre (Tate's theorem).
+* Let `R` be the ring of integers of `k^ur`, with fraction field `k^ur`, whose absolute Galois
+  group `Gal(k̄/k^ur)` is the inertia group of `k`; `geomInertia` acts on `T = T_p A(ℂ_p) =
+  T_p A(k̄)` through that group (its docstring). `T_mult ≅ Hom_{Gal(k̄/k^ur)}(ℤ_p(1), T)`, by
+  evaluation at a generator of `ℤ_p(1)`.
+* `R` is an integrally closed noetherian domain whose fraction field has characteristic `0`, so
+  Tate's theorem gives `Hom_R(μ_{p^∞}, G_R) ≅ Hom_{Gal(k̄/k^ur)}(ℤ_p(1), T)` for `G = 𝒜[p^∞]`
+  (J. Tate, *p-divisible groups*, Proc. Conf. Local Fields, Driebergen 1966, Springer 1967, §4,
+  Theorem 4 and Corollary 1).
+* By Cartier duality `Hom_R(μ_{p^∞}, G_R) ≅ Hom_R(G^∨_R, ℚ_p/ℤ_p)`, for `G^∨ = 𝒜^∨[p^∞]` (Tate,
+  §2.3). A homomorphism from the connected part of `G^∨_R` to an étale group is `0` (Tate, §2.2),
+  so this is `Hom_R(G^{∨,et}_R, ℚ_p/ℤ_p) ≅ ℤ_p^f`: `G^{∨,et}_R` is constant since `R` is strictly
+  henselian, of height the `p`-rank of the special fibre `𝒜_0^∨` of `𝒜^∨`. It is `f`: the `p`-rank
+  is defined in D. Mumford, *Abelian Varieties*, 2nd ed., 1974, §15, and `𝒜_0^∨` is isogenous to
+  `𝒜_0` through `φ_L` for an ample line bundle `L` (Mumford, §6, Application 1).
+
+Searched in Mathlib, TauCeti and openai/math: none of them has `p`-divisible groups over `O_k`
+or Tate's theorem. -/
+theorem finrank_multTate_le_pRank (A : SAV.AbVar k) {O : ValuationSubring k}
+    (𝒜 : A.GoodModel O) (hO : (PadicComplexInt p).comap (algebraMap k ℂ_[p]) = O) :
+    Module.finrank ℤ_[p] (multTate A (PadicComplexInt p) p) ≤ 𝒜.pRank p := by
+  sorry
+
+variable {k} in
 /-- **Standard result.** `rank T_mult = f` for an abelian variety `A` over `k/ℚ_p` finite with
 good reduction `𝒜`, where `f` is the `p`-rank of the special fibre: `T_mult` is the Tate module of
 the multiplicative part of `G = 𝒜[p^∞]`, which has height `f`.
@@ -184,8 +234,8 @@ Searched in Mathlib, TauCeti and openai/math: none of them has `p`-divisible gro
 or Tate's theorem. -/
 theorem finrank_multTate (A : SAV.AbVar k) {O : ValuationSubring k} (𝒜 : A.GoodModel O)
     (hO : (PadicComplexInt p).comap (algebraMap k ℂ_[p]) = O) :
-    Module.finrank ℤ_[p] (multTate A (PadicComplexInt p) p) = 𝒜.pRank p := by
-  sorry
+    Module.finrank ℤ_[p] (multTate A (PadicComplexInt p) p) = 𝒜.pRank p :=
+  (finrank_multTate_le_pRank p A 𝒜 hO).antisymm (pRank_le_finrank_multTate p A 𝒜 hO)
 
 end Padic
 
