@@ -3,6 +3,7 @@ import SectionConjecture.PartI.BoundedDifferent
 import SectionConjecture.Foundations.JacobianPushforward
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
 import SectionConjecture.AbelianVarieties.PointTrace
+import SectionConjecture.Standard.ConnectedEtale
 import SectionConjecture.Standard.MultiplicativeTate
 import SectionConjecture.Standard.GoodReductionFactor
 import SectionConjecture.Standard.GoodReductionPRank
@@ -48,9 +49,9 @@ For `k/ℚ_p` finite and `Ω = ℂ_p`:
   `rank T_mult = f`. Both come from the standard results of `Standard/MultiplicativeTate.lean`
   (`Standard.exists_inertia_cyclotomicCharacter_ne_one`, `Standard.finrank_multTate`, Tate's
   theorem);
-* `orthogonal_eq_multTate` (goal): `L^⊥ = T_mult` for a pairing as above, so that `W` is the
+* `orthogonal_eq_multTate`: `L^⊥ = T_mult` for a pairing as above, so that `W` is the
   draft's `L^⊥ mod p`. This is the bridge that the proof of Lemma 4.1 uses;
-* `card_wSub` (goal): `|W/pL| = p^f`;
+* `card_wSub`: `|W/pL| = p^f`;
 * `wSub_spec`: the three properties of `W` asserted in `splitnorm` and `splitgood`;
 * `metrored` (goal): **Proposition 3.1** for `M = 1`.
 
@@ -331,6 +332,40 @@ theorem finrank_multTate (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k
     Module.finrank ℤ_[p] (multTate 𝒥 (PadicComplexInt p) p) = 𝒢.jac.pRank p :=
   Standard.finrank_multTate p (ofTC 𝒥.J) 𝒢.jac (comap_padicComplexInt p)
 
+/-- Base change of a basis to the residue field counts the elements of `M/pM`. -/
+private theorem card_mod_p (p : ℕ) [Fact p.Prime] (M : Type) [AddCommGroup M]
+    [Module ℤ_[p] M] [Module.Finite ℤ_[p] M] [Module.Free ℤ_[p] M] :
+    Nat.card (M ⧸ (p : ℤ_[p]) • (⊤ : Submodule ℤ_[p] M)) = p ^ Module.finrank ℤ_[p] M := by
+  let I := IsLocalRing.maximalIdeal ℤ_[p]
+  have hI : I • (⊤ : Submodule ℤ_[p] M) = (p : ℤ_[p]) • (⊤ : Submodule ℤ_[p] M) := by
+    rw [show I = _ from PadicInt.maximalIdeal_eq_span_p, Submodule.ideal_span_singleton_smul]
+  let b := (Module.finBasis ℤ_[p] M).baseChange (ℤ_[p] ⧸ I)
+  have hc : Nat.card (ℤ_[p] ⧸ I) = p := by
+    change Nat.card (IsLocalRing.ResidueField ℤ_[p]) = p
+    rw [Nat.card_congr (PadicInt.residueField (p := p)).toEquiv,
+      Nat.card_eq_fintype_card, ZMod.card]
+  rw [← hI, Nat.card_congr (TensorProduct.quotTensorEquivQuotSMul M I).symm.toEquiv,
+    Nat.card_congr b.equivFun.toEquiv, Nat.card_fun, Nat.card_fin, hc]
+
+/-- For a saturated submodule `M ≤ L`, the second isomorphism theorem identifies
+`(M + pL)/pL` with `M/pM`. -/
+private theorem card_sup_mod_p (p : ℕ) [Fact p.Prime] {T : Type} [AddCommGroup T]
+    [Module ℤ_[p] T] (M L : Submodule ℤ_[p] T) [Module.Finite ℤ_[p] M] [Module.Free ℤ_[p] M]
+    (hle : M ≤ L) (hsat : ∀ t : T, (p : ℤ_[p]) • t ∈ M → t ∈ M) :
+    Nat.card (↥(M ⊔ (p : ℤ_[p]) • L) ⧸
+      ((p : ℤ_[p]) • L).comap (M ⊔ (p : ℤ_[p]) • L).subtype) = p ^ Module.finrank ℤ_[p] M := by
+  have h : ((p : ℤ_[p]) • L).comap M.subtype = (p : ℤ_[p]) • (⊤ : Submodule ℤ_[p] M) := by
+    ext x
+    rw [Submodule.mem_comap, Submodule.mem_smul_pointwise_iff_exists,
+      Submodule.mem_smul_pointwise_iff_exists]
+    constructor
+    · rintro ⟨y, _, hy⟩
+      exact ⟨⟨y, hsat y (hy.symm ▸ x.property)⟩, Submodule.mem_top, Subtype.ext hy⟩
+    · rintro ⟨y, _, rfl⟩
+      exact ⟨y, hle y.property, rfl⟩
+  rw [← Nat.card_congr (LinearMap.quotientInfEquivSupQuotient M ((p : ℤ_[p]) • L)).toEquiv,
+    Submodule.comap_subtype_self, top_inf_eq, h, card_mod_p]
+
 variable {𝒥 z} in
 /-- **`|W/pL| = p^f`** (splitlocal.tex l.48–50: `W ⊆ L/pL` has dimension `f`).
 
@@ -342,7 +377,17 @@ theorem card_wSub (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p
     Nat.card (wSub 𝒢 (comap_padicComplexInt p) p ⧸
       ((p : ℤ_[p]) • connected 𝒥 z 𝒢 (comap_padicComplexInt p) p).comap
         (wSub 𝒢 (comap_padicComplexInt p) p).subtype) = p ^ 𝒢.jac.pRank p := by
-  sorry
+  obtain ⟨_, hr⟩ := AV.tate_card (ofTC 𝒥.J) ℂ_[p] p
+  have := TauCeti.TateModule.finite_of_natCard hr
+  have := TauCeti.TateModule.free_of_natCard hr
+  rw [← finrank_multTate p 𝒢]
+  refine card_sup_mod_p p _ _ (multTate_le_connected (exists_inertia_cycloChar_ne_one p)) ?_
+  intro t ht
+  rw [mem_multTate] at ht ⊢
+  intro τ hτ
+  apply smul_right_injective (tate 𝒥 ℂ_[p] p) (PadicInt.prime_p (p := p)).ne_zero
+  dsimp only
+  rw [← map_smul, ht τ hτ, smul_comm]
 
 variable {𝒥 z} in
 /-- **The properties of `W` used in §4**, in the form of `splitnorm` (#824) and `splitgood`
@@ -357,6 +402,34 @@ theorem wSub_spec (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p
   ⟨wSub_le_connected (exists_inertia_cycloChar_ne_one p),
     fun σ _ hw ↦ galoisTate_mem_wSub_padic p 𝒢 σ hw, card_wSub p 𝒢⟩
 
+/-- If `L^⊥ ≤ M` and the ranks of `L` and `M` add up to the rank of `T`, the restriction
+of `T → Lᵛ` to `M` has the same kernel and its image has rank zero. -/
+private theorem orthogonal_eq_of_finrank (p : ℕ) [Fact p.Prime] {T : Type} [AddCommGroup T]
+    [Module ℤ_[p] T] [Module.Finite ℤ_[p] T] [Module.Free ℤ_[p] T]
+    (e : LinearMap.BilinForm ℤ_[p] T) (L M : Submodule ℤ_[p] T)
+    (hle : e.orthogonal L ≤ M)
+    (hr : Module.finrank ℤ_[p] L + Module.finrank ℤ_[p] M = Module.finrank ℤ_[p] T) :
+    e.orthogonal L = M := by
+  let f : T →ₗ[ℤ_[p]] (L →ₗ[ℤ_[p]] ℤ_[p]) := (e.domRestrict L).flip
+  have hk : f.ker = e.orthogonal L := by
+    ext y
+    rw [LinearMap.mem_ker, LinearMap.BilinForm.mem_orthogonal_iff]
+    exact ⟨fun h x hx ↦ LinearMap.congr_fun h ⟨x, hx⟩,
+      fun h ↦ LinearMap.ext fun x ↦ h x x.property⟩
+  have hr₁ := f.ker.finrank_quotient_add_finrank
+  rw [f.quotKerEquivRange.finrank_eq] at hr₁
+  have hbound := f.range.finrank_le
+  rw [Module.finrank_linearMap_self] at hbound
+  have hkm : f.ker ≤ M := hk ▸ hle
+  have hr₂ := (f.domRestrict M).ker.finrank_quotient_add_finrank
+  rw [(f.domRestrict M).quotKerEquivRange.finrank_eq, LinearMap.ker_domRestrict,
+    (Submodule.comapSubtypeEquivOfLe hkm).finrank_eq] at hr₂
+  have hz : (f.domRestrict M).range = ⊥ := Submodule.finrank_eq_zero.mp (by omega)
+  refine le_antisymm hle ?_
+  rw [← hk]
+  exact fun y hy ↦ LinearMap.mem_ker.mpr
+    (LinearMap.congr_fun (LinearMap.range_eq_bot.mp hz) ⟨y, hy⟩)
+
 variable {𝒥 z} in
 /-- **`W = L^⊥ mod p`**: the bridge to the draft's definition of `W` (splitlocal.tex l.37–50),
 which the proof of Lemma 4.1 uses through the special Kummer classes. For a nondegenerate pairing
@@ -365,9 +438,9 @@ twist by `χ` (for example the Weil pairing of `J`, `Standard.GaloisAbelData.tat
 #880, after the choice of a generator of `ℤ_p(1)`), the orthogonal of `L` is `T_mult`. So
 `W/pL = (L^⊥ + pL)/pL`. Under the Weil pairing on `J[p]`, this is the annihilator of `L/pL`.
 
-Proof: `L^⊥ ⊆ T_mult` (`orthogonal_le_multTate`, with `galoisTate_mem_connected_padic`). Both
-are saturated in `T`. `rank L^⊥ ≥ rank T − rank L = f` (`finrank_connectedTate_add_pRank`), and
-`rank T_mult = f` (`finrank_multTate`). So `T_mult/L^⊥` is torsion free of rank `0`, hence `0`. -/
+`orthogonal_le_multTate` gives `L^⊥ ⊆ T_mult`. The rank identities
+`finrank_connectedTate_add_pRank` and `finrank_multTate` then give the reverse inclusion
+by `orthogonal_eq_of_finrank`. -/
 theorem orthogonal_eq_multTate (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
     (e : LinearMap.BilinForm ℤ_[p] (tate 𝒥 ℂ_[p] p))
     (he : ∀ σ x y, e (galoisTate 𝒥 p σ x) (galoisTate 𝒥 p σ y) =
@@ -375,7 +448,13 @@ theorem orthogonal_eq_multTate (𝒢 : GoodModels 𝒥 z (placeSubring p (algebr
     (hnd : ∀ y, (∀ x, e x y = 0) → y = 0) :
     LinearMap.BilinForm.orthogonal e (connected 𝒥 z 𝒢 (comap_padicComplexInt p) p) =
       multTate 𝒥 (PadicComplexInt p) p := by
-  sorry
+  obtain ⟨_, hr⟩ := AV.tate_card (ofTC 𝒥.J) ℂ_[p] p
+  have := TauCeti.TateModule.finite_of_natCard hr
+  have := TauCeti.TateModule.free_of_natCard hr
+  refine orthogonal_eq_of_finrank p e _ _ (orthogonal_le_multTate e he hnd
+    (fun σ _ hl ↦ galoisTate_mem_connected_padic p 𝒢 σ hl)) ?_
+  rw [finrank_multTate p 𝒢]
+  exact Standard.finrank_connectedTate_add_pRank 𝒢.jac (comap_padicComplexInt p) p
 
 variable {𝒥 z} in
 open scoped TauCeti.AlgebraicGeometry.AbelianVariety.Hom in
