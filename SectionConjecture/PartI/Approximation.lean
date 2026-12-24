@@ -160,7 +160,7 @@ section Model
 
 open Module
 
-variable {a b c r : ℕ} {B : Matrix (Fin b) (Fin a) (TauCeti.completedGroupAlgebra ℤ_[p] Γ)}
+variable {a b c r i : ℕ} {B : Matrix (Fin b) (Fin a) (TauCeti.completedGroupAlgebra ℤ_[p] Γ)}
   {C : Matrix (Fin c) (Fin b) (TauCeti.completedGroupAlgebra ℤ_[p] Γ)}
 
 omit [IsTopologicalGroup Γ] [CompactSpace Γ] in
