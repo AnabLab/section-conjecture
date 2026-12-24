@@ -25,9 +25,12 @@ over `𝒪_{ℂ_p}` containing `R`, in which `s = (t − c)/ρ` has transcendent
 `g ∈ R`, the difference between `g` and the truncation `Σ_{m<M} g_m t^m` of its expansion has
 norm at most `max(|c|, |ρ|)^M` in `V`.
 
-The axioms of `ResidueDisk` don't make `V` unique: they also hold for `R = 𝒪_{𝒳,x} ∩ 𝒪_{𝒳,x'}`
-when `t` is a uniformizer at both points, and then the Gauss point of the same disk in `]x'[` also
-contains `R`. The approximation property is what the computations of D3.7 use.
+Without the approximation property, `V` would not be unique: the other properties also hold for
+`R = 𝒪_{𝒳,x} ∩ 𝒪_{𝒳,x'}` when `t` is a uniformizer at both points, and then the Gauss point of
+the same disk in `]x'[` also contains `R`. With it, `V` is unique: since `s̄` is transcendental,
+`V` is the Gauss norm in `s` on `ℂ_p[s]`, so `|g|_V = lim_M |Σ_{m<M} g_m (c + ρS)^m|_{Gauss}` on
+`R`, which determines `V` on `F = Frac R`. The approximation property is also what the computations
+of D3.7 use.
 
 **D3.7** (`ResidueDisk.exists_artinSchreier`, proved from the goals below). Let `a ∈ R` be a unit on
 the disk whose expansion `Σ a_m T^m` has `a_1, …, a_{b−1} ∈ 𝔪_{ℂ_p}` and `a_b` a unit, with
@@ -44,11 +47,13 @@ The goals D3.7 is proved from:
 * `exists_levelScalars`: the scalars `λ_j` of the levels, a corollary of D3.2 (#895);
 * `ResidueDisk.exists_levelDisks`: the disks at the levels and the residues of `a` in their Gauss
   points, from D3.1 (#894) and the approximation property;
-* `ResidueDisk.IsGaussPoint.eq_disk`: a Gauss point determines its disk;
 * `exists_artinSchreier_extensions`: the `p^{N−j}` valuations over one Gauss point and their
-  residue fields, from `MonogenicValuation` (#918), S4 (#872) and D3.3 (#896).
+  residue fields, from `MonogenicValuation` (#918), S4 (#872) and D3.3 (#896);
+* `adjoin_eq_top_of_topLevel`: `F_D = F(u)`, from the residue degree over the Gauss point of a disk
+  of the top level `N`.
 
-`ResidueDisk.IsGaussPoint.ne` (a Gauss point is not `O_Y`) is proved here.
+`ResidueDisk.IsGaussPoint.ne` (a Gauss point is not `O_Y`) and `ResidueDisk.IsGaussPoint.eq_disk`
+(a Gauss point determines its disk) are proved here.
 
 Also here: `κ p = 𝔽̄_p`, the residue field of `𝒪_{ℂ_p}`, and `OverInt p F`, the type of
 valuation subrings of `F` over `𝒪_{ℂ_p}`, so that finite sets of them are `Finset`s. Residue fields
@@ -157,8 +162,9 @@ Setting: `V` is a valuation subring of a field `F ⊇ ℂ_p` over `𝒪_{ℂ_p}`
 `κ(s̄)` for some `s ∈ V` with `s̄` transcendental over `κ = 𝔽̄_p` (the Gauss point of a disk,
 D3.5). Let `1 ≤ j ≤ N`, `ζ` a primitive `p^N`-th root of unity, `ε = ζ^{p^{N−j}} − 1`, and `λ`, `Q`
 as in D3.2 (`exists_levelScalars`): `(1 + εX)^{p^N} − 1 = λ Q(X)`, `Q̄ = e (X^p − X)^{p^{j−1}}`. Let
-`g ∈ V` have residue `P(s̄)` with `1 ≤ deg P = d < p`. Let `F_D ⊇ F` have degree `p^N` and
-contain `y` with `y^{p^N} = 1 + λ g`.
+`g ∈ V` have residue `P(s̄)` with `1 ≤ deg P = d < p`. Let `F_D = F(y)` have degree `p^N` over
+`F`, with `y^{p^N} = 1 + λ g`. (That `y` generates `F_D` matters: if `1 + λg` is a `p`-th power in
+`F` and `F_D ⊋ F(y)`, the count below fails.)
 
 Claim: `V` has `p^{N−j}` distinct extensions `w` to `F_D` whose residue fields are function fields
 over `κ` of genus `(p − 1)(d − 1)/2` and `p`-rank `0`.
@@ -168,7 +174,8 @@ reduction `e (X^p − X)^{p^{j−1}} − P(s̄)` is irreducible of degree `p^j` 
 an extension `w` with `θ ∈ w` and residue field `κ(s̄)(θ̄)`, `(θ̄^p − θ̄)^{p^{j−1}} = P(s̄)/e`:
 compare `MonogenicValuation`, #918, for monic polynomials. The roots `ζ'` in one coset of
 `μ_{p^j}` give the same `w`, and different cosets give different ones, since then `θ` and `θ'`
-differ by more than `1`. So the `p^{N−j}` residue degrees `p^j` exhaust `[F_D : F]`. The residue
+differ by more than `1`. So the `p^{N−j}` residue degrees `p^j` exhaust `[F_D : F] = p^N`, since
+`F_D = F(y)`; these are all the extensions, with residue fields `κ(s̄)(θ̄)`. The residue
 field is a Frobenius twist of the Artin–Schreier curve `Y^p − Y = P(S)/e`, of genus
 `(p − 1)(d − 1)/2` and `p`-rank `0` (S4, #872, and D3.3, #896). Needs further decomposition. -/
 theorem exists_artinSchreier_extensions (hp2 : p ≠ 2) {V : OverInt p F} {s : F} (hs : s ∈ V.1)
@@ -184,11 +191,47 @@ theorem exists_artinSchreier_extensions (hp2 : p ≠ 2) {V : OverInt p F} {s : F
     (hgP : residue V.1 ⟨g, hg⟩ = Polynomial.aeval (residue V.1 ⟨s, hs⟩) P)
     {FD : Type} [Field FD] [Algebra F FD] [Algebra ℂ_[p] FD] [IsScalarTower ℂ_[p] F FD]
     (hdeg : Module.finrank F FD = p ^ N) (y : FD)
-    (hy : y ^ (p ^ N) = algebraMap F FD (1 + algebraMap ℂ_[p] F lam * g)) :
+    (hy : y ^ (p ^ N) = algebraMap F FD (1 + algebraMap ℂ_[p] F lam * g))
+    (hgen_y : IntermediateField.adjoin F {y} = ⊤) :
     ∃ W : Finset (OverInt p FD), W.card = p ^ (N - j) ∧ ∀ w ∈ W,
       w.1.comap (algebraMap F FD) = V.1 ∧ TauCeti.IsFunctionField (κ p) (ResidueField w.1) ∧
       2 * TauCeti.genus (κ p) (ResidueField w.1) = (p - 1) * (P.natDegree - 1) ∧
       ∀ hw : TauCeti.IsFunctionField (κ p) (ResidueField w.1), Standard.funFieldPRank p hw = 0 := by
+  sorry
+
+/-- **At the top level, `y` generates `F_D`** (draft §3, `metrodisks.tex` l.145–200; the step
+`F_D = F(u)` of D3.7).
+
+Setting: that of `exists_artinSchreier_extensions` at the top level `j = N`, without assuming that
+`y` generates `F_D`. So `V` is a valuation subring of `F ⊇ ℂ_p` over `𝒪_{ℂ_p}` with residue field
+`κ(s̄)`, `s̄` transcendental over `κ`. `ζ` is a primitive `p^N`-th root of unity, `ε = ζ − 1`,
+and `(1 + εX)^{p^N} − 1 = λ Q(X)` with `Q̄ = e (X^p − X)^{p^{N−1}}`, `e ≠ 0`. `g ∈ V` has residue
+`P(s̄)` with `1 ≤ deg P < p`. Finally `[F_D : F] = p^N` and `y^{p^N} = 1 + λ g`.
+
+Claim: `F(y) = F_D`.
+
+Proof: `θ = (y − 1)/ε` is a root of `Q(X) − g`. At the top level `deg Q̄ = p^N = deg Q`, so the
+leading coefficient of `Q` is a unit and `θ` is integral over `V`. Let `w` be an extension of `V`
+to `F(y)`. Then `θ ∈ w`, and `θ̄` is a root of `e (X^p − X)^{p^{N−1}} − P(s̄)`. This polynomial is
+irreducible of degree `p^N` over `κ(s̄)`: it is `e (Z^p − Z) − P(s̄)` in `Z = X^{p^{N−1}}`, an
+Artin–Schreier polynomial since `p ∤ deg P`, and `X^{p^{N−1}} − Z` is irreducible because
+`dZ = −P'(s̄) ds̄/e ≠ 0`. So the residue degree of `w` is at least `p^N`, and
+`[F(y) : F] ≥ p^N = [F_D : F]` by the fundamental inequality. -/
+theorem adjoin_eq_top_of_topLevel {V : OverInt p F} {s : F} (hs : s ∈ V.1)
+    (htr : Transcendental (κ p) (residue V.1 ⟨s, hs⟩))
+    (hgen : IntermediateField.adjoin (κ p) {residue V.1 ⟨s, hs⟩} = ⊤)
+    {N j : ℕ} (hj : 1 ≤ j) (hjN : j = N) {ζ : ℂ_[p]} (hζ : IsPrimitiveRoot ζ (p ^ N))
+    {lam : ℂ_[p]} (Q : Polynomial (PadicComplexInt p))
+    (hQ : Q.map (algebraMap (PadicComplexInt p) ℂ_[p]) * Polynomial.C lam =
+      (1 + Polynomial.C (ζ ^ (p ^ (N - j)) - 1) * Polynomial.X) ^ (p ^ N) - 1)
+    (hQred : ∃ e : κ p, e ≠ 0 ∧ Q.map (residue (PadicComplexInt p)) =
+      Polynomial.C e * (Polynomial.X ^ p - Polynomial.X) ^ (p ^ (j - 1)))
+    {g : F} (hg : g ∈ V.1) (P : Polynomial (κ p)) (hd1 : 1 ≤ P.natDegree) (hdp : P.natDegree < p)
+    (hgP : residue V.1 ⟨g, hg⟩ = Polynomial.aeval (residue V.1 ⟨s, hs⟩) P)
+    {FD : Type} [Field FD] [Algebra F FD] [Algebra ℂ_[p] FD] [IsScalarTower ℂ_[p] F FD]
+    (hdeg : Module.finrank F FD = p ^ N) (y : FD)
+    (hy : y ^ (p ^ N) = algebraMap F FD (1 + algebraMap ℂ_[p] F lam * g)) :
+    IntermediateField.adjoin F {y} = ⊤ := by
   sorry
 
 /-- `𝒪_{ℂ_p}` is the closed unit ball. (The same as openai/math's `Model.mem_iff_norm`, which
@@ -196,6 +239,17 @@ lies in a transcendence file.) -/
 private lemma mem_padicComplexInt_iff (x : ℂ_[p]) : x ∈ PadicComplexInt p ↔ ‖x‖ ≤ 1 := by
   rw [PadicComplex.norm_eq_norm]
   exact (Valued.toNormedField.norm_le_one_iff (x := x)).symm
+
+private lemma mem_maximalIdeal_of_norm_lt_one {a : PadicComplexInt p} (ha : ‖(a : ℂ_[p])‖ < 1) :
+    a ∈ IsLocalRing.maximalIdeal (PadicComplexInt p) := by
+  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
+  rintro ⟨u, rfl⟩
+  have h2 := (mem_padicComplexInt_iff _).mp (↑u⁻¹ : PadicComplexInt p).2
+  have h3 : ((u : PadicComplexInt p) : ℂ_[p]) * ((↑u⁻¹ : PadicComplexInt p) : ℂ_[p]) = 1 := by
+    rw [← MulMemClass.coe_mul, Units.mul_inv, OneMemClass.coe_one]
+  have h4 := congrArg norm h3
+  rw [norm_mul, norm_one] at h4
+  nlinarith [norm_nonneg ((u : PadicComplexInt p) : ℂ_[p])]
 
 /-- `(p − 1) Σ_{j=1}^N p^{N−j} = p^N − 1`: the count of the genera in D3.7. -/
 private lemma sub_one_mul_sum_pow_fin (q N : ℕ) (hq : 1 ≤ q) :
@@ -212,6 +266,23 @@ private lemma sub_one_mul_sum_pow_fin (q N : ℕ) (hq : 1 ≤ q) :
   zify [hq, Nat.one_le_pow N q hq]
   rw [mul_comm]
   exact geom_sum_mul _ _
+
+/-- `F(y/c) = F(y)` for a nonzero constant `c ∈ ℂ_p`. -/
+private lemma adjoin_div_algebraMap {FD : Type} [Field FD] [Algebra F FD] [Algebra ℂ_[p] FD]
+    [IsScalarTower ℂ_[p] F FD] (y : FD) {c : ℂ_[p]} (hc : c ≠ 0) :
+    IntermediateField.adjoin F {y / algebraMap ℂ_[p] FD c} = IntermediateField.adjoin F {y} := by
+  have hc' : algebraMap ℂ_[p] FD c = algebraMap F FD (algebraMap ℂ_[p] F c) :=
+    IsScalarTower.algebraMap_apply ℂ_[p] F FD c
+  have hc0 : algebraMap ℂ_[p] FD c ≠ 0 := (map_ne_zero _).mpr hc
+  refine le_antisymm ?_ ?_
+  · rw [IntermediateField.adjoin_simple_le_iff, hc']
+    exact div_mem (IntermediateField.mem_adjoin_simple_self F y)
+      (IntermediateField.algebraMap_mem _ _)
+  · rw [IntermediateField.adjoin_simple_le_iff]
+    have h := mul_mem (IntermediateField.mem_adjoin_simple_self F (y / algebraMap ℂ_[p] FD c))
+      (IntermediateField.algebraMap_mem (IntermediateField.adjoin F {y / algebraMap ℂ_[p] FD c})
+        (algebraMap ℂ_[p] F c))
+    rwa [← hc', div_mul_cancel₀ _ hc0] at h
 
 namespace ResidueDisk
 
@@ -260,16 +331,90 @@ theorem exists_isGaussPoint {c ρ : ℂ_[p]} (hc : ‖c‖ < 1) (hρ0 : ρ ≠ 0
     ∃ V, D.IsGaussPoint c ρ V :=
   D.exists_gaussPoint hc hρ0 hρ
 
+/-- The radius of a disk with a Gauss point is nonzero: otherwise `s = 0`. -/
+theorem IsGaussPoint.ne_zero {c ρ : ℂ_[p]} {V : OverInt p F} (h : D.IsGaussPoint c ρ V) :
+    ρ ≠ 0 := by
+  rintro rfl
+  obtain ⟨hs, htr, -⟩ := h.2.1
+  refine htr ?_
+  have h0 : (⟨_, hs⟩ : V.1) = 0 := Subtype.ext (by simp)
+  rw [h0, map_zero]
+  exact isAlgebraic_zero
+
+/-- If `V` is the Gauss point of `|t − c| ≤ |ρ|` and of `|t − c'| ≤ |ρ'|`, then `|ρ'| ≤ |ρ|`.
+Otherwise `s' = (ρ/ρ') s + (c − c')/ρ'` with `|ρ/ρ'| < 1`, so `(c − c')/ρ' ∈ 𝒪_{ℂ_p}` and the
+residue of `s'` is a constant, not transcendental. -/
+theorem IsGaussPoint.norm_le {c ρ c' ρ' : ℂ_[p]} {V : OverInt p F} (h : D.IsGaussPoint c ρ V)
+    (h' : D.IsGaussPoint c' ρ' V) : ‖ρ'‖ ≤ ‖ρ‖ := by
+  have hρ0 := IsGaussPoint.ne_zero D h
+  have hρ0' := IsGaussPoint.ne_zero D h'
+  by_contra hlt
+  rw [not_le] at hlt
+  obtain ⟨hs, -, -⟩ := h.2.1
+  obtain ⟨hs', htr', -⟩ := h'.2.1
+  have hρF : algebraMap ℂ_[p] F ρ ≠ 0 := (map_ne_zero _).mpr hρ0
+  have hρF' : algebraMap ℂ_[p] F ρ' ≠ 0 := (map_ne_zero _).mpr hρ0'
+  have ha : ‖ρ / ρ'‖ < 1 := by
+    rw [norm_div, div_lt_one (norm_pos_iff.mpr hρ0')]
+    exact hlt
+  have haO : ρ / ρ' ∈ PadicComplexInt p := (mem_padicComplexInt_iff _).mpr ha.le
+  have hid : ((D.t : F) - algebraMap ℂ_[p] F c') / algebraMap ℂ_[p] F ρ' =
+      algebraMap ℂ_[p] F (ρ / ρ') * (((D.t : F) - algebraMap ℂ_[p] F c) / algebraMap ℂ_[p] F ρ) +
+        algebraMap ℂ_[p] F ((c - c') / ρ') := by
+    simp only [map_div₀, map_sub]
+    field_simp
+    ring
+  have hbO : (c - c') / ρ' ∈ PadicComplexInt p := by
+    rw [← V.2, ValuationSubring.mem_comap]
+    have hb : algebraMap ℂ_[p] F ((c - c') / ρ') =
+        ((D.t : F) - algebraMap ℂ_[p] F c') / algebraMap ℂ_[p] F ρ' -
+          algebraMap ℂ_[p] F (ρ / ρ') *
+            (((D.t : F) - algebraMap ℂ_[p] F c) / algebraMap ℂ_[p] F ρ) := by
+      rw [hid]
+      ring
+    rw [hb]
+    exact sub_mem hs' (mul_mem (integralMap V.2 ⟨_, haO⟩).2 hs)
+  have hres : (⟨_, hs'⟩ : V.1) =
+      integralMap V.2 ⟨_, haO⟩ * ⟨_, hs⟩ + integralMap V.2 ⟨_, hbO⟩ := Subtype.ext hid
+  apply htr'
+  rw [hres, map_add, map_mul]
+  have hra : residue V.1 (integralMap V.2 ⟨_, haO⟩) = 0 := by
+    change algebraMap (κ p) (ResidueField V.1) (residue _ ⟨_, haO⟩) = 0
+    rw [(IsLocalRing.residue_eq_zero_iff _).mpr (mem_maximalIdeal_of_norm_lt_one ha), map_zero]
+  rw [hra, zero_mul, zero_add]
+  change IsAlgebraic (κ p) (algebraMap (κ p) (ResidueField V.1) (residue _ ⟨_, hbO⟩))
+  exact isAlgebraic_algebraMap _
+
 /-- **A valuation is the Gauss point of at most one disk.** If `V` is the Gauss point of
 `|t − c| ≤ |ρ|` and of `|t − c'| ≤ |ρ'|`, the two disks are equal: `|ρ| = |ρ'|` and
 `|c − c'| ≤ |ρ|`.
 
-Proof: `s = (t − c)/ρ` is a unit of `V`, since `s̄` is transcendental, so `|t − c|_V = |ρ|`. And
-`t − c = ρ' s' + (c' − c)` with `s'` a unit whose residue is transcendental, so
-`|t − c|_V = max(|ρ'|, |c' − c|)`. By symmetry, `|ρ| = |ρ'| ≥ |c − c'|`. -/
+Proof: `|ρ| = |ρ'|` by `IsGaussPoint.norm_le` both ways. Then
+`(c' − c)/ρ = s − (ρ'/ρ) s'` lies in `V` with `|ρ'/ρ| = 1`, so `(c' − c)/ρ ∈ 𝒪_{ℂ_p}`, since `V`
+lies over `𝒪_{ℂ_p}`. -/
 theorem IsGaussPoint.eq_disk {c ρ c' ρ' : ℂ_[p]} {V : OverInt p F} (h : D.IsGaussPoint c ρ V)
     (h' : D.IsGaussPoint c' ρ' V) : ‖ρ‖ = ‖ρ'‖ ∧ ‖c - c'‖ ≤ ‖ρ‖ := by
-  sorry
+  have heq : ‖ρ‖ = ‖ρ'‖ := le_antisymm (IsGaussPoint.norm_le D h' h) (IsGaussPoint.norm_le D h h')
+  refine ⟨heq, ?_⟩
+  obtain ⟨hs, -, -⟩ := h.2.1
+  obtain ⟨hs', -, -⟩ := h'.2.1
+  have hρ0 := IsGaussPoint.ne_zero D h
+  have hρ0' := IsGaussPoint.ne_zero D h'
+  have hρF : algebraMap ℂ_[p] F ρ ≠ 0 := (map_ne_zero _).mpr hρ0
+  have hρF' : algebraMap ℂ_[p] F ρ' ≠ 0 := (map_ne_zero _).mpr hρ0'
+  have haO : ρ' / ρ ∈ PadicComplexInt p := (mem_padicComplexInt_iff _).mpr (by
+    rw [norm_div, heq, div_self (norm_ne_zero_iff.mpr hρ0')])
+  have hid : algebraMap ℂ_[p] F ((c' - c) / ρ) =
+      ((D.t : F) - algebraMap ℂ_[p] F c) / algebraMap ℂ_[p] F ρ -
+        algebraMap ℂ_[p] F (ρ' / ρ) *
+          (((D.t : F) - algebraMap ℂ_[p] F c') / algebraMap ℂ_[p] F ρ') := by
+    simp only [map_div₀, map_sub]
+    field_simp
+    ring
+  have hmem : (c' - c) / ρ ∈ PadicComplexInt p := by
+    rw [← V.2, ValuationSubring.mem_comap, hid]
+    exact sub_mem hs (mul_mem (integralMap V.2 ⟨_, haO⟩).2 hs')
+  rwa [mem_padicComplexInt_iff, norm_div, div_le_one (norm_pos_iff.mpr hρ0), norm_sub_rev] at hmem
 
 /-- **The Gauss point of a disk of radius `< 1` is not `O_Y`.** In `O_Y`, `t − c` is a unit,
 since the coefficient of `T` in its expansion is `1`; in `V`, `t − c = ρ s` with `s ∈ V` and
@@ -359,9 +504,8 @@ theorem exists_levelDisks {b : ℕ} (hb2 : 2 ≤ b) (hbp : b < p) (a : D.R)
 /-- **D3.7: the Artin–Schreier valuations over a zero of the special differential** (draft §3
 l.95–212, (eq:ctmetro) and (eq:asredmetro)). Let `a ∈ R` be a unit on the disk whose expansion has
 `a_1, …, a_{b−1} ∈ 𝔪_{ℂ_p}` and `a_b ∉ 𝔪_{ℂ_p}`, with `2 ≤ b < p`. Let `F_D ⊇ F` have degree
-`p^N` and contain `u` with `u^{p^N} = a`. Then `F_D = F(u)`: `a` is not a `p`-th power in `F`,
-since otherwise the reduction of its expansion would be a `p`-th power in `κ((T))` (the Gauss norm
-on `𝒪_{ℂ_p}[[T]]` is multiplicative), while its derivative is nonzero in degree `b − 1`. Then
+`p^N` and contain `u` with `u^{p^N} = a`. Then `F_D = F(u)`: at a disk of the top level `j = N`
+below, the residue degree of an extension of its Gauss point to `F(u)` is already `p^N`. Then
 there is a finite set `S` of valuation subrings of `F_D` over `𝒪_{ℂ_p}` such that:
 * each lies over a valuation subring of `F` that contains `R` and is not `O_Y`;
 * their residue fields are function fields over `κ` of `p`-rank `0`;
@@ -382,7 +526,8 @@ Proof in the draft:
 In Lean: the scalars from `exists_levelScalars`, the disks from `exists_levelDisks`, their Gauss
 points from `exists_isGaussPoint`, which are distinct by `IsGaussPoint.eq_disk` and differ from
 `O_Y` by `IsGaussPoint.ne`, and the valuations over each from `exists_artinSchreier_extensions`,
-with `y = u/α̃`, `α̃^{p^N} = a(c)`. -/
+with `y = u/α̃`, `α̃^{p^N} = a(c)`. That `y` generates `F_D` comes from
+`adjoin_eq_top_of_topLevel` at a disk of level `N`. -/
 theorem exists_artinSchreier (hp2 : p ≠ 2) {N b : ℕ} (hb2 : 2 ≤ b) (hbp : b < p) (a : D.R)
     (ha : PowerSeries.constantCoeff (D.expand a) ∉ maximalIdeal (PadicComplexInt p))
     (hlow : ∀ m, 1 ≤ m → m < b →
@@ -416,6 +561,35 @@ theorem exists_artinSchreier (hp2 : p ≠ 2) {N b : ℕ} (hb2 : 2 ≤ b) (hbp : 
   -- their Gauss points (D3.5) and the `p^N`-th roots of the values `α x`
   choose V hV using fun x ↦ D.exists_isGaussPoint (hK x).1 (hK x).2.1 (hK x).2.2.1
   choose αt hαt using fun x ↦ IsAlgClosed.exists_pow_nat_eq (α x) (pow_pos hp N)
+  -- `y = u/α̃` satisfies `y^{p^N} = 1 + λ g` with `g = (a/α − 1)/λ`
+  have hy : ∀ x, (u / algebraMap ℂ_[p] FD (αt x)) ^ (p ^ N) = algebraMap F FD
+      (1 + algebraMap ℂ_[p] F (lamj ((lev x : ℕ) + 1)) * (((a : F) / algebraMap ℂ_[p] F (α x) - 1) /
+        algebraMap ℂ_[p] F (lamj ((lev x : ℕ) + 1)))) := by
+    intro x
+    have hl0' : algebraMap ℂ_[p] F (lamj ((lev x : ℕ) + 1)) ≠ 0 :=
+      (map_ne_zero _).mpr (hlamj _ (hl (lev x)).1 (hl (lev x)).2).1
+    rw [mul_div_cancel₀ _ hl0', add_sub_cancel, div_pow, hu, ← map_pow, hαt x,
+      IsScalarTower.algebraMap_apply ℂ_[p] F FD, ← map_div₀]
+  have hαt0 : ∀ x, αt x ≠ 0 := fun x h ↦ (hK x).2.2.2 (by
+    rw [← hαt x, h, zero_pow (pow_pos hp N).ne'])
+  -- `F_D = F(u)`, from a disk of the top level `N`, which exists since there `Σ (d − 1) = b − 1`
+  have hgenu : ∀ x, IntermediateField.adjoin F {u / algebraMap ℂ_[p] FD (αt x)} = ⊤ := by
+    intro x
+    have hN : 0 < N := Nat.zero_lt_of_lt (lev x).2
+    have hne : ∑ x with lev x = ⟨N - 1, by omega⟩, ((P x).natDegree - 1) ≠ 0 := by
+      rw [hsum]
+      omega
+    obtain ⟨x0, hx0, -⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
+    have hlev : (lev x0 : ℕ) + 1 = N := by
+      rw [(Finset.mem_filter.mp hx0).2, Fin.val_mk]
+      omega
+    obtain ⟨hs, hg, hgP⟩ := hres x0 (V x0) (hV x0)
+    obtain ⟨hs', htr, hgen⟩ := (hV x0).2.1
+    obtain ⟨-, -, Q, hQ, hQred⟩ := hlamj _ (hl (lev x0)).1 (hl (lev x0)).2
+    have htop := adjoin_eq_top_of_topLevel hs' htr hgen (hl (lev x0)).1 hlev hζ Q hQ hQred hg
+      (P x0) (hP x0).1 (hP x0).2 hgP hdeg _ (hy x0)
+    rw [adjoin_div_algebraMap u (hαt0 x), ← adjoin_div_algebraMap u (hαt0 x0)]
+    exact htop
   -- the extensions over each Gauss point
   have key : ∀ x, ∃ W : Finset (OverInt p FD), W.card = p ^ (N - ((lev x : ℕ) + 1)) ∧ ∀ w ∈ W,
       w.1.comap (algebraMap F FD) = (V x).1 ∧ TauCeti.IsFunctionField (κ p) (ResidueField w.1) ∧
@@ -425,12 +599,9 @@ theorem exists_artinSchreier (hp2 : p ≠ 2) {N b : ℕ} (hb2 : 2 ≤ b) (hbp : 
     intro x
     obtain ⟨hs, hg, hgP⟩ := hres x (V x) (hV x)
     obtain ⟨hs', htr, hgen⟩ := (hV x).2.1
-    obtain ⟨hl0, -, Q, hQ, hQred⟩ := hlamj _ (hl (lev x)).1 (hl (lev x)).2
-    refine exists_artinSchreier_extensions hp2 hs' htr hgen (hl (lev x)).1 (hl (lev x)).2 hζ Q hQ
-      hQred hg (P x) (hP x).1 (hP x).2 hgP hdeg (u / algebraMap ℂ_[p] FD (αt x)) ?_
-    have hl0' : algebraMap ℂ_[p] F (lamj ((lev x : ℕ) + 1)) ≠ 0 := (map_ne_zero _).mpr hl0
-    rw [mul_div_cancel₀ _ hl0', add_sub_cancel, div_pow, hu, ← map_pow, hαt x,
-      IsScalarTower.algebraMap_apply ℂ_[p] F FD, ← map_div₀]
+    obtain ⟨-, -, Q, hQ, hQred⟩ := hlamj _ (hl (lev x)).1 (hl (lev x)).2
+    exact exists_artinSchreier_extensions hp2 hs' htr hgen (hl (lev x)).1 (hl (lev x)).2 hζ Q hQ
+      hQred hg (P x) (hP x).1 (hP x).2 hgP hdeg _ (hy x) (hgenu x)
   choose W hWcard hW using key
   -- the Gauss points of distinct disks are distinct, so the sets `W x` are disjoint
   have hdisj' : Set.PairwiseDisjoint (↑(Finset.univ : Finset K)) W := by
