@@ -442,19 +442,27 @@ end GaloisAbelData
 
 variable {A Kb} [IsAlgClosure K Kb]
 
-/-- **Standard result: Galois-equivariant Abel data for a Jacobian.** For a coherent system of
+/-- **Standard result.** Galois-equivariant Abel data for a Jacobian. For a coherent system of
 Abel–Jacobi maps `𝒥` of a curve `X/K` and an algebraic closure `K̄`, the Jacobian `𝒥.J` has
 Galois-equivariant Abel data. Take `L = K̄(X)`, the function field of `X_{K̄}`, with `Gal(K̄/K)`
 acting through `K̄(X) = K(X) ⊗_K K̄`. Take `α` to be the Abel–Jacobi map `𝒥.abelJacobi K̄ y₀` at a
 point `y₀ ∈ X(K̄)`, read on the places of `K̄(X)`, which are the points of `X(K̄)`.
-* The Abel sums of degree-zero divisors are the classes `[D] ∈ Pic⁰(X_{K̄}) = J(K̄)`: Abel's theorem
-  and Jacobi inversion (J. S. Milne, *Jacobian Varieties*, in *Arithmetic Geometry*, Springer, 1986,
-  §1–2).
+* `(𝒥.J, AJ)` is the Albanese variety of `X_{K̄}`, so `𝒥.J ≅ Pic⁰(X_{K̄})` with `AJ(Q) = [Q − y₀]`
+  (J. S. Milne, *Jacobian Varieties*, in *Arithmetic Geometry*, Springer, 1986, Proposition 6.1,
+  with `f^P` defined in §2). The Abel sums of degree-zero divisors are their classes in
+  `Pic⁰(X_{K̄}) = J(K̄)`: Abel's theorem and Jacobi inversion (Milne, §1–2).
 * They are Galois-equivariant: `Pic⁰` and the Abel–Jacobi maps commute with base change
-  (`abelJacobi_baseChange`). The base point drops out on degree-zero divisors.
+  (`abelJacobi_baseChange`). The base point drops out on degree-zero divisors
+  (`abelJacobi_translate`).
 
-The Lean inputs are `exists_abelJacobiSystem` (#664), `exists_geometric_abel_classes` and
-`abelSum_classes`; what is missing is the identification of the places of `K̄(X)` with `X(K̄)`. -/
+Lean inputs on main: `exists_abelJacobiSystem` (#664); `exists_centre_model`
+(`PartI/CentreModel.lean`), which identifies the places of `L = Frac(k ⊗_K E)` with the prime
+divisors of `X_k`, with degrees, orders and centres; and `exists_geometric_abel_classes`
+(`PartI/PointPicard.lean`), Abel and Jacobi for the Picard variety it builds. Missing in Lean:
+* the comparison of `𝒥.J` with that Picard variety (`JacobianData` determines `J` only through
+  `IsAlbanese`; this is Milne's Proposition 6.1);
+* the semilinear action of `Gal(K̄/K)` on `K̄(X)` and the equivariance of the Abel sums under
+  it. -/
 theorem nonempty_galoisAbelData {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) :
     Nonempty (GaloisAbelData (ofTC 𝒥.J) Kb) := by
   sorry
