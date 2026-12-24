@@ -19,8 +19,14 @@ the first. This file computes the effect on the gate.
 * `gate_push`, `gate_inv_push`: the gate and its inverse change by block-diagonal label
   permutations (`turn`).
 
-The representation `ρ` is assumed multiplicative; the frame laws are not needed (the deck law of
-the diagonal recipe holds by definition, `Jet.Diagonal.deck`).
+The representation `ρ` is assumed multiplicative. The deck law of the frames is openai/math's
+(`Jet.DiagonalFrame.of_prerequisites`, using that the base is countable).
+
+The two end vertices are independent: `gate_push` conjugates by `turn` with the deck elements of
+the first and the last vertex. For a loop this is a literal conjugation only when the initial and
+final frame changes agree. At a receiver the full marking sets are reindexed first, so that the
+transported frame entries, shears and cyclic lifts are chosen by the same rule on both sides; the
+final changes are then fixed, with a fixed ratio (trmark l.321–334, basischange.tex).
 -/
 
 set_option autoImplicit false
@@ -155,33 +161,6 @@ theorem double_conj {X Y : Type} [Fintype X] [DecidableEq X] [Fintype Y] [Decida
 
 end Algebra
 
-section Deck
-
-variable {A G : Type} [CommRing A] [Group G] [Fintype G] [Algebra ℚ A] {T : Torsor A G}
-  (d : Jet.Diagonal T)
-
-/-- The augmentation correction of the diagonal recipe is compatible with translation. -/
-theorem extend_act (f : d.I → G → T) (g : G) (h : ∀ i k, T.act g (f i k) = f i (g * k))
-    (j : Option d.I) (k : G) :
-    T.act g (Jet.Diagonal.extend d f j k) = Jet.Diagonal.extend d f j (g * k) := by
-  cases j with
-  | none => simp [Jet.Diagonal.extend, Jet.Diagonal.inv]
-  | some i =>
-    have hs : ∑ k, f i (g * k) = ∑ k, f i k := Equiv.sum_comp (Equiv.mulLeft g) (f i)
-    simp [Jet.Diagonal.extend, Jet.Diagonal.inv, h, hs]
-
-/-- The deck law of the diagonal recipe: the frame entries are translates of each other. This
-needs only that the action is multiplicative, not the frame laws. -/
-theorem diagonal_deck (g : G) : Jet.Parts.Deck (Jet.Diagonal.parts d) g id (T.act g⁻¹) := by
-  constructor
-  · exact extend_act d (Jet.Diagonal.X d) g⁻¹ (by simp [Jet.Diagonal.X])
-  · intro j h
-    change _ = Jet.Diagonal.extend d (Jet.Diagonal.Y d) j (h * g)⁻¹
-    rw [mul_inv_rev]
-    exact extend_act d (Jet.Diagonal.Y d) g⁻¹ (by simp [Jet.Diagonal.Y, Jet.Diagonal.inv]) _ _
-
-end Deck
-
 section Ring
 
 variable {S : Bottom} {M : MarkedChart S} {L : Type} [Fintype L] [DecidableEq L]
@@ -224,8 +203,9 @@ theorem kit_deck (g : M.G) (x : M.F.A →+* R) (δ : R) :
       Jet.price (PowerSeries.C.comp C) y ∘ (fun u => [((1 : qbar), u)]) = y := by
     ext
     simp [Jet.price]
+  have : Countable S.C.B := CompositeHeights.countable_cage S.C
   rw [Jet.Diagonal.kit, Jet.Parts.map_deck_iff, Jet.cut, Jet.cut, ev, ev, Jet.slide_push]
-  exact Jet.Parts.Deck.map (diagonal_deck M.frame g) _
+  exact Jet.Parts.Deck.map ((Jet.DiagonalFrame.of_prerequisites.laws M.frame).deck g) _
 
 variable {ρ} (hρ : ∀ g h, ρ (g * h) = ρ g * ρ h)
 include hρ
@@ -340,9 +320,10 @@ theorem backward_push :
 
 /-- **The gate under a change of the markings** (`trmark.tex` l.256–267, `trradius.tex`
 l.377–396). With deck elements `g i` at the vertices and the conjugated label permutations, the
-moving gate is conjugated by block-diagonal label permutations, determined by the deck elements
+moving gate is multiplied by block-diagonal label permutations, determined by the deck elements
 at the two end vertices: with `a = ρ (g n)` and `b = ρ (g 0)`, it is
-`turn a⁻¹ b⁻¹ * gate * turn b a`, and `turn b a` is the inverse of `turn b⁻¹ a⁻¹`. -/
+`turn a⁻¹ b⁻¹ * gate * turn b a`, and `turn b a` is the inverse of `turn b⁻¹ a⁻¹`. The two ends are
+independent: for a loop this is a conjugation only when `a = b`. -/
 theorem gate_push :
     (MovingGates.gate C ρ D m (fun i => ρ (g i) * shear i * (ρ (g i))⁻¹)
         (fun i => Torsor.push M.F (g i) (γ i))).val =

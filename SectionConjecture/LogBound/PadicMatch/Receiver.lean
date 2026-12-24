@@ -12,7 +12,10 @@ images agree on the base and on the line coordinate, they differ by one deck ele
 (`existsUnique_push_eq`; the product of the matchings at the vertices, not one element moved
 along the route). The images of the two gates are then conjugate by the block-diagonal label
 permutations of the two end vertices (`gate_push`), provided the label permutations of the route
-correspond under the same deck elements.
+correspond under the same deck elements. The two end vertices are independent; at a receiver the
+full marking sets are reindexed first, so that the transported frame entries, shears and cyclic
+lifts are chosen by the same rule on both sides, and the final changes have a fixed ratio
+(trmark l.321–334).
 
 * `gate_map_eq_of_push`: the gate identity for given deck elements.
 * `exists_gate_map_eq`: the deck elements exist, from agreement on the base and the line.
