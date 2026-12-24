@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.ScalarGates.Stored
 import SectionConjecture.LogBound.ScalarGates.PureLog
+import SectionConjecture.LogBound.ScalarGates.ArcForm
 
 /-!
 # Pure logarithmic steps between a constant centre and an endpoint variable
@@ -24,6 +25,9 @@ root `X_a^{k/e_a}` (`n k = e_a` for the ramp roots).
   enters only the offset `pureVarCost`, through `(2D+1) N |log‖σ c‖|`, never a slope.
 * `stored_pureVarGate`: the step and the step back are stored over every number field
   containing `ζ_N` and `c`, with the budget `pureVarBudget`.
+* `pureInGate_eq_arc`, `pureOutGate_eq_arc`: both are the arc gates of `ArcGates` with an
+  empty set of marked monomials, at the constant root `c` and the ramp root `X_a^{k/e_a}`,
+  so the evaluation theorems for arc gates at raw unit roots apply to them.
 -/
 
 namespace SectionConjecture.LogBound.ScalarGates
@@ -449,6 +453,191 @@ theorem stored_pureVarGate (c : Kˣ) (a : L) {k : ℤ} (hk : 0 ≤ k) :
     exact ⟨(Q none (qbar.subtype.comp φ)).pole, fun v σ => (Q v σ).bulk⟩
 
 end Stored
+
+
+/-! ### The arc form -/
+
+section Arc
+
+open ArcGates
+
+variable {K : Type} [Field K] [CharZero K] {A : Type} [Fintype A] [DecidableEq A] [IsEmpty A]
+  {ζ : K} (hζ : IsPrimitiveRoot ζ N) {P : (A × ZMod N → ZMod N) → Perm Λ}
+  (hP : ∀ d d', P (d + d') = P d * P d') (T : (Unit → ZMod N) → Perm Λ)
+
+variable (L) in
+/-- The constant root `c` as a unit of `Puiseux L K`. -/
+def constUnit (c : Kˣ) : (Puiseux L K)ˣ :=
+  Units.map (HahnSeries.C : K →+* Puiseux L K).toMonoidHom c
+
+omit [Fintype L] [DecidableEq L] [NeZero N] [CharZero K] in
+theorem constCentre_eq_pow (c : Kˣ) : constCentre L N c = constUnit L c ^ N := by
+  apply Units.ext
+  rw [Units.val_pow_eq_pow_val]
+  show HahnSeries.C ((c : K) ^ N) = (HahnSeries.C (c : K)) ^ N
+  rw [map_pow]
+
+omit [NeZero N] [CharZero K] in
+theorem varCentre_eq_pow (e : L → ℕ+) {a : L} {k : ℤ} (hk : (N : ℤ) * k = e a) :
+    (varCentre e a : (Puiseux L K)ˣ) = rampRoot a k ^ N :=
+  centre_eq_pow (L := L) (K := K) (N := N) (A := PEmpty) e (q := ⟨a, fun b => b.elim, k⟩) hk
+
+omit [Fintype L] [DecidableEq L] [CharZero K] in
+/-- A character matrix of a list of constant series, coefficient by coefficient. -/
+theorem charMatrix_map_C {J m : Type} [Fintype J] [DecidableEq J] [Fintype m] [DecidableEq m]
+    (P' : (J → ZMod N) → Perm m) (v : J → PowerSeries K) :
+    (charMatrix ζ P' v).map (PowerSeries.map (HahnSeries.C : K →+* Puiseux L K)) =
+      charMatrix ζ P' (fun j => PowerSeries.map (HahnSeries.C : K →+* Puiseux L K) (v j)) := by
+  rw [charMatrix, charMatrix]
+  ext x y
+  simp only [Matrix.map_apply, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, map_sum,
+    map_mul, map_prod, map_pow, PowerSeries.algebraMap_apply, Algebra.algebraMap_self,
+    RingHom.id_apply, PowerSeries.map_C, HahnSeries.algebraMap_apply]
+
+include hζ hP in
+omit [Fintype L] [DecidableEq L] in
+theorem monomialFrame_of_isEmpty {L' : Type} [Fintype L'] (f : A → Puiseux L' K) :
+    monomialFrame ζ P f = 1 := by
+  have h : (fun s : A × ZMod N => (sheetRoot N ζ f s : Puiseux L' K)) = 1 :=
+    funext fun s => isEmptyElim s.1
+  rw [monomialFrame, h, charMatrix_one hζ hP]
+
+include hζ hP in
+omit [Fintype L] [DecidableEq L] in
+theorem monomialFrameInv_of_isEmpty {L' : Type} [Fintype L'] (f : A → Puiseux L' K) :
+    monomialFrameInv ζ P f = 1 := by
+  rw [monomialFrameInv]
+  have h : ∀ M : Matrix Λ Λ (Puiseux L' K), M = charMatrix ζ P (1 : A × ZMod N → Puiseux L' K) →
+      M = 1 := fun M hM => hM.trans (charMatrix_one hζ hP)
+  refine h _ ?_
+  congr 1
+  funext s
+  exact isEmptyElim s.1
+
+omit [DecidableEq L] in
+/-- The expanded moving root at the constant root `c` is `c (1+y)^{1/N}`. -/
+theorem yExpand_zAt_constUnit (c : Kˣ) :
+    yExpand ((zAt N (constUnit L c) : (Puiseux (Option L) K)ˣ) : Puiseux (Option L) K) =
+      PowerSeries.map (HahnSeries.C : K →+* Puiseux L K)
+        ((rootSeries N c : (PowerSeries K)ˣ) : PowerSeries K) := by
+  have hc : PowerSeries.constantCoeff (PowerSeries.map (HahnSeries.C : K →+* Puiseux L K)
+      ((rootSeries N c : (PowerSeries K)ˣ) : PowerSeries K)) = HahnSeries.C (c : K) := by
+    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
+      PowerSeries.coeff_zero_eq_constantCoeff_apply]
+    change HahnSeries.C (PowerSeries.constantCoeff
+      (PowerSeries.C (c : K) * PowerSeries.binomialSeries K (1 / N : ℚ))) = _
+    rw [map_mul, PowerSeries.constantCoeff_C, PowerSeries.binomialSeries_constantCoeff, mul_one]
+  apply eq_of_pow_of_isUnit (F := K) (N := N)
+  · rw [constantCoeff_yExpand, ySlice_zero_zAt, hc]
+    rfl
+  · rw [constantCoeff_yExpand, ySlice_zero_zAt]
+    exact Units.isUnit _
+  · have hr : ((N : ℕ) : ℚ) / (N : ℚ) = ((1 : ℕ) : ℚ) := by
+      rw [Nat.cast_one]
+      exact div_self (by exact_mod_cast NeZero.ne N)
+    rw [← yExpand_pow (yNonneg_zAt N _), zAt_pow,
+      yExpand_mul (yNonneg_lift _)
+        (yNonneg_one.add (fun i hi => (le_of_lt (based_yVar i hi)) none)), yExpand_lift,
+      map_add, yExpand_one, yExpand_yVar, ← map_pow, ← Units.val_pow_eq_pow_val (rootSeries N c) N,
+      val_rootSeries_pow, hr, PowerSeries.binomialSeries_nat, pow_one]
+    simp only [map_mul, PowerSeries.map_C, map_add, map_one, PowerSeries.map_X, map_pow]
+    rfl
+
+omit [DecidableEq L] in
+theorem yExpand_zAt_constUnit_inv (c : Kˣ) :
+    yExpand (↑(zAt N (constUnit L c))⁻¹ : Puiseux (Option L) K) =
+      PowerSeries.map (HahnSeries.C : K →+* Puiseux L K)
+        (((rootSeries N c)⁻¹ : (PowerSeries K)ˣ) : PowerSeries K) := by
+  have h1 := yNonneg_zAt (L := L) (K := K) N (constUnit L c)
+  have h2 : YNonneg (↑(zAt N (constUnit L c))⁻¹ : Puiseux (Option L) K) := by
+    rw [zAt_inv_val]
+    exact (yNonneg_lift _).mul
+      (yNonneg_of_mem (by simpa using yRoot_zpow_mem (L := L) (K := K) N (-1)))
+  have e1 : PowerSeries.map (HahnSeries.C : K →+* Puiseux L K)
+      (((rootSeries N c)⁻¹ : (PowerSeries K)ˣ) : PowerSeries K) *
+      PowerSeries.map (HahnSeries.C : K →+* Puiseux L K)
+        ((rootSeries N c : (PowerSeries K)ˣ) : PowerSeries K) = 1 := by
+    rw [← map_mul, Units.inv_mul, map_one]
+  have e2 : yExpand ((zAt N (constUnit L c) : (Puiseux (Option L) K)ˣ) : Puiseux (Option L) K) *
+      yExpand (↑(zAt N (constUnit L c))⁻¹ : Puiseux (Option L) K) = 1 := by
+    rw [← yExpand_mul h1 h2, Units.mul_inv, yExpand_one]
+  calc yExpand (↑(zAt N (constUnit L c))⁻¹ : Puiseux (Option L) K)
+      = (PowerSeries.map (HahnSeries.C : K →+* Puiseux L K)
+          (((rootSeries N c)⁻¹ : (PowerSeries K)ˣ) : PowerSeries K) *
+        PowerSeries.map (HahnSeries.C : K →+* Puiseux L K)
+          ((rootSeries N c : (PowerSeries K)ˣ) : PowerSeries K)) *
+        yExpand (↑(zAt N (constUnit L c))⁻¹ : Puiseux (Option L) K) := by rw [e1, one_mul]
+    _ = _ := by rw [mul_assoc, ← yExpand_zAt_constUnit c, e2, mul_one]
+
+include hζ hP in
+omit [DecidableEq L] in
+/-- With no marked monomials, the expanded arc frame at the constant root `c` is `F_tr`
+expanded at `c^N (1+y)`. -/
+theorem constFrameAt_eq_arcPhi (c : Kˣ) (mon : A → Puiseux L K) (deg : A → ℕ) :
+    constFrameAt L ζ T c = arcPhi ζ P T (constUnit L c) mon deg := by
+  have hZ : ∀ _ : Unit, YNonneg ((zAt N (constUnit L c) : (Puiseux (Option L) K)ˣ) :
+      Puiseux (Option L) K) := fun _ => yNonneg_zAt N _
+  rw [arcPhi, arcFrame, monomialFrame_of_isEmpty hζ hP, one_mul, map_yExpand_charMatrix ζ T hZ,
+    constFrameAt, pureFrameAt, charMatrix_map_C, yExpand_zAt_constUnit]
+
+include hζ hP in
+omit [DecidableEq L] in
+theorem constFrameInvAt_eq_arcPsi (c : Kˣ) (mon : A → Puiseux L K) (deg : A → ℕ) :
+    constFrameInvAt L ζ T c = arcPsi ζ P T (constUnit L c) mon deg := by
+  have hZ : ∀ _ : Unit, YNonneg (↑(zAt N (constUnit L c))⁻¹ : Puiseux (Option L) K) :=
+    fun _ => by
+      rw [zAt_inv_val]
+      exact (yNonneg_lift _).mul
+        (yNonneg_of_mem (by simpa using yRoot_zpow_mem (L := L) (K := K) N (-1)))
+  rw [arcPsi, arcFrameInv, monomialFrameInv_of_isEmpty hζ hP, mul_one,
+    map_yExpand_charMatrix ζ T hZ, constFrameInvAt, pureFrameInvAt, charMatrix_map_C,
+    yExpand_zAt_constUnit_inv]
+
+include hζ hP in
+/-- With no marked monomials, the expanded arc frame at the ramp root `X_a^{k/e_a}` is `F_tr`
+expanded at `X_a (1+y)`. -/
+theorem trFrameAt_eq_arcPhi (e : L → ℕ+) {a : L} {k : ℤ} (hk : (N : ℤ) * k = e a)
+    (mon : A → Puiseux L K) (deg : A → ℕ) :
+    trFrameAt e ζ T a k = arcPhi ζ P T (rampRoot a k) mon deg := by
+  have hq : RampSplit e N (⟨a, fun b => isEmptyElim b, k⟩ : Endpoint L K A) mon deg :=
+    ⟨funext fun b => isEmptyElim b, hk, fun b => isEmptyElim b⟩
+  rw [← frameAt_eq_arcPhi e ζ P T (fun b => isEmptyElim b) (fun b => isEmptyElim b) hq, frameAt,
+    rampFrame, monomialFrame_of_isEmpty hζ hP, one_mul]
+  rfl
+
+include hζ hP in
+theorem trFrameInvAt_eq_arcPsi (e : L → ℕ+) {a : L} {k : ℤ} (hk : (N : ℤ) * k = e a)
+    (mon : A → Puiseux L K) (deg : A → ℕ) :
+    trFrameInvAt e ζ T a k = arcPsi ζ P T (rampRoot a k) mon deg := by
+  have hq : RampSplit e N (⟨a, fun b => isEmptyElim b, k⟩ : Endpoint L K A) mon deg :=
+    ⟨funext fun b => isEmptyElim b, hk, fun b => isEmptyElim b⟩
+  rw [← frameInvAt_eq_arcPsi e ζ P T (fun b => isEmptyElim b) (fun b => isEmptyElim b) hq,
+    frameInvAt, rampFrameInv, monomialFrameInv_of_isEmpty hζ hP, mul_one]
+  rfl
+
+include hζ hP in
+/-- **The pure step into the variable is an arc gate** with no marked monomials, from the
+constant root `c` to the ramp root `X_a^{k/e_a}`. -/
+theorem pureInGate_eq_arc (e : L → ℕ+) (D : ℕ) (c : Kˣ) {a : L} {k : ℤ}
+    (hk : (N : ℤ) * k = e a) (mon : A → Puiseux L K) (deg : A → ℕ) :
+    pureInGate e D ζ T c a k =
+      centreGate D (arcPhi ζ P T (rampRoot a k) mon deg) (arcPsi ζ P T (constUnit L c) mon deg)
+        (constUnit L c ^ N) (rampRoot a k ^ N) := by
+  rw [pureInGate, trFrameAt_eq_arcPhi hζ hP T e hk mon deg,
+    constFrameInvAt_eq_arcPsi hζ hP T c mon deg, constCentre_eq_pow, varCentre_eq_pow e hk]
+
+include hζ hP in
+/-- **The pure step back is an arc gate** with no marked monomials, from the ramp root to the
+constant root. -/
+theorem pureOutGate_eq_arc (e : L → ℕ+) (D : ℕ) (c : Kˣ) {a : L} {k : ℤ}
+    (hk : (N : ℤ) * k = e a) (mon : A → Puiseux L K) (deg : A → ℕ) :
+    pureOutGate e D ζ T c a k =
+      centreGate D (arcPhi ζ P T (constUnit L c) mon deg) (arcPsi ζ P T (rampRoot a k) mon deg)
+        (rampRoot a k ^ N) (constUnit L c ^ N) := by
+  rw [pureOutGate, constFrameAt_eq_arcPhi hζ hP T c mon deg,
+    trFrameInvAt_eq_arcPsi hζ hP T e hk mon deg, constCentre_eq_pow, varCentre_eq_pow e hk]
+
+end Arc
 
 end
 
