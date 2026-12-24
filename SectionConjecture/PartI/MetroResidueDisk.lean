@@ -1,3 +1,4 @@
+import SectionConjecture.PartI.MetroCritical
 import SectionConjecture.Standard.GoodReductionValuations
 import SectionConjecture.PartI.MetroLevels
 import TauCeti.FieldTheory.FunctionField.Divisor.Principal
@@ -46,8 +47,9 @@ level the `d − 1` add up to `b − 1` (eq:ctmetro), and `Σ_j p^{N−j} (p −
 
 The goals D3.7 is proved from:
 * `exists_levelScalars`: the scalars `λ_j` of the levels, a corollary of D3.2 (#895);
-* `ResidueDisk.exists_levelDisks`: the disks at the levels and the residues of `a` in their Gauss
-  points, from D3.1 (#894) and the approximation property;
+* `ResidueDisk.exists_levelDisks` (proved): the disks at the levels and the residues of `a` in
+  their Gauss points, from D3.1 (#894, `MetroSeries.exists_disks`) and the approximation
+  property, through `ResidueDisk.residue_levelDisk`;
 * `exists_artinSchreier_extensions`: the `p^{N−j}` valuations over one Gauss point and their
   residue fields, from `MonogenicValuation` (#918), S4 (#872) and D3.3 (#896);
 * `adjoin_eq_top_of_topLevel`: `F_D = F(u)`, from the residue degree over the Gauss point of a disk
@@ -473,6 +475,281 @@ theorem IsGaussPoint.ne {c ρ : ℂ_[p]} {V : OverInt p F} (h : D.IsGaussPoint c
     ValuationSubring.mem_nonunits_iff, map_mul]
   exact (mul_le_of_le_one_right' ((OY.1.valuation_le_one_iff _).mpr hs)).trans_lt hρY
 
+end ResidueDisk
+
+/-! ### The residues at the levels (D3.1 in the Gauss points) -/
+
+open scoped Classical in
+/-- The residue in `κ` of an element of `ℂ_p`, and `0` off `𝒪_{ℂ_p}`. -/
+def redC (z : ℂ_[p]) : κ p :=
+  if h : z ∈ PadicComplexInt p then residue _ ⟨z, h⟩ else 0
+
+theorem redC_eq_zero {z : ℂ_[p]} (hz : ‖z‖ < 1) : redC z = 0 := by
+  rw [redC, dite_eq_left ((mem_padicComplexInt_iff z).mpr hz.le)]
+  exact (residue_eq_zero_iff _).mpr (mem_maximalIdeal_of_norm_lt_one hz)
+
+theorem redC_eq_redC {z w : ℂ_[p]} (hz : ‖z‖ ≤ 1) (hw : ‖w‖ ≤ 1) (h : ‖z - w‖ < 1) :
+    redC z = redC w := by
+  rw [redC, redC, dite_eq_left ((mem_padicComplexInt_iff z).mpr hz),
+    dite_eq_left ((mem_padicComplexInt_iff w).mpr hw), ← sub_eq_zero, ← map_sub]
+  exact (residue_eq_zero_iff _).mpr (mem_maximalIdeal_of_norm_lt_one h)
+
+theorem redC_ne_zero {z : ℂ_[p]} (hz : ‖z‖ = 1) : redC z ≠ 0 := by
+  rw [redC, dite_eq_left ((mem_padicComplexInt_iff z).mpr hz.le)]
+  intro h
+  rw [residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff] at h
+  have hz0 : z ≠ 0 := norm_ne_zero_iff.mp (by rw [hz]; exact one_ne_zero)
+  exact h (isUnit_iff_exists_inv.mpr ⟨⟨z⁻¹, (mem_padicComplexInt_iff _).mpr
+    (by rw [norm_inv, hz, inv_one])⟩, Subtype.ext (mul_inv_cancel₀ hz0)⟩)
+
+/-- The residue in `V` of a scalar of `𝒪_{ℂ_p}` is its residue in `κ`. -/
+theorem residue_integralMap (V : OverInt p F) {z : ℂ_[p]} (hz : z ∈ PadicComplexInt p) :
+    residue V.1 (integralMap V.2 ⟨z, hz⟩) = algebraMap (κ p) (ResidueField V.1) (redC z) := by
+  rw [redC, dite_eq_left hz]
+  rfl
+
+theorem coeff_sum_C_mul_X_pow (r : ℕ → κ p) (d i : ℕ) :
+    (∑ j ∈ Finset.Icc 1 d, Polynomial.C (r j) * Polynomial.X ^ j).coeff i =
+      if i ∈ Finset.Icc 1 d then r i else 0 := by
+  rw [Polynomial.finsetSum_coeff]
+  simp only [Polynomial.coeff_C_mul_X_pow]
+  exact Finset.sum_ite_eq (Finset.Icc 1 d) i r
+
+theorem natDegree_sum_C_mul_X_pow_le (r : ℕ → κ p) (d : ℕ) :
+    (∑ j ∈ Finset.Icc 1 d, Polynomial.C (r j) * Polynomial.X ^ j).natDegree ≤ d :=
+  Polynomial.natDegree_sum_le_of_forall_le _ _ fun _ hj ↦
+    (Polynomial.natDegree_C_mul_X_pow_le _ _).trans (Finset.mem_Icc.mp hj).2
+
+/-- **Truncation and Taylor coefficients**: truncating `a` in degree `M` moves its Taylor
+coefficient `a_i(c)`, `i < M`, by at most `|c|^{M−i}`. -/
+theorem norm_taylorCoeff_sub_le (a : PowerSeries (PadicComplexInt p)) {c : ℂ_[p]}
+    (hc : ‖c‖ < 1) {M i : ℕ} (hi : i < M) :
+    ‖MetroSeries.taylorCoeff a c i -
+      (Polynomial.taylor c (PowerSeries.trunc M (MetroSeries.toC a))).coeff i‖ ≤
+        ‖c‖ ^ (M - i) := by
+  set f : ℕ → ℂ_[p] := fun m ↦ ((m + i).choose i : ℂ_[p]) *
+    ((PowerSeries.coeff (m + i) a : PadicComplexInt p) : ℂ_[p]) * c ^ m with hf
+  have hsum : Summable f := by
+    have := MetroSeries.summable_recenter (MetroSeries.bddCoeff_toC a) hc i
+    simpa only [MetroSeries.coeff_toC] using this
+  have hdef : MetroSeries.taylorCoeff a c i = ∑' m, f m := rfl
+  have hdeg : (PowerSeries.trunc M (MetroSeries.toC a)).natDegree < M := by
+    obtain ⟨M', rfl⟩ : ∃ M', M = M' + 1 := ⟨M - 1, by omega⟩
+    exact PowerSeries.natDegree_trunc_lt _ _
+  have htay : (Polynomial.taylor c (PowerSeries.trunc M (MetroSeries.toC a))).coeff i =
+      ∑ m ∈ Finset.range (M - i), f m := by
+    rw [Polynomial.taylor_coeff, Polynomial.eval_eq_sum_range' (n := M - i)]
+    · refine Finset.sum_congr rfl fun m hm ↦ ?_
+      rw [Finset.mem_range] at hm
+      rw [Polynomial.hasseDeriv_coeff, PowerSeries.coeff_trunc, ite_eq_left (by omega),
+        MetroSeries.coeff_toC]
+    · exact (Polynomial.natDegree_hasseDeriv_le _ _).trans_lt (by omega)
+  rw [hdef, ← hsum.sum_add_tsum_nat_add (M - i), htay, add_sub_cancel_left]
+  refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (by positivity) fun m ↦ ?_
+  rw [hf, norm_mul, norm_mul, norm_pow]
+  calc ‖(((m + (M - i) + i).choose i : ℕ) : ℂ_[p])‖ *
+        ‖((PowerSeries.coeff (m + (M - i) + i) a : PadicComplexInt p) : ℂ_[p])‖ *
+          ‖c‖ ^ (m + (M - i)) ≤ 1 * 1 * ‖c‖ ^ (m + (M - i)) := by
+        gcongr
+        · exact MetroSeries.norm_natCast_le_one _
+        · exact MetroSeries.norm_coe_le_one _
+    _ ≤ ‖c‖ ^ (M - i) := by
+        rw [one_mul, one_mul]
+        exact pow_le_pow_of_le_one (norm_nonneg _) hc.le (by omega)
+
+/-- **Taylor expansion in `F`**: for `t = c + ρ s`, `Q(t) = Σ_i (taylor c Q)_i ρ^i s^i`. -/
+theorem aeval_add_mul_eq_sum {Q : Polynomial ℂ_[p]} {M : ℕ} (hQ : Q.natDegree < M)
+    (c ρ : ℂ_[p]) (s : F) :
+    Polynomial.aeval (algebraMap ℂ_[p] F c + algebraMap ℂ_[p] F ρ * s) Q =
+      ∑ i ∈ Finset.range M,
+        algebraMap ℂ_[p] F ((Polynomial.taylor c Q).coeff i * ρ ^ i) * s ^ i := by
+  have h1 : Polynomial.aeval (algebraMap ℂ_[p] F c + algebraMap ℂ_[p] F ρ * s) Q =
+      Polynomial.aeval (algebraMap ℂ_[p] F ρ * s) (Polynomial.taylor c Q) := by
+    rw [Polynomial.taylor_apply, Polynomial.aeval_comp]
+    congr 1
+    simp [add_comm]
+  rw [h1, Polynomial.aeval_eq_sum_range' (by rwa [Polynomial.natDegree_taylor])]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Algebra.smul_def, map_mul, map_pow, mul_pow]
+  ring
+
+namespace ResidueDisk
+
+variable {OY : OverInt p F} (D : ResidueDisk OY)
+
+/-- **The residue at a level in a Gauss point** (draft §3 l.113–118). Let `V` be a Gauss point
+of the disk `|t − c| ≤ |ρ|`, `α = a(c)` a unit, and `λ ≠ 0` with `|a_i(c)| |ρ|^i ≤ |λ|` for
+`i ≥ 1`, strictly for `i > d`. Then `(a/α − 1)/λ ∈ V`, with residue `P(s̄)`, where
+`P = Σ_{1≤i≤d} red(a_i(c) ρ^i/(α λ)) S^i` and `s = (t − c)/ρ`.
+
+Proof: by the approximation property of `V` with `μ = c` or `ρ` and `|μ|^M < |λ|`,
+`a = Q(t) + μ^M h` with `Q` the truncation in degree `M` and `h ∈ V`. In `t = c + ρ s`,
+`Q(t) = Σ_i Q_i(c) ρ^i s^i`, and `|Q_i(c) − a_i(c)| |ρ|^i ≤ |μ|^M`
+(`norm_taylorCoeff_sub_le`). -/
+theorem residue_levelDisk (a : D.R) {c ρ lam : ℂ_[p]} {d : ℕ} (hc : ‖c‖ < 1) (hρ1 : ‖ρ‖ < 1)
+    (hα : ‖MetroSeries.taylorCoeff (D.expand a) c 0‖ = 1) (hlam0 : lam ≠ 0)
+    (hle : ∀ i, 1 ≤ i → ‖MetroSeries.taylorCoeff (D.expand a) c i‖ * ‖ρ‖ ^ i ≤ ‖lam‖)
+    (hlt : ∀ i, d < i → ‖MetroSeries.taylorCoeff (D.expand a) c i‖ * ‖ρ‖ ^ i < ‖lam‖)
+    {V : OverInt p F} (hV : D.IsGaussPoint c ρ V) :
+    ∃ (hs : ((D.t : F) - algebraMap ℂ_[p] F c) / algebraMap ℂ_[p] F ρ ∈ V.1)
+      (hg : ((a : F) / algebraMap ℂ_[p] F (MetroSeries.taylorCoeff (D.expand a) c 0) - 1) /
+        algebraMap ℂ_[p] F lam ∈ V.1),
+      residue V.1 ⟨_, hg⟩ = Polynomial.aeval (residue V.1 ⟨_, hs⟩)
+        (∑ i ∈ Finset.Icc 1 d, Polynomial.C (redC (MetroSeries.taylorCoeff (D.expand a) c i *
+          ρ ^ i / (MetroSeries.taylorCoeff (D.expand a) c 0 * lam))) * Polynomial.X ^ i) := by
+  classical
+  set A := D.expand a
+  set α := MetroSeries.taylorCoeff A c 0 with hαdef
+  have hρ0 : ρ ≠ 0 := IsGaussPoint.ne_zero D hV
+  obtain ⟨hs, -, -⟩ := hV.2.1
+  refine ⟨hs, ?_⟩
+  set s : F := ((D.t : F) - algebraMap ℂ_[p] F c) / algebraMap ℂ_[p] F ρ with hsdef
+  -- `μ` and `M = M' + 1` with `|μ|^M < |λ|`
+  obtain ⟨μ, hμc, hμρ, hμ1, hμ0⟩ : ∃ μ : ℂ_[p], ‖c‖ ≤ ‖μ‖ ∧ ‖ρ‖ ≤ ‖μ‖ ∧ ‖μ‖ < 1 ∧ μ ≠ 0 := by
+    rcases le_total ‖c‖ ‖ρ‖ with h | h
+    · exact ⟨ρ, h, le_rfl, hρ1, hρ0⟩
+    · exact ⟨c, le_rfl, h, hc, fun h0 ↦ hρ0 (norm_le_zero_iff.mp (by simpa [h0] using h))⟩
+  have hlampos : 0 < ‖lam‖ := norm_pos_iff.mpr hlam0
+  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hlampos hμ1
+  set M' := max n d
+  have hM : ‖μ‖ ^ (M' + 1) < ‖lam‖ :=
+    lt_of_le_of_lt (pow_le_pow_of_le_one (norm_nonneg _) hμ1.le (by omega)) hn
+  have hdM : d ≤ M' := le_max_right _ _
+  -- the truncation `Q` and its Taylor coefficients `x_i = Q_i(c) ρ^i`
+  set T := PowerSeries.trunc (M' + 1) (MetroSeries.toC A)
+  have hTdeg : T.natDegree < M' + 1 := PowerSeries.natDegree_trunc_lt _ _
+  set x : ℕ → ℂ_[p] := fun i ↦ (Polynomial.taylor c T).coeff i * ρ ^ i with hx
+  have hh := hV.2.2 μ hμc hμρ a (M' + 1)
+  set h : F := ((a : F) - ∑ m ∈ Finset.range (M' + 1),
+    algebraMap ℂ_[p] F ↑(PowerSeries.coeff m A) * (D.t : F) ^ m) /
+      algebraMap ℂ_[p] F (μ ^ (M' + 1)) with hhdef
+  have hρF : algebraMap ℂ_[p] F ρ ≠ 0 := (map_ne_zero _).mpr hρ0
+  have hsum : ∑ m ∈ Finset.range (M' + 1),
+      algebraMap ℂ_[p] F ↑(PowerSeries.coeff m A) * (D.t : F) ^ m =
+        ∑ i ∈ Finset.range (M' + 1), algebraMap ℂ_[p] F (x i) * s ^ i := by
+    have ht : (D.t : F) = algebraMap ℂ_[p] F c + algebraMap ℂ_[p] F ρ * s := by
+      rw [hsdef]
+      field_simp
+      ring
+    rw [← aeval_add_mul_eq_sum hTdeg c ρ s, ← ht, Polynomial.aeval_def,
+      PowerSeries.eval₂_trunc_eq_sum_range]
+    simp only [MetroSeries.coeff_toC]
+  -- the estimates
+  have hdiff : ∀ i, ‖x i - MetroSeries.taylorCoeff A c i * ρ ^ i‖ ≤ ‖μ‖ ^ (M' + 1) := by
+    intro i
+    rcases lt_or_ge i (M' + 1) with hi | hi
+    · rw [hx, ← sub_mul, norm_mul, norm_pow, norm_sub_rev]
+      calc _ ≤ ‖c‖ ^ (M' + 1 - i) * ‖ρ‖ ^ i := by
+            gcongr
+            exact norm_taylorCoeff_sub_le A hc hi
+        _ ≤ ‖μ‖ ^ (M' + 1 - i) * ‖μ‖ ^ i := by gcongr
+        _ = ‖μ‖ ^ (M' + 1) := by rw [← pow_add]; congr 1; omega
+    · have hx0 : x i = 0 := by
+        rw [hx]
+        dsimp only
+        rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by rw [Polynomial.natDegree_taylor]; omega),
+          zero_mul]
+      rw [hx0, zero_sub, norm_neg, norm_mul, norm_pow]
+      calc _ ≤ 1 * ‖ρ‖ ^ i := by gcongr; exact MetroSeries.norm_taylorCoeff_le_one hc i
+        _ ≤ ‖μ‖ ^ i := by rw [one_mul]; gcongr
+        _ ≤ ‖μ‖ ^ (M' + 1) := pow_le_pow_of_le_one (norm_nonneg _) hμ1.le hi
+  have hαlam : ‖α * lam‖ = ‖lam‖ := by rw [norm_mul, hα, one_mul]
+  have hα0 : α ≠ 0 := norm_ne_zero_iff.mp (by rw [hα]; exact one_ne_zero)
+  have hsmall : ‖μ‖ ^ (M' + 1) / ‖lam‖ < 1 := (div_lt_one hlampos).mpr hM
+  set e : ℕ → ℂ_[p] := fun i ↦ MetroSeries.taylorCoeff A c i * ρ ^ i / (α * lam) with he
+  have he_le : ∀ i, 1 ≤ i → ‖e i‖ ≤ 1 := by
+    intro i hi
+    rw [he]
+    dsimp only
+    rw [norm_div, hαlam, norm_mul, norm_pow, div_le_one hlampos]
+    exact hle i hi
+  have hfe : ∀ i, ‖x i / (α * lam) - e i‖ < 1 := by
+    intro i
+    rw [he]
+    dsimp only
+    rw [← sub_div, norm_div, hαlam]
+    exact lt_of_le_of_lt (div_le_div_of_nonneg_right (hdiff i) hlampos.le) hsmall
+  have hf_le : ∀ i, 1 ≤ i → ‖x i / (α * lam)‖ ≤ 1 := by
+    intro i hi
+    have := IsUltrametricDist.norm_add_le_max (x i / (α * lam) - e i) (e i)
+    rw [sub_add_cancel] at this
+    exact this.trans (max_le (hfe i).le (he_le i hi))
+  set P : Polynomial (κ p) := ∑ i ∈ Finset.Icc 1 d, Polynomial.C (redC (e i)) * Polynomial.X ^ i
+    with hP
+  have hred : ∀ i, 1 ≤ i → redC (x i / (α * lam)) = P.coeff i := by
+    intro i hi
+    rw [hP, coeff_sum_C_mul_X_pow]
+    split_ifs with hid
+    · exact redC_eq_redC (hf_le i hi) (he_le i hi) (hfe i)
+    · have hid' : d < i := by
+        rw [Finset.mem_Icc] at hid
+        omega
+      have he1 : ‖e i‖ < 1 := by
+        rw [he]
+        dsimp only
+        rw [norm_div, hαlam, norm_mul, norm_pow, div_lt_one hlampos]
+        exact hlt i hid'
+      apply redC_eq_zero
+      have := IsUltrametricDist.norm_add_le_max (x i / (α * lam) - e i) (e i)
+      rw [sub_add_cancel] at this
+      exact this.trans_lt (max_lt (hfe i) he1)
+  have hP0 : P.coeff 0 = 0 := by
+    rw [hP, coeff_sum_C_mul_X_pow, ite_eq_right (by simp)]
+  -- the scalars in `V`
+  have hf0' : ‖(x 0 - α) / (α * lam)‖ < 1 := by
+    have := hdiff 0
+    rw [pow_zero, mul_one, ← hαdef] at this
+    rw [norm_div, hαlam]
+    exact lt_of_le_of_lt (div_le_div_of_nonneg_right this hlampos.le) hsmall
+  have hf0 : (x 0 - α) / (α * lam) ∈ PadicComplexInt p :=
+    (mem_padicComplexInt_iff _).mpr hf0'.le
+  have hfi : ∀ i, x (i + 1) / (α * lam) ∈ PadicComplexInt p :=
+    fun i ↦ (mem_padicComplexInt_iff _).mpr (hf_le (i + 1) (by omega))
+  have hβ' : ‖μ ^ (M' + 1) / (α * lam)‖ < 1 := by
+    rw [norm_div, hαlam, norm_pow]
+    exact hsmall
+  have hβ : μ ^ (M' + 1) / (α * lam) ∈ PadicComplexInt p := (mem_padicComplexInt_iff _).mpr hβ'.le
+  -- the identity in `F`
+  have hαF : algebraMap ℂ_[p] F α ≠ 0 := (map_ne_zero _).mpr hα0
+  have hlamF : algebraMap ℂ_[p] F lam ≠ 0 := (map_ne_zero _).mpr hlam0
+  have hμF : algebraMap ℂ_[p] F (μ ^ (M' + 1)) ≠ 0 := (map_ne_zero _).mpr (pow_ne_zero _ hμ0)
+  set S' : F := ∑ i ∈ Finset.range M', algebraMap ℂ_[p] F (x (i + 1)) * s ^ (i + 1) with hS'
+  have ha : (a : F) = algebraMap ℂ_[p] F (x 0) + S' + algebraMap ℂ_[p] F (μ ^ (M' + 1)) * h := by
+    have hsplit := Finset.sum_range_succ' (fun i ↦ algebraMap ℂ_[p] F (x i) * s ^ i) M'
+    simp only [pow_zero, mul_one] at hsplit
+    rw [hS', add_comm (algebraMap ℂ_[p] F (x 0)), ← hsplit, ← hsum, hhdef]
+    field_simp
+    ring
+  have hS'div : ∑ i ∈ Finset.range M', algebraMap ℂ_[p] F (x (i + 1) / (α * lam)) * s ^ (i + 1) =
+      S' / (algebraMap ℂ_[p] F α * algebraMap ℂ_[p] F lam) := by
+    rw [hS', Finset.sum_div]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [map_div₀, map_mul (algebraMap ℂ_[p] F) α lam, div_mul_eq_mul_div]
+  have hgeq : ((a : F) / algebraMap ℂ_[p] F α - 1) / algebraMap ℂ_[p] F lam =
+      algebraMap ℂ_[p] F ((x 0 - α) / (α * lam)) +
+        ∑ i ∈ Finset.range M', algebraMap ℂ_[p] F (x (i + 1) / (α * lam)) * s ^ (i + 1) +
+          algebraMap ℂ_[p] F (μ ^ (M' + 1) / (α * lam)) * h := by
+    rw [hS'div, ha]
+    simp only [map_div₀, map_sub, map_mul]
+    field_simp
+    ring
+  set G : V.1 := integralMap V.2 ⟨_, hf0⟩ +
+    ∑ i ∈ Finset.range M', integralMap V.2 ⟨_, hfi i⟩ * ⟨s, hs⟩ ^ (i + 1) +
+      integralMap V.2 ⟨_, hβ⟩ * ⟨h, hh⟩ with hG
+  have hGeq : (G : F) = ((a : F) / algebraMap ℂ_[p] F α - 1) / algebraMap ℂ_[p] F lam := by
+    rw [hgeq, hG]
+    simp only [AddMemClass.coe_add, MulMemClass.coe_mul, SubmonoidClass.coe_pow,
+      AddSubmonoidClass.coe_finsetSum]
+    rfl
+  refine ⟨hGeq ▸ G.2, ?_⟩
+  have hGsub : (⟨_, hGeq ▸ G.2⟩ : V.1) = G := Subtype.ext hGeq.symm
+  rw [hGsub, hG, map_add, map_add, map_sum, map_mul, residue_integralMap, residue_integralMap,
+    redC_eq_zero hf0', redC_eq_zero hβ', map_zero, zero_mul, add_zero, zero_add,
+    Polynomial.aeval_eq_sum_range' (lt_of_le_of_lt (natDegree_sum_C_mul_X_pow_le _ d)
+      (by omega : d < M' + 1)), Finset.sum_range_succ', hP0, zero_smul, add_zero]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_mul, map_pow, residue_integralMap, hred (i + 1) (by omega), Algebra.smul_def]
+
 /-- **The disks at the levels and the residues there, from D3.1** (draft §3, `metrodisks.tex`
 l.95–140, eq:ctmetro; #894).
 
@@ -518,7 +795,95 @@ theorem exists_levelDisks {b : ℕ} (hb2 : 2 ≤ b) (hbp : b < p) (a : D.R)
         ∃ (hs : ((D.t : F) - algebraMap ℂ_[p] F (c x)) / algebraMap ℂ_[p] F (ρ x) ∈ V.1)
           (hg : ((a : F) / algebraMap ℂ_[p] F (α x) - 1) / algebraMap ℂ_[p] F (lam (lev x)) ∈ V.1),
           residue V.1 ⟨_, hg⟩ = Polynomial.aeval (residue V.1 ⟨_, hs⟩) (P x) := by
-  sorry
+  classical
+  have hcond : MetroSeries.Cond b (D.expand a) := ⟨hb2, hbp, hlow, hb⟩
+  set A := D.expand a with hA
+  have hq : ∀ l, ‖lam l‖ ∈ Set.Ioo (0 : ℝ) 1 := fun l ↦ ⟨norm_pos_iff.mpr (hlam0 l), hlam1 l⟩
+  choose C hCcrit hCcover hCdisj hCsum using fun l ↦ MetroSeries.exists_disks hcond (hq l)
+  have hcn : ∀ l, ∀ c ∈ C l, ‖c‖ < 1 :=
+    fun l c hc ↦ MetroSeries.norm_lt_one_of_mem_criticalPoints hcond (hCcrit l c hc)
+  choose ρ hρ using fun x : (Σ l : L, C l) ↦
+    MetroSeries.exists_norm_eq_radius hcond (hcn x.1 x.2 x.2.2) (hlam0 x.1) (hlam1 x.1)
+  -- `α = a(c)` is a unit
+  have hα : ∀ c : ℂ_[p], ‖c‖ < 1 → ‖MetroSeries.taylorCoeff A c 0‖ = 1 := by
+    intro c hc
+    have ha0 : ‖((PowerSeries.coeff 0 A : PadicComplexInt p) : ℂ_[p])‖ = 1 := by
+      rw [PowerSeries.coeff_zero_eq_constantCoeff_apply]
+      exact le_antisymm (MetroSeries.norm_coe_le_one _)
+        (not_lt.mp ((MetroSeries.mem_maximalIdeal_iff _).not.mp ha))
+    have hsub := MetroSeries.norm_coeff_recenter_sub_le (MetroSeries.norm_coeff_toC_le_one A) hc 0
+    rw [← MetroSeries.taylorCoeff_eq, MetroSeries.coeff_toC] at hsub
+    have hlt : ‖MetroSeries.taylorCoeff A c 0 - ((PowerSeries.coeff 0 A : PadicComplexInt p) :
+        ℂ_[p])‖ < ‖((PowerSeries.coeff 0 A : PadicComplexInt p) : ℂ_[p])‖ := by
+      rw [ha0]
+      exact hsub.trans_lt hc
+    have := IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne
+    rw [sub_add_cancel, ha0, max_eq_right (hlt.le.trans ha0.le)] at this
+    exact this
+  -- the facts at each disk
+  have hx : ∀ x : (Σ l : L, C l), ‖(x.2 : ℂ_[p])‖ < 1 ∧ ‖ρ x‖ ∈ Set.Ioo (0 : ℝ) 1 ∧
+      MetroSeries.oscillation b A x.2 ‖ρ x‖ = ‖lam x.1‖ := fun x ↦ by
+    have := MetroSeries.radius_spec hcond (hcn x.1 x.2 x.2.2) (hq x.1)
+    rw [← hρ x] at this
+    exact ⟨hcn x.1 x.2 x.2.2, this⟩
+  let P : (Σ l : L, C l) → Polynomial (κ p) := fun x ↦
+    ∑ i ∈ Finset.Icc 1 (MetroSeries.topIndex b A x.2 ‖ρ x‖),
+      Polynomial.C (redC (MetroSeries.taylorCoeff A x.2 i * ρ x ^ i /
+        (MetroSeries.taylorCoeff A x.2 0 * lam x.1))) * Polynomial.X ^ i
+  have hdeg : ∀ x, (P x).natDegree = MetroSeries.topIndex b A x.2 ‖ρ x‖ := by
+    intro x
+    obtain ⟨hc, ⟨hr0, -⟩, hosc⟩ := hx x
+    obtain ⟨hd1, hd⟩ := MetroSeries.topIndex_spec (b := b) (a := A) (c := (x.2 : ℂ_[p]))
+      (by omega) hr0.le
+    refine Polynomial.natDegree_eq_of_le_of_coeff_ne_zero (natDegree_sum_C_mul_X_pow_le _ _) ?_
+    rw [coeff_sum_C_mul_X_pow, ite_eq_left (Finset.mem_Icc.mpr ⟨hd1, le_rfl⟩)]
+    apply redC_ne_zero
+    rw [norm_div, norm_mul, norm_mul, norm_pow, hα _ hc, one_mul, hd, hosc,
+      div_self (norm_pos_iff.mpr (hlam0 _)).ne']
+  refine ⟨Σ l : L, C l, inferInstance, Sigma.fst, fun x ↦ x.2, ρ,
+    fun x ↦ MetroSeries.taylorCoeff A x.2 0, P, fun x ↦ ?_, fun x y hxy ↦ ?_, fun x ↦ ?_,
+    fun l ↦ ?_, fun x V hV ↦ ?_⟩
+  · obtain ⟨hc, ⟨hr0, hr1⟩, -⟩ := hx x
+    refine ⟨hc, norm_pos_iff.mp hr0, hr1, ?_⟩
+    exact norm_ne_zero_iff.mp (by rw [hα _ hc]; exact one_ne_zero)
+  · -- distinct disks: equal disks have equal levels (`oscillation_congr`)
+    by_contra hcon
+    push Not at hcon
+    obtain ⟨hle, heq⟩ := hcon
+    obtain ⟨hcx, ⟨hrx0, hrx1⟩, hoscx⟩ := hx x
+    obtain ⟨hcy, -, hoscy⟩ := hx y
+    have hlev : x.1 = y.1 := by
+      apply hlaminj
+      rw [← hoscx, ← hoscy, ← heq]
+      exact (MetroSeries.oscillation_congr hcond hcx hcy hrx0 hrx1 (by rwa [norm_sub_rev])).symm
+    have hρx := hρ x
+    have hρy := hρ y
+    obtain ⟨l, c, hc⟩ := x
+    obtain ⟨l', c', hc'⟩ := y
+    dsimp only at hlev hle heq hρx hρy
+    subst hlev
+    have hcc : c ≠ c' := fun h ↦ hxy (by subst h; rfl)
+    refine Set.disjoint_left.mp (hCdisj l hc hc' hcc)
+      (Metric.mem_closedBall_self (hρx ▸ norm_nonneg _)) ?_
+    rw [Metric.mem_closedBall, dist_eq_norm, ← hρy, ← heq]
+    exact hle
+  · rw [hdeg]
+    have := (hx x).2.1.1
+    exact ⟨(MetroSeries.topIndex_spec (b := b) (a := A) (c := (x.2 : ℂ_[p])) (by omega)
+      this.le).1, MetroSeries.topIndex_le.trans_lt hbp⟩
+  · rw [← hCsum l, Finset.sum_filter, Fintype.sum_sigma, Finset.sum_eq_single l]
+    · simp only [ite_true]
+      rw [← Finset.sum_coe_sort (C l)]
+      refine Finset.sum_congr rfl fun c _ ↦ ?_
+      rw [hdeg, hρ ⟨l, c⟩]
+    · intro l' _ hne
+      exact Finset.sum_eq_zero fun c _ ↦ ite_eq_right hne
+    · intro h
+      exact absurd (Finset.mem_univ l) h
+  · obtain ⟨hc, ⟨hr0, hr1⟩, hosc⟩ := hx x
+    exact D.residue_levelDisk a hc hr1 (hα _ hc) (hlam0 x.1)
+      (fun i hi ↦ hosc ▸ MetroSeries.norm_taylorCoeff_mul_pow_le hcond hc hr0 hr1 hi)
+      (fun i hi ↦ hosc ▸ MetroSeries.norm_taylorCoeff_mul_pow_lt hcond hc hr0 hr1 hi) hV
 
 /-- **D3.7: the Artin–Schreier valuations over a zero of the special differential** (draft §3
 l.95–212, (eq:ctmetro) and (eq:asredmetro)). Let `a ∈ R` be a unit on the disk whose expansion has
