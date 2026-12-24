@@ -5,18 +5,19 @@ import SectionConjecture.PartI.LocalCoverTranslation
 
 Item L2 of the Theorem 5.1 work list (#557, #586), second part. The covers `Y_n`, `Z_n` and
 `D_{χ,n}` of §4 (splitlocal.tex l.21–75, l.104–113) are quotients of a local cover
-`C_N = X ×_{A,[N]} A` by a group `H ⊆ A[N]` of translations. There is no quotient construction
+`C_N = X ×_{A,[N]} A` by a group `H ⊆ J[N]` of translations. There is no quotient construction
 for schemes here, so, as for `GoodModels`, a quotient is a structure, and its existence is a goal
 (stated separately); later steps take a quotient as a parameter.
 
-* `Torsion 𝒥 k Ω N = A[N](Ω)` and `translateT t`, the translation by `t ∈ A[N](Ω)`;
+* `Torsion 𝒥 Ω N = J[N](Ω)` and `translateT t`, the translation by `t ∈ J[N](Ω)`
+  (`translateΩ` of `LocalCoverTranslation.lean`);
 * `CoverQuotient 𝒥 z Ω N H`: a curve `curve` over `k` with `π : C_N → curve` such that `π_Ω` is
   invariant under the translations by `H`, and every morphism from `C_N` (over `k`), or from
   `(C_N)_Ω` (over `Ω`), invariant under `H` factors uniquely through `π`, resp. `π_Ω`;
 * `CoverQuotient.lift`, `liftΩ`, `hom_ext`, `homΩ_ext`: the universal properties;
 * `CoverQuotient.toCurve : curve → X_k` and the base points `basePoint`, `basePointΩ`;
-* `CoverQuotient.deck q : Multiplicative A[N](Ω) →* Aut (curve_Ω)`: the translations descend to the
-  quotient since `A[N]` is commutative, and `H` acts trivially (`deck_eq_one_of_mem`);
+* `CoverQuotient.deck q : Multiplicative J[N](Ω) →* Aut (curve_Ω)`: the translations descend to the
+  quotient since `J[N]` is commutative, and `H` acts trivially (`deck_eq_one_of_mem`);
 * `CoverQuotient.map q q' h hH : curve → curve'` for quotients at levels `N = N' d` with
   `d H ⊆ H'`, compatible with `π`, `toCurve` and the deck actions.
 -/
@@ -30,66 +31,67 @@ namespace SectionConjecture.LocalCover
 
 variable {K : Type} [Field K] {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem)
   {k : Type} [Field k] [Algebra K k] (z : X.Point k) (Ω : Type) [Field Ω] [Algebra k Ω]
+  [Algebra K Ω] [IsScalarTower K k Ω]
 
 local notation "sΩ" => Spec.map (CommRingCat.ofHom (algebraMap k Ω))
 
 /-! ### Torsion points and the translations by them -/
 
-variable (k) in
-/-- `A[N](Ω)`: the `N`-torsion points of `A = J_k` over `Ω`. -/
-abbrev Torsion (N : ℕ) : AddSubgroup ((ofTC (jac 𝒥 k)).Point Ω) :=
+omit [Algebra k Ω] [IsScalarTower K k Ω] in
+/-- `J[N](Ω)`: the `N`-torsion points of `J` over `Ω`, which act on `(C_N)_Ω` by translation. -/
+abbrev Torsion (N : ℕ) : AddSubgroup ((ofTC 𝒥.J).Point Ω) :=
   AddSubgroup.torsionBy _ (N : ℤ)
 
 variable {𝒥 Ω}
 
-theorem Torsion.nsmul {N : ℕ} (t : Torsion 𝒥 k Ω N) :
-    N • (t : (ofTC (jac 𝒥 k)).Point Ω) = 0 :=
+theorem Torsion.nsmul {N : ℕ} (t : Torsion 𝒥 Ω N) :
+    N • (t : (ofTC 𝒥.J).Point Ω) = 0 :=
   AddSubgroup.torsionBy.nsmul_iff.mp t.2
 
 variable (𝒥) in
-/-- Multiplication by `d`, `A[N](Ω) → A[N'](Ω)` for `N = N' d`. -/
-def torsionMap {N N' d : ℕ} (h : N = N' * d) : Torsion 𝒥 k Ω N →+ Torsion 𝒥 k Ω N' where
-  toFun t := ⟨d • (t : (ofTC (jac 𝒥 k)).Point Ω), AddSubgroup.torsionBy.nsmul_iff.mpr (by
+/-- Multiplication by `d`, `J[N](Ω) → J[N'](Ω)` for `N = N' d`. -/
+def torsionMap {N N' d : ℕ} (h : N = N' * d) : Torsion 𝒥 Ω N →+ Torsion 𝒥 Ω N' where
+  toFun t := ⟨d • (t : (ofTC 𝒥.J).Point Ω), AddSubgroup.torsionBy.nsmul_iff.mpr (by
     rw [smul_smul, ← h]
     exact Torsion.nsmul t)⟩
   map_zero' := Subtype.ext (smul_zero d)
-  map_add' s t := Subtype.ext (smul_add d (s : (ofTC (jac 𝒥 k)).Point Ω) t)
+  map_add' s t := Subtype.ext (smul_add d (s : (ofTC 𝒥.J).Point Ω) t)
 
 @[simp]
-theorem coe_torsionMap {N N' d : ℕ} (h : N = N' * d) (t : Torsion 𝒥 k Ω N) :
-    (torsionMap 𝒥 h t : (ofTC (jac 𝒥 k)).Point Ω) = d • (t : (ofTC (jac 𝒥 k)).Point Ω) :=
+theorem coe_torsionMap {N N' d : ℕ} (h : N = N' * d) (t : Torsion 𝒥 Ω N) :
+    (torsionMap 𝒥 h t : (ofTC 𝒥.J).Point Ω) = d • (t : (ofTC 𝒥.J).Point Ω) :=
   rfl
 
 variable (𝒥) in
-/-- Translation by `t ∈ A[N](Ω)` on `(C_N)_Ω`. -/
-abbrev translateT {N : ℕ} (t : Torsion 𝒥 k Ω N) :
+/-- Translation by `t ∈ J[N](Ω)` on `(C_N)_Ω`. -/
+abbrev translateT {N : ℕ} (t : Torsion 𝒥 Ω N) :
     (baseChangeOver k Ω).obj (cover 𝒥 z N) ⟶ (baseChangeOver k Ω).obj (cover 𝒥 z N) :=
-  translate 𝒥 z Ω N t (Torsion.nsmul t)
+  translateΩ 𝒥 z Ω N t (Torsion.nsmul t)
 
 @[reassoc]
-theorem translateT_toCurve {N : ℕ} (t : Torsion 𝒥 k Ω N) :
+theorem translateT_toCurve {N : ℕ} (t : Torsion 𝒥 Ω N) :
     translateT 𝒥 z t ≫ (baseChangeOver k Ω).map (toCurve 𝒥 z N) =
       (baseChangeOver k Ω).map (toCurve 𝒥 z N) :=
-  translate_toCurve 𝒥 _ _
+  translateΩ_toCurve 𝒥 _ _
 
-theorem translateT_zero (N : ℕ) : translateT 𝒥 z (0 : Torsion 𝒥 k Ω N) = 𝟙 _ :=
-  translate_zero 𝒥 N
+theorem translateT_zero (N : ℕ) : translateT 𝒥 z (0 : Torsion 𝒥 Ω N) = 𝟙 _ :=
+  translateΩ_zero 𝒥 N
 
 @[reassoc]
-theorem translateT_add {N : ℕ} (s t : Torsion 𝒥 k Ω N) :
+theorem translateT_add {N : ℕ} (s t : Torsion 𝒥 Ω N) :
     translateT 𝒥 z s ≫ translateT 𝒥 z t = translateT 𝒥 z (s + t) :=
-  translate_comp 𝒥 N _ _ _ _
+  translateΩ_add 𝒥 N _ _ _ _
 
 @[reassoc]
-theorem translateT_comm {N : ℕ} (s t : Torsion 𝒥 k Ω N) :
+theorem translateT_comm {N : ℕ} (s t : Torsion 𝒥 Ω N) :
     translateT 𝒥 z s ≫ translateT 𝒥 z t = translateT 𝒥 z t ≫ translateT 𝒥 z s :=
-  translate_comm 𝒥 N _ _ _ _
+  translateΩ_comm 𝒥 N _ _ _ _
 
 @[reassoc]
-theorem translateT_map {N N' d : ℕ} (h : N = N' * d) (t : Torsion 𝒥 k Ω N) :
+theorem translateT_map {N N' d : ℕ} (h : N = N' * d) (t : Torsion 𝒥 Ω N) :
     translateT 𝒥 z t ≫ (baseChangeOver k Ω).map (map 𝒥 z h) =
       (baseChangeOver k Ω).map (map 𝒥 z h) ≫ translateT 𝒥 z (torsionMap 𝒥 h t) :=
-  translate_map 𝒥 h _ _
+  translateΩ_map 𝒥 h _ _
 
 /-! ### Points over `Ω` -/
 
@@ -105,13 +107,13 @@ def pointΩ {W : Over (Spec (.of k))} (y : 𝟙_ (Over (Spec (.of k))) ⟶ W) :
 /-! ### Quotients of a local cover -/
 
 variable (𝒥 Ω) in
-/-- **A quotient of the local cover `C_N` by a group `H ⊆ A[N](Ω)` of translations**
+/-- **A quotient of the local cover `C_N` by a group `H ⊆ J[N](Ω)` of translations**
 (splitlocal.tex l.21–75): a curve `C_N / H` over `k` with the quotient map `π : C_N → C_N / H`.
 The translations by `H` act on `(C_N)_Ω`; `π_Ω` is invariant under them, and every invariant
 morphism from `C_N` over `k`, or from `(C_N)_Ω` over `Ω`, factors uniquely through `π`, resp.
 `π_Ω`. Such a quotient exists when `H` is stable under `Aut(Ω/k)` (a goal, stated separately);
 later steps take it as a parameter. -/
-structure CoverQuotient (N : ℕ) (H : AddSubgroup (Torsion 𝒥 k Ω N)) where
+structure CoverQuotient (N : ℕ) (H : AddSubgroup (Torsion 𝒥 Ω N)) where
   /-- The quotient curve `C_N / H` over `k`. -/
   curve : SmoothProjCurve k
   /-- The quotient map `C_N → C_N / H`. -/
@@ -132,16 +134,16 @@ structure CoverQuotient (N : ℕ) (H : AddSubgroup (Torsion 𝒥 k Ω N)) where
 
 namespace CoverQuotient
 
-variable {z} {N : ℕ} {H : AddSubgroup (Torsion 𝒥 k Ω N)} (q : CoverQuotient 𝒥 z Ω N H)
+variable {z} {N : ℕ} {H : AddSubgroup (Torsion 𝒥 Ω N)} (q : CoverQuotient 𝒥 z Ω N H)
 
 @[reassoc]
-theorem invariant_comp {V : Over (Spec (.of k))} (g : q.curve.toOver ⟶ V) {t : Torsion 𝒥 k Ω N}
+theorem invariant_comp {V : Over (Spec (.of k))} (g : q.curve.toOver ⟶ V) {t : Torsion 𝒥 Ω N}
     (ht : t ∈ H) :
     translateT 𝒥 z t ≫ (baseChangeOver k Ω).map (q.π ≫ g) = (baseChangeOver k Ω).map (q.π ≫ g) := by
   rw [Functor.map_comp, ← Category.assoc, q.invariant t ht]
 
 theorem invariantΩ_comp {V : Over (Spec (.of Ω))} (g : q.curve.baseChange Ω ⟶ V)
-    {t : Torsion 𝒥 k Ω N} (ht : t ∈ H) :
+    {t : Torsion 𝒥 Ω N} (ht : t ∈ H) :
     translateT 𝒥 z t ≫ (baseChangeOver k Ω).map q.π ≫ g = (baseChangeOver k Ω).map q.π ≫ g := by
   rw [← Category.assoc, q.invariant t ht]
 
@@ -200,36 +202,36 @@ def basePointΩ : q.curve.Point Ω :=
 
 /-! ### The deck action -/
 
-/-- The translation by `t ∈ A[N](Ω)` on `(C_N / H)_Ω`: it descends since `A[N]` is commutative. -/
-def deckHom (t : Torsion 𝒥 k Ω N) : q.curve.baseChange Ω ⟶ q.curve.baseChange Ω :=
+/-- The translation by `t ∈ J[N](Ω)` on `(C_N / H)_Ω`: it descends since `J[N]` is commutative. -/
+def deckHom (t : Torsion 𝒥 Ω N) : q.curve.baseChange Ω ⟶ q.curve.baseChange Ω :=
   q.liftΩ (translateT 𝒥 z t ≫ (baseChangeOver k Ω).map q.π) fun s hs ↦ by
     rw [translateT_comm_assoc, q.invariant s hs]
 
 @[reassoc (attr := simp)]
-theorem π_deckHom (t : Torsion 𝒥 k Ω N) :
+theorem π_deckHom (t : Torsion 𝒥 Ω N) :
     (baseChangeOver k Ω).map q.π ≫ q.deckHom t = translateT 𝒥 z t ≫ (baseChangeOver k Ω).map q.π :=
   q.π_liftΩ _ _
 
 theorem deckHom_zero : q.deckHom 0 = 𝟙 _ :=
   q.homΩ_ext (by rw [π_deckHom, translateT_zero, Category.id_comp, Category.comp_id])
 
-theorem deckHom_add (s t : Torsion 𝒥 k Ω N) : q.deckHom (s + t) = q.deckHom s ≫ q.deckHom t :=
+theorem deckHom_add (s t : Torsion 𝒥 Ω N) : q.deckHom (s + t) = q.deckHom s ≫ q.deckHom t :=
   q.homΩ_ext (by rw [π_deckHom, π_deckHom_assoc, π_deckHom, ← translateT_add_assoc])
 
 /-- The translations by `H` act trivially on `(C_N / H)_Ω`. -/
-theorem deckHom_of_mem {t : Torsion 𝒥 k Ω N} (ht : t ∈ H) : q.deckHom t = 𝟙 _ :=
+theorem deckHom_of_mem {t : Torsion 𝒥 Ω N} (ht : t ∈ H) : q.deckHom t = 𝟙 _ :=
   q.homΩ_ext (by rw [π_deckHom, q.invariant t ht, Category.comp_id])
 
 /-- The translation by `t` as an automorphism of `(C_N / H)_Ω`. -/
 @[simps]
-def deckIso (t : Torsion 𝒥 k Ω N) : q.curve.baseChange Ω ≅ q.curve.baseChange Ω where
+def deckIso (t : Torsion 𝒥 Ω N) : q.curve.baseChange Ω ≅ q.curve.baseChange Ω where
   hom := q.deckHom t
   inv := q.deckHom (-t)
   hom_inv_id := by rw [← deckHom_add, add_neg_cancel, deckHom_zero]
   inv_hom_id := by rw [← deckHom_add, neg_add_cancel, deckHom_zero]
 
-/-- **The deck action** of `A[N](Ω)` on `(C_N / H)_Ω`. -/
-def deck : Multiplicative (Torsion 𝒥 k Ω N) →* Aut (q.curve.baseChange Ω) where
+/-- **The deck action** of `J[N](Ω)` on `(C_N / H)_Ω`. -/
+def deck : Multiplicative (Torsion 𝒥 Ω N) →* Aut (q.curve.baseChange Ω) where
   toFun t := q.deckIso t.toAdd
   map_one' := Iso.ext q.deckHom_zero
   map_mul' s t := Iso.ext (by
@@ -237,16 +239,16 @@ def deck : Multiplicative (Torsion 𝒥 k Ω N) →* Aut (q.curve.baseChange Ω)
     rw [add_comm, deckHom_add])
 
 @[simp]
-theorem deck_hom (t : Multiplicative (Torsion 𝒥 k Ω N)) : (q.deck t).hom = q.deckHom t.toAdd :=
+theorem deck_hom (t : Multiplicative (Torsion 𝒥 Ω N)) : (q.deck t).hom = q.deckHom t.toAdd :=
   rfl
 
-theorem deck_eq_one_of_mem {t : Torsion 𝒥 k Ω N} (ht : t ∈ H) :
+theorem deck_eq_one_of_mem {t : Torsion 𝒥 Ω N} (ht : t ∈ H) :
     q.deck (Multiplicative.ofAdd t) = 1 :=
   Iso.ext (q.deckHom_of_mem ht)
 
 /-! ### Maps between quotients -/
 
-variable {N' d : ℕ} {H' : AddSubgroup (Torsion 𝒥 k Ω N')} (q' : CoverQuotient 𝒥 z Ω N' H')
+variable {N' d : ℕ} {H' : AddSubgroup (Torsion 𝒥 Ω N')} (q' : CoverQuotient 𝒥 z Ω N' H')
 
 /-- **The map `C_N / H → C_{N'} / H'`** induced by `C_N → C_{N'}`, `(x, u) ↦ (x, d u)`, for
 `N = N' d` and `d H ⊆ H'`. For `d = 1` it is the map between quotients of one cover by
@@ -267,7 +269,7 @@ theorem map_toCurve (h : N = N' * d) (hH : H.map (torsionMap 𝒥 h) ≤ H') :
 
 /-- The maps between quotients carry the translation by `t` to the translation by `d t`. -/
 @[reassoc]
-theorem deckHom_map (h : N = N' * d) (hH : H.map (torsionMap 𝒥 h) ≤ H') (t : Torsion 𝒥 k Ω N) :
+theorem deckHom_map (h : N = N' * d) (hH : H.map (torsionMap 𝒥 h) ≤ H') (t : Torsion 𝒥 Ω N) :
     q.deckHom t ≫ (baseChangeOver k Ω).map (q.map q' h hH) =
       (baseChangeOver k Ω).map (q.map q' h hH) ≫ q'.deckHom (torsionMap 𝒥 h t) :=
   q.homΩ_ext (by

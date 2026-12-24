@@ -1,20 +1,23 @@
-import SectionConjecture.PartI.LocalCovers
-import SectionConjecture.Foundations.AbVarBridge
+import SectionConjecture.PartI.LocalCoverDeck
 
 /-!
-# Deck translations of the local covers (#586)
+# Translations of the local covers over an extension (#586)
 
 Item L2 of the Theorem 5.1 work list (#557, #586), first part. The cover
 `C_N = X ×_{A,[N]} A` of `LocalCovers.lean` is a torsor under `A[N]`: an `N`-torsion point `t`
-acts by `(x, u) ↦ (x, u + t)` over `X`. The torsion points are defined only over an extension
-`Ω` of `k`, so the translations act on the base change `(C_N)_Ω`.
+acts by `(x, u) ↦ (x, u + t)` over `X`. `LocalCoverDeck.lean` has these translations on `C_N`
+for torsion points over `k` (`LocalCover.translate`, `LocalCover.deck`). The torsion points are
+in general defined only over an extension `Ω` of `k`, so here the translations act on the base
+change `(C_N)_Ω`, which is what the quotients of §4 need.
 
 * `translateBy c s`: for `c : Y → C_N` and `s : Y → A` with `[N] s = 0`, the map `y ↦ c(y) + s(y)`
   of schemes over `k`, with `translateBy_toCurve`, `translateBy_translateBy` and
   `comp_translateBy`;
-* `translate 𝒥 z Ω N t ht : (C_N)_Ω ⟶ (C_N)_Ω` for `t ∈ A(Ω)` with `N t = 0`, a morphism over
-  `X_Ω` (`translate_toCurve`), with `translate_zero`, `translate_comp` and `translate_comm`;
-* `translate_map`: the maps `C_N → C_{N'}`, `(x, u) ↦ (x, d u)` for `N = N' d`, carry the
+* `pointMorph t : Spec Ω → A` over `k` for a point `t ∈ J(Ω)` (through `homEquivMul`), additive in
+  `t`;
+* `translateΩ 𝒥 z Ω N t ht : (C_N)_Ω ⟶ (C_N)_Ω` for `t ∈ J(Ω)` with `N t = 0`, a morphism over
+  `X_Ω` (`translateΩ_toCurve`), with `translateΩ_zero`, `translateΩ_add` and `translateΩ_comm`;
+* `translateΩ_map`: the maps `C_N → C_{N'}`, `(x, u) ↦ (x, d u)` for `N = N' d`, carry the
   translation by `t` to the translation by `d t`.
 
 In §4 (splitlocal.tex l.25–75) the covers `Y_n` and `Z_n` are quotients of `C_{p^n}` by groups
@@ -24,46 +27,14 @@ of these translations, and the deck action of `L/p^b L` on `Z_n` defines the pro
 noncomputable section
 
 open AlgebraicGeometry CategoryTheory Limits MonoidalCategory TauCeti.AlgebraicGeometry
-open scoped CategoryTheory.MonObj TauCeti.AlgebraicGeometry.AbelianVariety.Hom
+open scoped CategoryTheory.MonObj CategoryTheory.Obj TauCeti.AlgebraicGeometry.AbelianVariety.Hom
 
 namespace SectionConjecture.LocalCover
 
 variable {K : Type} [Field K] {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem)
   {k : Type} [Field k] [Algebra K k] (z : X.Point k)
 
-/-! ### Multiplication by `N` on morphisms -/
-
-/-- `[N] = 𝟙^N` as a morphism of group objects. -/
-theorem toOverHom_one_pow {B : AbelianVariety k} (N : ℕ) :
-    AbelianVariety.Hom.toOverHom ((𝟙 B) ^ N) = (𝟙 B.toOver) ^ N := by
-  induction N with
-  | zero => rw [pow_zero, pow_zero, AbelianVariety.Hom.toOverHom_one]
-  | succ n ih =>
-    rw [pow_succ, pow_succ, AbelianVariety.Hom.toOverHom_mul, ih, AbelianVariety.Hom.toOverHom_id]
-
-/-- Composing with `[N]` is the `N`-th power in the group of morphisms into `A`. -/
-theorem comp_mulMap {Y : Over (Spec (.of k))} (s : Y ⟶ (jac 𝒥 k).toOver) (N : ℕ) :
-    s ≫ mulMap 𝒥 k N = s ^ N := by
-  rw [mulMap, AbelianVariety.mulBy_eq_zpow, zpow_natCast, toOverHom_one_pow, MonObj.comp_pow,
-    Category.comp_id]
-
-/-- A point of an abelian variety `B` over a `k`-algebra `R`, as a morphism `Spec R → B` over
-`k`. -/
-def pointMorph {B : AbelianVariety k} {R : Type} [CommRing R] [Algebra k R]
-    (t : (ofTC B).Point R) : SAV.spec k R ⟶ B.toOver :=
-  Additive.toMul t
-
-theorem pointMorph_add {B : AbelianVariety k} {R : Type} [CommRing R] [Algebra k R]
-    (s t : (ofTC B).Point R) : pointMorph (s + t) = pointMorph s * pointMorph t :=
-  rfl
-
-theorem pointMorph_zero {B : AbelianVariety k} {R : Type} [CommRing R] [Algebra k R] :
-    pointMorph (0 : (ofTC B).Point R) = 1 :=
-  rfl
-
-theorem pointMorph_nsmul {B : AbelianVariety k} {R : Type} [CommRing R] [Algebra k R]
-    (N : ℕ) (t : (ofTC B).Point R) : pointMorph (N • t) = pointMorph t ^ N :=
-  rfl
+local notation "sk" => Spec.map (CommRingCat.ofHom (algebraMap K k))
 
 /-! ### Pointwise translation -/
 
@@ -118,6 +89,7 @@ variable (Ω : Type) [Field Ω] [Algebra k Ω]
 
 local notation "sΩ" => Spec.map (CommRingCat.ofHom (algebraMap k Ω))
 
+
 variable (z) in
 /-- `(C_N)_Ω` as a scheme over `k`. -/
 abbrev coverΩ (N : ℕ) : Over (Spec (.of k)) :=
@@ -142,24 +114,55 @@ variable (z) in
 abbrev sndΩ (N : ℕ) : coverΩ 𝒥 z Ω N ⟶ SAV.spec k Ω :=
   projSpecΩ Ω (cover 𝒥 z N)
 
-variable {Ω}
+variable {Ω} [Algebra K Ω] [IsScalarTower K k Ω]
 
-theorem pow_eq_one_of_nsmul {N : ℕ} {t : (ofTC (jac 𝒥 k)).Point Ω} (ht : N • t = 0)
+/-- `Spec Ω` over `k`, viewed over `K`, is `Spec Ω` over `K`. -/
+def specTower : (Over.map sk).obj (SAV.spec k Ω) ⟶ SAV.spec K Ω :=
+  Over.homMk (𝟙 _) (by
+    change 𝟙 _ ≫ Spec.map (CommRingCat.ofHom (algebraMap K Ω)) =
+      Spec.map (CommRingCat.ofHom (algebraMap k Ω)) ≫ sk
+    rw [Category.id_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
+      ← IsScalarTower.algebraMap_eq])
+
+variable (k) in
+/-- A point `t ∈ J(Ω)`, as a morphism `Spec Ω → A = J_k` over `k`. -/
+def pointMorph (t : (ofTC 𝒥.J).Point Ω) : SAV.spec k Ω ⟶ (jac 𝒥 k).toOver :=
+  (homEquivMul (SAV.spec k Ω) 𝒥.J.toOver).symm (specTower ≫ ptHom 𝒥 t)
+
+variable (k) in
+theorem pointMorph_add (s t : (ofTC 𝒥.J).Point Ω) :
+    pointMorph 𝒥 k (s + t) = pointMorph 𝒥 k s * pointMorph 𝒥 k t := by
+  rw [pointMorph, pointMorph, pointMorph, ptHom_add, MonObj.comp_mul, _root_.map_mul]
+  rfl
+
+variable (k) in
+theorem pointMorph_zero : pointMorph 𝒥 k (0 : (ofTC 𝒥.J).Point Ω) = 1 := by
+  rw [pointMorph, ptHom_zero, MonObj.comp_one, _root_.map_one]
+  rfl
+
+variable (k) in
+theorem pointMorph_nsmul (N : ℕ) (t : (ofTC 𝒥.J).Point Ω) :
+    pointMorph 𝒥 k (N • t) = pointMorph 𝒥 k t ^ N := by
+  have h : ptHom 𝒥 (N • t) = ptHom 𝒥 t ^ N := rfl
+  rw [pointMorph, pointMorph, h, MonObj.comp_pow, _root_.map_pow]
+  rfl
+
+theorem pow_eq_one_of_nsmul {N : ℕ} {t : (ofTC 𝒥.J).Point Ω} (ht : N • t = 0)
     {Y : Over (Spec (.of k))} (g : Y ⟶ SAV.spec k Ω) :
-    (g ≫ pointMorph t) ^ N = 1 := by
-  have h : (pointMorph t) ^ N = 1 := by
+    (g ≫ pointMorph 𝒥 k t) ^ N = 1 := by
+  have h : (pointMorph 𝒥 k t) ^ N = 1 := by
     rw [← pointMorph_nsmul, ht, pointMorph_zero]
   rw [← MonObj.comp_pow, h, MonObj.comp_one]
 
 variable (z) (Ω) in
 /-- **Translation by an `N`-torsion point** `t ∈ A(Ω)` on `(C_N)_Ω`: `(x, u) ↦ (x, u + t)`, a
 morphism over `Ω`. -/
-def translate (N : ℕ) (t : (ofTC (jac 𝒥 k)).Point Ω) (ht : N • t = 0) :
+def translateΩ (N : ℕ) (t : (ofTC 𝒥.J).Point Ω) (ht : N • t = 0) :
     (baseChangeOver k Ω).obj (cover 𝒥 z N) ⟶ (baseChangeOver k Ω).obj (cover 𝒥 z N) :=
   Over.homMk (pullback.lift
-    (translateBy 𝒥 (fstΩ 𝒥 z Ω N) (sndΩ 𝒥 z Ω N ≫ pointMorph t)
+    (translateBy 𝒥 (fstΩ 𝒥 z Ω N) (sndΩ 𝒥 z Ω N ≫ pointMorph 𝒥 k t)
       (pow_eq_one_of_nsmul 𝒥 ht _)).left (pullback.snd _ _)
-    (Over.w (translateBy 𝒥 (fstΩ 𝒥 z Ω N) (sndΩ 𝒥 z Ω N ≫ pointMorph t)
+    (Over.w (translateBy 𝒥 (fstΩ 𝒥 z Ω N) (sndΩ 𝒥 z Ω N ≫ pointMorph 𝒥 k t)
       (pow_eq_one_of_nsmul 𝒥 ht _)))) (pullback.lift_snd _ _ _)
 
 /-- A morphism over `Ω` into `W_Ω` is determined by its projection to `W`. -/
@@ -178,19 +181,19 @@ theorem map_baseChange_projΩ {W V : Over (Spec (.of k))} (g : W ⟶ V) :
   change pullback.lift _ _ _ ≫ pullback.fst _ _ = _
   exact pullback.lift_fst _ _ _
 
-/-- `translate` on the projection to `C_N`, as a morphism over `k`. -/
+/-- `translateΩ` on the projection to `C_N`, as a morphism over `k`. -/
 @[reassoc]
-theorem map_translate_fstΩ {N : ℕ} (t : (ofTC (jac 𝒥 k)).Point Ω) (ht : N • t = 0) :
-    (Over.map sΩ).map (translate 𝒥 z Ω N t ht) ≫ fstΩ 𝒥 z Ω N =
-      translateBy 𝒥 (fstΩ 𝒥 z Ω N) (sndΩ 𝒥 z Ω N ≫ pointMorph t)
+theorem map_translateΩ_fstΩ {N : ℕ} (t : (ofTC 𝒥.J).Point Ω) (ht : N • t = 0) :
+    (Over.map sΩ).map (translateΩ 𝒥 z Ω N t ht) ≫ fstΩ 𝒥 z Ω N =
+      translateBy 𝒥 (fstΩ 𝒥 z Ω N) (sndΩ 𝒥 z Ω N ≫ pointMorph 𝒥 k t)
         (pow_eq_one_of_nsmul 𝒥 ht _) := by
   apply Over.OverMorphism.ext
   change pullback.lift _ _ _ ≫ pullback.fst (cover 𝒥 z N).hom sΩ = _
   exact pullback.lift_fst _ _ _
 
 @[reassoc]
-theorem map_translate_sndΩ {N : ℕ} (t : (ofTC (jac 𝒥 k)).Point Ω) (ht : N • t = 0) :
-    (Over.map sΩ).map (translate 𝒥 z Ω N t ht) ≫ sndΩ 𝒥 z Ω N = sndΩ 𝒥 z Ω N := by
+theorem map_translateΩ_sndΩ {N : ℕ} (t : (ofTC 𝒥.J).Point Ω) (ht : N • t = 0) :
+    (Over.map sΩ).map (translateΩ 𝒥 z Ω N t ht) ≫ sndΩ 𝒥 z Ω N = sndΩ 𝒥 z Ω N := by
   apply Over.OverMorphism.ext
   change pullback.lift _ _ _ ≫ pullback.snd (cover 𝒥 z N).hom sΩ = _
   exact pullback.lift_snd _ _ _
@@ -205,58 +208,58 @@ theorem map_baseChange_projSpecΩ {W V : Over (Spec (.of k))} (g : W ⟶ V) :
 
 /-- **Translations are morphisms over `X_Ω`.** -/
 @[reassoc]
-theorem translate_toCurve {N : ℕ} (t : (ofTC (jac 𝒥 k)).Point Ω) (ht : N • t = 0) :
-    translate 𝒥 z Ω N t ht ≫ (baseChangeOver k Ω).map (toCurve 𝒥 z N) =
+theorem translateΩ_toCurve {N : ℕ} (t : (ofTC 𝒥.J).Point Ω) (ht : N • t = 0) :
+    translateΩ 𝒥 z Ω N t ht ≫ (baseChangeOver k Ω).map (toCurve 𝒥 z N) =
       (baseChangeOver k Ω).map (toCurve 𝒥 z N) := by
   apply hom_ext_projΩ
-  rw [Functor.map_comp, Category.assoc, map_baseChange_projΩ, map_translate_fstΩ_assoc,
+  rw [Functor.map_comp, Category.assoc, map_baseChange_projΩ, map_translateΩ_fstΩ_assoc,
     translateBy_toCurve]
 
 /-- Translation by `0` is the identity. -/
-theorem translate_zero (N : ℕ) :
-    translate 𝒥 z Ω N 0 (smul_zero N) = 𝟙 _ := by
+theorem translateΩ_zero (N : ℕ) :
+    translateΩ 𝒥 z Ω N 0 (smul_zero N) = 𝟙 _ := by
   apply hom_ext_projΩ
   refine hom_ext 𝒥 z ?_ ?_
-  · simp only [Category.assoc, map_translate_fstΩ_assoc, translateBy_toCurve]
+  · simp only [Category.assoc, map_translateΩ_fstΩ_assoc, translateBy_toCurve]
     exact (Category.id_comp _).symm
-  · simp only [Category.assoc, map_translate_fstΩ_assoc, translateBy_toJac, pointMorph_zero,
+  · simp only [Category.assoc, map_translateΩ_fstΩ_assoc, translateBy_toJac, pointMorph_zero,
       MonObj.comp_one, mul_one]
     exact (Category.id_comp _).symm
 
 /-- Translations compose by addition. -/
-theorem translate_comp (N : ℕ) (s t : (ofTC (jac 𝒥 k)).Point Ω) (hs : N • s = 0)
+theorem translateΩ_add (N : ℕ) (s t : (ofTC 𝒥.J).Point Ω) (hs : N • s = 0)
     (ht : N • t = 0) :
-    translate 𝒥 z Ω N s hs ≫ translate 𝒥 z Ω N t ht =
-      translate 𝒥 z Ω N (s + t) (by rw [smul_add, hs, ht, add_zero]) := by
+    translateΩ 𝒥 z Ω N s hs ≫ translateΩ 𝒥 z Ω N t ht =
+      translateΩ 𝒥 z Ω N (s + t) (by rw [smul_add, hs, ht, add_zero]) := by
   apply hom_ext_projΩ
   refine hom_ext 𝒥 z ?_ ?_
-  · simp only [Functor.map_comp, Category.assoc, map_translate_fstΩ_assoc, translateBy_toCurve]
-  · simp only [Functor.map_comp, Category.assoc, map_translate_fstΩ_assoc, translateBy_toJac,
-      MonObj.comp_mul, map_translate_sndΩ_assoc, mul_assoc, pointMorph_add]
+  · simp only [Functor.map_comp, Category.assoc, map_translateΩ_fstΩ_assoc, translateBy_toCurve]
+  · simp only [Functor.map_comp, Category.assoc, map_translateΩ_fstΩ_assoc, translateBy_toJac,
+      MonObj.comp_mul, map_translateΩ_sndΩ_assoc, mul_assoc, pointMorph_add]
 
 /-- Translations commute. -/
-theorem translate_comm (N : ℕ) (s t : (ofTC (jac 𝒥 k)).Point Ω) (hs : N • s = 0)
+theorem translateΩ_comm (N : ℕ) (s t : (ofTC 𝒥.J).Point Ω) (hs : N • s = 0)
     (ht : N • t = 0) :
-    translate 𝒥 z Ω N s hs ≫ translate 𝒥 z Ω N t ht =
-      translate 𝒥 z Ω N t ht ≫ translate 𝒥 z Ω N s hs := by
-  rw [translate_comp, translate_comp]
+    translateΩ 𝒥 z Ω N s hs ≫ translateΩ 𝒥 z Ω N t ht =
+      translateΩ 𝒥 z Ω N t ht ≫ translateΩ 𝒥 z Ω N s hs := by
+  rw [translateΩ_add, translateΩ_add]
   congr 1
   exact add_comm s t
 
 /-- The maps `C_N → C_{N'}` (`(x, u) ↦ (x, [d] u)`) carry translation by `t` to translation by
 `d t`. -/
 @[reassoc]
-theorem translate_map {N N' d : ℕ} (h : N = N' * d) (t : (ofTC (jac 𝒥 k)).Point Ω)
+theorem translateΩ_map {N N' d : ℕ} (h : N = N' * d) (t : (ofTC 𝒥.J).Point Ω)
     (ht : N • t = 0) :
-    translate 𝒥 z Ω N t ht ≫ (baseChangeOver k Ω).map (map 𝒥 z h) =
+    translateΩ 𝒥 z Ω N t ht ≫ (baseChangeOver k Ω).map (map 𝒥 z h) =
       (baseChangeOver k Ω).map (map 𝒥 z h) ≫
-        translate 𝒥 z Ω N' (d • t) (by rw [smul_smul, ← h, ht]) := by
+        translateΩ 𝒥 z Ω N' (d • t) (by rw [smul_smul, ← h, ht]) := by
   apply hom_ext_projΩ
   refine hom_ext 𝒥 z ?_ ?_
   · simp only [Functor.map_comp, Category.assoc, map_baseChange_projΩ_assoc,
-      map_translate_fstΩ_assoc, translateBy_toCurve, map_toCurve]
+      map_translateΩ_fstΩ_assoc, translateBy_toCurve, map_toCurve]
   · simp only [Functor.map_comp, Category.assoc, map_baseChange_projΩ_assoc,
-      map_translate_fstΩ_assoc, translateBy_toJac, map_toJac, MonObj.comp_mul,
+      map_translateΩ_fstΩ_assoc, translateBy_toJac, map_toJac, MonObj.comp_mul,
       map_baseChange_projSpecΩ_assoc, comp_mulMap, pointMorph_nsmul, MonObj.comp_pow]
     exact mul_pow _ _ _
 

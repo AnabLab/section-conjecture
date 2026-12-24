@@ -1,6 +1,5 @@
 import SectionConjecture.PartI.LocalCoverQuotient
 import SectionConjecture.PartI.LocalGoodModels
-import SectionConjecture.Foundations.AbVarProduct
 import SectionConjecture.Foundations.AbelianImage
 import SectionConjecture.Foundations.DeckAction
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
@@ -12,11 +11,11 @@ Item L2 of the Theorem 5.1 work list (#557, #586), splitlocal.tex l.13–75. The
 `GoodModels`: a curve `X/k` with a point `z`, `A = J_k`, good models `𝒢` over `O`, and a geometric
 point: `Ω` over `k` with a valuation subring `V` over `O`.
 
-* `tate 𝒥 Ω p = T = T_p A(Ω)` and `connected 𝒢 hV p = L ⊆ T`, the kernel of reduction, so that
+* `tate 𝒥 Ω p = T = T_p J(Ω)` and `connected 𝒢 hV p = L ⊆ T`, the kernel of reduction, so that
   `T/L = U` (l.15–21);
 * `levelSubmodule 𝒢 hV p b n = p^b L + p^n T` and `levelQuot = T_{b,n} = T/(p^b L + p^n T)`
   (l.52–55);
-* `torsionPoint n : T → A[p^n](Ω)` and `subgroupOf M n`, the image of `M ⊆ T` in `A[p^n](Ω)`;
+* `torsionPoint n : T → J[p^n](Ω)` and `subgroupOf M n`, the image of `M ⊆ T` in `J[p^n](Ω)`;
 * `YQuotient n` and `ZQuotient b n`: the quotients `Y_n = C_n / L` and `Z_n = C_n / (p^b L)` of
   the local cover at `N = p^n`, as `CoverQuotient`s (l.24–27, l.52–60). Their existence is a goal;
   later steps take them as parameters. The draft writes `Z_n = C_b ×_{Y_b} Y_n`;
@@ -51,11 +50,7 @@ variable {k : Type} [Field k] {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem
 
 /-! ### The Tate module, its connected part and the levels -/
 
-/-- `A(Ω) ≅ J(Ω)`: the points of `A = J_k` are those of `J`. -/
-def jacPointEquiv : (ofTC (jac 𝒥 k)).Point Ω ≃+ (ofTC 𝒥.J).Point Ω :=
-  AV.baseChangePointEquiv (ofTC 𝒥.J) Ω
-
-/-- `T = T_p A(Ω)`, the `p`-adic Tate module of `A(Ω)`. -/
+/-- `T = T_p J(Ω)`, the `p`-adic Tate module of `J(Ω) = A(Ω)`. -/
 abbrev tate : Type :=
   TauCeti.TateModule p ((ofTC 𝒥.J).Point Ω)
 
@@ -77,18 +72,13 @@ abbrev levelQuot (b n : ℕ) : Type :=
 
 /-! ### Torsion points and the subgroups of translations -/
 
-/-- The image `t mod p^n ∈ A[p^n](Ω)` of `t ∈ T`. -/
-def torsionPoint (n : ℕ) : tate 𝒥 Ω p →+ Torsion 𝒥 k Ω (p ^ n) where
-  toFun t := ⟨(jacPointEquiv 𝒥 Ω).symm (TauCeti.TateModule.proj n t : (ofTC 𝒥.J).Point Ω),
-    AddSubgroup.torsionBy.nsmul_iff.mpr (by
-      rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp (TauCeti.TateModule.proj n t).2,
-        map_zero])⟩
-  map_zero' := Subtype.ext (by simp)
-  map_add' s t := Subtype.ext (by simp)
+/-- The image `t mod p^n ∈ J[p^n](Ω)` of `t ∈ T`. -/
+abbrev torsionPoint (n : ℕ) : tate 𝒥 Ω p →+ Torsion 𝒥 Ω (p ^ n) :=
+  TauCeti.TateModule.proj n
 
-/-- The image in `A[p^n](Ω)` of a submodule `M ⊆ T`. -/
+/-- The image in `J[p^n](Ω)` of a submodule `M ⊆ T`. -/
 def subgroupOf (M : Submodule ℤ_[p] (tate 𝒥 Ω p)) (n : ℕ) :
-    AddSubgroup (Torsion 𝒥 k Ω (p ^ n)) :=
+    AddSubgroup (Torsion 𝒥 Ω (p ^ n)) :=
   M.toAddSubgroup.map (torsionPoint 𝒥 p n)
 
 /-! ### The covers `Y_n` and `Z_n` -/
@@ -108,7 +98,7 @@ abbrev ZQuotient (b n : ℕ) : Type 1 :=
 
 variable {𝒥 z 𝒢 hV p}
 
-/-- The deck action of `T` on `(Z_n)_Ω`, through `A[p^n](Ω)`. -/
+/-- The deck action of `T` on `(Z_n)_Ω`, through `J[p^n](Ω)`. -/
 def deckTate {b n : ℕ} (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n) :
     tate 𝒥 Ω p →+ Additive (Aut (qZ.curve.baseChange Ω)) :=
   (MonoidHom.toAdditiveRight qZ.deck).comp (torsionPoint 𝒥 p n)
