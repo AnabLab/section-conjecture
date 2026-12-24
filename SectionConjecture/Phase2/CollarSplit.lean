@@ -258,18 +258,25 @@ def SplitsOnCollar (p : ℕ) (W : ValuationSubring (Ω F)) (D : IntermediateFiel
             Polynomial.C (f (collarUnit D t ht : collarRing D t)))) ≃ₐ[A]
               ((Σ i, rootsOfUnity (e i) C) → A))
 
-/-- The overlap step of `prop:patching`. Restrict regular functions to a
-complete normed algebra on the closed collar. When the valuation bounds
-control its norm, all the local factors split over that algebra. -/
-theorem HasCollarRoot.exists_split {p m N : ℕ} [Fact p.Prime]
+/-- The uniform estimates give a unit root on the closed collar before choosing
+the local ramification indices in §3, `prop:patching`. The same root can also be
+rescaled when the estimated parameter is a power of the local coordinate. -/
+theorem HasCollarRoot.exists_unit_on_collar {p m N : ℕ} [Fact p.Prime]
     {W : ValuationSubring (Ω F)} {D : IntermediateField K₀ (Ω F)} {t : K₀}
     (h : HasCollarRoot p W D t m N) (ht : t ≠ 0) (hm : 0 < m) :
-    ∀ {s : ℕ} (e : Fin s → ℕ), (∀ i, 0 < e i) → (∀ i, e i ∣ m) →
-      SplitsOnCollar p W D t N e := by
-  intro s e he he'
+    ∃ a b : ℕ, N ≤ a ∧ a < b ∧
+      ∀ (A : Type) [NormedCommRing A] [CompleteSpace A] (f : collarRing D t →+* A),
+        (∀ (x : collarRing D t) (n : ℕ),
+          (∀ V : ValuationSubring (Ω F), IsCoatom V →
+            (∀ c : Kbar k F, (c : Ω F) ∈ V ↔ (c : Ω F) ∈ W) →
+            V.valuation (p : Ω F) ^ b ≤ V.valuation (t : Ω F) →
+            V.valuation (t : Ω F) ≤ V.valuation (p : Ω F) ^ a →
+            V.valuation (x : Ω F) ≤ V.valuation (p : Ω F) ^ n) →
+          ‖f x‖ ≤ (1 / (p : ℝ)) ^ n) →
+        ∃ q : Aˣ, (q : A) ^ m = f (collarUnit D t ht : collarRing D t) := by
   obtain ⟨a, b, ha, hb, q, hq, hr, herr⟩ := h
-  refine ⟨ht, a, b, ha, hb, ?_⟩
-  intro C A _ _ _ _ _ _ f hnorm
+  refine ⟨a, b, ha, hb, ?_⟩
+  intro A _ _ f hnorm
   let u := collarUnit D t ht
   let v : Aˣ := Units.map f.toMonoidHom u
   let r (n : ℕ) : collarRing D t :=
@@ -288,6 +295,22 @@ theorem HasCollarRoot.exists_split {p m N : ℕ} [Fact p.Prime]
     rwa [map_sub] at h
   obtain ⟨s, hs, -⟩ := exists_unit_root_of_geometric_approximation v hm (fun n ↦ f (r n))
     (by positivity) hp hpw hd
-  exact ⟨collarSplitProduct s v e he he' hs⟩
+  exact ⟨s, hs⟩
+
+/-- The overlap step of `prop:patching`. Restrict regular functions to a
+complete normed algebra on the closed collar. When the valuation bounds
+control its norm, all the local factors split over that algebra. -/
+theorem HasCollarRoot.exists_split {p m N : ℕ} [Fact p.Prime]
+    {W : ValuationSubring (Ω F)} {D : IntermediateField K₀ (Ω F)} {t : K₀}
+    (h : HasCollarRoot p W D t m N) (ht : t ≠ 0) (hm : 0 < m) :
+    ∀ {s : ℕ} (e : Fin s → ℕ), (∀ i, 0 < e i) → (∀ i, e i ∣ m) →
+      SplitsOnCollar p W D t N e := by
+  intro s e he he'
+  obtain ⟨a, b, ha, hb, hroot⟩ := h.exists_unit_on_collar ht hm
+  refine ⟨ht, a, b, ha, hb, ?_⟩
+  intro C A _ _ _ _ _ _ f hnorm
+  obtain ⟨q, hq⟩ := hroot A f hnorm
+  let v : Aˣ := Units.map f.toMonoidHom (collarUnit D t ht)
+  exact ⟨collarSplitProduct q v e he he' hq⟩
 
 end SectionConjecture.Phase2

@@ -114,6 +114,31 @@ theorem exists_common_galois_field (S : Set (Kbar K F)) (hS : S.Finite) :
 
 end Comparison
 
+/-- The residue characteristic is topologically nilpotent in the `p`-adic closure. -/
+theorem norm_natCast_lt_one_qpbar (p : ℕ) [Fact p.Prime] : ‖(p : Qpbar p)‖ < 1 := by
+  rw [← map_natCast (algebraMap ℚ_[p] (Qpbar p)), norm_algebraMap']
+  exact Padic.norm_p_lt_one
+
+/-- An integral local comparison exists only at a place above `p` (draft §8). -/
+theorem norm_natCast_lt_one_of_isIntegralLocalEmbedding {K : Type} [Field K]
+    [NumberField K] {p : ℕ} [Fact p.Prime]
+    {w : HeightOneSpectrum (𝓞 K)}
+    {β : AlgebraicClosure (SAV.Place.finite w).Completion →+* Qpbar p}
+    (hβ : IsIntegralLocalEmbedding w β) : ‖(p : (SAV.Place.finite w).Completion)‖ < 1 := by
+  let V := (SAV.Place.finite w).Completion
+  by_contra! h
+  have hle : ‖(p : w.adicCompletion K)⁻¹‖ ≤ 1 := by
+    rw [norm_inv]
+    exact inv_le_one_of_one_le₀ h
+  have hpinv : (p : w.adicCompletion K)⁻¹ ∈ w.adicCompletionIntegers K :=
+    Valued.toNormedField.norm_le_one_iff.mp hle
+  let m := β.comp (algebraMap V (AlgebraicClosure V))
+  have hbound : ‖m ((p : V)⁻¹)‖ ≤ 1 := mem_integers.mp (hβ _ hpinv)
+  rw [map_inv₀, map_natCast, norm_inv] at hbound
+  have hp₀ : 0 < ‖(p : Qpbar p)‖ :=
+    norm_pos_iff.mpr (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
+  exact (not_lt_of_ge hbound) ((one_lt_inv₀ hp₀).mpr (norm_natCast_lt_one_qpbar p))
+
 /-- An algebraic p-adic embedding of a number field extends to an integral
 local comparison at a finite place above the same prime. The extension to
 the completion takes values in a finite-dimensional subspace of the
@@ -182,22 +207,8 @@ theorem exists_integralLocalEmbedding_of_padicAlgebraicEmbedding
       rw [show i ∘ χ = g from funext hχ]
       exact hg)
     obtain ⟨β, hβ, he⟩ := exists_integralLocalEmbedding_of_continuous w χ.toRingHom hχc
-    have hw : ‖(p.val : V)‖ < 1 := by
-      by_contra! h
-      have hle : ‖(p.val : w.adicCompletion L)⁻¹‖ ≤ 1 := by
-        rw [norm_inv]
-        exact inv_le_one_of_one_le₀ h
-      have hpinv : (p.val : w.adicCompletion L)⁻¹ ∈ w.adicCompletionIntegers L :=
-        Valued.toNormedField.norm_le_one_iff.mp hle
-      let m := β.comp (algebraMap V (AlgebraicClosure V))
-      have hbound : ‖m ((p.val : V)⁻¹)‖ ≤ 1 := mem_integers.mp (hβ _ hpinv)
-      rw [map_inv₀, map_natCast, norm_inv] at hbound
-      have hp₀ : 0 < ‖(p.val : Qpbar p)‖ :=
-        norm_pos_iff.mpr (Nat.cast_ne_zero.mpr p.property.ne_zero)
-      have hpq : ‖(p.val : Qpbar p)‖ < 1 := by
-        rw [← map_natCast (algebraMap ℚ_[p.val] (Qpbar p)), norm_algebraMap']
-        exact Padic.norm_p_lt_one
-      exact (not_lt_of_ge hbound) ((one_lt_inv₀ hp₀).mpr hpq)
+    have hw : ‖(p.val : V)‖ < 1 := norm_natCast_lt_one_of_isIntegralLocalEmbedding hβ
+
     refine ⟨w, β, hw, hβ, fun a ↦ ?_⟩
     rw [he]
     exact i.injective ((hχ (algebraMap L V a)).trans (hf a))

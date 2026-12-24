@@ -28,7 +28,10 @@ import SectionConjecture.PartI.GeometricValues
 import SectionConjecture.PartI.OmissionLevel
 import SectionConjecture.PartI.CompleteSplit
 import SectionConjecture.PartI.MarkedTuple
+import SectionConjecture.PartI.TowerSpace
 import SectionConjecture.PartI.MarkedTests
+import SectionConjecture.PartI.MarkedComparison
+import SectionConjecture.PartI.AbelPoint
 import SectionConjecture.PartI.PointField
 import SectionConjecture.PartI.LocalTower
 import SectionConjecture.PartI.UnramifiedRadicals
@@ -4220,20 +4223,22 @@ attribute [local instance] LocalCurve.prime LocalCurve.fieldK LocalCurve.algebra
 variable [NumberField K]
 variable {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
 
-/-- The residue mark obtained from a local rational point retains the pullback of its
-prolongation as its domain. Draft Proposition 9.1 (`prop:pairtest`). -/
-theorem exists_maximal_markedPlace_of_pullback
+/-- Pull a rational local residue mark back along a comparison of algebraic closures.
+Equivariance only requires a compatible automorphism at each element of the local
+Galois group. The resulting domain is the full pullback of the prolongation. -/
+theorem exists_maximal_markedPlace_of_pointwise_pullback
     {k L : Type} [Field k] [CharZero k] [Field L] [Algebra k L]
     {R : Place k L} (hR : R.IsRational) {Z : ValuationSubring (Ω L)} (hZ : LiesOver k L Z R)
-    (v : SAV.Place K) (e : Ω F →+* Ω L) (j : Gal(Ω L / L) →* Gal(Ω F / F))
-    (hj : ∀ σ x, e (j σ x) = σ (e x))
+    (v : SAV.Place K) (e : Ω F →+* Ω L)
     (ψ : Kbar K F →+* Kbar k L) (hψ : ∀ x : Kbar K F, e x = (ψ x : Ω L))
     (b : Kbar k L →+* AlgebraicClosure v.Completion)
     (hb : ∀ x, b (ψ (φ x)) = (v.lift K).top x)
     (ρ : SAV.GK v.Completion → GK k L)
     (hρ : ∀ g x, b (ρ g x) = g (b x))
-    (ha : ∀ g : SAV.GK v.Completion, ∃ σ ∈ decompositionSubgroup L Z,
-      (j σ : Pi1 K F) = f (φ.autCongr ((v.lift K).res g)) ∧ res k L σ = ρ g) :
+    (ha : ∀ g : SAV.GK v.Completion, ∃ (σ : Gal(Ω L / L)),
+      σ ∈ decompositionSubgroup L Z ∧ ∃ τ : Gal(Ω F / F),
+        (∀ x, e (τ x) = σ (e x)) ∧
+        (τ : Pi1 K F) = f (φ.autCongr ((v.lift K).res g)) ∧ res k L σ = ρ g) :
     ∃ T : MarkedPlace φ f v, T.HasMaximalDomain ∧ T.W = Z.comap e := by
   obtain ⟨algZ, towerZ, r₀, c₀, hc₀, hr₀, hz₀, he₀⟩ :=
     PointKummer.exists_equivariant_residue_of_liesOver hR hZ
@@ -4257,10 +4262,6 @@ theorem exists_maximal_markedPlace_of_pullback
     ⟨b.comp (r₀.toRingHom.comp l), fun x ↦ by
       change b (r₀ (l (algebraMap K W x))) = algebraMap K (AlgebraicClosure v.Completion) x
       rw [← c.commutes, hrl, ← φ.commutes, hb, AlgHom.commutes]⟩
-  have hcomap (σ : Gal(Ω L / L)) : (σ • Z).comap e = j σ • W := by
-    ext x
-    simp only [W, ValuationSubring.mem_comap, mem_pointwise_smul_iff_inv_smul_mem,
-      AlgEquiv.smul_def, ← hj, map_inv]
   let T : MarkedPlace φ f v :=
     { W := W
       r := r
@@ -4268,16 +4269,24 @@ theorem exists_maximal_markedPlace_of_pullback
       coe_c := fun _ ↦ rfl
       on_constants := fun x ↦ (congrArg b (hrl (φ x))).trans (hb x)
       equivariant := fun g ↦ by
-        obtain ⟨σ, hσ, hπ, hσr⟩ := ha g
-        have hstab : j σ ∈ decompositionSubgroup F W :=
-          MulAction.mem_stabilizer_iff.mpr ((hcomap σ).symm.trans
-            (congrArg (fun U : ValuationSubring (Ω L) ↦ U.comap e)
-              (MulAction.mem_stabilizer_iff.mp hσ)))
-        let τ : decompositionSubgroup F W := ⟨j σ, hstab⟩
-        refine ⟨τ, hπ, fun z ↦ ?_⟩
-        have hl : l (τ • z) = (⟨σ, hσ⟩ : decompositionSubgroup L Z) • l z :=
-          Subtype.ext (hj σ (z : Ω F))
-        change b (r₀ (l (τ • z))) = g (b (r₀ (l z)))
+        obtain ⟨σ, hσ, τ, hτσ, hπ, hσr⟩ := ha g
+        have hstabZ : σ • Z = Z := MulAction.mem_stabilizer_iff.mp hσ
+        have hpres (x : Ω F) : τ x ∈ W ↔ x ∈ W := by
+          change e (τ x) ∈ Z ↔ e x ∈ Z
+          rw [hτσ]
+          simpa only [hstabZ, AlgEquiv.smul_def] using
+            (smul_mem_pointwise_smul_iff (g := σ) (x := e x) (S := Z))
+        have hstab : τ ∈ decompositionSubgroup F W := by
+          apply MulAction.mem_stabilizer_iff.mpr
+          ext x
+          rw [mem_pointwise_smul_iff_inv_smul_mem]
+          change (τ⁻¹ : Gal(Ω F / F)) x ∈ W ↔ x ∈ W
+          simpa only [AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply] using (hpres (τ⁻¹ x)).symm
+        let τ' : decompositionSubgroup F W := ⟨τ, hstab⟩
+        refine ⟨τ', hπ, fun z ↦ ?_⟩
+        have hl : l (τ' • z) = (⟨σ, hσ⟩ : decompositionSubgroup L Z) • l z :=
+          Subtype.ext (hτσ (z : Ω F))
+        change b (r₀ (l (τ' • z))) = g (b (r₀ (l z)))
         rw [hl, he₀]
         change b (res k L σ (r₀ (l z))) = _
         rw [hσr, hρ] }
@@ -4294,22 +4303,30 @@ theorem exists_maximal_markedPlace_of_pullback
   rw [map_inv₀, ← heq]
   exact y.property
 
+/-- The residue mark obtained from a local rational point retains the pullback of its
+prolongation as its domain. Draft Proposition 9.1 (`prop:pairtest`). -/
+theorem exists_maximal_markedPlace_of_pullback
+    {k L : Type} [Field k] [CharZero k] [Field L] [Algebra k L]
+    {R : Place k L} (hR : R.IsRational) {Z : ValuationSubring (Ω L)} (hZ : LiesOver k L Z R)
+    (v : SAV.Place K) (e : Ω F →+* Ω L) (j : Gal(Ω L / L) →* Gal(Ω F / F))
+    (hj : ∀ σ x, e (j σ x) = σ (e x))
+    (ψ : Kbar K F →+* Kbar k L) (hψ : ∀ x : Kbar K F, e x = (ψ x : Ω L))
+    (b : Kbar k L →+* AlgebraicClosure v.Completion)
+    (hb : ∀ x, b (ψ (φ x)) = (v.lift K).top x)
+    (ρ : SAV.GK v.Completion → GK k L)
+    (hρ : ∀ g x, b (ρ g x) = g (b x))
+    (ha : ∀ g : SAV.GK v.Completion, ∃ σ ∈ decompositionSubgroup L Z,
+      (j σ : Pi1 K F) = f (φ.autCongr ((v.lift K).res g)) ∧ res k L σ = ρ g) :
+    ∃ T : MarkedPlace φ f v, T.HasMaximalDomain ∧ T.W = Z.comap e := by
+  refine exists_maximal_markedPlace_of_pointwise_pullback hR hZ v e ψ hψ b hb ρ hρ ?_
+  intro g
+  obtain ⟨σ, hσ, hπ, hσr⟩ := ha g
+  exact ⟨σ, hσ, j σ, hj σ, hπ, hσr⟩
+
 private theorem norm_le_one_iff_of_maps_unit_ball {A B : Type*} [NormedField A] [NormedField B]
     (j : A →+* B) (c : A) (hc : 0 < ‖c‖) (hjc : ‖j c‖ < 1)
     (h : ∀ a : A, ‖a‖ ≤ 1 → ‖j a‖ ≤ 1) (a : A) : ‖j a‖ ≤ 1 ↔ ‖a‖ ≤ 1 := by
-  refine ⟨fun ha ↦ le_of_not_gt fun hlt ↦ ?_, h a⟩
-  have hlt' : ‖a⁻¹‖ < 1 := by rw [norm_inv]; exact inv_lt_one_of_one_lt₀ hlt
-  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hc hlt'
-  have hbound : ‖a⁻¹ ^ n / c‖ ≤ 1 := by
-    rw [norm_div, norm_pow]
-    exact (div_le_one hc).mpr hn.le
-  have ht := h _ hbound
-  rw [map_div₀, norm_div, map_pow, norm_pow, map_inv₀, norm_inv] at ht
-  have hja : 0 < ‖j a‖ := norm_pos_iff.mpr ((map_ne_zero j).mpr (norm_pos_iff.mp
-    (zero_lt_one.trans hlt)))
-  have hjc' : 0 < ‖j c‖ := norm_pos_iff.mpr ((map_ne_zero j).mpr (norm_pos_iff.mp hc))
-  exact hjc.not_ge ((one_le_pow₀ (one_le_inv₀ hja |>.mpr ha)).trans
-    ((div_le_one hjc').mp ht))
+  exact PartI.norm_le_one_iff_of_maps_unitBall j c hc hjc h a
 
 private theorem norm_map_le_one_of_continuous_compact {A B : Type*}
     [NormedField A] [ProperSpace A] [NormedField B]
@@ -4572,6 +4589,522 @@ theorem exists_split_avoiding_tateTests [NumberField K] (ci : ClassicalInputs)
   obtain ⟨p, hp, ho, j, hj, h⟩ := PartI.AdicSystem.exists_avoiding_localZeros B P hP hfix
   exact ⟨p, hp, ho, j, hj, fun i hzero ↦ h i (hB i _ hzero)⟩
 
+section MarkedExtensions
+
+open scoped Pointwise
+attribute [local instance] PartI.MarkedConstantExtension.field PartI.MarkedConstantExtension.algebra
+
+section
+variable {L E : Type} [Field L] [Field E] [Algebra L E]
+
+/-- At a rational place the conjugating automorphism between two prolongations
+can be chosen to act trivially on the algebraic constants. -/
+theorem exists_smul_eq_of_rational_liesOver [CharZero L] {P : Place L E}
+    (hP : P.IsRational) {W W' : ValuationSubring (Ω E)}
+    (hW : LiesOver L E W P) (hW' : LiesOver L E W' P) :
+    ∃ σ : Gal(Ω E / E), σ • W = W' ∧ res L E σ = 1 := by
+  obtain ⟨ρ, hρ⟩ := exists_smul_eq_of_liesOver_of_charZero hW hW'
+  obtain ⟨τ, hτ, hτres⟩ :=
+    exists_mem_decompositionSubgroup_res_eq_of_charZero hP hW (res L E ρ)⁻¹
+  refine ⟨ρ * τ, ?_, ?_⟩
+  · rw [mul_smul, MulAction.mem_stabilizer_iff.mp hτ, hρ]
+  · rw [map_mul, hτres, mul_inv_cancel]
+
+namespace PartI
+
+/-- An automorphism over the function field that fixes the algebraic constants
+fixes their compositum. -/
+theorem fixes_geomField_of_res_eq_one {σ : Gal(Ω E / E)} (hσ : res L E σ = 1) :
+    ∀ x ∈ geomField L E, σ x = x := by
+  have hle : geomField L E ≤ σ.toRingHom.eqLocusField (RingHom.id (Ω E)) := by
+    refine sup_le ?_ ?_
+    · intro x hx
+      let c : Kbar L E := ⟨x, hx⟩
+      change σ (c : Ω E) = c
+      rw [← res_apply_coe L E σ c, hσ]
+      rfl
+    · rintro _ ⟨a, rfl⟩
+      exact σ.commutes a
+  exact fun _ hx ↦ hle hx
+
+/-- Two prolongations of one rational place have the same domain on the
+geometric function field, as needed in draft §8, Lemma 8.2 (`lem:graph`). -/
+theorem mem_iff_mem_of_rational_liesOver [CharZero L] {P : Place L E}
+    (hP : P.IsRational) {W W' : ValuationSubring (Ω E)}
+    (hW : LiesOver L E W P) (hW' : LiesOver L E W' P) :
+    ∀ x ∈ geomField L E, x ∈ W ↔ x ∈ W' := by
+  obtain ⟨σ, hσW, hσ⟩ := exists_smul_eq_of_rational_liesOver hP hW' hW
+  have hσinv : res L E σ⁻¹ = 1 := by rw [map_inv, hσ, inv_one]
+  intro x hx
+  rw [← hσW, ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, AlgEquiv.smul_def,
+    fixes_geomField_of_res_eq_one hσinv x hx]
+
+end PartI
+end
+
+namespace PartI
+
+section
+variable {K F L : Type} [Field K] [CharZero K] [Field F] [Algebra K F] [Field L] [CharZero L]
+
+set_option maxHeartbeats 400000 in
+/-- Construct the comparison at a field of definition of a point or graph
+condition before choosing the Abel map. Draft §8, `lem:graph`. -/
+theorem exists_markedConstantExtension (hF : IsCurveFunctionField K F)
+    (jK : K →+* L) (i : L →+* Kbar K F)
+    (hi : ∀ a : K, i (jK a) = algebraMap K (Kbar K F) a) :
+    Nonempty (MarkedConstantExtension i) := by
+  obtain ⟨E', _, _, hE, hgE, e, w, hwe, hwL, hbase⟩ := exists_marked_extension_fields hF jK i hi
+  let : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  let : CharZero E' := charZero_of_injective_algebraMap (algebraMap L E').injective
+  have he : (algebraMap F (Ω F)).fieldRange.map e.toRingHom ≤
+      (algebraMap E' (Ω E')).fieldRange := by rw [hbase]; exact le_sup_right
+  obtain ⟨j, hjc, hj⟩ := exists_continuous_restriction e.toRingHom he
+  let : Algebra K L := jK.toAlgebra
+  let : Algebra L (Kbar K F) := i.toAlgebra
+  have : IsScalarTower K L (Kbar K F) := .of_algebraMap_eq fun a ↦ (hi a).symm
+  let wL : Kbar K F ≃ₐ[L] Kbar L E' := AlgEquiv.ofRingEquiv (f := w) hwL
+  let γ₀ : Gal(Kbar K F / L) →* GK K F := AlgEquiv.restrictScalarsHom K
+  have hγ₀i : Function.Injective γ₀ := fun g h he ↦ AlgEquiv.ext fun a ↦ DFunLike.congr_fun he a
+  obtain ⟨γ, hγi, hγc, hγr, hγcomm⟩ := transfer_constants hE γ₀.range
+    (RingHom.id (Kbar K F)) γ₀ hγ₀i rfl (fun _ _ ↦ rfl) e.toRingHom wL hwe j hjc hj
+  have hγact (g : GK L E') (a : Kbar K F) : w (γ g a) = g (w a) := by
+    obtain ⟨σ, rfl⟩ := surjective_res_of_curve hE g
+    apply Subtype.ext
+    calc
+      (w (γ (res L E' σ) a) : Ω E') = e (j σ (a : Ω F)) := by
+        rw [← hwe, ← hγcomm, res_apply_coe]
+      _ = σ (e a) := hj _ _
+      _ = (res L E' σ (w a) : Ω E') := by rw [hwe, res_apply_coe]
+  have hγ_range (g : GK K F) : g ∈ γ.range ↔ ∀ a : L, g (i a) = i a := by
+    rw [hγr]
+    constructor
+    · rintro ⟨σ, rfl⟩ a
+      exact σ.commutes a
+    · intro hg
+      let gL : Gal(Kbar K F / L) := AlgEquiv.ofRingEquiv (f := g.toRingEquiv) hg
+      exact ⟨gL, AlgEquiv.ext fun _ ↦ rfl⟩
+  have hiΩ : (algebraMap L (Ω E')).comp jK = e.toRingHom.comp (algebraMap K (Ω F)) := by
+    ext a
+    change algebraMap L (Ω E') (jK a) = e (algebraMap K (Ω F) a)
+    change _ = e ((algebraMap K (Kbar K F) a : Kbar K F) : Ω F)
+    rw [hwe, ← hi a, hwL]
+    rfl
+  let H : OpenSubgroup (Pi1 K F) := ⊤
+  have hH : H.toSubgroup.map (pi1Res K F) = ⊤ := by
+    rw [show H.toSubgroup = ⊤ from rfl, Subgroup.map_top]
+    exact MonoidHom.range_eq_top.mpr fun g ↦ by
+      obtain ⟨σ, rfl⟩ := surjective_res_of_curve hF g
+      exact ⟨(σ : Pi1 K F), rfl⟩
+  have hFtop : (IntermediateField.fixedField
+      (H.toSubgroup.comap (QuotientGroup.mk' (inertiaKernel K F)))).toSubfield =
+      (algebraMap F (Ω F)).fieldRange := by
+    rw [show H.toSubgroup = ⊤ from rfl, Subgroup.comap_top]
+    ext x
+    change x ∈ IntermediateField.fixedField (⊤ : Subgroup Gal(Ω F / F)) ↔
+      x ∈ Set.range (algebraMap F (Ω F))
+    rw [IntermediateField.mem_fixedField_iff, InfiniteGalois.mem_range_algebraMap_iff_fixed]
+    exact ⟨fun h σ ↦ h σ (Subgroup.mem_top _), fun h σ _ ↦ h σ⟩
+  have hbase' : (algebraMap E' (Ω E')).fieldRange = (algebraMap L (Ω E')).fieldRange ⊔
+      (IntermediateField.fixedField
+        (H.toSubgroup.comap (QuotientGroup.mk' (inertiaKernel K F)))).toSubfield.map
+          e.toRingHom := by rwa [hFtop]
+  have hker : (inertiaKernel K F).comap j = inertiaKernel L E' := by
+    refine le_antisymm ?_ (inertiaKernel_le_comap_restriction hF jK e.toRingHom hiΩ j hjc hj)
+    intro σ hσ
+    have hr : res L E' σ = 1 := by
+      apply hγi
+      rw [← hγcomm, map_one]
+      exact inertiaKernel_le_ker_res hσ
+    exact mem_inertiaKernel_of_geometric_restriction hF H hH hE jK e.toRingHom hiΩ hbase'
+      σ hr (j σ) hσ (hj σ)
+  have hjr : j.range = γ.range.comap (res K F) := by
+    ext σ
+    change (∃ τ, j τ = σ) ↔ res K F σ ∈ γ.range
+    refine ⟨?_, fun hσ ↦ ?_⟩
+    · rintro ⟨τ, rfl⟩
+      rw [hγcomm]
+      exact ⟨_, rfl⟩
+    let s : RingAut (Ω E') := e.symm.trans (σ.toRingEquiv.trans e)
+    have hse (x : Ω F) : s (e x) = e (σ x) := by
+      change e (σ (e.symm (e x))) = e (σ x)
+      rw [e.symm_apply_apply]
+    have hfix : (algebraMap E' (Ω E')).fieldRange ≤ s.toRingHom.eqLocusField (RingHom.id _) := by
+      rw [hbase]
+      refine sup_le ?_ ?_
+      · rintro _ ⟨a, rfl⟩
+        have ha : e (i a : Ω F) = algebraMap L (Ω E') a := by
+          rw [hwe, hwL]
+          rfl
+        change s (algebraMap L (Ω E') a) = algebraMap L (Ω E') a
+        rw [← ha, hse, ← res_apply_coe, (hγ_range _).mp hσ a]
+      · rintro _ ⟨x, ⟨a, rfl⟩, rfl⟩
+        change s (e (algebraMap F (Ω F) a)) = e (algebraMap F (Ω F) a)
+        rw [hse, σ.commutes]
+    let τ : Gal(Ω E' / E') := AlgEquiv.ofRingEquiv (f := s) fun a ↦ hfix ⟨a, rfl⟩
+    exact ⟨τ, AlgEquiv.ext fun x ↦ e.injective ((hj τ x).trans (hse x))⟩
+  have hgeom (σ : Gal(Ω F / F)) (hσ : σ ∈ (res K F).ker) :
+      ∃ τ ∈ (res L E').ker, j τ = σ := by
+    have hσj : σ ∈ j.range := by
+      rw [hjr, Subgroup.mem_comap, MonoidHom.mem_ker.mp hσ]
+      exact γ.range.one_mem
+    obtain ⟨τ, rfl⟩ := hσj
+    refine ⟨τ, MonoidHom.mem_ker.mpr (hγi ?_), rfl⟩
+    rw [← hγcomm, map_one]
+    exact MonoidHom.mem_ker.mp hσ
+  obtain ⟨ι, hιi, hιg, hιcomm, hιr, hιj⟩ := exists_pi1_restriction H γ j hjc hγcomm
+    (surjective_res_of_curve hE) (fun _ ↦ Subgroup.mem_top _) hker (fun σ hσ _ ↦ hgeom σ hσ)
+  rw [show H.toSubgroup = ⊤ from rfl, inf_top_eq] at hιg
+  rw [show H.toSubgroup = ⊤ from rfl, top_inf_eq] at hιr
+  exact ⟨⟨E', hE, hgE, e, w, hwe, hwL, hbase, γ, hγi, hγc, hγact, hγ_range,
+    j, hjc, hj, hjr, ι, hιi, hιcomm, hιg, hιr, hιj⟩⟩
+
+/-- Restrict the given continuous abelian section representative to the
+marked factor over the coefficient field. Draft §8, `lem:graph`. -/
+theorem exists_marked_section_extension (hF : IsCurveFunctionField K F)
+    (jK : K →+* L) (i : L →+* Kbar K F)
+    (hi : ∀ a : K, i (jK a) = algebraMap K (Kbar K F) a)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure) :
+    ∃ B : MarkedConstantExtension i, ∃ fL : GK L B.fieldType → Pi1 L B.fieldType,
+      Continuous fL ∧ (∀ g, pi1Res L B.fieldType (fL g) = g) ∧
+        (∀ g h, fL (g * h) * (fL g * fL h)⁻¹ ∈
+          (⁅(pi1Res L B.fieldType).ker, (pi1Res L B.fieldType).ker⁆ :
+            Subgroup (Pi1 L B.fieldType)).topologicalClosure) ∧
+        ∀ g, B.ι (fL g) = f (B.γ g) := by
+  obtain ⟨B⟩ := exists_markedConstantExtension hF jK i hi
+  exact ⟨B, exists_abelian_section_lift B.γ B.γ_injective B.γ_continuous B.ι B.ι_injective
+    B.ι_commutes B.ι_geometric B.ι_range f hcont hres hab⟩
+
+end
+
+section
+variable {K F L : Type} [Field K] [Field F] [Algebra K F] [Field L]
+
+/-- For the rational point in draft §8, `lem:graph`, one checks its geometric
+domain by checking that the pulled back valuation lies over the same rational
+place of the coefficient-extended function field. -/
+theorem MarkedConstantExtension.mem_domain_iff [CharZero L] {j : L →+* Kbar K F}
+    (B : MarkedConstantExtension j) (W W' : ValuationSubring (Ω F))
+    {P : Place L B.fieldType} (hP : P.IsRational)
+    (hW : LiesOver L B.fieldType (W.comap B.e.symm.toRingHom) P) :
+    (∀ x ∈ geomField K F, x ∈ W ↔ x ∈ W') ↔
+      LiesOver L B.fieldType (W'.comap B.e.symm.toRingHom) P := by
+  constructor
+  · intro h a
+    have hm : B.e.symm (algebraMap B.fieldType (Ω B.fieldType) a) ∈ geomField K F := by
+      rw [← B.geomField_map_symm]
+      have hbase : (algebraMap B.fieldType (Ω B.fieldType)).fieldRange ≤
+          geomField L B.fieldType := le_sup_right
+      exact ⟨_, hbase ⟨a, rfl⟩, rfl⟩
+    exact (h _ hm).symm.trans (hW a)
+  · intro h x hx
+    rw [← B.geomField_map_symm] at hx
+    obtain ⟨y, hy, rfl⟩ := Subfield.mem_map.mp hx
+    exact mem_iff_mem_of_rational_liesOver hP hW h y hy
+
+/-- Restrict an ambient valuation to a curve field and identify the normalized
+place. If every residue is represented by a scalar, the place is rational. -/
+theorem exists_rational_place_of_residue {k E N : Type} [Field k] [CharZero k]
+    [Field E] [Field N] [Algebra k E] (hE : IsCurveFunctionField k E)
+    (e : E →+* N) (W : ValuationSubring N) (hk : ∀ a : k, e (algebraMap k E a) ∈ W)
+    (hn : ∃ a : E, e a ∉ W)
+    (hres : ∀ x : E, e x ∈ W → ∃ a : k, W.valuation (e x - e (algebraMap k E a)) < 1) :
+    ∃ P : Place k E, P.IsRational ∧
+      (∀ x, e x ∈ W ↔ x ∈ P.valuationSubring) ∧
+      (∀ x, W.valuation (e x) < 1 ↔ x ∈ P.maxSubmodule) := by
+  have : CharZero E := charZero_of_injective_algebraMap (algebraMap k E).injective
+  let : WeilCurves.FunctionField.IsFunctionField k E := hE.isFunctionField
+  let Q : WeilCurves.FunctionField.Place k E :=
+    ⟨W.comap e, fun h ↦ by
+      obtain ⟨a, ha⟩ := hn
+      exact ha (show a ∈ W.comap e from h ▸ trivial), hk⟩
+  let P := Place.ofWC Q
+  have hP (x : E) : e x ∈ W ↔ x ∈ P.valuationSubring := Q.mem_iff_ord_nonneg
+  have hlt (x : E) : W.valuation (e x) < 1 ↔ x ∈ P.maxSubmodule := by
+    by_cases h0 : x = 0
+    · simp [h0]
+    have hv (y : E) : W.valuation (e y) ≤ 1 ↔ y ∈ P.valuationSubring :=
+      (W.valuation_le_one_iff _).trans (hP y)
+    have hpos : 0 < W.valuation (e x) := zero_lt_iff.mpr (by simp [h0])
+    have hh := hv x⁻¹
+    rw [map_inv₀, map_inv₀, inv_le_one₀ hpos, P.mem_valuationSubring_iff,
+      P.ord_inv h0, or_iff_right (inv_ne_zero h0), neg_nonneg] at hh
+    rw [← not_le, hh]
+    change ¬ P.ord x ≤ 0 ↔ (x = 0 ∨ 0 < P.ord x)
+    simp [h0]
+  refine ⟨P, Place.isRational_of_forall_exists_sub_mem ?_, hP, hlt⟩
+  intro x hx
+  obtain ⟨a, ha⟩ := hres x ((hP x).mpr hx)
+  refine ⟨a, (hlt _).mp ?_⟩
+  simpa only [map_sub] using ha
+
+/-- A point defined over the coefficients restricts to a rational place on
+the chosen constant extension in draft §8, `lem:graph`. -/
+theorem MarkedConstantExtension.exists_rational_place [CharZero L]
+    {j : L →+* Kbar K F} (B : MarkedConstantExtension j)
+    (W : ValuationSubring (Ω F)) (hW : PointDefinedOver W j) :
+    ∃ P : Place L B.fieldType, P.IsRational ∧
+      LiesOver L B.fieldType (W.comap B.e.symm.toRingHom) P := by
+  let m := B.e.symm.toRingHom.comp (algebraMap B.fieldType (Ω B.fieldType))
+  have hm : m.fieldRange =
+      ((Kbar K F).val.toRingHom.comp j).fieldRange ⊔ (algebraMap F (Ω F)).fieldRange := by
+    simpa only [m, RingHom.map_fieldRange] using B.base_range
+  have hc (a : L) : m (algebraMap L B.fieldType a) = (j a : Ω F) := by
+    apply B.e.injective
+    change B.e (B.e.symm (algebraMap B.fieldType (Ω B.fieldType)
+      (algebraMap L B.fieldType a))) = B.e (j a)
+    rw [B.e.apply_symm_apply, B.e_constants, B.w_base]
+    exact ((IsScalarTower.algebraMap_apply L B.fieldType (Ω B.fieldType) a).symm).trans
+      (IsScalarTower.algebraMap_apply L (Kbar L B.fieldType) (Ω B.fieldType) a)
+  obtain ⟨hK, hn, hres⟩ := hW
+  have hk (a : L) : m (algebraMap L B.fieldType a) ∈ W := by
+    rw [hc]
+    exact hK (j a)
+  have hnon : ∃ a : B.fieldType, m a ∉ W := by
+    obtain ⟨x, hx⟩ := hn
+    have hm' : algebraMap F (Ω F) x ∈ m.fieldRange := hm ▸ le_sup_right
+      (α := Subfield (Ω F)) ⟨x, rfl⟩
+    obtain ⟨a, ha⟩ := hm'
+    exact ⟨a, ha ▸ hx⟩
+  have hrs (x : B.fieldType) (hx : m x ∈ W) :
+      ∃ a : L, W.valuation (m x - m (algebraMap L B.fieldType a)) < 1 := by
+    have hx' : m x ∈ ((Kbar K F).val.toRingHom.comp j).fieldRange ⊔
+        (algebraMap F (Ω F)).fieldRange := hm ▸ ⟨x, rfl⟩
+    obtain ⟨d, hd⟩ := hres (m x) hx' hx
+    obtain ⟨a, ha⟩ := d.property
+    change (j a : Ω F) = (d : Ω F) at ha
+    exact ⟨a, by rwa [hc, ha]⟩
+  obtain ⟨P, hP, hval, _⟩ := exists_rational_place_of_residue B.curve m W hk hnon hrs
+  exact ⟨P, hP, fun x ↦ (hval x).trans P.mem_valuationSubring_iff⟩
+
+/-- The rational place construction also applies to the conjugate coefficient
+embedding at a point defined over the original common Galois field. -/
+theorem MarkedConstantExtension.exists_rational_place_twist [NumberField K] [NumberField L]
+    [IsGalois ℚ L] (i : L →+* Kbar K F) (τ : RingAut (Kbar K F))
+    (B : MarkedConstantExtension (τ.symm.toRingHom.comp i))
+    (W : ValuationSubring (Ω F)) (hW : PointDefinedOver W i) :
+    ∃ P : Place L B.fieldType, P.IsRational ∧
+      LiesOver L B.fieldType (W.comap B.e.symm.toRingHom) P :=
+  B.exists_rational_place W (pointDefinedOver_twist i τ W hW)
+
+end
+
+section
+open Filter IsDedekindDomain _root_.ValuationSubring IsLocalRing
+open OAI.NumberTheory.Transcendence.Arith.Local (Qpbar GQp integers norm_gqp_apply)
+open scoped _root_.NumberField Pointwise Topology
+
+attribute [local instance] MarkedPlace.alg MarkedPlace.tower
+attribute [local instance] LocalCurve.prime LocalCurve.fieldK LocalCurve.algebraK
+  LocalCurve.finiteK LocalCurve.fieldL LocalCurve.algebraL
+attribute [local instance] MarkedConstantExtension.field MarkedConstantExtension.algebra
+
+variable {K F L : Type} [Field K] [NumberField K] [Field F] [Algebra K F]
+  [Field L] [NumberField L]
+
+set_option maxHeartbeats 400000 in
+/-- Each finite place of the coefficient field has a residue mark for the lifted
+section representative, with the specified identification of its algebraic constants.
+The domain is the full valuation ring pulled back from the local point.
+This is the local comparison for the constant extension in draft §8, `lem:graph`. -/
+theorem MarkedConstantExtension.exists_maximal_markedPlace
+    {i : L →+* Kbar K F} (B : MarkedConstantExtension i)
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    (hmarks : HasMarkedPlaces φ f) (fL : GK L B.fieldType → Pi1 L B.fieldType)
+    (hfL : ∀ g, B.ι (fL g) = f (B.γ g))
+    (φL : AlgebraicClosure L ≃ₐ[L] Kbar L B.fieldType) (w : HeightOneSpectrum (𝓞 L)) :
+    ∃ T : MarkedPlace φL fL (SAV.Place.finite w), T.HasMaximalDomain := by
+  classical
+  let v := SAV.Place.finite w
+  obtain ⟨p, _, ι, -, halg⟩ := exists_padic_completion w
+  let Kv := v.Completion
+  let Av := AlgebraicClosure Kv
+  let : Algebra ℚ_[p] Kv := ι.toAlgebra
+  have : Algebra.IsAlgebraic ℚ_[p] Kv := halg
+  have : IsAlgClosure ℚ_[p] Av := ⟨inferInstance, Algebra.IsAlgebraic.trans ℚ_[p] Kv Av⟩
+  let β : Qpbar p ≃ₐ[ℚ_[p]] Av := IsAlgClosure.equiv ℚ_[p] (Qpbar p) Av
+  let top := (v.lift L).top
+  let t : Kbar K F →+* Qpbar p :=
+    β.symm.toRingHom.comp (top.toRingHom.comp (φL.symm.toRingHom.comp B.w.toRingHom))
+  let V := (integers (Qpbar p)).comap t
+  let gL (g : SAV.GK v.Completion) : GK L B.fieldType :=
+    φL.autCongr ((v.lift L).res g)
+  let g' (g : SAV.GK v.Completion) : GQp p :=
+    AlgEquiv.autCongr β.symm (g.restrictScalars ℚ_[p])
+  have hg' (g : SAV.GK v.Completion) (x : Kbar K F) :
+      t (B.γ (gL g) x) = g' g (t x) := by
+    change β.symm (top (φL.symm (B.w (B.γ (gL g) x)))) =
+      β.symm (g (β (β.symm (top (φL.symm (B.w x))))))
+    rw [B.γ_apply, β.apply_symm_apply]
+    change β.symm (top (φL.symm (φL ((v.lift L).res g (φL.symm (B.w x)))))) = _
+    rw [φL.symm_apply_apply]
+    exact congrArg β.symm ((v.lift L).res_spec g _)
+  have hD (g : SAV.GK v.Completion) : B.γ (gL g) ∈ decompositionSubgroup K V := by
+    refine MulAction.mem_stabilizer_iff.mpr ?_
+    ext x
+    rw [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem]
+    change ‖t ((B.γ (φL.autCongr ((v.lift L).res g)))⁻¹ x)‖ ≤ 1 ↔ ‖t x‖ ≤ 1
+    rw [← map_inv, ← map_inv, ← map_inv, hg', norm_gqp_apply]
+  obtain ⟨k, hk, jK, γ, hi, hγi, hγr, hγ⟩ := exists_decomposition_realization ⊤ V p t rfl
+  rw [OpenSubgroup.toSubgroup_top, inf_top_eq] at hγr
+  have : IsAlgClosure k (Qpbar p) := ⟨inferInstance, inferInstance⟩
+  have hsurjF : Function.Surjective (pi1Res K F) := fun g ↦ by
+    obtain ⟨σ, rfl⟩ := surjective_res_of_curve hF g
+    exact ⟨(σ : Pi1 K F), rfl⟩
+  have hH : (⊤ : OpenSubgroup (Pi1 K F)).toSubgroup.map (pi1Res K F) = ⊤ := by
+    rw [OpenSubgroup.toSubgroup_top, Subgroup.map_top, MonoidHom.range_eq_top.mpr hsurjF]
+  obtain ⟨M, -, hMc, -, eK, jKgal, -, hjK, hιjK, hsurj, ψ, u, ρ, hψ, hu, hργ, huρ⟩ :=
+    exists_local_cover_over_constants hF hg ⊤ hH _ p k (Qpbar p) jK t γ hi hγi hγr hγ
+  let M' : LocalCurve (decompositionSubgroup K V) (pi1Res K F).ker :=
+    { M with map_ker := by rw [M.map_ker, OpenSubgroup.toSubgroup_top, inf_top_eq] }
+  obtain ⟨R, r, hR, hr, hrf, -⟩ := hmarks V M' hMc hsurj
+  obtain ⟨Z, hZ, hdecomp⟩ := hr
+  have : CharZero M'.k := charZero_of_injective_algebraMap (algebraMap ℚ_[M'.p] M'.k).injective
+  have hs (g : SAV.GK v.Completion) : ∃ s : Gal(Qpbar p / k), γ s = B.γ (gL g) := by
+    rw [← hγr] at hD
+    exact hD g
+  choose s hs using hs
+  have hsg (g : SAV.GK v.Completion) (y : Qpbar p) : s g y = g' g y := by
+    have h1 : (g' g)⁻¹ * (s g).restrictScalars ℚ_[p] = 1 := by
+      refine eq_one_of_fixes_padicEmbedding t _ fun x ↦ ?_
+      rw [AlgEquiv.mul_apply, AlgEquiv.aut_inv]
+      change (g' g).symm (s g (t x)) = t x
+      rw [← hγ, hs, hg', AlgEquiv.symm_apply_apply]
+    have h2 := congrArg (fun σ : GQp p ↦ σ y) (inv_mul_eq_one.mp h1)
+    exact h2.symm
+  let eL := eK.comp B.e.symm.toRingHom
+  let ψL := ψ.comp B.w.symm.toRingHom
+  let b : Kbar M'.k M'.L →+* AlgebraicClosure v.Completion := β.toRingHom.comp u
+  have heψ (a : Kbar L B.fieldType) : eL a = (ψL a : Ω M'.L) := by
+    have h : B.e.symm (a : Ω B.fieldType) = (B.w.symm a : Ω F) :=
+      B.e.injective (by rw [B.e.apply_symm_apply, B.e_constants, B.w.apply_symm_apply])
+    change eK (B.e.symm (a : Ω B.fieldType)) = (ψ (B.w.symm a) : Ω M'.L)
+    rw [h, hψ]
+  have hb (a : AlgebraicClosure L) : b (ψL (φL a)) = top a := by
+    change β (u (ψ (B.w.symm (φL a)))) = top a
+    rw [hu]
+    change β (β.symm (top (φL.symm (B.w (B.w.symm (φL a)))))) = _
+    rw [β.apply_symm_apply, B.w.apply_symm_apply, φL.symm_apply_apply]
+  have hρb (g : SAV.GK v.Completion) (x : Kbar M'.k M'.L) :
+      b (ρ (s g) x) = g (b x) := by
+    change β (u (ρ (s g) x)) = g (β (u x))
+    rw [huρ, hsg]
+    change β (β.symm (g (β (u x)))) = _
+    rw [β.apply_symm_apply]
+  have ha (g : SAV.GK v.Completion) :
+      ∃ (σ : Gal(Ω M'.L / M'.L)), σ ∈ decompositionSubgroup M'.L Z ∧
+        ∃ τ : Gal(Ω B.fieldType / B.fieldType),
+          (∀ x, eL (τ x) = σ (eL x)) ∧ (τ : Pi1 L B.fieldType) = fL (gL g) ∧
+            res M'.k M'.L σ = ρ (s g) := by
+    obtain ⟨σ, hσ, hσπ⟩ := hdecomp (ρ (s g))
+    have hπ : (jKgal σ : Pi1 K F) = f (B.γ (gL g)) := by
+      rw [hιjK, hσπ]
+      change M'.ι (r.toHom (ρ (s g))) = _
+      rw [hrf]
+      exact congrArg f ((hργ (s g)).trans (hs g))
+    have hconst : res K F (jKgal σ) = B.γ (gL g) := by
+      change pi1Res K F (jKgal σ : Pi1 K F) = _
+      rw [hιjK, hσπ]
+      change pi1Res K F (M'.ι (r.toHom (ρ (s g)))) = _
+      rw [M'.commutes, r.pi1Res_apply]
+      exact (hργ (s g)).trans (hs g)
+    have hjm : jKgal σ ∈ B.j.range := by
+      rw [B.j_range]
+      exact ⟨gL g, hconst.symm⟩
+    obtain ⟨τ, hτ⟩ := hjm
+    have hτπ : (τ : Pi1 L B.fieldType) = fL (gL g) := by
+      apply B.ι_injective
+      rw [← B.ι_apply, hτ, hfL, hπ]
+    refine ⟨σ, hσ, τ, fun x ↦ ?_, hτπ, ?_⟩
+    · have hτx : B.e.symm (τ x) = jKgal σ (B.e.symm x) := B.e.injective (by
+        rw [← hτ, B.j_apply, B.e.apply_symm_apply, B.e.apply_symm_apply])
+      change eK (B.e.symm (τ x)) = σ (eK (B.e.symm x))
+      rw [hτx, hjK]
+    · exact r.isSection _ σ hσπ
+  obtain ⟨T, hT, -⟩ := exists_maximal_markedPlace_of_pointwise_pullback (φ := φL) (f := fL)
+    hR hZ v eL ψL heψ b hb (fun g ↦ ρ (s g)) hρb ha
+  exact ⟨T, hT⟩
+
+end
+
+open IsDedekindDomain
+open OAI.NumberTheory.Transcendence.Arith.Local (Qpbar)
+open scoped _root_.NumberField
+
+namespace MarkedMap
+attribute [local instance] MarkedMap.field MarkedMap.alg MarkedPlace.alg MarkedPlace.tower
+
+variable {L : Type} [Field L] [NumberField L] {A : SAV.AbVar L} (B : MarkedMap A)
+
+/-- The constant map with value the identity of the target, on the same marked factor and
+with the same section. It is the second side of a point condition in draft §8 (proof of
+Lemma 8.2, `lem:graph`). -/
+noncomputable abbrev withZero : MarkedMap A where
+  F := B.F
+  field := B.field
+  alg := B.alg
+  φ := B.φ
+  f := B.f
+  cont := B.cont
+  res := B.res
+  ab := B.ab
+  a := 0
+
+omit [NumberField L] in
+/-- The constant map has generic value zero. -/
+theorem withZero_generic : B.withZero.generic = 0 :=
+  map_zero (A.map (IsScalarTower.toAlgHom L B.F (Ω B.F)))
+
+/-- The constant map takes the value zero at every mark of its factor. -/
+theorem withZero_hasValue {w : HeightOneSpectrum (𝓞 L)}
+    (Z : MarkedPlace B.φ B.f (SAV.Place.finite w)) : B.withZero.HasValue w 0 := by
+  refine ⟨Z, ?_⟩
+  rw [withZero_generic, map_zero, map_zero]
+
+/-- Wherever a marked map has a local value, the constant map zero on the same marks has
+the value zero (draft §8, `lem:graph`). -/
+theorem HasValue.withZero {M : MarkedMap A} {w : HeightOneSpectrum (𝓞 L)}
+    {x : A.Point (SAV.Place.finite w).Completion} (h : M.HasValue w x) :
+    M.withZero.HasValue w 0 := by
+  obtain ⟨Z, -⟩ := h
+  exact M.withZero_hasValue Z
+
+/-- Specializing a map defined on the marked factor gives a rational local
+value. Its vanishing can be checked in the algebraic closure. -/
+theorem exists_value_iff_reduce_zero {w : HeightOneSpectrum (𝓞 L)}
+    (Z : MarkedPlace B.φ B.f (SAV.Place.finite w)) :
+    ∃ x, B.HasValue w x ∧ (x = 0 ↔ PointKummer.reduce A Z.r B.generic = 0) := by
+  let v := SAV.Place.finite w
+  have h : ∃ y : A.Point v.Completion,
+      PointKummer.reduce A Z.r B.generic = A.toGeom v.Completion y := by
+    refine PointKummer.exists_reduce_eq_toGeom A v Z.r B.generic fun g ↦ ?_
+    obtain ⟨τ, -, hτ⟩ := Z.equivariant g
+    refine ⟨τ, ?_, hτ⟩
+    unfold generic
+    rw [← A.map_comp]
+    have eq : (τ.val.toAlgHom.restrictScalars L).comp
+        (IsScalarTower.toAlgHom L B.F (Ω B.F)) =
+        IsScalarTower.toAlgHom L B.F (Ω B.F) := by
+      ext a
+      exact τ.val.commutes a
+    rw [eq]
+  obtain ⟨x, hx⟩ := h
+  refine ⟨x, ⟨Z, hx⟩, ?_⟩
+  rw [hx]
+  exact ⟨fun h ↦ h ▸ map_zero _, fun h ↦
+    A.map_injective (IsScalarTower.toAlgHom L v.Completion (AlgebraicClosure v.Completion))
+      (h.trans (map_zero (A.toGeom v.Completion)).symm)⟩
+
+end MarkedMap
+
+
+end PartI
+
+end MarkedExtensions
+
 namespace PartI
 
 open TopologicalSpace
@@ -4750,6 +5283,9 @@ end
 
 section AbelTests
 
+attribute [local instance] MarkedConstantExtension.field MarkedConstantExtension.algebra
+attribute [local instance] MarkedPlace.alg MarkedPlace.tower
+
 variable (ci : ClassicalInputs) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
@@ -4789,11 +5325,45 @@ conjugate curve, base the Abel map at that point and use zero for
 the other map. Base change the section and marks to this field and use
 injectivity of the Abel map on the specialized points. The comparison
 uses the whole domain on the geometric function field, also for
-transcendental local marks. This needs further decomposition. -/
+transcendental local marks. Agreement on constants fixes the place.
+Use division points and local divisibility to compare the reductions
+after passage to the geometric abelianization. -/
 theorem hasTestOver_point (τ : RingAut (Kbar K F)) (W : ValuationSubring (Ω F))
     (hW : PointDefinedOver W i) :
     (MarkCondition.point τ W).HasTestOver φ f i := by
-  sorry
+  obtain ⟨j, hj⟩ := exists_markedBase_conjugate_constants jK i hi τ
+  obtain ⟨B, fL, hcontL, hresL, habL, hfL⟩ :=
+    exists_marked_section_extension hF j _ hj f hcont hres hab
+  obtain ⟨P, hP, hWP⟩ := B.exists_rational_place_twist i τ W hW
+  obtain ⟨A, a, ha⟩ := exists_abel_detecting_place B.curve (B.genus_eq.symm ▸ hg) hP
+  let φL := IsAlgClosure.equiv L (AlgebraicClosure L) (Kbar L B.fieldType)
+  let M : MarkedMap A := ⟨B.fieldType, φL, fL, hcontL, hresL, habL, a⟩
+  refine ⟨A, M, M.withZero, fun p _ w _ e he R hR ↦ ?_⟩
+  obtain ⟨G, hG, hc, hR⟩ := hR
+  obtain ⟨T, _⟩ := B.exists_maximal_markedPlace hF hg hmarks fL hfL φL w
+  obtain ⟨x, hx, hx0⟩ := M.exists_value_iff_reduce_zero T
+  refine ⟨x, 0, hx, hx.withZero, hx0.trans ?_⟩
+  obtain ⟨v, Z, g, β, hZ, hβ, rfl⟩ := hG
+  have he' : CompatibleLocalEmbedding (τ.symm.toRingHom.comp i) p w (e.comp τ.toRingHom) := by
+    obtain ⟨b, hb, hbe⟩ := he
+    exact ⟨b, hb, fun t ↦ (congrArg e (τ.apply_symm_apply (i t))).trans (hbe t)⟩
+  obtain ⟨u, hu, alg, tower, r, hr, hred⟩ :=
+    B.exists_aligned_reduction j hj hres hab hfL Z hZ T g he' hβ hc
+  change PointKummer.reduce A T.r
+    (A.map (IsScalarTower.toAlgHom L B.fieldType (Ω B.fieldType)) a) = 0 ↔ R
+  rw [hred A a, ha _ _ r hr, hR]
+  let V := Z.W.comap g.toRingHom
+  have hdom (y : Ω F) (hy : y ∈ geomField K F) :
+      (∃ z, (y, z) ∈ twistedMarkedGraph Z g β) ↔ y ∈ V :=
+    ⟨fun ⟨_, _, h, _⟩ ↦ h, fun h ↦ ⟨β (Z.r ⟨g y, h⟩), hy, h, rfl⟩⟩
+  refine Iff.trans ?_ ((B.mem_domain_iff W V hP hWP).symm.trans ?_)
+  · apply forall_congr'
+    intro y
+    refine iff_congr ?_ Iff.rfl
+    change u (B.e.symm (algebraMap B.fieldType (Ω B.fieldType) y)) ∈ Z.W ↔
+      g (B.e.symm (algebraMap B.fieldType (Ω B.fieldType) y)) ∈ Z.W
+    rw [B.apply_eq_of_res_eq hu y]
+  · exact forall_congr' fun y ↦ forall_congr' fun hy ↦ iff_congr Iff.rfl (hdom y hy).symm
 
 /-- **Two Abel maps on an isomorphism graph** (draft §8, `lem:graph`,
 first paragraph). The graph preserves the compositum with the given
@@ -4865,6 +5435,40 @@ theorem exists_marked_maps_of_separated
     | graph τ σ =>
       exact exists_graph_comparison_of_separated φ f hF hg hmarks τ σ hj
 
+/-- **Omission levels at the nondegenerate loci** (draft §5, `thm:metrotower`, Lemma 7.1,
+`lem:separate`, Proposition 7.2, `prop:generate`, (eq:big), the proof of Theorem 7.5,
+`thm:cutoff`, and Lemma 8.2, `lem:graph`). Let `E` be the fixed constants of the subgroup
+preserving the marks. Descend once to `E` ("Take $Z=X$" to the end of "Descending the tests").
+The marks are Zariski dense in each coordinate since they are nonconstant (`hne`), so each
+isomorphism carrying them is unique and these give descent data for the curve. The geometrically
+abelian section descends through its normalizer, and the marks at the permitted places descend
+by equivariance. Take the pointed levels of the tower of the descended section at a prime `p`
+as in §5, pulled back to `K`, with the local values at the marks.
+
+For a nondegenerate locus apply Proposition 7.2 over `E` with all coordinates, and choose the
+level `b` so that `δ_p(F_b/E)` exceeds twice the number of coordinates (Theorem 5.1). Use the
+base change of `Res_{E/ℚ} F_b` for `B`, the product of the covers at level `b` over the chart for
+`Y`, the product of the conjugate maps for `f`, and generators of `B(ℚ) = F_b(E)` for `P`. By
+(eq:big) the defect bounds the rank, and each image has dimension at most the number of
+coordinates. A tuple passing the test over `K` at a level `n ≥ b` lifts to level `b`. Its
+logarithm condition passes down by norm, by the trace to `E`, and through the factor
+projection. This needs further decomposition. -/
+theorem exists_omissionLevels_of_nondegenerate
+    (ci : ClassicalInputs) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) (hmarks : HasMarkedPlaces φ f)
+    (hne : ∀ W : ValuationSubring (Ω F), (∀ c : Kbar K F, (c : Ω F) ∈ W) →
+      (∃ a : F, algebraMap F (Ω F) a ∉ W) →
+        ∃ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) ∧
+          ¬ IsLocalMark f W V) :
+    ∃ C : ℕ → MarkedLevel φ f,
+      ∀ x : TowerSpace K F (fixedConstantsField K (markGraphSubgroup φ f)), NondegenerateAt x →
+        Nonempty (OmissionLevel
+          (testedTuples (baseTuples (fixedConstantsField K (markGraphSubgroup φ f)) φ f) C) x) := by
+  sorry
+
 /-- **The tower over the fixed field of the marked subgroup** (draft §5,
 `thm:metrotower`, Proposition 7.2, `prop:generate`, and Lemma 8.2,
 `lem:graph`). Descend along the isomorphisms preserving the marks. Over
@@ -4873,7 +5477,8 @@ locus choose a constant coordinate or a graph between distinct coordinates.
 For the other loci use generation on the dominant components and the
 defect estimate at a sufficiently high level, depending on the locus.
 Pull back the pointed levels to the original field and transfer the
-logarithm test by norm, trace and projection. This needs further decomposition. -/
+logarithm test by norm, trace and projection. Here the space is `TowerSpace` for the fixed
+constants, with `baseTuples` and `exceptionalLoci`. -/
 theorem exists_tower_with_exceptional_conditions
     (ci : ClassicalInputs) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
@@ -4889,7 +5494,17 @@ theorem exists_tower_with_exceptional_conditions
       (T : Nat.Primes → Set X) (Exc : Set (Set X)) (C : ℕ → MarkedLevel φ f),
       HasExceptionalConditions φ f T Exc ∧
         ∀ η, closure {η} ∉ Exc → Nonempty (OmissionLevel (testedTuples T C) η) := by
-  sorry
+  set E := fixedConstantsField K (markGraphSubgroup φ f)
+  obtain ⟨C, hC⟩ :=
+    exists_omissionLevels_of_nondegenerate ci hF hg f hcont hres hab φ hmarks hne
+  have := isNoetherianRing_towerRing (E := E) hF
+  refine ⟨TowerSpace K F E, inferInstance, inferInstance, inferInstance, inferInstance,
+    baseTuples E φ f, exceptionalLoci E φ f, C, ?_, fun x hx ↦ hC x
+      (nondegenerateAt_of_closure_not_mem hF x hx)⟩
+  refine ⟨fun i ↦ i.2.2.choose, fun i ↦ i.2.2.choose_spec.1, Filter.Eventually.of_forall ?_⟩
+  intro p hp e he t
+  obtain ⟨x, hx⟩ := tuplePoints_nonempty (E := E) t
+  exact ⟨x, ⟨e, he, t, hx⟩, fun i hxi ↦ i.2.2.choose_spec.2 p hp e he t x hx hxi⟩
 
 end
 
