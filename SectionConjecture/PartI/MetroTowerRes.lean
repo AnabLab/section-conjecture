@@ -262,6 +262,8 @@ theorem coeffMap_kummer_localPush (n : ℕ)
   exact congrArg _ (ConcreteCategory.congr_hom (TauCeti.ContinuousCohomology.coeffMap_comp _ _ 1) _)
 
 set_option maxHeartbeats 400000 in
+omit [∀ n : ℕ, Finite (Gamma (ρ.comp ιG) ⧸ gammaSubgroup (ρ.comp ιG) (bnwSubgroup p L W b n)
+    (isImageStable_bnwSubgroup hL hW b n))] in
 /-- **The core of the level estimate** (draft §5, l.559–595): if the localization of the class `c`
 of a global system `Y` is a combination of Kummer classes, then for the restricted and pushed
 system `y`, `p^f λ(y)` lies in `span λ'(κ(i_n S)) + p^{s-1} R`, where `λ' = λ ∘ E`. -/
@@ -362,6 +364,8 @@ theorem pow_smul_lam_mem
   · exact Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top
 
 set_option maxHeartbeats 400000 in
+omit [∀ n : ℕ, Finite (Gamma (ρ.comp ιG) ⧸ gammaSubgroup (ρ.comp ιG) (bnwSubgroup p L W b n)
+    (isImageStable_bnwSubgroup hL hW b n))] in
 /-- **The new vectors with Kummer classes** (draft §5, l.559–595): for `x ∈ M_n^new` whose class
 `c_{n,x}` localizes into the Kummer image, `p^{h₀ + f} L_n x ∈ span λ'(κ(i_n S)) + p^{s-1} R`.
 Lemma 5.4 (`splitfactor`) gives `λ(π_{n,*} loc_v c_{n,x}) = τ π_{n,*} (μ' x) = p^{h₀} L_n x`, and
