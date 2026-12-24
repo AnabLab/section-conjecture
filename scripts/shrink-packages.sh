@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Make the dependency checkouts small enough for the CI cache: drop git
-# history (keeping the checked-out commit), Mathlib's build, which
-# `lake exe cache get` brings back, and Lake's setup files. Lake writes such a
+# history (keeping the checked-out commit), Mathlib's own modules, which
+# `lake exe cache get` brings back (the program itself stays, so that no run has
+# to compile it), and Lake's setup files. Lake writes such a
 # file whenever it compiles a module and never reads it afterwards, but they are
 # most of the data (about 60 of 69 GB). For CI only; it deletes data.
 #
 #   scripts/shrink-packages.sh PACKAGES_DIR
 set -euo pipefail
 cd "$1"
-rm -rf mathlib/.lake/build
+rm -rf mathlib/.lake/build/{lib/lean,ir}/Mathlib{,.*}
 find . -path '*/.lake/build/*' -name '*.setup.json' -delete
 shrink() {
   local rev url

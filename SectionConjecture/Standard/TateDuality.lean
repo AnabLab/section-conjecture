@@ -4,6 +4,7 @@ import SectionConjecture.Standard.CocycleRepresentatives
 import SectionConjecture.Standard.LocalInvariant
 import SectionConjecture.Standard.FiniteTateDuality
 import SectionConjecture.Standard.TateModuleH1
+import SectionConjecture.Standard.SectionCokernel
 import SectionConjecture.PartI.LocalTower
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
 import TauCeti.RepresentationTheory.Homological.ContCohomology.RestrictScalars
@@ -1165,7 +1166,74 @@ continuous cohomology with profinite coefficients. -/
 theorem exists_nsmul_mem_range_levelClass :
     ∃ m : ℕ, m ≠ 0 ∧ ∀ n (w : continuousCohomology 1 (levelRep A L p n)),
       ∃ y, levelClass A L p n y = m • w := by
-  sorry
+  obtain ⟨m, hm, hH⟩ := exists_annihilator_tateRep_H2 A L p
+  refine ⟨m, hm, fun n w ↦ ?_⟩
+  obtain ⟨r, hr⟩ := AV.tate_card A (AlgebraicClosure L) p
+  have : ∀ i, Finite (TateModuleLevel p (A.Point (AlgebraicClosure L)) i) := fun i ↦
+    Nat.finite_of_card_ne_zero (by
+      rw [hr i]
+      exact pow_ne_zero _ (pow_ne_zero _ (Fact.out : p.Prime).ne_zero))
+  have : CompactSpace (tateRep A L p) :=
+    inferInstanceAs (CompactSpace (TateModule p (A.Point (AlgebraicClosure L))))
+  have : T2Space (tateRep A L p) :=
+    inferInstanceAs (T2Space (TateModule p (A.Point (AlgebraicClosure L))))
+  let T := TopRep.restrictScalarsInt.obj (tateRep A L p)
+  have : CompactSpace T := inferInstanceAs (CompactSpace (tateRep A L p))
+  have : T2Space T := inferInstanceAs (T2Space (tateRep A L p))
+  let f : T ⟶ T := ((p ^ n : ℕ) : ℤ) • 𝟙 T
+  have hf (x : tateRep A L p) : f.hom x = p ^ n • x := by
+    change ((p ^ n : ℕ) : ℤ) • x = p ^ n • x
+    exact natCast_zsmul _ _
+  have hfg : f ≫ levelProj A L p n = 0 := by
+    ext x
+    exact (congrArg (levelProjHom A L p n) (hf x)).trans (levelProjHom_pow_nsmul n x)
+  let S := ShortComplex.mk f (levelProj A L p n) hfg
+  have key (x : TateModule p (A.Point (AlgebraicClosure L))) (hx : p ^ n • x = 0) : x = 0 := by
+    refine TateModule.ext fun i ↦ Subtype.ext ?_
+    rw [TateModule.coe_proj_eq_pow_nsmul x i n, map_zero]
+    have h := congrArg (fun y ↦ ((TateModule.proj (i + n) y : TateModuleLevel p _ _) :
+      A.Point (AlgebraicClosure L))) hx
+    simpa only [map_nsmul, map_zero, AddSubgroup.coe_nsmul, ZeroMemClass.coe_zero] using h
+  have hinj : Function.Injective f.hom := by
+    rw [injective_iff_map_eq_zero]
+    exact fun x hx ↦ key x ((hf x).symm.trans hx)
+  have hemb : IsEmbedding S.f.hom := (f.hom.continuous.isClosedEmbedding hinj).isEmbedding
+  have hex : Function.Exact S.f.hom S.g.hom := by
+    intro x
+    constructor
+    · intro hx
+      obtain ⟨y, hy⟩ := exists_pow_nsmul_eq_of_proj_eq_zero (k := n) hx
+      exact ⟨y, (hf y).trans hy⟩
+    · rintro ⟨y, rfl⟩
+      exact (congrArg (levelProjHom A L p n) (hf y)).trans (levelProjHom_pow_nsmul n y)
+  have h1 : Continuous fun q : Field.absoluteGaloisGroup L × LevelPt A L p n ↦ q.1⁻¹ • q.2 :=
+    continuous_fst.inv.smul continuous_snd
+  have h2 : Continuous (levelLift (A := A) (L := L) (p := p) n) := continuous_of_discreteTopology
+  let σ : C(Field.absoluteGaloisGroup L × LevelPt A L p n, tateRep A L p) :=
+    (⟨_, continuous_tateRep A L p⟩ :
+      C(Field.absoluteGaloisGroup L × tateRep A L p, tateRep A L p)).comp
+      ⟨fun q ↦ (q.1, levelLift n (q.1⁻¹ • q.2)), continuous_fst.prodMk (h2.comp h1)⟩
+  have hσ (h : Field.absoluteGaloisGroup L) (z : LevelPt A L p n) : S.g.hom (σ (h, z)) = z := by
+    change levelProjHom A L p n ((tateRep A L p).ρ h (levelLift n (h⁻¹ • z))) = z
+    rw [← levelRep_ρ_levelProjHom, levelProjHom_levelLift]
+    exact smul_inv_smul h z
+  have hσ' (g h : Field.absoluteGaloisGroup L) (z : LevelPt A L p n) :
+      S.X₂.ρ g (σ (h, z)) = σ (g * h, S.X₃.ρ g z) := by
+    change (tateRep A L p).ρ g ((tateRep A L p).ρ h (levelLift n (h⁻¹ • z))) =
+      (tateRep A L p).ρ (g * h) (levelLift n ((g * h)⁻¹ • g • z))
+    rw [map_mul, mul_inv_rev, mul_smul, inv_smul_smul]
+    rfl
+  have hm' (x : continuousCohomology 2 S.X₁) : m • x = 0 := by
+    apply (restrictScalarsIntEquiv (tateRep A L p) 2).injective
+    rw [map_nsmul, map_zero]
+    exact hH _
+  obtain ⟨y, hy⟩ := exists_coeffMap_eq_nsmul_of_section S hemb hex σ hσ hσ' hm' w
+  refine ⟨restrictScalarsIntEquiv (tateRep A L p) 1 y, ?_⟩
+  change ContinuousCohomology.coeffMap (levelProj A L p n) 1
+    ((restrictScalarsIntEquiv (tateRep A L p) 1).symm
+      (restrictScalarsIntEquiv (tateRep A L p) 1 y)) = m • w
+  rw [AddEquiv.symm_apply_apply]
+  exact hy
 
 theorem levelClass_nsmul_eq_zero (n N m : ℕ) (hNl : ∀ a ∈ leftKer e n, N • a = 0)
     (hNr : ∀ b ∈ rightKer e n, N • b = 0)
