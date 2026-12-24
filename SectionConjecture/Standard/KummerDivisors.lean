@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.MarkedTests
 import SectionConjecture.Standard.TatePairing
+import SectionConjecture.Standard.KummerCharacters
 
 /-!
 # Kummer theory on the geometric curve
@@ -13,9 +14,9 @@ goes through the **Kummer group**
 
 in two steps:
 
-* `card_hom_rootsOfUnity_eq_card_kummerGroup` (**standard result**): Kummer theory for the
-  unramified cyclic covers of `X_{K̄}`. The character of `a^{1/m}` is unramified exactly when
-  `m ∣ div a`.
+* `card_hom_rootsOfUnity_eq_card_kummerGroup` (**standard result**, proved in
+  `Standard/KummerCharacters.lean`): Kummer theory for the unramified cyclic covers of `X_{K̄}`.
+  The character of `a^{1/m}` is unramified exactly when `m ∣ div a`.
 * `AbelIso.card_kummerGroup` (proved): for Abel data `Pic⁰(L) ≅ A` over an algebraically closed
   field, `a ↦ ∑ (div a / m)` identifies the Kummer group with `A[m]`. Its kernel is `(Lˣ)^m`
   because a function without zeros and poles is a constant, and constants are `m`-th powers.
@@ -203,8 +204,9 @@ theorem card_hom_rootsOfUnity_eq_card_kummerGroup (hF : IsCurveFunctionField K F
     (hL : IsFunctionField (Kbar K F) L) :
     Nat.card {χ : (pi1Res K F).ker →* rootsOfUnity m (Kbar K F) //
         IsOpen (χ.ker : Set (pi1Res K F).ker)} =
-      Nat.card (KummerGroup hL m) := by
-  sorry
+      Nat.card (KummerGroup hL m) :=
+  KummerCharacters.card_chars_eq_card_quotient hF m hm L (divisibleUnits hL m) fun a ↦
+    mem_divisibleUnits.trans (forall_congr' fun R ↦ by rw [coeff_principal])
 
 end Geometric
 
