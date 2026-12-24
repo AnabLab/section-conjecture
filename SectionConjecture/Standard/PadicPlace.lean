@@ -254,31 +254,9 @@ theorem continuous_adicCompletionToCp : Continuous (adicCompletionToCp σ) :=
     (HeightOneSpectrum.adicCompletion.isUniformInducing_toCompletion K
       (cpPlace σ)).uniformContinuous.continuous
 
-/-- `localField p σ` is finite dimensional over `ℚ_p`. -/
-theorem finiteDimensional_localField : FiniteDimensional ℚ_[p] (localField p σ) := by
-  obtain ⟨n, b, hb⟩ := Module.Finite.exists_fin (R := ℚ) (M := K)
-  have heq : localField p σ = IntermediateField.adjoin ℚ_[p] (Set.range (σ ∘ b)) := by
-    refine le_antisymm (IntermediateField.adjoin_le_iff.mpr ?_)
-      (IntermediateField.adjoin.mono _ _ _ (Set.range_comp_subset_range b σ))
-    rintro _ ⟨x, rfl⟩
-    have hx : x ∈ Submodule.span ℚ (Set.range b) := hb ▸ Submodule.mem_top
-    induction hx using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨i, rfl⟩ := hy
-      exact IntermediateField.subset_adjoin _ _ ⟨i, rfl⟩
-    | zero => simp
-    | add y z _ _ hy hz => simpa using add_mem hy hz
-    | smul q y _ hy =>
-      rw [Rat.smul_def, map_mul, map_ratCast]
-      exact mul_mem (by simp) hy
-  rw [heq]
-  refine IntermediateField.finiteDimensional_adjoin ?_
-  rintro _ ⟨i, rfl⟩
-  exact ((Algebra.IsIntegral.isIntegral (R := ℚ) (b i)).map σ.toRatAlgHom).tower_top
-
 theorem isClosed_localField : IsClosed (localField p σ : Set ℂ_[p]) := by
   have : FiniteDimensional ℚ_[p] (Subalgebra.toSubmodule (localField p σ).toSubalgebra) :=
-    finiteDimensional_localField σ
+    finiteDimensional_localField p σ
   exact Submodule.closed_of_finiteDimensional
     (localField p σ).toSubalgebra.toSubmodule
 
