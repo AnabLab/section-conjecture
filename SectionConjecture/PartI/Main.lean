@@ -33,6 +33,7 @@ import SectionConjecture.PartI.MarkedTests
 import SectionConjecture.PartI.MarkedComparison
 import SectionConjecture.PartI.AbelPoint
 import SectionConjecture.PartI.PointField
+import SectionConjecture.PartI.AbelBaseChange
 import SectionConjecture.PartI.LocalTower
 import SectionConjecture.PartI.UnramifiedRadicals
 import SectionConjecture.PartI.RadicalDivisor
@@ -5379,7 +5380,17 @@ theorem hasTestOver_graph (τ : RingAut (Kbar K F)) (σ : RingAut (Ω F))
         σ x ∈ M ⊔ (algebraMap F (Ω F)).fieldRange)
     (W : ValuationSubring (Ω F)) (hW : PointDefinedOver W i) :
     (MarkCondition.graph τ σ).HasTestOver φ f i := by
-  sorry
+  have hloc : HasLocalMarks f := fun V M hc hs ↦ by
+    obtain ⟨R, u, hR, hu, he, -⟩ := hmarks V M hc hs
+    exact ⟨R, u, hR, hu, he⟩
+  refine MarkCondition.hasTestOver_graph_of_baseChange ci hF hg f hcont hres hab φ
+    (fun φ' w ↦ (hloc.markedPlaces φ').nonempty_markedPlace hF hg w) ?_ jK i hi τ σ hσ hL W hW
+  intro A B w Z
+  let _ : Field B.F := B.field
+  let _ : Algebra L B.F := B.alg
+  refine PointKummer.exists_reduce_eq_toGeom A _ Z.r B.generic fun g ↦ ?_
+  obtain ⟨τ', -, hτ'⟩ := Z.equivariant g
+  exact ⟨τ', B.map_generic τ'.val, hτ'⟩
 
 end AbelTests
 
