@@ -148,43 +148,6 @@ theorem exists_hasLog_conjProd_of_components {b E Ω M : Type} [Field b] [Field 
     exact forall_sum_liftBaseChange_eq_zero_iff (κ := Ω) (fun a ↦ (hz σ a).linear) s c
   exact forall_congr' he
 
-/-- An isomorphism of abelian varieties preserves and reflects the linear relations among the
-logarithms of corresponding points (`OriginChart.sum_log_eq_zero_of_hom` both ways). It is used
-for `B_Ω ≅ ∏_σ F^σ` (`eq:big`, layerfinite.tex l.114–118). -/
-theorem log_relations_of_iso {k M : Type} [NormedField k] {A B : AbVar k}
-    (e : A.toTC ≅ B.toTC) (C : OriginChart A) (D : OriginChart B)
-    {x : M → A.Point k} {y : M → B.Point k}
-    (he : ∀ a, (x a).toMul ≫ TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom e.hom =
-      (y a).toMul)
-    {z : M → C.R → k} {w : M → D.R → k}
-    (hz : ∀ a, C.HasLog (x a) (z a)) (hw : ∀ a, D.HasLog (y a) (w a))
-    (s : Finset M) (c : M → k) :
-    (∀ r, ∑ a ∈ s, c a * z a r = 0) ↔ ∀ r, ∑ a ∈ s, c a * w a r = 0 := by
-  let f : A.sch ⟶ B.sch := TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom e.hom
-  let g : B.sch ⟶ A.sch := TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom e.inv
-  have hf : IsMonHom f :=
-    inferInstanceAs (IsMonHom
-      (TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom e.hom))
-  have hg : IsMonHom g :=
-    inferInstanceAs (IsMonHom
-      (TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom e.inv))
-  have hxy (a : M) : homPoint f k (x a) = y a :=
-    congrArg Additive.ofMul (he a)
-  have hyx (a : M) : homPoint g k (y a) = x a := by
-    apply Additive.toMul.injective
-    change (y a).toMul ≫ TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom e.inv =
-      (x a).toMul
-    rw [← he]
-    let i : A.sch ≅ B.sch :=
-      TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverFunctor.mapIso e
-    change ((x a).toMul ≫ i.hom) ≫ i.inv = (x a).toMul
-    exact (Category.assoc _ i.hom i.inv).trans
-      ((congrArg ((x a).toMul ≫ ·) i.hom_inv_id).trans (Category.comp_id _))
-  exact ⟨OriginChart.sum_log_eq_zero_of_hom f C D hz
-    (fun a ↦ by rw [hxy]; exact hw a) s c,
-    OriginChart.sum_log_eq_zero_of_hom g D C hw
-      (fun a ↦ by rw [hyx]; exact hz a) s c⟩
-
 variable {E : Type} [Field E] [NumberField E] {F : AbVar E}
 
 /-- The component at an embedding `σ : E → ℂ_ℓ` of a point of `F(E ⊗_ℚ ℚ_ℓ)`: the map
@@ -235,8 +198,8 @@ the `P i`.
 
 Proof. Over `ℂ_ℓ`, `B ≅ ∏_σ F^σ` (`exists_baseChange_iso_with_points`), so a linear relation
 among logarithms of points of `B` is the same relation at every `σ`
-(`log_relations_of_iso`, `exists_hasLog_conjProd_of_components`). The test gives one at every
-`σ` (`exists_coeff_of_passes`). In the base change of a chart over `ℚ`, the logarithms over
+(`OriginChart.sum_log_eq_zero_iff_of_iso`, `exists_hasLog_conjProd_of_components`). The test
+gives one at every `σ` (`exists_coeff_of_passes`). In the base change of a chart over `ℚ`, the logarithms over
 `ℂ_ℓ` are the scalar extensions of those over `ℚ_ℓ` (`HasLog.baseChange`), so the relation
 already holds over `ℚ_ℓ`. -/
 theorem logInSpan_of_passes (W : Restriction ℚ E F) {s : ℕ} (P : Fin s → W.abVar.Point ℚ)
@@ -313,7 +276,7 @@ theorem logInSpan_of_passes (W : Restriction ℚ E F) {s : ℕ} (P : Fin s → W
     rw [Fintype.sum_option]
     exact key
   have hrelD := (hD Finset.univ c).mpr hrelσ
-  have hrelC := (log_relations_of_iso e _ D he' hx hwD Finset.univ c).mpr hrelD
+  have hrelC := (sum_log_eq_zero_iff_of_iso e _ D he' hx hwD Finset.univ c).mpr hrelD
   have hrel0 := (forall_sum_liftBaseChange_eq_zero_iff (κ := ℂ_[ℓ]) zl Finset.univ c).mp hrelC
   intro r
   have h3 := hrel0 r
