@@ -100,8 +100,9 @@ jobs:
     permissions:
       actions: read # for scripts/queue-cache.py and scripts/queue-compare.py
       contents: read
+      checks: read # these three for scripts/review-gate.py
+      issues: read
       pull-requests: read
-      statuses: read
     # On main this fills the caches; only the newest waiting commit is built.
     concurrency:
       group: build-${{ github.ref == 'refs/heads/main' && 'main' || github.run_id }}
@@ -228,7 +229,8 @@ jobs:
           CHECK_MODULES: ${{ steps.plan.outputs.modules }}
         run: |
           lake build $CHECK_MODULES
-          scripts/check.sh /tmp/part/tasks.lock
+          scripts/check.sh /tmp/part/tasks.lock \
+            || { echo "::warning::These checks failed. The full build decides."; exit 0; }
           python3 scripts/light-build.py verify /tmp/main /tmp/part .lake/check | tee -a "$GITHUB_STEP_SUMMARY"
 
       # An entry of the merge queue contains all entries ahead of it. Before each part of its
@@ -305,6 +307,15 @@ jobs:
       - name: Checks
         if: steps.light.outputs.enough != 'true'
         run: scripts/check.sh /tmp/main/tasks.lock
+
+      # The next entry of the merge queue waits for this, see below.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        timeout-minutes: 5
+        with:
+          name: check
+          path: .lake/check
+          if-no-files-found: ignore
 
       # Everything is compiled only here, so only here it shows if a pull request without a review
       # changes what another file says. Then the job `needs-review` asks for one.
@@ -394,14 +405,6 @@ jobs:
           path: .lake/packages
           key: ${{ steps.deps.outputs.key }}-${{ github.run_id }}
 
-      - uses: actions/upload-artifact@v4
-        if: always()
-        timeout-minutes: 5
-        with:
-          name: check
-          path: .lake/check
-          if-no-files-found: ignore
-
   # Succeeds only for pull requests that change no existing statement or
   # definition and add no open goal; scripts/review-gate.py lets those merge without a
   # review. Skipped (not failed) for all others.
@@ -436,7 +439,7 @@ jobs:
           {
             echo "**This pull request needs a review after all.** The merge queue compiled the whole project with it and found that it"
             printf '\n```\n%s\n```\n\n' "${CHANGES//\`/}"
-            echo "A new instance, name or import can do that to a file that you didn't touch. If you don't want it, change the pull request. If it is right, explain it here for the reviewer. Merge \`main\` into the branch and push, and once it is approved it goes into the queue again."
+            echo "A new instance, name or import can do that to a file that you didn't touch. If you don't want it, change the pull request. If it is right, explain it here for the reviewer, merge \`main\` into the branch and push. From now on, CI builds the whole project for this pull request and says there if it needs a review. Approvals from before this comment no longer count."
             echo "<!-- sc-needs-review:v1 -->"
           } > /tmp/comment
           gh pr comment "$PR" --body-file /tmp/comment

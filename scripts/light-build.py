@@ -10,18 +10,22 @@ break. So CI compiles the changed files and what they import, and leaves the oth
 queue, which always compiles and checks the whole project before anything lands. There,
 scripts/queue-compare.py also finds out whether another file says something else now.
 
-`plan` decides from the changed files. It prints the modules to compile, and writes to PART_DIR
+`plan` decides from the changed files, and from what the merge queue has found out about this pull
+request before (GITHUB_REF, `gh`). It prints the modules to compile, and writes to PART_DIR
 what CI on main published (MAIN_DIR: decls.lock, tasks.lock, main.sha), restricted to the modules
 that will be loaded, so that scripts/check.sh and scripts/classify-pr.py can compare with it.
 `verify` decides again after the checks (CHECK_DIR is .lake/check): every declaration of main in
 the loaded modules must still be there and say the same, there may be no new open goal, and no
-new name may exist elsewhere. If the answer is no, CI builds everything, as it does in the merge queue. Anything unclear is a no.
+new name may exist elsewhere. If the answer is no, CI builds everything, as it does in the merge
+queue. Anything unclear is a no.
 
 Run in a checkout of the pull request's merge commit (HEAD^1 is main). With GITHUB_OUTPUT set,
 `plan` writes modules=..., and `verify` enough=true|false. Both always exit 0.
 """
 import importlib.util
+import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -36,7 +40,9 @@ def load(name):
     return module
 
 
+sys.path.insert(0, HERE)  # review-gate.py imports contributors.py
 classify = load("classify-pr")
+gate = load("review-gate")
 
 
 def changed():
@@ -57,6 +63,17 @@ def refusal(changes, patterns):
             return f"it changes the protected file {f}"
     if not any(f.endswith(".lean") for _, f in changes):
         return "it changes no Lean file"
+    return None
+
+
+def history(number):
+    """Why the merge queue's experience with this pull request calls for a full build, or None."""
+    if gate.asked_for_review(number):
+        return "the merge queue found that it changes what another file says"
+    runs = json.loads(gate.gh("api", f"repos/{gate.REPO}/actions/workflows/ci.yml/runs"
+                                     "?event=merge_group&status=failure&per_page=100"))["workflow_runs"]
+    if any(f"/pr-{number}-" in (r["head_branch"] or "") for r in runs):
+        return "its build in the merge queue has failed before"
     return None
 
 
@@ -102,7 +119,8 @@ def objections(why, base, pr, loaded, moved=frozenset()):
 
 def plan(main_dir, part_dir):
     changes = changed()
-    why = refusal(changes, classify.owned_patterns(".github/CODEOWNERS"))
+    why = (refusal(changes, classify.owned_patterns(".github/CODEOWNERS"))
+           or history(re.fullmatch(r"refs/pull/(\d+)/merge", os.environ["GITHUB_REF"])[1]))
     if why:
         print(f"A full build, because {why}.")
         return

@@ -6,6 +6,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -304,6 +305,16 @@ class LightBuild(unittest.TestCase):
         self.assertIsNotNone(light.refusal([("M", "blueprint/x.md")], owned))
         self.assertIsNotNone(light.refusal([], owned))
 
+    def test_history(self):
+        def ask(asked, *branches):
+            runs = json.dumps({"workflow_runs": [{"head_branch": b} for b in branches]})
+            with mock.patch.object(light.gate, "asked_for_review", lambda n: asked), \
+                    mock.patch.object(light.gate, "gh", lambda *a: runs):
+                return light.history("12")
+        self.assertIsNone(ask("", "gh-readonly-queue/main/pr-123-ab", "gh-readonly-queue/main/pr-1-ab", None))
+        self.assertIsNotNone(ask("", "gh-readonly-queue/main/pr-12-ab"))
+        self.assertIsNotNone(ask("1"))
+
     def test_closure(self):
         graph = {"S.A": ["S.B", "Mathlib.X"], "S.B": ["S.C"], "S.C": [], "S.D": ["S.A"]}
         self.assertEqual(light.closure(graph, ["S.A"]), {"S.A", "S.B", "S.C"})
@@ -359,37 +370,100 @@ class QueueCompare(unittest.TestCase):
             self.assertEqual(why(same), [])
             self.assertEqual(why(other), ["changes theorem b"])
 
-    def test_reviewed(self):
-        def status(text, context="review"):
-            return {"context": context, "description": text}
-        proofs = status("no review needed: CI verified that it only adds proved results")
-        self.assertFalse(queue_compare.reviewed([]))
-        self.assertFalse(queue_compare.reviewed([proofs, status("approved by bob")]))  # newest first
-        self.assertFalse(queue_compare.reviewed([status("approved by bob", "other")]))
-        self.assertTrue(queue_compare.reviewed([status("x", "other"), status("approved by bob"), proofs]))
-        self.assertTrue(queue_compare.reviewed(
-            [status("no review needed: a maintainer's change without Lean files")]))
+    def test_seen(self):
+        """A comparison is needed unless a reviewer could know what changes in other files."""
+        def seen(state, text, proof_only, asked=""):
+            with mock.patch.object(gate2, "gate", lambda n, head: ({}, state, text, "u")), \
+                    mock.patch.object(gate2, "proof_only_run", lambda head: proof_only), \
+                    mock.patch.object(gate2, "asked_for_review", lambda n: asked):
+                return bool(queue_compare.seen("1", "c"))
+        gate2, light_build = queue_compare.gate, {"html_url": "r"}
+        self.assertTrue(seen("success", "approved by bob", None))  # there was a full build
+        self.assertFalse(seen("success", "approved by bob", light_build))
+        self.assertTrue(seen("success", "approved by bob", light_build, asked="1"))
+        self.assertTrue(seen("success", "no review needed: a maintainer's change without Lean files", None))
+        self.assertFalse(seen("success", "no review needed: CI verified that ...", light_build))
+        self.assertFalse(seen("pending", "awaiting a review", None))
+        self.assertFalse(seen("failure", "changes requested by bob", None))
 
-    def test_state_of(self):
-        def run(i, status, conclusion):
-            return {"id": i, "status": status, "conclusion": conclusion}
-        answers, downloads = [], []
+    def before(self, answers, published=None, wait=60, files=("decls.lock", "tasks.lock")):
+        """`answers`: for each request, [(run ID, its status, whether it has results)]."""
+        answers, artifacts = list(answers), {}
 
-        def gh(*a):
-            if a[0] == "api":
-                return json.dumps({"workflow_runs": answers.pop(0)})
-            downloads.append(a[2])
-        with mock.patch.object(queue_compare, "gh", gh), \
+        def run(*a):
+            if a[0] == "run":
+                os.mkdir(a[-1])
+                for f in files:
+                    with open(os.path.join(a[-1], f), "w") as out:
+                        out.write(a[2])
+                return b""
+            if m := re.search(r"/runs/(\d+)/artifacts", a[1]):
+                return json.dumps({"artifacts": [{}] if artifacts[m[1]] else []}).encode()
+            runs = answers.pop(0) if len(answers) > 1 else answers[0]
+            artifacts.update({str(i): has for i, _, has in runs})
+            return json.dumps({"workflow_runs": [{"id": i, "status": s} for i, s, _ in runs]}).encode()
+
+        def publish(command, **_):
+            with open(os.path.join(command[1], "main.sha"), "w") as f:
+                f.write(f"{published}\n")
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(queue_compare, "run", run), \
+                mock.patch.object(queue_compare.subprocess, "run", publish), \
                 mock.patch.object(queue_compare.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
-            answers[:] = [[run(1, "in_progress", None)], [run(1, "completed", "success")]]
-            self.assertTrue(queue_compare.state_of("c", "d"))
-            self.assertEqual(downloads, ["1"])
-            for runs in ([], [run(2, "completed", "failure"), run(3, "completed", "cancelled")]):
-                answers[:] = [runs]
-                self.assertFalse(queue_compare.state_of("c", "d"))
-            answers[:] = [[run(4, "in_progress", None)]]
-            self.assertFalse(queue_compare.state_of("c", "d", wait=-1))
-        self.assertEqual(downloads, ["1"])
+            main_dir, folder = os.path.join(tmp, "main"), os.path.join(tmp, "check")
+            os.mkdir(main_dir)
+            found = queue_compare.before("c", main_dir, folder, wait)
+            if found == main_dir:
+                return "main"
+            with open(os.path.join(found, "decls.lock")) as f:
+                return f.read()
+
+    def test_before(self):
+        # Whether the entry before passes, or is still running, doesn't matter once it has results.
+        self.assertEqual(self.before([[(1, "in_progress", False)], [(1, "in_progress", True)]]), "1")
+        self.assertEqual(self.before([[(2, "completed", False), (1, "completed", True)]]), "1")
+        self.assertEqual(self.before([[]], published="c"), "main")  # not from the merge queue
+        for answers, args in (([[(1, "completed", False)]], {}),
+                              ([[(1, "in_progress", False)]], {"wait": -1}),
+                              ([[(1, "completed", True)]], {"files": ["decls.lock"]}),
+                              ([[]], {"published": "older", "wait": -1})):
+            with self.assertRaises(queue_compare.Unknown):
+                self.before(answers, **args)
+
+    def test_main(self):
+        """Only a comparison may ask for a review."""
+        def ask(reason=None, why=(), error=None):
+            def before(*_):
+                if error:
+                    raise queue_compare.Unknown(error)
+            with tempfile.TemporaryDirectory() as tmp:
+                out = os.path.join(tmp, "out")
+                with mock.patch.dict(os.environ, {"GITHUB_REF": "refs/heads/gh-readonly-queue/main/pr-7-ab",
+                                                  "GITHUB_OUTPUT": out}), \
+                        mock.patch.object(queue_compare, "seen", lambda n, head: reason), \
+                        mock.patch.object(queue_compare, "before", before), \
+                        mock.patch.object(queue_compare, "changes", lambda *_: list(why)), \
+                        mock.patch.object(queue_compare.classify, "git", lambda *_: ""), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    code = queue_compare.main("now", "main")
+                text = open(out).read() if os.path.exists(out) else ""
+            return code, text
+        self.assertEqual(ask(reason="is approved by bob", why=["x"]), (0, ""))
+        self.assertEqual(ask(), (0, ""))
+        self.assertEqual(ask(why=["changes theorem b"]), (1, "changes=changes theorem b\npr=7\n"))
+        self.assertEqual(ask(error="no results"), (1, ""))
+
+    def test_patient(self):
+        answers = [RuntimeError("x"), RuntimeError("x"), 5]
+
+        def f():
+            a = answers.pop(0)
+            if isinstance(a, Exception):
+                raise a
+            return a
+        with mock.patch.object(queue_compare.time, "sleep"):
+            self.assertEqual(queue_compare.patient(f), 5)
+            answers = [RuntimeError("x")] * 9
+            self.assertRaises(queue_compare.Unknown, queue_compare.patient, f)
 
 
 class Gate(unittest.TestCase):
@@ -427,8 +501,9 @@ class Gate(unittest.TestCase):
         self.comments.append({"user": {"login": login}, "updated_at": when, "html_url": "c",
                               "body": f"x <!-- sc-review:v1 {body} -->"})
 
-    def run_ok(self, conclusion="success", app="github-actions", i=1):
-        self.runs.append({"id": i, "conclusion": conclusion, "app": {"slug": app}, "html_url": "r"})
+    def run_ok(self, conclusion="success", app="github-actions", i=1, when="0"):
+        self.runs.append({"id": i, "conclusion": conclusion, "app": {"slug": app}, "html_url": "r",
+                          "started_at": when})
 
     def test_verdicts(self):
         self.files = ["SectionConjecture/A.lean"]
@@ -494,15 +569,32 @@ class Gate(unittest.TestCase):
         self.run_ok("skipped", i=3)
         self.assertEqual(self.state(), "pending")
 
-    def test_proof_only_until_the_queue_finds_a_change(self):
+    def asked(self, when, login="github-actions[bot]"):
+        """The merge queue has found a change in another file."""
+        self.comments.append({"user": {"login": login}, "created_at": when, "updated_at": when,
+                              "html_url": "c", "body": f"x\n{gate.NEEDS_REVIEW}"})
+
+    def test_the_queue_asks_for_a_review(self):
         self.files = ["SectionConjecture/A.lean"]
-        self.run_ok()
-        note = {"updated_at": "1", "html_url": "c", "body": f"x\n{gate.NEEDS_REVIEW}"}
-        self.comments.append({**note, "user": {"login": "eve"}})
+        self.run_ok(when="0")
+        self.asked("1", login="eve")
         self.assertEqual(self.state(), "success")
-        self.comments.append({**note, "user": {"login": "github-actions[bot]"}})
+        self.asked("1")
         self.assertEqual(self.state(), "pending")
-        self.verdict("bob", "approve", "2")
+        self.run_ok(i=2, when="2")  # a full build of a later version
+        self.assertEqual(self.state(), "success")
+        self.asked("3")  # which the merge queue doesn't confirm
+        self.assertEqual(self.state(), "pending")
+        self.verdict("bob", "approve", "4")
+        self.assertEqual(self.state(), "success")
+
+    def test_approvals_from_before_the_queue_asked(self):
+        self.files = ["SectionConjecture/A.lean"]
+        self.verdict("bob", "approve", "1")
+        self.assertEqual(self.state(), "success")
+        self.asked("2")
+        self.assertEqual(self.state(), "pending")
+        self.verdict("bob", "approve", "3")
         self.assertEqual(self.state(), "success")
 
     def test_proof_only_needs_trust_and_lean_files(self):
