@@ -913,6 +913,48 @@ theorem pushRat_specH (U : OpenNormalSubgroup (Gamma ρ))
   exact if_congr Iff.rfl
     (congrArg _ (lamAct_single_one p (gammaComapONS ρ ι U) (μ : Lam (ρ.comp ι) p) α)) rfl
 
+open scoped Classical in
+/-- **The integral regular pairing with rational coefficients**: under `ℤ_p(2) → ℚ_p(2)`, the cup
+product for `dotLevel … U 1` of the regular specializations of `d` and of the restriction of `c`
+is the rational regular pairing `ratRegPair U d c`. -/
+theorem cohomologySpecialization_cup_specH (U : OpenNormalSubgroup (Gamma ρ))
+    (d : metroCohomology p (s.comap ι hι) (χ.comp ι)) (c : metroCohomology p s χ) :
+    cohomologySpecialization (ratTwistCLM ι p χ) (ratTwistCLM_equivariant ι p χ) (2 + 2)
+      ((dotLevel ι hι p s χ U 1).cup 2 2
+        (ContinuousCohomology.map (ContinuousMonoidHom.id _)
+          (specH p (s.comap ι hι) (χ.comp ι) (H := (gammaComapONS ρ ι U).toSubgroup)
+            (gammaComapONS ρ ι U) le_rfl (Pi.single 1 1)) 2 d)
+        (ContinuousCohomology.map (OuterPullback.comapHom ρ ι hι) (𝟙 _) 2
+          (ContinuousCohomology.map (ContinuousMonoidHom.id _)
+            (specH p s χ (H := U.toSubgroup) U le_rfl (Pi.single 1 1)) 2 c))) =
+      ratRegPair ι hι p s χ U d c := by
+  rw [cohomologySpecialization_cup (dotLevel ι hι p s χ U 1)
+    ((dotPairing p s χ U.toSubgroup).res (OuterPullback.comap ρ ι))
+    (pushRat ι hι p s χ U) (ratPermCLM p s χ U.toSubgroup) (ratTwistCLM ι p χ)
+    (ratTwistCLM_dotLevel ι hι p s χ U) (pushRat_equivariant ι hι p s χ U)
+    (fun g x ↦ ratPermCLM_equivariant p s χ U.toSubgroup (OuterPullback.comap ρ ι g) x)
+    (ratTwistCLM_equivariant ι p χ)]
+  unfold ratRegPair
+  refine congrArg₂
+    (fun a b ↦ ((dotPairing p s χ U.toSubgroup).res (OuterPullback.comap ρ ι)).cup 2 2 a b) ?_ ?_
+  · let f : lambdaRep p (s.comap ι hι) (χ.comp ι) →SL[algebraMap ℤ_[p] ℚ_[p]]
+        TopRep.res (OuterPullback.comap ρ ι) (ratPermRep p s χ U.toSubgroup) :=
+      (ratSpecCLM p s χ U : TopRep.res (OuterPullback.comap ρ ι) (lambdaRep p s χ)
+        →SL[algebraMap ℤ_[p] ℚ_[p]] TopRep.res (OuterPullback.comap ρ ι)
+          (ratPermRep p s χ U.toSubgroup)).comp (pushHom ι hι p s χ).hom.toContinuousLinearMap
+    refine (cohomologySpecialization_map_id _ _ _ f
+      (fun μ ↦ pushRat_specH ι hι p s χ U μ) 2 d).trans ?_
+    exact (cohomologySpecialization_map_id (pushHom ι hι p s χ) _
+      (fun g ↦ ratSpecCLM_equivariant p s χ U (OuterPullback.comap ρ ι g)) f
+      (fun μ ↦ rfl) 2 d).symm
+  · refine (cohomologySpecialization_map (OuterPullback.comapHom ρ ι hι)
+      (ratPermCLM p s χ U.toSubgroup) (ratPermCLM_equivariant p s χ U.toSubgroup) (𝟙 _) (𝟙 _)
+      (ratPermCLM p s χ U.toSubgroup)
+      (fun g x ↦ ratPermCLM_equivariant p s χ U.toSubgroup (OuterPullback.comap ρ ι g) x)
+      (fun _ ↦ rfl) 2 _).trans ?_
+    exact congrArg _ (cohomologySpecialization_map_id _ _ _ (ratSpecCLM p s χ U)
+      (fun μ ↦ ratPermCLM_specH p s χ U μ) 2 c)
+
 end Maps
 
 section Assembly
