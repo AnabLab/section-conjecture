@@ -7,6 +7,8 @@ import SectionConjecture.AbelianVarieties.GoodReduction
 import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
+import SectionConjecture.AbelianVarieties.ResidueFrobenius
+import SectionConjecture.Standard.FrobeniusLift
 
 /-!
 # Bounded differents (#715, Lemma 2.5 `lem:bounded` and (eq:unrclose))
@@ -296,7 +298,24 @@ theorem exists_pow_mul_nsmul_reduction_eq_zero (H' : ℕ) :
         ∀ u : A.Point (maxUnramified p k L), ∃ m : ℕ, 0 < m ∧ m.Coprime p ∧
           (p ^ E * m) • 𝒜.reduction (comap_padicComplexInt p)
             (A.map (maxUnramified p k L).val u) = 0 := by
-  sorry
+  obtain ⟨τ, hτ, ⟨q, hq, hfrob⟩, hfix⟩ := Standard.exists_frobeniusLift p k
+  have hres : ∀ y, residueAut τ hτ y = y ^ q := by
+    intro y
+    obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective y
+    rw [IsLocalRing.ResidueField.map_residue]
+    exact hfrob x _ rfl
+  obtain ⟨E, hE⟩ := 𝒜.exists_pow_mul_nsmul_reduction_eq_zero_of_frobenius
+    (comap_padicComplexInt p) p τ hτ hq hres H'
+  refine ⟨E, fun L hL hv u => hE _ ?_ hv _ ?_⟩
+  · have hle : maxUnramified p k L ≤ L :=
+      IntermediateField.adjoin_le_iff.mpr Set.inter_subset_left
+    have : FiniteDimensional k (maxUnramified p k L) :=
+      FiniteDimensional.of_injective (IntermediateField.inclusion hle).toLinearMap
+        (IntermediateField.inclusion hle).toRingHom.injective
+    exact Module.finrank_pos
+  · rw [← SAV.AbVar.map_comp]
+    exact congrArg (fun g => A.map g u)
+      (AlgHom.ext fun x : maxUnramified p k L => hfix L hL x x.2)
 
 /-- **Prime-to-`p` torsion of the reduction lifts to `L₀`** (draft §2 l.26–27 and l.443–444). For
 `m` prime to `p`, `𝒜[m]` is finite étale over `O_k`, and `O_{L₀}` is henselian, so every point of
