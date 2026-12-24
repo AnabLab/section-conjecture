@@ -21,7 +21,14 @@ This rests on `(Res_{K/ℚ} F)_{ℚ̄} ≅ ∏_σ F^σ`, which also underlies (`
 * `SAV.AbVar.conj F σ`: the conjugate `F^σ = F ×_{E,σ} Ω` for an embedding `σ : E →ₐ[k] Ω`,
   and `SAV.AbVar.conjProd k F Ω = ∏_σ F^σ`, of dimension `[E : k] · dim F` when `Ω` is
   algebraically closed and `E/k` separable (`conjProd_dim_eq_finrank`).
-* `Weil.Restriction.nonempty_baseChange_iso`: `(Res_{E/k} F)_Ω ≅ ∏_σ F^σ` (stated; open).
+* `piRingPointEquiv`: `A(∏ᵢ Rᵢ) ≃ ∏ᵢ A(Rᵢ)` for a finite product of rings.
+* `splitEquiv`: `E ⊗_k L ≃ ∏_σ L` for an algebra `L` over an algebraically closed `Ω`, `E/k`
+  finite separable (Dedekind's independence of characters).
+* `Weil.Restriction.conjPointEquiv`: the points of (`eq:big`),
+  `(Res_{E/k} F)_Ω(L) ≃ (∏_σ F^σ)(L)` for every `Ω`-algebra `L`, natural in `L`
+  (`conjPointEquiv_map`).
+* `Weil.Restriction.nonempty_baseChange_iso`: `(Res_{E/k} F)_Ω ≅ ∏_σ F^σ` as abelian varieties
+  (stated; open).
 -/
 
 open CategoryTheory AlgebraicGeometry Limits SAV MonoidalCategory CartesianMonoidalCategory
@@ -357,6 +364,18 @@ def piRingPointEquiv : A.Point (∀ i, R i) ≃+ ∀ i, A.Point (R i) :=
 theorem piRingPointEquiv_apply (x : A.Point (∀ i, R i)) (i : I) :
     piRingPointEquiv A R x i = A.map (Pi.evalAlgHom K R i) x := rfl
 
+/-- The coordinatewise map `∏ᵢ Rᵢ → ∏ᵢ R'ᵢ`. -/
+def piMap {R' : I → Type} [∀ i, CommRing (R' i)] [∀ i, Algebra K (R' i)]
+    (f : ∀ i, R i →ₐ[K] R' i) : (∀ i, R i) →ₐ[K] ∀ i, R' i :=
+  AlgHom.pi fun i => (f i).comp (Pi.evalAlgHom K R i)
+
+/-- The splitting of points over a product of rings is natural. -/
+theorem piRingPointEquiv_map {R' : I → Type} [∀ i, CommRing (R' i)] [∀ i, Algebra K (R' i)]
+    (f : ∀ i, R i →ₐ[K] R' i) (x : A.Point (∀ i, R i)) (i : I) :
+    piRingPointEquiv A R' (A.map (piMap R f) x) i = A.map (f i) (piRingPointEquiv A R x i) := by
+  rw [piRingPointEquiv_apply, piRingPointEquiv_apply, ← A.map_comp, ← A.map_comp]
+  rfl
+
 end PiRing
 
 /-! ### `E ⊗_k L` as a product of copies of `L` -/
@@ -377,7 +396,7 @@ instance : Algebra Ω (Twist σ L) := inferInstanceAs (Algebra Ω L)
 
 instance : Algebra k (Twist σ L) := inferInstanceAs (Algebra k L)
 
-instance : Algebra E (Twist σ L) := ((algebraMap Ω L).comp σ.toRingHom).toAlgebra
+instance twistAlgebra : Algebra E (Twist σ L) := ((algebraMap Ω L).comp σ.toRingHom).toAlgebra
 
 omit [Algebra k L] [IsScalarTower k Ω L] in
 theorem twist_algebraMap (e : E) :
@@ -458,6 +477,48 @@ def splitEquiv [IsAlgClosed Ω] [Algebra.IsSeparable k E] :
     E ⊗[k] L ≃ₐ[E] ∀ σ : E →ₐ[k] Ω, Twist σ L :=
   AlgEquiv.ofBijective (splitHom L) (splitHom_bijective L)
 
+variable {L} {M : Type} [CommRing M] [Algebra k M] [Algebra Ω M] [IsScalarTower k Ω M]
+
+/-- An `Ω`-algebra map `L → M` as an `E`-algebra map `Twist σ L → Twist σ M`. -/
+def twistMap (φ : L →ₐ[Ω] M) : Twist σ L →ₐ[E] Twist σ M where
+  toRingHom := φ.toRingHom
+  commutes' e := φ.commutes (σ e)
+
+omit [FiniteDimensional k E] in
+/-- The splitting `E ⊗_k L ≃ ∏_σ L` is natural in `L`. -/
+theorem splitHom_map (φ : L →ₐ[Ω] M) (t : E ⊗[k] L) :
+    splitHom (Ω := Ω) M (Algebra.TensorProduct.map (AlgHom.id E E) (φ.restrictScalars k) t) =
+      piMap (K := E) (fun σ => Twist σ L) (fun σ => twistMap σ φ) (splitHom L t) := by
+  have h : (splitHom (Ω := Ω) M).comp
+      (Algebra.TensorProduct.map (AlgHom.id E E) (φ.restrictScalars k)) =
+      (piMap (K := E) (fun σ => Twist σ L) (fun σ => twistMap σ φ)).comp (splitHom L) := by
+    apply Algebra.TensorProduct.ext'
+    intro e l
+    funext σ
+    change splitHom (Ω := Ω) M (e ⊗ₜ φ l) σ = φ (splitHom (Ω := Ω) L (e ⊗ₜ l) σ)
+    rw [splitHom_tmul, splitHom_tmul, map_mul, AlgHom.commutes]
+  exact congrArg (fun g : E ⊗[k] L →ₐ[E] _ => g t) h
+
+omit [FiniteDimensional k E] [Algebra k L] [IsScalarTower k Ω L] [Algebra k M]
+  [IsScalarTower k Ω M] in
+/-- The identification of points of a conjugate is natural. -/
+theorem conjTwistEquiv_map (F : AbVar E) (φ : L →ₐ[Ω] M) (x : (F.conj σ).Point L) :
+    conjTwistEquiv σ M F ((F.conj σ).map φ x) = F.map (twistMap σ φ) (conjTwistEquiv σ L F x) :=
+  letI := conjAlgebra σ
+  haveI h1 : IsScalarTower E Ω (Twist σ L) := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  haveI h2 : IsScalarTower E Ω (Twist σ M) := IsScalarTower.of_algebraMap_eq fun _ => rfl
+  @baseChangePointEquiv_map Ω _ E _ (conjAlgebra σ) F (Twist σ L) _ (twistAlgebra σ L) _
+    h1 (Twist σ M) _ (twistAlgebra σ M) _ h2 φ x
+
+omit [FiniteDimensional k E] [Algebra k L] [IsScalarTower k Ω L] [Algebra k M]
+  [IsScalarTower k Ω M] in
+/-- The inverse identification of points of a conjugate is natural. -/
+theorem conjTwistEquiv_symm_map (F : AbVar E) (φ : L →ₐ[Ω] M) (y : F.Point (Twist σ L)) :
+    (conjTwistEquiv σ M F).symm (F.map (twistMap σ φ) y) =
+      (F.conj σ).map φ ((conjTwistEquiv σ L F).symm y) := by
+  apply (conjTwistEquiv σ M F).injective
+  rw [AddEquiv.apply_symm_apply, conjTwistEquiv_map, AddEquiv.apply_symm_apply]
+
 end Split
 
 end
@@ -482,6 +543,45 @@ noncomputable def conjPointEquiv [IsAlgClosed Ω] (W : Restriction k E F) (L : T
       (piRingPointEquiv F fun σ : E →ₐ[k] Ω => Twist σ L).trans <|
         (AddEquiv.piCongrRight fun σ => (conjTwistEquiv σ L F).symm).trans
           (conjProdPointEquiv F L).symm
+
+omit [Algebra.IsSeparable k E] in
+/-- The points of the product of the conjugates, natural in `L`. -/
+theorem conjProdPointEquiv_symm_map {L M : Type} [CommRing L] [Algebra Ω L] [CommRing M]
+    [Algebra Ω M] (φ : L →ₐ[Ω] M) (y : ∀ σ : E →ₐ[k] Ω, (F.conj σ).Point L) :
+    (conjProdPointEquiv F M).symm (fun σ => (F.conj σ).map φ (y σ)) =
+      (F.conjProd k Ω).map φ ((conjProdPointEquiv F L).symm y) := by
+  apply (conjProdPointEquiv F M).injective
+  rw [AddEquiv.apply_symm_apply]
+  funext σ
+  change _ = piPointEquiv _ M ((AbVar.pi _).map φ ((piPointEquiv _ L).symm y)) σ
+  rw [piPointEquiv_map]
+  rw [AddEquiv.apply_symm_apply]
+
+/-- The points of (`eq:big`) are natural in the `Ω`-algebra `L`. -/
+theorem conjPointEquiv_map [IsAlgClosed Ω] (W : Restriction k E F) {L M : Type} [CommRing L]
+    [Algebra k L] [Algebra Ω L] [IsScalarTower k Ω L] [CommRing M] [Algebra k M] [Algebra Ω M]
+    [IsScalarTower k Ω M] (φ : L →ₐ[Ω] M) (x : (W.abVar.baseChange Ω).Point L) :
+    W.conjPointEquiv M ((W.abVar.baseChange Ω).map φ x) =
+      (F.conjProd k Ω).map φ (W.conjPointEquiv L x) := by
+  simp only [conjPointEquiv, AddEquiv.trans_apply]
+  rw [baseChangePointEquiv_map, Restriction.pointEquiv_map]
+  have h1 : F.mapEquiv (splitEquiv (k := k) (Ω := Ω) M)
+      (F.map (Algebra.TensorProduct.map (AlgHom.id E E) (φ.restrictScalars k))
+        (W.pointEquiv L (baseChangePointEquiv W.abVar L x))) =
+      F.map (piMap (K := E) (fun σ => Twist σ L) (fun σ => twistMap σ φ))
+        (F.mapEquiv (splitEquiv (k := k) (Ω := Ω) L)
+          (W.pointEquiv L (baseChangePointEquiv W.abVar L x))) := by
+    change F.map _ (F.map _ _) = F.map _ (F.map _ _)
+    rw [← F.map_comp, ← F.map_comp]
+    refine congrArg (fun f => F.map f _) ?_
+    apply AlgHom.ext
+    intro t
+    exact splitHom_map φ t
+  rw [h1, ← conjProdPointEquiv_symm_map]
+  refine congrArg (conjProdPointEquiv F M).symm ?_
+  funext σ
+  rw [AddEquiv.piCongrRight_apply, AddEquiv.piCongrRight_apply, piRingPointEquiv_map,
+    conjTwistEquiv_symm_map]
 
 /-- **(`eq:big`)**: over an algebraically closed field `Ω`, the Weil restriction
 `Res_{E/k} F` becomes the product of the conjugates `∏_σ F^σ` (Prop 7.2 and (`eq:big`),
