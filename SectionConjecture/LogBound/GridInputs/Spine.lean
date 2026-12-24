@@ -368,7 +368,7 @@ theorem dist_send {p : Cabin h.o} (hp : p.Exact) {x y : Stick Z.B} (hx : h.o.Kep
     (hy : h.o.Kept y) : dist (p.send x) (p.send y) = (h.o.gapDist x y).toReal := by
   rw [dist_edist, hp.dist hx hy]
 
-/-- **Large, needs further decomposition.** [A, proof of Lemma G.7
+/-- [A, proof of Lemma G.7
 (`lem:heat-paths`), lines 12975–12977], with (G3) (`eq:G3`). The
 realizable single edges define an isometric partial bijection of `𝒫`:
 the `ρ` distance of the sources of two realizable edges equals that of
@@ -552,7 +552,7 @@ theorem paths (p : Cabin h.o) (hp : p.Exact) : p.Paths Vec.gauge a where
 
 end Setting
 
-/-- **Large, needs further decomposition.** [A, §G.6, lines 12923–13030]:
+/-- [A, §G.6, lines 12923–13030]:
 the metric `ρ` on slow nodes and the space `𝒫` (lines 12933–12947),
 Lemma G.7 (`lem:heat-paths`, lines 12956–12989), the ladder
 (lines 12991–13005) and the extension by Banach's fixed point

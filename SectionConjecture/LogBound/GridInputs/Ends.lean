@@ -20,8 +20,69 @@ private local instance : OriginalSpaceLaws := OriginalSpaceLaws.holds
 private local instance : Arena.Facts := Arena.Facts.holds
 private local instance : Digit := ⟨2, Nat.prime_two⟩
 private local instance : StateLaws := StateLaws.holds
+private local instance : FullBandLaws := FullBandLaws.holds
 private local instance : Aura := Aura.holds
 private local instance : Vec.Meter := Vec.Meter.holds
+
+/-- Full band of a slice from above followed by one from below. -/
+theorem full_hl {B : Batch ℕ} [B.VanishingBatch] (x : ComplexBand B Therm.unit Unit)
+    (l : Therm.unit.Span) (u : (Therm.unit.top l).Span) :
+    ((x.sliceHigh l).sliceLow u).full = (x.full ⊔ Obj.anchor _ _ l) ⊓ Obj.anchor _ _ u := by
+  rw [FullBand.full_sliceLow, FullBand.full_sliceHigh]
+
+/-- Full band of a slice from below followed by one from above. -/
+theorem full_lh {B : Batch ℕ} [B.VanishingBatch] (x : ComplexBand B Therm.unit Unit)
+    (u : Therm.unit.Span) (l : (Therm.unit.bottom u).Span) :
+    ((x.sliceLow u).sliceHigh l).full = (x.full ⊓ Obj.anchor _ _ u) ⊔ Obj.anchor _ _ l := by
+  rw [FullBand.full_sliceHigh, FullBand.full_sliceLow]
+
+/-- [A, §G.6, lines 13037–13040], with Proposition D.9(2)
+(`prop:Dpurity`, line 8628) and §F.8 (`sec:F8`, line 11139). Let `N`
+be compatible with clipping and pure on the unit interval. A good
+representative interleaving with `N` on the unit interval has interior
+slices equal to `N` on the interior interval. -/
+theorem slice_eq {Z : ThermalSequence ℕ} (c : Core) {N : ∀ t, ComplexBand Z.B t Unit}
+    (hN : Activation.Slices N) (pure : (N Therm.unit).Pure) {y : Stick Z.B} (hy : y.Good)
+    (hi : ∀ s : ℝ, 0 < s → y.obj.Dshift s (N Therm.unit) = 0 ∧
+      (N Therm.unit).Dshift s y.obj = 0) :
+    (c.slice y).obj = N c.t := by
+  have clip : Obj.clip c.t.l c.t.u (N Therm.unit).full = Obj.clip c.t.l c.t.u y.obj.full := by
+    have p := pure default
+    rw [FullBand.fullIn_default] at p
+    refine p.clip_eq (fun s hs => ⟨Obj.le_def.mpr ?_, Obj.le_shift_iff.mpr (Obj.le_def.mpr ?_)⟩)
+      (by simpa using c.lower) c.width.le (by simpa using c.upper)
+    · rw [FullBand.full_Dshift _ _ hs.le, (hi s hs).2, map_zero]
+    · rw [FullBand.full_Dshift _ _ hs.le, (hi s hs).1, map_zero]
+  obtain ⟨t, lower, width, upper, (_ | _)⟩ := c
+  · have e := (((hy.shows.sliceLow ⟨t.u, (lower.trans width).le, upper.le⟩).sliceHigh
+      (t := Therm.unit.bottom ⟨t.u, (lower.trans width).le, upper.le⟩)
+      ⟨t.l, lower.le, width.le⟩)).eq
+    refine e.trans (FullBand.full_injective ?_)
+    have k : (N (Therm.unit.bottom ⟨t.u, (lower.trans width).le, upper.le⟩)).sliceHigh
+        (t := Therm.unit.bottom ⟨t.u, (lower.trans width).le, upper.le⟩)
+        ⟨t.l, lower.le, width.le⟩ = N t :=
+      hN.high _ _ (by simpa [Therm.width] using width)
+    have k' := hN.low Therm.unit ⟨t.u, (lower.trans width).le, upper.le⟩
+      (by simpa [Therm.width] using lower.trans width)
+    show _ = (N t).full
+    rw [← k, ← k']
+    refine (full_lh _ _ _).trans (Eq.trans ?_ (full_lh _ _ _).symm)
+    have c := clip.symm
+    rwa [Obj.clip_alt width.le, Obj.clip_alt width.le] at c
+  · have e := (((hy.shows.sliceHigh ⟨t.l, lower.le, (width.trans upper).le⟩).sliceLow
+      (t := Therm.unit.top ⟨t.l, lower.le, (width.trans upper).le⟩)
+      ⟨t.u, width.le, upper.le⟩)).eq
+    refine e.trans (FullBand.full_injective ?_)
+    have k : (N (Therm.unit.top ⟨t.l, lower.le, (width.trans upper).le⟩)).sliceLow
+        (t := Therm.unit.top ⟨t.l, lower.le, (width.trans upper).le⟩)
+        ⟨t.u, width.le, upper.le⟩ = N t :=
+      hN.low _ _ (by simpa [Therm.width] using width)
+    have k' := hN.high Therm.unit ⟨t.l, lower.le, (width.trans upper).le⟩
+      (by simpa [Therm.width] using width.trans upper)
+    show _ = (N t).full
+    rw [← k, ← k']
+    refine (full_hl _ _ _).trans (Eq.trans ?_ (full_hl _ _ _).symm)
+    exact clip.symm
 
 namespace Setting
 
@@ -36,23 +97,23 @@ theorem interleaves {x y : Stick Z.B} (hx : h.o.Slow x) (hy : h.o.Slow y)
   obtain ⟨e, e'⟩ := add_eq_zero.mp hxy
   exact fun s hs => ⟨h.Dshift_of_gap hx hy e hs, h.Dshift_of_gap hy hx e' hs⟩
 
-/-- **Large, needs further decomposition.** [A, §G.6, lines
+/-- [A, §G.6, lines
 13037–13040], with Proposition D.9(2) (`prop:Dpurity`, line 8628) and
 §F.8 (`sec:F8`, line 11139). A kept node interleaving with the pure
 activation `A⁻` has interior slices agreeing in order with those of
 `A⁻`, which are the activations for the smaller interval. -/
 theorem slice_minus (c : Core) {y : Stick Z.B} (hy : h.o.Kept y)
-    (hi : Interleaves y (a.minus Therm.unit)) : (c.slice y).obj = (a.minus c.t).obj := by
-  sorry
+    (hi : Interleaves y (a.minus Therm.unit)) : (c.slice y).obj = (a.minus c.t).obj :=
+  slice_eq c h.traced.minus h.pilot.dim.minus_edge.pure (h.good hy.toSlow) hi
 
-/-- **Large, needs further decomposition.** [A, §G.6, lines
+/-- [A, §G.6, lines
 13037–13040], with Proposition D.9(2) (`prop:Dpurity`, line 8628) and
 §F.8 (`sec:F8`, line 11139). A kept node interleaving with the pure
 activation `A⁺` has interior slices agreeing in order with those of
 `A⁺`, which are the activations for the smaller interval. -/
 theorem slice_plus (c : Core) {y : Stick Z.B} (hy : h.o.Kept y)
-    (hi : Interleaves y (a.plus Therm.unit)) : (c.slice y).obj = (a.plus c.t).obj := by
-  sorry
+    (hi : Interleaves y (a.plus Therm.unit)) : (c.slice y).obj = (a.plus c.t).obj :=
+  slice_eq c h.traced.plus h.pilot.dim.plus_edge.pure (h.good hy.toSlow) hi
 
 /-- A kept representative identified in `𝒫` with an entry of `S`
 interleaves with the corresponding activation. -/
@@ -67,7 +128,7 @@ theorem interleaves_seed {y z : Stick Z.B} (hy : h.o.Kept y) (hz : h.o.Kept z)
 
 end Setting
 
-/-- **Large, needs further decomposition.** [A, §G.6, lines 13032–13040],
+/-- [A, §G.6, lines 13032–13040],
 with Sections D.9 (`sec:D9`, line 8583) and F.8 (`sec:F8`,
 line 11139); both entries of `S` lie in `𝒫` (lines 12945–12946).
 

@@ -319,7 +319,7 @@ theorem Dshift_of_gap {x y : Stick Z.B} (hx : h.o.Slow x) (hy : h.o.Slow y)
     exact le_antisymm ((shiftLim_le_gap h.o hs x y).trans e.le) bot_le)
   rwa [map_zero] at this
 
-/-- **Needs further decomposition.** [A, §G.6, lines 12933–12938],
+/-- [A, §G.6, lines 12933–12938],
 with §E.6 (`sec:E6`). Self-defects of slow nodes vanish in
 macroscopic units. -/
 theorem gap_self {x : Stick Z.B} (hx : h.o.Slow x) : h.o.gap x x = 0 := by
@@ -330,7 +330,8 @@ theorem gap_self {x : Stick Z.B} (hx : h.o.Slow x) : h.o.gap x x = 0 := by
     exact ENNReal.tendsto_ofReal (tendsto_const_nhds.div_atTop h.o.tends)
   refine (limUnder_mono (.of_forall fun i => ?_)).trans (limUnder_eq t).le
   rw [ENNReal.ofReal_div_of_pos (h.pilot.rp i), ENNReal.ofReal_one]
-  exact ENNReal.div_le_div_right (defect_self (hx.clamped i).maxwell ((hx.clamped i).localized (h.pilot.high i)) hs.le) _
+  exact ENNReal.div_le_div_right (defect_self (hx.clamped i).maxwell
+    ((hx.clamped i).localized (h.pilot.high i)) hs.le) _
 
 /-- The clamped marker is kept. -/
 theorem marker : h.o.Kept (h.o.pinch (wick Z.B)) := by
@@ -341,7 +342,7 @@ theorem marker : h.o.Kept (h.o.pinch (wick Z.B)) := by
   refine ⟨hm, ?_⟩
   simp [Oven.gapDist, h.gap_self hm]
 
-/-- **Needs further decomposition.** [A, §G.6, lines 12935–12937],
+/-- [A, §G.6, lines 12935–12937],
 with §E.6 (`sec:E6`). The triangle inequality for `δ` on slow nodes,
 by splitting a positive shift into two halves. -/
 theorem gap_triangle (x y z : Stick Z.B) : h.o.gap x z ≤ h.o.gap x y + h.o.gap y z := by
@@ -357,7 +358,7 @@ theorem gap_triangle (x y z : Stick Z.B) : h.o.gap x z ≤ h.o.gap x y + h.o.gap
   have := StateSpace.Ds_triangle (half_pos hs).le (half_pos hs).le (x i) (y i) (z i)
   rwa [add_halves] at this
 
-/-- **Needs further decomposition.** [A, §G.6, lines 12943–12944],
+/-- [A, §G.6, lines 12943–12944],
 with (D8) (`eq:D8`). Slow nodes at vanishing macroscopic distance are
 at `ρ` distance zero. -/
 theorem gap_together {x y : Stick Z.B} (hx : h.o.Slow x) (hy : h.o.Slow y)
@@ -374,7 +375,7 @@ theorem gap_together {x y : Stick Z.B} (hx : h.o.Slow x) (hy : h.o.Slow y)
     rw [d, map_zero]
   rw [Oven.gapDist, one hx hy hxy, one hy hx hxy.symm, add_zero]
 
-/-- **Needs further decomposition.** [A, §G.6, lines 12945–12946],
+/-- [A, §G.6, lines 12945–12946],
 with §F.8 (`sec:F8`, line 11139). Both entries of `S` are at finite
 `ρ` distance from the clamped marker. -/
 theorem seed_near : h.o.gapDist (h.o.seed a).1 (h.o.pinch (wick Z.B)) < ⊤ ∧
@@ -394,7 +395,7 @@ theorem seed_near : h.o.gapDist (h.o.seed a).1 (h.o.pinch (wick Z.B)) < ⊤ ∧
   exact ⟨fin h.pilot.slow₁ h.marker.toSlow (h.pilot.seed1_eq ▸ dim.minus_edge),
     fin h.pilot.slow₂ h.marker.toSlow (h.pilot.seed2_eq ▸ dim.plus_edge)⟩
 
-/-- **Needs further decomposition.** [A, proof of Lemma G.7
+/-- [A, proof of Lemma G.7
 (`lem:heat-paths`), lines 12976–12978], with Lemma G.6
 (`lem:parallel-energy`). On slow nodes `ℛ` does not increase the sum
 of the two `ρ` distances; the suprema over the shifts are taken
