@@ -29,7 +29,7 @@ class FakeIssues:
     """The part of `gh issue` and the events API that claim.py uses."""
 
     def __init__(self):
-        self.issues, self.events, self.comments, self.blockers = {}, {}, [], {}
+        self.issues, self.events, self.comments, self.blockers, self.prs = {}, {}, [], {}, []
 
     def add(self, n, file, *labels, holders=()):
         self.issues[n] = {"number": n, "body": f"**Where:** [{file}:12](https://x)\n",
@@ -61,6 +61,9 @@ class FakeIssues:
             return json.dumps([self.view(i) for i in self.issues.values()])
         if a[:2] == ("issue", "view"):
             return json.dumps(self.view(self.issues[int(a[2])]))
+        if a[:2] == ("pr", "list"):
+            return json.dumps([{"isDraft": d, "closingIssuesReferences": [{"number": n} for n in ns]}
+                               for who, d, ns in self.prs if who == a[a.index("--author") + 1]])
         if a[:2] == ("label", "create"):
             return ""
         if a[:2] in (("api", "-X"),):
@@ -135,6 +138,12 @@ class Claim(unittest.TestCase):
         self.say(100, "ann", "/claim file")
         self.assertIn("Not claimed", self.say(1, "ann", "/claim"))
         self.assertEqual(len(self.held("ann")), claim.MAX_GOALS)
+        # Goals in someone else's pull request or in a draft count, finished ones don't.
+        self.f.prs = [("bob", False, [101]), ("ann", True, [102])]
+        self.assertIn("Not claimed", self.say(1, "ann", "/claim"))
+        self.f.prs.append(("ann", False, [103]))
+        self.assertIn("Claimed by ann: #1.", self.say(1, "ann", "/claim"))
+        self.assertIn("Not claimed", self.say(2, "ann", "/claim"))
 
     def test_race(self):
         # bob's assignment lands between the check and ours, so his is earlier
@@ -591,8 +600,15 @@ end A
             json.dump([{**goal, "name": "A.lost", "line": 8, "binders": ["k", "inst", "M"]},
                        {**goal, "name": "A.kept", "line": 12, "binders": ["p", "inst", "k", "inst", "inst", "M"]}],
                       open(sorries, "w"))
-            out = subprocess.run(["python3", os.path.join(HERE, "omitted-vars.py"), sorries],
-                                 check=True, capture_output=True, text=True).stdout
+            main = os.path.join(tmp, "tasks.lock")
+            open(main, "w").write("A.lost 1 theorem 2\n")
+            run = lambda *a: subprocess.run(["python3", os.path.join(HERE, "omitted-vars.py"), sorries, *a],
+                                            check=True, capture_output=True, text=True).stdout
+            out, old = run(), run(main)
+        # A goal that is on main already gets no warning, only a line in the log.
+        self.assertIn("::warning", out)
+        self.assertNotIn("::warning", old)
+        self.assertIn("A.lost omits the section variables", old)
         self.assertIn("A.lost omits the section variables (p : ℕ), [Fact p.Prime], [Algebra ℚ_[p] k].", out)
         self.assertNotIn("A.kept", out)
 
