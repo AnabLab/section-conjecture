@@ -1,3 +1,4 @@
+import SectionConjecture.Standard.IsotropicRank
 import SectionConjecture.Standard.KummerLocalization
 import SectionConjecture.Standard.LocalInvariant
 import SectionConjecture.PartI.LocalTower
@@ -260,6 +261,34 @@ theorem cup_kummer_kummer (e : TopPairing (tateRep A L p) (tateRep A L p) (cyclo
     e.cup 1 1 (kummer A L p P) (kummer A L p Q) = 0 := by
   sorry
 
+variable (L p) in
+/-- **Standard result.** `H²(G_L, ℤ_p(1)) ≅ ℤ_p` for a nonarchimedean local field `L` of
+characteristic zero. By local class field theory, `H²(G_L, μ_{p^k}) = Br(L)[p^k] ≅ ℤ/p^k` through
+the invariant, compatibly in `k` (J.-P. Serre, *Local Fields*, Chapter XIII, §3); and the
+continuous cohomology of `ℤ_p(1) = lim μ_{p^k}` is the limit of these, since the groups
+`H¹(G_L, μ_{p^k}) = Lˣ/(Lˣ)^{p^k}` are finite, so that the `lim¹` term vanishes (J. Tate,
+*Relations between K₂ and Galois cohomology*, Invent. Math. 36 (1976), §2). No Lean proof:
+Mathlib, TauCeti and openai/math have no computation of `H²(G_L, ℤ_p(1))`. -/
+theorem nonempty_linearEquiv_cycloRep_H2 :
+    Nonempty (continuousCohomology 2 (cycloRep L p) ≃ₗ[ℤ_[p]] ℤ_[p]) := by
+  sorry
+
+variable (A L p) in
+/-- **Standard result.** The integral Kummer image has half the rank of `H¹(G_L, T_pA)`, for `L` a
+nonarchimedean local field of characteristic zero with residue characteristic `ℓ`. If `ℓ = p`, then
+`A(L)` is a finite group times `ℤ_p^{g [L : ℚ_p]}` (A. Mattuck, *Abelian varieties over `p`-adic
+ground fields*, Ann. of Math. 62 (1955), 92–119), the Kummer map is injective on `A(L)^∧_p` with
+image the `ℤ_p`-span of the image of `A(L)`, and `dim H¹(G_L, V_pA) = 2g [L : ℚ_p]` by Tate's local
+Euler characteristic formula, since `H⁰ = H² = 0` (J. S. Milne, *Arithmetic Duality Theorems*,
+2nd ed., I.2.8; J.-P. Serre, *Galois Cohomology*, II.5.7, Theorem 5). If `ℓ ≠ p`, both ranks are
+`0`. This is the rational form of the order count in the proof of Milne, *Arithmetic Duality
+Theorems*, I.3.4. No Lean proof: Mathlib, TauCeti and openai/math have no local Tate duality and no
+local cohomology of abelian varieties. -/
+theorem finrank_tateRep_H1_eq_two_mul_finrank_kummerImage :
+    Module.finrank ℤ_[p] (continuousCohomology 1 (tateRep A L p)) =
+      2 * Module.finrank ℤ_[p] (kummerImage A L p) := by
+  sorry
+
 /-- **Standard result.** The Kummer image is its own annihilator, up to torsion (fact 1 of the
 comment on #650): for a nondegenerate equivariant pairing `e : T_pA × T_pA → ℤ_p(1)`, a class of
 `H¹(G_L, T_pA)` whose cup product with every local Kummer class vanishes has a nonzero multiple in
@@ -273,7 +302,31 @@ theorem exists_nsmul_mem_kummerImage_of_forall_cup_kummer_eq_zero
     (he : ∀ x, (∀ y, e.bil x y = 0) → x = 0) (x : continuousCohomology 1 (tateRep A L p))
     (hx : ∀ Q : A.Point L, e.cup 1 1 x (kummer A L p Q) = 0) :
     ∃ m : ℕ, m ≠ 0 ∧ m • x ∈ kummerImage A L p := by
-  sorry
+  obtain ⟨f⟩ := nonempty_linearEquiv_cycloRep_H2 L p
+  have := finite_tateRep_H1 A L p
+  let B := (e.cup 1 1).compr₂ f.toLinearMap
+  have hB : ∀ a b, B a b = 0 ↔ e.cup 1 1 a b = 0 := fun a b ↦ f.map_eq_zero_iff
+  have hKer : ∀ y : continuousCohomology 1 (tateRep A L p),
+      (∀ Q, B y (kummer A L p Q) = 0) → kummerImage A L p ≤ LinearMap.ker (B y) :=
+    fun y hy ↦ Submodule.span_le.2 (by rintro _ ⟨Q, rfl⟩; exact hy Q)
+  obtain ⟨a, ha0, ha⟩ := exists_smul_mem_of_forall_apply_eq_zero B (kummerImage A L p)
+    (fun y hy ↦ by
+      obtain ⟨m, hm0, hm⟩ := exists_nsmul_eq_zero_of_forall_cup_eq_zero e he y
+        fun z ↦ (hB y z).1 (hy z)
+      exact ⟨m, Nat.cast_ne_zero.2 hm0, by rw [Nat.cast_smul_eq_nsmul]; exact hm⟩)
+    (fun b hb c hc ↦ by
+      have hP : ∀ P, B (kummer A L p P) c = 0 := fun P ↦
+        hKer _ (fun Q ↦ (hB _ _).2 (cup_kummer_kummer e P Q)) hc
+      exact (show kummerImage A L p ≤ LinearMap.ker (B.flip c) from
+        Submodule.span_le.2 (by rintro _ ⟨P, rfl⟩; exact hP P)) hb)
+    (finrank_tateRep_H1_eq_two_mul_finrank_kummerImage A L p).le
+    (fun c hc ↦ hKer x (fun Q ↦ (hB _ _).2 (hx Q)) hc)
+  refine ⟨p ^ a.valuation, pow_ne_zero _ (Fact.out : p.Prime).ne_zero, ?_⟩
+  have hu : (↑(PadicInt.unitCoeff ha0)⁻¹ : ℤ_[p]) * a = ((p ^ a.valuation : ℕ) : ℤ_[p]) := by
+    rw [Units.inv_mul_eq_iff_eq_mul, Nat.cast_pow]
+    exact PadicInt.unitCoeff_spec ha0
+  rw [← Nat.cast_smul_eq_nsmul ℤ_[p], ← hu, mul_smul]
+  exact Submodule.smul_mem _ _ ha
 
 /-- **Standard result.** The invariants detect `ℤ_p(1)`-classes: a class of `H²(G_L, ℤ_p(1))` whose
 invariants vanish at every level is zero. That is, `H²(G_L, ℤ_p(1)) → lim H²(G_L, μ_{p^k}) ≅ ℤ_p` is
