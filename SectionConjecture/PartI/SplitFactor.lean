@@ -1262,34 +1262,6 @@ theorem LevelEdgeLim.finite_fixedPoints_local (m n : ℕ) :
       x.1 • x.2).comp ((φ.continuous_toFun.comp continuous_fst).prodMk continuous_snd)
   exact @Finite.of_injective _ _ hfin _ (LevelEdgeLim.map_injective_of_section φ ψ hφψ _ n)
 
-omit [Fact p.Prime] in
-/-- `Δ` is topologically finitely generated
-(`Standard.exists_finite_topologicalClosure_closure_eq_ker`), over any base field `K` of
-characteristic zero: `LevelEdgeLim.isTopologicallyFinitelyGenerated` without `NumberField K`. -/
-theorem LevelEdgeLim.isTopologicallyFinitelyGenerated_of_charZero
-    (hF : IsCurveFunctionField K F) : IsTopologicallyFinitelyGenerated (GeomProP K F p) := by
-  have : CharZero K := (RingHom.charZero_iff (algebraMap K F).injective).2 inferInstance
-  obtain ⟨T, hT, hTΔ⟩ := Standard.exists_finite_topologicalClosure_closure_eq_ker hF
-  refine isTopologicallyFinitelyGenerated_geomProP K F p ?_
-  have hsub : T ⊆ ((pi1Res K F).ker : Set (Pi1 K F)) := fun x hx ↦
-    hTΔ ▸ Subgroup.le_topologicalClosure _ (Subgroup.subset_closure hx)
-  refine (hT.preimage Subtype.val_injective.injOn).isTopologicallyFinitelyGenerated ?_
-  rw [eq_top_iff]
-  intro x _
-  change x ∈ ((Subgroup.closure (Subtype.val ⁻¹' T : Set (pi1Res K F).ker)).topologicalClosure :
-    Set (pi1Res K F).ker)
-  rw [Subgroup.topologicalClosure_coe,
-    Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image]
-  have himg : Subtype.val ''
-      (Subgroup.closure (Subtype.val ⁻¹' T : Set (pi1Res K F).ker) : Set (pi1Res K F).ker) =
-      (Subgroup.closure T : Set (Pi1 K F)) := by
-    rw [← Subgroup.coe_subtype, ← Subgroup.coe_map, MonoidHom.map_closure, Subgroup.coe_subtype,
-      Set.image_preimage_eq_of_subset (by rwa [Subtype.range_coe])]
-  rw [Set.mem_preimage]
-  convert (show (x : Pi1 K F) ∈ closure (Subgroup.closure T : Set (Pi1 K F)) from ?_) using 2
-  rw [← Subgroup.topologicalClosure_coe, hTΔ]
-  exact x.2
-
 /-- **The local edge map is onto with `ℤ_p` coefficients** (draft §5, splitglobal.tex
 l.124–129, l.164–168 and l.172–183). Let `k` be a finite extension of `ℚ_p`, `F/K` the function
 field of a curve of genus `≥ 2` and `ρ : G_k → Out(Δ)` a continuous outer action on
@@ -1339,8 +1311,9 @@ theorem exists_levelEdgeMod_eq_local (hF : IsCurveFunctionField K F) (hg : 2 ≤
     w hw
   refine ⟨ContCohomology.restrictScalarsIntEquiv (twistPermRep p s χ H) 2 z, ?_, fun m ↦ ?_⟩
   · -- geometric degree zero, since the reductions of the lift are the `w_m ∈ H²(Π, M)₁`
+    have : CharZero K := (RingHom.charZero_iff (algebraMap K F).injective).2 inferInstance
     refine LevelEdgeLim.map_inclHom_eq_zero p s χ H hρ hχ hH
-      (LevelEdgeLim.isTopologicallyFinitelyGenerated_of_charZero p hF) z fun m ↦ ?_
+      (LevelEdgeLim.isTopologicallyFinitelyGenerated p hF) z fun m ↦ ?_
     rw [hz m]
     exact (u (Opposite.op m)).2.1
   · rw [levelEdgeMod, reduceH, AddEquiv.symm_apply_apply, hz m]
