@@ -48,7 +48,10 @@ Searched Mathlib, TauCeti and openai/math. openai/math constructs Picard schemes
 of curves over a field (`OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes`, under the
 hypothesis class `PicCore.Picard`), not over a discrete valuation ring. This repository has only
 `SmoothProjCurve.HasGoodReduction.jacobian` (`Standard/ConnectedEtale.lean`), which gives a good
-model of the Jacobian but says nothing about the special fibre or the Abel map. -/
+model of the Jacobian but says nothing about the special fibre or the Abel map. Both come from
+`Pic⁰_{𝒳/O}`, but neither implies the other as stated: the present result needs a rational point
+(without one there is no Abel map), and it does not ask the isomorphisms `i`, `i₀` to respect
+the group laws, which the application (`LocalCover.exists_closedFibre_abel`) does not need. -/
 theorem SmoothProjCurve.GoodModel.exists_relativeJacobian [IsDiscreteValuationRing O]
     {X : SmoothProjCurve k} (𝒳 : X.GoodModel O) (x : 𝟙_ (Over (Spec (.of k))) ⟶ X.toOver) :
     ∃ (𝒥𝒳 : Over (Spec (.of O))) (_ : GrpObj 𝒥𝒳) (_ : IsCommMonObj 𝒥𝒳) (_ : IsProper 𝒥𝒳.hom)

@@ -186,10 +186,32 @@ theorem topologicalKrullDim_closedFibre (A : Over (Spec (.of O))) [GrpObj A] [Is
 
 end FibreDimension
 
-/-- **The special fibre of a smooth proper model of a curve has dimension one.** -/
+/-- **The special fibre of a smooth proper model of a curve has dimension one.** The relative
+dimension of the smooth morphism `𝒳 → Spec O` is locally constant on the connected `𝒳`
+(openai/math, `Scheme.Hom.isLocallyConstant_rdim`), and it computes the dimension of each fibre,
+which is connected and smooth over a field (`Scheme.Hom.rdim_eq_dim`). The generic fibre `X`
+has dimension one. -/
 theorem topologicalKrullDim_closedFibre_curve {X : SmoothProjCurve k} (𝒳 : X.GoodModel O) :
     topologicalKrullDim ((closedFibre O).obj 𝒳.sch).left = 1 := by
-  sorry
+  let t := Spec.map (CommRingCat.ofHom (algebraMap O κ))
+  let j := Spec.map (CommRingCat.ofHom (algebraMap O k))
+  have : ConnectedSpace 𝒳.sch.left :=
+    GeometricallyConnected.connectedSpace 𝒳.sch.hom 𝒳.sch.hom.isOpenMap
+  have : ConnectedSpace (pullback 𝒳.sch.hom t : Scheme) :=
+    GeometricallyConnected.connectedSpace_of_subsingleton (f := pullback.snd 𝒳.sch.hom t)
+  have : ConnectedSpace (pullback 𝒳.sch.hom j : Scheme) :=
+    GeometricallyConnected.connectedSpace_of_subsingleton (f := pullback.snd 𝒳.sch.hom j)
+  obtain ⟨y⟩ : Nonempty (pullback 𝒳.sch.hom t : Scheme) := inferInstance
+  obtain ⟨w⟩ : Nonempty (pullback 𝒳.sch.hom j : Scheme) := inferInstance
+  have h₀ := (pullback.snd 𝒳.sch.hom t).rdim_eq_dim y
+  have h₁ := (pullback.snd 𝒳.sch.hom j).rdim_eq_dim w
+  rw [Scheme.Hom.rdim_baseChange (IsPullback.of_hasPullback 𝒳.sch.hom t)] at h₀
+  rw [Scheme.Hom.rdim_baseChange (IsPullback.of_hasPullback 𝒳.sch.hom j)] at h₁
+  rw [𝒳.sch.hom.isLocallyConstant_rdim.apply_eq_of_preconnectedSpace _
+    (pullback.fst 𝒳.sch.hom j w)] at h₀
+  change topologicalKrullDim (pullback 𝒳.sch.hom t : Scheme) = 1
+  rw [← h₀, h₁, ← X.dim_eq_one]
+  exact topologicalKrullDim_eq_of_iso 𝒳.generic
 
 /-- A smooth morphism with geometrically connected fibres has geometrically integral fibres: a
 connected scheme smooth over a field is integral. -/
