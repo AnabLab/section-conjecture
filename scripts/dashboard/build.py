@@ -76,6 +76,12 @@ TASKS_Q = """query($owner:String!,$name:String!,$cursor:String){repository(owner
   nodes{number title state createdAt closedAt body labels(first:30){nodes{name}}
         assignees(first:10){nodes{login}}}}}}"""
 
+WORK_Q = """query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){
+ issues(labels:["work-item"],first:100,after:$cursor,orderBy:{field:CREATED_AT,direction:ASC}){
+  pageInfo{hasNextPage endCursor}
+  nodes{number title state createdAt closedAt labels(first:30){nodes{name}}
+        assignees(first:10){nodes{login}} blockedBy(first:50){nodes{number state}}}}}}"""
+
 ISSUES_Q = """query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){
  issues(states:OPEN,first:100,after:$cursor,orderBy:{field:CREATED_AT,direction:ASC}){
   pageInfo{hasNextPage endCursor}
@@ -117,6 +123,22 @@ def collect_tasks():
                     "createdAt": i["createdAt"], "closedAt": i["closedAt"],
                     "goal": m.group(1) if m else None, "file": w.group(1) if w else None,
                     "labels": labels, "holders": holders})
+    return out
+
+
+def collect_work_items():
+    """Issues labelled `work-item`: a definition or statement to write, with no sorry on main
+    (scripts/work-items.py). `blockedBy` holds the issues an item waits for."""
+    out = []
+    for i in paginate(WORK_Q, "issues"):
+        labels = labels_of(i)
+        holders = [l[3:] for l in labels if l.startswith("by:")]
+        holders += [a["login"] for a in i["assignees"]["nodes"]
+                    if a["login"].lower() not in {h.lower() for h in holders}]
+        out.append({"number": i["number"], "title": i["title"], "state": i["state"],
+                    "createdAt": i["createdAt"], "closedAt": i["closedAt"], "labels": labels,
+                    "holders": holders, "waits": sorted(b["number"] for b in i["blockedBy"]["nodes"]
+                                                         if b["state"] == "OPEN")})
     return out
 
 
@@ -367,7 +389,8 @@ def collect_errata():
 
 def collect():
     data = {"repo": REPO, "generated": now_iso(), "errors": {}}
-    for key, fn in [("tasks", collect_tasks), ("issues", collect_issues), ("prs", collect_prs),
+    for key, fn in [("tasks", collect_tasks), ("work_items", collect_work_items),
+                    ("issues", collect_issues), ("prs", collect_prs),
                     ("open_prs", collect_open_prs), ("queue", collect_queue), ("ci", collect_ci),
                     ("release", collect_release), ("code", collect_code),
                     ("inputs", collect_inputs), ("assumptions", collect_assumptions),
@@ -664,7 +687,11 @@ def table_view(headers, rows):
 
 def render(data):
     now = parse(data["generated"])
-    tasks = data.get("tasks") or []
+    all_tasks = data.get("tasks") or []
+    tasks = [t for t in all_tasks if "work-item" not in t["labels"]]  # goals; work items have no sorry
+    work = data.get("work_items")
+    if work is None:  # fall back to the task issues, without what each item waits for
+        work = [{**t, "waits": None} for t in all_tasks if "work-item" in t["labels"]]
     rel = data.get("release") or {}
     goals = rel.get("goals")
     open_tasks = {t["goal"]: t for t in tasks if t["state"] == "OPEN" and t["goal"]}
@@ -745,6 +772,9 @@ def render(data):
         v["open"] = v.get("open", 0) + 1
     for r in all_rows:
         for h in (r["t"]["holders"] if r["t"] else []):
+            person(h)["claims"] += 1
+    for w in work:
+        for h in (w["holders"] if w["state"] == "OPEN" else []):
             person(h)["claims"] += 1
 
     code = data.get("code") or {}
@@ -893,6 +923,55 @@ def render(data):
     goals_html = goal_table(rows, "goals1", '<p class="done">No open phase-1 goals on main.</p>')
     n2_claimed, n2_available, n2_reserved = counts(rows2)
     n2_closed = sum(1 for t in tasks2 if t["state"] == "CLOSED")
+    # work items: definitions and statements to write, which have no sorry on main yet
+    work_open = [w for w in work if w["state"] == "OPEN"]
+    work_done = sum(1 for w in work if w["state"] == "CLOSED")
+    n_work1 = sum(PHASE2_LABEL not in w["labels"] for w in work_open)
+
+    def work_status(w):
+        if w["holders"]:
+            return "claimed"
+        blocked = w["waits"] if w["waits"] is not None else "blocked" in w["labels"]
+        return "blocked" if blocked else "available"
+
+    pr_for_issue = {}
+    for p in open_prs:
+        for n in p["linked"]:
+            pr_for_issue.setdefault(n, []).append(p)
+    work_trs = []
+    for w in work_open:
+        st = work_status(w)
+        if st == "claimed":
+            who = ", ".join(f'<a href="https://github.com/{esc(h)}">{esc(h)}</a>' for h in w["holders"])
+            cell = f'<span class="pip s1"></span>claimed by {who}'
+        elif st == "blocked":
+            waits = ", ".join(f'<a href="{GH}/issues/{n}">#{n}</a>' for n in w["waits"] or [])
+            cell = '<span class="pip s7"></span>' + (f"waits for {waits}" if waits else "blocked")
+        else:
+            cell = '<span class="pip s3"></span>available'
+        chip = ' <span class="chip">phase 2</span>' if PHASE2_LABEL in w["labels"] else ""
+        prl = " ".join(f'<a href="{GH}/pull/{p["number"]}" title="{esc(p["why"])}">#{p["number"]}</a>'
+                       f'<span class="muted"> {esc(p["status"])}</span>'
+                       for p in pr_for_issue.get(w["number"], [])) or '<span class="muted">—</span>'
+        work_trs.append(
+            f'<tr><td class="num"><a href="{GH}/issues/{w["number"]}">#{w["number"]}</a></td>'
+            f'<td>{esc(w["title"])}{chip}</td><td>{cell}</td><td>{prl}</td>'
+            f'<td class="num">{age(parse(w["createdAt"]), now)}</td></tr>')
+    n_wc, n_wb = (sum(work_status(w) == k for w in work_open) for k in ("claimed", "blocked"))
+    work_html = (
+        f'<section class="card" id="work-items" style="margin-top:14px"><h2>Work items: definitions and '
+        f'statements to write ({len(work_open)} open)</h2>'
+        f'<p class="sub">Each asks for a definition or a statement that main doesn\'t have yet, so there is no '
+        f'sorry to count and it is not among the goals above. Claim one like a goal. A blocked item waits for the '
+        f'issues listed and becomes available when they are closed. {work_done} done so far.</p>'
+        + segbar([("claimed", n_wc, "s1"), ("available", len(work_open) - n_wc - n_wb, "s3"),
+                  ("blocked", n_wb, "s7")], len(work_open))
+        + (f'<div class="scroll"><table class="goals" id="work"><thead><tr><th class="num">Issue</th>'
+           f'<th>Item</th><th>Status</th><th>Pull request</th><th class="num">Age</th></tr></thead>'
+           f'<tbody>{"".join(work_trs)}</tbody></table></div>' if work_trs else
+           '<p class="done">No open work items.</p>') + '</section>'
+    ) if work else ""
+
     phase2_doc = (f' (<a href="{GH}/blob/main/blueprint/Phase2.md">blueprint/Phase2.md</a>)'
                   if os.path.exists(os.path.join(ROOT, "blueprint", "Phase2.md")) else "")
     phase2_html = (
@@ -997,6 +1076,9 @@ def render(data):
                 "; ".join(f"{esc(k)} ({esc(v)})" for k, v in errors.items()) + "</p>") if errors else ""
     phase = (f"Phase 1 is complete when no phase-1 goals remain: then <code>section_conjecture</code> "
              f"is proved from the inputs listed below, with only the standard axioms.")
+    if n_work1:
+        phase += (f" It also depends on the {n_work1} definitions and statements listed as work items, which "
+                  f"can add goals when they land.")
     if rows2:
         phase += (f" Phase 2, which proves those inputs, has {len(rows2)} more open goal"
                   f"{'s' if len(rows2) != 1 else ''} (below); CI's count of open goals on main includes them.")
@@ -1017,9 +1099,11 @@ def render(data):
         css=CSS, js=JS, gh=GH, repo=esc(REPO), generated=esc(data["generated"]),
         generated_h=esc(tlabel(now)), sha=esc(sha[:7]), sha_full=esc(sha),
         health="".join(health), n_open=n_open, delta=delta, phase=phase,
-        breakdown=(f"{n_large} large (need splitting)" if n_large else "none large") if n_open
-        else "all phase-1 goals closed",
-        hero_bar=hero_bar, tiles="".join(tiles), charts="".join(charts), goals=goals_html, phase2=phase2_html,
+        breakdown=((f"{n_large} large (need splitting)" if n_large else "none large") if n_open
+                   else "all phase-1 goals closed")
+        + (f' · <a href="#work-items">{n_work1} work item{"s" if n_work1 != 1 else ""}</a> to write'
+           if n_work1 else ""),
+        hero_bar=hero_bar, tiles="".join(tiles), charts="".join(charts), goals=goals_html, work=work_html, phase2=phase2_html,
         n_goals=n_open, areas=areas_html, people=people_html, open_prs=open_rows,
         n_open_prs=len(open_prs), recent=recent, inputs=inputs_html, errata=errata_html,
         others=others_html, errors=err_html, note=note_html)
@@ -1217,6 +1301,7 @@ PAGE = """<!doctype html>
 <p class="sub">Priority goals first. Claim one by commenting <code>/claim</code> on its issue (see AGENTS.md). "large" goals need to be reduced to smaller lemmas first.</p>
 <div class="filters" role="group" aria-label="Filter by area"><button data-area="all" aria-pressed="true">All</button><button data-area="area:part-i" aria-pressed="false">Part I</button><button data-area="area:logbound" aria-pressed="false">Logarithm bound</button><button data-area="area:foundations" aria-pressed="false">Foundations</button><button data-area="area:inputs" aria-pressed="false">Inputs</button></div>
 {goals}</section>
+{work}
 {phase2}
 <div class="grid3">
 <section class="card"><h2>By part of the proof</h2><p class="sub">Phase-1 goals tracked as issues since the system started.</p>{areas}</section>
