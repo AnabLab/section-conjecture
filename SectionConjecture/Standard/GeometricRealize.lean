@@ -112,6 +112,7 @@ theorem exists_unit_ord_eq_mod_of_dvd_finrank
       ∀ x : (base K F)ˣ,
         V.valuation ((u : cover K F p) : Ω F) = V.valuation ((x : base K F) : Ω F) →
         (Q.ord (x : base K F) : ZMod N) = d Q := by
+  let : Algebra (base K F) M := inferInstance
   let i : M →+* Ω F := (algebraMap (cover K F p) (Ω F)).comp M.val.toRingHom
   have hB := isCurveFunctionField_base K F hF
   have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
@@ -122,7 +123,8 @@ theorem exists_unit_ord_eq_mod_of_dvd_finrank
       ∃ x : (base K F)ˣ, V.valuation (i (u : M)) =
         V.valuation (i (algebraMap (base K F) M (x : base K F))) :=
     hunram Q V hV (Units.map M.val.toMonoidHom u)
-  obtain ⟨f, hf⟩ := realize_divisor_residues hB hM i hN hdeg hhunram d
+  obtain ⟨f, hf⟩ := realize_divisor_residues (B := base K F) (M := M)
+    hB hM i hN hdeg hhunram d
   exact ⟨Units.map M.val.toMonoidHom f, fun Q V hV x hx ↦ hf Q V hV x hx⟩
 
 end
