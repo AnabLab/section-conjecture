@@ -431,6 +431,20 @@ theorem continuous_toGamma [TopologicalSpace G] (hρ : Continuous ρ) : Continuo
   SemidirectTop.continuous_iff.mpr ⟨SemidirectTop.continuous_left,
     (((continuous_outerAb D).comp hρ).comp SemidirectTop.continuous_right).subtype_mk _⟩
 
+/-- The composite `Π → T ⋊ G_{K,S} → Γ` of a splitting (draft §5, splitglobal.tex
+l.110–112). -/
+noncomputable def AbelianSplitting.toGammaHom [TopologicalSpace G] (s : AbelianSplitting ρ) :
+    OuterPullback ρ →* Gamma ρ :=
+  (toGamma ρ).comp s.toHom
+
+theorem AbelianSplitting.toGammaHom_surjective [TopologicalSpace G] (s : AbelianSplitting ρ) :
+    Function.Surjective s.toGammaHom :=
+  (toGamma_surjective ρ).comp s.surjective
+
+theorem AbelianSplitting.continuous_toGammaHom [TopologicalSpace G] (s : AbelianSplitting ρ)
+    (hρ : Continuous ρ) : Continuous s.toGammaHom :=
+  (continuous_toGamma ρ hρ).comp s.continuous_toHom
+
 end Gamma
 
 end SectionConjecture

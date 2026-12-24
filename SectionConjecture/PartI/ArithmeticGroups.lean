@@ -168,9 +168,44 @@ theorem conjAut_of_mem (d : (pi1Res K F).ker) :
   rw [conjAut_mk, ContinuousAut.conj_apply, ← map_inv, ← map_mul, ← map_mul]
   congr 1
 
+theorem continuous_conjGeom_apply :
+    Continuous fun z : Pi1 K F × (pi1Res K F).ker => conjGeom K F z.1 z.2 :=
+  Continuous.subtype_mk ((continuous_fst.mul (continuous_subtype_val.comp continuous_snd)).mul
+    continuous_fst.inv) _
+
+/-- The action of `π₁(X)` on `Δ` is continuous for the congruence topology on `Aut Δ`. Every
+coordinate `π₁(X) → Aut(Δ/N)` has an open kernel by the tube lemma, as `Δ_X` is compact. -/
+theorem continuous_conjAut [CharZero F] : Continuous (conjAut K F p) := by
+  have := compactSpace_ker_pi1Res K F
+  refine ContinuousAut.continuous_iff_forall_continuous_mapQuotient.mpr fun ⟨N, hN⟩ => ?_
+  let _ : TopologicalSpace (MulAut (GeomProP K F p ⧸ (N : Subgroup (GeomProP K F p)))) := ⊥
+  have := discreteTopology_bot (MulAut (GeomProP K F p ⧸ (N : Subgroup (GeomProP K F p))))
+  refine ((ContinuousAut.mapQuotient hN).comp (conjAut K F p)).continuous_iff_isOpen_ker.mpr ?_
+  refine Subgroup.isOpen_of_mem_nhds _ (g := 1) ?_
+  let P : Pi1 K F → (pi1Res K F).ker → Prop := fun x d =>
+    (geomProPMk K F p (conjGeom K F x d))⁻¹ * geomProPMk K F p d ∈ (N : Subgroup _)
+  have hP : ∀ᶠ x in nhds (1 : Pi1 K F), ∀ d ∈ (Set.univ : Set (pi1Res K F).ker), P x d := by
+    refine isCompact_univ.eventually_forall_of_forall_eventually fun d _ => ?_
+    have hc : Continuous fun z : Pi1 K F × (pi1Res K F).ker =>
+        (geomProPMk K F p (conjGeom K F z.1 z.2))⁻¹ * geomProPMk K F p z.2 :=
+      ((continuous_geomProPMk K F p).comp (continuous_conjGeom_apply K F)).inv.mul
+        ((continuous_geomProPMk K F p).comp continuous_snd)
+    refine (hc.isOpen_preimage _ N.isOpen).mem_nhds ?_
+    simp
+  refine Filter.mem_of_superset hP fun x hx => ?_
+  rw [SetLike.mem_coe, MonoidHom.mem_ker, MonoidHom.comp_apply, ← map_one
+    (ContinuousAut.mapQuotient hN), ContinuousAut.mapQuotient_eq_iff]
+  intro y
+  obtain ⟨d, rfl⟩ := geomProPMk_surjective K F p y
+  rw [conjAut_mk, ContinuousAut.one_apply, QuotientGroup.eq]
+  exact hx d (Set.mem_univ d)
+
 /-- The outer action `π₁(X) →* Out Δ` by conjugation (draft §5, splitglobal.tex l.103–108). -/
 def outerPi1 : Pi1 K F →* ContinuousOut (GeomProP K F p) :=
   ContinuousOut.mk.comp (conjAut K F p)
+
+theorem continuous_outerPi1 [CharZero F] : Continuous (outerPi1 K F p) :=
+  QuotientGroup.continuous_mk.comp (continuous_conjAut K F p)
 
 theorem outerPi1_of_mem (d : (pi1Res K F).ker) : outerPi1 K F p d = 1 := by
   simp [outerPi1, conjAut_of_mem]
@@ -208,6 +243,10 @@ theorem proj_toDescended (x : Pi1 K F) : OuterPullback.proj ρ (toDescended ρ r
 theorem act_toDescended (x : Pi1 K F) :
     OuterPullback.act ρ (toDescended ρ r h x) = conjAut K F p x :=
   rfl
+
+theorem continuous_toDescended [CharZero F] [TopologicalSpace G] (hr : Continuous r) :
+    Continuous (toDescended ρ r h) :=
+  ((continuous_conjAut K F p).prodMk hr).subtype_mk _
 
 /-- On `Δ_X`, the map `π₁(X) → Π` is the quotient map `Δ_X → Δ`. -/
 theorem toDescended_of_mem (hr : ∀ d ∈ (pi1Res K F).ker, r d = 1) (d : (pi1Res K F).ker) :
