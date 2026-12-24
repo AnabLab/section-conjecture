@@ -150,12 +150,20 @@ jobs:
           # A pull request was merged with main as it was when this run began. The
           # newest state may have goals that were added since, which would look
           # deleted here. The merge queue compares with the newest state.
-          base="$(git rev-parse HEAD^1)"
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] && published "check-$base.tar.gz"; then
-            echo "comparing with main at $base"
-          else
-            published check.tar.gz || echo "nothing published for main yet"
+          # When several pull requests land together, only the last one's state is
+          # published. For the others, take the newest state before them: goals that
+          # were added in between just look new.
+          state=check.tar.gz
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base="$(git rev-parse HEAD^1)"
+            gh release view check-main --repo "$GITHUB_REPOSITORY" --json assets \
+              --jq '.assets[].name' > /tmp/states || true
+            for c in $(gh api "repos/$GITHUB_REPOSITORY/commits?sha=$base&per_page=50" --jq '.[].sha'); do
+              if grep -qxF "check-$c.tar.gz" /tmp/states; then state="check-$c.tar.gz"; break; fi
+            done
+            echo "merged with main at $base, comparing with $state"
           fi
+          published "$state" || published check.tar.gz || echo "nothing published for main yet"
 
       - name: Checks
         run: scripts/check.sh /tmp/main/tasks.lock
