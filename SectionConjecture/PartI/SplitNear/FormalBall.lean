@@ -1,6 +1,6 @@
 import SectionConjecture.AbelianVarieties.ReductionOdd
 import SectionConjecture.PartI.BoundedDifferent
-import OAI.NumberTheory.ShaAV.Statement.Points
+import SectionConjecture.PartI.SplitNear.DivisionPoint
 
 /-!
 # Uniqueness of division on the formal ball
@@ -183,20 +183,19 @@ theorem reductionMod_pow_nsmul_eq_of_congr {A : SAV.AbVar k}
 
 /-- Descend the unique correction on the formal ball to the field of the
 point being divided (draft §4, l.233–238). -/
-theorem exists_correction_of_division (hp : p ≠ 2) {A : SAV.AbVar k}
+theorem exists_correction_of_division [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
+    [IsScalarTower ℚ_[p] k ℂ_[p]] (hp : p ≠ 2) {A : SAV.AbVar k}
     (𝒜 : A.GoodModel (placeSubring p (algebraMap k ℂ_[p])))
-    (L : IntermediateField k ℂ_[p]) (b s : ℕ) (v : A.Point L)
+    (L : IntermediateField k ℂ_[p]) (hL : FiniteDimensional k L) (b s : ℕ) (v : A.Point L)
     (y : A.Point ℂ_[p])
     (hy : 𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p)}) y = 0)
-    (hyv : p ^ (b + s) • y = A.map L.val v)
-    (desc : (∀ σ : ℂ_[p] ≃ₐ[k] ℂ_[p], (∀ z, σ z ∈ PadicComplexInt p ↔ z ∈ PadicComplexInt p) →
-      (∀ z ∈ L, σ z = z) → A.map (σ : ℂ_[p] →ₐ[k] ℂ_[p]) y = y) →
-        ∃ y' : A.Point L, A.map L.val y' = y) :
+    (hyv : p ^ (b + s) • y = A.map L.val v) :
     ∃ w : A.Point L, p ^ b • w = v ∧
       𝒜.reductionMod (comap_padicComplexInt p)
         (Ideal.span {(p : PadicComplexInt p) ^ (s + 1)}) (A.map L.val w) = 0 := by
   obtain ⟨y', hy'⟩ : ∃ y' : A.Point L, A.map L.val y' = y := by
-    apply desc
+    apply exists_map_val_eq_of_fixed_division p L hL (p ^ (b + s))
+      (pow_pos (Fact.out : p.Prime).pos _) v y hyv
     intro σ hσ hfix
     have hc : (σ : ℂ_[p] →ₐ[k] ℂ_[p]).comp L.val = L.val :=
       AlgHom.ext fun x => hfix _ x.property
