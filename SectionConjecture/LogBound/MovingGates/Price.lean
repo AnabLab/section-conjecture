@@ -9,16 +9,18 @@ The coefficient budget of the doubled transport along a path (`trchoice.tex` §2
 [M] "Transport of jets around a loop"), from the prices of the markings at its vertices.
 
 * `tag_stack`: a block matrix `[[A, B], [C, E]]` costs four ticks more than its blocks.
-* `Lit w r γ`: at every vertex of the route, the line coordinate and the Taylor coefficients of
-  the marking are priced (`Spot`, `Runs`), in the mixed variables with the root order `e` of the
-  cusp variable.
+* `Lights w e j₀ γ`: at every vertex, the line coordinate and the Taylor coefficients of the
+  marking `γ i : M.F.A →+* Puiseux J qbar` are priced (`Spot`, `Runs`), with root orders `e` and
+  poles in the variable `j₀` only. For the markings of a route in the mixed variables this is
+  `Lit w r γ`, with the root order `e` of the cusp variable (`rootOrders`). Markings in other
+  variables arise from these by substitution.
 * `tag_gate`: then the gate with `D` modes and intermediate jets of length `C₁ D` and its
   inverse cost `f + w.tick (30 n (C₁ + 1) D)`, with `f` independent of `D` and `n` the number
   of steps.
 * `stored_gate`: over every number field `K` containing the coefficients of the markings, the
   gate is `FullRows.Stored` for the budget `paid (mint w φ b …)`. The slopes are the main slope
-  of `w` pressed down to `K`, the offsets a summable envelope `b` of `f.2` (independent of `D`),
-  and the poles in the cusp variable `2 · 30 n (C₁ + 1) D + f.1` (linear in `D`).
+  of `w` pressed down to `K` and the offsets a summable envelope `b` of `f.2` (independent of
+  `D`). The pole allowance in the variable `j₀` is `2 · 30 n (C₁ + 1) D + f.1`, linear in `D`.
 -/
 
 namespace SectionConjecture.LogBound.MovingGates
@@ -92,65 +94,63 @@ end Blocks
 
 section Gate
 
-variable {S : Bottom} {M : MarkedChart S} {U : Coords S} {L : Type} [Fintype L] [DecidableEq L]
-  (ρ : M.G → Equiv.Perm L)
+variable {S : Bottom} {M : MarkedChart S} {L : Type} [Fintype L] [DecidableEq L]
+  (ρ : M.G → Equiv.Perm L) {J : Type} [Fintype J] [DecidableEq J] (w : Ink J) (e : J → ℕ+)
+  (j₀ : J)
 
-variable (M U) in
-/-- The root orders of the mixed variables: `e` for `z^{1/e}`, `1` for the étale
-coordinates. -/
-def rootOrders : U.Var → ℕ+ := fun j => j.elim M.e fun _ => 1
+/-- At every vertex, the line coordinate and the Taylor coefficients of the marking are priced,
+with poles in the variable `j₀` only. -/
+def Lights {n : ℕ} (γ : Fin (n + 1) → (M.F.A →+* Puiseux J qbar)) : Prop :=
+  ∀ i, Spot w e (γ i) ∧ Runs w e j₀ (γ i)
 
-variable (w : Ink U.Var)
+variable {w e j₀} {n : ℕ} (shear : Fin (n + 1) → Equiv.Perm L)
+  {γ : Fin (n + 1) → (M.F.A →+* Puiseux J qbar)}
 
-/-- At every vertex of the route, the line coordinate and the Taylor coefficients of the marking
-are priced, in the mixed variables, with poles in the cusp variable. -/
-def Lit (r : Route S L) (γ : r.Markings M U) : Prop :=
-  ∀ i, Spot w (rootOrders M U) (γ i).1 ∧ Runs w (rootOrders M U) none (γ i).1
-
-variable {w} {r : Route S L} {γ : r.Markings M U}
-
-/-- **The price of the gate.** The moving leaf gate with `D` modes and jets of length `C₁ D`,
-and its inverse, cost `f + w.tick (30 n (C₁ + 1) D)`, with `f` independent of `D`. -/
-theorem tag_gate (hγ : Lit w r γ) (C₁ : ℕ) :
+/-- **The price of the gate.** If the markings at the vertices are priced, the moving leaf gate
+with `D` modes and jets of length `C₁ D`, and its inverse, cost `f + w.tick (30 n (C₁ + 1) D)`,
+with `f` independent of `D`. -/
+theorem tag_gate (hγ : Lights w e j₀ γ) (C₁ : ℕ) :
     ∃ f : Fare, ∀ D : ℕ,
-      Tag w (rootOrders M U) none (f + w.tick (30 * r.n * ((C₁ + 1) * D)))
-        (gate ρ D (C₁ * D) r γ).val ∧
-      Tag w (rootOrders M U) none (f + w.tick (30 * r.n * ((C₁ + 1) * D)))
-        (gate ρ D (C₁ * D) r γ)⁻¹.val := by
-  obtain ⟨f, hf⟩ := (eventually_all.mpr fun i : Fin r.n =>
+      Tag w e j₀ (f + w.tick (30 * n * ((C₁ + 1) * D)))
+        (gate HahnSeries.C ρ D (C₁ * D) shear γ).val ∧
+      Tag w e j₀ (f + w.tick (30 * n * ((C₁ + 1) * D)))
+        (gate HahnSeries.C ρ D (C₁ * D) shear γ)⁻¹.val := by
+  obtain ⟨f, hf⟩ := (eventually_all.mpr fun i : Fin n =>
     (tag_step (hγ i.castSucc) (hγ i.succ) M.frame.kit).and
       (tag_step (hγ i.succ) (hγ i.castSucc) M.frame.kit)).exists
-  refine ⟨3 • (r.n • f) + w.tick 6, fun D => ?_⟩
+  refine ⟨3 • (n • f) + w.tick 6, fun D => ?_⟩
   let g : Fare := f + w.tick (10 * ((C₁ + 1) * D))
   have hD : D + C₁ * D ≤ (C₁ + 1) * D := by rw [add_mul, one_mul, add_comm]
-  have hstep (i : Fin r.n) :
-      Tag w (rootOrders M U) none g (step ρ D (C₁ * D) (γ i.castSucc).1 (γ i.succ).1) ∧
-      Tag w (rootOrders M U) none g (step ρ D (C₁ * D) (γ i.succ).1 (γ i.castSucc).1) :=
+  have hstep (i : Fin n) :
+      Tag w e j₀ g (step HahnSeries.C ρ D (C₁ * D) (γ i.castSucc) (γ i.succ)) ∧
+      Tag w e j₀ g (step HahnSeries.C ρ D (C₁ * D) (γ i.succ) (γ i.castSucc)) :=
     ⟨(hf i).1 ρ true _ D (C₁ * D) hD, (hf i).2 ρ true _ D (C₁ * D) hD⟩
-  let a : Fare := r.n • g
-  have ha : Tag w (rootOrders M U) none a (forward ρ D (C₁ * D) r γ) := by
-    have hl := tag_list_prod (w := w) (e := rootOrders M U) (j₀ := none) (f := 0 + g)
-      (l := ((List.finRange r.n).map fun i =>
-        shearMat D (r.shear i.succ) * step ρ D (C₁ * D) (γ i.castSucc).1 (γ i.succ).1).reverse)
+  let a : Fare := n • g
+  have ha : Tag w e j₀ a (forward HahnSeries.C ρ D (C₁ * D) shear γ) := by
+    have hl := tag_list_prod (w := w) (e := e) (j₀ := j₀) (f := 0 + g)
+      (l := ((List.finRange n).map fun i =>
+        shearMat D (shear i.succ) *
+          step HahnSeries.C ρ D (C₁ * D) (γ i.castSucc) (γ i.succ)).reverse)
       (fun A hA => by
         simp only [List.mem_reverse, List.mem_map] at hA
         obtain ⟨i, -, rfl⟩ := hA
         exact (tag_toMatrix _).mul (hstep i).1)
     simp only [List.length_reverse, List.length_map, List.length_finRange, zero_add] at hl
-    have := hl.mul (tag_toMatrix (f := 0) (Equiv.prodCongr (r.shear 0) (Equiv.refl (Fin D))))
+    have := hl.mul (tag_toMatrix (f := 0) (Equiv.prodCongr (shear 0) (Equiv.refl (Fin D))))
     rw [add_zero] at this
     exact this
-  have hb : Tag w (rootOrders M U) none a (backward ρ D (C₁ * D) r γ) := by
-    have hl := tag_list_prod (w := w) (e := rootOrders M U) (j₀ := none) (f := 0 + g)
-      (l := (List.finRange r.n).map fun i =>
-        shearMat D (r.shear i.castSucc)⁻¹ * step ρ D (C₁ * D) (γ i.succ).1 (γ i.castSucc).1)
+  have hb : Tag w e j₀ a (backward HahnSeries.C ρ D (C₁ * D) shear γ) := by
+    have hl := tag_list_prod (w := w) (e := e) (j₀ := j₀) (f := 0 + g)
+      (l := (List.finRange n).map fun i =>
+        shearMat D (shear i.castSucc)⁻¹ *
+          step HahnSeries.C ρ D (C₁ * D) (γ i.succ) (γ i.castSucc))
       (fun A hA => by
         simp only [List.mem_map] at hA
         obtain ⟨i, -, rfl⟩ := hA
         exact (tag_toMatrix _).mul (hstep i).2)
     simp only [List.length_map, List.length_finRange, zero_add] at hl
     have := hl.mul (tag_toMatrix (f := 0)
-      (Equiv.prodCongr (r.shear (Fin.last r.n))⁻¹ (Equiv.refl (Fin D))))
+      (Equiv.prodCongr (shear (Fin.last n))⁻¹ (Equiv.refl (Fin D))))
     rw [add_zero] at this
     exact this
   -- a common price for the four blocks
@@ -166,52 +166,66 @@ theorem tag_gate (hγ : Lit w r γ) (C₁ : ℕ) :
   have hc₂ : c + w.tick 1 ≤ c₂ := le_add_of_nonneg_right (totalCharge_nonneg _)
   have hA := ha.mono hac
   have hB := hb.mono hac
-  have hAB : Tag w (rootOrders M U) none c (forward ρ D (C₁ * D) r γ *
-      backward ρ D (C₁ * D) r γ) := (ha.mul hb).mono haac
-  have hBA : Tag w (rootOrders M U) none c (backward ρ D (C₁ * D) r γ *
-      forward ρ D (C₁ * D) r γ) := (hb.mul ha).mono haac
-  have hABA : Tag w (rootOrders M U) none c (forward ρ D (C₁ * D) r γ *
-      backward ρ D (C₁ * D) r γ * forward ρ D (C₁ * D) r γ) := (ha.mul hb).mul ha
+  have hAB : Tag w e j₀ c (forward HahnSeries.C ρ D (C₁ * D) shear γ *
+      backward HahnSeries.C ρ D (C₁ * D) shear γ) := (ha.mul hb).mono haac
+  have hBA : Tag w e j₀ c (backward HahnSeries.C ρ D (C₁ * D) shear γ *
+      forward HahnSeries.C ρ D (C₁ * D) shear γ) := (hb.mul ha).mono haac
+  have hABA : Tag w e j₀ c (forward HahnSeries.C ρ D (C₁ * D) shear γ *
+      backward HahnSeries.C ρ D (C₁ * D) shear γ *
+      forward HahnSeries.C ρ D (C₁ * D) shear γ) := (ha.mul hb).mul ha
   have b₁ := ((hA.add hA).sub (hABA.mono hc₁)).mono le_rfl
   have b₂ := (hAB.sub tag_one).mono hc₂
   have b₃ := (tag_one.sub hBA).mono hc₂
   have b₄ := hB.mono (hc₁.trans hc₂)
-  have price : c₂ + w.tick 4 = 3 • (r.n • f) + w.tick 6 + w.tick (30 * r.n * ((C₁ + 1) * D)) := by
+  have price : c₂ + w.tick 4 = 3 • (n • f) + w.tick 6 + w.tick (30 * n * ((C₁ + 1) * D)) := by
     simp only [c₂, c, a, g, nsmul_add, nsmul_tick]
-    rw [show (30 * r.n * ((C₁ + 1) * D)) = r.n * (10 * ((C₁ + 1) * D)) +
-        r.n * (10 * ((C₁ + 1) * D)) + r.n * (10 * ((C₁ + 1) * D)) by ring,
+    rw [show (30 * n * ((C₁ + 1) * D)) = n * (10 * ((C₁ + 1) * D)) +
+        n * (10 * ((C₁ + 1) * D)) + n * (10 * ((C₁ + 1) * D)) by ring,
       show (6 : ℕ) = 1 + 1 + 4 by rfl, tick_add, tick_add, tick_add, tick_add, three_nsmul]
     abel
   constructor
   · rw [gate_val, ← price]
     exact tag_stack b₁ b₂ b₃ b₄
-  · rw [gate, CompositeHeights.double_inv_eq, ← price]
+  · rw [gate_inv_val, ← price]
     exact tag_stack b₄ b₃ b₂ b₁
 
-/-- **The budget of the moving leaf gate** (`trchoice.tex` §23.1 item 1). If the markings along
-the route are priced, there is a price `f` independent of the number `D` of modes such that,
-over every number field `K` containing the coefficients of the markings, the gate is stored for
-the budget with the slopes of `w` pressed down to `K`, any summable envelope `b` of the offsets
-`f.2`, and `2 · 30 n (C₁ + 1) D + f.1` units of pole allowance in the cusp variable. -/
-theorem stored_gate (hγ : Lit w r γ) (C₁ : ℕ) :
+/-- **The budget of the moving leaf gate** (`trchoice.tex` §23.1 item 1). If the markings at the
+vertices are priced, there is a price `f` independent of the number `D` of modes such that, over
+every number field `K` containing the coefficients of the markings, the gate is stored for the
+budget with the slopes of `w` pressed down to `K`, any summable envelope `b` of the offsets
+`f.2`, and `2 · 30 n (C₁ + 1) D + f.1` units of pole allowance in the variable `j₀`. -/
+theorem stored_gate (hγ : Lights w e j₀ γ) (C₁ : ℕ) :
     ∃ f : Fare, ∀ (D : ℕ) {K : Type} [Field K] [NumberField K] (φ : K →+* qbar),
-      (∀ i y j, ((γ i).1 y).coeff j ∈ Set.range φ) →
+      (∀ i y j, (γ i y).coeff j ∈ Set.range φ) →
       ∀ (b : Option Nat.Primes → ℝ) (nn : ∀ p, 0 ≤ b p) (sm : Summable b),
         (∀ v : Emb qbar, f.2 v ≤ b v.base) →
         FullRows.Stored φ
-          (paid (mint w φ b nn sm) (rootOrders M U) none
-            (2 * (30 * r.n * ((C₁ + 1) * D)) + f.1))
-          (gate ρ D (C₁ * D) r γ) := by
-  obtain ⟨f, hf⟩ := tag_gate ρ hγ C₁
+          (paid (mint w φ b nn sm) e j₀ (2 * (30 * n * ((C₁ + 1) * D)) + f.1))
+          (gate HahnSeries.C ρ D (C₁ * D) shear γ) := by
+  obtain ⟨f, hf⟩ := tag_gate ρ shear hγ C₁
   refine ⟨f, fun D K _ _ φ hφ b nn sm top => ?_⟩
-  have on := onM_gate ρ D (C₁ * D) φ hφ
-  have on_inv := onM_gate_inv ρ D (C₁ * D) φ hφ
+  have on := onM_gate ρ D (C₁ * D) shear φ hφ
+  have on_inv := onM_gate_inv ρ D (C₁ * D) shear φ hφ
   obtain ⟨-, hv, hi⟩ := downU_spec φ _ on on_inv
   refine ⟨on, on_inv, ?_, ?_⟩
   · rw [hv]
     exact minted (hf D).1 on top le_rfl
   · rw [hi]
     exact minted (hf D).2 on_inv top le_rfl
+
+/-! ### The markings of a route -/
+
+variable {U : Coords S}
+
+variable (M U) in
+/-- The root orders of the mixed variables: `e` for `z^{1/e}`, `1` for the étale
+coordinates. -/
+def rootOrders : U.Var → ℕ+ := fun j => j.elim M.e fun _ => 1
+
+/-- At every vertex of the route, the line coordinate and the Taylor coefficients of the marking
+are priced, in the mixed variables, with poles in the cusp variable. -/
+abbrev Lit (w : Ink U.Var) (r : Route S L) (γ : r.Markings M U) : Prop :=
+  Lights w (rootOrders M U) none fun i => (γ i).1
 
 end Gate
 
