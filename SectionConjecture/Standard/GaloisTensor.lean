@@ -80,6 +80,43 @@ theorem mem_base_of_fixed_algEquiv [CharZero K] (z : L)
     rw [hz σ] at hσ
     exact (one_ne_zero (add_right_injective z (hσ.symm.trans (add_zero z).symm))).elim
 
+/-- Any two embeddings of an algebraic extension of `K` into an algebraically closed
+extension of `K` are conjugate over `K`. -/
+theorem exists_algEquiv_comp_eq_of_isAlgebraic
+    {E : Type} [Field E] [Algebra K E] [Algebra.IsAlgebraic K E] (f g : E →ₐ[K] L) :
+    ∃ σ : L ≃ₐ[K] L, ∀ x : E, σ (f x) = g x := by
+  let A := algebraicClosure K L
+  let f' : E →ₐ[K] A := f.codRestrict A.toSubalgebra (fun x ↦
+    mem_algebraicClosure_iff.mpr ((isAlgebraic_algHom_iff f f.injective).mpr
+      (Algebra.IsAlgebraic.isAlgebraic x)))
+  let g' : E →ₐ[K] A := g.codRestrict A.toSubalgebra (fun x ↦
+    mem_algebraicClosure_iff.mpr ((isAlgebraic_algHom_iff g g.injective).mpr
+      (Algebra.IsAlgebraic.isAlgebraic x)))
+  let : IsAlgClosed A := IsAlgClosure.isAlgClosed K
+  let : IsTorsionFree f'.fieldRange A := DivisionSemiring.to_moduleIsTorsionFree
+  let : IsTorsionFree g'.fieldRange A := DivisionSemiring.to_moduleIsTorsionFree
+  let : IsAlgClosure f'.fieldRange A := ⟨inferInstance, Algebra.IsAlgebraic.tower_top (K := K) _⟩
+  let : IsAlgClosure g'.fieldRange A := ⟨inferInstance, Algebra.IsAlgebraic.tower_top (K := K) _⟩
+  obtain ⟨q, hq⟩ : ∃ q : A ≃+* A, ∀ x : E, q (f' x) = g' x := by
+    let e := f'.equivFieldRange.symm.trans g'.equivFieldRange
+    let q := IsAlgClosure.equivOfEquiv A A e.toRingEquiv
+    refine ⟨q, fun x ↦ ?_⟩
+    have he : e (f'.equivFieldRange x) = g'.equivFieldRange x :=
+      congrArg g'.equivFieldRange (f'.equivFieldRange.symm_apply_apply x)
+    have h := IsAlgClosure.equivOfEquiv_algebraMap A A e.toRingEquiv (f'.equivFieldRange x)
+    change q (algebraMap f'.fieldRange A (f'.equivFieldRange x)) =
+      algebraMap g'.fieldRange A (e (f'.equivFieldRange x)) at h
+    rw [he] at h
+    exact h
+  have hqC (c : K) : q (algebraMap K A c) = algebraMap K A c := by
+    calc
+      q (algebraMap K A c) = q (f' (algebraMap K E c)) := congrArg q (f'.commutes c).symm
+      _ = g' (algebraMap K E c) := hq _
+      _ = algebraMap K A c := g'.commutes c
+  let τ : A ≃ₐ[K] A := { q with commutes' := hqC }
+  obtain ⟨σ, hσ⟩ := exists_extension_algEquiv (L := L) τ
+  exact ⟨σ, fun x ↦ (hσ (f' x)).trans (congrArg (algebraMap A L) (hq x))⟩
+
 end FixedField
 
 private theorem galoisTensorHom_injective_of_fixed (K L : Type) [Field K] [Field L] [Algebra K L]
