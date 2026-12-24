@@ -141,6 +141,52 @@ theorem LevelMod.smul_apply (x : OuterPullback ρ) (φ : LevelMod p s χ q m)
         LevelMod.toFun p s χ q m φ ((AbelianSplitting.toGammaHom ρ s x)⁻¹ • y) :=
   rfl
 
+/-- **`ℤ/p^m[T/q](1)` is a smooth `Π`-module**: its stabilisers are open, for a continuous outer
+action and twist and an open level `gammaLevel ρ q` of finite index. An element acts trivially
+once it lies in the normal core of `s.levelSubgroup q` and its twist is `1` modulo `p^m`. -/
+theorem LevelMod.continuousSMul (hρ : Continuous ρ) (hχ : Continuous χ)
+    (hq : IsOpen (gammaLevel ρ q : Set (Gamma ρ))) [Finite (Gamma ρ ⧸ gammaLevel ρ q)] :
+    ContinuousSMul (OuterPullback ρ) (LevelMod p s χ q m) := by
+  rw [continuousSMul_iff_stabilizer_isOpen]
+  intro φ
+  set L := (gammaLevel ρ q).comap (AbelianSplitting.toGammaHom ρ s)
+  have hcont : Continuous (AbelianSplitting.toGammaHom ρ s) :=
+    AbelianSplitting.continuous_toGammaHom ρ s hρ
+  have hLopen : IsOpen (L : Set (OuterPullback ρ)) := hq.preimage hcont
+  have : (gammaLevel ρ q).FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  have : L.FiniteIndex := ⟨by
+    rw [Subgroup.index_comap_of_surjective _ (AbelianSplitting.toGammaHom_surjective ρ s)]
+    exact Subgroup.FiniteIndex.index_ne_zero⟩
+  have hcore : IsOpen (L.normalCore : Set (OuterPullback ρ)) :=
+    Subgroup.isOpen_of_isClosed_of_finiteIndex _
+      (L.normalCore_isClosed (L.isClosed_of_isOpen hLopen))
+  have htw : Continuous fun x : OuterPullback ρ ↦
+      PadicInt.toZModPow m ((χ (OuterPullback.proj ρ x) : ℤ_[p]ˣ) : ℤ_[p]) :=
+    (PadicInt.continuous_toZModPow m).comp
+      (Units.continuous_val.comp (hχ.comp (OuterPullback.continuous_proj ρ)))
+  set S := {x : OuterPullback ρ |
+      PadicInt.toZModPow m ((χ (OuterPullback.proj ρ x) : ℤ_[p]ˣ) : ℤ_[p]) = 1} ∩
+    (L.normalCore : Set (OuterPullback ρ))
+  have hS : IsOpen S := ((isOpen_discrete {1}).preimage htw).inter hcore
+  have h1 : (1 : OuterPullback ρ) ∈ S := ⟨by simp, L.normalCore.one_mem⟩
+  refine Subgroup.isOpen_of_mem_nhds _ (Filter.mem_of_superset (hS.mem_nhds h1) ?_)
+  rintro x ⟨hx1, hx2⟩
+  refine MulAction.mem_stabilizer_iff.mpr (funext fun y ↦ ?_)
+  change PadicInt.toZModPow m ((χ (OuterPullback.proj ρ x) : ℤ_[p]ˣ) : ℤ_[p]) *
+    LevelMod.toFun p s χ q m φ ((AbelianSplitting.toGammaHom ρ s x)⁻¹ • y) =
+      LevelMod.toFun p s χ q m φ y
+  rw [show PadicInt.toZModPow m ((χ (OuterPullback.proj ρ x) : ℤ_[p]ˣ) : ℤ_[p]) = 1 from hx1,
+    one_mul]
+  congr 1
+  induction y using QuotientGroup.induction_on with
+  | H γ =>
+    obtain ⟨z, rfl⟩ := AbelianSplitting.toGammaHom_surjective ρ s γ
+    rw [MulAction.Quotient.smul_mk, QuotientGroup.eq]
+    have h := L.normalCore_le (L.normalCore_normal.conj_mem' x hx2 z)
+    have h' : AbelianSplitting.toGammaHom ρ s (z⁻¹ * x * z) ∈ gammaLevel ρ q := h
+    convert h' using 1
+    simp [map_mul, map_inv, mul_assoc]
+
 /-- **`ℤ/p^m[T/q](1)` as a discrete representation of `Π`**, in the form the Hochschild–Serre
 edge map of #760 takes. -/
 abbrev levelModRep : TopRep ℤ (OuterPullback ρ) :=
