@@ -447,4 +447,44 @@ theorem AbelianSplitting.continuous_toGammaHom [TopologicalSpace G] (s : Abelian
 
 end Gamma
 
+section Topology
+
+open scoped Semidirect
+
+variable {D : Type*} [Group D] [TopologicalSpace D] [IsTopologicalGroup D] [CompactSpace D]
+  [TotallyDisconnectedSpace D]
+variable {G : Type*} [Group G] [TopologicalSpace G] (ρ : G →* ContinuousOut D)
+
+omit [CompactSpace D] [TotallyDisconnectedSpace D] in
+/-- `T = Δ^ab` is topologically finitely generated if `Δ` is. -/
+theorem isTopologicallyFinitelyGenerated_topologicalAbelianization
+    (hD : IsTopologicallyFinitelyGenerated D) :
+    IsTopologicallyFinitelyGenerated (TopologicalAbelianization D) :=
+  hD.quotient _
+
+/-- The action of `G` on `T` is jointly continuous for a topologically finitely generated
+profinite `Δ` and a continuous outer action. -/
+theorem continuous_tateAction (hD : IsTopologicallyFinitelyGenerated D) (hρ : Continuous ρ) :
+    Continuous fun z : G × TopologicalAbelianization D => tateAction ρ z.1 z.2 :=
+  (ContinuousAut.continuous_eval
+      (isTopologicallyFinitelyGenerated_topologicalAbelianization hD)).comp
+    ((((continuous_outerAb D).comp hρ).comp continuous_fst).prodMk continuous_snd)
+
+/-- `T ⋊ G` is a topological group. -/
+theorem isTopologicalGroup_semidirect [IsTopologicalGroup G]
+    (hD : IsTopologicallyFinitelyGenerated D) (hρ : Continuous ρ) :
+    IsTopologicalGroup (TopologicalAbelianization D ⋊[tateAction ρ] G) :=
+  SemidirectTop.isTopologicalGroup (continuous_tateAction ρ hD hρ)
+
+omit [TopologicalSpace G] in
+/-- `Γ = T ⋊ G` is a topological group. -/
+theorem isTopologicalGroup_gamma (hD : IsTopologicallyFinitelyGenerated D) :
+    IsTopologicalGroup (Gamma ρ) :=
+  SemidirectTop.isTopologicalGroup <|
+    (ContinuousAut.continuous_eval
+      (isTopologicallyFinitelyGenerated_topologicalAbelianization hD)).comp
+      ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
+
+end Topology
+
 end SectionConjecture
