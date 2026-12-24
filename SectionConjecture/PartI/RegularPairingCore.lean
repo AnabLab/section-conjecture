@@ -565,15 +565,27 @@ theorem continuous_charMatrix {E : Type} [Group E] [TopologicalSpace E] {ψ : E 
   obtain rfl := Subsingleton.elim i j
   exact (Units.continuous_val.comp hψ).congr fun x ↦ by simp [charMatrix]
 
-/-- `Γ` is Hausdorff. -/
+omit [TopologicalSpace G] [IsTopologicalGroup G]
+  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
+/-- `Γ` is Hausdorff: both `T = Δ^ab` and `Aut T`, which contains `G = im(G → Aut T)`, are. -/
 theorem t2Space_gamma [CompactSpace D] [TotallyDisconnectedSpace D]
     (hD : IsTopologicallyFinitelyGenerated D) : T2Space (Gamma ρ) := by
-  sorry
+  have := ContinuousAut.t2Space
+    (isTopologicallyFinitelyGenerated_topologicalAbelianization hD)
+  have := t2Space_topologicalAbelianization D
+  exact (SemidirectProduct.equivProd.toHomeomorphOfIsInducing
+    (Topology.IsInducing.induced _)).symm.t2Space
 
-/-- `Γ` is totally disconnected. -/
-theorem totallyDisconnectedSpace_gamma [CompactSpace D] [TotallyDisconnectedSpace D]
+omit [TopologicalSpace G] [IsTopologicalGroup G]
+  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
+/-- `Γ` is totally disconnected: both `T = Δ^ab` and `Aut T`, which contains
+`G = im(G → Aut T)`, are. -/
+theorem totallyDisconnectedSpace_gamma_of_tfg [CompactSpace D] [TotallyDisconnectedSpace D]
     (hD : IsTopologicallyFinitelyGenerated D) : TotallyDisconnectedSpace (Gamma ρ) := by
-  sorry
+  have := ContinuousAut.totallyDisconnectedSpace
+    (isTopologicallyFinitelyGenerated_topologicalAbelianization hD)
+  exact (SemidirectProduct.equivProd.toHomeomorphOfIsInducing
+    (Topology.IsInducing.induced _)).symm.totallyDisconnectedSpace
 
 /-- **The global approximation quotient** of `lem:approx` for `V = ℤ_p(1)` is the cokernel of
 the rational regular specialization `H²(Π, Λ(1)) → H²(Π, ℚ_p[Γ/U](1))`, up to its span. -/
@@ -604,7 +616,7 @@ theorem tendsto_finrank_ratSpecQuotient [CompactSpace D] [TotallyDisconnectedSpa
         Nat.card (Gamma ρ ⧸ (L j).toSubgroup)) atTop (𝓝 0) := by
   have := compactSpace_gamma ρ hρ
   have := t2Space_gamma (ρ := ρ) hD
-  have := totallyDisconnectedSpace_gamma (ρ := ρ) hD
+  have := totallyDisconnectedSpace_gamma_of_tfg (ρ := ρ) hD
   have := OuterPullback.compactSpace ρ hD hρ
   have := OuterPullback.t2Space ρ hD
   have := OuterPullback.totallyDisconnectedSpace ρ hD
@@ -666,7 +678,7 @@ theorem tendsto_finrank_ratSpecResQuotient [CompactSpace D] [TotallyDisconnected
         Nat.card (Gamma ρ ⧸ (L j).toSubgroup)) atTop (𝓝 0) := by
   have := compactSpace_gamma ρ hρ
   have := t2Space_gamma (ρ := ρ) hD
-  have := totallyDisconnectedSpace_gamma (ρ := ρ) hD
+  have := totallyDisconnectedSpace_gamma_of_tfg (ρ := ρ) hD
   have := OuterPullback.compactSpace (ρ.comp ι) hD (hρ.comp hι)
   have := OuterPullback.t2Space (ρ.comp ι) hD
   have := OuterPullback.totallyDisconnectedSpace (ρ.comp ι) hD
@@ -692,7 +704,7 @@ open scoped Classical in
 omit [TopologicalSpace G] [IsTopologicalGroup G] in
 /-- The action of `λ ∈ Λ` on the basis vector at the origin of `ℤ_p[Γ/U]` is the image of `λ` in
 `ℤ_p[Γ/U]`. -/
-theorem lamAct_single_one (U : OpenNormalSubgroup (Gamma ρ)) [Finite (Gamma ρ ⧸ U.toSubgroup)]
+theorem lamAct_single_one_apply (U : OpenNormalSubgroup (Gamma ρ)) [Finite (Gamma ρ ⧸ U.toSubgroup)]
     (μ : Lam ρ p)
     (x : Gamma ρ ⧸ U.toSubgroup) :
     lamAct p U le_rfl μ (Pi.single 1 1) x =
@@ -888,7 +900,7 @@ theorem ratPermCLM_specH (U : OpenNormalSubgroup (Gamma ρ)) (μ : lambdaRep p s
       ratSpecCLM p s χ U μ := by
   funext x
   rw [ratPermCLM_apply, ratSpecCLM_apply]
-  exact congrArg _ (lamAct_single_one p U μ x)
+  exact congrArg _ (lamAct_single_one_apply p U μ x)
 
 open scoped Classical in
 omit [IsTopologicalGroup G] [IsTopologicalGroup G'] in
@@ -911,7 +923,7 @@ theorem pushRat_specH (U : OpenNormalSubgroup (Gamma ρ))
   refine Finset.sum_congr rfl fun α _ ↦ ?_
   rw [Finsupp.single_apply, apply_ite (algebraMap ℤ_[p] ℚ_[p]), map_zero]
   exact if_congr Iff.rfl
-    (congrArg _ (lamAct_single_one p (gammaComapONS ρ ι U) (μ : Lam (ρ.comp ι) p) α)) rfl
+    (congrArg _ (lamAct_single_one_apply p (gammaComapONS ρ ι U) (μ : Lam (ρ.comp ι) p) α)) rfl
 
 open scoped Classical in
 /-- **The integral regular pairing with rational coefficients**: under `ℤ_p(2) → ℚ_p(2)`, the cup
