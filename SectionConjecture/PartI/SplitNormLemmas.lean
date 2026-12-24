@@ -1,3 +1,5 @@
+import SectionConjecture.PartI.LargeDifferent
+import SectionConjecture.PartI.TraceDescent
 import SectionConjecture.PartI.SplitLocalStatements
 import SectionConjecture.PartI.BoundedDifferent
 import SectionConjecture.PartI.LiftsTorsor
@@ -8,7 +10,6 @@ import SectionConjecture.PartI.AffineOrbitsPadic
 import SectionConjecture.Standard.ConnectedEtale
 import SectionConjecture.PartI.MetroRed
 import SectionConjecture.PartI.SplitNear
-import SectionConjecture.PartI.TraceDescent
 
 /-!
 # The lemmas of §4 for Theorem 4.3 (#717)

@@ -1,4 +1,5 @@
-import SectionConjecture.PartI.LargeDifferent
+import SectionConjecture.AbelianVarieties.PointTraceTower
+import SectionConjecture.PartI.TraceFibers
 import SectionConjecture.PartI.UniformTrace
 
 /-!
@@ -56,7 +57,7 @@ theorem exists_division_descent_pow (E : IntermediateField k ℂ_[p]) [FiniteDim
     apply B.map_injective E.val
     rw [← B.map_comp, Subsingleton.elim (E.val.comp (Algebra.ofId k E)) (Algebra.ofId k ℂ_[p])]
     exact h
-  obtain ⟨V, hV⟩ := pointTrace_rational p B E U
+  obtain ⟨V, hV⟩ := exists_pointTrace_eq_map p B E U
   have hk : Module.finrank k E • T = (p ^ (m + t)) • V := by
     apply B.map_injective (Algebra.ofId k ℂ_[p])
     rw [map_nsmul, ← pointTrace_map_ofId p B E, hE, map_nsmul, hV, map_nsmul]
@@ -109,7 +110,7 @@ theorem uniform_trace_of_good_reduction [FiniteDimensional ℚ_[p] k] [IsScalarT
     obtain ⟨U, hU⟩ := hgood B 𝒜 h𝒜 (m + t) M hM (B.map ι P)
     exact ⟨U, hU.symm⟩
   obtain ⟨U, hU⟩ := htrace
-  obtain ⟨T, hT⟩ := pointTrace_rational p B L P
+  obtain ⟨T, hT⟩ := exists_pointTrace_eq_map p B L P
   obtain ⟨Q, j, hj, hQ⟩ := ht B m T U (hT.symm.trans hU.symm)
   refine ⟨Q, j, hj, ?_⟩
   rw [hT, ← map_sub, ← map_nsmul, hQ, map_zero]
