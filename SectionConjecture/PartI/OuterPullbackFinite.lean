@@ -127,7 +127,8 @@ theorem cohomologicalDimensionLE_geomKernel_of_continuousMulEquiv {p g : ℕ} [F
     isDemushkin_presentedProP_demushkinWordNeTwo (even_two_mul g) (by omega) (dvd_zero p)
   have : Infinite (SurfaceProP p g) := infinite_surfaceProP hg
   have hcd : CohomologicalDimensionLE.{0} p (SurfaceProP p g) 2 :=
-    (cohomologicalDimensionAt_le_iff 2).1 (by rw [hD.cohomologicalDimensionAt_eq_two]; norm_num)
+    (cohomologicalDimensionAt_le_iff p (SurfaceProP p g) 2).1
+      (by rw [hD.cohomologicalDimensionAt_eq_two]; norm_num)
   have : CompactSpace (geomKernel ρ) :=
     isCompact_iff_compactSpace.mp (isCompact_range (OuterPullback.continuous_incl ρ))
   rw [cohomologicalDimensionLE_iff_forall_finite_subsingleton_succ (Fact.out : p.Prime).ne_zero]
