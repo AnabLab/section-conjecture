@@ -1,5 +1,6 @@
 import SectionConjecture.AbelianVarieties.GoodReduction
 import SectionConjecture.AbelianVarieties.SpecialMultiplication
+import SectionConjecture.AbelianVarieties.SpecialPRank
 import SectionConjecture.AbelianVarieties.SpecialResidue
 import SectionConjecture.AbelianVarieties.Tate
 import SectionConjecture.AbelianVarieties.TateLifting
@@ -22,19 +23,23 @@ l.15–21: the connected–étale sequence of `𝒜[p^∞]` gives `0 → L → T
   finite and surjective, so each point at level `n` has `p ^ f` lifts to level `n + 1`.
   Then `U` is free of rank `f` (`finrank_specialTate`, proved here), and
   `rank L + f = rank T` (`finrank_connectedTate_add_pRank`, proved here).
-* `pRank_le_dimNat`: `f ≤ g` when `p` is the residue characteristic.
+* `pRank_le_dimNat`: `f ≤ g` when `p` is the residue characteristic (proved here, from
+  `AV.card_torsion_geometric_le`: the geometric special fibre has at most `p ^ g` points of
+  order `p`).
 * `SmoothProjCurve.HasGoodReduction.jacobian`: a curve with good reduction over a DVR has a
   Jacobian with good reduction.
 
 Searched Mathlib, TauCeti and openai/math. openai/math has `p`-divisible groups over fields
 (`OAI/AlgebraicGeometry/GroupSchemes/`) and the Néron extension property of homomorphisms of
 abelian schemes over a DVR (`AbelianScheme/HomExtension.lean`). It has no reduction of torsion
-points over a valuation ring, no `p`-rank, and no Picard scheme of a relative curve.
+points over a valuation ring, and no Picard scheme of a relative curve. Its ordinary-locus
+development (`ArithmeticGeometry/OrdinaryLocus/Openness/`) bounds the `p`-torsion of a fibre in
+characteristic `p`, which gives `pRank_le_dimNat`.
 -/
 
 noncomputable section
 
-open AlgebraicGeometry CategoryTheory TauCeti
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits TauCeti
 
 namespace SectionConjecture.Standard
 
@@ -119,7 +124,55 @@ characteristic: `A₀[p](κ̄) ≅ (ℤ/p)^f` with `0 ≤ f ≤ g` (D. Mumford, 
 1974, §15). The special fibre has the dimension of the generic fibre, since `𝒜` is
 smooth and proper. -/
 theorem pRank_le_dimNat [CharP (IsLocalRing.ResidueField O) p] : 𝒜.pRank p ≤ A.dimNat := by
-  sorry
+  let t := Spec.map (CommRingCat.ofHom (specialGeometric O))
+  let j := Spec.map (CommRingCat.ofHom (algebraMap O k))
+  obtain ⟨r, hr⟩ := AV.card_pow_torsion_geometric 𝒜.sch t p
+  have hRank : 𝒜.pRank p = r := TateModule.finrank_eq_of_natCard fun n =>
+    (Nat.card_congr (Equiv.subtypeEquivRight fun _ => AddSubgroup.torsionBy.nsmul_iff)).trans
+      (hr n)
+  -- The geometric special fibre has the dimension of the special fibre: `κ̄` is algebraic over
+  -- the image of `O`.
+  have ht : topologicalKrullDim (pullback 𝒜.sch.hom t : Scheme) =
+      topologicalKrullDim (𝒜.sch.hom.fiber (t (IsLocalRing.closedPoint _))) := by
+    refine AV.topologicalKrullDim_pullback_eq_fiber 𝒜.sch t ?_
+    obtain ⟨ψ, hψ⟩ := AV.exists_descResidueField_comp (CommRingCat.ofHom (specialGeometric O))
+    rw [CommRingCat.hom_ofHom] at hψ
+    let := ((Spec (.of O)).descResidueField (Scheme.stalkClosedPointTo t)).hom.toAlgebra
+    have hint : (specialGeometric O).IsIntegral :=
+      RingHom.IsIntegral.trans _ _ (RingHom.isIntegral_of_surjective _
+        IsLocalRing.residue_surjective) (Algebra.IsIntegral.isIntegral (R := _))
+    rw [← hψ] at hint
+    have : Algebra.IsIntegral _ _ := ⟨RingHom.IsIntegral.tower_top _ _ hint⟩
+    infer_instance
+  -- The generic fibre `A` has the dimension of the fibre at the generic point: `k` is the
+  -- fraction field of `O`.
+  have hj : topologicalKrullDim (pullback 𝒜.sch.hom j : Scheme) =
+      topologicalKrullDim (𝒜.sch.hom.fiber (j (IsLocalRing.closedPoint _))) := by
+    refine AV.topologicalKrullDim_pullback_eq_fiber 𝒜.sch j ?_
+    obtain ⟨ψ, hψ⟩ := AV.exists_descResidueField_comp (CommRingCat.ofHom (algebraMap O k))
+    rw [CommRingCat.hom_ofHom] at hψ
+    let := ((Spec (.of O)).descResidueField (Scheme.stalkClosedPointTo j)).hom.toAlgebra
+    suffices hs : Function.Surjective
+        (algebraMap ((Spec (.of O)).residueField (j (IsLocalRing.closedPoint _))) k) by
+      have := Algebra.isIntegral_of_surjective hs
+      infer_instance
+    intro z
+    obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := O) z
+    refine ⟨ψ a / ψ b, ?_⟩
+    rw [map_div₀]
+    exact congrArg₂ (· / ·) (RingHom.congr_fun hψ a) (RingHom.congr_fun hψ b)
+  obtain ⟨g, hg⟩ := AV.exists_topologicalKrullDim_fiber 𝒜.sch (t (IsLocalRing.closedPoint _))
+  have hdim : A.dimNat = g := by
+    change (WithBot.unbotD 0 (topologicalKrullDim A.sch.left)).toNat = g
+    rw [show topologicalKrullDim A.sch.left = topologicalKrullDim (pullback 𝒜.sch.hom j : Scheme)
+      from (IsHomeomorph.topologicalKrullDim_eq _
+        ((Over.forget _).mapIso 𝒜.generic).hom.homeomorph.isHomeomorph).symm, hj,
+      AV.topologicalKrullDim_fiber_eq 𝒜.sch _ (t (IsLocalRing.closedPoint _)), hg]
+    simp
+  have h := AV.card_torsion_geometric_le 𝒜.sch t p g (ht.trans hg)
+  rw [show p = p ^ 1 from (pow_one p).symm, hr 1, pow_one] at h
+  rw [hRank, hdim]
+  exact (Nat.pow_le_pow_iff_right (Fact.out : p.Prime).one_lt).mp h
 
 /-- **Standard result.** A curve with good reduction over a discrete valuation ring has a
 Jacobian with good reduction: for a smooth proper model `𝒳` with geometrically connected
