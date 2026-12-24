@@ -2,7 +2,7 @@ import SectionConjecture.PartI.AbelianCovers
 import SectionConjecture.PartI.ArithmeticGroups
 import SectionConjecture.Foundations.CurveJacobian
 import SectionConjecture.Standard.TateRank
-import SectionConjecture.Standard.GeometricKummer
+import SectionConjecture.Standard.KummerDivisors
 import TauCeti.Algebra.Module.Torsion.TateModule
 import Mathlib.GroupTheory.GroupAction.ConjAct
 

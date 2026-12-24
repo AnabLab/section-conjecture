@@ -1,213 +1,247 @@
-import SectionConjecture.PartI.MarkedTests
-import SectionConjecture.Standard.TatePairing
+import SectionConjecture.Standard.EulerSequence
+import Mathlib.FieldTheory.IsAlgClosed.Basic
+import Mathlib.RingTheory.RootsOfUnity.Basic
 
 /-!
-# Kummer theory on the geometric curve
+# Kummer sequences for the geometric pro-p extension
 
-An input of `Standard.card_hom_rootsOfUnity_eq_card_torsionBy`
-(`Standard/GeometricAbelianization.lean`): the continuous characters `Δ_X → μ_m` are as many as
-the points of `J_X(K̄)[m]`. Let `L = K̄(X)` be the function field of the geometric curve. The count
-goes through the **Kummer group**
-
-`{a ∈ Lˣ : div a ∈ m · Div(L)} / (Lˣ)^m`
-
-in two steps:
-
-* `card_hom_rootsOfUnity_eq_card_kummerGroup` (**standard result**): Kummer theory for the
-  unramified cyclic covers of `X_{K̄}`. The character of `a^{1/m}` is unramified exactly when
-  `m ∣ div a`.
-* `AbelIso.card_kummerGroup` (proved): for Abel data `Pic⁰(L) ≅ A` over an algebraically closed
-  field, `a ↦ ∑ (div a / m)` identifies the Kummer group with `A[m]`. Its kernel is `(Lˣ)^m`
-  because a function without zeros and poles is a constant, and constants are `m`-th powers.
+Splitting the power map on the units at its image gives the two short exact sequences
+used for the finite geometric trace in draft §5.
 -/
-
-namespace SectionConjecture.Standard
-
-open TauCeti TauCeti.Divisor SectionConjecture.AbelKummer
-open scoped TensorProduct
 
 noncomputable section
 
-section Kummer
+open TauCeti TauCeti.ContCohomology
+open Polynomial
 
-variable {k L : Type} [Field k] [Field L] [Algebra k L]
+namespace SectionConjecture.Standard.GeometricKummer
 
-/-- The units of `L` whose divisor is divisible by `m`: `div a ∈ m · Div(L)`. -/
-def divisibleUnits (hL : IsFunctionField k L) (m : ℕ) : Subgroup Lˣ where
-  carrier := {a | ∀ R : TauCeti.Place k L, (m : ℤ) ∣ (principal hL a).coeff R}
-  one_mem' := by simp
-  mul_mem' := by
-    intro a b ha hb R
-    rw [principal_mul, AlgebraicGeometry.WeilDivisor.coeff_add]
-    exact dvd_add (ha R) (hb R)
-  inv_mem' := by
-    intro a ha R
-    rw [principal_inv, AlgebraicGeometry.WeilDivisor.coeff_neg]
-    exact (ha R).neg_right
+variable (k L : Type) [Field k] [Field L]
 
-/-- The Kummer group `{a ∈ Lˣ : div a ∈ m · Div(L)} / (Lˣ)^m`. -/
-abbrev KummerGroup (hL : IsFunctionField k L) (m : ℕ) : Type :=
-  divisibleUnits hL m ⧸ (powMonoidHom m : Lˣ →* Lˣ).range.subgroupOf (divisibleUnits hL m)
+/-- Roots of unity over the constant field, written additively. -/
+abbrev Roots (N : ℕ) := Additive (rootsOfUnity N k)
 
-variable {hL : IsFunctionField k L} {m : ℕ}
+/-- Units of the geometric extension, written additively. -/
+abbrev UnitsMod := Additive Lˣ
 
-theorem mem_divisibleUnits {a : Lˣ} :
-    a ∈ divisibleUnits hL m ↔ ∀ R : TauCeti.Place k L, (m : ℤ) ∣ (principal hL a).coeff R :=
-  Iff.rfl
+scoped instance rootsTopology (N : ℕ) : TopologicalSpace (Roots k N) := ⊥
+scoped instance rootsDiscrete (N : ℕ) : DiscreteTopology (Roots k N) := ⟨rfl⟩
+scoped instance unitsTopology : TopologicalSpace (UnitsMod L) := ⊥
+scoped instance unitsDiscrete : DiscreteTopology (UnitsMod L) := ⟨rfl⟩
 
-/-- The divisor `div a / m` of a unit whose divisor is divisible by `m`. -/
-def divisorQuot (a : divisibleUnits hL m) : TauCeti.Divisor k L :=
-  Finsupp.mapRange (fun n : ℤ ↦ n / (m : ℤ)) (Int.zero_ediv _) (principal hL a)
+/-- Raising units to the given power. -/
+def power (N : ℕ) : UnitsMod L →+ UnitsMod L :=
+  (powMonoidHom N).toAdditive
 
-theorem zsmul_divisorQuot (a : divisibleUnits hL m) :
-    (m : ℤ) • divisorQuot a = principal hL a := by
-  ext R
-  rw [AlgebraicGeometry.WeilDivisor.coeff_zsmul]
-  exact Int.mul_ediv_cancel' (a.2 R)
+/-- The subgroup of powers of units. -/
+abbrev Powers (N : ℕ) := (power L N).range
 
-theorem eq_of_zsmul_eq (hm : m ≠ 0) {D E : TauCeti.Divisor k L}
-    (h : (m : ℤ) • D = (m : ℤ) • E) : D = E := by
-  ext R
-  have := congrArg (fun D ↦ AlgebraicGeometry.WeilDivisor.coeff D R) h
-  simp only [AlgebraicGeometry.WeilDivisor.coeff_zsmul] at this
-  exact mul_left_cancel₀ (by exact_mod_cast hm) this
+/-- The group of units modulo powers. -/
+abbrev Classes (N : ℕ) := UnitsMod L ⧸ Powers L N
 
-theorem divisorQuot_mul (hm : m ≠ 0) (a b : divisibleUnits hL m) :
-    divisorQuot (a * b) = divisorQuot a + divisorQuot b :=
-  eq_of_zsmul_eq hm (by
-    rw [zsmul_divisorQuot, smul_add, zsmul_divisorQuot, zsmul_divisorQuot, Subgroup.coe_mul,
-      principal_mul])
+/-- In multiplicative notation the power map is ordinary exponentiation. -/
+@[simp]
+theorem power_toMul (N : ℕ) (u : UnitsMod L) : (power L N u).toMul = u.toMul ^ N := rfl
 
-end Kummer
+/-- In additive notation the power map is multiplication by the exponent. -/
+theorem power_apply (N : ℕ) (u : UnitsMod L) : power L N u = N • u := rfl
 
-namespace AbelIso
+variable {k L}
+variable {D : Type} [Monoid D]
 
-variable {k L : Type} [Field k] [IsAlgClosed k] [Field L] [Algebra k L]
-  {hL : IsFunctionField k L} {A : Type*} [AddCommGroup A] (ab : AbelIso hL A)
+scoped instance rootsAction (k : Type) [Field k] (N : ℕ) :
+    DistribMulAction D (Roots k N) where
+  smul _ x := x
+  one_smul _ := rfl
+  mul_smul _ _ _ := rfl
+  smul_zero _ := rfl
+  smul_add _ _ _ := rfl
 
-/-- The map `a ↦ ∑ (div a / m)` from the units with divisor divisible by `m` to `A[m]`. -/
-def kummerHom {m : ℕ} (hm : m ≠ 0) :
-    divisibleUnits hL m →* Multiplicative (AddSubgroup.torsionBy A (m : ℤ)) where
-  toFun a := Multiplicative.ofAdd ⟨abelSum ab.α (divisorQuot a), by
-    apply (Submodule.mem_torsionBy_iff _ _).2
-    rw [← map_zsmul, zsmul_divisorQuot, ab.abelSum_principal]⟩
-  map_one' := by
-    apply Multiplicative.toAdd.injective
-    apply Subtype.ext
-    have h : divisorQuot (1 : divisibleUnits hL m) = 0 :=
-      eq_of_zsmul_eq hm (by rw [zsmul_divisorQuot, smul_zero]; exact principal_one hL)
-    simp [h]
-  map_mul' a b := by
-    apply Multiplicative.toAdd.injective
-    apply Subtype.ext
-    simp [divisorQuot_mul hm]
+/-- The geometric group fixes the constant roots of unity. -/
+@[simp]
+theorem roots_smul (N : ℕ) (d : D) (x : Roots k N) : d • x = x := rfl
 
-omit [IsAlgClosed k] in
-theorem kummerHom_surjective {m : ℕ} (hm : m ≠ 0) : Function.Surjective (ab.kummerHom hm) := by
-  intro y
-  obtain ⟨D, hD, hDy⟩ := ab.exists_abelSum (y.toAdd : A)
-  have hy : (m : ℤ) • (y.toAdd : A) = 0 := (Submodule.mem_torsionBy_iff _ _).1 y.toAdd.2
-  obtain ⟨f, hf⟩ := ab.exists_principal ((m : ℤ) • D)
-    (by rw [degree_zsmul, hD, mul_zero]) (by rw [map_zsmul, hDy, hy])
-  have hfm : f ∈ divisibleUnits hL m := fun R ↦ by
-    rw [hf, AlgebraicGeometry.WeilDivisor.coeff_zsmul]
-    exact dvd_mul_right _ _
-  refine ⟨⟨f, hfm⟩, ?_⟩
-  have hq : divisorQuot (⟨f, hfm⟩ : divisibleUnits hL m) = D :=
-    eq_of_zsmul_eq hm (by rw [zsmul_divisorQuot]; exact hf)
-  apply Multiplicative.toAdd.injective
-  apply Subtype.ext
-  change abelSum ab.α (divisorQuot (⟨f, hfm⟩ : divisibleUnits hL m)) = _
-  rw [hq, hDy]
+variable [MulSemiringAction D L]
 
-theorem ker_kummerHom {m : ℕ} (hm : m ≠ 0) :
-    (ab.kummerHom hm).ker =
-      (powMonoidHom m : Lˣ →* Lˣ).range.subgroupOf (divisibleUnits hL m) := by
-  ext a
-  rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, MonoidHom.mem_range]
-  have hval : ab.kummerHom hm a = 1 ↔ abelSum ab.α (divisorQuot a) = 0 := by
-    constructor
-    · intro h
-      exact congrArg (fun z ↦ ((Multiplicative.toAdd z : AddSubgroup.torsionBy A (m : ℤ)) : A)) h
-    · intro h
-      apply Multiplicative.toAdd.injective
-      exact Subtype.ext h
-  rw [hval]
+scoped instance unitsAction : DistribMulAction D (UnitsMod L) where
+  smul d u := Additive.ofMul (Units.map (MulSemiringAction.toRingHom D L d) u.toMul)
+  one_smul u := Additive.toMul.injective (Units.ext (one_smul D (u.toMul : L)))
+  mul_smul d d' u := Additive.toMul.injective (Units.ext (mul_smul d d' (u.toMul : L)))
+  smul_zero d := Additive.toMul.injective (Units.ext (smul_one d))
+  smul_add d u v := Additive.toMul.injective (Units.ext (smul_mul' d (u.toMul : L) (v.toMul : L)))
+
+/-- The unit action is induced by the field action. -/
+@[simp]
+theorem units_smul_coe (d : D) (u : UnitsMod L) : ((d • u).toMul : L) = d • (u.toMul : L) :=
+  rfl
+
+private theorem powers_stable (N : ℕ) (d : D) (x : UnitsMod L) (hx : x ∈ Powers L N) :
+    d • x ∈ Powers L N := by
+  obtain ⟨y, rfl⟩ := hx
+  exact ⟨d • y, (map_nsmul (DistribSMul.toAddMonoidHom (UnitsMod L) d) N y).symm⟩
+
+scoped instance powersAction (N : ℕ) : DistribMulAction D (Powers L N) :=
+  (Powers L N).restrictDistribMulAction (powers_stable N)
+
+scoped instance classesAction (N : ℕ) : DistribMulAction D (Classes L N) :=
+  (Powers L N).quotientDistribMulAction (powers_stable N)
+
+variable [Algebra k L]
+
+/-- Inclusion of the constant roots of unity into the units of the geometric extension. -/
+def rootsIncl (N : ℕ) : Roots k N →+ UnitsMod L :=
+  ((Units.map (algebraMap k L)).comp (rootsOfUnity N k).subtype).toAdditive
+
+/-- The inclusion of roots of unity acts by the given embedding of fields. -/
+@[simp]
+theorem rootsIncl_coe (N : ℕ) (x : Roots k N) :
+    ((rootsIncl (L := L) N x).toMul : L) = algebraMap k L ((x.toMul : kˣ) : k) :=
+  rfl
+
+private theorem rootsIncl_injective (N : ℕ) :
+    Function.Injective (rootsIncl (k := k) (L := L) N) :=
+  fun _ _ h => Additive.toMul.injective (Subtype.ext (Units.ext
+    ((algebraMap k L).injective (congrArg (fun u : UnitsMod L => (u.toMul : L)) h))))
+
+private theorem rootsIncl_exact [IsAlgClosed k] (N : ℕ) (hN : N ≠ 0) :
+    Function.Exact (rootsIncl (k := k) (L := L) N) (power L N) := by
+  intro u
   constructor
-  · intro h
-    have hdeg : degree (divisorQuot a) = 0 := by
-      have h1 := degree_principal hL (a : Lˣ)
-      rw [← zsmul_divisorQuot, degree_zsmul] at h1
-      exact (mul_eq_zero.mp h1).resolve_left (by exact_mod_cast hm)
-    obtain ⟨g, hg⟩ := ab.exists_principal _ hdeg h
-    have hpg : principal hL (a : Lˣ) = principal hL (g ^ m) := by
-      rw [← zsmul_divisorQuot, ← hg, ← principal_zpow, zpow_natCast]
-    obtain ⟨c, hc⟩ := exists_units_algebraMap_mul_of_principal_eq_of_isAlgClosed hL hpg
-    obtain ⟨d, hd⟩ := IsAlgClosed.exists_pow_nat_eq (c : k) (Nat.pos_of_ne_zero hm)
-    have hd0 : d ≠ 0 := by
-      rintro rfl
-      rw [zero_pow hm] at hd
-      exact c.ne_zero hd.symm
-    refine ⟨Units.mk0 (algebraMap k L d) ((map_ne_zero _).mpr hd0) * g, ?_⟩
+  · intro hu
+    have hu' : (u.toMul : L) ^ N = 1 := congrArg (fun z : UnitsMod L => (z.toMul : L)) hu
+    let P : k[X] := X ^ N - C 1
+    have hP : P ≠ 0 := X_pow_sub_C_ne_zero (Nat.pos_of_ne_zero hN) 1
+    have hroot : (P.map (algebraMap k L)).IsRoot (u.toMul : L) := by simp [P, hu']
+    obtain ⟨a, ha⟩ := (IsAlgClosed.splits P).mem_range_of_isRoot hP hroot
+    have haN : a ^ N = 1 := (algebraMap k L).injective (by rw [map_pow, map_one, ha, hu'])
+    let : NeZero N := ⟨hN⟩
+    refine ⟨Additive.ofMul (rootsOfUnity.mkOfPowEq a haN), ?_⟩
+    exact Additive.toMul.injective (Units.ext ha)
+  · rintro ⟨a, rfl⟩
+    apply Additive.toMul.injective
     apply Units.ext
-    rw [powMonoidHom_apply, Units.val_pow_eq_pow_val, Units.val_mul, Units.val_mk0, mul_pow,
-      ← map_pow, hd, hc, Units.val_pow_eq_pow_val]
-  · rintro ⟨b, hb⟩
-    have hq : divisorQuot a = principal hL b :=
-      eq_of_zsmul_eq hm (by
-        rw [zsmul_divisorQuot, ← hb, powMonoidHom_apply, ← zpow_natCast, principal_zpow])
-    rw [hq, ab.abelSum_principal]
+    change (algebraMap k L ((a.toMul : kˣ) : k)) ^ N = 1
+    rw [← map_pow, (mem_rootsOfUnity' N _).mp a.toMul.2, map_one]
 
-include ab in
-/-- **The Kummer group is the `m`-torsion.** For Abel data `Pic⁰(L) ≅ A` over an algebraically
-closed field, `a ↦ ∑ (div a / m)` induces
-`{a ∈ Lˣ : div a ∈ m · Div(L)} / (Lˣ)^m ≅ A[m]`. -/
-theorem card_kummerGroup {m : ℕ} (hm : m ≠ 0) :
-    Nat.card (KummerGroup hL m) = Nat.card (AddSubgroup.torsionBy A (m : ℤ)) := by
-  have e := (QuotientGroup.quotientMulEquivOfEq (ab.ker_kummerHom hm)).symm.trans
-    (QuotientGroup.quotientKerEquivOfSurjective _ (ab.kummerHom_surjective hm))
-  exact (Nat.card_congr e.toEquiv).trans (Nat.card_congr Multiplicative.toAdd)
+/-- The first Kummer sequence with the power map valued in its image. -/
+def first [IsAlgClosed k] (N : ℕ) (hN : N ≠ 0)
+    (hfix : ∀ (d : D) (a : k), d • algebraMap k L a = algebraMap k L a) :
+    DiscreteShortExact D (Roots k N) (UnitsMod L) (Powers L N) where
+  incl := rootsIncl N
+  proj := (power L N).rangeRestrict
+  incl_equivariant d x := Additive.toMul.injective (Units.ext (by
+    simp only [roots_smul, rootsIncl_coe, units_smul_coe, hfix]))
+  proj_equivariant d u := Subtype.ext (by
+    change power L N (d • u) = d • power L N u
+    exact (map_nsmul (DistribSMul.toAddMonoidHom (UnitsMod L) d) N u).symm)
+  incl_injective := rootsIncl_injective N
+  proj_surjective := AddMonoidHom.rangeRestrict_surjective _
+  exact := fun u => (show (power L N).rangeRestrict u = 0 ↔ power L N u = 0 from
+    Subtype.ext_iff).trans (rootsIncl_exact N hN u)
 
-end AbelIso
+/-- The second Kummer sequence with quotient by the power subgroup. -/
+def second (N : ℕ) : DiscreteShortExact D (Powers L N) (UnitsMod L) (Classes L N) :=
+  DiscreteShortExact.ofAddSubgroup (Powers L N) (powers_stable N)
 
-section Geometric
+/-- The action of an automorphism of the constant field on its roots of unity. -/
+def rootsMap (N : ℕ) (σ : k ≃+* k) : Roots k N ≃+ Roots k N :=
+  (σ.toMulEquiv.restrictRootsOfUnity N).toAdditive
 
-variable {K F : Type} [Field K] [CharZero K] [Field F] [Algebra K F]
+/-- On underlying field elements the map of roots is the given automorphism. -/
+@[simp]
+theorem rootsMap_coe (N : ℕ) (σ : k ≃+* k) (x : Roots k N) :
+    (((rootsMap N σ x).toMul : kˣ) : k) = σ ((x.toMul : kˣ) : k) := rfl
 
-/-- **Standard result.** Kummer theory for the unramified cyclic covers of the geometric curve.
-Let `F/K` be the function field of a curve `X` over a field of characteristic zero, `K̄` the
-algebraic closure of `K` in `Ω`, `L = Frac(K̄ ⊗_K F)` the function field of `X_{K̄}`, and `m ≥ 1`.
-Then the homomorphisms `χ : Δ_X → μ_m(K̄)` with open kernel, that is the continuous ones, are as
-many as the elements of the Kummer group `{a ∈ Lˣ : div a ∈ m · Div(L)} / (Lˣ)^m`.
+/-- The map of unit groups induced by a field endomorphism. -/
+def unitsMap (σ : L →+* L) : UnitsMod L →+ UnitsMod L := (Units.map σ).toAdditive
 
-The inertia groups fix `K̄`, and constant extensions are unramified, so `Δ_X = Gal(Ω_X / F K̄)`,
-where `Ω_X` is the maximal extension of `F K̄ ≅ L` (`ConstantExtension.compositum`) in `Ω`
-unramified at every place. As `μ_m ⊆ K̄ ⊆ L`, Kummer theory makes `a ↦ (σ ↦ σ(a^{1/m})/a^{1/m})`
-a bijection from `Lˣ / (Lˣ)^m` onto the continuous characters `Gal(Ω/L) → μ_m` (S. Lang,
-*Algebra*, rev. 3rd ed., GTM 211, Springer, 2002, Chapter VI, §8, Theorem 8.1). The character of `a`
-kills the inertia groups exactly when `L(a^{1/m})/L` is unramified at every place, that is, when
-`m ∣ ord_R a` for every place `R` (H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed.,
-GTM 254, Springer, 2009, Proposition 3.7.3: `e = m / gcd(m, ord_R a)` for a radical of exact
-degree `m`). See also J. S. Milne, *Étale cohomology*, Princeton, 1980, Chapter III,
-Proposition 4.11, and the proof of Lemma III.9.2 of J. S. Milne, *Abelian Varieties* (v2.00, 2008).
+/-- On underlying field elements the map of units is the given endomorphism. -/
+@[simp]
+theorem unitsMap_coe (σ : L →+* L) (u : UnitsMod L) :
+    ((unitsMap σ u).toMul : L) = σ (u.toMul : L) := rfl
 
-Searched Mathlib, TauCeti, openai/math and the other pinned dependencies. Mathlib's
-`FieldTheory/KummerExtension.lean` treats one cyclic extension `K[X]/(X^n - a)`
-(`autAdjoinRootXPowSubCEquiv`), not the duality with the characters of the absolute Galois group.
-TauCeti has the ramification of `y^n = u`: `Place.ramificationIdx_eq_one_of_pow_eq_of_dvd_ord` and
-`Place.div_gcd_ord_dvd_ramificationIdx_of_pow_eq`. Nothing relates the characters of `Δ_X` to
-radicals. -/
-theorem card_hom_rootsOfUnity_eq_card_kummerGroup (hF : IsCurveFunctionField K F) (m : ℕ)
-    (hm : 0 < m) (L : Type) [Field L] [Algebra (Kbar K F) L] [Algebra (Kbar K F ⊗[K] F) L]
-    [IsScalarTower (Kbar K F) (Kbar K F ⊗[K] F) L] [IsFractionRing (Kbar K F ⊗[K] F) L]
-    (hL : IsFunctionField (Kbar K F) L) :
-    Nat.card {χ : (pi1Res K F).ker →* rootsOfUnity m (Kbar K F) //
-        IsOpen (χ.ker : Set (pi1Res K F).ker)} =
-      Nat.card (KummerGroup hL m) := by
-  sorry
+private theorem unitsMap_mem_powers (N : ℕ) (σ : L →+* L) {u : UnitsMod L} (hu : u ∈ Powers L N) :
+    unitsMap σ u ∈ Powers L N := by
+  obtain ⟨v, rfl⟩ := hu
+  exact ⟨unitsMap σ v, by rw [power_apply, power_apply, map_nsmul]⟩
 
-end Geometric
+/-- The induced map on the subgroup of powers. -/
+def powersMap (N : ℕ) (σ : L →+* L) : Powers L N →+ Powers L N where
+  toFun u := ⟨unitsMap σ u.val, unitsMap_mem_powers N σ u.2⟩
+  map_zero' := Subtype.ext (map_zero _)
+  map_add' u v := Subtype.ext (map_add _ u.val v.val)
 
-end
+/-- The induced map on units modulo powers. -/
+def classesMap (N : ℕ) (σ : L →+* L) : Classes L N →+ Classes L N :=
+  QuotientAddGroup.map (Powers L N) (Powers L N) (unitsMap σ) (fun _ => unitsMap_mem_powers N σ)
 
-end SectionConjecture.Standard
+/-- The map of powers agrees with the unit map under inclusion. -/
+@[simp]
+theorem powersMap_val (N : ℕ) (σ : L →+* L) (u : Powers L N) :
+    (powersMap N σ u).val = unitsMap σ u.val := rfl
+
+/-- The map of classes commutes with the quotient projection. -/
+@[simp]
+theorem classesMap_mk (N : ℕ) (σ : L →+* L) (u : UnitsMod L) :
+    classesMap N σ (QuotientAddGroup.mk' (Powers L N) u) =
+      QuotientAddGroup.mk' (Powers L N) (unitsMap σ u) := rfl
+
+/-- Compatibility of an automorphism of constants and a field endomorphism with the
+inclusion into the units of the geometric extension. -/
+theorem unitsMap_rootsIncl (N : ℕ) (σk : k ≃+* k) (σL : L →+* L)
+    (hσ : ∀ a : k, σL (algebraMap k L a) = algebraMap k L (σk a))
+    (x : Roots k N) :
+    unitsMap σL (rootsIncl N x) = rootsIncl N (rootsMap N σk x) :=
+  Additive.toMul.injective (Units.ext (hσ ((x.toMul : kˣ) : k)))
+
+/-- Endomorphisms commute with the first projection. -/
+theorem powersMap_rangeRestrict (N : ℕ) (σ : L →+* L) (u : UnitsMod L) :
+    powersMap N σ ((power L N).rangeRestrict u) = (power L N).rangeRestrict (unitsMap σ u) :=
+  Subtype.ext (by
+    change unitsMap σ (power L N u) = power L N (unitsMap σ u)
+    simp only [power_apply, map_nsmul])
+
+section Naturality
+
+variable (φ : D →* D) (σ : L →+* L)
+  (hσ : ∀ (d : D) (a : L), σ (φ d • a) = d • σ a)
+
+/-- The map of roots of unity intertwines the trivial geometric actions. -/
+theorem rootsMap_smul (N : ℕ) (σk : k ≃+* k) (d : D) (u : Roots k N) :
+    rootsMap N σk (φ d • u) = d • rootsMap N σk u :=
+  rfl
+
+include hσ in
+/-- The unit maps intertwine the field actions. -/
+theorem unitsMap_smul (d : D) (u : UnitsMod L) :
+    unitsMap σ (φ d • u) = d • unitsMap σ u :=
+  Additive.toMul.injective (Units.ext (hσ d (u.toMul : L)))
+
+include hσ in
+/-- Restricting the unit map to powers preserves the intertwining identity. -/
+theorem powersMap_smul (N : ℕ) (d : D) (u : Powers L N) :
+    powersMap N σ (φ d • u) = d • powersMap N σ u :=
+  Subtype.ext (unitsMap_smul φ σ hσ d u.val)
+
+include hσ in
+/-- Passing the unit map to classes modulo powers preserves the intertwining identity. -/
+theorem classesMap_smul (N : ℕ) (d : D) (q : Classes L N) :
+    classesMap N σ (φ d • q) = d • classesMap N σ q := by
+  obtain ⟨u, rfl⟩ := QuotientAddGroup.mk'_surjective (Powers L N) q
+  exact congrArg (QuotientAddGroup.mk' (Powers L N)) (unitsMap_smul φ σ hσ d u)
+
+end Naturality
+
+/-- Continuity of the discrete action on units from local constancy of field orbits. -/
+theorem continuousSMul_unitsMod {G : Type} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [MulSemiringAction G L]
+    (h : ∀ a : L, IsLocallyConstant fun g : G => g • a) : ContinuousSMul G (UnitsMod L) := by
+  refine continuousSMul_iff_stabilizer_isOpen.mpr fun u => ?_
+  have he : (MulAction.stabilizer G u : Set G) = {g : G | g • (u.toMul : L) = (u.toMul : L)} := by
+    ext g
+    exact ⟨fun hg => congrArg (fun x : UnitsMod L => (x.toMul : L)) hg,
+      fun hg => Additive.toMul.injective (Units.ext hg)⟩
+  rw [he]
+  exact (h (u.toMul : L)).isOpen_fiber _
+
+end SectionConjecture.Standard.GeometricKummer
