@@ -36,7 +36,7 @@ Proved here:
   (written with values in `ℤ_p` and the twist by `χ`), `L^⊥ ⊆ T_mult`.
 
 For `k/ℚ_p` finite and `Ω = ℂ_p`:
-* `exists_decomposition_eq` (goal): every `σ ∈ Aut(ℂ_p/k)` acts on `T` as an automorphism that
+* `exists_decomposition_eq` (proved): every `σ ∈ Aut(ℂ_p/k)` acts on `T` as an automorphism that
   preserves `O_{ℂ_p}`. So `L` and `W` are stable under `Aut(ℂ_p/k)`
   (`galoisTate_mem_connected_padic`, `galoisTate_mem_wSub_padic`);
 * `exists_inertia_cycloChar_ne_one`: `χ` is nontrivial on inertia, and `finrank_multTate`:
@@ -131,6 +131,31 @@ theorem galoisTate_one (t : tate 𝒥 Ω p) : galoisTate 𝒥 p (1 : Ω ≃ₐ[k
 theorem galoisTate_inv_apply (σ : Ω ≃ₐ[k] Ω) (t : tate 𝒥 Ω p) :
     galoisTate 𝒥 p σ (galoisTate 𝒥 p σ⁻¹ t) = t := by
   rw [← galoisTate_mul, mul_inv_cancel, galoisTate_one]
+
+/-- **Torsion points are defined over the algebraic closure of `k`.** For `char k = 0` and `Ω`
+algebraically closed, two `k`-algebra maps `Ω → Ω` that agree on the algebraic closure of `k` in
+`Ω` act in the same way on the torsion points of an abelian variety over `k`: such a point comes
+from a point over the algebraic closure (`SAV.PowAPI.desc`). -/
+theorem abVarMap_eq_of_forall_mem_algebraicClosure [CharZero k] [IsAlgClosed Ω] (A : SAV.AbVar k)
+    {σ τ : Ω →ₐ[k] Ω} (h : ∀ x ∈ algebraicClosure k Ω, σ x = τ x) {n : ℕ} (hn : 0 < n)
+    {P : A.Point Ω} (hP : n • P = 0) : A.map σ P = A.map τ P := by
+  have : IsAlgClosed (algebraicClosure k Ω) := IsAlgClosure.isAlgClosed k
+  obtain ⟨Q, -, rfl⟩ := SAV.PowAPI.desc A hn (algebraicClosure k Ω).val P hP
+  have he : σ.comp (algebraicClosure k Ω).val = τ.comp (algebraicClosure k Ω).val :=
+    AlgHom.ext fun z ↦ h z z.2
+  rw [← A.map_comp, ← A.map_comp, he]
+
+/-- **Automorphisms that agree on `k̄` act in the same way on `T`**, for `char k = 0` and `Ω`
+algebraically closed: the components of `t ∈ T` are `p`-power torsion points
+(`abVarMap_eq_of_forall_mem_algebraicClosure`). -/
+theorem galoisTate_eq_of_forall_mem_algebraicClosure [CharZero k] [IsAlgClosed Ω]
+    {σ τ : Ω ≃ₐ[k] Ω} (h : ∀ x ∈ algebraicClosure k Ω, σ x = τ x) (t : tate 𝒥 Ω p) :
+    galoisTate 𝒥 p σ t = galoisTate 𝒥 p τ t := by
+  refine TauCeti.TateModule.ext fun n ↦ Subtype.ext ?_
+  simp only [galoisTate, TauCeti.TateModule.mapLinearMap_apply, TauCeti.TateModule.proj_map,
+    TauCeti.TateModule.levelMap_apply]
+  exact abVarMap_eq_of_forall_mem_algebraicClosure _ h (pow_pos (Fact.out : p.Prime).pos n)
+    (AddSubgroup.torsionBy.nsmul_iff.mp (TauCeti.TateModule.proj n t).2)
 
 end Galois
 
@@ -270,6 +295,73 @@ theorem orthogonal_le_multTate (e : LinearMap.BilinForm ℤ_[p] (tate 𝒥 Ω p)
 
 end W
 
+/-! ### Automorphisms of `ℂ_p` -/
+
+section PadicComplex
+
+variable (p : ℕ) [Fact p.Prime]
+
+/-- `O_{ℂ_p}` is the closed unit ball of `ℂ_p`. -/
+theorem mem_padicComplexInt_iff {x : ℂ_[p]} : x ∈ PadicComplexInt p ↔ ‖x‖ ≤ 1 := by
+  rw [PadicComplex.norm_eq_norm]
+  exact (Valued.toNormedField.norm_le_one_iff (x := x)).symm
+
+/-- An element of `ℂ_p` that is algebraic over `ℚ_p` lies in `ℚ̄_p` (`PadicAlgCl p`), since
+`ℚ̄_p` is algebraically closed. -/
+theorem exists_algebraMap_eq_of_isAlgebraic {x : ℂ_[p]} (hx : IsAlgebraic ℚ_[p] x) :
+    ∃ y : PadicAlgCl p, algebraMap (PadicAlgCl p) ℂ_[p] y = x := by
+  have h : x ∈ algebraicClosure (PadicAlgCl p) ℂ_[p] :=
+    mem_algebraicClosure_iff.mpr (hx.tower_top (PadicAlgCl p))
+  rwa [IntermediateField.eq_bot_of_isAlgClosed_of_isAlgebraic
+    (algebraicClosure (PadicAlgCl p) ℂ_[p]), IntermediateField.mem_bot] at h
+
+variable {p} {k : Type*} [Field k] [Algebra ℚ_[p] k] [Algebra.IsAlgebraic ℚ_[p] k]
+  [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
+
+/-- **Every automorphism of `ℂ_p/k` agrees on `ℚ̄_p` with an isometric one**, for `k/ℚ_p`
+algebraic. `σ` maps `ℚ̄_p` (`PadicAlgCl p`) onto itself, because it fixes `ℚ_p` and the elements
+of `ℂ_p` algebraic over `ℚ_p` are those of `ℚ̄_p`. The restriction preserves the spectral norm
+(`spectralNorm_eq_of_equiv`), which is the norm of `ℚ̄_p`, so it extends by continuity to an
+isometric automorphism `τ` of the completion `ℂ_p`. And `τ` is `k`-linear because `k` lies in
+`ℚ̄_p`, where `τ = σ`. -/
+theorem exists_algEquiv_norm_eq (σ : ℂ_[p] ≃ₐ[k] ℂ_[p]) :
+    ∃ τ : ℂ_[p] ≃ₐ[k] ℂ_[p], (∀ x, ‖τ x‖ = ‖x‖) ∧
+      ∀ y : PadicAlgCl p, τ (algebraMap (PadicAlgCl p) ℂ_[p] y) =
+        σ (algebraMap (PadicAlgCl p) ℂ_[p] y) := by
+  let ι : PadicAlgCl p →ₐ[ℚ_[p]] ℂ_[p] := IsScalarTower.toAlgHom ℚ_[p] (PadicAlgCl p) ℂ_[p]
+  let σ' : ℂ_[p] →ₐ[ℚ_[p]] ℂ_[p] := σ.restrictScalars ℚ_[p]
+  have hf : ∀ y, σ'.comp ι y ∈ ι.range := fun y ↦ exists_algebraMap_eq_of_isAlgebraic p
+    (((Algebra.IsAlgebraic.isAlgebraic (R := ℚ_[p]) y).algHom ι).algHom σ')
+  let e := AlgEquiv.ofInjective ι ι.injective
+  -- `σ₀ : ℚ̄_p → ℚ̄_p`, the restriction of `σ`
+  let σ₀ : PadicAlgCl p →ₐ[ℚ_[p]] PadicAlgCl p :=
+    (e.symm : ι.range →ₐ[ℚ_[p]] PadicAlgCl p).comp ((σ'.comp ι).codRestrict ι.range hf)
+  have hσ₀ : ∀ y, ι (σ₀ y) = σ (ι y) := fun y ↦ by
+    rw [← AlgEquiv.ofInjective_apply ι ι.injective (σ₀ y)]
+    change ((e (e.symm ⟨σ'.comp ι y, hf y⟩) : ι.range) : ℂ_[p]) = _
+    rw [AlgEquiv.apply_symm_apply]
+    rfl
+  let σ₁ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p :=
+    AlgEquiv.ofBijective σ₀ (Algebra.IsAlgebraic.algHom_bijective σ₀)
+  have hiso : ∀ g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p, Isometry g := fun g ↦
+    AddMonoidHomClass.isometry_of_norm g fun y ↦ (spectralNorm_eq_of_equiv g y).symm
+  let τ₀ : ℂ_[p] ≃+* ℂ_[p] := UniformSpace.Completion.mapRingEquiv σ₁.toRingEquiv
+    (hiso σ₁).continuous (hiso σ₁.symm).continuous
+  have hτ₀ : ∀ y : PadicAlgCl p, τ₀ (ι y) = σ (ι y) := fun y ↦ by
+    rw [← hσ₀]
+    exact UniformSpace.Completion.mapRingHom_coe (hiso σ₁).continuous y
+  have hnorm : ∀ x, ‖τ₀ x‖ = ‖x‖ :=
+    (AddMonoidHomClass.isometry_iff_norm τ₀).mp (hiso σ₁).completion_map
+  have hk : ∀ a : k, τ₀ (algebraMap k ℂ_[p] a) = algebraMap k ℂ_[p] a := fun a ↦ by
+    obtain ⟨y, hy⟩ := exists_algebraMap_eq_of_isAlgebraic p
+      ((Algebra.IsAlgebraic.isAlgebraic (R := ℚ_[p]) a).algebraMap (A := ℂ_[p]))
+    have h := hτ₀ y
+    change τ₀ (algebraMap (PadicAlgCl p) ℂ_[p] y) = σ (algebraMap (PadicAlgCl p) ℂ_[p] y) at h
+    rw [← hy, h, hy, σ.commutes]
+  exact ⟨AlgEquiv.ofRingEquiv (f := τ₀) hk, hnorm, hτ₀⟩
+
+end PadicComplex
+
 /-! ### The `p`-adic case -/
 
 section Padic
@@ -284,12 +376,19 @@ isometry, because the absolute value of `k` extends uniquely to `k̄` (J. Neukir
 Number Theory*, Ch. II, Theorem 4.8). So it extends by continuity to an automorphism `τ` of
 the completion `ℂ_p` of `k̄`, and `τ` preserves `O_{ℂ_p}`. The `p`-power torsion points of `J`
 over `ℂ_p` are defined over `k̄` (`J[p^n]` is finite étale over `k` and `k̄` is algebraically
-closed), and `σ` and `τ` agree on `k̄`, so they act on `T` in the same way. Needs further
-decomposition. -/
+closed), and `σ` and `τ` agree on `k̄`, so they act on `T` in the same way.
+
+In Lean, `k̄ = ℚ̄_p` since `k/ℚ_p` is finite: `τ` comes from `exists_algEquiv_norm_eq`, and
+`galoisTate_eq_of_forall_mem_algebraicClosure` compares the actions on `T`. -/
 theorem exists_decomposition_eq (σ : ℂ_[p] ≃ₐ[k] ℂ_[p]) :
     ∃ τ : ℂ_[p] ≃ₐ[k] ℂ_[p], (∀ x, τ x ∈ PadicComplexInt p ↔ x ∈ PadicComplexInt p) ∧
       ∀ t, galoisTate 𝒥 p τ t = galoisTate 𝒥 p σ t := by
-  sorry
+  obtain ⟨τ, hτn, hτσ⟩ := exists_algEquiv_norm_eq σ
+  refine ⟨τ, fun x ↦ by rw [mem_padicComplexInt_iff, mem_padicComplexInt_iff, hτn],
+    galoisTate_eq_of_forall_mem_algebraicClosure fun x hx ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := exists_algebraMap_eq_of_isAlgebraic p
+    ((mem_algebraicClosure_iff.mp hx).restrictScalars ℚ_[p])
+  exact hτσ y
 
 variable {𝒥 z} in
 /-- **`L` is stable under `Aut(ℂ_p/k)`** (splitlocal.tex l.21–23): by `exists_decomposition_eq`,
