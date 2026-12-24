@@ -93,8 +93,10 @@ theorem mk_eq_iff [Fintype σ] [LinearOrder σ] {x y : MvPowerSeries σ R} :
 
 end PowerSeriesIdeal
 
-/-- Étale coordinates on the chart of a `Bottom`: `u 0` is the movement `σ`,
-the others are étale coordinates of `U′`. -/
+/-- Étale coordinates on the chart of a `Bottom`. In the application
+(`trmark.tex` l.226–231) the chart is one of `U′` times the line of the
+independent parameter `σ`: `u 0` is `σ` and `u 1, …, u g` are étale
+coordinates of `U′` (see `Coords.Adapted`). -/
 structure Coords (S : Bottom) where
   g : ℕ
   u : Fin (g + 1) → S.A
@@ -105,6 +107,20 @@ namespace Coords
 open MvPowerSeries
 
 variable {S : Bottom} (U : Coords S)
+
+/-- The coordinates are adapted to the movement of the bottom data
+(`trmark.tex` l.226–231): there is a movement, it moves the coordinate
+`u 0 = σ`, and `u 1, …, u g` are functions on `U′`, fixed by the movement.
+The bounds of `MixedChart` hold for all coordinates; the constructor of the
+marked charts of the counterexample must supply adapted ones, so that the
+variable `σ` of (20.1) is not dropped. -/
+def Adapted : Prop :=
+  ∃ T : PeriodBounds.MarkedSystems.Sheet S.A, S.m = some T ∧ T.s = U.u 0 ∧
+    ∀ j : Fin U.g, ∃ r, T.ψ (Polynomial.C r) = U.u j.succ
+
+/-- The centre lies over `σ = 0`, as in (20.1). -/
+def Centred (q : S.A →+* qbar) : Prop :=
+  q (U.u 0) = 0
 
 /-- The variables of the expansion. -/
 abbrev V := Fin (U.g + 1)
