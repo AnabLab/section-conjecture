@@ -81,6 +81,29 @@ theorem LocalLevelComparison.isTateClassZ_pushPull
       rfl)
   exact ⟨⟨_, h.mem_levelEdgeSystem (ℒ.castZ n)⟩, fun m ↦ rfl, h⟩
 
+/-- `λ_n` kills the Kummer class of `(|W| − smallE) Q` (`splitfactor`'s second property with
+`ℒ.pushPull`). -/
+theorem LocalLevelComparison.lam_kummer_pushPullEnd
+    (ℒ : LocalLevelComparison s χ hW hρ hχ hq hH W' qZ 𝒥Z isoC 𝒥C) (n : ℕ)
+    {R : Type} [AddCommGroup R]
+    (lam : levelEdgeSystem p s χ (localLevel ρ p hL b n) hρ hχ (hH n) →+ R)
+    (hlam : ∀ y y' : levelEdgeSystem p s χ (localLevel ρ p hL b n) hρ hχ (hH n),
+      (∀ m, (y' : ∀ m, LevelEdgeH p s χ (localLevel ρ p hL b n) hρ hχ (hH n) m) m =
+        levelEdgePushPull p s χ m (gammaSubgroup_mono _ (isImageStable_bnwSubgroup hL hW b n)
+          (bnSubgroup_le_bnwSubgroup L W b n)) hρ hχ (hH n)
+          ((y : ∀ m, LevelEdgeH p s χ (localLevel ρ p hL b n) hρ hχ (hH n) m) m)) →
+        lam y' = 0)
+    (E : continuousCohomology 1 (tateRep (ofTC (𝒥Z n).J) k p) ≃+
+      levelEdgeSystem p s χ (localLevel ρ p hL b n) hρ hχ (hH n))
+    (hE : ∀ c y, E c = y ↔ ℒ.IsTateClassZ n c y) (Q : (ofTC (𝒥Z n).J).Point k) :
+    lam (E (kummer (ofTC (𝒥Z n).J) k p (SectionConjecture.AbelianVariety.pointHom
+      (AlgebraicGeometry.AbelianVariety.End.toHom
+        (pushPullEnd (𝒢 := 𝒢) (W' := W') (qZ := qZ) (𝒥Z := 𝒥Z) n)) k Q))) = 0 := by
+  rw [kummer_pointHom]
+  obtain ⟨y', hy', hc⟩ := ℒ.isTateClassZ_pushPull n ((hE _ _).mp rfl)
+  rw [(hE _ _).mpr hc]
+  exact hlam _ _ hy'
+
 end Chain
 
 end SectionConjecture
