@@ -1,5 +1,6 @@
 import SectionConjecture.Standard.KummerLocalization
 import SectionConjecture.Standard.LocalInvariant
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
 import TauCeti.RepresentationTheory.Homological.ContCohomology.RestrictScalars
 import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
@@ -215,16 +216,6 @@ theorem exists_nsmul_eq_zero_of_forall_cup_eq_zero
     ∃ m : ℕ, m ≠ 0 ∧ m • x = 0 := by
   sorry
 
-/-- **Standard result.** The Kummer image is isotropic: the cup product of two local Kummer classes
-vanishes, for every equivariant pairing `e : T_pA × T_pA → ℤ_p(1)`. Rationally, the Kummer image is
-`H¹_f` (Bloch–Kato, Example 3.11), `e` maps `H¹_f(V)` into `H¹_f(V^*(1))`, and these are orthogonal
-(Bloch–Kato, Proposition 3.8); `H²(G_L, ℤ_p(1))` is torsion free. No Lean proof: Mathlib, TauCeti
-and openai/math have no local Tate duality and no local cohomology of abelian varieties. -/
-theorem cup_kummer_kummer (e : TopPairing (tateRep A L p) (tateRep A L p) (cycloRep L p))
-    (P Q : A.Point L) :
-    e.cup 1 1 (kummer A L p P) (kummer A L p Q) = 0 := by
-  sorry
-
 /-- **Standard result.** The Kummer image is its own annihilator, up to torsion (fact 1 of the
 comment on #650): for a nondegenerate equivariant pairing `e : T_pA × T_pA → ℤ_p(1)`, a class of
 `H¹(G_L, T_pA)` whose cup product with every local Kummer class vanishes has a nonzero multiple in
@@ -249,6 +240,114 @@ theorem eq_zero_of_forall_cycloInv_eq_zero (x : continuousCohomology 2 (cycloRep
   sorry
 
 end Local
+
+/-! ### Isotropy of the Kummer image -/
+
+section KummerIsotropy
+
+variable {k : Type} [Field k] [CharZero k] {A : AbVar k} {L : Type} [Field L] [Algebra k L]
+  [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [CharZero L]
+  {p : ℕ} [Fact p.Prime]
+
+omit [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [CharZero L] in
+/-- `ζ ↦ ζ^p` relates consecutive levels: projecting `ℤ_p(1)` to `μ_{p^n}` and including it in
+`(Lˢ)ˣ` is `p` times the same composite at level `n + 1`. -/
+theorem cycloToMu_comp_muToUnits (n : ℕ) [NeZero ((p ^ n : ℕ) : L)]
+    [NeZero ((p ^ (n + 1) : ℕ) : L)] :
+    cycloToMu L p n ≫ muToUnits L (p ^ n) =
+      p • (cycloToMu L p (n + 1) ≫ muToUnits L (p ^ (n + 1))) := by
+  ext v
+  let w : PadicTateTwist p (AlgebraicClosure L) := v
+  change Additive.ofMul (muToUnitsHom L (p ^ n) (PadicTateTwist.proj n w).toMul) =
+    p • Additive.ofMul (muToUnitsHom L (p ^ (n + 1)) (PadicTateTwist.proj (n + 1) w).toMul)
+  apply Additive.toMul.injective
+  rw [toMul_nsmul, toMul_ofMul, toMul_ofMul]
+  refine Units.ext (Subtype.ext ?_)
+  simp only [muToUnitsHom, MonoidHom.coe_mk, OneHom.coe_mk, Units.val_pow_eq_pow_val,
+    Units.val_mk0, SubmonoidClass.coe_pow, PadicTateTwist.coe_proj]
+  rw [← PadicTateTwist.coe_tateModuleProj_succ_pow w n, Units.val_pow_eq_pow_val]
+
+/-- The invariants at consecutive levels: `inv_n = p • inv_{n+1}` on `H²(G_L, ℤ_p(1))`. -/
+theorem cycloInv_eq_nsmul_cycloInv_succ (n : ℕ) (x : continuousCohomology 2 (cycloRep L p)) :
+    cycloInv L p n x = p • cycloInv L p (n + 1) x := by
+  have hp := (Fact.out : p.Prime).ne_zero
+  have : NeZero ((p ^ n : ℕ) : L) := ⟨Nat.cast_ne_zero.2 (pow_ne_zero n hp)⟩
+  have : NeZero ((p ^ (n + 1) : ℕ) : L) := ⟨Nat.cast_ne_zero.2 (pow_ne_zero (n + 1) hp)⟩
+  set y := (restrictScalarsIntEquiv (cycloRep L p) 2).symm x
+  let F := cycloToMu L p (n + 1) ≫ muToUnits L (p ^ (n + 1))
+  have hmap : ContinuousCohomology.coeffMap (p • F) 2 = p • ContinuousCohomology.coeffMap F 2 :=
+    (ContinuousCohomology.continuousCohomologyFunctor ℤ (Field.absoluteGaloisGroup L) 2).map_nsmul
+  have h := congrArg (fun φ ↦ φ.hom y) hmap
+  simp only [F, TopModuleCat.hom_nsmul, ← cycloToMu_comp_muToUnits,
+    ContinuousCohomology.coeffMap_comp] at h
+  let b := AddMonoidHom.mk' (brInv L) (brInv_add L)
+  change b (ContinuousCohomology.coeffMap (muToUnits L (p ^ n)) 2
+      (ContinuousCohomology.coeffMap (cycloToMu L p n) 2 y)) =
+    p • b (ContinuousCohomology.coeffMap (muToUnits L (p ^ (n + 1))) 2
+      (ContinuousCohomology.coeffMap (cycloToMu L p (n + 1)) 2 y))
+  rw [← map_nsmul]
+  exact congrArg b h
+
+/-- The invariant at level `p^n` lies in `p^{-n}ℤ/ℤ`. -/
+theorem pow_nsmul_cycloInv (n : ℕ) (x : continuousCohomology 2 (cycloRep L p)) :
+    p ^ n • cycloInv L p n x = 0 := by
+  have : NeZero ((p ^ n : ℕ) : L) :=
+    ⟨Nat.cast_ne_zero.2 (pow_ne_zero n (Fact.out : p.Prime).ne_zero)⟩
+  exact nsmul_inv _
+
+/-- The invariants at levels `n` and `n + a`: `inv_n = p^a • inv_{n+a}`. -/
+theorem cycloInv_eq_pow_nsmul_cycloInv_add (n a : ℕ)
+    (x : continuousCohomology 2 (cycloRep L p)) :
+    cycloInv L p n x = p ^ a • cycloInv L p (n + a) x := by
+  induction a with
+  | zero => simp
+  | succ a ih => rw [ih, cycloInv_eq_nsmul_cycloInv_succ, ← add_assoc, smul_smul, ← pow_succ]
+
+/-- **`H²(G_L, ℤ_p(1))` is torsion free**, from `eq_zero_of_forall_cycloInv_eq_zero`: if `m • x = 0`
+with `m = p^a u`, `p ∤ u`, then `inv_{n+a} x` is killed by `m` and by `p^{n+a}`, hence by `p^a`, and
+`inv_n x = p^a • inv_{n+a} x = 0`. -/
+theorem eq_zero_of_nsmul_eq_zero_cycloRep {m : ℕ} (hm : m ≠ 0)
+    {x : continuousCohomology 2 (cycloRep L p)} (hx : m • x = 0) : x = 0 := by
+  have hp : p.Prime := Fact.out
+  refine eq_zero_of_forall_cycloInv_eq_zero x fun n ↦ ?_
+  rw [cycloInv_eq_pow_nsmul_cycloInv_add n (m.factorization p)]
+  set y := cycloInv L p (n + m.factorization p) x
+  have h1 : m • y = 0 := by rw [← map_nsmul, hx, map_zero]
+  obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow hp).1
+    (addOrderOf_dvd_of_nsmul_eq_zero (pow_nsmul_cycloInv (n + m.factorization p) x))
+  have hjm : j ≤ m.factorization p :=
+    (hp.pow_dvd_iff_le_factorization hm).1 (hj ▸ addOrderOf_dvd_of_nsmul_eq_zero h1)
+  exact addOrderOf_dvd_iff_nsmul_eq_zero.1 (hj ▸ pow_dvd_pow p hjm)
+
+/-- **Standard result.** The Kummer image is isotropic up to torsion: for every equivariant pairing
+`e : T_pA × T_pA → ℤ_p(1)`, the cup product of two local Kummer classes is torsion in
+`H²(G_L, ℤ_p(1))`. If the residue characteristic `ℓ` of `L` is not `p`, the Kummer classes are
+already torsion: `A(L)` is a finite group times `ℤ_ℓ^{g [L : ℚ_ℓ]}` (A. Mattuck, Ann. of Math. 62
+(1955)), and `H¹(G_L, T_pA)` is finitely generated over `ℤ_p`. If `ℓ = p`, write `V = T_pA ⊗ ℚ_p`;
+then `H²(G_L, ℤ_p(1)) ⊗ ℚ_p = H²(G_L, ℚ_p(1))` (J. Tate, *Relations between K₂ and Galois
+cohomology*, Invent. Math. 36 (1976), §2). The Kummer image spans `H¹_f(G_L, V)` (S. Bloch and
+K. Kato, *L-functions and Tamagawa numbers of motives*, Example 3.11). The pairing `e` is a
+`G_L`-map `V → V^*(1)`, which carries `H¹_f(V)` into `H¹_f(V^*(1))` since `H¹_f` is functorial,
+and the cup product `H¹_f(V) × H¹_f(V^*(1)) → H²(G_L, ℚ_p(1))` vanishes (Bloch–Kato, Proposition
+3.8). Searched Mathlib, TauCeti and openai/math (`H¹_f`, Bloch–Kato, `PadicTateTwist`): none has
+`H¹_f`, local Tate duality or the local cohomology of abelian varieties. -/
+theorem exists_nsmul_cup_kummer_kummer_eq_zero
+    (e : TopPairing (tateRep A L p) (tateRep A L p) (cycloRep L p)) (P Q : A.Point L) :
+    ∃ m : ℕ, m ≠ 0 ∧ m • e.cup 1 1 (kummer A L p P) (kummer A L p Q) = 0 := by
+  sorry
+
+/-- **Standard result.** The Kummer image is isotropic: the cup product of two local Kummer classes
+vanishes, for every equivariant pairing `e : T_pA × T_pA → ℤ_p(1)`. Rationally, the Kummer image is
+`H¹_f` (Bloch–Kato, Example 3.11), `e` maps `H¹_f(V)` into `H¹_f(V^*(1))`, and these are orthogonal
+(Bloch–Kato, Proposition 3.8): `exists_nsmul_cup_kummer_kummer_eq_zero`. And `H²(G_L, ℤ_p(1))` is
+torsion free (`eq_zero_of_nsmul_eq_zero_cycloRep`). -/
+theorem cup_kummer_kummer (e : TopPairing (tateRep A L p) (tateRep A L p) (cycloRep L p))
+    (P Q : A.Point L) :
+    e.cup 1 1 (kummer A L p P) (kummer A L p Q) = 0 := by
+  obtain ⟨m, hm, h⟩ := exists_nsmul_cup_kummer_kummer_eq_zero e P Q
+  exact eq_zero_of_nsmul_eq_zero_cycloRep hm h
+
+end KummerIsotropy
 
 /-! ### The completions at split places -/
 
