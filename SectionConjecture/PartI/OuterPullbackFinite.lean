@@ -270,14 +270,15 @@ end Global
 
 /-- **`Π_v` has finite `p`-primary cohomology** (draft §5, splitglobal.tex l.289–295). Let `F/K`
 be the function field of a curve of genus `g ≥ 2` over a number field, `k` a finite extension of
-`ℚ_p` and `ρ : G_k → Out(Δ)` a continuous outer action on `Δ = GeomProP K F p`. Then
-`Π_v = OuterPullback ρ` has finite cohomology with finite discrete `p`-primary coefficients in
-every degree on every open subgroup, vanishing above degree four
+`ℚ_ℓ` for a prime `ℓ` (possibly `ℓ = p`) and `ρ : G_k → Out(Δ)` a continuous outer action on
+`Δ = GeomProP K F p`. Then `Π_v = OuterPullback ρ` has finite cohomology with finite discrete
+`p`-primary coefficients in every degree on every open subgroup, vanishing above degree four
 (`hasFinitePCohomology_of_normal` for `incl(Δ) ⊆ Π_v`, with Tate's finiteness and `cd_p G_k = 2`
 from `PartI/SplitFactor.lean`). -/
 theorem hasFinitePCohomology_outerPullback_local {K F : Type} [Field K] [NumberField K] [Field F]
-    [Algebra K F] [CharZero F] (p : ℕ) [Fact p.Prime] (k : Type) [Field k] [Algebra ℚ_[p] k]
-    [FiniteDimensional ℚ_[p] k] (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    [Algebra K F] [CharZero F] (p : ℕ) [Fact p.Prime] (ℓ : ℕ) [Fact ℓ.Prime] (k : Type) [Field k]
+    [Algebra ℚ_[ℓ] k] [FiniteDimensional ℚ_[ℓ] k] (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F)
     {ρ : Field.absoluteGaloisGroup k →* ContinuousOut (GeomProP K F p)} (hρ : Continuous ρ) :
     HasFinitePCohomology p (OuterPullback ρ) := by
   have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated (K := K) (F := F) p hF
@@ -292,8 +293,8 @@ theorem hasFinitePCohomology_outerPullback_local {K F : Type} [Field K] [NumberF
   have := OuterPullback.totallyDisconnectedSpace ρ hD
   exact hasFinitePCohomology_of_normal p (geomKernel ρ) (LevelEdgeLim.isClosed_geomKernel ρ)
     (fun A _ _ _ _ _ _ b ↦ finite_continuousCohomology_geomKernel p hF A b)
-    (fun B _ _ _ _ _ _ _ _ a ↦ finite_continuousCohomology_quotient_geomKernel p B a)
+    (fun B _ _ _ _ _ _ _ _ a ↦ finite_continuousCohomology_quotient_geomKernel p ℓ B a)
     (cohomologicalDimensionLE_geomKernel hF hg p ρ)
-    (cohomologicalDimensionLE_quotient_geomKernel p)
+    (cohomologicalDimensionLE_quotient_geomKernel p ℓ)
 
 end SectionConjecture

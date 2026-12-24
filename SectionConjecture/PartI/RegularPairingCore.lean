@@ -632,37 +632,6 @@ variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
   (χ : G →* ℤ_[p]ˣ) [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)]
   [∀ U : OpenNormalSubgroup (Gamma (ρ.comp ι)), Finite (Gamma (ρ.comp ι) ⧸ U.toSubgroup)]
 
-/-- `ℤ_p[Γ/H](1) → ℚ_p[Γ/H](1)`, `φ ↦ φ` with values in `ℚ_p`. -/
-def ratPermCLM (H : Subgroup (Gamma ρ)) :
-    twistPermRep p s χ H →SL[algebraMap ℤ_[p] ℚ_[p]] ratPermRep p s χ H where
-  toFun φ x := algebraMap ℤ_[p] ℚ_[p] ((φ : Gamma ρ ⧸ H → ℤ_[p]) x)
-  map_add' _ _ := funext fun _ ↦ map_add (algebraMap ℤ_[p] ℚ_[p]) _ _
-  map_smul' _ _ := funext fun _ ↦ map_mul (algebraMap ℤ_[p] ℚ_[p]) _ _
-  cont := continuous_pi fun x ↦ continuous_subtype_val.comp (continuous_apply x)
-
-omit [IsTopologicalGroup G]
-  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
-/-- The values of `ratPermCLM`. -/
-theorem ratPermCLM_apply (H : Subgroup (Gamma ρ)) (φ : Gamma ρ ⧸ H → ℤ_[p])
-    (x : Gamma ρ ⧸ H) :
-    ratPermCLM p s χ H φ x = algebraMap ℤ_[p] ℚ_[p] (φ x) :=
-  rfl
-
-omit [IsTopologicalGroup G]
-  [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
-/-- `ratPermCLM` is equivariant. -/
-theorem ratPermCLM_equivariant (H : Subgroup (Gamma ρ)) (g : OuterPullback ρ)
-    (φ : twistPermRep p s χ H) :
-    ratPermCLM p s χ H ((twistPermRep p s χ H).ρ g φ) =
-      (ratPermRep p s χ H).ρ g (ratPermCLM p s χ H φ) := by
-  funext x
-  change algebraMap ℤ_[p] ℚ_[p] (((χ (OuterPullback.proj ρ g) : ℤ_[p]ˣ) : ℤ_[p]) *
-      (φ : Gamma ρ ⧸ H → ℤ_[p]) ((AbelianSplitting.toGammaHom ρ s g)⁻¹ • x)) =
-    ((ratChar p χ (OuterPullback.proj ρ g) : ℚ_[p]ˣ) : ℚ_[p]) *
-      algebraMap ℤ_[p] ℚ_[p] ((φ : Gamma ρ ⧸ H → ℤ_[p]) ((AbelianSplitting.toGammaHom ρ s g)⁻¹ • x))
-  rw [map_mul]
-  rfl
-
 /-- `ℤ_p(χ²) → ℚ_p(χ²)` on `Π_v`, with the target restricted from `Π`. -/
 def ratTwistCLM :
     intTwistRep (ρ.comp ι) p (χ.comp ι) 2 →SL[algebraMap ℤ_[p] ℚ_[p]]

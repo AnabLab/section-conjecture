@@ -1,4 +1,6 @@
-import SectionConjecture.Standard.CurveModel
+import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
+import SectionConjecture.Standard.GenericLocalPoint.Analytic
+import SectionConjecture.Standard.GenericLocalPoint.Chart
 
 /-!
 # A curve with a local point has a local point at its generic point
@@ -7,9 +9,9 @@ For `exists_mem_specialInertia_conj_mem_coverSubgroup` (draft §5, splitglobal.t
 point of the cover `C_n` over the completion `K_w` may be moved to the generic point, so that it
 becomes a `K`-embedding of the function field of `C_n` into `K_w`.
 
-Mathlib has the implicit function theorem over a complete nontrivially normed field
-(`Mathlib.Analysis.Calculus.Implicit`), and openai/math has `uncountable_complete_normed_field`,
-but neither Mathlib, TauCeti nor openai/math relates them to the points of a scheme over `K_w`.
+On a standard smooth affine chart, the implicit function theorem lets one coordinate
+vary in an open neighbourhood. A transcendental value gives an injective chart point,
+which extends to the function field.
 -/
 
 namespace SectionConjecture.Standard
@@ -27,12 +29,18 @@ neighbourhood in `C(K_w)` homeomorphic to an open subset of `K_w`, so `C(K_w)` i
 Advanced Mathematics 14, 2000, Chapter 2, §2.1 and §2.4). As `K` is countable, `C` has countably
 many closed points, and each closed point `P` gives only finitely many points of `C(K_w)`, one for
 each `K`-embedding of the number field `κ(P)` into `K_w`. So some point of `C(K_w)` lies over the
-generic point, which is a `K`-embedding `L → K_w`. Needs further decomposition. -/
+generic point, which is a `K`-embedding `L → K_w`. -/
 theorem nonempty_algHom_adicCompletion_of_point {K : Type} [Field K] [NumberField K]
     {L : Type} [Field L] [Algebra K L] (C : SmoothProjCurve K) (ηC : SAV.spec K L ⟶ C.toOver)
     (hflat : Flat ηC.left) (hmono : Mono ηC.left) (w : HeightOneSpectrum (𝓞 K))
     (z : SAV.spec K (w.adicCompletion K) ⟶ C.toOver) :
     Nonempty (L →ₐ[K] w.adicCompletion K) := by
-  sorry
+  let : NontriviallyNormedField (w.adicCompletion K) :=
+    Valued.toNontriviallyNormedField (w.adicCompletion K) (WithZero (Multiplicative ℤ))
+  have : Countable K := Set.countable_univ_iff.mp
+    ((Algebraic.countable ℚ K).mono fun x _ ↦ Algebra.IsAlgebraic.isAlgebraic x)
+  apply nonempty_algHom_of_smooth_chart C ηC hflat hmono z
+  intro S _ _ _ _ _ _
+  exact exists_injective_of_standardSmooth S
 
 end SectionConjecture.Standard
