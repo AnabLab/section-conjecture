@@ -1086,6 +1086,184 @@ theorem exists_alphaW_ne_zero (hf : 1 ≤ f) (hΓ : IsAffineGroup G Γ) (hn : 1 
   simp only [e, Pi.single_eq_same, map_one, h1]
   exact one_ne_zero
 
+/-- **Detecting a weighted measure** (`layer.tex` l.84–107). If the weighted measure is nonzero
+modulo `p` at some level, then for `x_l = p^{l d m}` with `m` large its image under
+`(a, h) ↦ a + h x` is nonzero at a large level. The coefficients of the affine matrices are
+the variables of `S`, and `β (a + h x) = ∑_u p^{w_u m} c_u` for `β_i = p^{i m}`; the least
+exponent vector of `S` in the colexicographic order survives. -/
+theorem exists_weightedPush_ne_zero (hΓ : IsAffineGroup G Γ) (μ : IntegralMeasure p Γ)
+    (v : Index k f → ℤ_[p]) (j : Index k f) {n₀ : ℕ} (hn₀ : 1 ≤ n₀)
+    (γ₀ : Γ ⧸ (congruence Γ n₀).toSubgroup)
+    (hγ₀ : PadicInt.toZMod ((proj ℤ_[p] Γ (congruence Γ n₀) μ).coeff γ₀) *
+      alphaW hΓ n₀ v j γ₀ ≠ 0) :
+    ∃ x : Index k f → ℤ_[p], ∃ n, 1 ≤ n ∧ weightedPush hΓ μ n v x j ≠ 0 := by
+  classical
+  have hp1 : 1 < p := (Fact.out : p.Prime).one_lt
+  have hp0 : 0 < p := by omega
+  -- the coordinates of the affine matrices and the measure in these coordinates
+  let U := Index k f × (Index k f ⊕ Unit)
+  let cn : ∀ n, Γ ⧸ (congruence Γ n).toSubgroup → Level p U n := fun n γ u =>
+    quotientMatrix Γ n γ (.inl u.1) u.2
+  let S : ℕ → MvPolynomial U (ZMod p) := fun n =>
+    pushPoly (proj ℤ_[p] Γ (congruence Γ n) μ).coeff (alphaW hΓ n v j) (cn n)
+  -- the weights `w_u`
+  set d := Fintype.card (Index k f)
+  let e₁ := Fintype.equivFin (Index k f)
+  let w₁ : Index k f → ℕ := fun i => e₁ i
+  let c₂ : Index k f ⊕ Unit → ℕ := Sum.elim (fun l => (e₁ l : ℕ) + 1) fun _ => 0
+  let w₂ : Index k f ⊕ Unit → ℕ := fun l => d * c₂ l
+  let wt : U → ℕ := fun u => w₁ u.1 + w₂ u.2
+  have hw₁ (i : Index k f) : w₁ i < d := (e₁ i).isLt
+  have hc₂ (l : Index k f ⊕ Unit) : c₂ l ≤ d := by
+    rcases l with l | _
+    · exact (e₁ l).isLt
+    · exact Nat.zero_le _
+  have hwt : Function.Injective wt := by
+    rintro ⟨i, l⟩ ⟨i', l'⟩ h
+    have hd : 0 < d := lt_of_le_of_lt (Nat.zero_le _) (hw₁ i)
+    change w₁ i + d * c₂ l = w₁ i' + d * c₂ l' at h
+    have h1 : w₁ i = w₁ i' := by
+      have := congrArg (· % d) h
+      simpa [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (hw₁ _)] using this
+    have h2 : c₂ l = c₂ l' := by
+      have := congrArg (· / d) h
+      simpa [Nat.add_mul_div_left _ _ hd, Nat.div_eq_of_lt (hw₁ _)] using this
+    have hi : i = i' := e₁.injective (Fin.ext h1)
+    have hl : l = l' := by
+      rcases l with l | _ <;> rcases l' with l' | _
+      · exact congrArg Sum.inl (e₁.injective (Fin.ext (by simpa [c₂] using h2)))
+      · simp [c₂] at h2
+      · simp [c₂] at h2
+      · rfl
+    rw [hi, hl]
+  set K := d + d * d
+  have hwtK (u : U) : wt u < K := by
+    have := Nat.mul_le_mul_left d (hc₂ u.2)
+    have := hw₁ u.1
+    change w₁ u.1 + d * c₂ u.2 < d + d * d
+    omega
+  -- the measure on the coordinates, with variables indexed by the weights
+  let T : ℕ → MvPolynomial ℕ (ZMod p) := fun n => MvPolynomial.rename wt (S n)
+  have hTsupp (n : ℕ) {ν : ℕ →₀ ℕ} (hν : ν ∈ (T n).support) :
+      ∃ ν', ν' ∈ (S n).support ∧ ν = Finsupp.mapDomain wt ν' := by
+    rw [MvPolynomial.support_rename_of_injective hwt, Finset.mem_image] at hν
+    obtain ⟨ν', h, rfl⟩ := hν
+    exact ⟨ν', h, rfl⟩
+  have hTK (n : ℕ) {ν : ℕ →₀ ℕ} (hν : ν ∈ (T n).support) : ∀ w ∈ ν.support, w < K := by
+    obtain ⟨ν', -, rfl⟩ := hTsupp n hν
+    intro w hw
+    obtain ⟨u, -, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hw)
+    exact hwtK u
+  have hcoeffT (n : ℕ) (ν' : U →₀ ℕ) :
+      (T n).coeff (Finsupp.mapDomain wt ν') = (S n).coeff ν' :=
+    MvPolynomial.coeff_rename_mapDomain wt hwt _ _
+  have hSc {n₁ n : ℕ} (hn₁ : 1 ≤ n₁) (h : n₁ ≤ n) {ν' : U →₀ ℕ} (hν' : ∀ u, ν' u < p ^ n₁) :
+      (S n).coeff ν' = (S n₁).coeff ν' := by
+    simp only [S]
+    rw [coeff_proj_lvlMap μ h]
+    exact coeff_pushPoly_eq h (lvlMap h) _ _ _ _ _ (fun γ => alphaW_lvlMap hΓ hn₁ h v j γ)
+      (fun γ u => by simp only [cn]; rw [quotientMatrix_lvlMap]; rfl) hν'
+  -- the measure is nonzero at level `n₀`
+  have hinj : Function.Injective fun (γ : Γ ⧸ (congruence Γ n₀).toSubgroup) (u : U) =>
+      (cn n₀ γ u).val := by
+    intro a b hab
+    refine quotientMatrix_injective (Matrix.ext fun r l => ?_)
+    rcases r with i | ⟨⟩
+    · exact ZMod.val_injective _ (congrFun hab (i, l))
+    · rw [quotientMatrix_inr hΓ, quotientMatrix_inr hΓ]
+  have hS0 : S n₀ ≠ 0 := by
+    intro h0
+    have hli := (linearIndependent_prod_one_add_X_pow (K := ZMod p) (σ := U)).comp _ hinj
+    rw [linearIndependent_iff'] at hli
+    have hsum : ∑ γ ∈ (proj ℤ_[p] Γ (congruence Γ n₀) μ).coeff.support,
+        (PadicInt.toZMod ((proj ℤ_[p] Γ (congruence Γ n₀) μ).coeff γ) * alphaW hΓ n₀ v j γ) •
+          monPoly (cn n₀ γ) = 0 := by
+      simpa only [S, pushPoly, Finsupp.sum, MvPolynomial.smul_eq_C_mul] using h0
+    refine hγ₀ (hli _ _ hsum γ₀ ?_)
+    rw [Finsupp.mem_support_iff]
+    intro h
+    rw [h, map_zero, zero_mul] at hγ₀
+    exact hγ₀ rfl
+  have hT0 : T n₀ ≠ 0 := fun h =>
+    hS0 (MvPolynomial.rename_injective wt hwt (h.trans (map_zero _).symm))
+  obtain ⟨ν₀, hν₀⟩ : ∃ ν, ν ∈ (T n₀).support := by
+    by_contra hne
+    push Not at hne
+    exact hT0 (MvPolynomial.ext _ _ fun ν => by
+      simpa using MvPolynomial.notMem_support_iff.mp (hne ν))
+  -- the colexicographically least exponent vector
+  let A : Set (ℕ →₀ ℕ) := {ν | ∃ n, 1 ≤ n ∧ ν ∈ (T n).support}
+  have hwf : WellFounded fun a b : ℕ →₀ ℕ => toColex a < toColex b :=
+    InvImage.wf _ wellFounded_lt
+  obtain ⟨νs, ⟨n₁, hn₁, hνs⟩, hmin⟩ := hwf.has_min A ⟨ν₀, n₀, hn₀, hν₀⟩
+  set m := νs.degree + 1
+  have hνsP (w : ℕ) : νs w < p ^ m :=
+    (Finsupp.le_degree w νs).trans_lt ((Nat.lt_succ_self _).trans (Nat.lt_pow_self hp1))
+  set E := νs.sum fun w e => (p ^ m) ^ w * e
+  let x : Index k f → ℤ_[p] := fun l => (((p ^ m) ^ w₂ (.inl l) : ℕ) : ℤ_[p])
+  refine ⟨x, n₁ + E + 1, by omega, fun hC => ?_⟩
+  set n := n₁ + E + 1
+  have hn : 1 ≤ n := by omega
+  have hn₁n : n₁ ≤ n := by omega
+  have hEn : E < p ^ n := (Nat.lt_pow_self hp1).trans_le (Nat.pow_le_pow_right hp0 (by omega))
+  -- the coefficient of `X^E` in the image of `S`
+  have hA2 : (MvPolynomial.aeval (fun w => (MvPolynomial.X () : MvPolynomial Unit (ZMod p)) ^
+      (p ^ m) ^ w) (T n)).coeff (Finsupp.single () E) = (T n).coeff νs := by
+    rw [coeff_aeval_X_pow_pow, Finset.sum_eq_single νs]
+    · simp [E]
+    · intro ν hν hne
+      rw [ite_eq_right_iff]
+      intro hEq
+      exfalso
+      have hlt : toColex νs < toColex ν :=
+        lt_of_le_of_ne (not_lt.mp (hmin ν ⟨n, hn, hν⟩)) fun h => hne (toColex_inj.mp h).symm
+      have := sum_pow_mul_lt_of_colex (hTK n hν) (hTK n₁ hνs) hνsP hlt
+      omega
+    · intro hns
+      simp [E, MvPolynomial.notMem_support_iff.mp hns]
+  have hA3 : (T n).coeff νs ≠ 0 := by
+    obtain ⟨ν', hν', he⟩ := hTsupp n₁ hνs
+    have h := MvPolynomial.mem_support_iff.mp hνs
+    rw [he, hcoeffT] at h ⊢
+    rwa [hSc hn₁ hn₁n fun u => lt_of_mem_support_pushPoly _ _ _ hν' u]
+  -- comparison with the weighted pushforward
+  have hA1 : (MvPolynomial.aeval (fun i => (MvPolynomial.X () : MvPolynomial Unit (ZMod p)) ^
+      (p ^ m) ^ w₁ i) (weightedPush hΓ μ n v x j)).coeff (Finsupp.single () E) =
+      (MvPolynomial.aeval (fun w => (MvPolynomial.X () : MvPolynomial Unit (ZMod p)) ^
+      (p ^ m) ^ w) (T n)).coeff (Finsupp.single () E) := by
+    refine coeff_eq_of_sub_mem_truncIdeal (t := fun _ : Unit => p ^ n) ?_ fun _ => by simpa
+    simp only [T, S, MvPolynomial.aeval_rename]
+    rw [weightedPush_eq_pushPoly, pushPoly, pushPoly, map_finsuppSum, map_finsuppSum,
+      Finsupp.sum, Finsupp.sum, ← Finset.sum_sub_distrib]
+    refine Ideal.sum_mem _ fun γ _ => ?_
+    simp only [map_mul, MvPolynomial.aeval_C]
+    rw [← mul_sub]
+    refine Ideal.mul_mem_left _ _ ?_
+    rw [← Ideal.Quotient.eq]
+    have e1 := aeval_prod_one_add_X_pow (p := p) m w₁
+      (fun i => (actOn hΓ γ (reduceVec n x) i).val)
+    have e2 := aeval_prod_one_add_X_pow (p := p) m wt fun u => (cn n γ u).val
+    simp only [Function.comp_def]
+    rw [show monPoly (actOn hΓ γ (reduceVec n x)) =
+      ∏ i, (1 + MvPolynomial.X i) ^ (actOn hΓ γ (reduceVec n x) i).val from rfl, e1,
+      show monPoly (cn n γ) = ∏ u, (1 + MvPolynomial.X u) ^ (cn n γ u).val from rfl, e2]
+    refine mk_one_add_X_pow_congr () (X_pow_self_mem_truncIdeal (fun _ => p ^ n) ()) ?_
+    rw [← ZMod.natCast_eq_natCast_iff']
+    simp only [Nat.cast_sum, Nat.cast_mul, Nat.cast_pow, ZMod.natCast_zmod_val]
+    have hx (l : Index k f ⊕ Unit) : Sum.elim (reduceVec n x) (fun _ => 1) l =
+        ((p : ZMod (p ^ n)) ^ m) ^ w₂ l := by
+      rcases l with l | _
+      · simp [reduceVec, x]
+      · simp [w₂, c₂]
+    simp only [actOn_apply, hx, Finset.mul_sum]
+    refine Eq.trans ?_ (Fintype.sum_prod_type (fun u : Index k f × (Index k f ⊕ Unit) =>
+      ((p : ZMod (p ^ n)) ^ m) ^ wt u * cn n γ u)).symm
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun l _ => ?_
+    simp only [wt, cn, pow_add]
+    ring
+  rw [hA2, hC, map_zero] at hA1
+  exact hA3 (hA1.symm.trans (by simp))
+
 /-- **The witness of draft Prop 4.4** (`layer.tex` l.71–123: "Detecting a weighted measure"
 and the choice of `s` and `P_j`). For a nonzero measure there are `v, x ∈ T` such that, for
 all levels `n ≥ N`, the weighted pushforwards `C_j` of the primitive part have no homogeneous
