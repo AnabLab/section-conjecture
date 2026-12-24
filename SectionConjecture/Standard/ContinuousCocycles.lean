@@ -1,6 +1,7 @@
 import Mathlib.RepresentationTheory.Homological.ContCohomology.Basic
 import Mathlib.RepresentationTheory.Homological.ContCohomology.Functoriality
 import Mathlib.Algebra.Category.ModuleCat.Topology.Homology
+import TauCeti.Algebra.Category.ModuleCat.Topology.Homology
 
 /-!
 # Classes of continuous one-cocycles in continuous cohomology
@@ -9,8 +10,9 @@ For a topological representation `X` of a topological group `G` whose action `G 
 jointly continuous, a continuous map `c : G → X` with `c (g * h) = c g + g • c h` has a class in
 Mathlib's `continuousCohomology 1 X` (`cocycleClass`): the class of its homogeneous form
 `(g, h) ↦ g • c (g⁻¹ * h)`, a cocycle of the complex of homogeneous cochains. The class is additive
-in `c`, and coboundaries `g ↦ g • t - t` have class zero (`cocycleClass_coboundary`). Classes are
-natural: `ContinuousCohomology.map φ f` sends the class of `c` to the class of `h ↦ f (c (φ h))`
+in `c`, every class in `H¹` is one (`cocycleClass_surjective`), and a cocycle has class zero
+exactly when it is a coboundary `g ↦ g • t - t` (`cocycleClass_eq_zero_iff`). Classes are natural:
+`ContinuousCohomology.map φ f` sends the class of `c` to the class of `h ↦ f (c (φ h))`
 (`map_cocycleClass`).
 
 The coefficients need not be discrete. This is what the local Kummer map
@@ -152,6 +154,84 @@ theorem cocycleClass_coboundary (t : X) :
   rw [key, Iso.inv_hom_id_apply]
   rw [← ConcreteCategory.comp_apply, HomologicalComplex.toCycles_comp_homologyπ]
   simp
+
+/-- The inclusion of cycles, applied to the image of an element of the kernel. -/
+theorem iCycles_kerIsoCocycles_hom (w : TopModuleCat.ker ((TopRep.homogeneousCochains X).d 1 2)) :
+    (TopRep.homogeneousCochains X).iCycles 1 ((kerIsoCocycles X).hom w) =
+      TopModuleCat.kerι _ w := by
+  have := ConcreteCategory.congr_hom (IsLimit.conePointUniqueUpToIso_hom_comp
+    (TopModuleCat.isLimitKer _) ((TopRep.homogeneousCochains X).cyclesIsKernel 1 2 (by simp))
+    WalkingParallelPair.zero) w
+  simp only [Fork.ofι_π_app, ConcreteCategory.comp_apply] at this
+  exact this
+
+/-- An invariant homogeneous one-cochain is determined by its values at `(1, g)`. -/
+theorem invariant_cochain1_apply (F : X.ρ.coind₁.coind₁.invariants) (g h : G) :
+    X.ρ g ((F : C(G, C(G, X))) 1 (g⁻¹ * h)) = (F : C(G, C(G, X))) g h := by
+  simpa using congr($(F.2 g) g h)
+
+/-- **Every class in `H¹(G, X)` is the class of a continuous one-cocycle**: a homogeneous cocycle
+`F` is the homogeneous form of `g ↦ F (1, g)`. -/
+theorem cocycleClass_surjective : Function.Surjective (cocycleClass hX) := by
+  intro y
+  obtain ⟨z, rfl⟩ := HomologicalComplex.homologyπ_surjective _ 1 y
+  let F : X.ρ.coind₁.coind₁.invariants := (TopRep.homogeneousCochains X).iCycles 1 z
+  have hd (g h k : G) : (F : C(G, C(G, X))) h k -
+      ((F : C(G, C(G, X))) g k - (F : C(G, C(G, X))) g h) = 0 := by
+    have e := HomologicalComplex.d_iCycles_apply (TopRep.homogeneousCochains X) 2 z
+    have e2 := congrArg Subtype.val e
+    rw [TopRep.homogeneousCochains.d_apply] at e2
+    have e' := congr(($e2 : C(G, C(G, C(G, X)))) g h k)
+    simpa only [TopRep.hom_d_succ, TopRep.d_zero, TopRep.hom_ofHom,
+      ContIntertwiningMap.sub_apply, ContRepresentation.coind₁ι_toFun,
+      ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply,
+      ContinuousMap.const_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk,
+      ZeroMemClass.coe_zero, ContinuousMap.zero_apply] using e'
+  refine ⟨⟨fun g ↦ (F : C(G, C(G, X))) 1 g, ((F : C(G, C(G, X))) 1).continuous,
+    fun g h ↦ ?_⟩, ?_⟩
+  · have h1 := invariant_cochain1_apply F g (g * h)
+    rw [inv_mul_cancel_left] at h1
+    have h2 := hd 1 g (g * h)
+    rw [sub_eq_zero] at h2
+    change (F : C(G, C(G, X))) 1 (g * h) = (F : C(G, C(G, X))) 1 g + X.ρ g _
+    rw [h1, h2]
+    abel
+  · change ContinuousCohomology.π X 1 ((kerIsoCocycles X).hom (toKer hX _)) = _
+    congr 1
+    apply HomologicalComplex.iCycles_injective
+    rw [iCycles_kerIsoCocycles_hom]
+    apply Subtype.ext
+    ext g h
+    exact invariant_cochain1_apply F g h
+
+/-- **A one-cocycle has class zero exactly when it is a coboundary** `g ↦ g • t - t`. -/
+theorem cocycleClass_eq_zero_iff (c : contZ1 X) :
+    cocycleClass hX c = 0 ↔ ∃ t : X, ∀ g, (c : G → X) g = X.ρ g t - t := by
+  constructor
+  · intro h
+    change ContinuousCohomology.π X 1 ((kerIsoCocycles X).hom (toKer hX c)) = 0 at h
+    rw [HomologicalComplex.homologyπ_eq_zero_iff _ _ (m := 0) (by simp)] at h
+    obtain ⟨f, hf⟩ := h
+    have e := congr((TopRep.homogeneousCochains X).iCycles 1 $hf)
+    rw [HomologicalComplex.iCycles_toCycles_apply, iCycles_kerIsoCocycles_hom] at e
+    have e2 := congrArg Subtype.val e
+    rw [TopRep.homogeneousCochains.d_apply] at e2
+    let f' : X.ρ.coind₁.invariants := f
+    refine ⟨(f' : C(G, X)) 1, fun g ↦ ?_⟩
+    have e' := congr(($e2 : C(G, C(G, X))) 1 g)
+    simp only [TopRep.hom_d_succ, TopRep.d_zero, TopRep.hom_ofHom,
+      ContIntertwiningMap.sub_apply, ContRepresentation.coind₁ι_toFun,
+      ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply,
+      ContinuousMap.const_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk] at e'
+    have hf' : X.ρ g ((f' : C(G, X)) (g⁻¹ * g)) = (f' : C(G, X)) g := by
+      simpa using congr($(f'.2 g) g)
+    rw [inv_mul_cancel] at hf'
+    have e'' : X.ρ 1 ((c : G → X) (1⁻¹ * g)) = (f' : C(G, X)) g - (f' : C(G, X)) 1 := e'.symm
+    rw [hf', ← e'']
+    simp
+  · rintro ⟨t, ht⟩
+    rw [show c = ⟨_, coboundary_mem_contZ1 hX t⟩ from Subtype.ext (funext ht)]
+    exact cocycleClass_coboundary hX t
 
 end
 
