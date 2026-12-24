@@ -64,12 +64,16 @@ theorem sq_le_mul_of_biadditive {P : Type*} [AddCommGroup P] (B : P →+ P →+ 
       rw [Rat.cast_def]
       push_cast
       field_simp
-      ring
     rw [e]
     exact div_nonneg (hq _ _) (by positivity)
   have hd := discrim_le_zero hf
   rw [discrim] at hd
   nlinarith [hd]
+
+/-- The norm of a natural multiple. -/
+theorem norm_nsmul_eq {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V] (n : ℕ) (v : V) :
+    ‖n • v‖ = n * ‖v‖ := by
+  rw [← Nat.cast_smul_eq_nsmul ℝ, norm_smul, Real.norm_natCast]
 
 /-- **Néron–Tate height norm**, §2 of *The Abelian Zilber–Pink Conjecture*
 (24 September 2026, `02-sequences.tex`, lines 13–25). Instead of completing
@@ -115,10 +119,7 @@ theorem exists_heightNorm [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ 
       have := one_div_pos.mpr h0
       exact_mod_cast this.trans_le hn
     have hBn : B (n • x) (n • x) = (n : ℝ) ^ 2 * B x x := by
-      have e : B (n • x) (n • x) = n • B x (n • x) := by
-        rw [map_nsmul]
-        rfl
-      rw [e, map_nsmul, nsmul_eq_mul, nsmul_eq_mul]
+      simp only [map_nsmul, AddMonoidHom.nsmul_apply, nsmul_eq_mul]
       ring
     have h1 : 1 ≤ B (n • x) (n • x) := by
       rw [hBn]
@@ -149,9 +150,11 @@ theorem exists_heightNorm [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ 
 
 variable {G : AbVar k}
 
+/-- Natural multiples of endomorphisms act pointwise. -/
 theorem endo_nsmul_apply (n : ℕ) (f : AddMonoid.End (G.Point k)) (y : G.Point k) :
     (n • f) y = n • f y := rfl
 
+/-- Multiplication of endomorphisms is composition. -/
 theorem endo_mul_apply (f g : AddMonoid.End (G.Point k)) (y : G.Point k) :
     (f * g) y = f (g y) := rfl
 
@@ -188,11 +191,9 @@ theorem exists_point_ne_zero [IsAlgClosed k] (hG : 0 < G.dim) : ∃ y : G.Point 
     · intro _
       rwa [hpt x z]
   rw [← Subvariety.whole_dim] at hG
+  have : Subsingleton (TopologicalSpace.IrreducibleCloseds
+      ↥(Subvariety.whole G).carrier) := hs
   exact hG.not_ge Order.krullDim_nonpos_of_subsingleton
-
-theorem norm_nsmul_eq {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V] (n : ℕ) (v : V) :
-    ‖n • v‖ = n * ‖v‖ := by
-  rw [← Nat.cast_smul_eq_nsmul ℝ, norm_smul, Real.norm_natCast]
 
 /-! ## The integral identities of one extraction step -/
 
@@ -218,7 +219,14 @@ theorem extract_identities {a q : R} {m n : ℕ} (ha : a * a = m • a) (hq : q 
   have haq' (x : R) : a * (q * x) = m • (q * x) := by rw [← mul_assoc, haq, smul_mul_assoc]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
   simp only [mul_assoc, smul_mul_assoc, mul_smul_comm, mul_sub, sub_mul, smul_sub, one_mul,
-    mul_one, ha, hq, haq, ha', hq', haq', smul_smul] <;>
+    ha, haq, hq', haq', smul_smul] <;>
+  module
+
+/-- The complement `N - p` of a quasi-idempotent `p` with `p² = N p` is again one. -/
+theorem sub_idem_sq {p : R} {N : ℕ} (hpp : p * p = N • p) :
+    (N • (1 : R) - p) * (N • 1 - p) = N • (N • 1 - p) := by
+  simp only [mul_sub, sub_mul, hpp, smul_mul_assoc, mul_smul_comm, one_mul, mul_one,
+    smul_sub, smul_smul]
   module
 
 end Algebra
@@ -306,19 +314,22 @@ def comp (S : Stage h y) (φ : ℕ → ℕ) (hφ : StrictMono φ) : Stage h (y �
       exact ⟨c, hc, hφ.tendsto_atTop.eventually hl⟩
     small := fun l => (S.small l).comp hφ.tendsto_atTop }
 
+omit [NormedSpace ℝ V] in
 /-- If the ambient factor vanishes, the extracted factors form a decomposition without
 a low factor. -/
 theorem toDecomposition_zero (S : Stage h y) (ha : S.a = 0) (ht : 0 < S.t) :
     Nonempty (HeightDecomposition y h) := by
   have hs := S.sum
   rw [ha, zero_add] at hs
-  exact ⟨{ s := S.t, nonempty := ht, e := S.w, represented := S.rep_w, ne := S.ne, m := S.M,
+  exact ⟨{
+    s := S.t, nonempty := ht, e := S.w, represented := S.rep_w, ne := S.ne, m := S.M,
     pos := S.pos, sum := hs, square := S.sq, disjoint := S.disj, low := none,
     low_first := by simp, r := S.r, one_le := S.one_le, low_scale := by simp,
     grows := fun l _ => S.grows l, separated := S.separated,
     bounded := fun g hg => S.bounded g hg,
     lower := fun l _ g hg hne => S.lower l g hg hne }⟩
 
+omit [NormedSpace ℝ V] in
 /-- If the ambient factor is nonzero with bounded points, it is the low factor. -/
 theorem toDecomposition_low (hfun : ∀ g : AddMonoid.End (G.Point k), Represented g →
       ∃ C : ℝ, ∀ v, ‖h (g v)‖ ≤ C * ‖h v‖)
@@ -326,7 +337,8 @@ theorem toDecomposition_low (hfun : ∀ g : AddMonoid.End (G.Point k), Represent
     Nonempty (HeightDecomposition y h) := by
   let e : Fin (S.t + 1) → AddMonoid.End (G.Point k) := Fin.cons S.a S.w
   let r : ℕ → Fin (S.t + 1) → ℝ := fun i => Fin.cons 1 (S.r i)
-  refine ⟨{ s := S.t + 1, nonempty := Nat.succ_pos _, e := e, represented := ?_, ne := ?_,
+  refine ⟨{
+    s := S.t + 1, nonempty := Nat.succ_pos _, e := e, represented := ?_, ne := ?_,
     m := S.M, pos := S.pos, sum := ?_, square := ?_, disjoint := ?_, low := some 0,
     low_first := ?_, r := r, one_le := ?_, low_scale := ?_, grows := ?_, separated := ?_,
     bounded := ?_, lower := ?_ }⟩
@@ -375,7 +387,7 @@ theorem toDecomposition_low (hfun : ∀ g : AddMonoid.End (G.Point k), Represent
     | succ l =>
       cases j using Fin.cases with
       | zero =>
-        simpa [r, one_div] using (S.grows l).inv_tendsto_atTop
+        simpa [r, one_div, Pi.inv_def] using (S.grows l).inv_tendsto_atTop
       | succ j => exact S.separated j l (Fin.succ_lt_succ_iff.mp hjl)
   · intro g hg
     obtain ⟨C, hC⟩ := hfun g hg
@@ -397,13 +409,21 @@ theorem toDecomposition_low (hfun : ∀ g : AddMonoid.End (G.Point k), Represent
 /-- The scale of the ambient factor. -/
 def scale (S : Stage h y) (i : ℕ) : ℝ := max 1 ‖h (S.a (y i))‖
 
+omit [NormedSpace ℝ V] in
+/-- The scale is at least one. -/
 theorem one_le_scale (S : Stage h y) (i : ℕ) : 1 ≤ S.scale i := le_max_left _ _
 
+omit [NormedSpace ℝ V] in
+/-- The scale is positive. -/
 theorem scale_pos (S : Stage h y) (i : ℕ) : 0 < S.scale i :=
   zero_lt_one.trans_le (S.one_le_scale i)
 
+omit [NormedSpace ℝ V] in
+/-- The scale bounds the height norm of the ambient points. -/
 theorem norm_le_scale (S : Stage h y) (i : ℕ) : ‖h (S.a (y i))‖ ≤ S.scale i := le_max_right _ _
 
+omit [NormedSpace ℝ V] in
+/-- The ambient factor acts on its own image by `M`. -/
 theorem a_a (S : Stage h y) (v : G.Point k) : S.a (S.a v) = S.M • S.a v := by
   rw [← endo_mul_apply, S.sq_a]
   rfl
@@ -439,13 +459,14 @@ def ann (a : AddMonoid.End (G.Point k)) : Submodule ℤ (LogBound.Projection.rin
       zero_mem' := by simp
       add_mem' := by
         intro f g hf hg
-        simp only [Set.mem_setOf_eq] at hf hg ⊢
+        simp only [Set.mem_ofPred_eq] at hf hg ⊢
         rw [Subring.coe_add, add_mul, hf, hg, add_zero]
       neg_mem' := by
         intro f hf
-        simp only [Set.mem_setOf_eq] at hf ⊢
+        simp only [Set.mem_ofPred_eq] at hf ⊢
         rw [Subring.coe_neg, neg_mul, hf, neg_zero] }
 
+/-- Membership in the left annihilator. -/
 theorem mem_ann {a : AddMonoid.End (G.Point k)} {f : LogBound.Projection.ring G k} :
     f ∈ ann a ↔ f.1 * a = 0 := Iff.rfl
 
@@ -484,7 +505,7 @@ theorem step (hR : IsNoetherian ℤ (LogBound.Projection.ring G k))
   have hlow (f : AddMonoid.End (G.Point k)) (hf : Represented f) (hfI : f ∉ I) :
       ∃ c : ℝ, 0 < c ∧ ∀ᶠ i in atTop, c ≤ ‖h (f (S.a (y (ψ i))))‖ / S.scale (ψ i) := by
     by_contra hc
-    push_neg at hc
+    push Not at hc
     have hfr (n : ℕ) : ∃ᶠ i in atTop,
         ‖h (f (S.a (y (ψ i))))‖ / S.scale (ψ i) < 1 / ((n : ℝ) + 1) :=
       hc _ (by positivity)
@@ -521,10 +542,7 @@ theorem step (hR : IsNoetherian ℤ (LogBound.Projection.ring G k))
   set q : AddMonoid.End (G.Point k) := N • 1 - p with hqdef
   have hpq : p = N • 1 - q := by rw [hqdef, sub_sub_cancel]
   have hqrep : Represented q := (Represented.id.nsmul N).sub hpI.1
-  have hqq : q * q = N • q := by
-    rw [hqdef, mul_sub, sub_mul, sub_mul, hpp, smul_mul_assoc, mul_smul_comm, one_mul,
-      mul_one, smul_mul_assoc, one_mul, smul_sub]
-    abel
+  have hqq : q * q = N • q := sub_idem_sq hpp
   have hqp : q * p = 0 := by
     rw [hqdef, sub_mul, hpp, smul_mul_assoc, one_mul, sub_self]
   have haq : S.a * q = S.M • q := by
@@ -571,8 +589,10 @@ theorem step (hR : IsNoetherian ℤ (LogBound.Projection.ring G k))
     rw [endo_nsmul_apply, map_nsmul, map_nsmul, norm_nsmul_eq]
   let w' : Fin (S.t + 1) → AddMonoid.End (G.Point k) := Fin.cons W fun l => (S.M * N) • S.w l
   let r' : ℕ → Fin (S.t + 1) → ℝ := fun i => Fin.cons (S.scale (ψ i)) fun l => S.r (ψ i) l
-  refine ⟨ψ, hψ, { t := S.t + 1, M := S.M * S.M * N, pos := Nat.mul_pos (Nat.mul_pos S.pos
-    S.pos) hN, a := A, rep_a := hArep, w := w', rep_w := ?_, ne := ?_, sum := ?_,
+  have hpos' : 0 < S.M * S.M * N := Nat.mul_pos (Nat.mul_pos S.pos S.pos) hN
+  refine ⟨ψ, hψ, {
+    t := S.t + 1, M := S.M * S.M * N, pos := hpos', a := A, rep_a := hArep,
+    w := w', rep_w := ?_, ne := ?_, sum := ?_,
     sq_a := hAA, sq := ?_, disj := ?_, aw := ?_, wa := ?_, r := r', one_le := ?_,
     grows := ?_, separated := ?_, bounded := ?_, lower := ?_, small := ?_ }, ?_⟩
   · intro l
@@ -585,7 +605,7 @@ theorem step (hR : IsNoetherian ℤ (LogBound.Projection.ring G k))
     | succ l => exact hcne _ (S.ne l)
   · rw [Fin.sum_univ_succ]
     simp only [w', Fin.cons_zero, Fin.cons_succ]
-    rw [← Finset.smul_sum, ← add_assoc, hsumAW, ← smul_add, S.sum, smul_smul]
+    rw [Finset.sum_nsmul, ← add_assoc, hsumAW, ← nsmul_add, S.sum, ← mul_nsmul']
     congr 1
     ring
   · intro l
@@ -607,29 +627,29 @@ theorem step (hR : IsNoetherian ℤ (LogBound.Projection.ring G k))
       | zero => exact absurd rfl hjl
       | succ l =>
         simp only [w', Fin.cons_zero, Fin.cons_succ]
-        rw [mul_smul_comm, hWw, smul_zero]
+        rw [mul_smul_comm, hWw, nsmul_zero]
     | succ j =>
       cases l using Fin.cases with
       | zero =>
         simp only [w', Fin.cons_zero, Fin.cons_succ]
-        rw [smul_mul_assoc, hwW, smul_zero]
+        rw [smul_mul_assoc, hwW, nsmul_zero]
       | succ l =>
         simp only [w', Fin.cons_succ]
-        rw [smul_mul_smul_comm, S.disj j l fun h => hjl (congrArg Fin.succ h), smul_zero]
+        rw [smul_mul_smul_comm, S.disj j l fun h => hjl (congrArg Fin.succ h), nsmul_zero]
   · intro l
     cases l using Fin.cases with
     | zero => exact hAW
     | succ l =>
       simp only [w', Fin.cons_succ]
-      rw [mul_smul_comm, hAdef, smul_mul_assoc, mul_assoc, S.aw, mul_zero, smul_zero,
-        smul_zero]
+      rw [mul_smul_comm, hAdef, smul_mul_assoc, mul_assoc, S.aw, mul_zero, nsmul_zero,
+        nsmul_zero]
   · intro l
     cases l using Fin.cases with
     | zero => exact hWA
     | succ l =>
       simp only [w', Fin.cons_succ]
-      rw [smul_mul_assoc, hAeq, mul_sub, mul_smul_comm, S.wa, smul_zero, zero_sub, hWdef,
-        ← mul_assoc, ← mul_assoc, S.wa, zero_mul, zero_mul, neg_zero, smul_zero]
+      rw [smul_mul_assoc, hAeq, mul_sub, mul_smul_comm, S.wa, nsmul_zero, zero_sub, hWdef,
+        ← mul_assoc, ← mul_assoc, S.wa, zero_mul, zero_mul, neg_zero, nsmul_zero]
   · intro i l
     cases l using Fin.cases with
     | zero => exact S.one_le_scale _
@@ -652,7 +672,7 @@ theorem step (hR : IsNoetherian ℤ (LogBound.Projection.ring G k))
         refine squeeze_zero (fun i => div_nonneg (S.scale_pos _).le
           (zero_le_one.trans (S.one_le _ l))) (fun i => ?_) h1
         have hr := zero_lt_one.trans_le (S.one_le (ψ i) l)
-        simp only [Function.comp_apply, Pi.inv_apply, Pi.add_apply]
+        simp only [Function.comp_apply, Pi.inv_apply]
         rw [← one_div, ← add_div]
         refine div_le_div_of_nonneg_right ?_ hr.le
         exact max_le (le_add_of_nonneg_right (norm_nonneg _))
@@ -688,7 +708,7 @@ theorem step (hR : IsNoetherian ℤ (LogBound.Projection.ring G k))
       exact hlow _ ((hg.comp S.rep_a).comp hqrep) hfI
     | succ l =>
       simp only [w', r', Fin.cons_succ, Function.comp_apply] at hne ⊢
-      have hne' : g * S.w l ≠ 0 := fun h0 => hne (by rw [mul_smul_comm, h0, smul_zero])
+      have hne' : g * S.w l ≠ 0 := fun h0 => hne (by rw [mul_smul_comm, h0, nsmul_zero])
       obtain ⟨c, hc0, hcl⟩ := S.lower l g hg hne'
       refine ⟨c, hc0, (hψ.tendsto_atTop.eventually hcl).mono fun i hi => ?_⟩
       rw [hnorm, mul_div_assoc]
@@ -724,7 +744,7 @@ theorem step (hR : IsNoetherian ℤ (LogBound.Projection.ring G k))
     refine ⟨fun f hf => ?_, ⟨W, hWrep⟩, ?_, ?_⟩
     · rw [mem_ann] at hf ⊢
       change f.1 * A = 0
-      rw [hAeq, mul_sub, mul_smul_comm, hf, smul_zero, zero_sub, hWdef, ← mul_assoc,
+      rw [hAeq, mul_sub, mul_smul_comm, hf, nsmul_zero, zero_sub, hWdef, ← mul_assoc,
         ← mul_assoc, hf, zero_mul, zero_mul, neg_zero]
     · exact hWA
     · intro hm
@@ -742,12 +762,12 @@ theorem exists_tendsto_atTop_of_unbounded {f : ℕ → ℝ} (hb : ¬∃ B, ∀ i
     rw [Filter.frequently_atTop]
     intro N
     by_contra hc
-    push_neg at hc
+    push Not at hc
     refine hb ⟨n + ∑ i ∈ Finset.range N, |f i|, fun i => ?_⟩
     have hs : 0 ≤ ∑ i ∈ Finset.range N, |f i| := Finset.sum_nonneg fun _ _ => abs_nonneg _
     by_cases hi : N ≤ i
     · linarith [hc i hi]
-    · push_neg at hi
+    · push Not at hi
       have h1 := Finset.single_le_sum (f := fun i => |f i|) (fun _ _ => abs_nonneg _)
         (Finset.mem_range.mpr hi)
       have h2 := le_abs_self (f i)
@@ -798,12 +818,12 @@ theorem heightDecomposition_exists [CharZero k] [IsAlgClosed k] [Algebra.IsAlgeb
     ∃ (V : Type) (_ : NormedAddCommGroup V) (_ : NormedSpace ℝ V)
       (h : G.Point k →+ V) (_ : IsHeightNorm h) (u : ℕ → ℕ), StrictMono u ∧
         Nonempty (HeightDecomposition (x ∘ u) h) := by
-  obtain ⟨V, _, _, h, hh, hfun⟩ := exists_heightNorm G
+  obtain ⟨V, iV, iS, h, hh, hfun⟩ := exists_heightNorm G
   have hR : IsNoetherian ℤ (LogBound.Projection.ring G k) := by
     have := Standard.finite_endomorphisms G k
     infer_instance
   obtain ⟨u, hu, hD⟩ := exists_of_stage hR (fun g hg => hfun g hg) (exists_point_ne_zero hG)
     _ x (Stage.init h x) rfl
-  exact ⟨V, _, _, h, hh, u, hu, hD⟩
+  exact ⟨V, iV, iS, h, hh, u, hu, hD⟩
 
 end SectionConjecture.Phase2
