@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.MetroClassesTateNaturality
 import SectionConjecture.Standard.KummerNaturality
+import SectionConjecture.PartI.DefectCounting
 
 /-!
 # Theorem 5.1: the local chain of the level estimate (F1, draft)
@@ -16,6 +17,39 @@ open Standard.KummerNaturality
 open scoped Semidirect
 
 local notation "k̄" => AlgebraicClosure
+
+section Helpers
+
+/-- The reductions of a restriction to `N` span the same subspace as those of `N`. -/
+theorem PartI.reductionSpan_comp_subtype {R k M W : Type*} [CommRing R] [Field k] [AddCommGroup M]
+    [Module R M] [AddCommGroup W] [Module k W] {σ : R →+* k} (f : M →ₛₗ[σ] W)
+    (N : Submodule R M) :
+    PartI.reductionSpan (f.comp N.subtype) ⊤ = PartI.reductionSpan f N := by
+  unfold PartI.reductionSpan
+  congr 1
+  ext w
+  constructor
+  · rintro ⟨x, -, rfl⟩
+    exact ⟨x, x.2, rfl⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨⟨x, hx⟩, trivial, rfl⟩
+
+/-- A free `ℤ_p`-module has no `ℕ`-torsion. -/
+theorem eq_zero_of_nsmul_eq_zero_of_free {p : ℕ} [Fact p.Prime] {R : Type*} [AddCommGroup R]
+    [Module ℤ_[p] R] [Module.Free ℤ_[p] R] (m : ℕ) (x : R) (hm : 0 < m) (h : m • x = 0) :
+    x = 0 := by
+  rw [← Nat.cast_smul_eq_nsmul ℤ_[p]] at h
+  exact (smul_eq_zero.mp h).resolve_left (Nat.cast_ne_zero.mpr hm.ne')
+
+/-- The span of the image of a finite set has rank at most its cardinality. -/
+theorem finrank_span_image_finset_le {p : ℕ} [Fact p.Prime] {ι R : Type*} [AddCommGroup R]
+    [Module ℤ_[p] R] (S : Finset ι) (F : ι → R) :
+    Module.finrank ℤ_[p] (Submodule.span ℤ_[p] (F '' (S : Set ι))) ≤ S.card := by
+  classical
+  rw [← Finset.coe_image]
+  exact (finrank_span_finset_le_card _).trans Finset.card_image_le
+
+end Helpers
 
 section PointHom
 

@@ -18,6 +18,7 @@ import SectionConjecture.Standard.GeometricPi1Generators
 import SectionConjecture.PartI.LocalGoodModels
 import SectionConjecture.Standard.CoverInvariants
 import SectionConjecture.PartI.MetroRed
+import SectionConjecture.PartI.MetroTowerRes
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 
 /-!
@@ -78,11 +79,15 @@ theorem metrotower' [NumberField K] (hF : IsCurveFunctionField K F)
         (p : ℝ) ^ ((ofTC 𝒞.𝒥X.J).reductionPRank (placeSubring p σ₀) p * n)) atTop atTop := by
   classical
   have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  -- Given once: the search for this instance is slow.
+  have : Module.IsTorsionFree K (Kbar K F) := DivisionSemiring.to_moduleIsTorsionFree
   -- Step 0: the global setting.
-  obtain ⟨S, hSfin, hpS, hS₀, hgoodS⟩ := exists_goodReductionSet 𝒞.X (Kbar K F) p S₀
+  have hobt1 := exists_goodReductionSet 𝒞.X (Kbar K F) p S₀
+  obtain ⟨S, hSfin, hpS, hS₀, hgoodS⟩ := hobt1
   obtain ⟨S, rfl⟩ : ∃ S' : Finset ℕ, (S' : Set ℕ) = S := ⟨hSfin.toFinset, hSfin.coe_toFinset⟩
   have hfg : IsTopologicallyFinitelyGenerated (pi1Res K F).ker := by
-    obtain ⟨S', hS', hSΔ⟩ := Standard.exists_finite_topologicalClosure_closure_eq_ker hF
+    have hobt2 := Standard.exists_finite_topologicalClosure_closure_eq_ker hF
+    obtain ⟨S', hS', hSΔ⟩ := hobt2
     have hsub : S' ⊆ (pi1Res K F).ker := fun x hx ↦ by
       rw [← hSΔ]; exact Subgroup.le_topologicalClosure _ (Subgroup.subset_closure hx)
     refine (hS'.preimage Subtype.val_injective.injOn).isTopologicallyFinitelyGenerated ?_
@@ -103,8 +108,9 @@ theorem metrotower' [NumberField K] (hF : IsCurveFunctionField K F)
     exact x.2
   have hker := ramKernel_le_ker_outerGK hF p hfg 𝒞.X 𝒞.ηX 𝒞.flat_ηX 𝒞.mono_ηX _ hpS hgoodS
   let ρ := outerGalS hF p (S : Set ℕ) hker
-  obtain ⟨s, hs⟩ := exists_abelianSplitting hF f hcont hres p hab 𝒞 S₀ hloc hg _ hpS hS₀ hgoodS
+  have hobt3 := exists_abelianSplitting hF f hcont hres p hab 𝒞 S₀ hloc hg _ hpS hS₀ hgoodS
     hker
+  obtain ⟨s, hs⟩ := hobt3
   let χ := cyclotomicGalS K (Kbar K F) p (S : Set ℕ) hpS
   have hπ : ρ.comp ((galSHom (K := K) (F := F) S).comp (pi1Res K F)) = outerPi1 K F p :=
     outerGalS_comp hF p _ hker
@@ -115,13 +121,20 @@ theorem metrotower' [NumberField K] (hF : IsCurveFunctionField K F)
   have hχc : Continuous χ := continuous_cyclotomicGalS K (Kbar K F) p _ hpS
   -- Step 1: the local field and the local point.
   let k := Standard.localField p σ₀
-  let ιk : Kbar K F →ₐ[K] AlgebraicClosure k := IsAlgClosed.lift
+  let ιk : Kbar K F →ₐ[K] AlgebraicClosure k :=
+    haveI : Module.IsTorsionFree K (AlgebraicClosure k) := DivisionSemiring.to_moduleIsTorsionFree
+    IsAlgClosed.lift
+  let ιv : ∀ σ : K →+* ℂ_[p], Kbar K F →ₐ[K] AlgebraicClosure (Standard.localField p σ) :=
+    fun σ ↦ haveI : Module.IsTorsionFree K (AlgebraicClosure (Standard.localField p σ)) :=
+      DivisionSemiring.to_moduleIsTorsionFree
+    IsAlgClosed.lift
   let ιG := localGalHom S k ιk
   have hιGc : Continuous ιG := continuous_localGalHom S k ιk
   have hw : ∀ q ∈ S₀, ((q : ℕ) : 𝓞 K) ∉ (Standard.cpPlace σ₀).asIdeal := fun q hq ↦
     Standard.natCast_notMem_cpPlace σ₀ fun hdvd ↦
       hpS₀ q hq ((Nat.prime_dvd_prime_iff_eq (Fact.out) q.2).mp hdvd).symm
-  obtain ⟨z₀, hz₀⟩ := hloc _ hw
+  have hobt4 := hloc _ hw
+  obtain ⟨z₀, hz₀⟩ := hobt4
   -- GAP (item 8): a `K`-point over `K_w` gives a `k`-point of `X_k`, compatibly with `C_n → X`.
   obtain ⟨z, hz⟩ : ∃ z : (𝒞.X.baseChangeCurve k).Point k, ∀ n,
       ∃ z' : ((𝒞.C n).baseChangeCurve k).Point k,
@@ -138,7 +151,8 @@ theorem metrotower' [NumberField K] (hF : IsCurveFunctionField K F)
     rfl
   have hXk : (𝒞.X.baseChangeCurve k).HasGoodReduction Ok :=
     SAVGoodModel.curve_hasGoodReduction_baseChange (hgood σ₀) hOK
-  obtain ⟨𝒢⟩ := LocalCover.exists_goodModels (𝒥 := 𝒞.𝒥X.baseChange k) (z := z) hXk
+  have hobt5 := LocalCover.exists_goodModels (𝒥 := 𝒞.𝒥X.baseChange k) (z := z) hXk
+  obtain ⟨𝒢⟩ := hobt5
   have hκ : (SAVGoodModel.residueFieldMap (algebraMap K k) hOK).IsIntegral := by
     sorry
   have hfeq : (ofTC 𝒞.𝒥X.J).reductionPRank (placeSubring p σ₀) p = 𝒢.jac.pRank p :=
@@ -152,8 +166,8 @@ theorem metrotower' [NumberField K] (hF : IsCurveFunctionField K F)
   -- GAP: the absolute values of `k^×` are powers of `p` (`k = ℚ_p` by `hsplit`).
   have hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m := by
     sorry
-  obtain ⟨W', hW'L, hW'G, hW'card, hnorm⟩ :=
-    SplitLocal.splitnorm p (𝒞.𝒥X.baseChange k) z hk (hdim ▸ hg) (hdim ▸ hpg) 𝒢 hf
+  have hobtW := SplitLocal.splitnorm p (𝒞.𝒥X.baseChange k) z hk (hdim ▸ hg) (hdim ▸ hpg) 𝒢 hf
+  obtain ⟨W', hW'L, hW'G, hW'card, hnorm⟩ := hobtW
   -- Step 4: the comparisons.
   have hD : IsTopologicallyFinitelyGenerated (GeomProP K F p) :=
     isTopologicallyFinitelyGenerated_geomProP (K := K) (F := F) (p := p) hfg
@@ -162,10 +176,10 @@ theorem metrotower' [NumberField K] (hF : IsCurveFunctionField K F)
   have : ∀ n : ℕ, Finite (Gamma ρ ⧸ gammaLevel ρ (p ^ n)) := fun n ↦
     finite_quotient_gamma ρ hD hρc _ (hq n)
   let ιK : Kbar K F ≃ₐ[K] K̄ := IsAlgClosure.equiv K (Kbar K F) K̄
-  obtain ⟨𝒟, L, W, hL, hW, hWL, hloc'⟩ :=
-    exists_deckComparison_localLevelComparison 𝒞 s χ hF hcont hres hab (galSHom S) hπ hs hcyc
-      hρc hχc hq ιK ιk ιG rfl hιGc hz 𝒢 (LocalCover.comap_padicComplexInt p) W' hW'L
-      (fun σ t ht ↦ SplitLocal.galoisTate_mem_connected_padic p 𝒢 σ ht) hW'G
+  have hobtD := exists_deckComparison_localLevelComparison 𝒞 s χ hF hcont hres hab (galSHom S) hπ
+    hs hcyc hρc hχc hq ιK ιk ιG rfl hιGc hz 𝒢 (LocalCover.comap_padicComplexInt p) W' hW'L
+    (fun σ t ht ↦ SplitLocal.galoisTate_mem_connected_padic p 𝒢 σ ht) hW'G
+  obtain ⟨𝒟, L, W, hL, hW, hWL, hloc'⟩ := hobtD
   -- Step 5: the measure `μ' = μ(d, c) R_ℋ`.
   have : IsTopologicalGroup (Gamma ρ) := isTopologicalGroup_gamma ρ hD
   have : CompactSpace (Gamma ρ) := compactSpace_gamma ρ hρc
@@ -187,8 +201,9 @@ theorem metrotower' [NumberField K] (hF : IsCurveFunctionField K F)
   have : ∀ U : OpenNormalSubgroup (Gamma (ρ.comp ιG)), Finite (Gamma (ρ.comp ιG) ⧸ U.toSubgroup) :=
     fun U ↦ finite_quotient_gamma (ρ.comp ιG) hD (hρc.comp hιGc) _ U.isOpen'
   have hpodd : Odd p := (Fact.out : p.Prime).odd_of_ne_two (by omega)
-  obtain ⟨c, d, tr, hμne⟩ := exists_pairMeasure_mul_diffProd_ne_zero S p k ιk s χ
+  have hobt6 := exists_pairMeasure_mul_diffProd_ne_zero S p k ιk s χ
     hF hg hpodd (Finset.mem_coe.mp hpS) hρc hχc hπ hcyc hkK as hasP
+  obtain ⟨c, d, tr, hμne⟩ := hobt6
   let c' := ContinuousCohomology.map (ContinuousMonoidHom.id _)
     (rightMul p s χ (diffProd ρ p as)) 2 c
   let μ' := pairMeasure S p k ιk s χ tr d c'
@@ -222,8 +237,10 @@ theorem metrotower' [NumberField K] (hF : IsCurveFunctionField K F)
       (_ : ∀ n : ℕ, (Cn n).toOver ≅ LocalCover.cover (𝒞.𝒥X.baseChange k) z (p ^ n))
       (_ : ∀ n : ℕ, (Cn n).AbelJacobiSystem), True := by
     sorry
-  obtain ⟨qZ₁, 𝒥Z₁, Cn₁, isoC₁, 𝒥C₁, -⟩ := hfam 1
-  obtain ⟨ℒ₁, -⟩ := hloc' 1 qZ₁ 𝒥Z₁ Cn₁ isoC₁ 𝒥C₁ hqv (hHo 1)
+  have hobt7 := hfam 1
+  obtain ⟨qZ₁, 𝒥Z₁, Cn₁, isoC₁, 𝒥C₁, -⟩ := hobt7
+  have hobt8 := hloc' 1 qZ₁ 𝒥Z₁ Cn₁ isoC₁ 𝒥C₁ hqv (hHo 1)
+  obtain ⟨ℒ₁, -⟩ := hobt8
   -- GAP (standard): `T_pJ(ℂ_p)` is free of rank `2g`, its connected part `L'` is saturated of
   -- rank `2g − f` (`finrank_connectedTate_add_pRank`).
   have : Module.Free ℤ_[p] (SplitLocal.tate (𝒞.𝒥X.baseChange k) ℂ_[p] p) := by
@@ -243,8 +260,9 @@ theorem metrotower' [NumberField K] (hF : IsCurveFunctionField K F)
   have hW'p : ¬ W' ≤ (p : ℤ_[p]) • SplitLocal.connected (𝒞.𝒥X.baseChange k) z 𝒢
       (LocalCover.comap_padicComplexInt p) p := by
     sorry
-  obtain ⟨b₀, c₀, hb₀, hc₀, hL3⟩ := splitRank_gamma hιGc p s χ hq hL hW hWL ℒ₁.θ ℒ₁.mem_L
+  have hobt9 := splitRank_gamma hιGc p s χ hq hL hW hWL ℒ₁.θ ℒ₁.mem_L
     ℒ₁.mem_W hr hfr hf hW'p μ' hμ'
+  obtain ⟨b₀, c₀, hb₀, hc₀, hL3⟩ := hobt9
   -- Step 7: the counting argument (F0), for any charts and logarithms.
   let O : ∀ n, AV.OriginChart (ofTC (Fn n)) := fun n ↦ (AV.originChart_nonempty _).some
   -- GAP (small): `exists_logarithm` for `EmbCp p σ`, with the norm of `ℂ_p`.
@@ -255,6 +273,77 @@ theorem metrotower' [NumberField K] (hF : IsCurveFunctionField K F)
   refine PartI.tendsto_defect_div_pow_atTop (c := 2 * genus K F - 𝒢.jac.pRank p - 1 + 1)
     (Fact.out : p.Prime).one_lt (by omega) hf hc₀ ?_
   -- The level estimate (l.559–595).
-  sorry
+  -- GAP (#1123): `G_{K,S}` is Hausdorff and totally disconnected.
+  have : T2Space (PartI.GalS K (Kbar K F) (S : Set ℕ)) := by
+    sorry
+  have : TotallyDisconnectedSpace (PartI.GalS K (Kbar K F) (S : Set ℕ)) := by
+    sorry
+  have : CompactSpace (OuterPullback ρ) := OuterPullback.compactSpace ρ hD hρc
+  have : T2Space (OuterPullback ρ) := OuterPullback.t2Space ρ hD
+  have : TotallyDisconnectedSpace (OuterPullback ρ) := OuterPullback.totallyDisconnectedSpace ρ hD
+  have : CompactSpace (OuterPullback (ρ.comp ιG)) :=
+    OuterPullback.compactSpace (ρ.comp ιG) hD (hρc.comp hιGc)
+  have : T2Space (OuterPullback (ρ.comp ιG)) := OuterPullback.t2Space (ρ.comp ιG) hD
+  have : TotallyDisconnectedSpace (OuterPullback (ρ.comp ιG)) :=
+    OuterPullback.totallyDisconnectedSpace (ρ.comp ιG) hD
+  have hπc : Continuous (galSHom (K := K) (F := F) S) :=
+    (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous_toFun
+  have hπs : Function.Surjective (galSHom (K := K) (F := F) S) := QuotientGroup.mk'_surjective _
+  have hπS : ∀ τ ∈ PartI.ramKernel K (Kbar K F) (S : Set ℕ), galSHom (K := K) (F := F) S τ = 1 :=
+    fun τ hτ ↦ (QuotientGroup.eq_one_iff τ).mpr hτ
+  filter_upwards [eventually_ge_atTop (max b₀ 1)] with b hb
+  have hobt10 := hnorm b (PartI.IntegralMeasure.padicOrder μ' hμ' + 𝒢.jac.pRank p + 2)
+    (le_of_max_le_right hb) (by omega)
+  obtain ⟨C, n₀, hCn⟩ := hobt10
+  refine ⟨(C : ℝ), ?_⟩
+  filter_upwards [eventually_ge_atTop (max n₀ (b + 1))] with n hn
+  have hbn : b < n := le_of_max_le_right hn
+  have hobt11 := hfam b
+  obtain ⟨qZ, 𝒥Z, Cn, isoC, 𝒥C, -⟩ := hobt11
+  have hobt12 := hloc' b qZ 𝒥Z Cn isoC 𝒥C hqv (hHo b)
+  obtain ⟨ℒ, hcomp⟩ := hobt12
+  have hobt13 := hL3 b n (le_of_max_le_left hb) hbn
+  obtain ⟨τ, Ln, hτ, hLn, hl⟩ := hobt13
+  have hobt14 := splitfactor p s χ (galSHom S) ιk hF hg hρc hχc hπ hcyc ιG rfl hιGc
+    hL hW hWL (le_of_max_le_right hb) hbn.le (hHo b n) _ τ hτ d tr
+  obtain ⟨lam, hlam1, hlam2⟩ := hobt14
+  have hobt15 := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one (hq n)
+    (gammaLevel ρ (p ^ n)).one_mem
+  obtain ⟨U, hU⟩ := hobt15
+  have hU' : U.toSubgroup ≤ gammaLevel ρ (p ^ n) := fun x hx ↦ hU hx
+  have hobt16 := 𝒟.toLevelComparison.exists_linearMap_isTateClass hF hg hres hπc n U hU' as c
+  obtain ⟨Φ, hΦ⟩ := hobt16
+  have hobt17 := kcost hF hg hres hπc hπs S hπS 𝒟 ℋ hℋG Fn a i hai n U hU' as
+    (hasK n) c Φ hΦ ιv σ₀ (O n) (u n)
+  obtain ⟨Nn, hNn, hNtf, hdef⟩ := hobt17
+  have hobt18 := exists_addEquiv_levelEdgeSystem (ℒ.galoisZ n) (ℒ.castZ n)
+    (ℒ.existsUnique_isTateClass n).2
+  obtain ⟨E, hE⟩ := hobt18
+  have hobt19 := hCn n (le_of_max_le_left hn) (qZ n) (𝒥Z n) (Cn n) (isoC n) (𝒥C n)
+  obtain ⟨S', hS'card, hS'⟩ := hobt19
+  have hcard : Nat.card (SplitLocal.wImage 𝒢 (LocalCover.comap_padicComplexInt p) p b n W') =
+      p ^ 𝒢.jac.pRank p := by
+    rw [SplitLocal.card_wImage (le_of_max_le_right hb) hbn.le W' hW'L, hW'card]
+  refine PartI.defect_lower_bound_of_smul_mem (Ln ∘ₗ (gammaNewLayer ρ p n).subtype)
+    (PartI.modPReduction p _) Nn (Submodule.span ℤ_[p] ((fun t ↦ lam (E (Standard.kummer
+      (ofTC (𝒥Z n).J) k p (AbelianVariety.pointHom (SplitLocal.imageIncl (qZ n) (𝒥Z n) W') k t))))
+        '' (S' : Set _))) (s := PartI.IntegralMeasure.padicOrder μ' hμ' + 𝒢.jac.pRank p) ?_ ?_ ?_ ?_
+  · exact_mod_cast hdef
+  · have h := PartI.reductionSpan_comp_subtype ((PartI.modPReduction p _).comp Ln)
+      (gammaNewLayer ρ p n)
+    exact hl.trans_eq
+      (congrArg (fun N : Submodule (ZMod p) _ ↦ (finrank (ZMod p) N : ℝ)) h.symm)
+  · have h2 := Nat.cast_le (α := ℝ) |>.mpr ((finrank_span_image_finset_le (p := p) S'
+      (fun t ↦ lam (E (Standard.kummer (ofTC (𝒥Z n).J) k p
+        (AbelianVariety.pointHom (SplitLocal.imageIncl (qZ n) (𝒥Z n) W') k t))))).trans hS'card)
+    refine h2.trans (le_of_eq ?_)
+    push_cast
+    ring
+  · intro x hx
+    have h := pow_smul_Ln_mem hF hg ℒ 𝒟.toLevelComparison ιk hcomp (galSHom S) hπc rfl n U hU' as
+      c (fun m x hm h ↦ eq_zero_of_nsmul_eq_zero_of_free (p := p) m x hm h) lam τ μ'
+      (fun z hz y hy ↦ hlam1 c' μ' hμP U hU' z hz y hy) hlam2 Ln (fun z ↦ hLn U hU' z) E hE hcard
+      S' hS' x (hΦ x) ((hNn x).mp hx)
+    exact h
 
 end SectionConjecture
