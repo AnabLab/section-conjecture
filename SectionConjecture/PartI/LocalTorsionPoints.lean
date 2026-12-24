@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.LocalCovers
+import SectionConjecture.PartI.LocalCoverDeck
 import SectionConjecture.PartI.Defect
 import SectionConjecture.Standard.TateRank
 import SectionConjecture.Foundations.AbVarBaseChange
@@ -139,19 +140,6 @@ theorem finite_torsionPoints [CharZero k] [IsAlgClosed L] (hg : 2 ≤ (ofTC 𝒥
 
 /-! ### The count -/
 
-variable (k) in
-/-- On points, `[N]` is the `N`-th power for the group law on morphisms into `A`. -/
-theorem comp_mulMap {T : Over (Spec (.of k))} (u : T ⟶ (jac 𝒥 k).toOver) (N : ℕ) :
-    u ≫ mulMap 𝒥 k N = u ^ N := by
-  induction N with
-  | zero =>
-    rw [pow_zero, mulMap, Nat.cast_zero, AbelianVariety.mulBy_zero,
-      AbelianVariety.Hom.toOverHom_one, MonObj.comp_one]
-  | succ N ih =>
-    rw [pow_succ, ← ih, mulMap, Nat.cast_succ, AbelianVariety.mulBy_add,
-      AbelianVariety.Hom.toOverHom_mul, AbelianVariety.mulBy_one,
-      AbelianVariety.Hom.toOverHom_id, MonObj.comp_mul, Category.comp_id]
-
 /-- **`#A[n](L) = n^{2g}`** for `n ≥ 1` and `L` algebraically closed of characteristic zero
 (`Standard.card_torsion_eq`, with `dim A_k = dim A` by `AV.baseChange_dim`). -/
 theorem card_pow_eq_one [CharZero k] [IsAlgClosed L] {n : ℕ} (hn : 0 < n) :
@@ -166,7 +154,7 @@ theorem card_pow_eq_one [CharZero k] [IsAlgClosed L] {n : ℕ} (hn : 0 < n) :
 /-- A point `(x, u)` of `C_N` from `x ∈ X(L)` and `u ∈ A(L)` with `ι(x) = [N] u`. -/
 def liftPoint {N : ℕ} (x : SAV.spec k L ⟶ X.baseChange k) (u : SAV.spec k L ⟶ (jac 𝒥 k).toOver)
     (h : x ≫ abelEmbedding 𝒥 z = u ^ N) : SAV.spec k L ⟶ cover 𝒥 z N :=
-  pullback.lift x u (h.trans (comp_mulMap 𝒥 k u N).symm)
+  pullback.lift x u (h.trans (comp_mulMap k 𝒥 u N).symm)
 
 @[simp]
 theorem liftPoint_toCurve {N : ℕ} (x : SAV.spec k L ⟶ X.baseChange k)
