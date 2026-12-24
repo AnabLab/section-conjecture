@@ -48,6 +48,8 @@ Continuous cohomology, `RepresentationTheory/Homological/ContCohomology`, needs 
 the pro-`p` groups and the completed group algebra, `Profinite/ProP` and
 `Profinite/CompletedGroupAlgebra`, the other twenty-six (#605). The tangent space at an
 augmentation point, `TangentSpace/Affine` and `Dimension`, needs two (#640, by Riccardo Brasca).
+Demushkin groups, `Profinite/Demushkin/CupForm` and `CohomologicalDimension`, need
+`LinearAlgebra/BilinearForm/Isometry` (#1292).
 The Brauer group of a local field and its invariant, `ClassFieldTheory/Brauer/MaximalUnramified`,
 and `GaloisCohomology/BrauerTorsion` need the other nine (#699).
 The finiteness of the Galois cohomology of local fields, `ClassFieldTheory/FiniteCohomology`,
@@ -470,6 +472,17 @@ If you change a file that the cache already holds in compiled form, change the k
    refine le_antisymm (Subgroup.relIndex_eq_one.mp ?_) hle
    exact Nat.eq_of_mul_eq_mul_right (Nat.ordCompl_pos p hg) (hmul.trans (one_mul _).symm)
  
+--- a/TauCeti/LinearAlgebra/BilinearForm/Isometry.lean
++++ b/TauCeti/LinearAlgebra/BilinearForm/Isometry.lean
+@@ -193,7 +193,7 @@ private theorem map_isometryGroup (B : BilinForm R M) (e : M ≃ₗ[R] M') :
+     (isometryGroup B).map (LinearEquiv.autCongr e : _ →* _)
+       = isometryGroup (LinearMap.BilinForm.congr e B) := by
+   ext g
+-  simp only [Subgroup.mem_map, MonoidHom.coe_ofClass, mem_isometryGroup_iff]
++  simp only [Subgroup.mem_map, MonoidHom.coe_coe, mem_isometryGroup_iff]
+   constructor
+   · rintro ⟨a, ha, rfl⟩ x y
+     simp only [LinearEquiv.autCongr_apply_apply, LinearMap.BilinForm.congr_apply,
 --- a/TauCeti/NumberTheory/ClassFieldTheory/Brauer/Basic.lean
 +++ b/TauCeti/NumberTheory/ClassFieldTheory/Brauer/Basic.lean
 @@ -384,7 +384,8 @@
