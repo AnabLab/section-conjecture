@@ -120,48 +120,71 @@ partial def fullHash (ctx : Ctx) (n : Name) : UInt64 :=
       | some c => mixHash h (mixHash (hash m) (hashOf env c))
       | none => h
 
-/-- `e`, with the auxiliary constants of this project replaced by what they stand for: a proof by
-its statement, a definition such as `match_1` by its body. Lean shares these constants between the
-declarations of a file: a lemma added earlier in the file can own a proof that a definition used to
-own, and the definition then names another constant although it says the same. -/
-partial def inlineAux (ctx : Ctx) (e : Expr) : Expr :=
-  e.replace fun
-    | .const n us =>
-      if isAux n && ctx.inProject n then
-        match ctx.env.find? n with
-        | some (.thmInfo t) => some <| .app (.const `proof [])
-            (inlineAux ctx (t.type.instantiateLevelParams t.levelParams us))
-        | some (.defnInfo d) => some <|
-            inlineAux ctx (d.value.instantiateLevelParams d.levelParams us)
-        | _ => none
-      else none
+/-- What the stable hashes have computed so far: for an auxiliary constant its stable name, for
+another constant of this project the hash of what it says; and which constants it uses. -/
+structure Cache where
+  aux : Std.HashMap Name (Name × Array Name) := {}
+  meaning : Std.HashMap Name (UInt64 × Array Name) := {}
+
+mutual
+
+/-- Hash of `es`, and the constants that they use. Auxiliary proofs and definitions of this project
+have their stable names in it, and count as the constants that they use themselves. -/
+partial def stableExprs (ctx : Ctx) (es : List Expr) : StateM Cache (UInt64 × Array Name) := do
+  let mut names : NameMap Name := {}
+  let mut used : NameSet := {}
+  for n in es.foldl (fun s e => s.union e.getUsedConstantsAsSet) ({} : NameSet) do
+    match ← stableAux ctx n with
+    | some (id, l) => names := names.insert n id; used := l.foldl (·.insert ·) used
+    | none => used := used.insert n
+  let rename (e : Expr) : Expr := if names.isEmpty then e else e.replace fun
+    | .const n us => (names.find? n).map (.const · us)
     | _ => none
+  return (es.foldl (fun h e => mixHash h (hash (rename e))) 7, used.toArray)
 
-/-- What `ci` says, without the names of auxiliary constants: its type, the types of its
-constructors, and its body unless it is a theorem. -/
-def meaning (ctx : Ctx) (ci : ConstantInfo) : List Expr :=
-  let body := match ci with
-    | .thmInfo _ => []
-    | _ => (valueOf? ci).toList
-  (ci.type :: ctorTypes ctx.env ci ++ body).map (inlineAux ctx)
+/-- The stable name of an auxiliary proof (`_proof_1`) or definition (`match_1`) of this project: a
+hash of its statement, or of its type and body. Lean shares these constants between the declarations
+of a file: a lemma added earlier in the file can own a proof that a definition used to own, and the
+definition then names another constant although it says the same. -/
+partial def stableAux (ctx : Ctx) (n : Name) : StateM Cache (Option (Name × Array Name)) := do
+  unless isAux n && ctx.inProject n do return none
+  if let some r := (← get).aux[n]? then return some r
+  let (kind, es) ← match ctx.env.find? n with
+    | some (.thmInfo t) => pure (`proof, [t.type])
+    | some (.defnInfo d) => pure (`definition, [d.type, d.value])
+    | _ => return none
+  -- a recursive definition keeps its name in its own body
+  modify fun c => { c with aux := c.aux.insert n (n, #[]) }
+  let (h, used) ← stableExprs ctx es
+  let r := (Name.num kind h.toNat, used)
+  modify fun c => { c with aux := c.aux.insert n r }
+  return some r
 
-def hashExprs (l : List Expr) : UInt64 := l.foldl (fun h e => mixHash h (hash e)) 7
+end
 
-/-- Hash of `es`, whose auxiliary constants are inlined, together with the constants of this project
-satisfying `p` that `es` still names, transitively. Unlike `statementHash` and `fullHash`, it does
-not depend on the names of shared helper proofs. -/
-partial def stableHash (ctx : Ctx) (p : Name → Bool) (es : List Expr) : UInt64 :=
-  let consts (l : List Expr) : List Name := l.flatMap (·.getUsedConstants.toList)
-  let rec go : List Name → NameMap UInt64 → NameMap UInt64
-    | [], seen => seen
-    | n :: todo, seen =>
-      if seen.contains n || !p n || !ctx.inProject n then go todo seen else
-      match ctx.env.find? n with
-      | none => go todo seen
-      | some c =>
-        let m := meaning ctx c
-        go (consts m ++ todo) (seen.insert n (hashExprs m))
-  (go (consts es) {}).foldl (init := hashExprs es) fun h n k => mixHash h (mixHash (hash n) k)
+/-- Hash of what the constant `n` says (its type, the types of its constructors, and its body unless
+it is a theorem), and the constants used there. -/
+def meaning (ctx : Ctx) (n : Name) (ci : ConstantInfo) : StateM Cache (UInt64 × Array Name) := do
+  if let some r := (← get).meaning[n]? then return r
+  let body := if ci.isTheorem then [] else (valueOf? ci).toList
+  let r ← stableExprs ctx (ci.type :: ctorTypes ctx.env ci ++ body)
+  modify fun c => { c with meaning := c.meaning.insert n r }
+  return r
+
+/-- Like `statementHash` and `fullHash`, but it does not depend on the names of shared helper proofs:
+`h`, with what the constants of this project say that satisfy `p` and that `used` leads to. -/
+partial def stableHash (ctx : Ctx) (p : Name → Bool) : UInt64 × Array Name → StateM Cache UInt64
+  | (h, used) => do
+    let rec go : List Name → NameMap UInt64 → StateM Cache (NameMap UInt64)
+      | [], seen => return seen
+      | n :: todo, seen => do
+        if seen.contains n || !p n || !ctx.inProject n then go todo seen else
+        match ctx.env.find? n with
+        | none => go todo seen
+        | some ci =>
+          let (k, l) ← meaning ctx n ci
+          go (l.toList ++ todo) (seen.insert n k)
+    return (← go used.toList {}).foldl (init := h) fun h n k => mixHash h (mixHash (hash n) k)
 
 /-- Hash of the statement of `n` and of every definition of this project that
 the statement uses, transitively. -/
@@ -219,6 +242,7 @@ def jsonEscape (s : String) : String :=
   let sorted := sorries.qsort (·.1.toString < ·.1.toString)
   let mut entries : Array String := #[]
   let mut tasks : Array String := #[]
+  let mut cache : Cache := {}
   for (n, ci) in sorted do
     let modName := ctx.moduleOf n
     let file := modName.toString.replace "." "/" ++ ".lean"
@@ -231,8 +255,9 @@ def jsonEscape (s : String) : String :=
     -- binder names of the elaborated type, for scripts/omitted-vars.py
     let binders ← liftTermElabM <| Meta.forallTelescope ci.type fun xs _ =>
       xs.mapM fun x => return jsonEscape (← x.fvarId!.getUserName).toString
-    tasks := tasks.push s!"{n} {h} {kind} {(statementHash ctx ci).toNat} \
-      {(stableHash ctx (fun _ => true) [inlineAux ctx ci.type]).toNat}"
+    let (stable, c) := (stableExprs ctx [ci.type] >>= stableHash ctx fun _ => true).run cache
+    cache := c
+    tasks := tasks.push s!"{n} {h} {kind} {(statementHash ctx ci).toNat} {stable.toNat}"
     entries := entries.push <| "{" ++ s!"\"name\": {jsonEscape n.toString}, \"file\": {jsonEscape file}, \"line\": {line}, \"hash\": \"{h}\", \"kind\": {jsonEscape kind}, \"doc\": {jsonEscape doc}, \"binders\": [{String.intercalate ", " binders.toList}]" ++ "}"
   IO.FS.writeFile ".lake/check/sorries.json"
     ("[\n" ++ String.intercalate ",\n" entries.toList ++ "\n]\n")
@@ -241,8 +266,10 @@ def jsonEscape (s : String) : String :=
   let mut declLines : Array String := #[]
   for (n, ci) in env.constants.map₁.toList do
     if ctx.inProject n && !isAux n then
-      declLines := declLines.push s!"{ctx.moduleOf n}\t{kindOf ci}\t{(fullHash ctx n).toNat}\t{n}\t\
-        {(stableHash ctx isAux (meaning ctx ci)).toNat}"
+      let (stable, c) := (meaning ctx n ci >>= stableHash ctx isAux).run cache
+      cache := c
+      declLines := declLines.push
+        s!"{ctx.moduleOf n}\t{kindOf ci}\t{(fullHash ctx n).toNat}\t{n}\t{stable.toNat}"
   IO.FS.writeFile ".lake/check/decls.lock"
     (String.intercalate "\n" (declLines.qsort (· < ·)).toList ++ "\n")
   logInfo m!"{decls.length} declarations checked; {sorries.size} use sorry directly; \
