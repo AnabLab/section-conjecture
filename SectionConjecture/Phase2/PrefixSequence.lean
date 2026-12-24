@@ -1,6 +1,10 @@
 import SectionConjecture.Phase2.GenericSequence
 import SectionConjecture.Phase2.ScaledProjectors
 import SectionConjecture.AbelianVarieties.Subvariety.Image
+import SectionConjecture.AbelianVarieties.ClosedDimension
+import SectionConjecture.AbelianVarieties.RationalPoints
+import SectionConjecture.Standard.FiberDimension
+import SectionConjecture.Standard.TorsionFinite
 
 /-!
 # Prefix data for the auxiliary sequence theorem
@@ -15,7 +19,7 @@ many terms. Only the decomposition enters the fiber bounds, so they apply with o
 a bounded factor.
 -/
 
-open SAV
+open SAV CategoryTheory AlgebraicGeometry
 open Filter (Tendsto atTop)
 open scoped Topology
 
@@ -30,9 +34,127 @@ components through the point. -/
 def LocalDimLE {T : Type*} [TopologicalSpace T] (Z : Set T) (z : T) (n : ℕ) : Prop :=
   ∀ C ⊆ Z, IsClosed C → IsIrreducible C → z ∈ C → topologicalKrullDim C ≤ n
 
+
+/-- A smaller set has the smaller local dimension. -/
+theorem LocalDimLE.mono {T : Type*} [TopologicalSpace T] {Z Z' : Set T} {z : T} {n : ℕ}
+    (h : Z ⊆ Z') (hz : LocalDimLE Z' z n) : LocalDimLE Z z n :=
+  fun C hC => hz C (hC.trans h)
+
+/-- A nonempty irreducible set has nonnegative dimension. -/
+theorem topologicalKrullDim_nonneg_of_isIrreducible {T : Type*} [TopologicalSpace T]
+    {S : Set T} (h : IsIrreducible S) : 0 ≤ topologicalKrullDim S := by
+  have : IrreducibleSpace S := isIrreducible_iff_irreducibleSpace.mp h
+  exact Order.krullDim_nonneg_iff.mpr
+    ⟨⟨Set.univ, IrreducibleSpace.isIrreducible_univ S, isClosed_univ⟩⟩
+
+/-- Partial sums bounded by a chain of dimensions. If `a l = n l + c l` and `a l ≤ c (l + 1)`,
+the first `L + 1` terms `n l` sum to at most `a L`. This is the telescoping in the proof of
+`prop:sequence-implies-nondensity` (`02-sequences.tex`, lines 292–293). -/
+theorem sum_le_of_steps {N : ℕ} (n a c : ℕ → WithBot ℕ∞) (hac : ∀ l < N, a l = n l + c l)
+    (hstep : ∀ l, l + 1 < N → a l ≤ c (l + 1)) (h0 : 0 ≤ c 0) :
+    ∀ L < N, ∑ l ∈ Finset.range (L + 1), n l ≤ a L := by
+  intro L
+  induction L with
+  | zero =>
+    intro h
+    rw [Finset.sum_range_one, hac 0 h]
+    exact le_add_of_nonneg_right h0
+  | succ L ih =>
+    intro h
+    rw [Finset.sum_range_succ, hac (L + 1) h, add_comm (n (L + 1))]
+    exact add_le_add ((ih (by omega)).trans (hstep L h)) le_rfl
+
 section Fibers
 
 variable {k : Type} [Field k] [IsAlgClosed k] {G : AbVar k}
+
+omit [IsAlgClosed k] in
+/-- A representing morphism acts on the underlying scheme points as the homomorphism. -/
+theorem left_image_of_represented {f : G.Point k →+ G.Point k} {g : G.sch ⟶ G.sch}
+    (hg : ∀ x, Additive.toMul (f x) = Additive.toMul x ≫ g) (y : G.Point k) :
+    g.left (image y) = image (f y) := by
+  unfold image
+  rw [hg]
+  rfl
+
+omit [IsAlgClosed k] in
+/-- An endomorphism of the scheme of an abelian variety over `k` is proper, so it is closed. -/
+theorem isClosedMap_left (g : G.sch ⟶ G.sch) : IsClosedMap g.left := by
+  have : IsProper (g.left ≫ G.sch.hom) := by rw [Over.w]; infer_instance
+  have : IsProper g.left := IsProper.of_comp _ G.sch.hom
+  exact g.left.isClosedMap
+
+/-- A rational point in the image of a closed set lifts to a rational point of the set. -/
+theorem exists_point_of_mem_image (g : G.sch ⟶ G.sch) {S : Set G.sch.left} (hS : IsClosed S)
+    {b : G.Point k} (hb : image b ∈ g.left '' S) :
+    ∃ a : G.Point k, image a ∈ S ∧ g.left (image a) = image b := by
+  obtain ⟨x, hx, he⟩ := hb
+  obtain ⟨a, ha⟩ := exists_point_of_nonempty (G := G) (U := S ∩ g.left ⁻¹' {image b})
+    ⟨x, hx, he⟩ (hS.inter ((isClosed_image b).preimage g.left.continuous)).isLocallyClosed
+  exact ⟨a, ha.1, ha.2⟩
+
+omit [IsAlgClosed k] in
+/-- An irreducible subset of an abelian variety has finite dimension. -/
+theorem exists_nat_eq_topologicalKrullDim {S : Set G.sch.left} (hS : IsIrreducible S) :
+    ∃ d : ℕ, topologicalKrullDim S = d := by
+  obtain ⟨D, hD⟩ : ∃ D : ℕ, (D : WithBot ℕ∞) = G.dim := ⟨_, G.toTC.finrank_tangentSpace_eq_dim⟩
+  have hle : topologicalKrullDim S ≤ D := by
+    rw [hD, ← Subvariety.whole_dim G]
+    exact (Topology.IsEmbedding.inclusion (Set.subset_univ S)).isInducing.topologicalKrullDim_le
+  have h0 := topologicalKrullDim_nonneg_of_isIrreducible hS
+  generalize topologicalKrullDim S = x at hle h0 ⊢
+  induction x using WithBot.recBotCoe with
+  | bot => exact absurd h0 (by simp)
+  | coe e =>
+    induction e using ENat.recTopCoe with
+    | top =>
+      rw [← WithBot.coe_natCast, WithBot.coe_le_coe, top_le_iff] at hle
+      exact absurd hle (ENat.natCast_ne_top D)
+    | coe d => exact ⟨d, rfl⟩
+
+omit [IsAlgClosed k] in
+/-- The dimension of a closed irreducible image is at most the dimension of the source. -/
+theorem topologicalKrullDim_image_le (g : G.sch ⟶ G.sch) {S : Set G.sch.left}
+    (hS : IsClosed S) (hi : IsIrreducible S) :
+    topologicalKrullDim (g.left '' S) ≤ topologicalKrullDim S := by
+  obtain ⟨d, hd⟩ := exists_nat_eq_topologicalKrullDim hi
+  rw [hd, Set.image_eq_range]
+  exact topologicalKrullDim_range (g.left.continuous.comp continuous_subtype_val)
+    ((isClosedMap_left g).comp hS.isClosedMap_subtype_val) hd.le
+
+/-- Multiplication by a positive integer does not lower the dimension of an irreducible
+closed set. Its fibers on rational points are cosets of the finite `m`-torsion
+(`Standard.finite_nsmul_eq_zero`), so the fiber dimension theorem
+(`Standard.exists_fiber_dimension`) gives the generic fiber dimension zero. -/
+theorem topologicalKrullDim_le_nsmul_image {m : ℕ} (hm : 0 < m) {g : G.sch ⟶ G.sch}
+    (hg : ∀ x : G.Point k, Additive.toMul (m • x) = Additive.toMul x ≫ g)
+    {Z : Set G.sch.left} (hZ : IsClosed Z) (hi : IsIrreducible Z) :
+    topologicalKrullDim Z ≤ topologicalKrullDim (g.left '' Z) := by
+  have hg' : ∀ x : G.Point k, Additive.toMul ((m • AddMonoidHom.id (G.Point k)) x) =
+      Additive.toMul x ≫ g := fun x => hg x
+  obtain ⟨n, hdim, hlow, -⟩ := Standard.exists_fiber_dimension G.sch.hom G.sch.hom g.left
+    (Over.w g) hZ hi
+  obtain ⟨a, ha⟩ := exists_point_of_nonempty (G := G) hi.nonempty hZ.isLocallyClosed
+  obtain ⟨C, hCZ, hCc, hCi, -, hnC⟩ := hlow _ ha (isClosed_image a)
+  have : Finite {x : G.Point k // m • x = 0} := Standard.finite_nsmul_eq_zero G k hm
+  let S : Set G.sch.left := ⋃ t : {x : G.Point k // m • x = 0}, {image (a + t.1)}
+  have hS : IsClosed S := isClosed_iUnion_of_finite fun t => isClosed_image _
+  have hCS : C ⊆ S := closed_subset_of_points hCc hS fun b hb => by
+    have h1 : g.left (image b) = g.left (image a) := (hCZ hb).2
+    rw [left_image_of_represented hg', left_image_of_represented hg'] at h1
+    have h2 : m • b = m • a := by simpa using image_injective h1
+    exact Set.mem_iUnion.mpr ⟨⟨b - a, by rw [smul_sub, h2, sub_self]⟩, by simp⟩
+  have hgen := hCi.isGenericPoint_genericPoint hCc
+  obtain ⟨t, ht⟩ := Set.mem_iUnion.mp (hCS hgen.mem)
+  have hC : C = {image (a + t.1)} := by
+    rw [← hgen.def, Set.mem_singleton_iff.mp ht, (isClosed_image _).closure_eq]
+  have hC0 : topologicalKrullDim C ≤ 0 := by
+    rw [hC]
+    exact topologicalKrullDim_zero_of_discreteTopology _
+  have hn : n = 0 := by
+    have h := hnC.trans hC0
+    exact Nat.le_zero.mp (by exact_mod_cast h)
+  rw [hdim, hn, Nat.cast_zero, zero_add, (isClosedMap_left g _ hZ).closure_eq]
 
 /-- The images of a family of algebraic endomorphisms, as abelian subvarieties. For the
 projections of a height decomposition these are the distinguished subgroups `W_ℓ` of
@@ -71,7 +193,124 @@ theorem exists_prefix_fiber_bounds (X : Set G.sch.left) (hc : IsClosed X)
         ∀ y : G.Point k, image y ∈ X → image y ∉ T → ∀ l,
           LocalDimLE (Y l ∩ (shift (∑ j ∈ Finset.Iic l, e j y)).left ⁻¹' (W l).carrier)
             (image (∑ j ∈ Finset.Iic l, e j y)) (μ l) := by
-  sorry
+  classical
+  have hPr (l : Fin s) : Represented (∑ j ∈ Finset.Iic l, e j) :=
+    Represented.sum _ fun j _ => he j
+  have hQr (l : Fin s) : Represented (∑ j ∈ Finset.Iio l, e j) :=
+    Represented.sum _ fun j _ => he j
+  choose gP hgP using hPr
+  choose gQ hgQ using hQr
+  obtain ⟨gm, hgm⟩ := (Represented.id (A := G) (K := k)).nsmul m
+  have hgm' : ∀ x : G.Point k, Additive.toMul (m • x) = Additive.toMul x ≫ gm :=
+    fun x => hgm x
+  have hPimg (l : Fin s) (y : G.Point k) :
+      (gP l).left (image y) = image (∑ j ∈ Finset.Iic l, e j y) := by
+    rw [left_image_of_represented (hgP l), AddMonoidHom.finsetSum_apply]
+  have hQimg (l : Fin s) (y : G.Point k) :
+      (gQ l).left (image y) = image (∑ j ∈ Finset.Iio l, e j y) := by
+    rw [left_image_of_represented (hgQ l), AddMonoidHom.finsetSum_apply]
+  have hmimg (y : G.Point k) : gm.left (image y) = image (m • y) :=
+    left_image_of_represented (f := m • AddMonoidHom.id _) hgm y
+  -- The prefix sum before `l` kills `e l` and multiplies the prefix sum up to `l` by `m`.
+  have hQP (l : Fin s) (y : G.Point k) :
+      ∑ i ∈ Finset.Iio l, e i (∑ j ∈ Finset.Iic l, e j y) =
+        m • ∑ i ∈ Finset.Iio l, e i y := by
+    rw [Finset.smul_sum]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    rw [map_sum, Finset.sum_eq_single i]
+    · exact DFunLike.congr_fun (hsquare i) y
+    · intro j _ hji
+      exact DFunLike.congr_fun (hdisj i j (Ne.symm hji)) y
+    · intro hi'
+      exact absurd (Finset.mem_Iic.mpr (Finset.mem_Iio.mp hi).le) hi'
+  have hQe (l : Fin s) (t : G.Point k) : ∑ i ∈ Finset.Iio l, e i (e l t) = 0 :=
+    Finset.sum_eq_zero fun i hi => DFunLike.congr_fun (hdisj i l (Finset.mem_Iio.mp hi).ne) t
+  -- The parents `Y l`: images of `X` under the prefix sums.
+  let Y : Fin s → Set G.sch.left := fun l => (gP l).left '' X
+  have hYc (l : Fin s) : IsClosed (Y l) := isClosedMap_left _ _ hc
+  have hYi (l : Fin s) : IsIrreducible (Y l) := hi.image _ (gP l).left.continuous.continuousOn
+  have hXY (y : G.Point k) (hy : image y ∈ X) (l : Fin s) :
+      image (∑ j ∈ Finset.Iic l, e j y) ∈ Y l := ⟨image y, hy, hPimg l y⟩
+  -- The fiber dimension theorem for the prefix sum before `l` on `Y l`.
+  choose μ hdim _ U hUo hUne hfib using fun l => Standard.exists_fiber_dimension G.sch.hom
+    G.sch.hom (gQ l).left (Over.w (gQ l)) (hYc l) (hYi l)
+  refine ⟨Y, μ, hYc, hYi, hXY, ?_, ?_⟩
+  · have hc' (l : Fin s) : topologicalKrullDim (Y l) =
+        μ l + topologicalKrullDim ((gQ l).left '' Y l) := by
+      rw [hdim l, (isClosedMap_left _ _ (hYc l)).closure_eq]
+    -- The image of `Y l'` before `l'` contains `m • Y l`, of the same dimension as `Y l`.
+    have hstep (l l' : Fin s) (h : (l' : ℕ) = l + 1) :
+        topologicalKrullDim (Y l) ≤ topologicalKrullDim ((gQ l').left '' Y l') := by
+      refine (topologicalKrullDim_le_nsmul_image hm hgm' (hYc l) (hYi l)).trans ?_
+      refine (Topology.IsEmbedding.inclusion ?_).isInducing.topologicalKrullDim_le
+      refine closed_subset_of_points (isClosedMap_left _ _ (hYc l))
+        (isClosedMap_left _ _ (hYc l')) fun b hb => ?_
+      obtain ⟨b', hb'Y, hb'⟩ := exists_point_of_mem_image gm (hYc l) hb
+      obtain ⟨a, haX, ha⟩ := exists_point_of_mem_image (gP l) hc hb'Y
+      rw [hmimg] at hb'
+      rw [hPimg] at ha
+      have e1 := image_injective hb'
+      have e2 := image_injective ha
+      have hI : Finset.Iio l' = Finset.Iic l := by
+        ext j
+        simp only [Finset.mem_Iio, Finset.mem_Iic, Fin.lt_def, Fin.le_def]
+        constructor <;> intro <;> omega
+      refine ⟨image (∑ j ∈ Finset.Iic l', e j a), hXY a haX l', ?_⟩
+      rw [hQimg, hQP, hI, e2, e1]
+    rcases Nat.eq_zero_or_pos s with hs | hs
+    · subst hs
+      simp only [Finset.univ_eq_empty, Finset.sum_empty, Nat.cast_zero]
+      exact topologicalKrullDim_nonneg_of_isIrreducible hi
+    obtain ⟨N, rfl⟩ : ∃ N, s = N + 1 := ⟨s - 1, by omega⟩
+    let n' : ℕ → WithBot ℕ∞ := fun L => if h : L < N + 1 then (μ ⟨L, h⟩ : WithBot ℕ∞) else 0
+    let a' : ℕ → WithBot ℕ∞ := fun L =>
+      if h : L < N + 1 then topologicalKrullDim (Y ⟨L, h⟩) else 0
+    let c' : ℕ → WithBot ℕ∞ := fun L =>
+      if h : L < N + 1 then topologicalKrullDim ((gQ ⟨L, h⟩).left '' Y ⟨L, h⟩) else 0
+    have key := sum_le_of_steps (N := N + 1) n' a' c'
+      (fun l hl => by simp only [n', a', c', hl, ↓reduceDIte]; exact hc' _)
+      (fun l hl => by
+        simp only [a', c', hl, show l < N + 1 by omega, ↓reduceDIte]
+        exact hstep _ _ rfl)
+      (by
+        simp only [c', Nat.succ_pos N, ↓reduceDIte]
+        exact topologicalKrullDim_nonneg_of_isIrreducible
+          ((hYi _).image _ (gQ _).left.continuous.continuousOn))
+      N (Nat.lt_succ_self N)
+    have hsum' : ((∑ l, μ l : ℕ) : WithBot ℕ∞) = ∑ L ∈ Finset.range (N + 1), n' L := by
+      rw [Nat.cast_sum, ← Fin.sum_univ_eq_sum_range]
+      refine Finset.sum_congr rfl fun l _ => ?_
+      simp only [n', l.isLt, ↓reduceDIte]
+    rw [hsum']
+    refine key.trans ?_
+    simp only [a', Nat.lt_succ_self N, ↓reduceDIte]
+    exact topologicalKrullDim_image_le _ hc hi
+  · -- The complement of the open sets pulls back to a proper closed subset of `X`.
+    have hTl (l : Fin s) : IsClosed (X ∩ (gP l).left ⁻¹' (U l)ᶜ) :=
+      hc.inter ((hUo l).isClosed_compl.preimage (gP l).left.continuous)
+    refine ⟨⋃ l, X ∩ (gP l).left ⁻¹' (U l)ᶜ, isClosed_iUnion_of_finite hTl, fun hXT => ?_,
+      fun y hy hyT l => ?_⟩
+    · have hgen := hi.isGenericPoint_genericPoint hc
+      obtain ⟨l, hl⟩ := Set.mem_iUnion.mp (hXT hgen.mem)
+      have hsub := closure_minimal (Set.singleton_subset_iff.mpr hl) (hTl l)
+      rw [hgen.def] at hsub
+      obtain ⟨p, hpU, x, hxX, rfl⟩ := hUne l
+      exact (hsub hxX).2 hpU
+    · set z := ∑ j ∈ Finset.Iic l, e j y with hz
+      have hxU : image z ∈ U l := by
+        by_contra hn
+        exact hyT (Set.mem_iUnion.mpr ⟨l, hy, by rw [Set.mem_preimage, hPimg]; exact hn⟩)
+      have hsub' : (shift z).left ⁻¹' (W l).carrier ⊆
+          (gQ l).left ⁻¹' {(gQ l).left (image z)} := by
+        rw [hQimg]
+        refine closed_subset_of_points ((W l).closed.preimage (shift z).left.continuous)
+          ((isClosed_image _).preimage (gQ l).left.continuous) fun a ha => ?_
+        rw [Set.mem_preimage, shift_image] at ha
+        obtain ⟨t, ht⟩ := (hW l (a - z)).mp ha
+        rw [Set.mem_preimage, hQimg, Set.mem_singleton_iff, ← sub_add_cancel a z, ← ht]
+        simp only [map_add, Finset.sum_add_distrib, hQe, zero_add]
+      exact LocalDimLE.mono (Set.inter_subset_inter_right _ hsub')
+        (hfib l _ ⟨hxU, hXY y hy l⟩)
 
 /-- **Fiber bounds along a generic sequence**, §2, proof of
 `prop:sequence-implies-nondensity` (`02-sequences.tex`, lines 284–299). A generic sequence
