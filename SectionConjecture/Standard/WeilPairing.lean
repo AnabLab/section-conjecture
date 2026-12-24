@@ -97,6 +97,21 @@ theorem exists_cls_eq (x : Pic0 hF) (s : Finset (TauCeti.Place k F)) :
   obtain ⟨z, hz⟩ := (linearlyEquivalent_iff hF).mp hlin
   exact ((cls_eq_cls_iff hD₀ hD).mpr ⟨z⁻¹, by rw [principal_inv, hz, neg_sub]⟩).symm
 
+/-- **Standard result.** `Pic⁰(F)` is divisible: for `m ≠ 0`, every class of `Pic⁰(F)` is `m`
+times a class. Let `J` be the Jacobian of the smooth projective curve `C` with function field `F`.
+Since `k` is algebraically closed, `J(k) = Pic⁰(C) = Pic⁰(F)`: J. S. Milne, *Jacobian
+Varieties* (in *Arithmetic Geometry*, Springer, 1986), Theorem 1.1. Multiplication by `m` on an
+abelian variety is an isogeny, so it is onto on points over an algebraically closed field:
+J. S. Milne, *Abelian Varieties* (v2.00, 2008), Theorem 7.2; D. Mumford, *Abelian Varieties*,
+§4, Application 2. In genus `0`, `Pic⁰(F) = 0`.
+
+Searched Mathlib, TauCeti and openai/math: TauCeti's divisor theory of function fields has no
+Jacobian and nothing on divisibility of `Pic⁰`; openai/math's abelian varieties are not linked to
+function fields. -/
+theorem exists_nsmul_eq (hF : TauCeti.IsFunctionField k F) {m : ℕ} (hm : m ≠ 0) (x : Pic0 hF) :
+    ∃ y : Pic0 hF, m • y = x := by
+  sorry
+
 omit [IsAlgClosed k] in
 theorem support_zsmul {m : ℤ} (hm : m ≠ 0) (D : TauCeti.Divisor k F) :
     (m • D).support = D.support :=
@@ -562,14 +577,100 @@ theorem weilPairing_self (x : PicTorsion hF n) : weilPairing hF n x x = 0 := by
   rw [eval_eq_eval_mul_zpow hF hn' hD hdisj.symm hf hh, div_self'] at key
   exact Additive.toMul.injective (Subtype.ext key)
 
+/-- The Weil pairing is skew-symmetric. -/
+theorem weilPairing_add_swap (x y : PicTorsion hF n) :
+    weilPairing hF n x y + weilPairing hF n y x = 0 := by
+  have h := weilPairing_self (x + y)
+  simp only [map_add, AddMonoidHom.add_apply, weilPairing_self, zero_add, add_zero] at h
+  rwa [add_comm] at h
+
+theorem weilPairing_eq_zero_iff {x y : PicTorsion hF n} :
+    weilPairing hF n x y = 0 ↔ weilPairingUnit hF n x y = 1 :=
+  ⟨fun h ↦ congrArg (fun z ↦ ((Additive.toMul z : rootsOfUnity n k) : kˣ)) h,
+    fun h ↦ Additive.toMul.injective (Subtype.ext h)⟩
+
+theorem weilPairing_eq_zero_iff_comm {x y : PicTorsion hF n} :
+    weilPairing hF n x y = 0 ↔ weilPairing hF n y x = 0 := by
+  rw [eq_neg_of_add_eq_zero_left (weilPairing_add_swap x y), neg_eq_zero]
+
+/-- For `N = m ℓ`, `x ∈ Pic⁰[ℓ]` and `z ∈ Pic⁰[N]`: `e_N(x, z) = 1` iff `e_ℓ(x, m • z) = 1`. -/
+theorem weilPairing_eq_zero_iff_of_mul {N m ℓ : ℕ} (hN : N = m * ℓ) [NeZero (N : k)]
+    [NeZero (ℓ : k)] {x z : PicTorsion hF N} {x' y' : PicTorsion hF ℓ}
+    (hx : (x : Pic0 hF) = x') (hz : m • (z : Pic0 hF) = y') :
+    weilPairing hF N x z = 0 ↔ weilPairing hF ℓ x' y' = 0 := by
+  subst hN
+  obtain ⟨x', hx'm⟩ := x'
+  obtain ⟨y', hy'm⟩ := y'
+  simp only at hx hz
+  subst hx hz
+  have key := weilPairing_mul_left m z ⟨x, hx'm⟩
+  rw [weilPairing_eq_zero_iff_comm, weilPairing_eq_zero_iff_comm (n := ℓ), weilPairing_eq_zero_iff,
+    weilPairing_eq_zero_iff]
+  exact iff_of_eq (congrArg (· = 1) key)
+
+/-- **Standard result.** The Weil pairing `e_ℓ` is nondegenerate for a prime `ℓ ≠ char k`: a
+class pairing trivially with all of `Pic⁰(F)[ℓ]` is zero. By E. W. Howe, *The Weil pairing and
+the Hilbert symbol*, Math. Ann. 305 (1996), 387–392, Theorem 1, `e_ℓ` is the Weil pairing
+`e_ℓ^λ` of `J[ℓ]` for the principal polarization `λ` of the Jacobian `J` (`Pic⁰(F) = J(k)`).
+That pairing is nondegenerate: J. S. Milne, *Abelian Varieties* (v2.00, 2008), §13, after
+D. Mumford, *Abelian Varieties*, §20, p. 184, and J. S. Milne, *Abelian Varieties* (in
+*Arithmetic Geometry*, Springer, 1986), §16.
+
+A Lean proof exists only for elliptic curves (TauCeti,
+`AlgebraicGeometry/EllipticCurve/Isogeny/MulByInt/WeilPairing/Basic.lean`,
+`weilPairing_nondegenerate`); Mathlib has no Weil pairing, and openai/math's Weil pairing of an
+abelian scheme is not linked to function fields. -/
+theorem weilPairing_nondegenerate_prime (hn : n.Prime) (x : PicTorsion hF n)
+    (h : ∀ y, weilPairing hF n x y = 0) : x = 0 := by
+  sorry
+
 /-- **Standard result.** The Weil pairing is nondegenerate when `n ≠ 0` in `k`: a class pairing
 trivially with all of `Pic⁰(F)[n]` is zero. Same references as `weilPairing_self`: by Howe's
 Theorem 1, `e_n` is the Weil pairing of `J[n]` for the principal polarization, which is perfect
 (Milne, *Abelian Varieties*, course notes, 2008, §13). The only Lean proof is for elliptic curves
-(TauCeti, `weilPairing_nondegenerate` in the same file). -/
+(TauCeti, `weilPairing_nondegenerate` in the same file).
+
+Proved from the prime case `weilPairing_nondegenerate_prime` and the divisibility of `Pic⁰(F)`
+(`exists_nsmul_eq`): if `x ≠ 0`, a multiple `x'` of `x` has prime order `ℓ`, and for `n = m ℓ`
+and `y' = m • z`, `e_ℓ(x', y') = e_n(x', z)` by `weilPairing_mul_left` and skew-symmetry. -/
 theorem weilPairing_nondegenerate (x : PicTorsion hF n) (h : ∀ y, weilPairing hF n x y = 0) :
     x = 0 := by
-  sorry
+  by_contra hx
+  have hn0 : n ≠ 0 := (NeZero.of_neZero_natCast k).out
+  have hx0 : (x : Pic0 hF) ≠ 0 := fun h0 ↦ hx (Subtype.ext h0)
+  set d := addOrderOf (x : Pic0 hF) with hd
+  have hdn : d ∣ n := addOrderOf_dvd_of_nsmul_eq_zero (AddSubgroup.torsionBy.nsmul_iff.mp x.2)
+  have hd0 : d ≠ 0 := fun h0 ↦ hn0 (Nat.eq_zero_of_zero_dvd (h0 ▸ hdn))
+  have hd1 : d ≠ 1 := fun h1 ↦ hx0 (AddMonoid.addOrderOf_eq_one_iff.mp h1)
+  set ℓ := d.minFac
+  have hℓ : ℓ.Prime := Nat.minFac_prime hd1
+  obtain ⟨c, hc⟩ := Nat.minFac_dvd d
+  obtain ⟨m, hm⟩ := (Nat.minFac_dvd d).trans hdn
+  rw [mul_comm] at hm
+  have hm0 : m ≠ 0 := by rintro rfl; exact hn0 (by rw [hm, zero_mul])
+  -- `x' = c • x` has order `ℓ`
+  set x' : Pic0 hF := c • (x : Pic0 hF)
+  have hx'ℓ : ℓ • x' = 0 := by rw [smul_smul, ← hc]; exact addOrderOf_nsmul_eq_zero _
+  have hx'0 : x' ≠ 0 := by
+    intro h0
+    have hcpos : 0 < c := Nat.pos_of_ne_zero (by rintro rfl; exact hd0 (by rw [hc, mul_zero]))
+    have := addOrderOf_le_of_nsmul_eq_zero hcpos h0
+    have hℓ2 := hℓ.two_le
+    rw [← hd, hc] at this
+    nlinarith
+  have : NeZero (ℓ : k) :=
+    ⟨fun h0 ↦ (NeZero.ne (n : k)) (by rw [hm, Nat.cast_mul, h0, mul_zero])⟩
+  have hx'mem : x' ∈ PicTorsion hF ℓ := AddSubgroup.torsionBy.nsmul_iff.mpr hx'ℓ
+  refine hx'0 (congrArg Subtype.val (weilPairing_nondegenerate_prime hℓ ⟨x', hx'mem⟩ ?_))
+  intro y'
+  obtain ⟨z, hz⟩ := exists_nsmul_eq hF hm0 (y' : Pic0 hF)
+  have hzmem : z ∈ PicTorsion hF n := AddSubgroup.torsionBy.nsmul_iff.mpr (by
+    rw [hm, mul_comm, mul_smul, hz, AddSubgroup.torsionBy.nsmul_iff.mp y'.2])
+  have hx'n : x' ∈ PicTorsion hF n := AddSubgroup.torsionBy.nsmul_iff.mpr (by
+    rw [hm, mul_smul, hx'ℓ, smul_zero])
+  refine (weilPairing_eq_zero_iff_of_mul hm (x := ⟨x', hx'n⟩) (z := ⟨z, hzmem⟩) rfl hz).mp ?_
+  have hcx : (⟨x', hx'n⟩ : PicTorsion hF n) = c • x := rfl
+  rw [hcx, map_nsmul, AddMonoidHom.smul_apply, h, smul_zero]
 
 /-- **Galois equivariance**: for a semilinear automorphism `(σ, τ)` of `k ⊆ F`,
 `e_n(τ x, τ y) = σ (e_n(x, y))`, where `τ x` is represented by the transported divisor. -/
