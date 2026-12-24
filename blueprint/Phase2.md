@@ -38,26 +38,28 @@ sequence. The images of the translates need not be distinct.
 
 `HeightQuotient.lean` tests boundedness on positive-dimensional quotient abelian
 varieties, including quotients with disconnected kernel. Each quotient comes with
-a projective embedding. For boundedness and divergence the logarithmic projective
-height is interchangeable with a symmetric ample canonical height by ample comparison
-and the bounded difference between Weil and canonical heights for a symmetric bundle.
-The comparison is only needed for each fixed quotient. It remains to formalize this
-comparison and the following two applications of §2, `lemma:height-decomposition`.
+a projective embedding. The two sequence arguments use the same height
+decomposition from §2, `lemma:height-decomposition`. Its existence and the
+construction of rational orthogonal projectors are still open.
 
-* If all quotient heights diverge, the isogeny in the decomposition cannot have a
-  low factor. Its projection to that factor would give a bounded quotient on a
-  subsequence. Use §4, `thm:all-high`.
-* Otherwise we have a bounded quotient $Q$ and divergence on every larger-dimensional
-  quotient. Compose an isogeny back from the product with the quotient map to $Q$.
-  If it is nonzero on any high factor, take the fastest such factor. Its contribution
-  has norm at least a positive constant times the square root of its scale by
-  `eq:sequence-nondegenerate`. All slower terms are little-oh of that square root.
-  This contradicts boundedness of the fixed multiple of the points on $Q$.
-  Thus the low factor surjects onto $Q$, and its dimension equals $\dim Q$ since
-  its projection is bounded. Use the low-factor argument at the end of §8.
+* If every quotient height diverges, a bounded factor would give a contradiction.
+  Restrict the given embedding to the image of the corresponding endomorphism.
+  This gives a positive-dimensional quotient with bounded height on the subsequence
+  (`HeightDecomposition.lean`).
+* In the other case, use the decomposition directly. If all scales diverge,
+  apply the all-high argument. Otherwise the bounded first projection has scale
+  one. Its image sequence eventually avoids each torsion coset of smaller dimension.
+  Indeed, the inverse image of such a coset is covered by finitely many proper
+  torsion cosets. Genericity and the hypothesis on $X$ exclude each of these
+  (`LowAvoid.lean`). This supplies the bounded coordinate for the end of §8
+  without comparing its dimension with that of the chosen quotient.
 
-Both cases still need the scaled Lie projectors and the enlarged products in
-`prop:sequence-implies-nondensity`. The strict dimension bound on the cosets gives
+In both cases `ScaledProjectors.lean` gives a fixed limit of rational projectors
+on a subsequence. For real scales, `LowScales.lean` rounds up before clearing
+denominators. The rounded normalization retains the uniform upper bounds.
+The two fixed-projector statements in `AbelianZP.lean` still require the Lie
+rank estimate and the enlarged products of `prop:sequence-implies-nondensity`.
+The strict dimension bound on the cosets gives
 the forbidden codimension. The normalized slower coordinates copied into each
 larger product tend to zero, so the complementary projector still sends the
 normalized points to zero. This contradicts §2, `thm:sequence`.
@@ -121,45 +123,60 @@ and the coefficients can be approximated in $\bar k$. Errors at
 most $|p|^n$ suffice for both inequalities of `HasCollarRoot`
 since the root has norm at most one.
 
-**Exterior patching.** `exists_tame_patching_sheets` uses one local
-parameter $t$ per branch point and depths inside disjoint branch
-disks avoiding the fixed analytic point. Here the common order is
-prescribed. The general patching goal for §6 chooses its own orders,
-which need not equal $\ell$.
+**Exterior patching.** In §4 the exponent $\ell$ is prescribed.
+The reduction of `exists_tame_patching_sheets` separates the following
+steps from the geometric gluing in §3.
 
-* Form the compositum of the auxiliary fields. The proofs of
-  `finite_compositum_fixed_by_inertia_powers` and `HasCollarRoot.mono`
-  give the same inertia bound and all the roots there.
-* To recover the analytic root from the estimates, use the coordinate
-  ring over the punctured line with coordinate $T=t^r$. This ring is
-  finite free over $\bar k[T,T^{-1}]$, a principal ideal domain.
-  In a basis $e_i$, the coefficients of a regular function $f$ are
-  $\operatorname{Tr}(e_i^* f)$ for the trace-dual basis of the function
-  field extension. Prolong both boundary Gauss norms to $M$. The
-  estimates apply also after every conjugation over $\bar k(T)$.
-  For $f=q_{n+1}-q_n$ or $f=q_n^\ell-T$ this bounds the coefficients
-  by $C|p|^n$ at both endpoints, where $C$ bounds the finitely many
-  conjugates of the $e_i^*$ there. The Laurent norm is the maximum
-  of the endpoint norms. Thus the sequence converges coefficientwise
-  in the annulus algebra, with limit $q$ satisfying $q^\ell=T$.
-* On the collar $q/t^j$ is an $\ell$-th root of $t$. Every horizontal
-  index divides $\ell$ since the horizontal inertia group on the
-  Galois cover is cyclic in residue characteristic zero.
-  The local normal form of §3 thus splits over each overlap. Patch
-  the exterior pullback to the trivial covers of the inner disks
-  and descend the finite étale upper cover to $\bar k$. The upper
-  cover has unchanged horizontal value groups.
-* Evaluate the exterior map of §3 on the $\widehat M$-valued points
-  coming from the embeddings of the upper field $D$ into $M$. All
-  lie over the same base point with its specified map of completed
-  residue fields. The group $B$ preserves the normalized absolute
-  value and acts isometrically on $\widehat M$, fixing
-  $\widehat{\bar k}$. Thus evaluation is $B$-equivariant. Projection
-  to the input curve gives points over its generic point, hence
-  embeddings $E\to\widehat M$. Their values belong to $M$ since
-  they are algebraic over $K_0$ and $M$ is algebraically closed.
-  This gives a map from the sheets of $D$ to those of $E$.
-  Only the cover has to descend.
+* `BranchPlaces.lean` proves finiteness of the closed points of the
+  original curve below the branch locus. Away from a finite set, each
+  generator of $E/K_0$ is integral and has residue distinct from its
+  other conjugates. Thus inertia fixes every generator.
+* `horizontal_index_of_inertia_pow_fixes` in `InertiaIndex.lean`
+  shows that raising each value to the $\ell$-th power gives a base
+  value. Thus every local index above the place divides $\ell$.
+* In `RationalCollar.lean`, take $r=\ell j+1$. The uniform estimates
+  give a unit $q$ satisfying $q^\ell=t^r$ on the closed collar.
+  Thus $q/t^j$ is an $\ell$-th root of $t$ on the annulus with
+  depths $[a/r,b/r]$. Apply `collarSplitProduct` to this root for
+  every list of local indices dividing $\ell$.
+* `ExteriorSheets.lean` uses a separate affine evaluation for each
+  embedding $i$ of the upper field, with values in the completion of
+  its image. Normality puts $E$ in the closure of that image. Thus
+  the stabilizer of $i$ fixes the inclusion of $E$. Transport the
+  inclusion from one representative per orbit to obtain a map of
+  sheets commuting with $B$.
+
+**Remaining gluing step.** For `exists_exterior_evaluations_of_rational_splits`,
+take a parameter at each chosen place of $F$. Constant extension is
+unramified, so this parameter works at each geometric point above it.
+Every branch point lies above a chosen place, since geometric inertia
+lifts to the prolongation and fixes the residues there. In the cyclic
+value groups at such a point the index $e$ is characterized by
+`HorizontalIndexAt`. Exactly the multiples $n$ of $e$ send every
+value to a base value under the $n$-th power map. Shrink the disks
+as in `lem:local-normal-form`, choosing a common depth below all
+disks over each base place. Use the splitting hypothesis with the
+actual list of local indices at each geometric branch point.
+
+The algebra on the full inverse image of a closed annulus is reduced
+affinoid, hence complete in its uniform norm. To check the norm test
+in `SplitsOnRationalCollar` for a regular function $z$, use its monic
+characteristic polynomial over $\bar k(t)$. Its coefficients are
+Laurent polynomials by integrality over the punctured line. Prolong
+the two boundary Gauss norms to $M$. A bound $|p|^n$ for all conjugates
+of $z$ there bounds the coefficient of codegree $j$ by $|p|^{nj}$ on
+both boundaries, hence everywhere by the Laurent norm formula. The
+monic equation gives the bound $|p|^n$ for $z$ even at points where
+evaluation has a kernel.
+
+Restrict to the relevant disk and open overlap. Glue the exterior
+pullback to trivial inner covers using the full product splitting,
+then algebraize and choose a connected component as in `prop:patching`.
+Descend the finite étale cover over the auxiliary curve as in §6. Its
+horizontal value groups are unchanged. For every embedding of its
+field over $K_0$, the completion of the image contains the completed
+constants. Apply `lem:point-transfer` with this completion to obtain
+the required evaluation. Only the cover has to descend.
 
 ### From the map on sheets to approximation
 

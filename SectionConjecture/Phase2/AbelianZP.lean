@@ -3,7 +3,8 @@ import SectionConjecture.AbelianVarieties.Subvariety.Relative
 import SectionConjecture.Phase2.GenericSequence
 import SectionConjecture.Phase2.HeightDecomposition
 import SectionConjecture.Phase2.RationalProjections
-import SectionConjecture.Phase2.ScaledProjectors
+import SectionConjecture.Phase2.LowScales
+import SectionConjecture.Phase2.LowAvoid
 
 /-!
 # Phase 2: abelian Zilber–Pink non-density
@@ -69,7 +70,11 @@ at most `d` by continuity of minors. For the enlarged products of prefixes use
 genericity for the fiber bounds and the indicated prefix estimates after
 normalization. The orthogonal projection away from the limit image kills
 the same image even if the isogeny changed the metric. Apply the all-high
-sequence theorem. This needs further decomposition. -/
+sequence theorem. Its high-factor nondegeneracy already excludes a proper
+torsion coset containing the sequence. Indeed, take a nonzero endomorphism
+killing the underlying subgroup and apply the prefix lower bound at the
+last summand on which it is nonzero. Its value on the sequence is torsion,
+so the resulting height is zero. This needs further decomposition. -/
 theorem no_fixed_projector_allHigh (G : AbVar k) (X : Set G.sch.left) (hc : IsClosed X)
     (hi : IsIrreducible X) (x : ℕ → G.Point k) (hx : ∀ i, image (x i) ∈ X)
     (hgen : ZariskiGeneric X x) {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -91,6 +96,17 @@ theorem no_fixed_projector_allHigh (G : AbVar k) (X : Set G.sch.left) (hc : IsCl
 
 end AllHigh
 
+/-- The strict codimension bound of §2, `prop:sequence-implies-nondensity`,
+forces positive ambient dimension. -/
+theorem ExceptionalSequence.dim_pos {k : Type} [Field k] {G : AbVar k}
+    {X : Set G.sch.left} {x : ℕ → G.Point k} {C : ℕ → TorsionCoset G} {d : ℕ}
+    (h : ExceptionalSequence X x C d) (hi : IsIrreducible X) : 0 < G.dim := by
+  have hX : 0 ≤ topologicalKrullDim X := by
+    have : IrreducibleSpace X := isIrreducible_iff_irreducibleSpace.mp hi
+    exact Order.krullDim_nonneg_iff.mpr
+      ⟨⟨Set.univ, IrreducibleSpace.isIrreducible_univ X, isClosed_univ⟩⟩
+  exact lt_of_le_of_lt (add_nonneg (Nat.cast_nonneg d) hX) h.codim
+
 /-- **Large, needs further decomposition.** The all-high case of §2,
 `prop:sequence-implies-nondensity`, in *The Abelian Zilber–Pink Conjecture*
 (24 September 2026, `02-sequences.tex`, lines 186–336). In `lemma:height-decomposition`,
@@ -104,12 +120,7 @@ theorem no_exceptionalSequence_allHigh {k : Type} [Field k] [CharZero k] [IsAlgC
     (hi : IsIrreducible X) (hn : NoProperTorsionCoset G X)
     (x : ℕ → G.Point k) (C : ℕ → TorsionCoset G) (d : ℕ) (h : ExceptionalSequence X x C d)
     (hhigh : ∀ Q : HeightQuotient G, Tendsto (fun i => Q.height (x i)) atTop atTop) : False := by
-  have hX : 0 ≤ topologicalKrullDim X := by
-    have : IrreducibleSpace X := isIrreducible_iff_irreducibleSpace.mp hi
-    exact Order.krullDim_nonneg_iff.mpr
-      ⟨⟨Set.univ, IrreducibleSpace.isIrreducible_univ X, isClosed_univ⟩⟩
-  have hG : 0 < G.dim := lt_of_le_of_lt (add_nonneg (Nat.cast_nonneg d) hX) h.codim
-  obtain ⟨V, v, v', H, hH, hex⟩ := exists_heightDecomposition G hG x
+  obtain ⟨V, v, v', H, hH, hex⟩ := exists_heightDecomposition G (h.dim_pos hi) x
   obtain ⟨a, ha, ⟨S⟩⟩ := exists_highScales_of_decomposition x H hH hhigh hex
   obtain ⟨m, E, hE, W, w, w', w'', L, hL, hproj⟩ := exists_rational_projections G
   obtain ⟨A, hA⟩ := exists_bounded_projector_coefficients E L hL hproj
@@ -121,15 +132,42 @@ theorem no_exceptionalSequence_allHigh {k : Type} [Field k] [CharZero k] [IsAlgC
   exact no_fixed_projector_allHigh G X hc hi _ h''.mem h''.generic H hH T
     T.lower_prefix T.tendsto_sum_sum_slower d h.codim E hE z hz hl
 
-/-- **Large, needs further decomposition.** The low-factor case of §2,
-`prop:sequence-implies-nondensity`, in *The Abelian Zilber–Pink Conjecture*
-(24 September 2026, `02-sequences.tex`, lines 186–336). Compose an isogeny back from
-the product in `lemma:height-decomposition` with the map to `Q.A`. By height comparison
-and `eq:sequence-nondegenerate`, the fastest high factor on which this composite is
-nonzero would contradict boundedness on `Q`. Thus the low factor surjects onto `Q.A`,
-and maximality gives equality of dimensions. The projector and enlarged products now
-give the forbidden data of `thm:sequence` with a low factor. Its proof concludes in §8
-(`08-cut.tex`, lines 332–346) by `lemma:fixed-low-point` or `prop:product-cut`. -/
+/-- **Exclusion of a fixed limit projector with one bounded factor**, §2,
+`eq:initial-limit-projector` through `eq:forbidden-sequence`, and the end
+of §8 (`08-cut.tex`, lines 332–346) in *The Abelian Zilber–Pink Conjecture*
+(24 September 2026). Use the given image as the first factor. It already has
+scale one and eventually avoids every fixed proper torsion coset. The other
+factors have divergent scales. Use genericity for the fiber bounds of the
+prefix projections, and separation of the scales to discard the slower
+coordinates after normalization. As in the all-high case, the limit has
+Lie rank at most `d` by continuity of minors. Apply the sequence theorem
+with a low factor, using `lemma:fixed-low-point` or `prop:product-cut`.
+This needs further decomposition. -/
+theorem no_fixed_projector_low {k : Type} [Field k] [CharZero k] [IsAlgClosed k]
+    [Algebra.IsAlgebraic ℚ k] (G : AbVar k) (X : Set G.sch.left)
+    (hc : IsClosed X) (hi : IsIrreducible X) (x : ℕ → G.Point k)
+    (hx : ∀ i, image (x i) ∈ X) (hgen : ZariskiGeneric X x)
+    {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (h : G.Point k →+ V) (hh : IsHeightNorm h) (D : HeightDecomposition x h)
+    (l : Fin D.s) (hl : D.low = some l) (B : Subvariety G)
+    (hB : ∀ y : G.Point k, y ∈ B.points ↔ ∃ t, D.e l t = y)
+    (hb : ∃ c : ℝ, ∀ i, ‖h (D.e l (x i))‖ ≤ c)
+    (ha : ∀ C : TorsionCoset G, C.B.dim < B.dim →
+      ∀ᶠ i in Filter.atTop, D.e l (x i) ∉ C.points)
+    (d : ℕ) (hd : (d : WithBot ℕ∞) + topologicalKrullDim X < G.dim)
+    {m : ℕ} (E : Fin m → (G.Point k →+ G.Point k)) (hE : ∀ a, Represented (E a))
+    (z : Fin m → ℝ) (hz : z ∈ closure (projectorCoefficients E d))
+    (hlm : Tendsto (fun n => D.normalized n (AddMonoidHom.id _) -
+      ∑ a, z a • D.normalized n (E a)) atTop (𝓝 0)) : False := by
+  sorry
+
+/-- **The low-factor case of §2**, `prop:sequence-implies-nondensity`, in
+*The Abelian Zilber–Pink Conjecture* (24 September 2026). Apply the general
+height decomposition directly. If all scales diverge we already have the
+all-high contradiction. Otherwise the first projected sequence is bounded
+and avoids proper torsion cosets by pullback. This is exactly the low
+coordinate needed in `def:sequence-data`, so no identification of the
+low factor with the chosen maximal bounded quotient is necessary. -/
 theorem no_exceptionalSequence_low {k : Type} [Field k] [CharZero k] [IsAlgClosed k]
     [Algebra.IsAlgebraic ℚ k] (G : AbVar k) (X : Set G.sch.left) (hc : IsClosed X)
     (hi : IsIrreducible X) (hn : NoProperTorsionCoset G X)
@@ -137,7 +175,24 @@ theorem no_exceptionalSequence_low {k : Type} [Field k] [CharZero k] [IsAlgClose
     (Q : HeightQuotient G) (M : ℝ) (hbound : ∀ i, Q.height (x i) ≤ M)
     (hmax : ∀ R : HeightQuotient G, Q.A.dim < R.A.dim →
       Tendsto (fun i => R.height (x i)) atTop atTop) : False := by
-  sorry
+  obtain ⟨V, v, v', H, hH, a, ha, ⟨D⟩⟩ := exists_heightDecomposition G (h.dim_pos hi) x
+  obtain ⟨m, E, hE, W, w, w', w'', L, hL, hproj⟩ := exists_rational_projections G
+  obtain ⟨A, hA⟩ := exists_bounded_projector_coefficients E L hL hproj
+  have h' := h.comp ha
+  obtain ⟨z, hz, u, hu, hl⟩ := D.exists_limit_projector (d := d) E hE A
+    (fun B _ => hA B) (C ∘ a) h'.mem_coset (fun i => (h'.dim_eq i).le)
+  let T := D.comp u hu
+  have h'' := h'.comp hu
+  cases hlow : T.low with
+  | none =>
+    let S := T.toHighScalesOfNone hlow
+    exact no_fixed_projector_allHigh G X hc hi _ h''.mem h''.generic H hH S
+      S.lower_prefix S.tendsto_sum_sum_slower d h.codim E hE z hz hl
+  | some l =>
+    obtain ⟨B, hB, hb, havoid⟩ := T.exists_low_image l hlow
+      (h''.generic.eventually_avoid_image hn _ (T.represented l))
+    exact no_fixed_projector_low G X hc hi _ h''.mem h''.generic H hH T l hlow B hB hb
+      havoid d h.codim E hE z hz hl
 
 /-- Phase 2. Abelian Zilber–Pink non-density.
 openai/math, *The Abelian Zilber–Pink Conjecture* (24 September 2026), Theorem
