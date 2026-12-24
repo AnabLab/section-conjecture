@@ -1,6 +1,7 @@
 import SectionConjecture.AbelianVarieties.Cosets
 import SectionConjecture.AbelianVarieties.Represented
 import SectionConjecture.LogBound.Projection.Recovery
+import SectionConjecture.Standard.RationalEndomorphisms
 import OAI.NumberTheory.ShaAV.Pow.Points
 import Mathlib.RingTheory.Localization.BaseChange
 
@@ -26,19 +27,6 @@ namespace SectionConjecture.Phase2
 open AV
 
 variable {k : Type} [Field k]
-
-/-- **Semisimplicity of the rational endomorphism algebra** (Poincaré reducibility):
-`End⁰(G) = ℚ ⊗ End(G)` is a semisimple `ℚ`-algebra. Mumford, *Abelian Varieties*, §19,
-from Theorem 1 (Poincaré): `G` is isogenous to `∏ Gᵢ^{nᵢ}` with `Gᵢ` simple and pairwise
-non-isogenous, so `End⁰(G) ≅ ∏ M_{nᵢ}(End⁰(Gᵢ))` with each `End⁰(Gᵢ)` a division algebra. Here
-`End(G)` is `LogBound.Projection.ring G k`, the represented endomorphisms of the geometric
-points: since `k` is algebraically closed and `G` is reduced, a morphism `G → G` is
-determined by its action on `G(k)`, and it is a homomorphism when that action is additive.
-Used in §2, `lemma:height-decomposition`, of *The Abelian Zilber–Pink Conjecture*
-(24 September 2026, `02-sequences.tex`, lines 210–213). -/
-theorem isSemisimpleRing_rationalEnd [CharZero k] [IsAlgClosed k] (G : AbVar k) :
-    IsSemisimpleRing (ℚ ⊗[ℤ] LogBound.Projection.ring G k) := by
-  sorry
 
 /-- **Poincaré reducibility**, in the form used in the proof of §2,
 `lemma:height-decomposition`, of *The Abelian Zilber–Pink Conjecture*
@@ -101,7 +89,7 @@ theorem exists_idempotent_of_leftIdeal [CharZero k] [IsAlgClosed k] (G : AbVar k
         obtain ⟨m, hm, r, hr⟩ := hden a
         refine ⟨m * n, Nat.mul_pos hm hn, r * j, hmul _ _ r.2 hj, ?_⟩
         rw [smul_eq_mul, hι, ← hr, ← hx, smul_mul_smul_comm] }
-  have := isSemisimpleRing_rationalEnd G
+  have := Standard.isSemisimpleRing_rationalEnd G
   obtain ⟨e, he, hIe⟩ := IsSemisimpleRing.ideal_eq_span_idempotent I
   have hxe : ∀ x ∈ I, x * e = x := by
     intro x hx
