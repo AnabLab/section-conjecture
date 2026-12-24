@@ -62,7 +62,7 @@ private theorem norm_eq_of_mem_decompositionSubgroup {K E : Type} [Field K] [Fie
 
 /-- An arithmetic automorphism stabilizing the valuation ring pulled back from a fixed
 p-adic embedding is induced by a local absolute Galois element. -/
-private theorem exists_gqp_of_mem_decompositionSubgroup {K F : Type} [Field K] [NumberField K]
+theorem exists_gqp_of_mem_decompositionSubgroup {K F : Type} [Field K] [NumberField K]
     [Field F] [Algebra K F] {p : ℕ} [Fact p.Prime] (j : Kbar K F →+* Qpbar p)
     (σ : GK K F) (hσ : σ ∈ decompositionSubgroup K ((integers (Qpbar p)).comap j)) :
     ∃ τ : GQp p, ∀ x, j (σ x) = τ (j x) := by
