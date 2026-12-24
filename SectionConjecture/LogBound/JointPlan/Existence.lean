@@ -3,6 +3,10 @@ import SectionConjecture.Inputs.OpenAI
 import SectionConjecture.LogBound.Extension.Choice
 import SectionConjecture.LogBound.Fibres.Window
 import SectionConjecture.LogBound.JointPlan.Assembly
+import SectionConjecture.LogBound.GridInputs.Path
+import SectionConjecture.LogBound.GridInputs.Extension
+import SectionConjecture.LogBound.GridInputs.Resolution
+import SectionConjecture.LogBound.JointInputs.Existence
 
 /-!
 # The simultaneous choices in the logarithm bound
@@ -23,7 +27,7 @@ variable {k : Type} [Field k] [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic 
   {G : AbVar k} {U : Set G.sch.left} {m : ℕ} {y : G.Point (PadicAlgCl p)}
   {x : Counterexample G U m y}
 
-/-- **Large, needs further decomposition.** Sections 12–14 and
+/-- Sections 12–14 and
 17–23, Theorem 19.1 (`thm:pair5`), addendum Statement 9
 (`st:191`), Appendices A–C and erratum A-1.
 
@@ -57,6 +61,10 @@ theorem design (c : x.Coordinates) (oai : OpenAIInputs) (ci : ClassicalInputs)
         0 < ε ∧ ∀ t : ℕ, 1 ≤ t → ∀ δ : ℝ, 0 < δ → δ ≤ 1 →
           ∃ v : JointPlan.Design p r.window.toBand r.round (2 * f.π.a),
             v.Scheduled F ε d R t δ := by
-  sorry
+  have supply := GridInputs.supply GridInputs.paths GridInputs.extend GridInputs.resolve
+  obtain ⟨C₁, hC⟩ := jointInputs c oai ci o b f l ha hT
+  refine ⟨C₁, fun r hr d R hd hR => ?_⟩
+  obtain ⟨F, ε, hε, h⟩ := hC r hr d R hd hR
+  exact ⟨F, ε, hε, fun t ht δ hδ hδ' => (h t ht δ hδ hδ').design supply⟩
 
 end SectionConjecture.LogBound.Counterexample
