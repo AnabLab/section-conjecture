@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.MarkedTests
 import SectionConjecture.PartI.CurveRestriction
+import SectionConjecture.Standard.GeometricPi1Generators
 
 /-!
 # The covers `C_n` of a geometrically abelian section (draft §5)
@@ -90,18 +91,62 @@ theorem coverSubgroup_antitone (f : GK K F → Pi1 K F) (p : ℕ) :
 theorem coverField_monotone (f : GK K F → Pi1 K F) (p : ℕ) : Monotone (coverField f p) :=
   fun _ _ h ↦ fixedField_le (Subgroup.comap_mono (coverSubgroup_antitone f p h))
 
-/-- **The covers `C_n` are finite** (draft §5, splitglobal.tex l.11–12, "covers `C_n` with
-geometric deck group `J_X[p^n]`"). The subgroup `f(G_K)·Δ_n` is closed, as the product of the
-compact set `f(G_K)` and the closed subgroup `Δ_n`, and its index is that of `Δ_n` in `Δ`. That
-index is finite: `Δ` is the geometric étale fundamental group of the curve, and `Δ/Δ_n` is
-`H₁(X_{K̄}, ℤ/p^n)`, dual to `J_X[p^n] ≅ (ℤ/p^n)^{2g}`. -/
-theorem isOpen_coverSubgroup [CharZero K] (hF : IsCurveFunctionField K F)
-    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
-    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
-      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
-    (p : ℕ) [Fact p.Prime] (n : ℕ) :
-    IsOpen (coverSubgroup f p n : Set (Pi1 K F)) := by
-  sorry
+/-- Restriction to the constants is continuous on `π₁(X)`. -/
+theorem continuous_pi1Res : Continuous (pi1Res K F) :=
+  (QuotientGroup.isQuotientMap_mk (inertiaKernel K F)).continuous_iff.mpr (continuous_res K F)
+
+open scoped commutatorElement in
+/-- The image of `Δ` in `π₁(X)/Δ_n`, that is `Δ/Δ_n`, is finite: `Δ` is topologically finitely
+generated, and `Δ/Δ_n` is abelian of exponent dividing `p^n`. -/
+theorem finite_map_ker_abelianLevel [CharZero K] (hF : IsCurveFunctionField K F) {p : ℕ}
+    (hp : 0 < p) (n : ℕ) :
+    Finite ((pi1Res K F).ker.map (QuotientGroup.mk' (abelianLevel K F p n))) := by
+  obtain ⟨S, hS, hSΔ⟩ := Standard.exists_finite_topologicalClosure_closure_eq_ker hF
+  set D := abelianLevel K F p n
+  set Δ := (pi1Res K F).ker
+  set π := QuotientGroup.mk' D
+  set H := Subgroup.closure S
+  have hHΔ : H ≤ Δ := by
+    rw [← hSΔ]
+    exact Subgroup.le_topologicalClosure H
+  set M := H.map π
+  have hcomm (a b : M) : a * b = b * a := by
+    refine Subtype.ext ?_
+    obtain ⟨x, hx, hxa⟩ := a.2
+    obtain ⟨y, hy, hyb⟩ := b.2
+    change (a : Pi1 K F ⧸ D) * b = b * a
+    rw [← hxa, ← hyb, ← map_mul, ← map_mul, QuotientGroup.mk'_apply, QuotientGroup.mk'_apply,
+      QuotientGroup.eq]
+    have : (x * y)⁻¹ * (y * x) = ⁅y⁻¹, x⁻¹⁆ := by group
+    rw [this]
+    exact Subgroup.le_topologicalClosure _ (Subgroup.mem_sup_left
+      (Subgroup.commutator_mem_commutator (Δ.inv_mem (hHΔ hy)) (Δ.inv_mem (hHΔ hx))))
+  let : CommGroup M := { (inferInstance : Group M) with mul_comm := hcomm }
+  have hfg : Group.FG M := by
+    rw [Group.fg_iff_subgroup_fg, Subgroup.fg_iff]
+    exact ⟨π '' S, (MonoidHom.map_closure π S).symm, hS.image π⟩
+  have htors : IsMulTorsion M := by
+    intro a
+    obtain ⟨x, hx, hxa⟩ := a.2
+    refine isOfFinOrder_iff_pow_eq_one.mpr ⟨p ^ n, ?_, Subtype.ext ?_⟩
+    · exact pow_pos hp n
+    · change (a : Pi1 K F ⧸ D) ^ p ^ n = 1
+      rw [← hxa, ← map_pow, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
+      exact Subgroup.le_topologicalClosure _ (Subgroup.mem_sup_right
+        (Subgroup.subset_normalClosure ⟨x, hHΔ hx, rfl⟩))
+  have hMfin : Finite M := CommGroup.finite_of_fg_isMulTorsion M htors
+  -- The preimage of `M` is a finite union of cosets of the closed `Δ_n`, so it is closed and
+  -- contains `Δ`.
+  have hDcl : IsClosed (D : Set (Pi1 K F)) := Subgroup.isClosed_topologicalClosure _
+  have hMcl : IsClosed ((M.comap π : Subgroup (Pi1 K F)) : Set (Pi1 K F)) := by
+    have : IsClosed ((M : Subgroup (Pi1 K F ⧸ D)) : Set (Pi1 K F ⧸ D)) :=
+      (Set.toFinite _).isClosed
+    exact this.preimage QuotientGroup.continuous_mk
+  have hΔ : Δ ≤ M.comap π := by
+    rw [← hSΔ]
+    exact Subgroup.topologicalClosure_minimal _ (Subgroup.le_comap_map π H) hMcl
+  have hle : Δ.map π ≤ M := Subgroup.map_le_iff_le_comap.mpr hΔ
+  exact Finite.Set.subset (M : Set (Pi1 K F ⧸ D)) hle
 
 section Section
 
@@ -183,6 +228,59 @@ theorem coverSubgroup_inf_ker_normal :
   infer_instance
 
 end Section
+
+/-- **The covers `C_n` are finite** (draft §5, splitglobal.tex l.11–12, "covers `C_n` with
+geometric deck group `J_X[p^n]`"). The subgroup `f(G_K)·Δ_n` is closed, as the product of the
+compact set `f(G_K)` and the closed subgroup `Δ_n`, and its index is that of `Δ_n` in `Δ`. That
+index is finite: `Δ` is the geometric étale fundamental group of the curve, and `Δ/Δ_n` is
+`H₁(X_{K̄}, ℤ/p^n)`, dual to `J_X[p^n] ≅ (ℤ/p^n)^{2g}`. Here finiteness of `Δ/Δ_n` comes from the
+topological finite generation of `Δ` (`finite_map_ker_abelianLevel`). -/
+theorem isOpen_coverSubgroup [CharZero K] (hF : IsCurveFunctionField K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (p : ℕ) [Fact p.Prime] (n : ℕ) :
+    IsOpen (coverSubgroup f p n : Set (Pi1 K F)) := by
+  set D := abelianLevel K F p n
+  set C := coverSubgroup f p n
+  have hDcl : IsClosed (D : Set (Pi1 K F)) := Subgroup.isClosed_topologicalClosure _
+  have hr : Continuous (pi1Res K F) := continuous_pi1Res
+  -- `C` is the preimage of `Δ_n` under `x ↦ f(π x)⁻¹ x`, hence closed.
+  have hC : (C : Set (Pi1 K F)) = (fun x ↦ (f (pi1Res K F x))⁻¹ * x) ⁻¹' D := by
+    ext x
+    constructor
+    · intro hx
+      obtain ⟨g, hg⟩ := exists_mem_abelianLevel_of_mem_coverSubgroup f hab p n hx
+      have h := MonoidHom.mem_ker.mp (abelianLevel_le_ker p n hg)
+      rw [map_mul, map_inv, hres, inv_mul_eq_one] at h
+      change (f (pi1Res K F x))⁻¹ * x ∈ D
+      rwa [← h]
+    · intro hx
+      have h := C.mul_mem (mem_coverSubgroup f p n (pi1Res K F x))
+        (abelianLevel_le_coverSubgroup f p n hx)
+      rwa [mul_inv_cancel_left] at h
+  have hCcl : IsClosed (C : Set (Pi1 K F)) := by
+    rw [hC]
+    exact hDcl.preimage ((hcont.comp hr).inv.mul continuous_id)
+  -- `Δ/Δ_n` is finite.
+  have hfin : Finite ((pi1Res K F).ker.map (QuotientGroup.mk' D)) :=
+    finite_map_ker_abelianLevel hF (Fact.out : p.Prime).pos n
+  have : C.FiniteIndex := by
+    have hle : D ≤ C := abelianLevel_le_coverSubgroup f p n
+    have : Finite (Pi1 K F ⧸ C) := by
+      refine Finite.of_surjective
+        (fun y : (pi1Res K F).ker.map (QuotientGroup.mk' D) ↦
+          Subgroup.quotientMapOfLE hle (y : Pi1 K F ⧸ D)) fun z ↦ ?_
+      obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective z
+      have hx : x * (f (pi1Res K F x))⁻¹ ∈ (pi1Res K F).ker := by
+        rw [MonoidHom.mem_ker, map_mul, map_inv, hres, mul_inv_cancel]
+      refine ⟨⟨QuotientGroup.mk' D _, Subgroup.mem_map_of_mem _ hx⟩, ?_⟩
+      change Subgroup.quotientMapOfLE hle (QuotientGroup.mk _) = _
+      rw [Subgroup.quotientMapOfLE_apply_mk, QuotientGroup.eq, mul_inv_rev, inv_inv,
+        mul_assoc, inv_mul_cancel, mul_one]
+      exact mem_coverSubgroup f p n _
+    exact Subgroup.finiteIndex_of_finite_quotient
+  exact C.isOpen_of_isClosed_of_finiteIndex hCcl
 
 section Field
 
