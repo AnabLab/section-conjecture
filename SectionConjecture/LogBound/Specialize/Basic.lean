@@ -183,6 +183,33 @@ theorem spec_rename_inr (g : Puiseux B K) :
   rw [pad_inr] at hk'
   exact hm (funext fun x => (congrFun hk' (Sum.inl x)).symm)
 
+omit [Fintype A] [Fintype B] in
+/-- Extending exponents in the `A`-variables by zero. -/
+theorem pad_inl (m : A → ℤ) :
+    pad (Function.Embedding.inl : A ↪ A ⊕ B) m = Sum.elim m (0 : B → ℤ) := by
+  funext s
+  cases s with
+  | inl x => exact pad_apply _ _ x
+  | inr y => exact pad_off _ _ fun ⟨_, hx⟩ => Sum.inl_ne_inr hx
+
+omit [Fintype B] in
+/-- For series in the `A`-variables only, the specialization is the constant `eval σ a g`. -/
+theorem spec_rename_inl (g : Puiseux A K) :
+    spec σ a (rename (Function.Embedding.inl : A ↪ A ⊕ B) g) = HahnSeries.C (eval σ a g) := by
+  ext k
+  rw [coeff_spec', HahnSeries.C_apply, HahnSeries.coeff_single]
+  by_cases hk : k = 0
+  · subst hk
+    rw [ite_eq_left_of_eq_true _ _ (eq_self _), eval]
+    refine tsum_congr fun m => ?_
+    rw [← pad_inl, coeff_rename, term]
+  · rw [ite_eq_right_of_eq_false _ _ (eq_false hk)]
+    refine (tsum_congr fun m => ?_).trans tsum_zero
+    rw [coeff_rename_off, map_zero, zero_mul]
+    rintro ⟨m', hm'⟩
+    rw [pad_inl] at hm'
+    exact hk (funext fun y => (congrFun hm' (Sum.inr y)).symm)
+
 variable {σ a}
 
 /-- The terms of `f` with fixed `B`-exponent are absolutely summable. -/
