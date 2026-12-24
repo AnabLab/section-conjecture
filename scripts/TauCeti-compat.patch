@@ -1,23 +1,57 @@
-Make nine TauCeti files compile with our Mathlib version.
+Make twenty-seven TauCeti files compile with our Mathlib version.
 
 TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 
 - `v.valueGroup` is `valueGroup (.ofClass v)` in our Mathlib,
 - `IsConcreteLE.le_iff` is `SetLike.le_def`,
 - `IsConcreteLE.not_le_iff_exists` is `SetLike.not_le_iff_exists`,
+- `IsConcreteLE.exists_of_lt` is `SetLike.exists_of_lt`,
 - `AlgEquiv.coe_toRingEquiv` is `AlgEquiv.coe_ringEquiv`,
+- `MonoidHom.ofClass` is `MonoidHomClass.toMonoidHom`, and `MonoidHom.coe_ofClass` is
+  `MonoidHom.coe_coe` (also additively),
+- `MulEquiv.toMonoidHom_trans` is `MulEquiv.coe_monoidHom_trans`, and
+  `MulEquiv.toMonoidHom_comp_toMonoidHom_symm` and its mirror are
+  `MulEquiv.coe_monoidHom_comp_coe_monoidHom_symm` and `coe_monoidHom_symm_comp_coe_monoidHom`,
+- `ULift.ext` takes its two arguments explicitly,
+- instances of `IsZeroApply`, `IsAddApply` and `IsSMulApply` need their field,
 - `IsLocalization.AtPrime.equivQuotMaximalIdeal` is a ring isomorphism already,
 - the ramification index in `HeightOneSpectrum.valuation_liesOver` is `Ideal.ramificationIdx'`.
+
+`Subgroup.card_ker_mul_card_range`, `Subgroup.relIndex_mul_card` and
+`MulAction.stabilizer_subgroupOf` are missing; the files that use them prove them. Two proofs
+needed other small changes: an `exact` in `Evens/Nontrivial` that timed out, and a `simp` in
+`Shapiro/Naturality` whose lemma no longer matched.
 
 The places and divisors of function fields and Riemann-Roch need six of the files (#259).
 `Different.Radical` needs two, `AffineModel/Extension` and
 `Different/Complementary` (#486, by Riccardo Brasca). The completed group algebra,
 `Profinite.CompletedGroupAlgebra`, needs `Group/Quotient/Basic` (#598, also by Riccardo Brasca).
+Continuous cohomology, `RepresentationTheory/Homological/ContCohomology`, needs eighteen (#605).
 
 scripts/cache-get.sh applies this patch. None of the files compiled before, so no
 older cached file depends on their text, and the key in scripts/cache-key.sh can stay.
 If you change a file that the cache already holds in compiled form, change the key too.
 
+--- a/TauCeti/Algebra/Group/Subgroup/Map.lean
++++ b/TauCeti/Algebra/Group/Subgroup/Map.lean
+@@ -124,7 +124,7 @@
+     (h' : B.map (f : H →* K) = C) :
+     (Subgroup.congrOfMapEq e h).trans (Subgroup.congrOfMapEq f h') =
+       Subgroup.congrOfMapEq (e.trans f)
+-        (by rw [MulEquiv.toMonoidHom_trans, ← _root_.Subgroup.map_map, h, h']) :=
++        (by rw [MulEquiv.coe_monoidHom_trans, ← _root_.Subgroup.map_map, h, h']) :=
+   MulEquiv.ext fun _ => Subtype.ext (by simp)
+ 
+ /-- Restricting an isomorphism to subgroups commutes with the inclusions of the subgroups. This is
+@@ -332,7 +332,7 @@
+     (R.map (MulAut.conj g).toMonoidHom).map (MulAut.conj h).toMonoidHom =
+       R.map (MulAut.conj (h * g)).toMonoidHom := by
+   simp only [Subgroup.map_map, MulEquiv.toMonoidHom_eq_coe,
+-    ← MulEquiv.toMonoidHom_trans, ← MulAut.mul_def, ← map_mul]
++    ← MulEquiv.coe_monoidHom_trans, ← MulAut.mul_def, ← map_mul]
+ 
+ /-- The image of a subgroup in `G ⧸ N`, pushed forward along the map `G ⧸ N →* H ⧸ M` induced by
+ `f`, is the image in `H ⧸ M` of the image of the subgroup under `f`.
 --- a/TauCeti/AlgebraicGeometry/Scheme/Place/Injective.lean
 +++ b/TauCeti/AlgebraicGeometry/Scheme/Place/Injective.lean
 @@ -61,7 +61,7 @@
@@ -120,6 +154,319 @@ If you change a file that the cache already holds in compiled form, change the k
      exact (mem_integers_restrict_iff k F P' f).mpr (h f hf)
  
  /-- **`P' ∣ P` by valuations**: `P'` lies over `P` exactly when the restriction of its valuation
+--- a/TauCeti/GroupTheory/Commutator.lean
++++ b/TauCeti/GroupTheory/Commutator.lean
+@@ -244,7 +244,7 @@
+ into that subgroup lands back inside it. -/
+ private theorem map_conj_closure_le {g : G} (h : ∀ y ∈ Y, g * y * g⁻¹ ∈ closure Y) :
+     (closure Y).map (MulAut.conj g) ≤ closure Y := by
+-  rw [MonoidHom.map_closure, MonoidHom.coe_ofClass, closure_le]
++  rw [MonoidHom.map_closure, MonoidHom.coe_coe, closure_le]
+   rintro - ⟨y, hy, rfl⟩
+   exact h y hy
+ 
+@@ -266,7 +266,7 @@
+   rw [SetLike.mem_coe, mem_normalizer_iff_map_conj_eq]
+   refine le_antisymm hle fun y hy => ⟨x⁻¹ * y * x, ?_, ?_⟩
+   · simpa using hle' ⟨y, hy, rfl⟩
+-  · rw [MonoidHom.coe_ofClass, MulAut.conj_apply]
++  · rw [MonoidHom.coe_coe, MulAut.conj_apply]
+     group
+ 
+ /-- Commutators of generators control the commutator subgroup, provided the target subgroup is
+--- a/TauCeti/GroupTheory/DoubleCoset/Orbits.lean
++++ b/TauCeti/GroupTheory/DoubleCoset/Orbits.lean
+@@ -356,6 +356,11 @@
+   rw [← card_stabilizer_subgroupOf hle, ← card_stabilizer_coset_eq_card_stabilizer_inv_smul,
+     card_fiber_orbitOfCosetTranslate_mul_card_stabilizer_coset hle]
+ 
++/-- The stabilizer in a subgroup `H` is the stabilizer in `G`, as a subgroup of `H`. -/
++private theorem stabilizer_subgroupOf {G α : Type*} [Group G] [MulAction G α] (H : Subgroup G)
++    (a : α) : stabilizer H a = (stabilizer G a).subgroupOf H :=
++  Subgroup.ext fun _ ↦ Iff.rfl
++
+ open scoped Pointwise in
+ /-- **The fibre size as a relative index.** The representative specialisation of
+ `card_fiber_orbitOfCosetTranslate_eq_index_stabilizer`: for `h : ℋ`, the number of coset classes
+@@ -375,7 +380,8 @@
+   calc _ = (stabilizer (stabilizer ℋ p) ((h : ℋ ⧸ 𝒢.subgroupOf ℋ))).index :=
+         card_fiber_orbitOfCosetTranslate_eq_index_stabilizer hle p _
+     _ = (MulAut.conj h • 𝒢.subgroupOf ℋ).relIndex (stabilizer ℋ p) := by
+-        rw [← stabilizer_quotientGroup_mk, Subgroup.relIndex, stabilizer_subgroupOf]
++        rw [← stabilizer_quotientGroup_mk, Subgroup.relIndex,
++          stabilizer_subgroupOf (stabilizer ℋ p)]
+     _ = _ := by
+         rw [← Subgroup.relIndex_pointwise_smul (MulAut.conj h)⁻¹, inv_smul_smul]
+         congr 1
+--- a/TauCeti/GroupTheory/GroupExtension/ZModFour.lean
++++ b/TauCeti/GroupTheory/GroupExtension/ZModFour.lean
+@@ -59,14 +59,14 @@
+     -- Exactness of `ℤ/2 → ℤ/4 → ℤ/2`, transported along `ofAdd`.
+     have h := (ZMod.exact_mulCastHom_castHom (m := 2) (n := 4) 2 rfl (toAdd y)).symm
+     simp only [MonoidHom.mem_range, MonoidHom.mem_ker, AddMonoidHom.toMultiplicative_apply_apply,
+-      RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, ofAdd_eq_one]
++      RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_coe, ofAdd_eq_one]
+     rw [← h, Set.mem_range]
+     exact toAdd.exists_congr fun x => by rw [← toAdd.apply_eq_iff_eq, toAdd_ofAdd]
+   rightHom_surjective := by
+     intro y
+     refine ⟨ofAdd ((toAdd y).cast), ?_⟩
+     rw [AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, RingHom.toAddMonoidHom_eq_coe,
+-      AddMonoidHom.coe_ofClass]
++      AddMonoidHom.coe_coe]
+     conv_rhs => rw [← ofAdd_toAdd y]
+     refine congrArg ofAdd ?_
+     generalize toAdd y = z
+@@ -97,7 +97,7 @@
+     rw [← map_mul, hgen, map_one]
+   have hred := s.rightHom_splitting (ofAdd 1)
+   rw [zmodFourExtension_rightHom, AddMonoidHom.toMultiplicative_apply_apply,
+-    RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass] at hred
++    RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_coe] at hred
+   revert hsq hred
+   generalize s (ofAdd 1) = x
+   revert x
+--- a/TauCeti/GroupTheory/Index/Exact.lean
++++ b/TauCeti/GroupTheory/Index/Exact.lean
+@@ -7,6 +7,7 @@
+ 
+ public import Mathlib.Algebra.Exact.Basic
+ public import Mathlib.GroupTheory.Index
++import Mathlib.Algebra.Group.Subgroup.Finite
+ import Mathlib.Tactic.Ring
+ 
+ /-!
+@@ -46,6 +47,13 @@
+ 
+ public section
+ 
++/-- The order-index formula, from `Subgroup.index_ker` and `Subgroup.card_mul_index`. -/
++@[to_additive /-- The order-index formula, from `AddSubgroup.index_ker` and
++`AddSubgroup.card_mul_index`. -/]
++theorem Subgroup.card_ker_mul_card_range {G G' : Type*} [Group G] [Group G'] (f : G →* G') :
++    Nat.card f.ker * Nat.card f.range = Nat.card G := by
++  rw [← Subgroup.index_ker, Subgroup.card_mul_index]
++
+ namespace MonoidHom
+ 
+ variable {A₀ A₁ A₂ A₃ A₄ A₅ A₆ A₇ A₈ : Type*} [Group A₀] [Group A₁] [Group A₂] [Group A₃]
+@@ -121,7 +129,7 @@
+ theorem finite (h : Function.MulExact f₀ f₁) [Finite A₀] [Finite A₂] : Finite A₁ := by
+   refine Nat.finite_of_card_ne_zero fun h₁ ↦ ?_
+   -- exactness of the bundled homomorphisms: `MonoidHom.coe_ofClass` holds by `rfl`
+-  have h' : Function.MulExact (MonoidHom.ofClass f₀) (MonoidHom.ofClass f₁) := h
++  have h' : Function.MulExact (MonoidHomClass.toMonoidHom f₀) (MonoidHomClass.toMonoidHom f₁) := h
+   have := MonoidHom.card_dvd_card_mul_card_of_exact _ _ h'.monoidHom_ker_eq.symm
+   rw [h₁, zero_dvd_iff] at this
+   exact Nat.mul_ne_zero Nat.card_pos.ne' Nat.card_pos.ne' this
+--- a/TauCeti/GroupTheory/Index/Indicator.lean
++++ b/TauCeti/GroupTheory/Index/Indicator.lean
+@@ -95,7 +95,7 @@
+     by_cases htop : H = ⊤
+     · subst H
+       exact ⟨1, by simp⟩
+-    · obtain ⟨a, -, ha⟩ := IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.mpr htop)
++    · obtain ⟨a, -, ha⟩ := SetLike.exists_of_lt (lt_top_iff_ne_top.mpr htop)
+       refine ⟨a, fun b ↦ ?_⟩
+       by_cases hb : b ∈ H
+       · exact Or.inr hb
+@@ -164,7 +164,7 @@
+     have hxone : (⊤ : Subgroup G).signIndicatorHom hindex x = 1 := by simp
+     exact Int.units_ne_iff_eq_neg.mpr (by simp) (hxone.symm.trans hx)
+   · intro htop u
+-    obtain ⟨a, -, ha⟩ := IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.mpr htop)
++    obtain ⟨a, -, ha⟩ := SetLike.exists_of_lt (lt_top_iff_ne_top.mpr htop)
+     rcases Int.units_eq_one_or u with rfl | rfl
+     · exact ⟨1, by simp⟩
+     · exact ⟨a, by simp [ha]⟩
+--- a/TauCeti/RepresentationTheory/Homological/ContCohomology/CharacterExtension.lean
++++ b/TauCeti/RepresentationTheory/Homological/ContCohomology/CharacterExtension.lean
+@@ -161,8 +161,8 @@
+       map_zero' := rfl
+       map_add' _ _ := rfl }
+   incl_equivariant g a := CharacterExtension.ext (by simp [htriv]) rfl
+-  proj_equivariant g x := ULift.ext (by simp [htriv])
+-  incl_injective a b h := ULift.ext (congrArg fst h)
++  proj_equivariant g x := ULift.ext _ _ (by simp [htriv])
++  incl_injective a b h := ULift.ext _ _ (congrArg fst h)
+   proj_surjective a := ⟨⟨0, a.down⟩, rfl⟩
+   exact x := ⟨fun h ↦ ⟨ULift.up x.fst, CharacterExtension.ext rfl (congrArg ULift.down h).symm⟩,
+     by rintro ⟨a, rfl⟩; rfl⟩
+@@ -202,7 +202,7 @@
+         (f : G → ULift (ZMod p)) g + (f : G → ULift (ZMod p)) h := fun g h ↦ by
+       have h1 := hf1 g h
+       have hg : g • (f : G → ULift (ZMod p)) h = (f : G → ULift (ZMod p)) h :=
+-        ULift.ext (by simp [htriv])
++        ULift.ext _ _ (by simp [htriv])
+       rw [hg] at h1
+       rw [h1, add_comm]
+     have hae : ∀ g h : G, (shortExact χ htriv).incl
+@@ -220,10 +220,10 @@
+     have hδ := (shortExact χ htriv).explicitDelta1_apply f hec (fun g ↦ rfl) ha hae
+     simp only [QuotientAddGroup.mk'_apply] at hδ
+     rw [hδ, H1EquivOfSmulEqSelf_symm_apply, explicitCup11_mk]
+-    refine congrArg (H2pi G (ULift (ZMod p))) (Subtype.ext (funext fun q ↦ ULift.ext ?_))
++    refine congrArg (H2pi G (ULift (ZMod p))) (Subtype.ext (funext fun q ↦ ULift.ext _ _ ?_))
+     obtain ⟨g, h⟩ := q
+     have hg : g • (f : G → ULift (ZMod p)) h = (f : G → ULift (ZMod p)) h :=
+-      ULift.ext (by simp [htriv])
++      ULift.ext _ _ (by simp [htriv])
+     simp [hg, smulAddHom_apply]
+ 
+ end ShortExact
+--- a/TauCeti/RepresentationTheory/Homological/ContCohomology/Coinduced/Discrete.lean
++++ b/TauCeti/RepresentationTheory/Homological/ContCohomology/Coinduced/Discrete.lean
+@@ -165,12 +165,15 @@
+ 
+ /-- The zero is pointwise, so that Mathlib's `sum_apply` applies. -/
+ instance : IsZeroApply (DiscreteCoind G U A) G A where
++  zero_apply _ := rfl
+ 
+ /-- The addition is pointwise, so that Mathlib's `sum_apply` applies. -/
+ instance : IsAddApply (DiscreteCoind G U A) G A where
++  add_apply _ _ _ := rfl
+ 
+ /-- The `ℕ`-action is pointwise, so that Mathlib's `FunLike.coe_smul` and `smul_apply` apply. -/
+ instance : IsSMulApply ℕ (DiscreteCoind G U A) G A where
++  smul_apply _ _ _ := rfl
+ 
+ /-- A natural number killing `A` kills `Coind_U^G A`. -/
+ theorem nsmul_eq_zero {n : ℕ} (hA : ∀ a : A, n • a = 0) (f : DiscreteCoind G U A) : n • f = 0 :=
+--- a/TauCeti/RepresentationTheory/Homological/ContCohomology/Corestriction/IndexTwo/Basic.lean
++++ b/TauCeti/RepresentationTheory/Homological/ContCohomology/Corestriction/IndexTwo/Basic.lean
+@@ -147,7 +147,7 @@
+     simp only [cocyclesMap1_coe, cochainsMap1_apply, ContinuousMonoidHom.coe_subgroupSubtype,
+       Subgroup.subtype_apply, AddMonoidHom.id_apply, coe_cocyclesCor1,
+       cochainsCor1_indexTwoTransversal_apply_coe hU hs, AddSubgroup.coe_add, Pi.add_apply,
+-      DistribSMul.toAddMonoidHom_apply, MonoidHom.coe_ofClass,
++      DistribSMul.toAddMonoidHom_apply, MonoidHom.coe_coe,
+       Subgroup.inverseConjugationHom_apply]
+     exact add_comm _ _
+ 
+--- a/TauCeti/RepresentationTheory/Homological/ContCohomology/Corestriction/Trace/DegreeTwo.lean
++++ b/TauCeti/RepresentationTheory/Homological/ContCohomology/Corestriction/Trace/DegreeTwo.lean
+@@ -108,7 +108,7 @@
+     -- the `MulActionHom` coercion of the trace, so the motive is not type-correct at reducible
+     -- transparency. Unifying against the lemma instead leaves only the coercions to unfold.
+     refine Eq.trans ?_ (cocyclesMap2_apply G (DiscreteCoind G U M) G M _ _ _ _ _ γ η).symm
+-    simp only [coe_coindCocycle2, ContinuousMonoidHom.id_toFun, AddMonoidHom.coe_ofClass]
++    simp only [coe_coindCocycle2, ContinuousMonoidHom.id_toFun, AddMonoidHom.coe_coe]
+ 
+ end Cohomology
+ 
+--- a/TauCeti/RepresentationTheory/Homological/ContCohomology/Corestriction/Transitivity.lean
++++ b/TauCeti/RepresentationTheory/Homological/ContCohomology/Corestriction/Transitivity.lean
+@@ -414,7 +414,7 @@
+             V.subgroupOf U →* V) (AddMonoidHom.id M) f =
+         fun x => (f : V → M) (Subgroup.subgroupOfEquivOfLe hVU x) := by
+     ext x
+-    simp only [cochainsMap1_apply, AddMonoidHom.id_apply, MonoidHom.coe_ofClass,
++    simp only [cochainsMap1_apply, AddMonoidHom.id_apply, MonoidHom.coe_coe,
+       ContinuousMonoidHom.coe_coe, Subgroup.subgroupOfContinuousMulEquivOfLe_apply]
+   rw [hpull]
+   exact cochainsCor1_composite G M U V hVU t Quotient.out_eq s Quotient.out_eq f
+@@ -449,7 +449,7 @@
+           Subgroup.subgroupOfEquivOfLe hVU q.2) := by
+     ext q
+     obtain ⟨x, y⟩ := q
+-    simp only [cochainsMap2_apply, AddMonoidHom.id_apply, MonoidHom.coe_ofClass,
++    simp only [cochainsMap2_apply, AddMonoidHom.id_apply, MonoidHom.coe_coe,
+       ContinuousMonoidHom.coe_coe, Subgroup.subgroupOfContinuousMulEquivOfLe_apply]
+   rw [hpull]
+   exact cochainsCor2_composite G M U V hVU t Quotient.out_eq s Quotient.out_eq f
+--- a/TauCeti/RepresentationTheory/Homological/ContCohomology/Evens/Nontrivial.lean
++++ b/TauCeti/RepresentationTheory/Homological/ContCohomology/Evens/Nontrivial.lean
+@@ -87,10 +87,7 @@
+     (hα : Continuous α) (hne : explicitGraphClass U hU α hα ≠ 0) :
+     graphClass U hU α hα ≠ 0 := by
+   rw [graphClass_eq_explicitGraphClass]
+-  exact addEquiv_eqToHom_ne_zero
+-    (congrArg (continuousCohomology 2) (ofDiscreteModule_trivialF2 G))
+-    (explicitH2AddEquivContinuousCohomology G (trivialF2 G).V)
+-    (explicitGraphClass U hU α hα) hne
++  exact addEquiv_eqToHom_ne_zero _ _ _ hne
+ 
+ /-- An involution detected by a character and fixed by conjugation by an element outside the
+ index-two subgroup makes the canonical continuous Evens graph class nonzero. -/
+--- a/TauCeti/RepresentationTheory/Homological/ContCohomology/Evens/Polarization.lean
++++ b/TauCeti/RepresentationTheory/Homological/ContCohomology/Evens/Polarization.lean
+@@ -249,7 +249,7 @@
+     apply (trivialF2Equiv G).injective
+     simp only [trivialF2Equiv_symm_apply, TopRep.distribMulAction_smul, trivialF2_ρ_apply_apply,
+       map_add, map_sub, trivialF2Equiv_apply, AddSubgroupClass.coe_sub, coe_evensGraphCocycle,
+-      coe_evensHomCocycleAmbient, cocyclesMap1_coe, cochainsMap1_apply, MonoidHom.coe_ofClass,
++      coe_evensHomCocycleAmbient, cocyclesMap1_coe, cochainsMap1_apply, MonoidHom.coe_coe,
+       Subgroup.inverseConjugationHom_apply, DistribSMul.toAddMonoidHom_apply,
+       trivialF2Pairing_apply, coe_cocyclesCor2, Pi.sub_apply, cochainsCor2_apply,
+       Subgroup.mk_smul, map_sum]
+--- a/TauCeti/RepresentationTheory/Homological/ContCohomology/Evens/Restriction.lean
++++ b/TauCeti/RepresentationTheory/Homological/ContCohomology/Evens/Restriction.lean
+@@ -81,7 +81,7 @@
+   simp only [cocyclesMap2_coe, cochainsMap2_apply, ContinuousMonoidHom.coe_subgroupSubtype,
+     Subgroup.subtype_apply, AddMonoidHom.id_apply, coe_evensGraphCocycle, cocyclesMap1_coe,
+     cochainsMap1_apply, coe_evensHomCocycleAmbient, DistribSMul.toAddMonoidHom_apply,
+-    MonoidHom.coe_ofClass, Subgroup.inverseConjugationHom_apply, trivialF2Pairing_apply,
++    MonoidHom.coe_coe, Subgroup.inverseConjugationHom_apply, trivialF2Pairing_apply,
+     Subgroup.smul_def, TopRep.distribMulAction_smul, trivialF2_ρ_apply_apply,
+     AddEquiv.apply_symm_apply]
+   rw [evensGraphCochain_apply_of_mem_of_mem hs γ.2 η.2, evensExtend_of_mem γ.2,
+--- a/TauCeti/RepresentationTheory/Homological/ContCohomology/ExplicitFunctoriality.lean
++++ b/TauCeti/RepresentationTheory/Homological/ContCohomology/ExplicitFunctoriality.lean
+@@ -381,7 +381,7 @@
+       rw [explicitMap1_mk, explicitMap1_mk]
+       apply congrArg (fun z : Z1 H N => (z : H1 H N))
+       ext h
+-      simp only [cocyclesMap1_coe, cochainsMap1_apply, MonoidHom.coe_ofClass]
++      simp only [cocyclesMap1_coe, cochainsMap1_apply, MonoidHom.coe_coe]
+       rw [hφeq, hfeq]
+ 
+ /-- Pullback by the identity compatible pair is the identity on explicit `H¹`. -/
+--- a/TauCeti/RepresentationTheory/Homological/ContCohomology/Shapiro/Naturality.lean
++++ b/TauCeti/RepresentationTheory/Homological/ContCohomology/Shapiro/Naturality.lean
+@@ -47,7 +47,12 @@
+         (DiscreteCoind.pullback_smul φ ψ hcomm f hf) x) =
+       explicitMap0 U A (ψ : V →* U) f hf (explicitShapiro0 G U A x) := by
+   apply Subtype.ext
+-  simp [coe_explicitMap0]
++  have h1 := coe_explicitMap0 (φ := (φ : H →* G)) (f := DiscreteCoind.pullback φ ψ hcomm f hf)
++    (hequiv := DiscreteCoind.pullback_smul φ ψ hcomm f hf) (m := x)
++  have h2 := coe_explicitMap0 (φ := (ψ : V →* U)) (f := f) (hequiv := hf)
++    (m := explicitShapiro0 G U A x)
++  rw [explicitShapiro0_apply, h1, h2, DiscreteCoind.pullback_apply, explicitShapiro0_apply,
++    map_one]
+ 
+ section PositiveDegrees
+ 
+--- a/TauCeti/RepresentationTheory/Induction/Mackey/Subgroup.lean
++++ b/TauCeti/RepresentationTheory/Induction/Mackey/Subgroup.lean
+@@ -347,6 +347,13 @@
+   rw [hdc, card_orbit_eq_relIndex, mul_assoc, mul_comm ((mackeySubgroup s H K).relIndex K), hK,
+     mul_comm]
+ 
++/-- `[K : H ⊓ K] · |H ⊓ K| = |K|`, from `Subgroup.relIndex_mul_relIndex` over `⊥`. -/
++private theorem _root_.Subgroup.relIndex_mul_card (H K : Subgroup G) :
++    H.relIndex K * Nat.card ↥(H ⊓ K) = Nat.card ↥K := by
++  rw [← Subgroup.inf_relIndex_right, mul_comm, ← Subgroup.relIndex_bot_left,
++    ← Subgroup.relIndex_bot_left K,
++    Subgroup.relIndex_mul_relIndex (H := ⊥) (K := H ⊓ K) (L := K) bot_le inf_le_right]
++
+ /-- **The double-coset size formula, as an index**: `|KsH| = |K| · [sHs⁻¹ : K ⊓ sHs⁻¹]`.
+ 
+ Finiteness of `H` makes the conjugate subgroup `sHs⁻¹` finite, so the relative index
+--- a/TauCeti/RepresentationTheory/Induction/Restriction.lean
++++ b/TauCeti/RepresentationTheory/Induction/Restriction.lean
+@@ -100,9 +100,9 @@
+   -- `MulEquiv.toMonoidHom`: the coercion in those lemmas is `toMonoidHom` definitionally but not
+   -- syntactically, so `rw` needs this form.
+   have comp_symm : e.toMonoidHom.comp e.symm.toMonoidHom = MonoidHom.id K :=
+-    MulEquiv.toMonoidHom_comp_toMonoidHom_symm e
++    MulEquiv.coe_monoidHom_comp_coe_monoidHom_symm e
+   have symm_comp : e.symm.toMonoidHom.comp e.toMonoidHom = MonoidHom.id H :=
+-    MulEquiv.toMonoidHom_symm_comp_toMonoidHom e
++    MulEquiv.coe_monoidHom_symm_comp_coe_monoidHom e
+   CategoryTheory.Equivalence.mk (Rep.resFunctor e.toMonoidHom) (Rep.resFunctor e.symm.toMonoidHom)
+     (eqToIso (by rw [← resFunctor_comp, comp_symm, resFunctor_id]))
+     (eqToIso (by rw [← resFunctor_comp, symm_comp, resFunctor_id]))
 --- a/TauCeti/RingTheory/Valuation/Discrete/Order.lean
 +++ b/TauCeti/RingTheory/Valuation/Discrete/Order.lean
 @@ -209,12 +209,12 @@
