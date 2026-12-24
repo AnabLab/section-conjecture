@@ -1,3 +1,4 @@
+import SectionConjecture.Standard.ArtinSchreierGenus
 import SectionConjecture.Standard.WeilPairing
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 
@@ -40,8 +41,8 @@ Mathlib and openai/math have no genus of function fields. -/
 theorem two_mul_genus_artinSchreier (hF : TauCeti.IsFunctionField k F) {x y : F}
     (hx : Transcendental k x) (hgen : IntermediateField.adjoin k {x, y} = ⊤) {P : k[X]}
     (hP : ¬ p ∣ P.natDegree) (hxy : y ^ p - y = Polynomial.aeval x P) :
-    2 * TauCeti.genus k F = (p - 1) * (P.natDegree - 1) := by
-  sorry
+    2 * TauCeti.genus k F = (p - 1) * (P.natDegree - 1) :=
+  ArtinSchreierGenus.two_mul_genus hF hx hgen hP hxy
 
 /-- **Standard result.** An Artin–Schreier curve has `p`-rank `0`. Let `k` be algebraically closed
 of characteristic `p`, and `F = k(x, y)` with `x` transcendental over `k` and `y^p − y = P(x)` for

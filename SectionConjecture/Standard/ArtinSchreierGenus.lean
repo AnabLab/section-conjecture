@@ -6,7 +6,30 @@ import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 /-!
 # The genus of an Artin–Schreier curve
 
-test
+Let `k` be algebraically closed of characteristic `p`, and `F = k(x, y)` with `x` transcendental
+over `k` and `y^p − y = P(x)`, where `P ∈ k[X]` has degree `d` prime to `p`. Then
+`2 g(F) = (p − 1)(d − 1)` (`two_mul_genus`; H. Stichtenoth, *Algebraic Function Fields and
+Codes*, 2nd ed., Proposition 3.7.8). This proves the goal
+`SectionConjecture.Standard.two_mul_genus_artinSchreier` (#962).
+
+## Proof
+
+We work with the places, differents and genus of `WeilCurves` (`SectionConjecture/Ported/`), over
+`K = k(x) ⊆ F`.
+
+* `K` has a unique pole `∞` of `x`, which is simple of degree `1` (`exists_infty`), so `K` has
+  genus `0` (`genus_adjoin_eq_zero`).
+* At a place `Q` of `F` over `∞`, `ord_Q x = −e` and `p · ord_Q y = −e d`. Since `p ∤ d`, `p`
+  divides `e`; the fundamental inequality then gives `[F : K] = e = p` and a unique place `Q₀`
+  over `∞`, of degree `1`, with `ord_{Q₀} y = −d` (`infty_analysis`). The minimal polynomial of
+  `y` is `X^p − X − P(x)`, whose derivative is `−1`, so `F / K` is separable (`isSeparable`).
+* At a finite place, `y` is integral and `f′(y) = −1`, so `d(Q|P) = 0`
+  (`diffExp_eq_zero_of_mem`).
+* At `∞`, `d(Q₀|∞) = (p − 1)(d + 1)`, computed from the trace dual basis of `1, y, …, y^{p−1}`
+  (`diffExp_infty`).
+* Riemann–Hurwitz (`WeilCurves.FunctionField.riemannHurwitz`) gives
+  `2 g(F) − 2 = −2p + (p − 1)(d + 1)` (`two_mul_genus_eq`). The genus of `WeilCurves` is
+  TauCeti's genus by `SectionConjecture.genus_eq` and `SectionConjecture.genus_eq_tauCeti`.
 -/
 
 noncomputable section
@@ -355,7 +378,8 @@ theorem infty_analysis [hp : Fact p.Prime] (hx : Transcendental k x) {f : k[X]}
     linarith
   have hdegpos : ∀ Q : WPlace k F, (1 : ℤ) ≤ Q.deg := fun Q ↦ by exact_mod_cast Q.deg_pos
   obtain ⟨he₀, hy₀⟩ := key Q₀ hQ₀
-  have hle := WeilCurves.FunctionField.Place.sum_le_finrank_mul_deg (L := F) P₀ hπ {Q₀} (by simp [hQ₀])
+  have hle := WeilCurves.FunctionField.Place.sum_le_finrank_mul_deg (L := F) P₀ hπ {Q₀}
+    (by simp [hQ₀])
   rw [Finset.sum_singleton, hdeg, Nat.cast_one, mul_one] at hle
   have hfin' : (finrank k⟮x⟯ F : ℤ) ≤ p := by exact_mod_cast hfin
   have hd₀ := hdegpos Q₀
@@ -618,6 +642,75 @@ theorem diffExp_infty [hp : Fact p.Prime] [CharP k p] [Algebra.IsSeparable k⟮x
   rw [diffExp, hQ₀]
   linarith
 
+/-! ### The genus -/
+
+/-- **The genus of an Artin–Schreier curve**, in the genus of `WeilCurves`:
+`2 g(F) = (p − 1)(d − 1)`. Riemann–Hurwitz for `F / k(x)` reads
+`2 g(F) − 2 = p (0 − 2) + (p − 1)(d + 1)`. -/
+theorem two_mul_genus_eq [hp : Fact p.Prime] [CharP k p] (hx : Transcendental k x)
+    (hgen : IntermediateField.adjoin k {x, y} = ⊤) {f : k[X]} (hd : ¬ p ∣ f.natDegree)
+    (hxy : y ^ p - y = aeval x f) :
+    2 * WeilCurves.FunctionField.genus k F = ((p : ℤ) - 1) * (f.natDegree - 1) := by
+  classical
+  obtain ⟨P₀, hP₀, hdeg, huP⟩ := exists_infty hx
+  obtain ⟨hn, Q₀, hQ₀, huQ, hy, hdegQ, hc⟩ :=
+    infty_analysis hx hd hxy (finrank_le hgen hxy) hP₀ hdeg
+  have := isSeparable hgen hxy
+  have hdiff : different k k⟮x⟯ F =
+      Finsupp.single Q₀ (((p : ℤ) - 1) * (f.natDegree + 1)) := by
+    refine Finsupp.ext fun Q ↦ ?_
+    rw [different_apply, Finsupp.single_apply]
+    split_ifs with h
+    · subst h
+      exact diffExp_infty hgen hd hxy hn hP₀ hQ₀ huQ hy hc
+    · by_cases hg : AdjoinSimple.gen k x ∈ (Q.restrict (K := k⟮x⟯)).1
+      · exact diffExp_eq_zero_of_mem hgen hxy hn Q hg
+      · exact absurd (huQ Q (huP _ ((Q.restrict (K := k⟮x⟯)).ord_neg_iff.mpr hg))).symm h
+  have hRH := riemannHurwitz (k := k) (K := k⟮x⟯) (L := F)
+  rw [hdiff, Divisor.deg_single, hdegQ, genus_adjoin_eq_zero hx, hn] at hRH
+  push_cast at hRH
+  linear_combination hRH
+
 end Extension
+
+/-! ### The genus of TauCeti -/
+
+section TauCeti
+
+variable {k F : Type} [Field k] [IsAlgClosed k] [Field F] [Algebra k F]
+
+/-- Over an algebraically closed field, a function field in the sense of TauCeti is a curve
+function field. (Copied from `SectionConjecture.KummerGenus.isCurveFunctionField`, PR #969.) -/
+private theorem isCurveFunctionField_of_tauCeti (hF : TauCeti.IsFunctionField k F) :
+    IsCurveFunctionField k F where
+  fg := by
+    have := hF.essFiniteType
+    exact IntermediateField.fg_top k F
+  trdeg_eq_one := hF.trdeg_eq_one
+  algClosed z hz := by
+    have := IntermediateField.isAlgebraic_adjoin_simple hz.isIntegral
+    have h := IntermediateField.eq_bot_of_isAlgClosed_of_isAlgebraic k⟮z⟯
+    have hz' : z ∈ (⊥ : IntermediateField k F) := h ▸ IntermediateField.mem_adjoin_simple_self k z
+    exact IntermediateField.mem_bot.mp hz'
+
+/-- **The genus of an Artin–Schreier curve** (Stichtenoth, Proposition 3.7.8 (f)): for `k`
+algebraically closed of characteristic `p` and `F = k(x, y)` with `x` transcendental and
+`y^p − y = P(x)`, `deg P` prime to `p`, `2 g(F) = (p − 1)(deg P − 1)`. -/
+theorem two_mul_genus {p : ℕ} [Fact p.Prime] [CharP k p] (hF : TauCeti.IsFunctionField k F)
+    {x y : F} (hx : Transcendental k x) (hgen : IntermediateField.adjoin k {x, y} = ⊤)
+    {P : k[X]} (hP : ¬ p ∣ P.natDegree) (hxy : y ^ p - y = Polynomial.aeval x P) :
+    2 * TauCeti.genus k F = (p - 1) * (P.natDegree - 1) := by
+  have hF' := isCurveFunctionField_of_tauCeti hF
+  have := hF'.isFunctionField
+  have := isFunctionField_adjoin hx
+  have : FiniteDimensional k⟮x⟯ F := finiteDimensional_adjoin hx
+  have h := two_mul_genus_eq hx hgen hP hxy
+  rw [← genus_eq hF', genus_eq_tauCeti] at h
+  have hp1 : 1 ≤ p := (Fact.out : p.Prime).one_lt.le
+  have hd1 : 1 ≤ P.natDegree := Nat.one_le_iff_ne_zero.mpr fun h0 ↦ hP (h0 ▸ dvd_zero p)
+  zify [hp1, hd1]
+  exact h
+
+end TauCeti
 
 end SectionConjecture.ArtinSchreierGenus
