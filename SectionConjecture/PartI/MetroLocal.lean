@@ -101,6 +101,14 @@ theorem ext_of_formallyUnramified {X Y S T : Scheme} (f : Y ⟶ X) [FormallyUnra
   rw [← cancel_epi (equalizer.ι g₁' g₂').left]
   exact congr($(equalizer.condition g₁' g₂').left)
 
+/-- **Rigidity**: two morphisms from a connected scheme `Y` to a scheme `Z` étale and separated
+over `S`, that agree over `S` and at one point, are equal. The case of `ext_of_formallyUnramified`
+for an étale morphism. -/
+theorem eq_of_etale_of_connected {Y Z S T : Scheme} (q : Z ⟶ S) [Etale q]
+    [IsSeparated q] (f g : Y ⟶ Z) (hfg : f ≫ q = g ≫ q) [ConnectedSpace Y] (y : T ⟶ Y)
+    [Nonempty T] (hy : y ≫ f = y ≫ g) : f = g :=
+  ext_of_formallyUnramified q hfg y hy
+
 /-- The base change `X_k` of a curve is integral, since `X` is geometrically integral. -/
 instance SmoothProjCurve.isIntegral_baseChange (X : SmoothProjCurve K) (k : Type) [Field k]
     [Algebra K k] : IsIntegral (X.baseChange k).left :=
