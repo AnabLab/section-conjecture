@@ -286,9 +286,16 @@ theorem metrotower [NumberField K] (hF : IsCurveFunctionField K F)
     rw [SplitLocal.finrank_connected (𝒥 := 𝒞.𝒥X.baseChange k) (p := p) (z := z) (𝒢 := 𝒢)
       (hV := LocalCover.comap_padicComplexInt p), hdim]
     omega
+  -- `W' ⊄ pL'`: otherwise `W' / (W' ∩ pL')` would be trivial, not of order `p^f`.
   have hW'p : ¬ W' ≤ (p : ℤ_[p]) • SplitLocal.connected (𝒞.𝒥X.baseChange k) z 𝒢
       (LocalCover.comap_padicComplexInt p) p := by
-    sorry
+    intro hle
+    have htop : ((p : ℤ_[p]) • SplitLocal.connected (𝒞.𝒥X.baseChange k) z 𝒢
+        (LocalCover.comap_padicComplexInt p) p).comap W'.subtype = ⊤ :=
+      eq_top_iff.mpr fun w _ ↦ hle w.2
+    rw [htop] at hW'card
+    rw [Nat.card_unique] at hW'card
+    exact (Nat.one_lt_pow hf.ne' (Fact.out : p.Prime).one_lt).ne hW'card
   have hobt9 := splitRank_gamma hιGc p s χ hq hL hW hWL ℒ₁.θ ℒ₁.mem_L
     ℒ₁.mem_W hr hfr hf hW'p μ' hμ'
   obtain ⟨b₀, c₀, hb₀, hc₀, hL3⟩ := hobt9
