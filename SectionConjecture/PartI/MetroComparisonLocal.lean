@@ -9,7 +9,7 @@ Draft §5, splitglobal.tex l.174–183, for step G3 (#704): "The same local calc
 `Z_n` of Section 4, with the local permutation module `ℤ_p[T_{b,n}]` for `Π_v`. The coefficient
 map `π_{n,*}` corresponds to norm on the geometric middle group by trace in Shapiro." This is the
 local form of `eq:metrogeo` in degree one (l.132–154), whose global form is `LevelComparison`
-(`MetroComparison.lean`).
+(#832).
 
 The local group is `Π_v = OuterPullback ρ` for an outer action `ρ : G_k → Out(Δ)` of the absolute
 Galois group of `k`, with a splitting `s` and a twist `χ`; in the proof of Theorem 5.1 these are
@@ -19,8 +19,8 @@ Tate module `T_pJ(Ω)` with its connected part, the quotients `Z_n = C_n / (p^b 
 covers with their Jacobians `J'_n`, and curves `C_n` isomorphic to the local covers
 `X ×_{J,[p^n]} J` with their Jacobians, given in the same form as in `splitnorm` (Theorem 4.3).
 
-**Why a structure.** As for `LevelComparison`, the identification of `Δ^ab` with `T_pJ` exists
-only as an existence statement, so the comparison is bundled, and statements take it as a
+**Why a structure.** As for `LevelComparison` (#832), the identification of `Δ^ab` with `T_pJ`
+exists only as an existence statement, so the comparison is bundled, and statements take it as a
 parameter. The subgroups `L, W ≤ Δ^ab` of the group side are parameters, since the levels
 `T_{b,n} = Δ^ab / (p^b L + p^n Δ^ab)` depend on them; the structure says that they correspond to
 the connected part `L ⊆ T_pJ(Ω)` and to a given `W ⊆ T_pJ(Ω)` under an isomorphism `θ`.
@@ -40,8 +40,8 @@ the connected part `L ⊆ T_pJ(Ω)` and to a given `W ⊆ T_pJ(Ω)` under an iso
 
 The existence of a comparison is not stated here. The proof of Theorem 5.1 needs one that is
 compatible with a given global comparison (the restriction of `LevelComparison` to `Π_v`, under
-`C_{n,k} ≅ X_k ×_{J,[p^n]} J` of `CoverTower.existsUnique_localCoverIso`), so the existence is
-stated together with that compatibility.
+`C_{n,k} ≅ X_k ×_{J,[p^n]} J` of `CoverTower.existsUnique_localCoverIso`), so the existence
+will be stated, together with that compatibility, in a later PR (#1005).
 -/
 
 noncomputable section
