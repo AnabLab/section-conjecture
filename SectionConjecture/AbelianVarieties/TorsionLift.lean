@@ -1,4 +1,5 @@
 import SectionConjecture.AbelianVarieties.FiniteFlatLifting
+import SectionConjecture.Foundations.PointsSeparated
 import SectionConjecture.AbelianVarieties.FlatTorsion
 
 /-!
@@ -25,15 +26,6 @@ open OAI.ArithmeticGeometry.OrdinaryLocus.Openness.DefinitionsTorsion.Constructi
 variable {k : Type} [Field k] {A : SAV.AbVar k} {O : ValuationSubring k} (𝒜 : A.GoodModel O)
   {Ω : Type} [Field Ω] [Algebra k Ω] {W : ValuationSubring Ω}
 
-/-- `A(Ω) → 𝒜(Ω)`, through the generic fibre, is bijective. -/
-theorem bijective_genericPoint' : Function.Bijective (𝒜.genericPoint (Ω := Ω)) := by
-  let a := Spec.map (CommRingCat.ofHom (algebraMap O k))
-  let i : specOver ((algebraMap k Ω).comp (algebraMap O k)) ≅
-      (Over.map a).obj (SAV.spec k Ω) :=
-    Over.isoMk (Iso.refl _) (Over.w (SAV.AbVar.GoodModel.specGeneric O Ω))
-  let adj := (Over.mapPullbackAdj a).homEquiv (SAV.spec k Ω) 𝒜.sch
-  exact (𝒜.generic.symm.homToEquiv.trans (adj.symm.trans i.homFromEquiv.symm)).bijective
-
 /-- Points of the kernel of `[m]` are the points of `𝒜` killed by `m`, after an additive change of
 coordinates. -/
 def torsionPointEquiv {R : Type} [CommRing R] {f : O →+* R} {M : Type} [AddCommGroup M]
@@ -55,7 +47,7 @@ theorem _root_.SAV.AbVar.GoodModel.exists_nsmul_eq_zero_reduction_eq [IsAlgClose
     (hm : 0 < m) (y : 𝒜.PointOf (residueMap hW)) (hy : m • y = 0) :
     ∃ x : A.Point Ω, m • x = 0 ∧ 𝒜.reduction hW x = y := by
   obtain ⟨hfin, hflat⟩ := torsionScheme_finite_flat 𝒜.sch m hm
-  let g := AddEquiv.ofBijective _ (bijective_genericPoint' 𝒜 (Ω := Ω))
+  let g := AddEquiv.ofBijective _ (𝒜.bijective_genericPoint (Ω := Ω))
   let d := AddEquiv.refl (𝒜.PointOf (residueMap hW))
   obtain ⟨t, ht⟩ := (torsionPointEquiv 𝒜 d m).surjective ⟨y, hy⟩
   let T := torsionScheme 𝒜.sch m
