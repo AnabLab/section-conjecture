@@ -3,7 +3,46 @@ import SectionConjecture.Foundations.HochschildSerre
 /-!
 # The map `H²(G, M)₁ → H¹(G ⧸ N, H¹(N, M))`
 
-WIP.
+Let `N` be a closed normal subgroup of a profinite group `G` and `M` a discrete `G`-module. This
+file constructs the map `H²(G, M)₁ → H¹(G ⧸ N, H¹(N, M))` that follows the five-term sequence of
+`SectionConjecture/Foundations/HochschildSerre.lean`, on the kernel `H²(G, M)₁` of restriction to
+`N`, and proves that it is additive, natural in the coefficients and exact at `H²(G, M)₁`: its
+kernel is the image of inflation from `H²(G ⧸ N, M ^ N)`. Its surjectivity when
+`H³(G ⧸ N, M ^ N) = 0`, the one statement that needs degree three, is the goal `edge_surjective`.
+This is step HS of the plan of `metrotower`, for step G3 (`manuscript/splitglobal.tex`
+l.156–172).
+
+## The construction
+
+It is the classical cochain construction (Hochschild–Serre; Dekimpe–Hartl–Wauters), on
+TauCeti's explicit continuous cochains.
+
+* A class of `H²(G, M)₁` has a representative `f` *normalized along `N`*: `f (g, n) = 0` for
+  `n ∈ N` (`exists_isNormalized`). The restriction `f|_{N × N}` is the coboundary of a continuous
+  `a`; extending `a` along a continuous section of `G → G ⧸ N` kills `f|_{N × N}`, and a second
+  correction `g ↦ f (s(gN), s(gN)⁻¹ g)` kills `f` on `G × N`.
+* For normalized `f`, each `n ↦ f (n, g)` is a `1`-cocycle on `N` (`fiberCocycle`), and its class
+  is a crossed homomorphism `G → H¹(N, M)` that is constant on the cosets of `N` and of an open
+  subgroup (`mk_fiberCocycle_mul`, `edgeValue_mul_coe`, `continuous_edgeValue`). Read in `V`
+  through `C.e`, it is a continuous `1`-cocycle on `G ⧸ N` (`edgeCocycle`).
+* Normalized cocycles that differ by a coboundary give the same class (`mk_edgeCocycle_eq`), so
+  the class depends only on the class of `f` (`edgeExplicit`, `edgeExplicit_mk`).
+* If the class vanishes, a continuous choice of primitives (`exists_continuous_primitive`) gives a
+  cohomologous `f'` that vanishes whenever one argument lies in `N`; such an `f'` descends to
+  `G ⧸ N` (`mem_range_explicitInfl2`). Conversely, inflated classes have normalized
+  representatives with zero fiber cocycles (`edgeExplicit_explicitInfl2`).
+
+`edge` is the map on Mathlib's `continuousCohomology`, through TauCeti's comparison isomorphisms,
+and `exists_edge` collects its properties.
+
+## References
+
+* G. Hochschild and J.-P. Serre, *Cohomology of group extensions*, Trans. Amer. Math. Soc. 74
+  (1953), 110–134.
+* K. Dekimpe, M. Hartl and S. Wauters, *A seven-term exact sequence for the cohomology of a group
+  extension*, J. Algebra 369 (2012), 70–95.
+* J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Springer,
+  2008, Thm. 2.4.1.
 -/
 
 namespace SectionConjecture.Foundations.HochschildSerre
@@ -40,9 +79,11 @@ variable [N.Normal]
 def conjInv (g : G) (n : N) : N :=
   ⟨g⁻¹ * n * g, by simpa using (inferInstance : N.Normal).conj_mem n n.2 g⁻¹⟩
 
+/-- The value of `conjInv g n` in `G`. -/
 @[simp]
 theorem coe_conjInv (g : G) (n : N) : (conjInv g n : G) = g⁻¹ * n * g := rfl
 
+/-- `g (g⁻¹ n g) = n g`. -/
 theorem mul_coe_conjInv (g : G) (n : N) : g * (conjInv g n : G) = n * g := by
   simp [mul_assoc]
 
@@ -83,10 +124,12 @@ def fiberCocycle (hf : f ∈ Z2 G M) (h0 : IsNormalized N f) (g : G) : Z1 N M :=
     (continuous_subtype_val.prodMk continuous_const), h0.isCocycle₁ (mem_Z2_iff.1 hf).2 g⟩⟩
 
 omit [IsTopologicalGroup G] [ContinuousSMul G M] in
+/-- The value of `fiberCocycle` at `n`. -/
 @[simp]
 theorem fiberCocycle_apply (hf : f ∈ Z2 G M) (h0 : IsNormalized N f) (g : G) (n : N) :
     (fiberCocycle hf h0 g : N → M) n = f (n, g) := rfl
 
+/-- TauCeti's inverse conjugation is `conjInv`. -/
 theorem inverseConjugationHom_eq_conjInv (g : G) (n : N) :
     N.inverseConjugationHom g n = conjInv g n :=
   Subtype.ext (by simp)
@@ -130,21 +173,25 @@ noncomputable def edgeValue {f : G × G → C.M} (hf : f ∈ Z2 G C.M) (h0 : IsN
 
 variable {C} {f : G × G → C.M}
 
+/-- `edgeValue` is a crossed homomorphism for the action of `G` through `G ⧸ N`. -/
 theorem edgeValue_mul (hf : f ∈ Z2 G C.M) (h0 : IsNormalized N f) (g h : G) :
     edgeValue C hf h0 (g * h) = edgeValue C hf h0 g + (g : G ⧸ N) • edgeValue C hf h0 h := by
   rw [edgeValue, mk_fiberCocycle_mul, map_add, map_add, ← explicitConj1_apply_eq_smul,
     ← conj_apply, C.e_conj]
   rfl
 
+/-- `edgeValue` vanishes on `N`. -/
 theorem edgeValue_coe (hf : f ∈ Z2 G C.M) (h0 : IsNormalized N f) (n : N) :
     edgeValue C hf h0 n = 0 := by
   rw [edgeValue, fiberCocycle_coe]
   simp
 
+/-- `edgeValue` is constant on the cosets of `N`. -/
 theorem edgeValue_mul_coe (hf : f ∈ Z2 G C.M) (h0 : IsNormalized N f) (g : G) (n : N) :
     edgeValue C hf h0 (g * n) = edgeValue C hf h0 g := by
   rw [edgeValue_mul, edgeValue_coe, smul_zero, add_zero]
 
+/-- `edgeValue` is continuous: it is constant on the cosets of an open subgroup. -/
 theorem continuous_edgeValue [CompactSpace G] (hf : f ∈ Z2 G C.M) (h0 : IsNormalized N f) :
     Continuous (edgeValue C hf h0) := by
   obtain ⟨V, hV, hVc⟩ := exists_isOpen_fiberCocycle_mul hf h0
@@ -172,6 +219,7 @@ noncomputable def edgeFun (hf : f ∈ Z2 G C.M) (h0 : IsNormalized N f) : G ⧸ 
 
 variable {C}
 
+/-- The value of `edgeFun` at the class of `g`. -/
 @[simp]
 theorem edgeFun_mk (hf : f ∈ Z2 G C.M) (h0 : IsNormalized N f) (g : G) :
     edgeFun C hf h0 (g : G ⧸ N) = edgeValue C hf h0 g := rfl
@@ -190,6 +238,7 @@ noncomputable def edgeCocycle [CompactSpace G] (hf : f ∈ Z2 G C.M) (h0 : IsNor
         rw [← QuotientGroup.mk_mul, edgeFun_mk, edgeFun_mk, edgeFun_mk, edgeValue_mul,
           add_comm]⟩⟩
 
+/-- The value of `edgeCocycle` at the class of `g`. -/
 @[simp]
 theorem edgeCocycle_apply [CompactSpace G] (hf : f ∈ Z2 G C.M) (h0 : IsNormalized N f)
     (g : G) : (edgeCocycle C hf h0 : G ⧸ N → C.V) g = edgeValue C hf h0 g := rfl
@@ -251,11 +300,13 @@ variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 def addCoboundary (f : Z2 G M) (b : G → M) (hb : Continuous b) : Z2 G M :=
   ⟨f + d1 G M b, add_mem f.2 (B2_le_Z2 G M (mem_B2_iff.2 ⟨b, hb, rfl⟩))⟩
 
+/-- The values of `addCoboundary`. -/
 @[simp]
 theorem addCoboundary_apply (f : Z2 G M) (b : G → M) (hb : Continuous b) (g h : G) :
     (addCoboundary f b hb : G × G → M) (g, h) =
       (f : G × G → M) (g, h) + (g • b h - b (g * h) + b g) := rfl
 
+/-- Adding a coboundary does not change the class. -/
 theorem mk_addCoboundary (f : Z2 G M) (b : G → M) (hb : Continuous b) :
     (addCoboundary f b hb : H2 G M) = (f : H2 G M) := by
   rw [H2pi_eq_iff]
@@ -557,5 +608,187 @@ theorem mem_range_of_edgeExplicit_eq_zero [TotallyDisconnectedSpace G]
   rwa [show (f' : H2 G C.M) = f from mk_addCoboundary _ _ _] at hmem
 
 end EdgeKernel
+
+section Naturality
+
+variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  {N : Subgroup G} [N.Normal] {C C' : EdgeCoefficients G N}
+
+/-- The `G`-equivariant coefficient map of a morphism of edge coefficients. -/
+def EdgeCoefficients.Hom.fHom (φ : C.Hom C') : C.M →+[G] C'.M :=
+  { φ.f with map_smul' := φ.f_smul }
+
+/-- The same coefficient map, as an `N`-equivariant map. -/
+def EdgeCoefficients.Hom.fHomN (φ : C.Hom C') : C.M →+[N] C'.M :=
+  { φ.f with map_smul' := fun n m => φ.f_smul n m }
+
+/-- The `G ⧸ N`-equivariant map of a morphism of edge coefficients. -/
+def EdgeCoefficients.Hom.uHom (φ : C.Hom C') : C.V →+[G ⧸ N] C'.V :=
+  { φ.u with map_smul' := φ.u_smul }
+
+/-- **Naturality on the explicit model.** -/
+theorem edgeExplicit_explicitCoeff2 (φ : C.Hom C') (f : Z2 G C.M)
+    (h0 : IsNormalized N (f : G × G → C.M)) :
+    edgeExplicit C' (explicitCoeff2 G C.M φ.fHom continuous_of_discreteTopology (f : H2 G C.M)) =
+      explicitCoeff1 (G ⧸ N) C.V φ.uHom continuous_of_discreteTopology
+        (edgeExplicit C (f : H2 G C.M)) := by
+  set f' := cocyclesMap2 G C.M G C'.M (ContinuousMonoidHom.id G) φ.fHom
+    continuous_of_discreteTopology (fun g m => φ.fHom.map_smul g m) f
+  have h0' : IsNormalized N (f' : G × G → C'.M) := fun g n => by
+    change φ.f ((f : G × G → C.M) (g, n)) = 0
+    rw [h0 g n, map_zero]
+  rw [explicitCoeff2_mk, edgeExplicit_mk f' h0', edgeExplicit_mk f h0, explicitCoeff1_mk]
+  congr 1
+  refine Subtype.ext (funext fun q => ?_)
+  induction q using QuotientGroup.induction_on with
+  | H g =>
+    change C'.e (explicitH1AddEquivContinuousCohomology N C'.M (fiberCocycle f'.2 h0' g)) =
+      φ.u (C.e (explicitH1AddEquivContinuousCohomology N C.M (fiberCocycle f.2 h0 g)))
+    rw [φ.e_comm]
+    have := explicitH1AddEquivContinuousCohomology_coeffMap N C.M C'.M φ.fHomN
+      (fiberCocycle f.2 h0 g : H1 N C.M)
+    erw [this, explicitCoeff1_mk]
+    rfl
+
+end Naturality
+
+section Canonical
+
+variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  [TotallyDisconnectedSpace G] {N : Subgroup G} [N.Normal]
+
+variable (C : EdgeCoefficients G N) in
+/-- **The Hochschild–Serre map** `H²(G, M)₁ → H¹(G ⧸ N, H¹(N, M))`, with `H¹(N, M)` read as `V`
+through `C.e`, on Mathlib's `continuousCohomology`. It is the class of the cocycle
+`gN ↦ e [n ↦ f (n, g)]` for a representative `f` normalized so that `f (g, n) = 0` for `n ∈ N`;
+on classes outside `H²(G, M)₁` it is `0`. -/
+noncomputable def edge (x : continuousCohomology 2 (ofDiscreteModule ℤ G C.M)) :
+    continuousCohomology 1 (ofDiscreteModule ℤ (G ⧸ N) C.V) :=
+  explicitH1AddEquivContinuousCohomology _ _
+    (edgeExplicit C ((explicitH2AddEquivContinuousCohomology G C.M).symm x))
+
+variable {C : EdgeCoefficients G N}
+
+/-- Classes of `H²(G, M)₁` have normalized representatives. -/
+theorem exists_isNormalized_of_mem (hN : IsClosed (N : Set G))
+    {x : continuousCohomology 2 (ofDiscreteModule ℤ G C.M)}
+    (hx : x ∈ restrictionKernel G C.M N) :
+    ∃ f : Z2 G C.M, IsNormalized N (f : G × G → C.M) ∧
+      explicitH2AddEquivContinuousCohomology G C.M f = x := by
+  have : CompactSpace N := isCompact_iff_compactSpace.mp hN.isCompact
+  obtain ⟨y, rfl⟩ := (explicitH2AddEquivContinuousCohomology G C.M).surjective x
+  change restriction G C.M N 2 _ = 0 at hx
+  rw [restriction_two_apply, AddEquivClass.map_eq_zero_iff] at hx
+  obtain ⟨f, h0, rfl⟩ := exists_isNormalized hN y hx
+  exact ⟨f, h0, rfl⟩
+
+omit [TotallyDisconnectedSpace G] in
+/-- `edge` on the class of a normalized cocycle. -/
+theorem edge_apply (f : Z2 G C.M) (h0 : IsNormalized N (f : G × G → C.M)) :
+    edge C (explicitH2AddEquivContinuousCohomology G C.M f) =
+      explicitH1AddEquivContinuousCohomology _ _ (edgeCocycle C f.2 h0 : H1 (G ⧸ N) C.V) := by
+  rw [edge, AddEquiv.symm_apply_apply, edgeExplicit_mk f h0]
+
+/-- `edge` is additive on `H²(G, M)₁`. -/
+theorem edge_add (hN : IsClosed (N : Set G))
+    {x y : continuousCohomology 2 (ofDiscreteModule ℤ G C.M)}
+    (hx : x ∈ restrictionKernel G C.M N) (hy : y ∈ restrictionKernel G C.M N) :
+    edge C (x + y) = edge C x + edge C y := by
+  obtain ⟨f, h0, rfl⟩ := exists_isNormalized_of_mem hN hx
+  obtain ⟨f', h0', rfl⟩ := exists_isNormalized_of_mem hN hy
+  rw [edge, edge, edge, ← map_add, AddEquiv.symm_apply_apply, AddEquiv.symm_apply_apply,
+    AddEquiv.symm_apply_apply, edgeExplicit_add f f' h0 h0', map_add]
+
+/-- **Exactness at `H²(G, M)₁`.** A class of `H²(G, M)₁` has zero edge class exactly when it is
+inflated from `H²(G ⧸ N, M ^ N)`. -/
+theorem edge_eq_zero_iff (hN : IsClosed (N : Set G))
+    {x : continuousCohomology 2 (ofDiscreteModule ℤ G C.M)}
+    (hx : x ∈ restrictionKernel G C.M N) :
+    edge C x = 0 ↔ ∃ z, inflation G C.M N 2 z = x := by
+  obtain ⟨f, h0, rfl⟩ := exists_isNormalized_of_mem hN hx
+  rw [edge, AddEquiv.symm_apply_apply, AddEquivClass.map_eq_zero_iff]
+  constructor
+  · intro h
+    obtain ⟨z, hz⟩ := mem_range_of_edgeExplicit_eq_zero hN f h0 h
+    exact ⟨explicitH2AddEquivContinuousCohomology _ _ z, by rw [inflation_two_apply, hz]⟩
+  · rintro ⟨z, hz⟩
+    obtain ⟨z, rfl⟩ := (explicitH2AddEquivContinuousCohomology _ _).surjective z
+    rw [inflation_two_apply, EmbeddingLike.apply_eq_iff_eq] at hz
+    rw [← hz, edgeExplicit_explicitInfl2]
+
+/-- **Naturality.** `edge` commutes with the maps induced by a morphism of edge coefficients. -/
+theorem edge_coeffMap (hN : IsClosed (N : Set G)) {C' : EdgeCoefficients G N} (φ : C.Hom C')
+    {x : continuousCohomology 2 (ofDiscreteModule ℤ G C.M)}
+    (hx : x ∈ restrictionKernel G C.M N) :
+    edge C' (ContinuousCohomology.coeffMap
+        (ofDiscreteModuleMap φ.f.toIntLinearMap fun g m ↦ φ.f_smul g m) 2 x) =
+      ContinuousCohomology.coeffMap
+        (ofDiscreteModuleMap φ.u.toIntLinearMap fun q v ↦ φ.u_smul q v) 1 (edge C x) := by
+  obtain ⟨f, h0, rfl⟩ := exists_isNormalized_of_mem hN hx
+  have h2 := explicitH2AddEquivContinuousCohomology_coeffMap G C.M C'.M φ.fHom (f : H2 G C.M)
+  have h1 := explicitH1AddEquivContinuousCohomology_coeffMap (G ⧸ N) C.V C'.V φ.uHom
+    (edgeExplicit C (f : H2 G C.M))
+  rw [edge, edge, AddEquiv.symm_apply_apply]
+  erw [h2, h1, AddEquiv.symm_apply_apply, edgeExplicit_explicitCoeff2 φ f h0]
+
+variable (C) in
+/-- **Standard result (Hochschild–Serre; goal).** The map `edge` is onto `H¹(G ⧸ N, H¹(N, M))`
+when `H³(G ⧸ N, M ^ N) = 0`: in the exact sequence
+
+```text
+H²(G ⧸ N, M ^ N) → H²(G, M)₁ → H¹(G ⧸ N, H¹(N, M)) → H³(G ⧸ N, M ^ N)
+```
+
+the last map is the differential `d₂` of the spectral sequence. This is the only part of the
+low-degree sequence that needs degree three. Step G3 uses it in `splitglobal.tex` l.164–169 ("On
+the kernel of geometric degree the edge map is onto the middle term … the only possible outgoing
+target in degree three of `G_{K,S}` vanishes"). G. Hochschild and J.-P. Serre, *Cohomology of group
+extensions*, Trans. Amer. Math. Soc. 74 (1953), 110–134; J. Neukirch, A. Schmidt and
+K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Springer, 2008, Thm. 2.4.1; K. Dekimpe,
+M. Hartl and S. Wauters, *A seven-term exact sequence for the cohomology of a group extension*,
+J. Algebra 369 (2012), 70–95. -/
+theorem edge_surjective (hN : IsClosed (N : Set G))
+    (h3 : Subsingleton (continuousCohomology 3
+      (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N C.M))))
+    (w : continuousCohomology 1 (ofDiscreteModule ℤ (G ⧸ N) C.V)) :
+    ∃ x ∈ restrictionKernel G C.M N, edge C x = w := by
+  sorry
+
+/-- **The Hochschild–Serre map in low degrees.** For a closed normal subgroup `N` of a profinite
+group `G` there is a map `ρ : H²(G, M)₁ → H¹(G ⧸ N, H¹(N, M))` on the kernel `H²(G, M)₁` of
+restriction to `N`, natural in the coefficients, such that
+
+```text
+H²(G ⧸ N, M ^ N) → H²(G, M)₁ → H¹(G ⧸ N, H¹(N, M)) → H³(G ⧸ N, M ^ N)
+```
+
+is exact at `H²(G, M)₁`, and `ρ` is onto when `H³(G ⧸ N, M ^ N) = 0`. It continues the five-term
+sequence of `HochschildSerre.lean`. Here `H¹(N, M)` is replaced by `V` through `C.e`, and `ρ C` is
+a function on all of `H²(G, M)` that matters only on `H²(G, M)₁`, where it is additive. The map
+is `edge`; only the surjectivity rests on the goal `edge_surjective`.
+
+This is the edge map that step G3 of the plan of `metrotower` uses (`splitglobal.tex`
+l.156–172: "We can thus take their canonical Hochschild–Serre edge classes … On the kernel of
+geometric degree the edge map is onto the middle term"), with `G = Π`, `N` the geometric group
+and `G ⧸ N = G_{K,S}`; the norm compatibility of the classes `c_n` is the naturality. -/
+theorem exists_edge (hN : IsClosed (N : Set G)) :
+    ∃ ρ : (C : EdgeCoefficients G N) → continuousCohomology 2 (ofDiscreteModule ℤ G C.M) →
+        continuousCohomology 1 (ofDiscreteModule ℤ (G ⧸ N) C.V),
+      (∀ C : EdgeCoefficients G N, ∀ x ∈ restrictionKernel G C.M N,
+        ∀ y ∈ restrictionKernel G C.M N, ρ C (x + y) = ρ C x + ρ C y) ∧
+      (∀ C : EdgeCoefficients G N, ∀ x ∈ restrictionKernel G C.M N,
+        ρ C x = 0 ↔ ∃ z, inflation G C.M N 2 z = x) ∧
+      (∀ C : EdgeCoefficients G N, Subsingleton (continuousCohomology 3
+          (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N C.M))) →
+        ∀ w, ∃ x ∈ restrictionKernel G C.M N, ρ C x = w) ∧
+      (∀ (C C' : EdgeCoefficients G N) (φ : C.Hom C'), ∀ x ∈ restrictionKernel G C.M N,
+        ρ C' (ContinuousCohomology.coeffMap
+            (ofDiscreteModuleMap φ.f.toIntLinearMap fun g m ↦ φ.f_smul g m) 2 x) =
+          ContinuousCohomology.coeffMap
+            (ofDiscreteModuleMap φ.u.toIntLinearMap fun q v ↦ φ.u_smul q v) 1 (ρ C x)) :=
+  ⟨fun C => edge C, fun _ _ hx _ hy => edge_add hN hx hy, fun _ _ hx => edge_eq_zero_iff hN hx,
+    fun C h3 w => edge_surjective C hN h3 w, fun _ _ φ _ hx => edge_coeffMap hN φ hx⟩
+
+end Canonical
 
 end SectionConjecture.Foundations.HochschildSerre

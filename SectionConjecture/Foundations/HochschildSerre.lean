@@ -40,10 +40,11 @@ restriction (`ContCohomology/CohomologyComparison.lean`, `ContCohomology/Inflati
 
 ## What is stated here
 
-The map `H²(G, M)₁ → H¹(G ⧸ N, H¹(N, M))`, its exactness and its naturality in the coefficients
-are stated as `exists_edge`, a theorem with `sorry` (a goal). The module `H¹(N, M)` enters through
-a discrete `G ⧸ N`-module `V` with an equivariant identification `H¹(N, M) ≃ V`
-(`EdgeCoefficients`), which is how G3 applies it: there `V` comes from G2 (eq:metrogeo).
+The map `H²(G, M)₁ → H¹(G ⧸ N, H¹(N, M))` is constructed in
+`SectionConjecture/Foundations/HochschildSerreEdge.lean`. The module `H¹(N, M)` enters through a
+discrete `G ⧸ N`-module `V` with an equivariant identification `H¹(N, M) ≃ V`
+(`EdgeCoefficients`, defined here), which is how G3 applies it: there `V` comes from G2
+(eq:metrogeo).
 
 The coefficients `ℤ_p[T_n](1)` of G3 are compact, not discrete. The draft passes to them from the
 finite levels `ℤ/p^m[T_n](1)`, whose cohomology is finite, so that the derived inverse limits
@@ -312,44 +313,6 @@ structure EdgeCoefficients.Hom (C C' : EdgeCoefficients G N) where
   e_comm (x : continuousCohomology 1 (ofDiscreteModule ℤ N C.M)) :
     u (C.e x) = C'.e (ContinuousCohomology.coeffMap
       (ofDiscreteModuleMap (G := N) f.toIntLinearMap fun n m ↦ f_smul n m) 1 x)
-
-/-- **Standard result (Hochschild–Serre; goal).** For a closed normal subgroup `N` of a profinite
-group `G` there is a map `ρ : H²(G, M)₁ → H¹(G ⧸ N, H¹(N, M))` on the kernel `H²(G, M)₁` of
-restriction to `N`, natural in the coefficients, such that
-
-```text
-H²(G ⧸ N, M ^ N) → H²(G, M)₁ → H¹(G ⧸ N, H¹(N, M)) → H³(G ⧸ N, M ^ N)
-```
-
-is exact at `H²(G, M)₁`, and `ρ` is onto when `H³(G ⧸ N, M ^ N) = 0`. It continues the five-term
-sequence proved above. Here `H¹(N, M)` is replaced by `V` through `C.e`, and `ρ C` is a function on
-all of `H²(G, M)` that matters only on `H²(G, M)₁`, where it is additive.
-
-This is the edge map that step G3 of the plan of `metrotower` uses (`splitglobal.tex`
-l.156–172: "We can thus take their canonical Hochschild–Serre edge classes … On the kernel of
-geometric degree the edge map is onto the middle term"), with `G = Π`, `N` the geometric group
-and `G ⧸ N = G_{K,S}`; the norm compatibility of the classes `c_n` is the naturality.
-G. Hochschild and J.-P. Serre, *Cohomology of group extensions*, Trans. Amer. Math. Soc. 74
-(1953), 110–134; J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of Number Fields*, 2nd ed.,
-Springer, 2008, Thm. 2.4.1 (the spectral sequence for profinite groups); K. Dekimpe, M. Hartl
-and S. Wauters, *A seven-term exact sequence for the cohomology of a group extension*,
-J. Algebra 369 (2012), 70–95. -/
-theorem exists_edge [CompactSpace G] [TotallyDisconnectedSpace G] (hN : IsClosed (N : Set G)) :
-    ∃ ρ : (C : EdgeCoefficients G N) → continuousCohomology 2 (ofDiscreteModule ℤ G C.M) →
-        continuousCohomology 1 (ofDiscreteModule ℤ (G ⧸ N) C.V),
-      (∀ C : EdgeCoefficients G N, ∀ x ∈ restrictionKernel G C.M N,
-        ∀ y ∈ restrictionKernel G C.M N, ρ C (x + y) = ρ C x + ρ C y) ∧
-      (∀ C : EdgeCoefficients G N, ∀ x ∈ restrictionKernel G C.M N,
-        ρ C x = 0 ↔ ∃ z, inflation G C.M N 2 z = x) ∧
-      (∀ C : EdgeCoefficients G N, Subsingleton (continuousCohomology 3
-          (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N C.M))) →
-        ∀ w, ∃ x ∈ restrictionKernel G C.M N, ρ C x = w) ∧
-      (∀ (C C' : EdgeCoefficients G N) (φ : C.Hom C'), ∀ x ∈ restrictionKernel G C.M N,
-        ρ C' (ContinuousCohomology.coeffMap
-            (ofDiscreteModuleMap φ.f.toIntLinearMap fun g m ↦ φ.f_smul g m) 2 x) =
-          ContinuousCohomology.coeffMap
-            (ofDiscreteModuleMap φ.u.toIntLinearMap fun q v ↦ φ.u_smul q v) 1 (ρ C x)) := by
-  sorry
 
 end Edge
 
