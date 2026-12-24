@@ -41,6 +41,7 @@ import SectionConjecture.PartI.UnramifiedRadicals
 import SectionConjecture.PartI.RadicalDivisor
 import SectionConjecture.PartI.GenericAbel
 import SectionConjecture.PartI.Separation
+import SectionConjecture.PartI.TowerNormalizedAbel
 import SectionConjecture.PartI.AbelRigidity
 import SectionConjecture.PartI.IntrinsicDivisor
 import SectionConjecture.PartI.KummerCriterion
@@ -5407,28 +5408,26 @@ theorem galAlgHomE_coverEmb {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK
     p n hσ x
 
 /-- **The normalized Abel points of the descended tower and their norms** (cuttest.tex, `eq:mv`,
-§5, and l.64–70). Let `g_n` be the genus of `C_n`, so `g_n ≥ g ≥ 2`, and let
-`b_n = (2g_n − 2)·η_n − K_{C_n}` be the normalized Abel point at the generic point `η_n` of
-`C_n`, as a point of `J_n` over `Ω` through `coverEmb`. Then:
+§5, and l.64–70). There are points `b_n` of the Jacobians `J_n` of the curves `C_n` of the tower,
+over `Ω` through `coverEmb`, such that:
 * `b_n` is a generic value of a normalized Abel map of `C_n` with denominators cleared
-  (`IsTowerAbelValue`): for a constant point `q` of `C_n`,
-  `b_n = (2g_n − 2)·(η_n − q) + ((2g_n − 2)·q − K_{C_n})`, and the second term is a constant point
-  of `J_n`;
-* `b_n` is defined over the function field `E(C_n)`, since `K_{C_n}` is a rational divisor class:
-  it is fixed by every automorphism of `Ω` over `E` that fixes `coverEmb(E(C_n))` pointwise;
-* for `m ≤ n`, let `π : C_n → C_m` be the map over the inclusion `E(C_m) ⊆ E(C_n)`
-  (`coverField_monotone`, `Standard.exists_unique_model_hom`). Both covers are unramified over
-  `X`, so `π` is étale of some degree `d ≠ 0` (`d = p^{2g(n−m)}`). Hence `2g_n − 2 = d(2g_m − 2)`
-  (Hurwitz) and `π_* K_{C_n} = d · K_{C_m}` (`π^* K_{C_m} = K_{C_n}` for an étale map, and
-  `π_* π^* = d`), while `π_* η_n = η_m`. So the pushforward `π_* : J_n → J_m`
-  (`AbelJacobiSystem.pushforward`) carries `b_n` to `d · b_m` ("norm to any lower level `b` takes
-  `b_n(y)` to `[p^{2g(n−b)}] b_b(y_b)` by the canonical bundle formula for an étale map and
-  Hurwitz").
+  (`IsTowerAbelValue`): `b_n = m·(η_n − q) + t` for an integer `m ≠ 0`, a constant point `q` of
+  `C_n` and a constant point `t` of `J_n`;
+* `b_n` is defined over the function field `E(C_n)`: it is fixed by every automorphism of `Ω` over
+  `E` that fixes `coverEmb(E(C_n))` pointwise;
+* for `m ≤ n`, a homomorphism `J_n → J_m` carries `b_n` to `d · b_m` for some `d ≠ 0`.
 
-This needs further decomposition. The canonical class of a curve as a point of its Jacobian is
-not available, but the canonical divisor can be replaced by the pole divisor of one fixed
-nonconstant function on `X`: the resulting normalized Abel point (`normalizedAbel`, proposed
-separately on `main`) has the three properties by its shape, rationality and norm lemmas. -/
+The manuscript takes `b_n = (2g_n − 2)·η_n − K_{C_n}`, with the canonical class `K_{C_n}`, and
+gets the norm relation from Hurwitz and `π^* K_{C_m} = K_{C_n}` for the étale map
+`π : C_n → C_m`. Here the canonical divisor is replaced by the pole divisor of one fixed
+nonconstant function `x` on `X`, pulled back to every `C_n`.
+
+Proof. This is `CoverTower.exists_normalizedAbel`, with `b_n` the normalized Abel point
+`(deg (x)_∞)·η_n − (x)_∞` of `C_n` (`normalizedAbel`). It applies because each `E(C_n)` is finite
+over `F` (`finiteDimensional_coverField`), and the embeddings `coverEmb` are compatible with the
+inclusions `E(C_m) ⊆ E(C_n)` (`CoverTower.fieldInclusion`). The homomorphism `J_n → J_m` is the
+pushforward along `π` (`AbelJacobiSystem.pushforward`), with `d = [E(C_n) : E(C_m)]`. The bound
+`g ≥ 2` is not needed. -/
 theorem exists_normalizedAbel {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     {E : IntermediateField ℚ K} (D : MarkDescent φ f E)
     (hg : 2 ≤ genus K F) (p : ℕ) [Fact p.Prime]
@@ -5439,7 +5438,19 @@ theorem exists_normalizedAbel {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : 
         (ofTC (𝒞.𝒥 n).J).map σ.toAlgHom (b n) = b n) ∧
       ∀ m n, m ≤ n → ∃ (h : (ofTC (𝒞.𝒥 n).J).sch ⟶ (ofTC (𝒞.𝒥 m).J).sch) (_ : IsMonHom h)
         (d : ℕ), d ≠ 0 ∧ homPoint h (Ω F) (b n) = d • b m := by
-  sorry
+  have hι : ∀ m n (h : m ≤ n),
+      (D.coverEmb p n).comp (CoverTower.fieldInclusion D.fE p h) = D.coverEmb p m := by
+    intro m n h
+    ext x
+    change D.e (algebraMap (coverField D.fE p n) (Ω D.FE) (CoverTower.fieldInclusion D.fE p h x)) =
+      D.e (algebraMap (coverField D.fE p m) (Ω D.FE) x)
+    rw [IntermediateField.algebraMap_apply, IntermediateField.algebraMap_apply]
+    exact congrArg D.e (IntermediateField.coe_inclusion (coverField_monotone D.fE p h) x)
+  obtain ⟨b, hshape, hfix, hnorm⟩ := 𝒞.exists_normalizedAbel (Ω F)
+    (fun n ↦ finiteDimensional_coverField D.curve D.fE D.continuous_fE D.res_fE p n
+      fun g h ↦ closure_commutator_le_abelianLevel p n (D.ab_fE g h))
+    (D.coverEmb p) hι
+  refine ⟨b, fun n ↦ hshape n, fun n σ hσ ↦ hfix n σ (AlgHom.ext hσ), hnorm⟩
 
 /-- **The marked levels of the descended tower, and their norms** (cuttest.tex, `eq:mv`, §5, and
 l.64–70). Level `n` of the tower `𝒞` of the descended section, pulled back to `K`, is a marked
