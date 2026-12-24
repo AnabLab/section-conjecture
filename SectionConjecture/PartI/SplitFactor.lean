@@ -1,5 +1,5 @@
 import SectionConjecture.PartI.MetroClassesLocal
-import SectionConjecture.PartI.LocalPairing
+import SectionConjecture.PartI.LocalGamma
 
 /-!
 # Lemma 5.4: the factorization through the local Kummer image (`lem:splitfactor`)
@@ -20,14 +20,13 @@ l.174–176). There `(i_n a_n)_* = p^f E = p^f − N_W` is the coefficient map
 pullback (`twistPermPush ≫ twistPermPull` in `MetroClassesLocal.lean`). The move to
 `H¹(k, T_pJ'_n)` is made in the proof of Theorem 5.1 through the local comparison of G3.
 
-* `OuterPullback.comapHom`, `AbelianSplitting.comap`, `gammaComap`: the local group
-  `Π_v = OuterPullback ρ_v` for `ρ_v = ρ ∘ ι` (`localOuter`), its splitting, and
-  `Γ_v = Gamma ρ_v → Γ`.
+The local group `Π_v = OuterPullback ρ_v` for `ρ_v = ρ ∘ ι` (P2's `localOuter`), its splitting
+`AbelianSplitting.comap`, `Γ_v = Gamma ρ_v → Γ` and the pairing `dotLevel U x` at finite level
+(the coefficient at `x ∈ Γ/U` of `(δ_α, δ_β) ↦ δ_{α⁻¹β}`, l.414–420) are in `LocalGamma.lean`.
+
 * `localPush`: the coefficient map `π_{n,*} : ℤ_p[T_n](1) → ℤ_p[T_{b,n}](1)` from the global
   module restricted to `Π_v` (l.176).
 * `levelEdgePushPull`: `N_W` on the coefficients of the edge classes at finite level.
-* `dotLevel U x`: the coefficient at `x ∈ Γ/U` of the pairing
-  `ℤ_p[Γ_v/U_v](1) × ℤ_p[Γ/U](1) → ℤ_p[Γ/U](2)`, `(δ_α, δ_β) ↦ δ_{α⁻¹β}` (l.414–420).
 * `IsPairingMeasure tr d c μ`: `μ ∈ Λ` is the measure of `(d, c)`: its coefficients at finite
   levels are the traces of the cup products (l.421–426).
 * `splitfactor` (`sorry`): Lemma 5.4.
@@ -40,96 +39,6 @@ namespace SectionConjecture
 open CategoryTheory TauCeti Foundations.HochschildSerre Standard ContRepresentation PartI
 
 open scoped Semidirect
-
-section Comap
-
-variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
-  {G : Type} [Group G] [TopologicalSpace G] {ρ : G →* ContinuousOut D}
-  {H : Type} [Group H] [TopologicalSpace H] (ι : H →* G)
-
-variable (ρ) in
-/-- The map `Π_v → Π` of the pullback along a continuous `ι : H →* G`, as a continuous
-homomorphism. -/
-def OuterPullback.comapHom (hι : Continuous ι) : OuterPullback (ρ.comp ι) →ₜ* OuterPullback ρ :=
-  { OuterPullback.comap ρ ι with continuous_toFun := OuterPullback.continuous_comap ρ ι hι }
-
-@[simp]
-theorem OuterPullback.comapHom_apply (hι : Continuous ι) (x : OuterPullback (ρ.comp ι)) :
-    OuterPullback.comapHom ρ ι hι x = OuterPullback.comap ρ ι x :=
-  rfl
-
-/-- **The splitting restricted to `Π_v`** (draft §5, splitglobal.tex l.115–116): the splitting
-`Π → T ⋊ G` composed with `Π_v → Π`, with second component the projection `Π_v → H`. -/
-def AbelianSplitting.comap (s : AbelianSplitting ρ) (hι : Continuous ι) :
-    AbelianSplitting (ρ.comp ι) where
-  toHom :=
-    { toFun := fun x ↦ ⟨(s.toHom (OuterPullback.comap ρ ι x)).left, OuterPullback.proj _ x⟩
-      map_one' := by
-        refine SemidirectProduct.ext ?_ ?_
-        · simp
-        · simp
-      map_mul' := fun x y ↦ by
-        refine SemidirectProduct.ext ?_ ?_
-        · simp only [map_mul, SemidirectProduct.mul_left, AbelianSplitting.right_toHom,
-            OuterPullback.proj_comap]
-          rfl
-        · simp }
-  continuous_toHom := SemidirectTop.continuous_iff.mpr
-    ⟨(SemidirectTop.continuous_left.comp
-      (s.continuous_toHom.comp (OuterPullback.continuous_comap ρ ι hι)) :
-        Continuous fun x ↦ (s.toHom (OuterPullback.comap ρ ι x)).left),
-      OuterPullback.continuous_proj _⟩
-  rightHom_comp := rfl
-  comp_incl := by
-    ext d
-    · simp only [MonoidHom.coe_mk, OneHom.coe_mk, MonoidHom.coe_comp, Function.comp_apply,
-        OuterPullback.comap_incl, AbelianSplitting.toHom_incl, SemidirectProduct.left_inl]
-      rfl
-    · exact OuterPullback.proj_incl _ d
-
-omit [TopologicalSpace G] [TopologicalSpace H] in
-theorem tateImage_comp_le : tateImage (ρ.comp ι) ≤ tateImage ρ := by
-  rintro _ ⟨h, rfl⟩
-  exact ⟨ι h, rfl⟩
-
-variable (ρ) in
-/-- The map `Γ_v = T ⋊ im(H → Aut T) → Γ = T ⋊ im(G → Aut T)`. -/
-def gammaComap : Gamma (ρ.comp ι) →* Gamma ρ :=
-  SemidirectProduct.map (MonoidHom.id _) (Subgroup.inclusion (tateImage_comp_le ι)) fun _ ↦ rfl
-
-omit [TopologicalSpace G] [TopologicalSpace H] in
-@[simp]
-theorem gammaComap_left (γ : Gamma (ρ.comp ι)) : (gammaComap ρ ι γ).left = γ.left :=
-  rfl
-
-omit [TopologicalSpace G] [TopologicalSpace H] in
-theorem continuous_gammaComap : Continuous (gammaComap ρ ι) :=
-  SemidirectTop.continuous_iff.mpr ⟨SemidirectTop.continuous_left,
-    (continuous_inclusion (tateImage_comp_le ι)).comp SemidirectTop.continuous_right⟩
-
-/-- `Γ_v → Γ` is compatible with the splittings of `Π_v` and `Π`. -/
-theorem gammaComap_toGammaHom (s : AbelianSplitting ρ) (hι : Continuous ι)
-    (x : OuterPullback (ρ.comp ι)) :
-    gammaComap ρ ι (AbelianSplitting.toGammaHom (ρ.comp ι) (s.comap ι hι) x) =
-      AbelianSplitting.toGammaHom ρ s (OuterPullback.comap ρ ι x) := by
-  refine SemidirectProduct.ext rfl (Subtype.ext ?_)
-  change outerAb D (ρ (ι (OuterPullback.proj _ x))) =
-    outerAb D (ρ (s.toHom (OuterPullback.comap ρ ι x)).right)
-  rw [AbelianSplitting.right_toHom, OuterPullback.proj_comap]
-
-variable [IsTopologicalGroup G] [IsTopologicalGroup H]
-
-/-- An open normal subgroup `U ≤ Γ` pulled back to `Γ_v`. -/
-def openNormalComap (U : OpenNormalSubgroup (Gamma ρ)) : OpenNormalSubgroup (Gamma (ρ.comp ι)) :=
-  { U.toOpenSubgroup.comap (gammaComap ρ ι) (continuous_gammaComap ι) with
-    isNormal' := haveI := U.isNormal'; Subgroup.normal_comap (gammaComap ρ ι) }
-
-omit [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace H] [IsTopologicalGroup H] in
-theorem mem_openNormalComap (U : OpenNormalSubgroup (Gamma ρ)) (u : Gamma (ρ.comp ι)) :
-    u ∈ (openNormalComap ι U).toSubgroup ↔ gammaComap ρ ι u ∈ U.toSubgroup :=
-  Iff.rfl
-
-end Comap
 
 section LocalPush
 
@@ -247,87 +156,7 @@ variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
   (ι : H →* G) (hι : Continuous ι) (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ)
   (χ : G →* ℤ_[p]ˣ)
 
-variable (ρ) in
-/-- The representation `ℤ_p(χ^e)` of `Π`. For `e = 2` and the cyclotomic `χ` it is `ℤ_p(2)`. -/
-abbrev intTwistRep (e : ℕ) : TopRep ℤ_[p] (OuterPullback ρ) :=
-  twistRep ((χ ^ e).comp (OuterPullback.proj ρ)) (trivialRep ℤ_[p] ℤ_[p] (OuterPullback ρ))
-
-omit [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace H] [IsTopologicalGroup H] in
-/-- `Γ_v` acts on `Γ/U` through `Γ_v → Γ`, and `U_v = U ∩ Γ_v` acts trivially. -/
-theorem gammaComap_smul_eq (U : OpenNormalSubgroup (Gamma ρ)) (α : Gamma (ρ.comp ι))
-    (u : Gamma (ρ.comp ι)) (hu : u ∈ (openNormalComap ι U).toSubgroup)
-    (x : Gamma ρ ⧸ U.toSubgroup) :
-    gammaComap ρ ι (α * u) • x = gammaComap ρ ι α • x := by
-  induction x using QuotientGroup.induction_on with
-  | H y =>
-    rw [map_mul, MulAction.Quotient.smul_mk, MulAction.Quotient.smul_mk, QuotientGroup.eq]
-    have hu' : gammaComap ρ ι u ∈ U.toSubgroup := hu
-    have := U.isNormal'.conj_mem _ (inv_mem hu') y⁻¹
-    simpa [mul_assoc] using this
-
-/-- `α ⋆ x = ι(α) x` for `α ∈ Γ_v/U_v` and `x ∈ Γ/U`. -/
-def gammaComapAct (U : OpenNormalSubgroup (Gamma ρ)) :
-    Gamma (ρ.comp ι) ⧸ (openNormalComap ι U).toSubgroup → Gamma ρ ⧸ U.toSubgroup →
-      Gamma ρ ⧸ U.toSubgroup :=
-  fun α x ↦ Quotient.liftOn' α (fun a ↦ gammaComap ρ ι a • x) fun a a' h ↦ by
-    have h' : a⁻¹ * a' ∈ (openNormalComap ι U).toSubgroup := QuotientGroup.leftRel_apply.mp h
-    simpa using (gammaComap_smul_eq ι U a (a⁻¹ * a') h' x).symm
-
-omit [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace H] [IsTopologicalGroup H] in
-theorem gammaComapAct_mk (U : OpenNormalSubgroup (Gamma ρ)) (a : Gamma (ρ.comp ι))
-    (x : Gamma ρ ⧸ U.toSubgroup) :
-    gammaComapAct ι U (QuotientGroup.mk a) x = gammaComap ρ ι a • x :=
-  rfl
-
-omit [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace H] [IsTopologicalGroup H] in
-theorem gammaComapAct_smul (U : OpenNormalSubgroup (Gamma ρ)) (γ : Gamma (ρ.comp ι))
-    (α : Gamma (ρ.comp ι) ⧸ (openNormalComap ι U).toSubgroup) (x : Gamma ρ ⧸ U.toSubgroup) :
-    gammaComapAct ι U (γ • α) x = gammaComap ρ ι γ • gammaComapAct ι U α x := by
-  induction α using QuotientGroup.induction_on with
-  | H a =>
-    rw [MulAction.Quotient.smul_mk, gammaComapAct_mk, gammaComapAct_mk, smul_eq_mul, map_mul,
-      mul_smul]
-
 variable [∀ U : OpenNormalSubgroup (Gamma (ρ.comp ι)), Finite (Gamma (ρ.comp ι) ⧸ U.toSubgroup)]
-
-open scoped Classical in
-/-- **The coefficient at `x ∈ Γ/U` of the pairing** `ℤ_p[Γ_v/U_v](1) × ℤ_p[Γ/U](1) → ℤ_p[Γ/U](2)`,
-`(δ_α, δ_β) ↦ δ_{α⁻¹β}` (draft §5, splitglobal.tex l.414–420), as a pairing of representations
-of `Π_v` with values in `ℤ_p(2)`: `(φ, ψ) ↦ ∑_α φ(α) ψ(α x)`. "This is invariant under
-simultaneous left translations. The target has trivial action apart from twist `(2)`." -/
-def dotLevel (U : OpenNormalSubgroup (Gamma ρ)) (x : Gamma ρ ⧸ U.toSubgroup) :
-    TopPairing (twistPermRep p (s.comap ι hι) (χ.comp ι) (openNormalComap ι U).toSubgroup)
-      (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
-        (twistPermRep p s χ U.toSubgroup))
-      (intTwistRep (ρ.comp ι) p (χ.comp ι) 2) :=
-  letI := Fintype.ofFinite (Gamma (ρ.comp ι) ⧸ (openNormalComap ι U).toSubgroup)
-  { bil := LinearMap.mk₂ ℤ_[p]
-      (fun (φ : Gamma (ρ.comp ι) ⧸ (openNormalComap ι U).toSubgroup → ℤ_[p])
-        (ψ : Gamma ρ ⧸ U.toSubgroup → ℤ_[p]) ↦ ∑ α, φ α * ψ (gammaComapAct ι U α x))
-      (fun φ φ' ψ ↦ by simp [add_mul, Finset.sum_add_distrib])
-      (fun c φ ψ ↦ by simp [Finset.mul_sum, mul_assoc])
-      (fun φ ψ ψ' ↦ by simp [mul_add, Finset.sum_add_distrib])
-      (fun c φ ψ ↦ by simp [Finset.mul_sum, mul_left_comm])
-    cont := by
-      refine continuous_finsetSum _ fun α _ ↦ ?_
-      exact ((continuous_apply α).comp continuous_fst).mul
-        ((continuous_apply _).comp continuous_snd)
-    equivariant := fun g φ ψ ↦ by
-      have hγ := gammaComap_toGammaHom ι s hι g
-      change ∑ α, (((χ (ι (OuterPullback.proj (ρ.comp ι) g)) : ℤ_[p]ˣ) : ℤ_[p]) •
-            φ ((AbelianSplitting.toGammaHom (ρ.comp ι) (s.comap ι hι) g)⁻¹ • α)) *
-          (((χ (OuterPullback.proj ρ (OuterPullback.comap ρ ι g)) : ℤ_[p]ˣ) : ℤ_[p]) •
-            ψ ((AbelianSplitting.toGammaHom ρ s (OuterPullback.comap ρ ι g))⁻¹ •
-              gammaComapAct ι U α x)) =
-        ((((χ.comp ι) ^ 2) (OuterPullback.proj (ρ.comp ι) g) : ℤ_[p]ˣ) : ℤ_[p]) •
-          ∑ α, φ α * ψ (gammaComapAct ι U α x)
-      rw [← hγ, OuterPullback.proj_comap, Finset.smul_sum]
-      refine Fintype.sum_equiv
-        (MulAction.toPerm (AbelianSplitting.toGammaHom (ρ.comp ι) (s.comap ι hι) g)⁻¹) _ _
-        fun α ↦ ?_
-      rw [MulAction.toPerm_apply, gammaComapAct_smul, map_inv]
-      simp only [smul_eq_mul, MonoidHom.comp_apply, MonoidHom.pow_apply, Units.val_pow_eq_pow_val]
-      ring }
 
 variable [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)]
 
@@ -347,7 +176,7 @@ def IsPairingMeasure
     (completedGroupAlgebra.proj ℤ_[p] (Gamma ρ) U μ).coeff x =
       tr ((dotLevel ι hι p s χ U x).cup 2 2
         (ContinuousCohomology.map (ContinuousMonoidHom.id _)
-          (specH p (s.comap ι hι) (χ.comp ι) (openNormalComap ι U) le_rfl (Pi.single 1 1)) 2 d)
+          (specH p (s.comap ι hι) (χ.comp ι) (gammaComapONS ρ ι U) le_rfl (Pi.single 1 1)) 2 d)
         (ContinuousCohomology.map (OuterPullback.comapHom ρ ι hι) (𝟙 _) 2
           (ContinuousCohomology.map (ContinuousMonoidHom.id _)
             (specH p s χ U le_rfl (Pi.single 1 1)) 2 c)))
