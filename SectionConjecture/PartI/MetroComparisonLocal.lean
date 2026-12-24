@@ -1,8 +1,6 @@
 import SectionConjecture.PartI.SplitFactor
 import SectionConjecture.PartI.SplitLocalStatements
-import SectionConjecture.PartI.MetroTower
 import SectionConjecture.Foundations.JacobianPushforward
-import SectionConjecture.Foundations.AbelJacobiBaseChange
 
 /-!
 # The local comparison of `H¹(Δ, ℤ/p^m[T_{b,n}](1))` with `J'_n[p^m]`
@@ -39,11 +37,11 @@ the connected part `L ⊆ T_pJ(Ω)` and to a given `W ⊆ T_pJ(Ω)` under an iso
   * compatible with the projector: the sum of the translations by `p^{b-1} W` on
     `ℤ/p^m[T_{b,n}]` (`levelEdgePushPull`) becomes `|W| − |W| E = |W| − i_n a_n` on `J'_n`
     (eq:smallE, splitlocal.tex l.63–74; splitglobal.tex l.507–509).
-* `LocalLevelComparison.nonempty` (`sorry`): such a comparison exists for the local data of a
-  splitting `f` at a point `z ∈ X(k)` that lifts through the tower of `f`.
 
-The compatibility with the global comparison (the restriction of `LevelComparison` to `Π_v`,
-under `C_{n,k} ≅ X_k ×_{J,[p^n]} J` of `CoverTower.existsUnique_localCoverIso`) is not here.
+The existence of a comparison is not stated here. The proof of Theorem 5.1 needs one that is
+compatible with a given global comparison (the restriction of `LevelComparison` to `Π_v`, under
+`C_{n,k} ≅ X_k ×_{J,[p^n]} J` of `CoverTower.existsUnique_localCoverIso`), so the existence is
+stated together with that compatibility.
 -/
 
 noncomputable section
@@ -149,78 +147,6 @@ structure LocalLevelComparison where
         (eZ n m v)
 
 end Comparison
-
-section Nonempty
-
-variable {K F : Type} [Field K] [Field F] [Algebra K F] [CharZero K] [CharZero F]
-  {f : GK K F → Pi1 K F} {p : ℕ} [Fact p.Prime] (𝒞 : CoverTower f p)
-  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  {ρ : G →* ContinuousOut (GeomProP K F p)} (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ)
-
-/-- **The local comparison exists** (draft §5, splitglobal.tex l.174–183, with l.132–154). Let
-`F/K` be a curve function field in characteristic zero, `f` a splitting of the geometrically pro-`p`
-abelian quotient of `π₁(X)` with tower `𝒞`, and `π : G_K → G` a homomorphism through which the
-outer action of `π₁(X)` on `Δ` descends to `ρ`, with `s` the splitting of `f` and `χ ∘ π` the
-cyclotomic character, as in `LevelComparison.nonempty`. Let `k` be a field of characteristic zero
-over `K` with an embedding `ι : K̄ → k̄`, and `ι_v = π ∘ decompHom ι : G_k → G`, so that the local
-group is `Π_v = OuterPullback (ρ ∘ ι_v)` with the splitting `s.comap ι_v _`. Let `z ∈ X(k)` lift to
-`C_n(k)` for every `n` (the hypothesis `hloc` of `metrotower`), take good models `𝒢` of
-`J_{X_k}` at `z`, a geometric point `Ω` with valuation ring `V` over `O`, and `b`. Let
-`W' ⊆ L' ⊆ T_pJ(Ω)`, where `L'` is the connected part, both stable under `Aut(Ω/k)`. Then there are
-subgroups `W ≤ L` of `Δ^ab`, stable under `Γ_v`, such that for all choices of `Z_n`, `C_n` and of
-the Jacobians there is a `LocalLevelComparison` for the levels `T_{b,n}` given by `L` and `W`.
-
-Proof sketch. By `CoverTower.existsUnique_localCoverIso`, `C_{n,k}` is the local cover
-`X_k ×_{J,[p^n]} J` at `z`, compatibly in `n` (`CoverTower.localCoverIso_comp`), so the
-geometric fundamental group of `X_k` at `z`, with its `G_k`-action given by the lifts of `z`, is
-`Δ` with the action through `Π_v` and `s`. Its abelianization is `T_pJ(Ω)` (#739 for `X_k`), which
-gives `θ`, and `L`, `W` are the preimages of `L'`, `W'`. Shapiro identifies `V_{n,m}` with
-`H¹(Δ ∩ H, μ_{p^m})` for the stabilizer `H` of the origin, which is the geometric fundamental group
-of `C_n` resp. `Z_n` (splitlocal.tex l.21–60); Kummer theory gives `J_{C_n}[p^m]` resp.
-`J'_n[p^m]` (J. S. Milne, *Étale cohomology*, Princeton, 1980, III.4.11). Corestriction is the
-sum over the fibres and corresponds to the norm. The translations of `T_{b,n}` act on
-`H¹(Δ ∩ H, μ_{p^m})` through the deck transformations of `Z_n` (up to inversion, which does not
-change the sum over `W`), so `N_W` is `Σ_{w ∈ W} [p^{b-1} w] = |W| − |W| E`, and `|W| E` is the
-base change of `smallE` since `L'` and `W'` are Galois stable (`exists_smallE_descent`). -/
-theorem LocalLevelComparison.nonempty (hF : IsCurveFunctionField K F) (hcont : Continuous f)
-    (hres : ∀ g, pi1Res K F (f g) = g)
-    (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
-    (π : GK K F →* G) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
-    (hs : ∀ g, s.toHom (toDescended ρ (π.comp (pi1Res K F)) hπ (f g)) =
-      SemidirectProduct.inr (π g))
-    (hcyc : ∀ g, χ (π g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
-    (hρ : Continuous ρ) (hχ : Continuous χ)
-    {k : Type} [Field k] [CharZero k] [Algebra K k] (ι : Kbar K F →ₐ[K] k̄ k)
-    (ιv : Field.absoluteGaloisGroup k →* G)
-    (hιv : ιv = π.comp (Standard.decompHom ι).toMonoidHom) (hιc : Continuous ιv)
-    {z : (𝒞.X.baseChangeCurve k).Point k}
-    (hz : ∀ n, ∃ z' : ((𝒞.C n).baseChangeCurve k).Point k,
-      z' ≫ (baseChangeOver k k).map ((baseChangeOver K k).map (𝒞.π n)) = z)
-    {O : ValuationSubring k} (𝒢 : GoodModels (𝒞.𝒥X.baseChange k) z O)
-    {Ω : Type} [Field Ω] [IsAlgClosed Ω] [Algebra k Ω] {V : ValuationSubring Ω}
-    (hV : V.comap (algebraMap k Ω) = O) (b : ℕ)
-    (W' : Submodule ℤ_[p] (tate (𝒞.𝒥X.baseChange k) Ω p))
-    (hW'L : W' ≤ connected (𝒞.𝒥X.baseChange k) z 𝒢 hV p)
-    (hL' : ∀ σ : Ω ≃ₐ[k] Ω, ∀ t ∈ connected (𝒞.𝒥X.baseChange k) z 𝒢 hV p,
-      galoisTate (𝒞.𝒥X.baseChange k) p σ t ∈ connected (𝒞.𝒥X.baseChange k) z 𝒢 hV p)
-    (hW' : ∀ σ : Ω ≃ₐ[k] Ω, ∀ w ∈ W', galoisTate (𝒞.𝒥X.baseChange k) p σ w ∈ W')
-    (qZ : ∀ n : ℕ, ZQuotient (𝒞.𝒥X.baseChange k) z 𝒢 Ω hV p b n)
-    (𝒥Z : ∀ n : ℕ, (qZ n).curve.AbelJacobiSystem) {Cn : ℕ → SmoothProjCurve k}
-    (isoC : ∀ n : ℕ, (Cn n).toOver ≅ cover (𝒞.𝒥X.baseChange k) z (p ^ n))
-    (𝒥C : ∀ n : ℕ, (Cn n).AbelJacobiSystem) :
-    ∃ (L W : Subgroup (TopologicalAbelianization (GeomProP K F p)))
-      (hL : IsImageStable (ρ.comp ιv) L) (hW : IsImageStable (ρ.comp ιv) W), W ≤ L ∧
-      ∀ [∀ n : ℕ, Finite (Gamma (ρ.comp ιv) ⧸ gammaLevel (ρ.comp ιv) (p ^ n))]
-        [∀ n : ℕ, Finite (Gamma (ρ.comp ιv) ⧸ localLevel (ρ.comp ιv) p hL b n)]
-        [∀ n : ℕ, Finite (Gamma (ρ.comp ιv) ⧸ gammaSubgroup (ρ.comp ιv) (bnwSubgroup p L W b n)
-          (isImageStable_bnwSubgroup hL hW b n))]
-        (hq : ∀ n : ℕ, IsOpen (gammaLevel (ρ.comp ιv) (p ^ n) : Set (Gamma (ρ.comp ιv))))
-        (hH : ∀ n : ℕ, IsOpen (localLevel (ρ.comp ιv) p hL b n : Set (Gamma (ρ.comp ιv)))),
-        Nonempty (LocalLevelComparison (s.comap ιv hιc) (χ.comp ιv) hW (hρ.comp hιc)
-          (hχ.comp hιc) hq hH W' qZ 𝒥Z isoC 𝒥C) := by
-  sorry
-
-end Nonempty
 
 end SectionConjecture
 
