@@ -538,6 +538,45 @@ theorem Phi_rho_input (hΓ : IsAffineGroup G Γ) {b : ℕ} (hb : 1 ≤ b) (hbn :
     · exact map_mul _ _ _
     · ring
 
+/-- The linear part of a class, as a character of the group algebra of the full level. -/
+def linHom (hΓ : IsAffineGroup G Γ) {b : ℕ} (hbn : b ≤ n) (γ : Γ ⧸ (congruence Γ n).toSubgroup) :
+    Multiplicative (Level p (Index k f) n) →* TruncRing p k f b n where
+  toFun z := Ideal.Quotient.mk _ (monPoly (linOn hΓ γ z.toAdd))
+  map_one' := by simp [monPoly_zero]
+  map_mul' y z := by simp only [toAdd_mul, map_add, mk_monPoly_add hbn]
+
+/-- A lift of an input multiplier modulo `p` to `ℤ_p[T_n]`. -/
+def liftInput (lam : AddMonoidAlgebra (ZMod p) (Level p (Index k f) n)) : M p (Index k f) n :=
+  Finsupp.mapRange (fun c : ZMod p => ((c.val : ℕ) : ℤ_[p])) (by simp) lam.coeff
+
+theorem sum_liftInput (hΓ : IsAffineGroup G Γ) {b : ℕ} (hbn : b ≤ n)
+    (γ : Γ ⧸ (congruence Γ n).toSubgroup) (lam : AddMonoidAlgebra (ZMod p) (Level p (Index k f) n)) :
+    ((liftInput lam).sum fun z d =>
+        PadicInt.toZMod d • Ideal.Quotient.mk (truncIdeal (k := ZMod p) (truncOrders p k f b n))
+          (monPoly (linOn hΓ γ z))) =
+      AddMonoidAlgebra.lift (ZMod p) (TruncRing p k f b n) (Level p (Index k f) n)
+        (linHom hΓ hbn γ) lam := by
+  rw [AddMonoidAlgebra.lift_apply, liftInput, Finsupp.sum_mapRange_index (by simp)]
+  refine Finsupp.sum_congr fun z _ => ?_
+  simp [linHom]
+
+/-- The input multiplier `Q(δ_e - 1)^{p^l}` of `layer.tex` l.177–178. -/
+def inputPoly (l : ℕ) (Q : MvPolynomial (Index k f) (ZMod p)) :
+    AddMonoidAlgebra (ZMod p) (Level p (Index k f) n) :=
+  MvPolynomial.aeval (fun i => AddMonoidAlgebra.of' (ZMod p) _ (Pi.single i 1) - 1) Q ^ p ^ l
+
+theorem lift_inputPoly (hΓ : IsAffineGroup G Γ) {b : ℕ} (hbn : b ≤ n)
+    (γ : Γ ⧸ (congruence Γ n).toSubgroup) (l : ℕ) (Q : MvPolynomial (Index k f) (ZMod p)) :
+    AddMonoidAlgebra.lift (ZMod p) (TruncRing p k f b n) (Level p (Index k f) n)
+        (linHom hΓ hbn γ) (inputPoly (n := n) l Q) =
+      Ideal.Quotient.mk _ (MvPolynomial.aeval
+        (fun i => monPoly (linOn hΓ γ (Pi.single i 1)) - 1) Q ^ p ^ l) := by
+  rw [inputPoly, map_pow, MvPolynomial.comp_aeval_apply, map_pow,
+    ← Ideal.Quotient.mkₐ_eq_mk (ZMod p), MvPolynomial.comp_aeval_apply]
+  congr 2
+  refine congrArg MvPolynomial.aeval (funext fun i => ?_)
+  simp [linHom]
+
 /-- Reduction of a `p`-adic vector to the level `n`. -/
 def reduceVec {ι : Type} (n : ℕ) (v : ι → ℤ_[p]) : Level p ι n :=
   fun i => PadicInt.toZModPow n (v i)
