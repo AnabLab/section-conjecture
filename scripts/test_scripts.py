@@ -591,8 +591,15 @@ end A
             json.dump([{**goal, "name": "A.lost", "line": 8, "binders": ["k", "inst", "M"]},
                        {**goal, "name": "A.kept", "line": 12, "binders": ["p", "inst", "k", "inst", "inst", "M"]}],
                       open(sorries, "w"))
-            out = subprocess.run(["python3", os.path.join(HERE, "omitted-vars.py"), sorries],
-                                 check=True, capture_output=True, text=True).stdout
+            main = os.path.join(tmp, "tasks.lock")
+            open(main, "w").write("A.lost 1 theorem 2\n")
+            run = lambda *a: subprocess.run(["python3", os.path.join(HERE, "omitted-vars.py"), sorries, *a],
+                                            check=True, capture_output=True, text=True).stdout
+            out, old = run(), run(main)
+        # A goal that is on main already gets no warning, only a line in the log.
+        self.assertIn("::warning", out)
+        self.assertNotIn("::warning", old)
+        self.assertIn("A.lost omits the section variables", old)
         self.assertIn("A.lost omits the section variables (p : ℕ), [Fact p.Prime], [Algebra ℚ_[p] k].", out)
         self.assertNotIn("A.kept", out)
 
