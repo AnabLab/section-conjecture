@@ -1,16 +1,21 @@
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import SectionConjecture.PartI.LogBounded
 import SectionConjecture.PartI.LocalPointDivision
 
 /-!
 # Division in the local logarithm lattice
 
-For the last step of Lemma 2.2 (draft §2, `intnorms.tex` l.219–228), it suffices
-to control the logarithm image inside its own `ℚ_[p]`-span.
+For the last step of Lemma 2.2 (draft §2, `intnorms.tex` l.219–228), we prove
+quantitative division on symmetric chart balls over a finite extension of `ℚ_[p]`.
+The logarithm identifies a small subgroup with a lattice in its own `ℚ_[p]`-span.
+One radius `r` then works for all `m` at the scale `‖p‖ ^ m * r`.
 -/
 
 open Topology
 
 namespace SectionConjecture.AV.Local
+
+section Lattice
 
 variable (p : ℕ) [Fact p.Prime] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℚ_[p] E]
   [FiniteDimensional ℚ_[p] E] (S : AddSubgroup E) (hS : IsClosed (S : Set E))
@@ -64,9 +69,7 @@ theorem exists_p_pow_division :
     exact hnorm
   · rw [← Nat.cast_smul_eq_nsmul ℚ_[p], Nat.cast_pow, smul_inv_smul₀ (pow_ne_zero m hp)]
 
-end SectionConjecture.AV.Local
-
-namespace SectionConjecture.AV.Local
+end Lattice
 
 open Filter SAV
 
@@ -156,6 +159,55 @@ theorem exists_symBall_eq_zero_of_logOn_eq_zero (hs : Algebra.adjoin k (s : Set 
   have hx0 : x = O.atZero L := AlgHom.ext_of_adjoin_eq_top hs fun a ha ↦
     sub_eq_zero.mp (congrFun hv0 ⟨a, ha⟩)
   rw [hx0, O.point_atZero]
+
+omit [IsUltrametricDist L] [CharZero L] in
+/-- **Quantitative division on symmetric chart balls** (Lemma 2.2, draft §2,
+`intnorms.tex` l.219–228). Over a finite extension of `ℚ_[p]`, the symmetric ball
+of radius `‖p‖ ^ m * r` consists of `p ^ m`-multiples for a single `r > 0`. -/
+theorem exists_p_pow_division_of_mem_symBall (p : ℕ) [Fact p.Prime]
+    [NormedAlgebra ℚ_[p] L] [FiniteDimensional ℚ_[p] L]
+    (hs : Algebra.adjoin k (s : Set O.R) = ⊤) :
+    ∃ r : ℝ, 0 < r ∧ ∀ (m : ℕ) (P : G.Point L), P ∈ symBall O s L (‖(p : ℚ_[p])‖ ^ m * r) →
+      ∃ Q : G.Point L, (p ^ m : ℕ) • Q = P := by
+  have : IsUltrametricDist L := IsUltrametricDist.of_normedAlgebra ℚ_[p]
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ_[p] L).injective
+  have : ProperSpace L := FiniteDimensional.proper ℚ_[p] L
+  have hp : p.Prime := Fact.out
+  have hv : ‖(p : L)‖ < 1 := by
+    rw [← map_natCast (algebraMap ℚ_[p] L), norm_algebraMap']
+    exact Padic.norm_p_lt_one
+  let _ := chartTopology O s L hs
+  have := isTopologicalAddGroup_chartTopology (L := L) hs
+  have := compactSpace_chartTopology (L := L) hs
+  obtain ⟨u⟩ := O.exists_logarithm hp hv
+  obtain ⟨a, ha, hker⟩ := exists_symBall_eq_zero_of_logOn_eq_zero hs hp hv u
+  let H := symBallSubgroup O s L ha
+  have hH : IsCompact (H : Set (G.Point L)) :=
+    (H.isClosed_of_isOpen (isOpen_symBall hs ha)).isCompact
+  have hS : IsClosed (H.map (logOn u s) : Set (s → L)) :=
+    (hH.image (continuous_logOn hs hp hv u)).isClosed
+  obtain ⟨b, hb, hdiv⟩ := exists_p_pow_division p (H.map (logOn u s)) hS
+  obtain ⟨F⟩ := scaledLaw O hp hv hs
+  obtain ⟨c, hc, hcr, hcd⟩ := F.small_radius
+  let r := min (min a c) b
+  have hr : 0 < r := lt_min (lt_min ha.1 hc) hb
+  refine ⟨r, hr, fun m P hP ↦ ?_⟩
+  let t := ‖(p : ℚ_[p])‖ ^ m * r
+  have ht : t ≤ r := mul_le_of_le_one_left hr.le
+    (pow_le_one₀ (norm_nonneg _) Padic.norm_p_lt_one.le)
+  have ⟨hta, htc⟩ := le_min_iff.mp (ht.trans (min_le_left _ _))
+  have hPH : P ∈ H := symBall_mono hta hP
+  have hpow := pow_nonneg (norm_nonneg (p : ℚ_[p])) m
+  have hf : ‖logOn u s P‖ ≤ t := by
+    obtain ⟨x, rfl, hx⟩ := hP.1
+    have ht0 : 0 ≤ t := mul_nonneg hpow hr.le
+    have hd := (mul_le_mul_of_nonneg_left htc F.positive.le).trans hcd
+    refine (pi_norm_le_iff_of_nonneg ht0).mpr fun i ↦ ?_
+    exact F.norm_le_of_near ht0 (htc.trans hcr) hd hx (u.spec _) i.property
+  obtain ⟨y, ⟨Q, hQ, rfl⟩, hy⟩ := hdiv m _ (AddSubgroup.mem_map_of_mem _ hPH)
+    (hf.trans (mul_le_mul_of_nonneg_left (min_le_right _ _) hpow))
+  refine ⟨Q, sub_eq_zero.mp (hker _ (H.sub_mem (H.nsmul_mem hQ _) hPH) ?_)⟩
+  rw [map_sub, map_nsmul, hy, sub_self]
 
 end
 
