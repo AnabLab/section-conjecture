@@ -1,3 +1,5 @@
+import Mathlib.RingTheory.Norm.Transitivity
+import SectionConjecture.PartI.DifferentTower
 import SectionConjecture.PartI.FrobeniusBound
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.Foundations.AbVarProduct
@@ -24,6 +26,21 @@ is at most `e` if every element of the maximal ideal has norm to the power `e` a
 absolute ramification index. We assume `0 < e` separately. -/
 def AbsoluteRamificationIndexLE (E : Type) [Field E] [Algebra E ℂ_[p]] (e : ℕ) : Prop :=
   ∀ x : E, ‖algebraMap E ℂ_[p] x‖ < 1 → ‖algebraMap E ℂ_[p] x‖ ^ e ≤ ‖(p : ℚ_[p])‖
+
+/-- For the fixed field of good reduction in Lemma 4.1 (`splitlocal.tex`, lines 193–202),
+the absolute degree bounds the ramification index of `intnorms.tex`, lines 74–86.
+The field norm sends every element of the maximal ideal into `p ℤ_[p]`. -/
+theorem absoluteRamificationIndexLE_finrank (E : Type) [Field E] [Algebra ℚ_[p] E]
+    [FiniteDimensional ℚ_[p] E] [Algebra E ℂ_[p]] [IsScalarTower ℚ_[p] E ℂ_[p]] :
+    AbsoluteRamificationIndexLE p E (Module.finrank ℚ_[p] E) := by
+  intro x hx
+  have hnorm : ‖Algebra.norm ℚ_[p] x‖ = ‖algebraMap E ℂ_[p] x‖ ^ Module.finrank ℚ_[p] E := by
+    rw [← norm_algebraMap' ℂ_[p], Algebra.norm_eq_prod_embeddings, norm_prod]
+    simp only [norm_algHom_eq _ (IsScalarTower.toAlgHom ℚ_[p] E ℂ_[p]) x,
+      IsScalarTower.toAlgHom_apply, Finset.prod_const, Finset.card_univ, AlgHom.card]
+  rw [← hnorm, Padic.norm_p, ← zpow_neg_one, Padic.norm_le_pow_iff_norm_lt_pow_add_one,
+    neg_add_cancel, zpow_zero, hnorm]
+  exact pow_lt_one₀ (norm_nonneg _) hx Module.finrank_pos.ne'
 
 variable {D e : ℕ}
 
@@ -54,11 +71,10 @@ theorem uniform_good_trace (hp : p ≠ 2) (hD : 2 ≤ D) (he : 0 < e) :
 /-- The trace over `E` on the underlying points of `B/k`. This is the contribution of one
 orbit in the descent of Lemma 2.2 (`intnorms.tex`, lines 200–217), with the same constant
 for all `B` as required in Lemma 4.1 (`splitlocal.tex`, lines 193–202). -/
-theorem uniform_good_trace_baseChange (hp : p ≠ 2) (hD : 2 ≤ D) (he : 0 < e)
+theorem uniform_good_trace_baseChange (hp : p ≠ 2) (hD : 2 ≤ D)
     {k : Type} [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
-    (E : IntermediateField k ℂ_[p]) [FiniteDimensional k E]
-    (hE : AbsoluteRamificationIndexLE p E e) :
+    (E : IntermediateField k ℂ_[p]) [FiniteDimensional k E] :
     ∃ C : ℝ, ∀ (B : SAV.AbVar k) (𝒜 : (B.baseChange E).GoodModel (intSubring p E)),
       𝒜.FrobeniusBound p D →
       ∀ (m : ℕ) (M : IntermediateField E ℂ_[p]) [FiniteDimensional E M],
@@ -66,10 +82,10 @@ theorem uniform_good_trace_baseChange (hp : p ≠ 2) (hD : 2 ≤ D) (he : 0 < e)
           (∑ τ : M →ₐ[E] ℂ_[p], B.map (τ.restrictScalars k) P) = B.map E.val ((p ^ m) • Q) := by
   have : FiniteDimensional ℚ_[p] E := Module.Finite.trans k E
   have : IsScalarTower ℚ_[p] E ℂ_[p] := IsScalarTower.to₁₃₄ ℚ_[p] k E ℂ_[p]
-  obtain ⟨C, hC⟩ := uniform_good_trace p hp hD he
+  obtain ⟨C, hC⟩ := uniform_good_trace p hp hD (Module.finrank_pos (R := ℚ_[p]) (M := E))
   refine ⟨C, ?_⟩
   intro B 𝒜 h𝒜 m M _ hm P
-  obtain ⟨Q, hQ⟩ := hC E hE (B.baseChange E) 𝒜 h𝒜 m M hm
+  obtain ⟨Q, hQ⟩ := hC E (absoluteRamificationIndexLE_finrank p E) (B.baseChange E) 𝒜 h𝒜 m M hm
     ((AV.baseChangePointEquiv (k := E) B M).symm P)
   refine ⟨AV.baseChangePointEquiv (k := E) B E Q, ?_⟩
   rw [pointTrace, finsum_eq_sum_of_fintype, AddMonoidHom.finsetSum_apply] at hQ
