@@ -2,12 +2,14 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import OAI.NumberTheory.ShaAV.Statement.Points
 import SectionConjecture.AbelianVarieties.Logarithm
 import SectionConjecture.AbelianVarieties.PointTrace
+import SectionConjecture.AbelianVarieties.SpecialMultiplication
 import SectionConjecture.Foundations.LogTransport
 import SectionConjecture.PartI.DifferentTower
 import SectionConjecture.PartI.LocalLogDivision
 import SectionConjecture.PartI.LogBounded
 import SectionConjecture.PartI.TraceFibers
 import SectionConjecture.AbelianVarieties.PointTraceTower
+import SectionConjecture.PartI.UniformTrace
 
 /-!
 # Large differents and the logarithm (#715, Lemma 2.2 `lem:large`)
@@ -34,8 +36,10 @@ The setting is that of §2 (l.3): `p` is odd and `k/ℚ_p` is finite and unramif
 
 We derive the logarithm bound from divisibility using boundedness on `B(k)`.
 `TraceFibers` partitions the embeddings and `DifferentTower` bounds the loss in the
-different after extending the base. `LocalLogDivision` supplies the local division
-radius. The remaining step is `exists_good_trace_bound` over a field of good reduction.
+different after extending the base. Over the field of good reduction, we deduce
+`exists_good_trace_bound` from `uniform_good_trace_baseChange` and the scaling estimate
+of `LocalLogDivision`, which also supplies the local division radius. The open inputs
+are the special-fibre Frobenius bound below and `uniform_good_trace` in `UniformTrace`.
 -/
 
 noncomputable section
@@ -183,14 +187,59 @@ theorem exists_pointTrace_division_of_nsmul_mem_symBall (B : SAV.AbVar k)
   simpa only [add_zsmul, mul_zsmul, natCast_zsmul, one_zsmul] using
     congrArg (fun z : ℤ ↦ z • T) hab.symm
 
-/-- **Good-reduction trace estimate** for Lemma 2.2 (draft §2, `intnorms.tex` l.103–199,
-`eq:multival`, `eq:tracepower`). This step needs further decomposition.
-Multiply by the prime-to-`p` order of the special fibre over the residue field of `M`.
-Frobenius factorization bounds the formal logarithm coefficients. Apply the trace bounds
-to the logarithm of the one-variable formal sum of the conjugates, then recover the same
-depth for the sum by induction on degree, retaining torsion. On a fixed small disk the
-chart functions and their composites with inversion are Lipschitz, so increasing `C`
-gives the symmetric ball bound for any prescribed `r > 0`. -/
+open AlgebraicGeometry TauCeti in
+/-- In Lemma 2.2 (draft §2, `intnorms.tex` l.107–115), the first torsion level of
+the geometric special fibre has just one point when the Tate module has rank zero. -/
+private theorem geometric_p_torsion_eq_zero_of_pRank_eq_zero {K : Type} [Field K]
+    {A : SAV.AbVar K} {O : ValuationSubring K} (𝒜 : A.GoodModel O) (h𝒜 : 𝒜.pRank p = 0)
+    (x : 𝒜.PointOf (specialGeometric O)) (hx : p • x = 0) : x = 0 := by
+  let t := Spec.map (CommRingCat.ofHom (specialGeometric O))
+  obtain ⟨f, hf⟩ := AV.card_pow_torsion_geometric 𝒜.sch t p
+  have hcard (n : ℕ) :
+      Nat.card (TateModuleLevel p (𝒜.PointOf (specialGeometric O)) n) = (p ^ n) ^ f :=
+    (Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ AddSubgroup.torsionBy.nsmul_iff)).trans
+      (hf n)
+  have hrank : 𝒜.pRank p = f := TateModule.finrank_eq_of_natCard hcard
+  have hone := hcard 1
+  rw [← hrank, h𝒜, pow_zero] at hone
+  have := (Nat.card_eq_one_iff_unique.mp hone).1
+  let y : TateModuleLevel p (𝒜.PointOf (specialGeometric O)) 1 :=
+    ⟨x, AddSubgroup.torsionBy.nsmul_iff.mpr (by rwa [pow_one])⟩
+  exact congrArg Subtype.val (Subsingleton.elim y 0)
+
+/-- **Special-fibre Frobenius bound** for Lemma 2.2 (draft §2, `intnorms.tex` l.113–126).
+If the geometric special fibre has no nonzero geometric `p`-torsion points, its dual
+also has `p`-rank zero by isogeny invariance. The dual's finite connected `p`-torsion
+has nilpotent augmentation ideal, so some `F^D` with `D ≥ 2` kills it and factors
+through `[p]`. Dualizing gives `V^D = [p] ∘ ψᵛ` on the original fibre. In
+`[p^D] = V^D ∘ F^D` we may cancel `[p]` since every homomorphism from an abelian
+variety to a finite group scheme is zero. Thus `[p^(D-1)]` factors through `F^D`,
+giving the kernel inclusion on all test algebras, including nonreduced ones.
+This step needs further decomposition. -/
+theorem exists_frobeniusBound_of_geometric_p_torsion_eq_zero (B : SAV.AbVar k)
+    (E : IntermediateField k ℂ_[p]) [FiniteDimensional k E]
+    (𝒜 : (B.baseChange E).GoodModel (intSubring p E))
+    (h : ∀ x : 𝒜.PointOf (specialGeometric (intSubring p E)), p • x = 0 → x = 0) :
+    ∃ D : ℕ, 2 ≤ D ∧ 𝒜.FrobeniusBound p D := by
+  sorry
+
+/-- Extension of a chart ball along an isometric field embedding in Lemma 2.2
+(draft §2, `intnorms.tex` l.210–225). -/
+private theorem map_mem_chartBall {K : Type} [Field K] {B : SAV.AbVar K}
+    {O : AV.OriginChart B} {s : Finset O.R} {F E : Type} [NormedField F] [NormedField E]
+    [Algebra K F] [Algebra K E] {e : F →ₐ[K] E} (he : Isometry e) {Y : B.Point F} {t : ℝ}
+    (h : Y ∈ AV.Local.chartBall O s F t) : B.map e Y ∈ AV.Local.chartBall O s E t := by
+  obtain ⟨x, rfl, hn⟩ := h
+  refine ⟨e.comp x, (O.toChart.map_point e x).symm, fun a ha ↦ ?_⟩
+  rw [← O.atZero_comp e, AlgHom.comp_apply, AlgHom.comp_apply, ← dist_eq_norm,
+    he.dist_eq, dist_eq_norm]
+  exact hn a ha
+
+/-- **Good-reduction trace estimate** for Lemma 2.2 (draft §2, `intnorms.tex` l.103–230).
+Choose the Frobenius exponent from the geometric special fibre. For each radius,
+apply `uniform_good_trace_baseChange` at exponent `m + t`, where the fixed extra
+power `p ^ t` and a prime-to-`p` multiplier put the trace in the required symmetric
+chart ball over `E`. The isometry `E → ℂ_[p]` preserves both chart bounds. -/
 theorem exists_good_trace_bound (hp : p ≠ 2) (B : SAV.AbVar k)
     (E : IntermediateField k ℂ_[p]) [FiniteDimensional k E]
     (𝒜 : (B.baseChange E).GoodModel (intSubring p E)) (h𝒜 : 𝒜.pRank p = 0)
@@ -201,7 +250,30 @@ theorem exists_good_trace_bound (hp : p ≠ 2) (B : SAV.AbVar k)
           ∃ N : ℕ, N.Coprime p ∧
             N • (∑ τ : M →ₐ[E] ℂ_[p], B.map (τ.restrictScalars k) P) ∈
               AV.Local.symBall O s ℂ_[p] (‖(p : ℚ_[p])‖ ^ m * r) := by
-  sorry
+  obtain ⟨D, hD, hF⟩ := exists_frobeniusBound_of_geometric_p_torsion_eq_zero p B E 𝒜
+    (geometric_p_torsion_eq_zero_of_pRank_eq_zero p 𝒜 h𝒜)
+  obtain ⟨C₀, hgood⟩ := uniform_good_trace_baseChange p hp hD E
+  have hfin : FiniteDimensional ℚ_[p] E := Module.Finite.trans k E
+  have : IsScalarTower ℚ_[p] E ℂ_[p] := IsScalarTower.to₁₃₄ ℚ_[p] k E ℂ_[p]
+  let i := IsScalarTower.toAlgHom ℚ_[p] E ℂ_[p]
+  let nE := NormedField.induced E ℂ_[p] i i.injective
+  let aE := NormedAlgebra.induced ℚ_[p] E ℂ_[p] i
+  have hi : Isometry E.val := fun _ _ ↦ rfl
+  refine ⟨D, hD, fun r hr ↦ ?_⟩
+  obtain ⟨t, N, hN, hscale⟩ :=
+    @AV.Local.exists_nsmul_p_pow_mem_symBall k _ B O s E nE _ p _ aE hfin hs r hr
+  refine ⟨(t : ℝ) + C₀, ?_⟩
+  intro m M _ hδ P
+  have hM : D * (↑(m + t) + C₀) ≤ different p E M := by
+    rw [Nat.cast_add, add_assoc]
+    exact hδ
+  obtain ⟨Q, hQ⟩ := hgood B 𝒜 hF (m + t) M hM P
+  refine ⟨N, hN, ?_⟩
+  rw [hQ, ← map_nsmul]
+  have h := hscale m Q
+  exact ⟨map_mem_chartBall hi h.1, by
+    rw [← map_neg]
+    exact map_mem_chartBall hi h.2⟩
 
 /-- Prime-to-`p` saturation combines the multipliers of the orbit sums in Lemma 2.2
 (draft §2, `intnorms.tex` l.210–217). -/
