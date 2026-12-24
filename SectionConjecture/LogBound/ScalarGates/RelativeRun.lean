@@ -1,5 +1,5 @@
 import SectionConjecture.LogBound.ArcGates.Terminal
-import SectionConjecture.LogBound.TorusCovariance.Chain
+import SectionConjecture.LogBound.TorusCovariance.Extras
 
 /-!
 # Running products of the relative gates
@@ -19,7 +19,10 @@ with `y_i`, `y'_i` the values of the moving coordinate at the two vertices
 * `relPort_self`: with the markings of the route itself the relative port is the rescaled
   `Route.basic`, i.e. the evaluated relative gate.
 * `Ordered.relProducts`, `Ordered.relIdentity`: the relative products of an ordered list of
-  steps, and the exact identity `arc = label · common` at its end.
+  steps, and the exact identity `arc = label · common` at its end. The labels and the action
+  of `relProducts` are those of `Ordered.products` by definition, so the two runs index the
+  same registers.
+* `Run.Passive.nextRel`: a moving relabelling stays passive past a relative step.
 
 The rescalings depend only on the vertex values, which the two lists share, so the output
 change `C` is the same as for the additive products.
@@ -122,6 +125,28 @@ theorem nextRel (hv : Radicals.Tame n v) (hx : Small v cd i x.y) (hz : Small v c
     h, map_mul, keep_label, extend_label, mul_assoc, inv_mul_cancel_left, mul_assoc]
   rfl
 
+/-- **A moving relabelling stays passive past a relative step**, as in `Passive.next`: the
+rescalings act on the fresh modes only. -/
+theorem Passive.nextRel {r : Run s n} {u : Perm r.labels} (hu : r.Passive u) :
+    (r.pushRel v cd D x z A B).Passive (passive D u) := by
+  have hs (w : ℂˣ) : Commute (matrix (passive D u)) (scaleModes (m := r.labels) D w) := by
+    rw [passive_eq, keep_matrix]
+    exact permuteJets_scaleModes D u w
+  have hp {y' z' : s.Q → ℂˣ} (E : Route n i y' z') (a : Endpoint n y') (b : Endpoint n z') :
+      Commute (matrix (passive D u)) (E.relPort r.act v cd D a b) :=
+    ((hs _).mul_right (E.passive_port r.act hu.1 v cd D a b)).mul_right (hs _).inv_right
+  refine ⟨?_, ?_, ?_⟩
+  · intro g
+    apply Equiv.ext
+    intro j
+    exact Prod.ext rfl (Equiv.congr_fun (hu.1 g) j.2)
+  · apply Commute.mul_right (hp A _ _)
+    rw [passive_eq]
+    exact hu.2.1.map (keep D)
+  · apply Commute.mul_right (hp B _ _)
+    rw [passive_eq]
+    exact hu.2.2.map (keep D)
+
 end Run
 
 namespace Ordered
@@ -130,11 +155,25 @@ attribute [local instance] Run.fin Run.dec
 
 variable {v : AbsoluteValue ℂ ℝ} {o : Vertex s n}
 
+/-- The product of the relative gates on the common list, on the labels of `products`. -/
+def relCommon : {x : Vertex s n} → (q : Ordered v o x) → GL (products p q).labels ℂ
+  | _, .start => 1
+  | z, .add (x := x) q _ c D A _ _ _ => A.relPort (products p q).act v c D x.first z.first *
+      keep D (relCommon q)
+
+/-- The product of the relative gates on the arc list, on the labels of `products`. -/
+def relArc : {x : Vertex s n} → (q : Ordered v o x) → GL (products p q).labels ℂ
+  | _, .start => 1
+  | z, .add (x := x) q _ c D _ B _ _ => B.relPort (products p q).act v c D x.second z.second *
+      keep D (relArc q)
+
 /-- The two products of the relative gates, in chronological order, with one new set of
-modes at each step. -/
-def relProducts {x : Vertex s n} : Ordered v o x → Run s n
-  | .start => Run.start p
-  | .add q _ c D A B _ _ => (relProducts q).pushRel v c D _ _ A B
+modes at each step. Labels and action are those of `products`, reducibly. -/
+abbrev relProducts {x : Vertex s n} (q : Ordered v o x) : Run s n where
+  labels := (products p q).labels
+  act := (products p q).act
+  common := relCommon p q
+  arc := relArc p q
 
 /-- **Exact identity of the relative products** at the matched evaluation: the arc list is the
 common list after the change of the final markings. -/
