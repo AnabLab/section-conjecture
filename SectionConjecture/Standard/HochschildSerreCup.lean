@@ -62,6 +62,10 @@ variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Compa
   [TotallyDisconnectedSpace G] (N : Subgroup G)
   {A : Type} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction G A]
 
+/-- Every continuous `1`-cocycle of a closed subgroup `N` with values in `Coind_1^G A` is a
+coboundary: with a continuous factorization `g = r g * w g`, `w g ∈ N`, of `G` along `N`
+(`exists_continuous_rightCosetFactorization`), the cocycle `f` is the coboundary of
+`g ↦ f (w g) (r g)`. -/
 theorem mem_B1_discreteCoind (hN : IsClosed (N : Set G)) (f : N → DiscreteCoind G ⊥ A)
     (hf : f ∈ Z1 N (DiscreteCoind G ⊥ A)) : f ∈ B1 N (DiscreteCoind G ⊥ A) := by
   obtain ⟨hfc, hcoc⟩ := mem_Z1_iff.1 hf
@@ -321,36 +325,16 @@ variable {G : Type} [Group G] (N : Subgroup G) [N.Normal]
   [AddCommGroup C] [DistribMulAction G C]
   (μ : A →+ B →+ C) (hμ : ∀ (g : G) (a : A) (b : B), μ (g • a) (g • b) = g • μ a b)
 
-include hμ in
-/-- An equivariant pairing restricts to the `N`-fixed points. -/
-def fixedPairingHom :
-    FixedPoints.addSubgroup N A →+ FixedPoints.addSubgroup N B →+ FixedPoints.addSubgroup N C :=
-  AddMonoidHom.mk'
-    (fun x ↦ AddMonoidHom.mk' (fun y ↦ ⟨μ x y, fun n ↦ by
-        have hx : (n : G) • (x : A) = x := x.2 n
-        have hy : (n : G) • (y : B) = y := y.2 n
-        change (n : G) • μ x y = μ x y
-        rw [← hμ, hx, hy]⟩)
-      fun y y' ↦ Subtype.ext (map_add (μ (x : A)) (y : B) (y' : B)))
-    fun x x' ↦ AddMonoidHom.ext fun y ↦ Subtype.ext (by
-      change μ (x + x') y = μ x y + μ x' y
-      rw [map_add, AddMonoidHom.add_apply])
-
-/-- `fixedPairingHom N μ hμ` is equivariant for `G ⧸ N`. -/
-theorem fixedPairingHom_smul (q : G ⧸ N) (x : FixedPoints.addSubgroup N A)
-    (y : FixedPoints.addSubgroup N B) :
-    fixedPairingHom N μ hμ (q • x) (q • y) = q • fixedPairingHom N μ hμ x y := by
-  induction q using QuotientGroup.induction_on with
-  | H g => exact Subtype.ext (hμ g x y)
-
 variable [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace A] [DiscreteTopology A]
   [TopologicalSpace B] [DiscreteTopology B] [TopologicalSpace C] [DiscreteTopology C]
 
-/-- The pairing of `N`-fixed points as a coefficient pairing over `G ⧸ N`. -/
+/-- The pairing of `N`-fixed points (`TauCeti.fixedPointsPairing`) as a coefficient pairing over
+`G ⧸ N`. -/
 def fixedPairing : TopPairing (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N A))
     (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N B))
     (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N C)) :=
-  ofDiscreteModulePairing (fixedPairingHom N μ hμ) (fixedPairingHom_smul N μ hμ)
+  ofDiscreteModulePairing (fixedPointsPairing N μ fun h ↦ hμ (h : G))
+    (fixedPointsPairing_quotient_smul N μ hμ)
 
 /-- **Cup products of inflated classes are inflated** (NSW (1.5.3)(iii)). -/
 theorem cup_inflation (m n : ℕ)

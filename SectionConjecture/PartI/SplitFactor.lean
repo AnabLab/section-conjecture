@@ -48,7 +48,7 @@ The local group `Π_v = OuterPullback ρ_v` for `ρ_v = ρ ∘ ι` (P2's `localO
   * modulo `p^m` (`map_intTwistReduce_cup`, `levelDotPairing`), the reduction of the first class
     restricts to zero on `incl(Δ)` and that of the second is inflated from `Π_v ⧸ incl(Δ) ≅ G_k`
     (`edge_eq_zero_iff`), so their cup product lies in filtration three, which vanishes because
-    `cd_p G_k = 2` (`Standard.cup_inflation_eq_zero_of_restriction_eq_zero`, `sorry`, and
+    `cd_p G_k = 2` (`Standard.cup_inflation_eq_zero_of_restriction_eq_zero` and
     `cohomologicalDimensionLE_quotient_geomKernel`);
   * the lift to `ℤ_p` (`eq_zero_of_map_intTwistReduce_eq_zero`) uses Tate's `lim¹` sequence
     (`Standard.eq_zero_of_map_eq_zero_of_isInverseLimit`) and the finiteness of the cohomology of
