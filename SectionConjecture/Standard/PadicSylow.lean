@@ -7,6 +7,7 @@ import TauCeti.NumberTheory.LocalField.WildInertia
 import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Containment
 import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Functoriality
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
+import SectionConjecture.Standard.TameSylowNoncommute
 
 /-!
 # Sylow pro-`q` subgroups of a `p`-adic absolute Galois group
@@ -125,18 +126,13 @@ group in which `σ ^ {e_q}` acts on `τ ^ {e_q}` by `u ∈ ℤ_q^×`, the projec
 `τ ^ {e_q}` has infinite order modulo `P_K`. A Sylow pro-`q` subgroup of the preimage, which
 meets `P_K` trivially, is the required subgroup.
 
-The pinned TauCeti has the tame quotient with its split exact sequence and the Iwasawa
-relation `σ τ σ⁻¹ = τ ^ Q` (`TauCeti.toTameQuotient_mul_toTameQuotient_mul_inv`,
-`TauCeti.ker_tameQuotientToZHat` in `TauCeti/NumberTheory/LocalField/Tame/Quotient.lean`, and
-`TauCeti.tameQuotientEquiv` in `Tame/Presentation.lean`), but no description of its Sylow
-subgroups, and those files do not compile with our Mathlib (`MonoidHom.coe_ofClass`, not
-covered by `scripts/TauCeti-compat.patch`).
-
-This needs further decomposition. -/
+Proof: `exists_isProP_inertia_not_commute_of_tame` (`Standard/TameSylowNoncommute.lean`), from
+TauCeti's tame quotient and the Iwasawa relation `σ τ σ⁻¹ = τ ^ Q`
+(`TauCeti.toTameQuotient_mul_toTameQuotient_mul_inv`). -/
 theorem exists_isProP_inertia_not_commute (q : ℕ) [Fact q.Prime] (hq : q ≠ ringChar 𝓀[K]) :
     ∃ H : Subgroup (Field.absoluteGaloisGroup K), IsProP q H ∧ ∃ a ∈ H,
-      a ∈ inertiaSubgroup K ∧ ∃ b ∈ H, a * b ≠ b * a := by
-  sorry
+      a ∈ inertiaSubgroup K ∧ ∃ b ∈ H, a * b ≠ b * a :=
+  exists_isProP_inertia_not_commute_of_tame K q hq
 
 /-- **Sylow pro-`q` subgroups of `G_K`.** Let `K` be a nonarchimedean local field of residue
 characteristic `p` and `q ≠ p` a prime. Some Sylow pro-`q` subgroup `P` of `G_K` is
