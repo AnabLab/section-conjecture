@@ -1,8 +1,9 @@
-import SectionConjecture.PartI.SplitNorm
-import SectionConjecture.PartI.MetroRed
-import SectionConjecture.PartI.SplitFactors
+import SectionConjecture.PartI.SplitLocalStatements
+import SectionConjecture.PartI.BoundedDifferent
+import SectionConjecture.Foundations.JacobianPushforward
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.Foundations.AbVarProduct
+import SectionConjecture.PartI.MetroRed
 
 /-!
 # The lemmas of §4 for Theorem 4.3 (#717)
@@ -210,28 +211,6 @@ theorem splitnear (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_
                     nearPoint qZ 𝒥Z W (SAV.specMap (maxUnramified p k K').val ≫ Q') -
                     p ^ (s - 1) • AV.baseChangePointEquiv (ofTC (imageAV qZ 𝒥Z W)) ℂ_[p] y) =
                   0 := by
-  sorry
-
-/-- **The geometry of Lemma 4.1** (draft §4, `splitlocal.tex` l.98–182, `eq:splitisog`).
-Use the rows selected by the canonical `W` of §3. Choose a common field of definition and
-semistable reduction for the finitely many cyclic covers at level `b`. Pullback along the
-étale tower repeats the noncentral components, whose Jacobians form the list `Y`.
-The row isogeny gives good reduction and the maps back to `B_n` kill the central factors,
-so multiplication by a fixed `p ^ a` factors through a product drawn from `Y`.
-This step needs further decomposition. -/
-theorem exists_split_factors (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m)
-    (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (hp : 2 * (ofTC 𝒥.J).dimNat < p)
-    (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p]))) (hf : 0 < 𝒢.jac.pRank p)
-    {b : ℕ} (hb : 1 ≤ b) :
-    ∃ E : IntermediateField k ℂ_[p], FiniteDimensional k E ∧
-      ∃ (a t : ℕ) (Y : Fin t → SAV.AbVar (AlgebraicClosure (IsLocalRing.ResidueField
-        (intSubring p E)))),
-        (∀ i (x : (Y i).Point (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)))),
-          p • x = 0 → x = 0) ∧
-        ∀ n, b ≤ n → ∀ (qZ : ZQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p b n)
-          (𝒥Z : qZ.curve.AbelJacobiSystem),
-          ∃ 𝒜 : ((ofTC (imageAV qZ 𝒥Z (wSub 𝒢 (comap_padicComplexInt p) p))).baseChange E).GoodModel
-            (intSubring p E), HasSpecialFactorization 𝒜 p a Y := by
   sorry
 
 /-- **Lemma 4.1** (`lem:splitgood`, draft §4 l.87–203). There is a `W` with the properties of
