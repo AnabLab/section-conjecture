@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.GenericValuation
+import SectionConjecture.PartI.SpecialFibrePoints
 
 /-!
 # The residue disks of a good model (step D3.8 of #869, the geometric part)
@@ -35,6 +36,11 @@ and the relation "`P` is centred at `x`" (`GoodModel.IsCentre`):
 * (c) `exists_isUnit_localSubring`: the frame `f h^{p^N}`, a unit of `𝒪_{𝒳,x}`;
 * (d) `eq_of_le_localSubring`: a valuation ring over `𝒪_{ℂ_p}` that contains the local rings at
   two different points of `𝒳_s` is `O_Y`.
+
+Parts (a), (a′) and (d) are proved here. They use that `𝒳_s` is a smooth curve over `κ` with
+function field `F_0` (`SpecialFibrePoints.lean`), and that `𝒳` is proper over `𝒪_{ℂ_p}`: a morphism
+`Spec F → 𝒳` has at most one extension to `Spec W` (`GoodModel.eq_of_extends`), and `𝒪_P` has a
+centre on `𝒳`.
 -/
 
 noncomputable section
@@ -96,6 +102,176 @@ def IsCentre {𝒳 : X.GoodModel (PadicComplexInt p)} {OY : OverInt p F}
     (P : TauCeti.Place (κ p) (ResidueField OY.1)) : Prop :=
   ∀ (g : F) (hg : g ∈ localSubring φ x), 0 ≤ P.ord (residue OY.1 ⟨g, localSubring_le φ x hg⟩)
 
+/-! ### Morphisms `Spec W → 𝒳` that extend the generic point
+
+Let `W` be a valuation subring of `F` over `𝒪_{ℂ_p}`, for example `O_Y`. A morphism `l : Spec W → 𝒳`
+extends the generic point if its restriction to `Spec F` is `𝒳.genericPoint η`. The map `φ` of
+`IsSpecialFibreMap` does, for `W = O_Y`. -/
+
+section Extends
+
+variable {𝒳 : X.GoodModel (PadicComplexInt p)} {η : SAV.spec ℂ_[p] F ⟶ X.toOver}
+
+/-- `Spec F → Spec W` is dominant, for a valuation subring `W` of `F`. -/
+theorem isDominant_specMap_algebraMap (W : ValuationSubring F) :
+    IsDominant (Spec.map (CommRingCat.ofHom (algebraMap W F))) := by
+  refine ⟨(PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical (algebraMap W F)).mpr ?_⟩
+  rw [(RingHom.injective_iff_ker_eq_bot (algebraMap W F)).mp Subtype.val_injective]
+  exact bot_le
+
+/-- A morphism `Spec W → 𝒳` that extends the generic point is a morphism over `𝒪_{ℂ_p}`. -/
+theorem comp_hom_of_extends {W : OverInt p F} {l : Spec (.of W.1) ⟶ 𝒳.sch.left}
+    (hl : Spec.map (CommRingCat.ofHom (algebraMap W.1 F)) ≫ l = 𝒳.genericPoint η) :
+    l ≫ 𝒳.sch.hom = Spec.map (CommRingCat.ofHom (integralMap W.2)) := by
+  have := isDominant_specMap_algebraMap W.1
+  refine ext_of_isDominant (Spec.map (CommRingCat.ofHom (algebraMap W.1 F))) ?_
+  have h1 : 𝒳.generic.inv.left ≫ Limits.pullback.snd 𝒳.sch.hom
+      (Spec.map (CommRingCat.ofHom (algebraMap (PadicComplexInt p) ℂ_[p]))) = X.toOver.hom :=
+    Over.w 𝒳.generic.inv
+  have h2 : η.left ≫ X.toOver.hom = Spec.map (CommRingCat.ofHom (algebraMap ℂ_[p] F)) := Over.w η
+  rw [← Category.assoc, hl, genericPoint, Category.assoc, Category.assoc,
+    Limits.pullback.condition, reassoc_of% h1, reassoc_of% h2, ← Spec.map_comp, ← Spec.map_comp]
+  rfl
+
+/-- At most one morphism `Spec W → 𝒳` extends the generic point, since `𝒳` is separated over
+`𝒪_{ℂ_p}`. -/
+theorem eq_of_extends {W : OverInt p F} {l l' : Spec (.of W.1) ⟶ 𝒳.sch.left}
+    (hl : Spec.map (CommRingCat.ofHom (algebraMap W.1 F)) ≫ l = 𝒳.genericPoint η)
+    (hl' : Spec.map (CommRingCat.ofHom (algebraMap W.1 F)) ≫ l' = 𝒳.genericPoint η) : l = l' := by
+  have := isDominant_specMap_algebraMap W.1
+  exact ext_of_isDominant_of_isSeparated 𝒳.sch.hom
+    ((comp_hom_of_extends hl).trans (comp_hom_of_extends hl').symm)
+    (Spec.map (CommRingCat.ofHom (algebraMap W.1 F))) (hl.trans hl'.symm)
+
+/-- The elements of `𝒪_{𝒳,x} ⊂ F` (`localSubring`) are the images of the germs at `x` under
+`stalkTo φ hx : 𝒪_{𝒳,x} → O_Y`. -/
+theorem mem_localSubring_iff {OY : OverInt p F} {φ : Spec (.of OY.1) ⟶ 𝒳.sch.left}
+    {x : 𝒳.sch.left} (hx : φ (closedPoint OY.1) ⤳ x) {g : F} :
+    g ∈ localSubring φ x ↔ ∃ t, ((stalkTo φ hx).hom t : F) = g := by
+  rw [localSubring, dite_eq_left hx]
+  constructor
+  · rintro ⟨_, ⟨t, rfl⟩, rfl⟩
+    exact ⟨t, rfl⟩
+  · rintro ⟨t, rfl⟩
+    exact ⟨_, ⟨t, rfl⟩, rfl⟩
+
+/-- If `W` contains `𝒪_{𝒳,x}`, then the generic point extends to a morphism `l : Spec W → 𝒳` that
+maps the closed point to a generization of `x`: the composite `Spec W → Spec 𝒪_{𝒳,x} → 𝒳`. -/
+theorem exists_extends_of_localSubring_le {OY : OverInt p F} {φ : Spec (.of OY.1) ⟶ 𝒳.sch.left}
+    (hφ : Spec.map (CommRingCat.ofHom (algebraMap OY.1 F)) ≫ φ = 𝒳.genericPoint η)
+    {x : 𝒳.sch.left} (hx : φ (closedPoint OY.1) ⤳ x) {W : OverInt p F}
+    (hW : localSubring φ x ≤ W.1.toSubring) :
+    ∃ l : Spec (.of W.1) ⟶ 𝒳.sch.left,
+      Spec.map (CommRingCat.ofHom (algebraMap W.1 F)) ≫ l = 𝒳.genericPoint η ∧
+        l (closedPoint W.1) ⤳ x := by
+  let a : 𝒳.sch.left.presheaf.stalk x →+* W.1 :=
+    (OY.1.subtype.comp (stalkTo φ hx).hom).codRestrict W.1.toSubring
+      fun t => hW ((mem_localSubring_iff hx).mpr ⟨t, rfl⟩)
+  refine ⟨Spec.map (CommRingCat.ofHom a) ≫ 𝒳.sch.left.fromSpecStalk x, ?_, ?_⟩
+  · rw [← hφ, ← Category.assoc, ← Spec.map_comp]
+    conv_rhs => rw [← specMap_stalkTo φ hx, ← Category.assoc, ← Spec.map_comp]
+    rfl
+  · exact 𝒳.sch.left.range_fromSpecStalk.le
+      ⟨Spec.map (CommRingCat.ofHom a) (closedPoint W.1), rfl⟩
+
+end Extends
+
+/-! ### The special fibre of a good model is a curve
+
+`SpecialFibrePoints.lean`, applied to the map `φ : Spec O_Y → 𝒳` of `IsSpecialFibreMap`. -/
+
+section SpecialFibre
+
+variable {𝒳 : X.GoodModel (PadicComplexInt p)} {η : SAV.spec ℂ_[p] F ⟶ X.toOver}
+  {OY : OverInt p F} {φ : Spec (.of OY.1) ⟶ 𝒳.sch.left}
+
+local instance (W : OverInt p F) : Algebra (PadicComplexInt p) W.1 := (integralMap W.2).toAlgebra
+
+local instance (W : OverInt p F) : IsLocalHom (algebraMap (PadicComplexInt p) W.1) :=
+  Standard.isLocalHom_integralMap W.2
+
+/-- The residue field of a valuation subring `W` of `F` over `𝒪_{ℂ_p}` has transcendence degree at
+most one over `κ`, since `F` is the function field of a curve. -/
+theorem trdeg_residueField_overInt_le_one (hη : Flat η.left ∧ Mono η.left) (W : OverInt p F) :
+    Algebra.trdeg (ResidueField (PadicComplexInt p)) (ResidueField W.1) ≤ 1 := by
+  let : Algebra (PadicComplexInt p) F := ((algebraMap ℂ_[p] F).comp (algebraMap _ _)).toAlgebra
+  have : IsScalarTower (PadicComplexInt p) ℂ_[p] F := .of_algebraMap_eq fun _ => rfl
+  have : IsScalarTower (PadicComplexInt p) W.1 F := .of_algebraMap_eq fun _ => rfl
+  exact trdeg_residueField_le.trans (X.trdeg_le_one η hη)
+
+/-- A morphism `Spec W → 𝒳` that extends the generic point maps the closed point into the special
+fibre. -/
+theorem apply_closedPoint_of_extends {W : OverInt p F} {l : Spec (.of W.1) ⟶ 𝒳.sch.left}
+    (hl : Spec.map (CommRingCat.ofHom (algebraMap W.1 F)) ≫ l = 𝒳.genericPoint η) :
+    𝒳.sch.hom (l (closedPoint W.1)) = closedPoint (PadicComplexInt p) :=
+  SpecialFibre.apply_eq_closedPoint 𝒳.sch.hom l (comp_hom_of_extends hl) specializes_rfl
+
+namespace IsSpecialFibreMap
+
+/-- Every point of `𝒳_s` other than the generic point `ξ` is closed. -/
+theorem isClosed_singleton (hφ : 𝒳.IsSpecialFibreMap η OY φ) (hη : Flat η.left ∧ Mono η.left)
+    {x : 𝒳.sch.left} (hx : φ (closedPoint OY.1) ⤳ x) (hne : x ≠ φ (closedPoint OY.1)) :
+    IsClosed ({x} : Set 𝒳.sch.left) :=
+  SpecialFibre.isClosed_singleton 𝒳.sch.hom φ (comp_hom_of_extends hφ.1) hφ.2.1
+    (trdeg_residueField_overInt_le_one hη OY) hx hne
+
+/-- If `ξ ⤳ z ⤳ x`, then `z = ξ` or `z = x`. -/
+theorem eq_or_eq_of_specializes (hφ : 𝒳.IsSpecialFibreMap η OY φ)
+    (hη : Flat η.left ∧ Mono η.left) {z x : 𝒳.sch.left} (hz : φ (closedPoint OY.1) ⤳ z)
+    (hzx : z ⤳ x) : z = φ (closedPoint OY.1) ∨ z = x :=
+  SpecialFibre.eq_or_eq_of_specializes 𝒳.sch.hom φ (comp_hom_of_extends hφ.1) hφ.2.1
+    (trdeg_residueField_overInt_le_one hη OY) hz hzx
+
+/-- `𝒪_{𝒳,ξ} → O_Y` is bijective. -/
+theorem bijective_stalkClosedPointTo (hφ : 𝒳.IsSpecialFibreMap η OY φ) :
+    Function.Bijective (Scheme.stalkClosedPointTo φ).hom := by
+  have := hφ.2.2
+  have : IsIso (Scheme.stalkClosedPointTo φ) := by
+    unfold Scheme.stalkClosedPointTo
+    infer_instance
+  exact ConcreteCategory.bijective_of_isIso _
+
+/-- A valuation subring `V ≠ F_0` of `F_0` that contains the residues of the elements of `𝒪_{𝒳,x}`,
+for a point `x` of `𝒳_s`, consists of these residues. -/
+theorem range_residue_stalkTo_eq_of_le (hφ : 𝒳.IsSpecialFibreMap η OY φ)
+    (hη : Flat η.left ∧ Mono η.left) {x : 𝒳.sch.left} (hx : φ (closedPoint OY.1) ⤳ x)
+    {V : ValuationSubring (ResidueField OY.1)} (hV : V ≠ ⊤)
+    (hle : ((residue OY.1).comp (stalkTo φ hx).hom).range ≤ V.toSubring) :
+    ((residue OY.1).comp (stalkTo φ hx).hom).range = V.toSubring :=
+  SpecialFibre.range_residue_stalkTo_eq_of_le 𝒳.sch.hom φ (comp_hom_of_extends hφ.1) hφ.2.1
+    (trdeg_residueField_overInt_le_one hη OY) hφ.bijective_stalkClosedPointTo.2 hx hV hle
+
+/-- **A valuation ring over `𝒪_{ℂ_p}` with centre `ξ` on `𝒳` is `O_Y`**: it dominates the valuation
+ring `𝒪_{𝒳,ξ} = O_Y`. -/
+theorem eq_of_apply_closedPoint_eq (hφ : 𝒳.IsSpecialFibreMap η OY φ) {W : OverInt p F}
+    {l : Spec (.of W.1) ⟶ 𝒳.sch.left}
+    (hl : Spec.map (CommRingCat.ofHom (algebraMap W.1 F)) ≫ l = 𝒳.genericPoint η)
+    (h : l (closedPoint W.1) = φ (closedPoint OY.1)) : W = OY := by
+  let b := stalkTo l (specializes_of_eq h)
+  have hb : IsLocalHom b.hom := isLocalHom_stalkTo l h
+  -- `𝒪_{𝒳,ξ} → O_Y ⊂ F` and `b : 𝒪_{𝒳,ξ} → W ⊂ F` agree
+  have key (g : OY.1) :
+      ∃ t, (Scheme.stalkClosedPointTo φ).hom t = g ∧ ((b.hom t : W.1) : F) = g := by
+    obtain ⟨t, rfl⟩ := hφ.bijective_stalkClosedPointTo.2 g
+    have e := stalkTo_comp_eq_of_comp_eq (hl.trans hφ.1.symm) (specializes_of_eq h) specializes_rfl
+    rw [stalkTo_rfl] at e
+    exact ⟨t, rfl, congrArg (fun g => g.hom t) e⟩
+  have hle : OY.1.toSubring ≤ W.1.toSubring := fun g hg => by
+    obtain ⟨t, -, ht⟩ := key ⟨g, hg⟩
+    have h1 : ((b.hom t : W.1) : F) = g := ht
+    exact h1 ▸ (b.hom t).2
+  have hdom : OY.1.toLocalSubring ≤ W.1.toLocalSubring := by
+    refine ⟨hle, ⟨fun g hg => ?_⟩⟩
+    obtain ⟨t, rfl, ht⟩ := key g
+    have hg' : IsUnit (b.hom t) := (Subtype.ext ht : b.hom t = Subring.inclusion hle _) ▸ hg
+    exact (isUnit_of_map_unit b.hom t hg').map _
+  exact Subtype.ext (ValuationSubring.toLocalSubring_injective
+    ((ValuationSubring.isMax_toLocalSubring OY.1).eq_of_le hdom).symm)
+
+end IsSpecialFibreMap
+
+end SpecialFibre
+
 end SmoothProjCurve.GoodModel
 
 open SmoothProjCurve.GoodModel
@@ -130,7 +306,45 @@ theorem exists_isCentre (hF0 : TauCeti.IsFunctionField (κ p) (ResidueField OY.1
     (P : TauCeti.Place (κ p) (ResidueField OY.1)) :
     ∃ x : 𝒳.sch.left, φ.base (IsLocalRing.closedPoint OY.1) ⤳ x ∧
       IsClosed ({x} : Set 𝒳.sch.left) ∧ IsCentre φ x P := by
-  sorry
+  have _ := hF0 -- not needed: the place `P` is given
+  -- the valuative criterion, for `Spec F_0 → Spec O_Y → 𝒳` and `c : 𝒪_{ℂ_p} → κ → 𝒪_P`
+  let c : PadicComplexInt p →+* P.integers :=
+    (algebraMap (κ p) P.integers).comp (residue (PadicComplexInt p))
+  have hκ : IsLocalHom (algebraMap (κ p) P.integers) :=
+    ⟨fun a ha => isUnit_iff_ne_zero.mpr fun h => by simp [h] at ha⟩
+  have hc : IsLocalHom (CommRingCat.ofHom c).hom := RingHom.isLocalHom_comp _ _
+  have hsq : (Spec.map (CommRingCat.ofHom (residue OY.1)) ≫ φ) ≫ 𝒳.sch.hom =
+      Spec.map (CommRingCat.ofHom (algebraMap P.integers (ResidueField OY.1))) ≫
+        Spec.map (CommRingCat.ofHom c) := by
+    rw [Category.assoc, comp_hom_of_extends hφ.1, ← Spec.map_comp, ← Spec.map_comp]
+    rfl
+  have hex : ValuativeCriterion.Existence 𝒳.sch.hom :=
+    (UniversallyClosed.eq_valuativeCriterion ▸ (inferInstance : UniversallyClosed 𝒳.sch.hom)).1
+  obtain ⟨⟨l, hl, hl'⟩⟩ := (hex
+    { R := P.integers
+      K := ResidueField OY.1
+      i₁ := Spec.map (CommRingCat.ofHom (residue OY.1)) ≫ φ
+      i₂ := Spec.map (CommRingCat.ofHom c)
+      commSq := ⟨hsq⟩ }).exists_lift
+  let x := l (closedPoint P.integers)
+  have hx : φ (closedPoint OY.1) ⤳ x := hφ.2.1 x
+    ((congrArg (fun g => g (closedPoint P.integers)) hl').trans Spec_closedPoint)
+  -- the residues of the elements of `𝒪_{𝒳,x}` lie in `𝒪_P`
+  have hres (t) : residue OY.1 ((stalkTo φ hx).hom t) ∈ P.integers := by
+    have h : ((stalkTo l specializes_rfl).hom t : ResidueField OY.1) =
+        residue OY.1 ((stalkTo φ hx).hom t) :=
+      congrArg (fun g => g.hom t) (stalkTo_comp_eq_of_comp_eq hl specializes_rfl hx)
+    exact h ▸ ((stalkTo l specializes_rfl).hom t).2
+  refine ⟨x, hx, hφ.isClosed_singleton hη hx fun h => ?_, fun g hg => ?_⟩
+  · -- `x ≠ ξ`: the residues of the elements of `𝒪_{𝒳,ξ} = O_Y` are all of `F_0 ≠ 𝒪_P`
+    refine P.integers_ne_top (top_le_iff.mp fun e _ => ?_)
+    obtain ⟨r, rfl⟩ := residue_surjective e
+    obtain ⟨t, rfl⟩ := hφ.bijective_stalkClosedPointTo.2 r
+    have h1 := stalkSpecializes_stalkTo φ hx (specializes_of_eq h)
+    rw [stalkTo_rfl] at h1
+    exact (congrArg (fun g => residue OY.1 (g.hom t)) h1) ▸ hres _
+  · obtain ⟨t, rfl⟩ := (mem_localSubring_iff hx).mp hg
+    exact P.mem_integers_iff_ord_nonneg.mp (hres t)
 
 /-- **(a′) A point of the special fibre is the centre of at most one place** (part of
 `exists_modelDisks`; draft §3, `metrodisks.tex` l.62–80).
@@ -144,7 +358,14 @@ So `𝒪_P = 𝒪_Q`, and the normalized valuations of `P` and `Q` agree. -/
 theorem eq_of_isCentre (x : 𝒳.sch.left) (hx : φ.base (IsLocalRing.closedPoint OY.1) ⤳ x)
     (P Q : TauCeti.Place (κ p) (ResidueField OY.1)) (hP : IsCentre φ x P)
     (hQ : IsCentre φ x Q) : P = Q := by
-  sorry
+  -- `𝒪_P` consists of the residues of the elements of `𝒪_{𝒳,x}`
+  have key (P : TauCeti.Place (κ p) (ResidueField OY.1)) (hP : IsCentre φ x P) :
+      ((residue OY.1).comp (stalkTo φ hx).hom).range = P.integers.toSubring := by
+    refine hφ.range_residue_stalkTo_eq_of_le hη hx P.integers_ne_top ?_
+    rintro _ ⟨t, rfl⟩
+    exact P.mem_integers_iff_ord_nonneg.mpr (hP _ ((mem_localSubring_iff hx).mpr ⟨t, rfl⟩))
+  exact TauCeti.Place.integers_injective
+    (ValuationSubring.toSubring_injective ((key P hP).symm.trans (key Q hQ)))
 
 /-- **(b) The residue disk at a closed point of the special fibre** (part of `exists_modelDisks`;
 draft §3, `metrodisks.tex` l.62–80 and l.95–102). Let `x` be a closed point of `𝒳_s` and `P` the
@@ -223,7 +444,16 @@ theorem eq_of_le_localSubring (x x' : 𝒳.sch.left)
     (hx' : φ.base (IsLocalRing.closedPoint OY.1) ⤳ x') (hne : x ≠ x') (W : OverInt p F)
     (hW : localSubring φ x ≤ W.1.toSubring) (hW' : localSubring φ x' ≤ W.1.toSubring) :
     W = OY := by
-  sorry
+  -- `l : Spec W → 𝒳` maps the closed point to a point `z` with `z ⤳ x` and `z ⤳ x'`
+  obtain ⟨l, hl, hlx⟩ := exists_extends_of_localSubring_le hφ.1 hx hW
+  obtain ⟨l', hl', hlx'⟩ := exists_extends_of_localSubring_le hφ.1 hx' hW'
+  obtain rfl := eq_of_extends hl hl'
+  have hz := hφ.2.1 _ (apply_closedPoint_of_extends hl)
+  -- so `z = ξ`
+  refine hφ.eq_of_apply_closedPoint_eq hl ?_
+  rcases hφ.eq_or_eq_of_specializes hη hz hlx with h | h
+  · exact h
+  · exact (hφ.eq_or_eq_of_specializes hη hz hlx').resolve_right fun h' => hne (h.symm.trans h')
 
 end Parts
 
