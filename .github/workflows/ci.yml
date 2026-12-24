@@ -98,14 +98,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 300
     permissions:
-      actions: read # for scripts/queue-cache.py
+      actions: read # for scripts/queue-cache.py and scripts/queue-compare.py
       contents: read
+      pull-requests: read
+      statuses: read
     # On main this fills the caches; only the newest waiting commit is built.
     concurrency:
       group: build-${{ github.ref == 'refs/heads/main' && 'main' || github.run_id }}
       cancel-in-progress: false
     outputs:
       proof_only: ${{ steps.classify.outputs.proof_only }}
+      changes: ${{ steps.compare.outputs.changes }}
+      pr: ${{ steps.compare.outputs.pr }}
       deps_packed: ${{ steps.deps-pack.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v4
@@ -206,8 +210,8 @@ jobs:
 
       # Nine tenths of the compiling for a pull request were for files that only import what it
       # changes. The merge queue compiles those anyway, and hardly ever finds one that breaks. So
-      # compile and check only what the pull request changes, as long as nothing that main already
-      # has changes (scripts/light-build.py). Otherwise the full build and checks below follow.
+      # if a pull request only adds proofs, compile and check only what it changes
+      # (scripts/light-build.py). Otherwise the full build and checks below follow.
       - name: Is a light build enough?
         id: plan
         if: github.event_name == 'pull_request'
@@ -296,11 +300,20 @@ jobs:
         if: github.ref != 'refs/heads/main' && steps.light.outputs.enough != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/main-state.sh /tmp/main
+        run: "[ -s /tmp/main/main.sha ] || scripts/main-state.sh /tmp/main"
 
       - name: Checks
         if: steps.light.outputs.enough != 'true'
         run: scripts/check.sh /tmp/main/tasks.lock
+
+      # Everything is compiled only here, so only here it shows if a pull request without a review
+      # changes what another file says. Then the job `needs-review` asks for one.
+      - name: Does another file say something else now?
+        id: compare
+        if: github.event_name == 'merge_group'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/queue-compare.py .lake/check /tmp/main
 
       - name: Does this pull request need a review?
         id: classify
@@ -398,6 +411,36 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo "This pull request needs no review."
+
+  # After this comment, scripts/review-gate.py no longer accepts `proof-only`. Runs main's scripts.
+  needs-review:
+    needs: build
+    if: always() && github.event_name == 'merge_group' && needs.build.outputs.changes != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: write
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ needs.build.outputs.pr }}
+      CHANGES: ${{ needs.build.outputs.changes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Say that the pull request needs a review
+        run: |
+          {
+            echo "**This pull request needs a review after all.** The merge queue compiled the whole project with it and found that it"
+            printf '\n```\n%s\n```\n\n' "${CHANGES//\`/}"
+            echo "A new instance, name or import can do that to a file that you didn't touch. If you don't want it, change the pull request. If it is right, explain it here for the reviewer. Merge \`main\` into the branch and push, and once it is approved it goes into the queue again."
+            echo "<!-- sc-needs-review:v1 -->"
+          } > /tmp/comment
+          gh pr comment "$PR" --body-file /tmp/comment
+          python3 scripts/review-gate.py "$PR"
 
   publish:
     needs: [queue-run, build]

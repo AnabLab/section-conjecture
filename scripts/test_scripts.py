@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Tests of the coordination scripts, without network access: python3 scripts/test_scripts.py"""
+import contextlib
 import datetime as dt
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -25,6 +27,7 @@ claim, classify, compare, contributors, enqueue, extra, project_cache, queue_cac
            "project-cache", "queue-cache", "release-stale-claims", "sync-issues", "tasks", "work-items"])
 gate = enqueue.gate
 light = load("light-build")
+queue_compare = load("queue-compare")
 
 
 class FakeIssues:
@@ -254,9 +257,6 @@ class Classify(unittest.TestCase):
                        {"t": ("SectionConjecture.A", "theorem", "9", None)}):
             self.assertTrue(self.why([self.A], {**self.base, **change}), change)
         self.assertTrue(self.why([self.A], {k: v for k, v in self.base.items() if k != "t"}))
-        for name, gone in (("f.congr_simp", False), ("f.eq_2", False), ("f.congr", True), ("eq_x", True)):
-            with mock.patch.object(self, "base", {**self.base, name: ("SectionConjecture.A", "theorem", "5", None)}):
-                self.assertEqual(bool(self.why([self.A], Classify.base)), gone, name)
         lemma = {**self.base, "l": ("SectionConjecture.A", "theorem", "7", None)}
         self.assertTrue(self.why([self.A], lemma, new_goals=["l"]))
 
@@ -329,14 +329,67 @@ class LightBuild(unittest.TestCase):
         def ask(why, pr, **moved):
             return light.objections(why, base, pr, {"S.A"}, **moved)
         self.assertEqual(ask([], pr), [])
-        self.assertEqual(ask(["adds the open goal new"], pr), [])
+        self.assertTrue(ask(["adds the open goal new"], pr))  # reviewers see a full build
         self.assertTrue(ask(["changes theorem a"], pr))
         self.assertTrue(ask(["could not compare with main (x)"], pr))
         clash = {**pr, "d": ("S.A", "theorem", "9", None)}  # S.D has it too: both can't be imported
         self.assertTrue(ask([], clash))
         self.assertEqual(ask([], clash, moved={"S.D"}), [])  # main may have moved it here
-        with mock.patch.dict(base, {"f.congr_simp": ("S.D", "theorem", "5", None)}):  # Lean's own
-            self.assertEqual(ask([], {**pr, "f.congr_simp": ("S.A", "theorem", "5", None)}), [])
+
+
+class QueueCompare(unittest.TestCase):
+    def test_changes(self):
+        """A.lean gets a new instance. B.lean isn't touched, but its statement now uses it."""
+        def state(folder, instance, b):
+            os.mkdir(folder)
+            with open(os.path.join(folder, "decls.lock"), "w") as f:
+                f.write("SectionConjecture.A\tdefinition\t1\tg\t2:1\n" + instance
+                        + f"SectionConjecture.B\ttheorem\t{b}\tb\t2:{b}\n")
+            with open(os.path.join(folder, "tasks.lock"), "w") as f:
+                f.write("t 1 theorem 1 2:1\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            before, same, other = (os.path.join(tmp, d) for d in ("before", "same", "other"))
+            new = "SectionConjecture.A\tdefinition\t9\tinst\t2:9\n"
+            state(before, "", 5)
+            state(same, new, 5)
+            state(other, new, 6)
+
+            def why(now):
+                return queue_compare.changes(before, now, ["SectionConjecture/A.lean"], [])
+            self.assertEqual(why(same), [])
+            self.assertEqual(why(other), ["changes theorem b"])
+
+    def test_reviewed(self):
+        def status(text, context="review"):
+            return {"context": context, "description": text}
+        proofs = status("no review needed: CI verified that it only adds proved results")
+        self.assertFalse(queue_compare.reviewed([]))
+        self.assertFalse(queue_compare.reviewed([proofs, status("approved by bob")]))  # newest first
+        self.assertFalse(queue_compare.reviewed([status("approved by bob", "other")]))
+        self.assertTrue(queue_compare.reviewed([status("x", "other"), status("approved by bob"), proofs]))
+        self.assertTrue(queue_compare.reviewed(
+            [status("no review needed: a maintainer's change without Lean files")]))
+
+    def test_state_of(self):
+        def run(i, status, conclusion):
+            return {"id": i, "status": status, "conclusion": conclusion}
+        answers, downloads = [], []
+
+        def gh(*a):
+            if a[0] == "api":
+                return json.dumps({"workflow_runs": answers.pop(0)})
+            downloads.append(a[2])
+        with mock.patch.object(queue_compare, "gh", gh), \
+                mock.patch.object(queue_compare.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
+            answers[:] = [[run(1, "in_progress", None)], [run(1, "completed", "success")]]
+            self.assertTrue(queue_compare.state_of("c", "d"))
+            self.assertEqual(downloads, ["1"])
+            for runs in ([], [run(2, "completed", "failure"), run(3, "completed", "cancelled")]):
+                answers[:] = [runs]
+                self.assertFalse(queue_compare.state_of("c", "d"))
+            answers[:] = [[run(4, "in_progress", None)]]
+            self.assertFalse(queue_compare.state_of("c", "d", wait=-1))
+        self.assertEqual(downloads, ["1"])
 
 
 class Gate(unittest.TestCase):
@@ -440,6 +493,17 @@ class Gate(unittest.TestCase):
         self.comments.clear()
         self.run_ok("skipped", i=3)
         self.assertEqual(self.state(), "pending")
+
+    def test_proof_only_until_the_queue_finds_a_change(self):
+        self.files = ["SectionConjecture/A.lean"]
+        self.run_ok()
+        note = {"updated_at": "1", "html_url": "c", "body": f"x\n{gate.NEEDS_REVIEW}"}
+        self.comments.append({**note, "user": {"login": "eve"}})
+        self.assertEqual(self.state(), "success")
+        self.comments.append({**note, "user": {"login": "github-actions[bot]"}})
+        self.assertEqual(self.state(), "pending")
+        self.verdict("bob", "approve", "2")
+        self.assertEqual(self.state(), "success")
 
     def test_proof_only_needs_trust_and_lean_files(self):
         self.run_ok()

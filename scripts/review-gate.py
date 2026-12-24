@@ -13,7 +13,8 @@ current head commit:
   * at least one trusted reviewer other than its author approves, with every
     rubric green or n/a; or its author is trusted and CI's `proof-only` check
     succeeded (scripts/classify-pr.py): no existing statement or definition
-    changed and no open goal was added; or its author is a code owner and it
+    changed and no open goal was added (and the merge queue has not found otherwise,
+    see scripts/queue-compare.py); or its author is a code owner and it
     changes no Lean file, such as documentation, scripts and CI;
   * no trusted reviewer other than its author has a newer `request_changes` or
     `block` verdict for that head; and
@@ -42,6 +43,7 @@ REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 CONTEXT = "review"
 RUBRICS = ["faithfulness", "integrity", "reuse", "proofs", "style", "scope"]
 MARK = re.compile(r"<!--\s*sc-review:v1\s*(\{.*?\})\s*-->", re.S)
+NEEDS_REVIEW = "<!-- sc-needs-review:v1 -->"  # the job `needs-review` in ci.yml writes this
 HERE = os.path.dirname(os.path.abspath(__file__))
 OWNERS_FILE = os.path.join(HERE, "..", ".github", "CODEOWNERS")
 FREE = re.compile(r"SectionConjecture(/[\w/]+)?\.lean|blueprint/[\w-]+\.md")
@@ -107,7 +109,7 @@ def changed_files(number):
     return out
 
 
-def proof_only(head, author, files, rules):
+def proof_only(number, head, author, files, rules):
     """CI found that the pull request needs no review. The file check here is
     what makes that check trustworthy: a pull request that edits CI or the
     scripts never qualifies."""
@@ -118,9 +120,12 @@ def proof_only(head, author, files, rules):
     runs = json.loads(gh("api", f"repos/{REPO}/commits/{head}/check-runs?check_name=proof-only"
                                 "&per_page=100"))["check_runs"]
     runs = sorted((r for r in runs if r["app"]["slug"] == "github-actions"), key=lambda r: r["id"])
-    if runs and runs[-1]["conclusion"] == "success":
-        return runs[-1]["html_url"]
-    return None
+    if not runs or runs[-1]["conclusion"] != "success":
+        return None
+    if any(NEEDS_REVIEW in (c.get("body") or "") and c["user"]["login"] == "github-actions[bot]"
+           for c in lines(f"repos/{REPO}/issues/{number}/comments?per_page=100")):
+        return None  # the merge queue compiled the whole project and found a change
+    return runs[-1]["html_url"]
 
 
 def upkeep(author, files, rules):
@@ -240,7 +245,7 @@ def gate(number):
             return pr, "pending", f"needs a code owner's approval ({f})", pr["html_url"]
     if approves:
         return pr, "success", f"approved by {', '.join(u for u, _ in approves)}", approves[0][1]
-    url = proof_only(head, author, files, rules)
+    url = proof_only(number, head, author, files, rules)
     if url:
         return pr, "success", "no review needed: CI verified that it only adds proved results", url
     if upkeep(author, files, rules):
