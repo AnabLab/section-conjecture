@@ -16,6 +16,7 @@ import SectionConjecture.Phase2.ExteriorSheets
 import SectionConjecture.Phase2.RationalCollar
 import SectionConjecture.Phase2.CollarLevel
 import SectionConjecture.Phase2.NodeParts
+import SectionConjecture.Phase2.StableNodes
 import SectionConjecture.Phase2.ExteriorPoint
 import SectionConjecture.Phase2.InertiaIndex
 import SectionConjecture.Phase2.HorizontalValues
@@ -193,7 +194,15 @@ theorem exists_stable_node_data
             (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
               ∀ x ∈ Y, ∃ a : K₀, V.valuation x = V.valuation (a : Ω F)) ∧
             HasNodeData p ℓ W Y t r a b := by
-  sorry
+  let : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨u, v, S, hu, huv, hc, hq, h⟩ :=
+    exists_stable_annular_factors p k F hF hg W hW hp hr ℓ hℓ ho hne t ht N
+  refine ⟨u, v, S, hu, huv, hc, hq, fun r a b hr0 hab hI ↦ ?_⟩
+  obtain ⟨Y, hfin, het, hY⟩ := h r a b hr0 hab hI
+  have ht0 : t ≠ 0 := by
+    rintro rfl
+    exact ht (by simp)
+  exact ⟨Y, hfin, het, HasNodeData.of_forall_ringNorm hF hp hr hr0 ht0 hY⟩
 
 /-- **Étale collar roots**, *The p-adic section conjecture* (6 October 2026),
 §4, `lem:etale-collars`, `lem:stable-edge-root` and `lem:annular-unit`.

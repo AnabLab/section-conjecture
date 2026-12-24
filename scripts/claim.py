@@ -72,7 +72,7 @@ def ensure_label(login):
 
 def hold(n, login):
     gh("issue", "edit", str(n), "--repo", REPO, "--add-label", f"claimed,by:{login}",
-       "--remove-label", "available")
+       "--remove-label", "available,blocked")
     gh("api", "-X", "POST", f"repos/{REPO}/issues/{n}/assignees", "-f", f"assignees[]={login}")
 
 
@@ -101,6 +101,13 @@ def open_tasks():
     return out
 
 
+def blockers(n):
+    """The open issues that a work item waits for (scripts/work-items.py)."""
+    out = gh("api", f"repos/{REPO}/issues/{n}/dependencies/blocked_by", "--jq",
+             '.[] | select(.state == "open") | .number')
+    return [int(line) for line in out.split()]
+
+
 def refusal(n, login, tasks):
     """Why `login` cannot claim goal n, or None."""
     t = tasks.get(n)
@@ -112,6 +119,8 @@ def refusal(n, login, tasks):
         return "you already hold it"
     if t["holders"]:
         return f"already claimed by {t['holders'][0]}"
+    if "work-item" in t["labels"] and (waits := blockers(n)):
+        return f"it waits for {', '.join(f'#{w}' for w in waits)} and becomes available when that is done"
     return None
 
 
