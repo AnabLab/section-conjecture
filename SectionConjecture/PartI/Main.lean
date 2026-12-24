@@ -5025,23 +5025,113 @@ theorem nonempty_curveDescent (hF : IsCurveFunctionField K F)
       (fun _ _ hσ h ↦ mem_markGraphSubgroup_of_eqOn hσ h)
       fun _ hx ↦ conj_apply_of_mem_descentField hF hgal hrig τ hx }⟩
 
-/-- **The geometrically abelian section descends** (draft Lemma 8.2, `lem:graph`, cutjoint.tex
-l.142–157, "Descending the tests" to "recovering our section up to conjugacy over `K`"). Given a
-descent of the curve compatible with the marks, the section `f` descends as well, after changing
-`e` by a geometric automorphism.
+/-- **Abelian sections have no geometric centralizer** (draft Lemma 8.2, `lem:graph`,
+cutjoint.tex l.141–144: "Their geometric centralizer is zero over a number field … by finiteness
+of rational torsion"). Let `f` be a section of `Pi1 K F → G_K`, not necessarily a homomorphism,
+and `U` an open subgroup of `G_K`. Write `Δ` for the geometric fundamental group and `Δ'` for the
+closure of its commutator subgroup. A geometric element `a` that commutes with `f(g)` modulo `Δ'`
+for every `g ∈ U` lies in `Δ'`.
 
-Proof sketch. Pass to a finite Galois extension `L/ℚ` containing `K`. For `γ ∈ G_E`, take a lift
-`τ ∈ Gal(Ω_{FE}/FE)`. Then `e τ e⁻¹` preserves the marks (`conj_mem`), so it carries the local
-sections of `f` over `L` at the permitted places to those of its conjugate. Two geometrically
-abelian sections over `L` that are conjugate at every permitted place are globally conjugate
-(Lemma 8.1, `lem:avoid`, and the injectivity of the local Kummer map). So the class of `f_L` is
-invariant under the descent data, and the normalizer of `f_L(G_L)` in the geometrically abelian
-fundamental group of `FE` maps onto `G_E`. Its geometric kernel centralizes `f_L`, so it is
-trivial (finiteness of rational torsion). So the normalizer is the image of a continuous section
-`fE` over `E` (`exists_continuous_section_of_normalizer`). Over `K`, `fE` recovers `f` up to a
-geometric conjugation (`conj_eq_of_conj_on_normal`), which is absorbed into `e`.
+Proof sketch. Conjugation by `f(g)` acts on `Δ/Δ'` through the Galois action of `g`. So the image
+of `a` in each Tate module of the Jacobian (`exists_geometricAbelianization_tateModule`) is fixed
+by `U`. It vanishes, since the Jacobian has finite torsion over the finite extension of `K` fixed
+by `U` (`tate_fixed_zero`). So `a` lies in every `abelianLevel K F p n`, hence in `Δ'`
+(`mem_derived_of_finite_abelian`). -/
+theorem mem_closure_commutator_of_conj_section (hF : IsCurveFunctionField K F)
+    (f : GK K F → Pi1 K F) (hres : ∀ g, pi1Res K F (f g) = g) (U : OpenSubgroup (GK K F))
+    {a : Pi1 K F} (ha : a ∈ (pi1Res K F).ker)
+    (hc : ∀ g ∈ U, a * f g * a⁻¹ * (f g)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure) :
+    a ∈ (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
+  sorry
+
+/-- **The class of the section is invariant under the descent data** (draft Lemma 8.2,
+`lem:graph`, cutjoint.tex l.144–156, "Over a number field two such sections" to "The class of
+`s` over `L` is therefore invariant under the descent data"). Let `D` be a descent of the curve to
+`E` compatible with the marks. For `τ ∈ Gal(Ω_{FE}/FE)` put `ρ = e τ e⁻¹`. Then conjugation by `ρ`
+carries `f` to a geometric conjugate of `f`, modulo the closure `Δ'` of the commutator subgroup of
+the geometric fundamental group. That is, there is a geometric `δ` with the following
+property. Whenever `σ ∈ Gal(Ω_F/F)` agrees with `f(σ|_K̄)` modulo `Δ'` and `σ' = ρ σ ρ⁻¹` lies in
+`Gal(Ω_F/F)`, the element `σ'` agrees with `δ f(σ'|_K̄) δ⁻¹` modulo `Δ'`.
+
+Proof sketch. The elements `σ'` that occur form `Gal(Ω_F/F · ρ(K))`, which lies over the number
+field `L = K · ρ(K)`. Conjugating `f` by `ρ` gives a second geometrically abelian section over
+`L`. Since `ρ` preserves the marks at odd primes (`conj_mem`), and a place carries only one mark
+(injectivity of the local Kummer map, `MarkedPlace.specialization_unique`), the two sections are
+conjugate at every place of `L` over an odd prime. Two geometrically abelian sections over a
+number field that are conjugate at all these places are globally conjugate. Their difference is
+a class in `H¹(L, ∏_l T_l J)`. A nonzero rational class would be detected on a Chebotarev set
+(Lemma 8.1, `lem:avoid`, `AdicSystem.Comparison.detected`). An integral class with zero rational
+image comes from rational torsion, which injects into every completion.
 
 This needs further decomposition. -/
+theorem CurveDescent.exists_conj_of_conj (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F) (f : GK K F → Pi1 K F) (hcont : Continuous f)
+    (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) (hmarks : HasMarkedPlaces φ f)
+    {E : IntermediateField ℚ K} (D : CurveDescent φ f E) (τ : Gal(Ω D.FE / D.FE)) :
+    ∃ δ ∈ (pi1Res K F).ker, ∀ σ σ' : Gal(Ω F / F),
+      (∀ x, σ' (D.e (τ (D.e.symm x))) = D.e (τ (D.e.symm (σ x)))) →
+      (σ : Pi1 K F) * (f (res K F σ))⁻¹ ∈
+        (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure →
+      (σ' : Pi1 K F) * (δ * f (res K F σ') * δ⁻¹)⁻¹ ∈
+        (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
+  sorry
+
+/-- **The normalizer of the section is a section over `E`** (draft Lemma 8.2, `lem:graph`,
+cutjoint.tex l.156–162: "In the geometrically abelian arithmetic fundamental group over `F`, the
+normalizer of `s_L(G_L)` maps onto `G_F` … Thus the normalizer itself is the image of a section
+over `F`, recovering our section up to conjugacy over `K`"). Let `D` be a descent of the curve to
+`E`. Suppose that no geometric element centralizes `f` over an open subgroup of `G_K`
+(`mem_closure_commutator_of_conj_section`), and that conjugation by each element of
+`Gal(Ω_{FE}/FE)`, transported by `e`, carries `f` to a geometric conjugate of `f`
+(`CurveDescent.exists_conj_of_conj`). Both conditions are modulo the closure `Δ'` of the
+commutator subgroup of the geometric fundamental group. Then `f` descends to a section `fE` over
+`E`, with the same descent `D` of the curve.
+
+Proof sketch. Through `e`, `Pi1 K F` is the open subgroup of `Pi1 E FE` over `G_K ⊆ G_E`, with
+the same geometric subgroup (`conjGal`, `exists_pi1_restriction`,
+`inertiaKernel_le_comap_restriction`, `mem_inertiaKernel_of_geometric_restriction`). Work modulo
+`Δ'`, and let `H` be an open normal subgroup of `G_E` contained in `G_K`. By the invariance, every
+element of `G_E` lifts to the normalizer of the image of `f` over `H`. By the centralizer
+condition this normalizer is the image of a continuous section `t` over `G_E` that extends `f` on
+`H` (`exists_continuous_section_of_normalizer`). On `G_K`, `t` and `f` agree on `H`, hence
+everywhere by the centralizer condition again (as in `conj_eq_of_conj_on_normal`). Lift `t`
+continuously to `Pi1 E FE` (`TauCeti.exists_continuous_section`). Both directions of `compat` hold
+because `Pi1 K F → Pi1 E FE` is injective and carries `Δ'` onto `Δ'` over `E`.
+
+This needs further decomposition. -/
+theorem CurveDescent.nonempty_sectionDescent_of_conj (hF : IsCurveFunctionField K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) {E : IntermediateField ℚ K}
+    (D : CurveDescent φ f E)
+    (hcent : ∀ (U : OpenSubgroup (GK K F)) (a : Pi1 K F), a ∈ (pi1Res K F).ker →
+      (∀ g ∈ U, a * f g * a⁻¹ * (f g)⁻¹ ∈
+        (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure) →
+      a ∈ (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (hconj : ∀ τ : Gal(Ω D.FE / D.FE), ∃ δ ∈ (pi1Res K F).ker, ∀ σ σ' : Gal(Ω F / F),
+      (∀ x, σ' (D.e (τ (D.e.symm x))) = D.e (τ (D.e.symm (σ x)))) →
+      (σ : Pi1 K F) * (f (res K F σ))⁻¹ ∈
+        (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure →
+      (σ' : Pi1 K F) * (δ * f (res K F σ') * δ⁻¹)⁻¹ ∈
+        (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure) :
+    Nonempty (SectionDescent φ f E) := by
+  sorry
+
+/-- **The geometrically abelian section descends** (draft Lemma 8.2, `lem:graph`, cutjoint.tex
+l.142–157, "Descending the tests" to "recovering our section up to conjugacy over `K`"). Given a
+descent of the curve compatible with the marks, the section `f` descends as well, with the same
+descent of the curve.
+
+Proof. The class of `f` is invariant under the descent data (`CurveDescent.exists_conj_of_conj`,
+by the marks and the local-global principle for abelian sections), and `f` has no geometric
+centralizer over any open subgroup of `G_K` (`mem_closure_commutator_of_conj_section`). So the
+normalizer of the image of `f` is the image of a section over `E`
+(`CurveDescent.nonempty_sectionDescent_of_conj`). -/
 theorem nonempty_sectionDescent
     (ci : ClassicalInputs) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
@@ -5049,8 +5139,10 @@ theorem nonempty_sectionDescent
       (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
     (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) (hmarks : HasMarkedPlaces φ f)
     {E : IntermediateField ℚ K} (D : CurveDescent φ f E) :
-    Nonempty (SectionDescent φ f E) := by
-  sorry
+    Nonempty (SectionDescent φ f E) :=
+  CurveDescent.nonempty_sectionDescent_of_conj hF f hcont hres hab φ D
+    (fun U _ ha hc ↦ mem_closure_commutator_of_conj_section hF f hres U ha hc)
+    (CurveDescent.exists_conj_of_conj ci hF hg f hcont hres hab φ hmarks D)
 
 open IsDedekindDomain in
 open scoped _root_.NumberField in
