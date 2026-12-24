@@ -9,6 +9,7 @@ import Mathlib.GroupTheory.FiniteAbelian.Duality
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.RingTheory.Unramified.Field
 import Mathlib.Algebra.Algebra.Hom.Rat
+import SectionConjecture.Standard.PoitouTateSequence
 
 /-!
 # The Poitou–Tate product formula for Euler characteristics
@@ -388,7 +389,60 @@ theorem card_continuousCohomology_galS_mul_dual_eq_local (S : Finset ℕ)
       #H[1, M] * #H[1, MD] * (∏ p, ∏ i, #HL[0, p, i] * #HL[2, p, i]) *
         ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
           Nat.card {m : M // (c v : GalS K Kb S) • m = m} := by
-  sorry
+  have : IsAlgClosed Kb := IsAlgClosure.isAlgClosed K
+  obtain ⟨_, _, _, _, f₁, f₂, f₃, f₄, f₅, f₆, f₇, f₈, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩ :=
+    exists_poitouTate_sequence K Kb S c (fun v ↦ (hc v).1 v.2) M hS I Lw hL ι
+  have hseq := AddMonoidHom.card_mul_card_mul_card_mul_card_mul_card_of_exact f₁ f₂ f₃ f₄ f₅ f₆
+    f₇ f₈ h₁ h₂.addMonoidHom_ker_eq.symm h₃.addMonoidHom_ker_eq.symm h₄.addMonoidHom_ker_eq.symm
+    h₅.addMonoidHom_ker_eq.symm h₆.addMonoidHom_ker_eq.symm h₇.addMonoidHom_ker_eq.symm
+    h₈.addMonoidHom_ker_eq.symm h₉
+  -- The duals.
+  have hdual (X : Type) [AddCommGroup X] [Finite X] :
+      Nat.card (X →+ Additive (rootsOfUnity (Nat.card X) Kb)) = Nat.card X :=
+    card_addMonoidHom_rootsOfUnity Kb fun _ ↦ card_nsmul_eq_zero'
+  have hn0 : Nat.card M ≠ 0 := Nat.card_pos.ne'
+  let e : FixedPoints.addSubgroup (ramKernel K Kb S) (Additive (rootsOfUnity (Nat.card M) Kb)) ≃+
+      Additive (rootsOfUnity (Nat.card M) Kb) :=
+    (AddEquiv.addSubgroupCongr
+      (fixedPoints_ramKernel_rootsOfUnity_eq_top K Kb (S : Set ℕ) hn0 hS)).trans
+      AddSubgroup.topEquiv
+  have : Finite MD := Nat.finite_of_card_ne_zero <| by
+    rw [card_internalHom_of_addEquiv e fun _ ↦ card_nsmul_eq_zero']
+    exact hn0
+  have : Finite (continuousCohomology 0 (ofDiscreteModule ℤ (GalS K Kb S) MD)) :=
+    have : Finite (ofDiscreteModule ℤ (GalS K Kb S) MD) := inferInstanceAs (Finite MD)
+    Finite.of_injective _
+      (ConcreteCategory.bijective_of_isIso (ContinuousCohomology.zeroIso _).hom).injective
+  -- Complex conjugation is an involution.
+  have hcc (v : {v : NumberField.InfinitePlace K // v.IsReal}) (m : M) :
+      (c v : GalS K Kb S) • (c v : GalS K Kb S) • m = m := by
+    obtain ⟨ψ, -, hψ⟩ := (hc v).1 v.2
+    have hsq : c v * c v = 1 :=
+      AlgEquiv.ext fun x ↦ ψ.injective (by rw [AlgEquiv.mul_apply, hψ, hψ, Complex.conj_conj]; rfl)
+    rw [← mul_smul, ← QuotientGroup.mk_mul, hsq, QuotientGroup.mk_one, one_smul]
+  have hH1 : ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
+      Nat.card (involutionH1 (c v : GalS K Kb S) M) =
+        ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
+          Nat.card (involutionTateH0 (c v : GalS K Kb S) M) :=
+    Fintype.prod_congr _ _ fun v ↦ card_involutionH1_eq (hcc v)
+  have hF : ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
+      Nat.card {m : M // (c v : GalS K Kb S) • m = m} =
+        (∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
+          Nat.card (involutionTateH0 (c v : GalS K Kb S) M)) *
+        ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
+          Nat.card (Set.range fun m : M ↦ m + (c v : GalS K Kb S) • m) := by
+    rw [← Finset.prod_mul_distrib]
+    exact Fintype.prod_congr _ _ fun v ↦ (card_involutionTateH0_mul_card_range (hcc v)).symm
+  have hR : 0 < ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
+      Nat.card (involutionTateH0 (c v : GalS K Kb S) M) :=
+    Finset.prod_pos fun v _ ↦ Nat.card_pos
+  simp only [Nat.card_prod, Nat.card_pi, hdual, hH1] at hseq
+  simp only [Finset.prod_mul_distrib]
+  rw [hF]
+  refine Nat.eq_of_mul_eq_mul_right hR ?_
+  have key := congrArg (· * ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
+    Nat.card (Set.range fun m : M ↦ m + (c v : GalS K Kb S) • m)) hseq
+  convert key using 1 <;> ring
 
 omit [NumberField K] [IsAlgClosure K Kb] [CharZero Kb] in
 /-- Complex conjugation `σ`, transported along `ψ : K̄ → ℂ`, inverts the roots of unity. -/
