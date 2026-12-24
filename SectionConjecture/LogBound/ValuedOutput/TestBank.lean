@@ -1,7 +1,9 @@
-import SectionConjecture.LogBound.ValuedOutput.Ports
 import SectionConjecture.LogBound.Scored.Program
+import OAI.NumberTheory.Transcendence.PadicSchanuel.Lattices.SectorBounds
+import OAI.NumberTheory.Transcendence.PadicSchanuel.Lattices.VolumeBounds
 import OAI.NumberTheory.Transcendence.VolumeComparison.Test
 import SectionConjecture.LogBound.ReceiverRows.Actual
+import OAI.NumberTheory.Transcendence.VolumeComparison.ThermalPrices.ChangeOfSites
 
 /-!
 # A test on the bank ports and the row of the bank
@@ -15,9 +17,12 @@ are the blocks on them.
 
 So, over the bank ports (`M = B.W.gen.portLayout`, `Y = B.sites`), the two generators have the
 same valued volume when their blocks agree after a relabelling of the rows
-(`volₚ_stitch_flat`). The ports differ by `Equiv.prodComm`, which is local
-(`ValuedOutput.volₚ_equiv`).
+(`volₚ_stitch_flat`). The rows are relabelled by `Gen.vol_reindexₚ`. The ports differ by
+`Equiv.prodComm`, which is local because the relation of a product is the conjunction of the
+relations of its factors, and onto; so the bank row registers the stitched matrix
+(`Gen.Injection`, `injection`), and `Gen.Injection.volₚ` compares the volumes.
 
+* `injection`: the bank row, with the rows relabelled, registers the stitched matrix on the bands.
 * `volₚ_stitch_flat`: the stitched matrix on the bands and the flat matrix on the bank layout.
 * `test_vol_eq_flat`: the frost volume of a test with port scalars `w` is the valued volume of
   the bank row whose blocks are the scaled evaluated blocks `w c • p.evalM (T.block i c)`, at the
@@ -28,6 +33,10 @@ same valued volume when their blocks agree after a relabelling of the rows
   at the lifted price is the hub limit of the receiver row of the test at the corresponding
   point of the common torus. This is the actual side of a matched row (`Signed.Matched`), whose
   best side is `PriceRows.FrostTest.values_eq`.
+* `test_vol_recolor`, `program_volₚ_eq_limit_of_scored`: the scalars of the scored row need not be
+  those of the receiver row. Two choices of port scalars that both realize the scores exactly
+  give the same volume (`Test.vol_recolor` with tolerances `0`). So the blocks of the scored row
+  may carry their own exact scalars, such as `ValuedStack.Window.scoresₚ`.
 -/
 
 set_option autoImplicit false
@@ -72,6 +81,21 @@ theorem flat_stitch (r : X ≃ B.Leg) (Bl : Q → C → Matrix B.Leg B.Leg ℂ)
     · exact absurd ⟨_, h⟩ hy
     · rfl
 
+/-- **The bank row registers the stitched matrix.** With the rows relabelled by `r`, the flat
+matrix of the bank on its layout is the stitched matrix of the blocks on the bands, through the
+local interchange of the flags and the ports. -/
+def injection (r : X ≃ B.Leg) (Bl : Q → C → Matrix B.Leg B.Leg ℂ)
+    (A : Q → C → Matrix X B.Leg ℂ) (hA : ∀ i c x q, A i c x q = Bl i c (r x) q)
+    (hs : Surj (stitch B.W.gen.portLayout B.sites Bl)) (hf : Surj (B.flat A)) :
+    Gen.Injection (⟨bands B.W.gen.portLayout B.sites C, stitch _ _ Bl, hs⟩ : Gen (Q × B.Leg))
+      ((⟨B.layout C, B.flat A, hf⟩ : Gen (Q × X)).rows (Equiv.prodCongr (Equiv.refl Q) r.symm)
+        (Equiv.injective _)) where
+  map := Equiv.prodComm (B.sites → C) B.Leg
+  loc := local_bands_layout B
+  inj := (Equiv.prodComm _ _).injective
+  eq x q := flat_stitch B r Bl A hA x q
+  zero _ q hq := absurd ⟨(Equiv.prodComm _ _).symm q, Equiv.apply_symm_apply _ q⟩ hq
+
 variable [HasFullValueGroup]
 
 /-- **The stitched matrix on the bands and the flat matrix on the bank have the same valued
@@ -82,8 +106,7 @@ theorem volₚ_stitch_flat (r : X ≃ B.Leg) (Bl : Q → C → Matrix B.Leg B.Le
     (b : ValuedVolumeData) :
     (⟨bands B.W.gen.portLayout B.sites C, stitch _ _ Bl, hs⟩ : Gen (Q × B.Leg)).volₚ b =
       (⟨B.layout C, B.flat A, hf⟩ : Gen (Q × X)).volₚ b :=
-  volₚ_equiv _ _ (Equiv.prodCongr (Equiv.refl Q) r.symm) (Equiv.prodComm (B.sites → C) B.Leg)
-    (local_bands_layout B) (flat_stitch B r Bl A hA) b
+  ((injection B r Bl A hA hs hf).volₚ b).symm.trans (Gen.vol_reindexₚ _ b _)
 
 variable {J K : Type} [Field K] [Fintype J] {box : DenseValueField}
 
@@ -126,6 +149,35 @@ theorem program_volₚ_eq_limit (T : VolumeComparison.Test B.W.gen.portLayout B.
     F.gen.volₚ ⟨θ, L.up P, .east⟩ = (ReceiverRows.row T y σ w x wind slot hw P).limit z :=
   (test_vol_eq_program B T _ (L.ι ∘ w) (fun c => (map_ne_zero L.ι).mpr (hw c)) r F hA
     (L.up P)).symm.trans (ReceiverRows.vol_actual T y σ w x wind slot hw P box L z)
+
+omit [HasFullValueGroup] [Nonempty Q] in
+/-- **Exact scores fix the volume.** Two choices of port scalars that both realize the scores of
+a test exactly give the same volume (`Test.vol_recolor` with tolerances `0`). -/
+theorem test_vol_recolor {M : PortLayout} {Y : Finset ℝ} {f : ValuationType}
+    (T : VolumeComparison.Test M Y Q C J K) (p' : Port J K f) {t : ℝ} (P : f.Price t)
+    {w w' : C → ℂ} (hw : T.Scored f t 0 w) (hw' : T.Scored f t 0 w') :
+    T.vol p' w P = T.vol p' w' P := by
+  have h := T.vol_recolor p' P hw hw'
+  rw [add_zero] at h
+  exact sub_eq_zero.mp (abs_nonpos_iff.mp h)
+
+/-- **The actual row of the readings as a hub limit, with its own exact scalars.** As
+`program_volₚ_eq_limit`, for a scored row whose blocks carry port scalars `w'` that realize the
+scores of the test exactly, as do the scalars `w` of the receiver row (after the embedding). -/
+theorem program_volₚ_eq_limit_of_scored
+    (T : VolumeComparison.Test B.W.gen.portLayout B.sites Q C J K)
+    (y : B.sites) (σ : K →+* ℂ_[p]) (w : C → ℂ_[p]) (x : J → ℂ_[p]) (wind : J → ℕ)
+    (slot : J → Fin N) (hw : ∀ c, w c ≠ 0) (P : NonarchimedeanPrice ℂ_[p] θ)
+    (L : LocalPriceExtension p) (z : UnitGrid.Torus p N) (r : X ≃ B.Leg)
+    (F : Scored.Program B Q C) (w' : C → ℂ)
+    (hsw : T.Scored (.frost box) θ 0 (L.ι ∘ w)) (hsw' : T.Scored (.frost box) θ 0 w')
+    (hA : ∀ i c x' q, F.A i c x' q = w' c *
+      (Port.frozen box L σ fun j => glaze L (x j * ReceiverRows.restrict slot z j ^ wind j)).evalM
+        (T.block i c) (r x') q) :
+    F.gen.volₚ ⟨θ, L.up P, .east⟩ = (ReceiverRows.row T y σ w x wind slot hw P).limit z :=
+  (test_vol_eq_program B T _ w' hsw'.nonzero r F hA (L.up P)).symm.trans
+    ((test_vol_recolor T _ (f := .frost box) (L.up P) hsw' hsw).trans
+      (ReceiverRows.vol_actual T y σ w x wind slot hw P box L z))
 
 end
 
