@@ -1,6 +1,7 @@
 import SectionConjecture.PartI.MetroClassesNaturality
 import SectionConjecture.PartI.MetroTowerChain
 import SectionConjecture.PartI.GammaCoordinates
+import SectionConjecture.PartI.KummerCostClasses
 import SectionConjecture.PartI.SplitFactor
 import SectionConjecture.Standard.KummerBaseChange
 import SectionConjecture.Standard.KummerNaturality
@@ -348,6 +349,88 @@ theorem pow_smul_lam_mem
       (AddSubgroup.closure_le _).mpr fun t ht ↦ Submodule.subset_span ⟨t, ht, rfl⟩
     exact hcl ht
   · exact Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top
+
+set_option maxHeartbeats 400000 in
+/-- **The new vectors with Kummer classes** (draft §5, l.559–595): for `x ∈ M_n^new` whose class
+`c_{n,x}` localizes into the Kummer image, `p^{h₀ + f} L_n x ∈ span λ'(κ(i_n S)) + p^{s-1} R`.
+Lemma 5.4 (`splitfactor`) gives `λ(π_{n,*} loc_v c_{n,x}) = τ π_{n,*} (μ' x) = p^{h₀} L_n x`, and
+`pow_smul_lam_mem` bounds `p^f λ(π_{n,*} loc_v c_{n,x})`. -/
+theorem pow_smul_Ln_mem (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)]
+    (ℒ : LocalLevelComparison (s.comap ιG hιc) (χ.comp ιG) hW (hρ.comp hιc) (hχ.comp hιc) hqv hH
+      W' qZ 𝒥Z isoC 𝒥C)
+    (𝓛 : LevelComparison 𝒞 s χ hρ hχ hq r ι) (ιv : Kbar K F →ₐ[K] k̄ k)
+    (hcomp : ℒ.IsCompatible 𝓛 (ιv.comp ι.symm.toAlgHom))
+    (π : GK K F →* G) (hπc : Continuous π) (hιG : ιG = π.comp (decompHom ιv).toMonoidHom)
+    [T2Space G] [CompactSpace (OuterPullback ρ)] [TotallyDisconnectedSpace (OuterPullback ρ)]
+    [T2Space (OuterPullback ρ)] [CompactSpace (OuterPullback (ρ.comp ιG))]
+    [TotallyDisconnectedSpace (OuterPullback (ρ.comp ιG))] [T2Space (OuterPullback (ρ.comp ιG))]
+    (n : ℕ) (U : OpenNormalSubgroup (Gamma ρ)) (hU : U.toSubgroup ≤ gammaLevel ρ (p ^ n))
+    (as : List (TopologicalAbelianization (GeomProP K F p))) (c : metroCohomology p s χ)
+    {R : Type} [AddCommGroup R] [Module ℤ_[p] R] [Module.Finite ℤ_[p] R]
+    (htf : ∀ (m : ℕ) (x : R), 0 < m → m • x = 0 → x = 0)
+    (lam : levelEdgeSystem p (s.comap ιG hιc) (χ.comp ιG) (localLevel (ρ.comp ιG) p hL b n)
+      (hρ.comp hιc) (hχ.comp hιc) (hH n) →+ R)
+    (τ : (Gamma (ρ.comp ιG) ⧸ localLevel (ρ.comp ιG) p hL b n → ℤ_[p]) →ₗ[ℤ_[p]] R)
+    (μ : Lam ρ p)
+    (hlam1 : ∀ (z : Gamma ρ ⧸ gammaLevel ρ (p ^ n) → ℤ_[p]), ∑ᶠ y, z y = 0 →
+      ∀ y : levelEdgeSystem p (s.comap ιG hιc) (χ.comp ιG) (localLevel (ρ.comp ιG) p hL b n)
+          (hρ.comp hιc) (hχ.comp hιc) (hH n),
+        (∀ m, (y : ∀ m, LevelEdgeH p (s.comap ιG hιc) (χ.comp ιG)
+            (localLevel (ρ.comp ιG) p hL b n) (hρ.comp hιc) (hχ.comp hιc) (hH n) m) m =
+          levelEdgeMod p (s.comap ιG hιc) (χ.comp ιG) (localLevel (ρ.comp ιG) p hL b n)
+            (hρ.comp hιc) (hχ.comp hιc) (hH n) m
+            (ContinuousCohomology.map (OuterPullback.comapHom ρ ιG hιc)
+              (localPush hιc s χ hL b n) 2
+              (ContinuousCohomology.map (ContinuousMonoidHom.id _)
+                (spec p s χ (p ^ n) U hU z) 2
+                (ContinuousCohomology.map (ContinuousMonoidHom.id _)
+                  (rightMul p s χ (diffProd ρ p as)) 2 c)))) →
+        lam y = τ ((localPush hιc s χ hL b n).hom.toContinuousLinearMap (lamAct p U hU μ z)))
+    (hlam2 : ∀ y y' : levelEdgeSystem p (s.comap ιG hιc) (χ.comp ιG)
+        (localLevel (ρ.comp ιG) p hL b n) (hρ.comp hιc) (hχ.comp hιc) (hH n),
+      (∀ m, (y' : ∀ m, LevelEdgeH p (s.comap ιG hιc) (χ.comp ιG)
+          (localLevel (ρ.comp ιG) p hL b n) (hρ.comp hιc) (hχ.comp hιc) (hH n) m) m =
+        levelEdgePushPull p (s.comap ιG hιc) (χ.comp ιG) m
+          (gammaSubgroup_mono _ (isImageStable_bnwSubgroup hL hW b n)
+            (bnSubgroup_le_bnwSubgroup L W b n)) (hρ.comp hιc) (hχ.comp hιc) (hH n)
+          ((y : ∀ m, LevelEdgeH p (s.comap ιG hιc) (χ.comp ιG)
+            (localLevel (ρ.comp ιG) p hL b n) (hρ.comp hιc) (hχ.comp hιc) (hH n) m) m)) →
+        lam y' = 0)
+    (Ln : (Gamma ρ ⧸ gammaLevel ρ (p ^ n) → ℤ_[p]) →ₗ[ℤ_[p]] R) {h₀ : ℕ}
+    (hLn : ∀ z, (p : ℤ_[p]) ^ h₀ • Ln z =
+      τ ((localPush hιc s χ hL b n).hom.toContinuousLinearMap (lamAct p U hU μ z)))
+    (E : continuousCohomology 1 (tateRep (ofTC (𝒥Z n).J) k p) ≃+
+      levelEdgeSystem p (s.comap ιG hιc) (χ.comp ιG) (localLevel (ρ.comp ιG) p hL b n)
+        (hρ.comp hιc) (hχ.comp hιc) (hH n))
+    (hE : ∀ c y, E c = y ↔ ℒ.IsTateClassZ n c y)
+    {f : ℕ} (hcard : Nat.card (wImage 𝒢 hV p b n W') = p ^ f) {s' : ℕ}
+    (S : Finset ((ofTC (imageAV (qZ n) (𝒥Z n) W')).Point k))
+    (hS : ∀ P : (ofTC (𝒥C n).J).Point k, ∃ t ∈ AddSubgroup.closure (S : Set _),
+      ∃ R' : (ofTC (imageAV (qZ n) (𝒥Z n) W')).Point k, ∃ m : ℕ, 0 < m ∧
+        m • (AbelianVariety.pointHom ((𝒥C n).pushforward (𝒥Z n) ((isoC n).hom ≫ (qZ n).π) ≫
+          imageProj (qZ n) (𝒥Z n) W') k P - t - p ^ (s' - 1) • R') = 0)
+    (x : gammaNewLayer ρ p n)
+    {cx : continuousCohomology 1 (globalTateRep (ofTC (𝒞.𝒥 n).J) (Kbar K F) p)}
+    (hY : 𝓛.IsTateClass ((toQuotientGeomKernel ρ).comp ⟨π, hπc⟩) n cx
+      ⟨_, pairClassSystem_mem hF hg hρ hχ (hq n) U hU x.2 as c⟩)
+    (hcx : locTate ιv 1 cx ∈ kummerImage (ofTC (𝒞.𝒥 n).J) k p) :
+    (p : ℤ_[p]) ^ (h₀ + f) • Ln x ∈
+      Submodule.span ℤ_[p] ((fun t ↦ lam (E (kummer (ofTC (𝒥Z n).J) k p
+        (AbelianVariety.pointHom (imageIncl (qZ n) (𝒥Z n) W') k t)))) '' (S : Set _)) ⊔
+        (p : ℤ_[p]) ^ (s' - 1) • (⊤ : Submodule ℤ_[p] R) := by
+  obtain ⟨hmem, hA⟩ := pow_smul_lam_mem ℒ 𝓛 ιv hcomp π hπc hιG n htf lam hlam2 E hE hcard S hS hY
+    hcx
+  have hy := hlam1 x (finsum_eq_zero_of_mem_gammaNewLayer x.2) ⟨_, hmem⟩ fun m ↦
+    levelEdgeMod_localPush ιG hιc p s χ hL b n hρ hχ (hq n) (hqv n) (hH n)
+      (center_geomProP_eq_bot hF hg p) m _
+      (resGeom_spec_eq_zero_geomProP p s χ hF (le_trans (by norm_num) hg) hρ (p ^ n) U hU x
+        (finsum_eq_zero_of_mem_gammaNewLayer x.2) _)
+  have h1 : (p : ℤ_[p]) ^ (h₀ + f) • Ln x = (p : ℤ_[p]) ^ f • lam ⟨_, hmem⟩ := by
+    rw [hy, ← hLn, ← mul_smul, ← pow_add, add_comm]
+  exact (congrArg (· ∈ Submodule.span ℤ_[p] ((fun t ↦ lam (E (kummer (ofTC (𝒥Z n).J) k p
+    (AbelianVariety.pointHom (imageIncl (qZ n) (𝒥Z n) W') k t)))) '' (S : Set _)) ⊔
+      (p : ℤ_[p]) ^ (s' - 1) • (⊤ : Submodule ℤ_[p] R)) h1).mpr hA
 
 end TateRes
 
