@@ -6,6 +6,7 @@ import TauCeti.NumberTheory.LocalField.WildInertia
 import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Containment
 import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Functoriality
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Decomposition
+import SectionConjecture.Standard.TameSylowNoncommute
 
 /-!
 # Sylow pro-`q` subgroups of a `p`-adic absolute Galois group
@@ -99,8 +100,8 @@ covered by `scripts/TauCeti-compat.patch`).
 This needs further decomposition. -/
 theorem exists_isProP_inertia_not_commute (q : ℕ) [Fact q.Prime] (hq : q ≠ ringChar 𝓀[K]) :
     ∃ H : Subgroup (Field.absoluteGaloisGroup K), IsProP q H ∧ ∃ a ∈ H,
-      a ∈ inertiaSubgroup K ∧ ∃ b ∈ H, a * b ≠ b * a := by
-  sorry
+      a ∈ inertiaSubgroup K ∧ ∃ b ∈ H, a * b ≠ b * a :=
+  exists_isProP_inertia_not_commute_of_tame K q hq
 
 /-- **Sylow pro-`q` subgroups of `G_K`.** Let `K` be a nonarchimedean local field of residue
 characteristic `p` and `q ≠ p` a prime. Some Sylow pro-`q` subgroup `P` of `G_K` is
