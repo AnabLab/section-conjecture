@@ -11,6 +11,11 @@ For the descent in §4 (splitlocal.tex, l.72–74), the algebraically closed ove
 contain transcendental elements. First compute the common fixed field by extending
 automorphisms from a transcendence basis. Then a minimal relation argument shows that
 the graphs of automorphisms detect every nonzero element of the tensor square.
+
+Compare `OAI/LinearAlgebra/Descent/Rational.lean` for extension of a field automorphism
+and descent of invariant subspaces. Here we allow an automorphism of the polynomial ring
+that also moves variables and work directly with the conjugates of a finite independent
+family to prove injectivity.
 -/
 
 namespace SectionConjecture.Standard

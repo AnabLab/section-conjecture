@@ -83,8 +83,7 @@ open scoped CategoryTheory.MonObj CategoryTheory.Obj TauCeti.AlgebraicGeometry.A
 
 namespace LocalCover
 
-open Standard (baseChangeField galoisConj galoisConj_fst galoisConj_fst_assoc
-  galoisConj_snd spec_map_galois_comp)
+open Standard (galoisConj galoisConj_fst galoisConj_snd spec_map_galois_comp)
 
 variable {k Ω : Type} [Field k] [Field Ω] [Algebra k Ω]
   {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
@@ -286,7 +285,8 @@ theorem galoisConjEndRing_projectorNum (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n)
     ((Nat.card (wImage 𝒢 hV p b n W) : ℤ) • 1 -
       ∑ᶠ x ∈ (wImage 𝒢 hV p b n W : Set _), f x) = _
   unfold projectorNum
-  simp only [map_sub, map_zsmul, _root_.map_one, ← finsum_set_coe_eq_finsum_mem, AddEquivClass.map_finsum]
+  simp only [map_sub, map_zsmul, _root_.map_one, ← finsum_set_coe_eq_finsum_mem,
+    AddEquivClass.map_finsum]
   congr 1
   refine finsum_eq_of_bijective e e.bijective ?_
   intro x
@@ -314,9 +314,9 @@ in the draft `W` is Galois stable by construction (l.37–40).
 
 Proof: an automorphism `σ` of `Ω/k` conjugates the translation by `t` to the translation by
 `σ t`, because `C_N`, `π` and the group law are defined over `k`; so it conjugates `[x]` to
-`[σ x]` (`pushforwardAt_galoisConj`), and it permutes the elements `p^{b-1} w` of `T_{b,n}`.
+`[σ x]` (`autAction_galoisConjAut`), and it permutes the elements `p^{b-1} w` of `T_{b,n}`.
 So `|W| E` is fixed by `Aut(Ω/k)`. The graphs of these automorphisms are dense in the double
-fiber product, which is reduced. Thus Galois invariance gives the descent condition even
+fiber product `Spec Ω ×_k Spec Ω`, which is reduced. Thus invariance implies descent even
 when `Ω` contains transcendental elements. -/
 theorem exists_smallE_descent [CharZero k] [IsAlgClosed Ω] {b n : ℕ}
     (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n) (𝒥Z : qZ.curve.AbelJacobiSystem)

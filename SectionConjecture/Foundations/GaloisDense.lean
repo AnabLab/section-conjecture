@@ -11,6 +11,8 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
 For the descent of the projector in §4 (splitlocal.tex, l.72–74) the algebraically closed
 overfield can be transcendental over the base field. The graphs of its automorphisms form
 a dense family in the double fiber product once the Galois tensor map is injective.
+`existsUnique_galoisDescent_hom_of_dense` then descends maps from smooth schemes to separated
+schemes. `exists_end_of_galoisTensorHom_injective` applies this to abelian varieties.
 -/
 
 noncomputable section
@@ -138,18 +140,15 @@ theorem existsUnique_galoisDescent_hom_of_dense [IsReduced (pullback sL sL)]
       have hj₂ : j ≫ d ≫ pullback.snd sL sL =
           pullback.snd d (galoisPair σ) ≫ Spec.map (CommRingCat.ofHom (σ : L →+* L)) := by
         rw [← Category.assoc, hj, Category.assoc, hpair₂]
-      have hc (Z : Over (Spec (.of K))) :
-          galoisConj Z σ ≫ pullback.fst Z.hom sL = pullback.fst Z.hom sL := by
-        simp only [galoisConj, pullback.lift_fst, Category.comp_id]
       have hr : j ≫ r₂ = j ≫ r₁ ≫ galoisConj X σ := by
         apply pullback.hom_ext
-        · simp only [Category.assoc, hc, hr₂f, hr₁f]
-        · simp only [Category.assoc, hr₂s, galoisConj, pullback.lift_snd, reassoc_of% hr₁s]
+        · simp only [Category.assoc, galoisConj_fst, hr₂f, hr₁f]
+        · simp only [Category.assoc, hr₂s, galoisConj_snd, reassoc_of% hr₁s]
           rw [hj₂, ← reassoc_of% hj₁]
       change (j ≫ r₁) ≫ F = (j ≫ r₂) ≫ F
       rw [hr]
       simp only [F, Category.assoc]
-      rw [reassoc_of% (hf σ), hc Y]
+      rw [reassoc_of% (hf σ), galoisConj_fst Y σ]
   have hcomp : ∀ {Z : Scheme} (g₁ g₂ : Z ⟶ (baseChangeField L X).left),
       g₁ ≫ pullback.fst X.hom sL = g₂ ≫ pullback.fst X.hom sL → g₁ ≫ F = g₂ ≫ F := by
     intro Z g₁ g₂ h
