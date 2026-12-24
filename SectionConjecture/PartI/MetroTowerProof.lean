@@ -16,6 +16,7 @@ import SectionConjecture.PartI.SplitFactor
 import SectionConjecture.PartI.SplittingDescent
 import SectionConjecture.Standard.GeometricPi1Generators
 import SectionConjecture.PartI.LocalGoodModels
+import SectionConjecture.PartI.LocalGoodModelsExistence
 import SectionConjecture.Standard.CoverInvariants
 import SectionConjecture.PartI.MetroRed
 import SectionConjecture.PartI.MetroTowerRes
