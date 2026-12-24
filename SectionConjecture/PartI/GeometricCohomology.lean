@@ -1,3 +1,7 @@
+import SectionConjecture.PartI.GeometricCover
+import SectionConjecture.PartI.MetroIndex
+import SectionConjecture.Standard.TruncatedEuler
+import SectionConjecture.Standard.TrivialH1Count
 import SectionConjecture.PartI.ArithmeticGroups
 import SectionConjecture.Standard.PermutationModule
 import SectionConjecture.Standard.PadicCohomologyLimit
@@ -5,6 +9,16 @@ import SectionConjecture.Standard.CyclicLimit
 import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 import Mathlib.NumberTheory.Padics.PadicIntegers
 import Mathlib.Topology.Instances.ZMod
+
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
+import TauCeti.RingTheory.RootsOfUnity.ZMod
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import SectionConjecture.Standard.GeometricAction
+import SectionConjecture.Standard.GeometricBase
+import SectionConjecture.Standard.GeometricTrace
+import SectionConjecture.Standard.GeometricBrauer
+import SectionConjecture.Standard.Tsen
+import SectionConjecture.Standard.GeometricDegree
 
 /-!
 # The geometric cohomology with permutation coefficients (eq:metrogeo)
@@ -252,26 +266,138 @@ theorem AbelianSplitting.exists_incl_inv_mul_mem_levelSubgroup (s : AbelianSplit
 
 end Level
 
+section CyclotomicTrace
+
+open TauCeti.ContinuousCohomology (coeffMap map_comp_coeffMap
+  continuousCohomologyFunctor)
+
+variable {K F : Type} [Field K] [Field F] [Algebra K F] [CharZero F]
+variable (p : ℕ) [Fact p.Prime] (m : ℕ)
+
+local notation "D" => GeomProP K F p
+local notation "A" => Additive (rootsOfUnity (p ^ m) (Kbar K F))
+
+/-- The arithmetic action on untwisted top cohomology follows from a Galois-invariant trace
+with roots-of-unity coefficients, by choosing a primitive root of unity to identify the two
+coefficient groups. -/
+theorem exists_H2_equiv_zmod_of_twisted_trace
+    [TopologicalSpace A] [DiscreteTopology A] [IsTopologicalAddGroup A] [ContinuousSMul ℤ A]
+    [DistribMulAction D A] [SMulCommClass D ℤ A] (htriv : ∀ (g : D) (a : A), g • a = a)
+    (r : Pi1 K F → A →+ A)
+    (hr : ∀ (y : Pi1 K F) (a : A), (((r y a).toMul : (Kbar K F)ˣ) : Kbar K F) =
+      pi1Res K F y ((a.toMul : (Kbar K F)ˣ) : Kbar K F))
+    (e : continuousCohomology 2 (ofDiscreteModule ℤ D A) ≃ₗ[ℤ] ZMod (p ^ m))
+    (he : ∀ (y : Pi1 K F) (c : continuousCohomology 2 (ofDiscreteModule ℤ D A)),
+      e ((ContinuousCohomology.map
+        (ContinuousMonoidHom.toContinuousMonoidHom (conjAut K F p y)⁻¹)
+        (ofDiscreteModulePair _ (r y).toIntLinearMap
+          (fun g a ↦ by rw [htriv, htriv])) 2).hom c) = e c) :
+    ∃ e : continuousCohomology 2 (trivialRep ℤ (ZMod (p ^ m)) D) ≃ₗ[ℤ] ZMod (p ^ m),
+      ∀ (y : Pi1 K F) (c : continuousCohomology 2 (trivialRep ℤ (ZMod (p ^ m)) D)),
+        e ((autCohomAction ℤ (ZMod (p ^ m)) (conjAut K F p y) 2).hom c) =
+          PadicInt.toZModPow m (((cyclotomicCharacter (Kbar K F) p
+            ((pi1Res K F y : Kbar K F ≃ₐ[K] Kbar K F) : Kbar K F ≃+* Kbar K F))⁻¹ : ℤ_[p]ˣ) :
+              ℤ_[p]) * e c := by
+  let k := Kbar K F
+  have : IsAlgClosed k := IsAlgClosure.isAlgClosed K
+  have : CharZero k := inferInstanceAs (CharZero (Kbar K F))
+  have : NeZero (p ^ m) := ⟨pow_ne_zero _ (Fact.out : p.Prime).ne_zero⟩
+  have hroot (n : ℕ) : HasEnoughRootsOfUnity k (p ^ n) := by
+    have : NeZero (p ^ n) := ⟨pow_ne_zero _ (Fact.out : p.Prime).ne_zero⟩
+    have : NeZero ((p : k) ^ n) :=
+      ⟨pow_ne_zero _ (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)⟩
+    have : NeZero ((p ^ n : ℕ) : k) := ⟨by push_cast; exact NeZero.ne _⟩
+    infer_instance
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot k (p ^ m)
+  let a := (hζ.isUnit (NeZero.ne _)).unit
+  have ha : IsPrimitiveRoot a (p ^ m) := (IsPrimitiveRoot.coe_units_iff).mp (by
+    rw [(hζ.isUnit (NeZero.ne _)).unit_spec]; exact hζ)
+  let E : ZMod (p ^ m) ≃ₗ[ℤ] A := ha.zmodEquivRootsOfUnity.toIntLinearEquiv
+  let X := trivialRep ℤ (ZMod (p ^ m)) D
+  let Y := ofDiscreteModule ℤ D A
+  let i : X ≅ Y :=
+    { hom := TopRep.ofHom
+        { toContinuousLinearMap := ⟨E.toLinearMap, continuous_of_discreteTopology⟩
+          isIntertwining' := fun g ↦ ContinuousLinearMap.ext fun x ↦ (htriv g (E x)).symm }
+      inv := TopRep.ofHom
+        { toContinuousLinearMap := ⟨E.symm.toLinearMap, continuous_of_discreteTopology⟩
+          isIntertwining' := fun g ↦ ContinuousLinearMap.ext fun x ↦ congrArg E.symm (htriv g x) }
+      hom_inv_id := by ext x; exact E.symm_apply_apply x
+      inv_hom_id := by ext x; exact E.apply_symm_apply x }
+  let j : continuousCohomology 2 X ≅ continuousCohomology 2 Y :=
+    (continuousCohomologyFunctor ℤ D 2).mapIso i
+  let j' := (forget₂ (TopModuleCat ℤ) (ModuleCat ℤ)).mapIso j
+  let e' := j'.toLinearEquiv.trans e
+  refine ⟨e', fun y c ↦ ?_⟩
+  let φ : D →ₜ* D := ContinuousMonoidHom.toContinuousMonoidHom (conjAut K F p y)⁻¹
+  let idX : TopRep.res (φ : D →* D) X ⟶ X :=
+    TopRep.ofHom
+      { toContinuousLinearMap := ContinuousLinearMap.id ℤ (ZMod (p ^ m))
+        isIntertwining' := fun _ ↦ rfl }
+  let idY : TopRep.res (φ : D →* D) Y ⟶ Y :=
+    ofDiscreteModulePair (φ : D →* D) (LinearMap.id (R := ℤ)) (fun g a ↦ by rw [htriv, htriv])
+  let aY : TopRep.res (φ : D →* D) Y ⟶ Y :=
+    ofDiscreteModulePair (φ : D →* D) (r y).toIntLinearMap (fun g a ↦ by rw [htriv, htriv])
+  let χ : ℤ_[p]ˣ := cyclotomicCharacter k p (pi1Res K F y).toRingEquiv
+  let b : ZMod (p ^ m) := PadicInt.toZModPow m (χ : ℤ_[p])
+  have haY : aY = b.val • idY := by
+    refine TopRep.hom_ext (ContIntertwiningMap.ext (ContinuousLinearMap.ext fun x ↦ ?_))
+    change A at x
+    change r y x = b.val • x
+    apply Additive.toMul.injective
+    apply rootsOfUnity.coe_injective
+    change (((r y x).toMul : kˣ) : k) = ((x.toMul : kˣ) : k) ^ b.val
+    rw [hr]
+    exact cyclotomicCharacter.spec p (pi1Res K F y).toRingEquiv _
+      ((mem_rootsOfUnity' _ _).mp x.toMul.property)
+  have hmap := map_comp_coeffMap φ idX idY i.hom i.hom
+    (by ext x; rfl) 2
+  have hcomm : j.hom.hom ((ContinuousCohomology.map φ idX 2).hom c) =
+      (ContinuousCohomology.map φ idY 2).hom (j.hom.hom c) :=
+    ConcreteCategory.congr_hom hmap c
+  let map₂ := TauCeti.ContinuousCohomology.mapAddHom φ Y Y 2
+  let ev : (continuousCohomology 2 Y ⟶ continuousCohomology 2 Y) →+
+      continuousCohomology 2 Y :=
+    AddMonoidHom.mk' (fun f ↦ f.hom (j.hom.hom c)) (fun _ _ ↦ rfl)
+  have hc : e ((ContinuousCohomology.map φ aY 2).hom (j.hom.hom c)) =
+      e (b.val • (ContinuousCohomology.map φ idY 2).hom (j.hom.hom c)) :=
+    congrArg e ((congrArg (ev.comp map₂) haY).trans (map_nsmul (ev.comp map₂) b.val idY))
+  have htrace : b * e (j.hom.hom ((ContinuousCohomology.map φ idX 2).hom c)) =
+      e (j.hom.hom c) := by
+    calc
+      _ = e (b.val • j.hom.hom ((ContinuousCohomology.map φ idX 2).hom c)) := by
+        rw [map_nsmul, nsmul_eq_mul, ZMod.natCast_zmod_val]
+      _ = _ := (congrArg (fun z : continuousCohomology 2 Y ↦ e (b.val • z)) hcomm).trans
+        (hc.symm.trans (he y (j.hom.hom c)))
+  change e (j.hom.hom ((ContinuousCohomology.map φ idX 2).hom c)) =
+    PadicInt.toZModPow m ((χ⁻¹ : ℤ_[p]ˣ) : ℤ_[p]) * e (j.hom.hom c)
+  have hχ : PadicInt.toZModPow m ((χ⁻¹ : ℤ_[p]ˣ) : ℤ_[p]) * b = 1 := by
+    rw [show b = PadicInt.toZModPow m (χ : ℤ_[p]) by rfl, ← map_mul, ← Units.val_mul,
+      inv_mul_cancel, Units.val_one, map_one]
+  rw [← htrace, ← mul_assoc, hχ, one_mul]
+
+end CyclotomicTrace
+
 section Curve
 
 variable {K F : Type} [Field K] [Field F] [Algebra K F] (p : ℕ) [Fact p.Prime]
 
-/-- **The trace on `H²` of a pro-`p` surface group, modulo `p^m`**: `bijective_sum_two` with
-coefficients `ℤ/p^m` (SG, #702).
+section
 
-**Standard result**, with the references of `bijective_sum_two`. -/
-theorem bijective_sum_two_zmod [CharZero F] (hF : IsCurveFunctionField K F)
-    (hg : 1 ≤ genus K F) (m : ℕ) (U : Subgroup (GeomProP K F p))
-    (hU : IsOpen (U : Set (GeomProP K F p))) [U.FiniteIndex] :
-    Function.Bijective (ContinuousCohomology.map (ContinuousMonoidHom.id _)
-      (X := permRep ℤ (ZMod (p ^ m)) U) (permRep.sum U) 2) := by
-  sorry
+open TauCeti TauCeti.ContCohomology Standard Standard.GeometricKummer Standard.GeometricTower
+open scoped Standard.GeometricKummer Standard.GeometricTower
 
+local notation "C" => Kbar K F
+local notation "π" => QuotientGroup.mk' (inertiaKernel K F)
+
+set_option maxHeartbeats 400000 in
 /-- **`H²` of a pro-`p` surface group modulo `p^m` is `ℤ/p^m(−1)`**: `exists_H2_equiv` with
 coefficients `ℤ/p^m`; `y ∈ π₁(X)` acts by the inverse of the cyclotomic character modulo
 `p^m` (SG, #702).
 
-**Standard result**, with the references of `exists_H2_equiv`. -/
+The two Kummer sequences and Tsen's theorem identify the twisted cohomology
+with invariant unit classes modulo fixed units. Degree gives the trace, and
+choosing a primitive root of unity supplies the inverse cyclotomic factor. -/
 theorem exists_H2_equiv_zmod [CharZero F] (hF : IsCurveFunctionField K F) (hg : 1 ≤ genus K F)
     (m : ℕ) :
     ∃ e : continuousCohomology 2 (trivialRep ℤ (ZMod (p ^ m)) (GeomProP K F p)) ≃ₗ[ℤ]
@@ -282,7 +408,35 @@ theorem exists_H2_equiv_zmod [CharZero F] (hF : IsCurveFunctionField K F) (hg : 
           PadicInt.toZModPow m (((cyclotomicCharacter (Kbar K F) p
             ((pi1Res K F y : Kbar K F ≃ₐ[K] Kbar K F) : Kbar K F ≃+* Kbar K F))⁻¹ : ℤ_[p]ˣ) :
               ℤ_[p]) * e c := by
-  sorry
+  let : IsAlgClosed C := IsAlgClosure.isAlgClosed K
+  let i := galoisEquiv K F p
+  have hi (g : GeomProP K F p) (u : UnitsMod (cover K F p)) :
+      ((g • u).toMul : cover K F p) = i g (u.toMul : cover K F p) :=
+    units_smul_coe g u
+  have h₁ := subsingleton_units_cohomology_one_of_galoisEquiv i hi
+  have h₂ :=
+    subsingleton_units_cohomology_of_galoisEquiv i hi 2
+      (subsingleton_units_cohomology_two_of_curve (isCurveFunctionField_base K F hF))
+  obtain ⟨degree, hsurj, hker, hdegAct⟩ := GeometricTower.exists_degree hF hg p m
+  have hN : p ^ m ≠ 0 := pow_ne_zero m (Fact.out : p.Prime).ne_zero
+  let e : continuousCohomology 2 (ofDiscreteModule ℤ (GeomProP K F p) (Roots C (p ^ m))) ≃ₗ[ℤ]
+      ZMod (p ^ m) :=
+    traceEquiv (p ^ m) hN (smul_constant K F p) (orbit K F p) h₁ h₂ degree hsurj hker
+  let r (y : Pi1 K F) := (rootsMap (p ^ m) (pi1Res K F y).toRingEquiv).toAddMonoidHom
+  have hr (y : Pi1 K F) (a : Roots C (p ^ m)) :
+      (((r y a).toMul : Cˣ) : C) = pi1Res K F y ((a.toMul : Cˣ) : C) :=
+    rootsMap_coe (p ^ m) (pi1Res K F y).toRingEquiv a
+  have htriv (g : GeomProP K F p) (a : Roots C (p ^ m)) : g • a = a := rfl
+  refine exists_H2_equiv_zmod_of_twisted_trace (K := K) (F := F) p m htriv r hr e ?_
+  intro y z
+  obtain ⟨σ, rfl⟩ := QuotientGroup.mk'_surjective (inertiaKernel K F) y
+  exact traceEquiv_map (k := C) (L := cover K F p) (D := GeomProP K F p) (p ^ m)
+    hN (smul_constant K F p) (orbit K F p) h₁ h₂ degree hsurj hker
+    (ContinuousMonoidHom.toContinuousMonoidHom (conjAut K F p (π σ))⁻¹)
+    (pi1Res K F (π σ)).toRingEquiv (act K F p σ)
+    (act_inv_smul K F p σ) (act_constant K F p σ) (hdegAct σ) z
+
+end
 
 private theorem card_H2_zmod [CharZero F] (hF : IsCurveFunctionField K F) (hg : 1 ≤ genus K F)
     (n : ℕ) :
@@ -290,6 +444,69 @@ private theorem card_H2_zmod [CharZero F] (hF : IsCurveFunctionField K F) (hg : 
       p ^ n := by
   obtain ⟨e, -⟩ := exists_H2_equiv_zmod p hF hg n
   exact (Nat.card_congr e.toEquiv).trans (Nat.card_zmod _)
+
+private theorem card_H1_zmod [CharZero K] [CharZero F] (hF : IsCurveFunctionField K F) (n : ℕ) :
+    Nat.card (continuousCohomology 1 (trivialRep ℤ (ZMod (p ^ n)) (GeomProP K F p))) =
+      p ^ (2 * genus K F * n) := by
+  have hp : p.Prime := Fact.out
+  have : NeZero (p ^ n) := ⟨pow_ne_zero n hp.ne_zero⟩
+  have h := PartI.index_powRange_geomTate K F hF p n
+  exact (Standard.card_H1_trivial_zmod (G := GeomProP K F p) (p ^ n)
+    (h.trans_ne (pow_ne_zero _ hp.ne_zero))).trans h
+
+/-- **The trace on `H²` of a pro-`p` surface group, modulo `p^m`**: `bijective_sum_two` with
+coefficients `ℤ/p^m` (SG, #702).
+
+**Standard result**, with the references of `bijective_sum_two`. -/
+theorem bijective_sum_two_zmod [CharZero F] (hF : IsCurveFunctionField K F)
+    (hg : 1 ≤ genus K F) (m : ℕ) (U : Subgroup (GeomProP K F p))
+    (hU : IsOpen (U : Set (GeomProP K F p))) [U.FiniteIndex] :
+    Function.Bijective (ContinuousCohomology.map (ContinuousMonoidHom.id _)
+      (X := permRep ℤ (ZMod (p ^ m)) U) (permRep.sum U) 2) := by
+  have hp : p.Prime := Fact.out
+  have : CharZero K := ((algebraMap K F).charZero_iff (algebraMap K F).injective).mpr ‹_›
+  have : CompactSpace U :=
+    isCompact_iff_compactSpace.mp (U.isClosed_of_isOpen hU).isCompact
+  obtain ⟨d, hd⟩ : ∃ d, 2 * genus K F = d + 2 := ⟨2 * genus K F - 2, by omega⟩
+  obtain ⟨C, E, _, _, _, _, hE, hgE, ⟨e⟩⟩ := PartI.exists_curve_geomProP_equiv hF p U hU
+  have : CharZero C := ((algebraMap C E).charZero_iff (algebraMap C E).injective).mpr ‹_›
+  have hgE' : 2 * genus C E = U.index * d + 2 := by
+    rw [show 2 * (genus K F : ℤ) - 2 = d by omega] at hgE
+    have h : 2 * (genus C E : ℤ) = U.index * d + 2 := by linarith
+    exact_mod_cast h
+  have hgE₁ : 1 ≤ genus C E := by omega
+  -- Shapiro, then transport along `e`
+  have hperm (n : ℕ) : Nat.card (continuousCohomology n (permRep ℤ (ZMod (p ^ m)) U)) =
+      Nat.card (continuousCohomology n (trivialRep ℤ (ZMod (p ^ m)) (GeomProP C E p))) :=
+    (Nat.card_congr (Equiv.ofBijective _
+      (bijective_shapiroMap ℤ (ZMod (p ^ m)) U hU n))).trans
+        (Standard.card_trivial_of_continuousMulEquiv e (p ^ m) n)
+  -- `ℤ/p` is `ℤ/p^1`
+  have hone (n : ℕ) : Nat.card (continuousCohomology n (trivialRep ℤ (ZMod p) (GeomProP K F p))) =
+      Nat.card (continuousCohomology n (trivialRep ℤ (ZMod (p ^ 1)) (GeomProP K F p))) :=
+    congrArg (fun N : ℕ ↦ Nat.card (continuousCohomology n
+      (trivialRep ℤ (ZMod N) (GeomProP K F p)))) (pow_one p).symm
+  have h₀ : Nat.card (continuousCohomology 0 (trivialRep ℤ (ZMod p) (GeomProP K F p))) = p :=
+    Standard.card_H0_trivial_zmod p
+  have h₁ : Nat.card (continuousCohomology 1 (trivialRep ℤ (ZMod p) (GeomProP K F p))) =
+      p ^ (d + 2) := by rw [hone, card_H1_zmod p hF 1, mul_one, hd]
+  have h₂ : Nat.card (continuousCohomology 2 (trivialRep ℤ (ZMod p) (GeomProP K F p))) = p := by
+    rw [hone, card_H2_zmod p hF hg 1, pow_one]
+  have key := Standard.bijective_sum_two_of_counts (isProP_geomProP K F p) d
+    (fun n hn ↦ by
+      interval_cases n
+      · exact Nat.finite_of_card_ne_zero (h₀.trans_ne hp.ne_zero)
+      · exact Nat.finite_of_card_ne_zero (h₁.trans_ne (pow_ne_zero _ hp.ne_zero))
+      · exact Nat.finite_of_card_ne_zero (h₂.trans_ne hp.ne_zero))
+    (by rw [h₀, h₁, h₂]; exact (show p * p * p ^ d = p ^ (d + 2) by ring).le)
+    m U hU
+    (by
+      rw [hperm 0, hperm 1, hperm 2, Standard.card_H0_trivial_zmod, card_H1_zmod p hE m,
+        card_H2_zmod p hE hgE₁ m, hgE']
+      exact (show p ^ ((U.index * d + 2) * m) =
+        p ^ m * p ^ m * ((p ^ m) ^ U.index) ^ d by ring).le)
+    (by rw [hperm 2, card_H2_zmod p hE hgE₁ m, card_H2_zmod p hF hg m])
+  exact key
 
 /-- Reduction of a class with trivial coefficients commutes with the pullback by
 an automorphism (draft §5, `splitglobal.tex` lines 137–154). -/

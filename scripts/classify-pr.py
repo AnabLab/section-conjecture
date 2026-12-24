@@ -44,9 +44,14 @@ def module(path):
     return path[:-len(".lean")].replace("/", ".")
 
 
+def comparable(a, b):
+    """Whether two stable hashes exist and were computed in the same way: `2:HASH`, or `HASH` before."""
+    return bool(a and b) and a.rpartition(":")[0] == b.rpartition(":")[0]
+
+
 def read_decls(path):
-    """name -> (module, kind, hash, stable hash or None). The stable hash ignores the names
-    that Lean gives to helper proofs (scripts/Check.lean)."""
+    """name -> (module, kind, hash, stable hash or None). The stable hash ignores proofs and
+    the names that Lean gives to helper definitions (scripts/Check.lean)."""
     out = {}
     with open(path) as f:
         for line in f:
@@ -85,7 +90,7 @@ def reasons(files, main_moved, base, pr, base_goals, pr_goals, patterns):
             continue  # main itself changed this file; the pull request did not
         if name not in pr:
             out.append(f"removes {kind} {name}")
-        elif pr[name][1] != kind or (pr[name][3] != stable if stable and pr[name][3]
+        elif pr[name][1] != kind or (pr[name][3] != stable if comparable(pr[name][3], stable)
                                      else pr[name][2] != h):
             out.append(f"changes {kind} {name}")
     for name in sorted(pr_goals - base_goals):

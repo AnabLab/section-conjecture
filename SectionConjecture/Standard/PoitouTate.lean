@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.TateDuality
+import SectionConjecture.Standard.TateUnramified
 import Mathlib.Algebra.Algebra.Hom.Rat
 import Mathlib.RingTheory.TensorProduct.Maps
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
@@ -344,6 +345,56 @@ theorem finsum_cycloInv_locCyclo_cup (hL : Function.Bijective (completionsMap p 
   finsum_cycloInv_locCyclo_eq_zero hL ι _
     (fun _ _ _ _ _ _ _ hp ι' ↦ locCyclo_cup_eq_zero_of_natCast_ne_zero hp ι' e c c') k
 
+/-- **Standard result.** Poitou–Tate duality for `p`-adic representations, at the places over `p`
+and up to torsion. Let `T` and `T'` be finite free `ℤ_p`-modules with their `p`-adic topology and
+continuous actions of `Gal(L̄/L)` unramified outside a finite set `S` of rational primes, and
+`b : T × T' → ℤ_p(1)` an equivariant pairing that is perfect after `⊗ ℚ_p` (nondegenerate on the
+left, with `rank T = rank T'`). Let the `L_i` be the completions of `L` at the places over `p`
+(`completionsMap` bijective), `ι i : L̄ → L̄_i` extend `L → L_i`, the `T_i`, `T'_i` be `T` and `T'`
+as representations of `G_{L_i}` (through comparison isomorphisms `φ i`, `φ' i` along the
+decomposition map of `ι i`), and `bL i` the local pairings that agree with `b`. If a family `x` of
+local classes in `H¹(G_{L_i}, T_i)` is orthogonal, at every level `p^k`, to the localizations of
+all global classes of `T'`, then a nonzero multiple of `x` is the localization of a global class.
+
+This is exactness of the Poitou–Tate sequence
+`H¹(G_{L,S'}, V) → ⊕_{w ∈ S'} H¹(L_w, V) → H¹(G_{L,S'}, V^*(1))^*` at the middle term, for
+`V = T ⊗ ℚ_p` and `S' = S ∪ {p}`, applied to `x` extended by zero to the places of `S'` not over
+`p`. For finite modules it is Tate's nine-term sequence (J. S. Milne, *Arithmetic Duality
+Theorems*, 2nd ed., I.4.10(b); Neukirch–Schmidt–Wingberg, *Cohomology of Number Fields*, 2nd ed.,
+VIII §6). For `T` it follows by passing to the limit over `T/p^n`, which is exact on these compact
+groups, and then tensoring with `ℚ_p`: `H¹(G_{L,S'}, T)` and `H²(G_{L,S'}, T')` are finitely
+generated over `ℤ_p` (J. Tate, *Relations between K₂ and Galois cohomology*, Invent. Math. 36
+(1976), §2), so the Pontryagin dual of `H¹(G_{L,S'}, T' ⊗ ℚ_p/ℤ_p)`, tensored with `ℚ_p`, is the
+linear dual of `H¹(G_{L,S'}, V')` (compare `splitglobal.tex` l.362–371). Since `b` identifies
+`V'` with `V^*(1)`, orthogonality to the global classes of `T'` is orthogonality to the image of
+`H¹(G_{L,S'}, V^*(1))`. Inflation from `G_{L,S'}` to `Gal(L̄/L)` changes neither hypothesis nor
+conclusion. No Lean proof: Mathlib, TauCeti and openai/math have no Poitou–Tate duality. -/
+theorem exists_loc_eq_nsmul_of_forall_finsum_cycloInv_cup_eq_zero (S : Finset ℕ)
+    (hL : Function.Bijective (completionsMap p L Lw)) (ι : ∀ i, Lb →ₐ[L] AlgebraicClosure (Lw i))
+    (T T' : TopRep.{0} ℤ_[p] Gal(Lb/L)) [Module.Free ℤ_[p] T] [Module.Finite ℤ_[p] T]
+    [CompactSpace T] [T2Space T] [Module.Free ℤ_[p] T'] [Module.Finite ℤ_[p] T']
+    [CompactSpace T'] [T2Space T']
+    (hT : ∀ σ ∈ PartI.ramKernel L Lb (S : Set ℕ), ∀ t, T.ρ σ t = t)
+    (hT' : ∀ σ ∈ PartI.ramKernel L Lb (S : Set ℕ), ∀ t, T'.ρ σ t = t)
+    (b : TopPairing T T' (globalCycloRep L Lb p)) (hb : ∀ x, (∀ y, b.bil x y = 0) → x = 0)
+    (hrank : Module.finrank ℤ_[p] T = Module.finrank ℤ_[p] T')
+    (Ti Ti' : ∀ i, TopRep.{0} ℤ_[p] (Field.absoluteGaloisGroup (Lw i)))
+    [∀ i, T2Space (Ti i)] [∀ i, T2Space (Ti' i)]
+    (φ : ∀ i, TopRep.res (decompHom (ι i) : Field.absoluteGaloisGroup (Lw i) →* Gal(Lb/L)) T ⟶
+      Ti i)
+    (φ' : ∀ i, TopRep.res (decompHom (ι i) : Field.absoluteGaloisGroup (Lw i) →* Gal(Lb/L)) T' ⟶
+      Ti' i)
+    (hφ : ∀ i, Function.Bijective (φ i).hom) (hφ' : ∀ i, Function.Bijective (φ' i).hom)
+    (bL : ∀ i, TopPairing (Ti i) (Ti' i) (cycloRep (Lw i) p))
+    (hbL : ∀ i x y, (bL i).bil ((φ i).hom x) ((φ' i).hom y) =
+      (cycloComparison (ι i)).hom (b.bil x y))
+    (x : ∀ i, continuousCohomology 1 (Ti i))
+    (hx : ∀ (c : continuousCohomology 1 T') (k : ℕ), ∑ᶠ i, cycloInv (Lw i) p k
+      ((bL i).cup 1 1 (x i) (ContinuousCohomology.map (decompHom (ι i)) (φ' i) 1 c)) = 0) :
+    ∃ m : ℕ, m ≠ 0 ∧ ∃ c : continuousCohomology 1 T,
+      ∀ i, ContinuousCohomology.map (decompHom (ι i)) (φ i) 1 c = m • x i := by
+  sorry
+
 /-- **Standard result.** The global image is its own annihilator, up to torsion (Poitou–Tate duality
 with rational Weil self-duality; `splitglobal.tex` l.358–361). Let the `L_i` be the completions of
 `L` at the places over `p` (`completionsMap` bijective), `ι i : L̄ → L̄_i` extend `L → L_i`, `e` a
@@ -369,7 +420,24 @@ theorem exists_locTate_eq_nsmul_of_forall_finsum_cycloInv_cup_eq_zero
       ∑ᶠ i, cycloInv (Lw i) p k ((eL i).cup 1 1 (x i) (locTate (ι i) 1 c)) = 0) :
     ∃ m : ℕ, m ≠ 0 ∧ ∃ c : continuousCohomology 1 (globalTateRep A Lb p),
       ∀ i, locTate (ι i) 1 c = m • x i := by
-  sorry
+  have : IsAlgClosed Lb := IsAlgClosure.isAlgClosed L
+  obtain ⟨S, hS⟩ := exists_finset_ramKernel_acts_trivially_globalTateRep A Lb p
+  obtain ⟨r, hr⟩ := AV.tate_card A Lb p
+  have : ∀ n, Finite (TateModuleLevel p (A.Point Lb) n) := fun n ↦
+    Nat.finite_of_card_ne_zero (by
+      rw [hr n]
+      exact pow_ne_zero _ (pow_ne_zero _ (Fact.out : p.Prime).ne_zero))
+  have : Module.Free ℤ_[p] (globalTateRep A Lb p) := TateModule.free_of_natCard hr
+  have : Module.Finite ℤ_[p] (globalTateRep A Lb p) := TateModule.finite_of_natCard hr
+  have : CompactSpace (globalTateRep A Lb p) :=
+    inferInstanceAs (CompactSpace (TateModule p (A.Point Lb)))
+  have : T2Space (globalTateRep A Lb p) := inferInstanceAs (T2Space (TateModule p (A.Point Lb)))
+  have : ∀ i, T2Space (tateRep A (Lw i) p) := fun i ↦
+    inferInstanceAs (T2Space (TateModule p (A.Point (AlgebraicClosure (Lw i)))))
+  exact exists_loc_eq_nsmul_of_forall_finsum_cycloInv_cup_eq_zero S hL ι _ _ hS hS e he rfl
+    (fun i ↦ tateRep A (Lw i) p) (fun i ↦ tateRep A (Lw i) p) (fun i ↦ tateComparison (ι i))
+    (fun i ↦ tateComparison (ι i)) (fun i ↦ bijective_tateComparison (ι i))
+    (fun i ↦ bijective_tateComparison (ι i)) eL heL x hx
 
 end General
 
