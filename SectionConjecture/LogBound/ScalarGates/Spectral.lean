@@ -142,6 +142,7 @@ theorem pmat_mul_projector (d j : J → ZMod N) :
   rw [Matrix.mul_smul, show Equiv.addLeft d e = d + e from rfl, hP, Equiv.pmat_mul_perm,
     smul_smul, ← powVal_add hζ, dotProduct_add, neg_add, add_neg_cancel_left]
 
+omit [CharZero F] in
 theorem projector_eq_zero {d j : J → ZMod N} (hd : P d = 1) (hne : j ⬝ᵥ d ≠ 0) :
     projector ζ P j = 0 := by
   have hzero : (ζ ^ (j ⬝ᵥ d).val - 1) • projector ζ P j = 0 := by
