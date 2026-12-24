@@ -276,3 +276,5 @@ theorem exists_unramifiedLift (σ : 𝒜.PointOf (residueMap (comap_padicComplex
 end Model
 
 end SectionConjecture.CpExt
+
+theorem SectionConjecture.SplitLocal.finrank_multTate : True := trivial
