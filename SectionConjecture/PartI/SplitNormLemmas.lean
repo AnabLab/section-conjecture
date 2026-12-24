@@ -1,4 +1,6 @@
 import SectionConjecture.PartI.SplitNorm
+import SectionConjecture.PartI.MetroRed
+import SectionConjecture.PartI.SplitFactors
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.Foundations.AbVarProduct
 
@@ -113,7 +115,27 @@ section Statements
 
 variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [CharZero k] [Algebra ℚ_[p] k]
   [FiniteDimensional ℚ_[p] k] [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
-  {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
+
+/-- **Uniform trace for a fixed list of factors** (draft §4, `splitlocal.tex` l.179–203,
+`eq:splittrace`). The finite list gives one Frobenius bound `D₀` by §2, `intnorms.tex`
+l.113–126. For every model in the statement, transfer it through the factorization to
+`D = max 2 (D₀ * (a + 1))`. The uniform form of Lemma 2.2 then applies with the same
+extension and exponent, regardless of the number of factors. This step needs further
+decomposition. -/
+theorem exists_trace_of_special_factors (hp : p ≠ 2) (E : IntermediateField k ℂ_[p])
+    [FiniteDimensional k E] (a : ℕ) {t : ℕ}
+    (Y : Fin t → SAV.AbVar (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E))))
+    (hY : ∀ i (x : (Y i).Point (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)))),
+      p • x = 0 → x = 0) :
+    ∃ D : ℕ, 2 ≤ D ∧ ∃ C : ℝ, ∀ (B : SAV.AbVar k)
+      (𝒜 : (B.baseChange E).GoodModel (intSubring p E)), HasSpecialFactorization 𝒜 p a Y →
+      ∀ (m : ℕ) (K' : IntermediateField k ℂ_[p]), FiniteDimensional k K' →
+        D * (m + C) ≤ different p k K' → ∀ P : B.Point K',
+          ∃ Q : B.Point k, ∃ j : ℕ, 0 < j ∧
+            j • (pointTrace p B K' P - B.map (Algebra.ofId k ℂ_[p]) (p ^ m • Q)) = 0 := by
+  sorry
+
+variable {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
 
 omit [CharZero k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
   [IsScalarTower ℚ_[p] k ℂ_[p]] in
@@ -190,6 +212,28 @@ theorem splitnear (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_
                   0 := by
   sorry
 
+/-- **The geometry of Lemma 4.1** (draft §4, `splitlocal.tex` l.98–182, `eq:splitisog`).
+Use the rows selected by the canonical `W` of §3. Choose a common field of definition and
+semistable reduction for the finitely many cyclic covers at level `b`. Pullback along the
+étale tower repeats the noncentral components, whose Jacobians form the list `Y`.
+The row isogeny gives good reduction and the maps back to `B_n` kill the central factors,
+so multiplication by a fixed `p ^ a` factors through a product drawn from `Y`.
+This step needs further decomposition. -/
+theorem exists_split_factors (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m)
+    (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (hp : 2 * (ofTC 𝒥.J).dimNat < p)
+    (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p]))) (hf : 0 < 𝒢.jac.pRank p)
+    {b : ℕ} (hb : 1 ≤ b) :
+    ∃ E : IntermediateField k ℂ_[p], FiniteDimensional k E ∧
+      ∃ (a t : ℕ) (Y : Fin t → SAV.AbVar (AlgebraicClosure (IsLocalRing.ResidueField
+        (intSubring p E)))),
+        (∀ i (x : (Y i).Point (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)))),
+          p • x = 0 → x = 0) ∧
+        ∀ n, b ≤ n → ∀ (qZ : ZQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p b n)
+          (𝒥Z : qZ.curve.AbelJacobiSystem),
+          ∃ 𝒜 : ((ofTC (imageAV qZ 𝒥Z (wSub 𝒢 (comap_padicComplexInt p) p))).baseChange E).GoodModel
+            (intSubring p E), HasSpecialFactorization 𝒜 p a Y := by
+  sorry
+
 /-- **Lemma 4.1** (`lem:splitgood`, draft §4 l.87–203). There is a `W` with the properties of
 the draft's `W` (as in `SplitLocal.splitnorm`) such that for every `b ≥ 1`:
 * there is a finite `E'/k` over which every `B_n` (`n ≥ b`) has good reduction of `p`-rank zero;
@@ -229,7 +273,20 @@ theorem splitgood (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_
               ∃ Q : (ofTC (imageAV qZ 𝒥Z W)).Point k, ∃ j : ℕ, 0 < j ∧
                 j • (pointTrace p (ofTC (imageAV qZ 𝒥Z W)) K' P -
                   (ofTC (imageAV qZ 𝒥Z W)).map (Algebra.ofId k ℂ_[p]) (p ^ m • Q)) = 0 := by
-  sorry
+  obtain ⟨hWL, hGal, hcard⟩ := wSub_spec p 𝒢
+  refine ⟨wSub 𝒢 (comap_padicComplexInt p) p, hWL, hGal, hcard, ?_⟩
+  intro b hb
+  obtain ⟨E, hE, a, t, Y, hY, hmodels⟩ := exists_split_factors p 𝒥 z hk hg hp 𝒢 hf hb
+  constructor
+  · refine ⟨E, hE, ?_⟩
+    intro n hbn qZ 𝒥Z
+    obtain ⟨𝒜, h𝒜⟩ := hmodels n hbn qZ 𝒥Z
+    exact ⟨𝒜, h𝒜.pRank_eq_zero hY⟩
+  · obtain ⟨D, hD, C, hC⟩ := exists_trace_of_special_factors p (by omega) E a Y hY
+    refine ⟨D, hD, C, ?_⟩
+    intro m n hbn qZ 𝒥Z
+    obtain ⟨𝒜, h𝒜⟩ := hmodels n hbn qZ 𝒥Z
+    exact hC _ 𝒜 h𝒜 m
 
 end Statements
 
