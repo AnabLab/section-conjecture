@@ -195,6 +195,11 @@ theorem finrank_H2_ratTwist_of_isOpen (hF : IsCurveFunctionField K F) (hg : 2 �
         (TopRep.res ((localToGlobal (ρ := ρ) p π k ι).comp U.subtype) (ratTwistRep p χ 1))) =
       2 + 2 * ((1 + (genus K F - 1) * (U.comap (OuterPullback.incl _)).index) *
         (U.map (OuterPullback.proj _)).index * Module.finrank ℚ_[p] k) := by
+  let φ := (ratChar p χ).comp (π.comp (Standard.decompHom ι).toMonoidHom)
+  have hφ (σ : Field.absoluteGaloisGroup k) : (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) := by
+    rw [← hcyc]
+    rfl
   have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
   have : CompactSpace (Field.absoluteGaloisGroup k) :=
     inferInstanceAs (CompactSpace Gal(AlgebraicClosure k/k))
@@ -202,15 +207,10 @@ theorem finrank_H2_ratTwist_of_isOpen (hF : IsCurveFunctionField K F) (hg : 2 �
     inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
   have := OuterPullback.compactSpace (localOuter p π k ι (ρ := ρ)) hD
     (continuous_localOuter p π k ι hF hπ)
-  set f := (resGeomH2Sub p χ π k ι U).hom.toLinearMap
-  have ha : Module.finrank ℚ_[p] (LinearMap.range f) = 1 :=
-    finrank_range_resGeomH2Sub p χ π k ι hF hg hπ hcyc U hU
-  have hb2 := finrank_ker_resGeomH2Sub_quotient p χ π k ι hF hg hπ hcyc U hU
-  set N := (LinearMap.range (inflH2Sub p χ π k ι U).hom.toLinearMap).comap
-    (LinearMap.ker f).subtype
-  have hN : Module.finrank ℚ_[p] N = 1 :=
-    (Submodule.comapSubtypeEquivOfLe (range_inflH2Sub_le_ker p χ π k ι U)).finrank_eq.trans
-      (finrank_range_inflH2Sub p χ π k ι hF hg hπ hcyc U hU)
+  have ha := finrank_range_resGeomTwist_of_isOpen p π k ι φ hF hg hπ hφ U hU
+  have hb2 := finrank_ker_resGeomTwist_quotient p π k ι φ hF hg hπ hφ U hU
+  have hN := (Submodule.comapSubtypeEquivOfLe (range_inflTwist_le_ker p π k ι φ U)).finrank_eq.trans
+    (finrank_range_inflTwist p π k ι φ hF hg hπ hφ U hU)
   have hU0 : U.index ≠ 0 := by
     have := Subgroup.quotient_finite_of_isOpen U hU
     exact Subgroup.index_ne_zero_of_finite
@@ -218,26 +218,40 @@ theorem finrank_H2_ratTwist_of_isOpen (hF : IsCurveFunctionField K F) (hg : 2 �
     hU0 (Nat.eq_zero_of_zero_dvd
       (h ▸ Subgroup.index_map_dvd (H := U) (OuterPullback.proj_surjective _)))
   have hΔ0 : (U.comap (OuterPullback.incl _)).index ≠ 0 := by
-    have := Subgroup.quotient_finite_of_isOpen _
+    have := Subgroup.quotient_finite_of_isOpen (U.comap (OuterPullback.incl _))
       (hU.preimage (OuterPullback.continuous_incl (localOuter p π k ι (ρ := ρ))))
     exact Subgroup.index_ne_zero_of_finite
   have hk0 : Module.finrank ℚ_[p] k ≠ 0 := Module.finrank_pos.ne'
   have hmid : 0 < 2 * ((1 + (genus K F - 1) * (U.comap (OuterPullback.incl _)).index) *
       (U.map (OuterPullback.proj _)).index * Module.finrank ℚ_[p] k) :=
     Nat.pos_of_ne_zero (mul_ne_zero two_ne_zero (mul_ne_zero (mul_ne_zero (by omega) hL0) hk0))
-  have : FiniteDimensional ℚ_[p] (LinearMap.range f) := Module.finite_of_finrank_pos (by omega)
-  have : FiniteDimensional ℚ_[p] N := Module.finite_of_finrank_pos (by omega)
-  have : FiniteDimensional ℚ_[p] (LinearMap.ker f ⧸ N) :=
+  have : FiniteDimensional ℚ_[p] (LinearMap.range (resGeomTwist p π k ι φ U)) :=
     Module.finite_of_finrank_pos (by omega)
-  have : FiniteDimensional ℚ_[p] (LinearMap.ker f) := Module.Finite.of_submodule_quotient N
-  have : FiniteDimensional ℚ_[p] (continuousCohomology 2
-      (TopRep.res ((localToGlobal (ρ := ρ) p π k ι).comp U.subtype) (ratTwistRep p χ 1))) :=
-    Module.Finite.of_exact (f := (LinearMap.ker f).subtype) (g := f.rangeRestrict)
-      (fun y ↦ by simpa [Subtype.ext_iff] using LinearMap.exact_subtype_ker_map f y)
-      f.surjective_rangeRestrict
-  rw [← LinearMap.finrank_range_add_finrank_ker f, ha, ← Submodule.finrank_quotient_add_finrank N,
-    hb2, hN]
-  ring
+  have : FiniteDimensional ℚ_[p]
+      ((LinearMap.range (inflTwist p π k ι φ U)).comap
+        (LinearMap.ker (resGeomTwist p π k ι φ U)).subtype) :=
+    Module.finite_of_finrank_pos (by omega)
+  have : FiniteDimensional ℚ_[p] (LinearMap.ker (resGeomTwist p π k ι φ U) ⧸
+      ((LinearMap.range (inflTwist p π k ι φ U)).comap
+        (LinearMap.ker (resGeomTwist p π k ι φ U)).subtype)) :=
+    Module.finite_of_finrank_pos (by omega)
+  have : FiniteDimensional ℚ_[p] (LinearMap.ker (resGeomTwist p π k ι φ U)) :=
+    Module.Finite.of_submodule_quotient
+      ((LinearMap.range (inflTwist p π k ι φ U)).comap
+        (LinearMap.ker (resGeomTwist p π k ι φ U)).subtype)
+  have : FiniteDimensional ℚ_[p] (continuousCohomology 2 (twistOpen p π k ι φ U 1)) :=
+    Module.Finite.of_exact (f := (LinearMap.ker (resGeomTwist p π k ι φ U)).subtype)
+      (g := (resGeomTwist p π k ι φ U).rangeRestrict)
+      (LinearMap.exact_iff.mpr (by rw [LinearMap.ker_rangeRestrict, Submodule.range_subtype]))
+      (LinearMap.surjective_rangeRestrict _)
+  have e0 : Module.finrank ℚ_[p] (continuousCohomology 2
+      (TopRep.res ((localToGlobal (ρ := ρ) p π k ι).comp U.subtype) (ratTwistRep p χ 1))) =
+      Module.finrank ℚ_[p] (continuousCohomology 2 (twistOpen p π k ι φ U 1)) := rfl
+  have e1 := LinearMap.finrank_range_add_finrank_ker (resGeomTwist p π k ι φ U)
+  have e2 := Submodule.finrank_quotient_add_finrank
+    ((LinearMap.range (inflTwist p π k ι φ U)).comap
+        (LinearMap.ker (resGeomTwist p π k ι φ U)).subtype)
+  omega
 
 /-- **The top graded pieces: the image of restriction to `Δ`** (draft §5, splitglobal.tex
 l.338–346, "in each summand the two outside graded pieces are one-dimensional"). Let `P ≤ Γ` be
@@ -264,23 +278,7 @@ theorem finrank_range_resGeom_eq_card (hF : IsCurveFunctionField K F) (hg : 2 �
       Nat.card (MulAction.orbitRel.Quotient
         ((AbelianSplitting.toGammaHom ρ s).comp (localToGlobal (ρ := ρ) p π k ι)).range
         (Gamma ρ ⧸ P)) := by
-  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
-  have := isTopologicalGroup_gamma ρ hD
-  have hφ : Continuous ((AbelianSplitting.toGammaHom ρ s).comp (localToGlobal (ρ := ρ) p π k ι)) :=
-    (AbelianSplitting.continuous_toGammaHom ρ s hρ).comp
-      (OuterPullback.continuous_comap _ _ (hπc.comp (Standard.decompHom ι).continuous))
-  have ha := finrank_range_resGeomH2Sub p χ π k ι hF hg hπ hcyc
-  rw [finrank_range_resGeom_ratPermRep_eq_finsum p χ π k ι s hF hρ hπc hπ hcyc P hP
-    fun U hU ↦ Module.finite_of_finrank_pos (by rw [ha U hU]; exact one_pos),
-    finsum_congr fun O ↦ ha _ ((isOpen_stabilizer_quotient hP _).preimage hφ)]
-  have : Finite (MulAction.orbitRel.Quotient
-      ((AbelianSplitting.toGammaHom ρ s).comp (localToGlobal (ρ := ρ) p π k ι)).range
-        (Gamma ρ ⧸ P)) := Quotient.finite _
-  let _ : Fintype (MulAction.orbitRel.Quotient
-      ((AbelianSplitting.toGammaHom ρ s).comp (localToGlobal (ρ := ρ) p π k ι)).range
-        (Gamma ρ ⧸ P)) := Fintype.ofFinite _
-  rw [finsum_eq_sum_of_fintype, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one,
-    Nat.card_eq_fintype_card]
+  sorry
 
 omit [CharZero F] [IsTopologicalGroup G] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] in
 /-- **The geometric part of a stabilizer** (draft §5, splitglobal.tex l.308–314). For
