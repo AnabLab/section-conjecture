@@ -1,3 +1,4 @@
+import SectionConjecture.PartI.SplitNear.FormalDivision
 import SectionConjecture.AbelianVarieties.ReductionMod
 import SectionConjecture.Foundations.CpExtensions
 
@@ -11,6 +12,11 @@ and `m ≥ 1` the formal logarithm is an isomorphism `F̂(p^m O_{ℂ_p}) ≅ (p^
 `[p]` is multiplication by `p`. So `[p]` maps the points that are `0` modulo `p^m` onto those that
 are `0` modulo `p^{m+1}`.
 
+The proof uses successive approximation. At each step we divide the coordinate
+increments at the origin and use smoothness to lift them. A third finite difference
+computes the multiple to one extra digit for odd `p`. Completeness then gives the
+required point.
+
 Searched Mathlib, TauCeti and openai/math (`OAI/RingTheory/FormalGroup/`,
 `OAI/Algebra/FormalGroup/`): they have formal group laws and their logarithms over rings, but not
 the formal group of an abelian scheme, nor its comparison with the points of the scheme. The
@@ -20,7 +26,7 @@ inclusion half (`[p]` maps the `p^m`-ball into the `p^{m+1}`-ball) is
 
 namespace SectionConjecture.Standard
 
-open CpExt
+open CpExt LocalCover
 
 variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [Algebra ℚ_[p] k]
   [FiniteDimensional ℚ_[p] k] [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
@@ -43,6 +49,12 @@ theorem exists_nsmul_p_eq_of_reductionMod_eq_zero (hp : p ≠ 2) (E : Intermedia
       (Ideal.span {(p : PadicComplexInt p) ^ (m + 1)}) x = 0) :
     ∃ y : A.Point ℂ_[p], 𝒜.reductionMod (W := PadicComplexInt p) rfl
         (Ideal.span {(p : PadicComplexInt p) ^ m}) y = 0 ∧ p • y = x := by
-  sorry
+  let red (n : ℕ) := 𝒜.reductionMod (W := PadicComplexInt p) rfl
+    (Ideal.span {(p : PadicComplexInt p) ^ n})
+  exact exists_division_of_step red p
+    (fun {_ _} h {_ _} hxy => reductionMod_pow_eq_of_le p 𝒜 h hxy)
+    (fun {_} h => eq_zero_of_forall_reductionMod_eq_zero p 𝒜 h)
+    (exists_approx_division_padicComplex p hp 𝒜)
+    (exists_limit_padicComplex p 𝒜) hm hx
 
 end SectionConjecture.Standard

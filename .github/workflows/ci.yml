@@ -191,12 +191,18 @@ jobs:
           if [ -n "$(find .lake/packages/OAI/lean/.lake/build/ir -name '*.setup.json' -print -quit)" ]
           then echo "outdated=true" >> "$GITHUB_OUTPUT"; fi
 
+      # Best the build of the very commit of main that a pull request was merged with: with any
+      # other one, Lake also compiles again what main changed in between. Otherwise the newest.
+      - id: base
+        run: echo "main=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
       - name: Restore project oleans
         uses: actions/cache/restore@v4
         with:
           path: .lake/build
           key: project-${{ github.sha }}
-          restore-keys: project-
+          restore-keys: |
+            project-${{ steps.base.outputs.main }}
+            project-
 
       # Nine tenths of the compiling for a pull request were for files that only import what it
       # changes. The merge queue compiles those anyway, and hardly ever finds one that breaks. So
