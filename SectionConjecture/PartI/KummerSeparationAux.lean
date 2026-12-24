@@ -22,6 +22,7 @@ The steps of `PartI.exists_kummer_separation` other than Lang–Serre:
 
 open CategoryTheory AlgebraicGeometry SAV
 open scoped MonObj
+open OAI.ArithmeticGeometry.OrdinaryLocus.Openness
 
 namespace SectionConjecture.PartI
 
@@ -44,7 +45,16 @@ theorem exists_map_eq_of_nsmul_eq_zero {G : AbVar k} {K : Type} [Field K] [Algeb
 theorem nsmul_surjective_extension (G : AbVar k) (K : Type) [Field K] [Algebra k K]
     [IsAlgClosed K] {m : ℕ} (hm : 0 < m) :
     Function.Surjective (fun x : G.Point K => m • x) := by
-  sorry
+  have : Smooth G.sch.hom := smooth_of_grpObj G.sch.hom
+  have : IsFinite ((𝟙 G.sch) ^ m).left := Standard.isFinite_times G hm
+  have hs : Surjective ((𝟙 G.sch) ^ m).left :=
+    (FieldMultiplicationFlat.Construction.surjective_flat_multiplication_of_isFinite G.sch m).1
+  intro x
+  obtain ⟨y, hy⟩ := lift_in_image ((𝟙 G.sch) ^ m) x (hs.surj (image x))
+  refine ⟨y, Additive.toMul.injective ?_⟩
+  change (Additive.toMul y) ^ m = Additive.toMul x
+  rw [← Category.comp_id (Additive.toMul y), ← MonObj.comp_pow]
+  exact hy
 
 /-- The embedding of an abelian subvariety commutes with change of the field of values. -/
 theorem _root_.SectionConjecture.AV.Subvariety.embed_map {G : AbVar k}
@@ -64,7 +74,27 @@ theorem exists_minimal_translate {G : AbVar k} {L : Type} [Field L] [Algebra k L
       D.embed R = P - G.map (Algebra.ofId k L) u ∧
       ∀ (B : Subvariety D.variety) (x : D.variety.Point k),
         image (R - D.variety.map (Algebra.ofId k L) x) ∈ B.carrier → D.variety.dim ≤ B.dim := by
-  sorry
+  classical
+  let S : Set (WithBot ℕ∞) := {e | ∃ (D : Subvariety G) (u : G.Point k)
+    (R : D.variety.Point L), D.embed R = P - G.map (Algebra.ofId k L) u ∧ D.dim = e}
+  have hS : S.Nonempty := by
+    obtain ⟨R, hR⟩ := ((Subvariety.whole G).range_embed P).mpr (Set.mem_univ _)
+    exact ⟨_, Subvariety.whole G, 0, R, by rw [hR, map_zero, sub_zero], rfl⟩
+  obtain ⟨D, u, R, hR, hdim⟩ := wellFounded_lt.min_mem S hS
+  refine ⟨D, u, R, hR, fun B x hB => ?_⟩
+  have he : P - G.map (Algebra.ofId k L) (u + D.embed x) =
+      D.embed (R - D.variety.map (Algebra.ofId k L) x) := by
+    rw [map_sub, D.embed_map, hR, map_add]
+    abel
+  have hP : image (P - G.map (Algebra.ofId k L) (u + D.embed x)) ∈ (D.push B).carrier := by
+    rw [he]
+    exact ⟨_, hB, rfl⟩
+  obtain ⟨R', hR'⟩ := ((D.push B).range_embed _).mpr hP
+  have hmin := wellFounded_lt.not_lt_min S
+    (show (D.push B).dim ∈ S from ⟨D.push B, u + D.embed x, R', hR', rfl⟩)
+  rw [← hdim, D.push_dim] at hmin
+  rw [D.variety_dim]
+  exact not_lt.mp hmin
 
 /-- The nonvanishing step of (eq:lonesep) (layerfinite.tex l.53–60). Let `D ⊆ A₂ × A₁` be an
 abelian subvariety with `(P₂, P₁) - u ∈ D(L)`, where `P₁` and `P₂` satisfy no relation
