@@ -1,4 +1,4 @@
-import SectionConjecture.Standard.CohomologyDetection
+import SectionConjecture.Standard.ContinuousCohomologyLimit
 import SectionConjecture.Standard.LocalKummer
 import TauCeti.NumberTheory.ClassFieldTheory.FiniteCohomology
 import TauCeti.RepresentationTheory.Homological.ContCohomology.RestrictScalars
@@ -7,8 +7,9 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.RestrictScalars
 # Finite levels of the Tate module in continuous cohomology
 
 We keep the discrete topology on each torsion group. Restriction of scalars to ℤ makes the
-transition maps into morphisms of representations over a common ring. This lets us assemble
-compatible homogeneous cochains without choosing a basis for the Tate module.
+transition maps into morphisms of representations over a common ring. The Tate module is their
+inverse limit, so its cohomology in degree two is detected at the finite levels whenever
+finite-level cohomology in degree one is finite.
 -/
 
 open TauCeti SAV CategoryTheory ContCohomology
@@ -49,7 +50,8 @@ def rep : TopRep (ZMod (p ^ n)) G :=
   TopRep.of (ContRepresentation.ofMonoidHom
     { toFun := action A L p n
       map_one' := ContinuousLinearMap.ext fun _ ↦ Subtype.ext (A.act_one (K := L) _)
-      map_mul' σ τ := ContinuousLinearMap.ext fun _ ↦ Subtype.ext (A.act_mul (K := L) σ τ _) })
+      map_mul' σ τ := ContinuousLinearMap.ext fun _ ↦
+        Subtype.ext (A.act_mul (K := L) σ τ _) })
 
 instance [CharZero k] : Finite (rep A L p n) := by
   obtain ⟨r, hr⟩ := AV.tate_card A (AlgebraicClosure L) p
@@ -112,37 +114,28 @@ theorem proj_step : proj A L p (n + 1) ≫ step A L p n = proj A L p n := by
   ext x
   exact TateModule.proj_succ (x : TateMod A L p) n
 
-private abbrev mapC {Y Z : TopRep ℤ G} (f : Y ⟶ Z) :=
-  ContinuousCohomology.cochainsMap (ContinuousMonoidHom.id _) f
+private theorem isEmbedding_proj :
+    Topology.IsEmbedding fun (x : tateZ A L p) (i : ℕ) ↦ (proj A L p i).hom x :=
+  ⟨⟨rfl⟩, fun _ _ h ↦ TateModule.ext (congrFun h)⟩
 
-/-- A compatible family of continuous homogeneous one-cochains has a continuous lift. -/
-theorem lift_cochains (f : ∀ i, (levelZ A L p i).homogeneousCochains.X 1)
-    (hs : ∀ i, (mapC L (step A L p i)).f 1 (f (i + 1)) = f i) :
-    ∃ g : (tateZ A L p).homogeneousCochains.X 1, ∀ i, (mapC L (proj A L p i)).f 1 g = f i := by
-  let F (i : ℕ) : C(G × G, (levelZ A L p i).V) := (f i).val.uncurry
-  let g : C(G × G, (tateZ A L p).V) :=
-    ⟨fun x ↦ TateModule.mk (fun i ↦ F i x) (fun i ↦
-      congrArg (fun c : (levelZ A L p i).homogeneousCochains.X 1 ↦ c.val x.1 x.2) (hs i)),
-      TateModule.continuous_iff.mpr fun i ↦ by
-        let : DiscreteTopology (levelZ A L p i) := inferInstanceAs (DiscreteTopology (Level A L p i))
-        exact (IsLocallyConstant.iff_continuous (F i)).mpr (F i).continuous⟩
-  have hmem : g.curry ∈ (tateZ A L p).ρ.coind₁.coind₁.invariants := by
-    intro σ
-    ext x y
-    apply TateModule.ext
-    intro i
-    exact congrArg (fun c : C(G, C(G, (levelZ A L p i).V)) ↦ c x y) ((f i).property σ)
-  exact ⟨⟨g.curry, hmem⟩, fun i ↦ by apply Subtype.ext; ext x y; rfl⟩
+private theorem exists_proj_eq (y : ∀ i, levelZ A L p i)
+    (hy : ∀ i, (step A L p i).hom (y (i + 1)) = y i) :
+    ∃ x : tateZ A L p, ∀ i, (proj A L p i).hom x = y i :=
+  ⟨TateModule.mk y hy, fun _ ↦ rfl⟩
 
 /-- A class in continuous `H²(G_L, T_pA)` vanishes if its projections to `A[p^n]` vanish
 for all `n`. The finite-level cohomology in degree one lets us choose compatible primitives. -/
 theorem eq_zero_of_forall_proj_eq_zero [CharZero k] [ValuativeRel L] [TopologicalSpace L]
     [IsNonarchimedeanLocalField L] [CharZero L] (x : continuousCohomology 2 (tateZ A L p))
     (hx : ∀ i, ContinuousCohomology.coeffMap (proj A L p i) 2 x = 0) : x = 0 := by
-  refine eq_zero_of_all_coeffMap_eq_zero_H2 (proj A L p) (step A L p) (proj_step A L p)
-    (fun h ↦ TateModule.ext h) (lift_cochains A L p) ?_ x hx
-  intro i u
-  have := finite_H1 A L p i
-  exact finite_homogeneousCochains_primitives (levelZ A L p i) u
+  have hY (i : ℕ) : IsFiniteDiscreteRep (levelZ A L p i) :=
+    ⟨inferInstance, inferInstanceAs (DiscreteTopology (Level A L p i)),
+      (smooth A L p i).continuousSMul.continuous_smul⟩
+  obtain ⟨r, hr⟩ := AV.tate_card A (AlgebraicClosure L) p
+  exact eq_zero_of_map_eq_zero_of_isInverseLimit (tateZ A L p) (levelZ A L p) hY
+    (proj A L p) (step A L p)
+    (TateModule.tateModuleTransition_surjective_of_natCard (Fact.out : p.Prime).ne_zero hr)
+    (proj_step A L p) (isEmbedding_proj A L p) (exists_proj_eq A L p) 1
+    (fun i ↦ finite_H1 A L p i) x hx
 
 end SectionConjecture.Standard.TateLevels

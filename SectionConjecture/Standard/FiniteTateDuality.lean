@@ -51,8 +51,6 @@ theorem exists_nsmul_eq_zero_of_finite_kernel {M : Type*} [AddCommGroup M] (p : 
     rw [smul_comm]
     exact ih _ hx
 
-open ValuativeRel in
-open scoped Valued in
 /-- The rational `p`-primary torsion of an abelian variety over a local field has bounded
 exponent (the local torsion assertion used in draft §6). -/
 theorem exists_nsmul_eq_zero_local_torsion {k : Type} [Field k] [CharZero k] (A : AbVar k)
@@ -61,15 +59,8 @@ theorem exists_nsmul_eq_zero_local_torsion {k : Type} [Field k] [CharZero k] (A 
     ∃ m : ℕ, m ≠ 0 ∧ ∀ (n : ℕ) (x : A.Point L), p ^ n • x = 0 → m • x = 0 := by
   have : Finite {x : A.Point L // p • x = 0} :=
     (PowAPI.finite A L (Fact.out : p.Prime).pos).to_subtype
-  let := IsTopologicalAddGroup.rightUniformSpace L
-  have := isUniformAddGroup_of_addCommGroup (G := L)
-  let : (Valued.v (R := L)).RankOne :=
-    { hom' := (IsRankLeOne.nonempty.some.emb (R := L)).comp
-        MonoidWithZeroHom.ValueGroup₀.embedding
-      strictMono' := IsRankLeOne.nonempty.some.strictMono.comp
-        MonoidWithZeroHom.ValueGroup₀.embedding_strictMono }
-  have : ProperSpace L := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace L
-  exact exists_nsmul_eq_zero_of_finite_kernel p (AV.Local.eq_zero_of_forall_nsmul_local (G := A))
+  exact exists_nsmul_eq_zero_of_finite_kernel p
+    (AV.Local.eq_zero_of_forall_nsmul_nonarchimedean_local_field (G := A))
 
 /-- **Standard result.** Finite local Tate duality for the torsion of an abelian variety.
 There is a dual abelian variety `D` of `A` over `k` such that over each nonarchimedean
