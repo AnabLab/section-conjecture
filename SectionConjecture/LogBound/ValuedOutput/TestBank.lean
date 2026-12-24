@@ -1,6 +1,7 @@
 import SectionConjecture.LogBound.ValuedOutput.Ports
 import SectionConjecture.LogBound.Scored.Program
 import OAI.NumberTheory.Transcendence.VolumeComparison.Test
+import SectionConjecture.LogBound.ReceiverRows.Actual
 
 /-!
 # A test on the bank ports and the row of the bank
@@ -23,6 +24,10 @@ same valued volume when their blocks agree after a relabelling of the rows
   east hub.
 * `test_vol_eq_program`: the same for a scored row `F : Scored.Program B Q C`
   (`Scored.Program.gen`, the presentation of the hub volume of the readings).
+* `program_volₚ_eq_limit`: with `ReceiverRows.vol_actual`, the hub volume of such a scored row
+  at the lifted price is the hub limit of the receiver row of the test at the corresponding
+  point of the common torus. This is the actual side of a matched row (`Signed.Matched`), whose
+  best side is `PriceRows.FrostTest.values_eq`.
 -/
 
 set_option autoImplicit false
@@ -103,6 +108,24 @@ theorem test_vol_eq_program (T : VolumeComparison.Test B.W.gen.portLayout B.site
     {t : ℝ} (P : NonarchimedeanPrice ℂ t) :
     T.vol p w P = F.gen.volₚ ⟨t, P, .east⟩ :=
   test_vol_eq_flat B T p w hn r F.A hA F.surj P
+
+variable {p N : ℕ} [Fact p.Prime] [Nonempty Q] {θ : ℝ}
+
+/-- **The actual row of the readings as a hub limit.** A scored row on the bank whose blocks are
+the scaled evaluated blocks of a test at the embedded tuple `x j · z_{slot j}^{wind j}` of the
+common torus has, at the lifted price and the east hub, the hub volume of the receiver row of
+the test at `z` (`ReceiverRows.vol_actual`). -/
+theorem program_volₚ_eq_limit (T : VolumeComparison.Test B.W.gen.portLayout B.sites Q C J K)
+    (y : B.sites) (σ : K →+* ℂ_[p]) (w : C → ℂ_[p]) (x : J → ℂ_[p]) (wind : J → ℕ)
+    (slot : J → Fin N) (hw : ∀ c, w c ≠ 0) (P : NonarchimedeanPrice ℂ_[p] θ)
+    (L : LocalPriceExtension p) (z : UnitGrid.Torus p N) (r : X ≃ B.Leg)
+    (F : Scored.Program B Q C)
+    (hA : ∀ i c x' q, F.A i c x' q = L.ι (w c) *
+      (Port.frozen box L σ fun j => glaze L (x j * ReceiverRows.restrict slot z j ^ wind j)).evalM
+        (T.block i c) (r x') q) :
+    F.gen.volₚ ⟨θ, L.up P, .east⟩ = (ReceiverRows.row T y σ w x wind slot hw P).limit z :=
+  (test_vol_eq_program B T _ (L.ι ∘ w) (fun c => (map_ne_zero L.ι).mpr (hw c)) r F hA
+    (L.up P)).symm.trans (ReceiverRows.vol_actual T y σ w x wind slot hw P box L z)
 
 end
 
