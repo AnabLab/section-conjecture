@@ -3,6 +3,7 @@ import SectionConjecture.PartI.AbelianCovers
 import SectionConjecture.PartI.HermiteMinkowski
 import SectionConjecture.PartI.CurveRestriction
 import SectionConjecture.AbelianVarieties.GoodReduction
+import SectionConjecture.Standard.SurfaceGroupRegular
 
 /-!
 # The descended extension `Π` of `G_{K,S}`
@@ -45,7 +46,29 @@ trivially on the rational first homology of the corresponding open subgroup, whi
 regular representation of the quotient. -/
 theorem center_geomProP_eq_bot [CharZero K] (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (p : ℕ) [Fact p.Prime] : Subgroup.center (GeomProP K F p) = ⊥ := by
-  sorry
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  refine (Subgroup.eq_bot_iff_forall _).mpr fun z hz => ?_
+  by_contra hz1
+  -- `Δ` is profinite, so some open normal subgroup `U` avoids `z`.
+  obtain ⟨U, hU⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one
+    (isOpen_compl_singleton (x := z)) (Set.mem_compl_singleton_iff.mpr (Ne.symm hz1))
+  -- The class of the central element `z` acts trivially on `U^ab`.
+  have hact (y : TopologicalAbelianization U.toSubgroup) :
+      (z : GeomProP K F p ⧸ U.toSubgroup) • y = y := by
+    induction y using QuotientGroup.induction_on with | H u => ?_
+    have hu : MulAut.conjNormal z u = u := Subtype.ext <| by
+      rw [MulAut.conjNormal_apply, ← Subgroup.mem_center_iff.mp hz u, mul_inv_cancel_right]
+    rw [TopologicalAbelianization.mk_smul_mk, hu]
+  -- But `U^ab` contains `2g - 2 > 0` copies of the regular representation of `Δ ⧸ U`.
+  obtain ⟨x, hx⟩ := Standard.exists_linearIndependent_smul_geomProP hF p U.toSubgroup
+    U.toOpenSubgroup.isOpen
+  obtain ⟨i⟩ : Nonempty (Fin (2 * genus K F - 2)) := ⟨⟨0, by omega⟩⟩
+  have heq : Additive.ofMul ((z : GeomProP K F p ⧸ U.toSubgroup) • x i) =
+      Additive.ofMul ((1 : GeomProP K F p ⧸ U.toSubgroup) • x i) := by
+    rw [hact, one_smul]
+  have h : (z : GeomProP K F p ⧸ U.toSubgroup) = 1 := congrArg Prod.snd <|
+    hx.injective (a₁ := (i, (z : GeomProP K F p ⧸ U.toSubgroup))) (a₂ := (i, 1)) heq
+  exact Set.mem_compl_singleton_iff.mp (hU ((QuotientGroup.eq_one_iff z).mp h)) rfl
 
 theorem surjective_pi1Res [CharZero K] (hF : IsCurveFunctionField K F) :
     Function.Surjective (pi1Res K F) := by
