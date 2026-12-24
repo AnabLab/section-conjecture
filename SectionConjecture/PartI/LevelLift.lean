@@ -14,7 +14,6 @@ the tuple. These are the steps of `exists_levelChartRing_hom_of_mem_baseTuples` 
   to `K̄` agree on the charts of `X_{K̄}`;
 * `apply_mem_of_mem_levelChart`: a valuation ring containing the image of a chart of `X_{K̄}`
   contains the image of the chart of the cover over it;
-* `levelChartMap_chartCoord`: the map `ChartRing K F E s → LevelChartRing U s` on a coordinate;
 * `exists_levelRing_hom_of_markedTuple`: at one coordinate, the residue map of the mark of a
   tuple extends to the chart of the cover, after an element of `Gal(Ω/F)` over `U`.
 -/
@@ -78,24 +77,6 @@ theorem apply_mem_of_mem_levelChart (W : ValuationSubring (Ω F)) (g : Ω F →+
     IsIntegral.map_of_comp_eq φ g (RingHom.ext fun _ ↦ rfl) ha.1
   obtain ⟨y, hy⟩ := (IsIntegrallyClosed.isIntegral_iff (R := W) (K := Ω F)).mp hint
   exact hy ▸ y.property
-
-open Classical in
-/-- The map `ChartRing K F E s → LevelChartRing U s` on the coordinate `ι` is the inclusion of
-the conjugate chart of `X` into the conjugate chart of the cover. -/
-theorem levelChartMap_chartCoord (U : Subgroup (Pi1 K F)) (s : Coord K F E → Bool)
-    (ι : Coord K F E) (a : ConjRing K F (s ι) ι) :
-    levelChartMap U s (chartCoord s ι a) =
-      PiTensorProduct.singleAlgHom (R := Kbar K F) (A := fun ι ↦ LevelRing K F E U (s ι) ι) ι
-        (conjRingToLevelRing U (s ι) ι a) := by
-  change levelChartMap U s (PiTensorProduct.tprod (Kbar K F)
-      (MonoidHom.mulSingle (fun j ↦ ConjRing K F (s j) j) ι a)) =
-    PiTensorProduct.tprod (Kbar K F) (MonoidHom.mulSingle (fun j ↦ LevelRing K F E U (s j) j) ι
-      (conjRingToLevelRing U (s ι) ι a))
-  simp only [levelChartMap, PiTensorProduct.liftAlgHom_apply, PiTensorProduct.lift.tprod,
-    MultilinearMap.compLinearMap_apply, AlgHom.toLinearMap_apply]
-  congr 1
-  funext j
-  exact Pi.apply_mulSingle (fun j ↦ conjRingToLevelRing U (s j) j) (fun j ↦ map_one _) ι a j
 
 attribute [local instance] MarkedPlace.alg MarkedPlace.tower
 
