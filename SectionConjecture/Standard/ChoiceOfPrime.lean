@@ -133,7 +133,7 @@ theorem exists_torsionField (A : SAV.AbVar K) (l : ℕ) [Fact l.Prime] :
   obtain ⟨M, _, _, _, _, _, hM⟩ := TorsionField.exists_galois_le_card A l
   refine ⟨M, inferInstance, inferInstance, inferInstance, inferInstance, ?_⟩
   intro p hpl hp
-  haveI := Fact.mk hp
+  have := Fact.mk hp
   intro hsplit σ 𝒜
   let : Algebra K ℂ_[p] := σ.toAlgebra
   let τ : M →ₐ[K] ℂ_[p] := IsAlgClosed.lift
