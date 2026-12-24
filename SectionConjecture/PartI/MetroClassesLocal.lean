@@ -30,9 +30,14 @@ Everything is stated for an outer action `ρ : G → Out(Δ)` of any group. For 
   killed rationally by `twistPermPush ≫ twistPermPull`.
 * `specH`: specialization `Λ(1) → ℤ_p[Γ/H](1)` at `y`, `δ_α ↦ α y`, for any `H`; `spec` of
   `MetroClasses.lean` is the case `H = gammaLevel ρ q`.
-* `resGeom_eq_zero_of_pushPull` (`sorry`): for `Δ = GeomProP K F p`, a class
+* `twistPermResIso`, `twistPermTrace`: for `H ≤ Γ` meeting every coset of `Δ`, `ℤ_p[Γ/H](1)`
+  restricted to `Δ` is `ℤ_p[Δ/(H ∩ Δ)]`, with the trace to `ℤ_p`. After
+  `twistPermPush ≫ twistPermPull` for `H ≤ H'` the trace is multiplied by `[H' : H]`
+  (`twistPermPush_comp_twistPermPull_comp_twistPermTrace`).
+* `resGeom_eq_zero_of_pushPull`: for `Δ = GeomProP K F p`, a class
   `z ∈ H²(Π, ℤ_p[Γ/(M ⋊ G)](1))` whose image under `twistPermPush ≫ twistPermPull` is torsion has
-  geometric degree zero (l.177–182).
+  geometric degree zero (l.177–182), by the geometric trace (`bijective_sum_two`) and
+  `H²(Δ, ℤ_p) ≅ ℤ_p` (`exists_H2_equiv`).
 * `resGeom_specH_eq_zero`: the case of a specialization at `y` with `Ey = y` (l.528–531).
 * `localClassSystem`, `localClassSystem_mem`: its integral edge class, a compatible system in
   `levelEdgeSystem` (l.182–183, "take its edge class").
@@ -45,7 +50,7 @@ noncomputable section
 
 namespace SectionConjecture
 
-open CategoryTheory TauCeti Foundations.HochschildSerre
+open CategoryTheory TauCeti Foundations.HochschildSerre Standard
 
 open scoped Semidirect
 
@@ -268,6 +273,205 @@ theorem specH_comp {H H' : Subgroup (Gamma ρ)} (f : gammaPermRep ρ p H ⟶ gam
 
 end SpecH
 
+section PullPush
+
+open scoped Classical in
+/-- The fibres of `Γ/H → Γ/H'` all have the size of the fibre over the origin. -/
+theorem card_filter_quotientMapOfLE {Γ : Type*} [Group Γ] {H H' : Subgroup Γ} (h : H ≤ H')
+    [Fintype (Γ ⧸ H)] (y : Γ ⧸ H') :
+    (Finset.univ.filter fun x ↦ Subgroup.quotientMapOfLE h x = y).card =
+      (Finset.univ.filter fun x ↦ Subgroup.quotientMapOfLE h x = ((1 : Γ) : Γ ⧸ H')).card := by
+  induction y using QuotientGroup.induction_on with
+  | H g =>
+    refine Finset.card_bij' (fun x _ ↦ g⁻¹ • x) (fun x _ ↦ g • x) (fun x hx ↦ ?_)
+      (fun x hx ↦ ?_) (fun x _ ↦ by simp) (fun x _ ↦ by simp)
+    · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+      rw [quotientMapOfLE_smul, hx, MulAction.Quotient.smul_mk, smul_eq_mul, inv_mul_cancel]
+    · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+      rw [quotientMapOfLE_smul, hx, MulAction.Quotient.smul_mk, smul_eq_mul, mul_one]
+
+end PullPush
+
+section GeomSub
+
+variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
+  (s : AbelianSplitting ρ)
+
+omit [IsTopologicalGroup G] in
+/-- `Δ` meets every coset of `M ⋊ G`. -/
+theorem exists_geomToGamma_inv_mul_mem_gammaSubgroup
+    {M : Subgroup (TopologicalAbelianization D)} (hM : IsImageStable ρ M) (γ : Gamma ρ) :
+    ∃ d, (geomToGamma s d)⁻¹ * γ ∈ gammaSubgroup ρ M hM := by
+  obtain ⟨d, hd⟩ := QuotientGroup.mk'_surjective _ γ.left
+  refine ⟨d, ?_⟩
+  change ((geomToGamma s d)⁻¹ * γ).left ∈ M
+  rw [geomToGamma_apply, SemidirectProduct.mul_left, SemidirectProduct.inv_left,
+    SemidirectProduct.left_inl, SemidirectProduct.right_inl, inv_one, map_one, MulAut.one_apply,
+    SemidirectProduct.inv_right, SemidirectProduct.right_inl, inv_one, map_one, MulAut.one_apply]
+  change (QuotientGroup.mk' _ d)⁻¹ * γ.left ∈ _
+  rw [hd, inv_mul_cancel]
+  exact one_mem _
+
+variable (ρ) in
+/-- The bijection `Δ / (H ∩ Δ) ≃ Γ / H`, `d ↦ d̄`, for `H ≤ Γ` meeting every coset of `Δ`; for
+`H = gammaLevel ρ q` it is `geomLevelEquiv`. -/
+def geomSubEquiv (H : Subgroup (Gamma ρ)) (hH : ∀ γ, ∃ d, (geomToGamma s d)⁻¹ * γ ∈ H) :
+    D ⧸ H.comap (geomToGamma s) ≃ Gamma ρ ⧸ H :=
+  Equiv.ofBijective
+    (Quotient.map' (geomToGamma s) fun d d' h ↦ by
+      rw [QuotientGroup.leftRel_apply] at h ⊢
+      simpa using h)
+    ⟨by
+      rintro ⟨d⟩ ⟨d'⟩ h
+      change ((geomToGamma s d : Gamma ρ) : Gamma ρ ⧸ H) = geomToGamma s d' at h
+      refine QuotientGroup.eq.mpr ?_
+      rw [QuotientGroup.eq] at h
+      simpa using h,
+    by
+      rintro ⟨γ⟩
+      obtain ⟨d, hd⟩ := hH γ
+      exact ⟨(d : D ⧸ H.comap (geomToGamma s)), QuotientGroup.eq.mpr hd⟩⟩
+
+omit [IsTopologicalGroup G] in
+theorem geomSubEquiv_mk (H : Subgroup (Gamma ρ)) (hH : ∀ γ, ∃ d, (geomToGamma s d)⁻¹ * γ ∈ H)
+    (d : D) : geomSubEquiv ρ s H hH d = (geomToGamma s d : Gamma ρ ⧸ H) :=
+  rfl
+
+omit [IsTopologicalGroup G] in
+theorem geomSubEquiv_smul (H : Subgroup (Gamma ρ)) (hH : ∀ γ, ∃ d, (geomToGamma s d)⁻¹ * γ ∈ H)
+    (d : D) (y : D ⧸ H.comap (geomToGamma s)) :
+    geomSubEquiv ρ s H hH (d • y) = geomToGamma s d • geomSubEquiv ρ s H hH y := by
+  induction y using QuotientGroup.induction_on with
+  | H y => simp [geomSubEquiv_mk]
+
+variable (p : ℕ) [Fact p.Prime] (χ : G →* ℤ_[p]ˣ)
+
+/-- **`ℤ_p[Γ/H](1)` restricted to `Δ` is a permutation module of `Δ`**, for `H ≤ Γ` meeting every
+coset of `Δ`: it is `ℤ_p[Δ/(H ∩ Δ)]`, and the twist is trivial on `Δ`. For `H = gammaLevel ρ q`
+it is `levelRepResIso`. -/
+def twistPermResIso (H : Subgroup (Gamma ρ)) (hH : ∀ γ, ∃ d, (geomToGamma s d)⁻¹ * γ ∈ H) :
+    TopRep.res (OuterPullback.inclHom ρ : D →* OuterPullback ρ) (twistPermRep p s χ H) ≅
+      permRep ℤ_[p] ℤ_[p] (H.comap (geomToGamma s)) where
+  hom := TopRep.ofHom
+    { toContinuousLinearMap :=
+        ContinuousLinearMap.pi fun y ↦ ContinuousLinearMap.proj (geomSubEquiv ρ s H hH y)
+      isIntertwining' := fun d ↦ by
+        ext φ y
+        change (((χ (OuterPullback.proj ρ (OuterPullback.incl ρ d)) : ℤ_[p]ˣ) : ℤ_[p]) •
+            φ ((geomToGamma s d)⁻¹ • geomSubEquiv ρ s H hH y)) =
+          φ (geomSubEquiv ρ s H hH (d⁻¹ • y))
+        rw [OuterPullback.proj_incl, map_one, Units.val_one, one_smul, geomSubEquiv_smul,
+          map_inv] }
+  inv := TopRep.ofHom
+    { toContinuousLinearMap :=
+        ContinuousLinearMap.pi fun x ↦ ContinuousLinearMap.proj ((geomSubEquiv ρ s H hH).symm x)
+      isIntertwining' := fun d ↦ by
+        ext φ x
+        change φ (d⁻¹ • (geomSubEquiv ρ s H hH).symm x) =
+          ((χ (OuterPullback.proj ρ (OuterPullback.incl ρ d)) : ℤ_[p]ˣ) : ℤ_[p]) •
+            φ ((geomSubEquiv ρ s H hH).symm ((geomToGamma s d)⁻¹ • x))
+        rw [OuterPullback.proj_incl, map_one, Units.val_one, one_smul]
+        congr 1
+        rw [eq_comm, Equiv.symm_apply_eq, geomSubEquiv_smul, Equiv.apply_symm_apply,
+          map_inv] }
+  hom_inv_id := by
+    ext φ x
+    change φ (geomSubEquiv ρ s H hH ((geomSubEquiv ρ s H hH).symm x)) = φ x
+    rw [Equiv.apply_symm_apply]
+  inv_hom_id := by
+    ext φ y
+    change φ ((geomSubEquiv ρ s H hH).symm (geomSubEquiv ρ s H hH y)) = φ y
+    rw [Equiv.symm_apply_apply]
+
+/-- **The trace** `ℤ_p[Γ/H](1) → ℤ_p` of `Δ`: `twistPermResIso` followed by the sum over
+`Δ/(H ∩ Δ)`. For `H = gammaLevel ρ q` it is the pushforward to level one
+(`levelPush_comp_levelEvalOne`). -/
+def twistPermTrace (H : Subgroup (Gamma ρ)) (hH : ∀ γ, ∃ d, (geomToGamma s d)⁻¹ * γ ∈ H)
+    [(H.comap (geomToGamma s)).FiniteIndex] :
+    TopRep.res (OuterPullback.inclHom ρ : D →* OuterPullback ρ) (twistPermRep p s χ H) ⟶
+      trivialRep ℤ_[p] ℤ_[p] D :=
+  (twistPermResIso s p χ H hH).hom ≫ permRep.sum _
+
+omit [IsTopologicalGroup G] in
+/-- **The trace after the sum over the translations**: for `H ≤ H'`, the trace of
+`twistPermPush ≫ twistPermPull` is `[H' : H]` times the trace, the fibres of `Γ/H → Γ/H'` all
+having `[H' : H]` points. -/
+theorem twistPermPush_comp_twistPermPull_comp_twistPermTrace {H H' : Subgroup (Gamma ρ)}
+    (h : H ≤ H') [Finite (Gamma ρ ⧸ H)] (hH : ∀ γ, ∃ d, (geomToGamma s d)⁻¹ * γ ∈ H)
+    [(H.comap (geomToGamma s)).FiniteIndex] (k : ℕ)
+    (hk : Nat.card {x : Gamma ρ ⧸ H //
+      Subgroup.quotientMapOfLE h x = ((1 : Gamma ρ) : Gamma ρ ⧸ H')} = k) :
+    (TopRep.resFunctor (OuterPullback.inclHom ρ : D →* OuterPullback ρ)).map
+        (twistPermPush p s χ h ≫ twistPermPull p s χ h) ≫ twistPermTrace s p χ H hH =
+      (k : ℤ_[p]) • twistPermTrace s p χ H hH := by
+  classical
+  let _ := Fintype.ofFinite (Gamma ρ ⧸ H)
+  let _ := Fintype.ofFinite (D ⧸ H.comap (geomToGamma s))
+  rw [← hk, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  apply TopRep.hom_ext
+  apply ContIntertwiningMap.ext
+  refine ContinuousLinearMap.ext fun φ ↦ ?_
+  change (∑ y : D ⧸ H.comap (geomToGamma s), ContinuousLinearMap.proj (R := ℤ_[p])
+      (φ := fun _ : D ⧸ H.comap (geomToGamma s) ↦ ℤ_[p]) y)
+        (fun y ↦ (gammaPush p h).hom.toContinuousLinearMap φ
+          (Subgroup.quotientMapOfLE h (geomSubEquiv ρ s H hH y))) =
+    ((Finset.univ.filter fun x ↦ Subgroup.quotientMapOfLE h x =
+      ((1 : Gamma ρ) : Gamma ρ ⧸ H')).card : ℤ_[p]) •
+      (∑ y : D ⧸ H.comap (geomToGamma s), ContinuousLinearMap.proj (R := ℤ_[p])
+      (φ := fun _ : D ⧸ H.comap (geomToGamma s) ↦ ℤ_[p]) y) (fun y ↦ φ (geomSubEquiv ρ s H hH y))
+  simp only [sum_apply, ContinuousLinearMap.proj_apply]
+  rw [Fintype.sum_equiv (geomSubEquiv ρ s H hH) _
+      (fun x ↦ (gammaPush p h).hom.toContinuousLinearMap φ (Subgroup.quotientMapOfLE h x))
+      (fun _ ↦ rfl),
+    Fintype.sum_equiv (geomSubEquiv ρ s H hH) _ (fun x ↦ φ x) (fun _ ↦ rfl)]
+  simp only [gammaPush, TopRep.hom_ofHom, ContinuousLinearMap.pi_apply, sum_apply]
+  rw [Finset.sum_comm, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Nat.cast_smul_eq_nsmul, ← card_filter_quotientMapOfLE h (Subgroup.quotientMapOfLE h i),
+    ← Finset.sum_const, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  split_ifs with h1 h2 h2 <;>
+    first | rfl | (exfalso; exact h2 h1.symm) | (exfalso; exact h1 h2.symm)
+
+omit [IsTopologicalGroup G] in
+/-- The trace is injective on `Hⁿ(Δ, ·)` as soon as the sum `ℤ_p[Δ/(H ∩ Δ)] → ℤ_p` is. -/
+theorem injective_map_twistPermTrace (H : Subgroup (Gamma ρ))
+    (hH : ∀ γ, ∃ d, (geomToGamma s d)⁻¹ * γ ∈ H) [(H.comap (geomToGamma s)).FiniteIndex]
+    (n : ℕ)
+    (hsum : Function.Injective (ContinuousCohomology.map (ContinuousMonoidHom.id D)
+      (X := permRep ℤ_[p] ℤ_[p] (H.comap (geomToGamma s))) (permRep.sum _) n)) :
+    Function.Injective (ContinuousCohomology.map (ContinuousMonoidHom.id D)
+      (X := TopRep.res (OuterPullback.inclHom ρ : D →* OuterPullback ρ) (twistPermRep p s χ H))
+      (twistPermTrace s p χ H hH) n) := by
+  have hid : ContinuousCohomology.map (ContinuousMonoidHom.id D)
+      (X := TopRep.res (OuterPullback.inclHom ρ : D →* OuterPullback ρ) (twistPermRep p s χ H))
+      (twistPermResIso s p χ H hH).hom n ≫
+        ContinuousCohomology.map (ContinuousMonoidHom.id D)
+          (X := permRep ℤ_[p] ℤ_[p] (H.comap (geomToGamma s))) (twistPermResIso s p χ H hH).inv n =
+        𝟙 _ := by
+    rw [← ContinuousCohomology.map_id_comp]
+    erw [Iso.hom_inv_id]
+    exact ContinuousCohomology.map_id _ n
+  have hiso : Function.Injective (ContinuousCohomology.map (ContinuousMonoidHom.id D)
+      (X := TopRep.res (OuterPullback.inclHom ρ : D →* OuterPullback ρ) (twistPermRep p s χ H))
+      (twistPermResIso s p χ H hH).hom n) := by
+    intro u v huv
+    have h := congrArg (ContinuousCohomology.map (ContinuousMonoidHom.id D)
+      (X := permRep ℤ_[p] ℤ_[p] (H.comap (geomToGamma s))) (twistPermResIso s p χ H hH).inv n) huv
+    rwa [← CategoryTheory.comp_apply, ← CategoryTheory.comp_apply, hid,
+      CategoryTheory.id_apply, CategoryTheory.id_apply] at h
+  have hc := ContinuousCohomology.map_id_comp
+    (X := TopRep.res (OuterPullback.inclHom ρ : D →* OuterPullback ρ) (twistPermRep p s χ H))
+    (twistPermResIso s p χ H hH).hom (permRep.sum (H.comap (geomToGamma s))) n
+  intro u v huv
+  have h1 := congrArg (fun f ↦ f u) hc
+  have h2 := congrArg (fun f ↦ f v) hc
+  simp only [CategoryTheory.comp_apply] at h1 h2
+  exact hiso (hsum (h1.symm.trans (huv.trans h2)))
+
+end GeomSub
+
 section GeomDegree
 
 variable {K F : Type} [Field K] [Field F] [Algebra K F] [CharZero F] (p : ℕ) [Fact p.Prime]
@@ -301,7 +505,70 @@ theorem resGeom_eq_zero_of_pushPull (hF : IsCurveFunctionField K F) (hg : 1 ≤ 
       (twistPermPush p s χ (gammaSubgroup_mono hM hA hMA) ≫
         twistPermPull p s χ (gammaSubgroup_mono hM hA hMA)) 2 z)) :
     ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 z = 0 := by
-  sorry
+  classical
+  have hH := exists_geomToGamma_inv_mul_mem_gammaSubgroup s hM
+  have hHA := gammaSubgroup_mono hM hA hMA
+  let U := (gammaSubgroup ρ M hM).comap (geomToGamma s)
+  have : Finite (GeomProP K F p ⧸ U) :=
+    Finite.of_equiv _ (geomSubEquiv ρ s (gammaSubgroup ρ M hM) hH).symm
+  have : U.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  have hUo : IsOpen (U : Set (GeomProP K F p)) := by
+    have hU : (U : Set (GeomProP K F p)) =
+        (QuotientGroup.mk : GeomProP K F p → TopologicalAbelianization _) ⁻¹' M := by
+      ext d
+      change (geomToGamma s d).left ∈ M ↔ _
+      rw [geomToGamma_apply]
+      rfl
+    rw [hU]
+    exact hMo.preimage continuous_quot_mk
+  obtain ⟨k, hkdef⟩ : ∃ k, k = Nat.card {x : Gamma ρ ⧸ gammaSubgroup ρ M hM //
+      Subgroup.quotientMapOfLE hHA x = ((1 : Gamma ρ) : Gamma ρ ⧸ gammaSubgroup ρ A hA)} :=
+    ⟨_, rfl⟩
+  have hk : k ≠ 0 := hkdef ▸ Nat.card_ne_zero.mpr
+    ⟨⟨⟨((1 : Gamma ρ) : Gamma ρ ⧸ gammaSubgroup ρ M hM), rfl⟩⟩, inferInstance⟩
+  have hinj := injective_map_twistPermTrace s p χ (gammaSubgroup ρ M hM) hH 2
+    (bijective_sum_two p hF hg U hUo).1
+  have e1 := congrArg (fun f ↦ f z) (ContinuousCohomology.map_comp_res (OuterPullback.inclHom ρ)
+    (twistPermPush p s χ (gammaSubgroup_mono hM hA hMA) ≫
+      twistPermPull p s χ (gammaSubgroup_mono hM hA hMA)) 2)
+  have e2 := congrArg (fun f ↦ f (ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 z))
+    (ContinuousCohomology.map_id_comp
+      ((TopRep.resFunctor (OuterPullback.inclHom ρ : GeomProP K F p →* OuterPullback ρ)).map
+        (twistPermPush p s χ hHA ≫ twistPermPull p s χ hHA))
+      (twistPermTrace s p χ (gammaSubgroup ρ M hM) hH) 2)
+  have e3 := congrArg (fun g ↦ ContinuousCohomology.map (ContinuousMonoidHom.id _) g 2
+      (ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 z))
+    (twistPermPush_comp_twistPermPull_comp_twistPermTrace s p χ hHA hH k hkdef.symm)
+  have e4 := congrArg (fun f ↦ f (ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 z))
+    (TauCeti.ContinuousCohomology.map_smul (ContinuousMonoidHom.id _) (k : ℤ_[p])
+      (twistPermTrace s p χ (gammaSubgroup ρ M hM) hH) 2)
+  simp only [CategoryTheory.comp_apply, TopModuleCat.hom_smul, smul_apply] at e1 e2 e4
+  have key := (congrArg (ContinuousCohomology.map (ContinuousMonoidHom.id _)
+    (X := TopRep.res (OuterPullback.inclHom ρ : GeomProP K F p →* OuterPullback ρ)
+      (twistPermRep p s χ (gammaSubgroup ρ M hM)))
+    (twistPermTrace s p χ (gammaSubgroup ρ M hM) hH) 2) e1).trans (e2.symm.trans (e3.trans e4))
+  obtain ⟨n, hn, hnz⟩ := hz.exists_nsmul_eq_zero
+  have ht : n • ((k : ℤ_[p]) • ContinuousCohomology.map (ContinuousMonoidHom.id _)
+      (twistPermTrace s p χ (gammaSubgroup ρ M hM) hH) 2
+        (ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 z)) = 0 := by
+    rw [← key, ← map_nsmul, ← map_nsmul]
+    have h0 := congrArg (fun v ↦ ContinuousCohomology.map (ContinuousMonoidHom.id _)
+      (twistPermTrace s p χ (gammaSubgroup ρ M hM) hH) 2
+        (ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 v)) hnz
+    simp only [map_zero] at h0
+    exact h0
+  obtain ⟨E, -⟩ := exists_H2_equiv p hF hg
+  have h := congrArg E ht
+  rw [map_nsmul, map_smul, map_zero] at h
+  apply hinj
+  rw [map_zero]
+  apply E.injective
+  rw [map_zero]
+  rcases smul_eq_zero.mp h with h | h
+  · exact absurd h hn.ne'
+  rcases smul_eq_zero.mp h with h | h
+  · exact absurd (Nat.cast_eq_zero.mp h) hk
+  · exact h
 
 /-- **The specialized local class has geometric degree zero** (draft §5, splitglobal.tex
 l.528–533): for an integral vector `y ∈ ℤ_p[T/M]` with `Ey = y`, the specialization of any

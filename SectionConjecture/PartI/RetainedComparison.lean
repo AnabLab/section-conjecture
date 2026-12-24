@@ -22,7 +22,8 @@ So, under `V_{n,m} ≅ J_n[p^m]`, the retained translation is the point map of `
   `G_K`-stable.
 * `DeckComparison`: a `LevelComparison` together with `θ_T : T ≅ T_pJ_X` and its reductions
   `θ_n : T/p^n ≅ J_X[p^n]`, compatible with `G_K`, and the compatibility `deck` of translation with
-  the deck action `τ_n(θ_n t)^ε`, `ε = ±1`. `DeckComparison.nonempty` (`sorry`): it exists.
+  the deck action `τ_n(θ_n t)^ε`, `ε = ±1`. The proof of Theorem 5.1 gets one, together with the
+  local comparisons at `v`, from `exists_deckComparison_localLevelComparison` (G3, #1005).
 * `DeckComparison.levelSet`: the subgroups of `T/p^n` corresponding to `levelSubgroups ℋ n`;
   `levelSet_stable`: `tateImage ρ` permutes them when `ℋ` is `G_K`-stable.
 * `DeckComparison.e_retainedEdgeCoeffs`: **K1 on `J_n`**. Under `e n m`, the retained translation
@@ -379,28 +380,6 @@ structure DeckComparison (r : Pi1 K F →* OuterPullback ρ) (ι : Kbar K F ≃�
         (AbelianVariety.End ((𝒞.𝒥 n).J.baseChange K̄)) (TLevel (GeomProP K F p) (p ^ n))
         (((𝒞.𝒥 n).autAction K̄ (𝒞.c₀ n)).comp ((𝒞.τ n).comp
           ((zpowGroupHom (ε : ℤ)).comp (θ n).toMonoidHom))) x))) m (e n m v)
-
-/-- **The comparison with the deck action exists** (draft §5, splitglobal.tex l.143–150), in the
-setting of `LevelComparison.nonempty`.
-
-Proof sketch. `Δ^{ab} ⊗ ℤ_p ≅ T_pJ_X` as `G_K`-modules (S. Lang, *Abelian varieties*,
-Interscience, 1959, Chapter VI, Theorem 3; J.-P. Serre, *Algebraic groups and class fields*,
-Springer, 1988, Chapter VI, Proposition 9), which gives `θT`. Modulo `p^n` this identifies the
-deck group `Δ/Δ_n = T/p^n` of `C_{n,K̄}/X_{K̄}` with `J_X[p^n]`, which gives `θ`. Under
-Shapiro's lemma `V_{n,m} ≅ H¹(Δ ∩ H_n, μ_{p^m})`, translation by `t` is conjugation by a lift of
-`t` in `Δ`, which on `H¹(π₁(C_{n,K̄}), μ_{p^m}) = J_n[p^m]` (Kummer theory, J. S. Milne, *Étale
-cohomology*, Princeton, 1980, III.4.11) is the action of the deck transformation `τ_n(θ t)` or its
-inverse, depending on the conventions. Both sides of `deck` are additive in `x`. -/
-theorem DeckComparison.nonempty (hF : IsCurveFunctionField K F) (hcont : Continuous f)
-    (hres : ∀ g, pi1Res K F (f g) = g)
-    (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
-    (π : GK K F →* G) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
-    (hs : ∀ g, s.toHom (toDescended ρ (π.comp (pi1Res K F)) hπ (f g)) =
-      SemidirectProduct.inr (π g))
-    (hcyc : ∀ g, χ (π g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
-    (ι : Kbar K F ≃ₐ[K] K̄) :
-    Nonempty (DeckComparison 𝒞 s χ hρ hχ hq (toDescended ρ (π.comp (pi1Res K F)) hπ) ι) := by
-  sorry
 
 namespace DeckComparison
 

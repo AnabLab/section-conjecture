@@ -196,27 +196,46 @@ class Claim(unittest.TestCase):
 
 
 class Compare(unittest.TestCase):
-    old = {"a": ("1", "theorem", "x"), "b": ("2", "theorem", "y")}
+    old = {"a": ("1", "theorem", "x", None), "b": ("2", "theorem", "y", None)}
 
     def test_ok(self):
-        self.assertEqual(compare.errors(self.old, {**self.old, "c": ("3", "theorem", "z")}), [])
-        self.assertEqual(compare.errors(self.old, {"a": ("1", "theorem", "x")}, {"a", "b"}), [])
+        self.assertEqual(compare.errors(self.old, {**self.old, "c": ("3", "theorem", "z", None)}), [])
+        self.assertEqual(compare.errors(self.old, {"a": ("1", "theorem", "x", None)}, {"a", "b"}), [])
 
     def test_changed(self):
-        self.assertEqual(len(compare.errors(self.old, {**self.old, "a": ("9", "theorem", "x")})), 1)
-        self.assertEqual(len(compare.errors(self.old, {**self.old, "a": ("1", "theorem", "w")})), 1)
+        self.assertEqual(len(compare.errors(self.old, {**self.old, "a": ("9", "theorem", "x", None)})), 1)
+        self.assertEqual(len(compare.errors(self.old, {**self.old, "a": ("1", "theorem", "w", None)})), 1)
         self.assertEqual(len(compare.errors(self.old, {"a": self.old["a"]}, {"a"})), 1)
-        self.assertEqual(len(compare.errors(self.old, {**self.old, "d": ("3", "definition", "z")})), 1)
+        self.assertEqual(len(compare.errors(self.old, {**self.old, "d": ("3", "definition", "z", None)})), 1)
 
     def test_allowed_and_old_format(self):
         self.assertEqual(compare.errors(self.old, {"b": self.old["b"]}, {"b"}, {"a"}), [])
-        self.assertEqual(compare.errors({"a": ("1", "theorem", None)}, self.old), [])
+        self.assertEqual(compare.errors({"a": ("1", "theorem", None, None)}, self.old), [])
+
+    def test_stable_hash(self):
+        old = {"a": ("1", "theorem", "x", "s")}
+        for new, errors in ((("1", "theorem", "w", "s"), 0), (("9", "theorem", "w", "s"), 0),
+                            (("1", "theorem", "w", "r"), 1), (("1", "theorem", "w", None), 1),
+                            (("1", "theorem", "x", None), 0),
+                            # a stable hash that was computed in another way doesn't count
+                            (("1", "theorem", "x", "2:s"), 0), (("9", "theorem", "w", "2:s"), 1)):
+            self.assertEqual(len(compare.errors(old, {"a": new})), errors, new)
+        old = {"a": ("1", "theorem", "x", "2:s")}
+        self.assertEqual(compare.errors(old, {"a": ("9", "theorem", "w", "2:s")}), [])
+        self.assertEqual(len(compare.errors(old, {"a": ("1", "theorem", "x", "2:r")})), 1)
+
+    def test_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "tasks.lock")
+            with open(path, "w") as f:
+                f.write("a 1 theorem x\nb 2 theorem y s\n")
+            self.assertEqual(compare.read(path), {"a": ("1", "theorem", "x", None), "b": ("2", "theorem", "y", "s")})
 
 
 class Classify(unittest.TestCase):
     A, B = "SectionConjecture/A.lean", "SectionConjecture/B.lean"
-    base = {"t": ("SectionConjecture.A", "theorem", "1"), "d": ("SectionConjecture.A", "definition", "2"),
-            "u": ("SectionConjecture.B", "theorem", "3")}
+    base = {"t": ("SectionConjecture.A", "theorem", "1", None), "d": ("SectionConjecture.A", "definition", "2", None),
+            "u": ("SectionConjecture.B", "theorem", "3", None)}
     owned = ["/SectionConjecture/Inputs/", "/scripts/", "/SectionConjecture/Statement.lean"]
 
     def why(self, files, pr, moved=(), goals=(), new_goals=()):
@@ -224,17 +243,34 @@ class Classify(unittest.TestCase):
 
     def test_proof_only(self):
         self.assertEqual(self.why([self.A], self.base, goals=["t"]), [])
-        new = {**self.base, "l": ("SectionConjecture.A", "theorem", "7"),
-               "e": ("SectionConjecture.A", "definition", "8")}
+        new = {**self.base, "l": ("SectionConjecture.A", "theorem", "7", None),
+               "e": ("SectionConjecture.A", "definition", "8", None)}
         self.assertEqual(self.why([self.A, "SectionConjecture.lean", "blueprint/x-y.md"], new), [])
 
     def test_needs_review(self):
-        for change in ({"d": ("SectionConjecture.A", "definition", "9")},
-                       {"t": ("SectionConjecture.A", "theorem", "9")}):
+        for change in ({"d": ("SectionConjecture.A", "definition", "9", None)},
+                       {"t": ("SectionConjecture.A", "theorem", "9", None)}):
             self.assertTrue(self.why([self.A], {**self.base, **change}), change)
         self.assertTrue(self.why([self.A], {k: v for k, v in self.base.items() if k != "t"}))
-        lemma = {**self.base, "l": ("SectionConjecture.A", "theorem", "7")}
+        lemma = {**self.base, "l": ("SectionConjecture.A", "theorem", "7", None)}
         self.assertTrue(self.why([self.A], lemma, new_goals=["l"]))
+
+    def test_stable_hash(self):
+        """A helper proof with another name is no change; the stable hash decides if both files have it."""
+        d = lambda h, stable: {**self.base, "d": ("SectionConjecture.A", "definition", h, stable)}
+        with mock.patch.object(self, "base", d("2", "s")):
+            self.assertEqual(self.why([self.A], d("9", "s")), [])
+            for pr in (d("2", "r"), d("9", None), d("9", "2:s")):
+                self.assertTrue(self.why([self.A], pr))
+            self.assertEqual(self.why([self.A], d("2", "2:r")), [])
+
+    def test_read_decls(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "decls.lock")
+            with open(path, "w") as f:
+                f.write("M\ttheorem\t1\ta\nM\tdefinition\t2\tb\ts\n")
+            self.assertEqual(classify.read_decls(path),
+                             {"a": ("M", "theorem", "1", None), "b": ("M", "definition", "2", "s")})
 
     def test_files(self):
         for f in ("scripts/check.sh", "README.md", "SectionConjecture/Inputs/X.lean",
@@ -243,8 +279,8 @@ class Classify(unittest.TestCase):
 
     def test_main_moved(self):
         self.assertTrue(self.why([self.A], self.base, moved=[self.A]))
-        moved = {**self.base, "u": ("SectionConjecture.B", "theorem", "new"),
-                 "v": ("SectionConjecture.B", "definition", "8")}
+        moved = {**self.base, "u": ("SectionConjecture.B", "theorem", "new", None),
+                 "v": ("SectionConjecture.B", "definition", "8", None)}
         self.assertEqual(self.why([self.A], moved, moved=[self.B]), [])
 
 

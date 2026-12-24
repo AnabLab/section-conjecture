@@ -4,6 +4,8 @@
 # Also list a goal here when changing it on main directly: until CI has published
 # the new state of main, the merge queue compares with the old one and would fail.
 # One fully qualified name per line.
+SectionConjecture.DeckComparison.nonempty
+SectionConjecture.LevelComparison.nonempty
 SectionConjecture.LocalCover.bounded_different_converges
 SectionConjecture.LocalCover.bounded_different_torsion
 SectionConjecture.LocalCover.unrclose
@@ -14,3 +16,22 @@ SectionConjecture.SplitLocal.splitcount
 SectionConjecture.SplitLocal.splitgood
 SectionConjecture.SplitLocal.splitnear
 SectionConjecture.SplitLocal.splitnorm
+SectionConjecture.LocalCover.eq_zero_of_nsmul_eq_zero_of_reduction_eq_zero
+SectionConjecture.LocalCover.exists_level_of_forall_reductionMod
+SectionConjecture.LocalCover.exists_limit_unramifiedCompletion
+SectionConjecture.LocalCover.exists_nsmul_eq_zero_reduction_eq
+SectionConjecture.LocalCover.exists_pow_mul_nsmul_reduction_eq_zero
+SectionConjecture.LocalCover.reductionMod_nsmul_p_eq_zero
+SectionConjecture.LocalCover.reductionMod_p_eq_zero_of_reduction_eq_zero
+SectionConjecture.SplitLocal.exists_cover_point_of_congr
+SectionConjecture.SplitLocal.exists_eq_pow_smul_of_reductionMod_eq_zero
+SectionConjecture.SplitLocal.exists_frobenius_one_add_mul
+SectionConjecture.SplitLocal.exists_isogenyFactor_imageAV
+SectionConjecture.SplitLocal.exists_split_factors
+SectionConjecture.SplitLocal.exists_trace_of_special_factors
+SectionConjecture.SplitLocal.exists_unramified_lift
+SectionConjecture.SplitLocal.lifts_torsor
+SectionConjecture.SplitLocal.splitnear_disk
+SectionConjecture.SplitLocal.splitnorm_closedPoints
+SectionConjecture.SplitLocal.splitnorm_nearTrace
+SectionConjecture.SplitLocal.splitnorm_orbitTrace
