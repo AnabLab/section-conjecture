@@ -600,4 +600,164 @@ theorem aeval_sub_aeval_mem_fil [Fintype σ] {τ : Type*} [Fintype τ] {t : τ �
 
 end Approximation
 
+section Witness
+
+/-! ### Detecting a weighted measure (`layer.tex` l.80–107)
+
+Point masses are the products `∏ (1 + X_i)^{a_i}`. We show that these are independent, bound
+their exponents, and compare the substitution `X_u ↦ X^{P^u}` with a lexicographic order. -/
+
+variable {K σ : Type*} [Field K]
+
+/-- The exponents of `∏ (1 + X_i)^{a_i}` are bounded by `a`. -/
+theorem le_of_mem_support_prod_one_add_X_pow [Fintype σ] {a : σ → ℕ} {ν : σ →₀ ℕ}
+    (hν : ν ∈ (∏ i, (1 + X i : MvPolynomial σ K) ^ a i).support) (i : σ) : ν i ≤ a i := by
+  classical
+  refine (monomial_le_degreeOf i hν).trans ((degreeOf_prod_le _ _ _).trans ?_)
+  calc ∑ l, degreeOf i ((1 + X l : MvPolynomial σ K) ^ a l)
+      ≤ ∑ l, a l * (if i = l then 1 else 0) := Finset.sum_le_sum fun l _ => by
+        refine (degreeOf_pow_le _ _ _).trans (Nat.mul_le_mul_left _ ?_)
+        refine (degreeOf_add_le _ _ _).trans ?_
+        rw [degreeOf_one, degreeOf_X, Nat.zero_max]
+    _ = a i := by simp
+
+/-- **Point masses are independent** (`layer.tex` l.54–58): the products `∏ (1 + X_i)^{a_i}`
+have distinct leading monomials `X^a`. -/
+theorem linearIndependent_prod_one_add_X_pow [Fintype σ] :
+    LinearIndependent K fun a : σ → ℕ => ∏ i, (1 + X i : MvPolynomial σ K) ^ a i := by
+  classical
+  let e := Fintype.equivFin σ
+  let _ : LinearOrder σ := LinearOrder.lift' e e.injective
+  have : WellFoundedGT σ := Finite.to_wellFoundedGT
+  let m : MonomialOrder σ := MonomialOrder.lex
+  have hX (i : σ) : (1 + X i : MvPolynomial σ K) ≠ 0 := by
+    intro h
+    have := congrArg (fun x : MvPolynomial σ K => x.coeff 0) h
+    simp [coeff_X] at this
+  have hne (a : σ → ℕ) : (∏ i, (1 + X i : MvPolynomial σ K) ^ a i) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun i _ => pow_ne_zero _ (hX i)
+  have hdeg (a : σ → ℕ) : m.degree (∏ i, (1 + X i : MvPolynomial σ K) ^ a i) =
+      ∑ i, a i • Finsupp.single i 1 := by
+    rw [m.degree_prod fun i _ => pow_ne_zero _ (hX i)]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [m.degree_pow, add_comm, m.degree_add_of_lt, m.degree_X]
+    rw [m.degree_one, m.degree_X, map_zero, MonomialOrder.toSyn_lt_iff_ne_zero, ne_eq,
+      m.toSyn_eq_zero_iff]
+    exact Finsupp.single_ne_zero.mpr one_ne_zero
+  have hinj : Function.Injective fun a : σ → ℕ => ∑ i, a i • Finsupp.single i 1 := by
+    intro a b h
+    funext i
+    have := congrArg (fun x : σ →₀ ℕ => x i) h
+    simpa [Finsupp.finsetSum_apply, Finsupp.single_apply] using this
+  rw [linearIndependent_iff']
+  intro s g hs i hi
+  by_contra hgi
+  set s' := s.filter fun a => g a ≠ 0
+  have hs' : s'.Nonempty := ⟨i, Finset.mem_filter.mpr ⟨hi, hgi⟩⟩
+  obtain ⟨b, hb, hmax⟩ := s'.exists_max_image
+    (fun a => m.toSyn (m.degree (∏ i, (1 + X i : MvPolynomial σ K) ^ a i))) hs'
+  have key := congrArg
+    (fun x : MvPolynomial σ K => x.coeff (m.degree (∏ i, (1 + X i : MvPolynomial σ K) ^ b i))) hs
+  rw [coeff_sum, Finset.sum_eq_single b] at key
+  · rw [coeff_smul, smul_eq_mul] at key
+    exact mul_ne_zero (Finset.mem_filter.mp hb).2 (m.coeff_degree_ne_zero_iff.mpr (hne b))
+      (key.trans (by simp))
+  · intro a ha hab
+    rw [coeff_smul]
+    by_cases hga : g a = 0
+    · rw [hga, zero_smul]
+    · rw [m.coeff_eq_zero_of_lt, smul_zero]
+      refine lt_of_le_of_ne (hmax a (Finset.mem_filter.mpr ⟨ha, hga⟩)) fun h => hab ?_
+      exact hinj ((hdeg a).symm.trans ((m.toSyn.injective h).trans (hdeg b)))
+  · intro hb'
+    exact absurd (Finset.mem_filter.mp hb).1 hb'
+
+/-- The generators `X_i^{t_i}` of the truncation ideal. -/
+theorem X_pow_self_mem_truncIdeal (t : σ → ℕ) (i : σ) :
+    (X i : MvPolynomial σ K) ^ t i ∈ truncIdeal t :=
+  Ideal.subset_span ⟨_, ⟨i, rfl⟩, by simp [X_pow_eq_monomial]⟩
+
+/-- Coefficients below the truncation orders vanish on the truncation ideal. -/
+theorem coeff_eq_zero_of_mem_truncIdeal {t : σ → ℕ} {x : MvPolynomial σ K}
+    (hx : x ∈ truncIdeal t) {ν : σ →₀ ℕ} (hν : ∀ i, ν i < t i) : x.coeff ν = 0 := by
+  classical
+  rw [truncIdeal, mem_ideal_span_monomial_image] at hx
+  by_contra h
+  obtain ⟨_, ⟨i, rfl⟩, hle⟩ := hx ν (mem_support_iff.mpr h)
+  have := Finsupp.le_def.mp hle i
+  simp only [Finsupp.single_eq_same] at this
+  exact absurd (hν i) (not_lt.mpr this)
+
+/-- Coefficients below the truncation orders only depend on the class modulo truncation. -/
+theorem coeff_eq_of_sub_mem_truncIdeal {t : σ → ℕ} {x y : MvPolynomial σ K}
+    (h : x - y ∈ truncIdeal t) {ν : σ →₀ ℕ} (hν : ∀ i, ν i < t i) : x.coeff ν = y.coeff ν := by
+  rw [← sub_eq_zero, ← coeff_sub]
+  exact coeff_eq_zero_of_mem_truncIdeal h hν
+
+/-- The substitution `X_i ↦ X^{(p^m)^{g_i}}` on a point mass in characteristic `p`. -/
+theorem aeval_prod_one_add_X_pow {p : ℕ} [Fact p.Prime] [Fintype σ] (m : ℕ) (g a : σ → ℕ) :
+    aeval (fun i => (X () : MvPolynomial Unit (ZMod p)) ^ (p ^ m) ^ g i)
+        (∏ i, (1 + X i : MvPolynomial σ (ZMod p)) ^ a i) =
+      (1 + X ()) ^ ∑ i, (p ^ m) ^ g i * a i := by
+  rw [map_prod, ← Finset.prod_pow_eq_pow_sum]
+  refine Finset.prod_congr rfl fun i _ => ?_
+  have h : (1 + X () : MvPolynomial Unit (ZMod p)) ^ (p ^ m) ^ g i =
+      1 + X () ^ (p ^ m) ^ g i := by
+    rw [← pow_mul, add_pow_char_pow, one_pow]
+  rw [map_pow, map_add, map_one, aeval_X, ← h, ← pow_mul]
+
+/-- The coefficients of the substitution `X_w ↦ X^{P^w}`. -/
+theorem coeff_aeval_X_pow_pow (P : ℕ) (T : MvPolynomial ℕ K) (E : ℕ) :
+    (aeval (fun w => (X () : MvPolynomial Unit K) ^ P ^ w) T).coeff (Finsupp.single () E) =
+      ∑ ν ∈ T.support, if (ν.sum fun w e => P ^ w * e) = E then T.coeff ν else 0 := by
+  classical
+  conv_lhs => rw [T.as_sum]
+  rw [map_sum, coeff_sum]
+  refine Finset.sum_congr rfl fun ν _ => ?_
+  rw [aeval_monomial, algebraMap_eq, coeff_C_mul, Finsupp.prod]
+  simp only [← pow_mul]
+  rw [Finset.prod_pow_eq_pow_sum, coeff_X_pow, Finsupp.sum]
+  simp only [(Finsupp.single_injective ()).eq_iff, mul_ite, mul_one, mul_zero]
+
+/-- A sum of digits below `P` stays below the next power. -/
+theorem sum_range_pow_mul_lt {P : ℕ} {g : ℕ → ℕ} (hg : ∀ w, g w < P) (i : ℕ) :
+    ∑ w ∈ range i, P ^ w * g w < P ^ i := by
+  induction i with
+  | zero => simp
+  | succ i ih =>
+    rw [sum_range_succ, pow_succ]
+    have h := Nat.mul_le_mul_left (P ^ i) (hg i)
+    rw [Nat.mul_succ] at h
+    linarith
+
+/-- **The least vector cannot cancel** (`layer.tex` l.100–106): at the first differing position
+from the top, an increase of one costs more than all lower digits. -/
+theorem sum_pow_mul_lt_of_colex {K P : ℕ} {ν μ : ℕ →₀ ℕ} (hν : ∀ w ∈ ν.support, w < K)
+    (hμK : ∀ w ∈ μ.support, w < K) (hμ : ∀ w, μ w < P)
+    (h : toColex μ < toColex ν) :
+    (μ.sum fun w e => P ^ w * e) < ν.sum fun w e => P ^ w * e := by
+  obtain ⟨i, heq, hlt⟩ := Finsupp.Colex.lt_iff.mp h
+  have hiK : i < K := hν i (Finsupp.mem_support_iff.mpr (by
+    intro h0
+    simp only [ofColex_toColex, h0] at hlt
+    exact absurd hlt (Nat.not_lt_zero _)))
+  simp only [ofColex_toColex] at heq hlt
+  rw [Finsupp.sum_of_support_subset μ (s := range K) (fun w hw => mem_range.mpr (hμK w hw))
+      _ (fun _ _ => mul_zero _),
+    Finsupp.sum_of_support_subset ν (s := range K) (fun w hw => mem_range.mpr (hν w hw))
+      _ (fun _ _ => mul_zero _),
+    ← sum_range_add_sum_Ico _ (Nat.succ_le_of_lt hiK),
+    ← sum_range_add_sum_Ico _ (Nat.succ_le_of_lt hiK)]
+  have hIco : ∑ w ∈ Ico (i + 1) K, P ^ w * μ w = ∑ w ∈ Ico (i + 1) K, P ^ w * ν w :=
+    sum_congr rfl fun w hw => by
+      rw [heq w (by rw [mem_Ico] at hw; omega)]
+  rw [hIco, sum_range_succ, sum_range_succ]
+  have h1 := sum_range_pow_mul_lt hμ i
+  have h2 : P ^ i * (μ i + 1) ≤ P ^ i * ν i := Nat.mul_le_mul_left _ hlt
+  rw [Nat.mul_succ] at h2
+  have h3 : 0 ≤ ∑ w ∈ range i, P ^ w * ν w := Nat.zero_le _
+  linarith
+
+end Witness
+
 end SectionConjecture
