@@ -32,11 +32,24 @@ namespace SectionConjecture
 
 open AlgebraicGeometry CategoryTheory Filter TauCeti TauCeti.AlgebraicGeometry
 open IsDedekindDomain NumberField
-open scoped CategoryTheory.MonObj CategoryTheory.Obj Semidirect
+open scoped CategoryTheory.MonObj CategoryTheory.Obj Semidirect Pointwise
+open Module (finrank)
 
 variable {K F : Type} [Field K] [Field F] [Algebra K F]
 
 local notation "K̄" => AlgebraicClosure K
+
+open scoped Semidirect in
+/-- A subgroup `M ⋊ G` of `Γ` with `M ⊇ T^q` is open. -/
+theorem isOpen_gammaSubgroup_of_powSubgroup_le {D : Type} [Group D] [TopologicalSpace D]
+    [IsTopologicalGroup D] [CompactSpace D] [TotallyDisconnectedSpace D] {G : Type} [Group G]
+    (ρ : G →* ContinuousOut D) (hD : IsTopologicallyFinitelyGenerated D) {M : Subgroup (TopologicalAbelianization D)}
+    (hM : IsImageStable ρ M) {q : ℕ} (hq : q ≠ 0)
+    (h : powSubgroup (TopologicalAbelianization D) q ≤ M) :
+    IsOpen (gammaSubgroup ρ M hM : Set (Gamma ρ)) :=
+  have := isTopologicalGroup_gamma ρ hD
+  Subgroup.isOpen_mono (H₁ := gammaLevel ρ q) (fun _ hγ ↦ h hγ)
+    (isOpen_setOf_left_mem_powSubgroup ρ hD hq)
 
 open AbelianVariety in
 theorem metrotower' [NumberField K] (hF : IsCurveFunctionField K F)
@@ -183,6 +196,55 @@ theorem metrotower' [NumberField K] (hF : IsCurveFunctionField K F)
     change pairMeasure S p k ιk s χ tr d c' ≠ 0
     rw [pairMeasure_rightMul]; exact hμne
   have hμP : IsPairingMeasure ιG hιGc p s χ tr d c' μ' := isPairingMeasure_pairMeasure S p k ιk s χ tr d c'
+  -- Step 6: Proposition 4.4 for `(L, W, μ')`.
+  have hp0 : p ≠ 0 := (Fact.out : p.Prime).ne_zero
+  have hqv : ∀ n : ℕ, IsOpen (gammaLevel (ρ.comp ιG) (p ^ n) : Set (Gamma (ρ.comp ιG))) :=
+    fun n ↦ isOpen_setOf_left_mem_powSubgroup (ρ.comp ιG) hD (pow_ne_zero n hp0)
+  have hHo : ∀ b n : ℕ, IsOpen (localLevel (ρ.comp ιG) p hL b n : Set (Gamma (ρ.comp ιG))) :=
+    fun b n ↦ isOpen_gammaSubgroup_of_powSubgroup_le (ρ.comp ιG) hD _ (pow_ne_zero n hp0)
+      (powSubgroup_le_bnSubgroup L b n)
+  have hWo : ∀ b n : ℕ, IsOpen (gammaSubgroup (ρ.comp ιG) (bnwSubgroup p L W b n)
+      (isImageStable_bnwSubgroup hL hW b n) : Set (Gamma (ρ.comp ιG))) :=
+    fun b n ↦ isOpen_gammaSubgroup_of_powSubgroup_le (ρ.comp ιG) hD _ (pow_ne_zero n hp0)
+      ((powSubgroup_le_bnSubgroup L b n).trans (bnSubgroup_le_bnwSubgroup L W b n))
+  have : ∀ n : ℕ, Finite (Gamma (ρ.comp ιG) ⧸ gammaLevel (ρ.comp ιG) (p ^ n)) := fun n ↦
+    finite_quotient_gamma (ρ.comp ιG) hD (hρc.comp hιGc) _ (hqv n)
+  have : ∀ b n : ℕ, Finite (Gamma (ρ.comp ιG) ⧸ localLevel (ρ.comp ιG) p hL b n) := fun b n ↦
+    finite_quotient_gamma (ρ.comp ιG) hD (hρc.comp hιGc) _ (hHo b n)
+  have : ∀ b n : ℕ, Finite (Gamma (ρ.comp ιG) ⧸ gammaSubgroup (ρ.comp ιG)
+      (bnwSubgroup p L W b n) (isImageStable_bnwSubgroup hL hW b n)) := fun b n ↦
+    finite_quotient_gamma (ρ.comp ιG) hD (hρc.comp hιGc) _ (hWo b n)
+  -- GAP (standard): choices of `Z_n`, `C_n` and Jacobians exist for every `b`
+  -- (`exists_coverQuotient`, the local cover as a curve, `exists_abelJacobiSystem`).
+  have hfam : ∀ b : ℕ, ∃ (qZ : ∀ n : ℕ, SplitLocal.ZQuotient (𝒞.𝒥X.baseChange k) z 𝒢 ℂ_[p]
+        (LocalCover.comap_padicComplexInt p) p b n)
+      (_ : ∀ n : ℕ, (qZ n).curve.AbelJacobiSystem) (Cn : ℕ → SmoothProjCurve k)
+      (_ : ∀ n : ℕ, (Cn n).toOver ≅ LocalCover.cover (𝒞.𝒥X.baseChange k) z (p ^ n))
+      (_ : ∀ n : ℕ, (Cn n).AbelJacobiSystem), True := by
+    sorry
+  obtain ⟨qZ₁, 𝒥Z₁, Cn₁, isoC₁, 𝒥C₁, -⟩ := hfam 1
+  obtain ⟨ℒ₁, -⟩ := hloc' 1 qZ₁ 𝒥Z₁ Cn₁ isoC₁ 𝒥C₁ hqv (hHo 1)
+  -- GAP (standard): `T_pJ(ℂ_p)` is free of rank `2g`, its connected part `L'` is saturated of
+  -- rank `2g − f` (`finrank_connectedTate_add_pRank`).
+  have : Module.Free ℤ_[p] (SplitLocal.tate (𝒞.𝒥X.baseChange k) ℂ_[p] p) := by
+    sorry
+  have : Module.Finite ℤ_[p] (SplitLocal.tate (𝒞.𝒥X.baseChange k) ℂ_[p] p) := by
+    sorry
+  have : Module.IsTorsionFree ℤ_[p] (SplitLocal.tate (𝒞.𝒥X.baseChange k) ℂ_[p] p ⧸
+      SplitLocal.connected (𝒞.𝒥X.baseChange k) z 𝒢 (LocalCover.comap_padicComplexInt p) p) := by
+    sorry
+  have hfr : finrank ℤ_[p] (SplitLocal.tate (𝒞.𝒥X.baseChange k) ℂ_[p] p ⧸
+      SplitLocal.connected (𝒞.𝒥X.baseChange k) z 𝒢 (LocalCover.comap_padicComplexInt p) p) =
+      𝒢.jac.pRank p := by
+    sorry
+  have hr : finrank ℤ_[p] (SplitLocal.connected (𝒞.𝒥X.baseChange k) z 𝒢
+      (LocalCover.comap_padicComplexInt p) p) = (2 * genus K F - 𝒢.jac.pRank p - 1) + 1 := by
+    sorry
+  have hW'p : ¬ W' ≤ (p : ℤ_[p]) • SplitLocal.connected (𝒞.𝒥X.baseChange k) z 𝒢
+      (LocalCover.comap_padicComplexInt p) p := by
+    sorry
+  obtain ⟨b₀, c₀, hb₀, hc₀, hL3⟩ := splitRank_gamma hιGc p s χ hq hL hW hWL ℒ₁.θ ℒ₁.mem_L
+    ℒ₁.mem_W hr hfr hf hW'p μ' hμ'
   sorry
 
 end SectionConjecture
