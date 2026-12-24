@@ -9,6 +9,7 @@ import SectionConjecture.Standard.MultiplicativeTate
 import SectionConjecture.Standard.GoodReductionFactor
 import SectionConjecture.Standard.GoodReductionPRank
 import SectionConjecture.Foundations.IntSubringDVR
+import SectionConjecture.AbelianVarieties.GoodModelTrivial
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
@@ -145,24 +146,16 @@ algebraically closed, two `k`-algebra maps `Ω → Ω` that agree on the algebra
 from a point over the algebraic closure (`SAV.PowAPI.desc`). -/
 theorem abVarMap_eq_of_forall_mem_algebraicClosure [CharZero k] [IsAlgClosed Ω] (A : SAV.AbVar k)
     {σ τ : Ω →ₐ[k] Ω} (h : ∀ x ∈ algebraicClosure k Ω, σ x = τ x) {n : ℕ} (hn : 0 < n)
-    {P : A.Point Ω} (hP : n • P = 0) : A.map σ P = A.map τ P := by
-  have : IsAlgClosed (algebraicClosure k Ω) := IsAlgClosure.isAlgClosed k
-  obtain ⟨Q, -, rfl⟩ := SAV.PowAPI.desc A hn (algebraicClosure k Ω).val P hP
-  have he : σ.comp (algebraicClosure k Ω).val = τ.comp (algebraicClosure k Ω).val :=
-    AlgHom.ext fun z ↦ h z z.2
-  rw [← A.map_comp, ← A.map_comp, he]
+    {P : A.Point Ω} (hP : n • P = 0) : A.map σ P = A.map τ P :=
+  Standard.torsion_map_eq_of_agree_on_algebraicClosure A h hn hP
 
 /-- **Automorphisms that agree on `k̄` act in the same way on `T`**, for `char k = 0` and `Ω`
 algebraically closed: the components of `t ∈ T` are `p`-power torsion points
 (`abVarMap_eq_of_forall_mem_algebraicClosure`). -/
 theorem galoisTate_eq_of_forall_mem_algebraicClosure [CharZero k] [IsAlgClosed Ω]
     {σ τ : Ω ≃ₐ[k] Ω} (h : ∀ x ∈ algebraicClosure k Ω, σ x = τ x) (t : tate 𝒥 Ω p) :
-    galoisTate 𝒥 p σ t = galoisTate 𝒥 p τ t := by
-  refine TauCeti.TateModule.ext fun n ↦ Subtype.ext ?_
-  simp only [galoisTate, TauCeti.TateModule.mapLinearMap_apply, TauCeti.TateModule.proj_map,
-    TauCeti.TateModule.levelMap_apply]
-  exact abVarMap_eq_of_forall_mem_algebraicClosure _ h (pow_pos (Fact.out : p.Prime).pos n)
-    (AddSubgroup.torsionBy.nsmul_iff.mp (TauCeti.TateModule.proj n t).2)
+    galoisTate 𝒥 p σ t = galoisTate 𝒥 p τ t :=
+  Standard.tate_map_eq_of_agree_on_algebraicClosure (ofTC 𝒥.J) h t
 
 end Galois
 
@@ -229,25 +222,8 @@ theorem galoisTate_sub_mem_connected
     (hL : ∀ σ : Ω ≃ₐ[k] Ω, ∀ l ∈ connected 𝒥 z 𝒢 hV p,
       galoisTate 𝒥 p σ l ∈ connected 𝒥 z 𝒢 hV p)
     {τ : Ω ≃ₐ[k] Ω} (hτ : τ ∈ Standard.geomInertia k V) (y : tate 𝒥 Ω p) :
-    galoisTate 𝒥 p τ y - y ∈ connected 𝒥 z 𝒢 hV p := by
-  induction hτ using Subgroup.closure_induction generalizing y with
-  | mem a ha =>
-    obtain ⟨b, hb, hconj⟩ := Group.mem_conjugatesOfSet_iff.mp ha
-    obtain ⟨c, rfl⟩ := isConj_iff.mp hconj
-    have h := hL c _ (galoisTate_sub_mem_connected_of_mem_inertia (𝒢 := 𝒢) hb
-      (galoisTate 𝒥 p c⁻¹ y))
-    rwa [map_sub, galoisTate_inv_apply, ← galoisTate_mul, ← galoisTate_mul] at h
-  | one => rw [galoisTate_one, sub_self]; exact zero_mem _
-  | mul a b _ _ ha hb =>
-    rw [galoisTate_mul, show galoisTate 𝒥 p a (galoisTate 𝒥 p b y) - y =
-      (galoisTate 𝒥 p a (galoisTate 𝒥 p b y) - galoisTate 𝒥 p b y) +
-        (galoisTate 𝒥 p b y - y) by abel]
-    exact add_mem (ha _) (hb y)
-  | inv a _ ha =>
-    have h := ha (galoisTate 𝒥 p a⁻¹ y)
-    rw [galoisTate_inv_apply] at h
-    rw [← neg_sub]
-    exact neg_mem h
+    galoisTate 𝒥 p τ y - y ∈ connected 𝒥 z 𝒢 hV p :=
+  Standard.sub_mem_connectedTate_of_geomInertia (𝒜 := 𝒢.jac) (hW := hV) hL hτ y
 
 /-- **`T_mult ⊆ L`** (splitlocal.tex l.42–50, `W ⊆ L/pL`): inertia acts trivially on `U = T/L`
 and by `χ` on `T_mult`, so `(χ(τ) − 1) ū = 0` for `t ∈ T_mult`; and `U` is torsion free. -/
@@ -286,19 +262,8 @@ theorem orthogonal_le_multTate (e : LinearMap.BilinForm ℤ_[p] (tate 𝒥 Ω p)
     (hnd : ∀ y, (∀ x, e x y = 0) → y = 0)
     (hL : ∀ σ : Ω ≃ₐ[k] Ω, ∀ l ∈ connected 𝒥 z 𝒢 hV p,
       galoisTate 𝒥 p σ l ∈ connected 𝒥 z 𝒢 hV p) :
-    LinearMap.BilinForm.orthogonal e (connected 𝒥 z 𝒢 hV p) ≤ multTate 𝒥 V p := by
-  intro t ht
-  rw [mem_multTate]
-  intro τ hτ
-  rw [← sub_eq_zero]
-  refine hnd _ fun x ↦ ?_
-  have hx : e (galoisTate 𝒥 p τ⁻¹ x - x) t = 0 :=
-    (LinearMap.BilinForm.mem_orthogonal_iff.mp ht) _
-      (galoisTate_sub_mem_connected hL (inv_mem hτ) x)
-  have h := he τ (galoisTate 𝒥 p τ⁻¹ x) t
-  rw [galoisTate_inv_apply] at h
-  rw [map_sub, map_smul, h, smul_eq_mul, ← mul_sub, ← LinearMap.sub_apply, ← map_sub, hx,
-    mul_zero]
+    LinearMap.BilinForm.orthogonal e (connected 𝒥 z 𝒢 hV p) ≤ multTate 𝒥 V p :=
+  Standard.orthogonal_connectedTate_le_multTate (𝒜 := 𝒢.jac) (hW := hV) e he hnd hL
 
 end W
 
@@ -334,38 +299,8 @@ isometric automorphism `τ` of the completion `ℂ_p`. And `τ` is `k`-linear be
 theorem exists_algEquiv_norm_eq (σ : ℂ_[p] ≃ₐ[k] ℂ_[p]) :
     ∃ τ : ℂ_[p] ≃ₐ[k] ℂ_[p], (∀ x, ‖τ x‖ = ‖x‖) ∧
       ∀ y : PadicAlgCl p, τ (algebraMap (PadicAlgCl p) ℂ_[p] y) =
-        σ (algebraMap (PadicAlgCl p) ℂ_[p] y) := by
-  let ι : PadicAlgCl p →ₐ[ℚ_[p]] ℂ_[p] := IsScalarTower.toAlgHom ℚ_[p] (PadicAlgCl p) ℂ_[p]
-  let σ' : ℂ_[p] →ₐ[ℚ_[p]] ℂ_[p] := σ.restrictScalars ℚ_[p]
-  have hf : ∀ y, σ'.comp ι y ∈ ι.range := fun y ↦ exists_algebraMap_eq_of_isAlgebraic p
-    (((Algebra.IsAlgebraic.isAlgebraic (R := ℚ_[p]) y).algHom ι).algHom σ')
-  let e := AlgEquiv.ofInjective ι ι.injective
-  -- `σ₀ : ℚ̄_p → ℚ̄_p`, the restriction of `σ`
-  let σ₀ : PadicAlgCl p →ₐ[ℚ_[p]] PadicAlgCl p :=
-    (e.symm : ι.range →ₐ[ℚ_[p]] PadicAlgCl p).comp ((σ'.comp ι).codRestrict ι.range hf)
-  have hσ₀ : ∀ y, ι (σ₀ y) = σ (ι y) := fun y ↦ by
-    rw [← AlgEquiv.ofInjective_apply ι ι.injective (σ₀ y)]
-    change ((e (e.symm ⟨σ'.comp ι y, hf y⟩) : ι.range) : ℂ_[p]) = _
-    rw [AlgEquiv.apply_symm_apply]
-    rfl
-  let σ₁ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p :=
-    AlgEquiv.ofBijective σ₀ (Algebra.IsAlgebraic.algHom_bijective σ₀)
-  have hiso : ∀ g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p, Isometry g := fun g ↦
-    AddMonoidHomClass.isometry_of_norm g fun y ↦ (spectralNorm_eq_of_equiv g y).symm
-  let τ₀ : ℂ_[p] ≃+* ℂ_[p] := UniformSpace.Completion.mapRingEquiv σ₁.toRingEquiv
-    (hiso σ₁).continuous (hiso σ₁.symm).continuous
-  have hτ₀ : ∀ y : PadicAlgCl p, τ₀ (ι y) = σ (ι y) := fun y ↦ by
-    rw [← hσ₀]
-    exact UniformSpace.Completion.mapRingHom_coe (hiso σ₁).continuous y
-  have hnorm : ∀ x, ‖τ₀ x‖ = ‖x‖ :=
-    (AddMonoidHomClass.isometry_iff_norm τ₀).mp (hiso σ₁).completion_map
-  have hk : ∀ a : k, τ₀ (algebraMap k ℂ_[p] a) = algebraMap k ℂ_[p] a := fun a ↦ by
-    obtain ⟨y, hy⟩ := exists_algebraMap_eq_of_isAlgebraic p
-      ((Algebra.IsAlgebraic.isAlgebraic (R := ℚ_[p]) a).algebraMap (A := ℂ_[p]))
-    have h := hτ₀ y
-    change τ₀ (algebraMap (PadicAlgCl p) ℂ_[p] y) = σ (algebraMap (PadicAlgCl p) ℂ_[p] y) at h
-    rw [← hy, h, hy, σ.commutes]
-  exact ⟨AlgEquiv.ofRingEquiv (f := τ₀) hk, hnorm, hτ₀⟩
+        σ (algebraMap (PadicAlgCl p) ℂ_[p] y) :=
+  Standard.exists_algEquiv_norm_eq σ
 
 end PadicComplex
 
@@ -389,13 +324,8 @@ In Lean, `k̄ = ℚ̄_p` since `k/ℚ_p` is finite: `τ` comes from `exists_algE
 `galoisTate_eq_of_forall_mem_algebraicClosure` compares the actions on `T`. -/
 theorem exists_decomposition_eq (σ : ℂ_[p] ≃ₐ[k] ℂ_[p]) :
     ∃ τ : ℂ_[p] ≃ₐ[k] ℂ_[p], (∀ x, τ x ∈ PadicComplexInt p ↔ x ∈ PadicComplexInt p) ∧
-      ∀ t, galoisTate 𝒥 p τ t = galoisTate 𝒥 p σ t := by
-  obtain ⟨τ, hτn, hτσ⟩ := exists_algEquiv_norm_eq σ
-  refine ⟨τ, fun x ↦ by rw [mem_padicComplexInt_iff, mem_padicComplexInt_iff, hτn],
-    galoisTate_eq_of_forall_mem_algebraicClosure fun x hx ↦ ?_⟩
-  obtain ⟨y, rfl⟩ := exists_algebraMap_eq_of_isAlgebraic p
-    ((mem_algebraicClosure_iff.mp hx).restrictScalars ℚ_[p])
-  exact hτσ y
+      ∀ t, galoisTate 𝒥 p τ t = galoisTate 𝒥 p σ t :=
+  Standard.exists_decomposition_eq p (ofTC 𝒥.J) σ
 
 variable {𝒥 z} in
 /-- **`L` is stable under `Aut(ℂ_p/k)`** (splitlocal.tex l.21–23): by `exists_decomposition_eq`,
@@ -403,10 +333,8 @@ from its stability under the decomposition group (`GoodModel.map_mem_connectedTa
 theorem galoisTate_mem_connected_padic (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
     (σ : ℂ_[p] ≃ₐ[k] ℂ_[p]) {t : tate 𝒥 ℂ_[p] p}
     (ht : t ∈ connected 𝒥 z 𝒢 (comap_padicComplexInt p) p) :
-    galoisTate 𝒥 p σ t ∈ connected 𝒥 z 𝒢 (comap_padicComplexInt p) p := by
-  obtain ⟨τ, hτ, hτσ⟩ := exists_decomposition_eq p 𝒥 σ
-  rw [← hτσ]
-  exact 𝒢.jac.map_mem_connectedTate (comap_padicComplexInt p) p τ hτ ht
+    galoisTate 𝒥 p σ t ∈ connected 𝒥 z 𝒢 (comap_padicComplexInt p) p :=
+  𝒢.jac.map_mem_connectedTate_padic p (comap_padicComplexInt p) σ ht
 
 variable {𝒥 z} in
 /-- **`W` is stable under `Aut(ℂ_p/k)`** (splitlocal.tex l.37–40). -/
@@ -624,7 +552,16 @@ theorem exists_isogenyFactor_imageAV
         AbelianVariety.End.ofHom (u i ≫ r i) = (M i : AbelianVariety.End (C i))) ∧
       ∀ i, ∃ (𝒜 : (ofTC (A i)).GoodModel (CpExt.intSubring p E))
         (𝒞 : (ofTC (C i)).GoodModel (CpExt.intSubring p E)), 𝒜.pRank p = 𝒞.pRank p := by
-  sorry
+  obtain ⟨E, hE, a, t, Y, hY, hsplit⟩ := exists_split_factors p 𝒥 z hk hg hp 𝒢 hf hn
+  obtain ⟨𝒜, h𝒜⟩ := hsplit n le_rfl qZ 𝒥Z
+  let T := AbelianVariety.trivial E
+  refine ⟨E, hE, Unit, inferInstance, fun _ ↦ _, fun _ ↦ T, fun _ ↦ 𝟙 _, fun _ ↦ 𝟙 _,
+    fun _ ↦ AbelianVariety.toTrivial _, fun _ ↦ AbelianVariety.fromTrivial _, 1, fun _ ↦ 1,
+    one_pos, ?_, fun _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨one_pos, Subsingleton.elim _ _⟩,
+    fun _ ↦ ⟨𝒜, trivialGoodModel _, ?_⟩⟩
+  · simp only [Finset.univ_unique, Finset.sum_singleton, Category.id_comp, Nat.cast_one]
+    rfl
+  · exact (h𝒜.pRank_eq_zero hY).trans (trivialGoodModel_pRank _ p).symm
 
 variable {𝒥 z} in
 /-- **Proposition 3.1** (`prop:metrored`, metrodisks.tex l.10–16) for `M = 1`: at every level

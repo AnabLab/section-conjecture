@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.Defect
 import SectionConjecture.AbelianVarieties.Local.Existence
+import SectionConjecture.Standard.OpenSubgroupTorsion
 
 /-!
 # Local logarithms over `EmbCp p σ`
@@ -54,7 +55,21 @@ contain such a `U` (`LogBound.SmallDivision.Disk`). Over a finite extension of `
 compactness (`AV.Local.small_multiple`); `ℂ_p` is not locally compact. -/
 theorem returns {A : SAV.AbVar K} (O : OriginChart A) (P : A.Point (EmbCp p σ)) :
     Local.Returns O P := by
-  sorry
+  classical
+  intro s₀ r hr
+  obtain ⟨g, hg⟩ := Algebra.FiniteType.out (R := K) (A := O.R)
+  let s := g ∪ s₀
+  have hs : Algebra.adjoin K (s : Set O.R) = ⊤ := eq_top_iff.mpr (hg ▸
+    Algebra.adjoin_mono (Finset.coe_subset.mpr Finset.subset_union_left))
+  obtain ⟨t, ht⟩ := Local.exists_smallRadius O (EmbCp p σ) hs
+  have ht' : Local.SmallRadius O s (EmbCp p σ) (min t (r / 2)) :=
+    ht.mono (lt_min ht.1 (half_pos hr)) (min_le_left _ _)
+  let : Algebra K ℂ_[p] := σ.toAlgebra
+  obtain ⟨n, hn, hP⟩ := Standard.exists_pos_nsmul_mem_of_isOpen O s hs
+    (Local.symBallSubgroup O s (EmbCp p σ) ht') (Local.isOpen_symBall hs ht') P
+  obtain ⟨x, hx, hnear⟩ := hP.1
+  exact ⟨n, x, hn, hx, fun a ha => (hnear a (Finset.mem_union_right _ ha)).trans_lt
+    ((min_le_right _ _).trans_lt (half_lt_self hr))⟩
 
 /-- **Local logarithms over `ℂ_p`.** Every origin chart of an abelian variety over `K` has a
 logarithm on `A(ℂ_p)`, with `K` acting through `σ`. -/
