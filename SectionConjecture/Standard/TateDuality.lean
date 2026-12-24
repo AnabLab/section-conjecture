@@ -1,6 +1,9 @@
 import SectionConjecture.Standard.IsotropicRank
 import SectionConjecture.Standard.KummerLocalization
+import SectionConjecture.Standard.CocycleRepresentatives
 import SectionConjecture.Standard.LocalInvariant
+import SectionConjecture.Standard.FiniteTateDuality
+import SectionConjecture.Standard.TateModuleH1
 import SectionConjecture.PartI.LocalTower
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
 import TauCeti.RepresentationTheory.Homological.ContCohomology.RestrictScalars
@@ -14,6 +17,7 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.RestrictScala
 import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete
 import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
 import Mathlib.RepresentationTheory.Homological.ContCohomology.LowDegree
+import SectionConjecture.Standard.CycloLevels
 
 /-!
 # Local Tate duality and global reciprocity for `V_pA` (statements)
@@ -423,8 +427,6 @@ variable {k : Type} [Field k] [CharZero k] (A : AbVar k) (L : Type) [Field L] [A
   [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [CharZero L]
   (p : ℕ) [Fact p.Prime]
 
-open ValuativeRel in
-open scoped Valued in
 /-- **Standard result.** `H⁰(G_L, T_pA) = 0` (draft §5, `splitglobal.tex` l.343 and §6,
 `cuttest.tex` l.21). Each level of a fixed Tate vector descends to an `L`-point. These points
 form a compatible division tower, which vanishes by separation by finite quotients. -/
@@ -448,35 +450,28 @@ theorem subsingleton_tateRep_H0 : Subsingleton (continuousCohomology 0 (tateRep 
     apply A.map_injective (toClosure k L)
     rw [map_nsmul, hP, hP]
     exact congrArg Subtype.val (TateModule.proj_succ v n)
-  -- Equip the local field with the ultrametric norm inducing its given topology.
-  let := IsTopologicalAddGroup.rightUniformSpace L
-  have := isUniformAddGroup_of_addCommGroup (G := L)
-  let : (Valued.v (R := L)).RankOne :=
-    { hom' := (IsRankLeOne.nonempty.some.emb (R := L)).comp
-        MonoidWithZeroHom.ValueGroup₀.embedding
-      strictMono' := IsRankLeOne.nonempty.some.strictMono.comp
-        MonoidWithZeroHom.ValueGroup₀.embedding_strictMono }
-  have : ProperSpace L := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace L
   have hzero := PartI.eq_zero_of_compatible_tower
-    (AV.Local.eq_zero_of_forall_nsmul_local (G := A)) (Fact.out : p.Prime) P ht hs
+    (AV.Local.eq_zero_of_forall_nsmul_nonarchimedean_local_field (G := A))
+    (Fact.out : p.Prime) P ht hs
   change t = 0
   refine Subtype.ext (TateModule.ext fun n ↦ Subtype.ext ?_)
   change (TateModule.proj n v).val = 0
   rw [← hP, hzero, map_zero]
 
-/-- **Standard result.** `H²(G_L, T_pA)` is torsion: it is finite, dual to the `p`-power torsion of
-the dual abelian variety over `L` (Milne, *Arithmetic Duality Theorems*, I.2 and I.3). No Lean
-proof: Mathlib, TauCeti and openai/math have no local Tate duality and no local cohomology of
-abelian varieties. -/
+/-- **Standard result.** `H²(G_L, T_pA)` is torsion. Finite local Tate duality (J. S. Milne,
+*Arithmetic Duality Theorems*, 2nd ed., I, Corollary 2.3) bounds the exponents at all levels by
+that of the rational `p`-primary torsion of the dual abelian variety. The finite-level projections
+detect classes by finiteness of local `H¹` with finite coefficients. -/
 theorem exists_nsmul_eq_zero_tateRep_H2 (x : continuousCohomology 2 (tateRep A L p)) :
     ∃ m : ℕ, m ≠ 0 ∧ m • x = 0 := by
-  sorry
+  obtain ⟨m, hm, h⟩ := exists_annihilator_tateRep_H2 A L p
+  exact ⟨m, hm, h x⟩
 
 /-- **Standard result.** `H¹(G_L, T_pA)` is finitely generated over `ℤ_p` (Tate; Milne, *Arithmetic
 Duality Theorems*, I.2). No Lean proof: Mathlib, TauCeti and openai/math have no local Tate duality
 and no local cohomology of abelian varieties. -/
-theorem finite_tateRep_H1 : Module.Finite ℤ_[p] (continuousCohomology 1 (tateRep A L p)) := by
-  sorry
+theorem finite_tateRep_H1 : Module.Finite ℤ_[p] (continuousCohomology 1 (tateRep A L p)) :=
+  finite_tateRep_H1_of_isNonarchimedeanLocalField
 
 variable {A L p}
 
@@ -1030,16 +1025,85 @@ def levelClass (n : ℕ) :
   AddMonoidHom.mk' (fun x ↦ ContinuousCohomology.coeffMap (levelProj A L p n) 1
       ((restrictScalarsIntEquiv (tateRep A L p) 1).symm x)) fun x y ↦ by simp [map_add]
 
-/-- **Standard result.** A class of `H¹(G_L, T_pA)` is determined by its images in the
-`H¹(G_L, A[p^n])`. For a profinite group and a module `T = lim T/p^n` with finite levels, the
-kernel of `H¹(G, T) → lim H¹(G, T/p^n)` is `lim¹ H⁰(G, T/p^n)`, which vanishes because the
-`H⁰(G, A[p^n])` are finite (J. Tate, *Relations between K₂ and Galois cohomology*, Invent. Math.
-36 (1976), §2; J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of Number Fields*, 2nd ed.,
-(2.7.6)). No Lean proof: Mathlib, TauCeti and openai/math compare continuous cohomology with
-limits only for discrete coefficients. -/
+/-- A family of continuous equations on the Tate module that admits a simultaneous solution
+at every finite level admits a simultaneous solution in the Tate module. -/
+private theorem exists_level_solution
+    (u : Field.absoluteGaloisGroup L → tateRep A L p → tateRep A L p)
+    (hu : ∀ g, Continuous (u g))
+    (h : ∀ n : ℕ, ∃ t, ∀ g, levelProjHom A L p n (u g t) = 0) :
+    ∃ t, ∀ g, u g t = 0 := by
+  let : ∀ n, Finite (TateModuleLevel p (A.Point (AlgebraicClosure L)) n) :=
+    fun n ↦ Nat.finite_of_card_ne_zero (by
+      rw [card_tateModuleLevel_eq A (AlgebraicClosure L) p n]
+      exact pow_ne_zero _ (pow_ne_zero _ (Fact.out : p.Prime).ne_zero))
+  let : CompactSpace (tateRep A L p) := inferInstanceAs (CompactSpace (TateMod A L p))
+  let S (n : ℕ) : Set (tateRep A L p) := {t | ∀ g, levelProjHom A L p n (u g t) = 0}
+  have hclosed (n : ℕ) : IsClosed (S n) := by
+    change IsClosed {t : tateRep A L p | ∀ g, levelProjHom A L p n (u g t) = 0}
+    rw [Set.ofPred_forall]
+    exact isClosed_iInter fun g ↦
+      isClosed_eq ((continuous_levelProjHom A L p n).comp (hu g)) continuous_const
+  have hstep (n : ℕ) : S (n + 1) ⊆ S n := by
+    intro t ht g
+    apply LevelPt.val_injective
+    let x : TateMod A L p := u g t
+    change (TateModule.proj n x : A.Point (AlgebraicClosure L)) = 0
+    have hz : (TateModule.proj (n + 1) x : A.Point (AlgebraicClosure L)) = 0 :=
+      congrArg LevelPt.val (ht g)
+    rw [TateModule.coe_proj_eq_pow_sub_nsmul x (Nat.le_succ n), hz, smul_zero]
+  obtain ⟨t, ht⟩ :=
+    IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed S hstep h
+      (hclosed 0).isCompact hclosed
+  refine ⟨t, fun g ↦ ?_⟩
+  let x : TateMod A L p := u g t
+  change x = (0 : TateMod A L p)
+  refine TateModule.ext fun n ↦ ?_
+  rw [map_zero]
+  exact (Set.mem_iInter.mp ht n) g
+
+/-- A class of `H¹(G_L, T_pA)` is determined by its images in `H¹(G_L, A[p^n])`
+(Tate, *Relations between K₂ and Galois cohomology*, §2). For a cocycle representing the class,
+the possible coboundary witnesses modulo `p^n` form nested nonempty closed subsets of the Tate
+module. Compactness supplies a single witness at every level. -/
 theorem eq_zero_of_forall_levelClass_eq_zero (x : continuousCohomology 1 (tateRep A L p))
     (hx : ∀ n, levelClass A L p n x = 0) : x = 0 := by
-  sorry
+  let G := Field.absoluteGaloisGroup L
+  let T := tateRep A L p
+  let X := TopRep.restrictScalarsInt.obj T
+  have hX : Continuous fun q : G × X ↦ X.ρ q.1 q.2 :=
+    continuous_tateRep A L p
+  let xZ := (restrictScalarsIntEquiv T 1).symm x
+  obtain ⟨z, hz⟩ := cocycleClass_surjective hX xZ
+  let c : G → T := z.val
+  let u (g : G) (t : T) : T := c g - (T.ρ g t - t)
+  have hu (g : G) : Continuous (u g) :=
+    continuous_const.sub ((T.ρ g).cont.sub continuous_id)
+  have hn (n : ℕ) : ∃ t, ∀ g, levelProjHom A L p n (u g t) = 0 := by
+    let Y := levelRep A L p n
+    have hY : Continuous fun q : G × Y ↦ Y.ρ q.1 q.2 :=
+      (continuous_smul : Continuous fun q : G × LevelPt A L p n ↦ q.1 • q.2)
+    let q := levelProj A L p n
+    let zₙ : contZ1 Y := ⟨_, comp_mem_contZ1 (ContinuousMonoidHom.id G) q z⟩
+    have hzₙ : cocycleClass hY zₙ = 0 := by
+      rw [← map_cocycleClass (ContinuousMonoidHom.id G) q hX hY z, hz]
+      exact hx n
+    obtain ⟨s, hs⟩ := coboundary_of_cocycleClass_eq_zero hY zₙ hzₙ
+    obtain ⟨t, ht⟩ := levelProjHom_surjective A L p n s
+    refine ⟨t, fun g ↦ ?_⟩
+    dsimp only [u]
+    rw [map_sub, map_sub, ← levelRep_ρ_levelProjHom, ht]
+    exact sub_eq_zero.mpr (hs g)
+  obtain ⟨t, ht⟩ := exists_level_solution A L p u hu hn
+  let tZ : X := t
+  have hc : z = ⟨_, coboundary_mem_contZ1 hX tZ⟩ := by
+    apply Subtype.ext
+    funext g
+    have h : c g = T.ρ g t - t := sub_eq_zero.mp (ht g)
+    exact h
+  apply (restrictScalarsIntEquiv T 1).symm.injective
+  change xZ = (restrictScalarsIntEquiv T 1).symm 0
+  rw [map_zero, ← hz, hc]
+  exact cocycleClass_coboundary hX tZ
 
 theorem coeffMap_coeffMap_apply {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
     {X Y Z : TopRep.{0} ℤ G} (f : X ⟶ Y) (g : Y ⟶ Z) (n : ℕ) (c : continuousCohomology n X) :
@@ -1199,7 +1263,28 @@ continuous cohomology of `ℤ_p(1) = lim μ_{p^k}` is the limit of these, since 
 Mathlib, TauCeti and openai/math have no computation of `H²(G_L, ℤ_p(1))`. -/
 theorem nonempty_linearEquiv_cycloRep_H2 :
     Nonempty (continuousCohomology 2 (cycloRep L p) ≃ₗ[ℤ_[p]] ℤ_[p]) := by
-  sorry
+  -- The invariants `cycloInv L p k` identify `H²(G_L, ℤ_p(1))` with the compatible families in
+  -- `ℚ/ℤ` (`nonempty_linearEquiv_padicInt`): they detect classes by Hilbert 90 (as in
+  -- `eq_zero_of_forall_cycloInv_eq_zero` below) and attain every family by `lim¹ = 0`
+  -- (`exists_inv_coeffMap_eq`).
+  have (j : ℕ) : NeZero ((p ^ j : ℕ) : L) :=
+    ⟨Nat.cast_ne_zero.2 (pow_ne_zero j (Fact.out : p.Prime).ne_zero)⟩
+  let E := restrictScalarsIntEquiv (cycloRep L p) 2
+  have he (m : ℕ) (x : cycloZ L p) : (cycloToMu L p m).hom x =
+      PadicTateTwist.proj m ((Homeomorph.refl (PadicTateTwist p (AlgebraicClosure L))) x) := rfl
+  refine nonempty_linearEquiv_padicInt (fun k ↦ cycloInv L p k) (fun k x ↦ nsmul_inv _)
+    (fun k x ↦ inv_coeffMap_succ _ he (E.symm x) k) (fun x hx ↦ ?_) fun a ha hs ↦ ?_
+  · apply E.symm.injective
+    rw [map_zero]
+    refine eq_zero_of_forall_units_eq_zero L p _ fun n ↦ (brInv_bijective L).injective ?_
+    have hz : brInv L 0 = 0 := by
+      have h := brInv_add L 0 0
+      rwa [add_zero, left_eq_add] at h
+    rw [hz, cycloToUnits, ContinuousCohomology.coeffMap_comp, ConcreteCategory.comp_apply]
+    exact hx n
+  · obtain ⟨z, hz⟩ := exists_inv_coeffMap_eq _ he a ha hs
+    exact ⟨E z, fun k ↦ (congrArg (fun y ↦ inv L (p ^ k)
+      (ContinuousCohomology.coeffMap (cycloToMu L p k) 2 y)) (E.symm_apply_apply z)).trans (hz k)⟩
 
 variable (A L p) in
 /-- **Standard result.** The integral Kummer image has half the rank of `H¹(G_L, T_pA)`, for `L` a

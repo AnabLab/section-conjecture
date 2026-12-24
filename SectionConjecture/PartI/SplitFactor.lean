@@ -1,6 +1,8 @@
+import SectionConjecture.PartI.GeomKernelFinite
 import SectionConjecture.PartI.MetroClassesLocal
 import SectionConjecture.PartI.LocalGamma
 import SectionConjecture.Standard.HochschildSerreCup
+import SectionConjecture.Standard.HochschildSerreFinite
 import SectionConjecture.Standard.LocalGaloisCohomology
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.RestrictScalars
@@ -35,9 +37,12 @@ The local group `Π_v = OuterPullback ρ_v` for `ρ_v = ρ ∘ ι` (P2's `localO
 * `IsPairingMeasure tr d c μ`: `μ ∈ Λ` is the measure of `(d, c)`: its coefficients at finite
   levels are the traces of the cup products (l.421–426).
 * `splitfactor`: Lemma 5.4, from two local steps:
-  * `exists_levelEdgeMod_eq_local` (`sorry`): every compatible system of edge classes of `Π_v`
+  * `exists_levelEdgeMod_eq_local`: every compatible system of edge classes of `Π_v`
     is the edge system of an integral class of geometric degree zero (the local twin of
-    `exists_levelEdgeMod_eq`, l.124–129 and l.172–183);
+    `exists_levelEdgeMod_eq`, l.124–129 and l.172–183). It is proved as the global one, from
+    `levelEdge_surjective_local` and `LevelEdgeLim.finite_fixedPoints_local`, with the local
+    `Standard.subsingleton_continuousCohomology_padic` and
+    `Standard.finite_continuousCohomology_padic` in place of their `G_{K,S}` versions;
   * `intDotPairing_cup_eq_zero`: the cup product of two classes of geometric degree zero
     with zero edge classes vanishes ("filtration three vanishes", l.541–543).
 
@@ -48,11 +53,15 @@ The local group `Π_v = OuterPullback ρ_v` for `ρ_v = ρ ∘ ι` (P2's `localO
   * modulo `p^m` (`map_intTwistReduce_cup`, `levelDotPairing`), the reduction of the first class
     restricts to zero on `incl(Δ)` and that of the second is inflated from `Π_v ⧸ incl(Δ) ≅ G_k`
     (`edge_eq_zero_iff`), so their cup product lies in filtration three, which vanishes because
-    `cd_p G_k = 2` (`Standard.cup_inflation_eq_zero_of_restriction_eq_zero`, `sorry`, and
+    `cd_p G_k = 2` (`Standard.cup_inflation_eq_zero_of_restriction_eq_zero` and
     `cohomologicalDimensionLE_quotient_geomKernel`);
   * the lift to `ℤ_p` (`eq_zero_of_map_intTwistReduce_eq_zero`) uses Tate's `lim¹` sequence
     (`Standard.eq_zero_of_map_eq_zero_of_isInverseLimit`) and the finiteness of the cohomology of
-    `Π_v` with finite coefficients (`finite_continuousCohomology_local`, `sorry`, l.126–129).
+    `Π_v` with finite coefficients (`finite_continuousCohomology_local`, l.126–129). That holds
+    for the extension `1 → incl(Δ) → Π_v → G_k → 1` by Hochschild–Serre
+    (`Standard.finite_continuousCohomology_of_normal`), since it holds for `incl(Δ)`
+    (`finite_continuousCohomology_geomKernel`) and for `G_k` (Tate,
+    `Standard.finite_continuousCohomology_padic`).
 -/
 
 noncomputable section
@@ -1200,6 +1209,65 @@ variable {K F : Type} [Field K] [Field F] [Algebra K F] [CharZero F] (p : ℕ) [
   [Finite (Gamma ρ ⧸ H)] (hρ : Continuous ρ) (hχ : Continuous χ)
   (hH : IsOpen (H : Set (Gamma ρ)))
 
+/-- **The local edge map is onto at each finite level** (draft §5, splitglobal.tex l.164–168,
+for the local group `Π_v` of l.172–183). Let `k` be a finite extension of `ℚ_p` and
+`ρ : G_k → Out(Δ)` a continuous outer action on `Δ = GeomProP K F p`. Then, for
+`M = ℤ/p^m[Γ/H](1)`, every class of `H¹(Π ⧸ incl(Δ), H¹(incl(Δ), M))` is the edge class of a
+class of `H²(Π, M)₁`, for any open subgroup `H ≤ Γ` of finite index. This is the local twin of
+`levelEdge_surjective`, with no condition on `p`.
+
+By #760's `edge_surjective`, it suffices that `H³(Π ⧸ incl(Δ), M^{incl(Δ)}) = 0`. Moving along
+`Π ⧸ incl(Δ) ≅ G_k` (`toQuotientGeomKernel`, `LevelEdgeLim.map_injective_of_section`), this is
+the vanishing of `H³(G_k, -)` on finite modules
+(`Standard.subsingleton_continuousCohomology_padic`). -/
+theorem levelEdge_surjective_local (m : ℕ) (w : LevelEdgeH p s χ H hρ hχ hH m) :
+    ∃ z ∈ restrictionKernel (OuterPullback ρ) (LevelMod p s χ H m) (geomKernel ρ),
+      edge (levelEdgeCoeffs p s χ H m hρ hχ hH) z = w := by
+  have := LevelMod.continuousSMul p s χ H m hρ hχ hH
+  have : T2Space (Field.absoluteGaloisGroup k) := krullTopology_t2
+  have : Finite (LevelMod p s χ H m) := LevelEdgeLim.finite_levelMod p s χ H m
+  refine edge_surjective (levelEdgeCoeffs p s χ H m hρ hχ hH) (LevelEdgeLim.isClosed_geomKernel ρ)
+    ?_ w
+  let M := FixedPoints.addSubgroup (geomKernel ρ) (LevelMod p s χ H m)
+  let X := ofDiscreteModule ℤ (OuterPullback ρ ⧸ geomKernel ρ) M
+  let φ := toQuotientGeomKernel ρ
+  let ψ : (OuterPullback ρ ⧸ geomKernel ρ) →ₜ* Field.absoluteGaloisGroup k :=
+    ⟨(quotientGeomKernelEquiv ρ).toMonoidHom, continuous_quotientGeomKernelEquiv ρ⟩
+  have hφψ : ∀ g, φ (ψ g) = g := fun g ↦ (quotientGeomKernelEquiv ρ).symm_apply_apply g
+  have hfin : Standard.IsFiniteDiscrete k
+      (TopRep.res (φ : Field.absoluteGaloisGroup k →* (OuterPullback ρ ⧸ geomKernel ρ)) X) :=
+    { finite := inferInstanceAs (Finite M)
+      discrete := inferInstanceAs (DiscreteTopology M)
+      continuous_action := by
+        change Continuous fun x : Field.absoluteGaloisGroup k × M ↦ φ x.1 • x.2
+        exact continuous_smul.comp ((φ.continuous.comp continuous_fst).prodMk continuous_snd) }
+  have := Standard.subsingleton_continuousCohomology_padic p k _ hfin (n := 3) le_rfl
+  exact (LevelEdgeLim.map_injective_of_section φ ψ hφψ X 3).subsingleton
+
+omit [TotallyDisconnectedSpace (OuterPullback ρ)] in
+/-- **`Hⁿ(Π ⧸ incl(Δ), M ^ incl(Δ))` is finite** for `M = ℤ/p^m[Γ/H](1)` and the local group
+(draft §5, splitglobal.tex l.124–129): it embeds into `Hⁿ(G_k, M ^ incl(Δ))` along
+`Π ⧸ incl(Δ) ≅ G_k`, which is finite by `Standard.finite_continuousCohomology_padic`. This is
+the local twin of `LevelEdgeLim.finite_fixedPoints`, with no condition on `p`. -/
+theorem LevelEdgeLim.finite_fixedPoints_local (m n : ℕ) :
+    Finite (continuousCohomology n (ofDiscreteModule ℤ (OuterPullback ρ ⧸ geomKernel ρ)
+      (FixedPoints.addSubgroup (geomKernel ρ) (levelEdgeCoeffs p s χ H m hρ hχ hH).M))) := by
+  have : T2Space (Field.absoluteGaloisGroup k) := krullTopology_t2
+  let φ := toQuotientGeomKernel ρ
+  let ψ : OuterPullback ρ ⧸ geomKernel ρ →ₜ* Field.absoluteGaloisGroup k :=
+    ⟨(quotientGeomKernelEquiv ρ).toMonoidHom, continuous_quotientGeomKernelEquiv ρ⟩
+  have hφψ : ∀ q, φ (ψ q) = q := fun q ↦ (quotientGeomKernelEquiv ρ).symm_apply_apply q
+  set A := FixedPoints.addSubgroup (geomKernel ρ) (levelEdgeCoeffs p s χ H m hρ hχ hH).M
+  have : Finite (levelEdgeCoeffs p s χ H m hρ hχ hH).M := LevelEdgeLim.finite_levelMod p s χ H m
+  have : Finite A := inferInstance
+  have hfin : Finite (continuousCohomology n
+      (TopRep.res φ.toMonoidHom (ofDiscreteModule ℤ (OuterPullback ρ ⧸ geomKernel ρ) A))) := by
+    refine Standard.finite_continuousCohomology_padic p k _
+      ⟨this, inferInstanceAs (DiscreteTopology A), ?_⟩ n
+    exact (continuous_smul : Continuous fun x : (OuterPullback ρ ⧸ geomKernel ρ) × A ↦
+      x.1 • x.2).comp ((φ.continuous_toFun.comp continuous_fst).prodMk continuous_snd)
+  exact @Finite.of_injective _ _ hfin _ (LevelEdgeLim.map_injective_of_section φ ψ hφψ _ n)
+
 /-- **The local edge map is onto with `ℤ_p` coefficients** (draft §5, splitglobal.tex
 l.124–129, l.164–168 and l.172–183). Let `k` be a finite extension of `ℚ_p`, `F/K` the function
 field of a curve of genus `≥ 2` and `ρ : G_k → Out(Δ)` a continuous outer action on
@@ -1225,7 +1293,102 @@ theorem exists_levelEdgeMod_eq_local (hF : IsCurveFunctionField K F) (hg : 2 ≤
     ∃ z : continuousCohomology 2 (twistPermRep p s χ H),
       ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 z = 0 ∧
         ∀ m, levelEdgeMod p s χ H hρ hχ hH m z = y m := by
-  sorry
+  -- the fibres `E_m` of the edge map over `y_m` are finite and nonempty
+  have : ∀ j, Finite ((LevelEdgeLim.fibreFunctor p s χ H hρ hχ hH hy).obj j) := fun j ↦
+    LevelEdgeLim.finite_fibre p s χ H hρ hχ hH y j.unop
+      (LevelEdgeLim.finite_fixedPoints_local p s χ H hρ hχ hH j.unop 2)
+  have : ∀ j, Nonempty ((LevelEdgeLim.fibreFunctor p s χ H hρ hχ hH hy).obj j) := fun j ↦ by
+    obtain ⟨w, hw, hwy⟩ := levelEdge_surjective_local p s χ H hρ hχ hH j.unop (y j.unop)
+    exact ⟨⟨w, hw, hwy⟩⟩
+  -- a compatible system of classes `w_m ∈ E_m`
+  obtain ⟨u, hu⟩ := nonempty_sections_of_finite_inverse_system
+    (LevelEdgeLim.fibreFunctor p s χ H hρ hχ hH hy)
+  let w : ∀ m, continuousCohomology 2 (levelModRep p s χ H m) := fun m ↦ (u (Opposite.op m)).1
+  have hw : ∀ m, ContinuousCohomology.map (ContinuousMonoidHom.id _)
+      (levelModCast p s χ H (Nat.le_succ m)) 2 (w (m + 1)) = w m := fun m ↦
+    congrArg Subtype.val (hu (homOfLE (Nat.le_succ m)).op)
+  -- its lift to `ℤ_p` coefficients
+  obtain ⟨z, hz⟩ := Standard.exists_map_eq_of_isInverseLimit _ _
+    (LevelEdgeLim.isFiniteDiscreteRep_levelModRep p s χ H hρ hχ hH) (fun m ↦ levelReduce p s χ H m)
+    (fun m ↦ levelModCast p s χ H (Nat.le_succ m))
+    (fun m ↦ LevelEdgeLim.levelModCast_surjective p s χ H (Nat.le_succ m))
+    (fun m ↦ levelReduce_comp_levelModCast p s χ H (Nat.le_succ m))
+    (LevelEdgeLim.isEmbedding_levelReduce p s χ H) (LevelEdgeLim.exists_levelReduce_eq p s χ H) 2
+    w hw
+  refine ⟨ContCohomology.restrictScalarsIntEquiv (twistPermRep p s χ H) 2 z, ?_, fun m ↦ ?_⟩
+  · -- geometric degree zero, since the reductions of the lift are the `w_m ∈ H²(Π, M)₁`
+    have : CharZero K := (RingHom.charZero_iff (algebraMap K F).injective).2 inferInstance
+    refine LevelEdgeLim.map_inclHom_eq_zero p s χ H hρ hχ hH
+      (LevelEdgeLim.isTopologicallyFinitelyGenerated p hF) z fun m ↦ ?_
+    rw [hz m]
+    exact (u (Opposite.op m)).2.1
+  · rw [levelEdgeMod, reduceH, AddEquiv.symm_apply_apply, hz m]
+    exact (u (Opposite.op m)).2.2
+
+/-- **`incl(Δ)` has finite cohomology with finite coefficients** (draft §5, splitglobal.tex
+l.126–129): in the setting of `finite_continuousCohomology_local`, `Hᵇ(incl(Δ), A)` is finite for
+every finite discrete `incl(Δ)`-module `A` and every `b`. These are the coefficients of the
+`E₂` terms of the Hochschild–Serre spectral sequence of `1 → incl(Δ) → Π → G_k → 1`.
+
+Proof (the two cases are in `PartI/GeomKernelFinite.lean`): `Δ` is the pro-`p` completion of
+the surface group `Γ_g`, `g = genus K F`
+(`Standard.nonempty_continuousMulEquiv_completion_surfaceGroup`), hence the one-relator pro-`p`
+group `⟨x₁, …, x_{2g} ∣ (x₁, x₂) ⋯ (x_{2g-1}, x_{2g})⟩` (a pro-`p` completion of a presented
+group is presented by the same generators and relators, `nonempty_continuousMulEquiv_geomProP`).
+* For `g ≥ 2` (`finite_continuousCohomology_geomKernel_of_continuousMulEquiv`), `Δ` has trivial
+  centre (`center_geomProP_eq_bot`), so `incl : Δ → incl(Δ)` is an isomorphism of topological
+  groups (`inclRangeInv`). By Labute's criterion the one-relator group is a Demushkin group of
+  rank `2g` (TauCeti's `isDemushkin_presentedProP_demushkinWordNeTwo`; J.-P. Serre, *Galois
+  Cohomology*, Ch. I, §4.5), infinite, so `cd_p Δ = 2`
+  (`IsDemushkin.cohomologicalDimensionAt_eq_two`) and `Hᵇ(Δ, 𝔽_p)` is finite for every `b`
+  (`finite_cohomFp_of_isDemushkin`). Hence `Hᵇ(Δ, A)` is finite for finite `p`-primary `A`
+  (`IsProP.finite_continuousCohomology_of_finite_cohomFp`), and it vanishes for `b > 0` when `A`
+  has order prime to `p`, as `Δ` is pro-`p`. A finite `A` is an extension of a module of order
+  prime to `p` by its `p`-primary part.
+* For `g ≤ 1` (`finite_continuousCohomology_geomKernel_of_isMulCommutative`), `Γ_g` is trivial
+  or `ℤ²`, so `Δ` is abelian (`isMulCommutative_geomProP`) and `incl(Δ)`, made of conjugations
+  by elements of `Δ`, is trivial: `Hᵇ(incl(Δ), A)` vanishes for `b > 0`, and `H⁰ ⊆ A` is
+  finite. -/
+theorem finite_continuousCohomology_geomKernel (hF : IsCurveFunctionField K F)
+    [T2Space (OuterPullback ρ)] (A : Type) [AddCommGroup A] [TopologicalSpace A]
+    [DiscreteTopology A] [DistribMulAction (geomKernel ρ) A] [ContinuousSMul (geomKernel ρ) A]
+    [Finite A] (b : ℕ) :
+    Finite (continuousCohomology b (ofDiscreteModule ℤ (geomKernel ρ) A)) := by
+  have : CharZero K := (RingHom.charZero_iff (algebraMap K F).injective).2 inferInstance
+  rcases lt_or_ge (genus K F) 2 with hg | hg
+  · have := isMulCommutative_geomProP hF (by omega) p
+    exact finite_continuousCohomology_geomKernel_of_isMulCommutative ρ A b
+  · obtain ⟨e⟩ := nonempty_continuousMulEquiv_geomProP hF p
+    exact finite_continuousCohomology_geomKernel_of_continuousMulEquiv ρ (by omega) e
+      (center_geomProP_eq_bot hF hg p) A b
+
+omit [CharZero F] [TotallyDisconnectedSpace (OuterPullback ρ)] in
+/-- **`Π ⧸ incl(Δ)` has finite cohomology with finite coefficients**: the quotient is `G_k`
+(`toQuotientGeomKernel`), whose cohomology with finite coefficients is finite
+(`Standard.finite_continuousCohomology_padic`, Tate). -/
+theorem finite_continuousCohomology_quotient_geomKernel [T2Space (OuterPullback ρ)]
+    (B : Type) [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
+    [DistribMulAction (OuterPullback ρ ⧸ geomKernel ρ) B]
+    [ContinuousSMul (OuterPullback ρ ⧸ geomKernel ρ) B] [Finite B] (a : ℕ) :
+    Finite (continuousCohomology a (ofDiscreteModule ℤ (OuterPullback ρ ⧸ geomKernel ρ) B)) := by
+  have : T2Space (Field.absoluteGaloisGroup k) := krullTopology_t2
+  let X := ofDiscreteModule ℤ (OuterPullback ρ ⧸ geomKernel ρ) B
+  let φ := toQuotientGeomKernel ρ
+  let ψ : (OuterPullback ρ ⧸ geomKernel ρ) →ₜ* Field.absoluteGaloisGroup k :=
+    ⟨(quotientGeomKernelEquiv ρ).toMonoidHom, continuous_quotientGeomKernelEquiv ρ⟩
+  have hφψ : ∀ g, φ (ψ g) = g := fun g ↦ (quotientGeomKernelEquiv ρ).symm_apply_apply g
+  have hX : IsSmoothDiscrete ℤ X :=
+    (isSmoothDiscrete_iff_continuousSMul X).mpr (inferInstanceAs (ContinuousSMul _ B))
+  have hinj := injective_map_of_rightInverse φ ψ hφψ X hX a
+  have hfin : Standard.IsFiniteDiscrete k
+      (TopRep.res (φ : Field.absoluteGaloisGroup k →* (OuterPullback ρ ⧸ geomKernel ρ)) X) :=
+    { finite := inferInstanceAs (Finite B)
+      discrete := inferInstanceAs (DiscreteTopology B)
+      continuous_action := by
+        change Continuous fun x : Field.absoluteGaloisGroup k × B ↦ φ x.1 • x.2
+        exact continuous_smul.comp ((φ.continuous.comp continuous_fst).prodMk continuous_snd) }
+  have := Standard.finite_continuousCohomology_padic p k _ hfin a
+  exact Finite.of_injective _ hinj
 
 /-- **Finite coefficients have finite cohomology** (draft §5, splitglobal.tex l.126–129: "All
 the systems of finite coefficients in the computations have finite cohomology at each level,
@@ -1248,7 +1411,17 @@ order prime to `p` vanishes in positive degrees. `H^a(G_k, -)` of a finite modul
 theorem finite_continuousCohomology_local (hF : IsCurveFunctionField K F)
     (M : TopRep.{0} ℤ (OuterPullback ρ)) (hM : Standard.IsFiniteDiscreteRep M) (n : ℕ) :
     Finite (continuousCohomology n M) := by
-  sorry
+  have := LevelEdgeLim.t2Space_outerPullback ρ
+  let : DistribMulAction (OuterPullback ρ) M.V := TopRep.distribMulAction M
+  have : Finite M.V := hM.finite
+  have : DiscreteTopology M.V := hM.discrete
+  have : ContinuousSMul (OuterPullback ρ) M.V := ⟨hM.continuous_action⟩
+  have h := Standard.finite_continuousCohomology_of_normal (geomKernel ρ)
+    (LevelEdgeLim.isClosed_geomKernel ρ)
+    (fun A _ _ _ _ _ _ b ↦ finite_continuousCohomology_geomKernel p hF A b)
+    (fun B _ _ _ _ _ _ a ↦ finite_continuousCohomology_quotient_geomKernel p B a) M.V n
+  exact Finite.of_equiv _
+    (ContCohomology.ofDiscreteModuleRestrictScalarsIntIso M n).toContinuousLinearEquiv.toEquiv
 
 omit [CharZero F] [TotallyDisconnectedSpace (OuterPullback ρ)] in
 /-- **`cd_p(Π ⧸ incl(Δ)) ≤ 2`**: the quotient is `G_k` (`toQuotientGeomKernel`), whose

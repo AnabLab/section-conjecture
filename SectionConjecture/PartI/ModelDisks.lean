@@ -1,6 +1,8 @@
 import SectionConjecture.PartI.GenericValuation
 import SectionConjecture.PartI.ChartDisk
 import SectionConjecture.PartI.SpecialFibrePoints
+import OAI.ArithmeticGeometry.Models.SpreadingOut.SmoothGeometricIntegrality
+import OAI.NumberTheory.Transcendence.Shared.Smooth
 
 /-!
 # The residue disks of a good model (step D3.8 of #869, the geometric part)
@@ -35,7 +37,8 @@ and the relation "`P` is centred at `x`" (`GoodModel.IsCentre`):
 * (b) `exists_residueDisk_eq_localSubring`: the residue disk with `R = 𝒪_{𝒳,x}` at a closed
   point `x`. It is proved from a standard étale chart at `x` (`exists_standardEtaleChart`, the
   geometry) and `exists_residueDisk_of_standardEtale` (`ChartDisk.lean`, the algebra: Hensel
-  lifting and reduction modulo `𝔪`);
+  lifting and reduction modulo `𝔪`). The chart is assembled from its parts: smoothness, the
+  relative dimension, the Nullstellensatz at `x`, the prime of `ξ`, and the stalks of `Spec S`;
 * (c) `exists_isUnit_localSubring`: the frame `f h^{p^N}`, a unit of `𝒪_{𝒳,x}`;
 * (d) `eq_of_le_localSubring`: a valuation ring over `𝒪_{ℂ_p}` that contains the local rings at
   two different points of `𝒳_s` is `O_Y`.
@@ -147,10 +150,10 @@ theorem eq_of_extends {W : OverInt p F} {l l' : Spec (.of W.1) ⟶ 𝒳.sch.left
     (Spec.map (CommRingCat.ofHom (algebraMap W.1 F))) (hl.trans hl'.symm)
 
 /-- The elements of `𝒪_{𝒳,x} ⊂ F` (`localSubring`) are the images of the germs at `x` under
-`stalkTo φ hx : 𝒪_{𝒳,x} → O_Y`. -/
+`Scheme.stalkTo φ hx : 𝒪_{𝒳,x} → O_Y`. -/
 theorem mem_localSubring_iff {OY : OverInt p F} {φ : Spec (.of OY.1) ⟶ 𝒳.sch.left}
     {x : 𝒳.sch.left} (hx : φ (closedPoint OY.1) ⤳ x) {g : F} :
-    g ∈ localSubring φ x ↔ ∃ t, ((stalkTo φ hx).hom t : F) = g := by
+    g ∈ localSubring φ x ↔ ∃ t, ((Scheme.stalkTo φ hx).hom t : F) = g := by
   rw [localSubring, dite_eq_left hx]
   constructor
   · rintro ⟨_, ⟨t, rfl⟩, rfl⟩
@@ -168,11 +171,11 @@ theorem exists_extends_of_localSubring_le {OY : OverInt p F} {φ : Spec (.of OY.
       Spec.map (CommRingCat.ofHom (algebraMap W.1 F)) ≫ l = 𝒳.genericPoint η ∧
         l (closedPoint W.1) ⤳ x := by
   let a : 𝒳.sch.left.presheaf.stalk x →+* W.1 :=
-    (OY.1.subtype.comp (stalkTo φ hx).hom).codRestrict W.1.toSubring
+    (OY.1.subtype.comp (Scheme.stalkTo φ hx).hom).codRestrict W.1.toSubring
       fun t => hW ((mem_localSubring_iff hx).mpr ⟨t, rfl⟩)
   refine ⟨Spec.map (CommRingCat.ofHom a) ≫ 𝒳.sch.left.fromSpecStalk x, ?_, ?_⟩
   · rw [← hφ, ← Category.assoc, ← Spec.map_comp]
-    conv_rhs => rw [← specMap_stalkTo φ hx, ← Category.assoc, ← Spec.map_comp]
+    conv_rhs => rw [← Scheme.specMap_stalkTo φ hx, ← Category.assoc, ← Spec.map_comp]
     rfl
   · exact 𝒳.sch.left.range_fromSpecStalk.le
       ⟨Spec.map (CommRingCat.ofHom a) (closedPoint W.1), rfl⟩
@@ -200,7 +203,7 @@ theorem trdeg_residueField_overInt_le_one (hη : Flat η.left ∧ Mono η.left) 
   let : Algebra (PadicComplexInt p) F := ((algebraMap ℂ_[p] F).comp (algebraMap _ _)).toAlgebra
   have : IsScalarTower (PadicComplexInt p) ℂ_[p] F := .of_algebraMap_eq fun _ => rfl
   have : IsScalarTower (PadicComplexInt p) W.1 F := .of_algebraMap_eq fun _ => rfl
-  exact trdeg_residueField_le.trans (X.trdeg_le_one η hη)
+  exact ValuationRing.trdeg_residueField_le.trans (X.trdeg_le_one η hη)
 
 /-- A morphism `Spec W → 𝒳` that extends the generic point maps the closed point into the special
 fibre. -/
@@ -239,8 +242,8 @@ for a point `x` of `𝒳_s`, consists of these residues. -/
 theorem range_residue_stalkTo_eq_of_le (hφ : 𝒳.IsSpecialFibreMap η OY φ)
     (hη : Flat η.left ∧ Mono η.left) {x : 𝒳.sch.left} (hx : φ (closedPoint OY.1) ⤳ x)
     {V : ValuationSubring (ResidueField OY.1)} (hV : V ≠ ⊤)
-    (hle : ((residue OY.1).comp (stalkTo φ hx).hom).range ≤ V.toSubring) :
-    ((residue OY.1).comp (stalkTo φ hx).hom).range = V.toSubring :=
+    (hle : ((residue OY.1).comp (Scheme.stalkTo φ hx).hom).range ≤ V.toSubring) :
+    ((residue OY.1).comp (Scheme.stalkTo φ hx).hom).range = V.toSubring :=
   SpecialFibre.range_residue_stalkTo_eq_of_le 𝒳.sch.hom φ (comp_hom_of_extends hφ.1) hφ.2.1
     (trdeg_residueField_overInt_le_one hη OY) hφ.bijective_stalkClosedPointTo.2 hx hV hle
 
@@ -250,14 +253,15 @@ theorem eq_of_apply_closedPoint_eq (hφ : 𝒳.IsSpecialFibreMap η OY φ) {W : 
     {l : Spec (.of W.1) ⟶ 𝒳.sch.left}
     (hl : Spec.map (CommRingCat.ofHom (algebraMap W.1 F)) ≫ l = 𝒳.genericPoint η)
     (h : l (closedPoint W.1) = φ (closedPoint OY.1)) : W = OY := by
-  let b := stalkTo l (specializes_of_eq h)
-  have hb : IsLocalHom b.hom := isLocalHom_stalkTo l h
+  let b := Scheme.stalkTo l (specializes_of_eq h)
+  have hb : IsLocalHom b.hom := Scheme.isLocalHom_stalkTo l h
   -- `𝒪_{𝒳,ξ} → O_Y ⊂ F` and `b : 𝒪_{𝒳,ξ} → W ⊂ F` agree
   have key (g : OY.1) :
       ∃ t, (Scheme.stalkClosedPointTo φ).hom t = g ∧ ((b.hom t : W.1) : F) = g := by
     obtain ⟨t, rfl⟩ := hφ.bijective_stalkClosedPointTo.2 g
-    have e := stalkTo_comp_eq_of_comp_eq (hl.trans hφ.1.symm) (specializes_of_eq h) specializes_rfl
-    rw [stalkTo_rfl] at e
+    have e := Scheme.stalkTo_comp_eq_of_comp_eq (hl.trans hφ.1.symm) (specializes_of_eq h)
+      specializes_rfl
+    rw [Scheme.stalkTo_rfl] at e
     exact ⟨t, rfl, congrArg (fun g => g.hom t) e⟩
   have hle : OY.1.toSubring ≤ W.1.toSubring := fun g hg => by
     obtain ⟨t, -, ht⟩ := key ⟨g, hg⟩
@@ -333,18 +337,18 @@ theorem exists_isCentre (hF0 : TauCeti.IsFunctionField (κ p) (ResidueField OY.1
   have hx : φ (closedPoint OY.1) ⤳ x := hφ.2.1 x
     ((congrArg (fun g => g (closedPoint P.integers)) hl').trans Spec_closedPoint)
   -- the residues of the elements of `𝒪_{𝒳,x}` lie in `𝒪_P`
-  have hres (t) : residue OY.1 ((stalkTo φ hx).hom t) ∈ P.integers := by
-    have h : ((stalkTo l specializes_rfl).hom t : ResidueField OY.1) =
-        residue OY.1 ((stalkTo φ hx).hom t) :=
-      congrArg (fun g => g.hom t) (stalkTo_comp_eq_of_comp_eq hl specializes_rfl hx)
-    exact h ▸ ((stalkTo l specializes_rfl).hom t).2
+  have hres (t) : residue OY.1 ((Scheme.stalkTo φ hx).hom t) ∈ P.integers := by
+    have h : ((Scheme.stalkTo l specializes_rfl).hom t : ResidueField OY.1) =
+        residue OY.1 ((Scheme.stalkTo φ hx).hom t) :=
+      congrArg (fun g => g.hom t) (Scheme.stalkTo_comp_eq_of_comp_eq hl specializes_rfl hx)
+    exact h ▸ ((Scheme.stalkTo l specializes_rfl).hom t).2
   refine ⟨x, hx, hφ.isClosed_singleton hη hx fun h => ?_, fun g hg => ?_⟩
   · -- `x ≠ ξ`: the residues of the elements of `𝒪_{𝒳,ξ} = O_Y` are all of `F_0 ≠ 𝒪_P`
     refine P.integers_ne_top (top_le_iff.mp fun e _ => ?_)
     obtain ⟨r, rfl⟩ := residue_surjective e
     obtain ⟨t, rfl⟩ := hφ.bijective_stalkClosedPointTo.2 r
-    have h1 := stalkSpecializes_stalkTo φ hx (specializes_of_eq h)
-    rw [stalkTo_rfl] at h1
+    have h1 := Scheme.stalkSpecializes_stalkTo φ hx (specializes_of_eq h)
+    rw [Scheme.stalkTo_rfl] at h1
     exact (congrArg (fun g => residue OY.1 (g.hom t)) h1) ▸ hres _
   · obtain ⟨t, rfl⟩ := (mem_localSubring_iff hx).mp hg
     exact P.mem_integers_iff_ord_nonneg.mp (hres t)
@@ -363,12 +367,235 @@ theorem eq_of_isCentre (x : 𝒳.sch.left) (hx : φ.base (IsLocalRing.closedPoin
     (hQ : IsCentre φ x Q) : P = Q := by
   -- `𝒪_P` consists of the residues of the elements of `𝒪_{𝒳,x}`
   have key (P : TauCeti.Place (κ p) (ResidueField OY.1)) (hP : IsCentre φ x P) :
-      ((residue OY.1).comp (stalkTo φ hx).hom).range = P.integers.toSubring := by
+      ((residue OY.1).comp (Scheme.stalkTo φ hx).hom).range = P.integers.toSubring := by
     refine hφ.range_residue_stalkTo_eq_of_le hη hx P.integers_ne_top ?_
     rintro _ ⟨t, rfl⟩
     exact P.mem_integers_iff_ord_nonneg.mpr (hP _ ((mem_localSubring_iff hx).mpr ⟨t, rfl⟩))
   exact TauCeti.Place.integers_injective
     (ValuationSubring.toSubring_injective ((key P hP).symm.trans (key Q hQ)))
+
+/-! ### The parts of `exists_standardEtaleChart`
+
+The chart at `x` is an open immersion `j : Spec S → 𝒳` over `Spec 𝒪_{ℂ_p}` whose image contains
+`x`, with `S` standard étale over `𝒪_{ℂ_p}[t_1, …, t_n]`. A point `y` of `Spec S` is a prime
+`y.asIdeal` of `S`. -/
+
+omit hη hφ in
+open OAI.ArithmeticGeometry.Models.SpreadingOut.SmoothGeometricIntegrality.Construction in
+/-- **`𝒳` is integral** (step of `exists_standardEtaleChart`). `𝒳` is smooth over the domain
+`𝒪_{ℂ_p}`, hence flat, and its generic fibre `X` is integral (`X` is geometrically integral).
+So `X` is schematically dense in `𝒳`, and `𝒳` is integral: openai/math's
+`smooth_model_integral_of_integral_generic`, used in the same way in chrisflav's #1072. -/
+theorem isIntegral_sch : IsIntegral 𝒳.sch.left := by
+  let O := PadicComplexInt p
+  have : IsIso 𝒳.generic.hom.left := inferInstanceAs (IsIso ((Over.forget _).map 𝒳.generic.hom))
+  have : IsIso 𝒳.generic.inv.left := inferInstanceAs (IsIso ((Over.forget _).map 𝒳.generic.inv))
+  have : IsIntegral X.toOver.left := GeometricallyIntegral.isIntegral_of_subsingleton X.toOver.hom
+  have : Nonempty ((genericFibre O).obj 𝒳.sch).left :=
+    ⟨𝒳.generic.inv.left (Classical.arbitrary _)⟩
+  have : IsIntegral ((genericFibre O).obj 𝒳.sch).left :=
+    isIntegral_of_isOpenImmersion 𝒳.generic.hom.left
+  exact smooth_model_integral_of_integral_generic (algebraMap O ℂ_[p]) Subtype.val_injective 𝒳.sch
+
+omit hη hφ in
+/-- **The ring of a nonempty open affine of `𝒳` is a domain**, since `𝒳` is integral
+(`isIntegral_sch`). -/
+theorem isDomain_of_isOpenImmersion {S : Type} [CommRing S] (j : Spec (.of S) ⟶ 𝒳.sch.left)
+    [IsOpenImmersion j] [Nonempty (Spec (.of S))] : IsDomain S := by
+  have := isIntegral_sch p X 𝒳
+  have := isIntegral_of_isOpenImmersion j
+  exact (affine_isIntegral_iff (.of S)).mp this
+
+omit hη hφ in
+/-- **Smooth schemes are étale-locally affine spaces** (step of `exists_standardEtaleChart`).
+Every point `x` of `𝒳` has an affine open neighbourhood `Spec S` over `Spec 𝒪_{ℂ_p}` with `S`
+standard étale over `𝒪_{ℂ_p}[t_1, …, t_n]` for some `n`.
+
+Proof. `𝒳 → Spec 𝒪_{ℂ_p}` is smooth, so `x` has an affine open neighbourhood `Spec A` with `A`
+smooth over `𝒪_{ℂ_p}` (`AlgebraicGeometry.Smooth.exists_isStandardSmooth`). By
+`Algebra.IsSmoothAt.exists_isStandardEtale_mvPolynomial` at the prime `𝔭_x` of `A`, there is
+`f ∉ 𝔭_x` with `S = A_f` standard étale over `𝒪_{ℂ_p}[t_1, …, t_n]`, and `Spec A_f` is the
+basic open `D(f) ∋ x` of `Spec A`. -/
+theorem exists_openImmersion_isStandardEtale (x : 𝒳.sch.left) :
+    ∃ (S : Type) (_ : CommRing S) (_ : Algebra (PadicComplexInt p) S)
+      (j : Spec (.of S) ⟶ 𝒳.sch.left) (_ : IsOpenImmersion j) (n : ℕ)
+      (_ : Algebra (MvPolynomial (Fin n) (PadicComplexInt p)) S)
+      (_ : IsScalarTower (PadicComplexInt p) (MvPolynomial (Fin n) (PadicComplexInt p)) S)
+      (_ : Algebra.IsStandardEtale (MvPolynomial (Fin n) (PadicComplexInt p)) S),
+      j ≫ 𝒳.sch.hom = Spec.map (CommRingCat.ofHom (algebraMap (PadicComplexInt p) S)) ∧
+      x ∈ Set.range j.base := by
+  sorry
+
+omit hη hφ in
+/-- **The relative dimension is `1`** (step of `exists_standardEtaleChart`). If a nonempty open
+affine `Spec S` of `𝒳` over `Spec 𝒪_{ℂ_p}` is standard étale over `𝒪_{ℂ_p}[t_1, …, t_n]`, then
+`n = 1`.
+
+Proof. `Spec S` is a nonempty open of the integral scheme `𝒳` (`isIntegral_sch`), so it
+contains the generic point of `𝒳`, which lies in the generic fibre: `S ⊗ ℂ_p ≠ 0`. The ring
+`S ⊗ ℂ_p` is étale over `ℂ_p[t_1, …, t_n]`, so `Spec(S ⊗ ℂ_p)` has dimension `n`: an étale map
+preserves dimension, and `𝔸^n` has dimension `n`. But `Spec(S ⊗ ℂ_p)` is a nonempty open of the
+generic fibre `X` (`𝒳.generic`), an integral curve (`SmoothProjCurve.dim_eq_one`), so its dimension
+is `1`. Needs further decomposition. -/
+theorem eq_one_of_isStandardEtale {S : Type} [CommRing S] [Algebra (PadicComplexInt p) S]
+    (j : Spec (.of S) ⟶ 𝒳.sch.left) [IsOpenImmersion j]
+    (hj : j ≫ 𝒳.sch.hom = Spec.map (CommRingCat.ofHom (algebraMap (PadicComplexInt p) S)))
+    [Nonempty (Spec (.of S))] {n : ℕ} [Algebra (MvPolynomial (Fin n) (PadicComplexInt p)) S]
+    [IsScalarTower (PadicComplexInt p) (MvPolynomial (Fin n) (PadicComplexInt p)) S]
+    [Algebra.IsStandardEtale (MvPolynomial (Fin n) (PadicComplexInt p)) S] : n = 1 := by
+  sorry
+
+omit hη hφ in
+/-- **`κ(x) = κ` at a closed point of `𝒳`** (step of `exists_standardEtaleChart`; the
+Nullstellensatz). Let `Spec S` be an open affine of `𝒳` over `Spec 𝒪_{ℂ_p}`, with `S` of finite
+type over `𝒪_{ℂ_p}`, and `y ∈ Spec S` over a closed point `x` of `𝒳`. Then there is a
+homomorphism `ψ : S → κ` over `𝒪_{ℂ_p}` with kernel `y`.
+
+Proof. `x` is closed in `𝒳` and `j` is injective, so `y` is closed in `Spec S`: `y` is a maximal
+ideal. `𝒳 → Spec 𝒪_{ℂ_p}` is proper, hence closed, so `x` lies over the closed point of
+`Spec 𝒪_{ℂ_p}`: `𝔪 S ⊆ y`. So `S/y` is a field of finite type over the algebraically closed field
+`κ = 𝒪_{ℂ_p}/𝔪`, and `κ → S/y` is an isomorphism (Zariski's lemma). `ψ` is `S → S/y ≅ κ`. -/
+theorem exists_algHom_of_isClosed {S : Type} [CommRing S] [Algebra (PadicComplexInt p) S]
+    [Algebra.FiniteType (PadicComplexInt p) S] (j : Spec (.of S) ⟶ 𝒳.sch.left)
+    [IsOpenImmersion j]
+    (hj : j ≫ 𝒳.sch.hom = Spec.map (CommRingCat.ofHom (algebraMap (PadicComplexInt p) S)))
+    (x : 𝒳.sch.left) (hxc : IsClosed ({x} : Set 𝒳.sch.left)) (y : Spec (.of S))
+    (hy : j.base y = x) :
+    ∃ ψ : S →ₐ[PadicComplexInt p] κ p, ∀ s, ψ s = 0 ↔ s ∈ y.asIdeal := by
+  classical
+  -- `y` is a maximal ideal
+  have hyc : IsClosed ({y} : Set (Spec (.of S))) := by
+    have : ({y} : Set (Spec (.of S))) = j.base ⁻¹' {x} := by
+      ext z
+      simp only [Set.mem_singleton_iff, Set.mem_preimage]
+      exact ⟨fun h ↦ h ▸ hy, fun h ↦ j.isOpenEmbedding.injective (h.trans hy.symm)⟩
+    rw [this]
+    exact hxc.preimage j.base.hom.continuous
+  have hmax : y.asIdeal.IsMaximal := (PrimeSpectrum.isClosed_singleton_iff_isMaximal y).mp hyc
+  -- `x` lies over the closed point of `Spec 𝒪_{ℂ_p}`, since `𝒳` is proper
+  have hcl : 𝒳.sch.hom.base x = IsLocalRing.closedPoint (PadicComplexInt p) := by
+    have h1 : IsClosed ({𝒳.sch.hom.base x} : Set (Spec (.of (PadicComplexInt p)))) := by
+      simpa using 𝒳.sch.hom.isClosedMap _ hxc
+    have := (PrimeSpectrum.isClosed_singleton_iff_isMaximal _).mp h1
+    exact PrimeSpectrum.ext (IsLocalRing.eq_maximalIdeal this)
+  have hcomap : maximalIdeal (PadicComplexInt p) ≤
+      y.asIdeal.comap (algebraMap (PadicComplexInt p) S) := by
+    have h2 : 𝒳.sch.hom.base (j.base y) =
+        PrimeSpectrum.comap (algebraMap (PadicComplexInt p) S) y :=
+      congrArg (fun f ↦ f.base y) hj
+    rw [hy, hcl] at h2
+    exact (congrArg PrimeSpectrum.asIdeal h2).le
+  -- `S/y` is a finite extension of `κ`, hence `κ`
+  let _ : Field (S ⧸ y.asIdeal) := Ideal.Quotient.field _
+  let f : κ p →+* S ⧸ y.asIdeal := Ideal.Quotient.lift (maximalIdeal (PadicComplexInt p))
+    ((Ideal.Quotient.mk y.asIdeal).comp (algebraMap (PadicComplexInt p) S)) fun a ha ↦
+      Ideal.Quotient.eq_zero_iff_mem.mpr (hcomap ha)
+  let _ : Algebra (κ p) (S ⧸ y.asIdeal) := f.toAlgebra
+  have hf : ∀ a : PadicComplexInt p, algebraMap (κ p) (S ⧸ y.asIdeal) (residue _ a) =
+      Ideal.Quotient.mk y.asIdeal (algebraMap (PadicComplexInt p) S a) := fun a ↦
+    Ideal.Quotient.lift_mk _ _ _
+  have : IsScalarTower (PadicComplexInt p) (κ p) (S ⧸ y.asIdeal) :=
+    IsScalarTower.of_algebraMap_eq fun a ↦ (hf a).symm
+  have : Algebra.FiniteType (PadicComplexInt p) (S ⧸ y.asIdeal) :=
+    Algebra.FiniteType.trans (S := S) inferInstance inferInstance
+  have : Algebra.FiniteType (κ p) (S ⧸ y.asIdeal) :=
+    Algebra.FiniteType.of_restrictScalars_finiteType (PadicComplexInt p) (κ p) _
+  have : Module.Finite (κ p) (S ⧸ y.asIdeal) :=
+    finite_of_finite_type_of_isJacobsonRing (κ p) (S ⧸ y.asIdeal)
+  have hbij : Function.Bijective (algebraMap (κ p) (S ⧸ y.asIdeal)) :=
+    IsAlgClosed.algebraMap_bijective_of_isIntegral
+  let e : κ p ≃ₐ[κ p] S ⧸ y.asIdeal := AlgEquiv.ofBijective (Algebra.ofId (κ p) _) hbij
+  have hcomm : ∀ a : PadicComplexInt p, e.symm (Ideal.Quotient.mk y.asIdeal
+      (algebraMap (PadicComplexInt p) S a)) = algebraMap (PadicComplexInt p) (κ p) a := by
+    intro a
+    rw [AlgEquiv.symm_apply_eq, IsLocalRing.ResidueField.algebraMap_eq]
+    exact (hf a).symm
+  refine ⟨{ toRingHom := e.symm.toRingEquiv.toRingHom.comp (Ideal.Quotient.mk y.asIdeal)
+            commutes' := hcomm }, fun s ↦ ?_⟩
+  change e.symm (Ideal.Quotient.mk y.asIdeal s) = 0 ↔ s ∈ y.asIdeal
+  rw [map_eq_zero_iff _ e.symm.injective, Ideal.Quotient.eq_zero_iff_mem]
+
+omit hη in
+/-- **`𝔪S` is the prime of `ξ`** (step of `exists_standardEtaleChart`). Let `Spec S` be an open
+affine of `𝒳` over `Spec 𝒪_{ℂ_p}` with `S` smooth over `𝒪_{ℂ_p}`, and `ζ ∈ Spec S` the point
+over the generic point `ξ` of `𝒳_s`. Then `ζ = 𝔪 S`, for `𝔪` the maximal ideal of `𝒪_{ℂ_p}`.
+
+Proof. `ξ` lies over the closed point of `Spec 𝒪_{ℂ_p}` (`comp_hom_of_extends`), so
+`𝔪S ⊆ ζ`. A prime `J ⊇ 𝔪S` of `S` is a point of `Spec S` over a point of `𝒳_s`, which is a
+specialization of `ξ` (`hφ`); as `j` is an embedding, `ζ ⊆ J`. So `ζ ⊆ √(𝔪S)`. Finally
+`S/𝔪S ≅ S ⊗ κ` is smooth over `κ`, hence reduced (openai/math's `isReduced_of_smooth`), so
+`√(𝔪S) = 𝔪S`. -/
+theorem asIdeal_eq_map_maximalIdeal {S : Type} [CommRing S] [Algebra (PadicComplexInt p) S]
+    [Algebra.Smooth (PadicComplexInt p) S] (j : Spec (.of S) ⟶ 𝒳.sch.left) [IsOpenImmersion j]
+    (hj : j ≫ 𝒳.sch.hom = Spec.map (CommRingCat.ofHom (algebraMap (PadicComplexInt p) S)))
+    (ζ : Spec (.of S)) (hζ : j.base ζ = φ.base (IsLocalRing.closedPoint OY.1)) :
+    ζ.asIdeal = (maximalIdeal (PadicComplexInt p)).map (algebraMap _ S) := by
+  -- the image in `Spec 𝒪_{ℂ_p}` of a point of `Spec S`
+  have himg : ∀ z : Spec (.of S), 𝒳.sch.hom.base (j.base z) =
+      PrimeSpectrum.comap (algebraMap (PadicComplexInt p) S) z :=
+    fun z ↦ congrArg (fun f ↦ f.base z) hj
+  -- `𝔪S ⊆ ζ`
+  have hle : (maximalIdeal (PadicComplexInt p)).map (algebraMap _ S) ≤ ζ.asIdeal := by
+    rw [Ideal.map_le_iff_le_comap]
+    have h1 : 𝒳.sch.hom.base (φ.base (IsLocalRing.closedPoint OY.1)) =
+        IsLocalRing.closedPoint (PadicComplexInt p) := by
+      have h := congrArg (fun f ↦ f.base (IsLocalRing.closedPoint OY.1))
+        (comp_hom_of_extends hφ.1)
+      refine h.trans ?_
+      have := (OAI.NumberTheory.Transcendence.RZ.local_iff (algebraMap ℂ_[p] F)
+        (integralMap OY.2) (fun _ ↦ rfl)).mpr OY.2
+      exact (isLocalHom_iff_comap_closedPoint (integralMap OY.2)).mp this
+    rw [← hζ, himg] at h1
+    exact (congrArg PrimeSpectrum.asIdeal h1).ge
+  -- `ζ ⊆ √(𝔪S)`
+  have hrad : ζ.asIdeal ≤ ((maximalIdeal (PadicComplexInt p)).map (algebraMap _ S)).radical := by
+    rw [Ideal.radical_eq_sInf]
+    refine le_sInf fun J ⟨hIJ, hJ⟩ ↦ ?_
+    let z : Spec (.of S) := ⟨J, hJ⟩
+    have hz : 𝒳.sch.hom.base (j.base z) = IsLocalRing.closedPoint (PadicComplexInt p) := by
+      rw [himg]
+      refine PrimeSpectrum.ext ?_
+      change J.comap _ = maximalIdeal _
+      exact ((IsLocalRing.maximalIdeal.isMaximal _).eq_of_le (Ideal.comap_ne_top _ hJ.ne_top)
+        (Ideal.map_le_iff_le_comap.mp hIJ)).symm
+    have hsp := hφ.2.1 _ hz
+    rw [← hζ, j.isOpenEmbedding.isInducing.specializes_iff] at hsp
+    exact (PrimeSpectrum.le_iff_specializes ζ z).mpr hsp
+  -- `S/𝔪S` is reduced
+  have hred : ((maximalIdeal (PadicComplexInt p)).map (algebraMap _ S)).IsRadical := by
+    rw [Ideal.isRadical_iff_quotient_reduced]
+    let k := PadicComplexInt p ⧸ maximalIdeal (PadicComplexInt p)
+    have : IsReduced (TensorProduct (PadicComplexInt p) k S) :=
+      OAI.NumberTheory.Transcendence.isReduced_of_smooth k (TensorProduct (PadicComplexInt p) k S)
+    let e := (Algebra.TensorProduct.quotIdealMapEquivTensorQuot S
+      (maximalIdeal (PadicComplexInt p))).toRingEquiv.trans
+        (Algebra.TensorProduct.comm (PadicComplexInt p) S k).toRingEquiv
+    exact isReduced_of_injective e.toRingHom e.injective
+  exact le_antisymm (hrad.trans hred) hle
+
+/-- **The local rings are localizations of `S`** (step of `exists_standardEtaleChart`). Let
+`Spec S` be an open affine of `𝒳` over `Spec 𝒪_{ℂ_p}`, with `S` a domain, containing the point
+`ζ` over `ξ` and the point `y` over a point `x` of `𝒳_s`. There is an injective map `ι : S → F`
+over `𝒪_{ℂ_p}` such that `𝒪_{𝒳,x}` (`localSubring`) is the localization of `S` at `y` and `O_Y`
+is the localization at `ζ`, as subrings of `F`.
+
+Proof. The stalks of `Spec S` are the localizations `S_y`, and `j` induces isomorphisms on stalks.
+`ι` is `S → S_ζ ≅ 𝒪_{𝒳,ξ} ≅ O_Y ⊂ F`, the middle isomorphism by `hφ`. It is injective, since `S`
+is a domain. The specialization `𝒪_{𝒳,x} → 𝒪_{𝒳,ξ}` is the localization map `S_y → S_ζ`, so
+`localSubring φ x` is the image of `S_y`. `ι` is over `𝒪_{ℂ_p}` by `hj` and the first property of
+`hφ`: `Spec F → Spec O_Y → 𝒳` is the generic point, which lies over `Spec ℂ_p → Spec 𝒪_{ℂ_p}`.
+Needs further decomposition. -/
+theorem exists_ringHom_eq_localization {S : Type} [CommRing S] [IsDomain S]
+    [Algebra (PadicComplexInt p) S] (j : Spec (.of S) ⟶ 𝒳.sch.left) [IsOpenImmersion j]
+    (hj : j ≫ 𝒳.sch.hom = Spec.map (CommRingCat.ofHom (algebraMap (PadicComplexInt p) S)))
+    (x : 𝒳.sch.left) (hx : φ.base (IsLocalRing.closedPoint OY.1) ⤳ x)
+    (y : Spec (.of S)) (hy : j.base y = x)
+    (ζ : Spec (.of S)) (hζ : j.base ζ = φ.base (IsLocalRing.closedPoint OY.1)) :
+    ∃ ι : S →+* F, Function.Injective ι ∧
+      (∀ a : PadicComplexInt p, ι (algebraMap _ S a) = algebraMap ℂ_[p] F a) ∧
+      (localSubring φ x : Set F) = {g | ∃ a s : S, s ∉ y.asIdeal ∧ g * ι s = ι a} ∧
+      (OY.1 : Set F) = {g | ∃ a s : S, s ∉ ζ.asIdeal ∧ g * ι s = ι a} := by
+  sorry
 
 /-- **(b1) A standard étale chart at a closed point of the special fibre** (part of
 `exists_residueDisk_eq_localSubring`; draft §3, `metrodisks.tex` l.62–80). Let `x` be a closed
@@ -384,23 +611,17 @@ functions into the function field, `ψ` is the point `x`, and `𝔪S` is the gen
 the special fibre. `exists_residueDisk_of_standardEtale` (`ChartDisk.lean`) builds the residue
 disk at `x` from these data.
 
-Proof.
-* `𝒳` is integral: it is flat over `𝒪_{ℂ_p}`, so its generic fibre `X` is dense, and it is
-  reduced, being smooth.
-* Take an affine open `Spec A ∋ x`. `A` is of finite presentation over `𝒪_{ℂ_p}` and smooth at
-  `x`, so for some `f ∉ 𝔭_x` and some `n`, `S = A_f` is standard étale over
-  `𝒪_{ℂ_p}[t_1, …, t_n]` (`Algebra.IsSmoothAt.exists_isStandardEtale_mvPolynomial`). Then
-  `Ω_{S/𝒪_{ℂ_p}}` is free of rank `n`, and its rank at the generic point of `𝒳` is
-  `trdeg(F/ℂ_p) = 1`; so `n = 1`.
-* `ξ ∈ Spec S`, as `ξ ⤳ x`. `ι` is the composite `S → 𝒪_{𝒳,ξ} ≅ O_Y ⊂ F` (`hφ`), injective
-  since `𝒳` is integral.
-* `x` is a closed point of `𝒳_s`, which is of finite type over `κ = 𝔽̄_p`, so `κ(x) = κ`
-  (Nullstellensatz). `ψ` is `S → κ(x)`.
-* The stalks at points of `Spec S` are localizations of `S`. The special fibre `Spec(S/𝔪S)` is
-  open in `𝒳_s`, hence irreducible (`ξ` specializes to every point of `𝒳_s`, `hφ`), and it is
-  reduced, being smooth over `κ`. So `𝔪S` is prime, and it is the point `ξ`.
-
-Needs further decomposition. -/
+Proof, from the parts above:
+* the chart: an affine open `Spec S ∋ x`, standard étale over `𝒪_{ℂ_p}[t_1, …, t_n]`
+  (`exists_openImmersion_isStandardEtale`, smoothness), with `n = 1`
+  (`eq_one_of_isStandardEtale`, the generic fibre is a curve);
+* `S` is a domain (`isDomain_of_isOpenImmersion`, `𝒳` is integral);
+* `ξ ∈ Spec S`, as `ξ ⤳ x` and `Spec S` is open; call `ζ` and `y` the points over `ξ` and `x`;
+* `ψ : S → κ` with kernel `y` (`exists_algHom_of_isClosed`, the Nullstellensatz);
+* `ζ = 𝔪S` (`asIdeal_eq_map_maximalIdeal`, the special fibre of `Spec S` is reduced and
+  irreducible);
+* `ι : S → F`, with `𝒪_{𝒳,x} = S_y` and `O_Y = S_ζ` (`exists_ringHom_eq_localization`, stalks of
+  an affine scheme). -/
 theorem exists_standardEtaleChart (x : 𝒳.sch.left)
     (hx : φ.base (IsLocalRing.closedPoint OY.1) ⤳ x) (hxc : IsClosed ({x} : Set 𝒳.sch.left)) :
     ∃ (S : Type) (_ : CommRing S) (_ : Algebra (PadicComplexInt p) S)
@@ -413,7 +634,26 @@ theorem exists_standardEtaleChart (x : 𝒳.sch.left)
       (localSubring φ x : Set F) = {g | ∃ a s : S, ψ s ≠ 0 ∧ g * ι s = ι a} ∧
       (OY.1 : Set F) = {g | ∃ a s : S,
         s ∉ (maximalIdeal (PadicComplexInt p)).map (algebraMap _ S) ∧ g * ι s = ι a} := by
-  sorry
+  obtain ⟨S, _, _, j, _, n, _, _, _, hj, y, hy⟩ := exists_openImmersion_isStandardEtale p X 𝒳 x
+  have : Nonempty (Spec (.of S)) := ⟨y⟩
+  obtain rfl := eq_one_of_isStandardEtale p X 𝒳 j hj (n := n)
+  have : IsDomain S := isDomain_of_isOpenImmersion p X 𝒳 j
+  obtain ⟨ζ, hζ⟩ : φ.base (IsLocalRing.closedPoint OY.1) ∈ Set.range j.base :=
+    hx.mem_open j.isOpenEmbedding.isOpen_range ⟨y, hy⟩
+  have : Algebra.FiniteType (PadicComplexInt p) S :=
+    Algebra.FiniteType.trans (S := MvPolynomial (Fin 1) (PadicComplexInt p)) inferInstance
+      inferInstance
+  have : Algebra.Smooth (PadicComplexInt p) S :=
+    Algebra.Smooth.comp _ (MvPolynomial (Fin 1) (PadicComplexInt p)) S
+  obtain ⟨ψ, hψ⟩ := exists_algHom_of_isClosed p X 𝒳 j hj x hxc y hy
+  have hζm := asIdeal_eq_map_maximalIdeal p OY X 𝒳 η φ hφ j hj ζ hζ
+  obtain ⟨ι, hι, hι𝒪, hR, hOY⟩ :=
+    exists_ringHom_eq_localization p OY X 𝒳 η hη φ hφ j hj x hx y hy ζ hζ
+  refine ⟨S, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, ι, ψ, hι,
+    hι𝒪, ?_, ?_⟩
+  · rw [hR]
+    simp only [ne_eq, hψ]
+  · rw [hOY, hζm]
 
 /-- **(b) The residue disk at a closed point of the special fibre** (part of `exists_modelDisks`;
 draft §3, `metrodisks.tex` l.62–80 and l.95–102). Let `x` be a closed point of `𝒳_s` and `P` the
