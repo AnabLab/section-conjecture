@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.GoodReductionValuations
+import SectionConjecture.PartI.MetroLevels
 import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 import Mathlib.RingTheory.PowerSeries.Basic
 
@@ -153,7 +154,25 @@ theorem exists_levelScalars {N : ℕ} {ζ : ℂ_[p]} (hζ : IsPrimitiveRoot ζ (
           ∃ e : κ p, e ≠ 0 ∧ Q.map (residue (PadicComplexInt p)) =
             Polynomial.C e * (Polynomial.X ^ p - Polynomial.X) ^ (p ^ (j - 1))) ∧
       ∀ j j', 1 ≤ j → j < j' → j' ≤ N → ‖lam j‖ < ‖lam j'‖ := by
-  sorry
+  have hnorm : ∀ j, 1 ≤ j → j ≤ N →
+      ‖(p : ℂ_[p]) ^ (N - j + 1) * MetroLevels.eps p 1‖ = MetroLevels.level p N j :=
+    fun j hj hjN ↦ (MetroLevels.level_eq hj hjN).symm
+  refine ⟨fun j ↦ (p : ℂ_[p]) ^ (N - j + 1) * MetroLevels.eps p 1, fun j hj hjN ↦ ?_,
+    fun j j' hj hjj' hj'N ↦ ?_⟩
+  · have hpos := MetroLevels.level_pos (p := p) hj hjN
+    have hlam0 : (p : ℂ_[p]) ^ (N - j + 1) * MetroLevels.eps p 1 ≠ 0 :=
+      norm_pos_iff.1 (hnorm j hj hjN ▸ hpos)
+    have hζj : IsPrimitiveRoot (ζ ^ (p ^ (N - j))) (p ^ j) := by
+      have := hζ.pow_of_dvd (pow_ne_zero (N - j) (Fact.out : p.Prime).ne_zero)
+        (pow_dvd_pow p (Nat.sub_le N j))
+      rwa [Nat.pow_div (Nat.sub_le N j) (Fact.out : p.Prime).pos,
+        Nat.sub_sub_self hjN] at this
+    obtain ⟨Q, hQ, e, he, hQe⟩ := MetroLevels.exists_reduction hζj hj hjN _ (hnorm j hj hjN)
+    refine ⟨hlam0, hnorm j hj hjN ▸ MetroLevels.level_lt_one hj hjN, Q, ?_, e, he, hQe⟩
+    rw [hQ, mul_comm, ← mul_assoc, ← Polynomial.C_mul, mul_inv_cancel₀ hlam0, Polynomial.C_1,
+      one_mul, MetroLevels.kummerPoly]
+  · rw [hnorm j hj (by omega), hnorm j' (by omega) hj'N]
+    exact MetroLevels.strictMonoOn_level N ⟨hj, by omega⟩ ⟨by omega, hj'N⟩ hjj'
 
 /-- **The Artin–Schreier extensions over one Gauss point** (draft §3, `metrodisks.tex`
 l.145–200, eq:asredmetro; the heart of D3.7).
