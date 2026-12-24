@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.SeedEstimates.Before
 import SectionConjecture.LogBound.SeedEstimates.Clipping
 
 /-!
@@ -43,7 +44,7 @@ for each wire consists of the three side estimates at fixed
 phases, continuity of the diagonal and one exit estimate. No
 bound on the cost of the combined seed diagram is assumed. -/
 theorem realization (w : Issued v T J A ε s a)
-    (he : 0 < ε) (hJ : 0 ≤ J) (hT : 0 ≤ T) (ht : 0 ≤ t) (hS : 0 ≤ S)
+    (he : 0 < ε) (hJ : 0 ≤ J) (hT : 0 ≤ T) (hS : 0 ≤ S)
     (ready : Ready k m p)
     (inner : ∀ z : ℂ, ‖z‖ ≤ Real.exp (-C' * k) → z ∈ specDom S)
     (h : ScaledContinuity c ℓ σ g d q J t)
@@ -58,10 +59,8 @@ theorem realization (w : Issued v T J A ε s a)
     (sh : Shade I J S L (ε/4) y) :
     ∀ᶠ b in I.season.L, Nonempty (Disk ℓ σ g d q J t I y L C' ε b) := by
   apply pad hS hJ he inner disk near sh
-  have tip := slot_costs ℓ σ g I song J T hτ tests a.t w.t_pos
-  have H := curtain w he hJ hT ht hS ready inner h hc tip (le_min tiny tiny)
-    disk circle near sh
-  exact H.mono fun _ hb => hb.hp
+  filter_upwards [before w he hJ hT hS ready h hc hτ tests disk circle] with _ hb
+  exact hb.mono (fun _ => le_rfl) le_rfl tiny
 
 end
 end SectionConjecture.LogBound.SeedEstimates
