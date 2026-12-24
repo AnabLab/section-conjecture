@@ -3,6 +3,8 @@ import SectionConjecture.PartI.OuterGalS
 import SectionConjecture.Standard.GaloisLocalization
 import SectionConjecture.Standard.StrongCompleteness
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
+import SectionConjecture.Foundations.TopGenExtension
+import SectionConjecture.Standard.LocalGaloisGeneration
 
 /-!
 # The local pairing in the regular representation is perfect (P2)
@@ -33,9 +35,10 @@ perfect."
 * `dotPairing_res_perfect_of_forall_isOpen` (`sorry`): Shapiro's lemma turns this into the
   statement for `ℚ_p[Γ/P](1)` (l.333–337), once `Π_v` acts continuously on `Γ/P`.
 * The action is continuous because `Π_v` is topologically finitely generated
-  (`isTopologicallyFinitelyGenerated_localGroup`, `sorry`) and its subgroups of finite index are
-  open (`Standard.isOpen_of_finiteIndex`, Nikolov–Segal). This is needed since `π` is not
-  assumed continuous.
+  (`isTopologicallyFinitelyGenerated_localGroup`, from the finite generation of `G_k`,
+  `Standard.isTopologicallyFinitelyGenerated_absoluteGaloisGroup`) and its subgroups of finite
+  index are open (`Standard.isOpen_of_finiteIndex`, Nikolov–Segal). This is needed since `π` is
+  not assumed continuous.
 * The right kernel vanishes by dimension count (`LinearMap.flip_injective_of_finrank_eq_one`).
 -/
 
@@ -247,15 +250,28 @@ l.288–295). The image of `Δ` is the kernel of the surjection `Π_v → G_k`
 (`OuterPullback.ker_proj`, `OuterPullback.proj_surjective`), and both groups are topologically
 finitely generated: `Δ` by `isTopologicallyFinitelyGenerated_geomProP` and
 `isTopologicallyFinitelyGenerated_ker_pi1Res`, and `G_k`, for `k` finite over `ℚ_ℓ`, by
-U. Jannsen and K. Wingberg, *Die Struktur der absoluten Galoisgruppe `p`-adischer Zahlkörper*,
-Invent. Math. 70 (1982), 71–98, for `ℓ ≠ 2` (J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of
-Number Fields*, 2nd ed., Chapter VII, §5), and by V. Diekert (1984) for `ℓ = 2`. Lifts of
-generators of `G_k` together with the images of generators of `Δ` generate a dense subgroup of
-`Π_v`: its closure is compact, so it maps onto `G_k`, and it contains the image of `Δ`. -/
+`Standard.isTopologicallyFinitelyGenerated_absoluteGaloisGroup` (J. Neukirch, A. Schmidt,
+K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 7.4.1, for every `ℓ`; for `ℓ ≠ 2`
+also U. Jannsen and K. Wingberg, Invent. Math. 70 (1982), 71–98). Lifts of generators of `G_k`
+together with the images of generators of `Δ` generate a dense subgroup of `Π_v`: its closure is
+compact, so it maps onto `G_k`, and it contains the image of `Δ`
+(`isTopologicallyFinitelyGenerated_of_ker`). -/
 theorem isTopologicallyFinitelyGenerated_localGroup (hF : IsCurveFunctionField K F)
     (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p) :
     IsTopologicallyFinitelyGenerated (OuterPullback (localOuter p π k ι (ρ := ρ))) := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[ℓ] k).injective
+  have : CompactSpace (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (CompactSpace Gal(AlgebraicClosure k/k))
+  have : T2Space (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+  have hD := isTopologicallyFinitelyGenerated_geomProP K F p
+    (isTopologicallyFinitelyGenerated_ker_pi1Res hF)
+  have := OuterPullback.compactSpace _ hD (continuous_localOuter p π k ι hF hπ)
+  refine isTopologicallyFinitelyGenerated_of_ker (OuterPullback.continuous_proj _)
+    (OuterPullback.proj_surjective _)
+    (Standard.isTopologicallyFinitelyGenerated_absoluteGaloisGroup ℓ k) ?_
+  rw [OuterPullback.ker_proj]
+  exact isTopologicallyFinitelyGenerated_range hD (OuterPullback.continuous_incl _)
 
 include ℓ in
 /-- **Duality in the middle degree on the open subgroups of `Π_v`** (draft §5, splitglobal.tex

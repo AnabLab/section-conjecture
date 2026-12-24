@@ -705,11 +705,12 @@ theorem LevelEdgeLim.finite_fixedPoints (hpS : p ∈ S) (hρ : Continuous ρ) (h
       exact hpS
   exact @Finite.of_injective _ _ hfin _ (LevelEdgeLim.map_injective_of_section φ ψ hφψ _ n)
 
-omit [CharZero F] [Fact p.Prime] in
+omit [NumberField K] [CharZero F] [Fact p.Prime] in
 /-- `Δ` is topologically finitely generated
-(`Standard.exists_finite_topologicalClosure_closure_eq_ker`). -/
-theorem LevelEdgeLim.isTopologicallyFinitelyGenerated (hF : IsCurveFunctionField K F) :
-    IsTopologicallyFinitelyGenerated (GeomProP K F p) := by
+(`Standard.exists_finite_topologicalClosure_closure_eq_ker`), for any base field `K` of
+characteristic zero. -/
+theorem LevelEdgeLim.isTopologicallyFinitelyGenerated [CharZero K]
+    (hF : IsCurveFunctionField K F) : IsTopologicallyFinitelyGenerated (GeomProP K F p) := by
   obtain ⟨T, hT, hTΔ⟩ := Standard.exists_finite_topologicalClosure_closure_eq_ker hF
   refine isTopologicallyFinitelyGenerated_geomProP K F p ?_
   have hsub : T ⊆ ((pi1Res K F).ker : Set (Pi1 K F)) := fun x hx ↦

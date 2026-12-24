@@ -195,6 +195,16 @@ def _root_.SAV.AbVar.GoodModel.genericPoint :
         (Additive.toMul x ≫ 𝒜.generic.inv))) fun x y => by
     rw [toMul_add, MonObj.mul_comp, adjunction_homEquiv_symm_mul, MonObj.comp_mul, ofMul_mul]
 
+/-- `A(Ω)` is the set of `Ω`-points of the model `𝒜`, since the generic fibre of `𝒜` is `A`. -/
+theorem _root_.SAV.AbVar.GoodModel.bijective_genericPoint :
+    Function.Bijective (𝒜.genericPoint (Ω := Ω)) := by
+  let a := Spec.map (CommRingCat.ofHom (algebraMap O k))
+  let i : specOver ((algebraMap k Ω).comp (algebraMap O k)) ≅
+      (Over.map a).obj (SAV.spec k Ω) :=
+    Over.isoMk (Iso.refl _) (Over.w (SAV.AbVar.GoodModel.specGeneric O Ω))
+  let adj := (Over.mapPullbackAdj a).homEquiv (SAV.spec k Ω) 𝒜.sch
+  exact (𝒜.generic.symm.homToEquiv.trans (adj.symm.trans i.homFromEquiv.symm)).bijective
+
 /-- Restriction of `W`-points of the model to `Ω`-points. -/
 def _root_.SAV.AbVar.GoodModel.restrictGeneric (hW : W.comap (algebraMap k Ω) = O) :
     𝒜.PointOf (integralMap hW) →+ 𝒜.PointOf ((algebraMap k Ω).comp (algebraMap O k)) :=

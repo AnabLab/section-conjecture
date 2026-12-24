@@ -12,8 +12,11 @@ import SectionConjecture.AbelianVarieties.GoodReduction
 import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
+import SectionConjecture.AbelianVarieties.ReductionKernel
 import SectionConjecture.Foundations.PointsSeparated
 import SectionConjecture.AbelianVarieties.PrimeToPReduction
+import SectionConjecture.Foundations.PointsComplete
+import SectionConjecture.PartI.IntegralLimits
 import SectionConjecture.AbelianVarieties.TorsionLift
 import SectionConjecture.Standard.AxSenTate
 import SectionConjecture.LogBound.Equations.Chart
@@ -281,7 +284,30 @@ theorem reductionMod_nsmul_p_eq_zero {a : ℕ} (ha : 1 ≤ a) {x : A.Point ℂ_[
       (Ideal.span {(p : PadicComplexInt p) ^ a}) x = 0) :
     𝒜.reductionMod (comap_padicComplexInt p)
       (Ideal.span {(p : PadicComplexInt p) ^ (a + 1)}) (p • x) = 0 := by
-  sorry
+  obtain ⟨b, rfl⟩ : ∃ b, a = b + 1 := ⟨a - 1, by omega⟩
+  rw [map_nsmul]
+  have hle : Ideal.span {(p : PadicComplexInt p) ^ (b + 1 + 1)} ≤
+      Ideal.span {(p : PadicComplexInt p) ^ (b + 1)} :=
+    Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow _ (Nat.le_succ _))
+  -- the kernel of `O/p^{a+1} → O/p^a` is `p^a O/p^{a+1}`
+  have hker (s) (hs : Ideal.Quotient.factor hle s = 0) :
+      ∃ w, s = Ideal.Quotient.mk _ ((p : PadicComplexInt p) ^ (b + 1) * w) := by
+    obtain ⟨u, rfl⟩ := Ideal.Quotient.mk_surjective s
+    rw [Ideal.Quotient.factor_mk, Ideal.Quotient.eq_zero_iff_mem,
+      Ideal.mem_span_singleton] at hs
+    obtain ⟨w, rfl⟩ := hs
+    exact ⟨w, rfl⟩
+  refine 𝒜.nsmul_eq_zero_of_pointMap_eq_zero (Ideal.Quotient.factor hle) _
+    (Ideal.Quotient.factor_surjective hle) (fun s t hs ht => ?_) (fun s hs => ?_)
+    ((reductionMod_factor 𝒜 _ hle x).trans hx)
+  · obtain ⟨w, rfl⟩ := hker s hs
+    obtain ⟨w', rfl⟩ := hker t ht
+    rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
+    exact ⟨(p : PadicComplexInt p) ^ b * w * w', by ring⟩
+  · obtain ⟨w, rfl⟩ := hker s hs
+    rw [← map_natCast (Ideal.Quotient.mk _), ← map_mul, Ideal.Quotient.eq_zero_iff_mem,
+      Ideal.mem_span_singleton]
+    exact ⟨w, by ring⟩
 
 /-- **Two unramified points with the same reduction agree modulo `p`** (draft §2 l.426–427). Let
 `k/ℚ_p` be unramified. The ring of integers of `\widehat{k^{ur}}` has maximal ideal `p O`, so a
@@ -419,7 +445,53 @@ theorem exists_limit_unramifiedCompletion (y : ℕ → A.Point (unramifiedComple
           (A.map (unramifiedCompletion p k).val y') =
         𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
           (A.map (unramifiedCompletion p k).val (y l)) := by
-  sorry
+  let E := IntermediateField.adjoin k (primeToPRootsOfUnity p)
+  have he : E.toSubalgebra = Algebra.adjoin k (primeToPRootsOfUnity p) := by
+    refine IntermediateField.adjoin_toSubalgebra_of_isAlgebraic ?_
+    rintro x ⟨m, hm, -, hx⟩
+    exact ⟨Polynomial.X ^ m - 1, Polynomial.X_pow_sub_C_ne_zero hm 1, by simp [hx]⟩
+  let L : IntermediateField k ℂ_[p] :=
+    { toSubalgebra := unramifiedCompletion p k
+      inv_mem' := by
+        intro x hx
+        unfold unramifiedCompletion at hx ⊢
+        rw [← he] at hx ⊢
+        exact E.toSubfield.topologicalClosure.inv_mem hx }
+  have hL : IsClosed (L : Set ℂ_[p]) :=
+    isClosed_closure (s := (Algebra.adjoin k (primeToPRootsOfUnity p) : Set ℂ_[p]))
+  have hV : (intSubring p L).comap (algebraMap k L) =
+      placeSubring p (algebraMap k ℂ_[p]) := rfl
+  let I (i : ℕ) := Ideal.span {(p : PadicComplexInt p) ^ (i + 1)}
+  let : ∀ i, IsLocalRing (PadicComplexInt p ⧸ I i) :=
+    isLocalRing_padicComplexInt_mod p (natCast_mem_maximalIdeal p)
+  let F (x : A.Point L) := (𝒜.integralPointEquiv hV).symm (𝒜.genericPoint x)
+  let f (x : A.Point L) := (Additive.toMul (F x)).left
+  have hr (i : ℕ) (x : A.Point L) :
+      (Additive.toMul (𝒜.reductionMod (comap_padicComplexInt p) (I i) (A.map L.val x))).left =
+        Spec.map (CommRingCat.ofHom (intSubringReduction p L i)) ≫ f x :=
+    𝒜.reductionMod_map_extension hV (comap_padicComplexInt p) L.val
+      (intSubringToPadicComplexInt p L) (fun _ ↦ rfl) (I i) x
+  have hs (i : ℕ) : Spec.map (CommRingCat.ofHom (intSubringReduction p L i)) ≫ f (y (i + 1)) =
+      Spec.map (CommRingCat.ofHom (intSubringReduction p L i)) ≫ f (y i) := by
+    rw [← hr, ← hr]
+    exact congrArg (fun z ↦ (Additive.toMul z).left) (hy i)
+  obtain ⟨g, hg, heq⟩ := exists_limit_congruent (intSubringReduction p L)
+    (existsUnique_intSubringReduction_limit p L hL)
+    (isLocalHom_intSubringReduction p L (natCast_mem_maximalIdeal p))
+    𝒜.sch.hom (specOver (integralMap hV)).hom (fun i ↦ f (y i))
+    (fun i ↦ Over.w (Additive.toMul (F (y i)))) hs
+  let t : 𝒜.PointOf (integralMap hV) := Additive.ofMul (Over.homMk g hg)
+  obtain ⟨x, hx⟩ := (𝒜.bijective_genericPoint (Ω := L)).surjective (𝒜.integralPointEquiv hV t)
+  have hxt : F x = t := by
+    unfold F
+    rw [hx, AddEquiv.symm_apply_apply]
+  refine ⟨x, fun i ↦ Additive.toMul.injective (Over.OverMorphism.ext ?_)⟩
+  change (Additive.toMul (𝒜.reductionMod (comap_padicComplexInt p) (I i) (A.map L.val x))).left =
+    (Additive.toMul (𝒜.reductionMod (comap_padicComplexInt p) (I i) (A.map L.val (y i)))).left
+  rw [hr, hr]
+  change Spec.map _ ≫ (Additive.toMul (F x)).left = _
+  rw [hxt]
+  exact heq i
 
 end Model
 
