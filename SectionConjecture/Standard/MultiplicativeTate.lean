@@ -1,4 +1,8 @@
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
+import SectionConjecture.Standard.ConnectedEtale
+import SectionConjecture.Standard.TatePolarization
+import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
+import OAI.NumberTheory.ShaAV.Pow.Points
 import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.RingTheory.Valuation.RamificationGroup
@@ -82,6 +86,8 @@ theorem mem_inertiaSubgroup_map_iff {V : ValuationSubring Ω} {τ : Ω ≃ₐ[k]
       IsLocalRing.residue_eq_zero_iff, ValuationSubring.valuation_lt_one_iff]
     exact h2 x x.2
 
+-- Keep the original field instance for `IsDomain` when the polarization imports are present.
+attribute [local instance 2000] instIsDomain in
 variable (Ω) in
 /-- **The cyclotomic character** `χ : Aut(Ω/k) → ℤ_p^×`: `σ ζ = ζ^{χ(σ)}` for `p`-power roots of
 unity `ζ` (Mathlib's `cyclotomicCharacter`; it is trivial if `Ω` lacks them). -/
@@ -201,6 +207,203 @@ theorem valuation_padicComplexInt_lt_one_iff (x : ℂ_[p]) :
 
 end PadicInertia
 
+/-! ### The connected part and its orthogonal complement -/
+
+section TateGalois
+
+variable {k Ω : Type} [Field k] [CharZero k] [Field Ω] [Algebra k Ω] [IsAlgClosed Ω]
+
+/-- Torsion points of an abelian variety are defined over the algebraic closure of the base
+field, so algebra maps that agree there act identically on them. -/
+theorem torsion_map_eq_of_agree_on_algebraicClosure (A : SAV.AbVar k)
+    {σ τ : Ω →ₐ[k] Ω} (h : ∀ x ∈ algebraicClosure k Ω, σ x = τ x) {n : ℕ} (hn : 0 < n)
+    {P : A.Point Ω} (hP : n • P = 0) : A.map σ P = A.map τ P := by
+  have : IsAlgClosed (algebraicClosure k Ω) := IsAlgClosure.isAlgClosed k
+  obtain ⟨Q, -, rfl⟩ := SAV.PowAPI.desc A hn (algebraicClosure k Ω).val P hP
+  have he : σ.comp (algebraicClosure k Ω).val = τ.comp (algebraicClosure k Ω).val :=
+    AlgHom.ext fun z ↦ h z z.2
+  rw [← A.map_comp, ← A.map_comp, he]
+
+/-- Automorphisms of an algebraically closed extension that agree on the algebraic closure of
+the base field act identically on the Tate module. -/
+theorem tate_map_eq_of_agree_on_algebraicClosure (A : SAV.AbVar k) {p : ℕ} [Fact p.Prime]
+    {σ τ : Ω ≃ₐ[k] Ω} (h : ∀ x ∈ algebraicClosure k Ω, σ x = τ x)
+    (t : TateModule p (A.Point Ω)) :
+    TateModule.mapLinearMap (A.map (σ : Ω →ₐ[k] Ω)) t =
+      TateModule.mapLinearMap (A.map (τ : Ω →ₐ[k] Ω)) t := by
+  refine TateModule.ext fun n ↦ Subtype.ext ?_
+  simp only [TateModule.mapLinearMap_apply, TateModule.proj_map, TateModule.levelMap_apply]
+  exact torsion_map_eq_of_agree_on_algebraicClosure A h (pow_pos (Fact.out : p.Prime).pos n)
+    (AddSubgroup.torsionBy.nsmul_iff.mp (TateModule.proj n t).2)
+
+end TateGalois
+
+section PadicComplex
+
+open OAI.NumberTheory.Transcendence.Arith.Local
+
+variable {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [Algebra ℚ_[p] k]
+  [Algebra.IsAlgebraic ℚ_[p] k] [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
+
+/-- An automorphism of `ℂ_p/k` agrees on `ℚ̄_p` with an isometric one. Restrict it to the algebraic
+elements and use the action of `Gal(ℚ̄_p/ℚ_p)` on the completion. -/
+theorem exists_algEquiv_norm_eq (σ : ℂ_[p] ≃ₐ[k] ℂ_[p]) :
+    ∃ τ : ℂ_[p] ≃ₐ[k] ℂ_[p], (∀ x, ‖τ x‖ = ‖x‖) ∧
+      ∀ y : Qpbar p, τ (algebraMap (Qpbar p) ℂ_[p] y) = σ (algebraMap (Qpbar p) ℂ_[p] y) := by
+  let ι := IsScalarTower.toAlgHom ℚ_[p] (Qpbar p) ℂ_[p]
+  let σ' : ℂ_[p] →ₐ[ℚ_[p]] ℂ_[p] := σ.restrictScalars ℚ_[p]
+  have hrange (y : Qpbar p) : σ'.comp ι y ∈ ι.range :=
+    exists_algebraMap_eq_of_isAlgebraic p
+      (((Algebra.IsAlgebraic.isAlgebraic (R := ℚ_[p]) y).algHom ι).algHom σ')
+  let e := AlgEquiv.ofInjective ι ι.injective
+  let g₀ := e.symm.toAlgHom.comp ((σ'.comp ι).codRestrict ι.range hrange)
+  let g : GQp p := AlgEquiv.ofBijective g₀ (Algebra.IsAlgebraic.algHom_bijective g₀)
+  have hg (y : Qpbar p) : (g • algebraMap (Qpbar p) ℂ_[p] y) =
+      σ (algebraMap (Qpbar p) ℂ_[p] y) := by
+    rw [← algebraMap_gqp_apply]
+    change (↑(e (e.symm ⟨σ'.comp ι y, hrange y⟩)) : ℂ_[p]) = σ (ι y)
+    rw [AlgEquiv.apply_symm_apply]
+    rfl
+  have hk (x : k) : g • algebraMap k ℂ_[p] x = algebraMap k ℂ_[p] x := by
+    obtain ⟨y, hy⟩ := exists_algebraMap_eq_of_isAlgebraic p
+      ((Algebra.IsAlgebraic.isAlgebraic (R := ℚ_[p]) x).algebraMap (A := ℂ_[p]))
+    rw [← hy, hg, hy, σ.commutes]
+  let τ : ℂ_[p] ≃ₐ[k] ℂ_[p] :=
+    { MulSemiringAction.toRingEquiv (GQp p) ℂ_[p] g with commutes' := hk }
+  exact ⟨τ, norm_smul_cp g, hg⟩
+
+end PadicComplex
+
+section Padic
+
+attribute [local instance 2000] Valued.completable
+
+variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [Algebra ℚ_[p] k]
+  [FiniteDimensional ℚ_[p] k] [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
+
+variable [CharZero k] in
+/-- Every automorphism of `ℂ_p/k` acts on the Tate module as an element of the decomposition
+group. The action on Tate modules factors through restriction to the algebraic elements. -/
+theorem exists_decomposition_eq (A : SAV.AbVar k) (σ : ℂ_[p] ≃ₐ[k] ℂ_[p]) :
+    ∃ τ : ℂ_[p] ≃ₐ[k] ℂ_[p], (∀ x, τ x ∈ PadicComplexInt p ↔ x ∈ PadicComplexInt p) ∧
+      ∀ t : TateModule p (A.Point ℂ_[p]),
+        TateModule.mapLinearMap (A.map (τ : ℂ_[p] →ₐ[k] ℂ_[p])) t =
+          TateModule.mapLinearMap (A.map (σ : ℂ_[p] →ₐ[k] ℂ_[p])) t := by
+  obtain ⟨τ, hτn, hτσ⟩ := exists_algEquiv_norm_eq σ
+  refine ⟨τ, fun x ↦ by rw [mem_padicComplexInt_iff, mem_padicComplexInt_iff, hτn],
+    tate_map_eq_of_agree_on_algebraicClosure A ?_⟩
+  intro x hx
+  obtain ⟨y, rfl⟩ := exists_algebraMap_eq_of_isAlgebraic p
+    ((mem_algebraicClosure_iff.mp hx).restrictScalars ℚ_[p])
+  exact hτσ y
+
+variable [CharZero k] in
+/-- The kernel of reduction at a good model is stable under every automorphism of `ℂ_p/k`
+(draft §4, `splitlocal.tex` l.15–23). -/
+theorem _root_.SAV.AbVar.GoodModel.map_mem_connectedTate_padic {A : SAV.AbVar k}
+    {O : ValuationSubring k} (𝒜 : A.GoodModel O)
+    (hO : (PadicComplexInt p).comap (algebraMap k ℂ_[p]) = O)
+    (σ : ℂ_[p] ≃ₐ[k] ℂ_[p]) {t : TateModule p (A.Point ℂ_[p])}
+    (ht : t ∈ 𝒜.connectedTate hO p) :
+    TateModule.mapLinearMap (A.map (σ : ℂ_[p] →ₐ[k] ℂ_[p])) t ∈ 𝒜.connectedTate hO p := by
+  obtain ⟨τ, hτ, hτσ⟩ := exists_decomposition_eq p A σ
+  rw [← hτσ]
+  exact 𝒜.map_mem_connectedTate hO p τ hτ ht
+
+end Padic
+
+section Orthogonal
+
+variable {k Ω : Type} [Field k] [Field Ω] [Algebra k Ω] {A : SAV.AbVar k}
+  {O : ValuationSubring k} {W : ValuationSubring Ω} {𝒜 : A.GoodModel O}
+  {hW : W.comap (algebraMap k Ω) = O} {p : ℕ} [Fact p.Prime]
+
+local notation "act" => (fun σ : Ω ≃ₐ[k] Ω ↦
+  TateModule.mapLinearMap (p := p) (A.map (σ : Ω →ₐ[k] Ω)))
+
+private theorem tateAct_one (x : TateModule p (A.Point Ω)) :
+    act 1 x = x := by
+  have h : A.map ((1 : Ω ≃ₐ[k] Ω) : Ω →ₐ[k] Ω) = AddMonoidHom.id _ :=
+    AddMonoidHom.ext fun P ↦ A.map_id P
+  simp only [TateModule.mapLinearMap_apply, h, TateModule.map_id, AddMonoidHom.id_apply]
+
+private theorem tateAct_inv (σ : Ω ≃ₐ[k] Ω) (x : TateModule p (A.Point Ω)) :
+    act σ (act σ⁻¹ x) = x := by
+  rw [← mapLinearMap_mul, mul_inv_cancel, tateAct_one]
+
+/-- If the connected part is Galois stable, the normal closure of inertia acts trivially
+on the quotient by the connected part (draft §4, lines 15–23). -/
+theorem sub_mem_connectedTate_of_geomInertia
+    (hL : ∀ σ : Ω ≃ₐ[k] Ω, ∀ t ∈ 𝒜.connectedTate hW p, act σ t ∈ 𝒜.connectedTate hW p)
+    {τ : Ω ≃ₐ[k] Ω} (hτ : τ ∈ geomInertia k W) (x : TateModule p (A.Point Ω)) :
+    act τ x - x ∈ 𝒜.connectedTate hW p := by
+  induction hτ using Subgroup.closure_induction generalizing x with
+  | mem a ha =>
+    obtain ⟨b, hb, hconj⟩ := Group.mem_conjugatesOfSet_iff.mp ha
+    obtain ⟨c, rfl⟩ := isConj_iff.mp hconj
+    obtain ⟨h₁, h₂⟩ := mem_inertiaSubgroup_map_iff.mp hb
+    have hu (y : TateModule p (A.Point Ω)) : act b y - y ∈ 𝒜.connectedTate hW p := by
+      change 𝒜.tateReduction hW p _ = 0
+      rw [map_sub, 𝒜.tateReduction_map_of_inertia hW p b h₁ h₂, sub_self]
+    have h := hL c _ (hu (act c⁻¹ x))
+    rwa [map_sub, tateAct_inv, ← mapLinearMap_mul, ← mapLinearMap_mul] at h
+  | one => rw [tateAct_one, sub_self]; exact zero_mem _
+  | mul a b _ _ ha hb =>
+    rw [mapLinearMap_mul, ← sub_add_sub_cancel _ (act b x) x]
+    exact add_mem (ha _) (hb x)
+  | inv a _ ha =>
+    have h := ha (act a⁻¹ x)
+    rw [tateAct_inv] at h
+    rw [← neg_sub]
+    exact neg_mem h
+
+/-- The orthogonal complement of the connected part transforms by the cyclotomic
+character under inertia, since the special Tate module is unramified. -/
+theorem orthogonal_connectedTate_le_multTate
+    (e : LinearMap.BilinForm ℤ_[p] (TateModule p (A.Point Ω)))
+    (he : ∀ σ x y, e (act σ x) (act σ y) = (cycloChar k Ω p σ : ℤ_[p]) * e x y)
+    (hnd : ∀ y, (∀ x, e x y = 0) → y = 0)
+    (hL : ∀ σ : Ω ≃ₐ[k] Ω, ∀ t ∈ 𝒜.connectedTate hW p, act σ t ∈ 𝒜.connectedTate hW p) :
+    e.orthogonal (𝒜.connectedTate hW p) ≤ multTate A W p := by
+  intro t ht
+  rw [mem_multTate]
+  intro τ hτ
+  rw [← sub_eq_zero]
+  refine hnd _ fun x ↦ ?_
+  have hx : e (act τ⁻¹ x - x) t = 0 :=
+    (LinearMap.BilinForm.mem_orthogonal_iff.mp ht) _
+      (sub_mem_connectedTate_of_geomInertia hL (inv_mem hτ) x)
+  have h := he τ (act τ⁻¹ x) t
+  rw [tateAct_inv] at h
+  rw [map_sub, map_smul, h, smul_eq_mul, ← mul_sub, ← LinearMap.sub_apply, ← map_sub, hx,
+    mul_zero]
+
+/-- Rank-nullity on restriction of a bilinear form to the connected submodule.
+The rank of its orthogonal complement is at least the rank of the special Tate module. -/
+private theorem pRank_le_finrank_orthogonal [CharZero k] [IsAlgClosed Ω]
+    (e : LinearMap.BilinForm ℤ_[p] (TateModule p (A.Point Ω))) :
+    𝒜.pRank p ≤ Module.finrank ℤ_[p] (e.orthogonal (𝒜.connectedTate hW p)) := by
+  obtain ⟨r, hr⟩ := AV.tate_card A Ω p
+  have := TateModule.finite_of_natCard hr
+  have := TateModule.free_of_natCard hr
+  let L := 𝒜.connectedTate hW p
+  let f : TateModule p (A.Point Ω) →ₗ[ℤ_[p]] (L →ₗ[ℤ_[p]] ℤ_[p]) := (e.domRestrict L).flip
+  have hk : f.ker = e.orthogonal L := by
+    ext y
+    rw [LinearMap.mem_ker, LinearMap.BilinForm.mem_orthogonal_iff]
+    exact ⟨fun h x hx ↦ LinearMap.congr_fun h ⟨x, hx⟩,
+      fun h ↦ LinearMap.ext fun x ↦ h x x.property⟩
+  have hr₁ := f.ker.finrank_quotient_add_finrank
+  rw [f.quotKerEquivRange.finrank_eq, hk] at hr₁
+  have hbound := f.range.finrank_le
+  rw [Module.finrank_linearMap_self] at hbound
+  have hL : Module.finrank ℤ_[p] L + 𝒜.pRank p = Module.finrank ℤ_[p] (TateModule p (A.Point Ω)) :=
+    finrank_connectedTate_add_pRank 𝒜 hW p
+  change 𝒜.pRank p ≤ Module.finrank ℤ_[p] (e.orthogonal L)
+  omega
+
+end Orthogonal
+
 section Padic
 
 -- Keeps the instance path of `ℂ_[p]`'s field structure that the statements below were frozen with.
@@ -283,12 +486,21 @@ module `ℤ_p(1)^f` of the multiplicative part of `G = 𝒜[p^∞]`.
 
 `T_mult` is a submodule of the free `ℤ_p`-module `T` of rank `2g`, so its `finrank` is its rank.
 
-Searched in Mathlib, TauCeti and openai/math: none of them has `p`-divisible groups over `O_k`,
-their connected–étale sequence or dual abelian schemes over a valuation ring. -/
+The proof uses the polarization on the Tate module directly. The connected submodule
+has corank `f` by the connected–étale sequence (draft §4, lines 15–23). Its right orthogonal
+complement has rank at least `f` and transforms by the cyclotomic character under inertia. -/
 theorem pRank_le_finrank_multTate (A : SAV.AbVar k) {O : ValuationSubring k}
     (𝒜 : A.GoodModel O) (hO : (PadicComplexInt p).comap (algebraMap k ℂ_[p]) = O) :
     𝒜.pRank p ≤ Module.finrank ℤ_[p] (multTate A (PadicComplexInt p) p) := by
-  sorry
+  let : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨e, he, hnd⟩ := hasTateForm_padicComplex A p
+  have hL : ∀ σ : ℂ_[p] ≃ₐ[k] ℂ_[p], ∀ t ∈ 𝒜.connectedTate hO p,
+      TateModule.mapLinearMap (A.map (σ : ℂ_[p] →ₐ[k] ℂ_[p])) t ∈ 𝒜.connectedTate hO p :=
+    fun σ _ ht ↦ 𝒜.map_mem_connectedTate_padic p hO σ ht
+  obtain ⟨r, hr⟩ := AV.tate_card A ℂ_[p] p
+  have := TateModule.finite_of_natCard hr
+  exact (pRank_le_finrank_orthogonal (𝒜 := 𝒜) (hW := hO) e).trans
+    (Submodule.finrank_mono (orthogonal_connectedTate_le_multTate e he hnd hL))
 
 variable {k} in
 /-- **Standard result.** `rank T_mult ≤ f` for an abelian variety `A` over `k/ℚ_p` finite with

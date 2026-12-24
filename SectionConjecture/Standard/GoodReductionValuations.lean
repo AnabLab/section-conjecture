@@ -100,8 +100,7 @@ section DefinedOver
 
 variable {k : Type} [Field k] [Algebra k ℂ_[p]] {E : IntermediateField k ℂ_[p]}
   {FE : Type} [Field FE] [Algebra E FE]
-  {F : Type} [Field F] [Algebra ℂ_[p] F] [Algebra FE F] [Algebra E F]
-  [IsScalarTower E FE F] [IsScalarTower E ℂ_[p] F]
+  {F : Type} [Field F] [Algebra ℂ_[p] F] [Algebra FE F] [IsScalarTower E FE F]
 
 variable (E FE) in
 /-- **`w` is defined over `E`**, for a valuation subring `w` of `F = Frac(F_E ⊗_E ℂ_p)` lying
@@ -110,7 +109,11 @@ over `𝒪_{ℂ_p}`, with restriction `w' = w ∩ F_E`:
 * `κ(w)` is generated, as a field over `κ = 𝒪_{ℂ_p}/𝔪`, by the residues of `w'`.
 
 For the Gauss point of a disk `D(c, r)` with `c ∈ O_E` and `r ∈ ‖Eˣ‖` both hold. They make the
-inertia group of `E` fix `w` and act trivially on `κ(w)`. -/
+inertia group of `E` fix `w` and act trivially on `κ(w)`.
+
+`E` acts on `F` through `ℂ_p` (Mathlib's `Algebra E F` for an intermediate field `E` of `ℂ_p`),
+and `[IsScalarTower E FE F]` says that `F_E → F` is compatible with it. There is deliberately no
+`[Algebra E F]` binder: it would be a second, unconstrained action next to Mathlib's (#1141). -/
 def IsDefinedOver (w : ValuationSubring F)
     (hw : w.comap (algebraMap ℂ_[p] F) = PadicComplexInt p) : Prop :=
   (∀ x : FE, x ≠ 0 → ∃ c : E,
@@ -203,8 +206,7 @@ variable {k : Type} [Field k] [Algebra k ℂ_[p]]
   (D : SmoothProjCurve E) (𝒥 : D.AbelJacobiSystem)
   {FE : Type} [Field FE] [Algebra E FE] (hFE : IsCurveFunctionField E FE)
   (η : SAV.spec E FE ⟶ D.toOver) (hη : Flat η.left ∧ Mono η.left)
-  {F : Type} [Field F] [Algebra ℂ_[p] F] [Algebra FE F] [Algebra E F]
-  [IsScalarTower E FE F] [IsScalarTower E ℂ_[p] F]
+  {F : Type} [Field F] [Algebra ℂ_[p] F] [Algebra FE F] [IsScalarTower E FE F]
   (hF : IsCurveFunctionField ℂ_[p] F)
   (hgen : IntermediateField.adjoin ℂ_[p] (Set.range (algebraMap FE F)) = ⊤)
   {ι : Type} [Fintype ι] (w : ι → ValuationSubring F) (hinj : Function.Injective w)

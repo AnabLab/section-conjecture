@@ -6,8 +6,9 @@
 A tasks.lock line is `<name> <statement hash> <theorem|definition> <full hash>
 <stable hash>` (scripts/Check.lean). The full hash also covers every definition of
 this project that the statement uses, so a goal cannot be weakened by changing a
-definition. So does the stable hash, which ignores the names that Lean gives to
-helper proofs; if both files have it, it decides.
+definition. So does the stable hash, which ignores proofs and the names that Lean
+gives to helper definitions. If both files have it, computed in the same way (the
+part before the colon), it decides.
 
 A goal may be proved, also from new lemmas with `sorry`. With PR_DECLS_LOCK, a
 goal that no longer exists at all is an error. New open goals must be theorems.
@@ -39,9 +40,14 @@ def allowed(path=ALLOW):
         return set()
 
 
+def comparable(a, b):
+    """Whether two stable hashes exist and were computed in the same way: `2:HASH`, or `HASH` before."""
+    return bool(a and b) and a.rpartition(":")[0] == b.rpartition(":")[0]
+
+
 def same(a, b):
     """Whether two entries of `read` say the same."""
-    if a[3] and b[3]:
+    if comparable(a[3], b[3]):
         return a[3] == b[3]
     return a[0] == b[0] and (a[2] == b[2] or not a[2] or not b[2])
 
