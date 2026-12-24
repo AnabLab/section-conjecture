@@ -37,7 +37,7 @@ section
 variable {K k Ω : Type} [Field K] [Field k] [Field Ω] [Algebra K k] [Algebra k Ω]
   [Algebra K Ω] [IsScalarTower K k Ω] {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem)
 
-private theorem specMap_pointMorph (σ : Ω ≃ₐ[k] Ω) (t : (ofTC 𝒥.J).Point Ω) :
+private theorem specMap_pointMorph_of_tower (σ : Ω ≃ₐ[k] Ω) (t : (ofTC 𝒥.J).Point Ω) :
     SAV.specMap (σ : Ω →ₐ[k] Ω) ≫ pointMorph 𝒥 k t =
       pointMorph 𝒥 k ((ofTC 𝒥.J).map ((σ : Ω →ₐ[k] Ω).restrictScalars K) t) := by
   let adj := Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap K k)))
@@ -97,7 +97,7 @@ theorem exists_coverQuotient [CharZero k] [IsAlgClosed Ω] {N : ℕ} (hN : 0 < N
     obtain ⟨t, ht, ht'⟩ := hw
     refine ⟨torsionGalois 𝒥 σ N t, hH σ (AddSubgroup.mem_map.mpr ⟨t, ht, rfl⟩), ?_⟩
     rw [Category.assoc, ht']
-    exact specMap_pointMorph 𝒥 σ t
+    exact specMap_pointMorph_of_tower 𝒥 σ t
   obtain ⟨G, i, hi, -, -, hG, hGe, hGi⟩ := Standard.exists_finiteEtale_subscheme T S hS
   have hsub := translationSubgroup_of_torsion_points j hjN (fun u ↦ hj u) i H (fun w ↦ by
     change w ∈ Set.range (fun x : SAV.spec k Ω ⟶ G ↦ x ≫ i) ↔ w ∈ S
@@ -149,6 +149,11 @@ variable {k Ω : Type} [Field k] [Field Ω] [Algebra k Ω]
   {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
 
 local notation "sΩ" => Spec.map (CommRingCat.ofHom (algebraMap k Ω))
+
+private theorem specMap_pointMorph (σ : Ω ≃ₐ[k] Ω) (t : (ofTC 𝒥.J).Point Ω) :
+    SAV.specMap (σ : Ω →ₐ[k] Ω) ≫ pointMorph 𝒥 k t =
+      pointMorph 𝒥 k ((ofTC 𝒥.J).map (σ : Ω →ₐ[k] Ω) t) :=
+  specMap_pointMorph_of_tower 𝒥 σ t
 
 /-- Galois conjugation of a translation acts on its translating torsion point. -/
 theorem galoisConjHom_translateT (σ : Ω ≃ₐ[k] Ω) {N : ℕ} (t : Torsion 𝒥 Ω N) :
