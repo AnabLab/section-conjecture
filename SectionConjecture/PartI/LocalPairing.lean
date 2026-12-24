@@ -6,6 +6,7 @@ import SectionConjecture.Standard.OrbitShapiro
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
 import SectionConjecture.Foundations.TopGenExtension
 import SectionConjecture.Standard.LocalGaloisGeneration
+import SectionConjecture.PartI.LocalPDOpen
 
 /-!
 # The local pairing in the regular representation is perfect (P2)
@@ -332,7 +333,19 @@ theorem localPD_of_isOpen (hF : IsCurveFunctionField K F) (hg : 1 ≤ genus K F)
     FiniteDimensional ℚ_[p] (continuousCohomology 2 (TopRep.res w (ratTwistRep p χ 1))) ∧
       Module.finrank ℚ_[p] (continuousCohomology (2 + 2) (TopRep.res w (ratTwistRep p χ 2))) = 1 ∧
       Function.Injective (((mulPairing (ρ := ρ) p χ).res w).cup 2 2) := by
-  sorry
+  intro w
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[ℓ] k).injective
+  have hD := isTopologicallyFinitelyGenerated_geomProP K F p
+    (isTopologicallyFinitelyGenerated_ker_pi1Res hF)
+  have := OuterPullback.compactSpace (localOuter p π k ι (ρ := ρ)) hD
+    (continuous_localOuter p π k ι hF hπ)
+  let φ := (ratChar p χ).comp (π.comp (Standard.decompHom ι).toMonoidHom)
+  have hφ (σ : Field.absoluteGaloisGroup k) : (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) := by
+    rw [← hcyc]
+    rfl
+  exact twistOpen_pd p π k ι φ ℓ hF (two_le_genus_of_abelianSplitting p hF hg hs.some) hρ hπ hφ
+    U hU
 
 include ℓ in
 /-- **The local pairing in the regular representation is perfect** (draft §5, splitglobal.tex

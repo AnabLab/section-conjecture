@@ -1,5 +1,6 @@
 import SectionConjecture.Standard.TateDuality
 import SectionConjecture.Standard.LocalGaloisCohomology
+import SectionConjecture.Standard.LocalFieldPadic
 
 /-!
 # `H¹(G_F, T_pA)` is finite away from `p`
@@ -43,7 +44,14 @@ theorem exists_padicAlgebra_of_isNonarchimedeanLocalField (F : Type) [Field F] [
     [TopologicalSpace F] [IsNonarchimedeanLocalField F] [CharZero F] :
     ∃ (ℓ : ℕ) (_ : Fact ℓ.Prime), ((ℓ : ℕ) : 𝓀[F]) = 0 ∧
       ∃ _ : Algebra ℚ_[ℓ] F, FiniteDimensional ℚ_[ℓ] F := by
-  sorry
+  have : Fact (ringChar 𝓀[F]).Prime := ⟨CharP.char_is_prime 𝓀[F] _⟩
+  have h0 : ((ringChar 𝓀[F] : ℕ) : 𝓀[F]) = 0 := ringChar.Nat.cast_ringChar
+  obtain ⟨φ, hφ⟩ := exists_continuous_padicRingHom h0
+  let : Algebra ℚ_[ringChar 𝓀[F]] F := φ.toAlgebra
+  have : ContinuousSMul ℚ_[ringChar 𝓀[F]] F := continuousSMul_of_algebraMap _ _ hφ
+  have : T2Space F := t2Space_of_isValuativeTopology F
+  exact ⟨ringChar 𝓀[F], inferInstance, h0, inferInstance,
+    FiniteDimensional.of_locallyCompactSpace ℚ_[ringChar 𝓀[F]]⟩
 
 namespace TateLevels
 

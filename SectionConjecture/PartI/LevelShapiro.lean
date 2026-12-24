@@ -2,6 +2,7 @@ import SectionConjecture.PartI.MetroClassesEdge
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Shapiro.Basic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Trace.DegreeOne
 import TauCeti.Data.ZMod.TrivialAction
+import SectionConjecture.Standard.CorTransfer
 
 /-!
 # Shapiro's lemma for the level coefficients
@@ -25,7 +26,8 @@ gives
   `ℤ/p^{m'} → ℤ/p^m` (`levelShapiro_cast`).
 * `levelShapiroH1_push`: for `H ≤ H'`, the pushforward `levelEdgeCoeffsPush` (sum over the fibres
   of `Γ/H → Γ/H'`) is the corestriction `levelStabCor` from `Δ_H` to `Δ_{H'}`
-  (splitglobal.tex l.170–172 and l.176–178, "by trace in Shapiro").
+  (splitglobal.tex l.170–172 and l.176–178, "by trace in Shapiro"). On characters this is the
+  transfer from `Δ_H` to `Δ_{H'}` (`levelShapiro_push`).
 -/
 
 noncomputable section
@@ -457,6 +459,28 @@ theorem levelShapiroH1_push (v : (levelEdgeCoeffs p s χ H m hρ hχ hH).V) :
         ((((x.out⁻¹ : levelStab s H') : geomKernel ρ) : OuterPullback ρ)))⁻¹ : Gamma ρ) :
           Gamma ρ ⧸ H)
     rw [InvMemClass.coe_inv, InvMemClass.coe_inv, map_inv, inv_inv]
+
+/-- **Pushforward is the transfer of characters under Shapiro**: for `H ≤ H'`, the Shapiro
+character of `levelEdgeCoeffsPush v` is the transfer from `Δ_H` to `Δ_{H'}` of that of `v`
+(`levelShapiroH1_push`, and corestriction with trivial coefficients is the transfer,
+`Standard.toMul_H1EquivOfSmulEqSelf_explicitCor1`). -/
+theorem levelShapiro_push (v : (levelEdgeCoeffs p s χ H m hρ hχ hH).V) (σ : levelStab s H') :
+    haveI := finiteIndex_levelStabRel s hρ hH hH'
+    Additive.toMul (levelShapiro p s χ H' m hρ hχ hH' (fun g ↦ h (hHG g))
+        ((levelEdgeCoeffsPush p s χ m h hρ hχ hH hH').u v)) σ =
+      ((Additive.toMul (levelShapiro p s χ H m hρ hχ hH hHG v)).toMonoidHom.comp
+        (levelStabRelHom s h).toMonoidHom).transfer σ := by
+  have := finiteIndex_levelStabRel s hρ hH hH'
+  have hcor : ∀ x, levelStabCor p s m h hρ hH hH' x =
+      explicitCor1 (levelStab s H') (ZMod (p ^ m)) (levelStabRel s) (isOpen_levelStabRel s hρ hH)
+        (explicitMap1 (levelStab s H) (ZMod (p ^ m)) (levelStabRel (H := H) (H' := H') s)
+          (ZMod (p ^ m)) (levelStabRelHom s h) (AddMonoidHom.id _) continuous_id
+          (fun _ _ ↦ rfl) x) := fun _ ↦ rfl
+  rw [levelShapiro, AddEquiv.trans_apply, levelShapiroH1_push, hcor,
+    Standard.toMul_H1EquivOfSmulEqSelf_explicitCor1 (fun _ _ ↦ rfl) _ (isOpen_levelStabRel s hρ hH)]
+  refine congrArg (fun ϕ ↦ MonoidHom.transfer ϕ σ) (MonoidHom.ext fun y ↦ ?_)
+  exact Standard.toMul_H1EquivOfSmulEqSelf_explicitMap1 (by intros; rfl) (by intros; rfl) _ _ _ _
+    _ y
 
 end Push
 
