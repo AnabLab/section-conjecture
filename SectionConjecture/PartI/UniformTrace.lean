@@ -3,6 +3,11 @@ import SectionConjecture.PartI.DifferentTower
 import SectionConjecture.PartI.FrobeniusBound
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.Foundations.AbVarProduct
+import SectionConjecture.AbelianVarieties.PointTraceTower
+import SectionConjecture.AbelianVarieties.SpecialResidue
+import SectionConjecture.PartI.SplitNear
+import SectionConjecture.PartI.SplitNormFrobenius
+import SectionConjecture.Standard.FrobeniusBoundPRank
 
 /-!
 # Uniform divisibility of the group trace
@@ -10,6 +15,13 @@ import SectionConjecture.Foundations.AbVarProduct
 Lemma 4.1 (`splitlocal.tex`, lines 193–202) uses the proof of Lemma 2.2 over a field of
 good reduction for a family of varying dimension. We state the group estimate over that
 field and transport it to points of a variety defined over a smaller field.
+
+The group estimate `uniform_good_trace` follows the proof of Lemma 2.2 (`intnorms.tex`,
+lines 103–199). The Frobenius bound gives `p`-rank zero, so a multiple prime to `p` of each
+point lies in the formal group (`exists_coprime_nsmul_reduction_eq_zero`). For such points the
+different bounds the depth of the trace from below (`uniform_formal_trace`). For odd `p`,
+division in the formal group over the base (`exists_pow_smul_eq_of_reductionMod_eq_zero`) and
+Bézout finish the proof.
 -/
 
 noncomputable section
@@ -42,7 +54,137 @@ theorem absoluteRamificationIndexLE_finrank (E : Type) [Field E] [Algebra ℚ_[p
     neg_add_cancel, zpow_zero, hnorm]
   exact pow_lt_one₀ (norm_nonneg _) hx Module.finrank_pos.ne'
 
+/-! ### `p`-rank zero -/
+
+section PRank
+
+variable {k : Type} [Field k] {A : SAV.AbVar k} {O : ValuationSubring k} {𝒜 : A.GoodModel O}
+  {Ω : Type} [Field Ω] [Algebra k Ω] [IsAlgClosed Ω] {W : ValuationSubring Ω}
+
+/-- **`p`-rank zero.** Under the Frobenius bound of Lemma 2.2 (`intnorms.tex`, lines 113–126),
+the special fibre has no point of order `p` over the residue field of an algebraically closed
+field of residue characteristic `p` (`splitlocal.tex`, lines 197–199). -/
+theorem _root_.SAV.AbVar.GoodModel.FrobeniusBound.eq_zero_of_nsmul_eq_zero {D : ℕ}
+    (h𝒜 : 𝒜.FrobeniusBound p D) (hD : 1 ≤ D) (hW : W.comap (algebraMap k Ω) = O)
+    [CharP (IsLocalRing.ResidueField W) p] {x : 𝒜.PointOf (residueMap hW)} (hx : p • x = 0) :
+    x = 0 := by
+  have := (OAI.NumberTheory.Transcendence.Deep.aic_val W).residueField
+  obtain ⟨ι, hι⟩ := exists_residueMap_factor hW
+  refine Standard.eq_zero_of_nsmul_eq_zero_of_frobeniusBound 𝒜.sch p (residueMap hW) hD
+    (fun R _ _ f => ?_) x hx
+  rw [← hι, ← RingHom.comp_assoc]
+  exact h𝒜 R (f.comp ι)
+
+end PRank
+
 variable {D e : ℕ}
+
+/-! ### The steps of Lemma 2.2 -/
+
+section Steps
+
+variable {E : Type} [Field E] [Algebra ℚ_[p] E] [FiniteDimensional ℚ_[p] E] [Algebra E ℂ_[p]]
+  [IsScalarTower ℚ_[p] E ℂ_[p]] {A : SAV.AbVar E}
+
+/-- **A multiple prime to `p` lies in the formal group** (`intnorms.tex`, lines 107–110, and
+`splitlocal.tex`, lines 197–199). Under the Frobenius bound, each point over a finite extension
+`M/E` has a multiple prime to `p` whose reduction is zero. A Frobenius lift fixing `M` fixes the
+point, so its reduction is a point over a finite residue field. That point has finite order,
+prime to `p` by `p`-rank zero. -/
+theorem exists_coprime_nsmul_reduction_eq_zero (hD : 1 ≤ D)
+    (𝒜 : A.GoodModel (placeSubring p (algebraMap E ℂ_[p]))) (h𝒜 : 𝒜.FrobeniusBound p D)
+    (M : IntermediateField E ℂ_[p]) [FiniteDimensional E M] (P : A.Point M) :
+    ∃ N : ℕ, 0 < N ∧ N.Coprime p ∧
+      𝒜.reduction (W := PadicComplexInt p) rfl (A.map M.val (N • P)) = 0 := by
+  have : CharP (IsLocalRing.ResidueField (PadicComplexInt p)) p :=
+    (CharP.charP_iff_prime_eq_zero (Fact.out : p.Prime)).mpr (by
+      rw [← map_natCast (IsLocalRing.residue (PadicComplexInt p)),
+        IsLocalRing.residue_eq_zero_iff]
+      exact LocalCover.natCast_mem_maximalIdeal p)
+  obtain ⟨σ, hσM, hσO, q, hq, hσq⟩ := SplitLocal.exists_frobeniusLift_padicComplex M inferInstance
+  have hfrob (y : IsLocalRing.ResidueField (PadicComplexInt p)) : residueAut σ hσO y = y ^ q := by
+    obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective y
+    rw [IsLocalRing.ResidueField.map_residue, ← map_pow, ← sub_eq_zero, ← map_sub,
+      IsLocalRing.residue_eq_zero_iff, ValuationSubring.valuation_lt_one_iff,
+      Standard.valuation_padicComplexInt_lt_one_iff]
+    exact hσq x x.2
+  obtain ⟨a, ha⟩ := 𝒜.exists_pow_mul_nsmul_reduction_eq_zero_of_frobenius
+    (W := PadicComplexInt p) rfl p σ hσO (by omega) hfrob 0
+  have hfix : ((σ : ℂ_[p] →ₐ[E] ℂ_[p])).comp M.val = M.val :=
+    AlgHom.ext fun x => hσM x x.2
+  obtain ⟨N, hN, hNp, hNP⟩ := ha 1 one_pos (by simp) (A.map M.val P) (by
+    rw [pow_one, ← SAV.AbVar.map_comp, hfix])
+  refine ⟨N, hN, hNp, ?_⟩
+  rw [map_nsmul, map_nsmul]
+  rw [← smul_smul] at hNP
+  generalize N • 𝒜.reduction (W := PadicComplexInt p) rfl (A.map M.val P) = z at hNP ⊢
+  clear ha
+  induction a generalizing z with
+  | zero => simpa using hNP
+  | succ a ih =>
+    exact h𝒜.eq_zero_of_nsmul_eq_zero p hD rfl (ih (p • z) (by rwa [smul_smul, ← pow_succ]))
+
+/-- **Division in the formal group over the base** (`intnorms.tex`, lines 219–228). For odd
+`p`, a point of `A(E)` that is zero modulo `p^(m+1)` is `p^m` times a point of `A(E)`. -/
+theorem exists_pow_smul_eq_of_reductionMod_eq_zero (hp : p ≠ 2)
+    (𝒜 : A.GoodModel (placeSubring p (algebraMap E ℂ_[p]))) (m : ℕ) (Y : A.Point E)
+    (hY : 𝒜.reductionMod (W := PadicComplexInt p) rfl
+      (Ideal.span {(p : PadicComplexInt p) ^ (m + 1)}) (A.map (Algebra.ofId E ℂ_[p]) Y) = 0) :
+    ∃ Z : A.Point E, p ^ m • Z = Y := by
+  let F : IntermediateField E ℂ_[p] := ⊥
+  obtain ⟨ℬ, hℬ⟩ := SplitLocal.exists_goodModel_baseChange_reductionMod_eq_zero_iff
+    (F := F) (V := intSubring p F) 𝒜 rfl (W := PadicComplexInt p) rfl rfl
+  obtain ⟨y, hy, hyv⟩ := SplitLocal.exists_eq_pow_smul_of_reductionMod_eq_zero p hp F
+    inferInstance ℬ (s := m + 1) (by omega) ((hℬ _ _).mpr hY)
+  rw [Nat.add_sub_cancel] at hyv
+  have hy₀ : 𝒜.reductionMod (W := PadicComplexInt p) rfl (Ideal.span {(p : PadicComplexInt p)})
+      (AV.baseChangePointEquiv (k := F) A ℂ_[p] y) = 0 := by
+    apply (hℬ _ _).mp
+    rwa [AddEquiv.symm_apply_apply]
+  have hF : F.val.comp (Algebra.ofId E F) = Algebra.ofId E ℂ_[p] := Subsingleton.elim _ _
+  have hyv' : p ^ (m + 0) • AV.baseChangePointEquiv (k := F) A ℂ_[p] y =
+      A.map F.val (A.map (Algebra.ofId E F) Y) := by
+    rw [add_zero, ← map_nsmul, hyv, AddEquiv.apply_symm_apply, ← SAV.AbVar.map_comp, hF]
+  obtain ⟨w, hw, -⟩ := SplitLocal.exists_correction_of_division p hp 𝒜 F inferInstance m 0
+    (A.map (Algebra.ofId E F) Y) _ hy₀ hyv'
+  refine ⟨A.map (IntermediateField.botEquiv E ℂ_[p]).toAlgHom w, ?_⟩
+  have hbot : (IntermediateField.botEquiv E ℂ_[p]).toAlgHom.comp (Algebra.ofId E F) =
+      AlgHom.id E E := Subsingleton.elim _ _
+  rw [← map_nsmul, hw, ← SAV.AbVar.map_comp, hbot, SAV.AbVar.map_id]
+
+end Steps
+
+/-- **The trace of a formal point** (Lemma 2.2, `intnorms.tex`, lines 107–198), uniformly as
+in Lemma 4.1 (`splitlocal.tex`, lines 193–202). There is `C`, depending only on `p`, `D` and
+the bound `e` on absolute ramification, with the following property. Let `𝒜` be a good model
+over `O_E` whose special fibre satisfies the Frobenius bound with exponent `D`, and let
+`P ∈ A(M)` reduce to zero. If `∂(M/E) ≥ D(n + C)`, the group trace `Tr_{M/E} P` is zero modulo
+`p^n`. Every prime `p` is allowed.
+
+Proof in the manuscript. Let `w ∈ 𝔪_M^g` be the integral formal coordinates of `P` and
+`ℓ(X) = ∑ c_I X^I` the logarithm of the formal group of `𝒜`. The factorization of
+`[p^(r(D-1))]` through `F^(rD)` on the special fibre (lines 113–126) gives `eq:multival`,
+`v_p(c_I) ≥ -(1 - 1/D) t(I) - C₁` (lines 128–147). With `eq:tracepower` (lines 149–158) and
+`eq:diffmet` (lines 74–86), `v_p(c_I Tr_{M/E}(w^I)) ≥ ∂(M/E)/D - C₃` (lines 160–172). These
+constants depend only on `p`, `D` and `e`, through `inf_{j ≥ 1} (j/e - v_p(j))`, and not on the
+number of coordinates (`splitlocal.tex`, lines 193–202). The formal sum `S(T)` of the
+conjugates of `T w` satisfies `ℓ(S(T)) = ∑ c_I Tr_{M/E}(w^I) T^|I|`. If
+`r = ∂(M/E)/D - C₃ ≥ 1`, induction on the degree shows that every coefficient of `S` has
+valuation at least `r`, since `v_p(c_I) ≥ -v_p(|I|)` (lines 174–198). So the coordinates `S(1)`
+of the trace have valuation at least `r`, and `C = C₃ + 1` works.
+
+This needs further decomposition. -/
+theorem uniform_formal_trace (hD : 2 ≤ D) (he : 0 < e) :
+    ∃ C : ℝ, ∀ (E : Type) [Field E] [Algebra ℚ_[p] E] [FiniteDimensional ℚ_[p] E]
+      [Algebra E ℂ_[p]] [IsScalarTower ℚ_[p] E ℂ_[p]], AbsoluteRamificationIndexLE p E e →
+      ∀ (A : SAV.AbVar E) (𝒜 : A.GoodModel (placeSubring p (algebraMap E ℂ_[p]))),
+        𝒜.FrobeniusBound p D →
+        ∀ (M : IntermediateField E ℂ_[p]) [FiniteDimensional E M] (P : A.Point M),
+          𝒜.reduction (W := PadicComplexInt p) rfl (A.map M.val P) = 0 →
+          ∀ n : ℕ, D * (n + C) ≤ different p E M →
+            𝒜.reductionMod (W := PadicComplexInt p) rfl
+              (Ideal.span {(p : PadicComplexInt p) ^ n}) (pointTrace p A M P) = 0 := by
+  sorry
 
 /-- The group trace in Lemma 2.2 (`intnorms.tex`, lines 74–199), uniformly as in Lemma 4.1
 (`splitlocal.tex`, lines 87–98 and 179–203, `eq:splittrace`). The constant depends only on
@@ -57,7 +199,8 @@ The one-variable formal sum recovers the depth of the group trace without losing
 For odd `p`, the formal logarithm and exponential on `p O_E` give exact division by `p^m`
 at depth `m + 1`, and Bézout removes the prime-to-`p` multiplier.
 
-This result needs further decomposition. -/
+Proof: from `exists_coprime_nsmul_reduction_eq_zero`, `uniform_formal_trace` at depth `m + 1`,
+`exists_pow_smul_eq_of_reductionMod_eq_zero` and Bézout. -/
 theorem uniform_good_trace (hp : p ≠ 2) (hD : 2 ≤ D) (he : 0 < e) :
     ∃ C : ℝ, ∀ (E : Type) [Field E] [Algebra ℚ_[p] E] [FiniteDimensional ℚ_[p] E]
       [Algebra E ℂ_[p]] [IsScalarTower ℚ_[p] E ℂ_[p]], AbsoluteRamificationIndexLE p E e →
@@ -66,7 +209,19 @@ theorem uniform_good_trace (hp : p ≠ 2) (hD : 2 ≤ D) (he : 0 < e) :
         ∀ (m : ℕ) (M : IntermediateField E ℂ_[p]) [FiniteDimensional E M],
           D * (m + C) ≤ different p E M → ∀ P : A.Point M,
             ∃ Q : A.Point E, pointTrace p A M P = A.map (Algebra.ofId E ℂ_[p]) ((p ^ m) • Q) := by
-  sorry
+  obtain ⟨C, hC⟩ := uniform_formal_trace p hD he
+  refine ⟨C + 1, fun E _ _ _ _ _ hE A 𝒜 h𝒜 m M _ hM P => ?_⟩
+  obtain ⟨N, hN, hNp, hNP⟩ := exists_coprime_nsmul_reduction_eq_zero p (by omega) 𝒜 h𝒜 M P
+  obtain ⟨T, hT⟩ := exists_pointTrace_eq_map p A M P
+  have htr := hC E hE A 𝒜 h𝒜 M (N • P) hNP (m + 1) (by convert hM using 2; push_cast; ring)
+  rw [map_nsmul, hT, ← map_nsmul] at htr
+  obtain ⟨Z, hZ⟩ := exists_pow_smul_eq_of_reductionMod_eq_zero p hp 𝒜 m (N • T) htr
+  -- Bézout: `a N + b p^m = 1` removes the multiplier `N`.
+  obtain ⟨a, b, hab⟩ := Nat.isCoprime_iff_coprime.mpr (hNp.pow_right m)
+  refine ⟨a • Z + b • T, hT.trans (congrArg (A.map (Algebra.ofId E ℂ_[p])) ?_)⟩
+  rw [nsmul_add, smul_comm (p ^ m) a, smul_comm (p ^ m) b, hZ]
+  simpa only [add_zsmul, mul_zsmul, natCast_zsmul, one_zsmul] using
+    congrArg (fun z : ℤ ↦ z • T) hab.symm
 
 /-- The trace over `E` on the underlying points of `B/k`. This is the contribution of one
 orbit in the descent of Lemma 2.2 (`intnorms.tex`, lines 200–217), with the same constant
