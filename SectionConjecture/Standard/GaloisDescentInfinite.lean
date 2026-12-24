@@ -35,11 +35,14 @@ along the finite Galois extension `L_λ/K` (`existsUnique_galoisDescent_hom`; SG
 §5; S. Bosch, W. Lütkebohmert and M. Raynaud, *Néron Models*, Springer, 1990, §6.2, Example B).
 
 Searched for a Lean proof in Mathlib (`AlgebraicGeometry.AffineTransitionLimit`,
-`AlgebraicGeometry.Sites.Fpqc`), openai/math and TauCeti. Mathlib has the factorization of a
-morphism from a cofiltered limit with affine transition maps into a scheme locally of finite
-presentation through a stage (`Scheme.exists_π_app_comp_eq_of_locallyOfFinitePresentation`, the
-existence part of Tag 01ZC), but not the description of `X_L` as the limit of the `X_{L_λ}`, and
-nothing on Galois descent along infinite extensions. -/
+`AlgebraicGeometry.Sites.Fpqc`), openai/math and TauCeti. Mathlib has all of Tag 01ZC in this
+setting: `Scheme.preservesColimit_yoneda` says that `Hom_S(lim D_i, X) = colim Hom_S(D_i, X)` for
+a cofiltered diagram of qcqs `S`-schemes `D_i` with affine transition maps and `X` locally of
+finite presentation over `S`. TauCeti has the affine case of Galois descent along a possibly
+infinite Galois extension: `AlgHom.galoisDescend` (`TauCeti.Algebra.TensorProduct.Galois`)
+descends an `L`-algebra map `L ⊗ A → L ⊗ B` that commutes with the Galois action. Neither gives
+the statement for schemes: the description of `X_L` as the limit of the `X_{L_λ}` and the descent
+of `f_λ` along `L_λ/K` still have to be combined as above. -/
 theorem exists_galoisDescent_hom_of_isGalois [IsGalois K L] (X Y : Over (Spec (.of K)))
     [QuasiCompact X.hom] [QuasiSeparated X.hom] [LocallyOfFinitePresentation Y.hom]
     (f : baseChangeField L X ⟶ baseChangeField L Y)

@@ -2,6 +2,7 @@ import SectionConjecture.PartI.MetroTower
 import SectionConjecture.PartI.LocalCovers
 import SectionConjecture.PartI.LocalCoverCurve
 import SectionConjecture.Standard.GaloisDescentInfinite
+import SectionConjecture.Foundations.AbelJacobiBaseChange
 
 /-!
 # The tower over a completion is the tower of local covers (#557, step L0)
@@ -27,6 +28,7 @@ namespace SectionConjecture
 
 open AlgebraicGeometry CategoryTheory Limits MonoidalCategory TauCeti.AlgebraicGeometry
 open scoped CategoryTheory.MonObj
+open SmoothProjCurve (extendPoint extendPoint_left_baseChangeProj)
 
 variable {K : Type} [Field K]
 
@@ -36,8 +38,6 @@ def specPoint {k : Type} [Field k] [Algebra K k] {Y : Over (Spec (.of K))}
   Over.homMk (pullback.lift z.left (𝟙 _) (by simp)) (pullback.lift_snd _ _ _)
 
 /-! ### Helpers for the local cover isomorphism -/
-
-namespace MetroLocal
 
 /-! ### Rigidity of maps into an étale separated scheme -/
 
@@ -82,22 +82,6 @@ variable {L L' : Type} [Field L] [Algebra K L] [Field L'] [Algebra K L'] (i : L 
 /-- `Spec L' → Spec L` for a `K`-algebra map `i : L → L'`. -/
 abbrev specOf : Spec (.of L') ⟶ Spec (.of L) := Spec.map (CommRingCat.ofHom i.toRingHom)
 
-/-- `specOf` is compatible with composition. -/
-theorem specOf_comp :
-    specOf i ≫ Spec.map (CommRingCat.ofHom (algebraMap K L)) =
-      Spec.map (CommRingCat.ofHom (algebraMap K L')) := by
-  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
-  congr 2
-  exact i.comp_algebraMap
-
-/-- Morphisms into a base change `Y_L` are equal if their projections to `Y` are. -/
-theorem baseChange_hom_ext {Y : Over (Spec (.of K))} {W : Over (Spec (.of L))}
-    {f g : W ⟶ (baseChangeOver K L).obj Y}
-    (h : f.left ≫ pullback.fst _ _ = g.left ≫ pullback.fst _ _) : f = g := by
-  ext1
-  apply pullback.hom_ext h
-  exact (Over.w f).trans (Over.w g).symm
-
 @[reassoc]
 theorem baseChange_condition (Y : Over (Spec (.of K))) :
     pullback.fst ((baseChangeOver K L).obj Y).hom (specOf i) ≫
@@ -105,51 +89,44 @@ theorem baseChange_condition (Y : Over (Spec (.of K))) :
         pullback.snd _ _ ≫ specOf i :=
   pullback.condition
 
-/-- **Iterated base change** `(Y_L)_{L'} ≅ Y_{L'}` along a `K`-algebra map `i : L → L'`. -/
+/-- **Iterated base change** `(Y_L)_{L'} ≅ Y_{L'}` along a `K`-algebra map `i : L → L'`: the
+isomorphism `towerIso` for the algebra structure `i.toAlgebra` of `L'` over `L`, for which
+`K → L → L'` is a scalar tower (`i.comp_algebraMap`). -/
 def bcComp (Y : Over (Spec (.of K))) :
-    (Over.pullback (specOf i)).obj ((baseChangeOver K L).obj Y) ≅ (baseChangeOver K L').obj Y where
-  hom := Over.homMk (pullback.lift (pullback.fst _ _ ≫ pullback.fst _ _) (pullback.snd _ _) (by
-    rw [Category.assoc, pullback.condition, baseChange_condition_assoc, specOf_comp]))
-    (pullback.lift_snd _ _ _)
-  inv := Over.homMk (pullback.lift (pullback.lift (pullback.fst _ _) (pullback.snd _ _ ≫ specOf i)
-    (by rw [pullback.condition, Category.assoc, specOf_comp]))
-    (pullback.snd _ _) (pullback.lift_snd _ _ _)) (pullback.lift_snd _ _ _)
-  hom_inv_id := by
-    ext1
-    apply pullback.hom_ext
-    · apply pullback.hom_ext
-      · simp only [Over.comp_left, Over.homMk_left, Over.id_left, Category.assoc,
-          Category.id_comp, pullback.lift_fst]
-      · simp only [Over.comp_left, Over.homMk_left, Over.id_left, Category.assoc,
-          Category.id_comp, pullback.lift_fst, pullback.lift_snd, pullback.lift_snd_assoc,
-          baseChange_condition]
-    · simp only [Over.comp_left, Over.homMk_left, Over.id_left, Category.assoc,
-        Category.id_comp, pullback.lift_snd]
-  inv_hom_id := by
-    ext1
-    apply pullback.hom_ext
-    · simp only [Over.comp_left, Over.homMk_left, Over.id_left, Category.assoc,
-        Category.id_comp, pullback.lift_fst, pullback.lift_fst_assoc]
-    · simp only [Over.comp_left, Over.homMk_left, Over.id_left, Category.assoc,
-        Category.id_comp, pullback.lift_snd]
+    (Over.pullback (specOf i)).obj ((baseChangeOver K L).obj Y) ≅
+      (baseChangeOver K L').obj Y :=
+  letI := i.toAlgebra
+  haveI : IsScalarTower K L L' := .of_algebraMap_eq' i.comp_algebraMap.symm
+  towerIso L L' Y
 
 @[reassoc (attr := simp)]
 theorem bcComp_hom_fst (Y : Over (Spec (.of K))) :
     (bcComp i Y).hom.left ≫ pullback.fst _ _ = pullback.fst _ _ ≫ pullback.fst _ _ :=
-  pullback.lift_fst _ _ _
+  letI := i.toAlgebra
+  haveI : IsScalarTower K L L' := .of_algebraMap_eq' i.comp_algebraMap.symm
+  towerIso_hom_fst Y
+
+@[reassoc (attr := simp)]
+theorem bcComp_hom_snd (Y : Over (Spec (.of K))) :
+    (bcComp i Y).hom.left ≫ pullback.snd _ _ = pullback.snd _ _ :=
+  letI := i.toAlgebra
+  haveI : IsScalarTower K L L' := .of_algebraMap_eq' i.comp_algebraMap.symm
+  towerIso_hom_hom Y
 
 @[reassoc (attr := simp)]
 theorem bcComp_inv_fst_fst (Y : Over (Spec (.of K))) :
-    (bcComp i Y).inv.left ≫ pullback.fst _ _ ≫ pullback.fst _ _ = pullback.fst _ _ := by
-  simp only [bcComp, Over.homMk_left, pullback.lift_fst, pullback.lift_fst_assoc]
+    (bcComp i Y).inv.left ≫ pullback.fst _ _ ≫ pullback.fst _ _ = pullback.fst _ _ :=
+  letI := i.toAlgebra
+  haveI : IsScalarTower K L L' := .of_algebraMap_eq' i.comp_algebraMap.symm
+  towerIso_inv_fst Y
 
 /-- `bcComp` is natural in `Y`. -/
 theorem bcComp_naturality {Y Y' : Over (Spec (.of K))} (f : Y ⟶ Y') :
     (Over.pullback (specOf i)).map ((baseChangeOver K L).map f) ≫ (bcComp i Y').hom =
-      (bcComp i Y).hom ≫ (baseChangeOver K L').map f := by
-  apply baseChange_hom_ext
-  simp only [Over.comp_left, Over.pullback_map_left, Category.assoc, bcComp_hom_fst,
-    bcComp_hom_fst_assoc, pullback.lift_fst, pullback.lift_fst_assoc]
+      (bcComp i Y).hom ≫ (baseChangeOver K L').map f :=
+  letI := i.toAlgebra
+  haveI : IsScalarTower K L L' := .of_algebraMap_eq' i.comp_algebraMap.symm
+  towerIso_hom_naturality f
 
 /-- The point `Spec L' → (Spec L)_{L'}`, the unit over `L'` mapping to the base change of the
 unit over `L`. -/
@@ -158,27 +135,14 @@ def unitChange : 𝟙_ (Over (Spec (.of L'))) ⟶ (Over.pullback (specOf i)).obj
 
 variable {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem)
 
-/-- The `L'`-point of `X` over an `L`-point `y`. -/
-def pointChange (y : X.Point L) : X.Point L' :=
-  unitChange i ≫ (Over.pullback (specOf i)).map y ≫ (bcComp i X.toOver).hom
-
-/-- The first component of `pointChange`. -/
-theorem pointChange_fst (y : X.Point L) :
-    (pointChange i y).left ≫ pullback.fst _ _ = specOf i ≫ y.left ≫ pullback.fst _ _ := by
-  simp only [pointChange, unitChange, Over.comp_left, Over.homMk_left, Over.pullback_map_left,
-    Category.assoc, bcComp_hom_fst, pullback.lift_fst_assoc]
-
-/-- `pointChange` composed with the projection to `X`. -/
-theorem pointChange_baseChangeProj (y : X.Point L) :
-    (pointChange i y).left ≫ SmoothProjCurve.baseChangeProj X.toOver i = specOf i ≫ y.left := by
-  apply pullback.hom_ext
-  · rw [Category.assoc, SmoothProjCurve.baseChangeProj, pullback.lift_fst, Category.comp_id,
-      pointChange_fst, Category.assoc]
-  · have h₁ : (pointChange i y).left ≫ pullback.snd _ _ = 𝟙 _ := Over.w (pointChange i y)
-    have h₂ : y.left ≫ pullback.snd _ _ = 𝟙 _ := Over.w y
-    rw [Category.assoc, SmoothProjCurve.baseChangeProj, pullback.lift_snd, ← Category.assoc, h₁,
-      Category.assoc, h₂, Category.id_comp]
-    exact (Category.comp_id _).symm
+/-- `extendPoint i y` is the base change of `y` along `i`, read on `(X_L)_{L'} ≅ X_{L'}`. -/
+theorem extendPoint_eq (y : X.Point L) :
+    extendPoint i y =
+      unitChange i ≫ (Over.pullback (specOf i)).map y ≫ (bcComp i X.toOver).hom := by
+  refine SmoothProjCurve.AbelJacobiSystem.hom_ext_baseChangeField_iff.mpr ?_
+  simp only [extendPoint, unitChange, Over.comp_left, Over.homMk_left,
+    Over.pullback_map_left, Category.assoc, bcComp_hom_fst, pullback.lift_fst,
+    pullback.lift_fst_assoc]
 
 omit [Algebra K L'] in
 /-- A morphism into `J_L`, viewed over `K`, is its projection to `J`. -/
@@ -205,34 +169,39 @@ theorem bcComp_hom_baseChangeProj :
   apply pullback.hom_ext
   · rw [Category.assoc, SmoothProjCurve.baseChangeProj, pullback.lift_fst, Category.comp_id,
       bcComp_hom_fst]
-  · rw [Category.assoc, SmoothProjCurve.baseChangeProj, pullback.lift_snd, ← Category.assoc]
-    simp only [bcComp, Over.homMk_left, pullback.lift_snd]
+  · rw [Category.assoc, SmoothProjCurve.baseChangeProj, pullback.lift_snd, ← Category.assoc,
+      bcComp_hom_snd]
     exact (baseChange_condition i X.toOver).symm
 
-/-- The iterated base change `(J_L)_{L'} ≅ J_{L'}` of the Jacobian. -/
+/-- The iterated base change `(J_L)_{L'} ≅ J_{L'}` of the Jacobian: `avTowerOver` for the
+algebra structure `i.toAlgebra`. -/
 def jacComp :
     (Over.pullback (specOf i)).obj (LocalCover.jac 𝒥 L).toOver ≅ (LocalCover.jac 𝒥 L').toOver :=
-  bcComp i 𝒥.J.toOver
+  letI := i.toAlgebra
+  haveI : IsScalarTower K L L' := .of_algebraMap_eq' i.comp_algebraMap.symm
+  avTowerOver L L' 𝒥.J
 
 @[reassoc (attr := simp)]
 theorem jacComp_hom_fst :
     (jacComp i 𝒥).hom.left ≫ SmoothProjCurve.baseChangeFst 𝒥.J L' =
       pullback.fst _ _ ≫ SmoothProjCurve.baseChangeFst 𝒥.J L :=
-  bcComp_hom_fst i 𝒥.J.toOver
+  letI := i.toAlgebra
+  haveI : IsScalarTower K L L' := .of_algebraMap_eq' i.comp_algebraMap.symm
+  avTowerOver_hom_fst 𝒥.J
 
 omit [Algebra K L'] in
 theorem jac_hom_ext {W : Over (Spec (.of L))} {f g : W ⟶ (LocalCover.jac 𝒥 L).toOver}
     (h : f.left ≫ SmoothProjCurve.baseChangeFst 𝒥.J L =
       g.left ≫ SmoothProjCurve.baseChangeFst 𝒥.J L) : f = g :=
-  baseChange_hom_ext h
+  SmoothProjCurve.AbelJacobiSystem.hom_ext_baseChangeField_iff.mpr h
 
 /-- The Abel maps over `L` and `L'` match under the iterated base change. -/
 theorem abelEmbedding_change (y : X.Point L) :
     (Over.pullback (specOf i)).map (LocalCover.abelEmbedding 𝒥 y) ≫ (jacComp i 𝒥).hom =
-      (bcComp i X.toOver).hom ≫ LocalCover.abelEmbedding 𝒥 (pointChange i y) := by
+      (bcComp i X.toOver).hom ≫ LocalCover.abelEmbedding 𝒥 (extendPoint i y) := by
   apply jac_hom_ext
   rw [Over.comp_left, Over.comp_left, Category.assoc, Category.assoc, jacComp_hom_fst,
-    ← 𝒥.abelJacobi_baseChange L L' i y (pointChange i y) (pointChange_baseChangeProj i y),
+    ← 𝒥.abelJacobi_baseChange L L' i y (extendPoint i y) (extendPoint_left_baseChangeProj i y),
     bcComp_hom_baseChangeProj_assoc]
   simp only [Over.pullback_map_left, pullback.lift_fst_assoc]
   exact Category.assoc _ _ _
@@ -251,14 +220,14 @@ theorem mulMap_change (N : ℕ) :
 the image of the point. -/
 def coverChange (y : X.Point L) (N : ℕ) :
     (Over.pullback (specOf i)).obj (LocalCover.cover 𝒥 y N) ≅
-      LocalCover.cover 𝒥 (pointChange i y) N :=
+      LocalCover.cover 𝒥 (extendPoint i y) N :=
   PreservesPullback.iso (Over.pullback (specOf i)) _ _ ≪≫
     @asIso _ _ _ _ _ (pullback.map_isIso _ _ _ _ (bcComp i X.toOver).hom (jacComp i 𝒥).hom
       (jacComp i 𝒥).hom (abelEmbedding_change i 𝒥 y) (mulMap_change i 𝒥 N))
 
 @[reassoc (attr := simp)]
 theorem coverChange_hom_toCurve (y : X.Point L) (N : ℕ) :
-    (coverChange i 𝒥 y N).hom ≫ LocalCover.toCurve 𝒥 (pointChange i y) N =
+    (coverChange i 𝒥 y N).hom ≫ LocalCover.toCurve 𝒥 (extendPoint i y) N =
       (Over.pullback (specOf i)).map (LocalCover.toCurve 𝒥 y N) ≫ (bcComp i X.toOver).hom := by
   dsimp only [coverChange, LocalCover.cover, LocalCover.toCurve]
   rw [Iso.trans_hom, asIso_hom, Category.assoc, pullback.map, pullback.lift_fst,
@@ -266,7 +235,7 @@ theorem coverChange_hom_toCurve (y : X.Point L) (N : ℕ) :
 
 @[reassoc (attr := simp)]
 theorem coverChange_hom_toJac (y : X.Point L) (N : ℕ) :
-    (coverChange i 𝒥 y N).hom ≫ LocalCover.toJac 𝒥 (pointChange i y) N =
+    (coverChange i 𝒥 y N).hom ≫ LocalCover.toJac 𝒥 (extendPoint i y) N =
       (Over.pullback (specOf i)).map (LocalCover.toJac 𝒥 y N) ≫ (jacComp i 𝒥).hom := by
   dsimp only [coverChange, LocalCover.cover, LocalCover.toJac]
   rw [Iso.trans_hom, asIso_hom, Category.assoc, pullback.map, pullback.lift_snd,
@@ -385,37 +354,18 @@ theorem map_bcComp_eq_toUnit {Y : Over (Spec (.of K))}
       toUnit _ ≫ unitChange i ≫ (Over.pullback (specOf i)).map y ≫ (bcComp i Y).hom := by
   rw [toUnit_unitChange_assoc]
 
-/-- `pointChange` commutes with base change of morphisms. -/
-theorem pointChange_comp {X Y : SmoothProjCurve K} (y : X.Point L) (g : X.toOver ⟶ Y.toOver) :
-    pointChange i y ≫ (baseChangeOver K L').map g =
-      pointChange i (y ≫ (baseChangeOver K L).map g) := by
-  rw [pointChange, pointChange, Category.assoc, Category.assoc, ← bcComp_naturality,
+/-- `extendPoint` commutes with base change of morphisms. -/
+theorem extendPoint_comp {X Y : SmoothProjCurve K} (y : X.Point L) (g : X.toOver ⟶ Y.toOver) :
+    extendPoint i y ≫ (baseChangeOver K L').map g =
+      extendPoint i (y ≫ (baseChangeOver K L).map g) := by
+  rw [extendPoint_eq, extendPoint_eq, Category.assoc, Category.assoc, ← bcComp_naturality,
     Functor.map_comp, Category.assoc]
-
-omit [Algebra K L'] in
-/-- The unit of `J_L` lies over the unit of `J`. -/
-theorem eta_left_fst {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) :
-    η[(LocalCover.jac 𝒥 L).toOver].left ≫ SmoothProjCurve.baseChangeFst 𝒥.J L =
-      Spec.map (CommRingCat.ofHom (algebraMap K L)) ≫ η[𝒥.J.toOver].left := by
-  have h1 : (1 : 𝟙_ (Over (Spec (.of L))) ⟶ (LocalCover.jac 𝒥 L).toOver) =
-      η[(LocalCover.jac 𝒥 L).toOver] := by
-    rw [Hom.one_def, toUnit_unit, Category.id_comp]
-  rw [← h1, ← LocalCover.jacPoint_zero 𝒥, ← toJacOver_left 𝒥]
-  change (((Over.mapPullbackAdj _).homEquiv _ _).symm (LocalCover.jacPoint 𝒥 0)).left = _
-  rw [LocalCover.homEquiv_symm_jacPoint]
-  change (LocalCover.unitSpec ≫ (1 : SAV.spec K L ⟶ 𝒥.J.toOver)).left = _
-  rw [Over.comp_left, Hom.one_def, Over.comp_left]
-  have h3 : (toUnit (SAV.spec K L)).left = Spec.map (CommRingCat.ofHom (algebraMap K L)) :=
-    (Category.comp_id _).symm.trans (Over.w (toUnit _))
-  rw [h3]
-  exact Category.id_comp _
-
 
 /-- `specPoint` commutes with composition. -/
 theorem specPoint_comp {k : Type} [Field k] [Algebra K k] {Y Y' : Over (Spec (.of K))}
     (s : SAV.spec K k ⟶ Y) (g : Y ⟶ Y') :
     specPoint s ≫ (baseChangeOver K k).map g = specPoint (s ≫ g) := by
-  apply baseChange_hom_ext
+  refine SmoothProjCurve.AbelJacobiSystem.hom_ext_baseChangeField_iff.mpr ?_
   simp only [specPoint, Over.comp_left, Over.homMk_left, Over.pullback_map_left, Category.assoc,
     pullback.lift_fst, pullback.lift_fst_assoc]
 
@@ -430,23 +380,23 @@ theorem shift_hom {L : Type} [Field L] [Algebra K L] {X : SmoothProjCurve K}
 theorem map_basePoint_coverChange {L L' : Type} [Field L] [Algebra K L] [Field L'] [Algebra K L']
     (i : L →ₐ[K] L') {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) (y : X.Point L) (N : ℕ) :
     (Over.pullback (specOf i)).map (LocalCover.basePoint 𝒥 y N) ≫ (coverChange i 𝒥 y N).hom =
-      toUnit _ ≫ LocalCover.basePoint 𝒥 (pointChange i y) N := by
+      toUnit _ ≫ LocalCover.basePoint 𝒥 (extendPoint i y) N := by
   refine LocalCover.hom_ext 𝒥 _ ?_ ?_
   · rw [Category.assoc, coverChange_hom_toCurve, ← Functor.map_comp_assoc,
       LocalCover.basePoint_toCurve, Category.assoc, LocalCover.basePoint_toCurve,
-      map_bcComp_eq_toUnit, pointChange]
+      map_bcComp_eq_toUnit, extendPoint_eq]
   · rw [Category.assoc, coverChange_hom_toJac, ← Functor.map_comp_assoc,
       LocalCover.basePoint_toJac, Category.assoc, LocalCover.basePoint_toJac]
     apply jac_hom_ext
     rw [Over.comp_left, Category.assoc, jacComp_hom_fst, Over.comp_left, Category.assoc,
-      eta_left_fst]
+      unit_left_fst 𝒥.J]
     simp only [Over.pullback_map_left, pullback.lift_fst_assoc]
-    rw [Category.assoc, eta_left_fst, ← Category.assoc, ← Category.assoc]
+    rw [Category.assoc, unit_left_fst 𝒥.J, ← Category.assoc, ← Category.assoc]
     congr 1
     have h₁ : (toUnit ((Over.pullback (specOf i)).obj (𝟙_ (Over (Spec (.of L)))))).left =
         pullback.snd _ _ := by
       simp
-    rw [h₁, ← specOf_comp i, ← Category.assoc,
+    rw [h₁, ← spec_algHom_comp i, ← Category.assoc,
       ← (pullback.condition (f := (𝟙_ (Over (Spec (.of L)))).hom) (g := specOf i))]
     exact congrArg (· ≫ _) (Category.comp_id _).symm
 
@@ -474,25 +424,19 @@ def glueIso {k Ω : Type} [Field k] [Algebra K k] [Field Ω] [Algebra K Ω] (ik 
     {X C : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) {N : ℕ} (z : X.Point k)
     {x₁ : X.Point Ω} (W : C.baseChange Ω ≅ LocalCover.cover 𝒥 x₁ N)
     (c : 𝟙_ _ ⟶ (LocalCover.jac 𝒥 Ω).toOver)
-    (hc : c ^ N = pointChange ik z ≫ LocalCover.abelEmbedding 𝒥 x₁) :
+    (hc : c ^ N = extendPoint ik z ≫ LocalCover.abelEmbedding 𝒥 x₁) :
     (Over.pullback (specOf ik)).obj (C.baseChange k) ≅
       (Over.pullback (specOf ik)).obj (LocalCover.cover 𝒥 z N) :=
-  bcComp ik C.toOver ≪≫ W ≪≫ shift 𝒥 x₁ (pointChange ik z) c hc ≪≫ (coverChange ik 𝒥 z N).symm
+  bcComp ik C.toOver ≪≫ W ≪≫ shift 𝒥 x₁ (extendPoint ik z) c hc ≪≫ (coverChange ik 𝒥 z N).symm
 
 /-- The forward map of `glueIso`. -/
 theorem glueIso_hom {k Ω : Type} [Field k] [Algebra K k] [Field Ω] [Algebra K Ω]
     (ik : k →ₐ[K] Ω) {X C : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) {N : ℕ}
     (z : X.Point k) {x₁ : X.Point Ω} (W : C.baseChange Ω ≅ LocalCover.cover 𝒥 x₁ N)
     (c : 𝟙_ _ ⟶ (LocalCover.jac 𝒥 Ω).toOver)
-    (hc : c ^ N = pointChange ik z ≫ LocalCover.abelEmbedding 𝒥 x₁) :
+    (hc : c ^ N = extendPoint ik z ≫ LocalCover.abelEmbedding 𝒥 x₁) :
     (glueIso ik 𝒥 z W c hc).hom = (bcComp ik C.toOver).hom ≫ W.hom ≫
-      shiftHom 𝒥 x₁ (pointChange ik z) c hc ≫ (coverChange ik 𝒥 z N).inv :=
-  rfl
-
-/-- The definition of `pointChange`. -/
-theorem pointChange_eq {L L' : Type} [Field L] [Algebra K L] [Field L'] [Algebra K L']
-    (i : L →ₐ[K] L') {X : SmoothProjCurve K} (y : X.Point L) :
-    pointChange i y = unitChange i ≫ (Over.pullback (specOf i)).map y ≫ (bcComp i X.toOver).hom :=
+      shiftHom 𝒥 x₁ (extendPoint ik z) c hc ≫ (coverChange ik 𝒥 z N).inv :=
   rfl
 
 /-- `glueIso` lies over `X_Ω` when `W` lies over `X_Ω`. -/
@@ -500,13 +444,13 @@ theorem glueIso_toCurve {k Ω : Type} [Field k] [Algebra K k] [Field Ω] [Algebr
     (ik : k →ₐ[K] Ω) {X C : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) {N : ℕ}
     (z : X.Point k) {x₁ : X.Point Ω} (W : C.baseChange Ω ≅ LocalCover.cover 𝒥 x₁ N)
     (c : 𝟙_ _ ⟶ (LocalCover.jac 𝒥 Ω).toOver)
-    (hc : c ^ N = pointChange ik z ≫ LocalCover.abelEmbedding 𝒥 x₁) (π : C.toOver ⟶ X.toOver)
+    (hc : c ^ N = extendPoint ik z ≫ LocalCover.abelEmbedding 𝒥 x₁) (π : C.toOver ⟶ X.toOver)
     (hW : W.hom ≫ LocalCover.toCurve 𝒥 x₁ N = (baseChangeOver K Ω).map π) :
     (glueIso ik 𝒥 z W c hc).hom ≫ (Over.pullback (specOf ik)).map (LocalCover.toCurve 𝒥 z N) =
       (Over.pullback (specOf ik)).map ((baseChangeOver K k).map π) := by
   have h₁ : (coverChange ik 𝒥 z N).inv ≫
       (Over.pullback (specOf ik)).map (LocalCover.toCurve 𝒥 z N) =
-        LocalCover.toCurve 𝒥 (pointChange ik z) N ≫ (bcComp ik X.toOver).inv := by
+        LocalCover.toCurve 𝒥 (extendPoint ik z) N ≫ (bcComp ik X.toOver).inv := by
     rw [Iso.inv_comp_eq, coverChange_hom_toCurve_assoc, Iso.hom_inv_id, Category.comp_id]
   rw [glueIso_hom]
   simp only [Category.assoc]
@@ -518,11 +462,12 @@ theorem glueIso_basePoint {k Ω : Type} [Field k] [Algebra K k] [Field Ω] [Alge
     (ik : k →ₐ[K] Ω) {X C : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) {N : ℕ}
     (z : X.Point k) {x₁ : X.Point Ω} (W : C.baseChange Ω ≅ LocalCover.cover 𝒥 x₁ N)
     (c : 𝟙_ _ ⟶ (LocalCover.jac 𝒥 Ω).toOver)
-    (hc : c ^ N = pointChange ik z ≫ LocalCover.abelEmbedding 𝒥 x₁) (z' : C.Point k)
-    (hpt : pointChange ik z' ≫ W.hom ≫ shiftHom 𝒥 x₁ (pointChange ik z) c hc =
-      LocalCover.basePoint 𝒥 (pointChange ik z) N) :
+    (hc : c ^ N = extendPoint ik z ≫ LocalCover.abelEmbedding 𝒥 x₁) (z' : C.Point k)
+    (hpt : extendPoint ik z' ≫ W.hom ≫ shiftHom 𝒥 x₁ (extendPoint ik z) c hc =
+      LocalCover.basePoint 𝒥 (extendPoint ik z) N) :
     (Over.pullback (specOf ik)).map z' ≫ (glueIso ik 𝒥 z W c hc).hom =
       (Over.pullback (specOf ik)).map (LocalCover.basePoint 𝒥 z N) := by
+  rw [extendPoint_eq ik z'] at hpt
   rw [glueIso_hom]
   exact comp_chain₂ _ _ _ _ _ _ _ _ _ (map_bcComp_eq_toUnit ik z')
     (map_basePoint_coverChange ik 𝒥 z N) hpt
@@ -546,28 +491,28 @@ theorem exists_iso_algebraicClosure_of_iso {k Ω : Type} [Field k] [Algebra K k]
           (Over.pullback (specOf ik)).map ((baseChangeOver K k).map π) ∧
         (Over.pullback (specOf ik)).map z' ≫ E.hom =
           (Over.pullback (specOf ik)).map (LocalCover.basePoint 𝒥 z N) := by
-  obtain ⟨W, hW⟩ : ∃ W : C.baseChange Ω ≅ LocalCover.cover 𝒥 (pointChange iK x₀) N,
-      W.hom ≫ LocalCover.toCurve 𝒥 (pointChange iK x₀) N = (baseChangeOver K _).map π := by
+  obtain ⟨W, hW⟩ : ∃ W : C.baseChange Ω ≅ LocalCover.cover 𝒥 (extendPoint iK x₀) N,
+      W.hom ≫ LocalCover.toCurve 𝒥 (extendPoint iK x₀) N = (baseChangeOver K _).map π := by
     refine ⟨(bcComp iK C.toOver).symm ≪≫ (Over.pullback (specOf iK)).mapIso e₀ ≪≫
       coverChange iK 𝒥 x₀ N, ?_⟩
     simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, Category.assoc]
     rw [coverChange_hom_toCurve, ← Functor.map_comp_assoc, he₀, bcComp_naturality,
       Iso.inv_hom_id_assoc]
-  have hz' : pointChange ik z' ≫ (baseChangeOver K _).map π = pointChange ik z := by
-    rw [pointChange_comp, hz]
-  obtain ⟨c, hcd⟩ : ∃ c, c = pointChange ik z' ≫ W.hom ≫ LocalCover.toJac 𝒥 (pointChange iK x₀) N :=
+  have hz' : extendPoint ik z' ≫ (baseChangeOver K _).map π = extendPoint ik z := by
+    rw [extendPoint_comp, hz]
+  obtain ⟨c, hcd⟩ : ∃ c, c = extendPoint ik z' ≫ W.hom ≫ LocalCover.toJac 𝒥 (extendPoint iK x₀) N :=
     ⟨_, rfl⟩
-  have hc : c ^ N = pointChange ik z ≫ LocalCover.abelEmbedding 𝒥 (pointChange iK x₀) := by
+  have hc : c ^ N = extendPoint ik z ≫ LocalCover.abelEmbedding 𝒥 (extendPoint iK x₀) := by
     rw [hcd, ← MonObj.comp_pow, ← MonObj.comp_pow, ← LocalCover.comp_mulMap,
       ← LocalCover.toCurve_abelEmbedding, reassoc_of% hW, reassoc_of% hz']
-  have hpt : pointChange ik z' ≫ W.hom ≫ shiftHom 𝒥 (pointChange iK x₀) (pointChange ik z) c hc =
-      LocalCover.basePoint 𝒥 (pointChange ik z) N := by
+  have hpt : extendPoint ik z' ≫ W.hom ≫ shiftHom 𝒥 (extendPoint iK x₀) (extendPoint ik z) c hc =
+      LocalCover.basePoint 𝒥 (extendPoint ik z) N := by
     refine LocalCover.hom_ext 𝒥 _ ?_ ?_
     · rw [Category.assoc, Category.assoc, shiftHom_toCurve, hW, hz',
         LocalCover.basePoint_toCurve]
     · rw [Category.assoc, Category.assoc, shiftHom_toJac, MonObj.comp_mul,
         MonObj.comp_mul, GrpObj.comp_inv, GrpObj.comp_inv, ← Category.assoc W.hom (toUnit _),
-        comp_toUnit, ← Category.assoc (pointChange ik z') (toUnit _), comp_toUnit, toUnit_unit,
+        comp_toUnit, ← Category.assoc (extendPoint ik z') (toUnit _), comp_toUnit, toUnit_unit,
         Category.id_comp, LocalCover.basePoint_toJac, ← hcd, mul_inv_cancel, Hom.one_def,
         toUnit_unit, Category.id_comp]
   exact ⟨glueIso ik 𝒥 z W c hc, glueIso_toCurve ik 𝒥 z W c hc π hW,
@@ -589,10 +534,6 @@ omit [CharZero k] in
 epimorphism. -/
 theorem baseChange_map_injective {Y Z : Over (Spec (.of k))} {g₁ g₂ : Y ⟶ Z}
     (h : (Over.pullback sk̄).map g₁ = (Over.pullback sk̄).map g₂) : g₁ = g₂ := by
-  have : Flat sk̄ := inferInstance
-  have : Surjective sk̄ := inferInstance
-  have : QuasiCompact sk̄ := inferInstance
-  have : Epi (pullback.fst Y.hom sk̄) := inferInstance
   ext1
   rw [← cancel_epi (pullback.fst Y.hom sk̄)]
   have h' := congrArg (fun g ↦ g.left ≫ pullback.fst Z.hom sk̄) h
@@ -604,56 +545,10 @@ variable {L : Type} [Field L] [Algebra k L]
 
 local notation "sL" => Spec.map (CommRingCat.ofHom (algebraMap k L))
 
-omit [CharZero k] in
-@[reassoc]
-theorem galoisConj_naturality {Y Z : Over (Spec (.of k))} (f : Y ⟶ Z) (σ : L ≃ₐ[k] L) :
-    Standard.galoisConj Y σ ≫ ((Over.pullback sL).map f).left =
-      ((Over.pullback sL).map f).left ≫ Standard.galoisConj Z σ := by
-  apply pullback.hom_ext
-  · simp only [Standard.galoisConj, Over.pullback_map_left, Category.assoc, pullback.lift_fst,
-      pullback.lift_fst_assoc, Category.comp_id]
-  · simp only [Standard.galoisConj, Over.pullback_map_left, Category.assoc, pullback.lift_snd,
-      pullback.lift_snd_assoc]
-
-omit [CharZero k] in
-theorem spec_galois_inv (σ : L ≃ₐ[k] L) :
-    Spec.map (CommRingCat.ofHom (σ : L →+* L)) ≫
-      Spec.map (CommRingCat.ofHom ((σ⁻¹ : L ≃ₐ[k] L) : L →+* L)) = 𝟙 _ := by
-  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, ← Spec.map_id]
-  congr 2
-  ext x
-  exact σ.apply_symm_apply x
-
-omit [CharZero k] in
-theorem galoisConj_inv (Y : Over (Spec (.of k))) (σ : L ≃ₐ[k] L) :
-    Standard.galoisConj Y σ ≫ Standard.galoisConj Y σ⁻¹ = 𝟙 _ := by
-  apply pullback.hom_ext
-  · simp only [Standard.galoisConj, Category.assoc, pullback.lift_fst, Category.comp_id,
-      Category.id_comp]
-  · simp only [Standard.galoisConj, Category.assoc, pullback.lift_snd, pullback.lift_snd_assoc,
-      Category.id_comp, spec_galois_inv, Category.comp_id]
-
-omit [CharZero k] in
-theorem galoisConj_inv' (Y : Over (Spec (.of k))) (σ : L ≃ₐ[k] L) :
-    Standard.galoisConj Y σ⁻¹ ≫ Standard.galoisConj Y σ = 𝟙 _ := by
-  simpa using galoisConj_inv Y σ⁻¹
-
 /-- The `L`-point of `Y_L` given by a `k`-point of `Y`. -/
 def pointBar {Y : Over (Spec (.of k))} (y : 𝟙_ _ ⟶ Y) :
     Spec (.of L) ⟶ ((Over.pullback sL).obj Y).left :=
-  pullback.lift sL (𝟙 _) (by simp) ≫ ((Over.pullback sL).map y).left
-
-omit [CharZero k] in
-theorem pointBar_galoisConj {Y : Over (Spec (.of k))} (y : 𝟙_ _ ⟶ Y) (σ : L ≃ₐ[k] L) :
-    pointBar y ≫ Standard.galoisConj Y σ =
-      Spec.map (CommRingCat.ofHom (σ : L →+* L)) ≫ pointBar y := by
-  rw [pointBar, Category.assoc, ← galoisConj_naturality, ← Category.assoc, ← Category.assoc]
-  congr 1
-  apply pullback.hom_ext
-  · simp only [Standard.galoisConj, Category.assoc, pullback.lift_fst, Category.comp_id]
-    exact (Standard.spec_map_galois_comp σ).symm
-  · simp only [Standard.galoisConj, Category.assoc, pullback.lift_snd, pullback.lift_snd_assoc,
-      Category.comp_id, Category.id_comp]
+  (Functor.LaxMonoidal.ε (Over.pullback sL) ≫ (Over.pullback sL).map y).left
 
 omit [CharZero k] in
 theorem isPullback_baseChange_map {S Z : Over (Spec (.of k))} (q : Z ⟶ S) :
@@ -694,7 +589,7 @@ theorem exists_iso_of_algebraicClosure {S Y Z : Over (Spec (.of k))}
   have hE' : E.hom.left ≫ ((Over.pullback sk̄).map q).left = ((Over.pullback sk̄).map p).left := by
     rw [← Over.comp_left, hE]
   have hEy' : pointBar y ≫ E.hom.left = pointBar (L := k̄) w := by
-    rw [pointBar, pointBar, Category.assoc, ← Over.comp_left, hEy]
+    rw [pointBar, pointBar, Over.comp_left, Category.assoc, ← Over.comp_left, hEy, Over.comp_left]
   -- `E` commutes with the Galois action, by rigidity
   have hinv : ∀ σ : k̄ ≃ₐ[k] k̄, Standard.galoisConj Y σ ≫ E.hom.left =
       E.hom.left ≫ Standard.galoisConj Z σ := by
@@ -702,13 +597,17 @@ theorem exists_iso_of_algebraicClosure {S Y Z : Over (Spec (.of k))}
     have key : Standard.galoisConj Y σ ≫ E.hom.left ≫ Standard.galoisConj Z σ⁻¹ = E.hom.left := by
       refine eq_of_etale_of_connected ((Over.pullback sk̄).map q).left _ _ ?_ (pointBar y) ?_
       · rw [Category.assoc, Category.assoc, galoisConj_naturality, reassoc_of% hE',
-          galoisConj_naturality_assoc, galoisConj_inv, Category.comp_id, hE']
-      · rw [reassoc_of% pointBar_galoisConj, reassoc_of% hEy', pointBar_galoisConj,
-          ← Category.assoc, spec_galois_inv, Category.id_comp, hEy']
+          galoisConj_naturality_assoc, Standard.galoisConj_mul_inv, Category.comp_id, hE']
+      · have hy : pointBar y ≫ Standard.galoisConj Y σ = _ ≫ pointBar y :=
+          baseChangePoint_galoisConj y σ
+        have hw : pointBar w ≫ Standard.galoisConj Z σ⁻¹ = _ ≫ pointBar w :=
+          baseChangePoint_galoisConj w σ⁻¹
+        rw [reassoc_of% hy, reassoc_of% hEy', hw, ← Category.assoc,
+          Standard.spec_map_galois_mul_inv, Category.id_comp, hEy']
     calc Standard.galoisConj Y σ ≫ E.hom.left
         = (Standard.galoisConj Y σ ≫ E.hom.left ≫ Standard.galoisConj Z σ⁻¹) ≫
             Standard.galoisConj Z σ := by
-          rw [Category.assoc, Category.assoc, galoisConj_inv', Category.comp_id]
+          rw [Category.assoc, Category.assoc, Standard.galoisConj_inv_mul, Category.comp_id]
       _ = E.hom.left ≫ Standard.galoisConj Z σ := by rw [key]
   have hinv' : ∀ σ : k̄ ≃ₐ[k] k̄, Standard.galoisConj Z σ ≫ E.inv.left =
       E.inv.left ≫ Standard.galoisConj Y σ := by
@@ -733,10 +632,6 @@ theorem exists_iso_of_algebraicClosure {S Y Z : Over (Spec (.of k))}
     rw [Functor.map_comp, hg, hEy]
 
 end Descent
-
-end MetroLocal
-
-open MetroLocal
 
 namespace CoverTower
 
