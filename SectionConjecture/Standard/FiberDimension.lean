@@ -59,6 +59,35 @@ theorem exists_nat_topologicalKrullDim_eq {K : Type u} [Field K] {X : Scheme.{u}
     | top => exact absurd (hle.trans_lt hR) (by simp)
     | coe d => exact ⟨d, rfl⟩
 
+/-- An injective map of finitely generated domains over a field `K` cannot raise the Krull
+dimension: for a `K`-algebra map `φ : R → S` of finitely generated algebras and a prime `P` of `S`,
+`R ⧸ φ⁻¹ P` embeds in `S ⧸ P`, and both dimensions are transcendence degrees over `K`. -/
+theorem ringKrullDim_quotient_comap_le {K R S : Type u} [Field K] [CommRing R] [CommRing S]
+    [Algebra K R] [Algebra K S] [Algebra.FiniteType K R] [Algebra.FiniteType K S]
+    (φ : R →ₐ[K] S) (P : Ideal S) [P.IsPrime] :
+    ringKrullDim (R ⧸ P.comap φ) ≤ ringKrullDim (S ⧸ P) := by
+  have hinj : Function.Injective (Ideal.quotientMapₐ P φ le_rfl) := Ideal.quotientMap_injective
+  have : (P.comap φ).IsPrime := Ideal.comap_isPrime φ P
+  rw [TauCeti.ringKrullDim_eq_toNat_trdeg K, TauCeti.ringKrullDim_eq_toNat_trdeg K]
+  exact_mod_cast Cardinal.toNat_le_toNat (trdeg_le_of_injective _ hinj)
+    trdeg_lt_aleph0_of_finiteType
+
+/-- In spectra of finitely generated algebras over a field, the closure of the image of an
+irreducible closed subset under the map induced by a `K`-algebra map has dimension at most that of
+the subset. -/
+theorem topologicalKrullDim_closure_image_comap_le {K R S : Type u} [Field K] [CommRing R]
+    [CommRing S] [Algebra K R] [Algebra K S] [Algebra.FiniteType K R] [Algebra.FiniteType K S]
+    (φ : R →ₐ[K] S) {Z : Set (PrimeSpectrum S)} (hZ : IsClosed Z) (hi : IsIrreducible Z) :
+    topologicalKrullDim (closure (PrimeSpectrum.comap φ.toRingHom '' Z)) ≤
+      topologicalKrullDim Z := by
+  set P := PrimeSpectrum.vanishingIdeal Z
+  have : P.IsPrime := PrimeSpectrum.isIrreducible_iff_vanishingIdeal_isPrime.mp hi
+  have hZP : PrimeSpectrum.zeroLocus (P : Set S) = Z :=
+    (PrimeSpectrum.zeroLocus_vanishingIdeal_eq_closure Z).trans hZ.closure_eq
+  rw [← hZP, PrimeSpectrum.closure_image_comap_zeroLocus, Ideal.topologicalKrullDim_zeroLocus,
+    Ideal.topologicalKrullDim_zeroLocus]
+  exact ringKrullDim_quotient_comap_le φ P
+
 /-- **Standard result.** The closure of the image of an irreducible closed subset under a
 morphism of schemes locally of finite type over a field has dimension at most that of the
 subset. With their reduced structures, `Z` and `W = closure (f '' Z)` are integral and
@@ -75,7 +104,58 @@ theorem topologicalKrullDim_closure_image_le {K : Type u} [Field K] {X Y : Schem
     [LocallyOfFiniteType q] (f : X ⟶ Y) (hf : f ≫ q = p) {Z : Set X} (hZ : IsClosed Z)
     (hi : IsIrreducible Z) :
     topologicalKrullDim (closure (f '' Z)) ≤ topologicalKrullDim Z := by
-  sorry
+  -- Pass to affine charts `Spec S` of `X` meeting `Z` and `Spec R` of `Y` containing its image;
+  -- both dimensions can be read off there.
+  obtain ⟨z, hz⟩ := hi.nonempty
+  obtain ⟨R, g, _, ⟨r, hr⟩, -⟩ :=
+    Y.exists_affine_mem_range_and_range_subset (x := f z) (U := ⊤) (by simp)
+  obtain ⟨S, h, _, ⟨s, hs⟩, hsub⟩ :=
+    X.exists_affine_mem_range_and_range_subset (x := z) (U := f ⁻¹ᵁ g.opensRange)
+      (show f z ∈ Set.range g from ⟨r, hr⟩)
+  have hsub' : Set.range (h ≫ f) ⊆ Set.range g := by
+    rintro _ ⟨t, rfl⟩
+    exact hsub ⟨t, rfl⟩
+  set ψ := IsOpenImmersion.lift g (h ≫ f) hsub'
+  have hψg : ψ ≫ g = h ≫ f := IsOpenImmersion.lift_fac _ _ _
+  obtain ⟨φ, hφ⟩ : ∃ φ, Spec.map φ = ψ := ⟨_, Spec.map_preimage _⟩
+  obtain ⟨αR, hαR⟩ : ∃ α, Spec.map α = g ≫ q := ⟨_, Spec.map_preimage _⟩
+  obtain ⟨αS, hαS⟩ : ∃ α, Spec.map α = h ≫ p := ⟨_, Spec.map_preimage _⟩
+  have hcomp : αR ≫ φ = αS := Spec.map_injective (by
+    rw [Spec.map_comp, hφ, hαR, hαS, ← hf, ← Category.assoc, hψg, Category.assoc])
+  let := αR.hom.toAlgebra
+  let := αS.hom.toAlgebra
+  have : Algebra.FiniteType K R :=
+    (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType) (φ := αR)).mp (hαR ▸ inferInstance)
+  have : Algebra.FiniteType K S :=
+    (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType) (φ := αS)).mp (hαS ▸ inferInstance)
+  let φₐ : R →ₐ[K] S :=
+    { φ.hom with commutes' := fun k => congrArg (fun F => CommRingCat.Hom.hom F k) hcomp }
+  set Z' : Set (Spec S) := h ⁻¹' Z
+  have hzh : (Z ∩ Set.range h).Nonempty := ⟨z, hz, s, hs⟩
+  have hZ'c : IsClosed Z' := hZ.preimage h.continuous
+  have hZ'i : IsIrreducible Z' := hi.preimage h.isOpenEmbedding hzh
+  set W := closure (f '' Z)
+  have hW : IsIrreducible W := (hi.image f f.continuous.continuousOn).closure
+  have h1 : W = closure (g '' (ψ '' Z')) := by
+    have himg : g '' (ψ '' Z') = f '' (Z ∩ Set.range h) := by
+      rw [← Set.image_preimage_eq_inter_range, Set.image_image, Set.image_image]
+      refine Set.image_congr fun x _ => ?_
+      rw [← Scheme.Hom.comp_apply, hψg, Scheme.Hom.comp_apply]
+    rw [himg]
+    apply subset_antisymm
+    · refine closure_minimal ?_ isClosed_closure
+      exact (Set.image_mono (subset_closure_inter_of_isPreirreducible_of_isOpen hi.2
+        h.isOpenEmbedding.isOpen_range hzh)).trans (image_closure_subset_closure_image f.continuous)
+    · exact closure_mono (Set.image_mono Set.inter_subset_left)
+  have hWeq : g ⁻¹' W = closure (ψ '' Z') := by
+    rw [h1, ← g.isOpenEmbedding.isInducing.closure_eq_preimage_closure_image]
+  rw [← TauCeti.AlgebraicGeometry.topologicalKrullDim_inter_eq_of_locallyOfFiniteType p hi hZ
+      h.isOpenEmbedding.isOpen_range hzh,
+    ← h.isOpenEmbedding.isEmbedding.topologicalKrullDim_preimage,
+    ← TauCeti.AlgebraicGeometry.topologicalKrullDim_inter_eq_of_locallyOfFiniteType q hW
+      isClosed_closure g.isOpenEmbedding.isOpen_range ⟨f z, subset_closure ⟨z, hz, rfl⟩, r, hr⟩,
+    ← g.isOpenEmbedding.isEmbedding.topologicalKrullDim_preimage, hWeq, ← hφ]
+  exact topologicalKrullDim_closure_image_comap_le φₐ hZ'c hZ'i
 
 /-- **Standard result.** Lower bound for the dimension of the fibers: R. Hartshorne,
 *Algebraic Geometry*, GTM 52, Chapter II, Exercise 3.22 (b).

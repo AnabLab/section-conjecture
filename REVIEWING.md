@@ -40,6 +40,11 @@ Be quick. Don't request changes for matters of style alone: mention them, and ap
    ```
 3. **Review.** Read the pull request with `gh pr view N` and `gh pr diff N`. Also read the issue it closes, and the manuscript passages its docstrings cite (`manuscript/`, `blueprint/*.md`; for Sections 14 and 18–23 also the addendum, see `blueprint/Addendum.md`). Check `manuscript/ERRATA.md`: a statement with a known error must be formalized in its corrected form.
    - CI has already compiled the code and checked axioms and statements. You don't need to build it.
+   - Look at CI's warnings about new goals, "`X` omits the section variables ...". Lean silently drops the section variables that a statement doesn't mention, also assumptions such as `[FiniteDimensional ℚ_[p] k]`. If the statement needs one of them, it is false as it stands: request changes (`include ... in` keeps them). Many of these warnings are harmless.
+     ```bash
+     id=$(gh api "repos/AnabLab/section-conjecture/commits/$head/check-runs?check_name=build" --jq '.check_runs[0].id')
+     gh api "repos/AnabLab/section-conjecture/check-runs/$id/annotations" --jq '.[].message'
+     ```
    - If you want to experiment, do it in a sandbox. Never run scripts from a pull request.
 4. **Post your verdict** as one comment: your findings, then the marker line described below. Use:
    ```bash
