@@ -108,7 +108,18 @@ theorem map_torsionGalois_subgroupOf_levelSubmodule
     (b n : ℕ) (σ : Ω ≃ₐ[k] Ω) :
     (subgroupOf 𝒥 p (levelSubmodule 𝒥 z 𝒢 hV p b n) n).map (torsionGalois 𝒥 σ (p ^ n)) ≤
       subgroupOf 𝒥 p (levelSubmodule 𝒥 z 𝒢 hV p b n) n := by
-  sorry
+  have hlev : ∀ t ∈ levelSubmodule 𝒥 z 𝒢 hV p b n,
+      galoisTate 𝒥 p σ t ∈ levelSubmodule 𝒥 z 𝒢 hV p b n := by
+    intro t ht
+    unfold levelSubmodule at ht ⊢
+    obtain ⟨x, hx, y, hy, rfl⟩ := Submodule.mem_sup.mp ht
+    obtain ⟨l, hl, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
+    obtain ⟨u, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hy
+    rw [map_add, map_smul, map_smul]
+    exact Submodule.add_mem_sup (Submodule.smul_mem_pointwise_smul _ _ _ (hL σ l hl))
+      (Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top)
+  rintro _ ⟨_, ⟨t, ht, rfl⟩, rfl⟩
+  exact ⟨galoisTate 𝒥 p σ t, hlev t ht, Subtype.ext rfl⟩
 
 /-- The covers `Z_n` and `C_n` of draft §4 with Abel–Jacobi systems exist at every level, for a
 fixed `b` (splitlocal.tex l.13–15 and l.52–60). -/
