@@ -1,4 +1,5 @@
 import SectionConjecture.Inputs.Classical
+import SectionConjecture.PartI.MarkedExtension
 import SectionConjecture.PartI.MarkedTests
 import SectionConjecture.PartI.PointField
 
@@ -65,7 +66,10 @@ compatibly with `w`. Some mark of the restricted section at `w` has the same res
 
 The mark comes from a mark of `f` for a suitable comparison of algebraic closures. Its local
 point does not depend on that comparison, by local injectivity on abelianized point classes.
-This needs further decomposition. -/
+For the point test, `Main` builds the restricted section and its marks with maximal domain
+(`exists_marked_section_extension`, `MarkedConstantExtension.exists_maximal_markedPlace`), and
+`MarkedConstantExtension.exists_aligned_reduction` compares their reductions with a twisted
+graph. This needs further decomposition. -/
 theorem exists_baseChange_marks (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (f : GK K F → Pi1 K F) (hcont : Continuous f)
     (hres : ∀ g, pi1Res K F (f g) = g)
@@ -105,8 +109,10 @@ equal exactly when the evaluations have the same domain and the same values on `
 
 The Abel map of a curve of positive genus based at a rational point is a closed immersion
 (Milne, *Jacobian Varieties*, Proposition 2.3). An evaluation with maximal domain determines a
-point of the curve, which has the same domain and values on `E`. This needs further
-decomposition. -/
+point of the curve, which has the same domain and values on `E`. The based Abel map of
+`SmoothProjCurve.exists_abel_injective` separates points over every field, and
+`PointKummer.reduce_map_of_lift` computes reductions of points given over the valuation ring.
+This needs further decomposition. -/
 theorem exists_abel_embedding (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (i₀ : L →+* Kbar K F) (E : Type) [Field E] [Algebra L E]
     (κ : E →+* Ω F) (hκ : ∀ t : L, κ (algebraMap L E t) = (i₀ t : Ω F))
@@ -123,54 +129,6 @@ theorem exists_abel_embedding (ci : ClassicalInputs) (hF : IsCurveFunctionField 
             ∀ (y : E) (z : R), (∃ h : algebraMap E (Ω E) y ∈ W₁, r₁ ⟨_, h⟩ = z) ↔
               ∃ h : algebraMap E (Ω E) y ∈ W₂, r₂ ⟨_, h⟩ = z) := by
   sorry
-
-/-- An automorphism of the constants maps the image of a Galois field into itself. -/
-private theorem exists_eq_ringAut_apply [IsGalois ℚ L] (i : L →+* Kbar K F)
-    (ρ : RingAut (Kbar K F)) (x : L) : ∃ t, i t = ρ (i x) := by
-  have : CharZero (Kbar K F) := charZero_of_injective_algebraMap (algebraMap K _).injective
-  let j : L →ₐ[ℚ] Kbar K F := (ρ.toRingHom.comp i).toRatAlgHom
-  let : Normal ℚ j.fieldRange := j.equivFieldRange.transfer_normal.mp inferInstance
-  let g := i.toRatAlgHom.comp j.equivFieldRange.symm.toAlgHom
-  have hj : j x ∈ g.fieldRange := by
-    rw [AlgHom.fieldRange_of_normal]
-    exact ⟨x, rfl⟩
-  obtain ⟨y, hy⟩ := hj
-  exact ⟨j.equivFieldRange.symm y, hy⟩
-
-/-- Twisting a Galois field of definition by an automorphism of the constants keeps its
-image. -/
-private theorem fieldRange_ringAut_comp [IsGalois ℚ L] (i : L →+* Kbar K F)
-    (ρ : RingAut (Kbar K F)) :
-    ((Kbar K F).val.toRingHom.comp (ρ.toRingHom.comp i)).fieldRange =
-      ((Kbar K F).val.toRingHom.comp i).fieldRange := by
-  ext y
-  constructor
-  · rintro ⟨x, rfl⟩
-    obtain ⟨t, ht⟩ := exists_eq_ringAut_apply i ρ x
-    exact ⟨t, congrArg (fun z : Kbar K F ↦ (z : Ω F)) ht⟩
-  · rintro ⟨x, rfl⟩
-    obtain ⟨t, ht⟩ := exists_eq_ringAut_apply i ρ.symm x
-    refine ⟨t, ?_⟩
-    change ((ρ (i t) : Kbar K F) : Ω F) = (i x : Ω F)
-    rw [ht, RingEquiv.apply_symm_apply]
-
-/-- The original constants stay in the image after a twist. -/
-private theorem exists_ringAut_symm_eq_algebraMap [IsGalois ℚ L] {jK : K →+* L}
-    {i : L →+* Kbar K F} (hi : ∀ a : K, i (jK a) = algebraMap K (Kbar K F) a)
-    (ρ : RingAut (Kbar K F)) (a : K) : ∃ t : L, ρ.symm (i t) = algebraMap K (Kbar K F) a := by
-  obtain ⟨t, ht⟩ := exists_eq_ringAut_apply i ρ (jK a)
-  exact ⟨t, by rw [ht, RingEquiv.symm_apply_apply, hi]⟩
-
-omit [NumberField K] [NumberField L] in
-/-- Rationality of a point over a field of definition depends only on the image of the field. -/
-private theorem PointDefinedOver.of_fieldRange_eq {W : ValuationSubring (Ω F)}
-    {i i' : L →+* Kbar K F}
-    (h : ((Kbar K F).val.toRingHom.comp i').fieldRange =
-      ((Kbar K F).val.toRingHom.comp i).fieldRange)
-    (hW : PointDefinedOver W i) : PointDefinedOver W i' := by
-  unfold PointDefinedOver at hW ⊢
-  rw [h]
-  exact hW
 
 /-- **Two Abel maps on an isomorphism graph** (draft §8, `lem:graph`, first paragraph). Let `E`
 be the compositum of `F` with the image of `L`, with `L` acting through `τ⁻¹ ∘ i`. Both sides
@@ -210,9 +168,9 @@ theorem MarkCondition.hasTestOver_graph_of_baseChange (ci : ClassicalInputs)
   let i₁ : L →+* Kbar K F := τ.symm.toRingHom.comp i
   let i₂ : L →+* Kbar K F := (ρ.trans τ).symm.toRingHom.comp i
   have hM₁ : ((Kbar K F).val.toRingHom.comp i₁).fieldRange = M :=
-    fieldRange_ringAut_comp i τ.symm
+    markedBase_range_eq_of_twist i τ
   have hM₂ : ((Kbar K F).val.toRingHom.comp i₂).fieldRange = M :=
-    fieldRange_ringAut_comp i (ρ.trans τ).symm
+    markedBase_range_eq_of_twist i (ρ.trans τ)
   have hmem (t : L) : ((i₁ t : Kbar K F) : Ω F) ∈ N :=
     (le_sup_left : M ≤ N) (hM₁ ▸ ⟨t, rfl⟩)
   let _ : Algebra L N := (((Kbar K F).val.toRingHom.comp i₁).codRestrict N hmem).toAlgebra
@@ -234,12 +192,14 @@ theorem MarkCondition.hasTestOver_graph_of_baseChange (ci : ClassicalInputs)
       exact x.property
     · intro hy
       exact ⟨⟨σ y, (hNσ y).mpr hy⟩, σ.symm_apply_apply y⟩
+  obtain ⟨u₁, hu₁⟩ := exists_markedBase_conjugate_constants jK i hi τ
+  obtain ⟨u₂, hu₂⟩ := exists_markedBase_conjugate_constants jK i hi (ρ.trans τ)
   obtain ⟨φB, fB, hcB, hrB, haB, hB⟩ := exists_baseChange_marks ci hF hg f hcont hres hab φ hmk
-    i₁ (exists_ringAut_symm_eq_algebraMap hi τ) N N.subtype hκ₁ hE₁
+    i₁ (fun a ↦ ⟨u₁ a, hu₁ a⟩) N N.subtype hκ₁ hE₁
   obtain ⟨φC, fC, hcC, hrC, haC, hC⟩ := exists_baseChange_marks ci hF hg f hcont hres hab φ hmk
-    i₂ (exists_ringAut_symm_eq_algebraMap hi (ρ.trans τ)) N κ₂ hκ₂ hE₂
+    i₂ (fun a ↦ ⟨u₂ a, hu₂ a⟩) N κ₂ hκ₂ hE₂
   obtain ⟨A, a, habel⟩ := exists_abel_embedding ci hF hg i₁ N N.subtype hκ₁ hE₁ W
-    (PointDefinedOver.of_fieldRange_eq hM₁ hW)
+    (pointDefinedOver_twist i τ W hW)
   let B : MarkedMap A :=
     { F := N, φ := φB, f := fB, cont := hcB, res := hrB, ab := haB, a := a }
   let C : MarkedMap A :=

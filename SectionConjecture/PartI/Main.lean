@@ -5388,8 +5388,6 @@ theorem hasTestOver_graph (τ : RingAut (Kbar K F)) (σ : RingAut (Ω F))
   intro A B w Z
   let _ : Field B.F := B.field
   let _ : Algebra L B.F := B.alg
-  let _ : Algebra L Z.W := Z.alg
-  let _ : IsScalarTower L Z.W (Ω B.F) := Z.tower
   refine PointKummer.exists_reduce_eq_toGeom A _ Z.r B.generic fun g ↦ ?_
   obtain ⟨τ', -, hτ'⟩ := Z.equivariant g
   exact ⟨τ', B.map_generic τ'.val, hτ'⟩
