@@ -430,7 +430,7 @@ theorem le_of_mem_support_prod_one_add_X_pow [Fintype σ] {a : σ → ℕ} {ν :
         rw [degreeOf_one, degreeOf_X, Nat.zero_max]
     _ = a i := by simp
 
-/-- **Point masses are independent** (`layer.tex` l.54–58): the products `∏ (1 + X_i)^{a_i}`
+/-- **Point masses are independent** (`layer.tex` l.52–59): the products `∏ (1 + X_i)^{a_i}`
 have distinct leading monomials `X^a`. -/
 theorem linearIndependent_prod_one_add_X_pow [Fintype σ] :
     LinearIndependent K fun a : σ → ℕ => ∏ i, (1 + X i : MvPolynomial σ K) ^ a i := by
