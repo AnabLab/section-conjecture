@@ -1,0 +1,216 @@
+import SectionConjecture.PartI.MetroClasses
+import SectionConjecture.PartI.GammaTopology
+import TauCeti.RepresentationTheory.Homological.ContCohomology.RestrictScalars
+import TauCeti.NumberTheory.Padics.RingHoms
+
+/-!
+# The classes `c_n` at finite level
+
+The Hochschild–Serre edge map (#698, #760) is built for discrete coefficients. The draft passes
+to the compact coefficients `ℤ_p[T_n](1)` from the finite levels `ℤ/p^m[T_n](1)`, "all the
+systems of finite coefficients in the computations have finite cohomology at each level, hence
+zero derived inverse-limit term" (draft §5, splitglobal.tex l.124–126). This file sets up the
+finite levels for step G3 (#704).
+
+* `LevelMod p s χ q m`: functions `Γ/gammaLevel ρ q → ℤ/p^m` with the twisted affine action of
+  `Π`, a discrete `Π`-module, and `levelModRep` the corresponding object of `TopRep ℤ Π`.
+* `levelReduce`: reduction `ℤ_p[T/q](1) → ℤ/p^m[T/q](1)`, a morphism of `TopRep ℤ Π` out of
+  the underlying additive representation of `levelRep`.
+* `reduceH`: the induced map `Hⁿ(Π, ℤ_p[T/q](1)) → Hⁿ(Π, ℤ/p^m[T/q](1))`, and
+  `resGeom_reduceH_eq_zero`: reduction preserves geometric degree zero (l.156–160).
+-/
+
+noncomputable section
+
+namespace SectionConjecture
+
+open CategoryTheory TauCeti
+
+open scoped Semidirect
+
+section RestrictScalars
+
+variable {k : Type} [CommRing k] [TopologicalSpace k]
+  {G H : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+
+/-- Forgetting scalars commutes with restriction: the identity `rsi (res φ X) → res φ (rsi X)`,
+inverse to TauCeti's `resRestrictScalarsIntMap φ (𝟙 _)`. -/
+def restrictScalarsIntResInv (φ : H →* G) (X : TopRep.{0} k G) :
+    TopRep.restrictScalarsInt.obj (TopRep.res φ X) ⟶
+      TopRep.res φ (TopRep.restrictScalarsInt.obj X) :=
+  TopRep.ofHom
+    { toContinuousLinearMap := ContinuousLinearMap.id ℤ X.V
+      isIntertwining' := fun _ ↦ rfl }
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace H] [IsTopologicalGroup H] in
+theorem resRestrictScalarsIntMap_id_comp_inv (φ : H →* G) (X : TopRep.{0} k G) :
+    TopRep.resRestrictScalarsIntMap φ (𝟙 (TopRep.res φ X)) ≫ restrictScalarsIntResInv φ X =
+      𝟙 _ :=
+  rfl
+
+/-- If the restriction of `c ∈ Hⁿ(G, X)` to `H` vanishes, so does that of its image in the
+cohomology of the underlying additive representation. -/
+theorem map_restrictScalarsIntEquiv_symm_eq_zero (φ : H →ₜ* G) (X : TopRep.{0} k G) (n : ℕ)
+    (c : continuousCohomology n X)
+    (hc : ContinuousCohomology.map φ (𝟙 (TopRep.res (φ : H →* G) X)) n c = 0) :
+    ContinuousCohomology.map φ (𝟙 _) n ((ContCohomology.restrictScalarsIntEquiv X n).symm c) =
+      0 := by
+  set a := (ContCohomology.restrictScalarsIntEquiv X n).symm c
+  have h1 : ContinuousCohomology.map φ
+      (TopRep.resRestrictScalarsIntMap (φ : H →* G) (𝟙 (TopRep.res (φ : H →* G) X))) n a = 0 := by
+    apply (ContCohomology.restrictScalarsIntEquiv (TopRep.res (φ : H →* G) X) n).injective
+    rw [map_zero, ContCohomology.restrictScalarsIntEquiv_apply]
+    have h := congrArg (fun f ↦ f a) (ContCohomology.map_comp_restrictScalarsIntIso_hom_of_hom φ
+      (𝟙 (TopRep.res (φ : H →* G) X)) n)
+    simp only [CategoryTheory.comp_apply] at h
+    rw [h]
+    change (ContinuousCohomology.map φ (𝟙 _) n) ((ContCohomology.restrictScalarsIntEquiv X n) a) = 0
+    rw [AddEquiv.apply_symm_apply]
+    exact hc
+  exact h1
+
+end RestrictScalars
+
+section LevelMod
+
+variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
+  (p : ℕ) [Fact p.Prime]
+
+/-- **The finite level `ℤ/p^m[T/q](1)`** (draft §5, splitglobal.tex l.124–134): functions
+`Γ/gammaLevel ρ q → ℤ/p^m`. The splitting `s` and the twist `χ` enter through the action of `Π`
+(`LevelMod.instDistribMulAction`). The topology is discrete. -/
+@[nolint unusedArguments]
+def LevelMod (_s : AbelianSplitting ρ) (_χ : G →* ℤ_[p]ˣ) (q m : ℕ) : Type :=
+  Gamma ρ ⧸ gammaLevel ρ q → ZMod (p ^ m)
+
+variable (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ) (q m : ℕ)
+
+namespace LevelMod
+
+instance : AddCommGroup (LevelMod p s χ q m) :=
+  inferInstanceAs (AddCommGroup (Gamma ρ ⧸ gammaLevel ρ q → ZMod (p ^ m)))
+
+instance : TopologicalSpace (LevelMod p s χ q m) := ⊥
+
+instance : DiscreteTopology (LevelMod p s χ q m) := ⟨rfl⟩
+
+/-- A function `Γ/gammaLevel ρ q → ℤ/p^m` as an element of `LevelMod`. -/
+def mk (φ : Gamma ρ ⧸ gammaLevel ρ q → ZMod (p ^ m)) : LevelMod p s χ q m := φ
+
+/-- The function underlying an element of `LevelMod`. -/
+def toFun (φ : LevelMod p s χ q m) : Gamma ρ ⧸ gammaLevel ρ q → ZMod (p ^ m) := φ
+
+end LevelMod
+
+/-- The action of `x ∈ Π` on `ℤ/p^m[T/q](1)`: `φ ↦ (y ↦ χ(x) φ(x⁻¹ y))`. -/
+def levelModAction : OuterPullback ρ →* AddMonoid.End (LevelMod p s χ q m) where
+  toFun x :=
+    { toFun := fun φ ↦ LevelMod.mk p s χ q m fun y ↦
+        PadicInt.toZModPow m ((χ (OuterPullback.proj ρ x) : ℤ_[p]ˣ) : ℤ_[p]) *
+          LevelMod.toFun p s χ q m φ ((AbelianSplitting.toGammaHom ρ s x)⁻¹ • y)
+      map_zero' := by
+        funext y
+        exact mul_zero _
+      map_add' := fun φ ψ ↦ by
+        funext y
+        exact mul_add _ _ _ }
+  map_one' := by
+    refine AddMonoidHom.ext fun φ ↦ funext fun y ↦ ?_
+    change PadicInt.toZModPow m ((χ (OuterPullback.proj ρ 1) : ℤ_[p]ˣ) : ℤ_[p]) *
+      φ ((AbelianSplitting.toGammaHom ρ s 1)⁻¹ • y) = φ y
+    simp
+  map_mul' x x' := by
+    refine AddMonoidHom.ext fun φ ↦ funext fun y ↦ ?_
+    change PadicInt.toZModPow m ((χ (OuterPullback.proj ρ (x * x')) : ℤ_[p]ˣ) : ℤ_[p]) *
+        φ ((AbelianSplitting.toGammaHom ρ s (x * x'))⁻¹ • y) =
+      PadicInt.toZModPow m ((χ (OuterPullback.proj ρ x) : ℤ_[p]ˣ) : ℤ_[p]) *
+        (PadicInt.toZModPow m ((χ (OuterPullback.proj ρ x') : ℤ_[p]ˣ) : ℤ_[p]) *
+          φ ((AbelianSplitting.toGammaHom ρ s x')⁻¹ • (AbelianSplitting.toGammaHom ρ s x)⁻¹ • y))
+    simp [mul_smul, mul_assoc]
+
+instance LevelMod.instDistribMulAction : DistribMulAction (OuterPullback ρ) (LevelMod p s χ q m) :=
+  DistribMulAction.compHom _ (levelModAction p s χ q m)
+
+omit [IsTopologicalGroup G] in
+theorem LevelMod.smul_apply (x : OuterPullback ρ) (φ : LevelMod p s χ q m)
+    (y : Gamma ρ ⧸ gammaLevel ρ q) :
+    LevelMod.toFun p s χ q m (x • φ) y =
+      PadicInt.toZModPow m ((χ (OuterPullback.proj ρ x) : ℤ_[p]ˣ) : ℤ_[p]) *
+        LevelMod.toFun p s χ q m φ ((AbelianSplitting.toGammaHom ρ s x)⁻¹ • y) :=
+  rfl
+
+/-- **`ℤ/p^m[T/q](1)` as a discrete representation of `Π`**, in the form the Hochschild–Serre
+edge map of #760 takes. -/
+abbrev levelModRep : TopRep ℤ (OuterPullback ρ) :=
+  ofDiscreteModule ℤ (OuterPullback ρ) (LevelMod p s χ q m)
+
+end LevelMod
+
+section Reduce
+
+variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
+  (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ) (q m : ℕ)
+  [Finite (Gamma ρ ⧸ gammaLevel ρ q)]
+
+omit [IsTopologicalGroup G] in
+theorem continuous_levelReduce :
+    Continuous fun φ : Gamma ρ ⧸ gammaLevel ρ q → ℤ_[p] ↦
+      LevelMod.mk p s χ q m fun y ↦ PadicInt.toZModPow m (φ y) := by
+  refine continuous_discrete_rng.mpr fun ψ ↦ ?_
+  have : (fun φ : Gamma ρ ⧸ gammaLevel ρ q → ℤ_[p] ↦
+      LevelMod.mk p s χ q m fun y ↦ PadicInt.toZModPow m (φ y)) ⁻¹' {ψ} =
+      ⋂ y, (fun φ : Gamma ρ ⧸ gammaLevel ρ q → ℤ_[p] ↦ PadicInt.toZModPow m (φ y)) ⁻¹'
+        {LevelMod.toFun p s χ q m ψ y} := by
+    ext φ
+    simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_iInter]
+    exact funext_iff
+  rw [this]
+  exact isOpen_iInter_of_finite fun y ↦ (isOpen_discrete _).preimage
+    ((PadicInt.continuous_toZModPow m).comp (continuous_apply y))
+
+/-- **Reduction** `ℤ_p[T/q](1) → ℤ/p^m[T/q](1)`, as a morphism of `TopRep ℤ Π` out of the
+underlying additive representation of `levelRep` (draft §5, splitglobal.tex l.124–126). -/
+def levelReduce :
+    TopRep.restrictScalarsInt.obj (levelRep p s χ q) ⟶ levelModRep p s χ q m :=
+  TopRep.ofHom
+    { toContinuousLinearMap :=
+        { toFun := fun φ ↦ LevelMod.mk p s χ q m fun y ↦ PadicInt.toZModPow m (φ y)
+          map_add' := fun φ ψ ↦ funext fun y ↦ map_add _ _ _
+          map_smul' := fun n φ ↦ funext fun y ↦ by
+            change PadicInt.toZModPow m (n • φ y) = n • PadicInt.toZModPow m (φ y)
+            exact map_zsmul _ _ _
+          cont := continuous_levelReduce p s χ q m }
+      isIntertwining' := fun x ↦ by
+        refine ContinuousLinearMap.ext fun φ ↦ funext fun y ↦ ?_
+        change PadicInt.toZModPow m (((χ (OuterPullback.proj ρ x) : ℤ_[p]ˣ) : ℤ_[p]) *
+            φ ((AbelianSplitting.toGammaHom ρ s x)⁻¹ • y)) =
+          PadicInt.toZModPow m ((χ (OuterPullback.proj ρ x) : ℤ_[p]ˣ) : ℤ_[p]) *
+            PadicInt.toZModPow m (φ ((AbelianSplitting.toGammaHom ρ s x)⁻¹ • y))
+        exact map_mul _ _ _ }
+
+/-- **Reduction on cohomology** `Hⁿ(Π, ℤ_p[T/q](1)) → Hⁿ(Π, ℤ/p^m[T/q](1))`. -/
+def reduceH (n : ℕ) (c : continuousCohomology n (levelRep p s χ q)) :
+    continuousCohomology n (levelModRep p s χ q m) :=
+  ContinuousCohomology.map (ContinuousMonoidHom.id _) (levelReduce p s χ q m) n
+    ((ContCohomology.restrictScalarsIntEquiv (levelRep p s χ q) n).symm c)
+
+/-- **Reduction preserves geometric degree zero** (draft §5, splitglobal.tex l.124–126 and
+l.156–160): if `c ∈ Hⁿ(Π, ℤ_p[T/q](1))` restricts to zero on `Δ`, so does its reduction to
+`ℤ/p^m[T/q](1)`. -/
+theorem map_incl_reduceH_eq_zero (n : ℕ) (c : continuousCohomology n (levelRep p s χ q))
+    (hc : ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) n c = 0) :
+    ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) n (reduceH p s χ q m n c) = 0 := by
+  have h := congrArg
+    (fun f ↦ f ((ContCohomology.restrictScalarsIntEquiv (levelRep p s χ q) n).symm c))
+    (ContinuousCohomology.map_comp_res (OuterPullback.inclHom ρ) (levelReduce p s χ q m) n)
+  simp only [CategoryTheory.comp_apply] at h
+  rw [reduceH, h, map_restrictScalarsIntEquiv_symm_eq_zero _ _ n c hc, map_zero]
+
+end Reduce
+
+end SectionConjecture
+
+end
