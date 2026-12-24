@@ -1,5 +1,7 @@
 import SectionConjecture.PartI.AbelianCovers
+import SectionConjecture.PartI.ArithmeticGroups
 import SectionConjecture.Foundations.CurveJacobian
+import SectionConjecture.Standard.TateRank
 import TauCeti.Algebra.Module.Torsion.TateModule
 import Mathlib.GroupTheory.GroupAction.ConjAct
 
@@ -25,6 +27,260 @@ namespace SectionConjecture.Standard
 open TauCeti
 
 variable {K F : Type} [Field K] [CharZero K] [Field F] [Algebra K F]
+
+/-- **Standard result.** The finite levels of `exists_geometricAbelianization_tateModule`:
+`Δ_X / Δ_n ≅ J_X[p^n]` as `G_K`-modules. Let `F/K` be the function field of a curve `X` over a
+field of characteristic zero, with Jacobian `J_X` (`IsCurveFunctionField.jacobian`), and let
+`n ≥ 0`. There is a surjective homomorphism `ψ : Δ_X → J_X(K̄)[p^n]` with kernel `Δ_n` such
+that `ψ(γ δ γ⁻¹) = g · ψ(δ)` for `γ ∈ π₁(X)` with image `g ∈ G_K`.
+
+`Δ_X` is `π₁(X_{K̄})` by SGA 1, Exp. V, Prop. 8.2, as in `Pi1`. J. S. Milne, *Abelian
+varieties*, in *Arithmetic Geometry* (Storrs, 1984), Springer, 1986, Chapter V, proof of
+Theorem 15.1: `[p^n] : J → J` is a finite étale Galois covering with group `J[p^n](K̄)`, which
+gives a canonical epimorphism `π₁(J, 0) → J[p^n](K̄)`. J. S. Milne, *Jacobian varieties*, ibid.,
+Chapter VII, Proposition 9.1: the pullback of this covering along the Abel–Jacobi map `f^P` is
+connected, and `f^P` induces `π₁(X_{K̄}, P)^ab ≅ π₁(J, 0)`. So `Δ_X` acts on the pulled-back
+covering through a surjection `ψ` onto `J[p^n](K̄)`, whose kernel contains `Δ_n`. Lemma 9.2
+there gives `Hom(Δ_X, ℤ/p^n) ≅ Pic(X_{K̄})[p^n]`, which is `J[p^n](K̄)` by Theorem 1.1 there,
+so `Δ_X / Δ_n` and `J[p^n](K̄)` have the same order and the kernel is `Δ_n`. Changing `P` changes `f^P` by a
+translation, which commutes with the deck transformations, so `ψ` does not depend on `P` and
+commutes with `G_K`.
+
+Searched Mathlib, TauCeti, openai/math and the other pinned dependencies for étale
+fundamental groups of curves or abelian varieties: none has them. -/
+theorem exists_geometricAbelianization_torsion (hF : IsCurveFunctionField K F)
+    (p : ℕ) [Fact p.Prime] (n : ℕ) :
+    ∃ ψ : (pi1Res K F).ker →*
+        Multiplicative (TateModuleLevel p (hF.jacobian.Point (Kbar K F)) n),
+      Function.Surjective ψ ∧
+      (∀ δ, ψ δ = 1 ↔ (δ : Pi1 K F) ∈ abelianLevel K F p n) ∧
+      ∀ (γ : Pi1 K F) (δ : (pi1Res K F).ker),
+        (ψ (MulAut.conjNormal γ δ)).toAdd =
+          TateModule.levelMap (p := p) (hF.jacobian.map (pi1Res K F γ).toAlgHom) n
+            (ψ δ).toAdd := by
+  sorry
+
+namespace GeometricAbelianization
+
+variable (hF : IsCurveFunctionField K F) (p : ℕ) [Fact p.Prime]
+
+/-- `ψ` identifies `Δ_X / Δ_n` with `J_X[p^n]`, compatibly with `G_K`. -/
+private def IsLevelIso (n : ℕ)
+    (ψ : (pi1Res K F).ker →* Multiplicative (TateModuleLevel p (hF.jacobian.Point (Kbar K F)) n)) :
+    Prop :=
+  Function.Surjective ψ ∧
+    (∀ δ, ψ δ = 1 ↔ (δ : Pi1 K F) ∈ abelianLevel K F p n) ∧
+    ∀ (γ : Pi1 K F) (δ : (pi1Res K F).ker),
+      (ψ (MulAut.conjNormal γ δ)).toAdd =
+        TateModule.levelMap (p := p) (hF.jacobian.map (pi1Res K F γ).toAlgHom) n (ψ δ).toAdd
+
+private theorem card_level (n : ℕ) :
+    Nat.card (TateModuleLevel p (hF.jacobian.Point (Kbar K F)) n) =
+      (p ^ n) ^ (2 * hF.jacobian.dimNat) := by
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  exact card_tateModuleLevel_eq hF.jacobian (Kbar K F) p n
+
+private theorem finite_level (n : ℕ) :
+    Finite (TateModuleLevel p (hF.jacobian.Point (Kbar K F)) n) :=
+  Nat.finite_of_card_ne_zero (by rw [card_level hF p]; exact pow_ne_zero _ (pow_ne_zero _
+    (Fact.out : p.Prime).ne_zero))
+
+private theorem transition_surjective (n : ℕ) :
+    Function.Surjective (tateModuleTransition p (hF.jacobian.Point (Kbar K F)) n) :=
+  TateModule.tateModuleTransition_surjective_of_natCard (Fact.out : p.Prime).ne_zero
+    (card_level hF p) n
+
+/-- Every point of `A[p^m]` is `p^k` times a point of `A[p^(m+k)]`. -/
+private theorem exists_pow_nsmul_eq (k m : ℕ) (x : hF.jacobian.Point (Kbar K F))
+    (hx : x ∈ AddSubgroup.torsionBy (hF.jacobian.Point (Kbar K F)) ((p ^ m : ℕ) : ℤ)) :
+    ∃ y ∈ AddSubgroup.torsionBy (hF.jacobian.Point (Kbar K F)) ((p ^ (m + k) : ℕ) : ℤ),
+      p ^ k • y = x := by
+  induction k with
+  | zero => exact ⟨x, hx, by simp⟩
+  | succ k ih =>
+    obtain ⟨y, hy, rfl⟩ := ih
+    obtain ⟨z, hz⟩ := transition_surjective hF p (m + k) ⟨y, hy⟩
+    have hz' : p • (z : hF.jacobian.Point (Kbar K F)) = y := congrArg Subtype.val hz
+    refine ⟨z, z.2, ?_⟩
+    rw [← hz', smul_smul, ← pow_succ]
+
+omit [CharZero K] [Fact p.Prime] in
+private theorem pow_mem_abelianLevel {n : ℕ} {y : Pi1 K F} (hy : y ∈ (pi1Res K F).ker) :
+    y ^ p ^ n ∈ abelianLevel K F p n :=
+  Subgroup.le_topologicalClosure _
+    (le_sup_right (a := ⁅(pi1Res K F).ker, (pi1Res K F).ker⁆)
+      (Subgroup.subset_normalClosure ⟨y, hy, rfl⟩))
+
+private theorem isOpen_ker {n : ℕ}
+    {ψ : (pi1Res K F).ker →* Multiplicative (TateModuleLevel p (hF.jacobian.Point (Kbar K F)) n)}
+    (hψ : IsLevelIso hF p n ψ) : IsOpen (ψ.ker : Set (pi1Res K F).ker) := by
+  have := finite_level hF p n
+  have hcl : IsClosed (ψ.ker : Set (pi1Res K F).ker) := by
+    have h : (ψ.ker : Set (pi1Res K F).ker) =
+        Subtype.val ⁻¹' (abelianLevel K F p n : Set (Pi1 K F)) := by
+      ext δ
+      exact hψ.2.1 δ
+    rw [h]
+    exact (Subgroup.isClosed_topologicalClosure _).preimage continuous_subtype_val
+  exact Subgroup.isOpen_of_isClosed_of_finiteIndex _ hcl
+
+private theorem isLocallyConstant_of_isOpen_ker {G M : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [Group M] (f : G →* M) (h : IsOpen (f.ker : Set G)) :
+    IsLocallyConstant f := by
+  refine (IsLocallyConstant.iff_exists_open f).2 fun x ↦ ?_
+  refine ⟨(fun y ↦ x⁻¹ * y) ⁻¹' f.ker, h.preimage (continuous_const.mul continuous_id), ?_, ?_⟩
+  · simp
+  · intro y hy
+    have : f (x⁻¹ * y) = 1 := hy
+    rw [map_mul, map_inv, inv_mul_eq_one] at this
+    exact this.symm
+
+/-- Multiplication by `p` from level `n + 1` to level `n`. -/
+private noncomputable def down (n : ℕ)
+    (ψ : (pi1Res K F).ker →*
+      Multiplicative (TateModuleLevel p (hF.jacobian.Point (Kbar K F)) (n + 1))) :
+    (pi1Res K F).ker →* Multiplicative (TateModuleLevel p (hF.jacobian.Point (Kbar K F)) n) :=
+  (AddMonoidHom.toMultiplicative (tateModuleTransition p _ n)).comp ψ
+
+omit [Fact p.Prime] in
+private theorem down_apply (n : ℕ)
+    (ψ : (pi1Res K F).ker →*
+      Multiplicative (TateModuleLevel p (hF.jacobian.Point (Kbar K F)) (n + 1)))
+    (δ : (pi1Res K F).ker) :
+    ((down hF p n ψ δ).toAdd : hF.jacobian.Point (Kbar K F)) = p • ((ψ δ).toAdd : _) :=
+  rfl
+
+private theorem isLevelIso_down {n : ℕ}
+    {ψ : (pi1Res K F).ker →*
+      Multiplicative (TateModuleLevel p (hF.jacobian.Point (Kbar K F)) (n + 1))}
+    (hψ : IsLevelIso hF p (n + 1) ψ) : IsLevelIso hF p n (down hF p n ψ) := by
+  obtain ⟨hsurj, hker, hequiv⟩ := hψ
+  -- The transition commutes with the Galois action on torsion levels.
+  have hcomm (γ : Pi1 K F) (x : TateModuleLevel p (hF.jacobian.Point (Kbar K F)) (n + 1)) :
+      tateModuleTransition p _ n
+          (TateModule.levelMap (p := p) (hF.jacobian.map (pi1Res K F γ).toAlgHom) (n + 1) x) =
+        TateModule.levelMap (p := p) (hF.jacobian.map (pi1Res K F γ).toAlgHom) n
+          (tateModuleTransition p _ n x) := by
+    ext
+    simp [map_nsmul]
+  -- The preimage of `A[p]` in `Δ_X`, as a subgroup of `π₁(X)`.
+  let H : Subgroup (Pi1 K F) := (down hF p n ψ).ker.map (pi1Res K F).ker.subtype
+  have hH : ∀ δ : (pi1Res K F).ker, (δ : Pi1 K F) ∈ H ↔ down hF p n ψ δ = 1 := by
+    intro δ
+    refine ⟨?_, fun h ↦ ⟨δ, h, rfl⟩⟩
+    rintro ⟨δ', hδ', h⟩
+    rwa [← Subtype.ext h]
+  have hnormal : H.Normal := by
+    refine ⟨?_⟩
+    rintro _ ⟨δ, hδ, rfl⟩ γ
+    have hmem := (hH (MulAut.conjNormal γ δ)).2 (by
+      change (AddMonoidHom.toMultiplicative (tateModuleTransition p _ n))
+        (ψ (MulAut.conjNormal γ δ)) = 1
+      have h1 : (tateModuleTransition p _ n) (ψ δ).toAdd = 0 := hδ
+      apply Multiplicative.toAdd.injective
+      change (tateModuleTransition p _ n) (ψ (MulAut.conjNormal γ δ)).toAdd = 0
+      rw [hequiv, hcomm, h1, map_zero])
+    rwa [MulAut.conjNormal_apply] at hmem
+  have hlevel : abelianLevel K F p (n + 1) ≤ H := by
+    intro x hx
+    have hxΔ : x ∈ (pi1Res K F).ker := abelianLevel_le_ker p (n + 1) hx
+    refine (hH ⟨x, hxΔ⟩).2 ?_
+    have : ψ ⟨x, hxΔ⟩ = 1 := (hker _).2 hx
+    simp [down, this]
+  have hclosed : IsClosed (H : Set (Pi1 K F)) := by
+    have hopen : IsOpen ((down hF p n ψ).ker : Set (pi1Res K F).ker) := by
+      refine Subgroup.isOpen_mono (H₁ := ψ.ker) (fun δ hδ ↦ ?_)
+        (isOpen_ker hF p ⟨hsurj, hker, hequiv⟩)
+      rw [MonoidHom.mem_ker] at hδ ⊢
+      simp [down, hδ]
+    have := (Subgroup.isClosed_of_isOpen _ hopen)
+    rw [Subgroup.coe_map]
+    exact (isClosed_ker_pi1Res K F).isClosedEmbedding_subtypeVal.isClosedMap _ this
+  have hle : abelianLevel K F p n ≤ H := by
+    refine Subgroup.topologicalClosure_minimal _ (sup_le ?_ ?_) hclosed
+    · intro x hx
+      have hx' : x ∈ abelianLevel K F p (n + 1) :=
+        Subgroup.le_topologicalClosure _ (Subgroup.mem_sup_left hx)
+      exact hlevel hx'
+    · refine Subgroup.normalClosure_le_normal ?_
+      rintro _ ⟨y, hy, rfl⟩
+      refine (hH (⟨y, hy⟩ ^ p ^ n)).2 ?_
+      apply Multiplicative.toAdd.injective
+      apply Subtype.ext
+      change p • ((ψ (⟨y, hy⟩ ^ p ^ n)).toAdd : hF.jacobian.Point (Kbar K F)) = 0
+      rw [map_pow, toAdd_pow, AddSubgroup.coe_nsmul, smul_smul, ← pow_succ']
+      exact AddSubgroup.torsionBy.nsmul_iff.mp (ψ ⟨y, hy⟩).toAdd.2
+  refine ⟨fun x ↦ ?_, fun δ ↦ ⟨fun h ↦ ?_, fun h ↦ (hH δ).1 (hle h)⟩, fun γ δ ↦ ?_⟩
+  · obtain ⟨y, hy⟩ := transition_surjective hF p n x.toAdd
+    obtain ⟨δ, hδ⟩ := hsurj (Multiplicative.ofAdd y)
+    exact ⟨δ, by simp [down, hδ, hy]⟩
+  · -- `p • ψ δ = 0`, so `ψ δ = p^n • ψ δ'`, and `δ ∈ δ'^(p^n) Δ_{n+1} ⊆ Δ_n`.
+    have h0 : p ^ 1 • ((ψ δ).toAdd : hF.jacobian.Point (Kbar K F)) = 0 := by
+      rw [pow_one, ← down_apply, h]
+      rfl
+    obtain ⟨y, hy, hyx⟩ := exists_pow_nsmul_eq hF p n 1
+      ((ψ δ).toAdd : hF.jacobian.Point (Kbar K F)) (AddSubgroup.torsionBy.nsmul_iff.mpr h0)
+    rw [add_comm] at hy
+    obtain ⟨δ', hδ'⟩ := hsurj (Multiplicative.ofAdd ⟨y, hy⟩)
+    have hq : ψ (δ * (δ' ^ p ^ n)⁻¹) = 1 := by
+      rw [map_mul, map_inv, map_pow, hδ', mul_inv_eq_one]
+      apply Multiplicative.toAdd.injective
+      apply Subtype.ext
+      rw [toAdd_pow]
+      exact hyx.symm
+    have h1 := abelianLevel_antitone (K := K) (F := F) p (Nat.le_succ n) ((hker _).1 hq)
+    have h2 : ((δ' ^ p ^ n : (pi1Res K F).ker) : Pi1 K F) ∈ abelianLevel K F p n := by
+      rw [Subgroup.coe_pow]
+      exact pow_mem_abelianLevel p δ'.2
+    have := Subgroup.mul_mem _ h1 h2
+    simpa using this
+  · change tateModuleTransition p _ n (ψ (MulAut.conjNormal γ δ)).toAdd = _
+    rw [hequiv, hcomm]
+    rfl
+
+/-- The level isomorphisms at level `n`. -/
+private abbrev LevelIsos (n : ℕ) : Type :=
+  {ψ : (pi1Res K F).ker →* Multiplicative (TateModuleLevel p (hF.jacobian.Point (Kbar K F)) n) //
+    IsLevelIso hF p n ψ}
+
+private theorem nonempty_levelIsos (n : ℕ) : Nonempty (LevelIsos hF p n) :=
+  let ⟨ψ, hψ⟩ := exists_geometricAbelianization_torsion hF p n
+  ⟨⟨ψ, hψ⟩⟩
+
+/-- There are finitely many level isomorphisms: they factor through the finite group
+`Δ_X / Δ_n`. -/
+private theorem finite_levelIsos (n : ℕ) : Finite (LevelIsos hF p n) := by
+  obtain ⟨ψ₀, hψ₀⟩ := nonempty_levelIsos hF p n
+  have := finite_level hF p n
+  have hN (ψ : LevelIsos hF p n) (h : (pi1Res K F).ker) (hh : h ∈ ψ₀.ker) : ψ.1 h = 1 :=
+    (ψ.2.2.1 h).2 ((hψ₀.2.1 h).1 hh)
+  refine Finite.of_injective
+    (fun ψ : LevelIsos hF p n ↦ fun q : (pi1Res K F).ker ⧸ ψ₀.ker ↦ ψ.1 q.out) ?_
+  intro ψ₁ ψ₂ h
+  refine Subtype.ext (MonoidHom.ext fun δ ↦ ?_)
+  obtain ⟨k, hk⟩ := QuotientGroup.mk_out_eq_mul ψ₀.ker δ
+  have := congrFun h (δ : (pi1Res K F).ker ⧸ ψ₀.ker)
+  simp only at this
+  rwa [hk, map_mul, map_mul, hN ψ₁ k k.2, hN ψ₂ k k.2, mul_one, mul_one] at this
+
+private noncomputable def downIso (n : ℕ) (ψ : LevelIsos hF p (n + 1)) : LevelIsos hF p n :=
+  ⟨down hF p n ψ.1, isLevelIso_down hF p ψ.2⟩
+
+open CategoryTheory in
+/-- A compatible family of level isomorphisms, by Kőnig's lemma. -/
+private theorem exists_compatible :
+    ∃ ψ : ∀ n, LevelIsos hF p n, ∀ n, downIso hF p n (ψ (n + 1)) = ψ n := by
+  let G : ℕᵒᵖ ⥤ Type := Functor.ofOpSequence (X := LevelIsos hF p)
+    (fun n ↦ TypeCat.ofHom (downIso hF p n))
+  have (j : ℕᵒᵖ) : Finite (G.obj j) := finite_levelIsos hF p j.unop
+  have (j : ℕᵒᵖ) : Nonempty (G.obj j) := nonempty_levelIsos hF p j.unop
+  obtain ⟨s, hs⟩ := nonempty_sections_of_finite_inverse_system G
+  refine ⟨fun n ↦ s (Opposite.op n), fun n ↦ ?_⟩
+  have := hs (homOfLE (Nat.le_add_right n 1)).op
+  rw [Functor.ofOpSequence_map_homOfLE_succ] at this
+  exact this
+
+end GeometricAbelianization
 
 /-- **Standard result.** The abelianization of the maximal pro-`p` quotient of the geometric
 fundamental group is the `p`-adic Tate module of the Jacobian, as a `G_K`-module. Let `F/K` be
@@ -56,6 +312,48 @@ theorem exists_geometricAbelianization_tateModule (hF : IsCurveFunctionField K F
       ∀ (γ : Pi1 K F) (δ : (pi1Res K F).ker),
         (φ (MulAut.conjNormal γ δ)).toAdd =
           TateModule.map (hF.jacobian.map (pi1Res K F γ).toAlgHom) (φ δ).toAdd := by
-  sorry
+  open GeometricAbelianization in
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  have := compactSpace_ker_pi1Res K F
+  obtain ⟨ψ, hψ⟩ := exists_compatible hF p
+  have hcompat (n : ℕ) (δ : (pi1Res K F).ker) :
+      tateModuleTransition p _ n ((ψ (n + 1)).1 δ).toAdd = ((ψ n).1 δ).toAdd := by
+    rw [← hψ n]
+    rfl
+  have hlc (n : ℕ) : IsLocallyConstant (ψ n).1 :=
+    isLocallyConstant_of_isOpen_ker _ (isOpen_ker hF p (ψ n).2)
+  let φ : (pi1Res K F).ker →* Multiplicative (TateModule p (hF.jacobian.Point (Kbar K F))) :=
+    { toFun := fun δ ↦ Multiplicative.ofAdd
+        (TateModule.mk (fun n ↦ ((ψ n).1 δ).toAdd) fun n ↦ hcompat n δ)
+      map_one' := Multiplicative.toAdd.injective (TateModule.ext fun n ↦ by simp)
+      map_mul' := fun δ δ' ↦ Multiplicative.toAdd.injective (TateModule.ext fun n ↦ by simp) }
+  have hproj (n : ℕ) (δ : (pi1Res K F).ker) :
+      TateModule.proj n (φ δ).toAdd = ((ψ n).1 δ).toAdd :=
+    rfl
+  refine ⟨φ, ?_, fun x ↦ ?_, fun n y ↦ ?_, fun n δ ↦ ?_, fun γ δ ↦ ?_⟩
+  · exact continuous_ofAdd.comp
+      (TateModule.continuous_iff.2 fun n ↦ (hlc n).comp Multiplicative.toAdd)
+  · -- The fibres over the components of `x` are closed, nonempty and decreasing.
+    let t : ℕ → Set (pi1Res K F).ker := fun n ↦
+      {δ | (ψ n).1 δ = Multiplicative.ofAdd (TateModule.proj n x.toAdd)}
+    have ht : (⋂ n, t n).Nonempty := by
+      refine IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed t
+        (fun n δ hδ ↦ ?_) (fun n ↦ (ψ n).2.1 _) ((hlc 0).isClosed_fiber _).isCompact
+        (fun n ↦ (hlc n).isClosed_fiber _)
+      change (ψ n).1 δ = _
+      apply Multiplicative.toAdd.injective
+      change _ = _ at hδ
+      rw [← hcompat n δ, hδ]
+      exact TateModule.proj_succ x.toAdd n
+    obtain ⟨δ, hδ⟩ := ht
+    refine ⟨δ, Multiplicative.toAdd.injective (TateModule.ext fun n ↦ ?_)⟩
+    exact congrArg Multiplicative.toAdd (Set.mem_iInter.1 hδ n)
+  · obtain ⟨δ, hδ⟩ := (ψ n).2.1 (Multiplicative.ofAdd y)
+    exact ⟨δ, congrArg Multiplicative.toAdd hδ⟩
+  · rw [hproj]
+    exact toAdd_eq_zero.trans ((ψ n).2.2.1 δ)
+  · refine TateModule.ext fun n ↦ ?_
+    rw [TateModule.proj_map]
+    exact (ψ n).2.2.2 γ δ
 
 end SectionConjecture.Standard

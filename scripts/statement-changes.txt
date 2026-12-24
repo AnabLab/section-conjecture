@@ -7,3 +7,7 @@
 SectionConjecture.LocalCover.bounded_different_converges
 SectionConjecture.LocalCover.bounded_different_torsion
 SectionConjecture.LocalCover.unrclose
+SectionConjecture.SplitLocal.splitcount
+SectionConjecture.SplitLocal.splitgood
+SectionConjecture.SplitLocal.splitnear
+SectionConjecture.SplitLocal.splitnorm
