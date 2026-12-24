@@ -97,6 +97,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 300
+    permissions:
+      actions: read # for scripts/queue-cache.py
+      contents: read
     # On main this fills the caches; only the newest waiting commit is built.
     concurrency:
       group: build-${{ github.ref == 'refs/heads/main' && 'main' || github.run_id }}
@@ -145,6 +148,7 @@ jobs:
           restore-keys: ${{ steps.deps.outputs.key }}
 
       - name: Fetch dependencies and Mathlib oleans
+        timeout-minutes: 20 # it takes 2 to 3; once it hung for hours
         run: lake exe cache get
 
       - name: Patch dependencies
@@ -186,14 +190,68 @@ jobs:
           key: project-${{ github.sha }}
           restore-keys: project-
 
+      # An entry of the merge queue contains all entries ahead of it. Before each part of its
+      # build it takes over what they have compiled, and after it shares its own modules
+      # (scripts/queue-build.sh). Without this, most of the compiling in the queue is repetition.
+      - name: Build, part 1
+        id: part1
+        if: github.event_name == 'merge_group'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LEAN_NUM_THREADS: 2
+        run: scripts/queue-build.sh 240
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'merge_group'
+        continue-on-error: true
+        timeout-minutes: 3
+        with:
+          name: queue-modules-${{ github.run_id }}-${{ github.run_attempt }}-1
+          path: /tmp/queue-modules
+          retention-days: 1
+          compression-level: 0
+      - name: Build, part 2
+        id: part2
+        if: github.event_name == 'merge_group' && steps.part1.outputs.done != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LEAN_NUM_THREADS: 2
+        run: scripts/queue-build.sh 300
+      - uses: actions/upload-artifact@v4
+        if: steps.part2.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 3
+        with:
+          name: queue-modules-${{ github.run_id }}-${{ github.run_attempt }}-2
+          path: /tmp/queue-modules
+          retention-days: 1
+          compression-level: 0
+
       - name: Build
+        id: build
+        if: steps.part1.outputs.done != 'true' && steps.part2.outputs.done != 'true'
         # Two compilers at a time. The runner has 16 GB of memory, and the compiled files
         # that Lean maps take 19 GB, so more compilers evict each other's pages. Rebuilding
         # 81 modules with 4 and then 2 threads (or 2, then 4) on the same runner took
         # 831 and 801 s, 968 and 866 s, 1069 and 684 s. One thread was slower than two.
         env:
+          GH_TOKEN: ${{ github.event_name == 'merge_group' && github.token || '' }}
           LEAN_NUM_THREADS: 2
-        run: lake build
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = merge_group ]; then
+            scripts/queue-build.sh
+          else
+            lake build
+            python3 scripts/queue-cache.py record || true
+          fi
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'merge_group' && steps.build.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 3
+        with:
+          name: queue-modules-${{ github.run_id }}-${{ github.run_attempt }}-3
+          path: /tmp/queue-modules
+          retention-days: 1
+          compression-level: 0
 
       - name: Fetch the published state of main
         if: github.ref != 'refs/heads/main'
@@ -351,14 +409,21 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: dependency-cache
-          path: /tmp/dependency-cache
+      # `actions/download-artifact` can stop early without an error; `--upload` checks the files.
+      - name: Download what the build packed
+        run: |
+          for try in 1 2 3 4; do
+            rm -rf /tmp/dependency-cache
+            gh run download "$GITHUB_RUN_ID" --name dependency-cache --dir /tmp/dependency-cache \
+              && (cd /tmp/dependency-cache && sha256sum --check --strict SHA256SUMS) && exit 0
+            echo "attempt $try of 4 failed" >&2; sleep 20
+          done
+          exit 1
       - run: scripts/cache-put.sh --upload /tmp/dependency-cache
 
   report:

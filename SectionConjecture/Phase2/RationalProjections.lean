@@ -3,6 +3,9 @@ import Mathlib.Analysis.Matrix.Order
 import SectionConjecture.Phase2.ScaledProjectors
 import SectionConjecture.Phase2.PoincareIdempotent
 import SectionConjecture.Standard.Endomorphisms
+import SectionConjecture.Standard.RosatiPositivity
+import Mathlib.RingTheory.TensorProduct.Free
+import Mathlib.Topology.Instances.Real.Lemmas
 
 /-!
 # Rational orthogonal projectors onto abelian subvarieties
@@ -18,9 +21,9 @@ Every abelian subvariety `B` has a rational idempotent with image `B` (Poincaré
 reducibility). The orthogonal projector onto its image is then rational as well, by
 Kaplansky's formula `Q = P P⋆ (1 + (P - P⋆)⋆ (P - P⋆))⁻¹`. That last step is linear
 algebra and is proved here, as is the choice of the basis. The realization is built on
-Euclidean space from the Gram matrix of the Rosati trace form, whose positivity
-(`exists_rosati_gram`) is stated with `sorry`; the idempotent comes from
-`Phase2.PoincareIdempotent`.
+Euclidean space from the Gram matrix of the Rosati trace form (`exists_rosati_gram`), whose
+positivity is the positivity of the Rosati involution, `Standard.exists_positive_involution`;
+the idempotent comes from `Phase2.PoincareIdempotent`.
 -/
 
 open SAV
@@ -405,6 +408,152 @@ theorem exists_star_realization_of_gram {P : Type*} [AddCommGroup P] {m : ℕ} (
 
 end GramRealization
 
+section RosatiGram
+
+open scoped Matrix
+
+/-- A rational symmetric matrix that is positive on nonzero rational vectors is positive
+definite over `ℝ`. -/
+theorem posDef_map_ratCast {m : ℕ} {S : Matrix (Fin m) (Fin m) ℚ} (hS : S.IsSymm)
+    (hpos : ∀ q : Fin m → ℚ, q ≠ 0 → 0 < q ⬝ᵥ S *ᵥ q) :
+    (S.map (Rat.cast : ℚ → ℝ)).PosDef := by
+  set B := S.map (Rat.cast : ℚ → ℝ) with hB
+  have hcast (q : Fin m → ℚ) :
+      (fun a => (q a : ℝ)) ⬝ᵥ B *ᵥ (fun a => (q a : ℝ)) = ((q ⬝ᵥ S *ᵥ q : ℚ) : ℝ) := by
+    simp [hB, dotProduct, Matrix.mulVec]
+  have hherm : B.IsHermitian := by
+    rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial, hB,
+      ← Matrix.transpose_map, hS.eq]
+  have hnonneg (z : Fin m → ℝ) : 0 ≤ z ⬝ᵥ B *ᵥ z := by
+    have hd : DenseRange (fun q : Fin m → ℚ => fun a => (q a : ℝ)) :=
+      DenseRange.piMap fun _ => Rat.denseRange_cast
+    refine hd.induction_on (p := fun z => 0 ≤ z ⬝ᵥ B *ᵥ z) z
+      (isClosed_le continuous_const
+        (continuous_id.dotProduct (continuous_const.matrix_mulVec continuous_id)))
+      fun q => ?_
+    rw [hcast]
+    by_cases hq : q = 0
+    · simp [hq]
+    · exact_mod_cast (hpos q hq).le
+  have hpsd : B.PosSemidef :=
+    Matrix.posSemidef_iff_dotProduct_mulVec.mpr ⟨hherm, fun z => by simpa using hnonneg z⟩
+  refine Matrix.PosDef.of_dotProduct_mulVec_pos hherm fun z hz => ?_
+  rw [star_trivial]
+  refine (hnonneg z).lt_of_ne fun h0 => ?_
+  have hBz : B *ᵥ z = 0 := hpsd.dotProduct_mulVec_zero_iff.mp (by simpa using h0.symm)
+  have hdet : S.det = 0 := by
+    have h1 : B.det = 0 := Matrix.exists_mulVec_eq_zero_iff.mp ⟨z, hz, hBz⟩
+    have h2 : B.det = (S.det : ℝ) := by
+      rw [hB]
+      exact ((Rat.castHom ℝ).map_det S).symm
+    exact_mod_cast h2 ▸ h1
+  obtain ⟨q, hq, hSq⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet
+  have := hpos q hq
+  rw [hSq, dotProduct_zero] at this
+  exact lt_irrefl _ this
+
+/-- Cyclicity of the trace of the left regular representation. -/
+theorem trace_mulLeft_mul_comm {A : Type*} [Ring A] [Algebra ℚ A] [FiniteDimensional ℚ A]
+    (x y : A) :
+    LinearMap.trace ℚ A (LinearMap.mulLeft ℚ (x * y)) =
+      LinearMap.trace ℚ A (LinearMap.mulLeft ℚ (y * x)) := by
+  rw [LinearMap.mulLeft_mul, LinearMap.mulLeft_mul]
+  exact LinearMap.trace_comp_comm' _ _
+
+/-- The Gram matrix of a positive involution in integral coordinates: the witnesses of
+`exists_rosati_gram` for an algebra `A` with a basis `e`. The matrix is the symmetrized form
+`(x, y) ↦ Tr (x σ(y))`, `N` clears the denominators of `σ` on the basis, and the identity is
+cyclicity of the trace. -/
+theorem exists_gram_of_positive_involution {A : Type*} [Ring A] [Algebra ℚ A] {m : ℕ}
+    (e : Module.Basis (Fin m) ℚ A) (σ : A →ₗ[ℚ] A) (hσ : ∀ x y, σ (x * y) = σ y * σ x)
+    (hσσ : ∀ x, σ (σ x) = x)
+    (hpos : ∀ x, x ≠ 0 → 0 < LinearMap.trace ℚ A (LinearMap.mulLeft ℚ (x * σ x))) :
+    ∃ (N : ℕ) (ρ : (Fin m → ℤ) → (Fin m → ℤ)) (B : Matrix (Fin m) (Fin m) ℝ),
+      0 < N ∧ B.PosDef ∧
+      ∀ u v w x y : Fin m → ℤ, (∑ a, u a • e a) * (∑ a, v a • e a) = ∑ a, w a • e a →
+        (∑ a, ρ u a • e a) * (∑ a, x a • e a) = ∑ a, y a • e a →
+        (N : ℝ) * ((fun a => (w a : ℝ)) ⬝ᵥ B *ᵥ fun a => (x a : ℝ)) =
+          (fun a => (v a : ℝ)) ⬝ᵥ B *ᵥ fun a => (y a : ℝ) := by
+  have : FiniteDimensional ℚ A := Module.Finite.of_basis e
+  let τ : A →ₗ[ℚ] ℚ := (LinearMap.trace ℚ A).comp (LinearMap.mul ℚ A)
+  have hτ (x : A) : τ x = LinearMap.trace ℚ A (LinearMap.mulLeft ℚ x) := rfl
+  have hτc (x y : A) : τ (x * y) = τ (y * x) := by
+    rw [hτ, hτ, trace_mulLeft_mul_comm]
+  let T (x y : A) : ℚ := τ (x * σ y)
+  let ec (q : Fin m → ℚ) : A := ∑ a, q a • e a
+  have hT (q r : Fin m → ℚ) : T (ec q) (ec r) = ∑ a, ∑ b, q a * r b * T (e a) (e b) := by
+    simp only [T, ec, map_sum, map_smul, Finset.sum_mul, Finset.mul_sum, smul_mul_smul_comm,
+      smul_eq_mul]
+    exact Finset.sum_comm
+  let S : Matrix (Fin m) (Fin m) ℚ := fun a b => (T (e a) (e b) + T (e b) (e a)) / 2
+  have hS (q r : Fin m → ℚ) : q ⬝ᵥ S *ᵥ r = (T (ec q) (ec r) + T (ec r) (ec q)) / 2 := by
+    have hc : ∑ a, ∑ b, r a * q b * T (e a) (e b) = ∑ a, ∑ b, r b * q a * T (e b) (e a) :=
+      Finset.sum_comm
+    rw [hT, hT, hc]
+    simp only [S, dotProduct, Matrix.mulVec, Finset.mul_sum, ← Finset.sum_add_distrib,
+      Finset.sum_div]
+    refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+    ring
+  have hec (q : Fin m → ℚ) : ec q = 0 → q = 0 := fun h =>
+    funext (Fintype.linearIndependent_iff.mp e.linearIndependent q h)
+  have hSpos (q : Fin m → ℚ) (hq : q ≠ 0) : 0 < q ⬝ᵥ S *ᵥ q := by
+    rw [hS, ← two_mul, mul_div_cancel_left₀ _ two_ne_zero]
+    exact hpos _ fun h => hq (hec q h)
+  have hSsymm : S.IsSymm := by
+    ext a b
+    rw [Matrix.transpose_apply]
+    simp only [S]
+    ring
+  obtain ⟨N, M', hN, hM'⟩ := exists_common_denominator
+    fun i => e.repr (σ (e (finProdFinEquiv.symm i).1)) (finProdFinEquiv.symm i).2
+  let M (a b : Fin m) : ℤ := M' (finProdFinEquiv (a, b))
+  have hM (a b : Fin m) : e.repr (σ (e a)) b = (M a b : ℚ) / N := by
+    simpa using hM' (finProdFinEquiv (a, b))
+  have hNQ : (N : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
+  have hzs (u : Fin m → ℤ) : ∑ a, u a • e a = ec (fun a => (u a : ℚ)) := by
+    simp only [ec, Int.cast_smul_eq_zsmul]
+  let ρ (u : Fin m → ℤ) : Fin m → ℤ := fun b => ∑ a, u a * M a b
+  have hρ (u : Fin m → ℤ) : ∑ b, ρ u b • e b = (N : ℚ) • σ (∑ a, u a • e a) := by
+    have hσe (a : Fin m) : (N : ℚ) • σ (e a) = ∑ b, (M a b : ℚ) • e b := by
+      conv_lhs => rw [← e.sum_repr (σ (e a))]
+      rw [Finset.smul_sum]
+      refine Finset.sum_congr rfl fun b _ => ?_
+      rw [smul_smul, hM, mul_div_cancel₀ _ hNQ]
+    simp_rw [← Int.cast_smul_eq_zsmul ℚ, map_sum, map_smul, Finset.smul_sum,
+      smul_comm (N : ℚ), hσe, Finset.smul_sum, smul_smul, ρ]
+    push_cast
+    simp_rw [Finset.sum_smul]
+    rw [Finset.sum_comm]
+  refine ⟨N, ρ, S.map (Rat.cast : ℚ → ℝ), hN, posDef_map_ratCast hSsymm hSpos,
+    fun u v w x y hw hy => ?_⟩
+  have hcast (q r : Fin m → ℤ) : ((fun a => (q a : ℝ)) ⬝ᵥ S.map (Rat.cast : ℚ → ℝ) *ᵥ
+      fun a => (r a : ℝ)) = (((fun a => (q a : ℚ)) ⬝ᵥ S *ᵥ fun a => (r a : ℚ) : ℚ) : ℝ) := by
+    simp [dotProduct, Matrix.mulVec]
+  rw [hcast, hcast]
+  rw [hρ, hzs, hzs, hzs] at hy
+  rw [hzs, hzs, hzs] at hw
+  set eu := ec fun a => (u a : ℚ)
+  set ev := ec fun a => (v a : ℚ)
+  set ew := ec fun a => (w a : ℚ)
+  set ex := ec fun a => (x a : ℚ)
+  set ey := ec fun a => (y a : ℚ)
+  have h1 : T ev ey = N * T ew ex := by
+    simp only [T]
+    rw [← hy, ← hw, hσ, map_smul, hσσ, mul_smul_comm, mul_smul_comm, map_smul, smul_eq_mul,
+      ← mul_assoc, hτc, ← mul_assoc]
+  have h2 : T ey ev = N * T ex ew := by
+    simp only [T]
+    rw [← hy, ← hw, hσ, smul_mul_assoc, smul_mul_assoc, map_smul, smul_eq_mul, mul_assoc,
+      hτc, mul_assoc]
+  have key : (N : ℚ) * ((fun a => (w a : ℚ)) ⬝ᵥ S *ᵥ fun a => (x a : ℚ)) =
+      (fun a => (v a : ℚ)) ⬝ᵥ S *ᵥ fun a => (y a : ℚ) := by
+    rw [hS, hS, h1, h2]
+    ring
+  exact_mod_cast key
+
+
+end RosatiGram
+
 section Abelian
 
 variable {k : Type} [Field k]
@@ -482,7 +631,33 @@ theorem exists_rosati_gram [CharZero k] [IsAlgClosed k] [Algebra.IsAlgebraic ℚ
         (∑ a, ρ u a • E a).comp (∑ a, x a • E a) = ∑ a, y a • E a →
         (N : ℝ) * ((fun a => (w a : ℝ)) ⬝ᵥ B *ᵥ fun a => (x a : ℝ)) =
           (fun a => (v a : ℝ)) ⬝ᵥ B *ᵥ fun a => (y a : ℝ) := by
-  sorry
+  obtain ⟨σ, hσ, hσσ, hpos⟩ := Standard.exists_positive_involution G
+  let R := LogBound.Projection.ring G k
+  let r : Fin m → R := fun a => ⟨E a, hE a⟩
+  have hval (u : Fin m → ℤ) : (∑ a, u a • r a : R).val = ∑ a, u a • E a := by
+    simp only [r, AddSubmonoidClass.coe_finsetSum, AddSubgroupClass.coe_zsmul]
+    rfl
+  have hli : LinearIndependent ℤ r := Fintype.linearIndependent_iff.mpr fun u hu =>
+    congrFun (hind u (by rw [← hval, hu]; rfl))
+  have hsp : ⊤ ≤ Submodule.span ℤ (Set.range r) := by
+    rintro f -
+    obtain ⟨u, hu⟩ := hspan f.1 f.2
+    have hf : f = ∑ a, u a • r a := Subtype.ext (by rw [hval]; exact hu)
+    rw [hf]
+    exact Submodule.sum_mem _ fun a _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, rfl⟩)
+  let e := Algebra.TensorProduct.basis ℚ (Module.Basis.mk hli hsp)
+  have he (u : Fin m → ℤ) : ∑ a, u a • e a =
+      Algebra.TensorProduct.includeRight (R := ℤ) (A := ℚ) (∑ a, u a • r a) := by
+    simp only [e, Algebra.TensorProduct.basis_apply, Module.Basis.mk_apply, map_sum, map_zsmul,
+      Algebra.TensorProduct.includeRight_apply]
+  have hmul (u v w : Fin m → ℤ)
+      (h : (∑ a, u a • E a).comp (∑ a, v a • E a) = ∑ a, w a • E a) :
+      (∑ a, u a • e a) * (∑ a, v a • e a) = ∑ a, w a • e a := by
+    rw [he, he, he, ← map_mul]
+    congr 1
+    exact Subtype.ext (by rw [Subring.coe_mul, hval, hval, hval]; exact h)
+  obtain ⟨N, ρ, B, hN, hB, hid⟩ := exists_gram_of_positive_involution e σ hσ hσσ hpos
+  exact ⟨N, ρ, B, hN, hB, fun u v w x y hw hy => hid u v w x y (hmul u v w hw) (hmul _ x y hy)⟩
 
 /-- **Polarized faithful realization**, §2, `lemma:real-calculus`, of *The Abelian
 Zilber–Pink Conjecture* (24 September 2026). Fix an embedding of `k` into `ℂ` and a

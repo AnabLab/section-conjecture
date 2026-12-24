@@ -4,6 +4,7 @@ import datetime as dt
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -19,9 +20,9 @@ def load(name):
     return m
 
 
-claim, classify, compare, contributors, enqueue, extra, project_cache, stale, sync, tasks, work = map(
+claim, classify, compare, contributors, enqueue, extra, project_cache, queue_cache, stale, sync, tasks, work = map(
     load, ["claim", "classify-pr", "compare-tasks", "contributors", "enqueue", "extra-cache",
-           "project-cache", "release-stale-claims", "sync-issues", "tasks", "work-items"])
+           "project-cache", "queue-cache", "release-stale-claims", "sync-issues", "tasks", "work-items"])
 gate = enqueue.gate
 
 
@@ -196,27 +197,46 @@ class Claim(unittest.TestCase):
 
 
 class Compare(unittest.TestCase):
-    old = {"a": ("1", "theorem", "x"), "b": ("2", "theorem", "y")}
+    old = {"a": ("1", "theorem", "x", None), "b": ("2", "theorem", "y", None)}
 
     def test_ok(self):
-        self.assertEqual(compare.errors(self.old, {**self.old, "c": ("3", "theorem", "z")}), [])
-        self.assertEqual(compare.errors(self.old, {"a": ("1", "theorem", "x")}, {"a", "b"}), [])
+        self.assertEqual(compare.errors(self.old, {**self.old, "c": ("3", "theorem", "z", None)}), [])
+        self.assertEqual(compare.errors(self.old, {"a": ("1", "theorem", "x", None)}, {"a", "b"}), [])
 
     def test_changed(self):
-        self.assertEqual(len(compare.errors(self.old, {**self.old, "a": ("9", "theorem", "x")})), 1)
-        self.assertEqual(len(compare.errors(self.old, {**self.old, "a": ("1", "theorem", "w")})), 1)
+        self.assertEqual(len(compare.errors(self.old, {**self.old, "a": ("9", "theorem", "x", None)})), 1)
+        self.assertEqual(len(compare.errors(self.old, {**self.old, "a": ("1", "theorem", "w", None)})), 1)
         self.assertEqual(len(compare.errors(self.old, {"a": self.old["a"]}, {"a"})), 1)
-        self.assertEqual(len(compare.errors(self.old, {**self.old, "d": ("3", "definition", "z")})), 1)
+        self.assertEqual(len(compare.errors(self.old, {**self.old, "d": ("3", "definition", "z", None)})), 1)
 
     def test_allowed_and_old_format(self):
         self.assertEqual(compare.errors(self.old, {"b": self.old["b"]}, {"b"}, {"a"}), [])
-        self.assertEqual(compare.errors({"a": ("1", "theorem", None)}, self.old), [])
+        self.assertEqual(compare.errors({"a": ("1", "theorem", None, None)}, self.old), [])
+
+    def test_stable_hash(self):
+        old = {"a": ("1", "theorem", "x", "s")}
+        for new, errors in ((("1", "theorem", "w", "s"), 0), (("9", "theorem", "w", "s"), 0),
+                            (("1", "theorem", "w", "r"), 1), (("1", "theorem", "w", None), 1),
+                            (("1", "theorem", "x", None), 0),
+                            # a stable hash that was computed in another way doesn't count
+                            (("1", "theorem", "x", "2:s"), 0), (("9", "theorem", "w", "2:s"), 1)):
+            self.assertEqual(len(compare.errors(old, {"a": new})), errors, new)
+        old = {"a": ("1", "theorem", "x", "2:s")}
+        self.assertEqual(compare.errors(old, {"a": ("9", "theorem", "w", "2:s")}), [])
+        self.assertEqual(len(compare.errors(old, {"a": ("1", "theorem", "x", "2:r")})), 1)
+
+    def test_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "tasks.lock")
+            with open(path, "w") as f:
+                f.write("a 1 theorem x\nb 2 theorem y s\n")
+            self.assertEqual(compare.read(path), {"a": ("1", "theorem", "x", None), "b": ("2", "theorem", "y", "s")})
 
 
 class Classify(unittest.TestCase):
     A, B = "SectionConjecture/A.lean", "SectionConjecture/B.lean"
-    base = {"t": ("SectionConjecture.A", "theorem", "1"), "d": ("SectionConjecture.A", "definition", "2"),
-            "u": ("SectionConjecture.B", "theorem", "3")}
+    base = {"t": ("SectionConjecture.A", "theorem", "1", None), "d": ("SectionConjecture.A", "definition", "2", None),
+            "u": ("SectionConjecture.B", "theorem", "3", None)}
     owned = ["/SectionConjecture/Inputs/", "/scripts/", "/SectionConjecture/Statement.lean"]
 
     def why(self, files, pr, moved=(), goals=(), new_goals=()):
@@ -224,17 +244,34 @@ class Classify(unittest.TestCase):
 
     def test_proof_only(self):
         self.assertEqual(self.why([self.A], self.base, goals=["t"]), [])
-        new = {**self.base, "l": ("SectionConjecture.A", "theorem", "7"),
-               "e": ("SectionConjecture.A", "definition", "8")}
+        new = {**self.base, "l": ("SectionConjecture.A", "theorem", "7", None),
+               "e": ("SectionConjecture.A", "definition", "8", None)}
         self.assertEqual(self.why([self.A, "SectionConjecture.lean", "blueprint/x-y.md"], new), [])
 
     def test_needs_review(self):
-        for change in ({"d": ("SectionConjecture.A", "definition", "9")},
-                       {"t": ("SectionConjecture.A", "theorem", "9")}):
+        for change in ({"d": ("SectionConjecture.A", "definition", "9", None)},
+                       {"t": ("SectionConjecture.A", "theorem", "9", None)}):
             self.assertTrue(self.why([self.A], {**self.base, **change}), change)
         self.assertTrue(self.why([self.A], {k: v for k, v in self.base.items() if k != "t"}))
-        lemma = {**self.base, "l": ("SectionConjecture.A", "theorem", "7")}
+        lemma = {**self.base, "l": ("SectionConjecture.A", "theorem", "7", None)}
         self.assertTrue(self.why([self.A], lemma, new_goals=["l"]))
+
+    def test_stable_hash(self):
+        """A helper proof with another name is no change; the stable hash decides if both files have it."""
+        d = lambda h, stable: {**self.base, "d": ("SectionConjecture.A", "definition", h, stable)}
+        with mock.patch.object(self, "base", d("2", "s")):
+            self.assertEqual(self.why([self.A], d("9", "s")), [])
+            for pr in (d("2", "r"), d("9", None), d("9", "2:s")):
+                self.assertTrue(self.why([self.A], pr))
+            self.assertEqual(self.why([self.A], d("2", "2:r")), [])
+
+    def test_read_decls(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "decls.lock")
+            with open(path, "w") as f:
+                f.write("M\ttheorem\t1\ta\nM\tdefinition\t2\tb\ts\n")
+            self.assertEqual(classify.read_decls(path),
+                             {"a": ("M", "theorem", "1", None), "b": ("M", "definition", "2", "s")})
 
     def test_files(self):
         for f in ("scripts/check.sh", "README.md", "SectionConjecture/Inputs/X.lean",
@@ -243,8 +280,8 @@ class Classify(unittest.TestCase):
 
     def test_main_moved(self):
         self.assertTrue(self.why([self.A], self.base, moved=[self.A]))
-        moved = {**self.base, "u": ("SectionConjecture.B", "theorem", "new"),
-                 "v": ("SectionConjecture.B", "definition", "8")}
+        moved = {**self.base, "u": ("SectionConjecture.B", "theorem", "new", None),
+                 "v": ("SectionConjecture.B", "definition", "8", None)}
         self.assertEqual(self.why([self.A], moved, moved=[self.B]), [])
 
 
@@ -622,6 +659,82 @@ class ProjectCache(unittest.TestCase):
                 self.assertFalse(project_cache.present("c", set()))
                 self.assertFalse(project_cache.present("d", {"P.B"}))
             self.assertEqual(sorted(os.listdir(os.path.join(tmp, ".lake"))), ["build", "stamp"])
+
+
+class QueueCache(unittest.TestCase):
+    IMPORTS = {"P.A": ["Mathlib"], "P.B": ["P.A"], "P.C": ["P.B"], "P.D": ["Mathlib"]}
+
+    def test_hashes(self):
+        old = queue_cache.hashes(self.IMPORTS, {"P.A": "a", "P.B": "b", "P.C": "c", "P.D": "d"}.get)
+        new = queue_cache.hashes(self.IMPORTS, {"P.A": "a", "P.B": "x", "P.C": "c", "P.D": "d"}.get)
+        self.assertEqual({m for m in old if old[m] != new[m]}, {"P.B", "P.C"})
+        salted = queue_cache.hashes(self.IMPORTS, {"P.A": "a", "P.B": "b", "P.C": "c", "P.D": "d"}.get, "other pins")
+        self.assertFalse(set(old.values()) & set(salted.values()))
+
+    def test_candidates(self):
+        def a(name, run, time, expired=False):
+            return {"name": name, "workflow_run": {"id": run}, "created_at": time, "expired": expired}
+        found = queue_cache.candidates(
+            [a("queue-modules-1", 1, "10:00"), a("queue-modules-1b", 1, "10:05"), a("queue-modules-2", 2, "10:03"),
+             a("queue-modules-3", 3, "10:09"), a("check", 2, "10:10"), a("queue-modules-4", 4, "10:11"),
+             a("queue-modules-5", 5, "10:12", True), {**a("queue-modules-6", 6, "10:13"), "workflow_run": None}],
+            {1, 2, 4, 5, 6}, "queue-modules-", 4)  # 3 isn't a run of the merge queue, and 4 is this run
+        self.assertEqual([x["name"] for x in found], ["queue-modules-1b", "queue-modules-2"])
+
+    def test_two_runs(self):
+        """A run takes from another what it needs, and no more."""
+        with tempfile.TemporaryDirectory() as tmp:
+            def compiled(build, module, text, time):
+                for n in ("lib/lean/%s.olean", "lib/lean/%s.trace", "lib/lean/%s.setup.json", "ir/%s.c"):
+                    path = os.path.join(build, n % module.replace(".", "/"))
+                    os.makedirs(os.path.dirname(path), exist_ok=True)
+                    with open(path, "w") as f:
+                        f.write(text)
+                    os.utime(path, (time, time))
+
+            def run(number, build, want):
+                return (mock.patch.object(queue_cache, "RUN", number), mock.patch.object(queue_cache, "BUILD", build),
+                        mock.patch.object(queue_cache.project_cache, "BUILD", build),
+                        mock.patch.object(queue_cache, "wanted", lambda: want))
+            main = {"P.A": "a", "P.B": "b", "P.C": "c", "P.D": "d"}
+            first, second = os.path.join(tmp, "1", "build"), os.path.join(tmp, "2", "build")
+            for build in (first, second):
+                for m in main:
+                    compiled(build, m, "main", 1)
+                with open(os.path.join(build, "modules.json"), "w") as f:
+                    json.dump({"run": 0, "have": main, "new": {}, "traces": {}}, f)
+            # The first run changes B and C, and has compiled only B so far.
+            want = {**main, "P.B": "b2", "P.C": "c2"}
+            for p in run(1, first, want):
+                p.start()
+            queue_cache.save(queue_cache.load(want))
+            compiled(first, "P.B", "first", 2)
+            queue_cache.put(os.path.join(tmp, "out"))
+            mock.patch.stopall()
+            with open(os.path.join(tmp, "out", "modules.json")) as f:
+                self.assertEqual(json.load(f), {"P.B": "b2"})
+            shutil.make_archive(os.path.join(tmp, "a"), "zip", os.path.join(tmp, "out"))
+            # The second run contains the first one and changes D.
+            want = {**want, "P.D": "d2"}
+            for p in run(2, second, want):
+                p.start()
+            state = queue_cache.load(want)
+            with open(os.path.join(tmp, "a.zip"), "rb") as f:
+                zipped = f.read()
+            real = subprocess.run
+            with mock.patch.object(queue_cache.subprocess, "run", side_effect=lambda c, **k: (
+                    k["stdout"].write(zipped) if c[0] == "gh" else real(c, **k))):
+                self.assertEqual(queue_cache.take({"id": 7}, want, state), {"P.B"})
+            mock.patch.stopall()
+            self.assertEqual(state["have"], {**main, "P.B": "b2"})
+            self.assertEqual(state["new"], {"P.B": "b2"})
+
+            def read(m, n="lib/lean/%s.olean"):
+                with open(os.path.join(second, n % m.replace(".", "/"))) as f:
+                    return f.read()
+            self.assertEqual([read(m) for m in main], ["main", "first", "main", "main"])
+            self.assertEqual(read("P.B", "ir/%s.c"), "first")
+            self.assertEqual(read("P.B", "lib/lean/%s.setup.json"), "main")  # not shared
 
 
 class Contributors(unittest.TestCase):

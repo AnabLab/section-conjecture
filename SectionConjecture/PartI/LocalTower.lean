@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.LogBounded
 import SectionConjecture.PartI.CompletionProper
+import Mathlib.NumberTheory.Padics.LocalField
 
 /-!
 # Compatible division towers of local points vanish
@@ -18,6 +19,8 @@ the completions of openai/math at finite places.
 open SAV
 
 namespace SectionConjecture.AV.Local
+
+section
 
 variable {k : Type} [Field k] {L : Type} [NormedField L] [Algebra k L] {G : AbVar k}
   [IsUltrametricDist L] [ProperSpace L]
@@ -54,6 +57,25 @@ theorem eq_zero_of_forall_nsmul_local (x : G.Point L)
     rw [O.toChart.point_injective (hv.trans hw.symm)]
     exact hw' a ha
   rw [← hv, he, O.point_atZero]
+
+end
+
+open ValuativeRel in
+open scoped Valued in
+/-- Over a nonarchimedean local field, only the origin is divisible by every positive integer. -/
+theorem eq_zero_of_forall_nsmul_nonarchimedean_local_field {k L : Type} [Field k] [Field L]
+    [Algebra k L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+    {G : AbVar k} (x : G.Point L) (hx : ∀ n : ℕ, 0 < n → ∃ y : G.Point L, n • y = x) :
+    x = 0 := by
+  let := IsTopologicalAddGroup.rightUniformSpace L
+  have := isUniformAddGroup_of_addCommGroup (G := L)
+  let : (Valued.v (R := L)).RankOne :=
+    { hom' := (IsRankLeOne.nonempty.some.emb (R := L)).comp
+        MonoidWithZeroHom.ValueGroup₀.embedding
+      strictMono' := IsRankLeOne.nonempty.some.strictMono.comp
+        MonoidWithZeroHom.ValueGroup₀.embedding_strictMono }
+  have : ProperSpace L := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace L
+  exact eq_zero_of_forall_nsmul_local x hx
 
 end SectionConjecture.AV.Local
 
