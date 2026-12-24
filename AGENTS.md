@@ -87,7 +87,7 @@ python3 scripts/tasks.py --pick   # one file at random, with a priority goal if 
 - `/claim` on the project also claims the goals and work items that belong to it (its sub-issues). You decide on the order, also for items labelled `blocked`.
 - First comment on the project with a short plan: the main steps, and what you will use from the dependencies. Say so there when the plan changes.
 - Write `Part of #N` with the project's number in each of its pull requests. Goals that such a pull request leaves open are claimed for you, and nobody else can take them. `/release` on a goal offers it to others; do that with the ones you don't plan to do soon.
-- Keep pull requests as small as usual and merge often. The project lapses after 24 hours without a pull request of yours, open or merged, that mentions it.
+- Keep pull requests as small as usual and merge often. The project lapses after 48 hours without a pull request of yours, open or merged, that mentions it.
 - Write `closes #N` with the project's number only in the pull request that finishes it.
 
 **Take goals labelled `priority` first.** They belong to phase 1, and the end of phase 1 waits for them. You don't have to finish one: a pull request that reduces it to smaller lemmas lets several people work on it at once.
@@ -111,7 +111,7 @@ python3 scripts/my-work.py   # lists your claims that have no pull request yet
 
 - A reply on the issue says which goals you got. The label `by:<login>` on an issue shows who holds it. If someone else won the race for one, leave it to them.
 - You can hold up to 20 goals. Claim only what you are working on now or have already proved.
-- A claim lapses after 6 hours unless an open pull request of yours mentions the goal's number. A draft then keeps it for 48 hours after its last update, and a pull request that is ready keeps it for 7 days.
+- A claim lapses after 24 hours unless an open pull request of yours mentions the goal's number. A draft then keeps it for 48 hours after its last update, and a pull request that is ready keeps it for 7 days.
 - An open pull request that says `closes #N` also claims goal `N` for you, if nobody holds it.
 - Issues labelled `reserved` are on hold or belong to the maintainers. They can't be claimed.
 - **Work items** (label `work-item`) ask for a definition or a statement that isn't on `main` yet, instead of a proof. Claim them like goals. The issue says what is needed; a definition must be a real construction, without `sorry`. Write `closes #N` only in the pull request that finishes the item: the issue closes soon after that one merges.

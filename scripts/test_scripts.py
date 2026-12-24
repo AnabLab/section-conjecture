@@ -366,10 +366,10 @@ class Stale(unittest.TestCase):
         return stale.stale(12, "ann", lambda: self.now - dt.timedelta(hours=claimed), prs, self.now)
 
     def test_stale(self):
-        self.assertIsNone(self.lapsed([]))
-        self.assertTrue(self.lapsed([], claimed=7))
-        self.assertTrue(self.lapsed([self.pr(1, "Closes #123, see a/b#12")], claimed=7))
-        self.assertTrue(self.lapsed([self.pr(1, "Closes #12", login="bob")], claimed=7))
+        self.assertIsNone(self.lapsed([], claimed=23))
+        self.assertTrue(self.lapsed([], claimed=25))
+        self.assertTrue(self.lapsed([self.pr(1, "Closes #123, see a/b#12")], claimed=25))
+        self.assertTrue(self.lapsed([self.pr(1, "Closes #12", login="bob")], claimed=25))
         self.assertIsNone(self.lapsed([self.pr(1, "Closes #12", draft=True)], claimed=99))
         self.assertTrue(self.lapsed([self.pr(49, "Closes #12", draft=True)], claimed=99))
         self.assertIsNone(self.lapsed([self.pr(49, "Closes #12")], claimed=99))
@@ -378,7 +378,7 @@ class Stale(unittest.TestCase):
         merged = self.pr(20, "Part of #12.")
         self.assertTrue(stale.recently([merged], 12, "Ann", self.now))
         self.assertFalse(stale.recently([merged], 12, "bob", self.now))
-        self.assertFalse(stale.recently([self.pr(30, "Part of #12.")], 12, "ann", self.now))
+        self.assertFalse(stale.recently([self.pr(50, "Part of #12.")], 12, "ann", self.now))
 
         def run(hours, prs):
             """Which claims lapse: ann holds project 1 with goals 2 and 3, bob holds its goal 4."""
@@ -399,9 +399,9 @@ class Stale(unittest.TestCase):
                     mock.patch("builtins.print"):
                 stale.main()
             return sorted(dropped)
-        self.assertEqual(run(10, []), [(4, "bob")])  # younger than a day
-        self.assertEqual(run(30, [self.pr(1, "Part of #1.")]), [(4, "bob")])  # ann merged something
-        self.assertEqual(run(30, []), [(1, "ann"), (2, "ann"), (3, "ann"), (4, "bob")])
+        self.assertEqual(run(30, []), [(4, "bob")])  # younger than two days
+        self.assertEqual(run(60, [self.pr(1, "Part of #1.")]), [(4, "bob")])  # ann merged something
+        self.assertEqual(run(60, []), [(1, "ann"), (2, "ann"), (3, "ann"), (4, "bob")])
 
     def test_unclaimed(self):
         t = {1: {"holders": [], "labels": set()}, 2: {"holders": ["bob"], "labels": set()},

@@ -4,11 +4,11 @@
 A goal that nobody holds is claimed for the author of an open pull request that
 says `closes #N`, so that nobody else starts on it.
 
-A claim lapses 6 hours after it was made unless an open pull request by the
+A claim lapses 24 hours after it was made unless an open pull request by the
 claimant mentions the issue. A draft keeps it for 48 hours after its last
 update, a pull request that is ready for 7 days (it may be waiting for others).
 
-A project (label `project`) lapses only after 24 hours without a pull request of its
+A project (label `project`) lapses only after 48 hours without a pull request of its
 owner, open or merged, that mentions it. The owner's claims on its goals last as long.
 Needs `gh` authenticated with permission to write issues.
 """
@@ -20,7 +20,7 @@ import re
 import subprocess
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
-CLAIM_HOURS, DRAFT_HOURS, READY_HOURS = 6, 48, 168
+DRAFT_HOURS, READY_HOURS = 48, 168
 _spec = importlib.util.spec_from_file_location(
     "claim", os.path.join(os.path.dirname(os.path.abspath(__file__)), "claim.py"))
 claim = importlib.util.module_from_spec(_spec)
@@ -48,8 +48,8 @@ def stale(n, login, claimed_at, prs, now):
                for p in mine):
             return None
         return "its pull request has had no activity for too long"
-    if now - claimed_at() > dt.timedelta(hours=CLAIM_HOURS):
-        return f"no open pull request by {login} mentioned #{n} within {CLAIM_HOURS} hours"
+    if now - claimed_at() > dt.timedelta(hours=claim.CLAIM_HOURS):
+        return f"no open pull request by {login} mentioned #{n} within {claim.CLAIM_HOURS} hours"
     return None
 
 

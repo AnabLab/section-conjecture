@@ -28,7 +28,7 @@ import contributors
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 MAX_GOALS = 20
-PROJECT_HOURS = 24
+CLAIM_HOURS, PROJECT_HOURS = 24, 48  # see release-stale-claims.py
 HERE = os.path.dirname(os.path.abspath(__file__))
 WHERE = re.compile(r"\*\*Where:\*\* \[([^\]:]+):\d+\]")
 
@@ -183,7 +183,7 @@ def claim(issue, words, login, tasks, sleep=time.sleep):
     text = ""
     if got:
         listed = ", ".join(f"#{n}" for n in got)
-        text = (f"Claimed by {login}: {listed}. A claim lapses after 6 hours unless an open pull "
+        text = (f"Claimed by {login}: {listed}. A claim lapses after {CLAIM_HOURS} hours unless an open pull "
                 f"request by {login} mentions the goal's number. One pull request may close several goals. `/release` gives "
                 "a goal up.")
         if project:
