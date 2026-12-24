@@ -11,6 +11,9 @@ import SectionConjecture.Phase2.LocalSection
 import SectionConjecture.Phase2.CoverTransfer
 import SectionConjecture.Phase2.CollarTransfer
 import SectionConjecture.Phase2.CollarSplit
+import SectionConjecture.Phase2.BranchPlaces
+import SectionConjecture.Phase2.ExteriorSheets
+import SectionConjecture.Phase2.RationalCollar
 import SectionConjecture.Phase2.CollarLevel
 import SectionConjecture.Phase2.NodeParts
 import SectionConjecture.Phase2.ExteriorPoint
@@ -218,20 +221,63 @@ theorem exists_etale_collar_root
   let : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
   exact ⟨Y, hfin, het, j, hy.hasCollarRoot hℓ.pos ha hab⟩
 
+variable {k F} in
+/-- A horizontal ramification index above `P` in *The p-adic section conjecture*,
+§3 (`lem:horizontal-closure`). For a finite cover the quotient of the value
+groups of `E` and `K₀` is cyclic of order `e`. Precisely the multiples of `e`,
+including zero, send every value to a base value by taking powers. -/
+def HorizontalIndexAt (E : IntermediateField K₀ (Ω F)) (P : Place k F) (e : ℕ) : Prop :=
+  0 < e ∧ ∃ V : ValuationSubring (Ω F), LiesOver k F V P ∧
+    ∀ n : ℕ, (∀ x ∈ E, ∃ a : K₀, V.valuation x ^ n = V.valuation (a : Ω F)) ↔ e ∣ n
+
+/-- **Exterior evaluations from split rational collars**, *The p-adic section conjecture*
+(6 October 2026), §3, `lem:local-normal-form`, `prop:patching`, `lem:point-transfer`
+and §4, `prop:first-stage`. Geometric inertia lifts to a prolongation above a place
+in `S`. Extending constants preserves its parameter, so choose one depth for all
+branch disks above that place, disjoint from each other and the fixed point.
+
+Test the splitting for the local indices on the full preimage of the closed
+annulus under the parameter on the auxiliary curve. The characteristic polynomial
+of a regular function over the punctured line has Laurent polynomial coefficients.
+Bounds on all conjugates at the two boundary Gauss norms bound these coefficients
+throughout the annulus. The monic equation then gives the required uniform norm
+bound even at points where evaluation has a kernel.
+
+Restrict the product splitting to the open interior in each branch disk and glue
+the exterior pullback to trivial inner covers. Algebraize and descend a connected
+finite étale component over the auxiliary curve as in §6 (`sec:realization`).
+This preserves horizontal value groups. For each embedding of the upper field,
+evaluate the exterior map on affine charts in the completion of its image.
+This needs further decomposition. -/
+theorem exists_exterior_evaluations_of_rational_splits
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W)
+    (E : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ E] [IsGalois K₀ E]
+    (hbranch : ∃ σ ∈ inertiaSet k F, ∃ x ∈ E, σ x ≠ x)
+    (S : Set (Place k F)) [Finite S] (hS : S = {P | RamifiesOver E P})
+    (t : S → F) (ht : ∀ i : S, i.val.ord (t i) = 1) :
+    ∃ N : S → ℕ,
+      ∀ D : IntermediateField K₀ (Ω F), FiniteDimensional K₀ D →
+        (∀ (i : S) (s : ℕ) (e : Fin s → ℕ), (∀ j, HorizontalIndexAt E i.val (e j)) →
+          SplitsOnRationalCollar p W D (algebraMap F K₀ (t i)) (N i) e) →
+        ∃ U : IntermediateField K₀ (Ω F), FiniteDimensional K₀ U ∧ D ≤ U ∧
+          (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+            ∀ x ∈ U, ∃ y ∈ D, V.valuation x = V.valuation y) ∧
+          (letI := Valued.mk' W.valuation
+           letI : Algebra K₀ (UniformSpace.Completion (Ω F)) :=
+             ((algebraMap (Ω F) (UniformSpace.Completion (Ω F))).comp
+               (algebraMap K₀ (Ω F))).toAlgebra
+           ∀ i : U →ₐ[K₀] Ω F, HasAffineEvaluation K₀ E (completionClosure i.fieldRange)) := by
+  sorry
+
 /-- **Patching a tame cover and mapping its sheets**, *The p-adic section conjecture*
 (6 October 2026), §3, `lem:local-normal-form`, `prop:patching`, `lem:point-transfer`
-and §4, `prop:first-stage`. Choose branch parameters in disjoint disks avoiding
-the fixed point. The rank-one estimates give a uniform limit `q` on each inverse
-collar with `q ^ ℓ = t ^ (ℓ * j + 1)`, so `q / t ^ j` is an `ℓ`-th root of `t`.
-Each horizontal inertia group has cyclic image on `E` of order dividing `ℓ`,
-so all local factors split there. Patch to trivial covers inside the disks and
-descend the finite étale upper cover. The stabilizer of `W` over `K₀` preserves
-the absolute value normalized at `p` and fixes the completed constants. Thus
-evaluating the exterior map on points valued in the completion of `Ω F` commutes
-with postcomposition. Their projections are generic on the original curves even
-if they are not generic after base change. The resulting embeddings land in
-`Ω F` by algebraicity. The analytic map need not descend.
-This needs further decomposition. -/
+and §4, `prop:first-stage`. Choose a parameter at each of the finitely many places
+below the branch locus. The inertia bound makes each local index divide `ℓ`,
+so the root estimates for `t ^ (ℓ * j + 1)` split all local factors on a rational
+collar for `t`. Patching gives an exterior evaluation for every upper sheet.
+Normality of `E` and transport along orbits give the equivariant map of sheets. -/
 theorem exists_tame_patching_sheets
     (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -249,7 +295,21 @@ theorem exists_tame_patching_sheets
             ∃ φ : (U →ₐ[K₀] Ω F) → (E →ₐ[K₀] Ω F),
               ∀ σ ∈ decompositionSubgroup K₀ W, ∀ i : U →ₐ[K₀] Ω F,
                 φ (σ.toAlgHom.comp i) = σ.toAlgHom.comp (φ i) := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  let S := {P : Place k F | RamifiesOver E P}
+  have : Finite S := (finite_ramifiesOver hF E).to_subtype
+  choose t ht₀ ht using fun i : S ↦ i.val.exists_ord_one_ne_zero
+  obtain ⟨N, hpatch⟩ :=
+    exists_exterior_evaluations_of_rational_splits p k F hF W hW hp hr E hbranch S rfl t ht
+  refine ⟨S, inferInstance, fun i ↦ algebraMap F K₀ (t i), N,
+    fun i ↦ algebraMap_notMem_Kbar_of_ord_eq_one hF (ht i), fun D hD hroot ↦ ?_⟩
+  obtain ⟨U, hfin, hDU, hunr, heval⟩ := hpatch D hD fun i s e he ↦ by
+    obtain ⟨j, hj⟩ := hroot i
+    refine hj.exists_rational_split ((map_ne_zero _).mpr (ht₀ i)) hpos e
+      (fun a ↦ (he a).1) fun a ↦ ?_
+    obtain ⟨V, hV, hindex⟩ := (he a).2
+    exact (hindex ℓ).mp (horizontal_index_of_inertia_pow_fixes hF htame i.val V hV)
+  exact ⟨U, hfin, hDU, hunr, exists_sheet_map_of_exterior_evaluations W E U heval⟩
 
 /-- **First stage** of Theorem `thm:completion`, *The p-adic section conjecture*
 (6 October 2026), §4, Proposition `prop:first-stage` and Lemma `lem:etale-collars`.
