@@ -366,6 +366,41 @@ theorem res_geomKernel_eq_zero (hc : Subgroup.center D = ⊥) {k : Type} [CommRi
     TauCeti.ContinuousCohomology.res (geomKernel ρ) X n c = 0 :=
   map_id_eq_zero_of_eq_comp _ _ _ (subgroupSubtype_geomKernel ρ hc) X n c h
 
+omit [CompactSpace D] [TopologicalSpace G] [IsTopologicalGroup G] [T2Space (OuterPullback ρ)] in
+theorem geomKernel_eq_ker : geomKernel ρ = (OuterPullback.proj ρ).ker :=
+  (OuterPullback.ker_proj ρ).symm
+
+omit [CompactSpace D] [IsTopologicalGroup G] [T2Space (OuterPullback ρ)] in
+instance geomKernel_normal : (geomKernel ρ).Normal := by
+  rw [geomKernel_eq_ker]
+  infer_instance
+
+/-- **`Π / incl(Δ) ≅ G`** (`OuterPullback.ker_proj`, `OuterPullback.proj_surjective`). -/
+def quotientGeomKernelEquiv : OuterPullback ρ ⧸ geomKernel ρ ≃* G :=
+  (QuotientGroup.quotientMulEquivOfEq (geomKernel_eq_ker ρ)).trans
+    (QuotientGroup.quotientKerEquivOfSurjective _ (OuterPullback.proj_surjective ρ))
+
+omit [CompactSpace D] [TopologicalSpace G] [IsTopologicalGroup G] [T2Space (OuterPullback ρ)] in
+@[simp]
+theorem quotientGeomKernelEquiv_mk (x : OuterPullback ρ) :
+    quotientGeomKernelEquiv ρ (x : OuterPullback ρ ⧸ geomKernel ρ) = OuterPullback.proj ρ x :=
+  rfl
+
+omit [CompactSpace D] [IsTopologicalGroup G] [T2Space (OuterPullback ρ)] in
+theorem continuous_quotientGeomKernelEquiv :
+    Continuous (quotientGeomKernelEquiv ρ) :=
+  (QuotientGroup.isQuotientMap_mk (geomKernel ρ)).continuous_iff.mpr
+    (OuterPullback.continuous_proj ρ)
+
+/-- The inverse `G → Π / incl(Δ)` of `quotientGeomKernelEquiv`, a continuous homomorphism when
+`Π` is compact and `G` is Hausdorff. Cohomology of `Π / incl(Δ)` (the target of the edge map of
+#760) moves to `G = G_{K,S}` along it. -/
+def toQuotientGeomKernel [CompactSpace (OuterPullback ρ)] [T2Space G] :
+    G →ₜ* OuterPullback ρ ⧸ geomKernel ρ where
+  toMonoidHom := (quotientGeomKernelEquiv ρ).symm.toMonoidHom
+  continuous_toFun := (Continuous.homeoOfEquivCompactToT2
+    (f := (quotientGeomKernelEquiv ρ).toEquiv) (continuous_quotientGeomKernelEquiv ρ)).symm.continuous
+
 end GeomKernel
 
 section Push
