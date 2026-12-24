@@ -6,12 +6,12 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialGroup
 
 Inputs for `finrank_H2_ratTwist_of_isOpen` (`GlobalImageLocal.lean`, draft §5, splitglobal.tex
 l.331–346 and l.372–374). Let `U` be an open subgroup of the local group `Π_v` at a finite
-extension `k` of `ℚ_p`, with image `G_L` in `G_k` and geometric part `Δ_U = Δ ∩ U`, and let `φ` be the cyclotomic character of `G_k`. The
-Hochschild–Serre filtration of `H²(U, ℚ_p(1))` along `1 → Δ_U → U → G_L → 1` has three graded
-pieces, `H²(L, ℚ_p(1))`, `H¹(L, V_p J)` and `H⁰(L, H²(Δ_U, ℚ_p(1))) = ℚ_p`, where `J` is the
-Jacobian of the curve over `L` with geometric group `Δ_U`. Here `F¹` is the kernel of restriction
-`resGeomTwist` to `Δ_U` and `F²` is the image of inflation `inflTwist` from `G_L`
-(`LocalPDOpen.lean`).
+extension `k` of `ℚ_p`, with image `G_L` in `G_k` and geometric part `Δ_U = Δ ∩ U`, and let `φ`
+be the cyclotomic character of `G_k`. The Hochschild–Serre filtration of `H²(U, ℚ_p(1))` along
+`1 → Δ_U → U → G_L → 1` has three graded pieces, `H²(L, ℚ_p(1))`, `H¹(L, V_p J)` and
+`H⁰(L, H²(Δ_U, ℚ_p(1))) = ℚ_p`, where `J` is the Jacobian of the curve over `L` with geometric
+group `Δ_U`. Here `F¹` is the kernel of restriction `resGeomTwist` to `Δ_U` and `F²` is the image
+of inflation `inflTwist` from `G_L` (`LocalPDOpen.lean`).
 
 * `range_inflTwist_le_ker`: `F² ⊆ F¹`.
 * `finrank_range_resGeomTwist_of_isOpen` (`sorry`): the top piece `H²/F¹` is a line.
@@ -156,8 +156,9 @@ theorem finrank_range_inflTwist (hF : IsCurveFunctionField K F) (hg : 2 ≤ genu
 l.372–374, "The middle piece is `H¹(L_{j,w}, V_p J_n)`", "The local Euler characteristic formula
 gives dimension `2 dim(J_n) [L_{j,w} : ℚ_p]`"). In the setting of
 `finrank_range_resGeomTwist_of_isOpen`, the quotient `F¹/F²` of the kernel of restriction to
-`Δ ∩ U` by the image of inflation from `G_L` has dimension `2 g_U [L : ℚ_p]`, where `g_U = 1 + (g − 1)[Δ : Δ ∩ U]` (Riemann–Hurwitz for the
-étale cover with group `Δ ∩ U`) and `[L : ℚ_p] = [G_k : G_L][k : ℚ_p]`.
+`Δ ∩ U` by the image of inflation from `G_L` has dimension `2 g_U [L : ℚ_p]`, where
+`g_U = 1 + (g − 1)[Δ : Δ ∩ U]` (Riemann–Hurwitz for the étale cover with group `Δ ∩ U`) and
+`[L : ℚ_p] = [G_k : G_L][k : ℚ_p]`.
 
 The Hochschild–Serre edge map `F¹ → H¹(L, H¹(Δ ∩ U, ℚ_p(1)))` (NSW, Theorem 2.4.1;
 `Foundations/HochschildSerreEdge.lean` at finite levels) has kernel `F²` and is onto, since
