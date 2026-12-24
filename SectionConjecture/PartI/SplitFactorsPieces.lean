@@ -1,0 +1,939 @@
+import SectionConjecture.PartI.SplitIsogeny
+import SectionConjecture.PartI.SplitFactors
+import SectionConjecture.PartI.BoundedDifferent
+import SectionConjecture.AbelianVarieties.GoodReductionSpecialHom
+import SectionConjecture.AbelianVarieties.Tate
+import SectionConjecture.Foundations.AbelJacobiBaseChange
+import SectionConjecture.Foundations.IntSubringDVR
+import SectionConjecture.Standard.AbelianHomTorsionFree
+import SectionConjecture.Standard.AbelJacobiSystem
+import SectionConjecture.Standard.GoodReductionFactor
+import SectionConjecture.Standard.MultiplicativeTate
+
+/-!
+# The pieces of `exists_split_factors` (#1302)
+
+The reduction of `SplitLocal.exists_split_factors` (draft §4, `splitlocal.tex` l.98–183),
+following the plan on #1302.
+
+* Piece 1, `exists_splitting_field_setup` (open): pass to a finite extension `K ⊆ ℂ_p` of `k`
+  over which `J[p^b]` is rational (l.99–117).
+* Piece 2, `exists_special_splitting` (open): good models over one finite `E ⊇ K` of the
+  Jacobians of the covers `D_{χ,n}`, whose geometric special fibres split into a central factor
+  and a product from one fixed list of `p`-rank zero abelian varieties (l.115–156).
+* Piece 3, `toHom_deckNorm_comp_rowPull` (proved): the norm of `L_n` kills `s_χ` (l.179–181).
+* The assembly over `K`, `exists_split_factors_of_setup` (proved, l.157–183), and the transport
+  back to `k`, `exists_hasSpecialFactorization_of_iso` (proved). `exists_split_factors` combines
+  them.
+
+Two smaller facts are open goals too: the deck action on `C_N / H` is faithful modulo `H`
+(`CoverQuotient.mem_of_deck_eq_one`, #868 item 5), and `q_χ^*` is defined over `k`
+(`exists_baseChange_eq_rowPullbackΩ`, the hypothesis `hq` of `splitisog`).
+-/
+
+noncomputable section
+
+open AlgebraicGeometry CategoryTheory TauCeti.AlgebraicGeometry
+open scoped Pointwise MonObj TauCeti.AlgebraicGeometry.AbelianVariety.Hom
+
+namespace SectionConjecture
+
+namespace LocalCover.CoverQuotient
+
+variable {K : Type} [Field K] {X : SmoothProjCurve K} {𝒥 : X.AbelJacobiSystem}
+  {k : Type} [Field k] [Algebra K k] {z : X.Point k} {Ω : Type} [Field Ω] [Algebra k Ω]
+  [Algebra K Ω] [IsScalarTower K k Ω]
+
+/-- **The deck action on `C_N / H` is faithful modulo `H`** (#868, item 5; splitlocal.tex
+l.110–113, where `q_χ` "realizes the quotient by `ker χ`"): if the translation by `t ∈ J[N](Ω)`
+induces the identity of `(C_N / H)_Ω`, then `t ∈ H`.
+
+Why it is true: by `descΩ`, `π_Ω : (C_N)_Ω → (C_N / H)_Ω` is a categorical quotient by the finite
+group `H` among schemes over `Ω`, so it is the geometric quotient (D. Mumford, *Abelian
+Varieties*, §7; SGA 1, Exposé V, §1), whose fibres over the points of `(C_N / H)_Ω` are the
+`H`-orbits, `Ω` being algebraically closed. If `t` acts trivially on the quotient, then
+`π_Ω (x + t) = π_Ω x`, so `x + t = x + h` for a point `x` and some `h ∈ H`. The translations by
+`J[N](Ω)` act freely on `C_N = X ×_{J,[N]} J`, through the second factor, so `t = h ∈ H`. Here
+`N > 0` and characteristic `0` make `C_N → X_k` finite étale. -/
+theorem mem_of_deck_eq_one [CharZero k] [IsAlgClosed Ω] {N : ℕ} (hN : 0 < N)
+    {H : AddSubgroup (Torsion 𝒥 Ω N)} (q : CoverQuotient 𝒥 z Ω N H) {t : Torsion 𝒥 Ω N}
+    (h : q.deck (Multiplicative.ofAdd t) = 1) : t ∈ H := by
+  sorry
+
+end LocalCover.CoverQuotient
+
+namespace SplitPieces
+
+open LocalCover SplitLocal SplitIsog SmoothProjCurve AbelJacobiSystem
+
+/-- A point of a Tate module whose `n`-th component vanishes is divisible by `p ^ n`. -/
+theorem mem_pow_smul_top_of_proj_eq_zero {A : Type*} [AddCommGroup A] {p : ℕ} [Fact p.Prime]
+    {n : ℕ} {t : TauCeti.TateModule p A} (h : TauCeti.TateModule.proj n t = 0) :
+    t ∈ ((p : ℤ_[p]) ^ n) • (⊤ : Submodule ℤ_[p] (TauCeti.TateModule p A)) := by
+  have hmem (m : ℕ) : (TauCeti.TateModule.proj (m + n) t : A) ∈
+      AddSubgroup.torsionBy A ((p ^ m : ℕ) : ℤ) := by
+    apply AddSubgroup.torsionBy.nsmul_iff.mpr
+    rw [add_comm, ← TauCeti.TateModule.coe_proj_eq_pow_nsmul t n m, h]
+    rfl
+  let s : TauCeti.TateModule p A := TauCeti.TateModule.mk (fun m ↦ ⟨_, hmem m⟩) fun m ↦ by
+    apply Subtype.ext
+    rw [TauCeti.tateModuleTransition_apply]
+    change p • (TauCeti.TateModule.proj (m + 1 + n) t : A) = TauCeti.TateModule.proj (m + n) t
+    rw [TauCeti.TateModule.coe_proj_eq_pow_nsmul t (m + n) 1, pow_one, add_right_comm]
+  have hs : t = ((p : ℤ_[p]) ^ n) • s := by
+    rw [← Nat.cast_pow, Nat.cast_smul_eq_nsmul]
+    refine TauCeti.TateModule.ext fun m ↦ Subtype.ext ?_
+    rw [map_nsmul]
+    exact TauCeti.TateModule.coe_proj_eq_pow_nsmul t m n
+  rw [hs]
+  exact Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top
+
+section HomGroup
+
+variable {K : Type} [Field K] {A B C : AbelianVariety K}
+
+theorem comp_finsetProd {I : Type*} (s : Finset I) (f : A ⟶ B) (g : I → (B ⟶ C)) :
+    f ≫ ∏ i ∈ s, g i = ∏ i ∈ s, (f ≫ g i) :=
+  map_prod (AbelianVariety.Hom.leftComp C f) g s
+
+theorem finsetProd_comp {I : Type*} (s : Finset I) (g : I → (A ⟶ B)) (h : B ⟶ C) :
+    (∏ i ∈ s, g i) ≫ h = ∏ i ∈ s, (g i ≫ h) :=
+  map_prod (AbelianVariety.Hom.rightComp A h) g s
+
+theorem comp_npow (f : A ⟶ B) (g : B ⟶ C) (m : ℕ) : f ≫ (g ^ m) = (f ≫ g) ^ m :=
+  map_pow (AbelianVariety.Hom.leftComp C f) g m
+
+theorem npow_comp (f : A ⟶ B) (g : B ⟶ C) (m : ℕ) : (f ^ m) ≫ g = (f ≫ g) ^ m :=
+  map_pow (AbelianVariety.Hom.rightComp A g) f m
+
+theorem toHom_finsetSum {I : Type*} (s : Finset I) (x : I → AbelianVariety.End A) :
+    AbelianVariety.End.toHom (∑ i ∈ s, x i) = ∏ i ∈ s, AbelianVariety.End.toHom (x i) :=
+  toMul_sum s x
+
+theorem comp_monPow {C : Type*} [Category C] [CartesianMonoidalCategory C] {X Y M : C}
+    [MonObj M] (f : Y ⟶ X) (g : X ⟶ M) (m : ℕ) : f ≫ (g ^ m) = (f ≫ g) ^ m := by
+  induction m with
+  | zero => simp only [pow_zero, MonObj.comp_one]
+  | succ m ih => rw [pow_succ, pow_succ, MonObj.comp_mul, ih]
+
+end HomGroup
+
+section Setting
+
+variable {k : Type} [Field k] {X : SmoothProjCurve k} {𝒥 : X.AbelJacobiSystem} {z : X.Point k}
+  {O : ValuationSubring k} {𝒢 : GoodModels 𝒥 z O}
+  {Ω : Type} [Field Ω] [Algebra k Ω] {V : ValuationSubring Ω}
+  {hV : V.comap (algebraMap k Ω) = O} {p : ℕ} [Fact p.Prime] {b n : ℕ}
+
+/-- `p^n T` maps to zero in `J[p^n](Ω)`. -/
+theorem torsionPoint_pow_smul (t : tate 𝒥 Ω p) :
+    torsionPoint 𝒥 p n (((p : ℤ_[p]) ^ n) • t) = 0 := by
+  change TauCeti.TateModule.proj n _ = 0
+  rw [TauCeti.TateModule.proj_smul, map_pow, map_natCast, ← Nat.cast_pow, ZMod.natCast_self,
+    zero_smul]
+
+/-- The group `rowSubgroup χ` of `C_n → D_{χ,n}` lies in the image of `L` in `J[p^n](Ω)`. -/
+theorem rowSubgroup_le (χ : Row 𝒢 hV p b n) :
+    rowSubgroup χ ≤ subgroupOf 𝒥 p (connected 𝒥 z 𝒢 hV p) n := by
+  rintro _ ⟨t, ⟨c, -, hc⟩, rfl⟩
+  obtain ⟨l, hl, hlc⟩ := c.2
+  have hmem : t - l ∈ levelSubmodule 𝒥 z 𝒢 hV p b n := by
+    rw [← Submodule.Quotient.eq]
+    exact hc.symm.trans hlc.symm
+  obtain ⟨u, hu, v, hv, huv⟩ := Submodule.mem_sup.mp hmem
+  obtain ⟨l', hl', rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hu
+  obtain ⟨w, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hv
+  refine ⟨l + ((p : ℤ_[p]) ^ b) • l', (connected 𝒥 z 𝒢 hV p).add_mem hl
+    ((connected 𝒥 z 𝒢 hV p).smul_mem _ hl'), ?_⟩
+  have ht : t = l + ((p : ℤ_[p]) ^ b) • l' + ((p : ℤ_[p]) ^ n) • w := by
+    rw [add_assoc, huv]
+    abel
+  rw [ht, map_add _ (l + _), torsionPoint_pow_smul, add_zero]
+
+/-- An element of `A ⊆ T_{b,n}` acts on `Z_n` as the translation by an element of the image of
+`L` in `J[p^n](Ω)`. -/
+theorem exists_deck_eq_of_mem_connQuot (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n)
+    {x : levelQuot 𝒥 z 𝒢 hV p b n} (hx : x ∈ connQuot 𝒢 hV p b n) :
+    ∃ s ∈ subgroupOf 𝒥 p (connected 𝒥 z 𝒢 hV p) n,
+      Additive.toMul (deckQuot qZ x) = qZ.deck (Multiplicative.ofAdd s) := by
+  obtain ⟨l, hl, rfl⟩ := hx
+  exact ⟨torsionPoint 𝒥 p n l, ⟨l, hl, rfl⟩, rfl⟩
+
+/-- `p^n T ⊆ p^b L + p^n T`. -/
+theorem pow_smul_top_le_levelSubmodule :
+    ((p : ℤ_[p]) ^ n) • (⊤ : Submodule ℤ_[p] (tate 𝒥 Ω p)) ≤
+      levelSubmodule 𝒥 z 𝒢 hV p b n :=
+  le_sup_right
+
+/-- `T_{b,n}` is finite once `J[p^n](Ω)` is: it is a quotient of `T/p^n T`, which embeds in
+`J[p^n](Ω)`. -/
+theorem finite_levelQuot [Finite (Torsion 𝒥 Ω (p ^ n))] :
+    Finite (levelQuot 𝒥 z 𝒢 hV p b n) := by
+  classical
+  refine Finite.of_surjective (fun y : Torsion 𝒥 Ω (p ^ n) ↦
+    Submodule.Quotient.mk (Function.invFun (torsionPoint 𝒥 p n) y)) fun x ↦ ?_
+  obtain ⟨t, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  refine ⟨torsionPoint 𝒥 p n t, (Submodule.Quotient.eq _).mpr ?_⟩
+  apply pow_smul_top_le_levelSubmodule
+  apply mem_pow_smul_top_of_proj_eq_zero
+  change torsionPoint 𝒥 p n _ = 0
+  rw [map_sub, Function.invFun_eq (f := torsionPoint 𝒥 p n) ⟨t, rfl⟩, sub_self]
+
+/-- **`T_{b,n}` acts faithfully on `Z_n`** (`hfaith` of `splitisog`), from
+`CoverQuotient.mem_of_deck_eq_one`. -/
+theorem deckQuot_faithful [CharZero k] [IsAlgClosed Ω] (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n) :
+    ∀ x ∈ connQuot 𝒢 hV p b n, deckQuot qZ x = 0 → x = 0 := by
+  intro x _ hx
+  obtain ⟨t, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  have h1 : qZ.deck (Multiplicative.ofAdd (torsionPoint 𝒥 p n t)) = 1 :=
+    congrArg Additive.toMul hx
+  obtain ⟨t', ht', he⟩ := CoverQuotient.mem_of_deck_eq_one (pow_pos (Fact.out : p.Prime).pos n)
+    qZ h1
+  refine (Submodule.Quotient.mk_eq_zero _).mpr ?_
+  have hsub : t - t' ∈ levelSubmodule 𝒥 z 𝒢 hV p b n := by
+    apply pow_smul_top_le_levelSubmodule
+    apply mem_pow_smul_top_of_proj_eq_zero
+    change torsionPoint 𝒥 p n _ = 0
+    rw [map_sub, he, sub_self]
+  simpa using (levelSubmodule 𝒥 z 𝒢 hV p b n).add_mem hsub ht'
+
+/-- If `σ` preserves `L` and acts trivially on `T/p^b T`, then `σ l - l ∈ p^b L` for `l ∈ L`,
+since `L` is saturated. -/
+theorem galoisTate_sub_mem {σ : Ω ≃ₐ[k] Ω}
+    (hL : ∀ t ∈ connected 𝒥 z 𝒢 hV p, galoisTate 𝒥 p σ t ∈ connected 𝒥 z 𝒢 hV p)
+    (hsplit : ∀ t : tate 𝒥 Ω p, galoisTate 𝒥 p σ t - t ∈
+      ((p : ℤ_[p]) ^ b) • (⊤ : Submodule ℤ_[p] (tate 𝒥 Ω p)))
+    {l : tate 𝒥 Ω p} (hl : l ∈ connected 𝒥 z 𝒢 hV p) :
+    galoisTate 𝒥 p σ l - l ∈ ((p : ℤ_[p]) ^ b) • connected 𝒥 z 𝒢 hV p := by
+  obtain ⟨w, -, hw⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp (hsplit l)
+  have hwL : w ∈ connected 𝒥 z 𝒢 hV p :=
+    mem_connected_of_pow_smul b (by rw [hw]; exact sub_mem (hL l hl) hl)
+  rw [← hw]
+  exact Submodule.smul_mem_pointwise_smul _ _ _ hwL
+
+/-- **`rowSubgroup χ` is Galois stable** under an automorphism that preserves `L` and acts
+trivially on `T/p^b T`: it then acts trivially on `A = L/p^b L`. -/
+theorem map_rowSubgroup_le (σ : Ω ≃ₐ[k] Ω)
+    (hL : ∀ t ∈ connected 𝒥 z 𝒢 hV p, galoisTate 𝒥 p σ t ∈ connected 𝒥 z 𝒢 hV p)
+    (hsplit : ∀ t : tate 𝒥 Ω p, galoisTate 𝒥 p σ t - t ∈
+      ((p : ℤ_[p]) ^ b) • (⊤ : Submodule ℤ_[p] (tate 𝒥 Ω p)))
+    (χ : Row 𝒢 hV p b n) :
+    (rowSubgroup χ).map (torsionGalois 𝒥 σ (p ^ n)) ≤ rowSubgroup χ := by
+  rintro _ ⟨_, ⟨t, ⟨c, hc, hct⟩, rfl⟩, rfl⟩
+  refine ⟨galoisTate 𝒥 p σ t, ⟨c, hc, ?_⟩, torsionPoint_galoisTate σ t⟩
+  obtain ⟨l, hl, hlc⟩ := c.2
+  have htl : t - l ∈ levelSubmodule 𝒥 z 𝒢 hV p b n := by
+    rw [← Submodule.Quotient.eq]
+    exact hct.symm.trans hlc.symm
+  have h1 : galoisTate 𝒥 p σ l - l ∈ levelSubmodule 𝒥 z 𝒢 hV p b n :=
+    Submodule.mem_sup_left (galoisTate_sub_mem hL hsplit hl)
+  have h2 := SplitLocal.galoisTate_mem_levelSubmodule σ hL htl
+  change (c : levelQuot 𝒥 z 𝒢 hV p b n) = Submodule.Quotient.mk (galoisTate 𝒥 p σ t)
+  rw [← hlc]
+  refine ((Submodule.Quotient.eq _).mpr ?_).symm
+  convert (levelSubmodule 𝒥 z 𝒢 hV p b n).add_mem h1 h2 using 1
+  rw [map_sub]
+  abel
+
+/-- For `b ≤ m`, the kernel of `L → T_{b,m}` is `p^b L`, since `L` is saturated. -/
+theorem comap_levelSubmodule {m : ℕ} (hbm : b ≤ m) :
+    (levelSubmodule 𝒥 z 𝒢 hV p b m).comap (connected 𝒥 z 𝒢 hV p).subtype =
+      ((p : ℤ_[p]) ^ b) • (⊤ : Submodule ℤ_[p] (connected 𝒥 z 𝒢 hV p)) := by
+  ext ⟨x, hx⟩
+  rw [Submodule.mem_comap, Submodule.subtype_apply]
+  constructor
+  · intro h
+    obtain ⟨u, hu, v, hv, huv⟩ := Submodule.mem_sup.mp h
+    obtain ⟨l, hl, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hu
+    obtain ⟨w, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hv
+    have hx' : x = ((p : ℤ_[p]) ^ b) • (l + ((p : ℤ_[p]) ^ (m - b)) • w) := by
+      rw [smul_add, smul_smul, ← pow_add, Nat.add_sub_cancel' hbm, huv]
+    have hmem : l + ((p : ℤ_[p]) ^ (m - b)) • w ∈ connected 𝒥 z 𝒢 hV p :=
+      mem_connected_of_pow_smul b (hx' ▸ hx)
+    rw [Submodule.mem_smul_pointwise_iff_exists]
+    exact ⟨⟨_, hmem⟩, Submodule.mem_top, Subtype.ext hx'.symm⟩
+  · intro h
+    obtain ⟨⟨l, hl⟩, -, hle⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp h
+    rw [← hle]
+    exact Submodule.mem_sup_left (Submodule.smul_mem_pointwise_smul _ _ _ hl)
+
+/-- `|A| = |L/p^b L|` at every level `m ≥ b`. -/
+theorem card_connQuot {m : ℕ} (hbm : b ≤ m) :
+    Nat.card (connQuot 𝒢 hV p b m) = Nat.card ((connected 𝒥 z 𝒢 hV p) ⧸
+      ((p : ℤ_[p]) ^ b) • (⊤ : Submodule ℤ_[p] (connected 𝒥 z 𝒢 hV p))) := by
+  let φ := (levelSubmodule 𝒥 z 𝒢 hV p b m).mkQ ∘ₗ (connected 𝒥 z 𝒢 hV p).subtype
+  have hker : LinearMap.ker φ = ((p : ℤ_[p]) ^ b) • ⊤ := by
+    rw [← comap_levelSubmodule hbm, LinearMap.ker_comp, Submodule.ker_mkQ]
+  have hrange : LinearMap.range φ = connQuot 𝒢 hV p b m := by
+    rw [LinearMap.range_comp, Submodule.range_subtype]
+    rfl
+  rw [← hrange, ← hker]
+  exact (Nat.card_congr (LinearMap.quotKerEquivRange φ).toEquiv).symm
+
+/-- `|A|` is a power of `p`, since `p^b` kills `A`. -/
+theorem exists_card_connQuot_eq_pow [Finite (levelQuot 𝒥 z 𝒢 hV p b n)] :
+    ∃ k₀, Nat.card (connQuot 𝒢 hV p b n) = p ^ k₀ := by
+  have : IsPGroup p (Multiplicative (connQuot 𝒢 hV p b n)) := fun g ↦ ⟨b, by
+    rw [← ofAdd_toAdd g, ← ofAdd_nsmul, pow_smul_connQuot, ofAdd_zero]⟩
+  obtain ⟨k₀, hk⟩ := IsPGroup.iff_card.mp this
+  exact ⟨k₀, hk⟩
+
+/-- `p^b` divides `|A|` once `p^{b-1} W` is nonzero in `T_{b,n}`: an element `a ∈ A` with
+`p^{b-1} a ≠ 0` has order `p^b`. -/
+theorem pow_dvd_card_connQuot [Finite (levelQuot 𝒥 z 𝒢 hV p b n)] (hb : 1 ≤ b)
+    {W : Submodule ℤ_[p] (tate 𝒥 Ω p)} (hWL : W ≤ connected 𝒥 z 𝒢 hV p)
+    (hW : 1 < Nat.card (wImage 𝒢 hV p b n W)) :
+    p ^ b ∣ Nat.card (connQuot 𝒢 hV p b n) := by
+  have := Finite.one_lt_card_iff_nontrivial.mp hW
+  obtain ⟨⟨x, hx⟩, hx0⟩ := exists_ne (0 : wImage 𝒢 hV p b n W)
+  have hxA := wImage_le_connQuot (b := b) (n := n) hWL hx
+  obtain ⟨a, ha⟩ := exists_eq_pow_smul_of_mem_wSel (n := n) hWL (x := ⟨x, hxA⟩) hx
+  have hord : addOrderOf a = p ^ b := by
+    obtain ⟨c, rfl⟩ : ∃ c, b = c + 1 := ⟨b - 1, by omega⟩
+    refine addOrderOf_eq_prime_pow (fun h ↦ hx0 ?_) (pow_smul_connQuot a)
+    rw [Nat.add_sub_cancel] at ha
+    have h' := congrArg Subtype.val (ha.trans h)
+    exact Subtype.ext h'
+  exact hord ▸ addOrderOf_dvd_natCard a
+
+/-- The exponent in `splitisog` does not depend on the level: if `|W/(W ∩ pL)| = p^{f'}` with
+`f' > 0`, then `|A|/p^b · |W_{b,m}| = p^a` for one `a` and every `m ≥ b`, as `|A| = |L/p^b L|`. -/
+theorem exists_card_div_mul_card_eq_pow (hfin : ∀ m, Finite (Torsion 𝒥 Ω (p ^ m)))
+    (hb : 1 ≤ b) {W : Submodule ℤ_[p] (tate 𝒥 Ω p)} (hWL : W ≤ connected 𝒥 z 𝒢 hV p) {f' : ℕ}
+    (hf' : 0 < f')
+    (hW : Nat.card (W ⧸ ((p : ℤ_[p]) • connected 𝒥 z 𝒢 hV p).comap W.subtype) = p ^ f') :
+    ∃ a, ∀ m, b ≤ m →
+      Nat.card (connQuot 𝒢 hV p b m) / p ^ b * Nat.card (wImage 𝒢 hV p b m W) = p ^ a := by
+  obtain ⟨k₀, hk₀⟩ : ∃ k₀, Nat.card ((connected 𝒥 z 𝒢 hV p) ⧸
+      ((p : ℤ_[p]) ^ b) • (⊤ : Submodule ℤ_[p] (connected 𝒥 z 𝒢 hV p))) = p ^ k₀ := by
+    have := hfin b
+    have : Finite (levelQuot 𝒥 z 𝒢 hV p b b) := finite_levelQuot
+    obtain ⟨k₀, hk₀⟩ := exists_card_connQuot_eq_pow (𝒢 := 𝒢) (hV := hV) (p := p) (b := b)
+      (n := b)
+    exact ⟨k₀, (card_connQuot le_rfl).symm.trans hk₀⟩
+  refine ⟨k₀ - b + f', fun m hm ↦ ?_⟩
+  have := hfin m
+  have : Finite (levelQuot 𝒥 z 𝒢 hV p b m) := finite_levelQuot
+  have hwcard : Nat.card (wImage 𝒢 hV p b m W) = p ^ f' := (card_wImage hb hm W hWL).trans hW
+  have hw1 : 1 < Nat.card (wImage 𝒢 hV p b m W) := by
+    rw [hwcard]
+    exact Nat.one_lt_pow hf'.ne' (Fact.out : p.Prime).one_lt
+  have hcardA : Nat.card (connQuot 𝒢 hV p b m) = p ^ k₀ := (card_connQuot hm).trans hk₀
+  have hbk : b ≤ k₀ := (Nat.pow_dvd_pow_iff_le_right (Fact.out : p.Prime).one_lt).mp
+    (hcardA ▸ pow_dvd_card_connQuot hb hWL hw1)
+  rw [hcardA, hwcard, Nat.pow_div hbk (Fact.out : p.Prime).pos, ← pow_add]
+
+/-- **The norm of `M ⊆ J[N](Ω)` on a quotient `C_N / H`**: `Σ_{t ∈ M} [t]`, the sum of the
+deck translations by the elements of `M`, acting on `(J_{C_N/H})_Ω`. For `M` the image `L_n` of `L`
+in `J[p^n](Ω)` and `C_N / H = D_{χ,n}`, it is the endomorphism `q^* q_*` for the quotient
+`q : D_{χ,n} → C_n / L_n = Y_n`, up to the factor `|M ∩ H|`; so its image is the pullback of
+`J_{Y_n}` (splitlocal.tex l.150–153). If `M` is infinite, it is `0`. -/
+def deckNorm {N : ℕ} {H : AddSubgroup (Torsion 𝒥 Ω N)} (qD : CoverQuotient 𝒥 z Ω N H)
+    (𝒥D : qD.curve.AbelJacobiSystem) (M : AddSubgroup (Torsion 𝒥 Ω N)) :
+    AbelianVariety.End (𝒥D.J.baseChange Ω) :=
+  ∑ᶠ t : M, 𝒥D.autAction Ω qD.basePointΩ (qD.deck (Multiplicative.ofAdd (t : Torsion 𝒥 Ω N)))
+
+/-- **Piece 3: `s_χ` kills the norm of `L`**: `(s_χ)_Ω ∘ Σ_{t ∈ L_n} [t] = 0` on `J_{D_{χ,n}}`
+(splitlocal.tex l.179–181: "Each `s_χ` annihilates the pullback of `J_{Y_n}` since `E`
+annihilates invariants for `L/p^b L`").
+
+Proof. Write `q = q_χ`, `S = Σ_{t ∈ L_n} [t]` on `(J'_n)_Ω` and `N_D = Σ_{t ∈ L_n} [t]` on
+`(J_{D_{χ,n}})_Ω`. Then `q_* [t] = [t] q_*`, so `q_* S = N_D q_*`; `S [s] = S` for `s ∈ L_n`;
+hence `S (|W| E) = 0`, as the elements of `wImage` act through `L_n`, and with `a_n i_n = [|W|]`
+this gives `a_n S = 0` (homomorphism groups are torsion-free). Finally
+`(a_n q^* N_D) [|G|] = a_n q^* N_D q_* q^* = a_n q^* q_* S q^* = a_n S^{|G|} q^* = 0` for the deck
+group `G` of `q`, since `q^* q_* = Σ_{τ ∈ G} τ` and `G ⊆ L_n`. If `q^*` is not defined over `k`,
+`s_χ = 0`. -/
+theorem toHom_deckNorm_comp_rowPull [CharZero Ω] [Finite (Torsion 𝒥 Ω (p ^ n))]
+    [Finite (levelQuot 𝒥 z 𝒢 hV p b n)] (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n)
+    (𝒥Z : qZ.curve.AbelJacobiSystem) (W : Submodule ℤ_[p] (tate 𝒥 Ω p))
+    (hWL : W ≤ connected 𝒥 z 𝒢 hV p) {χ : Row 𝒢 hV p b n}
+    (qD : CoverQuotient 𝒥 z Ω (p ^ n) (rowSubgroup χ)) (𝒥D : qD.curve.AbelJacobiSystem)
+    (hE : ∃ e : AbelianVariety.End 𝒥Z.J,
+      AbelianVariety.End.baseChange 𝒥Z.J Ω e = projectorNum qZ 𝒥Z W) :
+    AbelianVariety.End.toHom (deckNorm qD 𝒥D (subgroupOf 𝒥 p (connected 𝒥 z 𝒢 hV p) n)) ≫
+      AbelianVariety.Hom.baseChange (rowPull qZ 𝒥Z W qD 𝒥D) Ω = 1 := by
+  classical
+  by_cases hq : ∃ g : 𝒥D.J ⟶ 𝒥Z.J,
+      AbelianVariety.Hom.baseChange g Ω = rowPullbackΩ qZ 𝒥Z qD 𝒥D
+  swap
+  · rw [rowPull, rowPullback, dite_eq_right hq, AbelianVariety.Hom.one_comp,
+      AbelianVariety.Hom.baseChange_one, AbelianVariety.Hom.comp_one]
+  have := finite_rowDeck qZ χ
+  let := Fintype.ofFinite (rowDeck qZ χ)
+  let M := subgroupOf 𝒥 p (connected 𝒥 z 𝒢 hV p) n
+  let := Fintype.ofFinite M
+  have hpull : AbelianVariety.Hom.baseChange (rowPullback qZ 𝒥Z qD 𝒥D) Ω =
+      rowPullbackΩ qZ 𝒥Z qD 𝒥D := by
+    rw [rowPullback, dite_eq_left hq]
+    exact hq.choose_spec
+  -- the deck actions on `(J'_n)_Ω` and `(J_{D_{χ,n}})_Ω`
+  let eZ : Torsion 𝒥 Ω (p ^ n) → AbelianVariety.End (𝒥Z.J.baseChange Ω) :=
+    fun t ↦ 𝒥Z.autAction Ω qZ.basePointΩ (qZ.deck (Multiplicative.ofAdd t))
+  let eD : Torsion 𝒥 Ω (p ^ n) → AbelianVariety.End (𝒥D.J.baseChange Ω) :=
+    fun t ↦ 𝒥D.autAction Ω qD.basePointΩ (qD.deck (Multiplicative.ofAdd t))
+  have heZ (s t : Torsion 𝒥 Ω (p ^ n)) : eZ s * eZ t = eZ (s + t) := by
+    simp only [eZ, ofAdd_add, _root_.map_mul]
+  let SE : AbelianVariety.End (𝒥Z.J.baseChange Ω) := ∑ t : M, eZ t
+  have hinv {s : Torsion 𝒥 Ω (p ^ n)} (hs : s ∈ M) : eZ s * SE = SE := by
+    simp only [SE, Finset.mul_sum, heZ]
+    refine Fintype.sum_equiv (Equiv.addLeft ⟨s, hs⟩) _ _ fun t ↦ ?_
+    simp only [Equiv.coe_addLeft, AddSubgroup.coe_add]
+  -- `q_* [t] = [t] q_*`
+  have hequiv (t : Torsion 𝒥 Ω (p ^ n)) :
+      AbelianVariety.End.toHom (eZ t) ≫
+          𝒥Z.pushforwardAt 𝒥D Ω (baseChangeMap (rowMap qZ qD) Ω) qZ.basePointΩ =
+        𝒥Z.pushforwardAt 𝒥D Ω (baseChangeMap (rowMap qZ qD) Ω) qZ.basePointΩ ≫
+          AbelianVariety.End.toHom (eD t) := by
+    change 𝒥Z.pushforwardAt 𝒥Z Ω (qZ.deckHom t) qZ.basePointΩ ≫ _ =
+      _ ≫ 𝒥D.pushforwardAt 𝒥D Ω (qD.deckHom t) qD.basePointΩ
+    have hρ : qZ.deckHom t ≫ baseChangeMap (rowMap qZ qD) Ω =
+        baseChangeMap (rowMap qZ qD) Ω ≫ qD.deckHom t := by
+      have h := qZ.deckHom_map qD (mul_one (p ^ n)).symm (map_le_rowSubgroup χ) t
+      rwa [show torsionMap 𝒥 (mul_one (p ^ n)).symm t = t from Subtype.ext (one_smul ℕ _)] at h
+    rw [pushforwardAt_eq 𝒥Z 𝒥D Ω _ qZ.basePointΩ (qZ.basePointΩ ≫ qZ.deckHom t),
+      ← pushforwardAt_comp, hρ, pushforwardAt_comp, pushforwardAt_eq 𝒥Z 𝒥D Ω _
+        (qZ.basePointΩ ≫ qZ.deckHom t) qZ.basePointΩ,
+      pushforwardAt_eq 𝒥D 𝒥D Ω (qD.deckHom t) _ qD.basePointΩ]
+  -- `q_* S = N_D q_*`
+  have hnorm : 𝒥Z.pushforwardAt 𝒥D Ω (baseChangeMap (rowMap qZ qD) Ω) qZ.basePointΩ ≫
+        AbelianVariety.End.toHom (deckNorm qD 𝒥D M) =
+      AbelianVariety.End.toHom SE ≫
+        𝒥Z.pushforwardAt 𝒥D Ω (baseChangeMap (rowMap qZ qD) Ω) qZ.basePointΩ := by
+    rw [deckNorm, finsum_eq_sum_of_fintype, toHom_finsetSum, toHom_finsetSum, comp_finsetProd,
+      finsetProd_comp]
+    exact Finset.prod_congr rfl fun t _ ↦ (hequiv t).symm
+  -- `S (|W| E) = 0`
+  have hwfin : (wImage 𝒢 hV p b n W : Set (levelQuot 𝒥 z 𝒢 hV p b n)).Finite := Set.toFinite _
+  have hterm : ∀ x ∈ (wImage 𝒢 hV p b n W : Set (levelQuot 𝒥 z 𝒢 hV p b n)),
+      𝒥Z.autAction Ω qZ.basePointΩ (Additive.toMul (deckQuot qZ x)) * SE = SE := by
+    intro x hx
+    obtain ⟨s, hs, hsx⟩ := exists_deck_eq_of_mem_connQuot qZ (wImage_le_connQuot hWL hx)
+    rw [hsx]
+    exact hinv hs
+  have hcard : Nat.card (wImage 𝒢 hV p b n W) = hwfin.toFinset.card :=
+    Nat.card_eq_card_finite_toFinset hwfin
+  have hP : projectorNum qZ 𝒥Z W * SE = 0 := by
+    rw [projectorNum, sub_mul, finsum_mem_eq_finite_toFinset_sum _ hwfin, Finset.sum_mul,
+      Finset.sum_congr rfl fun x hx ↦ hterm x (hwfin.mem_toFinset.mp hx), Finset.sum_const, hcard,
+      smul_mul_assoc, one_mul, natCast_zsmul, sub_self]
+  -- `a_n S = 0`
+  have hai : AbelianVariety.Hom.baseChange (imageProj qZ 𝒥Z W) Ω ≫
+      AbelianVariety.Hom.baseChange (imageIncl qZ 𝒥Z W) Ω =
+        AbelianVariety.End.toHom (projectorNum qZ 𝒥Z W) := by
+    rw [← AbelianVariety.Hom.baseChange_comp, imageProj_imageIncl,
+      ← AbelianVariety.End.toHom_baseChange, baseChange_smallE qZ 𝒥Z W hE]
+  have hia : AbelianVariety.Hom.baseChange (imageIncl qZ 𝒥Z W) Ω ≫
+      AbelianVariety.Hom.baseChange (imageProj qZ 𝒥Z W) Ω =
+        AbelianVariety.mulBy _ (Nat.card (wImage 𝒢 hV p b n W)) := by
+    rw [← AbelianVariety.Hom.baseChange_comp, imageIncl_imageProj,
+      AbelianVariety.baseChange_mulBy]
+  have hSa : AbelianVariety.End.toHom SE ≫
+      AbelianVariety.Hom.baseChange (imageProj qZ 𝒥Z W) Ω = 1 := by
+    refine Standard.hom_eq_one_of_pow_eq_one (Nat.card_pos (α := wImage 𝒢 hV p b n W)) ?_
+    calc _ = (AbelianVariety.End.toHom SE ≫ AbelianVariety.Hom.baseChange (imageProj qZ 𝒥Z W) Ω) ≫
+          AbelianVariety.Hom.baseChange (imageIncl qZ 𝒥Z W) Ω ≫
+            AbelianVariety.Hom.baseChange (imageProj qZ 𝒥Z W) Ω := by
+          rw [hia, AbelianVariety.mulBy_eq_zpow, AbelianVariety.Hom.comp_zpow, Category.comp_id,
+            zpow_natCast]
+      _ = AbelianVariety.End.toHom (projectorNum qZ 𝒥Z W * SE) ≫
+          AbelianVariety.Hom.baseChange (imageProj qZ 𝒥Z W) Ω := by
+          rw [AbelianVariety.End.toHom_mul, ← hai]
+          simp only [Category.assoc]
+      _ = 1 := by rw [hP, AbelianVariety.End.toHom_zero, AbelianVariety.Hom.one_comp]
+  -- `S q^* q_* = S^{|G|}`
+  have hSG : AbelianVariety.End.toHom SE ≫
+      (∏ τ : rowDeck qZ χ, 𝒥Z.pushforwardAt 𝒥Z Ω τ.val.hom qZ.basePointΩ) =
+        AbelianVariety.End.toHom SE ^ Fintype.card (rowDeck qZ χ) := by
+    rw [comp_finsetProd, ← Finset.card_univ, ← Finset.prod_const]
+    refine Finset.prod_congr rfl fun τ _ ↦ ?_
+    obtain ⟨s, hs, hsτ⟩ := exists_of_mem_rowDeck qZ τ.2
+    change AbelianVariety.End.toHom SE ≫
+      AbelianVariety.End.toHom (𝒥Z.autAction Ω qZ.basePointΩ τ.val) = _
+    rw [← hsτ, ← AbelianVariety.End.toHom_mul]
+    exact congrArg AbelianVariety.End.toHom (hinv (rowSubgroup_le χ hs))
+  have hqs : 𝒥Z.pushforwardAt 𝒥D Ω (baseChangeMap (rowMap qZ qD) Ω) qZ.basePointΩ ≫
+      rowPullbackΩ qZ 𝒥Z qD 𝒥D =
+        ∏ τ : rowDeck qZ χ, 𝒥Z.pushforwardAt 𝒥Z Ω τ.val.hom qZ.basePointΩ :=
+    pushforwardAt_comp_pullbackAt 𝒥D 𝒥Z (isQuotient_rowMap qZ qD) qZ.basePointΩ
+  have hsq : rowPullbackΩ qZ 𝒥Z qD 𝒥D ≫
+      𝒥Z.pushforwardAt 𝒥D Ω (baseChangeMap (rowMap qZ qD) Ω) qZ.basePointΩ =
+        𝟙 _ ^ Fintype.card (rowDeck qZ χ) :=
+    pullbackAt_comp_pushforwardAt 𝒥D 𝒥Z (isQuotient_rowMap qZ qD) qZ.basePointΩ
+  rw [rowPull, AbelianVariety.Hom.baseChange_comp, hpull]
+  refine Standard.hom_eq_one_of_pow_eq_one (Fintype.card_pos (α := rowDeck qZ χ)) ?_
+  calc _ = (rowPullbackΩ qZ 𝒥Z qD 𝒥D ≫
+        𝒥Z.pushforwardAt 𝒥D Ω (baseChangeMap (rowMap qZ qD) Ω) qZ.basePointΩ) ≫
+        AbelianVariety.End.toHom (deckNorm qD 𝒥D M) ≫ rowPullbackΩ qZ 𝒥Z qD 𝒥D ≫
+          AbelianVariety.Hom.baseChange (imageProj qZ 𝒥Z W) Ω := by
+        rw [hsq, npow_comp, Category.id_comp]
+    _ = rowPullbackΩ qZ 𝒥Z qD 𝒥D ≫ (AbelianVariety.End.toHom SE ≫
+        𝒥Z.pushforwardAt 𝒥D Ω (baseChangeMap (rowMap qZ qD) Ω) qZ.basePointΩ ≫
+          rowPullbackΩ qZ 𝒥Z qD 𝒥D) ≫ AbelianVariety.Hom.baseChange (imageProj qZ 𝒥Z W) Ω := by
+        rw [← reassoc_of% hnorm]
+        simp only [Category.assoc]
+    _ = rowPullbackΩ qZ 𝒥Z qD 𝒥D ≫ ((AbelianVariety.End.toHom SE ≫
+        AbelianVariety.Hom.baseChange (imageProj qZ 𝒥Z W) Ω) ^ Fintype.card (rowDeck qZ χ)) := by
+        rw [hqs, hSG, npow_comp]
+    _ = 1 := by rw [hSa, one_pow, AbelianVariety.Hom.comp_one]
+
+/-- **`q_χ^*` is defined over `k`** (`hq` of `splitisog`; splitlocal.tex l.106–113 and
+l.161–163, where `s_χ = a_n q_χ^*` is a homomorphism over `k`): if `rowSubgroup χ` is stable
+under `Aut(Ω/k)`, the pullback `rowPullbackΩ` along `q_χ : Z_n → D_{χ,n}` over `Ω` is the base
+change of a homomorphism `J_{D_{χ,n}} → J'_n` over `k`.
+
+Why it is true: `q_χ` and the base point of `Z_n` are defined over `k`, and `σ ∈ Aut(Ω/k)`
+conjugates the deck transformation of `Z_n` by `t` to that by `σ t`
+(`CoverQuotient.galoisConjAut_deck`); `σ` maps `rowSubgroup χ` onto itself, so it preserves the
+deck group `rowDeck qZ χ` of `q_χ`, and hence fixes `q_χ^*`, which is characterized by
+`π(y) ↦ Σ_{τ ∈ rowDeck} [τ y] - Σ_{τ ∈ rowDeck} [τ y₀]`. A homomorphism of abelian varieties
+over the algebraically closed field `Ω ⊇ k` of characteristic `0` between base changes from `k`
+that is fixed by `Aut(Ω/k)` is defined over `k` (rigidity and Galois descent, as in
+`exists_smallE_descent`, which does this for endomorphisms). -/
+theorem exists_baseChange_eq_rowPullbackΩ [CharZero k] [IsAlgClosed Ω]
+    [Finite (levelQuot 𝒥 z 𝒢 hV p b n)] (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n)
+    (𝒥Z : qZ.curve.AbelJacobiSystem) {χ : Row 𝒢 hV p b n}
+    (qD : CoverQuotient 𝒥 z Ω (p ^ n) (rowSubgroup χ)) (𝒥D : qD.curve.AbelJacobiSystem)
+    (hH : ∀ σ : Ω ≃ₐ[k] Ω, (rowSubgroup χ).map (torsionGalois 𝒥 σ (p ^ n)) ≤ rowSubgroup χ) :
+    ∃ g : 𝒥D.J ⟶ 𝒥Z.J, AbelianVariety.Hom.baseChange g Ω = rowPullbackΩ qZ 𝒥Z qD 𝒥D := by
+  sorry
+
+end Setting
+
+/-! ### Orbit representatives of rows -/
+
+/-- Every finite group of rows has a set of representatives of the unit orbits of the rows selected
+by `W'`: take one row in each orbit `(ℤ/p^b)ˣ χ` of a selected row `χ`. -/
+theorem exists_isOrbitReps {A : Type*} [AddCommGroup A] [Finite A] {p : ℕ} [Fact p.Prime]
+    {b : ℕ} (W' : AddSubgroup A) :
+    ∃ R : Finset (A →+ ZMod (p ^ b)), RowCharacters.IsOrbitReps W' R := by
+  classical
+  have : NeZero (p ^ b) := ⟨pow_ne_zero _ (Fact.out : p.Prime).ne_zero⟩
+  have : Finite (A →+ ZMod (p ^ b)) :=
+    Finite.of_injective (fun χ : A →+ ZMod (p ^ b) ↦ (χ : A → ZMod (p ^ b)))
+      DFunLike.coe_injective
+  let := Fintype.ofFinite (A →+ ZMod (p ^ b))
+  let s : Setoid (A →+ ZMod (p ^ b)) :=
+    { r := fun χ χ' ↦ ∃ u : (ZMod (p ^ b))ˣ, ∀ a, χ' a = u * χ a
+      iseqv := ⟨fun _ ↦ ⟨1, fun _ ↦ (one_mul _).symm⟩,
+        fun ⟨u, hu⟩ ↦ ⟨u⁻¹, fun a ↦ by rw [hu, ← mul_assoc, Units.inv_mul, one_mul]⟩,
+        fun ⟨u, hu⟩ ⟨v, hv⟩ ↦ ⟨v * u, fun a ↦ by rw [hv, hu, Units.val_mul, mul_assoc]⟩⟩ }
+  have hsel {χ χ' : A →+ ZMod (p ^ b)} (h : s.r χ χ') (hχ : RowCharacters.IsSelected W' χ) :
+      RowCharacters.IsSelected W' χ' := by
+    obtain ⟨u, hu⟩ := h
+    obtain ⟨w, hw, hχw⟩ := hχ
+    exact ⟨w, hw, by rw [hu]; exact fun h0 ↦ hχw ((Units.mul_right_eq_zero u).mp h0)⟩
+  refine ⟨(Finset.univ.filter (RowCharacters.IsSelected W')).image
+    (fun χ ↦ (Quotient.mk s χ).out), ⟨?_, ?_, ?_⟩⟩
+  · intro χ₀ hχ₀
+    obtain ⟨χ, hχ, rfl⟩ := Finset.mem_image.mp hχ₀
+    exact hsel (s.iseqv.symm (Quotient.mk_out (s := s) χ)) (Finset.mem_filter.mp hχ).2
+  · intro χ hχ
+    exact ⟨(Quotient.mk s χ).out, Finset.mem_image.mpr
+      ⟨χ, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hχ⟩, rfl⟩, Quotient.mk_out (s := s) χ⟩
+  · intro χ₀ hχ₀ χ₁ hχ₁ u hu
+    obtain ⟨α, -, rfl⟩ := Finset.mem_image.mp hχ₀
+    obtain ⟨β, -, rfl⟩ := Finset.mem_image.mp hχ₁
+    have h : Quotient.mk s (Quotient.mk s α).out = Quotient.mk s (Quotient.mk s β).out :=
+      Quotient.sound ⟨u, hu⟩
+    rw [Quotient.out_eq, Quotient.out_eq] at h
+    rw [h]
+
+/-! ### The split isogeny with chosen rows -/
+
+section Rows
+
+variable {k : Type} [Field k] [CharZero k] {X : SmoothProjCurve k} {𝒥 : X.AbelJacobiSystem}
+  {z : X.Point k} {O : ValuationSubring k} {𝒢 : GoodModels 𝒥 z O}
+  {Ω : Type} [Field Ω] [Algebra k Ω] [IsAlgClosed Ω] {V : ValuationSubring Ω}
+  {hV : V.comap (algebraMap k Ω) = O} {p : ℕ} [Fact p.Prime] {b n : ℕ}
+
+/-- **The split isogeny with chosen rows** (splitlocal.tex l.157–177): when `Aut(Ω/k)` acts
+trivially on `T/p^b T` and preserves `L` and `W`, there are a set `R` of representatives of the
+unit orbits of the selected rows and covers `D_{χ,n}` over `k` with
+`Σ_{χ ∈ R} s_χ t_χ = [|A|/p^b · |W_{b,n}|]` on `B_n` (`splitisog`). -/
+theorem exists_rows_sum_eq [Finite (levelQuot 𝒥 z 𝒢 hV p b n)] (hb : 1 ≤ b)
+    (qZ : ZQuotient 𝒥 z 𝒢 Ω hV p b n) (𝒥Z : qZ.curve.AbelJacobiSystem)
+    (W : Submodule ℤ_[p] (tate 𝒥 Ω p)) (hWL : W ≤ connected 𝒥 z 𝒢 hV p)
+    (hL : ∀ σ : Ω ≃ₐ[k] Ω, ∀ t ∈ connected 𝒥 z 𝒢 hV p,
+      galoisTate 𝒥 p σ t ∈ connected 𝒥 z 𝒢 hV p)
+    (hW : ∀ σ : Ω ≃ₐ[k] Ω, ∀ w ∈ W, galoisTate 𝒥 p σ w ∈ W)
+    (hsplit : ∀ σ : Ω ≃ₐ[k] Ω, ∀ t : tate 𝒥 Ω p,
+      galoisTate 𝒥 p σ t - t ∈ ((p : ℤ_[p]) ^ b) • (⊤ : Submodule ℤ_[p] (tate 𝒥 Ω p))) :
+    ∃ (R : Finset (Row 𝒢 hV p b n))
+      (_ : ∀ χ ∈ R, RowCharacters.IsSelected (wSel 𝒢 hV p b n W) χ)
+      (qD : ∀ χ : R, CoverQuotient 𝒥 z Ω (p ^ n) (rowSubgroup χ.1))
+      (𝒥D : ∀ χ : R, (qD χ).curve.AbelJacobiSystem),
+      ∑ χ : R, AbelianVariety.End.ofHom
+          (rowPush qZ 𝒥Z W (qD χ) (𝒥D χ) ≫ rowPull qZ 𝒥Z W (qD χ) (𝒥D χ)) =
+        ((Nat.card (connQuot 𝒢 hV p b n) / p ^ b * Nat.card (wImage 𝒢 hV p b n W) : ℕ) :
+          AbelianVariety.End (imageAV qZ 𝒥Z W)) := by
+  obtain ⟨R, hR⟩ := exists_isOrbitReps (p := p) (b := b) (wSel 𝒢 hV p b n W)
+  have hH (χ : Row 𝒢 hV p b n) (σ : Ω ≃ₐ[k] Ω) :
+      (rowSubgroup χ).map (torsionGalois 𝒥 σ (p ^ n)) ≤ rowSubgroup χ :=
+    map_rowSubgroup_le σ (hL σ) (hsplit σ) χ
+  let qD : ∀ χ : R, CoverQuotient 𝒥 z Ω (p ^ n) (rowSubgroup χ.1) := fun χ ↦
+    (exists_coverQuotient 𝒥 z (pow_pos (Fact.out : p.Prime).pos n) (rowSubgroup χ.1)
+      (hH χ.1)).some
+  let 𝒥D : ∀ χ : R, (qD χ).curve.AbelJacobiSystem := fun χ ↦
+    (exists_abelJacobiSystem (qD χ).curve).some
+  exact ⟨R, hR.selected, qD, 𝒥D, splitisog hb qZ 𝒥Z W hWL (deckQuot_faithful qZ) R hR qD 𝒥D
+    (exists_smallE_descent qZ 𝒥Z W hL hW)
+    fun χ ↦ exists_baseChange_eq_rowPullbackΩ qZ 𝒥Z (qD χ) (𝒥D χ) (hH χ.1)⟩
+
+end Rows
+
+/-! ### Assembling special factorizations -/
+
+/-- A finite family of factorizations of maps `u_c, v_c` with `Σ_c v_c u_c = p^a` combines into a
+special factorization, indexed by the disjoint union of the index sets. -/
+theorem hasSpecialFactorization_of_sum {K : Type} [Field K] {A : SAV.AbVar K}
+    {O : ValuationSubring K} (𝒜 : A.GoodModel O) (p a : ℕ) {t : ℕ}
+    (Y : Fin t → SAV.AbVar (AlgebraicClosure (IsLocalRing.ResidueField O)))
+    {I : Type} [Fintype I] (r : I → ℕ) (l : ∀ c, Fin (r c) → Fin t)
+    (h : ∀ (R : Type) [CommRing R] (f : AlgebraicClosure (IsLocalRing.ResidueField O) →+* R),
+      ∃ (u : ∀ c, 𝒜.PointOf (f.comp (specialGeometric O)) →+
+          (∀ i, Additive (specOver f ⟶ (Y (l c i)).sch)))
+        (v : ∀ c, (∀ i, Additive (specOver f ⟶ (Y (l c i)).sch)) →+
+          𝒜.PointOf (f.comp (specialGeometric O))),
+        (∀ x, ∑ c, v c (u c x) = p ^ a • x) ∧
+        ∀ (g : R →+* R) x, 𝒜.pointMap g rfl x = 0 →
+          ∀ c i, Additive.ofMul (specOverMap g rfl ≫ (u c x i).toMul) = 0) :
+    HasSpecialFactorization 𝒜 p a Y := by
+  classical
+  let e := Fintype.equivFin (Σ c, Fin (r c))
+  refine ⟨Fintype.card (Σ c, Fin (r c)), fun j ↦ l (e.symm j).1 (e.symm j).2, fun R _ f ↦ ?_⟩
+  obtain ⟨u, v, huv, hker⟩ := h R f
+  let E := LinearEquiv.piCongrLeft' ℤ
+    (fun x : Σ c, Fin (r c) ↦ Additive (specOver f ⟶ (Y (l x.1 x.2)).sch)) e
+  let u₀ : 𝒜.PointOf (f.comp (specialGeometric O)) →+
+      (∀ x : Σ c, Fin (r c), Additive (specOver f ⟶ (Y (l x.1 x.2)).sch)) :=
+    AddMonoidHom.pi fun x ↦ (Pi.evalAddMonoidHom _ x.2).comp (u x.1)
+  let v₀ : (∀ x : Σ c, Fin (r c), Additive (specOver f ⟶ (Y (l x.1 x.2)).sch)) →+
+      𝒜.PointOf (f.comp (specialGeometric O)) :=
+    ∑ c, (v c).comp (AddMonoidHom.pi fun i ↦
+      Pi.evalAddMonoidHom (fun x : Σ c, Fin (r c) ↦ Additive (specOver f ⟶ (Y (l x.1 x.2)).sch))
+        ⟨c, i⟩)
+  refine ⟨E.toAddMonoidHom.comp u₀, v₀.comp E.symm.toAddMonoidHom, fun x ↦ ?_,
+    fun g x hx j ↦ hker g x hx (e.symm j).1 (e.symm j).2⟩
+  have hc (c : I) : ((v c).comp (AddMonoidHom.pi fun i ↦
+      Pi.evalAddMonoidHom (fun x : Σ c, Fin (r c) ↦ Additive (specOver f ⟶ (Y (l x.1 x.2)).sch))
+        ⟨c, i⟩)) (u₀ x) = v c (u c x) := rfl
+  change v₀ (E.symm (E (u₀ x))) = p ^ a • x
+  rw [LinearEquiv.symm_apply_apply, AddMonoidHom.finsetSum_apply]
+  exact (Finset.sum_congr rfl fun c _ ↦ hc c).trans (huv x)
+
+/-- Composition with a homomorphism of models commutes with base change of points. -/
+theorem pointMap_pointHom {K : Type} [Field K] {A D : SAV.AbVar K} {O : ValuationSubring K}
+    (𝒜 : A.GoodModel O) (𝒟 : D.GoodModel O) (F : 𝒜.sch ⟶ 𝒟.sch) [IsMonHom F]
+    {S S' : Type} [CommRing S] [CommRing S'] {f : O →+* S} {f' : O →+* S'} (g : S →+* S')
+    (h : g.comp f = f') (x : 𝒜.PointOf f) :
+    𝒟.pointMap g h (𝒜.pointHom 𝒟 f F x) = 𝒜.pointHom 𝒟 f' F (𝒜.pointMap g h x) := by
+  change Additive.ofMul (specOverMap g h ≫ Additive.toMul x ≫ F) =
+    Additive.ofMul ((specOverMap g h ≫ Additive.toMul x) ≫ F)
+  rw [Category.assoc]
+
+/-- `Σ_c G_c F_c = [m]` on a model gives `Σ_c G_c (F_c x) = m x` on its points. -/
+theorem sum_pointHom_pointHom {K : Type} [Field K] {A : SAV.AbVar K} {O : ValuationSubring K}
+    (𝒜 : A.GoodModel O) {I : Type} [Fintype I] {D : I → SAV.AbVar K}
+    (𝒟 : ∀ c, (D c).GoodModel O) (F : ∀ c, 𝒜.sch ⟶ (𝒟 c).sch) (G : ∀ c, (𝒟 c).sch ⟶ 𝒜.sch)
+    [∀ c, IsMonHom (F c)] [∀ c, IsMonHom (G c)] {m : ℕ} (h : ∏ c, (F c ≫ G c) = 𝟙 𝒜.sch ^ m)
+    {S : Type} [CommRing S] (g : O →+* S) (x : 𝒜.PointOf g) :
+    ∑ c, (𝒟 c).pointHom 𝒜 g (G c) (𝒜.pointHom (𝒟 c) g (F c) x) = m • x := by
+  have h' : Additive.ofMul (Additive.toMul x ≫ ∏ c, (F c ≫ G c)) = m • x := by
+    rw [h, comp_monPow, Category.comp_id, ofMul_pow]; rfl
+  rw [← h', SmoothProjCurve.comp_prod, ofMul_prod]
+  refine Finset.sum_congr rfl fun c _ ↦ ?_
+  change Additive.ofMul ((Additive.toMul x ≫ F c) ≫ G c) = _
+  rw [Category.assoc]
+
+/-- **Special factorization from splittings of the factors** (splitlocal.tex l.179–183). Let
+`F_c : 𝒜 → 𝒟_c` and `G_c : 𝒟_c → 𝒜` be homomorphisms of models with `Σ_c G_c F_c = [p^a]`. If the
+points of each `𝒟_c` over the geometric special fibre split as `ι_Z π_Z + π_C`, where `π_Z` maps
+to a product of the `Y_j`, kills the points reducing to zero, and `G_c` kills the image of `π_C`,
+then `u_c = π_Z F_c` and `v_c = G_c ι_Z` make a special factorization of `𝒜`. -/
+theorem hasSpecialFactorization_of_splitting {K : Type} [Field K] {A : SAV.AbVar K}
+    {O : ValuationSubring K} (𝒜 : A.GoodModel O) (p a : ℕ) {t : ℕ}
+    (Y : Fin t → SAV.AbVar (AlgebraicClosure (IsLocalRing.ResidueField O)))
+    {I : Type} [Fintype I] {D : I → SAV.AbVar K} (𝒟 : ∀ c, (D c).GoodModel O)
+    (F : ∀ c, 𝒜.sch ⟶ (𝒟 c).sch) (G : ∀ c, (𝒟 c).sch ⟶ 𝒜.sch) [∀ c, IsMonHom (F c)]
+    [∀ c, IsMonHom (G c)] (hFG : ∏ c, (F c ≫ G c) = 𝟙 𝒜.sch ^ (p ^ a))
+    (r : I → ℕ) (l : ∀ c, Fin (r c) → Fin t)
+    (h : ∀ (R : Type) [CommRing R] (f : AlgebraicClosure (IsLocalRing.ResidueField O) →+* R)
+      (c : I), ∃ (πZ : (𝒟 c).PointOf (f.comp (specialGeometric O)) →+
+          (∀ i, Additive (specOver f ⟶ (Y (l c i)).sch)))
+        (ιZ : (∀ i, Additive (specOver f ⟶ (Y (l c i)).sch)) →+
+          (𝒟 c).PointOf (f.comp (specialGeometric O)))
+        (πC : (𝒟 c).PointOf (f.comp (specialGeometric O)) →+
+          (𝒟 c).PointOf (f.comp (specialGeometric O))),
+        (∀ x, ιZ (πZ x) + πC x = x) ∧
+        (∀ (g : R →+* R) x, (𝒟 c).pointMap g rfl x = 0 →
+          ∀ i, Additive.ofMul (specOverMap g rfl ≫ (πZ x i).toMul) = 0) ∧
+        ∀ x, Additive.ofMul (Additive.toMul (πC x) ≫ G c) = 0) :
+    HasSpecialFactorization 𝒜 p a Y := by
+  refine hasSpecialFactorization_of_sum 𝒜 p a Y r l fun R _ f ↦ ?_
+  choose πZ ιZ πC hsx hker hcen using h R f
+  refine ⟨fun c ↦ (πZ c).comp (𝒜.pointHom (𝒟 c) _ (F c)),
+    fun c ↦ ((𝒟 c).pointHom 𝒜 _ (G c)).comp (ιZ c), fun x ↦ ?_, fun g x hx c i ↦ ?_⟩
+  · rw [← sum_pointHom_pointHom 𝒜 𝒟 F G hFG _ x]
+    refine Finset.sum_congr rfl fun c _ ↦ ?_
+    simp only [AddMonoidHom.comp_apply]
+    rw [eq_sub_of_add_eq (hsx c _), map_sub]
+    exact sub_eq_self.mpr (hcen c _)
+  · refine hker c g _ ?_ i
+    rw [pointMap_pointHom, hx, map_zero]
+
+/-- **Extending a split isogeny to good models** (splitlocal.tex l.181–183): if
+`Σ_c s_c t_c = [m]` on `B`, with `m > 0`, and each `D_c` has a good model `𝒟_c` over `O ⊆ L`,
+then so has `B_L` (`Standard.hasGoodReduction_of_sum_comp_eq`), and the extensions `F_c`, `G_c`
+of `t_c`, `s_c` satisfy `Σ_c G_c F_c = [m]` on the model, by uniqueness of extensions. -/
+theorem exists_goodModel_prod_eq {K : Type} [Field K] {L : Type} [Field L] [Algebra K L]
+    {O : ValuationSubring L} [IsDiscreteValuationRing O] {B : AbelianVariety K} {I : Type}
+    [Fintype I] {D : I → AbelianVariety K} (t : ∀ c, B ⟶ D c) (s : ∀ c, D c ⟶ B) {m : ℕ}
+    (hm : 0 < m) (h : ∑ c, AbelianVariety.End.ofHom (t c ≫ s c) = (m : AbelianVariety.End B))
+    (𝒟 : ∀ c, (ofTC ((D c).baseChange L)).GoodModel O) :
+    ∃ (𝒜 : (ofTC (B.baseChange L)).GoodModel O) (F : ∀ c, 𝒜.sch ⟶ (𝒟 c).sch)
+      (G : ∀ c, (𝒟 c).sch ⟶ 𝒜.sch), (∀ c, IsMonHom (F c)) ∧
+      (∀ c, (𝒟 c).IsExtension 𝒜 (AbelianVariety.Hom.baseChange (s c) L) (G c)) ∧
+      ∏ c, (F c ≫ G c) = 𝟙 𝒜.sch ^ m := by
+  have hL : ∑ c, AbelianVariety.End.ofHom (AbelianVariety.Hom.baseChange (t c) L ≫
+      AbelianVariety.Hom.baseChange (s c) L) = (m : AbelianVariety.End (B.baseChange L)) := by
+    have h' := congrArg (AbelianVariety.End.baseChange B L) h
+    rw [map_sum, map_natCast] at h'
+    simpa only [AbelianVariety.End.baseChange_ofHom, AbelianVariety.Hom.baseChange_comp] using h'
+  obtain ⟨𝒜⟩ := Standard.hasGoodReduction_of_sum_comp_eq O
+    (fun c ↦ AbelianVariety.Hom.baseChange (t c) L)
+    (fun c ↦ AbelianVariety.Hom.baseChange (s c) L) hm hL fun c ↦ ⟨𝒟 c⟩
+  choose F hF _ using fun c ↦
+    𝒜.existsUnique_isExtension (𝒟 c) (AbelianVariety.Hom.baseChange (t c) L)
+  choose G hG _ using fun c ↦
+    (𝒟 c).existsUnique_isExtension 𝒜 (AbelianVariety.Hom.baseChange (s c) L)
+  refine ⟨𝒜, F, G, fun c ↦ (hF c).1, hG, ?_⟩
+  have h1 := SAV.AbVar.GoodModel.IsExtension.prod Finset.univ fun c ↦ (hF c).comp (hG c)
+  have h3 : ∏ c, (AbelianVariety.Hom.baseChange (t c) L ≫ AbelianVariety.Hom.baseChange (s c) L) =
+      𝟙 (B.baseChange L) ^ m := by
+    have h := congrArg AbelianVariety.End.toHom hL
+    simpa only [toHom_finsetSum, AbelianVariety.End.toHom_ofHom,
+      AbelianVariety.End.toHom_natCast] using h
+  have h1' : 𝒜.IsExtension 𝒜 (𝟙 (B.baseChange L) ^ m) (∏ c, (F c ≫ G c)) :=
+    Eq.subst (motive := fun f ↦ 𝒜.IsExtension 𝒜 f (∏ c, (F c ≫ G c))) h3 h1
+  exact h1'.unique (𝒜.isExtension_id.pow m)
+
+open scoped CategoryTheory.Obj in
+/-- **Transport along an isomorphism** (splitlocal.tex l.115–117, passing to the common field of
+definition): for fields `k ⊆ K ⊆ E` and an isomorphism `B' ≅ B_K`, a good model of `B'_E` with a
+special factorization is one of `B_E`, through `B'_E ≅ (B_K)_E ≅ B_E`. -/
+theorem exists_hasSpecialFactorization_of_iso {k K E : Type} [Field k] [Field K] [Field E]
+    [Algebra k K] [Algebra K E] [Algebra k E] [IsScalarTower k K E] {O : ValuationSubring E}
+    {B : AbelianVariety k} {B' : AbelianVariety K} (φ : B' ≅ B.baseChange K) {p a t : ℕ}
+    {Y : Fin t → SAV.AbVar (AlgebraicClosure (IsLocalRing.ResidueField O))}
+    (𝒜' : (ofTC (B'.baseChange E)).GoodModel O) (h : HasSpecialFactorization 𝒜' p a Y) :
+    ∃ 𝒜 : ((ofTC B).baseChange E).GoodModel O, HasSpecialFactorization 𝒜 p a Y := by
+  let ψ : B'.baseChange E ≅ B.baseChange E :=
+    (AbelianVariety.baseChangeFunctor E).mapIso φ ≪≫ avTowerIso K E B
+  let 𝒜 : ((ofTC B).baseChange E).GoodModel O :=
+    { sch := 𝒜'.sch
+      generic := 𝒜'.generic ≪≫ AbelianVariety.Hom.toOverFunctor.mapIso ψ
+      isMonHom_generic := by
+        let g : (ofTC (B'.baseChange E)).sch ⟶ ((ofTC B).baseChange E).sch :=
+          AbelianVariety.Hom.toOverHom ψ.hom
+        have : IsMonHom g := (inferInstance : IsMonHom (AbelianVariety.Hom.toOverHom ψ.hom))
+        change IsMonHom (𝒜'.generic.hom ≫ g)
+        infer_instance }
+  exact ⟨𝒜, h⟩
+
+/-! ### The pieces over `ℂ_p` -/
+
+section Padic
+
+variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [CharZero k] [Algebra ℚ_[p] k]
+  [FiniteDimensional ℚ_[p] k] [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
+
+open CpExt in
+/-- **Piece 2: the special fibres of the row covers** (splitlocal.tex l.115–156 and l.179–181).
+Let `K ⊆ ℂ_p` be finite over `k` such that `Aut(ℂ_p/K)` acts trivially on `T/p^b T`, so that the
+cyclic data of the rows are defined over `K`. There are a finite extension `E ⊇ K` of `k` and a
+finite list `Y` of abelian varieties of `p`-rank `0` over `κ̄_E` such that for all `n ≥ b` and all
+rows `χ` selected by `W = T_mult + pL`, the Jacobian of `D_{χ,n}` has good reduction over `E` and
+its geometric special fibre splits as `J_central × Π_i Y (l i)` ("The Jacobian has good reduction
+over `E'` with geometric special fibre `J_central × Z^0_{χ,n}`, where `Z^0_{χ,n}` is a product
+from a fixed finite list of `p`-rank zero Jacobians", l.146–150). On points over every
+`κ̄_E`-algebra `R` this gives `x = ι_Z (π_Z x) + π_C x`; `π_Z` preserves the kernels of changes of
+scalars (it comes from a morphism of schemes); and the central part `π_C x` is killed by the
+extension `G` to good models of every homomorphism `s : J_{D_{χ,n}} → B` over `K` that kills the
+norm `Σ_{t ∈ L_n} [t]` ("Pullback from `J_{Y_n}` on the special fibre has image the central
+factor", l.150–153; "On the good special fibres `s_χ` therefore kills the central factor",
+l.180–181).
+
+Why it is true: choose `E` giving regular semistable models of the finitely many cyclic covers
+`D_χ` at level `b` (l.115–123). By §3 the special fibre of each is a tree with one central
+component, purely inseparable of degree `p^b` over `X_0`, and noncentral components of `p`-rank
+`0` (l.125–134). Pulling back along the finite étale `𝒴_n → 𝒳` gives a regular semistable model
+of `D_{χ,n} = D_χ ×_X Y_n` whose graph is still a tree, the noncentral trees being copied
+(l.136–146). A semistable curve whose graph is a tree has a Jacobian with good reduction, and its
+special fibre is the product of the Jacobians of the components (S. Bosch, W. Lütkebohmert,
+M. Raynaud, *Néron Models*, §9.2, Example 8, and §9.5, Theorem 4). The image of the norm of `L`
+is the pullback of `J_{Y_n}`, since the norm is `|rowSubgroup χ| q^* q_*` for `q : D_{χ,n} → Y_n`.
+Its special fibre has image `J_central`, so `G` kills `J_central` when `s` kills the norm.
+
+This step needs further decomposition. -/
+theorem exists_special_splitting (K : IntermediateField k ℂ_[p]) [FiniteDimensional k K]
+    {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) (z : X.Point K)
+    (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (hp : 2 * (ofTC 𝒥.J).dimNat < p)
+    (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap K ℂ_[p]))) (hf : 0 < 𝒢.jac.pRank p)
+    {b : ℕ} (hb : 1 ≤ b)
+    (hsplit : ∀ σ : ℂ_[p] ≃ₐ[K] ℂ_[p], ∀ t : tate 𝒥 ℂ_[p] p,
+      galoisTate 𝒥 p σ t - t ∈ ((p : ℤ_[p]) ^ b) • (⊤ : Submodule ℤ_[p] (tate 𝒥 ℂ_[p] p))) :
+    ∃ (E : IntermediateField k ℂ_[p]) (_ : FiniteDimensional k E) (_ : Algebra K E)
+      (_ : IsScalarTower K E ℂ_[p]) (t : ℕ)
+      (Y : Fin t → SAV.AbVar (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)))),
+      (∀ i (x : (Y i).Point (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)))),
+        p • x = 0 → x = 0) ∧
+      ∀ n, b ≤ n → ∀ χ : Row 𝒢 (comap_padicComplexInt p) p b n,
+        RowCharacters.IsSelected (wSel 𝒢 (comap_padicComplexInt p) p b n
+          (Standard.multTate (ofTC 𝒥.J) (PadicComplexInt p) p ⊔
+            (p : ℤ_[p]) • connected 𝒥 z 𝒢 (comap_padicComplexInt p) p)) χ →
+        ∀ (qD : CoverQuotient 𝒥 z ℂ_[p] (p ^ n) (rowSubgroup χ))
+          (𝒥D : qD.curve.AbelJacobiSystem),
+        ∃ 𝒟 : (ofTC (𝒥D.J.baseChange E)).GoodModel (intSubring p E),
+          ∃ (r : ℕ) (l : Fin r → Fin t),
+            ∀ (R : Type) [CommRing R]
+              (f : AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)) →+* R),
+              ∃ (πZ : 𝒟.PointOf (f.comp (specialGeometric (intSubring p E))) →+
+                  (∀ i, Additive (specOver f ⟶ (Y (l i)).sch)))
+                (ιZ : (∀ i, Additive (specOver f ⟶ (Y (l i)).sch)) →+
+                  𝒟.PointOf (f.comp (specialGeometric (intSubring p E))))
+                (πC : 𝒟.PointOf (f.comp (specialGeometric (intSubring p E))) →+
+                  𝒟.PointOf (f.comp (specialGeometric (intSubring p E)))),
+                (∀ x, ιZ (πZ x) + πC x = x) ∧
+                (∀ (g : R →+* R) x, 𝒟.pointMap g rfl x = 0 →
+                  ∀ i, Additive.ofMul (specOverMap g rfl ≫ (πZ x i).toMul) = 0) ∧
+                ∀ (B : AbelianVariety K) (s : 𝒥D.J ⟶ B),
+                  AbelianVariety.End.toHom (deckNorm qD 𝒥D
+                      (subgroupOf 𝒥 p (connected 𝒥 z 𝒢 (comap_padicComplexInt p) p) n)) ≫
+                    AbelianVariety.Hom.baseChange s ℂ_[p] = 1 →
+                  ∀ (ℬ : (ofTC (B.baseChange E)).GoodModel (intSubring p E))
+                    (G : 𝒟.sch ⟶ ℬ.sch), 𝒟.IsExtension ℬ (AbelianVariety.Hom.baseChange s E) G →
+                  ∀ x, Additive.ofMul (Additive.toMul (πC x) ≫ G) = 0 := by
+  sorry
+
+open CpExt in
+/-- **Piece 1: passing to a field over which `J[p^b]` is rational** (splitlocal.tex l.99–103 and
+l.115–117: the rows are extended to `T_b` and "a common finite extension `E'/k` defining the fixed
+cyclic data" is chosen). There is a finite extension `K ⊆ ℂ_p` of `k` such that `Aut(ℂ_p/K)` acts
+trivially on `T/p^b T`, with the data of `exists_split_factors` over `K`: a curve `X'` with
+Jacobian `𝒥'`, a point `z'` and good models `𝒢'` over `O_K`, with the same dimension and
+`p`-rank. Every abelian variety `B_n` built over `k` from `Z_n = C_n / (p^b L)` and
+`W = T_mult + pL` becomes over `K` the `B_n` built from `𝒥'`.
+
+Why it is true: take `K = k(J[p^b](ℂ_p))`, finite over `k` since `J[p^b]` is finite étale in
+characteristic `0`, and `X' = X_K`, `𝒥' = 𝒥_K` (`AbelJacobiSystem.baseChange`), `z' = z_K`, `𝒢'`
+the base change of `𝒢` to `O_K`. Then `σ ∈ Aut(ℂ_p/K)` fixes `J[p^b](ℂ_p)`, so `σ t - t` lies in
+the kernel `p^b T` of `T → J[p^b]`. Dimension and `p`-rank do not change under base change. Under
+`J_K(ℂ_p) = J(ℂ_p)` the connected Tate module `L` is unchanged, and so is `T_mult`: inertia of
+`K` acts on `T_mult(k)` by the cyclotomic character, so `T_mult(k) ⊆ T_mult(K)`, and both are
+saturated of rank `f` (`Standard.finrank_multTate`). Hence `Z_n`, `|W| E`, the projector `smallE`
+and its image are the base changes to `K` of those over `k` (quotients by finite groups and
+images commute with flat base change, and `smallE` is determined by its base change to `ℂ_p`).
+
+This step needs further decomposition. -/
+theorem exists_splitting_field_setup {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem)
+    (z : X.Point k) (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (hp : 2 * (ofTC 𝒥.J).dimNat < p)
+    (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p]))) (hf : 0 < 𝒢.jac.pRank p)
+    (b : ℕ) :
+    ∃ (K : IntermediateField k ℂ_[p]) (_ : FiniteDimensional k K) (X' : SmoothProjCurve K)
+      (𝒥' : X'.AbelJacobiSystem) (z' : X'.Point K)
+      (𝒢' : GoodModels 𝒥' z' (placeSubring p (algebraMap K ℂ_[p]))),
+      2 ≤ (ofTC 𝒥'.J).dimNat ∧ 2 * (ofTC 𝒥'.J).dimNat < p ∧ 0 < 𝒢'.jac.pRank p ∧
+      (∀ σ : ℂ_[p] ≃ₐ[K] ℂ_[p], ∀ t : tate 𝒥' ℂ_[p] p,
+        galoisTate 𝒥' p σ t - t ∈ ((p : ℤ_[p]) ^ b) • (⊤ : Submodule ℤ_[p] (tate 𝒥' ℂ_[p] p))) ∧
+      ∀ n, b ≤ n → ∀ (qZ : ZQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p b n)
+        (𝒥Z : qZ.curve.AbelJacobiSystem),
+        ∃ (qZ' : ZQuotient 𝒥' z' 𝒢' ℂ_[p] (comap_padicComplexInt p) p b n)
+          (𝒥Z' : qZ'.curve.AbelJacobiSystem),
+          Nonempty (imageAV qZ' 𝒥Z' (Standard.multTate (ofTC 𝒥'.J) (PadicComplexInt p) p ⊔
+              (p : ℤ_[p]) • connected 𝒥' z' 𝒢' (comap_padicComplexInt p) p) ≅
+            (imageAV qZ 𝒥Z (Standard.multTate (ofTC 𝒥.J) (PadicComplexInt p) p ⊔
+              (p : ℤ_[p]) • connected 𝒥 z 𝒢 (comap_padicComplexInt p) p)).baseChange K) := by
+  sorry
+
+open CpExt in
+/-- **The assembly over `K`** (splitlocal.tex l.157–183): `exists_split_factors` over a field
+`K ⊆ ℂ_p` finite over `k` on which `Aut(ℂ_p/K)` acts trivially on `T/p^b T`, with `E ⊇ K` finite
+over `k`. Here `hL` and `hW` are the stability of `L` and the properties of `W` from §3
+(`galoisTate_mem_connected_padic`, `wSub_spec`).
+
+Proof: for `n ≥ b`, take a set `R` of representatives of the unit orbits of the selected rows,
+and for `χ ∈ R` the cover `D_{χ,n}` (`exists_coverQuotient`). Then `Σ_χ s_χ t_χ = [p^a]` on `B_n`
+(`splitisog`), where `a = (c-1)b + f` does not depend on `n` (`card_connQuot`). Base change to
+`E` and `Standard.hasGoodReduction_of_sum_comp_eq` give a good model `𝒜` of `B_n` over `O_E`, and
+the extensions `F_χ`, `G_χ` of `t_χ`, `s_χ` to the good models of piece 2 satisfy
+`Σ_χ G_χ F_χ = [p^a]` by uniqueness of extensions. On points, `u_χ = π_Z ∘ F_χ` and
+`v_χ = G_χ ∘ ι_Z` give `Σ_χ v_χ u_χ = [p^a]`, since `G_χ` kills `π_C` by piece 2 and piece 3. -/
+theorem exists_split_factors_of_setup
+    (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m)
+    (K : IntermediateField k ℂ_[p]) [FiniteDimensional k K]
+    {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) (z : X.Point K)
+    (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (hp : 2 * (ofTC 𝒥.J).dimNat < p)
+    (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap K ℂ_[p]))) (hf : 0 < 𝒢.jac.pRank p)
+    {b : ℕ} (hb : 1 ≤ b)
+    (hsplit : ∀ σ : ℂ_[p] ≃ₐ[K] ℂ_[p], ∀ t : tate 𝒥 ℂ_[p] p,
+      galoisTate 𝒥 p σ t - t ∈ ((p : ℤ_[p]) ^ b) • (⊤ : Submodule ℤ_[p] (tate 𝒥 ℂ_[p] p)))
+    (hL : ∀ σ : ℂ_[p] ≃ₐ[K] ℂ_[p], ∀ t ∈ connected 𝒥 z 𝒢 (comap_padicComplexInt p) p,
+      galoisTate 𝒥 p σ t ∈ connected 𝒥 z 𝒢 (comap_padicComplexInt p) p)
+    (hW : Standard.multTate (ofTC 𝒥.J) (PadicComplexInt p) p ⊔
+          (p : ℤ_[p]) • connected 𝒥 z 𝒢 (comap_padicComplexInt p) p ≤
+        connected 𝒥 z 𝒢 (comap_padicComplexInt p) p ∧
+      (∀ σ : ℂ_[p] ≃ₐ[K] ℂ_[p], ∀ w ∈ Standard.multTate (ofTC 𝒥.J) (PadicComplexInt p) p ⊔
+          (p : ℤ_[p]) • connected 𝒥 z 𝒢 (comap_padicComplexInt p) p,
+        galoisTate 𝒥 p σ w ∈ Standard.multTate (ofTC 𝒥.J) (PadicComplexInt p) p ⊔
+          (p : ℤ_[p]) • connected 𝒥 z 𝒢 (comap_padicComplexInt p) p) ∧
+      Nat.card (↥(Standard.multTate (ofTC 𝒥.J) (PadicComplexInt p) p ⊔
+          (p : ℤ_[p]) • connected 𝒥 z 𝒢 (comap_padicComplexInt p) p) ⧸
+        ((p : ℤ_[p]) • connected 𝒥 z 𝒢 (comap_padicComplexInt p) p).comap
+          (Standard.multTate (ofTC 𝒥.J) (PadicComplexInt p) p ⊔
+            (p : ℤ_[p]) • connected 𝒥 z 𝒢 (comap_padicComplexInt p) p).subtype) =
+        p ^ 𝒢.jac.pRank p) :
+    ∃ (E : IntermediateField k ℂ_[p]) (_ : FiniteDimensional k E) (_ : Algebra K E)
+      (_ : IsScalarTower K E ℂ_[p]) (a t : ℕ)
+      (Y : Fin t → SAV.AbVar (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)))),
+      (∀ i (x : (Y i).Point (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)))),
+        p • x = 0 → x = 0) ∧
+      ∀ n, b ≤ n → ∀ (qZ : ZQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p b n)
+        (𝒥Z : qZ.curve.AbelJacobiSystem),
+        ∃ 𝒜 : (ofTC ((imageAV qZ 𝒥Z (Standard.multTate (ofTC 𝒥.J) (PadicComplexInt p) p ⊔
+            (p : ℤ_[p]) • connected 𝒥 z 𝒢 (comap_padicComplexInt p) p)).baseChange E)).GoodModel
+            (intSubring p E),
+          HasSpecialFactorization 𝒜 p a Y := by
+  obtain ⟨hWL, hWσ, hWcard⟩ := hW
+  obtain ⟨E, hE, _, _, t, Y, hY, hspl⟩ := exists_special_splitting p K 𝒥 z hg hp 𝒢 hf hb hsplit
+  have := isDiscreteValuationRing_intSubring hk E
+  -- `J[p^m](ℂ_p)` is finite
+  obtain ⟨r₀, hr₀⟩ := AV.tate_card (ofTC 𝒥.J) ℂ_[p] p
+  have hfin (m : ℕ) : Finite (Torsion 𝒥 ℂ_[p] (p ^ m)) :=
+    Nat.finite_of_card_ne_zero (by
+      rw [show Nat.card (Torsion 𝒥 ℂ_[p] (p ^ m)) = (p ^ m) ^ r₀ from hr₀ m]
+      exact pow_ne_zero _ (pow_ne_zero _ (Fact.out : p.Prime).ne_zero))
+  obtain ⟨a, ha⟩ := exists_card_div_mul_card_eq_pow hfin hb hWL hf hWcard
+  refine ⟨E, hE, ‹_›, ‹_›, a, t, Y, hY, fun n hn qZ 𝒥Z ↦ ?_⟩
+  have := hfin n
+  have : Finite (levelQuot 𝒥 z 𝒢 (comap_padicComplexInt p) p b n) := finite_levelQuot
+  -- `Σ_χ s_χ t_χ = [p^a]` on `B_n`
+  obtain ⟨R, hR, qD, 𝒥D, hsum⟩ := exists_rows_sum_eq hb qZ 𝒥Z _ hWL hL hWσ hsplit
+  rw [ha n hn] at hsum
+  -- piece 2 for the chosen rows, and the good model of `B_n`
+  choose 𝒟 r l hspl using fun χ : R ↦ hspl n hn χ.1 (hR χ.1 χ.2) (qD χ) (𝒥D χ)
+  obtain ⟨𝒜, F, G, hF, hG, hFG⟩ :=
+    exists_goodModel_prod_eq _ _ (pow_pos (Fact.out : p.Prime).pos a) hsum 𝒟
+  have := fun χ ↦ (hG χ).1
+  have hE := exists_smallE_descent qZ 𝒥Z _ hL hWσ
+  -- piece 3: the norm of `L_n` kills `s_χ`, so `G_χ` kills the image of `π_C`
+  refine ⟨𝒜, hasSpecialFactorization_of_splitting 𝒜 p a Y 𝒟 F G hFG r l fun R' _ f χ ↦
+    (hspl χ R' f).imp fun _ ↦ Exists.imp fun _ ↦ Exists.imp fun _ h ↦ ⟨h.1, h.2.1,
+      h.2.2 _ _ (toHom_deckNorm_comp_rowPull qZ 𝒥Z _ hWL (qD χ) (𝒥D χ) hE) 𝒜 (G χ) (hG χ)⟩⟩
+
+end Padic
+
+end SplitPieces
+
+end SectionConjecture

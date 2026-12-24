@@ -23,6 +23,20 @@ def api(path, *args):
     return json.loads(out) if out.strip() else None
 
 
+def mainline(count=40):
+    """The newest commits of main itself, without those that came in with a merged branch."""
+    commits = api("commits?sha=main&per_page=100")  # main's head comes first
+    known = {c["sha"]: c for c in commits}
+    out, sha = [], commits[0]["sha"]
+    while len(out) < count:
+        out.append(sha)
+        parents = (known.get(sha) or api(f"git/commits/{sha}"))["parents"]
+        if not parents:
+            break
+        sha = parents[0]["sha"]
+    return out
+
+
 def stale(runs, branches, landed):
     """The runs whose group is gone and hasn't landed."""
     return [r for r in runs if r["head_branch"].startswith("gh-readonly-queue/")
@@ -35,7 +49,7 @@ def main(argv):
             for r in api(f"actions/runs?event=merge_group&status={s}&per_page=100")["workflow_runs"]]
     refs = api("git/matching-refs/heads/gh-readonly-queue/")
     branches = {r["ref"].removeprefix("refs/heads/") for r in refs}
-    landed = {c["sha"] for c in api("commits?sha=main&per_page=100")}
+    landed = set(mainline())
     for r in stale(runs, branches, landed):
         print(f"{r['name']} {r['id']} for {r['head_branch']}: its merge group no longer exists")
         if "--dry-run" not in argv:

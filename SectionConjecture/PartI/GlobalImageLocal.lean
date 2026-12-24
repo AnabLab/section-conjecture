@@ -3,6 +3,7 @@ import SectionConjecture.PartI.MetroClassesLim
 import SectionConjecture.PartI.MetroIndex
 import SectionConjecture.PartI.PermutationLevels
 import SectionConjecture.Standard.HochschildSerreCupRational
+import SectionConjecture.Standard.OrbitShapiroFinrank
 
 /-!
 # The local group of P3: dimension and the bottom filtration step
@@ -13,7 +14,7 @@ extension `k` of `ℚ_p`, `P ≤ Γ` is open of finite index, and the coefficien
 
 ## Dimension (`localH2_finrank_eq`)
 
-* `finrank_H2_ratPermRep_eq_finsum` (`sorry`): Shapiro's lemma. The dimension of
+* `finrank_H2_ratPermRep_eq_finsum`: Shapiro's lemma. The dimension of
   `H²(Q, ℚ_p[Γ/P](1))` is the sum over the orbits of `Q` on `Γ/P` of the dimensions of
   `H²(Q_x, ℚ_p(1))` on the stabilizers.
 * `finrank_H2_ratTwist_of_isOpen` (`sorry`): on an open subgroup `U` of `Π_v`, with image `G_L`
@@ -131,7 +132,30 @@ theorem finrank_H2_ratPermRep_eq_finsum (P : Subgroup (Gamma ρ)) [Finite (Gamma
         Module.finrank ℚ_[p] (continuousCohomology 2 (TopRep.res
           (w.comp ((MulAction.stabilizer (Gamma ρ) (Quotient.out O)).comap
             ((AbelianSplitting.toGammaHom ρ s).comp w)).subtype) (ratTwistRep p χ 1))) := by
-  sorry
+  classical
+  let I := Gamma ρ ⧸ P
+  let g := (AbelianSplitting.toGammaHom ρ s).comp w
+  let _ : MulAction Q I := MulAction.compHom I g
+  let X := TopRep.res w (ratTwistRep p χ 1)
+  let Y := TopRep.res w (ratPermRep p s χ P)
+  let d : OrbitShapiro.Coordinates Q I X Y :=
+    { e := ContinuousLinearEquiv.refl ℚ_[p] (I → ℚ_[p])
+      comm := fun q i y ↦ by
+        change ((ratChar p χ (OuterPullback.proj ρ (w q)) : ℚ_[p]ˣ) : ℚ_[p]) •
+          (y ((g q)⁻¹ • (g q • i))) =
+            (((ratChar p χ ^ 1) (OuterPullback.proj ρ (w q)) : ℚ_[p]ˣ) : ℚ_[p]) • (y i)
+        rw [inv_smul_smul, pow_one] }
+  -- The orbits of `Q` on `Γ/P` are those of the image of `Q` in `Γ`.
+  have horbit (i j : I) : i ∈ MulAction.orbit Q j ↔ i ∈ MulAction.orbit g.range j :=
+    ⟨fun ⟨q, hq⟩ ↦ ⟨⟨g q, q, rfl⟩, hq⟩, fun ⟨⟨_, q, rfl⟩, hq⟩ ↦ ⟨q, hq⟩⟩
+  let _ : Fintype (MulAction.orbitRel.Quotient g.range I) := Fintype.ofFinite _
+  rw [finsum_eq_sum_of_fintype]
+  refine OrbitShapiro.finrank_eq_sum d (fun O ↦ Quotient.out O) hw (fun i ↦ ?_)
+    (fun O O' h ↦ ?_) 2 (fun O ↦ hfin _ (hw _))
+  · refine ⟨Quotient.mk _ i, (horbit _ _).mpr ?_⟩
+    exact MulAction.mem_orbit_symm.mp (Quotient.mk_out (s := MulAction.orbitRel g.range I) i)
+  · rw [← Quotient.out_eq O, ← Quotient.out_eq O']
+    exact Quotient.sound ((horbit _ _).mp h)
 
 end Shapiro
 
