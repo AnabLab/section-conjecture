@@ -221,15 +221,19 @@ private theorem compat_key {C J A B : AGp (Sp k)} {P₁ : Lines X (PicCore.over 
 set_option maxHeartbeats 400000 in
 /-- The pointed Albanese property by duality (cf. Milne, *Jacobian Varieties*, Prop. 6.1).
 If `E` represents Pic⁰ of `(X,x)` and `C ⊂ E` is its abelian part, the dual of `C`
-is the Albanese variety of `(X,x)`. -/
-theorem pointed_albanese [GeometricallyConnected X.π] {E C J : AGp (Sp k)}
+is the Albanese variety of `(X,x)`. Its map classifies the transposed restriction
+of the universal family. -/
+theorem pointed_albanese_with_family [GeometricallyConnected X.π] {E C J : AGp (Sp k)}
     {P : Lines X (PicCore.over E.alg)} (r : RepresentsZero X x E P) {i : C ⟶ E} (hi : IsAbPart i)
     {Q : Bi C J} (q : IsDual C J Q) :
-    ∃ b : X ⟶ J.alg, x ≫ b = J.zeroHom ∧ ∀ A : AGp (Sp k), A.AbVar →
-      ∀ f : X ⟶ A.alg, x ≫ f = A.zeroHom → ∃! ψ : J ⟶ A, b ≫ ψ.alg = f := by
+    ∃ b : X ⟶ J.alg, x ≫ b = J.zeroHom ∧
+      specializeLine C.alg (toOver b) Q =
+        (pullbackSymmetry C.alg.π X.π).hom.picMap (specializeLine X (toOver i.alg) P) ∧
+      ∀ A : AGp (Sp k), A.AbVar →
+        ∀ f : X ⟶ A.alg, x ≫ f = A.zeroHom → ∃! ψ : J ⟶ A, b ≫ ψ.alg = f := by
   obtain ⟨b, hb0, hb⟩ := pointed_map r (i := i) q
   let P₁ : Lines X (PicCore.over C.alg) := specializeLine X (toOver i.alg) P
-  refine ⟨b, hb0, ?_⟩
+  refine ⟨b, hb0, hb, ?_⟩
   intro A hA f hf
   obtain ⟨B, R, d⟩ := DualTheory.exists_dual hA
   -- `ψ` and `χ` adjoint: `ψ` factors `f` iff `χ` pulls `P₁` to `f^* R`.
@@ -255,4 +259,84 @@ theorem pointed_albanese [GeometricallyConnected X.π] {E C J : AGp (Sp k)}
   subst e
   apply d.swap.rep.hom_ext
   rw [← Bi.pull_right, ← Bi.pull_right, hadj, hψ]
+
+/-- The pointed Albanese property by duality (cf. Milne, *Jacobian Varieties*, Prop. 6.1).
+If `E` represents Pic⁰ of `(X,x)` and `C ⊂ E` is its abelian part, the dual of `C`
+is the Albanese variety of `(X,x)`. -/
+theorem pointed_albanese [GeometricallyConnected X.π] {E C J : AGp (Sp k)}
+    {P : Lines X (PicCore.over E.alg)} (r : RepresentsZero X x E P) {i : C ⟶ E} (hi : IsAbPart i)
+    {Q : Bi C J} (q : IsDual C J Q) :
+    ∃ b : X ⟶ J.alg, x ≫ b = J.zeroHom ∧ ∀ A : AGp (Sp k), A.AbVar →
+      ∀ f : X ⟶ A.alg, x ≫ f = A.zeroHom → ∃! ψ : J ⟶ A, b ≫ ψ.alg = f := by
+  obtain ⟨b, hb, _, hfac⟩ := pointed_albanese_with_family r hi q
+  exact ⟨b, hb, hfac⟩
+
+open scoped CategoryTheory.MonObj
+
+private lemma specialize_constant_swap {C : SchFT k} (y : star k ⟶ X)
+    (P₁ : Lines X (PicCore.over C)) :
+    specializeLine C (toOver (X.toBase ≫ y)) (swapLines P₁) =
+      swapLines (twist X (atBase y P₁)) := by
+  simp only [specializeLine, swapLines, twist, atBase, Scheme.Hom.picMap_picMap]
+  congr 2
+  apply pullback.hom_ext <;>
+    simp only [Category.assoc, pullbackSymmetry_hom_comp_fst, pullbackSymmetry_hom_comp_snd]
+  · erw [changeParam_snd, sliceLeft_fst]
+    change pullback.snd C.π X.π ≫ X.π ≫ y.hom =
+      (pullbackSymmetry C.π X.π).hom ≫ pullback.snd X.π C.π ≫ C.π ≫ y.hom
+    rw [pullbackSymmetry_hom_comp_snd_assoc]
+    exact (pullback.condition_assoc _).symm
+  · erw [changeParam_fst, sliceLeft_snd]
+    simp
+
+private lemma specialize_div {C J : AGp (Sp k)} {Q : Bi C J} (q : IsDual C J Q)
+    (a b : PicCore.over X ⟶ PicCore.over J.alg) :
+    letI : GrpObj (PicCore.over J.alg) := J.overGrp
+    specializeLine C.alg (a / b) Q = specializeLine C.alg a Q - specializeLine C.alg b Q := by
+  let : GrpObj (PicCore.over J.alg) := J.overGrp
+  let e : Sec J X.π ≃+ Additive (PicCore.over X ⟶ PicCore.over J.alg) := Sec.pushOver
+  let f := (q.rep.evaluate (PicCore.over X)).comp e.symm.toAddMonoidHom
+  have hf (g : PicCore.over X ⟶ PicCore.over J.alg) :
+      f (Additive.ofMul g) = specializeLine C.alg g Q := by
+    change specializeLine C.alg ((secOver J (PicCore.over X)) (e.symm (Additive.ofMul g))) Q = _
+    congr 2
+  rw [← hf (a / b), ← hf a, ← hf b]
+  change f (Additive.ofMul a - Additive.ofMul b) = _
+  exact map_sub f _ _
+
+/-- The pointed Albanese morphism translates when its defining Picard family is
+renormalized at another rational point. This is the change-of-base-point identity
+in Milne, *Jacobian Varieties*, §2. -/
+theorem pointed_map_translate {C J : AGp (Sp k)} {Q : Bi C J} (q : IsDual C J Q)
+    (y : star k ⟶ X) {P₁ P₁' : Lines X (PicCore.over C.alg)} {b b' : X ⟶ J.alg}
+    (hb : specializeLine C.alg (toOver b) Q = (pullbackSymmetry C.alg.π X.π).hom.picMap P₁)
+    (hb' : specializeLine C.alg (toOver b') Q = (pullbackSymmetry C.alg.π X.π).hom.picMap P₁')
+    (hy : y ≫ b' = J.zeroHom)
+    (hP : ∃ M : (PicCore.over C.alg).left.Pic, P₁' = P₁ - twist X M) :
+    letI : GrpObj (PicCore.over J.alg) := J.overGrp
+    toOver b' = toOver b / toOver (X.toBase ≫ y ≫ b) := by
+  change specializeLine C.alg (toOver b) Q = swapLines P₁ at hb
+  change specializeLine C.alg (toOver b') Q = swapLines P₁' at hb'
+  let : GrpObj (PicCore.over J.alg) := J.overGrp
+  obtain ⟨M, hM⟩ := hP
+  have hyP : atBase y P₁' = 0 := by
+    rw [← atRat_swap y P₁']
+    apply (specialize_point_eq_zero y _).mp
+    rw [← hb', specializeLine_specializeLine,
+      show toOver y ≫ toOver b' = toOver (y ≫ b') from rfl, hy]
+    exact rep_zero q.rep
+  have hM' : atBase y P₁ = M := by
+    rw [hM, map_sub, atBase_twist] at hyP
+    exact sub_eq_zero.mp hyP
+  have hconstant : specializeLine C.alg (toOver (X.toBase ≫ y ≫ b)) Q =
+      swapLines (twist X M) := by
+    rw [← Category.assoc X.toBase y b,
+      show toOver ((X.toBase ≫ y) ≫ b) = toOver (X.toBase ≫ y) ≫ toOver b from rfl,
+      ← specializeLine_specializeLine, hb, specialize_constant_swap, hM']
+  have he : specializeLine C.alg (toOver b') Q =
+      specializeLine C.alg (toOver b / toOver (X.toBase ≫ y ≫ b)) Q := by
+    rw [specialize_div q, hb, hb', hconstant, hM, map_sub]
+  exact (q.rep.universal _ (Neutral.specialize q.rep.neutral _)
+    (q.rep.based.specialize (toOver b'))).unique rfl he.symm
+
 end SectionConjecture.JacobianExistence
