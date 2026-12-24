@@ -1,3 +1,4 @@
+import SectionConjecture.AbelianVarieties.Cube.BaseChange
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
 
 /-!
@@ -11,6 +12,8 @@ as `ψ ∘ [p]`. Duality gives `[p^D] = V^D ∘ F^D = [p] ∘ ψᵛ ∘ F^D` on 
 We express this factorization by its kernel criterion and prove its iteration on points.
 In Lemma 4.1 (`splitlocal.tex`, lines 179–191), `[p^a]` on the geometric special fibre
 factors through a product of abelian varieties over the geometric residue field.
+`exists_common_frobeniusBound` deduces one exponent for the fixed list of factors from
+the geometric input `exists_frobeniusBound_of_no_geometric_p_torsion`.
 `GoodModel.frobeniusBound_of_factorization` transfers a common bound `D₀` on the factors
 to the bound `D₀ * (a + 1)` on the model, independently of the size of the product.
 -/
@@ -84,6 +87,63 @@ def SAV.AbVar.FrobeniusBound {k : Type} [Field k] (Y : SAV.AbVar k) (p : ℕ) [F
     (D : ℕ) : Prop :=
   ∀ (R : Type) [CommRing R] [CharP R p] (f : k →+* R) (y : GroupPoint Y.sch f),
     pointFrobenius Y.sch p D f y = 0 → p ^ (D - 1) • y = 0
+
+namespace SectionConjecture
+
+/-- The geometric step of Lemma 2.2 (`intnorms.tex`, lines 113–126), also used for the
+factors of Lemma 4.1 (§4, `splitlocal.tex`, lines 179–191). This needs further decomposition.
+
+The fibre `X` of `G` at `j` is an abelian variety with `X[p](k) = 0`. A polarization gives
+an isogeny `X → Xᵛ`. Each point of `Xᵛ[p](k)` lifts to a point of `X(k)` whose `p`-multiple
+lies in the finite kernel. The lift has finite order prime to `p` by hypothesis, so its
+image is zero. Thus the finite scheme `H = Xᵛ[p]` has just one closed point and is connected.
+Its Artinian local coordinate ring has nilpotent augmentation ideal `I`. Choose `D ≥ 2`
+with `I^(p^D) = 0`. Relative Frobenius pulls the generators of the twisted augmentation
+ideal back to `p^D`-th powers in `I`, so `F^D` on `Xᵛ` kills `H` scheme-theoretically.
+It descends along the faithfully flat quotient by `H`, giving `F^D = ψ ∘ [p]`.
+
+Dualizing gives `V^D = [p] ∘ ψᵛ` on the twist of `X`. Since `V^D ∘ F^D = [p^D]`, the
+difference `[p^(D-1)] - ψᵛ ∘ F^D` maps `X` into `X[p]`. It is constant because the target
+is affine and `Γ(X, 𝒪) = k`, hence zero as a homomorphism. This cancels `[p]` and proves
+the kernel inclusion over every test algebra, including nonreduced ones. Indeed, over
+`f : k →+* R` the points of `X` are the points of `G` over `f.comp j`, and relative
+Frobenius acts by precomposition with the spectrum of the `p^D`-power map on `R`. -/
+theorem exists_frobeniusBound_of_no_geometric_p_torsion {S : Type} [CommRing S]
+    (G : Over (Spec (.of S))) [GrpObj G] [IsCommMonObj G] [IsProper G.hom]
+    [GeometricallyConnected G.hom] [Smooth G.hom] (p : ℕ) [Fact p.Prime]
+    {k : Type} [Field k] [IsAlgClosed k] [CharP k p] (j : S →+* k)
+    (h : ∀ x : GroupPoint G j, p • x = 0 → x = 0) :
+    ∃ D : ℕ, 2 ≤ D ∧ ∀ (R : Type) [CommRing R] [CharP R p]
+      (f : k →+* R) (x : GroupPoint G (f.comp j)),
+      pointFrobenius G p D (f.comp j) x = 0 → p ^ (D - 1) • x = 0 := by
+  sorry
+
+/-- One Frobenius exponent for the fixed list in Lemma 4.1 (§4, `splitlocal.tex`,
+lines 179–191). Iterate the bound of Lemma 2.2 (`intnorms.tex`, lines 113–126) at each
+factor up to a common multiple. Twice the product works even for the empty list. -/
+theorem exists_common_frobeniusBound (p : ℕ) [Fact p.Prime]
+    {k : Type} [Field k] [IsAlgClosed k] [CharP k p] {t : ℕ} (Y : Fin t → SAV.AbVar k)
+    (hY : ∀ i (x : (Y i).Point k), p • x = 0 → x = 0) :
+    ∃ D₀ : ℕ, 2 ≤ D₀ ∧ ∀ i, (Y i).FrobeniusBound p D₀ := by
+  choose D hD hF using fun i =>
+    exists_frobeniusBound_of_no_geometric_p_torsion (Y i).sch p (RingHom.id k) (hY i)
+  let D₀ := 2 * ∏ i, D i
+  have hD₀ : 2 ≤ D₀ :=
+    Nat.le_mul_of_pos_right 2 (Finset.prod_pos fun i _ => lt_of_lt_of_le (by decide) (hD i))
+  refine ⟨D₀, hD₀, fun i => ?_⟩
+  have hdvd : D i ∣ D₀ := dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem D (Finset.mem_univ i)) 2
+  obtain ⟨r, hr⟩ := hdvd
+  rw [hr] at hD₀ ⊢
+  have hrpos : 1 ≤ r := Nat.pos_of_mul_pos_left (lt_of_lt_of_le (by decide) hD₀)
+  have he : (D i - 1) * r ≤ D i * r - 1 := by
+    rw [Nat.sub_mul, Nat.one_mul]
+    exact Nat.sub_le_sub_left hrpos _
+  intro R _ _ f x hx
+  have hz := iterate_pointFrobenius (Y i).sch p (RingHom.id k) (D := D i) (hF i R) r f x hx
+  obtain ⟨m, hm⟩ := pow_dvd_pow p he
+  rw [hm, Nat.mul_comm _ m, mul_smul, hz, smul_zero]
+
+end SectionConjecture
 
 namespace SAV.AbVar.GoodModel
 
