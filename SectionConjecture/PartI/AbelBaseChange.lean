@@ -1,4 +1,5 @@
 import SectionConjecture.Inputs.Classical
+import SectionConjecture.PartI.AbelGraph
 import SectionConjecture.PartI.MarkedExtension
 import SectionConjecture.PartI.MarkedTests
 import SectionConjecture.PartI.PointField
@@ -24,7 +25,7 @@ namespace SectionConjecture.PartI
 
 open IsDedekindDomain
 open OAI.NumberTheory.Transcendence.Arith.Local (Qpbar)
-open scoped _root_.NumberField
+open scoped _root_.NumberField TensorProduct
 
 local instance (p : Nat.Primes) : Fact p.val.Prime := ⟨p.property⟩
 
@@ -105,6 +106,78 @@ theorem prodMap_preimage_eq_of_agree {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F
 
 variable {L : Type} [Field L] [NumberField L]
 
+/-- **Marks do not depend on the comparison of algebraic closures** (draft §8, `sec:joint`,
+first paragraph, where the marks are the points of the local sections; local injectivity as in
+the proof of `lem:avoid`, cutjoint.tex l.45–48: "The full local Kummer map is injective over a
+local field"). Two marked residue graphs at `p`, for comparisons `φ` and `φ'` of algebraic
+closures, that take the same values `e` on the algebraic constants are equal.
+
+Both graphs come from marks at the place of `K` below `e`. Write `φ' = h ∘ φ` with `h ∈ G_K`,
+and move the mark for `φ'` by a lift of `f h` to `Gal(Ω/F)`. It becomes a mark for `φ` up to the
+closed commutator of the geometric group. Two integral local embeddings agreeing on `K` differ by
+a local Galois element, and equivariance absorbs it into the twist; agreement on the constants
+then makes the twists agree on the geometric function field. With maximal domains, both marks
+restrict to the geometric function field as points of the curve over the completion, with the
+same local section in the geometrically abelian fundamental group. Their difference in the
+Jacobian has zero Kummer class, so it vanishes, and the points agree. This needs further
+decomposition. -/
+theorem markedResidueGraphs_eq_of_constants (ci : ClassicalInputs)
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) {f : GK K F → Pi1 K F}
+    (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    {φ φ' : AlgebraicClosure K ≃ₐ[K] Kbar K F} {p : ℕ} [Fact p.Prime]
+    {e : Kbar K F →+* Qpbar p} {G G' : Set (Ω F × Qpbar p)}
+    (hG : G ∈ markedResidueGraphs φ f p) (hG' : G' ∈ markedResidueGraphs φ' f p)
+    (he : ∀ a : Kbar K F, ((a : Ω F), e a) ∈ G) (he' : ∀ a : Kbar K F, ((a : Ω F), e a) ∈ G') :
+    G = G' := by
+  sorry
+
+/-- **A mark of the restricted section from a mark of `f`** (draft §8, `sec:joint`, first
+paragraph: "by base extension along each embedding"; `lem:graph`, proof, l.115–116: "the marks all
+come by base extension"). Let `E` be the function field of the curve over `L`, embedded by `κ`
+onto the compositum of `F` with the image of `L`, and restrict the section to the absolute Galois
+group of that image. At a place `w` of `L` over an odd prime, for embeddings of the constants
+compatible with `w`, some comparison `φ'` of algebraic closures has a marked residue graph with
+those constants which a mark of the restricted section at `w` with maximal domain has on `E`.
+
+Identify `Gal(Ω/E)` with the automorphisms over `F` fixing the image of `L`, and the arithmetic
+fundamental groups compatibly, as `MarkedConstantExtension` does for its own model of the
+compositum; restrict the section with `exists_abelian_section_lift`. Choose `φ'` so that the
+decomposition group at `w` maps into the one at the place `v` of `K` below `w`. Pull a mark of
+`f` for `φ'` at `v` with maximal domain (`hmk`, `MarkedPlace.exists_maximalDomain`) back as in
+`MarkedConstantExtension.exists_pullback_residue`; its decomposition lifts restrict exactly. A
+twist over `F` fixing the image of `L` aligns the constants with `e`. This needs further
+decomposition. -/
+theorem exists_baseChange_marks_of_comparison (hF : IsCurveFunctionField K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (hmk : ∀ (φ' : AlgebraicClosure K ≃ₐ[K] Kbar K F) (w : HeightOneSpectrum (𝓞 K)),
+      Nonempty (MarkedPlace φ' f (SAV.Place.finite w)))
+    (i₀ : L →+* Kbar K F) (hK : ∀ a : K, ∃ t : L, i₀ t = algebraMap K (Kbar K F) a)
+    (E : Type) [Field E] [Algebra L E] (κ : E →+* Ω F)
+    (hκ : ∀ t : L, κ (algebraMap L E t) = (i₀ t : Ω F))
+    (hE : κ.fieldRange =
+      ((Kbar K F).val.toRingHom.comp i₀).fieldRange ⊔ (algebraMap F (Ω F)).fieldRange) :
+    ∃ (φE : AlgebraicClosure L ≃ₐ[L] Kbar L E) (fE : GK L E → Pi1 L E),
+      Continuous fE ∧ (∀ g, pi1Res L E (fE g) = g) ∧
+      (∀ g h, fE (g * h) * (fE g * fE h)⁻¹ ∈
+        (⁅(pi1Res L E).ker, (pi1Res L E).ker⁆ : Subgroup (Pi1 L E)).topologicalClosure) ∧
+      ∀ (p : Nat.Primes), Odd p.val → ∀ w : HeightOneSpectrum (𝓞 L),
+        ‖(p.val : (SAV.Place.finite w).Completion)‖ < 1 →
+        ∀ (e : Kbar K F →+* Qpbar p)
+          (β : AlgebraicClosure (SAV.Place.finite w).Completion →+* Qpbar p),
+          IsIntegralLocalEmbedding w β →
+          (∀ t : L, e (i₀ t) = β (algebraMap (SAV.Place.finite w).Completion _
+            (algebraMap L (SAV.Place.finite w).Completion t))) →
+          ∃ (φ' : AlgebraicClosure K ≃ₐ[K] Kbar K F), ∃ G ∈ markedResidueGraphs φ' f p,
+            (∀ a : Kbar K F, ((a : Ω F), e a) ∈ G) ∧
+            ∃ Z : MarkedPlace φE fE (SAV.Place.finite w), Z.HasMaximalDomain ∧
+              ∀ (y : E) (z : Qpbar p), (κ y, z) ∈ G ↔
+                ∃ h : algebraMap E (Ω E) y ∈ Z.W, β (Z.r ⟨_, h⟩) = z := by
+  sorry
+
 /-- **Base change of the section and of its marks** (draft §8, `sec:joint`, first paragraph:
 "Over a common finite field of definition of the embeddings of `K` the family of points gives a
 tuple on `X` at every permitted place of that field, by base extension along each embedding").
@@ -148,7 +221,12 @@ theorem exists_baseChange_marks (ci : ClassicalInputs) (hF : IsCurveFunctionFiel
             ∃ Z : MarkedPlace φE fE (SAV.Place.finite w), Z.HasMaximalDomain ∧
               ∀ (y : E) (z : Qpbar p), (κ y, z) ∈ G ↔
                 ∃ h : algebraMap E (Ω E) y ∈ Z.W, β (Z.r ⟨_, h⟩) = z := by
-  sorry
+  obtain ⟨φE, fE, hcE, hrE, haE, hmE⟩ := exists_baseChange_marks_of_comparison hF f hcont hres
+    hab hmk i₀ hK E κ hκ hE
+  refine ⟨φE, fE, hcE, hrE, haE, fun p hp w hw e β hβ hc G hG hGe ↦ ?_⟩
+  obtain ⟨φ', G', hG', hG'e, Z, hZ, hZG⟩ := hmE p hp w hw e β hβ hc
+  obtain rfl := markedResidueGraphs_eq_of_constants ci hF hg hres hab hG hG' hGe hG'e
+  exact ⟨Z, hZ, hZG⟩
 
 /-- **The based Abel map detects residue graphs** (draft §8, `lem:graph`, first paragraph:
 "A graph condition is an abelian test by the Abel difference on the target curve"). Let `E` be
@@ -178,7 +256,110 @@ theorem exists_abel_embedding (ci : ClassicalInputs) (hF : IsCurveFunctionField 
               PointKummer.reduce A r₂ (A.map (IsScalarTower.toAlgHom L E (Ω E)) a) ↔
             ∀ (y : E) (z : R), (∃ h : algebraMap E (Ω E) y ∈ W₁, r₁ ⟨_, h⟩ = z) ↔
               ∃ h : algebraMap E (Ω E) y ∈ W₂, r₂ ⟨_, h⟩ = z) := by
-  sorry
+  obtain ⟨hWc, hWn, hWres⟩ := hW
+  let M := ((Kbar K F).val.toRingHom.comp i₀).fieldRange
+  -- The rational point is a constant there, so the constants of `K` lie in the image of `L`.
+  have hKM (a : K) : ∃ t : L, i₀ t = algebraMap K (Kbar K F) a := by
+    let c : Kbar K F := algebraMap K (Kbar K F) a
+    have hy : algebraMap F (Ω F) (algebraMap K F a) = (c : Ω F) :=
+      (IsScalarTower.algebraMap_apply K F (Ω F) a).symm
+    have hmem : (c : Ω F) ∈ M ⊔ (algebraMap F (Ω F)).fieldRange :=
+      (le_sup_right : (algebraMap F (Ω F)).fieldRange ≤ M ⊔ _) ⟨algebraMap K F a, hy⟩
+    obtain ⟨d, hd⟩ := hWres _ hmem (hWc c)
+    obtain ⟨t, ht⟩ := d.property
+    refine ⟨t, Subtype.ext ?_⟩
+    change ((i₀ t : Kbar K F) : Ω F) = c
+    by_contra hne
+    let v : Kbar K F := c - i₀ t
+    have hv : (v : Ω F) ≠ 0 := sub_ne_zero.mpr (Ne.symm hne)
+    have hunit : IsUnit (⟨v, hWc v⟩ : W) := isUnit_iff_exists_inv.mpr
+      ⟨⟨(v : Ω F)⁻¹, hWc v⁻¹⟩, Subtype.ext (mul_inv_cancel₀ hv)⟩
+    have h1 : W.valuation (v : Ω F) = 1 := (W.valuation_eq_one_iff _).mp hunit
+    have hdv : (c : Ω F) - (d : Ω F) = (v : Ω F) := by
+      rw [← ht]
+      rfl
+    rw [hdv, h1] at hd
+    exact lt_irrefl _ hd
+  choose u hu using hKM
+  let jK : K →+* L :=
+    { toFun := u
+      map_one' := i₀.injective (by rw [hu, map_one, map_one])
+      map_mul' := fun a b ↦ i₀.injective (by rw [hu, map_mul, map_mul, hu, hu])
+      map_zero' := i₀.injective (by rw [hu, map_zero, map_zero])
+      map_add' := fun a b ↦ i₀.injective (by rw [hu, map_add, map_add, hu, hu]) }
+  have hjK (a : K) : i₀ (jK a) = algebraMap K (Kbar K F) a := hu a
+  have hrange (x : F) : algebraMap F (Ω F) x ∈ κ.fieldRange := by
+    rw [hE]
+    exact (le_sup_right : (algebraMap F (Ω F)).fieldRange ≤ M ⊔ _) ⟨x, rfl⟩
+  -- `E` is the extension of constants of `F` from `K` to `L`.
+  have hcurve : IsCurveFunctionField L E ∧ genus L E = genus K F := by
+    let : Algebra K L := jK.toAlgebra
+    let : Algebra K E := ((algebraMap L E).comp jK).toAlgebra
+    have : IsScalarTower K L E := .of_algebraMap_eq fun _ ↦ rfl
+    let : Algebra L (Kbar K F) := i₀.toAlgebra
+    have : IsScalarTower K L (Kbar K F) := .of_algebraMap_eq fun a ↦ (hjK a).symm
+    have : Algebra.IsAlgebraic K L := ⟨fun a ↦
+      (isAlgebraic_algebraMap_iff i₀.injective).mp (Algebra.IsAlgebraic.isAlgebraic (i₀ a))⟩
+    let κr : E ≃+* κ.fieldRange := κ.rangeRestrictFieldEquiv
+    let φ₀ : F →+* E :=
+      κr.symm.toRingHom.comp ((algebraMap F (Ω F)).codRestrict κ.fieldRange hrange)
+    have hφ (x : F) : κ (φ₀ x) = algebraMap F (Ω F) x :=
+      κ.rangeRestrictFieldEquiv_apply_symm_apply ⟨_, hrange x⟩
+    let φ : F →ₐ[K] E :=
+      { φ₀ with
+        commutes' := fun a ↦ κ.injective (by
+          change κ (φ₀ (algebraMap K F a)) = κ (algebraMap L E (jK a))
+          rw [hφ, hκ, hjK]
+          exact IsScalarTower.algebraMap_apply K F (Ω F) a |>.symm) }
+    let μ : L ⊗[K] F →ₐ[L] E :=
+      Algebra.TensorProduct.lift (Algebra.ofId L E) φ (fun _ _ ↦ mul_comm _ _)
+    have hμ (x : F) : μ ((1 : L) ⊗ₜ[K] x) = φ x :=
+      (Algebra.TensorProduct.lift_tmul _ _ _ _ _).trans (by rw [map_one, one_mul])
+    let : Algebra (L ⊗[K] F) E := μ.toAlgebra
+    have : IsScalarTower L (L ⊗[K] F) E := .of_algebraMap_eq fun x ↦ (μ.commutes x).symm
+    have : IsDomain (L ⊗[K] F) := ConstantExtension.tensor_domain L hF
+    let : Field (L ⊗[K] F) := (Algebra.TensorProduct.isField_of_isAlgebraic K L F
+      (Or.inl (inferInstance : Algebra.IsAlgebraic K L))).toField
+    have hsurj : Function.Surjective μ := by
+      intro y
+      let S : Subfield E := μ.toRingHom.fieldRange
+      have hle : M ⊔ (algebraMap F (Ω F)).fieldRange ≤ S.map κ := by
+        refine sup_le ?_ ?_
+        · rintro _ ⟨t, rfl⟩
+          exact Subfield.mem_map.mpr ⟨algebraMap L E t,
+            RingHom.mem_fieldRange.mpr ⟨algebraMap L (L ⊗[K] F) t, μ.commutes t⟩, hκ t⟩
+        · rintro _ ⟨x, rfl⟩
+          exact Subfield.mem_map.mpr ⟨φ x, RingHom.mem_fieldRange.mpr ⟨_, hμ x⟩, hφ x⟩
+      have hy : κ y ∈ M ⊔ (algebraMap F (Ω F)).fieldRange := by
+        rw [← hE]
+        exact ⟨y, rfl⟩
+      obtain ⟨z, hz, hzy⟩ := Subfield.mem_map.mp (hle hy)
+      obtain ⟨w, rfl⟩ := RingHom.mem_fieldRange.mp hz
+      exact ⟨w, κ.injective hzy⟩
+    have : IsFractionRing (L ⊗[K] F) E := IsFractionRing.of_algEquiv
+      (AlgEquiv.ofBijective (Algebra.ofId (L ⊗[K] F) E) ⟨μ.injective, hsurj⟩)
+    have hC : IsCurveFunctionField L E := ConstantExtension.curve hF E
+    exact ⟨hC, ConstantExtension.genus_eq hF hC⟩
+  obtain ⟨hC, hgenus⟩ := hcurve
+  -- The place `W` restricts to a rational place of `E`.
+  obtain ⟨P, hP, -, -⟩ := exists_rational_place_of_residue hC κ W
+    (fun a ↦ by
+      rw [hκ]
+      exact hWc (i₀ a))
+    (by
+      obtain ⟨x, hx⟩ := hWn
+      obtain ⟨y, hy⟩ := hrange x
+      exact ⟨y, hy ▸ hx⟩)
+    (fun x hx ↦ by
+      have hx' : κ x ∈ M ⊔ (algebraMap F (Ω F)).fieldRange := by
+        rw [← hE]
+        exact ⟨x, rfl⟩
+      obtain ⟨d, hd⟩ := hWres (κ x) hx' hx
+      obtain ⟨t, ht⟩ := d.property
+      refine ⟨t, ?_⟩
+      rw [hκ]
+      exact (congrArg (fun z ↦ W.valuation (κ x - z)) ht).trans_lt hd)
+  exact exists_abel_graph hC (by omega) hP
 
 /-- **Two Abel maps on an isomorphism graph** (draft §8, `lem:graph`, first paragraph). Let `E`
 be the compositum of `F` with the image of `L`, with `L` acting through `τ⁻¹ ∘ i`. Both sides
