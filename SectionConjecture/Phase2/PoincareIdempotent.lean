@@ -9,7 +9,8 @@ Conjecture* (24 September 2026): idempotents for saturated left ideals of repres
 endomorphisms (`exists_idempotent_of_leftIdeal`, for `lemma:height-decomposition`), and
 an integral idempotent with image a given abelian subvariety
 (`exists_subvariety_idempotent`, for `lemma:real-calculus`). The second follows from the
-first and the existence of the quotient by an abelian subvariety.
+first and an endomorphism killing the abelian subvariety, with kernel the subvariety up to
+bounded torsion.
 -/
 
 open SAV
@@ -37,14 +38,17 @@ theorem exists_idempotent_of_leftIdeal [CharZero k] [IsAlgClosed k] (G : AbVar k
     ∃ N : ℕ, 0 < N ∧ ∃ p ∈ J, p * p = N • p ∧ ∀ f ∈ J, f * p = N • f := by
   sorry
 
-/-- **Quotient by an abelian subvariety**, used with Poincaré reducibility in §2,
-`lemma:real-calculus`, of *The Abelian Zilber–Pink Conjecture* (24 September 2026).
-The quotient `G → G / B` exists as an abelian variety (Milne, *Abelian Varieties*,
-Chapter I, §8; Mumford, *Abelian Varieties*, §7, Theorem 4), and its kernel is the
-reduced group scheme `B`; on geometric points the kernel is exactly `B(k)`. -/
+/-- **An endomorphism killing an abelian subvariety, with kernel `B` up to bounded
+torsion**, used with Poincaré reducibility in §2, `lemma:real-calculus`, of *The Abelian
+Zilber–Pink Conjecture* (24 September 2026). Compose the quotient `G → G / B` (Milne,
+*Abelian Varieties*, Chapter I, §8; Mumford, *Abelian Varieties*, §7, Theorem 4) with an
+isogeny from `G / B` onto a Poincaré complement of `B` in `G`; the kernel is `B` plus a
+finite group, killed by some `m`. The kernel cannot be exactly `B` in general, since
+`G / B` need not embed in `G`. -/
 theorem exists_represented_quotient [CharZero k] [IsAlgClosed k] {G : AbVar k}
     (B : Subvariety G) :
-    ∃ π : G.Point k →+ G.Point k, Represented π ∧ ∀ y, π y = 0 ↔ y ∈ B.points := by
+    ∃ (π : G.Point k →+ G.Point k) (m : ℕ), 0 < m ∧ Represented π ∧
+      (∀ y ∈ B.points, π y = 0) ∧ ∀ y, π y = 0 → m • y ∈ B.points := by
   sorry
 
 /-- **Rational idempotent onto an abelian subvariety** (Poincaré reducibility), used in
@@ -84,17 +88,21 @@ theorem exists_subvariety_idempotent [CharZero k] [IsAlgClosed k] {G : AbVar k}
     exact hfn y hy
   obtain ⟨N, hN, p, ⟨hp, n, hn, hpn⟩, -, hfp⟩ :=
     exists_idempotent_of_leftIdeal G J (fun f hf => hf.1) hmul hsat
-  obtain ⟨π, hπ, hker⟩ := exists_represented_quotient B
-  have hπJ : π ∈ J := ⟨hπ, 1, one_pos, fun y hy => by rw [one_smul]; exact (hker y).mpr hy⟩
+  obtain ⟨π, m, hm, hπ, hπB, hker⟩ := exists_represented_quotient B
+  have hπJ : π ∈ J := ⟨hπ, 1, one_pos, fun y hy => by rw [one_smul]; exact hπB y hy⟩
   have hπp := hfp π hπJ
   set q : AddMonoid.End (G.Point k) := N • 1 - p with hq
-  have hqB (y : G.Point k) : q y ∈ B.points := by
-    refine (hker _).mp ?_
+  have hqB (y : G.Point k) : m • q y ∈ B.points := by
+    refine hker _ ?_
     have h := congrArg (fun φ : AddMonoid.End (G.Point k) => φ y) hπp
     change π (p y) = N • π y at h
     change π (N • y - p y) = 0
     rw [map_sub, h, map_nsmul, sub_self]
-  refine ⟨n • q, n * N, (((Represented.id.nsmul N).sub hp).nsmul n), Nat.mul_pos hn hN,
-    fun y => B.points.nsmul_mem (hqB y) n, fun y hy => ?_⟩
-  change n • (N • y - p y) = (n * N) • y
-  rw [smul_sub, hpn y hy, sub_zero, mul_smul]
+  refine ⟨(n * m) • q, n * m * N, (((Represented.id.nsmul N).sub hp).nsmul (n * m)),
+    Nat.mul_pos (Nat.mul_pos hn hm) hN, fun y => ?_, fun y hy => ?_⟩
+  · show (n * m) • q y ∈ B.points
+    rw [mul_smul]
+    exact B.points.nsmul_mem (hqB y) n
+  · show (n * m) • (N • y - p y) = (n * m * N) • y
+    rw [smul_sub, mul_comm n m, mul_smul m n (p y), hpn y hy, smul_zero, sub_zero,
+      ← mul_smul]
