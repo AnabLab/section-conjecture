@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.LocalPointTopology
+import SectionConjecture.Standard.FormalGroupTorsion
 import Mathlib.NumberTheory.Padics.Complex
 
 /-!
@@ -34,6 +35,20 @@ theorem exists_pos_nsmul_mem_of_isOpen {G : SAV.AbVar k} (O : OriginChart G) (s 
     (hs : Algebra.adjoin k (s : Set O.R) = ⊤) (U : AddSubgroup (G.Point ℂ_[p]))
     (hU : IsOpen[chartTopology O s ℂ_[p] hs] (U : Set (G.Point ℂ_[p])))
     (P : G.Point ℂ_[p]) : ∃ n : ℕ, 0 < n ∧ n • P ∈ U := by
-  sorry
+  let _ := chartTopology O s ℂ_[p] hs
+  obtain ⟨t, ht, htU⟩ := (hasBasis_nhds (L := ℂ_[p]) hs 0).mem_iff.mp (hU.mem_nhds U.zero_mem)
+  obtain ⟨F, hF⟩ := exists_scaledLaw_forall_exists_pos_nsmul_mem_chartBall (p := p) O hs
+  obtain ⟨n, hn, x, hx, hnear⟩ := hF P
+  obtain ⟨n', hn', x', hx', hnear'⟩ := hF (-P)
+  obtain ⟨j, hj⟩ := F.exists_forall_mul_pow_nsmul_mem_chartBall hnear ht.1
+  obtain ⟨j', hj'⟩ := F.exists_forall_mul_pow_nsmul_mem_chartBall hnear' ht.1
+  have hq : 0 < F.prime := F.hp.pos
+  refine ⟨n * n' * F.prime ^ j * F.prime ^ j', by positivity, htU ⟨_, ⟨?_, ?_⟩, zero_add _⟩⟩
+  · have h := hj (n' * F.prime ^ j')
+    rwa [hx, ← mul_smul, show n' * F.prime ^ j' * F.prime ^ j * n =
+      n * n' * F.prime ^ j * F.prime ^ j' by ring] at h
+  · have h := hj' (n * F.prime ^ j)
+    rwa [hx', ← mul_smul, smul_neg, show n * F.prime ^ j * F.prime ^ j' * n' =
+      n * n' * F.prime ^ j * F.prime ^ j' by ring] at h
 
 end SectionConjecture.Standard

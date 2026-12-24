@@ -1,6 +1,7 @@
 import SectionConjecture.PartI.SplitLocal
 import SectionConjecture.PartI.BoundedDifferent
 import SectionConjecture.Foundations.AbVarProduct
+import SectionConjecture.Standard.FormalGroupDivision
 
 /-!
 # Finitely many disks downstairs (#968, (eq:splitnear))
@@ -168,7 +169,13 @@ theorem exists_eq_pow_smul_of_reductionMod_eq_zero (hp : p ≠ 2) (E : Intermedi
       (Ideal.span {(p : PadicComplexInt p) ^ s}) x = 0) :
     ∃ y : A.Point ℂ_[p], 𝒜.reductionMod (W := PadicComplexInt p) rfl
         (Ideal.span {(p : PadicComplexInt p)}) y = 0 ∧ p ^ (s - 1) • y = x := by
-  sorry
+  induction s, hs using Nat.le_induction generalizing x with
+  | base => exact ⟨x, by rwa [pow_one] at hx, by simp⟩
+  | succ s hs ih =>
+    obtain ⟨y', hy', rfl⟩ := Standard.exists_nsmul_p_eq_of_reductionMod_eq_zero p hp E hE 𝒜 hs hx
+    obtain ⟨y, hy, rfl⟩ := ih hy'
+    refine ⟨y, hy, ?_⟩
+    rw [smul_smul, ← pow_succ', Nat.sub_add_cancel hs, Nat.add_sub_cancel]
 
 /-! ### Finitely many disks downstairs -/
 

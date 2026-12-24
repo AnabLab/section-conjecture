@@ -1,6 +1,7 @@
 import Mathlib.FieldTheory.AbsoluteGaloisGroup
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import TauCeti.Topology.Algebra.Group.Generation
+import SectionConjecture.Standard.LocalGaloisFiniteQuotients
 
 /-!
 # Finite generation of the absolute Galois group of a `p`-adic field
@@ -44,6 +45,14 @@ follows from it; `k : Type` keeps that step short. -/
 theorem isTopologicallyFinitelyGenerated_absoluteGaloisGroup (p : ℕ) [Fact p.Prime] (k : Type)
     [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] :
     IsTopologicallyFinitelyGenerated (Field.absoluteGaloisGroup k) := by
-  sorry
+  let := finiteExtensionValuativeRel ℚ_[p] k
+  let := finiteExtensionNormedFieldTopology ℚ_[p] k
+  have := finiteExtension_isNonarchimedeanLocalField ℚ_[p] k
+  have := finiteExtension_valuativeExtension ℚ_[p] k
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨g, hg⟩ := exists_topologicalClosure_closure_range_sup_eq_top
+    ⁅wildInertiaSubgroup k, wildInertiaSubgroup k⁆ (exists_generating_tuple_quotient_padic p k)
+  exact (Set.finite_range g).isTopologicallyFinitelyGenerated
+    (topologicalClosure_eq_top_of_sup_wildInertiaCommutator hg)
 
 end SectionConjecture.Standard

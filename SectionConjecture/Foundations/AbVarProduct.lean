@@ -248,6 +248,21 @@ theorem baseChangePointEquiv_map {M : Type} [CommRing M] [Algebra K M] [Algebra 
 
 end BaseChange
 
+section BaseChangePoints
+
+variable {K k L : Type} [Field K] [Field k] [Algebra K k] [Field L]
+  [Algebra K L] [Algebra k L] [IsScalarTower K k L]
+
+/-- The point equivalence for a base change recovers the original point. -/
+theorem baseChangePointEquiv_toBaseChange (A : AbVar K) (y : A.Point L) :
+    baseChangePointEquiv A L (toBaseChange (k := k) A y) = y := by
+  apply Additive.toMul.injective
+  apply Over.OverMorphism.ext
+  rw [baseChangePointEquiv_left]
+  exact toBaseChange_fst A y
+
+end BaseChangePoints
+
 /-! ### Conjugates and their product -/
 
 section Conjugates
@@ -629,11 +644,13 @@ theorem isNat_pointsEquiv [IsAlgClosed Ω] (W : Restriction k E F) :
     haveI : IsScalarTower k Ω M := IsScalarTower.of_algebraMap_eq fun _ => rfl
     congrArg Additive.toMul (W.conjPointEquiv_map f (Additive.ofMul p))
 
-/-- **(`eq:big`)**: over an algebraically closed field `Ω`, the Weil restriction
-`Res_{E/k} F` becomes the product of the conjugates `∏_σ F^σ` (Prop 7.2 and (`eq:big`),
-layerfinite.tex l.67–80 and l.114–118). -/
-theorem nonempty_baseChange_iso [IsAlgClosed Ω] (W : Restriction k E F) :
-    Nonempty ((W.abVar.baseChange Ω).toTC ≅ (F.conjProd k Ω).toTC) := by
+/-- The product isomorphism for Weil restriction induces the conjugate comparison on
+all affine points. -/
+theorem exists_baseChange_iso_with_points [IsAlgClosed Ω] (W : Restriction k E F) :
+    ∃ e : (W.abVar.baseChange Ω).toTC ≅ (F.conjProd k Ω).toTC,
+      ∀ (L : Type) [CommRing L] [Algebra Ω L]
+        (x : spec Ω L ⟶ (W.abVar.baseChange Ω).sch),
+        x ≫ TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom e.hom = W.pointsEquiv L x := by
   let e := AffinePoints.iso (fun L _ _ => pointsEquiv (Ω := Ω) W L) (isNat_pointsEquiv (Ω := Ω) W)
   have hom1 := AffinePoints.one_comp (e := e.hom) fun L _ _ => by
     rw [AffinePoints.comp_iso_hom]
@@ -649,7 +666,7 @@ theorem nonempty_baseChange_iso [IsAlgClosed Ω] (W : Restriction k E F) :
     exact pointsEquiv_symm_mul (Ω := Ω) W L p q
   let f : (W.abVar.baseChange Ω).toTC.toOver ⟶ (F.conjProd k Ω).toTC.toOver := e.hom
   let g : (F.conjProd k Ω).toTC.toOver ⟶ (W.abVar.baseChange Ω).toTC.toOver := e.inv
-  exact ⟨{
+  refine ⟨{
     hom := TauCeti.AlgebraicGeometry.AbelianVariety.Hom.mk' f hom1 hom2
     inv := TauCeti.AlgebraicGeometry.AbelianVariety.Hom.mk' g inv1 inv2
     hom_inv_id := TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom_injective (by
@@ -663,6 +680,46 @@ theorem nonempty_baseChange_iso [IsAlgClosed Ω] (W : Restriction k E F) :
         TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom_mk' f hom1 hom2,
         TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom_mk' g inv1 inv2,
         TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom_id]
-      exact e.inv_hom_id) }⟩
+      exact e.inv_hom_id) }, ?_⟩
+  intro L _ _ x
+  change x ≫ TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom
+    (TauCeti.AlgebraicGeometry.AbelianVariety.Hom.mk' f hom1 hom2) = _
+  exact (congrArg (x ≫ ·)
+    (TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom_mk' f hom1 hom2)).trans
+      (AffinePoints.comp_iso_hom _ _ L x)
+
+/-- **(`eq:big`)**: over an algebraically closed field `Ω`, the Weil restriction
+`Res_{E/k} F` becomes the product of the conjugates `∏_σ F^σ` (Prop 7.2 and (`eq:big`),
+layerfinite.tex l.67–80 and l.114–118). -/
+theorem nonempty_baseChange_iso [IsAlgClosed Ω] (W : Restriction k E F) :
+    Nonempty ((W.abVar.baseChange Ω).toTC ≅ (F.conjProd k Ω).toTC) := by
+  obtain ⟨e, _⟩ := W.exists_baseChange_iso_with_points (Ω := Ω)
+  exact ⟨e⟩
+
+/-- For a rational point, the component of the Weil-restriction comparison at an
+embedding is base change of the corresponding point over the original extension field. -/
+theorem conjPointEquiv_rational [IsAlgClosed Ω] (W : Restriction k E F)
+    (x : W.abVar.Point k) (σ : E →ₐ[k] Ω) :
+    conjProdPointEquiv F Ω
+        (W.conjPointEquiv Ω (toBaseChange (k := Ω) W.abVar (W.abVar.map (Algebra.ofId k Ω) x))) σ =
+      (conjTwistEquiv σ Ω F).symm
+        (F.map (Algebra.ofId E (Twist σ Ω)) (W.rationalEquiv x)) := by
+  simp only [conjPointEquiv, AddEquiv.trans_apply, AddEquiv.apply_symm_apply,
+    baseChangePointEquiv_toBaseChange,
+    AddEquiv.piCongrRight_apply]
+  rw [pointEquiv_map, piRingPointEquiv_apply]
+  congr 1
+  change F.map _ (F.map _ (F.map _ (W.pointEquiv k x))) =
+    F.map _ (F.map _ (W.pointEquiv k x))
+  rw [← F.map_comp, ← F.map_comp, ← F.map_comp]
+  apply congrArg (fun u ↦ F.map u (W.pointEquiv k x))
+  apply Algebra.TensorProduct.ext'
+  intro a c
+  change splitHom (k := k) (Ω := Ω) Ω (a ⊗ₜ[k] algebraMap k Ω c) σ =
+    algebraMap E (Twist σ Ω) (Algebra.TensorProduct.rid k E E (a ⊗ₜ[k] c))
+  rw [splitHom_tmul, Algebra.TensorProduct.rid_tmul]
+  change algebraMap Ω Ω (σ a) * algebraMap k Ω c = algebraMap Ω Ω (σ (c • a))
+  rw [Algebra.smul_def, map_mul, σ.commutes]
+  simp [mul_comm]
 
 end SectionConjecture.Weil.Restriction

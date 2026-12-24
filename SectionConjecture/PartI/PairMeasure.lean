@@ -45,17 +45,6 @@ section Helpers
 variable {R : Type} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
   {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
-omit [IsTopologicalRing R] [TopologicalSpace G] [IsTopologicalGroup G] in
-/-- A sum of maps of representations, evaluated. -/
-theorem TopRep.sum_hom_apply {A B : TopRep R G} {ι : Type*} (s : Finset ι) (f : ι → (A ⟶ B))
-    (v : A.V) : (∑ i ∈ s, f i).hom v = ∑ i ∈ s, (f i).hom v := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => rfl
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha, TopRep.hom_add,
-      ContIntertwiningMap.add_apply, ih]
-
 /-- A continuous linear map as a map of trivial representations. -/
 def trivialRepMap {A B : Type} [AddCommGroup A] [Module R A] [TopologicalSpace A]
     [IsTopologicalAddGroup A] [ContinuousSMul R A] [AddCommGroup B] [Module R B]
@@ -74,29 +63,6 @@ theorem quotientMapOfLE_eq_mapOfLE {Γ : Type} [Group Γ] {U V : Subgroup Γ} [U
     (h : U ≤ V) (x : Γ ⧸ U) : Subgroup.quotientMapOfLE h x = QuotientGroup.mapOfLE h x := by
   induction x using QuotientGroup.induction_on with
   | H x => rfl
-
-omit [IsTopologicalRing R] in
-theorem ContinuousCohomology.coeffMap_finset_sum_apply {X Y : TopRep R G} {ι : Type*}
-    (s : Finset ι) (f : ι → (X ⟶ Y)) (n : ℕ) (z : continuousCohomology n X) :
-    ContinuousCohomology.coeffMap (∑ i ∈ s, f i) n z =
-      ∑ i ∈ s, ContinuousCohomology.coeffMap (f i) n z := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    rw [Finset.sum_empty, Finset.sum_empty]
-    exact ConcreteCategory.congr_hom (ContinuousCohomology.map_id_zero n) z
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha, ← ih]
-    exact ConcreteCategory.congr_hom
-      (TauCeti.ContinuousCohomology.map_add (ContinuousMonoidHom.id G) (f a) (∑ i ∈ s, f i) n) z
-
-omit [IsTopologicalRing R] in
-/-- Coefficient maps are linear in the morphism: a scalar multiple, evaluated. -/
-theorem ContinuousCohomology.coeffMap_smul_apply {X Y : TopRep R G} (a : R) (f : X ⟶ Y) (n : ℕ)
-    (z : continuousCohomology n X) :
-    ContinuousCohomology.coeffMap (a • f) n z = a • ContinuousCohomology.coeffMap f n z :=
-  ConcreteCategory.congr_hom
-    (Functor.map_smul (TauCeti.ContinuousCohomology.continuousCohomologyFunctor R G n) a f) z
 
 omit [IsTopologicalRing R] in
 /-- Cup naturality for a map of the targets only: if `h ∘ P = P'` on coefficients, then
