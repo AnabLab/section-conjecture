@@ -1,4 +1,4 @@
-Make fifty-five TauCeti files compile with our Mathlib version.
+Make sixty-four TauCeti files compile with our Mathlib version.
 
 TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 
@@ -18,7 +18,10 @@ TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 - `ULift.ext` takes its two arguments explicitly,
 - instances of `IsZeroApply`, `IsAddApply` and `IsSMulApply` need their field,
 - `IsLocalization.AtPrime.equivQuotMaximalIdeal` is a ring isomorphism already,
-- the ramification index in `HeightOneSpectrum.valuation_liesOver` is `Ideal.ramificationIdx'`.
+- the ramification index in `HeightOneSpectrum.valuation_liesOver` is `Ideal.ramificationIdx'`,
+- `Ideal.ramificationIdx_pos` takes the ideal first,
+- `Valuation.map` takes a `→*₀` map and a proof that it is monotone, and
+  `Valuation.isEquiv_map_self_of_strictMono` takes `StrictMono` instead of injectivity.
 
 `Subgroup.card_ker_mul_card_range`, `Subgroup.relIndex_mul_card`,
 `MulAction.stabilizer_subgroupOf`, `Subgroup.isCoatom_of_index_prime` and
@@ -27,7 +30,8 @@ Some proofs needed other small changes: an `exact` in `Evens/Nontrivial` that ti
 rewrites whose lemma no longer matched because a continuity or equivariance argument is stated
 for `⇑e` but expected for the coerced homomorphism `⇑(e : G →* H)` (`Shapiro/Naturality`,
 `LowerCentralSeries/Graded/Basic`, `CompletedGroupAlgebra/DyadicCoordinate` and
-`CharacterDivision`); these now give the lemma its arguments or use `erw`.
+`CharacterDivision`); these now give the lemma its arguments or use `erw`. A `rw` in
+`Brauer/Basic` (`relBrInfl_map`) ran out of heartbeats; it is now a `congrArg`.
 
 The places and divisors of function fields and Riemann-Roch need six of the files (#259).
 `Different.Radical` needs two, `AffineModel/Extension` and
@@ -37,6 +41,8 @@ Continuous cohomology, `RepresentationTheory/Homological/ContCohomology`, needs 
 the pro-`p` groups and the completed group algebra, `Profinite/ProP` and
 `Profinite/CompletedGroupAlgebra`, the other twenty-six (#605). The tangent space at an
 augmentation point, `TangentSpace/Affine` and `Dimension`, needs two (#640, by Riccardo Brasca).
+The Brauer group of a local field and its invariant, `ClassFieldTheory/Brauer/MaximalUnramified`,
+and `GaloisCohomology/BrauerTorsion` need the other nine (#699).
 
 scripts/cache-get.sh applies this patch. None of the files compiled before, so no
 older cached file depends on their text, and the key in scripts/cache-key.sh can stay.
@@ -210,6 +216,28 @@ If you change a file that the cache already holds in compiled form, change the k
      exact (mem_integers_restrict_iff k F P' f).mpr (h f hf)
  
  /-- **`P' ∣ P` by valuations**: `P'` lies over `P` exactly when the restriction of its valuation
+--- a/TauCeti/FieldTheory/Galois/AbsoluteGaloisGroup/Extension.lean
++++ b/TauCeti/FieldTheory/Galois/AbsoluteGaloisGroup/Extension.lean
+@@ -117,7 +117,7 @@
+       (f := (separableClosureRingEquiv K L σ).symm.trans
+         (g.toRingEquiv.trans (separableClosureRingEquiv K L σ)))
+       fun c ↦ by
+-        simp only [RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
++        simp only [RingEquiv.trans_apply, AlgEquiv.coe_ringEquiv,
+           separableClosureRingEquiv_symm_algebraMap_base]
+         rw [IsScalarTower.algebraMap_apply K L (SeparableClosure L), AlgEquiv.commutes,
+           ← IsScalarTower.algebraMap_apply, separableClosureRingEquiv_algebraMap_base], by
+--- a/TauCeti/FieldTheory/GaloisCohomology/Coefficients.lean
++++ b/TauCeti/FieldTheory/GaloisCohomology/Coefficients.lean
+@@ -150,7 +150,7 @@
+     rw [← hi, Units.val_pow_eq_pow_val, IsUnit.unit_spec]
+   refine Additive.toMul.injective (Subtype.ext (Units.ext ?_))
+   simp only [Additive.toMul_smul, rootsOfUnity.coe_smul, AlgEquiv.smul_units_def, Units.coe_map,
+-    MonoidHom.coe_ofClass]
++    MonoidHom.coe_coe]
+   rw [hx, map_pow, AlgEquiv.commutes]
+ 
+ /-! ### The two maps of the Kummer sequence -/
 --- a/TauCeti/GroupTheory/Commutator.lean
 +++ b/TauCeti/GroupTheory/Commutator.lean
 @@ -244,7 +244,7 @@
@@ -335,6 +363,127 @@ If you change a file that the cache already holds in compiled form, change the k
      rcases Int.units_eq_one_or u with rfl | rfl
      · exact ⟨1, by simp⟩
      · exact ⟨a, by simp [ha]⟩
+--- a/TauCeti/NumberTheory/ClassFieldTheory/Brauer/Basic.lean
++++ b/TauCeti/NumberTheory/ClassFieldTheory/Brauer/Basic.lean
+@@ -384,7 +384,8 @@
+   refine (congrArg₂ (fun a b => ((relBrLevelCocycle K L σ c).1 (a, b) : UnitsCoeff K))
+     (continuousFiniteQuotientMap_mk _ hVU g) (continuousFiniteQuotientMap_mk _ hVU h)).trans ?_
+   refine (relBrLevelCocycle_apply K L σ c g h).trans ?_
+-  rw [← hres g, ← hres h]
++  refine (congrArg (fun p => ((embeddedUnitsEquivInvariants K L σ (Rep.toAdditive (c p))) :
++    UnitsCoeff K)) (congrArg₂ Prod.mk (hres g).symm (hres h).symm)).trans ?_
+   have hinfl : Additive.toMul (Rep.toAdditive
+       ((groupCohomology.mapCocycles₂ (AlgEquiv.restrictNormalHom L) (unitsInflationHom K L M) c)
+         (τ.restrictNormalHom g, τ.restrictNormalHom h))) =
+--- a/TauCeti/NumberTheory/LocalField/Different/Basic.lean
++++ b/TauCeti/NumberTheory/LocalField/Different/Basic.lean
+@@ -78,7 +78,7 @@
+     (FractionRing.algEquiv 𝒪[L] L).symm.toRingEquiv ?_
+   apply IsLocalization.ringHom_ext (nonZeroDivisors 𝒪[K])
+   ext a
+-  simp only [RingHom.coe_comp, Function.comp_apply, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
++  simp only [RingHom.coe_comp, Function.comp_apply, RingHom.coe_coe, AlgEquiv.coe_ringEquiv,
+     AlgEquiv.commutes, ← IsScalarTower.algebraMap_apply]
+   rw [IsScalarTower.algebraMap_apply 𝒪[K] 𝒪[L] L, AlgEquiv.commutes,
+     ← IsScalarTower.algebraMap_apply]
+--- a/TauCeti/NumberTheory/LocalField/NormalizedValuation.lean
++++ b/TauCeti/NumberTheory/LocalField/NormalizedValuation.lean
+@@ -126,7 +126,8 @@
+       (valuation K).toMonoidWithZeroHom)
+ 
+ private noncomputable def intValuation : Valuation K ℤᵐ⁰ :=
+-  (valuation K).map (valueGroupWithZeroIsoInt K : ValueGroupWithZero K →*₀o ℤᵐ⁰)
++  (valuation K).map (valueGroupWithZeroIsoInt K).toMonoidWithZeroHom
++    (valueGroupWithZeroIsoInt K).strictMono.monotone
+ 
+ private theorem intValuation_surjective : Function.Surjective (intValuation (K := K)) := by
+   intro z
+@@ -194,7 +195,7 @@
+   have h : intValuation (K := K) x = v x :=
+     DFunLike.congr_fun (Valuation.eq_of_isEquiv_of_surjective intValuation_surjective hv
+       ((Valuation.isEquiv_map_self_of_strictMono _
+-          (EquivLike.injective (valueGroupWithZeroIsoInt K))).trans
++          (valueGroupWithZeroIsoInt K).strictMono).trans
+         (ValuativeRel.isEquiv _ _))) x
+   rw [← h]
+   simp [normalizedValuationWithZero, intValuation, invMonoidWithZeroHom]
+@@ -424,7 +425,7 @@
+     ∃ n : ℤ, (γ : ValueGroupWithZero K) = valuation K (π : K) ^ n := by
+   have huni : (valuation K).IsUniformizer (π : K) :=
+     Valuation.isUniformizer_of_maximalIdeal_eq_span (valuation K) hπ.maximalIdeal_eq
+-  have hγ : γ ∈ (valuation K).valueGroup := by
++  have hγ : γ ∈ MonoidWithZeroHom.valueGroup (.ofClass (valuation K)) := by
+     apply MonoidWithZeroHom.mem_valueGroup
+     exact ValuativeRel.valuation_surjective (γ : ValueGroupWithZero K)
+   rw [huni.zpowers_eq_valueGroup] at hγ
+--- a/TauCeti/NumberTheory/LocalField/RamificationIndex.lean
++++ b/TauCeti/NumberTheory/LocalField/RamificationIndex.lean
+@@ -215,7 +215,7 @@
+     normalizedValuation L (Units.map (algebraMap K L : K →* L) x) = 1 ↔
+       normalizedValuation K x = 1 := by
+   rw [normalizedValuation_eq_one_iff, normalizedValuation_eq_one_iff, Units.coe_map,
+-    MonoidHom.coe_ofClass, ← ValuativeExtension.mapValueGroupWithZero_valuation,
++    MonoidHom.coe_coe, ← ValuativeExtension.mapValueGroupWithZero_valuation,
+     ← map_one (ValuativeExtension.mapValueGroupWithZero K L)]
+   exact ValuativeExtension.mapValueGroupWithZero_strictMono.injective.eq_iff
+ 
+@@ -230,7 +230,7 @@
+   refine ⟨(φ πu).toAdd, lt_of_le_of_ne ?_ ?_, ?_⟩
+   · -- `π` is integral in `K`, so its image is integral in `L`.
+     have hmem : ((Units.map (algebraMap K L : K →* L) πu : Lˣ) : L) ∈ 𝒪[L] := by
+-      rw [Valuation.mem_integer_iff, Units.coe_map, MonoidHom.coe_ofClass,
++      rw [Valuation.mem_integer_iff, Units.coe_map, MonoidHom.coe_coe,
+         ← ValuativeExtension.mapValueGroupWithZero_valuation,
+         ← map_one (ValuativeExtension.mapValueGroupWithZero K L),
+         ValuativeExtension.mapValueGroupWithZero_strictMono.le_iff_le]
+@@ -306,7 +306,7 @@
+       (Units.map (algebraMap K L : K →* L) (Units.mk0 x hx))
+     have hK := normalizedValuationWithZero_coe (Units.mk0 x hx)
+     have h := normalizedValuation_algebraMap (L := L) (Units.mk0 x hx)
+-    simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_mk0] at hL hK h
++    simp only [Units.coe_map, MonoidHom.coe_coe, Units.val_mk0] at hL hK h
+     rw [hL, hK, h, WithZero.coe_pow]
+ 
+ /-- The ramification index is the only natural number `n` with `v_L(x) = n · v_K(x)` for all
+@@ -344,7 +344,7 @@
+     (Units.map (algebraMap K L : K →* L) (Units.mk0 (πK : K) hK))
+   have h₂ := valueGroupWithZeroIsoInt_valuation (Units.mk0 (πL : L) hL)
+   have h₀ := normalizedValuation_algebraMap_irreducible (L := L) hπK
+-  simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_mk0,
++  simp only [Units.coe_map, MonoidHom.coe_coe, Units.val_mk0,
+     normalizedValuation_irreducible hπL, toAdd_ofAdd] at h₀ h₁ h₂
+   rw [h₀, toAdd_ofAdd] at h₁
+   rw [h₁, map_pow, h₂, ← WithZero.exp_nsmul]
+--- a/TauCeti/NumberTheory/LocalField/Teichmuller.lean
++++ b/TauCeti/NumberTheory/LocalField/Teichmuller.lean
+@@ -127,14 +127,14 @@
+   have hsection (b : 𝓀[K]ˣ) :
+       residue 𝒪[K] ((Units.map (teichmullerLift K : 𝓀[K] →* 𝒪[K]) b : 𝒪[K]ˣ) : 𝒪[K]) =
+         (b : 𝓀[K]) := by
+-    rw [Units.coe_map, MonoidHom.coe_ofClass]
++    rw [Units.coe_map, MonoidHom.coe_coe]
+     exact residue_teichmullerLift K b
+   have h : Units.map (teichmullerLift K : 𝓀[K] →* 𝒪[K]) a =
+       TauCeti.teichmuller 𝒪[K] a :=
+     congrArg (fun f : 𝓀[K]ˣ →* 𝒪[K]ˣ ↦ f a)
+       (TauCeti.eq_teichmuller 𝒪[K]
+         (Units.map (teichmullerLift K : 𝓀[K] →* 𝒪[K])) hsection)
+-  rw [← h, Units.coe_map, MonoidHom.coe_ofClass]
++  rw [← h, Units.coe_map, MonoidHom.coe_coe]
+ 
+ /-- An element of `𝒪[K]` is `teichmullerLift K a` exactly when it reduces to `a` and is
+ fixed by the `q`-th power map. -/
+--- a/TauCeti/NumberTheory/LocalField/UnitFiltration/Basic.lean
++++ b/TauCeti/NumberTheory/LocalField/UnitFiltration/Basic.lean
+@@ -106,7 +106,7 @@
+     x ∈ unitFiltration K i ↔
+       ∃ u : 𝒪[K]ˣ, (u : 𝒪[K]) - 1 ∈ 𝓂[K] ^ i ∧ ((u : 𝒪[K]) : K) = (x : K) := by
+   simp only [unitFiltration, Subgroup.mem_map, MonoidHom.mem_ker, Units.ext_iff, Units.coe_map,
+-    Units.val_one, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, Subring.coe_subtype,
++    Units.val_one, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_coe, Subring.coe_subtype,
+     ← (Ideal.Quotient.mk (𝓂[K] ^ i)).map_one, Ideal.Quotient.mk_eq_mk_iff_sub_mem]
+ 
+ /-- Membership in the unit filtration at positive depth for a unit of `𝒪[K]`: the congruence
 --- a/TauCeti/NumberTheory/Padics/DyadicUnits.lean
 +++ b/TauCeti/NumberTheory/Padics/DyadicUnits.lean
 @@ -359,7 +359,7 @@
@@ -565,6 +714,17 @@ If you change a file that the cache already holds in compiled form, change the k
    CategoryTheory.Equivalence.mk (Rep.resFunctor e.toMonoidHom) (Rep.resFunctor e.symm.toMonoidHom)
      (eqToIso (by rw [← resFunctor_comp, comp_symm, resFunctor_id]))
      (eqToIso (by rw [← resFunctor_comp, symm_comp, resFunctor_id]))
+--- a/TauCeti/RingTheory/DedekindDomain/Different.lean
++++ b/TauCeti/RingTheory/DedekindDomain/Different.lean
+@@ -166,7 +166,7 @@
+     multiplicity P (differentIdeal A B) = P.ramificationIdx A - 1 ↔
+       Algebra.IsSeparable (A ⧸ p) (B ⧸ P) ∧ ((P.ramificationIdx A : ℕ) : A ⧸ p) ≠ 0 := by
+   have hle := ramificationIdx_sub_one_le_multiplicity_differentIdeal A hp P
+-  have hpos := Ideal.ramificationIdx_pos A P
++  have hpos := Ideal.ramificationIdx_pos P A
+   rw [← not_not (a := Algebra.IsSeparable (A ⧸ p) (B ⧸ P)), ne_eq, ← not_or,
+     ← ramificationIdx_le_multiplicity_differentIdeal_iff A hp P]
+   omega
 --- a/TauCeti/RingTheory/Valuation/Discrete/Order.lean
 +++ b/TauCeti/RingTheory/Valuation/Discrete/Order.lean
 @@ -209,12 +209,12 @@
