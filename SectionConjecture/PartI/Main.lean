@@ -5678,19 +5678,7 @@ private theorem ringChar_residueField_smul {L G : Type*} [Field L] [Group G] [Mu
 private theorem exists_valuationSubring_center {R L : Type*} [CommRing R] [IsDomain R] [Field L]
     (ι : R →+* L) (hι : Function.Injective ι) (Q : Ideal R) [Q.IsPrime] :
     ∃ V : ValuationSubring L, (∀ y, ι y ∈ V) ∧ ∀ y, V.valuation (ι y) < 1 ↔ y ∈ Q := by
-  let f : Localization.AtPrime Q →+* L := IsLocalization.lift (M := Q.primeCompl) fun y =>
-    isUnit_iff_ne_zero.mpr fun h => y.2 (by
-      rw [(map_eq_zero_iff ι hι).mp h]
-      exact Q.zero_mem)
-  obtain ⟨A, hA, hloc⟩ := IsLocalRing.exists_factor_valuationRing f
-  have hf : ∀ y, f (algebraMap R _ y) = ι y := IsLocalization.lift_eq _
-  refine ⟨A, fun y => hf y ▸ hA _, fun y => ?_⟩
-  have h := A.valuation_lt_one_iff (f.codRestrict A.toSubring hA (algebraMap R _ y))
-  rw [IsLocalRing.mem_maximalIdeal, _root_.mem_nonunits_iff, isUnit_map_iff,
-    ← _root_.mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal,
-    IsLocalization.AtPrime.to_map_mem_maximal_iff _ Q] at h
-  rw [← hf]
-  exact h.symm
+  exact PartI.exists_valuationSubring_center ι hι Q
 
 /-- A valuation subring centered at a nonzero prime not containing `2` has odd residue
 characteristic. -/
