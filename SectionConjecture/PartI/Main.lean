@@ -51,6 +51,9 @@ import SectionConjecture.PartI.DefectRank
 import SectionConjecture.PartI.EmbCpLogarithm
 import SectionConjecture.Standard.ChoiceOfPrime
 import SectionConjecture.PartI.LevelChart
+import SectionConjecture.PartI.JointLogsHom
+import SectionConjecture.PartI.CoverDescent
+import SectionConjecture.Foundations.BaseChangeHom
 
 /-!
 # Part I: from the logarithm bound (L) to the section conjecture (draft §§2–9)
@@ -4930,6 +4933,84 @@ section TowerLevels
 open IsDedekindDomain AlgebraicGeometry CategoryTheory SAV AV
 open scoped _root_.NumberField
 
+attribute [local instance] MarkedPlace.alg MarkedPlace.tower
+
+section LocalValues
+
+variable {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F} {v : SAV.Place K}
+
+/-- A point of `J` over `Ω` fixed by an arithmetic subgroup containing the section specializes
+at a mark to a point over the completion (`PointKummer.exists_reduce_eq_toGeom`): the
+decomposition elements that the mark provides represent values of the section. -/
+theorem _root_.SectionConjecture.MarkedPlace.exists_reduce_eq_toGeom (Z : MarkedPlace φ f v)
+    (J : SAV.AbVar K) {U : Subgroup (Pi1 K F)} (hU : ∀ g, f g ∈ U) {a : J.Point (Ω F)}
+    (ha : ∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ U → J.map (σ.toAlgHom.restrictScalars K) a = a) :
+    ∃ y : J.Point v.Completion, PointKummer.reduce J Z.r a = J.toGeom v.Completion y :=
+  PointKummer.exists_reduce_eq_toGeom J v Z.r a fun g ↦ by
+    obtain ⟨τ, hτ, hτr⟩ := Z.equivariant g
+    exact ⟨τ, ha τ.val (hτ ▸ hU _), hτr⟩
+
+/-- The value at a mark `Z` of a point `a` of `J` over `Ω` fixed by an arithmetic subgroup
+containing the section: the point of `J` over the completion whose geometric point is the
+specialization of `a` at `Z`. It is unique, since `J(K_v) → J(K̄_v)` is injective. -/
+noncomputable def _root_.SectionConjecture.MarkedPlace.localValue (Z : MarkedPlace φ f v)
+    (J : SAV.AbVar K) {U : Subgroup (Pi1 K F)} (hU : ∀ g, f g ∈ U) {a : J.Point (Ω F)}
+    (ha : ∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ U → J.map (σ.toAlgHom.restrictScalars K) a = a) :
+    J.Point v.Completion :=
+  (Z.exists_reduce_eq_toGeom J hU ha).choose
+
+theorem _root_.SectionConjecture.MarkedPlace.reduce_eq_toGeom_localValue (Z : MarkedPlace φ f v)
+    (J : SAV.AbVar K) {U : Subgroup (Pi1 K F)} (hU : ∀ g, f g ∈ U) {a : J.Point (Ω F)}
+    (ha : ∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ U → J.map (σ.toAlgHom.restrictScalars K) a = a) :
+    PointKummer.reduce J Z.r a = J.toGeom v.Completion (Z.localValue J hU ha) :=
+  (Z.exists_reduce_eq_toGeom J hU ha).choose_spec
+
+/-- Values at a mark are compatible with homomorphisms: if `h(a) = d • a'` over `Ω`, the same
+holds for the values at `Z`. Specialization commutes with `h` (`PointKummer.reduce_pushPoint`),
+and a point over the completion is determined by its geometric point. -/
+theorem _root_.SectionConjecture.MarkedPlace.homPoint_localValue (Z : MarkedPlace φ f v)
+    {J J' : SAV.AbVar K} (h : J.sch ⟶ J'.sch) [IsMonHom h] {U U' : Subgroup (Pi1 K F)}
+    (hU : ∀ g, f g ∈ U) (hU' : ∀ g, f g ∈ U') {a : J.Point (Ω F)} {a' : J'.Point (Ω F)}
+    (ha : ∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ U → J.map (σ.toAlgHom.restrictScalars K) a = a)
+    (ha' : ∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ U' →
+      J'.map (σ.toAlgHom.restrictScalars K) a' = a')
+    {d : ℕ} (had : homPoint h (Ω F) a = d • a') :
+    homPoint h v.Completion (Z.localValue J hU ha) = d • Z.localValue J' hU' ha' := by
+  apply J'.map_injective (IsScalarTower.toAlgHom K v.Completion (AlgebraicClosure v.Completion))
+  change J'.toGeom v.Completion _ = J'.toGeom v.Completion _
+  have h1 : J'.toGeom v.Completion (homPoint h v.Completion (Z.localValue J hU ha)) =
+      homPoint h _ (PointKummer.reduce J Z.r a) := by
+    rw [Z.reduce_eq_toGeom_localValue J hU ha]
+    exact (homPoint_map h _ _).symm
+  have h2 : homPoint h _ (PointKummer.reduce J Z.r a) =
+      PointKummer.reduce J' Z.r (homPoint h (Ω F) a) :=
+    (PointKummer.reduce_pushPoint h Z.r a).symm
+  rw [h1, h2, had, map_nsmul, map_nsmul, Z.reduce_eq_toGeom_localValue J' hU' ha']
+
+end LocalValues
+
+/-- The marked level of an open subgroup `U` containing the section and of a point `a` fixed by
+(the preimage of) `U`, with its values at the chosen marks `Z w` (`MarkedPlace.localValue`). -/
+noncomputable def MarkedLevel.ofFixed {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
+    {f : GK K F → Pi1 K F}
+    (Z : ∀ w : HeightOneSpectrum (𝓞 K), MarkedPlace φ f (SAV.Place.finite w))
+    (U : OpenSubgroup (Pi1 K F)) (pointed : ∀ g, f g ∈ U)
+    (normal : (U.toSubgroup ⊓ (pi1Res K F).ker).Normal)
+    (abelian : (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure ≤
+      U.toSubgroup)
+    (J : SAV.AbVar K) (a : J.Point (Ω F))
+    (fixed : ∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ U → J.map (σ.toAlgHom.restrictScalars K) a = a) :
+    MarkedLevel φ f where
+  U := U
+  pointed := pointed
+  normal := normal
+  abelian := abelian
+  J := J
+  a := a
+  fixed := fixed
+  y w := (Z w).localValue J (U := U.toSubgroup) pointed fixed
+  specializes w := ⟨Z w, (Z w).reduce_eq_toGeom_localValue J (U := U.toSubgroup) pointed fixed⟩
+
 namespace MarkDescent
 
 variable {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F} {E : IntermediateField ℚ K}
@@ -5015,6 +5096,128 @@ def IsTowerLevel {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi
     ∃ hJ : L.J = (ofTC (𝒞.𝒥 n).J).baseChange K,
       D.IsTowerAbelValue 𝒞 n (L.valueE _ hJ) ∧ D.IsDescendedValue 𝒞 n (L.valueE _ hJ)
 
+/-- **The base change of the cover `C_n` is the cover of `coverSubgroup f p n`**, on fields
+(cuttest.tex, `eq:mv`; the descent of Lemma 8.2, `lem:graph`): every `σ ∈ Gal(Ω/F)` in the
+preimage of `coverSubgroup f p n` fixes the function field `E(C_n)` of the descended cover,
+embedded by `coverEmb`. By `compat`, conjugation by `e` carries the preimage of
+`coverSubgroup f p n` into that of `coverSubgroup fE p n` (`apply_coverField`). -/
+theorem galAlgHomE_coverEmb {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E)
+    (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (p : ℕ) [Fact p.Prime] (n : ℕ) {σ : Gal(Ω F / F)}
+    (hσ : (σ : Pi1 K F) ∈ coverSubgroup f p n) (x : coverField D.fE p n) :
+    galAlgHomE (E := E) σ (D.coverEmb p n x) = D.coverEmb p n x :=
+  apply_coverField D.compat D.curve D.continuous_fE D.res_fE D.ab_fE hres hab
+    (fun _ hz ↦ isAlgebraic_apply_of_constants D.e (algebraMap E K) D.e_constants hz) D.e_field
+    p n hσ x
+
+/-- **The normalized Abel points of the descended tower and their norms** (cuttest.tex, `eq:mv`,
+§5, and l.64–70). Let `g_n` be the genus of `C_n`, so `g_n ≥ g ≥ 2`, and let
+`b_n = (2g_n − 2)·η_n − K_{C_n}` be the normalized Abel point at the generic point `η_n` of
+`C_n`, as a point of `J_n` over `Ω` through `coverEmb`. Then:
+* `b_n` is a generic value of a normalized Abel map of `C_n` with denominators cleared
+  (`IsTowerAbelValue`): for a constant point `q` of `C_n`,
+  `b_n = (2g_n − 2)·(η_n − q) + ((2g_n − 2)·q − K_{C_n})`, and the second term is a constant point
+  of `J_n`;
+* `b_n` is defined over the function field `E(C_n)`, since `K_{C_n}` is a rational divisor class:
+  it is fixed by every automorphism of `Ω` over `E` that fixes `coverEmb(E(C_n))` pointwise;
+* for `m ≤ n`, let `π : C_n → C_m` be the map over the inclusion `E(C_m) ⊆ E(C_n)`
+  (`coverField_monotone`, `Standard.exists_unique_model_hom`). Both covers are unramified over
+  `X`, so `π` is étale of some degree `d ≠ 0` (`d = p^{2g(n−m)}`). Hence `2g_n − 2 = d(2g_m − 2)`
+  (Hurwitz) and `π_* K_{C_n} = d · K_{C_m}` (`π^* K_{C_m} = K_{C_n}` for an étale map, and
+  `π_* π^* = d`), while `π_* η_n = η_m`. So the pushforward `π_* : J_n → J_m`
+  (`AbelJacobiSystem.pushforward`) carries `b_n` to `d · b_m` ("norm to any lower level `b` takes
+  `b_n(y)` to `[p^{2g(n−b)}] b_b(y_b)` by the canonical bundle formula for an étale map and
+  Hurwitz").
+
+This needs further decomposition. The canonical class of a curve as a point of its Jacobian is
+not available, but the canonical divisor can be replaced by the pole divisor of one fixed
+nonconstant function on `X`: the resulting normalized Abel point (`normalizedAbel`, proposed
+separately on `main`) has the three properties by its shape, rationality and norm lemmas. -/
+theorem exists_normalizedAbel {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E)
+    (hg : 2 ≤ genus K F) (p : ℕ) [Fact p.Prime]
+    (𝒞 : CoverTower D.fE p) :
+    ∃ b : ∀ n, (ofTC (𝒞.𝒥 n).J).Point (Ω F),
+      (∀ n, D.IsTowerAbelValue 𝒞 n (b n)) ∧
+      (∀ n (σ : Ω F ≃ₐ[E] Ω F), (∀ x, σ (D.coverEmb p n x) = D.coverEmb p n x) →
+        (ofTC (𝒞.𝒥 n).J).map σ.toAlgHom (b n) = b n) ∧
+      ∀ m n, m ≤ n → ∃ (h : (ofTC (𝒞.𝒥 n).J).sch ⟶ (ofTC (𝒞.𝒥 m).J).sch) (_ : IsMonHom h)
+        (d : ℕ), d ≠ 0 ∧ homPoint h (Ω F) (b n) = d • b m := by
+  sorry
+
+/-- **The marked levels of the descended tower, and their norms** (cuttest.tex, `eq:mv`, §5, and
+l.64–70). Level `n` of the tower `𝒞` of the descended section, pulled back to `K`, is a marked
+level: the subgroup `coverSubgroup f p n`, the abelian variety `(J_n)_K`, the normalized Abel point
+`b_n` at the generic point, and its values at the marks. For `b ≤ n` the pushforward
+`π_* : J_n → J_b`, base changed to `K`, carries the value of level `n` at each mark to `d ≠ 0`
+times the value of level `b` there.
+
+Proof.
+* The subgroup `coverSubgroup f p n` is open (`isOpen_coverSubgroup`), contains the section, and
+  its geometric part `Δ_n` is normal and contains the closed commutator subgroup.
+* The points `b_n` and the norm relations `π_* b_n = d · b_b` over `Ω` are
+  `exists_normalizedAbel`. Through `(J_n)_K(Ω) = J_n(Ω)` (`baseChangePointEquiv`), `b_n` is fixed
+  by the preimage of `coverSubgroup f p n`, since that fixes `E(C_n)` (`galAlgHomE_coverEmb`).
+  It is defined over `E` (`IsDescendedValue`): for `τ ∈ Gal(Ω_{FE}/FE)` in the preimage of
+  `coverSubgroup D.fE p n`, `e ∘ τ ∘ e⁻¹` fixes `coverEmb(E(C_n))`, since `τ` fixes `E(C_n)`.
+* Take a mark `Z_w` at every finite place `w` (`HasMarkedPlaces.nonempty_markedPlace`), the same
+  for all levels. The value of level `n` at `w` is the point of `(J_n)_K(K_w)` whose geometric point
+  is the specialization of `b_n` at `Z_w` (`MarkedPlace.localValue`). Specialization commutes with
+  `π_*`, so the norm relation passes to the values at the marks
+  (`MarkedPlace.homPoint_localValue`). -/
+theorem exists_towerLevels_homPoint (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F) {f : GK K F → Pi1 K F} (hcont : Continuous f)
+    (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} (hmarks : HasMarkedPlaces φ f)
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime]
+    (𝒞 : CoverTower D.fE p) :
+    ∃ C : ℕ → MarkedLevel φ f, (∀ n, D.IsTowerLevel 𝒞 n (C n)) ∧
+      ∀ b n, b ≤ n → ∃ (h : (C n).J.sch ⟶ (C b).J.sch) (_ : IsMonHom h) (d : ℕ), d ≠ 0 ∧
+        ∀ w, AV.homPoint h _ ((C n).y w) = d • (C b).y w := by
+  obtain ⟨b, hbab, hbfix, hbnorm⟩ := D.exists_normalizedAbel hg p 𝒞
+  have hab' (n : ℕ) (g h : GK K F) : f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n :=
+    closure_commutator_le_abelianLevel p n (hab g h)
+  let Z (w : HeightOneSpectrum (𝓞 K)) : MarkedPlace φ f (SAV.Place.finite w) :=
+    (hmarks.nonempty_markedPlace hF hg w).some
+  let e (n : ℕ) := baseChangePointEquiv (ofTC (𝒞.𝒥 n).J) (k := K) (Ω F)
+  let a (n : ℕ) : ((ofTC (𝒞.𝒥 n).J).baseChange K).Point (Ω F) := (e n).symm (b n)
+  have hfix (n : ℕ) (σ : Gal(Ω F / F)) (hσ : (σ : Pi1 K F) ∈ coverSubgroup f p n) :
+      ((ofTC (𝒞.𝒥 n).J).baseChange K).map (σ.toAlgHom.restrictScalars K) (a n) = a n := by
+    apply (e n).injective
+    rw [baseChangePointEquiv_map, AddEquiv.apply_symm_apply]
+    exact hbfix n (AlgEquiv.ofBijective (galAlgHomE (E := E) σ) σ.bijective)
+      fun x ↦ D.galAlgHomE_coverEmb hres hab p n hσ x
+  let C (n : ℕ) : MarkedLevel φ f :=
+    MarkedLevel.ofFixed Z ⟨coverSubgroup f p n, isOpen_coverSubgroup hF f hcont hres p n (hab' n)⟩
+      (mem_coverSubgroup f p n) (coverSubgroup_inf_ker_normal f hres p n (hab' n))
+      ((closure_commutator_le_abelianLevel p n).trans (abelianLevel_le_coverSubgroup f p n))
+      _ (a n) (hfix n)
+  refine ⟨C, fun n ↦ ⟨rfl, rfl, ?_, ?_⟩, fun m n _ ↦ ?_⟩
+  · change D.IsTowerAbelValue 𝒞 n ((e n) ((e n).symm (b n)))
+    rw [AddEquiv.apply_symm_apply]
+    exact hbab n
+  · change D.IsDescendedValue 𝒞 n ((e n) ((e n).symm (b n)))
+    rw [AddEquiv.apply_symm_apply]
+    intro τ hτ
+    refine hbfix n (AlgEquiv.ofBijective (D.galConj τ)
+      ((D.e.bijective.comp τ.bijective).comp D.e.symm.bijective)) fun x ↦ ?_
+    change D.e (τ (D.e.symm (D.e (algebraMap (coverField D.fE p n) (Ω D.FE) x)))) =
+      D.e (algebraMap (coverField D.fE p n) (Ω D.FE) x)
+    rw [RingEquiv.symm_apply_apply]
+    exact congrArg D.e ((IntermediateField.mem_fixedField_iff _ _).mp x.2 τ hτ)
+  · obtain ⟨h, _, d, hd, hh⟩ := hbnorm m n ‹_›
+    refine ⟨baseChangeHom h, isMonHom_baseChangeHom h, d, hd, fun w ↦ ?_⟩
+    refine (Z w).homPoint_localValue (baseChangeHom h) (mem_coverSubgroup f p n)
+      (mem_coverSubgroup f p m) (hfix n) (hfix m) ?_
+    apply (e m).injective
+    rw [baseChangePointEquiv_homPoint, AddEquiv.apply_symm_apply, map_nsmul,
+      AddEquiv.apply_symm_apply, hh]
+
 /-- **The marked levels of the descended tower** (cuttest.tex l.25–29 and l.64–70; the
 tower over `E` pulls back to the one over `K`, cutjoint.tex l.170–173). Let `C n` be level `n` of
 the tower `𝒞` of the descended section, pulled back to `K`: the subgroup `coverSubgroup f p n`
@@ -5026,11 +5229,10 @@ the mark gives, and that point is determined by the section (Kummer injectivity)
 at different levels are compatible. `b_n` is a morphism over `E`, so its generic value is defined
 over `E`.
 
-The test descends along the tower. For `b ≤ n` the map `π : C_n → C_b` is étale of degree
-`d = p^{2g(n−b)}`, so `2g_n − 2 = d (2g_b − 2)` and `π_* K_{C_n} = d · K_{C_b}`, and the
-pushforward `π_* : J_n → J_b` carries `b_n` to `d · b_b`. Applying `π_*` to the logarithm relation
-at level `n` and dividing by `d` gives one at level `b`, with the points `π_* P` for
-`P ∈ J_n(K)`. This needs further decomposition. -/
+Proof. For `b ≤ n` the pushforward `π_* : J_n → J_b` carries the value of `C n` at each mark to
+`d = p^{2g(n−b)}` times the value of `C b` (`exists_towerLevels_homPoint`). Applying `π_*` to the
+logarithm relation at level `n` and dividing by `d` gives one at level `b`, with the points
+`π_* P` for `P ∈ J_n(K)` (`JointLogTest.of_homPoint`). -/
 theorem exists_towerLevels (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) {f : GK K F → Pi1 K F} (hcont : Continuous f)
     (hres : ∀ g, pi1Res K F (f g) = g)
@@ -5042,28 +5244,144 @@ theorem exists_towerLevels (ci : ClassicalInputs) (hF : IsCurveFunctionField K F
     ∃ C : ℕ → MarkedLevel φ f, (∀ n, D.IsTowerLevel 𝒞 n (C n)) ∧
       ∀ (ℓ : ℕ) [Fact ℓ.Prime] (b n : ℕ), b ≤ n → JointLogTest (C n).J (C n).y ℓ →
         JointLogTest (C b).J (C b).y ℓ := by
+  obtain ⟨C, hC, hnorm⟩ := D.exists_towerLevels_homPoint hF hg hcont hres hab hmarks p 𝒞
+  refine ⟨C, hC, fun ℓ _ b n hbn htest ↦ ?_⟩
+  obtain ⟨h, _, d, hd, hy⟩ := hnorm b n hbn
+  exact htest.of_homPoint h hd hy
+
+/-- The embedding of the function field of the descended curve `X` into `Ω`, through `e`. -/
+noncomputable def baseEmb {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) : D.FE →ₐ[E] Ω F where
+  toRingHom := (D.e : Ω D.FE →+* Ω F).comp (algebraMap D.FE (Ω D.FE))
+  commutes' a := by
+    change D.e (algebraMap D.FE (Ω D.FE) (algebraMap E D.FE a)) = algebraMap K (Ω F) (a : K)
+    rw [D.e_constants]
+
+/-- The value of the Abel map of `X` based at the generic point (`JacobianData.genericAbel`) at a
+constant point `q`, over `Ω` through `e` and `κ`. Up to sign and a constant this is the Abel point
+of the generic point of `X`, whose `p^b`-th roots generate the cover `C_b` over `K̄ F`, since that
+cover is the pullback of `[p^b]` by the Abel map (`Standard.AbelianCoverPullback`). -/
+noncomputable def abelXValue {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) {p : ℕ} [Fact p.Prime]
+    (𝒞 : CoverTower D.fE p)
+    (q : SAV.spec E (AlgebraicClosure E) ⟶ 𝒞.X.toOver)
+    (κ : AlgebraicClosure E →ₐ[E] Ω F) : (ofTC 𝒞.𝒥X.J).Point (Ω F) :=
+  abelValue (ofTC 𝒞.𝒥X.J) (𝒞.𝒥X.genericAbel 𝒞.ηX) D.baseEmb (SAV.specMap κ ≫ q)
+
+/-- **The joint monodromy over a locus separates the coordinates through `ℋ`** ((eq:lonesep),
+layerfinite.tex l.39–64). For any two coordinates `ι ≠ ι'` some member `H ∈ ℋ` has the following
+property at every level `b` and every point `y` of the cover space over `x`: for every `t ∈ H`
+some family `g` of deck transformations fixes `y`, acts trivially on the cover in the coordinate
+`ι'`, and acts on the cover in the coordinate `ι` as the deck transformation of `t mod p^b`. In
+the draft: `H` lies in the projection to the coordinate `ι` of the elements of the monodromy
+`H_∞` whose `ι'`-coordinate is zero.
+
+The deck transformation of `t` is read off on the `p^b`-th roots of the Abel point of `X`, which
+it translates by `t` (the cover is the pullback of `[p^b]` by the Abel map). This does not depend
+on the coordinate: the conjugate covers are the same rings with the constants twisted
+(`LevelRing`), and a deck transformation fixes the constants. -/
+def Separates {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) {p : ℕ} [Fact p.Prime]
+    (𝒞 : CoverTower D.fE p) (x : TowerSpace K F E)
+    (ℋ : Set (Submodule ℤ_[p] 𝒞.T)) : Prop :=
+  ∃ (κ : AlgebraicClosure E →ₐ[E] Ω F) (q : SAV.spec E (AlgebraicClosure E) ⟶ 𝒞.X.toOver),
+    ∀ ι ι' : Coord K F E, ι ≠ ι' → ∃ H ∈ ℋ, ∀ (b : ℕ) (s : Coord K F E → Bool)
+      (y : LevelSpace K F E (coverSubgroup f p b) s), levelProj _ s y = x → ∀ t ∈ H,
+      ∃ g : Coord K F E → levelDeck K F (coverSubgroup f p b),
+        PrimeSpectrum.comap (levelDeckMap s g) y = y ∧
+        (∀ a ∈ levelGeom K F (coverSubgroup f p b), (g ι' : Gal(Ω F / F)) a = a) ∧
+        ∀ Φ : (ofTC 𝒞.𝒥X.J).Point (Ω F), p ^ b • Φ = D.abelXValue 𝒞 q κ →
+          (ofTC 𝒞.𝒥X.J).map (galAlgHomE (g ι : Gal(Ω F / F))) Φ =
+            Φ + (ofTC 𝒞.𝒥X.J).map κ (TauCeti.TateModule.proj b t).1
+
+open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety in
+/-- **The separating submodules: Lemma 7.1, the monodromy and (eq:lonesep)** (`lem:separate`,
+layerfinite.tex l.10–64). Let `x` be nondegenerate, `P = (AJ(x_ι))_ι` the joint Abel point of `x`
+in `A = ∏_ι J^ι` over the function field of `V = closure {x}`, and `D ⊆ A` the abelian subvariety
+that `P` generates by differences, with projections `q_ι`.
+* **Monodromy.** The Kummer image of `P` is open in `T_p D`: the image of `π₁(V)` in `π₁(D)` has
+  finite index (S. Lang, J.-P. Serre, *Sur les revêtements non ramifiés des variétés
+  algébriques*, Amer. J. Math. 79 (1957)). So it contains `p^c T_p D`. Since the covers are the
+  pullbacks of `[p^b]` by the Abel maps, the Kummer image acts by deck transformations fixing the
+  points of the cover space over `x`.
+* **Lemma 7.1.** `q_ι((ker q_κ)^0)` has positive dimension for `ι ≠ κ`. Otherwise
+  `N q_ι = ψ ∘ q_κ` on `D` for some `ψ` and `N ≥ 1`, so `N · AJ(x_ι)` is defined over the
+  function fields of both coordinates. It generates `J^ι` by differences, so the curve it defines
+  has genus at least `g`, and Riemann–Hurwitz (`g ≥ 2`) makes both coordinate fields equal to its
+  function field, which nondegeneracy excludes.
+* **(eq:lonesep).** `H_{ικ} = q_ι(p^c T_p (ker q_κ)^0)` is nonzero and closed, and lies in the
+  projection to `ι` of the monodromy elements with `κ`-coordinate zero. `D` is defined over a
+  number field, so `H_{ικ}` is stable under an open subgroup of `G_E` and has finitely many
+  conjugates. `ℋ` consists of the `H_{ικ}`, transported to `T`, and their conjugates.
+
+This is the main difficulty of Proposition 7.2. This needs further decomposition. -/
+theorem exists_separates (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F) {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime]
+    (𝒞 : CoverTower D.fE p) (x : TowerSpace K F E) (hx : NondegenerateAt x) :
+    ∃ ℋ : Set (Submodule ℤ_[p] 𝒞.T), ℋ.Finite ∧ (∀ H ∈ ℋ, H ≠ ⊥) ∧
+      (∀ H ∈ ℋ, IsClosed (H : Set 𝒞.T)) ∧
+      (∀ τ, ∀ H ∈ ℋ, H.map (Standard.integralTateRep (ofTC 𝒞.𝒥X.J) p τ) ∈ ℋ) ∧
+      D.Separates 𝒞 x ℋ := by
+  sorry
+
+open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety in
+/-- **Proposition 7.2: the images of the cover space generate by differences** (`prop:generate`,
+layerfinite.tex l.67–112). Suppose the monodromy over the nondegenerate locus `x` separates the
+coordinates through `ℋ` (`Separates`). Let `F_b` be a factor of the retained endomorphism `E_b`
+of `J_b`, and `f_b` a generic value of a normalized Abel map of `C_b` with denominators cleared
+(`IsTowerAbelValue`) followed by `a`, extended over the charts of the cover (`hP`). Then the image
+of each point `y` of the cover space over `x` under the product of the conjugates of `f_b`
+generates `B = (Res_{E/ℚ} F_b)_{ℚ̄}` by differences.
+
+Proof: the argument of the draft, with Tate modules in place of invariant differentials.
+* If the image lies in a translate of a proper abelian subvariety `C ⊆ B`, the joint Abel point
+  `Q = (AJ_b(y_ι))_ι` lies in a translate of an abelian subvariety `C'` of `∏_ι J_b^ι` with
+  `a(C') ⊆ C`. A deck transformation fixing `y` moves `Q` by its action on `∏_ι J_b^ι` plus a
+  constant (functoriality of the Abel map; `Separates` identifies it with the deck action of the
+  tower, up to the action of `G_E`, under which `ℋ` is stable). So one may take `C'` stable under
+  the stabilizer `G` of `y`.
+* `C'` maps onto each `J_b^ι`, since `y` lies over the generic point of each `C_b^ι`
+  (nondegeneracy) and the Abel image generates the Jacobian.
+* The retained part of `V_p J_b^ι` has no invariants under the image of a member of `ℋ`
+  (`GroupRing.retainedKernels`). By `Separates`, for `ι ≠ κ` the elements of `G` acting trivially
+  in the coordinate `κ` act without invariants on the retained part in the coordinate `ι`.
+  Averaging over them splits the `G`-stable image of `V_p C'` in `⊕_ι V_p F_b^ι` along the
+  coordinates, so this image is everything, and `a(C') = B`, contradicting `C ≠ B`.
+
+This needs further decomposition. -/
+theorem differencesGenerate_of_separates (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
+    {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime]
+    (𝒞 : CoverTower D.fE p) (x : TowerSpace K F E) (hx : NondegenerateAt x)
+    {ℋ : Set (Submodule ℤ_[p] 𝒞.T)}
+    (hstab : ∀ τ, ∀ H ∈ ℋ, H.map (Standard.integralTateRep (ofTC 𝒞.𝒥X.J) p τ) ∈ ℋ)
+    (hsep : D.Separates 𝒞 x ℋ) (b : ℕ) (Fb : AbelianVariety E)
+    (a : (𝒞.𝒥 b).J ⟶ Fb) (i : Fb ⟶ (𝒞.𝒥 b).J)
+    (ha : AlgebraicGeometry.Surjective (Hom.toOverHom a).left)
+    (hi : IsClosedImmersion (Hom.toOverHom i).left)
+    (hai : Hom.baseChange (a ≫ i) (AlgebraicClosure E) = End.toHom (𝒞.retainedEnd ℋ b))
+    (W : Weil.Restriction ℚ E (ofTC Fb)) (j : AlgebraicClosure ℚ →+* Kbar K F)
+    (g : (ofTC (𝒞.𝒥 b).J).Point (Ω F)) (hgv : D.IsTowerAbelValue 𝒞 b g)
+    (P : ∀ c : Bool, (ofTC Fb).Point (LevelCoord K F E (coverSubgroup f p b) c))
+    (hP : ∀ c, (ofTC Fb).map (levelCoordVal _ c) (P c) = AV.homPoint (ofTCHom a) _ g)
+    (s : Coord K F E → Bool) (y : LevelSpace K F E (coverSubgroup f p b) s)
+    (hy : levelProj _ s y = x) :
+    DifferencesGenerate (W.abVar.baseChange (AlgebraicClosure ℚ))
+      (closure {levelMap j _ s W P y}) := by
   sorry
 
 open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety in
 /-- **Lemma 7.1, (eq:lonesep) and Proposition 7.2** (`lem:separate`, `prop:generate`,
 layerfinite.tex l.10–112). Let `x` be a nondegenerate locus: all coordinates are dominant and no
-two are related by the graph of an isomorphism. Take a resolution `U → V = closure {x}`, and
-`D = im(Alb U → ∏_ι J^ι)` with its projections `q_ι`. By Lemma 7.1 (Riemann–Hurwitz, `g ≥ 2`),
-`q_ι((ker q_κ)^0)` has positive dimension for `ι ≠ κ`. `ℋ` consists of the submodules
-`H_{ικ} = q_ι(p^c T_p (ker q_κ)^0)` of (eq:lonesep), transported to the identity embedding, with
-their Galois conjugates: finitely many, nonzero, closed and `G_E`-stable.
+two are related by the graph of an isomorphism. There is a finite set `ℋ` of nonzero closed
+`G_E`-stable submodules of `T` such that, for every level `b` and every factor `F_b` of the
+retained endomorphism `E_b` of `J_b`, the image of each point `y` of the cover space over `x`
+under the product of the conjugates of `f_b` generates `B = (Res_{E/ℚ} F_b)_{ℚ̄}` by differences.
 
-Let `b` be a level and `F_b` a factor of the retained endomorphism `E_b` of `J_b`. Let `f_b` be a
-generic value of a normalized Abel map of `C_b` with denominators cleared (`IsTowerAbelValue`)
-followed by `a`, extended over the charts of the cover (`hP`). Then the image of each point `y`
-of the cover space over `x` under the product of the conjugates of `f_b` generates
-`B = (Res_{E/ℚ} F_b)_{ℚ̄}` by differences. Proof of Proposition 7.2: the invariant differentials of
-each `F_b^ι` inject into the differentials of the component through `y` (Abel map, dominance in
-characteristic zero), and the characters of different coordinates have disjoint support on the
-monodromy `H_b`, by (eq:lonesep). So the invariant differentials of `B` inject, which is
-surjectivity on the Albanese.
-
-This is the main difficulty of Theorem 7.5 at one locus. This needs further decomposition. -/
+Proof: `exists_separates` gives `ℋ` such that the monodromy over `x` separates the coordinates
+(Lemma 7.1, the monodromy and (eq:lonesep)), and `differencesGenerate_of_separates` is
+Proposition 7.2. -/
 theorem exists_submodules_generates (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     {E : IntermediateField ℚ K} (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime]
@@ -5083,7 +5401,10 @@ theorem exists_submodules_generates (ci : ClassicalInputs) (hF : IsCurveFunction
           levelProj _ s y = x →
           DifferencesGenerate (W.abVar.baseChange (AlgebraicClosure ℚ))
             (closure {levelMap j _ s W P y}) := by
-  sorry
+  obtain ⟨ℋ, hfin, hne, hcl, hstab, hsep⟩ := D.exists_separates ci hF hg p 𝒞 x hx
+  exact ⟨ℋ, hfin, hne, hcl, hstab, fun b Fb a i ha hi hai W j g hgv P hP s y hy ↦
+    D.differencesGenerate_of_separates ci hF p 𝒞 x hx hstab hsep b Fb a i ha hi hai W j g hgv P hP
+      s y hy⟩
 
 open TauCeti.AlgebraicGeometry in
 /-- **The test at level `b` gives the logarithm condition on the cover space** (draft Theorem 7.5,

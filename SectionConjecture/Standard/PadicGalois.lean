@@ -3,6 +3,7 @@ import Mathlib.ModelTheory.Algebra.Ring.Basic
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import SectionConjecture.Standard.HenselianGalois
 import SectionConjecture.Standard.PadicallyClosedCriterion
+import SectionConjecture.Standard.PadicSylow
 
 /-!
 # Absolute Galois characterization of p-adically closed fields
@@ -35,7 +36,18 @@ theorem exists_sylow_of_padic (p : ℕ) [Fact p.Prime] (k N : Type) [Field k] [F
       (∀ g ∈ P, ∀ n : ℕ, n ≠ 0 → g ^ n = 1 → g = 1) ∧ (∃ a ∈ P, ∃ b ∈ P, a * b ≠ b * a) ∧
       A ≤ P ∧ IsClosed (A : Set Gal(N/k)) ∧ (∀ g ∈ P, ∀ a ∈ A, g * a * g⁻¹ ∈ A) ∧
       (∀ a ∈ A, ∀ b ∈ A, a * b = b * a) ∧ A ≠ ⊥ := by
-  sorry
+  let := TauCeti.finiteExtensionValuativeRel ℚ_[p] k
+  let := TauCeti.finiteExtensionNormedFieldTopology ℚ_[p] k
+  have := TauCeti.finiteExtension_isNonarchimedeanLocalField ℚ_[p] k
+  have := TauCeti.finiteExtension_valuativeExtension ℚ_[p] k
+  have : IsAlgClosure k N := ⟨inferInstance, inferInstance⟩
+  let φ : N ≃ₐ[k] AlgebraicClosure k := IsAlgClosure.equiv k N (AlgebraicClosure k)
+  let e : Gal(N/k) ≃ₜ* Field.absoluteGaloisGroup k :=
+    { toMulEquiv := AlgEquiv.autCongr φ
+      continuous_toFun := continuous_algEquiv_autCongr φ
+      continuous_invFun := continuous_algEquiv_autCongr φ.symm }
+  exact exists_sylow_of_continuousMulEquiv e q (exists_sylow_absoluteGaloisGroup k q
+    (by rwa [ringChar_residueField_of_padic p k]))
 
 /-- A field `E` whose absolute Galois group is that of a finite extension `k` of `ℚ_p` carries a
 henselian valuation of residue characteristic `p`. Here the input is, for each prime `q ≠ p`, a
