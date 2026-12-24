@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.KummerDefect
+import OAI.AlgebraicGeometry.PELModuli.CMPoints.LocalPadic
 import Mathlib.NumberTheory.NumberField.Basic
 import Mathlib.NumberTheory.Padics.PadicIntegers
 import Mathlib.NumberTheory.Padics.RingHoms
@@ -33,10 +34,10 @@ For an embedding into `ℚ_p` (`hsplit`) there is also the version with target `
   `w.adicCompletion K →ₐ[K] ℚ_p` for `w = padicPlace (algebraMap K ℚ_[p])`, the extension of
   `K → ℚ_p` by the universal property of the completion. It is continuous and bijective.
 
-The construction follows `OAI.AlgebraicGeometry.PELModuli.CMPoints.LocalPadic`
-(`embeddingPlace`, `embeddingCompletionHom`): the `w`-adic valuation and the pulled back
-`p`-adic norm have the same valuation ring, so `K → ℚ_p` is uniformly inducing for the `w`-adic
-uniformity.
+The `ℚ_p` version is openai/math's `OAI.AlgebraicGeometry.PELModuli.CMPoints.LocalPadic`
+(`embeddingPlace`, `embeddingCompletionHom`). The `ℂ_p` version uses the same argument: the
+`w`-adic valuation and the pulled back norm have the same valuation ring, so `σ` is uniformly
+inducing for the `w`-adic uniformity.
 -/
 
 noncomputable section
@@ -44,6 +45,7 @@ noncomputable section
 namespace SectionConjecture.Standard
 
 open IsDedekindDomain UniformSpace
+open OAI.AlgebraicGeometry.PELModuli.CMPoints
 open scoped NumberField
 
 variable {K : Type} [Field K] [NumberField K] {p : ℕ} [Fact p.Prime]
@@ -64,42 +66,21 @@ theorem exists_comp_eq_of_range_subset (σ₀ : K →+* ℂ_[p])
   rw [RingEquiv.apply_symm_apply]
   rfl
 
-/-- Algebraic integers map to `ℤ_p` under an embedding `K → ℚ_p`. -/
-def integersToPadicInt (σ : K →+* ℚ_[p]) : 𝓞 K →+* ℤ_[p] :=
-  (σ.comp (algebraMap (𝓞 K) K)).codRestrict (PadicInt.subring p) fun a =>
-    (IsIntegrallyClosed.isIntegral_iff.mp
-      ((a.property.map σ.toIntAlgHom).tower_top : IsIntegral ℤ_[p] (σ (a : K)))).elim
-      fun z hz => hz ▸ z.property
-
-omit [NumberField K] in
-@[simp]
-theorem coe_integersToPadicInt (σ : K →+* ℚ_[p]) (a : 𝓞 K) :
-    (integersToPadicInt σ a : ℚ_[p]) = σ (a : K) :=
-  rfl
-
-/-- **The finite place of an embedding `σ : K → ℚ_p`**: the kernel of `𝓞_K → ℤ_p → ℤ/p`, the
-algebraic integers that `σ` maps into the open unit ball (`mem_padicPlace_iff`). -/
-def padicPlace (σ : K →+* ℚ_[p]) : HeightOneSpectrum (𝓞 K) where
-  asIdeal := RingHom.ker (PadicInt.toZMod.comp (integersToPadicInt σ))
-  isPrime := RingHom.ker_isPrime _
-  ne_bot := by
-    intro h
-    have hm : (p : 𝓞 K) ∈ RingHom.ker (PadicInt.toZMod.comp (integersToPadicInt σ)) := by
-      rw [RingHom.mem_ker, map_natCast]
-      exact ZMod.natCast_self p
-    rw [h, Ideal.mem_bot] at hm
-    exact (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) hm
+/-- **The finite place of an embedding `σ : K → ℚ_p`**: openai/math's `embeddingPlace σ`, the
+kernel of `𝓞_K → ℤ_p → ℤ/p`, that is, the algebraic integers that `σ` maps into the open unit
+ball (`mem_padicPlace_iff`). -/
+abbrev padicPlace (σ : K →+* ℚ_[p]) : HeightOneSpectrum (𝓞 K) :=
+  LocalPadic.embeddingPlace σ
 
 theorem mem_padicPlace_iff (σ : K →+* ℚ_[p]) (a : 𝓞 K) :
     a ∈ (padicPlace σ).asIdeal ↔ ‖σ (a : K)‖ < 1 := by
-  change PadicInt.toZMod (integersToPadicInt σ a) = 0 ↔ _
-  rw [← RingHom.mem_ker, PadicInt.ker_toZMod, IsLocalRing.mem_maximalIdeal, PadicInt.mem_nonunits]
-  rfl
+  change PadicInt.toZMod (LocalPadic.integersToPadicInt σ a) = 0 ↔ _
+  rw [LocalPadic.toZMod_eq_zero_iff_norm_lt_one, PadicInt.norm_def,
+    LocalPadic.integersToPadicInt_coe]
 
 /-- The place of `σ` lies over `p`. -/
-theorem natCast_mem_padicPlace (σ : K →+* ℚ_[p]) : (p : 𝓞 K) ∈ (padicPlace σ).asIdeal := by
-  rw [mem_padicPlace_iff, show ((p : 𝓞 K) : K) = p by simp, map_natCast, Padic.norm_p]
-  exact inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.mpr (Fact.out : p.Prime).one_lt)
+theorem natCast_mem_padicPlace (σ : K →+* ℚ_[p]) : (p : 𝓞 K) ∈ (padicPlace σ).asIdeal :=
+  LocalPadic.embeddingPlace_liesOver σ
 
 /-- The place of `σ` does not lie over any `q` prime to `p`. -/
 theorem natCast_notMem_padicPlace (σ : K →+* ℚ_[p]) {q : ℕ} (hq : ¬ p ∣ q) :
@@ -114,99 +95,26 @@ theorem natCast_notMem_padicPlace_of_ne (σ : K →+* ℚ_[p]) {S₀ : Finset Na
   fun q hq => natCast_notMem_padicPlace σ fun hd =>
     h q hq ((Nat.prime_dvd_prime_iff_eq (Fact.out : p.Prime) q.prop).mp hd).symm
 
-theorem norm_eq_one_of_notMem_padicPlace (σ : K →+* ℚ_[p]) (a : 𝓞 K)
-    (ha : a ∉ (padicPlace σ).asIdeal) : ‖σ (a : K)‖ = 1 := by
-  rw [mem_padicPlace_iff, not_lt] at ha
-  exact le_antisymm (integersToPadicInt σ a).property ha
-
-/-- The `w`-adic valuation of the place of `σ` and the pulled back `p`-adic norm are
-equivalent: they have the same valuation ring. -/
-theorem isEquiv_valuation_padicPlace (σ : K →+* ℚ_[p]) :
-    ((padicPlace σ).valuation K).IsEquiv ((NormedField.valuation (K := ℚ_[p])).comap σ) := by
-  let w := (NormedField.valuation (K := ℚ_[p])).comap σ
-  have hle : HeightOneSpectrum.valuationSubringAtPrime K (padicPlace σ) ≤ w.valuationSubring := by
-    rintro x ⟨a, s, hs, rfl⟩
-    have hn : ‖σ (s : K)‖₊ = 1 := NNReal.coe_injective (norm_eq_one_of_notMem_padicPlace σ s hs)
-    have ha : ‖σ (a : K)‖ ≤ 1 := (integersToPadicInt σ a).property
-    change ‖σ ((a : K) * (s : K)⁻¹)‖₊ ≤ 1
-    rw [← div_eq_mul_inv, map_div₀, nnnorm_div, hn, div_one]
-    exact ha
-  have htop : w.valuationSubring ≠ ⊤ := by
-    intro h
-    have hm : ((p : K)⁻¹) ∈ w.valuationSubring := by rw [h]; trivial
-    change ‖σ (p : K)⁻¹‖₊ ≤ 1 at hm
-    have hm' : ‖σ (p : K)⁻¹‖ ≤ 1 := hm
-    rw [map_inv₀, map_natCast, norm_inv, Padic.norm_p, inv_inv] at hm'
-    exact (not_le_of_gt (Nat.one_lt_cast.mpr (Fact.out : p.Prime).one_lt)) hm'
-  rw [Valuation.isEquiv_iff_valuationSubring,
-    ← HeightOneSpectrum.valuationSubringAtPrime_eq_valuationSubring]
-  exact ValuationSubring.eq_of_le_of_ne_top _ hle htop
-
-/-- `σ` is uniformly inducing for the `w`-adic uniformity of its place. -/
-theorem isUniformInducing_padicPlace (σ : K →+* ℚ_[p]) :
-    IsUniformInducing (σ.comp (WithVal.equiv ((padicPlace σ).valuation K)).toRingHom) := by
-  let : NormedField K := NormedField.induced K ℚ_[p] σ σ.injective
-  have hi : Isometry σ := fun _ _ => rfl
-  let : IsUltrametricDist K :=
-    IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm (by
-      intro x y
-      change ‖σ (x + y)‖ ≤ max ‖σ x‖ ‖σ y‖
-      rw [map_add]
-      exact Padic.nonarchimedean _ _)
-  let : Valued K NNReal := NormedField.toValued
-  let e := WithVal.uniformEquiv (R := K)
-    (show Valued.v = ((NormedField.valuation (K := ℚ_[p])).comap σ) from rfl)
-    (isEquiv_valuation_padicPlace σ)
-  exact hi.isUniformInducing.comp e.isUniformInducing
-
-/-- The ring map `w.adicCompletion K → ℚ_p` extending `σ`. -/
-def adicCompletionToPadicHom (σ : K →+* ℚ_[p]) : (padicPlace σ).adicCompletion K →+* ℚ_[p] :=
-  (Completion.extensionHom (σ.comp (WithVal.equiv ((padicPlace σ).valuation K)).toRingHom)
-    (isUniformInducing_padicPlace σ).uniformContinuous.continuous).comp
-      (HeightOneSpectrum.adicCompletion.equiv K (padicPlace σ)).toRingHom
-
-theorem adicCompletionToPadicHom_algebraMap (σ : K →+* ℚ_[p]) (x : K) :
-    adicCompletionToPadicHom σ (algebraMap K ((padicPlace σ).adicCompletion K) x) = σ x := by
-  change Completion.extensionHom _ (isUniformInducing_padicPlace σ).uniformContinuous.continuous
-      ((Completion.coe' ((WithVal.equiv ((padicPlace σ).valuation K)).symm x))) = σ x
-  rw [Completion.extensionHom_coe]
-  exact congrArg σ ((WithVal.equiv ((padicPlace σ).valuation K)).apply_symm_apply x)
-
-theorem isUniformInducing_adicCompletionToPadicHom (σ : K →+* ℚ_[p]) :
-    IsUniformInducing (adicCompletionToPadicHom σ) :=
-  (Completion.isUniformInducing_extension (isUniformInducing_padicPlace σ)).comp
-    (HeightOneSpectrum.adicCompletion.isUniformInducing_toCompletion K (padicPlace σ))
-
-theorem bijective_adicCompletionToPadicHom (σ : K →+* ℚ_[p]) :
-    Function.Bijective (adicCompletionToPadicHom σ) := by
-  refine ⟨(adicCompletionToPadicHom σ).injective, ?_⟩
-  have hdense : DenseRange (adicCompletionToPadicHom σ) := by
-    refine (Padic.denseRange_ratCast p).mono ?_
-    rintro y ⟨a, rfl⟩
-    exact ⟨algebraMap K _ (a : K), by rw [adicCompletionToPadicHom_algebraMap, map_ratCast]⟩
-  apply Set.range_eq_univ.mp
-  have hclosed := (isUniformInducing_adicCompletionToPadicHom σ).isComplete_range.isClosed
-  exact hclosed.closure_eq.symm.trans hdense.closure_range
-
 section Qp
 
 variable (K p) [Algebra K ℚ_[p]]
 
 /-- **From the completion at a split place to `ℚ_p`** (#1026): for a `K`-algebra structure on
 `ℚ_p`, the `K`-algebra map `w.adicCompletion K → ℚ_p` at the place `w` of
-`algebraMap K ℚ_[p]`, the extension of `K → ℚ_p` by the universal property of the completion.
-It is continuous (`continuous_adicCompletionToPadic`) and bijective
-(`bijective_adicCompletionToPadic`). -/
+`algebraMap K ℚ_[p]`, the extension of `K → ℚ_p` by the universal property of the completion
+(openai/math's `embeddingCompletionHom`). It is continuous (`continuous_adicCompletionToPadic`)
+and bijective (`bijective_adicCompletionToPadic`). -/
 def adicCompletionToPadic :
     (padicPlace (algebraMap K ℚ_[p])).adicCompletion K →ₐ[K] ℚ_[p] where
-  toRingHom := adicCompletionToPadicHom (algebraMap K ℚ_[p])
-  commutes' := adicCompletionToPadicHom_algebraMap (algebraMap K ℚ_[p])
+  toRingHom := LocalPadic.embeddingCompletionHom (algebraMap K ℚ_[p])
+  commutes' x := LocalPadic.embeddingCompletionHom_coe (algebraMap K ℚ_[p]) x
 
 theorem continuous_adicCompletionToPadic : Continuous (adicCompletionToPadic K p) :=
-  (isUniformInducing_adicCompletionToPadicHom (algebraMap K ℚ_[p])).uniformContinuous.continuous
+  (LocalPadic.embeddingCompletionHom_isUniformInducing
+    (algebraMap K ℚ_[p])).uniformContinuous.continuous
 
 theorem bijective_adicCompletionToPadic : Function.Bijective (adicCompletionToPadic K p) :=
-  bijective_adicCompletionToPadicHom (algebraMap K ℚ_[p])
+  LocalPadic.embeddingCompletionHom_bijective (algebraMap K ℚ_[p])
 
 end Qp
 
