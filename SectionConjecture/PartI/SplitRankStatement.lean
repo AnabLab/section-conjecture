@@ -312,14 +312,109 @@ theorem finrank_span_le_modPRank {V W Q : Type} [AddCommGroup W] [Module ℤ_[p]
   let red : V → QuotSMulTop (p : ℤ_[p]) W := fun x => Submodule.Quotient.mk (v x)
   exact finrank_span_comp_le (hM := inst) (hfin := hfin) red (θ'.toZModLinearMap p)
 
-/-- Reduction of a `p`-adic vector to the level `n`. -/
-def reduceVec {ι : Type} (n : ℕ) (v : ι → ℤ_[p]) : Level p ι n :=
-  fun i => PadicInt.toZModPow n (v i)
-
 /-- The point mass `δ_y` as the polynomial `(1 + X)^y` over `𝔽_p`, with the exponents
 represented in `[0, p^n)` (draft `prop:splitrank`, `layer.tex` l.50–58). -/
 def monPoly {ι : Type} [Fintype ι] (y : Level p ι n) : MvPolynomial ι (ZMod p) :=
   ∏ i, (1 + MvPolynomial.X i) ^ (y i).val
+
+/-- The truncation orders of `R_n / p` (`layer.tex` l.62–68): `φ(p^b)` for `Y_1`, `p^b` for
+the other `Y_i` and `p^n` for the `Z_j`. -/
+def truncOrders (p k f b n : ℕ) : Index k f → ℕ :=
+  splitTrunc (Sum.elim (fun _ => p ^ b - p ^ (b - 1)) fun _ => p ^ b) (p ^ n)
+
+/-- The truncated polynomial ring `R_n / p` of `layer.tex` l.62–68. -/
+abbrev TruncRing (p : ℕ) [Fact p.Prime] (k f b n : ℕ) :=
+  MvPolynomial (Index k f) (ZMod p) ⧸ truncIdeal (k := ZMod p) (truncOrders p k f b n)
+
+theorem X_pow_mem_truncIdeal {k f b n : ℕ} (i : Index k f) {m : ℕ}
+    (h : truncOrders p k f b n i ≤ m) :
+    (MvPolynomial.X i : MvPolynomial (Index k f) (ZMod p)) ^ m ∈
+      truncIdeal (truncOrders p k f b n) := by
+  rw [← Nat.add_sub_cancel' h, pow_add]
+  refine Ideal.mul_mem_right _ _ (Ideal.subset_span ⟨_, ⟨i, rfl⟩, ?_⟩)
+  simp [MvPolynomial.X_pow_eq_monomial]
+
+omit [Fact p.Prime] in
+theorem truncOrders_le_pow_b {k f b n : ℕ} (i : Unit ⊕ Fin k) :
+    truncOrders p k f b n (.inl i) ≤ p ^ b := by
+  rcases i with _ | _ <;> simp [truncOrders, splitTrunc]
+
+theorem truncOrders_le_pow_n {k f b n : ℕ} (hbn : b ≤ n) (i : Index k f) :
+    truncOrders p k f b n i ≤ p ^ n := by
+  rcases i with i | _
+  · exact (truncOrders_le_pow_b i).trans (Nat.pow_le_pow_right (Fact.out : p.Prime).pos hbn)
+  · simp [truncOrders, splitTrunc]
+
+/-- Exponents of `1 + X_i` only matter modulo `p^m` when `X_i^{p^m}` is truncated. -/
+theorem mk_one_add_X_pow_congr {σ : Type} {I : Ideal (MvPolynomial σ (ZMod p))} (i : σ)
+    {m : ℕ} (hX : (MvPolynomial.X i) ^ p ^ m ∈ I) {a a' : ℕ} (h : a % p ^ m = a' % p ^ m) :
+    Ideal.Quotient.mk I ((1 + MvPolynomial.X i) ^ a) =
+      Ideal.Quotient.mk I ((1 + MvPolynomial.X i) ^ a') := by
+  have h1 : Ideal.Quotient.mk I ((1 + MvPolynomial.X i) ^ p ^ m) = 1 := by
+    rw [add_pow_char_pow, one_pow, map_add, Ideal.Quotient.eq_zero_iff_mem.mpr hX, add_zero,
+      map_one]
+  have key (c : ℕ) : Ideal.Quotient.mk I ((1 + MvPolynomial.X i) ^ c) =
+      Ideal.Quotient.mk I ((1 + MvPolynomial.X i) ^ (c % p ^ m)) := by
+    conv_lhs => rw [← Nat.mod_add_div c (p ^ m), pow_add, pow_mul, map_mul,
+      map_pow _ ((1 + MvPolynomial.X i) ^ p ^ m), h1, one_pow, mul_one]
+  rw [key a, key a', h]
+
+/-- The class of `ζ_{p^b} ↦ 1 + Y_1` (`layer.tex` l.69). Since `Φ_{p^b} ≡ (X - 1)^{φ(p^b)}`
+modulo `p`, this is well defined in the truncated ring. -/
+def zetaHom (b n : ℕ) (hb : 1 ≤ b) : Coeff p b →+* TruncRing p k f b n :=
+  AdjoinRoot.lift ((Ideal.Quotient.mk _).comp (MvPolynomial.C.comp PadicInt.toZMod))
+    (Ideal.Quotient.mk _ (1 + MvPolynomial.X (.inl (.inl ())))) (by
+      rw [← Polynomial.hom_eval₂, ← Polynomial.eval_map, Polynomial.map_cyclotomic,
+        show p ^ b = p ^ b * 1 by ring, Polynomial.cyclotomic_mul_prime_pow_eq _
+          (Nat.Prime.not_dvd_one Fact.out) hb, Polynomial.cyclotomic_one, Polynomial.eval_pow,
+        Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_one, add_sub_cancel_left,
+        Ideal.Quotient.eq_zero_iff_mem]
+      exact X_pow_mem_truncIdeal _ (by simp [truncOrders, splitTrunc]))
+
+/-- The tail monomial `(1 + Y')^{t_1} (1 + Z)^{t_2}`. -/
+def tailPoly {b n : ℕ} (t : Tail p k f b n) : MvPolynomial (Index k f) (ZMod p) :=
+  (∏ i, (1 + MvPolynomial.X (.inl (.inr i))) ^ (t.1 i).val) *
+    ∏ j, (1 + MvPolynomial.X (.inr j)) ^ (t.2 j).val
+
+/-- The additive map `R_n → R_n / p` in polynomial coordinates. -/
+def thetaMap (b n : ℕ) (hb : 1 ≤ b) : R p k f b n →+ TruncRing p k f b n :=
+  Finsupp.liftAddHom fun t =>
+    (AddMonoidHom.mulRight (Ideal.Quotient.mk _ (tailPoly t))).comp
+      (zetaHom b n hb).toAddMonoidHom
+
+/-- The composite `M_n → R_n → R_n / p` on point masses: `δ_y ↦ (1 + X)^y`. -/
+theorem thetaMap_tau_push_single {b n : ℕ} (hb : 1 ≤ b) (hbn : b ≤ n) (y : Level p (Index k f) n)
+    (r : ℤ_[p]) :
+    thetaMap b n hb (tau p k f b n (push p k f hbn (Finsupp.single y r))) =
+      PadicInt.toZMod r • Ideal.Quotient.mk _ (monPoly y) := by
+  let I := truncIdeal (k := ZMod p) (truncOrders p k f b n)
+  have hc (i : Unit ⊕ Fin k) (z : ZMod (p ^ n)) :
+      Ideal.Quotient.mk I ((1 + MvPolynomial.X (.inl i)) ^
+          (ZMod.castHom (pow_dvd_pow p hbn) (ZMod (p ^ b)) z).val) =
+        Ideal.Quotient.mk I ((1 + MvPolynomial.X (.inl i)) ^ z.val) := by
+    refine mk_one_add_X_pow_congr _ (X_pow_mem_truncIdeal _ (truncOrders_le_pow_b i)) ?_
+    rw [ZMod.castHom_apply, ZMod.cast_eq_val, ZMod.val_natCast, Nat.mod_mod]
+  rw [push_single, ← mul_one r, ← smul_eq_mul, ← Finsupp.smul_single, map_smul, tau_single,
+    Finsupp.smul_single, thetaMap, Finsupp.liftAddHom_apply_single]
+  simp only [AddMonoidHom.coe_comp, Function.comp_apply, AddMonoidHom.coe_mulRight,
+    RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_coe, Algebra.smul_def, map_mul, map_pow,
+    AdjoinRoot.algebraMap_eq, zetaHom, AdjoinRoot.lift_of, zeta, AdjoinRoot.lift_root,
+    RingHom.comp_apply, Function.comp_apply, mul_one]
+  rw [Algebra.algebraMap_self, RingHom.id_apply]
+  rw [show PadicInt.toZMod r • Ideal.Quotient.mk I (monPoly y) =
+      Ideal.Quotient.mk I (MvPolynomial.C (PadicInt.toZMod r) * monPoly y) by
+    rw [← MvPolynomial.smul_eq_C_mul, ← Ideal.Quotient.mkₐ_eq_mk (ZMod p), map_smul],
+    map_mul, mul_assoc]
+  congr 1
+  simp only [monPoly, tailPoly, project, Fintype.prod_sum_type, Finset.univ_unique,
+    Finset.prod_singleton, map_mul, map_prod, ← map_pow]
+  simp only [I] at hc
+  simp only [hc, mul_assoc]
+  rfl
+
+/-- Reduction of a `p`-adic vector to the level `n`. -/
+def reduceVec {ι : Type} (n : ℕ) (v : ι → ℤ_[p]) : Level p ι n :=
+  fun i => PadicInt.toZModPow n (v i)
 
 /-- The weighted pushforward `C_j` of `layer.tex` l.110–115 at level `n`, as a polynomial with
 exponents below `p^n`: the image of `α_j(h) dμ(a, h)` under `(a, h) ↦ a + h x`, where
