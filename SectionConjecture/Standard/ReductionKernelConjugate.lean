@@ -36,8 +36,9 @@ or `O_{σE} → O_L` is reduction on these base changes, so the two kernels agre
 
 Searched Mathlib, TauCeti and openai/math: openai/math has
 `AbelianScheme.HomExtension.neron_extension_of_abelian_hom` (homomorphisms of generic fibres of
-abelian schemes extend), but this project has no base change or conjugation of good models
-along a ring map, which the argument needs. -/
+abelian schemes extend). This project has base change of good models of curves
+(`SmoothProjCurve.GoodModel.baseChange`) but not of abelian varieties, which the argument
+needs. -/
 theorem Standard.reductionMod_map_eq_zero [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [IsScalarTower ℚ_[p] k ℂ_[p]] (B : SAV.AbVar k) (E : IntermediateField k ℂ_[p])
     (hE : FiniteDimensional k E) (𝒜 : (B.baseChange E).GoodModel (intSubring p E)) (n : ℕ)
