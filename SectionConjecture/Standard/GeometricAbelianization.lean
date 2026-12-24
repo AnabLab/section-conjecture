@@ -102,12 +102,15 @@ theorem exists_surjective_geometricPi1_torsion (hF : IsCurveFunctionField K F)
   have : NeZero (p ^ n) := ⟨hm.ne'⟩
   have : NeZero ((p ^ n : ℕ) : Kbar K F) := ⟨by exact_mod_cast hm.ne'⟩
   have := ConstantExtension.tensor_domain (Kbar K F) hF
-  let L := FractionRing (TensorProduct K (Kbar K F) F)
+  -- `L = F K̄ ⊆ Ω`, the fraction field of `K̄ ⊗_K F`.
+  let L := geomField K F
+  have : IsFractionRing (TensorProduct K (Kbar K F) F) L := isFractionRing_geomField K F hF
   have hL : IsFunctionField (Kbar K F) L :=
     hF.model.isFunctionField_tensor hF.toModel hF.flat_toModel hF.mono_toModel (Kbar K F) L
   -- Galois-equivariant Abel data `Pic⁰(L) ≅ J_X(K̄)`, and the Kummer characters of `Δ_X`.
   obtain ⟨ab, hab⟩ := exists_abelIso_transport hF L hL
-  obtain ⟨Φ, hΦinj, hΦopen, hΦeq⟩ := exists_kummerCharacter hF (p ^ n) hm L hL
+  obtain ⟨Φ, hΦinj, hΦopen, hΦeq⟩ :=
+    exists_kummerCharacter hF (p ^ n) hm hL
   have hA : Nat.card (TateModuleLevel p (hF.jacobian.Point (Kbar K F)) n) ≠ 0 := by
     rw [card_tateModuleLevel_eq hF.jacobian (Kbar K F) p n]
     exact pow_ne_zero _ (pow_ne_zero _ hp.ne')

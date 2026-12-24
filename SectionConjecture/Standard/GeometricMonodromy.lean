@@ -1,4 +1,6 @@
 import SectionConjecture.Standard.KummerDivisors
+import SectionConjecture.Standard.KummerFixing
+import SectionConjecture.Standard.GeometricBase
 import SectionConjecture.Standard.AbelJacobiSystem
 import SectionConjecture.Standard.JacobianUnique
 import SectionConjecture.Foundations.CurveJacobian
@@ -8,12 +10,15 @@ import SectionConjecture.Foundations.CurveJacobian
 
 An input of `Standard.exists_surjective_geometricPi1_torsion`
 (`Standard/GeometricAbelianization.lean`): a surjective `G_K`-equivariant homomorphism
-`ψ : Δ_X → J_X(K̄)[m]` with open kernel, `m = p^n`. Let `L = K̄(X)` be the function field of the
-geometric curve. The map is the dual of the Kummer characters, through the Weil pairing:
+`ψ : Δ_X → J_X(K̄)[m]` with open kernel, `m = p^n`. Let `L = F K̄ ⊆ Ω` (`geomField`) be the
+function field of the geometric curve, the fraction field of `K̄ ⊗_K F`. The map is the dual of the
+Kummer characters, through the Weil pairing:
 
-* `exists_kummerCharacter` (**standard result**): `a ↦ (δ ↦ δ(a^{1/m}) / a^{1/m})` is an injective,
+* `exists_kummerCharacter` (proved): `a ↦ (δ ↦ δ(a^{1/m}) / a^{1/m})` is an injective,
   Galois-equivariant homomorphism from the Kummer group `{a ∈ Lˣ : div a ∈ m · Div(L)} / (Lˣ)^m`
-  (`KummerGroup`) to the characters `Δ_X → μ_m` with open kernel.
+  (`KummerGroup`) to the characters `Δ_X → μ_m` with open kernel. These are the characters
+  `KummerFixing.kummerChar` of `Gal(Ω/L)`, read on `Δ_X`: they vanish on the inertia by the
+  ramification criterion `kummerChar_eq_one_of_mem_inertiaKernel` (**standard result**).
 * `exists_abelIso_transport` (proved): Abel data `Pic⁰(L) ≅ J_X(K̄)` whose Abel sums of degree-zero
   divisors commute with `G_K`, acting on `L` as `σ ⊗ 1`. It is the Abel–Jacobi map of a coherent
   system (`exists_abelJacobiSystem`), carried to `J_X` along `nonempty_iso_jacobianData`, as in
@@ -219,52 +224,350 @@ end KummerTransport
 
 section KummerCharacter
 
-variable {K F : Type} [Field K] [CharZero K] [Field F] [Algebra K F]
+open IntermediateField
+open GeometricTower (base constants_mem fixing_base base_eq_adjoin)
 
-/-- **Standard result.** The Kummer characters of the geometric fundamental group. Let `F/K` be the
-function field of a curve `X` over a field of characteristic zero, `K̄` the algebraic closure of `K`
-in `Ω`, `L = Frac(K̄ ⊗_K F)` the function field of `X_{K̄}`, and `m ≥ 1`. There is an injective
-homomorphism `Φ` from the Kummer group `{a ∈ Lˣ : div a ∈ m · Div(L)} / (Lˣ)^m` to the
-homomorphisms `Δ_X → μ_m(K̄)` such that every `Φ a` has open kernel and
-`Φ(γ · a)(γ δ γ⁻¹) = g (Φ a δ)` for `γ ∈ π₁(X)` with image `g ∈ G_K`, where `γ · a` is the image of
-`a` under `g ⊗ 1` (`extendConstants`).
+variable {K F : Type} [Field K] [Field F] [Algebra K F]
 
-`Φ` is the Kummer pairing `Φ a δ = δ(α) / α` for `α ∈ Ω` with `α^m = a`, along `L ≅ F K̄ ⊆ Ω`
-(`K̄ ⊗_K F` is a domain, `ConstantExtension.tensor_domain`). The inertia groups fix `α`: as
-`m ∣ ord_R a` at every place `R`, `L(α)/L` is unramified (H. Stichtenoth, *Algebraic Function
-Fields and Codes*, 2nd ed., GTM 254, Springer, 2009, Proposition 3.7.3). So `δ ∈ Δ_X` acts on `α`;
-`δ(α)/α` lies in `μ_m(Ω) = μ_m(K̄)`, and it depends neither on `α` nor on the class of `a`, since
-`Δ_X` fixes `F K̄`. The kernel of `Φ a` contains the open subgroup fixing `α`. If `Φ a = 1`, then
-`α` is fixed by `Gal(Ω/F K̄)`, the preimage of `Δ_X`, so `α ∈ F K̄` and `a ∈ (Lˣ)^m`: this is the
-injective half of Kummer theory (S. Lang, *Algebra*, rev. 3rd ed., GTM 211, Springer, 2002,
-Chapter VI, §8, Theorem 8.1), which needs no Hilbert 90. A lift of `γ` to `Gal(Ω/F)` acts on
-`F K̄` as `g ⊗ 1` and sends `α` to an `m`-th root of `γ · a`, which gives the equivariance. With
-`card_hom_rootsOfUnity_eq_card_kummerGroup`, `Φ` is a bijection onto the characters with open
-kernel. In étale terms: `Δ_X = π₁(X_{K̄})` (A. Grothendieck, SGA 1, Exposé V, Proposition 8.2), so
-the continuous characters `Δ_X → μ_m` are `H¹(X_{K̄}, μ_m)`, and the Kummer sequence
-`1 → μ_m → 𝔾_m → 𝔾_m → 1` identifies `H¹(X_{K̄}, μ_m)` with the Kummer group, since `K̄ˣ` is
-divisible (J. S. Milne, *Étale cohomology*, Princeton, 1980, Chapter III, Proposition 4.11 and its
-proof). The identification is functorial, hence `G_K`-equivariant. Once the ramification criterion
-for TauCeti's `kummerMap` and the equivariant comparison of `Δ_X`-characters with unramified
-classes (planned on #1313) are on `main`, this is a corollary of them.
+variable (K F) in
+/-- The compositum `F K̄ ⊆ Ω` as an extension of `K̄`, the function field of `X_{K̄}`. Its carrier
+is that of `GeometricTower.base`, the same field as an extension of `F`. -/
+def geomField : IntermediateField (Kbar K F) (Ω F) :=
+  (base K F).toSubfield.toIntermediateField fun a ↦ constants_mem K F a
 
-Searched Mathlib, TauCeti, openai/math and the other pinned dependencies. Mathlib's
-`FieldTheory/KummerExtension.lean` treats one cyclic extension `K[X]/(X^n - a)`; TauCeti has the
-ramification of `y^n = u` (`Place.ramificationIdx_eq_one_of_pow_eq_of_dvd_ord`). Nothing relates
-the characters of `Δ_X` to radicals. -/
-theorem exists_kummerCharacter (hF : IsCurveFunctionField K F) (m : ℕ) (hm : 0 < m)
-    (L : Type) [Field L] [Algebra (Kbar K F) L] [Algebra (Kbar K F ⊗[K] F) L]
-    [IsScalarTower (Kbar K F) (Kbar K F ⊗[K] F) L] [IsFractionRing (Kbar K F ⊗[K] F) L]
-    (hL : IsFunctionField (Kbar K F) L) :
+variable (K F) in
+/-- `geomField` and `GeometricTower.base` are the same subfield of `Ω`. -/
+def geomFieldEquiv : geomField K F ≃+* base K F where
+  toFun x := ⟨x.1, x.2⟩
+  invFun x := ⟨x.1, x.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+  map_add' _ _ := rfl
+
+variable (K F) in
+theorem geomField_eq_adjoin [CharZero F] :
+    geomField K F = adjoin (Kbar K F) (Set.range (IsScalarTower.toAlgHom K F (Ω F))) := by
+  apply IntermediateField.toSubfield_injective
+  change (base K F).toSubfield = _
+  have hk : Set.range (algebraMap (Kbar K F) (Ω F)) = (Kbar K F : Set (Ω F)) := by
+    ext x
+    exact ⟨fun ⟨c, hc⟩ ↦ hc ▸ c.property, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
+  rw [base_eq_adjoin, adjoin_toSubfield, adjoin_toSubfield, hk, Set.union_comm]
+  rfl
+
+variable (K F) in
+/-- `c ⊗ x ↦ c x`, from `K̄ ⊗_K F` onto `F K̄`. -/
+def geomTensor : Kbar K F ⊗[K] F →ₐ[Kbar K F] geomField K F := by
+  have : IsScalarTower K (Kbar K F) (geomField K F) := .of_algebraMap_eq fun a ↦
+    Subtype.ext (IsScalarTower.algebraMap_apply K (Kbar K F) (Ω F) a)
+  let f : F →ₐ[K] geomField K F := (IsScalarTower.toAlgHom K F (Ω F)).codRestrict
+    ((geomField K F).toSubalgebra.restrictScalars K) fun x ↦ (base K F).algebraMap_mem x
+  exact Algebra.TensorProduct.lift (Algebra.ofId (Kbar K F) (geomField K F)) f
+    (fun _ _ ↦ mul_comm _ _)
+
+variable (K F) in
+theorem coe_geomTensor_tmul (c : Kbar K F) (x : F) :
+    (geomTensor K F (c ⊗ₜ[K] x) : Ω F) = c * algebraMap F (Ω F) x := by
+  rfl
+
+instance : Algebra (Kbar K F ⊗[K] F) (geomField K F) := (geomTensor K F).toAlgebra
+
+instance : IsScalarTower (Kbar K F) (Kbar K F ⊗[K] F) (geomField K F) :=
+  IsScalarTower.of_algebraMap_eq (R := Kbar K F) (S := Kbar K F ⊗[K] F) (A := geomField K F)
+    fun _ ↦ ((geomTensor K F).commutes _).symm
+
+variable (K F) in
+/-- `F K̄` is the fraction field of `K̄ ⊗_K F`. -/
+theorem isFractionRing_geomField [CharZero K] (hF : IsCurveFunctionField K F) :
+    IsFractionRing (Kbar K F ⊗[K] F) (geomField K F) := by
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  exact ConstantExtension.isFractionRing_tensor_of_adjoin hF (IsScalarTower.toAlgHom K F (Ω F))
+    (geomField K F) (geomField_eq_adjoin K F) (geomTensor K F) fun x ↦ by
+      rw [coe_geomTensor_tmul]
+      simp
+
+/-- `K̄ ⊗_K F` is a field, so `geomTensor` is onto `F K̄`. -/
+theorem geomTensor_surjective [CharZero K] (hF : IsCurveFunctionField K F) :
+    Function.Surjective (geomTensor K F) := by
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  have : IsDomain (Kbar K F ⊗[K] F) := ConstantExtension.tensor_domain (Kbar K F) hF
+  let : Field (Kbar K F ⊗[K] F) := (Algebra.TensorProduct.isField_of_isAlgebraic K (Kbar K F) F
+    (Or.inl (inferInstance : Algebra.IsAlgebraic K (Kbar K F)))).toField
+  have hle : geomField K F ≤ ((geomField K F).val.comp (geomTensor K F)).fieldRange := by
+    refine (geomField_eq_adjoin K F).le.trans (IntermediateField.adjoin_le_iff.mpr ?_)
+    rintro _ ⟨x, rfl⟩
+    exact ⟨1 ⊗ₜ[K] x, (coe_geomTensor_tmul K F 1 x).trans (by simp)⟩
+  intro x
+  obtain ⟨z, hz⟩ := hle x.property
+  exact ⟨z, Subtype.ext hz⟩
+
+variable (K F) in
+theorem mem_kbar_of_pow_eq_one {m : ℕ} (hm : m ≠ 0) {ζ : Ω F} (hζ : ζ ^ m = 1) :
+    ζ ∈ Kbar K F :=
+  mem_algebraicClosure_iff'.mpr
+    (IsIntegral.of_pow (Nat.pos_of_ne_zero hm) (by rw [hζ]; exact isIntegral_one))
+
+variable (K) in
+/-- `μ_m(Ω) ⊆ K̄ ⊆ F K̄`. -/
+theorem mem_base_of_pow_eq_one {m : ℕ} (hm : m ≠ 0) (ζ : Ω F) (hζ : ζ ^ m = 1) :
+    ζ ∈ base K F :=
+  constants_mem K F ⟨ζ, mem_kbar_of_pow_eq_one K F hm hζ⟩
+
+theorem roots_ext {m : ℕ} {x y : rootsOfUnity m (Kbar K F)}
+    (h : (((x : (Kbar K F)ˣ) : Kbar K F) : Ω F) = (((y : (Kbar K F)ˣ) : Kbar K F) : Ω F)) :
+    x = y :=
+  Subtype.ext (Units.ext (Subtype.ext h))
+
+variable (K) in
+/-- A character with values in `μ_m(Ω) = μ_m(K̄)`, read in `K̄`. -/
+def toKbarRoots {G : Type*} [Group G] {m : ℕ} [NeZero m] (χ : G →* (Ω F)ˣ)
+    (hχ : ∀ g, χ g ^ m = 1) : G →* rootsOfUnity m (Kbar K F) where
+  toFun g := rootsOfUnity.mkOfPowEq (⟨(χ g : Ω F), mem_kbar_of_pow_eq_one K F (NeZero.ne m)
+    (by rw [← Units.val_pow_eq_pow_val, hχ, Units.val_one])⟩ : Kbar K F)
+    (Subtype.ext (show (χ g : Ω F) ^ m = 1 by rw [← Units.val_pow_eq_pow_val, hχ, Units.val_one]))
+  map_one' := roots_ext (by
+    change ((χ 1 : (Ω F)ˣ) : Ω F) = 1
+    rw [map_one, Units.val_one])
+  map_mul' g h := roots_ext (by
+    change ((χ (g * h) : (Ω F)ˣ) : Ω F) = (χ g : Ω F) * (χ h : Ω F)
+    rw [map_mul, Units.val_mul])
+
+theorem coe_toKbarRoots {G : Type*} [Group G] {m : ℕ} [NeZero m] (χ : G →* (Ω F)ˣ)
+    (hχ : ∀ g, χ g ^ m = 1) (g : G) :
+    ((((toKbarRoots K χ hχ g : rootsOfUnity m (Kbar K F)) : (Kbar K F)ˣ) : Kbar K F) : Ω F) =
+      χ g :=
+  rfl
+
+variable (K F) in
+/-- The Kummer character `σ ↦ σ(a^{1/m}) / a^{1/m}` of `a ∈ (F K̄)ˣ` on `Gal(Ω / F K̄)`, with
+values in `μ_m(K̄)` (`KummerFixing.kummerChar`). -/
+def geomKummerChar {m : ℕ} [NeZero m] (a : (geomField K F)ˣ) :
+    (base K F).fixingSubgroup →* rootsOfUnity m (Kbar K F) :=
+  toKbarRoots K (KummerFixing.kummerChar (base K F) (NeZero.ne m)
+    (mem_base_of_pow_eq_one K (NeZero.ne m)) (Units.map (geomFieldEquiv K F).toMonoidHom a))
+    (KummerFixing.kummerChar_pow_eq_one _)
+
+theorem coe_geomKummerChar {m : ℕ} [NeZero m] (a : (geomField K F)ˣ)
+    (σ : (base K F).fixingSubgroup) :
+    ((((geomKummerChar K F a σ : rootsOfUnity m (Kbar K F)) : (Kbar K F)ˣ) : Kbar K F) : Ω F) =
+      KummerFixing.kummerChar (base K F) (NeZero.ne m) (mem_base_of_pow_eq_one K (NeZero.ne m))
+        (Units.map (geomFieldEquiv K F).toMonoidHom a) σ :=
+  rfl
+
+theorem geomKummerChar_one {m : ℕ} [NeZero m] :
+    geomKummerChar K F (m := m) (1 : (geomField K F)ˣ) = 1 :=
+  MonoidHom.ext fun σ ↦ roots_ext (by
+    rw [coe_geomKummerChar, map_one, ← KummerFixing.kummerHom_apply, map_one]
+    rfl)
+
+theorem geomKummerChar_mul {m : ℕ} [NeZero m] (a b : (geomField K F)ˣ) :
+    geomKummerChar K F (m := m) (a * b) = geomKummerChar K F a * geomKummerChar K F b :=
+  MonoidHom.ext fun σ ↦ roots_ext (by
+    change _ = (KummerFixing.kummerChar (base K F) (NeZero.ne m)
+        (mem_base_of_pow_eq_one K (NeZero.ne m)) (Units.map (geomFieldEquiv K F).toMonoidHom a) σ :
+          Ω F) *
+      (KummerFixing.kummerChar (base K F) (NeZero.ne m) (mem_base_of_pow_eq_one K (NeZero.ne m))
+        (Units.map (geomFieldEquiv K F).toMonoidHom b) σ : Ω F)
+    rw [coe_geomKummerChar, map_mul (Units.map _) a b, ← KummerFixing.kummerHom_apply,
+      ← KummerFixing.kummerHom_apply, ← KummerFixing.kummerHom_apply, map_mul,
+      MonoidHom.mul_apply, Units.val_mul])
+
+variable (K F) in
+/-- `Gal(Ω / F K̄) → Δ_X`. -/
+def toGeomPi1 [CharZero F] : (base K F).fixingSubgroup →* (pi1Res K F).ker :=
+  ((QuotientGroup.mk' (inertiaKernel K F)).comp (base K F).fixingSubgroup.subtype).codRestrict _
+    fun σ ↦ show res K F σ = 1 from (fixing_base K F).le σ.2
+
+theorem toGeomPi1_surjective [CharZero F] : Function.Surjective (toGeomPi1 K F) := by
+  rintro ⟨δ, hδ⟩
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective δ
+  exact ⟨⟨g, (fixing_base K F).ge (show g ∈ (res K F).ker from hδ)⟩, rfl⟩
+
+/-- Restricted to `F K̄`, a lift `g ∈ Gal(Ω/F)` of `σ ∈ G_K` is `σ ⊗ 1` (`extendConstants`). -/
+theorem extendConstants_geomField [CharZero K] (hF : IsCurveFunctionField K F)
+    [IsFractionRing (Kbar K F ⊗[K] F) (geomField K F)] (g : Gal(Ω F / F)) (x : geomField K F) :
+    (ConstantExtension.extendConstants (E := F) (L := geomField K F) (res K F g) x : Ω F) =
+      g x := by
+  obtain ⟨z, rfl⟩ := geomTensor_surjective hF x
+  induction z using TensorProduct.inductionOn with
+  | tmul c y =>
+    have h : ConstantExtension.extendConstants (E := F) (L := geomField K F) (res K F g)
+        (geomTensor K F (c ⊗ₜ[K] y)) = geomTensor K F (res K F g c ⊗ₜ[K] y) :=
+      (ConstantExtension.extendConstants_algebraMap (E := F) (L := geomField K F) (res K F g)
+        (c ⊗ₜ[K] y)).trans (congrArg (geomTensor K F)
+          (ConstantExtension.congr_refl_tmul (res K F g) c y))
+    rw [h, coe_geomTensor_tmul, coe_geomTensor_tmul, map_mul, res_apply_coe, AlgEquiv.commutes]
+  | add z w hz hw => simp only [map_add, AddMemClass.coe_add, hz, hw]
+
+/-- **Standard result.** The Kummer extensions of `F K̄` by `m`-th roots of the `a` with
+`div a ∈ m · Div(F K̄)` are unramified over `X`: the Kummer character of such an `a` kills every
+element of `Gal(Ω / F K̄)` in the closed normal subgroup generated by the inertia groups of the
+places of `Ω` over the places of `F/K`.
+
+The elements of the inertia group of a place `W` of `Ω` over `P` that fix `F K̄` lie in the inertia
+group of `W` over `W ∩ F K̄`, and `F K̄(a^{1/m}) / F K̄` is unramified at every place where the
+order of `a` is divisible by `m` (H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed.,
+GTM 254, Springer, 2009, Proposition 3.7.3). Conjugates of inertia elements are inertia elements
+of the conjugate places, and the kernel of a Kummer character is closed
+(`KummerFixing.isOpen_ker_kummerChar`), which gives the closed normal subgroup. This is one
+direction of the ramification criterion planned on #1313. TauCeti has the ramification of
+`y^m = u` at one place (`Place.ramificationIdx_eq_one_of_pow_eq_of_dvd_ord`); nothing relates it
+to inertia subgroups of `Ω`. -/
+theorem kummerChar_eq_one_of_mem_inertiaKernel [CharZero K] (hF : IsCurveFunctionField K F) {m : ℕ}
+    (hm : m ≠ 0) (hL : IsFunctionField (Kbar K F) (geomField K F)) {a : (geomField K F)ˣ}
+    (ha : a ∈ divisibleUnits hL m) (σ : (base K F).fixingSubgroup)
+    (hσ : (σ : Gal(Ω F / F)) ∈ inertiaKernel K F) :
+    KummerFixing.kummerChar (base K F) hm (mem_base_of_pow_eq_one K hm)
+      (Units.map (geomFieldEquiv K F).toMonoidHom a) σ = 1 := by
+  sorry
+
+/-- The Kummer characters of the geometric fundamental group. Let `F/K` be the function field of a
+curve `X` over a field of characteristic zero, `F K̄ ⊆ Ω` the function field of `X_{K̄}`
+(`geomField`), and `m ≥ 1`. There is an injective homomorphism `Φ` from the Kummer group
+`{a ∈ (F K̄)ˣ : div a ∈ m · Div(F K̄)} / ((F K̄)ˣ)^m` to the homomorphisms `Δ_X → μ_m(K̄)` such that
+every `Φ a` has open kernel and `Φ(γ · a)(γ δ γ⁻¹) = g (Φ a δ)` for `γ ∈ π₁(X)` with image
+`g ∈ G_K`, where `γ · a` is the image of `a` under `g ⊗ 1` (`extendConstants`).
+
+`Φ a δ = δ(α) / α` for `α ∈ Ω` with `α^m = a` (`KummerFixing.kummerChar`), on
+`Gal(Ω / F K̄) → Δ_X`; it factors through `Δ_X` by `kummerChar_eq_one_of_mem_inertiaKernel`. -/
+theorem exists_kummerCharacter [CharZero K] (hF : IsCurveFunctionField K F) (m : ℕ) (hm : 0 < m)
+    [IsFractionRing (Kbar K F ⊗[K] F) (geomField K F)]
+    (hL : IsFunctionField (Kbar K F) (geomField K F)) :
     ∃ Φ : KummerGroup hL m →* ((pi1Res K F).ker →* rootsOfUnity m (Kbar K F)),
       Function.Injective Φ ∧ (∀ x, IsOpen ((Φ x).ker : Set (pi1Res K F).ker)) ∧
       ∀ (γ : Pi1 K F) (a b : divisibleUnits hL m),
-        (b : Lˣ) = Units.map
-          (ConstantExtension.extendConstants (E := F) (L := L) (pi1Res K F γ) : L →* L) a →
+        (b : (geomField K F)ˣ) = Units.map (ConstantExtension.extendConstants (E := F)
+          (L := geomField K F) (pi1Res K F γ) : geomField K F →* geomField K F) a →
         ∀ δ, (((Φ b (MulAut.conjNormal γ δ) : rootsOfUnity m (Kbar K F)) : (Kbar K F)ˣ) :
             Kbar K F) =
           pi1Res K F γ (((Φ a δ : rootsOfUnity m (Kbar K F)) : (Kbar K F)ˣ) : Kbar K F) := by
-  sorry
+  classical
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  have : NeZero m := ⟨hm.ne'⟩
+  have hsurj := toGeomPi1_surjective (K := K) (F := F)
+  -- The Kummer characters of divisible `a` vanish on the inertia, so descend to `Δ_X`.
+  have hker (a : divisibleUnits hL m) :
+      (toGeomPi1 K F).ker ≤ (geomKummerChar K F (m := m) (a : (geomField K F)ˣ)).ker := by
+    intro σ hσ
+    have hσ' : (σ : Gal(Ω F / F)) ∈ inertiaKernel K F :=
+      (QuotientGroup.eq_one_iff (σ : Gal(Ω F / F))).mp (congrArg Subtype.val hσ)
+    refine MonoidHom.mem_ker.mpr (roots_ext ?_)
+    rw [coe_geomKummerChar, kummerChar_eq_one_of_mem_inertiaKernel hF hm.ne' hL a.2 σ hσ']
+    rfl
+  let ψ (a : divisibleUnits hL m) : (pi1Res K F).ker →* rootsOfUnity m (Kbar K F) :=
+    (toGeomPi1 K F).liftOfRightInverse _ (Function.rightInverse_surjInv hsurj) ⟨_, hker a⟩
+  have hψ (a : divisibleUnits hL m) (σ : (base K F).fixingSubgroup) :
+      ψ a (toGeomPi1 K F σ) = geomKummerChar K F (a : (geomField K F)ˣ) σ :=
+    MonoidHom.liftOfRightInverse_comp_apply _ _ _ _ _
+  let Φ₀ : divisibleUnits hL m →* ((pi1Res K F).ker →* rootsOfUnity m (Kbar K F)) :=
+    { toFun := ψ
+      map_one' := MonoidHom.ext fun δ ↦ by
+        obtain ⟨σ, rfl⟩ := hsurj δ
+        rw [hψ, Subgroup.coe_one, geomKummerChar_one]
+        rfl
+      map_mul' := fun a b ↦ MonoidHom.ext fun δ ↦ by
+        obtain ⟨σ, rfl⟩ := hsurj δ
+        rw [MonoidHom.mul_apply, hψ, hψ, hψ, Subgroup.coe_mul, geomKummerChar_mul]
+        rfl }
+  have hN : ∀ x ∈ (powMonoidHom m : (geomField K F)ˣ →* (geomField K F)ˣ).range.subgroupOf
+      (divisibleUnits hL m), Φ₀ x = 1 := by
+    intro x hx
+    obtain ⟨b, hb⟩ := MonoidHom.mem_range.mp (Subgroup.mem_subgroupOf.mp hx)
+    refine MonoidHom.ext fun δ ↦ ?_
+    obtain ⟨σ, rfl⟩ := hsurj δ
+    change ψ x (toGeomPi1 K F σ) = 1
+    rw [hψ]
+    refine roots_ext ?_
+    rw [coe_geomKummerChar, (KummerFixing.kummerChar_eq_one_iff _).mpr
+      ⟨Units.map (geomFieldEquiv K F).toMonoidHom b, by rw [← map_pow, ← hb, powMonoidHom_apply]⟩]
+    rfl
+  let Φ := QuotientGroup.lift _ Φ₀ hN
+  refine ⟨Φ, ?_, fun x ↦ ?_, fun γ a b hab δ ↦ ?_⟩
+  · -- `Φ a = 1` means `a ∈ ((F K̄)ˣ)^m` (`KummerFixing.kummerChar_eq_one_iff`).
+    rw [injective_iff_map_eq_one]
+    intro x hx
+    obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
+    have h1 : KummerFixing.kummerChar (base K F) hm.ne' (mem_base_of_pow_eq_one K hm.ne')
+        (Units.map (geomFieldEquiv K F).toMonoidHom (a : (geomField K F)ˣ)) = 1 := by
+      refine MonoidHom.ext fun σ ↦ Units.ext ?_
+      have h := congrArg (fun χ : (pi1Res K F).ker →* rootsOfUnity m (Kbar K F) ↦
+        ((((χ (toGeomPi1 K F σ) : rootsOfUnity m (Kbar K F)) : (Kbar K F)ˣ) : Kbar K F) : Ω F)) hx
+      change ((((ψ a (toGeomPi1 K F σ) : rootsOfUnity m (Kbar K F)) : (Kbar K F)ˣ) :
+        Kbar K F) : Ω F) = 1 at h
+      rw [hψ, coe_geomKummerChar] at h
+      exact h
+    obtain ⟨b, hb⟩ := (KummerFixing.kummerChar_eq_one_iff _).mp h1
+    refine (QuotientGroup.eq_one_iff _).mpr (Subgroup.mem_subgroupOf.mpr
+      ⟨Units.map (geomFieldEquiv K F).symm.toMonoidHom b, ?_⟩)
+    rw [powMonoidHom_apply, ← map_pow, hb]
+    exact Units.ext (Subtype.ext rfl)
+  · -- The kernel of `Φ a` contains the image of the open kernel of the Kummer character.
+    obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
+    obtain ⟨O, hO, hOk⟩ := isOpen_induced_iff.mp (KummerFixing.isOpen_ker_kummerChar
+      (L := base K F) (hm := hm.ne') (hμ := mem_base_of_pow_eq_one K hm.ne')
+      (Units.map (geomFieldEquiv K F).toMonoidHom (a : (geomField K F)ˣ)))
+    have h1 : (1 : Gal(Ω F / F)) ∈ O := by
+      have h := one_mem (KummerFixing.kummerChar (base K F) hm.ne'
+        (mem_base_of_pow_eq_one K hm.ne')
+        (Units.map (geomFieldEquiv K F).toMonoidHom (a : (geomField K F)ˣ))).ker
+      rw [← SetLike.mem_coe, ← hOk] at h
+      exact h
+    refine Subgroup.isOpen_of_mem_nhds _ (g := 1) (Filter.mem_of_superset
+      (((QuotientGroup.isOpenMap_coe O hO).preimage continuous_subtype_val).mem_nhds
+        ⟨1, h1, rfl⟩) ?_)
+    rintro δ ⟨g, hg, hgδ⟩
+    have hδ := δ.2
+    rw [← hgδ] at hδ
+    have hgk : g ∈ (base K F).fixingSubgroup :=
+      (fixing_base K F).ge (show g ∈ (res K F).ker from hδ)
+    have hmem : (⟨g, hgk⟩ : (base K F).fixingSubgroup) ∈ (KummerFixing.kummerChar (base K F)
+        hm.ne' (mem_base_of_pow_eq_one K hm.ne')
+        (Units.map (geomFieldEquiv K F).toMonoidHom (a : (geomField K F)ˣ))).ker := by
+      rw [← SetLike.mem_coe, ← hOk]
+      exact hg
+    have hδ' : toGeomPi1 K F ⟨g, hgk⟩ = δ := Subtype.ext hgδ
+    rw [SetLike.mem_coe, MonoidHom.mem_ker, ← hδ']
+    change ψ a (toGeomPi1 K F ⟨g, hgk⟩) = 1
+    rw [hψ]
+    refine roots_ext ?_
+    rw [coe_geomKummerChar, MonoidHom.mem_ker.mp hmem]
+    rfl
+  · -- `coe_kummerChar_conj` for a lift `g ∈ Gal(Ω/F)` of `γ`, which acts on `F K̄` as `g ⊗ 1`.
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective γ
+    obtain ⟨σ, rfl⟩ := hsurj δ
+    have hg : ∀ x ∈ base K F, g x ∈ base K F := fun x hx ↦ by
+      refine (mem_fixedField_iff _ _).mpr fun τ hτ ↦ ?_
+      have h0 := (res K F).normal_ker.conj_mem τ hτ g⁻¹
+      rw [inv_inv] at h0
+      have h := (mem_fixedField_iff _ _).mp hx _ h0
+      calc τ (g x) = g ((g⁻¹ * τ * g) x) := by
+            simp only [AlgEquiv.mul_apply, AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply]
+        _ = g x := by rw [h]
+    have hσg : g * (σ : Gal(Ω F / F)) * g⁻¹ ∈ (base K F).fixingSubgroup :=
+      (fixing_base K F).ge ((res K F).normal_ker.conj_mem _ ((fixing_base K F).le σ.2) g)
+    have h1 : MulAut.conjNormal (g : Pi1 K F) (toGeomPi1 K F σ) =
+        toGeomPi1 K F ⟨_, hσg⟩ :=
+      Subtype.ext (by rw [MulAut.conjNormal_apply]; rfl)
+    have hab' : (((Units.map (geomFieldEquiv K F).toMonoidHom (b : (geomField K F)ˣ) :
+        (base K F)ˣ) : base K F) : Ω F) = g (((Units.map (geomFieldEquiv K F).toMonoidHom
+          (a : (geomField K F)ˣ) : (base K F)ˣ) : base K F) : Ω F) :=
+      (congrArg (fun u : (geomField K F)ˣ ↦ ((u : geomField K F) : Ω F)) hab).trans
+        (extendConstants_geomField hF g _)
+    have h2 (τ : (base K F).fixingSubgroup) (hτ : (τ : Gal(Ω F / F)) = σ) :
+        (KummerFixing.kummerChar (base K F) hm.ne' (mem_base_of_pow_eq_one K hm.ne')
+          (Units.map (geomFieldEquiv K F).toMonoidHom (a : (geomField K F)ˣ)) τ : Ω F) =
+        KummerFixing.kummerChar (base K F) hm.ne' (mem_base_of_pow_eq_one K hm.ne')
+          (Units.map (geomFieldEquiv K F).toMonoidHom (a : (geomField K F)ˣ)) σ := by
+      rw [Subtype.ext hτ]
+    rw [h1]
+    apply Subtype.val_injective
+    change ((((ψ b (toGeomPi1 K F ⟨_, hσg⟩) : rootsOfUnity m (Kbar K F)) : (Kbar K F)ˣ) :
+        Kbar K F) : Ω F) = ((res K F g (((ψ a (toGeomPi1 K F σ) : rootsOfUnity m (Kbar K F)) :
+          (Kbar K F)ˣ) : Kbar K F) : Kbar K F) : Ω F)
+    rw [hψ, hψ, res_apply_coe, coe_geomKummerChar, coe_geomKummerChar]
+    exact (KummerFixing.coe_kummerChar_conj g hg _ _ hab' _).trans
+      (congrArg g (h2 _ (by simp [mul_assoc])))
 
 end KummerCharacter
 
