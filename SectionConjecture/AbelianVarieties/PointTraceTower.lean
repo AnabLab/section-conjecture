@@ -1,5 +1,6 @@
 import SectionConjecture.AbelianVarieties.PointTrace
 import OAI.NumberTheory.ShaAV.Statement.Points
+import SectionConjecture.Foundations.EmbeddingSums
 
 /-!
 # Traces of points are rational and multiply in towers
@@ -8,39 +9,18 @@ Draft §2, `intnorms.tex` l.35–36 ("Use `Tr` also for addition of conjugates i
 variety"), as used in draft §4, `splitlocal.tex` l.337–345 (`SplitLocal.splitnorm_orbitTrace`).
 Here `k` is any field embedded in `ℂ_p`, so it has characteristic zero.
 
-* `CpExt.exists_pointTrace_eq_map`: `Tr_{L/k} P` comes from `B(k)`. This is
-  `PartI.pointTrace_rational` without its assumption that `k` is an extension of `ℚ_p`, with the
-  same proof: the sum of the conjugates over an algebraic closure is Galois invariant, so it
-  descends (`SAV.AbVar.descent`).
+* `CpExt.exists_pointTrace_eq_map`: `Tr_{L/k} P` comes from `B(k)`: the sum of the conjugates over
+  an algebraic closure is Galois invariant, so it descends (`SAV.AbVar.descent`). For an extension
+  `k` of `ℚ_p` this is `PartI.pointTrace_rational` (`PartI/LargeDifferent.lean`).
 * `CpExt.exists_pointTrace_map_eq_nsmul`: for a `k`-embedding `ι : F → K` of finite extensions of
-  `k` in `ℂ_p`, `Tr_{K/k} ι(P) = [K : ι(F)] • Tr_{F/k} P`.
-* `sum_algHom_comp_eq_finrank_nsmul`: the count behind the tower formula. For `k ⊆ F ⊆ K` and `Ω`
-  algebraically closed, each `k`-embedding `F → Ω` extends to `[K : F]` embeddings `K → Ω`.
-
-Mathlib has the tower formula for the trace of elements (`sum_embeddings_eq_finrank_mul`), but
-not for other sums over embeddings. Searched Mathlib, TauCeti and OAI for `algHomEquivSigma` and
-sums over restricted embeddings.
+  `k` in `ℂ_p`, `Tr_{K/k} ι(P) = [K : ι(F)] • Tr_{F/k} P`. Each `k`-embedding of `F` extends to
+  `[K : ι(F)]` embeddings of `K` (`sum_algHom_comp_eq_finrank_nsmul`,
+  `Foundations/EmbeddingSums.lean`).
 -/
 
 noncomputable section
 
 namespace SectionConjecture
-
-/-- **Sums over embeddings in a tower.** For finite extensions `k ⊆ F ⊆ K` with `K/F` separable
-and `Ω` algebraically closed, summing a function of `ρ|_F` over the `k`-embeddings `ρ : K → Ω`
-gives `[K : F]` times its sum over the `k`-embeddings of `F`. -/
-theorem sum_algHom_comp_eq_finrank_nsmul {k F K Ω A : Type*} [Field k] [Field F] [Field K]
-    [Field Ω] [IsAlgClosed Ω] [Algebra k F] [Algebra k K] [Algebra k Ω] [Algebra F K]
-    [IsScalarTower k F K] [FiniteDimensional k F] [FiniteDimensional k K]
-    [Algebra.IsSeparable F K] [AddCommMonoid A] (φ : (F →ₐ[k] Ω) → A) :
-    ∑ ρ : K →ₐ[k] Ω, φ (ρ.comp (IsScalarTower.toAlgHom k F K)) =
-      Module.finrank F K • ∑ θ : F →ₐ[k] Ω, φ θ := by
-  have : FiniteDimensional F K := FiniteDimensional.right k F K
-  rw [Fintype.sum_equiv algHomEquivSigma (fun ρ ↦ φ (ρ.comp (IsScalarTower.toAlgHom k F K)))
-      (fun s ↦ φ s.1) fun ρ ↦ rfl, ← Finset.univ_sigma_univ, Finset.sum_sigma, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun θ _ ↦ ?_
-  let : Algebra F Ω := θ.toRingHom.toAlgebra
-  simp_rw [Finset.sum_const, Finset.card_univ, AlgHom.card F K Ω]
 
 namespace CpExt
 
