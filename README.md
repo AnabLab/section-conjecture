@@ -57,7 +57,7 @@ On a fresh clone, run `lake exe cache get` first. It makes Lake fetch the depend
 
 `scripts/patch-oai-deps.sh` applies the same patches to the checkouts Lake does use, in `.lake/packages/`. It is safe to rerun. Lake will then warn that those repositories "have local changes"; that is expected.
 
-`scripts/cache-get.sh` also applies [`scripts/TauCeti-compat.patch`](scripts/TauCeti-compat.patch), which adapts seventy-five TauCeti files to our Mathlib version.
+`scripts/cache-get.sh` also applies [`scripts/TauCeti-compat.patch`](scripts/TauCeti-compat.patch), which adapts eighty-six TauCeti files to our Mathlib version.
 
 ## Layout
 
