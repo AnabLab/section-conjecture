@@ -27,13 +27,14 @@ namespace Setting
 
 variable {C : ℝ} {Z : ThermalSequence ℕ} {a : Activation Z.B} (h : Setting C Z a)
 
-/-- **Needs further decomposition.** [A, §G.6, lines 13036–13037].
+/-- [A, §G.6, lines 13036–13037].
 Identification in `𝒫` gives interleaving at every positive shift: slow
 nodes at `ρ` distance zero have vanishing shifted defects in both
 directions in macroscopic units. -/
 theorem interleaves {x y : Stick Z.B} (hx : h.o.Slow x) (hy : h.o.Slow y)
     (hxy : h.o.gapDist x y = 0) : Interleaves x y := by
-  sorry
+  obtain ⟨e, e'⟩ := add_eq_zero.mp hxy
+  exact fun s hs => ⟨h.Dshift_of_gap hx hy e hs, h.Dshift_of_gap hy hx e' hs⟩
 
 /-- **Large, needs further decomposition.** [A, §G.6, lines
 13037–13040], with Proposition D.9(2) (`prop:Dpurity`, line 8628) and

@@ -27,6 +27,9 @@ private local instance : OriginalSpaceLaws := OriginalSpaceLaws.holds
 private local instance : Arena.Facts := Arena.Facts.holds
 private local instance : Digit := ⟨2, Nat.prime_two⟩
 private local instance : StateLaws := StateLaws.holds
+private local instance : FullBandLaws := FullBandLaws.holds
+private local instance : Compass := Compass.holds
+private local instance : Kinetic := Kinetic.holds
 private local instance : Aura := Aura.holds
 private local instance : Vec.Meter := Vec.Meter.holds
 private local instance (Z : ThermalSequence ℕ) (i : ℕ) : (Z.B.arena i).Spry :=
@@ -360,6 +363,11 @@ theorem closed (p : Cabin h.o) (hp : p.Exact) {V : Type} [Finite V] (r : V → V
     IsClosed {x | p.Realizable Vec.gauge r x} := by
   sorry
 
+/-- Distances in an exact `𝒫` are the `ρ` distances of representatives. -/
+theorem dist_send {p : Cabin h.o} (hp : p.Exact) {x y : Stick Z.B} (hx : h.o.Kept x)
+    (hy : h.o.Kept y) : dist (p.send x) (p.send y) = (h.o.gapDist x y).toReal := by
+  rw [dist_edist, hp.dist hx hy]
+
 /-- **Large, needs further decomposition.** [A, proof of Lemma G.7
 (`lem:heat-paths`), lines 12975–12977], with (G3) (`eq:G3`). The
 realizable single edges define an isometric partial bijection of `𝒫`:
@@ -367,7 +375,49 @@ the `ρ` distance of the sources of two realizable edges equals that of
 their targets, since all representatives are slow. -/
 theorem isometry (p : Cabin h.o) (hp : p.Exact) {x y x' y' : p.P}
     (e : p.Edge Vec.gauge x y) (e' : p.Edge Vec.gauge x' y') : dist x x' = dist y y' := by
-  sorry
+  obtain ⟨u, hu⟩ := e
+  obtain ⟨v, hv⟩ := e'
+  have sw {u : Bool → Stick Z.B} {w : Bool → p.P}
+      (hu : p.Realizes Vec.gauge (fun j k => j = false ∧ k = true) u w) :
+      SweepEstimates.Sweepable Vec.gauge Z.B.U Z.K.height (u false) (u true) := by
+    obtain ⟨b, hb⟩ := clamp_close C
+    have cl (j : Bool) (i : ℕ) := (hu.kept j).toSlow.clamped i
+    have nest (j : Bool) : ∃ b, ∀ᶠ i in Z.B.U, (u j i).Maxwell ∧ (u j i).Close b (Z.K.height i) :=
+      ⟨b, .of_forall fun i => ⟨(cl j i).maxwell, by
+        obtain ⟨z, -, hz⟩ := cl j i
+        exact hz ▸ hb (h.pilot.high i) z⟩⟩
+    exact ⟨nest false, nest true,
+      .of_forall fun i => ((cl false i).edge (cl true i) (h.pilot.high i)).2.2,
+      hu.cost ⟨rfl, rfl⟩⟩
+  have su := sw hu
+  have sv := sw hv
+  have hk := Soil.of_trace h.traced.trace
+  have hP : Vec.Matches Vec.gauge := Vec.Meter.canonical
+  have congr {x₁ y₁ x₂ y₂ : Stick Z.B} (k₁ : h.o.Kept x₁) (l₁ : h.o.Kept y₁)
+      (k₂ : h.o.Kept x₂) (l₂ : h.o.Kept y₂)
+      (e : ∀ s, 0 ≤ s → x₁.obj.Dshift s y₁.obj = x₂.obj.Dshift s y₂.obj) :
+      h.o.gap x₁ y₁ = h.o.gap x₂ y₂ := by
+    simp only [gap_eq]
+    refine iSup_congr fun s => iSup_congr fun hs => ?_
+    have fin : shiftLim h.o s x₁ y₁ ≠ ⊤ :=
+      ne_top_of_le_ne_top (h.near k₁ l₁).ne
+        ((shiftLim_le_gap h.o hs _ _).trans le_self_add)
+    rw [← ENNReal.ofReal_toReal fin] at ⊢
+    have e₁ := (h.shiftLim_iff k₁.toSlow l₁.toSlow hs.le ENNReal.toReal_nonneg).mp
+      (ENNReal.ofReal_toReal fin).symm
+    exact ((h.shiftLim_iff k₂.toSlow l₂.toSlow hs.le ENNReal.toReal_nonneg).mpr
+      ((e s hs.le).symm.trans e₁)).symm
+  have g₁ := congr (hu.kept false) (hv.kept false) (hu.kept true) (hv.kept true)
+    fun s hs => su.Dshift hP hk sv hs
+  have g₂ := congr (hv.kept false) (hu.kept false) (hv.kept true) (hu.kept true)
+    fun s hs => sv.Dshift hP hk su hs
+  have a₁ : p.send (u false) = x := hu.send false
+  have a₂ : p.send (u true) = y := hu.send true
+  have b₁ : p.send (v false) = x' := hv.send false
+  have b₂ : p.send (v true) = y' := hv.send true
+  rw [← a₁, ← a₂, ← b₁, ← b₂,
+    h.dist_send hp (hu.kept false) (hv.kept false), h.dist_send hp (hu.kept true) (hv.kept true),
+    Oven.gapDist, Oven.gapDist, g₁, g₂]
 
 /-- **Large, needs further decomposition.** [A, §G.6, lines 12957–12973
 and 13025–13030]. Choosing one representative at every vertex at once:
@@ -378,11 +428,6 @@ theorem windows (p : Cabin h.o) (hp : p.Exact) (z : ℤ → p.P)
     (hz : ∀ n : ℕ, Win p Vec.gauge z (Set.Icc (-(n : ℤ)) n)) :
     Win p Vec.gauge z Set.univ := by
   sorry
-
-/-- Distances in an exact `𝒫` are the `ρ` distances of representatives. -/
-theorem dist_send {p : Cabin h.o} (hp : p.Exact) {x y : Stick Z.B} (hx : h.o.Kept x)
-    (hy : h.o.Kept y) : dist (p.send x) (p.send y) = (h.o.gapDist x y).toReal := by
-  rw [dist_edist, hp.dist hx hy]
 
 /-- [A, lines 12991–13005], with Lemma G.6 (`lem:parallel-energy`).
 The column estimate: `ℛ` applied across two rows keeps both column
