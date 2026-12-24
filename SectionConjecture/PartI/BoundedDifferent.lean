@@ -1,3 +1,7 @@
+import SectionConjecture.Curves.FunctionField
+import SectionConjecture.PartI.GoodModelClosed
+import SectionConjecture.PartI.LocalCoverClosed
+import SectionConjecture.Standard.JacobianGenus
 import SectionConjecture.PartI.LocalGoodModels
 import SectionConjecture.PartI.LocalTorsionPoints
 import SectionConjecture.AbelianVarieties.ReductionMod
@@ -37,6 +41,9 @@ Congruence modulo `p` over `O_L` is congruence over `O_{ℂ_p}`. Convergence in 
 -/
 
 noncomputable section
+
+-- Keep the original completion instance for ℂ_p when importing the Jacobian dimension formula.
+attribute [local instance 2000] Valued.completable
 
 namespace SectionConjecture.LocalCover
 
@@ -364,10 +371,10 @@ as the inverse image of the closed curve under `[M p^b]`"). If a point `y ∈ A(
 is, modulo every `p^m`, congruent to the second coordinate of some point of `C_b(ℂ_p)`, then `y`
 is the second coordinate of a point of `C_b(\widehat{k^{ur}})`.
 
-Let `𝒞` be the closure of `C_b` in `𝒜`. Points of `C_b(ℂ_p)` extend to `𝒞(O_{ℂ_p})`. On an
-affine neighbourhood of the reduction of `y`, every equation of `𝒞` takes a value in
-`⋂ p^m O_{ℂ_p} = 0` at `y`. So `y` lies on `C_b`, and `C_b → A`, `(x, u) ↦ u`, is a closed
-immersion. -/
+The Jacobian projection has closed image by properness. Extend that closed set to the
+good model and pull it back along the integral point. Its ideal vanishes modulo every
+power of `p`, hence vanishes. In positive genus the projection is universally injective
+and the lift is defined over the same field. In genus zero the base point suffices. -/
 theorem exists_level_of_forall_reductionMod (𝒜 : (ofTC 𝒥.J).GoodModel
       (placeSubring p (algebraMap k ℂ_[p]))) (M b : ℕ)
     (y : (ofTC 𝒥.J).Point (unramifiedCompletion p k))
@@ -377,7 +384,35 @@ theorem exists_level_of_forall_reductionMod (𝒜 : (ofTC 𝒥.J).GoodModel
         𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ m})
           ((ofTC 𝒥.J).map (unramifiedCompletion p k).val y)) :
     ∃ Q : SAV.spec k (unramifiedCompletion p k) ⟶ level 𝒥 z M p b, jacCoord 𝒥 z Q = y := by
-  sorry
+  have : CharZero k := ⟨fun m n h ↦ Nat.cast_injective (R := ℂ_[p])
+    (by simpa only [map_natCast] using congrArg (algebraMap k ℂ_[p]) h)⟩
+  obtain ⟨F, _, _, ξ, hF, hflat, hmono⟩ := X.exists_curveFunctionField
+  let E := IntermediateField.adjoin k (primeToPRootsOfUnity p)
+  have he : E.toSubalgebra = Algebra.adjoin k (primeToPRootsOfUnity p) := by
+    refine IntermediateField.adjoin_toSubalgebra_of_isAlgebraic ?_
+    rintro x ⟨m, hm, -, hx⟩
+    exact ⟨Polynomial.X ^ m - 1, Polynomial.X_pow_sub_C_ne_zero hm 1, by simp [hx]⟩
+  let L : IntermediateField k ℂ_[p] :=
+    { toSubalgebra := unramifiedCompletion p k
+      inv_mem' := by
+        intro x hx
+        unfold unramifiedCompletion at hx ⊢
+        rw [← he] at hx ⊢
+        exact E.toSubfield.topologicalClosure.inv_mem hx }
+  let y' : (ofTC 𝒥.J).Point L := y
+  by_cases hg : genus k F = 0
+  · have hJ := JacobianGenus.dimNat_eq_genus hF X ξ ⟨hflat, hmono⟩ 𝒥
+    have := AV.subsingleton_point_of_dimNat_eq_zero (L := L)
+      (ofTC 𝒥.J) (hJ.trans hg)
+    exact ⟨CartesianMonoidalCategory.toUnit _ ≫ basePoint 𝒥 z (M * p ^ b), Subsingleton.elim _ _⟩
+  refine exists_jacCoord_of_mem_range 𝒥 z (N := M * p ^ b)
+    (abelEmbedding_injective 𝒥 z hF ξ hflat hmono hg) y' ?_
+  rw [← AV.image_map L.val]
+  apply image_mem_of_forall_reductionMod p 𝒜 (comap_padicComplexInt p) _
+    (isClosed_range_toJac 𝒥 z (M * p ^ b))
+  intro m
+  obtain ⟨P, hP⟩ := hy m
+  exact ⟨jacCoord 𝒥 z P, ⟨P.left (default : PrimeSpectrum ℂ_[p]), rfl⟩, hP⟩
 
 omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
 /-- Iterating `reductionMod_nsmul_p_eq_zero`: congruence modulo `p` becomes congruence modulo
