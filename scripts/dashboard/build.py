@@ -257,7 +257,7 @@ def collect_release(attempts=4):
     kinds = {}
     for line in decls.splitlines():
         parts = line.split("\t")
-        if len(parts) == 4:
+        if len(parts) >= 4:
             kinds[parts[1]] = kinds.get(parts[1], 0) + 1
     return {"goals": goals, "sha": sha, "kinds": kinds}
 
