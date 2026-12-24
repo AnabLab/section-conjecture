@@ -21,7 +21,7 @@ noncomputable section
 namespace SectionConjecture.PartI.SplitRank
 
 open Matrix Polynomial
-open TauCeti.completedGroupAlgebra (of)
+open TauCeti.completedGroupAlgebra (of proj)
 
 set_option autoImplicit false
 
@@ -251,6 +251,54 @@ def modPRank {V W : Type} [AddCommGroup W] [Module ℤ_[p] W] (v : V → W) : �
 def newRank (L : M p (Index k f) n →ₗ[ℤ_[p]] R p k f b n) : ℕ :=
   modPRank (p := p) fun x : newLayer p (Index k f) n => L x
 
+/-- Reduction of a `p`-adic vector to the level `n`. -/
+def reduceVec {ι : Type} (n : ℕ) (v : ι → ℤ_[p]) : Level p ι n :=
+  fun i => PadicInt.toZModPow n (v i)
+
+/-- The point mass `δ_y` as the polynomial `(1 + X)^y` over `𝔽_p`, with the exponents
+represented in `[0, p^n)` (draft `prop:splitrank`, `layer.tex` l.50–58). -/
+def monPoly {ι : Type} [Fintype ι] (y : Level p ι n) : MvPolynomial ι (ZMod p) :=
+  ∏ i, (1 + MvPolynomial.X i) ^ (y i).val
+
+/-- The weighted pushforward `C_j` of `layer.tex` l.110–115 at level `n`, as a polynomial with
+exponents below `p^n`: the image of `α_j(h) dμ(a, h)` under `(a, h) ↦ a + h x`, where
+`α_j(h) = (h v)_j mod p`. The linear part `h v` is `γ • v - γ • 0` for the affine action. -/
+def weightedPush (hΓ : IsAffineGroup G Γ) (μ : IntegralMeasure p Γ) (n : ℕ)
+    (v x : Index k f → ℤ_[p]) (j : Index k f) : MvPolynomial (Index k f) (ZMod p) :=
+  letI := affineAction n hΓ
+  (proj ℤ_[p] Γ (congruence Γ n) μ).coeff.sum fun γ c =>
+    (PadicInt.toZMod c * ((γ • reduceVec n v - γ • reduceVec n 0 : Level p (Index k f) n) j).val) •
+      monPoly (γ • reduceVec n x)
+
+/-- **The witness of draft Prop 4.4** (`layer.tex` l.71–123: "Detecting a weighted measure"
+and the choice of `s` and `P_j`). For a nonzero measure there are `v, x ∈ T` such that, for
+all levels `n ≥ N`, the weighted pushforwards `C_j` of the primitive part have no homogeneous
+components below a fixed degree `s`, and their components of degree `s` are fixed forms `P_j`,
+not all zero. This is the finite-level form of `C_j ∈ 𝔽_p[[Y, Z]]` with lowest total degree
+`s`: the polynomial at level `n` is the truncation of `C_j` below `p^n` in every variable. -/
+theorem exists_weightedPush_witness (hf : 1 ≤ f) (hΓ : IsAffineGroup G Γ)
+    (μ : IntegralMeasure p Γ) (hμ : μ ≠ 0) :
+    ∃ (v x : Index k f → ℤ_[p]) (s N : ℕ) (P : Fin f → MvPolynomial (Index k f) (ZMod p)),
+      (∀ j, (P j).IsHomogeneous s) ∧ (∃ j, P j ≠ 0) ∧ ∀ n, N ≤ n → ∀ j, ∀ e ≤ s,
+        MvPolynomial.homogeneousComponent e
+            (weightedPush hΓ (μ.primitivePart hμ) n v x (.inr j)) =
+          if e = s then P j else 0 := by
+  sorry
+
+/-- **Draft Prop 4.4 from the witness** (`layer.tex` l.124–194: forcing exact order,
+invariants in a truncated polynomial ring, lifting the leading terms). Given the witness of
+`exists_weightedPush_witness`, the rank bound holds with constants independent of `b, n`. -/
+theorem splitRank_of_witness (hΓ : IsAffineGroup G Γ) (μ : IntegralMeasure p Γ) (hμ : μ ≠ 0)
+    (v x : Index k f → ℤ_[p]) (s N : ℕ) (P : Fin f → MvPolynomial (Index k f) (ZMod p))
+    (hP : ∀ j, (P j).IsHomogeneous s) (hne : ∃ j, P j ≠ 0)
+    (hw : ∀ n, N ≤ n → ∀ j, ∀ e ≤ s,
+      MvPolynomial.homogeneousComponent e
+          (weightedPush hΓ (μ.primitivePart hμ) n v x (.inr j)) =
+        if e = s then P j else 0) :
+    ∃ C b₀ : ℕ, 0 < C ∧ 1 ≤ b₀ ∧ ∀ b n : ℕ, b₀ ≤ b → ∀ hbn : b < n,
+      p ^ ((k + 1) * b + f * n) ≤ C * newRank (splitMap hΓ μ hμ hbn.le) := by
+  sorry
+
 /-- **Rank uniform in both levels** (draft Proposition 4.4, `prop:splitrank`,
 `layer.tex`, needs further decomposition). For every nonzero integral measure
 on `T ⋊ G`, the normalized output on the new layer has rank modulo `p` at
@@ -259,7 +307,10 @@ theorem splitRank (hf : 1 ≤ f) (hG : IsClosed (G : Set (Matrix (Index k f) (In
     (hΓ : IsAffineGroup G Γ) (μ : IntegralMeasure p Γ) (hμ : μ ≠ 0) :
     ∃ C b₀ : ℕ, 0 < C ∧ 1 ≤ b₀ ∧ ∀ b n : ℕ, b₀ ≤ b → ∀ hbn : b < n,
       p ^ ((k + 1) * b + f * n) ≤ C * newRank (splitMap hΓ μ hμ hbn.le) := by
-  sorry
+  -- The closedness of `G` is not needed in the finite-level argument.
+  have _ : IsClosed (G : Set (Matrix (Index k f) (Index k f) ℤ_[p])ˣ) := hG
+  obtain ⟨v, x, s, N, P, hP, hne, hw⟩ := exists_weightedPush_witness hf hΓ μ hμ
+  exact splitRank_of_witness hΓ μ hμ v x s N P hP hne hw
 
 end Rank
 
