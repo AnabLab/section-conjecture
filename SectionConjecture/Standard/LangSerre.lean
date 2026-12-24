@@ -25,11 +25,14 @@ some `c`, every `p^(n+c)`-th root `Q` of `P` is carried to `Q + t` by some `σ`,
 
 The roots of `P` are defined over `k(Z)^sep`, and they are the fibre over the generic point of
 `Z` of the pullbacks of `p^n : A → A`. So the statement says that `π₁(U) → π₁(A)` has open
-image for a resolution `U → Z`. This holds because `π₁(U) → π₁(Alb U)` is onto (S. Lang and
-J.-P. Serre, *Sur les revêtements non ramifiés des variétés algébriques*, Amer. J. Math. 79
-(1957), 319–330), and because `Alb U → A` is onto when `Z` generates `A`, so that it has a
-finite cokernel on `π₁`. The restriction from `Gal(L̄/L)` to `Gal(k(Z)‾/k(Z))` has open image,
-since `L/k(Z)` is finitely generated. Over `ℂ` this is the comparison argument of the draft
+image for a resolution `U → Z`. This holds because the Albanese map induces a surjection
+`π₁(U) → π₁(Alb U)`: the unramified abelian covers of `U` are the pullbacks of the isogenies
+onto `Alb U`, and these pullbacks are connected (S. Lang, *Abelian varieties*, Interscience,
+1959, Chapter VI, Theorem 3; for curves J.-P. Serre, *Algebraic groups and class fields*,
+Springer, 1988, Chapter VI, Proposition 9; these are the references of `CoverTower.nonempty`).
+When `Z` generates `A`, the induced homomorphism `Alb U → A` is onto, so it has a finite
+cokernel on `π₁`. The restriction from `Gal(L̄/L)` to `Gal(k(Z)‾/k(Z))` has open image, since
+`L/k(Z)` is finitely generated. Over `ℂ` this is the comparison argument of the draft
 (layerfinite.tex l.41–51).
 
 Searched Mathlib, TauCeti, openai/math (only `generated_rationalBetti_h1_injective`: the
