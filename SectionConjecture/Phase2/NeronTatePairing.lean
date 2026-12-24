@@ -2,6 +2,7 @@ import SectionConjecture.Standard.WeilHeight
 import SectionConjecture.AbelianVarieties.Cube.Heights
 import SectionConjecture.AbelianVarieties.NeronTate.Tate
 import SectionConjecture.AbelianVarieties.Represented
+import SectionConjecture.Masser.S9.Bridge.Laws
 
 /-!
 # The Néron–Tate pairing over an algebraic field
@@ -12,8 +13,9 @@ number field `F ⊆ ℂ_[p]`, on the points over `F̄ ⊆ ℂ_[p]`. Their proofs
 field of the points is algebraic over `ℚ`. Here they are repeated for an abelian variety over
 a field `k` algebraic over `ℚ`, on its `k`-points. Tate's limit then gives the quadratic part
 `q` of the Néron–Tate height, and its polarization is the Néron–Tate pairing used in §2 of
-*The Abelian Zilber–Pink Conjecture* (24 September 2026). The only input left open is the
-functoriality of Weil heights under endomorphisms (`exists_weilHeight_endo_le`).
+*The Abelian Zilber–Pink Conjecture* (24 September 2026). Functoriality of Weil heights
+under endomorphisms (`exists_weilHeight_endo_le`) comes from the complete systems of laws
+of `Masser.Bridge` and a relation bound for forms of higher degree.
 -/
 
 open CategoryTheory Limits AlgebraicGeometry SAV OAI.NumberTheory.Transcendence SectionConjecture
@@ -259,18 +261,122 @@ theorem exists_biadditive_of_parallelogram {P : Type*} [AddCommGroup P] (q : P �
   rw [sub_self, h0] at this ⊢
   linarith
 
+section HeightBounds
+
+open Real Arith
+
+/-- The relation bound in degree `N + c`: if `W i ^ N * T j = G (i, j) (W)` with `G`
+homogeneous of degree `N + c`, then `h(T) ≤ c h(W) + C`, with `C` depending only on `G`
+(generalizing `Standard.exists_projectiveHeight_le_of_rel`). -/
+theorem exists_projectiveHeight_le_of_rel_pow {K : Type*} [Field K] [CharZero K]
+    [Algebra.IsAlgebraic ℚ K] {σ τ : Type*} [Finite σ] [Finite τ] {N c : ℕ}
+    {G : σ × τ → MvPolynomial σ K} (hG : ∀ k, (G k).IsHomogeneous (N + c)) :
+    ∃ C : ℝ, ∀ (W : σ → K) (T : τ → K), W ≠ 0 → T ≠ 0 →
+      (∀ i j, W i ^ N * T j = MvPolynomial.eval W (G (i, j))) →
+      projectiveHeight T ≤ c * projectiveHeight W + C := by
+  have : Fintype (σ × τ) := Fintype.ofFinite _
+  let a : (σ × τ) × (σ →₀ ℕ) → K := fun b => (G b.1).coeff b.2
+  have ha : (Set.range a).Finite := by
+    refine (Set.finite_iUnion fun k : σ × τ =>
+      (AddMonoidAlgebra.coeff (G k)).finite_range).subset ?_
+    rintro _ ⟨⟨k, d⟩, rfl⟩
+    exact Set.mem_iUnion.mpr ⟨k, d, rfl⟩
+  let B : ℝ := 1 + ∑ k, ((G k).support.card : ℝ)
+  have hB : 0 < B := by positivity
+  refine ⟨log B + projectiveHeight a, fun W T hW hT hrel => ?_⟩
+  have fW : (Set.range W).Finite := Set.finite_range W
+  have fT : (Set.range T).Finite := Set.finite_range T
+  let f : Emb K → ℝ := fun v => v.arch (log B) + (v.logs a + c * v.logs W)
+  have hf : Emb.light f :=
+    (Emb.light_arch _).add ((Emb.light_logs ha).add ((Emb.light_logs fW).const_mul _))
+  have hmean : Emb.mean K f = log B + projectiveHeight a + c * projectiveHeight W := by
+    simp only [f]
+    rw [Emb.mean_add, Emb.mean_add, Emb.mean_arch, Emb.mean_logs ha, Emb.mean_const_mul,
+      Emb.mean_logs fW, add_assoc]
+  rw [show (c : ℝ) * projectiveHeight W + (log B + projectiveHeight a) = Emb.mean K f by
+    rw [hmean]; ring]
+  refine Emb.projectiveHeight_le fT hT hf fun v j => ?_
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hW
+  have : Nonempty σ := ⟨i⟩
+  obtain ⟨i₀, hi₀⟩ := exists_eq_ciSup_of_finite (f := fun i => v.abv (W i))
+  have hpos : 0 < ⨆ i, v.abv (W i) :=
+    (v.abv.pos hi).trans_le (Finite.le_ciSup (fun i => v.abv (W i)) i)
+  have hWi : v.abv (W i₀) = exp (v.logs W) := by
+    rw [Emb.logs, ← hi₀, exp_log (hi₀ ▸ hpos)]
+  have he : ((G (i₀, j)).support.card : ℝ) ≤ exp (log B) := by
+    rw [exp_log hB]
+    have := Finset.single_le_sum (f := fun k => ((G k).support.card : ℝ))
+      (fun _ _ => by positivity) (Finset.mem_univ (i₀, j))
+    simp only [B]
+    linarith
+  have hval := Standard.Emb.abv_eval_le v (hG (i₀, j)) (W := W)
+    (fun d => v.abv_le_exp_logs ha ((i₀, j), d)) (v.abv_le_exp_logs fW) he
+  rw [← hrel, map_mul, map_pow, hWi, ← exp_nat_mul] at hval
+  have : v.arch (log B) + (v.logs a + ↑(N + c) * v.logs W) =
+      ↑N * v.logs W + f v := by
+    simp only [f]
+    push_cast
+    ring
+  rw [this, exp_add] at hval
+  exact le_of_mul_le_mul_left hval (exp_pos _)
+
+end HeightBounds
+
 /-- **Functoriality of Weil heights** under an endomorphism, used for the operator bounds
 in §2, `lemma:real-calculus`, of *The Abelian Zilber–Pink Conjecture* (24 September 2026,
 `02-sequences.tex`, lines 51–60). Let `s` generate a very ample `L` with `φ_s` an
 immersion and let `g` be represented by a morphism `u`. Then `h_s ∘ g` is a Weil height of
 `u^* L`, and `L^n ⊗ u^* L⁻¹` is globally generated for large `n`, so
 `h_s (g x) ≤ n h_s (x) + O(1)` (Hindry–Silverman, *Diophantine Geometry*, Theorem B.3.2(b)
-and (e); Bombieri–Gubler, *Heights in Diophantine Geometry*, Theorem 2.4.11). -/
+and (e); Bombieri–Gubler, *Heights in Diophantine Geometry*, Theorem 2.4.11).
+Here the sections `e l * u^* s j` of `L^n`, times a power of `s i`, are forms in `s`
+(`Masser.Bridge.exists_rel_uniform_pow`), and the relation bound
+`exists_projectiveHeight_le_of_rel_pow` applies. -/
 theorem exists_weilHeight_endo_le [IsAlgClosed k] (hs : L.Generates s)
     (himm : IsImmersion (prod.lift A.sch.hom hs.hom))
     (g : A.Point k →+ A.Point k) (hg : Represented g) :
     ∃ C : ℝ, ∀ x, AV.weilHeight s (g x) ≤ C * (1 + AV.weilHeight s x) := by
-  sorry
+  obtain ⟨u, hu⟩ := hg
+  have : CompactSpace A.sch.left :=
+    (quasiCompact_iff_compactSpace A.sch.hom).mp inferInstance
+  have : QuasiSeparatedSpace A.sch.left := quasiSeparatedSpace_of_quasiSeparated A.sch.hom
+  have : IsClosedImmersion (prod.lift A.sch.hom hs.hom) :=
+    isClosedImmersion_of_isImmersion _ _
+  have ht := hs.pull u.left
+  have hH : L.IsAmple :=
+    (isVeryAmple_iff.mpr ⟨σ, inferInstance, s, hs, inferInstance⟩ :
+      L.IsVeryAmple A.sch.hom).isAmple
+  obtain ⟨c, hc⟩ := (hH.eventually_globallyGenerated_mul (u.left.lineMap L)⁻¹).exists
+  obtain ⟨J, _, e, he⟩ := hc.exists_generates
+  have hreg : ∀ lk : J × σ, (L ^ c).Reg (e lk.1 * u.left.rawMap (s lk.2)) := fun lk => by
+    have := (he.reg lk.1).mul (ht.reg lk.2)
+    rwa [inv_mul_cancel_right] at this
+  obtain ⟨N, G, hG, hrel⟩ := Masser.Bridge.exists_rel_uniform_pow hs A.sch.hom c hreg
+  obtain ⟨C, hC⟩ := exists_projectiveHeight_le_of_rel_pow (K := k) hG
+  refine ⟨c + |C|, fun y => ?_⟩
+  have hT : (fun lk : J × σ => (AV.schemePt y).eval (e lk.1) *
+      (AV.schemePt y).eval (u.left.rawMap (s lk.2))) ≠ 0 := by
+    obtain ⟨l, hl⟩ := Function.ne_iff.mp (eval_ne_zero_k A he y)
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp (eval_ne_zero_k A ht y)
+    exact Function.ne_iff.mpr ⟨(l, i), mul_ne_zero hl hi⟩
+  have key := hC (fun i => (AV.schemePt y).eval (s i)) _ (eval_ne_zero_k A hs y) hT
+    fun i lk => by
+      rw [← map_mul, ← map_pow, ← map_mul, hrel i lk, Scheme.pt.eval_polyRaw,
+        toRingHom_pt_schemePt_k]
+      rfl
+  rw [projectiveHeight_mul_tuple (eval_ne_zero_k A he y) (eval_ne_zero_k A ht y)] at key
+  have h0 := Arith.projectiveHeight_nonneg (fun l => (AV.schemePt y).eval (e l))
+  have key' : AV.weilHeight (fun i => u.left.rawMap (s i)) y ≤
+      c * AV.weilHeight s y + C := by
+    unfold AV.weilHeight
+    linarith
+  rw [weilHeight_pull'] at key'
+  have hgy : (Additive.ofMul (Additive.toMul y ≫ u) : A.Point k) = g y := (hu y).symm
+  rw [hgy] at key'
+  have hw := weilHeight_nonneg s y
+  have hcC := le_abs_self C
+  have hc0 : (0 : ℝ) ≤ c := Nat.cast_nonneg c
+  nlinarith [abs_nonneg C, mul_nonneg (abs_nonneg C) hw]
 
 /-- **Néron–Tate pairing**, §2 of *The Abelian Zilber–Pink Conjecture*
 (24 September 2026, `02-sequences.tex`, lines 13–25 and the proof of `lemma:real-calculus`).
