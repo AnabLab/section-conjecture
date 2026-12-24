@@ -7,8 +7,8 @@ import SectionConjecture.AbelianVarieties.GoodReduction
 import TauCeti.AlgebraicGeometry.AbelianVariety.MorphismGroup
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
-import SectionConjecture.AbelianVarieties.PrimeToPReduction
 import SectionConjecture.Foundations.PointsSeparated
+import SectionConjecture.AbelianVarieties.PrimeToPReduction
 
 /-!
 # Bounded differents (#715, Lemma 2.5 `lem:bounded` and (eq:unrclose))
