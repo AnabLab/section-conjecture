@@ -1,4 +1,4 @@
-import SectionConjecture.Standard.CharacterIdempotentSum
+import SectionConjecture.Foundations.RetainedIdempotent
 
 /-!
 # `R_ℋ` on the retained characters
@@ -11,6 +11,8 @@ images of the members of `ℋ` (with `T`), as in `CoverTower.levelSubgroups`.
 * `diffProd as = ∏_{a ∈ as} (δ_a − 1)`, the image of `R_ℋ` in `ℤ[G]`.
 * `newKernelNum_mul_diffProd`: if some `a ∈ as` lies in `W`, then `R_ℋ` kills the characters
   with kernel `W`.
+* `retainedNum_empty` (`sorry`): for `𝒮 = ∅`, the retained characters are all those of exact
+  order `p^n`, and `retainedNum p n ∅ = N·1 − N ε_P`.
 * `retainedNum_sub_mul_diffProd`: if every member of `𝒮` contains some `a ∈ as`, then
   `(retainedNum − N)·R_ℋ = −N ε_P · R_ℋ` with `P = G^{p^{n-1}}`. On a vector `x` with
   `ε_P x = 0`, which is "no components of order less than `p^n`", `retainedNum` acts on
@@ -29,6 +31,31 @@ omit [Fintype G] in
 /-- **`R_ℋ = ∏_{a ∈ as} (δ_a − 1)`** in `ℤ[G]` (`eq:diffprod`, splitglobal.tex l.426–432). -/
 def diffProd (as : List G) : MonoidAlgebra ℤ G :=
   (as.map fun a ↦ single a 1 - 1).prod
+
+/-- **The characters of exact order `p^n`** (draft §5, splitglobal.tex l.456–466: "The input `x`
+has no components of order less than `p^n`"). Let `G` be a finite abelian group of exponent
+dividing `p^n`, `N = |G|` and `P = G^{p^{n-1}}`. With no subgroup to avoid, the retained kernels
+are all the `W` with `G/W` cyclic of order `p^n`, and
+`retainedNum p n ∅ = Σ_W (N ε_W − N ε_{W⁺}) = N·1 − N ε_P`.
+
+Derivation. Compare coefficients at `g ∈ G`. For a subgroup `A`, the coefficient of
+`averagingNum A` at `g` is `[G:A]·1_A(g) = Σ_{χ trivial on A} χ(g)`, the sum over the characters
+`G → ℂ^×` trivial on `A`. This is `AddChar.sum_apply_eq_ite` (Mathlib,
+`Analysis/Fourier/FiniteAbelian/PontryaginDuality.lean`) for `Additive (G ⧸ A)`, after lifting
+the characters of `G/A` to `G` as in `card_ann` (`LogBound/Flags/Annihilator.lean`). Then:
+* a character `χ` of exact order `p^n` has kernel `W` with `G/W ≅ im χ` cyclic of order `p^n`;
+* for such `W`, the characters trivial on `W` but not on `W⁺ = W·G^{p^{n-1}}` are those with
+  kernel exactly `W`: they factor through the cyclic `G/W`, and a character of `G/W` is faithful
+  iff it is nontrivial on its subgroup of order `p`, the image of `G^{p^{n-1}}`;
+* since the exponent divides `p^n`, `χ` has exact order `p^n` iff `χ^{p^{n-1}} ≠ 1`, iff `χ` is
+  nontrivial on `P`.
+
+So the coefficient of the left side is `Σ_{χ of exact order p^n} χ(g)`, and that of the right
+side is `Σ_χ χ(g) − Σ_{χ trivial on P} χ(g)`. These are equal. -/
+theorem retainedNum_empty {p n : ℕ} (hp : p.Prime) (hG : ∀ g : G, g ^ p ^ n = 1) :
+    retainedNum p n (∅ : Set (Subgroup G)) =
+      averagingNum ⊥ - averagingNum (powMonoidHom (p ^ (n - 1)) : G →* G).range := by
+  sorry
 
 /-- `subgroupSum ⊥ = 1`. -/
 theorem subgroupSum_bot : subgroupSum (⊥ : Subgroup G) = 1 := by
