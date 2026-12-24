@@ -1,14 +1,13 @@
 name: Review gate
 
-# Sets the required `review` status of pull requests from reviewers' verdict
-# comments (REVIEWING.md, scripts/review-gate.py). Runs the script from main;
-# never checks out or runs code from pull requests.
+# Sets the required `review` status of a pull request again when a verdict comment
+# (REVIEWING.md, scripts/review-gate.py) is edited or deleted. New verdicts and finished CI
+# runs are handled by the Maintenance workflow, in one job for all pull requests: jobs on
+# main start slowly when there are many. Runs the script from main; never checks out or
+# runs code from pull requests.
 on:
   issue_comment:
-    types: [created, edited, deleted]
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+    types: [edited, deleted]
   workflow_dispatch:
 
 permissions:
@@ -17,27 +16,22 @@ permissions:
   pull-requests: read
   statuses: write
 
-# Each run looks only at the pull request it is about. Looking at all of them
-# every time used up the token's hourly limit. Maintenance catches what is missed.
 jobs:
   gate:
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'workflow_run' &&
-       github.event.workflow_run.event == 'pull_request') ||
       (github.event.issue.pull_request &&
        (contains(github.event.comment.body, 'sc-review:v1') ||
         contains(github.event.changes.body.from, 'sc-review:v1')))
     # On the job, not the workflow: a skipped run must not displace a waiting one.
-    # One group per pull request (or commit), for the same reason.
+    # One group per pull request, for the same reason.
     concurrency:
-      group: review-gate-${{ github.event.issue.number || github.event.workflow_run.head_sha || 'all' }}
+      group: review-gate-${{ github.event.issue.number || 'all' }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
       PR: ${{ github.event.issue.number }}
-      HEAD: ${{ github.event.workflow_run.head_sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,5 +39,4 @@ jobs:
       - name: Update review statuses
         run: |
           if [ -n "$PR" ]; then python3 scripts/review-gate.py "$PR"
-          elif [ -n "$HEAD" ]; then python3 scripts/review-gate.py --head "$HEAD"
           else python3 scripts/review-gate.py; fi
