@@ -346,22 +346,215 @@ namespace Setting
 
 variable {C : ℝ} {Z : ThermalSequence ℕ} {a : Activation Z.B} (h : Setting C Z a)
 
-/-- **Large, needs further decomposition.** [A, proof of Lemma G.7
-(`lem:heat-paths`), lines 12957–12973]. `𝒫` is complete: for a Cauchy
-sequence choose representatives and diagonalize, letting the index
-tend to infinity slowly with `k`. -/
-theorem complete (p : Cabin h.o) (hp : p.Exact) : CompleteSpace p.P := by
-  sorry
+/-! ## Diagonal choices -/
 
-/-- **Large, needs further decomposition.** [A, proof of Lemma G.7
-(`lem:heat-paths`), lines 12957–12973]. For each finite graph the
-realizable vertex tuples form a closed subset: for a convergent
-sequence of realizable tuples choose simultaneous representatives and
-diagonalize, exhausting the tests against earlier representatives at
-all positive rational shifts. -/
+/-- An ultrafilter on `ℕ` along which a real sequence tends to infinity
+contains every final segment. -/
+theorem eventually_ge {U : Ultrafilter ℕ} {f : ℕ → ℝ} (hf : Tendsto f U atTop) (M : ℕ) :
+    ∀ᶠ i in U, M ≤ i := by
+  filter_upwards [hf.eventually_gt_atTop (∑ j ∈ Finset.range M, |f j|)] with i hi
+  by_contra hlt
+  have := Finset.single_le_sum (f := fun j => |f j|) (fun j _ => abs_nonneg _)
+    (Finset.mem_range.mpr (not_le.mp hlt))
+  linarith [le_abs_self (f i)]
+
+/-- Diagonal choice of stages: if each stage condition holds along `U`,
+some stage function tends to infinity along `U` and meets its own stage
+condition along `U`. -/
+theorem diag {U : Ultrafilter ℕ} {f : ℕ → ℝ} (hf : Tendsto f U atTop) {P : ℕ → ℕ → Prop}
+    (hP : ∀ m, ∀ᶠ i in U, P m i) :
+    ∃ k : ℕ → ℕ, Tendsto k U atTop ∧ ∀ᶠ i in U, P (k i) i := by
+  classical
+  have hQ (m : ℕ) : ∀ᶠ i in U, ∀ m' ∈ Set.Iic m, P m' i :=
+    (Filter.eventually_all_finite (Set.finite_Iic m)).mpr fun m' _ => hP m'
+  refine ⟨fun i => Nat.findGreatest (fun m => ∀ m' ∈ Set.Iic m, P m' i) i, ?_, ?_⟩
+  · refine tendsto_atTop.mpr fun M => ?_
+    filter_upwards [hQ M, eventually_ge hf M] with i hi hM
+    exact Nat.le_findGreatest hM hi
+  · filter_upwards [hQ 0] with i hi
+    exact Nat.findGreatest_spec (P := fun m => ∀ m' ∈ Set.Iic m, P m' i) (Nat.zero_le i) hi _
+      (Set.mem_Iic.mpr le_rfl)
+
+/-- The shifted defect at shift `1/(n+1)`, in macroscopic units. -/
+abbrev test (n : ℕ) (x y : Stick Z.B) (i : ℕ) : ℝ≥0∞ :=
+  (x i).Ds (1 / (n + 1)) (y i) / ENNReal.ofReal (h.o.r i)
+
+/-- A bound on a one-sided gap bounds the shifted defects along `U`. -/
+theorem test_lt {x y : Stick Z.B} {c : ℝ≥0∞} (hc : h.o.gap x y < c) (n : ℕ) :
+    ∀ᶠ i in Z.B.U, h.test n x y i < c :=
+  (tendsto_limUnder _).eventually_lt_const
+    ((shiftLim_le_gap h.o Nat.one_div_pos_of_nat x y).trans_lt hc)
+
+/-- Bounds on the shifted defects along `U` bound the one-sided gap. -/
+theorem gap_le_of_test {x y : Stick Z.B} {c : ℝ≥0∞}
+    (H : ∀ n : ℕ, ∀ᶠ i in Z.B.U, h.test n x y i ≤ c) : h.o.gap x y ≤ c := by
+  rw [gap_eq]
+  refine iSup₂_le fun s hs => ?_
+  obtain ⟨n, hn⟩ := exists_nat_one_div_lt hs
+  exact (shiftLim_anti h.o Nat.one_div_pos_of_nat.le hn.le x y).trans
+    (le_of_tendsto (tendsto_limUnder _) (H n))
+
+/-- Arbitrarily small shifted defects along `U` give a vanishing gap. -/
+theorem gap_zero_of_test {x y : Stick Z.B}
+    (H : ∀ n : ℕ, ∀ δ : ℝ≥0∞, 0 < δ → ∀ᶠ i in Z.B.U, h.test n x y i ≤ δ) :
+    h.o.gap x y = 0 :=
+  le_antisymm (ENNReal.le_of_forall_pos_le_add fun δ hδ _ => by
+    rw [zero_add]
+    exact h.gap_le_of_test fun n => H n δ (by exact_mod_cast hδ)) bot_le
+
+/-- A diagonal choice among slow nodes is slow once its distance to the
+wick is small at the chosen stage. -/
+theorem slow_diag {c : ℕ → Stick Z.B} (hc : ∀ m, h.o.Slow (c m)) {k : ℕ → ℕ}
+    (hk : Tendsto k Z.B.U atTop)
+    (hl : ∀ᶠ i in Z.B.U,
+      dist (c (k i) i) (wick Z.B i) / h.o.r i ^ (3 / 4 : ℝ) < 1 / (k i + 1)) :
+    h.o.Slow fun i => c (k i) i where
+  clamped i := (hc (k i)).clamped i
+  little := by
+    refine squeeze_zero' (.of_forall fun i => ?_) (hl.mono fun i hi => hi.le)
+      (tendsto_one_div_add_atTop_nhds_zero_nat.comp hk)
+    exact div_nonneg dist_nonneg (Real.rpow_nonneg (h.pilot.rp i).le _)
+
+/-- A diagonal choice of edges has low cost once its cost is small at
+the chosen stage. -/
+theorem cost_diag {c d : ℕ → Stick Z.B} {k : ℕ → ℕ} (hk : Tendsto k Z.B.U atTop)
+    (hl : ∀ᶠ i in Z.B.U, |h.o.K.height i / Real.log (h.o.K.height i) *
+      Vec.gauge.H (c (k i) i) (d (k i) i)| < 1 / (k i + 1)) :
+    Vec.gauge.LowCost h.o.K (fun i => c (k i) i) (fun i => d (k i) i) :=
+  squeeze_zero_norm' (hl.mono fun i hi => by rw [Real.norm_eq_abs]; exact hi.le)
+    (tendsto_one_div_add_atTop_nhds_zero_nat.comp hk)
+
+/-- [A, proof of Lemma G.7 (`lem:heat-paths`), lines 12957–12973].
+Diagonalization. Let candidates `c m j` at stages `m` approach kept
+nodes `y j`, where the vertices of stage `m` form a finite set `D m`
+that eventually contains each vertex, with low cost along the edges
+inside each stage. Taking at index `i` the candidates of a slowly
+growing stage realizes the graph at the points of the `y j`. -/
+theorem realizes_diag {V : Type} (r : V → V → Prop) (c : ℕ → V → Stick Z.B)
+    (y : V → Stick Z.B) (D : ℕ → Set V) (ε : ℕ → ℝ≥0∞)
+    (hc : ∀ m j, h.o.Slow (c m j)) (hy : ∀ j, h.o.Kept (y j)) (hD : ∀ m, (D m).Finite)
+    (hD' : ∀ j, ∀ᶠ m in atTop, j ∈ D m) (hε : Tendsto ε atTop (𝓝 0))
+    (h₁ : ∀ m, ∀ j ∈ D m, h.o.gap (c m j) (y j) < ε m)
+    (h₂ : ∀ m, ∀ j ∈ D m, h.o.gap (y j) (c m j) < ε m)
+    (h₃ : ∀ m, ∀ j ∈ D m, ∀ l ∈ D m, r j l → Vec.gauge.LowCost h.o.K (c m j) (c m l))
+    (p : Cabin h.o) (hp : p.Exact) :
+    p.Realizable Vec.gauge r fun j => p.send (y j) := by
+  let P : ℕ → ℕ → Prop := fun m i =>
+    (∀ j ∈ D m, dist (c m j i) (wick Z.B i) / h.o.r i ^ (3 / 4 : ℝ) < 1 / (m + 1)) ∧
+    (∀ j ∈ D m, ∀ n ∈ Set.Iic m,
+      h.test n (c m j) (y j) i < ε m ∧ h.test n (y j) (c m j) i < ε m) ∧
+    (∀ j ∈ D m, ∀ l ∈ D m, r j l → |h.o.K.height i / Real.log (h.o.K.height i) *
+      Vec.gauge.H (c m j i) (c m l i)| < 1 / (m + 1))
+  have hP (m : ℕ) : ∀ᶠ i in Z.B.U, P m i := by
+    refine (((Filter.eventually_all_finite (hD m)).mpr fun j _ => ?_).and
+      (((Filter.eventually_all_finite (hD m)).mpr fun j hj =>
+        (Filter.eventually_all_finite (Set.finite_Iic m)).mpr fun n _ => ?_).and
+      ((Filter.eventually_all_finite (hD m)).mpr fun j hj =>
+        (Filter.eventually_all_finite (hD m)).mpr fun l hl => ?_)))
+    · exact (hc m j).little.eventually (gt_mem_nhds Nat.one_div_pos_of_nat)
+    · exact (h.test_lt (h₁ m j hj) n).and (h.test_lt (h₂ m j hj) n)
+    · by_cases hr : r j l
+      · exact ((Metric.tendsto_nhds.mp (h₃ m j hj l hl hr)) _ Nat.one_div_pos_of_nat).mono
+          fun i hi _ => by rwa [Real.dist_0_eq_abs] at hi
+      · exact .of_forall fun i hr' => absurd hr' hr
+  obtain ⟨k, hk, hkP⟩ := diag h.o.tends hP
+  have mem (j : V) : ∀ᶠ i in Z.B.U, j ∈ D (k i) := hk.eventually (hD' j)
+  have zero (j : V) (n : ℕ) (δ : ℝ≥0∞) (hδ : 0 < δ) :
+      ∀ᶠ i in Z.B.U, h.test n (fun i => c (k i) j i) (y j) i ≤ δ ∧
+        h.test n (y j) (fun i => c (k i) j i) i ≤ δ := by
+    filter_upwards [hkP, mem j, hk.eventually (eventually_ge_atTop n),
+      (hε.comp hk).eventually (gt_mem_nhds hδ)] with i hi hj hn hδ'
+    have t := hi.2.1 j hj n hn
+    exact ⟨(t.1.trans hδ').le, (t.2.trans hδ').le⟩
+  have slow (j : V) : h.o.Slow fun i => c (k i) j i :=
+    h.slow_diag (c := fun m => c m j) (fun m => hc m j) hk
+      (by filter_upwards [hkP, mem j] with i hi hj using hi.1 j hj)
+  have dist0 (j : V) : h.o.gapDist (fun i => c (k i) j i) (y j) = 0 := by
+    rw [Oven.gapDist, h.gap_zero_of_test fun n δ hδ => (zero j n δ hδ).mono fun _ hi => hi.1,
+      h.gap_zero_of_test fun n δ hδ => (zero j n δ hδ).mono fun _ hi => hi.2, add_zero]
+  have kept (j : V) : h.o.Kept fun i => c (k i) j i :=
+    ⟨slow j, ((h.dist_triangle _ (y j) _).trans_lt (by
+      rw [dist0, zero_add]
+      exact (hy j).near))⟩
+  refine ⟨fun j i => c (k i) j i, kept, fun j => ?_, fun {j l} e => ?_⟩
+  · exact edist_eq_zero.mp ((hp.dist (kept j) (hy j)).trans (dist0 j))
+  · exact h.cost_diag (c := fun m => c m j) (d := fun m => c m l) hk
+      (by filter_upwards [hkP, mem j, mem l] with i hi hj hl using hi.2.2 j hj l hl e)
+
+/-- [A, proof of Lemma G.7 (`lem:heat-paths`), lines 12957–12973].
+`𝒫` is complete: for a Cauchy sequence choose representatives and
+diagonalize, letting the index tend to infinity slowly with `k`. -/
+theorem complete (p : Cabin h.o) (hp : p.Exact) : CompleteSpace p.P := by
+  let b : ℕ → ℝ≥0∞ := fun N => ENNReal.ofReal (1 / (N + 1))
+  have hb : Tendsto b atTop (𝓝 0) := by
+    have := ENNReal.tendsto_ofReal tendsto_one_div_add_atTop_nhds_zero_nat
+    rwa [ENNReal.ofReal_zero] at this
+  refine EMetric.complete_of_convergent_controlled_sequences b
+    (fun N => ENNReal.ofReal_pos.mpr Nat.one_div_pos_of_nat) fun u hu => ?_
+  choose x hx hx' using fun n => hp.onto (u n)
+  have d {j m : ℕ} (hjm : j ≤ m) : h.o.gapDist (x j) (x m) < b j := by
+    rw [← hp.dist (hx j) (hx m), hx' j, hx' m]
+    exact hu j j m le_rfl hjm
+  let P : ℕ → ℕ → Prop := fun m i =>
+    dist (x m i) (wick Z.B i) / h.o.r i ^ (3 / 4 : ℝ) < 1 / (m + 1) ∧
+    ∀ j ∈ Set.Iic m, ∀ n ∈ Set.Iic m,
+      h.test n (x j) (x m) i < b j ∧ h.test n (x m) (x j) i < b j
+  have hP (m : ℕ) : ∀ᶠ i in Z.B.U, P m i := by
+    refine ((hx m).little.eventually (gt_mem_nhds Nat.one_div_pos_of_nat)).and
+      ((Filter.eventually_all_finite (Set.finite_Iic m)).mpr fun j hj =>
+        (Filter.eventually_all_finite (Set.finite_Iic m)).mpr fun n _ =>
+          (h.test_lt ((le_self_add.trans_lt (d hj))) n).and
+            (h.test_lt ((le_add_self.trans_lt (d hj))) n))
+  obtain ⟨k, hk, hkP⟩ := diag h.o.tends hP
+  let X : Stick Z.B := fun i => x (k i) i
+  have far (j n : ℕ) : ∀ᶠ i in Z.B.U, P (k i) i ∧ j ≤ k i ∧ n ≤ k i := by
+    filter_upwards [hkP, hk.eventually (eventually_ge_atTop (max j n))] with i hi hm
+    exact ⟨hi, le_of_max_le_left hm, le_of_max_le_right hm⟩
+  have bound (j : ℕ) : h.o.gapDist (x j) X ≤ b j + b j :=
+    add_le_add (h.gap_le_of_test fun n => (far j n).mono fun i hi =>
+        (hi.1.2 j hi.2.1 n hi.2.2).1.le)
+      (h.gap_le_of_test fun n => (far j n).mono fun i hi =>
+        (hi.1.2 j hi.2.1 n hi.2.2).2.le)
+  have slow : h.o.Slow X :=
+    h.slow_diag (c := x) (fun m => (hx m).toSlow) hk (hkP.mono fun i hi => hi.1)
+  have kept : h.o.Kept X := by
+    refine ⟨slow, (h.dist_triangle _ (x 0) _).trans_lt (ENNReal.add_lt_top.mpr
+      ⟨?_, (hx 0).near⟩)⟩
+    rw [Oven.gapDist, add_comm]
+    exact (bound 0).trans_lt (by simp [b])
+  refine ⟨p.send X, tendsto_iff_edist_tendsto_0.mpr ?_⟩
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa using hb.add hb) (fun _ => bot_le) fun n => ?_
+  rw [← hx' n, hp.dist (hx n) kept]
+  exact bound n
+
+/-- [A, proof of Lemma G.7 (`lem:heat-paths`), lines 12957–12973]. For
+each finite graph the realizable vertex tuples form a closed subset:
+for a convergent sequence of realizable tuples choose simultaneous
+representatives and diagonalize. -/
 theorem closed (p : Cabin h.o) (hp : p.Exact) {V : Type} [Finite V] (r : V → V → Prop) :
     IsClosed {x | p.Realizable Vec.gauge r x} := by
-  sorry
+  have := Fintype.ofFinite V
+  refine IsSeqClosed.isClosed fun v w hv hvw => ?_
+  choose x hx using hv
+  choose y hy hy' using fun j => hp.onto (w j)
+  have e : (fun j => p.send (y j)) = w := funext hy'
+  show p.Realizable Vec.gauge r w
+  rw [← e]
+  have small (m : ℕ) (j : V) : h.o.gapDist (x m j) (y j) <
+      edist (v m) w + ENNReal.ofReal (1 / (m + 1)) := by
+    rw [← hp.dist ((hx m).kept j) (hy j), (hx m).send j, hy' j]
+    exact (edist_le_pi_edist _ _ j).trans_lt
+      (ENNReal.lt_add_right (edist_ne_top _ _) (ENNReal.ofReal_pos.mpr
+        Nat.one_div_pos_of_nat).ne')
+  refine h.realizes_diag r x y (fun _ => Set.univ)
+    (fun m => edist (v m) w + ENNReal.ofReal (1 / (m + 1)))
+    (fun m j => ((hx m).kept j).toSlow) hy (fun _ => Set.finite_univ)
+    (fun _ => .of_forall fun _ => trivial) ?_ (fun m j _ => le_self_add.trans_lt (small m j))
+    (fun m j _ => le_add_self.trans_lt (small m j)) (fun m j _ l _ e => (hx m).cost e) p hp
+  have := ENNReal.tendsto_ofReal tendsto_one_div_add_atTop_nhds_zero_nat
+  rw [ENNReal.ofReal_zero] at this
+  simpa using (tendsto_iff_edist_tendsto_0.mp hvw).add this
 
 /-- Distances in an exact `𝒫` are the `ρ` distances of representatives. -/
 theorem dist_send {p : Cabin h.o} (hp : p.Exact) {x y : Stick Z.B} (hx : h.o.Kept x)
@@ -419,15 +612,54 @@ theorem isometry (p : Cabin h.o) (hp : p.Exact) {x y x' y' : p.P}
     h.dist_send hp (hu.kept false) (hv.kept false), h.dist_send hp (hu.kept true) (hv.kept true),
     Oven.gapDist, Oven.gapDist, g₁, g₂]
 
-/-- **Large, needs further decomposition.** [A, §G.6, lines 12957–12973
-and 13025–13030]. Choosing one representative at every vertex at once:
-a path in `𝒫` indexed by `ℤ` that is realizable on every finite interval
-is realizable on all of `ℤ`. This is the diagonalization in the proof
-of Lemma G.7, with countably many vertices. -/
+/-- [A, §G.6, lines 12957–12973 and 13025–13030]. Choosing one
+representative at every vertex at once: a path in `𝒫` indexed by `ℤ`
+that is realizable on every finite interval is realizable on all of
+`ℤ`. This is the diagonalization in the proof of Lemma G.7, with
+countably many vertices. -/
 theorem windows (p : Cabin h.o) (hp : p.Exact) (z : ℤ → p.P)
     (hz : ∀ n : ℕ, Win p Vec.gauge z (Set.Icc (-(n : ℤ)) n)) :
     Win p Vec.gauge z Set.univ := by
-  sorry
+  classical
+  choose x hx using hz
+  choose y hy hy' using fun j => hp.onto (z j)
+  let D : ℕ → Set ↥(Set.univ : Set ℤ) := fun m => Subtype.val ⁻¹' Set.Icc (-(m : ℤ)) m
+  let c : ℕ → ↥(Set.univ : Set ℤ) → Stick Z.B := fun m j =>
+    if hj : (j : ℤ) ∈ Set.Icc (-(m : ℤ)) m then x m ⟨j, hj⟩ else y j
+  have hcD {m : ℕ} {j : (Set.univ : Set ℤ)} (hj : j ∈ D m) : c m j = x m ⟨j, hj⟩ := by
+    simp only [c]
+    split_ifs with h'
+    · rfl
+    · exact absurd hj h'
+  have e : (fun j : ↥(Set.univ : Set ℤ) => p.send (y j)) = fun j : ↥(Set.univ : Set ℤ) => z j :=
+    funext fun j => hy' j
+  show p.Realizable Vec.gauge stride _
+  rw [← e]
+  have zero (m : ℕ) (j : (Set.univ : Set ℤ)) (hj : j ∈ D m) :
+      h.o.gapDist (c m j) (y j) = 0 := by
+    rw [hcD hj, ← hp.dist ((hx m).kept _) (hy j), (hx m).send, hy', edist_self]
+  have pos (m : ℕ) : (0 : ℝ≥0∞) < ENNReal.ofReal (1 / (m + 1)) :=
+    ENNReal.ofReal_pos.mpr Nat.one_div_pos_of_nat
+  refine h.realizes_diag stride c (fun j => y j) D (fun m => ENNReal.ofReal (1 / (m + 1)))
+    (fun m j => ?_) (fun j => hy j) (fun m => (Set.finite_Icc _ _).preimage
+      Subtype.val_injective.injOn) (fun j => ?_) ?_
+    (fun m j hj => (le_self_add.trans (zero m j hj).le).trans_lt (pos m))
+    (fun m j hj => (le_add_self.trans (zero m j hj).le).trans_lt (pos m))
+    (fun m j hj l hl e => ?_) p hp
+  · by_cases hj : (j : ℤ) ∈ Set.Icc (-(m : ℤ)) m
+    · rw [hcD hj]
+      exact ((hx m).kept _).toSlow
+    · simp only [c, hj, ↓reduceDIte]
+      exact (hy j).toSlow
+  · filter_upwards [eventually_ge_atTop (j : ℤ).natAbs] with m hm
+    have : |(j : ℤ)| ≤ m := by
+      rw [← Int.natCast_natAbs]
+      exact_mod_cast hm
+    exact abs_le.mp this
+  · have := ENNReal.tendsto_ofReal tendsto_one_div_add_atTop_nhds_zero_nat
+    rwa [ENNReal.ofReal_zero] at this
+  · rw [hcD hj, hcD hl]
+    exact (hx m).cost (j := ⟨j, hj⟩) (k := ⟨l, hl⟩) e
 
 /-- [A, lines 12991–13005], with Lemma G.6 (`lem:parallel-energy`).
 The column estimate: `ℛ` applied across two rows keeps both column
