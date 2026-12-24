@@ -1,4 +1,4 @@
-Make eighty-six TauCeti files compile with our Mathlib version.
+Make eighty-nine TauCeti files compile with our Mathlib version.
 
 TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 
@@ -60,6 +60,8 @@ Riemann-Roch on `k(X)`, and with it the canonical divisor and the Weil different
 separating element (`Differential/CanonicalDivisor`, `Differential/Comparison`), need four:
 `RiemannRoch/AffineClassNumber`, `RingTheory/Length`, `Divisor/Conorm` and
 `IntegralClosure/MvPolynomial` (#869).
+The local degree `[L_w : K_v] = e f` of a completion, `AdicValuation/LocalDegree`, needs three:
+`ValuationOfNeZero`, `AdicCompletionExtension` and `AdicValuation/RamificationIndex` (#1204).
 
 scripts/cache-get.sh applies this patch. None of the files compiled before, so no
 older cached file depends on their text, and the key in scripts/cache-key.sh can stay.
@@ -1071,6 +1073,30 @@ If you change a file that the cache already holds in compiled form, change the k
    CategoryTheory.Equivalence.mk (Rep.resFunctor e.toMonoidHom) (Rep.resFunctor e.symm.toMonoidHom)
      (eqToIso (by rw [← resFunctor_comp, comp_symm, resFunctor_id]))
      (eqToIso (by rw [← resFunctor_comp, symm_comp, resFunctor_id]))
+--- a/TauCeti/RingTheory/DedekindDomain/AdicCompletionExtension.lean
++++ b/TauCeti/RingTheory/DedekindDomain/AdicCompletionExtension.lean
+@@ -395,9 +395,7 @@
+   rw [UniformSpace.Completion.map_coe
+       (uniformContinuous_algebraMap_liesOver (K := K) (L := L) v w),
+     Valued.valuedCompletion_apply, Valued.valuedCompletion_apply]
+-  -- Mathlib's `valuation_liesOver` states the exponent as `w.asIdeal.ramificationIdx R`, which
+-  -- `ramificationIdx'_eq_ramificationIdx` identifies with the `ramificationIdx'` used here.
+-  rw [Ideal.ramificationIdx'_eq_ramificationIdx v.asIdeal w.asIdeal v.ne_bot]
++  -- Our Mathlib's `valuation_liesOver` states the exponent as `ramificationIdx'` already.
+   exact valuation_liesOver (K := K) L v w (WithVal.equiv (v.valuation K) a)
+ 
+ /-- The extension maps the ring of integers of `K_v` into the ring of integers of `L_w`. -/
+--- a/TauCeti/RingTheory/DedekindDomain/AdicValuation/RamificationIndex.lean
++++ b/TauCeti/RingTheory/DedekindDomain/AdicValuation/RamificationIndex.lean
+@@ -83,7 +83,7 @@
+   rw [← Ideal.ramificationIdx'_eq_ramificationIdx v.asIdeal w.asIdeal v.ne_bot]
+   refine TauCeti.ramificationIndex_eq_iff.2 fun x ↦ WithZero.coe_injective ?_
+   simpa only [WithZero.coe_pow, ← TauCeti.normalizedValuationWithZero_coe,
+-    Units.coe_map, MonoidHom.coe_ofClass] using
++    Units.coe_map, MonoidHom.coe_coe] using
+       normalizedValuationWithZero_adicCompletion_algebraMap v w (x : v.adicCompletion K)
+ 
+ /-- **Tameness of the completed extension.** The extension of local fields `L_w / K_v` is tamely
 --- a/TauCeti/RingTheory/DedekindDomain/Different.lean
 +++ b/TauCeti/RingTheory/DedekindDomain/Different.lean
 @@ -166,7 +166,7 @@
@@ -1082,6 +1108,17 @@ If you change a file that the cache already holds in compiled form, change the k
    rw [← not_not (a := Algebra.IsSeparable (A ⧸ p) (B ⧸ P)), ne_eq, ← not_or,
      ← ramificationIdx_le_multiplicity_differentIdeal_iff A hp P]
    omega
+--- a/TauCeti/RingTheory/DedekindDomain/ValuationOfNeZero.lean
++++ b/TauCeti/RingTheory/DedekindDomain/ValuationOfNeZero.lean
+@@ -102,7 +102,7 @@
+   have : IsScalarTower B C N := .of_algebraMap_eq' hcomp.symm
+   have : Module.IsTorsionFree B C := Module.isTorsionFree_iff_algebraMap_injective.mpr hψ
+   have : w.asIdeal.LiesOver (comapOfNeBot ψ w hne).asIdeal := ⟨comapOfNeBot_asIdeal ψ w hne⟩
+-  refine ⟨w.asIdeal.ramificationIdx B, fun u ↦ ?_⟩
++  refine ⟨(comapOfNeBot ψ w hne).asIdeal.ramificationIdx' w.asIdeal, fun u ↦ ?_⟩
+   rw [valuationOfNeZero_eq_iff, WithZero.coe_pow, valuationOfNeZero_eq]
+   exact (valuation_liesOver N (comapOfNeBot ψ w hne) w (u : L)).symm
+ 
 --- a/TauCeti/RingTheory/IntegralClosure/MvPolynomial.lean
 +++ b/TauCeti/RingTheory/IntegralClosure/MvPolynomial.lean
 @@ -15,7 +15,7 @@
