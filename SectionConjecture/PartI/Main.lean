@@ -29,7 +29,7 @@ import SectionConjecture.PartI.OmissionLevel
 import SectionConjecture.PartI.CompleteSplit
 import SectionConjecture.PartI.MarkedTuple
 import SectionConjecture.PartI.MarkCurveDescent
-import SectionConjecture.PartI.SectionDescent
+import SectionConjecture.PartI.DescentConj
 import SectionConjecture.PartI.TowerSpace
 import SectionConjecture.PartI.MarkedTests
 import SectionConjecture.PartI.MarkedComparison
@@ -5047,6 +5047,79 @@ theorem mem_closure_commutator_of_conj_section (hF : IsCurveFunctionField K F)
     a ∈ (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
   sorry
 
+/-- **The descent data preserve the class of the section at each odd place** (draft Lemma 8.2,
+`lem:graph`, cutjoint.tex l.133–134 and l.155–156: "Conjugation permutes the permitted places",
+whence the conjugate sections are "conjugate at every permitted place"). Let `D` be a descent of
+the curve to `E` compatible with the marks, `τ ∈ Gal(Ω_{FE}/FE)`, and `ρ = e τ e⁻¹`. Write `Δ'`
+for the closure of the commutator subgroup of the geometric fundamental group. Let `V` be a place
+of `K̄` over an odd prime. Then there is a geometric `a` such that the following holds whenever
+`σ ∈ Gal(Ω_F/F)` agrees with `f(σ|_K̄)` modulo `Δ'`, and `σ' = ρ σ ρ⁻¹` lies in `Gal(Ω_F/F)` and
+restricts into the decomposition group of `V`: the element `σ'` agrees with `a f(σ'|_K̄) a⁻¹`
+modulo `Δ'`. This is the local form of `CurveDescent.exists_conj_of_conj`, with a conjugator that
+may depend on `V`.
+
+Proof sketch. Put `V₀ = ρ⁻¹(V)`, so that `σ|_K̄` lies in the decomposition group of `V₀`. On that
+decomposition group, `f` is the section of a marked point at `V₀` (`HasMarkedPlaces`), so the
+conjugate of `f` by `ρ` is, on the decomposition group of `V`, the section of the image of that
+mark under `ρ`. Since `ρ` permutes the marks at odd primes (`conj_mem`, `IsMarkGraph`), this image
+is a mark at `V`. A place carries only one mark, by the injectivity of the local Kummer map
+(`MarkedPlace.specialization_unique`). So both sections at `V` are sections of the same point, and
+they are conjugate by a geometric element.
+
+This needs further decomposition. -/
+theorem CurveDescent.exists_local_conj_of_conj (ci : ClassicalInputs)
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) (f : GK K F → Pi1 K F)
+    (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) (hmarks : HasMarkedPlaces φ f)
+    {E : IntermediateField ℚ K} (D : CurveDescent φ f E) (τ : Gal(Ω D.FE / D.FE))
+    (V : ValuationSubring (Kbar K F)) (hV : Odd (ringChar (IsLocalRing.ResidueField V))) :
+    ∃ a ∈ (pi1Res K F).ker, ∀ σ σ' : Gal(Ω F / F),
+      (∀ x, σ' (D.e (τ (D.e.symm x))) = D.e (τ (D.e.symm (σ x)))) →
+      res K F σ' ∈ decompositionSubgroup K V →
+      (σ : Pi1 K F) * (f (res K F σ))⁻¹ ∈
+        (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure →
+      (σ' : Pi1 K F) * (a * f (res K F σ') * a⁻¹)⁻¹ ∈
+        (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
+  sorry
+
+/-- **Local-global principle for geometrically abelian sections** (draft Lemma 8.2, `lem:graph`,
+cutjoint.tex l.144–154: "Over a number field two such sections conjugate at every permitted place
+are globally conjugate … This proves the claim, also over any finite extension"). Write `Δ'` for
+the closure of the commutator subgroup of the geometric fundamental group. Let `u` and `v` be
+continuous sections of `Pi1 K F → G_K` over an open subgroup `G'` of `G_K`, both homomorphisms
+modulo `Δ'`. Suppose that at each place `V` of `K̄` over an odd prime, `v` is conjugate to `u`
+modulo `Δ'` by a geometric element on the decomposition group of `V`. Then one geometric element
+conjugates `v` to `u` modulo `Δ'` on all of `G'`.
+
+Proof sketch (cutjoint.tex l.147–153). Let `L` be the fixed field of `G'`. Modulo `Δ'`, the
+difference of `u` and `v` is a class `c ∈ H¹(L, ∏_l T_l J)`, where `J` is the Jacobian
+(`exists_geometricAbelianization_tateModule`). The hypothesis says that `c` vanishes on every
+decomposition group at an odd place. Suppose some component `c_l` has nonzero image in
+`H¹(L, V_l J)`. The homotheties in the image of Galois (`exists_tateScalar_onOpen`) make this image
+nonzero on the open subgroup acting trivially on `J[l^∞]`. A Chebotarev set of Frobenius elements
+close to an element where it is nonzero then detects `c_l` at unramified odd places not over `l`,
+as in the scalar argument of Lemma 8.1 (`lem:avoid`, `AdicSystem.Comparison.detected`).
+Otherwise `c_l` is the Kummer image of a point of `J[l^∞](L)`, which injects into its completion at
+every finite place. So `c = 0`.
+
+This needs further decomposition. -/
+theorem exists_conj_of_forall_odd_conj (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
+    (G' : OpenSubgroup (GK K F)) (u v : G' → Pi1 K F) (hu : Continuous u) (hv : Continuous v)
+    (hures : ∀ g, pi1Res K F (u g) = g) (hvres : ∀ g, pi1Res K F (v g) = g)
+    (huab : ∀ g h, u (g * h) * (u g * u h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (hvab : ∀ g h, v (g * h) * (v g * v h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (hloc : ∀ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) →
+      ∃ a ∈ (pi1Res K F).ker, ∀ g : G', (g : GK K F) ∈ decompositionSubgroup K V →
+        u g * (a * v g * a⁻¹)⁻¹ ∈
+          (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure) :
+    ∃ a ∈ (pi1Res K F).ker, ∀ g : G', u g * (a * v g * a⁻¹)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
+  sorry
+
 /-- **The class of the section is invariant under the descent data** (draft Lemma 8.2,
 `lem:graph`, cutjoint.tex l.144–156, "Over a number field two such sections" to "The class of
 `s` over `L` is therefore invariant under the descent data"). Let `D` be a descent of the curve to
@@ -5056,17 +5129,12 @@ the geometric fundamental group. That is, there is a geometric `δ` with the fol
 property. Whenever `σ ∈ Gal(Ω_F/F)` agrees with `f(σ|_K̄)` modulo `Δ'` and `σ' = ρ σ ρ⁻¹` lies in
 `Gal(Ω_F/F)`, the element `σ'` agrees with `δ f(σ'|_K̄) δ⁻¹` modulo `Δ'`.
 
-Proof sketch. The elements `σ'` that occur form `Gal(Ω_F/F · ρ(K))`, which lies over the number
-field `L = K · ρ(K)`. Conjugating `f` by `ρ` gives a second geometrically abelian section over
-`L`. Since `ρ` preserves the marks at odd primes (`conj_mem`), and a place carries only one mark
-(injectivity of the local Kummer map, `MarkedPlace.specialization_unique`), the two sections are
-conjugate at every place of `L` over an odd prime. Two geometrically abelian sections over a
-number field that are conjugate at all these places are globally conjugate. Their difference is
-a class in `H¹(L, ∏_l T_l J)`. A nonzero rational class would be detected on a Chebotarev set
-(Lemma 8.1, `lem:avoid`, `AdicSystem.Comparison.detected`). An integral class with zero rational
-image comes from rational torsion, which injects into every completion.
-
-This needs further decomposition. -/
+Proof. The elements `σ'` that occur form `Gal(Ω_F/F · ρ(K))`, which lies over an open subgroup of
+`G_K`. Conjugating `f` by `ρ` gives a second continuous geometrically abelian section over it.
+The two sections are conjugate at every place over an odd prime
+(`CurveDescent.exists_local_conj_of_conj`), hence globally conjugate
+(`exists_conj_of_forall_odd_conj`). The conjugate section is built inside `Pi1 E FE`, through
+the comparison of fundamental groups (`exists_conj_of_local_conj`). -/
 theorem CurveDescent.exists_conj_of_conj (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (f : GK K F → Pi1 K F) (hcont : Continuous f)
     (hres : ∀ g, pi1Res K F (f g) = g)
@@ -5079,8 +5147,11 @@ theorem CurveDescent.exists_conj_of_conj (ci : ClassicalInputs) (hF : IsCurveFun
       (σ : Pi1 K F) * (f (res K F σ))⁻¹ ∈
         (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure →
       (σ' : Pi1 K F) * (δ * f (res K F σ') * δ⁻¹)⁻¹ ∈
-        (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
-  sorry
+        (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure :=
+  exists_conj_of_local_conj D.e_field D.e_constants hF D.generates D.curve f hcont hres hab τ
+    (fun V hV ↦ CurveDescent.exists_local_conj_of_conj ci hF hg f hcont hres hab φ hmarks D τ V hV)
+    (fun G' u v hu hv hures hvres huab hvab hloc ↦
+      exists_conj_of_forall_odd_conj ci hF G' u v hu hv hures hvres huab hvab hloc)
 
 /-- **The normalizer of the section is a section over `E`** (draft Lemma 8.2, `lem:graph`,
 cutjoint.tex l.156–162: "In the geometrically abelian arithmetic fundamental group over `F`, the
