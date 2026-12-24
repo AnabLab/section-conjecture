@@ -21,8 +21,11 @@ extension `k` of `ℚ_p`, `P ≤ Γ` is open of finite index, and the coefficien
 * `finrank_H2_ratTwist_of_isOpen` (`sorry`): on an open subgroup `U` of `Π_v`, with image `G_L`
   in `G_k`, `H²(U, ℚ_p(1))` has dimension `2 + 2 g_U [L : ℚ_p]`, where
   `g_U = 1 + (g − 1)[Δ : Δ ∩ U]` (Hochschild–Serre and the local Euler characteristic).
-* `finrank_range_resGeom_eq_card` (`sorry`): the image of restriction to `Δ` has one dimension
-  for each orbit of `Π_v` on `Γ/P` (the top graded pieces).
+* `finrank_range_resGeom_eq_finsum` (`sorry`): Shapiro's lemma for restriction to `Δ`. Its rank
+  is the sum over the orbits of `Π_v` on `Γ/P` of the ranks of restriction on the stabilizers.
+* `finrank_range_resGeom_eq_card`: the image of restriction to `Δ` has one dimension for each
+  orbit of `Π_v` on `Γ/P` (the top graded pieces), since on each stabilizer it is a line
+  (`finrank_range_resGeomTwist`).
 * `index_comap_incl_stabilizer`, `finsum_index_map_proj_stabilizer`: for `P = T^{p^n} ⋊ H`, each
   stabilizer meets `Δ` in a subgroup of index `p^{2gn}`, and the degrees `[L_w : k]` of the
   orbits add up to `[G : H]`.
@@ -254,6 +257,47 @@ theorem finrank_H2_ratTwist_of_isOpen (hF : IsCurveFunctionField K F) (hg : 2 �
         (LinearMap.ker (resGeomTwist p π k ι φ U)).subtype)
   omega
 
+/-- **Restriction to `Δ`, orbit by orbit** (draft §5, splitglobal.tex l.320–324 and l.338–346,
+"By Shapiro … Locally it is the corresponding sum over all `w ∣ v`"). Let `P ≤ Γ` be open of
+finite index, and suppose that `H²(U, ℚ_p(1))` is finite dimensional for every open subgroup `U`
+of `Π_v`. Then the rank of restriction `H²(Π_v, ℚ_p[Γ/P](1)) → H²(Δ, ℚ_p[Γ/P](1))` is the sum,
+over the orbits `O` of `Π_v` on `Γ/P`, of the rank of restriction
+`H²(U_O, ℚ_p(1)) → H²(Δ ∩ U_O, ℚ_p(1))` (`resGeomTwist`) on the stabilizer `U_O` of a point
+`x ∈ O`.
+
+`ℚ_p[Γ/P](1)` is the direct sum over the orbits `O` of `ℚ_p[O](1)`, compatibly with restriction
+to `Δ`, and the image of a direct sum of maps is the direct sum of their images. On one orbit,
+Shapiro's lemma for `Π_v` identifies `H²(Π_v, ℚ_p[O](1))` with `H²(U_O, ℚ_p(1))` (restriction to
+`U_O`, then evaluation at `x`). `Δ` is normal in `Π_v`, so the orbits of `Δ` on `O` are the
+`Δ q x` for `q ∈ Π_v`, with stabilizers `Δ ∩ q U_O q⁻¹`, and Shapiro's lemma for `Δ` identifies
+`H²(Δ, ℚ_p[O](1))` with the sum over these orbits of `H²(Δ ∩ q U_O q⁻¹, ℚ_p(1))`. Under these
+identifications the component of restriction at the orbit of `q x` is restriction
+`H²(U_O, ℚ_p(1)) → H²(Δ ∩ U_O, ℚ_p(1))` followed by conjugation by `q`, an isomorphism (evaluation
+at `q x` is restriction to `q U_O q⁻¹` and evaluation at `q x`, and the two Shapiro maps at `x`
+and at `q x` differ by conjugation by `q`). So the image on `O` has the dimension of the image of
+restriction on `U_O`. J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*,
+2nd ed., Prop. 1.6.4 (Shapiro's lemma); the decomposition into orbits is that of
+`finrank_H2_ratPermRep_eq_finsum`. -/
+theorem finrank_range_resGeom_eq_finsum (hF : IsCurveFunctionField K F) (hρ : Continuous ρ)
+    (hπc : Continuous π)
+    (hcyc : ∀ g, χ (π g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
+    (P : Subgroup (Gamma ρ)) (hP : IsOpen (P : Set (Gamma ρ))) [Finite (Gamma ρ ⧸ P)]
+    (hfin : ∀ U : Subgroup (OuterPullback (localOuter p π k ι (ρ := ρ))),
+      IsOpen (U : Set (OuterPullback (localOuter p π k ι (ρ := ρ)))) →
+        FiniteDimensional ℚ_[p] (continuousCohomology 2
+          (TopRep.res ((localToGlobal (ρ := ρ) p π k ι).comp U.subtype) (ratTwistRep p χ 1)))) :
+    Module.finrank ℚ_[p] (LinearMap.range
+      (ContinuousCohomology.map (OuterPullback.inclHom (localOuter p π k ι (ρ := ρ)))
+        (X := TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratPermRep p s χ P)) (𝟙 _)
+        2).hom.toLinearMap) =
+      ∑ᶠ O : MulAction.orbitRel.Quotient ((AbelianSplitting.toGammaHom ρ s).comp
+          (localToGlobal (ρ := ρ) p π k ι)).range (Gamma ρ ⧸ P),
+        Module.finrank ℚ_[p] (LinearMap.range (resGeomTwist p π k ι
+          ((ratChar p χ).comp (π.comp (Standard.decompHom ι).toMonoidHom))
+          ((MulAction.stabilizer (Gamma ρ) (Quotient.out O)).comap
+            ((AbelianSplitting.toGammaHom ρ s).comp (localToGlobal (ρ := ρ) p π k ι))))) := by
+  sorry
+
 /-- **The top graded pieces: the image of restriction to `Δ`** (draft §5, splitglobal.tex
 l.338–346, "in each summand the two outside graded pieces are one-dimensional"). Let `P ≤ Γ` be
 open of finite index. The image of restriction
@@ -267,7 +311,11 @@ transitively and acts trivially on these lines, so it lies in a space of dimensi
 orbits. It is all of it: in Hochschild–Serre for the stabilizer `U` of a point the edge map
 `H²(U, ℚ_p(1)) → H⁰(L, H²(Δ ∩ U, ℚ_p(1))) = ℚ_p` is onto, since `H²(L, V_p J) = 0` and
 `cd_p G_L = 2` (J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed.,
-Theorem 2.4.1 and Theorem 7.2.6). Needs further decomposition. -/
+Theorem 2.4.1 and Theorem 7.2.6).
+
+Proof: the rank is the sum over the orbits of the ranks of restriction on the stabilizers
+(`finrank_range_resGeom_eq_finsum`, with `finiteDimensional_H2_twistOpen`), and each of these is
+one (`finrank_range_resGeomTwist`). -/
 theorem finrank_range_resGeom_eq_card (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (hρ : Continuous ρ) (hπc : Continuous π) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
     (hcyc : ∀ g, χ (π g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
@@ -279,7 +327,27 @@ theorem finrank_range_resGeom_eq_card (hF : IsCurveFunctionField K F) (hg : 2 �
       Nat.card (MulAction.orbitRel.Quotient
         ((AbelianSplitting.toGammaHom ρ s).comp (localToGlobal (ρ := ρ) p π k ι)).range
         (Gamma ρ ⧸ P)) := by
-  sorry
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
+  have := isTopologicalGroup_gamma ρ hD
+  have hφc : Continuous ((AbelianSplitting.toGammaHom ρ s).comp
+      (localToGlobal (ρ := ρ) p π k ι)) :=
+    (AbelianSplitting.continuous_toGammaHom ρ s hρ).comp
+      (OuterPullback.continuous_comap _ _ (hπc.comp (Standard.decompHom ι).continuous))
+  let φ := (ratChar p χ).comp (π.comp (Standard.decompHom ι).toMonoidHom)
+  have hφ (σ : Field.absoluteGaloisGroup k) : (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) := by
+    rw [← hcyc]
+    rfl
+  rw [finrank_range_resGeom_eq_finsum p s χ π k ι hF hρ hπc hcyc P hP
+    (fun U hU ↦ finiteDimensional_H2_twistOpen p π k ι φ p hF hg hρ hπ hφ U hU)]
+  rw [finsum_congr fun O ↦ finrank_range_resGeomTwist p π k ι φ p hF hg hρ hπ hφ _
+    ((isOpen_stabilizer_quotient hP (Quotient.out O)).preimage hφc)]
+  have : Finite (MulAction.orbitRel.Quotient ((AbelianSplitting.toGammaHom ρ s).comp
+      (localToGlobal (ρ := ρ) p π k ι)).range (Gamma ρ ⧸ P)) := Quotient.finite _
+  let _ : Fintype (MulAction.orbitRel.Quotient ((AbelianSplitting.toGammaHom ρ s).comp
+      (localToGlobal (ρ := ρ) p π k ι)).range (Gamma ρ ⧸ P)) := Fintype.ofFinite _
+  rw [finsum_eq_sum_of_fintype, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one,
+    Nat.card_eq_fintype_card]
 
 omit [CharZero F] [IsTopologicalGroup G] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] in
 /-- **The geometric part of a stabilizer** (draft §5, splitglobal.tex l.308–314). For
