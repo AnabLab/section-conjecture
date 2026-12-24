@@ -52,17 +52,11 @@ characteristic zero (of any residue characteristic):
 * `eq_zero_of_forall_cycloInv_eq_zero`: the invariants at all levels detect classes in
   `H²(G_L, ℤ_p(1))`.
 
-Global, for an abelian variety over a number field `K` in which `p` splits completely, so that
-the places over `p` are the embeddings `σ : K →+* ℚ_p` (`EmbQp p σ` is `ℚ_p` as a `K`-algebra
-through `σ`):
-* `finsum_cycloInv_locCyclo_cup_globalKummer`: reciprocity against Kummer classes of global points
-  (fact 2 of the comment on #650). It holds for every class of `H¹(Gal(K̄/K), T_pA)`, not only for
-  those unramified outside a finite set: at the places not above `p` the Kummer class is torsion
-  and `H²(K_v, ℤ_p(1))` is torsion free, so they contribute nothing. It holds for every
-  equivariant pairing.
+`EmbQp p σ` is `ℚ_p` as a `K`-algebra through an embedding `σ : K →+* ℚ_p`: when `p` splits
+completely in `K`, these are the completions of `K` at the places over `p`.
 
-Poitou–Tate in its self-annihilator form, which `eq:pt` (#708) needs over fields in which `p` need
-not split, is not stated here.
+Reciprocity against global points and Poitou–Tate duality in its self-annihilator form are in
+`Standard/PoitouTate.lean`.
 
 ## References
 
@@ -278,7 +272,7 @@ theorem eq_zero_of_forall_cycloInv_eq_zero (x : continuousCohomology 2 (cycloRep
 
 end Local
 
-/-! ### Reciprocity against global points -/
+/-! ### The completions at split places -/
 
 /-- `ℚ_p` as an algebra over `K` through an embedding `σ : K →+* ℚ_p`. When `p` splits completely
 in `K`, this is the completion of `K` at the place over `p` given by `σ`. -/
@@ -297,32 +291,6 @@ instance : IsNonarchimedeanLocalField (EmbQp p σ) :=
 instance : Algebra K (EmbQp p σ) := σ.toAlgebra
 
 end EmbQp
-
-section Global
-
-variable {K : Type} [Field K] [NumberField K] (A : AbVar K) (Kb : Type) [Field Kb] [Algebra K Kb]
-  [IsAlgClosure K Kb] (p : ℕ) [Fact p.Prime]
-
-/-- **Reciprocity against Kummer classes of global points** (fact 2 of the comment on #650). Let
-`p` split completely in `K`, so that the places over `p` are the embeddings `σ : K →+* ℚ_p`, with
-completion `EmbQp p σ`, and let `ι σ : K̄ → ℚ̄_p` extend `σ`. For every equivariant pairing
-`e : T_pA × T_pA → ℤ_p(1)`, every `c ∈ H¹(Gal(K̄/K), T_pA)` and `Q ∈ A(K)`, the local invariants of
-`c ∪ κ(Q)` at the places over `p` sum to zero, at every level `p^k`.
-
-This is the sum formula of Albert–Brauer–Hasse–Noether for the levels of the global class
-`c ∪ κ(Q) ∈ H²(Gal(K̄/K), ℤ_p(1))` (Milne, *Arithmetic Duality Theorems*, I.6.15). The other places
-contribute nothing: at a finite place `v ∤ p` the Kummer class of `Q` is torsion and
-`H²(K_v, ℤ_p(1)) ≅ ℤ_p` is torsion free, and at the infinite places `H²(K_v, ℤ_p(1)) = 0`. -/
-theorem finsum_cycloInv_locCyclo_cup_globalKummer
-    (hsplit : Nat.card (K →+* ℚ_[p]) = Module.finrank ℚ K)
-    (e : TopPairing (globalTateRep A Kb p) (globalTateRep A Kb p) (globalCycloRep K Kb p))
-    (ι : ∀ σ : K →+* ℚ_[p], Kb →ₐ[K] AlgebraicClosure (EmbQp p σ))
-    (c : continuousCohomology 1 (globalTateRep A Kb p)) (Q : A.Point K) (k : ℕ) :
-    ∑ᶠ σ : K →+* ℚ_[p], cycloInv (EmbQp p σ) p k
-      (locCyclo (ι σ) 2 (e.cup 1 1 c (globalKummer A Kb p Q))) = 0 := by
-  sorry
-
-end Global
 
 end
 
