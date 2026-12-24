@@ -114,6 +114,7 @@ abbrev localOuter : Field.absoluteGaloisGroup k →* ContinuousOut (GeomProP K F
 abbrev localToGlobal : OuterPullback (localOuter p π k ι (ρ := ρ)) →* OuterPullback ρ :=
   OuterPullback.comap ρ (π.comp (Standard.decompHom ι).toMonoidHom)
 
+include ℓ in
 /-- **The local pairing in the regular representation is perfect** (draft §5, splitglobal.tex
 l.328–346). Let `F/K` be the function field of a curve of genus `g ≥ 1` over a number field, and
 `ρ : G → Out(Δ)` an outer action on `Δ = GeomProP K F p` through which the outer action of
