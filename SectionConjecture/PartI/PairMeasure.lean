@@ -13,8 +13,9 @@ compatibility gives an integral measure `μ ∈ Λ`. Its coefficient at the iden
 `eq:pair` is the nonzero regular pairing." Then `R_ℋ = ∏_{H ∈ ℋ}(δ_{a_H} − 1)`, `c' = c·R_ℋ`,
 `μ' = μ·R_ℋ ≠ 0` (`eq:diffprod`), and the classes `c_{n,x}` (l.444–450).
 
-The trace `H⁴(Π_v, ℤ_p(2)) → ℤ_p` is a parameter `tr`; an injective one exists
-(`exists_injective_trace`, "the trace exists also over `ℤ_p`", l.333).
+The trace `H⁴(Π_v, ℤ_p(2)) → ℤ_p` is a parameter `tr`. P4 (`exists_regPair_ne_zero`) gives
+one that does not vanish on a regular pairing. The pairing at level `U` has the pairings
+`dotLevel … U g` of the shared layer (`LocalGamma.lean`) as coordinates.
 
 * `measurePairing U`: the rule `(δ_α, δ_β) ↦ δ_{α⁻¹β}` at level `U`,
   `ℤ_p[Γ_v/U_v](1) × ℤ_p[Γ/U](1) → (Γ/U → ℤ_p)(2)`, `(φ, ψ) ↦ (g ↦ Σ_α φ(α) ψ(α g))`.
@@ -22,7 +23,7 @@ The trace `H⁴(Π_v, ℤ_p(2)) → ℤ_p` is a parameter `tr`; an injective one
   the regular specializations of `d` and `c`. The levels are compatible
   (`mapDomain_pairMeasureLevel`, proved from the naturality of the cup product).
 * `coeff_proj_pairMeasure_one`: its coefficient at the identity is `tr (regPair U d c)`.
-* `exists_pairMeasure_coeff_ne_zero`: from `eq:pair` (P4), for an injective trace.
+* `exists_pairMeasure_coeff_ne_zero`: from `eq:pair` (P4).
 * `diffProd as = ∏ (δ_a − 1)` (`R_ℋ`), `pairClassSystem` (`c_{n,x}`), and
   `mul_diffProd_ne_zero`: `μ' = μ·R_ℋ ≠ 0`, from `IntegralMeasure.mul_of_sub_one_ne_zero`
   (`sorry`, l.435–443).
@@ -61,15 +62,6 @@ def trivialRepMap {A B : Type} [AddCommGroup A] [Module R A] [TopologicalSpace A
     { toContinuousLinearMap := f
       isIntertwining' := fun _ ↦ rfl }
 
-/-- Left translation on the group `Γ/U` of a normal subgroup is compatible with the action. -/
-theorem smul_mul_quot {Γ : Type} [Group Γ] {U : Subgroup Γ} [U.Normal] (γ : Γ) (x y : Γ ⧸ U) :
-    (γ • x) * y = γ • (x * y) := by
-  induction x using QuotientGroup.induction_on with
-  | H x =>
-    induction y using QuotientGroup.induction_on with
-    | H y =>
-      simp only [MulAction.Quotient.smul_mk, ← QuotientGroup.mk_mul, smul_eq_mul, mul_assoc]
-
 omit [IsTopologicalRing R] in
 theorem ite_proj_apply {X : Type} (c : Prop) [Decidable c] (x : X) (φ : X → R) :
     (if c then ContinuousLinearMap.proj x else 0 : (X → R) →L[R] R) φ = if c then φ x else 0 := by
@@ -94,6 +86,16 @@ theorem ContinuousCohomology.coeffMap_finset_sum_apply {X Y : TopRep R G} {ι : 
     rw [Finset.sum_insert ha, Finset.sum_insert ha, ← ih]
     exact ConcreteCategory.congr_hom
       (TauCeti.ContinuousCohomology.map_add (ContinuousMonoidHom.id G) (f a) (∑ i ∈ s, f i) n) z
+
+omit [IsTopologicalRing R] in
+/-- Cup naturality for a map of the targets only: if `h ∘ P = P'` on coefficients, then
+`coeffMap h (a ⌣ b) = a ⌣' b`. -/
+theorem TopPairing.coeffMap_cup_of_comp {X Y Z Z' : TopRep R G} (P : TopPairing X Y Z)
+    (P' : TopPairing X Y Z') (h : Z ⟶ Z') (hcompat : ∀ x y, h (P.bil x y) = P'.bil x y)
+    (m n : ℕ) (a : continuousCohomology m X) (b : continuousCohomology n Y) :
+    ContinuousCohomology.coeffMap h (m + n) (P.cup m n a b) = P'.cup m n a b := by
+  have := P.cup_coeffMap P' (𝟙 X) (𝟙 Y) h (fun x y ↦ hcompat x y) m n a b
+  rwa [ContinuousCohomology.coeffMap_id, ContinuousCohomology.coeffMap_id] at this
 
 omit [IsTopologicalRing R] in
 theorem ContinuousCohomology.coeffMap_coeffMap_apply {X Y Z : TopRep R G} (f : X ⟶ Y)
@@ -340,7 +342,8 @@ abbrev measureTarget (U : OpenNormalSubgroup (Gamma ρ)) :
 
 /-- The coordinate at `g ∈ Γ/U`, `measureTarget U ⟶ ℤ_p(2)`. -/
 def measureEval (U : OpenNormalSubgroup (Gamma ρ)) (g : Gamma ρ ⧸ U.toSubgroup) :
-    measureTarget S p k ι χ U ⟶ localTwistTwo S p k ι χ (ρ := ρ) :=
+    measureTarget S p k ι χ U ⟶
+      intTwistRep (ρ.comp (localGalHom S k ι)) p (χ.comp (localGalHom S k ι)) 2 :=
   twistMap _ (trivialRepMap (ContinuousLinearMap.proj g))
 
 /-- The sum over the fibres of `Γ/U → Γ/V`, `measureTarget U ⟶ measureTarget V`, for `U ≤ V`. -/
@@ -380,10 +383,7 @@ theorem coeffMap_measureEval_measurePush {U V : OpenNormalSubgroup (Gamma ρ)} (
   rw [ContinuousCohomology.coeffMap_coeffMap_apply, measurePush_comp_measureEval,
     ContinuousCohomology.coeffMap_finset_sum_apply]
 
-variable (sv : AbelianSplitting (ρ.comp (localGalHom S k ι)))
-  (hsv : ∀ x, gammaComap ρ (localGalHom S k ι) (AbelianSplitting.toGammaHom _ sv x) =
-    AbelianSplitting.toGammaHom ρ s (localToGlobalHom S p k ι (ρ := ρ) x))
-  [∀ U : OpenNormalSubgroup (Gamma (ρ.comp (localGalHom S k ι))),
+variable [∀ U : OpenNormalSubgroup (Gamma (ρ.comp (localGalHom S k ι))),
     Finite (Gamma (ρ.comp (localGalHom S k ι)) ⧸ U.toSubgroup)]
 
 /-- The bilinear map of `measurePairing`: `(φ, ψ) ↦ (g ↦ Σ_α φ(α) ψ(α g))`. -/
@@ -425,46 +425,30 @@ theorem continuous_measureBil (U : OpenNormalSubgroup (Gamma ρ)) :
     ((continuous_apply (gammaComapQuot ρ (localGalHom S k ι) U α * g)).comp continuous_snd)
 
 omit [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
-/-- `measureBil` is invariant under simultaneous translation, up to the square of the twist. -/
-theorem measureBil_smul (U : OpenNormalSubgroup (Gamma ρ)) (γ : Gamma (ρ.comp (localGalHom S k ι)))
-    (c : ℤ_[p])
+/-- The coordinate of `measureBil` at `g` is the pairing `dotLevel … U g` of the shared layer. -/
+theorem measureBil_eq_dotLevel (U : OpenNormalSubgroup (Gamma ρ))
     (φ : Gamma (ρ.comp (localGalHom S k ι)) ⧸
       (gammaComapONS ρ (localGalHom S k ι) U).toSubgroup → ℤ_[p])
     (ψ : Gamma ρ ⧸ U.toSubgroup → ℤ_[p]) (g : Gamma ρ ⧸ U.toSubgroup) :
-    measureBil S p k ι U (fun α ↦ c • φ (γ⁻¹ • α))
-        (fun β ↦ c • ψ ((gammaComap ρ (localGalHom S k ι) γ)⁻¹ • β)) g =
-      (c * c) • measureBil S p k ι U φ ψ g := by
-  let := Fintype.ofFinite
-    (Gamma (ρ.comp (localGalHom S k ι)) ⧸ (gammaComapONS ρ (localGalHom S k ι) U).toSubgroup)
-  have key := sum_smul_mul_smul (fun α ↦ gammaComapQuot ρ (localGalHom S k ι) U α * g)
-    (gammaComap ρ (localGalHom S k ι))
-    (fun γ α ↦ by
-      rw [gammaComapQuot_smul, smul_mul_quot]) γ c φ ψ
-  exact key
+    measureBil S p k ι U φ ψ g =
+      (dotLevel (localGalHom S k ι) (continuous_localGalHom S k ι) p s χ U g).bil φ ψ :=
+  rfl
 
 /-- **The measure pairing at level `U`** (splitglobal.tex l.414–418): the rule
 `(δ_α, δ_β) ↦ δ_{α⁻¹β}` (`α ∈ Γ_v`, `β ∈ Γ`) on `ℤ_p[Γ_v/U_v](1) × ℤ_p[Γ/U](1)`, with values in
-`measureTarget U`: `(φ, ψ) ↦ (g ↦ Σ_α φ(α) ψ(α g))`. It is invariant under simultaneous left
-translation, and its coordinate at the identity is `localDotPairing`. -/
+`measureTarget U`: `(φ, ψ) ↦ (g ↦ Σ_α φ(α) ψ(α g))`. Its coordinate at `g` is `dotLevel … U g`,
+so it is invariant under simultaneous left translation. -/
 def measurePairing (U : OpenNormalSubgroup (Gamma ρ)) :
-    TopPairing (twistPermRep p sv (χ.comp (localGalHom S k ι))
+    TopPairing (twistPermRep p (localSplitting S p k ι s) (χ.comp (localGalHom S k ι))
         (gammaComapONS ρ (localGalHom S k ι) U).toSubgroup)
-      (TopRep.res (localToGlobalHom S p k ι (ρ := ρ)).toMonoidHom
+      (TopRep.res (OuterPullback.comapHom ρ (localGalHom S k ι) (continuous_localGalHom S k ι) :
+          OuterPullback (ρ.comp (localGalHom S k ι)) →* OuterPullback ρ)
         (twistPermRep p s χ U.toSubgroup))
       (measureTarget S p k ι χ U) where
   bil := measureBilₗ S p k ι U
   cont := continuous_measureBil S p k ι U
-  equivariant := fun x φ ψ ↦ funext fun g ↦ by
-    change measureBil S p k ι U
-        (fun α ↦ ((χ (localGalHom S k ι (OuterPullback.proj _ x)) : ℤ_[p]ˣ) : ℤ_[p]) •
-          φ ((AbelianSplitting.toGammaHom _ sv x)⁻¹ • α))
-        (fun β ↦ ((χ (localGalHom S k ι (OuterPullback.proj _ x)) : ℤ_[p]ˣ) : ℤ_[p]) •
-          ψ ((AbelianSplitting.toGammaHom ρ s (localToGlobalHom S p k ι (ρ := ρ) x))⁻¹ • β)) g =
-      ((((χ.comp (localGalHom S k ι)) ^ 2) (OuterPullback.proj _ x) : ℤ_[p]ˣ) : ℤ_[p]) •
-        measureBil S p k ι U φ ψ g
-    rw [← hsv, measureBil_smul]
-    congr 1
-    simp only [pow_two, MonoidHom.mul_apply, Units.val_mul, MonoidHom.comp_apply]
+  equivariant := fun x φ ψ ↦ funext fun g ↦
+    (dotLevel (localGalHom S k ι) (continuous_localGalHom S k ι) p s χ U g).equivariant x φ ψ
 
 omit [Fact (Nat.Prime p)] [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)]
   [∀ U : OpenNormalSubgroup (Gamma (ρ.comp (localGalHom S k ι))),
@@ -477,23 +461,30 @@ theorem gammaComapONS_le {U V : OpenNormalSubgroup (Gamma ρ)} (h : U ≤ V) :
 
 /-- The pushforward `ℤ_p[Γ/U](1) → ℤ_p[Γ/V](1)`, restricted to `Π_v`. -/
 def globalPush {U V : OpenNormalSubgroup (Gamma ρ)} (h : U ≤ V) :
-    TopRep.res (localToGlobalHom S p k ι (ρ := ρ)).toMonoidHom (twistPermRep p s χ U.toSubgroup) ⟶
-      TopRep.res (localToGlobalHom S p k ι (ρ := ρ)).toMonoidHom
+    TopRep.res (OuterPullback.comapHom ρ (localGalHom S k ι) (continuous_localGalHom S k ι) :
+        OuterPullback (ρ.comp (localGalHom S k ι)) →* OuterPullback ρ)
+        (twistPermRep p s χ U.toSubgroup) ⟶
+      TopRep.res (OuterPullback.comapHom ρ (localGalHom S k ι) (continuous_localGalHom S k ι) :
+          OuterPullback (ρ.comp (localGalHom S k ι)) →* OuterPullback ρ)
         (twistPermRep p s χ V.toSubgroup) :=
-  (TopRep.resFunctor (localToGlobalHom S p k ι (ρ := ρ)).toMonoidHom).map
+  (TopRep.resFunctor (OuterPullback.comapHom ρ (localGalHom S k ι) (continuous_localGalHom S k ι) :
+      OuterPullback (ρ.comp (localGalHom S k ι)) →* OuterPullback ρ)).map
     (twistPermPush p s χ (show U.toSubgroup ≤ V.toSubgroup from h))
 
 omit [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
 /-- The pushforward of the regular specialization of `d` at level `U` is the one at level `V`. -/
 theorem coeffMap_twistPermPush_regSpecLocal {U V : OpenNormalSubgroup (Gamma ρ)} (h : U ≤ V)
-    (d : metroCohomology p sv (χ.comp (localGalHom S k ι))) :
+    (d : metroCohomology p (localSplitting S p k ι s) (χ.comp (localGalHom S k ι))) :
     ContinuousCohomology.coeffMap
-      (twistPermPush p sv (χ.comp (localGalHom S k ι)) (gammaComapONS_le S p k ι h)) 2
-        (regSpecLocal S p k ι χ sv U d) = regSpecLocal S p k ι χ sv V d := by
+      (twistPermPush p (localSplitting S p k ι s) (χ.comp (localGalHom S k ι))
+          (gammaComapONS_le S p k ι h)) 2
+        (regSpecLocal S p k ι s χ U d) = regSpecLocal S p k ι s χ V d := by
   change ContinuousCohomology.coeffMap _ 2 (ContinuousCohomology.coeffMap
-      (specH p sv (χ.comp (localGalHom S k ι)) (gammaComapONS ρ (localGalHom S k ι) U) le_rfl
+      (specH p (localSplitting S p k ι s) (χ.comp (localGalHom S k ι))
+          (gammaComapONS ρ (localGalHom S k ι) U) le_rfl
         (originVec p _)) 2 d) = ContinuousCohomology.coeffMap
-      (specH p sv (χ.comp (localGalHom S k ι)) (gammaComapONS ρ (localGalHom S k ι) V) le_rfl
+      (specH p (localSplitting S p k ι s) (χ.comp (localGalHom S k ι))
+          (gammaComapONS ρ (localGalHom S k ι) V) le_rfl
         (originVec p _)) 2 d
   rw [ContinuousCohomology.coeffMap_coeffMap_apply, specH_comp_twistPermPush]
 
@@ -505,18 +496,18 @@ theorem coeffMap_twistPermPush_regSpecGlobal {U V : OpenNormalSubgroup (Gamma ρ
     (c : metroCohomology p s χ) :
     ContinuousCohomology.coeffMap (globalPush S p k ι s χ h) 2
         (regSpecGlobal S p k ι s χ U c) = regSpecGlobal S p k ι s χ V c := by
-  have h1 := ContinuousCohomology.map_comp_coeffMap (localToGlobalHom S p k ι (ρ := ρ)) (𝟙 _)
-    (𝟙 _) (twistPermPush p s χ (show U.toSubgroup ≤ V.toSubgroup from h))
+  have h1 := ContinuousCohomology.map_comp_coeffMap
+    (OuterPullback.comapHom ρ (localGalHom S k ι) (continuous_localGalHom S k ι)) (𝟙 _) (𝟙 _)
+    (twistPermPush p s χ (show U.toSubgroup ≤ V.toSubgroup from h))
     (globalPush S p k ι s χ h) ((Category.comp_id _).trans (Category.id_comp _).symm) 2
   have h2 := CategoryTheory.ConcreteCategory.congr_hom h1
   rw [regSpecGlobal, regSpecGlobal]
   refine (h2 _).trans ?_
-  change ContinuousCohomology.map (localToGlobalHom S p k ι (ρ := ρ)) (𝟙 _) 2
-      (ContinuousCohomology.coeffMap
-        (twistPermPush p s χ (show U.toSubgroup ≤ V.toSubgroup from h)) 2
-        (ContinuousCohomology.coeffMap (specH p s χ U le_rfl (originVec p U.toSubgroup)) 2 c)) =
-    ContinuousCohomology.map (localToGlobalHom S p k ι (ρ := ρ)) (𝟙 _) 2
-      (ContinuousCohomology.coeffMap (specH p s χ V le_rfl (originVec p V.toSubgroup)) 2 c)
+  rw [CategoryTheory.comp_apply]
+  congr 1
+  change ContinuousCohomology.coeffMap _ 2 (ContinuousCohomology.coeffMap
+      (specH p s χ U le_rfl (originVec p U.toSubgroup)) 2 c) =
+    ContinuousCohomology.coeffMap (specH p s χ V le_rfl (originVec p V.toSubgroup)) 2 c
   rw [ContinuousCohomology.coeffMap_coeffMap_apply, specH_comp_twistPermPush]
 
 set_option maxHeartbeats 400000 in
@@ -524,13 +515,16 @@ open scoped Classical in
 /-- **The measure pairings are compatible with the pushforwards**: the fibre sum of the pairing at
 level `U` is the pairing at level `V` of the pushforwards. -/
 theorem measurePush_measurePairing {U V : OpenNormalSubgroup (Gamma ρ)} (h : U ≤ V) :
-    ∀ (φ : (twistPermRep p sv (χ.comp (localGalHom S k ι))
+    ∀ (φ : (twistPermRep p (localSplitting S p k ι s) (χ.comp (localGalHom S k ι))
         (gammaComapONS ρ (localGalHom S k ι) U).toSubgroup).V)
-      (ψ : (TopRep.res (localToGlobalHom S p k ι (ρ := ρ)).toMonoidHom
+      (ψ : (TopRep.res
+          (OuterPullback.comapHom ρ (localGalHom S k ι) (continuous_localGalHom S k ι) :
+          OuterPullback (ρ.comp (localGalHom S k ι)) →* OuterPullback ρ)
         (twistPermRep p s χ U.toSubgroup)).V),
-      measurePush S p k ι χ h ((measurePairing S p k ι s χ sv hsv U).bil φ ψ) =
-        (measurePairing S p k ι s χ sv hsv V).bil
-          (twistPermPush p sv (χ.comp (localGalHom S k ι)) (gammaComapONS_le S p k ι h) φ)
+      measurePush S p k ι χ h ((measurePairing S p k ι s χ U).bil φ ψ) =
+        (measurePairing S p k ι s χ V).bil
+          (twistPermPush p (localSplitting S p k ι s) (χ.comp (localGalHom S k ι))
+              (gammaComapONS_le S p k ι h) φ)
           (globalPush S p k ι s χ h ψ) := by
   intro φ ψ
   let := Fintype.ofFinite (Gamma ρ ⧸ U.toSubgroup)
@@ -553,49 +547,48 @@ theorem measurePush_measurePairing {U V : OpenNormalSubgroup (Gamma ρ)} (h : U 
 omit [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
 /-- The coordinate at the identity of the measure pairing is the dot pairing. -/
 theorem measureEval_one_measurePairing (U : OpenNormalSubgroup (Gamma ρ)) :
-    ∀ (φ : (twistPermRep p sv (χ.comp (localGalHom S k ι))
+    ∀ (φ : (twistPermRep p (localSplitting S p k ι s) (χ.comp (localGalHom S k ι))
         (gammaComapONS ρ (localGalHom S k ι) U).toSubgroup).V)
-      (ψ : (TopRep.res (localToGlobalHom S p k ι (ρ := ρ)).toMonoidHom
+      (ψ : (TopRep.res
+          (OuterPullback.comapHom ρ (localGalHom S k ι) (continuous_localGalHom S k ι) :
+          OuterPullback (ρ.comp (localGalHom S k ι)) →* OuterPullback ρ)
         (twistPermRep p s χ U.toSubgroup)).V),
-      measureEval S p k ι χ U 1 ((measurePairing S p k ι s χ sv hsv U).bil φ ψ) =
-        (localDotPairing S p k ι s χ sv hsv U).bil
-          ((𝟙 _ : twistPermRep p sv (χ.comp (localGalHom S k ι))
-            (gammaComapONS ρ (localGalHom S k ι) U).toSubgroup ⟶ _) φ)
-          ((𝟙 _ : TopRep.res (localToGlobalHom S p k ι (ρ := ρ)).toMonoidHom
-            (twistPermRep p s χ U.toSubgroup) ⟶ _) ψ) := by
+      measureEval S p k ι χ U 1 ((measurePairing S p k ι s χ U).bil φ ψ) =
+        (dotLevel (localGalHom S k ι) (continuous_localGalHom S k ι) p s χ U 1).bil φ ψ := by
   intro φ ψ
-  let := Fintype.ofFinite
-    (Gamma (ρ.comp (localGalHom S k ι)) ⧸ (gammaComapONS ρ (localGalHom S k ι) U).toSubgroup)
-  change measureBil S p k ι U φ ψ 1 = ∑ α, φ α * ψ (gammaComapQuot ρ (localGalHom S k ι) U α)
-  simp only [measureBil, mul_one]
+  exact measureBil_eq_dotLevel S p k ι s χ U φ ψ 1
 
 /-- The coefficient at `g ∈ Γ/U` of the measure `μ` at level `U`: the trace of the coordinate at
 `g` of the cup product of the regular specializations (splitglobal.tex l.419–423, "Take cup
 product and trace in each coordinate at finite group-ring levels"). -/
 def pairMeasureCoeff
-    (tr : continuousCohomology (2 + 2) (localTwistTwo S p k ι χ (ρ := ρ)) →ₗ[ℤ_[p]] ℤ_[p])
-    (d : metroCohomology p sv (χ.comp (localGalHom S k ι))) (c : metroCohomology p s χ)
+    (tr : continuousCohomology (2 + 2)
+        (intTwistRep (ρ.comp (localGalHom S k ι)) p (χ.comp (localGalHom S k ι)) 2) →ₗ[ℤ_[p]] ℤ_[p])
+    (d : metroCohomology p (localSplitting S p k ι s)
+        (χ.comp (localGalHom S k ι))) (c : metroCohomology p s χ)
     (U : OpenNormalSubgroup (Gamma ρ)) (g : Gamma ρ ⧸ U.toSubgroup) : ℤ_[p] :=
   tr (ContinuousCohomology.coeffMap (measureEval S p k ι χ U g) (2 + 2)
-    ((measurePairing S p k ι s χ sv hsv U).cup 2 2 (regSpecLocal S p k ι χ sv U d)
+    ((measurePairing S p k ι s χ U).cup 2 2 (regSpecLocal S p k ι s χ U d)
       (regSpecGlobal S p k ι s χ U c)))
 
-variable (tr : continuousCohomology (2 + 2) (localTwistTwo S p k ι χ (ρ := ρ)) →ₗ[ℤ_[p]] ℤ_[p])
-  (d : metroCohomology p sv (χ.comp (localGalHom S k ι))) (c : metroCohomology p s χ)
+variable (tr : continuousCohomology (2 + 2)
+  (intTwistRep (ρ.comp (localGalHom S k ι)) p (χ.comp (localGalHom S k ι)) 2) →ₗ[ℤ_[p]] ℤ_[p])
+  (d : metroCohomology p (localSplitting S p k ι s)
+      (χ.comp (localGalHom S k ι))) (c : metroCohomology p s χ)
 
 set_option maxHeartbeats 400000 in
 /-- The cup product of the regular specializations is compatible with the pushforward along
 `Γ/U → Γ/V` (cup naturality, `TopPairing.cup_coeffMap`). -/
 theorem coeffMap_measurePush_cup {U V : OpenNormalSubgroup (Gamma ρ)} (h : U ≤ V) :
     ContinuousCohomology.coeffMap (measurePush S p k ι χ h) (2 + 2)
-        ((measurePairing S p k ι s χ sv hsv U).cup 2 2 (regSpecLocal S p k ι χ sv U d)
+        ((measurePairing S p k ι s χ U).cup 2 2 (regSpecLocal S p k ι s χ U d)
           (regSpecGlobal S p k ι s χ U c)) =
-      (measurePairing S p k ι s χ sv hsv V).cup 2 2 (regSpecLocal S p k ι χ sv V d)
+      (measurePairing S p k ι s χ V).cup 2 2 (regSpecLocal S p k ι s χ V d)
           (regSpecGlobal S p k ι s χ V c) := by
-  have hcompat := measurePush_measurePairing S p k ι s χ sv hsv h
-  rw [TopPairing.cup_coeffMap _ _ _ _ _ hcompat, coeffMap_twistPermPush_regSpecLocal,
-    coeffMap_twistPermPush_regSpecGlobal]
-  all_goals exact h
+  have hcompat := measurePush_measurePairing S p k ι s χ h
+  rw [TopPairing.cup_coeffMap _ _ _ _ _ hcompat,
+    coeffMap_twistPermPush_regSpecLocal S p k ι s χ h d]
+  exact congrArg _ (coeffMap_twistPermPush_regSpecGlobal S p k ι s χ h c)
 
 set_option maxHeartbeats 400000 in
 open scoped Classical in
@@ -603,11 +596,11 @@ open scoped Classical in
 coefficients over the fibre of `y` in `Γ/U`. -/
 theorem pairMeasureCoeff_eq_sum {U V : OpenNormalSubgroup (Gamma ρ)} (h : U ≤ V)
     (y : Gamma ρ ⧸ V.toSubgroup) :
-    pairMeasureCoeff S p k ι s χ sv hsv tr d c V y =
+    pairMeasureCoeff S p k ι s χ tr d c V y =
       ∑ x ∈ (@Finset.univ _ (Fintype.ofFinite (Gamma ρ ⧸ U.toSubgroup))).filter
         (fun x ↦ QuotientGroup.mapOfLE h x = y),
-        pairMeasureCoeff S p k ι s χ sv hsv tr d c U x := by
-  rw [pairMeasureCoeff, ← coeffMap_measurePush_cup S p k ι s χ sv hsv d c h,
+        pairMeasureCoeff S p k ι s χ tr d c U x := by
+  rw [pairMeasureCoeff, ← coeffMap_measurePush_cup S p k ι s χ d c h,
     coeffMap_measureEval_measurePush, map_sum]
   rfl
 
@@ -615,26 +608,26 @@ theorem pairMeasureCoeff_eq_sum {U V : OpenNormalSubgroup (Gamma ρ)} (h : U ≤
 def pairMeasureLevel (U : OpenNormalSubgroup (Gamma ρ)) :
     MonoidAlgebra ℤ_[p] (Gamma ρ ⧸ U.toSubgroup) :=
   letI := Fintype.ofFinite (Gamma ρ ⧸ U.toSubgroup)
-  ∑ g, MonoidAlgebra.single g (pairMeasureCoeff S p k ι s χ sv hsv tr d c U g)
+  ∑ g, MonoidAlgebra.single g (pairMeasureCoeff S p k ι s χ tr d c U g)
 
 /-- **The levels of `μ` are compatible** (splitglobal.tex l.422–423, "Their compatibility gives an
 integral measure `μ ∈ Λ`"). -/
 theorem mapDomain_pairMeasureLevel {U V : OpenNormalSubgroup (Gamma ρ)} (h : U ≤ V) :
     MonoidAlgebra.mapDomain (TauCeti.QuotientGroup.mapOfLE h)
-        (pairMeasureLevel S p k ι s χ sv hsv tr d c U) =
-      pairMeasureLevel S p k ι s χ sv hsv tr d c V := by
+        (pairMeasureLevel S p k ι s χ tr d c U) =
+      pairMeasureLevel S p k ι s χ tr d c V := by
   classical
   let := Fintype.ofFinite (Gamma ρ ⧸ U.toSubgroup)
   let := Fintype.ofFinite (Gamma ρ ⧸ V.toSubgroup)
   simp only [pairMeasureLevel]
   rw [MonoidAlgebra.mapDomain_finset_sum_single]
   symm
-  calc ∑ y, MonoidAlgebra.single y (pairMeasureCoeff S p k ι s χ sv hsv tr d c V y)
+  calc ∑ y, MonoidAlgebra.single y (pairMeasureCoeff S p k ι s χ tr d c V y)
       = ∑ y, ∑ x ∈ Finset.univ.filter (fun x ↦ QuotientGroup.mapOfLE h x = y),
           MonoidAlgebra.single (QuotientGroup.mapOfLE h x)
-            (pairMeasureCoeff S p k ι s χ sv hsv tr d c U x) := by
+            (pairMeasureCoeff S p k ι s χ tr d c U x) := by
         refine Finset.sum_congr rfl fun y _ ↦ ?_
-        rw [pairMeasureCoeff_eq_sum S p k ι s χ sv hsv tr d c h,
+        rw [pairMeasureCoeff_eq_sum S p k ι s χ tr d c h,
           MonoidAlgebra.single_finset_sum']
         exact Finset.sum_congr rfl fun x hx ↦ by rw [(Finset.mem_filter.1 hx).2]
     _ = _ := Finset.sum_fiberwise _ _ _
@@ -644,14 +637,14 @@ theorem mapDomain_pairMeasureLevel {U V : OpenNormalSubgroup (Gamma ρ)} (h : U 
 using the rule `(δ_α, δ_β) ↦ δ_{α⁻¹β}` […] Take cup product and trace in each coordinate at finite
 group-ring levels. Their compatibility gives an integral measure `μ ∈ Λ`." -/
 def pairMeasure : Lam ρ p :=
-  completedGroupAlgebra.mk ℤ_[p] (Gamma ρ) (pairMeasureLevel S p k ι s χ sv hsv tr d c)
-    fun _ _ h ↦ mapDomain_pairMeasureLevel S p k ι s χ sv hsv tr d c h
+  completedGroupAlgebra.mk ℤ_[p] (Gamma ρ) (pairMeasureLevel S p k ι s χ tr d c)
+    fun _ _ h ↦ mapDomain_pairMeasureLevel S p k ι s χ tr d c h
 
 /-- The coefficients of `μ`. -/
 theorem coeff_proj_pairMeasure (U : OpenNormalSubgroup (Gamma ρ)) (g : Gamma ρ ⧸ U.toSubgroup) :
     (completedGroupAlgebra.proj ℤ_[p] (Gamma ρ) U
-      (pairMeasure S p k ι s χ sv hsv tr d c)).coeff g =
-      pairMeasureCoeff S p k ι s χ sv hsv tr d c U g := by
+      (pairMeasure S p k ι s χ tr d c)).coeff g =
+      pairMeasureCoeff S p k ι s χ tr d c U g := by
   classical
   let := Fintype.ofFinite (Gamma ρ ⧸ U.toSubgroup)
   rw [pairMeasure, completedGroupAlgebra.proj_mk, pairMeasureLevel, MonoidAlgebra.coeff_sum,
@@ -664,15 +657,13 @@ set_option maxHeartbeats 400000 in
 "Its coefficient at the identity at the level of `eq:pair` is the nonzero regular pairing"). -/
 theorem coeff_proj_pairMeasure_one (U : OpenNormalSubgroup (Gamma ρ)) :
     (completedGroupAlgebra.proj ℤ_[p] (Gamma ρ) U
-      (pairMeasure S p k ι s χ sv hsv tr d c)).coeff 1 =
-      tr (regPair S p k ι s χ sv hsv U d c) := by
-  have hcup := (measurePairing S p k ι s χ sv hsv U).cup_coeffMap
-    (localDotPairing S p k ι s χ sv hsv U) (𝟙 _) (𝟙 _) (measureEval S p k ι χ U 1)
-    (measureEval_one_measurePairing S p k ι s χ sv hsv U) 2 2 (regSpecLocal S p k ι χ sv U d)
-    (regSpecGlobal S p k ι s χ U c)
-  rw [ContinuousCohomology.coeffMap_id, ContinuousCohomology.coeffMap_id] at hcup
+      (pairMeasure S p k ι s χ tr d c)).coeff 1 =
+      tr (regPair S p k ι s χ U d c) := by
   rw [coeff_proj_pairMeasure]
-  exact congrArg tr hcup
+  exact congrArg tr (TopPairing.coeffMap_cup_of_comp (measurePairing S p k ι s χ U)
+    (dotLevel (localGalHom S k ι) (continuous_localGalHom S k ι) p s χ U 1)
+    (measureEval S p k ι χ U 1) (measureEval_one_measurePairing S p k ι s χ U) 2 2
+    (regSpecLocal S p k ι s χ U d) (regSpecGlobal S p k ι s χ U c))
 
 /-- **Right translation of `c` is right multiplication of `μ`**: `μ(d, c·λ) = μ(d, c)·λ`. In
 particular `μ' = μ·R_ℋ` is the measure of `(d, c')` for `c' = c·R_ℋ` (`eq:diffprod`), which is
@@ -681,65 +672,55 @@ l.548–553). At level `U` both sides have coefficient `Σ_h λ_h μ(g h⁻¹)` 
 of `c·λ` at the origin is `Σ_h λ_h` times the specialization of `c` at `δ_h`, which is a right
 translate. -/
 theorem pairMeasure_rightMul (l : Lam ρ p) :
-    pairMeasure S p k ι s χ sv hsv tr d
+    pairMeasure S p k ι s χ tr d
         (ContinuousCohomology.map (ContinuousMonoidHom.id _) (rightMul p s χ l) 2 c) =
-      pairMeasure S p k ι s χ sv hsv tr d c * l := by
+      pairMeasure S p k ι s χ tr d c * l := by
   sorry
 
 variable [NumberField K] [CharZero F] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
 
-omit [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] in
-/-- **The trace exists also over `ℤ_p`** (splitglobal.tex l.330–333): `H⁴(Π_v, ℤ_p(2))` embeds in
-`ℤ_p`. By Hochschild–Serre for `Δ → Π_v → G_k`, with `cd_p Δ = cd_p G_k = 2`, it is
-`H²(G_k, H²(Δ, ℤ_p(2))) = H²(G_k, ℤ_p(1)) ≅ ℤ_p`, "with geometric trace followed by the local
-invariant". -/
-theorem exists_injective_trace (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
-    (hρ : Continuous ρ) (hχ : Continuous χ)
-    (hπ : ρ.comp ((galSHom S).comp (pi1Res K F)) = outerPi1 K F p)
-    (hcyc : ∀ g, χ (galSHom S g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv) :
-    ∃ tr : continuousCohomology (2 + 2) (localTwistTwo S p k ι χ (ρ := ρ)) →ₗ[ℤ_[p]] ℤ_[p],
-      Function.Injective tr := by
-  sorry
-
 omit tr d c in
-/-- **`μ` has nonzero coefficient at the identity** at some level (splitglobal.tex l.424–425),
-from `eq:pair` (`exists_regPair_ne_zero`) and an injective trace. -/
+/-- **`μ` has nonzero coefficient at the identity** at some level, for some trace
+(splitglobal.tex l.424–425): `eq:pair` (`exists_regPair_ne_zero`, P4) and
+`coeff_proj_pairMeasure_one`. -/
 theorem exists_pairMeasure_coeff_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (hp : Odd p) (hpS : p ∈ S) (hρ : Continuous ρ) (hχ : Continuous χ)
     (hπ : ρ.comp ((galSHom S).comp (pi1Res K F)) = outerPi1 K F p)
     (hcyc : ∀ g, χ (galSHom S g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
-    (hk : IntermediateField.adjoin ℚ_[p] (Set.range (algebraMap K k)) = ⊤)
-    (tr : continuousCohomology (2 + 2) (localTwistTwo S p k ι χ (ρ := ρ)) →ₗ[ℤ_[p]] ℤ_[p])
-    (htr : Function.Injective tr) :
+    (hk : IntermediateField.adjoin ℚ_[p] (Set.range (algebraMap K k)) = ⊤) :
     ∃ (U : OpenNormalSubgroup (Gamma ρ)) (c : metroCohomology p s χ)
-      (d : metroCohomology p sv (χ.comp (localGalHom S k ι))),
+      (d : metroCohomology p (localSplitting S p k ι s) (χ.comp (localGalHom S k ι)))
+      (tr : continuousCohomology (2 + 2)
+        (intTwistRep (ρ.comp (localGalHom S k ι)) p (χ.comp (localGalHom S k ι)) 2) →ₗ[ℤ_[p]]
+          ℤ_[p]),
       (completedGroupAlgebra.proj ℤ_[p] (Gamma ρ) U
-        (pairMeasure S p k ι s χ sv hsv tr d c)).coeff 1 ≠ 0 := by
-  obtain ⟨U, c, d, h⟩ := exists_regPair_ne_zero S p k ι s χ sv hsv hF hg hp hpS hρ hχ hπ hcyc hk
-  refine ⟨U, c, d, ?_⟩
-  rw [coeff_proj_pairMeasure_one]
-  exact fun h0 ↦ h (htr (h0.trans (map_zero tr).symm))
+        (pairMeasure S p k ι s χ tr d c)).coeff 1 ≠ 0 := by
+  obtain ⟨U, c, d, tr, h⟩ := exists_regPair_ne_zero S p k ι s χ hF hg hp hpS hρ hχ hπ hcyc hk
+  exact ⟨U, c, d, tr, by rwa [coeff_proj_pairMeasure_one]⟩
 
 omit tr d c in
 /-- **`μ' = μ·R_ℋ ≠ 0`** (`eq:diffprod`, splitglobal.tex l.426–443): for translations `a_H ∈ T` of
-infinite order with pro-`p` closures, there are `c`, `d` with `μ(d, c)·R_ℋ ≠ 0`. -/
+infinite order with pro-`p` closures, there are `c`, `d` and a trace with `μ(d, c)·R_ℋ ≠ 0`. -/
 theorem exists_pairMeasure_mul_diffProd_ne_zero (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (hp : Odd p) (hpS : p ∈ S) (hρ : Continuous ρ) (hχ : Continuous χ)
     (hπ : ρ.comp ((galSHom S).comp (pi1Res K F)) = outerPi1 K F p)
     (hcyc : ∀ g, χ (galSHom S g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
     (hk : IntermediateField.adjoin ℚ_[p] (Set.range (algebraMap K k)) = ⊤)
-    (tr : continuousCohomology (2 + 2) (localTwistTwo S p k ι χ (ρ := ρ)) →ₗ[ℤ_[p]] ℤ_[p])
-    (htr : Function.Injective tr) [IsTopologicalGroup (Gamma ρ)] [CompactSpace (Gamma ρ)]
+    [IsTopologicalGroup (Gamma ρ)] [CompactSpace (Gamma ρ)]
     [TotallyDisconnectedSpace (Gamma ρ)] [T2Space (Gamma ρ)]
     (as : List (TopologicalAbelianization (GeomProP K F p)))
     (has : ∀ a ∈ as, (∀ U : OpenNormalSubgroup (Gamma ρ), ∃ m : ℕ,
         ((SemidirectProduct.inl a : Gamma ρ) : Gamma ρ ⧸ U.toSubgroup) ^ p ^ m = 1) ∧
       ∀ m : ℕ, (SemidirectProduct.inl a : Gamma ρ) ^ p ^ m ≠ 1) :
-    ∃ (c : metroCohomology p s χ) (d : metroCohomology p sv (χ.comp (localGalHom S k ι))),
-      pairMeasure S p k ι s χ sv hsv tr d c * diffProd ρ p as ≠ 0 := by
-  obtain ⟨U, c, d, h⟩ := exists_pairMeasure_coeff_ne_zero S p k ι s χ sv hsv hF hg hp hpS hρ hχ
-    hπ hcyc hk tr htr
-  refine ⟨c, d, mul_diffProd_ne_zero p (fun h0 ↦ h ?_) as has⟩
+    ∃ (c : metroCohomology p s χ)
+      (d : metroCohomology p (localSplitting S p k ι s) (χ.comp (localGalHom S k ι)))
+      (tr : continuousCohomology (2 + 2)
+        (intTwistRep (ρ.comp (localGalHom S k ι)) p (χ.comp (localGalHom S k ι)) 2) →ₗ[ℤ_[p]]
+          ℤ_[p]),
+      pairMeasure S p k ι s χ tr d c * diffProd ρ p as ≠ 0 := by
+  obtain ⟨U, c, d, tr, h⟩ := exists_pairMeasure_coeff_ne_zero S p k ι s χ hF hg hp hpS hρ hχ
+    hπ hcyc hk
+  refine ⟨c, d, tr, mul_diffProd_ne_zero p (fun h0 ↦ h ?_) as has⟩
   rw [h0, map_zero, MonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
 
 end Measure
