@@ -254,6 +254,9 @@ class Classify(unittest.TestCase):
                        {"t": ("SectionConjecture.A", "theorem", "9", None)}):
             self.assertTrue(self.why([self.A], {**self.base, **change}), change)
         self.assertTrue(self.why([self.A], {k: v for k, v in self.base.items() if k != "t"}))
+        for name, gone in (("f.congr_simp", False), ("f.eq_2", False), ("f.congr", True), ("eq_x", True)):
+            with mock.patch.object(self, "base", {**self.base, name: ("SectionConjecture.A", "theorem", "5", None)}):
+                self.assertEqual(bool(self.why([self.A], Classify.base)), gone, name)
         lemma = {**self.base, "l": ("SectionConjecture.A", "theorem", "7", None)}
         self.assertTrue(self.why([self.A], lemma, new_goals=["l"]))
 
@@ -332,6 +335,8 @@ class LightBuild(unittest.TestCase):
         clash = {**pr, "d": ("S.A", "theorem", "9", None)}  # S.D has it too: both can't be imported
         self.assertTrue(ask([], clash))
         self.assertEqual(ask([], clash, moved={"S.D"}), [])  # main may have moved it here
+        with mock.patch.dict(base, {"f.congr_simp": ("S.D", "theorem", "5", None)}):  # Lean's own
+            self.assertEqual(ask([], {**pr, "f.congr_simp": ("S.A", "theorem", "5", None)}), [])
 
 
 class Gate(unittest.TestCase):

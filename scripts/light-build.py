@@ -93,7 +93,7 @@ def objections(why, base, pr, loaded, moved=frozenset()):
     out = [w for w in why if not w.startswith("adds the open goal")]
     for name in pr:
         module = base.get(name, ("",))[0]
-        if module and module not in loaded and module not in moved:
+        if module and module not in loaded and module not in moved and not classify.generated(name):
             out.append(f"declares {name}, which {module} declares too")
     return out
 
