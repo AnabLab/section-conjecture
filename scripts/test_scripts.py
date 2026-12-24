@@ -566,5 +566,36 @@ class WorkItems(unittest.TestCase):
                                    (5, "available", "blocked", [])])
 
 
+
+class OmittedVariables(unittest.TestCase):
+    def test_warnings(self):
+        source = """namespace A
+variable (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
+  [Algebra ℚ_[p] k] -- comment
+section
+variable {m : ℕ}
+end
+
+theorem lost (M : Rep k) : Finite M := by
+  sorry
+
+include p in
+theorem kept (M : Rep k) : Finite M := by
+  sorry
+end A
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            lean, sorries = os.path.join(tmp, "A.lean"), os.path.join(tmp, "sorries.json")
+            open(lean, "w").write(source)
+            goal = {"kind": "theorem", "file": lean}
+            json.dump([{**goal, "name": "A.lost", "line": 8, "binders": ["k", "inst", "M"]},
+                       {**goal, "name": "A.kept", "line": 12, "binders": ["p", "inst", "k", "inst", "inst", "M"]}],
+                      open(sorries, "w"))
+            out = subprocess.run(["python3", os.path.join(HERE, "omitted-vars.py"), sorries],
+                                 check=True, capture_output=True, text=True).stdout
+        self.assertIn("A.lost omits the section variables (p : ℕ), [Fact p.Prime], [Algebra ℚ_[p] k].", out)
+        self.assertNotIn("A.kept", out)
+
+
 if __name__ == "__main__":
     unittest.main()
