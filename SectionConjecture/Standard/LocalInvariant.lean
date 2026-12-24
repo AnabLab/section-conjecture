@@ -1,4 +1,4 @@
-import TauCeti.NumberTheory.ClassFieldTheory.Brauer.MaximalUnramified
+import SectionConjecture.Ported.TauCeti.Brauer.Invariant
 import TauCeti.RingTheory.RootsOfUnity.Action
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Functoriality
 
@@ -13,9 +13,8 @@ unramified part `Br(Kⁿʳ/K)` carries the invariant `unramifiedBrInv : Br(Kⁿ�
 by arithmetic Frobenius.
 
 The **local invariant** `brInv K : Br K → ℚ/ℤ` is `unramifiedBrInv` on `Br(Kⁿʳ/K)` and `0` off it.
-Every Brauer class of a local field is unramified (`unramifiedBr_eq_top`, a standard result that
-TauCeti does not prove yet), so `brInv K` is in fact the invariant isomorphism (`brInv_add`,
-`brInv_bijective`). Defining it this way keeps the `sorry` out of the data.
+Every Brauer class of a local field is unramified (`unramifiedBr_eq_top`), so `brInv K` is the
+invariant isomorphism (`brInv_add`, `brInv_bijective`).
 
 On `H²(G_K, μ_n)`, with `μ_n = μ_n(K̄)` the `n`-th roots of unity in `AlgebraicClosure K`
 (`muRep K n`), the invariant `inv K n` is `brInv K` after the map induced by `μ_n ⊆ (Kˢ)ˣ`
@@ -66,16 +65,15 @@ variable {K} in
 /-- On an unramified class, `brInv` is TauCeti's invariant. -/
 theorem brInv_of_mem {x : Br K} (h : x ∈ unramifiedBr K) :
     brInv K x = unramifiedBrInv K ⟨x, h⟩ := by
-  simp [brInv, h]
+  simp only [brInv, dite_eq_left h]
 
 /-- **Standard result.** Every Brauer class of a nonarchimedean local field is split by an
 unramified extension: `Br(Kⁿʳ/K) = Br K`, because the Brauer group of the maximal unramified
 extension vanishes. J.-P. Serre, *Local Fields*, Chapter XII, §1; J. W. S. Cassels and
 A. Fröhlich (eds.), *Algebraic Number Theory*, Chapter VI (Serre, *Local Class Field Theory*),
-§1.1. TauCeti's `unramifiedBrInv` (`ClassFieldTheory/Brauer/MaximalUnramified.lean`) stops short
-of it. -/
-theorem unramifiedBr_eq_top : unramifiedBr K = ⊤ := by
-  sorry
+§1.1. The proof uses the port of TauCeti's local Brauer group argument. -/
+theorem unramifiedBr_eq_top : unramifiedBr K = ⊤ :=
+  TauCeti.ClassFieldTheory.unramifiedBr_eq_top K
 
 /-- Every Brauer class of a local field is unramified. -/
 theorem mem_unramifiedBr (x : Br K) : x ∈ unramifiedBr K := by
