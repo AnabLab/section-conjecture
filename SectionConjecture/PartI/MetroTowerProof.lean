@@ -19,6 +19,7 @@ import SectionConjecture.PartI.LocalGoodModels
 import SectionConjecture.Standard.CoverInvariants
 import SectionConjecture.PartI.MetroRed
 import SectionConjecture.PartI.MetroTowerRes
+import SectionConjecture.Standard.SplitPlaceLocalField
 import SectionConjecture.PartI.PointOverBaseChange
 import SectionConjecture.PartI.SplitTate
 import SectionConjecture.PartI.GammaTopology
@@ -246,9 +247,9 @@ theorem metrotower [NumberField K] (hF : IsCurveFunctionField K F)
       rw [pointOverBaseChange_comp, hz']⟩
   -- Step 2: good models over `k`.
   let Ok := placeSubring p (algebraMap k ℂ_[p])
-  -- GAP: `k = K_v` is a finite extension of `ℚ_p` (here `ℚ_p` itself, by `hsplit`).
-  have : IsDiscreteValuationRing Ok := by
-    sorry
+  -- `k = K_v` is `ℚ_p`, by `hsplit` (#1124).
+  have : IsDiscreteValuationRing Ok :=
+    Standard.isDiscreteValuationRing_placeSubring_localField (hsplit σ₀)
   have hOK : Ok.comap (algebraMap K k) = placeSubring p σ₀ := by
     show (placeSubring p (algebraMap k ℂ_[p])).comap (algebraMap K k) = _
     rw [SAVGoodModel.placeSubring_comap]
@@ -257,8 +258,8 @@ theorem metrotower [NumberField K] (hF : IsCurveFunctionField K F)
     SAVGoodModel.curve_hasGoodReduction_baseChange (hgood σ₀) hOK
   have hobt5 := LocalCover.exists_goodModels (𝒥 := 𝒞.𝒥X.baseChange k) (z := z) hXk
   obtain ⟨𝒢⟩ := hobt5
-  have hκ : (SAVGoodModel.residueFieldMap (algebraMap K k) hOK).IsIntegral := by
-    sorry
+  have hκ : (SAVGoodModel.residueFieldMap (algebraMap K k) hOK).IsIntegral :=
+    Standard.isIntegral_residueFieldMap_localField (hsplit σ₀)
   have hfeq : (ofTC 𝒞.𝒥X.J).reductionPRank (placeSubring p σ₀) p = 𝒢.jac.pRank p :=
     SAVGoodModel.jacobian_reductionPRank_eq 𝒞.𝒥X hOK hκ (hrank σ₀) 𝒢.jac
   rw [hfeq]
@@ -267,9 +268,8 @@ theorem metrotower [NumberField K] (hF : IsCurveFunctionField K F)
   have hdim : (ofTC (𝒞.𝒥X.baseChange k).J).dimNat = genus K F := by
     rw [SAVGoodModel.dimNat_baseChange_jacobian]
     exact Standard.dimNat_jacobian_eq_genus hF 𝒞.X 𝒞.ηX ⟨𝒞.flat_ηX, 𝒞.mono_ηX⟩ 𝒞.𝒥X
-  -- GAP: the absolute values of `k^×` are powers of `p` (`k = ℚ_p` by `hsplit`).
-  have hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m := by
-    sorry
+  have hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m :=
+    fun x hx ↦ Standard.exists_norm_localField_eq_zpow (hsplit σ₀) x hx
   have hobtW := SplitLocal.splitnorm p (𝒞.𝒥X.baseChange k) z hk (hdim ▸ hg) (hdim ▸ hpg) 𝒢 hf
   obtain ⟨W', hW'L, hW'G, hW'card, hnorm⟩ := hobtW
   -- Step 4: the comparisons.
@@ -293,9 +293,8 @@ theorem metrotower [NumberField K] (hF : IsCurveFunctionField K F)
   -- The translations `a_H` of `eq:diffprod`.
   have hobtAs := 𝒟.exists_translations_mem_levelSet hF hg hD hℋ hℋ₀
   obtain ⟨as, hasK, hasP⟩ := hobtAs
-  -- GAP (routine): `K` is dense in `k = K_v`, which is `adjoin ℚ_p σ₀(K)` by definition.
-  have hkK : IntermediateField.adjoin ℚ_[p] (Set.range (algebraMap K k)) = ⊤ := by
-    sorry
+  have hkK : IntermediateField.adjoin ℚ_[p] (Set.range (algebraMap K k)) = ⊤ :=
+    Standard.adjoin_range_algebraMap_localField σ₀
   have : ∀ U : OpenNormalSubgroup (Gamma (ρ.comp ιG)), Finite (Gamma (ρ.comp ιG) ⧸ U.toSubgroup) :=
     fun U ↦ finite_quotient_gamma (ρ.comp ιG) hD (hρc.comp hιGc) _ U.isOpen'
   have hpodd : Odd p := (Fact.out : p.Prime).odd_of_ne_two (by omega)
@@ -354,9 +353,14 @@ theorem metrotower [NumberField K] (hF : IsCurveFunctionField K F)
       𝒢.jac.pRank p :=
     SplitLocal.finrank_quotient_connected (𝒥 := 𝒞.𝒥X.baseChange k) (p := p) (z := z)
       (𝒢 := 𝒢) (hV := LocalCover.comap_padicComplexInt p)
-  -- GAP (#975, #1124): the residue field of `Ok` has characteristic `p`.
+  -- The residue field of `Ok` has `p` elements.
   have : CharP (IsLocalRing.ResidueField Ok) p := by
-    sorry
+    have hcard := Standard.natCard_residueField_placeSubring
+      (Standard.range_algebraMap_localField_subset (hsplit σ₀))
+    have : Finite (IsLocalRing.ResidueField Ok) :=
+      Nat.finite_of_card_ne_zero (hcard.trans_ne (Fact.out : p.Prime).ne_zero)
+    have := Fintype.ofFinite (IsLocalRing.ResidueField Ok)
+    exact charP_of_card_eq_prime (Nat.card_eq_fintype_card.symm.trans hcard)
   have hfg' : 𝒢.jac.pRank p ≤ genus K F := hdim ▸ Standard.pRank_le_dimNat 𝒢.jac (p := p)
   have hr : finrank ℤ_[p] (SplitLocal.connected (𝒞.𝒥X.baseChange k) z 𝒢
       (LocalCover.comap_padicComplexInt p) p) = (2 * genus K F - 𝒢.jac.pRank p - 1) + 1 := by
