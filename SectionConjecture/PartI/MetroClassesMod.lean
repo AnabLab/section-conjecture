@@ -348,6 +348,80 @@ theorem res_geomKernel_eq_zero (hc : Subgroup.center D = ⊥) {k : Type} [CommRi
 
 end GeomKernel
 
+section Push
+
+/-- The map `Γ/H → Γ/H'` for `H ≤ H'` is `Γ`-equivariant. -/
+theorem quotientMapOfLE_smul {Γ : Type*} [Group Γ] {H H' : Subgroup Γ} (h : H ≤ H') (g : Γ)
+    (x : Γ ⧸ H) : Subgroup.quotientMapOfLE h (g • x) = g • Subgroup.quotientMapOfLE h x := by
+  induction x using QuotientGroup.induction_on with
+  | H x => rfl
+
+variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
+  (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ) (m : ℕ) {q q' : ℕ}
+  (h : q ∣ q') [Finite (Gamma ρ ⧸ gammaLevel ρ q')]
+
+open scoped Classical in
+/-- The sum over the fibres of `Γ/gammaLevel ρ q' → Γ/gammaLevel ρ q`, on `ℤ/p^m`-valued
+functions. -/
+def fiberSum : (Gamma ρ ⧸ gammaLevel ρ q' → ZMod (p ^ m)) →+
+    (Gamma ρ ⧸ gammaLevel ρ q → ZMod (p ^ m)) :=
+  letI := Fintype.ofFinite (Gamma ρ ⧸ gammaLevel ρ q')
+  { toFun := fun φ y ↦
+      ∑ x, if Subgroup.quotientMapOfLE (gammaLevel_le_of_dvd h) x = y then φ x else 0
+    map_zero' := by
+      funext y
+      simp
+    map_add' := fun φ ψ ↦ by
+      funext y
+      simp only [Pi.add_apply, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun x _ ↦ ?_
+      split_ifs <;> simp }
+
+open scoped Classical in
+omit [TopologicalSpace G] [IsTopologicalGroup G] [Fact p.Prime] in
+theorem fiberSum_apply (φ : Gamma ρ ⧸ gammaLevel ρ q' → ZMod (p ^ m))
+    (y : Gamma ρ ⧸ gammaLevel ρ q) :
+    letI := Fintype.ofFinite (Gamma ρ ⧸ gammaLevel ρ q')
+    fiberSum p m h φ y =
+      ∑ x, if Subgroup.quotientMapOfLE (gammaLevel_le_of_dvd h) x = y then φ x else 0 :=
+  rfl
+
+/-- `fiberSum` as a `ℤ`-linear map of `LevelMod`. -/
+def levelModPushLin : LevelMod p s χ q' m →ₗ[ℤ] LevelMod p s χ q m :=
+  (fiberSum p m h).toIntLinearMap
+
+omit [IsTopologicalGroup G] in
+theorem toFun_levelModPushLin (ψ : LevelMod p s χ q' m) :
+    LevelMod.toFun p s χ q m (levelModPushLin p s χ m h ψ) =
+      fiberSum p m h (LevelMod.toFun p s χ q' m ψ) :=
+  rfl
+
+omit [IsTopologicalGroup G] [Finite (Gamma ρ ⧸ gammaLevel ρ q')] in
+theorem toFun_smul (g : OuterPullback ρ) (φ : LevelMod p s χ q' m) :
+    LevelMod.toFun p s χ q' m (g • φ) = fun x ↦
+      PadicInt.toZModPow m ((χ (OuterPullback.proj ρ g) : ℤ_[p]ˣ) : ℤ_[p]) *
+        LevelMod.toFun p s χ q' m φ ((AbelianSplitting.toGammaHom ρ s g)⁻¹ • x) :=
+  rfl
+
+/-- **Pushforward at finite level** `ℤ/p^m[T/q'](1) → ℤ/p^m[T/q](1)` for `q ∣ q'`: the sum over
+the fibres of `T/q' → T/q` (draft §5, splitglobal.tex l.169–171). -/
+def levelModPush : levelModRep p s χ q' m ⟶ levelModRep p s χ q m :=
+  ofDiscreteModuleMap (levelModPushLin p s χ m h)
+    fun g φ ↦ funext fun y ↦ by
+      classical
+      let := Fintype.ofFinite (Gamma ρ ⧸ gammaLevel ρ q')
+      show LevelMod.toFun p s χ q m (levelModPushLin p s χ m h (g • φ)) y =
+        LevelMod.toFun p s χ q m (g • levelModPushLin p s χ m h φ) y
+      rw [LevelMod.smul_apply, toFun_levelModPushLin, toFun_levelModPushLin, toFun_smul, fiberSum_apply,
+        fiberSum_apply, Finset.mul_sum]
+      refine Fintype.sum_equiv (MulAction.toPerm (AbelianSplitting.toGammaHom ρ s g)⁻¹) _ _
+        fun x ↦ ?_
+      simp only [MulAction.toPerm_apply, quotientMapOfLE_smul, smul_left_cancel_iff]
+      split_ifs <;> simp
+
+end Push
+
 end SectionConjecture
 
 end
