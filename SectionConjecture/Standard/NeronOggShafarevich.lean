@@ -29,9 +29,10 @@ group of `W` (an automorphism `τ` of `Ω/K` with `τ(W) = W` acting trivially o
 of `W`) fixes every point of `A[ℓ^∞](Ω)`, then the abelian variety `A` has good reduction over
 `O`.
 
-J.-P. Serre, J. Tate, *Good reduction of abelian varieties*, Ann. of Math. 88 (1968), 492–517,
-§1, Theorem 1, (d) ⇒ (a): `T_ℓ(A)` unramified implies good reduction; S. Bosch,
-W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer, 1990, §7.4, Theorem 5. Searched Mathlib,
+S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer, 1990, §7.4, Theorem 5, p. 183,
+for any discrete valuation ring: inertia acting trivially on `A[ℓ^n]` for all `n` implies good
+reduction. For a perfect residue field this is J.-P. Serre, J. Tate, *Good reduction of abelian
+varieties*, Ann. of Math. 88 (1968), 492–517, §1, Theorem 1, (c) ⇒ (a). Searched Mathlib,
 TauCeti and openai/math: only the converse, for elliptic curves, is formalized. -/
 theorem hasGoodReduction_of_inertia_fixes_torsion {K : Type} [Field K] (O : ValuationSubring K)
     [IsDiscreteValuationRing O] {Ω : Type} [Field Ω] [Algebra K Ω] [IsAlgClosure K Ω]
