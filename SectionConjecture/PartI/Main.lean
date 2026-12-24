@@ -5432,11 +5432,14 @@ Proof: the cover is Galois over the chart. By `D.compat`, `f` agrees modulo
 `closure ⁅Δ, Δ⁆ ⊆ Δ_b` with the base change of the section `fE`, so `coverSubgroup f p b ∩ Δ` is
 `Δ_b`, which is normal in `Δ`. Hence `K̄ · levelFixedField U` is Galois over `K̄ · F` with group
 `Δ/Δ_b`, and each of its automorphisms lifts to `levelDeck`. So the invariants in
-`LevelChartRing U s` of the finite group `∏_ι Δ/Δ_b` are `ChartRing s`: `geomChart` is integrally
-closed, and invariants commute with tensor products over the field `K̄`. Mathlib's
-`Ideal.Quotient.stabilizerHom_surjective` makes the stabilizer of `y` map onto `Aut(κ(y)/L)`.
-`κ(y)` is algebraic over `L` (`finite_levelChartMap`) and normal; embed it in `L̄` over `L` to get
-`e`, and restrict `σ` to it. This needs further decomposition. -/
+`LevelChartRing U s` of the finite group `G = ∏_ι Δ/Δ_b`, acting through `levelDeckMap`, are
+`ChartRing s`: `geomChart` is integrally closed, and invariants commute with tensor products over
+the field `K̄`. This invariance, `Algebra.IsInvariant (ChartRing s) (LevelChartRing U s) G`, is the
+one fact left to prove; the rest is in Mathlib, for a finite group `G`.
+`IsFractionRing.stabilizerHom_surjective` makes the stabilizer of `y` map onto `Aut(κ(y)/L)`, and
+`Ideal.IsFractionRing.normal` makes `κ(y)` normal over `L`. `κ(y)` is algebraic over `L`
+(`finite_levelChartMap`); embed it in `L̄` over `L` to get `e`, and restrict `σ` to it. This needs
+further decomposition. -/
 theorem exists_levelResidue {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     {E : IntermediateField ℚ K} (hF : IsCurveFunctionField K F) (D : MarkDescent φ f E)
     (p : ℕ) [Fact p.Prime] (b : ℕ) {s : Coord K F E → Bool}
@@ -5797,28 +5800,11 @@ theorem map_root_of_levelDeck {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : 
   rw [c1, hkey]
   exact c2
 
-/-- Two charts give the same point of the space of base tuples only if they are the same
-chart: the idempotent of the chart `s` lies outside every point of the chart `s` and inside
-every point of the other charts. -/
-theorem chartPoint_eq_left {E : IntermediateField ℚ K} {s s' : Coord K F E → Bool}
-    {η : PrimeSpectrum (ChartRing K F E s)} {η' : PrimeSpectrum (ChartRing K F E s')}
-    (h : chartPoint s η = chartPoint s' η') : s = s' := by
-  classical
-  by_contra hne
-  let x : TowerRing K F E := Pi.single (M := fun s ↦ ChartRing K F E s) s 1
-  have h1 : x ∉ (chartPoint s η).asIdeal := by
-    change Pi.evalRingHom _ s x ∉ η.asIdeal
-    simpa [x] using (Ideal.ne_top_iff_one _).mp η.isPrime.ne_top'
-  have h2 : x ∈ (chartPoint s' η').asIdeal := by
-    change Pi.evalRingHom _ s' x ∈ η'.asIdeal
-    simp [x, Pi.single_eq_of_ne (Ne.symm hne)]
-  exact h1 (h ▸ h2)
-
 /-- If `σ ∈ Gal(L̄/L)` moves one `n`-th root of `P` by a point defined over the algebraically closed
 `k ⊆ L`, it moves every `n`-th root of `P` by that point: two roots differ by an `n`-torsion
 point, which is defined over `k` (`PowAPI.desc`) and so fixed by `σ`. -/
-theorem map_root_eq_of_map_root_eq {k L : Type} [Field k] [CharZero k] [IsAlgClosed k] [Field L]
-    [Algebra k L] {B : AbVar k} {n : ℕ} (hn : 0 < n)
+theorem _root_.SAV.AbVar.map_root_eq_of_map_root_eq {k L : Type} [Field k] [CharZero k]
+    [IsAlgClosed k] [Field L] [Algebra k L] {B : AbVar k} {n : ℕ} (hn : 0 < n)
     (σ : AlgebraicClosure L ≃ₐ[L] AlgebraicClosure L) {P Q : B.Point (AlgebraicClosure L)}
     (hQ : n • Q = P) {T : B.Point k}
     (hσ : B.map (σ.toAlgHom.restrictScalars k) Q = Q + B.map (Algebra.ofId k _) T)
@@ -5843,14 +5829,14 @@ carried to `(Q + p^c t mod p^n, Q')` by some `σ ∈ Gal(L̄/L)`. Then the coord
 separated in the sense of `Separates` through the submodule `p^c T_p C` moved to `T`.
 
 Proof: a point `y` of the cover space at level `b` over `chartPoint s η` lies over `η`
-(`chartPoint_eq_left`, `isClosedEmbedding_chartPoint`). `exists_levelResidue` gives a map `e` of
-the coordinate ring of the cover into `L̄` with kernel `y`, and realises every `σ ∈ Gal(L̄/L)` by
-deck transformations `g`; these fix `y`. Write the given vector as `p^c t₀` with `t₀` moved from
-`T_p C`. Choose `p^b`-th roots `Q`, `Q'` of `AJ(j)`, `AJ(j')` (`PowAPI.surj`) and take `σ` from
-the hypothesis. It translates every root at `ι` by `p^c t₀ mod p^b` and fixes every root at `ι'`
-(`map_root_eq_of_map_root_eq`). `map_root_of_levelDeck` turns this into the statement on `g ι`.
-For `ι'` it says that `g ι'` fixes a root of `abelXValue`, so `g ι'` is trivial on the cover
-(`levelGeom_roots`). -/
+(`chartPoint_specialization`, `isClosedEmbedding_chartPoint`). `exists_levelResidue` gives a map
+`e` of the coordinate ring of the cover into `L̄` with kernel `y`, and realises every
+`σ ∈ Gal(L̄/L)` by deck transformations `g`; these fix `y`. Write the given vector as `p^c t₀` with
+`t₀` moved from `T_p C`. Choose `p^b`-th roots `Q`, `Q'` of `AJ(j)`, `AJ(j')` (`PowAPI.surj`) and
+take `σ` from the hypothesis. It translates every root at `ι` by `p^c t₀ mod p^b` and fixes every
+root at `ι'` (`AbVar.map_root_eq_of_map_root_eq`). `map_root_of_levelDeck` turns this into the
+statement on `g ι`. For `ι'` it says that `g ι'` fixes a root of `abelXValue`, so `g ι'` is
+trivial on the cover (`levelGeom_roots`). -/
 theorem separates_pair_of_kummer {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
     {f : GK K F → Pi1 K F} {E : IntermediateField ℚ K} (hF : IsCurveFunctionField K F)
     (D : MarkDescent φ f E) {p : ℕ} [Fact p.Prime] (𝒞 : CoverTower D.fE p)
@@ -5891,7 +5877,8 @@ theorem separates_pair_of_kummer {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
   classical
   have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
   intro b s' y hy t ht
-  obtain rfl : s' = s := chartPoint_eq_left hy
+  obtain rfl : s' = s := (chartPoint_specialization η _
+    (show levelProj _ s' y ∈ closure {chartPoint s η} from hy ▸ subset_closure rfl)).symm
   have hyη : PrimeSpectrum.comap (levelChartMap (coverSubgroup f p b) s') y = η :=
     (isClosedEmbedding_chartPoint s').injective hy
   obtain ⟨e, hker, he, hgal⟩ := D.exists_levelResidue hF p b y hyη
@@ -5945,11 +5932,12 @@ theorem separates_pair_of_kummer {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
   · obtain ⟨Φ₁, hΦ₁⟩ := PowAPI.surj (ofTC 𝒞.𝒥X.J) (Ω F) hp
       (D.abelXValue 𝒞 q ((IsScalarTower.toAlgHom E (Kbar K F) (Ω F)).comp κ₀))
     have h0 := D.map_root_of_levelDeck hF 𝒞 b hη κ₀ q ι' j' hj' e he σ g hg 0
-      (map_root_eq_of_map_root_eq hp σ hQ' hσι') Φ₁ hΦ₁
+      (SAV.AbVar.map_root_eq_of_map_root_eq hp σ hQ' hσι') Φ₁ hΦ₁
     rw [map_zero, add_zero] at h0
     exact (D.levelGeom_roots hF 𝒞 b q _ Φ₁ hΦ₁).2 _ (g ι').2 h0
   · intro Φ hΦ
-    have hall := map_root_eq_of_map_root_eq (k := Kbar K F) (L := LocusField η) hp σ hQ hσι
+    have hall :=
+      SAV.AbVar.map_root_eq_of_map_root_eq (k := Kbar K F) (L := LocusField η) hp σ hQ hσι
     exact D.map_root_of_levelDeck hF 𝒞 b hη κ₀ q ι j hj e he σ g hg
       (TauCeti.TateModule.proj b ((p ^ c • LinearMap.id : 𝒞.T →ₗ[ℤ_[p]] 𝒞.T) t₀)).1
       hall Φ hΦ
@@ -6069,9 +6057,14 @@ Proof: the argument of the draft, with Tate modules in place of invariant differ
 * If the image lies in a translate of a proper abelian subvariety `C ⊆ B`, the joint Abel point
   `Q = (AJ_b(y_ι))_ι` lies in a translate of an abelian subvariety `C'` of `∏_ι J_b^ι` with
   `a(C') ⊆ C`. A deck transformation fixing `y` moves `Q` by its action on `∏_ι J_b^ι` plus a
-  constant (functoriality of the Abel map; `Separates` identifies it with the deck action of the
-  tower, up to the action of `G_E`, under which `ℋ` is stable). So one may take `C'` stable under
-  the stabilizer `G` of `y`.
+  constant (functoriality of the Abel map). So one may take `C'` stable under the stabilizer `G`
+  of `y`.
+* `Separates` reads a deck transformation through `κ` and the `p^b`-th roots of `AJ_η(q)`; the
+  tower reads it through `𝒞.τ b`, that is through `x₀` and `φ_b` over `Ē`. By `CoverTower.eq_τ_hom`
+  the two readings differ by a sign and by some `σ ∈ Gal(Ē/E)` (`κ⁻¹ ∘ κ'` for the embedding `κ'`
+  that compares the function fields): the change of base point moves the root only by a `K̄`-point,
+  which a deck transformation fixes. Submodules are stable under `±1`, and under `σ` by `hstab`,
+  so `Separates` gives the same statement for the action through `𝒞.τ b`.
 * `C'` maps onto each `J_b^ι`, since `y` lies over the generic point of each `C_b^ι`
   (nondegeneracy) and the Abel image generates the Jacobian.
 * The retained part of `V_p J_b^ι` has no invariants under the image of a member of `ℋ`
