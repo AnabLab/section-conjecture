@@ -2,7 +2,7 @@ import SectionConjecture.PartI.AbelianCovers
 import SectionConjecture.PartI.ArithmeticGroups
 import SectionConjecture.Foundations.CurveJacobian
 import SectionConjecture.Standard.TateRank
-import SectionConjecture.Standard.KummerDivisors
+import SectionConjecture.Standard.GeometricMonodromy
 import TauCeti.Algebra.Module.Torsion.TateModule
 import Mathlib.GroupTheory.GroupAction.ConjAct
 
@@ -93,7 +93,83 @@ theorem exists_surjective_geometricPi1_torsion (hF : IsCurveFunctionField K F)
         (ψ (MulAut.conjNormal γ δ)).toAdd =
           TateModule.levelMap (p := p) (hF.jacobian.map (pi1Res K F γ).toAlgHom) n
             (ψ δ).toAdd := by
-  sorry
+  classical
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  have : CharZero (Kbar K F) :=
+    charZero_of_injective_algebraMap (algebraMap K (Kbar K F)).injective
+  have hp : 0 < p := (Fact.out : p.Prime).pos
+  have hm : 0 < p ^ n := pow_pos hp n
+  have : NeZero (p ^ n) := ⟨hm.ne'⟩
+  have : NeZero ((p ^ n : ℕ) : Kbar K F) := ⟨by exact_mod_cast hm.ne'⟩
+  have := ConstantExtension.tensor_domain (Kbar K F) hF
+  -- `L = F K̄ ⊆ Ω`, the fraction field of `K̄ ⊗_K F`.
+  let L := geomField K F
+  have : IsFractionRing (TensorProduct K (Kbar K F) F) L := isFractionRing_geomField K F hF
+  have hL : IsFunctionField (Kbar K F) L :=
+    hF.model.isFunctionField_tensor hF.toModel hF.flat_toModel hF.mono_toModel (Kbar K F) L
+  -- Galois-equivariant Abel data `Pic⁰(L) ≅ J_X(K̄)`, and the Kummer characters of `Δ_X`.
+  obtain ⟨ab, hab⟩ := exists_abelIso_transport hF L hL
+  obtain ⟨Φ, hΦinj, hΦopen, hΦeq⟩ :=
+    exists_kummerCharacter hF (p ^ n) hm hL
+  have hA : Nat.card (TateModuleLevel p (hF.jacobian.Point (Kbar K F)) n) ≠ 0 := by
+    rw [card_tateModuleLevel_eq hF.jacobian (Kbar K F) p n]
+    exact pow_ne_zero _ (pow_ne_zero _ hp.ne')
+  have : Finite (TateModuleLevel p (hF.jacobian.Point (Kbar K F)) n) :=
+    Nat.finite_of_card_ne_zero hA
+  -- The Kummer group is `J_X(K̄)[p^n]`, by `a ↦ ∑ (div a / p^n)`.
+  let κ : KummerGroup hL (p ^ n) ≃*
+      Multiplicative (TateModuleLevel p (hF.jacobian.Point (Kbar K F)) n) :=
+    (QuotientGroup.quotientMulEquivOfEq (ab.ker_kummerHom hm.ne')).symm.trans
+      (QuotientGroup.quotientKerEquivOfSurjective _ (ab.kummerHom_surjective hm.ne'))
+  have hκ (a : divisibleUnits hL (p ^ n)) :
+      κ (a : KummerGroup hL (p ^ n)) = ab.kummerHom hm.ne' a := rfl
+  have hs (γ : Pi1 K F) : Function.Surjective
+      (TateModule.levelMap (p := p) (hF.jacobian.map (pi1Res K F γ).toAlgHom) n) := by
+    -- `σ` acts bijectively on the points.
+    intro y
+    refine ⟨TateModule.levelMap (p := p) (hF.jacobian.map (pi1Res K F γ).symm.toAlgHom) n y,
+      Subtype.ext ?_⟩
+    rw [TateModule.levelMap_apply, TateModule.levelMap_apply, ← SAV.AbVar.map_comp]
+    convert SAV.AbVar.map_id _ (y : hF.jacobian.Point (Kbar K F))
+    ext z
+    simp
+  have hw (γ : Pi1 K F) (x y : TateModuleLevel p (hF.jacobian.Point (Kbar K F)) n) :
+      (((Additive.toMul (ab.weilPairing (p ^ n)
+          (TateModule.levelMap (p := p) (hF.jacobian.map (pi1Res K F γ).toAlgHom) n x)
+          (TateModule.levelMap (p := p) (hF.jacobian.map (pi1Res K F γ).toAlgHom) n y)) :
+        rootsOfUnity (p ^ n) (Kbar K F)) : (Kbar K F)ˣ) : Kbar K F) =
+      pi1Res K F γ (((Additive.toMul (ab.weilPairing (p ^ n) x y) :
+        rootsOfUnity (p ^ n) (Kbar K F)) : (Kbar K F)ˣ) : Kbar K F) :=
+    -- The Weil pairing is Galois equivariant.
+    congrArg Units.val (ab.weilPairing_transport (p ^ n) (pi1Res K F γ).toRingEquiv
+      (ConstantExtension.extendConstants (E := F) (L := L) (pi1Res K F γ))
+      (ConstantExtension.extendConstants_algebraMap_const (pi1Res K F γ))
+      (hF.jacobian.map (pi1Res K F γ).toAlgHom) (hab (pi1Res K F γ)) x y)
+  have hκ' (γ : Pi1 K F) (x : KummerGroup hL (p ^ n)) : ∃ x' : KummerGroup hL (p ^ n),
+      (κ x').toAdd = TateModule.levelMap (p := p) (hF.jacobian.map (pi1Res K F γ).toAlgHom) n
+        (κ x).toAdd ∧
+      ∀ δ, (((Φ x' (MulAut.conjNormal γ δ) : rootsOfUnity (p ^ n) (Kbar K F)) : (Kbar K F)ˣ) :
+          Kbar K F) =
+        pi1Res K F γ (((Φ x δ : rootsOfUnity (p ^ n) (Kbar K F)) : (Kbar K F)ˣ) : Kbar K F) := by
+    -- The Kummer characters and `a ↦ ∑ (div a / p^n)` are Galois equivariant.
+    obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
+    let τ := ConstantExtension.extendConstants (E := F) (L := L) (pi1Res K F γ)
+    let a' : divisibleUnits hL (p ^ n) :=
+      ⟨Units.map (τ : L →* L) a, map_mem_divisibleUnits (pi1Res K F γ).toRingEquiv τ
+        (ConstantExtension.extendConstants_algebraMap_const (pi1Res K F γ)) a.2⟩
+    refine ⟨a', Subtype.ext ?_, hΦeq γ a a' rfl⟩
+    rw [hκ, hκ]
+    exact ab.kummerHom_transport (pi1Res K F γ).toRingEquiv τ
+      (ConstantExtension.extendConstants_algebraMap_const (pi1Res K F γ))
+      (hF.jacobian.map (pi1Res K F γ).toAlgHom) (hab (pi1Res K F γ)) hm.ne' rfl
+  obtain ⟨ψ, hopen, hsurj, hequiv⟩ := exists_surjective_of_kummer_weil
+    (Δ := (pi1Res K F).ker) (KG := KummerGroup hL (p ^ n))
+    (A := TateModuleLevel p (hF.jacobian.Point (Kbar K F)) n) (k := Kbar K F) (Γ := Pi1 K F)
+    (m := p ^ n) (fun a ↦ AddSubgroup.torsionBy.nsmul a) κ (ab.weilPairing (p ^ n))
+    (ab.weilPairing_nondegenerate (p ^ n)) Φ hΦinj hΦopen (fun γ ↦ MulAut.conjNormal γ)
+    (fun γ ↦ TateModule.levelMap (p := p) (hF.jacobian.map (pi1Res K F γ).toAlgHom) n)
+    (fun γ ↦ pi1Res K F γ) hs hw hκ'
+  exact ⟨ψ, hopen, hsurj, hequiv⟩
 
 /-- **Standard result.** The finite levels of `exists_geometricAbelianization_tateModule`:
 `Δ_X / Δ_n ≅ J_X[p^n]` as `G_K`-modules. Let `F/K` be the function field of a curve `X` over a

@@ -220,6 +220,17 @@ theorem resolutionSpec_succ_apply (f : X →SL[algebraMap R S] Y) (i : ℕ)
       resolutionSpec f i ((x : C(G, resolutionX X i)) g) :=
   rfl
 
+/-- The specialization on the resolution is equivariant. -/
+theorem resolutionSpec_equivariant (f : X →SL[algebraMap R S] Y)
+    (hf : ∀ g x, f (X.ρ g x) = Y.ρ g (f x)) (i : ℕ) (g : G) (x : resolutionX X i) :
+    resolutionSpec f i ((resolutionX X i).ρ g x) = (resolutionX Y i).ρ g (resolutionSpec f i x) :=
+  resolutionSpecialization_equivariant f hf i g x
+
+/-- The specialization on the resolution commutes with the differentials. -/
+theorem resolutionSpec_comm_d (f : X →SL[algebraMap R S] Y) (i : ℕ) (x : resolutionX X i) :
+    resolutionSpec f (i + 1) ((d X i).hom x) = (d Y i).hom (resolutionSpec f i x) :=
+  resolutionSpecialization_comm_d f i x
+
 /-- The specialization on homogeneous cochains. -/
 def cochainSpec (f : X →SL[algebraMap R S] Y) (hf : ∀ g x, f (X.ρ g x) = Y.ρ g (f x))
     (i : ℕ) : (homogeneousCochains X).X i →ₛₗ[algebraMap R S] (homogeneousCochains Y).X i :=
