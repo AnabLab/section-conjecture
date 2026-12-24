@@ -1,5 +1,9 @@
 import SectionConjecture.AbelianVarieties.GoodReduction
+import SectionConjecture.AbelianVarieties.SpecialMultiplication
+import SectionConjecture.AbelianVarieties.SpecialResidue
 import SectionConjecture.AbelianVarieties.Tate
+import SectionConjecture.AbelianVarieties.TateLifting
+import SectionConjecture.AbelianVarieties.TorsionReduction
 import SectionConjecture.Foundations.CurveJacobian
 import SectionConjecture.PartI.Defect
 
@@ -14,7 +18,9 @@ l.15–21: the connected–étale sequence of `𝒜[p^∞]` gives `0 → L → T
 
 * `tateReduction_surjective`: `T → U` is onto.
 * `card_tateModuleLevel_special`: `𝒜(κ(W))[p^n] ≅ (ℤ/p^n)^f` in cardinality, where `f` is the
-  `p`-rank. Then `U` is free of rank `f` (`finrank_specialTate`, proved here), and
+  `p`-rank. In every characteristic, multiplication by `p` on the geometric special fibre is
+  finite and surjective, so each point at level `n` has `p ^ f` lifts to level `n + 1`.
+  Then `U` is free of rank `f` (`finrank_specialTate`, proved here), and
   `rank L + f = rank T` (`finrank_connectedTate_add_pRank`, proved here).
 * `pRank_le_dimNat`: `f ≤ g` when `p` is the residue characteristic.
 * `SmoothProjCurve.HasGoodReduction.jacobian`: a curve with good reduction over a DVR has a
@@ -38,18 +44,21 @@ variable {k : Type} [Field k] {A : SAV.AbVar k} {O : ValuationSubring k} (𝒜 :
 
 /-- **Standard result.** Over a valuation ring `W` with algebraically closed fraction field `Ω`,
 reduction of `p`-power torsion points of an abelian scheme is onto the `p`-power torsion of the
-special fibre, and so `T_p A(Ω) → T_p 𝒜(κ(W))` is onto. `W` is strictly henselian, so the
-smooth `𝒜` has `𝒜(W) → 𝒜(κ(W))` onto (Hensel's lemma: S. Bosch, W. Lütkebohmert, M. Raynaud,
-*Néron Models*, Springer 1990, §2.3, Proposition 5). The kernel of reduction is `p`-divisible:
-`[p^n]` is finite flat, and the local factor over `0` of its fibre at a point in the kernel has an
-`Ω`-point, which is integral over `W`. The levels are finite, so the maps on Tate modules are
-onto. This is the étale quotient in the connected–étale sequence of `𝒜[p^∞]`:
+special fibre, and so `T_p A(Ω) → T_p 𝒜(κ(W))` is onto. The kernel of `[p^n]` is finite flat
+over `W`. Going down gives a point of the generic fibre specializing to any given `κ(W)`-point.
+Its closure is a copy of `Spec W` since `Ω` is algebraically closed and `W` is integrally closed.
+Thus each level has a finite nonempty set of lifts, and König's lemma gives compatible lifts.
+This is the étale quotient in the connected–étale sequence of `𝒜[p^∞]`:
 J. Tate, *p-divisible groups*, in Proc. Conf. Local Fields (Driebergen, 1966), Springer 1967,
 §2. -/
 theorem tateReduction_surjective [IsAlgClosed Ω] :
     Function.Surjective (𝒜.tateReduction hW p) := by
-  sorry
+  have (n : ℕ) : Finite (TateModuleLevel p (A.Point Ω) n) :=
+    (AV.finite_and_surjective_torsionReduction 𝒜 hW p n).1
+  exact AV.tateMap_surjective_of_levelMap_surjective p (𝒜.reduction hW) fun n =>
+    (AV.finite_and_surjective_torsionReduction 𝒜 hW p n).2
 
+open scoped MonObj CategoryTheory.Obj in
 /-- **Standard result.** The `p^n`-torsion of the special fibre over an algebraically closed
 field has `p^{nf}` points, where `f = 𝒜.pRank p`. For `p` the residue characteristic,
 `A₀[p^n](κ̄) ≅ (ℤ/p^n)^f` (D. Mumford, *Abelian Varieties*, 2nd ed., 1974, §15, and §4, Application 2
@@ -59,7 +68,20 @@ group scheme `A₀[p^n]` over an algebraically closed field don't depend on that
 defines `pRank`. -/
 theorem card_tateModuleLevel_special [IsAlgClosed Ω] (n : ℕ) :
     Nat.card (TateModuleLevel p (𝒜.PointOf (residueMap hW)) n) = (p ^ n) ^ 𝒜.pRank p := by
-  sorry
+  have card_level {R : Type} [CommRing R] (f : O →+* R) (j : ℕ) :
+      Nat.card (TateModuleLevel p (𝒜.PointOf f) j) =
+        Nat.card {x : specOver f ⟶ 𝒜.sch // x ^ (p ^ j) = 1} :=
+    Nat.card_congr (Equiv.subtypeEquivRight fun _ => AddSubgroup.torsionBy.nsmul_iff)
+  let t := Spec.map (CommRingCat.ofHom (specialGeometric O))
+  obtain ⟨r, hr⟩ := AV.card_pow_torsion_geometric 𝒜.sch t p
+  have hRank : 𝒜.pRank p = r :=
+    TateModule.finrank_eq_of_natCard fun j => (card_level (specialGeometric O) j).trans (hr j)
+  obtain ⟨i, hi⟩ := exists_residueMap_factor hW
+  have h := AV.card_torsion_geometric_extension 𝒜.sch t (Spec.map (CommRingCat.ofHom i))
+    (p ^ n) (pow_pos (Fact.out : p.Prime).pos n)
+  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, hi] at h
+  rw [card_level, hRank]
+  exact h.trans (hr n)
 
 /-- `U` is a free `ℤ_p`-module. -/
 theorem free_specialTate [IsAlgClosed Ω] : Module.Free ℤ_[p] (𝒜.SpecialTate hW p) :=
