@@ -1,5 +1,5 @@
 import SectionConjecture.LogBound.ArcGates.Terminal
-import SectionConjecture.LogBound.TorusCovariance.Run
+import SectionConjecture.LogBound.TorusCovariance.Chain
 
 /-!
 # Running products of the relative gates
@@ -18,6 +18,8 @@ with `y_i`, `y'_i` the values of the moving coordinate at the two vertices
   `arc = label · common` between the two lists, as `Run.next` does for the ports.
 * `relPort_self`: with the markings of the route itself the relative port is the rescaled
   `Route.basic`, i.e. the evaluated relative gate.
+* `Ordered.relProducts`, `Ordered.relIdentity`: the relative products of an ordered list of
+  steps, and the exact identity `arc = label · common` at its end.
 
 The rescalings depend only on the vertex values, which the two lists share, so the output
 change `C` is the same as for the additive products.
@@ -121,6 +123,29 @@ theorem nextRel (hv : Radicals.Tame n v) (hx : Small v cd i x.y) (hz : Small v c
   rfl
 
 end Run
+
+namespace Ordered
+
+attribute [local instance] Run.fin Run.dec
+
+variable {v : AbsoluteValue ℂ ℝ} {o : Vertex s n}
+
+/-- The two products of the relative gates, in chronological order, with one new set of
+modes at each step. -/
+def relProducts {x : Vertex s n} : Ordered v o x → Run s n
+  | .start => Run.start p
+  | .add q _ c D A B _ _ => (relProducts q).pushRel v c D _ _ A B
+
+/-- **Exact identity of the relative products** at the matched evaluation: the arc list is the
+common list after the change of the final markings. -/
+theorem relIdentity {x : Vertex s n} (q : Ordered v o x) (hv : Radicals.Tame n v) (h : o.first = o.second) :
+    (relProducts p q).Matches x := by
+  induction q with
+  | start => exact Run.begin_same p h
+  | add q i c D A B hx hz ih =>
+    exact Run.nextRel (relProducts p q) v c D A B hv hx hz ih
+
+end Ordered
 
 end
 end SectionConjecture.LogBound.TorusCovariance
