@@ -313,16 +313,16 @@ theorem finrank_span_le_modPRank {V W Q : Type} [AddCommGroup W] [Module ℤ_[p]
   exact finrank_span_comp_le (hM := inst) (hfin := hfin) red (θ'.toZModLinearMap p)
 
 /-- The point mass `δ_y` as the polynomial `(1 + X)^y` over `𝔽_p`, with the exponents
-represented in `[0, p^n)` (draft `prop:splitrank`, `layer.tex` l.50–58). -/
+represented in `[0, p^n)` (draft `prop:splitrank`, `layer.tex` l.52–59). -/
 def monPoly {ι : Type} [Fintype ι] (y : Level p ι n) : MvPolynomial ι (ZMod p) :=
   ∏ i, (1 + MvPolynomial.X i) ^ (y i).val
 
-/-- The truncation orders of `R_n / p` (`layer.tex` l.62–68): `φ(p^b)` for `Y_1`, `p^b` for
+/-- The truncation orders of `R_n / p` (`layer.tex` l.62–67): `φ(p^b)` for `Y_1`, `p^b` for
 the other `Y_i` and `p^n` for the `Z_j`. -/
 def truncOrders (p k f b n : ℕ) : Index k f → ℕ :=
   splitTrunc (Sum.elim (fun _ => p ^ b - p ^ (b - 1)) fun _ => p ^ b) (p ^ n)
 
-/-- The truncated polynomial ring `R_n / p` of `layer.tex` l.62–68. -/
+/-- The truncated polynomial ring `R_n / p` of `layer.tex` l.62–67. -/
 abbrev TruncRing (p : ℕ) [Fact p.Prime] (k f b n : ℕ) :=
   MvPolynomial (Index k f) (ZMod p) ⧸ truncIdeal (k := ZMod p) (truncOrders p k f b n)
 
@@ -359,7 +359,7 @@ theorem mk_one_add_X_pow_congr {σ : Type} {I : Ideal (MvPolynomial σ (ZMod p))
       map_pow _ ((1 + MvPolynomial.X i) ^ p ^ m), h1, one_pow, mul_one]
   rw [key a, key a', h]
 
-/-- The class of `ζ_{p^b} ↦ 1 + Y_1` (`layer.tex` l.69). Since `Φ_{p^b} ≡ (X - 1)^{φ(p^b)}`
+/-- The class of `ζ_{p^b} ↦ 1 + Y_1` (`layer.tex` l.68). Since `Φ_{p^b} ≡ (X - 1)^{φ(p^b)}`
 modulo `p`, this is well defined in the truncated ring. -/
 def zetaHom (b n : ℕ) (hb : 1 ≤ b) : Coeff p b →+* TruncRing p k f b n :=
   AdjoinRoot.lift ((Ideal.Quotient.mk _).comp (MvPolynomial.C.comp PadicInt.toZMod))
@@ -507,7 +507,7 @@ theorem mk_monPoly_add {b n : ℕ} (hbn : b ≤ n) (y z : Level p (Index k f) n)
 theorem monPoly_zero : monPoly (0 : Level p (Index k f) n) = 1 := by
   simp [monPoly]
 
-/-- **The output on an input** (`layer.tex` l.131–137, l.181–184): a sum over the
+/-- **The output on an input** (`layer.tex` l.122–125, l.178–180): a sum over the
 congruence quotient of the translated point mass times `(1 + X)^{h w} - 1` times the image of
 `λ` under the linear part. -/
 theorem Phi_rho_input (hΓ : IsAffineGroup G Γ) {b : ℕ} (hb : 1 ≤ b) (hbn : b ≤ n)
@@ -561,7 +561,7 @@ theorem sum_liftInput (hΓ : IsAffineGroup G Γ) {b : ℕ} (hbn : b ≤ n)
   refine Finsupp.sum_congr fun z _ => ?_
   simp [linHom]
 
-/-- The input multiplier `Q(δ_e - 1)^{p^l}` of `layer.tex` l.177–178. -/
+/-- The input multiplier `Q(δ_e - 1)^{p^l}` of `layer.tex` l.169–171. -/
 def inputPoly (l : ℕ) (Q : MvPolynomial (Index k f) (ZMod p)) :
     AddMonoidAlgebra (ZMod p) (Level p (Index k f) n) :=
   MvPolynomial.aeval (fun i => AddMonoidAlgebra.of' (ZMod p) _ (Pi.single i 1) - 1) Q ^ p ^ l
@@ -588,7 +588,7 @@ theorem val_pow_pred_nsmul (hn : 1 ≤ n) (w : ZMod (p ^ n)) :
   rw [hpn]
   exact Nat.mul_mod_mul_left _ _ _
 
-/-- `(1 + X)^w = 1 + w · X` up to degree `2` (`layer.tex` l.182). -/
+/-- `(1 + X)^w = 1 + w · X` up to degree `2` (`layer.tex` l.180–181). -/
 theorem monPoly_sub_linear_mem_fil {t : Index k f → ℕ} (w : Level p (Index k f) n) :
     monPoly w - 1 - ∑ l, (((w l).val : ℕ) : MvPolynomial (Index k f) (ZMod p)) *
       MvPolynomial.X l ∈ fil t 2 := by
@@ -599,7 +599,7 @@ theorem monPoly_sub_linear_mem_fil {t : Index k f → ℕ} (w : Level p (Index k
     (fun l _ => Ideal.mul_mem_left _ _ (X_mem_fil l))
   simpa only [monPoly] using this
 
-/-- **Forcing exact order** (`layer.tex` l.117–130): for `q = p^{n-1}` and `b < n`,
+/-- **Forcing exact order** (`layer.tex` l.124–130): for `q = p^{n-1}` and `b < n`,
 `(1 + X)^{q w} - 1 = ∑_j w_j Z_j^q` up to degree `2q`, since the `Y_i^q` are truncated. -/
 theorem monPoly_pow_pred_nsmul_mem_fil {b : ℕ} (hn : 1 ≤ n) (hbn : b ≤ n - 1)
     (w : Level p (Index k f) n) :
@@ -654,7 +654,7 @@ theorem isUnit_linOn_matrix (hΓ : IsAffineGroup G Γ) (hn : 1 ≤ n)
   rw [he]
   exact hu.map _
 
-/-- **The substituted invariant** (`layer.tex` l.181–188): for a homogeneous invariant `Q`
+/-- **The substituted invariant** (`layer.tex` l.178–184): for a homogeneous invariant `Q`
 of degree `r`, `Q((1 + X)^{h e_i} - 1)^{p^l} = Q^{p^l}` up to degree `(r + 1) p^l`. -/
 theorem aeval_linOn_pow_mem_fil (hΓ : IsAffineGroup G Γ) (hn : 1 ≤ n) {t : Index k f → ℕ}
     (γ : Γ ⧸ (congruence Γ n).toSubgroup) (l : ℕ) {Q : MvPolynomial (Index k f) (ZMod p)}
@@ -688,7 +688,7 @@ theorem aeval_linOn_pow_mem_fil (hΓ : IsAffineGroup G Γ) (hn : 1 ≤ n) {t : I
 def reduceVec {ι : Type} (n : ℕ) (v : ι → ℤ_[p]) : Level p ι n :=
   fun i => PadicInt.toZModPow n (v i)
 
-/-- The weighted pushforward `C_j` of `layer.tex` l.110–115 at level `n`, as a polynomial with
+/-- The weighted pushforward `C_j` of `layer.tex` l.105–110 at level `n`, as a polynomial with
 exponents below `p^n`: the image of `α_j(h) dμ(a, h)` under `(a, h) ↦ a + h x`, where
 `α_j(h) = (h v)_j mod p`. The linear part `h v` is `γ • v - γ • 0` for the affine action. -/
 def weightedPush (hΓ : IsAffineGroup G Γ) (μ : IntegralMeasure p Γ) (n : ℕ)
@@ -734,7 +734,7 @@ theorem Phi_rho_input_eq (hΓ : IsAffineGroup G Γ) {b : ℕ} (hb : 1 ≤ b) (hb
   rw [sum_liftInput hΓ hbn, lift_inputPoly, ← map_one (Ideal.Quotient.mk _), ← map_sub,
     ← map_mul, ← map_mul, hs, mul_assoc, mul_assoc, mul_assoc]
 
-/-- **The leading term of the output** (`layer.tex` l.131–137 and l.177–190): the output on
+/-- **The leading term of the output** (`layer.tex` l.130–134 and l.173–186): the output on
 the input with multiplier `Q^{p^l}` is `P^{(n)} Q^{p^l}` up to degree `q + s + r p^l + 1`. -/
 theorem outputPoly_sub_mem_fil (hΓ : IsAffineGroup G Γ) (hn : 1 ≤ n) {b : ℕ} (hbn : b ≤ n - 1)
     (μ : IntegralMeasure p Γ) (v x : Index k f → ℤ_[p]) (s l : ℕ)
@@ -897,7 +897,7 @@ theorem reduceVec_lvl {ι : Type} {m n : ℕ} (h : m ≤ n) (v : ι → ℤ_[p])
   funext i
   simp [reduceVec, ZMod.castHom_apply, PadicInt.cast_toZModPow m n h]
 
-/-- The weight `α_j(h) = (h v)_j mod p` of `layer.tex` l.75–78 at level `n`. -/
+/-- The weight `α_j(h) = (h v)_j mod p` of `layer.tex` l.74–77 at level `n`. -/
 def alphaW (hΓ : IsAffineGroup G Γ) (n : ℕ) (v : Index k f → ℤ_[p]) (j : Index k f)
     (γ : Γ ⧸ (congruence Γ n).toSubgroup) : ZMod p :=
   (((linOn hΓ γ (reduceVec n v)) j).val : ZMod p)
@@ -920,7 +920,7 @@ def pushPoly {Q : Type*} {σ : Type} [Fintype σ] {m : ℕ} (c : Q →₀ ℤ_[p
     (F : Q → Level p σ m) : MvPolynomial σ (ZMod p) :=
   c.sum fun γ r => MvPolynomial.C (PadicInt.toZMod r * wt γ) * monPoly (F γ)
 
-/-- **Compatibility of levels** (`layer.tex` l.54–58): the pushforward polynomials at two levels
+/-- **Compatibility of levels** (`layer.tex` l.57–59): the pushforward polynomials at two levels
 agree modulo `X_i^{p^m}`. -/
 theorem pushPoly_sub_mem_truncIdeal {Q Q' : Type*} {σ : Type} [Fintype σ] {m n : ℕ}
     (h : m ≤ n) (π : Q → Q') (c : Q →₀ ℤ_[p]) (wt : Q → ZMod p) (wt' : Q' → ZMod p)
@@ -971,7 +971,7 @@ theorem weightedPush_eq_pushPoly (hΓ : IsAffineGroup G Γ) (μ : IntegralMeasur
       (alphaW hΓ n v j) (fun γ => actOn hΓ γ (reduceVec n x)) :=
   weightedPush_eq hΓ μ v x j
 
-/-- **Stability in the level** (`layer.tex` l.54–58): coefficients below `p^m` of the weighted
+/-- **Stability in the level** (`layer.tex` l.57–59): coefficients below `p^m` of the weighted
 pushforward do not change from level `m` on. -/
 theorem coeff_weightedPush_eq (hΓ : IsAffineGroup G Γ) (μ : IntegralMeasure p Γ)
     (v x : Index k f → ℤ_[p]) (j : Index k f) {m n : ℕ} (hm : 1 ≤ m) (h : m ≤ n)
@@ -1051,7 +1051,7 @@ theorem exists_level_toZMod_ne_zero (μ : IntegralMeasure p Γ) (hμ : μ ≠ 0)
   · exact hall γ
   · exact map_zero _
 
-/-- **Choice of `v`** (`layer.tex` l.80–83): invertibility modulo `p` makes the weight
+/-- **Choice of `v`** (`layer.tex` l.78–81): invertibility modulo `p` makes the weight
 nonzero at a given class. -/
 theorem exists_alphaW_ne_zero (hf : 1 ≤ f) (hΓ : IsAffineGroup G Γ) (hn : 1 ≤ n)
     (γ : Γ ⧸ (congruence Γ n).toSubgroup) :
@@ -1255,7 +1255,7 @@ theorem exists_weightedPush_ne_zero (hΓ : IsAffineGroup G Γ) (μ : IntegralMea
   rw [hA2, hC, map_zero] at hA1
   exact hA3 (hA1.symm.trans (by simp))
 
-/-- **The witness of draft Prop 4.4** (`layer.tex` l.71–123: "Detecting a weighted measure"
+/-- **The witness of draft Prop 4.4** (`layer.tex` l.72–115: "Detecting a weighted measure"
 and the choice of `s` and `P_j`). For a nonzero measure there are `v, x ∈ T` such that, for
 all levels `n ≥ N`, the weighted pushforwards `C_j` of the primitive part have no homogeneous
 components below a fixed degree `s`, and their components of degree `s` are fixed forms `P_j`,
@@ -1321,7 +1321,7 @@ theorem exists_weightedPush_witness (hf : 1 ≤ f) (hΓ : IsAffineGroup G Γ)
       exact Nat.find_min hex (lt_of_le_of_ne he hes)
         ⟨he.trans (Nat.find_spec hex).1, j, hne⟩
 
-/-- **Draft Prop 4.4 from the witness** (`layer.tex` l.124–194: forcing exact order,
+/-- **Draft Prop 4.4 from the witness** (`layer.tex` l.117–194: forcing exact order,
 invariants in a truncated polynomial ring, lifting the leading terms). Given the witness of
 `exists_weightedPush_witness`, the rank bound holds with constants independent of `b, n`. -/
 theorem splitRank_of_witness (hΓ : IsAffineGroup G Γ) (μ : IntegralMeasure p Γ) (hμ : μ ≠ 0)
