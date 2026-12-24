@@ -149,7 +149,7 @@ theorem finrank_range_lmul_toZMod_le (x : MonoidAlgebra ℤ_[p] G) :
     rw [Fintype.linearIndependent_iff]
     intro c hc
     by_contra hne
-    push_neg at hne
+    push Not at hne
     obtain ⟨i₁, hi₁⟩ := hne
     obtain ⟨i₀, -, hmax⟩ :=
       Finset.exists_max_image Finset.univ (fun i ↦ ‖c i‖) ⟨i₁, Finset.mem_univ _⟩
@@ -168,7 +168,8 @@ theorem finrank_range_lmul_toZMod_le (x : MonoidAlgebra ℤ_[p] G) :
       rw [div_self hc₀, PadicInt.coe_one]
     have hc' : ∑ i, c i • (ι x * ι (v i)) = 0 := by
       have := congrArg Subtype.val hc
-      simpa [f] using this
+      simp only [Submodule.coe_sum, Submodule.coe_smul, Submodule.coe_zero, f] at this
+      exact this
     have hrel : ∑ i, a i • (x * v i) = 0 := by
       apply hι
       rw [map_sum, map_zero]
@@ -201,6 +202,7 @@ section Powerful
 variable {p : ℕ} [hp : Fact p.Prime] {P : Type*} [Group P] [TopologicalSpace P]
   [IsTopologicalGroup P]
 
+omit hp in
 /-- The closed power subgroups `P^(p^j)` decrease with `j`. -/
 theorem powerSubgroup_pow_le_pow {i j : ℕ} (hij : i ≤ j) :
     powerSubgroup P (p ^ j) ≤ powerSubgroup P (p ^ i) := by
@@ -208,6 +210,7 @@ theorem powerSubgroup_pow_le_pow {i j : ℕ} (hij : i ≤ j) :
   rintro _ ⟨x, rfl⟩
   exact ⟨x ^ p ^ (j - i), by rw [← pow_mul, ← pow_add, Nat.sub_add_cancel hij]⟩
 
+open scoped commutatorElement in
 /-- **The generators commute modulo the cube of the augmentation ideal.** In the group algebra
 over `𝔽_p` of a finite quotient of a powerful pro-`p` group, `(x - 1) (y - 1)` and
 `(y - 1) (x - 1)` agree modulo the cube of the augmentation ideal. Indeed their difference is
@@ -218,6 +221,8 @@ theorem commutator_mem_augmentationIdeal_pow_three (hP : IsPowerful p P)
     (U : OpenNormalSubgroup P) (x y : P ⧸ U.toSubgroup) :
     (of (ZMod p) _ x - 1) * (of (ZMod p) _ y - 1) - (of (ZMod p) _ y - 1) * (of (ZMod p) _ x - 1) ∈
       augmentationIdeal (ZMod p) (P ⧸ U.toSubgroup) ^ 3 := by
+  obtain ⟨x', rfl⟩ := QuotientGroup.mk_surjective x
+  obtain ⟨y', rfl⟩ := QuotientGroup.mk_surjective y
   set G := P ⧸ U.toSubgroup
   set I := augmentationIdeal (ZMod p) G
   have : CharP (MonoidAlgebra (ZMod p) G) p := charP_of_injective_algebraMap' (ZMod p) p
@@ -233,8 +238,8 @@ theorem commutator_mem_augmentationIdeal_pow_three (hP : IsPowerful p P)
         have hh' : of (ZMod p) G h - 1 ∈ I ^ 3 := hh
         have e : of (ZMod p) G (g * h) - 1 =
             (of (ZMod p) G g - 1) * of (ZMod p) G h + (of (ZMod p) G h - 1) := by
-          rw [map_mul]
-          noncomm_ring
+          simp only [map_mul, sub_mul, one_mul]
+          abel
         show of (ZMod p) G (g * h) - 1 ∈ I ^ 3
         rw [e]
         exact add_mem (Ideal.mul_mem_right _ _ hg') hh'
@@ -248,8 +253,9 @@ theorem commutator_mem_augmentationIdeal_pow_three (hP : IsPowerful p P)
   -- its preimage in `P` is open, hence closed, and contains the `q`-th powers
   let H : Subgroup P := D.comap (QuotientGroup.mk' U.toSubgroup)
   have hUH : U.toSubgroup ≤ H := fun u hu ↦ by
+    have hu1 : (QuotientGroup.mk' U.toSubgroup u : G) = 1 := (QuotientGroup.eq_one_iff u).2 hu
     change of (ZMod p) G (QuotientGroup.mk' U.toSubgroup u) - 1 ∈ I ^ 3
-    rw [(QuotientGroup.eq_one_iff u).2 hu, map_one, sub_self]
+    rw [hu1, map_one, sub_self]
     exact zero_mem _
   have hH : IsClosed (H : Set P) :=
     Subgroup.isClosed_of_isOpen _ (Subgroup.isOpen_mono hUH U.isOpen)
@@ -269,8 +275,6 @@ theorem commutator_mem_augmentationIdeal_pow_three (hP : IsPowerful p P)
     rw [one_pow] at hchar
     rw [map_pow, map_pow, ← hchar]
     exact Ideal.pow_le_pow_right h3 (Ideal.pow_mem_pow (of_sub_one_mem_augmentationIdeal _) _)
-  obtain ⟨x', rfl⟩ := QuotientGroup.mk_surjective x
-  obtain ⟨y', rfl⟩ := QuotientGroup.mk_surjective y
   have hc : ⁅x', y'⁆ ∈ H := hpow (he ▸ hP.2
     (Subgroup.commutator_mem_commutator (Subgroup.mem_top x') (Subgroup.mem_top y')))
   have hc' : of (ZMod p) G ⁅(x' : G), (y' : G)⁆ - 1 ∈ I ^ 3 := by
@@ -284,8 +288,9 @@ theorem commutator_mem_augmentationIdeal_pow_three (hP : IsPowerful p P)
       rw [← map_mul, ← map_mul, commutatorElement_def]
       congr 1
       group
-    rw [sub_mul, h1, one_mul, map_mul]
-    noncomm_ring
+    rw [sub_mul (of (ZMod p) G ⁅(x' : G), (y' : G)⁆), h1, one_mul, map_mul]
+    simp only [sub_mul, mul_sub, one_mul, mul_one]
+    abel
   rw [e]
   exact Ideal.mul_mem_right _ _ hc'
 
@@ -306,7 +311,7 @@ theorem exists_closure_range_eq_top (hP : IsUniform p P) (U : OpenNormalSubgroup
   rw [eq_top_iff]
   rintro q -
   obtain ⟨g', rfl⟩ := QuotientGroup.mk_surjective q
-  obtain ⟨s, hs, hsU⟩ := hg.exists_mem_open (U.isOpen.preimage (continuous_mul_left g'⁻¹))
+  obtain ⟨s, hs, hsU⟩ := hg.exists_mem_open (U.isOpen.preimage (continuous_const_mul g'⁻¹))
     ⟨g', show g'⁻¹ * g' ∈ U.toSubgroup by
       rw [inv_mul_cancel]
       exact U.toSubgroup.one_mem⟩
@@ -323,34 +328,29 @@ theorem exists_closure_range_eq_top (hP : IsUniform p P) (U : OpenNormalSubgroup
     exact ⟨i, rfl⟩
   exact hmap (Subgroup.mem_map_of_mem _ hs)
 
-/-- **Draft Lemma 5.2: the truncated polynomial graded ring of a finite level**
-(splitglobal.tex l.256–263, `lem:approx`). Let `P` be a uniform pro-`p` group of dimension `d`
-and `U = P^(p^j)`. There are generators `x_0, …, x_(d-1)` of `P/U` such that for every `n` the
-`n`-th power of the augmentation ideal of `𝔽_p[P/U]` is spanned by the ordered monomials
-`(x_0 - 1)^(γ_0) ⋯ (x_(d-1) - 1)^(γ_(d-1))` with all `γ_i < p^j` and `γ_0 + ⋯ + γ_(d-1) ≥ n`.
+/-- **Draft Lemma 5.2: the truncated polynomial graded ring** (splitglobal.tex l.256–263,
+`lem:approx`), for a finite `p`-group `G` generated by `x_0, …, x_(d-1)` with `x_i^(p^j) = 1`,
+whose elements `x_i - 1` commute modulo the cube of the augmentation ideal `I` of `𝔽_p[G]`. For
+every `n`, `I^n` is spanned by the ordered monomials `(x_0 - 1)^(γ_0) ⋯ (x_(d-1) - 1)^(γ_(d-1))`
+with all `γ_i < p^j` and `γ_0 + ⋯ + γ_(d-1) ≥ n`.
 
 The draft: "In the finite quotient the corresponding graded ring is the truncated polynomial
 ring with the `p^j`-th powers of these variables zero. There is a surjection from this truncated
 ring by the generator relations". The classes of the `x_i - 1` span `I/I^2`, they commute
-modulo `I^3` (`commutator_mem_augmentationIdeal_pow_three`) and `(x_i - 1)^(p^j) = 0`, so the
-ordered monomials of degree `n` span `I^n` modulo `I^(n+1)`; since `I` is nilpotent
-(`Standard.augmentationIdeal_nilpotent`), they span `I^n`. -/
-theorem exists_augmentationIdeal_pow_eq_span (hP : IsUniform p P) (j : ℕ)
-    (U : OpenNormalSubgroup P) (hU : U.toSubgroup = powerSubgroup P (p ^ j)) :
-    ∃ x : Fin (Standard.uniformDimension P) → P ⧸ U.toSubgroup, ∀ n : ℕ,
-      (augmentationIdeal (ZMod p) (P ⧸ U.toSubgroup) ^ n).restrictScalars (ZMod p) =
-        Submodule.span (ZMod p) (orderedMonomial (fun i ↦ of (ZMod p) _ (x i) - 1) ''
-          {γ | (∀ i, γ i < p ^ j) ∧ n ≤ ∑ i, γ i}) := by
+modulo `I^3` and `(x_i - 1)^(p^j) = 0`, so the ordered monomials of degree `n` span `I^n` modulo
+`I^(n+1)`; since `I` is nilpotent (`Standard.augmentationIdeal_nilpotent`), they span `I^n`. -/
+theorem augmentationIdeal_pow_eq_span_of_generators {G : Type*} [Group G] [Finite G]
+    (hG : IsPGroup p G) {d : ℕ} (x : Fin d → G) (hx : Subgroup.closure (Set.range x) = ⊤)
+    (j : ℕ) (hxj : ∀ i, x i ^ p ^ j = 1)
+    (hcomm : ∀ i i', (of (ZMod p) G (x i) - 1) * (of (ZMod p) G (x i') - 1) -
+      (of (ZMod p) G (x i') - 1) * (of (ZMod p) G (x i) - 1) ∈ augmentationIdeal (ZMod p) G ^ 3) :
+    ∀ n : ℕ, (augmentationIdeal (ZMod p) G ^ n).restrictScalars (ZMod p) =
+      Submodule.span (ZMod p) (orderedMonomial (fun i ↦ of (ZMod p) G (x i) - 1) ''
+        {γ | (∀ i, γ i < p ^ j) ∧ n ≤ ∑ i, γ i}) := by
   classical
-  have : CompactSpace P := hP.1.1.1
-  have : Finite (P ⧸ U.toSubgroup) := Subgroup.quotient_finite_of_isOpen _ U.isOpen
-  obtain ⟨x, hx⟩ := exists_closure_range_eq_top hP U
-  refine ⟨x, ?_⟩
-  set G := P ⧸ U.toSubgroup
   set I := augmentationIdeal (ZMod p) G
   have : CharP (MonoidAlgebra (ZMod p) G) p := charP_of_injective_algebraMap' (ZMod p) p
-  set y : Fin (Standard.uniformDimension P) → MonoidAlgebra (ZMod p) G :=
-    fun i ↦ of (ZMod p) G (x i) - 1 with hydef
+  set y : Fin d → MonoidAlgebra (ZMod p) G := fun i ↦ of (ZMod p) G (x i) - 1
   let F : ℕ → Submodule (ZMod p) (MonoidAlgebra (ZMod p) G) :=
     fun n ↦ (I ^ n).restrictScalars (ZMod p)
   let W : ℕ → Submodule (ZMod p) (MonoidAlgebra (ZMod p) G) := fun n ↦
@@ -358,9 +358,11 @@ theorem exists_augmentationIdeal_pow_eq_span (hP : IsUniform p P) (j : ℕ)
   change ∀ n, F n = W n
   have hmul : ∀ {m n : ℕ} {a b : MonoidAlgebra (ZMod p) G},
       a ∈ F m → b ∈ F n → a * b ∈ F (m + n) := fun {m n a b} ha hb ↦ by
+    have ha' : a ∈ I ^ m := ha
+    have hb' : b ∈ I ^ n := hb
     change a * b ∈ I ^ (m + n)
     rw [Ideal.IsTwoSided.pow_add]
-    exact Ideal.mul_mem_mul ha hb
+    exact Ideal.mul_mem_mul ha' hb'
   have hFanti : ∀ {m n : ℕ}, m ≤ n → F n ≤ F m := fun {m n} hmn z hz ↦
     Ideal.pow_le_pow_right (I := I) hmn (show z ∈ I ^ n from hz)
   have h1 : (1 : MonoidAlgebra (ZMod p) G) ∈ F 0 := by
@@ -372,30 +374,20 @@ theorem exists_augmentationIdeal_pow_eq_span (hP : IsUniform p P) (j : ℕ)
     rw [Submodule.pow_one]
     exact of_sub_one_mem_augmentationIdeal g
   have hy : ∀ i, y i ∈ F 1 := fun i ↦ hI (x i)
-  have hmono := orderedMonomial_mul_sub_mem hmul h1 y hy
-    (fun i i' ↦ commutator_mem_augmentationIdeal_pow_three hP.1 U (x i) (x i'))
+  have hmono := orderedMonomial_mul_sub_mem hmul h1 y hy hcomm
   -- `(x_i - 1)^(p^j) = 0`, so ordered monomials with a large exponent vanish
   have htrunc : ∀ i, y i ^ p ^ j = 0 := by
     intro i
-    obtain ⟨x', hx'⟩ := QuotientGroup.mk_surjective (x i)
-    have hmem : x' ^ p ^ j ∈ U.toSubgroup := by
-      have h : x' ^ p ^ j ∈ Subgroup.closure {g : P | ∃ z : P, z ^ p ^ j = g} :=
-        Subgroup.subset_closure ⟨x', rfl⟩
-      rw [hU]
-      exact Subgroup.le_topologicalClosure _ h
     have hchar := sub_pow_char_pow_of_commute (p := p) (n := j)
       (Commute.one_right (of (ZMod p) G (x i)))
     rw [one_pow] at hchar
-    rw [hydef]
-    dsimp only
-    rw [hchar, ← map_pow, ← hx', ← QuotientGroup.mk_pow,
-      (QuotientGroup.eq_one_iff _).2 hmem, map_one, sub_self]
-  have hWmono : ∀ γ : Fin (Standard.uniformDimension P) → ℕ,
-      orderedMonomial y γ ∈ W (∑ i, γ i) := by
+    show (of (ZMod p) G (x i) - 1) ^ p ^ j = 0
+    rw [hchar, ← map_pow, hxj i, map_one, sub_self]
+  have hWmono : ∀ γ : Fin d → ℕ, orderedMonomial y γ ∈ W (∑ i, γ i) := by
     intro γ
     by_cases hγ : ∀ i, γ i < p ^ j
     · exact Submodule.subset_span ⟨γ, ⟨hγ, le_rfl⟩, rfl⟩
-    · push_neg at hγ
+    · push Not at hγ
       obtain ⟨i, hi⟩ := hγ
       have h0 : orderedMonomial y γ = 0 := by
         refine List.prod_eq_zero (List.mem_ofFn.2 ⟨i, ?_⟩)
@@ -434,8 +426,8 @@ theorem exists_augmentationIdeal_pow_eq_span (hP : IsUniform p P) (j : ℕ)
           have hh' : of (ZMod p) G h - 1 ∈ W 1 ⊔ F 2 := hh
           have e : of (ZMod p) G (g * h) - 1 = (of (ZMod p) G g - 1) + (of (ZMod p) G h - 1) +
               (of (ZMod p) G g - 1) * (of (ZMod p) G h - 1) := by
-            rw [map_mul]
-            noncomm_ring
+            simp only [map_mul, sub_mul, mul_sub, one_mul, mul_one]
+            abel
           show of (ZMod p) G (g * h) - 1 ∈ W 1 ⊔ F 2
           rw [e]
           exact add_mem (add_mem hg' hh') (Submodule.mem_sup_right (hmul (hI g) (hI h)))
@@ -456,7 +448,7 @@ theorem exists_augmentationIdeal_pow_eq_span (hP : IsUniform p P) (j : ℕ)
       show y i ∈ W 1 ⊔ F 2
       refine Submodule.mem_sup_left ?_
       have := hWmono (Pi.single i 1)
-      rwa [orderedMonomial_single, pow_one, Finset.sum_pi_single', if_pos (Finset.mem_univ i)]
+      rwa [orderedMonomial_single, pow_one, Finset.sum_pi_single', ite_eq_left (Finset.mem_univ i)]
         at this
     have hS : ∀ g : G, of (ZMod p) G g - 1 ∈ W 1 ⊔ F 2 := fun g ↦ by
       have hg : g ∈ S := hStop ▸ Subgroup.mem_top g
@@ -537,7 +529,7 @@ theorem exists_augmentationIdeal_pow_eq_span (hP : IsUniform p P) (j : ℕ)
         _ = W n ⊔ F (n + (m + 1)) := by
           rw [← sup_assoc, sup_eq_left.2 (hWanti (Nat.le_add_right n m)), Nat.add_assoc]
   -- the augmentation ideal is nilpotent
-  obtain ⟨N, hN⟩ := Standard.augmentationIdeal_nilpotent (p := p) (Q := G) (hP.1.1.2.2.2 U)
+  obtain ⟨N, hN⟩ := Standard.augmentationIdeal_nilpotent (p := p) (Q := G) hG
   have hnil : I ^ N = ⊥ := hN
   intro n
   refine le_antisymm ?_ (hWF n)
@@ -551,6 +543,33 @@ theorem exists_augmentationIdeal_pow_eq_span (hP : IsUniform p P) (j : ℕ)
     rw [hz']
     exact zero_mem _
   rwa [hbot, sup_bot_eq] at h
+
+/-- **Draft Lemma 5.2: the truncated polynomial graded ring of a finite level**
+(splitglobal.tex l.256–263, `lem:approx`). Let `P` be a uniform pro-`p` group of dimension `d`
+and `U = P^(p^j)`. There are generators `x_0, …, x_(d-1)` of `P/U` such that for every `n` the
+`n`-th power of the augmentation ideal of `𝔽_p[P/U]` is spanned by the ordered monomials
+`(x_0 - 1)^(γ_0) ⋯ (x_(d-1) - 1)^(γ_(d-1))` with all `γ_i < p^j` and `γ_0 + ⋯ + γ_(d-1) ≥ n`:
+the images of generators of `P` satisfy `x_i^(p^j) = 1` and commute modulo the cube of the
+augmentation ideal (`commutator_mem_augmentationIdeal_pow_three`). -/
+theorem exists_augmentationIdeal_pow_eq_span (hP : IsUniform p P) (j : ℕ)
+    (U : OpenNormalSubgroup P) (hU : U.toSubgroup = powerSubgroup P (p ^ j)) :
+    ∃ x : Fin (Standard.uniformDimension P) → P ⧸ U.toSubgroup, ∀ n : ℕ,
+      (augmentationIdeal (ZMod p) (P ⧸ U.toSubgroup) ^ n).restrictScalars (ZMod p) =
+        Submodule.span (ZMod p) (orderedMonomial (fun i ↦ of (ZMod p) _ (x i) - 1) ''
+          {γ | (∀ i, γ i < p ^ j) ∧ n ≤ ∑ i, γ i}) := by
+  have : CompactSpace P := hP.1.1.1
+  have : Finite (P ⧸ U.toSubgroup) := Subgroup.quotient_finite_of_isOpen _ U.isOpen
+  obtain ⟨x, hx⟩ := exists_closure_range_eq_top hP U
+  refine ⟨x, augmentationIdeal_pow_eq_span_of_generators (hP.1.1.2.2.2 U) x hx j (fun i ↦ ?_)
+    (fun i i' ↦ commutator_mem_augmentationIdeal_pow_three hP.1 U (x i) (x i'))⟩
+  obtain ⟨x', hx'⟩ := QuotientGroup.mk_surjective (x i)
+  have h : x' ^ p ^ j ∈ Subgroup.closure {g : P | ∃ z : P, z ^ p ^ j = g} :=
+    Subgroup.subset_closure ⟨x', rfl⟩
+  have hmem : x' ^ p ^ j ∈ U.toSubgroup := by
+    rw [hU]
+    exact Subgroup.le_topologicalClosure _ h
+  rw [← hx', ← QuotientGroup.mk_pow]
+  exact (QuotientGroup.eq_one_iff _).2 hmem
 
 /-- The `𝔽_p`-dimension of the group algebra of the finite level `P/P^(p^j)` of a uniform group
 of dimension `d` is `p^(j d)` (`Standard.uniform_power_index`). -/
@@ -738,7 +757,7 @@ theorem exists_pow_sub_le_finrank_range_lmul (hP : IsUniform p P)
     rcases Nat.eq_zero_or_pos v with hv | hv
     · exact ⟨_, by rw [hv, pow_zero, one_smul]⟩
     · have := Nat.find_min hex (show v - 1 < v by omega)
-      push_neg at this
+      push Not at this
       have := this j
       rwa [Nat.sub_add_cancel hv] at this
   choose c hc using hdiv
