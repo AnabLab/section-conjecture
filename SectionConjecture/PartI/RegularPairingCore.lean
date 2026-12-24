@@ -1,6 +1,7 @@
 import SectionConjecture.PartI.GlobalImage
 import SectionConjecture.PartI.LocalGamma
 import SectionConjecture.PartI.MetroClassesLocal
+import SectionConjecture.PartI.MetroIndex
 import SectionConjecture.Standard.OuterPullbackCohomology
 import SectionConjecture.Standard.GeometricPi1Generators
 import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Map
@@ -305,6 +306,76 @@ theorem finrank_range_le_finrank_map_add [FiniteDimensional k V] (f : M →ₗ[k
 
 end LinearAlgebra
 
+section Counting
+
+variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
+  {G' : Type} [Group G'] [TopologicalSpace G'] [IsTopologicalGroup G']
+  (ι : G' →* G) (hι : Continuous ι) (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ)
+  (χ : G →* ℤ_[p]ˣ) [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)]
+  [∀ U : OpenNormalSubgroup (Gamma (ρ.comp ι)), Finite (Gamma (ρ.comp ι) ⧸ U.toSubgroup)]
+
+/-- **The counting argument for `eq:pair`** (draft §5, splitglobal.tex l.378–384). At a level
+`U` with `d = [Γ : U]`, suppose that the local pairing on `V = H²(Π_v, ℚ_p[Γ/U](1))` has zero
+right kernel and values in a line, that the global image in `V` has dimension at least `d`, and
+that the spans of the specialized classes have codimension `< d/3`, globally and locally. Then
+some rational regular pairing at level `U` is nonzero. -/
+theorem exists_ratRegPair_ne_zero_of_finrank [CompactSpace D] [TotallyDisconnectedSpace D]
+    (hD : IsTopologicallyFinitelyGenerated D) [CompactSpace G] [T2Space G] [CompactSpace G']
+    [T2Space G'] (hρ : Continuous ρ) (U : OpenNormalSubgroup (Gamma ρ))
+    [FiniteDimensional ℚ_[p] (continuousCohomology 2
+      (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+        (ratPermRep p s χ U.toSubgroup)))]
+    (hL1 : Module.finrank ℚ_[p] (continuousCohomology (2 + 2)
+      (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+        (ratTwistRep p χ 2))) = 1)
+    (hflip : Function.Injective (((dotPairing p s χ U.toSubgroup).res
+      (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)).cup 2 2).flip)
+    [FiniteDimensional ℚ_[p] (continuousCohomology 2 (ratPermRep p s χ U.toSubgroup) ⧸
+      Submodule.span ℚ_[p] (Set.range (ratSpec p s χ U)))]
+    (hW : Nat.card (Gamma ρ ⧸ U.toSubgroup) ≤ Module.finrank ℚ_[p]
+      (LinearMap.range (resH ι hι p (ratPermRep p s χ U.toSubgroup) 2).hom.toLinearMap))
+    (hglob : 3 * Module.finrank ℚ_[p] (continuousCohomology 2 (ratPermRep p s χ U.toSubgroup) ⧸
+      Submodule.span ℚ_[p] (Set.range (ratSpec p s χ U))) < Nat.card (Gamma ρ ⧸ U.toSubgroup))
+    (hloc : 3 * Module.finrank ℚ_[p] (continuousCohomology 2
+      (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+        (ratPermRep p s χ U.toSubgroup)) ⧸
+      Submodule.span ℚ_[p] (Set.range (ratSpecRes ι hι p s χ U))) <
+        Nat.card (Gamma ρ ⧸ U.toSubgroup)) :
+    ∃ d c, ratRegPair ι hι p s χ U d c ≠ 0 := by
+  by_contra hne
+  have h : ∀ d c, ratRegPair ι hι p s χ U d c = 0 := fun d c ↦
+    by_contra fun h ↦ hne ⟨d, c, h⟩
+  let B := ((dotPairing p s χ U.toSubgroup).res
+    (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)).cup 2 2
+  let f := (resH ι hι p (ratPermRep p s χ U.toSubgroup) 2).hom.toLinearMap
+  let Aglob := Submodule.span ℚ_[p] (Set.range (ratSpec p s χ U))
+  let Aloc := Submodule.span ℚ_[p] (Set.range (ratSpecRes ι hι p s χ U))
+  have horth : ∀ a ∈ Aloc, ∀ b ∈ Aglob.map f, B a b = 0 := by
+    intro a ha b hb
+    refine (Submodule.span_le (p := LinearMap.ker (B.flip b))).mpr ?_ ha
+    rintro _ ⟨x, rfl⟩
+    rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.flip_apply]
+    refine (Submodule.map_le_iff_le_comap.mpr ((Submodule.span_le
+      (p := (LinearMap.ker (B (ratSpecRes ι hι p s χ U x))).comap f)).mpr ?_)) hb
+    rintro _ ⟨c, rfl⟩
+    change B (ratSpecRes ι hι p s χ U x) (f (ratSpec p s χ U c)) = 0
+    exact cup_ratSpecRes_eq_zero ι hι p s χ hD hρ U h x c
+  have hC := finrank_le_finrank_quotient_of_pairing_eq_zero hL1 B hflip Aloc (Aglob.map f) horth
+  have hR := finrank_range_le_finrank_map_add f Aglob
+  have hC' : Module.finrank ℚ_[p] (Aglob.map f) ≤ Module.finrank ℚ_[p] (continuousCohomology 2
+      (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
+        (ratPermRep p s χ U.toSubgroup)) ⧸
+      Submodule.span ℚ_[p] (Set.range (ratSpecRes ι hι p s χ U))) := hC
+  have hR' : Module.finrank ℚ_[p]
+      (LinearMap.range (resH ι hι p (ratPermRep p s χ U.toSubgroup) 2).hom.toLinearMap) ≤
+      Module.finrank ℚ_[p] (Aglob.map f) + Module.finrank ℚ_[p]
+        (continuousCohomology 2 (ratPermRep p s χ U.toSubgroup) ⧸
+          Submodule.span ℚ_[p] (Set.range (ratSpec p s χ U))) := hR
+  omega
+
+end Counting
+
 section Approx
 
 open Filter Topology
@@ -441,6 +512,167 @@ theorem tendsto_finrank_ratSpecResQuotient [CompactSpace D] [TotallyDisconnected
   simpa only [(e _).finrank_eq] using h2
 
 end ApproxLocal
+
+section Assembly
+
+open Filter Topology
+
+variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F] [CharZero F]
+  (S : Finset ℕ) (p : ℕ) [Fact p.Prime]
+
+omit [NumberField K] [CharZero F] in
+/-- `Δ = GeomProP K F p` is topologically finitely generated, as a quotient of `Δ_X`
+(`Standard.exists_finite_topologicalClosure_closure_eq_ker`, SGA 1). -/
+theorem isTopologicallyFinitelyGenerated_geomProP_of_curve [CharZero K]
+    (hF : IsCurveFunctionField K F) : IsTopologicallyFinitelyGenerated (GeomProP K F p) := by
+  refine isTopologicallyFinitelyGenerated_geomProP K F p ?_
+  obtain ⟨T, hT, hTΔ⟩ := Standard.exists_finite_topologicalClosure_closure_eq_ker hF
+  have hTker : T ⊆ (pi1Res K F).ker := fun x hx ↦
+    hTΔ ▸ Subgroup.le_topologicalClosure _ (Subgroup.subset_closure hx)
+  refine (hT.preimage Subtype.val_injective.injOn).isTopologicallyFinitelyGenerated ?_
+  refine eq_top_iff.mpr fun x _ ↦ ?_
+  have himage : Subtype.val '' (Subtype.val ⁻¹' T : Set (pi1Res K F).ker) = T := by
+    rw [Set.image_preimage_eq_inter_range, Subtype.range_coe, Set.inter_eq_left.mpr hTker]
+  have hmap : ((Subgroup.closure (Subtype.val ⁻¹' T : Set (pi1Res K F).ker)).map
+      (pi1Res K F).ker.subtype : Set (Pi1 K F)) = Subgroup.closure T := by
+    rw [MonoidHom.map_closure, Subgroup.coe_subtype, himage]
+  change x ∈ closure (Subgroup.closure (Subtype.val ⁻¹' T : Set (pi1Res K F).ker) :
+    Set (pi1Res K F).ker)
+  rw [Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image, Set.mem_preimage]
+  have h2 : Subtype.val '' (Subgroup.closure (Subtype.val ⁻¹' T : Set (pi1Res K F).ker) :
+      Set (pi1Res K F).ker) = (Subgroup.closure T : Set (Pi1 K F)) := by
+    rw [← hmap, Subgroup.coe_map]
+    rfl
+  have hx : (x : Pi1 K F) ∈ closure (Subgroup.closure T : Set (Pi1 K F)) := by
+    rw [← Subgroup.topologicalClosure_coe, hTΔ]
+    exact x.2
+  convert hx using 2
+
+/-- **The uniform subgroup `P = p^u T ⋊ H` and its levels** (draft §5, splitglobal.tex
+l.297–311): there is a uniform open normal subgroup `P ≤ Γ` whose levels `P^{p^j}` are of the
+form `p^n T ⋊ H'` (`PartI.affineLevel`) for open subgroups `H'` of `G = im(G → Aut T)`. -/
+theorem exists_uniform_affineLevels {G : Type} [Group G] [TopologicalSpace G] [CompactSpace G]
+    {ρ : G →* ContinuousOut (GeomProP K F p)} (hF : IsCurveFunctionField K F) (hp : Odd p)
+    (hρ : Continuous ρ) [IsTopologicalGroup (Gamma ρ)] :
+    ∃ (P : OpenNormalSubgroup (Gamma ρ)) (L : ℕ → OpenNormalSubgroup (Gamma ρ)) (n : ℕ → ℕ)
+      (H : ℕ → Subgroup (tateImage ρ)), IsUniform p P.toSubgroup ∧
+      (∀ j, (L j).toSubgroup = (powerSubgroup P.toSubgroup (p ^ j)).map P.toSubgroup.subtype) ∧
+      ∀ j, IsOpen (H j : Set (tateImage ρ)) ∧
+        (L j).toSubgroup = PartI.affineLevel (tateImageAction ρ) (p ^ n j) (H j) := by
+  sorry
+
+omit [CharZero F] in
+/-- **`eq:index` against the bound `eq:pt`** (draft §5, splitglobal.tex l.311–312 and
+l.348–352, 378): `d = [Γ : p^n T ⋊ H] = p^{2gn} [G : H]` is at most
+`(1 + (g − 1) p^{2gn}) [G : H] [k : ℚ_p]` for `g ≥ 2`. -/
+theorem index_affineLevel_le {G : Type} [Group G] {ρ : G →* ContinuousOut (GeomProP K F p)}
+    (k : Type) [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) (n : ℕ) (H : Subgroup (tateImage ρ)) :
+    (PartI.affineLevel (tateImageAction ρ) (p ^ n) H).index ≤
+      (1 + (genus K F - 1) * p ^ (2 * genus K F * n)) * H.index * Module.finrank ℚ_[p] k := by
+  rw [PartI.index_affineLevel, PartI.index_powRange_geomTate K F hF p n]
+  have hk : 1 ≤ Module.finrank ℚ_[p] k := Module.finrank_pos
+  have h1 : p ^ (2 * genus K F * n) ≤ 1 + (genus K F - 1) * p ^ (2 * genus K F * n) := by
+    have : 1 ≤ genus K F - 1 := by omega
+    nlinarith [Nat.zero_le (p ^ (2 * genus K F * n))]
+  calc p ^ (2 * genus K F * n) * H.index
+      ≤ (1 + (genus K F - 1) * p ^ (2 * genus K F * n)) * H.index := Nat.mul_le_mul_right _ h1
+    _ ≤ (1 + (genus K F - 1) * p ^ (2 * genus K F * n)) * H.index * Module.finrank ℚ_[p] k :=
+      Nat.le_mul_of_pos_right _ hk
+
+variable {ρ : PartI.GalS K (Kbar K F) (S : Set ℕ) →* ContinuousOut (GeomProP K F p)}
+  (k : Type) [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [Algebra K k]
+  (ι : Kbar K F →ₐ[K] AlgebraicClosure k) (s : AbelianSplitting ρ)
+  (χ : PartI.GalS K (Kbar K F) (S : Set ℕ) →* ℤ_[p]ˣ)
+
+/-- The map `G_k → G_K → G_{K,S}` (`localGalHom` of P4). -/
+abbrev localGalSHom : Field.absoluteGaloisGroup k →* PartI.GalS K (Kbar K F) (S : Set ℕ) :=
+  (galSHom S).comp (Standard.decompHom ι).toMonoidHom
+
+omit [NumberField K] [CharZero F] [Fact p.Prime] [Algebra ℚ_[p] k]
+  [FiniteDimensional ℚ_[p] k] in
+/-- The map `G_k → G_{K,S}` is continuous. -/
+theorem continuous_localGalSHom : Continuous (localGalSHom S k ι) :=
+  (Standard.galSMk (S : Set ℕ)).continuous.comp (Standard.decompHom ι).continuous
+
+/-- P3 at a subgroup equal to `p^n T ⋊ H`. -/
+theorem le_finrank_range_resH (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hp : Odd p) (hpS : p ∈ S) (hρ : Continuous ρ) (hχ : Continuous χ)
+    (hπ : ρ.comp ((galSHom S).comp (pi1Res K F)) = outerPi1 K F p)
+    (hcyc : ∀ g, χ (galSHom S g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
+    (hk : IntermediateField.adjoin ℚ_[p] (Set.range (algebraMap K k)) = ⊤)
+    (n : ℕ) (H : Subgroup (tateImage ρ)) (hH : IsOpen (H : Set (tateImage ρ)))
+    (Q : Subgroup (Gamma ρ)) (hQ : Q = PartI.affineLevel (tateImageAction ρ) (p ^ n) H)
+    (hQo : IsOpen (Q : Set (Gamma ρ))) [Finite (Gamma ρ ⧸ Q)] :
+    (1 + (genus K F - 1) * p ^ (2 * genus K F * n)) * H.index * Module.finrank ℚ_[p] k ≤
+      Module.finrank ℚ_[p] (LinearMap.range
+        (resH (localGalSHom S k ι)
+          (continuous_localGalSHom S k ι) p (ratPermRep p s χ Q) 2).hom.toLinearMap) := by
+  subst hQ
+  exact globalImage_finrank_ge S p k ι hF hg hp hpS s χ hρ hχ hπ hcyc hk n H hH hQo
+
+/-- **`eq:pair` with rational coefficients** (draft §5, splitglobal.tex l.378–410). In the
+setting of P3, there are an open normal `U ≤ Γ`, `c ∈ H²(Π, Λ(1))` and `d ∈ H²(Π_v, Λ_v(1))`
+whose rational regular pairing at level `U` is nonzero.
+
+Take `U = P_j` for the uniform `P = p^u T ⋊ H`. By P3 and `eq:index` the global image in
+`V = H²(Π_v, ℚ_p[Γ/U](1))` has dimension at least `d_j = [Γ : U]`. By `lem:approx`, globally
+and locally, the spans of the specialized integral classes have codimension `< d_j/3` for large
+`j`. If all regular pairings vanished, the orbit decomposition and the invariance of the dot
+product would make the two spans orthogonal for the perfect pairing of P2, so the image of the
+global span would have dimension at most the codimension of the local span. -/
+theorem exists_ratRegPair_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hp : Odd p) (hpS : p ∈ S) (hρ : Continuous ρ) (hχ : Continuous χ)
+    (hπ : ρ.comp ((galSHom S).comp (pi1Res K F)) = outerPi1 K F p)
+    (hcyc : ∀ g, χ (galSHom S g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
+    (hk : IntermediateField.adjoin ℚ_[p] (Set.range (algebraMap K k)) = ⊤)
+    [∀ U : OpenNormalSubgroup (Gamma (ρ.comp (localGalSHom S k ι))),
+      Finite (Gamma (ρ.comp (localGalSHom S k ι)) ⧸ U.toSubgroup)]
+    [∀ U : OpenNormalSubgroup (Gamma ρ), Finite (Gamma ρ ⧸ U.toSubgroup)] :
+    ∃ (U : OpenNormalSubgroup (Gamma ρ)) (c : metroCohomology p s χ)
+      (d : metroCohomology p (s.comap (localGalSHom S k ι)
+        (continuous_localGalSHom S k ι))
+        (χ.comp (localGalSHom S k ι))),
+      ratRegPair (ρ := ρ) (localGalSHom S k ι) (continuous_localGalSHom S k ι) p s χ U d c ≠
+        0 := by
+  classical
+  have hιv := continuous_localGalSHom S k ι
+  have hD := isTopologicallyFinitelyGenerated_geomProP_of_curve (K := K) (F := F) p hF
+  have : TotallyDisconnectedSpace Gal(Kbar K F/K) :=
+    inferInstanceAs (TotallyDisconnectedSpace (InfiniteGalois.profiniteGalGrp K (Kbar K F)))
+  have : IsClosed (PartI.ramKernel K (Kbar K F) (S : Set ℕ) : Set Gal(Kbar K F/K)) :=
+    Subgroup.isClosed_topologicalClosure _
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have : T2Space (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+  have : TotallyDisconnectedSpace (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (TotallyDisconnectedSpace Gal(AlgebraicClosure k/k))
+  have : CompactSpace (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (CompactSpace Gal(AlgebraicClosure k/k))
+  have := isTopologicalGroup_gamma ρ hD
+  obtain ⟨P, L, n, H, hP, hL, hLH⟩ := exists_uniform_affineLevels p hF hp hρ
+  obtain ⟨hfinG, htG⟩ := tendsto_finrank_ratSpecQuotient p s χ hD hρ hχ
+    (hasFinitePCohomology_outerPullback_galS S p hF hg hp hpS hρ) P hP L hL
+  obtain ⟨hfinL, htL⟩ := tendsto_finrank_ratSpecResQuotient (localGalSHom S k ι) hιv p s χ hD
+    hρ hχ (hasFinitePCohomology_outerPullback_local p k hF hg (hρ.comp hιv)) P hP L hL
+  obtain ⟨j, hjG, hjL⟩ := ((htG.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 3))).and
+    (htL.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 3)))).exists
+  obtain ⟨hHj, hUj⟩ := hLH j
+  obtain ⟨hVfin, hL1, -, hflip⟩ := localPairing_perfect p s χ (galSHom S) p k ι hF (by omega)
+    hρ hχ hπ hcyc (L j).toSubgroup (L j).isOpen
+  have hW := le_finrank_range_resH S p k ι s χ hF hg hp hpS hρ hχ hπ hcyc hk (n j) (H j) hHj
+    (L j).toSubgroup hUj (L j).isOpen
+  have hidx := index_affineLevel_le (ρ := ρ) p k hF hg (n j) (H j)
+  rw [← hUj] at hidx
+  have hd : (0 : ℝ) < Nat.card (Gamma ρ ⧸ (L j).toSubgroup) := by exact_mod_cast Nat.card_pos
+  rw [div_lt_iff₀ hd] at hjG hjL
+  have := hfinG j
+  obtain ⟨d, c, h⟩ := exists_ratRegPair_ne_zero_of_finrank (localGalSHom S k ι) hιv p s χ hD hρ
+    (L j) (hVfin := hVfin) hL1 hflip (hidx.trans hW) (by exact_mod_cast (by linarith : _))
+    (by exact_mod_cast (by linarith : _))
+  exact ⟨L j, c, d, h⟩
+
+end Assembly
 
 end SectionConjecture
 
