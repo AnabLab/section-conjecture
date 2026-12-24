@@ -57,6 +57,18 @@ variable {g : Frame D} {M : ℕ}
   {place : Reverse.Place p}
   (A : SmallDivision.Patch T ℂ_[p]) (H : D.ListOnOpen z α K e) (R : ℕ) (pair : Pair p Y)
 
+/-- A single set of ordinary centres for the frame estimates and
+for the predicate on the signed catalogue. In particular a reference
+to a particular centre in Q is preserved under selection. -/
+def Certified {F : Prescription D} (v : Level r E B t d Y F i)
+    (H : D.ListOnOpen z α K e) (R : ℕ) (ε : ℝ) (pair : Pair p Y)
+    (Q : (∀ a : v.pkt.Label, Centre v.pkt a H) → Prop) : Prop :=
+  Equipped v pair ∧ ∃ C, Q C ∧ OrdinaryLevels.Present v C R ∧
+    ∀ (sel : ℕ → ℕ) (o : (v.stage.T.retain sel).experiment.Outcome),
+      ∀ a s₀, r.window.admits a s₀ →
+        Frames (C (v.basePoint sel o).2.1) R (v.basePoint sel o).2.2.1
+          (Real.exp (ε * (r.round.k i : ℝ) ^ s₀))
+
 /-- Choose centres over the given packet and validate the three
 families of tests on a single law. The condition on the experiments
 can refer to their actual catalogues at every threshold. -/
@@ -66,21 +78,22 @@ theorem fill (M : ℕ)
     (hc : Module.finrank ℚ f.π.F * (2 * amount r H R he) ≤
       g.format.env.F * g.format.env.C ^ 2)
     {ε : ℝ} (hε : 0 < ε)
-    (Q : ∀ i, Level r E B t d Y (extendFrame (extendFrame g 1) M).plan i → Prop)
+    (Q : ∀ i, ∀ v : Level r E B t d Y (extendFrame (extendFrame g 1) M).plan i,
+      (∀ a : v.pkt.Label, Centre v.pkt a H) → Prop)
     (h : let _ := place.valuation
          ∀ᶠ i in atTop, MarkedLimits.Accurate r D g.format.watch i →
            ∀ P : Packet r E D B g.want.W t i g.work.w.q,
            ∀ C : ∀ a : P.Label, Centre P a H,
            ∃ z : Content g d Y P, Checks z.cloud place.phases g.format.env ∧
-             ∃ b : Bundle z.level C R pair place.phases M, Q i b.level) :
-    Fill r E B t d Y place (extendFrame (extendFrame g 1) M) (fun i v =>
-      OrdinaryLevels.Recorded v R ε H ∧ Equipped v pair ∧ Q i v) := by
-  apply OrdinaryLevels.record R ε H hε
+             ∃ b : Bundle z.level C R pair place.phases M, Q i b.level C) :
+    Fill r E B t d Y place (extendFrame (extendFrame g 1) M)
+      (fun i v => Certified v H R ε pair (Q i v)) := by
   let _ := place.valuation
-  filter_upwards [h] with i hi ha P
+  filter_upwards [h, OrdinaryLevels.uniform r H R hε] with i hi hu ha P
   obtain ⟨C⟩ := centres P H A hs hr hw
   obtain ⟨z, hz, b, hb⟩ := hi ha P C
-  exact ⟨⟨z.v, b.level.cloud, b.level.reports⟩, b.checks he hc hz, ⟨C, b.present⟩, b.equipped, hb⟩
+  exact ⟨⟨z.v, b.level.cloud, b.level.reports⟩, b.checks he hc hz,
+    b.equipped, C, hb, b.present, hu b.level C b.present⟩
 
 end
 end SectionConjecture.LogBound.CatalogueLevels
