@@ -133,6 +133,31 @@ theorem _root_.SAV.AbVar.GoodModel.reduction_map (τ : Ω ≃ₐ[k] Ω) (hτ : �
   rw [𝒜.genericPoint_map, hsymm, pointMap_pointMap, pointMap_pointMap]
   congr 1
 
+/-- Inertia acts trivially on the points of the special fibre over the residue field of `W`. -/
+theorem _root_.SAV.AbVar.GoodModel.pointMap_residueAut_of_inertia (τ : Ω ≃ₐ[k] Ω)
+    (hτ : ∀ x, τ x ∈ W ↔ x ∈ W) (hI : ∀ x ∈ W, W.valuation (τ x - x) < 1) :
+    𝒜.pointMap (residueAut τ hτ) (residueAut_comp_residueMap hW τ hτ) = AddMonoidHom.id _ := by
+  have hid : residueAut τ hτ = RingHom.id _ := by
+    ext y
+    obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective y
+    rw [IsLocalRing.ResidueField.map_residue, RingHom.id_apply, ← sub_eq_zero, ← map_sub,
+      IsLocalRing.residue_eq_zero_iff, ValuationSubring.valuation_lt_one_iff]
+    exact hI x x.2
+  ext y
+  have key : ∀ (g : IsLocalRing.ResidueField W →+* IsLocalRing.ResidueField W)
+      (hg : g.comp (residueMap hW) = residueMap hW), g = RingHom.id _ →
+        𝒜.pointMap g hg y = y := by
+    rintro g hg rfl
+    exact pointMap_id 𝒜 hg y
+  exact key _ _ hid
+
+/-- Inertia fixes the reduction of each point of the generic fibre of a good model. -/
+theorem _root_.SAV.AbVar.GoodModel.reduction_map_of_inertia (τ : Ω ≃ₐ[k] Ω)
+    (hτ : ∀ x, τ x ∈ W ↔ x ∈ W) (hI : ∀ x ∈ W, W.valuation (τ x - x) < 1)
+    (x : A.Point Ω) : 𝒜.reduction hW (A.map τ.toAlgHom x) = 𝒜.reduction hW x := by
+  rw [𝒜.reduction_map hW τ hτ, 𝒜.pointMap_residueAut_of_inertia hW τ hτ hI]
+  rfl
+
 variable (p : ℕ) [Fact p.Prime]
 
 /-- `T → U` commutes with automorphisms of `Ω/k` that preserve `W`. -/
@@ -168,26 +193,8 @@ theorem _root_.SAV.AbVar.GoodModel.tateReduction_map_of_inertia (τ : Ω ≃ₐ[
     (t : TateModule p (A.Point Ω)) :
     𝒜.tateReduction hW p (TateModule.mapLinearMap (A.map (τ : Ω →ₐ[k] Ω)) t) =
       𝒜.tateReduction hW p t := by
-  have hid : residueAut τ hτ = RingHom.id _ := by
-    ext y
-    obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective y
-    rw [IsLocalRing.ResidueField.map_residue, RingHom.id_apply, ← sub_eq_zero, ← map_sub,
-      IsLocalRing.residue_eq_zero_iff, ValuationSubring.valuation_lt_one_iff]
-    exact hI x x.2
-  have hpt (u : 𝒜.SpecialTate hW p) :
-      TateModule.mapLinearMap
-        (𝒜.pointMap (residueAut τ hτ) (residueAut_comp_residueMap hW τ hτ)) u = u := by
-    have : 𝒜.pointMap (residueAut τ hτ) (residueAut_comp_residueMap hW τ hτ) =
-        AddMonoidHom.id _ := by
-      ext y
-      have key : ∀ (g : IsLocalRing.ResidueField W →+* IsLocalRing.ResidueField W)
-          (hg : g.comp (residueMap hW) = residueMap hW), g = RingHom.id _ →
-            𝒜.pointMap g hg y = y := by
-        rintro g hg rfl
-        exact pointMap_id 𝒜 hg y
-      exact key _ _ hid
-    rw [this, TateModule.mapLinearMap_apply, TateModule.map_id]
-    rfl
-  rw [𝒜.tateReduction_map hW p τ hτ, hpt]
+  rw [𝒜.tateReduction_map hW p τ hτ, 𝒜.pointMap_residueAut_of_inertia hW τ hτ hI,
+    TateModule.mapLinearMap_apply, TateModule.map_id]
+  rfl
 
 end SectionConjecture
