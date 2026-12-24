@@ -779,6 +779,84 @@ theorem principal_of_sections_mod_commutator [CharZero K] (hF : IsCurveFunctionF
   obtain ⟨J, cl, _, hker, hclass⟩ := exists_divisible_class hF hP hQ hs ht D hD h
   exact (hker (difference hP hQ)).mp (hdiv J _ hclass)
 
+/-- For a function-field point of an abelian variety, two equivariant reductions into
+the same algebraic closure agree if their lifts agree modulo closed geometric commutators.
+This is the division-point comparison of draft Lemma 9.3 (`lem:fibre`) with an arbitrary
+algebraic closure as the common target of the reductions. -/
+theorem eq_reductions_of_mod_commutator [CharZero K] (J : SAV.AbVar K)
+    {C : Type} [Field C] [Algebra K C]
+    (a : J.Point F) (R S : J.Point (Ω F) →+ J.Point (AlgebraicClosure C))
+    (hconst : ∀ x : J.Point (Kbar K F), R (J.map (Kbar K F).val x) = S (J.map (Kbar K F).val x))
+    (D : Subgroup (Pi1 K F))
+    (hD : ∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ D → res K F σ = 1)
+    (heq : ∀ g : SAV.GK C, ∃ σ τ : Gal(Ω F / F),
+      ((σ * τ⁻¹ : Gal(Ω F / F)) : Pi1 K F) ∈ (⁅D, D⁆ : Subgroup (Pi1 K F)).topologicalClosure ∧
+        (∀ x, R (J.map (gal K σ) x) = J.act g (R x)) ∧
+        ∀ x, S (J.map (gal K τ) x) = J.act g (S x))
+    (hdiv : ∀ x : J.Point C, (∀ n : ℕ, 0 < n → ∃ y : J.Point C, n • y = x) → x = 0) :
+    R (J.map (base K F) a) = S (J.map (base K F) a) := by
+  let : CharZero C := charZero_of_injective_algebraMap (algebraMap K C).injective
+  let A := J.map (base K F) a
+  have hd (n : ℕ) (hn : 0 < n) :
+      ∃ z : J.Point C, J.toGeom C (n • z) = R A - S A := by
+    obtain ⟨b, hb⟩ := SAV.PowAPI.surj J (Ω F) hn A
+    change n • b = J.map (base K F) a at hb
+    have hfix (g : SAV.GK C) : J.act g (R b - S b) = R b - S b := by
+      obtain ⟨σ, τ, hστ, hR, hS⟩ := heq g
+      have h := fixed_closure_commutator J hn (act_division J hb τ) D hD _ hστ
+      rw [← act_mul, inv_mul_cancel_right] at h
+      obtain ⟨x, hx⟩ := constant_difference J hn hb σ
+      have h₁ := congrArg R hx
+      rw [h] at hx
+      have h₂ := congrArg S hx
+      rw [map_sub, hR] at h₁
+      rw [map_sub, hS] at h₂
+      rw [map_sub]
+      exact sub_eq_sub_iff_sub_eq_sub.mp (h₁.symm.trans ((hconst x).trans h₂))
+    obtain ⟨z, hz⟩ := J.descent _ hfix
+    refine ⟨z, ?_⟩
+    change J.toGeom C z = R b - S b at hz
+    rw [map_nsmul, hz, smul_sub, ← map_nsmul, ← map_nsmul, hb]
+  obtain ⟨z, hz⟩ := hd 1 Nat.one_pos
+  rw [one_nsmul] at hz
+  have hz0 : z = 0 := hdiv z fun n hn ↦ by
+    obtain ⟨y, hy⟩ := hd n hn
+    exact ⟨y, J.map_injective (SAV.toClosure K C) (hy.trans hz.symm)⟩
+  apply sub_eq_zero.mp
+  rw [← hz, hz0, map_zero]
+
+open _root_.ValuationSubring in
+/-- Two local valuation reductions of a generic abelian point agree if the points
+of the division fibre see the same decomposition lifts. Here equality of the
+lifts in the geometrically abelian quotient suffices. -/
+theorem eq_reduce_of_mod_commutator [CharZero K] {C : Type} [Field C] [Algebra K C]
+    (J : SAV.AbVar K) (a : J.Point F)
+    {W Z : ValuationSubring (Ω F)} [Algebra K W] [IsScalarTower K W (Ω F)]
+    [Algebra K Z] [IsScalarTower K Z (Ω F)]
+    (r : W →ₐ[K] AlgebraicClosure C) (s : Z →ₐ[K] AlgebraicClosure C)
+    (cW : Kbar K F →ₐ[K] W) (cZ : Kbar K F →ₐ[K] Z)
+    (hcW : ∀ x, (cW x : Ω F) = x) (hcZ : ∀ x, (cZ x : Ω F) = x)
+    (hconst : ∀ x, r (cW x) = s (cZ x))
+    (D : Subgroup (Pi1 K F))
+    (hD : ∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ D → res K F σ = 1)
+    (heq : ∀ g : SAV.GK C, ∃ (σ : decompositionSubgroup F W) (τ : decompositionSubgroup F Z),
+      ((σ.val * τ.val⁻¹ : Gal(Ω F / F)) : Pi1 K F) ∈ (⁅D, D⁆ : Subgroup (Pi1 K F)).topologicalClosure ∧
+        (∀ x, r (σ • x) = g (r x)) ∧ ∀ x, s (τ • x) = g (s x))
+    (hdiv : ∀ x : J.Point C, (∀ n : ℕ, 0 < n → ∃ y : J.Point C, n • y = x) → x = 0) :
+    PointKummer.reduce J r (J.map (base K F) a) =
+      PointKummer.reduce J s (J.map (base K F) a) := by
+  refine eq_reductions_of_mod_commutator J a (reduce J r) (reduce J s) ?_ D hD ?_ hdiv
+  · intro x
+    have hW : (incl K W).comp cW = (Kbar K F).val := AlgHom.ext hcW
+    have hZ : (incl K Z).comp cZ = (Kbar K F).val := AlgHom.ext hcZ
+    have h : r.comp cW = s.comp cZ := AlgHom.ext hconst
+    conv_lhs => rw [← hW, J.map_comp, reduce_map, ← J.map_comp]
+    conv_rhs => rw [← hZ, J.map_comp, reduce_map, ← J.map_comp]
+    rw [h]
+  · intro g
+    obtain ⟨σ, τ, hστ, hgσ, hgτ⟩ := heq g
+    exact ⟨σ.val, τ.val, hστ, reduce_act J r σ _ hgσ, reduce_act J s τ _ hgτ⟩
+
 end PointKummer
 
 /-- **Kummer theory for two points with the same section.** Draft Cor 9.4 (`cor:full`), last
