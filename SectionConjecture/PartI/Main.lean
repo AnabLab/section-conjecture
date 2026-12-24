@@ -16,6 +16,7 @@ import SectionConjecture.PartI.Pic0FG
 import SectionConjecture.PartI.PointKummer
 import SectionConjecture.PartI.PointSection
 import SectionConjecture.PartI.GeometricBaseChange
+import SectionConjecture.PartI.GeometricFixedPoints
 import SectionConjecture.PartI.PointedRestriction
 import SectionConjecture.PartI.GeometricRestriction
 import SectionConjecture.PartI.InertiaLift
@@ -59,7 +60,6 @@ import SectionConjecture.PartI.CoverDescent
 import SectionConjecture.Foundations.BaseChangeHom
 import SectionConjecture.PartI.LevelTuples
 import SectionConjecture.PartI.CoordEmb
-import SectionConjecture.PartI.GeometricFixedPoints
 
 /-!
 # Part I: from the logarithm bound (L) to the section conjecture (draft §§2–9)
