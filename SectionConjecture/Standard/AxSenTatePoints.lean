@@ -67,7 +67,9 @@ corresponds to a point `x ∈ X` and an embedding `κ(x) → ℂ_p` over `k` (Ma
 `Scheme.SpecToEquivOfField`); it is fixed
 by `σ` exactly when its image is, so the image lies in `k`, and `P` factors through `Spec k`.
 
-Searched Mathlib, TauCeti and openai/math: none has the Ax–Sen–Tate theorem. -/
+openai/math has the Ax–Sen–Tate theorem for elements of `ℂ_p`
+(`OAI.NumberTheory.Transcendence.Arith.Local.mem_of_fixed`); this is its form for points.
+Proof: from `Standard.mem_range_of_forall_isometric_fixed`. -/
 theorem Standard.exists_comp_eq_of_isometric_fixed [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     [IsScalarTower ℚ_[p] k ℂ_[p]] (X : Over (Spec (.of k))) (P : SAV.spec k ℂ_[p] ⟶ X)
     (hP : ∀ σ : ℂ_[p] ≃ₐ[k] ℂ_[p], (∀ z, ‖σ z‖ = ‖z‖) →
