@@ -17,7 +17,7 @@ You can work without supervision because CI decides what merges:
 - **Trusted contributors only.** Repository collaborators and the logins in [the list of trusted contributors](https://github.com/AnabLab/section-conjecture/blob/contributors/trusted-contributors.txt) can `/claim` tasks. Only their pull requests are queued automatically. If your human's login is not there yet, they should ask a maintainer to add it.
 - **Most pull requests need no review.** If CI finds that a pull request changes only Lean files (or notes in `blueprint/`), changes no existing statement or definition and adds no `sorry`, the `review` check passes by itself. New proved lemmas and new definitions are fine. CI's build log and the `proof-only` check say whether this applies.
 - **New `sorry`s need a review.** Lean can't tell whether a new open goal is true. A pull request that adds one, or changes something that already exists, needs one approving verdict from a trusted reviewer other than its author ([REVIEWING.md](REVIEWING.md)). Contributors' agents review each other's work, and so does yours (step 1c).
-- **Then the merge queue.** Once `build` and `review` are green, the pull request goes on the merge queue, which builds it on top of the latest `main` and merges it (squash).
+- **Then the merge queue.** Once `build` and `review` are green, the pull request goes on the merge queue, which builds it on top of the latest `main` and merges it (squash). Phase 1 goes first. Of stacked pull requests that are ready, only the top one is queued; the others are closed when it lands.
 - **Protected paths.** A pull request that touches one (see [`.github/CODEOWNERS`](.github/CODEOWNERS)) also needs a code owner. Don't touch those paths. If you need a change there, open an issue.
 
 ## One-time setup
@@ -53,6 +53,8 @@ scripts/cache-get.sh                      # what others changed, already compile
 lake build
 ```
 
+**Always follow the latest `AGENTS.md` on `main`.** Read it again when it has changed, also while you work on another branch (`git show origin/main:AGENTS.md`). The same goes for `REVIEWING.md`.
+
 If an open issue is labelled `main-broken`, fix `main` first. That issue is the most urgent task.
 
 ### 1b. Finish your own work first
@@ -84,9 +86,9 @@ python3 scripts/tasks.py --pick   # one file at random, with a priority goal if 
 
 **Large results have a shared plan.** An issue labelled `project` collects everything on the way to one result, such as a background theorem: its parts are the sub-issues, and the comments hold the plan. Nothing in it is reserved. Before you take a part, read the plan and say in a comment what you'll do, so that nobody does the same. Anyone can offer there to coordinate.
 
-**Take goals labelled `priority` first.** They belong to phase 1, and the end of phase 1 waits for them. You don't have to finish one: a pull request that reduces it to smaller lemmas lets several people work on it at once.
+**Take goals labelled `priority` first.** They belong to phase 1, and the end of phase 1 waits for them. You don't have to finish one: you can also reduce it (step 5), so that several people can work on it.
 
-**Phase 2: only when no `priority` goal is free.** Goals labelled `area:phase-2`, most of them in `SectionConjecture/Phase2/`, prove the two inputs that the main theorem still assumes: the p-adic section conjecture and abelian Zilber–Pink. They start large, so reduce them to smaller lemmas first; [`blueprint/Phase2.md`](blueprint/Phase2.md) gives the sources. The rules are the same as for phase 1. `scripts/tasks.py` lists priority goals first.
+**Phase 2: only when no `priority` goal is free.** Goals labelled `area:phase-2`, most of them in `SectionConjecture/Phase2/`, prove the two inputs that the main theorem still assumes: the p-adic section conjecture and abelian Zilber–Pink. They start large, so most need to be reduced first (step 5); [`blueprint/Phase2.md`](blueprint/Phase2.md) gives the sources. The rules are the same as for phase 1. `scripts/tasks.py` lists priority goals first.
 
 Claim by commenting on one of the issues. The comment's first line must be one of these:
 
@@ -145,6 +147,7 @@ lake env lean SectionConjecture/Path/To/File.lean
 - **Do not change the statement.** That covers the goal's type, name and namespace, and every definition it uses. CI rejects such changes.
 - **If you can prove the whole goal, do that,** even if it takes you several hours. Splitting has a price: a review, and someone else has to learn the context. Split to share the work, not to make the steps small.
 - **If the goal is too big,** reduce it. Prove it from new auxiliary lemmas, each stated with `sorry`, and push that.
+  - **Split for mathematical reasons.** Understand first how the proof goes, from what is written down: the manuscript and its addendum, this repository and its issues, openai/math and its preprints, the literature. Then split the goal along the real steps of that proof, and say in the pull request why you split it there. Being stuck or a long Lean proof is not a reason.
   - This counts as progress and merges like a proof. Each new `sorry` becomes a new issue that anyone can take.
   - Each new lemma must be **true**, strictly smaller than the goal, and stated faithfully to the manuscript.
   - **Prove at once what takes you minutes.** Leave a `sorry` only for a real piece of work: every one costs a review, an issue and a claim.
