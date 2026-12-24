@@ -29,6 +29,14 @@ open CategoryTheory TauCeti Standard ContRepresentation PartI
 
 open scoped Semidirect
 
+/-- Left translation on `Γ/U` commutes with right multiplication. -/
+theorem smul_mul_quotient {Γ : Type*} [Group Γ] (U : Subgroup Γ) [U.Normal] (γ : Γ)
+    (a x : Γ ⧸ U) : γ • (a * x) = (γ • a) * x := by
+  induction a using QuotientGroup.induction_on with
+  | H a =>
+    induction x using QuotientGroup.induction_on with
+    | H x => exact congrArg QuotientGroup.mk (mul_assoc γ a x).symm
+
 section Comap
 
 variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D]
@@ -52,19 +60,20 @@ theorem continuous_gammaComap : Continuous (gammaComap ρ ι) :=
   SemidirectTop.continuous_iff.mpr ⟨SemidirectTop.continuous_left,
     (continuous_subtype_val.comp SemidirectTop.continuous_right).subtype_mk _⟩
 
-/-- The preimage in `Γ_v` of an open normal subgroup of `Γ`. -/
-def gammaComapONS (U : OpenNormalSubgroup (Gamma ρ)) : OpenNormalSubgroup (Gamma (ρ.comp ι)) where
-  toOpenSubgroup := OpenSubgroup.comap (gammaComap ρ ι) (continuous_gammaComap ρ ι) U.toOpenSubgroup
-  isNormal' := U.isNormal'.comap _
-
-theorem gammaComapONS_toSubgroup (U : OpenNormalSubgroup (Gamma ρ)) :
-    (gammaComapONS ρ ι U).toSubgroup = U.toSubgroup.comap (gammaComap ρ ι) :=
-  rfl
+/-- The preimage in `Γ_v` of an open normal subgroup of `Γ`: TauCeti's
+`OpenNormalSubgroup.comap` along `gammaComap`, so that `mem_comap`, `toSubgroup_comap`,
+`comap_comap` and `continuous_mk_comap` apply to it. -/
+abbrev gammaComapONS (U : OpenNormalSubgroup (Gamma ρ)) : OpenNormalSubgroup (Gamma (ρ.comp ι)) :=
+  U.comap (gammaComap ρ ι) (continuous_gammaComap ρ ι)
 
 /-- The injection `Γ_v/U_v → Γ/U` induced by `gammaComap`. -/
 def gammaComapQuot (U : OpenNormalSubgroup (Gamma ρ)) :
     Gamma (ρ.comp ι) ⧸ (gammaComapONS ρ ι U).toSubgroup →* Gamma ρ ⧸ U.toSubgroup :=
   QuotientGroup.map _ _ (gammaComap ρ ι) le_rfl
+
+theorem gammaComapQuot_injective (U : OpenNormalSubgroup (Gamma ρ)) :
+    Function.Injective (gammaComapQuot ρ ι U) :=
+  TauCeti.QuotientGroup.map_injective_of_eq_comap (gammaComap ρ ι) U.toSubgroup rfl
 
 @[simp]
 theorem gammaComapQuot_mk (U : OpenNormalSubgroup (Gamma ρ)) (a : Gamma (ρ.comp ι)) :
@@ -162,15 +171,6 @@ variable (ρ) in
 abbrev intTwistRep (e : ℕ) : TopRep ℤ_[p] (OuterPullback ρ) :=
   twistRep ((χ ^ e).comp (OuterPullback.proj ρ)) (trivialRep ℤ_[p] ℤ_[p] (OuterPullback ρ))
 
-omit [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace G'] [IsTopologicalGroup G'] in
-/-- Left translation on `Γ/U` commutes with right multiplication. -/
-theorem smul_mul_quotient (U : OpenNormalSubgroup (Gamma ρ)) (γ : Gamma ρ)
-    (a x : Gamma ρ ⧸ U.toSubgroup) : γ • (a * x) = (γ • a) * x := by
-  induction a using QuotientGroup.induction_on with
-  | H a =>
-    induction x using QuotientGroup.induction_on with
-    | H x => exact congrArg QuotientGroup.mk (mul_assoc γ a x).symm
-
 variable [∀ U : OpenNormalSubgroup (Gamma (ρ.comp ι)), Finite (Gamma (ρ.comp ι) ⧸ U.toSubgroup)]
 
 open scoped Classical in
@@ -178,8 +178,8 @@ open scoped Classical in
 `(δ_α, δ_β) ↦ δ_{α⁻¹β}` (draft §5, splitglobal.tex l.414–420), as a pairing of representations
 of `Π_v` with values in `ℤ_p(2)`: `(φ, ψ) ↦ ∑_α φ(α) ψ(α x)`, where `α x` is the product in `Γ/U`
 of the image of `α ∈ Γ_v/U_v` and `x`. "This is invariant under simultaneous left translations.
-The target has trivial action apart from twist `(2)`." At `x = 1` it is the dot product of P2 on
-the image of `Γ_v/U_v` in `Γ/U`. -/
+The target has trivial action apart from twist `(2)`." At `x = 1` it is the regular dot product
+`∑_α φ(α) ψ(ᾱ)` along `Γ_v/U_v ↪ Γ/U`, where `ᾱ` is the image of `α`. -/
 def dotLevel (U : OpenNormalSubgroup (Gamma ρ)) (x : Gamma ρ ⧸ U.toSubgroup) :
     TopPairing (twistPermRep p (s.comap ι hι) (χ.comp ι) (gammaComapONS ρ ι U).toSubgroup)
       (TopRep.res (OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ)
