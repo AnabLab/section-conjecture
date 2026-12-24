@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.MetroResidueDisk
 import SectionConjecture.PartI.KummerGenus
+import SectionConjecture.PartI.GenericValuation
 
 /-!
 # The residue curves of a Kummer cover (§3, step D3)
@@ -8,8 +9,11 @@ Step D3 of the plan for Lemma 4.1 (#868, #869): the computation of draft §3 (`m
 in the language of valuations. Its output is what the criterion S1 (#870) turns into good
 reduction of the Jacobian. The form is agreed on #870.
 
-Let `F/ℂ_p` be a function field with a valuation subring `O_Y` over `𝒪_{ℂ_p}` whose residue field
-`F_0` is a function field over `κ = 𝔽̄_p` of the same genus (good reduction). Let `f ∈ F^×` be a
+Let `F/ℂ_p` be the function field of a curve `X` with a good model `𝒳` over `𝒪_{ℂ_p}`, and `O_Y`
+the valuation of the generic point of the special fibre (`GoodModel.IsSpecialFibreValuation`,
+`GenericValuation.lean`). Its residue field `F_0` is a function field over `κ = 𝔽̄_p` of the same
+genus. D3 takes the model as input (decision on #869, issuecomment-8028466433), because Lemma 4.1
+has it and the proof of D3.8 needs it. Let `f ∈ F^×` be a
 unit at `O_Y` with `div f ∈ p^N Div(F)` and `f̄` not a `p`-th power, and `F_D = F(f^{1/p^N})`.
 Then `exists_residueCurves_kummer` gives finitely many valuation subrings `w` of `F_D` over
 `𝒪_{ℂ_p}`:
@@ -55,7 +59,7 @@ Since `2g < p`, every zero of `df̄/f̄` has order at most `2g − 2 ≤ p − 3
 
 noncomputable section
 
-open IsLocalRing
+open IsLocalRing AlgebraicGeometry CategoryTheory
 
 namespace SectionConjecture
 
@@ -66,9 +70,11 @@ variable (p : ℕ) [Fact p.Prime]
 /-- **D3.8: residue disks at the zeros of the special differential** (draft §3, `metrodisks.tex`
 l.62–80 and l.95–102).
 
-Setting: `F/ℂ_p` is a function field of genus `g` with `2g < p`, and `O_Y` (an `OverInt p F`) is a
-valuation subring over `𝒪_{ℂ_p}` whose residue field `F_0` is a function field over `κ = 𝔽̄_p` of
-the same genus `g`, i.e. `F` has good reduction at `O_Y`. The element `f ∈ F^×` has `|f|_Y = 1`
+Setting: `F/ℂ_p` is the function field of a curve `X` of genus `g` with `2g < p` (through the flat
+monomorphism `η : Spec F → X`), `𝒳` is a good model of `X` over `𝒪_{ℂ_p}`, and `O_Y` (an
+`OverInt p F`) is the valuation of the generic point of its special fibre
+(`GoodModel.IsSpecialFibreValuation`). Its residue field `F_0` is a function field over
+`κ = 𝔽̄_p` of the same genus `g`. The element `f ∈ F^×` has `|f|_Y = 1`
 and `div f ∈ p^N Div(F)` with `N ≥ 1`, and its residue `f̄ ∈ F_0` is not a `p`-th power. So
 `df̄/f̄` is a nonzero regular differential on the special fibre `Y_0`, the curve with function
 field `F_0`. (For `N = 0` it isn't: `df̄/f̄` has poles at the zeros and poles of `f̄`, and the
@@ -83,19 +89,21 @@ Claim: there are finitely many residue disks `D_i` of `O_Y` (`ResidueDisk`, in
   is `O_Y`;
 * `Σ_i (b_i − 1) = 2g − 2`.
 
-Proof. Since `κ(O_Y)` is a function field of genus `g(F)`, `F` has a smooth proper model `𝒳` over
-`𝒪_{ℂ_p}` with `O_Y = 𝒪_{𝒳,η}` for the generic point `η` of the special fibre (the genus formula,
-M. Baker, S. Payne, J. Rabinoff, *On the structure of non-archimedean analytic curves*, Contemp.
-Math. 605 (2013), Remarks 4.17–4.18; it can be defined over a finite extension). For a closed
+Proof. `O_Y = 𝒪_{𝒳,ξ}` for the generic point `ξ` of the special fibre. For a closed
 point `x` of the special fibre, take `R = 𝒪_{𝒳,x}`, `t` a lift of a uniformizer at `x`, and the
-expansion on the residue disk `]x[`, which `t` identifies with the open unit disk. As `O_Y` is the
-only point with centre `η`, a valuation subring containing `𝒪_{𝒳,x}` and `𝒪_{𝒳,x'}` for `x ≠ x'`
-has centre `η`, so it is `O_Y`. Since `div f = p^N D` and `f` is a unit at `η`, near `x` we have
+expansion on the residue disk `]x[`, which `t` identifies with the open unit disk: a
+standard-smooth chart makes `𝒪[t] → 𝒪_{𝒳,x}` étale, and `x` lifts to `𝒪_{𝒳,x} → 𝒪[[T]]` over the
+Henselian `𝒪[[T]]`. As `O_Y` is the only valuation with centre `ξ`, a valuation subring containing
+`𝒪_{𝒳,x}` and `𝒪_{𝒳,x'}` for `x ≠ x'` has centre `ξ`, so it is `O_Y`. Since `div f = p^N D` and
+`f` is a unit at `ξ`, near `x` we have
 `f = (unit) h^{p^N}`, and `a = f h^{−p^N}`. Then `dā/ā = df̄/f̄` is regular and nonzero, since
 `f̄` is not a `p`-th power, and its zeros have total order `2g − 2`. Each order is at most
 `2g − 2 < p − 2`. Needs further decomposition. -/
 theorem exists_residueDisks_kummer {F : Type} [Field F] [Algebra ℂ_[p] F]
     (hF : TauCeti.IsFunctionField ℂ_[p] F) (OY : OverInt p F)
+    (X : SmoothProjCurve ℂ_[p]) (𝒳 : X.GoodModel (PadicComplexInt p))
+    (η : SAV.spec ℂ_[p] F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left)
+    (hY : 𝒳.IsSpecialFibreValuation η OY)
     (hF0 : TauCeti.IsFunctionField (κ p) (ResidueField OY.1))
     (hgenus : TauCeti.genus (κ p) (ResidueField OY.1) = TauCeti.genus ℂ_[p] F)
     (hp : 2 * TauCeti.genus ℂ_[p] F < p) {N : ℕ} (hN : N ≠ 0) (f : Fˣ)
@@ -204,8 +212,10 @@ def OverInt.restrict {F FD : Type} [Field F] [Algebra ℂ_[p] F] [Field FD] [Alg
 /-- **Step D3: the residue curves of a Kummer cover** (draft §3, `metrodisks.tex` l.80–215; plan
 #868, item #869; the form agreed with S1 on #870).
 
-Let `F/ℂ_p` be a function field and `O_Y` a valuation subring over `𝒪_{ℂ_p}` whose residue field
-`F_0` is a function field over `κ = 𝔽̄_p` of the genus `g` of `F`, with `2g < p`. Let `f ∈ F^×` be
+Let `F/ℂ_p` be the function field of a curve `X` (through the flat monomorphism `η : Spec F → X`)
+with a good model `𝒳` over `𝒪_{ℂ_p}`, and `O_Y` the valuation of the generic point of the special
+fibre (`GoodModel.IsSpecialFibreValuation`). Its residue field `F_0` is a function field over
+`κ = 𝔽̄_p` of the genus `g` of `F`, with `2g < p`. Let `f ∈ F^×` be
 a unit at `O_Y` with `div f ∈ p^N Div(F)` and `f̄` not a `p`-th power, and let `F_D = F(u)` with
 `u^{p^N} = f` and `[F_D : F] = p^N`. Then there is a finite set `ws` of valuation subrings of `F_D`
 over `𝒪_{ℂ_p}` whose residue fields are function fields over `κ`, with `Σ_{w ∈ ws} g(κ(w)) =
@@ -225,6 +235,9 @@ the ring of their disk, and the disks are disjoint. So the genera add up to
 (`KummerGenus.genus_add_pow_eq_kummer`). For `N = 0`, `ws = {w_0}` and `g(F_D) = g`. -/
 theorem exists_residueCurves_kummer {F : Type} [Field F] [Algebra ℂ_[p] F]
     (hF : TauCeti.IsFunctionField ℂ_[p] F) (OY : OverInt p F)
+    (X : SmoothProjCurve ℂ_[p]) (𝒳 : X.GoodModel (PadicComplexInt p))
+    (η : SAV.spec ℂ_[p] F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left)
+    (hY : 𝒳.IsSpecialFibreValuation η OY)
     (hF0 : TauCeti.IsFunctionField (κ p) (ResidueField OY.1))
     (hgenus : TauCeti.genus (κ p) (ResidueField OY.1) = TauCeti.genus ℂ_[p] F)
     (hp : 2 * TauCeti.genus ℂ_[p] F < p) {N : ℕ} (f : Fˣ) (hfY : OY.1.valuation f = 1)
@@ -256,7 +269,7 @@ theorem exists_residueCurves_kummer {F : Type} [Field F] [Algebra ℂ_[p] F]
     · intro w hw hne
       exact absurd (Finset.mem_singleton.mp hw) hne
   obtain ⟨ι, _, D, a, b, g, hb, ha, hlow, hbm, hag, hdisj, hsum⟩ :=
-    exists_residueDisks_kummer p hF OY hF0 hgenus hp hN.ne' f hfY hdiv hnp
+    exists_residueDisks_kummer p hF OY X 𝒳 η hη hY hF0 hgenus hp hN.ne' f hfY hdiv hnp
   have hp2 : p ≠ 2 := by
     rintro rfl
     omega
