@@ -150,9 +150,9 @@ omit [∀ n : ℕ, Finite (Gamma (ρ.comp ιG) ⧸ gammaSubgroup (ρ.comp ιG) (
     (isImageStable_bnwSubgroup hL hW b n))] in
 set_option maxHeartbeats 400000 in
 /-- **The local class of the restricted system** (draft §5, l.174–183): if `c` is the class of the
-global system `Y` at the level `T/p^n`, then for the isomorphism `φ` of a compatible local comparison,
-the class of the system obtained by restricting `Y` to `Π_v` and pushing it to `T_{b,n}` is the image
-of `loc_v c` under `T_pJ_n → T_pJ_{C_n} → T_pJ'_n`. -/
+global system `Y` at the level `T/p^n`, then for the isomorphism `φ` of a compatible local
+comparison, the class of the system obtained by restricting `Y` to `Π_v` and pushing it to
+`T_{b,n}` is the image of `loc_v c` under `T_pJ_n → T_pJ_{C_n} → T_pJ'_n`. -/
 theorem isTateClassZ_localPush_res
     (ℒ : LocalLevelComparison (s.comap ιG hιc) (χ.comp ιG) hW (hρ.comp hιc) (hχ.comp hιc) hqv hH
       W' qZ 𝒥Z isoC 𝒥C)
@@ -328,7 +328,8 @@ theorem pow_smul_lam_mem
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨P, rfl⟩
   obtain ⟨t, ht, R', m, hm, h⟩ := hS (AbelianVariety.pointHom
-    (((𝒞.𝒥 n).baseChange k).pushforward (𝒥C n) φ.hom) k (AV.toBaseChange (k := k) (ofTC (𝒞.𝒥 n).J) P))
+    (((𝒞.𝒥 n).baseChange k).pushforward (𝒥C n) φ.hom) k
+      (AV.toBaseChange (k := k) (ofTC (𝒞.𝒥 n).J) P))
   have key := lam_kummer_splitnorm (𝒢 := 𝒢) (hV := hV) (W' := W') (qZ := qZ) (𝒥Z := 𝒥Z)
     (Cn := Cn) (isoC := isoC) (𝒥C := 𝒥C) n htf (lam.comp E.toAddMonoidHom)
     (fun Q ↦ ℒ.lam_kummer_pushPullEnd n lam hlam E hE Q) hm h

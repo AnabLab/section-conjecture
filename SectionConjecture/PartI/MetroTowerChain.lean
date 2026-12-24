@@ -69,7 +69,8 @@ variable {K₀ : Type} [Field K₀] {A B : AlgebraicGeometry.AbelianVariety K₀
 
 /-- The map of points of a product of homomorphisms (the pointwise group law) is the sum. -/
 theorem AbelianVariety.pointHom_mul (f g : A ⟶ B) :
-    AbelianVariety.pointHom (f * g) R = AbelianVariety.pointHom f R + AbelianVariety.pointHom g R := by
+    AbelianVariety.pointHom (f * g) R =
+      AbelianVariety.pointHom f R + AbelianVariety.pointHom g R := by
   ext P
   change Additive.toMul P ≫ AlgebraicGeometry.AbelianVariety.Hom.toOverHom (f * g) =
     (Additive.toMul P ≫ AlgebraicGeometry.AbelianVariety.Hom.toOverHom f) *
@@ -89,14 +90,16 @@ theorem AbelianVariety.pointHom_div (f g : A ⟶ B) :
 
 theorem AbelianVariety.pointHom_zpow (f : A ⟶ B) (n : ℤ) :
     AbelianVariety.pointHom (f ^ n) R = n • AbelianVariety.pointHom f R :=
-  congrArg Multiplicative.toAdd (map_zpow (AbelianVariety.pointHomMonoidHom (A := A) (B := B) R) f n)
+  congrArg Multiplicative.toAdd
+    (map_zpow (AbelianVariety.pointHomMonoidHom (A := A) (B := B) R) f n)
 
 /-- The points map of `n • 1 - e` in the endomorphism ring. -/
 theorem AbelianVariety.pointHom_zsmul_one_sub (n : ℤ) (e : AlgebraicGeometry.AbelianVariety.End A)
     (P : (ofTC A).Point R) :
     AbelianVariety.pointHom (AlgebraicGeometry.AbelianVariety.End.toHom (n • 1 - e)) R P =
       n • P - AbelianVariety.pointHom (AlgebraicGeometry.AbelianVariety.End.toHom e) R P := by
-  rw [AlgebraicGeometry.AbelianVariety.End.toHom_sub, AlgebraicGeometry.AbelianVariety.End.toHom_zsmul,
+  rw [AlgebraicGeometry.AbelianVariety.End.toHom_sub,
+    AlgebraicGeometry.AbelianVariety.End.toHom_zsmul,
     AlgebraicGeometry.AbelianVariety.End.toHom_one, AbelianVariety.pointHom_div,
     AbelianVariety.pointHom_zpow, AbelianVariety.pointHom_id]
   rfl

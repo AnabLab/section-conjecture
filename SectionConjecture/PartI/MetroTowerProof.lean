@@ -24,6 +24,7 @@ import SectionConjecture.PartI.PointOverBaseChange
 import SectionConjecture.PartI.SplitTate
 import SectionConjecture.PartI.GammaTopology
 import SectionConjecture.PartI.EmbCpLogarithm
+import SectionConjecture.PartI.RetainedTranslations
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 
 /-!
@@ -54,45 +55,14 @@ open scoped Semidirect in
 /-- A subgroup `M ⋊ G` of `Γ` with `M ⊇ T^q` is open. -/
 theorem isOpen_gammaSubgroup_of_powSubgroup_le {D : Type} [Group D] [TopologicalSpace D]
     [IsTopologicalGroup D] [CompactSpace D] [TotallyDisconnectedSpace D] {G : Type} [Group G]
-    (ρ : G →* ContinuousOut D) (hD : IsTopologicallyFinitelyGenerated D) {M : Subgroup (TopologicalAbelianization D)}
+    (ρ : G →* ContinuousOut D) (hD : IsTopologicallyFinitelyGenerated D)
+    {M : Subgroup (TopologicalAbelianization D)}
     (hM : IsImageStable ρ M) {q : ℕ} (hq : q ≠ 0)
     (h : powSubgroup (TopologicalAbelianization D) q ≤ M) :
     IsOpen (gammaSubgroup ρ M hM : Set (Gamma ρ)) :=
   have := isTopologicalGroup_gamma ρ hD
   Subgroup.isOpen_mono (H₁ := gammaLevel ρ q) (fun _ hγ ↦ h hγ)
     (isOpen_setOf_left_mem_powSubgroup ρ hD hq)
-
-namespace DeckComparison
-
-variable {K F : Type} [Field K] [Field F] [Algebra K F] [CharZero K] [CharZero F]
-  {f : GK K F → Pi1 K F} {p : ℕ} [Fact p.Prime] {𝒞 : CoverTower f p}
-  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  {ρ : G →* ContinuousOut (GeomProP K F p)} {s : AbelianSplitting ρ} {χ : G →* ℤ_[p]ˣ}
-  [∀ n : ℕ, Finite (Gamma ρ ⧸ gammaLevel ρ (p ^ n))] {hρ : Continuous ρ} {hχ : Continuous χ}
-  {hq : ∀ n : ℕ, IsOpen (gammaLevel ρ (p ^ n) : Set (Gamma ρ))}
-  {r : Pi1 K F →* OuterPullback ρ} {ιK : Kbar K F ≃ₐ[K] AlgebraicClosure K}
-
-/-- **The translations `a_H`** (draft §5, `eq:diffprod`, splitglobal.tex l.427–432: "for each
-`H ∈ ℋ` choose a nonzero `a_H ∈ H`"; work item #1235). There are finitely many elements `a` of
-`T = Δ^ab` such that every subgroup of `T/p^n` in `levelSet ℋ n` contains one of them, at every
-level `n` at once, and each `a` has infinite order in `Γ` while `a^{p^m} → 1`.
-
-Proof sketch. Take `a_H = θT⁻¹(h_H)` for a nonzero `h_H ∈ H`, for `H ∈ ℋ` and for `H = T`
-(`levelSubgroups` uses `insert ⊤ ℋ`; `T ≠ 0` because `g ≥ 2`). By `θ_mk`, `θ n` maps `a_H` mod
-`p^n` into the image of `H`. `T_pJ_X` is torsion-free, so `a_H` has infinite order, and `Δ^ab` is
-pro-`p`, so `a_H^{p^m} → 1`. -/
-theorem exists_translations_mem_levelSet (𝒟 : DeckComparison 𝒞 s χ hρ hχ hq r ιK)
-    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
-    (hD : IsTopologicallyFinitelyGenerated (GeomProP K F p)) {ℋ : Set (Submodule ℤ_[p] 𝒞.T)}
-    (hℋ : ℋ.Finite) (hℋ₀ : ∀ H ∈ ℋ, H ≠ ⊥) :
-    ∃ as : List (TopologicalAbelianization (GeomProP K F p)),
-      (∀ n, ∀ S ∈ 𝒟.levelSet ℋ n, ∃ a ∈ as, (a : TLevel (GeomProP K F p) (p ^ n)) ∈ S) ∧
-      ∀ a ∈ as, (∀ m : ℕ, (SemidirectProduct.inl a : Gamma ρ) ^ p ^ m ≠ 1) ∧
-        ∀ U : OpenNormalSubgroup (Gamma ρ), ∃ m : ℕ,
-          (SemidirectProduct.inl a : Gamma ρ) ^ p ^ m ∈ U := by
-  sorry
-
-end DeckComparison
 
 namespace SplitLocal
 
@@ -307,7 +277,8 @@ theorem metrotower [NumberField K] (hF : IsCurveFunctionField K F)
   have hμ' : μ' ≠ 0 := by
     change pairMeasure S p k ιk s χ tr d c' ≠ 0
     rw [pairMeasure_rightMul]; exact hμne
-  have hμP : IsPairingMeasure ιG hιGc p s χ tr d c' μ' := isPairingMeasure_pairMeasure S p k ιk s χ tr d c'
+  have hμP : IsPairingMeasure ιG hιGc p s χ tr d c' μ' :=
+    isPairingMeasure_pairMeasure S p k ιk s χ tr d c'
   -- Step 6: Proposition 4.4 for `(L, W, μ')`.
   have hp0 : p ≠ 0 := (Fact.out : p.Prime).ne_zero
   have hqv : ∀ n : ℕ, IsOpen (gammaLevel (ρ.comp ιG) (p ^ n) : Set (Gamma (ρ.comp ιG))) :=
