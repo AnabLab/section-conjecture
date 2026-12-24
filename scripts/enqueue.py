@@ -86,7 +86,8 @@ def main(argv):
     failed = False
     prs = list(pulls())
     for _ in range(4):  # GitHub recomputes the state in the background
-        if not any(p["mergeStateStatus"] == "UNKNOWN" for p in prs):
+        if not any(p["mergeStateStatus"] == "UNKNOWN" and not p["isDraft"] and not p["mergeQueueEntry"]
+                   for p in prs):
             break
         time.sleep(10)
         prs = list(pulls())

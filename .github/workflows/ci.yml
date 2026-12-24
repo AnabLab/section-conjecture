@@ -18,23 +18,81 @@ permissions:
 
 jobs:
   # The merge queue has already built and checked the very commit that lands on
-  # main. Find that run, so that its results can be published at once.
+  # main. Find that run, publish its results at once, and store its project build, so
+  # that the next runs compile only what they change. The build on main takes 20 to 30
+  # minutes, and a newer commit usually cancels it before it stores anything.
+  # When all runners are busy, each job on main waits long for one. So this is a single
+  # job, and only the newest waiting commit gets it: the results of the newest are enough.
   queue-run:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    concurrency:
+      group: publish-queue-run
+      cancel-in-progress: false
     permissions:
       actions: read
+      contents: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     outputs:
       id: ${{ steps.find.outputs.id }}
     steps:
       - id: find
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=merge_group&status=success&head_sha=$GITHUB_SHA" \
             --jq '.workflow_runs[0].id // empty')"
           echo "merge queue run: ${id:-none}"
           echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.find.outputs.id != ''
+      - uses: ./.github/actions/publish-main
+        if: steps.find.outputs.id != ''
+        with:
+          run-id: ${{ steps.find.outputs.id }}
+
+      - id: project-build
+        if: steps.find.outputs.id != ''
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/download-artifact@v4
+        with:
+          name: project-build
+          path: /tmp/project-build
+          run-id: ${{ steps.find.outputs.id }}
+          github-token: ${{ github.token }}
+      - id: unpack
+        if: steps.project-build.outcome == 'success'
+        continue-on-error: true
+        run: |
+          mkdir -p .lake/build
+          zstd -q -dc /tmp/project-build/project-build.tar.zst | tar -xf - -C .lake/build
+      # The same path as in the job `build`, or else that job can't restore it.
+      - uses: actions/cache/save@v4
+        if: steps.unpack.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          path: .lake/build
+          key: project-${{ github.sha }}
+      # Contributors' machines get the same build from here (scripts/project-cache.py).
+      - name: Publish the build for contributors
+        if: steps.unpack.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ! gh release view project-builds >/dev/null 2>&1; then
+            gh release create project-builds --prerelease --title "Compiled project" \
+              --notes "This project's compiled modules, for the latest commits on main. scripts/cache-get.sh fetches them."
+          fi
+          mv /tmp/project-build/project-build.tar.zst "/tmp/$GITHUB_SHA.tar.zst"
+          gh release upload project-builds "/tmp/$GITHUB_SHA.tar.zst" --clobber
+          gh release view project-builds --json assets \
+              --jq '.assets | sort_by(.createdAt) | reverse | .[30:][].name' \
+            | while read -r old; do gh release delete-asset project-builds "$old" --yes; done
 
   build:
     runs-on: ubuntu-latest
@@ -150,12 +208,20 @@ jobs:
           # A pull request was merged with main as it was when this run began. The
           # newest state may have goals that were added since, which would look
           # deleted here. The merge queue compares with the newest state.
-          base="$(git rev-parse HEAD^1)"
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] && published "check-$base.tar.gz"; then
-            echo "comparing with main at $base"
-          else
-            published check.tar.gz || echo "nothing published for main yet"
+          # When several pull requests land together, only the last one's state is
+          # published. For the others, take the newest state before them: goals that
+          # were added in between just look new.
+          state=check.tar.gz
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base="$(git rev-parse HEAD^1)"
+            gh release view check-main --repo "$GITHUB_REPOSITORY" --json assets \
+              --jq '.assets[].name' > /tmp/states || true
+            for c in $(gh api "repos/$GITHUB_REPOSITORY/commits?sha=$base&per_page=50" --jq '.[].sha'); do
+              if grep -qxF "check-$c.tar.gz" /tmp/states; then state="check-$c.tar.gz"; break; fi
+            done
+            echo "merged with main at $base, comparing with $state"
           fi
+          published "$state" || published check.tar.gz || echo "nothing published for main yet"
 
       - name: Checks
         run: scripts/check.sh /tmp/main/tasks.lock
@@ -170,7 +236,7 @@ jobs:
         if: github.event_name != 'pull_request'
         run: find .lake/build -name '*.setup.json' -delete
 
-      # When this commit lands on main, the job `project-cache` stores this build
+      # When this commit lands on main, the job `queue-run` stores this build
       # for the next runs. Merging doesn't depend on it.
       - name: Pack the project build
         id: project-pack
@@ -193,7 +259,7 @@ jobs:
           retention-days: 1
           compression-level: 0
 
-      # Usually `project-cache` has stored this commit already; then this does nothing.
+      # Usually `queue-run` has stored this commit already; then this does nothing.
       - name: Save project oleans
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/cache/save@v4
@@ -257,59 +323,26 @@ jobs:
 
   publish:
     needs: [queue-run, build]
-    # After the queue run's results are found, or else after the build here.
+    # When the queue's results were not found or not published.
     if: >-
       !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
-      needs.queue-run.outputs.id == '' && needs.build.result == 'success'
-    uses: ./.github/workflows/publish.yml
+      (needs.queue-run.outputs.id == '' || needs.queue-run.result != 'success') &&
+      needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish-main
+      cancel-in-progress: false
     permissions:
       actions: read
       contents: write
       issues: write
-    with:
-      run-id: ${{ github.run_id }}
-
-  # Stores the project build of the merge queue's run for this commit at once, so
-  # that the next runs compile only what they change. The build on main takes 20
-  # to 30 minutes, and a newer commit usually cancels it before it stores anything.
-  # Contributors' machines get the same build from the release `project-builds`.
-  project-cache:
-    needs: queue-run
-    if: needs.queue-run.outputs.id != ''
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/publish-main
         with:
-          name: project-build
-          path: /tmp/project-build
-          run-id: ${{ needs.queue-run.outputs.id }}
-          github-token: ${{ github.token }}
-      - run: |
-          mkdir -p .lake/build
-          zstd -q -dc /tmp/project-build/project-build.tar.zst | tar -xf - -C .lake/build
-      # The same path as in the job `build`, or else that job can't restore it.
-      - uses: actions/cache/save@v4
-        with:
-          path: .lake/build
-          key: project-${{ github.sha }}
-      # scripts/project-cache.py downloads these.
-      - name: Publish the build for contributors
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          if ! gh release view project-builds >/dev/null 2>&1; then
-            gh release create project-builds --prerelease --title "Compiled project" \
-              --notes "This project's compiled modules, for the latest commits on main. scripts/cache-get.sh fetches them."
-          fi
-          mv /tmp/project-build/project-build.tar.zst "/tmp/$GITHUB_SHA.tar.zst"
-          gh release upload project-builds "/tmp/$GITHUB_SHA.tar.zst" --clobber
-          gh release view project-builds --json assets \
-              --jq '.assets | sort_by(.createdAt) | reverse | .[30:][].name' \
-            | while read -r old; do gh release delete-asset project-builds "$old" --yes; done
+          run-id: ${{ github.run_id }}
 
   # Uploads the dependency cache that the build on main packed.
   dependency-cache:
@@ -328,20 +361,12 @@ jobs:
           path: /tmp/dependency-cache
       - run: scripts/cache-put.sh --upload /tmp/dependency-cache
 
-  publish-early:
-    needs: queue-run
-    if: needs.queue-run.outputs.id != ''
-    uses: ./.github/workflows/publish.yml
-    permissions:
-      actions: read
-      contents: write
-      issues: write
-    with:
-      run-id: ${{ needs.queue-run.outputs.id }}
-
   report:
     needs: build
-    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # A build that a newer commit replaced (cancelled) says nothing.
+    if: >-
+      always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      (needs.build.result == 'success' || needs.build.result == 'failure')
     runs-on: ubuntu-latest
     permissions:
       issues: write

@@ -1,5 +1,7 @@
 import SectionConjecture.PartI.MetroClassesEdge
 import SectionConjecture.Standard.GlobalGaloisCohomology
+import SectionConjecture.Foundations.HochschildSerreSurjective
+import TauCeti.RepresentationTheory.Homological.ContCohomology.InnerConjugation
 
 /-!
 # The classes `c_n` with `ℤ_p` coefficients, and the surjectivity of the edge map
@@ -23,8 +25,10 @@ use `H = gammaLevel ρ q`, the local ones (l.174–183) the quotients `T_{b,n}`.
 * `levelEdgeMod_mem_levelEdgeSystem`: for a centre-free `Δ` and `z` of geometric degree zero,
   `(levelEdgeMod m z)_m` is a compatible system. `metroClassSystem` is the case
   `z = spec x c`: the class `c_n` with `ℤ_p` coefficients (`eq:metroclasses`).
-* `levelEdge_surjective` (`sorry`): at each finite level the edge map is onto, for
-  `G = G_{K,S}` with `p` odd and in `S` (l.164–168).
+* `levelEdge_surjective`: at each finite level the edge map is onto, for `G = G_{K,S}` with `p`
+  odd and in `S` (l.164–168). Proved from #760's `edge_surjective` and `cd_p G_{K,S} ≤ 2`
+  (`Standard.subsingleton_continuousCohomology_galS`), moved along `Π ⧸ incl(Δ) ≅ G_{K,S}` by
+  `injective_map_of_rightInverse`.
 * `exists_levelEdgeMod_eq` (`sorry`): the same with `ℤ_p` coefficients. Every compatible system
   is the edge system of a class of geometric degree zero. P3 (#708) uses this.
 
@@ -154,6 +158,34 @@ theorem metroClassSystem_mem [T2Space (OuterPullback ρ)] (hc : Subgroup.center 
 
 end MetroSystem
 
+section Transport
+
+variable {k : Type} [CommRing k] [TopologicalSpace k]
+  {G H : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
+  [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+
+/-- Pullback along a continuous homomorphism `φ : H → G` with a continuous right inverse is
+injective on the continuous cohomology of smooth discrete `G`-modules. -/
+theorem injective_map_of_rightInverse (φ : H →ₜ* G) (ψ : G →ₜ* H) (hφψ : ∀ g, φ (ψ g) = g)
+    (X : TopRep.{0} k G) (hX : IsSmoothDiscrete k X) (n : ℕ) :
+    Function.Injective (ContinuousCohomology.map φ (𝟙 (TopRep.res (φ : H →* G) X)) n) := by
+  let g : TopRep.res (ψ : G →* H) (TopRep.res (φ : H →* G) X) ⟶ X :=
+    TopRep.ofHom ⟨ContinuousLinearMap.id k X.V, fun q ↦ ContinuousLinearMap.ext fun v ↦
+      show X.ρ (φ (ψ q)) v = X.ρ q v by rw [hφψ]⟩
+  have h := ContinuousCohomology.map_comp φ ψ (𝟙 (TopRep.res (φ : H →* G) X)) g n
+  rw [TauCeti.ContinuousCohomology.map_eq_id_of_inner (X := X) 1 (φ.comp ψ)
+    (fun x ↦ by simp [hφψ]) _ ?hf hX n] at h
+  rotate_left
+  · intro v
+    rw [map_one]
+    rfl
+  intro a b hab
+  have := congrArg (ContinuousCohomology.map ψ g n) hab
+  rw [← CategoryTheory.comp_apply, ← CategoryTheory.comp_apply, ← h] at this
+  simpa using this
+
+end Transport
+
 section Surjective
 
 variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F] [CharZero F]
@@ -167,22 +199,73 @@ variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F] [CharZer
 /-- **The edge map is onto at each finite level** (draft §5, splitglobal.tex l.164–168: "On
 the kernel of geometric degree the edge map is onto the middle term. There is no incoming
 differential to bidegree `(1,1)`, and the only possible outgoing target in degree three of
-`G_{K,S}` vanishes for odd `p` by cohomological dimension"). Let `K` be a number field, `F/K`
-the function field of a curve, `S` a finite set of primes containing the odd prime `p`, and
-`ρ : G_{K,S} → Out(Δ)` a continuous outer action on `Δ = GeomProP K F p`. Then every class of
-`H¹(Π ⧸ incl(Δ), H¹(incl(Δ), ℤ/p^m[Γ/H](1)))` is the edge class of a class of `H²(Π, M)₁`, for
-any open subgroup `H ≤ Γ` of finite index (`H = gammaLevel ρ q` in l.164–168).
+`G_{K,S}` vanishes for odd `p` by cohomological dimension"). Let `K` be a number field, `S` a
+finite set of primes containing the odd prime `p`, and `ρ : G_{K,S} → Out(Δ)` a continuous outer
+action on `Δ = GeomProP K F p`. Then every class of `H¹(Π ⧸ incl(Δ), H¹(incl(Δ),
+ℤ/p^m[Γ/H](1)))` is the edge class of a class of `H²(Π, M)₁`, for any open subgroup `H ≤ Γ` of
+finite index (`H = gammaLevel ρ q` in l.164–168).
 
-Proof sketch: by #760's `edge_surjective`, it suffices that
-`H³(Π ⧸ incl(Δ), M^{incl(Δ)}) = 0`. Now `M^{incl(Δ)} ⊆ ℤ/p^m[Γ/H]` is finite of odd `p`-power
-order, with `p ∈ S`. Moving along `Π ⧸ incl(Δ) ≅ G_{K,S}` (`toQuotientGeomKernel`), this is
-`Standard.subsingleton_continuousCohomology_galS`. -/
-theorem levelEdge_surjective (hF : IsCurveFunctionField K F) (hp : Odd p) (hpS : p ∈ S)
+By #760's `edge_surjective`, it suffices that `H³(Π ⧸ incl(Δ), M^{incl(Δ)}) = 0`. The module
+`M^{incl(Δ)}` is a subgroup of the finite `p`-group `M`, so its order is an odd power of `p`, and
+`p ∈ S`. Moving along `Π ⧸ incl(Δ) ≅ G_{K,S}` (`toQuotientGeomKernel`,
+`injective_map_of_rightInverse`), this is `Standard.subsingleton_continuousCohomology_galS`. -/
+theorem levelEdge_surjective (_hF : IsCurveFunctionField K F) (hp : Odd p) (hpS : p ∈ S)
     (hρ : Continuous ρ) (hχ : Continuous χ) (hH : IsOpen (H : Set (Gamma ρ)))
     (m : ℕ) (w : LevelEdgeH p s χ H hρ hχ hH m) :
     ∃ z ∈ restrictionKernel (OuterPullback ρ) (LevelMod p s χ H m) (geomKernel ρ),
       edge (levelEdgeCoeffs p s χ H m hρ hχ hH) z = w := by
-  sorry
+  classical
+  have := LevelMod.continuousSMul p s χ H m hρ hχ hH
+  have := compactSpace_geomKernel ρ
+  have : NeZero (p ^ m) := ⟨pow_ne_zero _ (Fact.out : p.Prime).ne_zero⟩
+  have hN : IsClosed ((geomKernel ρ : Subgroup (OuterPullback ρ)) : Set (OuterPullback ρ)) :=
+    (isCompact_iff_compactSpace.mpr ‹CompactSpace (geomKernel ρ)›).isClosed
+  refine edge_surjective (levelEdgeCoeffs p s χ H m hρ hχ hH) hN ?_ w
+  let M := FixedPoints.addSubgroup (geomKernel ρ) (LevelMod p s χ H m)
+  let X := ofDiscreteModule ℤ (OuterPullback ρ ⧸ geomKernel ρ) M
+  have : IsClosed ((PartI.ramKernel K Kb (S : Set ℕ) : Subgroup Gal(Kb/K)) : Set Gal(Kb/K)) :=
+    Subgroup.isClosed_topologicalClosure _
+  let φ := toQuotientGeomKernel ρ
+  let ψ : (OuterPullback ρ ⧸ geomKernel ρ) →ₜ* PartI.GalS K Kb (S : Set ℕ) :=
+    ⟨(quotientGeomKernelEquiv ρ).toMonoidHom, continuous_quotientGeomKernelEquiv ρ⟩
+  have hφψ : ∀ g, φ (ψ g) = g := fun g ↦ (quotientGeomKernelEquiv ρ).symm_apply_apply g
+  have hX : IsSmoothDiscrete ℤ X :=
+    (isSmoothDiscrete_iff_continuousSMul X).mpr (inferInstanceAs (ContinuousSMul _ M))
+  have hinj := injective_map_of_rightInverse φ ψ hφψ X hX 3
+  have hfinM : Finite M := by
+    have : Finite (LevelMod p s χ H m) :=
+      inferInstanceAs (Finite (Gamma ρ ⧸ H → ZMod (p ^ m)))
+    infer_instance
+  have hcard : ∃ i, Nat.card M = p ^ i := by
+    have hdvd : Nat.card M ∣ p ^ (m * Nat.card (Gamma ρ ⧸ H)) := by
+      have h1 := AddSubgroup.card_addSubgroup_dvd_card M
+      have h2 : Nat.card (LevelMod p s χ H m) = p ^ (m * Nat.card (Gamma ρ ⧸ H)) := by
+        rw [show Nat.card (LevelMod p s χ H m) =
+            Nat.card (Gamma ρ ⧸ H → ZMod (p ^ m)) from rfl, Nat.card_fun,
+          Nat.card_zmod, pow_mul]
+      exact h2 ▸ h1
+    obtain ⟨i, -, hi⟩ := (Nat.dvd_prime_pow (Fact.out : p.Prime)).1 hdvd
+    exact ⟨i, hi⟩
+  obtain ⟨i, hi⟩ := hcard
+  have hfin : Standard.IsFiniteDiscreteRep (TopRep.res (φ : PartI.GalS K Kb (S : Set ℕ) →*
+      (OuterPullback ρ ⧸ geomKernel ρ)) X) :=
+    { finite := hfinM
+      discrete := inferInstanceAs (DiscreteTopology M)
+      continuous_action := by
+        change Continuous fun x : PartI.GalS K Kb (S : Set ℕ) × M ↦ φ x.1 • x.2
+        exact continuous_smul.comp ((φ.continuous.comp continuous_fst).prodMk continuous_snd) }
+  have hsub := Standard.subsingleton_continuousCohomology_galS K Kb (S : Set ℕ) _ hfin
+    (fun r hr hrd ↦ by
+      have : Nat.card M = p ^ i := hi
+      change r ∣ Nat.card M at hrd
+      rw [this] at hrd
+      rw [(Nat.prime_dvd_prime_iff_eq hr (Fact.out : p.Prime)).1 (hr.dvd_of_dvd_pow hrd)]
+      exact hpS)
+    (by
+      change Odd (Nat.card M)
+      rw [hi]
+      exact hp.pow) (le_refl 3)
+  exact hinj.subsingleton
 
 /-- **The edge map is onto with `ℤ_p` coefficients** (draft §5, splitglobal.tex l.124–129 and
 l.164–168). In the setting of `levelEdge_surjective`, every compatible system of classes in
