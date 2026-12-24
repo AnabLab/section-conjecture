@@ -343,10 +343,10 @@ class Stale(unittest.TestCase):
         return stale.stale(12, "ann", lambda: self.now - dt.timedelta(hours=claimed), prs, self.now)
 
     def test_stale(self):
-        self.assertIsNone(self.lapsed([]))
-        self.assertTrue(self.lapsed([], claimed=7))
-        self.assertTrue(self.lapsed([self.pr(1, "Closes #123, see a/b#12")], claimed=7))
-        self.assertTrue(self.lapsed([self.pr(1, "Closes #12", login="bob")], claimed=7))
+        self.assertIsNone(self.lapsed([], claimed=23))
+        self.assertTrue(self.lapsed([], claimed=25))
+        self.assertTrue(self.lapsed([self.pr(1, "Closes #123, see a/b#12")], claimed=25))
+        self.assertTrue(self.lapsed([self.pr(1, "Closes #12", login="bob")], claimed=25))
         self.assertIsNone(self.lapsed([self.pr(1, "Closes #12", draft=True)], claimed=99))
         self.assertTrue(self.lapsed([self.pr(49, "Closes #12", draft=True)], claimed=99))
         self.assertIsNone(self.lapsed([self.pr(49, "Closes #12")], claimed=99))

@@ -82,6 +82,13 @@ WORK_Q = """query($owner:String!,$name:String!,$cursor:String){repository(owner:
   nodes{number title state createdAt closedAt labels(first:30){nodes{name}}
         assignees(first:10){nodes{login}} blockedBy(first:50){nodes{number state}}}}}}"""
 
+PROJECTS_Q = """query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){
+ issues(labels:["project"],first:50,after:$cursor,orderBy:{field:CREATED_AT,direction:ASC}){
+  pageInfo{hasNextPage endCursor}
+  nodes{number title state createdAt closedAt labels(first:30){nodes{name}}
+        subIssues(first:100){totalCount nodes{number state labels(first:30){nodes{name}}
+         assignees(first:10){nodes{login}}}}}}}}"""
+
 ISSUES_Q = """query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){
  issues(states:OPEN,first:100,after:$cursor,orderBy:{field:CREATED_AT,direction:ASC}){
   pageInfo{hasNextPage endCursor}
@@ -139,6 +146,26 @@ def collect_work_items():
                     "createdAt": i["createdAt"], "closedAt": i["closedAt"], "labels": labels,
                     "holders": holders, "waits": sorted(b["number"] for b in i["blockedBy"]["nodes"]
                                                          if b["state"] == "OPEN")})
+    return out
+
+
+def collect_projects():
+    """Issues labelled `project`: a shared plan that collects the parts of a large result.
+    The parts (goals and work items) are its sub-issues on GitHub and are claimed one by one;
+    the plan itself has no owner."""
+    out = []
+    for i in paginate(PROJECTS_Q, "issues"):
+        parts = []
+        for q in i["subIssues"]["nodes"]:
+            ls = labels_of(q)
+            holders = [l[3:] for l in ls if l.startswith("by:")]
+            holders += [a["login"] for a in q["assignees"]["nodes"]
+                        if a["login"].lower() not in {h.lower() for h in holders}]
+            parts.append({"number": q["number"], "state": q["state"], "holders": holders})
+        out.append({"number": i["number"], "title": i["title"], "state": i["state"],
+                    "createdAt": i["createdAt"], "closedAt": i["closedAt"], "labels": labels_of(i),
+                    "parts": parts, "closed_parts": sum(q["state"] == "CLOSED" for q in parts),
+                    "n_parts": i["subIssues"]["totalCount"]})
     return out
 
 
@@ -389,7 +416,7 @@ def collect_errata():
 
 def collect():
     data = {"repo": REPO, "generated": now_iso(), "errors": {}}
-    for key, fn in [("tasks", collect_tasks), ("work_items", collect_work_items),
+    for key, fn in [("tasks", collect_tasks), ("work_items", collect_work_items), ("projects", collect_projects),
                     ("issues", collect_issues), ("prs", collect_prs),
                     ("open_prs", collect_open_prs), ("queue", collect_queue), ("ci", collect_ci),
                     ("release", collect_release), ("code", collect_code),
@@ -688,10 +715,22 @@ def table_view(headers, rows):
 def render(data):
     now = parse(data["generated"])
     all_tasks = data.get("tasks") or []
-    tasks = [t for t in all_tasks if "work-item" not in t["labels"]]  # goals; work items have no sorry
+    # goals only: work items and projects have no sorry of their own
+    tasks = [t for t in all_tasks if not {"work-item", "project"} & set(t["labels"])]
+    projects = data.get("projects") or []  # shared plans (label `project`)
+    is_project = {p["number"] for p in projects}
     work = data.get("work_items")
     if work is None:  # fall back to the task issues, without what each item waits for
         work = [{**t, "waits": None} for t in all_tasks if "work-item" in t["labels"]]
+    work = [w for w in work if "project" not in w["labels"] and w["number"] not in is_project]
+    part_of = {}  # issue -> the open plan it belongs to
+    for p in projects:
+        for q in (p["parts"] if p["state"] == "OPEN" else []):
+            part_of.setdefault(q["number"], p["number"])
+
+    def project_chip(n):
+        return (f' <a class="chip" href="{GH}/issues/{part_of[n]}" title="part of plan #{part_of[n]}">'
+                f'plan #{part_of[n]}</a>' if n in part_of else "")
     rel = data.get("release") or {}
     goals = rel.get("goals")
     open_tasks = {t["goal"]: t for t in tasks if t["state"] == "OPEN" and t["goal"]}
@@ -899,6 +938,8 @@ def render(data):
                 chips.append('<span class="chip">standard result</span>')
             if g.get("kind") == "definition":
                 chips.append('<span class="chip">definition</span>')
+            if t and t["number"] in part_of:
+                chips.append(project_chip(t["number"]).strip())
             if t and t["holders"]:
                 who = ", ".join(f'<a href="https://github.com/{esc(h)}">{esc(h)}</a>' for h in t["holders"])
                 st = f'<span class="pip s1"></span>claimed by {who}'
@@ -923,6 +964,48 @@ def render(data):
     goals_html = goal_table(rows, "goals1", '<p class="done">No open phase-1 goals on main.</p>')
     n2_claimed, n2_available, n2_reserved = counts(rows2)
     n2_closed = sum(1 for t in tasks2 if t["state"] == "CLOSED")
+    # shared plans (label `project`): the parts of a large result, each claimed on its own
+    proj_open = [p for p in projects if p["state"] == "OPEN"]
+    proj_done = sum(p["state"] == "CLOSED" for p in projects)
+    proj_trs = []
+    for p in proj_open:
+        c, n = p["closed_parts"], p["n_parts"]
+        prog = (f'<div class="pmeter"><div class="meter" role="img" aria-label="{c} of {n} parts closed">'
+                f'<span style="width:{100 * c / n:.1f}%"></span></div><span class="anum"><b>{c}</b> of {n} '
+                f'part{"s" if n != 1 else ""} closed</span></div>' if n else '<span class="muted">no parts yet</span>')
+        held, free = {}, []
+        for q in p["parts"]:
+            if q["state"] != "OPEN":
+                continue
+            for h in q["holders"]:
+                held.setdefault(h.lower(), (h, []))[1].append(q["number"])
+            if not q["holders"]:
+                free.append(q["number"])
+        refs = lambda ns: ", ".join(f'<a href="{GH}/issues/{m}">#{m}</a>' for m in ns)
+        who = [f'<li><span class="pip s1"></span><a href="https://github.com/{esc(h)}">{esc(h)}</a> '
+               f'<span class="muted">{refs(ns)}</span></li>' for h, ns in sorted(held.values(), key=lambda v: v[0].lower())]
+        if free:
+            who.append(f'<li><span class="pip s3"></span>not claimed <span class="muted">{refs(free)}</span></li>')
+        title = re.sub(r"^(Plan|Project):\s*", "", p["title"])
+        chip = ' <span class="chip">phase 2</span>' if PHASE2_LABEL in p["labels"] else ""
+        proj_trs.append(
+            f'<tr><td class="num"><a href="{GH}/issues/{p["number"]}">#{p["number"]}</a></td>'
+            f'<td>{esc(title[:1].upper() + title[1:])}{chip}</td><td>{prog}</td>'
+            f'<td><ul class="held">{"".join(who) or "<li class=muted>none open</li>"}</ul></td>'
+            f'<td class="num">{age(parse(p["createdAt"]), now)}</td></tr>')
+    proj_html = (
+        f'<section class="card" id="plans" style="margin-top:14px"><h2>Shared plans for large results '
+        f'({len(proj_open)} open)</h2>'
+        f'<p class="sub">A plan collects the parts of a large result: goals and work items, which are claimed '
+        f'one by one like any other and carry the plan\'s number in the tables above and below. Nothing in a '
+        f'plan is reserved. Progress counts closed parts out of all parts so far; parts are added as the work '
+        f'goes on. {proj_done} finished so far.</p>'
+        + (f'<div class="scroll"><table class="goals" id="plans-table"><thead><tr><th class="num">Issue</th>'
+           f'<th>Plan</th><th>Progress</th><th>Open parts, by who holds them</th><th class="num">Age</th></tr>'
+           f'</thead><tbody>{"".join(proj_trs)}</tbody></table></div>' if proj_trs else
+           '<p class="done">No open plans.</p>') + '</section>'
+    ) if projects else ""
+
     # work items: definitions and statements to write, which have no sorry on main yet
     work_open = [w for w in work if w["state"] == "OPEN"]
     work_done = sum(1 for w in work if w["state"] == "CLOSED")
@@ -949,7 +1032,7 @@ def render(data):
             cell = '<span class="pip s7"></span>' + (f"waits for {waits}" if waits else "blocked")
         else:
             cell = '<span class="pip s3"></span>available'
-        chip = ' <span class="chip">phase 2</span>' if PHASE2_LABEL in w["labels"] else ""
+        chip = (' <span class="chip">phase 2</span>' if PHASE2_LABEL in w["labels"] else "") + project_chip(w["number"])
         prl = " ".join(f'<a href="{GH}/pull/{p["number"]}" title="{esc(p["why"])}">#{p["number"]}</a>'
                        f'<span class="muted"> {esc(p["status"])}</span>'
                        for p in pr_for_issue.get(w["number"], [])) or '<span class="muted">—</span>'
@@ -1103,7 +1186,7 @@ def render(data):
                    else "all phase-1 goals closed")
         + (f' · <a href="#work-items">{n_work1} work item{"s" if n_work1 != 1 else ""}</a> to write'
            if n_work1 else ""),
-        hero_bar=hero_bar, tiles="".join(tiles), charts="".join(charts), goals=goals_html, work=work_html, phase2=phase2_html,
+        hero_bar=hero_bar, tiles="".join(tiles), charts="".join(charts), goals=goals_html, projects=proj_html, work=work_html, phase2=phase2_html,
         n_goals=n_open, areas=areas_html, people=people_html, open_prs=open_rows,
         n_open_prs=len(open_prs), recent=recent, inputs=inputs_html, errata=errata_html,
         others=others_html, errors=err_html, note=note_html)
@@ -1210,6 +1293,9 @@ border-radius:14px;padding:2px 10px;cursor:pointer}.filters button[aria-pressed=
 .arow{display:grid;grid-template-columns:minmax(120px,1.2fr) 2fr minmax(110px,auto);gap:12px;align-items:center;padding:7px 0}
 .meter{height:8px;border-radius:4px;background:var(--track);overflow:hidden}.meter span{display:block;height:100%;background:var(--s1);border-radius:4px}
 .anum{font-size:12.5px;color:var(--ink2);text-align:right}.anum b{color:var(--ink)}
+.pmeter{display:flex;align-items:center;gap:10px;min-width:220px}.pmeter .meter{flex:1;min-width:80px}
+.pmeter .anum{white-space:nowrap}a.chip{color:var(--link)}
+ul.held{list-style:none;margin:0;padding:0}ul.held li{padding:1px 0}
 .note{color:var(--ink2);font-size:12px;margin:8px 0 0}
 .card.note{color:var(--ink);font-size:14px;margin:0 0 14px}
 .notebody{max-width:880px}.notebody p{margin:8px 0}.notebody ul{margin:6px 0;padding-left:20px}.notebody li{margin:3px 0}
@@ -1301,6 +1387,7 @@ PAGE = """<!doctype html>
 <p class="sub">Priority goals first. Claim one by commenting <code>/claim</code> on its issue (see AGENTS.md). "large" goals need to be reduced to smaller lemmas first.</p>
 <div class="filters" role="group" aria-label="Filter by area"><button data-area="all" aria-pressed="true">All</button><button data-area="area:part-i" aria-pressed="false">Part I</button><button data-area="area:logbound" aria-pressed="false">Logarithm bound</button><button data-area="area:foundations" aria-pressed="false">Foundations</button><button data-area="area:inputs" aria-pressed="false">Inputs</button></div>
 {goals}</section>
+{projects}
 {work}
 {phase2}
 <div class="grid3">
