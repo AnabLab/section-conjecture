@@ -194,12 +194,11 @@ theorem exists_stable_node_data
   obtain ⟨u, v, S, hu, huv, hc, hq, h⟩ :=
     exists_stable_annular_factors p k F hF hg W hW hp hr ℓ hℓ ho hne t ht N
   refine ⟨u, v, S, hu, huv, hc, hq, fun r a b hr0 hab hI ↦ ?_⟩
-  obtain ⟨Y, hfin, het, s, hs, hfac⟩ := h r a b hr0 hab hI
+  obtain ⟨Y, hfin, het, hY⟩ := h r a b hr0 hab hI
   have ht0 : t ≠ 0 := by
     rintro rfl
     exact ht (by simp)
-  exact ⟨Y, hfin, het, HasNodeData.of_hasAnnularFactors ht0
-    (fun x hx ↦ collarExponents_nonempty p k F hF W hW hp Y t hr0 a b hx) hs hfac⟩
+  exact ⟨Y, hfin, het, HasNodeData.of_forall_ringNorm hF hp hr hr0 ht0 hY⟩
 
 /-- **Étale collar roots**, *The p-adic section conjecture* (6 October 2026),
 §4, `lem:etale-collars`, `lem:stable-edge-root` and `lem:annular-unit`.
