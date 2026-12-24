@@ -251,8 +251,8 @@ theorem metrotower [NumberField K] (hF : IsCurveFunctionField K F)
   have : ∀ n : ℕ, Finite (Gamma ρ ⧸ gammaLevel ρ (p ^ n)) := fun n ↦
     finite_quotient_gamma ρ hD hρc _ (hq n)
   let ιK : Kbar K F ≃ₐ[K] K̄ := IsAlgClosure.equiv K (Kbar K F) K̄
-  have hobtD := exists_deckComparison_localLevelComparison 𝒞 s χ hF hcont hres hab (galSHom S) hπ
-    hs hcyc hρc hχc hq ιK ιk ιG rfl hιGc hz 𝒢 (LocalCover.comap_padicComplexInt p) W' hW'L
+  have hobtD := exists_deckComparison_localLevelComparison 𝒞 s χ hF hg hcont hres hab (galSHom S)
+    hπ hs hcyc hρc hχc hq ιK ιk ιG rfl hιGc hz 𝒢 (LocalCover.comap_padicComplexInt p) W' hW'L
     (fun σ t ht ↦ SplitLocal.galoisTate_mem_connected_padic p 𝒢 σ ht) hW'G
   obtain ⟨𝒟, L, W, hL, hW, hWL, hloc'⟩ := hobtD
   -- Step 5: the measure `μ' = μ(d, c) R_ℋ`.

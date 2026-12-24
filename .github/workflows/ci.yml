@@ -129,7 +129,7 @@ jobs:
 
       - name: Install elan
         run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+          curl -sSfL --retry 5 --retry-all-errors https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
             | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
@@ -146,6 +146,14 @@ jobs:
           path: .lake/packages
           key: ${{ steps.deps.outputs.key }}-${{ github.run_id }}
           restore-keys: ${{ steps.deps.outputs.key }}
+
+      # To look for local changes, Git reads every restored file again, because the inode
+      # numbers and change times are new. That took half a minute or more. Comparing
+      # modification times and sizes is enough here.
+      - name: Compare restored files by time and size
+        run: |
+          git config --global core.checkStat minimal
+          git config --global core.trustctime false
 
       - name: Fetch dependencies and Mathlib oleans
         timeout-minutes: 20 # it takes 2 to 3; once it hung for hours

@@ -11,10 +11,11 @@ Interface for the frame functions of §20.1 (`trmark.tex`, §mark5,
 `eq:series5`.
 
 The geometry is that of openai/math (`PeriodBounds.MarkedSystems`):
-a smooth `ℚ`-algebra `A` (an étale chart of `U′`), a family of punctured
-lines over it with a vertex `c`, an optional movement in the base, and
-finite étale torsors over the punctured line: a fixed bottom level `F₀`
-and the level `F` being estimated, with kernel a `2`-group.
+a smooth `ℚ`-algebra `A` (an étale chart of `U′` times the `σ`-line), a
+family of punctured lines over it with a vertex `c`, an optional movement
+in the base, and finite étale torsors over the punctured line: a fixed
+bottom level `F₀` and the level `F` being estimated, with kernel a
+`2`-group.
 
 A marking is a formal sheet of `F` over the algebraic centre `q`
 (`IsVoice`): a ring map to Puiseux series in the movement variable and a
@@ -34,7 +35,8 @@ open PeriodBounds MarkedSystems HodgeBounds PuiseuxBounds Arith VolumeComparison
 the movement, the punctured lines with the vertex `c`, and the bottom
 level `F₀`. -/
 structure Bottom where
-  /-- Coordinate ring of an étale chart of `U′`. -/
+  /-- Coordinate ring of an étale chart of `U′` times the line of the independent
+  parameter `σ` (`trmark.tex` l.226–231); `σ` is the coordinate moved by `m`. -/
   A : Type
   [ring : CommRing A]
   [alg : Algebra ℚ A]
