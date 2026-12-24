@@ -1,6 +1,4 @@
-import SectionConjecture.Standard.AbelJacobiTheorem
-import SectionConjecture.Foundations.JacobianPushforward
-import SectionConjecture.Foundations.LogHom
+import SectionConjecture.PartI.AbelPushforward
 
 /-!
 # Normalized Abel points from the pole divisor of a function
@@ -28,7 +26,7 @@ theorem is needed.
 * `map_normalizedAbel`: it is fixed by every `σ ∈ Aut(k/K)` fixing `ι(E)` (proved);
 * `homPoint_pushforward_normalizedAbel`: the pushforward along a finite map `π : Y → X`
   compatible with the generic points sends the point of `Y` to `[K(Y) : K(X)]` times the point
-  of `X`.
+  of `X` (proved from `PartI/AbelPushforward.lean`).
 
 In the proof of Theorem 7.5 (cuttest.tex l.64–70) they give the generic values of the levels of
 the tower of covers `C_n → X`, with `x` one fixed nonconstant function on the base curve `X`:
@@ -148,26 +146,21 @@ section Pushforward
 
 variable {K k : Type} [Field K] [Field k] [Algebra K k]
 
-/-- A homomorphism of abelian varieties respects the group laws of the schemes of `ofTC`. -/
-instance isMonHom_toOverHom_ofTC {A B : TauCeti.AlgebraicGeometry.AbelianVariety K} (f : A ⟶ B) :
-    IsMonHom (M := (ofTC A).sch) (N := (ofTC B).sch)
-      (TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom f) :=
-  inferInstanceAs (IsMonHom (TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom f))
-
 /-- **Norm compatibility of normalized Abel points.** Let `π : Y → X` be a map of curves over a
 perfect field `K` that is compatible with generic points `η_Y : Spec K(Y) → Y` and
 `η_X : Spec K(X) → X` for a finite extension `K(X) ⊆ K(Y)`. For `x ∈ K(X)^×` and `ι : K(Y) → k`,
 the pushforward `π_* : J_Y → J_X` sends the normalized Abel point of `(ι, x)` on `Y` to
 `[K(Y) : K(X)]` times the normalized Abel point of `(ι|_{K(X)}, x)` on `X`.
 
-The pole divisor of `x` on `Y_k` is the conorm of its pole divisor on `X_k`
-(TauCeti's `Divisor.conorm_poles`). By `AbelJacobiSystem.abelJacobi_pushforward`,
-`π_*(AJ_{z}(η_ι)) = AJ_{π(z)}(π(η_ι))`; the centre of a place of `k(Y)` maps to the centre of the
-place of `k(X)` below it, and over the algebraically closed `k` the ramification indices of the
-places above a place of `k(X)` add up to `[k(Y) : k(X)] = [K(Y) : K(X)]`.
-
-Needs further decomposition: the pushforward of Abel–Jacobi values, the centres of restricted
-places, and the sum of the ramification indices. -/
+Proof. Take the inclusion `L_X → L_Y` of the function fields over `k` (`fractionAlgebra`). The
+pole divisor of `x` on `Y_k` is the conorm of its pole divisor on `X_k` (TauCeti's
+`Divisor.conorm_poles`). The pushforward sends `AJ_z(η_ι)` to `AJ_{π(z)}(π(η_ι))`
+(`homPoint_pushforward_abelValue`), `π(η_ι)` is the point `η_X` along `ι|_{K(X)}`, and the centre
+of a place of `L_Y` maps to the centre of the place of `L_X` below it
+(`tensorCentre_comp_restrict`).
+Over the algebraically closed `k` the ramification indices of the places above a place of `L_X`
+add up to `[L_Y : L_X]` (`abelSum_conorm_eq_finrank_smul`), which is `[K(Y) : K(X)]`
+(`finrank_fractionAlgebra`). -/
 theorem homPoint_pushforward_normalizedAbel [IsAlgClosed k] [PerfectField K]
     {X Y : SmoothProjCurve K} (𝒥X : X.AbelJacobiSystem) (𝒥Y : Y.AbelJacobiSystem)
     (π : Y.toOver ⟶ X.toOver) {EX EY : Type} [Field EX] [Algebra K EX] [Field EY] [Algebra K EY]
@@ -186,7 +179,30 @@ theorem homPoint_pushforward_normalizedAbel [IsAlgClosed k] [PerfectField K]
         (normalizedAbel 𝒥Y ηY hLY ι (Units.map (algebraMap EX EY : EX →* EY) x)) =
       Module.finrank EX EY •
         normalizedAbel 𝒥X ηX hLX (ι.comp (IsScalarTower.toAlgHom K EX EY)) x := by
-  sorry
+  let _ := fractionAlgebra K k EX EY LX LY
+  have _ := fractionAlgebra_isScalarTower (K := K) (k := k) (EX := EX) (EY := EY) (LX := LX)
+    (LY := LY)
+  have hrank := finrank_fractionAlgebra (K := K) (k := k) (EX := EX) (EY := EY) (LX := LX)
+    (LY := LY)
+  have _ : FiniteDimensional LX LY :=
+    Module.finite_of_finrank_pos (hrank ▸ Module.finrank_pos)
+  have hc := fractionAlgebra_algebraMap (K := K) (k := k) (EX := EX) (EY := EY) (LX := LX)
+    (LY := LY)
+  have hx : Units.map (algebraMap LX LY : LX →* LY) (Units.map (inc (K := K) k LX).toMonoidHom x) =
+      Units.map (inc (K := K) k LY).toMonoidHom (Units.map (algebraMap EX EY : EX →* EY) x) :=
+    Units.ext (hc ((1 : k) ⊗ₜ[K] (x : EX)))
+  have hα (R : TauCeti.Place k LY) :
+      AV.homPoint (A := ofTC 𝒥Y.J) (A' := ofTC 𝒥X.J)
+        (TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom (𝒥Y.pushforward 𝒥X π)) k
+        (placeAbel 𝒥Y ηY hLY ι R) =
+      placeAbel 𝒥X ηX hLX (ι.comp (IsScalarTower.toAlgHom K EX EY)) (R.restrict k LX) := by
+    unfold placeAbel
+    rw [homPoint_pushforward_abelValue, tensorCentre_comp_restrict π ηX ηY hπ hLX hLY hc R,
+      Category.assoc, hπ, ← Category.assoc, ← specMap_comp]
+  unfold normalizedAbel
+  rw [← hx, ← TauCeti.Divisor.conorm_poles k LY hLX hLY, map_abelSum]
+  simp_rw [hα]
+  rw [abelSum_conorm_eq_finrank_smul hLX hLY, hrank]
 
 end Pushforward
 
