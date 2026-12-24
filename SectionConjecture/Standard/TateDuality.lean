@@ -16,6 +16,7 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.RestrictScala
 import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete
 import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
 import Mathlib.RepresentationTheory.Homological.ContCohomology.LowDegree
+import SectionConjecture.Standard.CycloLevels
 
 /-!
 # Local Tate duality and global reciprocity for `V_pA` (statements)
@@ -1261,7 +1262,28 @@ continuous cohomology of `ℤ_p(1) = lim μ_{p^k}` is the limit of these, since 
 Mathlib, TauCeti and openai/math have no computation of `H²(G_L, ℤ_p(1))`. -/
 theorem nonempty_linearEquiv_cycloRep_H2 :
     Nonempty (continuousCohomology 2 (cycloRep L p) ≃ₗ[ℤ_[p]] ℤ_[p]) := by
-  sorry
+  -- The invariants `cycloInv L p k` identify `H²(G_L, ℤ_p(1))` with the compatible families in
+  -- `ℚ/ℤ` (`nonempty_linearEquiv_padicInt`): they detect classes by Hilbert 90 (as in
+  -- `eq_zero_of_forall_cycloInv_eq_zero` below) and attain every family by `lim¹ = 0`
+  -- (`exists_inv_coeffMap_eq`).
+  have (j : ℕ) : NeZero ((p ^ j : ℕ) : L) :=
+    ⟨Nat.cast_ne_zero.2 (pow_ne_zero j (Fact.out : p.Prime).ne_zero)⟩
+  let E := restrictScalarsIntEquiv (cycloRep L p) 2
+  have he (m : ℕ) (x : cycloZ L p) : (cycloToMu L p m).hom x =
+      PadicTateTwist.proj m ((Homeomorph.refl (PadicTateTwist p (AlgebraicClosure L))) x) := rfl
+  refine nonempty_linearEquiv_padicInt (fun k ↦ cycloInv L p k) (fun k x ↦ nsmul_inv _)
+    (fun k x ↦ inv_coeffMap_succ _ he (E.symm x) k) (fun x hx ↦ ?_) fun a ha hs ↦ ?_
+  · apply E.symm.injective
+    rw [map_zero]
+    refine eq_zero_of_forall_units_eq_zero L p _ fun n ↦ (brInv_bijective L).injective ?_
+    have hz : brInv L 0 = 0 := by
+      have h := brInv_add L 0 0
+      rwa [add_zero, left_eq_add] at h
+    rw [hz, cycloToUnits, ContinuousCohomology.coeffMap_comp, ConcreteCategory.comp_apply]
+    exact hx n
+  · obtain ⟨z, hz⟩ := exists_inv_coeffMap_eq _ he a ha hs
+    exact ⟨E z, fun k ↦ (congrArg (fun y ↦ inv L (p ^ k)
+      (ContinuousCohomology.coeffMap (cycloToMu L p k) 2 y)) (E.symm_apply_apply z)).trans (hz k)⟩
 
 variable (A L p) in
 /-- **Standard result.** The integral Kummer image has half the rank of `H¹(G_L, T_pA)`, for `L` a
