@@ -152,6 +152,21 @@ variable [PadicSchanuel.LocalWeights.HasFullValueGroup]
   (hΦ : ∀ k, Φ (Matrix.scalar B.Leg k) = Matrix.scalar X (φ k)) (ψ : ℚ →+* S)
   (gate : α → (Matrix B.Leg B.Leg S)ˣ) (f₁ f₂ : Matrix B.Leg B.Leg S)
 
+/-- **The scores of a window are exact.** At the window's own `t ≠ 0`, the valued scores of the
+window realize exactly the scores of any test whose scores are the labels and floors of the
+window. -/
+theorem scored_scoresₚ {A C : Branch α} (T : Stack.Window B t A C) (ht : t ≠ 0)
+    (box : DenseValueField) {M : PortLayout} {Y : Finset ℝ} {Q J K : Type} [Field K]
+    (T' : VolumeComparison.Test M Y Q (Stack.Window.Cols A C) J K)
+    (hs : ∀ c, T'.score c = Sum.elim (fun k => (Stack.Window.labels A C k).2) T.floor c) :
+    T'.Scored (.frost box) t 0 T.scoresₚ where
+  nonzero := T.scores_neₚ
+  bound c := by
+    change |t * Real.log (PadicSchanuel.LocalWeights.UltrametricAbsoluteValue.ν
+      (T.scoresₚ c)) - T'.score c| ≤ 0
+    rw [Stack.Window.scoresₚ, PadicSchanuel.LocalWeights.HasFullValueGroup.ν_exp, Real.log_exp,
+      mul_div_cancel₀ _ ht, hs, sub_self, abs_zero]
+
 include hΦ in
 /-- **The internal program of the window of the evaluated gates.** If the gates and projections
 of a window are the images under `Φ` of gates and fills over `S`, its internal program is the
