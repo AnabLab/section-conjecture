@@ -1,5 +1,6 @@
 import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.FieldTheory.AlgebraicClosure
+import SectionConjecture.Standard.MultiplicativeTate
 
 /-!
 # Frobenius lifts in `Aut(ℂ_p)`
@@ -102,13 +103,9 @@ theorem exists_padicComplex_frobeniusLift (K₀ : IntermediateField ℚ_[p] ℂ_
   let ι : PadicAlgCl p →ₐ[ℚ_[p]] ℂ_[p] := IsScalarTower.toAlgHom ℚ_[p] (PadicAlgCl p) ℂ_[p]
   let K₁ : IntermediateField ℚ_[p] (PadicAlgCl p) := K₀.comap ι
   -- `K₀` lies in `ℚ̄_p`
-  have hK₀ (x : ℂ_[p]) (hx : x ∈ K₀) : ∃ y : PadicAlgCl p, (y : ℂ_[p]) = x := by
-    have hint : IsIntegral ℚ_[p] x := (IsIntegral.of_finite ℚ_[p] (⟨x, hx⟩ : K₀)).map K₀.val
-    have hh : x ∈ algebraicClosure (PadicAlgCl p) ℂ_[p] :=
-      mem_algebraicClosure_iff.mpr (hint.isAlgebraic.tower_top (PadicAlgCl p))
-    rw [IntermediateField.eq_bot_of_isAlgClosed_of_isAlgebraic
-      (algebraicClosure (PadicAlgCl p) ℂ_[p]), IntermediateField.mem_bot] at hh
-    exact hh
+  have hK₀ (x : ℂ_[p]) (hx : x ∈ K₀) : ∃ y : PadicAlgCl p, (y : ℂ_[p]) = x :=
+    exists_algebraMap_eq_of_isAlgebraic p
+      ((IsIntegral.of_finite ℚ_[p] (⟨x, hx⟩ : K₀)).map K₀.val).isAlgebraic
   have : FiniteDimensional ℚ_[p] K₁ := by
     let f : K₁ →ₗ[ℚ_[p]] K₀ :=
       { toFun := fun y => ⟨ι (y : PadicAlgCl p), y.2⟩

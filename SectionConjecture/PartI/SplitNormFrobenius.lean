@@ -4,6 +4,7 @@ import SectionConjecture.Standard.ConnectedEtale
 import SectionConjecture.Standard.SplitPlace
 import SectionConjecture.Standard.PadicFrobeniusLift
 import SectionConjecture.Foundations.FiniteTypeFixedPoints
+import SectionConjecture.PartI.MetroRed
 
 /-!
 # A Frobenius element acting on `U` as `1 + p E` (#1209)
@@ -146,32 +147,12 @@ section Galois
 variable {k : Type} [Field k] {X : SmoothProjCurve k} {𝒥 : X.AbelJacobiSystem} {p : ℕ}
   [Fact p.Prime] {Ω : Type} [Field Ω] [Algebra k Ω]
 
-/-- `σ ↦ σ_T` is multiplicative. -/
-private theorem galoisTate_mul_apply (σ τ : Ω ≃ₐ[k] Ω) (t : tate 𝒥 Ω p) :
-    galoisTate 𝒥 p (σ * τ) t = galoisTate 𝒥 p σ (galoisTate 𝒥 p τ t) := by
-  have h : ((σ * τ : Ω ≃ₐ[k] Ω) : Ω →ₐ[k] Ω) = (σ : Ω →ₐ[k] Ω).comp (τ : Ω →ₐ[k] Ω) :=
-    AlgHom.ext fun _ => rfl
-  have h' : (ofTC 𝒥.J).map ((σ : Ω →ₐ[k] Ω).comp (τ : Ω →ₐ[k] Ω)) =
-      ((ofTC 𝒥.J).map (σ : Ω →ₐ[k] Ω)).comp ((ofTC 𝒥.J).map (τ : Ω →ₐ[k] Ω)) :=
-    AddMonoidHom.ext fun P => SAV.AbVar.map_comp _ _ _ P
-  simp only [galoisTate, TauCeti.TateModule.mapLinearMap_apply, h, h',
-    TauCeti.TateModule.map_comp, AddMonoidHom.comp_apply]
-
-/-- `1_T = 1`. -/
-private theorem galoisTate_one_apply (t : tate 𝒥 Ω p) :
-    galoisTate 𝒥 p (1 : Ω ≃ₐ[k] Ω) t = t := by
-  have h : ((1 : Ω ≃ₐ[k] Ω) : Ω →ₐ[k] Ω) = AlgHom.id k Ω := AlgHom.ext fun _ => rfl
-  have h' : (ofTC 𝒥.J).map (AlgHom.id k Ω) = AddMonoidHom.id _ :=
-    AddMonoidHom.ext fun P => SAV.AbVar.map_id _ P
-  simp only [galoisTate, TauCeti.TateModule.mapLinearMap_apply, h, h',
-    TauCeti.TateModule.map_id, AddMonoidHom.id_apply]
-
 /-- `(σ^m)_T = σ_T^m`. -/
 private theorem galoisTate_pow_eq (σ : Ω ≃ₐ[k] Ω) (m : ℕ) :
     galoisTate 𝒥 p (σ ^ m) = galoisTate 𝒥 p σ ^ m := by
   induction m with
-  | zero => ext t; rw [pow_zero, pow_zero, galoisTate_one_apply]; rfl
-  | succ m ih => ext t; rw [pow_succ, pow_succ, galoisTate_mul_apply, ih]; rfl
+  | zero => ext t; rw [pow_zero, pow_zero, galoisTate_one]; rfl
+  | succ m ih => ext t; rw [pow_succ, pow_succ, galoisTate_mul, ih]; rfl
 
 end Galois
 
@@ -184,7 +165,7 @@ variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k] [Algebra k ℂ_[p]]
 /-- The maximal ideal of `O_{ℂ_p}` is the open unit ball. -/
 private theorem mem_maximalIdeal_padicComplexInt_iff (a : PadicComplexInt p) :
     a ∈ IsLocalRing.maximalIdeal (PadicComplexInt p) ↔ ‖(a : ℂ_[p])‖ < 1 := by
-  have ha := (Standard.mem_padicComplexInt_iff (a : ℂ_[p])).mp a.2
+  have ha := CpExt.mem_padicComplexInt_iff.mp a.2
   rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
   constructor
   · intro hu
@@ -194,10 +175,10 @@ private theorem mem_maximalIdeal_padicComplexInt_iff (a : PadicComplexInt p) :
       rw [h0, norm_zero] at h1
       exact zero_ne_one h1
     have hinv : (a : ℂ_[p])⁻¹ ∈ PadicComplexInt p := by
-      rw [Standard.mem_padicComplexInt_iff, norm_inv, h1, inv_one]
+      rw [CpExt.mem_padicComplexInt_iff, norm_inv, h1, inv_one]
     exact isUnit_iff_exists_inv.mpr ⟨⟨_, hinv⟩, Subtype.ext (mul_inv_cancel₀ hx0)⟩
   · rintro hlt ⟨u, hu⟩
-    have h2 := (Standard.mem_padicComplexInt_iff _).mp (↑u⁻¹ : PadicComplexInt p).2
+    have h2 := CpExt.mem_padicComplexInt_iff.mp (↑u⁻¹ : PadicComplexInt p).2
     have h3 : ((u : PadicComplexInt p) : ℂ_[p]) * ((↑u⁻¹ : PadicComplexInt p) : ℂ_[p]) = 1 := by
       rw [← MulMemClass.coe_mul, Units.mul_inv, OneMemClass.coe_one]
     have h4 := congrArg norm h3
@@ -232,8 +213,8 @@ theorem exists_frobeniusLift_padicComplex (K₀ : IntermediateField k ℂ_[p])
   refine ⟨{ σ.toRingEquiv with commutes' := fun c => hσK _ (K₀.algebraMap_mem c) },
     fun x hx => hσK x hx, fun x => ?_, q, hq2, fun x hx => hq x ?_⟩
   · change σ x ∈ PadicComplexInt p ↔ x ∈ PadicComplexInt p
-    rw [Standard.mem_padicComplexInt_iff, Standard.mem_padicComplexInt_iff, hσn]
-  · exact (Standard.mem_padicComplexInt_iff x).mp hx
+    rw [CpExt.mem_padicComplexInt_iff, CpExt.mem_padicComplexInt_iff, hσn]
+  · exact CpExt.mem_padicComplexInt_iff.mp hx
 
 end Residue
 
@@ -303,16 +284,11 @@ theorem exists_galoisTate_sub_mem
     intro x
     rw [← hσ₀O (σ₀⁻¹ x), AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply]
   set g' := galoisTate 𝒥 p σ₀⁻¹ with hg'
-  have hgg' : g' * g = 1 := by
-    ext t
-    rw [Module.End.mul_apply, hg', hg, ← galoisTate_mul_apply, inv_mul_cancel,
-      galoisTate_one_apply]
-    rfl
-  have hg'g : g * g' = 1 := by
-    ext t
-    rw [Module.End.mul_apply, hg', hg, ← galoisTate_mul_apply, mul_inv_cancel,
-      galoisTate_one_apply]
-    rfl
+  have hgg' : g' * g = 1 := LinearMap.ext fun t ↦ by
+    have h := galoisTate_inv_apply (𝒥 := 𝒥) (p := p) σ₀⁻¹ t
+    rw [inv_inv] at h
+    exact h
+  have hg'g : g * g' = 1 := LinearMap.ext fun t ↦ galoisTate_inv_apply σ₀ t
   have hg'L : ∀ t ∈ L, g' t ∈ L := fun t ht => 𝒜.map_mem_connectedTate _ p σ₀⁻¹ hσ₀O' ht
   have hpowL : ∀ (h : Module.End ℤ_[p] (tate 𝒥 ℂ_[p] p)), (∀ t ∈ L, h t ∈ L) →
       ∀ n, ∀ t ∈ L, (h ^ n) t ∈ L := by
