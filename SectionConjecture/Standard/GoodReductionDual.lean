@@ -14,6 +14,21 @@ namespace SectionConjecture.JacobianExistence
 open AlgebraicGeometry CategoryTheory TauCeti.AlgebraicGeometry
 open OAI.NumberTheory.Transcendence OAI.NumberTheory.Transcendence.AGp
 
+open scoped MonObj CategoryTheory.Obj in
+/-- A good model of `J` is a good model of `J'`, through an isomorphism `J ≅ J'`. -/
+noncomputable def _root_.SAV.AbVar.GoodModel.ofTCIso {k : Type} [Field k] {O : ValuationSubring k}
+    {J J' : TauCeti.AlgebraicGeometry.AbelianVariety k} (𝒜 : (ofTC J).GoodModel O) (φ : J ≅ J') :
+    (ofTC J').GoodModel O where
+  sch := 𝒜.sch
+  generic := 𝒜.generic ≪≫ TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverFunctor.mapIso φ
+  isMonHom_generic := by
+    let g : (ofTC J).sch ⟶ (ofTC J').sch :=
+      TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom φ.hom
+    have : IsMonHom g :=
+      (inferInstance : IsMonHom (TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom φ.hom))
+    change IsMonHom (𝒜.generic.hom ≫ g)
+    infer_instance
+
 variable {k : Type} [Field k]
 
 private theorem exists_asTC_hom {A B : AGp (Sp k)} (hA : A.AbVar) (hB : B.AbVar)
