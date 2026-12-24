@@ -891,6 +891,7 @@ def charMatrix {E : Type} [Group E] (ψ : E →* ℤ_[p]ˣ) : E →* Matrix (Fin
   (Matrix.scalar (Fin 1) : ℤ_[p] →+* Matrix (Fin 1) (Fin 1) ℤ_[p]).toMonoidHom.comp
     ((Units.coeHom ℤ_[p]).comp ψ)
 
+/-- The `1 × 1` character matrix of a continuous character is continuous. -/
 theorem continuous_charMatrix {E : Type} [Group E] [TopologicalSpace E] {ψ : E →* ℤ_[p]ˣ}
     (hψ : Continuous ψ) : Continuous (charMatrix p ψ) := by
   refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_

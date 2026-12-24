@@ -38,6 +38,7 @@ variable {p : ℕ} [Fact p.Prime]
 
 section Coordinates
 
+/-- The reduction `ℤ_p → ℤ/p^n` is surjective. -/
 theorem surjective_toZModPow (n : ℕ) : Function.Surjective (PadicInt.toZModPow (p := p) n) :=
   fun z ↦ ⟨(z.val : ℤ_[p]), by rw [map_natCast, ZMod.natCast_zmod_val]⟩
 
@@ -220,6 +221,7 @@ def continuousMulEquivOfInducing {X : Type*} [TopologicalSpace X] (e : A ≃* B)
     exact hB.continuous)
 
 omit [IsTopologicalGroup A] [IsTopologicalGroup B] in
+/-- `continuousMulEquivOfInducing e` is `e` as a map. -/
 @[simp]
 theorem continuousMulEquivOfInducing_apply {X : Type*} [TopologicalSpace X] (e : A ≃* B)
     {iA : A → X} {iB : B → X} (hA : Topology.IsInducing iA) (hB : Topology.IsInducing iB)

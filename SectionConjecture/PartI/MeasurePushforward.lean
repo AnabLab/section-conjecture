@@ -32,6 +32,7 @@ def levelMap (e : A → M) : MonoidAlgebra R A →ₗ[R] M :=
   Finsupp.linearCombination R e ∘ₗ (MonoidAlgebra.coeffLinearEquiv R).toLinearMap
 
 omit [AddCommGroup N] [Module R N] in
+/-- `levelMap e` sends `r • [a]` to `r • e a`. -/
 @[simp]
 theorem levelMap_single (e : A → M) (a : A) (r : R) :
     levelMap e (MonoidAlgebra.single a r) = r • e a := by
@@ -116,11 +117,13 @@ theorem exists_forall_isPushLevel [CompactSpace Γ] [TotallyDisconnectedSpace Γ
 variable {f P}
 
 omit [IsTopologicalGroup Γ] [IsTopologicalGroup Γ'] in
+/-- A push level stays one for a smaller source subgroup. -/
 theorem IsPushLevel.mono {V' : OpenNormalSubgroup Γ'} {V W : OpenNormalSubgroup Γ}
     (h : IsPushLevel f P V' V) (hW : W ≤ V) : IsPushLevel f P V' W :=
   fun g v hv ↦ h g v (hW hv)
 
 omit [IsTopologicalGroup Γ] [IsTopologicalGroup Γ'] in
+/-- A push level stays one for a larger target subgroup. -/
 theorem IsPushLevel.of_le {V'₁ V'₂ : OpenNormalSubgroup Γ'} {V : OpenNormalSubgroup Γ}
     (h : IsPushLevel f P V'₂ V) (hV' : V'₂ ≤ V'₁) : IsPushLevel f P V'₁ V := by
   intro g v hv
@@ -141,6 +144,7 @@ variable {f P}
 
 omit [IsTopologicalGroup Γ] [IsTopologicalGroup Γ'] in
 open scoped Classical in
+/-- The vector of `pushVec` at the class of `g`: `[f g]` if `P g` holds, else `0`. -/
 theorem pushVec_mk {V' : OpenNormalSubgroup Γ'} {V : OpenNormalSubgroup Γ}
     (h : IsPushLevel f P V' V) (g : Γ) :
     pushVec (R := R) f P V' V (g : Γ ⧸ V.toSubgroup) =
@@ -160,6 +164,7 @@ def pushLevel (V' : OpenNormalSubgroup Γ') (V : OpenNormalSubgroup Γ)
 variable {f P}
 
 omit [IsTopologicalGroup Γ] [IsTopologicalGroup Γ'] in
+/-- `pushLevel` is compatible with refining the source level. -/
 theorem pushLevel_of_le {V' : OpenNormalSubgroup Γ'} {V W : OpenNormalSubgroup Γ}
     (h : IsPushLevel f P V' V) (hW : W ≤ V) (μ : completedGroupAlgebra R Γ) :
     pushLevel f P V' W μ = pushLevel f P V' V μ := by
@@ -172,6 +177,7 @@ theorem pushLevel_of_le {V' : OpenNormalSubgroup Γ'} {V W : OpenNormalSubgroup 
   rw [he]
 
 omit [IsTopologicalGroup Γ] [IsTopologicalGroup Γ'] in
+/-- `pushLevel` does not depend on the chosen source level. -/
 theorem pushLevel_eq {V' : OpenNormalSubgroup Γ'} {V₁ V₂ : OpenNormalSubgroup Γ}
     (h₁ : IsPushLevel f P V' V₁) (h₂ : IsPushLevel f P V' V₂) (μ : completedGroupAlgebra R Γ) :
     pushLevel f P V' V₁ μ = pushLevel f P V' V₂ μ :=
