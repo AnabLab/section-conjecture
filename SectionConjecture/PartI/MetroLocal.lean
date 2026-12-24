@@ -79,6 +79,7 @@ variable {L L' : Type} [Field L] [Algebra K L] [Field L'] [Algebra K L'] (i : L 
 /-- `Spec L' → Spec L` for a `K`-algebra map `i : L → L'`. -/
 abbrev specOf : Spec (.of L') ⟶ Spec (.of L) := Spec.map (CommRingCat.ofHom i.toRingHom)
 
+/-- `specOf` is compatible with composition. -/
 theorem specOf_comp :
     specOf i ≫ Spec.map (CommRingCat.ofHom (algebraMap K L)) =
       Spec.map (CommRingCat.ofHom (algebraMap K L')) := by
@@ -139,6 +140,7 @@ theorem bcComp_inv_fst_fst (Y : Over (Spec (.of K))) :
     (bcComp i Y).inv.left ≫ pullback.fst _ _ ≫ pullback.fst _ _ = pullback.fst _ _ := by
   simp only [bcComp, Over.homMk_left, pullback.lift_fst, pullback.lift_fst_assoc]
 
+/-- `bcComp` is natural in `Y`. -/
 theorem bcComp_naturality {Y Y' : Over (Spec (.of K))} (f : Y ⟶ Y') :
     (Over.pullback (specOf i)).map ((baseChangeOver K L).map f) ≫ (bcComp i Y').hom =
       (bcComp i Y).hom ≫ (baseChangeOver K L').map f := by
@@ -157,11 +159,13 @@ variable {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem)
 def pointChange (y : X.Point L) : X.Point L' :=
   unitChange i ≫ (Over.pullback (specOf i)).map y ≫ (bcComp i X.toOver).hom
 
+/-- The first component of `pointChange`. -/
 theorem pointChange_fst (y : X.Point L) :
     (pointChange i y).left ≫ pullback.fst _ _ = specOf i ≫ y.left ≫ pullback.fst _ _ := by
   simp only [pointChange, unitChange, Over.comp_left, Over.homMk_left, Over.pullback_map_left,
     Category.assoc, bcComp_hom_fst, pullback.lift_fst_assoc]
 
+/-- `pointChange` composed with the projection to `X`. -/
 theorem pointChange_baseChangeProj (y : X.Point L) :
     (pointChange i y).left ≫ SmoothProjCurve.baseChangeProj X.toOver i = specOf i ≫ y.left := by
   apply pullback.hom_ext
@@ -346,6 +350,227 @@ def shift : LocalCover.cover 𝒥 y₀ N ≅ LocalCover.cover 𝒥 y₁ N where
         ← Category.assoc _ (toUnit _), comp_toUnit, mul_inv_cancel_right, Category.id_comp]
 
 end Shift
+
+section PointedChange
+
+open CartesianMonoidalCategory
+
+variable {L L' : Type} [Field L] [Algebra K L] [Field L'] [Algebra K L'] (i : L →ₐ[K] L')
+
+/-- `unitChange` is a section of the map to the terminal object. -/
+@[reassoc (attr := simp)]
+theorem toUnit_unitChange :
+    toUnit ((Over.pullback (specOf i)).obj (𝟙_ _)) ≫ unitChange i = 𝟙 _ := by
+  ext1
+  apply pullback.hom_ext
+  · simp only [unitChange, Over.comp_left, Over.homMk_left, Category.assoc, pullback.lift_fst,
+      Over.id_left, Category.id_comp]
+    have h₁ : (toUnit ((Over.pullback (specOf i)).obj (𝟙_ (Over (Spec (.of L)))))).left =
+        pullback.snd _ _ := by
+      simp
+    rw [h₁]
+    exact (pullback.condition (f := (𝟙_ (Over (Spec (.of L)))).hom) (g := specOf i)).symm.trans
+      (Category.comp_id _)
+  · simp only [unitChange, Over.comp_left, Over.homMk_left, Category.assoc, pullback.lift_snd,
+      Over.id_left, Category.id_comp, Category.comp_id]
+    simp
+
+/-- A point of `(Y_L)_{L'}` factors through the unit. -/
+theorem map_bcComp_eq_toUnit {Y : Over (Spec (.of K))}
+    (y : 𝟙_ _ ⟶ (baseChangeOver K L).obj Y) :
+    (Over.pullback (specOf i)).map y ≫ (bcComp i Y).hom =
+      toUnit _ ≫ unitChange i ≫ (Over.pullback (specOf i)).map y ≫ (bcComp i Y).hom := by
+  rw [toUnit_unitChange_assoc]
+
+/-- `pointChange` commutes with base change of morphisms. -/
+theorem pointChange_comp {X Y : SmoothProjCurve K} (y : X.Point L) (g : X.toOver ⟶ Y.toOver) :
+    pointChange i y ≫ (baseChangeOver K L').map g =
+      pointChange i (y ≫ (baseChangeOver K L).map g) := by
+  rw [pointChange, pointChange, Category.assoc, Category.assoc, ← bcComp_naturality,
+    Functor.map_comp, Category.assoc]
+
+omit [Algebra K L'] in
+/-- The unit of `J_L` lies over the unit of `J`. -/
+theorem eta_left_fst {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) :
+    η[(LocalCover.jac 𝒥 L).toOver].left ≫ SmoothProjCurve.baseChangeFst 𝒥.J L =
+      Spec.map (CommRingCat.ofHom (algebraMap K L)) ≫ η[𝒥.J.toOver].left := by
+  have h1 : (1 : 𝟙_ (Over (Spec (.of L))) ⟶ (LocalCover.jac 𝒥 L).toOver) =
+      η[(LocalCover.jac 𝒥 L).toOver] := by
+    rw [Hom.one_def, toUnit_unit, Category.id_comp]
+  rw [← h1, ← LocalCover.jacPoint_zero 𝒥, ← toJacOver_left 𝒥]
+  change (((Over.mapPullbackAdj _).homEquiv _ _).symm (LocalCover.jacPoint 𝒥 0)).left = _
+  rw [LocalCover.homEquiv_symm_jacPoint]
+  change (LocalCover.unitSpec ≫ (1 : SAV.spec K L ⟶ 𝒥.J.toOver)).left = _
+  rw [Over.comp_left, Hom.one_def, Over.comp_left]
+  have h3 : (toUnit (SAV.spec K L)).left = Spec.map (CommRingCat.ofHom (algebraMap K L)) :=
+    (Category.comp_id _).symm.trans (Over.w (toUnit _))
+  rw [h3]
+  exact Category.id_comp _
+
+
+/-- `specPoint` commutes with composition. -/
+theorem specPoint_comp {k : Type} [Field k] [Algebra K k] {Y Y' : Over (Spec (.of K))}
+    (s : SAV.spec K k ⟶ Y) (g : Y ⟶ Y') :
+    specPoint s ≫ (baseChangeOver K k).map g = specPoint (s ≫ g) := by
+  apply baseChange_hom_ext
+  simp only [specPoint, Over.comp_left, Over.homMk_left, Over.pullback_map_left, Category.assoc,
+    pullback.lift_fst, pullback.lift_fst_assoc]
+
+/-- The forward map of `shift`. -/
+theorem shift_hom {L : Type} [Field L] [Algebra K L] {X : SmoothProjCurve K}
+    (𝒥 : X.AbelJacobiSystem) {N : ℕ} (y₀ y₁ : X.Point L)
+    (c : 𝟙_ _ ⟶ (LocalCover.jac 𝒥 L).toOver) (hc : c ^ N = y₁ ≫ LocalCover.abelEmbedding 𝒥 y₀) :
+    (shift 𝒥 y₀ y₁ c hc).hom = shiftHom 𝒥 y₀ y₁ c hc :=
+  rfl
+
+/-- The base change of `o_N` is `o_N` of the base change. -/
+theorem map_basePoint_coverChange {L L' : Type} [Field L] [Algebra K L] [Field L'] [Algebra K L']
+    (i : L →ₐ[K] L') {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) (y : X.Point L) (N : ℕ) :
+    (Over.pullback (specOf i)).map (LocalCover.basePoint 𝒥 y N) ≫ (coverChange i 𝒥 y N).hom =
+      toUnit _ ≫ LocalCover.basePoint 𝒥 (pointChange i y) N := by
+  refine LocalCover.hom_ext 𝒥 _ ?_ ?_
+  · rw [Category.assoc, coverChange_hom_toCurve, ← Functor.map_comp_assoc,
+      LocalCover.basePoint_toCurve, Category.assoc, LocalCover.basePoint_toCurve,
+      map_bcComp_eq_toUnit, pointChange]
+  · rw [Category.assoc, coverChange_hom_toJac, ← Functor.map_comp_assoc,
+      LocalCover.basePoint_toJac, Category.assoc, LocalCover.basePoint_toJac]
+    apply jac_hom_ext
+    rw [Over.comp_left, Category.assoc, jacComp_hom_fst, Over.comp_left, Category.assoc,
+      eta_left_fst]
+    simp only [Over.pullback_map_left, pullback.lift_fst_assoc]
+    rw [Category.assoc, eta_left_fst, ← Category.assoc, ← Category.assoc]
+    congr 1
+    have h₁ : (toUnit ((Over.pullback (specOf i)).obj (𝟙_ (Over (Spec (.of L)))))).left =
+        pullback.snd _ _ := by
+      simp
+    rw [h₁, ← specOf_comp i, ← Category.assoc,
+      ← (pullback.condition (f := (𝟙_ (Over (Spec (.of L)))).hom) (g := specOf i))]
+    exact congrArg (· ≫ _) (Category.comp_id _).symm
+
+/-- A chain of five composites (used for `glueIso_toCurve`). -/
+private theorem comp_chain₁ {𝒞 : Type*} [Category 𝒞] {P Q R S' T U V : 𝒞} (a : P ⟶ Q) (w : Q ⟶ R)
+    (s : R ⟶ S') (ci : S' ⟶ T) (t : T ⟶ U) (u : S' ⟶ V) (v : V ⟶ U) (m : R ⟶ V) (n : Q ⟶ V)
+    (p : P ⟶ U) (r : U ⟶ V) (h₁ : ci ≫ t = u ≫ v) (h₂ : s ≫ u = m) (h₃ : w ≫ m = n)
+    (h₄ : a ≫ n = p ≫ r) (h₅ : r ≫ v = 𝟙 _) : a ≫ w ≫ s ≫ ci ≫ t = p := by
+  rw [h₁, reassoc_of% h₂, reassoc_of% h₃, reassoc_of% h₄, h₅, Category.comp_id]
+
+/-- A chain of composites through the unit (used for `glueIso_basePoint`). -/
+private theorem comp_chain₂ {𝒞 : Type*} [Category 𝒞] {P P' Q Q' R S U : 𝒞} (f : P ⟶ P') (g : P' ⟶ Q)
+    (w : Q ⟶ Q') (s : Q' ⟶ R) (ci : S ≅ R) (b : P ⟶ S) (t : P ⟶ U) (u : U ⟶ P) (bp : U ⟶ R)
+    (h₁ : f ≫ g = t ≫ u ≫ f ≫ g) (h₂ : b ≫ ci.hom = t ≫ bp) (h₃ : (u ≫ f ≫ g) ≫ w ≫ s = bp) :
+    f ≫ g ≫ w ≫ s ≫ ci.inv = b := by
+  rw [← Iso.eq_comp_inv] at h₂
+  rw [h₂, ← h₃]
+  calc f ≫ g ≫ w ≫ s ≫ ci.inv = (f ≫ g) ≫ w ≫ s ≫ ci.inv := by simp only [Category.assoc]
+    _ = (t ≫ u ≫ f ≫ g) ≫ w ≫ s ≫ ci.inv := by rw [← h₁]
+    _ = _ := by simp only [Category.assoc]
+
+/-- The composite `(C_k)_Ω ≅ C_Ω ≅ C_N(x₁) ≅ C_N(z_Ω) ≅ (C_N(z))_Ω` from an isomorphism
+`W : C_Ω ≅ C_N(x₁)` and a point `c` with `c ^ N = AJ_{x₁}(z_Ω)`. -/
+def glueIso {k Ω : Type} [Field k] [Algebra K k] [Field Ω] [Algebra K Ω] (ik : k →ₐ[K] Ω)
+    {X C : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) {N : ℕ} (z : X.Point k)
+    {x₁ : X.Point Ω} (W : C.baseChange Ω ≅ LocalCover.cover 𝒥 x₁ N)
+    (c : 𝟙_ _ ⟶ (LocalCover.jac 𝒥 Ω).toOver)
+    (hc : c ^ N = pointChange ik z ≫ LocalCover.abelEmbedding 𝒥 x₁) :
+    (Over.pullback (specOf ik)).obj (C.baseChange k) ≅
+      (Over.pullback (specOf ik)).obj (LocalCover.cover 𝒥 z N) :=
+  bcComp ik C.toOver ≪≫ W ≪≫ shift 𝒥 x₁ (pointChange ik z) c hc ≪≫ (coverChange ik 𝒥 z N).symm
+
+/-- The forward map of `glueIso`. -/
+theorem glueIso_hom {k Ω : Type} [Field k] [Algebra K k] [Field Ω] [Algebra K Ω]
+    (ik : k →ₐ[K] Ω) {X C : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) {N : ℕ}
+    (z : X.Point k) {x₁ : X.Point Ω} (W : C.baseChange Ω ≅ LocalCover.cover 𝒥 x₁ N)
+    (c : 𝟙_ _ ⟶ (LocalCover.jac 𝒥 Ω).toOver)
+    (hc : c ^ N = pointChange ik z ≫ LocalCover.abelEmbedding 𝒥 x₁) :
+    (glueIso ik 𝒥 z W c hc).hom = (bcComp ik C.toOver).hom ≫ W.hom ≫
+      shiftHom 𝒥 x₁ (pointChange ik z) c hc ≫ (coverChange ik 𝒥 z N).inv :=
+  rfl
+
+/-- The definition of `pointChange`. -/
+theorem pointChange_eq {L L' : Type} [Field L] [Algebra K L] [Field L'] [Algebra K L']
+    (i : L →ₐ[K] L') {X : SmoothProjCurve K} (y : X.Point L) :
+    pointChange i y = unitChange i ≫ (Over.pullback (specOf i)).map y ≫ (bcComp i X.toOver).hom :=
+  rfl
+
+/-- `glueIso` lies over `X_Ω` when `W` lies over `X_Ω`. -/
+theorem glueIso_toCurve {k Ω : Type} [Field k] [Algebra K k] [Field Ω] [Algebra K Ω]
+    (ik : k →ₐ[K] Ω) {X C : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) {N : ℕ}
+    (z : X.Point k) {x₁ : X.Point Ω} (W : C.baseChange Ω ≅ LocalCover.cover 𝒥 x₁ N)
+    (c : 𝟙_ _ ⟶ (LocalCover.jac 𝒥 Ω).toOver)
+    (hc : c ^ N = pointChange ik z ≫ LocalCover.abelEmbedding 𝒥 x₁) (π : C.toOver ⟶ X.toOver)
+    (hW : W.hom ≫ LocalCover.toCurve 𝒥 x₁ N = (baseChangeOver K Ω).map π) :
+    (glueIso ik 𝒥 z W c hc).hom ≫ (Over.pullback (specOf ik)).map (LocalCover.toCurve 𝒥 z N) =
+      (Over.pullback (specOf ik)).map ((baseChangeOver K k).map π) := by
+  have h₁ : (coverChange ik 𝒥 z N).inv ≫
+      (Over.pullback (specOf ik)).map (LocalCover.toCurve 𝒥 z N) =
+        LocalCover.toCurve 𝒥 (pointChange ik z) N ≫ (bcComp ik X.toOver).inv := by
+    rw [Iso.inv_comp_eq, coverChange_hom_toCurve_assoc, Iso.hom_inv_id, Category.comp_id]
+  rw [glueIso_hom]
+  simp only [Category.assoc]
+  exact comp_chain₁ _ _ _ _ _ _ _ _ _ _ _ h₁ (shiftHom_toCurve _ _ _ _ _) hW
+    (bcComp_naturality ik π).symm (Iso.hom_inv_id _)
+
+/-- `glueIso` sends `z'` to the base point when `W ≫ shift` does so over `Ω`. -/
+theorem glueIso_basePoint {k Ω : Type} [Field k] [Algebra K k] [Field Ω] [Algebra K Ω]
+    (ik : k →ₐ[K] Ω) {X C : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) {N : ℕ}
+    (z : X.Point k) {x₁ : X.Point Ω} (W : C.baseChange Ω ≅ LocalCover.cover 𝒥 x₁ N)
+    (c : 𝟙_ _ ⟶ (LocalCover.jac 𝒥 Ω).toOver)
+    (hc : c ^ N = pointChange ik z ≫ LocalCover.abelEmbedding 𝒥 x₁) (z' : C.Point k)
+    (hpt : pointChange ik z' ≫ W.hom ≫ shiftHom 𝒥 x₁ (pointChange ik z) c hc =
+      LocalCover.basePoint 𝒥 (pointChange ik z) N) :
+    (Over.pullback (specOf ik)).map z' ≫ (glueIso ik 𝒥 z W c hc).hom =
+      (Over.pullback (specOf ik)).map (LocalCover.basePoint 𝒥 z N) := by
+  rw [glueIso_hom]
+  exact comp_chain₂ _ _ _ _ _ _ _ _ _ (map_bcComp_eq_toUnit ik z')
+    (map_basePoint_coverChange ik 𝒥 z N) hpt
+
+/-- **A pointed isomorphism over `k̄`** from a description over `K̄`. Let `C → X` be curves over
+`K`, `e₀ : C_{K̄} ≅ X_{K̄} ×_{J,[N]} J` over `X_{K̄}` for the Abel map at `x₀ ∈ X(K̄)`, and
+`z' ∈ C(k)` over `z ∈ X(k)`. Then over an algebraic closure `k̄` of `k`, `C_k` and the local cover
+`X_k ×_{J,[N]} J` at `z` become isomorphic over `X_{k̄}`, by an isomorphism sending `z'` to `o_N`.
+Choose `K̄ → k̄`; `e₀` gives `C_{k̄} ≅` the local cover at the image `x₁` of `x₀` (`coverChange`),
+and translating by the image `c` of `z'` in `J` moves it to the local cover at `z` (`shift`). -/
+theorem exists_iso_algebraicClosure_of_iso {k Ω : Type} [Field k] [Algebra K k] [Field Ω]
+    [Algebra K Ω] (ik : k →ₐ[K] Ω) (iK : AlgebraicClosure K →ₐ[K] Ω)
+    {X C : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) (π : C.toOver ⟶ X.toOver) (N : ℕ)
+    (x₀ : X.Point (AlgebraicClosure K))
+    (e₀ : C.baseChange (AlgebraicClosure K) ≅ LocalCover.cover 𝒥 x₀ N)
+    (he₀ : e₀.hom ≫ LocalCover.toCurve 𝒥 x₀ N = (baseChangeOver K _).map π)
+    (z : X.Point k) (z' : C.Point k) (hz : z' ≫ (baseChangeOver K k).map π = z) :
+    ∃ E : (Over.pullback (specOf ik)).obj (C.baseChange k) ≅
+        (Over.pullback (specOf ik)).obj (LocalCover.cover 𝒥 z N),
+      E.hom ≫ (Over.pullback (specOf ik)).map (LocalCover.toCurve 𝒥 z N) =
+          (Over.pullback (specOf ik)).map ((baseChangeOver K k).map π) ∧
+        (Over.pullback (specOf ik)).map z' ≫ E.hom =
+          (Over.pullback (specOf ik)).map (LocalCover.basePoint 𝒥 z N) := by
+  obtain ⟨W, hW⟩ : ∃ W : C.baseChange Ω ≅ LocalCover.cover 𝒥 (pointChange iK x₀) N,
+      W.hom ≫ LocalCover.toCurve 𝒥 (pointChange iK x₀) N = (baseChangeOver K _).map π := by
+    refine ⟨(bcComp iK C.toOver).symm ≪≫ (Over.pullback (specOf iK)).mapIso e₀ ≪≫
+      coverChange iK 𝒥 x₀ N, ?_⟩
+    simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, Category.assoc]
+    rw [coverChange_hom_toCurve, ← Functor.map_comp_assoc, he₀, bcComp_naturality,
+      Iso.inv_hom_id_assoc]
+  have hz' : pointChange ik z' ≫ (baseChangeOver K _).map π = pointChange ik z := by
+    rw [pointChange_comp, hz]
+  obtain ⟨c, hcd⟩ : ∃ c, c = pointChange ik z' ≫ W.hom ≫ LocalCover.toJac 𝒥 (pointChange iK x₀) N :=
+    ⟨_, rfl⟩
+  have hc : c ^ N = pointChange ik z ≫ LocalCover.abelEmbedding 𝒥 (pointChange iK x₀) := by
+    rw [hcd, ← MonObj.comp_pow, ← MonObj.comp_pow, ← LocalCover.comp_mulMap,
+      ← LocalCover.toCurve_abelEmbedding, reassoc_of% hW, reassoc_of% hz']
+  have hpt : pointChange ik z' ≫ W.hom ≫ shiftHom 𝒥 (pointChange iK x₀) (pointChange ik z) c hc =
+      LocalCover.basePoint 𝒥 (pointChange ik z) N := by
+    refine LocalCover.hom_ext 𝒥 _ ?_ ?_
+    · rw [Category.assoc, Category.assoc, shiftHom_toCurve, hW, hz',
+        LocalCover.basePoint_toCurve]
+    · rw [Category.assoc, Category.assoc, shiftHom_toJac, MonObj.comp_mul,
+        MonObj.comp_mul, GrpObj.comp_inv, GrpObj.comp_inv, ← Category.assoc W.hom (toUnit _),
+        comp_toUnit, ← Category.assoc (pointChange ik z') (toUnit _), comp_toUnit, toUnit_unit,
+        Category.id_comp, LocalCover.basePoint_toJac, ← hcd, mul_inv_cancel, Hom.one_def,
+        toUnit_unit, Category.id_comp]
+  exact ⟨glueIso ik 𝒥 z W c hc, glueIso_toCurve ik 𝒥 z W c hc π hW,
+    glueIso_basePoint ik 𝒥 z W c hc z' hpt⟩
+
+end PointedChange
 
 /-! ### Descent from an algebraic closure -/
 
@@ -534,7 +759,15 @@ theorem exists_iso_algebraicClosure [CharZero K] (hF : IsCurveFunctionField K F)
           (Over.pullback sk̄).map ((baseChangeOver K k).map (𝒞.π n)) ∧
         (Over.pullback sk̄).map (specPoint z') ≫ E.hom =
           (Over.pullback sk̄).map (LocalCover.basePoint 𝒞.𝒥X (specPoint z) _) := by
-  sorry
+  obtain ⟨e₀, he₀⟩ := Standard.exists_iso_cover_of_coverField hF f hcont hres p n
+    (fun g h ↦ hab g h n) 𝒞.X 𝒞.ηX ⟨𝒞.flat_ηX, 𝒞.mono_ηX⟩ 𝒞.𝒥X (𝒞.C n) (𝒞.ηC n)
+    ⟨𝒞.flat_ηC n, 𝒞.mono_ηC n⟩ (𝒞.π n) (𝒞.ηC_π n) 𝒞.x₀
+  have hz' : specPoint z' ≫ (baseChangeOver K k).map (𝒞.π n) = specPoint z := by
+    rw [specPoint_comp, hz]
+  unfold LocalCover.level
+  rw [one_mul]
+  exact exists_iso_algebraicClosure_of_iso (IsScalarTower.toAlgHom K k k̄)
+    (IsAlgClosed.lift (M := k̄)) 𝒞.𝒥X (𝒞.π n) (p ^ n) 𝒞.x₀ e₀ he₀ _ _ hz'
 
 /-- **The global cover over `k` is the local cover** (draft §5 l.15–20). Let `z : Spec k → X`
 have a lift `z' : Spec k → C_n`. Then there is exactly one isomorphism `C_{n,k} ≅ C_n^{loc}`
