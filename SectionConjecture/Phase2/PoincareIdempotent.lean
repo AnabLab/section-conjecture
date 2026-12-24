@@ -1,5 +1,9 @@
 import SectionConjecture.AbelianVarieties.Cosets
+import SectionConjecture.AbelianVarieties.Product
 import SectionConjecture.AbelianVarieties.Represented
+import SectionConjecture.AbelianVarieties.Subvariety.Group
+import SectionConjecture.Standard.IsogenyInverse
+import SectionConjecture.Standard.PoincareReducibility
 import SectionConjecture.LogBound.Projection.Recovery
 import SectionConjecture.Standard.RationalEndomorphisms
 import OAI.NumberTheory.ShaAV.Pow.Points
@@ -14,7 +18,9 @@ endomorphisms (`exists_idempotent_of_leftIdeal`, for `lemma:height-decomposition
 an integral idempotent with image a given abelian subvariety
 (`exists_subvariety_idempotent`, for `lemma:real-calculus`). The second follows from the
 first and an endomorphism killing the abelian subvariety, with kernel the subvariety up to
-bounded torsion.
+bounded torsion (`exists_represented_quotient`). That endomorphism is `C ↪ G` composed with
+the second projection of an inverse, up to `n`, of the isogeny `B × C → G` for a Poincaré
+complement `C` (`Standard.exists_poincare_complement`, `Standard.exists_isogeny_inverse`).
 -/
 
 open SAV
@@ -119,7 +125,68 @@ theorem exists_represented_quotient [CharZero k] [IsAlgClosed k] {G : AbVar k}
     (B : Subvariety G) :
     ∃ (π : G.Point k →+ G.Point k) (m : ℕ), 0 < m ∧ Represented π ∧
       (∀ y ∈ B.points, π y = 0) ∧ ∀ y, π y = 0 → m • y ∈ B.points := by
-  sorry
+  obtain ⟨C, hsum, hfin⟩ := Standard.exists_poincare_complement B
+  set X := B.variety.prod C.variety
+  let e := prodEquiv B.variety C.variety k
+  let p₁ : X.Point k →+ B.variety.Point k := (AddMonoidHom.fst _ _).comp e.toAddMonoidHom
+  let p₂ : X.Point k →+ C.variety.Point k := (AddMonoidHom.snd _ _).comp e.toAddMonoidHom
+  have hp₁ : Represented p₁ := ⟨CategoryTheory.CartesianMonoidalCategory.fst _ _, fun _ => rfl⟩
+  have hp₂ : Represented p₂ := ⟨CategoryTheory.CartesianMonoidalCategory.snd _ _, fun _ => rfl⟩
+  have hB : Represented (B.embed (K := k)) := ⟨B.varietyInclusion, fun _ => rfl⟩
+  have hC : Represented (C.embed (K := k)) := ⟨C.varietyInclusion, fun _ => rfl⟩
+  let σ : X.Point k →+ G.Point k := B.embed.comp p₁ + C.embed.comp p₂
+  have hσ : Represented σ := (hB.comp hp₁).add (hC.comp hp₂)
+  have hσpt (b : B.variety.Point k) (c : C.variety.Point k) :
+      σ (prodPoint b c) = B.embed b + C.embed c := by
+    change B.embed (e (prodPoint b c)).1 + C.embed (e (prodPoint b c)).2 = _
+    rw [prodEquiv_prodPoint]
+  have hsurj : Function.Surjective σ := by
+    intro x
+    obtain ⟨b, hb, c, hc, rfl⟩ := hsum x
+    obtain ⟨b', rfl⟩ := (B.range_embed b).mpr hb
+    obtain ⟨c', rfl⟩ := (C.range_embed c).mpr hc
+    exact ⟨prodPoint b' c', hσpt b' c'⟩
+  have : Finite (B.points ⊓ C.points : AddSubgroup (G.Point k)) := hfin.to_subtype
+  set n := Nat.card (B.points ⊓ C.points : AddSubgroup (G.Point k))
+  have hn : 0 < n := Nat.card_pos
+  have hkill (x : G.Point k) (hxB : x ∈ B.points) (hxC : x ∈ C.points) : n • x = 0 := by
+    have h := card_nsmul_eq_zero' (G := (B.points ⊓ C.points : AddSubgroup (G.Point k)))
+      (x := ⟨x, hxB, hxC⟩)
+    exact congrArg Subtype.val h
+  have hker (z : X.Point k) (hz : σ z = 0) : n • z = 0 := by
+    rw [← e.symm_apply_apply z] at hz ⊢
+    generalize e z = w at hz ⊢
+    obtain ⟨b, c⟩ := w
+    rw [prodEquiv_symm, hσpt] at hz
+    rw [prodEquiv_symm, ← prodPoint_smul]
+    have hbB : B.embed b ∈ B.points := (B.range_embed _).mp ⟨b, rfl⟩
+    have hcC : C.embed c ∈ C.points := (C.range_embed _).mp ⟨c, rfl⟩
+    have hbc : B.embed b = -C.embed c := eq_neg_of_add_eq_zero_left hz
+    have hbC : B.embed b ∈ C.points := hbc ▸ C.points.neg_mem hcC
+    have hcB : C.embed c ∈ B.points := by
+      rw [eq_neg_of_add_eq_zero_right hz]
+      exact B.points.neg_mem hbB
+    have h₁ : n • b = 0 := B.embed_injective (by rw [map_nsmul, map_zero, hkill _ hbB hbC])
+    have h₂ : n • c = 0 := C.embed_injective (by rw [map_nsmul, map_zero, hkill _ hcB hcC])
+    rw [h₁, h₂, prodPoint_zero]
+  obtain ⟨ψ, hψ, hψσ⟩ := Standard.exists_isogeny_inverse hσ hsurj hn hker
+  have hσψ (y : G.Point k) : σ (ψ y) = n • y := by
+    obtain ⟨z, rfl⟩ := hsurj y
+    rw [hψσ, map_nsmul]
+  refine ⟨(C.embed.comp p₂).comp ψ, n, hn, (hC.comp hp₂).comp hψ, fun y hy => ?_,
+    fun y hy => ?_⟩
+  · obtain ⟨b, rfl⟩ := (B.range_embed y).mpr hy
+    have h : B.embed b = σ (prodPoint b 0) := by rw [hσpt, map_zero, add_zero]
+    change C.embed (e (ψ (B.embed b))).2 = 0
+    rw [h, hψσ, ← prodPoint_smul (n := n) b 0, smul_zero, prodEquiv_prodPoint, map_zero]
+  · change C.embed (e (ψ y)).2 = 0 at hy
+    have h0 : (e (ψ y)).2 = 0 := C.embed_injective (by rw [hy, map_zero])
+    rw [← hσψ, ← e.symm_apply_apply (ψ y)]
+    generalize e (ψ y) = w at h0 ⊢
+    obtain ⟨b, c⟩ := w
+    simp only at h0
+    rw [prodEquiv_symm, hσpt, h0, map_zero, add_zero]
+    exact (B.range_embed _).mp ⟨b, rfl⟩
 
 /-- **Rational idempotent onto an abelian subvariety** (Poincaré reducibility), used in
 §2, `lemma:real-calculus`, of *The Abelian Zilber–Pink Conjecture* (24 September 2026).

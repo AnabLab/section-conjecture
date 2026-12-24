@@ -74,7 +74,9 @@ theorem Spec_hom_ext_of_iInf_eq_bot {R : Type u} [CommRing R] [IsLocalRing R]
   simpa using hj'
 
 /-- `⋂_m p^m O_{ℂ_p} = 0`: an element of `O_{ℂ_p}` divisible by every power of `p` has absolute
-value at most `p^{-m}` for all `m`. -/
+value at most `p^{-m}` for all `m`. openai/math proves more, that `O_{ℂ_p}` is `p`-adically
+complete (`complexInt_p_complete`, `OAI/NumberTheory/PadicHodge/PeriodInvariants/PeriodRing.lean`),
+but that file is not imported here. -/
 theorem PadicComplexInt.iInf_span_natCast_pow_eq_bot (p : ℕ) [Fact p.Prime] :
     ⨅ m : ℕ, Ideal.span {(p : PadicComplexInt p) ^ m} = ⊥ := by
   refine eq_bot_iff.mpr fun z hz => ?_
@@ -101,16 +103,6 @@ theorem PadicComplexInt.iInf_span_natCast_pow_eq_bot (p : ℕ) [Fact p.Prime] :
 
 variable {k : Type} [Field k] {A : SAV.AbVar k} {O : ValuationSubring k} (𝒜 : A.GoodModel O)
   {Ω : Type} [Field Ω] [Algebra k Ω] {W : ValuationSubring Ω}
-
-/-- `A(Ω)` is the set of `Ω`-points of the model `𝒜`, since the generic fibre of `𝒜` is `A`. -/
-theorem _root_.SAV.AbVar.GoodModel.bijective_genericPoint :
-    Function.Bijective (𝒜.genericPoint (Ω := Ω)) := by
-  let a := Spec.map (CommRingCat.ofHom (algebraMap O k))
-  let i : specOver ((algebraMap k Ω).comp (algebraMap O k)) ≅
-      (Over.map a).obj (SAV.spec k Ω) :=
-    Over.isoMk (Iso.refl _) (Over.w (SAV.AbVar.GoodModel.specGeneric O Ω))
-  let adj := (Over.mapPullbackAdj a).homEquiv (SAV.spec k Ω) 𝒜.sch
-  exact (𝒜.generic.symm.homToEquiv.trans (adj.symm.trans i.homFromEquiv.symm)).bijective
 
 /-- **Points are separated by their reductions.** If `x, y ∈ A(Ω)` have the same reduction
 modulo every ideal `I i` of `W`, and `⋂ I i = 0`, then `x = y`: their extensions to `𝒜(W)` agree
