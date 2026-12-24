@@ -13,6 +13,7 @@ generated, for instance `Δ = GeomProP K F p`.
 * `compactSpace_gamma`: for a continuous outer action of a compact group, `Γ` is compact. So its
   open subgroups have finite index (`finite_quotient_gamma`), and each open subgroup contains an
   open normal subgroup (`exists_openNormalSubgroup_le_gamma`).
+* `totallyDisconnectedSpace_gamma`: for a totally disconnected `Δ`, `Γ` is totally disconnected.
 -/
 
 noncomputable section
@@ -156,6 +157,16 @@ theorem compactSpace_gamma [TopologicalSpace G] [CompactSpace G] (hρ : Continuo
   have := compactSpace_topologicalAbelianization D
   exact (SemidirectProduct.equivProd.toHomeomorphOfIsInducing
     (Topology.IsInducing.induced _)).symm.compactSpace
+
+/-- **`Γ = T ⋊ G` is totally disconnected** for a profinite, topologically finitely generated `Δ`:
+both `T = Δ^ab` and `Aut T`, which contains `G = im(G_K → Aut T)`, are. The group `G_K` acting on
+`Δ` needs no topology. -/
+theorem totallyDisconnectedSpace_gamma [TotallyDisconnectedSpace D]
+    (hD : IsTopologicallyFinitelyGenerated D) : TotallyDisconnectedSpace (Gamma ρ) := by
+  have := ContinuousAut.totallyDisconnectedSpace
+    (isTopologicallyFinitelyGenerated_topologicalAbelianization hD)
+  exact (SemidirectProduct.equivProd.toHomeomorphOfIsInducing
+    (Topology.IsInducing.induced _)).symm.totallyDisconnectedSpace
 
 /-- The open subgroups of `Γ` have finite index, for a compact, topologically finitely generated
 `Δ` and a continuous outer action of a compact group. -/
