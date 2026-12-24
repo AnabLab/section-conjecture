@@ -96,6 +96,23 @@ private theorem exists_denominator_over_valuationSubring
     refine hbound V hV (x ::ₘ T) R ?_
     rw [Multiset.cons_add, ← Multiset.add_cons, ← hR, Multiset.filter_add_not]
 
+/-- A common denominator for all conjugates over the base valuation ring. The denominator
+is a unit in the chosen prolongation, as needed to compare residue maps in Lemma 8.2. -/
+theorem exists_denominator_for_conjugates
+    {E M : Type*} [Field E] [Field M] [Algebra E M] [IsAlgClosure E M]
+    (W : ValuationSubring M) {x : M} (hx : x ∈ W) :
+    ∃ s : M, W.valuation s = 1 ∧ ∀ V : ValuationSubring M,
+      V.comap (algebraMap E M) = W.comap (algebraMap E M) →
+      ∀ σ : Gal(M / E), σ s ∈ V ∧ σ (s * x) ∈ V := by
+  have : IsAlgClosed M := IsAlgClosure.isAlgClosed E
+  obtain ⟨s, hs, h⟩ := exists_denominator_over_valuationSubring _ W
+    (rfl : W.comap (algebraMap E M) = _) hx
+  refine ⟨s, hs, fun V hV σ ↦ h (V.comap σ.toRingEquiv.toRingHom) ?_⟩
+  intro a ha
+  change σ (algebraMap E M a) ∈ V
+  rw [σ.commutes]
+  exact hV.ge ha
+
 /-- `v(x) < 1` iff `x = 0` or `x⁻¹ ∉ V`. -/
 private theorem valuation_lt_one_iff_inv_notMem {L : Type*} [Field L] (V : ValuationSubring L)
     (x : L) :
