@@ -2,6 +2,8 @@ import SectionConjecture.PartI.LocalGoodModels
 import SectionConjecture.PartI.LocalTorsionPoints
 import SectionConjecture.AbelianVarieties.ReductionMod
 import SectionConjecture.Foundations.CpExtensions
+import SectionConjecture.PartI.LocalCoverDeck
+import SectionConjecture.AbelianVarieties.GoodReductionGalois
 
 /-!
 # Bounded differents (#715, Lemma 2.5 `lem:bounded` and (eq:unrclose))
@@ -22,7 +24,12 @@ Congruence modulo `p` over `O_L` is congruence over `O_{ℂ_p}`. Convergence in 
 * `LocalCover.unrclose` is (eq:unrclose) (l.411–416). The proof of Theorem 4.3 also uses it
   (`splitlocal.tex` l.221).
 * `LocalCover.bounded_different_converges` and `LocalCover.bounded_different_torsion` are the
-  two assertions of Lemma 2.5.
+  two assertions of Lemma 2.5. Both are proved here from (eq:unrclose) as in the draft
+  (l.417–450), through properties of the good model `𝒜` over `O_{ℂ_p}` and `\widehat{k^{ur}}`
+  stated separately: multiplication by `p` on the formal group, congruence of unramified points
+  with the same reduction, the bounded exponent of the `p`-part of `𝒜₀(F_q)`, prime-to-`p`
+  torsion (lifting and injectivity of reduction), separation and completeness for the `p`-adic
+  topology, and closedness of `C_b` in `A`.
 -/
 
 noncomputable section
@@ -46,6 +53,345 @@ omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k 
 theorem comap_padicComplexInt :
     (PadicComplexInt p).comap (algebraMap k ℂ_[p]) = placeSubring p (algebraMap k ℂ_[p]) :=
   rfl
+
+/-! ### Reduction modulo ideals -/
+
+section ReductionMod
+
+variable {K : Type} [Field K] {A : SAV.AbVar K} {O : ValuationSubring K} (𝒜 : A.GoodModel O)
+  {Ω : Type} [Field Ω] [Algebra K Ω] {W : ValuationSubring Ω} (hW : W.comap (algebraMap K Ω) = O)
+
+/-- Reduction modulo `J ⊇ I` factors through reduction modulo `I`. -/
+theorem reductionMod_factor {I J : Ideal W} (hIJ : I ≤ J) (x : A.Point Ω) :
+    𝒜.pointMap (Ideal.Quotient.factor hIJ)
+        (by rw [← RingHom.comp_assoc, Ideal.Quotient.factor_comp_mk])
+        (𝒜.reductionMod hW I x) = 𝒜.reductionMod hW J x := by
+  simp only [SAV.AbVar.GoodModel.reductionMod, AddMonoidHom.comp_apply, pointMap_pointMap]
+  congr 1
+
+theorem reductionMod_eq_of_le {I J : Ideal W} (hIJ : I ≤ J) {x y : A.Point Ω}
+    (h : 𝒜.reductionMod hW I x = 𝒜.reductionMod hW I y) :
+    𝒜.reductionMod hW J x = 𝒜.reductionMod hW J y := by
+  rw [← reductionMod_factor 𝒜 hW hIJ x, ← reductionMod_factor 𝒜 hW hIJ y, h]
+
+theorem reduction_eq_of_reductionMod_eq {I : Ideal W} (hI : I ≤ IsLocalRing.maximalIdeal W)
+    {x y : A.Point Ω} (h : 𝒜.reductionMod hW I x = 𝒜.reductionMod hW I y) :
+    𝒜.reduction hW x = 𝒜.reduction hW y :=
+  reductionMod_eq_of_le 𝒜 hW hI h
+
+end ReductionMod
+
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+theorem reductionMod_pow_eq_of_le {A : SAV.AbVar k}
+    (𝒜 : A.GoodModel (placeSubring p (algebraMap k ℂ_[p]))) {m m' : ℕ} (h : m ≤ m')
+    {x y : A.Point ℂ_[p]}
+    (hxy : 𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ m'}) x =
+      𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ m'}) y) :
+    𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ m}) x =
+      𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ m}) y :=
+  reductionMod_eq_of_le 𝒜 _
+    (Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow _ h)) hxy
+
+omit [Algebra k ℂ_[p]] in
+/-- `p` lies in the maximal ideal of `O_{ℂ_p}`. -/
+theorem natCast_mem_maximalIdeal :
+    (p : PadicComplexInt p) ∈ IsLocalRing.maximalIdeal (PadicComplexInt p) := by
+  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
+  rintro ⟨u, hu⟩
+  have h1 : ((u.val : PadicComplexInt p) : ℂ_[p]) * ((u.inv : PadicComplexInt p) : ℂ_[p]) = 1 :=
+    congrArg Subtype.val u.val_inv
+  have hv : Valued.v ((u.val : PadicComplexInt p) : ℂ_[p]) = 1 / (p : NNReal) := by
+    rw [hu]
+    simpa using PadicComplex.valuation_p p
+  have hinv : Valued.v ((u.inv : PadicComplexInt p) : ℂ_[p]) ≤ 1 := (u.inv).2
+  have h2 := congrArg Valued.v h1
+  rw [_root_.map_mul, _root_.map_one, hv] at h2
+  have hp1 : (1 : NNReal) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
+  have : (1 : NNReal) ≤ 1 / p := by
+    calc (1 : NNReal) = 1 / p * Valued.v ((u.inv : PadicComplexInt p) : ℂ_[p]) := h2.symm
+      _ ≤ 1 / p * 1 := by gcongr
+      _ = 1 / p := mul_one _
+  rw [le_div_iff₀ (by positivity), one_mul] at this
+  exact absurd this (not_le.mpr hp1)
+
+/-! ### `L₀ ⊆ \widehat{k^{ur}}` -/
+
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+theorem maxUnramified_le_unramifiedCompletion (L : IntermediateField k ℂ_[p]) :
+    (maxUnramified p k L).toSubalgebra ≤ unramifiedCompletion p k := by
+  refine le_trans ?_ (Subalgebra.le_topologicalClosure _)
+  rw [maxUnramified, IntermediateField.adjoin_toSubalgebra_of_isAlgebraic]
+  · exact Algebra.adjoin_mono Set.inter_subset_right
+  · rintro x ⟨-, m, hm, -, hx⟩
+    exact ⟨Polynomial.X ^ m - 1, Polynomial.X_pow_sub_C_ne_zero hm 1, by simp [hx]⟩
+
+/-- The inclusion `L₀ ⊆ \widehat{k^{ur}}`. -/
+def toUnramifiedCompletion (L : IntermediateField k ℂ_[p]) :
+    maxUnramified p k L →ₐ[k] unramifiedCompletion p k :=
+  Subalgebra.inclusion (maxUnramified_le_unramifiedCompletion p L)
+
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+theorem map_maxUnramified_val {A : SAV.AbVar k} (L : IntermediateField k ℂ_[p])
+    (u : A.Point (maxUnramified p k L)) :
+    A.map (maxUnramified p k L).val u =
+      A.map (unramifiedCompletion p k).val (A.map (toUnramifiedCompletion p L) u) := by
+  rw [← SAV.AbVar.map_comp]
+  rfl
+
+/-! ### The second coordinate -/
+
+section JacCoord
+
+open CartesianMonoidalCategory
+open scoped CategoryTheory.MonObj
+
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+/-- `Y → Y` over `Spec k`, viewed over `Spec k → Spec k`. -/
+def overMapSelf (Y : Over (Spec (.of k))) :
+    Y ⟶ (Over.map (Spec.map (CommRingCat.ofHom (algebraMap k k)))).obj Y :=
+  Over.homMk (𝟙 _) (by
+    have h := spec_algebraMap_self (k := k)
+    simp only [Over.map_obj_hom, Category.id_comp]
+    rw [h, Category.comp_id])
+
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+theorem comp_jacSelfIso {Y : Over (Spec (.of k))} (a : Y ⟶ (jac 𝒥 k).toOver) :
+    a ≫ (jacSelfIso 𝒥).hom = overMapSelf Y ≫ toJacOver 𝒥 a := by
+  ext
+  change a.left ≫ _ = 𝟙 _ ≫ a.left ≫ _
+  rw [Category.id_comp]
+  rfl
+
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+theorem pow_comp_jacSelfIso {Y : Over (Spec (.of k))} (a : Y ⟶ (jac 𝒥 k).toOver) (N : ℕ) :
+    (a ^ N) ≫ (jacSelfIso 𝒥).hom = (a ≫ (jacSelfIso 𝒥).hom) ^ N := by
+  rw [comp_jacSelfIso, comp_jacSelfIso, toJacOver_pow, MonObj.comp_pow]
+  rfl
+
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+theorem pow_eq_one_of_comp_jacSelfIso {Y : Over (Spec (.of k))} {a : Y ⟶ (jac 𝒥 k).toOver}
+    {N : ℕ} (h : (a ≫ (jacSelfIso 𝒥).hom) ^ N = 1) : a ^ N = 1 := by
+  rw [← pow_comp_jacSelfIso] at h
+  have h1 : (1 : Y ⟶ (jac 𝒥 k).toOver) ≫ (jacSelfIso 𝒥).hom = 1 := by
+    simpa using pow_comp_jacSelfIso 𝒥 a 0
+  rw [← h1] at h
+  exact (cancel_mono _).mp h
+
+omit [Fact p.Prime] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+/-- `π_{nb}` multiplies the second coordinate by `p^{n-b}`. -/
+theorem jacCoord_levelMap {M b n : ℕ} {R : Type} [CommRing R] [Algebra k R] (h : b ≤ n)
+    (P : SAV.spec k R ⟶ level 𝒥 z M p n) :
+    jacCoord 𝒥 z (P ≫ levelMap 𝒥 z M p h) = (p ^ (n - b)) • jacCoord 𝒥 z P := by
+  change Additive.ofMul ((P ≫ levelMap 𝒥 z M p h) ≫ toJac 𝒥 z _ ≫ (jacSelfIso 𝒥).hom) =
+    Additive.ofMul ((P ≫ toJac 𝒥 z _ ≫ (jacSelfIso 𝒥).hom) ^ (p ^ (n - b)))
+  congr 1
+  rw [Category.assoc, levelMap, map_toJac_assoc, ← Category.assoc, ← Category.assoc,
+    comp_mulMap, pow_comp_jacSelfIso, Category.assoc]
+
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+theorem map_jacCoord {N : ℕ} {R S : Type} [CommRing R] [Algebra k R] [CommRing S] [Algebra k S]
+    (f : R →ₐ[k] S) (P : SAV.spec k R ⟶ cover 𝒥 z N) :
+    (ofTC 𝒥.J).map f (jacCoord 𝒥 z P) = jacCoord 𝒥 z (SAV.specMap f ≫ P) := by
+  change Additive.ofMul (SAV.specMap f ≫ P ≫ toJac 𝒥 z N ≫ _) =
+    Additive.ofMul ((SAV.specMap f ≫ P) ≫ toJac 𝒥 z N ≫ _)
+  rw [Category.assoc]
+
+end JacCoord
+
+/-! ### A diagonal subsequence -/
+
+/-- If each of countably many sequences eventually takes values in a finite set, some
+subsequence makes all of them eventually constant. -/
+theorem exists_subseq_eventually_eq {β : ℕ → Type*} (f : ∀ l, ℕ → β l)
+    (h : ∀ l, ∃ F : Finset (β l), ∀ᶠ n in atTop, f l n ∈ F) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ v : ∀ l, β l, ∀ l, ∀ᶠ i in atTop, f l (φ i) = v l := by
+  classical
+  choose F hF using h
+  let _ : ∀ l, TopologicalSpace (Option (F l)) := fun _ => ⊥
+  have _ : ∀ l, DiscreteTopology (Option (F l)) := fun _ => ⟨rfl⟩
+  let g : ℕ → ∀ l, Option (F l) := fun n l => if hn : f l n ∈ F l then some ⟨f l n, hn⟩ else none
+  obtain ⟨a, -, φ, hφ, hlim⟩ :=
+    (isCompact_univ (X := ∀ l, Option (F l))).tendsto_subseq (x := g) (fun _ => trivial)
+  refine ⟨φ, hφ, fun l => (a l).elim (f l 0) Subtype.val, fun l => ?_⟩
+  have h1 : ∀ᶠ i in atTop, g (φ i) l = a l := by
+    have := (continuous_apply l).continuousAt.tendsto.comp hlim
+    rw [nhds_discrete, tendsto_pure] at this
+    exact this
+  filter_upwards [h1, hφ.tendsto_atTop.eventually (hF l)] with i hi hi'
+  rw [← hi]
+  simp [g, hi']
+
+/-! ### Properties of the good model used in the proof of Lemma 2.5 -/
+
+section Model
+
+variable {A : SAV.AbVar k} (𝒜 : A.GoodModel (placeSubring p (algebraMap k ℂ_[p])))
+
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+/-- **Multiplication by `p` on the formal group** (draft §2 l.418–420). For `a ≥ 1`, a point of
+`A(ℂ_p)` that is `0` modulo `p^a` becomes `0` modulo `p^{a+1}` after multiplication by `p`.
+
+Such a point of `𝒜(O_{ℂ_p})` lies in the formal group of `𝒜` at the origin, with coordinates in
+`p^a O_{ℂ_p}`. The series `[p]` has linear term `p X`, and modulo `p` it is a series in the
+`X_i^p`, because `[p]` kills the invariant differentials of the special fibre; hence it maps the
+`p^a`-ball into the `p^{a+1}`-ball. -/
+theorem reductionMod_nsmul_p_eq_zero {a : ℕ} (ha : 1 ≤ a) {x : A.Point ℂ_[p]}
+    (hx : 𝒜.reductionMod (comap_padicComplexInt p)
+      (Ideal.span {(p : PadicComplexInt p) ^ a}) x = 0) :
+    𝒜.reductionMod (comap_padicComplexInt p)
+      (Ideal.span {(p : PadicComplexInt p) ^ (a + 1)}) (p • x) = 0 := by
+  sorry
+
+/-- **Two unramified points with the same reduction agree modulo `p`** (draft §2 l.426–427). Let
+`k/ℚ_p` be unramified. The ring of integers of `\widehat{k^{ur}}` has maximal ideal `p O`, so a
+point of `A(\widehat{k^{ur}})` whose reduction is `0` is `0` modulo `p`: its extension to `𝒜(O)`
+has formal coordinates in `p O`. -/
+theorem reductionMod_p_eq_zero_of_reduction_eq_zero
+    (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m)
+    {y : A.Point (unramifiedCompletion p k)}
+    (hy : 𝒜.reduction (comap_padicComplexInt p) (A.map (unramifiedCompletion p k).val y) = 0) :
+    𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p)})
+      (A.map (unramifiedCompletion p k).val y) = 0 := by
+  sorry
+
+/-- **The `p`-parts of `𝒜₀(F_q)` have bounded exponent when `v_p([L₀ : k])` is bounded** (draft
+§2 l.433–441). There is `E` such that for every finite `L/k` with `v_p([L₀ : k]) ≤ H'` and every
+`u ∈ A(L₀)`, the reduction of `u` is killed by `p^E m` for some `m` prime to `p`.
+
+The reduction lies in `𝒜₀(F_q)` with `[F_q : F_k] = [L₀ : k]`. If `φ` is the Frobenius of `F_k`,
+its action on `𝒜₀[p^j]` has order `d p^{h_j}` with `d` prime to `p` independent of `j`, so a
+`p`-power torsion point fixed by `φ^f` with `v_p(f) ≤ H'` is fixed by `φ^{d p^{H'}}`. These points
+form the finite group `𝒜₀(F_{q'})[p^∞]`, `q' = #F_k^{d p^{H'}}`. -/
+theorem exists_pow_mul_nsmul_reduction_eq_zero (H' : ℕ) :
+    ∃ E : ℕ, ∀ L : IntermediateField k ℂ_[p], FiniteDimensional k L →
+      padicValNat p (Module.finrank k (maxUnramified p k L)) ≤ H' →
+        ∀ u : A.Point (maxUnramified p k L), ∃ m : ℕ, 0 < m ∧ m.Coprime p ∧
+          (p ^ E * m) • 𝒜.reduction (comap_padicComplexInt p)
+            (A.map (maxUnramified p k L).val u) = 0 := by
+  sorry
+
+/-- **Prime-to-`p` torsion of the reduction lifts to `L₀`** (draft §2 l.26–27 and l.443–444). For
+`m` prime to `p`, `𝒜[m]` is finite étale over `O_k`, and `O_{L₀}` is henselian, so every point of
+`𝒜[m]` over the residue field of `L₀` lifts to `A(L₀)[m]`. In particular, if the reduction of
+`u ∈ A(L₀)` is killed by `m`, it is the reduction of some `t ∈ A(L₀)` with `m t = 0`. -/
+theorem exists_nsmul_eq_zero_reduction_eq (L : IntermediateField k ℂ_[p])
+    (hL : FiniteDimensional k L) (u : A.Point (maxUnramified p k L)) {m : ℕ} (hm : 0 < m)
+    (hmp : m.Coprime p)
+    (hu : m • 𝒜.reduction (comap_padicComplexInt p) (A.map (maxUnramified p k L).val u) = 0) :
+    ∃ t : A.Point (maxUnramified p k L), m • t = 0 ∧
+      𝒜.reduction (comap_padicComplexInt p) (A.map (maxUnramified p k L).val t) =
+        𝒜.reduction (comap_padicComplexInt p) (A.map (maxUnramified p k L).val u) := by
+  sorry
+
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+/-- **Reduction is injective on prime-to-`p` torsion** (draft §2 l.24–26, "injectivity of
+specialization on prime-to-`p` torsion"). For `m` prime to `p`, `𝒜[m]` is finite étale over
+`O_k`, and `O_{ℂ_p}` is henselian, so `A(ℂ_p)[m] → 𝒜(F̄_p)[m]` is bijective (J.-P. Serre,
+J. Tate, *Good reduction of abelian varieties*, Ann. of Math. 88 (1968), 492–517, §1). -/
+theorem eq_zero_of_nsmul_eq_zero_of_reduction_eq_zero {x : A.Point ℂ_[p]} {m : ℕ} (hm : 0 < m)
+    (hmp : m.Coprime p) (hx : m • x = 0)
+    (hred : 𝒜.reduction (comap_padicComplexInt p) x = 0) : x = 0 := by
+  sorry
+
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+/-- **The `p`-adic topology on `A(ℂ_p)` is separated** (used in draft §2 l.427–450, where limits
+are unique). A point of `𝒜(O_{ℂ_p})` that is `0` modulo every `p^m` is `0`: its values on an affine
+neighbourhood of the origin of the special fibre agree with those of `0` modulo every `p^m`, and
+`⋂ p^m O_{ℂ_p} = 0`. -/
+theorem eq_zero_of_forall_reductionMod_eq_zero {x : A.Point ℂ_[p]}
+    (hx : ∀ m : ℕ, 𝒜.reductionMod (comap_padicComplexInt p)
+      (Ideal.span {(p : PadicComplexInt p) ^ m}) x = 0) : x = 0 := by
+  sorry
+
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+/-- **`A(\widehat{k^{ur}})` is `p`-adically complete** (draft §2 l.427–429, "convergence of
+`U_b(ϖ)` to an unramified limit in the completion"). A sequence `y_l` of points of
+`A(\widehat{k^{ur}})` with `y_{l+1} ≡ y_l (mod p^{l+1})` has a limit `y` with
+`y ≡ y_l (mod p^{l+1})` for all `l`.
+
+The congruences hold over `O = O_{\widehat{k^{ur}}}`, because `O/p^m → O_{ℂ_p}/p^m` is injective.
+All `y_l` reduce to the same point of the special fibre, so they lie in one affine open of `𝒜`,
+and `O` is `p`-adically complete. -/
+theorem exists_limit_unramifiedCompletion (y : ℕ → A.Point (unramifiedCompletion p k))
+    (hy : ∀ l, 𝒜.reductionMod (comap_padicComplexInt p)
+        (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+        (A.map (unramifiedCompletion p k).val (y (l + 1))) =
+      𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+        (A.map (unramifiedCompletion p k).val (y l))) :
+    ∃ y' : A.Point (unramifiedCompletion p k), ∀ l,
+      𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+          (A.map (unramifiedCompletion p k).val y') =
+        𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+          (A.map (unramifiedCompletion p k).val (y l)) := by
+  sorry
+
+end Model
+
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+/-- **`C_b` is closed in `A` for the `p`-adic topology** (draft §2 l.429–431, "Since `C_b` embeds
+as the inverse image of the closed curve under `[M p^b]`"). If a point `y ∈ A(\widehat{k^{ur}})`
+is, modulo every `p^m`, congruent to the second coordinate of some point of `C_b(ℂ_p)`, then `y`
+is the second coordinate of a point of `C_b(\widehat{k^{ur}})`.
+
+Let `𝒞` be the closure of `C_b` in `𝒜`. Points of `C_b(ℂ_p)` extend to `𝒞(O_{ℂ_p})`. On an
+affine neighbourhood of the reduction of `y`, every equation of `𝒞` takes a value in
+`⋂ p^m O_{ℂ_p} = 0` at `y`. So `y` lies on `C_b`, and `C_b → A`, `(x, u) ↦ u`, is a closed
+immersion. -/
+theorem exists_level_of_forall_reductionMod (𝒜 : (ofTC 𝒥.J).GoodModel
+      (placeSubring p (algebraMap k ℂ_[p]))) (M b : ℕ)
+    (y : (ofTC 𝒥.J).Point (unramifiedCompletion p k))
+    (hy : ∀ m : ℕ, ∃ P : SAV.spec k ℂ_[p] ⟶ level 𝒥 z M p b,
+      𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ m})
+          (jacCoord 𝒥 z P) =
+        𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ m})
+          ((ofTC 𝒥.J).map (unramifiedCompletion p k).val y)) :
+    ∃ Q : SAV.spec k (unramifiedCompletion p k) ⟶ level 𝒥 z M p b, jacCoord 𝒥 z Q = y := by
+  sorry
+
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+/-- Iterating `reductionMod_nsmul_p_eq_zero`: congruence modulo `p` becomes congruence modulo
+`p^{l+1}` after multiplication by `p^l`. -/
+theorem reductionMod_pow_nsmul_eq {A : SAV.AbVar k}
+    (𝒜 : A.GoodModel (placeSubring p (algebraMap k ℂ_[p]))) (l : ℕ) {x y : A.Point ℂ_[p]}
+    (h : 𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p)}) x =
+      𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p)}) y) :
+    𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+        (p ^ l • x) =
+      𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+        (p ^ l • y) := by
+  rw [← sub_eq_zero, ← map_sub, ← smul_sub]
+  rw [← sub_eq_zero, ← map_sub] at h
+  induction l with
+  | zero =>
+    rw [zero_add, pow_one, pow_zero, one_smul]
+    exact h
+  | succ l ih =>
+    rw [show p ^ (l + 1) • (x - y) = p • (p ^ l • (x - y)) by rw [pow_succ', mul_smul]]
+    exact reductionMod_nsmul_p_eq_zero p 𝒜 (by omega) ih
+
+omit [Fact p.Prime] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]]
+  in
+omit [Fact p.Prime] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]]
+  in
+theorem pow_smul_pow_smul {G : Type*} [AddCommGroup G] (a c : ℕ) (x : G) :
+    p ^ a • p ^ c • x = p ^ (a + c) • x := by
+  rw [smul_smul, ← pow_add]
+
+omit [Fact p.Prime] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]]
+  in
+/-- With `c e + d m = 1` and `(e m) r = 0`, the element `(c e) r` is killed by `m` and
+`r - (c e) r` by `e`. -/
+theorem smul_aux {G : Type*} [AddCommGroup G] {r : G} {e m : ℕ} {c d : ℤ}
+    (hcd : c * e + d * m = 1) (hr : (e * m) • r = 0) :
+    m • ((c * e) • r) = 0 ∧ e • (r - (c * e) • r) = 0 := by
+  have hr' : ((e * m : ℕ) : ℤ) • r = 0 := by rw [natCast_zsmul]; exact hr
+  constructor
+  · rw [← natCast_zsmul, smul_smul,
+      show (m : ℤ) * (c * e) = c * ((e * m : ℕ) : ℤ) by push_cast; ring, mul_smul, hr', smul_zero]
+  · have h : r - (c * e) • r = (d * m) • r := by
+      rw [show d * (m : ℤ) = 1 - c * e by linarith, sub_smul, one_smul]
+    rw [h, ← natCast_zsmul, smul_smul,
+      show (e : ℤ) * (d * m) = d * ((e * m : ℕ) : ℤ) by push_cast; ring, mul_smul, hr', smul_zero]
 
 /-- **(eq:unrclose)** (draft §2 l.400–416). Fix `r` and a bound `H` on the different. There is a
 finite set `S` of points of the special fibre of `𝒜` such that, for all large `n`, every
@@ -71,6 +417,128 @@ theorem unrclose (hp : p ≠ 2)
                   ((ofTC 𝒥.J).map (maxUnramified p k L).val u') := by
   sorry
 
+
+/-- Draft §2 l.417–427: for each `l`, modulo `p^{l+1}` the points `π(P_n)` of Lemma 2.5
+eventually take values in a finite set, and each value is that of an unramified point. -/
+theorem bounded_different_finite_mod (hp : p ≠ 2)
+    (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m)
+    (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
+    {M : ℕ} (hM : M.Coprime p) (b : ℕ) (H : ℝ) (L : ℕ → IntermediateField k ℂ_[p])
+    (hL : ∀ n, FiniteDimensional k (L n)) (hH : ∀ n, different p k (L n) ≤ H)
+    (P : ∀ n, SAV.spec k (L n) ⟶ level 𝒥 z M p (b + n)) (l : ℕ) :
+    (∃ F : Finset (𝒢.jac.PointOf ((Ideal.Quotient.mk
+        (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})).comp
+          (integralMap (comap_padicComplexInt p)))), ∀ᶠ n in atTop,
+      𝒢.jac.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+        ((ofTC 𝒥.J).map (L n).val
+          (jacCoord 𝒥 z (P n ≫ levelMap 𝒥 z M p (Nat.le_add_right b n)))) ∈ F) ∧
+    ∀ᶠ n in atTop, ∃ y : (ofTC 𝒥.J).Point (unramifiedCompletion p k),
+      𝒢.jac.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+          ((ofTC 𝒥.J).map (L n).val
+            (jacCoord 𝒥 z (P n ≫ levelMap 𝒥 z M p (Nat.le_add_right b n)))) =
+        𝒢.jac.reductionMod (comap_padicComplexInt p)
+          (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+          ((ofTC 𝒥.J).map (unramifiedCompletion p k).val y) := by
+  classical
+  obtain ⟨S, n₀, hS⟩ := unrclose p 𝒥 z hp hk hg 𝒢 hM (b + l) H
+  have key : ∀ n ≥ n₀ + l, ∃ y : (ofTC 𝒥.J).Point (unramifiedCompletion p k),
+      𝒢.jac.reduction (comap_padicComplexInt p)
+          ((ofTC 𝒥.J).map (unramifiedCompletion p k).val y) ∈ S ∧
+        𝒢.jac.reductionMod (comap_padicComplexInt p)
+            (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+            ((ofTC 𝒥.J).map (L n).val
+              (jacCoord 𝒥 z (P n ≫ levelMap 𝒥 z M p (Nat.le_add_right b n)))) =
+          𝒢.jac.reductionMod (comap_padicComplexInt p)
+            (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+            (p ^ l • (ofTC 𝒥.J).map (unramifiedCompletion p k).val y) := by
+    intro n hn
+    obtain ⟨u', hu'S, hu'⟩ := hS (b + n) (by omega) (L n) (hL n) (hH n) (P n)
+    refine ⟨(ofTC 𝒥.J).map (toUnramifiedCompletion p (L n)) u', ?_, ?_⟩
+    · rwa [← map_maxUnramified_val]
+    · have e : p ^ l • p ^ (b + n - (b + l)) • (ofTC 𝒥.J).map (L n).val (jacCoord 𝒥 z (P n)) =
+          (ofTC 𝒥.J).map (L n).val
+            (jacCoord 𝒥 z (P n ≫ levelMap 𝒥 z M p (Nat.le_add_right b n))) := by
+        rw [pow_smul_pow_smul, jacCoord_levelMap, map_nsmul, Nat.add_sub_cancel_left]
+        congr 2
+        omega
+      rw [← e, ← map_maxUnramified_val]
+      exact reductionMod_pow_nsmul_eq p 𝒢.jac l hu'
+  let rep : 𝒢.jac.PointOf (residueMap (comap_padicComplexInt p)) →
+      𝒢.jac.PointOf ((Ideal.Quotient.mk (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})).comp
+        (integralMap (comap_padicComplexInt p))) := fun s =>
+    if h : ∃ y : (ofTC 𝒥.J).Point (unramifiedCompletion p k), 𝒢.jac.reduction
+        (comap_padicComplexInt p) ((ofTC 𝒥.J).map (unramifiedCompletion p k).val y) = s then
+      𝒢.jac.reductionMod (comap_padicComplexInt p)
+        (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+        (p ^ l • (ofTC 𝒥.J).map (unramifiedCompletion p k).val h.choose)
+    else 0
+  refine ⟨⟨S.image rep, ?_⟩, ?_⟩
+  · filter_upwards [eventually_ge_atTop (n₀ + l)] with n hn
+    obtain ⟨y, hyS, hy⟩ := key n hn
+    rw [Finset.mem_image]
+    refine ⟨_, hyS, ?_⟩
+    have hex : ∃ y' : (ofTC 𝒥.J).Point (unramifiedCompletion p k),
+        𝒢.jac.reduction (comap_padicComplexInt p)
+            ((ofTC 𝒥.J).map (unramifiedCompletion p k).val y') =
+          𝒢.jac.reduction (comap_padicComplexInt p)
+            ((ofTC 𝒥.J).map (unramifiedCompletion p k).val y) := ⟨y, rfl⟩
+    simp only [rep]
+    rw [dite_eq_left_of_eq_true (eq_true hex), hy]
+    apply reductionMod_pow_nsmul_eq p 𝒢.jac l
+    rw [← sub_eq_zero, ← map_sub, ← map_sub]
+    apply reductionMod_p_eq_zero_of_reduction_eq_zero p 𝒢.jac hk
+    rw [map_sub, map_sub, hex.choose_spec, sub_self]
+  · filter_upwards [eventually_ge_atTop (n₀ + l)] with n hn
+    obtain ⟨y, -, hy⟩ := key n hn
+    exact ⟨p ^ l • y, by
+      rw [hy, map_nsmul ((ofTC 𝒥.J).map (unramifiedCompletion p k).val)]⟩
+
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+/-- Draft §2 l.427–429: if, modulo each `p^{l+1}`, a sequence in `A(ℂ_p)` eventually takes
+finitely many values, each that of a point of `A(\widehat{k^{ur}})`, then a subsequence converges
+`p`-adically to a point of `A(\widehat{k^{ur}})` (a diagonal subsequence). -/
+theorem exists_subseq_tendsto_unramified {A : SAV.AbVar k}
+    (𝒜 : A.GoodModel (placeSubring p (algebraMap k ℂ_[p]))) (x : ℕ → A.Point ℂ_[p])
+    (hx : ∀ l, (∃ F : Finset (𝒜.PointOf ((Ideal.Quotient.mk
+        (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})).comp
+          (integralMap (comap_padicComplexInt p)))), ∀ᶠ n in atTop,
+      𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+        (x n) ∈ F) ∧
+      ∀ᶠ n in atTop, ∃ y : A.Point (unramifiedCompletion p k),
+        𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+            (x n) =
+          𝒜.reductionMod (comap_padicComplexInt p)
+            (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+            (A.map (unramifiedCompletion p k).val y)) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ y' : A.Point (unramifiedCompletion p k), ∀ m, ∀ᶠ i in atTop,
+      𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ m})
+          (x (φ i)) =
+        𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ m})
+          (A.map (unramifiedCompletion p k).val y') := by
+  obtain ⟨φ, hφ, v, hv⟩ := exists_subseq_eventually_eq (fun l n =>
+    𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+      (x n)) (fun l => (hx l).1)
+  have hrep : ∀ l, ∃ y : A.Point (unramifiedCompletion p k),
+      𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+        (A.map (unramifiedCompletion p k).val y) = v l := by
+    intro l
+    obtain ⟨i, hi1, y, hy⟩ := ((hv l).and (hφ.tendsto_atTop.eventually (hx l).2)).exists
+    exact ⟨y, hy.symm.trans hi1⟩
+  choose y hy using hrep
+  have hcompat : ∀ l, 𝒜.reductionMod (comap_padicComplexInt p)
+        (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+        (A.map (unramifiedCompletion p k).val (y (l + 1))) =
+      𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+        (A.map (unramifiedCompletion p k).val (y l)) := by
+    intro l
+    obtain ⟨i, hi1, hi2⟩ := ((hv l).and (hv (l + 1))).exists
+    rw [hy l, ← hi1]
+    exact reductionMod_pow_eq_of_le p 𝒜 (by omega) ((hy (l + 1)).trans hi2.symm)
+  obtain ⟨y', hy'⟩ := exists_limit_unramifiedCompletion p 𝒜 y hcompat
+  refine ⟨φ, hφ, y', fun m => ?_⟩
+  filter_upwards [hv m] with i hi
+  exact reductionMod_pow_eq_of_le p 𝒜 (by omega) (hi.trans ((hy' m).trans (hy m)).symm)
+
 /-- **Lemma 2.5, convergence** (`lem:bounded`, draft §2 l.356–360). Let `P_n ∈ C_{b+n}(L_n)` with
 `∂(L_n/k)` bounded. Then some subsequence of the points `π(P_n) ∈ C_b(L_n)` converges
 `p`-adically to a point of `C_b(\widehat{k^{ur}})` inside `C_b(ℂ_p)`. -/
@@ -89,7 +557,134 @@ theorem bounded_different_converges (hp : p ≠ 2)
           𝒢.jac.reductionMod (comap_padicComplexInt p)
             (Ideal.span {(p : PadicComplexInt p) ^ m})
             ((ofTC 𝒥.J).map (unramifiedCompletion p k).val (jacCoord 𝒥 z Q)) := by
-  sorry
+  obtain ⟨φ, hφ, y', hlim⟩ := exists_subseq_tendsto_unramified p 𝒢.jac _
+    (bounded_different_finite_mod p 𝒥 z hp hk hg 𝒢 hM b H L hL hH P)
+  -- Draft l.429–431: the limit lies on `C_b`.
+  obtain ⟨Q, hQ⟩ := exists_level_of_forall_reductionMod p 𝒥 z 𝒢.jac M b y' (fun m => by
+    obtain ⟨i, hi⟩ := (hlim m).exists
+    refine ⟨SAV.specMap (L (φ i)).val ≫ P (φ i) ≫ levelMap 𝒥 z M p (Nat.le_add_right b (φ i)),
+      ?_⟩
+    rw [← map_jacCoord]
+    exact hi)
+  refine ⟨φ, hφ, Q, fun m => ?_⟩
+  rw [hQ]
+  exact hlim m
+
+
+/-- Draft §2 l.443–447: if the reduction of `u ∈ A(L₀)` is killed by `p^E m` with `m` prime to
+`p`, then `u` is congruent to an `m`-torsion point `t ∈ A(L₀)` modulo every `p^{l+1}` after
+multiplication by `p^{l+E}`. The prime-to-`p` part of the reduction lifts to `t`, the difference
+`u - t` becomes `0` modulo `p` after multiplication by `p^E`, and then by `p^l` it becomes `0`
+modulo `p^{l+1}`. -/
+theorem exists_torsion_congr (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m)
+    {A : SAV.AbVar k} (𝒜 : A.GoodModel (placeSubring p (algebraMap k ℂ_[p])))
+    (L : IntermediateField k ℂ_[p]) (hL : FiniteDimensional k L)
+    (u : A.Point (maxUnramified p k L)) {E m : ℕ} (hm : 0 < m) (hmp : m.Coprime p)
+    (hred : (p ^ E * m) • 𝒜.reduction (comap_padicComplexInt p)
+      (A.map (maxUnramified p k L).val u) = 0) :
+    ∃ t : A.Point (maxUnramified p k L), m • t = 0 ∧ ∀ l : ℕ,
+      𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+          (p ^ (l + E) • A.map (maxUnramified p k L).val u) =
+        𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+          (p ^ (l + E) • A.map (maxUnramified p k L).val t) := by
+  obtain ⟨c, d, hcd⟩ := Nat.isCoprime_iff_coprime.mpr (Nat.Coprime.pow_left E hmp.symm)
+  obtain ⟨hw, hdiff⟩ := smul_aux hcd hred
+  rw [← map_zsmul, ← map_zsmul] at hw
+  obtain ⟨t, ht, htw⟩ := exists_nsmul_eq_zero_reduction_eq p 𝒜 L hL
+    ((c * ((p ^ E : ℕ) : ℤ)) • u) hm hmp hw
+  refine ⟨t, ht, fun l => ?_⟩
+  have h1 : 𝒜.reduction (comap_padicComplexInt p)
+      (A.map (maxUnramified p k L).val (p ^ E • (u - t))) = 0 := by
+    rw [map_nsmul, map_nsmul, map_sub, map_sub, htw, map_zsmul, map_zsmul]
+    exact hdiff
+  rw [map_maxUnramified_val] at h1
+  have h2 := reductionMod_p_eq_zero_of_reduction_eq_zero p 𝒜 hk h1
+  rw [← map_maxUnramified_val] at h2
+  have e2 : A.map (maxUnramified p k L).val (p ^ E • (u - t)) =
+      p ^ E • A.map (maxUnramified p k L).val u - p ^ E • A.map (maxUnramified p k L).val t := by
+    rw [map_nsmul, map_sub, smul_sub]
+  rw [e2, map_sub, sub_eq_zero] at h2
+  have h3 := reductionMod_pow_nsmul_eq p 𝒜 l h2
+  rwa [pow_smul_pow_smul, pow_smul_pow_smul] at h3
+
+/-- Draft §2 l.443–448: under the hypotheses of `bounded_different_torsion`, modulo each `p^{l+1}`
+the limit `Q` is congruent to a prime-to-`p` torsion point. -/
+theorem bounded_different_torsion_mod (hp : p ≠ 2)
+    (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m)
+    (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
+    {M : ℕ} (hM : M.Coprime p) (b : ℕ) (H : ℝ) (L : ℕ → IntermediateField k ℂ_[p])
+    (hL : ∀ n, FiniteDimensional k (L n)) (hH : ∀ n, different p k (L n) ≤ H) (H' : ℕ)
+    (hH' : ∀ n, padicValNat p (Module.finrank k (maxUnramified p k (L n))) ≤ H')
+    (P : ∀ n, SAV.spec k (L n) ⟶ level 𝒥 z M p (b + n)) (φ : ℕ → ℕ) (hφ : StrictMono φ)
+    (Q : SAV.spec k ℂ_[p] ⟶ level 𝒥 z M p b)
+    (hQ : ∀ m : ℕ, ∀ᶠ i in atTop,
+      𝒢.jac.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ m})
+          ((ofTC 𝒥.J).map (L (φ i)).val
+            (jacCoord 𝒥 z (P (φ i) ≫ levelMap 𝒥 z M p (Nat.le_add_right b (φ i))))) =
+        𝒢.jac.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ m})
+          (jacCoord 𝒥 z Q)) (l : ℕ) :
+    ∃ τ : (ofTC 𝒥.J).Point ℂ_[p], ∃ m : ℕ, 0 < m ∧ m.Coprime p ∧ m • τ = 0 ∧
+      𝒢.jac.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)})
+          (jacCoord 𝒥 z Q) =
+        𝒢.jac.reductionMod (comap_padicComplexInt p)
+          (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)}) τ := by
+  obtain ⟨E, hE⟩ := exists_pow_mul_nsmul_reduction_eq_zero p 𝒢.jac H'
+  obtain ⟨S, n₀, hS⟩ := unrclose p 𝒥 z hp hk hg 𝒢 hM (b + (l + E)) H
+  obtain ⟨i, hi, hi'⟩ := ((hQ (l + 1)).and
+    (hφ.tendsto_atTop.eventually (eventually_ge_atTop (n₀ + (l + E))))).exists
+  obtain ⟨u', -, hu'⟩ := hS (b + φ i) (by omega) (L (φ i)) (hL (φ i)) (hH (φ i)) (P (φ i))
+  obtain ⟨m, hm, hmp, hred⟩ := hE (L (φ i)) (hL (φ i)) (hH' (φ i)) u'
+  obtain ⟨t, ht, h3⟩ := exists_torsion_congr p hk 𝒢.jac (L (φ i)) (hL (φ i)) u' hm hmp hred
+  specialize h3 l
+  have e4 : p ^ (l + E) • p ^ (b + φ i - (b + (l + E))) •
+        (ofTC 𝒥.J).map (L (φ i)).val (jacCoord 𝒥 z (P (φ i))) =
+      (ofTC 𝒥.J).map (L (φ i)).val
+        (jacCoord 𝒥 z (P (φ i) ≫ levelMap 𝒥 z M p (Nat.le_add_right b (φ i)))) := by
+    rw [pow_smul_pow_smul, jacCoord_levelMap, map_nsmul, Nat.add_sub_cancel_left]
+    congr 2
+    omega
+  have h4 := reductionMod_pow_nsmul_eq p 𝒢.jac (l + E) hu'
+  rw [e4] at h4
+  refine ⟨p ^ (l + E) • (ofTC 𝒥.J).map (maxUnramified p k (L (φ i))).val t, m, hm, hmp, ?_, ?_⟩
+  · rw [smul_comm, ← map_nsmul, ht, map_zero, smul_zero]
+  · exact hi.symm.trans ((reductionMod_pow_eq_of_le p 𝒢.jac (by omega) h4).trans h3)
+
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+/-- Draft §2 l.448–450: a point of `A(ℂ_p)` congruent modulo every `p^{l+1}` to a prime-to-`p`
+torsion point is itself prime-to-`p` torsion, since such torsion points congruent modulo `p` are
+equal. -/
+theorem exists_nsmul_eq_zero_of_forall_reductionMod {A : SAV.AbVar k}
+    (𝒜 : A.GoodModel (placeSubring p (algebraMap k ℂ_[p]))) (q : A.Point ℂ_[p])
+    (h : ∀ l : ℕ, ∃ τ : A.Point ℂ_[p], ∃ m : ℕ, 0 < m ∧ m.Coprime p ∧ m • τ = 0 ∧
+      𝒜.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)}) q =
+        𝒜.reductionMod (comap_padicComplexInt p)
+          (Ideal.span {(p : PadicComplexInt p) ^ (l + 1)}) τ) :
+    ∃ m : ℕ, 0 < m ∧ m.Coprime p ∧ m • q = 0 := by
+  choose τ m hm hmp hmτ hτQ using h
+  have hτeq : ∀ l, τ l = τ 0 := by
+    intro l
+    rw [← sub_eq_zero]
+    refine eq_zero_of_nsmul_eq_zero_of_reduction_eq_zero p 𝒜 (m := m l * m 0)
+      (Nat.mul_pos (hm l) (hm 0)) (Nat.Coprime.mul_left (hmp l) (hmp 0)) ?_ ?_
+    · have e1 : (m l * m 0) • τ l = 0 := by rw [mul_comm, mul_smul, hmτ l, smul_zero]
+      have e2 : (m l * m 0) • τ 0 = 0 := by rw [mul_smul, hmτ 0, smul_zero]
+      rw [smul_sub, e1, e2, sub_zero]
+    · rw [map_sub, sub_eq_zero]
+      refine reduction_eq_of_reductionMod_eq 𝒜 _
+        (I := Ideal.span {(p : PadicComplexInt p) ^ 1}) ?_ ?_
+      · rw [pow_one, Ideal.span_singleton_le_iff_mem]
+        exact natCast_mem_maximalIdeal p
+      · exact (reductionMod_pow_eq_of_le p 𝒜 (m := 1) (by omega) (hτQ l)).symm.trans
+          (reductionMod_pow_eq_of_le p 𝒜 (m := 1) (by omega) (hτQ 0))
+  have hq : q = τ 0 := by
+    rw [← sub_eq_zero]
+    apply eq_zero_of_forall_reductionMod_eq_zero p 𝒜
+    intro j
+    rw [map_sub, sub_eq_zero]
+    rcases j with _ | j
+    · exact reductionMod_pow_eq_of_le p 𝒜 (Nat.zero_le _) (hτQ 0)
+    · exact (hτQ j).trans (congrArg _ (hτeq j))
+  exact ⟨m 0, hm 0, hmp 0, by rw [hq, hmτ 0]⟩
 
 /-- **Lemma 2.5, the limits** (`lem:bounded`, draft §2 l.360–362). If moreover `v_p([L₀ : k])`
 stays bounded, every `p`-adic limit in `C_b(ℂ_p)` of a subsequence of the `π(P_n)` lies in
@@ -109,6 +704,17 @@ theorem bounded_different_torsion (hp : p ≠ 2)
         𝒢.jac.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p) ^ m})
           (jacCoord 𝒥 z Q)) :
     Q ∈ coverTorsionPoints 𝒥 z ℂ_[p] M p b := by
-  sorry
+  obtain ⟨H', hH'⟩ := hL₀
+  obtain ⟨m, hm, hmp, hq⟩ := exists_nsmul_eq_zero_of_forall_reductionMod p 𝒢.jac _
+    (bounded_different_torsion_mod p 𝒥 z hp hk hg 𝒢 hM b H L hL hH H' hH' P φ hφ Q hQ)
+  open scoped CategoryTheory.MonObj in
+  have hpow : (Q ≫ toJac 𝒥 z (M * p ^ b)) ^ m = 1 := by
+    apply pow_eq_one_of_comp_jacSelfIso 𝒥
+    apply Additive.ofMul.injective
+    rw [ofMul_pow, Category.assoc]
+    exact hq
+  open scoped CategoryTheory.MonObj in
+  have hdvd := orderOf_dvd_of_pow_eq_one hpow
+  exact ⟨(Nat.pos_of_dvd_of_pos hdvd hm).ne', Nat.Coprime.coprime_dvd_left hdvd hmp⟩
 
 end SectionConjecture.LocalCover
