@@ -8,9 +8,9 @@ file constructs the map `H²(G, M)₁ → H¹(G ⧸ N, H¹(N, M))` that follows 
 `SectionConjecture/Foundations/HochschildSerre.lean`, on the kernel `H²(G, M)₁` of restriction to
 `N`, and proves that it is additive, natural in the coefficients and exact at `H²(G, M)₁`: its
 kernel is the image of inflation from `H²(G ⧸ N, M ^ N)`. Its surjectivity when
-`H³(G ⧸ N, M ^ N) = 0`, the one statement that needs degree three, is the goal `edge_surjective`.
-This is step HS of the plan of `metrotower`, for step G3 (`manuscript/splitglobal.tex`
-l.156–172).
+`H³(G ⧸ N, M ^ N) = 0`, the one statement that needs degree three, is `edge_surjective` in
+`SectionConjecture/Foundations/HochschildSerreSurjective.lean`. This is step HS of the plan of
+`metrotower`, for step G3 (`manuscript/splitglobal.tex` l.156–172).
 
 ## The construction
 
@@ -32,8 +32,8 @@ TauCeti's explicit continuous cochains.
   `G ⧸ N` (`mem_range_explicitInfl2`). Conversely, inflated classes have normalized
   representatives with zero fiber cocycles (`edgeExplicit_explicitInfl2`).
 
-`edge` is the map on Mathlib's `continuousCohomology`, through TauCeti's comparison isomorphisms,
-and `exists_edge` collects its properties.
+`edge` is the map on Mathlib's `continuousCohomology`, through TauCeti's comparison isomorphisms;
+`exists_edge` in `HochschildSerreSurjective.lean` collects its properties.
 
 ## References
 
@@ -730,64 +730,6 @@ theorem edge_coeffMap (hN : IsClosed (N : Set G)) {C' : EdgeCoefficients G N} (�
     (edgeExplicit C (f : H2 G C.M))
   rw [edge, edge, AddEquiv.symm_apply_apply]
   erw [h2, h1, AddEquiv.symm_apply_apply, edgeExplicit_explicitCoeff2 φ f h0]
-
-variable (C) in
-/-- **Standard result (Hochschild–Serre; goal).** The map `edge` is onto `H¹(G ⧸ N, H¹(N, M))`
-when `H³(G ⧸ N, M ^ N) = 0`: in the exact sequence
-
-```text
-H²(G ⧸ N, M ^ N) → H²(G, M)₁ → H¹(G ⧸ N, H¹(N, M)) → H³(G ⧸ N, M ^ N)
-```
-
-the last map is the differential `d₂` of the spectral sequence. This is the only part of the
-low-degree sequence that needs degree three. Step G3 uses it in `splitglobal.tex` l.164–169 ("On
-the kernel of geometric degree the edge map is onto the middle term … the only possible outgoing
-target in degree three of `G_{K,S}` vanishes"). G. Hochschild and J.-P. Serre, *Cohomology of group
-extensions*, Trans. Amer. Math. Soc. 74 (1953), 110–134; J. Neukirch, A. Schmidt and
-K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Springer, 2008, Thm. 2.4.1; K. Dekimpe,
-M. Hartl and S. Wauters, *A seven-term exact sequence for the cohomology of a group extension*,
-J. Algebra 369 (2012), 70–95. -/
-theorem edge_surjective (hN : IsClosed (N : Set G))
-    (h3 : Subsingleton (continuousCohomology 3
-      (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N C.M))))
-    (w : continuousCohomology 1 (ofDiscreteModule ℤ (G ⧸ N) C.V)) :
-    ∃ x ∈ restrictionKernel G C.M N, edge C x = w := by
-  sorry
-
-/-- **The Hochschild–Serre map in low degrees.** For a closed normal subgroup `N` of a profinite
-group `G` there is a map `ρ : H²(G, M)₁ → H¹(G ⧸ N, H¹(N, M))` on the kernel `H²(G, M)₁` of
-restriction to `N`, natural in the coefficients, such that
-
-```text
-H²(G ⧸ N, M ^ N) → H²(G, M)₁ → H¹(G ⧸ N, H¹(N, M)) → H³(G ⧸ N, M ^ N)
-```
-
-is exact at `H²(G, M)₁`, and `ρ` is onto when `H³(G ⧸ N, M ^ N) = 0`. It continues the five-term
-sequence of `HochschildSerre.lean`. Here `H¹(N, M)` is replaced by `V` through `C.e`, and `ρ C` is
-a function on all of `H²(G, M)` that matters only on `H²(G, M)₁`, where it is additive. The map
-is `edge`; only the surjectivity rests on the goal `edge_surjective`.
-
-This is the edge map that step G3 of the plan of `metrotower` uses (`splitglobal.tex`
-l.156–172: "We can thus take their canonical Hochschild–Serre edge classes … On the kernel of
-geometric degree the edge map is onto the middle term"), with `G = Π`, `N` the geometric group
-and `G ⧸ N = G_{K,S}`; the norm compatibility of the classes `c_n` is the naturality. -/
-theorem exists_edge (hN : IsClosed (N : Set G)) :
-    ∃ ρ : (C : EdgeCoefficients G N) → continuousCohomology 2 (ofDiscreteModule ℤ G C.M) →
-        continuousCohomology 1 (ofDiscreteModule ℤ (G ⧸ N) C.V),
-      (∀ C : EdgeCoefficients G N, ∀ x ∈ restrictionKernel G C.M N,
-        ∀ y ∈ restrictionKernel G C.M N, ρ C (x + y) = ρ C x + ρ C y) ∧
-      (∀ C : EdgeCoefficients G N, ∀ x ∈ restrictionKernel G C.M N,
-        ρ C x = 0 ↔ ∃ z, inflation G C.M N 2 z = x) ∧
-      (∀ C : EdgeCoefficients G N, Subsingleton (continuousCohomology 3
-          (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N C.M))) →
-        ∀ w, ∃ x ∈ restrictionKernel G C.M N, ρ C x = w) ∧
-      (∀ (C C' : EdgeCoefficients G N) (φ : C.Hom C'), ∀ x ∈ restrictionKernel G C.M N,
-        ρ C' (ContinuousCohomology.coeffMap
-            (ofDiscreteModuleMap φ.f.toIntLinearMap fun g m ↦ φ.f_smul g m) 2 x) =
-          ContinuousCohomology.coeffMap
-            (ofDiscreteModuleMap φ.u.toIntLinearMap fun q v ↦ φ.u_smul q v) 1 (ρ C x)) :=
-  ⟨fun C => edge C, fun _ _ hx _ hy => edge_add hN hx hy, fun _ _ hx => edge_eq_zero_iff hN hx,
-    fun C h3 w => edge_surjective C hN h3 w, fun _ _ φ _ hx => edge_coeffMap hN φ hx⟩
 
 end Canonical
 
