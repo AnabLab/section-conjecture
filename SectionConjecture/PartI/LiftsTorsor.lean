@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.MetroRed
+import OAI.NumberTheory.ShaAV.Pow.Points
 
 /-!
 # The lifts of a point of `C_b` to `Z_n` (#1210)
@@ -266,7 +267,52 @@ theorem CoverQuotient.exists_comp_π_eq [CharZero k] [IsAlgClosed Ω] {N : ℕ} 
     {H : AddSubgroup (Torsion 𝒥 Ω N)} (hH : ∀ σ : Ω ≃ₐ[k] Ω, H.map (torsionGalois 𝒥 σ N) ≤ H)
     (q : CoverQuotient 𝒥 z Ω N H) (Q : SAV.spec k Ω ⟶ q.curve.toOver) :
     ∃ P : SAV.spec k Ω ⟶ cover 𝒥 z N, P ≫ q.π = Q := by
-  sorry
+  obtain ⟨_, _, _, _, q', _, he, hs, _⟩ := exists_coverQuotient_with_kernelPair 𝒥 z hN H hH
+  let f := q.lift q'.π q'.invariant
+  let g := q'.lift q.π q.invariant
+  have hf : q.π ≫ f = q'.π := q.π_lift _ _
+  have hg : q'.π ≫ g = q.π := q'.π_lift _ _
+  have hfg : f ≫ g = 𝟙 _ := q.hom_ext (by rw [← Category.assoc, hf, hg, Category.comp_id])
+  obtain ⟨p, hp⟩ := SAV.Pow.exists_lift q'.π.left (Q ≫ f).left
+  have hw : p ≫ (cover 𝒥 z N).hom = (SAV.spec k Ω).hom := by
+    rw [← Over.w q'.π, ← Category.assoc, hp, Over.w]
+  let P : SAV.spec k Ω ⟶ cover 𝒥 z N := Over.homMk p hw
+  have hP : P ≫ q'.π = Q ≫ f := Over.OverMorphism.ext hp
+  refine ⟨P, ?_⟩
+  rw [← hg, ← Category.assoc, hP, Category.assoc, hfg, Category.comp_id]
+
+/-- The kernel pair identifies points in the same fibre with pairs given by a translation
+(splitlocal.tex l.21–33, l.52–60). -/
+private theorem exists_translatePoint_eq_of_kernelPair
+    {N : ℕ} {S : AddSubgroup (Torsion 𝒥 Ω N)} {G : Over (Spec (.of k))}
+    {i : G ⟶ (jac 𝒥 k).toOver} (hi : TranslationSubgroup 𝒥 N i)
+    (hS : Set.range (fun x : SAV.spec k Ω ⟶ G ↦ x ≫ i) =
+      Set.image (fun t : Torsion 𝒥 Ω N ↦ pointMorph 𝒥 k (t : (ofTC 𝒥.J).Point Ω)) S)
+    {V : Over (Spec (.of k))} {π : cover 𝒥 z N ⟶ V}
+    (hk : IsKernelPair π.left (prod.snd : G ⨯ cover 𝒥 z N ⟶ cover 𝒥 z N).left (hi.target z).left)
+    {P P' : SAV.spec k Ω ⟶ cover 𝒥 z N} (h : P ≫ π = P' ≫ π) :
+    ∃ t ∈ S, translatePoint P t = P' := by
+  let s : G ⨯ cover 𝒥 z N ⟶ cover 𝒥 z N := prod.snd
+  let a := hk.lift P.left P'.left (congrArg Over.Hom.left h)
+  have hs : a ≫ s.left = P.left := hk.lift_fst _ _ _
+  let b : SAV.spec k Ω ⟶ G ⨯ cover 𝒥 z N := Over.homMk a (by
+    rw [← s.w, ← Category.assoc, hs, P.w])
+  have hb : b ≫ s = P := Over.OverMorphism.ext hs
+  have hb' : b ≫ hi.target z = P' := Over.OverMorphism.ext (hk.lift_snd _ _ _)
+  let x : SAV.spec k Ω ⟶ G := b ≫ prod.fst
+  have hx : x ≫ i ∈ Set.range (fun y : SAV.spec k Ω ⟶ G ↦ y ≫ i) := ⟨x, rfl⟩
+  rw [hS] at hx
+  obtain ⟨t, ht, hx⟩ := hx
+  have hprod : b = prod.lift x P := by
+    apply prod.hom_ext
+    · exact (prod.lift_fst _ _).symm
+    · exact hb.trans (prod.lift_snd _ _).symm
+  refine ⟨t, ht, ?_⟩
+  rw [← hb', hprod, hi.lift_target]
+  apply hom_ext 𝒥 z
+  · rw [translatePoint_toCurve, translateBy_toCurve]
+  · rw [translatePoint_toJac, translateBy_toJac]
+    exact congrArg ((P ≫ toJac 𝒥 z N) * ·) hx
 
 /-- **The fibres of `C_N(Ω) → (C_N / H)(Ω)` are the `H`-orbits** (splitlocal.tex l.21–33,
 l.52–60: `C_N → C_N / H` is the quotient by the free action of `H`). Let `char k = 0`, `Ω`
@@ -284,7 +330,9 @@ theorem CoverQuotient.exists_translatePoint_eq [CharZero k] [IsAlgClosed Ω] {N 
     {H : AddSubgroup (Torsion 𝒥 Ω N)} (hH : ∀ σ : Ω ≃ₐ[k] Ω, H.map (torsionGalois 𝒥 σ N) ≤ H)
     (q : CoverQuotient 𝒥 z Ω N H) {P P' : SAV.spec k Ω ⟶ cover 𝒥 z N}
     (hP : P ≫ q.π = P' ≫ q.π) : ∃ t ∈ H, translatePoint P t = P' := by
-  sorry
+  obtain ⟨_, _, hi, hS, q', _, _, _, hk⟩ := exists_coverQuotient_with_kernelPair 𝒥 z hN H hH
+  apply exists_translatePoint_eq_of_kernelPair (π := q'.π) hi hS hk
+  rw [← q.π_lift q'.π q'.invariant, ← Category.assoc, hP, Category.assoc]
 
 end SectionConjecture.LocalCover
 
