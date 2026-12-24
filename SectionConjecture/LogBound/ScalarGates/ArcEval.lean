@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.ScalarGates.ArcForm
 import SectionConjecture.LogBound.ArcGates.Terminal
+import SectionConjecture.LogBound.ScalarGates.RelativeRun
 
 /-!
 # The evaluated ramp gates
@@ -11,6 +12,12 @@ checked for these centres.
 * `arcRootsConverge_ramp`: at a tame place, strictly inside the polydisc of the slopes and
   with `z_a ≠ 0`, the roots of the frame at `γ` converge. Unlike an `ArcCentre`, `γ⁻¹` has a
   pole in `a`; its `y`-slices are monomials, so they converge wherever `z_a ≠ 0`.
+* `shapeGate_basic_of_bill`: at a tame place the evaluated gate of a shape between ramp
+  endpoints is `Route.basic`, rescaled on its fresh modes by the moving coordinate at the two
+  vertices (helper-3's `arcGate_basic_of_units` through `shapeGate_eq_arc`).
+* `eq_relPort_of_basic`: such a gate is the relative port `relPort A A.left A.right` of
+  `RelativeRun.lean`, so the evaluated gates `J_e` compose as `Run.pushRel` on both lists
+  (`Ordered.relIdentity`), with the bounds of `RelativeBounds.lean`.
 -/
 
 namespace SectionConjecture.LogBound.ScalarGates
@@ -167,6 +174,23 @@ theorem shapeGate_basic_of_bill (hw : wild v n = 0) (hν : ∀ x, ν (ι x) = �
       map_eval_sheetArg (r := fun j => (A.right.r j : ℂ)) ι hqc.absolute_root hqc.marked
         (fun _ => rfl) hrb hmb s, hζ, A.gen]
     rfl
+
+omit [Fintype L] [DecidableEq L] [Field K] [CharZero K] in
+/-- A matrix rescaled into `Route.basic` is the relative port with the route's own
+markings. -/
+theorem eq_relPort_of_basic {D : ℕ} (A : Route n i y y') {M : Matrix (Fin D × Λ) (Fin D × Λ) ℂ}
+    (hM : M * (modeScale D (y i : ℂ) ⊗ₖ (1 : Matrix Λ Λ ℂ)) =
+      (modeScale D (y' i : ℂ) ⊗ₖ (1 : Matrix Λ Λ ℂ)) *
+        (Route.basic pc ν c D A : Matrix (Fin D × Λ) (Fin D × Λ) ℂ)) :
+    M = (A.relPort pc ν c D A.left A.right : Matrix (Fin D × Λ) (Fin D × Λ) ℂ) := by
+  rw [Route.relPort_self, Units.val_mul, Units.val_mul]
+  change M = (modeScale D (y' i : ℂ) ⊗ₖ (1 : Matrix Λ Λ ℂ)) *
+    (Route.basic pc ν c D A : Matrix (Fin D × Λ) (Fin D × Λ) ℂ) *
+      ((scaleModes D (y i))⁻¹ : GL (Fin D × Λ) ℂ).val
+  rw [← hM, Matrix.mul_assoc,
+    show (modeScale D (y i : ℂ) ⊗ₖ (1 : Matrix Λ Λ ℂ)) *
+      ((scaleModes D (y i))⁻¹ : GL (Fin D × Λ) ℂ).val = 1 from (scaleModes D (y i)).val_inv,
+    Matrix.mul_one]
 
 end Basic
 
