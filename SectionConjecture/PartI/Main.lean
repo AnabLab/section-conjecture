@@ -38,6 +38,7 @@ import SectionConjecture.PartI.LocalTower
 import SectionConjecture.PartI.UnramifiedRadicals
 import SectionConjecture.PartI.RadicalDivisor
 import SectionConjecture.PartI.GenericAbel
+import SectionConjecture.PartI.Separation
 import SectionConjecture.PartI.AbelRigidity
 import SectionConjecture.PartI.IntrinsicDivisor
 import SectionConjecture.PartI.KummerCriterion
@@ -5089,27 +5090,188 @@ def Separates {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K
           (ofTC 𝒞.𝒥X.J).map (galAlgHomE (g ι : Gal(Ω F / F))) Φ =
             Φ + (ofTC 𝒞.𝒥X.J).map κ (TauCeti.TateModule.proj b t).1
 
+/-- The function field `κ(η)` of a locus `η` of a chart. -/
+def LocusField {E : IntermediateField ℚ K} {s : Coord K F E → Bool}
+    (η : PrimeSpectrum (ChartRing K F E s)) : Type :=
+  η.asIdeal.ResidueField
+
+noncomputable instance {E : IntermediateField ℚ K} {s : Coord K F E → Bool}
+    (η : PrimeSpectrum (ChartRing K F E s)) : Field (LocusField η) :=
+  inferInstanceAs (Field η.asIdeal.ResidueField)
+
+noncomputable instance {E : IntermediateField ℚ K} {s : Coord K F E → Bool}
+    (η : PrimeSpectrum (ChartRing K F E s)) : Algebra (ChartRing K F E s) (LocusField η) :=
+  inferInstanceAs (Algebra (ChartRing K F E s) η.asIdeal.ResidueField)
+
+noncomputable instance {E : IntermediateField ℚ K} {s : Coord K F E → Bool}
+    (η : PrimeSpectrum (ChartRing K F E s)) : Algebra (Kbar K F) (LocusField η) :=
+  inferInstanceAs (Algebra (Kbar K F) η.asIdeal.ResidueField)
+
+/-- The constants of the conjugate coordinate `ι`: the isomorphism `κ₀ : Ē → K̄` followed by
+`ι.aut`, an `E`-algebra map when `E` acts on `K̄` through `ι`. -/
+noncomputable def coordTransport {E : IntermediateField ℚ K} (ι : Coord K F E)
+    (κ₀ : AlgebraicClosure E →ₐ[E] Kbar K F) :
+    AlgebraicClosure E →ₐ[E] Twist (ι : E →+* Kbar K F).toRatAlgHom (Kbar K F) where
+  toRingHom := ι.aut.toRingHom.comp κ₀.toRingHom
+  commutes' e := by
+    change ι.aut (κ₀ (algebraMap E _ e)) = algebraMap (Kbar K F) (Kbar K F) (ι e)
+    rw [κ₀.commutes, Algebra.algebraMap_self, RingHom.id_apply]
+    exact Coord.aut_apply_embedding ι e
+
+/-- `j` extends the coordinate `ι` of the locus `η` to the function field of `X`: on the elements
+of the chart it is the coordinate map into the function field of the locus. -/
+def IsCoordEmb {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) {s : Coord K F E → Bool}
+    (η : PrimeSpectrum (ChartRing K F E s)) (ι : Coord K F E)
+    (j : D.FE →ₐ[E] Twist (ι : E →+* Kbar K F).toRatAlgHom (LocusField η)) : Prop :=
+  ∀ (a : D.FE) (b : ConjRing K F (s ι) ι), D.baseEmb a = b.val →
+    @Eq (LocusField η) (j a)
+      (algebraMap (ChartRing K F E s) (LocusField η) (chartCoord s ι b))
+
+/-- The Abel value of the coordinate `ι`: `AJ(j)` in `J_X^ι(L)`, based at the constant point `q`
+moved to the coordinate `ι` by `coordTransport ι κ₀`. -/
+noncomputable def coordAbel {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) {p : ℕ} [Fact p.Prime]
+    (𝒞 : CoverTower D.fE p) {L : Type} [Field L] [Algebra (Kbar K F) L] (ι : Coord K F E)
+    (κ₀ : AlgebraicClosure E →ₐ[E] Kbar K F)
+    (q : SAV.spec E (AlgebraicClosure E) ⟶ 𝒞.X.toOver)
+    (j : D.FE →ₐ[E] Twist (ι : E →+* Kbar K F).toRatAlgHom L) :
+    ((ofTC 𝒞.𝒥X.J).conj (ι : E →+* Kbar K F).toRatAlgHom).Point L :=
+  (conjTwistEquiv (ι : E →+* Kbar K F).toRatAlgHom L (ofTC 𝒞.𝒥X.J)).symm
+    (abelValue (ofTC 𝒞.𝒥X.J) (𝒞.𝒥X.genericAbel 𝒞.ηX) j
+      (specMap (AV.twistMap (ι : E →+* Kbar K F).toRatAlgHom (Algebra.ofId (Kbar K F) L)) ≫
+        specMap (coordTransport ι κ₀) ≫ q))
+
+/-- The submodule `p^c T_p C` of `T` for an abelian subvariety `C` of the conjugate `J_X^ι`,
+moved to the identity coordinate through `coordTransport ι κ₀`. -/
+noncomputable def transportTate {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
+    {f : GK K F → Pi1 K F} {E : IntermediateField ℚ K} (D : MarkDescent φ f E) {p : ℕ}
+    [Fact p.Prime] (𝒞 : CoverTower D.fE p) (ι : Coord K F E)
+    (κ₀ : AlgebraicClosure E →ₐ[E] Kbar K F)
+    (C : Subvariety ((ofTC 𝒞.𝒥X.J).conj (ι : E →+* Kbar K F).toRatAlgHom)) (c : ℕ) :
+    Submodule ℤ_[p] 𝒞.T :=
+  ((C.tateSubmodule p).comap (TauCeti.TateModule.mapLinearMap
+    (((conjTwistEquiv (ι : E →+* Kbar K F).toRatAlgHom (Kbar K F)
+      (ofTC 𝒞.𝒥X.J)).symm.toAddMonoidHom).comp
+      ((ofTC 𝒞.𝒥X.J).map (coordTransport ι κ₀))))).map ((p ^ c) • LinearMap.id)
+
+/-- **The coordinates of a nondegenerate locus extend to the function field** (draft §7, before
+Lemma 7.1: the locus projects dominantly to each coordinate curve). For a nondegenerate locus `η`
+of a chart, the coordinate `ι` extends to an embedding `j` of the function field of `X` into the
+function field of the locus, and `j` generates the coordinate field `coordField η ι` over `K̄`.
+
+Proof: the coordinate map of the chart `ConjRing (s ι) ι → κ(η)` is injective
+(nondegeneracy), so it extends to the fraction field of the Dedekind chart
+(`geomChart_isFractionRing`), which contains `e(FE)`. The coordinate field is generated by the
+chart over `K̄`, and the chart by `e(FE)` over `K̄` (`D.gen`), up to fractions. -/
+theorem exists_coordEmb {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (hF : IsCurveFunctionField K F) (D : MarkDescent φ f E)
+    {s : Coord K F E → Bool} {η : PrimeSpectrum (ChartRing K F E s)} (hη : Nondegenerate η)
+    (ι : Coord K F E) :
+    ∃ j : D.FE →ₐ[E] Twist (ι : E →+* Kbar K F).toRatAlgHom (LocusField η),
+      D.IsCoordEmb η ι j ∧
+      (IntermediateField.adjoin (Kbar K F)
+        (Set.range fun a ↦ (j a : (LocusField η)))).toSubfield = coordField η ι := by
+  sorry
+
+open Standard in
+/-- **The conjugates of the separating submodules** (layerfinite.tex l.59–63). Let `C` be a
+nonzero abelian subvariety of the conjugate `J_X^ι` over `K̄`. The `G_E`-conjugates of the
+submodule `p^c T_p C`, moved to `T` through `coordTransport ι κ₀`, are finitely many, and each is
+nonzero and closed. In the draft: "These submodules are nonzero by Lemma 7.1. Adjoin their Galois
+conjugates … This gives a finite list because all the abelian varieties and homomorphisms are
+defined over number fields."
+
+Proof: `coordTransport ι κ₀` is an isomorphism `Ē ≅ K̄` (`K̄` is algebraic over `E`), so it
+identifies `T` with `T_p J_X^ι(K̄)` and the action of `G_E` with that of `Aut(K̄/E)`, for `E`
+acting through `ι`. Finiteness is `finite_conj_subvariety`. `T_p C` has rank `2 dim C > 0`
+(`SAV.AbVar.finrank_tateModule` for `C.variety`), and `T` is torsion free, so `p^c T_p C ≠ 0`.
+`T_p C` is the set of compatible systems in `C`, which is closed, and the images under
+`p^c` and `integralTateRep τ` of a compact set are compact. -/
+theorem transportTate_conj {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) {p : ℕ} [Fact p.Prime]
+    (𝒞 : CoverTower D.fE p) (ι : Coord K F E) (κ₀ : AlgebraicClosure E →ₐ[E] Kbar K F)
+    (C : Subvariety ((ofTC 𝒞.𝒥X.J).conj (ι : E →+* Kbar K F).toRatAlgHom)) (c : ℕ)
+    (hC : 0 < C.dim) :
+    (Set.range fun τ ↦ (D.transportTate 𝒞 ι κ₀ C c).map
+      (integralTateRep (ofTC 𝒞.𝒥X.J) p τ)).Finite ∧
+    ∀ τ, (D.transportTate 𝒞 ι κ₀ C c).map (integralTateRep (ofTC 𝒞.𝒥X.J) p τ) ≠ ⊥ ∧
+      IsClosed (((D.transportTate 𝒞 ι κ₀ C c).map
+        (integralTateRep (ofTC 𝒞.𝒥X.J) p τ) : Submodule ℤ_[p] 𝒞.T) : Set 𝒞.T) := by
+  sorry
+
+/-- **The monodromy of the cover space over a locus is the Kummer monodromy of its coordinates**
+(layerfinite.tex l.41–44: "the geometric covers are pullbacks of multiplication by `p^n` by the
+Abel maps"). Let `η` be a nondegenerate locus, `L = κ(η)` its function field, and `j`, `j'` the
+coordinates `ι`, `ι'` extended to the function field of `X` (`IsCoordEmb`). Suppose that for
+every `t ∈ T_p C` every pair of `p^n`-th roots `(Q, Q')` of the Abel values `(AJ(j), AJ(j'))` is
+carried to `(Q + p^c t mod p^n, Q')` by some `σ ∈ Gal(L̄/L)`. Then the coordinates `ι`, `ι'` are
+separated in the sense of `Separates` through the submodule `p^c T_p C` moved to `T`.
+
+Proof: let `y` be a point of the cover space at level `b` over `η`. The cover is finite étale
+and Galois over the chart with group `∏_ι Deck`, so the stabilizer of `y` maps onto
+`Gal(κ(y)/L)`; choose `g` fixing `y` that induces `σ` on `κ(y) ⊆ L̄`. The coordinate `ι` of `y`
+embeds the function field of the cover `C_b` into `L̄`, compatibly with `j` and with
+`ι.aut` on `K̄`. It carries a `p^b`-th root `Φ` of `abelXValue` to a root `Q` of `AJ(j)`
+(`map_abelValue`), and `g ι` to `σ`; since `σ Q = Q + p^c t`, `g ι` translates `Φ` by
+`κ(p^c t mod p^b)`. Likewise `g ι'` fixes the roots at `ι'`, which generate the cover over the
+chart (`Standard.AbelianCoverPullback`), so `g ι'` is trivial on it. This needs further
+decomposition. -/
+theorem separates_pair_of_kummer {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
+    {f : GK K F → Pi1 K F} {E : IntermediateField ℚ K} (hF : IsCurveFunctionField K F)
+    (D : MarkDescent φ f E) {p : ℕ} [Fact p.Prime] (𝒞 : CoverTower D.fE p)
+    {s : Coord K F E → Bool} {η : PrimeSpectrum (ChartRing K F E s)} (hη : Nondegenerate η)
+    (κ₀ : AlgebraicClosure E →ₐ[E] Kbar K F)
+    (q : SAV.spec E (AlgebraicClosure E) ⟶ 𝒞.X.toOver) (ι ι' : Coord K F E)
+    (j : D.FE →ₐ[E] Twist (ι : E →+* Kbar K F).toRatAlgHom (LocusField η))
+    (j' : D.FE →ₐ[E] Twist (ι' : E →+* Kbar K F).toRatAlgHom (LocusField η))
+    (hj : D.IsCoordEmb η ι j) (hj' : D.IsCoordEmb η ι' j')
+    (C : Subvariety ((ofTC 𝒞.𝒥X.J).conj (ι : E →+* Kbar K F).toRatAlgHom)) (c : ℕ)
+    (hK : ∀ t ∈ C.tateSubmodule p, ∀ (n : ℕ)
+      (Q : ((ofTC 𝒞.𝒥X.J).conj (ι : E →+* Kbar K F).toRatAlgHom).Point
+        (AlgebraicClosure (LocusField η)))
+      (Q' : ((ofTC 𝒞.𝒥X.J).conj (ι' : E →+* Kbar K F).toRatAlgHom).Point
+        (AlgebraicClosure (LocusField η))),
+      p ^ n • Q = ((ofTC 𝒞.𝒥X.J).conj _).map (IsScalarTower.toAlgHom (Kbar K F)
+        (LocusField η) (AlgebraicClosure (LocusField η)))
+        (D.coordAbel 𝒞 ι κ₀ q j) →
+      p ^ n • Q' = ((ofTC 𝒞.𝒥X.J).conj _).map (IsScalarTower.toAlgHom (Kbar K F)
+        (LocusField η) (AlgebraicClosure (LocusField η)))
+        (D.coordAbel 𝒞 ι' κ₀ q j') →
+      ∃ σ : AlgebraicClosure (LocusField η) ≃ₐ[(LocusField η)]
+          AlgebraicClosure (LocusField η),
+        ((ofTC 𝒞.𝒥X.J).conj _).map (σ.toAlgHom.restrictScalars (Kbar K F)) Q =
+          Q + ((ofTC 𝒞.𝒥X.J).conj _).map (Algebra.ofId (Kbar K F) _)
+            (p ^ c • (TauCeti.TateModule.proj n t).1) ∧
+        ((ofTC 𝒞.𝒥X.J).conj _).map (σ.toAlgHom.restrictScalars (Kbar K F)) Q' = Q') :
+    ∀ (b : ℕ) (s' : Coord K F E → Bool) (y : LevelSpace K F E (coverSubgroup f p b) s'),
+      levelProj _ s' y = chartPoint s η → ∀ t ∈ D.transportTate 𝒞 ι κ₀ C c,
+      ∃ g : Coord K F E → levelDeck K F (coverSubgroup f p b),
+        PrimeSpectrum.comap (levelDeckMap s' g) y = y ∧
+        (∀ a ∈ levelGeom K F (coverSubgroup f p b), (g ι' : Gal(Ω F / F)) a = a) ∧
+        ∀ Φ : (ofTC 𝒞.𝒥X.J).Point (Ω F),
+          p ^ b • Φ = D.abelXValue 𝒞 q ((IsScalarTower.toAlgHom E (Kbar K F) (Ω F)).comp κ₀) →
+          (ofTC 𝒞.𝒥X.J).map (galAlgHomE (g ι : Gal(Ω F / F))) Φ =
+            Φ + (ofTC 𝒞.𝒥X.J).map ((IsScalarTower.toAlgHom E (Kbar K F) (Ω F)).comp κ₀)
+              (TauCeti.TateModule.proj b t).1 := by
+  sorry
+
 open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety in
 /-- **The separating submodules: Lemma 7.1, the monodromy and (eq:lonesep)** (`lem:separate`,
-layerfinite.tex l.10–64). Let `x` be nondegenerate, `P = (AJ(x_ι))_ι` the joint Abel point of `x`
-in `A = ∏_ι J^ι` over the function field of `V = closure {x}`, and `D ⊆ A` the abelian subvariety
-that `P` generates by differences, with projections `q_ι`.
-* **Monodromy.** The Kummer image of `P` is open in `T_p D`: the image of `π₁(V)` in `π₁(D)` has
-  finite index (S. Lang, J.-P. Serre, *Sur les revêtements non ramifiés des variétés
-  algébriques*, Amer. J. Math. 79 (1957)). So it contains `p^c T_p D`. Since the covers are the
-  pullbacks of `[p^b]` by the Abel maps, the Kummer image acts by deck transformations fixing the
-  points of the cover space over `x`.
-* **Lemma 7.1.** `q_ι((ker q_κ)^0)` has positive dimension for `ι ≠ κ`. Otherwise
-  `N q_ι = ψ ∘ q_κ` on `D` for some `ψ` and `N ≥ 1`, so `N · AJ(x_ι)` is defined over the
-  function fields of both coordinates. It generates `J^ι` by differences, so the curve it defines
-  has genus at least `g`, and Riemann–Hurwitz (`g ≥ 2`) makes both coordinate fields equal to its
-  function field, which nondegeneracy excludes.
-* **(eq:lonesep).** `H_{ικ} = q_ι(p^c T_p (ker q_κ)^0)` is nonzero and closed, and lies in the
-  projection to `ι` of the monodromy elements with `κ`-coordinate zero. `D` is defined over a
-  number field, so `H_{ικ}` is stable under an open subgroup of `G_E` and has finitely many
-  conjugates. `ℋ` consists of the `H_{ικ}`, transported to `T`, and their conjugates.
+layerfinite.tex l.10–64). Let `x` be a nondegenerate locus, of function field `L`. There is a
+finite set `ℋ` of nonzero closed `G_E`-stable submodules of `T` through which the monodromy over
+`x` separates the coordinates (`Separates`).
 
-This is the main difficulty of Proposition 7.2. This needs further decomposition. -/
+Proof: fix `κ₀ : Ē → K̄` and a constant point `q` of `X`. For coordinates `ι ≠ ι'`, extend them
+to embeddings `j`, `j'` of the function field of `X` into `L` (`exists_coordEmb`). Their Abel
+values in `J^ι(L)`, `J^ι'(L)` satisfy no relation `N · AJ(j) = h(AJ(j')) + c`, by Lemma 7.1
+(`eq_of_abelRelation`) and nondegeneracy. So (eq:lonesep) for the pair
+(`exists_kummer_separation`, which uses Lang–Serre) gives a nonzero abelian subvariety `C` of
+`J^ι` and `c` such that the Kummer monodromy over `L` moves the roots at `ι` by `p^c T_p C` and
+fixes those at `ι'`. The monodromy of the cover space is the Kummer monodromy
+(`separates_pair_of_kummer`), so `p^c T_p C`, moved to `T`, separates `ι` from `ι'`. `ℋ`
+consists of these submodules and their `G_E`-conjugates, which are finitely many, nonzero and
+closed (`transportTate_conj`). -/
 theorem exists_separates (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     {E : IntermediateField ℚ K} (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime]
@@ -5118,7 +5280,83 @@ theorem exists_separates (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
       (∀ H ∈ ℋ, IsClosed (H : Set 𝒞.T)) ∧
       (∀ τ, ∀ H ∈ ℋ, H.map (Standard.integralTateRep (ofTC 𝒞.𝒥X.J) p τ) ∈ ℋ) ∧
       D.Separates 𝒞 x ℋ := by
-  sorry
+  classical
+  obtain ⟨s, η, hη, rfl⟩ := hx
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  have : Module.IsTorsionFree E (Kbar K F) := DivisionSemiring.to_moduleIsTorsionFree
+  let κ₀ : AlgebraicClosure E →ₐ[E] Kbar K F := IsAlgClosed.lift
+  obtain ⟨q₀⟩ := 𝒞.X.exists_kbar_point (F := D.FE) 𝒞.ηX
+  have : Module.IsTorsionFree E (Kbar E D.FE) := DivisionSemiring.to_moduleIsTorsionFree
+  let q : SAV.spec E (AlgebraicClosure E) ⟶ 𝒞.X.toOver :=
+    specMap (IsAlgClosed.lift : Kbar E D.FE →ₐ[E] AlgebraicClosure E) ≫ q₀
+  have hL : (⊤ : IntermediateField (Kbar K F) (LocusField η)).FG := by
+    have : ∀ ι : Coord K F E, Algebra.FiniteType (Kbar K F) (ConjRing K F (s ι) ι) :=
+      fun ι ↦ finiteType_conjRing hF (s ι) ι
+    have : Algebra.FiniteType (Kbar K F) (ChartRing K F E s) :=
+      finiteType_piTensorProduct (Kbar K F) _
+    have : Algebra.EssFiniteType (ChartRing K F E s) (LocusField η) :=
+      inferInstanceAs (Algebra.EssFiniteType _ η.asIdeal.ResidueField)
+    have : IsScalarTower (Kbar K F) (ChartRing K F E s) (LocusField η) :=
+      IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+    have : Algebra.EssFiniteType (Kbar K F) (LocusField η) :=
+      Algebra.EssFiniteType.comp (Kbar K F) (ChartRing K F E s) (LocusField η)
+    exact IntermediateField.fg_top (Kbar K F) (LocusField η)
+  have hg' : 2 ≤ genus E D.FE := by rw [D.genus_eq]; exact hg
+  have hpair : ∀ ι ι' : Coord K F E, ι ≠ ι' →
+      ∃ (C : Subvariety ((ofTC 𝒞.𝒥X.J).conj (ι : E →+* Kbar K F).toRatAlgHom)) (c : ℕ),
+        0 < C.dim ∧ ∀ (b : ℕ) (s' : Coord K F E → Bool)
+          (y : LevelSpace K F E (coverSubgroup f p b) s'),
+          levelProj _ s' y = chartPoint s η → ∀ t ∈ D.transportTate 𝒞 ι κ₀ C c,
+          ∃ g : Coord K F E → levelDeck K F (coverSubgroup f p b),
+            PrimeSpectrum.comap (levelDeckMap s' g) y = y ∧
+            (∀ a ∈ levelGeom K F (coverSubgroup f p b), (g ι' : Gal(Ω F / F)) a = a) ∧
+            ∀ Φ : (ofTC 𝒞.𝒥X.J).Point (Ω F),
+              p ^ b • Φ =
+                D.abelXValue 𝒞 q ((IsScalarTower.toAlgHom E (Kbar K F) (Ω F)).comp κ₀) →
+              (ofTC 𝒞.𝒥X.J).map (galAlgHomE (g ι : Gal(Ω F / F))) Φ =
+                Φ + (ofTC 𝒞.𝒥X.J).map ((IsScalarTower.toAlgHom E (Kbar K F) (Ω F)).comp κ₀)
+                  (TauCeti.TateModule.proj b t).1 := by
+    intro ι ι' hne
+    obtain ⟨j, hj, hjf⟩ := D.exists_coordEmb hF hη ι
+    obtain ⟨j', hj', hjf'⟩ := D.exists_coordEmb hF hη ι'
+    have : CharZero (LocusField η) :=
+      charZero_of_injective_algebraMap (algebraMap (Kbar K F) (LocusField η)).injective
+    have hrel : ∀ (N : ℕ)
+        (h : ((ofTC 𝒞.𝒥X.J).conj (ι' : E →+* Kbar K F).toRatAlgHom).sch ⟶
+          ((ofTC 𝒞.𝒥X.J).conj (ι : E →+* Kbar K F).toRatAlgHom).sch) [IsMonHom h]
+        (c : ((ofTC 𝒞.𝒥X.J).conj (ι : E →+* Kbar K F).toRatAlgHom).Point (Kbar K F)),
+        0 < N → N • D.coordAbel 𝒞 ι κ₀ q j ≠
+          homPoint h (LocusField η) (D.coordAbel 𝒞 ι' κ₀ q j') +
+            ((ofTC 𝒞.𝒥X.J).conj _).map (Algebra.ofId (Kbar K F) (LocusField η)) c := by
+      intro N h _ c hN he
+      apply hη.2 ι ι' hne
+      have h7 := eq_of_abelRelation D.curve hg' 𝒞.ηX 𝒞.flat_ηX 𝒞.mono_ηX 𝒞.𝒥X _ _ _ _ j j' hN h
+        c he
+      exact (hjf.symm.trans (congrArg IntermediateField.toSubfield h7)).trans hjf'
+    obtain ⟨C, c, hC, hK⟩ := exists_kummer_separation hL _ _ hrel p
+    exact ⟨C, c, hC, D.separates_pair_of_kummer hF 𝒞 hη κ₀ q ι ι' j j' hj hj' C c hK⟩
+  choose C c hC hsep using hpair
+  have hT := fun ι ι' (h : ι ≠ ι') ↦ D.transportTate_conj 𝒞 ι κ₀ (C ι ι' h) (c ι ι' h) (hC ι ι' h)
+  refine ⟨⋃ (ι : Coord K F E) (ι' : Coord K F E) (h : ι ≠ ι'), Set.range fun τ ↦
+    (D.transportTate 𝒞 ι κ₀ (C ι ι' h) (c ι ι' h)).map
+      (Standard.integralTateRep (ofTC 𝒞.𝒥X.J) p τ), ?_, ?_, ?_, ?_, ?_⟩
+  · exact Set.finite_iUnion fun ι ↦ Set.finite_iUnion fun ι' ↦ Set.finite_iUnion fun h ↦
+      (hT ι ι' h).1
+  · simp only [Set.mem_iUnion, Set.mem_range]
+    rintro H ⟨ι, ι', h, τ, rfl⟩
+    exact ((hT ι ι' h).2 τ).1
+  · simp only [Set.mem_iUnion, Set.mem_range]
+    rintro H ⟨ι, ι', h, τ, rfl⟩
+    exact ((hT ι ι' h).2 τ).2
+  · simp only [Set.mem_iUnion, Set.mem_range]
+    rintro τ' H ⟨ι, ι', h, τ, rfl⟩
+    refine ⟨ι, ι', h, τ' * τ, ?_⟩
+    rw [map_mul, Module.End.mul_eq_comp, Submodule.map_comp]
+  · refine ⟨(IsScalarTower.toAlgHom E (Kbar K F) (Ω F)).comp κ₀, q, fun ι ι' h ↦
+      ⟨D.transportTate 𝒞 ι κ₀ (C ι ι' h) (c ι ι' h), ?_, hsep ι ι' h⟩⟩
+    simp only [Set.mem_iUnion, Set.mem_range]
+    refine ⟨ι, ι', h, 1, ?_⟩
+    rw [map_one, Module.End.one_eq_id, Submodule.map_id]
 
 open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety in
 /-- **Proposition 7.2: the images of the cover space generate by differences** (`prop:generate`,
