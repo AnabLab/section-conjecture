@@ -17,6 +17,49 @@ open scoped Semidirect
 
 local notation "k̄" => AlgebraicClosure
 
+section PointHom
+
+open scoped TauCeti.AlgebraicGeometry.AbelianVariety.Hom CategoryTheory.MonObj
+
+variable {K₀ : Type} [Field K₀] {A B : AlgebraicGeometry.AbelianVariety K₀} (R : Type) [CommRing R]
+  [Algebra K₀ R]
+
+/-- The map of points of a product of homomorphisms (the pointwise group law) is the sum. -/
+theorem AbelianVariety.pointHom_mul (f g : A ⟶ B) :
+    AbelianVariety.pointHom (f * g) R = AbelianVariety.pointHom f R + AbelianVariety.pointHom g R := by
+  ext P
+  change Additive.toMul P ≫ AlgebraicGeometry.AbelianVariety.Hom.toOverHom (f * g) =
+    (Additive.toMul P ≫ AlgebraicGeometry.AbelianVariety.Hom.toOverHom f) *
+      (Additive.toMul P ≫ AlgebraicGeometry.AbelianVariety.Hom.toOverHom g)
+  rw [AlgebraicGeometry.AbelianVariety.Hom.toOverHom_mul]
+  exact MonObj.comp_mul (M := B.toOver) _ _ _
+
+/-- `pointHom` as a homomorphism from the group of homomorphisms. -/
+def AbelianVariety.pointHomMonoidHom : (A ⟶ B) →* Multiplicative
+    ((ofTC A).Point R →+ (ofTC B).Point R) :=
+  MonoidHom.mk' (fun f ↦ Multiplicative.ofAdd (AbelianVariety.pointHom f R))
+    fun f g ↦ by rw [AbelianVariety.pointHom_mul]; rfl
+
+theorem AbelianVariety.pointHom_div (f g : A ⟶ B) :
+    AbelianVariety.pointHom (f / g) R = AbelianVariety.pointHom f R - AbelianVariety.pointHom g R :=
+  congrArg Multiplicative.toAdd (map_div (AbelianVariety.pointHomMonoidHom (A := A) (B := B) R) f g)
+
+theorem AbelianVariety.pointHom_zpow (f : A ⟶ B) (n : ℤ) :
+    AbelianVariety.pointHom (f ^ n) R = n • AbelianVariety.pointHom f R :=
+  congrArg Multiplicative.toAdd (map_zpow (AbelianVariety.pointHomMonoidHom (A := A) (B := B) R) f n)
+
+/-- The points map of `n • 1 - e` in the endomorphism ring. -/
+theorem AbelianVariety.pointHom_zsmul_one_sub (n : ℤ) (e : AlgebraicGeometry.AbelianVariety.End A)
+    (P : (ofTC A).Point R) :
+    AbelianVariety.pointHom (AlgebraicGeometry.AbelianVariety.End.toHom (n • 1 - e)) R P =
+      n • P - AbelianVariety.pointHom (AlgebraicGeometry.AbelianVariety.End.toHom e) R P := by
+  rw [AlgebraicGeometry.AbelianVariety.End.toHom_sub, AlgebraicGeometry.AbelianVariety.End.toHom_zsmul,
+    AlgebraicGeometry.AbelianVariety.End.toHom_one, AbelianVariety.pointHom_div,
+    AbelianVariety.pointHom_zpow, AbelianVariety.pointHom_id]
+  rfl
+
+end PointHom
+
 section Chain
 
 variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D] [CompactSpace D]
@@ -103,6 +146,46 @@ theorem LocalLevelComparison.lam_kummer_pushPullEnd
   obtain ⟨y', hy', hc⟩ := ℒ.isTateClassZ_pushPull n ((hE _ _).mp rfl)
   rw [(hE _ _).mpr hc]
   exact hlam _ _ hy'
+
+/-- **The `splitnorm` step**: if `λ'` kills the Kummer classes of `(|W| − smallE)Q` and `R` has no
+`ℕ`-torsion, then `m (a_n Q − t − p^{s-1} R') = 0` gives
+`|W| λ'(κ Q) = λ'(κ(i_n t)) + p^{s-1} λ'(κ(i_n R'))` for `Q = π_{n,*} P`. -/
+theorem lam_kummer_splitnorm (n : ℕ) {R : Type} [AddCommGroup R]
+    (htf : ∀ (m : ℕ) (x : R), 0 < m → m • x = 0 → x = 0)
+    (lam' : continuousCohomology 1 (tateRep (ofTC (𝒥Z n).J) k p) →+ R)
+    (hkill : ∀ Q : (ofTC (𝒥Z n).J).Point k, lam' (kummer (ofTC (𝒥Z n).J) k p
+      (AbelianVariety.pointHom (AlgebraicGeometry.AbelianVariety.End.toHom
+        (pushPullEnd (𝒢 := 𝒢) (W' := W') (qZ := qZ) (𝒥Z := 𝒥Z) n)) k Q)) = 0)
+    {P : (ofTC (𝒥C n).J).Point k} {t R' : (ofTC (imageAV (qZ n) (𝒥Z n) W')).Point k} {m s : ℕ}
+    (hm : 0 < m)
+    (h : m • (AbelianVariety.pointHom ((𝒥C n).pushforward (𝒥Z n) ((isoC n).hom ≫ (qZ n).π) ≫
+        imageProj (qZ n) (𝒥Z n) W') k P - t - p ^ (s - 1) • R') = 0) :
+    Nat.card (wImage 𝒢 hV p b n W') • lam' (kummer (ofTC (𝒥Z n).J) k p
+        (AbelianVariety.pointHom ((𝒥C n).pushforward (𝒥Z n) ((isoC n).hom ≫ (qZ n).π)) k P)) =
+      lam' (kummer (ofTC (𝒥Z n).J) k p (AbelianVariety.pointHom (imageIncl (qZ n) (𝒥Z n) W') k t)) +
+        p ^ (s - 1) • lam' (kummer (ofTC (𝒥Z n).J) k p
+          (AbelianVariety.pointHom (imageIncl (qZ n) (𝒥Z n) W') k R')) := by
+  set Q := AbelianVariety.pointHom ((𝒥C n).pushforward (𝒥Z n) ((isoC n).hom ≫ (qZ n).π)) k P
+  set i := AbelianVariety.pointHom (imageIncl (qZ n) (𝒥Z n) W') k
+  set a := AbelianVariety.pointHom (imageProj (qZ n) (𝒥Z n) W') k
+  set F : (ofTC (imageAV (qZ n) (𝒥Z n) W')).Point k →+ R :=
+    (lam'.comp (kummer (ofTC (𝒥Z n).J) k p)).comp i
+  have haQ : AbelianVariety.pointHom ((𝒥C n).pushforward (𝒥Z n) ((isoC n).hom ≫ (qZ n).π) ≫
+      imageProj (qZ n) (𝒥Z n) W') k P = a Q := by
+    rw [AbelianVariety.pointHom_comp]; rfl
+  have h1 : Nat.card (wImage 𝒢 hV p b n W') • lam' (kummer (ofTC (𝒥Z n).J) k p Q) = F (a Q) := by
+    have := hkill Q
+    rw [AbelianVariety.pointHom_zsmul_one_sub, ← imageProj_imageIncl,
+      AbelianVariety.pointHom_comp, map_sub, map_sub, sub_eq_zero, natCast_zsmul, map_nsmul,
+      map_nsmul] at this
+    exact this
+  have h2 : F (a Q) = F t + p ^ (s - 1) • F R' := by
+    rw [haQ] at h
+    have := htf m (F (a Q - t - p ^ (s - 1) • R')) hm (by rw [← map_nsmul F m, h, map_zero])
+    rw [map_sub, map_sub, map_nsmul, sub_sub, sub_eq_zero] at this
+    exact this
+  rw [h1, h2]
+  rfl
 
 end Chain
 
