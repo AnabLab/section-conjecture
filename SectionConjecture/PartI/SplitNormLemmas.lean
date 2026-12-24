@@ -1,6 +1,7 @@
 import SectionConjecture.PartI.SplitNorm
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.Foundations.AbVarProduct
+import SectionConjecture.PartI.SplitNear
 
 /-!
 # The lemmas of §4 for Theorem 4.3 (#717)
@@ -188,7 +189,20 @@ theorem splitnear (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_
                     nearPoint qZ 𝒥Z W (SAV.specMap (maxUnramified p k K').val ≫ Q') -
                     p ^ (s - 1) • AV.baseChangePointEquiv (ofTC (imageAV qZ 𝒥Z W)) ℂ_[p] y) =
                   0 := by
-  sorry
+  have hp' : p ≠ 2 := by omega
+  obtain ⟨Q, hQ, n₀, hQn⟩ := splitnear_downstairs p 𝒥 z hp' hk hg 𝒢 b s H
+  refine ⟨Q, hQ, n₀, fun n hbn hn qZ 𝒥Z E' hE' 𝒜 K' hK' hH P => ?_⟩
+  obtain ⟨q, hq, q', hq'q, hcongr⟩ := hQn n hbn hn K' hK' hH P
+  obtain ⟨Q', hQ'ρ, hred⟩ := splitnear_disk p 𝒥 z hp' hk 𝒢 hb hs hbn qZ (rho hbn qZ)
+    (π_rho hbn qZ) (nearMap qZ 𝒥Z W) E' hE' 𝒜 K' hK' q' P (by rw [hcongr, hq'q])
+  obtain ⟨y, hy, hxy⟩ := exists_eq_pow_smul_of_reductionMod_eq_zero p hp' E' hE' 𝒜 hs hred
+  refine ⟨q, hq, Q', by rw [hQ'ρ, hq'q], y, hy, 1, one_pos, ?_⟩
+  have hd : AV.baseChangePointEquiv (ofTC (imageAV qZ 𝒥Z W)) ℂ_[p] (p ^ (s - 1) • y) =
+      nearPoint qZ 𝒥Z W (SAV.specMap K'.val ≫ P ≫ qZ.π) -
+        nearPoint qZ 𝒥Z W (SAV.specMap (maxUnramified p k K').val ≫ Q') := by
+    rw [hxy]
+    exact AddEquiv.apply_symm_apply _ _
+  rw [one_smul, ← map_nsmul, hd, sub_self]
 
 /-- **Lemma 4.1** (`lem:splitgood`, draft §4 l.87–203). There is a `W` with the properties of
 the draft's `W` (as in `SplitLocal.splitnorm`) such that for every `b ≥ 1`:
