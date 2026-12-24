@@ -1,6 +1,7 @@
 import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.Spectrum.Prime.Noetherian
+import Mathlib.RingTheory.Valuation.LocalSubring
 import SectionConjecture.PartI.MarkedTuple
 
 /-!
@@ -130,6 +131,35 @@ def NondegenerateAt (x : TowerSpace K F E) : Prop :=
   ∃ (s : Coord K F E → Bool) (η : PrimeSpectrum (ChartRing K F E s)), Nondegenerate η ∧
     x = chartPoint s η
 
+attribute [local instance] MarkedPlace.alg MarkedPlace.tower
+
+omit [NumberField K] in
+/-- A valuation subring of `Ω F` containing `u`, resp. `u⁻¹`, contains the corresponding chart
+of the curve, since its trace on `F` is integrally closed. -/
+theorem chartBase_le_comap (W : ValuationSubring (Ω F)) [Algebra K W]
+    [IsScalarTower K W (Ω F)]
+    (b : Bool) (hb : algebraMap F (Ω F) (if b then chartFun K F else (chartFun K F)⁻¹) ∈ W) :
+    ∀ a ∈ chartBase K F b, algebraMap F (Ω F) a ∈ W := by
+  let R : ValuationSubring F := W.comap (algebraMap F (Ω F))
+  have hKR : ∀ k : K, algebraMap K F k ∈ R := by
+    intro k
+    rw [ValuationSubring.mem_comap, ← IsScalarTower.algebraMap_apply,
+      IsScalarTower.algebraMap_apply K W (Ω F)]
+    exact (algebraMap K W k).property
+  let RK : Subalgebra K F :=
+    { R.toSubring with algebraMap_mem' := hKR }
+  have hadj : Algebra.adjoin K {if b then chartFun K F else (chartFun K F)⁻¹} ≤ RK := by
+    rw [Algebra.adjoin_le_iff, Set.singleton_subset_iff]
+    exact ValuationSubring.mem_comap.mpr hb
+  intro a ha
+  let A := Algebra.adjoin K {if b then chartFun K F else (chartFun K F)⁻¹}
+  let : Algebra A R := (Subring.inclusion (show A.toSubring ≤ R.toSubring from hadj)).toAlgebra
+  have : IsScalarTower A R F := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have hint : IsIntegral R a := IsIntegral.tower_top (A := R) (R := A) ha
+  obtain ⟨y, hy⟩ := (IsIntegrallyClosed.isIntegral_iff (R := R) (K := F)).mp hint
+  rw [← hy]
+  exact ValuationSubring.mem_comap.mp y.property
+
 section Tuples
 
 variable {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
@@ -165,9 +195,85 @@ coordinate of the tuple is a valuation ring of the geometric function field cont
 constants, hence contains `u` or `u⁻¹`, and so the integral closure of `K[u]` or of `K[u⁻¹]`.
 Choose that chart at the coordinate. The values of the coordinates give `K̄`-algebra maps through
 `e` on the constants, and their tensor product is the evaluation. -/
-theorem tuplePoints_nonempty (hF : IsCurveFunctionField K F) (he : SplitsConjugates p e)
-    (t : MarkedTuple φ f p e) : (tuplePoints E t).Nonempty := by
-  sorry
+theorem tuplePoints_nonempty (t : MarkedTuple φ f p e) : (tuplePoints E t).Nonempty := by
+  classical
+  choose w Z g β _ _ hval using fun ι : Coord K F E ↦ t.marked ι.aut
+  -- the constants lie in the domain of every coordinate
+  have hconst (ι : Coord K F E) (c : Kbar K F) :
+      ∃ hz : g ι (c : Ω F) ∈ (Z ι).W, β ι ((Z ι).r ⟨g ι c, hz⟩) = e (ι.aut c) := by
+    have h := t.constants ι.aut c
+    rw [hval ι] at h
+    exact h.2
+  let u := chartFun K F
+  let s : Coord K F E → Bool := fun ι ↦ decide (algebraMap F (Ω F) u ∈ (Z ι).W)
+  have hs (ι : Coord K F E) :
+      algebraMap F (Ω F) (if s ι then u else u⁻¹) ∈ (Z ι).W := by
+    by_cases h : algebraMap F (Ω F) u ∈ (Z ι).W
+    · simp [s, h]
+    · have h' := ((Z ι).W.mem_or_inv_mem (algebraMap F (Ω F) u)).resolve_left h
+      simpa [s, h, map_inv₀] using h'
+  -- the chart of each coordinate lies in the domain of its mark
+  have hchart (ι : Coord K F E) : ∀ x ∈ geomChart K F (s ι), g ι x ∈ (Z ι).W := by
+    let S : Subalgebra (Kbar K F) (Ω F) :=
+      { carrier := {x | g ι x ∈ (Z ι).W}
+        mul_mem' := fun {a b} (ha : g ι a ∈ (Z ι).W) (hb : g ι b ∈ (Z ι).W) ↦
+          show g ι (a * b) ∈ (Z ι).W by rw [map_mul]; exact mul_mem ha hb
+        add_mem' := fun {a b} (ha : g ι a ∈ (Z ι).W) (hb : g ι b ∈ (Z ι).W) ↦
+          show g ι (a + b) ∈ (Z ι).W by rw [map_add]; exact add_mem ha hb
+        algebraMap_mem' := fun c ↦ (hconst ι c).1 }
+    have hle : geomChart K F (s ι) ≤ S := by
+      refine Algebra.adjoin_le ?_
+      rintro _ ⟨a, ha, rfl⟩
+      change g ι (algebraMap F (Ω F) a) ∈ (Z ι).W
+      rw [AlgEquiv.commutes]
+      exact chartBase_le_comap (Z ι).W (s ι) (hs ι) a ha
+    exact fun x hx ↦ hle hx
+  -- the chart of each coordinate lies in the geometric function field
+  have hgeom (b : Bool) : ∀ x ∈ geomChart K F b, x ∈ geomField K F := by
+    let G : Subalgebra (Kbar K F) (Ω F) :=
+      { (geomField K F).toSubring with
+        algebraMap_mem' := fun c ↦
+          (le_sup_left : (Kbar K F).toSubfield ≤ geomField K F) c.property }
+    have hle : geomChart K F b ≤ G := by
+      refine Algebra.adjoin_le ?_
+      rintro _ ⟨a, -, rfl⟩
+      exact (le_sup_right : (algebraMap F (Ω F)).fieldRange ≤ geomField K F) ⟨a, rfl⟩
+    exact fun x hx ↦ hle hx
+  -- the evaluation at each coordinate
+  let ρ (ι : Coord K F E) : ConjRing K F (s ι) ι →+* Qpbar p :=
+    (β ι).comp ((Z ι).r.toRingHom.comp (RingHom.codRestrict
+      ((g ι).toRingHom.comp (geomChart K F (s ι)).val.toRingHom) (Z ι).W.toSubring
+      fun x ↦ hchart ι x x.property))
+  have hρ (ι : Coord K F E) (a : ConjRing K F (s ι) ι) :
+      ∃ hz : g ι a.val ∈ (Z ι).W, β ι ((Z ι).r ⟨g ι a.val, hz⟩) = ρ ι a :=
+    ⟨hchart ι a.val (show geomChart K F (s ι) from a).property, rfl⟩
+  let : Algebra (Kbar K F) (Qpbar p) := e.toAlgebra
+  let ρA (ι : Coord K F E) : ConjRing K F (s ι) ι →ₐ[Kbar K F] Qpbar p :=
+    { ρ ι with
+      commutes' := fun c ↦ by
+        obtain ⟨hz, h⟩ := hconst ι (ι.aut.symm c)
+        change β ι ((Z ι).r ⟨g ι (ι.aut.symm c : Ω F), _⟩) = e c
+        simpa only [RingEquiv.apply_symm_apply] using h }
+  let M := (MultilinearMap.mkPiAlgebra (Kbar K F) (Coord K F E) (Qpbar p)).compLinearMap
+    fun ι ↦ (ρA ι).toLinearMap
+  let χ : ChartRing K F E s →ₐ[Kbar K F] Qpbar p :=
+    PiTensorProduct.liftAlgHom M (by simp [M]) (fun x y ↦ by
+      simp only [M, MultilinearMap.compLinearMap_apply, MultilinearMap.mkPiAlgebra_apply,
+        Pi.mul_apply, AlgHom.toLinearMap_apply, map_mul, Finset.prod_mul_distrib])
+  have hχ (ι : Coord K F E) (a : ConjRing K F (s ι) ι) : χ (chartCoord s ι a) = ρ ι a := by
+    change PiTensorProduct.lift M (PiTensorProduct.tprod (Kbar K F)
+      (MonoidHom.mulSingle (fun ι ↦ ConjRing K F (s ι) ι) ι a)) = ρ ι a
+    simp only [PiTensorProduct.lift.tprod, M, MultilinearMap.compLinearMap_apply,
+      MultilinearMap.mkPiAlgebra_apply, AlgHom.toLinearMap_apply]
+    rw [Fintype.prod_eq_single ι fun j hj ↦ by
+      rw [MonoidHom.mulSingle_apply, Pi.mulSingle_eq_of_ne hj, map_one]]
+    rw [MonoidHom.mulSingle_apply, Pi.mulSingle_eq_same]
+    rfl
+  refine ⟨_, s, χ.toRingHom, fun c ↦ χ.commutes c, fun ι a ↦ ?_, rfl⟩
+  rw [hval ι]
+  refine ⟨hgeom (s ι) a.val (show geomChart K F (s ι) from a).property, ?_⟩
+  obtain ⟨hz, h⟩ := hρ ι a
+  exact ⟨hz, h.trans (hχ ι a).symm⟩
 
 /-- **The loci with a constant coordinate or on a graph are exceptional** (draft Lemma 8.2,
 `lem:graph`, "An equality of a coordinate to a fixed point is an abelian test by the Abel

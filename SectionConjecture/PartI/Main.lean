@@ -4459,7 +4459,7 @@ theorem exists_tower_with_exceptional_conditions
       (nondegenerateAt_of_closure_not_mem hF x hx)⟩
   refine ⟨fun i ↦ i.2.2.choose, fun i ↦ i.2.2.choose_spec.1, Filter.Eventually.of_forall ?_⟩
   intro p hp e he t
-  obtain ⟨x, hx⟩ := tuplePoints_nonempty (E := E) hF he t
+  obtain ⟨x, hx⟩ := tuplePoints_nonempty (E := E) t
   exact ⟨x, ⟨e, he, t, hx⟩, fun i hxi ↦ i.2.2.choose_spec.2 p hp e he t x hx hxi⟩
 
 end
