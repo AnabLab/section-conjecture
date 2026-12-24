@@ -593,6 +593,11 @@ private theorem closed_stabilizer (x : J.Point (Ω F)) :
   rw [he]
   exact isClosed_iInter fun u => (isLocallyConstant_apply (f u)).isClosed_fiber _
 
+/-- The subgroup fixing a point over the algebraic closure is closed in the Krull topology. -/
+theorem isClosed_pointStabilizer (x : J.Point (Ω F)) :
+    IsClosed {σ : Gal(Ω F / F) | J.map (σ.toAlgHom.restrictScalars K) x = x} :=
+  closed_stabilizer J x
+
 local instance : MulAction Gal(Ω F / F) (J.Point (Ω F)) where
   smul g x := J.map (gal K g) x
   one_smul x := J.map_id x

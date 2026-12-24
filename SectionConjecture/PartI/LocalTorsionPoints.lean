@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.LocalCovers
 import SectionConjecture.PartI.Defect
+import SectionConjecture.Standard.ManinMumford
 
 /-!
 # The prime-to-`p` torsion points `𝒯` and `𝒯_b` (#557, item L1)
@@ -39,7 +40,20 @@ the Manin–Mumford conjecture, proved by M. Raynaud, *Courbes sur une variété
 de torsion*, Invent. Math. 71 (1983), 207–233, Théorème 1. -/
 theorem finite_torsionPoints [CharZero k] [IsAlgClosed L] (hg : 2 ≤ (ofTC 𝒥.J).dimNat)
     (p : ℕ) : (torsionPoints 𝒥 z L p).Finite := by
-  sorry
+  refine (Standard.finite_isOfFinOrder_abelJacobi 𝒥.toJacobianData ?_ z L).subset
+    fun x hx => orderOf_ne_zero_iff.mp hx.1
+  have h : 2 ≤ (WithBot.unbotD 0 𝒥.J.dim).toNat := hg
+  generalize 𝒥.J.dim = d at h ⊢
+  induction d using WithBot.recBotCoe with
+  | bot => simp at h
+  | coe n =>
+    induction n using ENat.recTopCoe with
+    | top =>
+      change 2 ≤ (⊤ : ℕ∞).toNat at h
+      simp at h
+    | coe m =>
+      change 2 ≤ m at h
+      exact WithBot.coe_le_coe.mpr (by exact_mod_cast h)
 
 /-- **`#𝒯_b = M^{2g} #𝒯`** (draft §2 l.26–28), for `M` prime to `p`. The map
 `(x, u) ↦ x` sends `𝒯_b` onto `𝒯`. Its fibre over `x` is the set of prime-to-`p` torsion `u`
