@@ -1,7 +1,14 @@
 import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.Polynomial.Basic
-import Mathlib.RingTheory.Algebraic.Basic
+import Mathlib.RingTheory.Algebraic.Integral
+import Mathlib.RingTheory.Etale.StandardEtale
+import Mathlib.RingTheory.Unramified.LocalStructure
+import Mathlib.RingTheory.Ideal.GoingDown
+import Mathlib.RingTheory.Flat.TorsionFree
+import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
+import Mathlib.RingTheory.Bezout
+import OAI.NumberTheory.Transcendence.Shared.SmoothNormal
 
 /-!
 # Local rings of smooth algebras over a valuation ring (#1031)
@@ -227,5 +234,144 @@ theorem valuationRing_of_isAlgebraic {A L : Type*} [CommRing A] [IsDomain A] [Is
     exists_isUnit_coeff_of_isAlgebraic hinj hunit u (halg.isAlgebraic u)
 
 end Content
+
+section Smooth
+
+variable {R : Type*} [CommRing R] [IsDomain R] [ValuationRing R]
+
+/-- The Gauss prime `𝔪_R R[x_1, …, x_n]` is prime. -/
+theorem isPrime_map_C_maximalIdeal (σ : Type*) :
+    (Ideal.map (MvPolynomial.C : R →+* MvPolynomial σ R) (maximalIdeal R)).IsPrime := by
+  rw [← ker_residue, ← MvPolynomial.ker_map]
+  exact RingHom.ker_isPrime _
+
+/-- An element of a standard étale algebra `T` over `P` is, in any field `L` over `T`, a quotient of
+two elements integral over `P`; so it is algebraic over `P`. -/
+theorem isAlgebraic_algebraMap_of_isStandardEtale {P T L : Type*} [CommRing P] [IsDomain P]
+    [CommRing T] [Algebra P T] [Algebra.IsStandardEtale P T] [Field L] [Algebra T L] [Algebra P L]
+    [IsScalarTower P T L] (y : T) : IsAlgebraic P (algebraMap T L y) := by
+  obtain ⟨E⟩ := Algebra.IsStandardEtale.nonempty_standardEtalePresentation (R := P) (S := T)
+  obtain ⟨r, n, hr⟩ := E.exists_mul_aeval_x_g_pow_eq_aeval_x y
+  have hx : IsIntegral P (algebraMap T L E.x) :=
+    (IsIntegral.map (IsScalarTower.toAlgHom P T L) ⟨E.f, E.monic_f, by
+      simpa [aeval_def] using E.hasMap.1⟩)
+  have hint : ∀ s : P[X], IsIntegral P (algebraMap T L (aeval E.x s)) := fun s => by
+    rw [← IsScalarTower.toAlgHom_apply P T L, ← aeval_algHom_apply,
+      IsScalarTower.toAlgHom_apply]
+    exact adjoin_le_integralClosure hx (aeval_mem_adjoin_singleton P _)
+  have hg : algebraMap T L (aeval E.x E.g) ≠ 0 :=
+    (E.hasMap.2.map (algebraMap T L)).ne_zero
+  have e : algebraMap T L y =
+      algebraMap T L (aeval E.x r) * (algebraMap T L (aeval E.x E.g) ^ n)⁻¹ := by
+    rw [← hr, map_mul, map_pow, mul_assoc, mul_inv_cancel₀ (pow_ne_zero _ hg), mul_one]
+  rw [e]
+  exact (hint r).isAlgebraic.mul ((hint E.g).isAlgebraic.pow n).inv
+
+variable {S : Type*} [CommRing S] [Algebra R S] [Algebra.FinitePresentation R S]
+
+/-- **The local ring of a smooth algebra at a generic point of the special fibre is a valuation
+ring.** Let `R` be a valuation ring, `S` a finitely presented `R`-algebra, and `q` a prime of `S`
+at which `S` is smooth, minimal among the primes containing `𝔪_R S`. Then `S_q` is a valuation
+ring.
+
+On a standard étale chart `P = R[x_1, …, x_n] → S_f`, going down for the flat `P → S_f` and the
+minimality of `q` show that `q` lies over the Gauss prime `𝔪_R P`. So `S_q` is a normal local
+domain (`normal_stalk_of_smoothAt`), algebraic over `P`, in which the polynomials with a coefficient
+`1` are units: `valuationRing_of_isAlgebraic` applies. -/
+theorem valuationRing_localization_atPrime (q : Ideal S) [q.IsPrime] [Algebra.IsSmoothAt R q]
+    (hq : (maximalIdeal R).map (algebraMap R S) ≤ q)
+    (hmin : ∀ q' : Ideal S, q'.IsPrime → q' ≤ q →
+      (maximalIdeal R).map (algebraMap R S) ≤ q' → q' = q) :
+    ∃ _ : IsDomain (Localization.AtPrime q), ValuationRing (Localization.AtPrime q) := by
+  obtain ⟨hdom, hnorm⟩ := OAI.NumberTheory.Transcendence.Shared.normal_stalk_of_smoothAt R q
+  refine ⟨hdom, ?_⟩
+  obtain ⟨f, hf, n, _, _, _⟩ :=
+    Algebra.IsSmoothAt.exists_isStandardEtale_mvPolynomial (R := R) (p := q)
+  let P := MvPolynomial (Fin n) R
+  let Sf := Localization.Away f
+  let A := Localization.AtPrime q
+  have hi : Submonoid.powers f ≤ q.primeCompl := Submonoid.powers_le.mpr hf
+  let φ : Sf →ₐ[S] A := IsLocalization.liftAlgHom (M := .powers f) (f := Algebra.ofId S _)
+    (fun y => IsLocalization.map_units _ ⟨y.val, hi y.prop⟩)
+  let : Algebra Sf A := φ.toAlgebra
+  have : IsScalarTower S Sf A := .of_algebraMap_eq' φ.comp_algebraMap.symm
+  have : IsLocalization (q.primeCompl.map (algebraMap S Sf)) A :=
+    IsLocalization.isLocalization_of_submonoid_le Sf A _ _ hi
+  let : Algebra P A := ((algebraMap Sf A).comp (algebraMap P Sf)).toAlgebra
+  have : IsScalarTower P Sf A := .of_algebraMap_eq' rfl
+  let L := FractionRing A
+  have : IsScalarTower P Sf L := .of_algebraMap_eq fun x => by
+    rw [IsScalarTower.algebraMap_apply P A L, IsScalarTower.algebraMap_apply Sf A L]; rfl
+  -- `q` lies over the Gauss prime
+  let 𝔪P : Ideal P := Ideal.map MvPolynomial.C (maximalIdeal R)
+  have : 𝔪P.IsPrime := isPrime_map_C_maximalIdeal _
+  let qf : Ideal Sf := (maximalIdeal A).comap (algebraMap Sf A)
+  have hqfS : qf.comap (algebraMap S Sf) = q := by
+    rw [Ideal.comap_comap, ← IsScalarTower.algebraMap_eq]
+    exact Localization.AtPrime.under_maximalIdeal
+  have hR : ∀ r : R, algebraMap S Sf (algebraMap R S r) = algebraMap P Sf (MvPolynomial.C r) :=
+    fun r => by
+      rw [← IsScalarTower.algebraMap_apply, ← MvPolynomial.algebraMap_eq,
+        ← IsScalarTower.algebraMap_apply]
+  have hle : 𝔪P ≤ qf.comap (algebraMap P Sf) := by
+    rw [Ideal.map_le_iff_le_comap]
+    intro r hr
+    rw [Ideal.mem_comap, Ideal.mem_comap, ← hR, ← Ideal.mem_comap, hqfS]
+    exact hq (Ideal.mem_map_of_mem _ hr)
+  obtain ⟨Q, hQ, _, hQo⟩ := Ideal.exists_ideal_le_liesOver_of_le (p := 𝔪P)
+    (q := qf.comap (algebraMap P Sf)) qf hle
+  have hQP : Q.comap (algebraMap P Sf) = 𝔪P := hQo.over.symm
+  have hQS : Q.comap (algebraMap S Sf) = q := by
+    refine hmin _ (Ideal.comap_isPrime _ _) ((Ideal.comap_mono hQ).trans hqfS.le) ?_
+    rw [Ideal.map_le_iff_le_comap]
+    intro r hr
+    rw [Ideal.mem_comap, Ideal.mem_comap, hR, ← Ideal.mem_comap, hQP]
+    exact Ideal.mem_map_of_mem _ hr
+  have hQq : Q = qf := by
+    rw [← IsLocalization.map_under (.powers f) Sf Q, ← IsLocalization.map_under (.powers f) Sf qf]
+    exact congrArg (Ideal.map (algebraMap S Sf)) (hQS.trans hqfS.symm)
+  have hqfP : qf.comap (algebraMap P Sf) = 𝔪P := hQq ▸ hQP
+  -- the hypotheses of `valuationRing_of_isAlgebraic`
+  have hunit : ∀ g : P, (∃ m, g.coeff m = 1) → IsUnit (algebraMap P A g) := by
+    rintro g ⟨m, hm⟩
+    by_contra hg
+    have hg' : g ∈ qf.comap (algebraMap P Sf) := (mem_maximalIdeal _).mpr hg
+    rw [hqfP, MvPolynomial.mem_map_C_iff] at hg'
+    have := hg' m
+    rw [hm] at this
+    exact (maximalIdeal.isMaximal R).ne_top ((Ideal.eq_top_iff_one _).mpr this)
+  have : Module.Flat Sf A := IsLocalization.flat A (q.primeCompl.map (algebraMap S Sf))
+  have : Module.Flat P A := Module.Flat.trans P Sf A
+  have hinjA : Function.Injective (algebraMap P A) := by
+    rw [injective_iff_map_eq_zero]
+    intro g hg
+    by_contra hg0
+    have hreg := Module.Flat.isSMulRegular_of_nonZeroDivisors (M := A)
+      (mem_nonZeroDivisors_of_ne_zero hg0)
+    have : (1 : A) = 0 := hreg (show g • (1 : A) = g • 0 by
+      rw [smul_zero, Algebra.smul_def, mul_one, hg])
+    exact one_ne_zero this
+  have hinj : Function.Injective (algebraMap P L) :=
+    (IsFractionRing.injective A L).comp hinjA
+  have halgA : ∀ a : A, IsAlgebraic P (algebraMap A L a) := by
+    intro a
+    obtain ⟨⟨s, t⟩, rfl⟩ := IsLocalization.mk'_surjective (q.primeCompl.map (algebraMap S Sf)) a
+    have ht : algebraMap Sf L t ≠ 0 := by
+      rw [IsScalarTower.algebraMap_apply Sf A L]
+      exact ((IsLocalization.map_units A t).map (algebraMap A L)).ne_zero
+    have e : algebraMap A L (IsLocalization.mk' A s t) =
+        algebraMap Sf L s * (algebraMap Sf L t)⁻¹ := by
+      rw [eq_mul_inv_iff_mul_eq₀ ht, IsScalarTower.algebraMap_apply Sf A L t, ← map_mul,
+        IsLocalization.mk'_spec, ← IsScalarTower.algebraMap_apply]
+    rw [e]
+    exact (isAlgebraic_algebraMap_of_isStandardEtale s).mul
+      (isAlgebraic_algebraMap_of_isStandardEtale (t : Sf)).inv
+  have halg : Algebra.IsAlgebraic P L := ⟨fun u => by
+    obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := A) u
+    rw [div_eq_mul_inv]
+    exact (halgA a).mul (halgA b).inv⟩
+  exact valuationRing_of_isAlgebraic (σ := Fin n) (L := L) hinj halg hunit
+
+end Smooth
 
 end SectionConjecture.GaussValuation
