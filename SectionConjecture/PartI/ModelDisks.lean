@@ -1,6 +1,7 @@
 import SectionConjecture.PartI.GenericValuation
 import SectionConjecture.PartI.ChartDisk
 import OAI.ArithmeticGeometry.Models.SpreadingOut.SmoothGeometricIntegrality
+import OAI.NumberTheory.Transcendence.Shared.Smooth
 
 /-!
 # The residue disks of a good model (step D3.8 of #869, the geometric part)
@@ -292,19 +293,89 @@ theorem exists_algHom_of_isClosed {S : Type} [CommRing S] [Algebra (PadicComplex
   change e.symm (Ideal.Quotient.mk y.asIdeal s) = 0 ↔ s ∈ y.asIdeal
   rw [map_eq_zero_iff _ e.symm.injective, Ideal.Quotient.eq_zero_iff_mem]
 
+omit hη in
+/-- **`φ` lies over `Spec 𝒪_{ℂ_p}`**: `φ ≫ (𝒳 → Spec 𝒪_{ℂ_p})` is the map given by
+`𝒪_{ℂ_p} → O_Y`. Both agree after `Spec F → Spec O_Y`, since `Spec F → 𝒳` is the generic point
+(`hφ`), which lies over `Spec ℂ_p → Spec 𝒪_{ℂ_p}`; and `O_Y → F` is injective. -/
+theorem comp_hom_eq_specMap :
+    φ ≫ 𝒳.sch.hom = Spec.map (CommRingCat.ofHom (integralMap OY.2)) := by
+  have hg : 𝒳.genericPoint η ≫ 𝒳.sch.hom = Spec.map (CommRingCat.ofHom
+      ((algebraMap ℂ_[p] F).comp (algebraMap (PadicComplexInt p) ℂ_[p]))) := by
+    have h₁ := Over.w 𝒳.generic.inv
+    have h₂ := Over.w η
+    simp only [Over.pullback_obj_hom] at h₁
+    rw [SmoothProjCurve.GoodModel.genericPoint, Category.assoc, Category.assoc,
+      Limits.pullback.condition, ← Category.assoc 𝒳.generic.inv.left, h₁, ← Category.assoc, h₂]
+    simp [SAV.spec, ← Spec.map_comp]
+  have h2 : Spec.map (CommRingCat.ofHom (algebraMap OY.1 F)) ≫ (φ ≫ 𝒳.sch.hom) =
+      Spec.map (CommRingCat.ofHom (algebraMap OY.1 F)) ≫
+        Spec.map (CommRingCat.ofHom (integralMap OY.2)) := by
+    rw [← Category.assoc, hφ.1, hg, ← Spec.map_comp]
+    rfl
+  rw [← Spec.map_preimage (φ ≫ 𝒳.sch.hom), ← Spec.map_comp, ← Spec.map_comp] at h2
+  have h3 := Spec.map_injective h2
+  rw [← Spec.map_preimage (φ ≫ 𝒳.sch.hom)]
+  congr 1
+  ext a
+  exact congrArg (fun f ↦ f.hom a) h3
+
+omit hη in
 /-- **`𝔪S` is the prime of `ξ`** (step of `exists_standardEtaleChart`). Let `Spec S` be an open
 affine of `𝒳` over `Spec 𝒪_{ℂ_p}` with `S` smooth over `𝒪_{ℂ_p}`, and `ζ ∈ Spec S` the point
 over the generic point `ξ` of `𝒳_s`. Then `ζ = 𝔪 S`, for `𝔪` the maximal ideal of `𝒪_{ℂ_p}`.
 
-Proof. `S/𝔪S` is smooth over `κ`, so it is reduced. `Spec(S/𝔪S)` is the open `Spec S ∩ 𝒳_s` of
-the special fibre, whose points all are specializations of `ξ` (`hφ`). So `ζ ⊇ 𝔪S` is the only
-minimal prime of `S/𝔪S`, and `𝔪S = √(𝔪S) = ζ`. -/
+Proof. `ξ` lies over the closed point of `Spec 𝒪_{ℂ_p}` (`comp_hom_eq_specMap`), so
+`𝔪S ⊆ ζ`. A prime `J ⊇ 𝔪S` of `S` is a point of `Spec S` over a point of `𝒳_s`, which is a
+specialization of `ξ` (`hφ`); as `j` is an embedding, `ζ ⊆ J`. So `ζ ⊆ √(𝔪S)`. Finally
+`S/𝔪S ≅ S ⊗ κ` is smooth over `κ`, hence reduced (openai/math's `isReduced_of_smooth`), so
+`√(𝔪S) = 𝔪S`. -/
 theorem asIdeal_eq_map_maximalIdeal {S : Type} [CommRing S] [Algebra (PadicComplexInt p) S]
     [Algebra.Smooth (PadicComplexInt p) S] (j : Spec (.of S) ⟶ 𝒳.sch.left) [IsOpenImmersion j]
     (hj : j ≫ 𝒳.sch.hom = Spec.map (CommRingCat.ofHom (algebraMap (PadicComplexInt p) S)))
     (ζ : Spec (.of S)) (hζ : j.base ζ = φ.base (IsLocalRing.closedPoint OY.1)) :
     ζ.asIdeal = (maximalIdeal (PadicComplexInt p)).map (algebraMap _ S) := by
-  sorry
+  -- the image in `Spec 𝒪_{ℂ_p}` of a point of `Spec S`
+  have himg : ∀ z : Spec (.of S), 𝒳.sch.hom.base (j.base z) =
+      PrimeSpectrum.comap (algebraMap (PadicComplexInt p) S) z :=
+    fun z ↦ congrArg (fun f ↦ f.base z) hj
+  -- `𝔪S ⊆ ζ`
+  have hle : (maximalIdeal (PadicComplexInt p)).map (algebraMap _ S) ≤ ζ.asIdeal := by
+    rw [Ideal.map_le_iff_le_comap]
+    have h1 : 𝒳.sch.hom.base (φ.base (IsLocalRing.closedPoint OY.1)) =
+        IsLocalRing.closedPoint (PadicComplexInt p) := by
+      have h := congrArg (fun f ↦ f.base (IsLocalRing.closedPoint OY.1))
+        (comp_hom_eq_specMap p OY X 𝒳 η φ hφ)
+      refine h.trans ?_
+      have := (OAI.NumberTheory.Transcendence.RZ.local_iff (algebraMap ℂ_[p] F)
+        (integralMap OY.2) (fun _ ↦ rfl)).mpr OY.2
+      exact (isLocalHom_iff_comap_closedPoint (integralMap OY.2)).mp this
+    rw [← hζ, himg] at h1
+    exact (congrArg PrimeSpectrum.asIdeal h1).ge
+  -- `ζ ⊆ √(𝔪S)`
+  have hrad : ζ.asIdeal ≤ ((maximalIdeal (PadicComplexInt p)).map (algebraMap _ S)).radical := by
+    rw [Ideal.radical_eq_sInf]
+    refine le_sInf fun J ⟨hIJ, hJ⟩ ↦ ?_
+    let z : Spec (.of S) := ⟨J, hJ⟩
+    have hz : 𝒳.sch.hom.base (j.base z) = IsLocalRing.closedPoint (PadicComplexInt p) := by
+      rw [himg]
+      refine PrimeSpectrum.ext ?_
+      change J.comap _ = maximalIdeal _
+      exact ((IsLocalRing.maximalIdeal.isMaximal _).eq_of_le (Ideal.comap_ne_top _ hJ.ne_top)
+        (Ideal.map_le_iff_le_comap.mp hIJ)).symm
+    have hsp := hφ.2.1 _ hz
+    rw [← hζ, j.isOpenEmbedding.isInducing.specializes_iff] at hsp
+    exact (PrimeSpectrum.le_iff_specializes ζ z).mpr hsp
+  -- `S/𝔪S` is reduced
+  have hred : ((maximalIdeal (PadicComplexInt p)).map (algebraMap _ S)).IsRadical := by
+    rw [Ideal.isRadical_iff_quotient_reduced]
+    let k := PadicComplexInt p ⧸ maximalIdeal (PadicComplexInt p)
+    have : IsReduced (TensorProduct (PadicComplexInt p) k S) :=
+      OAI.NumberTheory.Transcendence.isReduced_of_smooth k (TensorProduct (PadicComplexInt p) k S)
+    let e := (Algebra.TensorProduct.quotIdealMapEquivTensorQuot S
+      (maximalIdeal (PadicComplexInt p))).toRingEquiv.trans
+        (Algebra.TensorProduct.comm (PadicComplexInt p) S k).toRingEquiv
+    exact isReduced_of_injective e.toRingHom e.injective
+  exact le_antisymm (hrad.trans hred) hle
 
 /-- **The local rings are localizations of `S`** (step of `exists_standardEtaleChart`). Let
 `Spec S` be an open affine of `𝒳` over `Spec 𝒪_{ℂ_p}`, with `S` a domain, containing the point
@@ -379,7 +450,7 @@ theorem exists_standardEtaleChart (x : 𝒳.sch.left)
   have : Algebra.Smooth (PadicComplexInt p) S :=
     Algebra.Smooth.comp _ (MvPolynomial (Fin 1) (PadicComplexInt p)) S
   obtain ⟨ψ, hψ⟩ := exists_algHom_of_isClosed p X 𝒳 j hj x hxc y hy
-  have hζm := asIdeal_eq_map_maximalIdeal p OY X 𝒳 η hη φ hφ j hj ζ hζ
+  have hζm := asIdeal_eq_map_maximalIdeal p OY X 𝒳 η φ hφ j hj ζ hζ
   obtain ⟨ι, hι, hι𝒪, hR, hOY⟩ :=
     exists_ringHom_eq_localization p OY X 𝒳 η hη φ hφ j hj x hx y hy ζ hζ
   refine ⟨S, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, ι, ψ, hι,
