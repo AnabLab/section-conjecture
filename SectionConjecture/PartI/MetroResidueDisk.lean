@@ -336,7 +336,8 @@ theorem adjoin_eq_top_of_topLevel {V : OverInt p F} {s : F} (hs : s ∈ V.1)
         (algebraMap (κ p) (ResidueField V.1)).comp (residue (PadicComplexInt p)) := by
       ext a
       exact (ResidueField.map_residue _ a).symm
-    rw [hQV, Polynomial.map_sub, map_map, hres, ← map_map, hQe, map_C, hgP, hR]
+    rw [hQV, Polynomial.map_sub, Polynomial.map_map, hres, ← Polynomial.map_map, hQe, map_C, hgP,
+      hR]
     simp only [Polynomial.map_mul, map_C, Polynomial.map_pow, Polynomial.map_sub, map_X]
   have hmon : (X ^ p - X : (ResidueField V.1)[X]).Monic :=
     monic_X_pow_sub (by rw [degree_X]; exact_mod_cast hp.one_lt)
