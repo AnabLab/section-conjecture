@@ -443,6 +443,181 @@ theorem coeff_minpolyDiv [Fact p.Prime] (hgen : IntermediateField.adjoin k {x, y
   rw [Finset.sum_ite_eq]
   simp [hi]
 
+/-! ### The different exponent at `∞` -/
+
+/-- **The different exponent at `∞`** (Stichtenoth, Proposition 3.7.8 (d)):
+`d(Q₀|∞) = (p − 1)(d + 1)`. We compute the generator of the complementary module `C_∞` through
+the trace dual basis `δ_i` of `1, y, …, y^{p−1}`. Here `δ_0 = 1 − y^{p−1}` and `δ_i = −y^{p−1−i}`
+for `i ≥ 1`, so `ord δ_i = −(p − 1 − i) d`.
+* An element `u = ∑ c_i y^i` of `O'_∞` has `p ord c_i ≥ i d` for all `i`, because the orders
+  `p ord c_i − i d` of its terms are distinct mod `p`. For `j₀ d ≡ 1 mod p` this puts
+  `x^{a} δ_{j₀} ∈ C_∞` with `a = ⌈j₀ d / p⌉`, an element of order `−(p − 1)(d + 1)`.
+* Conversely, `z = ∑ Tr(z y^j) δ_j ∈ C_∞` has `ord Tr(z y^j) ≥ −⌈j d / p⌉`, since
+  `x^{−⌈j d/p⌉} y^j ∈ O'_∞`. So every term of `z` has order at least `−(p − 1)(d + 1)`. -/
+theorem diffExp_infty [hp : Fact p.Prime] [CharP k p] [Algebra.IsSeparable k⟮x⟯ F]
+    (hgen : IntermediateField.adjoin k {x, y} = ⊤) {f : k[X]}
+    (hd : ¬ p ∣ f.natDegree) (hxy : y ^ p - y = aeval x f) (hfin : finrank k⟮x⟯ F = p)
+    {P₀ : WPlace k k⟮x⟯} (hP₀ : P₀.ord (AdjoinSimple.gen k x) = -1) {Q₀ : WPlace k F}
+    (hQ₀ : Q₀.restrict (K := k⟮x⟯) = P₀)
+    (huniq : ∀ Q : WPlace k F, Q.restrict (K := k⟮x⟯) = P₀ → Q = Q₀)
+    (hy : Q₀.ord y = -(f.natDegree : ℤ))
+    (hc : ∀ c : k⟮x⟯, Q₀.ord (algebraMap k⟮x⟯ F c) = p * P₀.ord c) :
+    diffExp k⟮x⟯ Q₀ = ((p : ℤ) - 1) * (f.natDegree + 1) := by
+  classical
+  set g := AdjoinSimple.gen k x
+  set d := f.natDegree with hd_def
+  have hd0 : d ≠ 0 := fun h ↦ hd (h ▸ dvd_zero p)
+  have hp2 : (2 : ℤ) ≤ p := by exact_mod_cast hp.out.two_le
+  have hp0 : (0 : ℤ) < p := by omega
+  have hd1 : (1 : ℤ) ≤ d := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hd0
+  have hg0 : g ≠ 0 := by rintro h; rw [h, P₀.ord_zero] at hP₀; omega
+  have hy0 : y ≠ 0 := by rintro rfl; rw [Q₀.ord_zero] at hy; omega
+  have hsmul : ∀ (c : k⟮x⟯) (z : F), c ≠ 0 → z ≠ 0 →
+      Q₀.ord (c • z) = p * P₀.ord c + Q₀.ord z := fun c z hc0 hz0 ↦ by
+    rw [Algebra.smul_def, Q₀.ord_mul ((_root_.map_ne_zero _).mpr hc0) hz0, hc]
+  have hgpow : ∀ n : ℤ, P₀.ord (g ^ n) = -n := fun n ↦ by rw [P₀.ord_zpow, hP₀]; ring
+  -- the power basis `1, y, …, y^{p−1}` and its trace dual
+  obtain ⟨pb, hpb⟩ : ∃ pb : PowerBasis k⟮x⟯ F, pb.gen = y :=
+    ⟨_, PowerBasis.ofAdjoinEqTop_gen (isIntegral_of_asPoly hxy) (adjoin_eq_top_of_adjoin hgen hxy)⟩
+  have hdim : pb.dim = p := by rw [← pb.finrank, hfin]
+  have hb : ∀ i, pb.basis i = y ^ (i : ℕ) := fun i ↦ by rw [pb.basis_eq_pow, hpb]
+  have hδ : ∀ i : Fin pb.dim,
+      pb.basis.traceDual i = (if (i : ℕ) = 0 then 1 else 0) - y ^ (p - 1 - i) := by
+    intro i
+    have hi : (i : ℕ) < p := hdim ▸ i.2
+    rw [Module.Basis.traceDual_powerBasis_eq, hpb, coeff_minpolyDiv hgen hxy hfin hi,
+      minpoly_eq hgen hxy hfin, derivative_asPoly, map_neg, map_one, div_neg, div_one, neg_sub]
+  have hordδ : ∀ i : Fin pb.dim,
+      Q₀.ord (pb.basis.traceDual i) = -(((p : ℤ) - 1 - (i : ℕ)) * d) := by
+    intro i
+    have hi : (i : ℕ) < p := hdim ▸ i.2
+    have hcast : ((p - 1 - (i : ℕ) : ℕ) : ℤ) = (p : ℤ) - 1 - (i : ℕ) := by omega
+    have hpow : Q₀.ord (y ^ (p - 1 - (i : ℕ))) = -(((p : ℤ) - 1 - (i : ℕ)) * d) := by
+      rw [Q₀.ord_pow, hy, hcast]; ring
+    rw [hδ]
+    split_ifs with h0
+    · have hlt : Q₀.ord (-y ^ (p - 1 - (i : ℕ))) < Q₀.ord (1 : F) := by
+        rw [Q₀.ord_neg, hpow, Q₀.ord_one, h0]
+        push_cast
+        nlinarith
+      rw [sub_eq_add_neg, add_comm,
+        Q₀.ord_add_eq_of_lt (neg_ne_zero.mpr (pow_ne_zero _ hy0)) one_ne_zero hlt, Q₀.ord_neg,
+        hpow]
+    · rw [zero_sub, Q₀.ord_neg, hpow]
+  -- the orders of the terms of `∑ c_i y^i` are distinct
+  have hinj : ∀ c : Fin pb.dim → k⟮x⟯, ∀ i ∈ Finset.univ, ∀ j ∈ Finset.univ,
+      c i • pb.basis i ≠ 0 → c j • pb.basis j ≠ 0 →
+      Q₀.ord (c i • pb.basis i) = Q₀.ord (c j • pb.basis j) → i = j := by
+    intro c i _ j _ hi hj heq
+    have hci : c i ≠ 0 := fun h ↦ hi (by rw [h, zero_smul])
+    have hcj : c j ≠ 0 := fun h ↦ hj (by rw [h, zero_smul])
+    rw [hsmul _ _ hci (pb.basis.ne_zero i), hsmul _ _ hcj (pb.basis.ne_zero j), hb, hb,
+      Q₀.ord_pow, Q₀.ord_pow, hy] at heq
+    have hdvd : (p : ℤ) ∣ (((i : ℕ) : ℤ) - (j : ℕ)) * d :=
+      ⟨P₀.ord (c i) - P₀.ord (c j), by linear_combination -heq⟩
+    have hprime : Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp.out
+    rcases hprime.dvd_or_dvd hdvd with h | h
+    · have hi' : (i : ℕ) < p := hdim ▸ i.2
+      have hj' : (j : ℕ) < p := hdim ▸ j.2
+      have := Int.eq_zero_of_abs_lt_dvd h (by rw [abs_lt]; constructor <;> omega)
+      exact Fin.ext (by omega)
+    · exact absurd (Int.natCast_dvd_natCast.mp h) hd
+  -- an element of `C_∞` of order `−(p − 1)(d + 1)`
+  obtain ⟨j₀, hj₀p, q, hq⟩ : ∃ j₀ : ℕ, j₀ < p ∧ ∃ q : ℕ, j₀ * d = p * q + 1 := by
+    have : Fact (1 < p) := ⟨hp.out.one_lt⟩
+    have hdz : (d : ZMod p) ≠ 0 := by rwa [Ne, ZMod.natCast_eq_zero_iff]
+    set m := ((d : ZMod p)⁻¹).val * d
+    have hmod : m % p = 1 := by
+      rw [← ZMod.val_natCast, Nat.cast_mul, ZMod.natCast_zmod_val, inv_mul_cancel₀ hdz,
+        ZMod.val_one]
+    exact ⟨((d : ZMod p)⁻¹).val, ZMod.val_lt _, m / p,
+      (Nat.div_add_mod m p).symm.trans (by rw [hmod])⟩
+  have hqZ : (j₀ : ℤ) * d = p * q + 1 := by exact_mod_cast hq
+  set j₀' : Fin pb.dim := ⟨j₀, by rw [hdim]; exact hj₀p⟩
+  set w := algebraMap k⟮x⟯ F (g ^ ((q : ℤ) + 1)) * pb.basis.traceDual j₀'
+  have hw0 : w ≠ 0 :=
+    mul_ne_zero ((_root_.map_ne_zero _).mpr (zpow_ne_zero _ hg0)) (pb.basis.traceDual.ne_zero _)
+  have hordw : Q₀.ord w = -(((p : ℤ) - 1) * (d + 1)) := by
+    rw [Q₀.ord_mul ((_root_.map_ne_zero _).mpr (zpow_ne_zero _ hg0))
+      (pb.basis.traceDual.ne_zero _), hc, hgpow, hordδ]
+    change _ + -(((p : ℤ) - 1 - j₀) * d) = _
+    linear_combination hqZ
+  have hwcod : IsCodiff F P₀ w := by
+    intro u hu
+    set c := pb.basis.repr u
+    have htr : Algebra.trace k⟮x⟯ F (pb.basis.traceDual j₀' * u) = c j₀' := by
+      conv_lhs => rw [← pb.basis.sum_repr u]
+      rw [Finset.mul_sum, map_sum]
+      simp_rw [mul_smul_comm, map_smul, Module.Basis.trace_traceDual_mul, smul_eq_mul, mul_ite,
+        mul_one, mul_zero]
+      rw [Finset.sum_ite_eq']
+      simp [c]
+    rw [mul_assoc, trace_algebraMap_mul, htr]
+    by_cases hc0 : c j₀' = 0
+    · rw [hc0, mul_zero]; exact zero_mem _
+    refine P₀.mem_of_ord_nonneg ?_
+    rw [P₀.ord_mul (zpow_ne_zero _ hg0) hc0, hgpow]
+    have hterm := ord_sum_le_of_injOn Q₀ Finset.univ (fun i ↦ c i • pb.basis i) (hinj c)
+      (Finset.mem_univ j₀') (smul_ne_zero hc0 (pb.basis.ne_zero j₀'))
+    rw [pb.basis.sum_repr u, hsmul _ _ hc0 (pb.basis.ne_zero _), hb, Q₀.ord_pow, hy] at hterm
+    have h1 := Q₀.ord_nonneg_of_mem (mem_of_mem_intClo hQ₀ hu)
+    have h2 : (p : ℤ) * q < p * P₀.ord (c j₀') := by
+      have := hterm.2
+      change _ ≤ _ + (j₀ : ℤ) * _ at this
+      linarith
+    have := lt_of_mul_lt_mul_left h2 hp0.le
+    omega
+  have hup : Q₀.ord (codiffGen F P₀) ≤ -(((p : ℤ) - 1) * (d + 1)) := by
+    rcases (isCodiff_iff_ord.mp hwcod) Q₀ hQ₀ with h | h
+    · exact absurd h hw0
+    · rw [← hordw]; exact h
+  -- every element of `C_∞` has order at least `−(p − 1)(d + 1)`
+  have hcod : IsCodiff F P₀ (codiffGen F P₀) :=
+    isCodiff_iff.mpr ⟨1, (intClo F P₀).one_mem, (mul_one _).symm⟩
+  have hlow : -(((p : ℤ) - 1) * (d + 1)) ≤ Q₀.ord (codiffGen F P₀) := by
+    have hle := le_ord_sum Q₀ Finset.univ
+      (fun j ↦ pb.basis.traceDual.repr (codiffGen F P₀) j • pb.basis.traceDual j)
+      (-(((p : ℤ) - 1) * (d + 1))) fun j _ ↦ by
+        set t := pb.basis.traceDual.repr (codiffGen F P₀) j
+        by_cases ht : t = 0
+        · left; rw [ht, zero_smul]
+        right
+        obtain ⟨b, r, hr, hbr⟩ : ∃ b r : ℕ, r < p ∧ (j : ℕ) * d + (p - 1) = p * b + r :=
+          ⟨_, _, Nat.mod_lt _ hp.out.pos, (Nat.div_add_mod _ _).symm⟩
+        have hbrZ : ((j : ℕ) : ℤ) * d + ((p : ℤ) - 1) = p * b + r := by
+          have h := congrArg (fun n : ℕ ↦ (n : ℤ)) hbr
+          simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_sub hp.out.one_lt.le,
+            Nat.cast_one] at h
+          exact h
+        have hr' : (r : ℤ) ≤ p - 1 := by omega
+        set v := algebraMap k⟮x⟯ F (g ^ (-(b : ℤ))) * y ^ (j : ℕ)
+        have hgb : algebraMap k⟮x⟯ F (g ^ (-(b : ℤ))) ≠ 0 :=
+          (_root_.map_ne_zero _).mpr (zpow_ne_zero _ hg0)
+        have hvord : Q₀.ord v = p * b - (j : ℕ) * d := by
+          rw [Q₀.ord_mul hgb (pow_ne_zero _ hy0), hc, hgpow, Q₀.ord_pow, hy]; ring
+        have hvmem : v ∈ intClo F P₀ := mem_intClo_iff.mpr fun Q hQ ↦ by
+          rw [huniq Q hQ]
+          refine Q₀.mem_of_ord_nonneg ?_
+          rw [hvord]
+          have : (0 : ℤ) ≤ r := by positivity
+          linarith
+        have htr := hcod v hvmem
+        rw [mul_left_comm, trace_algebraMap_mul] at htr
+        have htv : t = Algebra.trace k⟮x⟯ F (codiffGen F P₀ * y ^ (j : ℕ)) := by
+          change pb.basis.traceDual.repr _ j = _
+          rw [Module.Basis.traceDual_repr_apply, Algebra.traceForm_apply, hb]
+        rw [← htv] at htr
+        have hge := P₀.ord_nonneg_of_mem htr
+        rw [P₀.ord_mul (zpow_ne_zero _ hg0) ht, hgpow, neg_neg] at hge
+        rw [hsmul _ _ ht (pb.basis.traceDual.ne_zero j), hordδ]
+        have : (p : ℤ) * (-(b : ℤ)) ≤ p * P₀.ord t :=
+          mul_le_mul_of_nonneg_left (by linarith) hp0.le
+        linarith
+    rw [pb.basis.traceDual.sum_repr] at hle
+    exact hle.resolve_left codiffGen_ne_zero
+  rw [diffExp, hQ₀]
+  linarith
+
 end Extension
 
 end SectionConjecture.ArtinSchreierGenus
