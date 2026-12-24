@@ -18,6 +18,17 @@ The statement is integral, and ranks over `ℤ_p` give the rational dimensions:
   rank of the image does not change.
 * `kummerCost`: the localizations at the `σ`, modulo the integral Kummer images
   `kummerImage A (localField p σ) p`.
+
+## Reduction
+
+`rank_kummerCost_le` follows from three statements:
+* `rank_kummerCostAt_add_rank_globalKummerAt_le`: over one embedding per place, the image `W` and
+  the span `G` of the Kummer classes of `A(K)` satisfy `rank W + rank G ≤ [K : ℚ] dim A`, by local
+  duality and reciprocity;
+* `exists_linearEquiv_locTate`: embeddings over one place give isomorphic components, so the
+  bound holds over all embeddings (`rank_kummerCost_add_rank_globalKummerAt_le`);
+* `kummer_torsion_iff_log`: the Kummer map and the logarithm have the same kernel up to torsion,
+  so `rank G = dim ℒ_p(A/K)` (`rank_globalKummerAt_eq`).
 -/
 
 noncomputable section
@@ -61,6 +72,275 @@ def kummerCost (ι : ∀ σ : K →+* ℂ_[p], Kb →ₐ[K] AlgebraicClosure (lo
     (kummerImage A (localField p σ) p).mkQ ∘ₗ
       (ConcreteCategory.hom (locTate (A := A) (p := p) (ι σ) 1)).toLinearMap
 
+section Reduction
+
+omit [Fact p.Prime] in
+/-- A linear map that is injective on `U` does not lower its rank. -/
+private theorem rank_le_rank_map {R M N : Type} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] (g : M →ₗ[R] N) (U : Submodule R M)
+    (h : ∀ x ∈ U, g x = 0 → x = 0) : Module.rank R U ≤ Module.rank R (U.map g) := by
+  have hinj : Function.Injective (g ∘ₗ U.subtype) := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    exact fun x hx ↦ Subtype.ext (h x x.2 hx)
+  rw [← rank_range_of_injective _ hinj, LinearMap.range_comp, Submodule.range_subtype]
+
+omit [Fact p.Prime] in
+/-- Two maps with the same kernel up to torsion have images of the same rank. -/
+private theorem rank_range_eq_of_ker {R F M N : Type} [CommRing R] [IsDomain R] [CharZero R]
+    [AddCommGroup F] [Module R F] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    (f : F →ₗ[R] M) (g : F →ₗ[R] N) (h : ∀ c, g c = 0 ↔ ∃ m : ℕ, m ≠ 0 ∧ m • f c = 0) :
+    Module.rank R (LinearMap.range f) = Module.rank R (LinearMap.range g) := by
+  have hle : LinearMap.ker f ≤ LinearMap.ker g := fun c hc ↦
+    (h c).2 ⟨1, one_ne_zero, by rw [LinearMap.mem_ker] at hc; rw [hc, smul_zero]⟩
+  rw [← f.quotKerEquivRange.rank_eq, ← g.quotKerEquivRange.rank_eq,
+    ← (Submodule.quotientQuotientEquivQuotient _ _ hle).rank_eq]
+  refine (rank_quotient_eq_of_le_torsion ?_).symm
+  rintro _ ⟨c, hc, rfl⟩
+  obtain ⟨m, hm, hmc⟩ := (h c).1 hc
+  refine (Submodule.mem_torsion_iff _).2
+    ⟨⟨(m : R), mem_nonZeroDivisors_of_ne_zero (Nat.cast_ne_zero.2 hm)⟩, ?_⟩
+  change (m : R) • (LinearMap.ker f).mkQ c = 0
+  rw [← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, LinearMap.mem_ker,
+    map_smul, Nat.cast_smul_eq_nsmul, hmc]
+
+/-- Over `ℤ_p ⊆ ℚ_p`, the `ℤ_p`-span and the `ℚ_p`-span of a set have the same rank. -/
+private theorem rank_span_padicInt_eq {Y : Type} [AddCommGroup Y] [Module ℚ_[p] Y]
+    [Module ℤ_[p] Y] [IsScalarTower ℤ_[p] ℚ_[p] Y] (S : Set Y) :
+    Module.rank ℤ_[p] (Submodule.span ℤ_[p] S) = Module.rank ℚ_[p] (Submodule.span ℚ_[p] S) := by
+  apply le_antisymm
+  · have h : Submodule.span ℤ_[p] S ≤ (Submodule.span ℚ_[p] S).restrictScalars ℤ_[p] :=
+      Submodule.span_le.2 fun _ hx ↦ Submodule.subset_span hx
+    let i : Submodule.span ℤ_[p] S →ₗ[ℤ_[p]] Submodule.span ℚ_[p] S :=
+      { toFun x := ⟨x, h x.2⟩
+        map_add' _ _ := rfl
+        map_smul' _ _ := rfl }
+    refine (LinearMap.rank_le_of_injective i fun x y hxy ↦
+      Subtype.ext (congrArg (fun z : Submodule.span ℚ_[p] S ↦ (z : Y)) hxy)).trans_eq ?_
+    exact (IsFractionRing.rank_right_eq ℤ_[p] ℚ_[p] _).symm
+  · obtain ⟨b, hbS, hspan, hli⟩ := exists_linearIndependent ℚ_[p] S
+    rw [← hspan, rank_span_set hli, ← rank_span_set (hli.restrict_scalars' ℤ_[p])]
+    exact Submodule.rank_mono (Submodule.span_mono hbS)
+
+variable {I : Type} (f : I → (K →+* ℂ_[p]))
+
+/-- `kummerCost` along a family `f` of embeddings: the components of `kummerCost` at the `f i`. -/
+def kummerCostAt (ι : ∀ σ : K →+* ℂ_[p], Kb →ₐ[K] AlgebraicClosure (localField p σ)) :
+    continuousCohomology 1 (globalTateRep A Kb p) →ₗ[ℤ_[p]]
+      ∀ i : I, continuousCohomology 1 (tateRep A (localField p (f i)) p) ⧸
+        kummerImage A (localField p (f i)) p :=
+  (LinearMap.pi fun i ↦ LinearMap.proj (f i)) ∘ₗ kummerCost p A Kb ι
+
+/-- The `ℤ_p`-span of the local Kummer classes of global points along a family `f` of embeddings:
+of the tuples `(κ_{f i}(P))_i` for `P ∈ A(K)`, in `∏ᵢ H¹(K_{f i}, T_pA)`. -/
+def globalKummerAt :
+    Submodule ℤ_[p] (∀ i : I, continuousCohomology 1 (tateRep A (localField p (f i)) p)) :=
+  Submodule.span ℤ_[p] (Set.range fun (P : A.Point K) (i : I) ↦
+    kummer A (localField p (f i)) p (A.map (Algebra.ofId K (localField p (f i))) P))
+
+/-- The inclusion `K_σ ⊆ ℂ_p` as a map of `K`-algebras into `EmbCp p σ`. -/
+def localFieldEmb (σ : K →+* ℂ_[p]) : localField p σ →ₐ[K] EmbCp p σ where
+  toFun x := (x : ℂ_[p])
+  map_one' := rfl
+  map_mul' _ _ := rfl
+  map_zero' := rfl
+  map_add' _ _ := rfl
+  commutes' _ := rfl
+
+variable {A Kb p}
+
+/-- **Standard result.** Embeddings over the same place give isomorphic localizations: if
+`ρ, σ : K → ℂ_p` induce the same absolute value on `K`, there is an isomorphism
+`H¹(G_{K_ρ}, T_pA) ≅ H¹(G_{K_σ}, T_pA)` carrying the integral Kummer image onto the integral
+Kummer image and `loc_ρ` to `loc_σ`.
+
+`σ ∘ ρ⁻¹` extends by continuity to an isomorphism `K_ρ ≅ K_σ` over `K`, and further to their
+algebraic closures. Transport of structure along it gives the isomorphism, and it carries `A(K_ρ)`
+onto `A(K_σ)`. It carries `loc_ρ` to the localization along a second embedding
+`K̄ → \overline{K_σ}`, which differs from `ι σ` by an element of `Gal(K̄/K)`, and conjugation by
+an element of a group acts trivially on its cohomology (J.-P. Serre, *Local Fields*, Chapter VII;
+for profinite groups, Neukirch–Schmidt–Wingberg, *Cohomology of Number Fields*, Chapter I). This is
+the remark of `PartI/Defect.lean` and of this file's module docstring that several `σ` over one
+place give isomorphic components. No Lean proof: Mathlib, TauCeti and openai/math have no
+transport of continuous cohomology along isomorphisms of fields. -/
+theorem exists_linearEquiv_locTate
+    (ι : ∀ σ : K →+* ℂ_[p], Kb →ₐ[K] AlgebraicClosure (localField p σ)) {ρ σ : K →+* ℂ_[p]}
+    (h : ∀ x, ‖ρ x‖ = ‖σ x‖) :
+    ∃ e : continuousCohomology 1 (tateRep A (localField p ρ) p) ≃ₗ[ℤ_[p]]
+        continuousCohomology 1 (tateRep A (localField p σ) p),
+      (kummerImage A (localField p ρ) p).map e.toLinearMap = kummerImage A (localField p σ) p ∧
+        ∀ c, e (locTate (A := A) (p := p) (ι ρ) 1 c) = locTate (A := A) (p := p) (ι σ) 1 c := by
+  sorry
+
+/-- **Orthogonality of global classes and global points at the places over `p`** (draft §5,
+proof of `lem:kcost`, `splitglobal.tex` l.489–501). Let `f : I → (K → ℂ_p)` represent each place
+of `K` over `p` exactly once. Then the image `W` of the classes unramified outside `S` in
+`∏ᵢ H¹(K_{f i}, T_pA) / κ(A(K_{f i}))` and the span `G` of the Kummer classes of `A(K)` in
+`∏ᵢ H¹(K_{f i}, T_pA)` satisfy `rank W + rank G ≤ [K : ℚ] dim A`.
+
+Rationally, write `V = V_pA` and `H¹_f(K_v, V) = κ_v(A(K_v)) ⊗ ℚ_p`.
+* **Local duality** (J. S. Milne, *Arithmetic Duality Theorems*, I.3.4, with the Kummer
+  sequences; equivalently Bloch–Kato, Proposition 3.8 and Example 3.11): with the Weil pairing of
+  a polarization, `inv_v(· ∪ ·)` pairs `H¹(K_v, V) / H¹_f` perfectly with `H¹_f`.
+* **Reciprocity** (*loc. cit.*, I.6.15, from `∑_v inv_v = 0` on `Br(K)`): for `c` global and
+  `Q ∈ A(K)`, `∑_{v ∣ p} inv_v(loc_v c ∪ κ_v Q) = 0`; the places `v ∤ p` contribute nothing
+  rationally (`H¹(K_v, V) = 0` there, CBirkbeck on #650).
+* **Local dimensions**: `dim H¹(K_v, V) = 2 g [K_v : ℚ_p]` (Tate's local Euler characteristic,
+  Milne, *loc. cit.*, I.2.8, with `H⁰ = H² = 0`) and `dim H¹_f = g [K_v : ℚ_p]` (A. Mattuck,
+  Ann. of Math. 62 (1955)), and `∑_{v ∣ p} [K_v : ℚ_p] = [K : ℚ]`.
+
+So `W` lies in the annihilator of `G` under a perfect pairing between `∏_v H¹/H¹_f` and
+`∏_v H¹_f`, both of dimension `g [K : ℚ]`. This needs further decomposition: the local and global
+duality statements are in `Standard/TateDuality.lean` and `Standard/PoitouTate.lean` (#847). -/
+theorem rank_kummerCostAt_add_rank_globalKummerAt_le [NumberField K] (S : Finset ℕ)
+    (ι : ∀ σ : K →+* ℂ_[p], Kb →ₐ[K] AlgebraicClosure (localField p σ))
+    (hf : ∀ σ : K →+* ℂ_[p], ∃! i, ∀ x, ‖σ x‖ = ‖f i x‖) :
+    Module.rank ℤ_[p] ((unramifiedOutside p A Kb S).map (kummerCostAt p A Kb f ι)) +
+        Module.rank ℤ_[p] (globalKummerAt p A f) ≤ (Module.finrank ℚ K * A.dimNat : ℕ) := by
+  sorry
+
+/-- **Standard result.** The Kummer map and the logarithm have the same kernel on
+`A(K_σ) ⊗ ℤ_p`, up to torsion: for a finitely supported family of `ℤ_p`-coefficients `c` on
+`A(K_σ)`, the class `∑ c(y) κ(y) ∈ H¹(G_{K_σ}, T_pA)` is torsion exactly when
+`∑ c(y) log(y) = 0`, for the logarithm `u` of `A(ℂ_p)` in an origin chart.
+
+The Kummer map extends to an injection of `A(K_σ)^∧_p` into `H¹(G_{K_σ}, T_pA)` (the Kummer
+sequences; Milne, *Arithmetic Duality Theorems*, I.3), and `log` extends to a `ℤ_p`-linear map
+`A(K_σ)^∧_p → Lie A ⊗ K_σ` whose kernel is the finite torsion subgroup and whose image is a
+lattice (A. Mattuck, *Abelian varieties over `p`-adic ground fields*, Ann. of Math. 62 (1955),
+92–119; N. Bourbaki, *Lie Groups and Lie Algebras*, III §7.6). Together: Bloch–Kato,
+*L-functions and Tamagawa numbers of motives*, Example 3.11, where `H¹_f = A(K_σ) ⊗ ℚ_p ≅ Lie`.
+No Lean proof: Mathlib, TauCeti and openai/math have no `p`-adic logarithm of abelian varieties
+compared with Kummer classes. -/
+theorem kummer_torsion_iff_log (σ : K →+* ℂ_[p]) (O : AV.OriginChart A)
+    (u : O.Logarithm (EmbCp p σ)) (c : A.Point (localField p σ) →₀ ℤ_[p]) :
+    (∃ m : ℕ, m ≠ 0 ∧ m • (c.sum fun y a ↦ a • kummer A (localField p σ) p y) = 0) ↔
+      (c.sum fun y a ↦ (a : ℚ_[p]) • u.log (A.map (localFieldEmb p σ) y)) = 0 := by
+  sorry
+
+/-- The rank of the span of the local Kummer classes of global points is the dimension of the
+log image `ℒ_p(A/K)`: by `kummer_torsion_iff_log` the two maps have the same rational kernel. -/
+theorem rank_globalKummerAt_eq [NumberField K] (O : AV.OriginChart A)
+    (u : ∀ σ : K →+* ℂ_[p], O.Logarithm (EmbCp p σ)) :
+    Module.rank ℤ_[p] (globalKummerAt p A (fun σ : K →+* ℂ_[p] ↦ σ)) =
+      Module.rank ℚ_[p] (defectLogSpace p A O u) := by
+  classical
+  let _ (σ : K →+* ℂ_[p]) : Module ℤ_[p] (EmbCp p σ) :=
+    Module.compHom _ (algebraMap ℤ_[p] ℚ_[p])
+  have _ (σ : K →+* ℂ_[p]) : IsScalarTower ℤ_[p] ℚ_[p] (EmbCp p σ) :=
+    ⟨fun a b x ↦ by
+      rw [show a • b = algebraMap ℤ_[p] ℚ_[p] a * b from Algebra.smul_def a b, mul_smul]
+      rfl⟩
+  let α : A.Point K → ∀ σ : K →+* ℂ_[p], continuousCohomology 1 (tateRep A (localField p σ) p) :=
+    fun P σ ↦ kummer A (localField p σ) p (A.map (Algebra.ofId K (localField p σ)) P)
+  let lt := AV.OriginChart.logTuple u
+  have hσ (c : A.Point K →₀ ℤ_[p]) (σ : K →+* ℂ_[p]) :
+      Finsupp.linearCombination ℤ_[p] (⇑lt) c σ = 0 ↔
+        ∃ m : ℕ, m ≠ 0 ∧ m • Finsupp.linearCombination ℤ_[p] α c σ = 0 := by
+    have h := kummer_torsion_iff_log (A := A) σ O (u σ)
+      (c.mapDomain (A.map (Algebra.ofId K (localField p σ))))
+    rw [Finsupp.sum_mapDomain_index
+        (h := fun y (a : ℤ_[p]) ↦ a • kummer A (localField p σ) p y)
+        (fun _ ↦ zero_smul _ _) (fun _ _ _ ↦ add_smul _ _ _),
+      Finsupp.sum_mapDomain_index
+        (h := fun y (a : ℤ_[p]) ↦ (a : ℚ_[p]) • (u σ).log (A.map (localFieldEmb p σ) y))
+        (fun _ ↦ by simp) (fun _ _ _ ↦ by simp [add_smul])] at h
+    have e1 : Finsupp.linearCombination ℤ_[p] α c σ = c.sum fun P a ↦
+        a • kummer A (localField p σ) p (A.map (Algebra.ofId K (localField p σ)) P) := by
+      rw [Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_apply]
+      rfl
+    have e2 : Finsupp.linearCombination ℤ_[p] (⇑lt) c σ = c.sum fun P a ↦ (a : ℚ_[p]) •
+        (u σ).log (A.map (localFieldEmb p σ) (A.map (Algebra.ofId K (localField p σ)) P)) := by
+      rw [Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_apply, Finsupp.sum]
+      refine Finset.sum_congr rfl fun P _ ↦ ?_
+      rw [← A.map_comp, Subsingleton.elim ((localFieldEmb p σ).comp
+        (Algebra.ofId K (localField p σ))) (Algebra.ofId K (EmbCp p σ))]
+      rfl
+    rw [e1, e2]
+    exact h.symm
+  have hK (c : A.Point K →₀ ℤ_[p]) :
+      Finsupp.linearCombination ℤ_[p] (⇑lt) c = 0 ↔
+        ∃ m : ℕ, m ≠ 0 ∧ m • Finsupp.linearCombination ℤ_[p] α c = 0 := by
+    rw [funext_iff]
+    simp only [Pi.zero_apply, hσ]
+    constructor
+    · intro h
+      choose m hm0 hm using h
+      refine ⟨∏ σ, m σ, Finset.prod_ne_zero_iff.2 fun σ _ ↦ hm0 σ, funext fun σ ↦ ?_⟩
+      obtain ⟨k, hk⟩ := Finset.dvd_prod_of_mem m (Finset.mem_univ σ)
+      rw [Pi.smul_apply, Pi.zero_apply, hk, mul_comm, mul_smul, hm σ, smul_zero]
+    · rintro ⟨m, hm0, hm⟩ σ
+      exact ⟨m, hm0, by rw [← Pi.smul_apply, hm, Pi.zero_apply]⟩
+  have h1 : globalKummerAt p A (fun σ : K →+* ℂ_[p] ↦ σ) =
+      LinearMap.range (Finsupp.linearCombination ℤ_[p] α) := by
+    rw [Finsupp.range_linearCombination]
+    rfl
+  rw [h1, rank_range_eq_of_ker _ _ hK, Finsupp.range_linearCombination, rank_span_padicInt_eq,
+    defectLogSpace, AV.OriginChart.logSpace, AV.MordellWeil.range_extend]
+
+/-- The bound of `rank_kummerCostAt_add_rank_globalKummerAt_le` over all embeddings: several
+embeddings over one place give isomorphic components (`exists_linearEquiv_locTate`). -/
+theorem rank_kummerCost_add_rank_globalKummerAt_le [NumberField K] (S : Finset ℕ)
+    (ι : ∀ σ : K →+* ℂ_[p], Kb →ₐ[K] AlgebraicClosure (localField p σ)) :
+    Module.rank ℤ_[p] ((unramifiedOutside p A Kb S).map (kummerCost p A Kb ι)) +
+        Module.rank ℤ_[p] (globalKummerAt p A (fun σ : K →+* ℂ_[p] ↦ σ)) ≤
+      (Module.finrank ℚ K * A.dimNat : ℕ) := by
+  classical
+  let s : Setoid (K →+* ℂ_[p]) :=
+    ⟨fun ρ σ ↦ ∀ x, ‖ρ x‖ = ‖σ x‖,
+      ⟨fun _ _ ↦ rfl, fun h x ↦ (h x).symm, fun h h' x ↦ (h x).trans (h' x)⟩⟩
+  let f : Quotient s → (K →+* ℂ_[p]) := Quotient.out
+  have hrep (σ : K →+* ℂ_[p]) : ∀ x, ‖f (Quotient.mk s σ) x‖ = ‖σ x‖ :=
+    Quotient.mk_out (s := s) σ
+  have hf (σ : K →+* ℂ_[p]) : ∃! i, ∀ x, ‖σ x‖ = ‖f i x‖ :=
+    ⟨Quotient.mk s σ, fun x ↦ (hrep σ x).symm, fun i hi ↦
+      (Quotient.out_eq i).symm.trans (Quotient.sound fun x ↦ (hi x).symm)⟩
+  choose e he using fun σ ↦ exists_linearEquiv_locTate (A := A) ι (hrep σ)
+  refine le_trans (add_le_add ?_ ?_) (rank_kummerCostAt_add_rank_globalKummerAt_le f S ι hf)
+  · let π : (∀ σ : K →+* ℂ_[p], continuousCohomology 1 (tateRep A (localField p σ) p) ⧸
+        kummerImage A (localField p σ) p) →ₗ[ℤ_[p]]
+        ∀ i, continuousCohomology 1 (tateRep A (localField p (f i)) p) ⧸
+          kummerImage A (localField p (f i)) p :=
+      LinearMap.pi fun i ↦ LinearMap.proj (f i)
+    have hmap : (unramifiedOutside p A Kb S).map (kummerCostAt p A Kb f ι) =
+        ((unramifiedOutside p A Kb S).map (kummerCost p A Kb ι)).map π :=
+      Submodule.map_comp _ _ _
+    rw [hmap]
+    refine rank_le_rank_map π _ fun x hx h0 ↦ ?_
+    obtain ⟨c, -, rfl⟩ := Submodule.mem_map.1 hx
+    funext σ
+    have h1 : kummerCost p A Kb ι c (f (Quotient.mk s σ)) = 0 := congrFun h0 (Quotient.mk s σ)
+    rw [kummerCost, LinearMap.pi_apply, LinearMap.comp_apply, Submodule.mkQ_apply,
+      Submodule.Quotient.mk_eq_zero] at h1
+    rw [Pi.zero_apply, kummerCost, LinearMap.pi_apply, LinearMap.comp_apply, Submodule.mkQ_apply,
+      Submodule.Quotient.mk_eq_zero]
+    change (ConcreteCategory.hom (locTate (A := A) (p := p) (ι σ) 1)) c ∈
+      kummerImage A (localField p σ) p
+    rw [← (he σ).2 c, ← (he σ).1]
+    exact Submodule.mem_map_of_mem h1
+  · let π : (∀ σ : K →+* ℂ_[p], continuousCohomology 1 (tateRep A (localField p σ) p)) →ₗ[ℤ_[p]]
+        ∀ i, continuousCohomology 1 (tateRep A (localField p (f i)) p) :=
+      LinearMap.pi fun i ↦ LinearMap.proj (f i)
+    have hmap : globalKummerAt p A f = (globalKummerAt p A (fun σ : K →+* ℂ_[p] ↦ σ)).map π := by
+      simp only [globalKummerAt, Submodule.map_span, ← Set.range_comp]
+      rfl
+    have hcomp (x) (hx : x ∈ globalKummerAt p A (fun σ : K →+* ℂ_[p] ↦ σ))
+        (σ : K →+* ℂ_[p]) : x σ = e σ (x (f (Quotient.mk s σ))) := by
+      induction hx using Submodule.span_induction generalizing σ with
+      | mem x hx =>
+        obtain ⟨P, rfl⟩ := hx
+        change kummer A (localField p σ) p _ = e σ (kummer A (localField p (f _)) p _)
+        rw [← locTate_globalKummer (ι σ) P, ← locTate_globalKummer (ι (f _)) P, (he σ).2]
+      | zero => rw [Pi.zero_apply, Pi.zero_apply, (e σ).map_zero]
+      | add x y _ _ hx hy => rw [Pi.add_apply, Pi.add_apply, hx σ, hy σ, (e σ).map_add]
+      | smul a x _ hx => exact (congrArg (a • ·) (hx σ)).trans ((e σ).map_smul a _).symm
+    rw [hmap]
+    refine rank_le_rank_map π _ fun x hx h0 ↦ ?_
+    funext σ
+    have h1 : x (f (Quotient.mk s σ)) = 0 := congrFun h0 (Quotient.mk s σ)
+    exact (hcomp x hx σ).trans ((congrArg (e σ) h1).trans (e σ).map_zero)
+
+end Reduction
+
 /-- **The abstract core of Lemma 5.3** (draft §5, `lem:kcost`, `splitglobal.tex` l.483–508).
 For an abelian variety `A` over a number field `K` and a finite set `S` of rational primes, the
 classes of `G_{K,S}` have image of rank at most `δ_p(A/K)` in
@@ -86,6 +366,18 @@ theorem rank_kummerCost_le [NumberField K] (S : Finset ℕ)
     (O : AV.OriginChart A) (u : ∀ σ : K →+* ℂ_[p], O.Logarithm (EmbCp p σ)) :
     Module.rank ℤ_[p] ((unramifiedOutside p A Kb S).map (kummerCost p A Kb ι)) ≤
       (defect p A O u).toNat := by
-  sorry
+  have hD := rank_kummerCost_add_rank_globalKummerAt_le S ι (A := A)
+  rw [rank_globalKummerAt_eq O u] at hD
+  set n := Module.finrank ℚ K * A.dimNat
+  obtain ⟨w, hw⟩ := Cardinal.lt_aleph0.1
+    ((self_le_add_right _ _).trans hD |>.trans_lt (Cardinal.natCast_lt_aleph0))
+  obtain ⟨l, hl⟩ := Cardinal.lt_aleph0.1
+    ((self_le_add_left _ _).trans hD |>.trans_lt (Cardinal.natCast_lt_aleph0))
+  rw [hw, hl] at hD
+  have hD' : w + l ≤ n := by exact_mod_cast hD
+  have hfin : Module.finrank ℚ_[p] (defectLogSpace p A O u) = l := by
+    rw [Module.finrank, hl, Cardinal.toNat_natCast]
+  rw [hw, defect, hfin, Int.toNat_sub]
+  exact_mod_cast (show w ≤ n - l by omega)
 
 end SectionConjecture.Standard
