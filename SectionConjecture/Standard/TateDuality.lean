@@ -1,10 +1,12 @@
 import SectionConjecture.Standard.KummerLocalization
 import SectionConjecture.Standard.LocalInvariant
+import SectionConjecture.PartI.LocalTower
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
 import TauCeti.RepresentationTheory.Homological.ContCohomology.RestrictScalars
 import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 import Mathlib.NumberTheory.NumberField.Basic
 import Mathlib.NumberTheory.Padics.LocalField
+import Mathlib.RepresentationTheory.Homological.ContCohomology.LowDegree
 
 /-!
 # Local Tate duality and global reciprocity for `V_pA` (statements)
@@ -177,13 +179,46 @@ variable {k : Type} [Field k] [CharZero k] (A : AbVar k) (L : Type) [Field L] [A
   [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [CharZero L]
   (p : ℕ) [Fact p.Prime]
 
-/-- **Standard result.** `H⁰(G_L, T_pA) = 0`: the fixed points of `T_pA` are `T_p(A(L))`, which
-vanishes because `A(L)` has finite `p`-power torsion: `A(L)` is a finite group times
-`ℤ_ℓ^{g [L : ℚ_ℓ]}`, for `ℓ` the residue characteristic (A. Mattuck, *Abelian varieties over
-`p`-adic ground fields*, Ann. of Math. 62 (1955), 92–119). No Lean proof: Mathlib, TauCeti and
-openai/math have no local Tate duality and no local cohomology of abelian varieties. -/
+open ValuativeRel in
+open scoped Valued in
+/-- **Standard result.** `H⁰(G_L, T_pA) = 0` (draft §5, `splitglobal.tex` l.343 and §6,
+`cuttest.tex` l.21). Each level of a fixed Tate vector descends to an `L`-point. These points
+form a compatible division tower, which vanishes by separation by finite quotients. -/
 theorem subsingleton_tateRep_H0 : Subsingleton (continuousCohomology 0 (tateRep A L p)) := by
-  sorry
+  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
+  let e := (ContinuousCohomology.zeroIso (tateRep A L p)).hom
+  apply (ConcreteCategory.bijective_of_isIso e).injective
+  rw [map_zero]
+  let t : (tateRep A L p).ρ.invariants := e x
+  let v : TateMod A L p := t.val
+  have hd (n : ℕ) : ∃ P : A.Point L, A.map (toClosure k L) P = (TateModule.proj n v).val := by
+    apply A.descent
+    intro σ
+    rw [← proj_tateRep (A := A) (L := L) (p := p) σ t.val n, t.property σ]
+  choose P hP using hd
+  have ht (n : ℕ) : p ^ n • P n = 0 := by
+    apply A.map_injective (toClosure k L)
+    rw [map_nsmul, hP, map_zero]
+    exact AddSubgroup.torsionBy.nsmul_iff.mp (TateModule.proj n v).property
+  have hs (n : ℕ) : p • P (n + 1) = P n := by
+    apply A.map_injective (toClosure k L)
+    rw [map_nsmul, hP, hP]
+    exact congrArg Subtype.val (TateModule.proj_succ v n)
+  -- Equip the local field with the ultrametric norm inducing its given topology.
+  let := IsTopologicalAddGroup.rightUniformSpace L
+  have := isUniformAddGroup_of_addCommGroup (G := L)
+  let : (Valued.v (R := L)).RankOne :=
+    { hom' := (IsRankLeOne.nonempty.some.emb (R := L)).comp
+        MonoidWithZeroHom.ValueGroup₀.embedding
+      strictMono' := IsRankLeOne.nonempty.some.strictMono.comp
+        MonoidWithZeroHom.ValueGroup₀.embedding_strictMono }
+  have : ProperSpace L := .of_nontriviallyNormedField_of_weaklyLocallyCompactSpace L
+  have hzero := PartI.eq_zero_of_compatible_tower
+    (AV.Local.eq_zero_of_forall_nsmul_local (G := A)) (Fact.out : p.Prime) P ht hs
+  change t = 0
+  refine Subtype.ext (TateModule.ext fun n ↦ Subtype.ext ?_)
+  change (TateModule.proj n v).val = 0
+  rw [← hP, hzero, map_zero]
 
 /-- **Standard result.** `H²(G_L, T_pA)` is torsion: it is finite, dual to the `p`-power torsion of
 the dual abelian variety over `L` (Milne, *Arithmetic Duality Theorems*, I.2 and I.3). No Lean
