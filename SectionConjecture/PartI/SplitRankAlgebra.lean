@@ -456,4 +456,146 @@ theorem finrank_leading_le (t : σ → ℕ) (l : ℕ) (P : MvPolynomial σ (ZMod
 
 end Counting
 
+section Approximation
+
+variable {k σ : Type*} [Field k] {t : σ → ℕ}
+
+theorem X_mem_fil (i : σ) : (X i : MvPolynomial σ k) ∈ fil t 1 :=
+  degFil_le_fil t 1 (mem_degFil_of_isHomogeneous (isHomogeneous_X k i))
+
+theorem mem_fil_of_mem_degFil {e : ℕ} {x : MvPolynomial σ k} (hx : x ∈ degFil e) :
+    x ∈ fil t e :=
+  degFil_le_fil t e hx
+
+/-- A polynomial without homogeneous components of degree at most `s` lies in degrees above
+`s`. -/
+theorem mem_degFil_of_homogeneousComponent {s : ℕ} {x : MvPolynomial σ k}
+    (h : ∀ e ≤ s, homogeneousComponent e x = 0) : x ∈ degFil (s + 1) := by
+  intro ν hν
+  by_contra hlt
+  have := congrArg (fun y => y.coeff ν) (h ν.degree (by omega))
+  simp only [coeff_homogeneousComponent] at this
+  exact (mem_support_iff.mp hν) (by simpa using this)
+
+theorem one_add_pow_sub_mem_fil {d : ℕ} {y : MvPolynomial σ k} (hy : y ∈ fil t d) (w : ℕ) :
+    (1 + y) ^ w - 1 - (w : MvPolynomial σ k) * y ∈ fil t (2 * d) := by
+  induction w with
+  | zero => simp
+  | succ w ih =>
+    have h2 : y * y ∈ fil t (2 * d) := by rw [two_mul]; exact mul_mem_fil hy hy
+    have : (1 + y) ^ (w + 1) - 1 - ((w + 1 : ℕ) : MvPolynomial σ k) * y =
+        (1 + y) * ((1 + y) ^ w - 1 - (w : MvPolynomial σ k) * y) + (w : MvPolynomial σ k) * (y * y) := by
+      push_cast; ring
+    rw [this]
+    exact add_mem (Ideal.mul_mem_left _ _ ih) (Ideal.mul_mem_left _ _ h2)
+
+/-- A product of elements `1 + b_j` up to degree `2d` is `1 + ∑ b_j` up to degree `2d`. -/
+theorem prod_sub_one_sub_sum_mem_fil {ι : Type*} (s : Finset ι) {d : ℕ}
+    (a b : ι → MvPolynomial σ k) (hab : ∀ j ∈ s, a j - 1 - b j ∈ fil t (2 * d))
+    (hb : ∀ j ∈ s, b j ∈ fil t d) :
+    ∏ j ∈ s, a j - 1 - ∑ j ∈ s, b j ∈ fil t (2 * d) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert j s hj ih =>
+    rw [Finset.prod_insert hj, Finset.sum_insert hj]
+    have hE := hab j (Finset.mem_insert_self j s)
+    have hbj := hb j (Finset.mem_insert_self j s)
+    have hEs := ih (fun i hi => hab i (Finset.mem_insert_of_mem hi))
+      (fun i hi => hb i (Finset.mem_insert_of_mem hi))
+    have hbs : ∑ i ∈ s, b i ∈ fil t d :=
+      Ideal.sum_mem _ fun i hi => hb i (Finset.mem_insert_of_mem hi)
+    have : a j * ∏ i ∈ s, a i - 1 - (b j + ∑ i ∈ s, b i) =
+        (a j - 1 - b j) * ∏ i ∈ s, a i + (∏ i ∈ s, a i - 1 - ∑ i ∈ s, b i) +
+          b j * (∏ i ∈ s, a i - 1 - ∑ i ∈ s, b i) + b j * ∑ i ∈ s, b i := by ring
+    rw [this]
+    refine add_mem (add_mem (add_mem (Ideal.mul_mem_right _ _ hE) hEs)
+      (Ideal.mul_mem_left _ _ hEs)) ?_
+    rw [two_mul]
+    exact mul_mem_fil hbj hbs
+
+theorem pow_sub_pow_mem_fil {a b : MvPolynomial σ k} (hab : a - b ∈ fil t 2)
+    (hb : b ∈ fil t 1) (m : ℕ) : a ^ m - b ^ m ∈ fil t (m + 1) := by
+  rcases m with _ | m
+  · simp
+  have ha : a ∈ fil t 1 := by
+    have := add_mem (fil_antitone t (by norm_num) hab) hb
+    rwa [sub_add_cancel] at this
+  rw [← Commute.geom_sum₂_mul (Commute.all a b)]
+  have hsum : ∑ i ∈ Finset.range (m + 1), a ^ i * b ^ (m + 1 - 1 - i) ∈ fil t m := by
+    refine Ideal.sum_mem _ fun i hi => ?_
+    rw [Finset.mem_range] at hi
+    have := mul_mem_fil (pow_mem_fil ha i) (pow_mem_fil hb (m + 1 - 1 - i))
+    refine fil_antitone t ?_ this
+    omega
+  have := mul_mem_fil hsum hab
+  exact fil_antitone t (by omega) this
+
+/-- Products of powers of approximations. -/
+theorem prod_pow_sub_prod_pow_mem_fil {ι : Type*} (s : Finset ι) (a b : ι → MvPolynomial σ k)
+    (hab : ∀ i ∈ s, a i - b i ∈ fil t 2) (hb : ∀ i ∈ s, b i ∈ fil t 1) (ν : ι → ℕ) :
+    ∏ i ∈ s, a i ^ ν i - ∏ i ∈ s, b i ^ ν i ∈ fil t (∑ i ∈ s, ν i + 1) ∧
+      ∏ i ∈ s, b i ^ ν i ∈ fil t (∑ i ∈ s, ν i) ∧
+      ∏ i ∈ s, a i ^ ν i ∈ fil t (∑ i ∈ s, ν i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [fil_zero]
+  | insert j s hj ih =>
+    obtain ⟨h1, h2, h3⟩ := ih (fun i hi => hab i (Finset.mem_insert_of_mem hi))
+      (fun i hi => hb i (Finset.mem_insert_of_mem hi))
+    have hbj := hb j (Finset.mem_insert_self j s)
+    have hj' := hab j (Finset.mem_insert_self j s)
+    have haj : a j ∈ fil t 1 := by
+      have := add_mem (fil_antitone t (by norm_num) hj') hbj
+      rwa [sub_add_cancel] at this
+    rw [Finset.prod_insert hj, Finset.prod_insert hj, Finset.sum_insert hj]
+    refine ⟨?_, ?_, ?_⟩
+    · have e : a j ^ ν j * ∏ i ∈ s, a i ^ ν i - b j ^ ν j * ∏ i ∈ s, b i ^ ν i =
+          (a j ^ ν j - b j ^ ν j) * ∏ i ∈ s, a i ^ ν i +
+            b j ^ ν j * (∏ i ∈ s, a i ^ ν i - ∏ i ∈ s, b i ^ ν i) := by ring
+      rw [e]
+      refine add_mem ?_ ?_
+      · have := mul_mem_fil (pow_sub_pow_mem_fil hj' hbj (ν j)) h3
+        exact fil_antitone t (by omega) this
+      · have := mul_mem_fil (pow_mem_fil hbj (ν j)) h1
+        exact fil_antitone t (by omega) this
+    · have := mul_mem_fil (pow_mem_fil hbj (ν j)) h2
+      exact fil_antitone t (by omega) this
+    · have := mul_mem_fil (pow_mem_fil haj (ν j)) h3
+      exact fil_antitone t (by omega) this
+
+/-- **Substituting approximations into a form** (`layer.tex` l.180–184). If `a_i ≡ b_i`
+up to degree `2` with `b_i` of degree at least `1`, then `Q(a) ≡ Q(b)` up to degree `r + 1`
+for `Q` homogeneous of degree `r`; moreover `Q(b)` has degree at least `r`. -/
+theorem aeval_sub_aeval_mem_fil [Fintype σ] {τ : Type*} [Fintype τ] {t : τ → ℕ}
+    (a b : σ → MvPolynomial τ k)
+    (hab : ∀ i, a i - b i ∈ fil t 2) (hb : ∀ i, b i ∈ fil t 1) {Q : MvPolynomial σ k} {r : ℕ}
+    (hQ : Q.IsHomogeneous r) :
+    aeval a Q - aeval b Q ∈ fil t (r + 1) ∧ aeval b Q ∈ fil t r ∧ aeval a Q ∈ fil t r := by
+  classical
+  simp only [aeval_def, eval₂_eq']
+  have hdeg : ∀ ν ∈ Q.support, ∑ i, ν i = r := by
+    intro ν hν
+    have := hQ (mem_support_iff.mp hν)
+    rw [Finsupp.weight_apply] at this
+    simpa [Finsupp.sum_fintype] using this
+  refine ⟨?_, ?_, ?_⟩
+  · rw [← Finset.sum_sub_distrib]
+    refine Ideal.sum_mem _ fun ν hν => ?_
+    rw [← mul_sub]
+    refine Ideal.mul_mem_left _ _ ?_
+    have := (prod_pow_sub_prod_pow_mem_fil Finset.univ a b (fun i _ => hab i)
+      (fun i _ => hb i) ν).1
+    rwa [hdeg ν hν] at this
+  · refine Ideal.sum_mem _ fun ν hν => Ideal.mul_mem_left _ _ ?_
+    have := (prod_pow_sub_prod_pow_mem_fil Finset.univ a b (fun i _ => hab i)
+      (fun i _ => hb i) ν).2.1
+    rwa [hdeg ν hν] at this
+  · refine Ideal.sum_mem _ fun ν hν => Ideal.mul_mem_left _ _ ?_
+    have := (prod_pow_sub_prod_pow_mem_fil Finset.univ a b (fun i _ => hab i)
+      (fun i _ => hb i) ν).2.2
+    rwa [hdeg ν hν] at this
+
+end Approximation
+
 end SectionConjecture
