@@ -6,6 +6,16 @@ import SectionConjecture.AbelianVarieties.Subvariety.Component
 import SectionConjecture.Standard.TorsionFinite
 import OAI.ArithmeticGeometry.OrdinaryLocus.Openness.FieldMultiplicationFlat
 import OAI.ArithmeticGeometry.OrdinaryLocus.Openness.ProperPointLifting
+import SectionConjecture.AbelianVarieties.Subvariety.Group
+import SectionConjecture.LogBound.Extension.Hom
+import OAI.AlgebraicGeometry.FunctionFieldBSD.AbelianVarieties.DualProof
+import OAI.AlgebraicGeometry.FunctionFieldBSD.AbelianVarieties.Rigid
+import OAI.AlgebraicGeometry.FunctionFieldBSD.EtaleCohomology.DescProof
+import OAI.AlgebraicGeometry.FunctionFieldBSD.InfinitesimalLifting.HopProof
+import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.Rep
+import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.Tangent
+import OAI.AlgebraicGeometry.FunctionFieldBSD.Resolution.Instance
+import OAI.AlgebraicGeometry.FunctionFieldBSD.WeilRestriction.Representation
 
 /-!
 # A homomorphism that restricts to an isogeny on an abelian subvariety
@@ -133,6 +143,7 @@ theorem exists_kernel_identityComponent {G H : AbVar k} {ψ : G.Point k →+ H.P
     fun c hc ↦ (hm c).mp (connectedComponentIn_subset _ _ hc),
     n, hn, fun z hz ↦ hnC z ((hm z).mpr hz)⟩
 
+open OAI.NumberTheory.Transcendence LogBound.Vertical in
 /-- **Standard result.** For an abelian subvariety `i : B ↪ G` of an abelian variety over an
 algebraically closed field, there is a homomorphism `ψ : G → H` of abelian varieties whose
 restriction to `B` is an isogeny `B → H`. Take an ample sheaf `L` on `G` (`G` is projective,
@@ -143,15 +154,46 @@ finite kernel `K(L|B)` (Milne, Proposition 8.1) and maps `B` onto `Pic⁰(B) = B
 Proposition 8.14; D. Mumford, *Abelian Varieties*, §8, Theorem 1 and §6, Application 1).
 
 Stated on rational points: `ψ` is represented by a morphism, every point of `H` is the image
-of a point of `B`, and only finitely many points of `B` map to `0`. Searched Mathlib, TauCeti
-(no dual abelian variety), openai/math (`Picard.Homomorphisms.Polarizations` takes the dual and
-the polarization as data and does not construct them for an abelian variety over a field) and
-this repository. -/
+of a point of `B`, and only finitely many points of `B` map to `0`.
+
+Proof: from openai/math's `DualTheory.split` (`split_core`) applied to `B ↪ G`. It gives
+`r : G → B` with `r ∘ i = n_B` for some `n ≠ 0`; take `H = B` and `ψ = r`. -/
 theorem exists_hom_restrict_isogeny {G : AbVar k} (B : Subvariety G) :
     ∃ (H : AbVar k) (ψ : G.Point k →+ H.Point k), Represented ψ ∧
       (∀ y : H.Point k, ∃ b ∈ B.points, ψ b = y) ∧
       {b : G.Point k | b ∈ B.points ∧ ψ b = 0}.Finite := by
-  sorry
+  obtain ⟨i, hi⟩ := model_hom B.varietyInclusion
+  have hic : IsClosedImmersion i.alg.hom := by
+    rw [← AGp.asOver_left, hi]
+    exact B.inclusion_closed
+  obtain ⟨n, r, hn, hr⟩ := AGp.DualTheory.split (model_abVar B.variety) (model_abVar G) i hic
+  let ψ : G.Point k →+ B.variety.Point k :=
+    ((points B.variety k).symm.toAddMonoidHom.comp (r.pt (base k k))).comp
+      (points G k).toAddMonoidHom
+  have hψ (y : G.Point k) : points B.variety k (ψ y) = r.pt (base k k) (points G k y) := by
+    simp [ψ]
+  have hemb (z : B.variety.Point k) :
+      points G k (B.embed z) = i.pt (base k k) (points B.variety k z) := by
+    change (model G).evalOver (base k k) (Additive.toMul z ≫ B.varietyInclusion) = _
+    rw [← hi]
+    exact AGp.evalOver_asOver i (Additive.toMul z)
+  have hψe (z : B.variety.Point k) : ψ (B.embed z) = n • z := by
+    apply (points B.variety k).injective
+    rw [hψ, hemb, map_nsmul]
+    simpa using AGp.congr_pt hr (points B.variety k z)
+  refine ⟨B.variety, ψ, ⟨r.asOver, fun y => ?_⟩, fun y => ?_, ?_⟩
+  · apply ((model B.variety).evalOver (base k k)).injective
+    change points B.variety k (ψ y) = _
+    rw [hψ]
+    exact (AGp.evalOver_asOver r (Additive.toMul y)).symm
+  · obtain ⟨z, rfl⟩ := nsmul_surjective B.variety (Nat.pos_of_ne_zero hn) y
+    exact ⟨B.embed z, (B.range_embed _).mp ⟨z, rfl⟩, hψe z⟩
+  · have hfin : {z : B.variety.Point k | n • z = 0}.Finite :=
+      Set.finite_coe_iff.mp (finite_nsmul_eq_zero B.variety k (Nat.pos_of_ne_zero hn))
+    refine (hfin.image B.embed).subset ?_
+    rintro b ⟨hb, h0⟩
+    obtain ⟨z, rfl⟩ := (B.range_embed b).mpr hb
+    exact ⟨z, (hψe z).symm.trans h0, rfl⟩
 
 end
 
