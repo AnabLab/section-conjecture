@@ -1,4 +1,4 @@
-Make eighty-nine TauCeti files compile with our Mathlib version.
+Make a hundred and two TauCeti files compile with our Mathlib version.
 
 TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 
@@ -64,11 +64,100 @@ separating element (`Differential/CanonicalDivisor`, `Differential/Comparison`),
 `IntegralClosure/MvPolynomial` (#869).
 The local degree `[L_w : K_v] = e f` of a completion, `AdicValuation/LocalDegree`, needs three:
 `ValuationOfNeZero`, `AdicCompletionExtension` and `AdicValuation/RamificationIndex` (#1204).
+Crossed products, central simple algebras and their Brauer classes (`Algebra/CrossedProduct`,
+`Algebra/CentralSimple`, `Algebra/BrauerGroup`), and the Kummer character and the tame quotient
+of a local field (`FieldTheory/Kummer/Character`, `LocalField/Tame`) need twelve (#1529).
 
 scripts/cache-get.sh applies this patch. None of the files compiled before, so no
 older cached file depends on their text, and the key in scripts/cache-key.sh can stay.
 If you change a file that the cache already holds in compiled form, change the key too.
 
+--- a/TauCeti/Algebra/CentralSimple/TensorProduct.lean
++++ b/TauCeti/Algebra/CentralSimple/TensorProduct.lean
+@@ -192,7 +192,7 @@ instance tensorProduct [Algebra.IsCentral K A] [IsSimpleRing A] [IsSimpleRing B]
+   rw [or_iff_not_imp_left, ← I.one_mem_iff]
+   intro hI
+   let 𝓑 := Basis.ofVectorSpace K B
+-  obtain ⟨x, hxI, hx0 : x ≠ 0⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hI : ⊥ < I)
++  obtain ⟨x, hxI, hx0 : x ≠ 0⟩ := SetLike.exists_of_lt (bot_lt_iff_ne_bot.mpr hI : ⊥ < I)
+   obtain ⟨y₀, hmin⟩ := exists_minimalFor_of_wellFoundedLT (fun y => y ∈ I ∧ y ≠ 0)
+     (fun y => ((Algebra.TensorProduct.basis A 𝓑).repr y).support.card) ⟨x, hxI, hx0⟩
+   obtain ⟨hy₀I, hy₀0⟩ := hmin.prop
+--- a/TauCeti/Algebra/CrossedProduct/Basic.lean
++++ b/TauCeti/Algebra/CrossedProduct/Basic.lean
+@@ -100,7 +100,7 @@ variable (c : TwoCocycle K L)
+ theorem map_toFun_mul_toFun (σ τ ρ : L ≃ₐ[K] L) :
+     σ (c.toFun τ ρ : L) * c.toFun σ (τ * ρ) = c.toFun σ τ * c.toFun (σ * τ) ρ := by
+   have h := congrArg ((↑) : Lˣ → L) (c.isMulCocycle₂ σ τ ρ)
+-  simp only [Units.val_mul, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass] at h
++  simp only [Units.val_mul, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_coe] at h
+   rw [← h, mul_comm]
+ 
+ /-- `c(1, σ) = c(1, 1)`, Mathlib's `groupCohomology.map_one_fst_of_isMulCocycle₂` for a
+--- a/TauCeti/Algebra/CrossedProduct/CentralSimple.lean
++++ b/TauCeti/Algebra/CrossedProduct/CentralSimple.lean
+@@ -109,7 +109,7 @@ private theorem one_mem_of_smul_basis_mem (I : TwoSidedIdeal (CrossedProduct c))
+ /-- **The crossed product is a simple ring.** -/
+ instance instIsSimpleRing : IsSimpleRing (CrossedProduct c) :=
+   .of_eq_bot_or_eq_top fun I => or_iff_not_imp_left.2 fun hI => by
+-    obtain ⟨a, haI, ha : a ≠ 0⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.2 hI)
++    obtain ⟨a, haI, ha : a ≠ 0⟩ := SetLike.exists_of_lt (bot_lt_iff_ne_bot.2 hI)
+     obtain ⟨σ, y, hy, hmem⟩ := exists_smul_basis_mem I _ a haI ha le_rfl
+     exact I.one_mem_iff.1 (one_mem_of_smul_basis_mem I hy hmem)
+ 
+--- a/TauCeti/Algebra/CrossedProduct/Cohomologous.lean
++++ b/TauCeti/Algebra/CrossedProduct/Cohomologous.lean
+@@ -80,7 +80,7 @@ theorem cohomologous_iff {z w : TwoCocycle K L} :
+   refine exists_congr fun b ↦ forall₂_congr fun σ τ ↦ ?_
+   dsimp only
+   rw [eq_comm, div_eq_iff_eq_mul, ← Units.val_inj]
+-  simp only [Units.val_mul, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass,
++  simp only [Units.val_mul, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_coe,
+     div_eq_mul_inv]
+   constructor <;> intro h <;> rw [h] <;> ring
+ 
+@@ -166,7 +166,7 @@ private theorem linearEquivOfCoboundary_mul (a a' : CrossedProduct w) :
+     congr 1
+     -- read `h σ τ` as `w(σ, τ) = σ(b(τ)) · b(στ)⁻¹ · b(σ) · z(σ, τ)` in `L`
+     have hw := congrArg ((↑) : Lˣ → L) (eq_div_iff_mul_eq'.1 (h σ τ)).symm
+-    simp only [Units.val_mul, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass,
++    simp only [Units.val_mul, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_coe,
+       div_eq_mul_inv] at hw
+     rw [hw, map_mul]
+     linear_combination (x * σ y * σ (b τ : L) * b σ * z.toFun σ τ) * Units.inv_mul (b (σ * τ))
+--- a/TauCeti/Algebra/CrossedProduct/Comap.lean
++++ b/TauCeti/Algebra/CrossedProduct/Comap.lean
+@@ -122,7 +122,7 @@ private theorem fiberMap_mul_inc_mul [IsGalois K M] (a a' : CrossedProduct c) (y
+           rw [Finset.mul_sum]
+           refine Finset.sum_congr rfl fun g' hg' ↦ ?_
+           rw [smul_mul_assoc, basis_mul_inc, ← smul_def, smul_smul, smul_basis_mul_smul_basis,
+-            TwoCocycle.comap_toFun, Units.coe_map, MonoidHom.coe_ofClass,
++            TwoCocycle.comap_toFun, Units.coe_map, MonoidHom.coe_coe,
+             IsScalarTower.coe_toAlgHom', ← hf', (hF g σ).1 hg, (hF g' τ).1 hg']
+           congr 1
+           simp only [C, map_mul]
+--- a/TauCeti/Algebra/CrossedProduct/Splitting/Basic.lean
++++ b/TauCeti/Algebra/CrossedProduct/Splitting/Basic.lean
+@@ -117,7 +117,7 @@ noncomputable def splittingAut (φ : L ⊗[K] A ≃ₐ[L] Matrix n n L) (σ : L
+         ext i j
+         simp only [AlgEquiv.mapMatrix_apply, Matrix.map_apply, Matrix.algebraMap_matrix_apply]
+         split_ifs <;> simp
+-      simp only [AlgEquiv.coe_toRingEquiv, AlgEquiv.trans_apply, hx,
++      simp only [AlgEquiv.coe_ringEquiv, AlgEquiv.trans_apply, hx,
+         AlgEquiv.symm_restrictScalars, AlgEquiv.restrictScalars_apply, AlgEquiv.commutes,
+         Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.congr_apply,
+         Algebra.TensorProduct.map_tmul, map_one, Algebra.algebraMap_self, RingHom.id_apply,
+--- a/TauCeti/Algebra/Group/ElementaryTwoQuotient/Basic.lean
++++ b/TauCeti/Algebra/Group/ElementaryTwoQuotient/Basic.lean
+@@ -137,7 +137,7 @@ private theorem mem_range_lsmul_two_iff (a : Additive G) :
+   -- `elementaryTwoQuotientMk g = ModN.mkQ 2 (ofMul g)` is the quotient map of `ofMul g`, so it
+   -- vanishes iff `ofMul g` lies in the doubling subgroup `range (lsmul ℤ _ 2)`.
+   rw [elementaryTwoQuotientMk, elementaryTwoQuotientMkAdd, ModN.mkQ]
+-  simp only [AddMonoidHom.coe_ofClass, Submodule.mkQ_apply]
++  simp only [AddMonoidHom.coe_coe, Submodule.mkQ_apply]
+   rw [Submodule.Quotient.mk_eq_zero]
+   exact mem_range_lsmul_two_iff (Additive.ofMul g)
+ 
 --- a/TauCeti/Algebra/Group/Subgroup/Map.lean
 +++ b/TauCeti/Algebra/Group/Subgroup/Map.lean
 @@ -124,7 +124,7 @@
@@ -292,6 +381,35 @@ If you change a file that the cache already holds in compiled form, change the k
    rw [hx, map_pow, AlgEquiv.commutes]
  
  /-! ### The two maps of the Kummer sequence -/
+--- a/TauCeti/FieldTheory/IntermediateField/Quadratic.lean
++++ b/TauCeti/FieldTheory/IntermediateField/Quadratic.lean
+@@ -242,7 +242,7 @@ theorem exists_sq_mem_range_adjoin_simple_eq_of_finrank_eq_two [NeZero (2 : K)]
+     refine bot_le.lt_of_ne fun h => ?_
+     rw [← h, IntermediateField.finrank_bot] at hE
+     omega
+-  obtain ⟨y, hyE, hyb⟩ := IsConcreteLE.exists_of_lt hEbot
++  obtain ⟨y, hyE, hyb⟩ := SetLike.exists_of_lt hEbot
+   obtain ⟨hEeq, hdeg⟩ := adjoin_simple_eq_of_finrank_eq_two hE hyE hyb
+   have hEfin : FiniteDimensional K E := .of_finrank_pos (by omega)
+   have hyint : IsIntegral K y := (IsIntegral.of_finite K (⟨y, hyE⟩ : E)).map E.val
+--- a/TauCeti/FieldTheory/Kummer/Character.lean
++++ b/TauCeti/FieldTheory/Kummer/Character.lean
+@@ -130,13 +130,13 @@ moves `c α` and `α` by the same roots of unity. -/
+ theorem kummerCharacter_algebraMap_mul {α : Lˣ} (c : Fˣ)
+     (hα : ∀ σ, ρ σ ((α : L) ^ n) = (α : L) ^ n) :
+     ρ.kummerCharacter n (Units.map (algebraMap F L : F →* L) c * α) (fun σ ↦ by
+-      rw [Units.val_mul, mul_pow, map_mul, hα, Units.coe_map, MonoidHom.coe_ofClass,
++      rw [Units.val_mul, mul_pow, map_mul, hα, Units.coe_map, MonoidHom.coe_coe,
+         ← map_pow, AlgEquiv.commutes]) =
+       ρ.kummerCharacter n α hα := by
+   ext σ
+   refine (algebraMap F L).injective ?_
+   rw [algebraMap_kummerCharacter, algebraMap_kummerCharacter, Units.val_mul, Units.coe_map,
+-    MonoidHom.coe_ofClass, map_mul, AlgEquiv.commutes, mul_div_mul_left _ _ (by simp)]
++    MonoidHom.coe_coe, map_mul, AlgEquiv.commutes, mul_div_mul_left _ _ (by simp)]
+ 
+ /-- **The Kummer character is trivial exactly when `G` fixes `α`.** -/
+ theorem kummerCharacter_eq_one_iff {α : Lˣ} (hα : ∀ σ, ρ σ ((α : L) ^ n) = (α : L) ^ n) :
 --- a/TauCeti/GroupTheory/ArtinCoefficient.lean
 +++ b/TauCeti/GroupTheory/ArtinCoefficient.lean
 @@ -98,7 +98,8 @@ theorem _root_.Subgroup.sum_moebius_index {K : Type*} [Group K] [Finite K] [IsCy
@@ -654,6 +772,28 @@ If you change a file that the cache already holds in compiled form, change the k
      normalizedValuation_irreducible hπL, toAdd_ofAdd] at h₀ h₁ h₂
    rw [h₀, toAdd_ofAdd] at h₁
    rw [h₁, map_pow, h₂, ← WithZero.exp_nsmul]
+--- a/TauCeti/NumberTheory/LocalField/Tame/Presentation.lean
++++ b/TauCeti/NumberTheory/LocalField/Tame/Presentation.lean
+@@ -465,7 +465,7 @@ theorem map_tameQuotientEquiv_inertiaSubgroup :
+   rw [← range_tameInertiaHom, ← ker_tameQuotientToZHat, ← ker_iwasawaCoordinate]
+   ext y
+   simp only [Subgroup.mem_map, MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom,
+-    MonoidHom.coe_ofClass, ContinuousMulEquiv.coe_toMulEquiv]
++    MonoidHom.coe_coe, ContinuousMulEquiv.coe_toMulEquiv]
+   refine ⟨fun ⟨x, hx, hxy⟩ ↦ ?_, fun hy ↦ ⟨(tameQuotientEquiv hσ τ hτ).symm y, ?_, ?_⟩⟩
+   · rwa [← hxy, iwasawaCoordinate_tameQuotientEquiv]
+   · rwa [← iwasawaCoordinate_tameQuotientEquiv hσ hτ, ContinuousMulEquiv.apply_symm_apply]
+--- a/TauCeti/NumberTheory/LocalField/Tame/Quotient.lean
++++ b/TauCeti/NumberTheory/LocalField/Tame/Quotient.lean
+@@ -347,7 +347,7 @@ theorem ker_tameQuotientToZHat :
+     ext σ
+     rw [Subgroup.mem_comap, MonoidHom.mem_ker, ← ker_restrictMaximalUnramifiedHom,
+       MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, ContinuousMonoidHom.coe_toMonoidHom,
+-      MonoidHom.coe_ofClass, MonoidHom.coe_ofClass, tameQuotientToZHat_toTameQuotient,
++      MonoidHom.coe_coe, MonoidHom.coe_coe, tameQuotientToZHat_toTameQuotient,
+       map_eq_one_iff _ (maximalUnramifiedGaloisGroupEquivZHat K (AlgebraicClosure K)).injective]
+   rw [range_tameInertiaHom, ← h,
+     Subgroup.map_comap_eq_self_of_surjective (toTameQuotient_surjective K)]
 --- a/TauCeti/NumberTheory/LocalField/Teichmuller.lean
 +++ b/TauCeti/NumberTheory/LocalField/Teichmuller.lean
 @@ -127,14 +127,14 @@
@@ -1154,6 +1294,17 @@ If you change a file that the cache already holds in compiled form, change the k
    choose x hx1 hx2 using hx
    set N : Submodule A M := Submodule.span A (Set.range x) with hN
    have hxN : ∀ i, x i ∈ N := fun i => Submodule.subset_span ⟨i, rfl⟩
+--- a/TauCeti/RingTheory/Semisimple/MatrixDivisionRing.lean
++++ b/TauCeti/RingTheory/Semisimple/MatrixDivisionRing.lean
+@@ -301,7 +301,7 @@ private noncomputable def conjAlgEquivOfAlgEquiv
+     rw [← IsScalarTower.algebraMap_smul R k (e.symm x),
+       ← IsScalarTower.algebraMap_smul S k x]
+     simp only [e.map_smulₛₗ, e.apply_symm_apply, RingEquiv.coe_toRingHom,
+-      AlgEquiv.coe_toRingEquiv, f.commutes]
++      AlgEquiv.coe_ringEquiv, f.commutes]
+ 
+ /-- **The endomorphism algebra of a simple left ideal determines the division algebra in an
+ algebra presentation.**
 --- a/TauCeti/RingTheory/Valuation/Discrete/Order.lean
 +++ b/TauCeti/RingTheory/Valuation/Discrete/Order.lean
 @@ -209,12 +209,12 @@
