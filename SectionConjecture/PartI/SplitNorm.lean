@@ -1,6 +1,4 @@
-import SectionConjecture.PartI.SplitLocalStatements
-import SectionConjecture.PartI.BoundedDifferent
-import SectionConjecture.Foundations.JacobianPushforward
+import SectionConjecture.PartI.SplitNormSteps
 
 /-!
 # The local norm at the growing level (#717, Theorem 4.3 `thm:splitnorm`)
@@ -55,6 +53,32 @@ variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [CharZero k] [Algebra ℚ
   [FiniteDimensional ℚ_[p] k] [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
   {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
 
+/-- The points of `B(ℂ_p)` that lie in `⟨S⟩ + c B(k)` up to torsion, with `B(k) ⊆ B(ℂ_p)`. -/
+private def nearSubgroup (B : SAV.AbVar k) (S : Set (B.Point k)) (c : ℕ) :
+    AddSubgroup (B.Point ℂ_[p]) where
+  carrier := {x | ∃ t ∈ AddSubgroup.closure S, ∃ R : B.Point k, ∃ j : ℕ, 0 < j ∧
+    j • (x - B.map (Algebra.ofId k ℂ_[p]) t - B.map (Algebra.ofId k ℂ_[p]) (c • R)) = 0}
+  add_mem' := by
+    rintro x y ⟨t, ht, R₁, i, hi, hx⟩ ⟨u, hu, R₂, j, hj, hy⟩
+    refine ⟨t + u, add_mem ht hu, R₁ + R₂, i * j, Nat.mul_pos hi hj, ?_⟩
+    have e : x + y - B.map (Algebra.ofId k ℂ_[p]) (t + u) -
+        B.map (Algebra.ofId k ℂ_[p]) (c • (R₁ + R₂)) =
+        (x - B.map (Algebra.ofId k ℂ_[p]) t - B.map (Algebra.ofId k ℂ_[p]) (c • R₁)) +
+          (y - B.map (Algebra.ofId k ℂ_[p]) u - B.map (Algebra.ofId k ℂ_[p]) (c • R₂)) := by
+      rw [smul_add, map_add, map_add]
+      abel
+    rw [e, smul_add, mul_comm, mul_smul, hx, smul_zero, zero_add, mul_comm, mul_smul, hy,
+      smul_zero]
+  zero_mem' := ⟨0, zero_mem _, 0, 1, one_pos, by simp⟩
+  neg_mem' := by
+    rintro x ⟨t, ht, R₁, i, hi, hx⟩
+    refine ⟨-t, neg_mem ht, -R₁, i, hi, ?_⟩
+    have e : -x - B.map (Algebra.ofId k ℂ_[p]) (-t) - B.map (Algebra.ofId k ℂ_[p]) (c • -R₁) =
+        -(x - B.map (Algebra.ofId k ℂ_[p]) t - B.map (Algebra.ofId k ℂ_[p]) (c • R₁)) := by
+      rw [smul_neg, map_neg, map_neg]
+      abel
+    rw [e, smul_neg, hx, neg_zero]
+
 /-- **Theorem 4.3** (`thm:splitnorm`, draft §4 l.321–358). There is a Galois stable `W ⊆ L` with
 `|W/(W ∩ pL)| = p^f`, the draft's `W` of l.37–50, such that for all `b, s ≥ 1` there is a
 constant `C` with the following property. For all large `n` and all choices of `Z_n`, `C_n` and
@@ -87,6 +111,65 @@ theorem splitnorm (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_
                 m • (AbelianVariety.pointHom
                     (𝒥C.pushforward 𝒥Z (e.hom ≫ qZ.π) ≫ imageProj qZ 𝒥Z W) k P -
                   t - p ^ (s - 1) • R) = 0 := by
-  sorry
+  obtain ⟨W, hWL, hWσ, hWcard, hgood⟩ := splitgood p 𝒥 z hk hg hp 𝒢 hf
+  refine ⟨W, hWL, hWσ, hWcard, fun b s hb hs ↦ ?_⟩
+  obtain ⟨⟨E', hE', h𝒜⟩, D, -, C₁, htrace⟩ := hgood b hb
+  have hp2 : p ≠ 2 := by omega
+  obtain ⟨Q, hQ, n₁, hnear⟩ :=
+    splitnear p 𝒥 z hk hg hp 𝒢 hf W hb hs ((D : ℝ) * (((s - 1 : ℕ) : ℝ) + C₁))
+  obtain ⟨C₂, hcount⟩ := splitcount p 𝒥 z hk hg hp 𝒢 hf hb Q hQ
+  refine ⟨C₂, max n₁ b, fun n hn qZ 𝒥Z Cn e 𝒥C ↦ ?_⟩
+  have hbn : b ≤ n := le_of_max_le_right hn
+  have hn₁ : n₁ ≤ n := le_of_max_le_left hn
+  obtain ⟨R, hRcard, hR⟩ := hcount n hbn qZ
+  obtain ⟨𝒜, -⟩ := h𝒜 n hbn qZ 𝒥Z
+  choose τ hτ using fun r : SAV.spec k ℂ_[p] ⟶ qZ.curve.toOver ↦
+    splitnorm_orbitTrace p (ofTC (imageAV qZ 𝒥Z W)) (nearMap qZ 𝒥Z W) r
+  classical
+  refine ⟨R.image τ, Finset.card_image_le.trans hRcard, fun P ↦ ?_⟩
+  let G := nearSubgroup p (ofTC (imageAV qZ 𝒥Z W)) (R.image τ : Set _) (p ^ (s - 1))
+  have hmap (K : IntermediateField k ℂ_[p]) (y : SAV.spec k K ⟶ qZ.curve.toOver) :
+      (ofTC (imageAV qZ 𝒥Z W)).map K.val (nearPoint qZ 𝒥Z W y) =
+        nearPoint qZ 𝒥Z W (SAV.specMap K.val ≫ y) :=
+    congrArg Additive.ofMul (Category.assoc _ _ _).symm
+  -- Every closed point is handled by (eq:splittrace) or by (eq:splitnear).
+  have hmem (K : IntermediateField k ℂ_[p]) (hK : FiniteDimensional k K)
+      (x : SAV.spec k K ⟶ cover 𝒥 z (p ^ n)) :
+      pointTrace p (ofTC (imageAV qZ 𝒥Z W)) K (nearPoint qZ 𝒥Z W (x ≫ qZ.π)) ∈ G := by
+    by_cases hfar : (D : ℝ) * (((s - 1 : ℕ) : ℝ) + C₁) ≤ different p k K
+    · obtain ⟨Q₀, j, hj, h0⟩ :=
+        htrace (s - 1) n hbn qZ 𝒥Z K hK hfar (nearPoint qZ 𝒥Z W (x ≫ qZ.π))
+      exact ⟨0, zero_mem _, Q₀, j, hj, by rwa [map_zero, sub_zero]⟩
+    obtain ⟨q, hq, Q', hQ'q, y, hy, m, hm, hmy⟩ :=
+      hnear n hbn hn₁ qZ 𝒥Z E' hE' 𝒜 K hK (not_le.mp hfar).le x
+    obtain ⟨σ, r, hr, hσ⟩ := hR (SAV.specMap (maxUnramified p k K).val ≫ Q')
+      (by rw [Category.assoc, hQ'q]; exact hq)
+    have hle : maxUnramified p k K ≤ K :=
+      IntermediateField.adjoin_le_iff.mpr Set.inter_subset_left
+    have hK₀ : SAV.specMap K.val ≫ SAV.specMap (IntermediateField.inclusion hle) ≫ Q' =
+        SAV.specMap (maxUnramified p k K).val ≫ Q' := by
+      rw [← Category.assoc, ← SAV.specMap_comp, show K.val.comp (IntermediateField.inclusion hle) =
+        (maxUnramified p k K).val from AlgHom.ext fun _ ↦ rfl]
+    obtain ⟨N, -, hN⟩ := hτ r K hK _ σ (hK₀.trans hσ)
+    have hN' : pointTrace p (ofTC (imageAV qZ 𝒥Z W)) K
+        (nearPoint qZ 𝒥Z W (SAV.specMap (IntermediateField.inclusion hle) ≫ Q')) =
+        N • (ofTC (imageAV qZ 𝒥Z W)).map (Algebra.ofId k ℂ_[p]) (τ r) := hN
+    obtain ⟨R', j, hj, hR'⟩ := splitnorm_nearTrace p hp2 (ofTC (imageAV qZ 𝒥Z W)) E' hE' 𝒜 K hK
+      (nearPoint qZ 𝒥Z W (x ≫ qZ.π) -
+        nearPoint qZ 𝒥Z W (SAV.specMap (IntermediateField.inclusion hle) ≫ Q')) y hy s m hm
+      (by rw [map_sub, hmap, hmap, hK₀]; exact hmy)
+    refine ⟨N • τ r, nsmul_mem (AddSubgroup.subset_closure
+      (Finset.mem_coe.mpr (Finset.mem_image_of_mem τ hr))) N, R', j, hj, ?_⟩
+    rwa [map_sub, hN', ← map_nsmul] at hR'
+  -- Divisor representation with `o_n` gives all of `J_{C_n}(k)`.
+  obtain ⟨N, K, hK, x, c, hsum⟩ := splitnorm_closedPoints p 𝒥 z 𝒢 W qZ 𝒥Z Cn e 𝒥C P
+  have hP : (ofTC (imageAV qZ 𝒥Z W)).map (Algebra.ofId k ℂ_[p])
+      (AbelianVariety.pointHom (𝒥C.pushforward 𝒥Z (e.hom ≫ qZ.π) ≫ imageProj qZ 𝒥Z W) k P) ∈
+        G := by
+    rw [hsum]
+    exact G.sum_mem fun i _ ↦ G.zsmul_mem (hmem (K i) (hK i) (x i)) (c i)
+  obtain ⟨t, ht, R', j, hj, h0⟩ := hP
+  refine ⟨t, ht, R', j, hj, (ofTC (imageAV qZ 𝒥Z W)).map_injective (Algebra.ofId k ℂ_[p]) ?_⟩
+  rwa [map_zero, map_nsmul, map_sub, map_sub]
 
 end SectionConjecture.SplitLocal

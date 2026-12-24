@@ -1,6 +1,10 @@
 import SectionConjecture.Inputs.Classical
 import SectionConjecture.PartI.AbelGraph
 import SectionConjecture.PartI.MarkedExtension
+import SectionConjecture.PartI.MarkedComparison
+import SectionConjecture.PartI.MarkedCompositum
+import SectionConjecture.PartI.MarkedLocalComparison
+import SectionConjecture.PartI.MarkedTuple
 import SectionConjecture.PartI.MarkedTests
 import SectionConjecture.PartI.PointField
 import SectionConjecture.PartI.ResidueConjugacy
@@ -133,6 +137,7 @@ theorem markedResidueGraphs_eq_of_constants (ci : ClassicalInputs)
     G = G' := by
   sorry
 
+attribute [local instance] MarkedConstantExtension.field MarkedConstantExtension.algebra in
 /-- **A mark of the restricted section from a mark of `f`** (draft §8, `sec:joint`, first
 paragraph: "by base extension along each embedding"; `lem:graph`, proof, l.115–116: "the marks all
 come by base extension"). Let `E` be the function field of the curve over `L`, embedded by `κ`
@@ -147,8 +152,7 @@ compositum; restrict the section with `exists_abelian_section_lift`. Choose `φ'
 decomposition group at `w` maps into the one at the place `v` of `K` below `w`. Pull a mark of
 `f` for `φ'` at `v` with maximal domain (`hmk`, `MarkedPlace.exists_maximalDomain`) back as in
 `MarkedConstantExtension.exists_pullback_residue`; its decomposition lifts restrict exactly. A
-twist over `F` fixing the image of `L` aligns the constants with `e`. This needs further
-decomposition. -/
+twist over `F` fixing the image of `L` aligns the constants with `e`. -/
 theorem exists_baseChange_marks_of_comparison (hF : IsCurveFunctionField K F)
     (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
@@ -176,7 +180,21 @@ theorem exists_baseChange_marks_of_comparison (hF : IsCurveFunctionField K F)
             ∃ Z : MarkedPlace φE fE (SAV.Place.finite w), Z.HasMaximalDomain ∧
               ∀ (y : E) (z : Qpbar p), (κ y, z) ∈ G ↔
                 ∃ h : algebraMap E (Ω E) y ∈ Z.W, β (Z.r ⟨_, h⟩) = z := by
-  sorry
+  apply markedConstantExtension_induction hF i₀ hK κ hκ hE
+  intro j hj B
+  obtain ⟨fL, hcL, hrL, haL, hfL⟩ :=
+    exists_abelian_section_lift B.γ B.γ_injective B.γ_continuous B.ι B.ι_injective
+      B.ι_commutes B.ι_geometric B.ι_range f hcont hres hab
+  let φL := IsAlgClosure.equiv L (AlgebraicClosure L) (Kbar L B.fieldType)
+  refine ⟨φL, fL, hcL, hrL, haL, fun p _ w _ e β hβ hβe ↦ ?_⟩
+  obtain ⟨v, φ, β₀, D, hβ₀, hβD, hφ, hg⟩ :=
+    exists_local_comparison_of_markedExtension i₀ B j hj φL p w β hβ
+  obtain ⟨Z⟩ := hmk φ v
+  obtain ⟨Z, hZ⟩ := Z.exists_maximalDomain
+  obtain ⟨T, hT, he, hr⟩ := B.exists_pullback_mark Z hZ hfL D hφ hg
+  obtain ⟨G, hG, hconst, hgraph⟩ :=
+    exists_markedResidueGraph_of_pullback i₀ B p Z T hZ D β₀ β hβ₀ hβD he hr e hβe
+  exact ⟨φ, G, hG, hconst, T, hT, hgraph⟩
 
 /-- **Base change of the section and of its marks** (draft §8, `sec:joint`, first paragraph:
 "Over a common finite field of definition of the embeddings of `K` the family of points gives a

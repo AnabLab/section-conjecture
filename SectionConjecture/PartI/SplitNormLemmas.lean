@@ -1,6 +1,11 @@
-import SectionConjecture.PartI.SplitNorm
+import SectionConjecture.PartI.SplitLocalStatements
+import SectionConjecture.PartI.BoundedDifferent
+import SectionConjecture.Foundations.JacobianPushforward
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.Foundations.AbVarProduct
+import SectionConjecture.PartI.AffineOrbitsPadic
+import SectionConjecture.Standard.ConnectedEtale
+import SectionConjecture.PartI.MetroRed
 
 /-!
 # The lemmas of §4 for Theorem 4.3 (#717)
@@ -113,7 +118,27 @@ section Statements
 
 variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [CharZero k] [Algebra ℚ_[p] k]
   [FiniteDimensional ℚ_[p] k] [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
-  {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
+
+/-- **Uniform trace for a fixed list of factors** (draft §4, `splitlocal.tex` l.179–203,
+`eq:splittrace`). The finite list gives one Frobenius bound `D₀` by §2, `intnorms.tex`
+l.113–126. For every model in the statement, transfer it through the factorization to
+`D = max 2 (D₀ * (a + 1))`. The uniform form of Lemma 2.2 then applies with the same
+extension and exponent, regardless of the number of factors. This step needs further
+decomposition. -/
+theorem exists_trace_of_special_factors (hp : p ≠ 2) (E : IntermediateField k ℂ_[p])
+    [FiniteDimensional k E] (a : ℕ) {t : ℕ}
+    (Y : Fin t → SAV.AbVar (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E))))
+    (hY : ∀ i (x : (Y i).Point (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)))),
+      p • x = 0 → x = 0) :
+    ∃ D : ℕ, 2 ≤ D ∧ ∃ C : ℝ, ∀ (B : SAV.AbVar k)
+      (𝒜 : (B.baseChange E).GoodModel (intSubring p E)), HasSpecialFactorization 𝒜 p a Y →
+      ∀ (m : ℕ) (K' : IntermediateField k ℂ_[p]), FiniteDimensional k K' →
+        D * (m + C) ≤ different p k K' → ∀ P : B.Point K',
+          ∃ Q : B.Point k, ∃ j : ℕ, 0 < j ∧
+            j • (pointTrace p B K' P - B.map (Algebra.ofId k ℂ_[p]) (p ^ m • Q)) = 0 := by
+  sorry
+
+variable {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
 
 omit [CharZero k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
   [IsScalarTower ℚ_[p] k ℂ_[p]] in
@@ -128,6 +153,234 @@ extension of `k` in `ℂ_p`. -/
 def IsUnramifiedPoint {C : Over (Spec (.of k))} (q : SAV.spec k ℂ_[p] ⟶ C) : Prop :=
   ∃ L : IntermediateField k ℂ_[p], FiniteDimensional k L ∧ maxUnramified p k L = L ∧
     ∃ q' : SAV.spec k L ⟶ C, q = SAV.specMap L.val ≫ q'
+
+/-- **The lifts of a point of `C_b` to `Z_n` are a torsor under `U/p^{n−b}U`, with an affine
+Galois action** (`lem:splitcount`, draft §4 l.291–296: over one point, "the lifts are a torsor
+for `U/p^{n−b}U` by multiplication by `p^b` into `U/p^nU`. Frobenius acts affinely on this set,
+with linear part a fixed power of the Frobenius of `U`"). Here `U/p^{n−b}U = T/(L + p^{n−b}T)`.
+Let `σ ∈ Aut(ℂ_p/k)` fix the point `q ∈ C_b(ℂ_p)` and preserve `O_{ℂ_p}`, so that it preserves
+`L`. Then there is a bijection `e` from the lifts of `q` to `T/(L + p^{n−b}T)` and an `a` with
+`e(σ Q') = σ e(Q') + a`.
+
+Proof: `C_n → Z_n` is the quotient by the free action of `H = (p^b L + p^n T)/p^n T`, so the
+points of `Z_n` over `ℂ_p` are the `H`-orbits of points of `C_n`, on which `T` acts through
+`J[p^n]` by the deck translations (`deckTate`). The lifts of `q` to `C_n` are a torsor under
+`J[p^{n−b}] = p^b T/p^n T`, since `ℂ_p` is algebraically closed and `[p^{n−b}]` is onto. So the
+lifts to `Z_n` are a torsor under `p^b T/(p^b L + p^n T)`, which `x ↦ p^b x` identifies with
+`T/(L + p^{n−b}T)` as `T` is torsion-free. Fix a lift `Q₀`, put `e(t · Q₀) = t` and
+`σ Q₀ = a · Q₀`. Then `σ(t · Q₀) = σ(t) · σ Q₀`, since conjugation by `σ` acts on the deck
+translations through the Galois action on `T` (`galoisConjAut_deckQuot_mk`). -/
+theorem lifts_torsor (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p]))) {b n : ℕ}
+    (hbn : b ≤ n) (qZ : ZQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p b n)
+    (q : SAV.spec k ℂ_[p] ⟶ cover 𝒥 z (p ^ b)) (σ : ℂ_[p] ≃ₐ[k] ℂ_[p])
+    (hσ : SAV.specMap (σ : ℂ_[p] →ₐ[k] ℂ_[p]) ≫ q = q)
+    (hσO : ∀ x, σ x ∈ PadicComplexInt p ↔ x ∈ PadicComplexInt p) :
+    ∃ e : {Q' : SAV.spec k ℂ_[p] ⟶ qZ.curve.toOver // Q' ≫ rho hbn qZ = q} ≃
+        tate 𝒥 ℂ_[p] p ⧸
+          (connected 𝒥 z 𝒢 (comap_padicComplexInt p) p ⊔ ((p : ℤ_[p]) ^ (n - b)) • ⊤),
+      ∃ a, ∀ Q₁ Q₂, Q₂.1 = SAV.specMap (σ : ℂ_[p] →ₐ[k] ℂ_[p]) ≫ Q₁.1 → ∀ x,
+        e Q₁ = Submodule.Quotient.mk x → e Q₂ = Submodule.Quotient.mk (galoisTate 𝒥 p σ x) + a := by
+  sorry
+
+/-- **A Frobenius element whose action on `U` is `1 + p E` with `det E ≠ 0`** (`lem:splitcount`,
+draft §4 l.294–300: "Use a further fixed power so that the linear part `D` is `1` modulo `p`
+(...). The map `D − 1` has nonzero determinant since the residual abelian variety has only
+finitely many points over the corresponding finite field"). For `K₀/k` finite in `ℂ_p` there is
+`σ ∈ Aut(ℂ_p/K₀)` preserving `O_{ℂ_p}` that acts on `U = T/L` as `1 + p E` with `det E ≠ 0`, in
+any basis of `U`, given by a surjection `φ : T → ℤ_p^f` with kernel `L`.
+
+Proof: extend by continuity an element of `Gal(k̄/K₀)` that induces `Frob^r` on the residue
+field `𝔽̄_p`, where `Frob` generates the Galois group of the residue field `𝔽_Q` of `K₀`. It
+preserves `O_{ℂ_p}`, and acts on `U = T_p 𝒜₀(𝔽̄_p)` through `Frob^r`
+(`GoodModel.tateReduction_map`), by `Φ^r` say. Choose `r` with `Φ^r ≡ 1 (mod p)`: `GL_f(𝔽_p)` is
+finite. A nonzero `u ∈ U` with `Φ^r u = u` would give points of `𝒜₀(𝔽_{Q^r})[p^∞]` of every
+order, but `𝒜₀(𝔽_{Q^r})` is finite. So `Φ^r − 1 = p E` with `det E ≠ 0`. Both conditions are
+invariant under a change of basis. -/
+theorem exists_frobenius_one_add_mul (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
+    (K₀ : IntermediateField k ℂ_[p]) (hK₀ : FiniteDimensional k K₀) :
+    ∃ σ : ℂ_[p] ≃ₐ[k] ℂ_[p], (∀ x ∈ K₀, σ x = x) ∧
+      (∀ x, σ x ∈ PadicComplexInt p ↔ x ∈ PadicComplexInt p) ∧
+      ∀ φ : tate 𝒥 ℂ_[p] p →ₗ[ℤ_[p]] (Fin (𝒢.jac.pRank p) → ℤ_[p]), Function.Surjective φ →
+        LinearMap.ker φ = connected 𝒥 z 𝒢 (comap_padicComplexInt p) p →
+        ∃ E : Matrix (Fin (𝒢.jac.pRank p)) (Fin (𝒢.jac.pRank p)) ℤ_[p], E.det ≠ 0 ∧
+          ∀ t, φ (galoisTate 𝒥 p σ t) = φ t + (p : ℤ_[p]) • E.mulVec (φ t) := by
+  sorry
+
+omit [CharZero k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
+  [IsScalarTower ℚ_[p] k ℂ_[p]] in
+private theorem specMap_mul (σ τ : ℂ_[p] ≃ₐ[k] ℂ_[p]) :
+    SAV.specMap ((σ * τ : ℂ_[p] ≃ₐ[k] ℂ_[p]) : ℂ_[p] →ₐ[k] ℂ_[p]) =
+      SAV.specMap (σ : ℂ_[p] →ₐ[k] ℂ_[p]) ≫ SAV.specMap (τ : ℂ_[p] →ₐ[k] ℂ_[p]) := by
+  rw [← SAV.specMap_comp]
+  rfl
+
+omit [CharZero k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
+  [IsScalarTower ℚ_[p] k ℂ_[p]] in
+private theorem specMap_one :
+    SAV.specMap ((1 : ℂ_[p] ≃ₐ[k] ℂ_[p]) : ℂ_[p] →ₐ[k] ℂ_[p]) = 𝟙 _ :=
+  SAV.specMap_id
+
+omit [CharZero k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
+  [IsScalarTower ℚ_[p] k ℂ_[p]] in
+private theorem specMap_inv_mul (σ : ℂ_[p] ≃ₐ[k] ℂ_[p]) :
+    SAV.specMap ((σ⁻¹ : ℂ_[p] ≃ₐ[k] ℂ_[p]) : ℂ_[p] →ₐ[k] ℂ_[p]) ≫
+      SAV.specMap (σ : ℂ_[p] →ₐ[k] ℂ_[p]) = 𝟙 _ := by
+  rw [← specMap_mul, inv_mul_cancel, specMap_one]
+
+omit [CharZero k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
+  [IsScalarTower ℚ_[p] k ℂ_[p]] in
+private theorem specMap_mul_inv (σ : ℂ_[p] ≃ₐ[k] ℂ_[p]) :
+    SAV.specMap (σ : ℂ_[p] →ₐ[k] ℂ_[p]) ≫
+      SAV.specMap ((σ⁻¹ : ℂ_[p] ≃ₐ[k] ℂ_[p]) : ℂ_[p] →ₐ[k] ℂ_[p]) = 𝟙 _ := by
+  rw [← specMap_mul, mul_inv_cancel, specMap_one]
+
+/-- **Lemma 4.2 over one point** (`lem:splitcount`, draft §4 l.290–319): the lifts to `Z_n` of
+one unramified point of `C_b` fall into `O((1+n) p^{(f−1)n})` orbits under `Aut(ℂ_p/k)`. From
+`lifts_torsor`, `exists_frobenius_one_add_mul` and the orbit count `card_orbits_affine_le`. -/
+theorem splitcount_point (hp2 : p ≠ 2)
+    (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p]))) {b : ℕ}
+    (q : SAV.spec k ℂ_[p] ⟶ cover 𝒥 z (p ^ b)) (hq : IsUnramifiedPoint q) :
+    ∃ C : ℕ, ∀ n (hbn : b ≤ n) (qZ : ZQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p b n),
+      ∃ R : Finset (SAV.spec k ℂ_[p] ⟶ qZ.curve.toOver),
+        R.card ≤ C * (n + 1) * p ^ ((𝒢.jac.pRank p - 1) * n) ∧
+        ∀ Q' : SAV.spec k ℂ_[p] ⟶ qZ.curve.toOver, Q' ≫ rho hbn qZ = q →
+          ∃ σ : ℂ_[p] ≃ₐ[k] ℂ_[p], ∃ r ∈ R, Q' = SAV.specMap (σ : ℂ_[p] →ₐ[k] ℂ_[p]) ≫ r := by
+  classical
+  have hp : p.Prime := Fact.out
+  obtain ⟨K₀, hK₀, -, q', rfl⟩ := hq
+  obtain ⟨σ, hσK, hσO, hσU⟩ := exists_frobenius_one_add_mul p 𝒥 z 𝒢 K₀ hK₀
+  set f := 𝒢.jac.pRank p
+  have hσ : SAV.specMap (σ : ℂ_[p] →ₐ[k] ℂ_[p]) ≫ SAV.specMap K₀.val ≫ q' =
+      SAV.specMap K₀.val ≫ q' := by
+    rw [← Category.assoc, ← SAV.specMap_comp]
+    congr 2
+    ext x
+    exact hσK x x.2
+  have hσ' : SAV.specMap ((σ⁻¹ : ℂ_[p] ≃ₐ[k] ℂ_[p]) : ℂ_[p] →ₐ[k] ℂ_[p]) ≫
+      SAV.specMap K₀.val ≫ q' = SAV.specMap K₀.val ≫ q' := by
+    conv_lhs => rw [← hσ, ← Category.assoc, specMap_inv_mul, Category.id_comp]
+  -- `U = T/L` with a basis: `φ : T → ℤ_p^f`, onto with kernel `L`
+  have := Standard.free_specialTate 𝒢.jac (comap_padicComplexInt p) p
+  have := Standard.finite_specialTate 𝒢.jac (comap_padicComplexInt p) p
+  let bU := Module.finBasisOfFinrankEq ℤ_[p] _
+    (Standard.finrank_specialTate 𝒢.jac (comap_padicComplexInt p) p)
+  let φ : tate 𝒥 ℂ_[p] p →ₗ[ℤ_[p]] (Fin f → ℤ_[p]) :=
+    bU.equivFun.toLinearMap ∘ₗ 𝒢.jac.tateReduction (comap_padicComplexInt p) p
+  have hφs : Function.Surjective φ :=
+    bU.equivFun.surjective.comp (Standard.tateReduction_surjective _ _ p)
+  have hφk : LinearMap.ker φ = connected 𝒥 z 𝒢 (comap_padicComplexInt p) p :=
+    LinearEquiv.ker_comp _ _
+  obtain ⟨E, hE, hφE⟩ := hσU φ hφs hφk
+  obtain ⟨v, hv⟩ := exists_reduction_one_add_mul E hE
+  refine ⟨p ^ (f * v), fun n hbn qZ => ?_⟩
+  obtain ⟨e, a, he⟩ := lifts_torsor p 𝒥 z 𝒢 hbn qZ _ σ hσ hσO
+  obtain ⟨D, E', B, hD, hB, hDφ⟩ := hv (n - b)
+  -- the reduction `T → (ℤ/p^m)^f`, with kernel `L + p^m T`
+  let N := connected 𝒥 z 𝒢 (comap_padicComplexInt p) p ⊔
+    ((p : ℤ_[p]) ^ (n - b)) • (⊤ : Submodule ℤ_[p] (tate 𝒥 ℂ_[p] p))
+  let ψ : tate 𝒥 ℂ_[p] p → (Fin f → ZMod (p ^ (n - b))) := fun t i =>
+    PadicInt.toZModPow (n - b) (φ t i)
+  have hψadd (x y : tate 𝒥 ℂ_[p] p) : ψ (x + y) = ψ x + ψ y := by
+    funext i
+    simp [ψ]
+  have hψsub (x y : tate 𝒥 ℂ_[p] p) : ψ x = ψ (x - y) + ψ y := by
+    rw [← hψadd, sub_add_cancel]
+  have hψ0 (x : tate 𝒥 ℂ_[p] p) : ψ x = 0 ↔ x ∈ N := by
+    constructor
+    · intro hx
+      have hc (i : Fin f) : ∃ c : ℤ_[p], φ x i = (p : ℤ_[p]) ^ (n - b) * c := by
+        have : φ x i ∈ RingHom.ker (PadicInt.toZModPow (p := p) (n - b)) :=
+          congrFun hx i
+        rwa [PadicInt.ker_toZModPow, Ideal.mem_span_singleton] at this
+      choose c hc using hc
+      obtain ⟨y, hy⟩ := hφs c
+      have hL : x - ((p : ℤ_[p]) ^ (n - b)) • y ∈ connected 𝒥 z 𝒢 (comap_padicComplexInt p) p := by
+        rw [← hφk, LinearMap.mem_ker, map_sub, map_smul, hy]
+        funext i
+        simp [hc]
+      exact Submodule.mem_sup.mpr ⟨_, hL, _,
+        Submodule.smul_mem_pointwise_smul y _ ⊤ Submodule.mem_top, sub_add_cancel _ _⟩
+    · intro hx
+      obtain ⟨l, hl, t, ht, rfl⟩ := Submodule.mem_sup.mp hx
+      obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp ht
+      rw [hψadd]
+      have hl' : φ l = 0 := by rwa [← LinearMap.mem_ker, hφk]
+      funext i
+      simp only [ψ, hl', map_smul, Pi.zero_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+        map_zero, map_mul, map_pow, map_natCast, zero_add]
+      rw [← Nat.cast_pow, ZMod.natCast_self, zero_mul]
+  let Ψ : tate 𝒥 ℂ_[p] p ⧸ N → (Fin f → ZMod (p ^ (n - b))) :=
+    Quotient.lift ψ fun x y (h : N.quotientRel x y) => by
+      rw [Submodule.quotientRel_def, ← hψ0] at h
+      rw [hψsub x y, h, zero_add]
+  have hΨmk (x : tate 𝒥 ℂ_[p] p) : Ψ (Submodule.Quotient.mk x) = ψ x := rfl
+  have hΨadd (c d : tate 𝒥 ℂ_[p] p ⧸ N) : Ψ (c + d) = Ψ c + Ψ d := by
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ d
+    rw [← Submodule.Quotient.mk_add, hΨmk, hΨmk, hΨmk, hψadd]
+  have hΨ : Function.Bijective Ψ := by
+    constructor
+    · intro c d hcd
+      obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+      obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ d
+      rw [hΨmk, hΨmk, hψsub x y, add_eq_right] at hcd
+      exact (Submodule.Quotient.eq N).mpr ((hψ0 _).mp hcd)
+    · intro w
+      obtain ⟨t, ht⟩ := hφs fun i => (((w i).val : ℕ) : ℤ_[p])
+      refine ⟨Submodule.Quotient.mk t, ?_⟩
+      rw [hΨmk]
+      funext i
+      simp [ψ, ht]
+  let e' := e.trans (Equiv.ofBijective Ψ hΨ)
+  -- `σ` on the lifts
+  let S := {Q' : SAV.spec k ℂ_[p] ⟶ qZ.curve.toOver // Q' ≫ rho hbn qZ = SAV.specMap K₀.val ≫ q'}
+  let g : Equiv.Perm S :=
+    { toFun := fun s => ⟨SAV.specMap (σ : ℂ_[p] →ₐ[k] ℂ_[p]) ≫ s.1, by
+        rw [Category.assoc, s.2, hσ]⟩
+      invFun := fun s => ⟨SAV.specMap ((σ⁻¹ : ℂ_[p] ≃ₐ[k] ℂ_[p]) : ℂ_[p] →ₐ[k] ℂ_[p]) ≫ s.1, by
+        rw [Category.assoc, s.2, hσ']⟩
+      left_inv := fun s => Subtype.ext (by
+        change _ ≫ _ ≫ _ = _
+        rw [← Category.assoc, specMap_inv_mul, Category.id_comp])
+      right_inv := fun s => Subtype.ext (by
+        change _ ≫ _ ≫ _ = _
+        rw [← Category.assoc, specMap_mul_inv, Category.id_comp]) }
+  have hgpow (j : ℤ) : ∀ s : S,
+      ((g ^ j) s).1 = SAV.specMap ((σ ^ j : ℂ_[p] ≃ₐ[k] ℂ_[p]) : ℂ_[p] →ₐ[k] ℂ_[p]) ≫ s.1 := by
+    induction j using Int.induction_on with
+    | zero => intro s; rw [zpow_zero, zpow_zero, specMap_one, Category.id_comp]; rfl
+    | succ j ih =>
+      intro s
+      rw [_root_.zpow_add_one, _root_.zpow_add_one, Equiv.Perm.mul_apply, ih, specMap_mul,
+        Category.assoc]
+      rfl
+    | pred j ih =>
+      intro s
+      rw [_root_.zpow_sub_one, _root_.zpow_sub_one, Equiv.Perm.mul_apply, ih, specMap_mul,
+        Category.assoc]
+      rfl
+  let F := affinePerm D (Ψ a)
+  have he' (s : S) : e' (g s) = F (e' s) := by
+    obtain ⟨x, hx⟩ := Submodule.Quotient.mk_surjective _ (e s)
+    change Ψ (e (g s)) = (D : AddMonoid.End _) (Ψ (e s)) + Ψ a
+    rw [he s (g s) rfl x hx.symm, hΨadd, ← hx, hΨmk, hΨmk]
+    congr 1
+    funext i
+    simp only [ψ]
+    rw [hDφ, hφE]
+  obtain ⟨R₀, hR₀, hR₀s⟩ := exists_finset_zpow_orbit_reps e' F g he'
+  refine ⟨R₀.map (Function.Embedding.subtype _), ?_, fun Q' hQ' => ?_⟩
+  · rw [Finset.card_map]
+    refine hR₀.trans ((card_orbits_affine_le hp hp2 D E' B hD hB (Ψ a)).trans ?_)
+    calc (n - b + 1) * p ^ ((f - 1) * (n - b) + f * v)
+        = (n - b + 1) * p ^ ((f - 1) * (n - b)) * p ^ (f * v) := by rw [pow_add, mul_assoc]
+      _ ≤ (n + 1) * p ^ ((f - 1) * n) * p ^ (f * v) :=
+        Nat.mul_le_mul_right _ (Nat.mul_le_mul (by omega)
+          (Nat.pow_le_pow_right hp.pos (Nat.mul_le_mul_left _ (by omega))))
+      _ = p ^ (f * v) * (n + 1) * p ^ ((f - 1) * n) := by ring
+  · obtain ⟨r, hr, j, hj⟩ := hR₀s ⟨Q', hQ'⟩
+    refine ⟨σ ^ j, r.1, Finset.mem_map_of_mem _ hr, ?_⟩
+    rw [← hgpow, ← hj]
 
 /-- **Lemma 4.2** (`lem:splitcount`, draft §4 l.285–319). For a fixed finite list of unramified
 points of `C_b`, the lifts to `Z_n` of the points of the list fall into
@@ -150,7 +403,17 @@ theorem splitcount (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ
         R.card ≤ C * (n + 1) * p ^ ((𝒢.jac.pRank p - 1) * n) ∧
         ∀ Q' : SAV.spec k ℂ_[p] ⟶ qZ.curve.toOver, Q' ≫ rho hbn qZ ∈ Q →
           ∃ σ : ℂ_[p] ≃ₐ[k] ℂ_[p], ∃ r ∈ R, Q' = SAV.specMap (σ : ℂ_[p] →ₐ[k] ℂ_[p]) ≫ r := by
-  sorry
+  classical
+  have hp2 : p ≠ 2 := by omega
+  choose C hC using fun q : Q => splitcount_point p 𝒥 z hp2 𝒢 q.1 (hQ q.1 q.2)
+  refine ⟨∑ q : Q, C q, fun n hbn qZ => ?_⟩
+  choose R hRcard hR using fun q : Q => hC q n hbn qZ
+  refine ⟨Finset.univ.biUnion R, ?_, fun Q' hQ' => ?_⟩
+  · refine Finset.card_biUnion_le.trans ?_
+    rw [Finset.sum_mul, Finset.sum_mul]
+    exact Finset.sum_le_sum fun q _ => hRcard q
+  · obtain ⟨σ, r, hr, rfl⟩ := hR ⟨_, hQ'⟩ Q' rfl
+    exact ⟨σ, r, Finset.mem_biUnion.mpr ⟨_, Finset.mem_univ _, hr⟩, rfl⟩
 
 /-- **(eq:splitnear)** (draft §4 l.205–281). Fix `b, s ≥ 1` and a bound `H`. There is a finite list
 of unramified points `q ∈ C_b(ℂ_p)` such that for all large `n`: if `P ∈ C_n(K')` with
@@ -229,7 +492,20 @@ theorem splitgood (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_
               ∃ Q : (ofTC (imageAV qZ 𝒥Z W)).Point k, ∃ j : ℕ, 0 < j ∧
                 j • (pointTrace p (ofTC (imageAV qZ 𝒥Z W)) K' P -
                   (ofTC (imageAV qZ 𝒥Z W)).map (Algebra.ofId k ℂ_[p]) (p ^ m • Q)) = 0 := by
-  sorry
+  obtain ⟨hWL, hGal, hcard⟩ := wSub_spec p 𝒢
+  refine ⟨wSub 𝒢 (comap_padicComplexInt p) p, hWL, hGal, hcard, ?_⟩
+  intro b hb
+  obtain ⟨E, hE, a, t, Y, hY, hmodels⟩ := exists_split_factors p 𝒥 z hk hg hp 𝒢 hf hb
+  constructor
+  · refine ⟨E, hE, ?_⟩
+    intro n hbn qZ 𝒥Z
+    obtain ⟨𝒜, h𝒜⟩ := hmodels n hbn qZ 𝒥Z
+    exact ⟨𝒜, h𝒜.pRank_eq_zero hY⟩
+  · obtain ⟨D, hD, C, hC⟩ := exists_trace_of_special_factors p (by omega) E a Y hY
+    refine ⟨D, hD, C, ?_⟩
+    intro m n hbn qZ 𝒥Z
+    obtain ⟨𝒜, h𝒜⟩ := hmodels n hbn qZ 𝒥Z
+    exact hC _ 𝒜 h𝒜 m
 
 end Statements
 
