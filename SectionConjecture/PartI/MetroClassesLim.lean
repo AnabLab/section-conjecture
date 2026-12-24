@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.MetroClassesEdge
 import SectionConjecture.Standard.GlobalGaloisCohomology
+import SectionConjecture.Foundations.HochschildSerreSurjective
 import TauCeti.RepresentationTheory.Homological.ContCohomology.InnerConjugation
 
 /-!
