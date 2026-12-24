@@ -339,6 +339,33 @@ class Gate(unittest.TestCase):
         with mock.patch.object(gate, "gh", lambda *a: out):
             self.assertEqual(gate.selected(["--pending"]), [1, 4, 5])
 
+    def test_changed(self):
+        def node(n, draft=False, state=None, checks=(), reviews=()):
+            status = {"context": {"state": state, "createdAt": "2026-01-01T12:00:00Z"}} if state else None
+            return json.dumps({"number": n, "isDraft": draft, "headRefOid": f"h{n}",
+                "latestReviews": {"nodes": [{"state": s, "submittedAt": t, "commit": {"oid": h}}
+                                            for s, t, h in reviews]},
+                "commits": {"nodes": [{"commit": {"status": status, "statusCheckRollup": {"contexts": {
+                    "nodes": [{}] + [{"name": c, "conclusion": r} for c, r in checks]}}}}]}})
+        early, late = "2026-01-01T11:00:00Z", "2026-01-01T13:00:00Z"
+        out = "\n".join([
+            node(1), node(2, draft=True), node(3, state="PENDING"),
+            node(4, state="PENDING", checks=[("proof-only", "SUCCESS")]),
+            node(5, state="PENDING", checks=[("proof-only", "SKIPPED"), ("build", "SUCCESS")]),
+            node(6, state="SUCCESS", checks=[("proof-only", "SUCCESS")]),
+            node(7, state="SUCCESS"), node(8, state="PENDING"), node(9, state="PENDING"),
+            node(10, state="PENDING", reviews=[("APPROVED", late, "h10")]),
+            node(11, state="PENDING", reviews=[("APPROVED", early, "h11"), ("APPROVED", late, "old"),
+                                               ("COMMENTED", late, "h11")])])
+
+        def comment(head, when):
+            return {"updated_at": when, "body": f'x <!-- sc-review:v1 {{"head":"{head}"}} -->'}
+        comments = [comment("h7", late), comment("h8", early), comment("old", late),
+                    {"updated_at": late, "body": 'no verdict, "head":"h9"'}, {"updated_at": late, "body": None}]
+        with mock.patch.object(gate, "gh", lambda *a: out), \
+                mock.patch.object(gate, "lines", lambda path: comments):
+            self.assertEqual(gate.selected(["--changed"]), [1, 4, 7, 10])
+
 
 class Stale(unittest.TestCase):
     now = dt.datetime(2026, 1, 10, tzinfo=dt.timezone.utc)
