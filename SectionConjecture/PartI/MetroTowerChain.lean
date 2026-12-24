@@ -3,9 +3,18 @@ import SectionConjecture.Standard.KummerNaturality
 import SectionConjecture.PartI.DefectCounting
 
 /-!
-# Theorem 5.1: the local chain of the level estimate (F1, draft)
+# Theorem 5.1: the local chain of the level estimate
 
-Work in progress (#719).
+Ingredients of the proof of Theorem 5.1 (`metrotower`, draft §5, `manuscript/splitglobal.tex`
+l.559–595), in `PartI/MetroTowerProof.lean`:
+
+* small facts on `ℤ_p`-modules and on reduction spans;
+* `AbelianVariety.pointHom` as a monoid homomorphism from `(A ⟶ B, ∘)`;
+* `LocalLevelComparison.isTateClassZ_pushPull` and `LocalLevelComparison.lam_kummer_pushPullEnd`:
+  the endomorphism `|W| − i_n a_n` of `J'_n` matches the projector `N_W` on the group side, on
+  classes of local systems and on Kummer classes;
+* `lam_kummer_splitnorm`: from `splitnorm`'s decomposition `m (a_n Q − t − p^{s-1} R') = 0`, the
+  relation `|W| λ'(κ Q) = λ'(κ(i_n t)) + p^{s-1} λ'(κ(i_n R'))` between Kummer classes.
 -/
 
 noncomputable section
@@ -120,6 +129,8 @@ projector `N_W` on the group side. -/
 abbrev pushPullEnd (n : ℕ) : AlgebraicGeometry.AbelianVariety.End (𝒥Z n).J :=
   (Nat.card (wImage 𝒢 hV p b n W') : ℤ) • 1 - smallE (qZ n) (𝒥Z n) W'
 
+omit [∀ n : ℕ, Finite (Gamma ρ ⧸
+    gammaSubgroup ρ (bnwSubgroup p L W b n) (isImageStable_bnwSubgroup hL hW b n))] in
 /-- If `c` is the class of the local system `y`, then `(|W| − smallE)_* c` is the class of the
 system `N_W y`. -/
 theorem LocalLevelComparison.isTateClassZ_pushPull
@@ -158,6 +169,8 @@ theorem LocalLevelComparison.isTateClassZ_pushPull
       rfl)
   exact ⟨⟨_, h.mem_levelEdgeSystem (ℒ.castZ n)⟩, fun m ↦ rfl, h⟩
 
+omit [∀ n : ℕ, Finite (Gamma ρ ⧸
+    gammaSubgroup ρ (bnwSubgroup p L W b n) (isImageStable_bnwSubgroup hL hW b n))] in
 /-- `λ_n` kills the Kummer class of `(|W| − smallE) Q` (`splitfactor`'s second property with
 `ℒ.pushPull`). -/
 theorem LocalLevelComparison.lam_kummer_pushPullEnd

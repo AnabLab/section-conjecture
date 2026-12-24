@@ -7,9 +7,19 @@ import SectionConjecture.Standard.KummerBaseChange
 import SectionConjecture.Standard.KummerNaturality
 
 /-!
-# Theorem 5.1: restriction and push-forward of the classes (F1, draft)
+# Theorem 5.1: restriction and push-forward of the classes
 
-Work in progress (#719).
+Ingredients of the proof of Theorem 5.1 (`metrotower`, draft §5, `manuscript/splitglobal.tex`
+l.174–183 and l.559–595), in `PartI/MetroTowerProof.lean`:
+
+* `localPushRes` and `levelEdgeMod_localPush`: restricting a system at the level `T/p^n` to `Π_v`
+  and pushing it to `T_{b,n}`;
+* `tateRepGlobalToLocal` and `isTateClassZ_localPush_res`: the local class of the restricted
+  system;
+* `coeffMap_kummer_localPush`: Kummer classes are compatible with this push-forward;
+* `pow_smul_lam_mem` and `pow_smul_Ln_mem`: the core of the level estimate,
+  `p^{h₀ + f} L_n x ∈ span λ'(κ(i_n S)) + p^{s-1} R` for the new vectors `x` whose class `c_{n,x}`
+  localizes into the Kummer image.
 -/
 
 noncomputable section
@@ -229,6 +239,7 @@ theorem isTateClassZ_localPush_res
   rw [hcls] at hB
   exact ⟨φ, hB.mem_levelEdgeSystem (ℒ.castZ n), hB⟩
 
+omit [CharZero F] in
 /-- The Kummer class of `P ∈ J_n(k)` goes to the Kummer class of its image in `J'_n(k)`. -/
 theorem coeffMap_kummer_localPush (n : ℕ)
     (φ : ((𝒞.C n).baseChangeCurve k).toOver ≅ (Cn n).toOver) (P : (ofTC (𝒞.𝒥 n).J).Point k) :
