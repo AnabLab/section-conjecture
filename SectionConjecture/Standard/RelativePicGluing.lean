@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.RelativePicFunctor
+import SectionConjecture.Standard.RelativePicTranslates
 import SectionConjecture.Standard.ReducedCurvePicZero
 import OAI.NumberTheory.Transcendence.Geo.Proj.BaseChange
 
@@ -283,8 +284,10 @@ fibre `𝒳_x`; it is a smooth connected group, and `W_x` is a non-empty open su
 `W_x` is dense. The `a ∈ D_x ⊗ κ(t)` with `L_t − a ∈ W` form a non-empty open set, whose image
 `O ⊆ D_x` is open, as the projection is universally open. The points of `W(R)` are dense in
 `W_x`: `W(R) → W_s(κ_s)` is onto by Hensel's lemma (S. Bosch, W. Lütkebohmert, M. Raynaud,
-*Néron Models*, Springer 1990, 2.3/5), the `κ_s`-points are dense in `W_s`, and near each
-`R`-point `W` is étale over affine space, whose `R`-points are dense in the generic fibre. So some
+*Néron Models*, Springer 1990, 2.3/5), the `κ_s`-points are dense in `W_s`, and for the generic
+fibre see `HenselianSections.exists_section_mem`: a function `g ≠ 0` on an affine open of `W` that
+meets `W_s` is a power of a uniformizer times a function that is not zero on `W_s`, hence at some
+`κ_s`-point, which lifts to `W(R)`. So some
 `w ∈ W(R)` has `w_x ∈ O`. The fibre of `D_x ⊗ κ(t) → D_x` over the rational point `Q_w` is a
 single point, so `L_t − Q_w ∈ W`. The `V` of `RelPic.IsOpenChart.locus` for `L − Q_w` contains
 `t`. Each `D_x` is quasi-compact and covered by the translates `W_x + Q_w`, so finitely many of
@@ -292,7 +295,8 @@ them cover the two fibres. This replaces BLR's birational group law (§5.2–5.3
 `RelPic.exists_representsZero_of_h1_eq`; it is the covering step of the classical construction
 of the Jacobian by translates of open parts of the symmetric power (J. S. Milne, *Jacobian
 Varieties*, in *Arithmetic Geometry*, Springer 1986, §4, pp. 179–182).
-Searched Mathlib, TauCeti and openai/math: no such covering statement. -/
+The Lean proof tests the covering over the geometric points `Spec κ_s` and `Spec K̄` of `Spec R`
+(`RelPic.exists_finite_translates`), where `D_x` has enough rational points. -/
 theorem IsOpenChart.exists_translate {R : Type} [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] [HenselianLocalRing R]
     [IsAlgClosed (IsLocalRing.ResidueField R)] {𝒳 : SFT (Spec (.of R))} [IsProper 𝒳.π]
@@ -311,7 +315,20 @@ theorem IsOpenChart.exists_translate {R : Type} [CommRing R] [IsDomain R]
         ∃ (i : Fin n) (V : T.left.Opens) (g : restrictTo T V ⟶ RelPic.over W),
           t ∈ V ∧ specializeLine 𝒳 g Q = specializeLine 𝒳 (restrictToι T V)
             (L - specializeLine 𝒳 (toBaseOver T) (specializeLine 𝒳 (w i) Q)) := by
-  sorry
+  obtain ⟨n, w, hw⟩ := exists_finite_translates rfl rfl hs hη hc.neutral hc.based hc.injective
+    hc.locus
+  refine ⟨n, fun i ↦ toOver (w i), fun {T} L hL hLs t ↦ ?_⟩
+  obtain ⟨i, T', f, g, ⟨t', rfl⟩, hg⟩ := hw L hL hLs t
+  -- the open locus where `L - Q_{w_i}` comes from `W` contains the point
+  obtain ⟨V, hV⟩ := hc.locus
+    (L - specializeLine 𝒳 (toBaseOver T) (specializeLine 𝒳 (toOver (w i)) Q))
+    (Neutral.sub hL (Neutral.specialize _ (Neutral.specialize _ hc.neutral _) _))
+    (by
+      show atBase 𝒳 s _ = 0
+      rw [map_sub, show atBase 𝒳 s L = 0 from hLs, zero_sub, neg_eq_zero]
+      exact Based.specialize _ _ _ (Based.specialize _ _ _ hc.based))
+  obtain ⟨g', hg'⟩ := (hV (restrictToι T V)).mpr (Scheme.Opens.range_ι V).le
+  exact ⟨i, V, g', (hV f).mp ⟨g, hg⟩ ⟨t', rfl⟩, hg'⟩
 
 /-- **Standard result.** (Piece (d) of `RelPic.exists_representsZero_of_h1_eq`.) Let `𝒳` be a
 proper flat curve over a discrete valuation ring `R` with geometrically reduced and connected
