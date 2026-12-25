@@ -678,11 +678,11 @@ variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F] [CharZer
   (H : Subgroup (Gamma ρ)) [Finite (Gamma ρ ⧸ H)]
 
 omit [TotallyDisconnectedSpace (OuterPullback ρ)] in
-/-- **`Hⁿ(Π ⧸ incl(Δ), M ^ incl(Δ))` is finite** for `M = ℤ/p^m[Γ/H](1)` and `p ∈ S`: it embeds
-into `Hⁿ(G_{K,S}, M ^ incl(Δ))` along `Π ⧸ incl(Δ) ≅ G_{K,S}`, which is finite by
+/-- **`Hⁿ(Π ⧸ incl(Δ), M ^ incl(Δ))` is finite** for `M = ℤ/p^m[Γ/H](1)` and `p` odd in `S`: it
+embeds into `Hⁿ(G_{K,S}, M ^ incl(Δ))` along `Π ⧸ incl(Δ) ≅ G_{K,S}`, which is finite by
 `Standard.finite_continuousCohomology_galS`. -/
-theorem LevelEdgeLim.finite_fixedPoints (hpS : p ∈ S) (hρ : Continuous ρ) (hχ : Continuous χ)
-    (hH : IsOpen (H : Set (Gamma ρ))) (m n : ℕ) :
+theorem LevelEdgeLim.finite_fixedPoints (hp : Odd p) (hpS : p ∈ S) (hρ : Continuous ρ)
+    (hχ : Continuous χ) (hH : IsOpen (H : Set (Gamma ρ))) (m n : ℕ) :
     Finite (continuousCohomology n (ofDiscreteModule ℤ (OuterPullback ρ ⧸ geomKernel ρ)
       (FixedPoints.addSubgroup (geomKernel ρ) (levelEdgeCoeffs p s χ H m hρ hχ hH).M))) := by
   have : IsClosed (PartI.ramKernel K Kb (S : Set ℕ) : Set Gal(Kb/K)) :=
@@ -697,8 +697,13 @@ theorem LevelEdgeLim.finite_fixedPoints (hpS : p ∈ S) (hρ : Continuous ρ) (h
   have : Finite A := inferInstance
   have hfin : Finite (continuousCohomology n
       (TopRep.res φ.toMonoidHom (ofDiscreteModule ℤ (OuterPullback ρ ⧸ geomKernel ρ) A))) := by
+    have hodd : Odd (Nat.card A) := by
+      refine Nat.not_even_iff_odd.1 fun h ↦ ?_
+      have h2 := LevelEdgeLim.eq_of_prime_dvd_card p s χ H m A Nat.prime_two
+        (even_iff_two_dvd.1 h)
+      exact Nat.not_odd_iff_even.2 even_two (h2 ▸ hp)
     refine Standard.finite_continuousCohomology_galS K Kb S _ ⟨this, inferInstanceAs
-      (DiscreteTopology A), ?_⟩ (fun q hq hqA ↦ ?_) n
+      (DiscreteTopology A), ?_⟩ (fun q hq hqA ↦ ?_) hodd n
     · exact (continuous_smul : Continuous fun x : (OuterPullback ρ ⧸ geomKernel ρ) × A ↦
         x.1 • x.2).comp ((φ.continuous_toFun.comp continuous_fst).prodMk continuous_snd)
     · rw [LevelEdgeLim.eq_of_prime_dvd_card p s χ H m A hq hqA]
@@ -756,7 +761,7 @@ theorem exists_levelEdgeMod_eq (hF : IsCurveFunctionField K F) (hp : Odd p) (hpS
   -- the fibres `E_m` of the edge map over `y_m` are finite and nonempty
   have : ∀ j, Finite ((LevelEdgeLim.fibreFunctor p s χ H hρ hχ hH hy).obj j) := fun j ↦
     LevelEdgeLim.finite_fibre p s χ H hρ hχ hH y j.unop
-      (LevelEdgeLim.finite_fixedPoints Kb S p s χ H hpS hρ hχ hH j.unop 2)
+      (LevelEdgeLim.finite_fixedPoints Kb S p s χ H hp hpS hρ hχ hH j.unop 2)
   have : ∀ j, Nonempty ((LevelEdgeLim.fibreFunctor p s χ H hρ hχ hH hy).obj j) := fun j ↦ by
     obtain ⟨w, hw, hwy⟩ := levelEdge_surjective Kb S p s χ H hF hp hpS hρ hχ hH j.unop (y j.unop)
     exact ⟨⟨w, hw, hwy⟩⟩
