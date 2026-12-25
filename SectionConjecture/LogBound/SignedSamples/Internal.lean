@@ -1,3 +1,4 @@
+import SectionConjecture.LogBound.Hubs.Motion
 import SectionConjecture.LogBound.ReceiverRows.Frost
 import SectionConjecture.LogBound.SignedSamples.Pair
 
@@ -51,17 +52,18 @@ Addendum-Sections-covers-and-abelian-logarithms.tex 1371–1381, at the finite
 place. The cloud lies on the wall at heights at most `Y`, and the row and some
 right inverse have entries at most `exp A` on the whole torus.
 
-Upper bound, for `R ≤ h`: write `T = 1 * T * 1` through the point `side.hub R`.
+Upper bound, at `h = R`: write `T = T * 1` through the point `side.hub R`.
 Moving the cloud there costs at most `(R + Y ^ 2 / (2 * R)) * log (card X)`, since
 each leg moves at most `√(R ^ 2 + Y ^ 2)` (the motion law (V2), line 1354). At a
-single point the crude bound gives at most `θ * A`. The identity from the hub
-costs `(h - R) * log (card D)` (`price_link`). Subtract `h * log (card D)`.
+single point the crude bound gives at most `θ * A`. Subtract `R * log (card D)`;
+the hub limit is at most the value at `R`.
 Lower bound, for every `h`: compose with the right inverse and an identity to
 the point `side.hub (-h')`, and bound the inverse in the same way through
 `side.hub (-R)`. Neither the entry bound nor the dimensions need to be bounded
 separately.
 
-This needs further decomposition. -/
+Proof: from `price_motion_le`, `price_motion_le_swap`, `price_atom_le`,
+`price_pair_le` and `price_link`. -/
 theorem abs_bestLimit_le (r : Row p b) {R Y A G H C : ℝ} (hR : 0 < R)
     (hY : ∀ q ∈ r.cloud.supp, ∃ y, q = wall y ∧ |y| ≤ Y)
     (hT : ∀ z, EntrywiseNormBound (r.T z) (Real.exp A))
@@ -71,7 +73,55 @@ theorem abs_bestLimit_le (r : Row p b) {R Y A G H C : ℝ} (hR : 0 < R)
     (hH : Real.log (Fintype.card r.X) ≤ Real.log (Fintype.card r.D) + H)
     (hC : Y ^ 2 * Real.log (Fintype.card r.X) ≤ R ^ 2 * C) :
     |r.bestLimit| ≤ R * (G + H + C / 2) := by
-  sorry
+  classical
+  have hd {h : ℝ} (hh : |h| = R) :
+      ∀ q ∈ r.cloud.supp, dist (r.side.hub h) q ≤ R + Y ^ 2 / (2 * R) := by
+    intro q hq
+    obtain ⟨y, rfl, hy⟩ := hY q hq
+    exact dist_hub_wall_le r.side hR hh hy
+  set U := r.θ * A + (R + Y ^ 2 / (2 * R)) * Real.log (Fintype.card r.X) -
+    R * Real.log (Fintype.card r.D) with hU_def
+  have hU : U ≤ R * (G + H + C / 2) := by
+    have h1 : Y ^ 2 / (2 * R) * Real.log (Fintype.card r.X) ≤ R * (C / 2) := by
+      rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+      linarith
+    have h2 := mul_le_mul_of_nonneg_left hH hR.le
+    linarith
+  have hθ : Real.exp A ^ r.θ = Real.exp (r.θ * A) := by rw [← Real.exp_mul, mul_comm]
+  have : Nonempty (Torus p b) := ⟨fun _ => ⟨1, norm_one⟩⟩
+  have hup (z : Torus p b) : r.value z R ≤ U := by
+    have h := price_mul r.P (.atom (r.side.hub R) r.D) (.atom (r.side.hub R) r.X) r.cloud
+      (r.T z) 1
+    rw [Matrix.mul_one] at h
+    have h' := h.trans (mul_le_mul (price_atom_le r.P _ (hT z))
+      (price_motion_le r.P _ r.cloud (hd (abs_of_pos hR))) (r.P.nonneg ..) (by positivity))
+    rw [price_eq_exp r.P r.side r.cloud (r.ne_zero z), hθ, ← Real.exp_add,
+      Real.exp_le_exp] at h'
+    rw [Row.value]
+    linarith
+  have hlow (z : Torus p b) (h : ℝ) : -U ≤ r.value z h := by
+    obtain ⟨S, hTS, hSb⟩ := hS z
+    have k1 := price_mul r.P (.atom (r.side.hub h) r.D) r.cloud
+      (.atom (r.side.hub (-(R + |h|))) r.D) (r.T z) S
+    have k2 := price_mul r.P r.cloud (.atom (r.side.hub (-R)) r.X)
+      (.atom (r.side.hub (-(R + |h|))) r.D) 1 S
+    rw [Matrix.one_mul] at k2
+    have k3 := price_motion_le_swap r.P (r.side.hub (-R)) r.cloud
+      (hd (by rw [abs_neg, abs_of_pos hR]))
+    have k4 := price_pair_le r.P (r.side.hub (-R)) (r.side.hub (-(R + |h|))) hSb
+    rw [hTS, price_link, r.side.dist_hub, price_eq_exp r.P r.side r.cloud (r.ne_zero z)] at k1
+    rw [r.side.dist_hub, hθ] at k4
+    have k := k1.trans (mul_le_mul_of_nonneg_left
+      (k2.trans (mul_le_mul k3 k4 (r.P.nonneg ..) (by positivity))) (by positivity))
+    simp only [← Real.exp_add, Real.exp_le_exp] at k
+    rw [abs_of_nonneg (by linarith [neg_abs_le h] : 0 ≤ h - -(R + |h|)),
+      show -R - -(R + |h|) = |h| by ring, abs_abs] at k
+    rw [Row.value]
+    linarith
+  have hb : r.bestLimit ≤ U := (ciInf_le r.best_lower R).trans (ciSup_le hup)
+  have hb' : -U ≤ r.bestLimit :=
+    le_ciInf fun h => (hlow (fun _ => ⟨1, norm_one⟩) h).trans (r.le_best _ h)
+  exact abs_le.mpr ⟨by linarith, by linarith⟩
 
 end Hubs.Row
 
