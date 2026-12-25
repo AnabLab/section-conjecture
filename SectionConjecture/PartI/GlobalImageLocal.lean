@@ -10,6 +10,7 @@ import SectionConjecture.PartI.RatPermSpec
 import SectionConjecture.PartI.SplitFactor
 import SectionConjecture.Standard.CohomologyRationalization
 import SectionConjecture.Standard.HochschildSerreCupRational
+import SectionConjecture.PartI.ActionContinuity
 import SectionConjecture.Standard.OrbitShapiroRestriction
 import SectionConjecture.PartI.LocalPermFinite
 
@@ -25,7 +26,7 @@ extension `k` of `ℚ_p`, `P ≤ Γ` is open of finite index, and the coefficien
 * `finrank_H2_ratPermRep_eq_finsum`: Shapiro's lemma. The dimension of
   `H²(Q, ℚ_p[Γ/P](1))` is the sum over the orbits of `Q` on `Γ/P` of the dimensions of
   `H²(Q_x, ℚ_p(1))` on the stabilizers.
-* `finrank_H2_ratTwist_of_isOpen` (`sorry`): on an open subgroup `U` of `Π_v`, with image `G_L`
+* `finrank_H2_ratTwist_of_isOpen`: on an open subgroup `U` of `Π_v`, with image `G_L`
   in `G_k`, `H²(U, ℚ_p(1))` has dimension `2 + 2 g_U [L : ℚ_p]`, where
   `g_U = 1 + (g − 1)[Δ : Δ ∩ U]` (Hochschild–Serre and the local Euler characteristic).
 * `finrank_range_resGeom_eq_finsum`: Shapiro's lemma for restriction to `Δ`. Its rank is the
@@ -43,7 +44,7 @@ extension `k` of `ℚ_p`, `P ≤ Γ` is open of finite index, and the coefficien
 * `inflH2`: inflation `H²(G_k, ℚ_p[Γ/PT](1)) → H²(Π_v, ℚ_p[Γ/P](1))`, where
   `ℚ_p[Γ/PT](1)` (`ratPermRepBase`) is the module of `Δ`-invariants. Its image is the bottom step
   `F²` of the Hochschild–Serre filtration.
-* `cup_inflH2_eq_zero` (`sorry`): `F²` is orthogonal to the kernel `F¹` of restriction to `Δ`.
+* `cup_inflH2_eq_zero`: `F²` is orthogonal to the kernel `F¹` of restriction to `Δ`.
 * `exists_sub_eq_inflH2`: a class of `F¹` orthogonal to the global image agrees with the
   localization of a global class modulo `F²` (Poitou–Tate on the middle piece). It reduces to
   classes that come from integral ones (`exists_spec_sub_eq_inflH2`), by
@@ -61,7 +62,7 @@ extension `k` of `ℚ_p`, `P ≤ Γ` is open of finite index, and the coefficien
       level, for an integral global `X`. Proved in `LevelPoitouTate.lean` from Poitou–Tate at
       each level (`exists_localizeLevelEdge_eq_edge_of_forall_levelDot_cup_eq_zero`, `sorry`)
       and compactness (`exists_localizeLevelEdge_levelEdgeMod_eq`).
-    * `exists_sub_intInflH2_eq_pow_smul_of_localLevelEdgeMod_eq_zero` (`sorry`): a class with
+    * `exists_sub_intInflH2_eq_pow_smul_of_localLevelEdgeMod_eq_zero`: a class with
       zero edge class at level `m` is integrally inflated modulo `p^m`.
   * `exists_inflH2_eq_of_forall_sub_intInflH2_eq_pow_smul`: a class that is integrally inflated
     modulo every `p^m` is rationally inflated, since `H²(Π_v, ℤ_p[Γ/P](1))` is finitely generated
@@ -813,11 +814,47 @@ theorem cup_inflH2_eq_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F
     inferInstanceAs (FiniteDimensional ℚ_[p] (Gamma ρ ⧸ geomSup P → ℚ_[p]))
   have : T2Space (ratPermRepBase p χ π k ι P).V :=
     inferInstanceAs (T2Space (Gamma ρ ⧸ geomSup P → ℚ_[p]))
+  -- The actions on the coefficients are continuous. `Γ` acts continuously on `ℚ_p[Γ/P]` as `P`
+  -- is open, and the character `χ ∘ π` is the cyclotomic character on `G_k` (`hcyc`).
+  have : IsTopologicalGroup (Gamma ρ) := isTopologicalGroup_gamma ρ hD
+  have hdec : Continuous (π.comp (Standard.decompHom ι).toMonoidHom) :=
+    hπc.comp (Standard.decompHom ι).continuous
+  have hv : Continuous (localToGlobal (ρ := ρ) p π k ι) := OuterPullback.continuous_comap _ _ hdec
+  have hχk : Continuous fun σ ↦
+      (((ratChar p χ).comp (π.comp (Standard.decompHom ι).toMonoidHom) σ : ℚ_[p]ˣ) : ℚ_[p]) := by
+    have hc : Continuous fun g : GK K F ↦
+        ((cyclotomicCharacter (Kbar K F) p g.toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) :=
+      Units.continuous_val.comp (cyclotomicCharacter.continuous p K (Kbar K F))
+    refine (continuous_subtype_val.comp (hc.comp (Standard.decompHom ι).continuous)).congr
+      fun σ ↦ ?_
+    change (((cyclotomicCharacter (Kbar K F) p (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) :
+      ℤ_[p]) : ℚ_[p]) = _
+    rw [← hcyc]
+    rfl
+  have hχv := hχk.comp (OuterPullback.continuous_proj (localOuter p π k ι (ρ := ρ)))
+  have hA : Continuous fun x : OuterPullback (localOuter p π k ι (ρ := ρ)) ×
+      (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratPermRep p s χ P)).V ↦
+        (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratPermRep p s χ P)).ρ x.1 x.2 :=
+    continuous_res_twistRep_action (localToGlobal (ρ := ρ) p π k ι) _ _ hχv
+      (continuous_res_action _ hv (continuous_res_action _
+        (AbelianSplitting.continuous_toGammaHom ρ s hρ) (continuous_ratPermAction p P hP)))
+  have hC : Continuous fun x : OuterPullback (localOuter p π k ι (ρ := ρ)) ×
+      (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratTwistRep p χ 2)).V ↦
+        (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratTwistRep p χ 2)).ρ x.1 x.2 :=
+    continuous_res_twistRep_action (localToGlobal (ρ := ρ) p π k ι) _ _
+      ((hχv.pow 2).congr fun y ↦ (Units.val_pow_eq_pow_val _ 2).symm) continuous_snd
+  have hB₀ : Continuous fun x : Field.absoluteGaloisGroup k × (ratPermRepBase p χ π k ι P).V ↦
+      (ratPermRepBase p χ π k ι P).ρ x.1 x.2 :=
+    continuous_twistRep_action _ _ hχk (continuous_res_action _
+      (SemidirectTop.continuous_inr.comp
+        ((((continuous_outerAb _).comp hρ).comp hdec).subtype_mk _))
+      (continuous_ratPermAction p (geomSup P)
+        (Subgroup.isOpen_mono (le_sup_left : P ≤ geomSup P) hP)))
   exact Standard.rat_cup_inflation_eq_zero_of_restriction_eq_zero_local p k
     (localProjHom p π k ι) (OuterPullback.proj_surjective _) (OuterPullback.inclHom _)
     (OuterPullback.incl_injective _ (center_geomProP_eq_bot hF hg p))
-    (OuterPullback.ker_proj _).symm p (ratPermRepBase p χ π k ι P) (inflCoeff p s χ π k ι P)
-    _ u z hz
+    (OuterPullback.ker_proj _).symm p hA hC (ratPermRepBase p χ π k ι P) hB₀
+    (inflCoeff p s χ π k ι P) _ u z hz
 
 /-- `ℤ_p[Γ/PT](1) → ℚ_p[Γ/PT](1)`, `φ ↦ φ` with values in `ℚ_p`: the coefficient map that
 specializes integral inflated classes (`intInflH2`) to rational ones (`inflH2`). -/

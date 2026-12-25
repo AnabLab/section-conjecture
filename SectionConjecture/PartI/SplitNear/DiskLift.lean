@@ -1,6 +1,8 @@
 import SectionConjecture.PartI.BoundedDifferent
+import SectionConjecture.PartI.QuotientPullback
 import SectionConjecture.PartI.SplitNear.DiskExtension
 import SectionConjecture.PartI.SplitLocalStatements
+import SectionConjecture.PartI.SplitNear.EtaleTower
 import SectionConjecture.PartI.SplitNear.EtaleLift
 import SectionConjecture.Standard.MultiplicativeTate
 
@@ -191,7 +193,7 @@ finite étale covers of `C_n/(H₁ + H₂)` that is bijective on geometric fibre
 isomorphism. The comparison map is defined over `k`, and it is an isomorphism after base change to
 `ℂ_p`.
 
-This needs further decomposition. -/
+Proof: from `isPullback_of_coverQuotient` and `mem_subgroupOf_levelSubmodule`. -/
 theorem isPullback_zToY (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
     {b n : ℕ} (hbn : b ≤ n) (qZ : ZQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p b n)
     (ρ : qZ.curve.toOver ⟶ cover 𝒥 z (p ^ b))
@@ -199,7 +201,19 @@ theorem isPullback_zToY (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k 
     (qYb : YQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p b)
     (qYn : YQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p n) :
     IsPullback (zToY qZ qYn) ρ (yTransition hbn qYn qYb) qYb.π := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have hp : 0 < p := (Fact.out : p.Prime).pos
+  have hL : ∀ (m : ℕ) (σ : ℂ_[p] ≃ₐ[k] ℂ_[p]),
+      (subgroupOf 𝒥 p (connected 𝒥 z 𝒢 (comap_padicComplexInt p) p) m).map
+        (torsionGalois 𝒥 σ (p ^ m)) ≤
+          subgroupOf 𝒥 p (connected 𝒥 z 𝒢 (comap_padicComplexInt p) p) m := by
+    rintro m σ _ ⟨_, ⟨t, ht, rfl⟩, rfl⟩
+    exact ⟨galoisTate 𝒥 p σ t,
+      𝒢.jac.map_mem_connectedTate_padic p (comap_padicComplexInt p) σ ht,
+      torsionPoint_galoisTate σ t⟩
+  exact isPullback_of_coverQuotient (pow_pos hp n) (pow_mul_pow_sub p hbn).symm (hL n) (hL b)
+    (fun _ ht h0 ↦ mem_subgroupOf_levelSubmodule hbn ht h0) (map_torsionMap_subgroupOf hbn _).ge
+    qZ qYn qYb (π_zToY qZ qYn) hρ (π_yTransition hbn qYn qYb)
 
 /-- **The good étale tower** (splitlocal.tex l.22–33): `Y_b` and `Y_n` have good models `𝒴_b`,
 `𝒴_n` over `O_k` with an étale morphism `𝒴_n → 𝒴_b` whose generic fibre is `Y_n → Y_b`.
@@ -211,7 +225,7 @@ image of `L`. It is smooth and proper over `O_k`, and its special fibre is geome
 since its generic fibre is. Multiplication by `p^{n-b}` on the étale quotients gives `𝒴_n → 𝒴_b`,
 a morphism of finite étale `𝒳`-schemes, hence étale.
 
-This needs further decomposition. -/
+Proof: from `exists_goodEtaleTower_of_comp_eq` (`SplitNear/EtaleTower.lean`) and `π_yTransition`. -/
 theorem exists_goodEtaleTower (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
     {b n : ℕ} (hbn : b ≤ n) (qYb : YQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p b)
     (qYn : YQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p n) :
@@ -219,7 +233,7 @@ theorem exists_goodEtaleTower (𝒢 : GoodModels 𝒥 z (placeSubring p (algebra
       (𝒴n : qYn.curve.GoodModel (placeSubring p (algebraMap k ℂ_[p])))
       (τ : 𝒴n.sch ⟶ 𝒴b.sch), Etale τ.left ∧
         𝒴n.generic.inv ≫ (genericFibre _).map τ ≫ 𝒴b.generic.hom = yTransition hbn qYn qYb := by
-  sorry
+  exact exists_goodEtaleTower_of_comp_eq p 𝒥 z 𝒢 hbn qYb qYn _ (π_yTransition hbn qYn qYb)
 
 omit [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
 open MonoidalCategory in

@@ -4,6 +4,7 @@ import SectionConjecture.Standard.CocycleRepresentatives
 import SectionConjecture.Standard.LocalInvariant
 import SectionConjecture.Standard.FiniteTateDuality
 import SectionConjecture.Standard.TateModuleH1
+import SectionConjecture.Standard.TateProjection
 import SectionConjecture.Standard.SectionCokernel
 import SectionConjecture.PartI.LocalTower
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
@@ -19,6 +20,7 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete
 import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
 import Mathlib.RepresentationTheory.Homological.ContCohomology.LowDegree
 import SectionConjecture.Standard.CycloLevels
+import SectionConjecture.Standard.FiniteLocalDualityOne
 
 /-!
 # Local Tate duality and global reciprocity for `V_pA` (statements)
@@ -63,8 +65,9 @@ characteristic zero (of any residue characteristic):
   `H⁰ = H² = 0` for `V_pA`.
 * `exists_nsmul_eq_zero_of_forall_cup_eq_zero`: local Tate duality, as nondegeneracy of the cup
   product pairing on `H¹(G_L, V_pA)`.
-* `cup_kummer_kummer` and `exists_nsmul_mem_kummerImage_of_forall_cup_kummer_eq_zero`: the Kummer
-  image is its own annihilator up to torsion (fact 1 of the comment on #650).
+* `cup_kummer_kummer`: the Kummer image is isotropic. That it is its own annihilator up to torsion
+  (fact 1 of the comment on #650) is `exists_nsmul_mem_kummerImage_of_forall_cup_kummer_eq_zero`
+  in `Standard/KummerOrthogonality.lean`, next to the rank count it uses.
 * `eq_zero_of_forall_cycloInv_eq_zero`: the invariants at all levels detect classes in
   `H²(G_L, ℤ_p(1))`.
 
@@ -481,25 +484,6 @@ end Local
 /-! ### Local Tate duality for `V_pA`, from the finite levels -/
 
 namespace LocalTate
-
-/-- A point of a Tate module whose image in level `k` vanishes is divisible by `p ^ k`. -/
-theorem exists_pow_nsmul_eq_of_proj_eq_zero {p : ℕ} {M : Type*} [AddCommGroup M]
-    {x : TateModule p M} {k : ℕ}
-    (hx : TateModule.proj k x = 0) : ∃ y : TateModule p M, p ^ k • y = x := by
-  refine ⟨TateModule.mk (fun n ↦ ⟨(TateModule.proj (n + k) x : M), ?_⟩) fun n ↦ ?_, ?_⟩
-  · rw [AddSubgroup.torsionBy.nsmul_iff]
-    have h := TateModule.coe_proj_eq_pow_nsmul x k n
-    rw [hx, add_comm] at h
-    exact h.symm
-  · apply Subtype.ext
-    have h := congrArg Subtype.val (TateModule.proj_succ x (n + k))
-    rw [tateModuleTransition_apply] at h
-    simp only [tateModuleTransition_apply]
-    rw [show n + 1 + k = n + k + 1 by omega, h]
-  · refine TateModule.ext fun n ↦ Subtype.ext ?_
-    rw [map_nsmul, AddSubgroup.coe_nsmul, TateModule.proj_mk]
-    exact (TateModule.coe_proj_eq_pow_nsmul x n k).symm
-
 
 section LinearAlgebra
 
@@ -1010,8 +994,8 @@ theorem eq_zero_of_forall_inv_cup_eq_zero {n : ℕ} [NeZero (n : L)]
     {M M' : TopRep ℤ (Field.absoluteGaloisGroup L)} (hM : IsSmoothDiscrete ℤ M)
     (hM' : IsSmoothDiscrete ℤ M') [Finite M] [Finite M'] (β : TopPairing M M' (muRep L n))
     (hl : ∀ a, (∀ b, β.bil a b = 0) → a = 0) (hr : ∀ b, (∀ a, β.bil a b = 0) → b = 0)
-    (x : continuousCohomology 1 M) (hx : ∀ y, inv L n (β.cup 1 1 x y) = 0) : x = 0 := by
-  sorry
+    (x : continuousCohomology 1 M) (hx : ∀ y, inv L n (β.cup 1 1 x y) = 0) : x = 0 :=
+  eq_zero_of_forall_inv_cup_eq_zero_of_finite hM hM' β hl hr x hx
 
 end FiniteDuality
 
@@ -1353,61 +1337,6 @@ theorem nonempty_linearEquiv_cycloRep_H2 :
   · obtain ⟨z, hz⟩ := exists_inv_coeffMap_eq _ he a ha hs
     exact ⟨E z, fun k ↦ (congrArg (fun y ↦ inv L (p ^ k)
       (ContinuousCohomology.coeffMap (cycloToMu L p k) 2 y)) (E.symm_apply_apply z)).trans (hz k)⟩
-
-variable (A L p) in
-/-- **Standard result.** The integral Kummer image has half the rank of `H¹(G_L, T_pA)`, for `L` a
-nonarchimedean local field of characteristic zero with residue characteristic `ℓ`. If `ℓ = p`, then
-`A(L)` is a finite group times `ℤ_p^{g [L : ℚ_p]}` (A. Mattuck, *Abelian varieties over `p`-adic
-ground fields*, Ann. of Math. 62 (1955), 92–119), the Kummer map is injective on `A(L)^∧_p` with
-image the `ℤ_p`-span of the image of `A(L)`, and `dim H¹(G_L, V_pA) = 2g [L : ℚ_p]` by Tate's local
-Euler characteristic formula, since `H⁰ = H² = 0` (J. S. Milne, *Arithmetic Duality Theorems*,
-2nd ed., I.2.8; J.-P. Serre, *Galois Cohomology*, II.5.7, Theorem 5). If `ℓ ≠ p`, both ranks are
-`0`. This is the rational form of the order count in the proof of Milne, *Arithmetic Duality
-Theorems*, I.3.4. No Lean proof: Mathlib, TauCeti and openai/math have no local Tate duality and no
-local cohomology of abelian varieties. -/
-theorem finrank_tateRep_H1_eq_two_mul_finrank_kummerImage :
-    Module.finrank ℤ_[p] (continuousCohomology 1 (tateRep A L p)) =
-      2 * Module.finrank ℤ_[p] (kummerImage A L p) := by
-  sorry
-
-/-- **Standard result.** The Kummer image is its own annihilator, up to torsion (fact 1 of the
-comment on #650): for a nondegenerate equivariant pairing `e : T_pA × T_pA → ℤ_p(1)`, a class of
-`H¹(G_L, T_pA)` whose cup product with every local Kummer class vanishes has a nonzero multiple in
-the integral Kummer image. Rationally, `e` is an isomorphism `V ≅ V^*(1)` carrying `H¹_f(V)` onto
-`H¹_f(V^*(1))`, its exact annihilator (Bloch–Kato, Proposition 3.8), and `H¹_f(V)` is the Kummer
-image (Bloch–Kato, Example 3.11). For abelian varieties this is Tate's local duality (Milne,
-*Arithmetic Duality Theorems*, I.3.4). No Lean proof: Mathlib, TauCeti and openai/math have no local
-Tate duality and no local cohomology of abelian varieties. -/
-theorem exists_nsmul_mem_kummerImage_of_forall_cup_kummer_eq_zero
-    (e : TopPairing (tateRep A L p) (tateRep A L p) (cycloRep L p))
-    (he : ∀ x, (∀ y, e.bil x y = 0) → x = 0) (x : continuousCohomology 1 (tateRep A L p))
-    (hx : ∀ Q : A.Point L, e.cup 1 1 x (kummer A L p Q) = 0) :
-    ∃ m : ℕ, m ≠ 0 ∧ m • x ∈ kummerImage A L p := by
-  obtain ⟨f⟩ := nonempty_linearEquiv_cycloRep_H2 L p
-  have := finite_tateRep_H1 A L p
-  let B := (e.cup 1 1).compr₂ f.toLinearMap
-  have hB : ∀ a b, B a b = 0 ↔ e.cup 1 1 a b = 0 := fun a b ↦ f.map_eq_zero_iff
-  have hKer : ∀ y : continuousCohomology 1 (tateRep A L p),
-      (∀ Q, B y (kummer A L p Q) = 0) → kummerImage A L p ≤ LinearMap.ker (B y) :=
-    fun y hy ↦ Submodule.span_le.2 (by rintro _ ⟨Q, rfl⟩; exact hy Q)
-  obtain ⟨a, ha0, ha⟩ := exists_smul_mem_of_forall_apply_eq_zero B (kummerImage A L p)
-    (fun y hy ↦ by
-      obtain ⟨m, hm0, hm⟩ := exists_nsmul_eq_zero_of_forall_cup_eq_zero e he y
-        fun z ↦ (hB y z).1 (hy z)
-      exact ⟨m, Nat.cast_ne_zero.2 hm0, by rw [Nat.cast_smul_eq_nsmul]; exact hm⟩)
-    (fun b hb c hc ↦ by
-      have hP : ∀ P, B (kummer A L p P) c = 0 := fun P ↦
-        hKer _ (fun Q ↦ (hB _ _).2 (cup_kummer_kummer e P Q)) hc
-      exact (show kummerImage A L p ≤ LinearMap.ker (B.flip c) from
-        Submodule.span_le.2 (by rintro _ ⟨P, rfl⟩; exact hP P)) hb)
-    (finrank_tateRep_H1_eq_two_mul_finrank_kummerImage A L p).le
-    (fun c hc ↦ hKer x (fun Q ↦ (hB _ _).2 (hx Q)) hc)
-  refine ⟨p ^ a.valuation, pow_ne_zero _ (Fact.out : p.Prime).ne_zero, ?_⟩
-  have hu : (↑(PadicInt.unitCoeff ha0)⁻¹ : ℤ_[p]) * a = ((p ^ a.valuation : ℕ) : ℤ_[p]) := by
-    rw [Units.inv_mul_eq_iff_eq_mul, Nat.cast_pow]
-    exact PadicInt.unitCoeff_spec ha0
-  rw [← Nat.cast_smul_eq_nsmul ℤ_[p], ← hu, mul_smul]
-  exact Submodule.smul_mem _ _ ha
 
 /-- **Standard result.** The invariants detect `ℤ_p(1)`-classes: a class of `H²(G_L, ℤ_p(1))` whose
 invariants vanish at every level is zero. That is, `H²(G_L, ℤ_p(1)) → lim H²(G_L, μ_{p^k}) ≅ ℤ_p` is
