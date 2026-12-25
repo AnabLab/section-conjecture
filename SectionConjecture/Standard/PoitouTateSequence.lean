@@ -10,24 +10,26 @@ import TauCeti.GroupTheory.Index.Exact
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
 
 /-!
-# The nine-term Poitou–Tate sequence (statement) and the involution groups
+# Three consequences of Poitou–Tate duality for `G_{K,S}`, and the involution groups
 
-Milne, *Arithmetic Duality Theorems*, I, Remark 5.2 (b), derives the product formula (5.2.1)
-`χ(G_S, M) · χ(G_S, M^D) = ∏_{v ∈ S} χ(K_v, M)` from the nine-term Poitou–Tate sequence
-(Theorem 4.10): its groups are finite, so the alternating product of their orders is one. This
-file states that sequence for modules `M` of odd order, the only ones Theorem 5.1 needs, with the
-localization maps and the local cup product pairings specified
-(`exists_poitouTate_sequence_loc_cup`), and its consequence with all maps only claimed to exist
-(`exists_poitouTate_sequence`). For odd `M` the archimedean places contribute nothing. The groups
-of an involution `c` of a finite module `M`, `Ĥ⁰(⟨c⟩, M) = M^c / (1 + c)M` (`involutionTateH0`)
-and `H¹(⟨c⟩, M) = ker(1 + c) / (1 - c)M` (`involutionH1`), are counted here: they have the same
-order (`card_involutionH1_eq`), `#Ĥ⁰ · #(1 + c)M = #M^c`
+Let `K` be a number field, `S` a finite set of rational primes and `M` a finite discrete
+`G_{K,S}`-module of odd order divisible only by primes in `S`. This file states the three
+consequences of Poitou–Tate duality (Milne, *Arithmetic Duality Theorems*, I, Theorem 4.10) that
+the project uses:
+* `H²(G_{K,S}, M)` is finite (`finite_continuousCohomology_two_galS`);
+* `Hⁿ(G_{K,S}, M) = 0` for `n ≥ 3` (`subsingleton_continuousCohomology_galS_of_three_le`);
+* a family of local classes in degree one that is orthogonal, for the sum of the local cup
+  product pairings, to the localizations of all global classes of the Cartier dual, is the
+  localization of a global class (`exists_poitouTate_exact_one`): one half of the exactness of
+  the Poitou–Tate sequence at `P¹`.
+Only modules of odd order occur in Theorem 5.1: they are `p`-primary for an odd prime `p`. For
+them the archimedean places contribute nothing.
+
+The groups of an involution `c` of a finite module `M`, `Ĥ⁰(⟨c⟩, M) = M^c / (1 + c)M`
+(`involutionTateH0`) and `H¹(⟨c⟩, M) = ker(1 + c) / (1 - c)M` (`involutionH1`), are counted
+here: they have the same order (`card_involutionH1_eq`), `#Ĥ⁰ · #(1 + c)M = #M^c`
 (`card_involutionTateH0_mul_card_range`), and `Ĥ⁰` is trivial for odd `M`
 (`card_involutionTateH0_eq_one_of_odd`).
-
-`Standard/GlobalEulerProduct.lean` derives (5.2.1) from these and the alternating product of
-orders along a nine-term exact sequence
-(`AddMonoidHom.card_mul_card_mul_card_mul_card_mul_card_of_exact`).
 -/
 
 namespace SectionConjecture.Standard
@@ -168,16 +170,11 @@ local notation "MD" =>
     (FixedPoints.addSubgroup (ramKernel K Kb S) (Additive (rootsOfUnity (Nat.card M) Kb)))
 
 set_option hygiene false in
-/-- `Hⁿ(K_v, M)` at the place of `K` given by `ι p i` (`locRep` of
-`Standard/GlobalEulerProduct.lean`). -/
+/-- `Hⁿ(K_v, M)` at the place of `K` given by `ι p i`. -/
 local notation "HL[" n ", " p ", " i "]" =>
   continuousCohomology n (TopRep.res
     (decompHomS (ι p i) (S : Set ℕ) : Field.absoluteGaloisGroup (Lw p i) →* GalS K Kb S)
     (ofDiscreteModule ℤ (GalS K Kb S) M))
-
-set_option hygiene false in
-/-- The Pontryagin dual `Hom(X, ℚ/ℤ)` of a finite abelian group `X`, as `Hom(X, μ_{#X}(K̄))`. -/
-local notation "Dual(" X ")" => X →+ Additive (rootsOfUnity (Nat.card X) Kb)
 
 /-- **The evaluation pairing** `M × M^D → μ_{#M}(K_S)`, `(m, φ) ↦ φ(m)`, of a discrete
 `G_{K,S}`-module `M` and its Cartier dual: the coefficient pairing of the cup products in
@@ -211,45 +208,101 @@ local notation "HMu[" p ", " i "]" =>
     (ofDiscreteModule ℤ (GalS K Kb S)
       (FixedPoints.addSubgroup (ramKernel K Kb S) (RootsCoeff Kb (Nat.card M)))))
 
-/-- **Standard result.** The nine-term Poitou–Tate exact sequence for a module of odd order, with
-its localization maps and its local pairings, and the finiteness of its groups. Let `K` be a
-number field, `S` a finite set of rational primes, `M` a finite discrete `G_{K,S}`-module of odd
-order divisible only by primes in `S`, and `M^D = Hom(M, μ)` its Cartier dual. For each prime
-`p ∈ S` let the `L_{p,i}` be the completions of `K` at the places over `p` (the map
-`ℚ_p ⊗_ℚ K → ∏ᵢ L_{p,i}` bijective), with `ι p i : K̄ → L̄_{p,i}` over `K`. Write
-`X^* = Hom(X, ℚ/ℤ)` and `P^j = ∏_v H^j(K_v, M)`, the product over the places `v` above `S`. Then
-the groups `H^j(G_{K,S}, M)` and `H^j(G_{K,S}, M^D)` are finite, and there is an exact sequence
-`0 → H⁰(G_S, M) → P⁰ → H²(G_S, M^D)^* → H¹(G_S, M) → P¹ → H¹(G_S, M^D)^* → H²(G_S, M) → P² →`
-`H⁰(G_S, M^D)^* → 0`
-in which
-* the maps `H^j(G_S, M) → P^j` are the localizations, at each place restriction along the
-  decomposition map `decompHomS (ι p i)` (`locS`);
-* the maps `P^j → H^{2-j}(G_S, M^D)^*` send `(x_v)_v` to `z ↦ Σ_v inv_v(x_v ⌣ loc_v z)`, where
-  `⌣ : H^j(K_v, M) × H^{2-j}(K_v, M^D) → H²(K_v, μ)` is the cup product of the evaluation pairing
-  `M × M^D → μ` (`cartierPairing`).
+/-! ### Three consequences of Poitou–Tate duality
 
-The archimedean places contribute nothing, as `M` has odd order: a complex place contributes
-trivial groups, and at a real place `v` the decomposition group has order two, so
-`Ĥ⁰(K_v, M)`, `H¹(K_v, M)` and `H²(K_v, M)` are killed by `2` and by the odd order of `M`. Only
-modules of odd order occur in Theorem 5.1: they are `p`-primary for an odd prime `p`. The dual
-`X^*` of a finite group `X` is realized as `Hom(X, μ_{#X}(K̄))`, inside `K̄ˣ`.
+The three statements below are what the project uses of Poitou–Tate duality for `G_{K,S}`. They
+are proved in Milne's order (*Arithmetic Duality Theorems*, I, proof of Theorem 4.10,
+pp. 58–62), from the sequence of `Ext_{G_S}(M^D, -)` groups of
+`0 → E_S → J_S → C_S → 0`, the `S`-units, `S`-idèles and `S`-idèle classes of `K_S`:
+* **A**, Tate–Nakayama for a class formation (Milne I, Theorems 1.8 and 1.13):
+  `Ext^r(M^D, C_S) ≅ H^{2-r}(G_S, M^D)^*` for `r = 1, 2`, and `Ext^r(M^D, C_S) = 0` for `r ≥ 3`;
+* **B**, the class formation `(G_S, C_S)` (Milne I, 4.2–4.6), with its global invariant the sum
+  of the local invariants;
+* **C**, the idèle terms (Milne I, 4.12–4.13): `Ext^r(M^D, E_S) = H^r(G_S, M)` and
+  `Ext^r(M^D, J_S) = P^r = ∏_v H^r(K_v, M)` for `r ≥ 1`, compatibly with localization;
+* **D(0,2)**, local duality `H²(K_v, M) ≅ H⁰(K_v, M^D)^*`.
+The letters are those of the plan on issue #1768, where the pieces are stated and claimed. The
+three statements are not to be proved directly: each docstring names the pieces it follows from.
+-/
 
-How the maps are specified. The local invariant `inv_v` is replaced by an injective homomorphism
-`j p i : H²(L_{p,i}, μ_{#M}) → K̄ˣ`, the same for the three degrees; `j = θ ∘ inv_v` for an
-embedding `θ : (1/#M)ℤ/ℤ → K̄ˣ` is one choice, and any sign conventions for the cup products are
-absorbed into `j`. The connecting maps `f₃` and `f₆` are not specified.
+/-- **Standard result.** Let `K` be a number field, `S` a finite set of rational primes and `M` a
+finite discrete `G_{K,S}`-module of odd order divisible only by primes in `S`. Then
+`H²(G_{K,S}, M)` is finite. (For `H⁰` and `H¹` this is proved:
+`finite_continuousCohomology_zero_of_finite` and `finite_continuousCohomology_one_galS` in
+`Standard/GlobalGaloisCohomology.lean`.)
+
+J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I,
+Corollary 4.15, p. 62. That corollary needs only that `#M` is a unit away from `S`; the order of
+`M` is assumed odd because the planned proof, below, uses the places above `S` only.
+
+Planned proof (from pieces A, B, C and D(0,2) above): the `Ext_{G_S}(M^D, -)` sequence contains
+`Ext¹(M^D, C_S) → Ext²(M^D, E_S) → Ext²(M^D, J_S)`, that is, `H¹(G_S, M^D)^* → H²(G_S, M) → P²`.
+The first group is finite as `H¹(G_S, M^D)` is (Hermite), and `P²` is finite by local duality.
+Searched Mathlib, TauCeti, openai/math and ClassFieldTheory: no dependency has Poitou–Tate
+duality for `G_S` or the finiteness of `H²(G_S, M)`. -/
+theorem finite_continuousCohomology_two_galS (S : Finset ℕ)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M)) :
+    Finite HG[2, M] := by
+  sorry
+
+/-- **Standard result.** Let `K` be a number field, `S` a finite set of rational primes and `M` a
+finite discrete `G_{K,S}`-module of odd order divisible only by primes in `S`. Then
+`Hⁿ(G_{K,S}, M) = 0` for `n ≥ 3`: `cd_p G_{K,S} ≤ 2` for the odd primes `p ∈ S`.
+
+J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I,
+Theorem 4.10 (c), p. 57: for `n ≥ 3`, restriction maps `Hⁿ(G_S, M)` bijectively onto the product
+of the `Hⁿ(K_v, M)` over the real places `v`. Each of these is the cohomology of a group of
+order two in positive degree, so it is killed by `2` and by the odd order of `M`.
+
+Planned proof (from pieces A, B, C and D(0,2) above): in the `Ext_{G_S}(M^D, -)` sequence,
+`Ext³(M^D, E_S) = H³(G_S, M)` lies between `Ext²(M^D, J_S) → Ext²(M^D, C_S)`, that is,
+`P² → H⁰(G_S, M^D)^*`, and `Ext³(M^D, J_S) = P³ = 0`. That map is onto, by local duality and
+the injectivity of `H⁰(G_S, M^D) → ∏_v H⁰(K_v, M^D)`. For `n ≥ 4`, `Hⁿ(G_S, M)` lies between
+`Ext^{n-1}(M^D, C_S) = 0` and `P^n = 0`. Searched as for
+`finite_continuousCohomology_two_galS`; TauCeti's cohomological dimension results are for
+pro-`p` groups, not for `G_S`. -/
+theorem subsingleton_continuousCohomology_galS_of_three_le (S : Finset ℕ)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M)) (n : ℕ)
+    (hn : 3 ≤ n) :
+    Subsingleton HG[n, M] := by
+  sorry
+
+/-- **Standard result.** Exactness of the Poitou–Tate sequence at `P¹`, in one direction, for a
+module of odd order. Let `K` be a number field, `S` a finite set of rational primes, `M` a finite
+discrete `G_{K,S}`-module of odd order divisible only by primes in `S`, and `M^D = Hom(M, μ)` its
+Cartier dual. For each prime `p ∈ S` let the `L_{p,i}` be the completions of `K` at the places
+over `p` (the map `ℚ_p ⊗_ℚ K → ∏ᵢ L_{p,i}` bijective), with `ι p i : K̄ → L̄_{p,i}` over `K`.
+Let `y = (y_v)_v` be a family of classes `y_v ∈ H¹(K_v, M)`, over the places `v` above `S`. If
+`Σ_v inv_v(y_v ⌣ loc_v z) = 0` for every `z ∈ H¹(G_{K,S}, M^D)`, then `y` is the localization
+of a class of `H¹(G_{K,S}, M)`. Here `loc_v` is restriction along the decomposition map
+`decompHomS (ι p i)` (`locS`), and `⌣ : H¹(K_v, M) × H¹(K_v, M^D) → H²(K_v, μ)` is the cup
+product of the evaluation pairing `M × M^D → μ` (`cartierPairing`). In the Poitou–Tate sequence
+`H¹(G_S, M) → P¹ → H¹(G_S, M^D)^*` this is the inclusion of the kernel of the second map in the
+image of the first; the other inclusion is global reciprocity, and is not stated. The archimedean
+places contribute nothing, as `M` has odd order.
+
+How `inv_v` is specified. It is replaced by an injective homomorphism
+`j p i : H²(L_{p,i}, μ_{#M}) → K̄ˣ`; `j = θ ∘ inv_v` for one embedding `θ : (1/#M)ℤ/ℤ → K̄ˣ` is a
+choice, and sign conventions for the cup product are absorbed into `j`.
 
 J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I: Theorem 4.10
 and the exact sequence stated after it, p. 57, with `P^r_S(K, M)` as defined before Lemma 4.8,
-p. 55, the localization maps and the maps `P^r → H^{2-r}(G_S, M^D)^*` dual to the localizations
-under local duality (Corollary 2.3); Corollary 4.15, p. 62 (finiteness of `H^r(G_S, M)`);
-Remark 5.2 (b), p. 67 (all groups in the sequence are finite). Also J. Neukirch, A. Schmidt and
-K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Springer, 2008, (8.6.10). Needs further
-decomposition. Searched Mathlib, TauCeti, openai/math and ClassFieldTheory: no dependency has
-Poitou–Tate duality, the localization maps out of `H^j(G_S, M)` beyond `locS`, or the finiteness
-of `H²(G_S, M)`; the project's local invariant `inv` (`Standard/LocalInvariant.lean`) is for
-nonarchimedean local fields with their topology, not for the `L_{p,i}` here. -/
-theorem exists_poitouTate_sequence_loc_cup (S : Finset ℕ)
+p. 55, and the map `P¹ → H¹(G_S, M^D)^*` dual to the localization under local duality
+(Corollary 2.3). Also J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of Number Fields*,
+2nd ed., Springer, 2008, (8.6.10).
+
+Planned proof (from pieces A, B and C above): the `Ext_{G_S}(M^D, -)` sequence contains
+`Ext¹(M^D, E_S) → Ext¹(M^D, J_S) → Ext¹(M^D, C_S)`, that is, `H¹(G_S, M) → P¹ → H¹(G_S, M^D)^*`.
+The first map is the localization by C. The second is the cup product formula by A and the sum
+formula for the invariants in B. Searched Mathlib, TauCeti, openai/math and ClassFieldTheory: no
+dependency has Poitou–Tate duality; the project's local invariant `inv`
+(`Standard/LocalInvariant.lean`) is for nonarchimedean local fields with their topology, not for
+the `L_{p,i}` here. -/
+theorem exists_poitouTate_exact_one (S : Finset ℕ)
     (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
     [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
     (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M))
@@ -261,78 +314,11 @@ theorem exists_poitouTate_sequence_loc_cup (S : Finset ℕ)
       Algebra.TensorProduct.productMap (algebraMap ℚ_[p] (Lw p i)).toRatAlgHom
         (algebraMap K (Lw p i)).toRatAlgHom))
     (ι : ∀ p i, Kb →ₐ[K] AlgebraicClosure (Lw p i)) :
-    Finite HG[1, M] ∧ Finite HG[2, M] ∧ Finite HG[1, MD] ∧ Finite HG[2, MD] ∧
-      ∃ (f₁ : HG[0, M] →+ ∀ p i, HL[0, p, i])
-        (f₂ : (∀ p i, HL[0, p, i]) →+ Dual(HG[2, MD]))
-        (f₃ : Dual(HG[2, MD]) →+ HG[1, M])
-        (f₄ : HG[1, M] →+ ∀ p i, HL[1, p, i])
-        (f₅ : (∀ p i, HL[1, p, i]) →+ Dual(HG[1, MD]))
-        (f₆ : Dual(HG[1, MD]) →+ HG[2, M])
-        (f₇ : HG[2, M] →+ ∀ p i, HL[2, p, i])
-        (f₈ : (∀ p i, HL[2, p, i]) →+ Dual(HG[0, MD])),
-        (Function.Injective f₁ ∧ Function.Exact f₁ f₂ ∧ Function.Exact f₂ f₃ ∧
-          Function.Exact f₃ f₄ ∧ Function.Exact f₄ f₅ ∧ Function.Exact f₅ f₆ ∧
-          Function.Exact f₆ f₇ ∧ Function.Exact f₇ f₈ ∧ Function.Surjective f₈) ∧
-        ∃ j : ∀ p i, HMu[p, i] →+ Additive Kbˣ,
-          (∀ p i, Function.Injective (j p i)) ∧
-          (∀ x, f₁ x = fun p i ↦ LOC[0, M, p, i] x) ∧
-          (∀ y z, (rootsOfUnity _ Kb).subtype.toAdditive (f₂ y z) =
-            ∑ p, ∑ i, j p i (PL[p, i].cup 0 2 (y p i) (LOC[2, MD, p, i] z))) ∧
-          (∀ x, f₄ x = fun p i ↦ LOC[1, M, p, i] x) ∧
-          (∀ y z, (rootsOfUnity _ Kb).subtype.toAdditive (f₅ y z) =
-            ∑ p, ∑ i, j p i (PL[p, i].cup 1 1 (y p i) (LOC[1, MD, p, i] z))) ∧
-          (∀ x, f₇ x = fun p i ↦ LOC[2, M, p, i] x) ∧
-          (∀ y z, (rootsOfUnity _ Kb).subtype.toAdditive (f₈ y z) =
-            ∑ p, ∑ i, j p i (PL[p, i].cup 2 0 (y p i) (LOC[0, MD, p, i] z))) := by
+    ∃ j : ∀ p i, HMu[p, i] →+ Additive Kbˣ, (∀ p i, Function.Injective (j p i)) ∧
+      ∀ y : ∀ p i, HL[1, p, i],
+        (∀ z : HG[1, MD], ∑ p, ∑ i, j p i (PL[p, i].cup 1 1 (y p i) (LOC[1, MD, p, i] z)) = 0) →
+        ∃ x : HG[1, M], ∀ p i, LOC[1, M, p, i] x = y p i := by
   sorry
-
-/-- **Standard result.** The nine-term Poitou–Tate exact sequence for a module of odd order, and
-the finiteness of its groups, with its maps only claimed to exist
-(`exists_poitouTate_sequence_loc_cup` specifies them). Let `K` be a number field, `S` a finite set
-of rational primes, `M` a finite discrete `G_{K,S}`-module of odd order divisible only by primes
-in `S`, and `M^D = Hom(M, μ)` its Cartier dual. For each prime `p ∈ S` let the `L_{p,i}` be the
-completions of `K` at the places over `p` (the map `ℚ_p ⊗_ℚ K → ∏ᵢ L_{p,i}` bijective), with
-`ι p i : K̄ → L̄_{p,i}` over `K`. Write `X^* = Hom(X, ℚ/ℤ)` and `P^j = ∏_v H^j(K_v, M)`, the
-product over the places `v` above `S`; the archimedean places contribute nothing, as `M` has odd
-order. Then the groups `H^j(G_{K,S}, M)` and `H^j(G_{K,S}, M^D)` are finite, and there is an
-exact sequence
-`0 → H⁰(G_S, M) → P⁰ → H²(G_S, M^D)^* → H¹(G_S, M) → P¹ → H¹(G_S, M^D)^* → H²(G_S, M) → P² →`
-`H⁰(G_S, M^D)^* → 0`.
-The dual `X^*` of a finite group `X` is realized as `Hom(X, μ_{#X}(K̄))`.
-
-J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I: the exact
-sequence stated after Theorem 4.10, p. 57, with `P^r_S(K, M)` as defined before Lemma 4.8,
-p. 55; Corollary 4.15, p. 62 (finiteness of `H^r(G_S, M)`); Remark 5.2 (b), p. 67 (all groups
-in the sequence are finite). Also J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of
-Number Fields*, 2nd ed., Springer, 2008, (8.6.10). -/
-theorem exists_poitouTate_sequence (S : Finset ℕ)
-    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
-    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
-    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M))
-    (I : S.filter Nat.Prime → Type) [∀ p, Fintype (I p)] (Lw : ∀ p, I p → Type)
-    [∀ p i, Field (Lw p i)] [∀ p i, CharZero (Lw p i)] [∀ p i, Algebra K (Lw p i)]
-    [∀ (p : S.filter Nat.Prime) i, Algebra ℚ_[p] (Lw p i)]
-    [∀ (p : S.filter Nat.Prime) i, FiniteDimensional ℚ_[p] (Lw p i)]
-    (hL : ∀ p : S.filter Nat.Prime, Function.Bijective (AlgHom.pi fun i ↦
-      Algebra.TensorProduct.productMap (algebraMap ℚ_[p] (Lw p i)).toRatAlgHom
-        (algebraMap K (Lw p i)).toRatAlgHom))
-    (ι : ∀ p i, Kb →ₐ[K] AlgebraicClosure (Lw p i)) :
-    Finite HG[1, M] ∧ Finite HG[2, M] ∧ Finite HG[1, MD] ∧ Finite HG[2, MD] ∧
-      ∃ (f₁ : HG[0, M] →+ ∀ p i, HL[0, p, i])
-        (f₂ : (∀ p i, HL[0, p, i]) →+ Dual(HG[2, MD]))
-        (f₃ : Dual(HG[2, MD]) →+ HG[1, M])
-        (f₄ : HG[1, M] →+ ∀ p i, HL[1, p, i])
-        (f₅ : (∀ p i, HL[1, p, i]) →+ Dual(HG[1, MD]))
-        (f₆ : Dual(HG[1, MD]) →+ HG[2, M])
-        (f₇ : HG[2, M] →+ ∀ p i, HL[2, p, i])
-        (f₈ : (∀ p i, HL[2, p, i]) →+ Dual(HG[0, MD])),
-        Function.Injective f₁ ∧ Function.Exact f₁ f₂ ∧ Function.Exact f₂ f₃ ∧
-          Function.Exact f₃ f₄ ∧ Function.Exact f₄ f₅ ∧ Function.Exact f₅ f₆ ∧
-          Function.Exact f₆ f₇ ∧ Function.Exact f₇ f₈ ∧ Function.Surjective f₈ := by
-  have H := exists_poitouTate_sequence_loc_cup K Kb S M hS hodd I Lw hL ι
-  refine ⟨H.1, H.2.1, H.2.2.1, H.2.2.2.1, ?_⟩
-  exact H.2.2.2.2.imp fun _ ↦ Exists.imp fun _ ↦ Exists.imp fun _ ↦ Exists.imp fun _ ↦
-    Exists.imp fun _ ↦ Exists.imp fun _ ↦ Exists.imp fun _ ↦ Exists.imp fun _ h ↦ h.1
 
 end Sequence
 
