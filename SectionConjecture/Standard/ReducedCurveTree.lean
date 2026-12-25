@@ -42,7 +42,12 @@ Proof. As `X` is reduced and `X = X' ∪ X''`, the sequence
 `0 → 𝒪_X → 𝒪_{X'} ⊕ 𝒪_{X''} → 𝒪_Z → 0` of sheaves on `X` is exact. Its cohomology sequence begins
 with `0 → κ → κ ⊕ κ → Γ(Z, 𝒪_Z) → H¹(𝒪_X) → H¹(𝒪_{X'}) ⊕ H¹(𝒪_{X''}) → H¹(𝒪_Z)`: the global
 functions of a reduced connected proper scheme over an algebraically closed field are the
-constants (`Standard.h_free_zero_eq_one`). Finally `H¹(𝒪_Z) = 0`, as `Z` is affine. -/
+constants (`Standard.h_free_zero_eq_one`). Finally `H¹(𝒪_Z) = 0`, as `Z` is affine.
+
+openai/math has the tools in `AlgebraicGeometry/FunctionFieldBSD/CoherentSheaves/`: the dimensions
+in the cohomology sequence of a short exact sequence (`ModSh.ShortExact.h_split`), and the
+cohomology of the pushforward along an affine morphism (`ModSh.h_fwd`). I found the sequence of a
+union of two closed subschemes neither there nor in Mathlib or TauCeti. -/
 theorem h1_add_h1_of_union [IsAlgClosed κ] [IsProper X.π] [IsReduced X.X] [ConnectedSpace X.X]
     [IsReduced X'.X] [ConnectedSpace X'.X] [IsReduced X''.X] [ConnectedSpace X''.X]
     (i' : X' ⟶ X) (i'' : X'' ⟶ X) [IsClosedImmersion i'.hom] [IsClosedImmersion i''.hom]
@@ -61,7 +66,10 @@ Proof. In `0 → 𝒪_X → ν_* 𝒪_C → Q → 0` the cokernel `Q` has finite
 over a dense open subset, and `H¹(X, ν_* 𝒪_C) = H¹(C, 𝒪_C)`, as `ν` is finite. The cohomology
 sequence is `0 → κ → κ → H⁰(Q) → H¹(𝒪_X) → H¹(𝒪_C) → 0`, so `dim H⁰(Q) = h¹(𝒪_X) − h¹(𝒪_C) = 0`.
 Hence `Q = 0`, and the finite morphism `ν` is an isomorphism. See R. Hartshorne, *Algebraic
-Geometry*, Springer GTM 52, 1977, IV, Exercise 1.8. -/
+Geometry*, Springer GTM 52, 1977, IV, Exercise 1.8.
+
+For the cohomology see the lemmas of openai/math named in `h1_add_h1_of_union`. I found no
+comparison of a curve with its normalization in Mathlib, TauCeti or openai/math. -/
 theorem isIso_of_h1_eq [IsAlgClosed κ] [IsProper X.π] [IsReduced X.X] [ConnectedSpace X.X]
     (hd : topologicalKrullDim X.X = 1) {C : SmoothProjCurve κ} (ν : C.toSFT ⟶ X)
     (hν : IsNormalization (C := fun _ : Unit => C) fun _ => ν) (hh : h1 X = h1 C.toSFT) :
@@ -82,7 +90,11 @@ flat over `X`. So locally `X × T` is the spectrum of the fibre product
 *Introduction to Algebraic K-Theory*, Princeton, 1971, §2. This gives existence. Two isomorphisms
 of the restrictions differ by a unit on `T`; the unit extends to `X'' × T` through the projection
 to `T`, so the triples are isomorphic. This gives uniqueness. See also S. Bosch, W. Lütkebohmert,
-M. Raynaud, *Néron Models*, Springer, 1990, §9.2, Example 8. -/
+M. Raynaud, *Néron Models*, Springer, 1990, §9.2, Example 8.
+
+Searched Mathlib, TauCeti and openai/math for gluing of line bundles or modules along closed
+subschemes: nothing found. In openai/math a line bundle is a family of frames in the stalks
+(`X.Line`), and `X.pic_eq` says when two of them are isomorphic. -/
 theorem existsUnique_line_of_union [IsReduced X.X] (i' : X' ⟶ X) (i'' : X'' ⟶ X)
     [IsClosedImmersion i'.hom] [IsClosedImmersion i''.hom]
     (hs : Set.range i'.hom.base ∪ Set.range i''.hom.base = Set.univ)
