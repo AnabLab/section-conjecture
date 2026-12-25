@@ -1,4 +1,4 @@
-import SectionConjecture.Foundations.RationalCornerShift
+import SectionConjecture.Foundations.DegreeZeroClass
 import SectionConjecture.Standard.HochschildSerreEdgeRational
 import SectionConjecture.Standard.HochschildSerreMiddleRational.Assembly
 
@@ -23,7 +23,6 @@ namespace SectionConjecture.Standard.MiddleCup
 
 open CategoryTheory TauCeti _root_.ContinuousCohomology TauCeti.ContinuousCohomology
 open SectionConjecture.Foundations SectionConjecture.Foundations.ContinuousCoinduction
-open SectionConjecture.Foundations.CornerShift
 open TauCeti.ContinuousCohomology (coeffMap degreeZeroClass)
 
 section Unique
@@ -32,20 +31,39 @@ variable {k : Type} [CommRing k] [TopologicalSpace k]
   {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {X Y Z : TopRep.{0} k G} {ι : X ⟶ Y} {κ : Y ⟶ Z}
 
-/-- The connecting relation is a function of `z'`, if cochains lift along `Y → Z`. -/
-theorem isConnecting_unique (hι : Topology.IsEmbedding ι.hom) (hex : Function.Exact ι.hom κ.hom)
-    (hsurj : ∀ n, Function.Surjective
-      ((cochainsMap (X := Y) (ContinuousMonoidHom.id G) κ).f n).hom) {n : ℕ}
+/-- The connecting relation is a function of `z'`, if the sequence is exact on cochains. -/
+theorem isConnecting_unique (he : CochainExact ι κ) {n : ℕ}
     {z' : continuousCohomology n Z} {z₁ z₂ : continuousCohomology (n + 1) X}
     (h₁ : IsConnecting ι κ z' z₁) (h₂ : IsConnecting ι κ z' z₂) : z₁ = z₂ := by
   have h := h₁.sub_smul h₂ 1
   rw [one_smul, one_smul, sub_self] at h
   rw [← sub_eq_zero]
-  cases n with
-  | zero => exact h.right_eq_zero_zero hι hex
-  | succ n => exact h.right_eq_zero hι hex (hsurj n)
+  exact h.right_eq_zero he
 
 end Unique
+
+section Restricted
+
+variable {k : Type} [CommRing k] [TopologicalSpace k]
+  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  {N : Type} [Group N] [TopologicalSpace N] (j : N →ₜ* G)
+
+/-- The restriction to `N` of the unit `X → C(G, X)`. -/
+abbrev resι (X : TopRep.{0} k G) :
+    TopRep.res (j : N →* G) X ⟶ TopRep.res (j : N →* G) X.coind₁ :=
+  (TopRep.resFunctor (j : N →* G)).map (coindι X)
+
+/-- The restriction to `N` of the projection `C(G, X) → C(G, X) ⧸ X`. -/
+abbrev resκ (X : TopRep.{0} k G) :
+    TopRep.res (j : N →* G) X.coind₁ ⟶ TopRep.res (j : N →* G) (coindQuot X) :=
+  (TopRep.resFunctor (j : N →* G)).map (coindπ X)
+
+/-- The composite `X → C(G, X) → C(G, X) ⧸ X` vanishes over `N`. -/
+theorem resι_comp_resκ (X : TopRep.{0} k G) : resι j X ≫ resκ j X = 0 := by
+  ext v
+  exact (exact_coindι X).apply_apply_eq_zero v
+
+end Restricted
 
 section Connecting
 
@@ -60,15 +78,13 @@ theorem res_unique {n : ℕ} {z' : continuousCohomology n (TopRep.res (j : N →
     {z₁ z₂ : continuousCohomology (n + 1) (TopRep.res (j : N →* G) X)}
     (h₁ : IsConnecting (resι j X) (resκ j X) z' z₁)
     (h₂ : IsConnecting (resι j X) (resκ j X) z' z₂) : z₁ = z₂ :=
-  isConnecting_unique (isEmbedding_resι j X) (exact_resι j X)
-    (cochainsMap_resκ_surjective j X hX) h₁ h₂
+  isConnecting_unique (cochainExact_res_coind j X hX) h₁ h₂
 
 include hX in
 /-- Every class of `C(G, X) ⧸ X` over `N` has a connecting image. -/
 theorem res_exists {n : ℕ} (z' : continuousCohomology n (TopRep.res (j : N →* G) (coindQuot X))) :
     ∃ z, IsConnecting (resι j X) (resκ j X) z' z :=
-  exists_isConnecting_right (isEmbedding_resι j X) (exact_resι j X)
-    (cochainsMap_resκ_surjective j X hX n) z'
+  exists_isConnecting_right (cochainExact_res_coind j X hX) z'
 
 /-- The connecting map `Hⁿ(N, C(G, X) ⧸ X) → Hⁿ⁺¹(N, X)`. -/
 noncomputable def conn (n : ℕ) :
@@ -107,8 +123,10 @@ theorem conn_conjAction (g : G) (α : N →ₜ* N) (hα : ∀ n, j (α n) = g⁻
       conjAction j X g α hα (n + 1) (conn j hX n z') :=
   (eq_conn j hX (IsConnecting.map (ι := resι j X) (κ := resκ j X) (ι' := resι j X)
     (κ' := resκ j X) α (conjResHom j X g α hα) (conjResHom j X.coind₁ g α hα)
-    (conjResHom j (coindQuot X) g α hα) (by exact TopRep.hom_comm_apply (coindι X) g)
-    (by exact TopRep.hom_comm_apply (coindπ X) g) (isConnecting_conn j hX z'))).symm
+    (conjResHom j (coindQuot X) g α hα)
+    (by exact fun x ↦ (TopRep.hom_comm_apply (coindι X) g x).symm)
+    (by exact fun x ↦ (TopRep.hom_comm_apply (coindπ X) g x).symm)
+    (isConnecting_conn j hX z'))).symm
 
 end Connecting
 
@@ -222,7 +240,7 @@ theorem edgeOne_eq_zero_iff (v : (invQ f hf (coindQuot X)).V) :
       congr 1
     have h1 := isConnecting_conn j hX (invClass f hf j hjf (coindQuot X) v)
     rw [← e] at h1
-    refine Eq.trans ?_ (eq_zero_of_isConnecting_coeffMap (isEmbedding_resι j X) (exact_resι j X) h1)
+    refine Eq.trans ?_ (h1.right_eq_zero_of_coeffMap (cochainExact_res_coind j X hX))
     rw [e]
     rfl
 

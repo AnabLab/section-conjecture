@@ -1,6 +1,7 @@
 import SectionConjecture.Standard.HochschildSerreMiddleCup.FourTerm
 import SectionConjecture.Standard.HochschildSerreMiddleCup.Product
 import SectionConjecture.Standard.HochschildSerreMiddleRational.ThreeVanishing
+import SectionConjecture.Standard.InflationRestrictionTwo
 
 /-!
 # The middle graded piece of `H²` and cup products
@@ -27,7 +28,6 @@ namespace SectionConjecture.Standard.MiddleCup
 
 open CategoryTheory TauCeti _root_.ContinuousCohomology TauCeti.ContinuousCohomology
 open SectionConjecture.Foundations SectionConjecture.Foundations.ContinuousCoinduction
-open SectionConjecture.Foundations.CornerShift
 open TauCeti.ContinuousCohomology (coeffMap)
 
 attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
@@ -224,12 +224,12 @@ theorem exists_cup_ne_zero [TotallyDisconnectedSpace Q]
       Function.injective_id X hX n
   have hMc := continuous_coind₁_action M hM
   have hM₁ := continuous_coindQuot_action M hM
+  have hM₂' := continuous_coindQuot_action M₂ hM₂
   have hM₀ := HochschildSerreMiddle.continuous_action₀ hM hi hf
   -- the sequence `0 → M₀ → C(G, M)ᴺ → (C(G, M) ⧸ M)ᴺ → W → 0`
   let φ : TopRep.res (f : G →* Q) M₀ ⟶ M.coind₁ := i ≫ coindι M
   let J : M₀ ⟶ invQ f hf M.coind₁ := toInvQ f hf φ
-  let K : invQ f hf M.coind₁ ⟶ invQ f hf (coindQuot M) :=
-    toInvQ f hf (invQι f hf M.coind₁ ≫ coindπ M)
+  let K : invQ f hf M.coind₁ ⟶ invQ f hf (coindQuot M) := invQMap f hf (coindπ M)
   have hJ : Topology.IsEmbedding J.hom := by
     have h : Topology.IsEmbedding ((Subtype.val : (invQ f hf M.coind₁).V → M.coind₁.V) ∘ J.hom) :=
       (isEmbedding_coindι M).comp (HochschildSerreMiddle.isEmbedding_incl hi)
@@ -283,8 +283,7 @@ theorem exists_cup_ne_zero [TotallyDisconnectedSpace Q]
       hz.map (ι' := coindι M) (κ' := coindπ M) f i (invQι f hf M.coind₁)
         (invQι f hf (coindQuot M)) (fun _ ↦ rfl) (fun _ ↦ rfl)
     rw [hx'] at h1
-    exact hxi ⟨z, isConnecting_unique (isEmbedding_coindι M) (exact_coindι M)
-      (cochainsMap_coindπ_surjective M hM) h1 hx₁⟩
+    exact hxi ⟨z, isConnecting_unique (cochainExact_coind M hM) h1 hx₁⟩
   obtain ⟨b, hb⟩ := hnd _ ha
   -- lift `b` to `y'`, and let `y` be the connecting image of its inflation
   have hbs : Function.Surjective (coeffMap E 1) := by
@@ -293,15 +292,13 @@ theorem exists_cup_ne_zero [TotallyDisconnectedSpace Q]
     refine coeffMap_surjective J K E hYQ hZQ hWc hJ hJK hlift σ σ.continuous_of_finiteDimensional
       (LinearMap.congr_fun hσ) (fun y ↦ ?_) ?_ fun z hz hc ↦ ?_
     · exact (hE0 _).2 ((edgeOne_eq_zero_iff f hf j hjf hM _).2 ⟨y, rfl⟩)
-    · refine subsingleton_of_forall_eq 0 fun w ↦ ?_
-      have := acycG M hM 1
-      exact eq_zero_of_inflation_two_eq_zero f hf j hjf M.coind₁ hMc
-        (subsingleton_continuousCohomology_res_coind₁ j hj M hM 0) w (Subsingleton.elim _ _)
+    · have := acycG M hM 1
+      exact (injective_inflation_two_of_subsingleton f hf j hjf M.coind₁ hMc
+        (subsingleton_continuousCohomology_res_coind₁ j hj M hM 0)).subsingleton
     · have : ContinuousSMul Q M₀.V := ⟨hM₀⟩
       exact exists_continuous_coboundaryTwo_eq_of_padic hcdQ z hz hc
   obtain ⟨y', rfl⟩ := hbs b
-  obtain ⟨y, hy⟩ := exists_isConnecting_right (isEmbedding_coindι M) (exact_coindι M)
-    (cochainsMap_coindπ_surjective M hM 1)
+  obtain ⟨y, hy⟩ := exists_isConnecting_right (cochainExact_coind M hM)
     (ContinuousCohomology.map f (invQι f hf (coindQuot M)) 1 y')
   refine ⟨y, ?_, fun h0 ↦ hb ?_⟩
   · have h := hres hy
@@ -310,18 +307,22 @@ theorem exists_cup_ne_zero [TotallyDisconnectedSpace Q]
   -- the product of `y'` and `x'` vanishes
   let T := invPairing f hf (invQ f hf (coindQuot M)) (invQι f hf (coindQuot M)) (shiftPairing P)
   have hT : T.cup 1 1 y' x' = 0 := by
-    refine eq_zero_of_inflation_two_eq_zero f hf j hjf _
-      (continuous_coindQuot_action _ (continuous_coindQuot_action M₂ hM₂))
-      (subsingleton_continuousCohomology_one_coindQuot_coindQuot j hj M₂ hM₂ ?_) _ ?_
-    · have : FiniteDimensional ℚ_[p] (TopRep.res (j : N →* G) M₂).V :=
+    have hN₀ : Subsingleton (continuousCohomology 3 (TopRep.res (j : N →* G) M₂)) := by
+      have : FiniteDimensional ℚ_[p] (TopRep.res (j : N →* G) M₂).V :=
         inferInstanceAs (FiniteDimensional ℚ_[p] M₂.V)
       have : T2Space (TopRep.res (j : N →* G) M₂).V := inferInstanceAs (T2Space M₂.V)
       exact subsingleton_three hcdN _
         (hM₂.comp ((j.continuous.comp continuous_fst).prodMk continuous_snd))
-    · refine (T.cup_map (shiftPairing P) f (invQι f hf (coindQuot M)) (invQι f hf (coindQuot M))
-        (invQι f hf (coindQuot (coindQuot M₂))) (fun _ _ ↦ rfl) 1 1 y' x').trans ?_
-      rw [hx']
-      exact cup_shiftPairing_eq_zero hM₂ P hx₁ hy h0
+    have hN₁ := (cochainExact_res_coind j M₂ hM₂).subsingleton (m := 1) hN₀
+      (subsingleton_continuousCohomology_res_coind₁ j hj M₂ hM₂ 1)
+    have hN₂ := (cochainExact_res_coind j (coindQuot M₂) hM₂').subsingleton (m := 0) hN₁
+      (subsingleton_continuousCohomology_res_coind₁ j hj (coindQuot M₂) hM₂' 0)
+    refine injective_inflation_two_of_subsingleton f hf j hjf _
+      (continuous_coindQuot_action _ hM₂') hN₂ (Eq.trans ?_ (_root_.map_zero _).symm)
+    refine (T.cup_map (shiftPairing P) f (invQι f hf (coindQuot M)) (invQι f hf (coindQuot M))
+      (invQι f hf (coindQuot (coindQuot M₂))) (fun _ _ ↦ rfl) 1 1 y' x').trans ?_
+    rw [hx']
+    exact cup_shiftPairing_eq_zero hM₂ P hx₁ hy h0
   -- and so does its image under the edge maps
   obtain ⟨E₂, hE₂⟩ := exists_edgeTwoHom f hf j hjf hj hM₂ W₂ (e₂.trans (LinearEquiv.neg ℚ_[p]))
     fun g α hα z ↦ by
