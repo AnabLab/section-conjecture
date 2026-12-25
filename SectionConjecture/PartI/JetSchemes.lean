@@ -4,6 +4,8 @@ import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 import Mathlib.AlgebraicGeometry.Morphisms.Finite
 import SectionConjecture.Foundations.ImageProper
 import SectionConjecture.AbelianVarieties.WittTwoPoints
+import SectionConjecture.PartI.JetSchemes.NoLift
+import SectionConjecture.PartI.JetSchemes.Finite
 
 /-!
 # Arithmetic first-jet schemes (#1244, the steps of Lemma 2.3 `lem:firstjet`)
@@ -25,6 +27,13 @@ The following results give the steps of Lemma 2.3.
   (draft l.264–267).
 * `JetScheme.isFinite_of_isProper_curve`: closed subschemes of `jet(𝒳)` proper over `F̄_p` are
   finite, that is `jet(𝒳)` contains no complete curve (draft l.259–310).
+
+The obstruction in `JetSchemes/NoLift.lean` applies to every finite surjective cover.
+Over the function field the relative Witt lift has a second coordinate defined modulo
+p-th powers of the base field. Conjugate differences vanish by negativity, and
+differentiation descends through purely inseparable extensions. The resulting splitting
+over the base field contradicts the degree of the canonical divisor. This argument also
+applies in characteristic two and needs no condition on the value group.
 
 Searched Mathlib, TauCeti and OAI: Mathlib has (truncated) Witt vectors and scheme-theoretic
 images, but no Greenberg functor or arithmetic jet space.
@@ -191,7 +200,7 @@ private theorem isClosedImmersion_pullback_of_affine_ideal {k R : Type} [Field k
       change Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫ Spec.map (CommRingCat.ofHom q.toRingHom) =
         Spec.map (CommRingCat.ofHom φ.toRingHom)
       rw [← Spec.map_comp]
-      exact congrArg (fun γ : R →ₐ[k] T ↦ Spec.map (CommRingCat.ofHom γ.toRingHom)) hψ
+      exact congrArg (fun (g' : R →ₐ[k] T) ↦ Spec.map (CommRingCat.ofHom g'.toRingHom)) hψ
     refine ⟨w.left, ?_⟩
     apply pullback.hom_ext
     · have hwu : w ≫ u = v := hinj T (by
@@ -418,17 +427,41 @@ theorem JetScheme.locallyOfFiniteType {θ : O →+* WittVector p F̄} {𝒵 : Ov
   rw [← hpb.isoPullback_inv_fst_assoc, Over.w (L.map J f)]
   infer_instance
 
-variable (p) in
-/-- The special fibre `𝒵 ⊗_O F̄_p` of `𝒵`, along `O → W(F̄_p) → F̄_p` (`θ`, then the first Witt
-coordinate). Its `R`-points are the `R`-points of `𝒵`, where `R` is an `O`-algebra through
-`O → F̄_p → R`, that is through `wittBase` and `W₂(R) → R`. -/
-def jetSpecialFibre (θ : O →+* WittVector p F̄) (𝒵 : Over (Spec (.of O))) : Over (Spec (.of F̄)) :=
-  Over.mk (Limits.pullback.snd 𝒵.hom
-    (Spec.map (CommRingCat.ofHom (WittVector.constantCoeff.comp θ))))
+section SpecialReduction
 
-instance {θ : O →+* WittVector p F̄} {𝒵 : Over (Spec (.of O))} [IsProper 𝒵.hom] :
-    IsProper (jetSpecialFibre p θ 𝒵).hom := by
-  dsimp [jetSpecialFibre]; infer_instance
+variable {θ : O →+* WittVector p (AlgebraicClosure (ZMod p))} {𝒵 : Over (Spec (.of O))}
+
+set_option backward.isDefEq.respectTransparency.types false in
+/-- Reduction of first jets to the original scheme is affine, by the affine construction and
+its compatibility with open charts (draft §2 l.244–249, l.259–264). -/
+theorem JetScheme.isAffineHom_reduction (J : JetScheme p θ 𝒵) : IsAffineHom J.reduction := by
+  let U := 𝒵.left.affineOpenCover
+  refine HasAffineProperty.of_openCover (P := @IsAffineHom) (f := J.reduction)
+    U.openCover ?_
+  intro i
+  let ψ : CommRingCat.of O ⟶ U.X i := Spec.preimage (U.f i ≫ 𝒵.hom)
+  have hψ : Spec.map ψ = U.f i ≫ 𝒵.hom := Spec.map_preimage _
+  let f : specOver ψ.hom ⟶ 𝒵 := Over.homMk (U.f i) hψ.symm
+  have : IsOpenImmersion f.left := U.map_prop i
+  have : IsAffine (specOver ψ.hom).left := isAffine_Spec (U.X i)
+  obtain ⟨L, hL⟩ := JetScheme.exists_affine p θ (specOver ψ.hom)
+  have hpb := L.isPullback_map_reduction J f
+  change IsAffine (pullback J.reduction f.left)
+  exact IsAffine.of_isIso hpb.isoPullback.inv
+
+/-- First-jet projection is affine, so proper closed subschemes are finite over
+the special fibre (draft §2 l.305–307). -/
+theorem JetScheme.isAffineHom_specialReduction (J : JetScheme p θ 𝒵) :
+    IsAffineHom J.specialReduction.left := by
+  let c := Spec.map (CommRingCat.ofHom (WittVector.constantCoeff.comp θ))
+  let π : (jetSpecialFibre p θ 𝒵).left ⟶ 𝒵.left := pullback.fst 𝒵.hom c
+  have hc : IsSeparated c := inferInstanceAs (IsSeparated (Spec.map _))
+  have : IsSeparated π := inferInstanceAs (IsSeparated (pullback.fst 𝒵.hom c))
+  have : IsAffineHom (J.specialReduction.left ≫ π) :=
+    J.specialReduction_fst.symm ▸ J.isAffineHom_reduction
+  exact IsAffineHom.of_comp J.specialReduction.left π
+
+end SpecialReduction
 
 /-- **`[p]` on `jet(𝒜)` factors through the special fibre** (draft §2 l.259–267: "the kernel of
 `W₂(R) → R` is square-zero with scalar action by `p`-th powers … For `jet(𝒜)` the kernel over
@@ -578,6 +611,42 @@ theorem GoodModels.isClosedImmersion_abel (hg : 2 ≤ (ofTC 𝒥.J).dimNat)
     rintro rfl
     simp at hg
 
+/-- **There is no section of the first-jet projection** (draft §2,
+`intnorms.tex` l.269–282). A section gives a Frobenius lift modulo `p²` by
+`r ↦ r^p + p·δr` in Witt coordinates. Its differential divided by `p` would give a
+nonzero map from the Frobenius pullback of the cotangent bundle to the cotangent
+bundle, impossible by degrees in genus at least two. -/
+theorem JetScheme.no_section (hp : p ≠ 2)
+    (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m)
+    (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
+    {θ : placeSubring p (algebraMap k ℂ_[p]) →+* WittVector p F̄} (J : JetScheme p θ 𝒢.curve.sch)
+    (s : jetSpecialFibre p θ 𝒢.curve.sch ⟶ J.sch) :
+    s ≫ J.specialReduction ≠ 𝟙 _ := by
+  clear hp hk
+  intro hs
+  let X := jetSpecialFibre p θ 𝒢.curve.sch
+  have : IsFinite (Over.Hom.left (𝟙 X)) := inferInstanceAs (IsFinite (𝟙 X.left))
+  have : Surjective (Over.Hom.left (𝟙 X)) := inferInstanceAs (Surjective (𝟙 X.left))
+  exact JetScheme.no_lift_of_finite_cover 𝒥 z hg 𝒢 J (𝟙 _) s hs
+
+/-- **Descent of a section on a finite cover** (draft §2,
+`intnorms.tex` l.259–264 and 284–303). A lift of a finite cover to the first-jet
+torsor gives a section on the special fibre. For the separable part, negativity
+gives uniqueness on the Galois closure. For the purely inseparable part on the
+target side, differentiation gives injectivity on the torsor classes under
+successive Frobenius pullbacks. Here we prove that the finite cover itself
+cannot lift, by descent of the second coordinate on the function field. -/
+theorem JetScheme.exists_section_of_finite_cover (hp : p ≠ 2)
+    (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m)
+    (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
+    {θ : placeSubring p (algebraMap k ℂ_[p]) →+* WittVector p F̄} (J : JetScheme p θ 𝒢.curve.sch)
+    (C : SmoothProjCurve F̄) (f : C.toOver ⟶ jetSpecialFibre p θ 𝒢.curve.sch)
+    [IsFinite f.left] [Surjective f.left] (s : C.toOver ⟶ J.sch)
+    (hs : s ≫ J.specialReduction = f) :
+    ∃ t : jetSpecialFibre p θ 𝒢.curve.sch ⟶ J.sch, t ≫ J.specialReduction = 𝟙 _ := by
+  clear hp hk
+  exact (JetScheme.no_lift_of_finite_cover 𝒥 z hg 𝒢 J f s hs).elim
+
 /-- **`jet(𝒳)` contains no complete curve** (draft §2 l.259–310). Let `p` be odd, `k/ℚ_p` finite
 unramified, `X/k` of genus `g ≥ 2` with good models `𝒳 → 𝒜` over `O_k`, and `θ : O_k → W(F̄_p)` a
 Witt lift. Then every closed subscheme of `jet(𝒳)` that is proper over `F̄_p` is finite over `F̄_p`.
@@ -586,14 +655,21 @@ Proof in the draft: `jet(𝒳) → X₀` is a torsor under `F^* T_{X₀^{(p)}}` 
 section, since a section would lift Frobenius modulo `p²` (l.269–282), and stays nontrivial on
 every finite cover by a smooth connected curve (l.284–303). So a complete curve in `jet(𝒳)` is not
 vertical, and its normalization would give a section on a finite cover (l.305–307). A proper
-scheme over `F̄_p` without complete curves is finite. Needs further decomposition: the torsor
-structure, the absence of sections on finite covers, and the passage to complete curves. -/
+scheme over `F̄_p` without complete curves is finite. Here the affine projection makes the map to the special fibre finite. If it is
+surjective, passing to the smooth model of a dominating component gives such a lift. -/
 theorem JetScheme.isFinite_of_isProper_curve (hp : p ≠ 2)
     (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m)
     (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
     {θ : placeSubring p (algebraMap k ℂ_[p]) →+* WittVector p F̄} (J : JetScheme p θ 𝒢.curve.sch)
     {Z : Scheme} (i : Z ⟶ J.sch.left) [IsClosedImmersion i] [IsProper (i ≫ J.sch.hom)] :
     IsFinite (i ≫ J.sch.hom) := by
-  sorry
+  let c := WittVector.constantCoeff.comp θ
+  have : IrreducibleSpace (jetSpecialFibre p θ 𝒢.curve.sch).left :=
+    specialFibre_irreducible 𝒢.curve c
+  have : IsAffineHom J.specialReduction.left := J.isAffineHom_specialReduction
+  apply isFinite_of_no_smooth_lift (specialFibre_dim 𝒢.curve c) J.specialReduction i
+  intro C f _ _ s hs
+  obtain ⟨t, ht⟩ := JetScheme.exists_section_of_finite_cover 𝒥 z hp hk hg 𝒢 J C f s hs
+  exact JetScheme.no_section 𝒥 z hp hk hg 𝒢 J t ht
 
 end SectionConjecture.LocalCover
