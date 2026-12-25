@@ -339,14 +339,15 @@ class LightBuild(unittest.TestCase):
         pr = {"a": ("S.A", "theorem", "1", None), "new": ("S.A", "theorem", "3", None)}
 
         def ask(why, pr, **moved):
-            return light.objections(why, base, pr, {"S.A"}, **moved)
+            return light.objections(why, base, pr, {"S.A"}, {"S.A", "S.B"}, **moved)
         self.assertEqual(ask([], pr), [])
-        self.assertTrue(ask(["adds the open goal new"], pr))  # reviewers see a full build
-        self.assertTrue(ask(["changes theorem a"], pr))
+        self.assertEqual(ask(["adds the open goal new"], pr), [])
+        self.assertEqual(ask(["adds the open goal new", "changes theorem a"], pr), ["changes theorem a"])
         self.assertTrue(ask(["could not compare with main (x)"], pr))
         clash = {**pr, "d": ("S.A", "theorem", "9", None)}  # S.D has it too: both can't be imported
         self.assertTrue(ask([], clash))
         self.assertEqual(ask([], clash, moved={"S.D"}), [])  # main may have moved it here
+        self.assertEqual(ask([], {**pr, "d": ("S.B", "theorem", "2", None)}), [])  # main has it twice
 
 
 class QueueCompare(unittest.TestCase):
