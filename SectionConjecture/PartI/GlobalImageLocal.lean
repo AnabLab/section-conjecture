@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.LevelPoitouTate
+import SectionConjecture.PartI.LocalGradedPieces
 import SectionConjecture.PartI.LocalLevelEdge
 import SectionConjecture.PartI.LocalPairing
 import SectionConjecture.PartI.MetroClassesLim
@@ -225,7 +226,68 @@ theorem finrank_H2_ratTwist_of_isOpen (hF : IsCurveFunctionField K F) (hg : 2 �
         (TopRep.res ((localToGlobal (ρ := ρ) p π k ι).comp U.subtype) (ratTwistRep p χ 1))) =
       2 + 2 * ((1 + (genus K F - 1) * (U.comap (OuterPullback.incl _)).index) *
         (U.map (OuterPullback.proj _)).index * Module.finrank ℚ_[p] k) := by
-  sorry
+  let φ := (ratChar p χ).comp (π.comp (Standard.decompHom ι).toMonoidHom)
+  have hφ (σ : Field.absoluteGaloisGroup k) : (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) := by
+    rw [← hcyc]
+    rfl
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
+  have : CompactSpace (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (CompactSpace Gal(AlgebraicClosure k/k))
+  have : T2Space (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+  have := OuterPullback.compactSpace (localOuter p π k ι (ρ := ρ)) hD
+    (continuous_localOuter p π k ι hF hπ)
+  -- `finrank_range_resGeomTwist` assumes `ρ` continuous; the topology on `G` does not enter
+  -- `Π_v`, so take it discrete.
+  have ha : Module.finrank ℚ_[p] (LinearMap.range (resGeomTwist p π k ι φ U)) = 1 := by
+    let : TopologicalSpace G := ⊥
+    have : DiscreteTopology G := ⟨rfl⟩
+    exact finrank_range_resGeomTwist p π k ι φ p hF hg continuous_of_discreteTopology hπ hφ U hU
+  have hb2 := finrank_ker_resGeomTwist_quotient p π k ι φ hF hg hπ hφ U hU
+  have hN := (Submodule.comapSubtypeEquivOfLe (range_inflTwist_le_ker p π k ι φ U)).finrank_eq.trans
+    (finrank_range_inflTwist p π k ι φ hF hg hπ hφ U hU)
+  have hU0 : U.index ≠ 0 := by
+    have := Subgroup.quotient_finite_of_isOpen U hU
+    exact Subgroup.index_ne_zero_of_finite
+  have hL0 : (U.map (OuterPullback.proj _)).index ≠ 0 := fun h ↦
+    hU0 (Nat.eq_zero_of_zero_dvd
+      (h ▸ Subgroup.index_map_dvd (H := U) (OuterPullback.proj_surjective _)))
+  have hΔ0 : (U.comap (OuterPullback.incl _)).index ≠ 0 := by
+    have := Subgroup.quotient_finite_of_isOpen (U.comap (OuterPullback.incl _))
+      (hU.preimage (OuterPullback.continuous_incl (localOuter p π k ι (ρ := ρ))))
+    exact Subgroup.index_ne_zero_of_finite
+  have hk0 : Module.finrank ℚ_[p] k ≠ 0 := Module.finrank_pos.ne'
+  have hmid : 0 < 2 * ((1 + (genus K F - 1) * (U.comap (OuterPullback.incl _)).index) *
+      (U.map (OuterPullback.proj _)).index * Module.finrank ℚ_[p] k) :=
+    Nat.pos_of_ne_zero (mul_ne_zero two_ne_zero (mul_ne_zero (mul_ne_zero (by omega) hL0) hk0))
+  have : FiniteDimensional ℚ_[p] (LinearMap.range (resGeomTwist p π k ι φ U)) :=
+    Module.finite_of_finrank_pos (by omega)
+  have : FiniteDimensional ℚ_[p]
+      ((LinearMap.range (inflTwist p π k ι φ U)).comap
+        (LinearMap.ker (resGeomTwist p π k ι φ U)).subtype) :=
+    Module.finite_of_finrank_pos (by omega)
+  have : FiniteDimensional ℚ_[p] (LinearMap.ker (resGeomTwist p π k ι φ U) ⧸
+      ((LinearMap.range (inflTwist p π k ι φ U)).comap
+        (LinearMap.ker (resGeomTwist p π k ι φ U)).subtype)) :=
+    Module.finite_of_finrank_pos (by omega)
+  have : FiniteDimensional ℚ_[p] (LinearMap.ker (resGeomTwist p π k ι φ U)) :=
+    Module.Finite.of_submodule_quotient
+      ((LinearMap.range (inflTwist p π k ι φ U)).comap
+        (LinearMap.ker (resGeomTwist p π k ι φ U)).subtype)
+  have : FiniteDimensional ℚ_[p] (continuousCohomology 2 (twistOpen p π k ι φ U 1)) :=
+    Module.Finite.of_exact (f := (LinearMap.ker (resGeomTwist p π k ι φ U)).subtype)
+      (g := (resGeomTwist p π k ι φ U).rangeRestrict)
+      (LinearMap.exact_iff.mpr (by rw [LinearMap.ker_rangeRestrict, Submodule.range_subtype]))
+      (LinearMap.surjective_rangeRestrict _)
+  have e0 : Module.finrank ℚ_[p] (continuousCohomology 2
+      (TopRep.res ((localToGlobal (ρ := ρ) p π k ι).comp U.subtype) (ratTwistRep p χ 1))) =
+      Module.finrank ℚ_[p] (continuousCohomology 2 (twistOpen p π k ι φ U 1)) := rfl
+  have e1 := LinearMap.finrank_range_add_finrank_ker (resGeomTwist p π k ι φ U)
+  have e2 := Submodule.finrank_quotient_add_finrank
+    ((LinearMap.range (inflTwist p π k ι φ U)).comap
+        (LinearMap.ker (resGeomTwist p π k ι φ U)).subtype)
+  omega
 
 /-- **Restriction to `Δ`, orbit by orbit** (draft §5, splitglobal.tex l.320–324 and l.338–346,
 "By Shapiro … Locally it is the corresponding sum over all `w ∣ v`"). Let `P ≤ Γ` be open of
