@@ -7,7 +7,7 @@ import TauCeti.Data.ZMod.TrivialAction
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Brauer.KummerCorestriction
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Local.DualityTrivialZMod
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Duality.DimensionShifting
-import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Duality.OpenSubgroup
+import SectionConjecture.Ported.TauCeti.ContCohomology.DualityOpenSubgroup
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.FiniteCohomology
 
@@ -83,6 +83,18 @@ open ContCohomology
 variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   {n : ℕ}
 
+/-- **`μₙ` is cyclic of order `n`** for `n` invertible in `K`: the `n`th roots of unity of `Kˢ`
+are additively isomorphic to `ℤ/nℤ`. The isomorphism is not canonical; it amounts to a choice of
+primitive `n`th root of unity in `Kˢ`. Copied from the upstream
+`TauCeti/FieldTheory/GaloisCohomology/Coefficients.lean`, with `natCard_kummerCoeff` inlined. -/
+private def kummerCoeffAddEquivZMod {n : ℕ} (hn : IsUnit (n : K)) : KummerCoeff K n ≃+ ZMod n :=
+  have : NeZero (n : K) := ⟨hn.ne_zero⟩
+  have : NeZero n := NeZero.of_neZero_natCast K
+  addEquivOfAddCyclicCardEq <| by
+    rw [Nat.card_zmod]
+    exact (Nat.card_congr Additive.toMul).trans
+      (HasEnoughRootsOfUnity.natCard_rootsOfUnity (SeparableClosure K) n)
+
 /-- An open subgroup `V` of `G_K` acting trivially on `μₙ` is the absolute Galois group of a local
 field containing a primitive `n`th root of unity: a statement about such a field and a topological
 copy of its absolute Galois group holds for `V`. The field is the fixed field of `V`. -/
@@ -107,7 +119,7 @@ private theorem of_isOpen_of_smul_kummerCoeff_eq_self (hn : IsUnit (n : K))
   let _ := finiteExtensionNormedFieldTopology K E
   have := finiteExtension_isNonarchimedeanLocalField K E
   -- A primitive `n`th root of unity of `Kˢ` is fixed by `V`, so it lies in `E`.
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (SeparableClosure K) n
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.prim (M := SeparableClosure K) (n := n)
   have hζE : ζ ∈ E := by
     rw [← InfiniteGalois.fixedField_fixingSubgroup E, IntermediateField.mem_fixedField_iff]
     intro σ hσ
@@ -154,6 +166,8 @@ theorem dualityMap_bijective_of_smul_kummerCoeff_eq_self :
     (dualityMap2_bijective_iff_of_bijective hf).2
       (dualityMap2_bijective_of_isPrimitiveRoot hζ φ htriv A hA hAV)⟩
 
+-- Elaboration against the pinned TauCeti API exceeds the default heartbeat budget.
+set_option maxHeartbeats 400000 in
 /-- **Tate's duality on a module coinduced from an open subgroup acting trivially on `μₙ`.** Let
 `V` be an open subgroup of `G_K` acting trivially on `μₙ`, for `n` invertible in the local field
 `K`, and `A` a finite discrete `V`-module killed by `n` on which `V` acts trivially. Then the three
@@ -189,6 +203,8 @@ variable (hn : IsUnit (n : K)) (V : Subgroup (AbsoluteGaloisGroup K))
 
 include hn hV hVN hA hAV
 
+-- Elaboration against the pinned TauCeti API exceeds the default heartbeat budget.
+set_option maxHeartbeats 400000 in
 /-- The three duality maps of `G_K` with coefficients in `μₙ` are bijective on `A` once an open
 normal subgroup `V` acts trivially on `A` and on `μₙ`: dimension shifting along
 `0 → A → Coind_V^{G_K} A → C → 0`, from Tate's duality on the coinduced modules. -/
