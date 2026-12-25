@@ -62,6 +62,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Comparison`](../SectionConjecture/LogBound/Comparison.lean) · [`RankTable`](../SectionConjecture/LogBound/RankTable.lean) · [`Numerical`](../SectionConjecture/LogBound/Numerical.lean) · [`Obstruction`](../SectionConjecture/LogBound/Obstruction.lean)
 
+### §§14–21 · [Which digit operations preserve a marked reading?](Proof-MarkedDigits.md)
+
+[A cleared isogeny and the measured moving lattice](Proof-ColdQuotient.md) · [trmark](../manuscript/trmark.tex) · [basischange](../manuscript/basischange.tex) · [trcal](../manuscript/trcal.tex)
+
 ### §§18, 21 and Appendix B · [How the scalar switches, shared roots and joint actions give the four receiver comparisons](Proof-ScalarJunction.md)
 
 [pocode](../manuscript/pocode.tex) · [fxgrid](../manuscript/fxgrid.tex) · [pojunction](../manuscript/pojunction.tex) · [pogate](../manuscript/pogate.tex) · [trlist](../manuscript/trlist.tex)
