@@ -1,7 +1,11 @@
 import SectionConjecture.Inputs.Classical
 import SectionConjecture.PartI.MarkedGraphs
 import SectionConjecture.PartI.MarkedTests
+import SectionConjecture.PartI.MarkedSection
+import SectionConjecture.PartI.LocalCentralizer
 import SectionConjecture.PartI.ResidueTwist
+import Mathlib.Tactic.Group
+import Mathlib.Topology.Algebra.OpenSubgroup
 
 /-!
 # Local descent of the marks
@@ -147,6 +151,60 @@ theorem exists_decomposition_lift_of_openSubgroup (ci : ClassicalInputs)
     (fun z hz ↦ hmax z fun h0 ↦ hz (by simp [h0])) hpt
   exact ⟨τ, hτ⟩
 
+/-- Suppose that two homomorphisms agree at `h` and at `g h g⁻¹`. Then `τ(g)⁻¹ σ(g)` commutes
+with `τ(h)`. This is the conjugation step of the centralizer argument in draft Lemma 8.2
+(`lem:graph`, cutjoint.tex l.167–168). -/
+theorem conj_inv_mul_eq_of_eq {G Q : Type*} [Group G] [Group Q] (σ τ : G →* Q) {g h : G}
+    (hh : σ h = τ h) (hgh : σ (g * h * g⁻¹) = τ (g * h * g⁻¹)) :
+    (τ g)⁻¹ * σ g * τ h * ((τ g)⁻¹ * σ g)⁻¹ = τ h := by
+  simp only [map_mul, map_inv, hh] at hgh
+  calc (τ g)⁻¹ * σ g * τ h * ((τ g)⁻¹ * σ g)⁻¹
+      = (τ g)⁻¹ * (σ g * τ h * (σ g)⁻¹) * τ g := by group
+    _ = (τ g)⁻¹ * (τ g * τ h * (τ g)⁻¹) * τ g := by rw [hgh]
+    _ = τ h := by group
+
+/-- **Equality of sections extends from an open subgroup** (draft Lemma 8.2, `lem:graph`,
+cutjoint.tex l.167–168). Let `S` and `T` be maps to `P`, multiplicative modulo a normal subgroup
+`N`, with the same image under `π`. Suppose that an element of `π.ker` that commutes modulo `N`
+with the image under `T` of some open subgroup lies in `N`. If `S` and `T` agree modulo `N` on an
+open subgroup `U`, they agree modulo `N` everywhere: `T(g)⁻¹ S(g)` commutes modulo `N` with `T(h)`
+for every `h` in `U ∩ g⁻¹ U g`. -/
+theorem mul_inv_mem_of_centralizer {G P Q : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [Group P] [Group Q] (π : P →* Q) (N : Subgroup P) [N.Normal]
+    (S T : G → P) (hπ : ∀ g, π (S g) = π (T g))
+    (hS : ∀ g h, S (g * h) * (S g * S h)⁻¹ ∈ N) (hT : ∀ g h, T (g * h) * (T g * T h)⁻¹ ∈ N)
+    (hcent : ∀ (V : OpenSubgroup G) (a : P), a ∈ π.ker →
+      (∀ g ∈ V, a * T g * a⁻¹ * (T g)⁻¹ ∈ N) → a ∈ N)
+    (U : OpenSubgroup G) (hU : ∀ g ∈ U, S g * (T g)⁻¹ ∈ N) (g : G) :
+    S g * (T g)⁻¹ ∈ N := by
+  let q := QuotientGroup.mk' N
+  have hq (x : P) : q x = 1 ↔ x ∈ N := QuotientGroup.eq_one_iff x
+  let σ : G →* P ⧸ N := MonoidHom.mk' (fun g ↦ q (S g)) fun g h ↦ by
+    have h1 : q (S (g * h) * (S g * S h)⁻¹) = 1 := (hq _).mpr (hS g h)
+    simpa only [map_mul, map_inv, mul_inv_eq_one] using h1
+  let τ : G →* P ⧸ N := MonoidHom.mk' (fun g ↦ q (T g)) fun g h ↦ by
+    have h1 : q (T (g * h) * (T g * T h)⁻¹) = 1 := (hq _).mpr (hT g h)
+    simpa only [map_mul, map_inv, mul_inv_eq_one] using h1
+  have hστ (h : G) (hh : h ∈ U) : σ h = τ h := by
+    have h1 : q (S h * (T h)⁻¹) = 1 := (hq _).mpr (hU h hh)
+    rw [map_mul, map_inv, mul_inv_eq_one] at h1
+    exact h1
+  let c : G →* G := (MulAut.conj g).toMonoidHom
+  have hc : Continuous c := by
+    change Continuous fun h : G ↦ g * h * g⁻¹
+    exact IsTopologicalGroup.continuous_conj g
+  have hker : (T g)⁻¹ * S g ∈ π.ker := by
+    rw [MonoidHom.mem_ker, map_mul, map_inv, hπ, inv_mul_cancel]
+  have hN : (T g)⁻¹ * S g ∈ N := by
+    refine hcent (U ⊓ U.comap c hc) _ hker fun h hh ↦ (hq _).mp ?_
+    obtain ⟨h1, h2⟩ := OpenSubgroup.mem_inf.mp hh
+    have h3 : g * h * g⁻¹ ∈ U := OpenSubgroup.mem_comap.mp h2
+    have h4 : (τ g)⁻¹ * σ g * τ h * ((τ g)⁻¹ * σ g)⁻¹ = τ h :=
+      conj_inv_mul_eq_of_eq σ τ (hστ h h1) (hστ _ h3)
+    simp only [map_mul, map_inv]
+    exact mul_inv_eq_one.mpr h4
+  exact (inferInstance : N.Normal).mem_comm hN
+
 /-- **Equality of local sections descends** (draft Lemma 8.2, `lem:graph`, cutjoint.tex
 l.167–168: "Equality of local sections descends by the same centralizer argument"; l.141–144: the
 geometric centralizer of an abelian section "is zero over … a finite extension of a local field,
@@ -183,6 +241,30 @@ theorem _root_.SectionConjecture.MarkedPlace.mul_inv_mem_of_openSubgroup (ci : C
     s (φE.autCongr (((SAV.Place.finite w).lift E).res g)) *
         (fE (φE.autCongr (((SAV.Place.finite w).lift E).res g)))⁻¹ ∈
       (⁅(pi1Res E FE).ker, (pi1Res E FE).ker⁆ : Subgroup (Pi1 E FE)).topologicalClosure := by
-  sorry
+  have _ := ci
+  have _ := hg
+  let N := (⁅(pi1Res E FE).ker, (pi1Res E FE).ker⁆ : Subgroup (Pi1 E FE)).topologicalClosure
+  have : N.Normal := Subgroup.is_normal_topologicalClosure _
+  have hS (γ δ : SAV.GK (SAV.Place.finite w).Completion) :
+      s (φE.autCongr (((SAV.Place.finite w).lift E).res (γ * δ))) *
+        (s (φE.autCongr (((SAV.Place.finite w).lift E).res γ)) *
+          s (φE.autCongr (((SAV.Place.finite w).lift E).res δ)))⁻¹ ∈ N := by
+    rw [Z.local_mul hFE hZ γ δ, mul_inv_cancel]
+    exact N.one_mem
+  have hT (γ δ : SAV.GK (SAV.Place.finite w).Completion) :
+      fE (φE.autCongr (((SAV.Place.finite w).lift E).res (γ * δ))) *
+        (fE (φE.autCongr (((SAV.Place.finite w).lift E).res γ)) *
+          fE (φE.autCongr (((SAV.Place.finite w).lift E).res δ)))⁻¹ ∈ N := by
+    have hρ : φE.autCongr (((SAV.Place.finite w).lift E).res (γ * δ)) =
+        φE.autCongr (((SAV.Place.finite w).lift E).res γ) *
+          φE.autCongr (((SAV.Place.finite w).lift E).res δ) := by
+      rw [map_mul, map_mul]
+    rw [hρ]
+    exact hab _ _
+  exact mul_inv_mem_of_centralizer (pi1Res E FE) N
+    (fun γ ↦ s (φE.autCongr (((SAV.Place.finite w).lift E).res γ)))
+    (fun γ ↦ fE (φE.autCongr (((SAV.Place.finite w).lift E).res γ)))
+    (fun γ ↦ (Z.local_res γ).trans (hres _).symm) hS hT
+    (fun V _ ha hc ↦ local_mem_closure_commutator hFE fE hres φE w V ha hc) U hU g
 
 end SectionConjecture.PartI
