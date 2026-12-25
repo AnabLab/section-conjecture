@@ -16,7 +16,7 @@ Let `P : M × M → M₂` be a pairing of continuous representations of `G`. Wri
 
 namespace SectionConjecture.Standard.MiddleCup
 
-open CategoryTheory TauCeti ContinuousCohomology
+open CategoryTheory TauCeti _root_.ContinuousCohomology TauCeti.ContinuousCohomology
 open SectionConjecture.Foundations SectionConjecture.Foundations.ContinuousCoinduction
 open SectionConjecture.Foundations.CornerShift
 open TauCeti.ContinuousCohomology (coeffMap degreeZeroClass)

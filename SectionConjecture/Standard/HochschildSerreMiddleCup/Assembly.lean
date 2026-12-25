@@ -25,7 +25,7 @@ edge map `M₁ᴺ → H¹(N, M)`. The two steps are:
 
 namespace SectionConjecture.Standard.MiddleCup
 
-open CategoryTheory TauCeti ContinuousCohomology
+open CategoryTheory TauCeti _root_.ContinuousCohomology TauCeti.ContinuousCohomology
 open SectionConjecture.Foundations SectionConjecture.Foundations.ContinuousCoinduction
 open SectionConjecture.Foundations.CornerShift
 open TauCeti.ContinuousCohomology (coeffMap)
