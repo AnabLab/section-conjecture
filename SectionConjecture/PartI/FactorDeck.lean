@@ -34,9 +34,9 @@ as `0`.
 
 Proof:
 * `ρ(t)` commutes with `E_n`, the image of `retainedNum` in the commutative ring `ℤ[T_n]`. So
-  `ρ(t) ∘ i` maps `F_n` into the image of `E_n`, which is `i(F_n)`, and factors through the
-  closed immersion `i` (`IsClosedImmersion.lift`, Stacks 01HP; compare the private
-  `lift_abelian_closed_immersion` in PartI/SplitField/Image.lean) as `i ∘ β(t)`. Then
+  `ρ(t) ∘ i` maps `F_n` into the image of `E_n`, which is `i(F_n)`. As `F_{n,K̄}` is reduced,
+  it factors through the closed immersion `i` (Stacks 0356, `IsClosedImmersion.lift`; compare
+  the private `lift_abelian_closed_immersion` in PartI/SplitField/Image.lean) as `i ∘ β(t)`. Then
   `i ∘ β(t) ∘ a = ρ(t) ∘ E_n = E_n ∘ ρ(t) = i ∘ a ∘ ρ(t)`, and `i` is a monomorphism, so
   `β(t) ∘ a = a ∘ ρ(t)`. This determines `β(t)`, as `a` is an epimorphism, so `β` is a
   homomorphism.
