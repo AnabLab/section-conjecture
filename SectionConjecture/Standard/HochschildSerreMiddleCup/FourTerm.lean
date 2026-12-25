@@ -168,7 +168,8 @@ theorem coeffMap_surjective (σ : W → Z) (hσ : Continuous σ) (hEσ : ∀ w, 
     rw [_root_.map_sub]
     linear_combination (norm := abel) -h1
   obtain ⟨b, hbc, hb⟩ := (cocycleClass₂_eq_zero_iff hY ⟨_, hD₂⟩).1 (Subsingleton.elim _ _)
-  have hKb (g h : Q) : K.hom (D (g, h)) = Z.ρ g (K.hom (b h)) - K.hom (b (g * h)) + K.hom (b g) := by
+  have hKb (g h : Q) : K.hom (D (g, h)) =
+      Z.ρ g (K.hom (b h)) - K.hom (b (g * h)) + K.hom (b g) := by
     have h1 := congrArg K.hom (hb g h)
     change K.hom (D (g, h) - J.hom (β (g, h))) = _ at h1
     rwa [_root_.map_sub, hJK.apply_apply_eq_zero, sub_zero, _root_.map_add, _root_.map_sub,

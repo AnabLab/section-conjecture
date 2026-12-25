@@ -13,14 +13,14 @@ is not inflated from `Q` has a nonzero product in `H⁴(G, M₂)` with a class t
 on `N`.
 
 Write `M₁ = C(G, M) ⧸ M`. A class `x` that restricts to zero on `N` is the connecting image of the
-inflation of some `x̃ ∈ H¹(Q, M₁ᴺ)`, and its image in `H¹(Q, H¹(N, M))` is that of `x̃` under the edge
-map `M₁ᴺ → H¹(N, M)`. The two steps are:
+inflation of some `x̃ ∈ H¹(Q, M₁ᴺ)`, and its image in `H¹(Q, H¹(N, M))` is that of `x̃` under the
+edge map `M₁ᴺ → H¹(N, M)`. The two steps are:
 
 * the sequence `0 → Mᴺ → C(G, M)ᴺ → M₁ᴺ → H¹(N, M) → 0` satisfies the hypotheses of `FourTerm.lean`
   (`exists_lift_coind`), so that image vanishes only if `x` is inflated, and every class of
   `H¹(Q, H¹(N, M))` is such an image;
-* `x ⌣ y = 0` implies `ỹ ⌣ x̃ = 0` in `H²(Q, (M₂)₂ᴺ)`, as inflation to `H²(G, (M₂)₂)` is injective, and
-  the edge map `(M₂)₂ᴺ → H²(N, M₂)` takes this product to that of the images of `x` and `y`.
+* `x ⌣ y = 0` implies `ỹ ⌣ x̃ = 0` in `H²(Q, (M₂)₂ᴺ)`, as inflation to `H²(G, (M₂)₂)` is injective,
+  and the edge map `(M₂)₂ᴺ → H²(N, M₂)` takes this product to that of the images of `x` and `y`.
 -/
 
 namespace SectionConjecture.Standard.MiddleCup

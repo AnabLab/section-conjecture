@@ -129,8 +129,9 @@ theorem edgeTwo_shiftPairing (P : TopPairing M M M₂) (u v : (invQ f hf (coindQ
   have a4 : ∀ w x, (resκ j (coindQuot M₂)).hom
       (((coindPairing (quotPairing P).flip).res (j : N →* G)).bil w x) =
         ((shiftPairing P).res (j : N →* G)).bil w ((resκ j M).hom x) := fun _ _ ↦ rfl
-  obtain ⟨s, h1, h2⟩ := exists_isConnecting_cup (P.res (j : N →* G)) ((coindPairing P).res (j : N →* G))
-    ((quotPairing P).res (j : N →* G)) a1 a2 ((coindPairing (quotPairing P).flip).res (j : N →* G))
+  obtain ⟨s, h1, h2⟩ := exists_isConnecting_cup (P.res (j : N →* G))
+    ((coindPairing P).res (j : N →* G)) ((quotPairing P).res (j : N →* G)) a1 a2
+    ((coindPairing (quotPairing P).flip).res (j : N →* G))
     ((shiftPairing P).res (j : N →* G)) a3 a4 hu hv
   have e0 : ((shiftPairing P).res (j : N →* G)).cup 0 0 (invClass f hf j hjf (coindQuot M) u)
       (invClass f hf j hjf (coindQuot M) v) =

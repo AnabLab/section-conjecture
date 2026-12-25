@@ -351,8 +351,8 @@ end Continuity
 
 section Norm
 
-/-- The norm `‖e v‖` on `V`, for `e` a linear embedding in a normed space, with the given topology of
-`V`. -/
+/-- The norm `‖e v‖` on `V`, for `e` a linear embedding in a normed space, with the given topology
+of `V`. -/
 @[reducible]
 noncomputable def normOfEmbedding {K V F : Type} [Ring K] [AddCommGroup V] [Module K V]
     [t : TopologicalSpace V] [NormedAddCommGroup F] [Module K F] (e : V →ₗ[K] F)
