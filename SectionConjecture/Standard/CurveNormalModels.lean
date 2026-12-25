@@ -7,6 +7,7 @@ import SectionConjecture.PartI.KummerGenus
 import SectionConjecture.Curves.Places
 import SectionConjecture.Standard.CurveNormalModelJoin
 import SectionConjecture.Standard.ReducedCurvePicZero
+import SectionConjecture.Standard.NormalModelBaseChange
 import TauCeti.FieldTheory.FunctionField.Basic
 
 /-!
@@ -333,8 +334,14 @@ ramification index `1` (as in `NormalModel.isReduced_specialFibre`). Let `K'/K` 
 `O' ⊆ K'` a discrete valuation ring over `O` with separable residue extension. Then
 `𝒳' = 𝒳 ⊗_O O'` is integral and normal.
 
-Proof in the literature: Serre's criterion, `R₁` and `S₂` (The Stacks Project, Lemma 10.157.4,
-Tag 031S).
+Proof here, with the uniformizer `ϖ` of `O'`, so for ramified `O'/O` as well: `𝒳'` is flat over
+`O'`, its generic fibre is the smooth curve `X_{K'}`, and its special fibre is `𝒳_s ⊗_κ κ'`,
+reduced as `𝒳_s` is (`NormalModel.isReduced_fibre_residueField`) and `κ'/κ` is separable. A flat
+scheme over a discrete valuation ring with these fibres is integral and normal
+(`isIntegral_stalkwiseNormal_of_flat_of_isReduced`).
+
+Another proof in the literature: Serre's criterion, `R₁` and `S₂` (The Stacks Project,
+Lemma 10.157.4, Tag 031S).
 * `O'` is finite and free over `O`, as `O` is henselian and excellent, so `𝒳' → 𝒳` is finite flat,
   and `𝒳'` is flat over `O'` with integral generic fibre `X_{K'}`; so `𝒳'` is integral.
 * `R₁`: the generic fibre is smooth. A point of codimension `1` on the special fibre lies over the
@@ -361,7 +368,48 @@ theorem NormalModel.isIntegral_stalkwiseNormal_baseChange [CharZero K]
         (Spec.map (CommRingCat.ofHom (FundamentalInequality.toMap hO')))) ∧
       OAI.NumericalDimensionOne.StalkwiseNormal (pullback 𝒳.sch.hom
         (Spec.map (CommRingCat.ofHom (FundamentalInequality.toMap hO')))) := by
-  sorry
+  let := FundamentalInequality.residueAlgebra hO'
+  have := FundamentalInequality.finiteDimensional hO'
+  set φ := FundamentalInequality.toMap hO'
+  set g := Spec.map (CommRingCat.ofHom φ)
+  -- the generic fibre of `𝒳 ⊗_O O'` is `X_{K'}`
+  have hK : Spec.map (CommRingCat.ofHom (algebraMap O' K')) ≫ g =
+      Spec.map (CommRingCat.ofHom (algebraMap K K')) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap O K)) := by
+    simp only [g, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    rfl
+  let eK := pullbackLeftPullbackSndIso 𝒳.sch.hom g _ ≪≫ pullback.congrHom rfl hK ≪≫
+    (pullbackLeftPullbackSndIso 𝒳.sch.hom _ _).symm ≪≫
+    (Over.forget _).mapIso ((baseChangeOver K K').mapIso 𝒳.generic) ≪≫
+    Iso.refl (X.baseChangeCurve K').toOver.left
+  have := (X.baseChangeCurve K').geometricallyIntegral
+  have : IsIntegral (X.baseChangeCurve K').toOver.left :=
+    GeometricallyIntegral.isIntegral_of_subsingleton (X.baseChangeCurve K').toOver.hom
+  have : OAI.NumericalDimensionOne.StalkwiseNormal (X.baseChangeCurve K').toOver.left :=
+    ⟨SmoothProjCurve.isIntegrallyClosed_stalk (X.baseChangeCurve K')⟩
+  -- the special fibre of `𝒳 ⊗_O O'` is `𝒳_s ⊗_κ κ'`
+  have hκ : Spec.map (CommRingCat.ofHom (residue O')) ≫ g =
+      Spec.map (CommRingCat.ofHom (algebraMap (ResidueField O) (ResidueField O'))) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap O (ResidueField O))) := by
+    simp only [g, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    congr 2
+  have hred := NormalModel.isReduced_fibre_residueField 𝒳 η hη he
+  have : IsReduced (pullback 𝒳.sch.hom
+      (Spec.map (CommRingCat.ofHom (algebraMap O (ResidueField O))))) := hred
+  have : GeometricallyReduced
+      (Spec.map (CommRingCat.ofHom (algebraMap (ResidueField O) (ResidueField O')))) :=
+    geometricallyReduced_Spec_map_of_isSeparable
+  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap (ResidueField O) (ResidueField O')))) :=
+    Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr inferInstance)
+  have : IsLocallyNoetherian (pullback 𝒳.sch.hom
+      (Spec.map (CommRingCat.ofHom (algebraMap O (ResidueField O))))) :=
+    LocallyOfFiniteType.isLocallyNoetherian (pullback.snd _ _)
+  let eκ := pullbackLeftPullbackSndIso 𝒳.sch.hom g _ ≪≫ pullback.congrHom rfl hκ ≪≫
+    (pullbackLeftPullbackSndIso 𝒳.sch.hom _ _).symm
+  exact isIntegral_stalkwiseNormal_of_flat_of_isReduced K' (pullback.snd 𝒳.sch.hom g)
+    (@isIntegral_of_isOpenImmersion _ _ eK.hom _ _ ⟨eK.inv (Nonempty.some inferInstance)⟩)
+    (stalkwiseNormal_of_isOpenImmersion eK.hom)
+    (isReduced_of_isOpenImmersion eκ.hom)
 
 /-- **Standard result.** (N8 of the split of S1, #1977.) Let `O` be a discrete valuation ring and
 `𝒳` a normal model of a smooth projective curve over its fraction field. Then the special fibre
