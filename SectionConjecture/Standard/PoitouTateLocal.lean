@@ -1,3 +1,4 @@
+import SectionConjecture.Standard.FiniteLocalDualityTwo
 import SectionConjecture.Standard.PoitouTateSequence
 
 /-!
@@ -23,6 +24,8 @@ open CategoryTheory PartI TauCeti TauCeti.ContCohomology
 variable (K : Type) [Field K] [NumberField K] (Kb : Type) [Field Kb] [Algebra K Kb]
   [IsAlgClosure K Kb] [CharZero Kb]
 
+-- The statement keeps the section's `[NumberField K]`, although the proof does not use it.
+set_option linter.unusedSectionVars false in
 /-- **Standard result.** Local Tate duality in degrees `(2, 0)`, for modules coming from
 `G_{K,S}`. Let `K` be a number field, `S` a finite set of rational primes, `M` a finite discrete
 `G_{K,S}`-module whose order has its prime factors in `S`, and `M^D = Hom(M, μ_{#M}(K_S))` its
@@ -44,7 +47,10 @@ DualityFiniteModule.lean`), with `H²(G_F, μₙ) ≃ ℤ/n` (`TauCeti.ClassFiel
 This statement is the transfer of `dualityMap2_kummerCoeff_bijective` and `h2MuEquivZMod` to `L`
 (with the topology of a finite extension of `ℚ_p`), to continuous cohomology, and to coefficients
 restricted from `G_{K,S}` along `decompHomS ι`. Searched Mathlib, TauCeti and openai/math for
-local duality on Mathlib's `continuousCohomology`: none. -/
+local duality on Mathlib's `continuousCohomology`: none.
+Proof: from `bijective_cup_two_zero_res_of_kummerCoeff`,
+`nonempty_continuousCohomology_two_res_addEquiv_zmod` and
+`exists_addEquiv_fixedPoints_ramKernel_kummerCoeff`. -/
 theorem bijective_cup_two_zero_and_card_h2_rootsOfUnity (S : Finset ℕ)
     (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
     [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
@@ -62,6 +68,17 @@ theorem bijective_cup_two_zero_and_card_h2_rootsOfUnity (S : Finset ℕ)
         (decompHomS ι (S : Set ℕ) : Field.absoluteGaloisGroup L →* GalS K Kb S)
         (ofDiscreteModule ℤ (GalS K Kb S)
           (FixedPoints.addSubgroup (ramKernel K Kb S) (RootsCoeff Kb (Nat.card M)))))) := by
-  sorry
+  let : ValuativeRel L := finiteExtensionValuativeRel ℚ_[p] L
+  let : TopologicalSpace L := finiteExtensionNormedFieldTopology ℚ_[p] L
+  have : IsNonarchimedeanLocalField L := finiteExtension_isNonarchimedeanLocalField ℚ_[p] L
+  have hn : Nat.card M ≠ 0 := Nat.card_pos.ne'
+  have hnL : IsUnit ((Nat.card M : ℕ) : L) := (Nat.cast_ne_zero.mpr hn).isUnit
+  obtain ⟨j, hj⟩ := exists_addEquiv_fixedPoints_ramKernel_kummerCoeff K Kb (S : Set ℕ) hn hS ι
+  obtain ⟨e⟩ := nonempty_continuousCohomology_two_res_addEquiv_zmod (decompHomS ι (S : Set ℕ))
+    hnL j hj
+  refine ⟨bijective_cup_two_zero_res_of_kummerCoeff (decompHomS ι (S : Set ℕ)) hnL j hj M
+    fun _ ↦ card_nsmul_eq_zero', ?_, ?_⟩
+  · rw [Nat.card_congr e.toEquiv, Nat.card_zmod]
+  · exact isAddCyclic_of_surjective e.symm e.symm.surjective
 
 end SectionConjecture.Standard

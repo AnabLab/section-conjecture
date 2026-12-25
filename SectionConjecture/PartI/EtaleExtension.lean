@@ -16,6 +16,11 @@ its primes over `𝔪_A` are valuation rings with the value group of `A`.
 * `valuation_and_residue`: every valuation subring `V` of `L` over `A` is the image of such a
   localization. So every value of `V` on `Lˣ` is a value on `Kˣ`, and `κ(V)` is generated as a
   field by the residues of `A` and of `θ`. This gives D4.1 (`isDefinedOver_of_etaleGenerator`).
+* `exists_comap_eq_of_isRoot`: if `[L : K] = deg P`, a root `c ∈ κ(A)` of `P̄` gives an extension
+  `V` of `A` to `L` with residue field `κ(A)`, in which `θ` reduces to `c`. Hence
+  `exists_finset_of_splits`: if `P̄` splits over `κ(A)`, then `A` has `[L : K]` distinct
+  extensions to `L`, each with residue field `κ(A)`. This gives D4.2
+  (`exists_split_extensions_of_etale`).
 
 Also here: `OverInt.residueAlgHom`, the map `κ(w) → κ(w')` of `κ`-algebras for `w'` over `w`, and
 `mem_range_of_pow_mem`: an element that is separable over `F` and whose `q`-th power lies in `F`
@@ -280,6 +285,243 @@ theorem valuation_and_residue {θ : L} {P : A[X]} (hP : P.Monic)
       rw [hspec, map_mul, mul_div_cancel_left₀ _ hs0]
     rw [h2]
     exact div_mem (hEM r) (hEM s)
+
+/-- **The kernel of `Q ↦ Q(θ)` is `(P)`**, for `P ∈ A[X]` monic of degree `[L : K]` with
+`P(θ) = 0` and `θ` the generator of a power basis. -/
+theorem dvd_of_aeval_eq_zero (pb : PowerBasis K L) {P : A[X]} (hP : P.Monic)
+    (hθ : aeval pb.gen (P.map (algebraMap A K)) = 0) (hdeg : P.natDegree = pb.dim) {Q : A[X]}
+    (hQ : aeval pb.gen (Q.map (algebraMap A K)) = 0) : P ∣ Q := by
+  rw [← modByMonic_eq_zero_iff_dvd hP]
+  by_contra hne
+  have hmod : aeval pb.gen ((Q %ₘ P).map (algebraMap A K)) = 0 := by
+    have h := modByMonic_add_div Q P
+    rw [← h, Polynomial.map_add, Polynomial.map_mul, map_add, map_mul, hθ, zero_mul,
+      add_zero] at hQ
+    exact hQ
+  have h1 : (Q %ₘ P).map (algebraMap A K) ≠ 0 :=
+    (Polynomial.map_ne_zero_iff (IsFractionRing.injective A K)).mpr hne
+  have h3 := minpoly.degree_le_of_ne_zero K pb.gen h1 hmod
+  rw [pb.degree_minpoly, degree_map_eq_of_injective (IsFractionRing.injective A K)] at h3
+  have h4 := degree_modByMonic_lt Q hP
+  rw [degree_eq_natDegree hP.ne_zero, hdeg] at h4
+  exact absurd (h3.trans_lt h4) (lt_irrefl _)
+
+/-- **An extension of `A` for each root of `P̄`** (Stacks, Tag 0ASJ). Let `θ` generate `L/K`, with
+`θ` a root of a monic `P ∈ A[X]` of degree `[L : K]` whose reduction `P̄` is separable, and let
+`c ∈ κ(A)` be a root of `P̄`. Then `A` has an extension `V` to `L` with residue field `κ(A)`, in
+which `θ` reduces to `c`.
+
+Proof. Let `B = A[X, 1/g]/(P)` (`standardEtalePair`), `q` the kernel of `B → κ(A)`, `X ↦ c`, a
+prime over `𝔪_A`, and `h : B → L` the map with `X ↦ θ`. By Tag 0ASJ, `B_q` is a valuation ring.
+The elements of `B ∖ q` do not vanish at `θ`, since the kernel of `A[X] → L` is `(P)`
+(`dvd_of_aeval_eq_zero`). So `h` extends to `B_q → L`, and its image `V` is a valuation subring of
+`L`, as `L` is the fraction field of `A[θ]`. The maximal ideal of `B_q` maps into that of `V`,
+since `B_q` is local. Hence `V ∩ K = A`, `θ − a ∈ 𝔪_V` for every lift `a` of `c`, and
+`κ(V) = κ(q) = κ(A)`. -/
+theorem exists_comap_eq_of_isRoot (pb : PowerBasis K L) {P : A[X]} (hP : P.Monic)
+    (hθ : aeval pb.gen (P.map (algebraMap A K)) = 0) (hdeg : P.natDegree = pb.dim)
+    (hsep : (P.map (residue A)).Separable) {c : ResidueField A}
+    (hc : (P.map (residue A)).IsRoot c) :
+    ∃ V : ValuationSubring L, V.comap (algebraMap K L) = A ∧
+      (∀ a : A, residue A a = c → V.valuation (pb.gen - algebraMap K L a) < 1) ∧
+      ∀ y : ResidueField V, ∃ (a : K) (h : algebraMap K L a ∈ V), residue V ⟨_, h⟩ = y := by
+  classical
+  obtain ⟨a, b, hab⟩ := exists_map_residue_eq_one hsep
+  let E := standardEtalePair P hP a b
+  have hevalθ : ∀ Q : A[X], aeval pb.gen Q = aeval pb.gen (Q.map (algebraMap A K)) :=
+    fun Q ↦ (aeval_map_algebraMap K _ _).symm
+  have hevalc : ∀ Q : A[X], aeval c Q = (Q.map (residue A)).eval c := fun Q ↦ by
+    rw [aeval_def, eval_map]
+    rfl
+  -- the map `ev : B → κ(A)` with `X ↦ c`, and its kernel `q`
+  have hmapc : E.HasMap c := by
+    refine ⟨by rw [hevalc]; exact hc, ?_⟩
+    change IsUnit (aeval c (a * P + b * derivative P))
+    rw [hevalc, hab, eval_one]
+    exact isUnit_one
+  let ev := E.lift c hmapc
+  have hev : ∀ Q : A[X], ev (aeval E.X Q) = (Q.map (residue A)).eval c := fun Q ↦ by
+    rw [← Polynomial.aeval_algHom_apply, E.lift_X, hevalc]
+  have hevg : ev (aeval E.X E.g) = 1 := by
+    rw [hev]
+    change ((a * P + b * derivative P).map (residue A)).eval c = 1
+    rw [hab, eval_one]
+  let q := RingHom.ker ev
+  have : q.IsMaximal := RingHom.ker_isMaximal_of_surjective _ fun y ↦ by
+    obtain ⟨r, rfl⟩ := residue_surjective y
+    exact ⟨algebraMap A E.Ring r, ev.commutes r⟩
+  have hq : q.comap (algebraMap A E.Ring) = maximalIdeal A := by
+    ext r
+    rw [Ideal.mem_comap, RingHom.mem_ker, AlgHom.commutes, ResidueField.algebraMap_eq,
+      residue_eq_zero_iff]
+  obtain ⟨hdom, hvr, -, -⟩ := Standard.valuationRing_localization_of_etale q hq
+  -- the map `h : B → L` with `X ↦ θ`; it does not kill `B ∖ q`
+  have hgθ : aeval pb.gen E.g ≠ 0 := by
+    intro h0
+    rw [hevalθ] at h0
+    obtain ⟨S, hS⟩ := dvd_of_aeval_eq_zero pb hP hθ hdeg h0
+    have h1 := congrArg (Polynomial.map (residue A)) hS
+    change (a * P + b * derivative P).map (residue A) = _ at h1
+    rw [hab, Polynomial.map_mul] at h1
+    have h2 := natDegree_eq_zero_of_isUnit (IsUnit.of_mul_eq_one _ h1.symm)
+    rw [hP.natDegree_map, hdeg] at h2
+    exact pb.dim_pos.ne' h2
+  let h := E.lift pb.gen ⟨by rw [hevalθ]; exact hθ, isUnit_iff_ne_zero.mpr hgθ⟩
+  have hX : h E.X = pb.gen := E.lift_X _ _
+  have hh : ∀ Q : A[X], h (aeval E.X Q) = aeval pb.gen (Q.map (algebraMap A K)) := fun Q ↦ by
+    rw [← Polynomial.aeval_algHom_apply, hX, hevalθ]
+  have hunit : ∀ s : q.primeCompl, IsUnit (h s) := by
+    intro s
+    refine isUnit_iff_ne_zero.mpr fun h0 ↦ s.2 (RingHom.mem_ker.mpr ?_)
+    obtain ⟨Q, n, hQ⟩ := exists_mul_aeval_g_pow E s
+    have h1 := congrArg h hQ
+    rw [map_mul, h0, zero_mul, hh] at h1
+    obtain ⟨S, hS⟩ := dvd_of_aeval_eq_zero pb hP hθ hdeg h1.symm
+    have h2 := congrArg ev hQ
+    rwa [map_mul, map_pow, hevg, one_pow, mul_one, hev, hS, Polynomial.map_mul, eval_mul,
+      hc.eq_zero, zero_mul] at h2
+  -- `B_q → L`
+  let hloc : Localization.AtPrime q →+* L :=
+    IsLocalization.lift (S := Localization.AtPrime q) hunit
+  have hloc_alg : ∀ z, hloc (algebraMap E.Ring _ z) = h z :=
+    IsLocalization.lift_eq (S := Localization.AtPrime q) hunit
+  have hlocA : ∀ r : A, hloc (algebraMap A (Localization.AtPrime q) r) = algebraMap K L r :=
+    fun r ↦ by
+      rw [IsScalarTower.algebraMap_apply A E.Ring (Localization.AtPrime q), hloc_alg, h.commutes]
+      rfl
+  have hmax : ∀ z ∈ maximalIdeal (Localization.AtPrime q), ∀ t, hloc z * hloc t ≠ 1 := by
+    intro z hz t h1
+    have hu := (isUnit_one_sub_self_of_mem_nonunits _
+      ((mem_maximalIdeal _).mp (Ideal.mul_mem_right t _ hz))).map hloc
+    rw [map_sub, map_one, map_mul, h1, sub_self] at hu
+    exact not_isUnit_zero hu
+  -- its image `V` is a valuation subring of `L`
+  let V : ValuationSubring L :=
+    { hloc.range with
+      mem_or_inv_mem' := fun x ↦ by
+        obtain ⟨Q, c', hc', hcx⟩ := exists_mul_eq_aeval (A := A) pb.adjoin_gen_eq_top x
+        have hc0 : algebraMap K L c' ≠ 0 :=
+          (_root_.map_ne_zero _).mpr fun h0 ↦ hc' (Subtype.ext h0)
+        obtain ⟨t, ht | ht⟩ := ValuationRing.cond
+          (algebraMap E.Ring (Localization.AtPrime q) (aeval E.X Q))
+          (algebraMap A (Localization.AtPrime q) c')
+        · have h1 := congrArg hloc ht
+          rw [map_mul, hloc_alg, hh, ← hcx, hlocA] at h1
+          have h2 : x * hloc t = 1 :=
+            mul_left_cancel₀ hc0 (by rw [mul_one, ← mul_assoc]; exact h1)
+          exact Or.inr ⟨t, (eq_inv_of_mul_eq_one_right h2)⟩
+        · have h1 := congrArg hloc ht
+          rw [map_mul, hlocA, hloc_alg, hh, ← hcx] at h1
+          exact Or.inl ⟨t, mul_left_cancel₀ hc0 h1⟩ }
+  have hmemV : ∀ t, hloc t ∈ V := fun t ↦ ⟨t, rfl⟩
+  have hltV : ∀ z ∈ maximalIdeal (Localization.AtPrime q), V.valuation (hloc z) < 1 := by
+    intro z hz
+    refine lt_of_le_of_ne ((V.valuation_le_one_iff _).mpr (hmemV z)) fun h1 ↦ ?_
+    obtain ⟨u, hu⟩ := (V.valuation_eq_one_iff ⟨hloc z, hmemV z⟩).mpr h1
+    obtain ⟨t, ht⟩ := (u⁻¹ : Vˣ).1.2
+    refine hmax z hz t ?_
+    have h2 : ((u : V) : L) * ((u⁻¹ : Vˣ) : V) = 1 := congrArg Subtype.val u.mul_inv
+    rw [hu, ← ht] at h2
+    exact h2
+  refine ⟨V, ?_, fun a₀ ha₀ ↦ ?_, fun y ↦ ?_⟩
+  · -- `V ∩ K = A`
+    ext k
+    refine ⟨fun hk ↦ ?_, fun hk ↦ ⟨algebraMap A _ ⟨k, hk⟩, hlocA _⟩⟩
+    by_contra hkA
+    have hk0 : k ≠ 0 := fun h0 ↦ hkA (h0 ▸ A.zero_mem)
+    have hkinv : k⁻¹ ∈ A := (A.mem_or_inv_mem k).resolve_left hkA
+    have hkm : (⟨k⁻¹, hkinv⟩ : A) ∈ maximalIdeal A := by
+      refine (mem_maximalIdeal _).mpr (mem_nonunits_iff.mpr fun hu ↦ hkA ?_)
+      have h1 := (A.valuation_eq_one_iff ⟨k⁻¹, hkinv⟩).mp hu
+      change A.valuation k⁻¹ = 1 at h1
+      rw [map_inv₀, inv_eq_one] at h1
+      exact (A.valuation_le_one_iff k).mp h1.le
+    have hz : algebraMap A (Localization.AtPrime q) ⟨k⁻¹, hkinv⟩ ∈ maximalIdeal _ := by
+      rw [IsScalarTower.algebraMap_apply A E.Ring (Localization.AtPrime q)]
+      refine (IsLocalization.AtPrime.to_map_mem_maximal_iff (Localization.AtPrime q) q _).mpr ?_
+      rw [← Ideal.mem_comap, hq]
+      exact hkm
+    have h1 := hltV _ hz
+    rw [hlocA] at h1
+    have hu : IsUnit (⟨algebraMap K L k⁻¹, (V.valuation_le_one_iff _).mp h1.le⟩ : V) :=
+      IsUnit.of_mul_eq_one ⟨algebraMap K L k, hk⟩ (Subtype.ext (by
+        rw [MulMemClass.coe_mul, ← map_mul, inv_mul_cancel₀ hk0, map_one]
+        rfl))
+    exact h1.ne ((V.valuation_eq_one_iff _).mp hu)
+  · -- `θ ≡ a₀` for a lift `a₀` of `c`
+    have hz : algebraMap E.Ring (Localization.AtPrime q) (E.X - algebraMap A E.Ring a₀) ∈
+        maximalIdeal _ := by
+      refine (IsLocalization.AtPrime.to_map_mem_maximal_iff (Localization.AtPrime q) q _).mpr ?_
+      rw [RingHom.mem_ker, map_sub, E.lift_X, AlgHom.commutes, ResidueField.algebraMap_eq, ha₀,
+        sub_self]
+    have h1 := hltV _ hz
+    rwa [hloc_alg, map_sub, hX, AlgHom.commutes] at h1
+  · -- `κ(V) = κ(A)`
+    obtain ⟨⟨v, t, rfl⟩, rfl⟩ := residue_surjective y
+    obtain ⟨⟨r, s⟩, rfl⟩ := IsLocalization.mk'_surjective (S := Localization.AtPrime q)
+      q.primeCompl t
+    have hs0 : ev s ≠ 0 := fun h0 ↦ s.2 (RingHom.mem_ker.mpr h0)
+    obtain ⟨a', ha'⟩ := residue_surjective (ev r / ev s)
+    refine ⟨a', ⟨algebraMap A _ a', hlocA a'⟩, ?_⟩
+    have hz : IsLocalization.mk' (Localization.AtPrime q) r s - algebraMap A _ a' ∈
+        maximalIdeal _ := by
+      rw [← Ideal.unit_mul_mem_iff_mem _ (IsLocalization.map_units (Localization.AtPrime q) s),
+        mul_sub, IsLocalization.mk'_spec', IsScalarTower.algebraMap_apply A E.Ring, ← map_mul,
+        ← map_sub, IsLocalization.AtPrime.to_map_mem_maximal_iff (Localization.AtPrime q) q,
+        RingHom.mem_ker, map_sub, map_mul, AlgHom.commutes, ResidueField.algebraMap_eq, ha',
+        mul_div_cancel₀ _ hs0, sub_self]
+    have h1 := hltV _ hz
+    rw [map_sub, hlocA] at h1
+    rw [eq_comm, ← sub_eq_zero, ← map_sub, residue_eq_zero_iff,
+      ValuationSubring.valuation_lt_one_iff]
+    exact h1
+
+/-- **`[L : K]` extensions of `A` with residue field `κ(A)`** if `P̄` splits (Stacks, Tag 0ASJ).
+Let `θ` generate `L/K`, with `θ` a root of a monic `P ∈ A[X]` of degree `[L : K]` whose reduction
+`P̄` is separable and splits over `κ(A)`. Then `A` has `[L : K]` distinct extensions to `L`, each
+with residue field `κ(A)`: one for each root `c` of `P̄` (`exists_comap_eq_of_isRoot`), in which
+`θ` reduces to `c`. -/
+theorem exists_finset_of_splits (pb : PowerBasis K L) {P : A[X]} (hP : P.Monic)
+    (hθ : aeval pb.gen (P.map (algebraMap A K)) = 0) (hdeg : P.natDegree = pb.dim)
+    (hsep : (P.map (residue A)).Separable) (hspl : (P.map (residue A)).Splits) :
+    ∃ S : Finset (ValuationSubring L), S.card = pb.dim ∧ ∀ V ∈ S,
+      V.comap (algebraMap K L) = A ∧
+        ∀ y : ResidueField V, ∃ (a : K) (h : algebraMap K L a ∈ V), residue V ⟨_, h⟩ = y := by
+  classical
+  have key : ∀ c ∈ (P.map (residue A)).roots.toFinset, ∃ V : ValuationSubring L,
+      V.comap (algebraMap K L) = A ∧
+        (∀ a : A, residue A a = c → V.valuation (pb.gen - algebraMap K L a) < 1) ∧
+        ∀ y : ResidueField V, ∃ (a : K) (h : algebraMap K L a ∈ V), residue V ⟨_, h⟩ = y :=
+    fun c hc ↦ exists_comap_eq_of_isRoot pb hP hθ hdeg hsep
+      (isRoot_of_mem_roots (Multiset.mem_toFinset.mp hc))
+  choose! Vf hVf using key
+  refine ⟨(P.map (residue A)).roots.toFinset.image Vf, ?_, fun V hV ↦ ?_⟩
+  · rw [Finset.card_image_of_injOn, Multiset.toFinset_card_of_nodup (nodup_roots hsep),
+      splits_iff_card_roots.mp hspl, hP.natDegree_map, hdeg]
+    intro c hc c' hc' hcc'
+    obtain ⟨a, rfl⟩ := residue_surjective c
+    obtain ⟨a', rfl⟩ := residue_surjective c'
+    have h1 := (hVf _ hc).2.1 a rfl
+    have h2 := (hVf _ hc').2.1 a' rfl
+    rw [hcc'] at h1
+    set V := Vf (residue A a')
+    have h3 : V.valuation (algebraMap K L ((a' - a : A) : K)) < 1 := by
+      have h4 : algebraMap K L ((a' - a : A) : K) =
+          (pb.gen - algebraMap K L a) - (pb.gen - algebraMap K L a') := by
+        rw [AddSubgroupClass.coe_sub, map_sub]
+        ring
+      rw [h4]
+      exact (Valuation.map_sub _ _ _).trans_lt (max_lt h1 h2)
+    have h5 : A.valuation ((a' - a : A) : K) < 1 := by
+      refine lt_of_le_of_ne (A.valuation_le_one _) fun h6 ↦ h3.ne ?_
+      have h7 := valuation_apply_eq_of_comap V (algebraMap K L) (x := ((a' - a : A) : K))
+        (y := 1) (by rw [(hVf _ hc').1, h6, map_one])
+      rwa [map_one, map_one] at h7
+    have h8 := (residue_eq_zero_iff _).mpr ((A.valuation_lt_one_iff _).mpr h5)
+    rw [map_sub, sub_eq_zero] at h8
+    exact h8.symm
+  · obtain ⟨c, hc, rfl⟩ := Finset.mem_image.mp hV
+    exact ⟨(hVf c hc).1, (hVf c hc).2.2⟩
 
 end Etale
 
