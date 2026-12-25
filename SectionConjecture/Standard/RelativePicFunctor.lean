@@ -3,6 +3,7 @@ import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.Degree
 import OAI.AlgebraicGeometry.FunctionFieldBSD.IntersectionTheory.Marked
 import OAI.NumberTheory.Transcendence.MixedTate.AV.Twist
 import OAI.NumberTheory.Transcendence.Geo.Smooth.DimensionSmooth
+import SectionConjecture.Standard.PicZeroConnected
 
 /-!
 # The rigidified relative `Pic⁰` functor
@@ -676,11 +677,36 @@ connected component of the identity).
 No hypothesis on `𝒳` is needed beyond the section, so this also applies to the semistable curves
 of #1977. Searched Mathlib, TauCeti and openai/math: openai/math's `PicCore.Picard.exists_rep`
 produces a geometrically connected representing object over a field, without a statement for
-an arbitrary representing object. -/
+an arbitrary representing object.
+
+Proof: over an algebraically closed field this is `PicZeroConnected.connectedSpace`; the general
+case follows by base change to an algebraic closure (`RepresentsZero.baseChange`), as the
+geometric fibre maps onto the fibre. -/
 theorem RepresentsZero.geometricallyConnected {S : Scheme.{0}} {𝒳 : SFT S}
     {s : SFT.base S ⟶ 𝒳} {𝒥 : AGp S} {P : Lines 𝒳 (over 𝒥.alg)}
     (r : RepresentsZero 𝒳 s 𝒥 P) : GeometricallyConnected 𝒥.alg.π := by
-  sorry
+  refine ⟨fun K _ i Z fst snd h ↦ ?_⟩
+  -- Pass to an algebraic closure `L` of `K`.
+  let L := AlgebraicClosure K
+  let j : Sp L ⟶ Sp K := Sp.map (algebraMap K L)
+  let u : Sp L ⟶ S := j ≫ i
+  let y : PicCore.star L ⟶ 𝒳.baseChange u :=
+    ⟨pullback.lift (u ≫ s.hom) (𝟙 _)
+      (by rw [Category.assoc, s.over, Category.id_comp]; exact Category.comp_id _),
+      pullback.lift_snd _ _ _⟩
+  have : ConnectedSpace (𝒥.baseChange u).alg.X := PicZeroConnected.connectedSpace
+    (r.baseChange s (𝒳.cart u) (𝒥.cart u) (y := y) (pullback.lift_fst _ _ _))
+  -- The fibre over `L` maps onto the fibre over `K`.
+  let c := (𝒥.cart u).alg
+  let q : (𝒥.baseChange u).alg.X ⟶ Z :=
+    h.lift c.hom ((𝒥.baseChange u).alg.π ≫ j) (by rw [Category.assoc]; exact c.over)
+  have hq : IsPullback q (𝒥.baseChange u).alg.π snd j := by
+    refine .of_right (t := h) ?_ (h.lift_snd _ _ _)
+    rw [h.lift_fst]
+    exact c.pb
+  have : Surjective j := inferInstance
+  have : Surjective q := MorphismProperty.of_isPullback hq.flip this
+  exact q.surjective.connectedSpace q.continuous
 
 /-- **Standard result.** Let `𝒳` be a smooth proper curve with geometrically connected fibres
 over a discrete valuation ring `R`, with a section `s`. Its relative `Pic⁰`, rigidified along
