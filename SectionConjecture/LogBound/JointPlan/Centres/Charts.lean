@@ -874,6 +874,18 @@ theorem presentMatrix_injective {Es : Matrix (Source L h d R) Ds ℤ}
 
 end Complex
 
+section Opposite
+
+variable {S : Shape}
+
+theorem oppositeMatrix_injective' {M : Type} [AddCommGroup M] :
+    Function.Injective (mv (R := ℤ) (oppositeMatrix (S := S)) : (S.inputs.α → M) → _) := by
+  intro x y hxy
+  rw [mv_opposite_elim, mv_opposite_elim] at hxy
+  exact funext fun i => congrFun hxy (.inr (.inl i))
+
+end Opposite
+
 section RowRanges
 
 open DigitBlocks
@@ -959,7 +971,8 @@ theorem shared_opposite {M : Type} [AddCommGroup M] (C : M) (X N : S.inputs.α �
 
 /-- top: every central vector. -/
 theorem top_range (y : S.extra.α ⊕ S.shared.α → ℂ) :
-    (∃ x, (presentMatrix e (shift σ * select (id : Source L h d R → Source L h d R)) (select id) (select id)).map
+    (∃ x, (presentMatrix e (shift σ * select (id : Source L h d R → Source L h d R))
+      (select id) (select id)).map
       (Int.cast : ℤ → ℂ) *ᵥ x = y) ↔ ∃ z P D I C X N O, y = e.vector z P D I C X N O := by
   rw [presentMatrix_range]
   constructor
@@ -970,7 +983,8 @@ theorem top_range (y : S.extra.α ⊕ S.shared.α → ℂ) :
 
 /-- PI: `U 0`, no scalars. -/
 theorem start_range (y : S.extra.α ⊕ S.shared.α → ℂ) :
-    (∃ x, (presentMatrix e (shift σ * select (id : Source L h d R → Source L h d R)) (select id) (select Empty.elim)).map
+    (∃ x, (presentMatrix e (shift σ * select (id : Source L h d R → Source L h d R))
+      (select id) (select Empty.elim)).map
       (Int.cast : ℤ → ℂ) *ᵥ x = y) ↔ ∃ z P D I, y = e.vector z P D I 0 0 0 0 := by
   rw [presentMatrix_range]
   constructor
@@ -983,7 +997,8 @@ theorem start_range (y : S.extra.α ⊕ S.shared.α → ℂ) :
 
 /-- Equations: `U (s+1)`, `P = 0`, no scalars. -/
 theorem last_range (y : S.extra.α ⊕ S.shared.α → ℂ) :
-    (∃ x, (presentMatrix e (shift σ * select (lastLabels (L := L) (h := h) (d := d) (R := R))) (select id) (select Empty.elim)).map
+    (∃ x, (presentMatrix e (shift σ * select (lastLabels (L := L) (h := h) (d := d) (R := R)))
+      (select id) (select Empty.elim)).map
       (Int.cast : ℤ → ℂ) *ᵥ x = y) ↔ ∃ z D I, y = e.vector z 0 D I 0 0 0 0 := by
   rw [presentMatrix_range]
   constructor
@@ -1008,7 +1023,8 @@ theorem constant_iff {M : Type} [AddCommGroup M] (P : Request h d → M) :
 
 /-- pc: constant `P`, no equations, no scalars. -/
 theorem pc_range (y : S.extra.α ⊕ S.shared.α → ℂ) :
-    (∃ x, (presentMatrix e (shift σ * select (pcLabels (L := L) (h := h) (d := d) (R := R))) (select Empty.elim)
+    (∃ x, (presentMatrix e (shift σ * select (pcLabels (L := L) (h := h) (d := d) (R := R)))
+      (select Empty.elim)
       (select Empty.elim)).map (Int.cast : ℤ → ℂ) *ᵥ x = y) ↔
       ∃ z t D, y = e.vector z (Pi.single (origin h d) t) D 0 0 0 0 0 := by
   rw [presentMatrix_range]
@@ -1024,7 +1040,8 @@ theorem pc_range (y : S.extra.α ⊕ S.shared.α → ℂ) :
 
 /-- pcC: constant `P`, no equations, `C` free. -/
 theorem pcC_range (y : S.extra.α ⊕ S.shared.α → ℂ) :
-    (∃ x, (presentMatrix e (shift σ * select (pcLabels (L := L) (h := h) (d := d) (R := R))) (select Empty.elim)
+    (∃ x, (presentMatrix e (shift σ * select (pcLabels (L := L) (h := h) (d := d) (R := R)))
+      (select Empty.elim)
       (select cLabels)).map (Int.cast : ℤ → ℂ) *ᵥ x = y) ↔
       ∃ z t D C, y = e.vector z (Pi.single (origin h d) t) D 0 C 0 0 0 := by
   rw [presentMatrix_range]
@@ -1040,7 +1057,8 @@ theorem pcC_range (y : S.extra.α ⊕ S.shared.α → ℂ) :
 
 /-- G on the arc: `P(0) = 0` and `N = -X`. -/
 theorem ph_range (y : S.extra.α ⊕ S.shared.α → ℂ) :
-    (∃ x, (presentMatrix e (shift σ * select (phLabels (L := L) (h := h) (d := d) (R := R))) (select id) oppositeMatrix).map
+    (∃ x, (presentMatrix e (shift σ * select (phLabels (L := L) (h := h) (d := d) (R := R)))
+      (select id) oppositeMatrix).map
       (Int.cast : ℤ → ℂ) *ᵥ x = y) ↔
       ∃ z P D I X, P (origin h d) = 0 ∧ y = e.vector z P D I 0 X (-X) 0 := by
   rw [presentMatrix_range]
@@ -1052,7 +1070,138 @@ theorem ph_range (y : S.extra.α ⊕ S.shared.α → ℂ) :
     exact ⟨z, P, D, I, 0, X, -X, 0, (source_ph σ z P D).2 hP, exists_select_id _,
       (shared_opposite _ _ _ _).2 ⟨rfl, rfl, rfl⟩, rfl⟩
 
+/-- Complex injectivity of the six presented charts. -/
+theorem top_injective : Function.Injective ((presentMatrix e
+    (shift σ * select (id : Source L h d R → Source L h d R)) (select id)
+    (select (id : S.shared.α → S.shared.α))).map (Int.cast : ℤ → ℂ)).mulVec :=
+  presentMatrix_injective e (shift_select_injective Function.injective_id σ)
+    (mv_select_injective Function.injective_id) (mv_select_injective Function.injective_id)
+
+theorem start_injective : Function.Injective ((presentMatrix e
+    (shift σ * select (id : Source L h d R → Source L h d R)) (select id)
+    (select (Empty.elim : Empty → S.shared.α))).map (Int.cast : ℤ → ℂ)).mulVec :=
+  presentMatrix_injective e (shift_select_injective Function.injective_id σ)
+    (mv_select_injective Function.injective_id) (mv_select_injective fun x => x.elim)
+
+theorem last_injective : Function.Injective ((presentMatrix e
+    (shift σ * select (lastLabels (L := L) (h := h) (d := d) (R := R))) (select id)
+    (select (Empty.elim : Empty → S.shared.α))).map (Int.cast : ℤ → ℂ)).mulVec :=
+  presentMatrix_injective e (shift_select_injective lastLabels_injective σ)
+    (mv_select_injective Function.injective_id) (mv_select_injective fun x => x.elim)
+
+theorem pc_injective : Function.Injective ((presentMatrix e
+    (shift σ * select (pcLabels (L := L) (h := h) (d := d) (R := R)))
+    (select (Empty.elim : Empty → S.equations.α))
+    (select (Empty.elim : Empty → S.shared.α))).map (Int.cast : ℤ → ℂ)).mulVec :=
+  presentMatrix_injective e (shift_select_injective pcLabels_injective σ)
+    (mv_select_injective fun x => x.elim) (mv_select_injective fun x => x.elim)
+
+theorem pcC_injective : Function.Injective ((presentMatrix e
+    (shift σ * select (pcLabels (L := L) (h := h) (d := d) (R := R)))
+    (select (Empty.elim : Empty → S.equations.α))
+    (select (cLabels (S := S)))).map (Int.cast : ℤ → ℂ)).mulVec :=
+  presentMatrix_injective e (shift_select_injective pcLabels_injective σ)
+    (mv_select_injective fun x => x.elim) (mv_select_injective cLabels_injective)
+
+theorem ph_injective : Function.Injective ((presentMatrix e
+    (shift σ * select (phLabels (L := L) (h := h) (d := d) (R := R))) (select id)
+    (oppositeMatrix (S := S))).map (Int.cast : ℤ → ℂ)).mulVec :=
+  presentMatrix_injective e (shift_select_injective phLabels_injective σ)
+    (mv_select_injective Function.injective_id) oppositeMatrix_injective'
+
 end RowRanges
+
+section Bound
+
+variable {S : Shape} {K : Region} {h d R : ℕ} {L : FI} {c : Central S K h d}
+
+theorem abs_select_le {T D : Type} [DecidableEq T] (σ : D → T) (t : T) (j : D) :
+    |(select σ t j : ℝ)| ≤ 1 := by
+  unfold select
+  split_ifs <;> simp
+
+theorem abs_opposite_le (t : S.shared.α) (j : S.inputs.α) :
+    |(oppositeMatrix (S := S) t j : ℝ)| ≤ 1 := by
+  rcases t with _ | i | i | _
+  · simp [show oppositeMatrix (S := S) (Sum.inl _) j = 0 from rfl]
+  · change |((if i = j then 1 else 0 : ℤ) : ℝ)| ≤ 1
+    split_ifs <;> simp
+  · change |((if i = j then -1 else 0 : ℤ) : ℝ)| ≤ 1
+    split_ifs <;> simp
+  · simp [show oppositeMatrix (S := S) (Sum.inr (Sum.inr (Sum.inr _))) j = 0 from rfl]
+
+theorem abs_matrix_mul_le {m n p : Type} [Fintype n] (A : Matrix m n ℤ) (B : Matrix n p ℤ)
+    {a b : ℝ} (ha : ∀ i k, |(A i k : ℝ)| ≤ a) (hb : ∀ k j, |(B k j : ℝ)| ≤ b) (i : m) (j : p) :
+    |((A * B) i j : ℝ)| ≤ Fintype.card n * (a * b) := by
+  rw [Matrix.mul_apply, Int.cast_sum]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  rw [← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
+  refine Finset.sum_le_sum fun k _ => ?_
+  rw [Int.cast_mul, abs_mul]
+  exact mul_le_mul (ha i k) (hb k j) (abs_nonneg _) ((abs_nonneg _).trans (ha i k))
+
+theorem abs_shift_le (σ : Request h d ⊕ Coeff h d R → L.α → ℤ) {C : ℝ} (hC0 : 0 ≤ C)
+    (hσ : ∀ b l, |(σ b l : ℝ)| ≤ C) (i j : Source L h d R) :
+    |(shift σ i j : ℝ)| ≤ 1 + C := by
+  rw [shift, Matrix.add_apply, Int.cast_add]
+  refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
+  · rw [Matrix.one_apply]
+    split_ifs <;> simp
+  · rcases i with l | b
+    · rcases j with l' | b
+      · simpa [shiftPart] using hC0
+      · exact hσ b l
+    · simpa [shiftPart_inr] using hC0
+
+/-- One bound on a presented chart from bounds on the presentation
+and on the shift. -/
+theorem presentMatrix_bound (e : Presentation c L R) {Ds DI Dh : Type} [Fintype Ds]
+    [Fintype DI] [Fintype Dh] (σ : Request h d ⊕ Coeff h d R → L.α → ℤ)
+    (τ : Ds → Source L h d R) {EI : Matrix S.equations.α DI ℤ} {Eh : Matrix S.shared.α Dh ℤ}
+    (hI : ∀ t j, |(EI t j : ℝ)| ≤ 1) (hh : ∀ t j, |(Eh t j : ℝ)| ≤ 1) {C : ℝ} (hC0 : 0 ≤ C)
+    (hM : ∀ t k, |(e.matrix t k : ℝ)| ≤ C) (hσ : ∀ b l, |(σ b l : ℝ)| ≤ C)
+    (t : S.extra.α ⊕ S.shared.α) (j : (Ds ⊕ DI) ⊕ Dh) :
+    |(presentMatrix e (shift σ * select τ) EI Eh t j : ℝ)| ≤
+      1 + Fintype.card (Source L h d R) *
+        (C * (Fintype.card (Source L h d R) * ((1 + C) * 1))) := by
+  have hB : 0 ≤ Fintype.card (Source L h d R) * (C * (Fintype.card (Source L h d R) *
+      ((1 + C) * 1))) := by positivity
+  rcases t with (t | t) | t <;> rcases j with (j | j) | j
+  · exact (abs_matrix_mul_le _ _ hM (abs_matrix_mul_le _ _ (abs_shift_le σ hC0 hσ)
+      (abs_select_le τ)) t j).trans (le_add_of_nonneg_left zero_le_one)
+  all_goals first
+    | exact (hI _ _).trans (le_add_of_nonneg_right hB)
+    | exact (hh _ _).trans (le_add_of_nonneg_right hB)
+    | (change |((0 : ℤ) : ℝ)| ≤ _; simp only [Int.cast_zero, abs_zero]; positivity)
+
+/-- The presented charts of the common side have one bound on an
+event, from `Presentations.bounded`. -/
+theorem Presentations.main_bound {f : Frame S h d} {w : ℕ → ℕ} (p : Presentations f w R)
+    {l : Filter ℕ} (hp : p.bounded l) {Ds DI Dh : Type} [Fintype Ds] [Fintype DI] [Fintype Dh]
+    (τ : Ds → Source p.left h d R) {EI : Matrix S.equations.α DI ℤ}
+    {Eh : Matrix S.shared.α Dh ℤ} (hI : ∀ t j, |(EI t j : ℝ)| ≤ 1)
+    (hh : ∀ t j, |(Eh t j : ℝ)| ≤ 1) :
+    ∃ B : ℝ, ∀ᶠ i in l, ∀ t j,
+      |(presentMatrix (p.main i) (shift (p.mainShift i) * select τ) EI Eh t j : ℝ)| ≤ B := by
+  obtain ⟨C, hC⟩ := hp
+  refine ⟨_, hC.mono fun i hi t j => presentMatrix_bound _ _ τ hI hh (le_max_right C 0)
+    (fun t k => (hi.1 t k).trans (le_max_left _ _))
+    (fun b l => (hi.2.2.1 b l).trans (le_max_left _ _)) t j⟩
+
+/-- The same on the arc. -/
+theorem Presentations.arc_bound {f : Frame S h d} {w : ℕ → ℕ} (p : Presentations f w R)
+    {l : Filter ℕ} (hp : p.bounded l) {Ds DI Dh : Type} [Fintype Ds] [Fintype DI] [Fintype Dh]
+    (τ : Ds → Source p.right h d R) {EI : Matrix S.equations.α DI ℤ}
+    {Eh : Matrix S.shared.α Dh ℤ} (hI : ∀ t j, |(EI t j : ℝ)| ≤ 1)
+    (hh : ∀ t j, |(Eh t j : ℝ)| ≤ 1) :
+    ∃ B : ℝ, ∀ᶠ i in l, ∀ t j,
+      |(presentMatrix (p.arc i) (shift (p.arcShift i) * select τ) EI Eh t j : ℝ)| ≤ B := by
+  obtain ⟨C, hC⟩ := hp
+  refine ⟨_, hC.mono fun i hi t j => presentMatrix_bound _ _ τ hI hh (le_max_right C 0)
+    (fun t k => (hi.2.1 t k).trans (le_max_left _ _))
+    (fun b l => (hi.2.2.2 b l).trans (le_max_left _ _)) t j⟩
+
+end Bound
 
 end
 end SectionConjecture.LogBound.JointPlan.Centres
