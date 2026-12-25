@@ -116,4 +116,78 @@ theorem delta_cup_one_one_right (hincl : ∀ x a, S₂.incl (PA.bil x a) = PB.bi
 
 end DeltaCupRight
 
+section RightPairings
+
+variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  {X Y Z : Type} [AddCommGroup X] [TopologicalSpace X] [DiscreteTopology X]
+  [DistribMulAction G X] [ContinuousSMul G X]
+  [AddCommGroup Y] [TopologicalSpace Y] [DiscreteTopology Y] [DistribMulAction G Y]
+  [ContinuousSMul G Y]
+  [AddCommGroup Z] [TopologicalSpace Z] [DiscreteTopology Z] [DistribMulAction G Z]
+  [ContinuousSMul G Z]
+  (P : TopPairing (ofDiscreteModule ℤ G X) (ofDiscreteModule ℤ G Y) (ofDiscreteModule ℤ G Z))
+
+/-- The pairing `X × Coind_1^G Y → Coind_1^G Z`, `(x, f) ↦ (g ↦ P (g • x) (f g))`: the
+coinduced pairing in the second variable. -/
+def rightCoindPairing : TopPairing (ofDiscreteModule ℤ G X)
+    (ofDiscreteModule ℤ G (DiscreteCoind G ⊥ Y)) (ofDiscreteModule ℤ G (DiscreteCoind G ⊥ Z)) :=
+  ofDiscreteModulePairing (coindPairingHom P.flip).flip fun g x f ↦
+    coindPairingHom_smul P.flip g f x
+
+/-- The pairing `X × (Coind_1^G Y ⧸ Y) → Coind_1^G Z ⧸ Z` induced by `rightCoindPairing`. -/
+def rightQuotPairing : TopPairing (ofDiscreteModule ℤ G X)
+    (ofDiscreteModule ℤ G (CoindQuotient G ⊥ Y)) (ofDiscreteModule ℤ G (CoindQuotient G ⊥ Z)) :=
+  ofDiscreteModulePairing (quotPairingHom P.flip).flip fun g x f ↦
+    quotPairingHom_smul P.flip g f x
+
+/-- `rightCoindPairing P` extends `P` along the embeddings into `Coind_1^G`. -/
+theorem rightCoindPairing_unit (x : X) (y : Y) :
+    DiscreteCoind.unit G ⊥ Z (P.bil x y) =
+      (rightCoindPairing P).bil x (DiscreteCoind.unit G ⊥ Y y) :=
+  (coindPairingHom_unit P.flip y x).symm
+
+/-- `rightQuotPairing P` is induced by `rightCoindPairing P`. -/
+theorem rightQuotPairing_mk (x : X) (f : DiscreteCoind G ⊥ Y) :
+    CoindQuotient.mk G ⊥ Z ((rightCoindPairing P).bil x f) =
+      (rightQuotPairing P).bil x (CoindQuotient.mk G ⊥ Y f) :=
+  rfl
+
+end RightPairings
+
+section DoubleShift
+
+variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  {A B C : Type} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
+  [DistribMulAction G A] [ContinuousSMul G A]
+  [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B] [DistribMulAction G B]
+  [ContinuousSMul G B]
+  [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
+  [ContinuousSMul G C]
+  (μ : TopPairing (ofDiscreteModule ℤ G A) (ofDiscreteModule ℤ G B) (ofDiscreteModule ℤ G C))
+
+/-- The pairing `A' × B' → C''` of the twice shifted modules, `A' = Coind_1^G A ⧸ A`,
+`B' = Coind_1^G B ⧸ B`, `C' = Coind_1^G C ⧸ C` and `C'' = Coind_1^G C' ⧸ C'`. -/
+def shiftPairing : TopPairing (ofDiscreteModule ℤ G (CoindQuotient G ⊥ A))
+    (ofDiscreteModule ℤ G (CoindQuotient G ⊥ B))
+    (ofDiscreteModule ℤ G (CoindQuotient G ⊥ (CoindQuotient G ⊥ C))) :=
+  rightQuotPairing (quotPairing μ)
+
+/-- **The cup product of two shifted classes.** For `x' ∈ H¹(G, A')` and `y' ∈ H¹(G, B')`,
+`δ x' ⌣ δ y' = -δ (δ (x' ⌣ y'))` in `H⁴(G, C)`. -/
+theorem cup_delta_delta (x' : continuousCohomology 1 (ofDiscreteModule ℤ G (CoindQuotient G ⊥ A)))
+    (y' : continuousCohomology 1 (ofDiscreteModule ℤ G (CoindQuotient G ⊥ B))) :
+    μ.cup 2 2 ((coindShortExact G ⊥ A).delta 1 x') ((coindShortExact G ⊥ B).delta 1 y') =
+      -(coindShortExact G ⊥ C).delta 3
+        ((coindShortExact G ⊥ (CoindQuotient G ⊥ C)).delta 2
+          ((shiftPairing μ).cup 1 1 x' y')) := by
+  rw [← delta_cup_one_two (coindShortExact G ⊥ A) (coindShortExact G ⊥ C) μ
+    (coindPairing μ) (quotPairing μ) (fun a y ↦ (coindPairingHom_unit μ a y).symm)
+    (fun _ _ ↦ rfl)]
+  rw [delta_cup_one_one_right (coindShortExact G ⊥ B) (coindShortExact G ⊥ (CoindQuotient G ⊥ C))
+    (quotPairing μ) (rightCoindPairing (quotPairing μ)) (shiftPairing μ)
+    (rightCoindPairing_unit (quotPairing μ)) (rightQuotPairing_mk (quotPairing μ)), map_neg,
+    neg_neg]
+
+end DoubleShift
+
 end SectionConjecture.Standard.HochschildSerreCupEdgeShift
