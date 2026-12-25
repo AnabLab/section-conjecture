@@ -148,7 +148,10 @@ theorem RepresentsZero.exists_specialFibre {R : Type} [CommRing R] [IsLocalRing 
         (PicCore.over (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue R)))).alg)),
       PicCore.RepresentsZero (specialFibre 𝒳) x
         (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue R)))) P₀ := by
-  sorry
+  refine ⟨⟨pullback.lift (Spec.map (CommRingCat.ofHom (residue R)) ≫ s.hom) (𝟙 _)
+      (by simp [s.over]), pullback.lift_snd ..⟩,
+    baseLine (SFT.cart 𝒳 _) (AGp.cart 𝒥 _).alg P, ?_⟩
+  exact RepresentsZero.baseChange s r (SFT.cart 𝒳 _) (AGp.cart 𝒥 _) (pullback.lift_fst ..)
 
 end SectionConjecture.RelPic
 
