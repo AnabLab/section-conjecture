@@ -1,5 +1,6 @@
 import SectionConjecture.Standard.GenusConstancy
 import SectionConjecture.Standard.Jacobian
+import SectionConjecture.Standard.ReducedCurveH1
 import SectionConjecture.Standard.ProperGlobalSections
 import SectionConjecture.Standard.ReducedCurveTree
 import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.Euler
