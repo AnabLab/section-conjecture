@@ -55,10 +55,12 @@ def quotE : (OuterPullback ρ ⧸ geomKernel ρ) →ₜ* G where
   toMonoidHom := (quotientGeomKernelEquiv ρ).toMonoidHom
   continuous_toFun := continuous_quotientGeomKernelEquiv ρ
 
+omit [CompactSpace D] [IsTopologicalGroup G] in
 /-- `quotE` inverts `toQuotientGeomKernel`. -/
 theorem quotE_toQuotientGeomKernel (g : G) : quotE ρ (toQuotientGeomKernel ρ g) = g :=
   (quotientGeomKernelEquiv ρ).apply_symm_apply g
 
+omit [CompactSpace D] [IsTopologicalGroup G] in
 /-- `toQuotientGeomKernel` inverts `quotE`. -/
 theorem toQuotientGeomKernel_quotE (q : OuterPullback ρ ⧸ geomKernel ρ) :
     toQuotientGeomKernel ρ (quotE ρ q) = q :=

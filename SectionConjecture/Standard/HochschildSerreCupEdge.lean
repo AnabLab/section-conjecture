@@ -19,6 +19,8 @@ namespace SectionConjecture.Standard
 
 open CategoryTheory TauCeti TauCeti.ContCohomology Foundations.HochschildSerre
 
+section Conj
+
 variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] (N : Subgroup G)
   [N.Normal] (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
   [DistribMulAction G M]
@@ -34,6 +36,8 @@ noncomputable def conjH (n : ℕ) (g : G) :
 
 /-- In degree `1`, `conjH` is the conjugation action `conj` of `HochschildSerre.lean`. -/
 theorem conjH_one (g : G) : conjH N M 1 g = conj G M N g := rfl
+
+end Conj
 
 section CupEdge
 

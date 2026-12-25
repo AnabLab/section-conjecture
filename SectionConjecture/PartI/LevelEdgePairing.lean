@@ -99,54 +99,6 @@ variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D] [Compa
   {H : Type} [Group H] [TopologicalSpace H] [IsTopologicalGroup H] (ι : H →* G)
   (hι : Continuous ι)
 
-omit [CompactSpace D] [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace H]
-  [IsTopologicalGroup H] in
-/-- An element of `incl(Δ) ⊆ Π` lifts to `Π_v` with trivial Galois component. -/
-theorem geomKernelComapInv_mem (x : geomKernel ρ) :
-    (((x : OuterPullback ρ) : ContinuousAut D × G).1, (1 : H)) ∈ outerPullback (ρ.comp ι) := by
-  obtain ⟨d, hd⟩ := x.2
-  change ContinuousOut.mk ((x : OuterPullback ρ) : ContinuousAut D × G).1 = (ρ.comp ι) 1
-  rw [_root_.map_one, ← hd]
-  exact (OuterPullback.incl ρ d).2.trans (_root_.map_one ρ)
-
-omit [CompactSpace D] [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace H]
-  [IsTopologicalGroup H] in
-/-- The lift of `geomKernelComapInv_mem` lies in `incl(Δ)` of `Π_v`. -/
-theorem geomKernelComapInv_mem' (x : geomKernel ρ) :
-    (⟨_, geomKernelComapInv_mem ι x⟩ : OuterPullback (ρ.comp ι)) ∈ geomKernel (ρ.comp ι) := by
-  obtain ⟨d, hd⟩ := x.2
-  exact ⟨d, Subtype.ext (Prod.ext
-    (congrArg (fun y : OuterPullback ρ ↦ (y : ContinuousAut D × G).1) hd) rfl)⟩
-
-omit [CompactSpace D] in
-/-- `incl(Δ)` for `Π_v` and for `Π` are the same group: `geomKernelComap` is an isomorphism, with
-inverse `(a, 1) ↦ (a, 1)`. -/
-def geomKernelComapEquiv : geomKernel (ρ.comp ι) ≃ₜ* geomKernel ρ where
-  toFun := geomKernelComap ι hι
-  invFun x := ⟨_, geomKernelComapInv_mem' ι x⟩
-  left_inv y := by
-    obtain ⟨d, hd⟩ := y.2
-    refine Subtype.ext (Subtype.ext (Prod.ext rfl ?_))
-    change (1 : H) = ((y : OuterPullback (ρ.comp ι)) : ContinuousAut D × H).2
-    exact congrArg (fun z : OuterPullback (ρ.comp ι) ↦ (z : ContinuousAut D × H).2) hd
-  right_inv x := by
-    obtain ⟨d, hd⟩ := x.2
-    refine Subtype.ext (Subtype.ext (Prod.ext rfl ?_))
-    change ι 1 = ((x : OuterPullback ρ) : ContinuousAut D × G).2
-    rw [_root_.map_one]
-    exact congrArg (fun z : OuterPullback ρ ↦ (z : ContinuousAut D × G).2) hd
-  map_mul' := map_mul (geomKernelComap ι hι)
-  continuous_toFun := (geomKernelComap ι hι).continuous
-  continuous_invFun := ((((continuous_fst.comp (continuous_subtype_val.comp
-    continuous_subtype_val)).prodMk continuous_const).subtype_mk _).subtype_mk _)
-
-omit [CompactSpace D] [IsTopologicalGroup G] [IsTopologicalGroup H] in
-/-- `geomKernelComapEquiv` is inverse to the map `Π_v → Π` on the geometric kernels. -/
-theorem comap_geomKernelComapEquiv_symm (n : geomKernel ρ) :
-    OuterPullback.comap ρ ι ((geomKernelComapEquiv ι hι).symm n : OuterPullback (ρ.comp ι)) =
-      n :=
-  congrArg Subtype.val ((geomKernelComapEquiv ι hι).apply_symm_apply n)
-
 variable (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ)
   (Q : Subgroup (Gamma ρ)) (m : ℕ)
 
@@ -802,16 +754,19 @@ variable [CompactSpace (OuterPullback ρ)] [T2Space G]
 instance : DistribMulAction G (ViaQuot ρ V) :=
   DistribMulAction.compHom V (toQuotientGeomKernel ρ : G →* OuterPullback ρ ⧸ geomKernel ρ)
 
+omit [CompactSpace D] [IsTopologicalGroup G] in
 /-- `G` acts on `ViaQuot ρ V` through `toQuotientGeomKernel`. -/
 theorem ViaQuot.smul_def (g : G) (v : ViaQuot ρ V) :
     g • v = (toQuotientGeomKernel ρ g • (show V from v) : V) :=
   rfl
 
+omit [CompactSpace D] [IsTopologicalGroup G] in
 /-- `ViaQuot.toV` is equivariant along `toQuotientGeomKernel`. -/
 theorem ViaQuot.toV_smul (g : G) (v : ViaQuot ρ V) :
     ViaQuot.toV ρ V (g • v) = toQuotientGeomKernel ρ g • ViaQuot.toV ρ V v :=
   rfl
 
+omit [CompactSpace D] in
 /-- The action of `G` on `ViaQuot ρ V` is continuous when that of `Π ⧸ incl(Δ)` on `V` is. -/
 theorem ViaQuot.continuousSMul [TopologicalSpace V] [DiscreteTopology V]
     [ContinuousSMul (OuterPullback ρ ⧸ geomKernel ρ) V] : ContinuousSMul G (ViaQuot ρ V) := by
@@ -845,9 +800,11 @@ def levelEmb : ZMod (p ^ m) →+ LevelMod p s χ ⊤ m where
   map_zero' := rfl
   map_add' _ _ := rfl
 
+omit [CompactSpace D] [IsTopologicalGroup G] in
 /-- `levelEv` is a left inverse of `levelEmb`. -/
 theorem levelEv_levelEmb (a : ZMod (p ^ m)) : levelEv p s χ m (levelEmb p s χ m a) = a := rfl
 
+omit [CompactSpace D] [IsTopologicalGroup G] in
 /-- Evaluation at the trivial coset is injective at level `⊤`. -/
 theorem levelEv_injective : Function.Injective (levelEv p s χ m) := by
   intro φ ψ h
@@ -857,6 +814,7 @@ theorem levelEv_injective : Function.Injective (levelEv p s χ m) := by
   subst hy
   exact h
 
+omit [CompactSpace D] [IsTopologicalGroup G] in
 /-- `Π` acts on the evaluation at the trivial coset through `χ` modulo `p ^ m`. -/
 theorem levelEv_smul (x : OuterPullback ρ) (φ : LevelMod p s χ ⊤ m) :
     levelEv p s χ m (x • φ) =
