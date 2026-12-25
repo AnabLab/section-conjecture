@@ -2,6 +2,7 @@ import Mathlib.FieldTheory.AbsoluteGaloisGroup
 import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
+import SectionConjecture.Standard.LocalDualityLatticeOne
 
 /-!
 # Local Tate duality in degree one, rationally
@@ -66,6 +67,40 @@ theorem exists_cup_ne_zero_of_cyclotomic_pairing (ℓ : ℕ) [Fact ℓ.Prime]
     (hr : ∀ w, (∀ v, B.bil v w = 0) → w = 0)
     (x : continuousCohomology 1 W) (hx : x ≠ 0) :
     ∃ y : continuousCohomology 1 W', B.cup 1 1 x y ≠ 0 := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[ℓ] k).injective
+  obtain ⟨L, _, _, _, e, he⟩ := exists_galoisEquiv_of_isOpen p k H hH
+  let : Algebra ℚ_[ℓ] L := ((algebraMap k L).comp (algebraMap ℚ_[ℓ] k)).toAlgebra
+  have : IsScalarTower ℚ_[ℓ] k L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : FiniteDimensional ℚ_[ℓ] L := Module.Finite.trans k L
+  let := TauCeti.finiteExtensionValuativeRel ℚ_[ℓ] L
+  let := TauCeti.finiteExtensionNormedFieldTopology ℚ_[ℓ] L
+  have := TauCeti.finiteExtension_isNonarchimedeanLocalField ℚ_[ℓ] L
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ_[ℓ] L).injective
+  let φ : Field.absoluteGaloisGroup L →ₜ* H := ContinuousMonoidHom.toContinuousMonoidHom e
+  let W₁ := TopRep.res (φ : Field.absoluteGaloisGroup L →* H) W
+  let W₁' := TopRep.res (φ : Field.absoluteGaloisGroup L →* H) W'
+  let C₁ := TopRep.res (φ : Field.absoluteGaloisGroup L →* H) C
+  have : FiniteDimensional ℚ_[p] W₁.V := inferInstanceAs (FiniteDimensional ℚ_[p] W.V)
+  have : T2Space W₁.V := inferInstanceAs (T2Space W.V)
+  have : FiniteDimensional ℚ_[p] W₁'.V := inferInstanceAs (FiniteDimensional ℚ_[p] W'.V)
+  have : T2Space W₁'.V := inferInstanceAs (T2Space W'.V)
+  let B₁ : TopPairing W₁ W₁' C₁ :=
+    { bil := B.bil
+      cont := B.cont
+      equivariant := fun g ↦ B.equivariant (φ g) }
+  have hc₁ (g : Field.absoluteGaloisGroup L) (z : C₁.V) :
+      c (C₁.ρ g z) = ((LatticeLevels.cyclo p L g : ℤ_[p]) : ℚ_[p]) * c z := by
+    rw [LatticeLevels.cyclo_apply, he]
+    exact hc (e g) z
+  have hW := bijective_map_res e W 1
+  have hW' := bijective_map_res e W' 1
+  obtain ⟨y₁, hy₁⟩ := LatticeLevels.exists_cup_ne_zero_of_cyclo W₁ W₁' C₁
+    (hWc.comp ((e.continuous.comp continuous_fst).prodMk continuous_snd))
+    (hW'c.comp ((e.continuous.comp continuous_fst).prodMk continuous_snd)) c hc₁ B₁ hl hr _
+    fun h ↦ hx (hW.1 (h.trans (map_zero _).symm))
+  obtain ⟨y, rfl⟩ := hW'.2 y₁
+  refine ⟨y, fun h0 ↦ hy₁ ?_⟩
+  open CategoryTheory in
+  rw [← TopPairing.cup_map B B₁ φ (𝟙 _) (𝟙 _) (𝟙 _) (fun _ _ ↦ rfl) 1 1 x y, h0, map_zero]
 
 end SectionConjecture.Standard

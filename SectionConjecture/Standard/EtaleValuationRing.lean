@@ -1,6 +1,7 @@
 import Mathlib.RingTheory.Etale.Basic
 import Mathlib.RingTheory.Localization.AtPrime.Basic
 import Mathlib.RingTheory.Valuation.ValuationRing
+import SectionConjecture.Standard.EtaleLocalization
 
 /-!
 # Étale extensions of valuation rings
@@ -30,7 +31,9 @@ times the image of an element of `A`, which is the surjectivity of `Γ_A → Γ_
 
 Searched Mathlib, TauCeti and openai/math: Mathlib has valuation rings, étale algebras and the
 maximality of valuation subrings under domination, but nothing on étale extensions of valuation
-rings, and none of the three has Prüfer domains. -/
+rings, and none of the three has Prüfer domains.
+
+Proof: from `EtaleLocalization.exists_eq_unit_mul_of_etale`. -/
 theorem valuationRing_localization_of_etale {A B : Type*} [CommRing A] [IsDomain A]
     [ValuationRing A] [CommRing B] [Algebra A B] [Algebra.Etale A B] (q : Ideal B) [q.IsPrime]
     (hq : q.comap (algebraMap A B) = maximalIdeal A) :
@@ -38,6 +41,9 @@ theorem valuationRing_localization_of_etale {A B : Type*} [CommRing A] [IsDomain
       Function.Injective (algebraMap A (Localization.AtPrime q)) ∧
       ∀ y : Localization.AtPrime q, y ≠ 0 →
         ∃ (a : A) (u : (Localization.AtPrime q)ˣ), y = u * algebraMap A _ a := by
-  sorry
+  have h := fun y (hy : y ≠ 0) ↦ EtaleLocalization.exists_eq_unit_mul_of_etale q hq hy
+  have := (OAI.NumberTheory.Transcendence.Shared.normal_stalk_of_smooth A q).1
+  exact ⟨this, EtaleLocalization.valuationRing_of_forall_exists_eq_unit_mul h,
+    EtaleLocalization.algebraMap_injective q, h⟩
 
 end SectionConjecture.Standard

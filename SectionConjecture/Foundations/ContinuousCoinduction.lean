@@ -316,7 +316,7 @@ variable {k : Type} [Ring k] [TopologicalSpace k]
   {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-- A cocycle of degree `m + 1` with vanishing cohomology is a coboundary. -/
-private theorem exists_d_eq_of_subsingleton {X : TopRep.{0} k G} {m n : ℕ} (hmn : m + 1 = n)
+theorem exists_d_eq_of_subsingleton {X : TopRep.{0} k G} {m n : ℕ} (hmn : m + 1 = n)
     (hX : Subsingleton (continuousCohomology n X))
     (x : (TopRep.homogeneousCochains X).X n)
     (hx : ((TopRep.homogeneousCochains X).d n (n + 1)).hom x = 0) :
@@ -334,7 +334,7 @@ private theorem exists_d_eq_of_subsingleton {X : TopRep.{0} k G} {m n : ℕ} (hm
   exact this
 
 /-- A cocycle with zero class is a coboundary. -/
-private theorem exists_d_eq_of_π_eq_zero {X : TopRep.{0} k G} {m n : ℕ} (hmn : m + 1 = n)
+theorem exists_d_eq_of_π_eq_zero {X : TopRep.{0} k G} {m n : ℕ} (hmn : m + 1 = n)
     (x : cocycles X n) (hx : π X n x = 0) :
     ∃ y, ((TopRep.homogeneousCochains X).d m n).hom y =
       (TopRep.homogeneousCochains X).iCycles n x := by
@@ -345,7 +345,7 @@ private theorem exists_d_eq_of_π_eq_zero {X : TopRep.{0} k G} {m n : ℕ} (hmn 
   rw [← hy, HomologicalComplex.iCycles_toCycles_apply]
 
 /-- A coboundary has zero class. -/
-private theorem π_eq_zero_of_d_eq {X : TopRep.{0} k G} {m n : ℕ} (hmn : m + 1 = n)
+theorem π_eq_zero_of_d_eq {X : TopRep.{0} k G} {m n : ℕ} (hmn : m + 1 = n)
     (x : cocycles X n) (y : (TopRep.homogeneousCochains X).X m)
     (hy : ((TopRep.homogeneousCochains X).d m n).hom y =
       (TopRep.homogeneousCochains X).iCycles n x) :
@@ -356,14 +356,16 @@ private theorem π_eq_zero_of_d_eq {X : TopRep.{0} k G} {m n : ℕ} (hmn : m + 1
   apply (TopRep.homogeneousCochains X).iCycles_injective (m + 1)
   rw [HomologicalComplex.iCycles_toCycles_apply, hy]
 
-private theorem d_d_apply (X : TopRep.{0} k G) (i j l : ℕ)
+/-- `d ∘ d = 0` on homogeneous cochains, elementwise. -/
+theorem d_d_apply (X : TopRep.{0} k G) (i j l : ℕ)
     (x : (TopRep.homogeneousCochains X).X i) :
     ((TopRep.homogeneousCochains X).d j l).hom
       (((TopRep.homogeneousCochains X).d i j).hom x) = 0 := by
   have := ConcreteCategory.congr_hom ((TopRep.homogeneousCochains X).d_comp_d i j l) x
   simpa only [ConcreteCategory.comp_apply, TopModuleCat.hom_zero_apply] using this
 
-private theorem d_cochainsMap_apply {H : Type} [Group H] [TopologicalSpace H]
+/-- The cochain map induced by a compatible pair commutes with the differentials, elementwise. -/
+theorem d_cochainsMap_apply {H : Type} [Group H] [TopologicalSpace H]
     [IsTopologicalGroup H] (φ : H →ₜ* G) {X : TopRep.{0} k G} {Y : TopRep.{0} k H}
     (g : TopRep.res (φ : H →* G) X ⟶ Y) (i j : ℕ) (x : (TopRep.homogeneousCochains X).X i) :
     ((TopRep.homogeneousCochains Y).d i j).hom ((cochainsMap φ g).f i x) =
@@ -371,7 +373,8 @@ private theorem d_cochainsMap_apply {H : Type} [Group H] [TopologicalSpace H]
   have := ConcreteCategory.congr_hom ((cochainsMap φ g).comm i j) x
   simpa only [ConcreteCategory.comp_apply] using this
 
-private theorem d_cochainsMap_id_apply {X Y : TopRep.{0} k G} (g : X ⟶ Y) (i j : ℕ)
+/-- `d_cochainsMap_apply` for a coefficient map over the identity of `G`. -/
+theorem d_cochainsMap_id_apply {X Y : TopRep.{0} k G} (g : X ⟶ Y) (i j : ℕ)
     (x : (TopRep.homogeneousCochains X).X i) :
     ((TopRep.homogeneousCochains Y).d i j).hom
         ((cochainsMap (X := X) (ContinuousMonoidHom.id G) g).f i x) =
@@ -379,13 +382,15 @@ private theorem d_cochainsMap_id_apply {X Y : TopRep.{0} k G} (g : X ⟶ Y) (i j
         (((TopRep.homogeneousCochains X).d i j).hom x) :=
   d_cochainsMap_apply (ContinuousMonoidHom.id G) g i j x
 
-private theorem cochainsMap_id_id_apply (X : TopRep.{0} k G) (n : ℕ)
+/-- The identity of the coefficients induces the identity on homogeneous cochains. -/
+theorem cochainsMap_id_id_apply (X : TopRep.{0} k G) (n : ℕ)
     (x : (TopRep.homogeneousCochains X).X n) :
     (cochainsMap (ContinuousMonoidHom.id G) (𝟙 X)).f n x = x := by
   rw [ContinuousCohomology.cochainsMap_id]
   rfl
 
-private theorem cochainsMap_id_apply_eq_zero_of_comp_eq_zero {X Y Z : TopRep.{0} k G}
+/-- If `a ≫ b = 0`, the composite of the maps induced on homogeneous cochains vanishes. -/
+theorem cochainsMap_id_apply_eq_zero_of_comp_eq_zero {X Y Z : TopRep.{0} k G}
     (a : X ⟶ Y) (b : Y ⟶ Z) (h : a ≫ b = 0) (n : ℕ)
     (x : (TopRep.homogeneousCochains X).X n) :
     (cochainsMap (ContinuousMonoidHom.id G) b).f n
