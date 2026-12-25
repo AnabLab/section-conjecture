@@ -250,10 +250,31 @@ theorem NormalModel.geometricallyConnected [IsDiscreteValuationRing O] (𝒳 : X
 
 /-- **The generic fibre of a normal model is smooth.** `RelPic.genericFibre`, the base change of
 `𝒳` to the fraction field `FractionRing O`, is smooth: it is isomorphic to `X` base changed along
-`K ≅ FractionRing O`, through `𝒳.generic`. -/
+`K ≅ FractionRing O`, through `𝒳.generic`.
+Proof: from `𝒳.generic`, `FractionRing.algEquiv` and `pullbackLeftPullbackSndIso`. -/
 theorem NormalModel.smooth_genericFibre (𝒳 : X.NormalModel O) :
     Smooth (RelPic.genericFibre 𝒳.toSFT).π := by
-  sorry
+  -- `O → FractionRing O` is `O → K` followed by the isomorphism `K ≅ FractionRing O`
+  let e : K ≃ₐ[O] FractionRing O := (FractionRing.algEquiv O K).symm
+  have hK : Spec.map (CommRingCat.ofHom (algebraMap O (FractionRing O))) =
+      Spec.map (CommRingCat.ofHom (e : K →+* FractionRing O)) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap O K)) := by
+    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    congr 2
+    exact e.toAlgHom.comp_algebraMap.symm
+  -- the base change of `𝒳` along `O → K` is `X`, through `𝒳.generic`, so it is smooth
+  have : Smooth (pullback.snd 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (algebraMap O K)))) := by
+    have h : 𝒳.generic.hom.left ≫ X.toOver.hom =
+        pullback.snd 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (algebraMap O K))) :=
+      Over.w 𝒳.generic.hom
+    have : IsIso 𝒳.generic.hom.left := inferInstanceAs (IsIso ((Over.forget _).map 𝒳.generic.hom))
+    rw [← h]
+    infer_instance
+  -- the generic fibre is the base change of that one along `K ≅ FractionRing O`
+  change Smooth (pullback.snd 𝒳.sch.hom
+    (Spec.map (CommRingCat.ofHom (algebraMap O (FractionRing O)))))
+  rw [hK, ← pullbackLeftPullbackSndIso_inv_snd_snd]
+  infer_instance
 
 /-- **The fibres of a normal model have dimension at most `1`.** For every point `t` of `Spec O`
 the fibre of `𝒳` over `t` has dimension at most `1`: the generic fibre is the curve `X`, and the
@@ -329,11 +350,20 @@ theorem NormalModel.h1_specialFibre [IsDiscreteValuationRing O] [IsAlgClosed (Re
 /-- **`h¹` of a smooth projective curve over an algebraically closed field is its genus**: if `C`
 has function field `L` over `κ`, then `h¹(𝒪_C) = g(L)`. Both `1 − h¹(𝒪_C)`
 (`ReducedCurve.euler_eq_one_sub_h1`, N9) and `1 − g(L)` (`SmoothProjCurve.euler_eq_one_sub_genus`,
-N10) are `χ(𝒪_C)`. -/
+N10) are `χ(𝒪_C)`.
+
+Proof: from `ReducedCurve.euler_eq_one_sub_h1` and `SmoothProjCurve.euler_eq_one_sub_genus`. -/
 theorem h1_eq_genus {κ : Type} [Field κ] [IsAlgClosed κ] (C : SmoothProjCurve κ) {L : Type}
     [Field L] [Algebra κ L] (ηX : SAV.spec κ L ⟶ C.toOver) (hη : Flat ηX.left ∧ Mono ηX.left) :
     ReducedCurve.h1 C.toSFT = TauCeti.genus κ L := by
-  sorry
+  -- `L` is a function field of one variable over `κ`, and `κ` is algebraically closed in it.
+  have hF : IsCurveFunctionField κ L :=
+    isCurveFunctionField_of_isAlgClosed (C.isFunctionField_of_flat_mono ηX hη)
+  have : AlgebraicGeometry.IsIntegral C.toSFT.X :=
+    GeometricallyIntegral.isIntegral_of_subsingleton C.toOver.hom
+  have h := ReducedCurve.euler_eq_one_sub_h1 (X := C.toSFT) C.dim_eq_one
+  rw [C.euler_eq_one_sub_genus ηX hη hF] at h
+  omega
 
 /-- **The `Pic⁰` of a curve over an algebraically closed field is its Jacobian.** Let `C` and `C'`
 be smooth projective curves over an algebraically closed field `κ` with the same function field
