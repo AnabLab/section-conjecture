@@ -24,6 +24,72 @@ open AlgebraicGeometry CategoryTheory IntermediateField
 
 variable {K F : Type} [Field K] [Field F] [Algebra K F]
 
+/-- **`K̄ · coverField f p n` is the fixed field of `Δ_n`**, for any algebraically closed field of
+constants `k ⊆ Ω` (draft §5, splitglobal.tex l.9–12). An automorphism fixing `k` and
+`coverField f p n` is geometric and lies in `coverSubgroup f p n`, so in `Δ_n`, since
+`f(G_K)Δ_n ∩ Δ = Δ_n` (`coverSubgroup_inf_ker`); the converse inclusion holds since
+`Δ_n ⊆ coverSubgroup f p n`. -/
+theorem adjoin_coverField_eq [CharZero K] (hF : IsCurveFunctionField K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (p : ℕ) [Fact p.Prime] (n : ℕ)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
+    (k : Type) [Field k] [IsAlgClosed k] [Algebra K k] [Algebra k (Ω F)]
+    [IsScalarTower K k (Ω F)] :
+    IntermediateField.adjoin k (coverField f p n : Set (Ω F)) =
+      geometricAbelianField K F k p n := by
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  let L := coverField f p n
+  let B := IntermediateField.adjoin k (L : Set (Ω F))
+  change B = _
+  set D := (abelianLevel K F p n).comap (QuotientGroup.mk' (inertiaKernel K F))
+  set H := (coverSubgroup f p n).comap (QuotientGroup.mk' (inertiaKernel K F))
+  have hDH : D ≤ H := Subgroup.comap_mono (abelianLevel_le_coverSubgroup f p n)
+  refine le_antisymm (IntermediateField.adjoin_le_iff.mpr ?_)
+    (IntermediateField.adjoin_le_iff.mpr ?_)
+  · intro x hx
+    exact IntermediateField.subset_adjoin k _ (IntermediateField.fixedField_le hDH hx)
+  · intro y hy
+    have hFB (x : F) : algebraMap F (Ω F) x ∈ B :=
+      IntermediateField.subset_adjoin k _ (L.algebraMap_mem x)
+    let B' : IntermediateField F (Ω F) := B.toSubfield.toIntermediateField hFB
+    have hHcl : IsClosed (H : Set Gal(Ω F / F)) :=
+      (Subgroup.isClosed_of_isOpen _
+        (isOpen_coverSubgroup hF f hcont hres p n hab)).preimage QuotientGroup.continuous_mk
+    have hfixL : L.fixingSubgroup = H := InfiniteGalois.fixingSubgroup_fixedField ⟨H, hHcl⟩
+    -- `σ(k)` is all of `K̄ ⊆ Ω`.
+    have hKbar (c : Ω F) (hc : c ∈ Kbar K F) : c ∈ Set.range (algebraMap k (Ω F)) := by
+      have hci : IsIntegral k c :=
+        ((mem_algebraicClosure_iff.mp hc).tower_top (L := k)).isIntegral
+      have : FiniteDimensional k k⟮c⟯ := IntermediateField.adjoin.finiteDimensional hci
+      have hc' : c ∈ k⟮c⟯ := IntermediateField.mem_adjoin_simple_self k c
+      rw [IntermediateField.eq_bot_of_isAlgClosed_of_isAlgebraic k⟮c⟯] at hc'
+      exact IntermediateField.mem_bot.mp hc'
+    have hfix : B'.fixingSubgroup ≤ D := by
+      intro g hg
+      have hgB (z : Ω F) (hz : z ∈ B) : g z = z :=
+        (IntermediateField.mem_fixingSubgroup_iff B' g).mp hg z hz
+      have hgH : g ∈ H := by
+        rw [← hfixL]
+        exact (IntermediateField.mem_fixingSubgroup_iff L g).mpr fun x hx ↦
+          hgB x (IntermediateField.subset_adjoin k _ hx)
+      have hres1 : res K F g = 1 := by
+        refine AlgEquiv.ext fun c ↦ Subtype.ext ?_
+        rw [res_apply_coe, AlgEquiv.one_apply]
+        obtain ⟨a, ha⟩ := hKbar c c.2
+        rw [← ha]
+        exact hgB _ (B.algebraMap_mem a)
+      change QuotientGroup.mk g ∈ abelianLevel K F p n
+      rw [← coverSubgroup_inf_ker f hres p n hab]
+      refine ⟨hgH, ?_⟩
+      change pi1Res K F (QuotientGroup.mk g) = 1
+      rw [pi1Res, QuotientGroup.lift_mk]
+      exact hres1
+    have hyB' : y ∈ B' := by
+      rw [← InfiniteGalois.fixedField_fixingSubgroup B']
+      exact (IntermediateField.mem_fixedField_iff _ _).mpr fun g hg ↦
+        (IntermediateField.mem_fixedField_iff _ _).mp hy g (hfix hg)
+    exact hyB'
+
 /-- **Standard result.** Let `f` be a splitting of the geometrically pro-`p` abelian quotient of
 `π₁(X)`, multiplicative modulo `Δ_n = abelianLevel K F p n`, `X` a model of `F` with a coherent
 Abel–Jacobi system `𝒥`, `C` a model of `coverField f p n` and `π : C → X` the map of models.
@@ -75,54 +141,11 @@ theorem exists_iso_cover_of_coverField [CharZero K] (hF : IsCurveFunctionField K
   let M := geometricAbelianField K F k p n
   -- The Galois-theoretic step: `K̄ · L` is the fixed field of `Δ_n`.
   have hEq : B = M := by
-    set D := (abelianLevel K F p n).comap (QuotientGroup.mk' (inertiaKernel K F))
-    set H := (coverSubgroup f p n).comap (QuotientGroup.mk' (inertiaKernel K F))
-    have hDH : D ≤ H := Subgroup.comap_mono (abelianLevel_le_coverSubgroup f p n)
-    refine le_antisymm (IntermediateField.adjoin_le_iff.mpr ?_)
-      (IntermediateField.adjoin_le_iff.mpr ?_)
-    · rintro _ ⟨x, rfl⟩
-      exact IntermediateField.subset_adjoin k _ (IntermediateField.fixedField_le hDH x.2)
-    · intro y hy
-      have hFB (x : F) : algebraMap F (Ω F) x ∈ B :=
-        IntermediateField.subset_adjoin k _ ⟨algebraMap F L x, rfl⟩
-      let B' : IntermediateField F (Ω F) := B.toSubfield.toIntermediateField hFB
-      have hHcl : IsClosed (H : Set Gal(Ω F / F)) :=
-        (Subgroup.isClosed_of_isOpen _
-          (isOpen_coverSubgroup hF f hcont hres p n hab)).preimage QuotientGroup.continuous_mk
-      have hfixL : L.fixingSubgroup = H := InfiniteGalois.fixingSubgroup_fixedField ⟨H, hHcl⟩
-      -- `σ(k)` is all of `K̄ ⊆ Ω`.
-      have hKbar (c : Ω F) (hc : c ∈ Kbar K F) : c ∈ Set.range (algebraMap k (Ω F)) := by
-        have hci : IsIntegral k c :=
-          ((mem_algebraicClosure_iff.mp hc).tower_top (L := k)).isIntegral
-        have : FiniteDimensional k k⟮c⟯ := IntermediateField.adjoin.finiteDimensional hci
-        have hc' : c ∈ k⟮c⟯ := IntermediateField.mem_adjoin_simple_self k c
-        rw [IntermediateField.eq_bot_of_isAlgClosed_of_isAlgebraic k⟮c⟯] at hc'
-        exact IntermediateField.mem_bot.mp hc'
-      have hfix : B'.fixingSubgroup ≤ D := by
-        intro g hg
-        have hgB (z : Ω F) (hz : z ∈ B) : g z = z :=
-          (IntermediateField.mem_fixingSubgroup_iff B' g).mp hg z hz
-        have hgH : g ∈ H := by
-          rw [← hfixL]
-          exact (IntermediateField.mem_fixingSubgroup_iff L g).mpr fun x hx ↦
-            hgB x (IntermediateField.subset_adjoin k _ ⟨⟨x, hx⟩, rfl⟩)
-        have hres1 : res K F g = 1 := by
-          refine AlgEquiv.ext fun c ↦ Subtype.ext ?_
-          rw [res_apply_coe, AlgEquiv.one_apply]
-          obtain ⟨a, ha⟩ := hKbar c c.2
-          rw [← ha]
-          exact hgB _ (B.algebraMap_mem a)
-        change QuotientGroup.mk g ∈ abelianLevel K F p n
-        rw [← coverSubgroup_inf_ker f hres p n hab]
-        refine ⟨hgH, ?_⟩
-        change pi1Res K F (QuotientGroup.mk g) = 1
-        rw [pi1Res, QuotientGroup.lift_mk]
-        exact hres1
-      have hyB' : y ∈ B' := by
-        rw [← InfiniteGalois.fixedField_fixingSubgroup B']
-        exact (IntermediateField.mem_fixedField_iff _ _).mpr fun g hg ↦
-          (IntermediateField.mem_fixedField_iff _ _).mp hy g (hfix hg)
-      exact hyB'
+    refine Eq.trans ?_ (adjoin_coverField_eq hF f hcont hres p n hab k)
+    show IntermediateField.adjoin k (Set.range jL) = _
+    congr 1
+    ext x
+    exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.2, fun hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
   -- The models over `k` and their generic points.
   let Ck := C.baseChangeModel k
   let Xk := X.baseChangeModel k

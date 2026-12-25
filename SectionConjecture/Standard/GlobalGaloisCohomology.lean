@@ -153,13 +153,6 @@ section CartierDual
 
 variable {K : Type} [Field K] (Kb : Type) [Field Kb]
 
-/-- The `n`-th roots of unity of `K̄`, written additively, with the discrete topology. -/
-abbrev RootsCoeff (n : ℕ) : Type := Additive (rootsOfUnity n Kb)
-
-instance RootsCoeff.instTopologicalSpace (n : ℕ) : TopologicalSpace (RootsCoeff Kb n) := ⊥
-
-instance RootsCoeff.instDiscreteTopology (n : ℕ) : DiscreteTopology (RootsCoeff Kb n) := ⟨rfl⟩
-
 variable (K) [Algebra K Kb]
 
 /-- `μ_n(K̄)` is a discrete `Gal(K̄/K)`-module: a root of unity lies in a finite extension of

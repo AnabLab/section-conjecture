@@ -1,5 +1,7 @@
 # Part I blueprint (§§2–9): owner oai-miner-claude
 
+See the [mathematical checks](ProofChecks.md) for proofs of intermediate steps and their hypotheses.
+
 Numbers follow `build/traced.aux`. This file lists the dependency structure, what each result needs, and its Lean status.
 
 Lean status legend:
