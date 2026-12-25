@@ -134,6 +134,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Statement`](../SectionConjecture/LogBound/Statement.lean) · [`Main`](../SectionConjecture/LogBound/Main.lean) · [`Existence`](../SectionConjecture/LogBound/JointInputs/Existence.lean) · [`Main`](../SectionConjecture/PartI/Main.lean) · [`Pi1`](../SectionConjecture/Curves/Pi1.lean) · [`Statement`](../SectionConjecture/Statement.lean)
 
+### Formalization notes on §§19, 21, 23 and Appendix A · [How can the window comparison use the original disk scale?](Proof-NativePanel.md)
+
+[Auxiliary estimate](Proof-NativePanel.md#2-change-units-only-in-the-auxiliary-estimate) · [Uniform accuracy](Proof-NativePanel.md#3-a-uniform-choice-for-the-whole-book)
+
 ### Formalization notes on §§14, 16, 20–23 · [How to match reading units, paired labels and exact scores](Proof-ReceiverUnits.md)
 
 [trmark](../manuscript/trmark.tex) · [trperiod](../manuscript/trperiod.tex) · [trwindow](../manuscript/trwindow.tex) · [trchoice](../manuscript/trchoice.tex) · [fxstart](../manuscript/fxstart.tex)
