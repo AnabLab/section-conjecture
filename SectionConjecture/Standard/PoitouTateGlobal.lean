@@ -214,6 +214,7 @@ theorem nsmul_card_cartierDual_eq_zero (S : Finset ℕ) (M : Type) [AddCommGroup
   rw [InternalHom.toAddMonoidHom_nsmul, InternalHom.toAddMonoidHom_zero, AddMonoidHom.nsmul_apply,
     AddMonoidHom.zero_apply, ← _root_.map_nsmul, card_nsmul_eq_zero', _root_.map_zero]
 
+omit [NumberField K] [CharZero Kb] in
 /-- `#M` kills the identity of `M^D`, as a discrete `G_{K,S}`-module. -/
 theorem nsmul_card_id_cartierDual (S : Finset ℕ)
     (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
@@ -224,6 +225,7 @@ theorem nsmul_card_id_cartierDual (S : Finset ℕ)
   ext x
   exact nsmul_card_cartierDual_eq_zero K Kb S M x
 
+omit [NumberField K] [CharZero Kb] in
 /-- `#M` kills `Extⁿ(Y, M^D)`. -/
 theorem nsmul_card_ext_cartierDual (S : Finset ℕ)
     (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
@@ -233,6 +235,7 @@ theorem nsmul_card_ext_cartierDual (S : Finset ℕ)
   rw [← Ext.comp_mk₀_id z, ← Ext.comp_nsmul', ← Ext.mk₀_nsmul', nsmul_card_id_cartierDual,
     Ext.mk₀_zero, Ext.comp_zero]
 
+omit [NumberField K] [IsAlgClosure K Kb] [CharZero Kb] in
 /-- The primes dividing `#M^D` divide `#M`, so they lie in `S` if those of `#M` do. -/
 theorem mem_of_prime_dvd_card_cartierDual (S : Finset ℕ)
     (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
@@ -244,6 +247,7 @@ theorem mem_of_prime_dvd_card_cartierDual (S : Finset ℕ)
   exact hS p hp (h.choose_spec ▸ addOrderOf_dvd_of_nsmul_eq_zero
     (nsmul_card_cartierDual_eq_zero K Kb S M h.choose))
 
+omit [CharZero Kb] in
 /-- A full system of completions of `K` over the primes of `S`: for each prime `p ∈ S`, fields
 `L_{p,i}` finite over `ℚ_p` with `ℚ_p ⊗_ℚ K → ∏ᵢ L_{p,i}` bijective (there is at least one), and
 embeddings `K̄ → L̄_{p,i}` over `K`. -/
