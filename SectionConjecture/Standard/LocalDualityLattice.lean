@@ -38,7 +38,7 @@ variable {L : Type} [Field L] (p : ℕ) [Fact p.Prime]
 def cyclo (L : Type) [Field L] : Field.absoluteGaloisGroup L →* ℤ_[p]ˣ where
   toFun g := cyclotomicCharacter (AlgebraicClosure L) p (AlgEquiv.toRingEquiv g)
   map_one' := map_one (cyclotomicCharacter (AlgebraicClosure L) p)
-  map_mul' g h := map_mul (cyclotomicCharacter (AlgebraicClosure L) p) _ _
+  map_mul' _ _ := map_mul (cyclotomicCharacter (AlgebraicClosure L) p) _ _
 
 theorem cyclo_apply (g : Field.absoluteGaloisGroup L) :
     cyclo p L g = cyclotomicCharacter (AlgebraicClosure L) p (AlgEquiv.toRingEquiv g) :=

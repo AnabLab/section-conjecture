@@ -34,7 +34,7 @@ namespace SectionConjecture.Standard.LatticeLevels
 
 open CategoryTheory TauCeti TauCeti.ContCohomology Topology Matrix
 
-variable {p : ℕ} [Fact p.Prime] {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {p : ℕ} [Fact p.Prime] {G : Type} [Group G] [TopologicalSpace G]
   {d : ℕ}
 
 section IntRep
@@ -122,7 +122,7 @@ abbrev levelRep (n : ℕ) : TopRep ℤ G := ofDiscreteModule ℤ G (Level A n)
 def projHom (n : ℕ) : (Fin d → ℤ_[p]) →+ Level A n where
   toFun v i := PadicInt.toZModPow n (v i)
   map_zero' := funext fun _ ↦ map_zero _
-  map_add' v w := funext fun _ ↦ map_add _ _ _
+  map_add' _ _ := funext fun _ ↦ map_add _ _ _
 
 theorem projHom_apply (n : ℕ) (v : Fin d → ℤ_[p]) (i : Fin d) :
     (projHom A n v : Fin d → ZMod (p ^ n)) i = PadicInt.toZModPow n (v i) :=
@@ -144,7 +144,7 @@ def proj (n : ℕ) : TopRep.restrictScalarsInt.obj (intRep A) ⟶ levelRep A n :
 def transHom (n : ℕ) : Level A (n + 1) →+ Level A n where
   toFun v i := ZMod.castHom (pow_dvd_pow p n.le_succ) (ZMod (p ^ n)) (v i)
   map_zero' := funext fun _ ↦ map_zero _
-  map_add' v w := funext fun _ ↦ map_add _ _ _
+  map_add' _ _ := funext fun _ ↦ map_add _ _ _
 
 theorem transHom_smul (n : ℕ) (g : G) (v : Level A (n + 1)) :
     transHom A n (g • v) = g • transHom A n v := by
@@ -164,7 +164,8 @@ def trans (n : ℕ) : levelRep A (n + 1) ⟶ levelRep A n :=
       cont := continuous_of_discreteTopology
       isIntertwining' g := ContinuousLinearMap.ext fun v ↦ transHom_smul A n g v }
 
-theorem isFiniteDiscreteRep_levelRep (n : ℕ) : IsFiniteDiscreteRep (levelRep A n) where
+theorem isFiniteDiscreteRep_levelRep [IsTopologicalGroup G] (n : ℕ) :
+    IsFiniteDiscreteRep (levelRep A n) where
   finite := inferInstanceAs (Finite (Level A n))
   discrete := inferInstanceAs (DiscreteTopology (Level A n))
   continuous_action := continuous_smul (M := G) (X := Level A n)
@@ -181,6 +182,7 @@ theorem proj_trans (n : ℕ) : proj A (n + 1) ≫ trans A n = proj A n := by
 
 variable [CompactSpace G]
 
+omit [CompactSpace G] in
 theorem isEmbedding_proj :
     IsEmbedding fun (x : TopRep.restrictScalarsInt.obj (intRep A)) (m : ℕ) ↦ (proj A m).hom x := by
   have hc : Continuous fun (x : Fin d → ℤ_[p]) (m : ℕ) ↦ (proj A m).hom x :=
@@ -189,6 +191,7 @@ theorem isEmbedding_proj :
   refine PadicInt.ext_of_toZModPow.mp fun m ↦ ?_
   exact congrFun (congrFun h m) i
 
+omit [CompactSpace G] in
 theorem exists_proj_eq (y : ∀ m, levelRep A m)
     (hy : ∀ m, (trans A m).hom (y (m + 1)) = y m) :
     ∃ x : TopRep.restrictScalarsInt.obj (intRep A), ∀ m, (proj A m).hom x = y m := by
@@ -199,7 +202,7 @@ theorem exists_proj_eq (y : ∀ m, levelRep A m)
 /-- **Detection at the finite levels.** If the levels have finite `H¹`, a class of
 `H²(G, ℤ_p^d)` whose reductions to all levels `(ℤ/p^n)^d` vanish is zero: the kernel of the
 reduction is `lim¹ H¹(G, (ℤ/p^n)^d)`, which vanishes for a tower of finite groups. -/
-theorem eq_zero_of_reduceCohomology_eq_zero
+theorem eq_zero_of_reduceCohomology_eq_zero [IsTopologicalGroup G]
     (hfin : ∀ m, Finite (continuousCohomology 1 (levelRep A m)))
     (x : continuousCohomology 2 (intRep A))
     (hx : ∀ m, reduceCohomology (proj A m) 2 x = 0) : x = 0 := by
@@ -380,14 +383,17 @@ variable {W : TopRep ℚ_[p] G} [FiniteDimensional ℚ_[p] W.V] [T2Space W.V]
 def mat (g : G) : Matrix (Fin d) (Fin d) ℚ_[p] :=
   LinearMap.toMatrix b b (W.ρ g : W.V →L[ℚ_[p]] W.V).toLinearMap
 
+omit [TopologicalSpace G] [FiniteDimensional ℚ_[p] W.V] [T2Space W.V] in
 theorem mat_mul (g h : G) : mat b (g * h) = mat b g * mat b h := by
   rw [mat, mat, mat, ← LinearMap.toMatrix_mul, map_mul]
   rfl
 
+omit [TopologicalSpace G] [FiniteDimensional ℚ_[p] W.V] [T2Space W.V] in
 theorem mat_one : mat b 1 = 1 := by
   rw [mat, map_one]
   exact LinearMap.toMatrix_id b
 
+omit [TopologicalSpace G] [FiniteDimensional ℚ_[p] W.V] [T2Space W.V] in
 theorem mat_mulVec_repr (g : G) (w : W.V) : mat b g *ᵥ b.repr w = b.repr (W.ρ g w) :=
   LinearMap.toMatrix_mulVec_repr b b _ w
 
@@ -464,7 +470,6 @@ theorem exists_pow_smul_mem_range_latticeMap (w : W.V) :
   rw [equivFun_latticeMap, map_smul]
   rfl
 
-omit [IsTopologicalGroup G] in
 /-- A compact group acting continuously on a finite dimensional `ℚ_p`-vector space `W`
 stabilizes a `ℤ_p`-lattice: there is a basis of `W` in which every `ρ(g)` has integral matrix.
 The `ℤ_p`-span of the orbit of a basis is `G`-stable, and bounded since the orbits are compact. -/
@@ -598,7 +603,8 @@ theorem exists_basis_norm_mat_le_one [CompactSpace G] (W : TopRep ℚ_[p] G)
 spanned by a basis `b` of `W` in which `G` acts by integral matrices, then `H^i(G, W) = 0`:
 every class of `H^i(G, W)` is, up to a power of `p`, the image of an integral class
 (`exists_pow_smul_eq_cohomologySpecialization`), and `H^i(G, W)` is a `ℚ_p`-vector space. -/
-theorem subsingleton_continuousCohomology_of_nsmul_eq_zero [CompactSpace G] (i : ℕ) {N : ℕ}
+theorem subsingleton_continuousCohomology_of_nsmul_eq_zero [IsTopologicalGroup G] [CompactSpace G]
+    (i : ℕ) {N : ℕ}
     (hN : N ≠ 0) (h : ∀ x : continuousCohomology i (intRep (intMat b hb hc)), N • x = 0) :
     Subsingleton (continuousCohomology i W) := by
   refine subsingleton_of_forall_eq 0 fun c ↦ ?_
