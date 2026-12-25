@@ -1,9 +1,12 @@
 import SectionConjecture.AbelianVarieties.PointField
+import SectionConjecture.AbelianVarieties.Subvariety.Component
 import SectionConjecture.Foundations.AbVarProduct
 import SectionConjecture.Foundations.AbelJacobiSystem
 import SectionConjecture.Foundations.LogHom
 import SectionConjecture.Standard.CurveGenerationGenus
 import SectionConjecture.Standard.JacobianGenus
+import SectionConjecture.PartI.AbelGenerate
+import SectionConjecture.PartI.DiagonalCentre
 import SectionConjecture.PartI.GenericAbel
 import SectionConjecture.PartI.GenericCoordinate
 import SectionConjecture.Curves.CurveSubfields
@@ -209,6 +212,177 @@ theorem genus_adjoin_twist {E FE : Type} [Field E] [CharZero E] [Field FE] [Alge
   have : IsScalarTower E k (Twist σ L) := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   exact ConstantExtension.genus_adjoin_range (L := Twist σ L) hF j hj
 
+section ImageCurve
+
+/-! ### Lemma 7.1: the image curve generates the Jacobian
+
+The steps of `dim_le_of_nsmul_abelValue_sub_mem` (layerfinite.tex l.31–35). -/
+
+open scoped TensorProduct
+
+variable {E FE : Type} [Field E] [CharZero E] [Field FE] [Algebra E FE]
+  {X : SmoothProjCurve E} {k : Type} [Field k] [CharZero k] [IsAlgClosed k]
+
+/-- The Abel–Jacobi values `AJ_q(y)` of the `k`-points `y` of `X^σ`, based at a `k`-point `q`,
+generate `J(k)` (`JacobianData.closure_abelValue_sub_eq_top`). -/
+theorem closure_range_abelValue_eq_top (ηX : spec E FE ⟶ X.toOver) (hflat : Flat ηX.left)
+    (hmono : Mono ηX.left) (𝒥 : X.AbelJacobiSystem) (σ : E →ₐ[ℚ] k)
+    (q : spec E (Twist σ k) ⟶ X.toOver) :
+    AddSubgroup.closure (Set.range fun y : spec E (Twist σ k) ⟶ X.toOver ↦
+      abelValue (ofTC 𝒥.J) (𝒥.abelJacobi (Twist σ k) (X.rationalPointOfSpec q))
+        (AlgHom.id E (Twist σ k)) y) = ⊤ := by
+  have : IsAlgClosed (Twist σ k) := inferInstanceAs (IsAlgClosed k)
+  have : IsDomain (Twist σ k ⊗[E] FE) := SmoothProjCurve.isDomain_tensor X ηX hflat hmono _
+  let L := FractionRing (Twist σ k ⊗[E] FE)
+  have hL := SmoothProjCurve.isFunctionField_tensor X ηX hflat hmono (Twist σ k) L
+  have h := 𝒥.toJacobianData.closure_abelValue_sub_eq_top ηX hflat hmono hL
+    (X.rationalPointOfSpec q) ∅
+  refine eq_top_iff.mpr (h.symm.le.trans ((AddSubgroup.closure_le _).mpr ?_))
+  rintro _ ⟨R, R', -, -, rfl⟩
+  exact sub_mem (AddSubgroup.subset_closure ⟨_, rfl⟩) (AddSubgroup.subset_closure ⟨_, rfl⟩)
+
+omit [IsAlgClosed k] in
+/-- The Abel value `[q - j]` of the generic Abel map is `-AJ_q(j)`, the value at `j` of the
+Abel–Jacobi map of `X^σ` based at `q` (`abelJacobi_baseChange`, `abelJacobi_translate`). -/
+theorem abelValue_genericAbel_eq_neg (𝒥 : X.AbelJacobiSystem) (ηX : spec E FE ⟶ X.toOver)
+    {L : Type} [Field L] [Algebra k L] [CharZero L] (σ : E →ₐ[ℚ] k)
+    (q : spec E (Twist σ k) ⟶ X.toOver)
+    (j : FE →ₐ[E] Twist σ L) :
+    abelValue (ofTC 𝒥.J) (𝒥.genericAbel ηX) j (specMap (twistMap σ (Algebra.ofId k L)) ≫ q) =
+      -abelValue (ofTC 𝒥.J) (𝒥.abelJacobi (Twist σ k) (X.rationalPointOfSpec q))
+        (twistMap σ (Algebra.ofId k L) : Twist σ k →ₐ[E] Twist σ L) (specMap j ≫ ηX) := by
+  rw [abelValue_abelJacobi_baseChange_field 𝒥 _ q,
+    ← abelValue_abelJacobi_swap]
+  exact abelValue_abelJacobi_baseChange_field 𝒥 j ηX _
+
+/-- A point `j` of `X^σ` over `L` that is generic over `k` lies over the generic point of `X^σ`:
+a closed set containing its image is everything. It factors through the generic point of `X^σ`
+over the field `k(j)`, which is the fraction field of `k ⊗_E FE`
+(`ConstantExtension.isFractionRing_tensorAdjoinMap`). -/
+theorem eq_univ_of_baseChangePoint_mem (hF : IsCurveFunctionField E FE)
+    (ηX : spec E FE ⟶ X.toOver) (hflat : Flat ηX.left) (hmono : Mono ηX.left)
+    {L : Type} [Field L] [Algebra k L] [CharZero L] (σ : E →ₐ[ℚ] k) (j : FE →ₐ[E] Twist σ L)
+    (hj : IntermediateField.adjoin k (Set.range fun a ↦ (j a : L)) ≠ ⊥)
+    {C : Set (X.baseChange (Twist σ k)).left} (hC : IsClosed C)
+    (hz : baseChangePoint (twistMap σ (Algebra.ofId k L) : Twist σ k →ₐ[E] Twist σ L)
+      (specMap j ≫ ηX) (default : PrimeSpectrum (Twist σ L)) ∈ C) :
+    C = Set.univ := by
+  let : Algebra E k := σ.toRingHom.toAlgebra
+  have : IsScalarTower E k (Twist σ L) := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  let M := IntermediateField.adjoin k (Set.range fun a ↦ (j a : Twist σ L))
+  let : Algebra (k ⊗[E] FE) M := (ConstantExtension.tensorAdjoinMap (k := k) j).toAlgebra
+  have : IsScalarTower k (k ⊗[E] FE) M := IsScalarTower.of_algebraMap_eq fun a ↦
+    ((ConstantExtension.tensorAdjoinMap (k := k) j).commutes a).symm
+  have := ConstantExtension.isFractionRing_tensorAdjoinMap hF j hj
+  let ξ := ConstantExtension.tensorGenericPoint (K := E) (k := k) (L := M) ηX
+  have : Flat ξ.left := ConstantExtension.tensorGenericPoint_flat ηX hflat
+  have : Mono ξ.left := ConstantExtension.tensorGenericPoint_mono ηX hmono
+  let Y := X.baseChangeModel k
+  have : IsIntegral Y.toOver.left := GeometricallyIntegral.isIntegral_of_subsingleton Y.toOver.hom
+  have : IsIntegral ((baseChangeOver E k).obj X.toOver).left :=
+    inferInstanceAs (IsIntegral Y.toOver.left)
+  have hfac : Spec.map (CommRingCat.ofHom (M.val : M →+* Twist σ L)) ≫ ξ.left =
+      baseChangePoint (twistMap σ (Algebra.ofId k L) : Twist σ k →ₐ[E] Twist σ L)
+        (specMap j ≫ ηX) := by
+    apply Limits.pullback.hom_ext
+    · have h := ConstantExtension.tensorGenericPoint_left_fst (K := E) (k := k) (L := M) ηX
+      refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) h).trans ?_)
+      refine Eq.trans ?_ (Limits.pullback.lift_fst _ _ _).symm
+      rw [← Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+      change _ = Spec.map (CommRingCat.ofHom j.toRingHom) ≫ ηX.left
+      congr 3
+      ext x
+      change (ConstantExtension.tensorAdjoinMap (k := k) j ((1 : k) ⊗ₜ[E] x) : Twist σ L) = j x
+      rw [ConstantExtension.coe_tensorAdjoinMap_tmul, map_one, one_mul]
+    · rw [Category.assoc]
+      have hw : ξ.left ≫ Limits.pullback.snd X.toOver.hom (spec E k).hom = (spec k M).hom :=
+        Over.w ξ
+      refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) hw).trans ?_)
+      refine Eq.trans ?_ (Limits.pullback.lift_snd _ _ _).symm
+      exact (Spec.map_comp _ _).symm
+  obtain ⟨i, hi⟩ := (Scheme.Hom.flat_mono_iff_generic ξ.left).mp ⟨inferInstance, inferInstance⟩
+  have hgen (p) : ξ.left p = genericPoint Y.toOver.left := by
+    rw [← hi]
+    change Y.toOver.left.fromSpecStalk _ (i.hom p) = _
+    rw [show i.hom p = IsLocalRing.closedPoint _ from Subsingleton.elim _ _]
+    exact Scheme.fromSpecStalk_closedPoint
+  rw [← hfac] at hz
+  change ξ.left _ ∈ C at hz
+  rw [hgen] at hz
+  have h2 : closure ({genericPoint Y.toOver.left} : Set Y.toOver.left) ⊆ C :=
+    hC.closure_subset_iff.mpr (Set.singleton_subset_iff.mpr hz)
+  rw [(genericPoint_spec Y.toOver.left).def] at h2
+  exact Set.eq_univ_of_univ_subset h2
+
+omit [CharZero k] [IsAlgClosed k] in
+/-- The reflection `b ↦ a - b` by a `k`-point `a`, on points over a field `M ⊇ k`. -/
+theorem reflect_image_map {G : AbVar k} {M : Type} [Field M] [Algebra k M] (a : G.Point k)
+    (b : G.Point M) : (reflect a).left (image b) = image (G.map (Algebra.ofId k M) a - b) := by
+  have hb : Additive.toMul b ≫ base G = specMap (Algebra.ofId k M) := by
+    ext1
+    change (Additive.toMul b).left ≫ G.sch.hom = _
+    rw [Over.w]
+    rfl
+  have h : Additive.toMul b ≫ reflect a = Additive.toMul (G.map (Algebra.ofId k M) a - b) := by
+    rw [reflect, GrpObj.comp_div, Category.comp_id, ← Category.assoc, hb]
+    rfl
+  change ((Additive.toMul b ≫ reflect a).left) _ = _
+  rw [h]
+  rfl
+
+omit [IsAlgClosed k] in
+/-- The identification of points of a conjugate is composition with the first projection. -/
+theorem conjTwistEquiv_left_field (F : AbVar E) (σ : E →ₐ[ℚ] k) {M : Type} [Field M]
+    [Algebra k M] [CharZero M] (x : (F.conj σ).Point M) :
+    (Additive.toMul (conjTwistEquiv σ M F x)).left = (Additive.toMul x).left ≫
+      Limits.pullback.fst F.sch.hom (Spec.map (CommRingCat.ofHom σ.toRingHom)) :=
+  letI := conjAlgebra σ
+  haveI h1 : IsScalarTower E k (Twist σ M) := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  @baseChangePointEquiv_left k _ E _ (conjAlgebra σ) F (Twist σ M) _ (twistAlgebra σ M) _ h1 x
+
+/-- The conjugate `X^σ` of `X` under `σ : E → k`, as a scheme over `k`. -/
+abbrev conjCurve (X : SmoothProjCurve E) (σ : E →ₐ[ℚ] k) : Over (Spec (.of k)) :=
+  X.baseChange (Twist σ k)
+
+/-- The Abel–Jacobi map `X^σ → J^σ` based at a `k`-point `q`, as a morphism of schemes over
+`k`: `𝒥.abelJacobi` over `k`, an `E`-algebra through `σ`. -/
+def conjAbelJacobi (𝒥 : X.AbelJacobiSystem) (σ : E →ₐ[ℚ] k)
+    (q : spec E (Twist σ k) ⟶ X.toOver) : conjCurve X σ ⟶ ((ofTC 𝒥.J).conj σ).sch :=
+  𝒥.abelJacobi (Twist σ k) (X.rationalPointOfSpec q)
+
+omit [IsAlgClosed k] in
+/-- `N` times the Abel–Jacobi value `AJ_q(y)`, as a point of `J^σ`, of a point `y` of `X^σ` over a
+field `M ⊇ k` is the image of `y` under the morphism `N • AJ_q : X^σ → J^σ`. -/
+theorem image_nsmul_abelValue (𝒥 : X.AbelJacobiSystem) (σ : E →ₐ[ℚ] k)
+    (q : spec E (Twist σ k) ⟶ X.toOver) {M : Type} [Field M] [Algebra k M] [CharZero M]
+    (y : spec E (Twist σ M) ⟶ X.toOver) (N : ℕ) :
+    image (N • (conjTwistEquiv σ M (ofTC 𝒥.J)).symm (abelValue (ofTC 𝒥.J)
+      (𝒥.abelJacobi (Twist σ k) (X.rationalPointOfSpec q))
+      (twistMap σ (Algebra.ofId k M) : Twist σ k →ₐ[E] Twist σ M) y)) =
+    (conjAbelJacobi 𝒥 σ q ^ N).left
+      (baseChangePoint (twistMap σ (Algebra.ofId k M) : Twist σ k →ₐ[E] Twist σ M) y
+        (default : PrimeSpectrum (Twist σ M))) := by
+  let p : spec k M ⟶ conjCurve X σ :=
+    Over.homMk (baseChangePoint (L := Twist σ M)
+      (twistMap σ (Algebra.ofId k M) : Twist σ k →ₐ[E] Twist σ M) y)
+      (Limits.pullback.lift_snd _ _ _)
+  have hP : (conjTwistEquiv σ M (ofTC 𝒥.J)).symm (abelValue (ofTC 𝒥.J)
+      (𝒥.abelJacobi (Twist σ k) (X.rationalPointOfSpec q))
+      (twistMap σ (Algebra.ofId k M) : Twist σ k →ₐ[E] Twist σ M) y) =
+      Additive.ofMul (p ≫ conjAbelJacobi 𝒥 σ q) := by
+    refine (AddEquiv.symm_apply_eq _).mpr ?_
+    apply Additive.toMul.injective
+    apply Over.OverMorphism.ext
+    refine Eq.trans ?_ (conjTwistEquiv_left_field (ofTC 𝒥.J) σ
+      (Additive.ofMul (p ≫ conjAbelJacobi 𝒥 σ q))).symm
+    rfl
+  rw [hP]
+  change ((p ≫ conjAbelJacobi 𝒥 σ q) ^ N).left (default : PrimeSpectrum (Twist σ M)) = _
+  rw [← MonObj.comp_pow]
+  rfl
+
+end ImageCurve
+
 open TauCeti.AlgebraicGeometry in
 /-- **The image curve generates the Jacobian** (draft Lemma 7.1, `lem:separate`, layerfinite.tex
 l.31–35: the differences of the common image curve generate `J^σ`). Let `j` be a point of `X^σ`
@@ -220,7 +394,9 @@ Proof: `y ↦ N • [q - y] - x` is a morphism `X^σ → J^σ`. It sends the gen
 the image of `j`, into the closed set `B`, hence all of `X^σ`. At `y = q` this gives `x ∈ B`, so
 `N • [q - y] ∈ B` for every `y ∈ X^σ(k)`. The classes `[q - y]` generate `J^σ(k) = Pic⁰(X^σ)`, and
 `[N]` is onto `J^σ(k)` as `k` is algebraically closed. So `B` contains every `k`-point of `J^σ`,
-and `B = J^σ`. This needs further decomposition. -/
+and `B = J^σ`. The steps: `abelValue_genericAbel_eq_neg` (`[q - j] = -AJ_q(j)`),
+`image_nsmul_abelValue` (the morphism), `eq_univ_of_baseChangePoint_mem` (`j` is generic),
+`closure_range_abelValue_eq_top` (generation) and `nsmul_surjective_extension`. -/
 theorem dim_le_of_nsmul_abelValue_sub_mem {E FE : Type} [Field E] [CharZero E] [Field FE]
     [Algebra E FE] (hF : IsCurveFunctionField E FE) {X : SmoothProjCurve E}
     (ηX : spec E FE ⟶ X.toOver) (hflat : Flat ηX.left) (hmono : Mono ηX.left)
@@ -233,7 +409,64 @@ theorem dim_le_of_nsmul_abelValue_sub_mem {E FE : Type} [Field E] [CharZero E] [
         (𝒥.genericAbel ηX) j (specMap (twistMap σ (Algebra.ofId k L)) ≫ q)) -
         ((ofTC 𝒥.J).conj σ).map (Algebra.ofId k L) x) ∈ B.carrier) :
     ((ofTC 𝒥.J).conj σ).dim ≤ B.dim := by
-  sorry
+  let e := conjTwistEquiv σ k (ofTC 𝒥.J)
+  -- `AJ_q(y) ∈ J^σ(k)` for `y ∈ X^σ(k)`
+  let AJ : (spec E (Twist σ k) ⟶ X.toOver) → ((ofTC 𝒥.J).conj σ).Point k := fun y ↦
+    e.symm (abelValue (ofTC 𝒥.J) (𝒥.abelJacobi (Twist σ k) (X.rationalPointOfSpec q))
+      (AlgHom.id E (Twist σ k)) y)
+  -- the closed set of `y ∈ X^σ` with `-x - N • AJ_q(y) ∈ B`
+  let C : Set (conjCurve X σ).left :=
+    (conjAbelJacobi 𝒥 σ q ^ N).left ⁻¹' ((reflect (-x)).left ⁻¹' B.carrier)
+  have hC : IsClosed C :=
+    (B.closed.preimage (reflect (-x)).left.continuous).preimage
+      (conjAbelJacobi 𝒥 σ q ^ N).left.continuous
+  -- it contains the image of `j`, by `hB`, so it is everything
+  have hjC : baseChangePoint (twistMap σ (Algebra.ofId k L) : Twist σ k →ₐ[E] Twist σ L)
+      (specMap j ≫ ηX) (default : PrimeSpectrum (Twist σ L)) ∈ C := by
+    change (reflect (-x)).left ((conjAbelJacobi 𝒥 σ q ^ N).left _) ∈ B.carrier
+    rw [← image_nsmul_abelValue, reflect_image_map]
+    rw [abelValue_genericAbel_eq_neg 𝒥 ηX σ q j, map_neg, smul_neg] at hB
+    convert hB using 2
+    rw [map_neg]
+    abel
+  have hCu := eq_univ_of_baseChangePoint_mem hF ηX hflat hmono σ j hj hC hjC
+  -- so `-x - N • AJ_q(y) ∈ B` for every `y ∈ X^σ(k)`
+  have hy (y : spec E (Twist σ k) ⟶ X.toOver) : -x - N • AJ y ∈ B.points := by
+    have h : baseChangePoint (twistMap σ (Algebra.ofId k k) : Twist σ k →ₐ[E] Twist σ k) y
+        (default : PrimeSpectrum (Twist σ k)) ∈ C := hCu ▸ Set.mem_univ _
+    change (reflect (-x)).left ((conjAbelJacobi 𝒥 σ q ^ N).left _) ∈ B.carrier at h
+    rw [← image_nsmul_abelValue, reflect_image] at h
+    exact h
+  -- at `y = q`: `AJ_q(q) = 0`, so `x ∈ B` and `N • AJ_q(y) ∈ B`
+  have hq : AJ q = 0 := by
+    have h₀ := abelValue_abelJacobi_translate 𝒥 q q q
+    rw [sub_self] at h₀
+    change e.symm _ = 0
+    rw [h₀, map_zero]
+  have hx : -x ∈ B.points := by simpa [hq] using hy q
+  have hNy (y : spec E (Twist σ k) ⟶ X.toOver) : N • AJ y ∈ B.points := by
+    have h := B.points.sub_mem hx (hy y)
+    rwa [sub_sub_cancel] at h
+  -- the values `AJ_q(y)` generate `J^σ(k)`, so `N • J^σ(k) ⊆ B`
+  have hall (b : ((ofTC 𝒥.J).conj σ).Point k) : N • b ∈ B.points := by
+    let H : AddSubgroup ((ofTC 𝒥.J).Point (Twist σ k)) :=
+      B.points.comap ((nsmulAddMonoidHom N).comp e.symm.toAddMonoidHom)
+    have hle := (AddSubgroup.closure_le H).mpr (show (Set.range fun y ↦
+        abelValue (ofTC 𝒥.J) (𝒥.abelJacobi (Twist σ k) (X.rationalPointOfSpec q))
+          (AlgHom.id E (Twist σ k)) y) ⊆ H by
+      rintro _ ⟨y, rfl⟩
+      exact hNy y)
+    rw [closure_range_abelValue_eq_top ηX hflat hmono 𝒥 σ q] at hle
+    have h : N • e.symm (e b) ∈ B.points := hle (AddSubgroup.mem_top (e b))
+    rwa [AddEquiv.symm_apply_apply] at h
+  -- `[N]` is onto `J^σ(k)`, so `B` contains every `k`-point, and `B = J^σ`
+  have hpts (b : ((ofTC 𝒥.J).conj σ).Point k) : b ∈ B.points := by
+    obtain ⟨a, rfl⟩ := nsmul_surjective_extension ((ofTC 𝒥.J).conj σ) k hN b
+    exact hall a
+  have huniv : B.carrier = Set.univ :=
+    Set.eq_univ_of_univ_subset (closed_subset_of_points isClosed_univ B.closed fun b _ ↦ hpts b)
+  rw [Subvariety.dim, huniv]
+  exact (Subvariety.whole_dim _).ge
 
 open TauCeti.AlgebraicGeometry in
 /-- **Lemma 7.1** (`lem:separate`, layerfinite.tex l.25–37). Let `X/E` be a curve of genus
