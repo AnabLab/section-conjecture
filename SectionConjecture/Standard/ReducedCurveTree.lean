@@ -1,3 +1,4 @@
+import SectionConjecture.Standard.MilnorPatchingLines
 import SectionConjecture.Standard.ReducedCurve
 import SectionConjecture.Standard.ReducedCurveExact
 import OAI.AlgebraicGeometry.AbelianModuli.HilbertConstruction.IntegralClosedSupport
@@ -126,7 +127,9 @@ M. Raynaud, *Néron Models*, Springer, 1990, §9.2, Example 8.
 
 Searched Mathlib, TauCeti and openai/math for gluing of line bundles or modules along closed
 subschemes: nothing found. In openai/math a line bundle is a family of frames in the stalks
-(`X.Line`), and `X.pic_eq` says when two of them are isomorphic. -/
+(`X.Line`), and `X.pic_eq` says when two of them are isomorphic.
+
+Proof: from `Standard.MilnorPatching.exists_picMap_eq` and `picMap_eq_of_retraction`. -/
 theorem existsUnique_line_of_union [IsReduced X.X] (i' : X' ⟶ X) (i'' : X'' ⟶ X)
     [IsClosedImmersion i'.hom] [IsClosedImmersion i''.hom]
     (hs : Set.range i'.hom.base ∪ Set.range i''.hom.base = Set.univ)
@@ -134,7 +137,16 @@ theorem existsUnique_line_of_union [IsReduced X.X] (i' : X' ⟶ X) (i'' : X'' �
     {T : Over (Sp κ)} (L' : Lines X' T) (L'' : Lines X'' T) (h' : Based X' p' L')
     (h'' : Based X'' p'' L'') :
     ∃! M : Lines X T, restrictLine i' M = L' ∧ restrictLine i'' M = L'' := by
-  sorry
+  have := Standard.MilnorPatching.isClosedImmersion_restrictObj i' T
+  have := Standard.MilnorPatching.isClosedImmersion_restrictObj i'' T
+  have sqT := Standard.MilnorPatching.isPullback_sliceLeft sq T
+  have hu := Standard.MilnorPatching.ker_restrictObj_inf_ker_eq_bot
+    (Standard.MilnorPatching.ker_inf_ker_eq_bot i'.hom i''.hom hs) T
+  have h₁ : (sliceLeft X' p' T).picMap L' = 0 := h'
+  have h₂ : (sliceLeft X'' p'' T).picMap L'' = 0 := h''
+  obtain ⟨M, hM', hM''⟩ := Standard.MilnorPatching.exists_picMap_eq sqT hu L' L'' (h₁.trans h₂.symm)
+  exact ⟨M, ⟨hM', hM''⟩, fun N hN => Standard.MilnorPatching.picMap_eq_of_retraction sqT hu
+    (pullback.snd X''.π T.hom) (sliceLeft_snd p'' T) (hN.1.trans hM'.symm) (hN.2.trans hM''.symm)⟩
 
 end Goals
 
