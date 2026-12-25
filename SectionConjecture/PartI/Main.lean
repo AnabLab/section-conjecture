@@ -6405,6 +6405,48 @@ theorem exists_coordEmb {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F
           exact (hc ⟨x, hx⟩ _).symm
         · exact Subfield.subset_closure (Or.inr ⟨a, rfl⟩)
 
+/-- **A coordinate of a nondegenerate locus is generic over `K̄`** (draft §7, layerfinite.tex
+l.15: the locus "projects dominantly to each listed curve"). The embedding `j` of
+`exists_coordEmb` does not take values in `K̄`: the field it generates over `K̄` is not `K̄`.
+
+Proof: by `exists_geomField_hom`, the coordinate `ι` extends to an injective map from `K̄ F` onto
+`coordField η ι`, acting by `ι.aut` on `K̄`. If that field were `K̄`, a transcendental element of
+`F` would have the same image as a constant, contradicting injectivity. -/
+theorem adjoin_coordEmb_ne_bot {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (hF : IsCurveFunctionField K F) (D : MarkDescent φ f E)
+    {s : Coord K F E → Bool} {η : PrimeSpectrum (ChartRing K F E s)} (hη : Nondegenerate η)
+    {ι : Coord K F E} {j : D.FE →ₐ[E] Twist (ι : E →+* Kbar K F).toRatAlgHom (LocusField η)}
+    (hjf : (IntermediateField.adjoin (Kbar K F)
+      (Set.range fun a ↦ (j a : (LocusField η)))).toSubfield = coordField η ι) :
+    IntermediateField.adjoin (Kbar K F) (Set.range fun a ↦ (j a : (LocusField η))) ≠ ⊥ := by
+  intro hbot
+  -- the coordinate `ι` on `K̄ F`, the fraction field of the chart
+  obtain ⟨g, -, hc, hrange⟩ := exists_geomField_hom hF η ι (hη.1 ι)
+  have hk : (Kbar K F).toSubfield ≤ geomField K F := le_sup_left
+  -- the coordinate field consists of constants
+  have hsub : coordField η ι = (algebraMap (Kbar K F) η.asIdeal.ResidueField).fieldRange := by
+    have h := hjf.symm.trans (congrArg IntermediateField.toSubfield hbot)
+    exact h
+  -- the coordinate of a transcendental element `t` of `F` is a constant `c`
+  have : WeilCurves.FunctionField.IsFunctionField K F := hF.isFunctionField
+  obtain ⟨t, ht⟩ := WeilCurves.FunctionField.exists_transcendental K F
+  have htG : algebraMap F (Ω F) t ∈ geomField K F :=
+    (le_sup_right : (algebraMap F (Ω F)).fieldRange ≤ geomField K F) ⟨t, rfl⟩
+  obtain ⟨c, hcg⟩ : g ⟨algebraMap F (Ω F) t, htG⟩ ∈
+      (algebraMap (Kbar K F) η.asIdeal.ResidueField).fieldRange := by
+    rw [← hsub, ← hrange]
+    exact ⟨_, rfl⟩
+  -- it is also the coordinate of the constant `ι.aut⁻¹ c`, so `t` is a constant
+  have hc' := hc (ι.aut.symm c) (hk (ι.aut.symm c).property)
+  rw [RingEquiv.apply_symm_apply] at hc'
+  have hval : ((ι.aut.symm c : Kbar K F) : Ω F) = algebraMap F (Ω F) t := by
+    have h := congrArg Subtype.val (g.injective (hc'.trans hcg))
+    exact h
+  have halg : IsAlgebraic K (algebraMap F (Ω F) t) := by
+    rw [← hval]
+    exact mem_algebraicClosure_iff.mp (ι.aut.symm c).property
+  exact ht ((isAlgebraic_algebraMap_iff (algebraMap F (Ω F)).injective).mp halg)
+
 open Standard in
 /-- **The conjugates of the separating submodules** (layerfinite.tex l.59–63). Let `C` be a
 nonzero abelian subvariety of the conjugate `J_X^ι` over `K̄`. The `G_E`-conjugates of the
@@ -7332,16 +7374,16 @@ layerfinite.tex l.10–64). Let `x` be a nondegenerate locus, of function field 
 finite set `ℋ` of nonzero closed `G_E`-stable submodules of `T` through which the monodromy over
 `x` separates the coordinates (`Separates`).
 
-Proof: fix `κ₀ : Ē → K̄` and a constant point `q` of `X`. For coordinates `ι ≠ ι'`, extend them
-to embeddings `j`, `j'` of the function field of `X` into `L` (`exists_coordEmb`). Their Abel
-values in `J^ι(L)`, `J^ι'(L)` satisfy no relation `N · AJ(j) = h(AJ(j')) + c`, by Lemma 7.1
-(`eq_of_abelRelation`) and nondegeneracy. So (eq:lonesep) for the pair
-(`exists_kummer_separation`, which uses Lang–Serre) gives a nonzero abelian subvariety `C` of
-`J^ι` and `c` such that the Kummer monodromy over `L` moves the roots at `ι` by `p^c T_p C` and
-fixes those at `ι'`. The monodromy of the cover space is the Kummer monodromy
-(`separates_pair_of_kummer`), so `p^c T_p C`, moved to `T`, separates `ι` from `ι'`. `ℋ`
-consists of these submodules and their `G_E`-conjugates, which are finitely many, nonzero and
-closed (`transportTate_conj`). -/
+Proof: fix `κ₀ : Ē → K̄` and a constant point `q` of `X`. For coordinates `ι ≠ ι'`, extend them to
+embeddings `j`, `j'` of the function field of `X` into `L` (`exists_coordEmb`). Their Abel values in
+`J^ι(L)`, `J^ι'(L)` satisfy no relation `N · AJ(j) = h(AJ(j')) + c`, by Lemma 7.1
+(`eq_of_abelRelation`, as `j` is generic by `adjoin_coordEmb_ne_bot`) and nondegeneracy. So
+(eq:lonesep) for the pair (`exists_kummer_separation`, which uses Lang–Serre) gives a nonzero
+abelian subvariety `C` of `J^ι` and `c` such that the Kummer monodromy over `L` moves the roots at
+`ι` by `p^c T_p C` and fixes those at `ι'`. The monodromy of the cover space is the Kummer monodromy
+(`separates_pair_of_kummer`), so `p^c T_p C`, moved to `T`, separates `ι` from `ι'`. `ℋ` consists of
+these submodules and their `G_E`-conjugates, which are finitely many, nonzero and closed
+(`transportTate_conj`). -/
 theorem exists_separates (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     {E : IntermediateField ℚ K} (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime]
@@ -7400,8 +7442,8 @@ theorem exists_separates (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
             ((ofTC 𝒞.𝒥X.J).conj _).map (Algebra.ofId (Kbar K F) (LocusField η)) c := by
       intro N h _ c hN he
       apply hη.2 ι ι' hne
-      have h7 := eq_of_abelRelation D.curve hg' 𝒞.ηX 𝒞.flat_ηX 𝒞.mono_ηX 𝒞.𝒥X _ _ _ _ j j' hN h
-        c he
+      have h7 := eq_of_abelRelation D.curve hg' 𝒞.ηX 𝒞.flat_ηX 𝒞.mono_ηX 𝒞.𝒥X _ _ _ _ j j'
+        (D.adjoin_coordEmb_ne_bot hF hη hjf) hN h c he
       exact (hjf.symm.trans (congrArg IntermediateField.toSubfield h7)).trans hjf'
     obtain ⟨C, c, hC, hK⟩ := exists_kummer_separation hL _ _ hrel p
     exact ⟨C, c, hC, D.separates_pair_of_kummer hF 𝒞 hη κ₀ q ι ι' j j' hj hj' C c hK⟩
