@@ -104,6 +104,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Charts`](../SectionConjecture/LogBound/BoundaryCosts/Charts.lean) · [`Recovery`](../SectionConjecture/LogBound/PhaseTests/Recovery.lean) · [`Replica`](../SectionConjecture/LogBound/PhaseTests/Replica.lean)
 
+### §§19–21 and Appendix A · [How to retain the price of the actual Hodge field](Proof-FieldPrices.md)
+
+[Energy comparisons](../manuscript/trcal.tex#L236-L275) · [Retained tests](../SectionConjecture/LogBound/RetainedTests/Centres.lean) · [Scalar balance](../SectionConjecture/LogBound/CalibratedSides/Selection.lean)
+
 ### §22 · [How one product of wires supplies the two actual operands](Proof-TemplateProducts.md)
 
 [trmean](../manuscript/trmean.tex) · [W1–W4](../manuscript/Addendum-Sections-covers-and-abelian-logarithms.tex#L1194-L1223)
@@ -131,6 +135,14 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 ### §23.8 and Appendix A · [What has to be proved on one successful schedule?](Proof-Schedule.md)
 
 [`measured_lists`](../SectionConjecture/LogBound/TorusSelection/MeasuredLists.lean) · [`OnGridLeaf`](../SectionConjecture/LogBound/CatalogueLevels/MeasuredLeaf.lean) · [`Measures`](../SectionConjecture/LogBound/RecoveredTables/Registered.lean)
+
+### §23.8 · [How to choose full embeddings and phases on one subsequence](Proof-OrbitLaw.md)
+
+[Orbit lemma](../manuscript/choiceorbit.tex) · [Conditional samples](../SectionConjecture/LogBound/RowLaws/Parameters.lean) · [Thermal prices](../SectionConjecture/LogBound/ThermalSamples/Grid.lean)
+
+### §§19–23 · [Why one family gives all five comparisons](Proof-ComparisonChain.md)
+
+[Theorem 19.1](../manuscript/trlist.tex#L13-L38) · [The two signs](../manuscript/flagpivot.tex) · [Error allocation](../manuscript/trchoice.tex#L425-L452)
 
 ### §§1 and 24 · [How the comparisons give (L) and how (L) enters the full point map](Proof-Assembly.md)
 
