@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.CoverDescent
 import SectionConjecture.PartI.PointedRestriction
+import SectionConjecture.PartI.SectionDescent
 
 /-!
 # The fundamental groups of a descended curve
@@ -13,7 +14,8 @@ groups:
   in `Ω_F` (`kbarEquiv`), since `K/E` is algebraic. So conjugation by `e` is an injective
   continuous homomorphism `conjGK : G_K → G_E`, onto the automorphisms of `Ē` fixing `e⁻¹(K)`;
 * `conjGal : Gal(Ω_F/F) → Gal(Ω_{FE}/FE)` maps onto the automorphisms fixing `e⁻¹(K)`
-  (`exists_conjGal_eq`), and it is compatible with `conjGK` on the constants (`res_conjGal`);
+  (`PartI.exists_conjGal_eq_of_fixes`), and it is compatible with `conjGK` on the constants
+  (`res_conjGal`);
 * `F/K` is a curve function field, the constant extension of `FE/E`
   (`isCurveFunctionField_of_descent`);
 * `conjGal` matches the inertia kernels (`comap_conjGal_inertiaKernel`), by
@@ -154,31 +156,6 @@ variable {e : Ω FE ≃+* Ω F}
   (hgen : ∀ y : F, algebraMap F (Ω F) y ∈
     IntermediateField.adjoin K (Set.range fun x : FE ↦ e (algebraMap FE (Ω FE) x)))
 
-omit [NumberField K] in
-include hgen in
-/-- **Conjugation by `e` maps onto the automorphisms fixing `e⁻¹(K)`.** An automorphism `τ` of
-`Ω_{FE}` over `FE` that fixes `e⁻¹(K)` is `e⁻¹ σ e` for `σ = e τ e⁻¹`, which fixes `K` and
-`e(FE)`, hence `F = K · e(FE)`. -/
-theorem exists_conjGal_eq (τ : Gal(Ω FE / FE))
-    (hτ : ∀ a : K, τ (e.symm (algebraMap K (Ω F) a)) = e.symm (algebraMap K (Ω F) a)) :
-    ∃ σ : Gal(Ω F / F), conjGal e he σ = τ := by
-  let ρ : Ω F →ₐ[K] Ω F :=
-    { (e.symm.trans (τ.toRingEquiv.trans e)).toRingHom with
-      commutes' := fun a ↦ by
-        change e (τ (e.symm (algebraMap K (Ω F) a))) = algebraMap K (Ω F) a
-        rw [hτ, RingEquiv.apply_symm_apply] }
-  have hρ : ρ.comp (adjoin K (Set.range fun x : FE ↦ e (algebraMap FE (Ω FE) x))).val =
-      (adjoin K (Set.range fun x : FE ↦ e (algebraMap FE (Ω FE) x))).val := by
-    refine adjoin_algHom_ext K ?_
-    rintro _ ⟨x, rfl⟩
-    change e (τ (e.symm (e (algebraMap FE (Ω FE) x)))) = e (algebraMap FE (Ω FE) x)
-    rw [RingEquiv.symm_apply_apply, AlgEquiv.commutes]
-  refine ⟨AlgEquiv.ofRingEquiv (f := e.symm.trans (τ.toRingEquiv.trans e)) fun y ↦
-    AlgHom.congr_fun hρ ⟨_, hgen y⟩, AlgEquiv.ext fun x ↦ ?_⟩
-  rw [conjGal_apply]
-  change e.symm (e (τ (e.symm (e x)))) = τ x
-  rw [RingEquiv.symm_apply_apply, RingEquiv.symm_apply_apply]
-
 include hc he hgen in
 /-- **`F/K` is a curve function field**: it is the constant extension `K · e(FE)` of the curve
 `FE/E` (`isCurve_adjoin_of_algebraic_constants`), and `e` identifies it with `F`. -/
@@ -261,7 +238,7 @@ Proof: `ι` is induced by `conjGal`, and it is injective since `conjGal` matches
 kernels (`comap_conjGal_inertiaKernel`). `γ` is `conjGK`, compatible with `conjGal` by
 `res_conjGal`. An element of `π₁(X_E)` whose image in `G_E` lies in the image of `γ` is represented
 by an automorphism fixing `e⁻¹(K)` (`apply_symm_algebraMap_of_mem_range`), which is in the image
-of `conjGal` (`exists_conjGal_eq`). -/
+of `conjGal` (`PartI.exists_conjGal_eq_of_fixes`). -/
 theorem exists_pi1Hom_of_descent (hE : IsCurveFunctionField E FE) :
     ∃ (γ : GK K F →* GK E FE) (ι : Pi1 K F →ₜ* Pi1 E FE),
       Function.Injective γ ∧ Continuous γ ∧ Function.Injective ι ∧
@@ -284,7 +261,7 @@ theorem exists_pi1Hom_of_descent (hE : IsCurveFunctionField E FE) :
   have hsurj (y : Pi1 E FE) (hy : pi1Res E FE y ∈ (conjGK e hc).range) :
       ∃ σ : Gal(Ω F / F), ι (σ : Pi1 K F) = y := by
     obtain ⟨τ, rfl⟩ := QuotientGroup.mk_surjective y
-    obtain ⟨σ, hσ⟩ := exists_conjGal_eq he hgen τ fun a ↦ by
+    obtain ⟨σ, hσ⟩ := PartI.exists_conjGal_eq_of_fixes he hgen τ fun a ↦ by
       have h := apply_symm_algebraMap_of_mem_range e hc hy a
       rwa [show pi1Res E FE (τ : Pi1 E FE) = res E FE τ from rfl, res_apply_coe,
         coe_kbarEquiv_symm_apply] at h
