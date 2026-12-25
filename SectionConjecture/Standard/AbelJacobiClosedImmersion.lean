@@ -1,4 +1,5 @@
 import SectionConjecture.Foundations.Jacobian
+import SectionConjecture.Standard.AbelJacobiMono
 
 /-!
 # The Abel–Jacobi map of a curve of positive genus is a closed immersion
@@ -25,6 +26,9 @@ curve of positive genus is a closed immersion (*loc. cit.*, Proposition 2.3). -/
 theorem isClosedImmersion_abelJacobi {K : Type} [Field K] {X : SmoothProjCurve K}
     (𝒥 : JacobianData K X) (hg : 0 < 𝒥.J.dim) (L : Type) [Field L] [Algebra K L]
     (x₀ : X.Point L) : IsClosedImmersion (𝒥.abelJacobi L x₀).left := by
-  sorry
+  have := isProper_abelJacobi 𝒥 L x₀
+  have := universallyInjective_abelJacobi 𝒥 hg L x₀
+  have := formallyUnramified_abelJacobi 𝒥 hg L x₀
+  exact isClosedImmersion_of_universallyInjective_of_formallyUnramified _
 
 end SectionConjecture.Standard
