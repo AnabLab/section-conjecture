@@ -58,14 +58,16 @@ variable (D : IntegralDiagram S L h d R)
 
 /-- **The reduction of a fixed diagram** (trmark 7–31, poread 23–37,
 `blueprint/Proof-Bands.md` §7): the raw subgroup of `a` is the image of `D` on the band `K`, and
-the polynomial projection reads the `P` coordinates through the frame `F`, in the form of
-`Presentation.polynomial`. -/
+the polynomial projection reads the ordinary monomial `P` coordinates, converted to
+falling-factorial coordinates by `ShortTranslations.fromMonomial`, through the frame `F`, in the
+form of `Presentation.polynomial`. -/
 structure Presents (a : Central S K h d) (F : ShortTranslations.Frame h K.len) : Prop where
   /-- The raw subgroup is the image of the diagram on the band. -/
   raw : ∀ x, x ∈ a.raw ↔ ∃ y : Columns (Source L h d R) K, mv D.matrix y = x
-  /-- The polynomial projection reads the `P` coordinates through the frame. -/
+  /-- The polynomial projection reads the ordinary monomial `P` coordinates, converted by
+  `ShortTranslations.fromMonomial`, through the frame. -/
   polynomial : ∀ (y : Columns (Source L h d R) K) (hy : mv D.matrix y ∈ a.raw),
-    a.poly ⟨_, hy⟩ = F.act d fun μ => y (.inr (.inl μ))
+    a.poly ⟨_, hy⟩ = F.act d (ShortTranslations.fromMonomial _ h d fun μ => y (.inr (.inl μ)))
 
 /-- The left inverse up to the scalar, in any coefficients. -/
 theorem inverse_mv {M : Type} [AddCommGroup M] (x : Source L h d R → M) :
