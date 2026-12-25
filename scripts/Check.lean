@@ -285,10 +285,14 @@ def jsonEscape (s : String) : String :=
   IO.FS.writeFile ".lake/check/sorries.json"
     ("[\n" ++ String.intercalate ",\n" entries.toList ++ "\n]\n")
   IO.FS.writeFile ".lake/check/tasks.lock" (String.intercalate "\n" tasks.toList ++ "\n")
-  -- 4: all declarations, except auxiliary ones (hashed with their users)
+  -- 4: all declarations, except auxiliary ones (hashed with their users) and the lemmas that Lean
+  -- writes itself in whatever file first needs them (`f.eq_1`, `f.congr_simp`, and as definitions
+  -- the `splitter`s of `match`): what they say follows from the definition of `f`
   let mut declLines : Array String := #[]
   for (n, ci) in all do
-    unless isAux n do
+    let written := isReservedName env n &&
+      (ci matches .thmInfo _ || n matches .str _ "splitter")
+    unless isAux n || written do
       let (stable, c) := (meaning ctx n ci >>= stableHash ctx isAux).run cache
       cache := c
       declLines := declLines.push
