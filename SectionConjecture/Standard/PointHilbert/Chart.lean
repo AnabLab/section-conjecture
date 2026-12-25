@@ -47,6 +47,12 @@ def spMap {B B' : Type} [CommRing B] [CommRing B'] [Algebra R B] [Algebra R B'] 
     congr 2
     exact q.comp_algebraMap)
 
+lemma spMap_comp {B B' B'' : Type} [CommRing B] [CommRing B'] [CommRing B''] [Algebra R B]
+    [Algebra R B'] [Algebra R B''] (q : B →ₐ[R] B') (q' : B' →ₐ[R] B'') :
+    spMap (q'.comp q) = spMap q' ≫ spMap q :=
+  Over.OverMorphism.ext (Spec.map_comp (CommRingCat.ofHom q.toRingHom)
+    (CommRingCat.ofHom q'.toRingHom))
+
 lemma exists_spMap {B B' : Type} [CommRing B] [CommRing B'] [Algebra R B] [Algebra R B']
     (f : sp R B' ⟶ sp R B) : ∃ q : B →ₐ[R] B', spMap q = f := by
   obtain ⟨φ, hφ⟩ := Spec.map_surjective (f.left : Spec (.of B') ⟶ Spec (.of B))
