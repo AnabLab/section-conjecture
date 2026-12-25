@@ -1,3 +1,4 @@
+import SectionConjecture.PartI.LevelEdgeLift
 import SectionConjecture.PartI.LocalLevelEdge
 import SectionConjecture.PartI.OuterPullbackFinite
 import SectionConjecture.PartI.RatPermSpec
@@ -19,8 +20,9 @@ local group at a finite extension `k` of `ℚ_p`, and the coefficients are the r
   makes a local class, orthogonal rationally to the localizations of all global classes,
   orthogonal at every level `m` to the localizations of the reductions of integral global
   classes. The power kills the torsion of the finitely generated `H⁴(Π_v, ℤ_p(χ²))`.
-* `exists_pow_smul_mem_levelEdgeSystem` (`sorry`): a power of `p` that does not depend on `m`
-  makes every class of `H¹(G_{K,S}, A_m)` part of a compatible system.
+* `exists_pow_smul_mem_levelEdgeSystem`: a power of `p` that does not depend on `m` makes every
+  class of `H¹(G_{K,S}, A_m)` part of a compatible system. The lifting to each higher level is
+  `exists_pow_smul_mem_range_levelEdgeCast` (`sorry`, `LevelEdgeLift.lean`).
 * `exists_pow_smul_levelDot_cup_eq_zero`: the three combine. Take a class at level `m` of
   geometric degree zero; up to the uniform power, it is the reduction of an integral class plus
   a class with zero edge class.
@@ -433,12 +435,17 @@ l.366–369; J. Tate, *Relations between K₂ and Galois cohomology*, Invent. Ma
 257–274, Proposition 2.2, with the finiteness of `H²(G_{K,S}, -)` on finite `p`-primary modules,
 J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of Number Fields*, 2nd ed., (8.3.20)). So a
 power `p^e` kills its torsion, and the image of a lift in every `H¹(Π ⧸ incl(Δ), A_{m'})` is the
-compatible system. Needs further decomposition. -/
+compatible system. Needs further decomposition.
+
+Proof: from `exists_pow_smul_mem_range_levelEdgeCast`, `LevelEdgeLim.finite_levelEdgeH` and
+`LevelEdgeLim.exists_mem_levelEdgeSystem_eq_of_mem_range`. -/
 theorem exists_pow_smul_mem_levelEdgeSystem (hF : IsCurveFunctionField K F) (hpS : p ∈ S)
     (hρ : Continuous ρ) (hχ : Continuous χ) (hH : IsOpen (H : Set (Gamma ρ))) :
     ∃ e : ℕ, ∀ (m : ℕ) (c : LevelEdgeH p s χ H hρ hχ hH m),
       ∃ y ∈ levelEdgeSystem p s χ H hρ hχ hH, y m = p ^ e • c := by
-  sorry
+  obtain ⟨e, he⟩ := exists_pow_smul_mem_range_levelEdgeCast Kb S p s χ H hF hpS hρ hχ hH
+  exact ⟨e, fun _ c ↦ LevelEdgeLim.exists_mem_levelEdgeSystem_eq_of_mem_range p s χ H hρ hχ hH
+    (LevelEdgeLim.finite_levelEdgeH Kb S p s χ H hF hρ hχ hH) (p ^ e • c) fun _ h ↦ he h c⟩
 
 end Uniform
 
