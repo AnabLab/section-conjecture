@@ -1,4 +1,5 @@
 import OAI.AlgebraicGeometry.AbelianScheme.TateComparison.CompatibleRootsOfUnity
+import SectionConjecture.PartI.KummerClass
 import SectionConjecture.PartI.KummerGalois
 import SectionConjecture.PartI.KummerPartner
 import SectionConjecture.PartI.RetainedComparison
@@ -247,7 +248,7 @@ As `2 ≤ genus K F`, the centre of `Δ` is trivial (`center_geomProP_eq_bot`), 
 injective (`OuterPullback.incl_injective`) and `Δ_n ≅ levelStab`; hence `ψ = Sh(v)` for some `v`
 (`levelShapiro`).
 
-This needs further decomposition. -/
+Proof: from `JacobianData.abel_jacobi` and `exists_hasShapiroKummer_of_zsmul_eq`. -/
 theorem IsGlobalKummerPair.exists_class (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -257,7 +258,24 @@ theorem IsGlobalKummerPair.exists_class (hF : IsCurveFunctionField K F)
     (hζ : IsPrimitiveRoot (ζ m) (p ^ m)) (x : TateModuleLevel p ((ofTC (𝒞.𝒥 n).J).Point (k̄ K)) m) :
     ∃ v, IsGlobalKummerPair 𝒞 s χ (LevelEdgeLim.isTopologicallyFinitelyGenerated p hF) hρ hχ ι
       hE ζ n m (hq n) v x := by
-  sorry
+  have hFn := isFunctionField_coverGeomField (hE n)
+  have := isFractionRing_coverGeomField (hE n)
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  have hAJ := (𝒞.𝒥 n).toJacobianData.abel_jacobi (𝒞.ηC n) (𝒞.flat_ηC n) (𝒞.mono_ηC n) hFn
+    (SmoothProjCurve.extendPoint ι.symm.toAlgHom (𝒞.c₀ n))
+  -- Jacobi inversion: `ι⁻¹ x = Σ D` for a divisor `D` of degree zero
+  obtain ⟨D, hdeg, hsum⟩ := hAJ.2.2 ((ofTC (𝒞.𝒥 n).J).map ι.symm.toAlgHom x)
+  have hsum' : AbelKummer.abelSum (coverAbel 𝒞 ι hE n) D =
+      (ofTC (𝒞.𝒥 n).J).map ι.symm.toAlgHom x := hsum
+  -- Abel: `Σ (p^m D) = ι⁻¹ (p^m x) = 0` and `deg (p^m D) = 0`, so `p^m D = div a`
+  obtain ⟨a, ha⟩ := hAJ.2.1 (((p ^ m : ℕ) : ℤ) • D) (by rw [map_zsmul, hdeg, smul_zero]) (by
+    change AbelKummer.abelSum (coverAbel 𝒞 ι hE n) _ = 0
+    rw [map_zsmul, hsum', ← map_zsmul, (Submodule.mem_torsionBy_iff _ _).1 x.2, map_zero])
+  -- `a` has the Kummer character `ζ_m^{Sh(v)}` for some `v`
+  obtain ⟨v, hv⟩ := exists_hasShapiroKummer_of_zsmul_eq s χ hF hg hcont hres (hab · · n) (hE n)
+    (LevelEdgeLim.isTopologicallyFinitelyGenerated p hF) hρ hχ (hq n) ζ hζ a D ha.symm
+  refine ⟨v, a, D, ha.symm, ?_, hv⟩
+  rw [hsum', ← SAV.AbVar.map_comp, AlgEquiv.comp_symm, SAV.AbVar.map_id]
 
 /-- **Global Kummer pairs are natural for `π₁(X)`** (draft §5, splitglobal.tex l.151–152: "The
 induced arithmetic action is that of the pointed cover"), in the setting of
