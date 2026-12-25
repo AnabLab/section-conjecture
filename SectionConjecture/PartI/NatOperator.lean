@@ -557,4 +557,73 @@ theorem exists_lift_classes {T₀ : NatOp R X₀ X₁} {T₁ : NatOp R X₁ X₂
 
 end Step
 
+section Lattice
+
+variable {X₀ X₁ Y : Type} [TopologicalSpace X₀] [TopologicalSpace X₁] [TopologicalSpace Y]
+
+/-- A lifting property with coefficients in `M`: every `x` killed by `T₁` has `F x` in the image
+of `T₀`. Exactness is the case `F = id`. -/
+def LiftOn (T₀ : NatOp R X₀ Y) (F : NatOp R X₁ Y) (T₁ : NatOp R X₁ X₂) (M : Type) [AddCommGroup M]
+    [TopologicalSpace M] [IsTopologicalAddGroup M] [Module R M] [ContinuousSMul R M] : Prop :=
+  ∀ x : C(X₁, M), T₁.app M x = 0 → ∃ y : C(X₀, M), T₀.app M y = F.app M x
+
+omit [TopologicalSpace R] in
+theorem post_comp {X M N P : Type} [TopologicalSpace X] [AddCommGroup M] [TopologicalSpace M]
+    [Module R M] [AddCommGroup N] [TopologicalSpace N] [Module R N] [AddCommGroup P]
+    [TopologicalSpace P] [Module R P] (f : M →L[R] N) (g : N →L[R] P) (c : C(X, M)) :
+    post g (post f c) = post (g.comp f) c := rfl
+
+/-- **Rationalization** (draft §5, Lemma 5.2, splitglobal.tex l.249–251): a lifting property
+passes from a lattice `ι : M_ℤ → M_ℚ` to `M_ℚ` when the cochains live on compact spaces, since
+continuous maps from a compact set have bounded image. Here `t` is multiplication by `p` and `t'`
+its inverse. -/
+theorem LiftOn.of_lattice [CompactSpace X₁] {T₀ : NatOp R X₀ Y} {F : NatOp R X₁ Y}
+    {T₁ : NatOp R X₁ X₂} {MZ MQ : Type} [AddCommGroup MZ] [TopologicalSpace MZ]
+    [IsTopologicalAddGroup MZ] [Module R MZ] [ContinuousSMul R MZ] [AddCommGroup MQ]
+    [TopologicalSpace MQ] [IsTopologicalAddGroup MQ] [Module R MQ] [ContinuousSMul R MQ]
+    (ι : MZ →L[R] MQ) (hι : IsOpenEmbedding ι) (t t' : MQ →L[R] MQ) (htt : t'.comp t = .id R MQ)
+    (hti : ∀ z, t (ι z) ∈ Set.range ι) (hsp : ∀ y, ∃ a : ℕ, (t ^ a) y ∈ Set.range ι)
+    (h : LiftOn T₀ F T₁ MZ) : LiftOn T₀ F T₁ MQ := by
+  intro x hx
+  have hmono (s : X₁) : Monotone fun a : ℕ ↦ (t ^ a) (x s) ∈ Set.range ι := by
+    refine monotone_nat_of_le_succ fun a ha ↦ ?_
+    obtain ⟨z, hz⟩ := ha
+    obtain ⟨z', hz'⟩ := hti z
+    exact ⟨z', by rw [hz', hz, pow_succ']; rfl⟩
+  have hopen (a : ℕ) : IsOpen {s | (t ^ a) (x s) ∈ Set.range ι} :=
+    hι.isOpen_range.preimage ((t ^ a).continuous.comp x.continuous)
+  obtain ⟨S, hS⟩ := isCompact_univ.elim_finite_subcover (fun a : ℕ ↦ {s | (t ^ a) (x s) ∈ Set.range ι})
+    hopen (fun s _ ↦ Set.mem_iUnion.mpr (hsp (x s)))
+  set a := S.sup id
+  have hall (s : X₁) : (t ^ a) (x s) ∈ Set.range ι := by
+    obtain ⟨b, hb, hbs⟩ := Set.mem_iUnion₂.mp (hS (Set.mem_univ s))
+    exact hmono s (Finset.le_sup (f := id) hb) hbs
+  obtain ⟨x', hx'⟩ := exists_post_eq_of_mem_range ι hι.isInducing (post (t ^ a) x) hall
+  have hx'0 : T₁.app MZ x' = 0 := post_injective ι hι.injective (by
+    rw [← T₁.app_post, hx', T₁.app_post, hx]; ext; simp)
+  obtain ⟨y', hy'⟩ := h x' hx'0
+  have hpow : (t' ^ a).comp (t ^ a) = .id R MQ := by
+    induction a with
+    | zero => rfl
+    | succ a ih =>
+      rw [pow_succ, pow_succ']
+      change t' ^ a * t' * (t * t ^ a) = 1
+      rw [mul_assoc, ← mul_assoc t', show t' * t = 1 from htt, one_mul]
+      exact ih
+  refine ⟨post ((t' ^ a).comp ι) y', ?_⟩
+  rw [← post_comp, T₀.app_post, T₀.app_post, hy', ← F.app_post, ← F.app_post, hx', post_comp,
+    hpow]
+  rfl
+
+/-- The identity operator. -/
+def NatOp.id : NatOp R X₁ X₁ where
+  app _ _ _ _ _ _ := AddMonoidHom.id _
+  app_post _ _ := rfl
+
+theorem liftOn_id_iff {T₀ : NatOp R X₀ X₁} {T₁ : NatOp R X₁ X₂} {M : Type} [AddCommGroup M]
+    [TopologicalSpace M] [IsTopologicalAddGroup M] [Module R M] [ContinuousSMul R M] :
+    LiftOn T₀ NatOp.id T₁ M ↔ ExactOn T₀ T₁ M := Iff.rfl
+
+end Lattice
+
 end SectionConjecture.PartI.BoundedModel

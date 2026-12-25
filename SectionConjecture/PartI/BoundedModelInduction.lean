@@ -44,16 +44,18 @@ variable {X : ℕ → Type} [∀ n, TopologicalSpace (X n)] (D : ∀ n, NatOp R 
 /-- A finite free model `Rᵖ → R^q → Rʳ` near the position `n + 1` of the complex `D`: the maps `e`
 and `e'` to the complex have a cone which is exact at the position `n + 1`, and every cocycle at
 the position `n + 2` is cohomologous to the image of a cycle of the model. Both hold for all good
-coefficient modules. -/
+coefficient modules. The image of a cycle of the model is a cocycle. -/
 def HasModel (ℓ n : ℕ) : Prop :=
   ∃ (p q r : ℕ) (B : Fin p → C(Fin q, R)) (C : Fin q → C(Fin r, R)) (e : Fin p → C(X (n + 1), R))
     (e' : Fin q → C(X (n + 2), R)),
     IsComplex (cone (D n) e B) (cone (D (n + 1)) e' C) ∧
-    ∀ (M : Type) [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M] [Module R M]
+    (∀ (M : Type) [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M] [Module R M]
       [ContinuousSMul R M], IsGood R ℓ M →
       ExactOn (cone (D n) e B) (cone (D (n + 1)) e' C) M ∧
       ∀ c : C(X (n + 2), M), (D (n + 2)).app M c = 0 →
-        ∃ y, (cone (D (n + 1)) e' C).app M y = glue c 0
+        ∃ y, (cone (D (n + 1)) e' C).app M y = glue c 0) ∧
+    ∀ (M : Type) [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M] [Module R M]
+      [ContinuousSMul R M] (w : C(Fin q, M)), lin C w = 0 → (D (n + 2)).app M (lin e' w) = 0
 
 variable {D} {ℓ : ℕ} {k : Type} [AddCommGroup k] [TopologicalSpace k] [DiscreteTopology k]
   [Module R k] [ContinuousSMul R k] [Nontrivial k] [Finite k]
@@ -69,7 +71,8 @@ omit [IsTopologicalRing R] [Finite k] in
 theorem HasModel.of_vanishing (hD : ∀ n, IsComplex (D n) (D (n + 1))) (hs : HasSimple R ℓ k)
     (n : ℕ) (h1 : ExactOn (D n) (D (n + 1)) k) (h2 : ExactOn (D (n + 1)) (D (n + 2)) k) :
     HasModel D ℓ n := by
-  refine ⟨0, 0, 0, Fin.elim0, Fin.elim0, Fin.elim0, Fin.elim0, ?_, ?_⟩
+  refine ⟨0, 0, 0, Fin.elim0, Fin.elim0, Fin.elim0, Fin.elim0, ?_, ?_, fun M _ _ _ _ _ w _ ↦ by
+    rw [lin_elim0, map_zero]⟩
   · intro M _ _ _ _ _ c
     rw [← glue_parts c, cone_app, cone_app, glue_eq_zero_iff]
     refine ⟨?_, ContinuousMap.ext fun i ↦ i.elim0⟩
@@ -125,7 +128,7 @@ theorem finiteClasses_cone {X₀ X₁ X₂ : Type} [TopologicalSpace X₀] [Topo
 theorem HasModel.pred (hD : ∀ n, IsComplex (D n) (D (n + 1))) (hs : HasSimple R ℓ k)
     (hR : IsGood R ℓ R) (π : R →L[R] k) (hπ : Function.Surjective π) (n : ℕ)
     (hfin : FiniteClasses (D n) (D (n + 1)) k) (h : HasModel D ℓ (n + 1)) : HasModel D ℓ n := by
-  obtain ⟨p, q, r, B, C, e, e', hcx, hex⟩ := h
+  obtain ⟨p, q, r, B, C, e, e', hcx, hex, -⟩ := h
   have h01 : IsComplex ((D n).intoSum (NatOp.zero : NatOp R (X n) (Fin p)))
       (cone (D (n + 1)) e B) := by
     intro M _ _ _ _ _ c
@@ -139,7 +142,7 @@ theorem HasModel.pred (hD : ∀ n, IsComplex (D n) (D (n + 1))) (hs : HasSimple 
         (cone (D n) (fun j ↦ fstPart (f j)) fun j ↦ sndPart (f j)).app M y := by
     rw [← glue_parts y, cone_app, NatOp.outSum_app, NatOp.intoSum_app, NatOp.ofLin_app]
     ext (s | s) <;> simp [lin_apply]
-  refine ⟨a, p, q, fun j ↦ sndPart (f j), B, fun j ↦ fstPart (f j), e, ?_, ?_⟩
+  refine ⟨a, p, q, fun j ↦ sndPart (f j), B, fun j ↦ fstPart (f j), e, ?_, ?_, ?_⟩
   · intro M _ _ _ _ _ c
     rw [← key, NatOp.outSum_app, map_add, h01, zero_add, NatOp.ofLin_app, NatOp.app_lin]
     simp only [hf]
@@ -151,6 +154,11 @@ theorem HasModel.pred (hD : ∀ n, IsComplex (D n) (D (n + 1))) (hs : HasSimple 
     · refine (hex M hM).1 (glue c 0) ?_
       rw [cone_app, hc, zero_add, glue_eq_zero_iff]
       exact ⟨lin_zero e', lin_zero C⟩
+  · intro M _ _ _ _ _ w hw
+    have h := hcx M (glue 0 w)
+    rw [cone_app, map_zero, zero_add, hw, cone_app, ContinuousMap.coe_zero, lin_zero, add_zero,
+      lin_zero, glue_eq_zero_iff] at h
+    exact h.1
 
 /-- **The finite free model** (draft §5, Lemma 5.2, splitglobal.tex l.236–251). A complex of
 natural operators whose cohomology with coefficients in the residue module is finite and vanishes
