@@ -1,6 +1,6 @@
 import OAI.AlgebraicGeometry.AbelianScheme.TateComparison.CompatibleRootsOfUnity
-import SectionConjecture.PartI.KummerPairsTransition
 import SectionConjecture.PartI.KummerPartner
+import SectionConjecture.PartI.KummerPairsTransition
 import SectionConjecture.PartI.RetainedComparison
 
 /-!
