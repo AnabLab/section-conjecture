@@ -131,7 +131,7 @@ theorem Extension.exists_out_taylor (j : Fin R)
 def outJet (j : Fin R) :
     (Param S h d R → ℂ) →ₗ[ℂ] Ambient.Space ℂ A.outputVariables.α (j.val + 1) :=
   (E.outputChange j).toLinearMap ∘ₗ (Ambient.taylor (j.val + 1) E.output).toLinearMap ∘ₗ
-    outL A ∘ₗ Param.outputL
+    Outputs.outL A ∘ₗ Param.outputL
 
 /-- The scalar equation at order `j`, as a linear map on the parameters. -/
 def scalarStepMap (j : Fin R) :
@@ -213,7 +213,8 @@ theorem exists_leadMap_eq (j : Fin R)
   refine Prod.ext (funext fun μ => ?_) (scalarStepMap_eq_outJet E j rfl rfl rfl rfl rfl)
   change E.inputChange j _ - ((b.relative j).rows (polynomial 0)).coeff _ =
     E.inputChange j _
-  rw [hP, map_zero, MvPolynomial.coeff_zero, sub_zero]
+  rw [hP, map_zero]
+  simp
 
 /-- The kernels of the equations and of their leading terms have the same dimension. -/
 theorem finrank_ker_stepMap (j : Fin R) :
@@ -254,6 +255,8 @@ end Steps
 /-! ### The full row `top` -/
 
 section Top
+
+open Classical
 
 variable {S : MarkedWires.Shape} {K : Region} {h d R : ℕ} {L : FI}
   {c : MarkedWires.Central S K h d} {H : Ranks.Hodge h d R} {A : HodgeData S H}
@@ -327,6 +330,8 @@ end Top
 /-! ### The scalar rows `CX`, `C` and `CN` -/
 
 section Scalar
+
+open Classical
 
 variable {S : MarkedWires.Shape} {K : Region} {h d R : ℕ} {L : FI}
   {c : MarkedWires.Central S K h d} {H : Ranks.Hodge h d R} {A : HodgeData S H}
@@ -407,6 +412,8 @@ end Scalar
 /-! ### The row `CXO` -/
 
 section CXO
+
+open Classical
 
 variable {S : MarkedWires.Shape} {K : Region} {h d R : ℕ} {L : FI}
   {c : MarkedWires.Central S K h d} {H : Ranks.Hodge h d R} {A : HodgeData S H}
@@ -500,7 +507,7 @@ theorem finrank_cxo_step (g : CentralFlags e E f energy m) (j : Fin R) :
     refine eq_top_iff.2 fun y _ => ?_
     obtain ⟨o, ho⟩ := exists_outJet E j y
     refine ⟨Param.pure o, ?_, by rw [hφ, ho]⟩
-    rw [cxoSpace, Param.mem_box]
+    rw [SetLike.mem_coe, cxoSpace, Param.mem_box]
     exact ⟨(Submodule.mem_bot ℂ).2 rfl, (Submodule.mem_bot ℂ).2 rfl, (Submodule.mem_bot ℂ).2 rfl,
       Submodule.mem_top, Submodule.mem_top, (Submodule.mem_bot ℂ).2 rfl, Submodule.mem_top⟩
   have h1 := RankTests.rank_loss (cxoSpace (S := S) (h := h) (d := d) (R := R))
