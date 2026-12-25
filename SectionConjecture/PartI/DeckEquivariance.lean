@@ -1,4 +1,4 @@
-import SectionConjecture.PartI.DeckFibres
+import SectionConjecture.PartI.GenericDeck
 import SectionConjecture.PartI.RetainedFactor
 
 /-!
@@ -10,8 +10,6 @@ splitglobal.tex l.151–152: "The induced arithmetic action is that of the point
 * `specMap_left_comp_baseChangePoint`, `baseChangePoint_comp_galoisConj`: how an `L`-point
   `y_E` of `Y_E` (`baseChangePoint`) changes when `L` is moved by a `K`-embedding, and when the
   embedding `E → L` is twisted by `g ∈ Aut(E/K)`.
-* `CoverTower.eq_of_baseChangePoint_comp_τ`: a point of `C_{n,K̄}` determines the deck
-  transformation that moves it, as `φ_n ∘ τ_n(t) = φ_n + t`.
 * `CoverTower.baseChangePoint_specMap_conj`: if `σ` moves a point `y` of `C_{n,K̄}` by `τ_n(t)`
   and `δ⁻¹ y` lies over the same point of `X` as `y`, then `δ σ δ⁻¹` moves `y` by
   `τ_n(g t)`, where `g` is the action of `δ` on `K̄`.
@@ -23,7 +21,6 @@ namespace SectionConjecture
 
 open AlgebraicGeometry CategoryTheory Limits TauCeti TauCeti.AlgebraicGeometry
   TauCeti.AlgebraicGeometry.AbelianVariety
-open scoped CategoryTheory.MonObj
 
 section BaseChangePoint
 
@@ -60,49 +57,10 @@ end BaseChangePoint
 variable {K F : Type} [Field K] [Field F] [Algebra K F]
 
 local notation "K̄" => AlgebraicClosure K
-local notation "sK̄" => Spec.map (CommRingCat.ofHom (algebraMap K (AlgebraicClosure K)))
 
 namespace CoverTower
 
 variable {f : GK K F → Pi1 K F} {p : ℕ} [Fact p.Prime] (𝒞 : CoverTower f p)
-
-/-- **A point of `C_{n,K̄}` determines the deck transformation that moves it.** If
-`τ_n(t) ∘ y = τ_n(t') ∘ y` for an `L`-point `y` of `C_{n,K̄}`, then `t = t'`: applying `φ_n` gives
-`φ_n(y) + t = φ_n(y) + t'` in `J_X(L)`, and `J_X(K̄) → J_X(L)` is injective
-(`PointKummer.map_injective`). -/
-theorem eq_of_baseChangePoint_comp_τ (n : ℕ) {L : Type} [Field L] [Algebra K L]
-    (κ : K̄ →ₐ[K] L) (y : SAV.spec K L ⟶ (𝒞.C n).toOver) {t t' : 𝒞.Deck n}
-    (h : baseChangePoint κ y ≫ (𝒞.τ n t).hom.left = baseChangePoint κ y ≫ (𝒞.τ n t').hom.left) :
-    t = t' := by
-  -- `Spec L` over `K̄` through `κ`.
-  let Y : Over (Spec (.of K̄)) := Over.mk (SAV.specMap κ).left
-  let z : Y ⟶ (𝒞.C n).baseChange K̄ := Over.homMk (baseChangePoint κ y) (pullback.lift_snd _ _ _)
-  have hτ (s : 𝒞.Deck n) : (Over.map sK̄).map (z ≫ (𝒞.τ n s).hom) ≫ 𝒞.φ n =
-      ((Over.map sK̄).map z ≫ 𝒞.φ n) * (toSpecOver Y ≫ 𝒞.deckPt s) := by
-    have hs : (Over.map sK̄).map (𝒞.τ n s).hom ≫ 𝒞.φ n =
-        𝒞.φ n * (toSpecOver _ ≫ 𝒞.deckPt s) := 𝒞.τ_φ n s
-    rw [Functor.map_comp, Category.assoc, hs, MonObj.comp_mul, map_toSpecOver_assoc]
-  have hz : z ≫ (𝒞.τ n t).hom = z ≫ (𝒞.τ n t').hom := by
-    ext1
-    exact h
-  have h1 : toSpecOver Y ≫ 𝒞.deckPt t = toSpecOver Y ≫ 𝒞.deckPt t' :=
-    mul_left_cancel ((hτ t).symm.trans ((congrArg (fun w ↦ (Over.map sK̄).map w ≫ 𝒞.φ n) hz).trans
-      (hτ t')))
-  let g : SAV.spec K L ⟶ (Over.map sK̄).obj Y := Over.homMk (𝟙 _) (by
-    change 𝟙 _ ≫ (SAV.specMap κ).left ≫ sK̄ = _
-    rw [Category.id_comp]
-    exact (SAV.specMap κ).w)
-  have hg : g ≫ toSpecOver Y = SAV.specMap κ := by
-    ext1
-    exact Category.id_comp _
-  have h2 : (ofTC 𝒞.𝒥X.J).map κ ((Multiplicative.toAdd t : TateModuleLevel p _ n) :
-      (ofTC 𝒞.𝒥X.J).Point K̄) = (ofTC 𝒞.𝒥X.J).map κ ((Multiplicative.toAdd t' :
-        TateModuleLevel p _ n) : (ofTC 𝒞.𝒥X.J).Point K̄) := by
-    change Additive.ofMul (SAV.specMap κ ≫ 𝒞.deckPt t) =
-      Additive.ofMul (SAV.specMap κ ≫ 𝒞.deckPt t')
-    rw [← hg, Category.assoc, Category.assoc, h1]
-  exact Multiplicative.toAdd.injective
-    (Subtype.ext (PointKummer.map_injective (ofTC 𝒞.𝒥X.J) κ κ.toRingHom.injective h2))
 
 /-- **Conjugate automorphisms move a point by conjugate deck transformations.** Let `y` be an
 `L`-point of `C_n`, viewed in `C_{n,K̄}` through `κ : K̄ → L`, and let `σ, δ ∈ Aut(L/K)`, where `σ`
@@ -143,8 +101,8 @@ theorem baseChangePoint_specMap_conj [CharZero K] (hF : IsCurveFunctionField K F
   -- `σ` fixes `K̄`, so it commutes with taking the point of `C_{n,K̄}`.
   have hσy (z : SAV.spec K L ⟶ (𝒞.C n).toOver) :
       baseChangePoint κ (SAV.specMap σ.toAlgHom ≫ z) =
-        (SAV.specMap σ.toAlgHom).left ≫ baseChangePoint κ z := by
-    rw [specMap_left_comp_baseChangePoint, hσ]
+        (SAV.specMap σ.toAlgHom).left ≫ baseChangePoint κ z :=
+    baseChangePoint_specMap_comp κ z _ hσ
   have hcomm : (𝒞.τ n t).hom.left ≫ (𝒞.τ n c).hom.left =
       (𝒞.τ n c).hom.left ≫ (𝒞.τ n t).hom.left := by
     have h := congrArg (fun e : Aut ((𝒞.C n).baseChange K̄) ↦ e.hom.left)

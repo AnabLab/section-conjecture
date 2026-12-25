@@ -1,4 +1,4 @@
-import SectionConjecture.PartI.MetroRed
+import SectionConjecture.PartI.SplitLocalStatements
 import OAI.NumberTheory.ShaAV.Pow.Points
 
 /-!
@@ -405,7 +405,6 @@ theorem exists_lifts_equiv {b n : ℕ} (hbn : b ≤ n) (qZ : ZQuotient 𝒥 z �
           e Q₂ = Submodule.Quotient.mk (galoisTate 𝒥 p σ x) + a := by
   classical
   have hp : 0 < p := (Fact.out : p.Prime).pos
-  have hp0 (j : ℕ) : ((p : ℤ_[p]) ^ j) ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.mpr hp.ne')
   have hN : 0 < p ^ n := pow_pos hp n
   set h := (pow_mul_pow_sub p hbn).symm
   set L := connected 𝒥 z 𝒢 hV p
@@ -452,7 +451,7 @@ theorem exists_lifts_equiv {b n : ℕ} (hbn : b ≤ n) (qZ : ZQuotient 𝒥 z �
         rw [smul_sub, smul_add, smul_sub, smul_smul, ← pow_add, Nat.add_sub_cancel' hbn,
           smul_sub, ← hw, ← hm']
         abel
-      have hz' := TateModuleTorsionFree.eq_zero_of_smul_eq_zero (hp0 b) hz
+      have hz' := tate_eq_zero_of_pow_smul b hz
       refine Submodule.mem_sup.mpr ⟨-l, L.neg_mem hl, (p : ℤ_[p]) ^ (n - b) • (w - u),
         Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top, ?_⟩
       rw [← sub_eq_zero, ← neg_eq_zero, ← hz']
@@ -493,7 +492,7 @@ theorem exists_lifts_equiv {b n : ℕ} (hbn : b ≤ n) (qZ : ZQuotient 𝒥 z �
       obtain ⟨w, hw⟩ := exists_eq_pow_smul_of_proj_eq_zero h0
       have hyw : y = (p : ℤ_[p]) ^ b • w := by
         rw [← sub_eq_zero]
-        refine TateModuleTorsionFree.eq_zero_of_smul_eq_zero (hp0 (n - b)) ?_
+        refine tate_eq_zero_of_pow_smul (n - b) ?_
         rw [smul_sub, hw, smul_smul, ← pow_add, Nat.sub_add_cancel hbn, sub_self]
       refine ⟨Submodule.Quotient.mk w, Subtype.ext ?_⟩
       rw [hFmk, ← hP, hyw]

@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.DeckEquivariance
+import SectionConjecture.PartI.GenericDeck
 import SectionConjecture.PartI.KummerPairs
 import SectionConjecture.PartI.KummerTranslation
 import SectionConjecture.PartI.RetainedComparison
@@ -25,19 +26,17 @@ group ring `ℤ[T/p^n]`, which this file proves.
   `single t 1`, they are compatible with every `x ∈ ℤ[T/p^n]`.
 * `CoverTower.IsDeckLevel`: every `σ ∈ Gal(Ω/K̄ · F)` moves the generic point of `C_{n,K̄}` by
   the deck transformation `τ_n(θ_n(σ mod Δ_n))`.
+* `CoverTower.exists_isDeckLevel`: there are `θT : Δ^ab ≅ T_pJ_X` and its reductions `θ_n`
+  satisfying `CoverTower.IsDeckLevel` (l.9–12; S. Lang, *Abelian varieties*, Chapter VI,
+  Theorem 3), from `GenericDeck.lean`.
 * `CoverTower.IsDeckLevel.apply_levelAut`: such a `θ_n` is equivariant for `π₁(X)` (l.151–152).
   A lift `γ` of `y ∈ π₁(X)` acts on `T/p^n` by conjugation, and `γ σ γ⁻¹` moves the generic point
   by the Galois conjugate of `τ_n(θ_n σ)` (`CoverTower.baseChangePoint_specMap_conj` in
-  PartI/DeckEquivariance.lean).
+  `DeckEquivariance.lean`).
 * `CoverTower.exists_isGlobalKummerPair_levelDeckV_single`: translation by `t` sends Kummer pairs
   to Kummer pairs through `τ_n(θ_n t)^ε`, for one sign `ε = ±1`, here `ε = 1` (l.141–151). For
   `δ ∈ Gal(Ω/K̄ · F)` over `t`, a witness `(a, D)` of `(v, w)` gives the witness `(δ⁻¹ a, δ⁻¹ D)`
-  of `(t v, τ_n(θ_n t)_* w)` (PartI/KummerTranslation.lean).
-
-Stated with `sorry`:
-* `CoverTower.exists_isDeckLevel`: there are `θT : Δ^ab ≅ T_pJ_X` and its reductions `θ_n`
-  satisfying `CoverTower.IsDeckLevel` (l.9–12; S. Lang, *Abelian varieties*, Chapter VI,
-  Theorem 3).
+  of `(t v, τ_n(θ_n t)_* w)` (`KummerTranslation.lean`).
 -/
 
 noncomputable section
@@ -253,7 +252,8 @@ compatible, and `θT` is their inverse limit. (`Standard.exists_geometricAbelian
 gives some `Δ^ab ≅ T_pJ_X`, but `exists_deckData_isGlobalKummerPair` needs this one: the deck
 compatibility determines `θ_n` up to sign.)
 
-This needs further decomposition. -/
+Proof: from `CoverTower.exists_levelEquiv_deck`, `CoverTower.tateModuleTransition_deck` and
+`exists_addEquiv_tateModule_of_levelEquiv`. -/
 theorem CoverTower.exists_isDeckLevel (hF : IsCurveFunctionField K F) (hcont : Continuous f)
     (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -264,7 +264,14 @@ theorem CoverTower.exists_isDeckLevel (hF : IsCurveFunctionField K F) (hcont : C
         θ n (t : TLevel (GeomProP K F p) (p ^ n)) =
           Multiplicative.ofAdd (TateModule.proj n (θT (Additive.ofMul t)))) ∧
       ∀ n, 𝒞.IsDeckLevel ι n (θ n) := by
-  sorry
+  choose θ hθ using fun n ↦ 𝒞.exists_levelEquiv_deck hF hcont hres hab ι n
+  have hproj : Function.Surjective fun σ : (res K F).ker ↦ (project K F p σ : GeomTate K F p) :=
+    (QuotientGroup.mk'_surjective _).comp (project_surjective K F p)
+  obtain ⟨θT, hθT⟩ := exists_addEquiv_tateModule_of_levelEquiv hF θ fun n t ↦ by
+    obtain ⟨σ, rfl⟩ := hproj t
+    exact 𝒞.tateModuleTransition_deck ((Kbar K F).val.comp ι.symm.toAlgHom) σ
+      (comp_val_comp_eq_of_mem_ker_res σ ι.symm.toAlgHom) (hθ n σ) (hθ (n + 1) σ)
+  exact ⟨θT, θ, hθT, hθ⟩
 
 variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {ρ : G →* ContinuousOut (GeomProP K F p)} (s : AbelianSplitting ρ)
@@ -346,7 +353,7 @@ theorem CoverTower.IsDeckLevel.apply_levelAut (hF : IsCurveFunctionField K F)
     simp only [y₀, Category.assoc, 𝒞.ηC_π n]
     rw [← Category.assoc, ← Category.assoc, ← SAV.specMap_comp, ← SAV.specMap_comp, hj,
       SAV.specMap_comp, Category.assoc]
-  refine 𝒞.eq_of_baseChangePoint_comp_τ n κ y₀ ((hθ (MulAut.conjNormal δ σ)).symm.trans ?_)
+  refine 𝒞.eq_of_baseChangePoint_comp_τ κ y₀ ((hθ (MulAut.conjNormal δ σ)).symm.trans ?_)
   exact 𝒞.baseChangePoint_specMap_conj hF hcont hres hab n κ hδ hσ y₀ hy (hθ σ)
 
 end DeckLevel
