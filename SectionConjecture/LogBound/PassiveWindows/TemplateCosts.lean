@@ -13,10 +13,10 @@ the placement error of the same expression.
 * `ArchProducts.template_pair`: on the padded register `X ◇ ampR X n`, with the product `both`
   and letter gates acting as the template gates, the tree of either order of the pair is within
   `√(X.rate / 2 * ((2t-a)² + t²) / 2ⁿ)` of `E e` at the padded template.
-* `PassiveWindows.full_costs_of_template`: if the tree on the leaves is within `ε` of `E e` at a
-  point `x₀`, and the operands are within `η₁ R` of `E e` at `x₀` in root mean square
-  (trchoice.tex 430–434), then the two sums of `PassiveWindows.full_costs` hold for every
-  `β ≥ ζ + η₁ + ε / R`.
+* `PassiveWindows.full_costs_of_template`: if the tree on the leaves is within `ε` of `E e` at
+  points `x₀`, one for each leaf, and the operands are within `η₁ R` of `E e` at `x₀` in root
+  mean square (trchoice.tex 430–434), then the two sums of `PassiveWindows.full_costs` hold for
+  every `β ≥ ζ + η₁ + ε / R`.
 
 The second statement does not mention the template, because the register `(a j).X` of the terms
 is a field. A realization that takes `X := Xt ◇ ampR Xt n`, `G j := both …` and
@@ -89,10 +89,13 @@ variable {q : ProductDisks.Grouped r k d} [NeZero q.P] {p : ∀ j, Factors (q.v 
 /-- **The full-array costs at infinity from gated templates** (P6 of the assembly of
 `lem:compile5`, trmean.tex 37–109; Addendum W1, lines 1198 and 1213; the accounting of §23,
 trchoice.tex 425–438). Take the codes of `full_costs`. Let `E` be one geodesic expression for
-both orders, with leaf gates `U j` and leaf point `x₀ j` on each chart. Suppose the tree of the
-pair on the gated leaves is within `ε` of `E e` (`hT`), and the operands are within `η₁ R` of
-`E e` in root mean square (W1, `hx` and `hy`). Then the outputs are within `β R` of the operands
-in root mean square for every `β ≥ ζ + η₁ + ε / R`. -/
+both orders, with leaf gates `U j` and one point `x₀ j l` for each leaf `l` on each chart.
+Suppose the tree of the pair on the gated leaves is within `ε` of `E e` (`hT`), and the operands
+are within `η₁ R` of `E e` in root mean square (W1, `hx` and `hy`). Then the outputs are within
+`β R` of the operands in root mean square for every `β ≥ ζ + η₁ + ε / R`.
+
+The points depend on the leaf because the leaves of `E` can be templates of different widths
+(W1). One common point, as after W3–W4, is the case of a constant `x₀ j`. -/
 theorem full_costs_of_template {C K ζ R η₁ ε β : ℝ} {hC : 0 < C}
     (B : GatedTrees.Pair α hC K ζ) (hR : 0 < R)
     (a : ∀ j, Terms (B.term R false) (B.term R true) (p j))
@@ -103,14 +106,14 @@ theorem full_costs_of_template {C K ζ R η₁ ε β : ℝ} {hC : 0 < C}
     (hA : ∀ j, (a j).A = GatedTrees.archCode (G := G j) B hR (V j) (ho j))
     {γ : Type} (E : Bool → SignalTerms.Tree γ)
     (U : ∀ j, γ → (beltP q.P (q.v j).w.m ◇ (a j).X) ⇝ (beltP q.P (q.v j).w.m ◇ (a j).X))
-    (x₀ : ∀ j, Cell (q.v j).F.W (beltP q.P (q.v j).w.m ◇ (a j).X))
+    (x₀ : ∀ j, γ → Cell (q.v j).F.W (beltP q.P (q.v j).w.m ◇ (a j).X))
     (hT : ∀ j e, dist ((B.tree e).value fun i =>
         (V j i).enter ((ScanReading.Product.origin _ (beltP q.P (q.v j).w.m)).prod (G j)).x)
-      ((E e).value fun l => (U j l).enter (x₀ j)) ≤ ε)
+      ((E e).value fun l => (U j l).enter (x₀ j l)) ≤ ε)
     (hη₁ : 0 ≤ η₁)
-    (hx : ∑ j, dist (a j).moving ((E false).value fun l => (U j l).enter (x₀ j)) ^ 2 ≤
+    (hx : ∑ j, dist (a j).moving ((E false).value fun l => (U j l).enter (x₀ j l)) ^ 2 ≤
       q.m * (η₁ * R) ^ 2)
-    (hy : ∑ j, dist (a j).target ((E true).value fun l => (U j l).enter (x₀ j)) ^ 2 ≤
+    (hy : ∑ j, dist (a j).target ((E true).value fun l => (U j l).enter (x₀ j l)) ^ 2 ≤
       q.m * (η₁ * R) ^ 2)
     (hβ : ζ + (η₁ + ε / R) ≤ β) :
     (∑ j, dist ((a j).program.output (B.term R false)) (a j).moving ^ 2 ≤
@@ -126,18 +129,18 @@ theorem full_costs_of_template {C K ζ R η₁ ε β : ℝ} {hC : 0 < C}
   · constructor <;> simp [Finset.univ_eq_empty] <;> positivity
   have hε : 0 ≤ ε := dist_nonneg.trans (hT j₀ false)
   have key (e : Bool) (w : ∀ j, Cell (q.v j).F.W (beltP q.P (q.v j).w.m ◇ (a j).X))
-      (hw : ∑ j, dist (w j) ((E e).value fun l => (U j l).enter (x₀ j)) ^ 2 ≤
+      (hw : ∑ j, dist (w j) ((E e).value fun l => (U j l).enter (x₀ j l)) ^ 2 ≤
         q.m * (η₁ * R) ^ 2) :
       ∑ j, dist ((B.tree e).value (a j).leaves) (w j) ^ 2 ≤ q.m * ((η₁ + ε / R) * R) ^ 2 := by
     have hT' : ∑ j, dist ((B.tree e).value (a j).leaves)
-        ((E e).value fun l => (U j l).enter (x₀ j)) ^ 2 ≤ q.m * ε ^ 2 := by
+        ((E e).value fun l => (U j l).enter (x₀ j l)) ^ 2 ≤ q.m * ε ^ 2 := by
       calc _ ≤ ∑ _j : Fin q.m, ε ^ 2 := Finset.sum_le_sum fun j _ => by
             rw [hl j]
             exact pow_le_pow_left₀ dist_nonneg (hT j e) 2
         _ = q.m * ε ^ 2 := by simp
     have hxyz (j) : dist ((B.tree e).value (a j).leaves) (w j) ≤
-        dist ((B.tree e).value (a j).leaves) ((E e).value fun l => (U j l).enter (x₀ j)) +
-          dist (w j) ((E e).value fun l => (U j l).enter (x₀ j)) :=
+        dist ((B.tree e).value (a j).leaves) ((E e).value fun l => (U j l).enter (x₀ j l)) +
+          dist (w j) ((E e).value fun l => (U j l).enter (x₀ j l)) :=
       dist_triangle_right _ _ _
     rw [add_mul, div_mul_cancel₀ ε hR.ne', add_comm (η₁ * R) ε]
     exact sum_sq_le_add hε (mul_nonneg hη₁ hR.le) (fun _ => dist_nonneg) hxyz hT' hw

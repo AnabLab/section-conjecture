@@ -23,6 +23,10 @@ open OAI.AlgebraicGeometry.Quotients.FiniteDescent.SchemeSmooth.Construction
 
 universe u
 
+-- `GeometricallyConnectedLocus.lean` now imports files in which `CategoryTheory.catToReflQuiver`
+-- is an instance. With it, `⟶` in the statement would elaborate through `ReflQuiver.toQuiver`,
+-- and not as it does on `main`.
+attribute [-instance] CategoryTheory.catToReflQuiver in
 /-- **Standard result.** Let `f : X → S` be smooth and proper, with `S` connected. If the base
 change of `f` along one field point `Spec K → S` is geometrically connected, then `f` is
 geometrically connected: all its fibres are.
