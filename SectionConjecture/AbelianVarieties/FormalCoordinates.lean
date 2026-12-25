@@ -1,13 +1,13 @@
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
-import SectionConjecture.Foundations.MvFormalGroup
-import Mathlib.RingTheory.Henselian
-import SectionConjecture.PartI.UnramifiedArc.Integers
-import SectionConjecture.Foundations.MvPowerSeriesLocal
-import OAI.NumberTheory.Transcendence.Modularity.LLC.BBranch
 import SectionConjecture.AbelianVarieties.ReductionKernel
 import SectionConjecture.Foundations.ChartHenselLift
+import SectionConjecture.Foundations.MvFormalGroup
+import SectionConjecture.Foundations.MvPowerSeriesLocal
+import SectionConjecture.PartI.UnramifiedArc.Integers
+import Mathlib.RingTheory.Henselian
 import OAI.NumberTheory.Transcendence.Geo.Smooth.Criterion
 import OAI.NumberTheory.Transcendence.Geo.Smooth.NilLift
+import OAI.NumberTheory.Transcendence.Modularity.LLC.BBranch
 
 /-!
 # Formal coordinates on a good model
