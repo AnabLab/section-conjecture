@@ -526,7 +526,8 @@ def presentChart {Ds DI Dh : Type} [DecidableEq Ds] [Fintype Ds] [DecidableEq DI
     (hs : ∀ j, Function.Injective (mv (R := ℤ) (Es j) : Columns Ds (a.band (w j)) → _))
     (hI : ∀ K, Function.Injective (mv (R := ℤ) EI : Columns DI K → _))
     (hh : ∀ K, Function.Injective (mv (R := ℤ) Eh : Columns Dh K → _))
-    (U : ∀ j, AddSubgroup (a.view (w j)).project.ker) (V : ∀ j, AddSubgroup (S.short (a.band (w j))))
+    (U : ∀ j, AddSubgroup (a.view (w j)).project.ker)
+    (V : ∀ j, AddSubgroup (S.short (a.band (w j))))
     (hX : ∀ j, X (w j) = ((a.view (w j)).registers s (origin h d)).present (U j) (V j))
     (hU : ∀ j v i, (a.view (w j)).core ((e j).basis v) i ∈ U j ↔
       (∃ x, mv (Es j) x = v) ∧ ∃ x, mv EI x = i)
@@ -547,12 +548,14 @@ def pcLabels : L.α ⊕ Unit ⊕ Coeff h d R → Source L h d R :=
 /-- The requests other than the origin. -/
 abbrev NonOrigin (h d : ℕ) := {μ : Request h d // μ ≠ origin h d}
 
-instance : DecidableEq (NonOrigin h d) := fun x y => decidable_of_iff (x.val = y.val) Subtype.ext_iff.symm
+instance : DecidableEq (NonOrigin h d) := fun x y =>
+  decidable_of_iff (x.val = y.val) Subtype.ext_iff.symm
 
 def phLabels : L.α ⊕ NonOrigin h d ⊕ Coeff h d R → Source L h d R :=
   Sum.elim Sum.inl (Sum.elim (fun μ => Sum.inr (Sum.inl μ.val)) fun z => Sum.inr (Sum.inr z))
 
-theorem lastLabels_injective : Function.Injective (lastLabels (L := L) (h := h) (d := d) (R := R)) := by
+theorem lastLabels_injective :
+    Function.Injective (lastLabels (L := L) (h := h) (d := d) (R := R)) := by
   rintro (_ | _) (_ | _) e <;> cases e <;> rfl
 
 theorem pcLabels_injective : Function.Injective (pcLabels (L := L) (h := h) (d := d) (R := R)) := by
@@ -611,14 +614,17 @@ theorem mv_opposite {K : Region} (x : Columns S.inputs.α K) :
       rw [show oppositeMatrix (S := S) (Sum.inl u) j = 0 from rfl, zero_smul]
   · change ∑ j, oppositeMatrix (Sum.inr (Sum.inl i)) j • x j = x i
     rw [Finset.sum_eq_single i]
-    · rw [show oppositeMatrix (S := S) (Sum.inr (Sum.inl i)) i = 1 from ite_eq_left_iff.2 fun h => absurd rfl h, one_smul]
+    · rw [show oppositeMatrix (S := S) (Sum.inr (Sum.inl i)) i = 1 from
+        ite_eq_left_iff.2 fun h => absurd rfl h, one_smul]
     · intro j _ hj
-      rw [show oppositeMatrix (S := S) (Sum.inr (Sum.inl i)) j = 0 from ite_eq_right_iff.2 fun h => absurd h (Ne.symm hj),
+      rw [show oppositeMatrix (S := S) (Sum.inr (Sum.inl i)) j = 0 from
+          ite_eq_right_iff.2 fun h => absurd h (Ne.symm hj),
         zero_smul]
     · simp
   · change ∑ j, oppositeMatrix (Sum.inr (Sum.inr (Sum.inl i))) j • x j = -x i
     rw [Finset.sum_eq_single i]
-    · rw [show oppositeMatrix (S := S) (Sum.inr (Sum.inr (Sum.inl i))) i = -1 from ite_eq_left_iff.2 fun h => absurd rfl h,
+    · rw [show oppositeMatrix (S := S) (Sum.inr (Sum.inr (Sum.inl i))) i = -1 from
+        ite_eq_left_iff.2 fun h => absurd rfl h,
         neg_one_smul]
     · intro j _ hj
       rw [show oppositeMatrix (S := S) (Sum.inr (Sum.inr (Sum.inl i))) j = 0 from
