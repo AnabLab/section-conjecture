@@ -1,4 +1,7 @@
+import SectionConjecture.Standard.BoundedCosetCoordinates
 import SectionConjecture.Standard.ConnectedEtale
+import SectionConjecture.Standard.InertiaNorm
+import SectionConjecture.Standard.IntegralTorsionCoordinates
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.RingTheory.Valuation.RamificationGroup
@@ -70,6 +73,21 @@ section Padic
 -- Keeps the instance path of `ℂ_[p]`'s field structure used by `Standard/MultiplicativeTate`.
 attribute [local instance 2000] Valued.completable
 
+/-- The action of a field automorphism on the finite torsion in draft §4
+(`splitlocal.tex`, lines 15–23), with inverse induced by the inverse automorphism. -/
+private def torsionLevelAut {k Ω : Type} [Field k] [Field Ω] [Algebra k Ω]
+    (A : SAV.AbVar k) (p n : ℕ) (τ : Ω ≃ₐ[k] Ω) :
+    TateModuleLevel p (A.Point Ω) n ≃+ TateModuleLevel p (A.Point Ω) n where
+  toFun := TateModule.levelMap (A.map τ.toAlgHom) n
+  invFun := TateModule.levelMap (A.map τ.symm.toAlgHom) n
+  left_inv x := by
+    apply Subtype.ext
+    rw [TateModule.levelMap_apply, TateModule.levelMap_apply, ← A.map_comp, τ.symm_comp, A.map_id]
+  right_inv x := by
+    apply Subtype.ext
+    rw [TateModule.levelMap_apply, TateModule.levelMap_apply, ← A.map_comp, τ.comp_symm, A.map_id]
+  map_add' := map_add _
+
 variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [Algebra ℚ_[p] k]
   [FiniteDimensional ℚ_[p] k] [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
 
@@ -92,7 +110,13 @@ connected part `L` and every `τ` in the inertia group of `𝒪_{ℂ_p}` in `Aut
   `0`, since `G ↦ G^et` is the maximal étale quotient (Tate, §1.4 and §2.2).
 
 Searched in Mathlib, TauCeti and openai/math: openai/math has `p`-divisible groups over fields only
-(`OAI/AlgebraicGeometry/GroupSchemes/`), and none of them has Tate's theorem. -/
+(`OAI/AlgebraicGeometry/GroupSchemes/`), and none of them has Tate's theorem.
+
+The proof below works at finite level. Modulo the image of `N = L ∩ ker φ`, inertia fixes
+the coset of each projected `x ∈ L`. Its augmented integral coordinates reduce to zero, so
+the inertia norm bound puts them in a ball of radius `r < 1` independent of the level.
+The integral addition formula then gives a single power of `p` killing all these cosets.
+Thus the same power kills `φ x` modulo every `p^n`, giving `φ x = 0`. -/
 theorem eq_zero_of_mem_connectedTate_of_inertia (A : SAV.AbVar k) {O : ValuationSubring k}
     (𝒜 : A.GoodModel O) (hO : (PadicComplexInt p).comap (algebraMap k ℂ_[p]) = O)
     (φ : TateModule p (A.Point ℂ_[p]) →ₗ[ℤ_[p]] ℤ_[p])
@@ -100,7 +124,40 @@ theorem eq_zero_of_mem_connectedTate_of_inertia (A : SAV.AbVar k) {O : Valuation
       φ (TateModule.mapLinearMap (A.map ((τ : ℂ_[p] ≃ₐ[k] ℂ_[p]) : ℂ_[p] →ₐ[k] ℂ_[p])) x) =
         φ x)
     {x : TateModule p (A.Point ℂ_[p])} (hx : x ∈ 𝒜.connectedTate hO p) : φ x = 0 := by
-  sorry
+  let N := (𝒜.connectedTate hO p).toAddSubgroup ⊓ φ.toAddMonoidHom.ker
+  let J := ↥((PadicComplexInt p).inertiaSubgroup k)
+  let σ (τ : J) : ℂ_[p] ≃ₐ[k] ℂ_[p] := τ.val
+  let act (τ : J) := TateModule.mapLinearMap (p := p) (A.map (σ τ).toAlgHom)
+  have hdiff (τ : J) (z) (hz : z ∈ 𝒜.connectedTate hO p) : act τ z - z ∈ N := by
+    have hW := (mem_inertiaSubgroup_map_iff (V := PadicComplexInt p) (τ := σ τ)).mp
+      ⟨τ.val, τ.prop, rfl⟩
+    exact ⟨(𝒜.connectedTate hO p).sub_mem (𝒜.map_mem_connectedTate hO p (σ τ) hW.1 hz) hz,
+      (AddMonoidHom.sub_mem_ker_iff φ.toAddMonoidHom).mpr (hφ τ.val τ.prop z hz)⟩
+  have hN (τ : J) (z) (hz : z ∈ N) : act τ z ∈ N := by
+    simpa only [sub_add_cancel] using N.add_mem (hdiff τ z hz.1) hz
+  obtain ⟨r, hr, hr', hgap⟩ := exists_norm_bound_of_inertia p k
+  apply eq_zero_of_bounded_torsion_coordinates N φ (fun _ hz ↦ hz.2) x hr hr'
+  intro n
+  let ρ (τ : J) := torsionLevelAut A p n (σ τ)
+  have : Finite (TateModuleLevel p (A.Point ℂ_[p]) n) :=
+    (AV.finite_and_surjective_torsionReduction 𝒜 hO p n).1
+  obtain ⟨B, halg, heq, hone, hmul, hsep, hcop, hred⟩ :=
+    exists_integral_torsion_coordinates 𝒜 hO p n
+  refine exists_bounded_coset_coordinates σ ρ (N.map (TateModule.proj n)) B ?_ halg
+    (fun f hf τ ↦ heq f hf (σ τ)) hone hmul hsep hcop (TateModule.proj n x) ?_ ?_ r ?_
+  · rintro τ _ ⟨z, hz, rfl⟩
+    exact ⟨act τ⁻¹ z, hN τ⁻¹ z hz, rfl⟩
+  · intro f hf
+    apply (valuation_padicComplexInt_lt_one_iff p _).mp
+    apply hred f hf
+    have h := congrArg (TateModule.proj n) (show 𝒜.tateReduction hO p x = 0 from hx)
+    rw [map_zero] at h
+    exact congrArg Subtype.val h
+  · intro τ
+    exact ⟨act τ x - x, hdiff τ x hx, map_sub (TateModule.proj n) _ _⟩
+  · intro z hz hlt hfix
+    have : Algebra.IsAlgebraic ℚ_[p] k := Algebra.IsAlgebraic.of_finite _ _
+    exact hgap z (hz.restrictScalars ℚ_[p]) hlt (fun τ hτ ↦ hfix ⟨τ, hτ⟩)
 
 end Padic
 
