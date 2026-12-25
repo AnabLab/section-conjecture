@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.Jacobian
+import SectionConjecture.Standard.ProperGlobalSections
 import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.Euler
 import SectionConjecture.Curves.Places
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
@@ -114,11 +115,15 @@ Théorème 3.2.1), reduced, and without nontrivial idempotents as `X` is connect
 finite field extension of `κ`, that is `κ`, and `h⁰(𝒪_X) = 1`.
 
 In the split of S1 it turns the constancy of `χ` (`Standard.euler_specialFibre_eq`) into
-`h¹(𝒪_{𝒳_s}) = g`, and, with N10, `h¹(𝒪_{C_v})` into the genus of `κ(v)`. -/
+`h¹(𝒪_{𝒳_s}) = g`, and, with N10, `h¹(𝒪_{C_v})` into the genus of `κ(v)`.
+
+Proof: from `ModSh.euler_dim_one` and `Standard.h_free_zero_eq_one`. -/
 theorem euler_eq_one_sub_h1 [IsAlgClosed κ] [IsProper X.π] [IsReduced X.X] [ConnectedSpace X.X]
     (hd : topologicalKrullDim X.X = 1) :
     (RingSh.free X.X.𝒪 Unit).euler X.π = 1 - (h1 X : ℤ) := by
-  sorry
+  have := X.π.noetherian_dom
+  rw [ModSh.euler_dim_one _ _ (by rw [← Scheme.topologicalKrullDim_eq, hd]),
+    Standard.h_free_zero_eq_one X.π, Nat.cast_one]
 
 end SectionConjecture.ReducedCurve
 
