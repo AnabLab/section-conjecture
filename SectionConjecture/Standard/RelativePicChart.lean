@@ -178,6 +178,23 @@ def NeutralAt {T : Over S} (L : Lines 𝒳 T) (t : T.left) : Prop :=
 
 end Charts
 
+/-- **Standard result.** A reduced connected proper curve `X` over an algebraically closed
+field `κ` has a non-special divisor of degree `g = h¹(𝒪_X)` in its smooth locus: an effective
+Cartier divisor `D₀ ⊆ X′` of degree `g` with `h¹(𝒪_X(D₀)) = 0`. Here `D₀` is a relative divisor
+of `X` over `Spec κ` (`RelPic.IsRelDivisor`).
+
+S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990, §9.3, Lemma 4, p. 255,
+for a geometrically reduced and connected proper curve over a separably closed field (it also
+gives `h⁰(𝒪_X(D₀)) = 1`). The proof chooses, with a dualizing sheaf `ω` and
+`H¹(𝒪(E)) ≅ H⁰(ω(−E))^∨`, points `x₁, …, x_g` of the smooth locus one after the other with
+`h⁰(ω(−x₁ − ⋯ − x_i)) = g − i`. -/
+theorem _root_.SectionConjecture.ReducedCurve.exists_nonspecial_isRelDivisor {κ : Type} [Field κ]
+    [IsAlgClosed κ] (X : SchFT κ) [IsProper X.π] [IsReduced X.X] [ConnectedSpace X.X]
+    (hd : topologicalKrullDim X.X = 1) :
+    ∃ (Z : Scheme.{0}) (i : Z ⟶ pullback X.π (RelPic.over (SFT.base (Sp κ))).hom)
+      (hi : IsRelDivisor X (ReducedCurve.h1 X) i), ∀ t, HasFibreH X (divLine X hi) t 1 0 := by
+  sorry
+
 variable {R : Type} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   (𝒳 : SFT (Spec (.of R)))
 
@@ -277,17 +294,38 @@ theorem exists_isRelDivisor_locus [IsProjective 𝒳.π] [Flat 𝒳.π] [Geometr
         IsRelDivisor 𝒳 g (pullback.snd i (changeParam 𝒳 (restrictToι T V))) := by
   sorry
 
+/-- (For `RelPic.exists_isRelDivisor_hasFibreH`.) Over a henselian `R` with algebraically closed
+residue field, a relative divisor `D₀` of degree `g` of the special fibre `X_s` over the residue
+field, with `h¹(𝒪(D₀)) = 0`, lifts to a relative divisor `D` of degree `g` of `𝒳` over `R` with
+`h¹(𝒪(D)) = 0` on the special fibre.
+
+Proof: `D₀` lies in the smooth locus `X′_s` and the residue field is algebraically closed, so
+`D₀ = Σ_j n_j x_j` for rational points `x_j` of `X′_s`. Each `x_j` lifts to a section `σ_j` of
+the smooth `R`-scheme `X′` by Hensel's lemma (BLR 2.3/5, p. 47; openai/math's
+`Hensel.smooth_strict_lift`). The image of a section of the smooth curve `X′` over `R` is a
+relative effective Cartier divisor of degree `1`, so `D = Σ_j n_j σ_j(Spec R)` is a relative
+divisor of degree `g` in `X′`. Its special fibre is `D₀`, so `𝒪(D)` restricts to `𝒪(D₀)` on
+`X_s`. No source states this version. -/
+theorem exists_isRelDivisor_lift [HenselianLocalRing R] [IsAlgClosed (IsLocalRing.ResidueField R)]
+    {g : ℕ} {Z₀ : Scheme.{0}}
+    {i₀ : Z₀ ⟶ pullback (specialFibre 𝒳).π
+      (RelPic.over (SFT.base (Sp (IsLocalRing.ResidueField R)))).hom}
+    (hi₀ : IsRelDivisor (specialFibre 𝒳) g i₀)
+    (h₀ : ∀ t, HasFibreH (specialFibre 𝒳) (divLine (specialFibre 𝒳) hi₀) t 1 0) :
+    ∃ (Z : Scheme.{0}) (i : Z ⟶ pullback 𝒳.π (RelPic.over (SFT.base (Spec (.of R)))).hom)
+      (hi : IsRelDivisor 𝒳 g i), HasFibreH 𝒳 (divLine 𝒳 hi) (IsLocalRing.closedPoint R) 1 0 := by
+  sorry
+
 /-- (Piece (b5) of `RelPic.exists_isOpenChart`.) Under the hypotheses of
 `RelPic.exists_isOpenChart` (a strictly henselian `R`, and `h¹(𝒪_{X_s}) = Σ_v h¹(𝒪_{C_v})`), there
 is a relative divisor `D₀` of degree `g = h¹(𝒪_{X_s})` over `R` with `h¹(𝒪(D₀)) = 0` on both
 fibres.
 
-Proof: choose `g_v = h¹(𝒪_{C_v})` general points of `C_v ∩ X′`, all distinct, so that
-`h¹(C_v, 𝒪(D_v)) = 0`. The hypothesis on `h¹` says that `H⁰(ν_* 𝒪) → H⁰(ν_* 𝒪 / 𝒪)` is onto; as
-the constants of each `C_v` are sections of `𝒪(D_v)`, `h¹(X_s, 𝒪(Σ_v D_v)) = 0`. Lift each point
-to a section of `X′` (Hensel's lemma, BLR 2.3/5; openai/math's `Hensel.smooth_strict_lift`); the
-sum of these disjoint sections is `D₀`. On the generic fibre `h¹ = 0` by semicontinuity
-(`RelPic.isOpen_hasFibreH_one_zero`). Compare BLR 9.3/4 and the proof of 9.3/5, pp. 255–257. -/
+Proof: the special fibre has a non-special divisor `D₀` of degree `g` in its smooth locus
+(`ReducedCurve.exists_nonspecial_isRelDivisor`, BLR 9.3/4), which lifts to a relative divisor `D`
+over `R` with `h¹(𝒪(D)) = 0` on the special fibre (`RelPic.exists_isRelDivisor_lift`). The points
+of `Spec R` where `h¹(𝒪(D)) = 0` form an open set (`RelPic.isOpen_hasFibreH_one_zero`) containing
+the closed point, hence all of `Spec R`. -/
 theorem exists_isRelDivisor_hasFibreH [HenselianLocalRing R]
     [IsAlgClosed (IsLocalRing.ResidueField R)] [IsProjective 𝒳.π] [Flat 𝒳.π]
     [GeometricallyConnected 𝒳.π] [GeometricallyReduced 𝒳.π] [Smooth (genericFibre 𝒳).π]
@@ -298,7 +336,19 @@ theorem exists_isRelDivisor_hasFibreH [HenselianLocalRing R]
     ∃ (Z : Scheme.{0}) (i : Z ⟶ pullback 𝒳.π (RelPic.over (SFT.base (Spec (.of R)))).hom)
       (hi : IsRelDivisor 𝒳 (ReducedCurve.h1 (specialFibre 𝒳)) i),
       ∀ t, HasFibreH 𝒳 (divLine 𝒳 hi) t 1 0 := by
-  sorry
+  have : IsProper 𝒳.π := IsProjective.isProper _
+  have : IsProper (specialFibre 𝒳).π := by dsimp [specialFibre, SFT.baseChange]; infer_instance
+  have : IsReduced (specialFibre 𝒳).X :=
+    GeometricallyReduced.geometrically_isReduced (f := 𝒳.π) _ _ _ (.of_hasPullback _ _)
+  have : ConnectedSpace (specialFibre 𝒳).X :=
+    GeometricallyConnected.geometrically_connectedSpace _ _ _ (.of_hasPullback _ _)
+  obtain ⟨Z₀, i₀, hi₀, h₀⟩ := ReducedCurve.exists_nonspecial_isRelDivisor (specialFibre 𝒳) hd
+  obtain ⟨Z, i, hi, hs⟩ := exists_isRelDivisor_lift 𝒳 hi₀ h₀
+  refine ⟨Z, i, hi, fun t ↦ ?_⟩
+  have hU := isOpen_hasFibreH_one_zero 𝒳 (divLine 𝒳 hi)
+  have ht : t ⤳ IsLocalRing.closedPoint R :=
+    (PrimeSpectrum.le_iff_specializes _ _).mp (IsLocalRing.le_maximalIdeal t.2.ne_top)
+  exact ht.mem_open hU hs
 
 /-- (Open neutral locus, for `RelPic.exists_isOpenChart`.) Under the hypotheses of
 `RelPic.exists_isUniversalDivisor`, with an algebraically closed residue field and
