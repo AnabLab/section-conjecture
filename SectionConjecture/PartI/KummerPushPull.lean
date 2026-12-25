@@ -17,6 +17,11 @@ deck transformations `[p^{b-1} w]` of `Z_n`.
   `Sh(N_W u)(σ) = Σ_δ Sh(u)(δ⁻¹ σ δ)` (`sum_quotient_levelStabRel`).
 * `HasShapiroKummer.prod_conj` and `HasShapiroKummer.pushPull`: so if `a` has the Kummer character
   `ζ^{Sh(u)}`, then `∏_δ δ a` has the Kummer character `ζ^{Sh(N_W u)}`.
+
+Convention: translation by `t ∈ Δ_{H'}/Δ_H` is `Sh(t u)(σ) = Sh(u)(δ σ δ⁻¹)`, with the Kummer
+function `δ⁻¹ a`, for a lift `δ` of `t` (`Proof-QuotientNorm.md` §4, #2375;
+`HasShapiroKummer.levelDeckV_single`). So the term of `δ` above is the translation by `-t`;
+inversion permutes `Δ_{H'}/Δ_H`, so the sums are the same.
 * `apply_mem_levelCoverField`: `Gal(Ω/K̄ · F)` preserves `B_U` for normal `U`, such as `Δ_H`
   (`geomStab_normal`), as it preserves `K̄ · F_n` (`apply_mem_coverGeomField`);
   `zsmul_divisorRestrict_sum_transport`: so the norm equation `p^m N(D) = div a` passes to
@@ -131,7 +136,8 @@ the Shapiro character of `N v`, for `N` the pushforward to `Γ/H'` followed by t
 (`levelEdgeCoeffsPushPull`), is `σ ↦ Σ_x Sh(v)(x⁻¹ σ x)` over representatives `x` of
 `Δ_{H'}/Δ_H`. At the origin, `N` sums over the fibre of `Γ/H → Γ/H'`, which is
 `{s(x) H}` (`sum_quotient_levelStabRel`), and `c(σ)(s(x) H) = c(x⁻¹ σ x)(H)`
-(`toFun_cocycle_conj`). -/
+(`toFun_cocycle_conj`). In the convention of `Proof-QuotientNorm.md` §4 (#2375), where
+translation by `t` is `Sh(t v)(σ) = Sh(v)(δ σ δ⁻¹)`, the term of `x` is the translation by `-x`. -/
 theorem levelShapiro_pushPull [Fintype (levelStab s H' ⧸ levelStabRel (H := H) (H' := H') s)]
     (v : (levelEdgeCoeffs p s χ H m hρ hχ hH).V) (σ : levelStab s H) :
     Multiplicative.toAdd (Additive.toMul (levelShapiro p s χ H m hρ hχ hH hHG
@@ -212,7 +218,8 @@ variable [CharZero F] [Fact p.Prime] [IsTopologicalGroup G] (χ : G →* ℤ_[p]
 
 /-- **Shapiro of the push-pull, on `Gal(Ω/L_{Δ_H})`** (draft §5, splitglobal.tex l.174–183): if
 `δ_x ∈ Gal(Ω/K̄ · F)` lifts the representative `x.out` of each `x ∈ Δ_{H'}/Δ_H`, then
-`Sh(N v)(σ) = Σ_x Sh(v)(δ_x⁻¹ σ δ_x)` (`levelShapiro_pushPull`). -/
+`Sh(N v)(σ) = Σ_x Sh(v)(δ_x⁻¹ σ δ_x)` (`levelShapiro_pushPull`): the term of `x` is the
+translation by `-x` in the convention of `Proof-QuotientNorm.md` §4 (#2375). -/
 theorem stabValue_pushPull {H' : Subgroup (Gamma ρ)} (h : H ≤ H')
     [Fintype (levelStab s H' ⧸ levelStabRel (H := H) (H' := H') s)] (m : ℕ)
     (δ : levelStab s H' ⧸ levelStabRel (H := H) (H' := H') s → (res K F).ker)
@@ -289,7 +296,9 @@ theorem HasShapiroKummer.prod_conj {ι : Type*} [Fintype ι] (δ : ι → (res K
 /-- **`N_W` on Kummer characters** (draft §5, splitglobal.tex l.174–183): if `a ∈ Eˣ` has the
 Kummer character `ζ_m^{Sh(u)}`, and `δ_x ∈ Gal(Ω/K̄ · F)` lifts the representative `x.out` of each
 `x ∈ Δ_{H'}/Δ_H` and acts on `E` as `τ_x`, then `∏_x δ_x a` has the Kummer character
-`ζ_m^{Sh(N u)}` for the push-pull `N` (`stabValue_pushPull`, `HasShapiroKummer.prod_conj`). -/
+`ζ_m^{Sh(N u)}` for the push-pull `N` (`stabValue_pushPull`, `HasShapiroKummer.prod_conj`). In
+`Proof-QuotientNorm.md` §4 (#2375) translation by `t` takes `a` to `δ⁻¹ a`, so the factor `δ_x a`
+belongs to the translation by `-x`; inversion permutes `Δ_{H'}/Δ_H`. -/
 theorem HasShapiroKummer.pushPull {H' : Subgroup (Gamma ρ)} (h : H ≤ H')
     [Fintype (levelStab s H' ⧸ levelStabRel (H := H) (H' := H') s)]
     (δ : levelStab s H' ⧸ levelStabRel (H := H) (H' := H') s → (res K F).ker)

@@ -465,7 +465,9 @@ is connected. So `isoC ∘ φ` carries `τ_n(t)`, which translates the map to `J
 (`CoverTower.τ_φ`), to the translation of `C` by the image of `t` (`LocalCover.translate_toJac`),
 which descends along `C → Z_n` to the deck transformation `[t]` (`CoverQuotient.π_deckHom`); and
 pushforward on Jacobians is functorial. With the conventions of `CoverTower.τ_φ` and
-`LocalCover.translate`, which both add `t`, the sign is `1`.
+`LocalCover.translate`, which both add `t`, the sign is `1`. `Proof-QuotientNorm.md` §4 (#2375)
+uses the same compatibility of the deck maps with `C → Z_n` (`CoverQuotient.π_deckHom`): there
+`δ` acts on functions by pullback along the deck map, so `δ⁻¹` pushes divisors forward.
 
 This needs further decomposition. -/
 theorem CoverTower.exists_localKummer_autAction_eq_deckTate (ι : Kbar K F ≃ₐ[K] k̄ K)
@@ -509,7 +511,13 @@ degree zero, `Σ_x g(ι(Σ τ_x D)) = e(g(ι(Σ D)))`: by `CoverTower.IsDeckLeve
 generic point of `C_{n,K̄}` by `τ_n(-θ(d̄_x))`, so each term is `[-ε' θ(d̄_x)] g(ι(Σ D))`
 (`CoverTower.map_abelSum_transport`), the `-ε' θ(d̄_x)` run over the image of `p^{b-1} W'` in
 `T_{b,n}` (`sum_quotient_levelStabRel_eq_finsum`), and `e` and its base change to `Ω` agree on
-`J'_n(k̄)` (`AbelianVariety.baseChangePointEquiv_symm_map_pointHom`). -/
+`J'_n(k̄)` (`AbelianVariety.baseChangePointEquiv_symm_map_pointHom`).
+
+Convention: `δ_x` acts on functions by pullback along the deck map `τ_n(θ_n(d̄_x))`
+(`CoverTower.IsDeckLevel`), so `τ_x D` is the pushforward of `D` along its inverse. In
+`Proof-QuotientNorm.md` §4 (#2375) translation by `t` gives the divisor `δ⁻¹ D` for a lift `δ` of
+`t`, so `τ_x D` belongs to the translation by `-x`; inversion permutes the image of `p^{b-1} W'`,
+which is why the sign `-ε'` does not change the sum. -/
 theorem CoverTower.map_abelSum_sum_transport_eq_pointHom (ι : Kbar K F ≃ₐ[K] k̄ K)
     (hE : ∀ n, IsCurveFunctionField K (coverField f p n))
     {θT : Additive (TopologicalAbelianization (GeomProP K F p)) ≃+ 𝒞.T}
@@ -620,7 +628,11 @@ its base change agree on `J'_n(k̄) ⊆ J'_n(Ω)`.
 This needs further decomposition.
 
 Proof: from `CoverTower.map_abelSum_sum_transport_eq_pointHom`,
-`zsmul_divisorRestrict_sum_transport` and `HasShapiroKummer.pushPull`. -/
+`zsmul_divisorRestrict_sum_transport` and `HasShapiroKummer.pushPull`, with the witness
+`(∏_x δ_x a, Σ_x δ_x D)` for lifts `δ_x ∈ Gal(Ω/K̄ · F)` of the representatives `x` of
+`Δ_{H'}/Δ_H`. Translation by `t` takes `(a, D)` to `(δ⁻¹ a, δ⁻¹ D)` for a lift `δ` of `t`
+(`Proof-QuotientNorm.md` §4, #2375; `HasShapiroKummer.levelDeckV_single`), so the term of `x` is
+the translation by `-x`; inversion permutes `Δ_{H'}/Δ_H`, so the sum is the same. -/
 theorem IsLocalKummerPair.pushPull (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
