@@ -164,6 +164,7 @@ lake env lean SectionConjecture/Path/To/File.lean
 - **Never introduce data with `sorry`** (a `def`, `instance` or `structure` field whose value is `sorry`). Only theorems may be sorried. If a sorried definition already exists, leave it to the maintainers.
 - **If the statement looks false or unprovable as stated,** stop. Open an issue titled `[statement] <goal>`, with the counterexample or the gap. Then `/release` the goal and pick another one. Don't work around it.
 - New files go under `SectionConjecture/`. Don't add them to `SectionConjecture.lean`: `lake build` and CI cover every file in that directory, and edits to the shared list only cause merge conflicts.
+- In an existing file, put a new `import` next to related ones, not at the end of the list. Two pull requests that both add a last line conflict, and one of them then has to wait for the other to land.
 - Keep `set_option maxHeartbeats` at or below `400000`. Don't use `native_decide`, `axiom`, `unsafe`, `implemented_by`, `extern` or `debug.*` options.
 - No code that runs at compile time: no `#eval`, `run_cmd`, `run_tac`, `initialize`, and no custom `syntax`, `macro` or `elab`. It would run on every contributor's machine. `local notation` is fine.
 - Follow the style of the surrounding code: Mathlib naming conventions, docstrings on public declarations, no `autoImplicit`.
