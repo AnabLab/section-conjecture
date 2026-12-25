@@ -58,6 +58,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Table`](../SectionConjecture/LogBound/RankTests/Table.lean) · [`Simultaneous`](../SectionConjecture/LogBound/JointPlan/Centres/Simultaneous.lean) · [`Markers`](../SectionConjecture/LogBound/JointPlan/Markers.lean) · [`Tables`](../SectionConjecture/LogBound/JointPlan/Tables.lean)
 
+### §§14 and 17 · [Which frame bounds hold uniformly on the grids of the selected lifts?](Proof-GridProfiles.md)
+
+[The inverse ramp](Proof-GridProfiles.md#1-the-cost-of-the-constant-jet) · [Uniform output sections](Proof-GridProfiles.md#2-one-bound-for-the-four-active-retractions) · [Choosing profiles and identifying distances](Proof-GridProfiles.md#4-where-the-measurements-enter)
+
 ### §§15–17 · [How the five comparisons, the common law and the translated tests force the numerical contradiction](Proof-Metric.md)
 
 [pometric](../manuscript/pometric.tex) · [poread](../manuscript/poread.tex) · [trrank](../manuscript/trrank.tex) · [trlist](../manuscript/trlist.tex)
@@ -81,6 +85,12 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 [trwindow](../manuscript/trwindow.tex) · [arrayrot](../manuscript/arrayrot.tex) · [trcal](../manuscript/trcal.tex) · [fxstart](../manuscript/fxstart.tex)
 
 [`Charts`](../SectionConjecture/LogBound/BoundaryCosts/Charts.lean) · [`Recovery`](../SectionConjecture/LogBound/PhaseTests/Recovery.lean) · [`Replica`](../SectionConjecture/LogBound/PhaseTests/Replica.lean)
+
+### §22 · [How one product of wires supplies the two actual operands](Proof-TemplateProducts.md)
+
+[trmean](../manuscript/trmean.tex) · [W1–W4](../manuscript/Addendum-Sections-covers-and-abelian-logarithms.tex#L1194-L1223)
+
+[Receiver](../SectionConjecture/LogBound/MarkedWindows/TemplateCosts.lean) · [Complex place](../SectionConjecture/LogBound/PassiveWindows/TemplateCosts.lean) · [Placement mean](../SectionConjecture/LogBound/PlacementMean/Expansion.lean)
 
 ### §22 · [Why the negative term admits a comparison on a fixed abelian variety](Proof-InternalTrace.md)
 
