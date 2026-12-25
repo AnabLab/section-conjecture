@@ -35,6 +35,8 @@ import SectionConjecture.PartI.SectionDescent
 import SectionConjecture.PartI.TowerSpace
 import SectionConjecture.PartI.MarkedTests
 import SectionConjecture.PartI.MarkedComparison
+import SectionConjecture.PartI.CompletionSubgroup
+import SectionConjecture.PartI.MarkResiduePullback
 import SectionConjecture.PartI.AbelPoint
 import SectionConjecture.PartI.PointField
 import SectionConjecture.PartI.AbelBaseChange
@@ -5339,7 +5341,60 @@ theorem SectionDescent.exists_openSubgroup_residue (hF : IsCurveFunctionField K 
             (⁅(pi1Res E S.FE).ker, (pi1Res E S.FE).ker⁆ :
               Subgroup (Pi1 E S.FE)).topologicalClosure ∧
           ∀ z : W, r (τ • z) = g (r z) := by
-  sorry
+  classical
+  -- A place `v` of `K` over `w`, `Ē_w ≅ K̄_v`, and an open subgroup of `G_{E_w}` that lifts.
+  obtain ⟨v, D, hD, U, hU⟩ := exists_completion_subgroup w
+  -- A mark of `f` at `v` with maximal domain.
+  obtain ⟨Z₀⟩ := hmarks.nonempty_markedPlace hF hg v
+  obtain ⟨Z, hZ⟩ := Z₀.exists_maximalDomain
+  -- Correct the constants by a representative `a` of `fE`.
+  obtain ⟨a, ha, htop⟩ :=
+    exists_mark_constants_twist (fE := S.fE) Z D hD S.e S.e_constants S.res_fE φE
+  let i : Ω S.FE ≃+* Ω F := a.toRingEquiv.trans S.e
+  have hi : ∀ x : E, i (algebraMap S.FE (Ω S.FE) (algebraMap E S.FE x)) =
+      algebraMap K (Ω F) x := fun x ↦
+    (congrArg S.e (a.commutes (algebraMap E S.FE x))).trans (S.e_constants x)
+  -- Pull the mark back through `i`.
+  obtain ⟨W, iA, iT, r, c, hc, hon, hmax, hequiv⟩ :=
+    exists_mark_residue_pullback Z hZ D i hi φE htop
+  refine ⟨W, iA, iT, r, c, hc, hon, hmax, U, fun g hgU ↦ ?_⟩
+  obtain ⟨g', hg'⟩ := hU g hgU
+  obtain ⟨u, hu, hur⟩ := Z.equivariant g'
+  have hσ : (u.val : Pi1 K F) = f (res K F u.val) := by
+    have h1 : res K F u.val = φ.autCongr (((SAV.Place.finite v).lift K).res g') :=
+      (congrArg (pi1Res K F) hu).trans (hres _)
+    rw [h1]
+    exact hu
+  obtain ⟨τ, hτe, hτf⟩ := exists_twisted_section_lift (f := f) (fE := S.fE) S.e S.e_field
+    S.ab_fE S.compat a ha u.val hσ
+  obtain ⟨hτW, hτr⟩ := hequiv g g' hg' u hur τ hτe
+  -- `τ` restricts to the image of `g` on the constants.
+  have hrc : ∀ y : Kbar E S.FE, r (c y) = ((SAV.Place.finite w).lift E).top (φE.symm y) := by
+    intro y
+    have h := hon (φE.symm y)
+    rwa [φE.apply_symm_apply] at h
+  have hcτ : ∀ y : Kbar E S.FE,
+      c (res E S.FE τ y) = (⟨τ, hτW⟩ : ValuationSubring.decompositionSubgroup S.FE W) • c y := by
+    intro y
+    apply Subtype.ext
+    change (c (res E S.FE τ y) : Ω S.FE) = τ (c y : Ω S.FE)
+    rw [hc, hc]
+    exact res_apply_coe _ _ τ y
+  have htopinj : Function.Injective ((SAV.Place.finite w).lift E).top :=
+    ((SAV.Place.finite w).lift E).top.injective
+  have hresτ : res E S.FE τ = φE.autCongr (((SAV.Place.finite w).lift E).res g) := by
+    refine AlgEquiv.ext fun y ↦ ?_
+    obtain ⟨x, rfl⟩ := φE.surjective y
+    have h1 : ((SAV.Place.finite w).lift E).top (φE.symm (res E S.FE τ (φE x))) =
+        ((SAV.Place.finite w).lift E).top (((SAV.Place.finite w).lift E).res g x) := by
+      rw [← hrc, hcτ, hτr, hon, ((SAV.Place.finite w).lift E).res_spec]
+    have h2 := htopinj h1
+    change res E S.FE τ (φE x) = φE (((SAV.Place.finite w).lift E).res g (φE.symm (φE x)))
+    rw [φE.symm_apply_apply]
+    exact (φE.apply_symm_apply _).symm.trans (congrArg φE h2)
+  refine ⟨⟨τ, hτW⟩, ?_, hτr⟩
+  rw [hresτ] at hτf
+  exact hτf
 
 open IsDedekindDomain in
 open scoped _root_.NumberField in
