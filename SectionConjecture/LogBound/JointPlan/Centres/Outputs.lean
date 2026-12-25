@@ -1165,34 +1165,78 @@ theorem norm_jetCoeff_taylor_out_le (A : HodgeData S H) (n : ℕ)
         exact mul_le_mul (hmon l) (norm_le_pi_norm o l) (norm_nonneg _) (by positivity)
     _ = _ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
 
-/-- The section at one active step, for a restriction other than the full one. -/
-theorem exists_step_section (A : HodgeData S H) (i : Fin R) (mode : Preliminary)
-    (hmode : mode ≠ .full) (keepI keepC keepX keepN : Bool) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {b : Location A false} (E : Extension b) (B : ℝ), Conversion E B →
-      (∀ j, ‖E.output j‖ ≤ B) →
-      ∃ σ : (S.output.α → ℂ) →ₗ[ℂ] (Param S h d R → ℂ),
-        (∀ a, Param.output (σ a) = a) ∧
-        (∀ a, Restricted mode keepI keepC keepX keepN (σ a)) ∧
-        (∀ q, Restricted mode keepI keepC keepX keepN q → E.activeAt ((i : ℤ) + 1) q →
-          E.activeAt ((i : ℤ) + 1) (σ (Param.output q))) ∧
-        ∀ a, ‖σ a‖ ≤ C * max 1 B ^ (4 * R + 2) * ‖a‖ := by
+/-- `keep` copies some coordinates and drops the others. -/
+theorem norm_keep_le {mode : Preliminary} {keepI keepC keepX : Bool} (q : Param S h d R → ℂ) :
+    ‖keep mode keepI keepC keepX q‖ ≤ ‖q‖ := by
+  have hq : ∀ k, ‖q k‖ ≤ ‖q‖ := norm_le_pi_norm q
+  have hm : ∀ {t : ℂ} (k), ‖t‖ ≤ 1 → ‖t * q k‖ ≤ ‖q‖ := fun k ht => by
+    rw [norm_mul]
+    exact (mul_le_of_le_one_left (norm_nonneg _) ht).trans (hq k)
+  have hP : ‖keepP mode‖ ≤ 1 := by cases mode <;> simp [keepP]
+  have hE : ‖keepE mode keepI‖ ≤ 1 := by cases mode <;> cases keepI <;> simp [keepE, flag]
+  have hf : ∀ b, ‖flag b‖ ≤ 1 := fun b => by cases b <;> simp [flag]
+  have hs : ∀ {ι : Type} [DecidableEq ι] (o j : ι),
+      ‖keepP mode * (Pi.single o (q (.inl (DigitBlocks.origin h d))) : ι → ℂ) j‖ ≤ ‖q‖ := by
+    intro ι _ o j
+    by_cases hj : j = o
+    · subst hj
+      rw [Pi.single_eq_same]
+      exact hm _ hP
+    · rw [Pi.single_eq_of_ne hj, mul_zero, norm_zero]
+      exact norm_nonneg _
+  refine (pi_norm_le_iff_of_nonneg (norm_nonneg q)).mpr fun k => ?_
+  rcases k with μ | z | j | ⟨⟩ | j | j | j
+  · exact hs (DigitBlocks.origin h d) μ
+  · exact hs (DigitBlocks.origin h d, DigitBlocks.origin h (R - 1)) z
+  · exact hm (.inr (.inr (.inl j))) hE
+  · exact hm (.inr (.inr (.inr (.inl ())))) (hf keepC)
+  · exact hm (.inr (.inr (.inr (.inr (.inl j))))) (hf keepX)
+  · change ‖(0 : ℂ)‖ ≤ ‖q‖
+    rw [norm_zero]
+    exact norm_nonneg q
+  · change ‖(0 : ℂ)‖ ≤ ‖q‖
+    rw [norm_zero]
+    exact norm_nonneg q
+
+/-- The monomials below the order of a step are output columns. -/
+theorem card_low_le (A : HodgeData S H) (i : Fin R) :
+    Fintype.card (Low A.outputVariables.α (i.val + 1)) ≤ Fintype.card S.output.α :=
+  Fintype.card_le_of_injective
+    (fun m => A.outputColumns.symm ⟨m.val, by have := m.prop; have := i.isLt; omega⟩)
+    fun m m' hm => by
+      have he := congrArg Subtype.val (A.outputColumns.symm.injective hm)
+      exact Subtype.ext he
+
+/-- The section at one active step, for a restriction other than the full one, from a right
+inverse `G₀` on the range of the rescaled effect of the restriction, with bound `KG`, and a
+left inverse `rb` of `includeJetL`, with bound `Kr`. Apart from `KG` and `Kr`, the constant
+depends only on the number of outputs and on `R`. -/
+theorem exists_step_section_of_inverses (A : HodgeData S H) (i : Fin R) (mode : Preliminary)
+    (hmode : mode ≠ .full) (keepI keepC keepX keepN : Bool)
+    (G₀ : Ambient.Joint A.jets.pointVariables.α i.val →ₗ[ℂ] (Param S h d R → ℂ))
+    (hG₀ : ∀ y ∈ LinearMap.range (weff₀ A i ∘ₗ keep mode keepI keepC keepX),
+      weff₀ A i (keep mode keepI keepC keepX (G₀ y)) = y)
+    {KG : ℝ} (hKG0 : 0 ≤ KG)
+    (hKG : ∀ y, ‖G₀ y‖ ≤ KG * ‖jointCoeff A.jets.pointVariables.α i.val y‖)
+    (rb : Ambient.Space ℂ A.outputVariables.α (i.val + 1) →ₗ[ℂ]
+      Ambient.Joint A.jets.pointVariables.α i.val)
+    (hrb : ∀ x, rb (A.includeJet i x) = x) {Kr : ℝ} (hKr0 : 0 ≤ Kr)
+    (hKr : ∀ y, ‖jointCoeff A.jets.pointVariables.α i.val (rb y)‖ ≤
+      Kr * ‖jetCoeff A.outputVariables.α (i.val + 1) y‖)
+    {b : Location A false} (E : Extension b) {B : ℝ} (hconv : Conversion E B) :
+    ∃ σ : (S.output.α → ℂ) →ₗ[ℂ] (Param S h d R → ℂ),
+      (∀ a, Param.output (σ a) = a) ∧
+      (∀ a, Restricted mode keepI keepC keepX keepN (σ a)) ∧
+      (∀ q, Restricted mode keepI keepC keepX keepN q → E.activeAt ((i : ℤ) + 1) q →
+        E.activeAt ((i : ℤ) + 1) (σ (Param.output q))) ∧
+      ∀ a, ‖σ a‖ ≤ (KG * Kr * ((Fintype.card S.output.α : ℝ) ^ 2 *
+        ((Fintype.card S.output.α + 1) * 2) ^ (2 * R)) + 1) * max 1 B ^ (4 * R + 2) * ‖a‖ := by
   classical
-  obtain ⟨rb, hrb⟩ := LinearMap.exists_leftInverse_of_injective (A.includeJetL i)
-    (LinearMap.ker_eq_bot.mpr (A.includeJetL_injective i))
-  obtain ⟨G₀, hG₀⟩ := exists_rightInverse_on_range
-    (weff₀ A i ∘ₗ keep (S := S) (h := h) (d := d) (R := R) mode keepI keepC keepX)
-  obtain ⟨Kk, hKk0, hKk⟩ := exists_bound_of_injective LinearMap.id Function.injective_id
-    (keep (S := S) (h := h) (d := d) (R := R) mode keepI keepC keepX)
-  obtain ⟨KG, hKG0, hKG⟩ := exists_bound_of_injective
-    (jointCoeff A.jets.pointVariables.α i.val) jointCoeff_injective G₀
-  obtain ⟨Kr, hKr0, hKr⟩ := exists_bound_of_injective
-    (jetCoeff A.outputVariables.α (i.val + 1)) jetCoeff_injective
-    (jointCoeff A.jets.pointVariables.α i.val ∘ₗ rb)
+  set n : ℝ := (Fintype.card S.output.α : ℝ)
   set L : ℝ := (Fintype.card (Low A.outputVariables.α (i.val + 1)) : ℝ)
   have hL : 0 ≤ L := Nat.cast_nonneg _
-  set C₀ : ℝ := Kk * KG * Kr * L * Fintype.card S.output.α * ((L + 1) * 2) ^ (2 * R)
-  have hC₀ : 0 ≤ C₀ := by positivity
-  refine ⟨C₀ + 1, by positivity, fun {b} E B hconv hcen => ?_⟩
+  have hLn : L ≤ n := Nat.cast_le.mpr (card_low_le A i)
+  set C₀ : ℝ := KG * Kr * (n ^ 2 * ((n + 1) * 2) ^ (2 * R))
   have hB : 0 ≤ B := (norm_nonneg _).trans hconv.time.1
   have hM : 1 ≤ max 1 B := le_max_left _ _
   have hBM : B ≤ max 1 B := le_max_right _ _
@@ -1229,7 +1273,7 @@ theorem exists_step_section (A : HodgeData S H) (i : Fin R) (mode : Preliminary)
       linear_combination h2
     have hrbT : rb (T a) = y := by
       rw [← hT]
-      exact LinearMap.congr_fun hrb y
+      exact hrb y
     have hran : timeScale b.theta y ∈
         LinearMap.range (weff₀ A i ∘ₗ keep mode keepI keepC keepX) := by
       refine ⟨inputScaleL (inputWeight b) q, ?_⟩
@@ -1268,8 +1312,8 @@ theorem exists_step_section (A : HodgeData S H) (i : Fin R) (mode : Preliminary)
           (E.ramp i').val * A.includeJet i' (b.effectL i' (v + Param.pure a)) = 0
       rw [hout, heff]
       exact hs
-  · have hTa : ‖jetCoeff _ _ (T a)‖ ≤ L * (max 1 B * (max 1 B * (Fintype.card S.output.α *
-        (((L + 1) * 2) ^ (2 * R) * max 1 B ^ (2 * R) * ‖a‖)))) := by
+  · have hTa : ‖jetCoeff _ _ (T a)‖ ≤ n * (max 1 B * (max 1 B * (n *
+        (((n + 1) * 2) ^ (2 * R) * max 1 B ^ (2 * R) * ‖a‖)))) := by
       rw [hTapply, map_neg, norm_neg]
       refine (norm_jetCoeff_mul_le _ _).trans ?_
       gcongr
@@ -1278,33 +1322,28 @@ theorem exists_step_section (A : HodgeData S H) (i : Fin R) (mode : Preliminary)
           (fun x hx => (hconv.change i x hx).1) _).trans ?_
         gcongr
         refine (norm_jetCoeff_taylor_out_le A (i.val + 1) E.output
-          (β := 1 + B) (by linarith) (fun j => by linarith [hcen j]) a).trans ?_
+          (β := 1 + B) (by linarith) (fun j => by linarith [hconv.output j]) a).trans ?_
         gcongr
         rw [← mul_pow]
         apply pow_le_pow_left₀ (by positivity)
         have h2 : 1 + B ≤ 2 * max 1 B := by linarith
-        calc (L + 1) * (1 + B) ≤ (L + 1) * (2 * max 1 B) :=
-              mul_le_mul_of_nonneg_left h2 (by linarith)
-          _ = (L + 1) * 2 * max 1 B := by ring
+        calc (L + 1) * (1 + B) ≤ (n + 1) * (2 * max 1 B) :=
+              mul_le_mul (by linarith) h2 (by linarith) (by linarith)
+          _ = (n + 1) * 2 * max 1 B := by ring
     have hpa := Param.norm_pure_le (h := h) (d := d) (R := R) a
     have hMN : 1 ≤ max 1 B ^ (4 * R + 2) := one_le_pow₀ hM
     have hin : ‖σin a‖ ≤ C₀ * max 1 B ^ (4 * R + 2) * ‖a‖ := by
       rw [hσin]
-      refine (hKk _).trans ?_
-      rw [LinearMap.id_apply]
-      refine (mul_le_mul_of_nonneg_left (norm_inputScaleL_le (one_le_pow₀ hM)
-        (norm_inv_inputWeight_le hconv) _) hKk0).trans ?_
-      refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hKG _)
-        (by positivity)) hKk0).trans ?_
-      refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+      refine (norm_keep_le _).trans ?_
+      refine (norm_inputScaleL_le (one_le_pow₀ hM) (norm_inv_inputWeight_le hconv) _).trans ?_
+      refine (mul_le_mul_of_nonneg_left (hKG _) (by positivity)).trans ?_
+      refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
         (norm_jointCoeff_timeScale_le (N := R) i.isLt.le hM
-          (hconv.time.1.trans hBM) _) hKG0) (by positivity)) hKk0).trans ?_
+          (hconv.time.1.trans hBM) _) hKG0) (by positivity)).trans ?_
       refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-        (mul_le_mul_of_nonneg_left (hKr _) (by positivity)) hKG0) (by positivity))
-          hKk0).trans ?_
+        (hKr _) (by positivity)) hKG0) (by positivity)).trans ?_
       refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-        (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hTa hKr0) (by positivity))
-          hKG0) (by positivity)) hKk0).trans ?_
+        (mul_le_mul_of_nonneg_left hTa hKr0) (by positivity)) hKG0) (by positivity)).trans ?_
       apply le_of_eq
       simp only [C₀]
       ring
@@ -1314,6 +1353,29 @@ theorem exists_step_section (A : HodgeData S H) (i : Fin R) (mode : Preliminary)
       _ ≤ C₀ * max 1 B ^ (4 * R + 2) * ‖a‖ + max 1 B ^ (4 * R + 2) * ‖a‖ :=
           add_le_add hin (hpa.trans (le_mul_of_one_le_left (norm_nonneg _) hMN))
       _ = (C₀ + 1) * max 1 B ^ (4 * R + 2) * ‖a‖ := by ring
+
+/-- The section at one active step, for a restriction other than the full one. -/
+theorem exists_step_section (A : HodgeData S H) (i : Fin R) (mode : Preliminary)
+    (hmode : mode ≠ .full) (keepI keepC keepX keepN : Bool) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {b : Location A false} (E : Extension b) (B : ℝ), Conversion E B →
+      (∀ j, ‖E.output j‖ ≤ B) →
+      ∃ σ : (S.output.α → ℂ) →ₗ[ℂ] (Param S h d R → ℂ),
+        (∀ a, Param.output (σ a) = a) ∧
+        (∀ a, Restricted mode keepI keepC keepX keepN (σ a)) ∧
+        (∀ q, Restricted mode keepI keepC keepX keepN q → E.activeAt ((i : ℤ) + 1) q →
+          E.activeAt ((i : ℤ) + 1) (σ (Param.output q))) ∧
+        ∀ a, ‖σ a‖ ≤ C * max 1 B ^ (4 * R + 2) * ‖a‖ := by
+  obtain ⟨rb, hrb⟩ := LinearMap.exists_leftInverse_of_injective (A.includeJetL i)
+    (LinearMap.ker_eq_bot.mpr (A.includeJetL_injective i))
+  obtain ⟨G₀, hG₀⟩ := exists_rightInverse_on_range
+    (weff₀ A i ∘ₗ keep (S := S) (h := h) (d := d) (R := R) mode keepI keepC keepX)
+  obtain ⟨KG, hKG0, hKG⟩ := exists_bound_of_injective
+    (jointCoeff A.jets.pointVariables.α i.val) jointCoeff_injective G₀
+  obtain ⟨Kr, hKr0, hKr⟩ := exists_bound_of_injective
+    (jetCoeff A.outputVariables.α (i.val + 1)) jetCoeff_injective
+    (jointCoeff A.jets.pointVariables.α i.val ∘ₗ rb)
+  exact ⟨_, by positivity, fun E B hconv _ => exists_step_section_of_inverses A i mode hmode
+    keepI keepC keepX keepN G₀ hG₀ hKG0 hKG rb (LinearMap.congr_fun hrb) hKr0 hKr E hconv⟩
 
 end Step
 
@@ -1331,6 +1393,60 @@ theorem finite_preliminary : Finite Preliminary := by
     | .full => 0 | .constant => 1 | .zero => 2 | .scalar => 3) ?_
   intro m m' hm
   cases m <;> cases m' <;> first | rfl | exact absurd hm (by decide)
+
+/-- A bounded matrix from bounded sections of the output projection at the active steps. It
+fixes the vectors with zero output and sends every vector of the step to one with zero output,
+as `ρ q = q - σ (output q)`. Away from the steps `r = i + 1` the pure outputs are a section. -/
+theorem Extension.exists_retraction_of_sections {A : HodgeData S H} {b : Location A false}
+    (E : Extension b) (mode : Preliminary) (keepI keepC keepX keepN : Bool) (r : ℤ) {K : ℝ}
+    (hK : 1 ≤ K)
+    (hσ : ∀ i : Fin R, r = (i : ℤ) + 1 → ∃ σ : (S.output.α → ℂ) →ₗ[ℂ] (Param S h d R → ℂ),
+      (∀ a, Param.output (σ a) = a) ∧ (∀ a, Restricted mode keepI keepC keepX keepN (σ a)) ∧
+      (∀ q, Restricted mode keepI keepC keepX keepN q → E.activeAt r q →
+        E.activeAt r (σ (Param.output q))) ∧ ∀ a, ‖σ a‖ ≤ K * ‖a‖) :
+    ∃ ρ : Matrix (Param S h d R) (Param S h d R) ℂ,
+      (∀ q, Restricted mode keepI keepC keepX keepN q → Param.output q = 0 → ρ *ᵥ q = q) ∧
+      (∀ q, Restricted mode keepI keepC keepX keepN q → E.activeAt r q →
+        Restricted mode keepI keepC keepX keepN (ρ *ᵥ q) ∧ Param.output (ρ *ᵥ q) = 0 ∧
+          E.activeAt r (ρ *ᵥ q)) ∧
+      ∀ j k, ‖ρ j k‖ ≤ K + 1 := by
+  classical
+  obtain ⟨σ, hσo, hσr, hσa, hσb⟩ : ∃ σ : (S.output.α → ℂ) →ₗ[ℂ] (Param S h d R → ℂ),
+      (∀ a, Param.output (σ a) = a) ∧ (∀ a, Restricted mode keepI keepC keepX keepN (σ a)) ∧
+      (∀ q, Restricted mode keepI keepC keepX keepN q → E.activeAt r q →
+        E.activeAt r (σ (Param.output q))) ∧ ∀ a, ‖σ a‖ ≤ K * ‖a‖ := by
+    by_cases hr : ∃ i : Fin R, r = (i : ℤ) + 1
+    · obtain ⟨i, hi⟩ := hr
+      exact hσ i hi
+    · refine ⟨Param.pure, fun a => rfl, Restricted.pure _ _ _ _ _, fun q _ hact => ?_,
+        fun a => (Param.norm_pure_le a).trans (le_mul_of_one_le_left (norm_nonneg _) hK)⟩
+      obtain ⟨-, h2⟩ := hact
+      refine ⟨fun i hi => absurd ⟨i, hi⟩ hr, fun hR => ?_⟩
+      obtain ⟨-, -, -, -, -, -, h7⟩ := h2 hR
+      exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, h7⟩
+  let f : (Param S h d R → ℂ) →ₗ[ℂ] (Param S h d R → ℂ) := LinearMap.id - σ ∘ₗ Param.outputL
+  have hf : ∀ q, f q = q - σ (Param.output q) := fun _ => rfl
+  refine ⟨LinearMap.toMatrix' f, fun q _ ho => ?_, fun q hq hact => ?_, fun j k => ?_⟩
+  · rw [LinearMap.toMatrix'_mulVec, hf, ho, map_zero, sub_zero]
+  · rw [LinearMap.toMatrix'_mulVec, hf]
+    exact ⟨hq.sub (hσr _), by rw [Param.output_sub, hσo, sub_self],
+      E.activeAt_sub hact (hσa q hq hact)⟩
+  · rw [LinearMap.toMatrix'_apply, hf, Pi.sub_apply]
+    have he : ‖(Pi.single k 1 : Param S h d R → ℂ)‖ ≤ 1 := by
+      refine (pi_norm_le_iff_of_nonneg zero_le_one).mpr fun j' => ?_
+      by_cases hj : j' = k
+      · subst hj
+        simp
+      · simp [Pi.single_eq_of_ne hj]
+    calc ‖(Pi.single k 1 : Param S h d R → ℂ) j - σ (Param.output (Pi.single k 1)) j‖
+        ≤ ‖(Pi.single k 1 : Param S h d R → ℂ) j‖ +
+            ‖σ (Param.output (Pi.single k 1)) j‖ := norm_sub_le _ _
+      _ ≤ 1 + K * 1 := by
+          refine add_le_add ((norm_le_pi_norm _ j).trans he) ?_
+          refine (norm_le_pi_norm _ j).trans ((hσb _).trans ?_)
+          gcongr
+          exact (Param.norm_output_le _).trans he
+      _ = K + 1 := by ring
 
 /-- Lemma 17.1, the upper rows with zero output (trrank 200–207). On a preliminary
 restriction other than the full one, a bounded matrix fixes the vectors with zero
@@ -1359,50 +1475,16 @@ theorem Extension.outputSections (A : HodgeData S H) :
     fun {b} E B hconv hcen mode keepI keepC keepX keepN r hmode => ?_⟩
   have hM : 1 ≤ max 1 B ^ (4 * R + 2) := one_le_pow₀ (le_max_left _ _)
   have hC0 : 0 ≤ C'' := le_max_right _ _
-  obtain ⟨σ, hσo, hσr, hσa, hσb⟩ : ∃ σ : (S.output.α → ℂ) →ₗ[ℂ] (Param S h d R → ℂ),
-      (∀ a, Param.output (σ a) = a) ∧ (∀ a, Restricted mode keepI keepC keepX keepN (σ a)) ∧
-      (∀ q, Restricted mode keepI keepC keepX keepN q → E.activeAt r q →
-        E.activeAt r (σ (Param.output q))) ∧
-      ∀ a, ‖σ a‖ ≤ (C'' + 1) * max 1 B ^ (4 * R + 2) * ‖a‖ := by
-    by_cases hr : ∃ i : Fin R, r = (i : ℤ) + 1
-    · obtain ⟨i, rfl⟩ := hr
+  obtain ⟨ρ, h1, h2, h3⟩ := E.exists_retraction_of_sections mode keepI keepC keepX keepN r
+    (K := (C'' + 1) * max 1 B ^ (4 * R + 2)) (by nlinarith) fun i hi => by
+      subst hi
       obtain ⟨σ, h1, h2, h3, h4⟩ :=
         hCs ⟨i, ⟨mode, hmode⟩, keepI, keepC, keepX, keepN⟩ E B hconv hcen
       refine ⟨σ, h1, h2, h3, fun a => (h4 a).trans ?_⟩
       have := hC' ⟨i, ⟨mode, hmode⟩, keepI, keepC, keepX, keepN⟩
       gcongr
       linarith [le_max_left C' 0]
-    · refine ⟨Param.pure, fun a => rfl, Restricted.pure _ _ _ _ _, fun q _ hact => ?_,
-        fun a => ?_⟩
-      · obtain ⟨-, h2⟩ := hact
-        refine ⟨fun i hi => absurd ⟨i, hi⟩ hr, fun hR => ?_⟩
-        obtain ⟨-, -, -, -, -, -, h7⟩ := h2 hR
-        exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, h7⟩
-      · refine (Param.norm_pure_le a).trans (le_mul_of_one_le_left (norm_nonneg _) ?_)
-        nlinarith
-  let f : (Param S h d R → ℂ) →ₗ[ℂ] (Param S h d R → ℂ) := LinearMap.id - σ ∘ₗ Param.outputL
-  have hf : ∀ q, f q = q - σ (Param.output q) := fun _ => rfl
-  refine ⟨LinearMap.toMatrix' f, fun q _ ho => ?_, fun q hq hact => ?_, fun j k => ?_⟩
-  · rw [LinearMap.toMatrix'_mulVec, hf, ho, map_zero, sub_zero]
-  · rw [LinearMap.toMatrix'_mulVec, hf]
-    exact ⟨hq.sub (hσr _), by rw [Param.output_sub, hσo, sub_self],
-      E.activeAt_sub hact (hσa q hq hact)⟩
-  · rw [LinearMap.toMatrix'_apply, hf, Pi.sub_apply]
-    have he : ‖(Pi.single k 1 : Param S h d R → ℂ)‖ ≤ 1 := by
-      refine (pi_norm_le_iff_of_nonneg zero_le_one).mpr fun j' => ?_
-      by_cases hj : j' = k
-      · subst hj
-        simp
-      · simp [Pi.single_eq_of_ne hj]
-    calc ‖(Pi.single k 1 : Param S h d R → ℂ) j - σ (Param.output (Pi.single k 1)) j‖
-        ≤ ‖(Pi.single k 1 : Param S h d R → ℂ) j‖ +
-            ‖σ (Param.output (Pi.single k 1)) j‖ := norm_sub_le _ _
-      _ ≤ 1 + (C'' + 1) * max 1 B ^ (4 * R + 2) * 1 := by
-          refine add_le_add ((norm_le_pi_norm _ j).trans he) ?_
-          refine (norm_le_pi_norm _ j).trans ((hσb _).trans ?_)
-          gcongr
-          exact (Param.norm_output_le _).trans he
-      _ ≤ (C'' + 1 + 1) * max 1 B ^ (4 * R + 2) := by nlinarith
+  exact ⟨ρ, h1, h2, fun j k => (h3 j k).trans (by nlinarith)⟩
 
 end Main
 

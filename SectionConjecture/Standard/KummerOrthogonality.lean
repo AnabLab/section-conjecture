@@ -1,6 +1,7 @@
 import SectionConjecture.Standard.PoitouTate
 import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
 import SectionConjecture.Standard.GlobalTateForm
+import SectionConjecture.Standard.KummerIsotropy
 import SectionConjecture.Standard.MattuckRank
 import SectionConjecture.Standard.TateH1Rank
 
@@ -14,8 +15,9 @@ family `L_i` of completions of a number field `K` at the places over `p`, each o
 `∏ᵢ H¹(L_i, T_pA)`. Then `rank W + rank G ≤ [K : ℚ] dim A`
 (`rank_map_kummerCost_add_rank_span_kummer_le`).
 
-The proof is linear algebra on three inputs. With a nondegenerate pairing `e` on `T_pA`
-(`exists_topPairing_globalTateRep`), a normalized trace `τ_i : H²(L_i, ℤ_p(1)) → ℤ_p` at each place
+The proof is linear algebra on three inputs. With a nondegenerate pairing `e` on `T_pA` whose
+localizations make the local Kummer images isotropic (`exists_topPairing_globalTateRep_isotropic`,
+the Weil pairing of a polarization), a normalized trace `τ_i : H²(L_i, ℤ_p(1)) → ℤ_p` at each place
 (`exists_linearMap_cycloInv_eq`) gives the pairing `B(x, y) = ∑ᵢ τ_i(x_i ∪ y_i)` on
 `∏ᵢ H¹(L_i, T_pA)`.
 * **Local duality**: the annihilator of `∏ᵢ κ(A(L_i))` lies in it up to torsion
@@ -457,17 +459,22 @@ theorem finrank_tateRep_H1_eq_two_mul_finrank_kummerImage :
       exact card_nsmul_eq_zero'
     rw [h0, Nat.eq_zero_of_le_zero ((Submodule.finrank_le (kummerImage A L p)).trans h0.le)]
 
-/-- **Standard result.** The Kummer image is its own annihilator, up to torsion (fact 1 of the
-comment on #650): for a nondegenerate equivariant pairing `e : T_pA × T_pA → ℤ_p(1)`, a class of
-`H¹(G_L, T_pA)` whose cup product with every local Kummer class vanishes has a nonzero multiple in
-the integral Kummer image. Rationally, `e` is an isomorphism `V ≅ V^*(1)` carrying `H¹_f(V)` onto
-`H¹_f(V^*(1))`, its exact annihilator (Bloch–Kato, Proposition 3.8), and `H¹_f(V)` is the Kummer
-image (Bloch–Kato, Example 3.11). For abelian varieties this is Tate's local duality (Milne,
-*Arithmetic Duality Theorems*, I.3.4). No Lean proof: Mathlib, TauCeti and openai/math have no local
-Tate duality and no local cohomology of abelian varieties. -/
+/-- **The Kummer image is its own annihilator, up to torsion** (fact 1 of the comment on #650):
+for a nondegenerate equivariant pairing `e : T_pA × T_pA → ℤ_p(1)` for which the Kummer image is
+isotropic (`hiso`), a class of `H¹(G_L, T_pA)` whose cup product with every local Kummer class
+vanishes has a nonzero multiple in the integral Kummer image. For abelian varieties and the Weil
+pairing of a polarization this is Tate's local duality (Milne, *Arithmetic Duality Theorems*,
+I.3.4); `hiso` holds for the localizations of the pairing of
+`exists_topPairing_globalTateRep_isotropic`.
+
+Proof: the cup product pairing is nondegenerate up to torsion
+(`exists_nsmul_eq_zero_of_forall_cup_eq_zero`), the Kummer image is isotropic (`hiso`), and it has
+half the rank of `H¹(G_L, T_pA)` (`finrank_tateRep_H1_eq_two_mul_finrank_kummerImage`). -/
 theorem exists_nsmul_mem_kummerImage_of_forall_cup_kummer_eq_zero
     (e : TopPairing (tateRep A L p) (tateRep A L p) (cycloRep L p))
-    (he : ∀ x, (∀ y, e.bil x y = 0) → x = 0) (x : continuousCohomology 1 (tateRep A L p))
+    (he : ∀ x, (∀ y, e.bil x y = 0) → x = 0)
+    (hiso : ∀ P Q : A.Point L, e.cup 1 1 (kummer A L p P) (kummer A L p Q) = 0)
+    (x : continuousCohomology 1 (tateRep A L p))
     (hx : ∀ Q : A.Point L, e.cup 1 1 x (kummer A L p Q) = 0) :
     ∃ m : ℕ, m ≠ 0 ∧ m • x ∈ kummerImage A L p := by
   obtain ⟨f⟩ := nonempty_linearEquiv_cycloRep_H2 L p
@@ -484,7 +491,7 @@ theorem exists_nsmul_mem_kummerImage_of_forall_cup_kummer_eq_zero
       exact ⟨m, Nat.cast_ne_zero.2 hm0, by rw [Nat.cast_smul_eq_nsmul]; exact hm⟩)
     (fun b hb c hc ↦ by
       have hP : ∀ P, B (kummer A L p P) c = 0 := fun P ↦
-        hKer _ (fun Q ↦ (hB _ _).2 (cup_kummer_kummer e P Q)) hc
+        hKer _ (fun Q ↦ (hB _ _).2 (hiso P Q)) hc
       exact (show kummerImage A L p ≤ LinearMap.ker (B.flip c) from
         Submodule.span_le.2 (by rintro _ ⟨P, rfl⟩; exact hP P)) hb)
     (finrank_tateRep_H1_eq_two_mul_finrank_kummerImage A L p).le
@@ -517,7 +524,8 @@ the places over `p`, each once (`completionsMap` bijective), and `ι i : K̄ →
 The `L_i` are finite over `ℚ_p` (`finiteDimensional_of_bijective_completionsMap`), hence
 nonarchimedean local fields (TauCeti's `finiteExtension_isNonarchimedeanLocalField`). Pair
 `∏ᵢ H¹(L_i, T_pA)` with itself by `B(x, y) = ∑ᵢ τ_i(x_i ∪ y_i)`, for a nondegenerate pairing on
-`T_pA` (`exists_topPairing_globalTateRep`) and the normalized traces
+`T_pA` whose localizations make the Kummer images isotropic
+(`exists_topPairing_globalTateRep_isotropic`) and the normalized traces
 (`exists_linearMap_cycloInv_eq`). The annihilator of `∏ᵢ κ(A(L_i))` lies in it up to torsion
 (`exists_nsmul_mem_kummerImage_of_forall_cup_kummer_eq_zero`), and `U` is orthogonal to `G` by
 reciprocity (`finsum_cycloInv_locCyclo_cup`), so `rank W + rank G ≤ ∑ᵢ rank κ(A(L_i))`
@@ -557,7 +565,7 @@ theorem rank_map_kummerCost_add_rank_span_kummer_le
     rw [← Submodule.map_comp]
     rfl
   -- the pairing
-  obtain ⟨e, he⟩ := exists_topPairing_globalTateRep p A Kb
+  obtain ⟨e, he, hiso⟩ := exists_topPairing_globalTateRep_isotropic A Kb p
   choose eL heL using fun i ↦ exists_topPairing_comparison (ι i) e
   choose τ hτ using fun i ↦ exists_linearMap_cycloInv_eq p (Lw i)
   have hτinj (i : I) (z) (hz : τ i z = 0) : z = 0 :=
@@ -572,7 +580,8 @@ theorem rank_map_kummerCost_add_rank_span_kummer_le
   have hB (x) (hx : ∀ y ∈ Kum, B x y = 0) : ∃ a : ℤ_[p], a ≠ 0 ∧ a • x ∈ Kum := by
     have hloc (i : I) : ∃ m : ℕ, m ≠ 0 ∧ m • x i ∈ κ i := by
       refine exists_nsmul_mem_kummerImage_of_forall_cup_kummer_eq_zero (eL i)
-        (nondegenerate_of_comparison (ι i) he (heL i)) (x i) fun Q ↦ hτinj i _ ?_
+        (nondegenerate_of_comparison (ι i) he (heL i)) (hiso (Lw i) (ι i) (eL i) (heL i)) (x i)
+        fun Q ↦ hτinj i _ ?_
       have hy : Pi.single i (kummer A (Lw i) p Q) ∈ Kum := by
         refine Submodule.mem_pi.2 fun j _ ↦ ?_
         by_cases hij : j = i
