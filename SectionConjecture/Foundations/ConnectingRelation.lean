@@ -1,22 +1,21 @@
 import Mathlib.RepresentationTheory.Homological.ContCohomology.Functoriality
-import SectionConjecture.Ported.TauCeti.Euler.KernelCokernel
+import SectionConjecture.Foundations.CochainShift
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
-import TauCeti.RepresentationTheory.Homological.ContCohomology.DegreeZero
-import TauCeti.RepresentationTheory.Homological.ContCohomology.ExactCochains
 
 /-!
 # The connecting relation for continuous cohomology with topological coefficients
 
-Let `X → Y → Z` be an exact sequence of topological representations of a topological group `G`,
-with `ι : X → Y` a topological embedding. If it is not exact on cochains there is no connecting
-map `Hⁿ(G, Z) → Hⁿ⁺¹(G, X)`, but there is always the relation `IsConnecting ι κ z' z`: the classes
-`z'` and `z` have cocycles `c'` and `c` for which some cochain `ℓ` of `Y` satisfies `κ ℓ = c'` and
-`d ℓ = ι c`. This file proves what a dimension shift needs of it.
+Let `X → Y → Z` be a sequence of topological representations of a topological group `G`. If it is
+not exact on cochains there is no connecting map `Hⁿ(G, Z) → Hⁿ⁺¹(G, X)`, but there is always the
+relation `IsConnecting ι κ z' z`: the classes `z'` and `z` have cocycles `c'` and `c` for which some
+cochain `ℓ` of `Y` satisfies `κ ℓ = c'` and `d ℓ = ι c`. This file proves what a dimension shift
+needs of it. The cochain chases for sequences that are exact on cochains
+(`ContinuousCoinduction.CochainExact`) are in `Foundations/CochainShift.lean`.
 
 * `IsConnecting.sub_smul`: the relation is linear.
-* `IsConnecting.right_eq_zero`, `IsConnecting.right_eq_zero_zero`: `z = 0` if `z' = 0`; in positive
-  degree this needs lifts of cochains along `κ`.
+* `IsConnecting.right_eq_zero`: `z = 0` if `z' = 0` and the sequence is exact on cochains. In degree
+  zero it is enough that `z'` comes from `Y` (`IsConnecting.right_eq_zero_of_coeffMap`).
 * `IsConnecting.left_eq_zero`: `z' = 0` if `z = 0` and `Y` is acyclic in the degree of `z'`.
   In general, `z'` then comes from `Y` (`IsConnecting.exists_coeffMap_eq`).
 * `exists_isConnecting_left`, `exists_isConnecting_right`: existence of `z'` and of `z`.
@@ -27,32 +26,12 @@ map `Hⁿ(G, Z) → Hⁿ⁺¹(G, X)`, but there is always the relation `IsConnec
 
 namespace SectionConjecture.Foundations
 
-open CategoryTheory TauCeti ContinuousCohomology
+open CategoryTheory TauCeti ContinuousCohomology ContinuousCoinduction
 
 section Cochains
 
 variable {k : Type} [Ring k] [TopologicalSpace k]
   {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-
-/-- A cocycle with zero class is a coboundary. -/
-theorem exists_d_eq_iCycles_of_π_eq_zero {X : TopRep.{0} k G} {n : ℕ} (x : cocycles X (n + 1))
-    (hx : π X (n + 1) x = 0) :
-    ∃ y, ((TopRep.homogeneousCochains X).d n (n + 1)).hom y =
-      (TopRep.homogeneousCochains X).iCycles (n + 1) x := by
-  obtain ⟨y, hy⟩ := ((TopRep.homogeneousCochains X).homologyπ_eq_zero_iff (n + 1)
-    (CochainComplex.prev_nat_succ n)).1 hx
-  exact ⟨y, by rw [← hy, HomologicalComplex.iCycles_toCycles_apply]⟩
-
-/-- A coboundary has zero class. -/
-theorem π_eq_zero_of_d_eq_iCycles {X : TopRep.{0} k G} {n : ℕ} (x : cocycles X (n + 1))
-    (y : (TopRep.homogeneousCochains X).X n)
-    (hy : ((TopRep.homogeneousCochains X).d n (n + 1)).hom y =
-      (TopRep.homogeneousCochains X).iCycles (n + 1) x) :
-    π X (n + 1) x = 0 := by
-  refine ((TopRep.homogeneousCochains X).homologyπ_eq_zero_iff (n + 1)
-    (CochainComplex.prev_nat_succ n)).2 ⟨y, ?_⟩
-  apply (TopRep.homogeneousCochains X).iCycles_injective (n + 1)
-  rw [HomologicalComplex.iCycles_toCycles_apply, hy]
 
 /-- A cocycle of degree zero with zero class is zero. -/
 theorem iCycles_eq_zero_of_π_eq_zero {X : TopRep.{0} k G} (x : cocycles X 0)
@@ -69,39 +48,6 @@ theorem exists_iCycles_eq {X : TopRep.{0} k G} {n : ℕ} (x : (TopRep.homogeneou
   ⟨(TopRep.homogeneousCochains X).cyclesMkOfEq x (n + 1) (CochainComplex.next ℕ n) hx,
     HomologicalComplex.iCycles_cyclesMkOfEq _ _ _ _ _⟩
 
-/-- The differential of a coboundary vanishes. -/
-theorem cochain_d_d (X : TopRep.{0} k G) (n : ℕ) (x : (TopRep.homogeneousCochains X).X n) :
-    ((TopRep.homogeneousCochains X).d (n + 1) (n + 2)).hom
-      (((TopRep.homogeneousCochains X).d n (n + 1)).hom x) = 0 := by
-  have := ConcreteCategory.congr_hom
-    ((TopRep.homogeneousCochains X).d_comp_d n (n + 1) (n + 2)) x
-  simpa only [ConcreteCategory.comp_apply, TopModuleCat.hom_zero_apply] using this
-
-/-- Maps of cochains commute with the differentials. -/
-theorem d_cochainsMap {H : Type} [Group H] [TopologicalSpace H]
-    [IsTopologicalGroup H] (φ : H →ₜ* G) {X : TopRep.{0} k G} {Y : TopRep.{0} k H}
-    (g : TopRep.res (φ : H →* G) X ⟶ Y) (i j : ℕ) (x : (TopRep.homogeneousCochains X).X i) :
-    ((TopRep.homogeneousCochains Y).d i j).hom ((cochainsMap φ g).f i x) =
-      (cochainsMap φ g).f j (((TopRep.homogeneousCochains X).d i j).hom x) := by
-  have := ConcreteCategory.congr_hom ((cochainsMap φ g).comm i j) x
-  simpa only [ConcreteCategory.comp_apply] using this
-
-/-- `d_cochainsMap` for a map of coefficients. -/
-theorem d_cochainsMap_id {X Y : TopRep.{0} k G} (g : X ⟶ Y) (i j : ℕ)
-    (x : (TopRep.homogeneousCochains X).X i) :
-    ((TopRep.homogeneousCochains Y).d i j).hom
-        ((cochainsMap (X := X) (ContinuousMonoidHom.id G) g).f i x) =
-      (cochainsMap (X := X) (ContinuousMonoidHom.id G) g).f j
-        (((TopRep.homogeneousCochains X).d i j).hom x) :=
-  d_cochainsMap (ContinuousMonoidHom.id G) g i j x
-
-/-- The identity induces the identity on cochains. -/
-theorem cochainsMap_id_id (X : TopRep.{0} k G) (n : ℕ)
-    (x : (TopRep.homogeneousCochains X).X n) :
-    (cochainsMap (ContinuousMonoidHom.id G) (𝟙 X)).f n x = x := by
-  rw [ContinuousCohomology.cochainsMap_id]
-  rfl
-
 /-- A map of coefficients on the class of a cocycle. -/
 theorem coeffMap_π {X Y : TopRep.{0} k G} (g : X ⟶ Y) (n : ℕ) (x : cocycles X n) :
     TauCeti.ContinuousCohomology.coeffMap g n (π X n x) =
@@ -115,28 +61,6 @@ theorem iCycles_cocyclesMap_id {X Y : TopRep.{0} k G} (g : X ⟶ Y) (n : ℕ) (x
       (cochainsMap (X := X) (ContinuousMonoidHom.id G) g).f n
         ((TopRep.homogeneousCochains X).iCycles n x) :=
   TauCeti.ContinuousCohomology.iCycles_cocyclesMap_apply (X := X) (ContinuousMonoidHom.id G) g n x
-
-private theorem resolutionMap_comm {H : Type} [Group H] [TopologicalSpace H]
-    [IsTopologicalGroup H] (φ : H →ₜ* G) {X Y : TopRep.{0} k G} {X' Y' : TopRep.{0} k H}
-    (ι : X ⟶ Y) (ι' : X' ⟶ Y') (α : TopRep.res (φ : H →* G) X ⟶ X')
-    (β : TopRep.res (φ : H →* G) Y ⟶ Y')
-    (h : ∀ x : X.V, ι'.hom (α.hom x) = β.hom (ι.hom x)) :
-    ∀ (i : ℕ) (F : (TopRep.resolutionX X i).V),
-      (resolutionMap (ContinuousMonoidHom.id H) ι' i).hom ((resolutionMap φ α i).hom F) =
-        (resolutionMap φ β i).hom ((resolutionMap (ContinuousMonoidHom.id G) ι i).hom F)
-  | 0, x => h x
-  | i + 1, F => ContinuousMap.ext fun g ↦ resolutionMap_comm φ ι ι' α β h i (F (φ g))
-
-/-- A commutative square of coefficient maps induces one on cochains. -/
-theorem cochainsMap_comm {H : Type} [Group H] [TopologicalSpace H]
-    [IsTopologicalGroup H] (φ : H →ₜ* G) {X Y : TopRep.{0} k G} {X' Y' : TopRep.{0} k H}
-    (ι : X ⟶ Y) (ι' : X' ⟶ Y') (α : TopRep.res (φ : H →* G) X ⟶ X')
-    (β : TopRep.res (φ : H →* G) Y ⟶ Y')
-    (h : ∀ x : X.V, ι'.hom (α.hom x) = β.hom (ι.hom x)) (n : ℕ)
-    (x : (TopRep.homogeneousCochains X).X n) :
-    (cochainsMap (ContinuousMonoidHom.id H) ι').f n ((cochainsMap φ α).f n x) =
-      (cochainsMap φ β).f n ((cochainsMap (ContinuousMonoidHom.id G) ι).f n x) :=
-  Subtype.ext (resolutionMap_comm φ ι ι' α β h (n + 1) x.1)
 
 end Cochains
 
@@ -174,57 +98,35 @@ theorem IsConnecting.sub_smul {z₁' z₂' : continuousCohomology n Z}
   · rw [map_sub, _root_.map_smul, map_sub, _root_.map_smul, hκ₁, hκ₂]
   · rw [map_sub, _root_.map_smul, map_sub, _root_.map_smul, map_sub, _root_.map_smul, hd₁, hd₂]
 
-/-- In degree zero, `z` is determined by `z'`. -/
-theorem IsConnecting.right_eq_zero_zero (hι : Topology.IsEmbedding ι.hom)
-    (hex : Function.Exact ι.hom κ.hom) {z : continuousCohomology 1 X}
-    (h : IsConnecting ι κ (n := 0) 0 z) : z = 0 := by
+/-- `z` is determined by `z'` if the sequence is exact on cochains. -/
+theorem IsConnecting.right_eq_zero (he : CochainExact ι κ) {z : continuousCohomology (n + 1) X}
+    (h : IsConnecting ι κ 0 z) : z = 0 := by
   obtain ⟨c', c, ℓ, hc', rfl, hκ, hd⟩ := h
-  rw [iCycles_eq_zero_of_π_eq_zero c' hc'] at hκ
-  obtain ⟨u, hu⟩ := (TauCeti.ContinuousCohomology.cochainsMap_id_f_exact hι hex 0 _).1 hκ
-  refine π_eq_zero_of_d_eq_iCycles _ u ?_
-  apply TauCeti.ContinuousCohomology.cochainsMap_f_injective (ContinuousMonoidHom.id G) ι
-    Function.surjective_id hι.injective 1
-  rw [← d_cochainsMap_id, ← hd]
-  exact congrArg _ hu
-
-/-- In positive degree, `z` is determined by `z'` if cochains lift along `Y → Z`. -/
-theorem IsConnecting.right_eq_zero (hι : Topology.IsEmbedding ι.hom)
-    (hex : Function.Exact ι.hom κ.hom)
-    (hsurj : Function.Surjective ((cochainsMap (X := Y) (ContinuousMonoidHom.id G) κ).f n).hom)
-    {z : continuousCohomology (n + 2) X}
-    (h : IsConnecting ι κ (n := n + 1) 0 z) : z = 0 := by
-  obtain ⟨c', c, ℓ, hc', rfl, hκ, hd⟩ := h
-  obtain ⟨η, hη⟩ := exists_d_eq_iCycles_of_π_eq_zero c' hc'
-  obtain ⟨l, hl⟩ := hsurj η
-  have hθ : (cochainsMap (X := Y) (ContinuousMonoidHom.id G) κ).f (n + 1)
-      (ℓ - ((TopRep.homogeneousCochains Y).d n (n + 1)).hom l) = 0 := by
-    rw [map_sub, ← d_cochainsMap_id, hκ, ← hη]
-    exact sub_eq_zero.2 (congrArg _ hl.symm)
-  obtain ⟨u, hu⟩ := (TauCeti.ContinuousCohomology.cochainsMap_id_f_exact hι hex (n + 1) _).1 hθ
-  refine π_eq_zero_of_d_eq_iCycles _ u ?_
-  apply TauCeti.ContinuousCohomology.cochainsMap_f_injective (ContinuousMonoidHom.id G) ι
-    Function.surjective_id hι.injective (n + 1 + 1)
-  rw [← d_cochainsMap_id, ← hd]
-  refine (congrArg ((TopRep.homogeneousCochains Y).d (n + 1) (n + 1 + 1)).hom hu).trans ?_
-  rw [map_sub, cochain_d_d, sub_zero]
+  cases n with
+  | zero =>
+    rw [iCycles_eq_zero_of_π_eq_zero c' hc'] at hκ
+    obtain ⟨t, ht⟩ := he.exists_d_eq_of_eq_π hd 0 (_root_.map_zero _)
+      ((_root_.map_zero _).trans hκ.symm)
+    exact π_eq_zero_of_d_eq rfl _ t ht
+  | succ n =>
+    obtain ⟨u, hu⟩ := exists_d_eq_of_π_eq_zero rfl c' hc'
+    obtain ⟨t, ht⟩ := he.exists_d_eq_of_π_eq_d hd u (hu.trans hκ.symm)
+    exact π_eq_zero_of_d_eq rfl _ t ht
 
 /-- If `z = 0` then `z'` is the image of a class of `Y`. -/
 theorem IsConnecting.exists_coeffMap_eq {z' : continuousCohomology n Z}
     (hικ : ι ≫ κ = 0) (h : IsConnecting ι κ z' 0) :
     ∃ y : continuousCohomology n Y, TauCeti.ContinuousCohomology.coeffMap κ n y = z' := by
   obtain ⟨c', c, ℓ, rfl, hc, hκ, hd⟩ := h
-  obtain ⟨u, hu⟩ := exists_d_eq_iCycles_of_π_eq_zero c hc
+  obtain ⟨u, hu⟩ := exists_d_eq_of_π_eq_zero rfl c hc
   obtain ⟨y, hy⟩ := exists_iCycles_eq
     (ℓ - (cochainsMap (X := X) (ContinuousMonoidHom.id G) ι).f n u) (by
-      rw [map_sub, hd, d_cochainsMap_id, hu, sub_self])
+      rw [map_sub, hd, d_cochainsMap_id_apply, hu, sub_self])
   refine ⟨π Y n y, (coeffMap_π κ n y).trans ?_⟩
   congr 1
   apply (TopRep.homogeneousCochains Z).iCycles_injective n
-  rw [iCycles_cocyclesMap_id, hy, map_sub, hκ]
-  refine (congrArg (_ - ·) ?_).trans (sub_zero _)
-  rw [TauCeti.ContinuousCohomology.cochainsMap_id_apply_of_comp_eq ι κ hικ n u]
-  exact congrArg (fun F ↦ (F.f n).hom u)
-    (TauCeti.ContinuousCohomology.cochainsMap_zero (X := X) (Y := Z) (ContinuousMonoidHom.id G))
+  rw [iCycles_cocyclesMap_id, hy, map_sub, hκ,
+    cochainsMap_id_apply_eq_zero_of_comp_eq_zero _ _ hικ, sub_zero]
 
 /-- If `z = 0` and `Y` is acyclic in the degree of `z'`, then `z' = 0`. -/
 theorem IsConnecting.left_eq_zero {z' : continuousCohomology n Z} (hικ : ι ≫ κ = 0)
@@ -241,52 +143,42 @@ theorem isConnecting_coeffMap (y : continuousCohomology n Y) :
     (iCycles_cocyclesMap_id κ n y).symm, ?_⟩
   · rw [HomologicalComplex.d_iCycles_apply, _root_.map_zero, _root_.map_zero]
 
+/-- In degree zero, `z = 0` if `z'` is the image of a class of `Y`. -/
+theorem IsConnecting.right_eq_zero_of_coeffMap (he : CochainExact ι κ)
+    {y : continuousCohomology 0 Y} {z : continuousCohomology 1 X}
+    (h : IsConnecting ι κ (TauCeti.ContinuousCohomology.coeffMap κ 0 y) z) : z = 0 := by
+  have h' := h.sub_smul (isConnecting_coeffMap (ι := ι) y) 1
+  rw [one_smul, one_smul, sub_self, sub_zero] at h'
+  exact h'.right_eq_zero he
+
 /-- If `Y` is acyclic in the degree of `z`, some `z'` is related to `z`. -/
 theorem exists_isConnecting_left (hικ : ι ≫ κ = 0)
     (hY : Subsingleton (continuousCohomology (n + 1) Y)) (z : continuousCohomology (n + 1) X) :
     ∃ z' : continuousCohomology n Z, IsConnecting ι κ z' z := by
   obtain ⟨c, rfl⟩ := (TopRep.homogeneousCochains X).homologyπ_surjective (n + 1) z
-  obtain ⟨ℓ, hℓ⟩ := exists_d_eq_iCycles_of_π_eq_zero
+  obtain ⟨ℓ, hℓ⟩ := exists_d_eq_of_π_eq_zero rfl
     (cocyclesMap (X := X) (ContinuousMonoidHom.id G) ι (n + 1) c) (Subsingleton.elim _ _)
   rw [iCycles_cocyclesMap_id] at hℓ
   obtain ⟨c', hc'⟩ := exists_iCycles_eq
     ((cochainsMap (X := Y) (ContinuousMonoidHom.id G) κ).f n ℓ) (by
-      rw [d_cochainsMap_id, hℓ,
-        TauCeti.ContinuousCohomology.cochainsMap_id_apply_of_comp_eq ι κ hικ (n + 1)]
-      exact congrArg (fun F ↦ (F.f (n + 1)).hom ((TopRep.homogeneousCochains X).iCycles (n + 1) c))
-        (TauCeti.ContinuousCohomology.cochainsMap_zero (X := X) (Y := Z)
-          (ContinuousMonoidHom.id G)))
+      rw [d_cochainsMap_id_apply, hℓ, cochainsMap_id_apply_eq_zero_of_comp_eq_zero _ _ hικ])
   exact ⟨π Z n c', c', c, ℓ, rfl, rfl, hc'.symm, hℓ⟩
 
-/-- If cochains lift along `Y → Z`, some `z` is related to `z'`. -/
-theorem exists_isConnecting_right (hι : Topology.IsEmbedding ι.hom)
-    (hex : Function.Exact ι.hom κ.hom)
-    (hsurj : Function.Surjective ((cochainsMap (X := Y) (ContinuousMonoidHom.id G) κ).f n).hom)
-    (z' : continuousCohomology n Z) :
+/-- If the sequence is exact on cochains, some `z` is related to `z'`. -/
+theorem exists_isConnecting_right (he : CochainExact ι κ) (z' : continuousCohomology n Z) :
     ∃ z : continuousCohomology (n + 1) X, IsConnecting ι κ z' z := by
   obtain ⟨c', rfl⟩ := (TopRep.homogeneousCochains Z).homologyπ_surjective n z'
-  obtain ⟨ℓ, hℓ⟩ := hsurj ((TopRep.homogeneousCochains Z).iCycles n c')
-  have h0 : (cochainsMap (X := Y) (ContinuousMonoidHom.id G) κ).f (n + 1)
-      (((TopRep.homogeneousCochains Y).d n (n + 1)).hom ℓ) = 0 := by
-    rw [← d_cochainsMap_id]
-    refine (congrArg ((TopRep.homogeneousCochains Z).d n (n + 1)).hom hℓ).trans ?_
-    exact HomologicalComplex.d_iCycles_apply _ _ _
-  obtain ⟨u, hu⟩ := (TauCeti.ContinuousCohomology.cochainsMap_id_f_exact hι hex (n + 1) _).1 h0
-  obtain ⟨c, hc⟩ := exists_iCycles_eq u (by
-    apply TauCeti.ContinuousCohomology.cochainsMap_f_injective (ContinuousMonoidHom.id G) ι
-      Function.surjective_id hι.injective (n + 1 + 1)
-    rw [← d_cochainsMap_id, _root_.map_zero]
-    exact (congrArg ((TopRep.homogeneousCochains Y).d (n + 1) (n + 1 + 1)).hom hu).trans
-      (cochain_d_d Y n ℓ))
-  exact ⟨π X (n + 1) c, c', c, ℓ, rfl, rfl, hℓ, by rw [hc]; exact hu.symm⟩
+  obtain ⟨ℓ, x, hκ, hd⟩ := he.exists_lift _ (HomologicalComplex.d_iCycles_apply _ _ c')
+  obtain ⟨c, hc⟩ := exists_iCycles_eq x (he.d_eq_zero hd)
+  exact ⟨π X (n + 1) c, c', c, ℓ, rfl, rfl, hκ, by rw [hd, hc]⟩
 
 /-- The connecting relation is natural for compatible pairs. -/
 theorem IsConnecting.map {H : Type} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
     {X' Y' Z' : TopRep.{0} k H} {ι' : X' ⟶ Y'} {κ' : Y' ⟶ Z'} (φ : H →ₜ* G)
     (α : TopRep.res (φ : H →* G) X ⟶ X') (β : TopRep.res (φ : H →* G) Y ⟶ Y')
     (γ : TopRep.res (φ : H →* G) Z ⟶ Z')
-    (hαβ : ∀ x : X.V, ι'.hom (α.hom x) = β.hom (ι.hom x))
-    (hβγ : ∀ y : Y.V, κ'.hom (β.hom y) = γ.hom (κ.hom y))
+    (hαβ : ∀ x : X.V, β.hom (ι.hom x) = ι'.hom (α.hom x))
+    (hβγ : ∀ y : Y.V, γ.hom (κ.hom y) = κ'.hom (β.hom y))
     {z' : continuousCohomology n Z} {z : continuousCohomology (n + 1) X}
     (h : IsConnecting ι κ z' z) :
     IsConnecting ι' κ' (ContinuousCohomology.map φ γ n z')
@@ -295,8 +187,9 @@ theorem IsConnecting.map {H : Type} [Group H] [TopologicalSpace H] [IsTopologica
   refine ⟨cocyclesMap φ γ n c', cocyclesMap φ α (n + 1) c, (cochainsMap φ β).f n ℓ, ?_, ?_, ?_, ?_⟩
   · rw [TauCeti.ContinuousCohomology.map_π_apply]
   · rw [TauCeti.ContinuousCohomology.map_π_apply]
-  · rw [cochainsMap_comm φ κ κ' β γ hβγ, hκ, TauCeti.ContinuousCohomology.iCycles_cocyclesMap_apply]
-  · rw [d_cochainsMap, hd, TauCeti.ContinuousCohomology.iCycles_cocyclesMap_apply,
+  · rw [← cochainsMap_comm φ κ κ' β γ hβγ, hκ,
+      TauCeti.ContinuousCohomology.iCycles_cocyclesMap_apply]
+  · rw [d_cochainsMap_apply, hd, TauCeti.ContinuousCohomology.iCycles_cocyclesMap_apply,
       cochainsMap_comm φ ι ι' α β hαβ]
 
 /-- **The connecting relation and cup products.** Let pairings of `W` with `X`, `Y` and `Z` be
@@ -318,7 +211,7 @@ theorem IsConnecting.cup {W X₁ Y₁ Z₁ : TopRep.{0} k G} {ι₁ : X₁ ⟶ Y
   · rw [TopPairing.cup_π]
     exact _root_.map_smul _ _ _
   · rw [TopPairing.iCycles_cupCocycles, P'.cupCochain_cochainsMap P'' (ContinuousMonoidHom.id G)
-      (𝟙 W) κ κ₁ hκ, cochainsMap_id_id, hκℓ]
+      (𝟙 W) κ κ₁ hκ, cochainsMap_id_id_apply, hκℓ]
   · have hl := P'.cupCochain_leibniz m n ((TopRep.homogeneousCochains W).iCycles m ω) ℓ
     rw [HomologicalComplex.d_iCycles_apply, LinearMap.map_zero₂, _root_.map_zero, zero_add, hd]
       at hl
@@ -327,7 +220,7 @@ theorem IsConnecting.cup {W X₁ Y₁ Z₁ : TopRep.{0} k G} {ι₁ : X₁ ⟶ Y
       ((TopRep.homogeneousCochains X₁).iCycles (m + (n + 1))
         ((-1 : k) ^ m • P.cupCocycles m (n + 1) ω c))
     rw [_root_.map_smul, _root_.map_smul, TopPairing.iCycles_cupCocycles,
-      P.cupCochain_cochainsMap P' (ContinuousMonoidHom.id G) (𝟙 W) ι ι₁ hι, cochainsMap_id_id]
+      P.cupCochain_cochainsMap P' (ContinuousMonoidHom.id G) (𝟙 W) ι ι₁ hι, cochainsMap_id_id_apply]
 
 end Relation
 

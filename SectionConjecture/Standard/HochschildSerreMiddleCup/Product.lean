@@ -18,7 +18,6 @@ namespace SectionConjecture.Standard.MiddleCup
 
 open CategoryTheory TauCeti _root_.ContinuousCohomology TauCeti.ContinuousCohomology
 open SectionConjecture.Foundations SectionConjecture.Foundations.ContinuousCoinduction
-open SectionConjecture.Foundations.CornerShift
 open TauCeti.ContinuousCohomology (coeffMap degreeZeroClass)
 
 variable {k : Type} [CommRing k] [TopologicalSpace k]
@@ -31,7 +30,7 @@ theorem cup_degreeZeroClass_degreeZeroClass {X Y Z : TopRep.{0} k G} (P : TopPai
     P.cup 0 0 (degreeZeroClass X u hu) (degreeZeroClass Y v hv) =
       degreeZeroClass Z (P.bil u v) huv :=
   (cup_degreeZeroClass P 0 _ v hv).trans (TauCeti.ContinuousCohomology.map_degreeZeroClass
-    (X := X) (ContinuousMonoidHom.id G) (evalRight P v hv) u hu)
+    (X := X) (Y := Z) (ContinuousMonoidHom.id G) (pairingHom (MonoidHom.id G) P.flip v hv) u hu)
 
 section Abstract
 
