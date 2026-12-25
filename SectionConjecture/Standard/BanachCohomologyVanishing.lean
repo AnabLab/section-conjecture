@@ -1,6 +1,7 @@
 import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.Topology.MetricSpace.Ultra.Basic
+import SectionConjecture.Standard.BanachLatticeTower
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.Basic
 
 /-!
@@ -46,7 +47,7 @@ theorem subsingleton_continuousCohomology_of_banach {Q : Type} [Group Q] [Topolo
     {W : Type} [NormedAddCommGroup W] [IsUltrametricDist W] [NormedSpace ℚ_[p] W]
     [CompleteSpace W] (ρ : ContRepresentation ℚ_[p] Q W)
     (hρ : Continuous fun x : Q × W ↦ ρ x.1 x.2) {i : ℕ} (hi : n < i) :
-    Subsingleton (continuousCohomology i (TopRep.of ρ)) := by
-  sorry
+    Subsingleton (continuousCohomology i (TopRep.of ρ)) :=
+  BanachVanishing.subsingleton_continuousCohomology p hcd ρ hρ hi
 
 end SectionConjecture.Standard
