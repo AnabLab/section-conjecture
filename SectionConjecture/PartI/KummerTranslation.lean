@@ -1,3 +1,4 @@
+import SectionConjecture.PartI.DeckCentre
 import SectionConjecture.PartI.KummerPairsPush
 import SectionConjecture.PartI.RetainedComparison
 
@@ -17,11 +18,9 @@ lie over `t ∈ T/p^n`.
   `δ⁻¹ a` has the Kummer character `ζ_m^{Sh(t v)}`.
 * `apply_mem_coverGeomField`, `exists_algEquiv_coverGeomField`: `δ` maps `K̄ · F_n` onto itself,
   as the preimage of `Δ_n` is normal in `Gal(Ω/K̄ · F)`.
-
-Stated with `sorry`:
 * `CoverTower.map_abelSum_transport`: if `σ ∈ Gal(Ω/F)` moves the generic point of `C_{n,K̄}` by
   the automorphism `g`, then `σ⁻¹` moves the Abel–Jacobi sums of divisors of degree zero on
-  `K̄ · F_n` by `g_*` (Kummer theory on the curve, l.141–151).
+  `K̄ · F_n` by `g_*` (Kummer theory on the curve, l.141–151; `DeckCentre.lean`).
 -/
 
 noncomputable section
@@ -281,7 +280,7 @@ Chapter I, Corollary 6.12). By the defining property of `g_*`
 `c` independent of `P`, and `c` drops out of the sums over divisors of degree zero
 (`abelSum_transport_add`).
 
-This needs further decomposition. -/
+Proof: from `CoverTower.map_coverAbel_equivOfRingEquiv` and `abelSum_transport_add`. -/
 theorem CoverTower.map_abelSum_transport (n : ℕ) {σ : Gal(Ω F/F)}
     {g : Aut ((𝒞.C n).baseChange (k̄ K))}
     (hg : baseChangePoint ((Kbar K F).val.comp ι.symm.toAlgHom)
@@ -296,7 +295,13 @@ theorem CoverTower.map_abelSum_transport (n : ℕ) {σ : Gal(Ω F/F)}
           D)) =
       AbelianVariety.endPointHom (𝒞.𝒥 n).J (End.toHom ((𝒞.𝒥 n).autAction (k̄ K) (𝒞.c₀ n) g))
         ((ofTC (𝒞.𝒥 n).J).map ι.toAlgHom (AbelKummer.abelSum (coverAbel 𝒞 ι hE n) D)) := by
-  sorry
+  have hL := isFunctionField_coverGeomField (hE n)
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  obtain ⟨q, hq⟩ := (𝒞.C n).exists_rationalPointOfSpec_eq (𝒞.c₀ n ≫ g.hom)
+  rw [map_abelSum, map_abelSum, abelSum_transport_add (RingEquiv.refl _) φ.toRingEquiv
+    (fun c ↦ φ.commutes c) (fun R ↦ R.degree_eq_one_of_isAlgClosed_of_isFunctionField hL)
+    (fun R ↦ (ofTC (𝒞.𝒥 n).J).map ι.toAlgHom (coverAbel 𝒞 ι hE n R)) _ _
+    (𝒞.map_coverAbel_equivOfRingEquiv ι hE n hg φ hφ hq) D, hD, zero_smul, add_zero]
 
 end Abel
 
