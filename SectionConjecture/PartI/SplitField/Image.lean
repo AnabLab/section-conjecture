@@ -10,7 +10,11 @@ open MonObj MonoidalCategory
 
 variable {K : Type} [Field K]
 
-private theorem lift_abelian_closed_immersion {B C D : AbelianVariety K}
+/-- **A homomorphism factors through a closed immersion containing its image**: if `j : D → B` is
+a closed immersion whose ideal sheaf is contained in that of the scheme-theoretic image of
+`i : C → B`, then `i = f ≫ j` for a homomorphism `f : C → D` (`IsClosedImmersion.lift`,
+Stacks 01HP; `f` respects the group laws as `j` is a monomorphism). -/
+theorem AbelianVariety.exists_comp_eq_of_ker_le {B C D : AbelianVariety K}
     (i : C ⟶ B) (j : D ⟶ B) [IsClosedImmersion (AbelianVariety.Hom.toSchemeHom j)]
     (h : (AbelianVariety.Hom.toSchemeHom j).ker ≤
       (AbelianVariety.Hom.toSchemeHom i).ker) :
@@ -56,8 +60,8 @@ theorem AbelianVariety.image_factorization_iso {A B C D : AbelianVariety K}
     have he := congrArg Scheme.Hom.ker hs
     simpa only [Scheme.Hom.ker_comp, ha'.ker_eq_bot, hb'.ker_eq_bot,
       Scheme.IdealSheafData.map_bot] using he
-  obtain ⟨f, hf⟩ := lift_abelian_closed_immersion i j hk.ge
-  obtain ⟨g, hg⟩ := lift_abelian_closed_immersion j i hk.le
+  obtain ⟨f, hf⟩ := AbelianVariety.exists_comp_eq_of_ker_le i j hk.ge
+  obtain ⟨g, hg⟩ := AbelianVariety.exists_comp_eq_of_ker_le j i hk.le
   have : Mono i :=
     AbelianVariety.Hom.toOverFunctor.mono_of_mono_map
       (Over.mono_of_mono_left (AbelianVariety.Hom.toOverHom i))
@@ -78,7 +82,9 @@ noncomputable section
 
 variable {k K : Type} [Field k] [Field K] [Algebra k K]
 
-private theorem baseChangeHom_isPullback {A B : AbelianVariety k} (f : A ⟶ B) :
+/-- The base change of a homomorphism of abelian varieties is its pullback along the projections
+`A_K → A` and `B_K → B`; so it is surjective, or a closed immersion, if the homomorphism is. -/
+theorem baseChangeHom_isPullback {A B : AbelianVariety k} (f : A ⟶ B) :
     IsPullback (Hom.toOverHom (Hom.baseChange f K)).left
       (SmoothProjCurve.baseChangeFst A K) (SmoothProjCurve.baseChangeFst B K)
       (Hom.toOverHom f).left := by
