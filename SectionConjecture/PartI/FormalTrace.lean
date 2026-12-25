@@ -5,6 +5,8 @@ import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.AbelianVarieties.ReductionMod
 import SectionConjecture.PartI.FrobeniusBound
 import SectionConjecture.PartI.TraceEstimates
+import SectionConjecture.Foundations.MvCoeffBounds
+import SectionConjecture.Foundations.MvFormalGroupDifference
 import SectionConjecture.Foundations.MvFormalGroupSum
 import SectionConjecture.Foundations.IntSubringDVR
 
@@ -93,7 +95,8 @@ By the congruence, `H - H'` has coefficients in `𝔪_E`, and so does the formal
 `inf_{j ≥ 1} (j/e - v_p(j)) > -∞`, by the bound `v_p(c_J) ≥ -v_p(|J|)`. So
 `v_p(c_I) ≥ -r(D-1) - O(1) ≥ -(1 - 1/D) v_p(I_i) - O(1)`.
 
-This needs further decomposition. -/
+Proof: from `MvFormalGroup.FrobeniusCongruence.exists_natCast_mul_coeff_eq` and
+`CpExt.norm_coeff_subst_le`. -/
 theorem exists_norm_coeff_log_le {D e : ℕ} (hD : 2 ≤ D) (he : 0 < e) :
     ∃ C : ℝ, ∀ (E : Type) [Field E] [Algebra ℚ_[p] E] [FiniteDimensional ℚ_[p] E]
       [Algebra E ℂ_[p]] [IsScalarTower ℚ_[p] E ℂ_[p]],
@@ -105,7 +108,67 @@ theorem exists_norm_coeff_log_le {D e : ℕ} (hD : 2 ≤ D) (he : 0 < e) :
         ∀ k (I : Fin g →₀ ℕ) i, 0 < I i →
           ‖MvPowerSeries.coeff I (ℓ k)‖ ≤
             (p : ℝ) ^ ((1 - 1 / (D : ℝ)) * padicValNat p (I i) + C) := by
-  sorry
+  have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
+  have hp₀ : (0 : ℝ) < p := by linarith
+  -- elements of `𝔪_E` have norm at most `ρ = p^(-1/e)`, and `ρ^j ≤ B ‖j‖` for `j ≥ 1`
+  set ρ : ℝ := (p : ℝ)⁻¹ ^ ((e : ℝ)⁻¹) with hρ
+  have hρ₀ : 0 ≤ ρ := by positivity
+  have hρ₁ : ρ < 1 :=
+    Real.rpow_lt_one (by positivity) (inv_lt_one_of_one_lt₀ hp) (by positivity)
+  obtain ⟨B, hB₀, hB⟩ := CpExt.exists_pow_le_mul_norm_natCast p hρ₀ hρ₁
+  refine ⟨Real.logb p B + ((D : ℝ) - 1), fun E _ _ _ _ _ hE g F hF ℓ hℓ hdeg k I i hi => ?_⟩
+  set O := placeSubring p (algebraMap E ℂ_[p])
+  set φ : O →+* ℂ_[p] := (algebraMap E ℂ_[p]).comp (algebraMap O E)
+  have hm : ∀ x ∈ IsLocalRing.maximalIdeal O, ‖φ x‖ ≤ ρ := by
+    intro x hx
+    have hle : ‖φ x‖ ≤ 1 := CpExt.mem_padicComplexInt_iff.1 x.2
+    have hlt : ‖φ x‖ < 1 := by
+      refine lt_of_le_of_ne hle fun h1 => (IsLocalRing.mem_maximalIdeal x).1 hx ?_
+      have hx₀ : (x : E) ≠ 0 := fun h₀ => by
+        simp [φ, h₀] at h1
+      have hinv : (x : E)⁻¹ ∈ O := by
+        change algebraMap E ℂ_[p] (x : E)⁻¹ ∈ PadicComplexInt p
+        rw [CpExt.mem_padicComplexInt_iff, map_inv₀, norm_inv]
+        change ‖φ x‖⁻¹ ≤ 1
+        rw [h1, inv_one]
+      exact isUnit_iff_exists_inv.mpr ⟨⟨_, hinv⟩, Subtype.ext (mul_inv_cancel₀ hx₀)⟩
+    have hpe := hE x hlt
+    rw [Padic.norm_p] at hpe
+    calc ‖φ x‖ = (‖φ x‖ ^ e) ^ ((e : ℝ)⁻¹) :=
+          (Real.pow_rpow_inv_natCast (norm_nonneg _) he.ne').symm
+      _ ≤ ρ := Real.rpow_le_rpow (by positivity) hpe (by positivity)
+  -- `r = 1 + ⌊v_p(I_i)/D⌋`, so that `p^(rD) ∤ I_i`
+  set v := padicValNat p (I i) with hv
+  set r := 1 + v / D with hr
+  have hD₀ : 0 < D := by omega
+  have hI : ∃ i, ¬ p ^ (r * D) ∣ I i := by
+    refine ⟨i, fun hdvd => pow_succ_padicValNat_not_dvd hi.ne' ((pow_dvd_pow p ?_).trans hdvd)⟩
+    have := Nat.lt_div_mul_add (a := v) hD₀
+    rw [hr, add_mul, one_mul]
+    omega
+  -- `p^(r(D-1)) c_I` is the coefficient of `X^I` in `ℓ(Δ)`, which is small
+  obtain ⟨Δ, hΔ₀, hΔ, hΔℓ⟩ :=
+    hF.exists_natCast_mul_coeff_eq (Fact.out : p.Prime).ne_zero (Nat.le_add_right 1 (v / D))
+  have hbound := CpExt.norm_coeff_subst_le p (ℓ k) (hℓ.1 k) (hdeg k)
+    (Δ := fun j => (Δ j).map φ) (fun j => by rw [MvPowerSeries.constantCoeff_map, hΔ₀, map_zero])
+    (fun j J => by rw [MvPowerSeries.coeff_map]; exact hm _ (hΔ j J)) hB₀.le hB I
+  rw [← hΔℓ ℂ_[p] φ ℓ hℓ k I hI, norm_mul, Nat.cast_pow, norm_pow, CpExt.norm_natCast_p,
+    inv_pow, inv_mul_le_iff₀ (by positivity)] at hbound
+  -- `r(D-1) ≤ (1 - 1/D) v + (D - 1)`
+  have hrD : ((r * (D - 1) : ℕ) : ℝ) ≤ (1 - 1 / (D : ℝ)) * v + ((D : ℝ) - 1) := by
+    have hD₁ : (1 : ℝ) ≤ D := by exact_mod_cast hD₀
+    have hdiv : ((v / D : ℕ) : ℝ) ≤ (v : ℝ) / D := Nat.cast_div_le
+    have hmul : ((v / D : ℕ) : ℝ) * ((D : ℝ) - 1) ≤ (v : ℝ) / D * ((D : ℝ) - 1) :=
+      mul_le_mul_of_nonneg_right hdiv (by linarith)
+    have hval : (v : ℝ) / D * ((D : ℝ) - 1) = (1 - 1 / (D : ℝ)) * v := by
+      field_simp
+    rw [hr, Nat.cast_mul, Nat.cast_sub (by omega : 1 ≤ D), Nat.cast_add, Nat.cast_one]
+    nlinarith
+  calc ‖MvPowerSeries.coeff I (ℓ k)‖ ≤ (p : ℝ) ^ (r * (D - 1)) * B := hbound
+    _ = (p : ℝ) ^ (((r * (D - 1) : ℕ) : ℝ) + Real.logb p B) := by
+        rw [Real.rpow_add hp₀, Real.rpow_natCast, Real.rpow_logb hp₀ hp.ne' hB₀]
+    _ ≤ (p : ℝ) ^ ((1 - 1 / (D : ℝ)) * v + (Real.logb p B + ((D : ℝ) - 1))) :=
+        Real.rpow_le_rpow_of_exponent_le hp.le (by linarith)
 
 /-- The elementary combination of the bounds for one term `c_I Tr_{M/E}(w^I)` in the proof of
 `exists_norm_coeff_traceSeries_le` (Lemma 2.2, `intnorms.tex`, lines 160–172), with
