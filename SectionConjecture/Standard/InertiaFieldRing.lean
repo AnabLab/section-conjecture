@@ -88,4 +88,82 @@ theorem isDiscreteValuationRing_inertiaField [IsAlgClosure k Ω] (W : ValuationS
     IsDiscreteValuationRing (W.comap (algebraMap (inertiaField k W) Ω)) :=
   InertiaFieldUnramified.isDiscreteValuationRing_comap W
 
+/-- **The residue field extension of an algebraic extension of valued fields is algebraic.**
+Let `L / K` be algebraic and `W` a valuation ring of `L`. Then the residue field of `W` is
+algebraic over the residue field of `W ∩ K`. For `x ∈ W` and a nonzero polynomial `f` over `K`
+with `f(x) = 0`, divide `f` by a coefficient `c` of largest valuation: the quotient has
+coefficients in `W ∩ K` and the coefficient `1` at the place of `c`, so its reduction is a
+nonzero polynomial vanishing at the residue class of `x`. -/
+theorem isAlgebraic_residueField_comap {K L : Type} [Field K] [Field L] [Algebra K L]
+    [Algebra.IsAlgebraic K L] (W : ValuationSubring L) :
+    haveI := Inertia.isLocalHom_restrict_comap W (algebraMap K L)
+    letI := (IsLocalRing.ResidueField.map
+      ((algebraMap K L).restrict (W.comap (algebraMap K L)) W fun _ ↦ id)).toAlgebra
+    Algebra.IsAlgebraic (IsLocalRing.ResidueField (W.comap (algebraMap K L)))
+      (IsLocalRing.ResidueField W) := by
+  set O := W.comap (algebraMap K L)
+  set ι : O →+* W := (algebraMap K L).restrict O W fun _ ↦ id
+  have := Inertia.isLocalHom_restrict_comap W (algebraMap K L)
+  let := (IsLocalRing.ResidueField.map ι).toAlgebra
+  refine ⟨fun y ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective y
+  obtain ⟨f, hf0, hfx⟩ := Algebra.IsAlgebraic.isAlgebraic (R := K) (x : L)
+  obtain ⟨j, hj, hmax⟩ := f.support.exists_max_image (fun i ↦ O.valuation (f.coeff i))
+    (Polynomial.support_nonempty.mpr hf0)
+  have hc : f.coeff j ≠ 0 := Polynomial.mem_support_iff.mp hj
+  have hc' : 0 < O.valuation (f.coeff j) := zero_lt_iff.mpr ((Valuation.ne_zero_iff _).mpr hc)
+  set g := Polynomial.C (f.coeff j)⁻¹ * f
+  have hmem : (↑g.coeffs : Set K) ⊆ O.toSubring := by
+    intro a ha
+    obtain ⟨i, hi, rfl⟩ := Polynomial.mem_coeffs_iff.mp ha
+    change _ ∈ O
+    rw [Polynomial.coeff_C_mul, ← O.valuation_le_one_iff, map_mul, map_inv₀]
+    by_cases hi' : i ∈ f.support
+    · exact (inv_mul_le_one₀ hc').mpr (hmax i hi')
+    · rw [Polynomial.notMem_support_iff.mp hi', map_zero, mul_zero]
+      exact zero_le_one
+  let G : Polynomial O := g.toSubring O.toSubring hmem
+  have hGj : G.coeff j = 1 := Subtype.ext <| by
+    rw [Polynomial.coeff_toSubring, Polynomial.coeff_C_mul, inv_mul_cancel₀ hc]
+    rfl
+  have hGx : G.eval₂ ι x = 0 := Subtype.ext <| by
+    change W.subtype (G.eval₂ ι x) = W.subtype 0
+    rw [Polynomial.hom_eval₂, map_zero]
+    change G.eval₂ ((algebraMap K L).comp O.toSubring.subtype) (x : L) = 0
+    rw [← Polynomial.eval₂_map, Polynomial.map_toSubring, ← Polynomial.aeval_def, map_mul,
+      Polynomial.aeval_C, hfx, mul_zero]
+  refine ⟨G.map (IsLocalRing.residue O), fun h ↦ ?_, ?_⟩
+  · have := congrArg (Polynomial.coeff · j) h
+    simp only [Polynomial.coeff_map, hGj, map_one, Polynomial.coeff_zero] at this
+    exact one_ne_zero this
+  · rw [Polynomial.aeval_def, Polynomial.eval₂_map, RingHom.algebraMap_toAlgebra,
+      IsLocalRing.ResidueField.map_comp_residue, ← Polynomial.hom_eval₂, hGx, map_zero]
+
+/-- **The residue field of the inertia field is algebraically closed when that of `W ∩ k` is
+perfect.** It is separably closed (`henselianLocalRing_inertiaField`) and algebraic over the
+residue field of `W ∩ k` (`isAlgebraic_residueField_comap`), hence perfect
+(`Algebra.IsAlgebraic.perfectField`); a perfect separably closed field is algebraically closed.
+-/
+theorem isAlgClosed_residueField_inertiaField [IsAlgClosure k Ω] (W : ValuationSubring Ω)
+    [PerfectField (IsLocalRing.ResidueField (W.comap (algebraMap k Ω)))] :
+    IsAlgClosed (IsLocalRing.ResidueField (W.comap (algebraMap (inertiaField k W) Ω))) := by
+  have : Algebra.IsAlgebraic k Ω := IsAlgClosure.isAlgebraic
+  obtain ⟨-, _⟩ := henselianLocalRing_inertiaField k W
+  set W' := W.comap (algebraMap (inertiaField k W) Ω)
+  have hW : W'.comap (algebraMap k (inertiaField k W)) = W.comap (algebraMap k Ω) := by
+    rw [ValuationSubring.comap_comap, ← IsScalarTower.algebraMap_eq]
+  have : PerfectField (IsLocalRing.ResidueField (W'.comap (algebraMap k (inertiaField k W)))) := by
+    rw [hW]
+    infer_instance
+  have := Inertia.isLocalHom_restrict_comap W' (algebraMap k (inertiaField k W))
+  let := (IsLocalRing.ResidueField.map ((algebraMap k (inertiaField k W)).restrict
+    (W'.comap (algebraMap k (inertiaField k W))) W' fun _ ↦ id)).toAlgebra
+  have : Algebra.IsAlgebraic (IsLocalRing.ResidueField
+      (W'.comap (algebraMap k (inertiaField k W)))) (IsLocalRing.ResidueField W') :=
+    isAlgebraic_residueField_comap (K := k) W'
+  have : PerfectField (IsLocalRing.ResidueField W') :=
+    Algebra.IsAlgebraic.perfectField (IsLocalRing.ResidueField
+      (W'.comap (algebraMap k (inertiaField k W))))
+  infer_instance
+
 end SectionConjecture.Standard
