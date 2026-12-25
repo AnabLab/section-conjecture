@@ -9,8 +9,23 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.DeltaNaturality
 /-!
 # Cup products of edge classes, by dimension shifting
 
-Helpers for `SectionConjecture.Standard.cup_edge_eq_zero_of_cup_eq_zero`
-(`Standard/HochschildSerreCupEdge.lean`).
+This file proves `SectionConjecture.Standard.cup_edge_eq_zero_of_cup_eq_zero`
+(`Standard/HochschildSerreCupEdge.lean`) without the Hochschild–Serre spectral sequence, as
+`cup_edge_eq_zero`. Let `N` be a closed normal subgroup of a profinite group `G`, let
+`μ : M × M' → M''` be a pairing of discrete `G`-modules, and let `x ∈ H²(G, M)`,
+`y ∈ H²(G, M')` restrict to `0` on `N`. Write `M₁ = Coind_1^G M ⧸ M`, and so on.
+
+* `x = δ x'` with `x' ∈ H¹(G, M₁)`; as `Coind_1^G M` is acyclic for `N`, `x'` restricts to `0`
+  on `N`, so `x' = inf x₀` with `x₀ ∈ H¹(G ⧸ N, M₁ ^ N)`. The same holds for `y`.
+* On cocycles, the edge class of `δ (inf x₀)` is the image of `x₀` under the connecting map
+  `κ : M₁ ^ N → H¹(N, M)` (`edge_delta_inflation`).
+* The pairing extends to `M₁ × M₁' → M''₂`, `M''₂ = Coind_1^G M''₁ ⧸ M''₁`, and
+  `δ x' ⌣ δ y' = -δ δ (x' ⌣ y')` (`cup_delta_delta`, from `delta_cup_one_two` and its analogue
+  in the second variable, `delta_cup_one_one_right`). Over `N`, `κ a ⌣ κ b = δ δ (a ⌣ b)`
+  (`cup_delta_zero`).
+* So `x ⌣ y = 0` gives `inf (x₀ ⌣ y₀) = 0` in `H²(G, M''₂)`, hence `x₀ ⌣ y₀` is a transgression
+  from `H¹(N, M''₂) ≅ H³(N, M'') = 0`, and `x₀ ⌣ y₀ = 0`. The cup product of the edge classes is
+  the image of `x₀ ⌣ y₀` under `τ ∘ δ δ`, which is equivariant (`doubleDelta_smul`).
 -/
 
 namespace SectionConjecture.Standard.HochschildSerreCupEdgeShift
