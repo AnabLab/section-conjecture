@@ -178,6 +178,18 @@ open SAV
 
 variable {k : Type} [Field k] {G : AbVar k}
 
+/-- **Translations on points over any algebra** (used in layerfinite.tex l.101–110). On the points
+over a `k`-algebra `R`, the translation `shift a` subtracts the image of `a` in `G(R)`. -/
+theorem toMul_comp_shift {R : Type} [CommRing R] [Algebra k R] (a : G.Point k) (P : G.Point R) :
+    Additive.toMul P ≫ shift a = Additive.toMul (P - G.map (Algebra.ofId k R) a) := by
+  have hb : Additive.toMul P ≫ base G = specMap (Algebra.ofId k R) := by
+    ext1
+    change (Additive.toMul P).left ≫ G.sch.hom = _
+    rw [Over.w]
+    rfl
+  rw [shift, GrpObj.comp_div, ← Category.assoc, hb, Category.comp_id]
+  rfl
+
 /-- **An affine map fixing a point keeps the differences of its closure** (layerfinite.tex
 l.101–110). Let `Q` be a point of `G` over a `k`-algebra `R`, and `y` a point of `Spec R` fixed
 by an endomorphism `θ` of `R`. Suppose `θ` acts on `Q` as an affine map: `θ(Q) - c = α ∘ Q` for
@@ -196,7 +208,36 @@ theorem map_mem_diffSubgroup_of_affine {R : Type} [CommRing R] [Algebra k R] (Q 
     (hθ : Additive.toMul (G.map θ Q - G.map (Algebra.ofId k R) c) = Additive.toMul Q ≫ α) :
     ∀ d ∈ diffSubgroup (closure {(Additive.toMul Q).left y}),
       ε d ∈ diffSubgroup (closure {(Additive.toMul Q).left y}) := by
-  sorry
+  set Z := closure {(Additive.toMul Q).left y}
+  -- the affine map `x ↦ α x + c`
+  set f := α ≫ shift (-c)
+  have hfz (z : G.Point k) : f.left (image z) = image (ε z + c) := by
+    have h : α.left (image z) = image (ε z) := by
+      change (Additive.toMul z ≫ α).left _ = (Additive.toMul (ε z)).left _
+      rw [hε]
+    change (shift (-c)).left (α.left (image z)) = _
+    rw [h, shift_image, sub_neg_eq_add]
+  have hfy : f.left ((Additive.toMul Q).left y) = (Additive.toMul Q).left y := by
+    have h : Additive.toMul Q ≫ f = Additive.toMul (G.map θ Q) := by
+      rw [← Category.assoc, ← hθ, toMul_comp_shift, map_neg, sub_neg_eq_add, sub_add_cancel]
+    change (Additive.toMul Q ≫ f).left y = _
+    rw [h]
+    change (Additive.toMul Q).left ((specMap θ).left y) = _
+    exact congrArg _ hy
+  have hZ : Set.MapsTo f.left Z Z := by
+    have h := Set.MapsTo.closure (s := {(Additive.toMul Q).left y}) (t := Z) (f := f.left)
+      (by rintro _ rfl; rw [hfy]; exact subset_closure rfl) f.left.continuous
+    rwa [closure_closure] at h
+  have hle : diffSubgroup Z ≤ (diffSubgroup Z).comap ε := by
+    refine (AddSubgroup.closure_le _).mpr ?_
+    rintro _ ⟨z₁, z₂, h₁, h₂, rfl⟩
+    have e : ε (z₁ - z₂) = (ε z₁ + c) - (ε z₂ + c) := by rw [map_sub]; abel
+    change ε (z₁ - z₂) ∈ diffSubgroup Z
+    rw [e]
+    refine sub_mem_diffSubgroup ?_ ?_
+    · rw [← hfz]; exact hZ h₁
+    · rw [← hfz]; exact hZ h₂
+  exact fun d hd ↦ hle hd
 
 end AV
 
