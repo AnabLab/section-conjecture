@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.SplitIsogeny
+import SectionConjecture.PartI.SplitResidueSteps
 import SectionConjecture.PartI.BoundedDifferent
 import SectionConjecture.PartI.MetroResidueDisk
 import SectionConjecture.Standard.GoodReductionValuations
@@ -34,6 +35,7 @@ open LocalCover SplitLocal SplitIsog SmoothProjCurve CpExt
 variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [CharZero k] [Algebra ℚ_[p] k]
   [FiniteDimensional ℚ_[p] k] [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
 
+set_option maxHeartbeats 400000 in
 /-- **The residue valuations of the covers of one row** (steps (b), (b′), (c) of #1977;
 `splitlocal.tex` l.115–146, `metrodisks.tex` l.80–215). Setting of
 `exists_specialFibre_splitting_of_isPullback`: `K ⊆ ℂ_p` finite over `k`, `χ₀ : L → ℤ/p^b` a row,
@@ -76,10 +78,8 @@ Proof (the steps of the plan on #1977):
 
 For rows that are not selected the statement is vacuous.
 
-This needs further decomposition: into (b), (b′), (c), the function fields of the fibre
-product `D_χ ×_X Y_n`, and D4's input `het`: an étale generator of `F_{D_{χ,n},E}/F_{D_χ,E}` at
-each `w ∩ F_{D_χ,E}`, from the base change of `𝒴_n → 𝒳` to `O_E` (a finite étale algebra is
-locally standard étale). -/
+Proof: from `exists_kummer_of_isSelected` ((b)), D3 (`exists_residueCurves_kummer`),
+`exists_isDefinedOver_of_finite` ((b′)) and `exists_residueValuations_of_level` ((c)). -/
 theorem exists_residueValuations_of_isPullback (K : IntermediateField k ℂ_[p])
     [FiniteDimensional k K] {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) (z : X.Point K)
     (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (hp : 2 * (ofTC 𝒥.J).dimNat < p)
@@ -139,7 +139,78 @@ theorem exists_residueValuations_of_isPullback (K : IntermediateField k ℂ_[p])
               ηΩ ≫ (qD.deck (Multiplicative.ofAdd t)).hom = SAV.specMap τF.toAlgHom ≫ ηΩ ∧
               w₀.1.comap (τF : F →+* F) = w₀.1 ∧
               ∀ x ∈ w₀.1, w₀.1.valuation (τF x - x) < 1 := by
-  sorry
+  classical
+  have : IsScalarTower ℚ_[p] K ℂ_[p] := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : FiniteDimensional ℚ_[p] K := Module.Finite.trans k K
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap k K).injective
+  -- the case split on the existence of a selected row restricting to `χ₀`
+  by_cases hex : ∃ n, b ≤ n ∧ ∃ χ : Row 𝒢 (comap_padicComplexInt p) p b n,
+      (∀ x : connected 𝒥 z 𝒢 (comap_padicComplexInt p) p,
+        χ ⟨(levelSubmodule 𝒥 z 𝒢 (comap_padicComplexInt p) p b n).mkQ x,
+          Submodule.mem_map_of_mem x.2⟩ = χ₀ x) ∧
+      RowCharacters.IsSelected (wSel 𝒢 (comap_padicComplexInt p) p b n
+        (Standard.multTate (ofTC 𝒥.J) (PadicComplexInt p) p ⊔
+          (p : ℤ_[p]) • connected 𝒥 z 𝒢 (comap_padicComplexInt p) p)) χ
+  swap
+  · refine ⟨⊥, inferInstance, ∅, by simp, by simp, ?_⟩
+    intro E _ _ _ _ n hn χ hres hsel
+    exact absurd ⟨n, hn, χ, hres, hsel⟩ hex
+  have hp2 : p ≠ 2 := by omega
+  -- `X` over `ℂ_p`, its good model `𝒳` and the valuation `O_X` of the special fibre
+  obtain ⟨-, -, -, FX, _, _, -, -, ηX, -, hFX, -, -, -, hηX, -⟩ :=
+    X.exists_functionField_baseChange ℂ_[p]
+  have hFXt : TauCeti.IsFunctionField ℂ_[p] FX :=
+    (X.baseChangeCurve ℂ_[p]).isFunctionField_of_flat_mono ηX hηX
+  let 𝒳 : (X.baseChangeCurve ℂ_[p]).GoodModel (PadicComplexInt p) :=
+    𝒢.curve.toPadicComplexInt (X.baseChangeCurve ℂ_[p]) (Iso.refl _)
+  obtain ⟨OX, hOX, hOX0⟩ := GoodModel.exists_isSpecialFibreValuation hFXt 𝒳 ηX hηX
+  have hgX := Standard.genus_residueField_eq_of_isSpecialFibreValuation hFXt 𝒳 ηX hηX OX hOX hOX0
+  have hgenX : TauCeti.genus ℂ_[p] FX = (ofTC 𝒥.J).dimNat := by
+    rw [← genus_eq_tauCeti, ← JacobianGenus.dimNat_eq_genus hFX (X.baseChangeCurve ℂ_[p]) ηX hηX
+      (𝒥.baseChange ℂ_[p])]
+    exact SAVGoodModel.dimNat_baseChange_jacobian 𝒥
+  -- `D_χ`: its function field over `K`, and `F_X → F_{D_χ}`
+  obtain ⟨FKχ, _, _, _, _, ηKχ, hFKχ, hFDχ, hgenχ, hηKχ, hχK⟩ :=
+    qχ.curve.exists_baseField ηχ hηχ
+  have hsχ : Surjective qχ.toCurve.left :=
+    qχ.surjective_toCurve (pow_pos (Fact.out : p.Prime).pos b)
+  have hiso : IsIso (curveSelfIso (X := X)).hom.left :=
+    inferInstanceAs (IsIso ((Over.forget _).map (curveSelfIso (X := X)).hom))
+  let gχ : (qχ.curve.baseChangeCurve ℂ_[p]).toOver ⟶ (X.baseChangeCurve ℂ_[p]).toOver :=
+    (baseChangeOver K ℂ_[p]).map (qχ.toCurve ≫ (curveSelfIso (X := X)).hom)
+  have : Surjective gχ.left := by
+    have : Surjective (qχ.toCurve ≫ (curveSelfIso (X := X)).hom).left := by
+      rw [Over.comp_left]; infer_instance
+    exact MorphismProperty.of_isPullback (isPullback_overPullback_map _ _) this
+  have hφχ' := @exists_algHom_of_surjective ℂ_[p] _ (qχ.curve.baseChangeCurve ℂ_[p])
+    (X.baseChangeCurve ℂ_[p]) gχ this FDχ FX _ _ _ _ ηχ hηχ ηX hηX
+  obtain ⟨φχ, hφχ⟩ := hφχ'
+  let : Algebra FX FDχ := φχ.toRingHom.toAlgebra
+  have : IsScalarTower ℂ_[p] FX FDχ :=
+    IsScalarTower.of_algebraMap_eq fun c ↦ (φχ.commutes c).symm
+  -- (b) and D3
+  have hb' := exists_kummer_of_isSelected p K 𝒢 hf hb hsplit χ₀ χ' hχ' qχ hex hFXt ηX hηX OX
+    hOX ηχ hηχ hφχ
+  obtain ⟨f, hfX, hdiv, hnp, pb, hu, hdim⟩ := hb'
+  have hD3 := exists_residueCurves_kummer p hFXt OX (X.baseChangeCurve ℂ_[p]) 𝒳 ηX hηX hOX hOX0
+    hgX (by rw [hgenX]; exact hp) f hfX hdiv hnp pb hu hdim
+  obtain ⟨ws, hwsF, hwsg, w₀, hw₀, hw₀X, -, hws0⟩ := hD3
+  -- (b′)
+  have hb'' := exists_isDefinedOver_of_finite p K hFKχ hFDχ hgenχ ws hwsF
+  obtain ⟨E₀, hE₀, hdefE⟩ := hb''
+  have hgFX : 2 ≤ TauCeti.genus ℂ_[p] FX := by rw [hgenX]; exact hg
+  refine ⟨E₀, hE₀, ws.erase w₀, fun v hv ↦ hwsF v (Finset.mem_of_mem_erase hv),
+    fun v hv ↦ hws0 v (Finset.mem_of_mem_erase hv) (Finset.ne_of_mem_erase hv), ?_⟩
+  intro E hE _ _ hE₀E n hn χ hres hsel qD qY h₁ h₂ hpb FK _ _ hFK ηK hηK F _ _ _ _ hF hgen ηΩ
+    hηΩ hΩK FE _ _ _ _ hFE
+  -- D4 at level `n`
+  have hn' := exists_residueValuations_of_level p K hp2 E ηX hηX hFX hgFX OX hOX hOX0 hgX hn qχ
+    qD qY h₁ h₂ hpb ηKχ hηKχ ηχ hηχ hFDχ hχK hφχ ηK hηK hF ηΩ hηΩ hΩK hFE f hfX hnp pb hu hdim ws
+    hwsF hwsg w₀ hw₀ hw₀X hws0 (hdefE E hE hE₀E)
+  obtain ⟨ws', w₀', hw₀', hF', hsum', hg', hdef', hiso', hdeck'⟩ := hn'
+  refine ⟨ws', w₀', hw₀', hF', hsum', hg', hdef', fun w hw hne ↦ ?_, hdeck'⟩
+  obtain ⟨v, hv, hvne, he⟩ := hiso' w hw hne
+  exact ⟨v, Finset.mem_erase.mpr ⟨hvne, hv⟩, he⟩
 
 end SplitPieces
 
