@@ -1,6 +1,7 @@
 import Mathlib.LinearAlgebra.Trace
 import SectionConjecture.AbelianVarieties.Represented
 import SectionConjecture.LogBound.Projection.Recovery
+import SectionConjecture.Standard.RosatiAdicPositivity
 
 /-!
 # Positivity of the Rosati involution
@@ -38,6 +39,20 @@ theorem exists_positive_involution {k : Type} [Field k] [IsAlgClosed k] (G : AbV
     ∃ σ : ℚ ⊗[ℤ] LogBound.Projection.ring G k →ₗ[ℚ] ℚ ⊗[ℤ] LogBound.Projection.ring G k,
       (∀ x y, σ (x * y) = σ y * σ x) ∧ (∀ x, σ (σ x) = x) ∧
       ∀ x, x ≠ 0 → 0 < LinearMap.trace ℚ _ (LinearMap.mulLeft ℚ (x * σ x)) := by
-  sorry
+  -- A prime `ℓ` different from the characteristic: `2` or `3`.
+  obtain ⟨ℓ, hℓ, hℓk⟩ : ∃ ℓ : ℕ, ℓ.Prime ∧ (ℓ : k) ≠ 0 := by
+    by_cases h2 : ((2 : ℕ) : k) = 0
+    · refine ⟨3, Nat.prime_three, fun h3 => one_ne_zero (α := k) ?_⟩
+      have h : ((3 : ℕ) : k) - ((2 : ℕ) : k) = 1 := by push_cast; ring
+      rw [← h, h3, h2, sub_zero]
+    · exact ⟨2, Nat.prime_two, h2⟩
+  have := Fact.mk hℓ
+  have := module_finite_ring G
+  obtain ⟨σ, hσ, hσσ, hpos⟩ := exists_rosati_adicTrace_pos G ℓ hℓk
+  obtain ⟨τ, hτ, hτpos⟩ := exists_rat_trace_of_positive σ hσ hσσ (adicTrace G ℓ)
+    (adicTrace_mul_comm G ℓ) fun x hx => by
+      obtain ⟨q, hq, h⟩ := hpos x hx
+      exact ⟨q, hq, by rw [h, eq_ratCast]⟩
+  exact ⟨σ, hσ, hσσ, fun x hx => trace_mulLeft_mul_pos σ hσ hσσ τ hτ hτpos hx⟩
 
 end SectionConjecture.Standard

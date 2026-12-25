@@ -172,15 +172,7 @@ theorem exists_iterateVerschiebung_eq_one (A : AbelianScheme (Spec (.of k)))
       exact ⟨@Flat.comp _ _ _ _ _ f1 h1, ⟨h2.surj.comp f2.surj⟩,
         @quasiCompact_comp _ _ _ _ _ inferInstance h3⟩
   -- A point killed by `F^n` is killed by the absolute Frobenius `Frob^n`.
-  have hnat : ∀ (X Y : Over (Spec (.of k))) (f : X.left ⟶ Y.left) (n : ℕ),
-      absoluteFrobeniusPow p k X n ≫ f = f ≫ absoluteFrobeniusPow p k Y n := by
-    intro X Y f n
-    induction n with
-    | zero => exact (Category.id_comp f).trans (Category.comp_id f).symm
-    | succ n ih =>
-      change (_ ≫ absoluteFrobeniusPow p k X n) ≫ f = f ≫ (_ ≫ absoluteFrobeniusPow p k Y n)
-      rw [Category.assoc, ih, ← Category.assoc, ← Category.assoc,
-        Frobenius.Construction.absoluteFrobenius_naturality]
+  have hnat := absoluteFrobeniusPow_naturality p k
   have hFrob : ∀ n B (T : Over (Spec (.of k))) (x : T ⟶ B.toOver), x ≫ F n B = 1 →
       x.left ≫ absoluteFrobeniusPow p k B.toOver n =
         (1 : T ⟶ B.toOver).left ≫ absoluteFrobeniusPow p k B.toOver n := by
