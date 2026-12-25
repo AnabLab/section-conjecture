@@ -118,6 +118,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Tables`](../SectionConjecture/LogBound/JointPlan/Tables.lean) · [`Layer`](../SectionConjecture/LogBound/GridInputs/Assembly.lean) · [`PreservesZero`](../SectionConjecture/LogBound/Active/Vanishing.lean)
 
+### §§18, 23 and Addendum §§2–3 · [How can the larger exponent and longer integers be used?](Proof-ScaleCoding.md)
+
+[Exponent gaps](Proof-ScaleCoding.md#1-uniform-inequalities-before-choosing-exponents) · [Root indices](Proof-ScaleCoding.md#2-why-the-reindexed-volume-comparison-is-exact) · [Integer inputs](Proof-ScaleCoding.md#3-integer-inputs-of-arbitrary-bit-length)
+
 ### §§18, 21 and Appendix B · [How the scalar switches, shared roots and joint actions give the four receiver comparisons](Proof-ScalarJunction.md)
 
 [pocode](../manuscript/pocode.tex) · [fxgrid](../manuscript/fxgrid.tex) · [pojunction](../manuscript/pojunction.tex) · [pogate](../manuscript/pogate.tex) · [trlist](../manuscript/trlist.tex)
