@@ -418,6 +418,20 @@ theorem exists_finset_isPartition [IsProper f] [GeometricallyReduced f] :
   rw [Scheme.preimage_basicOpen_top, key, hw, RingEquiv.apply_symm_apply,
     ClopenIdempotents.Construction.clopenIndicator_basicOpen]
 
+/-- Over some finite extension `L` of `K`, a proper geometrically reduced scheme over `K` has a
+partition into `h⁰` pieces. -/
+theorem exists_finiteDimensional_isPartition [IsProper f] [GeometricallyReduced f] :
+    ∃ (L : Type u) (_ : Field L) (_ : Algebra K L), FiniteDimensional K L ∧
+      ∀ (Y : Scheme.{u}) (a : Y ⟶ X) (g : Y ⟶ Spec (.of L))
+        (_ : IsPullback a g f (Spec.map (CommRingCat.ofHom (algebraMap K L)))),
+          ∃ U : Fin (h0 f) → Y.Opens, IsPartition U := by
+  obtain ⟨s, hs⟩ := exists_finset_isPartition f
+  let L := IntermediateField.adjoin K (s : Set (AlgebraicClosure K))
+  have : FiniteDimensional K L := IntermediateField.finiteDimensional_adjoin fun x _ =>
+    Algebra.IsIntegral.isIntegral x
+  refine ⟨L, inferInstance, inferInstance, this, hs L L.val fun x hx => ?_⟩
+  exact ⟨⟨x, IntermediateField.subset_adjoin K _ hx⟩, rfl⟩
+
 end Field
 
 end SectionConjecture.Standard.ConnectedFibres
