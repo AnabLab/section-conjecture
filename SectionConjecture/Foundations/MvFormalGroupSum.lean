@@ -6,7 +6,8 @@ import SectionConjecture.Foundations.MvFormalGroupLog
 In the proof of Lemma 2.2 (`intnorms.tex`, lines 174–182), the formal sum
 `S(T) = ∑^F_τ T a_τ` of finitely many tuples `a_τ` satisfies
 `ℓ(S(T)) = ∑_I c_I (∑_τ a_τ^I) T^|I|`, for a logarithm `ℓ = ∑ c_I X^I` of `F`. With `a_τ = τ(w)`
-the inner sums are the traces `Tr(w^I)`.
+the inner sums are the traces `Tr(w^I)`. The file also shows that formal sums and the multiples
+`[n]_F` have no constant term.
 -/
 
 noncomputable section
@@ -39,6 +40,12 @@ theorem constantCoeff_foldr_addVia {S τ : Type*} [CommRing S] (φ : R →+* S)
   | cons a l ih =>
     exact F.constantCoeff_addVia φ (hl a List.mem_cons_self)
       (ih fun b hb => hl b (List.mem_cons_of_mem a hb)) j
+
+/-- The multiples `[n]_F` have no constant term. -/
+theorem constantCoeff_nsmul (n : ℕ) (j : Fin g) : constantCoeff (F.nsmul n j) = 0 := by
+  induction n generalizing j with
+  | zero => simp [nsmul]
+  | succ n ih => exact F.constantCoeff_addVia (RingHom.id R) (fun i => constantCoeff_X i) ih j
 
 /-- **The logarithm of a formal sum** (Lemma 2.2, `intnorms.tex`, lines 174–182). Let `ℓ` be a
 logarithm of `F` over `K`, and `a_1, …, a_m` tuples in `K^g`. The coefficient of `T^n` in
