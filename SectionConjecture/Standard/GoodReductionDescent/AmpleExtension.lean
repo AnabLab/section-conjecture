@@ -23,7 +23,8 @@ namespace SectionConjecture.Standard.GoodReductionDescent
 /-- **Incomparability** for integral morphisms of schemes. -/
 theorem eq_of_specializes {X Y : Scheme.{0}} (q : X ⟶ Y) [IsIntegralHom q] {y y' : X}
     (h : y ⤳ y') (e : q y = q y') : y = y' := by
-  obtain ⟨_, ⟨U, hU, rfl⟩, hy', -⟩ := Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (q y'))
+  obtain ⟨_, ⟨U, hU, rfl⟩, hy', -⟩ :=
+    Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (q y'))
     isOpen_univ
   have hU : IsAffineOpen U := hU
   let V := q ⁻¹ᵁ U

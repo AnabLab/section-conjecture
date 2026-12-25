@@ -18,6 +18,7 @@ open CategoryTheory Limits AlgebraicGeometry MonoidalCategory CartesianMonoidalC
 open OAI.NumberTheory.Transcendence
 open IsLocalRing (closedPoint)
 open scoped MonObj CategoryTheory.Obj
+open OAI.AlgebraicGeometry.AbelianScheme.HomExtensionLocalRings
 
 namespace SectionConjecture.Standard.GoodReductionDescent
 
@@ -66,7 +67,7 @@ abbrev genericInclusion : B.sch.left ⟶ 𝒵.sch.left :=
 
 theorem isOpenImmersion_specMap :
     IsOpenImmersion (Spec.map (CommRingCat.ofHom (algebraMap O T))) :=
-  OAI.AlgebraicGeometry.AbelianScheme.HomExtensionLocalRings.LocalRings.fraction_inclusion_isOpenImmersion
+  LocalRings.fraction_inclusion_isOpenImmersion
 
 instance : IsOpenImmersion (genericInclusion 𝒵) := by
   have := isOpenImmersion_specMap (O := O)
@@ -198,7 +199,8 @@ theorem isAmple_of_section [HenselianLocalRing O] [IsSepClosed (IsLocalRing.Resi
   let N := τ₁.lineMap M * τ₂.lineMap M
   let v := τ₁.rawMap s * τ₂.rawMap s
   have hv : N.Reg v := (hs.pull τ₁).mul (hs.pull τ₂)
-  have hvu : 𝒵.sch.left.unitOpen v = τ₁ ⁻¹ᵁ 𝒵.sch.left.unitOpen s ⊓ τ₂ ⁻¹ᵁ 𝒵.sch.left.unitOpen s := by
+  have hvu : 𝒵.sch.left.unitOpen v =
+      τ₁ ⁻¹ᵁ 𝒵.sch.left.unitOpen s ⊓ τ₂ ⁻¹ᵁ 𝒵.sch.left.unitOpen s := by
     rw [Scheme.unitOpen_mul, hs.preimage_unitOpen, hs.preimage_unitOpen]
   have : IsIso τ₁ := isIso_translate 𝒵 a
   have : IsIso τ₂ := isIso_translate 𝒵 a⁻¹

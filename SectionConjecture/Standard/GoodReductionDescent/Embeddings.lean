@@ -340,7 +340,8 @@ theorem exists_det_ne_zero {F X ι : Type*} [Field F] [Fintype ι] [DecidableEq 
       exact congrFun (hc j) i
     rw [this]
     exact hli.comp e e.injective
-  exact ((Matrix.isUnit_iff_isUnit_det _).mp (Matrix.linearIndependent_cols_iff_isUnit.mp hu)).ne_zero
+  exact ((Matrix.isUnit_iff_isUnit_det _).mp
+    (Matrix.linearIndependent_cols_iff_isUnit.mp hu)).ne_zero
 
 /-- **The good embeddings of `E ⊆ T` are independent modulo `𝔪_W`**: `W ∩ E` contains elements
 `c_τ`, one for each good embedding, such that `det (τ(c_τ'))` is a unit of `W`. -/

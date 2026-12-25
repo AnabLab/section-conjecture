@@ -25,6 +25,7 @@ noncomputable section
 
 open CategoryTheory Limits AlgebraicGeometry MonoidalCategory CartesianMonoidalCategory
 open scoped MonObj CategoryTheory.Obj
+open OAI.AlgebraicGeometry.AbelianScheme.HomExtensionLocalRings
 
 namespace SectionConjecture.Standard.GoodReductionDescent
 
@@ -148,9 +149,9 @@ theorem isPullback_spec [IsDiscreteValuationRing O] [IsDiscreteValuationRing O']
       (Spec.map (CommRingCat.ofHom (comapRingHom (algebraMap k T) hO)))
       (Spec.map (CommRingCat.ofHom (algebraMap O k))) := by
   have hj : IsOpenImmersion (Spec.map (CommRingCat.ofHom (algebraMap O k))) :=
-    OAI.AlgebraicGeometry.AbelianScheme.HomExtensionLocalRings.LocalRings.fraction_inclusion_isOpenImmersion
+    LocalRings.fraction_inclusion_isOpenImmersion
   have hj' : IsOpenImmersion (Spec.map (CommRingCat.ofHom (algebraMap O' T))) :=
-    OAI.AlgebraicGeometry.AbelianScheme.HomExtensionLocalRings.LocalRings.fraction_inclusion_isOpenImmersion
+    LocalRings.fraction_inclusion_isOpenImmersion
   refine (IsOpenImmersion.isPullback _ _ _ _
     (spec_map_comp_comapRingHom (algebraMap k T) hO) ?_).flip
   ext x
@@ -335,9 +336,9 @@ theorem hasGoodReduction_of_embedding [IsDiscreteValuationRing O] [IsDiscreteVal
   have : Flat b := flat_spec hO
   have : Surjective b := surjective_spec hO
   have : IsOpenImmersion j :=
-    OAI.AlgebraicGeometry.AbelianScheme.HomExtensionLocalRings.LocalRings.fraction_inclusion_isOpenImmersion
+    LocalRings.fraction_inclusion_isOpenImmersion
   have : IsOpenImmersion j' :=
-    OAI.AlgebraicGeometry.AbelianScheme.HomExtensionLocalRings.LocalRings.fraction_inclusion_isOpenImmersion
+    LocalRings.fraction_inclusion_isOpenImmersion
   let w : pullback A.sch.hom (AV.baseMap k T) ⟶ 𝒵.sch.left :=
     𝒵.generic.inv.left ≫ pullback.fst 𝒵.sch.hom j'
   have hZ : IsPullback w (pullback.snd A.sch.hom (AV.baseMap k T)) 𝒵.sch.hom j' := by

@@ -130,7 +130,8 @@ theorem exists_pow_isomorphic_one [GeometricallyConnected f] [IsIntegral Z] [Com
   have hreg := isRegularLocalRing_stalk f
   let r : Z.Raw := f.spCoord ϖ
   have hr : (1 : Z.Line).Reg r := fun x ↦ (f.regAt_spCoord ϖ x).line
-  have hru (x) : IsUnit (r x) ↔ f x ≠ closedPoint R := isUnit_spCoord_iff f hϖ.ne_zero hϖ.not_isUnit x
+  have hru (x) : IsUnit (r x) ↔ f x ≠ closedPoint R :=
+    isUnit_spCoord_iff f hϖ.ne_zero hϖ.not_isUnit x
   -- a section of `P` which is a unit exactly on the generic fibre
   obtain ⟨u, hu⟩ := isomorphic_iff.mp hP.symm
   rw [mul_one] at hu

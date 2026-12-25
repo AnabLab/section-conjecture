@@ -18,6 +18,7 @@ noncomputable section
 open CategoryTheory Limits AlgebraicGeometry OAI.NumberTheory.Transcendence
 open IsLocalRing (closedPoint)
 open LineBundle Scheme
+open OAI.AlgebraicGeometry.AbelianScheme.HomExtensionLocalRings
 
 namespace SectionConjecture.Standard.GoodReductionDescent
 
@@ -64,7 +65,7 @@ theorem isIntegrallyClosed_stalk (x : Z) : IsIntegrallyClosed (Z.Os x) := by
 /-- The generic point of the special fibre has codimension one. -/
 theorem coheight_specialPoint {η : Z} (hη : f η = closedPoint R)
     (hηg : ∀ x, f x = closedPoint R → η ⤳ x) : Order.coheight η = 1 := by
-  obtain ⟨x, hx, hc⟩ := OAI.AlgebraicGeometry.AbelianScheme.HomExtensionLocalRings.LocalRings.exists_codimension_one_in_special_fiber f
+  obtain ⟨x, hx, hc⟩ := LocalRings.exists_codimension_one_in_special_fiber f
   rwa [eq_of_coheight hη hηg hx hc] at hc
 
 /-- **Extension of a line bundle with a section.** -/
@@ -80,7 +81,8 @@ theorem exists_extension_line [Z.IsSeparated] {η : Z} (hη : f η = closedPoint
   let p : Z.PrimeDiv := ⟨η, hc⟩
   let r : Z.Raw := f.spCoord ϖ
   have hr : (1 : Z.Line).Reg r := fun x ↦ (f.regAt_spCoord ϖ x).line
-  have hru (x) : IsUnit (r x) ↔ f x ≠ closedPoint R := isUnit_spCoord_iff f hϖ.ne_zero hϖ.not_isUnit x
+  have hru (x) : IsUnit (r x) ↔ f x ≠ closedPoint R :=
+    isUnit_spCoord_iff f hϖ.ne_zero hϖ.not_isUnit x
   have : TopologicalSpace.NoetherianSpace Y := j.isOpenEmbedding.isInducing.noetherianSpace
   have : CompactSpace Y := TopologicalSpace.NoetherianSpace.compactSpace _
   have : IsLocallyNoetherian Y := isLocallyNoetherian_of_isOpenImmersion j

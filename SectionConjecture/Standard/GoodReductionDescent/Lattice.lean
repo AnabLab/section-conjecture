@@ -57,8 +57,9 @@ theorem mem_of_isUnit_det {R N ι : Type*} [CommRing R] [AddCommGroup N] [Module
 of `Ω / k` that preserve `W`, and such that every `1 ⊗ v` has a nonzero multiple by an element of
 `k` in `M`. An `R`-submodule `Q` that contains every `1 ⊗ v ∈ M` contains `M`. -/
 theorem le_of_stable (W : ValuationSubring Ω)
-    [IsDiscreteValuationRing (W.comap (algebraMap k Ω))] {T : IntermediateField k Ω} (hTW : T = inertiaField k W)
-    {R : ValuationSubring T} (hR : W.comap (algebraMap T Ω) = R) {V : Type*} [AddCommGroup V] [Module k V]
+    [IsDiscreteValuationRing (W.comap (algebraMap k Ω))] {T : IntermediateField k Ω}
+    (hTW : T = inertiaField k W) {R : ValuationSubring T} (hR : W.comap (algebraMap T Ω) = R)
+    {V : Type*} [AddCommGroup V] [Module k V]
     (M Q : Submodule R (T ⊗[k] V))
     (hstab : ∀ σ : Ω ≃ₐ[k] Ω, (∀ y, σ y ∈ W ↔ y ∈ W) →
       ∀ s : T →ₐ[k] T, (∀ x, (s x : Ω) = σ x) →
