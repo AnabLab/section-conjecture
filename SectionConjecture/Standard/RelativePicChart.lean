@@ -89,15 +89,11 @@ is algebraically trivial exactly when
 
 BLR §9.2, Corollary 13, p. 251: `Pic⁰_{X/κ}` consists of the elements of `Pic_{X/κ}` whose partial
 degree on each irreducible component of `X` is `0`.
-One direction: degrees are locally constant in connected flat families. The other:
-`Pic⁰_{X/κ}` is a connected scheme of finite type carrying a universal line bundle
-(as `X(κ) ≠ ∅`), which links `L` to `𝒪_X`. BLR state this without the hypothesis on `h¹`; under it,
-the statement also follows from two facts that section-worker states for #2231: a class with
-trivial pullbacks to all `C_v` is trivial, and an algebraically trivial class on one `C_v` lifts
-to an algebraically trivial class on `X` with trivial pullbacks to the other components.
-Searched Mathlib and openai/math: openai/math has `PicCore.AlgTrivial` and representability of
-`Pic⁰` for smooth curves (`PicCore.Picard.exists_rep`), but no multidegree criterion for singular
-curves. -/
+
+The equality of `h¹` makes `X` a tree of smooth curves (`isTree`). By `IsTree.algTrivial_iff`,
+`L` is algebraically trivial exactly when each pullback `ν_v^* L` is algebraically trivial.
+On each `C_v`, `algTrivial_iff_euler` expresses this condition as equality of Euler
+characteristics. -/
 theorem algTrivial_iff [IsAlgClosed κ] [IsProper X.π] [IsReduced X.X] [ConnectedSpace X.X]
     (hd : topologicalKrullDim X.X = 1) (ν : ∀ v, (C v).toSFT ⟶ X) (hν : IsNormalization ν)
     (hh : h1 X = ∑ v, h1 (C v).toSFT) (L : X.X.Pic) :
@@ -105,7 +101,10 @@ theorem algTrivial_iff [IsAlgClosed κ] [IsProper X.π] [IsReduced X.X] [Connect
       (C v).toSFT.X.pic M = (ν v).hom.picMap L ∧
         ModSh.euler M.toMod (C v).toSFT.π = ModSh.euler (RingSh.free (C v).toSFT.X.𝒪 Unit)
           (C v).toSFT.π := by
-  sorry
+  let y (v : V) := Classical.choice (exists_star (C v))
+  obtain ⟨v, -⟩ := hν.surjective (Classical.arbitrary X.X)
+  rw [(isTree hd hν hh).algTrivial_iff (y v ≫ ν v) y L]
+  exact forall_congr' fun w ↦ algTrivial_iff_euler (C w) (y w) _
 
 end SectionConjecture.ReducedCurve
 
