@@ -65,5 +65,48 @@ theorem product_value (T : SignalTerms.Tree α) (U : SignalTerms.Tree β)
   rw [blocks]
   exact carry U (isometry_pack_left _) g _ (fun _ => rfl)
 
+/-- Every tree has a positive cost. -/
+theorem one_le_cost (T : SignalTerms.Tree α) : 1 ≤ T.cost := by
+  cases T <;> simp [SignalTerms.Tree.cost]
+
+/-- Substituting trees of cost at most `k` multiplies the cost by at most `k`. -/
+theorem cost_substitute_le (T : SignalTerms.Tree α) {g : α → SignalTerms.Tree β} {k : ℕ}
+    (hk : 1 ≤ k) (hg : ∀ a, (g a).cost ≤ k) : (substitute T g).cost ≤ T.cost * k := by
+  induction T with
+  | leaf a => simpa [substitute, SignalTerms.Tree.cost] using hg a
+  | mix u v t hu hv =>
+    simp only [substitute, SignalTerms.Tree.cost]
+    nlinarith
+
+/-- Relabelling the leaves keeps the cost. -/
+theorem cost_substitute_leaf (T : SignalTerms.Tree α) (g : α → β) :
+    (substitute T fun a => .leaf (g a)).cost = T.cost := by
+  induction T with
+  | leaf => rfl
+  | mix u v t hu hv => simp only [substitute, SignalTerms.Tree.cost, hu, hv]
+
+/-- The cost of a product is at most the product of the costs. -/
+theorem cost_product (T : SignalTerms.Tree α) (U : SignalTerms.Tree β) :
+    (product T U).cost ≤ T.cost * U.cost :=
+  cost_substitute_le T (one_le_cost U) fun _ => (cost_substitute_leaf U _).le
+
+section
+variable {Y : Type*} [MetricSpace Y] [Space Y]
+
+/-- Gated substitution: if the inner tree approximates `x`, then the product
+tree, with the gate `h c` applied at the leaves of block `c`, approximates the
+outer tree evaluated at the gated copies of `x`. Addendum, Lemma 22.1 (W1). -/
+theorem product_perturb {γ β : Type} (T : SignalTerms.Tree γ) (S : SignalTerms.Tree β)
+    (h : γ → Y → Y) (hh : ∀ c, Isometry (h c)) (f : β → Y) (x : Y) {ε : ℝ}
+    (hS : dist (S.value f) x ≤ ε) :
+    dist ((product T S).value (fun ci => h ci.1 (f ci.2))) (T.value fun c => h c x) ≤ ε := by
+  rw [product, blocks]
+  refine T.perturb fun c => ?_
+  rw [blocks, carry S (hh c) f (g := fun b => (SignalTerms.Tree.leaf (c, b)).value _)
+    (fun _ => rfl), (hh c).dist_eq]
+  exact hS
+
+end
+
 end
 end SectionConjecture.LogBound.PlacementMean
