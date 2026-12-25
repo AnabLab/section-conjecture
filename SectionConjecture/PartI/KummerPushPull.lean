@@ -17,17 +17,14 @@ deck transformations `[p^{b-1} w]` of `Z_n`.
   `Sh(N_W u)(σ) = Σ_δ Sh(u)(δ⁻¹ σ δ)` (`sum_quotient_levelStabRel`).
 * `HasShapiroKummer.prod_conj` and `HasShapiroKummer.pushPull`: so if `a` has the Kummer character
   `ζ^{Sh(u)}`, then `∏_δ δ a` has the Kummer character `ζ^{Sh(N_W u)}`.
-* `apply_mem_coverGeomField`, `apply_mem_levelCoverField`: `Gal(Ω/K̄ · F)` preserves `K̄ · F_n` and
-  `B_U` for normal `U`, such as `Δ_H` (`geomStab_normal`); `zsmul_divisorRestrict_sum_transport`:
-  so the norm equation `p^m N(D) = div a` passes to `(Σ_δ δ D, ∏_δ δ a)`.
+* `apply_mem_levelCoverField`: `Gal(Ω/K̄ · F)` preserves `B_U` for normal `U`, such as `Δ_H`
+  (`geomStab_normal`), as it preserves `K̄ · F_n` (`apply_mem_coverGeomField`);
+  `zsmul_divisorRestrict_sum_transport`: so the norm equation `p^m N(D) = div a` passes to
+  `(Σ_δ δ D, ∏_δ δ a)`.
 * `sum_quotient_levelStabRel_eq_finsum`: under `θ`, `Δ_{H'}/Δ_H` is the image of `p^{b-1} W'` in
   `T_{b,n}` (eq:smallE).
 * `AbelianVariety.baseChangePointEquiv_symm_map_pointHom`: an endomorphism and its base change
   agree on points.
-
-Stated with `sorry`:
-* `CoverTower.exists_abelSum_transport_eq_endPointHom`: the Abel–Jacobi sum of `δ D` is the
-  pushforward of that of `D` along the deck transformation of `δ`, up to a sign.
 -/
 
 noncomputable section
@@ -334,27 +331,10 @@ theorem apply_mem_levelField_of_normal {U : Subgroup (GeomProP K F p)} (hU : U.N
         rw [← AlgEquiv.mul_apply δ, mul_inv_cancel, AlgEquiv.one_apply]
     _ = δ x := by rw [h1]
 
-/-- `Δ_n` is normal in `Δ`, as the kernel of `Δ → T/p^n`. -/
-theorem geomTateLevel_normal (n : ℕ) : (geomTateLevel K F p n).Normal :=
-  (Subgroup.normal_of_isMulCommutative _).comap _
-
 variable {f : GK K F → Pi1 K F} {n : ℕ}
 
-/-- **`Gal(Ω/K̄ · F)` preserves `K̄ · F_n`**, the fixed field `L_{Δ_n}` of the normal subgroup
-`Δ_n` (`levelField_geomTateLevel`, `coverGeomFieldF_eq`). -/
-theorem apply_mem_coverGeomField [CharZero K] [CharZero F] (hF : IsCurveFunctionField K F)
-    [Fact p.Prime] (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
-    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n) {δ : Gal(Ω F/F)}
-    (hδ : δ ∈ (res K F).ker) {x : Ω F} (hx : x ∈ coverGeomField f p n) :
-    δ x ∈ coverGeomField f p n := by
-  have key : ∀ y : Ω F, y ∈ coverGeomField f p n ↔ y ∈ levelField (geomTateLevel K F p n) :=
-    fun y ↦ by
-      rw [levelField_geomTateLevel p hF f hcont hres n hab, ← coverGeomFieldF_eq,
-        mem_coverGeomFieldF]
-  rw [key] at hx ⊢
-  exact apply_mem_levelField_of_normal (geomTateLevel_normal n) hδ hx
-
-/-- **`Gal(Ω/K̄ · F)` preserves `B_U = L_U ∩ K̄ · F_n`** for normal `U`. -/
+/-- **`Gal(Ω/K̄ · F)` preserves `B_U = L_U ∩ K̄ · F_n`** for normal `U`
+(`apply_mem_levelField_of_normal`, `apply_mem_coverGeomField`). -/
 theorem apply_mem_levelCoverField [CharZero K] [CharZero F] (hF : IsCurveFunctionField K F)
     [Fact p.Prime] (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -708,46 +688,5 @@ theorem AbelianVariety.baseChangePointEquiv_symm_map_pointHom {Ω L : Type} [Fie
   exact h.symm
 
 end Points
-
-/-! ### Deck transformations and Abel–Jacobi sums -/
-
-section Deck
-
-variable {K F : Type} [Field K] [Field F] [Algebra K F] [CharZero K] {f : GK K F → Pi1 K F}
-  {p : ℕ} [Fact p.Prime] (𝒞 : CoverTower f p)
-
-/-- **The Abel–Jacobi sum of a deck-translated divisor is the deck translation of the Abel–Jacobi
-sum** (draft §5, splitglobal.tex l.141–151: "Here we use Shapiro on the geometric group and Kummer
-theory on the curve. [...] compatible with the deck action up to inversion"). Let `θ_n` be the
-action of `Δ/Δ_n` on the generic point of `C_{n,K̄}` (`CoverTower.IsDeckLevel`). There is a sign
-`ε = ±1` such that for every `σ ∈ Gal(Ω/K̄ · F)` preserving `K̄ · F_n`, acting there as `τ`, and
-every divisor `D` of degree zero of `K̄ · F_n`, `Σ τ D = τ_n(θ_n(σ̄)^ε)_* Σ D` in `J_n(K̄)`, where
-`Σ` is the Abel–Jacobi sum (`coverAbel`) and `τ_n(θ_n(σ̄)^ε)` acts on `J_n` by pushforward
-(`SmoothProjCurve.AbelJacobiSystem.autAction`).
-
-Why it is true: by `CoverTower.IsDeckLevel`, `σ` acts on `K̄ · F_n`, the function field of
-`C_{n,K̄}`, as the pullback of functions along `τ_n(θ_n σ̄)`, so `τ` moves the centres of places by
-`τ_n(θ_n σ̄)^{-1}` (`TauCeti.Place.equivOfRingEquiv`). The Abel–Jacobi map carries an automorphism
-of `C_{n,K̄}` to its pushforward on `J_n` up to a constant, which cancels on divisors of degree
-zero. The sign comes from the conventions alone, so it does not depend on `σ` or `D`.
-
-This needs further decomposition. -/
-theorem CoverTower.exists_abelSum_transport_eq_endPointHom (ι : Kbar K F ≃ₐ[K] k̄ K)
-    (hE : ∀ n, IsCurveFunctionField K (coverField f p n)) {n : ℕ}
-    {θ : TLevel (GeomProP K F p) (p ^ n) ≃* 𝒞.Deck n} (hθ : 𝒞.IsDeckLevel ι n θ) :
-    ∃ ε : ℤˣ, ∀ (σ : (res K F).ker) (τ : coverGeomField f p n ≃+* coverGeomField f p n)
-      (hτ : ∀ c, τ (algebraMap (Kbar K F) (coverGeomField f p n) c) =
-        algebraMap (Kbar K F) (coverGeomField f p n) (RingEquiv.refl (Kbar K F) c)),
-      (∀ z, (τ z : Ω F) = (σ : Gal(Ω F/F)) z) →
-      ∀ D : TauCeti.Divisor (Kbar K F) (coverGeomField f p n), TauCeti.Divisor.degree D = 0 →
-        (ofTC (𝒞.𝒥 n).J).map ι.toAlgHom (AbelKummer.abelSum (coverAbel 𝒞 ι hE n)
-            (AbelKummer.transport (RingEquiv.refl (Kbar K F)) τ hτ D)) =
-          AbelianVariety.endPointHom (𝒞.𝒥 n).J (AbelianVariety.End.toHom
-            ((𝒞.𝒥 n).autAction (k̄ K) (𝒞.c₀ n) (𝒞.τ n (θ ((project K F p σ : GeomTate K F p) :
-              TLevel (GeomProP K F p) (p ^ n)) ^ (ε : ℤ)))))
-            ((ofTC (𝒞.𝒥 n).J).map ι.toAlgHom (AbelKummer.abelSum (coverAbel 𝒞 ι hE n) D)) := by
-  sorry
-
-end Deck
 
 end SectionConjecture
