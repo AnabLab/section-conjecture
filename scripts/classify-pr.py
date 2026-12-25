@@ -103,7 +103,9 @@ def git(*args):
     return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
 
 
-def main(base_dir, pr_dir):
+def compare(base_dir, pr_dir):
+    """The reasons, and the files that changed on main since the published locks."""
+    moved = set()
     try:
         with open(os.path.join(base_dir, "main.sha")) as f:
             sha = f.read().strip()
@@ -118,14 +120,18 @@ def main(base_dir, pr_dir):
                 if attempt == 2:
                     raise
         moved = set(git("diff", "--name-only", "--no-renames", sha, "HEAD^1").splitlines())
-        why = reasons(files, moved,
-                      read_decls(os.path.join(base_dir, "decls.lock")),
-                      read_decls(os.path.join(pr_dir, "decls.lock")),
-                      read_goals(os.path.join(base_dir, "tasks.lock")),
-                      read_goals(os.path.join(pr_dir, "tasks.lock")),
-                      owned_patterns(".github/CODEOWNERS"))
+        return reasons(files, moved,
+                       read_decls(os.path.join(base_dir, "decls.lock")),
+                       read_decls(os.path.join(pr_dir, "decls.lock")),
+                       read_goals(os.path.join(base_dir, "tasks.lock")),
+                       read_goals(os.path.join(pr_dir, "tasks.lock")),
+                       owned_patterns(".github/CODEOWNERS")), moved
     except (OSError, ValueError, subprocess.CalledProcessError) as e:
-        why = [f"could not compare with main ({e})"]
+        return [f"could not compare with main ({e})"], moved
+
+
+def main(base_dir, pr_dir):
+    why, _ = compare(base_dir, pr_dir)
     if why:
         print("This pull request needs a review:")
         for w in why[:20]:

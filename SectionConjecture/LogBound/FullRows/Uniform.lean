@@ -10,12 +10,14 @@ larger price gives a larger budget (`paid_mono`, `paidZero_mono`, `Stored.up`). 
 gates and the seed gates of finitely many families of markings are stored for one budget:
 
 * `stored_gate_subst_zero_uniform`: the substituted moving gates;
-* `stored_seed_uniform`: the seed gates along one route;
+* `stored_seed_uniform`: the seed gates along the centres and arcs of one route;
 * `stored_seed_cusp`: the target variables of the substitution serve as common variables, with
   the seed variable at the image of the cusp root (`cusp_root`: same root order).
 
-The pole allowance, the slopes and the offset envelope are those of the single statements. Only
-the price `f` is replaced by a common upper bound.
+The price is chosen before the labels, the action of the group on them and the label
+permutations, which vary with the replicas (`MovingGates.stored_gate_subst_zero_allLabels`,
+`TateSeeds.stored_seed_allLabels`). The pole allowance, the slopes and the offset envelope are
+those of the single statements. Only the price `f` is replaced by a common upper bound.
 -/
 
 set_option autoImplicit false
@@ -57,19 +59,20 @@ end Budget
 section Gate
 
 variable {J J' : Type} [Fintype J] [DecidableEq J] [Fintype J'] [DecidableEq J']
-  {s : Subst J J' qbar} {S : Bottom} {M : MarkedChart S} {L : Type} [Fintype L] [DecidableEq L]
-  (ρ : M.G → Equiv.Perm L) {n : ℕ} {e : J → ℕ+} {e' : J' → ℕ+} {j₀ : J} {w : Ink J}
-  {w' : Ink J'} {ι : Type} [Finite ι] (shear : ι → Fin (n + 1) → Equiv.Perm L)
+  {s : Subst J J' qbar} {S : Bottom} {M : MarkedChart S} {n : ℕ} {e : J → ℕ+} {e' : J' → ℕ+}
+  {j₀ : J} {w : Ink J} {w' : Ink J'} {ι : Type} [Finite ι]
   {γ : ι → Fin (n + 1) → (M.F.A →+* Puiseux J qbar)}
 
 /-- **One budget for finitely many substituted moving gates.** As
-`MovingGates.stored_gate_subst_zero`, for a finite family of marking families `γ t` (and
-templates `shear t`): one price `f`, independent of `D` and of `t`, serves all of them. -/
+`MovingGates.stored_gate_subst_zero_allLabels`, for a finite family of marking families `γ t`:
+one price `f`, chosen before the labels and independent of `D` and of `t`, serves all of them,
+for every label type `L`, every action `ρ` and all label permutations `shear t`. -/
 theorem stored_gate_subst_zero_uniform (hγ : ∀ t, Lights w e j₀ (γ t))
     (hs : s.Fits e e' j₀ w w') (C₁ : ℕ) (T : Option Nat.Primes → Finset J')
     (hz : ∀ v : Emb qbar, ∀ j ∈ T v.base, w'.h v j = 0) (h₀ : ∀ p, s.ι j₀ ∉ T p) :
-    ∃ f : Fare, ∀ (D : ℕ) {K : Type} [Field K] [NumberField K] (φ : K →+* qbar),
-      (∀ t i y j, (γ t i y).coeff j ∈ Set.range φ) →
+    ∃ f : Fare, ∀ {L : Type} [Fintype L] [DecidableEq L] (ρ : M.G → Equiv.Perm L)
+      (shear : ι → Fin (n + 1) → Equiv.Perm L) (D : ℕ) {K : Type} [Field K] [NumberField K]
+      (φ : K →+* qbar), (∀ t i y j, (γ t i y).coeff j ∈ Set.range φ) →
       (∀ j ∈ s.moved, ∀ a, (s.U j).coeff a ∈ Set.range φ) →
       ∀ (b : Option Nat.Primes → ℝ) (nn : ∀ p, 0 ≤ b p) (sm : Summable b),
         (∀ v : Emb qbar, f.2 v ≤ b v.base) → ∀ t,
@@ -77,45 +80,48 @@ theorem stored_gate_subst_zero_uniform (hγ : ∀ t, Lights w e j₀ (γ t))
           (paidZero (mint w' φ b nn sm) e' (s.ι j₀) (2 * (30 * n * ((C₁ + 1) * D)) + f.1) T)
           (gate HahnSeries.C ρ D (C₁ * D) (shear t)
             fun i => substMarking s (γ t i) ((hγ t i).2.rooted s hs.kept)) := by
-  choose f hf using fun t =>
-    stored_gate_subst_zero (ρ := ρ) (shear := shear t) (hγ t) hs C₁ T hz h₀
+  choose f hf using fun t => stored_gate_subst_zero_allLabels (hγ t) hs C₁ T hz h₀
   obtain ⟨F, hF⟩ := exists_fare_ge f
-  refine ⟨F, fun D K _ _ φ hφ hU b nn sm top t => ?_⟩
-  exact (hf t D φ (hφ t) hU b nn sm fun v => ((hF t).2 v).trans (top v)).up
+  refine ⟨F, fun {L} _ _ ρ shear D K _ _ φ hφ hU b nn sm top t => ?_⟩
+  exact (hf t ρ (shear t) D φ (hφ t) hU b nn sm fun v => ((hF t).2 v).trans (top v)).up
     (paidZero_mono _ T (Nat.add_le_add_left (hF t).1 _))
 
 end Gate
 
 section Seed
 
-variable {S : Bottom} {L : Type} [Fintype L] [DecidableEq L]
+variable {S : Bottom}
 
-/-- **One budget for the seed gates of finitely many markings.** As `TateSeeds.stored_seed`,
-for a finite family `γ` of markings along the route: one price `f`, independent of `D` and of
-the marking, serves all of them. -/
-theorem stored_seed_uniform [DecidableEq S.A] (U : Coords S) (r : Route S L) :
+/-- **One budget for the seed gates of finitely many markings.** As
+`TateSeeds.stored_seed_allLabels`, for a finite family `γ` of markings along the centres and arcs
+of `r`: one price `f`, chosen before the labels and independent of `D` and of the marking, serves
+the seed gates of the routes `r.withShear (shear t)` for every label type `L`, every action `ρ`
+and all label permutations `shear t`. -/
+theorem stored_seed_uniform [DecidableEq S.A] (U : Coords S) (r : Route S Unit) :
     ∃ (K : ℝ) (T : Finset S.A), 1 ≤ K ∧ ∀ M : MarkedChart S, r.Fit M →
       ∃ w : Ink Unit,
         (∀ v, w.s v = K * (start T M.q v + ∑ i, chord S.C (r.centre i) M.q v +
           fee v ((Nat.card M.G : qbar)⁻¹) + wild v.base M.e + CompositeHeights.arcSlope r.arc v)) ∧
         (∀ v j, w.h v j = w.s v) ∧
-        ∀ (ρ : M.G → Equiv.Perm L) {ι : Type} [Finite ι] (γ : ι → r.Markings M U) (C₁ : ℕ),
+        ∀ {ι : Type} [Finite ι] (γ : ι → r.Markings M U) (C₁ : ℕ),
           ∃ (hγ : ∀ t i y, (γ t i).1 y ∈ (fibre U).Rooted) (f : Fare),
-          ∀ (D : ℕ) {K' : Type} [Field K'] [NumberField K'] (φ : K' →+* qbar),
+          ∀ {L : Type} [Fintype L] [DecidableEq L] (ρ : M.G → Equiv.Perm L)
+            (shear : ι → Fin (r.n + 1) → Equiv.Perm L) (D : ℕ) {K' : Type} [Field K']
+            [NumberField K'] (φ : K' →+* qbar),
             (∀ t i y j, ((γ t i).1 y).coeff j ∈ Set.range φ) →
             ∀ (b : Option Nat.Primes → ℝ) (nn : ∀ p, 0 ≤ b p) (sm : Summable b),
               (∀ v : Emb qbar, f.2 v ≤ b v.base) → ∀ t,
               Stored φ
                 (paid (mint w φ b nn sm) (fun _ => M.e) () (2 * (30 * r.n * ((C₁ + 1) * D)) + f.1))
-                (seedGate ρ D (C₁ * D) r (γ t) (hγ t)) := by
-  obtain ⟨K, T, hK, H⟩ := stored_seed U r
+                (seedGate ρ D (C₁ * D) (r.withShear (shear t)) (γ t) (hγ t)) := by
+  obtain ⟨K, T, hK, H⟩ := stored_seed_allLabels U r
   refine ⟨K, T, hK, fun M fit => ?_⟩
   obtain ⟨w, hs, hh, hst⟩ := H M fit
-  refine ⟨w, hs, hh, fun ρ ι _ γ C₁ => ?_⟩
-  choose hγ f hf using fun t => hst ρ (γ t) C₁
+  refine ⟨w, hs, hh, fun {ι} _ γ C₁ => ?_⟩
+  choose hγ f hf using fun t => hst (γ t) C₁
   obtain ⟨F, hF⟩ := exists_fare_ge f
-  refine ⟨hγ, F, fun D K' _ _ φ hφ b nn sm top t => ?_⟩
-  exact (hf t D φ (hφ t) b nn sm fun v => ((hF t).2 v).trans (top v)).up
+  refine ⟨hγ, F, fun {L} _ _ ρ shear D K' _ _ φ hφ b nn sm top t => ?_⟩
+  exact (hf t ρ (shear t) D φ (hφ t) b nn sm fun v => ((hF t).2 v).trans (top v)).up
     (paid_mono _ (Nat.add_le_add_left (hF t).1 _))
 
 /-! ### The common variables -/

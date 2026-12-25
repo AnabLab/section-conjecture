@@ -1,5 +1,8 @@
 import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import OAI.NumberTheory.ShaAV.Pow.Affine
+import SectionConjecture.Standard.InfinitesimalLifting.Gluing
+import SectionConjecture.Standard.InfinitesimalLifting.Localization
+import SectionConjecture.Standard.InfinitesimalLifting.Adjustment
 
 /-!
 # Infinitesimal lifting for smooth morphisms: local lifts and gluing
@@ -12,7 +15,8 @@ of affine schemes, given by a surjection `g : D → D'` whose kernel has square 
   problem is solved, because `a` maps `D(g r)` into an affine open of `X` lying over an affine
   open of `Y`, and there smoothness of the ring map gives the lift
   (`exists_localLift_of_smooth`).
-* Local lifts glue (`exists_lift_of_smooth_of_span`, a standard result left open here).
+* Local lifts can be adjusted to agree on overlaps and then glued
+  (`exists_lift_of_smooth_of_span`).
 -/
 
 open AlgebraicGeometry CategoryTheory SAV.Infinitesimal
@@ -20,17 +24,6 @@ open AlgebraicGeometry CategoryTheory SAV.Infinitesimal
 namespace SectionConjecture.Standard
 
 variable {D D' : Type} [CommRing D] [CommRing D']
-
-/-- A surjection whose kernel squares to zero is surjective on prime spectra. -/
-theorem specMap_surjective_of_sq_eq_zero (g : D →+* D') (hg : Function.Surjective g)
-    (h₂ : ∀ s t, g s = 0 → g t = 0 → s * t = 0) :
-    Function.Surjective (Spec.map (CommRingCat.ofHom g)) := by
-  change Function.Surjective (PrimeSpectrum.comap g)
-  intro x
-  change x ∈ Set.range (PrimeSpectrum.comap g)
-  rw [range_comap_of_surjective _ _ hg, PrimeSpectrum.mem_zeroLocus]
-  intro u hu
-  exact x.isPrime.mem_of_pow_mem 2 (by rw [sq, h₂ u u hu hu]; exact zero_mem _)
 
 /-- Lifting along a square-zero thickening of rings for a smooth ring map. -/
 theorem exists_ringHom_lift_of_smooth {A B : CommRingCat.{0}} (ψ : A ⟶ B) (hψ : ψ.hom.Smooth)
@@ -76,22 +69,6 @@ theorem exists_lift_of_affineOpen {X Y : Scheme.{0}} (f : X ⟶ Y) (g : D →+* 
   obtain ⟨φ, h1, h2⟩ := exists_ringHom_lift_of_smooth _ hf g hg h₂ p q (affine_injective _ h)
   exact ⟨affine hU φ, by rw [pre_affine, h2], by rw [post_affine _ _ _ hV e, h1]⟩
 
-/-- The localization of a square-zero thickening at `r` is a square-zero thickening. -/
-theorem awayMap_mul_eq_zero (g : D →+* D') (h₂ : ∀ s t, g s = 0 → g t = 0 → s * t = 0) (r : D)
-    (u v : Localization.Away r) (hu : Localization.awayMap g r u = 0)
-    (hv : Localization.awayMap g r v = 0) : u * v = 0 := by
-  obtain ⟨⟨x, y⟩, rfl⟩ := IsLocalization.mk'_surjective (Submonoid.powers r) u
-  obtain ⟨⟨x', y'⟩, rfl⟩ := IsLocalization.mk'_surjective (Submonoid.powers r) v
-  simp only [Localization.awayMap, IsLocalization.Away.map, IsLocalization.map_mk',
-    IsLocalization.mk'_eq_zero_iff] at hu hv
-  obtain ⟨⟨_, k, rfl⟩, hk⟩ := hu
-  obtain ⟨⟨_, j, rfl⟩, hj⟩ := hv
-  rw [← IsLocalization.mk'_mul, IsLocalization.mk'_eq_zero_iff]
-  refine ⟨⟨r ^ k * r ^ j, Submonoid.mul_mem _ ⟨k, rfl⟩ ⟨j, rfl⟩⟩, ?_⟩
-  have := h₂ (r ^ k * x) (r ^ j * x') (by simpa using hk) (by simpa using hj)
-  change r ^ k * r ^ j * (x * x') = 0
-  linear_combination this
-
 /-- **Local lifts.** For a smooth `f`, every point of `Spec D` lies in a basic open `D(r)` over
 which the lifting problem has a solution. -/
 theorem exists_localLift_of_smooth {X Y : Scheme.{0}} (f : X ⟶ Y) [Smooth f] (g : D →+* D')
@@ -130,6 +107,120 @@ theorem exists_localLift_of_smooth {X Y : Scheme.{0}} (f : X ⟶ Y) [Smooth f] (
     exact (PrimeSpectrum.localization_away_comap_range (Localization.Away (g s)) (g s)).le
       ⟨y, rfl⟩
 
+section Patching
+
+open SectionConjecture.Standard.Infinitesimal
+
+private def swap {A B : Type} [CommRing A] [CommRing B] (v : A →+* B) :
+    pairs v v →+* pairs v v :=
+  pairHom (right v v) (left v v) fun z ↦ (agree v v z).symm
+
+private theorem left_swap {A B : Type} [CommRing A] [CommRing B] (v : A →+* B) :
+    (left v v).comp (swap v) = right v v := rfl
+
+private theorem right_swap {A B : Type} [CommRing A] [CommRing B] (v : A →+* B) :
+    (right v v).comp (swap v) = left v v := rfl
+
+private theorem mix_swap {A B : Type} [CommRing A] [CommRing B] (v : A →+* B)
+    (hv₂ : ∀ a b, v a = 0 → v b = 0 → a * b = 0) (z : A) :
+    mix v hv₂ z = (mix v hv₂ (1 - z)).comp (swap v) := by
+  ext1 p
+  change left v v p + z * (right v v p - left v v p) =
+    right v v p + (1 - z) * (left v v p - right v v p)
+  ring
+
+private theorem overlap_lift_reduction {X : Scheme} (g : D →+* D')
+    (a : Spec (.of D') ⟶ X) (r s t : D) (ht : t = r * s)
+    (l : Spec (.of (Localization.Away r)) ⟶ X)
+    (hl : Spec.map (CommRingCat.ofHom (Localization.awayMap g r)) ≫ l =
+      Spec.map (CommRingCat.ofHom (algebraMap D' (Localization.Away (g r)))) ≫ a) :
+    Spec.map (CommRingCat.ofHom (Localization.awayMap g t)) ≫
+      Spec.map (CommRingCat.ofHom (toOverlap r s t ht)) ≫ l =
+      Spec.map (CommRingCat.ofHom (algebraMap D' (Localization.Away (g t)))) ≫ a := by
+  rw [← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, toOverlap_naturality,
+    CommRingCat.ofHom_comp, Spec.map_comp_assoc, hl, ← Spec.map_comp_assoc,
+    ← CommRingCat.ofHom_comp, toOverlap_comp]
+
+/-- Two local lifts of a square-zero thickening can be adjusted to agree on the overlap
+of a two-open cover. This is the gluing step of Stacks Project, Tag 02H6, applied to the
+infinitesimal lifting in manuscript §2 (`lem:firstjet`). -/
+theorem exists_lift_of_smooth_of_coprime {X Y : Scheme} (f : X ⟶ Y) [Smooth f]
+    (g : D →+* D') (hg : Function.Surjective g)
+    (h₂ : ∀ u v, g u = 0 → g v = 0 → u * v = 0)
+    (a : Spec (.of D') ⟶ X) (b : Spec (.of D) ⟶ Y)
+    (_h : a ≫ f = Spec.map (CommRingCat.ofHom g) ≫ b)
+    (r s : D) (hrs : IsCoprime r s)
+    (hloc₁ : HasLiftAway f g a b r) (hloc₂ : HasLiftAway f g a b s) :
+    ∃ l : Spec (.of D) ⟶ X, Spec.map (CommRingCat.ofHom g) ≫ l = a ∧ l ≫ f = b := by
+  obtain ⟨l₁, hl₁a, hl₁b⟩ := hloc₁
+  obtain ⟨l₂, hl₂a, hl₂b⟩ := hloc₂
+  let t := r * s
+  let α := toOverlap r s t rfl
+  let β := toOverlap s r t (mul_comm r s)
+  let v := Localization.awayMap g t
+  have hα : α.comp (algebraMap D _) = algebraMap D _ := toOverlap_comp r s t rfl
+  have hβ : β.comp (algebraMap D _) = algebraMap D _ := toOverlap_comp s r t (mul_comm r s)
+  have hv : Function.Surjective v := Localization.awayMap_surjective_iff.mpr fun y => by
+    obtain ⟨z, rfl⟩ := hg y
+    exact ⟨z, 0, by simp⟩
+  have hv₂ := awayMap_mul_eq_zero g h₂ t
+  let m₁ := Spec.map (CommRingCat.ofHom α) ≫ l₁
+  let m₂ := Spec.map (CommRingCat.ofHom β) ≫ l₂
+  have hred : Spec.map (CommRingCat.ofHom v) ≫ m₁ =
+      Spec.map (CommRingCat.ofHom v) ≫ m₂ :=
+    (overlap_lift_reduction g a r s t rfl l₁ hl₁a).trans
+      (overlap_lift_reduction g a s r t (mul_comm r s) l₂ hl₂a).symm
+  obtain ⟨M, hM₁, hM₂⟩ := exists_pairMap v hv hv₂ m₁ m₂ hred
+  have hbase : Spec.map (CommRingCat.ofHom β) ≫ l₂ ≫ f =
+      Spec.map (CommRingCat.ofHom α) ≫ l₁ ≫ f := by
+    rw [hl₂b, hl₁b, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, hβ,
+      ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, hα]
+  have hM₁b : Spec.map (CommRingCat.ofHom (right v v)) ≫ M ≫ f =
+      Spec.map (CommRingCat.ofHom α) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap D (Localization.Away r))) ≫ b := by
+    rw [← Category.assoc, hM₂]
+    change (Spec.map (CommRingCat.ofHom β) ≫ l₂) ≫ f = _
+    rw [Category.assoc, hbase, hl₁b]
+  obtain ⟨n, hadj₁⟩ := exists_adjust (clearing_away g h₂ rfl α hα) hv f _ l₁ hl₁b M hM₁ hM₁b
+  let M' := Spec.map (CommRingCat.ofHom (swap v)) ≫ M
+  have hM'₁ : Spec.map (CommRingCat.ofHom (left v v)) ≫ M' = m₂ := by
+    dsimp only [M']
+    rw [← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, left_swap, hM₂]
+  have hM'₂ : Spec.map (CommRingCat.ofHom (right v v)) ≫ M' = m₁ := by
+    dsimp only [M']
+    rw [← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, right_swap, hM₁]
+  have hM₂b : Spec.map (CommRingCat.ofHom (right v v)) ≫ M' ≫ f =
+      Spec.map (CommRingCat.ofHom β) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap D (Localization.Away s))) ≫ b := by
+    rw [← Category.assoc, hM'₂]
+    change (Spec.map (CommRingCat.ofHom α) ≫ l₁) ≫ f = _
+    rw [Category.assoc, ← hbase, hl₂b]
+  obtain ⟨k, hadj₂⟩ := exists_adjust (clearing_away g h₂ (mul_comm r s) β hβ) hv f _ l₂ hl₂b
+    M' hM'₁ hM₂b
+  obtain ⟨c, d, hcd⟩ := hrs.symm.pow (m := n) (n := k)
+  obtain ⟨l₁', hl₁'a, hl₁'b, hl₁'mix⟩ := hadj₁ (algebraMap D (Localization.Away r) c)
+  obtain ⟨l₂', hl₂'a, hl₂'b, hl₂'mix⟩ := hadj₂ (algebraMap D (Localization.Away s) d)
+  let z := α (algebraMap D (Localization.Away r) c) * α (algebraMap D (Localization.Away r) s) ^ n
+  let w := β (algebraMap D (Localization.Away s) d) * β (algebraMap D (Localization.Away s) r) ^ k
+  have hsum : z + w = 1 := by
+    dsimp only [z, w]
+    simp only [← RingHom.comp_apply, hα, hβ]
+    simpa only [map_add, map_mul, map_pow, map_one] using
+      congrArg (algebraMap D (Localization.Away t)) hcd
+  have hw : w = 1 - z := by rw [← hsum]; ring
+  have hmix : mix v hv₂ z = (mix v hv₂ w).comp (swap v) := by rw [hw, ← mix_swap]
+  have hoverlap : Spec.map (CommRingCat.ofHom α) ≫ l₁' =
+      Spec.map (CommRingCat.ofHom β) ≫ l₂' := by
+    rw [hl₁'mix, hl₂'mix]
+    change Spec.map (CommRingCat.ofHom (mix v hv₂ z)) ≫ M =
+      Spec.map (CommRingCat.ofHom (mix v hv₂ w)) ≫ Spec.map (CommRingCat.ofHom (swap v)) ≫ M
+    rw [← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, hmix]
+  exact exists_lift_of_compatible_pair f g a b r s hrs l₁' l₂'
+    (hl₁'a.trans hl₁a) hl₁'b (hl₂'a.trans hl₂a) hl₂'b
+    (compatible_of_overlap r s l₁' l₂' hoverlap)
+
+end Patching
+
 /-- **Standard result.** **Local lifts along an affine first-order thickening glue for a smooth
 morphism** (Stacks Project, Tag 02H6, proof of Lemma 37.11.7). Let `f : X → Y` be smooth and
 `g : D → D'` a surjective ring map whose kernel has square zero, with `a : Spec D' → X` and
@@ -141,10 +232,11 @@ The lifts of `a` over the opens of `Spec D` form a torsor under the quasi-cohere
 under a quasi-coherent sheaf on an affine scheme is trivial (Stacks, Tag 02FQ, Cohomology,
 Lemma 20.4.3, with Tag 01XB, Cohomology of Schemes, Lemma 30.2.2).
 
-Searched Mathlib (`AlgebraicGeometry/Morphisms/Smooth`, `RingTheory/Smooth`), TauCeti and
-OAI (`OAI/NumberTheory/ShaAV/Pow/Affine.lean` lifts only points landing in one affine open):
-no gluing of infinitesimal lifts, no cohomology of quasi-coherent sheaves. Needs further
-decomposition. -/
+We give an elementary patching argument. Induct on the ideal of elements whose
+principal opens admit a lift. On a two-open cover the difference of the two lifts
+can be scaled because the kernel squares to zero. Local finite presentation
+clears denominators on each side, and a Bézout identity for the resulting powers
+gives complementary adjustments. -/
 theorem exists_lift_of_smooth_of_span {X Y : Scheme.{0}} (f : X ⟶ Y) [Smooth f]
     (g : D →+* D') (hg : Function.Surjective g) (h₂ : ∀ s t, g s = 0 → g t = 0 → s * t = 0)
     (a : Spec (.of D') ⟶ X) (b : Spec (.of D) ⟶ Y)
@@ -154,6 +246,7 @@ theorem exists_lift_of_smooth_of_span {X Y : Scheme.{0}} (f : X ⟶ Y) [Smooth f
         Spec.map (CommRingCat.ofHom (algebraMap D' (Localization.Away (g r)))) ≫ a ∧
       l ≫ f = Spec.map (CommRingCat.ofHom (algebraMap D (Localization.Away r))) ≫ b) :
     ∃ l : Spec (.of D) ⟶ X, Spec.map (CommRingCat.ofHom g) ≫ l = a ∧ l ≫ f = b := by
-  sorry
+  exact exists_lift_of_smooth_of_span_of_pair f g hg h₂ a b h s hs hloc
+    (exists_lift_of_smooth_of_coprime f)
 
 end SectionConjecture.Standard
