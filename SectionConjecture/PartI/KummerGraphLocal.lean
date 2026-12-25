@@ -4,6 +4,7 @@ import SectionConjecture.PartI.MetroComparisonLocal
 import SectionConjecture.Foundations.AbelJacobiBaseChange
 import SectionConjecture.Foundations.AbVarBaseChange
 import SectionConjecture.Foundations.HochschildSerreRestriction
+import SectionConjecture.PartI.KummerClass
 import SectionConjecture.PartI.KummerPairs
 import SectionConjecture.PartI.KummerPairsPush
 
@@ -18,9 +19,10 @@ Draft §5, splitglobal.tex l.174–183; splitlocal.tex l.21–74. This file spli
   `Gal(Ω/B_H)` is an `N`-th power in `B_H`.
 * `eq_of_forall_stabValue_eq`: `u ∈ V(H, m)` is determined by its Shapiro values (`levelShapiro` is
   an isomorphism).
-* `exists_localKummerWitness` (`sorry`): every `u` has a witness `(a, D)` (Hilbert 90).
-* `exists_hasShapiroKummer_of_dvd` (`sorry`): every `a ∈ B_Hˣ` with `div a ∈ p^m Div` has the
-  Kummer character of some `u`.
+* `exists_localKummerWitness`: every `u` has a witness `(a, D)` (Hilbert 90 at the level `H`,
+  `exists_hasShapiroKummer_levelField`).
+* `exists_hasShapiroKummer_of_dvd`: every `a ∈ B_Hˣ` with `div a ∈ p^m Div` has the Kummer
+  character of some `u` (`exists_hasShapiroKummer_of_inertia_fixes`).
 * `exists_equiv_isLocalKummerPair`: if `g : J_n(K̄) → M` turns the divisors `D` of `K̄ · F_n` into
   `Pic⁰(B_H) → M` along the norm `N`, injectively and bijectively on `p^m`-torsion, then the local
   Kummer pairs along `g` are the graph of a bijection `V(H, m) ≃ M[p^m]`.
@@ -115,6 +117,8 @@ variable {K F : Type} [Field K] [Field F] [Algebra K F] [CharZero K] [CharZero F
   [Finite (Gamma (ρ.comp ιG) ⧸ localLevel (ρ.comp ιG) p hL b n)]
   (hH : IsOpen (localLevel (ρ.comp ιG) p hL b n : Set (Gamma (ρ.comp ιG))))
 
+-- The statement keeps the section's `[IsTopologicalGroup G]`, although the proof does not use it.
+set_option linter.unusedSectionVars false in
 /-- **Every class has a local Kummer witness** (draft §5, splitglobal.tex l.174–178), the local
 form of `IsGlobalKummerPair.exists_partner`: for a primitive `p^m`-th root of unity `ζ_m` and
 `u ∈ V(T_{b,n}, m)` there are `a ∈ B_Hˣ` with the Kummer character `ζ_m^{Sh(u)}` on `Gal(Ω/B_H)`
@@ -129,7 +133,11 @@ the order of `a` at every place of `B_H` (J. S. Milne, *Étale cohomology*, Prin
 III.4.11). Every place of `B_H` lies under a place of `K̄ · F_n`
 (`TauCeti.Place.restrict_surjective_of_finiteDimensional`), so `div a / p^m = N(D)` for some
 `D`. The case `H = gammaLevel ρ (p^n)`, where `B_H = K̄ · F_n`, is
-`IsGlobalKummerPair.exists_partner`. -/
+`IsGlobalKummerPair.exists_partner`.
+
+Proof: from `exists_hasShapiroKummer_levelField`,
+`Standard.KummerCharacters.dvd_ord_of_inertia_fixes` and
+`TauCeti.Place.restrict_surjective_of_finiteDimensional`. -/
 theorem exists_localKummerWitness (hF : IsCurveFunctionField K F) (hcont : Continuous f)
     (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n) {m : ℕ}
@@ -145,8 +153,34 @@ theorem exists_localKummerWitness (hF : IsCurveFunctionField K F) (hcont : Conti
           (localLevel (ρ.comp ιG) p hL b n)) (hE n)) a ∧
       HasShapiroKummer (s.comap ιG hιc) (χ.comp ιG) hD (hρ.comp hιc) (hχ.comp hιc) _ hH
         (fun t ↦ gammaLevel_le_localLevel hL b n (inr_mem_gammaLevel n t)) ζ m u (a.1 : Ω F) := by
-  sorry
+  have hm : p ^ m ≠ 0 := pow_ne_zero _ (Fact.out : p.Prime).ne_zero
+  have : NeZero (p ^ m) := ⟨hm⟩
+  have hUc := levelField_le_coverGeomFieldF hF hcont hres hab
+    (geomTateLevel_le_geomStab (s.comap ιG hιc) (gammaLevel_le_localLevel hL b n))
+  -- Hilbert 90: `a` with the Kummer character `ζ_m^{Sh(u)}` on `Gal(Ω/B_H)`
+  obtain ⟨a, ha⟩ := exists_hasShapiroKummer_levelField (s.comap ιG hιc) (χ.comp ιG) hD
+    (hρ.comp hιc) (hχ.comp hιc) _ hH (fun t ↦ gammaLevel_le_localLevel hL b n
+      (inr_mem_gammaLevel n t)) ζ hζ.pow_eq_one u
+  let a' := Units.map (levelCoverFieldEquiv hUc).symm.toMonoidHom a
+  -- the inertia kernel fixes the `p^m`-th roots of `a`, so `div a = p^m D'`
+  obtain ⟨α, hα⟩ := IsAlgClosed.exists_pow_nat_eq ((a.1 : _) : Ω F) (Nat.pos_of_ne_zero hm)
+  have hdiv : a' ∈ Standard.divisibleUnits (isFunctionField_levelCoverField _ (hE n)) (p ^ m) :=
+    (Standard.mem_divisibleUnits_iff_forall_dvd_ord _).mpr
+      (Standard.KummerCharacters.dvd_ord_of_inertia_fixes hF _ (levelCoverField_eq_adjoin f p n _)
+        (isCurveFunctionField_levelCoverField _ (hE n)) a' hα fun τ hτ ↦
+          HasShapiroKummer.apply_eq_of_mem_inertiaKernel (s.comap ιG hιc) (χ.comp ιG) hD
+            (hρ.comp hιc) (hχ.comp hιc) _ hH _ ζ m u ha hα hτ)
+  -- `D' = N(D)`, as every place of `B_H` lies under a place of `K̄ · F_n`
+  have := finiteDimensional_levelCoverField
+    (U := geomStab (s.comap ιG hιc) (localLevel (ρ.comp ιG) p hL b n)) (hE n)
+  obtain ⟨D, hND⟩ := Finsupp.mapDomain_surjective
+    (TauCeti.Place.restrict_surjective_of_finiteDimensional
+      (isFunctionField_levelCoverField _ (hE n)) (isFunctionField_coverGeomField (hE n)))
+    (Standard.divisorQuot (⟨a', hdiv⟩ : Standard.divisibleUnits _ (p ^ m)))
+  exact ⟨a', D, by rw [divisorRestrict, hND]; exact Standard.zsmul_divisorQuot _, ha⟩
 
+-- The statement keeps the section's `[IsTopologicalGroup G]`, although the proof does not use it.
+set_option linter.unusedSectionVars false in
 /-- **Every function with `p^m`-divisible divisor has a Shapiro–Kummer character** (draft §5,
 splitglobal.tex l.174–178): for a primitive `p^m`-th root of unity `ζ_m` and `a ∈ B_Hˣ` with
 `div a = p^m D'` there is `u ∈ V(T_{b,n}, m)` such that `a` has the Kummer character
@@ -162,7 +196,10 @@ conjugates of `α`. It is a finite unramified `p`-extension of `K̄ · F`, so `t
 homomorphism `Δ_H → ℤ/p^m`. As `2 ≤ genus K F`, the centre of `Δ` is trivial
 (`center_geomProP_eq_bot`), so `incl : Δ → OuterPullback ρ` is injective
 (`OuterPullback.incl_injective`) and `Δ_H ≅ levelStab`. So the character is `Sh(u)` for some
-`u`, since `levelShapiro` is an isomorphism. -/
+`u`, since `levelShapiro` is an isomorphism.
+
+Proof: from `exists_hasShapiroKummer_of_inertia_fixes` and
+`Standard.KummerCharacters.inertia_fixes_of_dvd_ord`. -/
 theorem exists_hasShapiroKummer_of_dvd (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (hcont : Continuous f)
     (hres : ∀ g, pi1Res K F (f g) = g)
@@ -179,7 +216,23 @@ theorem exists_hasShapiroKummer_of_dvd (hF : IsCurveFunctionField K F)
       (hρ.comp hιc) (hχ.comp hιc) hH).V,
       HasShapiroKummer (s.comap ιG hιc) (χ.comp ιG) hD (hρ.comp hιc) (hχ.comp hιc) _ hH
         (fun t ↦ gammaLevel_le_localLevel hL b n (inr_mem_gammaLevel n t)) ζ m u (a.1 : Ω F) := by
-  sorry
+  have hm : p ^ m ≠ 0 := pow_ne_zero _ (Fact.out : p.Prime).ne_zero
+  have : NeZero (p ^ m) := ⟨hm⟩
+  have hUc := levelField_le_coverGeomFieldF hF hcont hres hab
+    (geomTateLevel_le_geomStab (s.comap ιG hιc) (gammaLevel_le_localLevel hL b n))
+  obtain ⟨α, hα⟩ := IsAlgClosed.exists_pow_nat_eq (a.1 : Ω F) (Nat.pos_of_ne_zero hm)
+  -- the inertia kernel fixes `α`, as `p^m` divides `div a` and inertia fixes `B_H ⊆ L_{Δ_H}`
+  refine exists_hasShapiroKummer_of_inertia_fixes (s.comap ιG hιc) (χ.comp ιG) hD (hρ.comp hιc)
+    (hχ.comp hιc) _ hH _ hF hg ζ hζ (Units.map (levelCoverFieldEquiv hUc).toMonoidHom a) hα
+    (Standard.KummerCharacters.inertia_fixes_of_dvd_ord _ (levelCoverField_eq_adjoin f p n _)
+      (isCurveFunctionField_levelCoverField _ (hE n)) (fun τ hτ x hx ↦ ?_) a hα
+      ((Standard.mem_divisibleUnits_iff_forall_dvd_ord (a := a)
+        (isFunctionField_levelCoverField _ (hE n))).mp fun R ↦ ?_))
+  · exact (IntermediateField.mem_fixedField_iff _ _).mp (IntermediateField.mem_inf.mp hx).1 τ
+      (inertiaKernel_le_geomPreimage _ (Subgroup.le_topologicalClosure _
+        (Subgroup.subset_normalClosure hτ)))
+  · rw [← hD', AlgebraicGeometry.WeilDivisor.coeff_zsmul]
+    exact dvd_mul_right _ _
 
 /-- **The local Kummer pairs along `g` are the graph of a bijection** (draft §5, splitglobal.tex
 l.174–178, "Shapiro followed by Kummer theory"), for a primitive `p^m`-th root of unity `ζ_m` and
