@@ -500,4 +500,59 @@ theorem exists_mem_inertiaSubgroup_restrict_eq [Normal k Ω] (W : ValuationSubri
 
 end Infinite
 
+section Final
+
+open ValuationSubring
+
+variable {k Ω : Type} [Field k] [Field Ω] [Algebra k Ω]
+
+local notation "𝒮" => separableClosure k Ω
+
+/-- Every nonzero element `x` of the inertia field `T` of `W` is `u π^n` with `u` a unit of `W`,
+for a uniformizer `π` of the discrete valuation ring `W ∩ k`. -/
+theorem exists_mem_mul_zpow_of_mem_inertiaField [IsAlgClosure k Ω] (W : ValuationSubring Ω)
+    [IsDiscreteValuationRing (W.comap (algebraMap k Ω))] {π : W.comap (algebraMap k Ω)}
+    (hπ : Irreducible π) {x : Ω}
+    (hx : x ∈ IntermediateField.fixedField
+      ((W.inertiaSubgroup k).map (W.decompositionSubgroup k).subtype) ⊓ separableClosure k Ω)
+    (hx0 : x ≠ 0) :
+    ∃ (n : ℤ) (u : Ω), u ∈ W ∧ u⁻¹ ∈ W ∧ x = u * algebraMap k Ω π ^ n := by
+  classical
+  have hxS : x ∈ 𝒮 := hx.2
+  let M := FiniteGaloisIntermediateField.adjoin k {(⟨x, hxS⟩ : 𝒮)}
+  have hxM : (⟨x, hxS⟩ : 𝒮) ∈ M.toIntermediateField :=
+    FiniteGaloisIntermediateField.subset_adjoin k _ rfl
+  set w := (W.comap (algebraMap 𝒮 Ω)).comap (algebraMap M 𝒮)
+  have hw : w.comap (algebraMap k M) = W.comap (algebraMap k Ω) := by
+    ext a
+    simp only [w, ValuationSubring.mem_comap, ← IsScalarTower.algebraMap_apply]
+  have hnu (z : M) : w.valuation z < 1 ↔ W.valuation ((z : 𝒮) : Ω) < 1 := by
+    rw [← ValuationSubring.mem_nonunits_iff, FundamentalInequality.mem_nonunits_comap,
+      FundamentalInequality.mem_nonunits_comap, ValuationSubring.mem_nonunits_iff]
+    rfl
+  have hx0' : (⟨⟨x, hxS⟩, hxM⟩ : M) ≠ 0 := fun h ↦ hx0 (congrArg (fun y : M ↦ ((y : 𝒮) : Ω)) h)
+  have hfix : ∀ σ : Gal(M/k), (∀ y, σ y ∈ w ↔ y ∈ w) →
+      (∀ y ∈ w, w.valuation (σ y - y) < 1) → σ ⟨⟨x, hxS⟩, hxM⟩ = ⟨⟨x, hxS⟩, hxM⟩ := by
+    intro σ h1 h2
+    obtain ⟨τ, hτ, hτσ⟩ := exists_mem_inertiaSubgroup_restrict_eq W M.toIntermediateField σ
+      (fun y ↦ h1 y) fun y hy ↦ by
+        have h := (hnu _).mp (h2 y hy)
+        push_cast at h
+        exact h
+    have hτx : τ x = x := (IntermediateField.mem_fixedField_iff _ _).mp hx.1 τ hτ
+    apply Subtype.ext
+    apply Subtype.ext
+    rw [← hτσ]
+    exact hτx
+  obtain ⟨n, u, hu, hu', hxu⟩ := exists_mem_mul_zpow hw hx0' hfix hπ
+  refine ⟨n, ((u : 𝒮) : Ω), hu, ?_, ?_⟩
+  · have h : (((u⁻¹ : M) : 𝒮) : Ω) = ((u : 𝒮) : Ω)⁻¹ := by simp
+    rw [← h]
+    exact hu'
+  · have h := congrArg ((algebraMap 𝒮 Ω).comp (algebraMap M 𝒮)) hxu
+    rw [map_mul, map_zpow₀] at h
+    exact h
+
+end Final
+
 end SectionConjecture.Standard.InertiaFieldUnramified
