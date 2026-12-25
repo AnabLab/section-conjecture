@@ -15,7 +15,7 @@ and C of the plan on issue #1768 for Poitou–Tate duality:
   every `p ∈ S`, and its global invariant is the sum of the local invariants;
 * `bijective_alphaMap_one_ideleClassesS` (B-rec): for such a class formation,
   `α¹(U, ℤ/p^m)` is bijective;
-* `exists_extIdeles_equiv` (C): `Ext^r_{G_S}(M^D, E_S) ≃ H^r(G_S, M)`,
+* `exists_ext_dual_ideles_equiv` (C): `Ext^r_{G_S}(M^D, E_S) ≃ H^r(G_S, M)`,
   `Ext^r_{G_S}(M^D, J_S) ≃ ∏_v H^r(K_v, M)` (`r = 1, 2`, and `0` for `r ≥ 3`), compatibly with
   localization and with the local cup products.
 
@@ -271,9 +271,13 @@ contains the places above `ℓ`, p. 48); the global invariant restricts to the l
 every place (Milne, Chapter I, Example 1.6 (c), p. 19, after J. Tate, *Global class field theory*,
 in Cassels–Fröhlich, *Algebraic Number Theory*, Chapter VII, §11), and `H²(G_S, J_S)` is the sum
 of the local Brauer groups over the places of `S` by Shapiro's lemma. Piece B (B-exist) of the
-plan on issue #1768. Searched Mathlib, TauCeti, openai/math and
-ClassFieldTheory: none has class formations or the idèle class formation of `G_S`;
-ClassFieldTheory has the class-field axiom for idèle classes, without `Ext`. -/
+plan on issue #1768. Searched Mathlib, TauCeti, openai/math and ClassFieldTheory. TauCeti has
+class formations on finite layers, `TauCeti.ClassFieldTheory.ClassFormation`
+(`NumberTheory/ClassFieldTheory/Formation/ClassFormation.lean`), with the invariant maps as data,
+the Tate isomorphism `tateIso` and the Artin map `artinMap` (`ker_artinMap`,
+`surjective_artinMap`), but without `Ext` and without an instance for idèle classes; none has the
+idèle class formation of `G_S`. ClassFieldTheory has the class-field axiom for idèle classes,
+without `Ext`. -/
 theorem exists_isPClassFormation_ideleClassesS (S : Finset ℕ)
     (I : S.filter Nat.Prime → Type) [∀ p, Fintype (I p)] (Lw : ∀ p, I p → Type)
     [∀ p i, Field (Lw p i)] [∀ p i, CharZero (Lw p i)] [∀ p i, Algebra K (Lw p i)]
@@ -301,10 +305,14 @@ invariant maps making `(G_S, C_S)` a `p`-class formation for every prime `p ∈ 
 reciprocity map `C_S^U → U^ab` induces `C_S^U / p^m ≅ U^ab / p^m`; any two such invariant maps
 differ on `p`-primary parts by a `p`-adic unit, so the statement does not depend on them.)
 
-J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I, Lemma 4.5 and the
-first paragraph of the proof of Theorem 4.6, p. 53 (applied to the finite subextensions of `K_S`,
-whose groups `G_{S}` are the open subgroups `U`). Piece B (B-rec) of the plan on issue #1768.
-Searched as for `exists_isPClassFormation_ideleClassesS`. -/
+J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I, Lemma 4.5,
+p. 51, and the first paragraph of the proof of Theorem 4.6, p. 53 (applied to the finite
+subextensions of `K_S`, whose groups `G_{S}` are the open subgroups `U`). Piece B (B-rec) of the
+plan on issue #1768.
+Searched as for `exists_isPClassFormation_ideleClassesS`. On the finite layers, the reciprocity
+isomorphism `C_S(L)/N ≅ Gal(L'/L)^ab` behind it is TauCeti's `ker_artinMap` and
+`surjective_artinMap` (`NumberTheory/ClassFieldTheory/Formation/ArtinMap.lean`), for a
+`TauCeti.ClassFieldTheory.ClassFormation`. -/
 theorem bijective_alphaMap_one_ideleClassesS (S : Finset ℕ)
     (inv : ∀ U : Subgroup (GalS K Kb S),
       DiscreteMod.cohSub U (ideleClassesS K Kb S) 2 →+ AddCircle (1 : ℚ))
