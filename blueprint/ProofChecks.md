@@ -148,6 +148,8 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 ### Formalization notes on §§17–18 and 21–23 · [Which coordinates and modes belong to the shared scalar transport?](Proof-OrdinaryRun.md)
 
+[§10](Proof-OrdinaryRun.md#10-does-a-passive-factor-require-a-product-state) keeps the full state across passive coordinates and checks which labels are read at the zero and heated sites.
+
 [trrank](../manuscript/trrank.tex) · [trwindow](../manuscript/trwindow.tex) · [pojunction](../manuscript/pojunction.tex)
 
 [Shape](../SectionConjecture/LogBound/PolynomialCopies/Shape.lean) · [RelativeRun](../SectionConjecture/LogBound/ScalarGates/RelativeRun.lean) · [PureVar](../SectionConjecture/LogBound/ScalarGates/PureVar.lean) · [Modes](../SectionConjecture/LogBound/EndpointFlags/Modes.lean)

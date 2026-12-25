@@ -231,3 +231,44 @@ $$
 Evaluation preserves these products on the ring of absolutely convergent entries, including the inverse entries. If the change at vertex $r$ is $C_r$, covariance says $M_{\rm a}=C_{r+1}M_{\rm b}(1_D\otimes C_r)^{-1}$. Multiplication cancels the adjacent factors. Starting from $C_0=1$ gives $J_{\rm a}=C J_{\rm b}$ and $J_{\rm a}^{-1}=J_{\rm b}^{-1}C^{-1}$ at $w_0=2$. This uses commutation of label changes with fresh mode scalings. Successive gates need not commute.
 
 Finally suppose a larger label set is identified with $P\times\Lambda$ so each group action fixes $P$ and uses the given action on $\Lambda$ independently of $P$. After adding a mode, use $(j,(p,x))\mapsto(p,(j,x))$ on both rows and columns. The extended actions still intertwine. The [transport calculation](../SectionConjecture/LogBound/FrequencySlots/Taylor.lean) gives entries $\delta_{pp'}B_{jx,j'x'}$ in these coordinates. Both diagonal factors have the same block form, as does the extension of the preceding product by the identity. [Block multiplication](../SectionConjecture/LogBound/FrequencySlots/Blocks.lean) retains the single Kronecker delta. Induction therefore gives $1_P\otimes J_r$ at every prefix and inversion gives $1_P\otimes J_r^{-1}$. There is no factor of $|P|$. To apply the [receiver square](../SectionConjecture/LogBound/EndpointFlags/RelativeSquare.lean) one still needs the actual wire identifications, including the mode order and the action on the chosen labels. Equality of dimensions alone supplies none of these identifications.
+
+## 10. Does a passive factor require a product state?
+
+**No.** [Pogate 8–44 and 62–89](../manuscript/pogate.tex) puts the mode register at the origin in the *reference* and asserts the distance identity for every tested point. [Trwindow 360–389](../manuscript/trwindow.tex) uses the full scanned point. Restricting the identity to products of an active point with an origin would leave a gap. Here is a way to retain the whole point through the receiver comparison.
+
+### 10.1. A stationary step with the required labels
+
+Work at the finite place of odd residue characteristic. Let $X$ be the labels after the shared run, including all its Taylor modes. Suppose §9.3 supplies, in simultaneous coordinates on both lists, the block form $1_R\otimes J$ on $R\times X$. The action fixes the $R$ coordinate. Choose one bijection $R\simeq\mathrm{Fin}(d)$ for the nonempty finite passive set. It can be chosen at each cloud index. Use the same bijection for the two products and both reference changes at that index.
+
+At the shared endpoint $w_0=2$ append to the **comparison** a step of width $d$ from this vertex to itself. Keep the endpoint marking on each list separately. The first terminal code satisfies the smallness condition at this vertex by hypothesis. By [FrequencySlots.trivial_port](../SectionConjecture/LogBound/FrequencySlots/Still.lean) the port is the identity. Its [relative version](../SectionConjecture/LogBound/ScalarGates/RelativeRun.lean) is also the identity since $S(2)1S(2)^{-1}=1$. Thus the new run products are exactly $1_d\otimes J_{\rm b}$ and $1_d\otimes J_{\rm a}$. Its action fixes this first coordinate. This introduces no arithmetic operation. The block identity identifies the existing operators in the new coordinates.
+
+The cost of this step vanishes since $|2|_p=1$. Use [total_eq, read and move for the extended run](../SectionConjecture/LogBound/FrequencySlots/Marked.lean) directly. The sum of the cutoffs in the [coarser majorant](../SectionConjecture/LogBound/OrderedBounds/Sum.lean) increases by $d$ and need not give the desired estimate. The original space still has to satisfy the dimension bound in pogate. This argument uses a factor already present. One may repeat it for the retained frequencies, preserving the paths by [PhysicalWindows.family and paths](../SectionConjecture/LogBound/PhysicalWindows/Cloud.lean).
+
+### 10.2. The site at zero and the site at the heating offset
+
+In the generator of pogate the zero leg sees the whole label and all modes. The heated leg at $M$ sees the underlying character. These are different tests. In [TapCoordinates.window](../SectionConjecture/LogBound/TapCoordinates/Schedule.lean) the base is zero. The offset appears at *level* zero of the flag through the site $(m+0u)z$, in the notation of that file. Each [reference chain](../SectionConjecture/LogBound/Flags/Registers.lean) starts at the full group. Restricting the [character](../SectionConjecture/LogBound/EndpointFlags/Read.lean) to that group retains the full character while ignoring all mode indices.
+
+Write $Z$ for the two terminal slots and $F$ for a tap on $X$. On $R\times(X\times Z)$ the tests for an origin on $R$ and the tapped reference at site $t$ are
+$$
+ (t=0\Rightarrow r=r')\ \land\
+ (t=0\Rightarrow (x,z)=(x',z'))\ \land\
+ \bigwedge_{j:\,t=t_j}\pi_j(x)=\pi_j(x').
+$$
+Under the associator this is precisely the test on $(R\times X)\times Z$ from the extended run. Indeed, the two conditions at zero combine into equality of the entire label. At each tap the [quotient](../SectionConjecture/LogBound/EndpointFlags/Flag.lean) depends on the old character alone. This also proves agreement when several sites coincide. [TapWindows.repeated](../SectionConjecture/LogBound/TapWindows/Labels.lean) and [measured](../SectionConjecture/LogBound/TapWindows/Rename.lean) identify the centred points. For the scanned reference use [PhysicalWindows.second](../SectionConjecture/LogBound/PhysicalWindows/Reference.lean) with the stipulated centring, base and realization hypotheses.
+
+A nonzero base on the extended labels could fail. Take $R$ of size two, take distinct $r,r'$ with identical $x,z$, and test at the nonzero base. The repeated origin imposes no equality on $r,r'$ there. A base leg that reads $(r,x)$ at that site would distinguish them.
+
+### 10.3. The two terminal slots and the four distances
+
+Apply the terminal correction on the extended labels. For first and second cutoffs $D,E$, the arithmetic order and the comparison order are related by
+$$
+ (((r,x),j),l)\longmapsto ((r,x),(l,j)),
+ \qquad j\in\mathrm{Fin}(D),\quad l\in\mathrm{Fin}(E).
+$$
+Under the endpoint, code, smallness and convergence hypotheses of [collected_evaluated_arcPairUnit](../SectionConjecture/LogBound/ArcGates/CompositeEval.lean), the evaluated operator and its inverse have the required integral expansions on these labels. For an initial label equivalence as in §9.3, both basic steps intertwine by the same transport calculation, applied a second time with the first Taylor slot retained. The right diagonal $2^{-j}$ on the first slot commutes with the passive relabelling. Keep it in the [actual operation](../SectionConjecture/LogBound/EndpointFlags/ActualGate.lean). This is why the stationary identity above does not imply that the operation from $2$ to $1$ is the identity.
+
+In these coordinates let $P,Q$ be the arc and common relative products extended by the identity on $Z$, and let $M,C$ denote the input and output changes. The [relative square](../SectionConjecture/LogBound/EndpointFlags/RelativeSquare.lean) gives $PM=CQ$. Let $G$ be the actual terminal operation. For any of the four common readings let $x_{\rm b},x_{\rm a}$ be the compatible centred references with the same volume shift. Assume the first terminal code is the tape of the indicated output action, with its independence and degree bounds as in [ActualGate](../SectionConjecture/LogBound/EndpointFlags/ActualGate.lean). The matched paths give $Cx_{\rm b}=x_{\rm a}$ and the two integral expansions give $Gx_{\rm a}=x_{\rm a}$ by the partition argument. For every point $v$ of the enlarged origin component,
+$$
+ d(GPMv,x_{\rm a})=d(CQv,x_{\rm a})=d(Qv,x_{\rm b}).
+$$
+This is [compare_of_collected](../SectionConjecture/LogBound/EndpointFlags/Actual.lean) on the enlarged family. The result uses both isometries on the whole component. It neither discards the passive dimension nor uses a factorization of $v$. The fifth reading $H$ keeps its terminal operation. The arithmetic construction must still supply the same coordinate identifications at the initial point, the gates and the tapped references, as well as the actual endpoint and price hypotheses.
