@@ -144,7 +144,8 @@ theorem exists_forall_mem_span [Smooth p] (hG : IsUnit (Nat.card G : W)) {O : X.
     ht.span_eq_top (hbO.preimage r) σ⁻¹ (inv_ne_one.mpr hσ) _
   have hξ (s : Γ(X, O)) : s ∉ (hO.primeIdealOf ξ).asIdeal ↔ ξ.1 ∈ X.basicOpen s :=
     notMem_primeIdealOf_iff hO ξ s
-  obtain ⟨s, hs, h⟩ := exists_notMem_forall_mem_span (W := W) (K := K) (B := B) (G := G) hBE hG hfree
+  obtain ⟨s, hs, h⟩ := exists_notMem_forall_mem_span (W := W) (K := K) (B := B)
+      (G := G) hBE hG hfree
     (hO.primeIdealOf ξ).asIdeal fun c hc ↦ by
       obtain ⟨s, hs, t, ht, w, hw⟩ := hval c fun s hs ↦ hc s ((hξ s).mpr hs)
       exact ⟨s, (hξ s).mpr hs, t, (hξ t).mpr ht, w, hw⟩
@@ -159,7 +160,8 @@ theorem etale_fromNormalization [Smooth p] [QuasiCompact (r ≫ b)] [QuasiSepara
       haveI := smulCommClass_sectionAction (r ≫ b) (comp_comp ht) ht.map_one ht.map_mul O
     haveI := smulCommClass_sectionAction (r ≫ b) (comp_comp ht) ht.map_one ht.map_mul O
       ∀ σ : G, σ ≠ 1 →
-        Ideal.span (Set.range fun x : integralClosure Γ(X, O) Γ(P, (r ≫ b) ⁻¹ᵁ O) ↦ σ • x - x) = ⊤) :
+        Ideal.span (Set.range fun x : integralClosure Γ(X, O) Γ(P, (r ≫ b) ⁻¹ᵁ O) ↦
+            σ • x - x) = ⊤) :
     Etale ((r ≫ b).fromNormalization ∣_ O) := by
   let _ : Algebra Γ(X, O) Γ(P, (r ≫ b) ⁻¹ᵁ O) := ((r ≫ b).app O).hom.toAlgebra
   let _ := sectionAction (r ≫ b) (comp_comp ht) ht.map_one ht.map_mul O

@@ -12,9 +12,9 @@ valuation rings `R i`, let `X` be a smooth `W`-scheme defined over all `R i`, an
 `X_K` under a finite group of order invertible in `W`. Then `P` extends to a finite étale cover of
 `X` (`exists_extends_of_isDiscreteUnion`).
 
-Indeed, `P` extends to an open subscheme which contains the generic points of the special fibre. This
-extension is defined over some `R i`, where the open subscheme contains all points of codimension at
-most one, and we apply purity of the branch locus to the regular scheme `X_{R i}`.
+Indeed, `P` extends to an open subscheme which contains the generic points of the special fibre.
+This extension is defined over some `R i`, where the open subscheme contains all points of
+codimension at most one, and we apply purity of the branch locus to the regular scheme `X_{R i}`.
 -/
 
 open CategoryTheory Limits AlgebraicGeometry TopologicalSpace
@@ -62,8 +62,8 @@ theorem eq_of_specializes_of_ringKrullDim_le_one {R : Type} [CommRing R] [IsDoma
   rw [← h𝔭, this]
   exact X.fromSpecStalk_closedPoint
 
-/-- A point of the spectrum of a discrete valuation ring `R` other than the closed point is the image
-of the point of `Spec K`, for every field `K` which contains `R`. -/
+/-- A point of the spectrum of a discrete valuation ring `R` other than the closed point is the
+image of the point of `Spec K`, for every field `K` which contains `R`. -/
 theorem eq_map_closedPoint {R K : Type} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
     [Field K] (φ : R →+* K) (hφ : Function.Injective φ) (x : PrimeSpectrum R)
     (hx : x ≠ IsLocalRing.closedPoint R) :
@@ -232,7 +232,8 @@ theorem exists_extends_of_isDiscreteUnion {XK P : Scheme.{0}} {b₀ : XK ⟶ X�
   obtain ⟨U, l, hUc, hTU, hl, V, q, hq₁, hq₂, jV, hV⟩ :=
     exists_opens_extension hbp ht hG T hT hval
   -- descent of the open subscheme
-  obtain ⟨c₀, V₀, m₀, hV₀, hm₁, hm₂, rfl⟩ := exists_opens_stage_union hR.mono hR.exists_mem γ hγ f U hUc
+  obtain ⟨c₀, V₀, m₀, hV₀, hm₁, hm₂, rfl⟩ :=
+      exists_opens_stage_union hR.mono hR.exists_mem γ hγ f U hUc
   -- descent of the cover
   let R' : Set.Ici c₀ → Subring W := fun i ↦ R i
   have hR'm : Monotone R' := fun _ _ h ↦ hR.mono h
@@ -256,7 +257,8 @@ theorem exists_extends_of_isDiscreteUnion {XK P : Scheme.{0}} {b₀ : XK ⟶ X�
   have := hR.isDiscreteValuationRing c
   have := hR.isLocalHom c
   -- the morphisms `X ⟶ X_c ⟶ X_{c₀}`
-  let m : X ⟶ Xc := pullback.lift (pullback.fst _ _) (p ≫ Spec.map (CommRingCat.ofHom (R c).subtype))
+  let m : X ⟶ Xc :=
+      pullback.lift (pullback.fst _ _) (p ≫ Spec.map (CommRingCat.ofHom (R c).subtype))
     (by rw [Category.assoc, ← Spec.map_comp]; exact pullback.condition)
   have hmf : m ≫ pullback.fst _ _ = pullback.fst _ _ := pullback.lift_fst ..
   have hms : m ≫ pc = p ≫ Spec.map (CommRingCat.ofHom (R c).subtype) := pullback.lift_snd ..

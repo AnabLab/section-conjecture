@@ -5,10 +5,10 @@ import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
 /-!
 # Torsors under finite groups, on field-valued points
 
-For a finite étale morphism `r : P ⟶ X` with an action of a finite group `G` on `P` over `X`, being a
-`G`-torsor (up to surjectivity) is a condition on field-valued points: `G` acts simply transitively
-on the nonempty fibres of `P(k) → X(k)`, for all fields `k`. In this form it is easily transported
-along base changes.
+For a finite étale morphism `r : P ⟶ X` with an action of a finite group `G` on `P` over `X`, being
+a `G`-torsor (up to surjectivity) is a condition on field-valued points: `G` acts simply
+transitively on the nonempty fibres of `P(k) → X(k)`, for all fields `k`. In this form it is easily
+transported along base changes.
 
 * `IsTorsorAction`: this condition.
 * `IsTorsorAction.of_isIso`: it holds if `∐ P → P ×_X P` is an isomorphism.
@@ -171,7 +171,8 @@ theorem exists_opens_eq [LocallyOfFiniteType r] [FormallyUnramified r] {Z : Sche
 /-- **Invariant functions descend.** -/
 theorem exists_app_eq [IsAffineHom r] [LocallyOfFiniteType r] [FormallyUnramified r] [Flat r]
     [Surjective r] {O : X.Opens} (hO : IsAffineOpen O) (x : Γ(P, r ⁻¹ᵁ O))
-    (hx : ∀ g, (a g).appLE (r ⁻¹ᵁ O) (r ⁻¹ᵁ O) (by rw [← Scheme.Hom.comp_preimage, ht.comp]) x = x) :
+    (hx : ∀ g, (a g).appLE (r ⁻¹ᵁ O) (r ⁻¹ᵁ O)
+        (by rw [← Scheme.Hom.comp_preimage, ht.comp]) x = x) :
     ∃ y, r.app O y = x := by
   let P' := r ⁻¹ᵁ O
   have hP' : IsAffineOpen P' := hO.preimage r

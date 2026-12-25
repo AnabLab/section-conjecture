@@ -20,9 +20,9 @@ l.103–108):
   Cor. 3.9).
 
 The last is proved in `CoverSpecialization/`, from the finite étale covers of proper schemes over
-henselian rings and purity of the branch locus. The first is proved from the field of the open normal subgroup
-(`exists_galoisField_of_openNormalSubgroup`) and two standard results on Galois covers of curves
-(`Standard/GaloisCurveCover.lean`).
+henselian rings and purity of the branch locus. The first is proved from the field of the open
+normal subgroup (`exists_galoisField_of_openNormalSubgroup`) and two standard results on Galois
+covers of curves (`Standard/GaloisCurveCover.lean`).
 -/
 
 noncomputable section

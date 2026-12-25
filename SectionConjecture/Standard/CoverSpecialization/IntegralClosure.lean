@@ -122,7 +122,8 @@ theorem exists_notMem_forall_mem_span [IsDomain W] [ValuationRing W] [IsFraction
       inferInstance
   have hint (z : E) : ∃ w : W, w ≠ 0 ∧ IsIntegral C (algebraMap W E w * z) := by
     obtain ⟨⟨_, w, hw, rfl⟩, h⟩ := (Algebra.IsIntegral.isIntegral (R := B) z
-      ).exists_multiple_integral_of_isLocalization (Algebra.algebraMapSubmonoid C (nonZeroDivisors W))
+      ).exists_multiple_integral_of_isLocalization
+          (Algebra.algebraMapSubmonoid C (nonZeroDivisors W))
     refine ⟨w, nonZeroDivisors.ne_zero hw, ?_⟩
     rw [Submonoid.smul_def, Algebra.smul_def, ← IsScalarTower.algebraMap_apply W C E] at h
     exact h

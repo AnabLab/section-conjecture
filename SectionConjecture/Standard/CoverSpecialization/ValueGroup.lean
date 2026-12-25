@@ -120,7 +120,8 @@ theorem exists_mul_eq_of_smooth_of_isPushout {R W A C : Type*} [CommRing R] [IsD
       rw [Ideal.mem_comap, Ideal.mem_comap, ← IsScalarTower.algebraMap_apply,
         IsScalarTower.algebraMap_apply R W C]
       exact hξ.1.2 (Ideal.mem_map_of_mem _ hx')
-    · obtain ⟨P, hPξ, hP, hPp⟩ := Ideal.exists_ideal_le_liesOver_of_le (p := p) (q := ξ.under A) ξ hpq
+    · obtain ⟨P, hPξ, hP, hPp⟩ := Ideal.exists_ideal_le_liesOver_of_le (p := p)
+        (q := ξ.under A) ξ hpq
       have hmem : algebraMap W C (algebraMap R W π) ∈ P := by
         have := hle (Ideal.mem_map_of_mem _
           (hπ.maximalIdeal_eq ▸ Ideal.mem_span_singleton_self π :
@@ -138,7 +139,8 @@ theorem exists_mul_eq_of_smooth_of_isPushout {R W A C : Type*} [CommRing R] [IsD
       rw [hPp.over]
       exact Ideal.comap_mono this
   have h (s : A) : s ∉ ξ.under A ↔ algebraMap A C s ∉ ξ := Iff.rfl
-  rcases exists_mul_eq_of_smooth_of_isDiscreteValuationRing _ hq c with ⟨s, hs, h0⟩ | ⟨s, hs, t, ht, w, hw⟩
+  rcases exists_mul_eq_of_smooth_of_isDiscreteValuationRing _ hq c with ⟨s, hs, h0⟩ |
+      ⟨s, hs, t, ht, w, hw⟩
   · exact .inl ⟨_, hs, by rw [← map_mul, h0, map_zero]⟩
   · refine .inr ⟨_, hs, _, ht, algebraMap R W w, ?_⟩
     rw [← map_mul, hw, map_mul, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]

@@ -4,8 +4,8 @@ import OAI.ArithmeticGeometry.Models.SpreadingOut.TensorDomain
 /-!
 # Descent of torsors along extensions of algebraically closed fields
 
-A flat, surjective, open morphism with geometrically connected fibres controls the finite étale covers
-of its target. This applies to base change along an extension of algebraically closed fields.
+A flat, surjective, open morphism with geometrically connected fibres controls the finite étale
+covers of its target. This applies to base change along an extension of algebraically closed fields.
 Torsors descend along such morphisms as soon as the underlying cover does.
 -/
 

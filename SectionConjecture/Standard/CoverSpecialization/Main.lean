@@ -4,9 +4,9 @@ import SectionConjecture.Standard.CoverSpecialization.NoetherianModel
 /-!
 # Extension of torsors over strictly henselian rings
 
-A torsor over a geometric fibre of a smooth proper scheme over a strictly henselian ring `A`, under a
-finite group of order invertible in `A`, extends to a finite étale cover. We define the scheme over
-a Noetherian ring and use the extension over a valuation ring which dominates the image of `A`.
+A torsor over a geometric fibre of a smooth proper scheme over a strictly henselian ring `A`, under
+a finite group of order invertible in `A`, extends to a finite étale cover. We define the scheme
+over a Noetherian ring and use the extension over a valuation ring which dominates the image of `A`.
 -/
 
 open CategoryTheory Limits AlgebraicGeometry TopologicalSpace

@@ -5,8 +5,8 @@ import SectionConjecture.Standard.CoverSpecialization.Normalization
 # The generic points of the special fibre
 
 For a smooth scheme over a valuation ring `W` which is a union of discrete valuation rings, defined
-over all of them, we find finitely many points of the special fibre which generize all its points and
-where all functions are constants times units.
+over all of them, we find finitely many points of the special fibre which generize all its points
+and where all functions are constants times units.
 -/
 
 open CategoryTheory Limits AlgebraicGeometry TopologicalSpace

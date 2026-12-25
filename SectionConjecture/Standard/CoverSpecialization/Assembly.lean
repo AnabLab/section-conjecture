@@ -137,7 +137,8 @@ theorem exists_extends_of_isAlgebraic (V : ValuationSubring K) (g : D →+* V) [
       exact (Algebra.IsAlgebraic.isAlgebraic (R := D) b).isIntegral
     · have : 𝟙 _ = stageMap f (algebraMap D K) (algebraMap D K) (RingHom.id K) rfl :=
         eq_stageMap _ _ _ _ _ _ (Category.id_comp _)
-          ((Category.id_comp _).trans ((congrArg _ (Spec.map_id _)).trans (Category.comp_id _)).symm)
+          ((Category.id_comp _).trans ((congrArg _ (Spec.map_id _)).trans
+              (Category.comp_id _)).symm)
       rw [← this]
       exact ⟨P, r, inferInstance, inferInstance, 𝟙 _, .of_horiz_isIso ⟨by simp⟩⟩
   obtain ⟨W, hW, t, hWt⟩ := exists_valuationSubring_discrete (F := F) hD V g hg
@@ -221,7 +222,8 @@ theorem extends_valuationSubring {D L : Type} [CommRing D] [IsDomain D] [IsLocal
   have hinj : Function.Injective (V.subtype.comp g) := Subtype.val_injective.comp hg
   let _ : Algebra D L := (V.subtype.comp g).toAlgebra
   let _ : Algebra F L := (IsFractionRing.lift hinj).toAlgebra
-  have : IsScalarTower D F L := .of_algebraMap_eq fun d ↦ (IsFractionRing.lift_algebraMap hinj d).symm
+  have : IsScalarTower D F L := .of_algebraMap_eq fun d ↦
+      (IsFractionRing.lift_algebraMap hinj d).symm
   let K := algebraicClosure F L
   have : IsAlgClosure F K := algebraicClosure.isAlgClosure F L
   have : IsAlgClosed K := IsAlgClosure.isAlgClosed F

@@ -15,9 +15,10 @@ in `E`.
 `exists_mem_span_smul_sub`: `G` acts freely on `N` over a neighbourhood of `ξ`.
 
 This replaces Abhyankar's lemma: since the value group of `K` is divisible, the extension is
-unramified at `ξ`. Concretely, let `σ ≠ 1` act trivially modulo a prime `M` of `N` over `ξ`. There is
-`z ∈ E` with `∑ₖ σᵏ z = 0`, not vanishing at the generization of `M`. After division by an element of
-`K` it is a unit at `M`, and then `∑ₖ σᵏ z ≡ ord(σ) z` is a unit at `M` too, which is absurd.
+unramified at `ξ`. Concretely, let `σ ≠ 1` act trivially modulo a prime `M` of `N` over `ξ`. There
+is `z ∈ E` with `∑ₖ σᵏ z = 0`, not vanishing at the generization of `M`. After division by an
+element of `K` it is a unit at `M`, and then `∑ₖ σᵏ z ≡ ord(σ) z` is a unit at `M` too, which is
+absurd.
 -/
 
 namespace SectionConjecture.Standard.CoverSpecialization
@@ -128,7 +129,8 @@ theorem exists_aeval_eq_zero_coeff_notMem (hinj : Function.Injective (algebraMap
   let r : C[X] := ∑ i ∈ I, Polynomial.C (S i * t i * algebraMap W C (e i)) * X ^ i
   have hr {i : ℕ} (hi : i ∈ I) : r.coeff i = S i * t i * algebraMap W C (e i) := by
     simp only [r, finsetSum_coeff, coeff_C_mul_X_pow]
-    rw [Finset.sum_eq_single i (fun j _ hj ↦ ite_eq_right hj.symm) (fun h ↦ (h hi).elim), ite_eq_left rfl]
+    rw [Finset.sum_eq_single i (fun j _ hj ↦ ite_eq_right hj.symm)
+        (fun h ↦ (h hi).elim), ite_eq_left rfl]
   have hem : e m = 1 := by
     have := he m hm
     exact (mul_left_cancel₀ hwm (by rw [← this, mul_one])).symm
@@ -240,7 +242,8 @@ theorem exists_mem_span_smul_sub {K : Type*} [Field K] [IsAlgClosed K] [Algebra 
     have hqz : q.eval (ev z) = 0 := by
       rw [eval_map, ← hom_eval₂]
       exact (congrArg ev hp).trans (map_zero _)
-    obtain ⟨i, j, hij, hqi, hqj, h⟩ := _root_.SectionConjecture.exists_valuation_coeff_eq_mul_pow V.valuation hq
+    obtain ⟨i, j, hij, hqi, hqj, h⟩ :=
+        _root_.SectionConjecture.exists_valuation_coeff_eq_mul_pow V.valuation hq
       hz hqz
     simp only [q, coeff_map] at hqi hqj h
     obtain ⟨a, ha, hai⟩ := hvalC _ hqi

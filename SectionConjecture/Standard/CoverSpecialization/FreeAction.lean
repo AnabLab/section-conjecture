@@ -8,8 +8,8 @@ import Mathlib.RingTheory.Flat.Basic
 /-!
 # Quotients by free actions of finite groups are finite étale
 
-Let a finite group `G` act on a ring `N` with ring of invariants `A`. If the action is free, i.e. for
-`σ ≠ 1` the elements `σ x - x` generate the unit ideal, then `N` is finite étale over `A`
+Let a finite group `G` act on a ring `N` with ring of invariants `A`. If the action is free, i.e.
+for `σ ≠ 1` the elements `σ x - x` generate the unit ideal, then `N` is finite étale over `A`
 (Chase–Harrison–Rosenberg). No finiteness is assumed.
 -/
 

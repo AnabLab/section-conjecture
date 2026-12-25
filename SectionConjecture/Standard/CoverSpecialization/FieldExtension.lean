@@ -150,7 +150,8 @@ theorem exists_iso_pullback_of_eq {R κ : Type} [CommRing R] [StrictHenselian R]
   have h₁ := isPullback_lift (IsPullback.of_hasPullback q (i ≫ b₁))
   have h₂ : IsPullback (pullback.fst q (i ≫ b₁)) (pullback.snd q (i ≫ b₁)) q (i ≫ b₂) :=
     hb ▸ IsPullback.of_hasPullback q (i ≫ b₁)
-  obtain ⟨e, he, -⟩ := (controlsCovers_closedFiber ρ f h).exists_iso (pullback.snd q b₁) (pullback.snd q b₂)
+  obtain ⟨e, he, -⟩ :=
+      (controlsCovers_closedFiber ρ f h).exists_iso (pullback.snd q b₁) (pullback.snd q b₂)
     h₁ (isPullback_lift h₂) (Iso.refl _) (Category.id_comp _)
   exact ⟨e, he⟩
 

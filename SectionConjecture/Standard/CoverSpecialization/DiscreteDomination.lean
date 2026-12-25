@@ -352,7 +352,8 @@ theorem exists_valuationSubring_discrete (hD : ¬ IsField D) (V : ValuationSubri
   · intro z hz
     let F' : Subalgebra D K :=
       { (algebraMap F K).range.toSubsemiring with
-        algebraMap_mem' := fun d ↦ ⟨algebraMap D F d, (IsScalarTower.algebraMap_apply D F K d).symm⟩ }
+        algebraMap_mem' := fun d ↦ ⟨algebraMap D F d,
+            (IsScalarTower.algebraMap_apply D F K d).symm⟩ }
     refine (Algebra.adjoin_le (S := F') ?_) hz
     intro z hz
     obtain ⟨y, -, rfl⟩ := Finset.mem_image.mp hz
