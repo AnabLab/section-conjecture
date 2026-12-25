@@ -991,7 +991,8 @@ class ExtraCache(unittest.TestCase):
 
 class CiDeps(unittest.TestCase):
     def test_left_out_and_fetched_again(self):
-        """The project imports P.A, which imports P.B. P.C and P.D are left out, until it imports P.C."""
+        """The project imports P.A, which imports P.B. P.C and P.D are left out, until it imports P.C.
+        P.E is left out until the project imports the patched file, which is there but not compiled."""
         def git(folder, *a):
             return subprocess.run(["git", "-C", folder, *a], check=True, capture_output=True, text=True).stdout
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()), \
@@ -1001,7 +1002,7 @@ class CiDeps(unittest.TestCase):
             tmp = os.path.realpath(tmp)
             up, packages = os.path.join(tmp, "up"), os.path.join(tmp, "packages")
             files = {"src/P/A.lean": "import P.B\n", "src/P/B.lean": "", "src/P/C.lean": "import P.D\n",
-                     "src/P/D.lean": "import P.A\n", "paper.pdf": "x", "lakefile.toml": 'srcDir = "src"\n',
+                     "src/P/D.lean": "import P.A\n", "src/P/E.lean": "", "paper.pdf": "x", "lakefile.toml": 'srcDir = "src"\n',
                      "Patched.lean": "old\n"}
             for f, text in files.items():
                 os.makedirs(os.path.dirname(os.path.join(up, f)), exist_ok=True)
@@ -1015,7 +1016,7 @@ class CiDeps(unittest.TestCase):
             package = os.path.join(packages, "p")
             git(tmp, "clone", "-q", f"file://{up}", package)
             with open(os.path.join(package, "Patched.lean"), "w") as out:
-                out.write("new\n")
+                out.write("import P.E\n")
             os.makedirs(os.path.join(package, ".lake/build/lib/lean/P"))
             outputs = [os.path.join(package, ".lake/build/lib/lean/P", f) for f in ("A.olean", "C.olean")]
             for f in outputs:
@@ -1024,7 +1025,7 @@ class CiDeps(unittest.TestCase):
             before = git(package, "status", "--porcelain", "-uno")
             needed = {os.path.join(package, "src/P", f) for f in ("A.lean", "B.lean")}
             gone = ci_deps.slim(package, needed, {outputs[0]})
-            self.assertEqual(gone, ["src/P/C.lean", "src/P/D.lean"])
+            self.assertEqual(gone, ["src/P/C.lean", "src/P/D.lean", "src/P/E.lean"])
             self.assertEqual([os.path.exists(f) for f in outputs], [True, False])
             ci_deps.forget_contents(package)
             self.assertEqual(git(package, "status", "--porcelain", "-uno"), before)
@@ -1047,6 +1048,9 @@ class CiDeps(unittest.TestCase):
             with open(os.path.join(package, "src/P/D.lean")) as f:
                 self.assertEqual(f.read(), "import P.A\n")
             self.assertEqual(sources("P.C"), 0)
+            self.assertEqual(sources("P.A", "Patched"), 1)
+            self.assertTrue(os.path.exists(os.path.join(package, "src/P/E.lean")))
+            self.assertEqual(sources("Patched"), 0)
             self.assertEqual(git(package, "status", "--porcelain", "-uno"), before)
             self.assertEqual(git(package, "ls-files", "-v", "paper.pdf"), "S paper.pdf\n")
 

@@ -20,6 +20,7 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete
 import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
 import Mathlib.RepresentationTheory.Homological.ContCohomology.LowDegree
 import SectionConjecture.Standard.CycloLevels
+import SectionConjecture.Standard.FiniteLocalDualityOne
 
 /-!
 # Local Tate duality and global reciprocity for `V_pA` (statements)
@@ -993,8 +994,8 @@ theorem eq_zero_of_forall_inv_cup_eq_zero {n : ℕ} [NeZero (n : L)]
     {M M' : TopRep ℤ (Field.absoluteGaloisGroup L)} (hM : IsSmoothDiscrete ℤ M)
     (hM' : IsSmoothDiscrete ℤ M') [Finite M] [Finite M'] (β : TopPairing M M' (muRep L n))
     (hl : ∀ a, (∀ b, β.bil a b = 0) → a = 0) (hr : ∀ b, (∀ a, β.bil a b = 0) → b = 0)
-    (x : continuousCohomology 1 M) (hx : ∀ y, inv L n (β.cup 1 1 x y) = 0) : x = 0 := by
-  sorry
+    (x : continuousCohomology 1 M) (hx : ∀ y, inv L n (β.cup 1 1 x y) = 0) : x = 0 :=
+  eq_zero_of_forall_inv_cup_eq_zero_of_finite hM hM' β hl hr x hx
 
 end FiniteDuality
 
