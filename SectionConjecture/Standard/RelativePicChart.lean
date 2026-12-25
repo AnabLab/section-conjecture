@@ -1,5 +1,6 @@
 import SectionConjecture.Standard.RelativePicFunctor
 import SectionConjecture.Standard.ReducedCurvePicZero
+import SectionConjecture.Standard.RelativePicSemicontinuity
 import OAI.NumberTheory.Transcendence.Geo.Proj.BaseChange
 
 /-!
@@ -227,8 +228,8 @@ Searched Mathlib and openai/math: openai/math's `ModSh.FiberDim.baseChange` trea
 dimension over a noetherian affine base; no semicontinuity statement. -/
 theorem isOpen_hasFibreH_one_zero {R : Type} [CommRing R] [IsNoetherianRing R]
     (𝒳 : SFT (Spec (.of R))) [IsProper 𝒳.π] [Flat 𝒳.π] {T : Over (Spec (.of R))}
-    (L : Lines 𝒳 T) : IsOpen {t : T.left | HasFibreH 𝒳 L t 1 0} := by
-  sorry
+    (L : Lines 𝒳 T) : IsOpen {t : T.left | HasFibreH 𝒳 L t 1 0} :=
+  isOpen_setOf_fibreH_zero 𝒳 L 1
 
 /-- (Piece (b3) of `RelPic.exists_isOpenChart`.) Cohomology and base change
 where `h¹ = 0`: let `D, D′` be relative divisors of degree `g` over `T` with
