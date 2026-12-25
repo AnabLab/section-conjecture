@@ -18,11 +18,21 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`MetroRed`](../SectionConjecture/PartI/MetroRed.lean) · [`SplitNorm`](../SectionConjecture/PartI/SplitNorm.lean) · [`SplitRank`](../SectionConjecture/PartI/SplitRank.lean)
 
+### §§4–5 · [Which field gives the Kummer norm at a completion?](Proof-QuotientNorm.md)
+
+[splitlocal](../manuscript/splitlocal.tex) · [splitglobal](../manuscript/splitglobal.tex)
+
+[KummerGraphGeom](../SectionConjecture/PartI/KummerGraphGeom.lean) · [KummerPairs](../SectionConjecture/PartI/KummerPairs.lean) · [LocalCoverQuotient](../SectionConjecture/PartI/LocalCoverQuotient.lean)
+
 ### §5 · [How many classes at a finite level come from integral classes on the tower?](Proof-CohomologySpecialization.md)
 
 [splitglobal](../manuscript/splitglobal.tex)
 
 [Approximation](../SectionConjecture/PartI/Approximation.lean) · [CohomologySpecialization](../SectionConjecture/PartI/CohomologySpecialization.lean) · [UniformIwasawa](../SectionConjecture/Standard/UniformIwasawa.lean) · [UniformQuotientRank](../SectionConjecture/PartI/UniformQuotientRank.lean)
+
+### §5 · [How much global cohomology survives at one place?](Proof-FiniteLocalization.md)
+
+[Counting with finite coefficients](Proof-FiniteLocalization.md#2-the-image-at-one-completion-with-finite-coefficients) · [Uniform lifting loss](Proof-FiniteLocalization.md#3-the-loss-in-lifting-classes-is-bounded-for-this-cover) · [Rational duality](Proof-FiniteLocalization.md#4-check-of-the-integral-to-rational-identification-in-the-manuscript)
 
 ### §5 · [How one regular pairing gives growth at every sufficiently large new level](Proof-GlobalTower.md)
 
@@ -134,6 +144,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Statement`](../SectionConjecture/LogBound/Statement.lean) · [`Main`](../SectionConjecture/LogBound/Main.lean) · [`Existence`](../SectionConjecture/LogBound/JointInputs/Existence.lean) · [`Main`](../SectionConjecture/PartI/Main.lean) · [`Pi1`](../SectionConjecture/Curves/Pi1.lean) · [`Statement`](../SectionConjecture/Statement.lean)
 
+### Formalization notes on §§19, 21, 23 and Appendix A · [How can the window comparison use the original disk scale?](Proof-NativePanel.md)
+
+[Auxiliary estimate](Proof-NativePanel.md#2-change-units-only-in-the-auxiliary-estimate) · [Uniform accuracy](Proof-NativePanel.md#3-a-uniform-choice-for-the-whole-book)
+
 ### Formalization notes on §§14, 16, 20–23 · [How to match reading units, paired labels and exact scores](Proof-ReceiverUnits.md)
 
 [trmark](../manuscript/trmark.tex) · [trperiod](../manuscript/trperiod.tex) · [trwindow](../manuscript/trwindow.tex) · [trchoice](../manuscript/trchoice.tex) · [fxstart](../manuscript/fxstart.tex)
@@ -153,6 +167,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 [trperiod](../manuscript/trperiod.tex) · [trmark](../manuscript/trmark.tex) · [trmean](../manuscript/trmean.tex) · [trsync](../manuscript/trsync.tex)
 
 [Constants](../SectionConjecture/LogBound/MarkedCentres/Constants.lean) · [Receivers](../SectionConjecture/LogBound/MarkedCentres/Receivers.lean) · [Embedding](../SectionConjecture/LogBound/PeriodBoxes/Embedding.lean) · [Schedule](../SectionConjecture/LogBound/JointInputs/Schedule.lean)
+
+### Formalization notes on §§14–17 · [Which polynomial coefficients enter the path substitution?](Proof-PolynomialCoordinates.md)
+
+[Integral conversion](Proof-PolynomialCoordinates.md#3-integral-conversion-and-where-to-put-it) · [Rank charts](Proof-PolynomialCoordinates.md#4-three-uses-in-the-rank-charts) · [Varying probe](Proof-PolynomialCoordinates.md#5-the-varying-probe-still-reads-the-actual-polynomial)
 
 ### Formalization notes on §§12–18 and 20 · [How early can the column counts and the band width be fixed?](Proof-Bands.md)
 
