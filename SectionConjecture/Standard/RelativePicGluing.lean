@@ -214,7 +214,8 @@ theorem exists_isOpenChart {R : Type} [CommRing R] [IsDomain R]
   obtain ⟨H, Z, 𝒟, h𝒟⟩ := exists_isUniversalDivisor 𝒳 hd (ReducedCurve.h1 (specialFibre 𝒳))
   have := IsUniversalDivisor.smooth 𝒳 hd h𝒟
   obtain ⟨Z₀, i₀, hi₀, h1⟩ := exists_isRelDivisor_hasFibreH 𝒳 hd ν hν hh
-  obtain ⟨W, j, -, -, hc, hW, hW'⟩ := exists_isOpenChart_of_isUniversalDivisor 𝒳 hd s h𝒟 hi₀ h1
+  obtain ⟨W, j, -, -, hc, hW, hW'⟩ := exists_isOpenChart_of_isUniversalDivisor 𝒳 hd s ν hν hh h𝒟
+    hi₀ h1
   exact ⟨W, _, hc, hW, hW'⟩
 
 /-- (Piece (c) of `RelPic.exists_representsZero_of_h1_eq`.) Let `R` be a

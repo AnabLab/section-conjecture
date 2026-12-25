@@ -47,7 +47,8 @@ variable {κ : Type} [Field κ] {X : SchFT κ} {V : Type} [Fintype V] {C : V →
 
 /-- **Standard result.** (Piece (b7) of `RelPic.exists_isOpenChart`.) Let `X` be a reduced
 connected proper curve over an algebraically closed field `κ`, with normalizations
-`ν_v : C_v → X` of its components. A line bundle `L` on `X` is algebraically trivial exactly when
+`ν_v : C_v → X` of its components, such that `h¹(𝒪_X) = Σ_v h¹(𝒪_{C_v})`. A line bundle `L` on `X`
+is algebraically trivial exactly when
 `ν_v^* L` has degree `0` for every `v`, that is, Euler characteristic equal to that of `𝒪_{C_v}`
 (Riemann–Roch on `C_v`).
 
@@ -55,13 +56,16 @@ BLR §9.2, Corollary 13, p. 251: `Pic⁰_{X/κ}` consists of the elements of `Pi
 degree on each irreducible component of `X` is `0`.
 One direction: degrees are locally constant in connected flat families. The other:
 `Pic⁰_{X/κ}` is a connected scheme of finite type carrying a universal line bundle
-(as `X(κ) ≠ ∅`), which links `L` to `𝒪_X`.
+(as `X(κ) ≠ ∅`), which links `L` to `𝒪_X`. BLR state this without the hypothesis on `h¹`; under it,
+the statement also follows from two facts that section-worker states for #2231: a class with
+trivial pullbacks to all `C_v` is trivial, and an algebraically trivial class on one `C_v` lifts
+to an algebraically trivial class on `X` with trivial pullbacks to the other components.
 Searched Mathlib and openai/math: openai/math has `PicCore.AlgTrivial` and representability of
 `Pic⁰` for smooth curves (`PicCore.Picard.exists_rep`), but no multidegree criterion for singular
 curves. -/
 theorem algTrivial_iff [IsAlgClosed κ] [IsProper X.π] [IsReduced X.X] [ConnectedSpace X.X]
     (hd : topologicalKrullDim X.X = 1) (ν : ∀ v, (C v).toSFT ⟶ X) (hν : IsNormalization ν)
-    (L : X.X.Pic) :
+    (hh : h1 X = ∑ v, h1 (C v).toSFT) (L : X.X.Pic) :
     PicCore.AlgTrivial X L ↔ ∀ v, ∃ M : (C v).toSFT.X.Line,
       (C v).toSFT.X.pic M = (ν v).hom.picMap L ∧
         ModSh.euler M.toMod (C v).toSFT.π = ModSh.euler (RingSh.free (C v).toSFT.X.𝒪 Unit)
@@ -296,10 +300,11 @@ theorem exists_isRelDivisor_hasFibreH [HenselianLocalRing R]
       ∀ t, HasFibreH 𝒳 (divLine 𝒳 hi) t 1 0 := by
   sorry
 
-/-- (Open neutral locus, for `RelPic.exists_isOpenChart`.) Under the
-hypotheses of `RelPic.exists_isUniversalDivisor`, let `D` be a relative divisor of degree `g`
-over `T` and `D₀` one over `R`. The points of `T` where `𝒪(D − D₀)` is algebraically trivial on
-the geometric fibres form an open set.
+/-- (Open neutral locus, for `RelPic.exists_isOpenChart`.) Under the hypotheses of
+`RelPic.exists_isUniversalDivisor`, with an algebraically closed residue field and
+`h¹(𝒪_{X_s}) = Σ_v h¹(𝒪_{C_v})` for the normalizations `ν_v : C_v → X_s` of the components, let
+`D` be a relative divisor of degree `g` over `T` and `D₀` one over `R`. The points of `T` where
+`𝒪(D − D₀)` is algebraically trivial on the geometric fibres form an open set.
 
 Proof (roed-math, #1937): over the generic point of `R` the degree is `0`, so `𝒪(D − D₀)` is
 algebraically trivial on the smooth connected fibres. Over the closed point, by
@@ -307,9 +312,13 @@ algebraically trivial on the smooth connected fibres. Over the closed point, by
 on the components of `X_s`. The components of `X′_s` are disjoint and open, so the multidegree
 is locally constant on `T_s`: the non-neutral points form a closed subset of `T_s`, hence of
 `T`. -/
-theorem exists_neutralAt_locus [IsProjective 𝒳.π] [Flat 𝒳.π] [GeometricallyConnected 𝒳.π]
-    [GeometricallyReduced 𝒳.π] [Smooth (genericFibre 𝒳).π]
-    (hd : topologicalKrullDim (specialFibre 𝒳).X = 1) {g : ℕ} {T : Over (Spec (.of R))}
+theorem exists_neutralAt_locus [IsAlgClosed (IsLocalRing.ResidueField R)] [IsProjective 𝒳.π]
+    [Flat 𝒳.π] [GeometricallyConnected 𝒳.π] [GeometricallyReduced 𝒳.π] [Smooth (genericFibre 𝒳).π]
+    (hd : topologicalKrullDim (specialFibre 𝒳).X = 1)
+    {V : Type} [Fintype V] {C : V → SmoothProjCurve (IsLocalRing.ResidueField R)}
+    (ν : ∀ v, (C v).toSFT ⟶ specialFibre 𝒳) (hν : ReducedCurve.IsNormalization ν)
+    (hh : ReducedCurve.h1 (specialFibre 𝒳) = ∑ v, ReducedCurve.h1 (C v).toSFT) {g : ℕ}
+    {T : Over (Spec (.of R))}
     {Z Z₀ : Scheme.{0}} {i : Z ⟶ pullback 𝒳.π T.hom}
     {i₀ : Z₀ ⟶ pullback 𝒳.π (RelPic.over (SFT.base (Spec (.of R)))).hom}
     (hi : IsRelDivisor 𝒳 g i) (hi₀ : IsRelDivisor 𝒳 g i₀) :
@@ -317,7 +326,7 @@ theorem exists_neutralAt_locus [IsProjective 𝒳.π] [Flat 𝒳.π] [Geometrica
   sorry
 
 /-- (Piece (b8) of `RelPic.exists_isOpenChart`.) Under the hypotheses of
-`RelPic.exists_isUniversalDivisor`, let `𝒟` be a universal relative divisor over a smooth
+`RelPic.exists_neutralAt_locus`, let `𝒟` be a universal relative divisor over a smooth
 `H = Div^g(X′/R)`, with `g = h¹(𝒪_{X_s})`, and `D₀` a relative divisor of degree `g` over `R` with
 `h¹(𝒪(D₀)) = 0` on both fibres. Let `W ⊆ H` be the open set of divisors `D` with `h¹(𝒪(D)) = 0`
 and `𝒪(D − D₀)` neutral. With the family `𝒪(D − D₀)` normalized along `s`, `W` is an open chart;
@@ -330,9 +339,13 @@ universality of `𝒟`. For a neutral based `L` on `𝒳 ×_R T`, the locus is w
 `h¹ = 0`, so that its direct image is a line bundle compatible with base change, and where the
 zero scheme of the evaluation section is finite and lies in `X′`
 (`RelPic.exists_isRelDivisor_locus`). -/
-theorem exists_isOpenChart_of_isUniversalDivisor [IsProjective 𝒳.π] [Flat 𝒳.π]
-    [GeometricallyConnected 𝒳.π] [GeometricallyReduced 𝒳.π] [Smooth (genericFibre 𝒳).π]
-    (hd : topologicalKrullDim (specialFibre 𝒳).X = 1) (s : SFT.base _ ⟶ 𝒳)
+theorem exists_isOpenChart_of_isUniversalDivisor [IsAlgClosed (IsLocalRing.ResidueField R)]
+    [IsProjective 𝒳.π] [Flat 𝒳.π] [GeometricallyConnected 𝒳.π] [GeometricallyReduced 𝒳.π]
+    [Smooth (genericFibre 𝒳).π] (hd : topologicalKrullDim (specialFibre 𝒳).X = 1)
+    (s : SFT.base _ ⟶ 𝒳)
+    {V : Type} [Fintype V] {C : V → SmoothProjCurve (IsLocalRing.ResidueField R)}
+    (ν : ∀ v, (C v).toSFT ⟶ specialFibre 𝒳) (hν : ReducedCurve.IsNormalization ν)
+    (hh : ReducedCurve.h1 (specialFibre 𝒳) = ∑ v, ReducedCurve.h1 (C v).toSFT)
     {H : SFT (Spec (.of R))} [Smooth H.π] {Z Z₀ : Scheme.{0}}
     {𝒟 : Z ⟶ pullback 𝒳.π (RelPic.over H).hom}
     (h𝒟 : IsUniversalDivisor 𝒳 (ReducedCurve.h1 (specialFibre 𝒳)) H 𝒟)
