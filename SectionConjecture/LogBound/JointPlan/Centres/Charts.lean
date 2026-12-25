@@ -16,7 +16,7 @@ noncomputable section
 
 open OAI.NumberTheory.Transcendence PeriodBounds Groups DigitWindows
 open OAI.AlgebraicGeometry.ZilberPink Nonstandard Grid ValuedLattice
-open scoped Alphabet
+open scoped Alphabet Matrix
 open MarkedWires Flags Ranks Register
 
 /-- The matrix whose column `j` is the coordinate vector at `σ j`. -/
@@ -566,9 +566,10 @@ theorem phLabels_injective : Function.Injective (phLabels (L := L) (h := h) (d :
 
 variable {a s w}
 
-theorem shift_select_injective {K : Region} {Ds : Type} [Fintype Ds] {τ : Ds → Source L h d R}
-    (hτ : Function.Injective τ) (σ : Request h d ⊕ Coeff h d R → L.α → ℤ) :
-    Function.Injective (mv (R := ℤ) (shift σ * select τ) : Columns Ds K → _) := by
+theorem shift_select_injective {M : Type} [AddCommGroup M] {Ds : Type} [Fintype Ds]
+    {τ : Ds → Source L h d R} (hτ : Function.Injective τ)
+    (σ : Request h d ⊕ Coeff h d R → L.α → ℤ) :
+    Function.Injective (mv (R := ℤ) (shift σ * select τ) : (Ds → M) → _) := by
   intro x y hxy
   rw [mul_mv, mul_mv] at hxy
   exact mv_select_injective hτ (mv_shift_injective σ hxy)
@@ -769,6 +770,105 @@ def phChart (hc : ∀ j, (e j).frame.c = 0) : RankTests.Chart (a.labels s w).lef
         exact ⟨x, ((S.shortLabels _).injective hx)⟩)
 
 end Rows
+
+section Complex
+
+variable {S : Shape} {K : Region} {h d R : ℕ} {L : FI} {c : Central S K h d}
+  (e : Presentation c L R) {Ds DI Dh : Type} [Fintype Ds] [Fintype DI] [Fintype Dh]
+
+theorem mulVec_intCast {m n : Type} [Fintype n] (A : Matrix m n ℤ) (x : n → ℂ) :
+    A.map (Int.cast : ℤ → ℂ) *ᵥ x = mv A x := by
+  rw [← mv_eq_mulVec]
+  exact mv_intCast (R := ℂ) A x
+
+theorem vector_eq (z : L.α → ℂ) (P : Request h d → ℂ) (D : Coeff h d R → ℂ)
+    (I : S.equations.α → ℂ) (C : ℂ) (X N : S.inputs.α → ℂ) (O : S.output.α → ℂ) :
+    e.vector z P D I C X N O = Sum.elim (Sum.elim (mv e.matrix (Sum.elim z (Sum.elim P D))) I)
+      (Sum.elim (fun _ => C) (Sum.elim X (Sum.elim N O))) := by
+  rw [← mulVec_intCast]
+  rfl
+
+/-- The action of `presentMatrix` in any coefficients. -/
+theorem mv_presentMatrix {M : Type} [AddCommGroup M] (Es : Matrix (Source L h d R) Ds ℤ)
+    (EI : Matrix S.equations.α DI ℤ) (Eh : Matrix S.shared.α Dh ℤ) (x : (Ds ⊕ DI) ⊕ Dh → M) :
+    mv (presentMatrix e Es EI Eh) x = Sum.elim (Sum.elim
+      (mv e.matrix (mv Es fun i => x (.inl (.inl i)))) (mv EI fun i => x (.inl (.inr i))))
+      (mv Eh fun i => x (.inr i)) := by
+  funext t
+  rcases t with (t | t) | t
+  · change _ = mv e.matrix _ t
+    rw [← mul_mv]
+    simp [presentMatrix, mv_apply, Fintype.sum_sum_type]
+  · change _ = mv EI _ t
+    simp [presentMatrix, mv_apply, Fintype.sum_sum_type]
+  · change _ = mv Eh _ t
+    simp [presentMatrix, mv_apply, Fintype.sum_sum_type]
+
+theorem shared_split {M : Type} (y : S.shared.α → M) :
+    y = Sum.elim (fun _ => y (.inl ())) (Sum.elim (fun i => y (.inr (.inl i)))
+      (Sum.elim (fun i => y (.inr (.inr (.inl i)))) fun o => y (.inr (.inr (.inr o))))) := by
+  funext t
+  rcases t with u | i | i | o <;> rfl
+
+theorem source_split {M : Type} (v : Source L h d R → M) :
+    v = Sum.elim (fun l => v (.inl l))
+      (Sum.elim (fun μ => v (.inr (.inl μ))) fun z => v (.inr (.inr z))) := by
+  funext t
+  rcases t with l | μ | z <;> rfl
+
+/-- The complex range of a presented chart is the set of central
+vectors whose three blocks lie in the ranges of the three integral
+blocks. -/
+theorem presentMatrix_range (Es : Matrix (Source L h d R) Ds ℤ) (EI : Matrix S.equations.α DI ℤ)
+    (Eh : Matrix S.shared.α Dh ℤ) (y : S.extra.α ⊕ S.shared.α → ℂ) :
+    (∃ x, (presentMatrix e Es EI Eh).map (Int.cast : ℤ → ℂ) *ᵥ x = y) ↔
+      ∃ z P D I C X N O, (∃ x, mv (R := ℤ) Es x = Sum.elim z (Sum.elim P D)) ∧
+        (∃ x, mv (R := ℤ) EI x = I) ∧
+        (∃ x, mv (R := ℤ) Eh x = Sum.elim (fun _ => C) (Sum.elim X (Sum.elim N O))) ∧
+        y = e.vector z P D I C X N O := by
+  simp_rw [mulVec_intCast, mv_presentMatrix, vector_eq]
+  constructor
+  · rintro ⟨x, rfl⟩
+    set v := mv Es fun i => x (.inl (.inl i))
+    set u := mv Eh fun i => x (.inr i)
+    refine ⟨fun l => v (.inl l), fun μ => v (.inr (.inl μ)), fun z => v (.inr (.inr z)),
+      mv EI fun i => x (.inl (.inr i)),
+      u (.inl ()), fun i => u (.inr (.inl i)), fun i => u (.inr (.inr (.inl i))),
+      fun o => u (.inr (.inr (.inr o))), ⟨_, source_split v⟩, ⟨fun i => x (.inl (.inr i)), rfl⟩,
+      ⟨_, shared_split u⟩, ?_⟩
+    rw [← source_split v, ← shared_split u]
+    rfl
+  · rintro ⟨z, P, D, I, C, X, N, O, ⟨xs, hs⟩, ⟨xI, hI⟩, ⟨xh, hh⟩, rfl⟩
+    refine ⟨Sum.elim (Sum.elim xs xI) xh, ?_⟩
+    simp only [Sum.elim_inl, Sum.elim_inr]
+    rw [hs, hI, hh]
+    rfl
+
+/-- Injectivity on the complex parameters. -/
+theorem presentMatrix_injective {Es : Matrix (Source L h d R) Ds ℤ}
+    {EI : Matrix S.equations.α DI ℤ} {Eh : Matrix S.shared.α Dh ℤ}
+    (hs : Function.Injective (mv (R := ℤ) Es : (Ds → ℂ) → _))
+    (hI : Function.Injective (mv (R := ℤ) EI : (DI → ℂ) → _))
+    (hh : Function.Injective (mv (R := ℤ) Eh : (Dh → ℂ) → _)) :
+    Function.Injective ((presentMatrix e Es EI Eh).map (Int.cast : ℤ → ℂ)).mulVec := by
+  intro x y hxy
+  simp only [mulVec_intCast, mv_presentMatrix] at hxy
+  have h1 := congrFun hxy
+  have e1 : mv Es (fun i => x (.inl (.inl i))) = mv Es fun i => y (.inl (.inl i)) := by
+    apply e.independent
+    rw [mulVec_intCast, mulVec_intCast]
+    exact funext fun t => h1 (.inl (.inl t))
+  have e2 : mv EI (fun i => x (.inl (.inr i))) = mv EI fun i => y (.inl (.inr i)) :=
+    funext fun t => h1 (.inl (.inr t))
+  have e3 : mv Eh (fun i => x (.inr i)) = mv Eh fun i => y (.inr i) :=
+    funext fun t => h1 (.inr t)
+  funext t
+  rcases t with (t | t) | t
+  · exact congrFun (hs e1) t
+  · exact congrFun (hI e2) t
+  · exact congrFun (hh e3) t
+
+end Complex
 
 end
 end SectionConjecture.LogBound.JointPlan.Centres
