@@ -1,6 +1,11 @@
 import SectionConjecture.PartI.LocalPointTopology
 import SectionConjecture.AbelianVarieties.Local.Orbit
+import SectionConjecture.PartI.ChartSmooth
+import SectionConjecture.Standard.AlgebraicPointDensity
+import Mathlib.Algebra.Algebra.Hom.Rat
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.NumberTheory.Padics.Complex
+import Mathlib.NumberTheory.Padics.ProperSpace
 
 /-!
 # Small chart balls of `A(ℂ_p)`: contraction by `p` and torsion quotient
@@ -13,8 +18,12 @@ has two steps, as in the proof for formal groups.
   ball into every neighbourhood of `0` (`ScaledLaw.exists_forall_mul_pow_nsmul_mem_chartBall`).
   This is proved here.
 * For one scaled law, every point of `A(ℂ_p)` has a positive multiple in that ball
-  (`Standard.exists_scaledLaw_forall_exists_pos_nsmul_mem_chartBall`), the standard result
-  left open.
+  (`Standard.exists_scaledLaw_forall_exists_pos_nsmul_mem_chartBall`). For `A` over a number
+  field this follows from density and compactness. A point `P` of `A(ℂ_p)` is close to a point
+  `Q` with coordinates algebraic over `ℚ_p` (`Standard.exists_isAlgebraic_sub_mem_symBall`, from
+  weak approximation `Standard.exists_tendsto_isAlgebraic_of_smooth`), and `Q` lies in `A(L)` for
+  a finite extension `L` of `ℚ_p`, which is compact, so `Q` has a positive multiple near `0`
+  (`Standard.exists_nsmul_mem_symBall_of_isAlgebraic`).
 -/
 
 namespace SectionConjecture
@@ -60,9 +69,118 @@ end AV.Local
 
 namespace Standard
 
-open AV AV.Local
+open AV AV.Local CategoryTheory Filter Topology
+open scoped MonObj
 
 variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k] [Algebra k ℂ_[p]]
+
+/-- **Algebraic points are close to every point.** For `A` over a number field, every point `P`
+of `A(ℂ_p)` is within any chart ball of a point `Q = C.point x` of a chart `C` whose coordinates
+`x` are algebraic over `ℚ_p`: in both orders, `P - Q` and `Q - P` lie in the ball. Weak
+approximation (`exists_tendsto_isAlgebraic_of_smooth`) on the smooth coordinate ring of a chart
+at `P` gives such points `Q_n → P` in the coordinates of `C`, and subtraction is continuous in
+the coordinates (`AV.Local.readout`), so `P - Q_n → 0` in the coordinates of `O`. -/
+theorem exists_isAlgebraic_sub_mem_symBall [NumberField k] {G : SAV.AbVar k}
+    (O : OriginChart G) (s : Finset O.R) (P : G.Point ℂ_[p]) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (C : Chart G) (x : C.R →ₐ[k] ℂ_[p]), (∀ r, IsAlgebraic ℚ_[p] (x r)) ∧
+      P - C.point x ∈ symBall O s ℂ_[p] ε := by
+  obtain ⟨C, b, rfl⟩ := exists_chart P
+  have := C.smooth
+  obtain ⟨x, hx, hxb⟩ := exists_tendsto_isAlgebraic_of_smooth (p := p) b
+  let F := subPlot (G := G) C.inclusion
+  have hF : SAV.specMap (pair b b) ≫ F = Additive.toMul (0 : G.Point ℂ_[p]) := by
+    rw [subPlot_at]
+    exact congrArg Additive.toMul
+      (sub_self (Additive.ofMul (SAV.specMap b ≫ C.inclusion) : G.Point ℂ_[p]))
+  obtain ⟨c⟩ := readout O F (pair b b) hF
+  have key : ∀ y z : ℕ → C.R →ₐ[k] ℂ_[p], (∀ r, Tendsto (fun n => y n r) atTop (𝓝 (b r))) →
+      (∀ r, Tendsto (fun n => z n r) atTop (𝓝 (b r))) →
+      ∀ᶠ n in atTop, C.point (y n) - C.point (z n) ∈ chartBall O s ℂ_[p] ε := by
+    intro y z hy hz
+    have hw (r) := pair_tendsto (l := atTop) hy hz r
+    have hn : ∀ᶠ n in atTop, pair (y n) (z n) c.den ≠ 0 :=
+      (hw c.den).eventually (eventually_ne_nhds c.nonzero)
+    have hs : ∀ᶠ n in atTop, ∀ t ∈ s,
+        ‖c.get (pair (y n) (z n)) t - O.atZero ℂ_[p] t‖ < ε := by
+      apply (eventually_all_finset s).mpr
+      intro t _
+      have h := c.tendsto (x := fun n => pair (y n) (z n)) hw t
+      rw [c.at_center hF] at h
+      simpa only [Metric.mem_ball, dist_eq_norm_sub] using h.eventually (Metric.ball_mem_nhds _ hε)
+    filter_upwards [hn, hs] with n hne hsmall
+    refine ⟨c.get (pair (y n) (z n)), ?_, fun t ht => (hsmall t ht).le⟩
+    have he := c.point _ hne
+    rw [subPlot_at] at he
+    exact congrArg Additive.ofMul he
+  have hb (r : C.R) : Tendsto (fun _ : ℕ => b r) atTop (𝓝 (b r)) := tendsto_const_nhds
+  obtain ⟨n, h₁, h₂⟩ := ((key (fun _ => b) x hb hxb).and (key x (fun _ => b) hxb hb)).exists
+  exact ⟨C, x n, hx n, h₁, by rw [neg_sub]; exact h₂⟩
+
+/-- **Algebraic points have multiples near `0`.** For `A` over a number field, a point
+`Q = C.point x` of `A(ℂ_p)` whose coordinates are algebraic over `ℚ_p` has a positive multiple
+in every small symmetric chart ball. Its coordinates and `k` generate a finite extension `L` of
+`ℚ_p` inside `ℂ_p`, so `Q` comes from `A(L)`, and `L` is locally compact
+(`AV.Local.small_multiple`). -/
+theorem exists_nsmul_mem_symBall_of_isAlgebraic [NumberField k] {G : SAV.AbVar k}
+    (O : OriginChart G) (s : Finset O.R) (C : Chart G) (x : C.R →ₐ[k] ℂ_[p])
+    (hx : ∀ r, IsAlgebraic ℚ_[p] (x r)) {t : ℝ} (ht : SmallRadius O s ℂ_[p] t) :
+    ∃ m : ℕ, 0 < m ∧ m • C.point x ∈ symBall O s ℂ_[p] t := by
+  classical
+  obtain ⟨g, hg⟩ := (Algebra.FiniteType.out : (⊤ : Subalgebra k C.R).FG)
+  let σ := algebraMap k ℂ_[p]
+  let e := Module.finBasis ℚ k
+  let T : Set ℂ_[p] := Set.range (σ ∘ e) ∪ x '' g
+  have : Finite T := ((Set.finite_range _).union (g.finite_toSet.image _)).to_subtype
+  let L := IntermediateField.adjoin ℚ_[p] T
+  have : FiniteDimensional ℚ_[p] L := by
+    refine IntermediateField.finiteDimensional_adjoin fun z hz => ?_
+    rcases hz with ⟨i, rfl⟩ | ⟨r, -, rfl⟩
+    · exact ((Algebra.IsIntegral.isIntegral (R := ℚ) (e i)).map σ.toRatAlgHom).tower_top
+    · exact (hx r).isIntegral
+  have : ProperSpace L := FiniteDimensional.proper ℚ_[p] L
+  have hσ (c : k) : σ c ∈ L := by
+    rw [← e.sum_repr c, map_sum]
+    refine IntermediateField.sum_mem _ fun i _ => ?_
+    rw [Rat.smul_def, map_mul, map_ratCast]
+    exact IntermediateField.mul_mem _ (SubfieldClass.ratCast_mem _ _)
+      (IntermediateField.subset_adjoin _ _ (Or.inl ⟨i, rfl⟩))
+  let : Algebra k L := (σ.codRestrict L hσ).toAlgebra
+  have hxL (r : C.R) : x r ∈ L := by
+    have hr : r ∈ Algebra.adjoin k (g : Set C.R) := hg ▸ Algebra.mem_top
+    induction hr using Algebra.adjoin_induction with
+    | mem r hr => exact IntermediateField.subset_adjoin _ _ (Or.inr ⟨r, hr, rfl⟩)
+    | algebraMap c => rw [x.commutes]; exact hσ c
+    | add r r' _ _ h h' => rw [map_add]; exact add_mem h h'
+    | mul r r' _ _ h h' => rw [map_mul]; exact mul_mem h h'
+  let y : C.R →ₐ[k] L :=
+    { toRingHom := x.toRingHom.codRestrict L hxL
+      commutes' := fun c => Subtype.ext (x.commutes c) }
+  let j : L →ₐ[k] ℂ_[p] :=
+    { toRingHom := L.val.toRingHom
+      commutes' := fun _ => rfl }
+  have hj0 : j.comp (O.atZero L) = O.atZero ℂ_[p] := AlgHom.ext fun r => j.commutes _
+  have hQ : G.map j (C.point y) = C.point x := by
+    rw [Chart.map_point]
+    rfl
+  have hball (Q : G.Point L) : ∃ m : ℕ, 0 < m ∧ G.map j (m • Q) ∈ chartBall O s ℂ_[p] t := by
+    obtain ⟨m, z, hm, hz, hnear⟩ := small_multiple O Q s ht.1
+    refine ⟨m, hm, j.comp z, by rw [← Chart.map_point, hz], fun r hr => ?_⟩
+    rw [← hj0, AlgHom.comp_apply, AlgHom.comp_apply, ← map_sub]
+    exact (hnear r hr).le
+  have hmul (n : ℕ) {R : G.Point ℂ_[p]} (hR : R ∈ chartBall O s ℂ_[p] t) :
+      n • R ∈ chartBall O s ℂ_[p] t := by
+    induction n with
+    | zero => rw [zero_smul]; exact zero_mem_chartBall ht.1.le
+    | succ n ih => rw [succ_nsmul]; exact add_mem_chartBall ht ih hR
+  obtain ⟨m₁, hm₁, h₁⟩ := hball (C.point y)
+  obtain ⟨m₂, hm₂, h₂⟩ := hball (-C.point y)
+  rw [map_nsmul, hQ] at h₁
+  rw [map_nsmul, map_neg, hQ] at h₂
+  refine ⟨m₁ * m₂, Nat.mul_pos hm₁ hm₂, ?_, ?_⟩
+  · rw [mul_comm, mul_smul]
+    exact hmul m₂ h₁
+  · rw [← smul_neg, mul_smul]
+    exact hmul m₁ h₂
 
 /-- **Standard result.** Let `A` be an abelian variety over a number field `k`, with
 `k → ℂ_p`, and `O` an origin chart with generators `s` of its coordinate ring. Some scaled
@@ -98,7 +216,24 @@ theorem exists_scaledLaw_forall_exists_pos_nsmul_mem_chartBall [NumberField k] {
     (O : OriginChart G) {s : Finset O.R} (hs : Algebra.adjoin k (s : Set O.R) = ⊤) :
     ∃ F : ScaledLaw O ℂ_[p] s, ∀ P : G.Point ℂ_[p],
       ∃ n : ℕ, 0 < n ∧ n • P ∈ chartBall O s ℂ_[p] (min F.radius F.D⁻¹) := by
-  sorry
+  have hp : ‖(p : ℂ_[p])‖ < 1 := by
+    rw [← PadicComplex.coe_natCast, PadicComplex.norm_extends,
+      ← map_natCast (algebraMap ℚ_[p] (PadicAlgCl p)), PadicAlgCl.norm_extends]
+    exact Padic.norm_p_lt_one
+  obtain ⟨F₀⟩ := law O ℂ_[p] hs
+  obtain ⟨F⟩ := F₀.scale (Fact.out : p.Prime) hp
+  refine ⟨F, fun P => ?_⟩
+  have hr : 0 < min F.radius F.D⁻¹ := lt_min F.pos (inv_pos.mpr F.positive)
+  obtain ⟨t₀, ht₀⟩ := exists_smallRadius O ℂ_[p] (s := s) hs
+  have ht : SmallRadius O s ℂ_[p] (min t₀ (min F.radius F.D⁻¹)) :=
+    ht₀.mono (lt_min ht₀.1 hr) (min_le_left _ _)
+  obtain ⟨C, x, hx, hP⟩ := exists_isAlgebraic_sub_mem_symBall O s P ht.1
+  obtain ⟨m, hm, hQ⟩ := exists_nsmul_mem_symBall_of_isAlgebraic O s C x hx ht
+  let U := symBallSubgroup O s ℂ_[p] ht
+  have h : m • P ∈ U := by
+    rw [show m • P = m • (P - C.point x) + m • C.point x by rw [← smul_add, sub_add_cancel]]
+    exact U.add_mem (U.nsmul_mem hP m) hQ
+  exact ⟨m, hm, chartBall_mono (min_le_right _ _) h.1⟩
 
 end Standard
 

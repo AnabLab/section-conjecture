@@ -2,6 +2,7 @@ import SectionConjecture.Foundations.UniformGroups
 import SectionConjecture.Standard.GlobalGaloisCohomology
 import SectionConjecture.PartI.CohomologySpecialization
 import SectionConjecture.PartI.TwistedMeasures
+import SectionConjecture.PartI.ApproximationShapiro
 import SectionConjecture.PartI.RegularSpecialization
 import SectionConjecture.PartI.UniformRank
 import SectionConjecture.Standard.OreDomain
@@ -154,8 +155,8 @@ theorem exists_approximationQuotient_equiv_pi [CompactSpace G] [TotallyDisconnec
         L.toSubgroup = M.toSubgroup.map P.toSubgroup.subtype → ∀ i : ℕ,
         Nonempty (ApproximationQuotient φ A L i ≃ₗ[ℚ_[p]]
           ∀ k, ApproximationQuotient (ψ k) (A.comp (P.toSubgroup.comap φ.toMonoidHom).subtype)
-            M i) := by
-  sorry
+            M i) :=
+  exists_specializationQuotient_equiv_pi φ A P
 
 section Model
 

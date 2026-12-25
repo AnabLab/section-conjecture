@@ -1,6 +1,9 @@
 import SectionConjecture.PartI.GeomProPOpenCohomology
+import SectionConjecture.Standard.DemushkinRationalDuality
 import SectionConjecture.Standard.PermutationModule
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
+import TauCeti.Topology.Algebra.Group.Profinite.Demushkin.NormalForm.Character
+import TauCeti.Topology.Algebra.Group.Profinite.Demushkin.OpenSubgroup
 
 /-!
 # Rational Poincaré duality in degree one for open subgroups of `Δ`
@@ -52,6 +55,27 @@ theorem exists_cup_ne_zero_of_isOpen (hF : IsCurveFunctionField K F) (hg : 1 ≤
     (V : Subgroup (GeomProP K F p)) (hV : IsOpen (V : Set (GeomProP K F p)))
     (x : continuousCohomology 1 (trivialRep ℚ_[p] ℚ_[p] V)) (hx : x ≠ 0) :
     ∃ y, (trivialMulPairing p V).cup 1 1 x y ≠ 0 := by
-  sorry
+  have : CharZero K := (RingHom.charZero_iff (algebraMap K F).injective).2 inferInstance
+  obtain ⟨e⟩ := nonempty_continuousMulEquiv_geomProP hF p
+  have hS : IsDemushkin p (SurfaceProP p (genus K F)) :=
+    isDemushkin_presentedProP_demushkinWordNeTwo (even_two_mul _) (by omega) (dvd_zero p)
+  have hD : IsDemushkin p (GeomProP K F p) := hS.of_equiv p e.symm
+  have : Infinite (SurfaceProP p (genus K F)) := infinite_surfaceProP hg
+  have : Infinite (GeomProP K F p) := Infinite.of_injective _ e.symm.injective
+  have hχ := range_demushkinCharacter_eq_bot_of_equiv_demushkinWordNeTwo hD (even_two_mul _)
+    (by omega) rfl e
+  let U : OpenSubgroup (GeomProP K F p) := ⟨V, hV⟩
+  have : CompactSpace V := isCompact_iff_compactSpace.mp (V.isClosed_of_isOpen hV).isCompact
+  have hVD : IsDemushkin p V := hD.openSubgroup U
+  have hqV : demushkinQ hVD = 0 := by
+    rw [← range_demushkinCharacter_eq_bot_iff]
+    change (demushkinCharacter (hD.openSubgroup U)).toMonoidHom.range = ⊥
+    rw [hD.range_demushkinCharacter_openSubgroup U]
+    refine eq_bot_iff.2 fun y hy ↦ ?_
+    obtain ⟨v, -, rfl⟩ := hy
+    rw [← hχ]
+    exact ⟨v, rfl⟩
+  exact Standard.exists_cup_ne_zero_of_isDemushkin hVD hqV (trivialMulPairing p V)
+    (fun _ _ ↦ rfl) x hx
 
 end SectionConjecture
