@@ -41,11 +41,13 @@ local notation "Λ" => completedGroupAlgebra ℤ_[p] Γ
 
 variable (c : G →* Matrix (Fin d) (Fin d) (completedGroupAlgebra ℤ_[p] Γ)) (hc : Continuous c)
 
+omit [IsTopologicalGroup Γ] [CompactSpace Γ] in
 theorem isFiniteDiscreteRep_actRep :
     Standard.IsFiniteDiscreteRep (actRep c (Kp p Γ) hc) :=
   ⟨inferInstanceAs (Finite (Fin d → Kp p Γ)), inferInstanceAs (DiscreteTopology (Fin d → Kp p Γ)),
     continuous_actRep c (Kp p Γ) hc⟩
 
+omit [IsTopologicalGroup G] [IsTopologicalGroup Γ] [CompactSpace Γ] in
 theorem card_actRep : Nat.card (actRep c (Kp p Γ) hc) = p ^ d := by
   change Nat.card (Fin d → ZMod p) = p ^ d
   rw [Nat.card_fun, Nat.card_zmod, Nat.card_eq_fintype_card, Fintype.card_fin]
@@ -57,6 +59,7 @@ def toCocycle {m : ℕ} (x : C(Pw G m × Fin d, Kp p Γ))
     (hx : (diffOp c hc m).app (Kp p Γ) x = 0) : cocyclesF (actRep c (Kp p Γ) hc) m :=
   ⟨⟨curryC x, continuous_curryC x⟩, funext fun s ↦ funext fun i ↦ DFunLike.congr_fun hx (s, i)⟩
 
+omit [IsTopologicalGroup Γ] [CompactSpace Γ] in
 /-- **Finitely many classes** with coefficients in `𝔽_p`, at every position. -/
 theorem finiteClasses_cochainOp
     (hfin : ∀ m, Finite (continuousCohomology m (actRep c (Kp p Γ) hc))) :
@@ -84,6 +87,7 @@ theorem finiteClasses_cochainOp
       change x s = (r j).1 s.1 s.2 + diffF (actFun c (Kp p Γ)) m h' s.1 s.2
       rw [this, add_sub_cancel]
 
+omit [IsTopologicalGroup Γ] [CompactSpace Γ] in
 /-- **Vanishing in high degrees** with coefficients in `𝔽_p`. -/
 theorem exactOn_cochainOp {b : ℕ}
     (hvan : ∀ m, b < m → Subsingleton (continuousCohomology m (actRep c (Kp p Γ) hc))) (n : ℕ)
