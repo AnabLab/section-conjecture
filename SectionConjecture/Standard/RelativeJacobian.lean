@@ -46,8 +46,10 @@ point and every pointed map to an abelian variety is constant). On the fibre at 
 
 Searched Mathlib, TauCeti and openai/math. openai/math constructs Picard schemes and Abel maps
 of curves over a field (`OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes`, under the
-hypothesis class `PicCore.Picard`), not over a discrete valuation ring. This repository has only
-`SmoothProjCurve.HasGoodReduction.jacobian` (`Standard/ConnectedEtale.lean`), which gives a good
+hypothesis class `PicCore.Picard`), not over a discrete valuation ring. In this repository,
+`JacobianExistence.exists_good_picZero` (`Standard/RelativePicard.lean`) concerns the Picard
+scheme of the generic fibre and gives no compatible map on the special fibre, and
+`SmoothProjCurve.HasGoodReduction.jacobian` (`Standard/ConnectedEtale.lean`) gives a good
 model of the Jacobian but says nothing about the special fibre or the Abel map. Both come from
 `Pic⁰_{𝒳/O}`, but neither implies the other as stated: the present result needs a rational point
 (without one there is no Abel map), and it does not ask the isomorphisms `i`, `i₀` to respect

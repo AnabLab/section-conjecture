@@ -1,6 +1,7 @@
 import SectionConjecture.Standard.PoitouTate
 import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
 import SectionConjecture.Standard.GlobalTateForm
+import SectionConjecture.Standard.MattuckRank
 
 /-!
 # Orthogonality of global classes and global points at the places over `p`
@@ -360,7 +361,56 @@ openai/math have no structure theorem for the points of an abelian variety over 
 field. -/
 theorem finrank_kummerImage_eq :
     finrank ℤ_[p] (kummerImage A L p) = A.dimNat * finrank ℚ_[p] L := by
-  sorry
+  classical
+  let : ValuativeRel L := finiteExtensionValuativeRel ℚ_[p] L
+  let : TopologicalSpace L := finiteExtensionNormedFieldTopology ℚ_[p] L
+  have : IsNonarchimedeanLocalField L := finiteExtension_isNonarchimedeanLocalField ℚ_[p] L
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ_[p] L).injective
+  have : Module.Finite ℤ_[p] (continuousCohomology 1 (tateRep A L p)) := finite_tateRep_H1 A L p
+  obtain ⟨F, _, _, ⟨e⟩⟩ := exists_addEquiv_point_finite_prod_padicInt p A L
+  set d := A.dimNat * finrank ℚ_[p] L
+  -- the Kummer map on the factor `ℤ_p^d`, which is `ℤ_p`-linear and injective
+  let ψ : (Fin d → ℤ_[p]) →+ continuousCohomology 1 (tateRep A L p) :=
+    (kummer A L p).comp (e.symm.toAddMonoidHom.comp (AddMonoidHom.inr F _))
+  let ψL : (Fin d → ℤ_[p]) →ₗ[ℤ_[p]] continuousCohomology 1 (tateRep A L p) :=
+    { ψ with map_smul' := map_padicInt_smul_tateRep_H1 ψ }
+  have hinj : Function.Injective ψL := by
+    refine (injective_iff_map_eq_zero ψL).2 fun v hv ↦ funext fun i ↦ ?_
+    refine PadicInt.ext_of_toZModPow.1 fun n ↦ ?_
+    obtain ⟨Q, hQ⟩ := exists_pow_nsmul_eq_of_kummer_eq_zero _ hv n
+    have h := congrArg (fun P ↦ (e P).2 i) hQ
+    simp only [map_nsmul, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+      AddEquiv.apply_symm_apply, AddMonoidHom.inr_apply] at h
+    rw [Pi.zero_apply, map_zero, ← h, Prod.smul_snd, Pi.smul_apply, nsmul_eq_mul, map_mul,
+      map_natCast, ZMod.natCast_self, zero_mul]
+  -- `|F|` times the Kummer image lies in the image of `ℤ_p^d`
+  set N := kummerImage A L p
+  have hle : LinearMap.range ψL ≤ N := by
+    rintro _ ⟨v, rfl⟩
+    exact Submodule.subset_span ⟨_, rfl⟩
+  have hm : Nat.card F ≠ 0 := Nat.card_pos.ne'
+  have hmN : N ≤ (LinearMap.range ψL).comap ((Nat.card F : ℤ_[p]) • LinearMap.id) := by
+    refine Submodule.span_le.2 ?_
+    rintro _ ⟨P, rfl⟩
+    refine ⟨Nat.card F • (e P).2, ?_⟩
+    change kummer A L p (e.symm (0, _)) = ((Nat.card F : ℤ_[p]) • kummer A L p P)
+    rw [Nat.cast_smul_eq_nsmul, ← map_nsmul]
+    congr 1
+    apply e.injective
+    rw [AddEquiv.apply_symm_apply, map_nsmul]
+    exact Prod.ext (card_nsmul_eq_zero').symm rfl
+  -- so the quotient is torsion, and the ranks agree
+  let N' := (LinearMap.range ψL).comap N.subtype
+  have h1 : finrank ℤ_[p] N' = d := by
+    rw [(Submodule.comapSubtypeEquivOfLe hle).finrank_eq, LinearMap.finrank_range_of_inj hinj,
+      Module.finrank_fin_fun]
+  have h2 : finrank ℤ_[p] (N ⧸ N') = 0 := by
+    refine Module.finrank_eq_zero_iff.2 fun x ↦ ?_
+    obtain ⟨y, rfl⟩ := N'.mkQ_surjective x
+    refine ⟨Nat.card F, Nat.cast_ne_zero.2 hm, ?_⟩
+    rw [← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+    exact hmN y.2
+  rw [← N'.finrank_quotient_add_finrank, h1, h2, zero_add]
 
 end Mattuck
 
