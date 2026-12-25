@@ -173,3 +173,72 @@ Lift these data and $a$ with kernel coordinate zero to a vector $v$. By the imag
 For an injective chart $f$ onto $S$, let $U$ have orthonormal columns spanning the orthogonal complement of $S\cap F$ in $S$. Put $Q=U^*\mathcal R$ and let $C$ lift $U$ through $f$. A fixed-size integral chart of full column rank and subpower size has a left inverse of subpower size by a nonzero integral minor. Hence $C$ is bounded in the required class. Now $Q$ kills $F$, $Q f$ detects the pullback of $F$, and $Q f C=1$. This supplies [QuotientTest](../SectionConjecture/LogBound/JointPlan/Quotients.lean) with both index embeddings the identity, including the zero-dimensional quotient. The section may change with the step.
 
 These calculations give sufficient ordinary input data. Constructing the shared integral choices and the actual flags, transferring their bounds to every retained grid and proving the ten Lean tests are separate obligations. The two small examples isolate inferences that need justification. They do not disprove the full rank implication.
+
+## Can one use the same integral columns at every lift?
+
+**What the text supplies.** The five upper rows of Lemma 17.1 are $I,P_c,\mathrm{Top},CX,C$. They are all at the common centre. The five distance comparisons use different subgroups. In particular they include $V_\nu$ at the common centre and $H$ at the arc centre. Keep these two lists of five separate.
+
+* [Trmark 7–45 and 340–434](../manuscript/trmark.tex) uses saturated restrictions and free quotients, with a cold target for the cleared isogeny. It allows separate coordinates on the quotient and pulls the point and the tested subgroups back together at infinity. The resulting geometric rank calculation uses bounded local determinations. The argument does not bound the size of an integral lift of an arbitrary finite marking.
+* In [trsync 100–110](../manuscript/trsync.tex) one fixes the record and the embeddings at each arithmetic scale. [Trlist 46–63](../manuscript/trlist.tex) then uses **all lifts of one base point** on each side. The relative paths in [trperiod 1042–1095](../manuscript/trperiod.tex) are defined at that base point. Choose the cycle basis, the bounded local path on the base chart, and the nominated division on the quotient once there, pulled back at each lift. This is possible because the quotient is the specified relative system pulled back to the spread. At the arc use the torsion splitting through $T$. The internal frames of the systems presenting the quotient can still differ.
+* The active flags need not be equal in these identifications. [Trperiod 1273–1310](../manuscript/trperiod.tex) constructs frames at each centre. [The proof of Lemma 17.1, lines 323–361](../manuscript/trrank.tex) prices the ordinary restrictions at the common centre. The rational weight filtration and the positions of the quotient blocks are what must be kept fixed for the integral charts.
+
+### Two integral lifting steps
+
+This is an optional construction for the regular columns of [Presentation](../SectionConjecture/LogBound/JointPlan/Centres/Source.lean). It uses a commensurable lattice in place of retaining a cold column in that structure. It assumes the central diagram, including strictness for the rational weight filtration. It does not follow from the abstract slot equalities.
+
+Write $W_r$ for the increasing rational weight cuts in the moving space $W$, $L\subset W$ for the restriction and $f:L\to V=P\oplus D_M$ for the quotient. Use the first adjustment above to make $U'=\Lambda'\cap L$ map onto the prescribed lattice of $V$ **at every cut**. Thus one can start with a basis of $U'$ consisting of a weight-adapted kernel basis and lifts of the prescribed monomials at their first weights. The issue left is whether this basis extends inside the ambient lattice respecting all cuts. An arbitrary integral lift need not respect them, as [M, lines 2381–2398](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Monodromy-and-algebraic-relations-among-periods-December-11-2026/build/main.tex#L2381-L2398) points out.
+
+Let $\pi:W\to W/L$, $C=\pi\Lambda'$. For each distinct cut the two lattices in
+$$
+ (C\cap\pi W_r)\big/\pi(\Lambda'\cap W_r)
+$$
+span the same rational space. Take $n>0$ divisible by the exponents of all these finite groups, and put
+$$
+ \Lambda''=\Lambda'\cap\pi^{-1}(nC)=U'+n\Lambda'.
+$$
+Then $\Lambda''\cap L=U'$ and
+$$
+ \pi(\Lambda''\cap W_r)=n(C\cap\pi W_r).
+$$
+Indeed if $c\in C\cap\pi W_r$, then $nc$ has a lift in $\Lambda'\cap W_r$ by the exponent condition. That lift already lies in $\Lambda''$. The reverse inclusion uses rationality of $\pi W_r$. Choose a basis of $C$ adapted to the saturated cuts and lift each $nc$ at its first cut. Projection and subtraction show that these columns together with the preceding basis of $U'$ are a basis of $\Lambda''$ adapted to **all** the cuts. This argument needs no simultaneous splitting of the Hodge flags.
+
+In the resulting order the moving restriction reads $(z,P,D_M,0)$ in the kernel, polynomial, moving coefficient and complement blocks. Use the same block order and order within each weight at each lift. This requires only the ranks of the weight steps on the fixed diagram to be constant. Local identifications may change between charts. The duplicate column is $D_S=D_M$. Each column of the presentation therefore has one entry $1$, except that a coefficient column has two. Assign it the larger marker of its two rows. Reading it back on $D_S$ realizes that marker since $m_0+200j\ge m_0+j$ for degree $j$. The other columns are read back on their unique rows. On $N=-X$ read on $X$, since both rows have equal markers. This gives lowering and a lowering left inverse with entries of absolute value at most one for the ten charts above. In particular the slots have the same support pattern even when the complex flags differ.
+
+### Legitimacy of the lattice choice
+
+Take common multiples over the finitely many diagrams and cuts before the levels grow. A transport preserving $L,f$, the old lattices and the prescribed output lattice preserves $U'$, then $\Lambda'$, and then $U'+n\Lambda'$. It need not preserve any chosen splitting. If $m$ is the first clearing factor, then
+$$
+ n\Lambda\subset\Lambda''\subset m^{-1}\Lambda.
+$$
+At the prime two, knowledge of the old action modulo $2^{b+v_2(mn)}$ suffices for the action on $\Lambda''$ modulo $2^b$. For a difference of two actions apply it to $mx$, then divide by $m$ **over the rational local field**. The result lies in $2^b n\Lambda_{\mathbb Z_2}\subset 2^b\Lambda''_{\mathbb Z_2}$. This uses only the fixed extra depth allowed in trmark 340–346. No division in a digit ring occurs. For the torsion splitting the rational change of the path origin and its inverse are integral over $\mathbb Z_{(2)}$ by trperiod 1077–1095. In a local chart one can use the split monomials, lifting in the adapted basis over the same localization. For example the change $P(Z)\mapsto P(Z+c_T)$ for the rational torsion path $c_T$ is triangular by degree with diagonal entries one. Both signs of $c_T$ have odd denominators. The lattice spanned by this rational basis has the same completion at two. At infinity this is another fixed rational change.
+
+Use [M, lines 2400–2413](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Monodromy-and-algebraic-relations-among-periods-December-11-2026/build/main.tex#L2400-L2413) on the **whole** moving sum. The cleared map to the new lattice is scalar multiplication by $n$ for the displayed inclusions, with the flags and weights identified rationally. An additional fixed denominator can be cleared for a local rational basis. These are fixed isogenies. Use the cold pushforward of [M, lines 4937–4946](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Monodromy-and-algebraic-relations-among-periods-December-11-2026/build/main.tex#L4937-L4946) in preparation, take the specialization in that lattice and only then impose $L$ and its quotient. The fixed flag changes preserve the bounds in moving coordinates because both directions preserve the weight filtration. This argument uses flat coordinates for the central identifications as in [M, lines 4964–4985](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Monodromy-and-algebraic-relations-among-periods-December-11-2026/build/main.tex#L4964-L4985). No extension of a central subobject to unrelated deformed fibres is required. In particular the arithmetic comparison must still construct the actual preparation with its cold auxiliary register.
+
+For a check, take $\Lambda=\mathbb Z^3$ in coordinates $(a,b,c)$, $L=\{c=0\}$, $f=a-2b$, and successive cuts spanned by $(0,-1,0)$, then also $(1,0,2)$, then the whole space. The first index is two. With $m=2$ the new coordinates are $(a,2b,c)$. At the second cut the complement image still has index two, so take $n=2$. In coordinates $(a,2b,c/2)$ the three adapted columns give
+$$
+ (t,r,z)\longmapsto (r+z,-t+z,r),\qquad
+ (a,y,c')\longmapsto (a-c'-y,c',a-c').
+$$
+At $r=0$ the projected coefficient is $t$. The two displayed changes are inverses by substitution. The inverse and projection checks passed on all $37{,}448$ triples over the rings modulo $2,4,8,16,32$ combined.
+
+### Reframing the polynomial without losing the probes
+
+There is one more distinction. In the preceding geometric basis let $P$ be the monomial polynomial. In the finite calculation write
+$$
+ P_{\rm nom}(Z)=\lambda P(UZ+c),\qquad
+ \lambda=\chi^R,\quad U\in\mathrm{GL}_h(\mathbb Z/2^b),\quad
+ \chi\in(\mathbb Z/2^b)^\times .
+$$
+Use the direction from geometric to nominated coordinates, as in [the change of frames](Proof-Bands.md#10-can-one-keep-fixed-projections-when-the-nominated-bases-vary). The base choices above make this **one substitution per side and retained stage**, independent of the lift, internal marking and request. It may depend on the selected embedding. The [retained labels](../SectionConjecture/LogBound/Register/Labels.lean) are strictly increasing, so storing this change at their raw indices gives no collisions. This representation of the tests is made after selection. The original nominated tests themselves are fixed before selection.
+
+* On the common side the five restrictions on the full register use $P$ free, zero or constant. The substitution preserves all three conditions in both directions as a map of **formal** polynomials. Divisibility by any fixed power of two is preserved as well. On the arc side $c=0$ because the two origins use the same torsion splitting. Thus $P(0)=0$ is preserved there. The four scalar rows do not use $P$.
+* On the coefficient graph the two copies have the same invertible change by trmark 381–391. At the scalar endpoints [pojunction 85–143](../manuscript/pojunction.tex) gives translations of polynomial variables and unit dilations. The output changes preserve the zero output and free output conditions. All degree-zero inputs of offset $R$ have the same unit. These facts preserve $N=-X$ and the copied inclusion. Individual intermediate shear factors need not fix a zero-output test.
+* For the common **distance** to $V_\nu$, test $P_{\rm nom}(\nu)=\lambda P(U\nu+c)$ at the specified digit precision. Replacing this by $P(\nu)$ would already fail for $P=Z$, $U=1$, $c=1$, $\nu=0$ modulo two. Choose one substitution for every slot and request at this stage, so that the sum in the paper is taken on one polynomial module. Indeed on $2^{l_j}P/2^{l_{j+1}}P$ the change induces an automorphism. The simultaneous evaluation kernel is the inverse image under this automorphism of the old kernel. Its order is unchanged, so the determinant estimate of [trrank 516–524](../manuscript/trrank.tex) still applies. No bound on an integer representative of $c$ is used.
+
+Thus in the distance calculation return each pair of geometric points and reference flags to the local labels by the same isometry. $F,E,\Lambda$ use only the preserved subgroups above. The arc comparison with $H$ uses the zero-translation assertion and the copied shear. The common comparisons with $V_\nu$ use the substituted projection for every $\nu$. The return maps on the other columns can vary with the lift. The maps on the common polynomial quotient must agree at a given stage. Isometry here means conjugating a reading, without asserting that a point is invariant under a change of labels.
+
+For instance, over each of the rings modulo $2,4,8$ take every univariate polynomial of degree at most two and every affine change with independent odd unit multiplier and odd linear coefficient. In $66{,}576$ cases the zero, constant, divisibility and transformed evaluation tests all agreed. In $11{,}524$ cases omitting the change altered the decision at zero.
+
+**Why the size bound is separate.** In geometric coefficient coordinates take the raw projection to be $P(Z)\mapsto P(Z+2^{b-1})$ modulo $2^b$ for a single variable. To present the nominated column $Z$ literally, its geometric polynomial must be $Z-2^{b-1}$ modulo $2^b$. Any integer lift of its constant coefficient has magnitude at least $2^{b-1}$. If $b\ge\delta\log_2 k$ for a fixed $\delta>0$, this violates a subpower estimate. This example concerns the inference from an arbitrary finite change of marking, without asserting that the selected embeddings realize this particular shift.
+
+**Formalization consequence.** [Central](../SectionConjecture/LogBound/MarkedWires/Display.lean) can use the nominated polynomial on geometric labels. This leaves the raw graph fixed. [Presentation.polynomial](../SectionConjecture/LogBound/JointPlan/Centres/Source.lean) at `2681e8fa` instead asks for literal equality with the geometric polynomial in the small integer columns. That equality does not follow from the pullback argument. One sufficient formulation would permit [Frame.identity](../SectionConjecture/LogBound/ShortTranslations/Frame.lean) on the right, with zero translation on the arc. Another is to prove the equality of the ten restricted subgroups using an auxiliary geometric projection. Keep the actual substituted projection for [Probes.V](../SectionConjecture/LogBound/MeasuredFlags/Probes.lean). Neither the abstract slot equations nor the rank tests construct those probes or prove their comparison with the measured distances.
