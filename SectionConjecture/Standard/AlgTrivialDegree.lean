@@ -92,7 +92,8 @@ theorem exists_degree_fibre_eq {A : Type} [CommRing A] [IsNoetherianRing A] [IsD
 /-- A function on a connected Noetherian sober space that does not change under specialization is
 constant: its fibres are finite unions of irreducible components. -/
 theorem eq_of_specializes {T α : Type*} [TopologicalSpace T] [TopologicalSpace.NoetherianSpace T]
-    [QuasiSober T] [PreconnectedSpace T] (d : T → α) (h : ∀ x y, x ⤳ y → d x = d y) (x y : T) : d x = d y := by
+    [QuasiSober T] [PreconnectedSpace T] (d : T → α) (h : ∀ x y, x ⤳ y → d x = d y)
+    (x y : T) : d x = d y := by
   have key (S : Set α) : IsClosed (d ⁻¹' S) := by
     have e : d ⁻¹' S = ⋃₀ {Z ∈ irreducibleComponents T | Z ⊆ d ⁻¹' S} := by
       refine Set.Subset.antisymm (fun z hz ↦ ?_) (Set.sUnion_subset fun Z hZ ↦ hZ.2)
@@ -192,7 +193,8 @@ theorem fibreDegree_eq_of_specializes [IsLocallyNoetherian T] {x y : T} (h : x �
     refine congrArg (T.fromSpecStalk y) (PrimeSpectrum.ext ?_)
     change ((IsLocalRing.maximalIdeal _).comap (IsLocalRing.residue A)).comap
       (Ideal.Quotient.mk P'.asIdeal) = IsLocalRing.maximalIdeal S
-    have : IsLocalHom (Ideal.Quotient.mk P'.asIdeal) := .of_surjective _ Ideal.Quotient.mk_surjective
+    have : IsLocalHom (Ideal.Quotient.mk P'.asIdeal) :=
+      .of_surjective _ Ideal.Quotient.mk_surjective
     rw [IsLocalRing.maximalIdeal_comap, IsLocalRing.maximalIdeal_comap]
   · refine Eq.trans ?_ hP
     refine congrArg (T.fromSpecStalk y) (PrimeSpectrum.ext ?_)
