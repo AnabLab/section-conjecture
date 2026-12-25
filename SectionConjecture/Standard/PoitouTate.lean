@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.TateDuality
+import SectionConjecture.Standard.CyclotomicReciprocity
 import SectionConjecture.Standard.TateUnramified
 import SectionConjecture.Standard.LocalTateH1Finite
 import Mathlib.Algebra.Algebra.Hom.Rat
@@ -43,8 +44,6 @@ the localization of a class does not depend on its choice.
 * `exists_locTate_eq_nsmul_of_forall_finsum_cycloInv_cup_eq_zero`: **maximality, up to torsion.**
   A family of local classes orthogonal to all global classes has a nonzero multiple that is the
   localization of a global class.
-* `cup_kummer_kummer`: **local isotropy of the Kummer image**, from its rational form
-  `exists_nsmul_cup_kummer_kummer_eq_zero` and the torsion-freeness of `H²(G_L, ℤ_p(1))`.
 
 When `p` splits completely in `K`, the completions over `p` are `ℚ_p` along the embeddings
 `σ : K →+* ℚ_p` (`bijective_completionsMap_embQp`, proved), and isotropy against Kummer classes
@@ -147,6 +146,36 @@ theorem eq_zero_of_nsmul_eq_zero_cycloRep (x : continuousCohomology 2 (cycloRep 
   exact addOrderOf_dvd_iff_nsmul_eq_zero.1 (hj ▸ pow_dvd_pow p hjm)
 
 end Cyclotomic
+
+/-- A compatible tower of sums of local cyclotomic invariants annihilated by two at
+every level vanishes, including at the prime two. -/
+theorem finsum_cycloInv_eq_zero_of_two_nsmul_eq_zero
+    {p : ℕ} [Fact p.Prime] {I : Type} [Finite I] (F : I → Type)
+    [∀ i, Field (F i)] [∀ i, CharZero (F i)] [∀ i, ValuativeRel (F i)]
+    [∀ i, TopologicalSpace (F i)] [∀ i, IsNonarchimedeanLocalField (F i)]
+    (x : ∀ i, continuousCohomology 2 (cycloRep (F i) p))
+    (h : ∀ k, 2 • ∑ᶠ i, cycloInv (F i) p k (x i) = 0) (k : ℕ) :
+    ∑ᶠ i, cycloInv (F i) p k (x i) = 0 := by
+  let _ := Fintype.ofFinite I
+  simp only [finsum_eq_sum_of_fintype] at h ⊢
+  have hp := (Fact.out : p.Prime)
+  by_cases he : p = 2
+  · have hstep (i : I) : cycloInv (F i) p k (x i) = 2 • cycloInv (F i) p (k + 1) (x i) := by
+      rw [cycloInv_eq_pow_nsmul (F i) p (x i) k 1, pow_one]
+      exact congrArg (fun n : ℕ ↦ n • cycloInv (F i) p (k + 1) (x i)) he
+    simp only [hstep, ← Finset.smul_sum]
+    exact h (k + 1)
+  · have ht : p ^ k • ∑ i, cycloInv (F i) p k (x i) = 0 := by
+      rw [Finset.smul_sum]
+      refine Finset.sum_eq_zero fun i _ ↦ ?_
+      have : NeZero ((p ^ k : ℕ) : F i) :=
+        ⟨Nat.cast_ne_zero.2 (pow_ne_zero _ hp.ne_zero)⟩
+      exact nsmul_inv _
+    have hcop := ((Nat.coprime_primes Nat.prime_two hp).mpr (Ne.symm he)).pow_right k
+    have hd := Nat.dvd_gcd (addOrderOf_dvd_of_nsmul_eq_zero (h k))
+      (addOrderOf_dvd_of_nsmul_eq_zero ht)
+    rw [hcop.gcd_eq_one, addOrderOf_dvd_iff_nsmul_eq_zero, one_smul] at hd
+    exact hd
 
 section Comparison
 
@@ -256,44 +285,6 @@ theorem finite_tateRep_H1_of_natCast_ne_zero (hp : ((p : ℕ) : 𝓀[F]) ≠ 0) 
 
 end Local
 
-/-! ### Isotropy of the Kummer image -/
-
-section KummerIsotropy
-
-variable {k : Type} [Field k] [CharZero k] {A : AbVar k} {L : Type} [Field L] [Algebra k L]
-  [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [CharZero L]
-  {p : ℕ} [Fact p.Prime]
-
-/-- **Standard result.** The Kummer image is isotropic up to torsion: for every equivariant pairing
-`e : T_pA × T_pA → ℤ_p(1)`, the cup product of two local Kummer classes is torsion in
-`H²(G_L, ℤ_p(1))`. If the residue characteristic `ℓ` of `L` is not `p`, the Kummer classes are
-already torsion: `A(L)` is a finite group times `ℤ_ℓ^{g [L : ℚ_ℓ]}` (A. Mattuck, Ann. of Math. 62
-(1955)), and `H¹(G_L, T_pA)` is finitely generated over `ℤ_p`. If `ℓ = p`, write `V = T_pA ⊗ ℚ_p`;
-then `H²(G_L, ℤ_p(1)) ⊗ ℚ_p = H²(G_L, ℚ_p(1))` (J. Tate, *Relations between K₂ and Galois
-cohomology*, Invent. Math. 36 (1976), §2). The Kummer image spans `H¹_f(G_L, V)` (S. Bloch and
-K. Kato, *L-functions and Tamagawa numbers of motives*, Example 3.11). The pairing `e` is a
-`G_L`-map `V → V^*(1)`, which carries `H¹_f(V)` into `H¹_f(V^*(1))` since `H¹_f` is functorial,
-and the cup product `H¹_f(V) × H¹_f(V^*(1)) → H²(G_L, ℚ_p(1))` vanishes (Bloch–Kato, Proposition
-3.8). Searched Mathlib, TauCeti and openai/math (`H¹_f`, Bloch–Kato, `PadicTateTwist`): none has
-`H¹_f`, local Tate duality or the local cohomology of abelian varieties. -/
-theorem exists_nsmul_cup_kummer_kummer_eq_zero
-    (e : TopPairing (tateRep A L p) (tateRep A L p) (cycloRep L p)) (P Q : A.Point L) :
-    ∃ m : ℕ, m ≠ 0 ∧ m • e.cup 1 1 (kummer A L p P) (kummer A L p Q) = 0 := by
-  sorry
-
-/-- **Standard result.** The Kummer image is isotropic: the cup product of two local Kummer classes
-vanishes, for every equivariant pairing `e : T_pA × T_pA → ℤ_p(1)`. Rationally, the Kummer image is
-`H¹_f` (Bloch–Kato, Example 3.11), `e` maps `H¹_f(V)` into `H¹_f(V^*(1))`, and these are orthogonal
-(Bloch–Kato, Proposition 3.8): `exists_nsmul_cup_kummer_kummer_eq_zero`. And `H²(G_L, ℤ_p(1))` is
-torsion free (`eq_zero_of_nsmul_eq_zero_cycloRep`). -/
-theorem cup_kummer_kummer (e : TopPairing (tateRep A L p) (tateRep A L p) (cycloRep L p))
-    (P Q : A.Point L) :
-    e.cup 1 1 (kummer A L p P) (kummer A L p Q) = 0 := by
-  obtain ⟨m, hm, h⟩ := exists_nsmul_cup_kummer_kummer_eq_zero e P Q
-  exact eq_zero_of_nsmul_eq_zero_cycloRep L p _ hm h
-
-end KummerIsotropy
-
 section Vanishing
 
 variable {K : Type} [Field K] [CharZero K] {A : AbVar K} {Kb : Type} [Field Kb] [Algebra K Kb]
@@ -344,29 +335,35 @@ variable {p L Lw} [NumberField L] [Finite I] [∀ i, ValuativeRel (Lw i)]
   (A : AbVar L) {Lb : Type} [Field Lb] [Algebra L Lb] [IsAlgClosure L Lb]
 
 open scoped ValuativeRel in
-/-- **Standard result.** Reciprocity for `ℤ_p(1)`-classes that vanish away from `p`. Let the `L_i`
+/-- Reciprocity for `ℤ_p(1)`-classes that vanish away from `p`. Let the `L_i`
 be the completions of `L` at the places over `p` (`completionsMap` bijective), and `ι i : L̄ → L̄_i`
 extend `L → L_i`. If a class `y ∈ H²(Gal(L̄/L), ℤ_p(1))` localizes to zero in every
 nonarchimedean local field `F` over `L` of characteristic zero and residue characteristic `≠ p`,
 along every `L̄ → F̄` over `L`, then the invariants of its localizations at the places over `p` sum
 to zero, at every level `p^k`.
 
-This is the sum formula of Albert–Brauer–Hasse–Noether for the image `y_k` of `y` in
-`H²(Gal(L̄/L), μ_{p^k}) = Br(L)[p^k]`: by the exact sequence `0 → Br(L) → ⊕_v Br(L_v) → ℚ/ℤ → 0`
-(Neukirch–Schmidt–Wingberg, *Cohomology of Number Fields*, 2nd ed., (8.1.17)), the local invariants
-of `y_k` at all places `v` of `L` sum to zero. The completions at the finite places `w ∤ p` are
-among the `F`, so `inv_w(y_k) = 0` there. At a real place `y_k` comes from
-`H²(Gal(ℂ/ℝ), ℤ_p(1)) = ℤ_p(1)^{c = 1} / (1 + c) = 0`, as complex conjugation acts on `ℤ_p(1)` by
-`-1`, and `Br(ℂ) = 0`. What remains is the sum over the places over `p`. No Lean proof: Mathlib,
-TauCeti and openai/math have no Brauer group of a number field and no reciprocity sum, and the
-`ClassFieldTheory` dependency states global class field theory through Artin maps only. -/
+Apply Albert–Brauer–Hasse–Noether (NSW (8.1.17)) to the image of `y` in the Brauer group
+at each level. The finite places away from `p` contribute zero by hypothesis, and the sum over
+the real places is killed by two. Thus the sum above `p` is killed by both two and `p^k`.
+When `p = 2`, use that this sum equals twice the sum at the next level. -/
 theorem finsum_cycloInv_locCyclo_eq_zero (hL : Function.Bijective (completionsMap p L Lw))
     (ι : ∀ i, Lb →ₐ[L] AlgebraicClosure (Lw i)) (y : continuousCohomology 2 (globalCycloRep L Lb p))
     (hy : ∀ (F : Type) [Field F] [CharZero F] [Algebra L F] [ValuativeRel F] [TopologicalSpace F]
       [IsNonarchimedeanLocalField F], ((p : ℕ) : 𝓀[F]) ≠ 0 →
         ∀ ι' : Lb →ₐ[L] AlgebraicClosure F, locCyclo ι' 2 y = 0) (k : ℕ) :
     ∑ᶠ i, cycloInv (Lw i) p k (locCyclo (ι i) 2 y) = 0 := by
-  sorry
+  refine finsum_cycloInv_eq_zero_of_two_nsmul_eq_zero (p := p) Lw
+    (fun i ↦ locCyclo (ι i) 2 y) ?_ k
+  intro j
+  let v : BrauerFactors L Lb ⟨p, Fact.out⟩ := ⟨I, Lw, ι, hL⟩
+  let x := reduceCohomology (globalCycloToUnits L Lb p j) 2 y
+  have h : v.invSum x = ∑ᶠ i, cycloInv (Lw i) p j (locCyclo (ι i) 2 y) :=
+    congrArg finsum (funext fun i ↦ brInv_locBr_globalCycloToUnits (ι i) y j)
+  rw [← h]
+  apply v.two_nsmul_invSum_eq_zero
+  intro F _ _ _ _ _ _ hp ι'
+  rw [show brInv F (locBr ι' x) = _ from brInv_locBr_globalCycloToUnits ι' y j,
+    hy F hp ι', map_zero]
 
 /-- **Standard result.** Isotropy of the global image (reciprocity). Let the `L_i` be the
 completions of `L` at the places over `p` (`completionsMap` bijective), and `ι i : L̄ → L̄_i` extend

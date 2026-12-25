@@ -1,6 +1,7 @@
 import SectionConjecture.PartI.InertiaModel
 import SectionConjecture.Standard.StrictInertia
 import SectionConjecture.Standard.GaloisCurveCover
+import SectionConjecture.Standard.GeomFieldGalois
 import SectionConjecture.Standard.GeometricMonodromy
 import SectionConjecture.Standard.LocalCoverField
 import SectionConjecture.Standard.EtaleInertia
@@ -110,7 +111,11 @@ normal in `Gal(Ω/B)`, so its fixed field `N` is finite Galois over `B` with gro
 groups, `N` is fixed by them; the stabilizer in `Gal(Ω/B)` of a valuation ring of `Ω` containing
 `K̄` fixes `N` (`geometric_stabilizer_fixes_compositum`), which gives the last point
 (`eq_one_of_valuation_stabilizer_of_closure`). `N` is finite over the curve function field `B`
-(`GeometricTower.isCurveFunctionField_base`) and `K̄` is algebraically closed. -/
+(`GeometricTower.isCurveFunctionField_base`) and `K̄` is algebraically closed.
+
+Proof: from `geomFieldGalToGeomPi1`, `InfiniteGalois.normalAutEquivQuotient`,
+`isCurveFunctionField_of_finiteDimensional_geomField` and
+`eq_one_of_valuation_stabilizer_of_inertiaSet`. -/
 theorem exists_galoisField_of_openNormalSubgroup [CharZero K] (hF : IsCurveFunctionField K F)
     (U : OpenNormalSubgroup (pi1Res K F).ker) :
     ∃ (N : IntermediateField (geomField K F) (Ω F)) (_ : FiniteDimensional (geomField K F) N)
@@ -121,7 +126,54 @@ theorem exists_galoisField_of_openNormalSubgroup [CharZero K] (hF : IsCurveFunct
         ((φ (QuotientGroup.mk (⟨(σ : Pi1 K F), hσ⟩ : (pi1Res K F).ker)) x : N) : Ω F) = σ x) ∧
       ∀ V : ValuationSubring N, V ≠ ⊤ → (∀ c : Kbar K F, algebraMap (Kbar K F) N c ∈ V) →
         ∀ g : Gal(N / geomField K F), g • V = V → g = 1 := by
-  sorry
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  have := isGalois_geomField K F
+  -- `q : Gal(Ω/B) → Δ_X/U` is onto; its kernel `H`, the preimage of `U`, is open and normal.
+  let q : Gal(Ω F / geomField K F) →* (pi1Res K F).ker ⧸ U.toSubgroup :=
+    (QuotientGroup.mk' U.toSubgroup).comp (geomFieldGalToGeomPi1 K F)
+  have hq : Function.Surjective q :=
+    (QuotientGroup.mk'_surjective _).comp (geomFieldGalToGeomPi1_surjective K F)
+  have hopen : IsOpen (q.ker : Set Gal(Ω F / geomField K F)) := by
+    have h : (q.ker : Set Gal(Ω F / geomField K F)) =
+        geomFieldGalToGeomPi1 K F ⁻¹' (U : Set (pi1Res K F).ker) := by
+      ext σ
+      exact QuotientGroup.eq_one_iff _
+    rw [h]
+    exact U.isOpen.preimage (continuous_geomFieldGalToGeomPi1 K F)
+  let H : ClosedSubgroup Gal(Ω F / geomField K F) :=
+    ⟨q.ker, Subgroup.isClosed_of_isOpen _ hopen⟩
+  have : H.toSubgroup.Normal := q.normal_ker
+  -- Its fixed field `N` is finite Galois over `B`, with group `Gal(Ω/B)/H ≅ Δ_X/U`.
+  have hH : (IntermediateField.fixedField H.toSubgroup).fixingSubgroup = H.toSubgroup :=
+    InfiniteGalois.fixingSubgroup_fixedField H
+  have hfin : FiniteDimensional (geomField K F) (IntermediateField.fixedField H.toSubgroup) :=
+    (InfiniteGalois.isOpen_iff_finite _).mp (by rw [hH]; exact hopen)
+  let e := QuotientGroup.quotientKerEquivOfSurjective q hq
+  refine ⟨IntermediateField.fixedField H.toSubgroup, hfin, inferInstance,
+    e.symm.trans (InfiniteGalois.normalAutEquivQuotient H),
+    isCurveFunctionField_of_finiteDimensional_geomField hF _, fun σ hσ x ↦ ?_,
+    eq_one_of_valuation_stabilizer_of_inertiaSet hF _ fun g hg x hx ↦ ?_⟩
+  · -- `[σ]` is the image of the class of `σ ∈ Gal(Ω/B)`, which acts on `N` by restriction.
+    let τ := (geomFieldGalEquiv K F).symm ⟨σ, (GeometricTower.fixing_base K F).ge hσ⟩
+    have hτ : (QuotientGroup.mk ⟨(σ : Pi1 K F), hσ⟩ : (pi1Res K F).ker ⧸ U.toSubgroup) =
+        e (QuotientGroup.mk τ) :=
+      congrArg QuotientGroup.mk (geomFieldGalToGeomPi1_symm_apply K F σ hσ).symm
+    rw [hτ, MulEquiv.trans_apply, MulEquiv.symm_apply_apply]
+    exact (AlgEquiv.restrictNormal_commutes τ _ x).trans (geomFieldGalEquiv_symm_apply K F _ x)
+  · -- The inertia kernel maps to `1` in `Δ_X`, so `H` contains it and it fixes `N`.
+    have hgI : g ∈ inertiaKernel K F :=
+      Subgroup.le_topologicalClosure _ (Subgroup.subset_normalClosure hg)
+    have hgK : (g : Pi1 K F) ∈ (pi1Res K F).ker := inertiaKernel_le_ker_res hgI
+    let τ := (geomFieldGalEquiv K F).symm ⟨g, (GeometricTower.fixing_base K F).ge hgK⟩
+    have h1 : geomFieldGalToGeomPi1 K F τ = 1 :=
+      (geomFieldGalToGeomPi1_symm_apply K F g hgK).trans
+        (Subtype.ext ((QuotientGroup.eq_one_iff g).mpr hgI))
+    have hτ : τ ∈ H.toSubgroup := by
+      change QuotientGroup.mk (geomFieldGalToGeomPi1 K F τ) = (1 : _ ⧸ U.toSubgroup)
+      rw [h1]
+      rfl
+    exact (geomFieldGalEquiv_symm_apply K F _ x).symm.trans
+      ((IntermediateField.mem_fixedField_iff _ _).mp hx τ hτ)
 
 /-- The generic point `Spec (F K̄) → X_{K̄}` of `X_{K̄}`, through which the geometric generic point
 factors (`geometricGenericPoint_eq`), with `F K̄` written as `geomField K F`. -/
