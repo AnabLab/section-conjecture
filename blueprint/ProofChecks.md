@@ -58,6 +58,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Table`](../SectionConjecture/LogBound/RankTests/Table.lean) · [`Simultaneous`](../SectionConjecture/LogBound/JointPlan/Centres/Simultaneous.lean) · [`Markers`](../SectionConjecture/LogBound/JointPlan/Markers.lean) · [`Tables`](../SectionConjecture/LogBound/JointPlan/Tables.lean)
 
+### §§14 and 17 · [Which frame bounds hold uniformly on the grids of the selected lifts?](Proof-GridProfiles.md)
+
+[The inverse ramp](Proof-GridProfiles.md#1-the-cost-of-the-constant-jet) · [Uniform output sections](Proof-GridProfiles.md#2-one-bound-for-the-four-active-retractions) · [Choosing profiles and identifying distances](Proof-GridProfiles.md#4-where-the-measurements-enter)
+
 ### §§15–17 · [How the five comparisons, the common law and the translated tests force the numerical contradiction](Proof-Metric.md)
 
 [pometric](../manuscript/pometric.tex) · [poread](../manuscript/poread.tex) · [trrank](../manuscript/trrank.tex) · [trlist](../manuscript/trlist.tex)
