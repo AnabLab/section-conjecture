@@ -2,6 +2,7 @@ import SectionConjecture.Standard.PoitouTate
 import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
 import SectionConjecture.Standard.GlobalTateForm
 import SectionConjecture.Standard.MattuckRank
+import SectionConjecture.Standard.TateH1Rank
 
 /-!
 # Orthogonality of global classes and global points at the places over `p`
@@ -422,6 +423,7 @@ variable {k : Type} [Field k] [CharZero k] {A : AbVar k} {L : Type} [Field L] [A
   [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [CharZero L]
   {p : ℕ} [Fact p.Prime]
 
+open scoped ValuativeRel in
 variable (A L p) in
 /-- **Standard result.** The integral Kummer image has half the rank of `H¹(G_L, T_pA)`, for `L` a
 nonarchimedean local field of characteristic zero with residue characteristic `ℓ`. If `ℓ = p`, then
@@ -436,7 +438,24 @@ local cohomology of abelian varieties. -/
 theorem finrank_tateRep_H1_eq_two_mul_finrank_kummerImage :
     Module.finrank ℤ_[p] (continuousCohomology 1 (tateRep A L p)) =
       2 * Module.finrank ℤ_[p] (kummerImage A L p) := by
-  sorry
+  obtain ⟨ℓ, _, hℓ, _, _⟩ := exists_padicAlgebra_of_isNonarchimedeanLocalField L
+  by_cases hp : ((p : ℕ) : 𝓀[L]) = 0
+  · -- `L` is finite over `ℚ_p`: Tate's rank formula and Mattuck's theorem
+    have hq : (ringChar 𝓀[L]).Prime := CharP.char_is_prime 𝓀[L] _
+    obtain rfl : ℓ = p :=
+      ((Nat.prime_dvd_prime_iff_eq hq Fact.out).1 ((ringChar.spec 𝓀[L] ℓ).1 hℓ)).symm.trans
+        ((Nat.prime_dvd_prime_iff_eq hq Fact.out).1 ((ringChar.spec 𝓀[L] p).1 hp))
+    rw [finrank_tateRep_H1_eq, finrank_kummerImage_eq, mul_assoc]
+  · -- away from `p`, `H¹(G_L, T_pA)` is finite, so both ranks vanish
+    have := finite_tateRep_H1_of_natCast_ne_zero A L p hp
+    have := finite_tateRep_H1 A L p
+    have h0 : Module.finrank ℤ_[p] (continuousCohomology 1 (tateRep A L p)) = 0 := by
+      refine Module.finrank_eq_zero_iff.2 fun x ↦
+        ⟨(Nat.card (continuousCohomology 1 (tateRep A L p)) : ℤ_[p]),
+          Nat.cast_ne_zero.2 Nat.card_pos.ne', ?_⟩
+      rw [Nat.cast_smul_eq_nsmul]
+      exact card_nsmul_eq_zero'
+    rw [h0, Nat.eq_zero_of_le_zero ((Submodule.finrank_le (kummerImage A L p)).trans h0.le)]
 
 /-- **Standard result.** The Kummer image is its own annihilator, up to torsion (fact 1 of the
 comment on #650): for a nondegenerate equivariant pairing `e : T_pA × T_pA → ℤ_p(1)`, a class of
