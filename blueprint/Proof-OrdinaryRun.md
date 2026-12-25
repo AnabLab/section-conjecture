@@ -319,3 +319,37 @@ $$
 The right identity in the [relative square](../SectionConjecture/LogBound/EndpointFlags/RelativeSquare.lean) acts on $(l,j)$. The index $\rho(r)$ already belongs to the extended labels.
 
 An existence assertion allowing a different first code at every cloud index does not supply this fixed family by itself. For the actual construction one must realize the prescribed matrices, their common label action and the initial and final identifications of §10.3. Support inclusion alone gives none of the convergence or cost bounds.
+
+## 13. How do the actual products give one transport for all five tests?
+
+[Trwindow 359–390](../manuscript/trwindow.tex) uses the **full arc point** at every matched index. Here is the construction of [the transport](../SectionConjecture/LogBound/Flags/Receiver.lean), including its action on arbitrary inputs. This extra requirement matters because its field *strip* quantifies over all points.
+
+### 13.1. Align the two products
+
+At a matched index, use the same seed $z$ before the final operations. Write $M$ for the moving change, $U$ for the joint output change, $P,Q$ for the relative products on the arc and common lists respectively, and $D$ for the two final arc steps. The operators here include their identity factors. First use the order of §12.3. For an intertwiner $e$ on the old labels, the first gate is transported by $1_{d_1}\times e$ and the second by $1_{d_2}\times(1_{d_1}\times e)$. This is simultaneous permutation of rows and columns, so it preserves the product, the inverse and the rescaling on the first slot. In the final order the labels come first, then slot two, then slot one. The common and arc products before $D$ each have the identity on this same pair of slots.
+
+By [pojunction 119–144](../manuscript/pojunction.tex) after specialization the shared steps have identical coordinates and generator, with the required change of marking at each end. The [relative square](../SectionConjecture/LogBound/EndpointFlags/RelativeSquare.lean) gives
+$$
+ PM=UQ .
+$$
+In detail, $M$ acts on moving labels alone, so it commutes with the original scalar action. Repeating it across a new slot preserves commutation with that step and its rescaling. Induction gives passivity through the entire list. Cancellation of the intermediate markings then leaves the scalar output change times the moving change, namely $U$. Equality of the matrices on an eventual set suffices for equality of actions in the limit.
+
+### 13.2. Construct the transport
+
+Let $i\mapsto e_0(i)$ be the full-fibre matching of indices, common to arc. At index $i$ use the given isometry from the placed register to the space of the sample, conjugating all operators below by that isometry. In its coordinates put
+$$
+ X_i=Qz,\qquad Z_{e_0(i)}=DPMz,\qquad
+ \mathrm{shared}_i=U,\qquad \mathrm{terminal}_i=D .
+$$
+Then $DUX_i=Z_{e_0(i)}$. This construction retains the point used at $H$ even if $D$ moves it.
+
+For $j\ne H$ pull back the given arc reference $y_j$ at $e_0(i)$ to $U^{-1}y_j$. The [tap change](../SectionConjecture/LogBound/EndpointFlags/Pull.lean) identifies this with the desired common reference, including the same shift after centering. The graph test uses identical roots on both output copies. The [partition condition](../SectionConjecture/LogBound/EndpointFlags/Finish.lean) holds at these four references. The [actual correction and its inverse](../SectionConjecture/LogBound/EndpointFlags/ActualGate.lean) are collected over the first return group under the alignment and endpoint hypotheses. Hence [stabilization](../SectionConjecture/LogBound/TerminalFrames/Actual.lean) gives $Dy_j=y_j$. Isometry now yields
+$$
+ d(Dx,y_j)=d(x,y_j)\quad\text{for all }x,\qquad
+ d(Z_{e_0(i)},y_j)=d(X_i,U^{-1}y_j).
+$$
+Thus one gets every field of the transport, taking the reference field at $H$ arbitrarily since that reading uses the arc atlas directly. Reindex the arc points by $e_0^{-1}$ in the definition of the sample. The same permutation then works in the four equalities. The matching can depend on the request.
+
+**Failure test.** On the four-point discrete metric space take $D=(2\ 3)$, fixing the two allowed reference values $0,1$. For all permutations $M,U,Q$ put $P=UQM^{-1}$. The two equations hold for all four choices of $z$ and both reference values, giving 110,592 distance checks. If one omits $D$ at $H$ with reference $2$, the distance changes in 27,648 of the 55,296 cases. The four distance identities alone cannot justify that omission.
+
+When using [the earlier receiver construction](../SectionConjecture/LogBound/EndpointFlags/Receiver.lean), check the definitions of its [points](../SectionConjecture/LogBound/EndpointFlags/Pair.lean). Its installed ordinary products and terminal gate have their own normalization. Use the actual relative $P,Q,D$ above for evaluated rows. It remains necessary to supply the bounded gates, the full matching, the actual endpoint and marking data, the same seed after moving identification, and the tapped atlas values for the selected register.
