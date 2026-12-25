@@ -5,6 +5,7 @@ import SectionConjecture.PartI.Omit
 import OAI.NumberTheory.ShaAV.Statement.Points
 import SectionConjecture.Foundations.LogHom
 import SectionConjecture.AbelianVarieties.GoodReductionHom
+import SectionConjecture.PartI.LevelPlace
 
 /-!
 # The logarithm step of draft Theorem 7.5
@@ -389,7 +390,9 @@ Map this relation to `ℂ_ℓ` (`OriginChart.HasLog.map`), pass from `J' = J_K` 
 (`baseChangePointEquiv`, `OriginChart.HasLog.baseChange`) and apply `a`
 (`OriginChart.sum_log_eq_zero_of_hom`); take `c = a_* c`.
 
-This needs further decomposition. -/
+Proof: from `norm_natCast_lt_one_cpPlace`, `Standard.adicCompletionToCp`, `padicRingHom_ext`,
+`OriginChart.HasLog.baseChange`, `OriginChart.HasLog.map` and
+`OriginChart.exists_log_coordinate_of_hom`. -/
 theorem exists_coeff_of_jointLogTest {J' : AbVar K}
     (y : ∀ w : HeightOneSpectrum (𝓞 K), J'.Point (Place.finite w).Completion)
     {J : AbelianVariety E} (hJ : J' = (ofTC J).baseChange K) {Fb : AbelianVariety E}
@@ -404,7 +407,90 @@ theorem exists_coeff_of_jointLogTest {J' : AbVar K}
     ∃ c : (ofTC Fb).Point K →₀ ℚ_[ℓ], ∀ (τ : E →+* ℂ_[ℓ]) (h : K →ₐ[E] EmbCp ℓ τ),
       (u τ).log ((ofTC Fb).map (padicComponent ℓ τ) Z) =
         c.sum fun R x ↦ x • (u τ).log ((ofTC Fb).map h R) := by
-  sorry
+  classical
+  subst hJ
+  obtain ⟨OJ⟩ := originChart_nonempty (ofTC J)
+  obtain ⟨ι, hι, c', hc'⟩ := htest (OJ.baseChange (k := K))
+  -- `c = a_* c'`, through `J'(K) = J(K)`.
+  let R : ((ofTC J).baseChange K).Point K → (ofTC Fb).Point K := fun P ↦
+    homPoint (ofTCHom a) K (baseChangePointEquiv (ofTC J) K P)
+  refine ⟨c'.mapDomain R, fun τ h ↦ ?_⟩
+  -- The place `w` below `h`, and the continuous `E`-algebra map `K_w → ℂ_ℓ` extending `h`.
+  let σ : K →+* ℂ_[ℓ] := h.toRingHom
+  let w := Standard.cpPlace σ
+  have hw : ‖(ℓ : (Place.finite w).Completion)‖ < 1 := norm_natCast_lt_one_cpPlace σ
+  let w' : {v : HeightOneSpectrum (𝓞 K) // ‖(ℓ : (Place.finite v).Completion)‖ < 1} :=
+    ⟨w, hw⟩
+  let Kw := (Place.finite w).Completion
+  have hψK (x : K) : Standard.adicCompletionToCp σ (algebraMap K Kw x) = h x :=
+    Standard.adicCompletionToCp_algebraMap σ x
+  let ψ : Kw →ₐ[E] EmbCp ℓ τ :=
+    { toRingHom := Standard.adicCompletionToCp σ
+      commutes' := fun e ↦ by
+        change Standard.adicCompletionToCp σ (algebraMap E Kw e) = algebraMap E (EmbCp ℓ τ) e
+        rw [IsScalarTower.algebraMap_apply E K Kw, hψK, h.commutes] }
+  have hψ : Continuous ψ := Standard.continuous_adicCompletionToCp σ
+  have hψι (x : ℚ_[ℓ]) : ψ (ι w' x) = algebraMap ℚ_[ℓ] (EmbCp ℓ τ) x := by
+    have : (ψ : Kw →+* EmbCp ℓ τ).comp (ι w') = algebraMap ℚ_[ℓ] (EmbCp ℓ τ) :=
+      padicRingHom_ext (hψ.comp (hι w')) (continuous_algebraMap ℚ_[ℓ] ℂ_[ℓ])
+    exact RingHom.congr_fun this x
+  -- Over `K_w`, logarithms in the chart of `J' = J_K` are those in the chart of `J`.
+  obtain ⟨u'⟩ := OriginChart.exists_logarithm (OJ.baseChange (k := K)) (Fact.out : ℓ.Prime) hw
+  obtain ⟨uJ⟩ := OriginChart.exists_logarithm OJ (Fact.out : ℓ.Prime) hw
+  have hlog (x : ((ofTC J).baseChange K).Point Kw) (r : OJ.R) :
+      u'.log x (1 ⊗ₜ r) = uJ.log (baseChangePointEquiv (ofTC J) Kw x) r := by
+    have h2 := (uJ.spec (baseChangePointEquiv (ofTC J) Kw x)).baseChange (k := K)
+    have h3 : toBaseChange (k := K) (ofTC J) (baseChangePointEquiv (ofTC J) Kw x) = x :=
+      (baseChangePointEquiv (ofTC J) Kw).injective (baseChangePointEquiv_toBaseChange _ _)
+    rw [h3] at h2
+    have := congrFun ((u'.spec x).unique h2) (1 ⊗ₜ r)
+    simpa using this
+  let Y := baseChangePointEquiv (ofTC J) Kw (y w)
+  let X (P : ((ofTC J).baseChange K).Point K) : (ofTC J).Point Kw :=
+    baseChangePointEquiv (ofTC J) Kw (((ofTC J).baseChange K).map (Algebra.ofId K Kw) P)
+  have hc : u'.log (y w) = c'.sum fun P x ↦
+      ι w' x • u'.log (((ofTC J).baseChange K).map (Algebra.ofId K Kw) P) := hc' w' u'
+  have hrel (r : OJ.R) : uJ.log Y r = c'.sum fun P x ↦ ι w' x * uJ.log (X P) r := by
+    rw [← hlog, hc]
+    simp only [Finsupp.sum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hlog]
+    rfl
+  -- The points over `ℂ_ℓ` after `a`.
+  have hZτ : homPoint (ofTCHom a) (EmbCp ℓ τ) ((ofTC J).map ψ Y) =
+      (ofTC Fb).map (padicComponent ℓ τ) Z := by
+    have hZw : (ofTC Fb).map (Algebra.TensorProduct.lift (Algebra.ofId E Kw) (ι w').toRatAlgHom
+        fun _ _ ↦ .all _ _) Z = homPoint (ofTCHom a) Kw Y := hZ w hw (ι w') (hι w')
+    have hcomp : ψ.comp (Algebra.TensorProduct.lift (Algebra.ofId E Kw) (ι w').toRatAlgHom
+        fun _ _ ↦ .all _ _) = padicComponent ℓ τ := by
+      apply Algebra.TensorProduct.ext'
+      intro e x
+      rw [AlgHom.comp_apply, Algebra.TensorProduct.lift_tmul, padicComponent,
+        Algebra.TensorProduct.lift_tmul, map_mul, Algebra.ofId_apply, Algebra.ofId_apply,
+        AlgHom.commutes]
+      congr 1
+      exact hψι x
+    rw [homPoint_map, ← hZw, ← AbVar.map_comp, hcomp]
+  have hRP (P : ((ofTC J).baseChange K).Point K) :
+      homPoint (ofTCHom a) (EmbCp ℓ τ) ((ofTC J).map ψ (X P)) = (ofTC Fb).map h (R P) := by
+    have hX : X P = (ofTC J).map ((Algebra.ofId K Kw).restrictScalars E)
+        (baseChangePointEquiv (ofTC J) K P) :=
+      baseChangePointEquiv_map (ofTC J) K (Algebra.ofId K Kw) P
+    have hψh : ψ.comp ((Algebra.ofId K Kw).restrictScalars E) = h := AlgHom.ext hψK
+    rw [hX, ← AbVar.map_comp, hψh, homPoint_map]
+  -- Map the relation to `ℂ_ℓ` and apply `a`, coordinate by coordinate.
+  rw [Finsupp.sum_mapDomain_index (h := fun R (x : ℚ_[ℓ]) ↦ x • (u τ).log ((ofTC Fb).map h R))
+    (fun _ ↦ zero_smul _ _) (fun _ _ _ ↦ add_smul _ _ _)]
+  funext t
+  obtain ⟨r, d, hd, hrd⟩ := exists_log_coordinate_of_hom (ofTCHom a) OJ O t (L := EmbCp ℓ τ)
+  have h1 := hrd ((uJ.spec Y).map ψ hψ) ((u τ).spec _)
+  have h2 (P : ((ofTC J).baseChange K).Point K) :=
+    hrd ((uJ.spec (X P)).map ψ hψ) ((u τ).spec _)
+  rw [hZτ] at h1
+  simp only [hRP, Function.comp_apply] at h1 h2
+  apply mul_right_cancel₀ hd
+  rw [← h1]
+  simp only [hrel r, Finsupp.sum, map_sum, map_mul, hψι, Finset.sum_apply, Pi.smul_apply,
+    Finset.sum_mul, h2]
+  simp only [Algebra.smul_def, mul_assoc]
 
 end Test
 
