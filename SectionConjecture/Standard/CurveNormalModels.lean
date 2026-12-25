@@ -1,7 +1,14 @@
 import SectionConjecture.Foundations.CurveNormalModel
-import SectionConjecture.Curves.Places
+import SectionConjecture.Standard.CurveModel
+import SectionConjecture.Standard.NormalModelRealize
 import SectionConjecture.Standard.NormalModelReducedFibre
+import SectionConjecture.Standard.NormalModelContract
+import SectionConjecture.Standard.ReducedCurveNormalization
+import SectionConjecture.PartI.KummerGenus
+import SectionConjecture.Curves.Places
+import SectionConjecture.Standard.CurveNormalModelJoin
 import SectionConjecture.Standard.ReducedCurvePicZero
+import SectionConjecture.Standard.NormalModelBaseChange
 import TauCeti.FieldTheory.FunctionField.Basic
 
 /-!
@@ -52,27 +59,29 @@ of a field `K` of characteristic `0`, `X` a smooth projective curve over `K` wit
 field is a function field of one variable over the residue field of `O`. Then `v` is the
 valuation of a component of the special fibre of some normal model of `X` over `O`.
 
-Proof in the literature. Characteristic `0` makes `O` excellent, so normalizations are finite.
-* Take any normal model: the normalization of the closure of `X ⊆ ℙⁿ_K` in `ℙⁿ_O`.
-* The center of `v` is a point of the special fibre. If it is closed, blow it up and normalize;
-  after finitely many steps the center is a generic point of the special fibre: S. Abhyankar,
-  *On the valuations centered in a local domain*, Amer. J. Math. 78 (1956), Proposition 3, for
-  the regular case, after J. Lipman, *Desingularization of two-dimensional schemes*, Ann. of
-  Math. 107 (1978).
-* Cheaper, avoiding resolution: choose `f ∈ F` whose residue in `κ(v)` is transcendental over
-  `κ(O)`. The restriction of `v` to `K(f)` is the Gauss valuation of a disk, the valuation of the
-  special fibre of a model `ℙ¹_O` in a suitable coordinate, and `v` is a component of the
-  normalization of that `ℙ¹_O` in `F`: Q. Liu, *Algebraic Geometry and Arithmetic Curves*,
-  Oxford, 2002, §8.3, Lemma 3.10 and Proposition 3.13; Rüth, op. cit., §4.
-
-This needs further decomposition. -/
+Proof. Choose `f ∈ v` whose residue in `κ(v)` is transcendental over `κ(O)`, and let `A` be the
+integral closure of `O[f]` in `F`. The normalization of `ℙ¹_O` in `F` through `f` is a normal
+model of `X` with `Spec A` as an open chart (`exists_normalModel_integralClosure`), and `v` is the
+localization of `A` at its centre (`ValuationSubring.eq_localization_integralClosure`), so it is the
+valuation of a component (`NormalModel.isComponentValuation_of_chart`). See Q. Liu, *Algebraic
+Geometry and Arithmetic Curves*, Oxford, 2002, §8.3, Lemma 3.10 and Proposition 3.13; Rüth, op.
+cit., §4. This avoids blow-ups and the resolution of singularities. -/
 theorem exists_normalModel_isComponentValuation [CharZero K] [IsDiscreteValuationRing O]
     (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left)
     (hF : IsCurveFunctionField K F) (v : ValuationSubring F) (hv : v.comap (algebraMap K F) = O)
     (hκ : letI := FundamentalInequality.residueAlgebra hv
       TauCeti.IsFunctionField (ResidueField O) (ResidueField v)) :
     ∃ (𝒳 : X.NormalModel O) (ξ : 𝒳.sch.left), 𝒳.IsComponentValuation η v ξ := by
-  sorry
+  let _ : Algebra O F := ((algebraMap K F).comp (algebraMap O K)).toAlgebra
+  have : IsScalarTower O K F := .of_algebraMap_eq fun _ => rfl
+  let _ := FundamentalInequality.residueAlgebra hv
+  obtain ⟨x, hx, -⟩ := hκ
+  obtain ⟨⟨f, hfv⟩, rfl⟩ := residue_surjective x
+  obtain ⟨hf, _, hA, hloc⟩ :=
+    ValuationSubring.eq_localization_integralClosure hF v hv f hfv hx
+  obtain ⟨𝒳, ι, _, hι⟩ := exists_normalModel_integralClosure (O := O) η hη hF f hf
+  exact ⟨𝒳, 𝒳.isComponentValuation_of_chart η v hv
+    (integralClosure (Algebra.adjoin O {f}) F).toSubring ι hι hA hloc⟩
 
 /-- **Standard result.** (N1j of the split of S1, #1977.) Let `O` be a discrete valuation ring
 of a field `K` of characteristic `0` and `X` a smooth projective curve over `K` with function
@@ -88,14 +97,18 @@ excellent, and projective. The projection `𝒴 → 𝒳_i` is proper and birati
 `y_i` has codimension `1`, hence is the generic point of a component of the special fibre:
 Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford, 2002, §8.3, Proposition 3.4 and
 Exercise 3.4; Rüth, op. cit., Chapter 3. If `ι` is empty, take any normal model: the
-normalization of the closure of `X ⊆ ℙⁿ_K` in `ℙⁿ_O`, which is finite since `O` is excellent. -/
+normalization of the closure of `X ⊆ ℙⁿ_K` in `ℙⁿ_O`, which is finite since `O` is excellent.
+Proof: from `NormalModel.exists_dominating` and `NormalModel.exists_isComponentValuation_of_hom`. -/
 theorem NormalModel.exists_join [CharZero K] [IsDiscreteValuationRing O]
     (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left)
     (hF : IsCurveFunctionField K F) {ι : Type} [Finite ι] (𝒳 : ι → X.NormalModel O)
     (v : ι → ValuationSubring F) (ξ : ∀ i, (𝒳 i).sch.left)
     (h : ∀ i, (𝒳 i).IsComponentValuation η (v i) (ξ i)) :
     ∃ (𝒴 : X.NormalModel O) (ζ : ι → 𝒴.sch.left), ∀ i, 𝒴.IsComponentValuation η (v i) (ζ i) := by
-  sorry
+  obtain ⟨𝒴, p, hp⟩ := NormalModel.exists_dominating η hη hF 𝒳
+  choose ζ hζ using fun i ↦
+    NormalModel.exists_isComponentValuation_of_hom η hη.1 (p i) (hp i) (h i)
+  exact ⟨𝒴, ζ, hζ⟩
 
 /-- **Standard result.** (N1b of the split of S1, #1977.) Let `O` be a henselian discrete
 valuation ring of a field `K` of characteristic `0`, `X` a smooth projective curve over `K` with
@@ -112,16 +125,21 @@ component with valuation in `s` and no other component. Let `𝒴 = Proj ⊕_n H
 graded algebra is finitely generated, `𝒴` is normal and projective, and `𝒳 → 𝒴` contracts exactly
 the components that `H` does not meet: Q. Liu, *Algebraic Geometry and Arithmetic Curves*,
 Oxford, 2002, §8.3.3, Proposition 3.30 and Theorem 3.36; S. Bosch, W. Lütkebohmert, M. Raynaud,
-*Néron Models*, Springer, 1990, §6.7, Theorem 4. Where Liu assumes `𝒳` regular, first pass to a
-desingularization, which exists since `O` is excellent (`K` has characteristic `0`; J. Lipman,
-*Desingularization of two-dimensional schemes*, Ann. of Math. 107 (1978)).
+*Néron Models*, Springer, 1990, §6.7.
+
+Here it is proved from N1b.1–N1b.3 (`NormalModelContract.lean`). For each component with valuation
+in `s`, N1b.1 gives a horizontal effective Cartier divisor that meets only this component; it need
+not be a section, so neither smooth points of the special fibre nor a desingularization of `𝒳` are
+needed. Let `H` be their sum, and `φ : 𝒳 → ℙ^m_O` the morphism of N1b.2, with `𝒳 ∖ H` over the
+chart `x₀ ≠ 0`. On a component that meets `H`, `φ` is not constant: its generic point goes into the
+chart, its point on `H` does not. A component that does not meet `H` maps into the affine chart, and
+its image is proper over `O`, so it is a point. So the Stein factorization of `φ` (N1b.3) has
+exactly the components with valuation in `s`.
 
 Henselianity is needed. In the example of Bosch–Lütkebohmert–Raynaud, op. cit., §6.7, blow up a
 special point of an elliptic scheme and keep only the valuation of the exceptional component: a
 normal model with that single component would contract the strict transform, which Rüth, op.
-cit., Lemma 3.8, forbids (Remark 3.17 there).
-
-This needs further decomposition. -/
+cit., Lemma 3.8, forbids (Remark 3.17 there). -/
 theorem NormalModel.exists_contract [CharZero K] [IsDiscreteValuationRing O]
     [HenselianLocalRing O] (𝒳 : X.NormalModel O)
     (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left)
@@ -129,7 +147,62 @@ theorem NormalModel.exists_contract [CharZero K] [IsDiscreteValuationRing O]
     (h : ∀ v ∈ s, ∃ ξ, 𝒳.IsComponentValuation η v ξ) :
     ∃ 𝒴 : X.NormalModel O, (∀ v ∈ s, ∃ ζ, 𝒴.IsComponentValuation η v ζ) ∧
       ∀ ζ, 𝒴.IsComponentPoint ζ → ∃ v ∈ s, 𝒴.IsComponentValuation η v ζ := by
-  sorry
+  classical
+  -- the components with valuation in `s`
+  let S : Set 𝒳.sch.left := {ζ | 𝒳.IsComponentPoint ζ ∧ ∃ v ∈ s, 𝒳.IsComponentValuation η v ζ}
+  have hS : S.Finite := 𝒳.finite_setOf_isComponentPoint.subset fun ζ hζ => hζ.1
+  have := hS.fintype
+  choose I x hI hx hζx hne huniq using fun ζ : S => 𝒳.exists_horizontal_divisor ζ.1 ζ.2.1
+  -- a component point in the support of `I ζ` would be the point `x ζ`
+  have hsupp (ζ : S) (ζ') (h' : 𝒳.IsComponentPoint ζ') : ζ' ∉ (I ζ).support := by
+    intro hmem
+    have hζ' := (hx ζ ζ').mp ⟨hmem, h'.1⟩
+    exact hne ζ (hζ' ▸ (h'.2 ζ.1 ζ.2.1.1 (hζ' ▸ hζx ζ)).symm)
+  obtain ⟨ι, _, i₀, φ, hφ, hchart⟩ := 𝒳.exists_hom_of_horizontal_divisor
+    (∏ ζ ∈ Finset.univ, I ζ)
+    ((OAI.AlgebraicGeometry.IdealSheaf.isCartier_prod _ _).mpr fun ζ _ => hI ζ)
+    fun ζ' h' hmem => by
+      obtain ⟨ζ, -, hζ⟩ := (mem_support_prod _ _ _).mp hmem
+      exact hsupp ζ ζ' h' hζ
+  have hchart' (y) : φ.base y ∈ PSpace.relChart (Spec (.of O)) i₀ ↔ ∀ ζ, y ∉ (I ζ).support := by
+    rw [hchart, mem_support_prod]
+    simp
+  -- `φ` is not constant on the components with valuation in `s`
+  have hin (ζ) (hζ : ζ ∈ S) : ¬ IsClosed {φ.base ζ} := by
+    intro hcl
+    have h : φ.base (x ⟨ζ, hζ⟩) = φ.base ζ :=
+      ((hζx ⟨ζ, hζ⟩).map φ.continuous).mem_closed hcl rfl
+    refine (hchart' (x ⟨ζ, hζ⟩)).mp ?_ ⟨ζ, hζ⟩ ((hx _ _).mpr rfl).1
+    rw [h]
+    exact (hchart' ζ).mpr fun ζ' => hsupp ζ' ζ hζ.1
+  -- `φ` is constant on the other components
+  have hout (ζ) (hζ : 𝒳.IsComponentPoint ζ) (hnc : ¬ IsClosed {φ.base ζ}) : ζ ∈ S := by
+    by_contra hnS
+    refine hnc (isClosed_singleton_of_closure_subset prod.fst
+      (PSpace.isAffineOpen_relChart (Spec (.of O)) i₀) ?_ ?_)
+    · have : IsProper (φ ≫ prod.fst) := by
+        rw [hφ]
+        infer_instance
+      have : IsProper φ := IsProper.of_comp φ prod.fst
+      rw [← Set.image_singleton, φ.isClosedMap.closure_image_eq_of_continuous φ.continuous]
+      rintro _ ⟨y, hy, rfl⟩
+      refine (hchart' y).mpr fun ζ' hmem => hnS ?_
+      have hζy : ζ ⤳ y := specializes_iff_mem_closure.mpr hy
+      have hy₀ : 𝒳.sch.hom.base y = closedPoint O :=
+        (hζy.map 𝒳.sch.hom.continuous).mem_closed (isClosed_singleton_closedPoint O) hζ.1
+      have hyx := (hx ζ' y).mp ⟨hmem, hy₀⟩
+      exact huniq ζ' ζ hζ (hyx ▸ hζy) ▸ ζ'.2
+    · rw [← Scheme.Hom.comp_apply, hφ, show 𝒳.sch.hom ζ = closedPoint O from hζ.1]
+      exact isClosed_singleton_closedPoint O
+  obtain ⟨ξ₀, hξ₀⟩ := h _ hs.choose_spec
+  obtain ⟨𝒴, c, -, h1, h2⟩ := 𝒳.exists_stein η hη prod.fst φ hφ
+    ⟨ξ₀, hξ₀.1, hin ξ₀ ⟨hξ₀.1, _, hs.choose_spec, hξ₀⟩⟩
+  refine ⟨𝒴, fun v hv => ?_, fun ζ' hζ' => ?_⟩
+  · obtain ⟨ξ, hξ⟩ := h v hv
+    exact ⟨_, h1 ξ hξ.1 (hin ξ ⟨hξ.1, v, hv, hξ⟩) v hξ⟩
+  · obtain ⟨ζ, hζ, hnc, rfl⟩ := h2 ζ' hζ'
+    obtain ⟨-, v, hv, hvζ⟩ := hout ζ hζ hnc
+    exact ⟨v, hv, h1 ζ hζ hnc v hvζ⟩
 
 /-- **Standard result.** (N1r of the split of S1, #1977.) Let `O` be a discrete valuation ring,
 `X` a smooth projective curve over its fraction field `K` with function field `F`, and `𝒳` a
@@ -192,7 +265,12 @@ dimension `1` and proper, hence smooth as `κ` is perfect, and projective (ibid.
 Exercise 5.8). The map `⊔ C_v → 𝒳_s` is an isomorphism over the dense open set of regular points
 of `𝒳_s` that lie on only one component.
 
-This needs further decomposition. -/
+Here it is proved from N6.1 and N6.2 (`NormalModelComponents.lean`), which give the valuations `v`
+of the components and that `κ(v)` is a function field of one variable over `κ`, the existence of a
+smooth projective curve `C_v` with function field `κ(v)`
+(`IsCurveFunctionField.exists_smoothProjCurve_of_perfectField`), and N6.3
+(`ReducedCurve.exists_isNormalization`), which says that the `C_v` are the normalizations of the
+components of `𝒳_s`. -/
 theorem NormalModel.exists_normalization [IsDiscreteValuationRing O]
     [IsAlgClosed (ResidueField O)] (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOver)
     (hη : Flat η.left ∧ Mono η.left) (hF : IsCurveFunctionField K F)
@@ -207,7 +285,48 @@ theorem NormalModel.exists_normalization [IsDiscreteValuationRing O]
       ∀ v, ∃ ηv : (letI := FundamentalInequality.residueAlgebra (hval v);
           SAV.spec (ResidueField O) (ResidueField (val v)) ⟶ (C v).toOver),
         Flat ηv.left ∧ Mono ηv.left := by
-  sorry
+  classical
+  let V := {ξ // 𝒳.IsComponentPoint ξ}
+  have : Finite V := 𝒳.finite_setOf_isComponentPoint.to_subtype
+  have := Fintype.ofFinite V
+  choose val hval hcomp using fun v : V => 𝒳.exists_isComponentValuation η hη v.1 v.2
+  let _ (v : V) : Algebra (ResidueField O) (ResidueField (val v)) :=
+    FundamentalInequality.residueAlgebra (hval v)
+  have hL (v : V) : TauCeti.IsFunctionField (ResidueField O) (ResidueField (val v)) :=
+    𝒳.isFunctionField_residueField η hη (hval v) (hcomp v)
+  choose C ηC hηC using fun v =>
+    (KummerGenus.isCurveFunctionField (hL v)).exists_smoothProjCurve_of_perfectField
+  choose y hyπ hymono hy using fun v => 𝒳.exists_hom_fibre η (hval v) (hcomp v)
+  -- the special fibre as a closed subspace of `𝒳`
+  let i := pullback.fst 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (algebraMap O (ResidueField O))))
+  have hcl : IsClosedImmersion (Spec.map (CommRingCat.ofHom (algebraMap O (ResidueField O)))) :=
+    IsClosedImmersion.spec_of_surjective _ residue_surjective
+  have hi : IsClosedImmersion i := inferInstanceAs (IsClosedImmersion (pullback.fst _ _))
+  have hi₀ (z) : 𝒳.sch.hom.base (i.base z) = closedPoint O := by
+    rw [← Scheme.Hom.comp_apply, pullback.condition, Scheme.Hom.comp_apply]
+    exact (congrArg _ (Subsingleton.elim _ (closedPoint (ResidueField O)))).trans
+      (comap_closedPoint (residue O))
+  have hinj : Function.Injective fun v => (y v).base (closedPoint (ResidueField (val v))) :=
+    fun v w h => Subtype.ext ((hy v).symm.trans ((congrArg i.base h).trans (hy w)))
+  have : IsProper 𝒳.toSFT.π := inferInstanceAs (IsProper 𝒳.sch.hom)
+  have hproper : IsProper (𝒳.fibre (algebraMap O (ResidueField O))).π :=
+    inferInstanceAs (IsProper (pullback.snd _ _))
+  obtain ⟨ν, hν, hνy⟩ := ReducedCurve.exists_isNormalization (fun v => ResidueField (val v)) hL y
+    hyπ hymono hinj
+    (fun v z hz => hi.isClosedEmbedding.injective <| ((v.2.2 (i.base z) (hi₀ z)
+      (hy v ▸ hz.map i.continuous)).trans (hy v).symm))
+    (fun z => by
+      obtain ⟨ξ, hξ, hξz⟩ := 𝒳.exists_isComponentPoint_specializes (i.base z) (hi₀ z)
+      refine ⟨⟨ξ, hξ⟩, hi.isClosedEmbedding.isInducing.specializes_iff.mp ?_⟩
+      exact (hy ⟨ξ, hξ⟩).symm ▸ hξz)
+    C ηC hηC
+  refine ⟨V, inferInstance, C, ν, val, hval, hν, fun v w hvw => ?_, fun v => ?_, fun ζ hζ => ?_,
+    fun v => ⟨ηC v, hηC v⟩⟩
+  · exact Subtype.ext (𝒳.eq_of_isComponentValuation η (hval v) (hcomp v) (hvw ▸ hcomp w))
+  · refine ⟨v.1, hcomp v, (ηC v).left.base (closedPoint (ResidueField (val v))), ?_⟩
+    exact (congrArg i.base (congrArg
+      (fun f => f.base (closedPoint (ResidueField (val v)))) (hνy v))).trans (hy v)
+  · exact ⟨⟨ζ, hζ⟩, hcomp ⟨ζ, hζ⟩⟩
 
 /-- **Standard result.** (N7 of the split of S1, #1977.) Let `O` be a henselian discrete
 valuation ring of a field `K` of characteristic `0`, `X` a smooth projective curve over `K` with
@@ -216,8 +335,14 @@ ramification index `1` (as in `NormalModel.isReduced_specialFibre`). Let `K'/K` 
 `O' ⊆ K'` a discrete valuation ring over `O` with separable residue extension. Then
 `𝒳' = 𝒳 ⊗_O O'` is integral and normal.
 
-Proof in the literature: Serre's criterion, `R₁` and `S₂` (The Stacks Project, Lemma 10.157.4,
-Tag 031S).
+Proof here, with the uniformizer `ϖ` of `O'`, so for ramified `O'/O` as well: `𝒳'` is flat over
+`O'`, its generic fibre is the smooth curve `X_{K'}`, and its special fibre is `𝒳_s ⊗_κ κ'`,
+reduced as `𝒳_s` is (`NormalModel.isReduced_fibre_residueField`) and `κ'/κ` is separable. A flat
+scheme over a discrete valuation ring with these fibres is integral and normal
+(`isIntegral_stalkwiseNormal_of_flat_of_isReduced`).
+
+Another proof in the literature: Serre's criterion, `R₁` and `S₂` (The Stacks Project,
+Lemma 10.157.4, Tag 031S).
 * `O'` is finite and free over `O`, as `O` is henselian and excellent, so `𝒳' → 𝒳` is finite flat,
   and `𝒳'` is flat over `O'` with integral generic fibre `X_{K'}`; so `𝒳'` is integral.
 * `R₁`: the generic fibre is smooth. A point of codimension `1` on the special fibre lies over the
@@ -244,7 +369,48 @@ theorem NormalModel.isIntegral_stalkwiseNormal_baseChange [CharZero K]
         (Spec.map (CommRingCat.ofHom (FundamentalInequality.toMap hO')))) ∧
       OAI.NumericalDimensionOne.StalkwiseNormal (pullback 𝒳.sch.hom
         (Spec.map (CommRingCat.ofHom (FundamentalInequality.toMap hO')))) := by
-  sorry
+  let := FundamentalInequality.residueAlgebra hO'
+  have := FundamentalInequality.finiteDimensional hO'
+  set φ := FundamentalInequality.toMap hO'
+  set g := Spec.map (CommRingCat.ofHom φ)
+  -- the generic fibre of `𝒳 ⊗_O O'` is `X_{K'}`
+  have hK : Spec.map (CommRingCat.ofHom (algebraMap O' K')) ≫ g =
+      Spec.map (CommRingCat.ofHom (algebraMap K K')) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap O K)) := by
+    simp only [g, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    rfl
+  let eK := pullbackLeftPullbackSndIso 𝒳.sch.hom g _ ≪≫ pullback.congrHom rfl hK ≪≫
+    (pullbackLeftPullbackSndIso 𝒳.sch.hom _ _).symm ≪≫
+    (Over.forget _).mapIso ((baseChangeOver K K').mapIso 𝒳.generic) ≪≫
+    Iso.refl (X.baseChangeCurve K').toOver.left
+  have := (X.baseChangeCurve K').geometricallyIntegral
+  have : IsIntegral (X.baseChangeCurve K').toOver.left :=
+    GeometricallyIntegral.isIntegral_of_subsingleton (X.baseChangeCurve K').toOver.hom
+  have : OAI.NumericalDimensionOne.StalkwiseNormal (X.baseChangeCurve K').toOver.left :=
+    ⟨SmoothProjCurve.isIntegrallyClosed_stalk (X.baseChangeCurve K')⟩
+  -- the special fibre of `𝒳 ⊗_O O'` is `𝒳_s ⊗_κ κ'`
+  have hκ : Spec.map (CommRingCat.ofHom (residue O')) ≫ g =
+      Spec.map (CommRingCat.ofHom (algebraMap (ResidueField O) (ResidueField O'))) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap O (ResidueField O))) := by
+    simp only [g, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    congr 2
+  have hred := NormalModel.isReduced_fibre_residueField 𝒳 η hη he
+  have : IsReduced (pullback 𝒳.sch.hom
+      (Spec.map (CommRingCat.ofHom (algebraMap O (ResidueField O))))) := hred
+  have : GeometricallyReduced
+      (Spec.map (CommRingCat.ofHom (algebraMap (ResidueField O) (ResidueField O')))) :=
+    geometricallyReduced_Spec_map_of_isSeparable
+  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap (ResidueField O) (ResidueField O')))) :=
+    Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr inferInstance)
+  have : IsLocallyNoetherian (pullback 𝒳.sch.hom
+      (Spec.map (CommRingCat.ofHom (algebraMap O (ResidueField O))))) :=
+    LocallyOfFiniteType.isLocallyNoetherian (pullback.snd _ _)
+  let eκ := pullbackLeftPullbackSndIso 𝒳.sch.hom g _ ≪≫ pullback.congrHom rfl hκ ≪≫
+    (pullbackLeftPullbackSndIso 𝒳.sch.hom _ _).symm
+  exact isIntegral_stalkwiseNormal_of_flat_of_isReduced K' (pullback.snd 𝒳.sch.hom g)
+    (@isIntegral_of_isOpenImmersion _ _ eK.hom _ _ ⟨eK.inv (Nonempty.some inferInstance)⟩)
+    (stalkwiseNormal_of_isOpenImmersion eK.hom)
+    (isReduced_of_isOpenImmersion eκ.hom)
 
 /-- **Standard result.** (N8 of the split of S1, #1977.) Let `O` be a discrete valuation ring and
 `𝒳` a normal model of a smooth projective curve over its fraction field. Then the special fibre
