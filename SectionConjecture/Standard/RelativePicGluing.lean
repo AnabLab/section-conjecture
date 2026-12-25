@@ -56,7 +56,12 @@ shows that pullback along the `ν_v` identifies neutral based families on `X × 
 neutral based families on the `C_v × T`. So `∏_v D_v` represents `Pic⁰(X)`, with the universal
 family glued from the `P_v` at the singular points. S. Bosch, W. Lütkebohmert, M. Raynaud,
 *Néron Models*, Springer 1990, §9.2, Proposition 9 and Corollary 11 (over a field, for the sheaf
-`Pic⁰`); roed-math on #1937.
+`Pic⁰`); roed-math on #1937. The statement holds without the hypothesis on `h¹`:
+`Pic_{X/κ}` is represented by a scheme locally of finite type (BLR 8.2/3, p. 211, Murre and
+Oort), which is the rigidified functor since `X(κ) ≠ ∅` and `H⁰(𝒪_X) = κ` (BLR 8.1/4, p. 204), and
+its identity component `Pic⁰_{X/κ}`, whose points are the algebraically trivial classes, is an
+open and closed group subscheme of finite type (S. L. Kleiman, *The Picard scheme*, in
+*Fundamental Algebraic Geometry*, AMS 2005, Proposition 9.5.3).
 Searched Mathlib, TauCeti and openai/math: openai/math represents `Pic⁰` of geometrically
 integral projective curves only (`PicCore.Picard.exists_rep`). -/
 theorem exists_representsZero [IsAlgClosed κ] [IsProper X.π] [IsReduced X.X] [ConnectedSpace X.X]
@@ -224,13 +229,14 @@ theorem isZariskiSheaf {R : Type} [CommRing R] [IsDomain R] [IsDiscreteValuation
     [GeometricallyReduced 𝒳.π] (s : SFT.base _ ⟶ 𝒳) : IsZariskiSheaf 𝒳 s := by
   sorry
 
-/-- **Standard result.** (Piece (b) of `RelPic.exists_representsZero_of_h1_eq`.) Under the
+/-- (Piece (b) of `RelPic.exists_representsZero_of_h1_eq`.) Under the
 hypotheses of `RelPic.exists_representsZero_of_h1_eq`, there is a smooth `R`-scheme `W` of finite
 type, surjective onto `Spec R`, with an open chart `(W, Q)` of the rigidified `Pic⁰`
 (`RelPic.IsOpenChart`).
 
-Proof in the literature: S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990,
-§9.3, pp. 254–257, with one change for reducible special fibres. Let `X′` be the smooth locus of
+Proof: the chart construction of S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer
+1990, §9.3, pp. 254–257, adapted to reducible special fibres; no source states this version.
+Let `X′` be the smooth locus of
 `𝒳`, `g = h¹(𝒪_{X_s})` and `g_v = h¹(𝒪_{C_v})`.
 * The symmetric power `(X′/R)^{(g)}` is smooth over `R` (BLR pp. 254–255, by étale localization and
   the theorem on symmetric functions) and represents relative effective Cartier divisors of
@@ -261,7 +267,7 @@ theorem exists_isOpenChart {R : Type} [CommRing R] [IsDomain R]
       IsOpenChart 𝒳 s W Q ∧ Smooth W.π ∧ Surjective W.π := by
   sorry
 
-/-- **Standard result.** (Piece (c) of `RelPic.exists_representsZero_of_h1_eq`.) Let `R` be a
+/-- (Piece (c) of `RelPic.exists_representsZero_of_h1_eq`.) Let `R` be a
 strictly henselian discrete valuation ring with algebraically closed residue field, and `𝒳` a
 proper flat curve over `R` with geometrically reduced and connected fibres and a section `s`,
 such that the rigidified `Pic⁰` of the special and of the generic fibre are represented over the
@@ -271,7 +277,8 @@ residue field and the fraction field. Let `(W, Q)` be an open chart (`RelPic.IsO
 `𝒳 ×_R T` and a point `t ∈ T` there are an `i` and an open neighbourhood `V` of `t` on which
 `L − Q_{w_i}` comes from `W`.
 
-Proof in the literature. Let `t` lie over `x ∈ Spec R` and let `D_x` represent `Pic⁰` of the
+Proof (no source states this relative covering theorem; the steps are standard).
+Let `t` lie over `x ∈ Spec R` and let `D_x` represent `Pic⁰` of the
 fibre `𝒳_x`; it is a smooth connected group, and `W_x` is a non-empty open subscheme of it, so
 `W_x` is dense. The `a ∈ D_x ⊗ κ(t)` with `L_t − a ∈ W` form a non-empty open set, whose image
 `O ⊆ D_x` is open, as the projection is universally open. The points of `W(R)` are dense in
@@ -331,9 +338,11 @@ of `𝒳_V`, so `N = 𝒪(D)` for a Cartier divisor `D` supported on the closed 
   coefficients `≥ 0` is effective. Then `D` minus that multiple of the closed fibre has all
   coefficients `0`, so its local equations are units at the points of codimension `1`, hence
   units by `S₂` (roed-math on #2228).
-S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990, 9.4/2, p. 259 (Raynaud:
-for normal `𝒳`, `Pic⁰` is represented by a separated scheme when the geometric multiplicities of
-the components of the special fibre have greatest common divisor `1`).
+The statement itself is S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990,
+9.4/2, pp. 259–260 (Raynaud: for normal `𝒳` with `f_* 𝒪_𝒳 = 𝒪_R`, `Pic⁰` is represented by a
+separated scheme when the geometric multiplicities of the components of the special fibre have
+greatest common divisor `1`), with the valuative criterion of separatedness (EGA II, 7.2.3): `𝒳` is
+normal by the argument of the first case, and its special fibre is reduced.
 Searched Mathlib, TauCeti and openai/math: none treats line bundles on a curve over a base that is
 not a field. -/
 theorem isSeparatedFunctor {R : Type} [CommRing R] [IsDomain R]
@@ -343,14 +352,15 @@ theorem isSeparatedFunctor {R : Type} [CommRing R] [IsDomain R]
     IsSeparatedFunctor 𝒳 s := by
   sorry
 
-/-- **Standard result.** (Gluing.) Let `𝒳` be a curve over a noetherian ring `R` with a section
+/-- (Gluing.) Let `𝒳` be a curve over a noetherian ring `R` with a section
 `s`. Suppose that the rigidified `Pic⁰` is a Zariski sheaf (`RelPic.IsZariskiSheaf`), covered by
 finitely many open charts `(W_i, Q_i)` (`RelPic.IsOpenChart`, `RelPic.IsCoveredBy`), and satisfies
 the valuative criterion of separatedness for discrete valuation rings
 (`RelPic.IsSeparatedFunctor`). Then it is represented by a commutative group scheme, separated and
 of finite type over `R` (`RelPic.RepresentsZero`).
 
-Proof in the literature. A Zariski sheaf with a jointly surjective family of relatively
+Proof, from standard results (no source states this combination).
+A Zariski sheaf with a jointly surjective family of relatively
 representable open immersions is represented by the scheme glued from them (The Stacks Project,
 Tag 01JJ; Mathlib's `AlgebraicGeometry.Scheme.LocalRepresentability.isRepresentable`, for sheaves
 on all schemes; over `Spec R`, apply it to the sheaf of pairs of a map to `Spec R` and a family).
@@ -370,7 +380,7 @@ theorem exists_representsZero_of_isCoveredBy {R : Type} [CommRing R] [IsNoetheri
     ∃ (𝒥 : AGp (Spec (.of R))) (P : Lines 𝒳 (RelPic.over 𝒥.alg)), RepresentsZero 𝒳 s 𝒥 P := by
   sorry
 
-/-- **Standard result.** (P1 of #1937, under the hypothesis of S1.) Let `R` be a strictly
+/-- (P1 of #1937, under the hypothesis of S1.) Let `R` be a strictly
 henselian discrete valuation ring with algebraically closed residue field, and `𝒳` a projective
 flat curve over `R` with geometrically reduced and connected fibres, smooth generic fibre and a
 section `s`. Suppose that the normalizations `ν_v : C_v → X_s` of the components of the special
@@ -378,9 +388,10 @@ fibre satisfy `h¹(𝒪_{X_s}) = Σ_v h¹(𝒪_{C_v})`. Then the relative `Pic�
 `s`, is represented by a commutative group scheme `𝒥`, separated and of finite type over `R`
 (`RelPic.RepresentsZero`).
 
-This is S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990, 9.3/7, p. 258
-(the identity component of the group constructed there), with the representability of `Pic⁰`
-that BLR leave open on p. 258. The hypothesis on the special fibre makes `Pic⁰(X_s)` an abelian
+Compare S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990, 9.3/7, p. 258 (the
+identity component of the group constructed there); BLR leave the representability of `Pic⁰`
+open there, and no source states this version.
+The hypothesis on the special fibre makes `Pic⁰(X_s)` an abelian
 variety, `∏_v Pic⁰(C_v)` (BLR §9.2, Corollary 11). The proof glues translates of one chart:
 * `Pic⁰` is a Zariski sheaf (`RelPic.isZariskiSheaf`);
 * an open part `W` of the symmetric power of the smooth locus is an open subfunctor
