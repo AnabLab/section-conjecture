@@ -323,10 +323,14 @@ of `𝒳_V`, so `N = 𝒪(D)` for a Cartier divisor `D` supported on the closed 
   coefficient `0` meets a component with negative coefficient, and `𝒪(−D)` restricted to `C_w`
   has a non-zero section with a zero, so positive degree: a contradiction. Hence `D` is a
   multiple of the closed fibre, which is principal.
-* If the generic point of `Spec V` maps to the closed point, then `𝒳_V = X_s ×_κ V` is reduced,
-  Cohen–Macaulay, and a discrete valuation ring at the generic points of its closed fibre. So
-  `D = div((π^{n_v})_v) + D′` with `D′` invertible off finitely many closed points, and `D′ = 0`
-  by the `S₂` property.
+* If the generic point of `Spec V` maps to the closed point, then `𝒳_V = X_s ×_κ V`. It is
+  reduced, Cohen–Macaulay (so `S₂`), and a discrete valuation ring at the generic points of its
+  closed fibre, so `D` again has coefficients `n_v` along the components of the closed fibre.
+  (`div((π^{n_v})_v)` is not Cartier when the `n_v` differ, so `D` cannot be split off that way.)
+  The argument of the first case shows that all `n_v` are equal: by `S₂`, a Cartier divisor with
+  coefficients `≥ 0` is effective. Then `D` minus that multiple of the closed fibre has all
+  coefficients `0`, so its local equations are units at the points of codimension `1`, hence
+  units by `S₂` (roed-math on #2228).
 S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990, 9.4/2, p. 259 (Raynaud:
 for normal `𝒳`, `Pic⁰` is represented by a separated scheme when the geometric multiplicities of
 the components of the special fibre have greatest common divisor `1`).
