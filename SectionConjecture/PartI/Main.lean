@@ -6082,23 +6082,84 @@ field `M_E` of the cover of `X_Ē` at level `b` for `fE` (`Standard.geometricAbe
 field `levelGeom` of the geometric cover at level `b` for `f`.
 
 Proof:
-* `⊆`: `e(Ē) = K̄`, and `M_E = Ē · coverField fE` (the step `hEq` inside
-  `Standard.exists_iso_cover_of_coverField`). `e(coverField fE) ⊆ coverField f` by
-  `CoverDescent.apply_coverField`, which needs `f` to be a geometrically abelian section. Both
-  follow from `D.compat`: for `g ∈ G_K` pick `σ` over `g` such that `e⁻¹ σ e` represents a value of
-  `fE`; then `compat` puts `σ` in `f(g) · closure ⁅Δ, Δ⁆`.
-* `⊇` by degrees: `levelGeom ⊆ K̄ · Fix(Δ_b(F))`, which has degree `p^{2gb}` over `K̄ F`
-  (`Standard.finrank_geometricAbelianField`), as does `e(M_E)` over `e(Ē · FE) = K̄ F`
-  (`D.generates`, `D.genus_eq`). This avoids continuity of `f`, which is not given.
-
-This needs further decomposition. -/
+* `⊆`: `M_E = Ē · coverField fE` (`Standard.adjoin_coverField_eq`), `e(Ē) ⊆ K̄`, and
+  `e(coverField fE) ⊆ coverField f` by `apply_coverField`. That needs `f` to be a geometrically
+  abelian section, which follows from `D.compat` (`section_of_compat`): for `g ∈ G_K` pick `σ` over
+  `g` such that `e⁻¹ σ e` represents a value of `fE`; then `compat` puts `σ` in
+  `f(g) · closure ⁅Δ, Δ⁆`.
+* `⊇`: `K̄ = e(Ē)`, since `Ē` is algebraically closed, and `coverField f ⊆ e(Fix(Δ_b(X_E)))`:
+  for geometric `δ` with image in `Δ_b(X_E)`, the automorphism `e δ e⁻¹` fixes `F = K · e(FE)`
+  and has image in `Δ_b(X) ⊆ coverSubgroup f p b` (`conjBack_mem_abelianLevel`). This direction
+  avoids the continuity of `f`, which is not given. -/
 theorem image_geometricAbelianField {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
     {f : GK K F → Pi1 K F} {E : IntermediateField ℚ K} (hF : IsCurveFunctionField K F)
     (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime] (b : ℕ)
     [Algebra (AlgebraicClosure E) (Ω D.FE)] [IsScalarTower E (AlgebraicClosure E) (Ω D.FE)] :
     D.e '' (Standard.geometricAbelianField E D.FE (AlgebraicClosure E) p b : Set (Ω D.FE)) =
       (levelGeom K F (coverSubgroup f p b) : Set (Ω F)) := by
-  sorry
+  have he_alg : ∀ z : Ω D.FE, IsAlgebraic E z → IsAlgebraic K (D.e z) :=
+    fun _ hz ↦ isAlgebraic_apply_of_constants D.e (algebraMap E K) D.e_constants hz
+  have : CharZero (Ω F) := charZero_of_injective_algebraMap (algebraMap K (Ω F)).injective
+  have : CharZero (Ω D.FE) :=
+    charZero_of_injective_algebraMap (algebraMap E (Ω D.FE)).injective
+  have he_alg' : ∀ z : Ω F, IsAlgebraic K z → IsAlgebraic E (D.e.symm z) := fun z hz ↦
+    ((hz.restrictScalars ℚ).algHom (D.e.symm : Ω F →+* Ω D.FE).toRatAlgHom).tower_top E
+  obtain ⟨hres, hab⟩ :=
+    section_of_compat D.compat hF he_alg he_alg' D.generates D.e_field D.res_fE D.ab_fE
+  have hEqE := Standard.adjoin_coverField_eq D.curve D.fE D.continuous_fE D.res_fE p b
+    (fun g h ↦ closure_commutator_le_abelianLevel p b (D.ab_fE g h)) (AlgebraicClosure E)
+  apply Set.Subset.antisymm
+  · -- `e(Ē · coverField fE) ⊆ K̄ · coverField f`, by `apply_coverField`
+    rintro _ ⟨x, hx, rfl⟩
+    rw [SetLike.mem_coe, ← hEqE] at hx
+    let W : Subfield (Ω D.FE) :=
+      ((levelGeom K F (coverSubgroup f p b)).toIntermediateField
+        fun _ h ↦ levelGeom_inv_mem _ h).toSubfield.comap (D.e : Ω D.FE →+* Ω F)
+    have hle : (IntermediateField.adjoin (AlgebraicClosure E)
+        (coverField D.fE p b : Set (Ω D.FE))).toSubfield ≤ W := by
+      rw [IntermediateField.adjoin_toSubfield, Subfield.closure_le]
+      rintro _ (⟨a, rfl⟩ | hy)
+      · have hz : D.e (algebraMap (AlgebraicClosure E) (Ω D.FE) a) ∈ Kbar K F :=
+          mem_algebraicClosure_iff.mpr
+            (he_alg _ (Algebra.IsAlgebraic.isAlgebraic (R := E) a).algebraMap)
+        exact (levelGeom K F (coverSubgroup f p b)).algebraMap_mem (⟨_, hz⟩ : Kbar K F)
+      · show D.e _ ∈ levelGeom K F (coverSubgroup f p b)
+        refine Algebra.subset_adjoin ((IntermediateField.mem_fixedField_iff _ _).mpr fun σ hσ ↦ ?_)
+        exact apply_coverField D.compat D.curve D.continuous_fE D.res_fE D.ab_fE hres hab he_alg
+          D.e_field p b hσ ⟨_, hy⟩
+    exact hle hx
+  · -- `K̄ · coverField f ⊆ e(Ē · Fix(Δ_b))`, by `conjBack_mem_abelianLevel`
+    intro y hy
+    refine ⟨D.e.symm y, ?_, D.e.apply_symm_apply y⟩
+    let M := Standard.geometricAbelianField E D.FE (AlgebraicClosure E) p b
+    have hle : (levelGeom K F (coverSubgroup f p b)).toSubring ≤
+        M.toSubfield.toSubring.comap (D.e.symm : Ω F →+* Ω D.FE) := by
+      rw [levelGeom, Algebra.adjoin_eq_ring_closure, Subring.closure_le]
+      rintro _ (⟨c, rfl⟩ | hz)
+      · have hc : IsAlgebraic E (D.e.symm (c : Ω F)) :=
+          he_alg' _ (mem_algebraicClosure_iff.mp c.2)
+        have hci : IsIntegral (AlgebraicClosure E) (D.e.symm (c : Ω F)) :=
+          (hc.tower_top (AlgebraicClosure E)).isIntegral
+        have hrange :
+            D.e.symm (c : Ω F) ∈ Set.range (algebraMap (AlgebraicClosure E) (Ω D.FE)) :=
+          (IsAlgClosed.splits
+            (minpoly (AlgebraicClosure E) (D.e.symm (c : Ω F)))).mem_range_of_isRoot
+            (minpoly.ne_zero hci)
+            (by rw [Polynomial.IsRoot, Polynomial.eval_map]; exact minpoly.aeval _ _)
+        obtain ⟨a, ha⟩ := hrange
+        change D.e.symm (c : Ω F) ∈ M
+        rw [← ha]
+        exact M.algebraMap_mem a
+      · change D.e.symm _ ∈ M
+        refine IntermediateField.subset_adjoin _ _
+          ((IntermediateField.mem_fixedField_iff _ _).mpr fun δ hδ ↦ ?_)
+        have hδ1 : res E D.FE δ = 1 := abelianLevel_le_ker p b hδ
+        have h := conjBack_mem_abelianLevel D.compat he_alg' D.generates D.ab_fE p b ⟨δ, hδ1⟩ hδ
+        have hfix := (IntermediateField.mem_fixedField_iff _ _).mp hz
+          (conjBack D.e he_alg' D.generates ⟨δ, hδ1⟩) (abelianLevel_le_coverSubgroup f p b h)
+        rw [conjBack_apply] at hfix
+        exact D.e.injective (by rw [hfix, D.e.apply_symm_apply])
+    exact hle hy
 
 /-- `e⁻¹ : Ω_F ≃ Ω_{FE}` as an isomorphism of `E`-algebras (`e_constants`). -/
 noncomputable def eSymm {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
