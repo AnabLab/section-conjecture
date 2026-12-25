@@ -225,7 +225,7 @@ end Comparison
 section Edge
 
 variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
-  [TotallyDisconnectedSpace G] {N : Subgroup G} [N.Normal]
+  {N : Subgroup G} [N.Normal]
 
 variable (C : EdgeCoefficients G N)
 
@@ -296,7 +296,7 @@ theorem edge_delta_inflation
   have hL (m : CoindQuotient G ⊥ C.M) : S.proj (L m) = m := by
     by_cases hm : m = 0
     · simp [L, hm]
-    · simp only [L, hm, if_false]
+    · simp only [L, hm, ite_false]
       exact Function.surjInv_eq S.proj_surjective m
   have hL0 : L 0 = 0 := by simp [L]
   let e : G → DiscreteCoind G ⊥ C.M := fun g ↦ L ((ψ : G → CoindQuotient G ⊥ C.M) g)
@@ -345,7 +345,7 @@ end Edge
 section Fiber
 
 variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
-  [TotallyDisconnectedSpace G] (N : Subgroup G) [N.Normal] [CompactSpace N]
+  (N : Subgroup G) [N.Normal] [CompactSpace N]
   {A B C : Type} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
   [DistribMulAction G A] [ContinuousSMul G A]
   [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B] [DistribMulAction G B]
@@ -395,6 +395,7 @@ theorem doubleDelta_smul (g : G)
 variable (μ : TopPairing (ofDiscreteModule ℤ G A) (ofDiscreteModule ℤ G B)
   (ofDiscreteModule ℤ G C))
 
+omit [N.Normal] in
 /-- **Cup products of two connecting maps over `N`.** For `a ∈ A' ^ N` and `b ∈ B' ^ N`,
 `δ a ⌣ δ b = δ (δ (a ⌣ b))` in `H²(N, C)`, by the compatibility of the explicit connecting maps
 with the explicit cup products in the first and in the second variable. -/
@@ -425,5 +426,94 @@ theorem cup_delta_zero (a : FixedPoints.addSubgroup N (CoindQuotient G ⊥ A))
   rfl
 
 end Fiber
+
+section Vanishing
+
+variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  [TotallyDisconnectedSpace G]
+
+omit [TotallyDisconnectedSpace G] in
+/-- The connecting map of the dimension-shifting sequence is injective in positive degrees. -/
+theorem coindShortExact_delta_injective (M : Type) [AddCommGroup M] [TopologicalSpace M]
+    [DiscreteTopology M] [DistribMulAction G M] [ContinuousSMul G M] (i : ℕ) (hi : 0 < i) :
+    Function.Injective ((coindShortExact G ⊥ M).delta i) := by
+  intro a b h
+  have h' := congrArg (dimensionShiftIso G M i hi).hom h
+  rwa [← dimensionShiftIso_inv G M i hi, Iso.inv_hom_id_apply, Iso.inv_hom_id_apply] at h'
+
+variable {N : Subgroup G} [N.Normal]
+
+/-- **The theorem of `Standard/HochschildSerreCupEdge.lean`**, with the action of `G` on
+`H²(N, M'')` written out. See `SectionConjecture.Standard.cup_edge_eq_zero_of_cup_eq_zero`. -/
+theorem cup_edge_eq_zero (hN : IsClosed (N : Set G)) (p : ℕ)
+    (hcd : CohomologicalDimensionLE.{0} p N 2) (C C' : EdgeCoefficients G N) {M'' : Type}
+    [AddCommGroup M''] [TopologicalSpace M''] [DiscreteTopology M''] [DistribMulAction G M'']
+    [ContinuousSMul G M''] (hM'' : IsPPrimaryTorsion p M'')
+    (μ : TopPairing (ofDiscreteModule ℤ G C.M) (ofDiscreteModule ℤ G C'.M)
+      (ofDiscreteModule ℤ G M''))
+    {W : Type} [AddCommGroup W] [TopologicalSpace W] [DiscreteTopology W]
+    [DistribMulAction (G ⧸ N) W] [ContinuousSMul (G ⧸ N) W]
+    (τ : continuousCohomology 2 (ofDiscreteModule ℤ N M'') →+ W)
+    (hτ : ∀ (g : G) z, τ (_root_.ContinuousCohomology.map (N.inverseConjugationHom g)
+      (ofDiscreteModulePair ((N.inverseConjugationHom g : N →ₜ* N) : N →* N)
+        (DistribSMul.toAddMonoidHom M'' g).toIntLinearMap
+        fun n m ↦ inverseConjugationHom_smul N g n m) 2 z) = (g : G ⧸ N) • τ z)
+    (β : TopPairing (ofDiscreteModule ℤ (G ⧸ N) C.V) (ofDiscreteModule ℤ (G ⧸ N) C'.V)
+      (ofDiscreteModule ℤ (G ⧸ N) W))
+    (hβ : ∀ a b, β.bil (C.e a) (C'.e b) = τ ((μ.res N.subtype).cup 1 1 a b))
+    {x : continuousCohomology 2 (ofDiscreteModule ℤ G C.M)}
+    {y : continuousCohomology 2 (ofDiscreteModule ℤ G C'.M)}
+    (hx : restriction G C.M N 2 x = 0) (hy : restriction G C'.M N 2 y = 0)
+    (hxy : μ.cup 2 2 x y = 0) :
+    β.cup 1 1 (edge C x) (edge C' y) = 0 := by
+  have : CompactSpace N := isCompact_iff_compactSpace.mp hN.isCompact
+  -- shift `x` and `y`: `x = δ x'`, `y = δ y'`, with `x' = inf x₀` and `y' = inf y₀`
+  obtain ⟨x', rfl⟩ :=
+    ((coindShortExact G ⊥ C.M).longExact_exact₁ 1 x).1 (Subsingleton.elim _ _)
+  obtain ⟨y', rfl⟩ :=
+    ((coindShortExact G ⊥ C'.M).longExact_exact₁ 1 y).1 (Subsingleton.elim _ _)
+  obtain ⟨x₀, rfl⟩ := (restriction_one_eq_zero_iff G _ N x').1
+    (restriction_eq_zero_of_restriction_delta_eq_zero N hN x' hx)
+  obtain ⟨y₀, rfl⟩ := (restriction_one_eq_zero_iff G _ N y').1
+    (restriction_eq_zero_of_restriction_delta_eq_zero N hN y' hy)
+  -- the cup product `x₀ ⌣ y₀` vanishes
+  set P := fixedPairing N (shiftPairingHom μ) (shiftPairingHom_smul μ)
+  have hz : P.cup 1 1 x₀ y₀ = 0 := by
+    rw [cup_delta_delta, neg_eq_zero] at hxy
+    have hinf := cup_inflation N (shiftPairingHom μ) (shiftPairingHom_smul μ) 1 1 x₀ y₀
+    change (shiftPairing μ).cup 1 1 _ _ = _ at hinf
+    rw [hinf] at hxy
+    have h0 := coindShortExact_delta_injective _ 2 (by norm_num)
+      (coindShortExact_delta_injective _ 3 (by norm_num) (hxy.trans (map_zero _).symm) |>.trans
+        (map_zero _).symm)
+    obtain ⟨t, ht⟩ := (inflation_two_eq_zero_iff G _ N hN _).1 h0
+    -- `H¹(N, C'') = 0`, as `H³(N, M'') = 0`
+    have h3 : Subsingleton (continuousCohomology (1 + 2) (ofDiscreteModule ℤ N M'')) :=
+      hcd M'' hM'' 3 (by norm_num)
+    have h2 : Subsingleton (continuousCohomology (0 + 2)
+        (ofDiscreteModule ℤ N (CoindQuotient G ⊥ M''))) :=
+      Foundations.subsingleton_restrict_coindQuotient N hN 1
+    have h1 : Subsingleton (continuousCohomology (0 + 1)
+        (ofDiscreteModule ℤ N (CoindQuotient G ⊥ (CoindQuotient G ⊥ M'')))) :=
+      Foundations.subsingleton_restrict_coindQuotient N hN 0
+    have ht0 : t = 0 := Subtype.ext (Subsingleton.elim (α := continuousCohomology (0 + 1)
+      (ofDiscreteModule ℤ N (CoindQuotient G ⊥ (CoindQuotient G ⊥ M'')))) _ _)
+    rw [← ht, ht0, map_zero]
+  -- the coefficient map `θ = τ ∘ δ ∘ δ`
+  let θ : FixedPoints.addSubgroup N (CoindQuotient G ⊥ (CoindQuotient G ⊥ M'')) →+[G ⧸ N] W :=
+    { τ.comp (doubleDelta N M'') with
+      map_smul' := fun q z ↦ QuotientGroup.induction_on q fun g ↦ by
+        change τ (doubleDelta N M'' (g • z)) = (g : G ⧸ N) • τ (doubleDelta N M'' z)
+        rw [doubleDelta_smul, hτ] }
+  rw [edge_delta_inflation, edge_delta_inflation,
+    ← TopPairing.cup_coeffMap P β (edgeShiftMap C) (edgeShiftMap C')
+      (ofDiscreteModuleMap θ.toAddMonoidHom.toIntLinearMap fun q z ↦ map_smul θ q z)
+      (fun a b ↦ ?_) 1 1 x₀ y₀, hz, map_zero]
+  change τ (doubleDelta N M'' (fixedPointsPairing N (shiftPairingHom μ)
+    (fun n ↦ shiftPairingHom_smul μ n) a b)) =
+    β.bil (edgeShift C a) (edgeShift C' b)
+  exact ((hβ _ _).trans (congrArg τ (cup_delta_zero N μ a b))).symm
+
+end Vanishing
 
 end SectionConjecture.Standard.HochschildSerreCupEdgeShift
