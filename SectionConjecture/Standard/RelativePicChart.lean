@@ -1,3 +1,5 @@
+import SectionConjecture.Standard.EulerSpecialFibre
+import SectionConjecture.Standard.FibreDimensionSemicontinuous
 import SectionConjecture.Standard.RelativePicFunctor
 import SectionConjecture.Standard.RelativePicParam
 import SectionConjecture.Standard.ReducedCurvePicZero
@@ -386,6 +388,42 @@ theorem divLine_eq_specializeLine {S : Scheme.{0}} (𝒳 : SFT S) {g : ℕ} {T T
     IsPullback.of_iso_pullback ⟨by rw [← he]; simp [pullback.condition]⟩ e rfl he
   exact pic_eq_of_isHypersurface hM' (hM.pull _) hσ' hi'' (hi.pull sq)
 
+/-- `HasFibreH` can be computed on any fibre product: if `Y` is a fibre product of
+`𝒳 ×_S T → T` and `Spec κ(t) → T`, then `h^i` of the family `L` on the fibre at `t` is `n`
+exactly when the pullback of `L` to `Y` has a representative with `h^i = n` over `κ(t)`. -/
+theorem hasFibreH_iff_of_isPullback {S : Scheme.{0}} (𝒳 : SFT S) {T : Over S} (L : Lines 𝒳 T)
+    (t : T.left) (i : ℤ) (n : ℕ) {Y : Scheme.{0}} {q : Y ⟶ pullback 𝒳.π T.hom}
+    {g : Y ⟶ Spec (T.left.residueField t)}
+    (sq : IsPullback q g (pullback.snd 𝒳.π T.hom) (T.left.fromSpecResidueField t)) :
+    HasFibreH 𝒳 L t i n ↔ ∃ M : Y.Line, Y.pic M = q.picMap L ∧
+      ModSh.h (k := T.left.residueField t) M.toMod g i = n := by
+  have fib : IsPullback ((pullback.snd 𝒳.π T.hom).fiberι t)
+      ((pullback.snd 𝒳.π T.hom).fiberToSpecResidueField t) (pullback.snd 𝒳.π T.hom)
+      (T.left.fromSpecResidueField t) := IsPullback.of_hasPullback _ _
+  have : QuasiSeparatedSpace ((pullback.snd 𝒳.π T.hom).fiber t) :=
+    (quasiSeparatedSpace_of_quasiSeparated (pullback.snd (pullback.snd 𝒳.π T.hom)
+      (T.left.fromSpecResidueField t)) : QuasiSeparatedSpace
+        ↥(pullback (pullback.snd 𝒳.π T.hom) (T.left.fromSpecResidueField t)))
+  have hh (M : ((pullback.snd 𝒳.π T.hom).fiber t).Line) :
+      ModSh.h (k := T.left.residueField t) ((sq.isoIsPullback _ _ fib).hom.lineMap M).toMod g i =
+      ModSh.h (k := T.left.residueField t) M.toMod
+        ((pullback.snd 𝒳.π T.hom).fiberToSpecResidueField t) i :=
+    h_lineMap_eq_of_isIso _ (IsPullback.isoIsPullback_hom_snd ..) M i
+  have hpic (M : ((pullback.snd 𝒳.π T.hom).fiber t).Line)
+      (hM : ((pullback.snd 𝒳.π T.hom).fiber t).pic M =
+        ((pullback.snd 𝒳.π T.hom).fiberι t).picMap L) :
+      Y.pic ((sq.isoIsPullback _ _ fib).hom.lineMap M) = q.picMap L := by
+    rw [← Scheme.Hom.picMap_pic, hM, Scheme.Hom.picMap_picMap, IsPullback.isoIsPullback_hom_fst]
+  constructor
+  · rintro ⟨M, hM, hn⟩
+    exact ⟨_, hpic M hM, (hh M).trans hn⟩
+  · rintro ⟨M', hM', hn⟩
+    obtain ⟨M, hM⟩ := Scheme.pic_surjective _ (((pullback.snd 𝒳.π T.hom).fiberι t).picMap L)
+    refine ⟨M, hM, ?_⟩
+    obtain ⟨e⟩ := LineBundle.isomorphic_iff_equiv.mp
+      (Scheme.pic_eq _ |>.mp ((hpic M hM).trans hM'.symm))
+    rw [← hh, e.h_eq, hn]
+
 /-- Under the hypotheses of `RelPic.exists_isUniversalDivisor`, the pullback of a relative divisor
 `D` of degree `g` over `T₀` along `a : T → T₀` is a relative divisor of degree `g` over `T` (here
 over the open subscheme `⊤` of `T`). Its fibres are base changes of those of `D`, so they are
@@ -410,13 +448,13 @@ theorem IsRelDivisor.restrictTo_top [IsProjective 𝒳.π] [Flat 𝒳.π] [Geome
       pullback.fst D (changeParam 𝒳 a) ≫ D ≫ pullback.fst 𝒳.π T₀.hom := by
     rw [← changeParam_fst 𝒳 a, ← Category.assoc, ← pullback.condition, Category.assoc]
   obtain rfl : V = ⊤ := by
-    refine eq_top_iff.mpr fun t _ => (hV t).mpr ⟨?_, fun z _ => ?_⟩
+    refine eq_top_iff.mpr fun t _ ↦ (hV t).mpr ⟨?_, fun z _ ↦ ?_⟩
     · exact (inferInstance : IsFinite (pullback.snd
         (pullback.snd D (changeParam 𝒳 a) ≫ pullback.snd 𝒳.π T.hom)
         (T.left.fromSpecResidueField t)))
     · rw [hfst]
       exact hD.le_smoothLocus _
-  refine hrel g fun t _ => ?_
+  refine hrel g fun t _ ↦ ?_
   obtain ⟨q, fsq⟩ : ∃ q, IsPullback q
       ((pullback.snd D (changeParam 𝒳 a) ≫ pullback.snd 𝒳.π T.hom).fiberToSpecResidueField t)
       ((D ≫ pullback.snd 𝒳.π T₀.hom).fiberToSpecResidueField (a.left t))
@@ -425,36 +463,157 @@ theorem IsRelDivisor.restrictTo_top [IsProjective 𝒳.π] [Flat 𝒳.π] [Geome
   rw [← (ModSh.pbFree Unit q).h_eq]
   exact (ModSh.h_pb fsq (RingSh.qc_free _ Unit) 0).trans (hD.degree (a.left t))
 
+/-- If `𝒳` is proper over the discrete valuation ring `R` and its special fibre has dimension `1`,
+every fibre of `𝒳` over a field point `Spec k → Spec R` has dimension at most `1`: the dimension of
+the fibres is upper semicontinuous (`Standard.upperSemicontinuous_topologicalKrullDim_fiber`), and
+every point of `Spec R` specializes to the closed point. -/
+theorem krullDim_le_one_of_isPullback [IsProper 𝒳.π]
+    (hd : topologicalKrullDim (specialFibre 𝒳).X = 1) {k : Type} [Field k] {Y : Scheme.{0}}
+    {q : Y ⟶ 𝒳.X} {g : Y ⟶ Sp k} {y : Sp k ⟶ Spec (.of R)} (sq : IsPullback q g 𝒳.π y) :
+    Order.krullDim Y ≤ 1 := by
+  have hpt : Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
+      (IsLocalRing.closedPoint (IsLocalRing.ResidueField R)) = IsLocalRing.closedPoint R :=
+    IsLocalRing.comap_closedPoint (IsLocalRing.residue R)
+  have hs := topologicalKrullDim_pullback_eq_fiber 𝒳.π
+    (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))
+  rw [hpt] at hs
+  have hs1 : topologicalKrullDim (𝒳.π.fiber (IsLocalRing.closedPoint R)) = 1 := hs.symm.trans hd
+  rw [← Scheme.topologicalKrullDim_eq,
+    sq.isoPullback.hom.homeomorph.isHomeomorph.topologicalKrullDim_eq,
+    topologicalKrullDim_pullback_eq_fiber 𝒳.π y]
+  refine not_lt.mp fun h ↦ ?_
+  have h2 : ((1 : ℕ) : WithBot ℕ∞) + 1 ≤
+      topologicalKrullDim (𝒳.π.fiber (y (IsLocalRing.closedPoint k))) :=
+    ENat.WithBot.add_one_le_iff.mpr (by rw [Nat.cast_one]; exact h)
+  have h3 : ((1 : ℕ) : WithBot ℕ∞) + 1 ≤
+      topologicalKrullDim (𝒳.π.fiber (IsLocalRing.closedPoint R)) :=
+    (IsLocalRing.specializes_closedPoint (y (IsLocalRing.closedPoint k))).mem_closed
+      ((Standard.upperSemicontinuous_topologicalKrullDim_fiber 𝒳.π).isClosed_preimage _) h2
+  rw [hs1, ENat.WithBot.add_one_le_iff, Nat.cast_one] at h3
+  exact lt_irrefl _ h3
+
+/-- Let `𝒳` be a proper flat curve over the discrete valuation ring `R` with geometrically
+connected and geometrically reduced fibres, algebraically closed residue field and special fibre of
+dimension `1`. Then `χ(𝒪) = 1 − g`, `g = h¹(𝒪_{X_s})`, on every fibre of `𝒳` over a field point
+`Spec k → Spec R`. The fibre is a base change of the special or of the generic fibre
+(`RelPic.exists_eq_sp_map_comp_residue_or_fractionRing`), along which `χ` does not change
+(`ModSh.euler_pb`); the two have the same `χ(𝒪)` (`Standard.EulerSpecialFibre.euler_eq`), and
+`χ(𝒪_{X_s}) = 1 − g` (`ReducedCurve.euler_eq_one_sub_h1`). -/
+theorem euler_free_eq_of_isPullback [IsAlgClosed (IsLocalRing.ResidueField R)] [IsProper 𝒳.π]
+    [Flat 𝒳.π] [GeometricallyConnected 𝒳.π] [GeometricallyReduced 𝒳.π]
+    (hd : topologicalKrullDim (specialFibre 𝒳).X = 1) {k : Type} [Field k] {Y : Scheme.{0}}
+    {q : Y ⟶ 𝒳.X} {g : Y ⟶ Sp k} {y : Sp k ⟶ Spec (.of R)} (sq : IsPullback q g 𝒳.π y) :
+    (RingSh.free Y.𝒪 Unit).euler g = 1 - (ReducedCurve.h1 (specialFibre 𝒳) : ℤ) := by
+  have key {K : Type} [Field K] (B : Sp K ⟶ Spec (.of R)) (ψ : K →+* k)
+      (hy : y = Sp.map ψ ≫ B) :
+      (RingSh.free Y.𝒪 Unit).euler g =
+        (RingSh.free (𝒳.baseChange B).X.𝒪 Unit).euler (𝒳.baseChange B).π := by
+    have : QuasiSeparatedSpace (𝒳.baseChange B).X :=
+      quasiSeparatedSpace_of_quasiSeparated (𝒳.baseChange B).π
+    exact ((ModSh.pbFree Unit _).euler_eq g).symm.trans
+      (ModSh.euler_pb (isPullback_baseChange_of_isPullback 𝒳 sq B ψ hy) (RingSh.qc_free _ Unit))
+  have : IsProper (specialFibre 𝒳).π := by dsimp [specialFibre, SFT.baseChange]; infer_instance
+  have : IsReduced (specialFibre 𝒳).X :=
+    GeometricallyReduced.geometrically_isReduced (f := 𝒳.π) _ _ _ (.of_hasPullback _ _)
+  have : ConnectedSpace (specialFibre 𝒳).X :=
+    GeometricallyConnected.geometrically_connectedSpace _ _ _ (.of_hasPullback _ _)
+  have hs := ReducedCurve.euler_eq_one_sub_h1 (X := specialFibre 𝒳) hd
+  rcases exists_eq_sp_map_comp_residue_or_fractionRing y with ⟨ψ, hy⟩ | ⟨ψ, hy⟩
+  · rw [key _ ψ hy]
+    exact hs
+  · rw [key _ ψ hy, ← Standard.EulerSpecialFibre.euler_eq 𝒳 (IsLocalRing.residue R)
+      IsLocalRing.ker_residue]
+    exact hs
+
 /-- (Riemann–Roch on the fibres, for `RelPic.exists_isOpenChart_of_isUniversalDivisor`.) Under
 the hypotheses of `RelPic.exists_isUniversalDivisor`, with an algebraically closed residue field,
 let `D` be a relative divisor of degree `g = h¹(𝒪_{X_s})` over `T`, and `t` a point of `T` with
 `h¹(𝒪(D_t)) = 0` on the fibre `X_t`. Then `h⁰(𝒪(D_t)) = 1`.
 
-Proof in the literature. The fibre `X_t` is a proper curve over `κ(t)`, and `D_t` is an effective
-Cartier divisor of length `g` on it: `D` and `𝒳 ×_R T` are flat over `T`, so the section cutting
-out `D` stays a non-zero-divisor on `X_t`. By the Riemann–Roch theorem on `X_t` (Q. Liu,
-*Algebraic Geometry and Arithmetic Curves*, Oxford 2002, Theorem 7.3.17),
-`χ(𝒪(D_t)) = g + χ(𝒪_{X_t})`. The Euler characteristic of `𝒪` is the same on all fibres of the
-proper flat `𝒳` and does not change under extension of the base field (R. Hartshorne, *Algebraic
-Geometry*, Springer GTM 52, 1977, III, Theorem 9.9), and `χ(𝒪_{X_s}) = 1 − g`
-as `h⁰(𝒪_{X_s}) = 1`. So `χ(𝒪(D_t)) = 1`, and `χ = h⁰ − h¹` on a curve.
+The fibre `X_t` is a proper curve over `κ(t)`, and `D_t` is an effective Cartier divisor of length
+`g` on it. By the Riemann–Roch theorem on `X_t` (Q. Liu, *Algebraic Geometry and Arithmetic
+Curves*, Oxford 2002, Theorem 7.3.17), `χ(𝒪(D_t)) = g + χ(𝒪_{X_t})`. The Euler characteristic of
+`𝒪` is the same on all fibres of the proper flat `𝒳` and does not change under extension of the
+base field (R. Hartshorne, *Algebraic Geometry*, Springer GTM 52, 1977, III, Theorem 9.9), and
+`χ(𝒪_{X_s}) = 1 − g` as `h⁰(𝒪_{X_s}) = 1`. So `χ(𝒪(D_t)) = 1`, and `χ = h⁰ − h¹` on a curve.
 
-In Lean: openai/math has Riemann–Roch for an effective Cartier divisor
-(`Scheme.Hom.IsHypersurface.euler_line_cut`, `Scheme.Hom.IsHypersurface.degree_eq_euler`) and
-`χ = h⁰ − h¹` in dimension `1` (`ModSh.euler_dim_one`); this project has the constancy of `χ(𝒪)`
-(`Standard.EulerSpecialFibre.euler_eq`) and `χ(𝒪_{X_s}) = 1 − g`
-(`ReducedCurve.euler_eq_one_sub_h1`). Missing: that the pullback of the section of `𝒪(D)` to
-`X_t` is a non-zero-divisor (it can be taken from `RelPic.exists_isRelDivisor_locus` over
-`Spec κ(t)`), that the generic fibre has dimension `1`, and the comparison of the fibres of
-`𝒳 ×_R T → T` with `RelPic.specialFibre 𝒳` and `RelPic.genericFibre 𝒳`. This needs further
-decomposition. -/
+Proof: from `RelPic.IsRelDivisor.restrictTo_top` (over `Spec κ(t)`: `D_t` is cut out by a
+non-zero-divisor), openai/math's `Scheme.Hom.IsHypersurface.degree_eq_euler` (Riemann–Roch) and
+`ModSh.euler_dim_one`, `RelPic.euler_free_eq_of_isPullback` (`χ(𝒪_{X_t}) = 1 − g`) and
+`RelPic.krullDim_le_one_of_isPullback` (`dim X_t ≤ 1`). -/
 theorem IsRelDivisor.hasFibreH_zero_one [IsAlgClosed (IsLocalRing.ResidueField R)]
     [IsProjective 𝒳.π] [Flat 𝒳.π] [GeometricallyConnected 𝒳.π] [GeometricallyReduced 𝒳.π]
     [Smooth (genericFibre 𝒳).π] (hd : topologicalKrullDim (specialFibre 𝒳).X = 1)
     {T : Over (Spec (.of R))} {Z : Scheme.{0}} {i : Z ⟶ pullback 𝒳.π T.hom}
     (hi : IsRelDivisor 𝒳 (ReducedCurve.h1 (specialFibre 𝒳)) i) {t : T.left}
     (h1 : HasFibreH 𝒳 (divLine 𝒳 hi) t 1 0) : HasFibreH 𝒳 (divLine 𝒳 hi) t 0 1 := by
-  sorry
+  have : IsProper 𝒳.π := IsProjective.isProper _
+  -- The point `t` as a parameter scheme `Spec κ(t)`, with fibre `X_t = 𝒳 ×_R κ(t)`.
+  let T' : Over (Spec (.of R)) := Over.mk (T.left.fromSpecResidueField t ≫ T.hom)
+  let a : T' ⟶ T := Over.homMk (T.left.fromSpecResidueField t) rfl
+  let b : restrictTo T' ⊤ ⟶ T := restrictToι T' ⊤ ≫ a
+  let g : pullback 𝒳.π (restrictTo T' ⊤).hom ⟶ Sp (T.left.residueField t) :=
+    pullback.snd 𝒳.π (restrictTo T' ⊤).hom ≫ (⊤ : T'.left.Opens).ι
+  have sqT : IsPullback (changeParam 𝒳 b) g (pullback.snd 𝒳.π T.hom)
+      (T.left.fromSpecResidueField t) :=
+    (isPullback_changeParam 𝒳 b).of_iso (Iso.refl _) (Iso.refl _) (Scheme.topIso _)
+      (Iso.refl _) (by simp) (by simp [g]) (by simp) (by simp [b, a])
+  have sqR := sqT.paste_horiz (IsPullback.of_hasPullback 𝒳.π T.hom)
+  have hdim := krullDim_le_one_of_isPullback 𝒳 hd sqR
+  have : IsProper g := MorphismProperty.of_isPullback sqR inferInstance
+  have := g.noetherian_dom
+  -- The divisor `D_t ⊆ X_t`, cut out by a regular section.
+  have hD := IsRelDivisor.restrictTo_top 𝒳 hd hi a
+  obtain ⟨hM, hσ, hiD⟩ := hD.cartier.choose_spec.choose_spec
+  have hcls : (pullback 𝒳.π (restrictTo T' ⊤).hom).pic hD.cartier.choose =
+      (changeParam 𝒳 b).picMap (divLine 𝒳 hi) := by
+    obtain ⟨hM₀, -, hi₀⟩ := hi.cartier.choose_spec.choose_spec
+    change divLine 𝒳 hD = specializeLine 𝒳 b (divLine 𝒳 hi)
+    rw [divLine_eq_specializeLine 𝒳 (hM₀.pull _)
+      (hi₀.pull (IsPullback.of_hasPullback i (changeParam 𝒳 a))) (restrictToι T' ⊤) hD
+      (Iso.refl _) (Category.id_comp _), ← specializeLine_specializeLine]
+    rfl
+  -- `χ(𝒪_{D_t}) = g`.
+  have sZ : IsPullback (pullback.fst _ _ ≫ pullback.fst i (changeParam 𝒳 a))
+      (pullback.snd (pullback.snd i (changeParam 𝒳 a)) (changeParam 𝒳 (restrictToι T' ⊤)) ≫ g)
+      (i ≫ pullback.snd 𝒳.π T.hom) (T.left.fromSpecResidueField t) := by
+    have s := (IsPullback.of_hasPullback (pullback.snd i (changeParam 𝒳 a))
+      (changeParam 𝒳 (restrictToι T' ⊤))).paste_horiz
+        (IsPullback.of_hasPullback i (changeParam 𝒳 a))
+    rw [← changeParam_comp] at s
+    exact s.paste_vert sqT
+  have hZ : LineBundle.euler 1
+      (pullback.snd (pullback.snd i (changeParam 𝒳 a)) (changeParam 𝒳 (restrictToι T' ⊤)) ≫ g) =
+      (ReducedCurve.h1 (specialFibre 𝒳) : ℤ) := by
+    have := hiD.closed
+    have := (pullback.snd (pullback.snd i (changeParam 𝒳 a))
+      (changeParam 𝒳 (restrictToι T' ⊤)) ≫ g).noetherian_dom
+    have hdZ := hiD.krullDim_le hσ (n := 0) (by simpa using hdim)
+    have := hi.finite
+    have fsq : IsPullback ((i ≫ pullback.snd 𝒳.π T.hom).fiberι t)
+        ((i ≫ pullback.snd 𝒳.π T.hom).fiberToSpecResidueField t) (i ≫ pullback.snd 𝒳.π T.hom)
+        (T.left.fromSpecResidueField t) := IsPullback.of_hasPullback _ _
+    rw [LineBundle.euler, LineBundle.toMod_one, ModSh.euler_dim_zero _ _ hdZ, ← hi.degree t,
+      ← h_free_eq_of_isPullback sZ fsq 0, (ModSh.freePi _ Unit).h_eq,
+      ModSh.h_pi _ fun _ ↦ (RingSh.vb_self _).fp]
+    simp
+  -- `χ(𝒪_{X_t}) = 1 - g`.
+  have hX : LineBundle.euler (1 : (pullback 𝒳.π (restrictTo T' ⊤).hom).Line) g =
+      1 - (ReducedCurve.h1 (specialFibre 𝒳) : ℤ) := by
+    rw [LineBundle.euler, LineBundle.toMod_one, ← euler_free_eq_of_isPullback 𝒳 hd sqR,
+      (ModSh.freePi _ Unit).euler_eq g, ModSh.euler_pi g fun _ ↦ (RingSh.vb_self _).fp]
+    simp
+  rw [hasFibreH_iff_of_isPullback 𝒳 _ t 1 0 sqT] at h1
+  rw [hasFibreH_iff_of_isPullback 𝒳 _ t 0 1 sqT]
+  obtain ⟨M₁, hM₁, h10⟩ := h1
+  obtain ⟨e⟩ := LineBundle.isomorphic_iff_equiv.mp
+    (Scheme.pic_eq _ |>.mp (hM₁.trans hcls.symm))
+  refine ⟨hD.cartier.choose, hcls, ?_⟩
+  have h11 : ModSh.h (hD.cartier.choose).toMod g 1 = 0 := by
+    rw [← e.h_eq, h10]
+  have hdeg := hiD.degree_eq_euler hM hσ g hdim
+  rw [LineBundle.degree, hZ, hX, LineBundle.euler, ModSh.euler_dim_one g _ hdim, h11] at hdeg
+  omega
 
 /-- (The locus of the open chart, for `RelPic.exists_isOpenChart_of_isUniversalDivisor`.) Under
 the hypotheses of `RelPic.exists_neutralAt_locus`, let `𝒟` be a universal relative divisor of
@@ -595,7 +754,7 @@ theorem exists_isOpenChart_of_isUniversalDivisor [IsAlgClosed (IsLocalRing.Resid
         rw [hdD _ hD, hasFibreH_specializeLine_iff]
         exact ((hU _).mp (hjU _)).1
       obtain ⟨e, he⟩ := IsRelDivisor.exists_iso_of_divLine_eq 𝒳 hD hD'
-        (fun t => IsRelDivisor.hasFibreH_zero_one 𝒳 hd hD (h1D t)) h1D N₀ (by
+        (fun t ↦ IsRelDivisor.hasFibreH_zero_one 𝒳 hd hD (h1D t)) h1D N₀ (by
           rw [hdD _ hD, hdD _ hD']
           rw [hE', hE'] at hN₀
           show _ = _ + twist 𝒳 N₀
@@ -612,18 +771,18 @@ theorem exists_isOpenChart_of_isUniversalDivisor [IsAlgClosed (IsLocalRing.Resid
       exact (h𝒟.universal _ hD).unique ⟨e₁, he₁⟩
         ⟨e ≪≫ e₂, by rw [Iso.trans_hom, Category.assoc, he₂, he]⟩
     apply Over.OverMorphism.ext
-    have hl := congrArg (fun m => T.left.topIso.inv ≫ m.left) key
+    have hl := congrArg (fun m ↦ T.left.topIso.inv ≫ m.left) key
     simp only [Over.comp_left, hι, Over.homMk_left, Scheme.toIso_inv_ι_assoc] at hl
     exact (cancel_mono U.ι).mp hl
   · -- locus
     intro T L hL hLs
     obtain ⟨O, hO⟩ := exists_locus_of_isUniversalDivisor 𝒳 hd ν hν hh h𝒟 hi₀ L hL
-    refine ⟨O, fun {T'} f => ?_⟩
+    refine ⟨O, fun {T'} f ↦ ?_⟩
     rw [← hO f]
     constructor
     · rintro ⟨g, hg⟩
       refine ⟨g ≫ j, atBase 𝒳 s (specializeLine 𝒳 (g ≫ j) E),
-        fun t => (hU _).mp (hjU _), ?_⟩
+        fun t ↦ (hU _).mp (hjU _), ?_⟩
       rw [specialize_normalize, specializeLine_specializeLine, normalize_apply] at hg
       rw [← hg]
       abel
@@ -646,7 +805,7 @@ theorem exists_isOpenChart_of_isUniversalDivisor [IsAlgClosed (IsLocalRing.Resid
     obtain ⟨f₀, ⟨e₀, he₀⟩, -⟩ := h𝒟.universal i₀ hi₀
     have hf₀ := hdiv f₀ hi₀ e₀ he₀
     have hsec : f₀.left ≫ H.π = 𝟙 _ := Over.w f₀
-    refine ⟨fun p => ?_⟩
+    refine ⟨fun p ↦ ?_⟩
     have hp : f₀.left p ∈ U := by
       refine (hU _).mpr ⟨(hasFibreH_specializeLine_iff 𝒳 f₀ _ p 1 0).mp (hf₀ ▸ h1 p), ?_⟩
       intro K _ _ i x hx
@@ -656,7 +815,7 @@ theorem exists_isOpenChart_of_isUniversalDivisor [IsAlgClosed (IsLocalRing.Resid
       have hxl : x.left = i ≫ f₀.left := by
         have : IsClosedImmersion (f₀.left ≫ H.π) := by rw [hsec]; infer_instance
         have := IsClosedImmersion.of_comp f₀.left H.π
-        have : Surjective (pullback.fst x.left f₀.left) := ⟨fun y => by
+        have : Surjective (pullback.fst x.left f₀.left) := ⟨fun y ↦ by
           obtain ⟨y', hy'⟩ := hx
           obtain ⟨z, hz, -⟩ := Scheme.Pullback.exists_preimage_pullback (f := x.left)
             (g := f₀.left) y p (by rw [Subsingleton.elim y y']; exact hy')
