@@ -19,6 +19,8 @@ hours, phase 2 counts as much as phase 1. A pull request also waits
 - while another one that is ready or queued contains all its commits: a stack
   needs one test run instead of one for each part. When the other one has landed,
   this script closes the one that waited and the issues that it closes;
+- while it contains one that is still in the queue: GitHub refuses it with the reason
+  "invalid_merge_commit" until that one has landed;
 - while it conflicts with one that is ahead of it: the queue would only remove it,
   and test everything behind it again;
 - while it has more than one merge base with main. That happens if a branch merges main and
@@ -56,8 +58,8 @@ query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:
   commits(last:1){nodes{commit{statusCheckRollup{contexts(first:50){nodes{
    ... on CheckRun{name conclusion completedAt}
    ... on StatusContext{context state createdAt}}}}}}}
-  timelineItems(last:1,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT]){
-   nodes{... on RemovedFromMergeQueueEvent{createdAt}}}
+  timelineItems(last:3,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT]){
+   nodes{... on RemovedFromMergeQueueEvent{createdAt reason}}}
  }}}}"""
 MUTATION = """
 mutation($id:ID!,$head:GitObjectID!){enqueuePullRequest(input:{pullRequestId:$id,expectedHeadOid:$head}){
@@ -80,8 +82,11 @@ def pulls():
 
 def was_removed(pr):
     """The queue removed the pull request after its current head passed CI. (A
-    removal before that was about an older commit.)"""
-    removed = [e["createdAt"] for e in pr["timelineItems"]["nodes"]]
+    removal before that was about an older commit.) GitHub's "invalid_merge_commit"
+    says nothing about the changes, so it only counts after three in a row."""
+    events = pr["timelineItems"]["nodes"]
+    others = [e for e in events if e.get("reason") != "invalid_merge_commit"]
+    removed = [e["createdAt"] for e in (others if others or len(events) < 3 else events)]
     rollup = pr["commits"]["nodes"][0]["commit"]["statusCheckRollup"]
     passed = [c["completedAt"] for c in (rollup or {"contexts": {"nodes": []}})["contexts"]["nodes"]
               if c.get("name") == "build" and c["conclusion"] == "SUCCESS"]
@@ -234,8 +239,11 @@ def plan(ready, queued, replay, room):
     for pr in ready:
         n = pr["number"]
         outer = next((m for m in numbers if m != n and replay.contains(m, n)), None)
+        inner = next((m for m in queued if m != n and replay.contains(n, m)), None)
         if outer:
             yield pr, f"waits: #{outer} contains it"
+        elif inner:
+            yield pr, f"waits: it contains #{inner}, which has to land first"
         elif room <= 0:
             yield pr, "waits: the queue is long enough"
         elif replay.bases(n) > 1:
