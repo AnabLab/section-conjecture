@@ -4,6 +4,7 @@ import SectionConjecture.PartI.CohomologySpecialization
 import SectionConjecture.PartI.TwistedMeasures
 import SectionConjecture.PartI.ApproximationShapiro
 import SectionConjecture.PartI.RegularSpecialization
+import SectionConjecture.PartI.LevelBridge
 import SectionConjecture.PartI.UniformRank
 import SectionConjecture.Standard.OreDomain
 import SectionConjecture.Standard.UniformIwasawa
@@ -97,6 +98,44 @@ theorem HasFinitePCohomology.of_isOpen {p : ℕ} (hG : HasFinitePCohomology p G)
     simpa using this
   exact ⟨Finite.of_injective _ hinj, fun hi ↦ by have := h2 hi; exact hinj.subsingleton⟩
 
+/-- Bounded finite cohomology of `G` itself, the case of the open subgroup `G`. -/
+theorem HasFinitePCohomology.exists_bound {p : ℕ} (hG : HasFinitePCohomology p G) :
+    ∃ b : ℕ, ∀ M : TopRep.{0} ℤ G, Standard.IsFiniteDiscreteRep M →
+      (∃ n : ℕ, Nat.card M = p ^ n) → ∀ i : ℕ, Finite (continuousCohomology i M) ∧
+        (b < i → Subsingleton (continuousCohomology i M)) := by
+  obtain ⟨b, hb⟩ := hG
+  refine ⟨b, fun M hM hcard i ↦ ?_⟩
+  let T : OpenSubgroup G := ⊤
+  let f : T.toSubgroup →ₜ* G :=
+    { toFun := fun y ↦ y
+      map_one' := rfl
+      map_mul' := fun _ _ ↦ rfl
+      continuous_toFun := continuous_subtype_val }
+  let g : G →ₜ* T.toSubgroup :=
+    { toFun := fun x ↦ ⟨x, trivial⟩
+      map_one' := rfl
+      map_mul' := fun _ _ ↦ rfl
+      continuous_toFun := continuous_id.subtype_mk _ }
+  let M' := TopRep.res (f : T.toSubgroup →* G) M
+  have hM' : Standard.IsFiniteDiscreteRep M' :=
+    ⟨hM.finite, hM.discrete, hM.continuous_action.comp
+      ((f.continuous.comp continuous_fst).prodMk continuous_snd)⟩
+  obtain ⟨h1, h2⟩ := hb T M' hM' hcard i
+  let α := ContinuousCohomology.map f (𝟙 M') i
+  let β := ContinuousCohomology.map (X := M') (Y := M) g (𝟙 M) i
+  have hαβ : α ≫ β = 𝟙 _ := by
+    change ContinuousCohomology.map f (𝟙 M') i ≫
+      ContinuousCohomology.map (X := M') (Y := M) g (𝟙 M) i = _
+    refine (ContinuousCohomology.map_comp (X := M) (Y := M') (Z := M) f g (𝟙 M') (𝟙 M)
+      i).symm.trans ?_
+    rw [CategoryTheory.Functor.map_id]
+    erw [Category.id_comp]
+    exact ContinuousCohomology.map_id M i
+  have hinj : Function.Injective α.hom := Function.LeftInverse.injective (g := β.hom) fun x ↦ by
+    have := congrArg (fun φ ↦ φ.hom x) hαβ
+    simpa using this
+  exact ⟨Finite.of_injective _ hinj, fun hi ↦ by have := h2 hi; exact hinj.subsingleton⟩
+
 /-- Left multiplication of columns by a matrix over the completed group algebra, after
 specialization to the rational group algebra of a finite quotient. -/
 noncomputable def levelMatrixMap (N : OpenNormalSubgroup Γ) {m n : ℕ}
@@ -106,6 +145,16 @@ noncomputable def levelMatrixMap (N : OpenNormalSubgroup Γ) {m n : ℕ}
   Matrix.mulVecBilin (MonoidAlgebra ℚ_[p] (Γ ⧸ N.toSubgroup)) ℚ_[p]
     (B.map (uniformRankSpecialization (p := p) N))
 
+open scoped BoundedModel in
+/-- The specialized matrix with columns `Cⱼ` acts as the combination `BoundedModel.lin C`. -/
+theorem levelMatrixMap_of (N : OpenNormalSubgroup Γ) {m n : ℕ}
+    (C : Fin n → C(Fin m, TauCeti.completedGroupAlgebra ℤ_[p] Γ))
+    (w : Fin n → MonoidAlgebra ℚ_[p] (Γ ⧸ N.toSubgroup)) :
+    levelMatrixMap N (Matrix.of fun k j ↦ C j k) w = BoundedModel.lin C w := by
+  funext k
+  rw [levelMatrixMap, Matrix.mulVecBilin_apply, BoundedModel.lin_apply]
+  rfl
+
 /-- The middle cohomology of `Rᵃ → Rᵇ → Rᶜ`, given by left multiplication by `B` and `C` on
 columns over `R = ℤ_p[[Γ]]`, after specialization to `ℚ_p[Γ/N]`. -/
 abbrev LevelModelCohomology (N : OpenNormalSubgroup Γ) {a b c : ℕ}
@@ -114,17 +163,15 @@ abbrev LevelModelCohomology (N : OpenNormalSubgroup Γ) {a b c : ℕ}
   LinearMap.ker (levelMatrixMap N C) ⧸
     (LinearMap.range (levelMatrixMap N B)).comap (LinearMap.ker (levelMatrixMap N C)).subtype
 
-/-- Draft §5, Lemma 5.2 (`lem:approx`, splitglobal.tex l.219–251): the bounded finite free
-model. For a profinite group `G` with bounded finite `p`-primary cohomology acting through
-`φ` on the Iwasawa algebra `R = ℤ_p[[Γ]]` of a uniform group `Γ`, the continuous cochains
-with coefficients in `R ⊗ V` are homotopy equivalent, as complexes of right `R`-modules, to a
-bounded complex of finite free right `R`-modules. This survives completed change of scalars
-to `ℤ_p[Γ/N]` and rationalization. Around degree `i` the model is `Rᵃ → Rᵇ → Rᶜ`, left
-multiplication by `B` and `C` on columns. So at every finite level the cohomology is that of
-the specialized model, and a cycle `z` of the model specializes to the image of an integral
-class: its class lies in the rational span of the specialized integral classes.
-This needs further decomposition. -/
-theorem exists_boundedFreeModel [CompactSpace G] [TotallyDisconnectedSpace G] [T2Space G]
+open BoundedModel in
+/-- The construction behind `exists_boundedFreeModel` (draft §5, Lemma 5.2, splitglobal.tex
+l.219–251). The twisted cochains are a complex of natural operators (`cochainOp`) with finitely
+many classes modulo `𝔪` in every degree and none in high degrees. So they have a finite free
+model `Rᵃ → Rᵇ → Rᶜ` around degree `i` for all good coefficients (`hasModel_cochainOp`), which
+stays a model for `ℚ_p[Γ/N]` through the lattice `ℤ_p[Γ/N]` (`HasModel.levQ`). The cocycle
+`e'(w)` of a cycle `w` of the model then gives the isomorphism, and specialization commutes
+with it. -/
+theorem exists_boundedFreeModel_aux [CompactSpace G] [T2Space G]
     (hG : HasFinitePCohomology p G) (hA : Continuous A) (hΓ : IsUniform p Γ) (i : ℕ) :
     ∃ (a b c : ℕ) (B : Matrix (Fin b) (Fin a) (TauCeti.completedGroupAlgebra ℤ_[p] Γ))
       (C : Matrix (Fin c) (Fin b) (TauCeti.completedGroupAlgebra ℤ_[p] Γ)), C * B = 0 ∧
@@ -137,7 +184,173 @@ theorem exists_boundedFreeModel [CompactSpace G] [TotallyDisconnectedSpace G] [T
             (fun k ↦ uniformRankSpecialization N (z k)) →
           θ.symm (Submodule.Quotient.mk y) ∈
             Submodule.span ℚ_[p] (Set.range (twistedSpecialization φ A N i)) := by
-  sorry
+  classical
+  obtain ⟨b₀, hb₀⟩ := hG.exists_bound
+  have hc := continuous_coefMat (p := p) φ A hA
+  have hK := hb₀ (actRep (coefMat φ A) (Kp p Γ) hc) (isFiniteDiscreteRep_actRep _ hc)
+    ⟨d, card_actRep _ hc⟩
+  obtain ⟨U, hU⟩ := Standard.exists_uniformPower p Γ hΓ
+  have hUc : ∀ V : OpenNormalSubgroup Γ, ∃ j, ∀ j' ≥ j, U j' ≤ V := by
+    intro V
+    obtain ⟨j, hj⟩ := Standard.exists_powerSubgroup_le hΓ.1.1 V
+    refine ⟨j, fun j' hj' ↦ ?_⟩
+    change (U j').toSubgroup ≤ V.toSubgroup
+    rw [hU j']
+    refine le_trans (Subgroup.topologicalClosure_mono (Subgroup.closure_mono ?_)) hj
+    rintro _ ⟨x, rfl⟩
+    exact ⟨x ^ p ^ (j' - j), by rw [← pow_mul, ← pow_add, Nat.sub_add_cancel hj']⟩
+  obtain ⟨a, b, r, Bv, Cv, e, e', hcx, hz, hN⟩ :=
+    (hasModel_cochainOp (coefMat φ A) hc (hasSimple_residue hΓ.1.1) (isGood_self (p := p) U hUc)
+      (fun m ↦ (hK m).1) (fun m hm ↦ (hK m).2 hm) i).levQ
+  refine ⟨a, b, r, Matrix.of fun k j ↦ Bv j k, Matrix.of fun k j ↦ Cv j k, ?_, fun N ↦ ?_⟩
+  · refine Matrix.ext fun k l ↦ ?_
+    have h := hcx (TauCeti.completedGroupAlgebra ℤ_[p] Γ)
+      (glue 0 (⟨Pi.single l 1, continuous_of_discreteTopology⟩ :
+        C(Fin a, TauCeti.completedGroupAlgebra ℤ_[p] Γ)))
+    rw [cone_app, map_zero, zero_add, cone_app, glue_eq_zero_iff] at h
+    have h2 := DFunLike.congr_fun h.2 k
+    rw [Matrix.mul_apply, Matrix.zero_apply]
+    refine Eq.trans ?_ h2
+    rw [lin_apply]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    change Cv j k * Bv l j = Cv j k • (lin Bv (Pi.single l 1)) j
+    rw [lin_single, smul_eq_mul, smul_eq_mul, mul_one]
+  have hY := continuous_levRep N φ A hA
+  let toC : (Fin b → LevQ p N) → C(Fin b, LevQ p N) := fun w ↦
+    ⟨w, continuous_of_discreteTopology⟩
+  have hker0 (w : LinearMap.ker (levelMatrixMap N (Matrix.of fun k j ↦ Cv j k))) :
+      lin Cv (w : Fin b → LevQ p N) = 0 := by
+    have h := w.2
+    rw [LinearMap.mem_ker, levelMatrixMap_of] at h
+    exact ContinuousMap.ext fun k ↦ congrFun h k
+  let Ψc (w : LinearMap.ker (levelMatrixMap N (Matrix.of fun k j ↦ Cv j k))) :
+      cocyclesF (levRep N φ A) i :=
+    cocycleQ N φ A hA (lin e' (w : Fin b → LevQ p N)) (hz _ (toC w) (hker0 w))
+  have hΨc_add (w w') : Ψc (w + w') = Ψc w + Ψc w' := by
+    refine Subtype.ext (ContinuousMap.ext fun s ↦ ?_)
+    change kap N (curryC (lin e' (↑(w + w') : Fin b → LevQ p N)) s) =
+      kap N (curryC (lin e' (w : Fin b → LevQ p N)) s) + kap N (curryC (lin e' (w' : Fin b → LevQ p N)) s)
+    rw [← map_add]
+    congr 1
+    funext k
+    change lin e' (↑(w + w') : Fin b → LevQ p N) (s, k) = lin e' (w : Fin b → LevQ p N) (s, k) + lin e' (w' : Fin b → LevQ p N) (s, k)
+    rw [Submodule.coe_add, lin_add]
+    rfl
+  have hΨc_smul (t : ℚ_[p]) (w) : Ψc (t • w) = t • Ψc w := by
+    refine Subtype.ext (ContinuousMap.ext fun s ↦ ?_)
+    change kap N (curryC (lin e' (↑(t • w) : Fin b → LevQ p N)) s) = t • kap N (curryC (lin e' (w : Fin b → LevQ p N)) s)
+    rw [← kap_smul]
+    congr 1
+    funext k
+    change ∑ j, e' j (s, k) • (t • (w : Fin b → LevQ p N) j) =
+      t • ∑ j, e' j (s, k) • (w : Fin b → LevQ p N) j
+    rw [Finset.smul_sum]
+    exact Finset.sum_congr rfl fun j _ ↦ smul_comm_levQ N _ _ _
+  let Ψ : LinearMap.ker (levelMatrixMap N (Matrix.of fun k j ↦ Cv j k)) →ₗ[ℚ_[p]]
+      continuousCohomology i (levRep N φ A) :=
+    { toFun w := cocycleClass hY i (Ψc w)
+      map_add' w w' := by rw [hΨc_add, map_add]
+      map_smul' t w := by rw [hΨc_smul, map_smul]; rfl }
+  have hΨ (w) : Ψ w = cocycleClass hY i (Ψc w) := rfl
+  have hsurj : Function.Surjective Ψ := by
+    intro ξ
+    obtain ⟨h, rfl⟩ := cocycleClass_surjective hY i ξ
+    obtain ⟨x, hx, rfl⟩ := exists_cocycleQ_eq N φ A hA h
+    obtain ⟨y, hy⟩ := (hN N).2 x hx
+    rw [← glue_parts y, cone_app] at hy
+    have h1 := congrArg fstPart hy
+    have h2 := congrArg sndPart hy
+    simp only [fstPart_glue, sndPart_glue] at h1 h2
+    have hw : (⇑(sndPart y) : Fin b → LevQ p N) ∈
+        LinearMap.ker (levelMatrixMap N (Matrix.of fun k j ↦ Cv j k)) := by
+      rw [LinearMap.mem_ker, levelMatrixMap_of, h2]
+      rfl
+    refine ⟨⟨_, hw⟩, ?_⟩
+    rw [hΨ, ← sub_eq_zero, ← map_sub]
+    have hxx : (cochainOp (coefMat φ A) (continuous_coefMat φ A hA) (i + 2)).app _
+        (lin e' ⇑(sndPart y) - x) = 0 := by
+      rw [map_sub, hz _ (sndPart y) h2, hx, sub_zero]
+    change cocycleClass hY i (cocycleQ N φ A hA (lin e' ⇑(sndPart y)) _ - cocycleQ N φ A hA x hx)
+      = 0
+    rw [← cocycleQ_sub N φ A hA _ _ _ hx hxx, cocycleClass_cocycleQ_eq_zero_iff]
+    exact ⟨-fstPart y, by rw [map_neg, ← h1]; abel⟩
+  have hker : LinearMap.ker Ψ = (LinearMap.range (levelMatrixMap N
+      (Matrix.of fun k j ↦ Bv j k))).comap
+        (LinearMap.ker (levelMatrixMap N (Matrix.of fun k j ↦ Cv j k))).subtype := by
+    ext w
+    rw [LinearMap.mem_ker, Submodule.mem_comap, LinearMap.mem_range, hΨ]
+    change cocycleClass hY i (cocycleQ N φ A hA (lin e' (w : Fin b → LevQ p N)) _) = 0 ↔ _
+    rw [cocycleClass_cocycleQ_eq_zero_iff]
+    constructor
+    · rintro ⟨f, hf⟩
+      obtain ⟨u, hu⟩ := (hN N).1 (glue (-f) (toC w)) (by
+        rw [cone_app, glue_eq_zero_iff, map_neg, hf]
+        exact ⟨neg_add_cancel _, hker0 w⟩)
+      refine ⟨sndPart u, ?_⟩
+      rw [← glue_parts u, cone_app] at hu
+      have h3 := congrArg sndPart hu
+      simp only [sndPart_glue] at h3
+      rw [levelMatrixMap_of, h3]
+      rfl
+    · rintro ⟨u, hu⟩
+      let uC : C(Fin a, LevQ p N) := ⟨u, continuous_of_discreteTopology⟩
+      have h := hcx _ (glue 0 uC)
+      rw [cone_app, map_zero, zero_add, cone_app, glue_eq_zero_iff] at h
+      have hw : ⇑(lin Bv ⇑uC) = (w : Fin b → LevQ p N) := by
+        rw [← levelMatrixMap_of]
+        exact hu
+      refine ⟨-(lin e ⇑uC), ?_⟩
+      rw [map_neg, neg_eq_iff_add_eq_zero]
+      have h4 := h.1
+      rw [hw] at h4
+      exact h4
+  let θ := ((Submodule.quotEquivOfEq _ _ hker.symm).trans
+    (Ψ.quotKerEquivOfSurjective hsurj)).symm
+  refine ⟨θ, fun z y hz0 hy ↦ ?_⟩
+  have hθ : θ.symm (Submodule.Quotient.mk y) = Ψ y := by
+    simp only [θ, LinearEquiv.symm_symm, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+      LinearMap.quotKerEquivOfSurjective_apply_mk]
+  rw [hθ, hΨ]
+  let zC : C(Fin b, TauCeti.completedGroupAlgebra ℤ_[p] Γ) :=
+    ⟨z, continuous_of_discreteTopology⟩
+  have hCz : lin Cv ⇑zC = 0 := ContinuousMap.ext fun k ↦ congrFun hz0 k
+  have hxz := hz _ zC hCz
+  have hx' : (cochainOp (coefMat φ A) (continuous_coefMat φ A hA) (i + 2)).app _
+      (post (specL N) (lin e' ⇑zC)) = 0 := by
+    rw [NatOp.app_post, hxz]
+    exact ContinuousMap.ext fun _ ↦ map_zero (specL N)
+  have hyz : lin e' (y : Fin b → LevQ p N) = post (specL N) (lin e' ⇑zC) := by
+    rw [post_lin]
+    exact congrArg (lin e') hy
+  have he : Ψc y = cocycleQ N φ A hA (post (specL N) (lin e' ⇑zC)) hx' :=
+    Subtype.ext (ContinuousMap.ext fun s ↦ by
+      exact congrArg (fun x : C(Xsp G d (i + 2), LevQ p N) ↦ kap N (curryC x s)) hyz)
+  rw [he, ← cohomologySpecialization_cocycleZ N φ A hA (lin e' ⇑zC) hxz hx']
+  exact Submodule.subset_span ⟨_, rfl⟩
+
+/-- Draft §5, Lemma 5.2 (`lem:approx`, splitglobal.tex l.219–251): the bounded finite free
+model. For a profinite group `G` with bounded finite `p`-primary cohomology acting through
+`φ` on the Iwasawa algebra `R = ℤ_p[[Γ]]` of a uniform group `Γ`, the continuous cochains
+with coefficients in `R ⊗ V` are homotopy equivalent, as complexes of right `R`-modules, to a
+bounded complex of finite free right `R`-modules. This survives completed change of scalars
+to `ℤ_p[Γ/N]` and rationalization. Around degree `i` the model is `Rᵃ → Rᵇ → Rᶜ`, left
+multiplication by `B` and `C` on columns. So at every finite level the cohomology is that of
+the specialized model, and a cycle `z` of the model specializes to the image of an integral
+class: its class lies in the rational span of the specialized integral classes. -/
+theorem exists_boundedFreeModel [CompactSpace G] [TotallyDisconnectedSpace G] [T2Space G]
+    (hG : HasFinitePCohomology p G) (hA : Continuous A) (hΓ : IsUniform p Γ) (i : ℕ) :
+    ∃ (a b c : ℕ) (B : Matrix (Fin b) (Fin a) (TauCeti.completedGroupAlgebra ℤ_[p] Γ))
+      (C : Matrix (Fin c) (Fin b) (TauCeti.completedGroupAlgebra ℤ_[p] Γ)), C * B = 0 ∧
+      ∀ N : OpenNormalSubgroup Γ, ∃ θ : continuousCohomology i
+          (twist ((algebraMap ℤ_[p] ℚ_[p]).mapMatrix.toMonoidHom.comp A) (finiteLevel p φ N))
+            ≃ₗ[ℚ_[p]] LevelModelCohomology N B C,
+        ∀ (z : Fin b → TauCeti.completedGroupAlgebra ℤ_[p] Γ)
+          (y : LinearMap.ker (levelMatrixMap N C)), C *ᵥ z = 0 →
+          (y : Fin b → MonoidAlgebra ℚ_[p] (Γ ⧸ N.toSubgroup)) =
+            (fun k ↦ uniformRankSpecialization N (z k)) →
+          θ.symm (Submodule.Quotient.mk y) ∈
+            Submodule.span ℚ_[p] (Set.range (twistedSpecialization φ A N i)) :=
+  exists_boundedFreeModel_aux φ A hG hA hΓ i
 
 /-- Draft §5, Lemma 5.2 (`lem:approx`, splitglobal.tex l.209–216): Shapiro's lemma for a
 profinite group `G` acting on `V` through a continuous `A`. Put `U = φ⁻¹(P)`. Since `P` is

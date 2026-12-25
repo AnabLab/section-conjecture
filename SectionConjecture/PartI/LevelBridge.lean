@@ -173,6 +173,14 @@ theorem cocycleQ_apply {i : ℕ} (x : C(Xsp G d (i + 2), LevQ p N))
     (s : Pw G i) : (cocycleQ N φ A hA x hx).1 s = kap N (curryC x s) := rfl
 
 omit [LocallyCompactSpace G] in
+theorem cocycleQ_sub {i : ℕ} (x x' : C(Xsp G d (i + 2), LevQ p N))
+    (hx : (cochainOp (coefMat φ A) (continuous_coefMat φ A hA) (i + 2)).app _ x = 0)
+    (hx' : (cochainOp (coefMat φ A) (continuous_coefMat φ A hA) (i + 2)).app _ x' = 0)
+    (hxx : (cochainOp (coefMat φ A) (continuous_coefMat φ A hA) (i + 2)).app _ (x - x') = 0) :
+    cocycleQ N φ A hA (x - x') hxx = cocycleQ N φ A hA x hx - cocycleQ N φ A hA x' hx' :=
+  Subtype.ext (ContinuousMap.ext fun s ↦ map_sub (kap N) (curryC x s) (curryC x' s))
+
+omit [LocallyCompactSpace G] in
 /-- Every cocycle of `levRep` comes from the operators. -/
 theorem exists_cocycleQ_eq {i : ℕ} (h : cocyclesF (levRep N φ A) i) :
     ∃ x hx, cocycleQ N φ A hA (i := i) x hx = h := by
