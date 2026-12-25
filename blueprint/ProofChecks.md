@@ -54,6 +54,12 @@ Start with the question nearest your goal. For Theorem 5.1, read the local estim
 
 [`Comparison`](../SectionConjecture/LogBound/Comparison.lean) · [`RankTable`](../SectionConjecture/LogBound/RankTable.lean) · [`Numerical`](../SectionConjecture/LogBound/Numerical.lean) · [`Obstruction`](../SectionConjecture/LogBound/Obstruction.lean)
 
+### §§18, 21 and Appendix B · [How the scalar switches, shared roots and joint actions give the four receiver comparisons](Proof-ScalarJunction.md)
+
+[pocode](../manuscript/pocode.tex) · [fxgrid](../manuscript/fxgrid.tex) · [pojunction](../manuscript/pojunction.tex) · [pogate](../manuscript/pogate.tex) · [trlist](../manuscript/trlist.tex)
+
+[`Switch`](../SectionConjecture/LogBound/Coding/Switch.lean) · [`Denominator`](../SectionConjecture/LogBound/Coding/Denominator.lean) · [`Terminal`](../SectionConjecture/LogBound/ArcGates/Terminal.lean) · [`ActualGate`](../SectionConjecture/LogBound/EndpointFlags/ActualGate.lean)
+
 ### §§14, 19–21 and Appendix C · [Why the split neighbourhood and the full-fibre matching work at all levels](Proof-MarkedFibres.md)
 
 [trperiod](../manuscript/trperiod.tex) · [trmark](../manuscript/trmark.tex) · [trlist](../manuscript/trlist.tex) · [trradius](../manuscript/trradius.tex) · [relativepaths](../manuscript/relativepaths.tex) · [basischange](../manuscript/basischange.tex) · [trwindow](../manuscript/trwindow.tex)
