@@ -6168,6 +6168,71 @@ noncomputable def eSymm {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F
   { D.e.symm with
     commutes' := fun a ↦ D.e.symm_apply_eq.mpr (D.e_constants a).symm }
 
+/-- **The cover charts are finite over the charts of the curve** (draft Theorem 7.5,
+layerfinite.tex l.3–5: "`𝒴_n = ∏_i C_n^{(i)}` with its finite map to `𝒳`"), at the levels of a
+descended section. `f` is not assumed continuous, so `coverSubgroup f p b` need not be open, and
+`finite_inclusion_levelChart` does not apply directly.
+
+Proof: `e` carries `M_E = Ē · coverField fE` onto `levelGeom` (`image_geometricAbelianField`,
+`Standard.adjoin_coverField_eq`), and `coverField fE` is finite over `FE`
+(`finiteDimensional_coverField`, as `fE` is a continuous geometrically abelian section). Since
+`e(Ē) ⊆ K̄`, `levelGeom` lies in the compositum `L` of `K̄ · F` with `e(coverField fE)`, which is
+finite over `K̄ · F`, and `finite_inclusion_levelChart_of_le` applies. -/
+theorem finite_inclusion_levelChart_coverSubgroup {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
+    {f : GK K F → Pi1 K F} {E : IntermediateField ℚ K} (hF : IsCurveFunctionField K F)
+    (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime] (b : ℕ) (c : Bool) :
+    (Subalgebra.inclusion
+      (geomChart_le_levelChart (coverSubgroup f p b) c)).toRingHom.Finite := by
+  have he_alg : ∀ z : Ω D.FE, IsAlgebraic E z → IsAlgebraic K (D.e z) :=
+    fun _ hz ↦ isAlgebraic_apply_of_constants D.e (algebraMap E K) D.e_constants hz
+  have : CharZero (Ω D.FE) :=
+    charZero_of_injective_algebraMap (algebraMap E (Ω D.FE)).injective
+  -- an embedding of `Ē` into `Ω_{FE}`
+  have : Module.IsTorsionFree E (Ω D.FE) := DivisionSemiring.to_moduleIsTorsionFree
+  let κ : AlgebraicClosure E →ₐ[E] Ω D.FE := IsAlgClosed.lift
+  let : Algebra (AlgebraicClosure E) (Ω D.FE) := κ.toAlgebra
+  have : IsScalarTower E (AlgebraicClosure E) (Ω D.FE) :=
+    IsScalarTower.of_algebraMap_eq fun a ↦ (κ.commutes a).symm
+  have hab (g h : GK E D.FE) : D.fE (g * h) * (D.fE g * D.fE h)⁻¹ ∈ abelianLevel E D.FE p b :=
+    closure_commutator_le_abelianLevel p b (D.ab_fE g h)
+  have hEqE := Standard.adjoin_coverField_eq D.curve D.fE D.continuous_fE D.res_fE p b hab
+    (AlgebraicClosure E)
+  have : FiniteDimensional D.FE (coverField D.fE p b) :=
+    finiteDimensional_coverField D.curve D.fE D.continuous_fE D.res_fE p b hab
+  -- `FE` acts on `Ω_F` and on `K̄ · F` through `e`
+  let G := geomField K F
+  let : Algebra D.FE (Ω F) := ((D.e : Ω D.FE →+* Ω F).comp (algebraMap D.FE (Ω D.FE))).toAlgebra
+  let iG : D.FE →+* G := (algebraMap D.FE (Ω F)).codRestrict G fun x ↦ by
+    obtain ⟨y, hy⟩ := D.e_field x
+    exact (le_sup_right : (algebraMap F (Ω F)).fieldRange ≤ G) ⟨y, hy.symm⟩
+  let : Algebra D.FE G := iG.toAlgebra
+  have : IsScalarTower D.FE G (Ω F) := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  let eFE : Ω D.FE →ₐ[D.FE] Ω F := { (D.e : Ω D.FE →+* Ω F) with commutes' := fun _ ↦ rfl }
+  let N : IntermediateField D.FE (Ω F) := (coverField D.fE p b).map eFE
+  have : FiniteDimensional D.FE N :=
+    LinearEquiv.finiteDimensional
+      (IntermediateField.equivMap (coverField D.fE p b) eFE).toLinearEquiv
+  let L : IntermediateField G (Ω F) := IntermediateField.adjoin G (N : Set (Ω F))
+  have : FiniteDimensional G L := Module.rank_lt_aleph0_iff.mp
+    ((IntermediateField.adjoin_rank_le_of_isAlgebraic_right G N).trans_lt
+      (Module.rank_lt_aleph0 D.FE N))
+  refine finite_inclusion_levelChart_of_le hF L (fun x hx ↦ ?_) c
+  rw [← SetLike.mem_coe, ← D.image_geometricAbelianField hF p b] at hx
+  obtain ⟨z, hz, rfl⟩ := hx
+  rw [SetLike.mem_coe, ← hEqE] at hz
+  let W : Subfield (Ω D.FE) := L.toSubfield.comap (D.e : Ω D.FE →+* Ω F)
+  have hle : (IntermediateField.adjoin (AlgebraicClosure E)
+      (coverField D.fE p b : Set (Ω D.FE))).toSubfield ≤ W := by
+    rw [IntermediateField.adjoin_toSubfield, Subfield.closure_le]
+    rintro _ (⟨a, rfl⟩ | hy)
+    · have hz : D.e (algebraMap (AlgebraicClosure E) (Ω D.FE) a) ∈ Kbar K F :=
+        mem_algebraicClosure_iff.mpr
+          (he_alg _ (Algebra.IsAlgebraic.isAlgebraic (R := E) a).algebraMap)
+      exact L.algebraMap_mem
+        (⟨_, (le_sup_left : (Kbar K F).toSubfield ≤ G) hz⟩ : G)
+    · exact IntermediateField.subset_adjoin G _ ⟨_, hy, rfl⟩
+  exact hle hz
+
 /-- **The Abel value of `X` read over `Ω_{FE}`**: `e⁻¹` carries `abelXValue = AJ_η(q)` to
 `-AJ_q(η)`, the value of the Abel map based at `q` at the generic point of `X`
 (`abelValue_abelJacobi_swap`). -/
@@ -6953,7 +7018,7 @@ dense open `D(t)` of that chart is the coordinate `ι` of a `K̄`-point of the c
 (`exists_algHom_lift_of_comap_eq_bot`). The image of that point is a `ℚ̄`-point of `Z` whose
 coordinate `σ` is the value of `P (s ι)` at `χ`, so the coordinates `σ` of `C(ℚ̄)` contain the
 differences of these values. These generate `F_b(K̄)` (`levelValues_generate`: the Abel image of a
-dense open part of `C_b` generates `J_b`, and `a` and multiplication by `m` are onto). 
+dense open part of `C_b` generates `J_b`, and `a` and multiplication by `m` are onto). -/
 theorem exists_resCoord_eq_of_levelMap (hF : IsCurveFunctionField K F)
     {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     {E : IntermediateField ℚ K} (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime]
@@ -6971,7 +7036,8 @@ theorem exists_resCoord_eq_of_levelMap (hF : IsCurveFunctionField K F)
       image z ∈ closure {levelMap j _ s W P y} → z - u ∈ C.points)
     (σ : E →ₐ[ℚ] AlgebraicClosure ℚ) (w : (ofTC Fb).Point (Twist σ (AlgebraicClosure ℚ))) :
     ∃ c ∈ C.points, resCoord W σ c = w :=
-  exists_resCoord_eq_of_generates j hF (isOpen_coverSubgroup hF f p b) s W P y (hy ▸ hx) C u hC σ
+  exists_resCoord_eq_of_generates j hF (D.finite_inclusion_levelChart_coverSubgroup hF p b) s W P y
+    (hy ▸ hx) C u hC σ
     (fun t ht ↦ D.levelValues_generate hF p 𝒞 b Fb a ha g hgv _ (P _) (hP _) t ht) w
 
 open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety in

@@ -11,6 +11,10 @@ that the proof of `exists_resCoord_eq_of_levelMap` uses.
 Let `y` be a point of the cover space `LevelSpace U s` over a nondegenerate locus. Fix a
 coordinate `σ : E → ℚ̄`, with coordinate curve `ι = coordOf j σ`.
 
+* `finite_inclusion_levelChart_of_le`: the chart of the cover is finite over the chart of the
+  curve as soon as its function field lies in a finite extension of `K̄ · F`. This replaces the
+  openness of `U` in `finite_inclusion_levelChart`, which is not known for the levels of a
+  section that is not assumed continuous.
 * `comap_single_eq_bot`: the coordinate `ι` of `y` is the generic point of the chart of the
   cover. Nondegeneracy says this for the image of `y` in the chart of `𝒳`, and the chart of the
   cover is integral over that of `𝒳`.
@@ -146,6 +150,41 @@ end Lift
 
 variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F]
   {E : IntermediateField ℚ K}
+
+/-! ### Finiteness of the cover charts -/
+
+section Finite
+
+/-- **The chart of the cover is finite over the chart of the curve when its function field lies in
+a finite extension** (draft Theorem 7.5, layerfinite.tex l.3–5). This is
+`finite_inclusion_levelChart` with the openness of `U` replaced by its consequence: `levelGeom U`
+lies in a finite extension `L` of the geometric function field `K̄ · F`. The elements of
+`levelChart U b` are integral over the Dedekind domain `geomChart b`, so
+`finite_of_isIntegral_of_injective` applies. -/
+theorem finite_inclusion_levelChart_of_le (hF : IsCurveFunctionField K F)
+    {U : Subgroup (Pi1 K F)} (L : IntermediateField (geomField K F) (Ω F))
+    [FiniteDimensional (geomField K F) L] (hL : ∀ x ∈ levelGeom K F U, x ∈ L) (b : Bool) :
+    (Subalgebra.inclusion (geomChart_le_levelChart U b)).toRingHom.Finite := by
+  let A := geomChart K F b
+  let G := geomField K F
+  let : Algebra A G := geomChartAlgebra K F b
+  have : IsFractionRing A G := geomChart_isFractionRing hF b
+  have : IsDedekindDomain A := geomChart_isDedekindDomain hF b
+  let i : F →+* G := (algebraMap F (Ω F)).codRestrict G fun x ↦
+    (le_sup_right : (algebraMap F (Ω F)).fieldRange ≤ G) ⟨x, rfl⟩
+  let : Algebra F G := i.toAlgebra
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  have : CharZero G := charZero_of_injective_algebraMap i.injective
+  let : Algebra A L := ((algebraMap G L).comp (algebraMap A G)).toAlgebra
+  have : IsScalarTower A G L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  let v : L →ₐ[A] Ω F := { L.val.toRingHom with commutes' := fun _ ↦ rfl }
+  let g : levelChart K F U b →+* L :=
+    (levelChart K F U b).val.toRingHom.codRestrict L fun x ↦ hL x x.2.2
+  exact finite_of_isIntegral_of_injective (K := G) _ g
+    (fun x y h ↦ Subtype.ext (congrArg (fun z : L ↦ (z : Ω F)) h)) (RingHom.ext fun _ ↦ rfl)
+    fun x ↦ (isIntegral_algHom_iff v L.val.injective).mp x.2.1
+
+end Finite
 
 /-! ### The coordinates of a point over a nondegenerate locus -/
 
@@ -375,7 +414,9 @@ nondegenerate locus, `Z` the closure of its image in `B = (Res_{E/ℚ} F_b)_{ℚ
 subvariety of `B` containing `Z(ℚ̄) − u`. Fix a coordinate `σ`, with coordinate curve
 `ι = coordOf j σ`. Suppose that for every nonzero `t` in the chart of the cover, the differences of
 the values of `P (s ι)` at the `K̄`-points of the chart where `t` does not vanish generate
-`F_b(K̄)`. Then the coordinate `σ` maps `C(ℚ̄)` onto `F_b(ℚ̄)`.
+`F_b(K̄)`. Then the coordinate `σ` maps `C(ℚ̄)` onto `F_b(ℚ̄)`. The charts of the cover are assumed
+finite over those of the curve (`hfin`), as they are for an open `U`
+(`finite_inclusion_levelChart`).
 
 Proof: the coordinate `ι` of `y` is generic (`comap_single_eq_bot`), so by Chevalley's theorem there
 is `t ≠ 0` such that every `K̄`-point `χ` of `D(t)` is the coordinate `ι` of a `K̄`-point of the
@@ -384,7 +425,9 @@ equal to the value of `P (s ι)` at `χ`, transported to `ℚ̄` by `coordTwist`
 (`resPointEquiv_map`, `resPointEquiv_levelPoint`). So the coordinates `σ` of `C(ℚ̄)` contain the
 transported differences of these values, which generate. -/
 theorem exists_resCoord_eq_of_generates (hF : IsCurveFunctionField K F)
-    {U : Subgroup (Pi1 K F)} (hU : IsOpen (U : Set (Pi1 K F))) (s : Coord K F E → Bool)
+    {U : Subgroup (Pi1 K F)}
+    (hfin : ∀ b, (Subalgebra.inclusion (geomChart_le_levelChart U b)).toRingHom.Finite)
+    (s : Coord K F E → Bool)
     {Fb : AbVar E} (W : Restriction ℚ E Fb) (P : ∀ b : Bool, Fb.Point (LevelCoord K F E U b))
     (y : LevelSpace K F E U s) (hy : NondegenerateAt (levelProj U s y))
     (C : Subvariety (W.abVar.baseChange (AlgebraicClosure ℚ)))
@@ -408,7 +451,8 @@ theorem exists_resCoord_eq_of_generates (hF : IsCurveFunctionField K F)
   have hR : Algebra.FiniteType (Kbar K F) (LevelChartRing K F E U s) := by
     let := (levelChartMap (E := E) U s).toRingHom.toAlgebra
     have : Module.Finite (ChartRing K F E s) (LevelChartRing K F E U s) :=
-      finite_levelChartMap hF hU s
+      finite_piTensorProduct_map (fun ι ↦ conjRingToLevelRing U (s ι) ι)
+        (fun ι ↦ hfin (s ι)) (levelChartMap U s) fun a ↦ by simp [levelChartMap]
     have : IsScalarTower (Kbar K F) (ChartRing K F E s) (LevelChartRing K F E U s) :=
       IsScalarTower.of_algebraMap_eq fun t => ((levelChartMap U s).commutes t).symm
     exact Algebra.FiniteType.trans (S := ChartRing K F E s) hC' inferInstance
@@ -416,7 +460,7 @@ theorem exists_resCoord_eq_of_generates (hF : IsCurveFunctionField K F)
     have h1 : (algebraMap (Kbar K F) (ConjRing K F (s (coordOf j σ)) (coordOf j σ))).FiniteType :=
       RingHom.finiteType_algebraMap.mpr (finiteType_conjRing hF _ (coordOf j σ))
     have h2 : (conjRingToLevelRing U (s (coordOf j σ)) (coordOf j σ)).toRingHom.FiniteType :=
-      (finite_inclusion_levelChart hF hU (s (coordOf j σ))).finiteType
+      (hfin (s (coordOf j σ))).finiteType
     have h3 : (conjRingToLevelRing U (s (coordOf j σ)) (coordOf j σ)).toRingHom.comp
         (algebraMap (Kbar K F) (ConjRing K F (s (coordOf j σ)) (coordOf j σ))) =
         algebraMap (Kbar K F) (LevelRing K F E U (s (coordOf j σ)) (coordOf j σ)) :=
