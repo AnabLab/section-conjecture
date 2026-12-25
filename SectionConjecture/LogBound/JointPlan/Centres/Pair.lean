@@ -39,8 +39,7 @@ structure Presentations (f : Frame S h d) (w : ℕ → ℕ) (R : ℕ) where
   arcTorsion : ∀ i, (arc i).frame.c = 0
 
 /-- One bound on the two integral changes of basis and on the shifts
-of the `P` and `D` columns. In the adapted order the entries are
-`0` and `±1` (`blueprint/Proof-RankTable.md`). -/
+of the `P` and `D` columns, for the fixed finite diagrams (trmark 7–31). -/
 def Presentations.bounded (p : Presentations f w R) (l : Filter ℕ) : Prop :=
   ∃ C : ℝ, ∀ᶠ i in l,
     (∀ j k, |((p.main i).matrix j k : ℝ)| ≤ C) ∧

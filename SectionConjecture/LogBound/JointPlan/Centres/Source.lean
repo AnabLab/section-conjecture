@@ -40,13 +40,10 @@ structure Presentation (a : Central S K h d) (L : FI) (R : ℕ) where
   /-- The change from the geometric to the nominated polynomial
   coordinates, one per side and stage, the same at every lift. -/
   frame : ShortTranslations.Frame h K.len
-  /-- The raw projection reads the nominated polynomial `χ^w P(UZ + c)`
-  of the geometric polynomial `P` in the integer columns
-  (`ShortTranslations.Frame.identity`). -/
-  polynomial : ∀ x, ShortTranslations.write _ h d (a.poly (basis x)) =
-    frame.χ.val ^ frame.weight • MvPolynomial.aeval (ShortTranslations.affine frame.U.val frame.c)
-      (∑ μ : Request h d, MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm μ.exp)
-        (x (.inr (.inl μ))))
+  /-- The raw projection reads the nominated coefficients of the
+  geometric polynomial in the integer columns, that is `χ^w P(UZ + c)`
+  by `ShortTranslations.Frame.identity`. -/
+  polynomial : ∀ x, a.poly (basis x) = frame.act d fun μ => x (.inr (.inl μ))
   duplicate : Coeff h d R ↪ S.source.α
   diagonal : ∀ z j, matrix (duplicate z) j = if j = .inr (.inr z) then 1 else 0
   independent : Function.Injective (matrix.map (Int.cast : ℤ → ℂ)).mulVec
