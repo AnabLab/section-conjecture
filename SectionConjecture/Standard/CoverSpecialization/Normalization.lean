@@ -19,6 +19,11 @@ noncomputable def constants {W : Type} [CommRing W] {X : Scheme.{0}} (p : X ⟶ 
     (O : X.Opens) : CommRingCat.of W ⟶ Γ(X, O) :=
   (Scheme.ΓSpecIso (.of W)).inv ≫ p.appLE ⊤ O le_top
 
+theorem smooth_constants {W : Type} [CommRing W] {X : Scheme.{0}} (p : X ⟶ Spec (.of W)) [Smooth p]
+    {O : X.Opens} (hO : IsAffineOpen O) : (constants p O).hom.Smooth := by
+  have h₁ : (p.appLE ⊤ O le_top).hom.Smooth := p.smooth_appLE (isAffineOpen_top _) hO le_top
+  exact RingHom.Smooth.respectsIso.2 _ (Scheme.ΓSpecIso (.of W)).symm.commRingCatIsoToRingEquiv h₁
+
 theorem isPushout_constants {W K : Type} [CommRing W] [CommRing K] (φ : W →+* K)
     {X X' : Scheme.{0}} {p : X ⟶ Spec (.of W)} {b : X' ⟶ X} {p' : X' ⟶ Spec (.of K)}
     (hb : IsPullback b p' p (Spec.map (CommRingCat.ofHom φ))) {O : X.Opens}
@@ -126,10 +131,7 @@ theorem exists_forall_mem_span [Smooth p] (hG : IsUnit (Nat.card G : W)) {O : X.
   have : IsScalarTower Γ(X, O) B Γ(P, (r ≫ b) ⁻¹ᵁ O) :=
     .of_algebraMap_eq' (congrArg CommRingCat.Hom.hom (Scheme.Hom.comp_app r b O))
   have : Algebra.IsPushout W Γ(X, O) K B := CommRingCat.isPushout_iff_isPushout.mp hpo
-  have hsm : (constants p O).hom.Smooth := by
-    have h₁ : (p.appLE ⊤ O le_top).hom.Smooth := p.smooth_appLE (isAffineOpen_top _) hO le_top
-    exact RingHom.Smooth.respectsIso.2 _ (Scheme.ΓSpecIso (.of W)).symm.commRingCatIsoToRingEquiv h₁
-  have : Algebra.Smooth W Γ(X, O) := hsm
+  have : Algebra.Smooth W Γ(X, O) := smooth_constants p hO
   have : SMulCommClass G B Γ(P, (r ≫ b) ⁻¹ᵁ O) :=
     smulCommClass_sectionAction r ht.comp ht.map_one ht.map_mul (b ⁻¹ᵁ O)
   have : IsAffineHom b := MorphismProperty.of_isPullback (P := @IsAffineHom) hb.flip inferInstance
@@ -174,10 +176,7 @@ theorem etale_fromNormalization [Smooth p] [QuasiCompact (r ≫ b)] [QuasiSepara
   have : IsScalarTower Γ(X, O) B Γ(P, (r ≫ b) ⁻¹ᵁ O) :=
     .of_algebraMap_eq' (congrArg CommRingCat.Hom.hom (Scheme.Hom.comp_app r b O))
   have : Algebra.IsPushout W Γ(X, O) K B := CommRingCat.isPushout_iff_isPushout.mp hpo
-  have hsm : (constants p O).hom.Smooth := by
-    have h₁ : (p.appLE ⊤ O le_top).hom.Smooth := p.smooth_appLE (isAffineOpen_top _) hO le_top
-    exact RingHom.Smooth.respectsIso.2 _ (Scheme.ΓSpecIso (.of W)).symm.commRingCatIsoToRingEquiv h₁
-  have : Algebra.Smooth W Γ(X, O) := hsm
+  have : Algebra.Smooth W Γ(X, O) := smooth_constants p hO
   have : SMulCommClass G B Γ(P, (r ≫ b) ⁻¹ᵁ O) :=
     smulCommClass_sectionAction r ht.comp ht.map_one ht.map_mul (b ⁻¹ᵁ O)
   have : IsAffineHom b := MorphismProperty.of_isPullback (P := @IsAffineHom) hb.flip inferInstance
