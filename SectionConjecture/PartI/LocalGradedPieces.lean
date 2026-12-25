@@ -81,6 +81,7 @@ theorem range_inflTwist_le_ker (U : Subgroup (LocalGroup p ρ π k ι)) :
 
 variable [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
 
+omit [TopologicalSpace G] [IsTopologicalGroup G] in
 /-- **Inflation to an open subgroup of `Π_v` is injective in degree two** (draft §5, splitglobal.tex
 l.338–346). Let `F/K` be the function field of a curve of genus `g ≥ 2`, `k` a finite extension
 of `ℚ_p` over `K`, `φ` the cyclotomic character of `G_k`, and `U` an open subgroup of `Π_v`, with
@@ -107,6 +108,7 @@ theorem injective_inflTwist (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K 
   apply hn
   rw [map_sub, huv, sub_self, map_zero]
 
+omit [TopologicalSpace G] [IsTopologicalGroup G] in
 /-- **The bottom graded piece of `H²(U, ℚ_p(1))` is a line** (draft §5, splitglobal.tex
 l.338–346). In the setting of `injective_inflTwist`, the image of inflation
 `H²(L, ℚ_p(1)) → H²(U, ℚ_p(1))` is one-dimensional: inflation is injective
