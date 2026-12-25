@@ -90,7 +90,8 @@ theorem henselianLocalRing_of_isAlgebraic (T : IntermediateField F ℂ_[p])
     obtain ⟨L, _, hLT, haL, hfL⟩ : ∃ L : IntermediateField F ℂ_[p], FiniteDimensional F L ∧
         L ≤ T ∧ ((a : T) : ℂ_[p]) ∈ L ∧ ∀ n, ((f.coeff n : T) : ℂ_[p]) ∈ L := by
       let S : Finset ℂ_[p] :=
-        insert ((a : T) : ℂ_[p]) (Finset.image (fun c : intSubring p T ↦ ((c : T) : ℂ_[p])) f.coeffs)
+        insert ((a : T) : ℂ_[p])
+          (Finset.image (fun c : intSubring p T ↦ ((c : T) : ℂ_[p])) f.coeffs)
       have hST : (S : Set ℂ_[p]) ⊆ T := by
         intro x hx
         rcases Finset.mem_insert.mp (Finset.mem_coe.mp hx) with rfl | hx
@@ -152,7 +153,8 @@ theorem exists_norm_eq_of_mem_unramifiedClosure {x : ℂ_[p]} (hx : x ∈ unrami
 omit [Algebra ℚ_[p] F] [FiniteDimensional ℚ_[p] F] [IsScalarTower ℚ_[p] F ℂ_[p]] in
 /-- The valuation ring of `F^{ur}` maps onto the residue field of `ℂ_p`. -/
 theorem surjective_residueMap_unramifiedClosure :
-    Function.Surjective (residueMap (comap_padicComplexInt_intSubring (unramifiedClosure p F))) := by
+    Function.Surjective
+      (residueMap (comap_padicComplexInt_intSubring (unramifiedClosure p F))) := by
   intro c
   by_cases hc : c = 0
   · exact ⟨0, by rw [hc, map_zero]⟩
