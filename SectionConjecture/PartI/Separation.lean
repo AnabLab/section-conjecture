@@ -1,16 +1,14 @@
-import SectionConjecture.AbelianVarieties.Cosets
+import SectionConjecture.AbelianVarieties.PointField
 import SectionConjecture.Foundations.AbVarProduct
 import SectionConjecture.Foundations.AbelJacobiSystem
 import SectionConjecture.Foundations.LogHom
-import SectionConjecture.PartI.GenericAbel
-import SectionConjecture.Curves.Hurwitz
-import TauCeti.Algebra.Module.Torsion.TateModule
-import SectionConjecture.PartI.KummerSeparationAux
-import SectionConjecture.AbelianVarieties.PointField
-import SectionConjecture.Curves.CurveSubfields
-import SectionConjecture.PartI.GenericCoordinate
 import SectionConjecture.Standard.CurveGenerationGenus
 import SectionConjecture.Standard.JacobianGenus
+import SectionConjecture.PartI.GenericAbel
+import SectionConjecture.PartI.GenericCoordinate
+import SectionConjecture.Curves.CurveSubfields
+import TauCeti.Algebra.Module.Torsion.TateModule
+import SectionConjecture.PartI.KummerSeparationAux
 
 /-!
 # Separating two coordinates by monodromy (Lemma 7.1 and (eq:lonesep))
