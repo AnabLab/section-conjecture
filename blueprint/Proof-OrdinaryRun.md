@@ -353,3 +353,50 @@ Thus one gets every field of the transport, taking the reference field at $H$ ar
 **Failure test.** On the four-point discrete metric space take $D=(2\ 3)$, fixing the two allowed reference values $0,1$. For all permutations $M,U,Q$ put $P=UQM^{-1}$. The two equations hold for all four choices of $z$ and both reference values, giving 110,592 distance checks. If one omits $D$ at $H$ with reference $2$, the distance changes in 27,648 of the 55,296 cases. The four distance identities alone cannot justify that omission.
 
 When using [the earlier receiver construction](../SectionConjecture/LogBound/EndpointFlags/Receiver.lean), check the definitions of its [points](../SectionConjecture/LogBound/EndpointFlags/Pair.lean). Its installed ordinary products and terminal gate have their own normalization. Use the actual relative $P,Q,D$ above for evaluated rows. It remains necessary to supply the bounded gates, the full matching, the actual endpoint and marking data, the same seed after moving identification, and the tapped atlas values for the selected register.
+
+## 14. Which reset puts the receiver readings in the compiled windows?
+
+**Use the common reset once at the receiver when the relative calculation includes the moving change.** This gives both the actual transport of §13 and the comparison with the two compiled operands. It is a consequence of [trmark 306–334](../manuscript/trmark.tex), [trlist 45–94](../manuscript/trlist.tex), [trwindow 224–252 and 359–390](../manuscript/trwindow.tex) and [trmean 23–42 and 68–88](../manuscript/trmean.tex).
+
+### The seed and the two last gates
+
+Fix a request and match a common marking $\gamma$ to an arc marking $\gamma'$. Use the same internal coordinates by continuation, before the reset to the nominated coordinates. At the receiving place the two internal arrays then agree. Denote the array by $\mathcal A$. This step uses equality of the internal constructions at the chosen arguments. Equality of two observed volumes alone would not imply equality of the arrays.
+
+Write $b$ and $a$ for the common and arc resets, extending by the identity on the remaining slots. The moving change is $M=ab^{-1}$. Use $z=b\mathcal A$ as the full seed of [the row](../SectionConjecture/LogBound/MarkedWindows/Row.lean). Suppress identity factors on frequencies. With the notation of §13, the two calculations **on the seed** are
+$$
+ L_j=Q\quad(j\ne H),\qquad L_H=DPM.
+$$
+The left operand before the last gate in the [program](../SectionConjecture/LogBound/MarkedWindows/Program.lean) is $b^{-1}z=\mathcal A$. Its program gate is $L_j b$. Consequently
+$$
+ L_j b=Q b\quad(j\ne H),\qquad L_H b=DPM b=DPa.
+$$
+These are exactly the two last gates on the **internal array**. Using $a$ as the program reset as well as including $M$ in $L_H$ would apply the change twice. For instance, with $b=P=D=1$, $M$ a transposition and $\mathcal A$ a point moved by $M$, the correct result is $M\mathcal A$ and the repeated change gives $\mathcal A$. At infinity keep the two original arrays with their respective resets. No matching at infinity is used.
+
+### Going from a single position to the population
+
+Let $p_0$ be the number of windows. In the register of a retained window require the matrix of the relative calculation, in the order of [PhysicalWindows.place](../SectionConjecture/LogBound/PhysicalWindows/Active.lean), to be $1_{\rm rack}\otimes L_j$ eventually. This follows for a product if it holds for the factors, by multiplication of Kronecker products. It must be checked for the actual gates, including $D$ at $H$. The earlier [window calculation](../SectionConjecture/LogBound/PhysicalWindows/Sample.lean) uses its own installed gates. The identification in §13 on the active register alone does not prove this additional condition.
+
+Under this condition the relative calculation on the window of $z$ is
+$$
+ (1_{\rm rack}\otimes L_j)I_i z
+ =I_i((1_{\rm belt}\otimes L_j)z)
+ =I_i((1_{\rm belt}\otimes (L_j b))\mathcal A).
+$$
+The first equality uses the preservation of the frequency flag. The second uses the [action of products](../SectionConjecture/LogBound/WindowReindex/Product.lean). The same argument works for a seed entangled across frequencies. Nothing here commutes an individual frequency-dependent leaf with a window.
+
+For the second operand let $y$ be the repeated reference on the full array, $B$ its last gate and $U$ the frequency-independent transfer. The input is $B^{-1}U^{-1}y$. Applying $B$, scanning and then applying $U$ gives $I_i y$. This is the second-operand identity in [Program.second](../SectionConjecture/LogBound/MarkedWindows/Program.lean) at an unshifted tap. If the transfer has already been absorbed, take $B$ equal to the combined gate and $U=1$.
+
+Let $o_{\rm b}$ and $o_{\rm a}$ enumerate the lists by marking and window. Include any uniform repetitions in the marking sets and extend the full-fibre bijection $\gamma\mapsto\gamma'$ to those copies. Then
+$$
+ e_0=o_{\rm a}^{-1}\circ\big((\gamma\mapsto\gamma')\times 1\big)\circ o_{\rm b}
+$$
+where the middle map sends $(\gamma,i)$ to $(\gamma',i)$. Thus for an arc index $k$ take **both** operands at common position $e_0^{-1}(k)$. This is the order of [the marked population](../SectionConjecture/LogBound/MarkedWindows/Order.lean). Use the common order for the four other tests. A formal numbering of the two fibres before specialization need not itself agree with this geometric matching.
+
+### The cost survives the same identification
+
+Take $r$ markings including any repetitions and $n=rp_0$. For each operand separately write $d_\gamma$ for its full-array approximation error before the last gate, and $d_{\gamma i}$ for the resulting error in a window. The same gates act on the true and approximating points. Isometry and the window inequality give
+$$
+ \sum_{\gamma,i}d_{\gamma i}^2\le p_0\sum_\gamma d_\gamma^2
+ \le p_0r(\sigma R)^2=n(\sigma R)^2.
+$$
+The second inequality is the full-array cost hypothesis. Reindexing by $e_0^{-1}$ preserves this sum. This proves both bounds of [Points.Close](../SectionConjecture/LogBound/OperandTests/Endpoints.lean), exactly as in [Local.first](../SectionConjecture/LogBound/WindowErrors/First.lean). The same atlas that gave the displayed points must give the references and squared ray sizes in [the measured comparison](../SectionConjecture/LogBound/RecoveredTables/Measured.lean). This deduction does not supply the full-array costs, the arithmetic identification of the gates, or the estimates for the source operands.
