@@ -118,7 +118,7 @@ component with valuation in `s` and no other component. Let `𝒴 = Proj ⊕_n H
 graded algebra is finitely generated, `𝒴` is normal and projective, and `𝒳 → 𝒴` contracts exactly
 the components that `H` does not meet: Q. Liu, *Algebraic Geometry and Arithmetic Curves*,
 Oxford, 2002, §8.3.3, Proposition 3.30 and Theorem 3.36; S. Bosch, W. Lütkebohmert, M. Raynaud,
-*Néron Models*, Springer, 1990, §6.7, Theorem 4.
+*Néron Models*, Springer, 1990, §6.7.
 
 Here it is proved from N1b.1–N1b.3 (`NormalModelContract.lean`). For each component with valuation
 in `s`, N1b.1 gives a horizontal effective Cartier divisor that meets only this component; it need
