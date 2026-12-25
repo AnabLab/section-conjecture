@@ -1,4 +1,5 @@
 import OAI.AlgebraicGeometry.AbelianScheme.TateComparison.CompatibleRootsOfUnity
+import SectionConjecture.PartI.KummerGalois
 import SectionConjecture.PartI.KummerPartner
 import SectionConjecture.PartI.RetainedComparison
 
@@ -277,7 +278,7 @@ defined over `K` and `D` has degree zero, so that `Σ D` does not depend on the 
 as `γ ζ_m = ζ_m^{χ(π g)}` by `hcyc` (J. S. Milne, *Étale cohomology*, Princeton, 1980,
 Chapter III, Proposition 4.11, for the Galois equivariance of the Kummer sequence).
 
-This needs further decomposition. -/
+Proof: from `mk_toDescended_eq_of_pi1Res_eq` and `IsGlobalKummerPair.galois_section`. -/
 theorem IsGlobalKummerPair.galois (hF : IsCurveFunctionField K F) (hcont : Continuous f)
     (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -297,7 +298,9 @@ theorem IsGlobalKummerPair.galois (hF : IsCurveFunctionField K F) (hcont : Conti
       (hq n) ((QuotientGroup.mk (toDescended ρ (π.comp (pi1Res K F)) hπ y) :
         OuterPullback ρ ⧸ geomKernel ρ) • v)
       (TateModule.levelMap ((ofTC (𝒞.𝒥 n).J).map (ι.autCongr (pi1Res K F y)).toAlgHom) m x) := by
-  sorry
+  rw [mk_toDescended_eq_of_pi1Res_eq π hπ (hres (pi1Res K F y)).symm]
+  exact IsGlobalKummerPair.galois_section 𝒞 s χ _ hρ hχ ι hE hres π hπ hs hcyc ζ (hq n)
+    hζ.pow_eq_one _ h
 
 /-- **Global Kummer pairs push forward along the transition maps** (draft §5, splitglobal.tex
 l.170–172: "The classes are compatible by Jacobian norm since the permutation pushforward on
