@@ -16,6 +16,24 @@ import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 /-!
 # Non-special divisors on reduced curves, without duality
 
+Let `X` be a reduced connected projective curve over an algebraically closed field `κ`, and
+`g = h¹(𝒪_X)`. `NonspecialDivisor.exists_divisor` gives an effective Cartier divisor `Z` of degree
+`g`, contained in the smooth locus of `X`, with `h¹(𝒪(Z)) = 0`. This is the existence of the
+divisor in S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990, Lemma 9.3/4;
+the proof here doesn't use duality or the normalization, and the singularities may be arbitrary.
+
+Consider pairs `(L, σ)` of a line bundle `L` with `h¹(L) = 0` and a section `σ` that is a unit at
+the finitely many bad points: the singular points and the generic points of the components.
+* `exists_start`: there is such a pair, a section of a high power of an ample line bundle
+  (Serre vanishing and prime avoidance).
+* `descent`: if `h⁰(L) = n + 2`, there is such a pair with `h⁰ = n + 1`. For a section `s` that is
+  not a multiple of `σ`, the function `s / σ` takes infinitely many values at smooth closed points
+  (`infinite_values`), and all but finitely many values `c` give a section `s - c σ` that is again
+  a unit at the bad points (`finite_bad`). It vanishes at a smooth closed point `p` with
+  `σ(p) ≠ 0`. As `σ` doesn't vanish at `p`, `H⁰(L) → L(p)` is onto, so `L(-p)` has `h¹ = 0` and one
+  section less (`split_point`), and `s - c σ` is a section of it.
+* `exists_nonspecial`: so there is such a pair with `h⁰(L) = 1`. By Riemann–Roch the zero scheme of
+  `σ` has degree `χ(L) - χ(𝒪_X) = 1 - (1 - g) = g`.
 -/
 
 noncomputable section
@@ -284,7 +302,8 @@ section Descent
 
 /-- A smooth closed point of a connected curve over an algebraically closed field is the zero
 scheme of a section `τ` of a line bundle. -/
-lemma exists_point_divisor [IsAlgClosed κ] [LocallyOfFiniteType f] [IsSeparated f] [ConnectedSpace X]
+lemma exists_point_divisor [IsAlgClosed κ] [LocallyOfFiniteType f] [IsSeparated f]
+    [ConnectedSpace X]
     (hd : Order.krullDim X = 1) {x : X} (hx : IsClosed {x}) (hs : f.SmoothAt x) :
     ∃ (p : Sp κ ⟶ X) (N : X.Line) (τ : X.Raw), p ≫ f = 𝟙 _ ∧ (∀ y, p y = x) ∧ N.Reg τ ∧
       (∀ x, IsRegular (τ x)) ∧ p.IsHypersurface τ := by
@@ -362,7 +381,8 @@ lemma split_point [IsProper f] (hd : Order.krullDim X ≤ 1) {p : Sp κ ⟶ X} (
           exact mul_left_comm (τ x) _ _ }
     have hF : Function.Injective F := fun a b h ↦ by
       ext x ⟨⟩
-      exact (hτ x).left (show τ x * secRaw a x = τ x * secRaw b x from congrFun (congrArg secRaw h) x)
+      exact (hτ x).left
+        (show τ x * secRaw a x = τ x * secRaw b x from congrFun (congrArg secRaw h) x)
     have hF' : F.range ≠ ⊤ := fun htop ↦ by
       obtain ⟨a, ha⟩ := LinearMap.range_eq_top.mp htop (L.sectionOfReg s hs)
       refine hsp ?_

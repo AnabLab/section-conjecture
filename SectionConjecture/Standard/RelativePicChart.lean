@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.RelativePicFunctor
+import SectionConjecture.Standard.SpecialFibreDivisor
 import SectionConjecture.Standard.CartierLifting
 import SectionConjecture.Standard.PointHilbert.Divisor
 import SectionConjecture.Standard.ReducedCurvePicZero
@@ -503,16 +504,80 @@ theorem exists_isRelDivisor_locus [IsProjective 𝒳.π] [Flat 𝒳.π] [Geometr
         IsRelDivisor 𝒳 g (pullback.snd i (changeParam 𝒳 (restrictToι T V))) := by
   sorry
 
+omit [IsDomain R] [IsDiscreteValuationRing R] in
+/-- **Relative divisors lift from the special fibre.** Let `R` be strictly henselian and `H` a
+smooth `R`-scheme that represents the relative divisors of degree `g` in `X′`. Then every relative
+divisor of degree `g` over the residue field `κ` is the restriction of one over `R`: it is a
+`κ`-point of `H`, which lifts to an `R`-point by Hensel's lemma (BLR 2.3/5; openai/math's
+`Hensel.smooth_section`). -/
+theorem IsUniversalDivisor.exists_lift_of_residueField [HenselianLocalRing R]
+    [IsSepClosed (IsLocalRing.ResidueField R)] {g : ℕ} {H : SFT (Spec (.of R))} [Smooth H.π]
+    {Z : Scheme.{0}} {𝒟 : Z ⟶ pullback 𝒳.π (RelPic.over H).hom} (h𝒟 : IsUniversalDivisor 𝒳 g H 𝒟)
+    {Z₀ : Scheme.{0}} {i₀ : Z₀ ⟶ pullback 𝒳.π (Over.mk (SpecialFibre.closedPt R)).hom}
+    (hi₀ : IsRelDivisor 𝒳 g i₀) :
+    ∃ (Z : Scheme.{0}) (i : Z ⟶ pullback 𝒳.π (RelPic.over (SFT.base (Spec (.of R)))).hom)
+      (c : Z₀ ⟶ Z), IsRelDivisor 𝒳 g i ∧
+        IsPullback c i₀ i (changeParam 𝒳 (toBaseOver (Over.mk (SpecialFibre.closedPt R)))) := by
+  have : StrictHenselian R := { toHenselianLocalRing := inferInstance, sepClosed := inferInstance }
+  obtain ⟨a, ⟨e, he⟩, -⟩ := h𝒟.universal i₀ hi₀
+  obtain ⟨s, hs, hsa⟩ := Hensel.smooth_section H.π a.left (Over.w a)
+  let γ := toBaseOver (Over.mk (SpecialFibre.closedPt R))
+  let b : RelPic.over (SFT.base (Spec (.of R))) ⟶ RelPic.over H := Over.homMk s hs
+  have hb : γ ≫ b = a := by
+    ext : 1
+    exact hsa
+  have sq := IsPullback.of_hasPullback 𝒟 (changeParam 𝒳 b)
+  have sq₀ : IsPullback (e.hom ≫ pullback.fst _ _) i₀ 𝒟
+      (changeParam 𝒳 γ ≫ changeParam 𝒳 b) := by
+    rw [← PointHilbert.changeParam_comp, hb]
+    exact .of_iso_pullback ⟨by rw [Category.assoc, pullback.condition, reassoc_of% he]⟩ e rfl he
+  refine ⟨_, pullback.snd 𝒟 (changeParam 𝒳 b),
+    sq.lift (e.hom ≫ pullback.fst _ _) (i₀ ≫ changeParam 𝒳 γ)
+      (sq₀.w.trans (Category.assoc _ _ _).symm), h𝒟.isRelDivisor.of_isPullback b sq, ?_⟩
+  exact IsPullback.of_right ((sq.lift_fst ..).symm ▸ sq₀) (sq.lift_snd ..) sq
+
+/-- **A non-special relative divisor on the special fibre.** If the special fibre of a flat
+projective family over a local ring is a reduced connected curve over an algebraically closed field,
+then there is a relative divisor of degree `g = h¹(𝒪_{X_s})` over the residue field, the zero scheme
+of a section of a line bundle `L` with `h¹(L) = 0`. The divisor is that of
+`NonspecialDivisor.exists_divisor` (compare BLR 9.3/4). -/
+theorem exists_isRelDivisor_specialFibre [IsAlgClosed (IsLocalRing.ResidueField R)]
+    [IsProjective 𝒳.π] [Flat 𝒳.π] [GeometricallyConnected 𝒳.π] [GeometricallyReduced 𝒳.π]
+    (hd : topologicalKrullDim (specialFibre 𝒳).X = 1) :
+    ∃ (Z₀ : Scheme.{0}) (i₀ : Z₀ ⟶ pullback 𝒳.π (Over.mk (SpecialFibre.closedPt R)).hom)
+      (L : (specialFibre 𝒳).X.Line) (σ : (specialFibre 𝒳).X.Raw),
+      IsRelDivisor 𝒳 (ReducedCurve.h1 (specialFibre 𝒳)) i₀ ∧ L.Reg σ ∧ i₀.IsHypersurface σ ∧
+        (∀ x, IsRegular (σ x)) ∧ L.toMod.h (specialFibre 𝒳).π 1 = 0 := by
+  have hXpb : IsPullback (pullback.fst 𝒳.π (SpecialFibre.closedPt R)) (specialFibre 𝒳).π 𝒳.π
+    (SpecialFibre.closedPt R) := IsPullback.of_hasPullback _ _
+  have : IsProjective (specialFibre 𝒳).π :=
+    inferInstanceAs (IsProjective (pullback.snd 𝒳.π (SpecialFibre.closedPt R)))
+  have : IsProper (specialFibre 𝒳).π := IsProjective.isProper _
+  have : IsReduced (specialFibre 𝒳).X :=
+    GeometricallyReduced.geometrically_isReduced (SpecialFibre.closedPt R) _ _ hXpb
+  have : ConnectedSpace (specialFibre 𝒳).X :=
+    GeometricallyConnected.geometrically_connectedSpace (SpecialFibre.closedPt R) _ _ hXpb
+  obtain ⟨Z₀, i₀, L, σ, hσ, hreg, hi, hfin, hsm, hdeg, h1⟩ :=
+    NonspecialDivisor.exists_divisor (specialFibre 𝒳).π
+      ((Scheme.topologicalKrullDim_eq _).symm.trans hd)
+  have hfl : Flat (i₀ ≫ (specialFibre 𝒳).π) := inferInstance
+  refine ⟨Z₀, i₀, L, σ, ⟨⟨L, σ, hσ, hreg, hi⟩, hfl, hfin, fun t ↦ ?_, fun z ↦ ?_⟩,
+    hσ, hi, hreg, h1⟩
+  · exact ((PointHilbert.finrank_eq_h (i₀ ≫ (specialFibre 𝒳).π) t).symm.trans
+      (PointHilbert.finrank_eq_h_of_field _ t)).trans hdeg
+  · obtain ⟨U, hU, hs⟩ := (SpecialFibre.smoothAt 𝒳.π hXpb (hsm z)).nhds
+    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨U, TopologicalSpace.Opens.mem_iSup.mpr ⟨hs, hU⟩⟩
+
 /-- (Piece (b5) of `RelPic.exists_isOpenChart`.) Under the hypotheses of
 `RelPic.exists_isOpenChart` (a strictly henselian `R`, and `h¹(𝒪_{X_s}) = Σ_v h¹(𝒪_{C_v})`), there
 is a relative divisor `D₀` of degree `g = h¹(𝒪_{X_s})` over `R` with `h¹(𝒪(D₀)) = 0` on both
 fibres.
 
-Proof: choose `g_v = h¹(𝒪_{C_v})` general points of `C_v ∩ X′`, all distinct, so that
-`h¹(C_v, 𝒪(D_v)) = 0`. The hypothesis on `h¹` says that `H⁰(ν_* 𝒪) → H⁰(ν_* 𝒪 / 𝒪)` is onto; as
-the constants of each `C_v` are sections of `𝒪(D_v)`, `h¹(X_s, 𝒪(Σ_v D_v)) = 0`. Lift each point
-to a section of `X′` (Hensel's lemma, BLR 2.3/5; openai/math's `Hensel.smooth_strict_lift`); the
-sum of these disjoint sections is `D₀`. On the generic fibre `h¹ = 0` by semicontinuity
+Proof: the special fibre has an effective divisor of degree `g` in its smooth locus with `h¹ = 0`
+(`RelPic.exists_isRelDivisor_specialFibre`, which doesn't need `hh`). It is a `κ`-point of the
+smooth `R`-scheme `H` that represents the relative divisors of degree `g`
+(`RelPic.exists_isUniversalDivisor`, `RelPic.IsUniversalDivisor.smooth`), so it lifts to `R` by
+Hensel's lemma (BLR 2.3/5). On the generic fibre `h¹ = 0` by semicontinuity
 (`RelPic.isOpen_hasFibreH_one_zero`). Compare BLR 9.3/4 and the proof of 9.3/5, pp. 255–257. -/
 theorem exists_isRelDivisor_hasFibreH [HenselianLocalRing R]
     [IsAlgClosed (IsLocalRing.ResidueField R)] [IsProjective 𝒳.π] [Flat 𝒳.π]
@@ -524,7 +589,30 @@ theorem exists_isRelDivisor_hasFibreH [HenselianLocalRing R]
     ∃ (Z : Scheme.{0}) (i : Z ⟶ pullback 𝒳.π (RelPic.over (SFT.base (Spec (.of R)))).hom)
       (hi : IsRelDivisor 𝒳 (ReducedCurve.h1 (specialFibre 𝒳)) i),
       ∀ t, HasFibreH 𝒳 (divLine 𝒳 hi) t 1 0 := by
-  sorry
+  have : IsProper 𝒳.π := IsProjective.isProper 𝒳.π
+  obtain ⟨Z₀, i₀, L, σ, hi₀, hσ, hiσ, hσr, h1⟩ := exists_isRelDivisor_specialFibre 𝒳 hd
+  -- lift the divisor to `R`
+  obtain ⟨H, Z', 𝒟, h𝒟⟩ := exists_isUniversalDivisor 𝒳 hd (ReducedCurve.h1 (specialFibre 𝒳))
+  have := h𝒟.smooth 𝒳 hd
+  obtain ⟨Z, i, c, hi, sq⟩ := h𝒟.exists_lift_of_residueField 𝒳 hi₀
+  refine ⟨Z, i, hi, fun t ↦ ?_⟩
+  -- the points with `h¹ = 0` form an open set, which contains the closed point
+  have ht : t ⤳ IsLocalRing.closedPoint R :=
+    (PrimeSpectrum.le_iff_specializes _ _).mp (IsLocalRing.le_maximalIdeal t.2.ne_top)
+  refine ht.mem_open (isOpen_hasFibreH_one_zero 𝒳 (divLine 𝒳 hi)) ?_
+  obtain ⟨τ, hτ, hτr, hiτ⟩ := hi.cartier.choose_spec
+  let γ := toBaseOver (Over.mk (SpecialFibre.closedPt R))
+  have hL : (specialFibre 𝒳).X.pic L = (changeParam 𝒳 γ).picMap (divLine 𝒳 hi) :=
+    pic_eq_of_isHypersurface hσ (hτ.pull (changeParam 𝒳 γ)) hσr hiσ (hiτ.pull sq)
+  have : IsProper (specialFibre 𝒳).π :=
+    inferInstanceAs (IsProper (pullback.snd 𝒳.π (SpecialFibre.closedPt R)))
+  have sqX : IsPullback (changeParam 𝒳 γ) (specialFibre 𝒳).π
+      (pullback.snd 𝒳.π (RelPic.over (SFT.base (Spec (.of R)))).hom) (SpecialFibre.closedPt R) :=
+    PointHilbert.isPullback_changeParam 𝒳 γ
+  obtain ⟨N, hN, hh⟩ := SpecialFibre.h_fiber (X₀ := (specialFibre 𝒳).X)
+    (π₀ := (specialFibre 𝒳).π) (t := IsLocalRing.closedPoint R)
+    (pullback.snd 𝒳.π (RelPic.over (SFT.base (Spec (.of R)))).hom) sqX (divLine 𝒳 hi) rfl L hL 1
+  exact ⟨N, hN, hh.trans h1⟩
 
 /-- (Open neutral locus, for `RelPic.exists_isOpenChart`.) Under the hypotheses of
 `RelPic.exists_isUniversalDivisor`, with an algebraically closed residue field and
