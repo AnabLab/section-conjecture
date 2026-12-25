@@ -6,3 +6,6 @@
 # One fully qualified name per line.
 SectionConjecture.Standard.exists_generating_tuple_quotient_padic
 SectionConjecture.Standard.isOpen_of_finiteIndex
+SectionConjecture.Standard.exists_scaledLaw_forall_exists_pos_nsmul_mem_chartBall
+SectionConjecture.Standard.exists_poitouTate_sequence_loc_cup
+SectionConjecture.Standard.eulerQuotient_dualS_galS_eq
