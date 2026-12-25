@@ -6,6 +6,7 @@ import SectionConjecture.Foundations.AbVarBaseChange
 import SectionConjecture.Foundations.HochschildSerreRestriction
 import SectionConjecture.PartI.KummerPairs
 import SectionConjecture.PartI.KummerPartner
+import SectionConjecture.PartI.KummerGraphLocal
 
 /-!
 # The comparisons send Kummer pairs to partners
@@ -380,7 +381,18 @@ theorem exists_localKummerGraph (hF : IsCurveFunctionField K F)
                 (AlgebraicGeometry.AbelianVariety.End.toHom
                   ((Nat.card (wImage 𝒢 hV p b n W') : ℤ) • 1 - smallE (qZ n) (𝒥Z n) W')) (k̄ k)) m
                 (e u)) := by
-  sorry
+  obtain ⟨θ, hθ⟩ := exists_localKummerGraph_geom 𝒞 s χ hF hg hcont hres hab π hπ hs hcyc hρ hχ hq
+    ι hE ιv ιG hιG hιc hz 𝒢 hV W' hW'L hL' hW' ζ hζ hζp
+  refine ⟨θ, fun L W hLθ hWθ ↦ ?_⟩
+  obtain ⟨hL, hW, H⟩ := hθ L W hLθ hWθ
+  refine ⟨hL, hW, fun b qZ 𝒥Z Cn isoC 𝒥C _ _ hH ↦ ?_⟩
+  obtain ⟨φ, hφ⟩ := H b qZ 𝒥Z Cn isoC 𝒥C hH
+  refine ⟨φ, fun n m ↦ ?_⟩
+  obtain ⟨h₁, h₂, h₃, hgal, hpp⟩ := hφ n
+  obtain ⟨e, he⟩ := exists_equiv_isLocalKummerPair 𝒞 s χ _ hρ hχ ι hE ιG hιc hL b ζ n (hH n) hF
+    hcont hres (fun g h ↦ hab g h n) (hζ m) _ h₁ h₂ (h₃ m)
+  exact ⟨e, he, fun y u ↦ (he _ _).mp (hgal m y u _ ((he u _).mpr rfl)),
+    fun u ↦ (he _ _).mp (hpp m u _ ((he u _).mpr rfl))⟩
 
 end Graph
 
