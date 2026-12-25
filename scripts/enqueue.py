@@ -221,7 +221,8 @@ def ask_for_merge(pr):
     gate.gh("api", path, "-f", "body=This pull request is ready, but GitHub can't merge it reliably: it merged `main`, "
             "and later a pull request that it contains landed. So it has several merge bases with `main`, and GitHub may "
             "report conflicts that aren't there or keep a changed theorem twice. Please merge `main` into the branch once "
-            f"more (don't rebase) and push. An approval stays valid, and then it is queued automatically.\n{mark}")
+            f"more (don't rebase) and push. If the review check then asks for a review again, ask your "
+            "reviewer to confirm the approval for the new commit. After that it is queued automatically.\n{mark}")
 
 
 def plan(ready, queued, replay, room):
