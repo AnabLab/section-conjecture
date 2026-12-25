@@ -5131,6 +5131,56 @@ theorem nonempty_curveDescent (hF : IsCurveFunctionField K F)
       (fun _ _ hσ h ↦ mem_markGraphSubgroup_of_eqOn hσ h)
       fun _ hx ↦ conj_apply_of_mem_descentField hF hgal hrig τ hx }⟩
 
+/-- The closed commutator subgroup `Δ'` of the geometric fundamental group `Δ` is the intersection
+of the levels `Δ_n = abelianLevel K F p n`, over all primes `p` and all `n`. This is how draft
+Lemma 8.2 (`lem:graph`, cutjoint.tex l.141–144) passes from the Tate modules of the Jacobian to
+`Δ'`. A continuous finite abelian quotient of `Δ` of order `N` is detected by its `p`-parts, the
+`(N / p^k)`-th powers for `p^k ∥ N`. The `p`-part has exponent dividing `p^k`, so it kills
+`Δ_k` (`mem_derived_of_finite_abelian`). -/
+private theorem mem_closure_commutator_of_forall_mem_abelianLevel
+    {a : Pi1 K F} (ha : a ∈ (pi1Res K F).ker)
+    (hlev : ∀ p : ℕ, p.Prime → ∀ n, a ∈ abelianLevel K F p n) :
+    a ∈ (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  refine mem_derived_of_finite_abelian (pi1Res K F).ker ⟨a, ha⟩ fun A _ _ φ hφ ↦ ?_
+  have hN : Nat.card A ≠ 0 := Nat.card_pos.ne'
+  have hpart (p : ℕ) (hp : p.Prime) : φ ⟨a, ha⟩ ^ (ordCompl[p] (Nat.card A)) = 1 := by
+    let ψ : (pi1Res K F).ker →* A := (powMonoidHom (ordCompl[p] (Nat.card A))).comp φ
+    have hψ (y : (pi1Res K F).ker) : ψ y ^ (p ^ (Nat.card A).factorization p) = 1 := by
+      change (φ y ^ ordCompl[p] (Nat.card A)) ^ p ^ (Nat.card A).factorization p = 1
+      rw [← pow_mul, mul_comm, Nat.ordProj_mul_ordCompl_eq_self]
+      exact pow_card_eq_one'
+    let S : Subgroup (Pi1 K F) := ψ.ker.map (pi1Res K F).ker.subtype
+    have hS : IsClosed (S : Set (Pi1 K F)) := by
+      have hψo : IsOpen (ψ.ker : Set ↥(pi1Res K F).ker) :=
+        Subgroup.isOpen_mono (fun y hy ↦ by
+          change φ y ^ ordCompl[p] (Nat.card A) = 1
+          rw [MonoidHom.mem_ker.mp hy, one_pow]) hφ
+      have hψc : IsClosed (ψ.ker : Set ↥(pi1Res K F).ker) := Subgroup.isClosed_of_isOpen _ hψo
+      rw [Subgroup.coe_map]
+      exact (isClosed_ker_pi1Res K F).isClosedEmbedding_subtypeVal.isClosedMap _ hψc
+    have hle : abelianLevel K F p ((Nat.card A).factorization p) ≤ S := by
+      refine Subgroup.topologicalClosure_minimal _ (sup_le ?_ ?_) hS
+      · have h1 : (pi1Res K F).ker =
+            (⊤ : Subgroup ↥(pi1Res K F).ker).map (pi1Res K F).ker.subtype := by
+          rw [← MonoidHom.range_eq_map, Subgroup.range_subtype]
+        rw [h1, ← Subgroup.map_commutator]
+        exact Subgroup.map_mono (Abelianization.commutator_subset_ker ψ)
+      · refine (Subgroup.closure_le S).mpr fun x hx ↦ ?_
+        obtain ⟨_, ⟨y, hy, rfl⟩, hconj⟩ := Group.mem_conjugatesOfSet_iff.mp hx
+        obtain ⟨c, rfl⟩ := isConj_iff.mp hconj
+        refine ⟨⟨c * y * c⁻¹, (pi1Res K F).normal_ker.conj_mem y hy c⟩ ^
+          p ^ (Nat.card A).factorization p, ?_, ?_⟩
+        · rw [SetLike.mem_coe, MonoidHom.mem_ker, map_pow]
+          exact hψ _
+        simp only [map_pow, Subgroup.coe_subtype, conj_pow]
+    obtain ⟨y, hy, hya⟩ := hle (hlev p hp _)
+    rwa [show y = ⟨a, ha⟩ from Subtype.ext hya] at hy
+  rw [← orderOf_eq_one_iff]
+  by_contra hne
+  obtain ⟨p, hp, hpd⟩ := Nat.exists_prime_and_dvd hne
+  exact Nat.not_dvd_ordCompl hp hN (hpd.trans (orderOf_dvd_of_pow_eq_one (hpart p hp)))
+
 /-- **Abelian sections have no geometric centralizer** (draft Lemma 8.2, `lem:graph`,
 cutjoint.tex l.141–144: "Their geometric centralizer is zero over a number field … by finiteness
 of rational torsion"). Let `f` be a section of `Pi1 K F → G_K`, not necessarily a homomorphism,
@@ -5138,18 +5188,42 @@ and `U` an open subgroup of `G_K`. Write `Δ` for the geometric fundamental grou
 closure of its commutator subgroup. A geometric element `a` that commutes with `f(g)` modulo `Δ'`
 for every `g ∈ U` lies in `Δ'`.
 
-Proof sketch. Conjugation by `f(g)` acts on `Δ/Δ'` through the Galois action of `g`. So the image
+Proof. Conjugation by `f(g)` acts on `Δ/Δ'` through the Galois action of `g`. So the image
 of `a` in each Tate module of the Jacobian (`exists_geometricAbelianization_tateModule`) is fixed
 by `U`. It vanishes, since the Jacobian has finite torsion over the finite extension of `K` fixed
-by `U` (`tate_fixed_zero`). So `a` lies in every `abelianLevel K F p n`, hence in `Δ'`
-(`mem_derived_of_finite_abelian`). -/
+by `U`, even locally at an odd place (`tate_fixed_zero`). So `a` lies in every
+`abelianLevel K F p n`, hence in `Δ'` (`mem_closure_commutator_of_forall_mem_abelianLevel`). -/
 theorem mem_closure_commutator_of_conj_section (hF : IsCurveFunctionField K F)
     (f : GK K F → Pi1 K F) (hres : ∀ g, pi1Res K F (f g) = g) (U : OpenSubgroup (GK K F))
     {a : Pi1 K F} (ha : a ∈ (pi1Res K F).ker)
     (hc : ∀ g ∈ U, a * f g * a⁻¹ * (f g)⁻¹ ∈
       (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure) :
     a ∈ (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
-  sorry
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  refine mem_closure_commutator_of_forall_mem_abelianLevel ha fun p hp n ↦ ?_
+  have : Fact p.Prime := ⟨hp⟩
+  obtain ⟨φ, -, -, -, hlev, hconj⟩ := Standard.exists_geometricAbelianization_tateModule hF p
+  have hkill (δ : (pi1Res K F).ker)
+      (hδ : (δ : Pi1 K F) ∈ (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ :
+        Subgroup (Pi1 K F)).topologicalClosure) : (φ δ).toAdd = 0 :=
+    TauCeti.TateModule.ext fun m ↦ by
+      rw [(hlev m δ).mpr (closure_commutator_le_abelianLevel p m hδ), map_zero]
+  obtain ⟨_, V, hV, -⟩ := (dense_odd_decomposition K (Kbar K F)).nonempty
+  have h0 : (φ ⟨a, ha⟩).toAdd = 0 := by
+    refine tate_fixed_zero hF.jacobian U V hV ⟨p, hp⟩ _ fun g _ ↦ ?_
+    have hfg := hconj (f g) ⟨a, ha⟩
+    rw [hres] at hfg
+    rw [TauCeti.TateModule.mapLinearMap_apply, ← hfg]
+    have hmem : ((⟨a, ha⟩ * (MulAut.conjNormal (f g) ⟨a, ha⟩)⁻¹ : (pi1Res K F).ker) :
+        Pi1 K F) ∈ (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ :
+          Subgroup (Pi1 K F)).topologicalClosure := by
+      rw [Subgroup.coe_mul, Subgroup.coe_inv, MulAut.conjNormal_apply]
+      convert hc g g.2 using 1
+      group
+    have h1 := hkill _ hmem
+    rw [map_mul, map_inv, toAdd_mul, toAdd_inv, ← sub_eq_add_neg, sub_eq_zero] at h1
+    exact h1.symm
+  exact (hlev n ⟨a, ha⟩).mp (by rw [h0, map_zero])
 
 /-- **The class of the section is invariant under the descent data** (draft Lemma 8.2,
 `lem:graph`, cutjoint.tex l.144–156, "Over a number field two such sections" to "The class of
