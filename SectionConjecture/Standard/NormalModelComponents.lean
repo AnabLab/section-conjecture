@@ -337,7 +337,9 @@ theorem NormalModel.isComponentValuation_of_hom [IsDiscreteValuationRing O] {�
     𝒴.IsComponentValuation η v (c.left.base ζ) := by
   obtain ⟨-, φ, hφ, rfl, -⟩ := h
   obtain ⟨v', -, hv'⟩ := 𝒴.exists_isComponentValuation η hη _ hζ
-  have he : v = v' := hv'.eq_of_center 𝒴 (φ ≫ c.left) (by rw [← Category.assoc, hφ, hc]) rfl
+  have he : v = v' := hv'.eq_of_center 𝒴 (φ ≫ c.left) (by
+    change Spec.map (CommRingCat.ofHom (algebraMap v F)) ≫ φ ≫ c.left = 𝒴.genericPoint η
+    rw [← Category.assoc, hφ, hc]) rfl
   exact he.symm ▸ hv'
 
 end SectionConjecture.SmoothProjCurve
