@@ -83,3 +83,52 @@ Allow the extra columns in the ambient counts and marker bounds, including marke
 **Checks and scope.** As a finite check take two original variables, two extra variables, $R=2,3,4,5$ and moduli $2,4,8$. For each monomial of degree at most $R$ in four variables, expand the substitutions and their inverses in both orders. There are $3\sum_{R=2}^5\binom{R+4}4=738$ basis cases. Both extractions agreed in all 1,476 cases. For every pair of residues $(a,b)$ the translation by $(a,b,a,a)$ before the change gave the translation by $(a,b,0,0)$ afterwards, in all 20,664 tests. The symbolic identities above work in every degree.
 
 The argument checks how to represent the prescribed transport. An implementation must still realize the actual codes, fields, common mode counts, radius and cost bounds, and the marked comparison for all paired lifts. A declaration taking those as hypotheses leaves them to the construction of the family.
+
+## 6. From the ramp budget to the two evaluated endpoints
+
+The [pinned construction](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/The-p-adic-Schanuel-conjecture-December-11-2026/build/main.tex#L10104-L10114) uses small monomials near the two endpoints. At the receiver it also uses the same stationary coordinates on the two sides of a Taylor expansion. The following deduction checks the estimates when one implements those steps with the [separate endpoint and stationary bounds](../SectionConjecture/LogBound/ScalarGates/ArcEval.lean). A bound on their product alone would not imply separate bounds on its factors.
+
+### 6.1. Splitting the estimate
+
+Fix one place and coefficient embedding $\sigma$. Use $I_v=1$ at infinity and $0$ at the finite places. Write $r$ for [rootCost](../SectionConjecture/LogBound/ScalarGates/Frame.lean), so $r\le0$, with $r=0$ at a finite place prime to $N$ and $r=-2/N$ at infinity. Let $a,b$ be the two distinct series axes for the ramp endpoints, $i$ the moving torus coordinate, and $k_r>0$ the integer root exponent, with $e_a=e_b=Nk_r$. Use the same stationary data at both ends. For the arc use the time placeholder of §3, so $x_t=1$ and the perturbation at that slot is zero in the following sums.
+
+For each active monomial $m$, let $l=m_i\ge1$ and assume $m_j\le l B_j$ for $j\ne i$, with $B_j\ge0$. Write $x_j$ for the marked constant roots. Put
+$$
+ C=\sum_{j\ne i}B_j\left(\left|\log\|\sigma x_j\|\right|+I_v/N\right),
+ \qquad \beta_m=lC .
+$$
+The original stationary coordinate series have the bounds required by [bill_pertUnit](../SectionConjecture/LogBound/ScalarGates/Perturbed.lean) at nonnegative slopes $\rho$. The absolute value of the product of the constant roots is bounded by $\exp(l\sum_{j\ne i}B_j|\log\|\sigma x_j\||)$ by [norm_constCoef_le](../SectionConjecture/LogBound/ScalarGates/RootSlope.lean). The product of the unit radicals adds at most $l\sum_{j\ne i}B_j I_v/N$ to the logarithmic offset. In the arc case reinsert the time factor by §3. Thus the stationary part has offset $\beta_m$ and pole zero, at any slopes $h\ge\rho$.
+
+At the axis $a$ the [root slope](../SectionConjecture/LogBound/ScalarGates/RootSlope.lean) contributes $(e_a/k_r)(|r|+C)$. The [full ramp budget](../SectionConjecture/LogBound/ScalarGates/Stored.lean) adds $I_v$ on this axis. The depth of its single exponent $k_r$ is therefore bounded below by
+$$
+ \frac{k_r h_a}{e_a}\ \ge\ |r|+C+\frac{I_v}{N}.
+$$
+The coefficient is one. The moving root admits the negative offset $b_a=-(|r|+C+I_v/N)$, since the depth cancels that entire amount. The calculation at $b$ is identical. For both endpoints this gives the required inequality
+$$
+ \beta_m+l(b_a+I_v/N)=\beta_m+l(b_b+I_v/N)=-l|r|\le r .
+$$
+
+For example, take a pure ramp monomial with $l=1$ at infinity, $N=2$, $C=0$ and zero auxiliary slopes. The root slope alone allows depth $1$ and gives $-1+1/2>-1$ in the test. The added unit in the slope gives depth $3/2$ and equality. Thus the use of the full budget matters even for a degree-one monomial. At the tame finite receiver this extra term is zero. There the two offsets are simply $-C$ and the endpoint inequalities are equalities.
+
+### 6.2. Identifying the evaluated roots
+
+Assume strict radii for the chosen slopes, nonzero ramp endpoints, and the local Taylor-variable slope required by the root estimates. The latter is independent of the series axes. Keep the stationary roots free of both ramp axes. Individual units have absolutely convergent radicals by their original bounds. The stationary time monomial on the arc has finite support. For either endpoint, evaluation on the ring of absolutely convergent series gives
+$$
+ \iota\!\left(\operatorname{ev}\prod_{j\ne i} r_j^{m_j}\right)
+   =\prod_{j\ne i}\big(\iota(\operatorname{ev} r_j)\big)^{m_j}.
+$$
+Here $\iota$ is the norm-compatible embedding at the receiver or the identity at infinity. Only finite products and nonnegative powers occur. If these individual values are the roots in the source marking, the right side is precisely the marked monomial with the moving entry replaced by one. The target gives the same expression because the route keeps every other marked coordinate fixed. At time one must check $(z_t^{k_t})^N=z_t^{e_t}$ and use the same $z_t^{k_t}$ in the initial motion. The power equation alone does not select this root.
+
+At a tame finite place the [principal branch argument](../SectionConjecture/LogBound/ArcGates/Principal.lean) applies to each based perturbation of offset zero. On the marked monomial the full ramp factor has positive degree. Hence the product is based even if the stationary factor has nonzero constant term. Strict interior evaluation gives norm less than one for the sheet argument. With the primitive generator, individual markings and powers aligned, these checks give the hypotheses of *shapeGate_basic_of_bill*. The relative matrix is obtained by *eq_relPort_of_basic*, retaining the endpoint diagonal factors.
+
+### 6.3. The complex sheet branch
+
+At infinity one cannot require the inverse of a moving monomial root to have nonnegative support. For the Taylor coefficients of the inverse root use the factorization in [arcRootsConverge_ramp](../SectionConjecture/LogBound/ScalarGates/ArcEval.lean). Its Laurent monomial is absolutely evaluable at a nonzero endpoint and its remaining factor is the inverse binomial series in the local Taylor variable. For the sheet and its inverse use the two inequalities in §6.1 with the [based product after displacement](../SectionConjecture/LogBound/ScalarGates/ArcForm.lean) and [bill_radical_arch](../SectionConjecture/LogBound/ArcGates/Converge.lean) at powers $1,-1$. This gives absolute convergence of every required Taylor slice. It uses no assumption that the stationary part by itself vanishes at zero.
+
+For the branch, use also the geometric smallness of the monomial at the chosen endpoints, from pocode 189–204 on the retained embeddings and the deep starting estimate. Write $v$ for its marked root at one endpoint, so $|v|<1$. Hold the other axes fixed and multiply this endpoint root variable $z_a$ by $\lambda\in[0,1]$. The marked monomial becomes $\lambda^{k_r l}v$. For sheet $s$, let $w(\lambda)$ be the evaluated constant Taylor coefficient of its radical. The series has nonnegative exponents in this axis and is absolutely convergent at the original radius. The absolute sum there dominates the whole segment term by term. Thus $w$ is continuous. Its value at zero is one since every nonconstant term of the radical contains a positive power of $z_a$. Evaluation of its formal power identity gives
+$$
+ w(\lambda)^N=1-\zeta^{-s}\lambda^{k_r l}v .
+$$
+The right side stays in the open right half-plane. Divide $w(\lambda)$ by $\exp(\log(1-\zeta^{-s}\lambda^{k_r l}v)/N)$ using the principal logarithm. The quotient is continuous, takes values in the finite group of $N$-th roots of unity and starts at one. It is identically one. This is exactly the [complex branch convention](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Transcendence/PadicSchanuel/Radicals/Branches.lean#L24-L35). At $\lambda=0$ we evaluated only the sheet series. Neither the Laurent inverse nor a gate at the zero endpoint is used. Apply the same proof to the second axis.
+
+This supplies the sheet identification for the [transition on unit roots](../SectionConjecture/LogBound/ArcGates/Transition.lean) under the stated hypotheses. It leaves the actual endpoint data, common fibre identification, admissible slopes and strict radii to be provided by the construction. In particular the estimate does not establish that a separately chosen abstract chart is the marking used in an evaluated gate.
