@@ -4,7 +4,7 @@ import SectionConjecture.Standard.ArchimedeanConjugation
 /-!
 # Poitou–Tate duality at a single place
 
-Let `M` be a finite discrete `G_{K,S}`-module whose order is divisible only by primes in `S`, and
+Let `M` be a finite discrete `G_{K,S}`-module of odd order divisible only by primes in `S`, and
 `M^D` its Cartier dual. A local class `x ∈ H¹(K_v, M)` at a place `v` over a prime of `S` that
 is orthogonal, for the cup product of the evaluation pairing `M × M^D → μ`, to the localizations
 of all of `H¹(G_{K,S}, M^D)`, is the localization of a global class, which may moreover be taken
@@ -148,14 +148,15 @@ local notation "PL[" p ", " i "]" =>
 
 set_option maxHeartbeats 400000 in
 /-- **Poitou–Tate at one of a full system of completions.** In the setting of
-`exists_poitouTate_sequence_loc_cup`, let `x ∈ H¹(L_{p₀,i₀}, M)` be orthogonal, for the cup product
+`exists_poitouTate_sequence_loc_cup` (so `M` has odd order), let `x ∈ H¹(L_{p₀,i₀}, M)` be
+orthogonal, for the cup product
 `H¹ × H¹ → H²(L_{p₀,i₀}, μ)` of the evaluation pairing, to the localizations of all classes of
 `H¹(G_{K,S}, M^D)`. Then `x` is the localization of a class of `H¹(G_{K,S}, M)` whose
 localizations at the other completions `L_{p,i}` vanish. -/
 theorem exists_locS_eq_and_eq_zero_of_forall_cup_eq_zero (S : Finset ℕ)
     (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
     [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
-    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S)
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M))
     (I : S.filter Nat.Prime → Type) [∀ p, Fintype (I p)] (Lw : ∀ p, I p → Type)
     [∀ p i, Field (Lw p i)] [∀ p i, CharZero (Lw p i)] [∀ p i, Algebra K (Lw p i)]
     [∀ (p : S.filter Nat.Prime) i, Algebra ℚ_[p] (Lw p i)]
@@ -168,12 +169,11 @@ theorem exists_locS_eq_and_eq_zero_of_forall_cup_eq_zero (S : Finset ℕ)
     ∃ y : HG[1, M], LOC[1, M, p₀, i₀] y = x ∧
       ∀ p i, (⟨p, i⟩ : Σ p, I p) ≠ ⟨p₀, i₀⟩ → LOC[1, M, p, i] y = 0 := by
   classical
-  obtain ⟨c, hc⟩ := exists_archimedean_conjugations K Kb
-  have main := exists_poitouTate_sequence_loc_cup K Kb S c (fun v ↦ (hc v).1 v.2) M hS I Lw hL ι
+  have main := exists_poitouTate_sequence_loc_cup K Kb S M hS hodd I Lw hL ι
   refine main.2.2.2.2.elim fun _ H ↦ H.elim fun _ H ↦ H.elim fun _ H ↦ H.elim fun f₄ H ↦
     H.elim fun f₅ H ↦ H.elim fun _ H ↦ H.elim fun _ H ↦ H.elim fun _ H ↦ ?_
   obtain ⟨⟨-, -, -, -, h₅, -⟩, H⟩ := H
-  refine H.elim fun j H ↦ H.elim fun _ H ↦ H.elim fun a₁ H ↦ H.elim fun _ H ↦ ?_
+  refine H.elim fun j H ↦ ?_
   obtain ⟨-, -, -, hf₄, hf₅, -⟩ := H
   -- `x` extended by zero
   obtain ⟨t, ht, ht₀⟩ : ∃ t : ∀ p i, HL[1, p, i],
@@ -189,7 +189,7 @@ theorem exists_locS_eq_and_eq_zero_of_forall_cup_eq_zero (S : Finset ℕ)
     · rw [Pi.single_eq_same, Pi.single_eq_same]
   have hinj (n : ℕ) : Function.Injective (MonoidHom.toAdditive (rootsOfUnity n Kb).subtype) :=
     fun a b h ↦ Additive.toMul.injective (Subtype.val_injective (congrArg Additive.toMul h))
-  have hy : f₅ (t, 0) = 0 := by
+  have hy : f₅ t = 0 := by
     refine AddMonoidHom.ext fun z ↦ ?_
     have hterm (p : S.filter Nat.Prime) (i : I p) :
         PL[p, i].cup 1 1 (t p i) (LOC[1, MD, p, i] z) = 0 := by
@@ -199,15 +199,13 @@ theorem exists_locS_eq_and_eq_zero_of_forall_cup_eq_zero (S : Finset ℕ)
         rw [ht₀]
         exact hx z
       · rw [ht p i h, map_zero (PL[p, i].cup 1 1), LinearMap.zero_apply]
-    have key : MonoidHom.toAdditive (rootsOfUnity _ Kb).subtype (f₅ (t, 0) z) = 0 := by
-      refine (hf₅ (t, 0) z).trans ((congrArg₂ (· + ·) (Finset.sum_eq_zero fun p _ ↦
-        Finset.sum_eq_zero fun i _ ↦ ?_) ((congrFun (congrArg DFunLike.coe (map_zero a₁)) z).trans
-          (AddMonoidHom.zero_apply z))).trans (add_zero 0))
+    have key : MonoidHom.toAdditive (rootsOfUnity _ Kb).subtype (f₅ t z) = 0 := by
+      refine (hf₅ t z).trans (Finset.sum_eq_zero fun p _ ↦ Finset.sum_eq_zero fun i _ ↦ ?_)
       exact (congrArg (j p i) (hterm p i)).trans (map_zero (j p i))
     exact hinj _ (key.trans (map_zero (MonoidHom.toAdditive (rootsOfUnity _ Kb).subtype)).symm)
-  obtain ⟨y, hy⟩ := (h₅ (t, 0)).mp hy
+  obtain ⟨y, hy⟩ := (h₅ t).mp hy
   have hloc (p : S.filter Nat.Prime) (i : I p) : LOC[1, M, p, i] y = t p i := by
-    have := congrFun (congrFun (congrArg Prod.fst hy) p) i
+    have := congrFun (congrFun hy p) i
     rw [hf₄] at this
     exact this
   exact ⟨y, (hloc p₀ i₀).trans ht₀, fun p i h ↦ (hloc p i).trans (ht p i h)⟩
@@ -326,7 +324,7 @@ theorem bijective_placeField [FiniteDimensional ℚ_[p] k]
 end Completions
 
 /-- **Poitou–Tate at a single place.** Let `K` be a number field, `S` a finite set of rational
-primes, `M` a finite discrete `G_{K,S}`-module whose order is divisible only by primes in `S`, and
+primes, `M` a finite discrete `G_{K,S}`-module of odd order divisible only by primes in `S`, and
 `M^D` its Cartier dual. Let `k` be a finite extension of `ℚ_p` for a prime `p ∈ S`, generated over
 `ℚ_p` by `K` (the completion of `K` at a place over `p`), with `ι : K̄ → k̄` over `K`. If
 `x ∈ H¹(k, M)` is orthogonal, for the cup product `H¹ × H¹ → H²(k, μ)` of the evaluation pairing
@@ -339,7 +337,8 @@ primes of `S` made of `k` and the residue fields of `ℚ_q ⊗_ℚ K` at the oth
 theorem exists_locS_eq_of_forall_cup_eq_zero (S : Finset ℕ)
     (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
     [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
-    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) {p : ℕ} [Fact p.Prime] (hp : p ∈ S)
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M)) {p : ℕ}
+    [Fact p.Prime] (hp : p ∈ S)
     (k : Type) [Field k] [Algebra K k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
     (hk : IntermediateField.adjoin ℚ_[p] (Set.range (algebraMap K k)) = ⊤)
     (ι : Kb →ₐ[K] AlgebraicClosure k)
@@ -351,7 +350,7 @@ theorem exists_locS_eq_of_forall_cup_eq_zero (S : Finset ℕ)
         ((locS ι (S : Set ℕ) (ofDiscreteModule ℤ (GalS K Kb S) MD) 1).hom z) = 0) :
     ∃ y : HG[1, M], (locS ι (S : Set ℕ) (ofDiscreteModule ℤ (GalS K Kb S) M) 1).hom y = x := by
   have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
-  exact (exists_locS_eq_and_eq_zero_of_forall_cup_eq_zero K Kb S M hS (PlaceIdx K hp k)
+  exact (exists_locS_eq_and_eq_zero_of_forall_cup_eq_zero K Kb S M hS hodd (PlaceIdx K hp k)
     (PlaceField K hp k) (bijective_placeField hp hk) (placeEmb K Kb hp k ι) (primeIdx hp)
     (Sum.inr ⟨rfl⟩) x hx).imp fun _ h ↦ h.1
 
