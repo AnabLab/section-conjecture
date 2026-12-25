@@ -112,6 +112,11 @@ variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F] [CharZer
 abbrev galSHom : GK K F →* PartI.GalS K (Kbar K F) (S : Set ℕ) :=
   (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom
 
+omit [NumberField K] [CharZero F] in
+/-- The quotient map `G_K → G_{K,S}` is continuous. -/
+theorem continuous_galSHom : Continuous (galSHom (K := K) (F := F) S) :=
+  (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous_toFun
+
 /-- **The map `Π_v → Π`** (`localToGlobal` of P2) for `G = G_{K,S}`, as a continuous
 homomorphism. -/
 def localToGlobalHom :
@@ -222,7 +227,7 @@ theorem globalImage_finrank_ge (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus
   let P := PartI.affineLevel (tateImageAction ρ) (p ^ n) H
   let v := (localToGlobalHom S p k ι (ρ := ρ)).toMonoidHom
   have hpair := localPairing_perfect p s χ (galSHom S) p k ι hF
-    (le_trans (by decide : 1 ≤ 2) hg) hρ hχ hπ hcyc P hP
+    (le_trans (by decide : 1 ≤ 2) hg) hρ hχ (continuous_galSHom S) hπ hcyc P hP
   have hd := localH2_finrank_eq S p k ι hF hg hp hpS s χ hρ hχ hπ hcyc hk n H hH hP
   have ho := exists_global_of_orthogonal S p k ι hF hg hp hpS s χ hρ hχ hπ hcyc hk n H hH hP
   let M := ratPermRep p s χ P
