@@ -25,6 +25,10 @@ namespace SectionConjecture.Standard
 
 open CategoryTheory TauCeti
 
+-- The proof needs files in which `CategoryTheory.catToReflQuiver` is an instance. With it, `⟶` in
+-- the statement would elaborate through `ReflQuiver.toQuiver`, and not as it does on `main`.
+attribute [-instance] CategoryTheory.catToReflQuiver in
+set_option linter.unusedVariables false in
 /-- **Standard result.** The middle graded piece of the Hochschild–Serre filtration in degree two
 pairs nondegenerately when `E₂^{1,1}` does, for `ℚ_p`-coefficients. Let `1 → N → G → Q → 1` be an
 extension of profinite groups, given by a continuous surjection `f : G → Q` and an injective

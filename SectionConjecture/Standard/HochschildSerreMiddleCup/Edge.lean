@@ -21,7 +21,7 @@ morphisms of topological representations of `Q` (`exists_edgeOneHom`, `exists_ed
 
 namespace SectionConjecture.Standard.MiddleCup
 
-open CategoryTheory TauCeti _root_.ContinuousCohomology
+open CategoryTheory TauCeti _root_.ContinuousCohomology TauCeti.ContinuousCohomology
 open SectionConjecture.Foundations SectionConjecture.Foundations.ContinuousCoinduction
 open SectionConjecture.Foundations.CornerShift
 open TauCeti.ContinuousCohomology (coeffMap degreeZeroClass)

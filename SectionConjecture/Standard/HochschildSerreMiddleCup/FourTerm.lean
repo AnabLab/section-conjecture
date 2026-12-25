@@ -18,7 +18,7 @@ They are used for `M₀ = Xᴺ`, `Y = C(G, X)ᴺ`, `Z = (C(G, X) ⧸ X)ᴺ`, `W 
 
 namespace SectionConjecture.Standard.MiddleCup
 
-open CategoryTheory TauCeti ContinuousCohomology
+open CategoryTheory TauCeti _root_.ContinuousCohomology TauCeti.ContinuousCohomology
 open SectionConjecture.Foundations
 open TauCeti.ContinuousCohomology (coeffMap)
 

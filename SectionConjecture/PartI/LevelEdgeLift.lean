@@ -1,4 +1,6 @@
 import SectionConjecture.PartI.LevelPoitouTate
+import SectionConjecture.PartI.LevelEdgeLift.CoefficientStep
+import SectionConjecture.PartI.LevelEdgeLift.CocycleLifting
 
 /-!
 # Lifting the classes at a finite level to compatible systems
@@ -11,7 +13,7 @@ coefficients of `LevelEdgeH m = H¹(Π ⧸ incl(Δ), A_m)`.
   finite, a class that lifts to every higher level is the level-`m` term of a compatible system.
 * `LevelEdgeLim.finite_levelEdgeH`: the groups `LevelEdgeH m` are finite for `G = G_{K,S}`, for
   every prime `p` (`finite_levelEdgeH` asks for an odd `p`).
-* `exists_pow_smul_mem_range_levelEdgeCast` (`sorry`): a power of `p` that does not depend on
+* `exists_pow_smul_mem_range_levelEdgeCast` gives a power of `p` that does not depend on
   the levels lifts the classes at level `m` to every level `m' ≥ m`.
 -/
 
@@ -87,6 +89,21 @@ variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F] [CharZer
   (s : AbelianSplitting ρ) (χ : PartI.GalS K Kb (S : Set ℕ) →* ℤ_[p]ˣ)
   (H : Subgroup (Gamma ρ)) [Finite (Gamma ρ ⧸ H)]
 
+omit [TotallyDisconnectedSpace (OuterPullback ρ)] [IsAlgClosure K Kb] [CharZero Kb]
+    [CompactSpace (OuterPullback ρ)] in
+/-- The geometric edge coefficients are finite for every algebraic closure, since the
+geometric kernel is topologically finitely generated. -/
+theorem LevelEdgeLim.finite_coeffs (hF : IsCurveFunctionField K F) (hρ : Continuous ρ)
+    (hχ : Continuous χ) (hH : IsOpen (H : Set (Gamma ρ))) (m : ℕ) :
+    Finite (levelEdgeCoeffs p s χ H m hρ hχ hH).V := by
+  have := LevelMod.continuousSMul p s χ H m hρ hχ hH
+  have := LevelEdgeLim.finite_levelMod p s χ H m
+  have hN : IsTopologicallyFinitelyGenerated (geomKernel ρ) :=
+    (LevelEdgeLim.isTopologicallyFinitelyGenerated p hF).of_surjective
+      ((OuterPullback.continuous_incl ρ).subtype_mk _)
+      (OuterPullback.incl ρ).rangeRestrict_surjective
+  exact hN.finite_H1 (M := LevelMod p s χ H m)
+
 omit [TotallyDisconnectedSpace (OuterPullback ρ)] in
 /-- **`H¹(Π ⧸ incl(Δ), A_m)` is finite** for `G = G_{K,S}` and `Δ = GeomProP K F p`, for every
 prime `p` and every algebraic closure `Kb` (`finite_levelEdgeH` asks for `Kbar K F` and an odd
@@ -106,14 +123,7 @@ theorem LevelEdgeLim.finite_levelEdgeH (hF : IsCurveFunctionField K F) (hρ : Co
     ⟨(quotientGeomKernelEquiv ρ).toMonoidHom, continuous_quotientGeomKernelEquiv ρ⟩
   have hφψ : ∀ q, φ (ψ q) = q := fun q ↦ (quotientGeomKernelEquiv ρ).symm_apply_apply q
   set V := (levelEdgeCoeffs p s χ H m hρ hχ hH).V
-  have : Finite V := by
-    have := LevelMod.continuousSMul p s χ H m hρ hχ hH
-    have := LevelEdgeLim.finite_levelMod p s χ H m
-    have hN : IsTopologicallyFinitelyGenerated (geomKernel ρ) :=
-      (LevelEdgeLim.isTopologicallyFinitelyGenerated p hF).of_surjective
-        ((OuterPullback.continuous_incl ρ).subtype_mk _)
-        (OuterPullback.incl ρ).rangeRestrict_surjective
-    exact hN.finite_H1 (M := LevelMod p s χ H m)
+  have : Finite V := LevelEdgeLim.finite_coeffs Kb S p s χ H hF hρ hχ hH m
   have hfin : Finite (continuousCohomology 1
       (TopRep.res φ.toMonoidHom (ofDiscreteModule ℤ (OuterPullback ρ ⧸ geomKernel ρ) V))) := by
     refine Standard.finite_continuousCohomology_one_galS K Kb S _
@@ -131,33 +141,33 @@ of a class of `H¹(Π ⧸ incl(Δ), A_{m'})` under the reduction `levelEdgeCast`
 `exists_pow_smul_mem_levelEdgeSystem`, the lifts to the various levels `m'` need not be
 compatible.
 
-Proof sketch. Put `Q = Π ⧸ incl(Δ) ≅ G_{K,S}` and `A = lim_m A_m`.
-* `A` is a finitely generated free `ℤ_p`-module with `A / p^m = A_m`. By Shapiro, `A_m` is the
-  sum, over the orbits of `incl(Δ)` on `Γ/H`, of the groups `H¹(Δ', ℤ/p^m) = Hom(Δ'^ab, ℤ/p^m)`
-  for the stabilizers `Δ'`, open subgroups of `incl(Δ)`; the twist `(1)` is trivial on `incl(Δ)`.
-  Here `incl(Δ) ≅ Δ / Z(Δ)` is `Δ` or trivial, and the abelianizations of the open subgroups of
-  the pro-`p` surface group `Δ` are free over `ℤ_p`.
-* By the cohomology sequence of `0 → A → A → A_m → 0` (multiplication by `p^m`) for continuous
-  cochains, the obstruction `δc` to lifting a class `c` of `H¹(Q, A_m)` to `H¹(Q, A)` lies in
-  `H²(Q, A)[p^m]`.
-* `H²(Q, A) ≅ H²(G_{K,S}, A)` is a finitely generated `ℤ_p`-module ("finite generation of the
-  integral second cohomology over `ℤ_p`", l.366–369): J. Tate, *Relations between K₂ and Galois
-  cohomology*, Invent. Math. 36 (1976), 257–274, Proposition 2.2
-  (`Standard.PadicCochains.finite_continuousCohomology_of_isPadicTop`), since `H²(G_{K,S}, M)` is
-  finite for every finite `M` killed by `p` (J. Neukirch, A. Schmidt and K. Wingberg,
-  *Cohomology of Number Fields*, 2nd ed., Theorem 8.3.20 (i); for odd `p` this is
-  `Standard.finite_continuousCohomology_galS`).
-
-So a power `p^e` kills the torsion of `H²(Q, A)`, `p^e c` lifts to `H¹(Q, A)`, and the image of
-the lift in `H¹(Q, A_{m'})` is the required class. With discrete coefficients only, the
-connecting map of `0 → A_{m'-m} → A_{m'} → A_m → 0`
-(`TauCeti.ContCohomology.DiscreteShortExact.delta`) is `δ` followed by the reduction
-`H²(Q, A) → H²(Q, A_{m'-m})`, so `p^e` kills it. This needs further decomposition. -/
+At the cochain level, the images in the finite set of continuous one-cocycles modulo
+`p` stabilize. Beyond the stabilization index we can therefore subtract a lift with the
+same reduction and divide the remaining cocycle by one step. The short exact sequence
+of permutation modules is exact on geometric invariants, since the twist is trivial
+there. Thus the step map is injective on geometric `H¹`, with image the kernel of
+reduction to level one. This proves the required divisibility of the cocycle, and
+induction on the level gives a uniform bound, including at the prime two. -/
 theorem exists_pow_smul_mem_range_levelEdgeCast (hF : IsCurveFunctionField K F) (hpS : p ∈ S)
     (hρ : Continuous ρ) (hχ : Continuous χ) (hH : IsOpen (H : Set (Gamma ρ))) :
     ∃ e : ℕ, ∀ ⦃m m' : ℕ⦄ (h : m ≤ m') (c : LevelEdgeH p s χ H hρ hχ hH m),
       p ^ e • c ∈ (levelEdgeCast p s χ H hρ hχ hH h).range := by
-  sorry
+  let Q := OuterPullback ρ ⧸ geomKernel ρ
+  let V := fun m ↦ (levelEdgeCoeffs p s χ H m hρ hχ hH).V
+  have : Finite (V 1) := LevelEdgeLim.finite_coeffs Kb S p s χ H hF hρ hχ hH 1
+  have : Finite (continuousCohomology 1 (ofDiscreteModule ℤ Q (V 1))) :=
+    LevelEdgeLim.finite_levelEdgeH Kb S p s χ H hF hρ hχ hH 1
+  let r : ∀ {m n}, m ≤ n → V n →+[Q] V m := fun h ↦
+    { (levelEdgeCoeffsCast p s χ H hρ hχ hH h).u with
+      map_smul' := (levelEdgeCoeffsCast p s χ H hρ hχ hH h).u_smul }
+  let i : ∀ m, V m →+[Q] V (m + 1) := fun m ↦
+    { (LevelEdgeLim.edgeStep p s χ H hρ hχ hH m).u with
+      map_smul' := (LevelEdgeLim.edgeStep p s χ H hρ hχ hH m).u_smul }
+  exact LevelEdgeLim.exists_pow_smul_lift_H1 (G := Q) (A := V) p r i
+    (fun h k x ↦ levelEdgeCoeffsCast_u_comp p s χ H hρ hχ hH h k x)
+    (fun h x ↦ LevelEdgeLim.edgeStep_cast p s χ H hρ hχ hH h x)
+    (LevelEdgeLim.edgeStep_exact p s χ H hρ hχ hH)
+    (fun m x ↦ pow_nsmul_levelEdgeCoeffs p s χ m H hρ hχ hH x)
 
 end Galois
 
