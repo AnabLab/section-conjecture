@@ -18,8 +18,6 @@ This file holds the steps of that argument that do not involve `PT`.
 * `exists_reduceCohomology_baseLevelReduce_eq`: for `E = G_k`, with `k` a finite extension of
   `ℚ_ℓ`, every class of `H²(G_k, ℤ/p^m[Γ/Q](ψ))` is the reduction of a class of
   `H²(G_k, ℤ_p[Γ/Q](ψ))`: as `cd G_k = 2`, the transitions in `m` are onto in degree two.
-* `localReduceH_mem_restrictionKernel`: the reduction of a class of geometric degree zero lies in
-  `H²(Π_v, M)₁`, the kernel of restriction to `incl(Δ)`.
 * `exists_eq_pow_smul_of_localReduceH_eq_zero`: a class of `Hⁿ(Π_v, ℤ_p[Γ/P](1))` whose
   reduction modulo `p^m` vanishes is divisible by `p^m`.
 * `exists_map_ofDiscreteModulePair_eq_inflation`: inflation from `G ⧸ N` factors through any
@@ -405,37 +403,6 @@ theorem toGammaHom_incl (s : AbelianSplitting ρ) (d : D) :
   geomToGamma_apply s d
 
 end Geometric
-
-section Kernel
-
-variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D] [CompactSpace D]
-  {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {ρ : G →* ContinuousOut D}
-  {H : Type} [Group H] [TopologicalSpace H] [IsTopologicalGroup H] (ιv : H →* G)
-  (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ) (P : Subgroup (Gamma ρ))
-  [Finite (Gamma ρ ⧸ P)] (m : ℕ)
-
-omit [IsTopologicalGroup G] in
-/-- **The reduction of a class of geometric degree zero lies in `H²(Π_v, M)₁`** (draft §5,
-splitglobal.tex l.338–346): for a centre-free `Δ`, if `Y ∈ H²(Π_v, ℤ_p[Γ/P](1))` restricts to
-zero on `Δ`, its reduction to `M = ℤ/p^m[Γ/P](1)` restricts to zero on `incl(Δ)`
-(`res_geomKernel_eq_zero`). -/
-theorem localReduceH_mem_restrictionKernel [T2Space (OuterPullback (ρ.comp ιv))]
-    [ContinuousSMul (OuterPullback (ρ.comp ιv)) (LocalLevelMod ιv p s χ P m)]
-    (hc : Subgroup.center D = ⊥)
-    (Y : continuousCohomology 2 (TopRep.res (OuterPullback.comap ρ ιv) (twistPermRep p s χ P)))
-    (hY : ContinuousCohomology.map (OuterPullback.inclHom (ρ.comp ιv)) (𝟙 _) 2 Y = 0) :
-    localReduceH ιv p s χ P m 2 Y ∈ restrictionKernel (OuterPullback (ρ.comp ιv))
-      (LocalLevelMod ιv p s χ P m) (geomKernel (ρ.comp ιv)) := by
-  refine res_geomKernel_eq_zero (ρ.comp ιv) hc
-    (TopRep.res (OuterPullback.comap ρ ιv) (levelModRep p s χ P m)) 2 _ ?_
-  have h := congrArg (fun f ↦ f ((ContCohomology.restrictScalarsIntEquiv
-      (TopRep.res (OuterPullback.comap ρ ιv) (twistPermRep p s χ P)) 2).symm Y))
-    (ContinuousCohomology.map_comp_res (OuterPullback.inclHom (ρ.comp ιv))
-      (localLevelReduce ιv p s χ P m) 2)
-  simp only [CategoryTheory.comp_apply] at h
-  rw [localReduceH, h, map_restrictScalarsIntEquiv_symm_eq_zero _ _ 2 Y hY, map_zero]
-
-end Kernel
 
 section Divisible
 

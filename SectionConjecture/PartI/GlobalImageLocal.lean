@@ -995,8 +995,8 @@ theorem exists_sub_intInflH2_eq_pow_smul_of_localLevelEdgeMod_eq_zero
   obtain ⟨z₀, hz₀⟩ := (Foundations.HochschildSerre.edge_eq_zero_iff
     (C := localLevelEdgeCoeffs (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m hρ hχ hP hιv)
     (LevelEdgeLim.isClosed_geomKernel (localOuter p π k ι (ρ := ρ)))
-    (localReduceH_mem_restrictionKernel (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m
-      (center_geomProP_eq_bot hF hg p) Y hY)).mp he
+    (localReduceH_mem_restrictionKernel (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P
+      (center_geomProP_eq_bot hF hg p) m Y hY)).mp he
   -- 2. `M^Δ = ℤ/p^m[Γ/PT](1)`
   obtain ⟨z₁, hz₁⟩ := exists_map_baseLevelInfl_eq_inflation p s χ π k ι P m z₀
   -- 3. lift to `ℤ_p` coefficients through `cd_p G_k = 2`
