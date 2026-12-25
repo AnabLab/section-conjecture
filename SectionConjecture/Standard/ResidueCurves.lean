@@ -71,4 +71,49 @@ theorem exists_smoothProjCurve_of_ringHom_bijective {k₁ k₂ L : Type} [Field 
         p • x = 0 → x = 0) := by
   sorry
 
+/-- A flat monomorphic generic point `Spec L' → C` of a curve over `k₁`, moved along an
+isomorphism `L ≅ L'` of fields over `k₂`, where `k₁` acts through `j : k₁ → k₂`. -/
+theorem exists_genericPoint_of_algEquiv {k₁ k₂ L L' : Type} [Field k₁] [Field k₂]
+    [Field L] [Field L'] [Algebra k₂ L] [Algebra k₂ L'] (j : k₁ →+* k₂) (e : L ≃ₐ[k₂] L')
+    {C : SmoothProjCurve k₁}
+    (ηx : letI : Algebra k₁ L' := ((algebraMap k₂ L').comp j).toAlgebra
+      SAV.spec k₁ L' ⟶ C.toOver)
+    (hηx : Flat ηx.left ∧ Mono ηx.left) :
+    letI : Algebra k₁ L := ((algebraMap k₂ L).comp j).toAlgebra
+    ∃ η' : SAV.spec k₁ L ⟶ C.toOver, Flat η'.left ∧ Mono η'.left := by
+  let : Algebra k₁ L := ((algebraMap k₂ L).comp j).toAlgebra
+  let : Algebra k₁ L' := ((algebraMap k₂ L').comp j).toAlgebra
+  let f : L' →ₐ[k₁] L := { (e.symm : L' →+* L) with commutes' := fun c ↦ e.symm.commutes (j c) }
+  let g : L →ₐ[k₁] L' := { (e : L →+* L') with commutes' := fun c ↦ e.commutes (j c) }
+  have : IsIso (SAV.specMap f) :=
+    ⟨⟨SAV.specMap g, by
+      rw [← SAV.specMap_comp, ← SAV.specMap_id]
+      congr 1
+      exact AlgHom.ext fun x ↦ e.symm_apply_apply x, by
+      rw [← SAV.specMap_comp, ← SAV.specMap_id]
+      congr 1
+      exact AlgHom.ext fun x ↦ e.apply_symm_apply x⟩⟩
+  have : IsIso (SAV.specMap f).left := (Over.forget _).map_isIso (SAV.specMap f)
+  obtain ⟨_, _⟩ := hηx
+  refine ⟨SAV.specMap f ≫ ηx, ?_, ?_⟩
+  · change Flat ((SAV.specMap f).left ≫ ηx.left)
+    infer_instance
+  · change Mono ((SAV.specMap f).left ≫ ηx.left)
+    infer_instance
+
+/-- `exists_smoothProjCurve_of_ringHom_bijective`, with generic points from every field
+isomorphic to `L` over `k₂`: one curve `C` over `k₁` serves all of them. -/
+theorem exists_smoothProjCurve_forall_algEquiv {k₁ k₂ L : Type} [Field k₁] [Field k₂]
+    [IsAlgClosed k₂] [Field L] [Algebra k₂ L] (j : k₁ →+* k₂) (hj : Function.Bijective j)
+    (hL : TauCeti.IsFunctionField k₂ L) :
+    ∃ C : SmoothProjCurve k₁,
+      (∀ (L' : Type) [Field L'] [Algebra k₂ L'], Nonempty (L' ≃ₐ[k₂] L) →
+        letI : Algebra k₁ L' := ((algebraMap k₂ L').comp j).toAlgebra
+        ∃ ηx : SAV.spec k₁ L' ⟶ C.toOver, Flat ηx.left ∧ Mono ηx.left) ∧
+      (funFieldPRank p hL = 0 → ∀ (𝒥C : C.AbelJacobiSystem) (x : (ofTC 𝒥C.J).Point k₁),
+        p • x = 0 → x = 0) := by
+  obtain ⟨C, ηx, hηx₁, hηx₂, htors⟩ :=
+    exists_smoothProjCurve_of_ringHom_bijective (p := p) j hj hL
+  exact ⟨C, fun L' _ _ ⟨e⟩ ↦ exists_genericPoint_of_algEquiv j e ηx ⟨hηx₁, hηx₂⟩, htors⟩
+
 end SectionConjecture.Standard
