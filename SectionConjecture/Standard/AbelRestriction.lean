@@ -27,7 +27,9 @@ map in the first factor to `P`.
 The section `s` cuts out the diagonal, so `F` represents `O(Δ)`. The equality `hα` identifies
 `(1 × α)^* P` with `O(Δ − {q} × Y − Y × {q})`. This characterizes the Abel map `t ↦ [t − q]`
 by J. S. Milne, *Jacobian Varieties*, in *Arithmetic Geometry* (G. Cornell and J. H. Silverman,
-eds.), Springer 1986, §2.
+eds.), Springer 1986, §2. The right side of `hα` unfolds `abelFamily Y q` for this choice of
+section. Regularity of its local equations follows from `IsHypersurface.regular` since the
+diagonal of a smooth curve is Cartier.
 
 For positive genus take `M = O(−Θ)` by Milne, *loc. cit.*, §6, Remark 6.10(b), last formula.
 The class `polarLine D M` is his `L′(−Θ)`. Lemma 6.8 computes its restriction up to inversion,
@@ -45,7 +47,7 @@ theorem exists_restrictLine_polarLine_of_diagonal {L : Type} [Field L] (Y : SchF
     (q : star L ⟶ Y) {D : AGp (Sp L)} {P : Lines Y (PicCore.over D.alg)}
     (r : RepresentsZero Y q D P) (α : Y ⟶ D.alg)
     (F : (pullback Y.π Y.π).Line) (s : (pullback Y.π Y.π).Raw) (hs : F.Reg s)
-    (hr : ∀ x, IsRegular (s x)) (hΔ : (pullback.diagonal Y.π).IsHypersurface s)
+    (hΔ : (pullback.diagonal Y.π).IsHypersurface s)
     (hα : specializeLine Y (PicCore.toOver α) P =
       normalize (T := PicCore.over Y) q
         (Scheme.pic (pullback Y.π (PicCore.over Y).hom) F -

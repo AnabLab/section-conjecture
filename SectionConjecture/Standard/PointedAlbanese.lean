@@ -1,3 +1,4 @@
+import OAI.AlgebraicGeometry.FunctionFieldBSD.AbelianVarieties.Degree
 import OAI.AlgebraicGeometry.FunctionFieldBSD.AbelianVarieties.DualProof
 import OAI.AlgebraicGeometry.FunctionFieldBSD.AbelianVarieties.Image
 import OAI.AlgebraicGeometry.FunctionFieldBSD.AbelianVarieties.IsogenyProof
@@ -280,8 +281,8 @@ section AbelMap
 
 /-- If the inclusion of the abelian part has a section as a morphism of schemes, it is an
 isomorphism, so the group is an abelian variety. -/
-private theorem IsAbPart.abVar_of_section {C D : AGp (Sp k)} [IsProper D.alg.π]
-    [GeometricallyConnected D.alg.π] {i : C ⟶ D} (hi : IsAbPart i) (s : D.alg ⟶ C.alg)
+private theorem IsAbPart.abVar_of_section {C D : AGp (Sp k)} {i : C ⟶ D}
+    (hi : IsAbPart i) (s : D.alg ⟶ C.alg)
     (hs : s ≫ i.alg = 𝟙 D.alg) : D.AbVar := by
   have := hi.closed
   have hs' : s.hom ≫ i.alg.hom = 𝟙 D.alg.X := by
@@ -291,13 +292,9 @@ private theorem IsAbPart.abVar_of_section {C D : AGp (Sp k)} [IsProper D.alg.π]
     apply (cancel_mono i.alg.hom).mp
     rw [Category.assoc, hs', Category.comp_id, Category.id_comp]
   have : IsIso i.alg.hom := ⟨⟨s.hom, hinv, hs'⟩⟩
-  have := hi.ab.smooth
-  have e : inv i.alg.hom ≫ C.alg.π = D.alg.π :=
-    (IsIso.inv_comp_eq _).mpr i.alg.over.symm
-  have hsm : Smooth D.alg.π := by
-    rw [← e]
-    infer_instance
-  exact { toGood := ⟨hsm, inferInstance⟩, projective := proper_projective D }
+  have := SFT.isIso_of_hom i.alg
+  have := isIso_of_alg i
+  exact hi.ab.iso (asIso i)
 
 /-- Let `D` with the family `P` represent `Pic⁰` of a smooth pointed scheme `(Y, q)`, and let
 `α : Y → D` be a pointed map. If `P` is the restriction along `α` of a family `R` on `D × D`
