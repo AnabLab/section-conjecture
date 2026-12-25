@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.TateDuality
+import SectionConjecture.Standard.CyclotomicReciprocity
 import SectionConjecture.Standard.TateUnramified
 import SectionConjecture.Standard.LocalTateH1Finite
 import Mathlib.Algebra.Algebra.Hom.Rat
@@ -145,6 +146,36 @@ theorem eq_zero_of_nsmul_eq_zero_cycloRep (x : continuousCohomology 2 (cycloRep 
   exact addOrderOf_dvd_iff_nsmul_eq_zero.1 (hj ▸ pow_dvd_pow p hjm)
 
 end Cyclotomic
+
+/-- A compatible tower of sums of local cyclotomic invariants annihilated by two at
+every level vanishes, including at the prime two. -/
+theorem finsum_cycloInv_eq_zero_of_two_nsmul_eq_zero
+    {p : ℕ} [Fact p.Prime] {I : Type} [Finite I] (F : I → Type)
+    [∀ i, Field (F i)] [∀ i, CharZero (F i)] [∀ i, ValuativeRel (F i)]
+    [∀ i, TopologicalSpace (F i)] [∀ i, IsNonarchimedeanLocalField (F i)]
+    (x : ∀ i, continuousCohomology 2 (cycloRep (F i) p))
+    (h : ∀ k, 2 • ∑ᶠ i, cycloInv (F i) p k (x i) = 0) (k : ℕ) :
+    ∑ᶠ i, cycloInv (F i) p k (x i) = 0 := by
+  let _ := Fintype.ofFinite I
+  simp only [finsum_eq_sum_of_fintype] at h ⊢
+  have hp := (Fact.out : p.Prime)
+  by_cases he : p = 2
+  · have hstep (i : I) : cycloInv (F i) p k (x i) = 2 • cycloInv (F i) p (k + 1) (x i) := by
+      rw [cycloInv_eq_pow_nsmul (F i) p (x i) k 1, pow_one]
+      exact congrArg (fun n : ℕ ↦ n • cycloInv (F i) p (k + 1) (x i)) he
+    simp only [hstep, ← Finset.smul_sum]
+    exact h (k + 1)
+  · have ht : p ^ k • ∑ i, cycloInv (F i) p k (x i) = 0 := by
+      rw [Finset.smul_sum]
+      refine Finset.sum_eq_zero fun i _ ↦ ?_
+      have : NeZero ((p ^ k : ℕ) : F i) :=
+        ⟨Nat.cast_ne_zero.2 (pow_ne_zero _ hp.ne_zero)⟩
+      exact nsmul_inv _
+    have hcop := ((Nat.coprime_primes Nat.prime_two hp).mpr (Ne.symm he)).pow_right k
+    have hd := Nat.dvd_gcd (addOrderOf_dvd_of_nsmul_eq_zero (h k))
+      (addOrderOf_dvd_of_nsmul_eq_zero ht)
+    rw [hcop.gcd_eq_one, addOrderOf_dvd_iff_nsmul_eq_zero, one_smul] at hd
+    exact hd
 
 section Comparison
 
@@ -304,29 +335,35 @@ variable {p L Lw} [NumberField L] [Finite I] [∀ i, ValuativeRel (Lw i)]
   (A : AbVar L) {Lb : Type} [Field Lb] [Algebra L Lb] [IsAlgClosure L Lb]
 
 open scoped ValuativeRel in
-/-- **Standard result.** Reciprocity for `ℤ_p(1)`-classes that vanish away from `p`. Let the `L_i`
+/-- Reciprocity for `ℤ_p(1)`-classes that vanish away from `p`. Let the `L_i`
 be the completions of `L` at the places over `p` (`completionsMap` bijective), and `ι i : L̄ → L̄_i`
 extend `L → L_i`. If a class `y ∈ H²(Gal(L̄/L), ℤ_p(1))` localizes to zero in every
 nonarchimedean local field `F` over `L` of characteristic zero and residue characteristic `≠ p`,
 along every `L̄ → F̄` over `L`, then the invariants of its localizations at the places over `p` sum
 to zero, at every level `p^k`.
 
-This is the sum formula of Albert–Brauer–Hasse–Noether for the image `y_k` of `y` in
-`H²(Gal(L̄/L), μ_{p^k}) = Br(L)[p^k]`: by the exact sequence `0 → Br(L) → ⊕_v Br(L_v) → ℚ/ℤ → 0`
-(Neukirch–Schmidt–Wingberg, *Cohomology of Number Fields*, 2nd ed., (8.1.17)), the local invariants
-of `y_k` at all places `v` of `L` sum to zero. The completions at the finite places `w ∤ p` are
-among the `F`, so `inv_w(y_k) = 0` there. At a real place `y_k` comes from
-`H²(Gal(ℂ/ℝ), ℤ_p(1)) = ℤ_p(1)^{c = 1} / (1 + c) = 0`, as complex conjugation acts on `ℤ_p(1)` by
-`-1`, and `Br(ℂ) = 0`. What remains is the sum over the places over `p`. No Lean proof: Mathlib,
-TauCeti and openai/math have no Brauer group of a number field and no reciprocity sum, and the
-`ClassFieldTheory` dependency states global class field theory through Artin maps only. -/
+Apply Albert–Brauer–Hasse–Noether (NSW (8.1.17)) to the image of `y` in the Brauer group
+at each level. The finite places away from `p` contribute zero by hypothesis, and the sum over
+the real places is killed by two. Thus the sum above `p` is killed by both two and `p^k`.
+When `p = 2`, use that this sum equals twice the sum at the next level. -/
 theorem finsum_cycloInv_locCyclo_eq_zero (hL : Function.Bijective (completionsMap p L Lw))
     (ι : ∀ i, Lb →ₐ[L] AlgebraicClosure (Lw i)) (y : continuousCohomology 2 (globalCycloRep L Lb p))
     (hy : ∀ (F : Type) [Field F] [CharZero F] [Algebra L F] [ValuativeRel F] [TopologicalSpace F]
       [IsNonarchimedeanLocalField F], ((p : ℕ) : 𝓀[F]) ≠ 0 →
         ∀ ι' : Lb →ₐ[L] AlgebraicClosure F, locCyclo ι' 2 y = 0) (k : ℕ) :
     ∑ᶠ i, cycloInv (Lw i) p k (locCyclo (ι i) 2 y) = 0 := by
-  sorry
+  refine finsum_cycloInv_eq_zero_of_two_nsmul_eq_zero (p := p) Lw
+    (fun i ↦ locCyclo (ι i) 2 y) ?_ k
+  intro j
+  let v : BrauerFactors L Lb ⟨p, Fact.out⟩ := ⟨I, Lw, ι, hL⟩
+  let x := reduceCohomology (globalCycloToUnits L Lb p j) 2 y
+  have h : v.invSum x = ∑ᶠ i, cycloInv (Lw i) p j (locCyclo (ι i) 2 y) :=
+    congrArg finsum (funext fun i ↦ brInv_locBr_globalCycloToUnits (ι i) y j)
+  rw [← h]
+  apply v.two_nsmul_invSum_eq_zero
+  intro F _ _ _ _ _ _ hp ι'
+  rw [show brInv F (locBr ι' x) = _ from brInv_locBr_globalCycloToUnits ι' y j,
+    hy F hp ι', map_zero]
 
 /-- **Standard result.** Isotropy of the global image (reciprocity). Let the `L_i` be the
 completions of `L` at the places over `p` (`completionsMap` bijective), and `ι i : L̄ → L̄_i` extend
