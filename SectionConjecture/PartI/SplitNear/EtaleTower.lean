@@ -1,7 +1,6 @@
 import SectionConjecture.PartI.BoundedDifferent
 import SectionConjecture.PartI.SplitLocal
 import SectionConjecture.Standard.SmoothProperFibres
-import Mathlib.AlgebraicGeometry.Sites.Fpqc
 import OAI.AlgebraicGeometry.AbelianScheme.HomExtension
 
 /-!
@@ -18,7 +17,7 @@ Draft §4, `splitlocal.tex` l.22–33: the steps of `SplitLocal.exists_goodEtale
 * `GoodModels.goodModelOfEtale` (l.29–31): such a cover is a good model of its generic fibre, by
   `Standard.geometricallyConnected_of_smooth_of_isProper`;
 * `GoodModels.exists_comp_eq_of_generic`: descent of morphisms along the finite flat surjection
-  `𝒞_{p^n} → 𝒴_n`, by fpqc descent and the injectivity of base change to the generic fibre;
+  `𝒞_{p^n} → 𝒴_n`, from openai/math's descent of generic maps along flat covers;
 * `SplitLocal.exists_goodEtaleTower_of_comp_eq` (l.22–33): the tower, for any map `Y_n → Y_b`
   under `C_{p^n} → C_{p^b}`. The map `𝒴_n → 𝒴_b` comes from `𝒞_{p^n} → 𝒞_{p^b} → 𝒴_b` by descent
   along `𝒞_{p^n} → 𝒴_n`; it is a morphism of finite étale covers of `𝒳`, hence étale.
@@ -199,42 +198,22 @@ def goodModelOfEtale {Y : SmoothProjCurve k} {𝒴 : Over (Spec (.of O))} (f : �
 /-- **Descent along a flat surjection, from the generic fibre.** Let `q : 𝒞 → 𝒴` be a
 quasi-compact flat surjection of schemes over `O`, with `𝒞` flat over `O`, and let `𝒴'` be
 separated over `O`. A morphism `g : 𝒞 → 𝒴'` whose generic fibre factors through that of `q`
-factors through `q`: its two composites with the projections `𝒞 ×_𝒴 𝒞 ⇉ 𝒞` agree on the generic
-fibre, hence agree, since `𝒞 ×_𝒴 𝒞` is flat over `O`
-(`OAI.AlgebraicGeometry.AbelianScheme.HomExtension.generic_fiber_map_injective`), and `q` is an
-effective epimorphism (fpqc descent). -/
+factors through `q`: the generic map descends to some `τ : 𝒴 → 𝒴'`
+(`OAI.AlgebraicGeometry.AbelianScheme.HomExtension.descend_generic_map_from_flat_cover`), and
+`q ≫ τ = g` because both have the same generic fibre and `𝒞` is flat over `O`
+(`OAI.AlgebraicGeometry.AbelianScheme.HomExtension.generic_fiber_map_injective`). -/
 theorem exists_comp_eq_of_generic {𝒞 𝒴 𝒴' : Over (Spec (.of O))} (q : 𝒞 ⟶ 𝒴)
     [QuasiCompact q.left] [Flat q.left] [Surjective q.left] [Flat 𝒞.hom] [IsSeparated 𝒴'.hom]
     (g : 𝒞 ⟶ 𝒴') (T : (genericFibre O).obj 𝒴 ⟶ (genericFibre O).obj 𝒴')
     (hT : (genericFibre O).map q ≫ T = (genericFibre O).map g) :
     ∃ τ : 𝒴 ⟶ 𝒴', q ≫ τ = g := by
-  let A : Over (Spec (.of O)) := Over.mk (pullback.fst q.left q.left ≫ 𝒞.hom)
-  let b₁ : A ⟶ 𝒞 := Over.homMk (pullback.fst q.left q.left)
-  let b₂ : A ⟶ 𝒞 := Over.homMk (pullback.snd q.left q.left) (by
-    change pullback.snd q.left q.left ≫ 𝒞.hom = pullback.fst q.left q.left ≫ 𝒞.hom
-    rw [← Over.w q, ← Category.assoc, ← pullback.condition, Category.assoc])
-  have : Flat A.hom := by
-    change Flat (pullback.fst q.left q.left ≫ 𝒞.hom)
-    infer_instance
-  have hq : b₁ ≫ q = b₂ ≫ q := Over.OverMorphism.ext pullback.condition
-  have hb : b₁ ≫ g = b₂ ≫ g := by
-    apply OAI.AlgebraicGeometry.AbelianScheme.HomExtension.generic_fiber_map_injective (K := k)
-      A 𝒴'
-    change (genericFibre O).map (b₁ ≫ g) = (genericFibre O).map (b₂ ≫ g)
-    rw [Functor.map_comp, Functor.map_comp, ← hT, ← Functor.map_comp_assoc,
-      ← Functor.map_comp_assoc, hq]
-  have hw : ∀ {Z : Scheme} (g₁ g₂ : Z ⟶ 𝒞.left), g₁ ≫ q.left = g₂ ≫ q.left →
-      g₁ ≫ g.left = g₂ ≫ g.left := by
-    intro Z g₁ g₂ h
-    have h₁ : pullback.lift g₁ g₂ h ≫ b₁.left = g₁ := pullback.lift_fst _ _ _
-    have h₂ : pullback.lift g₁ g₂ h ≫ b₂.left = g₂ := pullback.lift_snd _ _ _
-    calc g₁ ≫ g.left = (pullback.lift g₁ g₂ h ≫ b₁.left) ≫ g.left := by rw [h₁]
-      _ = (pullback.lift g₁ g₂ h ≫ b₂.left) ≫ g.left := by
-        rw [Category.assoc, Category.assoc, ← Over.comp_left, ← Over.comp_left, hb]
-      _ = g₂ ≫ g.left := by rw [h₂]
-  have hτ : q.left ≫ EffectiveEpi.desc q.left g.left hw = g.left := EffectiveEpi.fac _ _ _
-  refine ⟨Over.homMk (EffectiveEpi.desc q.left g.left hw) ?_, Over.OverMorphism.ext hτ⟩
-  rw [← cancel_epi q.left, ← Category.assoc, hτ, Over.w g, Over.w q]
+  obtain ⟨τ, hτ⟩ :=
+    OAI.AlgebraicGeometry.AbelianScheme.HomExtension.descend_generic_map_from_flat_cover (K := k)
+      q T g hT
+  refine ⟨τ, OAI.AlgebraicGeometry.AbelianScheme.HomExtension.generic_fiber_map_injective
+    (K := k) 𝒞 𝒴' ?_⟩
+  rw [Functor.map_comp, hτ]
+  exact hT
 
 end LocalCover.GoodModels
 
