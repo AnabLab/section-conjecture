@@ -1,5 +1,7 @@
 import SectionConjecture.LogBound.JointPlan.Centres.Pair
+import SectionConjecture.LogBound.PathCoordinates.Twist
 import SectionConjecture.LogBound.RankTests.Lengths
+import OAI.NumberTheory.PowerFree.IntegralKernels
 
 /-!
 # Integral charts of the ten restrictions
@@ -123,8 +125,6 @@ def scalarChart {D : FI} (σ : D.α → S.shared.α) (hσ : Function.Injective �
     (fun _ x => selectParam_coord _ σ x)
 
 variable {a s w}
-
-theorem short_c {K : Region} (y : S.short K) : S.shortLabels K y (Sum.inl ()) = y.1 := rfl
 
 theorem short_x {K : Region} (y : S.short K) (i : S.inputs.α) :
     S.shortLabels K y (Sum.inr (Sum.inl i)) = y.2.1 i := rfl
@@ -295,12 +295,12 @@ theorem shiftPart_mul (σ : Request h d ⊕ Coeff h d R → L.α → ℤ) :
   · rw [shiftPart_inl, zero_mul]
   · rw [shiftPart_inr, mul_zero]
 
-theorem shift_mul_inv (σ : Request h d ⊕ Coeff h d R → L.α → ℤ) :
+theorem shift_inv_mul (σ : Request h d ⊕ Coeff h d R → L.α → ℤ) :
     (1 - shiftPart σ) * shift σ = 1 := by
   rw [shift, Matrix.sub_mul, Matrix.mul_add, Matrix.mul_add, shiftPart_mul]
   simp
 
-theorem shift_inv_mul (σ : Request h d ⊕ Coeff h d R → L.α → ℤ) :
+theorem shift_mul_inv (σ : Request h d ⊕ Coeff h d R → L.α → ℤ) :
     shift σ * (1 - shiftPart σ) = 1 := by
   rw [shift, Matrix.add_mul, Matrix.mul_sub, Matrix.mul_sub, shiftPart_mul]
   simp
@@ -314,13 +314,13 @@ theorem mv_shift_inr {M : Type} [AddCommGroup M] (σ : Request h d ⊕ Coeff h d
 
 theorem mv_shift_symm {M : Type} [AddCommGroup M] (σ : Request h d ⊕ Coeff h d R → L.α → ℤ)
     (x : Source L h d R → M) : mv (shift σ) (mv (1 - shiftPart σ) x) = x := by
-  rw [← mul_mv, shift_inv_mul, one_mv]
+  rw [← mul_mv, shift_mul_inv, one_mv]
 
 theorem mv_shift_injective {M : Type} [AddCommGroup M]
     (σ : Request h d ⊕ Coeff h d R → L.α → ℤ) :
     Function.Injective (mv (R := ℤ) (shift σ) : (Source L h d R → M) → _) := by
   intro x y e
-  rw [← one_mv (R := ℤ) x, ← one_mv (R := ℤ) y, ← shift_mul_inv σ, mul_mv, mul_mv, e]
+  rw [← one_mv (R := ℤ) x, ← one_mv (R := ℤ) y, ← shift_inv_mul σ, mul_mv, mul_mv, e]
 
 /-- After the shift, a selection containing every kernel column has
 exactly the parameters vanishing off the selected `P` and `D` columns. -/
@@ -487,14 +487,10 @@ theorem write_single_origin {b : ℕ} (t : ZMod (2 ^ b)) :
   rw [ShortTranslations.write, Fintype.linearCombination_apply_single]
   simp [ShortTranslations.term, origin, MvPolynomial.smul_eq_C_mul]
 
-theorem write_injective' {b : ℕ} :
-    Function.Injective (ShortTranslations.write (ZMod (2 ^ b)) h d) :=
-  fun _ _ he => (ShortTranslations.basis (ZMod (2 ^ b)) h d).injective (Subtype.ext he)
-
 /-- The frame sends constants to constants. -/
 theorem act_single_origin {b : ℕ} (f : ShortTranslations.Frame h b) (t : ZMod (2 ^ b)) :
     f.act d (Pi.single (origin h d) t) = Pi.single (origin h d) (f.χ.val ^ f.weight * t) := by
-  apply write_injective'
+  apply PathCoordinates.write_injective
   rw [ShortTranslations.Frame.identity, write_single_origin, write_single_origin,
     MvPolynomial.aeval_C, MvPolynomial.smul_eq_C_mul, MvPolynomial.algebraMap_eq, ← map_mul]
 
@@ -538,10 +534,12 @@ def presentChart {Ds DI Dh : Type} [DecidableEq Ds] [Fintype Ds] [DecidableEq DI
     (fun j => (presentParam_range _ s _ (U j) (V j) (hU j) (hV j)).trans (hX j).symm)
     (fun _ x => presentParam_coord _ _ _ _ x)
 
-/-- The labels of the source parameters kept by each row. -/
+/-- The source parameters kept by the row `equations`: the kernel and `D`. -/
 def lastLabels : L.α ⊕ Coeff h d R → Source L h d R :=
   Sum.elim Sum.inl fun z => Sum.inr (Sum.inr z)
 
+/-- The source parameters kept by the rows `pc` and `pcC`: the kernel, the constant
+coefficient of `P` and `D`. -/
 def pcLabels : L.α ⊕ Unit ⊕ Coeff h d R → Source L h d R :=
   Sum.elim Sum.inl (Sum.elim (fun _ => Sum.inr (Sum.inl (origin h d))) fun z => Sum.inr (Sum.inr z))
 
@@ -551,6 +549,7 @@ abbrev NonOrigin (h d : ℕ) := {μ : Request h d // μ ≠ origin h d}
 instance : DecidableEq (NonOrigin h d) := fun x y =>
   decidable_of_iff (x.val = y.val) Subtype.ext_iff.symm
 
+/-- The source parameters kept by the arc row `G`: the kernel, `P` off the origin and `D`. -/
 def phLabels : L.α ⊕ NonOrigin h d ⊕ Coeff h d R → Source L h d R :=
   Sum.elim Sum.inl (Sum.elim (fun μ => Sum.inr (Sum.inl μ.val)) fun z => Sum.inr (Sum.inr z))
 
@@ -587,18 +586,23 @@ theorem exists_select_id {M T : Type} [DecidableEq T] [Fintype T] [AddCommGroup 
     ∃ x, mv (R := ℤ) (select (id : T → T)) x = v :=
   (exists_select_iff Function.injective_id v).2 fun t ht => absurd rfl (ht t)
 
+/-- A vector vanishing off the origin is a constant. -/
+theorem constant_iff {M : Type} [AddCommGroup M] (P : Request h d → M) :
+    (∀ μ, μ ≠ origin h d → P μ = 0) ↔ ∃ t, P = Pi.single (origin h d) t := by
+  constructor
+  · intro hP
+    refine ⟨P (origin h d), funext fun μ => ?_⟩
+    by_cases hμ : μ = origin h d
+    · subst hμ; simp
+    · simp [hμ, hP μ hμ]
+  · rintro ⟨t, rfl⟩ μ hμ
+    simp [hμ]
+
 theorem mem_constant_iff {b : ℕ} (x : Block h d b) :
     x ∈ (AddMonoidHom.single (fun _ : Request h d => ZMod (2 ^ b)) (origin h d)).range ↔
       ∀ μ, μ ≠ origin h d → x μ = 0 := by
-  constructor
-  · rintro ⟨t, rfl⟩ μ hμ
-    simp [AddMonoidHom.single_apply, Pi.single_eq_of_ne hμ]
-  · intro hx
-    refine ⟨x (origin h d), funext fun μ => ?_⟩
-    rw [AddMonoidHom.single_apply]
-    by_cases hμ : μ = origin h d
-    · subst hμ; exact Pi.single_eq_same _ _
-    · rw [Pi.single_eq_of_ne hμ, hx μ hμ]
+  rw [constant_iff, AddMonoidHom.mem_range]
+  simp only [AddMonoidHom.single_apply, eq_comm]
 
 /-- `X` against `-N` on the scalar list. -/
 def oppositeMatrix : Matrix S.shared.α S.inputs.α ℤ
@@ -639,11 +643,11 @@ theorem mv_opposite {K : Region} (x : Columns S.inputs.α K) :
     mv oppositeMatrix x = S.shortLabels K ((0, x, -x, 0) : S.short K) :=
   mv_opposite_elim x
 
-theorem oppositeMatrix_injective {K : Region} :
-    Function.Injective (mv (R := ℤ) oppositeMatrix : Columns S.inputs.α K → _) := by
+theorem oppositeMatrix_injective {M : Type} [AddCommGroup M] :
+    Function.Injective (mv (R := ℤ) (oppositeMatrix (S := S)) : (S.inputs.α → M) → _) := by
   intro x y hxy
-  rw [mv_opposite, mv_opposite] at hxy
-  exact congrArg (fun z : S.short K => z.2.1) ((S.shortLabels K).injective hxy)
+  rw [mv_opposite_elim, mv_opposite_elim] at hxy
+  exact funext fun i => congrFun hxy (.inr (.inl i))
 
 variable (a s w) (σ : ℕ → Request h d ⊕ Coeff h d R → L.α → ℤ)
 
@@ -874,18 +878,6 @@ theorem presentMatrix_injective {Es : Matrix (Source L h d R) Ds ℤ}
 
 end Complex
 
-section Opposite
-
-variable {S : Shape}
-
-theorem oppositeMatrix_injective' {M : Type} [AddCommGroup M] :
-    Function.Injective (mv (R := ℤ) (oppositeMatrix (S := S)) : (S.inputs.α → M) → _) := by
-  intro x y hxy
-  rw [mv_opposite_elim, mv_opposite_elim] at hxy
-  exact funext fun i => congrFun hxy (.inr (.inl i))
-
-end Opposite
-
 section RowRanges
 
 open DigitBlocks
@@ -1010,17 +1002,6 @@ theorem last_range (y : S.extra.α ⊕ S.shared.α → ℂ) :
     exact ⟨z, 0, D, I, 0, 0, 0, 0, (source_last σ z 0 D).2 rfl, exists_select_id _,
       (shared_empty _ _ _ _).2 ⟨rfl, rfl, rfl, rfl⟩, rfl⟩
 
-theorem constant_iff {M : Type} [AddCommGroup M] (P : Request h d → M) :
-    (∀ μ, μ ≠ origin h d → P μ = 0) ↔ ∃ t, P = Pi.single (origin h d) t := by
-  constructor
-  · intro hP
-    refine ⟨P (origin h d), funext fun μ => ?_⟩
-    by_cases hμ : μ = origin h d
-    · subst hμ; simp
-    · simp [hμ, hP μ hμ]
-  · rintro ⟨t, rfl⟩ μ hμ
-    simp [hμ]
-
 /-- pc: constant `P`, no equations, no scalars. -/
 theorem pc_range (y : S.extra.α ⊕ S.shared.α → ℂ) :
     (∃ x, (presentMatrix e (shift σ * select (pcLabels (L := L) (h := h) (d := d) (R := R)))
@@ -1107,7 +1088,7 @@ theorem ph_injective : Function.Injective ((presentMatrix e
     (shift σ * select (phLabels (L := L) (h := h) (d := d) (R := R))) (select id)
     (oppositeMatrix (S := S))).map (Int.cast : ℤ → ℂ)).mulVec :=
   presentMatrix_injective e (shift_select_injective phLabels_injective σ)
-    (mv_select_injective Function.injective_id) oppositeMatrix_injective'
+    (mv_select_injective Function.injective_id) oppositeMatrix_injective
 
 end RowRanges
 
@@ -1129,16 +1110,6 @@ theorem abs_opposite_le (t : S.shared.α) (j : S.inputs.α) :
   · change |((if i = j then -1 else 0 : ℤ) : ℝ)| ≤ 1
     split_ifs <;> simp
   · simp [show oppositeMatrix (S := S) (Sum.inr (Sum.inr (Sum.inr _))) j = 0 from rfl]
-
-theorem abs_matrix_mul_le {m n p : Type} [Fintype n] (A : Matrix m n ℤ) (B : Matrix n p ℤ)
-    {a b : ℝ} (ha : ∀ i k, |(A i k : ℝ)| ≤ a) (hb : ∀ k j, |(B k j : ℝ)| ≤ b) (i : m) (j : p) :
-    |((A * B) i j : ℝ)| ≤ Fintype.card n * (a * b) := by
-  rw [Matrix.mul_apply, Int.cast_sum]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-  rw [← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
-  refine Finset.sum_le_sum fun k _ => ?_
-  rw [Int.cast_mul, abs_mul]
-  exact mul_le_mul (ha i k) (hb k j) (abs_nonneg _) ((abs_nonneg _).trans (ha i k))
 
 theorem abs_shift_le (σ : Request h d ⊕ Coeff h d R → L.α → ℤ) {C : ℝ} (hC0 : 0 ≤ C)
     (hσ : ∀ b l, |(σ b l : ℝ)| ≤ C) (i j : Source L h d R) :
@@ -1167,8 +1138,11 @@ theorem presentMatrix_bound (e : Presentation c L R) {Ds DI Dh : Type} [Fintype 
   have hB : 0 ≤ Fintype.card (Source L h d R) * (C * (Fintype.card (Source L h d R) *
       ((1 + C) * 1))) := by positivity
   rcases t with (t | t) | t <;> rcases j with (j | j) | j
-  · exact (abs_matrix_mul_le _ _ hM (abs_matrix_mul_le _ _ (abs_shift_le σ hC0 hσ)
-      (abs_select_le τ)) t j).trans (le_add_of_nonneg_left zero_le_one)
+  · have h1 : (0 : ℝ) ≤ 1 + C := by linarith
+    have hS := OAI.QuarticPowerFree.matrix_mul_entry_abs_le _ _ _ _ h1 zero_le_one
+      (abs_shift_le σ hC0 hσ) (abs_select_le τ)
+    have hP := OAI.QuarticPowerFree.matrix_mul_entry_abs_le _ _ _ _ hC0 (by positivity) hM hS t j
+    exact (hP.trans_eq (by ring)).trans (le_add_of_nonneg_left zero_le_one)
   all_goals first
     | exact (hI _ _).trans (le_add_of_nonneg_right hB)
     | exact (hh _ _).trans (le_add_of_nonneg_right hB)
