@@ -213,7 +213,7 @@ theorem exists_leadMap_eq (j : Fin R)
   refine Prod.ext (funext fun μ => ?_) (scalarStepMap_eq_outJet E j rfl rfl rfl rfl rfl)
   change E.inputChange j _ - ((b.relative j).rows (polynomial 0)).coeff _ =
     E.inputChange j _
-  rw [hP, map_zero, coeff_zero, sub_zero]
+  rw [hP, map_zero, MvPolynomial.coeff_zero, sub_zero]
 
 /-- The kernels of the equations and of their leading terms have the same dimension. -/
 theorem finrank_ker_stepMap (j : Fin R) :
@@ -246,7 +246,7 @@ theorem ker_leadMap (j : Fin R) :
       rw [hq μ, map_zero]
   rw [LinearMap.mem_ker, leadMap, LinearMap.coe_prod, Function.prod_apply, Prod.mk_eq_zero, h1,
     rows_taylor_eq_zero_iff, outJet_eq_zero_iff]
-  simp only [activeBox, Param.mem_box, mem_coordSub_const, mem_coordSub_unit, mem_outputSub, hR,
+  simp only [activeBox, Param.mem_box, mem_coordSub_const, const_unit_eq_zero, mem_outputSub, hR,
     false_implies, true_and]
 
 end Steps

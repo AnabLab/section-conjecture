@@ -41,7 +41,7 @@ open Module
 
 section Box
 
-variable {X Y : Type} [Fintype X] [Fintype Y]
+variable {X Y : Type}
 
 /-- The vectors on `X ⊕ Y` whose two parts lie in `A` and in `B`. -/
 def sumBox (A : Submodule ℂ (X → ℂ)) (B : Submodule ℂ (Y → ℂ)) : Submodule ℂ (X ⊕ Y → ℂ) :=
@@ -50,6 +50,8 @@ def sumBox (A : Submodule ℂ (X → ℂ)) (B : Submodule ℂ (Y → ℂ)) : Sub
 theorem mem_sumBox {A : Submodule ℂ (X → ℂ)} {B : Submodule ℂ (Y → ℂ)} {v : X ⊕ Y → ℂ} :
     v ∈ sumBox A B ↔ (fun x => v (.inl x)) ∈ A ∧ (fun y => v (.inr y)) ∈ B :=
   Iff.rfl
+
+variable [Fintype X] [Fintype Y]
 
 /-- A box has the sum of the dimensions of its sides. -/
 theorem finrank_sumBox (A : Submodule ℂ (X → ℂ)) (B : Submodule ℂ (Y → ℂ)) :
@@ -75,9 +77,8 @@ theorem mem_coordSub_const {p : Prop} {y : κ → ℂ} :
     y ∈ coordSub (fun _ : κ => p) ↔ (p → y = 0) :=
   ⟨fun hy hp => funext fun k => hy k hp, fun hy k hp => by rw [hy hp]; rfl⟩
 
-theorem mem_coordSub_unit {p : Prop} {c : ℂ} :
-    (fun _ : Unit => c) ∈ coordSub (fun _ : Unit => p) ↔ (p → c = 0) :=
-  ⟨fun hy hp => hy () hp, fun hy _ hp => hy hp⟩
+theorem const_unit_eq_zero {c : ℂ} : (fun _ : Unit => c) = 0 ↔ c = 0 :=
+  ⟨fun h => congrFun h (), fun h => funext fun _ => h⟩
 
 /-- Coordinates of one level `l`: at the level `t` all of them or none. -/
 theorem finrank_coordSub_const [Fintype κ] (l : ℕ) (t : ℤ) :
@@ -117,7 +118,8 @@ theorem Param.mem_box {q : Param S h d R → ℂ} :
 theorem Param.finrank_box :
     finrank ℂ (Param.box AP AD AI Ac Ax An Ao) = finrank ℂ AP + finrank ℂ AD + finrank ℂ AI +
       finrank ℂ Ac + finrank ℂ Ax + finrank ℂ An + finrank ℂ Ao := by
-  simp only [Param.box, finrank_sumBox]
+  rw [Param.box, finrank_sumBox, finrank_sumBox, finrank_sumBox, finrank_sumBox,
+    finrank_sumBox, finrank_sumBox]
   ring
 
 /-- Levels on the parameters: `lP` on `P`, `lD` on `D`, `l` on `I, c, x, n` and `lo` on the
@@ -138,8 +140,10 @@ theorem Param.card_level (lP : Request h d → ℕ) (lD : Coeff h d R → ℕ) (
         (Finset.univ.filter fun _ : S.inputs.α => t ≤ (l : ℤ)).card +
         (Finset.univ.filter fun _ : S.inputs.α => t ≤ (l : ℤ)).card +
         (Finset.univ.filter fun j => t ≤ (lo j : ℤ)).card := by
-  simp only [card_filter_sum, Param.level, Sum.elim_inl, Sum.elim_inr]
-  ring
+  rw [card_filter_sum, card_filter_sum, card_filter_sum, card_filter_sum, card_filter_sum,
+    card_filter_sum]
+  simp only [Param.level, Sum.elim_inl, Sum.elim_inr, add_assoc]
+  all_goals rfl
 
 /-- A parameter with all its blocks zero is zero. -/
 theorem Param.eq_zero_of_blocks {q : Param S h d R → ℂ} (hP : Param.P q = 0)
@@ -206,8 +210,7 @@ theorem coeff_out (o : S.output.α → ℂ) (j : S.output.α) :
   rw [Finset.sum_eq_single j]
   · simp
   · intro i _ hij
-    rw [if_neg]
-    exact fun h => hij (A.outputColumns.injective (Subtype.ext h))
+    exact ite_eq_right_iff.2 fun h => absurd (A.outputColumns.injective (Subtype.ext h)) hij
   · simp
 
 /-- The output polynomial has degree below `2R - 1`. -/
@@ -226,12 +229,12 @@ def centredOut (z : A.outputVariables.α → ℂ) : (S.output.α → ℂ) →ₗ
   map_add' o o' := by
     funext j
     have h : Extension.out A (o + o') = Extension.out A o + Extension.out A o' :=
-      (outL A).map_add o o'
-    simp only [h, map_add, coeff_add, Pi.add_apply]
+      (Outputs.outL A).map_add o o'
+    simp [h, MvPolynomial.coeff]
   map_smul' t o := by
     funext j
-    have h : Extension.out A (t • o) = t • Extension.out A o := (outL A).map_smul t o
-    simp only [h, map_smul, coeff_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+    have h : Extension.out A (t • o) = t • Extension.out A o := (Outputs.outL A).map_smul t o
+    simp [h]
 
 /-- **The centred coefficients determine the output**: recentring keeps the degree below
 `2R - 1`, so the recentred output lives on the output columns, and recentring is invertible. -/
@@ -255,8 +258,8 @@ theorem centredOut_injective (hR : 0 < R) (z : A.outputVariables.α → ℂ) :
   have hout : Extension.out A o = 0 := by
     rw [← Extension.shift_neg_shift z (Extension.out A o), hzero, map_zero]
   funext j
-  rw [← coeff_out A o j, hout, coeff_zero]
-  rfl
+  rw [← coeff_out A o j, hout]
+  simp
 
 /-- The outputs whose centred coefficients of degree below `t` vanish. -/
 def outputSub (z : A.outputVariables.α → ℂ) (t : ℤ) : Submodule ℂ (S.output.α → ℂ) :=
@@ -300,7 +303,9 @@ theorem taylor_eq_proj_shift (n : ℕ) (z : σ → ℂ) (p : MvPolynomial σ ℂ
   have h : (Ambient.taylor n z : MvPolynomial σ ℂ →ₐ[ℂ] Ambient.Space ℂ σ n) =
       (Ambient.proj ℂ σ n).comp (Extension.shift z) := by
     refine MvPolynomial.algHom_ext fun j => ?_
-    simp [Ambient.taylor, Ambient.coord, Ambient.delta, Extension.shift, algebraMap_eq]
+    simp only [Ambient.taylor, Ambient.coord, Ambient.delta, Extension.shift, AlgHom.coe_comp,
+      Function.comp_apply, aeval_X, map_add, ← MvPolynomial.algebraMap_eq]
+    rfl
   exact congrArg (fun φ : MvPolynomial σ ℂ →ₐ[ℂ] Ambient.Space ℂ σ n => φ p) h
 
 /-- **A Taylor jet vanishes** exactly when the recentred polynomial has no coefficient of degree
@@ -322,7 +327,8 @@ def Dact (z : Fin h → ℂ) (t : ℤ) : Submodule ℂ (Coeff h d R → ℂ) :=
 theorem mem_Dact_iff (z : Fin h → ℂ) (t : ℤ) (D : Coeff h d R → ℂ) :
     D ∈ Dact z t ↔ ∀ μ (ν : Request h (R - 1)), (ν.degree : ℤ) < t →
       (Extension.shift z (Extension.row D μ)).coeff (Finsupp.equivFunOnFinite.symm ν.exp) = 0 :=
-  ⟨fun hD μ ν hν => hD (μ, ν) (by omega), fun hD c hc => hD c.1 c.2 (by omega)⟩
+  ⟨fun hD μ ν hν => hD (μ, ν) (show (R : ℤ) + ν.degree < R + t by omega),
+    fun hD c hc => hD c.1 c.2 (by omega)⟩
 
 /-- The coefficient `D (μ, ν)` has active level `|ν|`. -/
 theorem finrank_Dact (z : Fin h → ℂ) (t : ℤ) :
@@ -428,7 +434,8 @@ theorem Extension.dormant_scalar_iff (t : ℤ) (c : ℂ) (x n : S.inputs.α → 
     exact ⟨fun hR => ⟨(h3 hR).2.1, (h3 hR).2.2.1, (h3 hR).2.2.2⟩, ho⟩
   · rintro ⟨h1, ho⟩
     refine ⟨Submodule.zero_mem _, fun μ ν _ => ?_, fun hR => ⟨rfl, h1 hR⟩, ho⟩
-    rw [hrow, map_zero, coeff_zero]
+    rw [hrow, map_zero]
+    simp
 
 end Jets
 
@@ -482,14 +489,16 @@ def cxoBox (t : ℤ) : Submodule ℂ (Param S h d R → ℂ) :=
 theorem cxoBox_le (t : ℤ) : cxoBox E t ≤ cxoSpace := by
   intro q hq
   rw [cxoBox, Param.mem_box] at hq
-  exact ⟨hq.1, hq.2.1, hq.2.2.1, trivial, trivial, hq.2.2.2.2.2.1, trivial⟩
+  rw [cxoSpace, Param.mem_box]
+  exact ⟨hq.1, hq.2.1, hq.2.2.1, Submodule.mem_top, Submodule.mem_top, hq.2.2.2.2.2.1,
+    Submodule.mem_top⟩
 
 /-- **The dormant flag of the full row is a box.** -/
 theorem mem_dormantBox (t : ℤ) (q : Param S h d R → ℂ) :
     q ∈ dormantBox E t ↔ E.dormant t (Param.P q) (Param.D q) (Param.I q) (Param.c q)
       (Param.x q) (Param.n q) (Param.output q) := by
-  rw [dormantBox, Param.mem_box, mem_dormantD_iff, mem_coordSub_const, mem_coordSub_unit,
-    mem_coordSub_const, mem_coordSub_const, mem_outputSub]
+  simp only [dormantBox, Param.mem_box, mem_dormantD_iff, mem_coordSub_const, const_unit_eq_zero,
+    mem_outputSub]
   unfold Extension.dormant
   constructor
   · rintro ⟨hP, hD, hI, hc, hx, hn, ho⟩
@@ -503,11 +512,12 @@ output in `outputStep t`. -/
 theorem mem_cxoBox (t : ℤ) (q : Param S h d R → ℂ) :
     q ∈ cxoBox E t ↔ q ∈ cxoSpace ∧ ((R : ℤ) < t → Param.c q = 0 ∧ Param.x q = 0) ∧
       E.outputStep t (Param.output q) := by
-  rw [cxoBox, cxoSpace, Param.mem_box, Param.mem_box, mem_coordSub_unit, mem_coordSub_const,
+  simp only [cxoBox, cxoSpace, Param.mem_box, mem_coordSub_const, const_unit_eq_zero,
     mem_outputSub]
   constructor
   · rintro ⟨hP, hD, hI, hc, hx, hn, ho⟩
-    exact ⟨⟨hP, hD, hI, trivial, trivial, hn, trivial⟩, fun hR => ⟨hc hR, hx hR⟩, ho⟩
+    exact ⟨⟨hP, hD, hI, Submodule.mem_top, Submodule.mem_top, hn, Submodule.mem_top⟩,
+      fun hR => ⟨hc hR, hx hR⟩, ho⟩
   · rintro ⟨⟨hP, hD, hI, -, -, hn, -⟩, h2, ho⟩
     exact ⟨hP, hD, hI, fun hR => (h2 hR).1, fun hR => (h2 hR).2, hn, ho⟩
 
@@ -516,7 +526,7 @@ theorem mem_activeBox_off {t : ℤ} (ht : ¬(0 < t ∧ t ≤ R)) (q : Param S h 
     q ∈ activeBox E t ↔ E.active t (Param.P q) (Param.D q) (Param.I q) (Param.c q)
       (Param.x q) (Param.n q) (Param.output q) := by
   have hlow : ∀ i : Fin R, t ≠ (i.val : ℤ) + 1 := fun i hi => ht ⟨by omega, by omega⟩
-  simp only [activeBox, Param.mem_box, mem_coordSub_const, mem_coordSub_unit, mem_outputSub]
+  simp only [activeBox, Param.mem_box, mem_coordSub_const, const_unit_eq_zero, mem_outputSub]
   unfold Extension.active
   by_cases hR : (R : ℤ) < t
   · rw [mem_Dact_high E.endpoint hR]
@@ -564,10 +574,8 @@ theorem finrank_dormantBox (t : ℤ) :
       (centredCoeff E.endpoint)) =
       (Finset.univ.filter fun c : Coeff h d R => t ≤ ((R + c.2.degree : ℕ) : ℤ)).card := by
     rw [finrank_dormantD, card_filter_coeff fun ν => t ≤ ((R + ν.degree : ℕ) : ℤ)]
-    congr 2
-    ext ν
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    omega
+    push_cast
+    rfl
   rw [hP, hD]
 
 include hR in
@@ -577,8 +585,8 @@ theorem finrank_cxoBox (t : ℤ) :
       (Finset.univ.filter fun k => t ≤ (cxoLevel A k : ℤ)).card := by
   rw [cxoBox, Param.finrank_box, cxoLevel, card_filter_sum, card_filter_sum]
   simp only [finrank_bot, finrank_coordSub_const, finrank_outputSub A hR, Sum.elim_inl,
-    Sum.elim_inr]
-  ring
+    Sum.elim_inr, zero_add, add_zero, add_assoc]
+  all_goals rfl
 
 end Levels
 
