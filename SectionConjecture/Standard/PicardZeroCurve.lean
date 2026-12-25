@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.GoodReductionDual
+import SectionConjecture.Standard.PicardZeroReduction
 
 /-!
 # The Picard variety of a curve and its reduction
@@ -58,13 +59,30 @@ Searched Mathlib, TauCeti and openai/math: openai/math constructs `Pic⁰` over 
 (`FunctionFieldBSD.PicardSchemes`). `SmoothProjCurve.GoodModel.exists_relativeJacobian`
 (`Standard/RelativeJacobian.lean`) gives a relative Jacobian when `X` has a `k`-point;
 without one, `𝒳` has a section only after an étale extension of `O`. Needs further
-decomposition. -/
+decomposition.
+Proof: from `SmoothProjCurve.GoodModel.hasGoodReduction_of_forall_isAlbanese`, applied to the
+dual `J` of `C`, and `hasGoodReduction_of_isDual`. -/
 theorem hasGoodReduction_of_representsZero {O : ValuationSubring k} [IsDiscreteValuationRing O]
     {X : SmoothProjCurve k} (𝒳 : X.GoodModel O) {C : AGp (Sp k)} (hC : C.AbVar)
     (hpic : ∀ (L : Type) [Field L] [Algebra k L] (x : star L ⟶ X.sftBaseChange L),
       ∃ P, RepresentsZero (X.sftBaseChange L) x (C.baseChange (Sp.map (algebraMap k L))) P) :
     (ofTC (asTC hC)).HasGoodReduction O := by
-  sorry
+  obtain ⟨J, Q, q⟩ := DualTheory.exists_dual hC
+  have hi : IsAbPart (𝟙 C) := by
+    refine ⟨hC, ?_, ?_⟩ <;> rw [AGp.id_alg, SFT.id_hom] <;> infer_instance
+  -- Over every extension with a point, the dual `J` of `C` is an Albanese variety of `X`.
+  have key (L : Type) [Field L] [Algebra k L] (x₀ : X.Point L) :
+      ∃ a : X.baseChange L ⟶ ((asTC q.right).baseChange L).toOver,
+        AbelianVariety.IsAlbanese x₀ a := by
+    let u := Sp.map (algebraMap k L)
+    obtain ⟨g⟩ := exists_cart_baseChange q.right L
+    obtain ⟨P, r⟩ := hpic L ⟨x₀.left, Over.w x₀⟩
+    obtain ⟨b, hb, hu⟩ :=
+      pointed_albanese r (hi.base (C.cart u) (C.cart u)) (q.base (C.cart u) g)
+    exact ⟨_, isAlbanese_of_pointed x₀ _ b hb hu⟩
+  -- So `J` has good reduction, and so has `C`, the dual of `J`.
+  exact hasGoodReduction_of_isDual (DualTheory.swap q)
+    (𝒳.hasGoodReduction_of_forall_isAlbanese key)
 
 /-- The descended `Pic⁰` of a smooth projective curve is an abelian variety that represents the
 based families of fibrewise algebraically trivial line bundles over every extension with a
