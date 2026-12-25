@@ -6,6 +6,7 @@ import SectionConjecture.PartI.AbelianCovers
 import SectionConjecture.PartI.DiagonalCentre
 import SectionConjecture.PartI.IntrinsicDivisor
 import SectionConjecture.PartI.LocalCovers
+import SectionConjecture.PartI.GenericAbel
 
 /-!
 # The function field of the pullback of `[p^n]` by the Abel map
@@ -678,5 +679,37 @@ theorem exists_genericPoint_localCover [CharZero K] (hF : IsCurveFunctionField K
   have he := eq_geometricAbelianField_of_le hF X ηX hηX 𝒥 k x₀ p n P e hN u ⟨hu, hm⟩ hπ hle
   subst N
   exact ⟨u, hu, hm, hπ⟩
+
+/-- **Kummer theory of the Abel pullback over the constants** (draft §5, splitglobal.tex l.9–12;
+layerfinite.tex l.41–44: "the geometric covers are pullbacks of multiplication by `p^n` by the Abel
+maps"). Let `M = geometricAbelianField K F k p n`, the function field inside `Ω` of the pullback
+`C` of `[p^n]` by the Abel map `X_k → J_k` at `x₀` (`exists_genericPoint_localCover`). Some
+`Ψ ∈ J(M)` is a `p^n`-th root of the value `AJ_{x₀}(η)` of that Abel map at the generic point `η`
+of `X`, and an automorphism of `Ω` over `k · F` that fixes `Ψ` fixes `M` pointwise. Together:
+`M = k · F(Ψ)`.
+
+Proof: let `ηP` be the generic point of `C` from `exists_genericPoint_localCover`, and `Ψ` its
+coordinate in `J` (`LocalCover.toJac`). The defining square of `C`
+(`LocalCover.toCurve_abelEmbedding`) gives `p^n Ψ = AJ_{x₀}(η)`. If `σ` fixes `Ψ`, it fixes both
+coordinates of `ηP`, since it fixes `k · F` and hence the coordinate in `X_k`, so it fixes `ηP`
+(`LocalCover.hom_ext`); as `ηP` is a monomorphism, `σ` is the identity on `M`. This is the second
+half of the proof of `le_geometricAbelianField_of_genericPoint` (`jacReadout_injective`,
+`jacReadout_galOver`), which can become a lemma of its own. This needs further decomposition. -/
+theorem exists_root_abelValue_geometricAbelianField [CharZero K] (hF : IsCurveFunctionField K F)
+    (X : SmoothProjCurve K) (ηX : spec K F ⟶ X.toOver) (hηX : Flat ηX.left ∧ Mono ηX.left)
+    (𝒥 : X.AbelJacobiSystem) (k : Type) [Field k] [IsAlgClosed k] [Algebra K k]
+    [Algebra.IsAlgebraic K k] [Algebra k (Ω F)] [IsScalarTower K k (Ω F)]
+    (x₀ : spec K k ⟶ X.toOver) (p : ℕ) [Fact p.Prime] (n : ℕ) (P : SmoothProjCurve k)
+    (e : P.toOver ≅ LocalCover.cover 𝒥 (X.rationalPointOfSpec x₀) (p ^ n)) :
+    ∃ Ψ : (ofTC 𝒥.J).Point (geometricAbelianField K F k p n),
+      p ^ n • (ofTC 𝒥.J).map ((geometricAbelianField K F k p n).val.restrictScalars K) Ψ =
+        abelValue (ofTC 𝒥.J) (𝒥.abelJacobi k (X.rationalPointOfSpec x₀))
+          (IsScalarTower.toAlgHom K k (Ω F)) (specMap (IsScalarTower.toAlgHom K F (Ω F)) ≫ ηX) ∧
+      ∀ σ : Gal(Ω F / F), σ ∈ (res K F).ker →
+        (ofTC 𝒥.J).map (σ.toAlgHom.restrictScalars K)
+            ((ofTC 𝒥.J).map ((geometricAbelianField K F k p n).val.restrictScalars K) Ψ) =
+          (ofTC 𝒥.J).map ((geometricAbelianField K F k p n).val.restrictScalars K) Ψ →
+        ∀ a ∈ geometricAbelianField K F k p n, σ a = a := by
+  sorry
 
 end SectionConjecture.Standard
