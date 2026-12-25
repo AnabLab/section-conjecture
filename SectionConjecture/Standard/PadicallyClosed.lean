@@ -6,6 +6,7 @@ import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RingTheory.Valuation.ValuationSubring
 import SectionConjecture.Standard.PadicallyClosedDefs
 import SectionConjecture.Standard.PadicallyClosedDescent
+import SectionConjecture.Standard.PadicallyClosedElementary
 import SectionConjecture.Standard.PadicValuationCompletion
 import SectionConjecture.Standard.PadicValuationRing
 
@@ -40,16 +41,15 @@ theorem isPadicallyClosed_comap_of_algebraicClosure_eq_bot (p : ℕ) [Fact p.Pri
 /-- **Standard result.** The theory of p-adically closed fields of p-rank `d` is model complete
 in the language of valued fields: an embedding of p-adically closed fields of p-rank `d` that
 respects the valuations is elementary, in particular in the language of rings.
-Prestel–Roquette, *Formally p-adic fields*, LNM 1050, Thm. 5.1, p. 86.
-
-Searched Mathlib, openai/math and the other pinned dependencies (TauCeti included) for
-p-adically closed fields, model completeness and Prestel–Roquette. This needs further
-decomposition. -/
+Prestel–Roquette, *Formally p-adic fields*, LNM 1050, Thm. 5.1, p. 86. The proof
+here checks the hypotheses of `exists_elementaryEmbedding_of_henselian`; see
+`exists_elementaryEmbedding_algebraMap`. -/
 theorem exists_elementaryEmbedding_of_isPadicallyClosed (p : ℕ) [Fact p.Prime] {d : ℕ}
     (K L : Type) [Field K] [Field L] {V : ValuationSubring K} {W : ValuationSubring L}
     (hV : IsPadicallyClosed p d V) (hW : IsPadicallyClosed p d W) (i : K →+* L)
     (hi : W.comap i = V) : ∃ f : K ↪ₑ[Language.ring] L, ∀ a, f a = i a := by
-  sorry
+  let : Algebra K L := i.toAlgebra
+  exact exists_elementaryEmbedding_algebraMap p hV hW hi
 
 /-- **Standard result.** A p-valuation of p-rank `d` on an algebraic extension `K` of `ℚ`
 embeds into a finite extension of `ℚ_p` of degree `d` with a p-valuation of p-rank `d`: the
