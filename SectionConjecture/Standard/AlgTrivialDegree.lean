@@ -15,7 +15,7 @@ dimension at most one over a Noetherian domain (`exists_lineEuler_fibre_eq`: D. 
 *Abelian varieties*, §5, Corollary (b)). So for a proper scheme `X` of dimension at most one over a
 field `k` and a line bundle on `X × T`, the degrees of its restrictions to the fibres over the
 points of `T` do not change under specialization, and are constant if `T` is connected
-(`degree_eq_of_connected`). In particular a line bundle on `X` that is algebraically trivial
+(`fibreDegree_eq`). In particular a line bundle on `X` that is algebraically trivial
 (openai/math's `PicCore.AlgTrivial`) has degree `0` (`AlgTrivial.degree_eq_zero`). No smoothness or
 irreducibility is assumed; openai/math has this for smooth curves
 (`PicCore.RepresentsZero.range_iff_degree`).

@@ -1,3 +1,5 @@
+import SectionConjecture.Standard.GenericFibreDimension
+import SectionConjecture.Standard.PicSeparated
 import SectionConjecture.Standard.RelativePicFunctor
 import SectionConjecture.Standard.ReducedCurvePicZero
 import OAI.NumberTheory.Transcendence.Geo.Proj.BaseChange
@@ -320,37 +322,74 @@ a discrete valuation ring `V` over `R`, that agree over the fraction field of `V
 (`RelPic.IsSeparatedFunctor`). This is the valuative criterion for the separatedness of the
 representing object.
 
-Proof in the literature (roed-math on #1937). The difference `N` is trivial on the generic fibre
-of `𝒳_V`, so `N = 𝒪(D)` for a Cartier divisor `D` supported on the closed fibre.
-* If the generic point of `Spec V` maps to the generic point of `Spec R`, then `𝒳_V` is normal:
-  it is flat over `V` with reduced closed fibre and smooth generic fibre, so it is regular in
-  codimension `1` and `S₂` (Serre's criterion, A. Grothendieck, J. Dieudonné, EGA IV₂,
-  5.8.6). So `D = Σ_v n_v C_v` over the components `C_v` of the closed fibre, of multidegree
-  `0` as `N` is neutral. If not all `n_v` are equal, subtract the largest; some `C_w` with
-  coefficient `0` meets a component with negative coefficient, and `𝒪(−D)` restricted to `C_w`
-  has a non-zero section with a zero, so positive degree: a contradiction. Hence `D` is a
-  multiple of the closed fibre, which is principal.
-* If the generic point of `Spec V` maps to the closed point, then `𝒳_V = X_s ×_κ V`. It is
-  reduced, Cohen–Macaulay (so `S₂`), and a discrete valuation ring at the generic points of its
-  closed fibre, so `D` again has coefficients `n_v` along the components of the closed fibre.
-  (`div((π^{n_v})_v)` is not Cartier when the `n_v` differ, so `D` cannot be split off that way.)
-  The argument of the first case shows that all `n_v` are equal: by `S₂`, a Cartier divisor with
-  coefficients `≥ 0` is effective. Then `D` minus that multiple of the closed fibre has all
-  coefficients `0`, so its local equations are units at the points of codimension `1`, hence
-  units by `S₂` (roed-math on #2228).
+Proof. The difference `N` of the two families is trivial on the generic fibre of `𝒳_V`, so by flat
+base change a generator of `N` there, times a nonzero element of `V`, extends to a section of `N`.
+Divide this section by the largest possible power of the uniformizer `π`. The result `σ` still
+generates `N` on the generic fibre, and it does not vanish on the fibre `Z` over the algebraic
+closure of the residue field of `V`, as otherwise `σ` would be divisible by `π`
+(`PicSeparated.exists_eq_mul_of_rawMap_eq_zero`). Now `Z` is a proper, reduced and connected curve
+and `N` is algebraically trivial on it, so a nonzero section of `N` on `Z` vanishes nowhere: it has
+degree `0` on each component (`AlgTrivialDegree.isUnit_of_algTrivial`). Hence `σ` generates `N`
+everywhere, and `N` is trivial (`PicSeparated.pic_eq_zero_of_genericFibre`). The points of `Spec V`
+may map to any points of `Spec R`, so `Z` may lie over the generic point of `R`; its dimension is
+at most `1` in this case too (`GenericFibreDimension.krullDim_fibre_le_one`). The proof does not
+use that the families are based or that the generic fibre is smooth.
+
 The statement itself is S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990,
 9.4/2, pp. 259–260 (Raynaud: for normal `𝒳` with `f_* 𝒪_𝒳 = 𝒪_R`, `Pic⁰` is represented by a
 separated scheme when the geometric multiplicities of the components of the special fibre have
-greatest common divisor `1`), with the valuative criterion of separatedness (EGA II, 7.2.3): `𝒳` is
-normal by the argument of the first case, and its special fibre is reduced.
-Searched Mathlib, TauCeti and openai/math: none treats line bundles on a curve over a base that is
-not a field. -/
+greatest common divisor `1`), with the valuative criterion of separatedness (EGA II, 7.2.3). -/
 theorem isSeparatedFunctor {R : Type} [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] (𝒳 : SFT (Spec (.of R))) [IsProper 𝒳.π] [Flat 𝒳.π]
     [GeometricallyConnected 𝒳.π] [GeometricallyReduced 𝒳.π] [Smooth (genericFibre 𝒳).π]
     (hd : topologicalKrullDim (specialFibre 𝒳).X = 1) (s : SFT.base _ ⟶ 𝒳) :
     IsSeparatedFunctor 𝒳 s := by
-  sorry
+  intro V _ _ _ f L M hL hM _ _ h
+  rw [← sub_eq_zero]
+  obtain ⟨N, hN⟩ := Scheme.pic_surjective (X := pullback 𝒳.π f) (L - M)
+  -- the fibre over the algebraic closure of the residue field of `V`
+  let K := AlgebraicClosure (IsLocalRing.ResidueField V)
+  let φ : V →+* K := (algebraMap (IsLocalRing.ResidueField V) K).comp (IsLocalRing.residue V)
+  have hφ : RingHom.ker φ = IsLocalRing.maximalIdeal V := by
+    rw [← RingHom.comap_ker, (RingHom.injective_iff_ker_eq_bot _).mp
+      (algebraMap (IsLocalRing.ResidueField V) K).injective, ← RingHom.ker_eq_comap_bot,
+      IsLocalRing.ker_residue]
+  let i : Sp K ⟶ Spec (.of R) := Sp.map φ ≫ f
+  let t : Over.mk i ⟶ Over.mk f := Over.homMk (Sp.map φ) rfl
+  let Z := 𝒳.baseChange i
+  have hconn {k : Type} [Field k] (a : Sp k ⟶ Spec (.of R)) : ConnectedSpace ↥(pullback 𝒳.π a) :=
+    GeometricallyConnected.geometrically_connectedSpace a _ _ (IsPullback.of_hasPullback ..)
+  have : ConnectedSpace Z.X := hconn i
+  have : IsReduced Z.X :=
+    GeometricallyReduced.geometrically_isReduced i _ _ (IsPullback.of_hasPullback ..)
+  have : IsProper Z.π := inferInstanceAs (IsProper (pullback.snd 𝒳.π i))
+  -- its dimension is at most one
+  have hZ : Order.krullDim Z.X ≤ 1 := by
+    obtain ⟨ψ, hψ⟩ : ∃ ψ : R →+* K, Sp.map ψ = i := ⟨(Spec.preimage i).hom, Spec.map_preimage i⟩
+    change Order.krullDim ↥(pullback 𝒳.π i) ≤ 1
+    rw [← hψ]
+    refine GenericFibreDimension.krullDim_fibre_le_one 𝒳.π ?_ ψ
+    rw [← Scheme.topologicalKrullDim_eq]
+    exact hd.le
+  have hcart {T : Over (Spec (.of R))} (a : T ⟶ Over.mk f) :
+      IsPullback (changeParam 𝒳 a) (pullback.snd 𝒳.π T.hom) (pullback.snd 𝒳.π f) a.left := by
+    refine IsPullback.of_right ?_ (changeParam_snd 𝒳 a) (IsPullback.of_hasPullback 𝒳.π f)
+    have e : a.left ≫ f = T.hom := Over.w a
+    have e' : changeParam 𝒳 a ≫ pullback.fst 𝒳.π f = pullback.fst 𝒳.π T.hom := changeParam_fst 𝒳 a
+    rw [e, e']
+    exact IsPullback.of_hasPullback ..
+  have hneut : PicCore.AlgTrivial Z (specializeLine 𝒳 t (L - M)) := by
+    exact Neutral.sub hL hM i t
+  have : Nonempty ↥(pullback 𝒳.π (Over.mk (Sp.map (algebraMap V (FractionRing V)) ≫ f)).hom) :=
+    (hconn _).toNonempty
+  rw [← hN]
+  refine PicSeparated.pic_eq_zero_of_genericFibre (pullback.snd 𝒳.π f) (hcart (genericOver f))
+    ?_ hφ (hcart t) fun σ hσ h0 z ↦ ?_
+  · rw [hN]
+    exact (map_sub (specializeLine 𝒳 (genericOver f)) L M).trans (sub_eq_zero.mpr h)
+  · refine AlgTrivialDegree.isUnit_of_algTrivial (X := Z) hZ ?_ hσ h0 z
+    rw [← hN] at hneut
+    exact hneut
 
 /-- (Gluing.) Let `𝒳` be a curve over a noetherian ring `R` with a section
 `s`. Suppose that the rigidified `Pic⁰` is a Zariski sheaf (`RelPic.IsZariskiSheaf`), covered by

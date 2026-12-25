@@ -147,6 +147,90 @@ theorem exists_eq_mul_of_rawMap_eq_zero {k : Type} [Field k] {φ : V →+* k}
   filter_upwards [(U y).isOpen.mem_nhds (hyU y)] with z hz
   exact hreg z ((hst y z hz).symm.trans (hst z z (hyU z)))
 
+/-- The points of a base change are the points over the image of the new base. -/
+theorem exists_apply_eq {S T Z : Scheme.{0}} {g : Y ⟶ S} {p : Z ⟶ Y} {r : Z ⟶ T} {i : T ⟶ S}
+    (sq : IsPullback p r g i) (y : Y) (t : T) (h : g y = i t) : ∃ z, p z = y := by
+  have : y ∈ Set.range (pullback.fst g i) := by
+    rw [Scheme.Pullback.range_fst]
+    exact ⟨t, h.symm⟩
+  obtain ⟨z, rfl⟩ := this
+  exact ⟨sq.isoPullback.inv z, by rw [← Scheme.Hom.comp_apply, sq.isoPullback_inv_fst]⟩
+
+variable (V) in
+/-- A discrete valuation ring has two prime ideals. -/
+theorem eq_bot_or_eq_maximalIdeal (P : Ideal V) [hP : P.IsPrime] : P = ⊥ ∨ P = maximalIdeal V := by
+  by_cases h : P = ⊥
+  · exact .inl h
+  · exact .inr (IsLocalRing.eq_maximalIdeal (hP.isMaximal h))
+
+/-- **A line bundle over a discrete valuation ring that is trivial on the generic fibre** `Y_η` is
+trivial if the nonzero sections of its restriction to the fibre `Z` over some extension of the
+residue field vanish nowhere. -/
+theorem pic_eq_zero_of_genericFibre [IsProper g] {Yη : Scheme.{0}} [Nonempty Yη] {j : Yη ⟶ Y}
+    {rη : Yη ⟶ Sp (FractionRing V)}
+    (sqη : IsPullback j rη g (Sp.map (algebraMap V (FractionRing V))))
+    (hη : j.picMap (Y.pic N) = 0) {k : Type} [Field k] {φ : V →+* k}
+    (hφ : RingHom.ker φ = maximalIdeal V) {Z : Scheme.{0}} {p : Z ⟶ Y} {r : Z ⟶ Sp k}
+    (sq : IsPullback p r g (Sp.map φ))
+    (hZ : ∀ s : Z.Raw, (p.lineMap N).Reg s → s ≠ 0 → ∀ z, IsUnit (s z)) : Y.pic N = 0 := by
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible V
+  have : CompactSpace Y := (quasiCompact_iff_compactSpace (f := g)).mp inferInstance
+  have : QuasiSeparatedSpace Y := (quasiSeparated_iff_quasiSeparatedSpace (f := g)).mp inferInstance
+  -- a generator over the generic fibre
+  rw [Scheme.Hom.picMap_pic, Scheme.pic_eq_zero] at hη
+  obtain ⟨u, hu⟩ : ∃ u : Yη.Rawˣ, (j.lineMap N).Reg u.val := by
+    obtain ⟨u, hu⟩ := hη
+    have h : (Yη.principalLine u * j.lineMap N).Reg (u.val * u⁻¹.val) := by
+      rw [hu, Units.mul_inv]
+      exact LineBundle.regAt_one _
+    exact ⟨u⁻¹, LineBundle.reg_principalLine_mul.mp h⟩
+  let := Module.compHom N.toMod.Sections g.spSections
+  let := Module.compHom (j.map𝒪.lineMap N).toMod.Sections rη.spSections
+  have : Module.Finite V N.toMod.Sections := N.fp.finite_sections g
+  have hbc := ModSh.Map.isBC_sections_flat sqη (j.map𝒪.mapLine N)
+    (RingHom.flat_algebraMap_iff.mpr inferInstance) N.qc (fun y ↦ j.map𝒪.isBC_mapLine N y)
+  obtain ⟨a, m, ha, hm⟩ := exists_eq_smul_of_isBC hbc ((j.lineMap N).sectionOfReg u.val hu)
+  have hm' (y : Yη) : j.rawMap (fun x ↦ m x ()) y =
+      rη.spCoord (algebraMap V (FractionRing V) a) y * u.val y :=
+    congrArg (fun s : (j.lineMap N).toMod.Sections ↦ s y ()) hm
+  have hunit (y : Yη) : IsUnit (j.rawMap (fun x ↦ m x ()) y) := by
+    rw [hm']
+    exact (((IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
+      (mem_nonZeroDivisors_of_ne_zero ha)).isUnit.map rη.spCoord).map
+        (Pi.evalRingHom Yη.Os y)).mul (u.isUnit.map (Pi.evalRingHom Yη.Os y))
+  have hm0 : m ≠ 0 := by
+    rintro rfl
+    obtain ⟨y⟩ := ‹Nonempty Yη›
+    refine not_isUnit_zero (M₀ := Yη.Os y) ?_
+    have := hunit y
+    rwa [show (fun x ↦ (0 : N.toMod.Sections) x ()) = (0 : Y.Raw) from rfl, map_zero] at this
+  -- divide by the uniformizer
+  obtain ⟨n, t, rfl, ht⟩ := exists_eq_pow_smul hπ hm0
+  let τ : Y.Raw := fun x ↦ t x ()
+  have hτ : N.Reg τ := N.reg_sections t
+  have hgen (y : Yη) : IsUnit (τ (j y)) := by
+    have h₁ := (j.isUnit_rawMap _ _).mp (hunit y)
+    exact isUnit_of_mul_isUnit_right (x := g.spCoord (π ^ n) (j y)) h₁
+  have hsp (z : Z) : IsUnit (τ (p z)) := by
+    refine (p.isUnit_rawMap _ _).mp (hZ _ (hτ.pull p) (fun h0 ↦ ?_) z)
+    obtain ⟨v, hv, e⟩ := exists_eq_mul_of_rawMap_eq_zero hπ g hφ sq hτ h0
+    refine ht (N.sectionOfReg v hv) ?_
+    ext x
+    exact congrFun e x
+  have hall : IsUnit τ := Pi.isUnit_iff.mpr fun y ↦ by
+    let P : PrimeSpectrum V := g y
+    obtain h | h := eq_bot_or_eq_maximalIdeal V P.asIdeal
+    · obtain ⟨z, rfl⟩ := exists_apply_eq sqη y (⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum _)
+        (PrimeSpectrum.ext (h.trans
+          (Ideal.comap_bot_of_injective _ (IsFractionRing.injective V (FractionRing V))).symm))
+      exact hgen z
+    · obtain ⟨z, rfl⟩ := exists_apply_eq sq y (⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum _)
+        (PrimeSpectrum.ext (h.trans hφ.symm))
+      exact hsp z
+  obtain ⟨w, hw⟩ := hall
+  have hr : N.Reg w.val := hw ▸ hτ
+  rw [hr.eq_principalLine, Scheme.pic_principalLine]
+
 end Scheme
 
 end SectionConjecture.PicSeparated

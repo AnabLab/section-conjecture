@@ -13,8 +13,7 @@ general, restrict to the integral closed subschemes `Z ⊆ X`: the restriction o
 algebraically trivial, so it has degree `0` and the section either vanishes on `Z` or generates `L`
 at every point of `Z`. So the locus where the section generates `L` is stable under specialization
 and generization, hence empty or equal to `X`, as `X` is connected. If it is empty, the section is
-`0`, as `X` is reduced. (S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990,
-use this argument for 9.4/2.)
+`0`, as `X` is reduced.
 -/
 
 noncomputable section
