@@ -136,7 +136,7 @@ theorem isReduced_fibre_residueField [IsDiscreteValuationRing O] (𝒳 : X.Norma
       Spec (.of (S ⊗[O] ResidueField O)) :=
     pullbackSymmetry _ _ ≪≫ pullbackRightPullbackFstIso _ _ _ ≪≫
       pullback.congrHom hj rfl ≪≫ pullbackSpecIso O S (ResidueField O)
-  exact isReduced_of_isOpenImmersion e.hom
+  exact (isReduced_of_isOpenImmersion e.hom :)
 
 end SmoothProjCurve.NormalModel
 
