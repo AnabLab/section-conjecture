@@ -30,6 +30,7 @@ import SectionConjecture.PartI.CompleteSplit
 import SectionConjecture.PartI.MarkedTuple
 import SectionConjecture.PartI.MarkCurveDescent
 import SectionConjecture.PartI.MarkTransport
+import SectionConjecture.PartI.MarkRigidity
 import SectionConjecture.PartI.TowerSpace
 import SectionConjecture.PartI.MarkedTests
 import SectionConjecture.PartI.MarkedComparison
@@ -5095,12 +5096,13 @@ Then one geometric conjugate `a f a⁻¹` of `f` takes, modulo `Δ'`, the
 class of every element of the decomposition group of `W` that acts on `r` through
 `Gal(ℚ̄_p/ℚ_p)`.
 
-Proof sketch. The graph is `twistedMarkedGraph Z g₀ β` for a mark `Z` at a place `w` of `K`,
-with maximal domain. So `W` and `g₀⁻¹ Z.W` agree on `K̄ · F`, and they are conjugate by some
-`κ ∈ Gal(Ω_F/K̄ · F)` (`exists_smul_eq_of_agree_on_subfield`). Both residue maps have the maximal
-ideal as kernel and agree on `K̄ · F`. The residue field of `W` is algebraically closed and algebraic over
-that of `K̄ · F`. So after changing `κ` by a decomposition element over `K̄ · F`, the two residue
-maps agree on all of `W`. Now let `σ` act on `r` through `g`. Then `σ'' = g₀ κ σ κ⁻¹ g₀⁻¹` lies in
+Proof (`exists_conj_of_markedValuation`, PartI/MarkRigidity.lean). The graph is
+`twistedMarkedGraph Z g₀ β` for a mark `Z` at a place `w` of `K`, with maximal domain. So `W` and
+`g₀⁻¹ Z.W` agree on `K̄ · F`, and they are conjugate by some `κ ∈ Gal(Ω_F/K̄ · F)`
+(`exists_smul_eq_of_agree_on_subfield`). Both residue maps have the maximal ideal as kernel and
+agree on `K̄ · F`, so they have the same image (`exists_apply_eq_of_agree`). So after changing `κ`
+by a decomposition element over `K̄ · F` (`exists_galois_apply_eq_of_agree`), the two residue maps
+agree on all of `W`. Now let `σ` act on `r` through `g`. Then `σ'' = g₀ κ σ κ⁻¹ g₀⁻¹` lies in
 the decomposition group of `Z.W` and acts on `Z.r` through `β⁻¹ g β`. This element fixes `K_w`,
 since it fixes `K` and is continuous. By `MarkedPlace.equivariant`, some decomposition element `τ`
 with the same action has class `f(σ''|_K̄)`. Then `τ⁻¹ σ''` acts trivially on the residue field of
@@ -5108,9 +5110,7 @@ with the same action has class `f(σ''|_K̄)`. Then `τ⁻¹ σ''` acts triviall
 in the inertia group of a place over a place of `F/K`, hence in `inertiaKernel`. So `σ''` has
 class `f(σ''|_K̄)`, and `σ` has class `c⁻¹ f(σ''|_K̄) c`, where `c` is the class of `g₀ κ` and
 depends only on `(W, r)`. Since `f` is a homomorphism modulo `Δ'`, this is `a f(σ|_K̄) a⁻¹` modulo
-`Δ'`, for a geometric `a` determined by `c`.
-
-This needs further decomposition. -/
+`Δ'`, for a geometric `a` determined by `c`. -/
 theorem exists_conj_of_mem_markedResidueGraphs (hF : IsCurveFunctionField K F)
     {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     (hres : ∀ g, pi1Res K F (f g) = g)
@@ -5122,8 +5122,8 @@ theorem exists_conj_of_mem_markedResidueGraphs (hF : IsCurveFunctionField K F)
     ∃ a ∈ (pi1Res K F).ker, ∀ σ ∈ decompositionSubgroup F W,
       (∃ g : GQp p, ∀ z (hz : z ∈ W) (hz' : σ z ∈ W), r ⟨σ z, hz'⟩ = g (r ⟨z, hz⟩)) →
       (σ : Pi1 K F) * (a * f (res K F σ) * a⁻¹)⁻¹ ∈
-        (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
-  sorry
+        (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure :=
+  exists_conj_of_markedValuation hF hres hab W r hW hr
 
 /-- **The descent data preserve the class of the section at each odd place** (draft Lemma 8.2,
 `lem:graph`, cutjoint.tex l.133–134 and l.155–156: "Conjugation permutes the permitted places",
