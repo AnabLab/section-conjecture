@@ -30,6 +30,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [Approximation](../SectionConjecture/PartI/Approximation.lean) · [CohomologySpecialization](../SectionConjecture/PartI/CohomologySpecialization.lean) · [UniformIwasawa](../SectionConjecture/Standard/UniformIwasawa.lean) · [UniformQuotientRank](../SectionConjecture/PartI/UniformQuotientRank.lean)
 
+### §5 · [Which cohomology, ring and duality inputs suffice at one level?](Proof-GrowthInputs.md)
+
+[The fixed ramification set](../manuscript/splitglobal.tex#L83-L130) · [Integral classes and matrix ranks](../manuscript/splitglobal.tex#L185-L306) · [The unrestricted global class](../manuscript/splitglobal.tex#L483-L497)
+
 ### §5 · [How much global cohomology survives at one place?](Proof-FiniteLocalization.md)
 
 [Counting with finite coefficients](Proof-FiniteLocalization.md#2-the-image-at-one-completion-with-finite-coefficients) · [Uniform lifting loss](Proof-FiniteLocalization.md#3-the-loss-in-lifting-classes-is-bounded-for-this-cover) · [Rational duality](Proof-FiniteLocalization.md#4-check-of-the-integral-to-rational-identification-in-the-manuscript)
