@@ -54,11 +54,12 @@ theorem geometricallyReduced_Spec_map_of_isSeparable {k k' : Type} [Field k] [Fi
   have : _root_.IsReduced (Ω ⊗[k] k') := Algebra.FormallyUnramified.isReduced_of_field Ω _
   exact isReduced_of_isOpenImmersion (h.flip.isoPullback ≪≫ pullbackSpecIso k Ω k').hom
 
-/-- **Standard result.** Let `R` be a discrete valuation ring with fraction field `L` and residue
-field `κ`, and `Y → Spec R` a flat morphism. If the generic fibre `Y ×_R L` is integral and
-normal and the special fibre `Y ×_R κ` is reduced, then `Y` is integral and normal.
+/-- (Piece of N7, `NormalModel.isIntegral_stalkwiseNormal_baseChange`.) Let `R` be a discrete
+valuation ring with fraction field `L` and residue field `κ`, and `Y → Spec R` a flat morphism. If
+the generic fibre `Y ×_R L` is integral and normal and the special fibre `Y ×_R κ` is reduced, then
+`Y` is integral and normal.
 
-Proof in the literature. Let `ϖ` be a uniformizer; it is a nonzerodivisor on every local ring
+Proof. Let `ϖ` be a uniformizer; it is a nonzerodivisor on every local ring
 `A = 𝒪_{Y,y}` as `Y` is flat. The generic fibre is the open subscheme where `ϖ` is invertible, and
 the spectrum of `A[1/ϖ]` is the set of generalizations of `y` in it.
 * Integral: `A[1/ϖ] ≠ 0`, so every point generalizes into the irreducible generic fibre, and `Y`
@@ -69,8 +70,8 @@ the spectrum of `A[1/ϖ]` is the set of generalizations of `y` in it.
   fraction field is integral over `A`, write `z = r/ϖⁿ` with `n` minimal. If `n ≥ 1`, then
   `r/ϖ = ϖⁿ⁻¹z` is integral over `A`, and an equation of integral dependence multiplied by a
   power of `ϖ` gives `rᵏ ∈ ϖA`, so `r ∈ ϖA` as `A/ϖA` is reduced, against minimality.
-The reducedness half, for proper `Y`, is The Stacks Project, Lemma 37.26.6 (Tag 0C0D), by the
-same local argument; the normality half is the elementary argument above. Search:
+The Stacks Project, Lemma 37.26.6 (Tag 0C0D), proves the reducedness half for proper `Y` by the
+same local argument. Search:
 neither Mathlib nor TauCeti nor openai/math has a normality criterion over a discrete valuation
 ring. -/
 theorem isIntegral_stalkwiseNormal_of_flat_of_isReduced {R : Type} [CommRing R] [IsDomain R]
@@ -87,13 +88,13 @@ namespace SmoothProjCurve.NormalModel
 variable {K : Type} [Field K] {O : ValuationSubring K} {X : SmoothProjCurve K}
   {F : Type} [Field F] [Algebra K F]
 
-/-- **Standard result.** (Part of N1r of the split of S1, #1977.) Let `O` be a discrete valuation
-ring, `X` a smooth projective curve over its fraction field `K` with function field `F`, and `𝒳` a
-normal model of `X` over `O` such that every component of the special fibre has a valuation `v`
-with ramification index `1` over `O`: every value of `v` on `F^×` is a value on `K^×`. Then the
-special fibre `𝒳 ×_O κ(O)` is reduced.
+/-- (Piece of N7, `NormalModel.isIntegral_stalkwiseNormal_baseChange`; part of N1r of the split of
+S1, #1977.) Let `O` be a discrete valuation ring, `X` a smooth projective curve over its fraction
+field `K` with function field `F`, and `𝒳` a normal model of `X` over `O` such that every component
+of the special fibre has a valuation `v` with ramification index `1` over `O`: every value of `v` on
+`F^×` is a value on `K^×`. Then the special fibre `𝒳 ×_O κ(O)` is reduced.
 
-Proof in the literature. At the generic point `ξ` of a component, `𝒪_{𝒳,ξ} = v` and a uniformizer
+Proof. At the generic point `ξ` of a component, `𝒪_{𝒳,ξ} = v` and a uniformizer
 of `O` is a uniformizer of `v`, so the special fibre is reduced at `ξ` (`R₀`). `𝒳` is normal,
 hence `S₂`, and the special fibre is a Cartier divisor in it, so it is `S₁` and has no embedded
 points (the quotient of an `S₂` local ring by a nonzerodivisor is `S₁`). Reduced is `R₀` and
