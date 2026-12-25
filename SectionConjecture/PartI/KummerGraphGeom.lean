@@ -807,11 +807,10 @@ theorem IsLocalKummerPair.pushPull (hF : IsCurveFunctionField K F) (hg : 2 ≤ g
   -- `δ x` acts on `K̄ · F_n` and on `B_H` as `τ x` and `τB x`.
   have hU := geomStab_normal (s.comap ιG hιc) (localLevel (ρ.comp ιG) p hL b n)
   choose τ hτ using fun x ↦ exists_algEquiv_coverGeomField hF hcont hres (hab · · n) (δ x).2
-  choose τB hτB using fun x ↦ exists_ringEquiv_of_forall_mem (δ := (δ x : Gal(Ω F/F)))
-    (fun z hz ↦ apply_mem_levelCoverField hF hcont hres (fun g h ↦ hab g h n) hU (δ x).2 hz)
-    (fun z hz ↦ apply_mem_levelCoverField hF hcont hres (fun g h ↦ hab g h n) hU
+  choose τB hτB using fun x ↦ exists_algEquiv_of_forall_mem (δ x).2
+    (fun z hz ↦ apply_mem_levelCoverField_of_normal hF hcont hres (hab · · n) hU (δ x).2 hz)
+    (fun z hz ↦ apply_mem_levelCoverField_of_normal hF hcont hres (hab · · n) hU
       (inv_mem (δ x).2) hz)
-  have hτBc := fun x ↦ ringEquiv_algebraMap_of_mem_ker_res (δ x).2 (τB x) (hτB x)
   have hcomp : ∀ x z, τ x (algebraMap (levelCoverField f p n
       (geomStab (s.comap ιG hιc) (localLevel (ρ.comp ιG) p hL b n))) (coverGeomField f p n) z) =
       algebraMap _ (coverGeomField f p n) (τB x z) := fun x z ↦ Subtype.ext (by
@@ -821,8 +820,7 @@ theorem IsLocalKummerPair.pushPull (hF : IsCurveFunctionField K F) (hg : 2 ≤ g
   refine ⟨∏ x, Units.map (τB x : _ →* _) a, ∑ x, AbelKummer.transport (RingEquiv.refl (Kbar K F))
     (τ x).toRingEquiv (fun c ↦ (τ x).commutes c) D, ?_, ?_, ?_⟩
   · -- `p^m N(Σ δ D) = div (∏ δ a)`.
-    exact zsmul_divisorRestrict_sum_transport (hE n) _ Finset.univ (fun x ↦ (τ x).toRingEquiv) τB
-      (fun x c ↦ (τ x).commutes c) hτBc hcomp hND
+    exact zsmul_divisorRestrict_sum_transport (hE n) _ Finset.univ τ τB hcomp hND
   · -- `g(ι(Σ Σ δ D)) = e x`.
     obtain ⟨ε', hε'⟩ :=
       𝒞.exists_localKummer_autAction_eq_deckTate ι ιv 𝒢 hV j b n qZ 𝒥Z isoC 𝒥C φ hφ

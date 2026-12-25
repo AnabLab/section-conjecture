@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.CoordEndo
 import SectionConjecture.PartI.KummerDeck
+import SectionConjecture.PartI.KummerGaloisLocal
 import SectionConjecture.PartI.KummerPairsPush
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
 
@@ -17,19 +18,20 @@ deck transformations `[p^{b-1} w]` of `Z_n`.
   `Sh(N_W u)(σ) = Σ_δ Sh(u)(δ⁻¹ σ δ)` (`sum_quotient_levelStabRel`).
 * `HasShapiroKummer.prod_conj` and `HasShapiroKummer.pushPull`: so if `a` has the Kummer character
   `ζ^{Sh(u)}`, then `∏_δ δ a` has the Kummer character `ζ^{Sh(N_W u)}`.
+* `apply_mem_levelCoverField_of_normal`: `Gal(Ω/K̄ · F)` preserves `B_U` for normal `U`, such as
+  `Δ_H` (`geomStab_normal`), as it preserves `K̄ · F_n` (`apply_mem_coverGeomField`);
+  `zsmul_divisorRestrict_sum_transport`: so the norm equation `p^m N(D) = div a` passes to
+  `(Σ_δ δ D, ∏_δ δ a)`. These are the forms of `apply_mem_levelCoverField` and
+  `divisorRestrict_transport` (`KummerGaloisLocal.lean`) for automorphisms that need not fix `F_n`.
+* `sum_quotient_levelStabRel_eq_finsum`: under `θ`, `Δ_{H'}/Δ_H` is the image of `p^{b-1} W'` in
+  `T_{b,n}` (eq:smallE).
+* `AbelianVariety.baseChangePointEquiv_symm_map_pointHom`: an endomorphism and its base change
+  agree on points.
 
 Convention: translation by `t ∈ Δ_{H'}/Δ_H` is `Sh(t u)(σ) = Sh(u)(δ σ δ⁻¹)`, with the Kummer
 function `δ⁻¹ a`, for a lift `δ` of `t` (`Proof-QuotientNorm.md` §4, #2375;
 `HasShapiroKummer.levelDeckV_single`). So the term of `δ` above is the translation by `-t`;
 inversion permutes `Δ_{H'}/Δ_H`, so the sums are the same.
-* `apply_mem_levelCoverField`: `Gal(Ω/K̄ · F)` preserves `B_U` for normal `U`, such as `Δ_H`
-  (`geomStab_normal`), as it preserves `K̄ · F_n` (`apply_mem_coverGeomField`);
-  `zsmul_divisorRestrict_sum_transport`: so the norm equation `p^m N(D) = div a` passes to
-  `(Σ_δ δ D, ∏_δ δ a)`.
-* `sum_quotient_levelStabRel_eq_finsum`: under `θ`, `Δ_{H'}/Δ_H` is the image of `p^{b-1} W'` in
-  `T_{b,n}` (eq:smallE).
-* `AbelianVariety.baseChangePointEquiv_symm_map_pointHom`: an endomorphism and its base change
-  agree on points.
 -/
 
 noncomputable section
@@ -304,7 +306,7 @@ theorem HasShapiroKummer.pushPull {H' : Subgroup (Gamma ρ)} (h : H ≤ H')
     (δ : levelStab s H' ⧸ levelStabRel (H := H) (H' := H') s → (res K F).ker)
     (hδ : ∀ x, inclK (project K F p (δ x)) = ((x.out : levelStab s H') : geomKernel ρ))
     (ζ : ℕ → Ω F) {m : ℕ} (hζ : ζ m ^ p ^ m = 1) {E : IntermediateField (Kbar K F) (Ω F)}
-    (τ : levelStab s H' ⧸ levelStabRel (H := H) (H' := H') s → E ≃+* E)
+    (τ : levelStab s H' ⧸ levelStabRel (H := H) (H' := H') s → E ≃ₐ[Kbar K F] E)
     (hτ : ∀ x z, (τ x z : Ω F) = (δ x : Gal(Ω F/F)) z)
     {u : (levelEdgeCoeffs p s χ H m hρ hχ hH).V} {a : Eˣ}
     (ha : HasShapiroKummer s χ hD hρ hχ H hH hHG ζ m u ((a : E) : Ω F)) :
@@ -325,38 +327,28 @@ end Galois
 
 section Field
 
-variable {K F : Type} [Field K] [Field F] [Algebra K F] {p : ℕ}
+variable {K F : Type} [Field K] [Field F] [Algebra K F] {p : ℕ} {f : GK K F → Pi1 K F} {n : ℕ}
 
-/-- `δ ∈ Gal(Ω/K̄ · F)` preserves `L_U` for normal `U`, as conjugation by `δ` preserves
-`Gal(Ω/L_U)` (`conj_mem_geomPreimage_of_normal`). -/
-theorem apply_mem_levelField_of_normal {U : Subgroup (GeomProP K F p)} (hU : U.Normal)
-    {δ : Gal(Ω F/F)} (hδ : δ ∈ (res K F).ker) {x : Ω F} (hx : x ∈ levelField U) :
-    δ x ∈ levelField U := by
-  refine (IntermediateField.mem_fixedField_iff _ _).mpr fun σ hσ ↦ ?_
-  have h1 := (IntermediateField.mem_fixedField_iff _ _).mp hx _
-    (conj_mem_geomPreimage_of_normal hU hδ hσ)
-  rw [AlgEquiv.mul_apply, AlgEquiv.mul_apply] at h1
-  calc σ (δ x) = δ (δ⁻¹ (σ (δ x))) := by
-        rw [← AlgEquiv.mul_apply δ, mul_inv_cancel, AlgEquiv.one_apply]
-    _ = δ x := by rw [h1]
-
-variable {f : GK K F → Pi1 K F} {n : ℕ}
-
-/-- **`Gal(Ω/K̄ · F)` preserves `B_U = L_U ∩ K̄ · F_n`** for normal `U`
-(`apply_mem_levelField_of_normal`, `apply_mem_coverGeomField`). -/
-theorem apply_mem_levelCoverField [CharZero K] [CharZero F] (hF : IsCurveFunctionField K F)
+/-- **`Gal(Ω/K̄ · F)` preserves `B_U = L_U ∩ K̄ · F_n`** for normal `U`: `δ` preserves `L_U`, as
+conjugation by `δ` preserves `Gal(Ω/L_U)` (`apply_mem_levelField`,
+`conj_mem_geomPreimage_of_normal`), and `K̄ · F_n` (`apply_mem_coverGeomField`). Unlike in
+`apply_mem_levelCoverField`, `δ` need not fix `F_n`. -/
+theorem apply_mem_levelCoverField_of_normal [CharZero K] (hF : IsCurveFunctionField K F)
     [Fact p.Prime] (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
     {U : Subgroup (GeomProP K F p)} (hU : U.Normal) {δ : Gal(Ω F/F)} (hδ : δ ∈ (res K F).ker)
     {x : Ω F} (hx : x ∈ levelCoverField f p n U) : δ x ∈ levelCoverField f p n U := by
   obtain ⟨h1, h2⟩ := IntermediateField.mem_inf.mp hx
-  exact IntermediateField.mem_inf.mpr ⟨apply_mem_levelField_of_normal (U := U) hU hδ h1,
-    apply_mem_coverGeomField hF hcont hres hab hδ h2⟩
+  exact IntermediateField.mem_inf.mpr
+    ⟨apply_mem_levelField U (fun σ hσ ↦ conj_mem_geomPreimage_of_normal hU hδ hσ) h1,
+      apply_mem_coverGeomField hF hcont hres hab hδ h2⟩
 
-/-- The restriction to `E` of an automorphism `δ` of `Ω` such that `δ` and `δ⁻¹` preserve `E`. -/
-theorem exists_ringEquiv_of_forall_mem {E : IntermediateField (Kbar K F) (Ω F)}
-    {δ : Gal(Ω F/F)} (h : ∀ x ∈ E, δ x ∈ E) (h' : ∀ x ∈ E, δ⁻¹ x ∈ E) :
-    ∃ τ : E ≃+* E, ∀ z, (τ z : Ω F) = δ z :=
+/-- **The restriction of `δ ∈ Gal(Ω/K̄ · F)` to a field `K̄ ⊆ E ⊆ Ω`** that `δ` and `δ⁻¹`
+preserve: a `K̄`-automorphism of `E`, as `δ` fixes `K̄` (compare `exists_algEquiv_coverGeomField`
+for `E = K̄ · F_n`). -/
+theorem exists_algEquiv_of_forall_mem {E : IntermediateField (Kbar K F) (Ω F)}
+    {δ : Gal(Ω F/F)} (hδ : δ ∈ (res K F).ker) (h : ∀ x ∈ E, δ x ∈ E)
+    (h' : ∀ x ∈ E, δ⁻¹ x ∈ E) : ∃ φ : E ≃ₐ[Kbar K F] E, ∀ z, (φ z : Ω F) = δ z :=
   ⟨{ toFun := fun z ↦ ⟨δ z, h z z.2⟩
      invFun := fun z ↦ ⟨δ⁻¹ z, h' z z.2⟩
      left_inv := fun z ↦ Subtype.ext (by
@@ -366,53 +358,24 @@ theorem exists_ringEquiv_of_forall_mem {E : IntermediateField (Kbar K F) (Ω F)}
        change δ (δ⁻¹ (z : Ω F)) = z
        rw [← AlgEquiv.mul_apply, mul_inv_cancel, AlgEquiv.one_apply])
      map_mul' := fun z w ↦ Subtype.ext (map_mul δ (z : Ω F) w)
-     map_add' := fun z w ↦ Subtype.ext (map_add δ (z : Ω F) w) }, fun _ ↦ rfl⟩
+     map_add' := fun z w ↦ Subtype.ext (map_add δ (z : Ω F) w)
+     commutes' := fun c ↦ Subtype.ext (by
+       change δ (c : Ω F) = (c : Ω F)
+       rw [← res_apply_coe, MonoidHom.mem_ker.mp hδ, AlgEquiv.one_apply]) }, fun _ ↦ rfl⟩
 
-/-- An automorphism `τ` of a field `K̄ ⊆ E ⊆ Ω` that agrees with `δ ∈ Gal(Ω/K̄ · F)` fixes the
-constants `K̄`. -/
-theorem ringEquiv_algebraMap_of_mem_ker_res {E : IntermediateField (Kbar K F) (Ω F)}
-    {δ : Gal(Ω F/F)} (hδ : δ ∈ (res K F).ker) (τ : E ≃+* E) (hτ : ∀ z, (τ z : Ω F) = δ z)
-    (c : Kbar K F) :
-    τ (algebraMap (Kbar K F) E c) = algebraMap (Kbar K F) E (RingEquiv.refl (Kbar K F) c) := by
-  apply Subtype.ext
-  rw [hτ]
-  change δ (c : Ω F) = c
-  rw [← res_apply_coe, MonoidHom.mem_ker.mp hδ]
-  rfl
-
-/-- **Restriction of places commutes with transport**: if `τ` on `L` restricts to `τ_B` on
-`B ⊆ L`, both fixing the constants, then the place of `B` under `τ P` is `τ_B` of the place
-under `P` (`TauCeti.Place.restrict_eq_iff_integers_le`). -/
-theorem restrict_equivOfRingEquiv {k B L : Type*} [Field k] [Field B] [Field L] [Algebra k B]
-    [Algebra k L] [Algebra B L] [IsScalarTower k B L] [Algebra.IsIntegral B L] (τ : L ≃+* L)
-    (τB : B ≃+* B) (hτ : ∀ c, τ (algebraMap k L c) = algebraMap k L (RingEquiv.refl k c))
-    (hτB : ∀ c, τB (algebraMap k B c) = algebraMap k B (RingEquiv.refl k c))
-    (hcomp : ∀ z, τ (algebraMap B L z) = algebraMap B L (τB z)) (P : TauCeti.Place k L) :
-    (TauCeti.Place.equivOfRingEquiv (RingEquiv.refl k) τ hτ P).restrict k B =
-      TauCeti.Place.equivOfRingEquiv (RingEquiv.refl k) τB hτB (P.restrict k B) := by
-  rw [TauCeti.Place.restrict_eq_iff_integers_le]
-  intro z hz
-  rw [TauCeti.Place.mem_integers_iff, TauCeti.Place.valuation_equivOfRingEquiv] at hz ⊢
-  have hc : τ.symm (algebraMap B L z) = algebraMap B L (τB.symm z) := by
-    apply τ.injective
-    rw [hcomp, RingEquiv.apply_symm_apply, RingEquiv.apply_symm_apply]
-  rw [hc]
-  exact (TauCeti.Place.mem_integers_restrict_iff k B P (τB.symm z)).mp hz
-
-/-- **The norm of divisors commutes with transport** along automorphisms of `K̄ · F_n` and `B_U`
-that are compatible and fix the constants (`restrict_equivOfRingEquiv`). -/
-theorem divisorRestrict_transport (U : Subgroup (GeomProP K F p))
-    (τ : coverGeomField f p n ≃+* coverGeomField f p n)
-    (τB : levelCoverField f p n U ≃+* levelCoverField f p n U)
-    (hτ : ∀ c, τ (algebraMap (Kbar K F) (coverGeomField f p n) c) =
-      algebraMap (Kbar K F) (coverGeomField f p n) (RingEquiv.refl (Kbar K F) c))
-    (hτB : ∀ c, τB (algebraMap (Kbar K F) (levelCoverField f p n U) c) =
-      algebraMap (Kbar K F) (levelCoverField f p n U) (RingEquiv.refl (Kbar K F) c))
+/-- **The norm of divisors commutes with transport** along `K̄`-automorphisms `τ` of `K̄ · F_n` and
+`τ_B` of `B_U` with `τ|_{B_U} = τ_B` (`place_restrict_equivOfRingEquiv`). Unlike in
+`divisorRestrict_transport`, `τ` need not fix `F_n`. -/
+theorem divisorRestrict_transport_of_restrict (U : Subgroup (GeomProP K F p))
+    (τ : coverGeomField f p n ≃ₐ[Kbar K F] coverGeomField f p n)
+    (τB : levelCoverField f p n U ≃ₐ[Kbar K F] levelCoverField f p n U)
     (hcomp : ∀ z, τ (algebraMap (levelCoverField f p n U) (coverGeomField f p n) z) =
       algebraMap (levelCoverField f p n U) (coverGeomField f p n) (τB z))
     (D : TauCeti.Divisor (Kbar K F) (coverGeomField f p n)) :
-    divisorRestrict f p n U (AbelKummer.transport (RingEquiv.refl (Kbar K F)) τ hτ D) =
-      AbelKummer.transport (RingEquiv.refl (Kbar K F)) τB hτB (divisorRestrict f p n U D) := by
+    divisorRestrict f p n U (AbelKummer.transport (RingEquiv.refl (Kbar K F)) τ.toRingEquiv
+        (fun c ↦ τ.commutes c) D) =
+      AbelKummer.transport (RingEquiv.refl (Kbar K F)) τB.toRingEquiv (fun c ↦ τB.commutes c)
+        (divisorRestrict f p n U D) := by
   induction D using Finsupp.induction_linear with
   | zero => simp only [map_zero, divisorRestrict, Finsupp.mapDomain_zero]
   | add D E hD hE =>
@@ -420,21 +383,14 @@ theorem divisorRestrict_transport (U : Subgroup (GeomProP K F p))
     simp only [divisorRestrict, Finsupp.mapDomain_add] at hD hE ⊢
     rw [hD, hE, map_add]
   | single P m =>
-    simp only [divisorRestrict, AbelKummer.transport_single, Finsupp.mapDomain_single]
-    rw [restrict_equivOfRingEquiv τ τB hτ hτB hcomp P]
+    rw [AbelKummer.transport_single _ τ.toRingEquiv (fun c ↦ τ.commutes c), divisorRestrict,
+      Finsupp.mapDomain_single, divisorRestrict, Finsupp.mapDomain_single,
+      AbelKummer.transport_single _ τB.toRingEquiv (fun c ↦ τB.commutes c),
+      place_restrict_equivOfRingEquiv (RingEquiv.refl (Kbar K F)) τB.toRingEquiv τ.toRingEquiv
+        (fun c ↦ τB.commutes c) (fun c ↦ τ.commutes c) hcomp P]
 
-/-- The norm of divisors from `K̄ · F_n` to `B_U` preserves degrees: over the algebraically closed
-`K̄` every place has degree one. -/
-theorem degree_divisorRestrict [CharZero K] (hE : IsCurveFunctionField K (coverField f p n))
-    (U : Subgroup (GeomProP K F p)) (D : TauCeti.Divisor (Kbar K F) (coverGeomField f p n)) :
-    TauCeti.Divisor.degree (divisorRestrict f p n U D) = TauCeti.Divisor.degree D := by
-  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
-  rw [TauCeti.Divisor.degree_eq_weilDivisorDegree_of_isAlgClosed
-      (isFunctionField_levelCoverField U hE),
-    TauCeti.Divisor.degree_eq_weilDivisorDegree_of_isAlgClosed (isFunctionField_coverGeomField hE)]
-  simp [WeilDivisor.degree, divisorRestrict, Finsupp.degree_mapDomain]
-
-/-- A divisor `D` of `K̄ · F_n` with `N • N(D)` principal, `N ≠ 0`, has degree zero. -/
+/-- A divisor `D` of `K̄ · F_n` with `N • N(D)` principal, `N ≠ 0`, has degree zero
+(`degree_divisorRestrict`). -/
 theorem degree_eq_zero_of_zsmul_divisorRestrict [CharZero K]
     (hE : IsCurveFunctionField K (coverField f p n)) (U : Subgroup (GeomProP K F p))
     {D : TauCeti.Divisor (Kbar K F) (coverGeomField f p n)} {N : ℤ} (hN : N ≠ 0)
@@ -443,43 +399,39 @@ theorem degree_eq_zero_of_zsmul_divisorRestrict [CharZero K]
       TauCeti.Divisor.principal (isFunctionField_levelCoverField U hE) a) :
     TauCeti.Divisor.degree D = 0 := by
   have h1 := congrArg TauCeti.Divisor.degree h
-  rw [map_zsmul, TauCeti.Divisor.degree_principal, degree_divisorRestrict hE, smul_eq_mul] at h1
+  rw [map_zsmul, TauCeti.Divisor.degree_principal, degree_divisorRestrict U hE, smul_eq_mul] at h1
   exact (mul_eq_zero.mp h1).resolve_left hN
 
 /-- **Norms of conjugate divisors**: if `N • N(D) = div a` for the norm `N(·)` to `B_U`
-(`divisorRestrict`), and automorphisms `τ_i` of `K̄ · F_n` restrict to `τB_i` on `B_U`, all fixing
-the constants, then `N • N(Σ_i τ_i D) = div (∏_i τB_i a)` (`divisorRestrict_transport`,
+(`divisorRestrict`), and `K̄`-automorphisms `τ_i` of `K̄ · F_n` restrict to `τB_i` on `B_U`, then
+`N • N(Σ_i τ_i D) = div (∏_i τB_i a)` (`divisorRestrict_transport_of_restrict`,
 `AbelKummer.transport_principal`). -/
 theorem zsmul_divisorRestrict_sum_transport [CharZero K]
     (hE : IsCurveFunctionField K (coverField f p n)) (U : Subgroup (GeomProP K F p))
-    {ι : Type*} (S : Finset ι) (τ : ι → coverGeomField f p n ≃+* coverGeomField f p n)
-    (τB : ι → levelCoverField f p n U ≃+* levelCoverField f p n U)
-    (hτ : ∀ i c, τ i (algebraMap (Kbar K F) (coverGeomField f p n) c) =
-      algebraMap (Kbar K F) (coverGeomField f p n) (RingEquiv.refl (Kbar K F) c))
-    (hτB : ∀ i c, τB i (algebraMap (Kbar K F) (levelCoverField f p n U) c) =
-      algebraMap (Kbar K F) (levelCoverField f p n U) (RingEquiv.refl (Kbar K F) c))
+    {ι : Type*} (S : Finset ι) (τ : ι → coverGeomField f p n ≃ₐ[Kbar K F] coverGeomField f p n)
+    (τB : ι → levelCoverField f p n U ≃ₐ[Kbar K F] levelCoverField f p n U)
     (hcomp : ∀ i z, τ i (algebraMap (levelCoverField f p n U) (coverGeomField f p n) z) =
       algebraMap (levelCoverField f p n U) (coverGeomField f p n) (τB i z))
     {D : TauCeti.Divisor (Kbar K F) (coverGeomField f p n)} {N : ℤ}
     {a : (levelCoverField f p n U)ˣ}
     (h : N • divisorRestrict f p n U D =
       TauCeti.Divisor.principal (isFunctionField_levelCoverField U hE) a) :
-    N • divisorRestrict f p n U
-        (∑ i ∈ S, AbelKummer.transport (RingEquiv.refl (Kbar K F)) (τ i) (hτ i) D) =
+    N • divisorRestrict f p n U (∑ i ∈ S, AbelKummer.transport (RingEquiv.refl (Kbar K F))
+        (τ i).toRingEquiv (fun c ↦ (τ i).commutes c) D) =
       TauCeti.Divisor.principal (isFunctionField_levelCoverField U hE)
         (∏ i ∈ S, Units.map (τB i : levelCoverField f p n U →* levelCoverField f p n U) a) := by
-  have hsum : divisorRestrict f p n U
-      (∑ i ∈ S, AbelKummer.transport (RingEquiv.refl (Kbar K F)) (τ i) (hτ i) D) =
-      ∑ i ∈ S, divisorRestrict f p n U
-        (AbelKummer.transport (RingEquiv.refl (Kbar K F)) (τ i) (hτ i) D) :=
+  have hsum : divisorRestrict f p n U (∑ i ∈ S, AbelKummer.transport (RingEquiv.refl (Kbar K F))
+      (τ i).toRingEquiv (fun c ↦ (τ i).commutes c) D) =
+      ∑ i ∈ S, divisorRestrict f p n U (AbelKummer.transport (RingEquiv.refl (Kbar K F))
+        (τ i).toRingEquiv (fun c ↦ (τ i).commutes c) D) :=
     Finsupp.mapDomain_finsetSum
   rw [hsum, Finset.smul_sum]
-  have hterm : ∀ i, N • divisorRestrict f p n U
-      (AbelKummer.transport (RingEquiv.refl (Kbar K F)) (τ i) (hτ i) D) =
+  have hterm : ∀ i, N • divisorRestrict f p n U (AbelKummer.transport
+      (RingEquiv.refl (Kbar K F)) (τ i).toRingEquiv (fun c ↦ (τ i).commutes c) D) =
       TauCeti.Divisor.principal (isFunctionField_levelCoverField U hE)
         (Units.map (τB i : levelCoverField f p n U →* levelCoverField f p n U) a) := fun i ↦ by
-    rw [divisorRestrict_transport U (τ i) (τB i) (hτ i) (hτB i) (hcomp i) D, ← map_zsmul, h,
-      AbelKummer.transport_principal]
+    rw [divisorRestrict_transport_of_restrict U (τ i) (τB i) (hcomp i) D, ← map_zsmul, h]
+    exact AbelKummer.transport_principal _ _ _ _ _
   rw [Finset.sum_congr rfl fun i _ ↦ hterm i]
   simp only [TauCeti.Divisor.principal, ofMul_prod, map_sum]
 
