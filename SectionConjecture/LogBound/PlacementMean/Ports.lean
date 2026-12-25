@@ -5,8 +5,8 @@ import OAI.NumberTheory.Transcendence.PeriodBounds.FlagTests.Width
 /-!
 # The operators of the template are permutation gates
 
-Lemma 22.1 (`lem:compile5`), Addendum (W3)–(W4), P4 (a) of the plan on #2100. The proof of the
-lemma leaves "one common initial product with permutations absorbed in the gates" (trmean.tex
+Lemma 22.1 (`lem:compile5`), Addendum (W3)–(W4), P4 (a) of the plan on #2100. The proof of
+the lemma leaves "one common initial product with permutations absorbed in the gates" (trmean.tex
 l. 75–76). In the gate system `Safe m` of a valued scale, for instance of a price system, the
 slot swaps `gate` are permutation gates, and `extend` and `leaf` take permutation gates to
 permutation gates. Hence each gate `operators s n i` of the doubling construction is the
