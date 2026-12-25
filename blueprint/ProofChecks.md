@@ -18,11 +18,21 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`MetroRed`](../SectionConjecture/PartI/MetroRed.lean) · [`SplitNorm`](../SectionConjecture/PartI/SplitNorm.lean) · [`SplitRank`](../SectionConjecture/PartI/SplitRank.lean)
 
+### §§4–5 · [Which field gives the Kummer norm at a completion?](Proof-QuotientNorm.md)
+
+[splitlocal](../manuscript/splitlocal.tex) · [splitglobal](../manuscript/splitglobal.tex)
+
+[KummerGraphGeom](../SectionConjecture/PartI/KummerGraphGeom.lean) · [KummerPairs](../SectionConjecture/PartI/KummerPairs.lean) · [LocalCoverQuotient](../SectionConjecture/PartI/LocalCoverQuotient.lean)
+
 ### §5 · [How many classes at a finite level come from integral classes on the tower?](Proof-CohomologySpecialization.md)
 
 [splitglobal](../manuscript/splitglobal.tex)
 
 [Approximation](../SectionConjecture/PartI/Approximation.lean) · [CohomologySpecialization](../SectionConjecture/PartI/CohomologySpecialization.lean) · [UniformIwasawa](../SectionConjecture/Standard/UniformIwasawa.lean) · [UniformQuotientRank](../SectionConjecture/PartI/UniformQuotientRank.lean)
+
+### §5 · [How much global cohomology survives at one place?](Proof-FiniteLocalization.md)
+
+[Counting with finite coefficients](Proof-FiniteLocalization.md#2-the-image-at-one-completion-with-finite-coefficients) · [Uniform lifting loss](Proof-FiniteLocalization.md#3-the-loss-in-lifting-classes-is-bounded-for-this-cover) · [Rational duality](Proof-FiniteLocalization.md#4-check-of-the-integral-to-rational-identification-in-the-manuscript)
 
 ### §5 · [How one regular pairing gives growth at every sufficiently large new level](Proof-GlobalTower.md)
 
@@ -32,15 +42,27 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 ### §§6–9 · [Where (L) enters and how the local points give one global conjugator](Proof-LogToPoint.md)
 
+[The local section theorem and descent of marks](Proof-LocalMarks.md) checks the full local splittings, the abelian comparison and the extra descent at places over 2.
+
 [exactintro](../manuscript/exactintro.tex) · [cuttest](../manuscript/cuttest.tex) · [layerfinite](../manuscript/layerfinite.tex) · [cutjoint](../manuscript/cutjoint.tex) · [genapp](../manuscript/genapp.tex)
 
 [`Omit`](../SectionConjecture/PartI/Omit.lean) · [`OmissionLevel`](../SectionConjecture/PartI/OmissionLevel.lean) · [`Main`](../SectionConjecture/PartI/Main.lean) · [`Statement`](../SectionConjecture/Statement.lean)
+
+### §7 · [Which fibre bounds enter the Zilber–Pink input and which enter the finite pushdown?](Proof-PrefixFibres.md)
+
+[layerfinite](../manuscript/layerfinite.tex) · [Phase 2](Phase2.md)
+
+[ZPOpen](../SectionConjecture/PartI/ZPOpen.lean) · [FiberDimension](../SectionConjecture/Standard/FiberDimension.lean) · [PrefixSequence](../SectionConjecture/Phase2/PrefixSequence.lean) · [PrefixSequenceLow](../SectionConjecture/Phase2/PrefixSequenceLow.lean)
 
 ### §§10–12 · [How to keep one projection, one closed point and one jet dimension](Proof-DivisionPoints.md)
 
 [trperiod](../manuscript/trperiod.tex) · [fxgrid](../manuscript/fxgrid.tex)
 
 [`Kummer`](../SectionConjecture/LogBound/Kummer.lean) · [`Packets`](../SectionConjecture/LogBound/Packets.lean) · [`Codimension`](../SectionConjecture/LogBound/RationalJets/Codimension.lean)
+
+### §§12–14 and 17 · [Which ranks can be fixed across the lifts?](Proof-LiftRanks.md)
+
+[Jet comparisons](Proof-LiftRanks.md#4-two-independent-comparisons-of-jets) · [Uniform omitted index](Proof-LiftRanks.md#5-the-omitted-hodge-index)
 
 ### §§13–14 · [Why the entire arc jet, the geometric spread and the matched coefficient flags work together](Proof-ArcFlags.md)
 
@@ -58,11 +80,25 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Table`](../SectionConjecture/LogBound/RankTests/Table.lean) · [`Simultaneous`](../SectionConjecture/LogBound/JointPlan/Centres/Simultaneous.lean) · [`Markers`](../SectionConjecture/LogBound/JointPlan/Markers.lean) · [`Tables`](../SectionConjecture/LogBound/JointPlan/Tables.lean)
 
+### §§14 and 17 · [Which frame bounds hold uniformly on the grids of the selected lifts?](Proof-GridProfiles.md)
+
+[The inverse ramp](Proof-GridProfiles.md#1-the-cost-of-the-constant-jet) · [Uniform output sections](Proof-GridProfiles.md#2-one-bound-for-the-four-active-retractions) · [Choosing profiles and identifying distances](Proof-GridProfiles.md#4-where-the-measurements-enter)
+
 ### §§15–17 · [How the five comparisons, the common law and the translated tests force the numerical contradiction](Proof-Metric.md)
 
 [pometric](../manuscript/pometric.tex) · [poread](../manuscript/poread.tex) · [trrank](../manuscript/trrank.tex) · [trlist](../manuscript/trlist.tex)
 
 [`Comparison`](../SectionConjecture/LogBound/Comparison.lean) · [`RankTable`](../SectionConjecture/LogBound/RankTable.lean) · [`Numerical`](../SectionConjecture/LogBound/Numerical.lean) · [`Obstruction`](../SectionConjecture/LogBound/Obstruction.lean)
+
+### §§14, 17, 21 and 23.8 · [How the two profiles measure the supplied grid](Proof-ProbeGrids.md)
+
+[trperiod](../manuscript/trperiod.tex) · [pometric](../manuscript/pometric.tex) · [trsync](../manuscript/trsync.tex)
+
+[`Frame.Samples`](../SectionConjecture/LogBound/JointPlan/Centres.lean) · [`Probes`](../SectionConjecture/LogBound/MeasuredFlags/Probes.lean)
+
+### §§14 and 17 · [Why the same measurements work at every positive integral rate](Proof-ProbeRate.md)
+
+[`Tables`](../SectionConjecture/LogBound/JointPlan/Tables.lean) · [`Layer`](../SectionConjecture/LogBound/GridInputs/Assembly.lean) · [`PreservesZero`](../SectionConjecture/LogBound/Active/Vanishing.lean)
 
 ### §§18, 21 and Appendix B · [How the scalar switches, shared roots and joint actions give the four receiver comparisons](Proof-ScalarJunction.md)
 
@@ -82,6 +118,12 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Charts`](../SectionConjecture/LogBound/BoundaryCosts/Charts.lean) · [`Recovery`](../SectionConjecture/LogBound/PhaseTests/Recovery.lean) · [`Replica`](../SectionConjecture/LogBound/PhaseTests/Replica.lean)
 
+### §22 · [How one product of wires supplies the two actual operands](Proof-TemplateProducts.md)
+
+[trmean](../manuscript/trmean.tex) · [W1–W4](../manuscript/Addendum-Sections-covers-and-abelian-logarithms.tex#L1194-L1223)
+
+[Receiver](../SectionConjecture/LogBound/MarkedWindows/TemplateCosts.lean) · [Complex place](../SectionConjecture/LogBound/PassiveWindows/TemplateCosts.lean) · [Placement mean](../SectionConjecture/LogBound/PlacementMean/Expansion.lean)
+
 ### §22 · [Why the negative term admits a comparison on a fixed abelian variety](Proof-InternalTrace.md)
 
 [trmean](../manuscript/trmean.tex) · [flagpivot](../manuscript/flagpivot.tex) · [fulltracebody](../manuscript/fulltracebody.tex) · [trmark](../manuscript/trmark.tex)
@@ -100,11 +142,19 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Inputs`](../SectionConjecture/LogBound/TorusSelection/Inputs.lean) · [`Existence`](../SectionConjecture/LogBound/JointInputs/Existence.lean) · [`Replica`](../SectionConjecture/LogBound/JointInputs/Replica.lean)
 
+### §23.8 and Appendix A · [What has to be proved on one successful schedule?](Proof-Schedule.md)
+
+[`measured_lists`](../SectionConjecture/LogBound/TorusSelection/MeasuredLists.lean) · [`OnGridLeaf`](../SectionConjecture/LogBound/CatalogueLevels/MeasuredLeaf.lean) · [`Measures`](../SectionConjecture/LogBound/RecoveredTables/Registered.lean)
+
 ### §§1 and 24 · [How the comparisons give (L) and how (L) enters the full point map](Proof-Assembly.md)
 
 [exactintro](../manuscript/exactintro.tex) · [trlist](../manuscript/trlist.tex) · [trchoice](../manuscript/trchoice.tex) · [trsync](../manuscript/trsync.tex) · [trend](../manuscript/trend.tex)
 
 [`Statement`](../SectionConjecture/LogBound/Statement.lean) · [`Main`](../SectionConjecture/LogBound/Main.lean) · [`Existence`](../SectionConjecture/LogBound/JointInputs/Existence.lean) · [`Main`](../SectionConjecture/PartI/Main.lean) · [`Pi1`](../SectionConjecture/Curves/Pi1.lean) · [`Statement`](../SectionConjecture/Statement.lean)
+
+### Formalization notes on §§19, 21, 23 and Appendix A · [How can the window comparison use the original disk scale?](Proof-NativePanel.md)
+
+[Auxiliary estimate](Proof-NativePanel.md#2-change-units-only-in-the-auxiliary-estimate) · [Uniform accuracy](Proof-NativePanel.md#3-a-uniform-choice-for-the-whole-book)
 
 ### Formalization notes on §§14, 16, 20–23 · [How to match reading units, paired labels and exact scores](Proof-ReceiverUnits.md)
 
@@ -125,6 +175,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 [trperiod](../manuscript/trperiod.tex) · [trmark](../manuscript/trmark.tex) · [trmean](../manuscript/trmean.tex) · [trsync](../manuscript/trsync.tex)
 
 [Constants](../SectionConjecture/LogBound/MarkedCentres/Constants.lean) · [Receivers](../SectionConjecture/LogBound/MarkedCentres/Receivers.lean) · [Embedding](../SectionConjecture/LogBound/PeriodBoxes/Embedding.lean) · [Schedule](../SectionConjecture/LogBound/JointInputs/Schedule.lean)
+
+### Formalization notes on §§14–17 · [Which polynomial coefficients enter the path substitution?](Proof-PolynomialCoordinates.md)
+
+[Integral conversion](Proof-PolynomialCoordinates.md#3-integral-conversion-and-where-to-put-it) · [Rank charts](Proof-PolynomialCoordinates.md#4-three-uses-in-the-rank-charts) · [Varying probe](Proof-PolynomialCoordinates.md#5-the-varying-probe-still-reads-the-actual-polynomial)
 
 ### Formalization notes on §§12–18 and 20 · [How early can the column counts and the band width be fixed?](Proof-Bands.md)
 
@@ -153,6 +207,8 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 [CompiledMarked](../SectionConjecture/LogBound/FullRows/CompiledMarked.lean) · [ArcGates](../SectionConjecture/LogBound/ArcGates/Monomials.lean) · [Aligned](../SectionConjecture/LogBound/TerminalFrames/Aligned.lean)
 
 ### Formalization notes on §§17–18 and 21–23 · [Which coordinates and modes belong to the shared scalar transport?](Proof-OrdinaryRun.md)
+
+[Keeping the extra polynomial characters](Proof-ExtraCharacters.md) checks the endpoint fields at infinity and the zero and positive taps at the finite receiver.
 
 [§10](Proof-OrdinaryRun.md#10-does-a-passive-factor-require-a-product-state) keeps the full state across passive coordinates and checks which labels are read at the zero and heated sites. [§11](Proof-OrdinaryRun.md#11-does-the-arc-estimate-cover-the-common-time-coordinate) checks the separate constant and variable time estimates. [§12](Proof-OrdinaryRun.md#12-can-the-second-correction-remove-a-monomial-of-the-first) checks support inclusion and identifies the fixed code for the receiver. [§13](Proof-OrdinaryRun.md#13-how-do-the-actual-products-give-one-transport-for-all-five-tests) constructs one transport and checks why the final correction must stay at H. [§14](Proof-OrdinaryRun.md#14-which-reset-puts-the-receiver-readings-in-the-compiled-windows) checks the reset, the enumeration and the two root mean square bounds for the same population. [§15](Proof-OrdinaryRun.md#15-which-matrix-is-repeated-across-the-retained-frequencies) identifies the actual terminal matrix in every frequency block, including the surviving diagonal.
 

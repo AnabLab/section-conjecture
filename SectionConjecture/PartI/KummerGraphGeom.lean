@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.KummerDeck
+import SectionConjecture.PartI.KummerGaloisLocal
 import SectionConjecture.PartI.MetroComparisonLocal
 import SectionConjecture.PartI.SplitField.Point
 import SectionConjecture.Standard.GaloisLocalization
@@ -443,7 +444,96 @@ theorem IsLocalKummerPair.galois (hres : ∀ g, pi1Res K F (f g) = g)
     IsLocalKummerPair 𝒞 s χ hD hρ hχ ι hE ιG hιc hL b ζ n m hH g
       ((QuotientGroup.mk y : OuterPullback (ρ.comp ιG) ⧸ geomKernel (ρ.comp ιG)) • u)
       (TateModule.levelMap (A.map (OuterPullback.proj (ρ.comp ιG) y).toAlgHom) m x) := by
-  sorry
+  obtain ⟨a, D, hD₁, hD₂, hD₃⟩ := h
+  set σ := OuterPullback.proj (ρ.comp ιG) y
+  obtain ⟨γ, hγ⟩ := QuotientGroup.mk'_surjective (inertiaKernel K F)
+    (f (Standard.decompHom ιv σ))
+  have hγ' : (γ : Pi1 K F) = f (Standard.decompHom ιv σ) := hγ
+  have hgγ : res K F γ = Standard.decompHom ιv σ := (congrArg (pi1Res K F) hγ').trans (hres _)
+  have hx₀ : OuterPullback.proj ρ (toDescended ρ (π.comp (pi1Res K F)) hπ (γ : Pi1 K F)) =
+      ιG σ := by
+    rw [proj_toDescended, MonoidHom.comp_apply,
+      show pi1Res K F (γ : Pi1 K F) = res K F γ from rfl, hgγ, hιG]
+    rfl
+  -- `y₀ ∈ Π_v`: the image of `γ` in `Π`, over `σ ∈ G_k`
+  let y₀ : OuterPullback (ρ.comp ιG) :=
+    ⟨(OuterPullback.act ρ (toDescended ρ (π.comp (pi1Res K F)) hπ (γ : Pi1 K F)), σ),
+      (OuterPullback.mk_act ρ _).trans (congrArg ρ hx₀)⟩
+  have hy₀ : OuterPullback.act (ρ.comp ιG) y₀ = conjAut K F p (γ : Pi1 K F) := rfl
+  have hmk : (QuotientGroup.mk y : OuterPullback (ρ.comp ιG) ⧸ geomKernel (ρ.comp ιG)) =
+      QuotientGroup.mk y₀ := by
+    refine QuotientGroup.eq.mpr ?_
+    rw [geomKernel, ← OuterPullback.ker_proj, MonoidHom.mem_ker, map_mul, map_inv]
+    exact inv_mul_cancel σ
+  have hy₀H : AbelianSplitting.toGammaHom (ρ.comp ιG) (s.comap ιG hιc) y₀ ∈
+      localLevel (ρ.comp ιG) p hL b n := by
+    have hleft : (s.toHom (OuterPullback.comap ρ ιG y₀)).left = 1 := by
+      rw [show OuterPullback.comap ρ ιG y₀ =
+          toDescended ρ (π.comp (pi1Res K F)) hπ (γ : Pi1 K F) from
+        OuterPullback.ext ρ rfl hx₀.symm, hγ', hs]
+      rfl
+    have hinr : (s.comap ιG hιc).toHom y₀ = SemidirectProduct.inr σ :=
+      SemidirectProduct.ext hleft rfl
+    change toGamma (ρ.comp ιG) ((s.comap ιG hιc).toHom y₀) ∈ _
+    rw [hinr]
+    exact gammaLevel_le_localLevel hL b n (inr_mem_gammaLevel n _)
+  have hfix (z : Ω F) (hz : z ∈ coverField f p n) : γ z = z :=
+    apply_eq_of_mem_coverSubgroup (hγ' ▸ mem_coverSubgroup f p n _) hz
+  have hU : ∀ τ ∈ geomPreimage K F p
+      (geomStab (s.comap ιG hιc) (localLevel (ρ.comp ιG) p hL b n)),
+      γ⁻¹ * τ * γ ∈ geomPreimage K F p
+        (geomStab (s.comap ιG hιc) (localLevel (ρ.comp ιG) p hL b n)) :=
+    fun τ hτ ↦ conj_mem_geomPreimage_of_act hy₀ hy₀H hτ
+  have hU' : ∀ τ ∈ geomPreimage K F p
+      (geomStab (s.comap ιG hιc) (localLevel (ρ.comp ιG) p hL b n)),
+      γ * τ * γ⁻¹ ∈ geomPreimage K F p
+        (geomStab (s.comap ιG hιc) (localLevel (ρ.comp ιG) p hL b n)) := by
+    intro τ hτ
+    have h := conj_mem_geomPreimage_of_act (γ := γ⁻¹) (y := y₀⁻¹)
+      (by rw [map_inv, hy₀, QuotientGroup.mk_inv, map_inv])
+      (by rw [map_inv]; exact inv_mem hy₀H) hτ
+    rwa [inv_inv] at h
+  have := isFractionRing_coverGeomField (hE n)
+  have hp : 0 < p ^ m := pow_pos (Fact.out : p.Prime).pos m
+  let τB := levelCoverFieldConj _ (hE n) γ hU hU' hfix
+  refine ⟨Units.map (τB : _ →* _) a,
+    AbelKummer.transport (res K F γ).toRingEquiv (ConstantExtension.extendConstants
+      (E := coverField f p n) (L := coverGeomField f p n) (res K F γ))
+      (ConstantExtension.extendConstants_algebraMap_const _) D, ?_, ?_, ?_⟩
+  · rw [divisorRestrict_transport (hE n) γ hU hU' hfix, ← map_zsmul, hD₁,
+      AbelKummer.transport_principal]
+  · have hdeg : TauCeti.Divisor.degree D = 0 := by
+      have h1 := congrArg TauCeti.Divisor.degree hD₁
+      rw [map_zsmul, TauCeti.Divisor.degree_principal, smul_eq_mul,
+        degree_divisorRestrict
+          (geomStab (s.comap ιG hιc) (localLevel (ρ.comp ιG) p hL b n)) (hE n)] at h1
+      exact (mul_eq_zero.mp h1).resolve_left (by exact_mod_cast hp.ne')
+    rw [abelSum_coverAbel_transport 𝒞 ι hE n _ D hdeg, TateModule.levelMap_apply, ← hD₂, ← hg,
+      ← SAV.AbVar.map_comp, ← SAV.AbVar.map_comp, hgγ]
+    congr 3
+    refine AlgHom.ext fun c ↦ ?_
+    simp [AlgEquiv.autCongr_apply]
+  · have hζK : ζ m ∈ Kbar K F :=
+      mem_algebraicClosure_iff.mpr (IsAlgebraic.of_pow hp (by rw [hζ]; exact isAlgebraic_one))
+    have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+    have : CharZero (Kbar K F) :=
+      charZero_of_injective_algebraMap (algebraMap K (Kbar K F)).injective
+    have : NeZero ((p : ℕ) : Kbar K F) := ⟨Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero⟩
+    have : ∀ i, HasEnoughRootsOfUnity (Kbar K F) (p ^ i) := fun i ↦ inferInstance
+    have hγζ : γ (ζ m) = ζ m ^ (PadicInt.toZModPow m
+        (((χ.comp ιG) (OuterPullback.proj (ρ.comp ιG) y₀) : ℤ_[p]ˣ) : ℤ_[p])).val := by
+      have h1 := cyclotomicCharacter.spec p (res K F γ).toRingEquiv (⟨ζ m, hζK⟩ : Kbar K F)
+        (n := m) (Subtype.ext (by simpa using hζ))
+      rw [MonoidHom.comp_apply, show OuterPullback.proj (ρ.comp ιG) y₀ = σ from rfl, hιG,
+        MonoidHom.comp_apply]
+      change _ = ζ m ^ (PadicInt.toZModPow m
+        ((χ (π (Standard.decompHom ιv σ)) : ℤ_[p]ˣ) : ℤ_[p])).val
+      rw [← hgγ, hcyc]
+      exact (res_apply_coe K F γ ⟨ζ m, hζK⟩).symm.trans
+        ((congrArg Subtype.val h1).trans (by simp))
+    rw [hmk]
+    exact HasShapiroKummer.map_of_act (χ.comp ιG) hD (hρ.comp hιc) (hχ.comp hιc) hH _ hy₀ hy₀H
+      ζ hζ hγζ hD₃
 
 /-- **`N_W` on local Kummer pairs is the sum of the deck transformations `[p^{b-1} w]` of `Z_n`**
 (draft §5, splitglobal.tex l.174–183; splitlocal.tex l.58–70, eq:smallE). In the setting of
