@@ -1,6 +1,7 @@
 import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.Topology.Algebra.Ring.Basic
 import SectionConjecture.Phase2.CollarTransfer
+import SectionConjecture.Foundations.RankOneValuation
 
 /-!
 # Approximation of analytic collar roots
@@ -104,50 +105,6 @@ theorem valuation_le_pow_of_norm_le_pow {R A M Γ₀ : Type*} [CommRing R] [Semi
       _ ≤ v (j (c : R)) * v (j (c : R)) ^ n := mul_le_mul' le_rfl (ih _ hx')
       _ = v (j (c : R)) ^ (n + 1) := (pow_succ' _ _).symm
 
-/-- In a rank-one valuation ring, an element with bounded powers is integral. -/
-theorem mem_of_forall_mul_pow_mem {M : Type*} [Field M] {V : ValuationSubring M}
-    (hV : IsCoatom V) {c x : M} (hc : c ≠ 0) (h : ∀ n : ℕ, c * x ^ (n + 1) ∈ V) : x ∈ V := by
-  by_contra hx
-  have hx0 : x ≠ 0 := by
-    rintro rfl
-    exact hx V.zero_mem
-  obtain ⟨u, huV, hux⟩ : ∃ u ∈ V, u * x = 1 :=
-    ⟨x⁻¹, (V.mem_or_inv_mem x).resolve_left hx, inv_mul_cancel₀ hx0⟩
-  obtain ⟨d, hdc⟩ : ∃ d, d * c = 1 := ⟨c⁻¹, inv_mul_cancel₀ hc⟩
-  let S : Subring M :=
-    { carrier := {y | ∃ n : ℕ, u ^ n * y ∈ V}
-      zero_mem' := ⟨0, by rw [mul_zero]; exact V.zero_mem⟩
-      one_mem' := ⟨0, by rw [pow_zero, one_mul]; exact V.one_mem⟩
-      add_mem' := by
-        rintro y z ⟨n, hn⟩ ⟨l, hl⟩
-        refine ⟨n + l, ?_⟩
-        rw [show u ^ (n + l) * (y + z) = u ^ l * (u ^ n * y) + u ^ n * (u ^ l * z) by ring]
-        exact add_mem (mul_mem (pow_mem huV l) hn) (mul_mem (pow_mem huV n) hl)
-      mul_mem' := by
-        rintro y z ⟨n, hn⟩ ⟨l, hl⟩
-        refine ⟨n + l, ?_⟩
-        rw [show u ^ (n + l) * (y * z) = (u ^ n * y) * (u ^ l * z) by ring]
-        exact mul_mem hn hl
-      neg_mem' := by
-        rintro y ⟨n, hn⟩
-        refine ⟨n, ?_⟩
-        rw [mul_neg]
-        exact neg_mem hn }
-  have hVS : V.toSubring ≤ S := fun y hy ↦ ⟨0, by rw [pow_zero, one_mul]; exact hy⟩
-  have hle : V ≤ V.ofLE S hVS := hVS
-  have hxS : x ∈ V.ofLE S hVS :=
-    show ∃ n : ℕ, u ^ n * x ∈ V from ⟨1, by rw [pow_one, hux]; exact V.one_mem⟩
-  have hlt : V < V.ofLE S hVS := lt_of_le_of_ne hle fun he ↦ hx (by rw [he]; exact hxS)
-  have hdS : d ∈ V.ofLE S hVS := by
-    rw [hV.2 _ hlt]
-    trivial
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, u ^ n * d ∈ V := hdS
-  have hxn : x = u ^ n * d * (c * x ^ (n + 1)) := by
-    calc
-      x = (u * x) ^ n * (d * c) * x := by rw [hux, hdc]; simp
-      _ = u ^ n * d * (c * x ^ (n + 1)) := by ring
-  exact hx (by rw [hxn]; exact mul_mem hn (h n))
-
 /-- At a rank-one valuation, any bound on the norm unit ball improves to integrality. -/
 theorem mem_of_norm_le_one {R A M : Type*} [CommRing R] [SeminormedCommRing A] [Field M]
     {V : ValuationSubring M} (hV : IsCoatom V) (f : R →+* A) (j : R →+* M) {c : M} (hc : c ≠ 0)
@@ -192,6 +149,38 @@ variable {k F : Type} [Field k] [Field F] [Algebra k F]
 
 local notation "K₀" => IntermediateField.adjoin F (Kbar k F : Set (Ω F))
 
+/-- The uniform valuation bounds on the closed annulus, in the form of `HasCollarRoot`. -/
+def CollarBounds (p : ℕ) (W : ValuationSubring (Ω F)) (t : K₀) (m a b : ℕ) (q : ℕ → Ω F) :
+    Prop :=
+  ∀ V : ValuationSubring (Ω F), IsCoatom V →
+    (∀ c : Kbar k F, (c : Ω F) ∈ V ↔ (c : Ω F) ∈ W) →
+    V.valuation (p : Ω F) ^ b ≤ V.valuation (t : Ω F) →
+    V.valuation (t : Ω F) ≤ V.valuation (p : Ω F) ^ a →
+    ∀ n, V.valuation (q n ^ m - (t : Ω F)) ≤ V.valuation (p : Ω F) ^ n ∧
+      V.valuation (q (n + 1) - q n) ≤ V.valuation (p : Ω F) ^ n
+
+/-- Approximate the analytic root in `lem:etale-collars` by algebraic functions.
+The norm bounds give uniform valuation bounds on the entire inverse image of the
+closed annulus. For the usual normalization one can take `ρ = 1 / p`. The
+approximating functions are images of elements of `R`. -/
+theorem exists_collarBounds_of_denseRange {p m a b : ℕ} {W : ValuationSubring (Ω F)}
+    {t : K₀} {R A : Type*} [CommRing R] [SeminormedCommRing A] (j : R →+* Ω F)
+    (f : R →+* A) (hf : DenseRange f) {ρ : ℝ} (hρ : 0 < ρ)
+    (hbound : ∀ V : ValuationSubring (Ω F), IsCoatom V →
+      (∀ c : Kbar k F, (c : Ω F) ∈ V ↔ (c : Ω F) ∈ W) →
+      V.valuation (p : Ω F) ^ b ≤ V.valuation (t : Ω F) →
+      V.valuation (t : Ω F) ≤ V.valuation (p : Ω F) ^ a →
+      ∀ (x : R) (n : ℕ), ‖f x‖ ≤ ρ ^ n → V.valuation (j x) ≤ V.valuation (p : Ω F) ^ n)
+    {s : R} (hs : j s = (t : Ω F)) {z : A} (hz : z ^ m = f s) :
+    ∃ q : ℕ → R, CollarBounds p W t m a b (fun n ↦ j (q n)) := by
+  obtain ⟨q, hq⟩ := exists_dense_root_approximation f hf hz (r := fun n ↦ ρ ^ n)
+    (fun n ↦ pow_pos hρ n)
+  refine ⟨q, fun V hV hcV hb ht n ↦ ⟨?_, ?_⟩⟩
+  · have h := hbound V hV hcV hb ht _ n (hq n).1
+    rwa [map_sub j, map_pow j, hs] at h
+  · have h := hbound V hV hcV hb ht _ n (hq n).2
+    rwa [map_sub j] at h
+
 /-- Approximate the analytic root in `lem:etale-collars` by algebraic functions.
 The norm bounds give uniform valuation bounds on the entire inverse image of the
 closed annulus. For the usual normalization one can take `ρ = 1 / p`. -/
@@ -207,14 +196,32 @@ theorem HasCollarRoot.of_denseRange {p m N a b : ℕ} {W : ValuationSubring (Ω 
       V.valuation (t : Ω F) ≤ V.valuation (p : Ω F) ^ a →
       ∀ (x : R) (n : ℕ), ‖f x‖ ≤ ρ ^ n → V.valuation (j x) ≤ V.valuation (p : Ω F) ^ n)
     {s : R} (hs : j s = (t : Ω F)) {z : A} (hz : z ^ m = f s) : HasCollarRoot p W D t m N := by
-  obtain ⟨q, hq⟩ := exists_dense_root_approximation f hf hz (r := fun n ↦ ρ ^ n)
-    (fun n ↦ pow_pos hρ n)
-  refine ⟨a, b, ha, hab, fun n ↦ j (q n), fun n ↦ hD _, fun P V hP ht n ↦ hreg P V hP ht _,
-    fun V hV hcV hb ht n ↦ ⟨?_, ?_⟩⟩
-  · have h := hbound V hV hcV hb ht _ n (hq n).1
-    rwa [map_sub j, map_pow j, hs] at h
-  · have h := hbound V hV hcV hb ht _ n (hq n).2
-    rwa [map_sub j] at h
+  obtain ⟨q, hq⟩ := exists_collarBounds_of_denseRange j f hf hρ hbound hs hz
+  exact ⟨a, b, ha, hab, fun n ↦ j (q n), fun n ↦ hD _, fun P V hP ht n ↦ hreg P V hP ht _, hq⟩
+
+/-- Turn continuity at zero at each rank-one valuation into the uniform valuation
+bounds of `CollarBounds`. -/
+theorem exists_collarBounds_of_continuousAt {p m a b : ℕ} {W : ValuationSubring (Ω F)}
+    {t : K₀} {R A : Type*} [CommRing R] [SeminormedCommRing A] (j : R →+* Ω F)
+    (f : R →+* A) (hf : DenseRange f) (c : Rˣ) (hc : (c : R) = p) (hfc : ‖f (c : R)‖ < 1)
+    (hcont : ∀ V : ValuationSubring (Ω F), IsCoatom V →
+      (∀ c : Kbar k F, (c : Ω F) ∈ V ↔ (c : Ω F) ∈ W) →
+      V.valuation (p : Ω F) ^ b ≤ V.valuation (t : Ω F) →
+      V.valuation (t : Ω F) ≤ V.valuation (p : Ω F) ^ a →
+      ∃ ε : ℝ, 0 < ε ∧ ∀ x, ‖f x‖ < ε → j x ∈ V)
+    {s : R} (hs : j s = (t : Ω F)) {z : A} (hz : z ^ m = f s) :
+    ∃ q : ℕ → R, CollarBounds p W t m a b (fun n ↦ j (q n)) := by
+  have hjc : j (c : R) = (p : Ω F) := by rw [hc, map_natCast]
+  have hjc0 : j (c : R) ≠ 0 := (c.isUnit.map j).ne_zero
+  have hpos : 0 < ‖f ((c⁻¹ : Rˣ) : R)‖ + 1 := add_pos_of_nonneg_of_pos (norm_nonneg _) one_pos
+  refine exists_collarBounds_of_denseRange j f hf (inv_pos.mpr hpos)
+    (fun V hV hcV hb ht x n hx ↦ ?_) hs hz
+  obtain ⟨ε, hε, hV'⟩ := hcont V hV hcV hb ht
+  obtain ⟨d, hd, hbd⟩ := exists_mul_mem_of_norm_lt f j hfc hjc0 hε hV'
+  rw [← hjc]
+  exact valuation_le_pow_of_norm_le_pow V.valuation f j c (inv_pos.mpr hpos)
+    (by rw [inv_inv]; exact le_add_of_nonneg_right zero_le_one)
+    (fun y hy ↦ (V.valuation_le_one_iff _).mpr (mem_of_norm_le_one hV f j hd hbd hy)) n x hx
 
 /-- Turn continuity at zero at each rank-one valuation into the uniform valuation
 bounds in `HasCollarRoot`. -/
@@ -231,17 +238,8 @@ theorem HasCollarRoot.of_denseRange_of_continuousAt {p m N a b : ℕ}
       V.valuation (t : Ω F) ≤ V.valuation (p : Ω F) ^ a →
       ∃ ε : ℝ, 0 < ε ∧ ∀ x, ‖f x‖ < ε → j x ∈ V)
     {s : R} (hs : j s = (t : Ω F)) {z : A} (hz : z ^ m = f s) : HasCollarRoot p W D t m N := by
-  have hjc : j (c : R) = (p : Ω F) := by rw [hc, map_natCast]
-  have hjc0 : j (c : R) ≠ 0 := (c.isUnit.map j).ne_zero
-  have hpos : 0 < ‖f ((c⁻¹ : Rˣ) : R)‖ + 1 := add_pos_of_nonneg_of_pos (norm_nonneg _) one_pos
-  refine HasCollarRoot.of_denseRange ha hab j hD hreg f hf (inv_pos.mpr hpos)
-    (fun V hV hcV hb ht x n hx ↦ ?_) hs hz
-  obtain ⟨ε, hε, hV'⟩ := hcont V hV hcV hb ht
-  obtain ⟨d, hd, hbd⟩ := exists_mul_mem_of_norm_lt f j hfc hjc0 hε hV'
-  rw [← hjc]
-  exact valuation_le_pow_of_norm_le_pow V.valuation f j c (inv_pos.mpr hpos)
-    (by rw [inv_inv]; exact le_add_of_nonneg_right zero_le_one)
-    (fun y hy ↦ (V.valuation_le_one_iff _).mpr (mem_of_norm_le_one hV f j hd hbd hy)) n x hx
+  obtain ⟨q, hq⟩ := exists_collarBounds_of_continuousAt j f hf c hc hfc hcont hs hz
+  exact ⟨a, b, ha, hab, fun n ↦ j (q n), fun n ↦ hD _, fun P V hP ht n ↦ hreg P V hP ht _, hq⟩
 
 end Specialization
 

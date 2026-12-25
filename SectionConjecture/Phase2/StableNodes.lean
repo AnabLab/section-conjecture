@@ -1,0 +1,503 @@
+import SectionConjecture.Phase2.CollarCompletion
+import SectionConjecture.Phase2.NodeParts
+import SectionConjecture.Phase2.RootOfSplit
+
+/-!
+# Node data from the collar norm
+
+Fix a finite extension `D` of `K₀`, a function `t` and integers `r, a, b`. The regular
+functions over the punctured line are uniformly bounded on the rank-one points of the
+closed collar `a / r ≤ v(t) ≤ b / r`, so their valuation bounds there define a ring norm.
+A completion in this norm models the algebra of the inverse image of the collar in §4
+of *The p-adic section conjecture* (6 October 2026). The regular functions are dense in
+it, every rank-one point of the collar evaluates continuously, and `p` has norm less
+than one. Thus `HasNodeData` reduces to annular factors of `t` in every such completion.
+-/
+
+namespace SectionConjecture.Phase2
+
+variable {k F : Type} [Field k] [Field F] [Algebra k F]
+
+local notation "K₀" => IntermediateField.adjoin F (Kbar k F : Set (Ω F))
+
+section DenseBaseChange
+
+/-- The Laurent polynomials in `t` are regular over the punctured line. -/
+theorem laurent_mem_collarRing (D : IntermediateField K₀ (Ω F)) {t : K₀} (ht : t ≠ 0)
+    {x : Ω F} (hx : x ∈ Algebra.adjoin (Kbar k F) {(t : Ω F), (t : Ω F)⁻¹}) :
+    x ∈ collarRing D t := by
+  induction hx using Algebra.adjoin_induction with
+  | mem x hx =>
+    rcases hx with rfl | rfl
+    · exact (collarUnit D t ht : collarRing D t).2
+    · exact ((collarUnit D t ht)⁻¹ : (collarRing D t)ˣ).val.2
+  | algebraMap c =>
+    exact ⟨D.algebraMap_mem ⟨c, IntermediateField.subset_adjoin F _ c.2⟩,
+      fun _ V hV _ ↦ coe_mem_of_liesOver hV c⟩
+  | add x y _ _ hx hy => exact (collarRing D t).add_mem hx hy
+  | mul x y _ _ hx hy => exact (collarRing D t).mul_mem hx hy
+
+/-- Density of the regular functions gives the base change data of `IsDenseBaseChange`,
+with `B` the closure of the Laurent polynomials. When the target is the algebra of the
+inverse annulus, this closure is the image of the completed annulus algebra. -/
+theorem IsDenseBaseChange.of_denseRange {D : IntermediateField K₀ (Ω F)} {t : K₀}
+    (ht : t ≠ 0) {A : Type} [NormedCommRing A] {f : collarRing D t →+* A}
+    (hf : DenseRange f) : IsDenseBaseChange D t f := by
+  unfold IsDenseBaseChange
+  intro S
+  let φ : S →+* collarRing D t :=
+    { toFun := fun s ↦ ⟨s, laurent_mem_collarRing D ht s.2⟩
+      map_one' := rfl
+      map_mul' := fun _ _ ↦ rfl
+      map_zero' := rfl
+      map_add' := fun _ _ ↦ rfl }
+  let ψ : S →+* A := f.comp φ
+  let B : Subring A := ψ.range.topologicalClosure
+  let ι : S →+* B :=
+    { toFun := fun s ↦ ⟨ψ s, ψ.range.le_topologicalClosure (ψ.mem_range_self s)⟩
+      map_one' := Subtype.ext (map_one ψ)
+      map_mul' := fun _ _ ↦ Subtype.ext (map_mul ψ _ _)
+      map_zero' := Subtype.ext (map_zero ψ)
+      map_add' := fun _ _ ↦ Subtype.ext (map_add ψ _ _) }
+  let : Algebra S (collarRing D t) := φ.toAlgebra
+  let : Algebra S A := ψ.toAlgebra
+  let : Algebra S B := ι.toAlgebra
+  let : Algebra B A := B.subtype.toAlgebra
+  have : IsScalarTower S B A := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  let g : collarRing D t →ₐ[S] A := { f with commutes' := fun _ ↦ rfl }
+  refine ⟨B, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, g, fun _ ↦ rfl, rfl, ?_, continuous_subtype_val, ?_⟩
+  · refine Subtype.dense_iff.mpr fun y hy ↦ closure_mono ?_ hy
+    rintro _ ⟨s, rfl⟩
+    exact ⟨ι s, ⟨s, rfl⟩, rfl⟩
+  · refine hf.mono ?_
+    rintro _ ⟨x, rfl⟩
+    exact ⟨1 ⊗ₜ x, by simp [g]⟩
+
+end DenseBaseChange
+
+section NodeData
+
+variable {p ℓ : ℕ} {W : ValuationSubring (Ω F)} {r a b : ℕ}
+
+/-- The closed collar `a / r ≤ v(t) ≤ b / r` is the closed collar of `t ^ r`
+with endpoints `a` and `b`. -/
+theorem mem_collarValuations_pow {t : K₀} {V : ValuationSubring (Ω F)} :
+    V ∈ collarValuations p W (t ^ r) a b ↔ IsCoatom V ∧
+      (∀ c : Kbar k F, (c : Ω F) ∈ V ↔ (c : Ω F) ∈ W) ∧
+        V.valuation (p : Ω F) ^ b ≤ V.valuation (t : Ω F) ^ r ∧
+          V.valuation (t : Ω F) ^ r ≤ V.valuation (p : Ω F) ^ a := by
+  simp only [collarValuations, Set.mem_ofPred_eq, IntermediateField.coe_pow, map_pow]
+
+/-- Annular factors of `t` in a completion of the regular functions, for a norm given
+by the valuation bounds on the closed collar, give the data of `HasNodeData`. -/
+theorem HasNodeData.of_ringNorm [Fact p.Prime] {D : IntermediateField K₀ (Ω F)} {t : K₀}
+    (ht : t ≠ 0) {L : RingNorm (collarRing D t)}
+    (hL : ∀ (x : collarRing D t) (n : ℤ), L x ≤ (p : ℝ) ^ n ↔
+      ∀ V ∈ collarValuations p W (t ^ r) a b,
+        V.valuation (x : Ω F) ≤ V.valuation (p : Ω F) ^ (-n))
+    {A : Type} [NormedCommRing A] {f : collarRing D t →+* A} (hd : DenseRange f)
+    (hn : ∀ x, ‖f x‖ = L x)
+    (hfac : HasAnnularFactors ℓ (f (collarUnit D t ht : collarRing D t))) :
+    HasNodeData p ℓ W D t r a b := by
+  refine ⟨ht, A, inferInstance, f, IsDenseBaseChange.of_denseRange ht hd, ?_, hfac, ?_⟩
+  · rw [← map_natCast f, hn]
+    refine ((hL _ (-1)).mpr fun V _ ↦ ?_).trans_lt ?_
+    · simp
+    · rw [zpow_neg_one]
+      exact inv_lt_one_of_one_lt₀ (by exact_mod_cast (Fact.out : p.Prime).one_lt)
+  · intro V hV hcV hb ht'
+    refine ⟨1, one_pos, fun x hx ↦ (V.valuation_le_one_iff _).mp ?_⟩
+    have h := (hL x 0).mp (by rw [zpow_zero, ← hn]; exact hx.le) V
+      (mem_collarValuations_pow.mpr ⟨hV, hcV, hb, ht'⟩)
+    rwa [neg_zero, zpow_zero] at h
+
+/-- Over a closed collar without rank-one points, the zero ring, the algebra of the
+empty inverse image, gives the data of `HasNodeData`. -/
+theorem HasNodeData.of_not_nonempty {D : IntermediateField K₀ (Ω F)} {t : K₀} (ht : t ≠ 0)
+    (h : ¬ (collarValuations p W (t ^ r) a b).Nonempty) : HasNodeData p ℓ W D t r a b := by
+  let f : collarRing D t →+* PUnit :=
+    { toFun := fun _ ↦ PUnit.unit
+      map_one' := rfl
+      map_mul' := fun _ _ ↦ rfl
+      map_zero' := rfl
+      map_add' := fun _ _ ↦ rfl }
+  refine ⟨ht, PUnit, inferInstance, f,
+    IsDenseBaseChange.of_denseRange ht (Function.Surjective.denseRange fun _ ↦ ⟨0, rfl⟩),
+    by simp, ⟨Empty, inferInstance, fun _ ↦ PUnit, fun i ↦ i.elim, fun i ↦ i.elim,
+      fun i ↦ i.elim, fun i ↦ i.elim, RingEquiv.ofUnique, fun i ↦ i.elim⟩,
+    fun V hV hcV hb ht' ↦ (h ⟨V, mem_collarValuations_pow.mpr ⟨hV, hcV, hb, ht'⟩⟩).elim⟩
+
+/-- **Node data from the collar norm.** The regular functions are bounded on the
+rank-one points of the closed collar, so their valuation bounds there define a ring norm,
+and they have a completion in it. Annular factors of `t` in every such completion give
+the data of `HasNodeData`. A collar without rank-one points needs no norm. -/
+theorem HasNodeData.of_forall_ringNorm [CharZero k] [Fact p.Prime] (hF : IsCurveFunctionField k F)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (hr0 : 0 < r) {D : IntermediateField K₀ (Ω F)}
+    {t : K₀} (ht : t ≠ 0)
+    (h : ∀ L : RingNorm (collarRing D t),
+      (∀ (x : collarRing D t) (n : ℤ), L x ≤ (p : ℝ) ^ n ↔
+        ∀ V ∈ collarValuations p W (t ^ r) a b,
+          V.valuation (x : Ω F) ≤ V.valuation (p : Ω F) ^ (-n)) →
+      ∀ (A : Type) [NormedCommRing A] [CompleteSpace A] (f : collarRing D t →+* A),
+        DenseRange f → (∀ x, ‖f x‖ = L x) →
+          ∃ s : collarRing D t, (s : Ω F) = t ∧ HasAnnularFactors ℓ (f s)) :
+    HasNodeData p ℓ W D t r a b := by
+  by_cases hS : (collarValuations p W (t ^ r) a b).Nonempty
+  · let : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
+    let S := collarValuations p W (t ^ r) a b
+    have hpS (V) (hV : V ∈ S) : (p : Ω F)⁻¹ ∉ V :=
+      fun h ↦ hp ((hV.2.1 (p : Kbar k F)⁻¹).mp h)
+    have hbnd (x : collarRing D t) :
+        ∃ n : ℕ, ∀ V ∈ S, (p : Ω F) ^ n * (x : Ω F) ∈ V := by
+      obtain ⟨n, hn⟩ := exists_uniform_pow_mul_mem_of_constants_bounded hF
+        (a := a) (b := b) hr0 W hp (fun c ↦ exists_mul_pow_mem_of_isCoatom hr hp c) x
+      refine ⟨n, fun V hV ↦ ?_⟩
+      obtain ⟨hv, hcV, hb, ht'⟩ := mem_collarValuations_pow.mp hV
+      exact hn V hv hcV hb ht'
+    obtain ⟨L, hL⟩ := exists_ringNorm_iff_valuation_bounds (collarRing D t) S hS p hpS hbnd
+      (fun V hV ↦ exists_mul_pow_mem_of_isCoatom hV.1 (hpS V hV))
+    obtain ⟨A, _, _, f, hd, hn⟩ := exists_dense_completion L
+    obtain ⟨s, hs, hfac⟩ := h L hL A f hd hn
+    refine HasNodeData.of_ringNorm ht hL hd hn ?_
+    rwa [show (collarUnit D t ht : collarRing D t) = s from Subtype.ext hs.symm]
+  · exact HasNodeData.of_not_nonempty ht hS
+
+end NodeData
+
+section AnnularApproximants
+
+variable [CharZero k]
+
+/-- Regular functions over the punctured line that approximate the annular structure of the
+inverse image of the closed collar `a / r ≤ v(t) ≤ b / r` in the cover `Y`, as in §4 of
+*The p-adic section conjecture* (6 October 2026), `lem:etale-collars`. The inverse image is a
+disjoint union of finitely many closed annuli, indexed by `ι`. On the `i`-th one, `e i` is
+within `|p|` of `1` and every other `e j` is within `|p|` of `0`. There `T i` is an analytic
+unit with approximate inverse `T' i`, and `t` is `c i * (T i) ^ (ℓ * m i)` times a principal
+unit `u` with `|u - 1| ≤ |p| ^ (1 / q)`: `T i` approximates an `ℓ`-th root of the edge
+coordinate (`lem:stable-edge-root`, `lem:annular-unit`). -/
+def HasAnnularApproximants (p ℓ : ℕ) (W : ValuationSubring (Ω F))
+    (Y : IntermediateField K₀ (Ω F)) (t : K₀) (r a b : ℕ) : Prop :=
+  ∃ (ι : Type) (_ : Finite ι) (e T T' : ι → collarRing Y t) (c : ι → Kbar k F) (m : ι → ℤ)
+    (q : ℕ), 0 < q ∧
+    (∀ V ∈ collarValuations p W (t ^ r) a b, ∃ i,
+      V.valuation ((e i : Ω F) - 1) ≤ V.valuation (p : Ω F) ∧
+        ∀ j, j ≠ i → V.valuation (e j : Ω F) ≤ V.valuation (p : Ω F)) ∧
+    ∀ i, ∀ V ∈ collarValuations p W (t ^ r) a b,
+      V.valuation ((e i : Ω F) - 1) ≤ V.valuation (p : Ω F) →
+        V.valuation ((T i : Ω F) * T' i - 1) ≤ V.valuation (p : Ω F) ∧
+          V.valuation ((t : Ω F) * ((c i : Ω F) * (T i : Ω F) ^ ((ℓ : ℤ) * m i))⁻¹ - 1) ^ q ≤
+            V.valuation (p : Ω F)
+
+end AnnularApproximants
+
+end SectionConjecture.Phase2
+
+namespace SectionConjecture.Phase2
+
+section Goals
+
+variable (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
+  [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (F : Type) [Field F] [Algebra k F]
+
+local notation "K₀" => IntermediateField.adjoin F (Kbar k F : Set (Ω F))
+
+/-- **Stable node collars carry annular approximants**, *The p-adic section conjecture*
+(6 October 2026), §4, `lem:etale-collars`, `lem:stable-edge-root` and `lem:annular-unit`.
+Near each zero of `t`, use its order and the valuation of the leading unit to translate a
+common deep interval to the local parameter. Choose node annuli by blowups and apply model
+domination. The part outside the source node annuli over a closed interval is compact. Its
+levels are rational, by the vertex and smooth tube cases of `lem:etale-collars`; they form `S`.
+
+Over a closed collar avoiding these levels, its inverse image is a finite disjoint union of
+closed annuli inside the source node annuli. A common étale cover extracts `ℓ`-th roots of
+their stable edge coordinates, and by `lem:annular-unit` on each closed annulus `t` is a
+constant times an `ℓ * m`-th power of an analytic unit times a principal unit. The regular
+functions are finite over the Laurent polynomials in `t`, which are dense in the annulus
+algebra; so they approximate the idempotents of the pieces, the units and their inverses
+uniformly, and `Kbar` approximates the constants. This needs further decomposition. -/
+theorem exists_stable_annular_approximants [CharZero k]
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (t : K₀) (ht : (t : Ω F) ∉ Kbar k F) (N : ℕ) :
+    ∃ (u v : ℝ) (S : Set ℝ), (N : ℝ) ≤ u ∧ u < v ∧
+      IsCompact S ∧ (∀ x ∈ S, ∃ q : ℚ, (q : ℝ) = x) ∧
+      ∀ r a b : ℕ, 0 < r → a < b →
+        Set.Icc ((a : ℝ) / r) ((b : ℝ) / r) ⊆ Set.Ioo u v \ S →
+          ∃ Y : IntermediateField K₀ (Ω F), FiniteDimensional K₀ Y ∧
+            (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+              ∀ x ∈ Y, ∃ a : K₀, V.valuation x = V.valuation (a : Ω F)) ∧
+            HasAnnularApproximants p ℓ W Y t r a b := by
+  sorry
+
+/-- Annular factors with a single piece: a ring isomorphism onto a complete ultrametric
+normed ring with `‖1‖ = 1` in which the image of `x` factors as required. -/
+theorem HasAnnularFactors.of_ringEquiv {A B : Type} [CommRing A] [NormedCommRing B]
+    [NormOneClass B] [IsUltrametricDist B] [CompleteSpace B] (e : A ≃+* B) {ℓ : ℕ} {x : A}
+    (h : ∃ (d c u : B) (S : Bˣ) (m : ℤ),
+      (ℓ : B) * d = 1 ∧ ‖d‖ ≤ 1 ∧ ‖u - 1‖ < 1 ∧
+        (∃ a : B, a ^ ℓ = c) ∧ (∃ T : Bˣ, T ^ ℓ = S) ∧
+          e x = c * ((S ^ m : Bˣ) : B) * u) :
+    HasAnnularFactors ℓ x :=
+  ⟨Unit, inferInstance, fun _ ↦ B, fun _ ↦ inferInstance, fun _ ↦ inferInstance,
+    fun _ ↦ inferInstance, fun _ ↦ inferInstance,
+    e.trans (RingEquiv.piUnique fun _ : Unit ↦ B).symm, fun _ ↦ h⟩
+
+variable {p k F} in
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] in
+/-- On a closed collar with approximants, the regular functions `𝒯 = ∑ e j ^ (M + 1) * τ j`
+and `𝒯' = ∑ e j ^ (M + 1) * τ' j`, with `τ j` an approximate `ℓ`-th root of `t / c j` and
+`τ' j` its approximate inverse, satisfy `|1 - 𝒯 * 𝒯'| ≤ |p|` and
+`|t * 𝒯' ^ ℓ - (𝒯 * 𝒯') ^ ℓ| ^ q ≤ |p|` at every rank-one point of the collar. -/
+theorem HasAnnularApproximants.exists_approx_root [CharZero k] {W : ValuationSubring (Ω F)}
+    {ℓ : ℕ} (hℓ : ℓ.Prime) {Y : IntermediateField K₀ (Ω F)} {t : K₀} {r a b : ℕ}
+    (h : HasAnnularApproximants p ℓ W Y t r a b) (L : RingNorm (collarRing Y t))
+    (hL : ∀ (x : collarRing Y t) (n : ℤ), L x ≤ (p : ℝ) ^ n ↔
+      ∀ V ∈ collarValuations p W (t ^ r) a b,
+        V.valuation (x : Ω F) ≤ V.valuation (p : Ω F) ^ (-n))
+    (hπ : ∀ V ∈ collarValuations p W (t ^ r) a b, V.valuation (p : Ω F) < 1) :
+    ∃ (q : ℕ) (𝒯 𝒯' : collarRing Y t), 0 < q ∧
+      ∀ V ∈ collarValuations p W (t ^ r) a b,
+        V.valuation (1 - (𝒯 : Ω F) * 𝒯') ≤ V.valuation (p : Ω F) ∧
+          V.valuation ((t : Ω F) * (𝒯' : Ω F) ^ ℓ - ((𝒯 : Ω F) * 𝒯') ^ ℓ) ^ q ≤
+            V.valuation (p : Ω F) := by
+  classical
+  let : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
+  obtain ⟨ι, hfin, e, T, T', c, m, q, hq, h1, h2⟩ := h
+  have : Fintype ι := Fintype.ofFinite ι
+  let S := collarValuations p W (t ^ r) a b
+  let : IsAlgClosed (Kbar k F) := IsAlgClosure.isAlgClosed k
+  choose γ hγ using fun i ↦ IsAlgClosed.exists_pow_nat_eq (c i) hℓ.pos
+  let κ : Kbar k F →+* collarRing Y t :=
+    (algebraMap (Kbar k F) (Ω F)).codRestrict (collarRing Y t) fun c ↦
+      ⟨Y.algebraMap_mem ⟨c, IntermediateField.subset_adjoin F _ c.property⟩,
+        fun P V hv _ ↦ coe_mem_of_liesOver hv c⟩
+  have hκ (c : Kbar k F) : ((κ c : collarRing Y t) : Ω F) = c := rfl
+  let τ (i : ι) : collarRing Y t := κ (γ i) * T i ^ (m i).toNat * T' i ^ (-m i).toNat
+  let τ' (i : ι) : collarRing Y t := κ (γ i)⁻¹ * T' i ^ (m i).toNat * T i ^ (-m i).toNat
+  have hτ (i : ι) : ((τ i : collarRing Y t) : Ω F) =
+      (γ i : Ω F) * (T i : Ω F) ^ (m i).toNat * (T' i : Ω F) ^ (-m i).toNat := by
+    simp [τ, hκ]
+  have hτ' (i : ι) : ((τ' i : collarRing Y t) : Ω F) =
+      (γ i : Ω F)⁻¹ * (T' i : Ω F) ^ (m i).toNat * (T i : Ω F) ^ (-m i).toNat := by
+    simp [τ', hκ]
+  have hbound (x : collarRing Y t) : ∃ M : ℕ, ∀ V ∈ S,
+      V.valuation (p : Ω F) ^ M * V.valuation (x : Ω F) ≤ 1 := by
+    have hp' : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
+    obtain ⟨M, hM⟩ := pow_unbounded_of_one_lt (L x) hp'
+    refine ⟨M, fun V hV ↦ ?_⟩
+    have hle := (hL x M).mp (by rw [zpow_natCast]; exact hM.le) V hV
+    have hp0 : V.valuation (p : Ω F) ^ M ≠ 0 := pow_ne_zero _ fun h0 ↦
+      absurd (Valuation.zero_iff _ |>.mp h0) (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
+    rw [zpow_neg, zpow_natCast] at hle
+    calc V.valuation (p : Ω F) ^ M * V.valuation (x : Ω F)
+        ≤ V.valuation (p : Ω F) ^ M * (V.valuation (p : Ω F) ^ M)⁻¹ := mul_le_mul_right hle _
+      _ = 1 := mul_inv_cancel₀ hp0
+  choose Mx hMx using hbound
+  obtain ⟨M, hM⟩ := Finite.exists_le fun ij : ι × ι ↦
+    max (Mx (τ ij.2 * τ' ij.1)) (Mx (τ' ij.2 * τ ij.1))
+  have hmono {V : ValuationSubring (Ω F)} (hV : V ∈ S) {M₀ M₁ : ℕ} {x : Ω F} (h01 : M₀ ≤ M₁)
+      (hx : V.valuation (p : Ω F) ^ M₀ * V.valuation x ≤ 1) :
+      V.valuation (p : Ω F) ^ M₁ * V.valuation x ≤ 1 := by
+    obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h01
+    rw [pow_add, mul_comm (_ ^ M₀), mul_assoc]
+    exact mul_le_one' (pow_le_one' (hπ V hV).le d) hx
+  let 𝒯 : collarRing Y t := ∑ j, e j ^ (M + 1) * τ j
+  let 𝒯' : collarRing Y t := ∑ j, e j ^ (M + 1) * τ' j
+  have h𝒯 : ((𝒯 : collarRing Y t) : Ω F) = ∑ j, (e j : Ω F) ^ (M + 1) * (τ j : Ω F) := by
+    simp [𝒯]
+  have h𝒯' : ((𝒯' : collarRing Y t) : Ω F) = ∑ j, (e j : Ω F) ^ (M + 1) * (τ' j : Ω F) := by
+    simp [𝒯']
+  refine ⟨q, 𝒯, 𝒯', hq, fun V hV ↦ ?_⟩
+  obtain ⟨i, hei, hej⟩ := h1 V hV
+  obtain ⟨hTT, htc⟩ := h2 i V hV hei
+  have hc0 : (c i : Ω F) ≠ 0 := ne_zero_of_principal_div V.valuation (hπ V hV) htc
+  have hγ' : (γ i : Ω F) ^ ℓ = (c i : Ω F) := by rw [← hγ i]; rfl
+  have hγ0 : (γ i : Ω F) ≠ 0 := fun h0 ↦ hc0 (by rw [← hγ', h0, zero_pow hℓ.ne_zero])
+  have hii : V.valuation ((τ i : Ω F) * (τ' i : Ω F) - 1) ≤ V.valuation (p : Ω F) := by
+    rw [hτ, hτ']
+    exact val_tau_mul_sub_one_le V.valuation (hπ V hV) hγ0 hTT _ _
+  have hA := val_sum_mul_sub_one_le V.valuation (hπ V hV) (fun j ↦ (e j : Ω F))
+    (fun j ↦ (τ j : Ω F)) (τ' i : Ω F) i M hei hej hii fun j ↦
+      hmono hV ((le_max_left _ _).trans (hM (i, j))) (by
+        simpa using hMx (τ j * τ' i) V hV)
+  have hB := val_sum_mul_sub_one_le V.valuation (hπ V hV) (fun j ↦ (e j : Ω F))
+    (fun j ↦ (τ' j : Ω F)) (τ i : Ω F) i M hei hej (by rwa [mul_comm]) fun j ↦
+      hmono hV ((le_max_right _ _).trans (hM (i, j))) (by
+        simpa using hMx (τ' j * τ i) V hV)
+  rw [← h𝒯, hτ'] at hA
+  rw [← h𝒯', hτ] at hB
+  exact principal_collar V.valuation (hπ V hV) hq.ne' hγ0 hγ' hTT htc hA hB
+
+variable {p k F} in
+/-- **The completion of the regular functions on a stable node collar**, *The p-adic section
+conjecture* (6 October 2026), §4, `lem:annular-unit`. A norm given by the valuation bounds on
+the collar is within a factor `p` of the uniform norm `σ` there, so `σ` extends to an
+equivalent ultrametric power-multiplicative norm on the completion `A`, and each rank-one
+point of the collar extends to a multiplicative seminorm on `A`. The approximate idempotents
+`e i` lift to orthogonal idempotents of `A` summing to `1`; the nonzero ones split `A` as a
+product of complete rings `e i * A`, normed by `σ`. On each factor `T i` is a unit, `ℓ` is a
+unit of norm one since `ℓ ≠ p`, the constant `c i` has an `ℓ`-th root in `Kbar`, and
+`t = c i * (T i ^ ℓ) ^ m i * u` with `σ (u - 1) ≤ p ^ (-1 / q) < 1`. -/
+theorem HasAnnularApproximants.exists_annularFactors [CharZero k] {W : ValuationSubring (Ω F)}
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    {ℓ : ℕ} (hℓ : ℓ.Prime) (hne : ℓ ≠ p) {Y : IntermediateField K₀ (Ω F)} {t : K₀}
+    {r a b : ℕ} (h : HasAnnularApproximants p ℓ W Y t r a b) (L : RingNorm (collarRing Y t))
+    (hL : ∀ (x : collarRing Y t) (n : ℤ), L x ≤ (p : ℝ) ^ n ↔
+      ∀ V ∈ collarValuations p W (t ^ r) a b,
+        V.valuation (x : Ω F) ≤ V.valuation (p : Ω F) ^ (-n))
+    (A : Type) [NormedCommRing A] [CompleteSpace A] (f : collarRing Y t →+* A)
+    (hd : DenseRange f) (hn : ∀ x, ‖f x‖ = L x) :
+    ∃ s : collarRing Y t, (s : Ω F) = t ∧ HasAnnularFactors ℓ (f s) := by
+  classical
+  let : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
+  let S := collarValuations p W (t ^ r) a b
+  have hp1 : 1 < p := (Fact.out : p.Prime).one_lt
+  have hp' : (1 : ℝ) < p := by exact_mod_cast hp1
+  have hp0 : (p : Ω F) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+  have hcoe (c : Kbar k F) (V : ValuationSubring (Ω F)) (hV : V ∈ S) :
+      (c : Ω F) ∈ V ↔ (c : Ω F) ∈ W := hV.2.1 c
+  -- `A` is nonzero and `‖1‖ ≤ 1`.
+  have hL1 : L 1 ≤ 1 := by
+    simpa using (hL 1 0).mpr fun V _ ↦ by simp
+  have hA1 : ‖(1 : A)‖ ≤ 1 := by rw [← map_one f, hn]; exact hL1
+  have hA0 : (1 : A) ≠ 0 := fun h0 ↦ by
+    have : L 1 = 0 := by rw [← hn, map_one, h0, norm_zero]
+    exact one_ne_zero ((map_eq_zero_iff_eq_zero L).mp this)
+  have : Nontrivial A := nontrivial_of_ne 1 0 hA0
+  -- `p` is not a unit on the collar.
+  have hπ : ∀ V ∈ S, V.valuation (p : Ω F) < 1 := by
+    by_contra hcon
+    push Not at hcon
+    obtain ⟨V₀, hV₀, h₀⟩ := hcon
+    have hpk : (((p : Kbar k F)⁻¹ : Kbar k F) : Ω F) = (p : Ω F)⁻¹ := by simp
+    have hW' : (p : Ω F)⁻¹ ∈ W := by
+      rw [← hpk, ← hcoe _ V₀ hV₀, hpk, ← V₀.valuation_le_one_iff, map_inv₀]
+      exact inv_le_one_of_one_le₀ h₀
+    have hall (V : ValuationSubring (Ω F)) (hV : V ∈ S) : V.valuation (p : Ω F) = 1 := by
+      have hi : V.valuation (p : Ω F)⁻¹ ≤ 1 := by
+        rw [V.valuation_le_one_iff, ← hpk, hcoe _ V hV, hpk]
+        exact hW'
+      refine le_antisymm ((V.valuation_le_one_iff _).mpr (natCast_mem V p)) ?_
+      calc (1 : V.ValueGroup) = V.valuation ((p : Ω F) * (p : Ω F)⁻¹) := by
+            rw [mul_inv_cancel₀ hp0, map_one]
+        _ = V.valuation (p : Ω F) * V.valuation (p : Ω F)⁻¹ := map_mul _ _ _
+        _ ≤ V.valuation (p : Ω F) * 1 := mul_le_mul_right hi _
+        _ = V.valuation (p : Ω F) := mul_one _
+    have h1 : L 1 ≤ (p : ℝ) ^ (-1 : ℤ) := (hL 1 (-1)).mpr fun V hV ↦ by
+      simp [hall V hV]
+    have h2 : 1 ≤ L 1 := by
+      have := one_le_norm_one A
+      rwa [← map_one f, hn] at this
+    have h3 : (p : ℝ) ^ (-1 : ℤ) < 1 := by
+      rw [zpow_neg_one]; exact inv_lt_one_of_one_lt₀ hp'
+    linarith
+  -- The approximate root and its approximate inverse.
+  obtain ⟨q, 𝒯, 𝒯', hq, happrox⟩ := h.exists_approx_root hℓ L hL hπ
+  let s : collarRing Y t :=
+    ⟨t, Y.algebraMap_mem t, fun _ V _ h ↦ (V.valuation_le_one_iff _).mp h.le⟩
+  refine ⟨s, rfl, ?_⟩
+  let z : collarRing Y t := 1 - 𝒯 * 𝒯'
+  let w : collarRing Y t := s * 𝒯' ^ ℓ - (𝒯 * 𝒯') ^ ℓ
+  have hz : L z ≤ (p : ℝ) ^ (-1 : ℤ) := (hL z (-1)).mpr fun V hV ↦ by
+    simpa [z] using (happrox V hV).1
+  have hw : L (w ^ q) ≤ (p : ℝ) ^ (-1 : ℤ) := (hL _ (-1)).mpr fun V hV ↦ by
+    simpa [w, s] using (happrox V hV).2
+  -- The constant `ℓ⁻¹` has norm at most one.
+  let κ : Kbar k F →+* collarRing Y t :=
+    (algebraMap (Kbar k F) (Ω F)).codRestrict (collarRing Y t) fun c ↦
+      ⟨Y.algebraMap_mem ⟨c, IntermediateField.subset_adjoin F _ c.property⟩,
+        fun P V hv _ ↦ coe_mem_of_liesOver hv c⟩
+  have hℓ0 : (ℓ : Kbar k F) ≠ 0 := Nat.cast_ne_zero.mpr hℓ.ne_zero
+  have hdl : L (κ (ℓ : Kbar k F)⁻¹) ≤ 1 := by
+    have hcop : p.Coprime ℓ := (Nat.coprime_primes (Fact.out : p.Prime) hℓ).mpr hne.symm
+    have hnorm : ‖((ℓ : ℚ_[p]))⁻¹‖ ≤ 1 := by
+      rw [norm_inv, Padic.norm_natCast_eq_one_iff.mpr hcop, inv_one]
+    have hmem : (((ℓ : Kbar k F)⁻¹ : Kbar k F) : Ω F) ∈ W := by
+      have := hW _ hnorm
+      simpa using this
+    have := (hL (κ (ℓ : Kbar k F)⁻¹) 0).mpr fun V hV ↦ by
+      rw [neg_zero, zpow_zero, V.valuation_le_one_iff]
+      exact (hcoe _ V hV).mpr hmem
+    rwa [zpow_zero] at this
+  -- The power-multiplicative ultrametric norm on `A`.
+  have hP : (0 : ℝ) < p := by positivity
+  obtain ⟨hsum, hpow⟩ := sum_pow_bounds_of_denseRange L f hd hn hP
+    (ringNorm_sum_le_of_valuation_bounds L (collarRing Y t).subtype S hp1 hL)
+    (ringNorm_pow_ge_of_valuation_bounds L (collarRing Y t).subtype S hp1 hL)
+  obtain ⟨N, hna, hpm, hone, hle, hcomp⟩ := exists_powMul_ringNorm hp'.le hA1 hsum hpow
+  let ε := WithRingNorm.equiv N
+  have : NormOneClass (WithRingNorm N) := ⟨hone⟩
+  have : IsUltrametricDist (WithRingNorm N) :=
+    IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm fun x y ↦ hna x y
+  have hNf (x : collarRing Y t) : ‖ε (f x)‖ ≤ L x := (hle (f x)).trans (hn x).le
+  have hlt : (p : ℝ) ^ (-1 : ℤ) < 1 := by
+    rw [zpow_neg_one]; exact inv_lt_one_of_one_lt₀ hp'
+  have hz' : ‖1 - ε (f 𝒯) * ε (f 𝒯')‖ < 1 := by
+    rw [← map_mul, ← map_one ε, ← map_sub, ← map_mul, ← map_one f, ← map_sub]
+    exact (hNf z).trans_lt (hz.trans_lt hlt)
+  have hw' : ‖ε (f s) * ε (f 𝒯') ^ ℓ - (ε (f 𝒯) * ε (f 𝒯')) ^ ℓ‖ < 1 := by
+    have heq : ε (f s) * ε (f 𝒯') ^ ℓ - (ε (f 𝒯) * ε (f 𝒯')) ^ ℓ = ε (f w) := by
+      simp [w, map_sub, map_mul, map_pow]
+    rw [heq]
+    have hq0 : q ≠ 0 := hq.ne'
+    have h1 : ‖ε (f w)‖ ^ q < 1 := by
+      have : ‖ε (f w)‖ ^ q = ‖ε (f (w ^ q))‖ := by
+        rw [map_pow, map_pow]
+        exact (hpm _ (Nat.one_le_iff_ne_zero.mpr hq0)).symm
+      rw [this]
+      exact (hNf _).trans_lt (hw.trans_lt hlt)
+    exact (pow_lt_one_iff_of_nonneg (norm_nonneg _) hq0).mp h1
+  obtain ⟨U, u, -, hu, hx⟩ := exists_pow_mul_principal ℓ hz' hw'
+  refine HasAnnularFactors.of_ringEquiv ε ⟨ε (f (κ (ℓ : Kbar k F)⁻¹)), 1, u, U ^ ℓ, 1, ?_,
+    (hNf _).trans hdl, hu, ⟨1, one_pow ℓ⟩, ⟨U, rfl⟩, by rw [one_mul, zpow_one]; exact hx⟩
+  have hcast : (ℓ : WithRingNorm N) = ε (f (κ (ℓ : Kbar k F))) := by simp
+  rw [hcast, ← map_mul, ← map_mul, ← map_mul, mul_inv_cancel₀ hℓ0, map_one, map_one, map_one]
+
+/-- **Annular factors on stable node collars**, *The p-adic section conjecture*
+(6 October 2026), §4, `lem:etale-collars`, `lem:stable-edge-root` and
+`lem:annular-unit`. Near each zero of `t`, use its order and the valuation of the
+leading unit to translate a common deep interval to the local parameter. Choose node
+annuli by blowups and apply model domination. The part outside the source node annuli
+over a closed interval is compact. Its levels are rational, by the vertex and smooth
+tube cases of `lem:etale-collars`; they form `S`.
+
+Over a closed collar avoiding these levels, its inverse image lies in the source node
+annuli. A common étale cover extracts `ℓ`-th roots of their stable edge coordinates.
+By `lem:annular-unit`, on each annulus above the collar `t` is a constant times a
+power of the edge coordinate times a principal unit. A norm given by the valuation
+bounds on the collar is within a factor `p` of the uniform norm there. So a completion
+of the regular functions in it is the algebra of the inverse image, the product of
+these closed annuli: the regular functions are finite over the Laurent polynomials in
+`t`, which are dense in the annulus algebra. This needs further decomposition. -/
+theorem exists_stable_annular_factors [CharZero k]
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (t : K₀) (ht : (t : Ω F) ∉ Kbar k F) (N : ℕ) :
+    ∃ (u v : ℝ) (S : Set ℝ), (N : ℝ) ≤ u ∧ u < v ∧
+      IsCompact S ∧ (∀ x ∈ S, ∃ q : ℚ, (q : ℝ) = x) ∧
+      ∀ r a b : ℕ, 0 < r → a < b →
+        Set.Icc ((a : ℝ) / r) ((b : ℝ) / r) ⊆ Set.Ioo u v \ S →
+          ∃ Y : IntermediateField K₀ (Ω F), FiniteDimensional K₀ Y ∧
+            (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+              ∀ x ∈ Y, ∃ a : K₀, V.valuation x = V.valuation (a : Ω F)) ∧
+            ∀ L : RingNorm (collarRing Y t),
+              (∀ (x : collarRing Y t) (n : ℤ), L x ≤ (p : ℝ) ^ n ↔
+                ∀ V ∈ collarValuations p W (t ^ r) a b,
+                  V.valuation (x : Ω F) ≤ V.valuation (p : Ω F) ^ (-n)) →
+              ∀ (A : Type) [NormedCommRing A] [CompleteSpace A] (f : collarRing Y t →+* A),
+                DenseRange f → (∀ x, ‖f x‖ = L x) →
+                  ∃ s : collarRing Y t, (s : Ω F) = t ∧ HasAnnularFactors ℓ (f s) := by
+  obtain ⟨u, v, S, hu, huv, hc, hq, h⟩ :=
+    exists_stable_annular_approximants p k F hF hg W hW hp hr ℓ hℓ ho hne t ht N
+  refine ⟨u, v, S, hu, huv, hc, hq, fun r a b hr0 hab hI ↦ ?_⟩
+  obtain ⟨Y, hfin, het, hY⟩ := h r a b hr0 hab hI
+  exact ⟨Y, hfin, het, fun L hL A _ _ f hd hn ↦
+    hY.exists_annularFactors hW hℓ hne L hL A f hd hn⟩
+
+end Goals
+
+end SectionConjecture.Phase2

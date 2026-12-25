@@ -18,34 +18,101 @@ permissions:
 
 jobs:
   # The merge queue has already built and checked the very commit that lands on
-  # main. Find that run, so that its results can be published at once.
+  # main. Find that run, publish its results at once, and store its project build, so
+  # that the next runs compile only what they change. The build on main takes 20 to 30
+  # minutes, and a newer commit usually cancels it before it stores anything.
+  # When all runners are busy, each job on main waits long for one. So this is a single
+  # job, and only the newest waiting commit gets it: the results of the newest are enough.
   queue-run:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    concurrency:
+      group: publish-queue-run
+      cancel-in-progress: false
     permissions:
       actions: read
+      contents: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     outputs:
       id: ${{ steps.find.outputs.id }}
     steps:
       - id: find
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           id="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=merge_group&status=success&head_sha=$GITHUB_SHA" \
             --jq '.workflow_runs[0].id // empty')"
           echo "merge queue run: ${id:-none}"
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
+      - uses: actions/checkout@v4
+        if: steps.find.outputs.id != ''
+      - uses: ./.github/actions/publish-main
+        if: steps.find.outputs.id != ''
+        with:
+          run-id: ${{ steps.find.outputs.id }}
+
+      - id: project-build
+        if: steps.find.outputs.id != ''
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/download-artifact@v4
+        with:
+          name: project-build
+          path: /tmp/project-build
+          run-id: ${{ steps.find.outputs.id }}
+          github-token: ${{ github.token }}
+      - id: unpack
+        if: steps.project-build.outcome == 'success'
+        continue-on-error: true
+        run: |
+          mkdir -p .lake/build
+          zstd -q -dc /tmp/project-build/project-build.tar.zst | tar -xf - -C .lake/build
+      # The same path as in the job `build`, or else that job can't restore it.
+      - uses: actions/cache/save@v4
+        if: steps.unpack.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          path: .lake/build
+          key: project-${{ github.sha }}
+      # Contributors' machines get the same build from here (scripts/project-cache.py).
+      - name: Publish the build for contributors
+        if: steps.unpack.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ! gh release view project-builds >/dev/null 2>&1; then
+            gh release create project-builds --prerelease --title "Compiled project" \
+              --notes "This project's compiled modules, for the latest commits on main. scripts/cache-get.sh fetches them."
+          fi
+          mv /tmp/project-build/project-build.tar.zst "/tmp/$GITHUB_SHA.tar.zst"
+          gh release upload project-builds "/tmp/$GITHUB_SHA.tar.zst" --clobber
+          gh release view project-builds --json assets \
+              --jq '.assets | sort_by(.createdAt) | reverse | .[30:][].name' \
+            | while read -r old; do gh release delete-asset project-builds "$old" --yes; done
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 300
+    permissions:
+      actions: read # for scripts/queue-cache.py and scripts/queue-compare.py
+      contents: read
+      checks: read # these three for scripts/review-gate.py
+      issues: read
+      pull-requests: read
     # On main this fills the caches; only the newest waiting commit is built.
     concurrency:
       group: build-${{ github.ref == 'refs/heads/main' && 'main' || github.run_id }}
       cancel-in-progress: false
     outputs:
       proof_only: ${{ steps.classify.outputs.proof_only }}
+      changes: ${{ steps.compare.outputs.changes }}
+      fingerprint: ${{ steps.compare.outputs.fingerprint }}
       deps_packed: ${{ steps.deps-pack.outcome == 'success' }}
+      ci_deps: ${{ steps.ci-deps.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -66,9 +133,30 @@ jobs:
             df -h /
           fi
 
-      - name: Install elan
+      # Mostly the disk decides how long this takes. Written as they are, the dependencies take
+      # about 5 minutes. Packed without what nothing here reads (scripts/ci-deps.py), about 2.
+      # The next steps are for when that fails, for example after a change of the pins.
+      - name: Fetch the packed dependencies
+        id: packed
+        timeout-minutes: 15
         run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+          # To look for local changes, Git would read every file again, because the inode numbers
+          # and change times are new. Comparing modification times and sizes is enough here.
+          git config --global core.checkStat minimal
+          git config --global core.trustctime false
+          export PATH="$HOME/.elan/bin:$PATH"
+          if python3 scripts/ci-deps.py get && lake env true && python3 scripts/ci-deps.py sources
+          then
+            echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            rm -rf .lake/packages ~/.elan
+          fi
+
+      - name: Install elan
+        if: steps.packed.outputs.ok != 'true'
+        run: |
+          curl -sSfL --retry 5 --retry-all-errors https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
             | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
@@ -80,6 +168,7 @@ jobs:
       # This finds the newest ones that a run on main saved for this key.
       - name: Restore dependencies
         id: packages
+        if: steps.packed.outputs.ok != 'true'
         uses: actions/cache/restore@v4
         with:
           path: .lake/packages
@@ -87,9 +176,12 @@ jobs:
           restore-keys: ${{ steps.deps.outputs.key }}
 
       - name: Fetch dependencies and Mathlib oleans
+        if: steps.packed.outputs.ok != 'true'
+        timeout-minutes: 20 # it takes 2 to 3; once it hung for hours
         run: lake exe cache get
 
       - name: Patch dependencies
+        if: steps.packed.outputs.ok != 'true'
         run: scripts/patch-oai-deps.sh
 
       # The restored packages lack modules that were first imported later. Then
@@ -98,7 +190,7 @@ jobs:
         id: oleans
         env:
           GH_TOKEN: ${{ github.token }}
-          RESTORED: ${{ steps.packages.outputs.cache-matched-key }}
+          RESTORED: ${{ steps.packed.outputs.ok || steps.packages.outputs.cache-matched-key }}
           # Fetching the whole cache takes 3-4 minutes, and building a few modules
           # usually takes seconds. (Runs on main fetch it anyway, to complete it.)
           CACHE_BUILD_AT_MOST: 20
@@ -116,61 +208,150 @@ jobs:
           fi
           if grep -q 'the dependency cache lacks' /tmp/cache-get.log 2>/dev/null
           then echo "incomplete=true" >> "$GITHUB_OUTPUT"; fi
-          # Packages with Lake's setup files are several times larger than needed.
-          # A run on main saves them again without (scripts/shrink-packages.sh).
-          if [ -n "$(find .lake/packages/OAI/lean/.lake/build/ir -name '*.setup.json' -print -quit)" ]
-          then echo "outdated=true" >> "$GITHUB_OUTPUT"; fi
 
+      # Best the build of the very commit of main that a pull request was merged with: with any
+      # other one, Lake also compiles again what main changed in between. Otherwise the newest.
+      - id: base
+        run: echo "main=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
       - name: Restore project oleans
         uses: actions/cache/restore@v4
         with:
           path: .lake/build
           key: project-${{ github.sha }}
-          restore-keys: project-
+          restore-keys: |
+            project-${{ steps.base.outputs.main }}
+            project-
+
+      # Nine tenths of the compiling for a pull request were for files that only import what it
+      # changes. The merge queue compiles those anyway, and hardly ever finds one that breaks. So
+      # if a pull request only adds proofs or open goals, compile and check only what it changes
+      # (scripts/light-build.py). Otherwise the full build and checks below follow.
+      - name: Is a light build enough?
+        id: plan
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          scripts/main-state.sh /tmp/main
+          python3 scripts/light-build.py plan /tmp/main /tmp/part
+      - name: Light build
+        id: light
+        if: steps.plan.outputs.modules != ''
+        env:
+          LEAN_NUM_THREADS: 2
+          CHECK_MODULES: ${{ steps.plan.outputs.modules }}
+        run: |
+          lake build $CHECK_MODULES
+          scripts/check.sh /tmp/part/tasks.lock \
+            || { echo "::warning::These checks failed. The full build decides."; exit 0; }
+          python3 scripts/light-build.py verify /tmp/main /tmp/part .lake/check | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # An entry of the merge queue contains all entries ahead of it. Before each part of its
+      # build it takes over what they have compiled, and after it shares its own modules
+      # (scripts/queue-build.sh). Without this, most of the compiling in the queue is repetition.
+      - name: Build, part 1
+        id: part1
+        if: github.event_name == 'merge_group'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LEAN_NUM_THREADS: 2
+        run: scripts/queue-build.sh 240
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'merge_group'
+        continue-on-error: true
+        timeout-minutes: 3
+        with:
+          name: queue-modules-${{ github.run_id }}-${{ github.run_attempt }}-1
+          path: /tmp/queue-modules
+          retention-days: 1
+          compression-level: 0
+      - name: Build, part 2
+        id: part2
+        if: github.event_name == 'merge_group' && steps.part1.outputs.done != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LEAN_NUM_THREADS: 2
+        run: scripts/queue-build.sh 300
+      - uses: actions/upload-artifact@v4
+        if: steps.part2.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 3
+        with:
+          name: queue-modules-${{ github.run_id }}-${{ github.run_attempt }}-2
+          path: /tmp/queue-modules
+          retention-days: 1
+          compression-level: 0
 
       - name: Build
+        id: build
+        if: >-
+          steps.part1.outputs.done != 'true' && steps.part2.outputs.done != 'true' &&
+          steps.light.outputs.enough != 'true'
         # Two compilers at a time. The runner has 16 GB of memory, and the compiled files
         # that Lean maps take 19 GB, so more compilers evict each other's pages. Rebuilding
         # 81 modules with 4 and then 2 threads (or 2, then 4) on the same runner took
         # 831 and 801 s, 968 and 866 s, 1069 and 684 s. One thread was slower than two.
         env:
+          GH_TOKEN: ${{ github.event_name == 'merge_group' && github.token || '' }}
           LEAN_NUM_THREADS: 2
-        run: lake build
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = merge_group ]; then
+            scripts/queue-build.sh
+          else
+            lake build
+            python3 scripts/queue-cache.py record || true
+          fi
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'merge_group' && steps.build.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 3
+        with:
+          name: queue-modules-${{ github.run_id }}-${{ github.run_attempt }}-3
+          path: /tmp/queue-modules
+          retention-days: 1
+          compression-level: 0
 
       - name: Fetch the published state of main
-        if: github.ref != 'refs/heads/main'
+        if: github.ref != 'refs/heads/main' && steps.light.outputs.enough != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p /tmp/main
-          published() {
-            gh release download check-main --repo "$GITHUB_REPOSITORY" --pattern "$1" --output - \
-              | tar -xzf - -C /tmp/main
-          }
-          # A pull request was merged with main as it was when this run began. The
-          # newest state may have goals that were added since, which would look
-          # deleted here. The merge queue compares with the newest state.
-          base="$(git rev-parse HEAD^1)"
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] && published "check-$base.tar.gz"; then
-            echo "comparing with main at $base"
-          else
-            published check.tar.gz || echo "nothing published for main yet"
-          fi
+        run: "[ -s /tmp/main/main.sha ] || scripts/main-state.sh /tmp/main"
 
       - name: Checks
+        if: steps.light.outputs.enough != 'true'
         run: scripts/check.sh /tmp/main/tasks.lock
+
+      # The next entry of the merge queue waits for this, see below.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        timeout-minutes: 5
+        with:
+          name: check
+          path: .lake/check
+          if-no-files-found: ignore
+
+      # Everything is compiled only here, so only here it shows if a pull request changes what
+      # another file says. Then the job `needs-review` asks for a review of that.
+      - name: Does another file say something else now?
+        id: compare
+        if: github.event_name == 'merge_group'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/queue-compare.py .lake/check /tmp/main
 
       - name: Does this pull request need a review?
         id: classify
         if: github.event_name == 'pull_request'
-        run: python3 scripts/classify-pr.py /tmp/main .lake/check | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          MAIN: ${{ steps.light.outputs.enough == 'true' && '/tmp/part' || '/tmp/main' }}
+        run: python3 scripts/classify-pr.py "$MAIN" .lake/check | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Lake never reads these files again (scripts/shrink-packages.sh).
+      # Lake never reads these files again, and they are large.
       - name: Drop Lake's setup files
         if: github.event_name != 'pull_request'
         run: find .lake/build -name '*.setup.json' -delete
 
-      # When this commit lands on main, the job `project-cache` stores this build
+      # When this commit lands on main, the job `queue-run` stores this build
       # for the next runs. Merging doesn't depend on it.
       - name: Pack the project build
         id: project-pack
@@ -181,16 +362,19 @@ jobs:
           tar -cf - -C .lake/build . | zstd -q -T0 -3 -o /tmp/project-build/project-build.tar.zst
           ls -l /tmp/project-build
 
+      # Without the time limit, a stuck upload holds up the whole merge queue. It
+      # normally takes seconds.
       - uses: actions/upload-artifact@v4
         if: steps.project-pack.outcome == 'success'
         continue-on-error: true
+        timeout-minutes: 3
         with:
           name: project-build
           path: /tmp/project-build
           retention-days: 1
           compression-level: 0
 
-      # Usually `project-cache` has stored this commit already; then this does nothing.
+      # Usually `queue-run` has stored this commit already; then this does nothing.
       - name: Save project oleans
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/cache/save@v4
@@ -218,28 +402,25 @@ jobs:
           retention-days: 1
           compression-level: 0
 
-      - name: Prepare the dependency cache
-        id: shrink
+      # When main imports a new module of the dependencies, or after a change of the pins.
+      - name: Pack the dependencies for the next runs
+        id: ci-deps
         if: >-
           github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
-          steps.oleans.outputs.outdated == 'true'
+          (steps.oleans.outputs.outdated == 'true' || steps.packed.outputs.ok != 'true')
+        continue-on-error: true
+        timeout-minutes: 30
         run: |
-          scripts/shrink-packages.sh .lake/packages
-          lake env true
-
-      - name: Save dependencies
-        if: steps.shrink.outcome == 'success'
-        uses: actions/cache/save@v4
-        with:
-          path: .lake/packages
-          key: ${{ steps.deps.outputs.key }}-${{ github.run_id }}
-
+          rm -rf /tmp/dependency-cache
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          python3 scripts/ci-deps.py pack /tmp/ci-deps
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: steps.ci-deps.outcome == 'success'
         with:
-          name: check
-          path: .lake/check
-          if-no-files-found: ignore
+          name: ci-deps
+          path: /tmp/ci-deps
+          retention-days: 1
+          compression-level: 0
 
   # Succeeds only for pull requests that change no existing statement or
   # definition and add no open goal; scripts/review-gate.py lets those merge without a
@@ -251,61 +432,62 @@ jobs:
     steps:
       - run: echo "This pull request needs no review."
 
+  # After this comment, scripts/review-gate.py no longer accepts `proof-only`. Runs main's scripts.
+  needs-review:
+    needs: build
+    if: always() && github.event_name == 'merge_group' && needs.build.outputs.changes != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: write
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      CHANGES: ${{ needs.build.outputs.changes }}
+      FINGERPRINT: ${{ needs.build.outputs.fingerprint }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Say that the pull request needs a review
+        run: |
+          {
+            echo "**This pull request needs a review after all.** The merge queue compiled the whole project with it and found that it"
+            printf '\n```\n%s\n```\n\n' "${CHANGES//\`/}"
+            echo "A new instance, name or import can do that to a file that you didn't touch. If you don't want it, change the pull request. If it is right, explain it here for the reviewer, merge \`main\` into the branch and push. From now on, CI builds the whole project for this pull request."
+            echo
+            echo "**Reviewers:** please check this list. Only approvals from after this comment count, and they cover exactly these changes in files that the pull request doesn't touch. If they change, the merge queue asks again."
+            echo "<!-- sc-needs-review:v1 ${FINGERPRINT//[^0-9a-f]/} -->"
+          } > /tmp/comment
+          # From the queue's branch, not from the build job, which has run the pull request's code.
+          pr="$(sed -nE 's#.*/pr-([0-9]+)-[0-9a-f]+$#\1#p' <<< "$GITHUB_REF")"
+          gh pr comment "$pr" --body-file /tmp/comment
+          python3 scripts/review-gate.py "$pr"
+
   publish:
     needs: [queue-run, build]
-    # After the queue run's results are found, or else after the build here.
+    # When the queue's results were not found or not published.
     if: >-
       !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
-      needs.queue-run.outputs.id == '' && needs.build.result == 'success'
-    uses: ./.github/workflows/publish.yml
+      (needs.queue-run.outputs.id == '' || needs.queue-run.result != 'success') &&
+      needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish-main
+      cancel-in-progress: false
     permissions:
       actions: read
       contents: write
       issues: write
-    with:
-      run-id: ${{ github.run_id }}
-
-  # Stores the project build of the merge queue's run for this commit at once, so
-  # that the next runs compile only what they change. The build on main takes 20
-  # to 30 minutes, and a newer commit usually cancels it before it stores anything.
-  # Contributors' machines get the same build from the release `project-builds`.
-  project-cache:
-    needs: queue-run
-    if: needs.queue-run.outputs.id != ''
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/publish-main
         with:
-          name: project-build
-          path: /tmp/project-build
-          run-id: ${{ needs.queue-run.outputs.id }}
-          github-token: ${{ github.token }}
-      - run: |
-          mkdir -p .lake/build
-          zstd -q -dc /tmp/project-build/project-build.tar.zst | tar -xf - -C .lake/build
-      # The same path as in the job `build`, or else that job can't restore it.
-      - uses: actions/cache/save@v4
-        with:
-          path: .lake/build
-          key: project-${{ github.sha }}
-      # scripts/project-cache.py downloads these.
-      - name: Publish the build for contributors
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          if ! gh release view project-builds >/dev/null 2>&1; then
-            gh release create project-builds --prerelease --title "Compiled project" \
-              --notes "This project's compiled modules, for the latest commits on main. scripts/cache-get.sh fetches them."
-          fi
-          mv /tmp/project-build/project-build.tar.zst "/tmp/$GITHUB_SHA.tar.zst"
-          gh release upload project-builds "/tmp/$GITHUB_SHA.tar.zst" --clobber
-          gh release view project-builds --json assets \
-              --jq '.assets | sort_by(.createdAt) | reverse | .[30:][].name' \
-            | while read -r old; do gh release delete-asset project-builds "$old" --yes; done
+          run-id: ${{ github.run_id }}
 
   # Uploads the dependency cache that the build on main packed.
   dependency-cache:
@@ -314,30 +496,47 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      # `actions/download-artifact` can stop early without an error; `--upload` checks the files.
+      - name: Download what the build packed
+        run: |
+          for try in 1 2 3 4; do
+            rm -rf /tmp/dependency-cache
+            gh run download "$GITHUB_RUN_ID" --name dependency-cache --dir /tmp/dependency-cache \
+              && (cd /tmp/dependency-cache && sha256sum --check --strict SHA256SUMS) && exit 0
+            echo "attempt $try of 4 failed" >&2; sleep 20
+          done
+          exit 1
+      - run: scripts/cache-put.sh --upload /tmp/dependency-cache
+
+  # Uploads the dependencies that the build on main packed for CI.
+  ci-deps:
+    needs: build
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.ci_deps == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: dependency-cache
-          path: /tmp/dependency-cache
-      - run: scripts/cache-put.sh --upload /tmp/dependency-cache
-
-  publish-early:
-    needs: queue-run
-    if: needs.queue-run.outputs.id != ''
-    uses: ./.github/workflows/publish.yml
-    permissions:
-      actions: read
-      contents: write
-      issues: write
-    with:
-      run-id: ${{ needs.queue-run.outputs.id }}
+          name: ci-deps
+          path: /tmp/ci-deps
+      - run: python3 scripts/ci-deps.py upload /tmp/ci-deps
 
   report:
     needs: build
-    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # A build that a newer commit replaced (cancelled) says nothing.
+    if: >-
+      always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      (needs.build.result == 'success' || needs.build.result == 'failure')
     runs-on: ubuntu-latest
     permissions:
       issues: write

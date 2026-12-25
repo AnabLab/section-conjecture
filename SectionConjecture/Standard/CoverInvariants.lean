@@ -1,0 +1,112 @@
+import SectionConjecture.PartI.AbelianCovers
+import SectionConjecture.Curves.Hurwitz
+import SectionConjecture.Foundations.AbelJacobiSystem
+import SectionConjecture.PartI.Defect
+import SectionConjecture.Foundations.AbVarBaseChange
+import SectionConjecture.Standard.AbelJacobiSystem
+import SectionConjecture.Standard.GeometricAbelianization
+import SectionConjecture.Standard.TateRank
+import SectionConjecture.Standard.JacobianGenus
+import SectionConjecture.Standard.InertiaRamification
+
+/-!
+# Degree, ramification and Jacobian of the covers `C_n`
+
+Three standard facts for step H1 of the proof of Theorem 5.1 (#697, draft §5,
+splitglobal.tex l.11–12 and l.348–376): `dim J_n = 1 + (g − 1) p^{2gn}` for the covers `C_n`
+with function field `coverField f p n`.
+
+* `relIndex_abelianLevel`: `[Δ : Δ_n] = p^{2gn}`, since `Δ^{ab}` is free of rank `2g`;
+* `ramIndex_eq_one_of_le_fixedField`: subextensions of the maximal extension unramified over the
+  curve are unramified at every place;
+* `dimNat_jacobian_eq_genus`: the Jacobian of a curve of genus `g` has dimension `g`; hence so
+  has `IsCurveFunctionField.jacobian` (`dimNat_jacobian_eq_genus_of_isCurveFunctionField`).
+
+`relIndex_abelianLevel` follows from `Δ/Δ_n ≅ J_X[p^n]`
+(`exists_geometricAbelianization_tateModule`) and `card_tateModuleLevel_eq`.
+-/
+
+namespace SectionConjecture.Standard
+
+open AlgebraicGeometry CategoryTheory IntermediateField TauCeti TauCeti.AlgebraicGeometry
+
+variable {K F : Type} [Field K] [Field F] [Algebra K F]
+
+/-- **Standard result.** Let `E` be a finite extension of `F` inside `Ω`, fixed by the
+inertia groups of all places of `Ω` over places of `F/K` (`inertiaKernel`), and a curve
+function field over `K`, of characteristic zero. Then `E/F` is unramified: every place `Q` of
+`E/K` has ramification index `e(Q|P) = 1` over its restriction `P` to `F`. Indeed, if `W` is
+a place of `Ω` over `Q` and `M ⊇ E` a finite Galois extension of `F` in `Ω`, then the inertia
+group of `W|_M` over `F` is the image of that of `W`, which fixes `E`; so it equals the inertia
+group over `E`, and `e(W|_M | P) = e(W|_M | Q)` since, in characteristic zero, ramification
+indices are the orders of the inertia groups. By multiplicativity `e(Q|P) = 1`.
+J.-P. Serre, *Local fields*, Springer, 1979, Chapter I, §7, and H. Stichtenoth,
+*Algebraic Function Fields and Codes*, 2nd ed., Springer, 2009, Theorem 3.8.2. -/
+theorem ramIndex_eq_one_of_le_fixedField [CharZero K] (hF : IsCurveFunctionField K F)
+    (E : IntermediateField F (Ω F)) [FiniteDimensional F E] (hE : IsCurveFunctionField K E)
+    (hle : E ≤ fixedField (inertiaKernel K F)) :
+    haveI := hF.isFunctionField
+    haveI := hE.isFunctionField
+    ∀ Q : WeilCurves.FunctionField.Place K E, WeilCurves.FunctionField.ramIndex F Q = 1 :=
+  ramIndex_eq_one_of_le_fixedField_inertiaKernel hF E hE hle
+
+/-- **Standard result.** The Jacobian of a smooth projective curve `X` with function field `E`
+has dimension the genus of `E`: here `J` is the abelian variety of a coherent Abel–Jacobi
+system of `X`, Albanese for `X` with any base point (`JacobianData`). J. S. Milne,
+*Jacobian varieties*, in *Arithmetic Geometry*, Springer, 1986, Proposition 2.1 and
+Proposition 6.1 (`J = Pic⁰_X`, with tangent space `H¹(X, 𝒪_X)` of dimension `g`), and
+J.-P. Serre, *Algebraic groups and class fields*, Springer, 1988, Chapter V, §11. -/
+theorem dimNat_jacobian_eq_genus [CharZero K] {E : Type} [Field E] [Algebra K E]
+    (hE : IsCurveFunctionField K E) (X : SmoothProjCurve K) (η : SAV.spec K E ⟶ X.toOver)
+    (hη : Flat η.left ∧ Mono η.left) (𝒥 : X.AbelJacobiSystem) :
+    (ofTC 𝒥.J).dimNat = genus K E :=
+  JacobianGenus.dimNat_eq_genus hE X η hη 𝒥
+
+/-- The Jacobian `J_X = IsCurveFunctionField.jacobian` of the curve `X` with function field
+`F/K` has dimension the genus `g` of `F/K`. It is Albanese for `X_F` with the generic point, as
+is the Jacobian of a coherent Abel–Jacobi system (`exists_abelJacobiSystem`); so the two become
+isomorphic over `F`, and `dimNat_jacobian_eq_genus` applies to the second. -/
+theorem dimNat_jacobian_eq_genus_of_isCurveFunctionField [CharZero K]
+    (hF : IsCurveFunctionField K F) : hF.jacobian.dimNat = genus K F := by
+  obtain ⟨𝒥⟩ := hF.model.exists_abelJacobiSystem
+  rw [← dimNat_jacobian_eq_genus hF hF.model hF.toModel ⟨hF.flat_toModel, hF.mono_toModel⟩ 𝒥]
+  let x₀ : hF.model.Point F := (Over.mapPullbackAdj _).homEquiv _ _
+    (Over.homMk hF.toModel.left (by simp))
+  have e := (hF.model.isAlbanese_abelJacobi F x₀).uniqueUpToIso (𝒥.isAlbanese F x₀)
+  have h := AbelianVariety.dim_eq_of_iso e
+  have h₁ := AV.baseChange_dim (k := F) hF.jacobian
+  have h₂ := AV.baseChange_dim (k := F) (ofTC 𝒥.J)
+  unfold SAV.AbVar.dimNat
+  rw [← h₁, ← h₂]
+  exact congrArg (fun d ↦ (WithBot.unbotD 0 d).toNat) h
+
+/-- For a curve `X` of genus `g` over a field `K` of characteristic zero with function field
+`F`, the closed subgroup `Δ_n = abelianLevel K F p n` of the geometric fundamental group
+`Δ = ker pi1Res`, generated by the commutators and the `p^n`-th powers, has index `p^{2gn}` in
+`Δ` (draft §5, splitglobal.tex l.11–12: the deck group of `C_n/X` over `K̄` is
+`Δ/Δ_n ≅ J_X[p^n]`). Indeed `Δ/Δ_n ≅ J_X[p^n]` (`exists_geometricAbelianization_tateModule`),
+which has `p^{2 dim J_X · n}` points (`card_tateModuleLevel_eq`), and `dim J_X = g`
+(`dimNat_jacobian_eq_genus_of_isCurveFunctionField`). See T. Szamuely, *Galois groups and
+fundamental groups*, Cambridge University Press, 2009, Theorem 4.6.10. -/
+theorem relIndex_abelianLevel [CharZero K] (hF : IsCurveFunctionField K F) (p : ℕ)
+    [Fact p.Prime] (n : ℕ) :
+    (abelianLevel K F p n).relIndex (pi1Res K F).ker = p ^ (2 * genus K F * n) := by
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  obtain ⟨φ, -, -, hsurj, hker, -⟩ := exists_geometricAbelianization_tateModule hF p
+  let ψ : (pi1Res K F).ker →* Multiplicative (TateModuleLevel p (hF.jacobian.Point (Kbar K F)) n) :=
+    (AddMonoidHom.toMultiplicative (TateModule.proj n)).comp φ
+  have hψ : Function.Surjective ψ := fun a ↦ by
+    obtain ⟨δ, hδ⟩ := hsurj n a.toAdd
+    exact ⟨δ, congrArg Multiplicative.ofAdd hδ⟩
+  have hψker : (abelianLevel K F p n).subgroupOf (pi1Res K F).ker = ψ.ker := by
+    ext δ
+    rw [Subgroup.mem_subgroupOf, MonoidHom.mem_ker, ← hker n δ]
+    change _ ↔ Multiplicative.ofAdd (TateModule.proj n (φ δ).toAdd) = 1
+    exact ofAdd_eq_one.symm
+  rw [Subgroup.relIndex, hψker, Subgroup.index_ker, MonoidHom.range_eq_top.mpr hψ,
+    Subgroup.card_top, mul_comm _ n, pow_mul, ← dimNat_jacobian_eq_genus_of_isCurveFunctionField hF,
+    ← card_tateModuleLevel_eq hF.jacobian (Kbar K F) p n]
+  rfl
+
+end SectionConjecture.Standard

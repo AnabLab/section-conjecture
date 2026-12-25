@@ -7,10 +7,13 @@ import SectionConjecture
    `Classical.choice`, `Quot.sound` and, while work is in progress, `sorryAx`.
    Any other axiom fails the check.
 2. **Open goals.** Writes the declarations whose own proof or body uses
-   `sorry` to `.lake/check/sorries.json` (name, file, line, docstring, kind)
-   and `.lake/check/tasks.lock` (name, hash of the statement, kind, and a hash
+   `sorry` to `.lake/check/sorries.json` (name, file, line, docstring, kind, binder
+   names of the statement)
+   and `.lake/check/tasks.lock` (name, hash of the statement, kind, a hash
    of the statement together with every definition of this project it uses,
-   transitively). CI uses them to keep one GitHub issue per open goal, and to
+   transitively, and the same hash without proofs and without the names of
+   auxiliary constants).
+   CI uses them to keep one GitHub issue per open goal, and to
    reject a pull request that changes what an open goal says.
 3. **Frozen statements.** Writes hashes of the frozen interfaces to
    `.lake/check/interfaces.lock`; CI compares it with `scripts/interfaces.lock`.
@@ -18,9 +21,10 @@ import SectionConjecture
    hashed, and every definition, structure or inductive of the project used in
    it is hashed with its body, transitively. Proving a theorem does not change
    the lock; changing a frozen statement or a definition it uses does.
-4. **All declarations.** Writes module, kind, hash and name of every
-   declaration to `.lake/check/decls.lock`. CI uses it to recognize pull
-   requests that only add proofs (`scripts/classify-pr.py`).
+4. **All declarations.** Writes module, kind, hash, name and the hash without
+   proofs and without the names of auxiliary constants of every declaration to
+   `.lake/check/decls.lock`. CI uses it to recognize pull requests that only add
+   proofs (`scripts/classify-pr.py`).
 -/
 
 open Lean Elab Command
@@ -44,6 +48,17 @@ def Ctx.inProject (c : Ctx) (n : Name) : Bool :=
   match c.env.getModuleIdxFor? n with
   | some idx => c.project.getD idx.toNat false
   | none => false
+
+/-- The constants of the project. Going through all constants of `env` instead takes minutes in CI:
+there are millions, and their files don't fit into the runner's memory. -/
+def Ctx.constants (c : Ctx) : Array (Name × ConstantInfo) := Id.run do
+  let mut out := #[]
+  for h : i in [0:c.env.header.moduleData.size] do
+    if c.project.getD i false then
+      for n in c.env.header.moduleData[i].constNames do
+        if c.env.getModuleIdxFor? n == some i then
+          if let some ci := c.env.constants.map₁[n]? then out := out.push (n, ci)
+  return out
 
 def Ctx.moduleOf (c : Ctx) (n : Name) : Name :=
   match c.env.getModuleIdxFor? n with
@@ -117,6 +132,85 @@ partial def fullHash (ctx : Ctx) (n : Name) : UInt64 :=
       | some c => mixHash h (mixHash (hash m) (hashOf env c))
       | none => h
 
+/-- What the stable hashes have computed so far: for an auxiliary constant its stable name, for
+another constant of this project the hash of what it says; and which constants it uses. -/
+structure Cache where
+  aux : Std.HashMap Name (Name × Array Name) := {}
+  meaning : Std.HashMap Name (UInt64 × Array Name) := {}
+
+/-- `e` with one fixed constant for every term that applies a theorem. Such a term is a proof, and any
+two proofs of the same proposition are equal, so `e` says the same whichever proof stands there. The
+proposition itself is fixed by the rest of `e`. Without this, a new import can seem to change a
+statement: Lean then finds the instance of a class like `CompletableTopField` by another theorem. -/
+def eraseProofs (env : Environment) (e : Expr) : Expr :=
+  e.replace fun t => match t.getAppFn with
+    | .const n _ => match env.find? n with
+      | some (.thmInfo _) => some (.const `proof [])
+      | _ => none
+    | _ => none
+
+/-- Written before the stable hashes. Hashes are compared only if this is the same, so change it
+whenever the stable hash is computed in another way. -/
+def stableVersion : String := "2:"
+
+mutual
+
+/-- Hash of `es` without their proofs, and the constants that they use. Auxiliary definitions of this
+project have their stable names in it, and count as the constants that they use themselves. -/
+partial def stableExprs (ctx : Ctx) (es : List Expr) : StateM Cache (UInt64 × Array Name) := do
+  let es := es.map (eraseProofs ctx.env)
+  let mut names : NameMap Name := {}
+  let mut used : NameSet := {}
+  for n in es.foldl (fun s e => s.union e.getUsedConstantsAsSet) ({} : NameSet) do
+    match ← stableAux ctx n with
+    | some (id, l) => names := names.insert n id; used := l.foldl (·.insert ·) used
+    | none => used := used.insert n
+  let rename (e : Expr) : Expr := if names.isEmpty then e else e.replace fun
+    | .const n us => (names.find? n).map (.const · us)
+    | _ => none
+  return (es.foldl (fun h e => mixHash h (hash (rename e))) 7, used.toArray)
+
+/-- The stable name of an auxiliary definition (`match_1`) of this project: a hash of its type and
+body. Lean shares these constants between the declarations of a file: a lemma added earlier in the
+file can own one that a definition used to own, and the definition then names another constant
+although it says the same. -/
+partial def stableAux (ctx : Ctx) (n : Name) : StateM Cache (Option (Name × Array Name)) := do
+  unless isAux n && ctx.inProject n do return none
+  if let some r := (← get).aux[n]? then return some r
+  let some (.defnInfo d) := ctx.env.find? n | return none
+  -- a recursive definition keeps its name in its own body
+  modify fun c => { c with aux := c.aux.insert n (n, #[]) }
+  let (h, used) ← stableExprs ctx [d.type, d.value]
+  let r := (Name.num `definition h.toNat, used)
+  modify fun c => { c with aux := c.aux.insert n r }
+  return some r
+
+end
+
+/-- Hash of what the constant `n` says (its type, the types of its constructors, and its body unless
+it is a theorem), and the constants used there. -/
+def meaning (ctx : Ctx) (n : Name) (ci : ConstantInfo) : StateM Cache (UInt64 × Array Name) := do
+  if let some r := (← get).meaning[n]? then return r
+  let body := if ci.isTheorem then [] else (valueOf? ci).toList
+  let r ← stableExprs ctx (ci.type :: ctorTypes ctx.env ci ++ body)
+  modify fun c => { c with meaning := c.meaning.insert n r }
+  return r
+
+/-- Like `statementHash` and `fullHash`, but it does not depend on the names of shared helper proofs:
+`h`, with what the constants of this project say that satisfy `p` and that `used` leads to. -/
+partial def stableHash (ctx : Ctx) (p : Name → Bool) : UInt64 × Array Name → StateM Cache UInt64
+  | (h, used) => do
+    let rec go : List Name → NameMap UInt64 → StateM Cache (NameMap UInt64)
+      | [], seen => return seen
+      | n :: todo, seen => do
+        if seen.contains n || !p n || !ctx.inProject n then go todo seen else
+        match ctx.env.find? n with
+        | none => go todo seen
+        | some ci =>
+          let (k, l) ← meaning ctx n ci
+          go (l.toList ++ todo) (seen.insert n k)
+    return (← go used.toList {}).foldl (init := h) fun h n k => mixHash h (mixHash (hash n) k)
+
 /-- Hash of the statement of `n` and of every definition of this project that
 the statement uses, transitively. -/
 def statementHash (ctx : Ctx) (ci : ConstantInfo) : UInt64 :=
@@ -143,14 +237,12 @@ def jsonEscape (s : String) : String :=
 #eval show CommandElabM Unit from do
   let env ← getEnv
   let ctx := mkCtx env
-  let decls := env.constants.map₁.toList.filterMap fun (n, ci) =>
-    if ctx.inProject n && !n.isInternal then some (n, ci) else none
+  let all := ctx.constants
+  let decls := all.filter fun (n, _) => !n.isInternal
   -- 1 and 2: axioms and sorries
   let mut bad : Array String := #[]
   let mut sorries : Array (Name × ConstantInfo) := #[]
-  let all := env.constants.map₁.toList.filterMap fun (n, _) =>
-    if ctx.inProject n then some n else none
-  for n in all do
+  for (n, _) in all do
     for a in ← liftCoreM <| collectAxioms n do
       unless allowedAxioms.contains a do
         bad := bad.push s!"{n} depends on axiom {a}"
@@ -158,13 +250,14 @@ def jsonEscape (s : String) : String :=
     if let some v := valueOf? ci then
       if v.getUsedConstants.contains ``sorryAx then
         sorries := sorries.push (n, ci)
-  -- 3: frozen interfaces
+  -- 3: frozen interfaces. With only some modules loaded (scripts/check.sh), a root may be missing.
+  let part := ((← IO.getEnv "CHECK_MODULES").getD "") != ""
   let lines ← IO.FS.lines "scripts/interfaces.txt"
   let roots := lines.toList.filterMap fun l =>
     let l := l.trimAscii.toString
     if l.isEmpty || l.startsWith "#" then none else some l.toName
   for r in roots do
-    unless env.contains r do bad := bad.push s!"interface root {r} does not exist"
+    unless part || env.contains r do bad := bad.push s!"interface root {r} does not exist"
   let frozen := closure ctx roots {}
   let lock := frozen.toList.map (fun n =>
       s!"{n} {(hashOf env (env.find? n).get!).toNat}") |>.toArray.qsort (· < ·)
@@ -173,6 +266,7 @@ def jsonEscape (s : String) : String :=
   let sorted := sorries.qsort (·.1.toString < ·.1.toString)
   let mut entries : Array String := #[]
   let mut tasks : Array String := #[]
+  let mut cache : Cache := {}
   for (n, ci) in sorted do
     let modName := ctx.moduleOf n
     let file := modName.toString.replace "." "/" ++ ".lean"
@@ -182,19 +276,31 @@ def jsonEscape (s : String) : String :=
     let doc := (← liftCoreM (findDocString? env n)).getD ""
     let h := (hash ci.type).toNat
     let kind := if ci.isTheorem then "theorem" else "definition"
-    tasks := tasks.push s!"{n} {h} {kind} {(statementHash ctx ci).toNat}"
-    entries := entries.push <| "{" ++ s!"\"name\": {jsonEscape n.toString}, \"file\": {jsonEscape file}, \"line\": {line}, \"hash\": \"{h}\", \"kind\": {jsonEscape kind}, \"doc\": {jsonEscape doc}" ++ "}"
+    -- binder names of the elaborated type, for scripts/omitted-vars.py
+    let binders ← liftTermElabM <| Meta.forallTelescope ci.type fun xs _ =>
+      xs.mapM fun x => return jsonEscape (← x.fvarId!.getUserName).toString
+    let (stable, c) := (stableExprs ctx [ci.type] >>= stableHash ctx fun _ => true).run cache
+    cache := c
+    tasks := tasks.push s!"{n} {h} {kind} {(statementHash ctx ci).toNat} {stableVersion}{stable.toNat}"
+    entries := entries.push <| "{" ++ s!"\"name\": {jsonEscape n.toString}, \"file\": {jsonEscape file}, \"line\": {line}, \"hash\": \"{h}\", \"kind\": {jsonEscape kind}, \"doc\": {jsonEscape doc}, \"binders\": [{String.intercalate ", " binders.toList}]" ++ "}"
   IO.FS.writeFile ".lake/check/sorries.json"
     ("[\n" ++ String.intercalate ",\n" entries.toList ++ "\n]\n")
   IO.FS.writeFile ".lake/check/tasks.lock" (String.intercalate "\n" tasks.toList ++ "\n")
-  -- 4: all declarations, except auxiliary ones (hashed with their users)
+  -- 4: all declarations, except auxiliary ones (hashed with their users) and the lemmas that Lean
+  -- writes itself in whatever file first needs them (`f.eq_1`, `f.congr_simp`, and as definitions
+  -- the `splitter`s of `match`): what they say follows from the definition of `f`
   let mut declLines : Array String := #[]
-  for (n, ci) in env.constants.map₁.toList do
-    if ctx.inProject n && !isAux n then
-      declLines := declLines.push s!"{ctx.moduleOf n}\t{kindOf ci}\t{(fullHash ctx n).toNat}\t{n}"
+  for (n, ci) in all do
+    let written := isReservedName env n &&
+      (ci matches .thmInfo _ || n matches .str _ "splitter")
+    unless isAux n || written do
+      let (stable, c) := (meaning ctx n ci >>= stableHash ctx isAux).run cache
+      cache := c
+      declLines := declLines.push
+        s!"{ctx.moduleOf n}\t{kindOf ci}\t{(fullHash ctx n).toNat}\t{n}\t{stableVersion}{stable.toNat}"
   IO.FS.writeFile ".lake/check/decls.lock"
     (String.intercalate "\n" (declLines.qsort (· < ·)).toList ++ "\n")
-  logInfo m!"{decls.length} declarations checked; {sorries.size} use sorry directly; \
+  logInfo m!"{decls.size} declarations checked; {sorries.size} use sorry directly; \
     {lock.size} frozen interface entries"
   unless bad.isEmpty do
     throwError m!"check failed:\n{String.intercalate "\n" bad.toList}"

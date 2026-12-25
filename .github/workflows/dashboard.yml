@@ -38,7 +38,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_again.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,5 +54,15 @@ jobs:
         with:
           path: _site
 
+      # deploy-pages sometimes finds no artifact right after the upload ("Found 0 artifact(s)"),
+      # before GitHub lists it. It fails before creating a deployment, so trying again is safe.
       - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+
+      - id: deploy_again
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4

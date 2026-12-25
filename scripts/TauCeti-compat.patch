@@ -1,22 +1,210 @@
-Make eight TauCeti files compile with our Mathlib version.
+Make a hundred and seven TauCeti files compile with our Mathlib version.
 
 TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 
 - `v.valueGroup` is `valueGroup (.ofClass v)` in our Mathlib,
 - `IsConcreteLE.le_iff` is `SetLike.le_def`,
 - `IsConcreteLE.not_le_iff_exists` is `SetLike.not_le_iff_exists`,
+- `IsConcreteLE.exists_of_lt` is `SetLike.exists_of_lt`,
 - `AlgEquiv.coe_toRingEquiv` is `AlgEquiv.coe_ringEquiv`,
+- `MonoidHom.ofClass` is `MonoidHomClass.toMonoidHom`, and `MonoidHom.coe_ofClass` is
+  `MonoidHom.coe_coe` (also additively),
+- `MulEquiv.toMonoidHom_trans` is `MulEquiv.coe_monoidHom_trans`, and
+  `MulEquiv.toMonoidHom_comp_toMonoidHom_symm` and its mirror are
+  `MulEquiv.coe_monoidHom_comp_coe_monoidHom_symm` and `coe_monoidHom_symm_comp_coe_monoidHom`,
+- `Subgroup.relIndex_dvd_two_iff'` is `Subgroup.relIindex_dvd_two_iff'` (sic),
+- the module `Mathlib.Topology.Algebra.Module.Equiv.Basic` is
+  `Mathlib.Topology.Algebra.Module.Equiv`,
+- `Polynomial.algEquivOfTranscendental` is in `Mathlib.RingTheory.Algebraic.Basic`; there is no
+  `Mathlib.RingTheory.Adjoin.Polynomial.Transcendental`,
+- `ULift.ext` takes its two arguments explicitly,
+- instances of `IsZeroApply`, `IsAddApply` and `IsSMulApply` need their field,
 - `IsLocalization.AtPrime.equivQuotMaximalIdeal` is a ring isomorphism already,
-- the ramification index in `HeightOneSpectrum.valuation_liesOver` is `Ideal.ramificationIdx'`.
+- the ramification index in `HeightOneSpectrum.valuation_liesOver` is `Ideal.ramificationIdx'`,
+- `Ideal.ramificationIdx_pos` takes the ideal first,
+- `(v : Valuation R Γ).ValueGroup₀` is `(MonoidWithZeroHom.ofClass v).ValueGroup₀`,
+- `Valuation.map` takes a `→*₀` map and a proof that it is monotone, and
+  `Valuation.isEquiv_map_self_of_strictMono` takes `StrictMono` instead of injectivity,
+- `AddSubgroup.card_dvd_of_surjective` takes the homomorphism explicitly.
+
+`Subgroup.card_ker_mul_card_range`, `Subgroup.relIndex_mul_card`,
+`MulAction.stabilizer_subgroupOf`, `Subgroup.isCoatom_of_index_prime` and
+`AddSubgroup.card_ker_mul_card_of_surjective` are missing; the files that use them prove them.
+Some proofs needed other small changes: an `exact` in `Evens/Nontrivial` that timed out, and
+rewrites whose lemma no longer matched because a continuity or equivariance argument is stated
+for `⇑e` but expected for the coerced homomorphism `⇑(e : G →* H)` (`Shapiro/Naturality`,
+`LowerCentralSeries/Graded/Basic`, `CompletedGroupAlgebra/DyadicCoordinate` and
+`CharacterDivision`); these now give the lemma its arguments or use `erw`. A `rw` in
+`Brauer/Basic` (`relBrInfl_map`) ran out of heartbeats; it is now a `congrArg`.
+`LocalField/Logarithm` defines the logarithm by its series, because our Mathlib has no
+`Mathlib.Analysis.Normed.Algebra.Logarithm`; `UnitFiltration/GaloisAction` derives that the field
+is Hausdorff; `GroupTheory/Solvable` proves `Group.isSimpleGroup_of_isCoatom`, which is missing.
 
 The places and divisors of function fields and Riemann-Roch need six of the files (#259).
-`Different.Radical` needs the other two, `AffineModel/Extension` and
-`Different/Complementary` (#486, by Riccardo Brasca).
+`Different.Radical` needs two, `AffineModel/Extension` and
+`Different/Complementary` (#486, by Riccardo Brasca). The completed group algebra,
+`Profinite.CompletedGroupAlgebra`, needs `Group/Quotient/Basic` (#598, also by Riccardo Brasca).
+Continuous cohomology, `RepresentationTheory/Homological/ContCohomology`, needs eighteen, and
+the pro-`p` groups and the completed group algebra, `Profinite/ProP` and
+`Profinite/CompletedGroupAlgebra`, the other twenty-six (#605). The tangent space at an
+augmentation point, `TangentSpace/Affine` and `Dimension`, needs two (#640, by Riccardo Brasca).
+Demushkin groups, `Profinite/Demushkin/CupForm` and `CohomologicalDimension`, need
+`LinearAlgebra/BilinearForm/Isometry` (#1292), and their duality with twisted coefficients and
+normal forms, `Demushkin/Duality/Twisted` and `NormalForm/Character`, need five more: two of
+`NormalForm`, `Demushkin/QInvariant`, `Free/ElementaryAutomorphism` and
+`Presentation/Abelianization`.
+The Brauer group of a local field and its invariant, `ClassFieldTheory/Brauer/MaximalUnramified`,
+and `GaloisCohomology/BrauerTorsion` need the other nine (#699).
+The finiteness of the Galois cohomology of local fields, `ClassFieldTheory/FiniteCohomology`,
+needs `UnitFiltration/Graded` (#676), and the splitting of local Brauer classes and the vanishing
+above degree two need six more (#815), all but one by Riccardo Brasca. The local Euler
+characteristic needs `ArtinCoefficient`, `Cyclic/CoprimePart`, `LocalField/ExpLog` and
+`IntegerRing/Padic` (#853, also by Riccardo Brasca). Chebotarev's density theorem,
+`NumberTheory/Chebotarev`, needs seven files of `NumberTheory/NumberField` (#975).
+Riemann-Roch on `k(X)`, and with it the canonical divisor and the Weil differential `dx` of a
+separating element (`Differential/CanonicalDivisor`, `Differential/Comparison`), need four:
+`RiemannRoch/AffineClassNumber`, `RingTheory/Length`, `Divisor/Conorm` and
+`IntegralClosure/MvPolynomial` (#869).
+The local degree `[L_w : K_v] = e f` of a completion, `AdicValuation/LocalDegree`, needs three:
+`ValuationOfNeZero`, `AdicCompletionExtension` and `AdicValuation/RamificationIndex` (#1204).
+Crossed products, central simple algebras and their Brauer classes (`Algebra/CrossedProduct`,
+`Algebra/CentralSimple`, `Algebra/BrauerGroup`), and the Kummer character and the tame quotient
+of a local field (`FieldTheory/Kummer/Character`, `LocalField/Tame`) need twelve (#1529).
 
 scripts/cache-get.sh applies this patch. None of the files compiled before, so no
 older cached file depends on their text, and the key in scripts/cache-key.sh can stay.
 If you change a file that the cache already holds in compiled form, change the key too.
 
+--- a/TauCeti/Algebra/CentralSimple/TensorProduct.lean
++++ b/TauCeti/Algebra/CentralSimple/TensorProduct.lean
+@@ -192,7 +192,7 @@ instance tensorProduct [Algebra.IsCentral K A] [IsSimpleRing A] [IsSimpleRing B]
+   rw [or_iff_not_imp_left, ← I.one_mem_iff]
+   intro hI
+   let 𝓑 := Basis.ofVectorSpace K B
+-  obtain ⟨x, hxI, hx0 : x ≠ 0⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.mpr hI : ⊥ < I)
++  obtain ⟨x, hxI, hx0 : x ≠ 0⟩ := SetLike.exists_of_lt (bot_lt_iff_ne_bot.mpr hI : ⊥ < I)
+   obtain ⟨y₀, hmin⟩ := exists_minimalFor_of_wellFoundedLT (fun y => y ∈ I ∧ y ≠ 0)
+     (fun y => ((Algebra.TensorProduct.basis A 𝓑).repr y).support.card) ⟨x, hxI, hx0⟩
+   obtain ⟨hy₀I, hy₀0⟩ := hmin.prop
+--- a/TauCeti/Algebra/CrossedProduct/Basic.lean
++++ b/TauCeti/Algebra/CrossedProduct/Basic.lean
+@@ -100,7 +100,7 @@ variable (c : TwoCocycle K L)
+ theorem map_toFun_mul_toFun (σ τ ρ : L ≃ₐ[K] L) :
+     σ (c.toFun τ ρ : L) * c.toFun σ (τ * ρ) = c.toFun σ τ * c.toFun (σ * τ) ρ := by
+   have h := congrArg ((↑) : Lˣ → L) (c.isMulCocycle₂ σ τ ρ)
+-  simp only [Units.val_mul, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass] at h
++  simp only [Units.val_mul, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_coe] at h
+   rw [← h, mul_comm]
+ 
+ /-- `c(1, σ) = c(1, 1)`, Mathlib's `groupCohomology.map_one_fst_of_isMulCocycle₂` for a
+--- a/TauCeti/Algebra/CrossedProduct/CentralSimple.lean
++++ b/TauCeti/Algebra/CrossedProduct/CentralSimple.lean
+@@ -109,7 +109,7 @@ private theorem one_mem_of_smul_basis_mem (I : TwoSidedIdeal (CrossedProduct c))
+ /-- **The crossed product is a simple ring.** -/
+ instance instIsSimpleRing : IsSimpleRing (CrossedProduct c) :=
+   .of_eq_bot_or_eq_top fun I => or_iff_not_imp_left.2 fun hI => by
+-    obtain ⟨a, haI, ha : a ≠ 0⟩ := IsConcreteLE.exists_of_lt (bot_lt_iff_ne_bot.2 hI)
++    obtain ⟨a, haI, ha : a ≠ 0⟩ := SetLike.exists_of_lt (bot_lt_iff_ne_bot.2 hI)
+     obtain ⟨σ, y, hy, hmem⟩ := exists_smul_basis_mem I _ a haI ha le_rfl
+     exact I.one_mem_iff.1 (one_mem_of_smul_basis_mem I hy hmem)
+ 
+--- a/TauCeti/Algebra/CrossedProduct/Cohomologous.lean
++++ b/TauCeti/Algebra/CrossedProduct/Cohomologous.lean
+@@ -80,7 +80,7 @@ theorem cohomologous_iff {z w : TwoCocycle K L} :
+   refine exists_congr fun b ↦ forall₂_congr fun σ τ ↦ ?_
+   dsimp only
+   rw [eq_comm, div_eq_iff_eq_mul, ← Units.val_inj]
+-  simp only [Units.val_mul, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass,
++  simp only [Units.val_mul, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_coe,
+     div_eq_mul_inv]
+   constructor <;> intro h <;> rw [h] <;> ring
+ 
+@@ -166,7 +166,7 @@ private theorem linearEquivOfCoboundary_mul (a a' : CrossedProduct w) :
+     congr 1
+     -- read `h σ τ` as `w(σ, τ) = σ(b(τ)) · b(στ)⁻¹ · b(σ) · z(σ, τ)` in `L`
+     have hw := congrArg ((↑) : Lˣ → L) (eq_div_iff_mul_eq'.1 (h σ τ)).symm
+-    simp only [Units.val_mul, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass,
++    simp only [Units.val_mul, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_coe,
+       div_eq_mul_inv] at hw
+     rw [hw, map_mul]
+     linear_combination (x * σ y * σ (b τ : L) * b σ * z.toFun σ τ) * Units.inv_mul (b (σ * τ))
+--- a/TauCeti/Algebra/CrossedProduct/Comap.lean
++++ b/TauCeti/Algebra/CrossedProduct/Comap.lean
+@@ -122,7 +122,7 @@ private theorem fiberMap_mul_inc_mul [IsGalois K M] (a a' : CrossedProduct c) (y
+           rw [Finset.mul_sum]
+           refine Finset.sum_congr rfl fun g' hg' ↦ ?_
+           rw [smul_mul_assoc, basis_mul_inc, ← smul_def, smul_smul, smul_basis_mul_smul_basis,
+-            TwoCocycle.comap_toFun, Units.coe_map, MonoidHom.coe_ofClass,
++            TwoCocycle.comap_toFun, Units.coe_map, MonoidHom.coe_coe,
+             IsScalarTower.coe_toAlgHom', ← hf', (hF g σ).1 hg, (hF g' τ).1 hg']
+           congr 1
+           simp only [C, map_mul]
+--- a/TauCeti/Algebra/CrossedProduct/Splitting/Basic.lean
++++ b/TauCeti/Algebra/CrossedProduct/Splitting/Basic.lean
+@@ -117,7 +117,7 @@ noncomputable def splittingAut (φ : L ⊗[K] A ≃ₐ[L] Matrix n n L) (σ : L
+         ext i j
+         simp only [AlgEquiv.mapMatrix_apply, Matrix.map_apply, Matrix.algebraMap_matrix_apply]
+         split_ifs <;> simp
+-      simp only [AlgEquiv.coe_toRingEquiv, AlgEquiv.trans_apply, hx,
++      simp only [AlgEquiv.coe_ringEquiv, AlgEquiv.trans_apply, hx,
+         AlgEquiv.symm_restrictScalars, AlgEquiv.restrictScalars_apply, AlgEquiv.commutes,
+         Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.congr_apply,
+         Algebra.TensorProduct.map_tmul, map_one, Algebra.algebraMap_self, RingHom.id_apply,
+--- a/TauCeti/Algebra/Group/ElementaryTwoQuotient/Basic.lean
++++ b/TauCeti/Algebra/Group/ElementaryTwoQuotient/Basic.lean
+@@ -137,7 +137,7 @@ private theorem mem_range_lsmul_two_iff (a : Additive G) :
+   -- `elementaryTwoQuotientMk g = ModN.mkQ 2 (ofMul g)` is the quotient map of `ofMul g`, so it
+   -- vanishes iff `ofMul g` lies in the doubling subgroup `range (lsmul ℤ _ 2)`.
+   rw [elementaryTwoQuotientMk, elementaryTwoQuotientMkAdd, ModN.mkQ]
+-  simp only [AddMonoidHom.coe_ofClass, Submodule.mkQ_apply]
++  simp only [AddMonoidHom.coe_coe, Submodule.mkQ_apply]
+   rw [Submodule.Quotient.mk_eq_zero]
+   exact mem_range_lsmul_two_iff (Additive.ofMul g)
+ 
+--- a/TauCeti/Algebra/Group/Subgroup/Map.lean
++++ b/TauCeti/Algebra/Group/Subgroup/Map.lean
+@@ -124,7 +124,7 @@
+     (h' : B.map (f : H →* K) = C) :
+     (Subgroup.congrOfMapEq e h).trans (Subgroup.congrOfMapEq f h') =
+       Subgroup.congrOfMapEq (e.trans f)
+-        (by rw [MulEquiv.toMonoidHom_trans, ← _root_.Subgroup.map_map, h, h']) :=
++        (by rw [MulEquiv.coe_monoidHom_trans, ← _root_.Subgroup.map_map, h, h']) :=
+   MulEquiv.ext fun _ => Subtype.ext (by simp)
+ 
+ /-- Restricting an isomorphism to subgroups commutes with the inclusions of the subgroups. This is
+@@ -332,7 +332,7 @@
+     (R.map (MulAut.conj g).toMonoidHom).map (MulAut.conj h).toMonoidHom =
+       R.map (MulAut.conj (h * g)).toMonoidHom := by
+   simp only [Subgroup.map_map, MulEquiv.toMonoidHom_eq_coe,
+-    ← MulEquiv.toMonoidHom_trans, ← MulAut.mul_def, ← map_mul]
++    ← MulEquiv.coe_monoidHom_trans, ← MulAut.mul_def, ← map_mul]
+ 
+ /-- The image of a subgroup in `G ⧸ N`, pushed forward along the map `G ⧸ N →* H ⧸ M` induced by
+ `f`, is the image in `H ⧸ M` of the image of the subgroup under `f`.
+--- a/TauCeti/Algebra/MonoidAlgebra/PowerSeries.lean
++++ b/TauCeti/Algebra/MonoidAlgebra/PowerSeries.lean
+@@ -79,8 +79,8 @@
+       PowerSeries.mapAlgHom (singleOneAlgHom : A →ₐ[R] MonoidAlgebra A M) φ *
+         PowerSeries.C (single m (1 : A)) := by
+   simp only [toPowerSeries, coe_liftNCAlgHom, liftNC_single, RingHom.toMonoidHom_eq_coe,
+-    MonoidHom.coe_comp, MonoidHom.coe_ofClass, Function.comp_apply, of_apply,
+-    AddMonoidHom.coe_ofClass]
++    MonoidHom.coe_comp, MonoidHom.coe_coe, Function.comp_apply, of_apply,
++    AddMonoidHom.coe_coe]
+ 
+ /-- The characteristic property of `toPowerSeries`: the coefficient at `m` of the coefficient of
+ `Xⁿ` of the image is the coefficient of `Xⁿ` of the coefficient at `m`. -/
+--- a/TauCeti/Algebra/Order/Group/Subgroup.lean
++++ b/TauCeti/Algebra/Order/Group/Subgroup.lean
+@@ -41,7 +41,7 @@ variable {Γ : Type*} [Group Γ] [LinearOrder Γ] [MulLeftStrictMono Γ]
+ `Δ < Γ'` admits a member of `Γ'` outside `Δ` that exceeds `1`. -/
+ theorem Subgroup.exists_one_lt_of_lt {Γ' Δ : Subgroup Γ} (hlt : Δ < Γ') :
+     ∃ z, z ∈ Γ' ∧ z ∉ Δ ∧ 1 < z := by
+-  obtain ⟨x, hxQ, hxD⟩ := IsConcreteLE.exists_of_lt hlt
++  obtain ⟨x, hxQ, hxD⟩ := SetLike.exists_of_lt hlt
+   rcases lt_trichotomy x 1 with hl | he | hg
+   · exact ⟨x⁻¹, inv_mem hxQ, fun e ↦ hxD (by simpa using inv_mem e), one_lt_inv'.mpr hl⟩
+   · exact absurd (he ▸ one_mem Δ) hxD
 --- a/TauCeti/AlgebraicGeometry/Scheme/Place/Injective.lean
 +++ b/TauCeti/AlgebraicGeometry/Scheme/Place/Injective.lean
 @@ -61,7 +61,7 @@
@@ -28,6 +216,39 @@ If you change a file that the cache already holds in compiled form, change the k
          AlgEquiv.apply_symm_apply]
        exact RingEquiv.coe_subringCongr_apply _ _
      have hg (z : X) :
+--- a/TauCeti/AlgebraicGeometry/TangentSpace/Affine.lean
++++ b/TauCeti/AlgebraicGeometry/TangentSpace/Affine.lean
+@@ -83,11 +83,14 @@
+ `k`-algebra. -/
+ noncomputable def kernelResidueFieldAlgEquiv :
+     k ≃ₐ[k] IsLocalRing.ResidueField
+-      ((Spec (CommRingCat.of H)).presheaf.stalk (kernelPoint f)) :=
+-  (Ideal.quotientKerAlgEquivOfRightInverse (f := f) (g := algebraMap k H)
+-    (fun r ↦ f.commutes r)).symm.trans
+-    ((IsLocalization.AtPrime.equivQuotMaximalIdeal (RingHom.ker (f : H →+* k))
+-      ((Spec (CommRingCat.of H)).presheaf.stalk (kernelPoint f))).restrictScalars k)
++      ((Spec (CommRingCat.of H)).presheaf.stalk (kernelPoint f)) := by
++  let S := (Spec (CommRingCat.of H)).presheaf.stalk (kernelPoint f)
++  let I := RingHom.ker (f : H →+* k)
++  let e : (H ⧸ I) ≃ₐ[k] IsLocalRing.ResidueField S :=
++    AlgEquiv.ofRingEquiv (f := IsLocalization.AtPrime.equivQuotMaximalIdeal I S)
++      fun r ↦ IsLocalization.AtPrime.equivQuotMaximalIdeal_apply_mk I S (algebraMap k H r)
++  exact (Ideal.quotientKerAlgEquivOfRightInverse (f := f) (g := algebraMap k H)
++    (fun r ↦ f.commutes r)).symm.trans e
+ 
+ /-- The cotangent space of an augmentation kernel is canonically the Zariski cotangent space of
+ the affine spectrum at the corresponding point.
+--- a/TauCeti/AlgebraicGeometry/TangentSpace/Dimension.lean
++++ b/TauCeti/AlgebraicGeometry/TangentSpace/Dimension.lean
+@@ -45,7 +45,7 @@
+     (kernelCotangentLinearEquivZariski f).toAddEquiv
+     (kernelResidueFieldAlgEquiv f).bijective (fun r x ↦ by
+       have hr : kernelResidueFieldAlgEquiv f r = _ := (kernelResidueFieldAlgEquiv f).commutes r
+-      simpa only [AlgEquiv.coe_toRingEquiv, LinearEquiv.coe_toAddEquiv,
++      simpa only [AlgEquiv.coe_ringEquiv, LinearEquiv.coe_toAddEquiv,
+         LinearEquiv.coe_addEquiv_apply, hr,
+         IsScalarTower.algebraMap_smul] using (kernelCotangentLinearEquivZariski f).map_smul r x)
+   simpa only [Cardinal.toNat_lift, Module.finrank] using congrArg Cardinal.toNat h
 --- a/TauCeti/FieldTheory/FunctionField/AffineModel/Extension.lean
 +++ b/TauCeti/FieldTheory/FunctionField/AffineModel/Extension.lean
 @@ -163,7 +163,8 @@
@@ -71,6 +292,17 @@ If you change a file that the cache already holds in compiled form, change the k
    have hy0 : y ≠ 0 := by
      rintro rfl
      exact hyP (zero_mem _)
+--- a/TauCeti/FieldTheory/FunctionField/Divisor/Conorm.lean
++++ b/TauCeti/FieldTheory/FunctionField/Divisor/Conorm.lean
+@@ -407,7 +407,7 @@
+ theorem conorm_zeros (hF : IsFunctionField k F) (hF' : IsFunctionField k' F') (z : Fˣ) :
+     conorm k' F' (zeros hF z) = zeros hF' (Units.map (algebraMap F F' : F →* F') z) := by
+   refine WeilDivisor.ext fun P' ↦ ?_
+-  rw [coeff_conorm, coeff_zeros, coeff_zeros, Units.coe_map, MonoidHom.coe_ofClass,
++  rw [coeff_conorm, coeff_zeros, coeff_zeros, Units.coe_map, MonoidHom.coe_coe,
+     Place.ord_algebraMap_restrict k F P' (z : F), mul_max_of_nonneg _ _ (Int.natCast_nonneg _),
+     mul_zero]
+ 
 --- a/TauCeti/FieldTheory/FunctionField/Place/Adic.lean
 +++ b/TauCeti/FieldTheory/FunctionField/Place/Adic.lean
 @@ -212,8 +212,8 @@
@@ -119,6 +351,963 @@ If you change a file that the cache already holds in compiled form, change the k
      exact (mem_integers_restrict_iff k F P' f).mpr (h f hf)
  
  /-- **`P' ∣ P` by valuations**: `P'` lies over `P` exactly when the restriction of its valuation
+--- a/TauCeti/FieldTheory/FunctionField/RiemannRoch/AffineClassNumber.lean
++++ b/TauCeti/FieldTheory/FunctionField/RiemannRoch/AffineClassNumber.lean
+@@ -118,7 +118,7 @@
+     (hP : ∃ r : R, algebraMap R F r ∉ P.integers) (hdeg : P.degree = 1) :
+     Nat.card (ClassGroup R) ∣ classNumber hF := by
+   rw [Nat.card_congr (Additive.ofMul (α := ClassGroup R)), classNumber_def]
+-  exact AddSubgroup.card_dvd_of_surjective
++  exact AddSubgroup.card_dvd_of_surjective _
+     (classGroupHom_comp_subtype_surjective R hF hP hdeg)
+ 
+ end Divisor
+--- a/TauCeti/FieldTheory/Galois/AbsoluteGaloisGroup/Extension.lean
++++ b/TauCeti/FieldTheory/Galois/AbsoluteGaloisGroup/Extension.lean
+@@ -117,7 +117,7 @@
+       (f := (separableClosureRingEquiv K L σ).symm.trans
+         (g.toRingEquiv.trans (separableClosureRingEquiv K L σ)))
+       fun c ↦ by
+-        simp only [RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
++        simp only [RingEquiv.trans_apply, AlgEquiv.coe_ringEquiv,
+           separableClosureRingEquiv_symm_algebraMap_base]
+         rw [IsScalarTower.algebraMap_apply K L (SeparableClosure L), AlgEquiv.commutes,
+           ← IsScalarTower.algebraMap_apply, separableClosureRingEquiv_algebraMap_base], by
+--- a/TauCeti/FieldTheory/GaloisCohomology/Coefficients.lean
++++ b/TauCeti/FieldTheory/GaloisCohomology/Coefficients.lean
+@@ -150,7 +150,7 @@
+     rw [← hi, Units.val_pow_eq_pow_val, IsUnit.unit_spec]
+   refine Additive.toMul.injective (Subtype.ext (Units.ext ?_))
+   simp only [Additive.toMul_smul, rootsOfUnity.coe_smul, AlgEquiv.smul_units_def, Units.coe_map,
+-    MonoidHom.coe_ofClass]
++    MonoidHom.coe_coe]
+   rw [hx, map_pow, AlgEquiv.commutes]
+ 
+ /-! ### The two maps of the Kummer sequence -/
+--- a/TauCeti/FieldTheory/IntermediateField/Quadratic.lean
++++ b/TauCeti/FieldTheory/IntermediateField/Quadratic.lean
+@@ -242,7 +242,7 @@ theorem exists_sq_mem_range_adjoin_simple_eq_of_finrank_eq_two [NeZero (2 : K)]
+     refine bot_le.lt_of_ne fun h => ?_
+     rw [← h, IntermediateField.finrank_bot] at hE
+     omega
+-  obtain ⟨y, hyE, hyb⟩ := IsConcreteLE.exists_of_lt hEbot
++  obtain ⟨y, hyE, hyb⟩ := SetLike.exists_of_lt hEbot
+   obtain ⟨hEeq, hdeg⟩ := adjoin_simple_eq_of_finrank_eq_two hE hyE hyb
+   have hEfin : FiniteDimensional K E := .of_finrank_pos (by omega)
+   have hyint : IsIntegral K y := (IsIntegral.of_finite K (⟨y, hyE⟩ : E)).map E.val
+--- a/TauCeti/FieldTheory/Kummer/Character.lean
++++ b/TauCeti/FieldTheory/Kummer/Character.lean
+@@ -130,13 +130,13 @@ moves `c α` and `α` by the same roots of unity. -/
+ theorem kummerCharacter_algebraMap_mul {α : Lˣ} (c : Fˣ)
+     (hα : ∀ σ, ρ σ ((α : L) ^ n) = (α : L) ^ n) :
+     ρ.kummerCharacter n (Units.map (algebraMap F L : F →* L) c * α) (fun σ ↦ by
+-      rw [Units.val_mul, mul_pow, map_mul, hα, Units.coe_map, MonoidHom.coe_ofClass,
++      rw [Units.val_mul, mul_pow, map_mul, hα, Units.coe_map, MonoidHom.coe_coe,
+         ← map_pow, AlgEquiv.commutes]) =
+       ρ.kummerCharacter n α hα := by
+   ext σ
+   refine (algebraMap F L).injective ?_
+   rw [algebraMap_kummerCharacter, algebraMap_kummerCharacter, Units.val_mul, Units.coe_map,
+-    MonoidHom.coe_ofClass, map_mul, AlgEquiv.commutes, mul_div_mul_left _ _ (by simp)]
++    MonoidHom.coe_coe, map_mul, AlgEquiv.commutes, mul_div_mul_left _ _ (by simp)]
+ 
+ /-- **The Kummer character is trivial exactly when `G` fixes `α`.** -/
+ theorem kummerCharacter_eq_one_iff {α : Lˣ} (hα : ∀ σ, ρ σ ((α : L) ^ n) = (α : L) ^ n) :
+--- a/TauCeti/GroupTheory/ArtinCoefficient.lean
++++ b/TauCeti/GroupTheory/ArtinCoefficient.lean
+@@ -98,7 +98,8 @@ theorem _root_.Subgroup.sum_moebius_index {K : Type*} [Group K] [Finite K] [IsCy
+       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hF
+       exact Nat.mem_divisors.mpr ⟨IsCyclic.subgroup_le_iff_index_dvd.mp hF, hne⟩
+     · intro F₁ _ F₂ _ h
+-      exact IsCyclic.subgroup_eq_iff_index_eq.mpr h
++      exact le_antisymm (IsCyclic.subgroup_le_iff_index_dvd.mpr (dvd_of_eq h.symm))
++        (IsCyclic.subgroup_le_iff_index_dvd.mpr (dvd_of_eq h))
+     · intro d hd
+       rw [Nat.mem_divisors] at hd
+       obtain ⟨F, hF⟩ := hexists d (hd.1.trans F₀.index_dvd_card)
+--- a/TauCeti/GroupTheory/Commutator.lean
++++ b/TauCeti/GroupTheory/Commutator.lean
+@@ -244,7 +244,7 @@
+ into that subgroup lands back inside it. -/
+ private theorem map_conj_closure_le {g : G} (h : ∀ y ∈ Y, g * y * g⁻¹ ∈ closure Y) :
+     (closure Y).map (MulAut.conj g) ≤ closure Y := by
+-  rw [MonoidHom.map_closure, MonoidHom.coe_ofClass, closure_le]
++  rw [MonoidHom.map_closure, MonoidHom.coe_coe, closure_le]
+   rintro - ⟨y, hy, rfl⟩
+   exact h y hy
+ 
+@@ -266,7 +266,7 @@
+   rw [SetLike.mem_coe, mem_normalizer_iff_map_conj_eq]
+   refine le_antisymm hle fun y hy => ⟨x⁻¹ * y * x, ?_, ?_⟩
+   · simpa using hle' ⟨y, hy, rfl⟩
+-  · rw [MonoidHom.coe_ofClass, MulAut.conj_apply]
++  · rw [MonoidHom.coe_coe, MulAut.conj_apply]
+     group
+ 
+ /-- Commutators of generators control the commutator subgroup, provided the target subgroup is
+--- a/TauCeti/GroupTheory/DoubleCoset/Orbits.lean
++++ b/TauCeti/GroupTheory/DoubleCoset/Orbits.lean
+@@ -356,6 +356,11 @@
+   rw [← card_stabilizer_subgroupOf hle, ← card_stabilizer_coset_eq_card_stabilizer_inv_smul,
+     card_fiber_orbitOfCosetTranslate_mul_card_stabilizer_coset hle]
+ 
++/-- The stabilizer in a subgroup `H` is the stabilizer in `G`, as a subgroup of `H`. -/
++private theorem stabilizer_subgroupOf {G α : Type*} [Group G] [MulAction G α] (H : Subgroup G)
++    (a : α) : stabilizer H a = (stabilizer G a).subgroupOf H :=
++  Subgroup.ext fun _ ↦ Iff.rfl
++
+ open scoped Pointwise in
+ /-- **The fibre size as a relative index.** The representative specialisation of
+ `card_fiber_orbitOfCosetTranslate_eq_index_stabilizer`: for `h : ℋ`, the number of coset classes
+@@ -375,7 +380,8 @@
+   calc _ = (stabilizer (stabilizer ℋ p) ((h : ℋ ⧸ 𝒢.subgroupOf ℋ))).index :=
+         card_fiber_orbitOfCosetTranslate_eq_index_stabilizer hle p _
+     _ = (MulAut.conj h • 𝒢.subgroupOf ℋ).relIndex (stabilizer ℋ p) := by
+-        rw [← stabilizer_quotientGroup_mk, Subgroup.relIndex, stabilizer_subgroupOf]
++        rw [← stabilizer_quotientGroup_mk, Subgroup.relIndex,
++          stabilizer_subgroupOf (stabilizer ℋ p)]
+     _ = _ := by
+         rw [← Subgroup.relIndex_pointwise_smul (MulAut.conj h)⁻¹, inv_smul_smul]
+         congr 1
+--- a/TauCeti/GroupTheory/GroupExtension/ZModFour.lean
++++ b/TauCeti/GroupTheory/GroupExtension/ZModFour.lean
+@@ -59,14 +59,14 @@
+     -- Exactness of `ℤ/2 → ℤ/4 → ℤ/2`, transported along `ofAdd`.
+     have h := (ZMod.exact_mulCastHom_castHom (m := 2) (n := 4) 2 rfl (toAdd y)).symm
+     simp only [MonoidHom.mem_range, MonoidHom.mem_ker, AddMonoidHom.toMultiplicative_apply_apply,
+-      RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, ofAdd_eq_one]
++      RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_coe, ofAdd_eq_one]
+     rw [← h, Set.mem_range]
+     exact toAdd.exists_congr fun x => by rw [← toAdd.apply_eq_iff_eq, toAdd_ofAdd]
+   rightHom_surjective := by
+     intro y
+     refine ⟨ofAdd ((toAdd y).cast), ?_⟩
+     rw [AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, RingHom.toAddMonoidHom_eq_coe,
+-      AddMonoidHom.coe_ofClass]
++      AddMonoidHom.coe_coe]
+     conv_rhs => rw [← ofAdd_toAdd y]
+     refine congrArg ofAdd ?_
+     generalize toAdd y = z
+@@ -97,7 +97,7 @@
+     rw [← map_mul, hgen, map_one]
+   have hred := s.rightHom_splitting (ofAdd 1)
+   rw [zmodFourExtension_rightHom, AddMonoidHom.toMultiplicative_apply_apply,
+-    RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass] at hred
++    RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_coe] at hred
+   revert hsq hred
+   generalize s (ofAdd 1) = x
+   revert x
+--- a/TauCeti/GroupTheory/Index/Exact.lean
++++ b/TauCeti/GroupTheory/Index/Exact.lean
+@@ -7,6 +7,7 @@
+ 
+ public import Mathlib.Algebra.Exact.Basic
+ public import Mathlib.GroupTheory.Index
++import Mathlib.Algebra.Group.Subgroup.Finite
+ import Mathlib.Tactic.Ring
+ 
+ /-!
+@@ -46,6 +47,13 @@
+ 
+ public section
+ 
++/-- The order-index formula, from `Subgroup.index_ker` and `Subgroup.card_mul_index`. -/
++@[to_additive /-- The order-index formula, from `AddSubgroup.index_ker` and
++`AddSubgroup.card_mul_index`. -/]
++theorem Subgroup.card_ker_mul_card_range {G G' : Type*} [Group G] [Group G'] (f : G →* G') :
++    Nat.card f.ker * Nat.card f.range = Nat.card G := by
++  rw [← Subgroup.index_ker, Subgroup.card_mul_index]
++
+ namespace MonoidHom
+ 
+ variable {A₀ A₁ A₂ A₃ A₄ A₅ A₆ A₇ A₈ : Type*} [Group A₀] [Group A₁] [Group A₂] [Group A₃]
+@@ -121,7 +129,7 @@
+ theorem finite (h : Function.MulExact f₀ f₁) [Finite A₀] [Finite A₂] : Finite A₁ := by
+   refine Nat.finite_of_card_ne_zero fun h₁ ↦ ?_
+   -- exactness of the bundled homomorphisms: `MonoidHom.coe_ofClass` holds by `rfl`
+-  have h' : Function.MulExact (MonoidHom.ofClass f₀) (MonoidHom.ofClass f₁) := h
++  have h' : Function.MulExact (MonoidHomClass.toMonoidHom f₀) (MonoidHomClass.toMonoidHom f₁) := h
+   have := MonoidHom.card_dvd_card_mul_card_of_exact _ _ h'.monoidHom_ker_eq.symm
+   rw [h₁, zero_dvd_iff] at this
+   exact Nat.mul_ne_zero Nat.card_pos.ne' Nat.card_pos.ne' this
+--- a/TauCeti/GroupTheory/Index/Indicator.lean
++++ b/TauCeti/GroupTheory/Index/Indicator.lean
+@@ -95,7 +95,7 @@
+     by_cases htop : H = ⊤
+     · subst H
+       exact ⟨1, by simp⟩
+-    · obtain ⟨a, -, ha⟩ := IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.mpr htop)
++    · obtain ⟨a, -, ha⟩ := SetLike.exists_of_lt (lt_top_iff_ne_top.mpr htop)
+       refine ⟨a, fun b ↦ ?_⟩
+       by_cases hb : b ∈ H
+       · exact Or.inr hb
+@@ -164,7 +164,7 @@
+     have hxone : (⊤ : Subgroup G).signIndicatorHom hindex x = 1 := by simp
+     exact Int.units_ne_iff_eq_neg.mpr (by simp) (hxone.symm.trans hx)
+   · intro htop u
+-    obtain ⟨a, -, ha⟩ := IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.mpr htop)
++    obtain ⟨a, -, ha⟩ := SetLike.exists_of_lt (lt_top_iff_ne_top.mpr htop)
+     rcases Int.units_eq_one_or u with rfl | rfl
+     · exact ⟨1, by simp⟩
+     · exact ⟨a, by simp [ha]⟩
+--- a/TauCeti/GroupTheory/Solvable.lean
++++ b/TauCeti/GroupTheory/Solvable.lean
+@@ -83,8 +83,12 @@ theorem _root_.Group.IsSolvable.exists_normal_index_prime (G : Type*) [Group G]
+   · exact absurd h (Group.IsSolvable.commutator_lt_top_of_nontrivial G).ne
+   have : M.Normal := .of_commutator_le (G := G) hle
+   have := Subgroup.Normal.quotient_commutative_iff_commutator_le.mpr hle
+-  exact ⟨M, inferInstance,
+-    M.index_eq_card ▸ Group.is_simple_iff_prime_card.mp (Group.isSimpleGroup_of_isCoatom hM)⟩
++  have hQ : IsSimpleOrder (Subgroup (G ⧸ M)) :=
++    ((QuotientGroup.comapMk'OrderIso M).isSimpleOrder_iff).mpr
++      (Set.isSimpleOrder_Ici_iff_isCoatom.mpr hM)
++  have : Nontrivial (G ⧸ M) := QuotientGroup.nontrivial_iff.mpr hM.ne_top
++  have hs : IsSimpleGroup (G ⧸ M) := ⟨fun H _ ↦ eq_bot_or_eq_top H⟩
++  exact ⟨M, inferInstance, M.index_eq_card ▸ Group.is_simple_iff_prime_card.mp hs⟩
+ 
+ universe u v
+ 
+--- a/TauCeti/GroupTheory/SpecificGroups/Cyclic/CoprimePart.lean
++++ b/TauCeti/GroupTheory/SpecificGroups/Cyclic/CoprimePart.lean
+@@ -85,8 +85,9 @@ subgroup and its index. -/
+ @[simp]
+ theorem relIndex_zpowers_pFreePart (hp : p.Prime) (hg : orderOf g ≠ 0) :
+     (zpowers (pFreePart p g)).relIndex (zpowers g) = ordProj[p] (orderOf g) := by
+-  have hmul := Subgroup.relIndex_mul_card (H := zpowers (pFreePart p g)) (K := zpowers g)
+-  rw [inf_eq_left.mpr (zpowers_pFreePart_le p g), natCard_zpowers_pFreePart hp hg,
++  have hmul := ((zpowers (pFreePart p g)).subgroupOf (zpowers g)).index_mul_card
++  rw [Nat.card_congr (Subgroup.subgroupOfEquivOfLe (zpowers_pFreePart_le p g)).toEquiv,
++    natCard_zpowers_pFreePart hp hg,
+     Nat.card_zpowers] at hmul
+   exact Nat.eq_of_mul_eq_mul_right (Nat.ordCompl_pos p hg)
+     (hmul.trans (Nat.ordProj_mul_ordCompl_eq_self (orderOf g) p).symm)
+@@ -121,9 +122,10 @@ theorem zpowers_pFreePart_eq_zpowers_pow_ordProj (hp : p.Prime) (hg : orderOf g
+   have hcard : Nat.card (zpowers (g ^ ordProj[p] (orderOf g))) = ordCompl[p] (orderOf g) := by
+     rw [Nat.card_zpowers, orderOf_pow_of_dvd (Nat.ordProj_pos (orderOf g) p).ne'
+       (Nat.ordProj_dvd (orderOf g) p)]
+-  have hmul := Subgroup.relIndex_mul_card (H := zpowers (g ^ ordProj[p] (orderOf g)))
+-    (K := zpowers (pFreePart p g))
+-  rw [inf_eq_left.mpr hle, hcard, natCard_zpowers_pFreePart hp hg] at hmul
++  have hmul := ((zpowers (g ^ ordProj[p] (orderOf g))).subgroupOf
++    (zpowers (pFreePart p g))).index_mul_card
++  rw [Nat.card_congr (Subgroup.subgroupOfEquivOfLe hle).toEquiv, hcard,
++    natCard_zpowers_pFreePart hp hg] at hmul
+   refine le_antisymm (Subgroup.relIndex_eq_one.mp ?_) hle
+   exact Nat.eq_of_mul_eq_mul_right (Nat.ordCompl_pos p hg) (hmul.trans (one_mul _).symm)
+ 
+--- a/TauCeti/LinearAlgebra/BilinearForm/Isometry.lean
++++ b/TauCeti/LinearAlgebra/BilinearForm/Isometry.lean
+@@ -193,7 +193,7 @@ private theorem map_isometryGroup (B : BilinForm R M) (e : M ≃ₗ[R] M') :
+     (isometryGroup B).map (LinearEquiv.autCongr e : _ →* _)
+       = isometryGroup (LinearMap.BilinForm.congr e B) := by
+   ext g
+-  simp only [Subgroup.mem_map, MonoidHom.coe_ofClass, mem_isometryGroup_iff]
++  simp only [Subgroup.mem_map, MonoidHom.coe_coe, mem_isometryGroup_iff]
+   constructor
+   · rintro ⟨a, ha, rfl⟩ x y
+     simp only [LinearEquiv.autCongr_apply_apply, LinearMap.BilinForm.congr_apply,
+--- a/TauCeti/NumberTheory/ClassFieldTheory/Brauer/Basic.lean
++++ b/TauCeti/NumberTheory/ClassFieldTheory/Brauer/Basic.lean
+@@ -384,7 +384,8 @@
+   refine (congrArg₂ (fun a b => ((relBrLevelCocycle K L σ c).1 (a, b) : UnitsCoeff K))
+     (continuousFiniteQuotientMap_mk _ hVU g) (continuousFiniteQuotientMap_mk _ hVU h)).trans ?_
+   refine (relBrLevelCocycle_apply K L σ c g h).trans ?_
+-  rw [← hres g, ← hres h]
++  refine (congrArg (fun p => ((embeddedUnitsEquivInvariants K L σ (Rep.toAdditive (c p))) :
++    UnitsCoeff K)) (congrArg₂ Prod.mk (hres g).symm (hres h).symm)).trans ?_
+   have hinfl : Additive.toMul (Rep.toAdditive
+       ((groupCohomology.mapCocycles₂ (AlgEquiv.restrictNormalHom L) (unitsInflationHom K L M) c)
+         (τ.restrictNormalHom g, τ.restrictNormalHom h))) =
+--- a/TauCeti/NumberTheory/LocalField/Different/Basic.lean
++++ b/TauCeti/NumberTheory/LocalField/Different/Basic.lean
+@@ -78,7 +78,7 @@
+     (FractionRing.algEquiv 𝒪[L] L).symm.toRingEquiv ?_
+   apply IsLocalization.ringHom_ext (nonZeroDivisors 𝒪[K])
+   ext a
+-  simp only [RingHom.coe_comp, Function.comp_apply, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
++  simp only [RingHom.coe_comp, Function.comp_apply, RingHom.coe_coe, AlgEquiv.coe_ringEquiv,
+     AlgEquiv.commutes, ← IsScalarTower.algebraMap_apply]
+   rw [IsScalarTower.algebraMap_apply 𝒪[K] 𝒪[L] L, AlgEquiv.commutes,
+     ← IsScalarTower.algebraMap_apply]
+--- a/TauCeti/NumberTheory/LocalField/ExpLog.lean
++++ b/TauCeti/NumberTheory/LocalField/ExpLog.lean
+@@ -58,9 +58,9 @@ variable (K p) in
+ the values of `valuation K`, so rational depths with denominator `p - 1` become integral. -/
+ private noncomputable def powValuation : Valuation K (ValueGroupWithZero K) :=
+   (valuation K).map
+-    { powMonoidWithZeroHom (M₀ := ValueGroupWithZero K)
+-        (Nat.sub_ne_zero_of_lt (Fact.out : p.Prime).one_lt) with
+-      monotone' := fun _ _ h => pow_le_pow_left₀ zero_le h _ }
++    (powMonoidWithZeroHom (M₀ := ValueGroupWithZero K)
++      (Nat.sub_ne_zero_of_lt (Fact.out : p.Prime).one_lt))
++    (fun _ _ h => pow_le_pow_left₀ zero_le h _)
+ 
+ omit [TopologicalSpace K] [IsNonarchimedeanLocalField K] [FinitePadicExtension K p] in
+ private theorem powValuation_apply (x : K) :
+--- a/TauCeti/NumberTheory/LocalField/IntegerRing/Padic.lean
++++ b/TauCeti/NumberTheory/LocalField/IntegerRing/Padic.lean
+@@ -7,7 +7,7 @@ module
+ 
+ public import TauCeti.NumberTheory.LocalField.IntegerRing.Basic
+ public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
+-public import Mathlib.Topology.Algebra.Module.Equiv.Basic
++public import Mathlib.Topology.Algebra.Module.Equiv
+ import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
+ import Mathlib.Topology.Homeomorph.Lemmas
+ 
+@@ -90,6 +90,11 @@ def integerIdealEquivPiPadicInt (I : Ideal 𝒪[K]) (b : Basis ι 𝒪[ℚ_[p]]
+       funext (Basis.equivFun_symm_apply b')
+     rw [hs]
+     fun_prop
++  have : T2Space K := by
++    rw [← normalizedNormedField_topology_eq K]
++    let := normalizedNormedField K
++    let : TopologicalSpace K := normalizedNormedFieldTopology K
++    infer_instance
+   exact { b'.equivFun with
+     continuous_toFun := hc.continuous_symm_of_equiv_compact_to_t2 (f := b'.equivFun.symm.toEquiv)
+     continuous_invFun := hc }
+--- a/TauCeti/NumberTheory/LocalField/Logarithm.lean
++++ b/TauCeti/NumberTheory/LocalField/Logarithm.lean
+@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
+ -/
+ module
+ 
+-public import Mathlib.Analysis.Normed.Algebra.Logarithm
++public import Mathlib.Topology.Algebra.InfiniteSum.Basic
+ public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
+ public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
+ import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
+@@ -67,6 +67,18 @@ greater depth means a smaller value; an inequality `v_K(a) > v_K(b)` above is st
+ public section
+ noncomputable section
+ 
++-- The pinned Mathlib predates the logarithm module. Only the defining series
++-- over a field and its value at one are needed here.
++def NormedSpace.log {K : Type*} [Field K] [TopologicalSpace K] (x : K) : K :=
++  ∑' n : ℕ, (-1) ^ (n + 1) / n * (x - 1) ^ n
++
++@[simp] theorem NormedSpace.log_one {K : Type*} [Field K] [TopologicalSpace K] :
++    NormedSpace.log (1 : K) = 0 := by
++  unfold NormedSpace.log
++  have h (n : ℕ) : (-1 : K) ^ (n + 1) / n * (1 - 1) ^ n = 0 := by
++    cases n <;> simp
++  simp only [h, tsum_zero]
++
+ open Filter Topology ValuativeRel IsNonarchimedeanLocalField NormedSpace
+ 
+ namespace TauCeti
+@@ -119,8 +131,7 @@ theorem hasSum_log_of_mem_unitFiltration_one (p : ℕ) [Fact p.Prime]
+     rw [← mul_le_mul_iff_left₀ (pow_pos hγ0 (absoluteRamificationIndex K p * padicValNat p n)),
+       valuation_logSeries_coeff_mul p hπ hn0, ← pow_add, map_pow]
+     exact (pow_le_pow_left₀ zero_le hxγ n).trans (pow_le_pow_right_of_le_one' hγ1.le hn)
+-  rw [log_eq_tsum K]
+-  simpa only [smul_eq_mul] using hsum.hasSum
++  exact hsum.hasSum
+ 
+ /-- The difference of two logarithm series on `U(K,1)`, summed termwise. -/
+ private theorem hasSum_log_sub_log (p : ℕ) [Fact p.Prime] [FinitePadicExtension K p] {u w : Kˣ}
+--- a/TauCeti/NumberTheory/LocalField/NormalizedValuation.lean
++++ b/TauCeti/NumberTheory/LocalField/NormalizedValuation.lean
+@@ -126,7 +126,8 @@
+       (valuation K).toMonoidWithZeroHom)
+ 
+ private noncomputable def intValuation : Valuation K ℤᵐ⁰ :=
+-  (valuation K).map (valueGroupWithZeroIsoInt K : ValueGroupWithZero K →*₀o ℤᵐ⁰)
++  (valuation K).map (valueGroupWithZeroIsoInt K).toMonoidWithZeroHom
++    (valueGroupWithZeroIsoInt K).strictMono.monotone
+ 
+ private theorem intValuation_surjective : Function.Surjective (intValuation (K := K)) := by
+   intro z
+@@ -194,7 +195,7 @@
+   have h : intValuation (K := K) x = v x :=
+     DFunLike.congr_fun (Valuation.eq_of_isEquiv_of_surjective intValuation_surjective hv
+       ((Valuation.isEquiv_map_self_of_strictMono _
+-          (EquivLike.injective (valueGroupWithZeroIsoInt K))).trans
++          (valueGroupWithZeroIsoInt K).strictMono).trans
+         (ValuativeRel.isEquiv _ _))) x
+   rw [← h]
+   simp [normalizedValuationWithZero, intValuation, invMonoidWithZeroHom]
+@@ -424,7 +425,7 @@
+     ∃ n : ℤ, (γ : ValueGroupWithZero K) = valuation K (π : K) ^ n := by
+   have huni : (valuation K).IsUniformizer (π : K) :=
+     Valuation.isUniformizer_of_maximalIdeal_eq_span (valuation K) hπ.maximalIdeal_eq
+-  have hγ : γ ∈ (valuation K).valueGroup := by
++  have hγ : γ ∈ MonoidWithZeroHom.valueGroup (.ofClass (valuation K)) := by
+     apply MonoidWithZeroHom.mem_valueGroup
+     exact ValuativeRel.valuation_surjective (γ : ValueGroupWithZero K)
+   rw [huni.zpowers_eq_valueGroup] at hγ
+--- a/TauCeti/NumberTheory/LocalField/RamificationIndex.lean
++++ b/TauCeti/NumberTheory/LocalField/RamificationIndex.lean
+@@ -215,7 +215,7 @@
+     normalizedValuation L (Units.map (algebraMap K L : K →* L) x) = 1 ↔
+       normalizedValuation K x = 1 := by
+   rw [normalizedValuation_eq_one_iff, normalizedValuation_eq_one_iff, Units.coe_map,
+-    MonoidHom.coe_ofClass, ← ValuativeExtension.mapValueGroupWithZero_valuation,
++    MonoidHom.coe_coe, ← ValuativeExtension.mapValueGroupWithZero_valuation,
+     ← map_one (ValuativeExtension.mapValueGroupWithZero K L)]
+   exact ValuativeExtension.mapValueGroupWithZero_strictMono.injective.eq_iff
+ 
+@@ -230,7 +230,7 @@
+   refine ⟨(φ πu).toAdd, lt_of_le_of_ne ?_ ?_, ?_⟩
+   · -- `π` is integral in `K`, so its image is integral in `L`.
+     have hmem : ((Units.map (algebraMap K L : K →* L) πu : Lˣ) : L) ∈ 𝒪[L] := by
+-      rw [Valuation.mem_integer_iff, Units.coe_map, MonoidHom.coe_ofClass,
++      rw [Valuation.mem_integer_iff, Units.coe_map, MonoidHom.coe_coe,
+         ← ValuativeExtension.mapValueGroupWithZero_valuation,
+         ← map_one (ValuativeExtension.mapValueGroupWithZero K L),
+         ValuativeExtension.mapValueGroupWithZero_strictMono.le_iff_le]
+@@ -306,7 +306,7 @@
+       (Units.map (algebraMap K L : K →* L) (Units.mk0 x hx))
+     have hK := normalizedValuationWithZero_coe (Units.mk0 x hx)
+     have h := normalizedValuation_algebraMap (L := L) (Units.mk0 x hx)
+-    simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_mk0] at hL hK h
++    simp only [Units.coe_map, MonoidHom.coe_coe, Units.val_mk0] at hL hK h
+     rw [hL, hK, h, WithZero.coe_pow]
+ 
+ /-- The ramification index is the only natural number `n` with `v_L(x) = n · v_K(x)` for all
+@@ -344,7 +344,7 @@
+     (Units.map (algebraMap K L : K →* L) (Units.mk0 (πK : K) hK))
+   have h₂ := valueGroupWithZeroIsoInt_valuation (Units.mk0 (πL : L) hL)
+   have h₀ := normalizedValuation_algebraMap_irreducible (L := L) hπK
+-  simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_mk0,
++  simp only [Units.coe_map, MonoidHom.coe_coe, Units.val_mk0,
+     normalizedValuation_irreducible hπL, toAdd_ofAdd] at h₀ h₁ h₂
+   rw [h₀, toAdd_ofAdd] at h₁
+   rw [h₁, map_pow, h₂, ← WithZero.exp_nsmul]
+--- a/TauCeti/NumberTheory/LocalField/Tame/Presentation.lean
++++ b/TauCeti/NumberTheory/LocalField/Tame/Presentation.lean
+@@ -465,7 +465,7 @@ theorem map_tameQuotientEquiv_inertiaSubgroup :
+   rw [← range_tameInertiaHom, ← ker_tameQuotientToZHat, ← ker_iwasawaCoordinate]
+   ext y
+   simp only [Subgroup.mem_map, MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom,
+-    MonoidHom.coe_ofClass, ContinuousMulEquiv.coe_toMulEquiv]
++    MonoidHom.coe_coe, ContinuousMulEquiv.coe_toMulEquiv]
+   refine ⟨fun ⟨x, hx, hxy⟩ ↦ ?_, fun hy ↦ ⟨(tameQuotientEquiv hσ τ hτ).symm y, ?_, ?_⟩⟩
+   · rwa [← hxy, iwasawaCoordinate_tameQuotientEquiv]
+   · rwa [← iwasawaCoordinate_tameQuotientEquiv hσ hτ, ContinuousMulEquiv.apply_symm_apply]
+--- a/TauCeti/NumberTheory/LocalField/Tame/Quotient.lean
++++ b/TauCeti/NumberTheory/LocalField/Tame/Quotient.lean
+@@ -347,7 +347,7 @@ theorem ker_tameQuotientToZHat :
+     ext σ
+     rw [Subgroup.mem_comap, MonoidHom.mem_ker, ← ker_restrictMaximalUnramifiedHom,
+       MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, ContinuousMonoidHom.coe_toMonoidHom,
+-      MonoidHom.coe_ofClass, MonoidHom.coe_ofClass, tameQuotientToZHat_toTameQuotient,
++      MonoidHom.coe_coe, MonoidHom.coe_coe, tameQuotientToZHat_toTameQuotient,
+       map_eq_one_iff _ (maximalUnramifiedGaloisGroupEquivZHat K (AlgebraicClosure K)).injective]
+   rw [range_tameInertiaHom, ← h,
+     Subgroup.map_comap_eq_self_of_surjective (toTameQuotient_surjective K)]
+--- a/TauCeti/NumberTheory/LocalField/Teichmuller.lean
++++ b/TauCeti/NumberTheory/LocalField/Teichmuller.lean
+@@ -127,14 +127,14 @@
+   have hsection (b : 𝓀[K]ˣ) :
+       residue 𝒪[K] ((Units.map (teichmullerLift K : 𝓀[K] →* 𝒪[K]) b : 𝒪[K]ˣ) : 𝒪[K]) =
+         (b : 𝓀[K]) := by
+-    rw [Units.coe_map, MonoidHom.coe_ofClass]
++    rw [Units.coe_map, MonoidHom.coe_coe]
+     exact residue_teichmullerLift K b
+   have h : Units.map (teichmullerLift K : 𝓀[K] →* 𝒪[K]) a =
+       TauCeti.teichmuller 𝒪[K] a :=
+     congrArg (fun f : 𝓀[K]ˣ →* 𝒪[K]ˣ ↦ f a)
+       (TauCeti.eq_teichmuller 𝒪[K]
+         (Units.map (teichmullerLift K : 𝓀[K] →* 𝒪[K])) hsection)
+-  rw [← h, Units.coe_map, MonoidHom.coe_ofClass]
++  rw [← h, Units.coe_map, MonoidHom.coe_coe]
+ 
+ /-- An element of `𝒪[K]` is `teichmullerLift K a` exactly when it reduces to `a` and is
+ fixed by the `q`-th power map. -/
+--- a/TauCeti/NumberTheory/LocalField/UnitFiltration/Basic.lean
++++ b/TauCeti/NumberTheory/LocalField/UnitFiltration/Basic.lean
+@@ -106,7 +106,7 @@
+     x ∈ unitFiltration K i ↔
+       ∃ u : 𝒪[K]ˣ, (u : 𝒪[K]) - 1 ∈ 𝓂[K] ^ i ∧ ((u : 𝒪[K]) : K) = (x : K) := by
+   simp only [unitFiltration, Subgroup.mem_map, MonoidHom.mem_ker, Units.ext_iff, Units.coe_map,
+-    Units.val_one, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, Subring.coe_subtype,
++    Units.val_one, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_coe, Subring.coe_subtype,
+     ← (Ideal.Quotient.mk (𝓂[K] ^ i)).map_one, Ideal.Quotient.mk_eq_mk_iff_sub_mem]
+ 
+ /-- Membership in the unit filtration at positive depth for a unit of `𝒪[K]`: the congruence
+--- a/TauCeti/NumberTheory/LocalField/UnitFiltration/GaloisAction.lean
++++ b/TauCeti/NumberTheory/LocalField/UnitFiltration/GaloisAction.lean
+@@ -61,7 +61,7 @@ theorem unitsMap_mem_unitFiltration_iff (σ : L ≃ₐ[K] L) {i : ℕ} {x : Lˣ}
+   have hsub : valuation L (σ (x : L) - 1) = valuation L ((x : L) - 1) := by
+     simpa only [map_sub, map_one] using σ.valuation_eq ((x : L) - 1)
+   rw [mem_unitFiltration_iff_valuation_le hπ, mem_unitFiltration_iff_valuation_le hπ]
+-  simp only [Units.coe_map, MonoidHom.coe_ofClass]
++  simp only [Units.coe_map, MonoidHom.coe_coe]
+   rw [σ.valuation_eq, hsub]
+ 
+ /-- Every automorphism of a finite extension of a nonarchimedean local field maps each step of
+@@ -125,7 +125,12 @@ theorem map_log_of_mem_unitFiltration_one (σ : L ≃ₐ[K] L) (p : ℕ) [Fact p
+   have h := (hasSum_log_of_mem_unitFiltration_one p hu).map σ.toAddMonoidHom
+     σ.continuous_of_valuativeExtension
+   have h' := hasSum_log_of_mem_unitFiltration_one p (σ.unitsMap_mem_unitFiltration_iff.mpr hu)
+-  rw [Units.coe_map, MonoidHom.coe_ofClass] at h'
++  rw [Units.coe_map, MonoidHom.coe_coe] at h'
++  have : T2Space L := by
++    rw [← normalizedNormedField_topology_eq L]
++    let := normalizedNormedField L
++    let : TopologicalSpace L := normalizedNormedFieldTopology L
++    infer_instance
+   refine h.unique (h'.congr_fun fun n ↦ ?_)
+   simp
+ 
+--- a/TauCeti/NumberTheory/LocalField/UnitFiltration/Graded.lean
++++ b/TauCeti/NumberTheory/LocalField/UnitFiltration/Graded.lean
+@@ -207,7 +207,7 @@ theorem unitFiltrationToMaximalIdealGraded_surjective (n : ℕ) :
+     apply Units.ext
+     apply Subtype.ext
+     simp only [coe_unitFiltrationToIntegerUnits, x, Units.coe_map,
+-      RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, Subring.coe_subtype]
++      RingHom.toMonoidHom_eq_coe, MonoidHom.coe_coe, Subring.coe_subtype]
+   refine ⟨x, ?_⟩
+   -- Strip the multiplicative type tag to compare the two representatives in the module quotient.
+   change Submodule.Quotient.mk (unitFiltrationDifference n x) = Submodule.Quotient.mk a
+--- a/TauCeti/NumberTheory/LocalField/UnitFiltration/Lattice.lean
++++ b/TauCeti/NumberTheory/LocalField/UnitFiltration/Lattice.lean
+@@ -314,7 +314,7 @@ theorem unitsMap_mem_filtration (σ : L ≃ₐ[K] L) (hσ : ∀ a ∈ A, σ •
+     (hx : x ∈ hA.filtration j) : Units.map (σ : L →* L) x ∈ hA.filtration j := by
+   obtain ⟨a, ha, hx⟩ := hx
+   refine ⟨σ • a, hσ a ha, ?_⟩
+-  rw [Units.coe_map, MonoidHom.coe_ofClass, hx, ← AlgEquiv.coe_smul_integerRing, smul_add,
++  rw [Units.coe_map, MonoidHom.coe_coe, hx, ← AlgEquiv.coe_smul_integerRing, smul_add,
+     smul_one, smul_comm]
+ 
+ end IsUnitFiltrationLattice
+--- a/TauCeti/NumberTheory/NumberField/Global/Approximation/Weak.lean
++++ b/TauCeti/NumberTheory/NumberField/Global/Approximation/Weak.lean
+@@ -233,14 +233,16 @@
+   -- Convert the value-group radii supplied by the valued topology back to `ℤᵐ⁰` radii.
+   let εₑ : FinitePlace K Sₑ → ℤᵐ⁰ := fun v =>
+     MonoidWithZeroHom.ValueGroup₀.embedding
+-      (γ v : (Valued.v : Valuation (v.1.adicCompletion K) ℤᵐ⁰).ValueGroup₀)
++      (γ v : (MonoidWithZeroHom.ofClass
++        (Valued.v : Valuation (v.1.adicCompletion K) ℤᵐ⁰)).ValueGroup₀)
+   have hεₑ : ∀ v, εₑ v ≠ 0 := fun v => by
+     intro h
+     apply Units.ne_zero (γ v)
+     apply MonoidWithZeroHom.ValueGroup₀.embedding_injective
+     -- Unfold only the chosen radius; the value-group embedding itself remains abstract.
+     change MonoidWithZeroHom.ValueGroup₀.embedding
+-      (γ v : (Valued.v : Valuation (v.1.adicCompletion K) ℤᵐ⁰).ValueGroup₀) = 0 at h
++      (γ v : (MonoidWithZeroHom.ofClass
++        (Valued.v : Valuation (v.1.adicCompletion K) ℤᵐ⁰)).ValueGroup₀) = 0 at h
+     rw [map_zero]
+     exact h
+   obtain ⟨x, hxₑ, hxinf⟩ := exists_mixed_approximation aₑ ainf εₑ hεₑ einf heinf
+--- a/TauCeti/NumberTheory/NumberField/Global/RayClass/Basic.lean
++++ b/TauCeti/NumberTheory/NumberField/Global/RayClass/Basic.lean
+@@ -359,7 +359,7 @@
+   rw [Subgroup.mem_map, MonoidHom.mem_range]
+   refine ⟨fun ⟨J, hJ, hJI⟩ ↦ ?_, fun ⟨x, hx⟩ ↦ ?_⟩
+   · obtain ⟨x, _, hxJ⟩ := mem_ray_iff.mp hJ
+-    exact ⟨x, by rw [hxJ, ← hJI, MonoidHom.coe_ofClass, idealsPrimeToEquiv_apply]⟩
++    exact ⟨x, by rw [hxJ, ← hJI, MonoidHom.coe_coe, idealsPrimeToEquiv_apply]⟩
+   · exact ⟨⟨I, idealsPrimeTo_eq_top (Modulus.support_one (K := K)) ▸ Subgroup.mem_top I⟩,
+       mem_ray_iff.mpr ⟨x, isCongrOne_one x, hx⟩, rfl⟩
+ 
+--- a/TauCeti/NumberTheory/NumberField/Global/RayClass/Modulus.lean
++++ b/TauCeti/NumberTheory/NumberField/Global/RayClass/Modulus.lean
+@@ -447,7 +447,7 @@
+ theorem unitsMap_mem_primeToSubgroup (𝔪 : Modulus K) (u : (𝓞 K)ˣ) :
+     Units.map (algebraMap (𝓞 K) K).toMonoidHom u ∈ primeToSubgroup 𝔪 := by
+   refine mem_primeToSubgroup.mpr fun v _ ↦ ?_
+-  rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, valuation_of_algebraMap]
++  rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_coe, valuation_of_algebraMap]
+   refine intValuation_eq_one_iff.mpr fun hu ↦ v.isPrime.ne_top ?_
+   exact Ideal.eq_top_of_isUnit_mem _ hu u.isUnit
+ 
+@@ -495,7 +495,7 @@
+   ext u
+   rw [mem_unitsCongruenceSubgroup, isCongrOne_narrowModulus_iff,
+     mem_totallyPositiveIntegerUnits]
+-  simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
++  simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_coe]
+ 
+ /-! ### Ideals prime to a modulus -/
+ 
+--- a/TauCeti/NumberTheory/NumberField/PrimeIdeal.lean
++++ b/TauCeti/NumberTheory/NumberField/PrimeIdeal.lean
+@@ -95,7 +95,7 @@
+         ← IsDedekindDomain.coe_primesOverFinset hp0 (𝓞 K), Set.ncard_coe_finset]
+     _ ≤ ∑ q : p.primesOver (𝓞 K), q.1.ramificationIdx ℤ * q.1.inertiaDeg ℤ :=
+       Finset.sum_le_sum fun q _ => Nat.one_le_iff_ne_zero.mpr
+-        (Nat.mul_ne_zero (Ideal.ramificationIdx_pos ℤ q.1).ne'
++        (Nat.mul_ne_zero (Ideal.ramificationIdx_pos q.1 ℤ).ne'
+           (Ideal.inertiaDeg_pos q.1 ℤ).ne')
+     _ = Module.finrank ℤ (𝓞 K) := Ideal.sum_ramification_inertia_eq_finrank p (𝓞 K)
+     _ = Module.finrank ℚ K := _root_.NumberField.RingOfIntegers.rank K
+--- a/TauCeti/NumberTheory/NumberField/TotallyPositive.lean
++++ b/TauCeti/NumberTheory/NumberField/TotallyPositive.lean
+@@ -137,7 +137,7 @@
+ theorem mem_totallyPositiveUnits {u : Kˣ} :
+     u ∈ totallyPositiveUnits ↔ IsTotallyPositive (u : K) := by
+   simp only [totallyPositiveUnits, Subgroup.mem_iInf, Subgroup.mem_comap,
+-    Units.mem_posSubgroup, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
++    Units.mem_posSubgroup, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_coe,
+     isTotallyPositive_iff]
+ 
+ /-- Every square of a unit is a totally positive unit. -/
+@@ -173,7 +173,7 @@
+ @[simp] theorem mem_totallyPositiveIntegerUnits {u : (𝓞 K)ˣ} :
+     u ∈ totallyPositiveIntegerUnits ↔ IsTotallyPositive (algebraMap (𝓞 K) K (u : 𝓞 K)) := by
+   simp only [totallyPositiveIntegerUnits, Subgroup.mem_comap, mem_totallyPositiveUnits,
+-    Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
++    Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_coe]
+ 
+ omit [NumberField K] in
+ /-- Every square of an integer unit is a totally positive integer unit. -/
+--- a/TauCeti/NumberTheory/NumberField/Units/Signature/Basic.lean
++++ b/TauCeti/NumberTheory/NumberField/Units/Signature/Basic.lean
+@@ -62,7 +62,7 @@
+   ext u
+   simp only [MonoidHom.mem_ker, funext_iff, Pi.one_apply, fieldUnitSignature_apply,
+     QuotientGroup.eq_one_iff, Units.mem_posSubgroup, Units.coe_map,
+-    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, mem_totallyPositiveUnits,
++    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_coe, mem_totallyPositiveUnits,
+     isTotallyPositive_iff,
+     Subtype.forall]
+ 
+@@ -100,7 +100,7 @@
+ @[simp] theorem unitSignature_eq_one_iff {u : (𝓞 K)ˣ} :
+     unitSignature u = 1 ↔ IsTotallyPositive (algebraMap (𝓞 K) K (u : 𝓞 K)) := by
+   simp only [unitSignature, MonoidHom.comp_apply, fieldUnitSignature_eq_one_iff, Units.coe_map,
+-    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
++    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_coe]
+ 
+ omit [NumberField K] in
+ /-- The kernel of the integer-unit signature is exactly the totally positive integer units. -/
+--- a/TauCeti/NumberTheory/NumberField/Units/Signature/Surjective.lean
++++ b/TauCeti/NumberTheory/NumberField/Units/Signature/Surjective.lean
+@@ -70,7 +70,7 @@
+   -- The real embedding of `x` at `w` has the sign of `ε w`, hence so does its inverse.
+   have h := hx w
+   simp only [Units.val_mul, Units.val_inv_eq_inv_val, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+-    MonoidHom.coe_ofClass, Units.val_mk0]
++    MonoidHom.coe_coe, Units.val_mk0]
+   rcases mul_pos_iff.mp h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+   · exact mul_pos (inv_pos.mpr h2) h1
+   · exact mul_pos_of_neg_of_neg (inv_lt_zero.mpr h2) h1
+--- a/TauCeti/NumberTheory/Padics/DyadicUnits.lean
++++ b/TauCeti/NumberTheory/Padics/DyadicUnits.lean
+@@ -359,7 +359,7 @@
+   · exact Or.inr (Or.inl ⟨f, hf, eq_unitsPlusMinus_of_inf_unitsPrincipal_two_eq h h1⟩)
+   by_cases hle : A ≤ unitsPrincipal 2 2
+   · exact Or.inl ⟨f, hf, by rw [← h, inf_eq_left.mpr hle]⟩
+-  obtain ⟨a, ha, ha2⟩ := IsConcreteLE.not_le_iff_exists.mp hle
++  obtain ⟨a, ha, ha2⟩ := SetLike.not_le_iff_exists.mp hle
+   obtain ⟨g, u, -, hg, hu, hAu⟩ :=
+     exists_eq_topologicalClosure_zpowers_of_inf_unitsPrincipal_two_eq hA h h1 ha ha2
+   exact Or.inr (Or.inr (Or.inr ⟨g, u, hg, hu, hAu⟩))
+@@ -391,7 +391,7 @@
+   have hu' : u ∈ unitsPlusMinus f :=
+     hu ▸ Subgroup.le_topologicalClosure _ (Subgroup.mem_zpowers u)
+   have h2 : (unitsPrincipal 2 (f + 1)).relIndex (unitsPlusMinus f) ∣ 2 := by
+-    refine Subgroup.relIndex_dvd_two_iff'.mpr
++    refine Subgroup.relIindex_dvd_two_iff'.mpr
+       ⟨u⁻¹, (unitsPlusMinus f).inv_mem hu', fun b hb ↦ ?_⟩
+     rw [← hu] at hb
+     exact (mem_or_inv_mul_mem_of_mem_topologicalClosure_zpowers u _
+--- a/TauCeti/NumberTheory/Padics/Module.lean
++++ b/TauCeti/NumberTheory/Padics/Module.lean
+@@ -6,7 +6,7 @@
+ module
+ 
+ public import Mathlib.NumberTheory.Padics.RingHoms
+-public import Mathlib.Topology.Algebra.Module.Equiv.Basic
++public import Mathlib.Topology.Algebra.Module.Equiv
+ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+ public import Mathlib.LinearAlgebra.Dimension.Finrank
+ public import Mathlib.Topology.Algebra.Group.ClosedSubgroup
+--- a/TauCeti/NumberTheory/Padics/PrincipalUnits.lean
++++ b/TauCeti/NumberTheory/Padics/PrincipalUnits.lean
+@@ -112,7 +112,7 @@
+ theorem mem_unitsPrincipal_iff_toZModPow {f : ℕ} {u : ℤ_[p]ˣ} :
+     u ∈ unitsPrincipal p f ↔ PadicInt.toZModPow f (u : ℤ_[p]) = 1 := by
+   rw [unitsPrincipal, MonoidHom.mem_ker, Units.ext_iff, Units.coe_map,
+-    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, Units.val_one]
++    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_coe, Units.val_one]
+ 
+ /-- `u ∈ U^(f)` iff `u ≡ 1 mod p ^ f`. -/
+ theorem mem_unitsPrincipal_iff {f : ℕ} {u : ℤ_[p]ˣ} :
+--- a/TauCeti/RepresentationTheory/Homological/ContCohomology/CharacterExtension.lean
++++ b/TauCeti/RepresentationTheory/Homological/ContCohomology/CharacterExtension.lean
+@@ -161,8 +161,8 @@
+       map_zero' := rfl
+       map_add' _ _ := rfl }
+   incl_equivariant g a := CharacterExtension.ext (by simp [htriv]) rfl
+-  proj_equivariant g x := ULift.ext (by simp [htriv])
+-  incl_injective a b h := ULift.ext (congrArg fst h)
++  proj_equivariant g x := ULift.ext _ _ (by simp [htriv])
++  incl_injective a b h := ULift.ext _ _ (congrArg fst h)
+   proj_surjective a := ⟨⟨0, a.down⟩, rfl⟩
+   exact x := ⟨fun h ↦ ⟨ULift.up x.fst, CharacterExtension.ext rfl (congrArg ULift.down h).symm⟩,
+     by rintro ⟨a, rfl⟩; rfl⟩
+@@ -202,7 +202,7 @@
+         (f : G → ULift (ZMod p)) g + (f : G → ULift (ZMod p)) h := fun g h ↦ by
+       have h1 := hf1 g h
+       have hg : g • (f : G → ULift (ZMod p)) h = (f : G → ULift (ZMod p)) h :=
+-        ULift.ext (by simp [htriv])
++        ULift.ext _ _ (by simp [htriv])
+       rw [hg] at h1
+       rw [h1, add_comm]
+     have hae : ∀ g h : G, (shortExact χ htriv).incl
+@@ -220,10 +220,10 @@
+     have hδ := (shortExact χ htriv).explicitDelta1_apply f hec (fun g ↦ rfl) ha hae
+     simp only [QuotientAddGroup.mk'_apply] at hδ
+     rw [hδ, H1EquivOfSmulEqSelf_symm_apply, explicitCup11_mk]
+-    refine congrArg (H2pi G (ULift (ZMod p))) (Subtype.ext (funext fun q ↦ ULift.ext ?_))
++    refine congrArg (H2pi G (ULift (ZMod p))) (Subtype.ext (funext fun q ↦ ULift.ext _ _ ?_))
+     obtain ⟨g, h⟩ := q
+     have hg : g • (f : G → ULift (ZMod p)) h = (f : G → ULift (ZMod p)) h :=
+-      ULift.ext (by simp [htriv])
++      ULift.ext _ _ (by simp [htriv])
+     simp [hg, smulAddHom_apply]
+ 
+ end ShortExact
+--- a/TauCeti/RepresentationTheory/Homological/ContCohomology/Coinduced/Discrete.lean
++++ b/TauCeti/RepresentationTheory/Homological/ContCohomology/Coinduced/Discrete.lean
+@@ -165,12 +165,15 @@
+ 
+ /-- The zero is pointwise, so that Mathlib's `sum_apply` applies. -/
+ instance : IsZeroApply (DiscreteCoind G U A) G A where
++  zero_apply _ := rfl
+ 
+ /-- The addition is pointwise, so that Mathlib's `sum_apply` applies. -/
+ instance : IsAddApply (DiscreteCoind G U A) G A where
++  add_apply _ _ _ := rfl
+ 
+ /-- The `ℕ`-action is pointwise, so that Mathlib's `FunLike.coe_smul` and `smul_apply` apply. -/
+ instance : IsSMulApply ℕ (DiscreteCoind G U A) G A where
++  smul_apply _ _ _ := rfl
+ 
+ /-- A natural number killing `A` kills `Coind_U^G A`. -/
+ theorem nsmul_eq_zero {n : ℕ} (hA : ∀ a : A, n • a = 0) (f : DiscreteCoind G U A) : n • f = 0 :=
+--- a/TauCeti/RepresentationTheory/Homological/ContCohomology/Corestriction/IndexTwo/Basic.lean
++++ b/TauCeti/RepresentationTheory/Homological/ContCohomology/Corestriction/IndexTwo/Basic.lean
+@@ -147,7 +147,7 @@
+     simp only [cocyclesMap1_coe, cochainsMap1_apply, ContinuousMonoidHom.coe_subgroupSubtype,
+       Subgroup.subtype_apply, AddMonoidHom.id_apply, coe_cocyclesCor1,
+       cochainsCor1_indexTwoTransversal_apply_coe hU hs, AddSubgroup.coe_add, Pi.add_apply,
+-      DistribSMul.toAddMonoidHom_apply, MonoidHom.coe_ofClass,
++      DistribSMul.toAddMonoidHom_apply, MonoidHom.coe_coe,
+       Subgroup.inverseConjugationHom_apply]
+     exact add_comm _ _
+ 
+--- a/TauCeti/RepresentationTheory/Homological/ContCohomology/Corestriction/Trace/DegreeTwo.lean
++++ b/TauCeti/RepresentationTheory/Homological/ContCohomology/Corestriction/Trace/DegreeTwo.lean
+@@ -108,7 +108,7 @@
+     -- the `MulActionHom` coercion of the trace, so the motive is not type-correct at reducible
+     -- transparency. Unifying against the lemma instead leaves only the coercions to unfold.
+     refine Eq.trans ?_ (cocyclesMap2_apply G (DiscreteCoind G U M) G M _ _ _ _ _ γ η).symm
+-    simp only [coe_coindCocycle2, ContinuousMonoidHom.id_toFun, AddMonoidHom.coe_ofClass]
++    simp only [coe_coindCocycle2, ContinuousMonoidHom.id_toFun, AddMonoidHom.coe_coe]
+ 
+ end Cohomology
+ 
+--- a/TauCeti/RepresentationTheory/Homological/ContCohomology/Corestriction/Transitivity.lean
++++ b/TauCeti/RepresentationTheory/Homological/ContCohomology/Corestriction/Transitivity.lean
+@@ -414,7 +414,7 @@
+             V.subgroupOf U →* V) (AddMonoidHom.id M) f =
+         fun x => (f : V → M) (Subgroup.subgroupOfEquivOfLe hVU x) := by
+     ext x
+-    simp only [cochainsMap1_apply, AddMonoidHom.id_apply, MonoidHom.coe_ofClass,
++    simp only [cochainsMap1_apply, AddMonoidHom.id_apply, MonoidHom.coe_coe,
+       ContinuousMonoidHom.coe_coe, Subgroup.subgroupOfContinuousMulEquivOfLe_apply]
+   rw [hpull]
+   exact cochainsCor1_composite G M U V hVU t Quotient.out_eq s Quotient.out_eq f
+@@ -449,7 +449,7 @@
+           Subgroup.subgroupOfEquivOfLe hVU q.2) := by
+     ext q
+     obtain ⟨x, y⟩ := q
+-    simp only [cochainsMap2_apply, AddMonoidHom.id_apply, MonoidHom.coe_ofClass,
++    simp only [cochainsMap2_apply, AddMonoidHom.id_apply, MonoidHom.coe_coe,
+       ContinuousMonoidHom.coe_coe, Subgroup.subgroupOfContinuousMulEquivOfLe_apply]
+   rw [hpull]
+   exact cochainsCor2_composite G M U V hVU t Quotient.out_eq s Quotient.out_eq f
+--- a/TauCeti/RepresentationTheory/Homological/ContCohomology/Evens/Nontrivial.lean
++++ b/TauCeti/RepresentationTheory/Homological/ContCohomology/Evens/Nontrivial.lean
+@@ -87,10 +87,7 @@
+     (hα : Continuous α) (hne : explicitGraphClass U hU α hα ≠ 0) :
+     graphClass U hU α hα ≠ 0 := by
+   rw [graphClass_eq_explicitGraphClass]
+-  exact addEquiv_eqToHom_ne_zero
+-    (congrArg (continuousCohomology 2) (ofDiscreteModule_trivialF2 G))
+-    (explicitH2AddEquivContinuousCohomology G (trivialF2 G).V)
+-    (explicitGraphClass U hU α hα) hne
++  exact addEquiv_eqToHom_ne_zero _ _ _ hne
+ 
+ /-- An involution detected by a character and fixed by conjugation by an element outside the
+ index-two subgroup makes the canonical continuous Evens graph class nonzero. -/
+--- a/TauCeti/RepresentationTheory/Homological/ContCohomology/Evens/Polarization.lean
++++ b/TauCeti/RepresentationTheory/Homological/ContCohomology/Evens/Polarization.lean
+@@ -249,7 +249,7 @@
+     apply (trivialF2Equiv G).injective
+     simp only [trivialF2Equiv_symm_apply, TopRep.distribMulAction_smul, trivialF2_ρ_apply_apply,
+       map_add, map_sub, trivialF2Equiv_apply, AddSubgroupClass.coe_sub, coe_evensGraphCocycle,
+-      coe_evensHomCocycleAmbient, cocyclesMap1_coe, cochainsMap1_apply, MonoidHom.coe_ofClass,
++      coe_evensHomCocycleAmbient, cocyclesMap1_coe, cochainsMap1_apply, MonoidHom.coe_coe,
+       Subgroup.inverseConjugationHom_apply, DistribSMul.toAddMonoidHom_apply,
+       trivialF2Pairing_apply, coe_cocyclesCor2, Pi.sub_apply, cochainsCor2_apply,
+       Subgroup.mk_smul, map_sum]
+--- a/TauCeti/RepresentationTheory/Homological/ContCohomology/Evens/Restriction.lean
++++ b/TauCeti/RepresentationTheory/Homological/ContCohomology/Evens/Restriction.lean
+@@ -81,7 +81,7 @@
+   simp only [cocyclesMap2_coe, cochainsMap2_apply, ContinuousMonoidHom.coe_subgroupSubtype,
+     Subgroup.subtype_apply, AddMonoidHom.id_apply, coe_evensGraphCocycle, cocyclesMap1_coe,
+     cochainsMap1_apply, coe_evensHomCocycleAmbient, DistribSMul.toAddMonoidHom_apply,
+-    MonoidHom.coe_ofClass, Subgroup.inverseConjugationHom_apply, trivialF2Pairing_apply,
++    MonoidHom.coe_coe, Subgroup.inverseConjugationHom_apply, trivialF2Pairing_apply,
+     Subgroup.smul_def, TopRep.distribMulAction_smul, trivialF2_ρ_apply_apply,
+     AddEquiv.apply_symm_apply]
+   rw [evensGraphCochain_apply_of_mem_of_mem hs γ.2 η.2, evensExtend_of_mem γ.2,
+--- a/TauCeti/RepresentationTheory/Homological/ContCohomology/ExplicitFunctoriality.lean
++++ b/TauCeti/RepresentationTheory/Homological/ContCohomology/ExplicitFunctoriality.lean
+@@ -381,7 +381,7 @@
+       rw [explicitMap1_mk, explicitMap1_mk]
+       apply congrArg (fun z : Z1 H N => (z : H1 H N))
+       ext h
+-      simp only [cocyclesMap1_coe, cochainsMap1_apply, MonoidHom.coe_ofClass]
++      simp only [cocyclesMap1_coe, cochainsMap1_apply, MonoidHom.coe_coe]
+       rw [hφeq, hfeq]
+ 
+ /-- Pullback by the identity compatible pair is the identity on explicit `H¹`. -/
+--- a/TauCeti/RepresentationTheory/Homological/ContCohomology/Shapiro/Naturality.lean
++++ b/TauCeti/RepresentationTheory/Homological/ContCohomology/Shapiro/Naturality.lean
+@@ -47,7 +47,12 @@
+         (DiscreteCoind.pullback_smul φ ψ hcomm f hf) x) =
+       explicitMap0 U A (ψ : V →* U) f hf (explicitShapiro0 G U A x) := by
+   apply Subtype.ext
+-  simp [coe_explicitMap0]
++  have h1 := coe_explicitMap0 (φ := (φ : H →* G)) (f := DiscreteCoind.pullback φ ψ hcomm f hf)
++    (hequiv := DiscreteCoind.pullback_smul φ ψ hcomm f hf) (m := x)
++  have h2 := coe_explicitMap0 (φ := (ψ : V →* U)) (f := f) (hequiv := hf)
++    (m := explicitShapiro0 G U A x)
++  rw [explicitShapiro0_apply, h1, h2, DiscreteCoind.pullback_apply, explicitShapiro0_apply,
++    map_one]
+ 
+ section PositiveDegrees
+ 
+--- a/TauCeti/RepresentationTheory/Homological/TateCohomology/Functoriality.lean
++++ b/TauCeti/RepresentationTheory/Homological/TateCohomology/Functoriality.lean
+@@ -103,7 +103,7 @@ theorem chainsMap_comp_d₀
+         (groupCohomology.cochainsMap (e.symm : H →* G) (IsIntertwiningMap.ofRes hφ)).f 0 := by
+   simp only [tateComplexConnectData_d₀]
+   ext x m y
+-  simp only [groupHomology.lsingle_comp_chainsMap_f_assoc, MonoidHom.coe_ofClass,
++  simp only [groupHomology.lsingle_comp_chainsMap_f_assoc, MonoidHom.coe_coe,
+     ModuleCat.ofHom_comp, Category.assoc, ModuleCat.hom_comp, ConcreteCategory.hom_ofHom,
+     LinearMap.coe_comp, Function.comp_apply, Finsupp.lsingle_apply, Rep.tateNorm_eq,
+     groupCohomology.cochainsMap_f, IsIntertwiningMap.toRes_hom_toLinearMap,
+--- a/TauCeti/RepresentationTheory/Induction/Mackey/Subgroup.lean
++++ b/TauCeti/RepresentationTheory/Induction/Mackey/Subgroup.lean
+@@ -347,6 +347,13 @@
+   rw [hdc, card_orbit_eq_relIndex, mul_assoc, mul_comm ((mackeySubgroup s H K).relIndex K), hK,
+     mul_comm]
+ 
++/-- `[K : H ⊓ K] · |H ⊓ K| = |K|`, from `Subgroup.relIndex_mul_relIndex` over `⊥`. -/
++private theorem _root_.Subgroup.relIndex_mul_card (H K : Subgroup G) :
++    H.relIndex K * Nat.card ↥(H ⊓ K) = Nat.card ↥K := by
++  rw [← Subgroup.inf_relIndex_right, mul_comm, ← Subgroup.relIndex_bot_left,
++    ← Subgroup.relIndex_bot_left K,
++    Subgroup.relIndex_mul_relIndex (H := ⊥) (K := H ⊓ K) (L := K) bot_le inf_le_right]
++
+ /-- **The double-coset size formula, as an index**: `|KsH| = |K| · [sHs⁻¹ : K ⊓ sHs⁻¹]`.
+ 
+ Finiteness of `H` makes the conjugate subgroup `sHs⁻¹` finite, so the relative index
+--- a/TauCeti/RepresentationTheory/Induction/Restriction.lean
++++ b/TauCeti/RepresentationTheory/Induction/Restriction.lean
+@@ -100,9 +100,9 @@
+   -- `MulEquiv.toMonoidHom`: the coercion in those lemmas is `toMonoidHom` definitionally but not
+   -- syntactically, so `rw` needs this form.
+   have comp_symm : e.toMonoidHom.comp e.symm.toMonoidHom = MonoidHom.id K :=
+-    MulEquiv.toMonoidHom_comp_toMonoidHom_symm e
++    MulEquiv.coe_monoidHom_comp_coe_monoidHom_symm e
+   have symm_comp : e.symm.toMonoidHom.comp e.toMonoidHom = MonoidHom.id H :=
+-    MulEquiv.toMonoidHom_symm_comp_toMonoidHom e
++    MulEquiv.coe_monoidHom_symm_comp_coe_monoidHom e
+   CategoryTheory.Equivalence.mk (Rep.resFunctor e.toMonoidHom) (Rep.resFunctor e.symm.toMonoidHom)
+     (eqToIso (by rw [← resFunctor_comp, comp_symm, resFunctor_id]))
+     (eqToIso (by rw [← resFunctor_comp, symm_comp, resFunctor_id]))
+--- a/TauCeti/RingTheory/DedekindDomain/AdicCompletionExtension.lean
++++ b/TauCeti/RingTheory/DedekindDomain/AdicCompletionExtension.lean
+@@ -395,9 +395,7 @@
+   rw [UniformSpace.Completion.map_coe
+       (uniformContinuous_algebraMap_liesOver (K := K) (L := L) v w),
+     Valued.valuedCompletion_apply, Valued.valuedCompletion_apply]
+-  -- Mathlib's `valuation_liesOver` states the exponent as `w.asIdeal.ramificationIdx R`, which
+-  -- `ramificationIdx'_eq_ramificationIdx` identifies with the `ramificationIdx'` used here.
+-  rw [Ideal.ramificationIdx'_eq_ramificationIdx v.asIdeal w.asIdeal v.ne_bot]
++  -- Our Mathlib's `valuation_liesOver` states the exponent as `ramificationIdx'` already.
+   exact valuation_liesOver (K := K) L v w (WithVal.equiv (v.valuation K) a)
+ 
+ /-- The extension maps the ring of integers of `K_v` into the ring of integers of `L_w`. -/
+--- a/TauCeti/RingTheory/DedekindDomain/AdicValuation/RamificationIndex.lean
++++ b/TauCeti/RingTheory/DedekindDomain/AdicValuation/RamificationIndex.lean
+@@ -83,7 +83,7 @@
+   rw [← Ideal.ramificationIdx'_eq_ramificationIdx v.asIdeal w.asIdeal v.ne_bot]
+   refine TauCeti.ramificationIndex_eq_iff.2 fun x ↦ WithZero.coe_injective ?_
+   simpa only [WithZero.coe_pow, ← TauCeti.normalizedValuationWithZero_coe,
+-    Units.coe_map, MonoidHom.coe_ofClass] using
++    Units.coe_map, MonoidHom.coe_coe] using
+       normalizedValuationWithZero_adicCompletion_algebraMap v w (x : v.adicCompletion K)
+ 
+ /-- **Tameness of the completed extension.** The extension of local fields `L_w / K_v` is tamely
+--- a/TauCeti/RingTheory/DedekindDomain/Different.lean
++++ b/TauCeti/RingTheory/DedekindDomain/Different.lean
+@@ -166,7 +166,7 @@
+     multiplicity P (differentIdeal A B) = P.ramificationIdx A - 1 ↔
+       Algebra.IsSeparable (A ⧸ p) (B ⧸ P) ∧ ((P.ramificationIdx A : ℕ) : A ⧸ p) ≠ 0 := by
+   have hle := ramificationIdx_sub_one_le_multiplicity_differentIdeal A hp P
+-  have hpos := Ideal.ramificationIdx_pos A P
++  have hpos := Ideal.ramificationIdx_pos P A
+   rw [← not_not (a := Algebra.IsSeparable (A ⧸ p) (B ⧸ P)), ne_eq, ← not_or,
+     ← ramificationIdx_le_multiplicity_differentIdeal_iff A hp P]
+   omega
+--- a/TauCeti/RingTheory/DedekindDomain/ValuationOfNeZero.lean
++++ b/TauCeti/RingTheory/DedekindDomain/ValuationOfNeZero.lean
+@@ -102,7 +102,7 @@
+   have : IsScalarTower B C N := .of_algebraMap_eq' hcomp.symm
+   have : Module.IsTorsionFree B C := Module.isTorsionFree_iff_algebraMap_injective.mpr hψ
+   have : w.asIdeal.LiesOver (comapOfNeBot ψ w hne).asIdeal := ⟨comapOfNeBot_asIdeal ψ w hne⟩
+-  refine ⟨w.asIdeal.ramificationIdx B, fun u ↦ ?_⟩
++  refine ⟨(comapOfNeBot ψ w hne).asIdeal.ramificationIdx' w.asIdeal, fun u ↦ ?_⟩
+   rw [valuationOfNeZero_eq_iff, WithZero.coe_pow, valuationOfNeZero_eq]
+   exact (valuation_liesOver N (comapOfNeBot ψ w hne) w (u : L)).symm
+ 
+--- a/TauCeti/RingTheory/IntegralClosure/MvPolynomial.lean
++++ b/TauCeti/RingTheory/IntegralClosure/MvPolynomial.lean
+@@ -15,7 +15,7 @@
+ -- and the transfer lemmas).
+ import Mathlib.Algebra.MvPolynomial.Equiv
+ import Mathlib.FieldTheory.Normal.Closure
+-import Mathlib.RingTheory.Adjoin.Polynomial.Transcendental
++import Mathlib.RingTheory.Algebraic.Basic
+ import Mathlib.RingTheory.DedekindDomain.IntegralClosure
+ import TauCeti.FieldTheory.Normal.FixedField
+ import TauCeti.RingTheory.IntegralClosure.PurelyInseparable
+--- a/TauCeti/RingTheory/Length.lean
++++ b/TauCeti/RingTheory/Length.lean
+@@ -114,7 +114,7 @@
+   obtain ⟨l, hl⟩ := Order.le_krullDim_iff.mp hkd
+   -- Pick a witness for each strict step, and span them: the chain survives inside that span.
+   have hx : ∀ i : Fin l.length, ∃ x : M, x ∈ l i.succ ∧ x ∉ l i.castSucc := fun i =>
+-    IsConcreteLE.exists_of_lt (l.strictMono (Fin.castSucc_lt_succ : i.castSucc < i.succ))
++    SetLike.exists_of_lt (l.strictMono (Fin.castSucc_lt_succ : i.castSucc < i.succ))
+   choose x hx1 hx2 using hx
+   set N : Submodule A M := Submodule.span A (Set.range x) with hN
+   have hxN : ∀ i, x i ∈ N := fun i => Submodule.subset_span ⟨i, rfl⟩
+--- a/TauCeti/RingTheory/Semisimple/MatrixDivisionRing.lean
++++ b/TauCeti/RingTheory/Semisimple/MatrixDivisionRing.lean
+@@ -301,7 +301,7 @@ private noncomputable def conjAlgEquivOfAlgEquiv
+     rw [← IsScalarTower.algebraMap_smul R k (e.symm x),
+       ← IsScalarTower.algebraMap_smul S k x]
+     simp only [e.map_smulₛₗ, e.apply_symm_apply, RingEquiv.coe_toRingHom,
+-      AlgEquiv.coe_toRingEquiv, f.commutes]
++      AlgEquiv.coe_ringEquiv, f.commutes]
+ 
+ /-- **The endomorphism algebra of a simple left ideal determines the division algebra in an
+ algebra presentation.**
 --- a/TauCeti/RingTheory/Valuation/Discrete/Order.lean
 +++ b/TauCeti/RingTheory/Valuation/Discrete/Order.lean
 @@ -209,12 +209,12 @@
@@ -163,3 +1352,564 @@ If you change a file that the cache already holds in compiled form, change the k
      {t : F} (ht : v.IsUniformizer t) {f : F} (hf : f ≠ 0) :
      ∃ u : v.valuationSubringˣ, f = t ^ ord v f * (u : F) := by
    have ht1 : ord v t = 1 := (isUniformizer_iff_ord_eq_one_of_surjective v hv).mp ht
+--- a/TauCeti/Topology/Algebra/Group/CrossedHom.lean
++++ b/TauCeti/Topology/Algebra/Group/CrossedHom.lean
+@@ -108,7 +108,7 @@
+     (hF : IsCrossedHom χ F) (φ : R →+* S) :
+     IsCrossedHom ((Units.map (φ : R →* S)).comp χ) (φ ∘ F) := fun x y ↦ by
+   rw [Function.comp_apply, hF.map_mul x y, map_add, _root_.map_mul, MonoidHom.comp_apply,
+-    Units.coe_map, MonoidHom.coe_ofClass, Function.comp_apply, Function.comp_apply]
++    Units.coe_map, MonoidHom.coe_coe, Function.comp_apply, Function.comp_apply]
+ 
+ end Semiring
+ 
+@@ -183,7 +183,7 @@
+   let : MulAction H R := MulAction.compHom R ((Units.coeHom R).comp (χ : H →* Rˣ))
+   have hcoc : groupCohomology.IsCocycle₁ (F₁ - F₂) := fun x y ↦ by
+     rw [hsub.map_mul, MulAction.compHom_smul_def, MonoidHom.comp_apply, Units.coeHom_apply,
+-      smul_eq_mul, MonoidHom.coe_ofClass]
++      smul_eq_mul, MonoidHom.coe_coe]
+   exact sub_eq_zero.1 (groupCohomology.eq_zero_of_eqOn_zero_of_topologicalClosure_closure_eq_top
+     hcoc (hc₁.sub hc₂) hs fun g hg ↦ sub_eq_zero.2 (h hg))
+ 
+--- a/TauCeti/Topology/Algebra/Group/LowerCentralSeries/Graded/Basic.lean
++++ b/TauCeti/Topology/Algebra/Group/LowerCentralSeries/Graded/Basic.lean
+@@ -911,7 +911,8 @@
+     gradedMap p (e.symm : H →* G) (map_continuous e.symm) k
+       (gradedMap p (e : G →* H) (map_continuous e) k x) = x := by
+   obtain ⟨x, rfl⟩ := gradedMk_surjective k x
+-  rw [gradedMap_gradedMk, gradedMap_gradedMk]
++  rw [gradedMap_gradedMk (e : G →* H) (map_continuous e),
++    gradedMap_gradedMk (e.symm : H →* G) (map_continuous e.symm)]
+   congr 1
+   exact Subtype.ext (e.symm_apply_apply x)
+ 
+--- a/TauCeti/Topology/Algebra/Group/LowerCentralSeries/Graded/Heisenberg.lean
++++ b/TauCeti/Topology/Algebra/Group/LowerCentralSeries/Graded/Heisenberg.lean
+@@ -96,13 +96,13 @@
+     have : (φ.toMonoidHom.ker : Set G) = f ⁻¹' {0} := by
+       ext x
+       rw [SetLike.mem_coe, MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom,
+-        MonoidHom.coe_ofClass, hφ, ofAdd_eq_one, Set.mem_preimage, Set.mem_singleton_iff]
++        MonoidHom.coe_coe, hφ, ofAdd_eq_one, Set.mem_preimage, Set.mem_singleton_iff]
+     rw [this]
+     exact isClosed_singleton.preimage (mem_Z1_iff.1 hf).1
+   have h := φ.toMonoidHom.pLowerCentralSeries_one_le_ker hker (fun x ↦ by
+-    rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, hφ, ← ofAdd_nsmul, hpM,
++    rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe, hφ, ← ofAdd_nsmul, hpM,
+       ofAdd_zero]) hg
+-  rwa [MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, hφ,
++  rwa [MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe, hφ,
+     ofAdd_eq_one] at h
+ 
+ end Cocycle
+--- a/TauCeti/Topology/Algebra/Group/Profinite/CompletedGroupAlgebra/CharacterDivision.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/CompletedGroupAlgebra/CharacterDivision.lean
+@@ -85,7 +85,7 @@
+     rw [κ.toMonoidHom.map_topologicalClosure κ.continuous _
+       (Subgroup.isClosed_topologicalClosure _).isCompact, MonoidHom.map_closure,
+       Set.image_singleton]
+-    simp only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, hκ]
++    erw [hκ]
+     rw [← hrange, Subgroup.map_top]
+     have hcomp : (QuotientGroup.kerLift χ.toMonoidHom).comp
+         (QuotientGroup.mk' χ.toMonoidHom.ker) = χ.toMonoidHom :=
+@@ -97,8 +97,6 @@
+       _ = _ := by
+         rw [MonoidHom.range_comp,
+           MonoidHom.range_eq_top.mpr (QuotientGroup.mk'_surjective _), Subgroup.map_top]
+-        -- `χ.toMonoidHom` and the class-coerced homomorphism in `map_top` have the same fields.
+-        rfl
+   exact completedGroupAlgebra.of_sub_algebraMap_dvd_algebraMap_add_of_mem
+     (hG.quotient χ.toMonoidHom.ker) κ (hgen ▸ Subgroup.mem_top (z : G ⧸ χ.toMonoidHom.ker))
+     (hs : (κ (z : G ⧸ χ.toMonoidHom.ker) : ℤ_[p]) = -s)
+--- a/TauCeti/Topology/Algebra/Group/Profinite/CompletedGroupAlgebra/DyadicCoordinate.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/CompletedGroupAlgebra/DyadicCoordinate.lean
+@@ -149,8 +149,9 @@
+ @[simp]
+ theorem mem_dyadicLevel_iff {γ : Γ} :
+     γ ∈ dyadicLevel e m ↔ (e γ).1 = 1 ∧ (2 : ℤ_[2]) ^ m ∣ Multiplicative.toAdd (e γ).2 := by
+-  rw [dyadicLevel, OpenNormalSubgroup.mem_comap, OpenNormalSubgroup.mem_prod,
+-    mem_openNormalSubgroupBot, mem_padicIntLevel_iff, Nat.cast_ofNat, MonoidHom.coe_ofClass]
++  erw [dyadicLevel, OpenNormalSubgroup.mem_comap]
++  rw [OpenNormalSubgroup.mem_prod, mem_openNormalSubgroupBot, mem_padicIntLevel_iff,
++    Nat.cast_ofNat, MonoidHom.coe_coe]
+ 
+ /-- Transported back along `e`, the level `U_m` of `Γ` is the level `{1} × 2^m ℤ₂` of
+ `C₂ × ℤ₂`. -/
+@@ -159,8 +160,8 @@
+         (map_continuous e.symm) =
+       (openNormalSubgroupBot (Multiplicative (ZMod 2))).prod (padicIntLevel 2 m) :=
+   SetLike.ext fun x ↦ by
+-    rw [OpenNormalSubgroup.mem_comap, dyadicLevel, OpenNormalSubgroup.mem_comap,
+-      MonoidHom.coe_ofClass, MonoidHom.coe_ofClass, ContinuousMulEquiv.apply_symm_apply]
++    erw [OpenNormalSubgroup.mem_comap, dyadicLevel, OpenNormalSubgroup.mem_comap]
++    rw [MonoidHom.coe_coe, MonoidHom.coe_coe, ContinuousMulEquiv.apply_symm_apply]
+ 
+ /-- **The finite levels through the dyadic coordinate.** A power series over `ℤ₂[C₂]` projects to
+ zero at the level `U_m = e⁻¹({1} × 2^m ℤ₂)` of `ℤ₂[[Γ]]` exactly when `(1 + X) ^ (2 ^ m) - 1`
+@@ -169,9 +170,9 @@
+     (ψ : PowerSeries (MonoidAlgebra ℤ_[2] (Multiplicative (ZMod 2)))) :
+     proj ℤ_[2] Γ (dyadicLevel e m) (dyadicCoordinate e ψ) = 0 ↔
+       (1 + PowerSeries.X) ^ 2 ^ m - 1 ∣ ψ := by
+-  rw [dyadicCoordinate, AlgEquiv.trans_apply, coe_domCongr, proj_map_eq_zero_iff,
+-    comap_dyadicLevel_symm, proj_prodPowerSeriesCoordinate_eq_zero_iff, ← Subgroup.index_eq_card,
+-    index_padicIntLevel]
++  rw [dyadicCoordinate, AlgEquiv.trans_apply, coe_domCongr]
++  erw [proj_map_eq_zero_iff, comap_dyadicLevel_symm]
++  rw [proj_prodPowerSeriesCoordinate_eq_zero_iff, ← Subgroup.index_eq_card, index_padicIntLevel]
+ 
+ /-- **The kernel of a finite level of `ℤ₂[C₂]⟦X⟧ ≃ ℤ₂[[Γ]] → ℤ₂[Γ ⧸ U_m]`** is the principal ideal
+ `((1 + X) ^ (2 ^ m) - 1)` of `ℤ₂[C₂]⟦X⟧`; at `m = 0` it is `(X)`. -/
+@@ -191,11 +192,12 @@
+   obtain ⟨m, hm⟩ := exists_padicIntLevel_le 2
+     (W.comap (MonoidHom.inr _ _) (continuous_inr _ _)).toOpenSubgroup
+   refine ⟨m, fun γ hγ ↦ ?_⟩
+-  rw [dyadicLevel, OpenNormalSubgroup.mem_comap, MonoidHom.coe_ofClass] at hγ
++  erw [dyadicLevel, OpenNormalSubgroup.mem_comap] at hγ
++  rw [MonoidHom.coe_coe] at hγ
+   have h : e γ ∈ W := openNormalSubgroupBot_prod_comap_inr_le W
+     (openNormalSubgroupBot_prod_mono (fun x hx ↦ hm hx) hγ)
+-  rwa [OpenNormalSubgroup.mem_comap, MonoidHom.coe_ofClass,
+-    ContinuousMulEquiv.symm_apply_apply] at h
++  erw [OpenNormalSubgroup.mem_comap] at h
++  rwa [MonoidHom.coe_coe, ContinuousMulEquiv.symm_apply_apply] at h
+ 
+ end Level
+ 
+--- a/TauCeti/Topology/Algebra/Group/Profinite/CompletedGroupAlgebra/Prod.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/CompletedGroupAlgebra/Prod.lean
+@@ -228,7 +228,7 @@
+     monoidAlgebraProdHom R C Γ (MonoidAlgebra.single c x) =
+       map R (MonoidHom.inr C Γ) (continuous_inr C Γ) x * of R (C × Γ) (c, 1) := by
+   simp only [monoidAlgebraProdHom, MonoidAlgebra.coe_liftNCAlgHom, MonoidAlgebra.liftNC_single,
+-    MonoidHom.comp_apply, MonoidHom.inl_apply, AddMonoidHom.coe_ofClass]
++    MonoidHom.comp_apply, MonoidHom.inl_apply, AddMonoidHom.coe_coe]
+ 
+ /-- The monomial `γ · c` goes to the group element `(c, γ)`. -/
+ @[simp]
+--- a/TauCeti/Topology/Algebra/Group/Profinite/EmbeddingProblem/Compatible.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/EmbeddingProblem/Compatible.lean
+@@ -102,10 +102,10 @@
+       rw [← levelImage_toSubgroup α hα U]
+       exact QuotientGroup.eq.mp hβ
+     obtain ⟨t, ht, hat⟩ := Subgroup.mem_map.mp hm
+-    rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass] at hat
++    rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe] at hat
+     refine ⟨((a * t : A) : A ⧸ V.toSubgroup), ?_⟩
+     simp only [φ, γ, MonoidHom.prod_apply, MonoidHom.comp_apply,
+-      ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, Prod.mk.injEq]
++      ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe, Prod.mk.injEq]
+     refine ⟨?_, ?_⟩
+     · rw [QuotientGroup.mapOfLE_mk, ← ha, QuotientGroup.mk_mul,
+         (QuotientGroup.eq_one_iff t).mpr ht, mul_one]
+--- a/TauCeti/Topology/Algebra/Group/Profinite/EmbeddingProblem/Lift.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/EmbeddingProblem/Lift.lean
+@@ -44,13 +44,13 @@
+     intro V U hVU
+     ext g
+     simpa only [levelSolutionMap_apply, MonoidHom.comp_apply,
+-      ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass] using
++      ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe] using
+         congrArg (fun s : LevelSolution α hα f U ↦ s.1 g) (hβ hVU)
+   obtain ⟨φ, hφ, _⟩ := existsUnique_monoidHom_mk'_comp_eq
+     (fun U ↦ (β U).1.toMonoidHom) hmaps
+   have hquot (U : OpenNormalSubgroup A) (g : G) : ((φ g : A) : A ⧸ U.toSubgroup) = (β U).1 g := by
+     simpa only [MonoidHom.comp_apply, QuotientGroup.mk'_apply,
+-      ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass] using DFunLike.congr_fun (hφ U) g
++      ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe] using DFunLike.congr_fun (hφ U) g
+   have hcont : Continuous φ := continuous_iff_forall_continuous_mk.mpr fun U ↦
+     (β U).1.continuous.congr fun g ↦ (hquot U g).symm
+   refine ⟨⟨φ, hcont⟩, ?_, hφ⟩
+@@ -68,11 +68,11 @@
+     have himage : (φ g)⁻¹ * a ∈
+         (U.toSubgroup.map α.toMonoidHom).comap α.toMonoidHom := by
+       simpa only [Subgroup.mem_comap, map_mul, map_inv, levelImage_toSubgroup,
+-        ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass] using QuotientGroup.eq.mp hlevel
++        ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe] using QuotientGroup.eq.mp hlevel
+     simpa only [Subgroup.comap_map_eq, sup_comm] using himage
+   have heq : (α (φ g))⁻¹ * α a = 1 := by
+     simpa only [MonoidHom.mem_ker, map_mul, map_inv,
+-      ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass] using hmem
++      ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe] using hmem
+   exact (inv_mul_eq_one.mp heq).trans ha
+ 
+ end TauCeti
+--- a/TauCeti/Topology/Algebra/Group/Profinite/EmbeddingProblem/PGroupKernel.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/EmbeddingProblem/PGroupKernel.lean
+@@ -188,7 +188,7 @@
+     rw [_root_.QuotientGroup.mk'_apply] at hg
+     rw [MonoidHom.comp_apply, MonoidHom.comp_apply,
+       ← _root_.QuotientGroup.lift_mk' _ (P.α.ker.pLowerCentralSeries_le p m),
+-      MonoidHom.coe_ofClass, hg, ← MonoidHom.comp_apply, hβπ]
++      MonoidHom.coe_coe, hg, ← MonoidHom.comp_apply, hβπ]
+ 
+ /-- Over a pro-`p` group, a finite embedding problem with `p`-group kernel is an extension of
+ finite `p`-groups: the quotient `Q` of `G` is a `p`-group, hence so is the extension `E` of `Q` by
+--- a/TauCeti/Topology/Algebra/Group/Profinite/EmbeddingProblem/Pullback.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/EmbeddingProblem/Pullback.lean
+@@ -138,7 +138,7 @@
+     refine ⟨P.pullbackSnd.comp (s : G →* P.pullback), (P.isSolution_iff_continuous _).mpr
+       ⟨P.continuous_pullbackSnd.comp hs, ?_⟩⟩
+     ext g
+-    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.coe_ofClass, pullbackSnd_apply,
++    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.coe_coe, pullbackSnd_apply,
+       ← (P.mem_pullback _).mp (s g).property]
+     congr 1
+     simpa using s.rightHom_splitting g
+--- a/TauCeti/Topology/Algebra/Group/Profinite/Free/Abelianization.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/Free/Abelianization.lean
+@@ -340,7 +340,7 @@
+     (TopologicalAbelianization.lift ψ).continuous
+     ((of x : freeProP p X) : TopologicalAbelianization (freeProP p X))
+     ((exponentSum p X y).toAdd x)
+-  rw [MonoidHom.coe_ofClass] at hmap
++  rw [MonoidHom.coe_coe] at hmap
+   rw [hmap, TopologicalAbelianization.lift_mk]
+ 
+ /-- **The exponent vector under a continuous homomorphism of free pro-`p` groups** is the linear
+--- a/TauCeti/Topology/Algebra/Group/Profinite/Free/Graded.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/Free/Graded.lean
+@@ -209,7 +209,7 @@
+       (p : ℤ_[p]) ^ (k + 1) ∣ (exponentSum p X (y : freeProP p X)).toAdd i := by
+   rw [gradedMap_gradedMk, gradedMk_eq_zero_iff, Subgroup.coe_mk,
+     MulEquiv.ulift.pLowerCentralSeries_eq_bot_multiplicative_zmod_pow, Subgroup.mem_bot,
+-    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, exponentSumZModPow_eq_one_iff]
++    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe, exponentSumZModPow_eq_one_iff]
+ 
+ /-- The graded map induced by the `i`-th exponent sum modulo `p ^ (k + 1)` sends `π^k x'_i` to
+ the class `π^k` of the standard generator of `ℤ/pᵏ⁺¹`. -/
+@@ -219,7 +219,7 @@
+         (gradedPowIter p (freeProP p X) k (gradedMkZero p (freeProP p X) (of i))) =
+       gradedPowIter p _ k (gradedMkZero p _ (MulEquiv.ulift.symm (Multiplicative.ofAdd 1))) := by
+   rw [gradedMap_gradedPowIter, gradedMap_gradedMkZero, ContinuousMonoidHom.coe_toMonoidHom,
+-    MonoidHom.coe_ofClass, exponentSumZModPow_of_self]
++    MonoidHom.coe_coe, exponentSumZModPow_of_self]
+ 
+ /-- The graded map induced by the `i`-th exponent sum modulo `p ^ (k + 1)` does not kill
+ `π^k x'_i`: the class `π^k` of the standard generator of `ℤ/pᵏ⁺¹` is nonzero. -/
+@@ -238,7 +238,7 @@
+       (exponentSumZModPow p X (k + 1) i).continuous k
+         (gradedPowIter p (freeProP p X) k (gradedMkZero p (freeProP p X) (of j))) = 0 := by
+   rw [gradedMap_gradedPowIter, gradedMap_gradedMkZero, ContinuousMonoidHom.coe_toMonoidHom,
+-    MonoidHom.coe_ofClass, exponentSumZModPow_of_of_ne p X _ hij, gradedMkZero_one,
++    MonoidHom.coe_coe, exponentSumZModPow_of_of_ne p X _ hij, gradedMkZero_one,
+     gradedPowIter_zero_right]
+ 
+ end ExponentSum
+--- a/TauCeti/Topology/Algebra/Group/Profinite/Free/Prescription.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/Free/Prescription.lean
+@@ -142,7 +142,7 @@
+         (Units.map (PadicInt.toZModPow (p := p) k : ℤ_[p] →* ZMod (p ^ k))).comp χ.toMonoidHom := by
+     refine MonoidHom.ext fun g ↦ Units.ext ?_
+     rw [MonoidHom.comp_apply, MonoidHom.comp_apply, Units.coe_map, Units.coe_map,
+-      MonoidHom.coe_ofClass, ← sub_eq_zero, ← map_sub, PadicInt.toZModPow_eq_zero_iff_dvd]
++      MonoidHom.coe_coe, ← sub_eq_zero, ← map_sub, PadicInt.toZModPow_eq_zero_iff_dvd]
+     exact freeProP.pow_dvd_sub_of_forall_of hχ g
+   have hf₀ : IsCrossedHom χ.toMonoidHom f := isCrossedHom_iff.2 fun x y ↦ hf.map_mul x y
+   have hf'₀ : IsCrossedHom χ'.toMonoidHom f' := isCrossedHom_iff.2 fun x y ↦ hf'.map_mul x y
+--- a/TauCeti/Topology/Algebra/Group/Profinite/Free/Rank.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/Free/Rank.lean
+@@ -353,7 +353,7 @@
+     rw [Function.comp_apply, Function.comp_apply, QuotientGroup.mk'_apply, QuotientGroup.mk'_apply,
+       QuotientGroup.eq, proPFrattini_eq_iInf_ker, Subgroup.mem_iInf]
+     intro φ
+-    rw [MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, map_mul,
++    rw [MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe, map_mul,
+       map_inv, ← toMul_ofMul φ, hy j (Additive.ofMul φ), inv_mul_cancel]
+   have hgen : (Subgroup.closure (Set.range y)).topologicalClosure = ⊤ := by
+     rw [topologicallyGenerates_iff_frattiniQuotient (isProP_freeProP p X), ← Set.range_comp, hmk,
+--- a/TauCeti/Topology/Algebra/Group/Profinite/ProP/CharacterKernelTwoGenerators.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/ProP/CharacterKernelTwoGenerators.lean
+@@ -164,9 +164,9 @@
+     · have hb : χ (hG.padicPow b m) = isProP_units_padicInt_two.padicPow (χ b) m :=
+         hG.map_padicPow isProP_units_padicInt_two χ.toMonoidHom χ.continuous b m
+       rw [SetLike.mem_coe, MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom,
+-        MonoidHom.coe_ofClass, map_mul, map_pow, map_inv, hb, hm, mul_inv_cancel]
++        MonoidHom.coe_coe, map_mul, map_pow, map_inv, hb, hm, mul_inv_cancel]
+     · rw [SetLike.mem_coe, MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom,
+-        MonoidHom.coe_ofClass, map_commutatorElement, commutatorElement_eq_one_iff_commute]
++        MonoidHom.coe_coe, map_commutatorElement, commutatorElement_eq_one_iff_commute]
+       exact Commute.all _ _
+     · exact MonoidHom.mem_ker.2 (hS x hx)
+   -- A relation `v ^ s u ^ t = 1` forces `s = 2 s'` and `t = -m s'`.
+--- a/TauCeti/Topology/Algebra/Group/Profinite/ProP/Comparison.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/ProP/Comparison.lean
+@@ -92,7 +92,7 @@
+       (x (k + 1)) = x k := by
+     intro k
+     ext g
+-    simpa only [x, MonoidHom.comp_apply, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
++    simpa only [x, MonoidHom.comp_apply, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe,
+       QuotientGroup.mk'_apply,
+       QuotientGroup.mapOfLE_mk, hs k] using
+       C.commutes k (s (k + 1)) (g : G ⧸ pLowerCentralSeries p G (k + 1))
+@@ -112,7 +112,7 @@
+         (QuotientGroup.mapOfLE hk).comp (x k) := by
+       ext g
+       simp only [x, MonoidHom.comp_apply, ContinuousMonoidHom.coe_toMonoidHom,
+-        MonoidHom.coe_ofClass, QuotientGroup.mk'_apply]
++        MonoidHom.coe_coe, QuotientGroup.mk'_apply]
+       rw [← hφk k g, QuotientGroup.mapOfLE_mk]
+     rw [hcomp]
+     exact (QuotientGroup.mapOfLE_surjective hk).comp
+--- a/TauCeti/Topology/Algebra/Group/Profinite/ProP/ContinuousDual.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/ProP/ContinuousDual.lean
+@@ -117,7 +117,7 @@
+   rw [proPFrattini_eq_iInf_ker]
+   refine le_iInf fun ψ x hx ↦ ?_
+   obtain ⟨χ, rfl⟩ := h ψ
+-  rw [MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass] at hx ⊢
++  rw [MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe] at hx ⊢
+   rw [ContinuousMonoidHom.coe_comp, Function.comp_apply, hx, map_one]
+ 
+ /-- Precomposition with the Frattini quotient projection identifies continuous homomorphisms
+--- a/TauCeti/Topology/Algebra/Group/Profinite/ProP/LowerCentralSeries.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/ProP/LowerCentralSeries.lean
+@@ -119,7 +119,7 @@
+       |>.map_pLowerCentralSeries_eq_of_surjective QuotientGroup.continuous_mk
+         QuotientGroup.continuous_mk.isClosedMap (QuotientGroup.mk'_surjective _)] at h1
+     obtain ⟨h, hh, hh'⟩ := h1
+-    simp only [MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
++    simp only [MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe,
+       ContinuousMonoidHom.comp_toFun, ContinuousMonoidHom.quotientMk_apply,
+       ContinuousMonoidHom.coe_mk]
+     rw [← hh', QuotientGroup.mk'_apply, QuotientGroup.mapOfLE_mk, QuotientGroup.eq_one_iff]
+--- a/TauCeti/Topology/Algebra/Group/Profinite/ProP/MaximalSubgroup.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/ProP/MaximalSubgroup.lean
+@@ -63,6 +63,17 @@
+ 
+ variable {p : ℕ} [hp : Fact p.Prime] {G : Type u} [Group G] [TopologicalSpace G]
+ 
++/-- A subgroup of prime index is maximal: an intermediate subgroup has index `1` or `p`. -/
++private theorem _root_.Subgroup.isCoatom_of_index_prime {Γ : Type*} [Group Γ] {H : Subgroup Γ}
++    (h : H.index.Prime) : IsCoatom H := by
++  refine ⟨fun hH ↦ h.ne_one (Subgroup.index_eq_one.mpr hH), fun K hK ↦ ?_⟩
++  have hmul := Subgroup.relIndex_mul_index hK.le
++  rcases (Nat.dvd_prime h).mp (Subgroup.index_dvd_of_le hK.le) with h1 | hp
++  · exact Subgroup.index_eq_one.mp h1
++  · rw [hp] at hmul
++    exact absurd (Subgroup.relIndex_eq_one.mp ((mul_eq_right₀ h.ne_zero).mp hmul))
++      (not_le_of_gt hK)
++
+ /-- In any topological group, the intersection of the maximal open subgroups lies in the pro-`p`
+ Frattini subgroup: an open normal subgroup of prime index `p` is a maximal open subgroup. -/
+ theorem iInf_isCoatom_le_proPFrattini :
+--- a/TauCeti/Topology/Algebra/Group/Profinite/ProP/PadicInt/Basic.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/ProP/PadicInt/Basic.lean
+@@ -119,7 +119,7 @@
+   rw [padicIntLevel, OpenNormalSubgroup.mem_comap, mem_openNormalSubgroupBot,
+     ← Ideal.mem_span_singleton, ← PadicInt.ker_toZModPow, RingHom.mem_ker]
+   simp only [AddMonoidHom.coe_toMultiplicative, Function.comp_apply, ofAdd_eq_one,
+-    RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
++    RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_coe]
+ 
+ /-- The level `p ^ m` of `ℤ_p` has index `p ^ m`. -/
+ @[simp]
+@@ -297,11 +297,11 @@
+   -- lies in every closed subgroup containing `a`.
+   refine le_antisymm (Subgroup.topologicalClosure_minimal _ ?_ ?_) ?_
+   · rw [Subgroup.closure_le, Set.singleton_subset_iff, SetLike.mem_coe, MonoidHom.mem_range]
+-    exact ⟨Multiplicative.ofAdd 1, by rw [MonoidHom.coe_ofClass, hP.padicPowHom_ofAdd_one]⟩
+-  · rw [MonoidHom.coe_range, MonoidHom.coe_ofClass]
++    exact ⟨Multiplicative.ofAdd 1, by rw [MonoidHom.coe_coe, hP.padicPowHom_ofAdd_one]⟩
++  · rw [MonoidHom.coe_range, MonoidHom.coe_coe]
+     exact (isCompact_range (map_continuous (hP.padicPowHom a))).isClosed
+   · rintro _ ⟨l, rfl⟩
+-    rw [MonoidHom.coe_ofClass, hP.padicPowHom_apply]
++    rw [MonoidHom.coe_coe, hP.padicPowHom_apply]
+     simpa only [closedZpowers_def, Subgroup.zpowers_eq_closure] using
+       hP.padicPow_mem_closedZpowers a l.toAdd
+ 
+@@ -311,7 +311,7 @@
+     x ∈ (Subgroup.closure ({a} : Set P)).topologicalClosure ↔
+       ∃ l : ℤ_[p], hP.padicPow a l = x := by
+   rw [hP.topologicalClosure_closure_singleton_eq_range_padicPowHom, MonoidHom.mem_range,
+-    MonoidHom.coe_ofClass]
++    MonoidHom.coe_coe]
+   exact ⟨fun ⟨l, hl⟩ ↦ ⟨l.toAdd, by rwa [hP.padicPowHom_apply] at hl⟩,
+     fun ⟨l, hl⟩ ↦ ⟨Multiplicative.ofAdd l, by rwa [hP.padicPowHom_apply, toAdd_ofAdd]⟩⟩
+ 
+@@ -323,7 +323,7 @@
+   let ψ : Multiplicative ℤ_[p] × Multiplicative ℤ_[p] →* P :=
+     (hP.padicPowHom a).toMonoidHom.noncommCoprod (hP.padicPowHom b).toMonoidHom
+       fun s t ↦ by
+-        simpa only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
++        simpa only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe,
+           IsProP.padicPowHom_apply] using hP.commute_padicPow hab s.toAdd t.toAdd
+   have hψ : Continuous ψ :=
+     ((map_continuous (hP.padicPowHom a)).comp continuous_fst).mul
+@@ -337,7 +337,7 @@
+   obtain ⟨⟨s, t⟩, hst⟩ := hle (hgen ▸ Subgroup.mem_top g)
+   refine ⟨s.toAdd, t.toAdd, ?_⟩
+   simpa only [ψ, MonoidHom.noncommCoprod_apply, ContinuousMonoidHom.coe_toMonoidHom,
+-    MonoidHom.coe_ofClass, IsProP.padicPowHom_apply] using hst
++    MonoidHom.coe_coe, IsProP.padicPowHom_apply] using hst
+ 
+ /-- In the additive group of `ℤ_[p]`, the `p`-adic power of `1` by `l` is `l` itself. -/
+ @[simp]
+@@ -387,7 +387,7 @@
+     (f : P →ₜ* Multiplicative (X → ℤ_[p])) (y : P) (l : ℤ_[p]) :
+     f (hP.padicPow y l) = ofAdd (l • (f y).toAdd) := by
+   have h := hP.map_padicPow (isProP_multiplicative_pi_padicInt p X) (f : P →* _) f.continuous y l
+-  rwa [MonoidHom.coe_ofClass, ← ofAdd_toAdd (f y), padicPow_ofAdd_pi] at h
++  rwa [MonoidHom.coe_coe, ← ofAdd_toAdd (f y), padicPow_ofAdd_pi] at h
+ 
+ variable [DecidableEq X]
+ 
+--- a/TauCeti/Topology/Algebra/Group/Profinite/ProP/Prescription/CharacterImage.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/ProP/Prescription/CharacterImage.lean
+@@ -53,7 +53,7 @@
+     presentedProP.topologicalClosure_closure_range_of_eq_top χ.continuous
+     (isClosed_unitsPrincipal p k)]
+   simp only [Set.forall_mem_range, ContinuousMonoidHom.coe_toMonoidHom,
+-    MonoidHom.coe_ofClass, mem_unitsPrincipal_iff, ContinuousMonoidHom.coe_comp,
++    MonoidHom.coe_coe, mem_unitsPrincipal_iff, ContinuousMonoidHom.coe_comp,
+     Function.comp_apply, presentedProP.mk_of]
+ 
+ /-- The exponent sum at `x` is a crossed homomorphism for the trivial character. -/
+--- a/TauCeti/Topology/Algebra/Group/Profinite/ProP/Prescription/SecondCohomology.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/ProP/Prescription/SecondCohomology.lean
+@@ -57,6 +57,13 @@
+ 
+ public section
+ 
++/-- `|ker f| · |B| = |A|` for a surjective homomorphism `f : A →+ B`. -/
++private theorem AddSubgroup.card_ker_mul_card_of_surjective {A B : Type*} [AddGroup A]
++    [AddGroup B] {f : A →+ B} (hf : Function.Surjective f) :
++    Nat.card f.ker * Nat.card B = Nat.card A := by
++  rw [← AddSubgroup.card_mul_index f.ker, AddSubgroup.index_ker,
++    AddMonoidHom.range_eq_top.mpr hf, AddSubgroup.card_top]
++
+ namespace TauCeti
+ 
+ universe u
+--- a/TauCeti/Topology/Algebra/Group/Quotient/Basic.lean
++++ b/TauCeti/Topology/Algebra/Group/Quotient/Basic.lean
+@@ -159,7 +159,7 @@
+       (OpenNormalSubgroup.toSubgroup_comap _ _ _).trans <|
+         (QuotientGroup.comap_map_mk' N U.1.toSubgroup).trans (sup_eq_right.mpr U.2)
+     map_rel_iff' {U V} := by
+-      simp only [Equiv.coe_fn_mk, Subtype.mk_le_mk, IsConcreteLE.le_iff,
++      simp only [Equiv.coe_fn_mk, Subtype.mk_le_mk, SetLike.le_def,
+         OpenNormalSubgroup.mem_comap]
+       refine ⟨fun h x hx => ?_, fun h _ hg => h hg⟩
+       obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective N x
+--- a/TauCeti/Topology/Algebra/Group/Profinite/Demushkin/NormalForm/Existence.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/Demushkin/NormalForm/Existence.lean
+@@ -219,7 +219,7 @@
+     (MonoidHom.isClosed_range_of_continuous χ.continuous) ?_ (zpowers_le.mpr ⟨_, h₀⟩)
+   rintro _ ⟨i, rfl⟩
+   obtain rfl := Subsingleton.elim i 0
+-  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, ← presentedProPGen_val,
++  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe, ← presentedProPGen_val,
+     Fin.val_zero, h₀]
+   exact le_topologicalClosure _ (mem_zpowers _)
+ 
+--- a/TauCeti/Topology/Algebra/Group/Profinite/Demushkin/NormalForm/Orientation.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/Demushkin/NormalForm/Orientation.lean
+@@ -160,7 +160,7 @@
+     (MonoidHom.isClosed_range_of_continuous (orientationNeTwo q n u hu).continuous) ?_
+     (Subgroup.zpowers_le.mpr ⟨_, orientationNeTwo_presentedProPGen_one q n u hu hn⟩)
+   rintro _ ⟨i, rfl⟩
+-  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, orientationNeTwo_of]
++  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe, orientationNeTwo_of]
+   split_ifs
+   · exact Subgroup.le_topologicalClosure _ (Subgroup.mem_zpowers u)
+   · exact one_mem _
+@@ -251,7 +251,7 @@
+         ⟨_, orientationTwoOdd_presentedProPGen_zero f n u (by omega)⟩)
+       (Subgroup.zpowers_le.mpr ⟨_, orientationTwoOdd_presentedProPGen_two f n u hn⟩))
+   rintro _ ⟨i, rfl⟩
+-  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, orientationTwoOdd_of]
++  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe, orientationTwoOdd_of]
+   split_ifs
+   · exact Subgroup.le_topologicalClosure _ (Subgroup.mem_sup_left (Subgroup.mem_zpowers _))
+   · exact Subgroup.le_topologicalClosure _ (Subgroup.mem_sup_right (Subgroup.mem_zpowers _))
+@@ -328,7 +328,7 @@
+     (MonoidHom.isClosed_range_of_continuous (orientationTwoOddTop n).continuous) ?_
+     (Subgroup.zpowers_le.mpr ⟨_, orientationTwoOddTop_presentedProPGen_zero n hn⟩)
+   rintro _ ⟨i, rfl⟩
+-  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, orientationTwoOddTop_of]
++  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe, orientationTwoOddTop_of]
+   split_ifs
+   · exact Subgroup.le_topologicalClosure _ (Subgroup.mem_zpowers _)
+   · exact one_mem _
+@@ -396,7 +396,7 @@
+       (Subgroup.zpowers_le.mpr
+         ⟨_, orientationTwoEven_presentedProPGen_three a f n v u hn⟩))
+   rintro _ ⟨i, rfl⟩
+-  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, orientationTwoEven_of]
++  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe, orientationTwoEven_of]
+   split_ifs
+   · exact Subgroup.le_topologicalClosure _ (Subgroup.mem_sup_left (Subgroup.mem_zpowers _))
+   · exact Subgroup.le_topologicalClosure _ (Subgroup.mem_sup_right (Subgroup.mem_zpowers _))
+@@ -475,7 +475,7 @@
+     (MonoidHom.isClosed_range_of_continuous (orientationTwoEven a f n v u).continuous) ?_
+     (Subgroup.zpowers_le.mpr ⟨_, orientationTwoEven_presentedProPGen_one a f n v u hn⟩)
+   rintro _ ⟨i, rfl⟩
+-  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, orientationTwoEven_of]
++  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe, orientationTwoEven_of]
+   split_ifs
+   · exact Subgroup.le_topologicalClosure _ (Subgroup.mem_zpowers _)
+   · exact absurd i.isLt (by omega)
+@@ -587,7 +587,7 @@
+     (MonoidHom.isClosed_range_of_continuous (orientationTwoRankTwo a v).continuous) ?_
+     (Subgroup.zpowers_le.mpr ⟨_, orientationTwoRankTwo_presentedProPGen_one a v⟩)
+   rintro _ ⟨i, rfl⟩
+-  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, orientationTwoRankTwo_of]
++  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe, orientationTwoRankTwo_of]
+   split_ifs
+   · exact Subgroup.le_topologicalClosure _ (Subgroup.mem_zpowers _)
+   · exact one_mem _
+--- a/TauCeti/Topology/Algebra/Group/Profinite/Demushkin/QInvariant.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/Demushkin/QInvariant.lean
+@@ -11,7 +11,7 @@
+ public import TauCeti.Topology.Algebra.Group.Profinite.Demushkin.Basic
+ public import TauCeti.Topology.Algebra.Group.Profinite.Free.DegreeOneForm
+ public import TauCeti.Topology.Algebra.Group.Profinite.Presentation.Abelianization
+-import Mathlib.Topology.Algebra.Module.Equiv.Prod
++import Mathlib.Topology.Algebra.Module.Equiv
+ import TauCeti.NumberTheory.Padics.PadicIntegers
+ import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion
+ 
+--- a/TauCeti/Topology/Algebra/Group/Profinite/Free/ElementaryAutomorphism.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/Free/ElementaryAutomorphism.lean
+@@ -144,7 +144,7 @@
+           (Function.update of x' (of x' * (isProP_freeProP p X).padicPow (of x) b)) :
+             freeProP p X →* freeProP p X)
+         (lift _ _).continuous (of x) a
+-      rw [MonoidHom.coe_ofClass] at h
++      rw [MonoidHom.coe_coe] at h
+       rw [Function.update_self, Function.update_self, map_mul, lift_of, Function.update_self, h,
+         lift_of, Function.update_of_ne hx, mul_assoc, ← (isProP_freeProP p X).padicPow_add,
+         add_comm]
+@@ -288,7 +288,7 @@
+           (Function.update of x' ((isProP_freeProP p X).padicPow (of x') b)) :
+             freeProP p X →* freeProP p X)
+         (lift _ _).continuous (of x') a
+-      rw [MonoidHom.coe_ofClass] at h
++      rw [MonoidHom.coe_coe] at h
+       rw [Function.update_self, Function.update_self, h, lift_of, Function.update_self,
+         ← (isProP_freeProP p X).padicPow_mul, mul_comm]
+     · rw [Function.update_of_ne hx', Function.update_of_ne hx', lift_of, Function.update_of_ne hx']
+--- a/TauCeti/Topology/Algebra/Group/Profinite/Presentation/Abelianization.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/Presentation/Abelianization.lean
+@@ -228,14 +228,14 @@
+       refine Subgroup.topologicalClosure_minimal _ (Subgroup.normalClosure_le_normal ?_) ?_
+       · rw [Set.singleton_subset_iff, SetLike.mem_coe, Subgroup.mem_comap, MonoidHom.mem_range]
+         exact ⟨ofAdd 1, by
+-          rw [MonoidHom.coe_ofClass, hF.padicPowHom_ofAdd_one, QuotientGroup.mk'_apply, hρ]⟩
+-      · rw [Subgroup.coe_comap, MonoidHom.coe_range, MonoidHom.coe_ofClass]
++          rw [MonoidHom.coe_coe, hF.padicPowHom_ofAdd_one, QuotientGroup.mk'_apply, hρ]⟩
++      · rw [Subgroup.coe_comap, MonoidHom.coe_range, MonoidHom.coe_coe]
+         exact ((isCompact_range (hF.padicPowHom ρ).continuous).isClosed).preimage
+           continuous_quot_mk
+     obtain ⟨l, hl⟩ := MonoidHom.mem_range.mp (Subgroup.mem_comap.mp (hK hy))
+     refine Submodule.mem_span_singleton.mpr ⟨l.toAdd, ?_⟩
+     have h' := congrArg (freeProP.abelianizationEquiv p X) hyu
+-    rw [ContinuousMulEquiv.apply_symm_apply, ← hl, MonoidHom.coe_ofClass, hF.padicPowHom_apply,
++    rw [ContinuousMulEquiv.apply_symm_apply, ← hl, MonoidHom.coe_coe, hF.padicPowHom_apply,
+       hpow] at h'
+     exact ofAdd.injective h'
+   · intro hu

@@ -212,17 +212,20 @@ theorem dense_unramified_of_cover_transfers (W : ValuationSubring (Ω F)) (ℓ :
   simpa only [pow_one] using hA σ hσ z hz
 
 open scoped Pointwise in
-/-- Point transfer in §3 (`lem:point-transfer`) of *The p-adic section conjecture*,
-used in §§4 and 6. The decomposition group of `W` acts by postcomposition on the
-sheets of the geometric generic fibre. An equivariant map sends the inclusion of
-`D` to an embedding of `E` whose values lie in the closure of `D`. -/
-theorem HasCoverTransfer.of_sheet_map (W : ValuationSubring (Ω F)) (hr : IsCoatom W)
+/-- Point transfer in §3 (`lem:point-transfer`) of *The p-adic section conjecture*.
+The image of the inclusion of `D` under an equivariant map of sheets induces
+an embedding of `E` into the closure of `D` in the valued completion. -/
+theorem exists_completion_embedding_of_sheet_map
+    (W : ValuationSubring (Ω F)) (hr : IsCoatom W)
     (hn : ∃ u : K₀, algebraMap K₀ (Ω F) u ∉ W)
-    (E D : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ D] (n : ℕ)
-    (hD : ∀ σ ∈ inertiaSet k F, ∀ x ∈ D, (σ ^ n) x = x)
+    (E D : IntermediateField K₀ (Ω F))
     (φ : (D →ₐ[K₀] Ω F) → (E →ₐ[K₀] Ω F))
     (hφ : ∀ σ ∈ ValuationSubring.decompositionSubgroup K₀ W, ∀ i : D →ₐ[K₀] Ω F,
-      φ (σ.toAlgHom.comp i) = σ.toAlgHom.comp (φ i)) : HasCoverTransfer W E n := by
+      φ (σ.toAlgHom.comp i) = σ.toAlgHom.comp (φ i)) :
+    letI := Valued.mk' W.valuation
+    letI : Algebra K₀ (Completion (Ω F)) :=
+      ((algebraMap (Ω F) (Completion (Ω F))).comp (algebraMap K₀ (Ω F))).toAlgebra
+    ∃ i : E →ₐ[K₀] Completion (Ω F), ∀ x : E, i x ∈ closure ((↑) '' (D : Set (Ω F))) := by
   let : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
   let : CharZero D := charZero_of_injective_algebraMap (algebraMap F D).injective
   let : Algebra.IsAlgebraic K₀ (Ω F) := Algebra.IsAlgebraic.tower_top (K := F) K₀
@@ -236,7 +239,7 @@ theorem HasCoverTransfer.of_sheet_map (W : ValuationSubring (Ω F)) (hr : IsCoat
   let j : Ω F →ₐ[K₀] Completion (Ω F) :=
     { toRingHom := algebraMap _ _
       commutes' := fun _ ↦ rfl }
-  refine ⟨D, inferInstance, hD, j.comp (φ D.val), fun x ↦ ?_⟩
+  refine ⟨j.comp (φ D.val), fun x ↦ ?_⟩
   have hx : φ D.val x ∈ closure (D : Set (Ω F)) := by
     have hrange : Set.range (algebraMap D (Ω F)) = (D : Set (Ω F)) := Subtype.range_val
     rw [← hrange]
@@ -250,5 +253,19 @@ theorem HasCoverTransfer.of_sheet_map (W : ValuationSubring (Ω F)) (hr : IsCoat
     rw [hi] at h
     exact DFunLike.congr_fun h.symm x
   exact mem_closure_image (Completion.continuous_coe (Ω F)).continuousAt hx
+
+open scoped Pointwise in
+/-- Point transfer in §3 (`lem:point-transfer`) of *The p-adic section conjecture*,
+used in §§4 and 6. The decomposition group of `W` acts by postcomposition on the
+sheets of the geometric generic fibre. An equivariant map sends the inclusion of
+`D` to an embedding of `E` whose values lie in the closure of `D`. -/
+theorem HasCoverTransfer.of_sheet_map (W : ValuationSubring (Ω F)) (hr : IsCoatom W)
+    (hn : ∃ u : K₀, algebraMap K₀ (Ω F) u ∉ W)
+    (E D : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ D] (n : ℕ)
+    (hD : ∀ σ ∈ inertiaSet k F, ∀ x ∈ D, (σ ^ n) x = x)
+    (φ : (D →ₐ[K₀] Ω F) → (E →ₐ[K₀] Ω F))
+    (hφ : ∀ σ ∈ ValuationSubring.decompositionSubgroup K₀ W, ∀ i : D →ₐ[K₀] Ω F,
+      φ (σ.toAlgHom.comp i) = σ.toAlgHom.comp (φ i)) : HasCoverTransfer W E n := by
+  exact ⟨D, inferInstance, hD, exists_completion_embedding_of_sheet_map W hr hn E D φ hφ⟩
 
 end SectionConjecture.Phase2

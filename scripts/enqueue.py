@@ -10,13 +10,33 @@ succeeded and GitHub reports no conflict. A pull request that the queue already
 removed at its current head commit is skipped, because its merged state failed
 CI; push a fix, or use --retry if the failure was not its fault.
 
+The merge queue is first in, first out, and tests a few entries at a time. So only
+QUEUE_LENGTH entries go there at once. The others wait here, where what matters
+more can go first: phase 1 (an issue with the label `priority`) and upkeep go
+before phase 2, and then the one that has been ready for longest. After PATIENCE
+hours, phase 2 counts as much as phase 1. A pull request also waits
+
+- while another one that is ready or queued contains all its commits: a stack
+  needs one test run instead of one for each part. When the other one has landed,
+  this script closes the one that waited and the issues that it closes;
+- while it conflicts with one that is ahead of it: the queue would only remove it,
+  and test everything behind it again;
+- while it has more than one merge base with main. That happens if a branch merges main and
+  then a pull request that it contains lands. GitHub then sees conflicts that aren't there, or
+  leaves a changed theorem in the file twice. This script asks the author to merge main again.
+
 Auto-merge turned on by a workflow does not put a pull request into the queue,
-hence this script. Never reads or runs code from pull requests.
+hence this script. It fetches the commits of pull requests to compare them, but
+never runs code from them.
 """
 import importlib.util
+import datetime
 import json
 import os
+import re
+import subprocess
 import sys
+import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -24,13 +44,18 @@ _spec = importlib.util.spec_from_file_location("review_gate", os.path.join(HERE,
 gate = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gate)
 
+QUEUE_LENGTH = 34  # GitHub tests the first 25 at once; the others are ready to move up
+PATIENCE = 6  # hours
+
 QUERY = """
 query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){
  pullRequests(states:OPEN,baseRefName:"main",first:50,after:$cursor){pageInfo{hasNextPage endCursor} nodes{
-  id number isDraft mergeStateStatus headRefOid author{login __typename}
+  id number title body isDraft mergeStateStatus headRefOid author{login __typename}
   mergeQueueEntry{position}
+  closingIssuesReferences(first:20){nodes{number}}
   commits(last:1){nodes{commit{statusCheckRollup{contexts(first:50){nodes{
-   ... on CheckRun{name conclusion completedAt}}}}}}}
+   ... on CheckRun{name conclusion completedAt}
+   ... on StatusContext{context state createdAt}}}}}}}
   timelineItems(last:1,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT]){
    nodes{... on RemovedFromMergeQueueEvent{createdAt}}}
  }}}}"""
@@ -80,31 +105,209 @@ def skip_reason(pr, retry=()):
     return None
 
 
+def issues(pr):
+    """The issues that a pull request closes, or else the ones it mentions first."""
+    closes = [i["number"] for i in pr["closingIssuesReferences"]["nodes"]]
+    text = f"{pr['title']} {(pr['body'] or '')[:600]}"
+    return closes or [int(n) for n in re.findall(r"#(\d+)", text)][:10]
+
+
+def issue_labels(numbers):
+    """{issue: its labels}, without the numbers that belong to pull requests."""
+    owner, name = gate.REPO.split("/")
+    found, numbers = {}, sorted(set(numbers))
+    for i in range(0, len(numbers), 50):
+        fields = " ".join(f"i{n}:issueOrPullRequest(number:{n}){{... on Issue{{labels(first:20){{nodes{{name}}}}}}}}"
+                          for n in numbers[i:i + 50])
+        query = f'{{repository(owner:"{owner}",name:"{name}"){{{fields}}}}}'
+        try:
+            reply = json.loads(gate.gh("api", "graphql", "-f", f"query={query}"))
+        except RuntimeError as e:  # such as a number that is neither
+            print(f"no labels for {numbers[i:i + 50]}: {e}", file=sys.stderr)
+            continue
+        for key, issue in reply["data"]["repository"].items():
+            if issue and "labels" in issue:
+                found[int(key[1:])] = {label["name"] for label in issue["labels"]["nodes"]}
+    return found
+
+
+def ready_since(pr):
+    """When the last of `build` and `review` succeeded."""
+    rollup = pr["commits"]["nodes"][0]["commit"]["statusCheckRollup"]
+    times = [c.get("completedAt") or c.get("createdAt") for c in rollup["contexts"]["nodes"]
+             if c.get("name") == "build" and c["conclusion"] == "SUCCESS"
+             or c.get("context") == "review" and c["state"] == "SUCCESS"]
+    return max(filter(None, times), default="")
+
+
+def rank(pr, labels, now):
+    """What goes first has the smaller rank."""
+    since = ready_since(pr)
+    known = [labels[n] for n in issues(pr) if n in labels]
+    later = bool(known) and not any("priority" in names for names in known)
+    if later and since:
+        waited = now - datetime.datetime.fromisoformat(since.replace("Z", "+00:00"))
+        later = waited < datetime.timedelta(hours=PATIENCE)
+    return later, since, pr["number"]
+
+
+class Replay:
+    """The heads of pull requests in a scratch repository, and `main` after the
+    queue has merged the ones given to `add`: squashed, or with a merge commit. After a
+    merge commit, a pull request that contains the merged one doesn't conflict with it."""
+
+    def __init__(self, folder, numbers, squash=False):
+        self.folder, self.squash = folder, squash
+        self.git("init", "-q", "--bare")
+        self.git("fetch", "-q", "--no-tags", f"https://github.com/{gate.REPO}.git", "refs/heads/main:refs/heads/main",
+                 *[f"+refs/pull/{n}/head:refs/pr/{n}" for n in numbers])
+        self.main = self.git("rev-parse", "refs/heads/main").stdout.strip()
+
+    def git(self, *args, ok=(0,)):
+        names = {f"GIT_{who}_{what}": "replay" for who in ("AUTHOR", "COMMITTER") for what in ("NAME", "EMAIL")}
+        done = subprocess.run(["git", "-C", self.folder, *args], capture_output=True, text=True,
+                              env={**os.environ, **names})
+        if done.returncode not in ok:
+            raise RuntimeError(f"git {args[0]}: {done.stderr.strip()[-300:]}")
+        return done
+
+    def head(self, number):
+        return self.git("rev-parse", f"refs/pr/{number}").stdout.strip()
+
+    def contains(self, outer, inner):
+        """Whether `outer` has all commits of `inner`. Of two equal ones, the older has them."""
+        if self.head(outer) == self.head(inner):
+            return outer < inner
+        return self.git("merge-base", "--is-ancestor", f"refs/pr/{inner}", f"refs/pr/{outer}",
+                        ok=(0, 1)).returncode == 0
+
+    def bases(self, number, main=None):
+        """How many merge bases the pull request has with `main`, as the queue will find it."""
+        return len(self.git("merge-base", "--all", main or self.main, f"refs/pr/{number}",
+                            ok=(0, 1)).stdout.split())
+
+    def landed(self, number):
+        """Whether `main` has all changes of the pull request already."""
+        merged = self.git("merge-tree", "--write-tree", "refs/heads/main", f"refs/pr/{number}", ok=(0, 1))
+        return merged.stdout.split()[0] == self.git("rev-parse", "refs/heads/main^{tree}").stdout.strip()
+
+    def add(self, number):
+        """Merge the pull request into `main`. False if that conflicts."""
+        merged = self.git("merge-tree", "--write-tree", self.main, f"refs/pr/{number}", ok=(0, 1))
+        if merged.returncode:
+            return False
+        tree = merged.stdout.split()[0]
+        parents = [self.main] if self.squash else [self.main, self.head(number)]
+        self.main = self.git("commit-tree", tree, *[a for p in parents for a in ("-p", p)],
+                             "-m", f"#{number}").stdout.strip()
+        return True
+
+
+def squashes():
+    """Whether the merge queue squashes pull requests (a setting of the ruleset for `main`)."""
+    return "SQUASH" in (gate.gh("api", f"repos/{gate.REPO}/rules/branches/main", "--jq",
+                                '.[] | select(.type == "merge_queue").parameters.merge_method', check=False) or "")
+
+
+SEVERAL_BASES = "waits: it has several merge bases with main; needs a merge of main"
+
+
+def ask_for_merge(pr):
+    """Ask the author once per head commit to merge main."""
+    path = f"repos/{gate.REPO}/issues/{pr['number']}/comments"
+    mark = f"<!-- sc-merge-main {pr['headRefOid']} -->"
+    if any(mark in (c.get("body") or "") for c in gate.lines(f"{path}?per_page=100")):
+        return
+    gate.gh("api", path, "-f", "body=This pull request is ready, but GitHub can't merge it reliably: it merged `main`, "
+            "and later a pull request that it contains landed. So it has several merge bases with `main`, and GitHub may "
+            "report conflicts that aren't there or keep a changed theorem twice. Please merge `main` into the branch once "
+            f"more (don't rebase) and push. If the review check then asks for a review again, ask your "
+            f"reviewer to confirm the approval for the new commit. After that it is queued automatically.\n{mark}")
+
+
+def plan(ready, queued, replay, room):
+    """(pull request, why it waits or None) for each of `ready`, which is sorted by
+    rank. `queued` are the numbers in the queue, in order."""
+    for number in queued:
+        replay.add(number)
+    numbers = queued + [pr["number"] for pr in ready]
+    for pr in ready:
+        n = pr["number"]
+        outer = next((m for m in numbers if m != n and replay.contains(m, n)), None)
+        if outer:
+            yield pr, f"waits: #{outer} contains it"
+        elif room <= 0:
+            yield pr, "waits: the queue is long enough"
+        elif replay.bases(n) > 1:
+            yield pr, SEVERAL_BASES
+        elif not replay.add(n):
+            yield pr, "waits: it conflicts with a pull request that is ahead of it in the queue"
+        else:
+            room -= 1
+            yield pr, None
+
+
+def close(pr):
+    """Close a pull request that has nothing left to add, and the issues it closes."""
+    n, path = pr["number"], f"repos/{gate.REPO}"
+    gate.gh("api", f"{path}/issues/{n}/comments", "-f",
+            "body=Everything in this pull request is on `main` now: another one that contained it was merged. Closing.")
+    gate.gh("api", "-X", "PATCH", f"{path}/pulls/{n}", "-f", "state=closed")
+    for issue in pr["closingIssuesReferences"]["nodes"]:
+        gate.gh("api", "-X", "PATCH", f"{path}/issues/{issue['number']}", "-f", "state=closed")
+
+
 def main(argv):
     dry = "--dry-run" in argv
     retry = {int(a) for a in argv if a.isdigit()} if "--retry" in argv else set()
     failed = False
     prs = list(pulls())
     for _ in range(4):  # GitHub recomputes the state in the background
-        if not any(p["mergeStateStatus"] == "UNKNOWN" for p in prs):
+        if not any(p["mergeStateStatus"] == "UNKNOWN" and not p["isDraft"] and not p["mergeQueueEntry"]
+                   for p in prs):
             break
         time.sleep(10)
         prs = list(pulls())
+    ready = []
     for pr in sorted(prs, key=lambda p: p["number"]):
         why = skip_reason(pr, retry)
         if why:
             print(f"#{pr['number']}: {why}")
-            continue
-        if dry:
-            print(f"#{pr['number']}: would enqueue")
-            continue
-        try:
-            gate.gh("api", "graphql", "-f", f"query={MUTATION}", "-f", f"id={pr['id']}",
-                    "-f", f"head={pr['headRefOid']}")
-            print(f"#{pr['number']}: enqueued")
-        except RuntimeError as e:
-            failed = True
-            print(f"#{pr['number']}: could not enqueue: {e}", file=sys.stderr)
+        else:
+            ready.append(pr)
+    if not ready:
+        return 0
+    labels = issue_labels(n for pr in ready for n in issues(pr))
+    now = datetime.datetime.now(datetime.timezone.utc)
+    ready.sort(key=lambda pr: rank(pr, labels, now))
+    queued = [pr["number"] for pr in sorted((p for p in prs if p["mergeQueueEntry"]),
+                                            key=lambda p: p["mergeQueueEntry"]["position"])]
+    with tempfile.TemporaryDirectory() as folder:
+        replay = Replay(folder, queued + [pr["number"] for pr in ready], squashes())
+        for pr in [pr for pr in ready if replay.landed(pr["number"])]:
+            ready.remove(pr)
+            print(f"#{pr['number']}: main has all of it; {'would close' if dry else 'closing'} it")
+            try:
+                dry or close(pr)
+            except RuntimeError as e:
+                failed = True
+                print(f"#{pr['number']}: could not close: {e}", file=sys.stderr)
+        for pr, why in plan(ready, queued, replay, QUEUE_LENGTH - len(queued)):
+            if why or dry:
+                print(f"#{pr['number']}: {why or 'would enqueue'}")
+                try:  # If the other pull request is still in the queue, merging main doesn't help yet.
+                    if why == SEVERAL_BASES and not dry and replay.bases(pr["number"], "refs/heads/main") > 1:
+                        ask_for_merge(pr)
+                except RuntimeError as e:
+                    print(f"#{pr['number']}: could not ask for a merge: {e}", file=sys.stderr)
+                continue
+            try:
+                gate.gh("api", "graphql", "-f", f"query={MUTATION}", "-f", f"id={pr['id']}",
+                        "-f", f"head={pr['headRefOid']}")
+                print(f"#{pr['number']}: enqueued")
+            except RuntimeError as e:
+                failed = True
+                print(f"#{pr['number']}: could not enqueue: {e}", file=sys.stderr)
     return 1 if failed else 0
 
 

@@ -11,10 +11,18 @@ import SectionConjecture.Phase2.LocalSection
 import SectionConjecture.Phase2.CoverTransfer
 import SectionConjecture.Phase2.CollarTransfer
 import SectionConjecture.Phase2.CollarSplit
+import SectionConjecture.Phase2.BranchPlaces
+import SectionConjecture.Phase2.ExteriorSheets
+import SectionConjecture.Phase2.RationalCollar
+import SectionConjecture.Phase2.SpectralCollar
 import SectionConjecture.Phase2.CollarLevel
 import SectionConjecture.Phase2.NodeParts
+import SectionConjecture.Phase2.StableNodes
 import SectionConjecture.Phase2.ExteriorPoint
 import SectionConjecture.Phase2.InertiaIndex
+import SectionConjecture.Phase2.HorizontalValues
+import SectionConjecture.Phase2.RootOfSplit
+import SectionConjecture.Phase2.ArbitraryRoots
 
 /-!
 # Phase 2: the p-adic section conjecture
@@ -187,7 +195,15 @@ theorem exists_stable_node_data
             (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
               ∀ x ∈ Y, ∃ a : K₀, V.valuation x = V.valuation (a : Ω F)) ∧
             HasNodeData p ℓ W Y t r a b := by
-  sorry
+  let : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨u, v, S, hu, huv, hc, hq, h⟩ :=
+    exists_stable_annular_factors p k F hF hg W hW hp hr ℓ hℓ ho hne t ht N
+  refine ⟨u, v, S, hu, huv, hc, hq, fun r a b hr0 hab hI ↦ ?_⟩
+  obtain ⟨Y, hfin, het, hY⟩ := h r a b hr0 hab hI
+  have ht0 : t ≠ 0 := by
+    rintro rfl
+    exact ht (by simp)
+  exact ⟨Y, hfin, het, HasNodeData.of_forall_ringNorm hF hp hr hr0 ht0 hY⟩
 
 /-- **Étale collar roots**, *The p-adic section conjecture* (6 October 2026),
 §4, `lem:etale-collars`, `lem:stable-edge-root` and `lem:annular-unit`.
@@ -216,20 +232,194 @@ theorem exists_etale_collar_root
   let : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
   exact ⟨Y, hfin, het, j, hy.hasCollarRoot hℓ.pos ha hab⟩
 
+variable {k F} in
+/-- A horizontal ramification index above `P` in *The p-adic section conjecture*,
+§3 (`lem:horizontal-closure`). For a finite cover the quotient of the value
+groups of `E` and `K₀` is cyclic of order `e`. Precisely the multiples of `e`,
+including zero, send every value to a base value by taking powers. -/
+def HorizontalIndexAt (E : IntermediateField K₀ (Ω F)) (P : Place k F) (e : ℕ) : Prop :=
+  0 < e ∧ ∃ V : ValuationSubring (Ω F), LiesOver k F V P ∧
+    ∀ n : ℕ, (∀ x ∈ E, ∃ a : K₀, V.valuation x ^ n = V.valuation (a : Ω F)) ↔ e ∣ n
+
+/-- **The exterior of the branch disks after patching, tested at all points**, *The p-adic
+section conjecture* (6 October 2026), §3, `lem:local-normal-form`, `prop:patching`,
+`lem:point-transfer` and §4, `prop:first-stage`. For every `N ≥ N₀`, the disks `|t| < |p|^N`
+about the geometric points above each place in `S` are disjoint disks of
+`lem:local-normal-form`. The depth `N₀` depends only on `E`, `t` and the absolute value on the
+algebraic constants, not on a point of the curve.
+
+Glue the pullback of the cover of `E` over the exterior to trivial covers of the inner disks
+along the split collars (`prop:patching`). Algebraize, take a connected component, and descend
+it over the auxiliary curve of `D` (SGA 1, Exposé X, Corollary 1.8, as in `prop:first-stage`).
+Its horizontal value groups are those of `D`. An `H`-valued point of the upper curve outside
+the disks `|t| ≤ |p|^N` maps by the exterior analytic map to an `H`-valued point of the cover
+of `E` over the same point of the base, landing in the completed residue field, that is in the
+closure of the image (`lem:point-transfer`). The coefficient field `H` is any complete field
+of rank one whose absolute value restricts to the chosen one on the algebraic constants.
+This needs further decomposition. -/
+theorem exists_exterior_points_of_spectral_splits
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W)
+    (E : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ E] [IsGalois K₀ E]
+    (hbranch : ∃ σ ∈ inertiaSet k F, ∃ x ∈ E, σ x ≠ x)
+    (S : Set (Place k F)) [Finite S] (hS : S = {P | RamifiesOver E P})
+    (t : S → F) (ht : ∀ i : S, i.val.ord (t i) = 1) :
+    ∃ N₀ : S → ℕ, ∀ N : S → ℕ, N₀ ≤ N →
+      ∀ D : IntermediateField K₀ (Ω F), FiniteDimensional K₀ D →
+        (∀ (i : S) (s : ℕ) (e : Fin s → ℕ), (∀ j, HorizontalIndexAt E i.val (e j)) →
+          SplitsOnSpectralCollar p W D (algebraMap F K₀ (t i)) (N i) e) →
+        ∃ U : IntermediateField K₀ (Ω F), FiniteDimensional K₀ U ∧ D ≤ U ∧
+          (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+            ∀ x ∈ U, ∃ y ∈ D, V.valuation x = V.valuation y) ∧
+          ∀ (Γ : Type) [LinearOrderedCommGroupWithZero Γ] [MulArchimedean Γ]
+            (H : Type) [Field H] [Valued H Γ] [CompleteSpace H] (j : U →+* H),
+            (∀ (x : U) (c : Kbar k F), (x : Ω F) = c → ∀ n : ℤ,
+              (Valued.v (j x) ≤ Valued.v (p : H) ^ n ↔
+                W.valuation (c : Ω F) ≤ W.valuation (p : Ω F) ^ n)) →
+            (∀ i : S, Valued.v (p : H) ^ N i <
+              Valued.v (j (algebraMap K₀ U (algebraMap F K₀ (t i))))) →
+            ∃ g : E →+* H, (∀ a : K₀, g (algebraMap K₀ E a) = j (algebraMap K₀ U a)) ∧
+              ∀ x : E, g x ∈ closure (Set.range j) := by
+  sorry
+
+/-- **Exterior evaluations from split collars, tested at all points**, *The p-adic section
+conjecture* (6 October 2026), §3, `lem:local-normal-form`, `prop:patching`,
+`lem:point-transfer` and §4, `prop:first-stage`. This is
+`exists_exterior_evaluations_of_rational_splits` after its norm test. The splitting is
+assumed only for complete algebras bounded by the supremum over all points of the full
+preimage of the closed collar (`IsCollarPoint`). The affinoid algebra of that preimage
+with its supremum norm is such an algebra; it carries the overlap in `prop:patching`.
+
+Geometric inertia lifts to a prolongation above a place in `S`. Extending constants
+preserves its parameter, so choose one depth for all branch disks above that place,
+disjoint from each other and the fixed point. Restrict the product splitting to the open
+interior in each branch disk and glue the exterior pullback to trivial inner covers.
+Algebraize and descend a connected finite étale component over the auxiliary curve as in
+§6 (`sec:realization`). This preserves horizontal value groups. For each embedding of the
+upper field, evaluate the exterior map on affine charts in the completion of its image.
+This needs further decomposition. -/
+theorem exists_exterior_evaluations_of_spectral_splits
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W)
+    (E : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ E] [IsGalois K₀ E]
+    (hbranch : ∃ σ ∈ inertiaSet k F, ∃ x ∈ E, σ x ≠ x)
+    (S : Set (Place k F)) [Finite S] (hS : S = {P | RamifiesOver E P})
+    (t : S → F) (ht : ∀ i : S, i.val.ord (t i) = 1) :
+    ∃ N : S → ℕ,
+      ∀ D : IntermediateField K₀ (Ω F), FiniteDimensional K₀ D →
+        (∀ (i : S) (s : ℕ) (e : Fin s → ℕ), (∀ j, HorizontalIndexAt E i.val (e j)) →
+          SplitsOnSpectralCollar p W D (algebraMap F K₀ (t i)) (N i) e) →
+        ∃ U : IntermediateField K₀ (Ω F), FiniteDimensional K₀ U ∧ D ≤ U ∧
+          (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+            ∀ x ∈ U, ∃ y ∈ D, V.valuation x = V.valuation y) ∧
+          (letI := Valued.mk' W.valuation
+           letI : Algebra K₀ (UniformSpace.Completion (Ω F)) :=
+             ((algebraMap (Ω F) (UniformSpace.Completion (Ω F))).comp
+               (algebraMap K₀ (Ω F))).toAlgebra
+           ∀ i : U →ₐ[K₀] Ω F, HasAffineEvaluation K₀ E (completionClosure i.fieldRange)) := by
+  obtain ⟨N₀, hcore⟩ :=
+    exists_exterior_points_of_spectral_splits p k F hF W hW hp hr E hbranch S hS t ht
+  have hp1 : W.valuation (p : Ω F) < 1 := by
+    have hpW : (p : Ω F) ∈ W := natCast_mem W p
+    refine lt_of_le_of_ne ((W.valuation_le_one_iff _).mpr hpW) fun h ↦ hp ?_
+    rw [← W.valuation_le_one_iff, map_inv₀, h, inv_one]
+  have ht0 (i : S) : ((algebraMap F K₀ (t i) : K₀) : Ω F) ≠ 0 := fun h ↦
+    algebraMap_notMem_Kbar_of_ord_eq_one hF (ht i) <| by
+      rw [show algebraMap F (Ω F) (t i) = 0 from h]
+      exact zero_mem _
+  choose M hM using fun i ↦ exists_pow_lt_valuation_of_isCoatom hr hp1 (ht0 i)
+  refine ⟨N₀ ⊔ M, fun D hD hsplit ↦ ?_⟩
+  obtain ⟨U, hfin, hDU, hunr, hpt⟩ := hcore (N₀ ⊔ M) le_sup_left D hD hsplit
+  refine ⟨U, hfin, hDU, hunr, ?_⟩
+  let := Valued.mk' W.valuation
+  let : Algebra K₀ (UniformSpace.Completion (Ω F)) :=
+    ((algebraMap (Ω F) (UniformSpace.Completion (Ω F))).comp (algebraMap K₀ (Ω F))).toAlgebra
+  have := mulArchimedean_valueGroup_of_isCoatom W hr
+  intro i
+  let j : U →+* UniformSpace.Completion (Ω F) :=
+    (algebraMap (Ω F) (UniformSpace.Completion (Ω F))).comp (i : U →+* Ω F)
+  have hv (x : U) : Valued.v (j x) = W.valuation (i x) := Valued.valuedCompletion_apply _
+  have hvp : Valued.v (p : UniformSpace.Completion (Ω F)) = W.valuation (p : Ω F) := by
+    rw [← map_natCast (algebraMap (Ω F) (UniformSpace.Completion (Ω F)))]
+    exact Valued.valuedCompletion_apply _
+  have hfix (x : U) (y : K₀) (hxy : (x : Ω F) = y) : i x = y := by
+    have : x = algebraMap K₀ U y := Subtype.ext hxy
+    rw [this, AlgHom.commutes]
+    rfl
+  obtain ⟨g, hg, hcl⟩ := hpt W.ValueGroup (UniformSpace.Completion (Ω F)) j
+    (fun x c hxc n ↦ by
+      rw [hv, hvp, hfix x ⟨c, IntermediateField.subset_adjoin F _ c.2⟩ hxc])
+    (fun s ↦ by
+      rw [hv, hvp, AlgHom.commutes]
+      exact (pow_le_pow_right_of_le_one' hp1.le le_sup_right).trans_lt (hM s))
+  have hmem (x : E) : g x ∈ completionClosure i.fieldRange := by
+    rw [mem_completionClosure_iff, AlgHom.coe_fieldRange]
+    have := hcl x
+    rwa [show Set.range j = (↑) '' Set.range i by rw [← Set.range_comp]; rfl] at this
+  let f : E →ₐ[K₀] completionClosure i.fieldRange :=
+    { g.codRestrict (completionClosure i.fieldRange) hmem with
+      commutes' := fun a ↦ Subtype.ext <| by
+        change g (algebraMap K₀ E a) = _
+        rw [hg, RingHom.comp_apply]
+        exact congrArg _ (i.commutes a) }
+  exact ⟨K₀, E, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, f.toRingHom, fun a ↦ f.commutes a⟩
+
+/-- **Exterior evaluations from split rational collars**, *The p-adic section conjecture*
+(6 October 2026), §3, `lem:local-normal-form`, `prop:patching`, `lem:point-transfer`
+and §4, `prop:first-stage`. Geometric inertia lifts to a prolongation above a place
+in `S`. Extending constants preserves its parameter, so choose one depth for all
+branch disks above that place, disjoint from each other and the fixed point.
+
+Test the splitting for the local indices on the full preimage of the closed
+annulus under the parameter on the auxiliary curve. The characteristic polynomial
+of a regular function over the punctured line has Laurent polynomial coefficients.
+Bounds on all conjugates at the two boundary Gauss norms bound these coefficients
+throughout the annulus. The monic equation then gives the required uniform norm
+bound even at points where evaluation has a kernel.
+
+Restrict the product splitting to the open interior in each branch disk and glue
+the exterior pullback to trivial inner covers. Algebraize and descend a connected
+finite étale component over the auxiliary curve as in §6 (`sec:realization`).
+This preserves horizontal value groups. For each embedding of the upper field,
+evaluate the exterior map on affine charts in the completion of its image.
+This needs further decomposition. -/
+theorem exists_exterior_evaluations_of_rational_splits
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W)
+    (E : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ E] [IsGalois K₀ E]
+    (hbranch : ∃ σ ∈ inertiaSet k F, ∃ x ∈ E, σ x ≠ x)
+    (S : Set (Place k F)) [Finite S] (hS : S = {P | RamifiesOver E P})
+    (t : S → F) (ht : ∀ i : S, i.val.ord (t i) = 1) :
+    ∃ N : S → ℕ,
+      ∀ D : IntermediateField K₀ (Ω F), FiniteDimensional K₀ D →
+        (∀ (i : S) (s : ℕ) (e : Fin s → ℕ), (∀ j, HorizontalIndexAt E i.val (e j)) →
+          SplitsOnRationalCollar p W D (algebraMap F K₀ (t i)) (N i) e) →
+        ∃ U : IntermediateField K₀ (Ω F), FiniteDimensional K₀ U ∧ D ≤ U ∧
+          (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+            ∀ x ∈ U, ∃ y ∈ D, V.valuation x = V.valuation y) ∧
+          (letI := Valued.mk' W.valuation
+           letI : Algebra K₀ (UniformSpace.Completion (Ω F)) :=
+             ((algebraMap (Ω F) (UniformSpace.Completion (Ω F))).comp
+               (algebraMap K₀ (Ω F))).toAlgebra
+           ∀ i : U →ₐ[K₀] Ω F, HasAffineEvaluation K₀ E (completionClosure i.fieldRange)) := by
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨N, hN⟩ :=
+    exists_exterior_evaluations_of_spectral_splits p k F hF W hW hp hr E hbranch S hS t ht
+  exact ⟨N, fun D hD hsplit ↦ hN D hD fun i s e he ↦ (hsplit i s e he).toSpectral hF hp hr
+    (algebraMap_notMem_Kbar_of_ord_eq_one hF (ht i))⟩
+
 /-- **Patching a tame cover and mapping its sheets**, *The p-adic section conjecture*
 (6 October 2026), §3, `lem:local-normal-form`, `prop:patching`, `lem:point-transfer`
-and §4, `prop:first-stage`. Choose branch parameters in disjoint disks avoiding
-the fixed point. The rank-one estimates give a uniform limit `q` on each inverse
-collar with `q ^ ℓ = t ^ (ℓ * j + 1)`, so `q / t ^ j` is an `ℓ`-th root of `t`.
-Each horizontal inertia group has cyclic image on `E` of order dividing `ℓ`,
-so all local factors split there. Patch to trivial covers inside the disks and
-descend the finite étale upper cover. The stabilizer of `W` over `K₀` preserves
-the absolute value normalized at `p` and fixes the completed constants. Thus
-evaluating the exterior map on points valued in the completion of `Ω F` commutes
-with postcomposition. Their projections are generic on the original curves even
-if they are not generic after base change. The resulting embeddings land in
-`Ω F` by algebraicity. The analytic map need not descend.
-This needs further decomposition. -/
+and §4, `prop:first-stage`. Choose a parameter at each of the finitely many places
+below the branch locus. The inertia bound makes each local index divide `ℓ`,
+so the root estimates for `t ^ (ℓ * j + 1)` split all local factors on a rational
+collar for `t`. Patching gives an exterior evaluation for every upper sheet.
+Normality of `E` and transport along orbits give the equivariant map of sheets. -/
 theorem exists_tame_patching_sheets
     (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -247,7 +437,21 @@ theorem exists_tame_patching_sheets
             ∃ φ : (U →ₐ[K₀] Ω F) → (E →ₐ[K₀] Ω F),
               ∀ σ ∈ decompositionSubgroup K₀ W, ∀ i : U →ₐ[K₀] Ω F,
                 φ (σ.toAlgHom.comp i) = σ.toAlgHom.comp (φ i) := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  let S := {P : Place k F | RamifiesOver E P}
+  have : Finite S := (finite_ramifiesOver hF E).to_subtype
+  choose t ht₀ ht using fun i : S ↦ i.val.exists_ord_one_ne_zero
+  obtain ⟨N, hpatch⟩ :=
+    exists_exterior_evaluations_of_rational_splits p k F hF W hW hp hr E hbranch S rfl t ht
+  refine ⟨S, inferInstance, fun i ↦ algebraMap F K₀ (t i), N,
+    fun i ↦ algebraMap_notMem_Kbar_of_ord_eq_one hF (ht i), fun D hD hroot ↦ ?_⟩
+  obtain ⟨U, hfin, hDU, hunr, heval⟩ := hpatch D hD fun i s e he ↦ by
+    obtain ⟨j, hj⟩ := hroot i
+    refine hj.exists_rational_split ((map_ne_zero _).mpr (ht₀ i)) hpos e
+      (fun a ↦ (he a).1) fun a ↦ ?_
+    obtain ⟨V, hV, hindex⟩ := (he a).2
+    exact (hindex ℓ).mp (horizontal_index_of_inertia_pow_fixes hF htame i.val V hV)
+  exact ⟨U, hfin, hDU, hunr, exists_sheet_map_of_exterior_evaluations W E U heval⟩
 
 /-- **First stage** of Theorem `thm:completion`, *The p-adic section conjecture*
 (6 October 2026), §4, Proposition `prop:first-stage` and Lemma `lem:etale-collars`.
@@ -344,7 +548,36 @@ theorem exists_line_cover_with_collar_root
           V.valuation (t : Ω F) ≤ V.valuation (p : Ω F) ^ a →
           ∀ n, V.valuation (q n ^ m - (t : Ω F)) ≤ V.valuation (p : Ω F) ^ n ∧
             V.valuation (q (n + 1) - q n) ≤ V.valuation (p : Ω F) ^ n := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  let : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
+  have hp0 : (p : Ω F) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+  have hv0 : 0 < W.valuation (p : Ω F) := zero_lt_iff.mpr ((map_ne_zero _).mpr hp0)
+  have hv1 : W.valuation (p : Ω F) < 1 := by
+    by_contra h
+    refine hp ((W.valuation_le_one_iff _).mp ?_)
+    rw [map_inv₀]
+    exact inv_le_one_of_one_le₀ (not_lt.mp h)
+  have hD : (padicValNat p m : ℝ) + 1 / ((p : ℝ) - 1) < (N + m + 1 : ℕ) := by
+    have hlt : padicValNat p m < m := (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).trans_le
+      (Nat.le_of_dvd hm pow_padicValNat_dvd)
+    have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast (Fact.out : p.Prime).two_le
+    have h1 : 1 / ((p : ℝ) - 1) ≤ 1 := by
+      rw [div_le_one (by linarith)]
+      linarith
+    have h2 : (padicValNat p m : ℝ) + 1 ≤ m := by exact_mod_cast hlt
+    push_cast
+    linarith
+  let α : Kbar k F := (p : Kbar k F) ^ (2 * (N + m + 1) + 3)
+  have hα : W.valuation (α : Ω F) = W.valuation (p : Ω F) ^ (2 * (N + m + 1) + 3) := by
+    simp [α]
+  have hα0 : α ≠ 0 := fun h ↦ (pow_ne_zero _ hv0.ne') (by
+    rw [← hα, h, IntermediateField.coe_zero, map_zero])
+  obtain ⟨y, hram, hroot⟩ := exists_line_cover_with_annulus_root p k F hF W hW hp hr ℓ hℓ ho
+    hne t ht m hm (N + m + 1) hD α hα0
+    (by rw [hα]; exact pow_lt_pow_right_of_lt_one₀ hv0 hv1 (by omega))
+  obtain ⟨q, hq, hreg, hbd⟩ := (hroot (N + m + 2) (N + m + 3) (by omega) (by omega)
+    (by rw [hα]; exact pow_lt_pow_right_of_lt_one₀ hv0 hv1 (by omega))).exists_collarBounds
+  exact ⟨y, hram, N + m + 2, N + m + 3, by omega, by omega, q, hq, hreg, hbd⟩
 
 /-- **Collar roots of arbitrary order**, *The p-adic section conjecture*
 (6 October 2026), §5, Proposition `prop:arbitrary-roots`, pulled back as in
@@ -390,13 +623,11 @@ theorem exists_auxiliary_cover_with_collar_root
     a, b, ha, hab, q, fun n ↦ hcover (hq n), hreg, hbd⟩
 
 /-- **Gluing along split collars**, *The p-adic section conjecture* (6 October
-2026), §3, `lem:local-normal-form`, `prop:patching` and §6. Take disjoint
-branch disks avoiding the valued point, with the local ramification
-profiles of the given cover. On a closed collar the split algebra
-identifies the pullback with trivial sheets. Restrict to its interior,
-glue in trivial covers of the inner regions and descend the resulting
-finite étale cover. Use the exterior comparison at the chosen point.
-This needs further decomposition. -/
+2026), §3, `prop:patching`, `lem:point-transfer` and §6. For a branched Galois
+cover the degree is a common multiple of the inertia orders. Use one factor
+of that degree on each collar. Recover a uniform root and apply the sheet
+map construction with denominator one. For an étale cover take the
+compositum and restrict the sheets. -/
 theorem exists_patch_of_split_collars
     (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
     (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
@@ -406,7 +637,28 @@ theorem exists_patch_of_split_collars
       (∀ i, (t i : Ω F) ∉ Kbar k F) ∧ (∀ i j, 0 < e i j) ∧
         ∀ D : IntermediateField K₀ (Ω F), FiniteDimensional K₀ D →
           (∀ i, SplitsOnCollar p W D (t i) (N i) (e i)) → HasExteriorPoint W E D := by
-  sorry
+  let : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have hn : ∃ u : K₀, algebraMap K₀ (Ω F) u ∉ W :=
+    ⟨(p : K₀)⁻¹, by rwa [map_inv₀, map_natCast]⟩
+  by_cases h : ∃ σ ∈ inertiaSet k F, ∃ x ∈ E, σ x ≠ x
+  · let m := Module.finrank K₀ E
+    have hm : 0 < m := Module.finrank_pos
+    obtain ⟨ι, _, t, N, ht, hpatch⟩ :=
+      exists_tame_patching_sheets p k F hF W hW hp hr m hm E (inertia_pow_finrank E) h
+    refine ⟨ι, inferInstance, t, N, fun _ ↦ 1, fun _ _ ↦ m, ht, fun _ _ ↦ hm, ?_⟩
+    intro D hD hsplit
+    obtain ⟨U, _, hDU, hunr, φ, hφ⟩ := hpatch D hD fun i ↦ by
+      refine ⟨0, ?_⟩
+      rw [mul_zero, zero_add, pow_one, one_mul]
+      exact (hsplit i).hasCollarRoot hF hp hr
+    exact HasExteriorPoint.of_sheet_map W hr hn E D U hDU hunr φ hφ
+  · push Not at h
+    refine ⟨Empty, inferInstance, Empty.elim, Empty.elim, Empty.elim, fun i ↦ i.elim,
+      fun i ↦ i.elim, fun i ↦ i.elim, ?_⟩
+    intro D hD _
+    exact HasExteriorPoint.of_sheet_map W hr hn E D (D ⊔ E) le_sup_left
+      (exists_same_value_of_inertia_trivial hF h D)
+      (fun i ↦ i.comp (IntermediateField.inclusion le_sup_right)) (fun _ _ _ ↦ rfl)
 
 /-- **Exterior patching with collar roots**, *The p-adic section conjecture*
 (6 October 2026), §3, `lem:local-normal-form`, `prop:patching`,
