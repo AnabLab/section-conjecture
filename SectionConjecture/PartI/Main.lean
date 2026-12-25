@@ -31,6 +31,8 @@ import SectionConjecture.PartI.OmissionLevel
 import SectionConjecture.PartI.CompleteSplit
 import SectionConjecture.PartI.MarkedTuple
 import SectionConjecture.PartI.MarkCurveDescent
+import SectionConjecture.PartI.LevelResidue
+import SectionConjecture.PartI.DescentPi1
 import SectionConjecture.PartI.MarkTransport
 import SectionConjecture.PartI.MarkRigidity
 import SectionConjecture.PartI.MarkedValuation
@@ -6262,6 +6264,61 @@ theorem transportTate_conj {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK 
   exact TransportTate.tateSubmodule_transport _ _ _
     (ι.aut.bijective.comp (TransportTate.bijective_of_isAlgebraic κ₀)) C hC p c _ rfl
 
+/-- **Conjugation by `e` transports the fundamental groups** (implicit in cutjoint.tex l.160–162,
+"recovering our section up to conjugacy over $K$"). Conjugation `σ ↦ e⁻¹ σ e` (`conjGal`) carries
+`Gal(Ω_F/F)` onto the subgroup of `Gal(Ω_{FE}/FE)` fixing `e⁻¹(K)`, homeomorphically, as
+`F = K · e(FE)`. It matches the inertia kernels,
+`conjGal⁻¹(inertiaKernel E FE) = inertiaKernel K F`: inertia groups act trivially on the residue
+fields, hence fix `Ē ⊇ e⁻¹(K)`, and so lie in the image of `conjGal`, and `e` matches the places
+of `Ω_F` over places of `F/K` with those of `Ω_{FE}` over places of `FE/E`. So it induces an
+injective continuous homomorphism `ι : π₁(X_K) → π₁(X_E)` that carries `Δ_K` onto `Δ_E` and
+identifies `π₁(X_K)` with the preimage of `Gal(Ē/e⁻¹(K))` in `π₁(X_E)`. Here `γ : G_K → G_E` is
+conjugation by `e` on the algebraic closures of the constants, which `e` carries onto each other
+because `K/E` is finite. These are the hypotheses of `exists_abelian_section_lift`, together with
+`ι [σ] = [e⁻¹ σ e]` and the compatibility of `γ` with restriction to the constants.
+
+Proof: from `exists_pi1Hom_of_descent`. -/
+theorem exists_conjGal_pi1Hom {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) :
+    ∃ (γ : GK K F →* GK E D.FE) (ι : Pi1 K F →ₜ* Pi1 E D.FE),
+      Function.Injective γ ∧ Continuous γ ∧ Function.Injective ι ∧
+      (∀ x, pi1Res E D.FE (ι x) = γ (pi1Res K F x)) ∧
+      (pi1Res K F).ker.map ι.toMonoidHom = (pi1Res E D.FE).ker ∧
+      ι.toMonoidHom.range = γ.range.comap (pi1Res E D.FE) ∧
+      (∀ σ : Gal(Ω F / F), ι (σ : Pi1 K F) = (conjGal D.e D.e_field σ : Pi1 E D.FE)) ∧
+      ∀ σ : Gal(Ω F / F), res E D.FE (conjGal D.e D.e_field σ) = γ (res K F σ) :=
+  exists_pi1Hom_of_descent D.e_constants D.e_field D.generates D.curve
+
+/-- **The base change of the descended section** (implicit in cutjoint.tex l.160–162: the
+manuscript descends the section, "the normalizer itself is the image of a section over $F$,
+recovering our section up to conjugacy over $K$", where the manuscript's `F` is `E` here, and
+leaves this converse transport implicit; the conjugacy is absorbed into `e`). Transported along `e`
+and restricted to `G_K`, the section `fE` gives a continuous geometrically abelian section `f'`
+over `K`, and `f'` agrees with `f` modulo `closure ⁅Δ, Δ⁆`.
+
+For `g ∈ G_K`, `f' g` is the class of `e τ e⁻¹`, for `τ` representing `fE (e⁻¹ g e)`. Then `f'` is
+continuous, a section and geometrically abelian since `fE` is, and `D.compat` for `σ = e τ e⁻¹`
+gives `f' g · (f g)⁻¹ ∈ closure ⁅Δ, Δ⁆`, as `τ · (fE (res τ))⁻¹ = 1`.
+
+Proof: from `exists_conjGal_pi1Hom`, `exists_abelian_section_lift` and `D.compat`. -/
+theorem exists_section_congr {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) :
+    ∃ f' : GK K F → Pi1 K F, Continuous f' ∧ (∀ g, pi1Res K F (f' g) = g) ∧
+      (∀ g h, f' (g * h) * (f' g * f' h)⁻¹ ∈
+        (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure) ∧
+      ∀ g, f' g * (f g)⁻¹ ∈
+        (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
+  obtain ⟨γ, ι, hγi, hγc, hιi, hcomm, hgeom, hrange, hι, hres⟩ := D.exists_conjGal_pi1Hom
+  obtain ⟨f', hcont, hsec, hab, hf'⟩ := exists_abelian_section_lift γ hγi hγc ι hιi hcomm hgeom
+    hrange D.fE D.continuous_fE D.res_fE D.ab_fE
+  refine ⟨f', hcont, hsec, hab, fun g ↦ ?_⟩
+  obtain ⟨σ, hσ⟩ := QuotientGroup.mk_surjective (f' g)
+  have hσg : res K F σ = g := (congrArg (pi1Res K F) hσ).trans (hsec g)
+  have h := (D.compat σ (conjGal D.e D.e_field σ) (apply_conjGal D.e D.e_field σ)).mpr (by
+    rw [← hι, hσ, hf', hres, hσg, mul_inv_cancel]
+    exact one_mem _)
+  rwa [hσ, hσg] at h
+
 /-- **Decomposition groups of the cover space** (layerfinite.tex l.41–44). Let `y` be a point of
 the cover space at level `b` over the locus `η`, and `L = κ(η)`. There is a map `e` from the
 coordinate ring of the cover to `L̄` with kernel `y` that extends `κ(η) ⊆ L̄` on the chart, and
@@ -6269,18 +6326,11 @@ every `σ ∈ Gal(L̄/L)` is induced on `e` by a family `g` of deck transformati
 `e ∘ g = σ ∘ e`. This is the standard surjectivity of a decomposition group onto the
 automorphisms of the residue field extension, for the Galois cover of the chart.
 
-Proof: the cover is Galois over the chart. By `D.compat`, `f` agrees modulo
-`closure ⁅Δ, Δ⁆ ⊆ Δ_b` with the base change of the section `fE`, so `coverSubgroup f p b ∩ Δ` is
-`Δ_b`, which is normal in `Δ`. Hence `K̄ · levelFixedField U` is Galois over `K̄ · F` with group
-`Δ/Δ_b`, and each of its automorphisms lifts to `levelDeck`. So the invariants in
-`LevelChartRing U s` of the finite group `G = ∏_ι Δ/Δ_b`, acting through `levelDeckMap`, are
-`ChartRing s`: `geomChart` is integrally closed, and invariants commute with tensor products over
-the field `K̄`. This invariance, `Algebra.IsInvariant (ChartRing s) (LevelChartRing U s) G`, is the
-one fact left to prove; the rest is in Mathlib, for a finite group `G`.
-`IsFractionRing.stabilizerHom_surjective` makes the stabilizer of `y` map onto `Aut(κ(y)/L)`, and
-`Ideal.IsFractionRing.normal` makes `κ(y)` normal over `L`. `κ(y)` is algebraic over `L`
-(`finite_levelChartMap`); embed it in `L̄` over `L` to get `e`, and restrict `σ` to it. This needs
-further decomposition. -/
+Proof: from `exists_levelResidue_of_res_ker_le` for `U = coverSubgroup f p b`. By
+`exists_section_congr`, `f` agrees modulo `closure ⁅Δ, Δ⁆ ⊆ Δ_b` with the base change `f'` of
+`fE`, a continuous geometrically abelian section. So `U = coverSubgroup f' p b`
+(`coverSubgroup_congr`), which is open (`isOpen_coverSubgroup`) and whose deck transformations
+include `Δ` (`res_ker_le_levelDeck_coverSubgroup`). -/
 theorem exists_levelResidue {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     {E : IntermediateField ℚ K} (hF : IsCurveFunctionField K F) (D : MarkDescent φ f E)
     (p : ℕ) [Fact p.Prime] (b : ℕ) {s : Coord K F E → Bool}
@@ -6295,7 +6345,16 @@ theorem exists_levelResidue {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK
       ∀ σ : AlgebraicClosure (LocusField η) ≃ₐ[LocusField η] AlgebraicClosure (LocusField η),
         ∃ g : Coord K F E → levelDeck K F (coverSubgroup f p b),
           e.comp (levelDeckMap s g).toRingHom = (σ : _ →+* _).comp e := by
-  sorry
+  obtain ⟨f', hcont, hres, hab, hf'⟩ := D.exists_section_congr
+  have hab' (g h : GK K F) := closure_commutator_le_abelianLevel p b (hab g h)
+  have hU : coverSubgroup f p b = coverSubgroup f' p b :=
+    coverSubgroup_congr fun g ↦ closure_commutator_le_abelianLevel p b (hf' g)
+  refine exists_levelResidue_of_res_ker_le hF ?_ ?_ y hy
+    (Ideal.ker_algebraMap_residueField η.asIdeal)
+  · rw [hU]
+    exact isOpen_coverSubgroup hF f' hcont hres p b hab'
+  · rw [hU]
+    exact res_ker_le_levelDeck_coverSubgroup hF f' hcont hres p b hab'
 
 /-- **The geometric cover is the base change of the descended one** (draft §5, splitglobal.tex
 l.9–14, with Lemma 8.2: `F = K · e(FE)`). The isomorphism `e : Ω_{FE} ≃ Ω_F` carries the function
