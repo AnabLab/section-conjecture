@@ -6,6 +6,11 @@ import SectionConjecture.PartI.GenericAbel
 import SectionConjecture.Curves.Hurwitz
 import TauCeti.Algebra.Module.Torsion.TateModule
 import SectionConjecture.PartI.KummerSeparationAux
+import SectionConjecture.AbelianVarieties.PointField
+import SectionConjecture.Curves.CurveSubfields
+import SectionConjecture.PartI.GenericCoordinate
+import SectionConjecture.Standard.CurveGenerationGenus
+import SectionConjecture.Standard.JacobianGenus
 
 /-!
 # Separating two coordinates by monodromy (Lemma 7.1 and (eq:lonesep))
@@ -13,7 +18,11 @@ import SectionConjecture.PartI.KummerSeparationAux
 The abstract steps of layerfinite.tex l.10–64:
 * Lemma 7.1 (`lem:separate`, l.25–37) for two conjugates `X^ι`, `X^ι'` of a curve of genus at
   least two: two generic points over a field `L` with different function fields are related by
-  no relation `N · AJ(x) = h(AJ(x')) + c` with `N > 0` (`eq_of_abelRelation`).
+  no relation `N · AJ(x) = h(AJ(x')) + c` with `N > 0` (`eq_of_abelRelation`). Its steps: the
+  Abel value of a point `x` is defined over the field `k(x)` (`exists_abelValue_descent`), which
+  is the function field of the curve when `x` is generic (`isCurveFunctionField_adjoin_twist`,
+  `genus_adjoin_twist`), and `N · AJ(x)` lies in no translate of a smaller abelian subvariety
+  (`dim_le_of_nsmul_abelValue_sub_mem`).
 * (eq:lonesep) for one pair of coordinates (l.53–60): without such a relation, the Kummer image
   of the pair of points contains `p^c T_p C × 0` for a nonzero abelian subvariety `C`
   (`exists_kummer_separation`). This combines Lang–Serre in Kummer form on the abelian
@@ -154,6 +163,81 @@ theorem exists_kummer_separation {k L : Type} [Field k] [CharZero k] [IsAlgClose
   exact ⟨h.2, h.1⟩
 
 open TauCeti.AlgebraicGeometry in
+/-- The Abel value `AJ(j) ∈ J^σ(L)` of a point `j` of `X^σ` over `L`, based at a `k`-point `q`,
+is defined over every intermediate field `M` of `L/k` containing the coordinates of `j`. -/
+theorem exists_abelValue_descent {E FE : Type} [Field E] [CharZero E] [Field FE] [Algebra E FE]
+    {X : SmoothProjCurve E} (ηX : spec E FE ⟶ X.toOver) (𝒥 : X.AbelJacobiSystem)
+    {k L : Type} [Field k] [CharZero k] [Field L] [Algebra k L] [CharZero L] (σ : E →ₐ[ℚ] k)
+    (q : spec E (Twist σ k) ⟶ X.toOver) (j : FE →ₐ[E] Twist σ L)
+    (M : IntermediateField k L) (hM : ∀ a, (j a : L) ∈ M) :
+    ∃ P₀ : ((ofTC 𝒥.J).conj σ).Point M, ((ofTC 𝒥.J).conj σ).map M.val P₀ =
+      (conjTwistEquiv σ L (ofTC 𝒥.J)).symm (abelValue (ofTC 𝒥.J) (𝒥.genericAbel ηX) j
+        (specMap (twistMap σ (Algebra.ofId k L)) ≫ q)) := by
+  let j₀ : FE →ₐ[E] Twist σ M :=
+    { toFun a := (⟨j a, hM a⟩ : M)
+      map_one' := Subtype.ext (map_one j)
+      map_mul' a b := Subtype.ext (map_mul j a b)
+      map_zero' := Subtype.ext (map_zero j)
+      map_add' a b := Subtype.ext (map_add j a b)
+      commutes' e := Subtype.ext (j.commutes e) }
+  have hj₀ : (twistMap σ M.val).comp j₀ = j := AlgHom.ext fun _ ↦ rfl
+  have htw : (twistMap σ M.val).comp (twistMap σ (Algebra.ofId k M)) =
+      twistMap σ (Algebra.ofId k L) := AlgHom.ext fun _ ↦ rfl
+  refine ⟨(conjTwistEquiv σ M (ofTC 𝒥.J)).symm (abelValue (ofTC 𝒥.J) (𝒥.genericAbel ηX) j₀
+    (specMap (twistMap σ (Algebra.ofId k M)) ≫ q)), ?_⟩
+  rw [← conjTwistEquiv_symm_map, map_abelValue _ _ _ _ _ hj₀, ← Category.assoc, ← specMap_comp,
+    htw]
+
+/-- The field `k(j)` generated over `k` by a point `j` of `X^σ` that is generic over `k` is a
+curve function field over `k` (`ConstantExtension.isCurveFunctionField_adjoin_range`). -/
+theorem isCurveFunctionField_adjoin_twist {E FE : Type} [Field E] [CharZero E] [Field FE]
+    [Algebra E FE] (hF : IsCurveFunctionField E FE) {k L : Type} [Field k] [CharZero k]
+    [IsAlgClosed k] [Field L] [Algebra k L] [CharZero L] (σ : E →ₐ[ℚ] k)
+    (j : FE →ₐ[E] Twist σ L)
+    (hj : IntermediateField.adjoin k (Set.range fun a ↦ (j a : L)) ≠ ⊥) :
+    IsCurveFunctionField k (IntermediateField.adjoin k (Set.range fun a ↦ (j a : L))) := by
+  let : Algebra E k := σ.toRingHom.toAlgebra
+  have : IsScalarTower E k (Twist σ L) := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  exact ConstantExtension.isCurveFunctionField_adjoin_range (L := Twist σ L) hF j hj
+
+/-- The field `k(j)` generated over `k` by a point `j` of `X^σ` that is generic over `k` has the
+genus of `FE/E` (`ConstantExtension.genus_adjoin_range`). -/
+theorem genus_adjoin_twist {E FE : Type} [Field E] [CharZero E] [Field FE] [Algebra E FE]
+    (hF : IsCurveFunctionField E FE) {k L : Type} [Field k] [CharZero k] [IsAlgClosed k]
+    [Field L] [Algebra k L] [CharZero L] (σ : E →ₐ[ℚ] k) (j : FE →ₐ[E] Twist σ L)
+    (hj : IntermediateField.adjoin k (Set.range fun a ↦ (j a : L)) ≠ ⊥) :
+    genus k (IntermediateField.adjoin k (Set.range fun a ↦ (j a : L))) = genus E FE := by
+  let : Algebra E k := σ.toRingHom.toAlgebra
+  have : IsScalarTower E k (Twist σ L) := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  exact ConstantExtension.genus_adjoin_range (L := Twist σ L) hF j hj
+
+open TauCeti.AlgebraicGeometry in
+/-- **The image curve generates the Jacobian** (draft Lemma 7.1, `lem:separate`, layerfinite.tex
+l.31–35: the differences of the common image curve generate `J^σ`). Let `j` be a point of `X^σ`
+over a field `L ⊇ k`, generic over `k` (`hj`), with Abel value `AJ(j)` based at a `k`-point `q`,
+and let `N > 0`. Then `N • AJ(j)` lies in no translate `x + B`, `x ∈ J^σ(k)`, of an abelian
+subvariety `B ⊆ J^σ` of smaller dimension.
+
+Proof: `y ↦ N • [q - y] - x` is a morphism `X^σ → J^σ`. It sends the generic point of `X^σ`,
+the image of `j`, into the closed set `B`, hence all of `X^σ`. At `y = q` this gives `x ∈ B`, so
+`N • [q - y] ∈ B` for every `y ∈ X^σ(k)`. The classes `[q - y]` generate `J^σ(k) = Pic⁰(X^σ)`, and
+`[N]` is onto `J^σ(k)` as `k` is algebraically closed. So `B` contains every `k`-point of `J^σ`,
+and `B = J^σ`. This needs further decomposition. -/
+theorem dim_le_of_nsmul_abelValue_sub_mem {E FE : Type} [Field E] [CharZero E] [Field FE]
+    [Algebra E FE] (hF : IsCurveFunctionField E FE) {X : SmoothProjCurve E}
+    (ηX : spec E FE ⟶ X.toOver) (hflat : Flat ηX.left) (hmono : Mono ηX.left)
+    (𝒥 : X.AbelJacobiSystem) {k L : Type} [Field k] [CharZero k] [IsAlgClosed k] [Field L]
+    [Algebra k L] [CharZero L] (σ : E →ₐ[ℚ] k) (q : spec E (Twist σ k) ⟶ X.toOver)
+    (j : FE →ₐ[E] Twist σ L) (hj : IntermediateField.adjoin k (Set.range fun a ↦ (j a : L)) ≠ ⊥)
+    {N : ℕ} (hN : 0 < N) (B : Subvariety ((ofTC 𝒥.J).conj σ))
+    (x : ((ofTC 𝒥.J).conj σ).Point k)
+    (hB : image (N • (conjTwistEquiv σ L (ofTC 𝒥.J)).symm (abelValue (ofTC 𝒥.J)
+        (𝒥.genericAbel ηX) j (specMap (twistMap σ (Algebra.ofId k L)) ≫ q)) -
+        ((ofTC 𝒥.J).conj σ).map (Algebra.ofId k L) x) ∈ B.carrier) :
+    ((ofTC 𝒥.J).conj σ).dim ≤ B.dim := by
+  sorry
+
+open TauCeti.AlgebraicGeometry in
 /-- **Lemma 7.1** (`lem:separate`, layerfinite.tex l.25–37). Let `X/E` be a curve of genus
 `g ≥ 2` with function field `FE` (generic point `ηX`) and Jacobian `J`, and let `X^σ`, `X^σ'` be
 its conjugates over an algebraically closed field `k` of characteristic zero. Let `j`, `j'` be
@@ -170,7 +254,9 @@ is generic, so `j'` is generic too. `R` generates over `k` a subfield `k(R)` of 
 `k(j) ≅ k(X^σ)` and `k(j') ≅ k(X^σ')`. It is the function field of the curve `W`, the closure of
 `N · AJ(X^σ)`, whose differences generate `J^σ`, so its genus is at least `dim J^σ = g`
 (`J_W → J^σ` is onto). Both `X^σ` and `X^σ'` have genus `g`, so the Riemann–Hurwitz step
-`finrank_eq_one_of_genus_le` gives `k(j) = k(R) = k(j')`. This needs further decomposition. -/
+`finrank_eq_one_of_genus_le` gives `k(j) = k(R) = k(j')`.
+Proof: from `dim_le_of_nsmul_abelValue_sub_mem`, `Standard.dim_le_genus_of_generates`,
+`exists_pointField` and `IntermediateField.eq_of_le_of_genus_le`. -/
 theorem eq_of_abelRelation {E FE : Type} [Field E] [CharZero E] [Field FE] [Algebra E FE]
     (hF : IsCurveFunctionField E FE) (hg : 2 ≤ genus E FE) {X : SmoothProjCurve E}
     (ηX : spec E FE ⟶ X.toOver) (hflat : Flat ηX.left) (hmono : Mono ηX.left)
@@ -187,7 +273,67 @@ theorem eq_of_abelRelation {E FE : Type} [Field E] [CharZero E] [Field FE] [Alge
       ((ofTC 𝒥.J).conj σ).map (Algebra.ofId k L) c) :
     IntermediateField.adjoin k (Set.range fun a ↦ (j a : L)) =
       IntermediateField.adjoin k (Set.range fun a ↦ (j' a : L)) := by
-  sorry
+  -- `J^σ` has dimension `g ≥ 2`
+  have hdim (n : ℕ) (hn : ((ofTC 𝒥.J).conj σ).dim ≤ n) : genus E FE ≤ n := by
+    rw [conj_dim] at hn
+    rw [← JacobianGenus.dimNat_eq_genus hF X ηX ⟨hflat, hmono⟩ 𝒥, SAV.AbVar.dimNat]
+    generalize (ofTC 𝒥.J).dim = d at hn ⊢
+    induction d using WithBot.recBotCoe with
+    | bot => simp
+    | coe d => exact ENat.toNat_le_of_le_natCast (WithBot.coe_le_coe.mp hn)
+  -- `R = N • AJ(j)` lies in no translate of a smaller abelian subvariety
+  have hgen := dim_le_of_nsmul_abelValue_sub_mem hF ηX hflat hmono 𝒥 σ q j hj hN
+  -- the field of definition `M = k(R)`
+  obtain ⟨M, hMfg, ⟨R₀, hR₀⟩, hMmin⟩ := exists_pointField (N • (conjTwistEquiv σ L
+    (ofTC 𝒥.J)).symm (abelValue (ofTC 𝒥.J) (𝒥.genericAbel ηX) j
+      (specMap (twistMap σ (Algebra.ofId k L)) ≫ q)))
+  have hMj : M ≤ IntermediateField.adjoin k (Set.range fun a ↦ (j a : L)) := by
+    obtain ⟨P₀, hP₀⟩ := exists_abelValue_descent ηX 𝒥 σ q j
+      (IntermediateField.adjoin k (Set.range fun a ↦ (j a : L)))
+      fun a ↦ IntermediateField.subset_adjoin k _ ⟨a, rfl⟩
+    exact hMmin _ ⟨N • P₀, by rw [← hP₀]; exact map_nsmul _ N P₀⟩
+  have hMj' : M ≤ IntermediateField.adjoin k (Set.range fun a ↦ (j' a : L)) := by
+    obtain ⟨P₀, hP₀⟩ := exists_abelValue_descent ηX 𝒥 σ' q' j'
+      (IntermediateField.adjoin k (Set.range fun a ↦ (j' a : L)))
+      fun a ↦ IntermediateField.subset_adjoin k _ ⟨a, rfl⟩
+    apply hMmin
+    refine ⟨homPoint h _ P₀ + ((ofTC 𝒥.J).conj σ).map (Algebra.ofId k _) c, ?_⟩
+    refine (map_add _ _ _).trans ?_
+    rw [hrel, ← hP₀, homPoint_map]
+    congr 1
+    exact (AbVar.map_comp _ (IntermediateField.adjoin k (Set.range fun a ↦ (j' a : L))).val
+      (Algebra.ofId k _) c).symm.trans
+        (congrArg (fun φ ↦ ((ofTC 𝒥.J).conj σ).map φ c) (Subsingleton.elim _ _))
+  -- `R` is not `k`-rational, so `M ≠ k`
+  have hM : M ≠ ⊥ := by
+    rintro rfl
+    obtain ⟨x, hx⟩ := exists_map_ofId_eq_of_map_bot_val_eq ⟨R₀, hR₀⟩
+    have h0 := hgen (Subvariety.bot _) x (by
+      rw [← hx, sub_self]
+      exact (congrArg image (map_zero (((ofTC 𝒥.J).conj σ).map (Algebra.ofId k L)))).symm.trans
+        (image_map _ _))
+    have := hdim 0 (by exact_mod_cast h0.trans (Subvariety.bot_dim_le (G := _)))
+    omega
+  have hj' : IntermediateField.adjoin k (Set.range fun a ↦ (j' a : L)) ≠ ⊥ := fun h0 ↦
+    hM (eq_bot_iff.mpr (h0 ▸ hMj'))
+  -- `k(j)`, `k(j')` and `M` are curve function fields, the first two of genus `g`
+  have hcj := isCurveFunctionField_adjoin_twist hF σ j hj
+  have hcj' := isCurveFunctionField_adjoin_twist hF σ' j' hj'
+  have hgj := genus_adjoin_twist hF σ j hj
+  have hgj' := genus_adjoin_twist hF σ' j' hj'
+  have hcM := IntermediateField.isCurveFunctionField_of_le hMj hcj hMfg hM
+  -- the genus of `M` is at least `g = dim J^σ`
+  have hgM : genus E FE ≤ genus k M := by
+    refine hdim _ (Standard.dim_le_genus_of_generates hcM R₀ fun B x hB ↦ hgen B x ?_)
+    rw [← image_map M.val, map_sub, hR₀, ← AbVar.map_comp] at hB
+    convert hB using 5
+    exact Subsingleton.elim _ _
+  -- Riemann–Hurwitz: `k(j) = M = k(j')`
+  have e := IntermediateField.eq_of_le_of_genus_le hMj hcM hcj (hg.trans_eq hgj.symm)
+    (hgj.trans_le hgM)
+  have e' := IntermediateField.eq_of_le_of_genus_le hMj' hcM hcj' (hg.trans_eq hgj'.symm)
+    (hgj'.trans_le hgM)
+  exact e.symm.trans e'
 
 end
 
