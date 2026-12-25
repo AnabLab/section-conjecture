@@ -1,4 +1,3 @@
-import SectionConjecture.Standard.GoodReductionDual
 import SectionConjecture.Standard.PicardZeroReduction
 
 /-!
@@ -58,8 +57,7 @@ Theorem 8.1 and the discussion following it on smooth families.
 Searched Mathlib, TauCeti and openai/math: openai/math constructs `Pic⁰` over fields only
 (`FunctionFieldBSD.PicardSchemes`). `SmoothProjCurve.GoodModel.exists_relativeJacobian`
 (`Standard/RelativeJacobian.lean`) gives a relative Jacobian when `X` has a `k`-point;
-without one, `𝒳` has a section only after an étale extension of `O`. Needs further
-decomposition.
+without one, `𝒳` has a section only after an étale extension of `O`.
 Proof: from `SmoothProjCurve.GoodModel.hasGoodReduction_of_forall_isAlbanese`, applied to the
 dual `J` of `C`, and `hasGoodReduction_of_isDual`. -/
 theorem hasGoodReduction_of_representsZero {O : ValuationSubring k} [IsDiscreteValuationRing O]

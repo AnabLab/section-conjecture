@@ -74,8 +74,8 @@ Lemma 10.119.7, Tag 00PD).
 
 Searched Mathlib, TauCeti and openai/math: Mathlib has inertia fields of finite Galois
 extensions of Dedekind domains (`IsInertiaField`), but none has the strict henselization of a
-discrete valuation ring or the inertia field of a valuation in an infinite extension. This needs
-further decomposition. -/
+discrete valuation ring or the inertia field of a valuation in an infinite extension.
+This needs further decomposition. -/
 theorem isDiscreteValuationRing_inertiaField [IsAlgClosure k Ω] (W : ValuationSubring Ω)
     [IsDiscreteValuationRing (W.comap (algebraMap k Ω))] :
     IsDiscreteValuationRing (W.comap (algebraMap (inertiaField k W) Ω)) := by
