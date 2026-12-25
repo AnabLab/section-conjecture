@@ -14,7 +14,8 @@ group `Δ_U`. Here `F¹` is the kernel of restriction `resGeomTwist` to `Δ_U` a
 of inflation `inflTwist` from `G_L` (`LocalPDOpen.lean`).
 
 * `range_inflTwist_le_ker`: `F² ⊆ F¹`.
-* `finrank_range_resGeomTwist_of_isOpen` (`sorry`): the top piece `H²/F¹` is a line.
+* `exists_resGeomTwist_ne_zero_of_isOpen` (`sorry`), `finrank_range_resGeomTwist_of_isOpen`: the
+  top piece `H²/F¹` is a line, with `finrank_H2_geomSub`.
 * `injective_inflTwist` (`sorry`), `finrank_range_inflTwist`: the bottom piece `F²` is a line,
   with `finrank_H2_twistSub`.
 * `finrank_ker_resGeomTwist_quotient` (`sorry`): the middle piece `F¹/F²` has dimension
@@ -81,24 +82,39 @@ theorem range_inflTwist_le_ker (U : Subgroup (LocalGroup p ρ π k ι)) :
 
 variable [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
 
-/-- **The top graded piece of `H²(U, ℚ_p(1))` is a line** (draft §5, splitglobal.tex l.338–346,
-"in each summand the two outside graded pieces are one-dimensional"). Let `F/K` be the function
-field of a curve of genus `g ≥ 2`, `k` a finite extension of `ℚ_p` over `K`, `φ` the cyclotomic
+/-- **Restriction to the geometric part is nonzero** (draft §5, splitglobal.tex l.338–346, "in
+each summand the two outside graded pieces are one-dimensional"). Let `F/K` be the function field
+of a curve of genus `g ≥ 2`, `k` a finite extension of `ℚ_p` over `K`, `φ` the cyclotomic
 character of `G_k`, and `U` an open subgroup of the local group `Π_v`, with image `G_L` in `G_k`.
-Then the image of restriction `H²(U, ℚ_p(1)) → H²(Δ ∩ U, ℚ_p(1))` is one-dimensional.
+Then restriction `H²(U, ℚ_p(1)) → H²(Δ ∩ U, ℚ_p(1))` is nonzero. This is
+`exists_resGeomTwist_ne_zero` without the continuity of `ρ`, which the local group `Π_v` does not
+need (`continuous_localOuter`).
 
 `Δ ∩ U` is open in the pro-`p` surface group `Δ`, so it is the geometric pro-`p` fundamental group
-of a curve `C` over `L`, of genus `g_U ≥ 2`, with Jacobian `J`. It is a Demushkin group with
-`H²(Δ ∩ U, ℤ/p^m) ≅ ℤ/p^m` (`GeomKernelFinite.lean`), so `H²(Δ ∩ U, ℚ_p(1)) ≅ ℚ_p`, with `U`
-acting trivially (the geometric trace). Restriction lands in the `U`-invariants and is onto them:
-in the Hochschild–Serre spectral sequence of `1 → Δ ∩ U → U → G_L → 1` (J. Neukirch, A. Schmidt,
-K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 2.4.1) the differentials leaving
-`E₂^{0,2}` land in `E₂^{2,1} = H²(L, V_p J)`, which is zero by local Tate duality (NSW (7.2.6))
-since `H⁰(L, V_p J) = 0` (the torsion of `J(L)` is finite), and in `E₃^{3,0} = 0`, since
-`cd_p G_L = 2` (J.-P. Serre, *Galois Cohomology*, Chapter II, §5.3). For `g = 1` the statement
-fails: `Δ` is abelian, its image in `Π_v` is trivial and restriction is zero. When `ρ` is
-continuous this follows from `exists_resGeomTwist_ne_zero`; no continuity of `ρ` is assumed
-here. Needs further decomposition. -/
+of a curve `C` over `L`, of genus `g_U ≥ 2`, with Jacobian `J`, and `H²(Δ ∩ U, ℚ_p(1)) ≅ ℚ_p`
+(`finrank_H2_geomSub`), with `U` acting trivially (the geometric trace). Restriction is the edge
+map onto `E₂^{0,2}` of the Hochschild–Serre spectral sequence of `1 → Δ ∩ U → U → G_L → 1`
+(J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 2.4.1),
+and it is onto: the differentials leaving `E₂^{0,2}` land in `E₂^{2,1} = H²(L, V_p J)`, which is
+zero by local Tate duality (NSW (7.2.6)) since `H⁰(L, V_p J) = 0` (the torsion of `J(L)` is
+finite), and in `E₃^{3,0} = 0`, since `cd_p G_L = 2` (J.-P. Serre, *Galois Cohomology*, Chapter
+II, §5.3). For `g = 1` the statement fails: `Δ` is abelian, its image in `Π_v` is trivial and
+restriction is zero. Needs further decomposition. -/
+theorem exists_resGeomTwist_ne_zero_of_isOpen (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F)
+    (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
+    (U : Subgroup (OuterPullback (localOuter p π k ι (ρ := ρ))))
+    (hU : IsOpen (U : Set (OuterPullback (localOuter p π k ι (ρ := ρ))))) :
+    ∃ y, resGeomTwist p π k ι φ U y ≠ 0 := by
+  sorry
+
+/-- **The top graded piece of `H²(U, ℚ_p(1))` is a line** (draft §5, splitglobal.tex l.338–346).
+In the setting of `exists_resGeomTwist_ne_zero_of_isOpen`, the image of restriction
+`H²(U, ℚ_p(1)) → H²(Δ ∩ U, ℚ_p(1))` is one-dimensional: it is nonzero, and `H²(Δ ∩ U, ℚ_p(1))` is
+a line (`finrank_H2_geomSub`). This is `finrank_range_resGeomTwist` without the continuity of
+`ρ`. -/
 theorem finrank_range_resGeomTwist_of_isOpen (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F)
     (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
@@ -107,11 +123,17 @@ theorem finrank_range_resGeomTwist_of_isOpen (hF : IsCurveFunctionField K F)
     (U : Subgroup (OuterPullback (localOuter p π k ι (ρ := ρ))))
     (hU : IsOpen (U : Set (OuterPullback (localOuter p π k ι (ρ := ρ))))) :
     Module.finrank ℚ_[p] (LinearMap.range (resGeomTwist p π k ι φ U)) = 1 := by
-  sorry
+  have h1 := finrank_H2_geomSub p π k ι φ hF (by omega) U hU
+  have := Module.finite_of_finrank_eq_succ h1
+  obtain ⟨y, hy⟩ := exists_resGeomTwist_ne_zero_of_isOpen p π k ι φ hF hg hπ hφ U hU
+  refine le_antisymm ((Submodule.finrank_le _).trans h1.le) ?_
+  refine Nat.one_le_iff_ne_zero.mpr fun h ↦ hy ?_
+  rw [Submodule.finrank_eq_zero] at h
+  exact (Submodule.eq_bot_iff _).mp h _ (LinearMap.mem_range_self _ y)
 
 /-- **Inflation to an open subgroup of `Π_v` is injective in degree two** (draft §5, splitglobal.tex
 l.338–346, "in each summand the two outside graded pieces are one-dimensional"). In the setting
-of `finrank_range_resGeomTwist_of_isOpen`, inflation `H²(L, ℚ_p(1)) → H²(U, ℚ_p(1))` along
+of `exists_resGeomTwist_ne_zero_of_isOpen`, inflation `H²(L, ℚ_p(1)) → H²(U, ℚ_p(1))` along
 `U → G_L` is injective.
 
 In the Hochschild–Serre spectral sequence of `1 → Δ ∩ U → U → G_L → 1` (J. Neukirch,
@@ -130,7 +152,7 @@ theorem injective_inflTwist (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K 
   sorry
 
 /-- **The bottom graded piece of `H²(U, ℚ_p(1))` is a line** (draft §5, splitglobal.tex
-l.338–346). In the setting of `finrank_range_resGeomTwist_of_isOpen`, the image of inflation
+l.338–346). In the setting of `exists_resGeomTwist_ne_zero_of_isOpen`, the image of inflation
 `H²(L, ℚ_p(1)) → H²(U, ℚ_p(1))` is one-dimensional: inflation is injective
 (`injective_inflTwist`) and `H²(L, ℚ_p(1))` is a line (`finrank_H2_twistSub`). -/
 theorem finrank_range_inflTwist (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
@@ -155,7 +177,7 @@ theorem finrank_range_inflTwist (hF : IsCurveFunctionField K F) (hg : 2 ≤ genu
 /-- **The middle graded piece of `H²(U, ℚ_p(1))`** (draft §5, splitglobal.tex l.338–346 and
 l.372–374, "The middle piece is `H¹(L_{j,w}, V_p J_n)`", "The local Euler characteristic formula
 gives dimension `2 dim(J_n) [L_{j,w} : ℚ_p]`"). In the setting of
-`finrank_range_resGeomTwist_of_isOpen`, the quotient `F¹/F²` of the kernel of restriction to
+`exists_resGeomTwist_ne_zero_of_isOpen`, the quotient `F¹/F²` of the kernel of restriction to
 `Δ ∩ U` by the image of inflation from `G_L` has dimension `2 g_U [L : ℚ_p]`, where
 `g_U = 1 + (g − 1)[Δ : Δ ∩ U]` (Riemann–Hurwitz for the étale cover with group `Δ ∩ U`) and
 `[L : ℚ_p] = [G_k : G_L][k : ℚ_p]`.
