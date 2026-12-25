@@ -1,5 +1,5 @@
 import SectionConjecture.AbelianVarieties.FormalCoordinates
-import SectionConjecture.Foundations.MvFormalGroupMap
+import SectionConjecture.Foundations.MvFormalGroupSum
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.PartI.UnramifiedReduction
 import SectionConjecture.PartI.DifferentTower
@@ -44,17 +44,6 @@ namespace MvFormalGroup
 
 variable {R S : Type*} [CommRing R] [CommRing S] {g : ℕ} (F : MvFormalGroup R g)
 
-/-- The iterated formal sum of tuples without constant term has no constant term. -/
-theorem constantCoeff_foldr_addVia {τ : Type*} (φ : R →+* S)
-    (L : List (Fin g → MvPowerSeries τ S)) (hL : ∀ v ∈ L, ∀ i, constantCoeff (v i) = 0)
-    (j : Fin g) : constantCoeff (L.foldr (F.addVia φ) 0 j) = 0 := by
-  induction L generalizing j with
-  | nil => simp
-  | cons v L ih =>
-    exact constantCoeff_subst₂ (f := (F.law j).map φ)
-      (by rw [constantCoeff_map, F.constantCoeff_law, map_zero])
-      (hL v List.mem_cons_self) (ih fun v' hv' => hL v' (List.mem_cons_of_mem _ hv'))
-
 /-- A ring map that commutes with the formal sum of tuples without constant term commutes with
 iterated formal sums. -/
 theorem foldr_addVia_comm {S' τ τ' : Type*} [CommRing S'] (φ : R →+* S) (φ' : R →+* S')
@@ -82,7 +71,7 @@ theorem map_addVia {S' τ : Type*} [CommRing S'] (φ : R →+* S) (κ : S →+* 
     (F.addVia φ a b j).map κ =
       F.addVia (κ.comp φ) (fun i => (a i).map κ) (fun i => (b i).map κ) j := by
   simp only [addVia]
-  rw [map_subst₂ κ _ ha hb, MvPowerSeries.map_map]
+  rw [map_subst₂ κ ha hb, MvPowerSeries.map_map]
 
 /-- The substitution `T ↦ c T` commutes with the formal sum. -/
 theorem rescale_addVia {τ : Type*} (φ : R →+* S) (c : τ → S) (a b : Fin g → MvPowerSeries τ S)
