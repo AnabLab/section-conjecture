@@ -89,6 +89,26 @@ lemma frameMap_snd (α : U.A →+* C) (h) : frameMap U B α h ≫ pullback.snd �
     Spec.map (CommRingCat.ofHom (algebraMap B C)) :=
   pullback.lift_snd _ _ _
 
+/-- The maps `Spec C → 𝒳 ×_R Spec B` are compatible with base change. -/
+theorem isPullback_frameMap {B' C' : Type} [CommRing B'] [CommRing C'] [Algebra R B']
+    [Algebra B' C'] (α : U.A →+* C) (α' : U.A →+* C') (h) (h') (q : B →ₐ[R] B') (θ : C →+* C')
+    (hθ : ∀ a, θ (α a) = α' a)
+    (hp : IsPushout (CommRingCat.ofHom (algebraMap B C)) (CommRingCat.ofHom q.toRingHom)
+      (CommRingCat.ofHom θ) (CommRingCat.ofHom (algebraMap B' C'))) :
+    IsPullback (frameMap U B' α' h') (Spec.map (CommRingCat.ofHom θ))
+      (changeParam 𝒳 (spMap q)) (frameMap U B α h) := by
+  have sq := (isPullback_SpecMap_of_isPushout _ _ _ _ hp).flip
+  refine IsPullback.of_right ?_ ?_ (isPullback_changeParam 𝒳 (spMap q)).flip
+  · rw [frameMap_snd, frameMap_snd]
+    exact sq
+  · refine pullback.hom_ext ?_ ?_
+    · rw [Category.assoc, Category.assoc, changeParam_fst, frameMap_fst, frameMap_fst,
+        ← Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+      congr 3
+      exact (RingHom.ext hθ).symm
+    · rw [Category.assoc, Category.assoc, changeParam_snd, frameMap_snd, frameMap_snd_assoc]
+      exact sq.w
+
 /-- If `A ⊗ B → C` is surjective, then `Spec C → 𝒳 ×_R Spec B` is a monomorphism. -/
 lemma mono_frameMap (α : U.A →+* C) (h)
     (hs : Submodule.span B (Set.range α) = ⊤) : Mono (frameMap U B α h) := by
@@ -186,18 +206,8 @@ theorem isPullback {B' C' : Type} [CommRing B'] [CommRing C'] [Algebra R B'] [Al
     (h' : IsFrame (R := R) (B := B') b α') (q : B →ₐ[R] B') (θ : C →+* C')
     (hq : ∀ x, θ (algebraMap B C x) = algebraMap B' C' (q x)) (hθ : ∀ a, θ (α a) = α' a) :
     IsPullback (frameMap U B' α' h'.comp) (Spec.map (CommRingCat.ofHom θ))
-      (changeParam 𝒳 (spMap q)) (frameMap U B α h.comp) := by
-  have sq := (isPullback_SpecMap_of_isPushout _ _ _ _ (h.isPushout h' q.toRingHom θ hq hθ)).flip
-  refine IsPullback.of_right ?_ ?_ (isPullback_changeParam 𝒳 (spMap q)).flip
-  · rw [frameMap_snd, frameMap_snd]
-    exact sq
-  · refine pullback.hom_ext ?_ ?_
-    · rw [Category.assoc, Category.assoc, changeParam_fst, frameMap_fst, frameMap_fst,
-        ← Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-      congr 3
-      exact (RingHom.ext hθ).symm
-    · rw [Category.assoc, Category.assoc, changeParam_snd, frameMap_snd, frameMap_snd_assoc]
-      exact sq.w
+      (changeParam 𝒳 (spMap q)) (frameMap U B α h.comp) :=
+  isPullback_frameMap α α' _ _ q θ hθ (h.isPushout h' q.toRingHom θ hq hθ)
 
 /-- The pulled back family of a frame. -/
 theorem pull_toFam {B' C' : Type} [CommRing B'] [CommRing C'] [Algebra R B'] [Algebra B' C']
@@ -209,17 +219,21 @@ theorem pull_toFam {B' C' : Type} [CommRing B'] [CommRing C'] [Algebra R B'] [Al
 
 end IsFrame
 
-/-- Frames with the same family are isomorphic. -/
-lemma exists_ringHom {C' : Type} [CommRing C'] [Algebra B C'] {α : U.A →+* C} {α' : U.A →+* C'}
-    (h : IsFrame (R := R) (B := B) b α) (h' : IsFrame (R := R) (B := B) b α')
-    (e : (h.isFam (𝒳 := 𝒳)).toFam = h'.isFam.toFam) :
-    ∃ θ : C →+* C', (∀ x, θ (algebraMap B C x) = algebraMap B C' x) ∧ ∀ a, θ (α a) = α' a := by
-  have := h.isFam.closed
-  have := h'.isFam.closed
+/-- Two maps `A → C`, `A → C'` that give the same closed subscheme are isomorphic. -/
+lemma exists_ringEquiv {C' : Type} [CommRing C'] [Algebra B C'] {α : U.A →+* C} {α' : U.A →+* C'}
+    {h h'} (hi : IsFam 𝒳 g (T := sp R B) (frameMap U B α h))
+    (hi' : IsFam 𝒳 g (T := sp R B) (frameMap U B α' h')) (e : hi.toFam = hi'.toFam) :
+    ∃ θ : C →+* C', Function.Bijective θ ∧ (∀ x, θ (algebraMap B C x) = algebraMap B C' x) ∧
+      ∀ a, θ (α a) = α' a := by
+  have := hi.closed
+  have := hi'.closed
   obtain ⟨i, hi⟩ := exists_iso_of_ker_eq _ _ (congrArg Subtype.val e).symm
   obtain ⟨θ, hθ⟩ := Spec.map_surjective (i.hom : Spec (.of C') ⟶ Spec (.of C))
+  have : IsIso (Spec.map θ) := by
+    rw [hθ]
+    exact (i : Spec (.of C') ≅ Spec (.of C)).isIso_hom
   rw [← hθ] at hi
-  refine ⟨θ.hom, fun x ↦ ?_, fun a ↦ ?_⟩
+  refine ⟨θ.hom, isIso_SpecMap_iff.mp this, fun x ↦ ?_, fun a ↦ ?_⟩
   · have := congrArg (· ≫ pullback.snd _ _) hi
     simp only [Category.assoc, frameMap_snd] at this
     rw [← Spec.map_comp] at this
@@ -266,25 +280,28 @@ lemma IsFrame.baseChange {B C B' : Type} [CommRing B] [CommRing C] [CommRing B']
   · rw [Algebra.TensorProduct.basis_apply, he]
     rfl
 
-lemma spMap_injective_of_family {B : Type} [CommRing B] [Algebra R B]
-    {q q' : ChartAlgebra.Q R b →ₐ[R] B}
-    (h : (family U b).pull (spMap q) = (family U b).pull (spMap q')) : q = q' := by
-  have key (q : ChartAlgebra.Q R b →ₐ[R] B) : ∃ (C : Type) (_ : CommRing C) (_ : Algebra B C)
+/-- The pulled back universal family is given by a frame. -/
+lemma exists_isFrame_pull {B : Type} [CommRing B] [Algebra R B] (q : ChartAlgebra.Q R b →ₐ[R] B) :
+    ∃ (C : Type) (_ : CommRing C) (_ : Algebra B C)
       (α : U.A →+* C) (h : IsFrame (R := R) (B := B) b α) (θ : ChartAlgebra.C R b →+* C),
       (∀ x, θ (algebraMap _ _ x) = algebraMap B C (q x)) ∧
       (∀ a, θ (ChartAlgebra.toC R b a) = α a) ∧
       (family U b).pull (spMap q) = h.isFam.toFam := by
-    let := q.toRingHom.toAlgebra
-    have hf := (ChartAlgebra.isFrame (R := R) (b := b)).baseChange q
-    have hq (x : ChartAlgebra.Q R b) : (Algebra.TensorProduct.includeRight
-        (R := ChartAlgebra.Q R b) (A := B) (B := ChartAlgebra.C R b)).toRingHom
-          (algebraMap _ _ x) = algebraMap B _ (q x) :=
-      (AlgHom.commutes _ x).trans (Algebra.TensorProduct.algebraMap_apply _)
-    exact ⟨_, _, _, _, hf, _, hq, fun a ↦ rfl, ChartAlgebra.isFrame.pull_toFam hf q _ hq
-      fun _ ↦ rfl⟩
-  obtain ⟨C, _, _, α, hf, θ, h1, h2, h3⟩ := key q
-  obtain ⟨C', _, _, α', hf', θ', h1', h2', h3'⟩ := key q'
-  obtain ⟨σ, hσ, hσ'⟩ := exists_ringHom hf' hf (h3'.symm.trans (h.symm.trans h3))
+  let := q.toRingHom.toAlgebra
+  have hf := (ChartAlgebra.isFrame (R := R) (b := b)).baseChange q
+  have hq (x : ChartAlgebra.Q R b) : (Algebra.TensorProduct.includeRight
+      (R := ChartAlgebra.Q R b) (A := B) (B := ChartAlgebra.C R b)).toRingHom
+        (algebraMap _ _ x) = algebraMap B _ (q x) :=
+    (AlgHom.commutes _ x).trans (Algebra.TensorProduct.algebraMap_apply _)
+  exact ⟨_, _, _, _, hf, _, hq, fun a ↦ rfl, ChartAlgebra.isFrame.pull_toFam hf q _ hq
+    fun _ ↦ rfl⟩
+
+lemma spMap_injective_of_family {B : Type} [CommRing B] [Algebra R B]
+    {q q' : ChartAlgebra.Q R b →ₐ[R] B}
+    (h : (family U b).pull (spMap q) = (family U b).pull (spMap q')) : q = q' := by
+  obtain ⟨C, _, _, α, hf, θ, h1, h2, h3⟩ := exists_isFrame_pull q
+  obtain ⟨C', _, _, α', hf', θ', h1', h2', h3'⟩ := exists_isFrame_pull q'
+  obtain ⟨σ, -, hσ, hσ'⟩ := exists_ringEquiv hf'.isFam hf.isFam (h3'.symm.trans (h.symm.trans h3))
   exact ChartAlgebra.map_unique hf h1 h2 (θ' := σ.comp θ')
     (fun x ↦ (congrArg σ (h1' x)).trans (hσ _)) fun a ↦ (congrArg σ (h2' a)).trans (hσ' a)
 
