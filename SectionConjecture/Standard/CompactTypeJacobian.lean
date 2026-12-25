@@ -248,7 +248,7 @@ theorem exists_genericPoint_residueCurve
     (hFT : Set.range (algebraMap FT F) =
       (Subfield.closure (Set.range (algebraMap FE F) ∪ Set.range (algebraMap T F)) : Set F))
     (i : I) (hv : ((w i).comap (algebraMap FT F)).comap (algebraMap T FT) = intSubring p T) :
-    letI : Algebra (AlgebraicClosure (ResidueField (intSubring p E)))
+    let : Algebra (AlgebraicClosure (ResidueField (intSubring p E)))
       (ResidueField (intSubring p T)) := σ.symm.toRingHom.toAlgebra
     letI := FundamentalInequality.residueAlgebra hv
     ∃ ηC' : SAV.spec (ResidueField (intSubring p T))
@@ -299,6 +299,137 @@ theorem exists_aut_strictHenselian (M : Type) (τ : M → Aut (D.baseChange ℂ_
             (AbelianVariety.Hom.baseChange (AbelianVariety.End.toHom ν) E) T)) =
         ∑ᶠ s, ((𝒥.baseChange E).baseChange T).autAction ℂ_[p] y₀' (τ' s) := by
   sorry
+
+omit [Fintype I] in
+/-- Flatness and monomorphy of a morphism are kept under composition with two isomorphisms. -/
+private theorem flat_mono_comp_iso {S : Scheme.{0}} {X Y Z W : Over S} (f : X ⟶ Y) (e₁ : Y ≅ Z)
+    (e₂ : Z ≅ W) (h : Flat f.left ∧ Mono f.left) :
+    Flat (f ≫ e₁.hom ≫ e₂.hom).left ∧ Mono (f ≫ e₁.hom ≫ e₂.hom).left := by
+  have := h.1
+  have := h.2
+  have e : (f ≫ e₁.hom ≫ e₂.hom).left = f.left ≫ ((Over.forget S).mapIso (e₁ ≪≫ e₂)).hom := by
+    simp
+  rw [e]
+  exact ⟨inferInstance, inferInstance⟩
+
+omit [Fintype I] in
+/-- Two families of splittings, indexed by the indices where `q` holds and where it fails, glue to
+one family indexed by all indices. -/
+private theorem exists_splitting_dite {𝒞 : Type*} [Category 𝒞] [CartesianMonoidalCategory 𝒞]
+    [BraidedCategory 𝒞] {Idx : Type} [Fintype Idx] (q : Idx → Prop) [DecidablePred q] {Y : 𝒞}
+    [GrpObj Y] [IsCommMonObj Y] {Z : Idx → 𝒞} [∀ i, MonObj (Z i)]
+    (φT : ∀ i : {i // q i}, Y ⟶ Z i) (ψT : ∀ i : {i // q i}, Z i ⟶ Y)
+    (hφT : ∀ i, IsMonHom (φT i)) (hψT : ∀ i, IsMonHom (ψT i))
+    (hprodT : ∏ i, (φT i ≫ ψT i) = 𝟙 Y)
+    (φ0 : ∀ i : {i // ¬ q i}, Y ⟶ Z i) (ψ0 : ∀ i : {i // ¬ q i}, Z i ⟶ Y)
+    (hφ0 : ∀ i, IsMonHom (φ0 i)) (hψ0 : ∀ i, IsMonHom (ψ0 i)) (h10 : ∀ i, φ0 i ≫ ψ0 i = 1) :
+    ∃ (φ : ∀ i, Y ⟶ Z i) (ψ : ∀ i, Z i ⟶ Y), (∀ i, IsMonHom (φ i)) ∧ (∀ i, IsMonHom (ψ i)) ∧
+      ∏ i, (φ i ≫ ψ i) = 𝟙 Y ∧ (∀ i (h : q i), φ i = φT ⟨i, h⟩ ∧ ψ i = ψT ⟨i, h⟩) ∧
+      ∀ i (h : ¬ q i), φ i = φ0 ⟨i, h⟩ ∧ ψ i = ψ0 ⟨i, h⟩ := by
+  let φ : ∀ i, Y ⟶ Z i := fun i => if h : q i then φT ⟨i, h⟩ else φ0 ⟨i, h⟩
+  let ψ : ∀ i, Z i ⟶ Y := fun i => if h : q i then ψT ⟨i, h⟩ else ψ0 ⟨i, h⟩
+  have hT : ∀ i (h : q i), φ i = φT ⟨i, h⟩ ∧ ψ i = ψT ⟨i, h⟩ := fun i h =>
+    ⟨dite_eq_left h, dite_eq_left h⟩
+  have h0 : ∀ i (h : ¬ q i), φ i = φ0 ⟨i, h⟩ ∧ ψ i = ψ0 ⟨i, h⟩ := fun i h =>
+    ⟨dite_eq_right h, dite_eq_right h⟩
+  refine ⟨φ, ψ, fun i => ?_, fun i => ?_, ?_, hT, h0⟩
+  · by_cases h : q i
+    · rw [(hT i h).1]; exact hφT _
+    · rw [(h0 i h).1]; exact hφ0 _
+  · by_cases h : q i
+    · rw [(hT i h).2]; exact hψT _
+    · rw [(h0 i h).2]; exact hψ0 _
+  · rw [← Fintype.prod_subtype_mul_prod_subtype q]
+    have e1 : ∏ i : {i // q i}, (φ i.1 ≫ ψ i.1) = 𝟙 Y := by
+      rw [← hprodT]
+      exact Finset.prod_congr rfl fun i _ => by rw [(hT i.1 i.2).1, (hT i.1 i.2).2]
+    have e2 : ∏ i : {i // ¬ q i}, (φ i.1 ≫ ψ i.1) = 1 :=
+      Finset.prod_eq_one fun i _ => by rw [(h0 i.1 i.2).1, (h0 i.1 i.2).2]; exact h10 i
+    rw [e1, e2, mul_one]
+
+set_option maxHeartbeats 400000 in
+include hFK hηK hF hgen hηΩ hηΩη hFE hinj hκ hgenus hg hdef hηC hsc hun hjρ in
+/-- `exists_goodModel_specialFibre_splitting_of_strictHenselian` when all `C_i` have positive
+genus: the core `SmoothProjCurve.exists_goodModel_splitting_of_valuations` over `O_T`, transported
+along `ρ`. -/
+private theorem exists_goodModel_specialFibre_splitting_of_strictHenselian_pos
+    (hpos : ∀ i, 0 < (letI := residueAlgebra (hw i)
+      TauCeti.genus (ResidueField (PadicComplexInt p)) (ResidueField (w i)))) :
+    ∃ (𝒜 : (ofTC ((𝒥.J.baseChange E).baseChange T)).GoodModel (intSubring p T))
+      (φ : ∀ i, (Over.pullback (Spec.map (CommRingCat.ofHom ρ))).obj 𝒜.sch ⟶
+        (ofTC (𝒥C i).J).sch)
+      (ψ : ∀ i, (ofTC (𝒥C i).J).sch ⟶
+        (Over.pullback (Spec.map (CommRingCat.ofHom ρ))).obj 𝒜.sch),
+      (∀ i, IsMonHom (φ i)) ∧ (∀ i, IsMonHom (ψ i)) ∧ ∏ i, (φ i ≫ ψ i) = 𝟙 _ ∧
+      ∀ (M : Type) (τ : M → Aut (D.baseChange ℂ_[p])) (τF : M → F ≃ₐ[ℂ_[p]] F),
+        (∀ s, ηΩ ≫ (τ s).hom = SAV.specMap (τF s).toAlgHom ≫ ηΩ) →
+        ∀ i, (∀ s, (w i).comap (τF s : F →+* F) = w i) →
+          (∀ s, ∀ x ∈ w i, (w i).valuation (τF s x - x) < 1) →
+          ∀ (y₀ : D.Point ℂ_[p]) (ν : AbelianVariety.End 𝒥.J),
+            AbelianVariety.End.baseChange 𝒥.J ℂ_[p] ν = ∑ᶠ s, 𝒥.autAction ℂ_[p] y₀ (τ s) →
+            ∀ Ν : 𝒜.sch ⟶ 𝒜.sch,
+              𝒜.IsExtension 𝒜 (AbelianVariety.Hom.baseChange
+                (AbelianVariety.Hom.baseChange (AbelianVariety.End.toHom ν) E) T) Ν →
+              (Over.pullback (Spec.map (CommRingCat.ofHom ρ))).map Ν ≫ φ i =
+                  φ i ^ Nat.card M ∧
+                ψ i ≫ (Over.pullback (Spec.map (CommRingCat.ofHom ρ))).map Ν =
+                  ψ i ^ Nat.card M := by
+  classical
+  -- Step 1: the function field `F_T` of `D_T` and the valuations `v_i = w_i ∩ F_T`.
+  have h1 :=
+    exists_functionField_strictHenselian (E := E) (hFK := hFK) (ηK := ηK) (hηK := hηK) (hF := hF)
+      (hgen := hgen) (ηΩ := ηΩ) (hηΩ := hηΩ) (hηΩη := hηΩη) (hFE := hFE) (T := T)
+  obtain ⟨FT, _, _, _, _, ηT, hFT, hηT, hgT, hrange, hgenT, hηΩT⟩ := h1
+  have h2 :=
+    valuations_functionField (E := E) (w := w) (hinj := hinj) (hw := hw) (hκ := hκ)
+      (hgenus := hgenus) (hdef := hdef) (T := T) (hsc := hsc) (hun := hun) (hFT := hrange)
+  obtain ⟨hv, hinjT, heT, hκT, hgenusT⟩ := h2
+  -- The residue field of `O_T` is `κ̄_E`, along `ρ`.
+  have h3 := exists_residueField_ringEquiv (E := E) (j := j) (T := T) (hsc := hsc)
+    (ρ := ρ) (hjρ := hjρ)
+  obtain ⟨σ, hσ⟩ := h3
+  subst hσ
+  let : Algebra (AlgebraicClosure (ResidueField (intSubring p E)))
+      (ResidueField (intSubring p T)) := σ.symm.toRingHom.toAlgebra
+  have : IsAlgClosed (ResidueField (intSubring p T)) := IsAlgClosed.of_ringEquiv _ _ σ.symm
+  have hCT := fun i => exists_genericPoint_residueCurve (E := E) (w := w) (hw := hw)
+    (hdef := hdef) (j := j) (C := C) (ηC := ηC) (hηC := hηC) (T := T) (hsc := hsc) (hjρ := hjρ)
+    (σ := σ) (hσ := rfl) (hFT := hrange) (i := i) (hv := hv i)
+  have : Nonempty I := by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    rw [Finset.univ_eq_empty, Finset.sum_empty] at hgenus
+    omega
+  have hsumV : ∑ i, (letI := FundamentalInequality.residueAlgebra (hv i)
+      TauCeti.genus (ResidueField (intSubring p T))
+        (ResidueField ((w i).comap (algebraMap FT F)))) = TauCeti.genus T FT := by
+    rw [Finset.sum_congr rfl fun i _ => hgenusT i, hgT, hgenus]
+  -- The core over `O_T` (`SmoothProjCurve.exists_goodModel_splitting_of_valuations`).
+  have hcore :=
+    SmoothProjCurve.exists_goodModel_splitting_of_valuations (O := intSubring p T)
+      ((𝒥.baseChange E).baseChange T) ηT hηT hFT (by rw [hgT]; exact hg)
+      (fun i => (w i).comap (algebraMap FT F)) (fun a b hab => hinjT hab) hv heT hκT
+      (fun i => by rw [hgenusT i]; exact hpos i) hsumV
+      (fun i => (C i).baseChangeCurve (ResidueField (intSubring p T)))
+      (fun i => (𝒥C i).baseChange (ResidueField (intSubring p T)))
+      (fun i => (hCT i).choose) (fun i => (hCT i).choose_spec)
+  obtain ⟨𝒜, φV, ψV, hφV, hψV, hprodV, hactV⟩ := hcore
+  -- Transport along `σ`.
+  have h4 :=
+    transport_splitting_residue σ 𝒜.sch (fun i => (𝒥C i).J) φV ψV hφV hψV hprodV
+  obtain ⟨φT, ψT, hφT, hψT, hprodT, hNT⟩ := h4
+  refine ⟨𝒜, φT, ψT, hφT, hψT, hprodT, ?_⟩
+  intro M τ τF hτ i hfix htriv y₀ ν hν Ν hΝ
+  have h5 := exists_aut_strictHenselian (E := E) (𝒥 := 𝒥) (ηΩ := ηΩ) (T := T)
+    (M := M) (τ := τ) (τF := τF) (hτ := hτ) (y₀ := y₀) (ν := ν) (hν := hν)
+  obtain ⟨τ', y₀', hτ', hν'⟩ := h5
+  have h6 := hactV (PadicComplexInt p) (comap_padicComplexInt_intSubring T) hF hgenT _
+    (flat_mono_comp_iso ηΩ (SmoothProjCurve.curveTowerIso E ℂ_[p] D).symm
+      (SmoothProjCurve.curveTowerIso T ℂ_[p] (D.baseChangeCurve E)).symm hηΩ) hηΩT w
+    (fun _ => rfl) hw M τ' τF hτ' i hfix htriv y₀' _ hν' Ν hΝ
+  obtain ⟨h1, h2⟩ := h6
+  have := hΝ.1
+  exact ⟨(hNT Ν i (Nat.card M)).1 h1, (hNT Ν i (Nat.card M)).2 h2⟩
 
 set_option maxHeartbeats 400000 in
 include hFK hηK hF hgen hηΩ hηΩη hFE hinj hκ hgenus hg hdef hηC hsc hun hjρ in
@@ -359,99 +490,41 @@ theorem exists_goodModel_specialFibre_splitting_of_strictHenselian :
                 ψ i ≫ (Over.pullback (Spec.map (CommRingCat.ofHom ρ))).map Ν =
                   ψ i ^ Nat.card M := by
   classical
-  obtain ⟨σ, hσ⟩ := exists_residueField_ringEquiv (E := E) (j := j) (T := T) (hsc := hsc) (ρ := ρ) (hjρ := hjρ)
-  subst hσ
-  letI : Algebra (AlgebraicClosure (ResidueField (intSubring p E)))
-      (ResidueField (intSubring p T)) := σ.symm.toRingHom.toAlgebra
-  have : IsAlgClosed (ResidueField (intSubring p T)) := IsAlgClosed.of_ringEquiv _ _ σ.symm
-  -- Step 1: the function field `F_T` of `D_T` and the valuations `v_i = w_i ∩ F_T`.
-  obtain ⟨FT, _, _, _, _, ηT, hFT, hηT, hgT, hrange, hgenT, hηΩT⟩ :=
-    exists_functionField_strictHenselian (E := E) (hFK := hFK) (ηK := ηK) (hηK := hηK) (hF := hF)
-      (hgen := hgen) (ηΩ := ηΩ) (hηΩ := hηΩ) (hηΩη := hηΩη) (hFE := hFE) (T := T)
-  obtain ⟨hv, hinjT, heT, hκT, hgenusT⟩ :=
-    valuations_functionField (E := E) (w := w) (hinj := hinj) (hw := hw) (hκ := hκ)
-      (hgenus := hgenus) (hdef := hdef) (T := T) (hsc := hsc) (hun := hun) (hFT := hrange)
-  have hCT := fun i => exists_genericPoint_residueCurve (E := E) (w := w) (hw := hw) (hdef := hdef)
-    (j := j) (C := C) (ηC := ηC) (hηC := hηC) (T := T) (hsc := hsc) (hjρ := hjρ) (σ := σ) (hσ := rfl)
-    (hFT := hrange) (i := i) (hv := hv i)
-  -- The indices of positive genus.
   let g : I → ℕ := fun i => letI := residueAlgebra (hw i)
     TauCeti.genus (ResidueField (PadicComplexInt p)) (ResidueField (w i))
-  have hsumg : ∑ i, g i = TauCeti.genus ℂ_[p] F := hgenus
-  have hne : Nonempty {i // 0 < g i} := by
-    by_contra h
-    have h0 : ∀ i, g i = 0 := fun i => by
-      by_contra hi
-      exact h ⟨⟨i, Nat.pos_of_ne_zero hi⟩⟩
-    rw [Finset.sum_eq_zero fun i _ => h0 i] at hsumg
-    omega
-  have hsumV : ∑ i : {i // 0 < g i}, (letI := FundamentalInequality.residueAlgebra (hv i.1)
-      TauCeti.genus (ResidueField (intSubring p T))
-        (ResidueField ((w i.1).comap (algebraMap FT F)))) = TauCeti.genus T FT := by
-    rw [Finset.sum_congr rfl fun i _ => hgenusT i.1, hgT, ← hsumg]
-    change ∑ i : {i // 0 < g i}, g i.1 = ∑ i, g i
+  have hsumV : ∑ i : {i // 0 < g i}, g i.1 = TauCeti.genus ℂ_[p] F := by
+    rw [← hgenus]
+    change _ = ∑ i, g i
     rw [← Finset.sum_subtype (Finset.univ.filter fun i => 0 < g i) (by simp) g,
       Finset.sum_filter_of_ne fun i _ h => Nat.pos_of_ne_zero h]
-  -- The core over `O_T` (`SmoothProjCurve.exists_goodModel_splitting_of_valuations`).
-  obtain ⟨𝒜, φV, ψV, hφV, hψV, hprodV, hactV⟩ :=
-    SmoothProjCurve.exists_goodModel_splitting_of_valuations (O := intSubring p T)
-      ((𝒥.baseChange E).baseChange T) ηT hηT hFT (hgT ▸ hg)
-      (fun i : {i // 0 < g i} => (w i.1).comap (algebraMap FT F))
-      (fun a b hab => Subtype.ext (hinjT hab)) (fun i => hv i.1) (fun i => heT i.1)
-      (fun i => hκT i.1) (fun i => by rw [hgenusT i.1]; exact i.2) hsumV
-      (fun i => (C i.1).baseChangeCurve (ResidueField (intSubring p T)))
-      (fun i => (𝒥C i.1).baseChange (ResidueField (intSubring p T)))
-      (fun i => (hCT i.1).choose) (fun i => (hCT i.1).choose_spec)
-  -- Transport along `σ`, and the zero factors of genus `0`.
-  obtain ⟨φT, ψT, hφT, hψT, hprodT, hNT⟩ :=
-    transport_splitting_residue σ 𝒜.sch (fun i : {i // 0 < g i} => (𝒥C i.1).J) φV ψV hφV hψV
-      hprodV
+  -- The factors of positive genus.
+  have h1 :=
+    exists_goodModel_specialFibre_splitting_of_strictHenselian_pos (E := E) (𝒥 := 𝒥) (hFK := hFK)
+      (ηK := ηK) (hηK := hηK) (hF := hF) (hgen := hgen) (ηΩ := ηΩ) (hηΩ := hηΩ) (hηΩη := hηΩη)
+      (hFE := hFE) (I := {i // 0 < g i}) (w := fun i => w i.1)
+      (hinj := fun a b h => Subtype.ext (hinj h)) (hw := fun i => hw i.1) (hκ := fun i => hκ i.1)
+      (hgenus := hsumV) (hg := hg) (hdef := fun i => hdef i.1) (j := j) (C := fun i => C i.1)
+      (𝒥C := fun i => 𝒥C i.1) (ηC := fun i => ηC i.1) (hηC := fun i => hηC i.1) (T := T)
+      (hsc := hsc) (hun := hun) (ρ := ρ) (hjρ := hjρ) (hpos := fun i => i.2)
+  obtain ⟨𝒜, φT, ψT, hφT, hψT, hprodT, hactT⟩ := h1
+  -- The factors of genus `0` are zero.
   choose φ0 ψ0 hφ0 hψ0 h10 hN0 using fun i : {i // ¬ 0 < g i} =>
     exists_trivial_splitting_of_genus_eq_zero (E := E) (w := w) (hw := hw) (j := j)
       (C := C) (𝒥C := 𝒥C) (ηC := ηC) (hηC := hηC) (T := T) (hsc := hsc) (hjρ := hjρ) (i := i.1)
-      (h0 := Nat.eq_zero_of_not_pos i.2) (Y := (Over.pullback (Spec.map (CommRingCat.ofHom (σ.toRingHom.comp
-        (residue (intSubring p T)))))).obj 𝒜.sch)
-  let φ : ∀ i, (Over.pullback (Spec.map (CommRingCat.ofHom (σ.toRingHom.comp
-      (residue (intSubring p T)))))).obj 𝒜.sch ⟶ (ofTC (𝒥C i).J).sch := fun i =>
-    if h : 0 < g i then φT ⟨i, h⟩ else φ0 ⟨i, h⟩
-  let ψ : ∀ i, (ofTC (𝒥C i).J).sch ⟶ (Over.pullback (Spec.map (CommRingCat.ofHom (σ.toRingHom.comp
-      (residue (intSubring p T)))))).obj 𝒜.sch := fun i =>
-    if h : 0 < g i then ψT ⟨i, h⟩ else ψ0 ⟨i, h⟩
-  refine ⟨𝒜, φ, ψ, fun i => ?_, fun i => ?_, ?_, ?_⟩
-  · by_cases h : 0 < g i
-    · simpa only [φ, dif_pos h] using hφT ⟨i, h⟩
-    · simpa only [φ, dif_neg h] using hφ0 ⟨i, h⟩
-  · by_cases h : 0 < g i
-    · simpa only [ψ, dif_pos h] using hψT ⟨i, h⟩
-    · simpa only [ψ, dif_neg h] using hψ0 ⟨i, h⟩
-  · rw [← Fintype.prod_subtype_mul_prod_subtype (fun i => 0 < g i)]
-    have e1 : ∏ i : {i // 0 < g i}, (φ i.1 ≫ ψ i.1) = 𝟙 _ := by
-      rw [← hprodT]
-      exact Finset.prod_congr rfl fun i _ => by simp only [φ, ψ, dif_pos i.2]
-    have e2 : ∏ i : {i // ¬ 0 < g i}, (φ i.1 ≫ ψ i.1) = 1 :=
-      Finset.prod_eq_one fun i _ => by simpa only [φ, ψ, dif_neg i.2] using h10 i
-    rw [e1, e2, mul_one]
-  · intro M τ τF hτ i hfix htriv y₀ ν hν Ν hΝ
-    have := hΝ.1
-    by_cases h : 0 < g i
-    · obtain ⟨τ', y₀', hτ', hν'⟩ := exists_aut_strictHenselian (E := E) (𝒥 := 𝒥) (ηΩ := ηΩ) (T := T)
-        (M := M) (τ := τ) (τF := τF) (hτ := hτ) (y₀ := y₀) (ν := ν) (hν := hν)
-      have hηΩ' : Flat (ηΩ ≫ (SmoothProjCurve.curveTowerIso E ℂ_[p] D).inv ≫
-            (SmoothProjCurve.curveTowerIso T ℂ_[p] (D.baseChangeCurve E)).inv).left ∧
-          Mono (ηΩ ≫ (SmoothProjCurve.curveTowerIso E ℂ_[p] D).inv ≫
-            (SmoothProjCurve.curveTowerIso T ℂ_[p] (D.baseChangeCurve E)).inv).left := by
-        have := hηΩ.1
-        have := hηΩ.2
-        simp only [Over.comp_left]
-        exact ⟨inferInstance, inferInstance⟩
-      obtain ⟨h1, h2⟩ := hactV (PadicComplexInt p) (comap_padicComplexInt_intSubring T) hF hgenT
-        _ hηΩ' hηΩT (fun i : {i // 0 < g i} => w i.1) (fun _ => rfl) (fun i => hw i.1) M τ' τF
-        hτ' ⟨i, h⟩ hfix htriv y₀' _ hν' Ν hΝ
-      obtain ⟨h1', h2'⟩ := hNT Ν ⟨i, h⟩ (Nat.card M)
-      exact ⟨by simpa only [φ, dif_pos h] using h1' h1, by simpa only [ψ, dif_pos h] using h2' h2⟩
-    · obtain ⟨h1, h2⟩ := hN0 ⟨i, h⟩ ((Over.pullback (Spec.map (CommRingCat.ofHom
-        (σ.toRingHom.comp (residue (intSubring p T)))))).map Ν) (Nat.card M)
-      exact ⟨by simpa only [φ, dif_neg h] using h1, by simpa only [ψ, dif_neg h] using h2⟩
+      (h0 := Nat.eq_zero_of_not_pos i.2)
+      (Y := (Over.pullback (Spec.map (CommRingCat.ofHom ρ))).obj 𝒜.sch)
+  have h2 :=
+    exists_splitting_dite (Y := (Over.pullback (Spec.map (CommRingCat.ofHom ρ))).obj 𝒜.sch)
+      (Z := fun i => (ofTC (𝒥C i).J).sch) (fun i => 0 < g i) φT ψT hφT hψT hprodT φ0 ψ0 hφ0 hψ0 h10
+  obtain ⟨φ, ψ, hφ, hψ, hprod, hTeq, h0eq⟩ := h2
+  refine ⟨𝒜, φ, ψ, hφ, hψ, hprod, ?_⟩
+  intro M τ τF hτ i hfix htriv y₀ ν hν Ν hΝ
+  by_cases h : 0 < g i
+  · rw [(hTeq i h).1, (hTeq i h).2]
+    exact hactT M τ τF hτ ⟨i, h⟩ hfix htriv y₀ ν hν Ν hΝ
+  · have := hΝ.1
+    rw [(h0eq i h).1, (h0eq i h).2]
+    exact hN0 ⟨i, h⟩ _ (Nat.card M)
 
 set_option maxHeartbeats 400000 in
 include hFK hηK hF hgen hηΩ hηΩη hFE hinj hκ hgenus hg hdef hj hηC in
