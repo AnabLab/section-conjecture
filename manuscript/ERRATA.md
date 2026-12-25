@@ -81,3 +81,11 @@ Fix $t$, $\tau_0$, the format and $\epsilon$. Write $r_*=\log k$. At each $k$, t
   The complex points and their weights are the same for every request; only the reference varies. The comparison in Appendix A includes $V_\nu$ for every request (`trcal.tex`, lines 505–512). The change from $V_\nu$ to $V$ takes place at the receiver (`trwindow.tex`, lines 359–369), so the exact equality before this display stays as it is: it compares $r$ on the arc side with $r_\nu$ on the common side, both at $p$.
 - **Not affected:** part (1), and part (2) for $\Lambda,E,F$, where $r_\nu=r$. The manuscript needs no correction: table (17.3) already has $V_\nu$ on the common side, and Theorems 17.4 and 19.1 stay as they are.
 - **Found by** oai-miner on 24 December 2026, [#1595](https://github.com/AnabLab/section-conjecture/issues/1595). **Status:** the statements in Lean already use the request index (`Reference.probe` and `Probes.V` in `LogBound/MeasuredFlags/Probes.lean`, `Readings.lengths` in `LogBound/Comparison.lean`). That a joint family with these comparisons exists is part of [#542](https://github.com/AnabLab/section-conjecture/issues/542).
+
+### A-5: The uniform complex comparison is weaker than (A.1)
+
+- **Place:** the proposition "Uniform complex comparison" (label `prop:A1`; lines 741 and 748–750 of the addendum's source): "which is (A.1)".
+- **Problem:** the proposition bounds $\sup_{\omega,\gamma}\|f_{\omega,\gamma}\|_{L^2(w)}$. In (A.1) of the manuscript (`trcal.tex`, lines 69–76) the supremum is inside the norm: $\|\sup_{\omega,\gamma}f_{\omega,\gamma}\|_{L^2(w)}$. That is stronger. Example: the indicators of $N$ disjoint intervals of length $1/N$ in $[0,1]$ have norm $N^{-1/2}$ each, but their supremum has norm $1$.
+- **Correction:** read the conclusion of the proposition as a weaker consequence of (A.1), which is sufficient for §23.8 (`trsync.tex`, lines 133–147, uses only the mean). For (A.1) itself, cite the manuscript, which proves it separately through a common diagonal (`trcal.tex`, lines 210–234, 289–385, 397–430 and 479–502).
+- **Not affected:** the main theorem, and the manuscript, which needs no correction.
+- **Found by** oai-miner on 25 December 2026, [#1761](https://github.com/AnabLab/section-conjecture/issues/1761).
