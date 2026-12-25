@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.RelativePicFunctor
+import SectionConjecture.Standard.CartierLifting
 import SectionConjecture.Standard.ReducedCurvePicZero
 import OAI.NumberTheory.Transcendence.Geo.Proj.BaseChange
 
@@ -203,18 +204,131 @@ theorem exists_isUniversalDivisor [IsProjective 𝒳.π] [Flat 𝒳.π] [Geometr
       IsUniversalDivisor 𝒳 g H 𝒟 := by
   sorry
 
+/-- Relative effective Cartier divisors are stable under base change: if `i : Z → 𝒳 ×_S U` is a
+relative divisor of degree `g`, so is its pullback along `𝒳 ×_S T → 𝒳 ×_S U` for `T → U`. -/
+theorem IsRelDivisor.of_isPullback {S : Scheme.{0}} {𝒳 : SFT S} {g : ℕ} {T U : Over S}
+    {Z Z' : Scheme.{0}} {i : Z ⟶ pullback 𝒳.π U.hom} (hi : IsRelDivisor 𝒳 g i) (f : T ⟶ U)
+    {a : Z' ⟶ Z} {i' : Z' ⟶ pullback 𝒳.π T.hom} (sq : IsPullback a i' i (changeParam 𝒳 f)) :
+    IsRelDivisor 𝒳 g i' := by
+  have hf := hi.flat
+  have hfin := hi.finite
+  have sq' : IsPullback a (i' ≫ pullback.snd 𝒳.π T.hom) (i ≫ pullback.snd 𝒳.π U.hom) f.left :=
+    sq.paste_vert (isPullback_changeParam 𝒳 f)
+  refine ⟨?_, MorphismProperty.of_isPullback sq' hf, MorphismProperty.of_isPullback sq' hfin,
+    fun t ↦ ?_, fun z ↦ ?_⟩
+  · obtain ⟨M, σ, hM, hσ, h⟩ := hi.cartier
+    exact ⟨_, _, hM.pull (changeParam 𝒳 f),
+      CartierLifting.isRegular_rawMap (isPullback_changeParam 𝒳 f) hσ h, h.pull sq⟩
+  · exact (CartierLifting.h_fiber_eq sq' t 0).trans (hi.degree _)
+  · have := hi.le_smoothLocus (a z)
+    have e : i' ≫ pullback.fst 𝒳.π T.hom = a ≫ i ≫ pullback.fst 𝒳.π U.hom := by
+      rw [← changeParam_fst 𝒳 f, ← Category.assoc, ← sq.w, Category.assoc]
+    rw [e]
+    exact this
+
+/-- **Relative divisors lift along Artinian thickenings** `Spec B₀ → Spec B` over `S`
+(`CartierLifting.exists_lift`): every relative divisor of degree `g` over `B₀` is the restriction
+of one over `B`. -/
+theorem IsRelDivisor.exists_lift {S : Scheme.{0}} {𝒳 : SFT S} [IsProper 𝒳.π] [Flat 𝒳.π] {n : ℕ}
+    {B B₀ : Type} [CommRing B] [CommRing B₀] [IsLocalRing B] [IsArtinianRing B] [Nontrivial B₀]
+    (g : B →+* B₀) (hg : Function.Surjective g) (b : Spec (.of B) ⟶ S)
+    {Z₀ : Scheme.{0}}
+    {i₀ : Z₀ ⟶ pullback 𝒳.π (Over.mk (Spec.map (CommRingCat.ofHom g) ≫ b) : Over S).hom}
+    (hi₀ : IsRelDivisor 𝒳 n i₀) :
+    ∃ (Z : Scheme.{0}) (i : Z ⟶ pullback 𝒳.π (Over.mk b).hom) (c : Z₀ ⟶ Z), IsRelDivisor 𝒳 n i ∧
+      IsPullback c i₀ i (changeParam 𝒳 (Over.homMk (Spec.map (CommRingCat.ofHom g)) :
+        Over.mk (Spec.map (CommRingCat.ofHom g) ≫ b) ⟶ Over.mk b)) := by
+  let γ : Over.mk (Spec.map (CommRingCat.ofHom g) ≫ b) ⟶ Over.mk b :=
+    Over.homMk (Spec.map (CommRingCat.ofHom g))
+  have sq : IsPullback (changeParam 𝒳 γ) (pullback.snd 𝒳.π (Spec.map (CommRingCat.ofHom g) ≫ b))
+      (pullback.snd 𝒳.π b) (Spec.map (CommRingCat.ofHom g)) := isPullback_changeParam 𝒳 γ
+  have hsurj : Surjective (Spec.map (CommRingCat.ofHom g)) := ArtinianLifting.surjective_specMap g
+  have : Surjective (changeParam 𝒳 γ) := MorphismProperty.of_isPullback sq.flip hsurj
+  have hnil : IsNilpotent (RingHom.ker g) := by
+    obtain ⟨m, hm⟩ := (isArtinianRing_iff_isNilpotent_maximalIdeal B).mp ‹_›
+    exact ⟨m, le_bot_iff.mp ((Ideal.pow_right_mono (IsLocalRing.le_maximalIdeal
+      (RingHom.ker_ne_top g)) m).trans hm.le)⟩
+  -- `Z₀` is a finite discrete space.
+  have : IsLocalRing B₀ := IsLocalRing.of_surjective' g hg
+  have : IsArtinianRing B₀ := hg.isArtinianRing
+  have hsub : Subsingleton (Spec (.of B₀)) :=
+    inferInstanceAs (Subsingleton (PrimeSpectrum B₀))
+  let q₀ : Z₀ ⟶ Spec (.of B₀) := i₀ ≫ pullback.snd 𝒳.π (Spec.map (CommRingCat.ofHom g) ≫ b)
+  have : IsFinite q₀ := hi₀.finite
+  have : Flat q₀ := hi₀.flat
+  let t₀ : Spec (.of B₀) := IsLocalRing.closedPoint B₀
+  have huniv : q₀ ⁻¹' {t₀} = Set.univ := Set.eq_univ_of_forall fun z ↦ Subsingleton.elim _ _
+  have : Finite Z₀ := Set.finite_univ_iff.mp (huniv ▸ q₀.finite_preimage_singleton t₀)
+  have : DiscreteTopology Z₀ := by
+    have := q₀.isDiscrete_preimage_singleton t₀
+    rw [huniv] at this
+    exact isDiscrete_univ_iff.mp this
+  obtain ⟨M₀, σ₀, hM₀, hσ₀, hZ₀⟩ := hi₀.cartier
+  have := hZ₀.closed
+  obtain ⟨L, σ, Z, i, c, hL, hσ, hZ, hfl, hc⟩ := CartierLifting.exists_lift g hg hnil sq hM₀ hσ₀ hZ₀
+    fun z ↦ by simpa using i₀.isClosedEmbedding.isClosedMap {z} (isClosed_discrete _)
+  have hcs : Surjective c := MorphismProperty.of_isPullback hc.flip ‹_›
+  have := hZ.closed
+  refine ⟨Z, i, c, ⟨⟨L, σ, hL, hσ, hZ⟩, hfl, ?_, fun t ↦ ?_, fun z ↦ ?_⟩, hc⟩
+  · have : Finite Z := Finite.of_surjective c c.surjective
+    let q : Z ⟶ Spec (.of B) := i ≫ pullback.snd 𝒳.π b
+    have : LocallyQuasiFinite q := .of_finite_preimage_singleton q fun _ ↦ Set.toFinite _
+    exact IsFinite.of_isProper_of_locallyQuasiFinite q
+  · obtain ⟨t₀, rfl⟩ := hsurj.surj t
+    exact (CartierLifting.h_fiber_eq (hc.paste_vert sq) t₀ 0).symm.trans (hi₀.degree t₀)
+  · obtain ⟨z₀, rfl⟩ := c.surjective z
+    have e : i₀ ≫ pullback.fst 𝒳.π (Spec.map (CommRingCat.ofHom g) ≫ b) =
+        c ≫ i ≫ pullback.fst 𝒳.π b := by
+      rw [← Category.assoc, hc.w, Category.assoc]
+      congr 1
+      exact (changeParam_fst 𝒳 γ).symm
+    have := hi₀.le_smoothLocus z₀
+    change (i₀ ≫ pullback.fst 𝒳.π (Spec.map (CommRingCat.ofHom g) ≫ b)) z₀ ∈ smoothLocus 𝒳 at this
+    rw [e] at this
+    exact this
+
 /-- **Standard result.** (Piece (b2) of `RelPic.exists_isOpenChart`.) Under the hypotheses of
 `RelPic.exists_isUniversalDivisor`, the scheme `Div^g(X′/R)` is smooth over `R`.
 
 BLR §9.3, p. 254: étale locally on `X′`, `(X′/R)^{(g)}` is the `g`-th symmetric power of
 `𝔸¹`, which is `𝔸^g` by the theorem on symmetric functions.
-Searched Mathlib and openai/math: neither has symmetric powers of a scheme over a base. -/
+Searched Mathlib and openai/math: neither has symmetric powers of a scheme over a base.
+
+Proof: symmetric powers are not needed. By the infinitesimal criterion
+(`ArtinianLifting.smooth_of_artinian_lift`) and the universal property it is enough to lift a
+relative divisor along a thickening `Spec B₀ → Spec B` of local Artinian schemes over `R`. It
+consists of finitely many closed points; any lift of its local equations is a relative divisor over
+`B` by the local criterion of flatness (`IsRelDivisor.exists_lift`). -/
 theorem IsUniversalDivisor.smooth [IsProjective 𝒳.π] [Flat 𝒳.π] [GeometricallyConnected 𝒳.π]
     [GeometricallyReduced 𝒳.π] [Smooth (genericFibre 𝒳).π]
     (hd : topologicalKrullDim (specialFibre 𝒳).X = 1) {g : ℕ} {H : SFT (Spec (.of R))}
     {Z : Scheme.{0}} {𝒟 : Z ⟶ pullback 𝒳.π (RelPic.over H).hom}
     (h𝒟 : IsUniversalDivisor 𝒳 g H 𝒟) : Smooth H.π := by
-  sorry
+  have : IsProper 𝒳.π := IsProjective.isProper 𝒳.π
+  have : CompactSpace H.X := inferInstance
+  refine ArtinianLifting.smooth_of_artinian_lift H.π fun B B₀ _ _ _ _ _ g hg a b _ hab ↦ ?_
+  -- `a` classifies a relative divisor over `B₀`; lift it to `B`.
+  let T₀ : Over (Spec (.of R)) := Over.mk (Spec.map (CommRingCat.ofHom g) ≫ b)
+  let T : Over (Spec (.of R)) := Over.mk b
+  let γ : T₀ ⟶ T := Over.homMk (Spec.map (CommRingCat.ofHom g))
+  let α : T₀ ⟶ RelPic.over H := Over.homMk a hab
+  have sq₀ := IsPullback.of_hasPullback 𝒟 (changeParam 𝒳 α)
+  have hi₀ := h𝒟.isRelDivisor.of_isPullback α sq₀
+  obtain ⟨Z', i, c, hi, hc⟩ := hi₀.exists_lift g hg b
+  obtain ⟨l, ⟨e, he⟩, -⟩ := h𝒟.universal i hi
+  -- `γ ≫ l` and `α` classify the same divisor over `B₀`.
+  have hl : γ ≫ l = α := by
+    refine (h𝒟.universal _ hi₀).unique ?_ ⟨Iso.refl _, Category.id_comp _⟩
+    have sq₁ : IsPullback (e.hom ≫ pullback.fst _ _) i 𝒟 (changeParam 𝒳 l) :=
+      .of_iso (IsPullback.of_hasPullback 𝒟 (changeParam 𝒳 l)) e.symm (.refl _) (.refl _) (.refl _)
+        (by simp) (by simp [← he]) (by simp) (by simp)
+    have hcomp {U V W : Over (Spec (.of R))} (f : U ⟶ V) (f' : V ⟶ W) :
+        changeParam 𝒳 f ≫ changeParam 𝒳 f' = changeParam 𝒳 (f ≫ f') :=
+      pullback.hom_ext (by simp) (by simp)
+    have sq₂ := hc.paste_horiz sq₁
+    rw [hcomp γ l] at sq₂
+    exact ⟨sq₂.isoPullback, sq₂.isoPullback_hom_snd⟩
+  exact ⟨l.left, congrArg CommaMorphism.left hl, Over.w l⟩
 
 /-- (Piece (b3) of `RelPic.exists_isOpenChart`.) Semicontinuity: for a
 proper flat `𝒳` over a noetherian ring and a family of line bundles `L` on `𝒳 ×_R T`, the points
