@@ -1,8 +1,10 @@
 import SectionConjecture.Curves.FrobeniusTwist
 import SectionConjecture.Foundations.MonogenicValuation
+import SectionConjecture.PartI.EtaleCoverCentre
 import SectionConjecture.PartI.EtaleExtension
 import SectionConjecture.PartI.MetroDisks
 import SectionConjecture.PartI.SpecialFibreStalk
+import SectionConjecture.Standard.EtaleSplitGenerator
 import SectionConjecture.Standard.EtaleValuationRing
 
 /-!
@@ -204,6 +206,9 @@ theorem restrict_specialFibreValuation_of_etale (hη : Flat η.left ∧ Mono η.
   rw [map_pow, ← hsq, hιa, ← hb, ← hc]
   exact congrArg (fun z ↦ aYb z ^ p) hd'
 
+-- The statement keeps the section's `[IsScalarTower ℂ_[p] F FY]`, although the proof does not
+-- use it.
+set_option linter.unusedSectionVars false in
 /-- **The cover splits at the centre of a valuation off `O_X`** (draft §4, `splitlocal.tex`
 l.141–143: "Each tree attached to the central component is copied at every lift of its
 attachment point").
@@ -218,15 +223,65 @@ valuation with centre the generic point of `𝒳_s`; so `κ(x) = 𝔽̄_p`. The 
 `B ⊗ κ(x) = κ(x)^m`. Pick `θ ∈ B` whose images in the `m` factors are distinct. By Nakayama,
 `1, θ, …, θ^{m−1}` is a basis of `B`, so the characteristic polynomial `P` of `θ` is monic of
 degree `m`, with `P̄ = ∏ (X − θ̄_i)` split with distinct roots, and `θ` generates `F_Y = B ⊗ F`
-over `F`. As `u` dominates `𝒪_{𝒳,x}`, `P` has coefficients in `u`. This needs further
-decomposition. -/
+over `F`. As `u` dominates `𝒪_{𝒳,x}`, `P` has coefficients in `u`.
+
+Proof: from `GoodModel.exists_extends_isClosed_of_ne`,
+`GoodModel.isAlgClosed_residueField_of_isClosed`, `exists_finite_etale_stalk` and
+`Standard.exists_powerBasis_splits_of_etale`. -/
 theorem exists_etaleGenerator_splits_of_etale (hη : Flat η.left ∧ Mono η.left)
     (hηY : Flat ηY.left ∧ Mono ηY.left) (π : 𝒴.sch ⟶ 𝒳.sch) [IsFinite π.left] [Etale π.left]
     (hπ : 𝒴.genericPoint ηY ≫ π.left =
       Spec.map (CommRingCat.ofHom (algebraMap F FY)) ≫ 𝒳.genericPoint η)
     (OX : OverInt p F) (hX : 𝒳.IsSpecialFibreValuation η OX) (u : OverInt p F) (hu : u ≠ OX) :
     ∃ d : EtaleGenerator u.1 FY, (d.P.map (residue u.1)).Splits := by
-  sorry
+  classical
+  -- the centre `x` of `u` on `𝒳`, a closed point with `κ(x) = 𝔽̄_p`
+  obtain ⟨l, hl, hcl⟩ := SmoothProjCurve.GoodModel.exists_extends_isClosed_of_ne hη hX hu
+  have := SmoothProjCurve.GoodModel.isAlgClosed_residueField_of_isClosed 𝒳 hcl
+  have hx : 𝒳.genericPoint η (closedPoint F) ⤳ l (closedPoint u.1) := by
+    rw [← hl]
+    exact (specializes_closedPoint _).map l.continuous
+  -- the stalk `B` of `π_* 𝒪_𝒴` at `x`, and its power basis `1, θ, …, θ^{m−1}`
+  obtain ⟨B, _, _, _, _, ι, hι, hspan, hrank⟩ := exists_finite_etale_stalk hη hηY π hπ _ hx
+  obtain ⟨pb, P, hmon, hdeg, hroot, hsep, hspl⟩ :=
+    Standard.exists_powerBasis_splits_of_etale
+      (A := 𝒳.sch.left.presheaf.stalk (l (closedPoint u.1))) (B := B)
+  -- the local map `a : 𝒪_{𝒳,x} → u` over `F`
+  let a := (Scheme.stalkClosedPointTo l).hom
+  have ha : ∀ t, ((a t : u.1) : F) = (Scheme.stalkTo (𝒳.genericPoint η) hx).hom t := by
+    have e := Scheme.stalkTo_comp_eq_of_comp_eq (g := algebraMap u.1 F) (g' := RingHom.id F)
+      (by rw [hl, CommRingCat.ofHom_id, Spec.map_id, Category.id_comp]) specializes_rfl hx
+    rw [Scheme.stalkTo_rfl] at e
+    exact fun t ↦ congrArg (fun g ↦ g.hom t) e
+  -- `θ` generates `F_Y` over `F`
+  let θ : FY := ι pb.gen
+  have hle : ⊤ ≤ Submodule.span F (Set.range fun i : Fin pb.dim ↦ θ ^ (i : ℕ)) := by
+    rw [← hspan, Submodule.span_le]
+    rintro _ ⟨b, rfl⟩
+    rw [← pb.basis.sum_repr b, map_sum]
+    refine Submodule.sum_mem _ fun i _ ↦ ?_
+    rw [pb.basis_eq_pow, Algebra.smul_def, map_mul, map_pow, hι, ← Algebra.smul_def]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+  have hcard : Fintype.card (Fin pb.dim) = Module.finrank F FY := by
+    rw [Fintype.card_fin, hrank, pb.finrank]
+  let pbF : PowerBasis F FY :=
+    { gen := θ
+      dim := pb.dim
+      basis := basisOfTopLeSpanOfCardEqFinrank _ hle hcard
+      basis_eq_pow := fun i ↦ by rw [coe_basisOfTopLeSpanOfCardEqFinrank] }
+  -- the reduction of `P` to `κ(u)` factors through `κ(x)`
+  have hres : (P.map a).map (residue u.1) = (P.map (residue _)).map (ResidueField.map a) := by
+    rw [Polynomial.map_map, Polynomial.map_map]
+    exact congrArg (P.map ·) (RingHom.ext fun t ↦ (ResidueField.map_residue a t).symm)
+  have hθ : aeval θ ((P.map a).map (algebraMap u.1 F)) = 0 := by
+    have h : (algebraMap F FY).comp ((algebraMap u.1 F).comp a) = ι.comp (algebraMap _ B) :=
+      RingHom.ext fun t ↦ by simp [ha, hι]
+    rw [Polynomial.map_map, aeval_def, eval₂_map, h, ← hom_eval₂, ← aeval_def, hroot, map_zero]
+  refine ⟨⟨pbF, P.map a, hmon.map a, hθ, (hmon.natDegree_map a).trans hdeg, ?_⟩, ?_⟩
+  · rw [hres]
+    exact hsep.map
+  · rw [hres]
+    exact hspl.map _
 
 /-- **D4.2: the valuations off the centre split completely** (draft §4, `splitlocal.tex`
 l.141–144: "Each tree attached to the central component is copied at every lift of its
