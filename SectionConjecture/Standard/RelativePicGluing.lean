@@ -1,8 +1,6 @@
 import SectionConjecture.Standard.GenericFibreDimension
 import SectionConjecture.Standard.PicSeparated
-import SectionConjecture.Standard.RelativePicFunctor
-import SectionConjecture.Standard.ReducedCurvePicZero
-import OAI.NumberTheory.Transcendence.Geo.Proj.BaseChange
+import SectionConjecture.Standard.RelativePicChart
 
 /-!
 # The relative `Pic⁰` of a curve whose special fibre has abelian `Pic⁰`
@@ -19,7 +17,8 @@ W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990, §9.3, needs no bi
 
 * (a) `RelPic.isZariskiSheaf`: families glue along open covers of the parameter scheme;
 * (b) `RelPic.exists_isOpenChart`: an open part `W` of the symmetric power of the smooth locus
-  maps by an open immersion of functors to `Pic⁰` (`RelPic.IsOpenChart`);
+  maps by an open immersion of functors to `Pic⁰` (`RelPic.IsOpenChart`), proved from the pieces
+  in `RelativePicChart.lean`;
 * (c) `RelPic.IsOpenChart.exists_translate`: translates of such a chart by finitely many of its
   own `R`-points cover `Pic⁰`;
 * (d) `RelPic.isSeparatedFunctor`: the functor is separated;
@@ -77,27 +76,9 @@ end SectionConjecture.ReducedCurve
 
 namespace SectionConjecture.RelPic
 
-/-- The special fibre of `𝒳` over a local ring `R`, a scheme over the residue field. -/
-abbrev specialFibre {R : Type} [CommRing R] [IsLocalRing R] (𝒳 : SFT (Spec (.of R))) :
-    SchFT (IsLocalRing.ResidueField R) :=
-  𝒳.baseChange (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))
-
-/-- The generic fibre of `𝒳` over a domain `R`, a scheme over the fraction field. -/
-abbrev genericFibre {R : Type} [CommRing R] [IsDomain R] (𝒳 : SFT (Spec (.of R))) :
-    SchFT (FractionRing R) :=
-  𝒳.baseChange (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R))))
-
 section Charts
 
 variable {S : Scheme.{0}} (𝒳 : SFT S) (s : SFT.base S ⟶ 𝒳)
-
-/-- An open subscheme `V ⊆ T` as a parameter scheme. -/
-abbrev restrictTo (T : Over S) (V : T.left.Opens) : Over S :=
-  Over.mk (V.ι ≫ T.hom)
-
-/-- The inclusion of an open subscheme `V ⊆ T` of parameter schemes. -/
-abbrev restrictToι (T : Over S) (V : T.left.Opens) : restrictTo T V ⟶ T :=
-  Over.homMk V.ι
 
 /-- The inclusion `V ⊓ V' ⊆ V` of open subschemes of a parameter scheme. -/
 abbrev restrictToInfLeft (T : Over S) (V V' : T.left.Opens) :
@@ -108,26 +89,6 @@ abbrev restrictToInfLeft (T : Over S) (V V' : T.left.Opens) :
 abbrev restrictToInfRight (T : Over S) (V V' : T.left.Opens) :
     restrictTo T (V ⊓ V') ⟶ restrictTo T V' :=
   Over.homMk (T.left.homOfLE inf_le_right) (by simp)
-
-/-- The structure map `T → S` of a parameter scheme, as a map to the base. -/
-abbrev toBaseOver (T : Over S) : T ⟶ RelPic.over (SFT.base S) :=
-  Over.homMk T.hom (by simp)
-
-/-- **An open chart of the rigidified `Pic⁰`.** The family `Q` on `𝒳 ×_S W` is neutral and based,
-and the map `W → Pic⁰` it classifies is an open immersion of functors: two maps to `W` with the
-same pullback of `Q` agree, and for every neutral based family `L` on `𝒳 ×_S T` there is an open
-`V ⊆ T` such that a map `f : T' → T` factors through `V` exactly when the pullback of `L` to `T'`
-comes from `W`. -/
-structure IsOpenChart (W : SFT S) (Q : Lines 𝒳 (RelPic.over W)) : Prop where
-  neutral : Neutral 𝒳 Q
-  based : Based 𝒳 s Q
-  injective {T : Over S} (g g' : T ⟶ RelPic.over W) :
-    specializeLine 𝒳 g Q = specializeLine 𝒳 g' Q → g = g'
-  locus {T : Over S} (L : Lines 𝒳 T) : Neutral 𝒳 L → Based 𝒳 s L →
-    ∃ V : T.left.Opens, ∀ {T' : Over S} (f : T' ⟶ T),
-      (∃ g : T' ⟶ RelPic.over W, specializeLine 𝒳 g Q = specializeLine 𝒳 f L) ↔
-        Set.range f.left.base ⊆ (V : Set T.left)
-
 
 /-- **The rigidified `Pic⁰` is a Zariski sheaf**: neutral based families on the members of an open
 cover of a parameter scheme that agree on the overlaps come from a unique neutral based family. -/
@@ -238,24 +199,9 @@ type, surjective onto `Spec R`, with an open chart `(W, Q)` of the rigidified `P
 
 Proof: the chart construction of S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer
 1990, §9.3, pp. 254–257, adapted to reducible special fibres; no source states this version.
-Let `X′` be the smooth locus of
-`𝒳`, `g = h¹(𝒪_{X_s})` and `g_v = h¹(𝒪_{C_v})`.
-* The symmetric power `(X′/R)^{(g)}` is smooth over `R` (BLR pp. 254–255, by étale localization and
-  the theorem on symmetric functions) and represents relative effective Cartier divisors of
-  degree `g` in `X′` (BLR 9.3/3, from SGA 4, Exp. XVII, 6.3.9); it is open in the relative
-  Hilbert scheme, which openai/math constructs (`projective_hilbert_representation`).
-* `W₀ = {D : h¹(𝒪(D)) = 0}` is open (EGA III₂, 7.7.5) and surjects onto `Spec R` (BLR 9.3/4).
-* The change: `W` is `W₀` minus the components of its special fibre other than
-  `∏_v (C_v ∩ X′)^{(g_v)}`, which meets `W₀` because of the hypothesis on `h¹`. Choose sections
-  `s_v` of `X′` through `C_v` (they exist by Hensel's lemma, BLR 2.3/5), and let `Q` be the
-  normalization along `s` of `𝒪(D − Σ_v g_v s_v)`, which has multidegree `0` on the special fibre.
-* `(W, Q)` is an open chart (BLR 9.3/5 and 9.3/6). The inputs: cohomology and base change where
-  `h¹ = 0`, which makes `f_* 𝒪(D)` locally free of rank `1` and compatible with base change
-  (openai/math's `ModSh.FiberDim.baseChange` with `i = 1` and `d = 0`, over a noetherian affine
-  base); the fibrewise criterion for relative effective Cartier divisors (The Stacks Project,
-  Tag 062Y), for the zero scheme of a generator; and BLR 8.1/3 and 8.2/6.
-Searched Mathlib, TauCeti and openai/math: none has symmetric powers of a relative curve or Abel
-maps over a base that is not a field. This needs further decomposition. -/
+With `X′` the smooth locus and `g = h¹(𝒪_{X_s})`, `W` is the open part of `Div^g(X′/R)` where
+`h¹(𝒪(D)) = 0` and `𝒪(D − D₀)` has multidegree `0`, for a divisor `D₀` over `R`. Proved from the
+pieces (b1)–(b8) in `RelativePicChart.lean`. -/
 theorem exists_isOpenChart {R : Type} [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] [HenselianLocalRing R]
     [IsAlgClosed (IsLocalRing.ResidueField R)] (𝒳 : SFT (Spec (.of R))) [IsProjective 𝒳.π]
@@ -267,7 +213,12 @@ theorem exists_isOpenChart {R : Type} [CommRing R] [IsDomain R]
     (hh : ReducedCurve.h1 (specialFibre 𝒳) = ∑ v, ReducedCurve.h1 (C v).toSFT) :
     ∃ (W : SFT (Spec (.of R))) (Q : Lines 𝒳 (RelPic.over W)),
       IsOpenChart 𝒳 s W Q ∧ Smooth W.π ∧ Surjective W.π := by
-  sorry
+  obtain ⟨H, Z, 𝒟, h𝒟⟩ := exists_isUniversalDivisor 𝒳 hd (ReducedCurve.h1 (specialFibre 𝒳))
+  have := IsUniversalDivisor.smooth 𝒳 hd h𝒟
+  obtain ⟨Z₀, i₀, hi₀, h1⟩ := exists_isRelDivisor_hasFibreH 𝒳 hd ν hν hh
+  obtain ⟨W, j, -, -, hc, hW, hW'⟩ := exists_isOpenChart_of_isUniversalDivisor 𝒳 hd s ν hν hh h𝒟
+    hi₀ h1
+  exact ⟨W, _, hc, hW, hW'⟩
 
 /-- (Piece (c) of `RelPic.exists_representsZero_of_h1_eq`.) Let `R` be a
 strictly henselian discrete valuation ring with algebraically closed residue field, and `𝒳` a
