@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.PointSectionSurj
-import SectionConjecture.Standard.CoverSpecialization
+import SectionConjecture.PartI.ArithmeticGroups
+import SectionConjecture.Standard.GeomFieldGalois
 import SectionConjecture.Standard.GeometricPi1.ConstantField
 import TauCeti.Topology.Algebra.Group.Profinite.FiniteQuotients
 
@@ -121,10 +122,35 @@ theorem isFiniteContinuousQuotient_ker_pi1Res_iff [CharZero K] (hF : IsCurveFunc
   have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
   have := isGalois_geomField K F
   constructor
-  · intro h
-    obtain ⟨U, -, ⟨e⟩⟩ := isFiniteContinuousQuotient_iff_exists_openNormalSubgroup.mp h
-    obtain ⟨N, _, _, φ, -, -, hN⟩ := exists_galoisField_of_openNormalSubgroup hF U
-    exact ⟨N, inferInstance, inferInstance, inferInstance, inferInstance, ⟨φ.symm.trans e⟩, hN⟩
+  · -- The fixed field of the kernel of `Gal(Ω/F K̄) → Q`.
+    rintro ⟨_, f, hf, hopenf⟩
+    let q : Gal(Ω F / geomField K F) →* Q := f.comp (geomFieldGalToGeomPi1 K F)
+    have hq : Function.Surjective q := hf.comp (geomFieldGalToGeomPi1_surjective K F)
+    have hopen : IsOpen (q.ker : Set Gal(Ω F / geomField K F)) :=
+      hopenf.preimage (continuous_geomFieldGalToGeomPi1 K F)
+    let H : ClosedSubgroup Gal(Ω F / geomField K F) :=
+      ⟨q.ker, Subgroup.isClosed_of_isOpen _ hopen⟩
+    have : H.toSubgroup.Normal := q.normal_ker
+    have hH : (IntermediateField.fixedField H.toSubgroup).fixingSubgroup = H.toSubgroup :=
+      InfiniteGalois.fixingSubgroup_fixedField H
+    have hfin : FiniteDimensional (geomField K F) (IntermediateField.fixedField H.toSubgroup) :=
+      (InfiniteGalois.isOpen_iff_finite _).mp (by rw [hH]; exact hopen)
+    let e := QuotientGroup.quotientKerEquivOfSurjective q hq
+    refine ⟨IntermediateField.fixedField H.toSubgroup, inferInstance, inferInstance, hfin,
+      inferInstance, ⟨((InfiniteGalois.normalAutEquivQuotient H).symm.trans e :)⟩,
+      eq_one_of_valuation_stabilizer_of_inertiaSet hF _ fun g hg x hx ↦ ?_⟩
+    have hgI : g ∈ inertiaKernel K F :=
+      Subgroup.le_topologicalClosure _ (Subgroup.subset_normalClosure hg)
+    have hgK : (g : Pi1 K F) ∈ (pi1Res K F).ker := inertiaKernel_le_ker_res hgI
+    let τ := (geomFieldGalEquiv K F).symm ⟨g, (GeometricTower.fixing_base K F).ge hgK⟩
+    have h1 : geomFieldGalToGeomPi1 K F τ = 1 :=
+      (geomFieldGalToGeomPi1_symm_apply K F g hgK).trans
+        (Subtype.ext ((QuotientGroup.eq_one_iff g).mpr hgI))
+    have hτ : τ ∈ H.toSubgroup := by
+      change f (geomFieldGalToGeomPi1 K F τ) = 1
+      rw [h1, map_one]
+    exact (geomFieldGalEquiv_symm_apply K F _ x).symm.trans
+      ((IntermediateField.mem_fixedField_iff _ _).mp hx τ hτ)
   · rintro ⟨N, _, _, _, _, ⟨e⟩, hN⟩
     refine IsFiniteContinuousQuotient.of_mulEquiv ?_ e
     have : IsAlgClosed (Ω F) := IsAlgClosure.isAlgClosed F
