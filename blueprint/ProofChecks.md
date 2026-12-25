@@ -190,6 +190,10 @@ Derives the logarithmic loss, proves local estimates after setting time and erro
 
 [Constants](../SectionConjecture/LogBound/MarkedCentres/Constants.lean) · [Receivers](../SectionConjecture/LogBound/MarkedCentres/Receivers.lean) · [Embedding](../SectionConjecture/LogBound/PeriodBoxes/Embedding.lean) · [Schedule](../SectionConjecture/LogBound/JointInputs/Schedule.lean)
 
+### §§12, 20, 22–23 · [How can every complex realization use one advance price list?](Proof-BranchPrograms.md)
+
+This continues the field check with the common register format, the scope of the trace estimate and [the permutation of the negative receiver entries](Proof-BranchPrograms.md#pointwise-order-in-the-h-reading).
+
 ### Formalization notes on §§14–17 · [Which polynomial coefficients enter the path substitution?](Proof-PolynomialCoordinates.md)
 
 [Integral conversion](Proof-PolynomialCoordinates.md#3-integral-conversion-and-where-to-put-it) · [Rank charts](Proof-PolynomialCoordinates.md#4-three-uses-in-the-rank-charts) · [Varying probe](Proof-PolynomialCoordinates.md#5-the-varying-probe-still-reads-the-actual-polynomial)
