@@ -229,16 +229,19 @@ theorem exists_boundedFreeModel_aux [CompactSpace G] [T2Space G]
   have hΨc_add (w w') : Ψc (w + w') = Ψc w + Ψc w' := by
     refine Subtype.ext (ContinuousMap.ext fun s ↦ ?_)
     change kap N (curryC (lin e' (↑(w + w') : Fin b → LevQ p N)) s) =
-      kap N (curryC (lin e' (w : Fin b → LevQ p N)) s) + kap N (curryC (lin e' (w' : Fin b → LevQ p N)) s)
+      kap N (curryC (lin e' (w : Fin b → LevQ p N)) s) +
+        kap N (curryC (lin e' (w' : Fin b → LevQ p N)) s)
     rw [← map_add]
     congr 1
     funext k
-    change lin e' (↑(w + w') : Fin b → LevQ p N) (s, k) = lin e' (w : Fin b → LevQ p N) (s, k) + lin e' (w' : Fin b → LevQ p N) (s, k)
+    change lin e' (↑(w + w') : Fin b → LevQ p N) (s, k) =
+      lin e' (w : Fin b → LevQ p N) (s, k) + lin e' (w' : Fin b → LevQ p N) (s, k)
     rw [Submodule.coe_add, lin_add]
     rfl
   have hΨc_smul (t : ℚ_[p]) (w) : Ψc (t • w) = t • Ψc w := by
     refine Subtype.ext (ContinuousMap.ext fun s ↦ ?_)
-    change kap N (curryC (lin e' (↑(t • w) : Fin b → LevQ p N)) s) = t • kap N (curryC (lin e' (w : Fin b → LevQ p N)) s)
+    change kap N (curryC (lin e' (↑(t • w) : Fin b → LevQ p N)) s) =
+      t • kap N (curryC (lin e' (w : Fin b → LevQ p N)) s)
     rw [← kap_smul]
     congr 1
     funext k

@@ -117,7 +117,8 @@ end Residue
 
 section Simple
 
-variable {Q : Type} [AddCommGroup Q] [TopologicalSpace Q] [DiscreteTopology Q] [Module (completedGroupAlgebra ℤ_[p] Γ) Q]
+variable {Q : Type} [AddCommGroup Q] [TopologicalSpace Q] [DiscreteTopology Q]
+  [Module (completedGroupAlgebra ℤ_[p] Γ) Q]
   [ContinuousSMul (completedGroupAlgebra ℤ_[p] Γ) Q]
 
 omit [Fact p.Prime] [TopologicalSpace Q] [DiscreteTopology Q] in
@@ -280,7 +281,8 @@ theorem levelRed_eq_zero_iff (m : ℕ) (r : Λ) :
 theorem isOpen_ker_levelRed (m : ℕ) :
     IsOpen (RingHom.ker (levelRed (p := p) U m) : Set (completedGroupAlgebra ℤ_[p] Γ)) := by
   have : Finite (Γ ⧸ (U m).toSubgroup) := Subgroup.quotient_finite_of_isOpen _ (U m).isOpen
-  have : (RingHom.ker (levelRed (p := p) U m) : Set (completedGroupAlgebra ℤ_[p] Γ)) = ⋂ x, (fun r ↦ (proj ℤ_[p] Γ (U m) r).coeff x) ⁻¹'
+  have : (RingHom.ker (levelRed (p := p) U m) : Set (completedGroupAlgebra ℤ_[p] Γ)) =
+      ⋂ x, (fun r ↦ (proj ℤ_[p] Γ (U m) r).coeff x) ⁻¹'
       (RingHom.ker (toZModPow (p := p) m) : Set ℤ_[p]) := by
     ext r
     simp [levelRed_eq_zero_iff]
@@ -319,7 +321,8 @@ theorem isGood_self (hU : ∀ V : OpenNormalSubgroup Γ, ∃ j, ∀ j' ≥ j, U 
     suffices h : 𝓕 ≤ 𝓝 0 by
       obtain ⟨k, hk⟩ := (Filter.mem_iInf_of_directed hdir _).mp (h hW)
       exact ⟨k, Filter.mem_principal.mp hk⟩
-    rw [(completedGroupAlgebra.isInducing_coeffFamily ℤ_[p] Γ).nhds_eq_comap, ← Filter.map_le_iff_le_comap]
+    rw [(completedGroupAlgebra.isInducing_coeffFamily ℤ_[p] Γ).nhds_eq_comap,
+      ← Filter.map_le_iff_le_comap]
     refine tendsto_pi_nhds.mpr fun V ↦ tendsto_pi_nhds.mpr fun x ↦ ?_
     simp only [completedGroupAlgebra.coeffFamily_apply, map_zero, MonoidAlgebra.coeff_zero,
       Finsupp.coe_zero, Pi.zero_apply]

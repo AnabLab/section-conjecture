@@ -354,8 +354,8 @@ def NatOp.outSum (S : NatOp R X Z) (T : NatOp R Y Z) : NatOp R (X ⊕ Y) Z where
   app M _ _ _ _ _ :=
     { toFun c := S.app M (fstPart c) + T.app M (sndPart c)
       map_zero' := by
-        rw [show fstPart (0 : C(X ⊕ Y, M)) = 0 from rfl, show sndPart (0 : C(X ⊕ Y, M)) = 0 from rfl,
-          map_zero, map_zero, add_zero]
+        rw [show fstPart (0 : C(X ⊕ Y, M)) = 0 from rfl,
+          show sndPart (0 : C(X ⊕ Y, M)) = 0 from rfl, map_zero, map_zero, add_zero]
       map_add' c d := by
         rw [show fstPart (c + d) = fstPart c + fstPart d from rfl,
           show sndPart (c + d) = sndPart c + sndPart d from rfl, map_add, map_add]
@@ -592,7 +592,8 @@ theorem LiftOn.of_lattice [CompactSpace X₁] {T₀ : NatOp R X₀ Y} {F : NatOp
     exact ⟨z', by rw [hz', hz, pow_succ']; rfl⟩
   have hopen (a : ℕ) : IsOpen {s | (t ^ a) (x s) ∈ Set.range ι} :=
     hι.isOpen_range.preimage ((t ^ a).continuous.comp x.continuous)
-  obtain ⟨S, hS⟩ := isCompact_univ.elim_finite_subcover (fun a : ℕ ↦ {s | (t ^ a) (x s) ∈ Set.range ι})
+  obtain ⟨S, hS⟩ := isCompact_univ.elim_finite_subcover
+    (fun a : ℕ ↦ {s | (t ^ a) (x s) ∈ Set.range ι})
     hopen (fun s _ ↦ Set.mem_iUnion.mpr (hsp (x s)))
   set a := S.sup id
   have hall (s : X₁) : (t ^ a) (x s) ∈ Set.range ι := by
