@@ -4,7 +4,7 @@ The same local computation occurs in [Lemma 2.2](../manuscript/intnorms.tex#L88-
 
 ## 1. A common bound
 
-Normalize $v(p)=1$ and put $\partial(L/k)=v(\mathfrak D_{L/k})$. Suppose $p$ is odd, $k/\mathbf Q_p$ finite unramified, $B/k$ an abelian variety and $E/k$ any good field for $B$ of absolute ramification index at most $e_0$. Assume the $D$-fold relative Frobenius kills the group scheme $B_0^\vee[p]$ on the dual good fibre, $D\ge2$. Use the minimum valuation $v_B$ in the good Lie lattice. A bound in an arbitrary prescribed basis costs the comparison matrix.
+Normalize $v(p)=1$ and put $\partial(L/k)=v(\mathfrak D_{L/k})$. Suppose $p$ is odd, $k/\mathbf Q_p$ finite unramified, $B/k$ an abelian variety and $E/k$ any finite extension giving good reduction for $B$ of absolute ramification index at most $e_0$. Assume the $D$-fold relative Frobenius kills the group scheme $B_0^\vee[p]$ on the dual good fibre, $D\ge2$. Use the minimum valuation $v_B$ in the good Lie lattice. A bound in an arbitrary prescribed basis costs the comparison matrix.
 
 Let
 $$
