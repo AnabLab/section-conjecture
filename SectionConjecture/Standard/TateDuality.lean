@@ -4,6 +4,7 @@ import SectionConjecture.Standard.CocycleRepresentatives
 import SectionConjecture.Standard.LocalInvariant
 import SectionConjecture.Standard.FiniteTateDuality
 import SectionConjecture.Standard.TateModuleH1
+import SectionConjecture.Standard.TateProjection
 import SectionConjecture.Standard.SectionCokernel
 import SectionConjecture.PartI.LocalTower
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
@@ -19,6 +20,7 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete
 import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
 import Mathlib.RepresentationTheory.Homological.ContCohomology.LowDegree
 import SectionConjecture.Standard.CycloLevels
+import SectionConjecture.Standard.FiniteLocalDualityOne
 
 /-!
 # Local Tate duality and global reciprocity for `V_pA` (statements)
@@ -63,7 +65,8 @@ characteristic zero (of any residue characteristic):
   `H⁰ = H² = 0` for `V_pA`.
 * `exists_nsmul_eq_zero_of_forall_cup_eq_zero`: local Tate duality, as nondegeneracy of the cup
   product pairing on `H¹(G_L, V_pA)`.
-* `cup_kummer_kummer`: the Kummer image is isotropic. That it is its own annihilator up to torsion
+* The Kummer image is isotropic (`cup_kummer_kummer`, in `Standard/PoitouTate.lean`, after the
+  torsion-freeness of `H²(G_L, ℤ_p(1))` it uses). That it is its own annihilator up to torsion
   (fact 1 of the comment on #650) is `exists_nsmul_mem_kummerImage_of_forall_cup_kummer_eq_zero`
   in `Standard/KummerOrthogonality.lean`, next to the rank count it uses.
 * `eq_zero_of_forall_cycloInv_eq_zero`: the invariants at all levels detect classes in
@@ -482,25 +485,6 @@ end Local
 /-! ### Local Tate duality for `V_pA`, from the finite levels -/
 
 namespace LocalTate
-
-/-- A point of a Tate module whose image in level `k` vanishes is divisible by `p ^ k`. -/
-theorem exists_pow_nsmul_eq_of_proj_eq_zero {p : ℕ} {M : Type*} [AddCommGroup M]
-    {x : TateModule p M} {k : ℕ}
-    (hx : TateModule.proj k x = 0) : ∃ y : TateModule p M, p ^ k • y = x := by
-  refine ⟨TateModule.mk (fun n ↦ ⟨(TateModule.proj (n + k) x : M), ?_⟩) fun n ↦ ?_, ?_⟩
-  · rw [AddSubgroup.torsionBy.nsmul_iff]
-    have h := TateModule.coe_proj_eq_pow_nsmul x k n
-    rw [hx, add_comm] at h
-    exact h.symm
-  · apply Subtype.ext
-    have h := congrArg Subtype.val (TateModule.proj_succ x (n + k))
-    rw [tateModuleTransition_apply] at h
-    simp only [tateModuleTransition_apply]
-    rw [show n + 1 + k = n + k + 1 by omega, h]
-  · refine TateModule.ext fun n ↦ Subtype.ext ?_
-    rw [map_nsmul, AddSubgroup.coe_nsmul, TateModule.proj_mk]
-    exact (TateModule.coe_proj_eq_pow_nsmul x n k).symm
-
 
 section LinearAlgebra
 
@@ -1011,8 +995,8 @@ theorem eq_zero_of_forall_inv_cup_eq_zero {n : ℕ} [NeZero (n : L)]
     {M M' : TopRep ℤ (Field.absoluteGaloisGroup L)} (hM : IsSmoothDiscrete ℤ M)
     (hM' : IsSmoothDiscrete ℤ M') [Finite M] [Finite M'] (β : TopPairing M M' (muRep L n))
     (hl : ∀ a, (∀ b, β.bil a b = 0) → a = 0) (hr : ∀ b, (∀ a, β.bil a b = 0) → b = 0)
-    (x : continuousCohomology 1 M) (hx : ∀ y, inv L n (β.cup 1 1 x y) = 0) : x = 0 := by
-  sorry
+    (x : continuousCohomology 1 M) (hx : ∀ y, inv L n (β.cup 1 1 x y) = 0) : x = 0 :=
+  eq_zero_of_forall_inv_cup_eq_zero_of_finite hM hM' β hl hr x hx
 
 end FiniteDuality
 
@@ -1311,16 +1295,6 @@ theorem exists_nsmul_eq_zero_of_forall_cup_eq_zero
   exact ⟨N * m * N, mul_ne_zero (mul_ne_zero hN0 hm0) hN0,
     LocalTate.eq_zero_of_forall_levelClass_eq_zero A L p _ fun n ↦
       LocalTate.levelClass_nsmul_eq_zero e n N m (hN n).1 (hN n).2 (hm n) x hx⟩
-
-/-- **Standard result.** The Kummer image is isotropic: the cup product of two local Kummer classes
-vanishes, for every equivariant pairing `e : T_pA × T_pA → ℤ_p(1)`. Rationally, the Kummer image is
-`H¹_f` (Bloch–Kato, Example 3.11), `e` maps `H¹_f(V)` into `H¹_f(V^*(1))`, and these are orthogonal
-(Bloch–Kato, Proposition 3.8); `H²(G_L, ℤ_p(1))` is torsion free. No Lean proof: Mathlib, TauCeti
-and openai/math have no local Tate duality and no local cohomology of abelian varieties. -/
-theorem cup_kummer_kummer (e : TopPairing (tateRep A L p) (tateRep A L p) (cycloRep L p))
-    (P Q : A.Point L) :
-    e.cup 1 1 (kummer A L p P) (kummer A L p Q) = 0 := by
-  sorry
 
 variable (L p) in
 /-- **Standard result.** `H²(G_L, ℤ_p(1)) ≅ ℤ_p` for a nonarchimedean local field `L` of

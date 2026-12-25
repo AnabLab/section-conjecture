@@ -52,8 +52,10 @@ Source: Zarhin, *p-adic abelian integrals and commutative Lie groups*, J. Math. 
 uniformization: for an abelian variety over a complete subfield `K` of `ℂ_p`, `A(K)/U` is a
 torsion group for every open subgroup `U` of `A(K)`. Small coordinate balls around the origin
 contain such a `U` (`LogBound.SmallDivision.Disk`). Over a finite extension of `ℚ_p` this is
-compactness (`AV.Local.small_multiple`); `ℂ_p` is not locally compact. -/
-theorem returns {A : SAV.AbVar K} (O : OriginChart A) (P : A.Point (EmbCp p σ)) :
+compactness (`AV.Local.small_multiple`); `ℂ_p` is not locally compact. For `K` a number field,
+as in all uses, density of `A(ℚ̄_p)` in `A(ℂ_p)` reduces it to that case
+(`Standard.exists_pos_nsmul_mem_of_isOpen`). -/
+theorem returns [NumberField K] {A : SAV.AbVar K} (O : OriginChart A) (P : A.Point (EmbCp p σ)) :
     Local.Returns O P := by
   classical
   intro s₀ r hr
@@ -71,9 +73,9 @@ theorem returns {A : SAV.AbVar K} (O : OriginChart A) (P : A.Point (EmbCp p σ))
   exact ⟨n, x, hn, hx, fun a ha => (hnear a (Finset.mem_union_right _ ha)).trans_lt
     ((min_le_right _ _).trans_lt (half_lt_self hr))⟩
 
-/-- **Local logarithms over `ℂ_p`.** Every origin chart of an abelian variety over `K` has a
-logarithm on `A(ℂ_p)`, with `K` acting through `σ`. -/
-theorem exists_logarithm {A : SAV.AbVar K} (O : OriginChart A) :
+/-- **Local logarithms over `ℂ_p`.** Every origin chart of an abelian variety over a number
+field `K` has a logarithm on `A(ℂ_p)`, with `K` acting through `σ`. -/
+theorem exists_logarithm [NumberField K] {A : SAV.AbVar K} (O : OriginChart A) :
     Nonempty (O.Logarithm (EmbCp p σ)) :=
   OriginChart.logarithm_of_exists fun P =>
     Local.hasLog_of_returns (Fact.out : p.Prime) (norm_natCast_p_lt_one σ) (returns σ O P)

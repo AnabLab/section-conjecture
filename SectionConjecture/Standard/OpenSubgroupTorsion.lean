@@ -16,10 +16,11 @@ open AV AV.Local Topology
 
 variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k] [Algebra k ℂ_[p]]
 
-/-- **Standard result.** Let `A` be an abelian variety over `k`, with `k → ℂ_p`. For every open
-subgroup `U` of `A(ℂ_p)`, the quotient `A(ℂ_p)/U` is a torsion group: every point has a positive
-multiple in `U`. Here the topology is the chart topology of an origin chart `O` with generators
-`s` of its coordinate ring; it is the `ℂ_p`-analytic topology of `A_{ℂ_p}(ℂ_p)`.
+/-- **Standard result.** Let `A` be an abelian variety over a number field `k`, with `k → ℂ_p`.
+For every open subgroup `U` of `A(ℂ_p)`, the quotient `A(ℂ_p)/U` is a torsion group: every point
+has a positive multiple in `U`. Here the topology is the chart topology of an origin chart `O`
+with generators `s` of its coordinate ring; it is the `ℂ_p`-analytic topology of
+`A_{ℂ_p}(ℂ_p)`.
 
 Yu. G. Zarhin, *p-adic abelian integrals and commutative Lie groups*, J. Math. Sci. 81 (1996),
 §1, Example 3 (arXiv alg-geom/9603006), for `A_{ℂ_p}` over the complete subfield `ℂ_p` of
@@ -27,12 +28,13 @@ Yu. G. Zarhin, *p-adic abelian integrals and commutative Lie groups*, J. Math. S
 (1989), 205–235, with a proof based on Raynaud's uniformization (M. Raynaud, *Variétés
 abéliennes et géométrie rigide*, Actes ICM Nice 1970, Tome 1, 473–477). Over a finite
 extension of `ℚ_p` it follows from compactness (`AV.Local.small_multiple`); `ℂ_p` is not
-locally compact.
+locally compact. For `k` a number field, as here, it follows from compactness and the density
+of `A(ℚ̄_p)` in `A(ℂ_p)` (see `exists_scaledLaw_forall_exists_pos_nsmul_mem_chartBall`).
 
 Searched Mathlib, TauCeti and openai/math: none has rigid uniformization, semistable reduction
 of abelian varieties, or formal groups of abelian varieties over `𝒪_{ℂ_p}`. -/
-theorem exists_pos_nsmul_mem_of_isOpen {G : SAV.AbVar k} (O : OriginChart G) (s : Finset O.R)
-    (hs : Algebra.adjoin k (s : Set O.R) = ⊤) (U : AddSubgroup (G.Point ℂ_[p]))
+theorem exists_pos_nsmul_mem_of_isOpen [NumberField k] {G : SAV.AbVar k} (O : OriginChart G)
+    (s : Finset O.R) (hs : Algebra.adjoin k (s : Set O.R) = ⊤) (U : AddSubgroup (G.Point ℂ_[p]))
     (hU : IsOpen[chartTopology O s ℂ_[p] hs] (U : Set (G.Point ℂ_[p])))
     (P : G.Point ℂ_[p]) : ∃ n : ℕ, 0 < n ∧ n • P ∈ U := by
   let _ := chartTopology O s ℂ_[p] hs

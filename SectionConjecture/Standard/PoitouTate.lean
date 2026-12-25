@@ -43,6 +43,8 @@ the localization of a class does not depend on its choice.
 * `exists_locTate_eq_nsmul_of_forall_finsum_cycloInv_cup_eq_zero`: **maximality, up to torsion.**
   A family of local classes orthogonal to all global classes has a nonzero multiple that is the
   localization of a global class.
+* `cup_kummer_kummer`: **local isotropy of the Kummer image**, from its rational form
+  `exists_nsmul_cup_kummer_kummer_eq_zero` and the torsion-freeness of `H²(G_L, ℤ_p(1))`.
 
 When `p` splits completely in `K`, the completions over `p` are `ℚ_p` along the embeddings
 `σ : K →+* ℚ_p` (`bijective_completionsMap_embQp`, proved), and isotropy against Kummer classes
@@ -253,6 +255,44 @@ theorem finite_tateRep_H1_of_natCast_ne_zero (hp : ((p : ℕ) : 𝓀[F]) ≠ 0) 
     (fun n ↦ TateLevels.finite_H1 A F p n) B hB
 
 end Local
+
+/-! ### Isotropy of the Kummer image -/
+
+section KummerIsotropy
+
+variable {k : Type} [Field k] [CharZero k] {A : AbVar k} {L : Type} [Field L] [Algebra k L]
+  [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [CharZero L]
+  {p : ℕ} [Fact p.Prime]
+
+/-- **Standard result.** The Kummer image is isotropic up to torsion: for every equivariant pairing
+`e : T_pA × T_pA → ℤ_p(1)`, the cup product of two local Kummer classes is torsion in
+`H²(G_L, ℤ_p(1))`. If the residue characteristic `ℓ` of `L` is not `p`, the Kummer classes are
+already torsion: `A(L)` is a finite group times `ℤ_ℓ^{g [L : ℚ_ℓ]}` (A. Mattuck, Ann. of Math. 62
+(1955)), and `H¹(G_L, T_pA)` is finitely generated over `ℤ_p`. If `ℓ = p`, write `V = T_pA ⊗ ℚ_p`;
+then `H²(G_L, ℤ_p(1)) ⊗ ℚ_p = H²(G_L, ℚ_p(1))` (J. Tate, *Relations between K₂ and Galois
+cohomology*, Invent. Math. 36 (1976), §2). The Kummer image spans `H¹_f(G_L, V)` (S. Bloch and
+K. Kato, *L-functions and Tamagawa numbers of motives*, Example 3.11). The pairing `e` is a
+`G_L`-map `V → V^*(1)`, which carries `H¹_f(V)` into `H¹_f(V^*(1))` since `H¹_f` is functorial,
+and the cup product `H¹_f(V) × H¹_f(V^*(1)) → H²(G_L, ℚ_p(1))` vanishes (Bloch–Kato, Proposition
+3.8). Searched Mathlib, TauCeti and openai/math (`H¹_f`, Bloch–Kato, `PadicTateTwist`): none has
+`H¹_f`, local Tate duality or the local cohomology of abelian varieties. -/
+theorem exists_nsmul_cup_kummer_kummer_eq_zero
+    (e : TopPairing (tateRep A L p) (tateRep A L p) (cycloRep L p)) (P Q : A.Point L) :
+    ∃ m : ℕ, m ≠ 0 ∧ m • e.cup 1 1 (kummer A L p P) (kummer A L p Q) = 0 := by
+  sorry
+
+/-- **Standard result.** The Kummer image is isotropic: the cup product of two local Kummer classes
+vanishes, for every equivariant pairing `e : T_pA × T_pA → ℤ_p(1)`. Rationally, the Kummer image is
+`H¹_f` (Bloch–Kato, Example 3.11), `e` maps `H¹_f(V)` into `H¹_f(V^*(1))`, and these are orthogonal
+(Bloch–Kato, Proposition 3.8): `exists_nsmul_cup_kummer_kummer_eq_zero`. And `H²(G_L, ℤ_p(1))` is
+torsion free (`eq_zero_of_nsmul_eq_zero_cycloRep`). -/
+theorem cup_kummer_kummer (e : TopPairing (tateRep A L p) (tateRep A L p) (cycloRep L p))
+    (P Q : A.Point L) :
+    e.cup 1 1 (kummer A L p P) (kummer A L p Q) = 0 := by
+  obtain ⟨m, hm, h⟩ := exists_nsmul_cup_kummer_kummer_eq_zero e P Q
+  exact eq_zero_of_nsmul_eq_zero_cycloRep L p _ hm h
+
+end KummerIsotropy
 
 section Vanishing
 
