@@ -2,6 +2,7 @@ import SectionConjecture.Standard.GoodReductionDual
 import SectionConjecture.Standard.InertiaFieldRing
 import SectionConjecture.Standard.NeronOggShafarevich
 import SectionConjecture.Standard.RelativeJacobian
+import SectionConjecture.Standard.RelativeJacobianHenselian
 import SectionConjecture.AbelianVarieties.GoodModelBaseChange
 import SectionConjecture.Foundations.AbelJacobiBaseChange
 import SectionConjecture.Foundations.AbVarBaseChange
@@ -113,16 +114,18 @@ theorem nonempty_point_of_henselian (𝒳 : X.GoodModel O) [HenselianLocalRing O
   exact ⟨y ≫ 𝒳.generic.hom⟩
 
 /-- **The Albanese variety of a curve with a good model and a rational point has good
-reduction.** Let `X` have a good model `𝒳` over a discrete valuation ring `O` and a rational
-point `x`. Then an Albanese variety `J` of `(X, x)` has good reduction over `O`. The generic
-fibre of the relative Jacobian `𝒥` of `𝒳` (`exists_relativeJacobian`) is isomorphic, as a
+reduction.** Let `X` have a good model `𝒳` over a henselian discrete valuation ring `O` with
+algebraically closed residue field, and a rational point `x`. Then an Albanese variety `J` of
+`(X, x)` has good reduction over `O`. The generic fibre of the relative Jacobian `𝒥` of `𝒳`
+(`exists_relativeJacobian_of_henselian`) is isomorphic, as a
 scheme, to an Albanese variety `P` of `(X, x)`. After a translation this isomorphism preserves
 the identities, so it is an isomorphism of group schemes by rigidity (`isMonHom_of_one_hom`),
 and `P ≅ J` by the uniqueness of Albanese varieties. -/
-theorem hasGoodReduction_of_isAlbanese [IsDiscreteValuationRing O] (𝒳 : X.GoodModel O)
+theorem hasGoodReduction_of_isAlbanese [IsDiscreteValuationRing O] [HenselianLocalRing O]
+    [IsAlgClosed (IsLocalRing.ResidueField O)] (𝒳 : X.GoodModel O)
     (x : 𝟙_ (Over (Spec (.of k))) ⟶ X.toOver) {J : AbelianVariety k} {a : X.toOver ⟶ J.toOver}
     (ha : AbelianVariety.IsAlbanese x a) : (ofTC J).HasGoodReduction O := by
-  obtain ⟨𝒥, _, _, _, _, _, b, P, i, -, -, hgen, -⟩ := 𝒳.exists_relativeJacobian x
+  obtain ⟨𝒥, _, _, _, _, _, b, P, i, -, -, hgen, -⟩ := 𝒳.exists_relativeJacobian_of_henselian x
   have hP := isAlbanese_iso_comp 𝒳.generic.symm rfl (hgen (x ≫ 𝒳.generic.inv))
   -- The translate of `i` preserving identities is a homomorphism, by rigidity.
   let c : 𝟙_ (Over (Spec (.of k))) ⟶ P.toOver := η[(genericFibre O).obj 𝒥] ≫ i.hom
@@ -170,6 +173,10 @@ theorem hasGoodReduction_of_forall_isAlbanese [IsDiscreteValuationRing O]
   let T := Standard.inertiaField k W
   have := Standard.isDiscreteValuationRing_inertiaField k W
   obtain ⟨_, _⟩ := Standard.henselianLocalRing_inertiaField k W
+  have : PerfectField (IsLocalRing.ResidueField (W.comap (algebraMap k Ω))) := by
+    rw [hW]
+    infer_instance
+  have := Standard.isAlgClosed_residueField_inertiaField k W
   have hT : (W.comap (algebraMap T Ω)).comap (algebraMap k T) = O := by
     rw [ValuationSubring.comap_comap, ← IsScalarTower.algebraMap_eq, hW]
   let 𝒳' := 𝒳.baseChange (algebraMap k T) hT (X.baseChangeCurve T) (Iso.refl _)

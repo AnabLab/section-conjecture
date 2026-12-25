@@ -256,6 +256,42 @@ abbrev sectionBaseChange {S T : Scheme.{0}} {A : SFT T} (s : SFT.base T ⟶ A) (
     rw [Category.assoc, s.over]; exact (Category.comp_id u).trans (Category.id_comp u).symm),
     pullback.lift_snd _ _ _⟩
 
+/-- `exists_picZero_abelianScheme` from a relative `Pic⁰` of `𝒳` that is an abelian scheme
+(`h𝒥`), as `RelPic.exists_representsZero_abelianScheme` gives over any discrete valuation ring.
+`SmoothProjCurve.GoodModel.exists_relativeJacobian_of_henselian` uses it with the relative `Pic⁰`
+built from the special fibre over a strictly henselian base
+(`SmoothProjCurve.GoodModel.exists_representsZero_of_henselian`). -/
+theorem exists_picZero_abelianScheme_of {R : Type} [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] (𝒳 : SFT (Spec (.of R))) [Smooth 𝒳.π] [IsProper 𝒳.π]
+    [GeometricallyConnected 𝒳.π] (hd : ∀ z, 𝒳.π.rdim z = 1) (s : SFT.base _ ⟶ 𝒳)
+    (h𝒥 : ∃ (𝒥 : AGp (Spec (.of R))) (P : RelPic.Lines 𝒳 (RelPic.over 𝒥.alg)),
+      RelPic.RepresentsZero 𝒳 s 𝒥 P ∧ IsProper 𝒥.alg.π ∧ Smooth 𝒥.alg.π ∧
+        GeometricallyConnected 𝒥.alg.π) :
+    ∃ (𝒥 : AGp (Spec (.of R))) (a : 𝒳 ⟶ 𝒥.alg), IsProper 𝒥.alg.π ∧ Smooth 𝒥.alg.π ∧
+      GeometricallyConnected 𝒥.alg.π ∧ ∀ (L : Type) [Field L] (φ : R →+* L),
+        ∃ P : Lines (𝒳.baseChange (Spec.map (CommRingCat.ofHom φ)))
+            (PicCore.over (𝒥.baseChange (Spec.map (CommRingCat.ofHom φ))).alg),
+          RepresentsZero (𝒳.baseChange (Spec.map (CommRingCat.ofHom φ)))
+            (sectionBaseChange s _) (𝒥.baseChange (Spec.map (CommRingCat.ofHom φ))) P ∧
+          specializeLine _ (PicCore.toOver (a.baseChange (Spec.map (CommRingCat.ofHom φ)))) P =
+            abelFamily _ (sectionBaseChange s _) := by
+  obtain ⟨𝒥, P, r, hp, hsm, hgc⟩ := h𝒥
+  obtain ⟨a, ha⟩ := RelPic.exists_abelMap s hd r
+  refine ⟨𝒥, a, hp, hsm, hgc, fun L _ φ ↦ ?_⟩
+  set u := Spec.map (CommRingCat.ofHom φ)
+  have hy : (sectionBaseChange s u).hom ≫ (𝒳.cart u).hom = u ≫ s.hom := pullback.lift_fst _ _ _
+  have : Smooth (𝒳.baseChange u).π := inferInstanceAs (Smooth (pullback.snd 𝒳.π u))
+  have hdY : ∀ z, (𝒳.baseChange u).π.rdim z = 1 := fun z ↦
+    (Scheme.Hom.rdim_baseChange (IsPullback.of_hasPullback 𝒳.π u) z).trans (hd _)
+  refine ⟨RelPic.baseLine (𝒳.cart u) (𝒥.cart u).alg P,
+    r.baseChange s (𝒳.cart u) (𝒥.cart u) hy, ?_⟩
+  rw [RelPic.specialize_baseLine_toOver (𝒳.cart u) (𝒥.cart u).alg (SFT.comm_baseChange a u),
+    ha, abelFamily]
+  split_ifs with h
+  · obtain ⟨hM, hσ, hΔ⟩ := ((𝒳.baseChange u).π.cut_diagonal hdY).choose_spec.choose_spec
+    exact RelPic.baseLine_abelFamily s hd (𝒳.cart u) hy hM hσ hΔ
+  · exact absurd ⟨this, hdY⟩ h
+
 /-- **Standard result.** Let `𝒳` be a smooth proper curve with geometrically connected fibres
 over a discrete valuation ring `R`, with a section `s`. Its relative `Pic⁰` is an abelian scheme
 `𝒥` over `R` (a commutative group scheme, proper and smooth with geometrically connected
@@ -289,23 +325,8 @@ theorem exists_picZero_abelianScheme {R : Type} [CommRing R] [IsDomain R]
           RepresentsZero (𝒳.baseChange (Spec.map (CommRingCat.ofHom φ)))
             (sectionBaseChange s _) (𝒥.baseChange (Spec.map (CommRingCat.ofHom φ))) P ∧
           specializeLine _ (PicCore.toOver (a.baseChange (Spec.map (CommRingCat.ofHom φ)))) P =
-            abelFamily _ (sectionBaseChange s _) := by
-  obtain ⟨𝒥, P, r, hp, hsm, hgc⟩ := RelPic.exists_representsZero_abelianScheme 𝒳 hd s
-  obtain ⟨a, ha⟩ := RelPic.exists_abelMap s hd r
-  refine ⟨𝒥, a, hp, hsm, hgc, fun L _ φ ↦ ?_⟩
-  set u := Spec.map (CommRingCat.ofHom φ)
-  have hy : (sectionBaseChange s u).hom ≫ (𝒳.cart u).hom = u ≫ s.hom := pullback.lift_fst _ _ _
-  have : Smooth (𝒳.baseChange u).π := inferInstanceAs (Smooth (pullback.snd 𝒳.π u))
-  have hdY : ∀ z, (𝒳.baseChange u).π.rdim z = 1 := fun z ↦
-    (Scheme.Hom.rdim_baseChange (IsPullback.of_hasPullback 𝒳.π u) z).trans (hd _)
-  refine ⟨RelPic.baseLine (𝒳.cart u) (𝒥.cart u).alg P,
-    r.baseChange s (𝒳.cart u) (𝒥.cart u) hy, ?_⟩
-  rw [RelPic.specialize_baseLine_toOver (𝒳.cart u) (𝒥.cart u).alg (SFT.comm_baseChange a u),
-    ha, abelFamily]
-  split_ifs with h
-  · obtain ⟨hM, hσ, hΔ⟩ := ((𝒳.baseChange u).π.cut_diagonal hdY).choose_spec.choose_spec
-    exact RelPic.baseLine_abelFamily s hd (𝒳.cart u) hy hM hσ hΔ
-  · exact absurd ⟨this, hdY⟩ h
+            abelFamily _ (sectionBaseChange s _) :=
+  exists_picZero_abelianScheme_of 𝒳 hd s (RelPic.exists_representsZero_abelianScheme 𝒳 hd s)
 
 variable {R : Type} [CommRing R] {L : Type} [Field L]
 
