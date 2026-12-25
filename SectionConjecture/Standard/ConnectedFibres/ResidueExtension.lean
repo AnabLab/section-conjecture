@@ -24,7 +24,8 @@ theorem exists_flat_local_of_finset {K : Type u} [Field K] (s : Finset K) :
       (_ : Algebra.adjoin A (s : Set K) = ⊤),
       ∃ (A' : Type u) (_ : CommRing A') (_ : IsLocalRing A') (_ : IsNoetherianRing A')
         (_ : Algebra A A') (_ : Module.Flat A A') (_ : IsLocalHom (algebraMap A A'))
-        (φ : K →+* ResidueField A'), ∀ a, φ (algebraMap A K a) = residue A' (algebraMap A A' a) := by
+        (φ : K →+* ResidueField A'),
+          ∀ a, φ (algebraMap A K a) = residue A' (algebraMap A A' a) := by
   classical
   induction s using Finset.induction_on with
   | empty =>

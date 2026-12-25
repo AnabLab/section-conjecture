@@ -60,8 +60,8 @@ theorem exists_cech_model {X S : Scheme.{u}} [IsAffine S] [IsNoetherianRing Γ(S
         (fun q i => SheafCohomology.Cech.Cochains.IsAffineOpen.cechIntersection U ha q i) q)
       (fun q => by
         let := SheafCohomology.Projective.BaseCechBridge.baseCohomologyModule f L.sheaf q
-        have := HilbertScheme.Presentations.Proper.CoherentCohomology.proper_coherent_cohomologyFinite_affine
-          f L.sheaf q
+        open HilbertScheme.Presentations.Proper.CoherentCohomology in
+        have := proper_coherent_cohomologyFinite_affine f L.sheaf q
         exact Module.Finite.equiv
           (SheafCohomology.Projective.BaseCechAllDegrees.orderedBaseCechHomologyAffineHLinearEquiv
             f L.sheaf U hU ha q).symm)
@@ -100,7 +100,8 @@ theorem exists_ker_congr {R B B' D₀ D₁ : Type u} [CommRing R] [CommRing B] [
 
 theorem smul_structureModule {Y T : Scheme.{u}} (ρ : Y ⟶ T) (b : Γ(T, ⊤))
     (y : (SheafCohomology.Cech.SchemeModuleBaseBasic.Scheme.Modules.baseModulePresheaf ρ
-      (structureModule Y)).obj (op ⊤)) : b • y = (ρ.appTop b * (show Γ(Y, ⊤) from y) : Γ(Y, ⊤)) := by
+      (structureModule Y)).obj (op ⊤)) :
+    b • y = (ρ.appTop b * (show Γ(Y, ⊤) from y) : Γ(Y, ⊤)) := by
   change (Y.presheaf.map (𝟙 (op ⊤)) (ρ.appTop b) * (show Γ(Y, ⊤) from y) : Γ(Y, ⊤)) = _
   rw [CategoryTheory.Functor.map_id]
   rfl

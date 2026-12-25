@@ -64,7 +64,8 @@ theorem isProper_of_chow {R : Type u} [CommRing R] {X S : Scheme.{u}} (f : X ⟶
     IsProper (pullback.snd f g) := by
   choose b hb hb' using fun k => exists_isPullback_chow f (q k) (i k) (p k) g (h k)
   have h1 : IsProper (Sigma.desc fun k => b k ≫ pullback.snd f g) := by
-    refine OAI.ArithmeticGeometry.Models.SpreadingOut.ProperCoproducts.Construction.proper_finite_sigma_desc
+    open OAI.ArithmeticGeometry.Models.SpreadingOut.ProperCoproducts.Construction in
+    refine proper_finite_sigma_desc
       R _ fun k => ?_
     rw [hb']
     have := hi k
@@ -116,7 +117,8 @@ theorem eventually_isProper {I : Type u} [Preorder I] [OrderTop I] [Stages I] (A
       exact { }
     have : PT.Good := hPT.good fun j => inferInstanceAs (IsFP (pullback.snd _ _))
     have hPT' : PT.Natural (Tower.const _ (D.ambient k).left)
-        (fun j => pullback.fst (D.ambient k).hom (T.map bot_le)) := Tower.natural_pb_fst h1.natural hT
+        (fun j => pullback.fst (D.ambient k).hom (T.map bot_le)) :=
+      Tower.natural_pb_fst h1.natural hT
     let ZT := Tower.pb h2.natural hPT'
     have hZT : ZT.Cartesian PT (fun j => pullback.snd (D.embedding k)
         (pullback.fst (D.ambient k).hom (T.map (bot_le (a := j))))) :=
@@ -269,7 +271,8 @@ theorem exists_noetherian_model {R : Type u} [CommRing R] {X : Scheme.{u}} (f : 
   -- a proper flat model
   have hNj : IsNoetherianRing (A.obj j) := hN j
   have h1 : IsProper (pullback.snd (pullback.snd g (A.spec.map hij))
-      (A.spec.map (le_top (a := (j : WithTop (Finset R)))))) := snd_of_isPullback @IsProper ha' hprop
+      (A.spec.map (le_top (a := (j : WithTop (Finset R)))))) :=
+    snd_of_isPullback @IsProper ha' hprop
   have h2 : Flat (pullback.snd (pullback.snd g (A.spec.map hij))
       (A.spec.map (le_top (a := (j : WithTop (Finset R)))))) := snd_of_isPullback @Flat ha' hflat
   have hfpj : IsFP (pullback.snd g (A.spec.map hij)) := inferInstance

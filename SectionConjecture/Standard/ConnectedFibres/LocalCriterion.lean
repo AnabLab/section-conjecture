@@ -32,7 +32,8 @@ variable {A X Y C K F T : Type*} [CommRing A]
 /-- The snake lemma for the tensor product of two right exact sequences `X → Y → C → 0` and
 `K → F → T → 0`: if `X ⊗ F → Y ⊗ F` and `C ⊗ K → C ⊗ F` are injective, so is `X ⊗ T → Y ⊗ T`. -/
 theorem rTensor_injective_of_lTensor_injective (hip : Function.Exact i p)
-    (hp : Function.Surjective p) (hjq : Function.Exact j q) (hq : Function.Surjective q)
+    (hp : Function.Surjective p) (hjq : Function.Exact j q)
+    (hq : Function.Surjective q)
     (h1 : Function.Injective (i.rTensor F)) (h2 : Function.Injective (j.lTensor C)) :
     Function.Injective (i.rTensor T) := by
   refine (injective_iff_map_eq_zero _).mpr fun x hx => ?_
@@ -54,7 +55,8 @@ theorem rTensor_injective_of_lTensor_injective (hip : Function.Exact i p)
 
 /-- The snake lemma with the two sequences exchanged. -/
 theorem lTensor_injective_of_rTensor_injective (hip : Function.Exact i p)
-    (hp : Function.Surjective p) (hjq : Function.Exact j q) (hq : Function.Surjective q)
+    (hp : Function.Surjective p) (hjq : Function.Exact j q)
+    (hq : Function.Surjective q)
     (h1 : Function.Injective (j.lTensor Y)) (h2 : Function.Injective (i.rTensor T)) :
     Function.Injective (j.lTensor C) := by
   rw [LinearMap.lTensor_inj_iff_rTensor_inj] at h1 ⊢
@@ -127,7 +129,8 @@ variable {A : Type u} [CommRing A] {K F M : Type u} [AddCommGroup K] [Module A K
 
 /-- If `K ⊗ N → F ⊗ N` is injective for `N = A ⧸ I` and `M ⧸ I M` is flat over `A ⧸ I`, then it is
 injective for all `N` killed by a power of `I`. -/
-theorem lTensor_injective_of_pow (hjq : Function.Exact j q) (hq : Function.Surjective q)
+theorem lTensor_injective_of_pow (hjq : Function.Exact j q)
+    (hq : Function.Surjective q)
     [Module.Flat A F] (I : Ideal A) [Module.Flat (A ⧸ I) ((A ⧸ I) ⊗[A] M)]
     (h : Function.Injective (j.lTensor (A ⧸ I))) (n : ℕ) (N : Type u) [AddCommGroup N] [Module A N]
     (hN : I ^ n • (⊤ : Submodule A N) = ⊥) : Function.Injective (j.lTensor N) := by
@@ -158,7 +161,8 @@ variable {S : Type u} [CommRing S] [Algebra A S]
 
 /-- **The local criterion of flatness** [Stacks, Tag 00MK], for a flat algebra `T` over the
 `A`-algebra `S`. -/
-theorem flat_of_flat_quotient [IsNoetherianRing A] {q : F →ₗ[A] S} (hjq : Function.Exact j q) (hq : Function.Surjective q)
+theorem flat_of_flat_quotient [IsNoetherianRing A] {q : F →ₗ[A] S} (hjq : Function.Exact j q)
+    (hq : Function.Surjective q)
     [Module.Flat A F] (I : Ideal A) [Module.Flat (A ⧸ I) ((A ⧸ I) ⊗[A] S)]
     (h : Function.Injective (j.lTensor (A ⧸ I)))
     (T : Type u) [CommRing T] [IsNoetherianRing T] [Algebra S T] [Algebra A T] [IsScalarTower A S T]

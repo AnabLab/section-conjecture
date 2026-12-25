@@ -331,12 +331,14 @@ theorem geometricallyConnected_iff_h0_eq_one [IsProper f] [GeometricallyReduced 
         rw [show Module.finrank K Γ(X, ⊤) = 1 from hf]; exact one_pos)
       have h1 : Function.Bijective (structureHom f) := by
         refine ⟨(structureHom f).injective, fun s => ?_⟩
-        obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_nonzero' (K := K) (1 : Γ(X, ⊤)) one_ne_zero).mp hf s
+        obtain ⟨c, hc⟩ :=
+          (finrank_eq_one_iff_of_nonzero' (K := K) (1 : Γ(X, ⊤)) one_ne_zero).mp hf s
         exact ⟨c, by rw [← hc, Algebra.smul_def, mul_one]; rfl⟩
       have : IsIso ((Scheme.ΓSpecIso (.of K)).inv ≫ f.appTop) :=
         (ConcreteCategory.isIso_iff_bijective _).mpr h1
       exact (isIso_comp_left_iff (Scheme.ΓSpecIso (.of K)).inv f.appTop).mp this
-    exact Proper.FieldGeometricConnectedness.Construction.proper_field_geometricallyConnected_of_appTop_isIso K f
+    open Proper.FieldGeometricConnectedness.Construction in
+    exact proper_field_geometricallyConnected_of_appTop_isIso K f
 
 theorem structureHom_map {A B : Type u} [CommRing A] [CommRing B] {Y : Scheme.{u}}
     (g : Y ⟶ Spec (.of B)) (φ : A →+* B) (x : A) :
