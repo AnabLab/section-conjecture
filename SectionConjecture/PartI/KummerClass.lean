@@ -18,10 +18,9 @@ curve"). They are the converses of the ingredients of `IsGlobalKummerPair.exists
   which the inertia groups fix (`inertia_apply_coverField`). Converse of
   `mem_divisibleUnits_of_inertia_fixes`.
 * `exists_hasShapiroKummer_of_zsmul_eq`: if `p^m D = div a` on `K̄ · F_n`, then `a` has the
-  Kummer character `ζ_m^{Sh(v)}` for some `v ∈ V(T/p^n, m)`. Its Kummer character kills inertia,
-  so it factors through `Δ_n` (`exists_comp_geomPreimageProj`); as `Δ` is centre-free,
-  `Δ_n ≅ Δ_H` (`OuterPullback.incl_injective`), and `levelShapiro` gives `v`. Converse of
-  `exists_hasShapiroKummer`.
+  Kummer character `ζ_m^{Sh(v)}` for some `v ∈ V(T/p^n, m)`: the level `T/p^n` of
+  `exists_hasShapiroKummer_of_inertia_fixes`, as the inertia kernel fixes the `p^m`-th roots of
+  `a` (`inertia_fixes_of_mem_divisibleUnits`). Converse of `exists_hasShapiroKummer`.
 -/
 
 noncomputable section
@@ -189,15 +188,11 @@ theorem inertia_fixes_of_mem_divisibleUnits (hE : IsCurveFunctionField K (coverF
   have := isFractionRing_coverGeomField hE
   have : CharZero (Kbar K F) :=
     charZero_of_injective_algebraMap (algebraMap K (Kbar K F)).injective
-  refine Standard.KummerCharacters.inertia_fixes_of_dvd_ord (coverField f p n)
+  exact Standard.KummerCharacters.inertia_fixes_of_dvd_ord (coverField f p n)
     coverGeomField_eq_adjoin (ConstantExtension.curve hE _) (fun τ hτ x hx ↦
       inertia_apply_coverField (Subgroup.le_topologicalClosure _
-        (Subgroup.subset_normalClosure hτ)) hx) a hα fun P ↦ ?_
-  let t : coverGeomField f p n ≃ₐ[Kbar K F] coverGeomField f p n := AlgEquiv.refl
-  have h := Standard.mem_divisibleUnits.mp ha (Place.tauCetiEquiv t P)
-  rw [TauCeti.Divisor.coeff_principal] at h
-  rw [← Place.ord_tauCetiEquiv t P (a : coverGeomField f p n)]
-  exact h
+        (Subgroup.subset_normalClosure hτ)) hx) a hα
+    ((Standard.mem_divisibleUnits_iff_forall_dvd_ord _).mp ha)
 
 end Cover
 
@@ -218,14 +213,9 @@ the same cofinality of normal covers"): for a primitive `p^m`-th root of unity `
 the Kummer character `ζ_m^{Sh(v)}` on `Gal(Ω/K̄ · F_n)` (`HasShapiroKummer`). This is the
 converse of `exists_hasShapiroKummer`.
 
-Proof. The Kummer character `σ ↦ σα/α = ζ_m^{ψ(σ)}` of `Gal(Ω/K̄ · F_n) = Gal(Ω/L_{Δ_n})`
-(`levelField_geomTateLevel`, `fixingSubgroup_levelField`, `Standard.KummerFixing.kummerChar`) is
-continuous, as it is trivial on the open stabilizer of `α`, and it kills inertia, which fixes `α`
-(`inertia_fixes_of_mem_divisibleUnits`). So it factors through `Δ_n`
-(`exists_comp_geomPreimageProj`). As `2 ≤ genus K F`, the centre of `Δ` is trivial
-(`center_geomProP_eq_bot`), so `incl` is injective (`OuterPullback.incl_injective`) and
-`Δ_n ≅ Δ_H = levelStab` (a continuous bijection from a compact group onto a Hausdorff one); hence
-`ψ = Sh(v)` for some `v` (`levelShapiro`). -/
+Proof. This is the level `T/p^n` of `exists_hasShapiroKummer_of_inertia_fixes`: `K̄ · F_n` is
+`L_{Δ_n}` (`levelField_geomTateLevel`), and the inertia kernel fixes the `p^m`-th roots of `a`,
+as `p^m` divides `div a` (`inertia_fixes_of_mem_divisibleUnits`). -/
 theorem exists_hasShapiroKummer_of_zsmul_eq (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g) {n : ℕ}
     (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -240,116 +230,18 @@ theorem exists_hasShapiroKummer_of_zsmul_eq (hF : IsCurveFunctionField K F)
     ∃ v : (levelEdgeCoeffs p s χ (gammaLevel ρ (p ^ n)) m hρ hχ hq).V,
       HasShapiroKummer s χ hD hρ hχ _ hq (inr_mem_gammaLevel n) ζ m v
         ((a : coverGeomField f p n) : Ω F) := by
-  have := totallyDisconnectedSpace_geomKernel ρ hD
   have hm : p ^ m ≠ 0 := pow_ne_zero _ (Fact.out : p.Prime).ne_zero
   have : NeZero (p ^ m) := ⟨hm⟩
-  set H := gammaLevel ρ (p ^ n)
-  set V := geomStab s H with hVdef
-  have hVc : IsClosed (V : Set (GeomProP K F p)) := isClosed_geomStab s hρ _ hq
-  have hVeq : levelField V = coverGeomFieldF f p n := by
-    rw [hVdef, geomStab_gammaLevel s n, levelField_geomTateLevel p hF f hcont hres n hab,
+  have hVeq : levelField (geomStab s (gammaLevel ρ (p ^ n))) = coverGeomFieldF f p n := by
+    rw [geomStab_gammaLevel s n, levelField_geomTateLevel p hF f hcont hres n hab,
       coverGeomFieldF_eq]
-  have hfixV : (levelField V).fixingSubgroup = geomPreimage K F p V :=
-    fixingSubgroup_levelField V hVc
-  have hμ : ∀ z : Ω F, z ^ (p ^ m) = 1 → z ∈ levelField V := fun z hz ↦
-    constants_mem_levelField V ⟨z, (mem_algebraicClosure_iff' (F := K)).mpr
-      ⟨Polynomial.X ^ (p ^ m) - Polynomial.C 1, Polynomial.monic_X_pow_sub_C _ hm, by simp [hz]⟩⟩
-  -- the Kummer character `κ` of `a` on `Gal(Ω/L_{Δ_n})`, and a root `α`
-  let a' : (levelField V)ˣ := Units.map (coverLevelEquiv hVeq).toMonoidHom a
-  let κ := Standard.KummerFixing.kummerChar (levelField V) hm hμ a'
   obtain ⟨α, hα⟩ := IsAlgClosed.exists_pow_nat_eq ((a : coverGeomField f p n) : Ω F)
     (Nat.pos_of_ne_zero hm)
-  have hα0 : α ≠ 0 := by
-    rintro rfl
-    rw [zero_pow hm] at hα
-    exact (show ((a : coverGeomField f p n) : Ω F) ≠ 0 by simp) hα.symm
-  -- its discrete logarithm `ψ₀` to the base `ζ_m`
-  let Z := zpowHom (ζ m) hζ.pow_eq_one
-  have hZ : Function.Injective Z := by
-    refine (injective_iff_map_eq_one Z).mpr fun x hx ↦ ?_
-    have h1 : ζ m ^ (Multiplicative.toAdd x).val = 1 := by
-      rw [← coe_zpowHom (ζ m) hζ.pow_eq_one, hx, Units.val_one]
-    rw [hζ.pow_eq_one_iff_dvd] at h1
-    exact Multiplicative.toAdd.injective
-      (((ZMod.val_eq_zero _).mp (Nat.eq_zero_of_dvd_of_lt h1 (ZMod.val_lt _))).trans
-        toAdd_one.symm)
-  have hκZ : ∀ σ, κ σ ∈ Z.range := by
-    intro σ
-    have h1 : (κ σ : Ω F) ^ (p ^ m) = 1 := by
-      rw [← Units.val_pow_eq_pow_val, Standard.KummerFixing.kummerChar_pow_eq_one, Units.val_one]
-    obtain ⟨i, hi, hζi⟩ := hζ.eq_pow_of_pow_eq_one h1
-    refine ⟨Multiplicative.ofAdd (i : ZMod (p ^ m)), Units.ext ?_⟩
-    rw [coe_zpowHom, toAdd_ofAdd, ZMod.val_natCast_of_lt hi, hζi]
-  let ψ₀ : (levelField V).fixingSubgroup →* Multiplicative (ZMod (p ^ m)) :=
-    (MonoidHom.ofInjective hZ).symm.toMonoidHom.comp (κ.codRestrict Z.range hκZ)
-  have hψ₀ : ∀ σ, Z (ψ₀ σ) = κ σ := fun σ ↦
-    MonoidHom.apply_ofInjective_symm hZ ⟨κ σ, hκZ σ⟩
-  -- transported to `geomPreimage Δ_n`: continuous, and trivial on inertia
-  let e₁ : geomPreimage K F p V ≃* (levelField V).fixingSubgroup :=
-    (MulEquiv.subgroupCongr hfixV).symm
-  let ψ : geomPreimage K F p V →* Multiplicative (ZMod (p ^ m)) := ψ₀.comp e₁.toMonoidHom
-  have hψ : ∀ (σ : geomPreimage K F p V) {β : Ω F},
-      β ^ (p ^ m) = ((a : coverGeomField f p n) : Ω F) →
-        (Z (ψ σ) : Ω F) = (σ : Gal(Ω F/F)) β / β := fun σ β hβ ↦ by
-    change (Z (ψ₀ (e₁ σ)) : Ω F) = _
-    rw [hψ₀]
-    exact Standard.KummerFixing.coe_kummerChar_apply a' (e₁ σ) hβ
-  have hψker : ∀ σ : geomPreimage K F p V, (σ : Gal(Ω F/F)) α = α → ψ σ = 1 := fun σ h ↦
-    hZ (Units.ext (by rw [hψ σ hα, h, div_self hα0, map_one, Units.val_one]))
-  have hψc : Continuous ψ := by
-    refine continuous_of_continuousAt_one ψ ?_
-    rw [ContinuousAt, nhds_discrete (Multiplicative (ZMod (p ^ m))), Filter.tendsto_pure,
-      map_one]
-    have hU : IsOpen ((MulAction.stabilizer Gal(Ω F/F) α).comap (geomPreimage K F p V).subtype :
-        Set (geomPreimage K F p V)) :=
-      (stabilizer_isOpen_of_isIntegral α).preimage continuous_subtype_val
-    exact Filter.eventually_of_mem (hU.mem_nhds (one_mem _)) fun σ hσ ↦ hψker σ hσ
-  have hkill : ∀ (σ : Gal(Ω F/F)) (hσ : σ ∈ geomPreimage K F p V), σ ∈ inertiaSet K F →
-      ψ ⟨σ, hσ⟩ = 1 := fun σ hσ hI ↦ hψker _
+  exact exists_hasShapiroKummer_of_inertia_fixes s χ hD hρ hχ _ hq (inr_mem_gammaLevel n) hF hg
+    ζ hζ (Units.map (coverLevelEquiv hVeq).toMonoidHom a) hα
     (inertia_fixes_of_mem_divisibleUnits hE a (fun R ↦ by
       rw [← hDa, AlgebraicGeometry.WeilDivisor.coeff_zsmul]
-      exact dvd_mul_right _ _) hα σ
-      (Subgroup.le_topologicalClosure _ (Subgroup.subset_normalClosure hI)))
-  -- it factors through `Δ_n`
-  obtain ⟨χ', hχ'c, hχ'⟩ := exists_comp_geomPreimageProj V
-    (IsPGroup.of_card (n := m) (by simp)) hVc ψ hψc hkill
-  -- `Δ_n ≅ Δ_H`, as `Δ` is centre-free
-  have hinj := OuterPullback.incl_injective ρ (center_geomProP_eq_bot hF hg p)
-  let j : V →* levelStab s H := inclK.subgroupComap (levelStab s H)
-  have hj : Function.Bijective j :=
-    ⟨fun x y hxy ↦ Subtype.ext (MonoidHom.rangeRestrict_injective_iff.mpr hinj
-      (congrArg Subtype.val hxy)),
-      MonoidHom.subgroupComap_surjective _ _ (MonoidHom.rangeRestrict_surjective _)⟩
-  have hjc : Continuous j :=
-    (((OuterPullback.continuous_incl ρ).comp continuous_subtype_val).subtype_mk _).subtype_mk _
-  have : CompactSpace V := isCompact_iff_compactSpace.mp hVc.isCompact
-  have : T2Space (geomKernel ρ) := IsTopologicalGroup.t2Space_iff_one_closed.mpr (by
-    rw [← connectedComponent_eq_singleton]
-    exact isClosed_connectedComponent)
-  have hjq : Topology.IsQuotientMap j := .of_surjective_continuous hj.2 hjc
-  let e := MulEquiv.ofBijective j hj
-  let χ'' : levelStab s H →* Multiplicative (ZMod (p ^ m)) := χ'.comp e.symm.toMonoidHom
-  have hχ''j : ∀ x, χ'' (j x) = χ' x := fun x ↦ by
-    change χ' (e.symm (e x)) = χ' x
-    rw [MulEquiv.symm_apply_apply]
-  have hχ''c : Continuous χ'' := hjq.continuous_iff.mpr (by
-    rw [show (χ'' ∘ j) = χ' from funext hχ''j]
-    exact hχ'c)
-  -- `v = Sh⁻¹(χ'')`
-  refine ⟨(levelShapiro p s χ H m hρ hχ hq (inr_mem_gammaLevel n)).symm
-    (Additive.ofMul ⟨χ'', hχ''c⟩), fun β hβ σ hσ ↦ ?_⟩
-  have hβ0 : β ≠ 0 := by
-    rintro rfl
-    rw [zero_pow hm] at hβ
-    exact (show ((a : coverGeomField f p n) : Ω F) ≠ 0 by simp) hβ.symm
-  have hval : stabValue s χ hD hρ hχ H hq (inr_mem_gammaLevel n) m
-      ((levelShapiro p s χ H m hρ hχ hq (inr_mem_gammaLevel n)).symm
-        (Additive.ofMul ⟨χ'', hχ''c⟩)) σ hσ = Multiplicative.toAdd (ψ ⟨σ, hσ⟩) := by
-    unfold stabValue
-    rw [AddEquiv.apply_symm_apply, toMul_ofMul]
-    change Multiplicative.toAdd (χ'' (j (geomPreimageProj V ⟨σ, hσ⟩))) = _
-    rw [hχ''j, ← MonoidHom.comp_apply, hχ']
-  rw [hval, ← coe_zpowHom (ζ m) hζ.pow_eq_one, hψ ⟨σ, hσ⟩ hβ, div_mul_cancel₀ _ hβ0]
+      exact dvd_mul_right _ _) hα)
 
 end Shapiro
 

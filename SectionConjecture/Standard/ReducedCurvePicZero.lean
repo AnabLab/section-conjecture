@@ -1,5 +1,7 @@
 import SectionConjecture.Standard.Jacobian
 import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.Euler
+import SectionConjecture.Curves.Places
+import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 
 /-!
 # `Pic⁰` of a reduced curve and the genera of its components (N2 of the split of S1)
@@ -11,7 +13,10 @@ normal models uses two standard facts:
 * N2a `ReducedCurve.sum_h1_le`: `Σ_v h¹(𝒪_{C_v}) ≤ h¹(𝒪_X)`;
 * N2b `ReducedCurve.exists_picZero_splitting`: if equality holds, pulling back along the `ν_v`
   identifies `Pic⁰(X)` with `∏_v Pic⁰(C_v)`, with sections `ψ_v`, compatibly with automorphisms
-  of `X` that fix a component.
+  of `X` that fix a component;
+* N9 `ReducedCurve.euler_eq_one_sub_h1`: `χ(𝒪_X) = 1 − h¹(𝒪_X)`;
+* N10 `SmoothProjCurve.euler_eq_one_sub_genus`: `χ(𝒪_C) = 1 − g` for a smooth projective curve
+  `C` whose function field has genus `g`.
 
 `X` is the special fibre of a normal model of `D_E` whose components are the valuations `w_i`;
 equality holds by the constancy of the Euler characteristic and `Σ g(κ(w_i)) = g`.
@@ -48,11 +53,10 @@ abbrev h1 (Y : SchFT κ) : ℕ :=
 curve over an algebraically closed field `κ`, with normalizations `ν_v : C_v → X` of its
 components. Then `Σ_v h¹(𝒪_{C_v}) ≤ h¹(𝒪_X)`.
 
-Proof in the literature. Let `ν : X̃ = ⊔ C_v → X`. The sequence `0 → 𝒪_X → ν_* 𝒪_{X̃} → Q → 0`
-with `Q` of finite length `δ` gives `h¹(𝒪_X) = Σ_v h¹(𝒪_{C_v}) + δ − #V + 1`, as `h⁰(𝒪_X) = 1`
-(`X` reduced, connected, proper over `κ` algebraically closed). Since `X` is connected, the
-components meet in at least `#V − 1` points, each contributing to `δ`: Q. Liu, *Algebraic
-Geometry and Arithmetic Curves*, Oxford, 2002, §7.5, Proposition 5.4. -/
+Proof in the literature. Let `ν : X̃ = ⊔ C_v → X`. In the sequence
+`0 → 𝒪_X → ν_* 𝒪_{X̃} → Q → 0` the cokernel `Q` has finite support, so `H¹(X, Q) = 0` and
+`H¹(X, 𝒪_X) → H¹(X, ν_* 𝒪_{X̃}) = ⊕_v H¹(C_v, 𝒪_{C_v})` is onto, as `ν` is finite. This is the
+argument of The Stacks Project, Tag 0CE3. -/
 theorem sum_h1_le [IsAlgClosed κ] [IsProper X.π] [IsReduced X.X] [ConnectedSpace X.X]
     (hd : topologicalKrullDim X.X = 1) (ν : ∀ v, (C v).toSFT ⟶ X) (hν : IsNormalization ν) :
     ∑ v, h1 (C v).toSFT ≤ h1 X := by
@@ -69,13 +73,14 @@ there are homomorphisms `φ_v : D → D_v` and `ψ_v : D_v → D` such that:
   of the universal family along `α` (normalized at `x`), then `φ_v a = φ_v` and `a ψ_v = ψ_v`.
 
 Proof in the literature. Pullback along `ν : ⊔ C_v → X` is onto `∏ Pic⁰(C_v)`, and its kernel is
-a connected affine group of dimension `δ − #V + 1 = h¹(𝒪_X) − Σ_v h¹(𝒪_{C_v}) = 0`: S. Bosch,
-W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer, 1990, §9.2, Proposition 9 and
-Example 8; Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford, 2002, §7.5, Lemma 5.18.
-So `(φ_v)_v : D → ∏ D_v` is an isomorphism, functorially in the parameter scheme, and `ψ_v` is its
-inverse on the `v`-th factor. An automorphism `α` permutes the components, and fixes the
-component of `v` if `α ∘ ν_v = ν_v`; so `φ_w a ψ_v = φ_{α(w)} ψ_v = 0` for `w ≠ v`, and
-`φ_v a ψ_v = 1`.
+a smooth connected affine group of dimension `h¹(𝒪_X) − Σ_v h¹(𝒪_{C_v}) = 0`: S. Bosch,
+W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer, 1990, §9.2, Corollary 11 (and
+Proposition 9, Example 8). So `(φ_v)_v : D → ∏ D_v` is an isomorphism, functorially in the
+parameter scheme, and `ψ_v` is its inverse on the `v`-th factor. An automorphism `α` permutes the
+components and induces isomorphisms `β_w : C_w → C_{α(w)}` with `α ν_w = ν_{α(w)} β_w`, so
+`φ_w a = β_w^* φ_{α(w)}` as maps `D → D_w`. If `α ∘ ν_v = ν_v`, then `α(v) = v` and `β_v = 1`, so
+`φ_v a = φ_v`; and for `w ≠ v` also `α(w) ≠ v`, so `φ_w a ψ_v = β_w^* φ_{α(w)} ψ_v = 0`. Hence
+`a ψ_v = Σ_w ψ_w φ_w a ψ_v = ψ_v`.
 
 Searched Mathlib, TauCeti and openai/math: openai/math represents `Pic⁰` of geometrically
 integral projective curves only (`PicCore.Picard.exists_rep`). TauCeti has numerical Picard groups
@@ -99,4 +104,44 @@ theorem exists_picZero_splitting [IsAlgClosed κ] [IsProper X.π] [IsReduced X.X
         ν v ≫ α = ν v → a ≫ φ v = φ v ∧ ψ v ≫ a = ψ v := by
   sorry
 
+/-- **Standard result.** (N9 of the split of S1, #1977.) Let `X` be a reduced connected proper
+curve over an algebraically closed field `κ`. Then `χ(𝒪_X) = 1 − h¹(𝒪_X)`.
+
+Proof in the literature. `hⁱ(𝒪_X) = 0` for `i ≥ 2` since `X` has dimension `1` (Grothendieck's
+vanishing theorem: R. Hartshorne, *Algebraic Geometry*, Springer GTM 52, 1977, III,
+Theorem 2.7). `Γ(X, 𝒪_X)` is a finite `κ`-algebra (A. Grothendieck, J. Dieudonné, EGA III₁,
+Théorème 3.2.1), reduced, and without nontrivial idempotents as `X` is connected; so it is a
+finite field extension of `κ`, that is `κ`, and `h⁰(𝒪_X) = 1`.
+
+In the split of S1 it turns the constancy of `χ` (`Standard.euler_specialFibre_eq`) into
+`h¹(𝒪_{𝒳_s}) = g`, and, with N10, `h¹(𝒪_{C_v})` into the genus of `κ(v)`. -/
+theorem euler_eq_one_sub_h1 [IsAlgClosed κ] [IsProper X.π] [IsReduced X.X] [ConnectedSpace X.X]
+    (hd : topologicalKrullDim X.X = 1) :
+    (RingSh.free X.X.𝒪 Unit).euler X.π = 1 - (h1 X : ℤ) := by
+  sorry
+
 end SectionConjecture.ReducedCurve
+
+namespace SectionConjecture.SmoothProjCurve
+
+open AlgebraicGeometry CategoryTheory Limits OAI.NumberTheory.Transcendence
+open OAI.AlgebraicGeometry.FunctionFieldBSD
+
+/-- **Standard result.** (N10 of the split of S1, #1977.) Let `C` be a smooth projective
+geometrically integral curve over a field `K` with function field `F` (through the flat
+monomorphism `η`). Then `χ(𝒪_C) = 1 − g(F)`.
+
+Proof in the literature. `h⁰(𝒪_C) = 1` as `C` is geometrically integral and proper, and
+`hⁱ(𝒪_C) = 0` for `i ≥ 2` (Grothendieck vanishing). By the Riemann–Roch theorem on `C`,
+`ℓ(D) − h¹(𝒪_C(D)) = deg D + 1 − h¹(𝒪_C)` for divisors `D` on `C`, which are the divisors of `F/K`
+as `C` is regular and proper (R. Hartshorne, *Algebraic Geometry*, Springer GTM 52, 1977, IV,
+Theorem 1.3, and II, §6). Since `h¹(𝒪_C(D)) = 0` for `deg D` large, `h¹(𝒪_C)` is the maximum of
+`deg D + 1 − ℓ(D)`, which is the genus `TauCeti.genus K F` (H. Stichtenoth, *Algebraic Function
+Fields and Codes*, Springer GTM 254, 2009, Definition 1.4.15 and Theorem 1.5.15). -/
+theorem euler_eq_one_sub_genus {K : Type} [Field K] (C : SmoothProjCurve K) {F : Type} [Field F]
+    [Algebra K F] (η : SAV.spec K F ⟶ C.toOver) (hη : Flat η.left ∧ Mono η.left)
+    (hF : IsCurveFunctionField K F) :
+    (RingSh.free C.toSFT.X.𝒪 Unit).euler C.toSFT.π = 1 - (TauCeti.genus K F : ℤ) := by
+  sorry
+
+end SectionConjecture.SmoothProjCurve
