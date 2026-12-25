@@ -1,4 +1,5 @@
 import SectionConjecture.Curves.BranchPlaces
+import SectionConjecture.Standard.ValuationInertia
 
 /-!
 # Projection to the projective line and inertia in a tower of function fields
@@ -60,27 +61,6 @@ theorem exists_liesOver_of_liesOver_intermediate [CharZero K]
       rw [IsScalarTower.algebraMap_apply K T F, ← IsScalarTower.algebraMap_apply T F (Ω F)]
       exact (h _).mpr (.inr (P.ord_algebraMap a).ge)⟩
   exact ⟨Place.ofWC Q, fun x ↦ Q.mem_iff_ord_nonneg (f := x)⟩
-
-/-- An element of the decomposition group is inertial iff it moves every integral element by a
-nonunit. -/
-theorem mem_inertiaSubgroup_iff_sub_mem_nonunits {E L : Type*}
-    [Field E] [Field L] [Algebra E L] {W : ValuationSubring L}
-    (τ : decompositionSubgroup E W) :
-    τ ∈ inertiaSubgroup E W ↔ ∀ x : W, τ.val (x : L) - (x : L) ∈ W.nonunits := by
-  rw [inertiaSubgroup, MonoidHom.mem_ker, RingEquiv.ext_iff]
-  constructor
-  · intro h x
-    have hx : residue W (τ • x) = residue W x := by
-      rw [ResidueField.residue_smul]
-      exact h (residue W x)
-    rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, ← coe_mem_nonunits_iff] at hx
-    exact hx
-  · intro h x
-    obtain ⟨y, rfl⟩ := residue_surjective x
-    change τ • residue W y = residue W y
-    rw [← ResidueField.residue_smul, ← sub_eq_zero, ← map_sub,
-      residue_eq_zero_iff, ← coe_mem_nonunits_iff]
-    exact h y
 
 include hKTF in
 /-- An automorphism over the curve field that restricts to inertia above an intermediate place

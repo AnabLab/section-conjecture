@@ -145,6 +145,21 @@ instance RootsCoeff.instTopologicalSpace (n : ℕ) : TopologicalSpace (RootsCoef
 
 instance RootsCoeff.instDiscreteTopology (n : ℕ) : DiscreteTopology (RootsCoeff Kb n) := ⟨rfl⟩
 
+variable (K : Type) [Field K] [Algebra K Kb]
+
+/-- `μ_n(K̄)` is a discrete `Gal(K̄/K)`-module: a root of unity lies in a finite extension of
+`K`, whose fixing subgroup is open. -/
+instance RootsCoeff.continuousSMul [Algebra.IsAlgebraic K Kb] (n : ℕ) :
+    ContinuousSMul Gal(Kb/K) (RootsCoeff Kb n) := by
+  refine continuousSMul_iff_stabilizer_isOpen.mpr fun x ↦ ?_
+  let E := IntermediateField.adjoin K {((x.toMul : Kbˣ) : Kb)}
+  have : FiniteDimensional K E :=
+    IntermediateField.adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral _)
+  refine Subgroup.isOpen_mono (fun σ hσ ↦ ?_) E.fixingSubgroup_isOpen
+  have h := (IntermediateField.mem_fixingSubgroup_iff _ _).mp hσ _
+    (IntermediateField.mem_adjoin_simple_self K _)
+  exact Additive.toMul.injective (Subtype.ext (Units.ext h))
+
 end RootsCoeff
 
 section Sequence

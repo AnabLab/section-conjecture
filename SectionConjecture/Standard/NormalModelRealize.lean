@@ -1,4 +1,5 @@
 import SectionConjecture.Foundations.CurveNormalModel
+import SectionConjecture.Foundations.GaussValuation
 import SectionConjecture.Curves.Hurwitz
 import SectionConjecture.Curves.Places
 import SectionConjecture.Standard.NormalizationModel
@@ -58,7 +59,12 @@ Searched Mathlib, TauCeti and openai/math. TauCeti has Krull–Akizuki without s
 (`TauCeti.IsIntegralClosure.isDedekindDomain`), Mathlib the localization of integral closures
 (`IsLocalization.integralClosure`), and this repository extensions of a valuation in a finite
 extension (`Foundations/FundamentalInequality.lean`). None has the Gauss valuation of `K(f)` in this
-form, or the statement. -/
+form, or the statement.
+
+Proof: from `GaussValuation.transcendental_of_transcendental_residue`,
+`GaussValuation.isDiscreteValuationRing_of_transcendental_residue`,
+`GaussValuation.mem_of_isIntegral_adjoin` and `GaussValuation.exists_mul_eq_of_mem`, with the
+finiteness of `F / K(f)` from TauCeti's `IsFunctionField.finiteDimensional_adjoin`. -/
 theorem ValuationSubring.eq_localization_integralClosure [Algebra O F] [IsScalarTower O K F]
     [IsDiscreteValuationRing O] (hF : IsCurveFunctionField K F) (v : ValuationSubring F)
     (hv : v.comap (algebraMap K F) = O) (f : F) (hfv : f ∈ v)
@@ -68,7 +74,15 @@ theorem ValuationSubring.eq_localization_integralClosure [Algebra O F] [IsScalar
       (∀ a ∈ integralClosure (Algebra.adjoin O {f}) F, a ∈ v) ∧
       ∀ x ∈ v, ∃ a ∈ integralClosure (Algebra.adjoin O {f}) F,
         ∃ s ∈ integralClosure (Algebra.adjoin O {f}) F, v.valuation s = 1 ∧ x * s = a := by
-  sorry
+  have hfK := GaussValuation.transcendental_of_transcendental_residue hv hfv hf
+  have : Algebra.EssFiniteType K F := IntermediateField.fg_top_iff.mp hF.fg
+  have : FiniteDimensional (IntermediateField.adjoin K {f}) F :=
+    (TauCeti.isFunctionField_iff_trdeg_eq_one.mpr hF.trdeg_eq_one).finiteDimensional_adjoin hfK
+  have : Algebra.IsAlgebraic (IntermediateField.adjoin K {f}) F :=
+    Algebra.IsAlgebraic.of_finite _ F
+  exact ⟨hfK, GaussValuation.isDiscreteValuationRing_of_transcendental_residue hv hfv hf,
+    fun a ha ↦ GaussValuation.mem_of_isIntegral_adjoin hv hfv ha,
+    fun x hx ↦ GaussValuation.exists_mul_eq_of_mem hv hfv hf hx⟩
 
 namespace SmoothProjCurve
 

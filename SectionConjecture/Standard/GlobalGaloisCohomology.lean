@@ -142,19 +142,6 @@ variable {K : Type} [Field K] (Kb : Type) [Field Kb]
 
 variable (K) [Algebra K Kb]
 
-/-- `μ_n(K̄)` is a discrete `Gal(K̄/K)`-module: a root of unity lies in a finite extension of
-`K`, whose fixing subgroup is open. -/
-instance RootsCoeff.continuousSMul [Algebra.IsAlgebraic K Kb] (n : ℕ) :
-    ContinuousSMul Gal(Kb/K) (RootsCoeff Kb n) := by
-  refine continuousSMul_iff_stabilizer_isOpen.mpr fun x ↦ ?_
-  let E := IntermediateField.adjoin K {((x.toMul : Kbˣ) : Kb)}
-  have : FiniteDimensional K E :=
-    IntermediateField.adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral _)
-  refine Subgroup.isOpen_mono (fun σ hσ ↦ ?_) E.fixingSubgroup_isOpen
-  have h := (IntermediateField.mem_fixingSubgroup_iff _ _).mp hσ _
-    (IntermediateField.mem_adjoin_simple_self K _)
-  exact Additive.toMul.injective (Subtype.ext (Units.ext h))
-
 /-- The `n`-th roots of unity of `K_S`, the fixed field of `ramKernel`, as a discrete
 `G_{K,S}`-module: the invariants of `ramKernel` in `μ_n(K̄)`. If every prime factor of `n` lies
 in `S`, this is all of `μ_n(K̄)`: `Xⁿ - 1` is separable modulo every prime not dividing `n`, so

@@ -109,6 +109,27 @@ private theorem divide_primary (hp : p.Prime) {d : ℕ} (hd : d ≠ 0)
   · rw [mul_smul, smul_comm m i, he, hy]
   · rw [smul_comm, hy', smul_zero]
 
+/-- Every invariant is divisible by the class formation prime, including invariants
+whose orders have other prime factors. -/
+theorem IsPClassFormation.surjective_nsmul (h : IsPClassFormation p C inv)
+    (hp : p.Prime) (U : Subgroup G) (hU : IsOpen (U : Set G)) :
+    Function.Surjective (fun x : cohSub U C 2 ↦ p • x) := by
+  intro x
+  have hx : IsOfFinAddOrder (inv U x) := by
+    have : Fact (0 < (1 : ℚ)) := ⟨zero_lt_one⟩
+    refine QuotientAddGroup.induction_on (inv U x) fun q ↦ ?_
+    exact AddCircle.isOfFinAddOrder_iff_exists_rat_eq_div.mpr ⟨q, by simp⟩
+  obtain ⟨n, hn, hn'⟩ := hx.exists_nsmul_eq_zero
+  obtain ⟨e, m, hm, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hn.ne' p hp.ne_one
+  rw [mul_smul] at hn'
+  obtain ⟨b, hb, hb'⟩ := divide_primary hp hp.ne_zero _ e hn'
+  obtain ⟨y, hy⟩ := h.inv_surjective_pPrimary U hU _ hb'
+  have hy' : p • y = m • x := h.inv_injective U hU (by rw [map_nsmul, hy, hb, map_nsmul])
+  obtain ⟨i, j, hij⟩ := bezout_nsmul (A := cohSub U C 2) (hp.coprime_iff_not_dvd.mpr hm)
+  refine ⟨i • x + j • y, ?_⟩
+  change p • (i • x + j • y) = x
+  rw [smul_add, smul_comm p i, smul_comm p j, hy', hij]
+
 omit [IsTopologicalGroup G] in
 variable (G) in
 private theorem cyclic_id_zero (n : ℕ) : n • 𝟙 (trivialZMod G n) = 0 := by

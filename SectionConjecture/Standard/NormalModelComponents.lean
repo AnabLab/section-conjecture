@@ -1,6 +1,8 @@
+import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.FlatMono
 import SectionConjecture.Foundations.CurveNormalModel
 import SectionConjecture.Foundations.FundamentalInequality
 import SectionConjecture.Standard.NormalModelRealize
+import SectionConjecture.Standard.NormalModelStalk
 import TauCeti.FieldTheory.FunctionField.Basic
 
 /-!
@@ -12,12 +14,15 @@ The local algebra of normal models of curves over a discrete valuation ring `O`,
 
 * `NormalModel.exists_isComponentPoint_specializes`, `NormalModel.finite_setOf_isComponentPoint`
   (proved): the components cover the special fibre, and there are finitely many.
-* N6.1 `NormalModel.exists_isComponentValuation`: the local ring at the generic point of a component
-  is a discrete valuation ring of `F` over `O`.
-* N6.2 `NormalModel.isFunctionField_residueField`: its residue field is a function field of one
-  variable over the residue field of `O`.
+* N6.1 `NormalModel.exists_isComponentValuation` (proved): the local ring at the generic point of a
+  component is a discrete valuation ring of `F` over `O`.
+* N6.2 `NormalModel.isFunctionField_residueField` (proved): its residue field is a function field of
+  one variable over the residue field of `O`.
 * `NormalModel.eq_of_isComponentValuation` (proved): a valuation belongs to one component only.
--/
+* N1b.3b `NormalModel.isComponentPoint_iff_not_isClosed`: the generic points of the components are
+  the points of the special fibre that are not closed.
+* N1b.3c `NormalModel.isComponentValuation_of_hom`: a morphism of models preserves the valuation of
+  a component that it does not contract. -/
 
 noncomputable section
 
@@ -84,49 +89,20 @@ theorem NormalModel.exists_isComponentPoint_specializes (x : 𝒳.sch.left)
 
 end Topology
 
-/-- **Standard result.** (N6.1 of the split of S1, #1977.) Let `O` be a discrete valuation ring, `X`
-a smooth projective curve over its fraction field `K` with function field `F`, `𝒳` a normal model of
-`X` over `O`, and `ξ` the generic point of a component of the special fibre. Then the local ring
-`𝒪_{𝒳,ξ}` is a (discrete) valuation ring `v` of `F` with `v ∩ K = O`.
-
-Proof in the literature. Let `π` be a uniformizer of `O`. The prime ideal of `ξ` is minimal over
-`(π)`, and `π ≠ 0` in the local rings of the integral scheme `𝒳`, which is flat over `O`. So
-`𝒪_{𝒳,ξ}` has dimension `1` by Krull's principal ideal theorem (H. Matsumura, *Commutative Ring
-Theory*, Cambridge, 1986, Theorem 13.5). It is noetherian and normal, hence a discrete valuation
-ring (ibid., Theorem 11.2), with fraction field `F`; it contains `O`, and `ξ` lies over the closed
-point, so `v ∩ K = O`. See Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford, 2002, §8.3.
-
-Searched Mathlib, TauCeti, openai/math and this repository. openai/math has that the local rings of
-a normal scheme at points of codimension `1` are discrete valuation rings
-(`NumericalDimensionOne.dvr_at_prime_divisor`), and this repository the case of the special fibre of
-a smooth model (`PartI/SpecialFibreStalk.lean`, `exists_valuationSubring`). -/
-theorem NormalModel.exists_isComponentValuation [IsDiscreteValuationRing O] (𝒳 : X.NormalModel O)
-    (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left) (ξ : 𝒳.sch.left)
-    (hξ : 𝒳.IsComponentPoint ξ) :
-    ∃ v : ValuationSubring F, v.comap (algebraMap K F) = O ∧ 𝒳.IsComponentValuation η v ξ := by
-  sorry
-
-/-- **Standard result.** (N6.2 of the split of S1, #1977.) Let `O` be a discrete valuation ring, `X`
-a smooth projective curve over its fraction field `K` with function field `F`, `𝒳` a normal model of
-`X` over `O`, and `v` the valuation ring of a component of the special fibre. Then the residue field
-`κ(v)` is a function field of one variable over the residue field `κ(O)`.
-
-Proof in the literature. `κ(v) = κ(ξ)`, for `ξ` the generic point of the component, is the function
-field of the component with its reduced structure, an integral scheme of finite type over `κ(O)`. It
-has dimension `1`, since the special fibre of a flat model of a curve is equidimensional of
-dimension `1`: Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford, 2002, §4.4,
-Proposition 4.16. The function field of an integral scheme of finite type of dimension `1` is a
-function field of one variable (ibid., §2.5, Proposition 5.19).
-
-Searched Mathlib, TauCeti, openai/math and this repository. TauCeti has the last step
-(`TauCeti.AlgebraicGeometry.isFunctionField_functionField_iff`), and this repository the case of the
-special fibre of a smooth model (`PartI/SpecialFibreStalk.lean`, `exists_valuationSubring`). -/
-theorem NormalModel.isFunctionField_residueField [IsDiscreteValuationRing O] (𝒳 : X.NormalModel O)
-    (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left) {v : ValuationSubring F}
-    (hv : v.comap (algebraMap K F) = O) {ξ : 𝒳.sch.left} (h : 𝒳.IsComponentValuation η v ξ) :
-    letI := FundamentalInequality.residueAlgebra hv
-    TauCeti.IsFunctionField (ResidueField O) (ResidueField v) := by
-  sorry
+/-- The generic point `Spec F → 𝒳` of a normal model is dominant, since it is flat. -/
+theorem NormalModel.isDominant_genericPoint [IsFractionRing O K] (𝒳 : X.NormalModel O)
+    (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left) : IsDominant (𝒳.genericPoint η) := by
+  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap O K))) :=
+    Flat.SpecMap_iff.mpr
+      (RingHom.flat_algebraMap_iff.mpr (IsLocalization.flat K (nonZeroDivisors O)))
+  have : Flat (𝒳.genericPoint η) := by
+    have : IsIso 𝒳.generic.inv.left := inferInstanceAs (IsIso ((Over.forget _).map 𝒳.generic.inv))
+    have : Flat (pullback.fst 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (algebraMap O K)))) :=
+      inferInstance
+    exact MorphismProperty.comp_mem @Flat _ _ hη
+      (MorphismProperty.comp_mem @Flat _ _ (inferInstanceAs (Flat 𝒳.generic.inv.left)) this)
+  have : Nonempty (Spec (.of F)) := inferInstanceAs (Nonempty (PrimeSpectrum F))
+  exact Scheme.Hom.isDominant_of_flat _
 
 /-- A morphism `Spec v → 𝒳` that extends the generic point lies over `Spec v → Spec O`. -/
 theorem NormalModel.comp_hom_eq (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOver)
@@ -140,6 +116,73 @@ theorem NormalModel.comp_hom_eq (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ 
   congr 1
   ext x
   exact congr(($(Spec.map_injective h)).hom x)
+
+/-- (N6.1 of the split of S1, #1977.) Let `O` be a discrete valuation ring, `X`
+a smooth projective curve over its fraction field `K` with function field `F`, `𝒳` a normal model of
+`X` over `O`, and `ξ` the generic point of a component of the special fibre. Then the local ring
+`𝒪_{𝒳,ξ}` is a (discrete) valuation ring `v` of `F` with `v ∩ K = O`.
+
+Proof (`NormalModelStalk.exists_valuationSubring_of_isIntegrallyClosed`).
+Let `π` be a uniformizer of `O`. The prime ideal of `ξ` is minimal over `(π)`, and `π ≠ 0` in the
+local rings of the integral scheme `𝒳`, which is flat over `O`. So `𝒪_{𝒳,ξ}` has dimension `1` by
+Krull's principal ideal theorem (H. Matsumura, *Commutative Ring Theory*, Cambridge, 1986, Theorem
+13.5). It is noetherian and normal, hence a discrete valuation ring (ibid., Theorem 11.2), with
+fraction field `F`; it contains `O`, and `ξ` lies over the closed point, so `v ∩ K = O`. See Q. Liu,
+*Algebraic Geometry and Arithmetic Curves*, Oxford, 2002, §8.3. -/
+theorem NormalModel.exists_isComponentValuation [IsDiscreteValuationRing O] (𝒳 : X.NormalModel O)
+    (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left) (ξ : 𝒳.sch.left)
+    (hξ : 𝒳.IsComponentPoint ξ) :
+    ∃ v : ValuationSubring F, v.comap (algebraMap K F) = O ∧ 𝒳.IsComponentValuation η v ξ := by
+  obtain ⟨_, _⟩ := hη
+  have : IsLocallyNoetherian 𝒳.sch.left := LocallyOfFiniteType.isLocallyNoetherian 𝒳.sch.hom
+  have : IsOpenImmersion (Spec.map (CommRingCat.ofHom (algebraMap O K))) :=
+    TauCeti.isOpenImmersion_Spec_map_fractionRing O K
+  let i := pullback.fst 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (algebraMap O K)))
+  have hi : IsOpenImmersion i := inferInstance
+  have he : IsIso 𝒳.generic.inv.left :=
+    inferInstanceAs (IsIso ((Over.forget _).map 𝒳.generic.inv))
+  have : Flat (𝒳.genericPoint η) :=
+    inferInstanceAs (Flat (η.left ≫ (𝒳.generic.inv.left ≫ i :)))
+  have : Mono (𝒳.genericPoint η) :=
+    inferInstanceAs (Mono (η.left ≫ (𝒳.generic.inv.left ≫ i :)))
+  obtain ⟨v, φ, hv, hφ, hφξ, hiso⟩ :=
+    NormalModelStalk.exists_valuationSubring_of_isIntegrallyClosed O 𝒳.sch.hom ξ hξ.1 hξ.2
+      (𝒳.genericPoint η) (𝒳.genericPoint_comp_hom η)
+  exact ⟨v, hv, hξ, φ, hφ, hφξ, hiso⟩
+
+/-- (N6.2 of the split of S1, #1977.) Let `O` be a discrete valuation ring, `X`
+a smooth projective curve over its fraction field `K` with function field `F`, `𝒳` a normal model of
+`X` over `O`, and `v` the valuation ring of a component of the special fibre. Then the residue field
+`κ(v)` is a function field of one variable over the residue field `κ(O)`.
+
+See Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford, 2002, §4.4, Proposition 4.16, and
+§2.5, Proposition 5.19. The proof here is local
+(`NormalModelStalk.isFunctionField_residueField_of_isLocalization`). The transcendence degree of
+`κ(v)` over `κ(O)` is at most that of `F` over `K`, which is `1`. If it were `0`, then `𝒳` would be
+quasi-finite over `O` at the generic point of the component, and hence at its own generic point, by
+Zariski's main theorem; so `F` would be finite over `K`. -/
+theorem NormalModel.isFunctionField_residueField [IsDiscreteValuationRing O] (𝒳 : X.NormalModel O)
+    (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left) {v : ValuationSubring F}
+    (hv : v.comap (algebraMap K F) = O) {ξ : 𝒳.sch.left} (h : 𝒳.IsComponentValuation η v ξ) :
+    letI := FundamentalInequality.residueAlgebra hv
+    TauCeti.IsFunctionField (ResidueField O) (ResidueField v) := by
+  obtain ⟨-, φ, hφ, rfl, hiso⟩ := h
+  have hφO := 𝒳.comp_hom_eq η hv hφ
+  have hloc := FundamentalInequality.isLocalHom_toMap hv
+  let : Algebra O v := (FundamentalInequality.toMap hv).toAlgebra
+  have : IsLocalHom (algebraMap O v) := hloc
+  let : Algebra O F := ((algebraMap K F).comp (algebraMap O K)).toAlgebra
+  have : IsScalarTower O K F := .of_algebraMap_eq' rfl
+  have : IsScalarTower O v F := .of_algebraMap_eq' rfl
+  have key := NormalModelStalk.isFunctionField_residueField_of_isIso_stalkMap (K := K) (F := F)
+    𝒳.sch.hom φ hφO (X.isFunctionField_of_flat_mono η hη).trdeg_eq_one
+  -- the two algebra structures on `κ(v)` agree
+  have e : (inferInstance : Algebra (ResidueField O) (ResidueField v)) =
+      FundamentalInequality.residueAlgebra hv := Algebra.algebra_ext _ _ fun r => by
+    obtain ⟨o, rfl⟩ := residue_surjective r
+    exact (FundamentalInequality.residueAlgebra_algebraMap_residue hv o).symm
+  rw [← e]
+  exact key
 
 /-- A valuation is the valuation of at most one component. -/
 theorem NormalModel.eq_of_isComponentValuation (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOver)
@@ -190,5 +233,41 @@ theorem NormalModel.exists_hom_fibre [IsDiscreteValuationRing O] (𝒳 : X.Norma
   exact ⟨y, pullback.lift_snd _ _ hw, mono_of_mono y i,
     (congrArg (fun f => f.base (closedPoint (ResidueField v))) hfst).trans
       (congrArg φ.base (comap_closedPoint (residue v)))⟩
+
+/-- (N1b.3b of the split of S1, #1977.) A point `y` of the special fibre of a normal model is the
+generic point of a component if and only if it is not a closed point: every component of the special
+fibre has dimension `1`.
+
+Proof. The special fibre of a flat proper model of a curve is equidimensional of dimension `1`: Q.
+Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford, 2002, §4.4, Proposition 4.16. So the
+generic point of a component is not closed. Every other point `y` is a proper specialization of the
+generic point of a component (`NormalModel.exists_isComponentPoint_specializes`), which has
+dimension `1`, so `y` is closed.
+
+Searched Mathlib, TauCeti, openai/math and this repository. openai/math has dimension formulas for
+flat morphisms (`NumberTheory/Transcendence/Geo/Scheme/Radicial.lean`,
+`coheight_of_flat_locallyQuasiFinite`), and this repository N8 (`NormalModel.connectedSpace_fibre`),
+which gives the dimension of the special fibre, but not of each component. -/
+theorem NormalModel.isComponentPoint_iff_not_isClosed [IsDiscreteValuationRing O]
+    (𝒳 : X.NormalModel O) (y : 𝒳.sch.left) (hy : 𝒳.sch.hom.base y = closedPoint O) :
+    𝒳.IsComponentPoint y ↔ ¬ IsClosed {y} := by
+  sorry
+
+/-- (N1b.3c of the split of S1, #1977.) Let `c : 𝒳 → 𝒴` be a morphism of normal models of the same
+curve that is the identity on generic points. If `c` maps the generic point `ζ` of a component of
+the special fibre of `𝒳` to the generic point of a component of that of `𝒴`, then both components
+have the same valuation.
+
+Proof. Let `v` be the valuation of `ζ`, and `v'` that of `c(ζ)` (`exists_isComponentValuation`).
+Then `c` gives a local homomorphism `v' = 𝒪_{𝒴,c(ζ)} → 𝒪_{𝒳,ζ} = v` that is the identity on `F`. So
+`v'` is dominated by `v`, and valuation rings are maximal for domination (H. Matsumura, *Commutative
+Ring Theory*, Cambridge, 1986, §10): if `x ∈ v` were not in `v'`, then `x⁻¹`
+would be in the maximal ideal of `v'`, hence in that of `v`. -/
+theorem NormalModel.isComponentValuation_of_hom [IsDiscreteValuationRing O] {𝒳 𝒴 : X.NormalModel O}
+    (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left) (c : 𝒳.sch ⟶ 𝒴.sch)
+    (hc : 𝒳.genericPoint η ≫ c.left = 𝒴.genericPoint η) {v : ValuationSubring F} {ζ : 𝒳.sch.left}
+    (h : 𝒳.IsComponentValuation η v ζ) (hζ : 𝒴.IsComponentPoint (c.left.base ζ)) :
+    𝒴.IsComponentValuation η v (c.left.base ζ) := by
+  sorry
 
 end SectionConjecture.SmoothProjCurve

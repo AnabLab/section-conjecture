@@ -1,3 +1,5 @@
+import SectionConjecture.Standard.ClassFormation.Cyclic
+import SectionConjecture.Standard.ClassFormation.High
 import SectionConjecture.Standard.ClassFormation.Shapiro
 import SectionConjecture.Standard.ClassFormation.Shift
 
@@ -7,6 +9,9 @@ import SectionConjecture.Standard.ClassFormation.Shift
 The definitions and the statement of the class formation axioms are in
 `SectionConjecture.Standard.ClassFormation.Basic`. We use the two exact sequences
 for Ext and the compatibility of the Yoneda product with Shapiro's isomorphisms.
+Higher Ext vanishes by primary decomposition and restriction to a Sylow subgroup
+of the finite action group. The cyclic case uses Tate's cup product theorem on
+finite quotients and inflation to continuous cohomology.
 -/
 
 namespace SectionConjecture.Standard
@@ -20,6 +25,48 @@ namespace DiscreteMod
 variable {G H : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Group H]
   [TopologicalSpace H] [IsTopologicalGroup H]
 
+section
+
+variable [CompactSpace G]
+
+variable {C : DiscreteMod G} {inv : ∀ U : Subgroup G, cohSub U C 2 →+ AddCircle (1 : ℚ)}
+
+private theorem induced_two (U : OpenNormalSubgroup G) (A : Type u)
+    [AddCommGroup A] [Finite A]
+    (hC : ∀ p : ℕ, p.Prime → p ∣ Nat.card A → IsPClassFormation p C inv) :
+    Function.Bijective (alphaMap (invTop inv) (finiteCoind U A) 2 le_rfl) := by
+  refine induced_alphaMap U A 2 le_rfl hC fun p hp hd k ↦ ?_
+  have h := hC p hp hd
+  have hu := U.toOpenSubgroup.isOpen
+  exact bijective_alphaMap_two_trivialZMod _ _ (pow_pos hp.pos k) _
+    (h.inv_injective _ hu) (fun a ha ↦ h.inv_surjective_pPrimary _ hu a ⟨k, ha⟩)
+    (h.subsingleton_one _ hu)
+
+private theorem surjective_two (M : DiscreteMod G) [Finite M.obj.V]
+    (hC : ∀ p : ℕ, p.Prime → p ∣ Nat.card M.obj.V → IsPClassFormation p C inv) :
+    Function.Surjective (alphaMap (invTop inv) M 2 le_rfl) := by
+  obtain ⟨U, _, Q, _, _, f, g, w, hS⟩ := exists_finiteCoind_shortExact M
+  exact surjective_alphaMap_two_of_shortExact _ hS (induced_two U M.obj.V hC).2
+
+/-- The two passes through the long exact sequences in Milne I, proof of
+Theorem 1.8. Surjectivity holds without any higher cohomology input. -/
+theorem bijective_two_of_high (M : DiscreteMod G) [Finite M.obj.V]
+    (hC : ∀ p : ℕ, p.Prime → p ∣ Nat.card M.obj.V → IsPClassFormation p C inv)
+    (hh : ∀ p : ℕ, p.Prime → p ∣ Nat.card M.obj.V → ∀ U : Subgroup G,
+      IsOpen (U : Set G) → ∀ r : ℕ, 3 ≤ r →
+        Function.Bijective (fun x : cohSub U C r ↦ p • x)) :
+    Function.Bijective (alphaMap (invTop inv) M 2 le_rfl) ∧
+      ∀ r, 3 ≤ r → Subsingleton (Ext M C r) := by
+  refine ⟨?_, subsingleton_ext_of_high M hC hh⟩
+  obtain ⟨U, _, Q, hQ, hd, f, g, w, hS⟩ := exists_finiteCoind_shortExact M
+  have hc (p : ℕ) (hp : p.Prime) (hq : p ∣ Nat.card Q.obj.V) :=
+    hC p hp (hd p hp hq)
+  exact bijective_alphaMap_two_of_shortExact _ hS (induced_two U M.obj.V hC)
+    (subsingleton_ext_of_high Q hc (fun p hp he ↦ hh p hp (hd p hp he)) 3 le_rfl)
+    (surjective_two Q hc)
+
+end
+
 variable [CompactSpace G] [TotallyDisconnectedSpace G]
 
 /-- **Standard result.** Tate–Nakayama for a class formation, in degrees `r ≥ 2`. Let `G` be a
@@ -32,9 +79,12 @@ J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I,
 p. 25 (for `r ≥ 3` the target `H^{2-r}(G, M)^*` is zero), applied to the `p`-primary components of
 `M`, one prime at a time; it comes from Theorem 1.8 and its proof, pp. 21–24, which uses the
 Tate–Nakayama theorem for finite groups (Milne, Theorem 0.3; J.-P. Serre, *Local Fields*, IX §8).
-Piece A of the plan on issue #1768. Searched Mathlib, TauCeti, openai/math and ClassFieldTheory:
-none has class formations in this sense or the Tate–Nakayama theorem; ClassFieldTheory has the
-class-field axiom for idèle classes, without `Ext`. -/
+Piece A of the plan on issue #1768. Searched Mathlib, TauCeti, openai/math and ClassFieldTheory.
+TauCeti has Artin–Tate class formations on finite layers, `TauCeti.ClassFieldTheory.ClassFormation`
+(`NumberTheory/ClassFieldTheory/Formation/ClassFormation.lean`), with Tate's theorem `tateIso`
+(Tate cohomology of the finite layers, in every degree) and the Artin map; it has no `Ext`, no
+maps `α^r` and no Tate–Nakayama theorem for a module `M`. None of the others has class formations;
+ClassFieldTheory has the class-field axiom for idèle classes, without `Ext`. -/
 theorem bijective_alphaMap_two_and_subsingleton_ext (C : DiscreteMod G)
     (inv : ∀ U : Subgroup G, cohSub U C 2 →+ AddCircle (1 : ℚ))
     (M : Type u) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
@@ -42,7 +92,9 @@ theorem bijective_alphaMap_two_and_subsingleton_ext (C : DiscreteMod G)
     (hC : ∀ p : ℕ, p.Prime → p ∣ Nat.card M → IsPClassFormation p C inv) :
     Function.Bijective (alphaMap (invTop inv) (of G M) 2 le_rfl) ∧
       ∀ r, 3 ≤ r → Subsingleton (Ext (of G M) C r) := by
-  sorry
+  have : Finite (of G M).obj.V := ‹Finite M›
+  exact bijective_two_of_high (of G M) hC fun p hp hd ↦
+    (hC p hp hd).bijective_high_open hp
 
 section
 
