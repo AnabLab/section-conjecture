@@ -111,22 +111,6 @@ theorem Subgroup.index_eq_index_map_mul_relIndex_ker {A B : Type*} [Group A] [Gr
   rw [Subgroup.index_map, MonoidHom.range_eq_top.mpr hf, Subgroup.index_top, mul_one,
     ← Subgroup.relIndex_sup_of_normal, mul_comm, Subgroup.relIndex_mul_index le_sup_left]
 
-/-- The stabilizers of the action of a topological group on the cosets of an open subgroup are
-open. -/
-theorem isOpen_stabilizer_quotient {A : Type*} [Group A] [TopologicalSpace A]
-    [IsTopologicalGroup A] {P : Subgroup A} (hP : IsOpen (P : Set A)) (x : A ⧸ P) :
-    IsOpen (MulAction.stabilizer A x : Set A) := by
-  induction x using QuotientGroup.induction_on with
-  | H γ =>
-    have hc : Continuous fun g : A ↦ γ⁻¹ * g * γ :=
-      (continuous_const.mul continuous_id).mul continuous_const
-    refine Subgroup.isOpen_of_mem_nhds _ (Filter.mem_of_superset
-      ((hc.isOpen_preimage _ hP).mem_nhds
-        (by simp : (1 : A) ∈ (fun g : A ↦ γ⁻¹ * g * γ) ⁻¹' P)) fun g hg ↦ ?_)
-    rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff]
-    refine (QuotientGroup.eq.mpr ?_).symm
-    simpa [mul_assoc] using (show γ⁻¹ * g * γ ∈ P from hg)
-
 end Index
 
 section Shapiro
