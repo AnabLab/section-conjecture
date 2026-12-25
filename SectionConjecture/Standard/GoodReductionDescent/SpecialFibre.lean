@@ -103,17 +103,18 @@ theorem eq_of_coheight [IsIntegral Z] {η : Z} (hη : f η = closedPoint R)
   exact apply_genericPoint_ne f (h2 ▸ hη)
 
 omit [Smooth f] in
-/-- The pullback of a uniformizer is a unit exactly on the generic fibre. -/
-theorem isUnit_spCoord_iff {ϖ : R} (hϖ : Irreducible ϖ) (x : Z) :
+/-- The pullback of a nonzero element of the maximal ideal is a unit exactly on the generic
+fibre. -/
+theorem isUnit_spCoord_iff {ϖ : R} (hϖ0 : ϖ ≠ 0) (hϖ : ¬IsUnit ϖ) (x : Z) :
     IsUnit (f.spCoord ϖ x) ↔ f x ≠ closedPoint R := by
   rw [Scheme.Hom.spCoord_def, Scheme.Hom.isUnit_rawMap, Sp.raw_unit_iff, not_iff_not]
   constructor
   · intro h
-    have h0 : (f x).asIdeal ≠ ⊥ := fun h0 ↦ hϖ.ne_zero (by rwa [h0] at h)
+    have h0 : (f x).asIdeal ≠ ⊥ := fun h0 ↦ hϖ0 (by rwa [h0] at h)
     exact PrimeSpectrum.ext (IsLocalRing.eq_maximalIdeal ((f x).isPrime.isMaximal h0))
   · intro h
     rw [h]
-    exact (IsLocalRing.mem_maximalIdeal ϖ).mpr hϖ.not_isUnit
+    exact (IsLocalRing.mem_maximalIdeal ϖ).mpr hϖ
 
 open LineBundle Scheme in
 /-- **A line bundle that is trivial on the generic fibre is torsion.** The generic fibre is given
@@ -129,7 +130,7 @@ theorem exists_pow_isomorphic_one [GeometricallyConnected f] [IsIntegral Z] [Com
   have hreg := isRegularLocalRing_stalk f
   let r : Z.Raw := f.spCoord ϖ
   have hr : (1 : Z.Line).Reg r := fun x ↦ (f.regAt_spCoord ϖ x).line
-  have hru (x) : IsUnit (r x) ↔ f x ≠ closedPoint R := isUnit_spCoord_iff f hϖ x
+  have hru (x) : IsUnit (r x) ↔ f x ≠ closedPoint R := isUnit_spCoord_iff f hϖ.ne_zero hϖ.not_isUnit x
   -- a section of `P` which is a unit exactly on the generic fibre
   obtain ⟨u, hu⟩ := isomorphic_iff.mp hP.symm
   rw [mul_one] at hu
