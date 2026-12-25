@@ -84,6 +84,10 @@ The group trace is divisible before completion, with constants independent of di
 
 Three examples explain the use of the normalization, the finite-index loss in monodromy and the dependence on the locus. Two nonisomorphic conjugate curves of genus four share primitive differentials through a common quotient at every level. The tests in Proposition 7.2 remove them.
 
+### §9 · [How little information about a point on each cover suffices?](Proof-CofinalPoints.md)
+
+[Finiteness from the non-density input](Proof-CofinalPoints.md#2-the-rational-points-form-a-finite-set) · [Choice of one point and one conjugator](Proof-CofinalPoints.md#3-choose-the-point-and-the-conjugator) · [Quotient groups](Proof-CofinalPoints.md#4-why-iteration-depends-on-the-quotient)
+
 ### §§10–12 · [How to keep one projection, one closed point and one jet dimension](Proof-DivisionPoints.md)
 
 [trperiod](../manuscript/trperiod.tex) · [fxgrid](../manuscript/fxgrid.tex)
