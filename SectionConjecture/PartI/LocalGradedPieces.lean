@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.LocalPairing
+import SectionConjecture.PartI.LocalGradedMiddle
 import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialGroup
 
 /-!
@@ -159,7 +160,71 @@ theorem finrank_ker_resGeomTwist_quotient (hF : IsCurveFunctionField K F) (hg : 
         (LinearMap.ker (resGeomTwist p π k ι φ U)).subtype) =
       2 * ((1 + (genus K F - 1) * (U.comap (OuterPullback.incl _)).index) *
         (U.map (OuterPullback.proj _)).index * Module.finrank ℚ_[p] k) := by
-  sorry
+  -- `Π_v`, `U`, `G_L = H_U` and `Δ_U` are profinite
+  have : CompactSpace (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (CompactSpace Gal(AlgebraicClosure k/k))
+  have : T2Space (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+  have : TotallyDisconnectedSpace (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (TotallyDisconnectedSpace Gal(AlgebraicClosure k/k))
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated (K := K) (F := F) p hF
+  have := OuterPullback.compactSpace _ hD (continuous_localOuter p π k ι hF hπ)
+  have := OuterPullback.t2Space (ρ.comp (π.comp (Standard.decompHom ι).toMonoidHom)) hD
+  have := OuterPullback.totallyDisconnectedSpace
+    (ρ.comp (π.comp (Standard.decompHom ι).toMonoidHom)) hD
+  have : CompactSpace U := isCompact_iff_compactSpace.mp (U.isClosed_of_isOpen hU).isCompact
+  have hH := isOpen_imageSub p π k ι U hU
+  have : CompactSpace (imageSub p π k ι U) :=
+    isCompact_iff_compactSpace.mp ((imageSub p π k ι U).isClosed_of_isOpen hH).isCompact
+  have hV : IsOpen (geomSub p π k ι U : Set (GeomProP K F p)) :=
+    hU.preimage (OuterPullback.continuous_incl _)
+  have : CompactSpace (geomSub p π k ι U) :=
+    isCompact_iff_compactSpace.mp ((geomSub p π k ι U).isClosed_of_isOpen hV).isCompact
+  -- `W = H¹(Δ_U, ℚ_p(1)) ≅ V_p J` as a representation of `G_L`, with `H⁰(L, W) = H²(L, W) = 0`
+  have hW := exists_H1_geomSub_selfDual p π k ι φ hF hg hπ hφ U hU
+  obtain ⟨W, _, _, e, B, hWc, he, hB, hBχ⟩ := hW
+  have hW0 (w : W.V) (hw : ∀ h, W.ρ h w = w) : w = 0 := by
+    have h0 := eq_zero_of_forall_conjAction_H1_geomSub p π k ι φ p hF hg hπ hφ U hU (e.symm w)
+      fun u α hα ↦ e.injective (by rw [he, LinearEquiv.apply_symm_apply, hw])
+    simpa using congrArg e h0
+  have h0 (f : W.V →ₗ[ℚ_[p]] ℚ_[p]) (hf : ∀ (h : imageSub p π k ι U) (v : W.V), f (W.ρ h v) =
+      (((cyclotomicCharacter (AlgebraicClosure k) p
+        (AlgEquiv.toRingEquiv (h : Field.absoluteGaloisGroup k)) : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) *
+          f v) : f = 0 := by
+    obtain ⟨w, rfl⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      Subspace.dual_finrank_eq.symm).mp hB f
+    have hw : w = 0 := hW0 w fun h ↦ hB <| LinearMap.ext fun v ↦ by
+      have hv : W.ρ h (W.ρ h⁻¹ v) = v := by
+        have h1 : W.ρ h * W.ρ h⁻¹ = 1 := by rw [← map_mul, mul_inv_cancel, map_one]
+        exact congrArg (fun T : W.V →L[ℚ_[p]] W.V ↦ T v) h1
+      have h1 := hBχ h w (W.ρ h⁻¹ v)
+      have h2 := hf h (W.ρ h⁻¹ v)
+      rw [hv] at h1 h2
+      rw [h1, h2]
+    rw [hw, map_zero]
+  have hW2 := Standard.subsingleton_continuousCohomology_two_of_hom_cyclotomic_eq_zero p k p _ hH W
+    hWc h0
+  -- `F¹/F² ≅ E₂^{1,1} = H¹(L, W)` (Hochschild–Serre, `cd_p G_L = 2`)
+  have hE := Standard.nonempty_linearEquiv_ker_restriction_quotient (projOpen p π k ι U)
+    (surjective_projOpen p π k ι U) (inclOpen p π k ι U) (injective_inclOpen p π k ι hF hg U)
+    (range_inclOpen_eq_ker_projOpen p π k ι U) p
+    (fun A _ _ _ _ _ _ _ _ b ↦ finite_continuousCohomology_geomProP_of_isOpen hF (by omega) p _
+      hV A b)
+    (fun C _ _ _ _ _ _ _ _ a ↦ finite_continuousCohomology_absoluteGaloisGroup_of_isOpen p k _ hH
+      C a)
+    (cohomologicalDimensionLE_absoluteGaloisGroup_of_isClosed p k p _
+      ((imageSub p π k ι U).isClosed_of_isOpen hH))
+    (twistOpen p π k ι φ U 1) (continuous_twistOpen p π k ι φ hφ U)
+    (twistSub p k φ (imageSub p π k ι U) 1) (twistInflCoeff p π k ι φ U) (fun _ _ h ↦ h)
+    (fun m _ ↦ ⟨m, rfl⟩) W hWc e he
+  obtain ⟨E⟩ := hE
+  -- the local Euler characteristic formula, and `dim W = 2 g_U`
+  refine (E.finrank_eq : _).trans ?_
+  rw [finrank_continuousCohomology_one_eq_of_isOpen p k _ hH W hWc,
+    finrank_continuousCohomology_zero_eq_zero W hW0, Module.finrank_zero_of_subsingleton
+      (M := continuousCohomology 2 W), ← e.finrank_eq,
+    finrank_H1_geomSub p π k ι φ hF (by omega) U hU]
+  ring
 
 end Local
 
