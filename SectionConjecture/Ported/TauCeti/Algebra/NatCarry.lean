@@ -12,18 +12,12 @@ import Mathlib.Tactic.SplitIfs
 # Carries in addition modulo a natural number
 
 Ported from `TauCeti/Data/Nat/Carry.lean` at TauCeti revision
-`42c232351753f8efa24db70069ad189c0c6b22a0`, without `Nat.mul_div_add_mul_div_add_carry`,
-which is ported in `SectionConjecture/Ported/TauCeti/Brauer/BaseChange.lean`.
-
-This file records identities for carries in addition modulo a natural number, under
-reassociation and under multiplication between two moduli.
+`42c232351753f8efa24db70069ad189c0c6b22a0`: only `Nat.add_eq_mod_add_carry`. The lemma
+`Nat.mul_div_add_mul_div_add_carry` is ported in
+`SectionConjecture/Ported/TauCeti/Brauer/BaseChange.lean`.
 
 ## Main results
 
-* `Nat.add_div_eq_div_add_div_add_mod_add_mod_div`: the quotient of a sum is the sum of the
-  quotients plus the carry `(i % q + j % q) / q` of the remainders.
-* `Nat.carry_add_carry`: the two ways to associate a three-term sum produce the same total
-  number of carries.
 * `Nat.add_eq_mod_add_carry`: for `n = m d`, the carry of `m p + m q` modulo `n` is the carry of
   `p + q` modulo `d`.
 -/

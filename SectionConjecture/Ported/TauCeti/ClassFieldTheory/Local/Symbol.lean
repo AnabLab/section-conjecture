@@ -58,10 +58,6 @@ coefficients `TauCeti.KummerCoeff F n` of `Gal(Fˢ/F)`: on classes transported b
 * `TauCeti.ClassFieldTheory.kummerCupPairing_bil`: the pairing is scalar multiplication by the
   chosen-root coordinate.
 * `TauCeti.ClassFieldTheory.kummerCupPairing_bil_apply`: the pairing sends `(ζ ^ i, y)` to `i • y`.
-* `TauCeti.ClassFieldTheory.kummerCupPairing_flip`: the chosen-root pairing is symmetric as a
-  coefficient pairing.
-* `TauCeti.ClassFieldTheory.localSymbol_antisymm`: the chosen-root local symbol is
-  antisymmetric.
 * `TauCeti.ClassFieldTheory.muNRepCohomologyEquivTrivialFp_kummerCupPairing_cup`: through the
   chosen-root identification of `μₙ` with the trivial coefficients `ℤ/n`, the cup product along
   `kummerCupPairing ζ hζ` is the cup square `cupFp`.

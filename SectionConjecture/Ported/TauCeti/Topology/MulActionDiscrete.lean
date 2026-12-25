@@ -10,27 +10,16 @@ import Mathlib.Topology.Algebra.MulAction
 # Scalar actions on discrete spaces
 
 Ported from `TauCeti/Topology/Algebra/MulAction/Discrete.lean` at TauCeti revision
-`42c232351753f8efa24db70069ad189c0c6b22a0`.
+`42c232351753f8efa24db70069ad189c0c6b22a0`: only the first instance.
 
 Any scalar action of a discrete space on a discrete space is jointly continuous. This supplies
 the continuity hypothesis for discrete coefficient modules without requiring algebraic laws
 on the scalar action.
 
-A continuous action on a discrete space also restricts along an injective equivariant map: an
-injective map out of a discrete space into a discrete space is inducing. This gives the
-continuity of an action on a ring with the discrete topology from its continuity on a discrete
-field containing it, such as a fraction field.
-
 ## Main results
 
 * `TauCeti.continuousSMul_of_discreteTopology`: scalar actions between discrete spaces are
   continuous.
-* `MulAction.isClosed_stabilizer_set`: stabilizers of clopen sets under a continuous action are
-  closed; on a discrete space, all set stabilizers are.
-* `Function.Injective.continuousSMul_of_discreteTopology`: a continuous action on a discrete
-  space is continuous on a discrete space mapping injectively and equivariantly into it, and
-  `Function.Injective.elim_continuousSMul_discreteTopology` applies results about such discrete
-  spaces without putting a topology on the source.
 -/
 
 namespace TauCeti

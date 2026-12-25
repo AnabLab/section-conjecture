@@ -13,8 +13,8 @@ import TauCeti.Algebra.Module.ZMod.Injective
 /-!
 # Tate's duality maps on modules with trivial action
 
-Ported from `TauCeti/RepresentationTheory/Homological/ContCohomology/Cup/Duality/TrivialAction.lean` at TauCeti revision
-`42c232351753f8efa24db70069ad189c0c6b22a0`.
+Ported from `TauCeti/RepresentationTheory/Homological/ContCohomology/Cup/Duality/TrivialAction.lean`
+at TauCeti revision `42c232351753f8efa24db70069ad189c0c6b22a0`.
 
 Let `G` be a topological group and `N` a discrete `G`-module on which `G` acts trivially, with
 `N ≃+ ZMod n` and `H²(G, N) ≃+ ZMod n` for some `n ≠ 0`. For a finite discrete `G`-module `A`

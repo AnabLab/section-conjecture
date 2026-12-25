@@ -15,7 +15,8 @@ import SectionConjecture.Ported.TauCeti.Brauer.Splitting
 # Base change of Brauer classes along an arbitrary field extension
 
 Ported from `TauCeti/NumberTheory/ClassFieldTheory/Brauer/BaseChange.lean` at TauCeti revision
-`42c232351753f8efa24db70069ad189c0c6b22a0`.
+`42c232351753f8efa24db70069ad189c0c6b22a0`: the results that the local invariant uses. Functoriality
+in the extension and the base change of carry classes are left out.
 
 For an arbitrary field extension `L/K`, not necessarily algebraic, this file defines the
 **base change** of cohomological Brauer classes
@@ -32,8 +33,7 @@ decomposition group, which is how the local invariants of a global Brauer class 
 The map does not depend on `τ` (`brBaseChange_apply` holds for every `τ`): two embeddings differ
 by an automorphism `h` of `Kˢ`, which changes the compatible pair by the inner automorphism of
 `h`, and inner automorphisms act trivially on cohomology
-(`TauCeti.ContCohomology.explicitMap2_eq_self_of_inner`). Consequently base change is functorial
-(`brBaseChange_self`, `brBaseChange_brBaseChange`), and for an extension embedded in `Kˢ` it is
+(`explicitMap2_eq_self_of_inner`, private here). For an extension embedded in `Kˢ` it is
 the restriction `brRes` of `TauCeti.NumberTheory.ClassFieldTheory.Brauer.Restriction`, whichever
 embedding is used there (`brBaseChange_eq_brRes`).
 
@@ -51,20 +51,11 @@ On central simple algebras, base change is `A ↦ A ⊗_K L`; that comparison is
   depends on `τ` compatibly with the Galois action does not depend on `τ`.
 * `TauCeti.ClassFieldTheory.brBaseChange_apply`: base change is the pullback along the compatible
   pair of any embedding `τ` of separable closures.
-* `TauCeti.ClassFieldTheory.brBaseChange_self`,
-  `TauCeti.ClassFieldTheory.brBaseChange_brBaseChange`: functoriality in the extension.
 * `TauCeti.ClassFieldTheory.brBaseChange_eq_brRes`: for an extension embedded in `Kˢ`, base
   change is restriction.
-* `TauCeti.ClassFieldTheory.brBaseChange_eq_zero_of_algHom`: a class split by `L` is split by
-  every extension of `L`.
 * `TauCeti.ClassFieldTheory.brBaseChange_relBrInfl`: base change of a class inflated from a finite
   normal layer `L/K` is inflated from any finite normal layer `M/F` receiving `L`, along restriction
   `Gal(M/F) → Gal(L/K)` and the inclusion `Lˣ → Mˣ`.
-* `TauCeti.ClassFieldTheory.brBaseChange_characterCarryCocycle`: base change of the carry class
-  `a ∪ δχ` of a character `χ` of `G_K` and `a ∈ Kˣ` is the carry class of `χ` read on `G_L` and
-  the image of `a` in `Lˣ`.
-* `TauCeti.ClassFieldTheory.mem_range_relBrInfl_iff_brBaseChange_eq_zero`: the classes inflated
-  from a finite normal layer `L/K` are exactly those whose base change to `L` vanishes.
 
 ## References
 
@@ -242,8 +233,6 @@ theorem brBaseChange_eq_brRes (σ : L →ₐ[K] SeparableClosure K) :
     (AddMonoidHom.ext fun _ ↦ Additive.toMul.injective (Units.ext (by simp [ψ])))
   rw [brBaseChange_apply K L ψ, brRes_eq_explicitMap2, hpair]
 
-/-! ### Base change of carry classes -/
-
 /-! ### Base change of inflated classes -/
 
 section Relative
@@ -316,7 +305,5 @@ theorem brBaseChange_relBrInfl (y : groupCohomology (Rep.ofMulDistribMulAction G
   exact hτ _
 
 end Relative
-
-/-! ### The relative Brauer group as a kernel -/
 
 end TauCeti.ClassFieldTheory

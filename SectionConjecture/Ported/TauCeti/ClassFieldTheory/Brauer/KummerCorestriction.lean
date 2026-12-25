@@ -9,8 +9,8 @@ import SectionConjecture.Ported.TauCeti.FieldTheory.BrauerTorsionSubgroup
 /-!
 # Corestriction on local roots-of-unity cohomology
 
-Ported from `TauCeti/NumberTheory/ClassFieldTheory/Brauer/Kummer/Corestriction.lean` at TauCeti revision
-`42c232351753f8efa24db70069ad189c0c6b22a0`.
+Ported from `TauCeti/NumberTheory/ClassFieldTheory/Brauer/Kummer/Corestriction.lean`
+at TauCeti revision `42c232351753f8efa24db70069ad189c0c6b22a0`.
 
 For a nonarchimedean local field `K`, an exponent `n` invertible in `K`, and an open subgroup
 `U` of `G_K`, corestriction `H²(U, μₙ) → H²(G_K, μₙ)` is bijective. This is the coefficient

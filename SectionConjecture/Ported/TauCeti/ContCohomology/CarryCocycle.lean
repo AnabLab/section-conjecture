@@ -8,64 +8,33 @@ import TauCeti.Algebra.AddCircle
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
-# The carry cocycle of a character
+# The carry of a character
 
-Ported from `TauCeti/RepresentationTheory/Homological/ContCohomology/CarryCocycle.lean` at TauCeti revision
-`42c232351753f8efa24db70069ad189c0c6b22a0`.
+Ported from `TauCeti/RepresentationTheory/Homological/ContCohomology/CarryCocycle.lean` at TauCeti
+revision `42c232351753f8efa24db70069ad189c0c6b22a0`: the integer carry of a character. The carry
+cocycle itself and its naturality are left out.
 
-Let `G` be a topological group, `M` a topological `G`-module, `χ : G → ℚ/ℤ` a character with open
-kernel and `a ∈ M^G` an invariant. Write `χ'(g) ∈ [0, 1)` for the representative of `χ(g)`. Then
-
-```text
-(g, h) ↦ (χ'(g) + χ'(h) - χ'(gh)) • a = ⌊χ'(g) + χ'(h)⌋ • a
-```
-
-is a continuous `2`-cocycle, the **carry cocycle** `characterCarryCocycle χ hχ a` of `χ` and `a`.
-Classically, its class is the cup product `a ∪ δχ` of `a ∈ H⁰(G, M)` with the image `δχ` of
-`χ ∈ H¹(G, ℚ/ℤ)` under the connecting map of `0 → ℤ → ℚ → ℚ/ℤ → 0`: the integer-valued cochain
-`(g, h) ↦ χ'(g) + χ'(h) - χ'(gh)` is the coboundary of the rational lift `χ'` of `χ`. When `G` is
-cyclic of order `n` and `χ` sends a generator `g` to `1 / n`, its value at `(gⁱ, gʲ)`, for
-`i, j < n`, is `a` if `n ≤ i + j` and `0` otherwise (`characterCarry_eq_ite`): these are the
-values of the carry cocycle of `a` at `g` that represents the two-periodicity class of `a`.
-
-The class is additive in `a` by construction and additive in `χ`
-(`characterCarryCocycle_add_character`), and the cocycle is natural along compatible pairs
-(`cocyclesMap2_characterCarryCocycle`). Naturality is what computes the localizations of a global
-carry class at the places of a number field, and additivity in `χ` reduces the local computation to
-a character taking the value `1 / n` on a generator.
-
-The cocycle construction and its naturality only require separately continuous multiplication on
-the groups: the open kernel makes the character locally constant. The cohomology map
-`explicitMap2_characterCarryCocycle` requires jointly continuous multiplication and continuous
-actions, as does the degree-two cohomology carrier `H2`.
+Let `G` be a group and `χ : G → ℚ/ℤ` a character. Write `χ'(g) ∈ [0, 1)` for the representative of
+`χ(g)`. The **carry** of `χ` at `(g, h)` is the integer `⌊χ'(g) + χ'(h)⌋`, which equals
+`χ'(g) + χ'(h) - χ'(gh)`: it is the coboundary of the rational lift `χ'` of `χ`. When `G` is cyclic
+of order `n` and `χ` sends a generator `g` to `1 / n`, its value at `(gⁱ, gʲ)`, for `i, j < n`, is
+`1` if `n ≤ i + j` and `0` otherwise.
 
 ## Main definitions
 
 * `TauCeti.ContCohomology.characterCarry χ g h`: the integer `⌊χ'(g) + χ'(h)⌋`.
-* `TauCeti.ContCohomology.characterCarryCocycle χ hχ`: the carry cocycle of `χ`, additive in the
-  invariant `a`.
-* `TauCeti.ContCohomology.characterCocycle`: a character with open kernel as a continuous
-  `1`-cocycle, with values in a model of `ℚ/ℤ`.
 
 ## Main results
 
+* `AddCircle.intCast_floor_equivIco_add`: the floor of a sum of representatives in `[0, 1)`.
 * `TauCeti.ContCohomology.intCast_characterCarry`: `⌊χ'(g) + χ'(h)⌋ = χ'(g) + χ'(h) - χ'(gh)`.
 * `TauCeti.ContCohomology.characterCarry_mul_add`: the carry is an integer `2`-cocycle.
 * `TauCeti.ContCohomology.characterCarry_eq_ite`: if `χ(g)` and `χ(h)` are the classes of
   `i / n` and `j / n` with `i, j < n`, the carry is `1` if `n ≤ i + j` and `0` otherwise.
-* `TauCeti.ContCohomology.cocyclesMap2_characterCarryCocycle`: pulling back the carry cocycle of
-  `χ` and `a` along a compatible pair `(φ, f)` gives the carry cocycle of `χ ∘ φ` and `f a`.
-* `TauCeti.ContCohomology.explicitCoeff2_characterCarryCocycle`: a coefficient map `f` sends the
-  carry class of `χ` and `a` to the carry class of `χ` and `f a`.
-* `TauCeti.ContCohomology.characterCarryCocycle_add_character`,
-  `TauCeti.ContCohomology.characterCarryCocycle_zsmul_character`: the class of the carry cocycle is
-  additive in the character.
 
 ## References
 
 * J.-P. Serre, *Local Fields*, Chapter XIV, §1.
-* J. W. S. Cassels and A. Fröhlich (eds.), *Algebraic Number Theory*, Chapter VII (Tate, *Global
-  Class Field Theory*), §1.
 -/
 
 noncomputable section
@@ -156,18 +125,5 @@ theorem characterCarry_mul_add (χ : Additive G →+ AddCircle (1 : ℚ)) (g h j
     characterCarry χ h j + characterCarry χ g (h * j))
 
 end Carry
-
-variable {G : Type u} [Group G] [TopologicalSpace G]
-
-section CharacterCocycle
-
-/-! ### The cocycle of degree one -/
-
-variable {G : Type u} [Group G] [TopologicalSpace G]
-  {C : Type v} [AddCommGroup C] [TopologicalSpace C]
-  [IsTopologicalAddGroup C] [DistribSMul G C]
-  (e : C ≃+ AddCircle (1 : ℚ)) (hC : ∀ (g : G) (x : C), g • x = x)
-
-end CharacterCocycle
 
 end TauCeti.ContCohomology

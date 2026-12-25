@@ -11,33 +11,25 @@ import TauCeti.FieldTheory.GaloisCohomology.Kummer
 # Unit coefficients along an embedding of fields
 
 Ported from `TauCeti/FieldTheory/GaloisCohomology/Units/CoeffMap.lean` at TauCeti revision
-`42c232351753f8efa24db70069ad189c0c6b22a0`.
+`42c232351753f8efa24db70069ad189c0c6b22a0`: the declarations absent from the pinned TauCeti, whose
+`TauCeti/FieldTheory/GaloisCohomology/Kummer.lean` has `TauCeti.unitsCoeffMapSymm`.
 
 For a `K`-embedding `σ : L →ₐ[K] Kˢ`, the chosen identification of separable closures
 `separableClosureRingEquiv K L σ : Lˢ ≃+* Kˢ` carries the units of `Lˢ` to the units of `Kˢ` and
 back. These are the coefficient legs, with unit coefficients, of corestriction and restriction
-along `L/K`; they involve no exponent, Kummer map or Hilbert 90, so they live here rather than in
-`TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic`, which uses them for the Kummer sequence.
+along `L/K`.
 
 ## Main definitions
 
-* `TauCeti.unitsCoeffMapSymm`: the units of `Lˢ` as units of `Kˢ`.
-* `TauCeti.unitsCoeffMap`: the units of `Kˢ` as units of `Lˢ`, its inverse.
+* `TauCeti.unitsCoeffMap`: the units of `Kˢ` as units of `Lˢ`, inverse to
+  `TauCeti.unitsCoeffMapSymm`.
 
 ## Main results
 
-* `TauCeti.unitsCoeffMapSymm_smul`, `TauCeti.unitsCoeffMap_smul`: both are equivariant along
-  `G_L ≃ₜ* Gal(Kˢ/σ(L))`; `TauCeti.unitsCoeffMap_coe_smul` is the second with `G_L` acting
-  through `G_K`.
-* `TauCeti.unitsCoeffMapSymm_unitsCoeffMap`, `TauCeti.unitsCoeffMap_unitsCoeffMapSymm`: they are
-  inverse to each other, also as additive maps (`TauCeti.unitsCoeffMapSymm_comp_unitsCoeffMap`,
-  `TauCeti.unitsCoeffMap_comp_unitsCoeffMapSymm`).
-* `TauCeti.unitsCoeffMapSymm_unitsCoeffPow`, `TauCeti.unitsCoeffMap_unitsCoeffPow`: both commute
-  with the `n`th power map `TauCeti.unitsCoeffPow`.
-* `TauCeti.unitsCoeffMapSymm_coe_baseUnitsEquivInvariants`,
-  `TauCeti.unitsCoeffMap_coe_embeddedUnitsInvariants`,
-  `TauCeti.unitsCoeffMap_coe_baseUnitsEquivInvariants`: their effect on the invariants attached to
-  units of `L` and of `K`.
+* `TauCeti.unitsCoeffMap_smul`: `unitsCoeffMap` is equivariant along `G_L ≃ₜ* Gal(Kˢ/σ(L))`.
+* `TauCeti.unitsCoeffMapSymm_unitsCoeffMap`, `TauCeti.unitsCoeffMap_unitsCoeffMapSymm`: the two
+  maps are inverse to each other, also as additive maps
+  (`TauCeti.unitsCoeffMapSymm_comp_unitsCoeffMap`, `TauCeti.unitsCoeffMap_comp_unitsCoeffMapSymm`).
 -/
 
 noncomputable section
@@ -95,7 +87,5 @@ theorem unitsCoeffMapSymm_comp_unitsCoeffMap :
 theorem unitsCoeffMap_comp_unitsCoeffMapSymm :
     (unitsCoeffMap K L σ).comp (unitsCoeffMapSymm K L σ) = AddMonoidHom.id (UnitsCoeff L) :=
   AddMonoidHom.ext (unitsCoeffMap_unitsCoeffMapSymm K L σ)
-
-/-! ### Interaction with the coefficient operations -/
 
 end TauCeti

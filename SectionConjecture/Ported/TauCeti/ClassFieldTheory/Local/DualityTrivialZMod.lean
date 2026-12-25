@@ -14,8 +14,8 @@ import SectionConjecture.Ported.TauCeti.Topology.ConstMulAction
 /-!
 # Local Tate duality for modules with trivial action
 
-Ported from `TauCeti/NumberTheory/ClassFieldTheory/Local/Duality/TrivialZMod.lean` at TauCeti revision
-`42c232351753f8efa24db70069ad189c0c6b22a0`.
+Ported from `TauCeti/NumberTheory/ClassFieldTheory/Local/Duality/TrivialZMod.lean`
+at TauCeti revision `42c232351753f8efa24db70069ad189c0c6b22a0`.
 
 Let `K` be a nonarchimedean local field containing a primitive `n`th root of unity `ζ`. This file
 proves Tate's local duality with values in `ℤ/n` for every finite module killed by `n` on which
@@ -55,8 +55,6 @@ that default to proofs from triviality, so callers never need to supply them.
 
 * `TauCeti.ClassFieldTheory.cupFp_bijective_of_isPrimitiveRoot`: the cup square on
   `H¹(G_K, ℤ/n)` is a perfect pairing when `K` contains a primitive `n`th root of unity.
-* `TauCeti.ClassFieldTheory.map₂_cupFp_absoluteGaloisGroup_eq_top_of_isPrimitiveRoot`: for a
-  prime `p`, `H²(G_K, 𝔽_p)` is spanned by cup products of classes in `H¹(G_K, 𝔽_p)`.
 * `TauCeti.ClassFieldTheory.dualityMap0_zmod_bijective_of_isPrimitiveRoot`,
   `TauCeti.ClassFieldTheory.dualityMap1_zmod_bijective_of_isPrimitiveRoot`: Tate's duality maps
   `α₀` and `α₁` at the trivial module `ℤ/n` are bijective, for any topological group isomorphic to

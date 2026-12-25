@@ -30,18 +30,13 @@ injective (`relBrInfl_injective`) and the cyclic class of `a` vanishes exactly w
 from `L` (`TauCeti.cyclicClass_eq_zero_iff`), the cup product `(a) ∪ (b)`, and with it the local
 symbol `(a, b)`, vanishes exactly when `a` is a norm from `K(ⁿ√b)`
 (`cup_kummerClass_eq_zero_iff_mem_normGroup`, `localSymbol_eq_zero_iff_mem_normGroup`). Nothing
-here uses local class field theory, and `K` need not be a local field. For a field isomorphic to
-`ℝ`, such as the completion of a field at a real place, `K(√b)` is `ℂ` when `b < 0`, whose norms are
-the positive reals, so the mod-two cup product `(a) ∪ (b)` vanishes exactly when `a > 0` or `b > 0`
-(`cup_kummerClass_eq_zero_iff_of_ringEquiv_real`).
+here uses local class field theory, and `K` need not be a local field.
 
 ## Main results
 
 * `TauCeti.ClassFieldTheory.cup_kummerClass_eq_zero_iff_mem_normGroup`,
   `TauCeti.ClassFieldTheory.localSymbol_eq_zero_iff_mem_normGroup`: the cup product and the local
   symbol `(a, b)` along `kummerCupPairing ζ` vanish exactly when `a` is a norm from `K(ⁿ√b)`.
-* `TauCeti.ClassFieldTheory.cup_kummerClass_eq_zero_iff_of_ringEquiv_real`: over a field
-  isomorphic to `ℝ`, the mod-two cup product `(a) ∪ (b)` vanishes exactly when `a > 0` or `b > 0`.
 
 ## References
 
@@ -89,7 +84,5 @@ theorem localSymbol_eq_zero_iff_mem_normGroup (a b : Kˣ) {s : L}
       a ∈ normGroup K L := by
   rw [localSymbol_apply, AddEquiv.map_eq_zero_iff,
     cup_kummerClass_eq_zero_iff_mem_normGroup hζ hn a b hs hgen]
-
-/-! ### Fields isomorphic to the reals -/
 
 end TauCeti.ClassFieldTheory

@@ -15,8 +15,8 @@ import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Brauer.RelBrCocycle
 /-!
 # The cup product of Kummer classes as a cyclic class
 
-Ported from `TauCeti/NumberTheory/ClassFieldTheory/Brauer/Kummer/CyclicClass.lean` at TauCeti revision
-`42c232351753f8efa24db70069ad189c0c6b22a0`.
+Ported from `TauCeti/NumberTheory/ClassFieldTheory/Brauer/Kummer/CyclicClass.lean`
+at TauCeti revision `42c232351753f8efa24db70069ad189c0c6b22a0`.
 
 Let `K` be a field containing a primitive `n`-th root of unity `ζ`, for some `n > 0`, and let
 `a, b ∈ Kˣ`. Through `ζ`, the cup product of the Kummer classes `(a), (b) ∈ H¹(G_K, μₙ)` along
@@ -42,7 +42,7 @@ The comparison is made on explicit cocycles. If `αⁿ = a` and `κ_a(σ) = σ �
 the carry values of `a` at `g`. This generalizes to any `n`, and to the continuous-cohomology
 `Br K` of class field theory, the quadratic (`n = 2`) cocycle computation
 `TauCeti.TwoCocycle.inflateClass_quadratic_eq_h2MuToUnits_cup` in
-`TauCeti.Algebra.CrossedProduct.CupProduct`, which this file follows as its template.
+`TauCeti/Algebra/CrossedProduct/CupProduct.lean`, which this file follows as its template.
 
 ## Main results
 

@@ -31,10 +31,9 @@ is compared with the cup product of Kummer classes.
 
 The degree is controlled by the radicand: `s ^ d` lies in `K`, so `b = (s ^ d) ^ (n / d)` is an
 `(n / d)`-th power in `K`. Hence if `b` is not a `p`-th power in `K` for any prime `p` dividing
-`n`, then `[L : K] = n` and `Xⁿ - b` is irreducible. Mathlib proves this irreducibility criterion
-for odd `n` without roots of unity (`irreducible_X_pow_sub_C_iff_forall_prime_of_odd`); for even
-`n` it fails in general (`X⁴ + 4` is reducible over `ℚ`), and a primitive `n`-th root of unity in
-`K` is what restores it. Together with Mathlib's `autEquivZmod`, this makes `L/K` cyclic of order
+`n`, then `[L : K] = n` and `Xⁿ - b` is irreducible. Without roots of unity this fails for even
+`n` in general (`X⁴ + 4` is reducible over `ℚ`), and a primitive `n`-th root of unity in `K` is
+what restores it. Together with Mathlib's `autEquivZmod`, this makes `L/K` cyclic of order
 `n` with `Gal(L/K)` acting on `s` through the `n`-th roots of unity: Kummer extensions in the
 sense of Stichtenoth, Proposition 3.7.3.
 
@@ -45,18 +44,13 @@ sense of Stichtenoth, Proposition 3.7.3.
 * `TauCeti.isGalois_of_pow_eq_of_adjoin_eq_top`: `L/K` is Galois.
 * `TauCeti.finrank_le_orderOf_of_apply_eq_mul`: an automorphism `g` of `L/K` sending some `s ≠ 0`
   to `ζ • s`, for a primitive `[L : K]`-th root of unity `ζ ∈ K`, has order at least `[L : K]`.
-* `TauCeti.isGalois_of_apply_eq_mul`, `TauCeti.forall_mem_zpowers_of_apply_eq_mul`: so a finite
-  extension `L/K` with such an automorphism `g` is Galois, and `g` generates `Gal(L/K)`.
+* `TauCeti.forall_mem_zpowers_of_apply_eq_mul`: so for a Galois extension `L/K` such an
+  automorphism `g` generates `Gal(L/K)`.
 * `TauCeti.exists_forall_mem_zpowers_apply_eq`: `[L : K]` divides `n`, and some `g` generating
   `Gal(L/K)` satisfies `g s = ζ ^ (n / [L : K]) • s`.
 * `TauCeti.isCyclic_of_pow_eq_of_adjoin_eq_top`: `Gal(L/K)` is cyclic.
 * `TauCeti.exists_pow_finrank_eq_algebraMap`: `s ^ [L : K]` is some `c ∈ K` with
   `c ^ (n / [L : K]) = b`.
-* `TauCeti.finrank_eq_of_pow_eq_of_adjoin_eq_top`: `[L : K] = n` when `b` is not a `p`-th power
-  for any prime `p ∣ n`.
-* `TauCeti.X_pow_sub_C_irreducible_of_isPrimitiveRoot`: `Xⁿ - b` is then irreducible, and
-  `TauCeti.X_pow_sub_C_irreducible_iff_forall_prime_of_isPrimitiveRoot`,
-  `TauCeti.X_pow_sub_C_irreducible_iff_of_isPrimitiveRoot` are the resulting criteria.
 
 ## References
 

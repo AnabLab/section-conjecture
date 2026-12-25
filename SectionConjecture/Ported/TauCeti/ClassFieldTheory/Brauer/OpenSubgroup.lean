@@ -9,61 +9,28 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Tri
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Transitivity
 
 /-!
-# The local invariant of an open subgroup of the absolute Galois group
+# Corestriction from an open subgroup of the absolute Galois group
 
 Ported from `TauCeti/NumberTheory/ClassFieldTheory/Brauer/OpenSubgroup.lean` at TauCeti revision
-`42c232351753f8efa24db70069ad189c0c6b22a0`.
+`42c232351753f8efa24db70069ad189c0c6b22a0`: only the bijectivity of corestriction. The invariant
+`subgroupInvMap` of an open subgroup and its compatibilities are left out.
 
 Let `K` be a nonarchimedean local field with separable closure `Kˢ` and absolute Galois group
 `G_K`. An open subgroup `U ≤ G_K` is the absolute Galois group of its fixed field `E`, a finite
-extension of `K`, so `H²(U, (Kˢ)ˣ)` is the Brauer group `Br E`, and the local invariant of `E`
-gives an invariant on it. This file constructs that invariant directly on `H²(U, (Kˢ)ˣ)`, inside
-the single Galois module `(Kˢ)ˣ` over `G_K`, which is the form in which the class-formation axioms
-for the units of `Kˢ` are stated.
-
-Corestriction `H²(U, (Kˢ)ˣ) → H²(G_K, (Kˢ)ˣ) = Br K` is bijective
-(`explicitCor2_unitsCoeff_bijective`): read through `G_E ≃ U`, it is corestriction of Brauer
-classes along `E/K`, which preserves the local invariant
-(`TauCeti.ClassFieldTheory.brCor_bijective`). The **invariant of `U`** is therefore defined as
-
-`inv_U = inv_K ∘ cor_U^{G_K} : H²(U, (Kˢ)ˣ) ≃+ ℚ/ℤ`
-
-(`subgroupInvMap`). It satisfies the compatibilities that the invariant maps of a class formation
-are required to have:
-
-* on a class transported from `Br L` along a `K`-embedding `σ : L → Kˢ`, it is the local
-  invariant of `L` (`subgroupInvMap_explicitMap2`);
-* restriction to an open subgroup `V ≤ U` multiplies the invariant by the index `[U : V]`
-  (`subgroupInvMap_explicitMap2_subgroupInclusion`, and `subgroupInvMap_explicitRes2` for
-  `U = G_K`);
-* corestriction from `V` to `U` preserves the invariant (`subgroupInvMap_explicitCor2Le`);
-* conjugation by `g : G_K`, from `U` to `gUg⁻¹`, preserves the invariant
-  (`subgroupInvMap_explicitMap2_of_conj`).
-
-## Main definitions
-
-* `TauCeti.ClassFieldTheory.subgroupInvMap K U hU`: the local invariant
-  `H²(U, (Kˢ)ˣ) ≃+ ℚ/ℤ` of an open subgroup `U` of `G_K`.
+extension of `K`, so `H²(U, (Kˢ)ˣ)` is the Brauer group `Br E`. Corestriction
+`H²(U, (Kˢ)ˣ) → H²(G_K, (Kˢ)ˣ) = Br K` is bijective: read through `G_E ≃ U`, it is corestriction
+of Brauer classes along `E/K`, which preserves the local invariant
+(`TauCeti.ClassFieldTheory.brCor_bijective`).
 
 ## Main results
 
 * `TauCeti.ClassFieldTheory.explicitCor2_unitsCoeff_bijective`: corestriction from an open
   subgroup of `G_K` is bijective on `H²` of `(Kˢ)ˣ`.
-* `TauCeti.ClassFieldTheory.subgroupInvMap_explicitMap2`: the invariant of the subgroup cut out by
-  a finite extension `L/K` is the local invariant of `L`.
-* `TauCeti.ClassFieldTheory.subgroupInvMap_explicitMap2_subgroupInclusion`: restriction multiplies
-  the invariant by the relative index.
-* `TauCeti.ClassFieldTheory.subgroupInvMap_explicitCor2Le`: corestriction preserves the invariant.
-* `TauCeti.ClassFieldTheory.subgroupInvMap_explicitMap2_of_conj`: conjugation preserves the
-  invariant.
 
 ## Implementation notes
 
 The subgroup `U` is a plain `Subgroup` with a proof of openness, and its finite index is an instance
-argument, as for `TauCeti.ContCohomology.explicitCor2`. For an `OpenSubgroup` the instance is
-`OpenSubgroup.finiteIndex_toSubgroup`, and for the subgroup `Gal(Kˢ/σ(L))` fixing the image of a
-`K`-embedding it is `TauCeti.finiteIndex_fixingSubgroup_fieldRange`, so both kinds of subgroup are
-accepted without transport.
+argument, as for `TauCeti.ContCohomology.explicitCor2`.
 
 ## References
 

@@ -70,20 +70,11 @@ multiplication by `[L : K]` is surjective on `ℚ/ℤ`, restriction is surjectiv
   the unramified Brauer group.
 * `TauCeti.ClassFieldTheory.invMap_relBrInfl`: on a class inflated from an unramified layer, the
   invariant is the invariant `unramifiedInv` of the layer.
-* `TauCeti.ClassFieldTheory.invMap_relBrInfl_unramified`: the same, for an unramified extension
-  embedded in `Kˢ` by an arbitrary embedding.
-* `TauCeti.ClassFieldTheory.range_invMap_comp_relBrInfl`: the invariants of the classes split by a
-  finite normal extension `L/K` embedded in `Kˢ` by `σ` are the elements of `ℚ/ℤ` killed by
-  `[L : K]`.
 * `TauCeti.ClassFieldTheory.invMap_brRes`: the restriction square
   `inv_L (brRes x) = [L : K] • inv_K x`.
 * `TauCeti.ClassFieldTheory.brRes_surjective`: restriction of Brauer classes is surjective.
 * `TauCeti.ClassFieldTheory.invMap_brCor`: the corestriction square `inv_K (brCor y) = inv_L y`.
 * `TauCeti.ClassFieldTheory.brCor_bijective`: corestriction of Brauer classes is bijective.
-* `TauCeti.ClassFieldTheory.brBaseChange_eq_zero_of_dvd_finrank`: a finite extension of degree
-  divisible by `n` splits every `n`-torsion Brauer class.
-* `TauCeti.ClassFieldTheory.brBaseChange_eq_zero_of_isPrimitiveRoot`: a root of unity of
-  order `q^n - 1` splits every `n`-torsion Brauer class of a nonarchimedean local field.
 
 ## References
 

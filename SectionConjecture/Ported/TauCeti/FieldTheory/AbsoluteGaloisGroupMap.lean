@@ -10,13 +10,13 @@ import TauCeti.FieldTheory.Galois.Restriction
 # The map of absolute Galois groups induced by a field extension
 
 Ported from `TauCeti/FieldTheory/Galois/AbsoluteGaloisGroup/Map.lean` at TauCeti revision
-`42c232351753f8efa24db70069ad189c0c6b22a0`.
+`42c232351753f8efa24db70069ad189c0c6b22a0`: the map along an embedding of separable closures and
+its basic properties. The results on Mathlib's map along algebraic closures are left out.
 
 Let `L/K` be an arbitrary field extension, not necessarily algebraic, and let
-`τ : Kˢ →ₐ[K] Lˢ` be a `K`-embedding of separable closures; one always exists, since `Lˢ` is
-separably closed and `Kˢ/K` is separable algebraic. Every automorphism `g` of `Lˢ` over `L` maps
-`τ(Kˢ)` to itself, because `Kˢ/K` is normal, and so restricts along `τ` to an automorphism of
-`Kˢ` over `K`. This gives a continuous homomorphism
+`τ : Kˢ →ₐ[K] Lˢ` be a `K`-embedding of separable closures. Every automorphism `g` of `Lˢ` over
+`L` maps `τ(Kˢ)` to itself, because `Kˢ/K` is normal, and so restricts along `τ` to an
+automorphism of `Kˢ` over `K`. This gives a continuous homomorphism
 
 ```text
 absoluteGaloisGroupMap τ : G_L →ₜ* G_K,   τ (absoluteGaloisGroupMap τ g x) = g (τ x).
@@ -26,73 +26,22 @@ For a completion `K_v` of a global field `K` it is the inclusion of the decompos
 it is the group-theoretic input of the localization maps of Galois cohomology. It is the analogue,
 at the separable closures on which `TauCeti.AbsoluteGaloisGroup` is built, of Mathlib's
 `Field.absoluteGaloisGroup.mapOfAlgebra` for algebraic closures (María Inés de
-Frutos-Fernández), whose continuity proof is followed here.
-
-The embedding `τ` is a choice: two embeddings differ by an automorphism `h` of `Kˢ` over `K`
-(`AlgHom.exists_comp_eq_of_normal`), and then the two maps differ by conjugation by `h`
-(`absoluteGaloisGroupMap_comp`), which is invisible in cohomology.
-
-The last section concerns Mathlib's map `Field.absoluteGaloisGroup.mapOfAlgebra K L` itself,
-along a `K`-embedding of algebraic closures. When `L/K` is purely inseparable, that embedding is
-onto, because `Lᵃˡᵍ` is algebraic over `K` and `Kᵃˡᵍ` is algebraically closed, and every
-automorphism of `Lᵃˡᵍ` over `K` fixes `L`, because `L` has a single `K`-embedding into `Lᵃˡᵍ`.
-So the map of absolute Galois groups is bijective, and it is an isomorphism of topological groups
-`G_L ≃ₜ* G_K`: a purely inseparable extension does not change the absolute Galois group. In
-particular an isomorphism of fields `e : K ≃+* L` induces an isomorphism `G_L ≃ₜ* G_K`, through
-which statements about absolute Galois groups transport between isomorphic fields.
+Frutos-Fernández), whose continuity proof is followed here. Two embeddings `τ` differ by an
+automorphism `h` of `Kˢ` over `K`, and then the two maps differ by conjugation by `h`
+(`TauCeti.absoluteGaloisGroupMap_comp`), which is invisible in cohomology.
 
 ## Main definitions
 
 * `TauCeti.absoluteGaloisGroupMap τ`: the continuous homomorphism `G_L →ₜ* G_K` along `τ`.
-* `AlgHom.restrictSeparableClosure φ`: the restriction `Kˢ → Lˢ` of an embedding
-  `φ : Kᵃˡᵍ → Lᵃˡᵍ` over `K`.
-* `TauCeti.compSeparableClosure τ τ'`: the composite `Kˢ → Lˢ → Mˢ` of embeddings of separable
-  closures in a tower `K → L → M`.
-* `TauCeti.algebraicClosureAlgEquiv K L`: for `L/K` algebraic, the embedding `Kᵃˡᵍ → Lᵃˡᵍ` as an
-  isomorphism over `K`.
-* `TauCeti.absoluteGaloisGroupMapOfAlgebraEquiv K L`: for a purely inseparable extension `L/K`,
-  Mathlib's map `Field.absoluteGaloisGroup.mapOfAlgebra K L` as an isomorphism `G_L ≃ₜ* G_K`.
-* `TauCeti.absoluteGaloisGroupMapEquiv e`: for an isomorphism of fields `e : K ≃+* L`, Mathlib's
-  map `Field.absoluteGaloisGroup.map e` as an isomorphism `G_L ≃ₜ* G_K`.
 
 ## Main results
 
 * `TauCeti.absoluteGaloisGroupMap_commutes`: `τ (absoluteGaloisGroupMap τ g x) = g (τ x)`.
-* `IntermediateField.fixingSubgroup_le_comap_absoluteGaloisGroupMap`: if `τ` maps `E` into `F`,
-  automorphisms fixing `F` pull back to automorphisms fixing `E`.
-* `TauCeti.absoluteGaloisGroupMap_restrictSeparableClosure_eq_iff`:
-  for `τ` the restriction of an embedding `φ : Kᵃˡᵍ → Lᵃˡᵍ`, the map along `τ` sends `σ` to the
-  automorphism of `Kᵃˡᵍ` that is intertwined with `σ` by `φ`.
+* `TauCeti.absoluteGaloisGroupMap_eq_iff`: this characterizes `absoluteGaloisGroupMap τ g`.
 * `TauCeti.absoluteGaloisGroupMap_comp`: changing `τ` by an automorphism `h` of `Kˢ` conjugates
-  the map by `h`, so a character of `G_K` takes the same values along every `τ`
-  (`AddMonoidHom.map_ofMul_absoluteGaloisGroupMap_eq`).
-* `TauCeti.absoluteGaloisGroupMap_absoluteGaloisGroupMap`: the maps are compatible with
-  composition of extensions, and `TauCeti.absoluteGaloisGroupMap_compSeparableClosure` for the
-  composite embedding.
-* `TauCeti.absoluteGaloisGroup_mapOfAlgebra_commutes`: Mathlib's map
-  `Field.absoluteGaloisGroup.mapOfAlgebra K L g` is intertwined with `g` by the embedding of
-  algebraic closures.
-* `TauCeti.algebraMap_algebraicClosure_bijective`: that embedding is bijective when `L` is
-  algebraic over `K`, so that the map is conjugation by it
-  (`TauCeti.absoluteGaloisGroup_mapOfAlgebra_apply_algebraicClosureAlgEquiv_symm`) and is injective
-  (`TauCeti.injective_absoluteGaloisGroup_mapOfAlgebra`).
-* `TauCeti.coe_restrictScalarsAutCongr_algebraicClosureAlgEquiv_symm`: the map is the
-  fixing-subgroup model `AlgEquiv.restrictScalarsAutCongr` along the inverse of that isomorphism.
-* `TauCeti.range_absoluteGaloisGroup_mapOfAlgebra_eq_fixingSubgroup`: for a `K`-embedding
-  `j : L → Kᵃˡᵍ` compatible with the embedding `Kᵃˡᵍ → Lᵃˡᵍ`, the image of the map is the subgroup
-  fixing `j(L)`; this needs no separability.
-* `TauCeti.mem_range_absoluteGaloisGroup_mapOfAlgebra_iff`: an element of `G_K` is in the image of
-  the map exactly when its conjugate by that embedding fixes `L`.
-* `TauCeti.bijective_absoluteGaloisGroup_mapOfAlgebra`: the map is bijective along a purely
-  inseparable extension, and `TauCeti.bijective_absoluteGaloisGroup_map` along an isomorphism of
-  fields.
-* `TauCeti.exists_intertwining_absoluteGaloisGroup_map`: Mathlib's map
-  `Field.absoluteGaloisGroup.map f` is restriction along some embedding of algebraic closures that
-  extends `f`.
-* `TauCeti.exists_absoluteGaloisGroup_map_eq_conj`: Mathlib's map `Field.absoluteGaloisGroup.map f`,
-  which chooses an embedding of algebraic closures, is conjugate to the map along any other
-  embedding, and `TauCeti.exists_absoluteGaloisGroup_map_comp_eq_conj`: the map along a composite
-  `K → L → M` is conjugate to the composite of the maps.
+  the map by `h`.
+* `TauCeti.isScalarTower_separableClosure`: for a tower `K → L → M`, the separable closure of `M`
+  lies in the tower `K → L → Mˢ`.
 -/
 
 noncomputable section
@@ -165,7 +114,5 @@ instance isScalarTower_separableClosure : IsScalarTower K L (SeparableClosure M)
       IsScalarTower.algebraMap_apply K L M, ← IsScalarTower.algebraMap_apply L M]
 
 end Tower
-
-/-! ### Mathlib's map along algebraic closures -/
 
 end TauCeti

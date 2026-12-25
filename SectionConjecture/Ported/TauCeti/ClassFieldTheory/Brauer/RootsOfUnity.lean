@@ -11,54 +11,36 @@ import SectionConjecture.Ported.TauCeti.ClassFieldTheory.MuNRepTrivialFp
 # The local invariant on roots-of-unity cohomology
 
 Ported from `TauCeti/NumberTheory/ClassFieldTheory/Brauer/RootsOfUnity.lean` at TauCeti revision
-`42c232351753f8efa24db70069ad189c0c6b22a0`.
+`42c232351753f8efa24db70069ad189c0c6b22a0`: the definitions and the range of the invariant. The
+characterizations of the normalization and the counting results are left out.
 
 For a nonarchimedean local field `F` and an exponent `n` invertible in `F`, the Kummer
 coefficient map identifies `H²(F, μₙ)` with the `n`-torsion of the Brauer group. The local
 invariant `invMap F`, normalized by arithmetic Frobenius, therefore identifies it with the
 `n`-torsion of `ℚ/ℤ`. The class of invariant `1/n` determines the normalized equivalence
-`h2MuEquivZMod F hn : H²(F, μₙ) ≃+ ZMod n`.
-
-The normalization is characterized by `toRatAddCircle_h2MuEquivZMod`: a class whose image in the
-Brauer group has invariant `k/n` maps to `k`. In particular, the inverse image of `1` has
-Brauer invariant `1/n`. This is the degree-two identification used after taking the cup product
-of two Kummer classes in the cohomological local symbol.
-
-Only invertibility in the field is required, not in its valuation ring. Thus in characteristic
-zero the construction works for every nonzero `n`, including exponents divisible by the residue
-characteristic (`h2MuEquivZMod_mixed`).
+`h2MuEquivZMod F hn : H²(F, μₙ) ≃+ ZMod n`: a class whose image in the Brauer group has invariant
+`k/n` maps to `k`.
 
 An isomorphism of coefficient objects `e : μₙ ≅ T` transports the invariant to
 `h2EquivZModOfMuNRepIso F hn e : H²(F, T) ≃+ ZMod n`. When `F` contains a primitive `n`th root of
 unity `ζ`, the root identifies the trivial coefficients `ℤ/n` with `μₙ`, and
-`h2FpEquivZMod hζ : H²(F, ℤ/n) ≃+ ZMod n` is the transported invariant. In particular
-`H²(F, ℤ/n)` then has exactly `n` elements.
+`h2FpEquivZMod hζ : H²(F, ℤ/n) ≃+ ZMod n` is the transported invariant.
 
 ## Main definitions
 
-* `h2MuEquivZMod`: the normalized identification `H²(F, μₙ) ≃+ ZMod n`.
-* `explicitH2MuEquivZMod`: the normalized identification `H²(G_F, μₙ) ≃+ ZMod n` on explicit
-  degree-two cohomology classes
-  (`TauCeti.ContCohomology.H2 (AbsoluteGaloisGroup F) (KummerCoeff F n)`).
-* `h2EquivZModOfMuNRepIso`: its transport `H²(F, T) ≃+ ZMod n` along a coefficient isomorphism
-  `μₙ ≅ T`.
-* `h2FpEquivZMod`: the normalized identification `H²(F, ℤ/n) ≃+ ZMod n` with trivial
-  coefficients, given a primitive `n`th root of unity in `F`.
+* `TauCeti.ClassFieldTheory.h2MuEquivZMod`: the normalized identification
+  `H²(F, μₙ) ≃+ ZMod n`.
+* `TauCeti.ClassFieldTheory.explicitH2MuEquivZMod`: the normalized identification
+  `H²(G_F, μₙ) ≃+ ZMod n` on explicit degree-two cohomology classes.
+* `TauCeti.ClassFieldTheory.h2EquivZModOfMuNRepIso`: its transport `H²(F, T) ≃+ ZMod n` along a
+  coefficient isomorphism `μₙ ≅ T`.
+* `TauCeti.ClassFieldTheory.h2FpEquivZMod`: the normalized identification
+  `H²(F, ℤ/n) ≃+ ZMod n` with trivial coefficients, given a primitive `n`th root of unity in `F`.
 
 ## Main results
 
-* `range_invMap_comp_h2MuToBr`: the Kummer classes have precisely the `n`-torsion invariants.
-* `toRatAddCircle_h2MuEquivZMod`, `toRatAddCircle_explicitH2MuEquivZMod`: the forward
-  identifications respect the Brauer invariant.
-* `invMap_h2MuToBr_h2MuEquivZMod_symm`: the inverse has the prescribed Brauer invariant.
-* `h2MuEquivZMod_eq_iff`: the invariant characterizes each residue.
-* `h2MuEquivZMod_mixed`: the identification exists for every nonzero exponent in
-  characteristic zero.
-* `toRatAddCircle_h2FpEquivZMod`, `h2FpEquivZMod_eq_iff`: the normalization with trivial
-  coefficients.
-* `natCard_cohomFp_two_absoluteGaloisGroup_of_isPrimitiveRoot`: `H²(F, ℤ/n)` has `n` elements.
-* `finrank_cohomFp_two_absoluteGaloisGroup_of_isPrimitiveRoot`: `H²(F, ℤ/n)` has rank one over
-  `ℤ/n` when `1 < n`.
+* `TauCeti.ClassFieldTheory.range_invMap_comp_h2MuToBr`: the Kummer classes have precisely the
+  `n`-torsion invariants.
 
 ## References
 

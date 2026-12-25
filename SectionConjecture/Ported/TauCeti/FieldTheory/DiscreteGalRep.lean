@@ -13,7 +13,8 @@ import SectionConjecture.Ported.TauCeti.Topology.MulActionDiscrete
 # Discrete Galois modules as `TopRep` objects
 
 Ported from `TauCeti/FieldTheory/GaloisCohomology/DiscreteGalRep.lean` at TauCeti revision
-`42c232351753f8efa24db70069ad189c0c6b22a0`.
+`42c232351753f8efa24db70069ad189c0c6b22a0`, without `galRepOfModuleH0Equiv` and
+`galRepOfModuleMap`.
 
 Continuous Galois cohomology on `Field.absoluteGaloisGroup F` uses bundled representations
 `A : TopRep R (Field.absoluteGaloisGroup F)` (and in particular `A : GalRep n F`, that is,
@@ -28,9 +29,7 @@ ring `R`:
 * `TauCeti.galRepOfModule`: restricts the `AbsoluteGaloisGroup F`-action on a discrete `R`-module
   `M` along `TauCeti.absoluteGaloisGroupRestrictEquiv F` to obtain an object of
   `TopRep R (Field.absoluteGaloisGroup F)`, together with `galRepOfModuleEquiv`,
-  `galRepOfModuleEquiv_smul`, and `galRepOfModuleH0Equiv` / `H1Equiv` / `H2Equiv`.
-* `TauCeti.galRepOfModuleMap`: the morphism of an equivariant `R`-linear map, with
-  `galRepOfModuleH1Equiv_explicitCoeff1` its effect on degree-one cohomology.
+  `galRepOfModuleEquiv_smul`, and `galRepOfModuleH1Equiv` / `H2Equiv`.
 -/
 
 noncomputable section

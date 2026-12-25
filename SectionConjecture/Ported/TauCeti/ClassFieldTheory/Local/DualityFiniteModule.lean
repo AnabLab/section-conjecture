@@ -10,12 +10,13 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Duality.Dimen
 import SectionConjecture.Ported.TauCeti.ContCohomology.DualityOpenSubgroup
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.FiniteCohomology
+import SectionConjecture.Ported.TauCeti.Euler.EquivariantKummer
 
 /-!
 # Local Tate duality for finite Galois modules
 
-Ported from `TauCeti/NumberTheory/ClassFieldTheory/Local/Duality/FiniteModule.lean` at TauCeti revision
-`42c232351753f8efa24db70069ad189c0c6b22a0`.
+Ported from `TauCeti/NumberTheory/ClassFieldTheory/Local/Duality/FiniteModule.lean`
+at TauCeti revision `42c232351753f8efa24db70069ad189c0c6b22a0`.
 
 Let `K` be a nonarchimedean local field, `n` a natural number invertible in `K`, and `μₙ` the
 `n`th roots of unity of a separable closure `Kˢ`, the `G_K`-module `TauCeti.KummerCoeff K n`. For a
@@ -82,18 +83,6 @@ open ContCohomology
 
 variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   {n : ℕ}
-
-/-- **`μₙ` is cyclic of order `n`** for `n` invertible in `K`: the `n`th roots of unity of `Kˢ`
-are additively isomorphic to `ℤ/nℤ`. The isomorphism is not canonical; it amounts to a choice of
-primitive `n`th root of unity in `Kˢ`. Copied from the upstream
-`TauCeti/FieldTheory/GaloisCohomology/Coefficients.lean`, with `natCard_kummerCoeff` inlined. -/
-private def kummerCoeffAddEquivZMod {n : ℕ} (hn : IsUnit (n : K)) : KummerCoeff K n ≃+ ZMod n :=
-  have : NeZero (n : K) := ⟨hn.ne_zero⟩
-  have : NeZero n := NeZero.of_neZero_natCast K
-  addEquivOfAddCyclicCardEq <| by
-    rw [Nat.card_zmod]
-    exact (Nat.card_congr Additive.toMul).trans
-      (HasEnoughRootsOfUnity.natCard_rootsOfUnity (SeparableClosure K) n)
 
 /-- An open subgroup `V` of `G_K` acting trivially on `μₙ` is the absolute Galois group of a local
 field containing a primitive `n`th root of unity: a statement about such a field and a topological
