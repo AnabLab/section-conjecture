@@ -27,6 +27,8 @@ normalised by the deck action (`CoverTower.exists_isDeckLevel`), followed by
 * `LocalCover.baseChangeCoverIso`: the local cover of `X_k` at a point is that of `X`, and
   `CoverTower.exists_iso_localCover`: `C_{n,k}` is the local cover `X_k ×_{J,[p^n]} J` at `z`, over
   `X_k`, from `CoverTower.existsUnique_localCoverIso`.
+* `IsLocalKummerPair.galois`: local Kummer pairs along a `G_k`-equivariant `g` are stable under
+  `Π_v`.
 * `CoverTower.map_abelSum_sum_transport_eq_pointHom` and `IsLocalKummerPair.pushPull`: `N_W` acts
   on local Kummer pairs through the deck transformations `[p^{b-1} w]` of `Z_n`, with the
   ingredients of `KummerPushPull.lean`.
@@ -35,8 +37,6 @@ Stated with `sorry`:
 * `CoverTower.abelSum_divisorRestrict_zQuotient`: along any `φ_n` over `X_k`, the map
   `g : J_n(K̄) → J'_n(k̄)` is the norm to `B_H` followed by `Pic⁰(B_H) → J'_n(k̄)`, injective and
   onto on torsion, as `B_H ⊗_{K̄} k̄` is the function field of `Z_{n,k̄}`;
-* `IsLocalKummerPair.galois`: local Kummer pairs along a `G_k`-equivariant `g` are stable under
-  `Π_v`;
 * `CoverTower.exists_localKummer_autAction_eq_deckTate`: under `φ` and `π_n`, the deck
   transformations `τ_n(t)` of `C_{n,K̄}` become the deck transformations `[t]` of `Z_n`.
 -/
@@ -714,8 +714,6 @@ witness `(a, D)` of `(u, x)` to `(δ a, δ D)`. On `K̄ · F_n`, `δ` is the dec
 `[θ t]` of `Z_{n,k̄}` or its inverse (`deckQuot`; the inversion does not change the sum over
 `W'`). So `g(ι(Σ δ D)) = [θ t] g(ι(Σ D))`, and the sum of these partners is `e x`, since `e` and
 its base change agree on `J'_n(k̄) ⊆ J'_n(Ω)`.
-
-This needs further decomposition.
 
 Proof: from `CoverTower.map_abelSum_sum_transport_eq_pointHom`,
 `zsmul_divisorRestrict_sum_transport` and `HasShapiroKummer.pushPull`, with the witness
