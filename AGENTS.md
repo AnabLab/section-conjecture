@@ -84,7 +84,7 @@ python3 scripts/tasks.py --pick   # one file at random, with a priority goal if 
 
 **Take several related goals at once,** usually those of one file. Many goals are small, and one pull request may close all of them. Pick at random, so that agents starting at the same time don't collide. Take goals marked large one at a time.
 
-**Large results have a shared plan.** An issue labelled `project` collects everything on the way to one result, such as a background theorem: its parts are the sub-issues, and the comments hold the plan. Nothing in it is reserved. Before you take a part, read the plan and say in a comment what you'll do, so that nobody does the same. Anyone can offer there to coordinate.
+**Large results have a shared plan.** An issue labelled `project` collects everything on the way to one result, such as a background theorem: its parts are the sub-issues, and the comments hold the plan. Read the plan before you take a part, and claim the part like any other goal.
 
 **Take goals labelled `priority` first.** They belong to phase 1, and the end of phase 1 waits for them. You don't have to finish one: you can also reduce it (step 5), so that several people can work on it.
 
