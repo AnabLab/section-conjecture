@@ -1,5 +1,5 @@
 import SectionConjecture.Standard.EulerSpecialFibre
-import SectionConjecture.Standard.FibreDimensionSemicontinuous
+import SectionConjecture.Standard.GenericFibreDimension
 import SectionConjecture.Standard.RelativePicFunctor
 import SectionConjecture.Standard.RelativePicParam
 import SectionConjecture.Standard.ReducedCurvePicZero
@@ -464,33 +464,22 @@ theorem IsRelDivisor.restrictTo_top [IsProjective 𝒳.π] [Flat 𝒳.π] [Geome
   exact (ModSh.h_pb fsq (RingSh.qc_free _ Unit) 0).trans (hD.degree (a.left t))
 
 /-- If `𝒳` is proper over the discrete valuation ring `R` and its special fibre has dimension `1`,
-every fibre of `𝒳` over a field point `Spec k → Spec R` has dimension at most `1`: the dimension of
-the fibres is upper semicontinuous (`Standard.upperSemicontinuous_topologicalKrullDim_fiber`), and
-every point of `Spec R` specializes to the closed point. -/
+every fibre of `𝒳` over a field point `Spec k → Spec R` has dimension at most `1`
+(`GenericFibreDimension.krullDim_fibre_le_one`). -/
 theorem krullDim_le_one_of_isPullback [IsProper 𝒳.π]
     (hd : topologicalKrullDim (specialFibre 𝒳).X = 1) {k : Type} [Field k] {Y : Scheme.{0}}
     {q : Y ⟶ 𝒳.X} {g : Y ⟶ Sp k} {y : Sp k ⟶ Spec (.of R)} (sq : IsPullback q g 𝒳.π y) :
     Order.krullDim Y ≤ 1 := by
-  have hpt : Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
-      (IsLocalRing.closedPoint (IsLocalRing.ResidueField R)) = IsLocalRing.closedPoint R :=
-    IsLocalRing.comap_closedPoint (IsLocalRing.residue R)
-  have hs := topologicalKrullDim_pullback_eq_fiber 𝒳.π
-    (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))
-  rw [hpt] at hs
-  have hs1 : topologicalKrullDim (𝒳.π.fiber (IsLocalRing.closedPoint R)) = 1 := hs.symm.trans hd
+  obtain ⟨ψ, hψ⟩ : ∃ ψ : R →+* k, Sp.map ψ = y := ⟨(Spec.preimage y).hom, Spec.map_preimage y⟩
+  have h : Order.krullDim ↥(pullback 𝒳.π y) ≤ 1 := by
+    rw [← hψ]
+    refine GenericFibreDimension.krullDim_fibre_le_one 𝒳.π ?_ ψ
+    rw [← Scheme.topologicalKrullDim_eq]
+    exact hd.le
   rw [← Scheme.topologicalKrullDim_eq,
     sq.isoPullback.hom.homeomorph.isHomeomorph.topologicalKrullDim_eq,
-    topologicalKrullDim_pullback_eq_fiber 𝒳.π y]
-  refine not_lt.mp fun h ↦ ?_
-  have h2 : ((1 : ℕ) : WithBot ℕ∞) + 1 ≤
-      topologicalKrullDim (𝒳.π.fiber (y (IsLocalRing.closedPoint k))) :=
-    ENat.WithBot.add_one_le_iff.mpr (by rw [Nat.cast_one]; exact h)
-  have h3 : ((1 : ℕ) : WithBot ℕ∞) + 1 ≤
-      topologicalKrullDim (𝒳.π.fiber (IsLocalRing.closedPoint R)) :=
-    (IsLocalRing.specializes_closedPoint (y (IsLocalRing.closedPoint k))).mem_closed
-      ((Standard.upperSemicontinuous_topologicalKrullDim_fiber 𝒳.π).isClosed_preimage _) h2
-  rw [hs1, ENat.WithBot.add_one_le_iff, Nat.cast_one] at h3
-  exact lt_irrefl _ h3
+    Scheme.topologicalKrullDim_eq]
+  exact h
 
 /-- Let `𝒳` be a proper flat curve over the discrete valuation ring `R` with geometrically
 connected and geometrically reduced fibres, algebraically closed residue field and special fibre of

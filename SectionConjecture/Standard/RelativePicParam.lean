@@ -1,6 +1,5 @@
 import SectionConjecture.Standard.RelativePicFunctor
 import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.Pi
-import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
 /-!
 # Changing the parameter scheme of the relative Picard functor
@@ -16,8 +15,6 @@ chart `RelPic.exists_isOpenChart_of_isUniversalDivisor` in `RelativePicChart.lea
 For Riemann–Roch on the fibres (`RelPic.IsRelDivisor.hasFibreH_zero_one`), it also compares the
 fibres of `𝒳` over field points:
 
-* `RelPic.topologicalKrullDim_pullback_eq_fiber`: the base change of `f : X → B` along a field
-  point `Spec K → B` has the dimension of the fibre of `f` at the image point;
 * `RelPic.h_lineMap_eq_of_isIso`, `RelPic.h_free_eq_of_isPullback`: `h^i` does not depend on the
   choice of the fibre product;
 * `RelPic.isPullback_baseChange_of_isPullback`: a fibre over a point of `S` that factors through
@@ -45,27 +42,6 @@ lemma changeParam_comp (f : T ⟶ U) (g : U ⟶ V) :
   pullback.hom_ext (by simp) (by simp)
 
 /-! ### Fibres over field points -/
-
-/-- For `f : X → B` locally of finite type, the base change of `f` along a field point
-`j : Spec K → B` has the dimension of the fibre of `f` at the image of `j`: it is the base change
-of that fibre along `κ(j) → K` (TauCeti's `topologicalKrullDim_pullback_Spec_map_of_field`). -/
-theorem topologicalKrullDim_pullback_eq_fiber {X B : Scheme.{0}} (f : X ⟶ B)
-    [LocallyOfFiniteType f] {K : Type} [Field K] (j : Spec (.of K) ⟶ B) :
-    topologicalKrullDim (pullback f j : Scheme) =
-      topologicalKrullDim (f.fiber (j (IsLocalRing.closedPoint K))) := by
-  let := (B.descResidueField (Scheme.stalkClosedPointTo j)).hom.toAlgebra
-  have : LocallyOfFiniteType (f.fiberToSpecResidueField (j (IsLocalRing.closedPoint K))) :=
-    MorphismProperty.of_isPullback (IsPullback.of_hasPullback f _) inferInstance
-  have h := TauCeti.AlgebraicGeometry.topologicalKrullDim_pullback_Spec_map_of_field
-    (K := B.residueField (j (IsLocalRing.closedPoint K))) (L := K)
-    (f.fiberToSpecResidueField (j (IsLocalRing.closedPoint K)))
-  have e := IsHomeomorph.topologicalKrullDim_eq _ (pullbackLeftPullbackSndIso f
-    (B.fromSpecResidueField (j (IsLocalRing.closedPoint K)))
-    (Spec.map (CommRingCat.ofHom (algebraMap (B.residueField (j (IsLocalRing.closedPoint K)))
-      K)))).hom.homeomorph.isHomeomorph
-  have hj := (Scheme.SpecToEquivOfField K B).symm_apply_apply j
-  conv_lhs => rw [← hj]
-  exact e.symm.trans h
 
 /-- `h^i` of a line bundle does not change along an isomorphism `e : Y₁ ≅ Y₂` over `Spec k`. -/
 theorem h_lineMap_eq_of_isIso {k : Type} [Field k] {Y₁ Y₂ : Scheme.{0}} (e : Y₁ ⟶ Y₂) [IsIso e]
