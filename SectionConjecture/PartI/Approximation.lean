@@ -138,16 +138,17 @@ theorem exists_boundedFreeModel [CompactSpace G] [TotallyDisconnectedSpace G] [T
             Submodule.span ℚ_[p] (Set.range (twistedSpecialization φ A N i)) := by
   sorry
 
-/-- Draft §5, Lemma 5.2 (`lem:approx`, splitglobal.tex l.209–216): Shapiro's lemma. Put
-`U = φ⁻¹(P)`. Since `P` is normal, `U` is the stabilizer of every coset `γP`. Over each
-`G`-orbit on `Γ/P` the coefficients are induced from `U` acting on the fibre over one coset
-`γP`. Identify that fibre with `P` by `x ↦ γ⁻¹x`: then `U` acts through
-`u ↦ γ⁻¹ φ(u) γ`, and `V` keeps its restricted action. This holds for `ℤ_p[[Γ]]` and for
+/-- Draft §5, Lemma 5.2 (`lem:approx`, splitglobal.tex l.209–216): Shapiro's lemma for a
+profinite group `G` acting on `V` through a continuous `A`. Put `U = φ⁻¹(P)`. Since `P` is
+normal, `U` is the stabilizer of every coset `γP`. Over each `G`-orbit on `Γ/P` the
+coefficients are induced from `U` acting on the fibre over one coset `γP`. Identify that
+fibre with `P` by `x ↦ γ⁻¹x`: then `U` acts through `u ↦ γ⁻¹ φ(u) γ`, and `V` keeps its
+restricted action. This holds for `ℤ_p[[Γ]]` and for
 `ℚ_p[Γ/L]` with `L ≤ P`, compatibly with specialization. So the quotient of `H^i` by the
 specialized integral classes is the product over the orbits of the quotients for `U`.
 This needs further decomposition. -/
-theorem exists_approximationQuotient_equiv_pi (P : OpenNormalSubgroup Γ)
-    [CompactSpace P.toSubgroup] :
+theorem exists_approximationQuotient_equiv_pi [CompactSpace G] [TotallyDisconnectedSpace G]
+    [T2Space G] (hA : Continuous A) (P : OpenNormalSubgroup Γ) [CompactSpace P.toSubgroup] :
     ∃ (m : ℕ) (ψ : Fin m → (P.toSubgroup.comap φ.toMonoidHom →ₜ* P.toSubgroup)),
       ∀ (M : OpenNormalSubgroup P.toSubgroup) (L : OpenNormalSubgroup Γ),
         L.toSubgroup = M.toSubgroup.map P.toSubgroup.subtype → ∀ i : ℕ,
@@ -382,7 +383,7 @@ theorem tendsto_approximation_codimension [CompactSpace G] [TotallyDisconnectedS
   have hU : IsOpen (U : Set G) := P.isOpen.preimage φ.continuous
   have : CompactSpace U :=
     isCompact_iff_compactSpace.mp (Subgroup.isClosed_of_isOpen _ hU).isCompact
-  obtain ⟨m, ψ, hψ⟩ := exists_approximationQuotient_equiv_pi φ A P
+  obtain ⟨m, ψ, hψ⟩ := exists_approximationQuotient_equiv_pi φ A hA P
   let M : ℕ → OpenNormalSubgroup P.toSubgroup := fun j ↦
     { toSubgroup := (L j).toSubgroup.comap P.toSubgroup.subtype
       isOpen' := (L j).isOpen.preimage continuous_subtype_val
