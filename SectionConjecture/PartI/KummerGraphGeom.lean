@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.KummerDeck
+import SectionConjecture.PartI.KummerGraphNorm
 import SectionConjecture.PartI.MetroComparisonLocal
 import SectionConjecture.PartI.SplitField.Point
 import SectionConjecture.Standard.GaloisLocalization
@@ -398,7 +399,68 @@ theorem CoverTower.abelSum_divisorRestrict_zQuotient (hF : IsCurveFunctionField 
                 ((ofTC (𝒞.𝒥 n).J).map (ιv.comp ι.symm.toAlgHom) ((ofTC (𝒞.𝒥 n).J).map
                   ι.toAlgHom (AbelKummer.abelSum (coverAbel 𝒞 ι hE n) D))))) =
           (x : (ofTC 𝒥Z.J).Point (k̄ k))) := by
-  sorry
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  set U := geomStab (s.comap ιG hιc) (localLevel (ρ.comp ιG) p hL b n)
+  have hB := isFunctionField_levelCoverField U (hE n)
+  have hC := isFunctionField_coverGeomField (hE n)
+  set g := 𝒞.zQuotientHom ι ιv qZ 𝒥Z isoC 𝒥C φ with hg_def
+  -- the values `α` on the places of `B_H`, through a place of `K̄ · F_n` above each one
+  choose lift hlift using TauCeti.Place.restrict_surjective (k := Kbar K F) (k' := Kbar K F)
+    (F := levelCoverField f p n U) (F' := coverGeomField f p n) hC
+  let α : TauCeti.Place (Kbar K F) (levelCoverField f p n U) → (ofTC 𝒥Z.J).Point (k̄ k) :=
+    fun P ↦ g (coverAbel 𝒞 ι hE n (lift P))
+  have hα : ∀ R : TauCeti.Place (Kbar K F) (coverGeomField f p n),
+      α (R.restrict (Kbar K F) (levelCoverField f p n U)) = g (coverAbel 𝒞 ι hE n R) :=
+    fun R ↦ 𝒞.zQuotientHom_coverAbel_eq_of_restrict_eq s hF hg hcont hres hab ι hE hθT hθ ιv ιG
+      hιc 𝒢 hV j hLθ hL b n qZ 𝒥Z isoC 𝒥C φ hφ _ R (hlift _)
+  have hiff := 𝒞.abelSum_eq_zero_iff_of_zQuotientHom s hF hg hcont hres hab ι hE hθT hθ ιv ιG
+    hιc 𝒢 hV j hLθ hL b n qZ 𝒥Z isoC 𝒥C φ hφ α hα
+  -- `Σ_α N(D) = g(ι(Σ D))`, and `N` preserves degrees
+  have hN : ∀ D, AbelKummer.abelSum α (divisorRestrict f p n U D) =
+      g (AbelKummer.abelSum (coverAbel 𝒞 ι hE n) D) := by
+    intro D
+    induction D using Finsupp.induction_linear with
+    | zero => simp only [divisorRestrict, Finsupp.mapDomain_zero, map_zero]
+    | add D E hD hE' =>
+      rw [divisorRestrict, Finsupp.mapDomain_add, map_add, map_add, map_add]
+      exact congrArg₂ (· + ·) hD hE'
+    | single R m =>
+      rw [divisorRestrict, Finsupp.mapDomain_single, AbelKummer.abelSum_single,
+        AbelKummer.abelSum_single, hα, map_zsmul]
+  have hdeg : ∀ D, TauCeti.Divisor.degree (divisorRestrict f p n U D) =
+      TauCeti.Divisor.degree D := by
+    intro D
+    induction D using Finsupp.induction_linear with
+    | zero => simp only [divisorRestrict, Finsupp.mapDomain_zero, map_zero]
+    | add D E hD hE' =>
+      rw [divisorRestrict, Finsupp.mapDomain_add, map_add, map_add]
+      exact congrArg₂ (· + ·) hD hE'
+    | single R m =>
+      rw [divisorRestrict, Finsupp.mapDomain_single, TauCeti.Divisor.degree_single,
+        TauCeti.Divisor.degree_single, R.degree_eq_one_of_isAlgClosed_of_isFunctionField hC,
+        (R.restrict (Kbar K F) _).degree_eq_one_of_isAlgClosed_of_isFunctionField hB]
+  have hpow : ∀ i : ℕ, ((p ^ i : ℕ) : ℤ) ≠ 0 := fun i ↦
+    Int.natCast_ne_zero.mpr (pow_ne_zero i (Fact.out : p.Prime).ne_zero)
+  refine ⟨fun D c hc ↦ ?_, fun D i a ha h0 ↦ ?_, fun m x ↦ ?_⟩
+  · have h := (hiff _ (by rw [hc]; exact TauCeti.Divisor.degree_principal _ _)).mpr ⟨c, hc⟩
+    rw [hN] at h
+    exact h
+  · have h0' : TauCeti.Divisor.degree (divisorRestrict f p n U D) = 0 := by
+      have h := congrArg TauCeti.Divisor.degree ha
+      rw [map_zsmul, TauCeti.Divisor.degree_principal, smul_eq_mul] at h
+      exact (mul_eq_zero.mp h).resolve_left (hpow i)
+    exact (hiff _ h0').mp ((hN D).trans h0)
+  · obtain ⟨y, hy⟩ := 𝒞.exists_zQuotientHom_eq_of_torsion ι ιv 𝒢 hV b n qZ 𝒥Z isoC 𝒥C φ m x
+    have := isFractionRing_coverGeomField (hE n)
+    obtain ⟨D, hD0, hDy⟩ := ((𝒞.𝒥 n).toJacobianData.abel_jacobi (𝒞.ηC n) (𝒞.flat_ηC n)
+      (𝒞.mono_ηC n) hC (SmoothProjCurve.extendPoint ι.symm.toAlgHom (𝒞.c₀ n))).2.2 y
+    have hDy' : AbelKummer.abelSum (coverAbel 𝒞 ι hE n) D = y := hDy
+    have hx : ((p ^ m : ℕ) : ℤ) • (x : (ofTC 𝒥Z.J).Point (k̄ k)) = 0 :=
+      (Submodule.mem_torsionBy_iff _ _).mp x.2
+    obtain ⟨a, ha⟩ := (hiff (((p ^ m : ℕ) : ℤ) • divisorRestrict f p n U D)
+      (by rw [map_zsmul, hdeg, hD0, smul_zero])).mp
+      (by rw [map_zsmul, hN, hDy', hy, hx])
+    exact ⟨D, a, ha, (congrArg g hDy').trans hy⟩
 
 variable (χ : G →* ℤ_[p]ˣ)
 
