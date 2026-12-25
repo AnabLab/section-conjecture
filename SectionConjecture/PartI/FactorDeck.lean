@@ -33,19 +33,19 @@ over `K̄` (through `𝒞.τ n` and `autAction`) descends to an action `β` on `
 as `0`.
 
 Proof:
-* `ρ(t)` commutes with `E_n`, the image of `retainedNum` in the commutative ring `ℤ[T_n]`. As `a`
-  is surjective, the scheme-theoretic image of `ρ(t) ∘ i` is that of `ρ(t) ∘ E_n = E_n ∘ ρ(t)`,
-  which lies in that of `E_n`, that is `i(F_n)`. So `ρ(t) ∘ i` factors through the closed
-  immersion `i` (`AbelianVariety.exists_comp_eq_of_ker_le`, Stacks 01HP) as `i ∘ β(t)`. Then
+* `ρ(t)` commutes with `E_n`, the image of `retainedNum` in the commutative ring `ℤ[T_n]`. So
+  `ρ(t) ∘ i` maps `F_n` into the image of `E_n`, which is `i(F_n)`. As `F_{n,K̄}` is reduced,
+  it factors through the closed immersion `i` (Stacks 0356, `IsClosedImmersion.lift`; compare
+  the private `lift_abelian_closed_immersion` in PartI/SplitField/Image.lean) as `i ∘ β(t)`. Then
   `i ∘ β(t) ∘ a = ρ(t) ∘ E_n = E_n ∘ ρ(t) = i ∘ a ∘ ρ(t)`, and `i` is a monomorphism, so
   `β(t) ∘ a = a ∘ ρ(t)`. This determines `β(t)`, as `a` is an epimorphism, so `β` is a
   homomorphism.
-* By linearity `β(r) ∘ a = a ∘ ρ(r)` for `r ∈ ℤ[T_n]`. If `r · retainedNum = 0`, then
-  `i ∘ a ∘ ρ(r) = E_n ∘ ρ(r)` is the image of `retainedNum · r = 0`. So `a ∘ ρ(r) = 0`, as `i` is a
-  monomorphism; hence `β(r) ∘ a = 0` and `β(r) = 0`, as `a` is an epimorphism.
+* `a ∘ i = [N]` with `N = |T_n|` (`AbelianVariety.comp_eq_mulBy_of_mul_self` and
+  `retainedEnd_mul_self`). If `r · retainedNum = 0` then `ρ(r) ∘ i ∘ a = ρ(r) ∘ E_n = 0`, so
+  `ρ(r) ∘ i = 0` as `a` is an epimorphism, and `β(r) ∘ [N] = β(r) ∘ a ∘ i = a ∘ ρ(r) ∘ i = 0`.
+  As `[N]` is an isogeny in characteristic `0`, `β(r) = 0`.
 
-The base changes of `a` and `i` to `K̄` are again surjective and a closed immersion
-(`SplitPieces.baseChangeHom_isPullback`). -/
+The base changes of `a` and `i` to `K̄` are again surjective and a closed immersion. -/
 theorem exists_factorAction [CharZero K] (ℋ : Set (Submodule ℤ_[p] 𝒞.T)) (n : ℕ)
     (Fn : AbelianVariety K) (a : (𝒞.𝒥 n).J ⟶ Fn) (i : Fn ⟶ (𝒞.𝒥 n).J)
     (ha : AlgebraicGeometry.Surjective (Hom.toOverHom a).left)
