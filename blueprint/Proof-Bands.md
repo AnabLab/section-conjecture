@@ -106,3 +106,35 @@ $$
 For example the choice $b=1$ passes positivity and leaves every column count unchanged, yet already the dormant step rules it out. This identifies a missing hypothesis in a reduction that permits arbitrary positive widths while proposing to use these flags. It does not give a counterexample to the manuscript.
 
 **Sufficient choice for the width calculation.** Fix an integer $P_*$ dominating the actual two-sided marker costs and both flag ranges required at all these slots. Use the finite lists and the uniform exponent bounds of §5. Include $[-27P_*,27P_*]$ with slack in the list of required intervals. Put every interval in the same coordinates first, translating the preimage requirements by the prescribed shift, then take the interval from the least left endpoint to the greatest right endpoint. Use §5 to round and shift the cuts together. Choose $b$ strictly greater than that span. This gives the two room inequalities and the upper bound in *Fits* for these cuts. The lower bound $54P_{\min}$ alone would leave out other columns, the shifts, and the seed margins. A formalization still has to give the uniform cost estimates and identify the actual labels with these cuts.
+
+## 7. Which maps act on those columns?
+
+Use the integral presentation of trmark 7–31, trperiod 1253–1260 and poread 23–37. Write $W$ for the ambient moving lattice in the chosen marking. This includes any cold target used when clearing denominators. Take the saturated restriction $L'\subset W$ and the actual quotient map
+$$
+ f=(f_P,f_D):L'\longrightarrow P_{\mathbb Z}\oplus D_{\mathbb Z},
+ \qquad \ker f=K'.
+$$
+Here $P_{\mathbb Z}$ consists of polynomials of degree at most $d$ in $h$ variables, and $D_{\mathbb Z}$ is the coefficient list indexed by *Coeff* in §4. The map is onto in these coordinates. If instead using the [commensurable lattice construction](Proof-RankTable.md), make these choices on the resulting lattices. A map with finite cokernel on the original lattices would need a separate surjectivity argument at the prime two.
+
+Set $n$ equal to the length of the digit region and $A_n=\mathbb Z/2^n$. Use the chosen wire identifications. The following conditions express the two maps of [Ingress](../SectionConjecture/LogBound/MarkedWires/Diagonal.lean) on the actual inputs. A bar denotes reduction modulo $2^n$.
+$$
+ \begin{aligned}
+ \mathrm{allowed}&=\operatorname{im}(L'\longrightarrow W/2^nW),\\
+ \mathrm{write}(\mathrm{poly}(\bar x))&=\overline{f_P(x)}
+                 &&\text{in } A_n[X_1,\ldots,X_h],\\
+ \mathrm{coeff}(\bar x)&=\overline{f_D(x)}
+                 &&\text{in the duplicate coordinates},\qquad x\in L'.
+ \end{aligned}
+$$
+Indeed $L'\cap 2^nW=2^nL'$ by saturation. This gives well-defined maps on the indicated image. The sequence with kernel $K'$ splits because its target is free. Reduction of a splitting proves joint surjectivity and identifies the joint kernel with the reduction of $K'$. The kernel of *poly* alone fits into the split sequence
+$$
+ 0\longrightarrow K'/2^n K'\longrightarrow\ker(\mathrm{poly})
+      \xrightarrow{\mathrm{coeff}} D_{\mathbb Z}/2^n D_{\mathbb Z}\longrightarrow0 .
+$$
+This explains why the kernel in poread 31–37 also contains the diagonal $D$ variables. Merely asking that *poly* kill $K'$ would admit the wrong map on this block.
+
+**The coefficient convention matters.** [ShortTranslations.write](../SectionConjecture/LogBound/ShortTranslations/Basis.lean) synthesizes a polynomial from the products of [falling factorials](../SectionConjecture/LogBound/ShortTranslations/Evaluation.lean). Each has leading monomial $X^\mu$ with coefficient one and all other terms of smaller total degree. In degree order this gives a unitriangular integral change of basis, whose inverse is integral by back substitution. It commutes with reduction, including at two. Thus the polynomial identity determines *poly* uniquely. For example $X^2=X(X-1)+X$ shows that copying the ordinary coefficient vector directly can fail. Comparing only the values on all arguments can fail too. Over $\mathbb F_2$ the nonzero polynomial $X(X-1)$ has zero values everywhere. Use polynomial equality as in [Presentation.polynomial](../SectionConjecture/LogBound/JointPlan/Centres/Source.lean).
+
+To obtain the matrix there, choose an integral basis of $K'$ and lifts of the ordinary monomial basis of $P_{\mathbb Z}$ and the coordinate basis of $D_{\mathbb Z}$. Map these columns to $(x,f_D(x))$ in $W\oplus D_{\mathbb Z}$. The duplicate block is literally the indicated coordinate projection. The first component already has independent columns. Reduction gives a basis of the graph by the two splittings, exactly the subgroup identified by *Ingress.mem_iff*. The conditions on cutoffs and costs still require the adapted choices of lifts. Arbitrary splittings only prove the stated algebraic claims.
+
+Finally, *poly* reads the polynomial on the relative homology lattice in the nominated marking. The rows $c_\mu(P;Y')$ of trperiod 1061–1071 act on that polynomial when forming the flags. They depend on the centre and are not the polynomial projection. For the two nominated markings check that the actual transition induces the [affine change and unit](../SectionConjecture/LogBound/ShortTranslations/Frame.lean) on the polynomial and the same change on both copies of $D$ (trmark 348–367). The latter preserves the graph. The former gives the polynomial identity needed for [Central.digit](../SectionConjecture/LogBound/MarkedWires/Transport.lean) once the short congruence holds. These are additional transport checks on the two presentations. A shared list of column types alone cannot imply them.
