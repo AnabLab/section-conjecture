@@ -76,33 +76,6 @@ private theorem logTuple_sum_eq_zero_iff {K : Type} [Field K] {A : SAV.AbVar K}
     simp only [Finset.sum_apply, Pi.zero_apply, Algebra.smul_def]
     exact h σ r
 
-private theorem log_relations_iso {k : Type} [NormedField k] {A B : SAV.AbVar k}
-    (e : A.toTC ≅ B.toTC) (C : OriginChart A) (D : OriginChart B)
-    {M : Type} {x : M → A.Point k} {y : M → B.Point k}
-    (he : ∀ a, (x a).toMul ≫ AbelianVariety.Hom.toOverHom e.hom = (y a).toMul)
-    {z : M → C.R → k} {w : M → D.R → k}
-    (hz : ∀ a, C.HasLog (x a) (z a)) (hw : ∀ a, D.HasLog (y a) (w a))
-    (s : Finset M) (c : M → k) :
-    (∀ r, ∑ a ∈ s, c a * z a r = 0) ↔ ∀ r, ∑ a ∈ s, c a * w a r = 0 := by
-  let f : A.sch ⟶ B.sch := AbelianVariety.Hom.toOverHom e.hom
-  let g : B.sch ⟶ A.sch := AbelianVariety.Hom.toOverHom e.inv
-  have hf : IsMonHom f := inferInstanceAs (IsMonHom (AbelianVariety.Hom.toOverHom e.hom))
-  have hg : IsMonHom g := inferInstanceAs (IsMonHom (AbelianVariety.Hom.toOverHom e.inv))
-  have hxy (a : M) : homPoint f k (x a) = y a :=
-    congrArg Additive.ofMul (he a)
-  have hyx (a : M) : homPoint g k (y a) = x a := by
-    apply Additive.toMul.injective
-    change (y a).toMul ≫ AbelianVariety.Hom.toOverHom e.inv = (x a).toMul
-    rw [← he]
-    let i : A.sch ≅ B.sch := AbelianVariety.Hom.toOverFunctor.mapIso e
-    change ((x a).toMul ≫ i.hom) ≫ i.inv = (x a).toMul
-    exact (Category.assoc _ i.hom i.inv).trans
-      ((congrArg ((x a).toMul ≫ ·) i.hom_inv_id).trans (Category.comp_id _))
-  exact ⟨OriginChart.sum_log_eq_zero_of_hom f C D hz
-    (fun a ↦ by rw [hxy]; exact hw a) s c,
-    OriginChart.sum_log_eq_zero_of_hom g D C hw
-      (fun a ↦ by rw [hyx]; exact hz a) s c⟩
-
 private theorem log_relations_rat (B : SAV.AbVar ℚ) (O : OriginChart B)
     (u : ∀ σ : ℚ →+* ℂ_[p], O.Logarithm (EmbCp p σ)) :
     ∃ (C : OriginChart (B.baseChange ℂ_[p])) (z : B.Point ℚ → C.R → ℂ_[p]),
@@ -156,7 +129,7 @@ theorem defect_restriction {E : Type} [Field E] [NumberField E] (F : SAV.AbVar E
     intro s c
     let d (a : W.abVar.Point ℚ) := algebraMap ℚ_[p] ℂ_[p] (c a)
     exact (logTuple_sum_eq_zero_iff p u₀ id s c).trans <|
-      (hC s d).symm.trans <| (log_relations_iso e C D he' hz hw s d).trans <|
+      (hC s d).symm.trans <| (OriginChart.sum_log_eq_zero_iff_of_iso e C D he' hz hw s d).trans <|
         (hD s d).trans (logTuple_sum_eq_zero_iff p u W.rationalEquiv s c).symm
   unfold defect
   rw [Module.finrank_self, one_mul, restriction_dimNat, hd]
