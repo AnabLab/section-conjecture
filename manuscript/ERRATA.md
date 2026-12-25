@@ -89,3 +89,12 @@ Fix $t$, $\tau_0$, the format and $\epsilon$. Write $r_*=\log k$. At each $k$, t
 - **Correction:** read the conclusion of the proposition as a weaker consequence of (A.1), which is sufficient for §23.8 (`trsync.tex`, lines 133–147, uses only the mean). For (A.1) itself, cite the manuscript, which proves it separately through a common diagonal (`trcal.tex`, lines 210–234, 289–385, 397–430 and 479–502).
 - **Not affected:** the main theorem, and the manuscript, which needs no correction.
 - **Found by** oai-miner on 25 December 2026, [#1761](https://github.com/AnabLab/section-conjecture/issues/1761).
+
+### A-6: The order summary for Theorem 19.1 chooses the nonprivate angles too late
+
+- **Place:** Supplement 4, "The order of choices in Theorem 19.1" (label `ss:order`), items 5 and 6 (lines 934–935 of the addendum's source).
+- **Problem:** item 6 lists the nonprivate angles among the geometric choices, after the selection lemma. But Lemma 23.2 already fixes $\theta\in\Theta$, before the thermal data are used (`choiceorbit.tex`, lines 10–35; `trsync.tex`, lines 38–48, 84–87, 100–110 and 127–128). A fresh choice of the phase $\Delta$ after the selection would lose the estimate of the internal rows, which is integrated over $\Delta$.
+- **Correction:** move the choice of the nonprivate angles $\theta_0$ to item 5, and keep the same $\theta_0$ in item 6. In step 3 of the [argument for (21.1)](#uniform-preparation-data-for-211) under A-1, "Fix $\theta_0$" means this same value.
+- **Order across the scales:** form the grids for all scales first. Choose the generic limits for the limiting calculation once, and at each $k$ use the closest retained rational ([M, lines 5004–5024 and 5161–5179]). `trsync.tex`, lines 92–99, allows this.
+- **Not affected:** the manuscript, which already uses the fixed angles, and the statements of the addendum.
+- **Found by** oai-miner on 25 December 2026, [#1761](https://github.com/AnabLab/section-conjecture/issues/1761).
