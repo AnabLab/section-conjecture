@@ -6,6 +6,7 @@ import SectionConjecture.Standard.HorizontalDivisor.Branches
 import SectionConjecture.Standard.HorizontalDivisor.Component
 import SectionConjecture.Standard.HorizontalDivisor.Specialization
 import SectionConjecture.Standard.NormalModelComponents
+import SectionConjecture.Standard.SteinFactorization
 import SectionConjecture.Standard.SemiampleDivisor
 
 /-!
@@ -206,25 +207,31 @@ fibre. Then `φ` factors as `𝒳 → 𝒴 → P`, where `𝒴` is a normal mode
 identity on generic points, and the second is finite.
 
 Proof. This is the Stein factorization of `φ`: R. Hartshorne, *Algebraic Geometry*, Springer GTM 52,
-1977, III, Corollary 11.5.
-* `𝒴 = Spec φ_* 𝒪_𝒳` is finite over `P`, hence projective over `O`. It is integral, normal as `𝒳` is
-  normal, and flat over `O` as it is torsion-free.
-* `φ` is not constant on the generic fibre `X`: otherwise the image of `𝒳` is the closure of a
-  closed point of `P_K`, which has only closed points on the special fibre. So `X → P_K` is finite,
-  and the generic fibre of `𝒴` is `X`.
-
-Searched Mathlib, TauCeti and openai/math. None has the Stein factorization. `𝒴` is also the
-normalization of `P` in `𝒳`, or in `X` (Mathlib, `AlgebraicGeometry.Scheme.Hom.normalization`).
-`Standard/NormalizationGeneric.lean`, `Standard/NormalizationChart.lean` and
-`Standard/NormalizationFlat.lean` (#2261) have the generic fibre, finiteness, normality, flatness
-and projectivity for the normalization of a scheme over `O` in `X`. -/
+1977, III, Corollary 11.5. `𝒴 = Spec φ_* 𝒪_𝒳` is the normalization of `P` in `𝒳` (Mathlib,
+`AlgebraicGeometry.Scheme.Hom.normalization`). Details: `Standard/SteinFactorization.lean`.
+* `𝒴` is finite over `P`, as `φ` is proper, hence projective over `O`. It is integral, normal as `𝒳`
+  is normal, and flat over `O` as it is torsion-free.
+* Some function on an affine open subset of `P` has a value in `F` that is transcendental over `K`.
+  Otherwise the residue field of `φ(ζ)` would be algebraic over that of `O`, and `φ(ζ)` closed in
+  `P`, for every point `ζ` of the special fibre (`Normalization.isClosed_singleton_of_isAlgebraic`).
+* So `φ` is not constant on the generic fibre `X`. Then `X → P_K` is finite, and the generic fibre
+  of `𝒴` is `X` (`NormalModel.exists_factorization_of_transcendental`). -/
 theorem NormalModel.exists_stein_factorization [CharZero K] [IsDiscreteValuationRing O]
     (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left)
     {P : Scheme.{0}} (g : P ⟶ Spec (.of O)) [IsProjective g] (φ : 𝒳.sch.left ⟶ P)
     (hφ : φ ≫ g = 𝒳.sch.hom) (hne : ∃ ζ, 𝒳.IsComponentPoint ζ ∧ ¬ IsClosed {φ.base ζ}) :
     ∃ (𝒴 : X.NormalModel O) (c : 𝒳.sch ⟶ 𝒴.sch) (h : 𝒴.sch.left ⟶ P),
       𝒳.genericPoint η ≫ c.left = 𝒴.genericPoint η ∧ IsFinite h ∧ c.left ≫ h = φ := by
-  sorry
+  obtain ⟨ζ, hζ, hncl⟩ := hne
+  obtain ⟨_, _⟩ := 𝒳.flat_and_mono_genericPoint η hη
+  by_contra hno
+  refine hncl (Normalization.isClosed_singleton_of_isAlgebraic (K := K) (𝒳.genericPoint η) φ g ?_
+    (fun U _ hU a => ?_) ζ ?_)
+  · rw [Category.assoc, hφ, 𝒳.genericPoint_comp_hom η]
+  · by_contra ha
+    exact hno (𝒳.exists_factorization_of_transcendental η hη g φ hφ U hU a ha)
+  · rw [← Scheme.Hom.comp_apply, hφ]
+    exact hζ.1
 
 /-- (N1b.3 of the split of S1, #1977.) Let `O` be a discrete valuation ring of a field `K` of
 characteristic `0`, `𝒳` a normal model over `O` of a smooth projective curve `X` with function field

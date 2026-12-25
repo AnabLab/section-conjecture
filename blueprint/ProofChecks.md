@@ -18,6 +18,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`MetroRed`](../SectionConjecture/PartI/MetroRed.lean) · [`SplitNorm`](../SectionConjecture/PartI/SplitNorm.lean) · [`SplitRank`](../SectionConjecture/PartI/SplitRank.lean)
 
+### §4 · [Which field gives good reduction for the cyclic factors?](Proof-ValuationDescent.md)
+
+[One field before the tower](Proof-ValuationDescent.md#1-one-choice-before-the-tower) · [Descent to a prescribed field](Proof-ValuationDescent.md#2-if-the-finite-field-of-definition-is-specified-first) · [Both norm identities](Proof-ValuationDescent.md#3-both-identities-for-a-sum-of-automorphisms)
+
 ### §§4–5 · [Which field gives the Kummer norm at a completion?](Proof-QuotientNorm.md)
 
 [splitlocal](../manuscript/splitlocal.tex) · [splitglobal](../manuscript/splitglobal.tex)
@@ -34,11 +38,19 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [Counting with finite coefficients](Proof-FiniteLocalization.md#2-the-image-at-one-completion-with-finite-coefficients) · [Uniform lifting loss](Proof-FiniteLocalization.md#3-the-loss-in-lifting-classes-is-bounded-for-this-cover) · [Rational duality](Proof-FiniteLocalization.md#4-check-of-the-integral-to-rational-identification-in-the-manuscript)
 
+### §5 · [Can torsion in the regular pairing be bounded independently of the quotient?](Proof-IntegralPairing.md)
+
+[The growing local obstruction](Proof-IntegralPairing.md#1-the-obstruction-on-the-regular-quotients) · [Examples](Proof-IntegralPairing.md#2-checks-at-small-primes) · [Coefficient choices](Proof-IntegralPairing.md#3-where-each-coefficient-system-is-used)
+
 ### §5 · [How one regular pairing gives growth at every sufficiently large new level](Proof-GlobalTower.md)
 
 [splitglobal](../manuscript/splitglobal.tex)
 
 [`Approximation`](../SectionConjecture/PartI/Approximation.lean) · [`RegularPairingApprox`](../SectionConjecture/PartI/RegularPairingApprox.lean) · [`MetroTowerProof`](../SectionConjecture/PartI/MetroTowerProof.lean)
+
+### §§6–9 · [How much local information suffices for the final step on every pointed cover?](Proof-SinglePrime.md)
+
+[Finite ambiguity](Proof-SinglePrime.md#1-the-finite-ambiguity) · [One global point](Proof-SinglePrime.md#2-recover-the-global-point) · [Counterexamples to weaker tests](Proof-SinglePrime.md#3-why-different-local-tests-cannot-be-substituted)
 
 ### §§6–9 · [Where (L) enters and how the local points give one global conjugator](Proof-LogToPoint.md)
 
@@ -54,6 +66,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [ZPOpen](../SectionConjecture/PartI/ZPOpen.lean) · [FiberDimension](../SectionConjecture/Standard/FiberDimension.lean) · [PrefixSequence](../SectionConjecture/Phase2/PrefixSequence.lean) · [PrefixSequenceLow](../SectionConjecture/Phase2/PrefixSequenceLow.lean)
 
+### §7 · [Why are the character tests chosen separately on each locus?](Proof-CharacterExamples.md)
+
+Three examples explain the use of the normalization, the finite-index loss in monodromy and the dependence on the locus. Two nonisomorphic conjugate curves of genus four share primitive differentials through a common quotient at every level. The tests in Proposition 7.2 remove them.
+
 ### §§10–12 · [How to keep one projection, one closed point and one jet dimension](Proof-DivisionPoints.md)
 
 [trperiod](../manuscript/trperiod.tex) · [fxgrid](../manuscript/fxgrid.tex)
@@ -65,6 +81,8 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 [Jet comparisons](Proof-LiftRanks.md#4-two-independent-comparisons-of-jets) · [Uniform omitted index](Proof-LiftRanks.md#5-the-omitted-hodge-index)
 
 ### §§13–14 · [Why the entire arc jet, the geometric spread and the matched coefficient flags work together](Proof-ArcFlags.md)
+
+[Which field pays for arc division?](Proof-ArcField.md) checks integrality when the selected prime splits in a later field, including the arbitrary bound on the polynomial list.
 
 [trperiod](../manuscript/trperiod.tex) · [relativepaths](../manuscript/relativepaths.tex) · [trmark](../manuscript/trmark.tex) · [fxgrid](../manuscript/fxgrid.tex)
 
@@ -90,6 +108,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Comparison`](../SectionConjecture/LogBound/Comparison.lean) · [`RankTable`](../SectionConjecture/LogBound/RankTable.lean) · [`Numerical`](../SectionConjecture/LogBound/Numerical.lean) · [`Obstruction`](../SectionConjecture/LogBound/Obstruction.lean)
 
+### §§14–21 · [Which digit operations preserve a marked reading?](Proof-MarkedDigits.md)
+
+[A cleared isogeny and the measured moving lattice](Proof-ColdQuotient.md) · [trmark](../manuscript/trmark.tex) · [basischange](../manuscript/basischange.tex) · [trcal](../manuscript/trcal.tex)
+
 ### §§14, 17, 21 and 23.8 · [How the two profiles measure the supplied grid](Proof-ProbeGrids.md)
 
 [trperiod](../manuscript/trperiod.tex) · [pometric](../manuscript/pometric.tex) · [trsync](../manuscript/trsync.tex)
@@ -100,6 +122,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Tables`](../SectionConjecture/LogBound/JointPlan/Tables.lean) · [`Layer`](../SectionConjecture/LogBound/GridInputs/Assembly.lean) · [`PreservesZero`](../SectionConjecture/LogBound/Active/Vanishing.lean)
 
+### §§18, 23 and Addendum §§2–3 · [How can the larger exponent and longer integers be used?](Proof-ScaleCoding.md)
+
+[Exponent gaps](Proof-ScaleCoding.md#1-uniform-inequalities-before-choosing-exponents) · [Root indices](Proof-ScaleCoding.md#2-why-the-reindexed-volume-comparison-is-exact) · [Integer inputs](Proof-ScaleCoding.md#3-integer-inputs-of-arbitrary-bit-length)
+
 ### §§18, 21 and Appendix B · [How the scalar switches, shared roots and joint actions give the four receiver comparisons](Proof-ScalarJunction.md)
 
 [pocode](../manuscript/pocode.tex) · [fxgrid](../manuscript/fxgrid.tex) · [pojunction](../manuscript/pojunction.tex) · [pogate](../manuscript/pogate.tex) · [trlist](../manuscript/trlist.tex)
@@ -107,6 +133,8 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 [`Switch`](../SectionConjecture/LogBound/Coding/Switch.lean) · [`Denominator`](../SectionConjecture/LogBound/Coding/Denominator.lean) · [`Terminal`](../SectionConjecture/LogBound/ArcGates/Terminal.lean) · [`ActualGate`](../SectionConjecture/LogBound/EndpointFlags/ActualGate.lean)
 
 ### §§14, 19–21 and Appendix C · [Why the split neighbourhood and the full-fibre matching work at all levels](Proof-MarkedFibres.md)
+
+[Continuation across the normalized cusp and uniform price bounds](Proof-RootCharts.md) checks the missing step through the origin, the Taylor costs, the time slope at the selected prime and the use of the cyclic-difference estimate on the two scalar lists.
 
 [trperiod](../manuscript/trperiod.tex) · [trmark](../manuscript/trmark.tex) · [trlist](../manuscript/trlist.tex) · [trradius](../manuscript/trradius.tex) · [relativepaths](../manuscript/relativepaths.tex) · [basischange](../manuscript/basischange.tex) · [trwindow](../manuscript/trwindow.tex)
 
@@ -117,6 +145,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 [trwindow](../manuscript/trwindow.tex) · [arrayrot](../manuscript/arrayrot.tex) · [trcal](../manuscript/trcal.tex) · [fxstart](../manuscript/fxstart.tex)
 
 [`Charts`](../SectionConjecture/LogBound/BoundaryCosts/Charts.lean) · [`Recovery`](../SectionConjecture/LogBound/PhaseTests/Recovery.lean) · [`Replica`](../SectionConjecture/LogBound/PhaseTests/Replica.lean)
+
+### §§19–21 and Appendix A · [How to retain the price of the actual Hodge field](Proof-FieldPrices.md)
+
+[Energy comparisons](../manuscript/trcal.tex#L236-L275) · [Retained tests](../SectionConjecture/LogBound/RetainedTests/Centres.lean) · [Scalar balance](../SectionConjecture/LogBound/CalibratedSides/Selection.lean)
 
 ### §22 · [How one product of wires supplies the two actual operands](Proof-TemplateProducts.md)
 
@@ -129,6 +161,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 [trmean](../manuscript/trmean.tex) · [flagpivot](../manuscript/flagpivot.tex) · [fulltracebody](../manuscript/fulltracebody.tex) · [trmark](../manuscript/trmark.tex)
 
 [`Row`](../SectionConjecture/LogBound/FullRows/Row.lean) · [`Family`](../SectionConjecture/LogBound/ScoredTrace/Family.lean) · [`Estimate`](../SectionConjecture/LogBound/Trace/Estimate.lean) · [`Fixed`](../SectionConjecture/LogBound/TraceRows/Fixed.lean)
+
+### §22 · [Can we estimate each sheet separately or change the power of the division degree?](Proof-TraceExamples.md)
+
+Explicit functions on elliptic curves show why Theorem 22.3 takes the positive part after the full mean and why the factor $m^{-2}$ is sharp even in high dimension. Further tests cover the product law, the sign and dependence on the division point.
 
 ### §23 · [Which estimates survive conditioning, deeper evaluation and multiplication by the window count](Proof-RowEstimates.md)
 
@@ -149,6 +185,14 @@ Derives the logarithmic loss, proves local estimates after setting time and erro
 ### §23.8 and Appendix A · [What has to be proved on one successful schedule?](Proof-Schedule.md)
 
 [`measured_lists`](../SectionConjecture/LogBound/TorusSelection/MeasuredLists.lean) · [`OnGridLeaf`](../SectionConjecture/LogBound/CatalogueLevels/MeasuredLeaf.lean) · [`Measures`](../SectionConjecture/LogBound/RecoveredTables/Registered.lean)
+
+### §23.8 · [How to choose full embeddings and phases on one subsequence](Proof-OrbitLaw.md)
+
+[Orbit lemma](../manuscript/choiceorbit.tex) · [Conditional samples](../SectionConjecture/LogBound/RowLaws/Parameters.lean) · [Thermal prices](../SectionConjecture/LogBound/ThermalSamples/Grid.lean)
+
+### §§19–23 · [Why one family gives all five comparisons](Proof-ComparisonChain.md)
+
+[Theorem 19.1](../manuscript/trlist.tex#L13-L38) · [The two signs](../manuscript/flagpivot.tex) · [Error allocation](../manuscript/trchoice.tex#L425-L452)
 
 ### §§1 and 24 · [How the comparisons give (L) and how (L) enters the full point map](Proof-Assembly.md)
 
@@ -176,9 +220,15 @@ Derives the logarithmic loss, proves local estimates after setting time and erro
 
 ### Formalization notes on §§12 and 20–23 · [Which embedding is fixed when the path vertices are chosen](Proof-GroundFields.md)
 
+[One presentation for all the complex embeddings](Proof-RelativeFlags.md) checks generation before restriction, the conjugate diagrams, the common kernel cost and the selection of one output.
+
 [trperiod](../manuscript/trperiod.tex) · [trmark](../manuscript/trmark.tex) · [trmean](../manuscript/trmean.tex) · [trsync](../manuscript/trsync.tex)
 
 [Constants](../SectionConjecture/LogBound/MarkedCentres/Constants.lean) · [Receivers](../SectionConjecture/LogBound/MarkedCentres/Receivers.lean) · [Embedding](../SectionConjecture/LogBound/PeriodBoxes/Embedding.lean) · [Schedule](../SectionConjecture/LogBound/JointInputs/Schedule.lean)
+
+### §§12, 20, 22–23 · [How can every complex realization use one advance price list?](Proof-BranchPrograms.md)
+
+This continues the field check with the common register format, the scope of the trace estimate and [the permutation of the negative receiver entries](Proof-BranchPrograms.md#pointwise-order-in-the-h-reading).
 
 ### Formalization notes on §§14–17 · [Which polynomial coefficients enter the path substitution?](Proof-PolynomialCoordinates.md)
 

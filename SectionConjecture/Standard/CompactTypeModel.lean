@@ -1,9 +1,14 @@
 import SectionConjecture.Standard.CurveNormalModels
+import SectionConjecture.Standard.NormalModelFibres
 import SectionConjecture.Standard.RelativePicGluing
 import SectionConjecture.Standard.ProperOfSpecialFibre
 import SectionConjecture.Standard.RelativePicZero
+import SectionConjecture.Standard.CurveModelIso
+import SectionConjecture.Standard.NormalModelJacobian
+import SectionConjecture.Standard.PicardZeroCurve
 import SectionConjecture.Foundations.DeckAction
 import SectionConjecture.AbelianVarieties.GoodReductionHom
+import OAI.ArithmeticGeometry.Models.SpreadingOut.ProperProducts
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
 
 /-!
@@ -129,7 +134,28 @@ for `Standard.isProper_of_isProper_specialFibre`. -/
 theorem isProper_of_sum_eq_id {κ : Type} [Field κ] {V : Type} [Fintype V] {D : AGp (Sp κ)}
     {Dv : V → AGp (Sp κ)} (φ : ∀ v, D ⟶ Dv v) (ψ : ∀ v, Dv v ⟶ D)
     (h : ∑ v, φ v ≫ ψ v = 𝟙 D) (hp : ∀ v, IsProper (Dv v).alg.π) : IsProper D.alg.π := by
-  sorry
+  classical
+  open OAI.ArithmeticGeometry.Models.SpreadingOut.ProperProducts.Construction in
+  let M := (proper_family_has_product (fun v => (Dv v).over) hp).some
+  let f : D.over ⟶ M.obj := M.lift D.over fun v => (φ v).asOver
+  let g : M.obj ⟶ D.over := ∏ v, (M.projection v ≫ (ψ v).asOver)
+  have hfg : f ≫ g = 𝟙 _ := by
+    rw [SectionConjecture.Standard.comp_finsetProd_monObj]
+    simp only [f, M.lift_projection_assoc, ← asOver_comp]
+    rw [← asOver_sum, h, asOver_id]
+  have hfg' : f.left ≫ g.left = 𝟙 _ := by rw [← Over.comp_left, hfg, Over.id_left]
+  have := M.proper
+  have : IsSeparated (g.left ≫ D.over.hom) := by
+    rw [Over.w g]
+    infer_instance
+  have : IsSeparated g.left := IsSeparated.of_comp g.left D.over.hom
+  have : IsClosedImmersion (f.left ≫ g.left) := by
+    rw [hfg']
+    infer_instance
+  have : IsClosedImmersion f.left := IsClosedImmersion.of_comp f.left g.left
+  change IsProper D.over.hom
+  rw [← Over.w f]
+  infer_instance
 
 end OAI.NumberTheory.Transcendence.AGp
 
@@ -148,7 +174,10 @@ theorem RepresentsZero.exists_specialFibre {R : Type} [CommRing R] [IsLocalRing 
         (PicCore.over (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue R)))).alg)),
       PicCore.RepresentsZero (specialFibre 𝒳) x
         (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue R)))) P₀ := by
-  sorry
+  refine ⟨⟨pullback.lift (Spec.map (CommRingCat.ofHom (residue R)) ≫ s.hom) (𝟙 _)
+      (by simp [s.over]), pullback.lift_snd ..⟩,
+    baseLine (SFT.cart 𝒳 _) (AGp.cart 𝒥 _).alg P, ?_⟩
+  exact RepresentsZero.baseChange s r (SFT.cart 𝒳 _) (AGp.cart 𝒥 _) (pullback.lift_fst ..)
 
 end SectionConjecture.RelPic
 
@@ -214,7 +243,41 @@ theorem NormalModel.exists_normalization_of_components [IsDiscreteValuationRing 
       ∀ i, ∃ ηv : (letI := FundamentalInequality.residueAlgebra (hv i);
           SAV.spec (ResidueField O) (ResidueField (v i)) ⟶ (C i).toOver),
         Flat ηv.left ∧ Mono ηv.left := by
-  sorry
+  obtain ⟨W, _, C, ν, val, hval, hν, hvinj, hvcomp, hvall, hvη⟩ :=
+    𝒳.exists_normalization ηX hη hF hred
+  have hf (i : V) : ∃ w, val w = v i := by
+    obtain ⟨ζ, hζ⟩ := hcomp i
+    obtain ⟨w, hw⟩ := hvall ζ hζ.1
+    exact ⟨w, hζ.eq 𝒳 hw⟩
+  have hg (w : W) : ∃ i, v i = val w := by
+    obtain ⟨ζ, hζ, -⟩ := hvcomp w
+    obtain ⟨i, hi⟩ := hall ζ hζ.1
+    exact ⟨i, hζ.eq 𝒳 hi⟩
+  choose f hf using hf
+  choose g hg using hg
+  let e : V ≃ W :=
+    { toFun := f
+      invFun := g
+      left_inv := fun i => hinj (by rw [hg, hf])
+      right_inv := fun w => hvinj (by rw [hf, hg]) }
+  have he (i : V) : val (e i) = v i := hf i
+  refine ⟨fun i => C (e i), fun i => ν (e i), ⟨fun i => hν.finite (e i), fun x => ?_, ?_⟩,
+    fun i => by rw [← he i]; exact hvcomp (e i), fun i => ?_⟩
+  · obtain ⟨w, y, hy⟩ := hν.surjective x
+    obtain ⟨i, rfl⟩ := e.surjective w
+    exact ⟨i, y, hy⟩
+  · obtain ⟨U, hU, hoi, hdisj⟩ := hν.birational
+    exact ⟨U, hU, fun i => hoi (e i), fun i j y z h hU => e.injective (hdisj _ _ y z h hU)⟩
+  · have key : ∀ (u : ValuationSubring F) (hu : u.comap (algebraMap K F) = O), u = v i →
+        (∃ ηv : (letI := FundamentalInequality.residueAlgebra hu;
+          SAV.spec (ResidueField O) (ResidueField u) ⟶ (C (e i)).toOver),
+          Flat ηv.left ∧ Mono ηv.left) →
+        ∃ ηv : (letI := FundamentalInequality.residueAlgebra (hv i);
+          SAV.spec (ResidueField O) (ResidueField (v i)) ⟶ (C (e i)).toOver),
+          Flat ηv.left ∧ Mono ηv.left := by
+      rintro u hu rfl h
+      exact h
+    exact key _ (hval (e i)) (he i) (hvη (e i))
 
 /-- **A normal model with unramified components is geometrically reduced.** If every component of
 the special fibre of the normal model `𝒳` has a valuation with ramification index `1` over `O`, and
@@ -228,21 +291,52 @@ theorem NormalModel.geometricallyReduced [IsDiscreteValuationRing O]
     (he : ∀ ξ, 𝒳.IsComponentPoint ξ → ∃ v, 𝒳.IsComponentValuation ηX v ξ ∧
       ∀ x : F, x ≠ 0 → ∃ c : K, v.valuation x = v.valuation (algebraMap K F c)) :
     GeometricallyReduced 𝒳.toSFT.π := by
-  sorry
+  constructor
+  rw [geometrically_iff_of_commRing_of_isClosedUnderIsomorphisms]
+  intro κ _ _
+  rcases NormalModel.injective_or_ker_eq_maximalIdeal (algebraMap O κ) with h | h
+  · exact (𝒳.isReduced_connectedSpace_of_injective (algebraMap O κ) h).1
+  · exact 𝒳.isReduced_specialFibre ηX hη he (algebraMap O κ) h
 
 /-- **A normal model is geometrically connected.** `𝒳 → Spec O` has geometrically connected
 fibres: the special fibre is connected along every field over `κ(O)`
 (`NormalModel.connectedSpace_fibre`, N8), and the generic fibre `X` is geometrically connected. -/
 theorem NormalModel.geometricallyConnected [IsDiscreteValuationRing O] (𝒳 : X.NormalModel O) :
     GeometricallyConnected 𝒳.toSFT.π := by
-  sorry
+  constructor
+  rw [geometrically_iff_of_commRing_of_isClosedUnderIsomorphisms]
+  intro κ _ _
+  rcases NormalModel.injective_or_ker_eq_maximalIdeal (algebraMap O κ) with h | h
+  · exact (𝒳.isReduced_connectedSpace_of_injective (algebraMap O κ) h).2
+  · exact (𝒳.connectedSpace_fibre (algebraMap O κ) h).1
 
 /-- **The generic fibre of a normal model is smooth.** `RelPic.genericFibre`, the base change of
 `𝒳` to the fraction field `FractionRing O`, is smooth: it is isomorphic to `X` base changed along
-`K ≅ FractionRing O`, through `𝒳.generic`. -/
+`K ≅ FractionRing O`, through `𝒳.generic`.
+Proof: from `𝒳.generic`, `FractionRing.algEquiv` and `pullbackLeftPullbackSndIso`. -/
 theorem NormalModel.smooth_genericFibre (𝒳 : X.NormalModel O) :
     Smooth (RelPic.genericFibre 𝒳.toSFT).π := by
-  sorry
+  -- `O → FractionRing O` is `O → K` followed by the isomorphism `K ≅ FractionRing O`
+  let e : K ≃ₐ[O] FractionRing O := (FractionRing.algEquiv O K).symm
+  have hK : Spec.map (CommRingCat.ofHom (algebraMap O (FractionRing O))) =
+      Spec.map (CommRingCat.ofHom (e : K →+* FractionRing O)) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap O K)) := by
+    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    congr 2
+    exact e.toAlgHom.comp_algebraMap.symm
+  -- the base change of `𝒳` along `O → K` is `X`, through `𝒳.generic`, so it is smooth
+  have : Smooth (pullback.snd 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (algebraMap O K)))) := by
+    have h : 𝒳.generic.hom.left ≫ X.toOver.hom =
+        pullback.snd 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (algebraMap O K))) :=
+      Over.w 𝒳.generic.hom
+    have : IsIso 𝒳.generic.hom.left := inferInstanceAs (IsIso ((Over.forget _).map 𝒳.generic.hom))
+    rw [← h]
+    infer_instance
+  -- the generic fibre is the base change of that one along `K ≅ FractionRing O`
+  change Smooth (pullback.snd 𝒳.sch.hom
+    (Spec.map (CommRingCat.ofHom (algebraMap O (FractionRing O)))))
+  rw [hK, ← pullbackLeftPullbackSndIso_inv_snd_snd]
+  infer_instance
 
 /-- **The fibres of a normal model have dimension at most `1`.** For every point `t` of `Spec O`
 the fibre of `𝒳` over `t` has dimension at most `1`: the generic fibre is the curve `X`, and the
@@ -251,7 +345,16 @@ field). -/
 theorem NormalModel.topologicalKrullDim_fiber_le [IsDiscreteValuationRing O]
     (𝒳 : X.NormalModel O) (t : Spec (.of O)) :
     topologicalKrullDim (𝒳.toSFT.π.fiber t) ≤ 1 := by
-  sorry
+  let φ := (Spec.preimage ((Spec (.of O)).fromSpecResidueField t)).hom
+  have hφ : Spec.map (CommRingCat.ofHom φ) = (Spec (.of O)).fromSpecResidueField t :=
+    Spec.map_preimage _
+  have hd : topologicalKrullDim (𝒳.fibre φ).X = 1 :=
+    (NormalModel.injective_or_ker_eq_maximalIdeal φ).elim
+      (𝒳.topologicalKrullDim_fibre_eq_one_of_injective φ)
+      (fun h ↦ (𝒳.connectedSpace_fibre φ h).2)
+  change topologicalKrullDim (pullback 𝒳.sch.hom (Spec.map (CommRingCat.ofHom φ)) : Scheme) = 1 at hd
+  rw [hφ] at hd
+  exact hd.le
 
 /-- **A normal model with reduced special fibre has a section** over a henselian base with
 algebraically closed residue field.
@@ -266,7 +369,9 @@ theorem NormalModel.exists_section [IsDiscreteValuationRing O] [HenselianLocalRi
     [IsAlgClosed (ResidueField O)] (𝒳 : X.NormalModel O)
     (hred : IsReduced (𝒳.fibre (algebraMap O (ResidueField O))).X) :
     Nonempty (SFT.base _ ⟶ 𝒳.toSFT) := by
-  sorry
+  obtain ⟨U, hp, hU⟩ := 𝒳.exists_open_smooth_specialFibre hred
+  obtain ⟨s, hs⟩ := NormalModel.exists_section_of_smooth_closedFibre (U.ι ≫ 𝒳.sch.hom) hp hU
+  exact ⟨⟨s ≫ U.ι, (Category.assoc _ _ _).trans hs⟩⟩
 
 /-- **The Euler characteristic of the generic fibre of a normal model** is `1 − g`, where `g` is the
 genus of the function field `F` of `X`: the base change of `𝒳` along `O → K` is `X` (through
@@ -277,7 +382,25 @@ theorem NormalModel.euler_genericFibre [IsDiscreteValuationRing O] (𝒳 : X.Nor
     (RingSh.free (𝒳.toSFT.baseChange (Spec.map (CommRingCat.ofHom (algebraMap O K)))).X.𝒪
         Unit).euler (𝒳.toSFT.baseChange (Spec.map (CommRingCat.ofHom (algebraMap O K)))).π =
       1 - (TauCeti.genus K F : ℤ) := by
-  sorry
+  let G := (genericFibre O).obj 𝒳.sch
+  have hw : 𝒳.generic.hom.left ≫ X.toOver.hom = G.hom := Over.w 𝒳.generic.hom
+  have : IsIso 𝒳.generic.hom.left := inferInstanceAs (IsIso ((Over.forget _).map 𝒳.generic.hom))
+  have : IsIso 𝒳.generic.inv.left := inferInstanceAs (IsIso ((Over.forget _).map 𝒳.generic.inv))
+  have : Smooth G.hom := hw ▸ inferInstance
+  have : IsProper G.hom := hw ▸ inferInstance
+  have : GeometricallyIntegral G.hom :=
+    MorphismProperty.IsStableUnderBaseChange.of_isPullback (P := @GeometricallyIntegral)
+      (IsPullback.of_horiz_isIso ⟨by rw [hw, Category.comp_id]⟩) inferInstance
+  let C' : SmoothProjCurve K :=
+    { toOver := G
+      dim_eq_one := ((Scheme.homeoOfIso ((Over.forget _).mapIso 𝒳.generic)).isHomeomorph
+        |>.topologicalKrullDim_eq).trans X.dim_eq_one }
+  have hη' : Flat (ηX ≫ 𝒳.generic.inv).left ∧ Mono (ηX ≫ 𝒳.generic.inv).left := by
+    have := hη.1
+    have := hη.2
+    rw [Over.comp_left]
+    exact ⟨inferInstance, inferInstance⟩
+  exact SmoothProjCurve.euler_eq_one_sub_genus C' (ηX ≫ 𝒳.generic.inv) hη' hF
 
 /-- **`h¹` of the special fibre of a normal model** is the genus `g` of `X`, when the special fibre
 is reduced and the residue field algebraically closed.
@@ -307,11 +430,20 @@ theorem NormalModel.h1_specialFibre [IsDiscreteValuationRing O] [IsAlgClosed (Re
 /-- **`h¹` of a smooth projective curve over an algebraically closed field is its genus**: if `C`
 has function field `L` over `κ`, then `h¹(𝒪_C) = g(L)`. Both `1 − h¹(𝒪_C)`
 (`ReducedCurve.euler_eq_one_sub_h1`, N9) and `1 − g(L)` (`SmoothProjCurve.euler_eq_one_sub_genus`,
-N10) are `χ(𝒪_C)`. -/
+N10) are `χ(𝒪_C)`.
+
+Proof: from `ReducedCurve.euler_eq_one_sub_h1` and `SmoothProjCurve.euler_eq_one_sub_genus`. -/
 theorem h1_eq_genus {κ : Type} [Field κ] [IsAlgClosed κ] (C : SmoothProjCurve κ) {L : Type}
     [Field L] [Algebra κ L] (ηX : SAV.spec κ L ⟶ C.toOver) (hη : Flat ηX.left ∧ Mono ηX.left) :
     ReducedCurve.h1 C.toSFT = TauCeti.genus κ L := by
-  sorry
+  -- `L` is a function field of one variable over `κ`, and `κ` is algebraically closed in it.
+  have hF : IsCurveFunctionField κ L :=
+    isCurveFunctionField_of_isAlgClosed (C.isFunctionField_of_flat_mono ηX hη)
+  have : AlgebraicGeometry.IsIntegral C.toSFT.X :=
+    GeometricallyIntegral.isIntegral_of_subsingleton C.toOver.hom
+  have h := ReducedCurve.euler_eq_one_sub_h1 (X := C.toSFT) C.dim_eq_one
+  rw [C.euler_eq_one_sub_genus ηX hη hF] at h
+  omega
 
 /-- **The `Pic⁰` of a curve over an algebraically closed field is its Jacobian.** Let `C` and `C'`
 be smooth projective curves over an algebraically closed field `κ` with the same function field
@@ -332,7 +464,28 @@ theorem exists_representsZero_jacobian {κ : Type} [Field κ] [IsAlgClosed κ]
       (P : PicCore.Lines C'.toSFT (PicCore.over D.alg)),
       PicCore.RepresentsZero C'.toSFT y D P ∧ IsProper D.alg.π ∧
         ∃ θ : D.over ≅ (ofTC 𝒥C.J).sch, IsMonHom θ.hom := by
-  sorry
+  obtain ⟨e⟩ := C'.nonempty_iso_of_models C ηX' hη' ηX hη
+  have : IsIntegral C'.toOver.left :=
+    GeometricallyIntegral.isIntegral_of_subsingleton C'.toOver.hom
+  have : CompactSpace C'.toOver.left :=
+    QuasiCompact.compactSpace_of_compactSpace C'.toOver.hom
+  obtain ⟨z, _, hz⟩ := (isClosed_univ (X := C'.toOver.left)).exists_closed_singleton
+    Set.univ_nonempty
+  let y : PicCore.star κ ⟶ C'.toSFT :=
+    ⟨pointOfClosedPoint C'.toOver.hom z hz, pointOfClosedPoint_comp ..⟩
+  have hd (z : C'.toSFT.X) : C'.toSFT.π.rdim z = 1 := by
+    exact_mod_cast (C'.toOver.hom.rdim_eq_dim z).trans C'.dim_eq_one
+  have : Smooth C'.toSFT.π := C'.smooth
+  have : IsProper C'.toSFT.π := C'.proper
+  have : SmoothOfRelativeDimension 1 C'.toSFT.π :=
+    Scheme.Hom.smoothOfRelativeDimension_iff_rdim.mpr ⟨C'.smooth, hd⟩
+  have : ConnectedSpace (C'.toSFT.π.fiber (closedPoint κ)) :=
+    GeometricallyConnected.geometrically_connectedSpace _ _ _ (.of_hasPullback _ _)
+  have : IsProjective C'.toSFT.π := PeriodRelations.Proper.Curve.projective _ y.hom y.over
+  obtain ⟨D, P, hproj, hconn, r⟩ := PicCore.Picard.exists_rep C'.toSFT y
+  have hD : D.AbVar :=
+    ⟨⟨JacobianExistence.smooth_of_representsZero r, hconn⟩, hproj⟩
+  exact ⟨y, D, P, r, hD.proper, C.exists_picZeroIso_of_iso 𝒥C C'.toSFT hd e hD r⟩
 
 /-- **The relative `Pic⁰` of a normal model is a good model of the Jacobian.** Let `𝒳` be a normal
 model of `X` with a section `s`, and let `𝒥` with `P` represent its rigidified relative `Pic⁰`
@@ -349,7 +502,19 @@ theorem NormalModel.exists_goodModel_of_representsZero [IsDiscreteValuationRing 
     (r : RelPic.RepresentsZero 𝒳.toSFT s 𝒥 P) [IsProper 𝒥.alg.π] [Smooth 𝒥.alg.π]
     [GeometricallyConnected 𝒥.alg.π] :
     ∃ (𝒜 : (ofTC 𝒥X.J).GoodModel O) (θ : 𝒜.sch ≅ 𝒥.over), IsMonHom θ.hom := by
-  sorry
+  obtain ⟨α, hα⟩ := 𝒳.exists_generic_iso_of_representsZero 𝒥X r
+  let 𝒜 : (ofTC 𝒥X.J).GoodModel O :=
+    { sch := 𝒥.over
+      proper := ‹IsProper 𝒥.alg.π›
+      smooth := ‹Smooth 𝒥.alg.π›
+      geometricallyConnected := ‹GeometricallyConnected 𝒥.alg.π›
+      group := 𝒥.overGrp
+      comm := 𝒥.overIsComm
+      generic := α
+      isMonHom_generic := hα }
+  refine ⟨𝒜, Iso.refl 𝒥.over, ?_⟩
+  change IsMonHom (𝟙 𝒥.over)
+  infer_instance
 
 /-- (Step 1 of #2313, the missing step for `hV` of N5a.) **The components of positive genus are
 all the valuations of positive genus.** Let `O` be a henselian discrete valuation ring of a field of
@@ -383,7 +548,57 @@ theorem NormalModel.exists_isComponentValuation_of_genus_pos [CharZero K]
     (hgu : 0 < (letI := FundamentalInequality.residueAlgebra hu
       TauCeti.genus (ResidueField O) (ResidueField u))) :
     ∃ ζ, 𝒳.IsComponentValuation ηX u ζ := by
-  sorry
+  classical
+  by_cases hui : ∃ i, u = v i
+  · obtain ⟨i, rfl⟩ := hui
+    exact hcomp i
+  push Not at hui
+  exfalso
+  let w : Option V → ValuationSubring F := fun j => j.elim u v
+  have hwinj : Function.Injective w := by
+    rintro (_ | i) (_ | j) h
+    · rfl
+    · exact absurd h (hui j)
+    · exact absurd h.symm (hui i)
+    · exact congrArg some (hinj h)
+  have hw : ∀ j, (w j).comap (algebraMap K F) = O := fun j => j.rec hu hv
+  have hwκ : ∀ j, letI := FundamentalInequality.residueAlgebra (hw j)
+      TauCeti.IsFunctionField (ResidueField O) (ResidueField (w j)) := by
+    rintro (_ | i)
+    · exact hκu
+    · exact 𝒳.isFunctionField_residueField ηX hη (hv i) (hcomp i).choose_spec
+  have hwe : ∀ j, ∀ x : F, x ≠ 0 →
+      ∃ c : K, (w j).valuation x = (w j).valuation (algebraMap K F c) :=
+    fun j => j.rec heu he
+  obtain ⟨𝒴, hcomp', hall'⟩ := NormalModel.exists_isComponentValuation_iff ηX hη hF w hw hwκ
+  have hred : IsReduced (𝒴.fibre (algebraMap O (ResidueField O))).X := by
+    refine 𝒴.isReduced_specialFibre ηX hη (fun ξ hξ => ?_) _ IsLocalRing.ker_residue
+    obtain ⟨j, hj⟩ := hall' ξ hξ
+    exact ⟨w j, hj, hwe j⟩
+  obtain ⟨C, ν, hν, -, hηC⟩ :=
+    𝒴.exists_normalization_of_components ηX hη hF hred w hwinj hw hcomp' hall'
+  have hφ : RingHom.ker (algebraMap O (ResidueField O)) = maximalIdeal O :=
+    IsLocalRing.ker_residue
+  obtain ⟨hc, hd⟩ := 𝒴.connectedSpace_fibre (algebraMap O (ResidueField O)) hφ
+  have : IsProper 𝒴.toSFT.π := inferInstanceAs (IsProper 𝒴.sch.hom)
+  have : IsProper (𝒴.fibre (algebraMap O (ResidueField O))).π := by
+    dsimp [NormalModel.fibre, SFT.baseChange]
+    infer_instance
+  have : IsReduced (𝒴.fibre (algebraMap O (ResidueField O))).X := hred
+  have : ConnectedSpace (𝒴.fibre (algebraMap O (ResidueField O))).X := hc
+  have hle := ReducedCurve.sum_h1_le hd ν hν
+  rw [𝒴.h1_specialFibre ηX hη hF hred, Fintype.sum_option] at hle
+  have hC : ∀ j, ReducedCurve.h1 (C j).toSFT = (letI := FundamentalInequality.residueAlgebra (hw j)
+      TauCeti.genus (ResidueField O) (ResidueField (w j))) := fun j => by
+    let := FundamentalInequality.residueAlgebra (hw j)
+    obtain ⟨ηv, hηv⟩ := hηC j
+    exact h1_eq_genus (C j) ηv hηv
+  simp only [hC] at hle
+  have : (letI := FundamentalInequality.residueAlgebra hu
+      TauCeti.genus (ResidueField O) (ResidueField u)) +
+      ∑ i, (letI := FundamentalInequality.residueAlgebra (hv i)
+        TauCeti.genus (ResidueField O) (ResidueField (v i))) ≤ TauCeti.genus K F := hle
+  omega
 
 /-- (Step 5 of #2313.) **The action of sums of automorphisms on the special fibre.** Let `𝒳` be a
 normal model whose components are exactly the centres of the valuations `v_i` (positive genus,
