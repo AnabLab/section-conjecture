@@ -151,8 +151,14 @@ henselian discrete valuation ring with separably closed residue field
 (`Standard.henselianLocalRing_inertiaField`, `Standard.isDiscreteValuationRing_inertiaField`).
 So `X` has a `T`-point (`nonempty_point_of_henselian`), `J_T` has good reduction over `W ∩ T`
 (`hasGoodReduction_of_isAlbanese`), and good reduction descends to `O`
-(`Standard.hasGoodReduction_of_baseChange_le_fixedField`). -/
-theorem hasGoodReduction_of_forall_isAlbanese [IsDiscreteValuationRing O] (𝒳 : X.GoodModel O)
+(`Standard.hasGoodReduction_of_baseChange_le_fixedField`).
+
+The residue field of `O` is assumed perfect. Then the residue field of `W ∩ T` is algebraically
+closed (`Standard.isAlgClosed_residueField_inertiaField`), which the construction of the relative
+Picard scheme over `W ∩ T` from the special fibre needs. Where this is used, the residue fields
+are finite. -/
+theorem hasGoodReduction_of_forall_isAlbanese [IsDiscreteValuationRing O]
+    [PerfectField (IsLocalRing.ResidueField O)] (𝒳 : X.GoodModel O)
     {J : AbelianVariety k} (hJ : ∀ (L : Type) [Field L] [Algebra k L] (x : X.Point L),
       ∃ a : X.baseChange L ⟶ (J.baseChange L).toOver, AbelianVariety.IsAlbanese x a) :
     (ofTC J).HasGoodReduction O := by

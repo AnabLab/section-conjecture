@@ -56,6 +56,7 @@ Proposition 4). An abelian scheme over a DVR is the Néron model of its generic 
 §1.2, Proposition 8), so the Abel embedding `X → J` extends uniquely to `𝒳 → Pic⁰_{𝒳/O}` by the
 Néron mapping property (*loc. cit.*, §1.2, Definition 1), because `𝒳` is smooth over `O`. -/
 theorem exists_goodModels_for {O : ValuationSubring k} [IsDiscreteValuationRing O]
+    [PerfectField (IsLocalRing.ResidueField O)]
     (𝒳 : X.GoodModel O) : ∃ 𝒢 : GoodModels 𝒥 z O, 𝒢.curve = 𝒳 := by
   have h : X.HasGoodReduction O := ⟨𝒳⟩
   obtain ⟨𝒜⟩ := h.jacobian
@@ -72,6 +73,7 @@ theorem exists_goodModels_for {O : ValuationSubring k} [IsDiscreteValuationRing 
 
 /-- **Good models exist** for a curve with good reduction over a discrete valuation ring. -/
 theorem exists_goodModels {O : ValuationSubring k} [IsDiscreteValuationRing O]
+    [PerfectField (IsLocalRing.ResidueField O)]
     (h : X.HasGoodReduction O) : Nonempty (GoodModels 𝒥 z O) := by
   obtain ⟨𝒳⟩ := h
   obtain ⟨𝒢, -⟩ := exists_goodModels_for 𝒥 z 𝒳

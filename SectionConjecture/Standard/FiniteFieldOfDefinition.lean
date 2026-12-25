@@ -1,5 +1,6 @@
 import SectionConjecture.Standard.PadicValuationRing
 import SectionConjecture.Standard.SplitPlace
+import SectionConjecture.Standard.StrictInertia
 import SectionConjecture.PartI.MetroLevels
 import OAI.NumberTheory.Transcendence.Geo.Point.Residue
 
@@ -150,5 +151,24 @@ theorem finite_evalField (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [Algebra 
     RingHom.FiniteType.of_surjective _ (CategoryTheory.ConcreteCategory.bijective_of_isIso e.inv).2
   exact finite_closure_range_of_finiteType (p := p) _ (hφ.comp he') g
     (finite_range_placeSubring p _)
+
+/-- **The residue field of `placeSubring p σ` is perfect.** It embeds into the residue field of
+`𝒪_{ℂ_p}`, which is algebraic over `𝔽_p` (`isAlgebraic_padicComplexResidue`), and an algebraic
+extension of a perfect field is perfect (`Algebra.IsAlgebraic.perfectField`). -/
+theorem perfectField_residueField_placeSubring {K : Type} [Field K] (p : ℕ) [Fact p.Prime]
+    (σ : K →+* ℂ_[p]) : PerfectField (ResidueField (placeSubring p σ)) := by
+  show PerfectField (ResidueField ((PadicComplexInt p).comap σ))
+  have := Inertia.isLocalHom_restrict_comap (PadicComplexInt p) σ
+  let g := ResidueField.map (σ.restrict ((PadicComplexInt p).comap σ) (PadicComplexInt p)
+    fun _ ↦ id)
+  have : CharP (ResidueField (PadicComplexInt p)) p := MetroLevels.charP_residueField
+  have : CharP (ResidueField ((PadicComplexInt p).comap σ)) p := g.charP g.injective p
+  let := (ZMod.castHom (dvd_refl p) (ResidueField (PadicComplexInt p))).toAlgebra
+  let := (ZMod.castHom (dvd_refl p) (ResidueField ((PadicComplexInt p).comap σ))).toAlgebra
+  have := isAlgebraic_padicComplexResidue p
+  have : Algebra.IsAlgebraic (ZMod p) (ResidueField ((PadicComplexInt p).comap σ)) :=
+    ⟨fun x ↦ (Algebra.IsAlgebraic.isAlgebraic (g x)).of_ringHom_of_comp_eq (RingHom.id _) g
+      Function.surjective_id g.injective (Subsingleton.elim _ _)⟩
+  exact Algebra.IsAlgebraic.perfectField (ZMod p)
 
 end SectionConjecture.Standard

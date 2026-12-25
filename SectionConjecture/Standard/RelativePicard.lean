@@ -39,7 +39,7 @@ following it on smooth families. Searched Mathlib, TauCeti, openai/math and the 
 dependencies. `FunctionFieldBSD.PicardSchemes` and `exists_picZero_form` work over fields.
 `Picard.ThetaConstruction` treats rigidified bundles on abelian schemes. The construction
 of the relative Pic⁰ over a DVR needs further decomposition. -/
-theorem exists_good_picZero (𝒳 : X.GoodModel O) :
+theorem exists_good_picZero [PerfectField (IsLocalRing.ResidueField O)] (𝒳 : X.GoodModel O) :
     ∃ (C : AGp (Sp k)) (hC : C.AbVar), (ofTC (asTC hC)).HasGoodReduction O ∧
       ∀ (L : Type) [Field L] [Algebra k L] (x : star L ⟶ X.sftBaseChange L),
         ∃ P, RepresentsZero (X.sftBaseChange L) x (C.baseChange (Sp.map (algebraMap k L))) P := by

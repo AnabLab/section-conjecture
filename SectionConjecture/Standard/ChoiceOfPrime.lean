@@ -239,6 +239,9 @@ theorem exists_pos_lowerDensity_isGoodPrime (hF : IsCurveFunctionField K F)
     ⟨hF.flat_toModel, hF.mono_toModel⟩ ηX ⟨hflat, hmono⟩
   have hX₀ := hS₀ p hpS₀ hp σ
   refine ⟨hX₀.of_iso e, ?_⟩
+  have : Finite (IsLocalRing.ResidueField (placeSubring p σ)) :=
+    Nat.finite_of_card_ne_zero ((natCard_residueField_placeSubring (hsplitK σ)).trans_ne
+      (Fact.out : p.Prime).ne_zero)
   obtain ⟨𝒜⟩ := hX₀.jacobian
   obtain ⟨φ⟩ := nonempty_iso_jacobianData e hF.model.jacobianData 𝒥X.toJacobianData
   have hpos : 0 < 𝒜.pRank p := by
