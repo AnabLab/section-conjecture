@@ -1,4 +1,7 @@
+import Mathlib.AlgebraicGeometry.Sites.Representability
+import SectionConjecture.Standard.NoetherianValuativeCriterion
 import SectionConjecture.Standard.RelativePicFunctor
+import SectionConjecture.Standard.RelativePicYoneda
 import SectionConjecture.Standard.ReducedCurvePicZero
 import OAI.NumberTheory.Transcendence.Geo.Proj.BaseChange
 
@@ -352,6 +355,153 @@ theorem isSeparatedFunctor {R : Type} [CommRing R] [IsDomain R]
     IsSeparatedFunctor 𝒳 s := by
   sorry
 
+section Gluing
+
+open Opposite
+
+variable {S : Scheme.{0}} {𝒳 : SFT S} {s : SFT.base S ⟶ 𝒳}
+
+/-- **The rigidified `Pic⁰` is a sheaf on all schemes.** If neutral based families glue along open
+covers of parameter schemes (`RelPic.IsZariskiSheaf`), then `RelPic.famFunctor`, which also records
+the map to `S`, is a sheaf for the Zariski topology on the category of all schemes. -/
+theorem isSheaf_famFunctor (hsh : IsZariskiSheaf 𝒳 s) :
+    Presieve.IsSheaf Scheme.zariskiTopology (famFunctor 𝒳 s) := by
+  rw [Precoverage.isSheaf_toGrothendieck_iff_of_isStableUnderBaseChange_of_small.{0}]
+  intro T 𝒰
+  rw [PreZeroHypercover.presieve₀, Presieve.isSheafFor_arrows_iff]
+  intro (x : ∀ i, Fam 𝒳 s (𝒰.X i)) hx
+  have hx' (i j : 𝒰.I₀) {Z : Scheme.{0}} (gi : Z ⟶ 𝒰.X i) (gj : Z ⟶ 𝒰.X j)
+      (h : gi ≫ 𝒰.f i = gj ≫ 𝒰.f j) : (x i).pull gi = (x j).pull gj := hx i j Z gi gj h
+  let φ : T ⟶ S := Scheme.Cover.glueMorphisms 𝒰 (fun i ↦ (x i).1) fun i j ↦
+    congrArg Sigma.fst (hx' i j _ _ pullback.condition)
+  have hφ (i : 𝒰.I₀) : 𝒰.f i ≫ φ = (x i).1 := Scheme.Cover.ι_glueMorphisms 𝒰 _ _ i
+  let U (i : 𝒰.I₀) : T.Opens := (𝒰.f i).opensRange
+  let e (i : 𝒰.I₀) : 𝒰.X i ≅ U i := (𝒰.f i).isoOpensRange
+  let T' : Over S := Over.mk φ
+  let L (i : 𝒰.I₀) : famSubgroup 𝒳 s (restrictTo T' (U i)) :=
+    famSpec (Over.homMk (e i).inv (by
+      simp only [Over.mk_hom, T']
+      rw [← hφ i, ← Category.assoc, Scheme.Hom.isoOpensRange_inv_comp]) :
+      restrictTo T' (U i) ⟶ Over.mk (x i).1) (x i).2
+  have hL (i : 𝒰.I₀) : Fam.mk (L i) = (x i).pull (e i).inv := (Fam.pull_mk _ (x i).2).symm
+  have hcompat (i j : 𝒰.I₀) : specializeLine 𝒳 (restrictToInfLeft T' (U i) (U j)) (L i).1 =
+      specializeLine 𝒳 (restrictToInfRight T' (U i) (U j)) (L j).1 := by
+    have h := hx' i j (T.homOfLE inf_le_left ≫ (e i).inv) (T.homOfLE inf_le_right ≫ (e j).inv)
+      (by simp [e, U])
+    have h' := Fam.mk_injective (L := famSpec (restrictToInfLeft T' (U i) (U j)) (L i))
+      (M := famSpec (restrictToInfRight T' (U i) (U j)) (L j)) (by
+        rw [← Fam.pull_mk (restrictToInfLeft T' (U i) (U j)) (L i),
+          ← Fam.pull_mk (restrictToInfRight T' (U i) (U j)) (L j), hL i, hL j, Fam.pull_pull,
+          Fam.pull_pull]
+        exact h)
+    exact congrArg Subtype.val h'
+  obtain ⟨M, ⟨hMn, hMb, hML⟩, huniq⟩ := hsh (T := T') U (Scheme.OpenCover.iSup_opensRange 𝒰)
+    (fun i ↦ (L i).1) (fun i ↦ (L i).2.1) (fun i ↦ (L i).2.2) hcompat
+  have hM (i : 𝒰.I₀) : (Fam.mk (T := T') ⟨M, hMn, hMb⟩).pull (U i).ι = (x i).pull (e i).inv := by
+    rw [← hL i]
+    exact (Fam.pull_mk (restrictToι T' (U i)) _).trans (congrArg Fam.mk (Subtype.ext (hML i)))
+  refine ⟨Fam.mk (T := T') ⟨M, hMn, hMb⟩, fun i ↦ ?_, fun (t : Fam 𝒳 s T) ht ↦ ?_⟩
+  · change (Fam.mk (T := T') ⟨M, hMn, hMb⟩).pull (𝒰.f i) = x i
+    rw [← Scheme.Hom.isoOpensRange_hom_ι (𝒰.f i), ← Fam.pull_pull]
+    change ((Fam.mk (T := T') ⟨M, hMn, hMb⟩).pull (U i).ι).pull (e i).hom = x i
+    rw [hM i, Fam.pull_pull, Iso.hom_inv_id, Fam.pull_id]
+  · have ht' (i : 𝒰.I₀) : t.pull (𝒰.f i) = x i := ht i
+    have h1 : t.1 = φ := Scheme.Cover.hom_ext 𝒰 _ _ fun i ↦
+      (congrArg Sigma.fst (ht' i)).trans (hφ i).symm
+    let N : famSubgroup 𝒳 s T' :=
+      famSpec (Over.homMk (𝟙 T) (by simp [T', h1]) : T' ⟶ Over.mk t.1) t.2
+    have hN : Fam.mk N = t := (Fam.pull_mk _ t.2).symm.trans (Fam.pull_id t)
+    rw [← hN]
+    refine congrArg Fam.mk (Subtype.ext (huniq N.1 ⟨N.2.1, N.2.2, fun i ↦ ?_⟩))
+    have h' := Fam.mk_injective (L := famSpec (restrictToι T' (U i)) N) (M := L i) (by
+      rw [← Fam.pull_mk (restrictToι T' (U i)) N, hN, hL i, ← ht' i, Fam.pull_pull,
+        Scheme.Hom.isoOpensRange_inv_comp]
+      rfl)
+    exact congrArg Subtype.val h'
+
+/-- The section of `RelPic.famFunctor` over `W` given by an open chart. -/
+abbrev chartFam {W : SFT S} {Q : Lines 𝒳 («over» W)} (hc : IsOpenChart 𝒳 s W Q) :
+    Fam 𝒳 s W.X :=
+  Fam.mk (T := «over» W) ⟨Q, hc.neutral, hc.based⟩
+
+/-- The map of presheaves `W → Pic⁰` given by an open chart. -/
+abbrev chartMap {W : SFT S} {Q : Lines 𝒳 («over» W)} (hc : IsOpenChart 𝒳 s W Q) :
+    yoneda.obj W.X ⟶ famFunctor 𝒳 s :=
+  (yonedaEquiv (X := W.X) (F := famFunctor 𝒳 s)).symm (chartFam hc)
+
+/-- **An open chart is a relatively representable open immersion.** The pullback of the map
+`W → Pic⁰` of an open chart (`RelPic.chartMap`) along a family over a scheme `T` is the open
+subscheme of `T` given by `RelPic.IsOpenChart.locus`. -/
+theorem IsOpenChart.isOpenImmersion_chartMap {W : SFT S} {Q : Lines 𝒳 («over» W)}
+    (hc : IsOpenChart 𝒳 s W Q) : IsOpenImmersion.presheaf (chartMap hc) := by
+  apply MorphismProperty.relative.of_exists
+  intro a g
+  obtain ⟨p, rfl⟩ := yonedaEquiv.symm.surjective g
+  change Fam 𝒳 s a at p
+  let Q' : famSubgroup 𝒳 s («over» W) := ⟨Q, hc.neutral, hc.based⟩
+  obtain ⟨V, hV⟩ := hc.locus p.2.1 p.2.2.1 p.2.2.2
+  obtain ⟨g₀, hg₀⟩ := (hV (restrictToι (Over.mk p.1) V)).mpr (by simp)
+  have key : (Fam.mk Q').pull g₀.left = p.pull V.ι :=
+    (Fam.pull_mk g₀ Q').trans ((congrArg Fam.mk (Subtype.ext hg₀)).trans
+      (Fam.pull_mk (restrictToι (Over.mk p.1) V) p.2).symm)
+  refine ⟨V, yoneda.map g₀.left, V.ι, ?_, inferInstance⟩
+  refine IsPullback.of_forall_isPullback_app fun Y ↦ ?_
+  rw [Types.isPullback_iff]
+  refine ⟨?_, ?_, ?_⟩
+  · ext z
+    change (Fam.mk Q').pull (z ≫ g₀.left) = p.pull (z ≫ V.ι)
+    rw [← Fam.pull_pull, ← Fam.pull_pull, key]
+  · rintro z₁ z₂ ⟨-, h⟩
+    exact (cancel_mono V.ι).mp h
+  · intro (w : Y.unop ⟶ W.X) (y : Y.unop ⟶ a) (hwy : (Fam.mk Q').pull w = p.pull y)
+    have h1 : w ≫ W.π = y ≫ p.1 := congrArg Sigma.fst hwy
+    let hT : Over.mk (y ≫ p.1) ⟶ Over.mk p.1 := Over.homMk y rfl
+    let g' : Over.mk (y ≫ p.1) ⟶ «over» W := Over.homMk w h1
+    have hg' : famSpec g' Q' = famSpec hT p.2 :=
+      Fam.mk_injective ((Fam.pull_mk g' Q').symm.trans (hwy.trans (Fam.pull_mk hT p.2)))
+    have hrange := (hV hT).mp ⟨g', congrArg Subtype.val hg'⟩
+    let z : Y.unop ⟶ V := IsOpenImmersion.lift V.ι y (by simpa [hT] using hrange)
+    have hz : z ≫ V.ι = y := IsOpenImmersion.lift_fac _ _ _
+    have hzw : (z ≫ g₀.left) ≫ W.π = y ≫ p.1 := by
+      have := Over.w g₀
+      simp only [«over», Over.mk_hom, restrictTo] at this
+      rw [Category.assoc, this, ← Category.assoc, hz]
+    let g'' : Over.mk (y ≫ p.1) ⟶ «over» W := Over.homMk (z ≫ g₀.left) hzw
+    have hg'' : famSpec g'' Q' = famSpec g' Q' := by
+      refine Fam.mk_injective ?_
+      rw [← Fam.pull_mk g'' Q', ← Fam.pull_mk g' Q']
+      change (Fam.mk Q').pull (z ≫ g₀.left) = (Fam.mk Q').pull w
+      rw [← Fam.pull_pull, key, Fam.pull_pull, hz, hwy]
+    refine ⟨z, ?_, hz⟩
+    exact congrArg CommaMorphism.left (hc.injective g'' g' (congrArg Subtype.val hg''))
+
+/-- **Covering charts are jointly surjective.** If the charts `W i` cover the rigidified `Pic⁰`
+(`RelPic.IsCoveredBy`), the map to `RelPic.famFunctor` from the disjoint union of the `W i` is
+locally surjective for the Zariski topology. -/
+theorem isLocallySurjective_sigmaDesc_chartMap {I : Type} (W : I → SFT S)
+    {Q : ∀ i, Lines 𝒳 («over» (W i))} (hQ : ∀ i, IsOpenChart 𝒳 s (W i) (Q i))
+    (hcov : IsCoveredBy 𝒳 s W Q) :
+    Presheaf.IsLocallySurjective Scheme.zariskiTopology
+      (Sigma.desc fun i ↦ chartMap (hQ i)) := by
+  constructor
+  intro U (p : Fam 𝒳 s U)
+  choose j V g ht hg using fun t : U ↦ hcov p.2.1 p.2.2.1 p.2.2.2 t
+  let 𝒱 : U.OpenCover := Scheme.Cover.mkOfCovers U (fun t ↦ V t) (fun t ↦ (V t).ι)
+    fun t ↦ ⟨t, ⟨t, ht t⟩, rfl⟩
+  refine GrothendieckTopology.superset_covering _ ?_ 𝒱.mem_grothendieckTopology
+  rw [Sieve.ofArrows, Sieve.generate_le_iff]
+  rintro _ _ ⟨t⟩
+  change U at t
+  refine ⟨(Sigma.ι (fun i ↦ yoneda.obj (W i).X) (j t)).app _ (g t).left, ?_⟩
+  change ((Sigma.ι (fun i ↦ yoneda.obj (W i).X) (j t)).app (op (V t : Scheme)) ≫
+    (Sigma.desc fun i ↦ chartMap (hQ i)).app (op (V t : Scheme))) (g t).left = _
+  rw [← NatTrans.comp_app, Sigma.ι_comp_desc]
+  change (chartFam (hQ (j t))).pull (g t).left = p.pull (V t).ι
+  exact (Fam.pull_mk (g t) _).trans ((congrArg Fam.mk (Subtype.ext (hg t))).trans
+    (Fam.pull_mk (restrictToι (Over.mk p.1) (V t)) p.2).symm)
+
+end Gluing
+
 /-- (Gluing.) Let `𝒳` be a curve over a noetherian ring `R` with a section
 `s`. Suppose that the rigidified `Pic⁰` is a Zariski sheaf (`RelPic.IsZariskiSheaf`), covered by
 finitely many open charts `(W_i, Q_i)` (`RelPic.IsOpenChart`, `RelPic.IsCoveredBy`), and satisfies
@@ -371,14 +521,76 @@ determined by their restriction to the generic point (A. Grothendieck, J. Dieudo
 product (openai/math's `PicCore.AlgTrivial.add`), so by the Yoneda lemma `J` is a commutative group
 scheme whose group law is the tensor product.
 Searched Mathlib, TauCeti and openai/math: Mathlib glues sheaves on all schemes, but neither it nor
-openai/math represents a functor of families of line bundles over a base that is not a field. -/
+openai/math represents a functor of families of line bundles over a base that is not a field.
+Proof: from `AlgebraicGeometry.Scheme.LocalRepresentability.representableBy`,
+`Standard.isSeparated_of_valuativeCriterion_dvr` and `RelPic.representsZero_groupScheme`. -/
 theorem exists_representsZero_of_isCoveredBy {R : Type} [CommRing R] [IsNoetherianRing R]
     (𝒳 : SFT (Spec (.of R))) (s : SFT.base _ ⟶ 𝒳) (hsh : IsZariskiSheaf 𝒳 s) {n : ℕ}
     (W : Fin n → SFT (Spec (.of R))) (Q : ∀ i, Lines 𝒳 (RelPic.over (W i)))
     (hQ : ∀ i, IsOpenChart 𝒳 s (W i) (Q i)) (hcov : IsCoveredBy 𝒳 s W Q)
     (hsep : IsSeparatedFunctor 𝒳 s) :
     ∃ (𝒥 : AGp (Spec (.of R))) (P : Lines 𝒳 (RelPic.over 𝒥.alg)), RepresentsZero 𝒳 s 𝒥 P := by
-  sorry
+  let F : Sheaf Scheme.zariskiTopology Type :=
+    ⟨famFunctor 𝒳 s, (isSheaf_iff_isSheaf_of_type _ _).mpr (isSheaf_famFunctor hsh)⟩
+  have hf (i : Fin n) : IsOpenImmersion.presheaf (Y := F.obj) (chartMap (hQ i)) :=
+    (hQ i).isOpenImmersion_chartMap
+  have : Presheaf.IsLocallySurjective Scheme.zariskiTopology
+      (Sigma.desc fun i ↦ chartMap (hQ i) : _ ⟶ F.obj) :=
+    isLocallySurjective_sigmaDesc_chartMap W hQ hcov
+  let J := (Scheme.LocalRepresentability.glueData hf).glued
+  let e : (famFunctor 𝒳 s).RepresentableBy J :=
+    Scheme.LocalRepresentability.representableBy (F := F) hf
+  let u : Fam 𝒳 s J := e.homEquiv (𝟙 J)
+  have hπ (i : Fin n) : Scheme.LocalRepresentability.toGlued hf i ≫ u.1 = (W i).π := by
+    have h1 : e.homEquiv (Scheme.LocalRepresentability.toGlued hf i) = chartFam (hQ i) := by
+      change (Scheme.LocalRepresentability.yonedaGluedToSheaf hf).hom.app (Opposite.op (W i).X)
+        (Scheme.LocalRepresentability.toGlued hf i) = _
+      exact (Scheme.LocalRepresentability.yonedaGluedToSheaf_app_toGlued hf).trans
+        (yonedaEquiv.apply_symm_apply _)
+    exact congrArg Sigma.fst ((homEquiv_eq_pull_of_representableBy e _).symm.trans h1)
+  have : LocallyOfFiniteType u.1 := by
+    let : IsZariskiLocalAtSource @LocallyOfFiniteType :=
+      @HasRingHomProperty.instIsZariskiLocalAtSource _ RingHom.FiniteType inferInstance
+    refine IsZariskiLocalAtSource.of_openCover
+      (Scheme.LocalRepresentability.glueData hf).openCover fun i ↦ ?_
+    change LocallyOfFiniteType (Scheme.LocalRepresentability.toGlued hf i ≫ u.1)
+    rw [hπ i]
+    infer_instance
+  have : CompactSpace J := by
+    have hW (i : Fin n) : CompactSpace (W i).X := QuasiCompact.compactSpace_of_compactSpace (W i).π
+    have (i : (Scheme.LocalRepresentability.glueData hf).openCover.I₀) :
+        CompactSpace ((Scheme.LocalRepresentability.glueData hf).openCover.X i) :=
+      hW i
+    have : Finite (Scheme.LocalRepresentability.glueData hf).openCover.I₀ :=
+      inferInstanceAs (Finite (Fin n))
+    refine ⟨?_⟩
+    rw [← Scheme.Cover.iUnion_range (Scheme.LocalRepresentability.glueData hf).openCover]
+    exact isCompact_iUnion fun i ↦
+      isCompact_range ((Scheme.LocalRepresentability.glueData hf).openCover.f i).continuous
+  have : IsSeparated u.1 := by
+    refine Standard.isSeparated_of_valuativeCriterion_dvr u.1 fun A _ _ _ a b hab hK ↦ ?_
+    apply e.homEquiv.injective
+    rw [homEquiv_eq_pull_of_representableBy e a, homEquiv_eq_pull_of_representableBy e b]
+    let ga : Over.mk (a ≫ u.1) ⟶ Over.mk u.1 := Over.homMk a rfl
+    let gb : Over.mk (a ≫ u.1) ⟶ Over.mk u.1 := Over.homMk b hab.symm
+    have key : famSpec ga u.2 = famSpec gb u.2 := by
+      refine Subtype.ext (hsep (a ≫ u.1) (famSpec ga u.2).2.1 (famSpec gb u.2).2.1
+        (famSpec ga u.2).2.2 (famSpec gb u.2).2.2 ?_)
+      have := (famSpec_famSpec (genericOver (a ≫ u.1)) ga u.2).trans
+        ((famSpec_congr (g := genericOver (a ≫ u.1) ≫ gb) hK u.2).trans
+          (famSpec_famSpec _ gb u.2).symm)
+      exact congrArg Subtype.val this
+    exact (Fam.pull_mk ga u.2).trans ((congrArg Fam.mk key).trans (Fam.pull_mk gb u.2).symm)
+  have : IsSFT u.1 := ⟨⟩
+  let Jsft : SFT (Spec (.of R)) := ⟨J, u.1⟩
+  have hP : u.2.1 ∈ famSubgroup 𝒳 s («over» Jsft) := u.2.2
+  have hu : ∀ {T : Over (Spec (.of R))} (L : Lines 𝒳 T), Neutral 𝒳 L → Based 𝒳 s L →
+      ∃! g : T ⟶ «over» Jsft, specializeLine 𝒳 g u.2.1 = L := by
+    intro T L hn hb
+    obtain ⟨g, hg, huniq⟩ :=
+      existsUnique_of_representableBy e (⟨L, hn, hb⟩ : famSubgroup 𝒳 s T)
+    exact ⟨g, congrArg Subtype.val hg, fun g' hg' ↦ huniq g' (Subtype.ext hg')⟩
+  exact ⟨groupScheme hP hu, u.2.1, representsZero_groupScheme hP hu⟩
 
 /-- (P1 of #1937, under the hypothesis of S1.) Let `R` be a strictly
 henselian discrete valuation ring with algebraically closed residue field, and `𝒳` a projective
