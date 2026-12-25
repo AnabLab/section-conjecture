@@ -14,7 +14,8 @@ the inclusion `E ⊆ K` on constants and carries `FE` into `F`, with `F = K · e
 primes (`markGraphSubgroup`).
 
 A *marked valuation* is a valuation subring `W` of `Ω_F` with a residue map `r : W → ℚ̄_p` whose
-graph on the geometric function field `K̄ · F` is a marked residue graph. Its decomposition
+graph on the geometric function field `K̄ · F` is a marked residue graph, with maximal domain: every
+element of nonzero residue is a unit of `W`. Its decomposition
 elements acting on `r` through `Gal(ℚ̄_p/ℚ_p)` play the role of the local section at `W`.
 
 `exists_local_conj_of_markedValuations` derives local conjugacy at a place `V` of `K̄` over an odd
@@ -114,7 +115,7 @@ theorem exists_local_conj_of_markedValuations [NumberField K] (hFE : IsCurveFunc
     (hmark : ∀ V' : ValuationSubring (Kbar K F), V'.valuation (p : Kbar K F) < 1 →
       ∃ (W : ValuationSubring (Ω F)) (r : W →+* Qpbar p),
         {z : Ω F × Qpbar p | z.1 ∈ geomField K F ∧ ∃ hz : z.1 ∈ W, r ⟨z.1, hz⟩ = z.2} ∈
-          markedResidueGraphs φ f p ∧
+          markedResidueGraphs φ f p ∧ (∀ z : W, r z ≠ 0 → (z : Ω F)⁻¹ ∈ W) ∧
         ∀ x ∈ ValuationSubring.decompositionSubgroup K V',
           ∃ σ ∈ ValuationSubring.decompositionSubgroup F W,
             (∃ g : GQp p, ∀ z (hz : z ∈ W) (hz' : σ z ∈ W), r ⟨σ z, hz'⟩ = g (r ⟨z, hz⟩)) ∧
@@ -122,7 +123,7 @@ theorem exists_local_conj_of_markedValuations [NumberField K] (hFE : IsCurveFunc
               (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
     (hrigid : ∀ (W : ValuationSubring (Ω F)) (r : W →+* Qpbar p),
       {z : Ω F × Qpbar p | z.1 ∈ geomField K F ∧ ∃ hz : z.1 ∈ W, r ⟨z.1, hz⟩ = z.2} ∈
-        markedResidueGraphs φ f p →
+        markedResidueGraphs φ f p → (∀ z : W, r z ≠ 0 → (z : Ω F)⁻¹ ∈ W) →
       ∃ a ∈ (pi1Res K F).ker, ∀ σ ∈ ValuationSubring.decompositionSubgroup F W,
         (∃ g : GQp p, ∀ z (hz : z ∈ W) (hz' : σ z ∈ W), r ⟨σ z, hz'⟩ = g (r ⟨z, hz⟩)) →
         (σ : Pi1 K F) * (a * f (res K F σ) * a⁻¹)⁻¹ ∈
@@ -157,7 +158,7 @@ theorem exists_local_conj_of_markedValuations [NumberField K] (hFE : IsCurveFunc
     rw [hlt] at hpV ⊢
     change ρK (p : Kbar K F)⁻¹ ∉ V
     rwa [map_inv₀, map_natCast]
-  obtain ⟨W₀, r₀, hG₀, hrep⟩ := hmark V₀ hpV₀
+  obtain ⟨W₀, r₀, hG₀, hr₀, hrep⟩ := hmark V₀ hpV₀
   -- The transported marked valuation.
   let W' : ValuationSubring (Ω F) := W₀.comap (ρ.symm : Ω F →+* Ω F)
   let r' : W' →+* Qpbar p :=
@@ -171,7 +172,11 @@ theorem exists_local_conj_of_markedValuations [NumberField K] (hFE : IsCurveFunc
     change (x ∈ geomField K F ∧ ∃ hz : ρ.symm x ∈ W₀, r₀ ⟨ρ.symm x, hz⟩ = y) ↔
       (ρ.symm x ∈ geomField K F ∧ ∃ hz : ρ.symm x ∈ W₀, r₀ ⟨ρ.symm x, hz⟩ = y)
     rw [← hgeom]
-  obtain ⟨a, ha, hrig⟩ := hrigid W' r' hG'
+  have hr'max (z : W') (hz : r' z ≠ 0) : (z : Ω F)⁻¹ ∈ W' := by
+    change ρ.symm (z : Ω F)⁻¹ ∈ W₀
+    rw [map_inv₀]
+    exact hr₀ ⟨ρ.symm z, z.2⟩ hz
+  obtain ⟨a, ha, hrig⟩ := hrigid W' r' hG' hr'max
   refine ⟨a, ha, fun σ σ' hrel hσ' hσ ↦ ?_⟩
   have hrelρ (x : Ω F) : σ' (ρ x) = ρ (σ x) := hrel x
   have hσinv (x : Ω F) : σ (ρ.symm x) = ρ.symm (σ' x) := by

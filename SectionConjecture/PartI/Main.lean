@@ -5054,8 +5054,9 @@ open OAI.NumberTheory.Transcendence.Arith.Local (Qpbar GQp) in
 marks are the points of the local sections; `lem:graph`, cutjoint.tex l.130–134). Write `Δ'` for
 the closure of the commutator subgroup of the geometric fundamental group. Let `V` be a place of
 `K̄` over a prime `p`. Then some valuation subring `W` of `Ω_F` with a residue map `r : W → ℚ̄_p`
-has a marked residue graph on `K̄ · F` (`markedResidueGraphs`) and carries the values of `f` on the
-decomposition group of `V` modulo `Δ'`. That is, each of these values is, modulo `Δ'`, the class
+has a marked residue graph on `K̄ · F` (`markedResidueGraphs`), with maximal domain (every element
+of nonzero residue is a unit of `W`, as in `MarkedPlace.HasMaximalDomain`), and carries the values
+of `f` on the decomposition group of `V` modulo `Δ'`. That is, each of these values is, modulo `Δ'`, the class
 of an element of the decomposition group of `W` that acts on `r` through `Gal(ℚ̄_p/ℚ_p)`.
 
 Proof sketch. Let `w` be the place of `K` below `V`. Take a mark `Z` of `f` at `w` with maximal
@@ -5076,7 +5077,7 @@ theorem HasMarkedPlaces.exists_markedValuation (hF : IsCurveFunctionField K F)
     (hpV : V.valuation (p : Kbar K F) < 1) :
     ∃ (W : ValuationSubring (Ω F)) (r : W →+* Qpbar p),
       {z : Ω F × Qpbar p | z.1 ∈ geomField K F ∧ ∃ hz : z.1 ∈ W, r ⟨z.1, hz⟩ = z.2} ∈
-        markedResidueGraphs φ f p ∧
+        markedResidueGraphs φ f p ∧ (∀ z : W, r z ≠ 0 → (z : Ω F)⁻¹ ∈ W) ∧
       ∀ x ∈ decompositionSubgroup K V, ∃ σ ∈ decompositionSubgroup F W,
         (∃ g : GQp p, ∀ z (hz : z ∈ W) (hz' : σ z ∈ W), r ⟨σ z, hz'⟩ = g (r ⟨z, hz⟩)) ∧
         (σ : Pi1 K F) * (f x)⁻¹ ∈
@@ -5089,14 +5090,15 @@ the local injectivity of l.45–48: "The full local Kummer map is injective over
 draft §8, `sec:joint`, where the marks are the points of the local sections). Write `Δ'` for the
 closure of the commutator subgroup of the geometric fundamental group. Let `W` be a valuation
 subring of `Ω_F` with a residue map `r : W → ℚ̄_p` whose graph on `K̄ · F` is a marked residue graph
-(`markedResidueGraphs`). Then one geometric conjugate `a f a⁻¹` of `f` takes, modulo `Δ'`, the
+(`markedResidueGraphs`), with maximal domain: every element of nonzero residue is a unit of `W`.
+Then one geometric conjugate `a f a⁻¹` of `f` takes, modulo `Δ'`, the
 class of every element of the decomposition group of `W` that acts on `r` through
 `Gal(ℚ̄_p/ℚ_p)`.
 
 Proof sketch. The graph is `twistedMarkedGraph Z g₀ β` for a mark `Z` at a place `w` of `K`,
 with maximal domain. So `W` and `g₀⁻¹ Z.W` agree on `K̄ · F`, and they are conjugate by some
-`κ ∈ Gal(Ω_F/K̄ · F)` (`exists_smul_eq_of_agree_on_subfield`). Both residue maps kill the maximal
-ideal and agree on `K̄ · F`. The residue field of `W` is algebraically closed and algebraic over
+`κ ∈ Gal(Ω_F/K̄ · F)` (`exists_smul_eq_of_agree_on_subfield`). Both residue maps have the maximal
+ideal as kernel and agree on `K̄ · F`. The residue field of `W` is algebraically closed and algebraic over
 that of `K̄ · F`. So after changing `κ` by a decomposition element over `K̄ · F`, the two residue
 maps agree on all of `W`. Now let `σ` act on `r` through `g`. Then `σ'' = g₀ κ σ κ⁻¹ g₀⁻¹` lies in
 the decomposition group of `Z.W` and acts on `Z.r` through `β⁻¹ g β`. This element fixes `K_w`,
@@ -5116,7 +5118,7 @@ theorem exists_conj_of_mem_markedResidueGraphs (hF : IsCurveFunctionField K F)
       (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
     {p : ℕ} [Fact p.Prime] (W : ValuationSubring (Ω F)) (r : W →+* Qpbar p)
     (hW : {z : Ω F × Qpbar p | z.1 ∈ geomField K F ∧ ∃ hz : z.1 ∈ W, r ⟨z.1, hz⟩ = z.2} ∈
-      markedResidueGraphs φ f p) :
+      markedResidueGraphs φ f p) (hr : ∀ z : W, r z ≠ 0 → (z : Ω F)⁻¹ ∈ W) :
     ∃ a ∈ (pi1Res K F).ker, ∀ σ ∈ decompositionSubgroup F W,
       (∃ g : GQp p, ∀ z (hz : z ∈ W) (hz' : σ z ∈ W), r ⟨σ z, hz'⟩ = g (r ⟨z, hz⟩)) →
       (σ : Pi1 K F) * (a * f (res K F σ) * a⁻¹)⁻¹ ∈
@@ -5169,7 +5171,7 @@ theorem CurveDescent.exists_local_conj_of_conj (ci : ClassicalInputs)
   exact exists_local_conj_of_markedValuations D.e_field D.e_constants hF D.generates D.curve φ f
     hres τ (D.conj_mem τ) hV V hpV
     (fun V' hV' ↦ HasMarkedPlaces.exists_markedValuation hF hg hres hab hmarks V' hV')
-    (fun W r hW ↦ exists_conj_of_mem_markedResidueGraphs hF hres hab W r hW)
+    (fun W r hW hr ↦ exists_conj_of_mem_markedResidueGraphs hF hres hab W r hW hr)
 
 /-- **Local-global principle for geometrically abelian sections** (draft Lemma 8.2, `lem:graph`,
 cutjoint.tex l.144–154: "Over a number field two such sections conjugate at every permitted place
