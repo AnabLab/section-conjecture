@@ -12,6 +12,8 @@ that image. This file has the general parts of that argument:
 
 * `AbelianVariety.endPointVia`: the map on `A(M)` of an endomorphism of `A_k`, for an algebra `M`
   over `k` through some `e : k → M`, and `endPointViaHom`, the same as a ring homomorphism;
+  `endPointVia_map`: it is natural in `M`;
+* `PartI.resPointEquiv_map`: `B(R) ≃ ∏_σ F^σ(R)` is natural in the `ℚ̄`-algebra `R`;
 * `PartI.exists_resEndo`: endomorphisms of the base changes `F_{Ē}`, transported to the
   coordinates `F^σ` along embeddings `Ē → ℚ̄` over `σ`, glue to one morphism of `B`;
 * `PartI.levelDeckAlgHom`: `levelDeckMap` as a map of `ℚ̄`-algebras;
@@ -114,6 +116,37 @@ theorem endPointViaHom_apply {M : Type} [CommRing M] [Algebra K M] (e : k →ₐ
     (β : AbelianVariety.End (A.baseChange k)) : endPointViaHom e β = endPointVia β e :=
   rfl
 
+/-- **`endPointVia` is natural in the algebra** (used in layerfinite.tex l.101–110: the
+coordinatewise maps commute with the maps of points). For `e : k → M` and a map `g : M → N` of
+`K`-algebras, mapping a point along `g` and then applying `β` through `g ∘ e` is the same as
+applying `β` through `e` and then mapping along `g`. -/
+theorem endPointVia_map (β : AbelianVariety.End (A.baseChange k)) {M N : Type} [CommRing M]
+    [Algebra K M] [CommRing N] [Algebra K N] (e : k →ₐ[K] M) (g : M →ₐ[K] N)
+    (P : (ofTC A).Point M) :
+    endPointVia β (g.comp e) ((ofTC A).map g P) = (ofTC A).map g (endPointVia β e P) := by
+  let := e.toRingHom.toAlgebra
+  have : IsScalarTower K k M := IsScalarTower.of_algebraMap_eq fun x ↦ (e.commutes x).symm
+  let := (g.comp e).toRingHom.toAlgebra
+  have : IsScalarTower K k N :=
+    IsScalarTower.of_algebraMap_eq fun x ↦ ((g.comp e).commutes x).symm
+  let gk : M →ₐ[k] N := { g.toRingHom with commutes' := fun _ ↦ rfl }
+  have hg : gk.restrictScalars K = g := AlgHom.ext fun _ ↦ rfl
+  change endPointAux β ((ofTC A).map g P) = (ofTC A).map g (endPointAux β P)
+  rw [endPointAux_apply, endPointAux_apply]
+  have h1 : (AV.baseChangePointEquiv (k := k) (ofTC A) N).symm ((ofTC A).map g P) =
+      ((ofTC A).baseChange k).map gk ((AV.baseChangePointEquiv (k := k) (ofTC A) M).symm P) := by
+    apply (AV.baseChangePointEquiv (k := k) (ofTC A) N).injective
+    rw [AddEquiv.apply_symm_apply, AV.baseChangePointEquiv_map, AddEquiv.apply_symm_apply, hg]
+  have h2 (y : ((ofTC A).baseChange k).Point M) :
+      pointHom (End.toHom β) N (((ofTC A).baseChange k).map gk y) =
+        ((ofTC A).baseChange k).map gk (pointHom (End.toHom β) M y) := by
+    change (SAV.specMap gk ≫ Additive.toMul y) ≫ Hom.toOverHom (End.toHom β) =
+      SAV.specMap gk ≫ Additive.toMul y ≫ Hom.toOverHom (End.toHom β)
+    exact Category.assoc _ _ _
+  rw [h1, h2]
+  exact (AV.baseChangePointEquiv_map (ofTC A) M gk _).trans
+    (congrArg (fun f ↦ (ofTC A).map f _) hg)
+
 end AbelianVariety
 
 namespace PartI
@@ -127,6 +160,41 @@ theorem resCoord_apply {L : Type} [Field L] [NumberField L] {Fb : AbVar L}
     resCoord W σ z = resPointEquiv W (AlgebraicClosure ℚ) z σ :=
   rfl
 
+/-- **`resPointEquiv` is natural in the `ℚ̄`-algebra** (used in layerfinite.tex l.101–110). For a
+map `ψ : R → S` of `ℚ̄`-algebras, the coordinate `σ` of the image of a point of
+`B = (Res_{L/ℚ} Fb)_{ℚ̄}` is the image of its coordinate `σ` under `twistMap σ ψ`. For `L` an
+intermediate field `E` of `K/ℚ`, this is `MarkDescent.resPointEquiv_map` in `PartI/Main.lean`. -/
+theorem resPointEquiv_map {L : Type} [Field L] [NumberField L] {Fb : AbVar L}
+    (W : Restriction ℚ L Fb) {R S : Type} [CommRing R] [Algebra ℚ R]
+    [Algebra (AlgebraicClosure ℚ) R] [IsScalarTower ℚ (AlgebraicClosure ℚ) R] [CommRing S]
+    [Algebra ℚ S] [Algebra (AlgebraicClosure ℚ) S] [IsScalarTower ℚ (AlgebraicClosure ℚ) S]
+    (ψ : R →ₐ[AlgebraicClosure ℚ] S) (x : (W.abVar.baseChange (AlgebraicClosure ℚ)).Point R)
+    (σ : L →ₐ[ℚ] AlgebraicClosure ℚ) :
+    resPointEquiv W S ((W.abVar.baseChange (AlgebraicClosure ℚ)).map ψ x) σ =
+      Fb.map (twistMap σ ψ) (resPointEquiv W R x σ) := by
+  change piRingPointEquiv Fb (fun σ : L →ₐ[ℚ] AlgebraicClosure ℚ ↦ Twist σ S)
+        (Fb.mapEquiv (splitEquiv (k := ℚ) (Ω := AlgebraicClosure ℚ) S)
+          (W.pointEquiv S (baseChangePointEquiv W.abVar S
+            ((W.abVar.baseChange (AlgebraicClosure ℚ)).map ψ x)))) σ =
+      Fb.map (twistMap σ ψ)
+        (piRingPointEquiv Fb (fun σ : L →ₐ[ℚ] AlgebraicClosure ℚ ↦ Twist σ R)
+          (Fb.mapEquiv (splitEquiv (k := ℚ) (Ω := AlgebraicClosure ℚ) R)
+            (W.pointEquiv R (baseChangePointEquiv W.abVar R x))) σ)
+  rw [baseChangePointEquiv_map, Restriction.pointEquiv_map]
+  have h1 : Fb.mapEquiv (splitEquiv (k := ℚ) (Ω := AlgebraicClosure ℚ) S)
+      (Fb.map (Algebra.TensorProduct.map (AlgHom.id L L) (ψ.restrictScalars ℚ))
+        (W.pointEquiv R (baseChangePointEquiv W.abVar R x))) =
+      Fb.map (piMap (K := L) (fun σ => Twist σ R) (fun σ => twistMap σ ψ))
+        (Fb.mapEquiv (splitEquiv (k := ℚ) (Ω := AlgebraicClosure ℚ) R)
+          (W.pointEquiv R (baseChangePointEquiv W.abVar R x))) := by
+    change Fb.map _ (Fb.map _ _) = Fb.map _ (Fb.map _ _)
+    rw [← Fb.map_comp, ← Fb.map_comp]
+    refine congrArg (fun f => Fb.map f _) ?_
+    apply AlgHom.ext
+    intro t
+    exact splitHom_map ψ t
+  rw [h1, piRingPointEquiv_map]
+
 /-- **Coordinatewise endomorphisms of a Weil restriction glue** (layerfinite.tex l.101–110: the
 linear part of the action of a deck family "acts on each coordinate separately"). Let
 `B = (Res_{L/ℚ} A)_{ℚ̄}`, whose points over a `ℚ̄`-algebra `R` are `∏_σ A(Twist σ R)`
@@ -135,10 +203,11 @@ embedding `e σ : L̄ → ℚ̄` over `σ`, there is a morphism `α` of `B` that
 of the points over every `R` as `β σ`, with `L̄` acting on `Twist σ R` through `e σ`.
 
 Proof: the maps `x ↦ (endPointVia (β σ) (e σ) (x σ))_σ` on `∏_σ A(Twist σ R)` are natural in `R`
-(`pointHom_map`, `baseChangePointEquiv_map`, and `twistMap σ φ ∘ twistMap σ ι_R = twistMap σ ι_S`
-for `φ : R → S` over `ℚ̄`), and so is `resPointEquiv` (`levelSplit_map`). So they come from a
-morphism of `B` over `ℚ̄` (Yoneda on affine points, `AffinePoints.glue`, as in
-`Weil.Restriction.exists_baseChange_iso_with_points`). -/
+(`endPointVia_map`, and `twistMap σ φ ∘ twistMap σ ι_R = twistMap σ ι_S` for `φ : R → S` over
+`ℚ̄`), and so is `resPointEquiv` (`resPointEquiv_map`). So they come from a morphism of `B` over
+`ℚ̄` (Yoneda on affine points, `AffinePoints.glue`, as in
+`Weil.Restriction.exists_baseChange_iso_with_points`). Over a `ℚ̄`-algebra, the `ℚ`-algebra
+structure compatible with `ℚ̄` is unique, so it does not matter which one the points use. -/
 theorem exists_resEndo {L : Type} [Field L] [NumberField L] {A : AbelianVariety L}
     (W : Restriction ℚ L (ofTC A))
     (e : ∀ σ : L →ₐ[ℚ] AlgebraicClosure ℚ,
@@ -153,7 +222,54 @@ theorem exists_resEndo {L : Type} [Field L] [NumberField L] {A : AbelianVariety 
           AbelianVariety.endPointVia (β σ)
             ((twistMap σ (Algebra.ofId (AlgebraicClosure ℚ) R)).comp (e σ))
             (resPointEquiv W R x σ) := by
-  sorry
+  -- the coordinatewise map on the points over a `ℚ̄`-algebra `R`
+  let g : ∀ (R : Type) [CommRing R] [Algebra (AlgebraicClosure ℚ) R] [Algebra ℚ R]
+      [IsScalarTower ℚ (AlgebraicClosure ℚ) R],
+      (W.abVar.baseChange (AlgebraicClosure ℚ)).Point R →
+        (W.abVar.baseChange (AlgebraicClosure ℚ)).Point R :=
+    fun R _ _ _ _ x ↦ (resPointEquiv W R).symm fun σ ↦ AbelianVariety.endPointVia (β σ)
+      ((twistMap σ (Algebra.ofId (AlgebraicClosure ℚ) R)).comp (e σ)) (resPointEquiv W R x σ)
+  have hg (R : Type) [CommRing R] [Algebra (AlgebraicClosure ℚ) R] [Algebra ℚ R]
+      [IsScalarTower ℚ (AlgebraicClosure ℚ) R]
+      (x : (W.abVar.baseChange (AlgebraicClosure ℚ)).Point R) (σ : L →ₐ[ℚ] AlgebraicClosure ℚ) :
+      resPointEquiv W R (g R x) σ = AbelianVariety.endPointVia (β σ)
+        ((twistMap σ (Algebra.ofId (AlgebraicClosure ℚ) R)).comp (e σ))
+        (resPointEquiv W R x σ) := by
+    simp only [g, AddEquiv.apply_symm_apply]
+  -- over `ℚ̄`-algebras alone, through `ℚ ⊆ ℚ̄`
+  let Φ : ∀ (R : Type) [CommRing R] [Algebra (AlgebraicClosure ℚ) R],
+      (spec (AlgebraicClosure ℚ) R ⟶ (W.abVar.baseChange (AlgebraicClosure ℚ)).sch) →
+        (spec (AlgebraicClosure ℚ) R ⟶ (W.abVar.baseChange (AlgebraicClosure ℚ)).sch) :=
+    fun R _ _ p ↦
+      letI : Algebra ℚ R := ((algebraMap (AlgebraicClosure ℚ) R).comp
+        (algebraMap ℚ (AlgebraicClosure ℚ))).toAlgebra
+      haveI : IsScalarTower ℚ (AlgebraicClosure ℚ) R := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+      Additive.toMul (g R (Additive.ofMul p))
+  have hΦ : AffinePoints.IsNat Φ := by
+    refine AffinePoints.isNat_of_specMap fun R S _ _ _ _ ψ p ↦ ?_
+    let : Algebra ℚ R := ((algebraMap (AlgebraicClosure ℚ) R).comp
+      (algebraMap ℚ (AlgebraicClosure ℚ))).toAlgebra
+    have : IsScalarTower ℚ (AlgebraicClosure ℚ) R := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+    let : Algebra ℚ S := ((algebraMap (AlgebraicClosure ℚ) S).comp
+      (algebraMap ℚ (AlgebraicClosure ℚ))).toAlgebra
+    have : IsScalarTower ℚ (AlgebraicClosure ℚ) S := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+    have key (x : (W.abVar.baseChange (AlgebraicClosure ℚ)).Point R) :
+        g S ((W.abVar.baseChange (AlgebraicClosure ℚ)).map ψ x) =
+          (W.abVar.baseChange (AlgebraicClosure ℚ)).map ψ (g R x) := by
+      apply (resPointEquiv W S).injective
+      funext σ
+      have hc : (twistMap σ ψ).comp ((twistMap σ (Algebra.ofId (AlgebraicClosure ℚ) R)).comp
+          (e σ)) = (twistMap σ (Algebra.ofId (AlgebraicClosure ℚ) S)).comp (e σ) :=
+        AlgHom.ext fun c ↦ ψ.commutes (e σ c)
+      rw [hg, resPointEquiv_map, resPointEquiv_map, hg, ← AbelianVariety.endPointVia_map, hc]
+    exact congrArg Additive.toMul (key (Additive.ofMul p))
+  refine ⟨AffinePoints.glue Φ hΦ, fun R _ _ instQ _ x σ ↦ ?_⟩
+  obtain rfl : instQ = ((algebraMap (AlgebraicClosure ℚ) R).comp
+      (algebraMap ℚ (AlgebraicClosure ℚ))).toAlgebra := Subsingleton.elim _ _
+  rw [AffinePoints.comp_glue]
+  let : Algebra ℚ R := ((algebraMap (AlgebraicClosure ℚ) R).comp
+    (algebraMap ℚ (AlgebraicClosure ℚ))).toAlgebra
+  exact hg R x σ
 
 section LevelDeck
 
