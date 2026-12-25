@@ -34,15 +34,19 @@ structure Presentations (f : Frame S h d) (w : ℕ → ℕ) (R : ℕ) where
   mainShift : ℕ → Request h d ⊕ Coeff h d R → left.α → ℤ
   /-- The same for the arc presentation (`PairAt.arcLift`). -/
   arcShift : ℕ → Request h d ⊕ Coeff h d R → right.α → ℤ
+  /-- Both origins use the torsion splitting through `T`, so the arc
+  polynomial frame has no translation. -/
+  arcTorsion : ∀ i, (arc i).frame.c = 0
 
-/-- Subpower growth on the two integral changes of basis and
-on the shifts of the `P` and `D` columns. -/
-def Presentations.small (p : Presentations f w R) (u : ℕ → ℕ) (l : Filter ℕ) : Prop :=
-  ∀ δ : ℝ, 0 < δ → ∀ᶠ i in l,
-    (∀ j k, |((p.main i).matrix j k : ℝ)| ≤ (u i : ℝ) ^ δ) ∧
-    (∀ j k, |((p.arc i).matrix j k : ℝ)| ≤ (u i : ℝ) ^ δ) ∧
-    (∀ c a, |(p.mainShift i c a : ℝ)| ≤ (u i : ℝ) ^ δ) ∧
-    (∀ c a, |(p.arcShift i c a : ℝ)| ≤ (u i : ℝ) ^ δ)
+/-- One bound on the two integral changes of basis and on the shifts
+of the `P` and `D` columns. In the adapted order the entries are
+`0` and `±1` (`blueprint/Proof-RankTable.md`). -/
+def Presentations.bounded (p : Presentations f w R) (l : Filter ℕ) : Prop :=
+  ∃ C : ℝ, ∀ᶠ i in l,
+    (∀ j k, |((p.main i).matrix j k : ℝ)| ≤ C) ∧
+    (∀ j k, |((p.arc i).matrix j k : ℝ)| ≤ C) ∧
+    (∀ c a, |(p.mainShift i c a : ℝ)| ≤ C) ∧
+    (∀ c a, |(p.arcShift i c a : ℝ)| ≤ C)
 
 /-- The marker of a `P` or `D` column: `m₀ + j/2` on `P` in weight `j`
 and, on the diagonal, the larger marker `m₀ + 200 j` of the coefficient

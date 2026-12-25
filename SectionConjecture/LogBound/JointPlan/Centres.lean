@@ -40,15 +40,22 @@ abbrev Frame.Sampled (f : Frame S h d) (w : ℕ → ℕ) (width ε : ℝ)
   AtCentres (f.wires w width ε) (f.lifts w width ε t) B U R t z
 
 /-- Lemma 17.1 (`lem:table`), hypotheses before the ten tests.
-The integral presentations are fixed across the slots. At almost
-every ordinary index use the retained lift in each slot to identify
-the Hodge data and the two frames, with the §17.3 bounds at its own
-embedding. On the grids take the flags and lengths of those lifts. -/
+The integral presentations are fixed across the slots, with bounded
+entries and one shift of each `P` and `D` column for all slots. At
+almost every ordinary index use the retained lift in each slot to
+identify the Hodge data and the two frames, with the §17.3 bounds at
+its own embedding at the active size. The markers lie in a fixed
+range. On the grids take the flags and lengths of those lifts. -/
 structure FromCentres (hU : Tendsto Active.Stage.world U.toFilter World.good)
     {z : (f.lifts w width ε t).Sample} (p : f.Sampled w width ε B U R t z) : Prop where
   good : (f.lifts w width ε t).Good z (indices hU)
-  frames : ∃ e : Presentations f w R, e.small u (indices hU) ∧
+  dims : 0 < d ∧ d < R
+  frames : ∃ e : Presentations f w R, e.bounded (indices hU) ∧
     ∀ᶠ i in indices hU, ∀ j, Nonempty (PairAt e B u p.H i ((z i).index j))
+  /-- The ambient markers of the slot lifts lie in a fixed range. -/
+  markers : ∃ M : ℝ, ∀ᶠ i in indices hU, ∀ j (a : Centres.ListIndex S),
+    |(f.mainFlags i ((z i).index j)).marker a| ≤ M ∧
+      |(f.arcFlags i ((z i).index j)).marker a| ≤ M
   main : OnProfile f.mainFlags z p.main
   arc : OnProfile f.arcFlags z p.arc
 

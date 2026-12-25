@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.JointPlan.Centres.Frame
 import SectionConjecture.LogBound.ShortTranslations.Basis
+import SectionConjecture.LogBound.ShortTranslations.Frame
 
 /-!
 # The central presentation before imposing zero output
@@ -30,14 +31,22 @@ abbrev Source (L : FI) (h d R : ℕ) := L.α ⊕ Request h d ⊕ Coeff h d R
 /-- The basis of the saturated restriction, before projecting away
 the central kernel. In the duplicate slots the matrix reads D
 literally. Its polynomial projection on the digit band is the one
-of the marked family, including its kernel. -/
+of the marked family, including its kernel, after one affine change
+of the polynomial variables and a unit. -/
 structure Presentation (a : Central S K h d) (L : FI) (R : ℕ) where
   basis : Columns (Source L h d R) K ≃+ a.raw
   matrix : Matrix S.source.α (Source L h d R) ℤ
   coordinates : ∀ x, (basis x).val = mv matrix x
+  /-- The change from the geometric to the nominated polynomial
+  coordinates, one per side and stage, the same at every lift. -/
+  frame : ShortTranslations.Frame h K.len
+  /-- The raw projection reads the nominated polynomial `χ^w P(UZ + c)`
+  of the geometric polynomial `P` in the integer columns
+  (`ShortTranslations.Frame.identity`). -/
   polynomial : ∀ x, ShortTranslations.write _ h d (a.poly (basis x)) =
-    ∑ μ : Request h d, MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm μ.exp)
-      (x (.inr (.inl μ)))
+    frame.χ.val ^ frame.weight • MvPolynomial.aeval (ShortTranslations.affine frame.U.val frame.c)
+      (∑ μ : Request h d, MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm μ.exp)
+        (x (.inr (.inl μ))))
   duplicate : Coeff h d R ↪ S.source.α
   diagonal : ∀ z j, matrix (duplicate z) j = if j = .inr (.inr z) then 1 else 0
   independent : Function.Injective (matrix.map (Int.cast : ℤ → ℂ)).mulVec
