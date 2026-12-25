@@ -80,6 +80,12 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Charts`](../SectionConjecture/LogBound/BoundaryCosts/Charts.lean) · [`Recovery`](../SectionConjecture/LogBound/PhaseTests/Recovery.lean) · [`Replica`](../SectionConjecture/LogBound/PhaseTests/Replica.lean)
 
+### §22 · [How one product of wires supplies the two actual operands](Proof-TemplateProducts.md)
+
+[trmean](../manuscript/trmean.tex) · [W1–W4](../manuscript/Addendum-Sections-covers-and-abelian-logarithms.tex#L1194-L1223)
+
+[Receiver](../SectionConjecture/LogBound/MarkedWindows/TemplateCosts.lean) · [Complex place](../SectionConjecture/LogBound/PassiveWindows/TemplateCosts.lean) · [Placement mean](../SectionConjecture/LogBound/PlacementMean/Expansion.lean)
+
 ### §22 · [Why the negative term admits a comparison on a fixed abelian variety](Proof-InternalTrace.md)
 
 [trmean](../manuscript/trmean.tex) · [flagpivot](../manuscript/flagpivot.tex) · [fulltracebody](../manuscript/fulltracebody.tex) · [trmark](../manuscript/trmark.tex)
