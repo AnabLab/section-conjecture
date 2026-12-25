@@ -4,6 +4,7 @@ import SectionConjecture.Standard.CocycleRepresentatives
 import SectionConjecture.Standard.LocalInvariant
 import SectionConjecture.Standard.FiniteTateDuality
 import SectionConjecture.Standard.TateModuleH1
+import SectionConjecture.Standard.TateProjection
 import SectionConjecture.Standard.SectionCokernel
 import SectionConjecture.PartI.LocalTower
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
@@ -482,25 +483,6 @@ end Local
 /-! ### Local Tate duality for `V_pA`, from the finite levels -/
 
 namespace LocalTate
-
-/-- A point of a Tate module whose image in level `k` vanishes is divisible by `p ^ k`. -/
-theorem exists_pow_nsmul_eq_of_proj_eq_zero {p : ℕ} {M : Type*} [AddCommGroup M]
-    {x : TateModule p M} {k : ℕ}
-    (hx : TateModule.proj k x = 0) : ∃ y : TateModule p M, p ^ k • y = x := by
-  refine ⟨TateModule.mk (fun n ↦ ⟨(TateModule.proj (n + k) x : M), ?_⟩) fun n ↦ ?_, ?_⟩
-  · rw [AddSubgroup.torsionBy.nsmul_iff]
-    have h := TateModule.coe_proj_eq_pow_nsmul x k n
-    rw [hx, add_comm] at h
-    exact h.symm
-  · apply Subtype.ext
-    have h := congrArg Subtype.val (TateModule.proj_succ x (n + k))
-    rw [tateModuleTransition_apply] at h
-    simp only [tateModuleTransition_apply]
-    rw [show n + 1 + k = n + k + 1 by omega, h]
-  · refine TateModule.ext fun n ↦ Subtype.ext ?_
-    rw [map_nsmul, AddSubgroup.coe_nsmul, TateModule.proj_mk]
-    exact (TateModule.coe_proj_eq_pow_nsmul x n k).symm
-
 
 section LinearAlgebra
 
