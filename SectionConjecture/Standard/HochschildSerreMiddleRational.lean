@@ -1,4 +1,4 @@
-import SectionConjecture.Standard.HochschildSerreEdgeRational
+import SectionConjecture.Standard.HochschildSerreEdgeRational.Conjugation
 
 /-!
 # The middle graded piece of `H²` in the Hochschild–Serre filtration, rationally
