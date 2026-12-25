@@ -313,21 +313,29 @@ def changed(hours=3):
     commit is newer than the status, or it is ready and has no status yet, or CI found that
     it needs no review. `--pending` also finds what this misses, but needs many requests."""
     since = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours)
-    newest = {}  # head commit -> time of its newest verdict comment
+    verdicts = {}  # head commit -> (time, whether it approves) of each verdict
     for c in lines(f"repos/{REPO}/issues/comments?since={since:%Y-%m-%dT%H:%M:%SZ}&per_page=100"):
-        for head in re.findall(r'"head"\s*:\s*"(\w+)"', " ".join(MARK.findall(c.get("body") or ""))):
-            newest[head] = max(c["updated_at"], newest.get(head, ""))
+        for mark in MARK.findall(c.get("body") or ""):
+            for head in re.findall(r'"head"\s*:\s*"(\w+)"', mark):
+                approves = bool(re.search(r'"verdict"\s*:\s*"approve"', mark))
+                verdicts.setdefault(head, []).append((c["updated_at"], approves))
     numbers = []
     for pr, commit, status in open_pulls():
         head, when = pr["headRefOid"], status.get("createdAt") or ""
+        success = status.get("state") == "SUCCESS"
         checks = ((commit["statusCheckRollup"] or {}).get("contexts") or {"nodes": []})["nodes"]
-        ready = not pr["isDraft"] and status.get("state") != "SUCCESS"
-        if (newest.get(head, "") > when
-                or any((r["commit"] or {}).get("oid") == head and r["submittedAt"] > when
-                       and r["state"] in ("APPROVED", "CHANGES_REQUESTED")
-                       for r in pr["latestReviews"]["nodes"])
-                or ready and (not status or any(c.get("name") == "proof-only"
-                                                and c["conclusion"] == "SUCCESS" for c in checks))):
+        given = verdicts.get(head, []) + [
+            (r["submittedAt"], r["state"] == "APPROVED") for r in pr["latestReviews"]["nodes"]
+            if (r["commit"] or {}).get("oid") == head and r["state"] in ("APPROVED", "CHANGES_REQUESTED")]
+        # Another run can read the verdicts just before a new one and post its status just after
+        # it. So a verdict from shortly before the status counts too if the status contradicts it.
+        shortly = when and (dt.datetime.fromisoformat(when.replace("Z", "+00:00"))
+                            - dt.timedelta(minutes=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        latest, approves = max(given, default=("", success))
+        if (latest > when or latest > shortly and approves != success
+                or not pr["isDraft"] and not success
+                and (not status or any(c.get("name") == "proof-only"
+                                       and c["conclusion"] == "SUCCESS" for c in checks))):
             numbers.append(pr["number"])
     return numbers
 
