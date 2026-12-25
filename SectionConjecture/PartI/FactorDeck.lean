@@ -35,10 +35,10 @@ over `K̄` (through `𝒞.τ n` and `autAction`) descends to an action `β` on `
 as `0`.
 
 Proof:
-* `ρ(t)` commutes with `E_n`, the image of `retainedNum` in the commutative ring `ℤ[T_n]`. As `a`
-  is surjective, the scheme-theoretic image of `ρ(t) ∘ i` is that of `ρ(t) ∘ E_n = E_n ∘ ρ(t)`,
-  which lies in that of `E_n`, that is `i(F_n)`. So `ρ(t) ∘ i` factors through the closed
-  immersion `i` (`AbelianVariety.exists_comp_eq_of_ker_le`, Stacks 01HP) as `i ∘ β(t)`. Then
+* `ρ(t)` commutes with `E_n`, the image of `retainedNum` in the commutative ring `ℤ[T_n]`. So
+  `ρ(t) ∘ i` maps `F_n` into the image of `E_n`, which is `i(F_n)`. As `F_{n,K̄}` is reduced,
+  it factors through the closed immersion `i` (Stacks 0356, `IsClosedImmersion.lift`; compare
+  the private `lift_abelian_closed_immersion` in PartI/SplitField/Image.lean) as `i ∘ β(t)`. Then
   `i ∘ β(t) ∘ a = ρ(t) ∘ E_n = E_n ∘ ρ(t) = i ∘ a ∘ ρ(t)`, and `i` is a monomorphism, so
   `β(t) ∘ a = a ∘ ρ(t)`. This determines `β(t)`, as `a` is an epimorphism, so `β` is a
   homomorphism.
