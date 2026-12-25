@@ -121,9 +121,12 @@ J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I,
 p. 25 (for `r ≥ 3` the target `H^{2-r}(G, M)^*` is zero), applied to the `p`-primary components of
 `M`, one prime at a time; it comes from Theorem 1.8 and its proof, pp. 21–24, which uses the
 Tate–Nakayama theorem for finite groups (Milne, Theorem 0.3; J.-P. Serre, *Local Fields*, IX §8).
-Piece A of the plan on issue #1768. Searched Mathlib, TauCeti, openai/math and ClassFieldTheory:
-none has class formations in this sense or the Tate–Nakayama theorem; ClassFieldTheory has the
-class-field axiom for idèle classes, without `Ext`. -/
+Piece A of the plan on issue #1768. Searched Mathlib, TauCeti, openai/math and ClassFieldTheory.
+TauCeti has Artin–Tate class formations on finite layers, `TauCeti.ClassFieldTheory.ClassFormation`
+(`NumberTheory/ClassFieldTheory/Formation/ClassFormation.lean`), with Tate's theorem `tateIso`
+(Tate cohomology of the finite layers, in every degree) and the Artin map; it has no `Ext`, no
+maps `α^r` and no Tate–Nakayama theorem for a module `M`. None of the others has class formations;
+ClassFieldTheory has the class-field axiom for idèle classes, without `Ext`. -/
 theorem bijective_alphaMap_two_and_subsingleton_ext (C : DiscreteMod G)
     (inv : ∀ U : Subgroup G, cohSub U C 2 →+ AddCircle (1 : ℚ))
     (M : Type u) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
