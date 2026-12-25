@@ -190,4 +190,146 @@ theorem cup_delta_delta (x' : continuousCohomology 1 (ofDiscreteModule ℤ G (Co
 
 end DoubleShift
 
+section Comparison
+
+variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  {A B C : Type} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
+  [DistribMulAction G A] [ContinuousSMul G A]
+  [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B] [DistribMulAction G B]
+  [ContinuousSMul G B]
+  [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
+  [ContinuousSMul G C]
+
+/-- The canonical connecting map `H¹ → H²` is the explicit one, under the additive
+comparisons. -/
+theorem delta_one_explicit (S : DiscreteShortExact G A B C) (x : H1 G C) :
+    S.delta 1 (explicitH1AddEquivContinuousCohomology G C x) =
+      explicitH2AddEquivContinuousCohomology G A (S.explicitDelta1 x) := by
+  have h := S.explicitIso_delta1 ((discreteH1Equiv G C).symm x)
+  rw [explicitH1IsoContinuousCohomology_hom_apply, explicitH2IsoContinuousCohomology_hom_apply,
+    AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply] at h
+  exact h
+
+end Comparison
+
+section Edge
+
+variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  [TotallyDisconnectedSpace G] {N : Subgroup G} [N.Normal]
+
+variable (C : EdgeCoefficients G N)
+
+/-- The connecting map `(Coind_1^G M ⧸ M) ^ N → H¹(N, M) ≃ V` of the dimension-shifting
+sequence restricted to `N`. -/
+noncomputable def edgeShift : FixedPoints.addSubgroup N (CoindQuotient G ⊥ C.M) →+ C.V :=
+  C.e.toAddMonoidHom.comp ((explicitH1AddEquivContinuousCohomology N C.M).toAddMonoidHom.comp
+    ((coindShortExact G ⊥ C.M).restrict N).explicitDelta0)
+
+/-- The value of `edgeShift`. -/
+theorem edgeShift_apply (m : FixedPoints.addSubgroup N (CoindQuotient G ⊥ C.M)) :
+    edgeShift C m = C.e (explicitH1AddEquivContinuousCohomology N C.M
+      (((coindShortExact G ⊥ C.M).restrict N).explicitDelta0 m)) := rfl
+
+/-- `edgeShift` is equivariant: the connecting map commutes with conjugation. -/
+theorem edgeShift_smul (g : G) (m : FixedPoints.addSubgroup N (CoindQuotient G ⊥ C.M)) :
+    edgeShift C (g • m) = (g : G ⧸ N) • edgeShift C m := by
+  set S := (coindShortExact G ⊥ C.M).restrict N
+  have h := S.explicitDelta0_naturality S (N.inverseConjugationHom g)
+    (DistribSMul.toAddMonoidHom C.M g) (DistribSMul.toAddMonoidHom _ g)
+    (DistribSMul.toAddMonoidHom _ g) (inverseConjugationHom_smul N g)
+    (inverseConjugationHom_smul N g)
+    (fun a ↦ ((coindShortExact G ⊥ C.M).incl_equivariant g a).symm)
+    (fun b ↦ ((coindShortExact G ⊥ C.M).proj_equivariant g b).symm) m (g • m) rfl
+  rw [edgeShift_apply, edgeShift_apply, ← C.e_conj, conj_apply]
+  exact congrArg (fun z ↦ C.e (explicitH1AddEquivContinuousCohomology N C.M z)) h.symm
+
+/-- `edgeShift` as a map of `G ⧸ N`-modules. -/
+noncomputable def edgeShiftHom :
+    FixedPoints.addSubgroup N (CoindQuotient G ⊥ C.M) →+[G ⧸ N] C.V :=
+  { edgeShift C with
+    map_smul' := fun q m ↦ QuotientGroup.induction_on q fun g ↦ edgeShift_smul C g m }
+
+/-- The coefficient map of `edgeShiftHom`. -/
+noncomputable abbrev edgeShiftMap :
+    ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N (CoindQuotient G ⊥ C.M)) ⟶
+      ofDiscreteModule ℤ (G ⧸ N) C.V :=
+  ofDiscreteModuleMap (edgeShiftHom C).toAddMonoidHom.toIntLinearMap
+    fun q m ↦ map_smul (edgeShiftHom C) q m
+
+/-- **The edge class of a shifted inflated class.** For `x₀ ∈ H¹(G ⧸ N, (Coind_1^G M ⧸ M) ^ N)`,
+the edge class of `δ (inf x₀) ∈ H²(G, M)` is the image of `x₀` under `edgeShift`. On cocycles:
+with a lift `L` of `Coind_1^G M ⧸ M` to `Coind_1^G M` with `L 0 = 0`, the cocycle `d (L ∘ x₀)`
+is normalized along `N`, and its fiber cocycle at `g` is `n ↦ n • L (x₀ g) - L (x₀ g)`, which
+represents `δ (x₀ g)`. -/
+theorem edge_delta_inflation
+    (x₀ : continuousCohomology 1
+      (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N (CoindQuotient G ⊥ C.M)))) :
+    edge C ((coindShortExact G ⊥ C.M).delta 1 (inflation G (CoindQuotient G ⊥ C.M) N 1 x₀)) =
+      ContinuousCohomology.coeffMap (edgeShiftMap C) 1 x₀ := by
+  classical
+  set S := coindShortExact G ⊥ C.M
+  obtain ⟨φ, rfl⟩ := (explicitH1AddEquivContinuousCohomology _ _).surjective x₀
+  induction φ using QuotientAddGroup.induction_on with
+  | H φ =>
+  rw [inflation_one_apply, explicitInfl1_mk, delta_one_explicit]
+  set ψ := cocyclesMap1 (G ⧸ N) (FixedPoints.addSubgroup N (CoindQuotient G ⊥ C.M)) G
+    (CoindQuotient G ⊥ C.M) (ContinuousMonoidHom.quotientMk N)
+    (FixedPoints.addSubgroup N (CoindQuotient G ⊥ C.M)).subtype
+    (continuous_fixedPoints_addSubgroup_subtype G (CoindQuotient G ⊥ C.M) N)
+    (subtype_quotientMk_smul G (CoindQuotient G ⊥ C.M) N) φ with hψ_def
+  have hψ (g : G) : (ψ : G → CoindQuotient G ⊥ C.M) g =
+      ((φ : G ⧸ N → FixedPoints.addSubgroup N (CoindQuotient G ⊥ C.M)) g :
+        CoindQuotient G ⊥ C.M) := rfl
+  -- a lift `L` with `L 0 = 0`
+  let L : CoindQuotient G ⊥ C.M → DiscreteCoind G ⊥ C.M := fun m ↦
+    if m = 0 then 0 else Function.surjInv S.proj_surjective m
+  have hL (m : CoindQuotient G ⊥ C.M) : S.proj (L m) = m := by
+    by_cases hm : m = 0
+    · simp [L, hm]
+    · simp only [L, hm, if_false]
+      exact Function.surjInv_eq S.proj_surjective m
+  have hL0 : L 0 = 0 := by simp [L]
+  let e : G → DiscreteCoind G ⊥ C.M := fun g ↦ L ((ψ : G → CoindQuotient G ⊥ C.M) g)
+  have hecont : Continuous e :=
+    (continuous_of_discreteTopology (f := L)).comp (mem_Z1_iff.1 ψ.2).1
+  have he (g : G) : S.proj (e g) = (ψ : G → CoindQuotient G ⊥ C.M) g := hL _
+  obtain ⟨a, -, hai⟩ := S.exists_continuous_incl_comp_eq (X := G × G)
+    (continuous_d1_apply hecont) (DiscreteShortExact.proj_d1_eq_zero he (mem_Z1_iff.1 ψ.2).2)
+  have hai' (g h : G) : S.incl (a (g, h)) = g • e h - e (g * h) + e g := by
+    rw [hai (g, h), d1_apply]
+  have ha : a ∈ Z2 G C.M := S.mem_Z2_of_incl_comp_eq_d1 hecont hai'
+  have hδ := S.explicitDelta1_apply ψ hecont he ha hai'
+  simp only [QuotientAddGroup.mk'_apply] at hδ
+  rw [hδ]
+  -- `e` vanishes on `N` and is constant on the cosets of `N`
+  have heN (n : N) : e n = 0 := by
+    have h1 : ((n : G) : G ⧸ N) = 1 := (QuotientGroup.eq_one_iff _).2 n.2
+    simp only [e, hψ, h1, map_one_of_mem_Z1 φ.2, ZeroMemClass.coe_zero, hL0]
+  have hemul (g : G) (n : N) : e (g * n) = e g := by
+    simp only [e, hψ, QuotientGroup.mk_mul_of_mem g n.2]
+  have hemul' (n : N) (g : G) : e (n * g) = e g := by
+    have h1 : ((n : G) : G ⧸ N) = 1 := (QuotientGroup.eq_one_iff _).2 n.2
+    simp only [e, hψ, QuotientGroup.mk_mul, h1, one_mul]
+  have h0 : IsNormalized N a := fun g n ↦ S.incl_injective (by
+    rw [hai', heN, hemul, smul_zero, zero_sub, neg_add_cancel, map_zero])
+  rw [show (⟨a, ha⟩ : Z2 G C.M) = ⟨a, ha⟩ from rfl]
+  erw [edge_apply ⟨a, ha⟩ h0]
+  rw [explicitH1AddEquivContinuousCohomology_coeffMap, explicitCoeff1_mk]
+  congr 2
+  refine Subtype.ext (funext fun q ↦ ?_)
+  induction q using QuotientGroup.induction_on with
+  | H g =>
+  rw [edgeCocycle_apply]
+  change C.e _ = edgeShift C ((φ : G ⧸ N → FixedPoints.addSubgroup N (CoindQuotient G ⊥ C.M)) g)
+  rw [edgeShift_apply]
+  congr 2
+  rw [(S.restrict N).explicitDelta0_apply
+    ((φ : G ⧸ N → FixedPoints.addSubgroup N (CoindQuotient G ⊥ C.M)) g) (b := e g) (he g)
+    (fiberCocycle ha h0 g).2 fun n ↦ ?_]
+  · rfl
+  · change S.incl (a (n, g)) = (n : G) • e g - e g
+    rw [hai', heN, hemul', add_zero]
+
+end Edge
+
 end SectionConjecture.Standard.HochschildSerreCupEdgeShift
