@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.DeckEquivariance
 import SectionConjecture.PartI.KummerPairs
+import SectionConjecture.PartI.KummerTranslation
 import SectionConjecture.PartI.RetainedComparison
 
 /-!
@@ -28,13 +29,15 @@ group ring `ℤ[T/p^n]`, which this file proves.
   A lift `γ` of `y ∈ π₁(X)` acts on `T/p^n` by conjugation, and `γ σ γ⁻¹` moves the generic point
   by the Galois conjugate of `τ_n(θ_n σ)` (`CoverTower.baseChangePoint_specMap_conj` in
   PartI/DeckEquivariance.lean).
+* `CoverTower.exists_isGlobalKummerPair_levelDeckV_single`: translation by `t` sends Kummer pairs
+  to Kummer pairs through `τ_n(θ_n t)^ε`, for one sign `ε = ±1`, here `ε = 1` (l.141–151). For
+  `δ ∈ Gal(Ω/K̄ · F)` over `t`, a witness `(a, D)` of `(v, w)` gives the witness `(δ⁻¹ a, δ⁻¹ D)`
+  of `(t v, τ_n(θ_n t)_* w)` (PartI/KummerTranslation.lean).
 
 Stated with `sorry`:
 * `CoverTower.exists_isDeckLevel`: there are `θT : Δ^ab ≅ T_pJ_X` and its reductions `θ_n`
   satisfying `CoverTower.IsDeckLevel` (l.9–12; S. Lang, *Abelian varieties*, Chapter VI,
-  Theorem 3);
-* `CoverTower.exists_isGlobalKummerPair_levelDeckV_single`: translation by `t` sends Kummer pairs
-  to Kummer pairs through `τ_n(θ_n t)^ε`, for one sign `ε = ±1` (l.141–151).
+  Theorem 3).
 -/
 
 noncomputable section
@@ -548,7 +551,8 @@ the places of `K̄ · F_n` as `τ_n(θ_n t)^{±1}` on the points of `C_{n,K̄}`,
 `Σ δ̃⁻¹ D = τ_n(θ_n t)^{±1}_* Σ D` (`SmoothProjCurve.AbelJacobiSystem.autAction_eq`). The sign
 comes from the conventions alone, so it is the same for all `n`, `m` and `t`.
 
-This needs further decomposition. -/
+Proof: from `HasShapiroKummer.levelDeckV_single`, `exists_algEquiv_coverGeomField` and
+`CoverTower.map_abelSum_transport`, with `ε = 1`. -/
 theorem CoverTower.exists_isGlobalKummerPair_levelDeckV_single (hF : IsCurveFunctionField K F)
     (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -567,7 +571,35 @@ theorem CoverTower.exists_isGlobalKummerPair_levelDeckV_single (hF : IsCurveFunc
         hE ζ n m (hq n) (levelDeckV p s χ n m hρ hχ (hq n) (MonoidAlgebra.single t 1) v)
         (TateModule.levelMap (AbelianVariety.endPointHom (𝒞.𝒥 n).J (End.toHom
           ((𝒞.𝒥 n).autAction (k̄ K) (𝒞.c₀ n) (𝒞.τ n (θ n t ^ (ε : ℤ)))))) m w) := by
-  sorry
+  refine ⟨1, fun n m t v w h ↦ ?_⟩
+  rw [Units.val_one, zpow_one]
+  obtain ⟨a, D, hD₁, hD₂, hD₃⟩ := h
+  -- `δ ∈ Gal(Ω/K̄ · F)` over `t`.
+  obtain ⟨δ, rfl⟩ : ∃ δ : (res K F).ker,
+      ((project K F p δ : GeomTate K F p) : TLevel (GeomProP K F p) (p ^ n)) = t := by
+    obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective t
+    obtain ⟨d, rfl⟩ := QuotientGroup.mk_surjective u
+    obtain ⟨δ, rfl⟩ := project_surjective K F p d
+    exact ⟨δ, rfl⟩
+  -- `δ⁻¹` acts on `K̄ · F_n` as `φ`.
+  obtain ⟨φ, hφ⟩ := exists_algEquiv_coverGeomField hF hcont hres (hab · · n) (inv_mem δ.2)
+  have hp : 0 < p ^ m := pow_pos (Fact.out : p.Prime).pos m
+  have hdeg : TauCeti.Divisor.degree D = 0 := by
+    have h1 := congrArg TauCeti.Divisor.degree hD₁
+    rw [map_zsmul, TauCeti.Divisor.degree_principal, smul_eq_mul] at h1
+    exact (mul_eq_zero.mp h1).resolve_left (by exact_mod_cast hp.ne')
+  refine ⟨Units.map (φ : coverGeomField f p n →* coverGeomField f p n) a,
+    AbelKummer.transport (RingEquiv.refl (Kbar K F)) φ.toRingEquiv (fun c ↦ φ.commutes c) D,
+    ?_, ?_, ?_⟩
+  · rw [← map_zsmul, hD₁]
+    exact AbelKummer.transport_principal _ _ _ _ a
+  · rw [𝒞.map_abelSum_transport ι hE n (hθ n δ) φ hφ D hdeg, hD₂]
+    exact (TateModule.levelMap_apply _ m w).symm
+  · have hval : ((Units.map (φ : coverGeomField f p n →* coverGeomField f p n) a :
+        coverGeomField f p n) : Ω F) = (δ : Gal(Ω F/F))⁻¹ ((a : coverGeomField f p n) : Ω F) :=
+      hφ _
+    rw [hval]
+    exact HasShapiroKummer.levelDeckV_single s χ _ hρ hχ (hq n) δ.2 rfl ζ (hζ m).pow_eq_one hD₃
 
 end Global
 
