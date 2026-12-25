@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.InertiaModel
+import SectionConjecture.Standard.StrictInertia
 import SectionConjecture.Standard.EtaleInertia
 
 /-!
@@ -98,7 +99,14 @@ theorem exists_henselianLocalRing_inertiaField [CharZero K] [IsAlgClosure K C] :
         W.subtype),
       IsSepClosed (IsLocalRing.ResidueField
         ((IntermediateField.fixedField I).toSubalgebra.toSubring.comap W.subtype)) := by
-  sorry
+  let R := (IntermediateField.fixedField I).toSubalgebra.toSubring.comap W.subtype
+  have : IsAlgClosed C := IsAlgClosure.isAlgClosed K
+  have hunit := Inertia.unit_of_intersection W (IntermediateField.fixedField I)
+  have : IsLocalRing R := R.isLocalRing_of_unit hunit
+  have : IsLocalHom R.subtype := ⟨fun x ↦ hunit x x.property⟩
+  have : IsAlgClosed (IsLocalRing.ResidueField W) := (OAI.NumberTheory.Transcendence.Deep.aic_val W).residueField
+  obtain ⟨hh, hs⟩ := Inertia.strict_of_lifts R (Inertia.lifts_inertia K W)
+  exact ⟨hh, hs⟩
 
 end InertiaField
 
