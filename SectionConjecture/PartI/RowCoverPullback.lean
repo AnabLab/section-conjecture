@@ -1,3 +1,4 @@
+import SectionConjecture.PartI.QuotientInvariance
 import SectionConjecture.PartI.QuotientPullback
 import SectionConjecture.PartI.SplitIsogeny
 
@@ -269,11 +270,14 @@ translation by `σ t`, so `π_Ω` is invariant under the group `H̃` generated b
 finite group `H` acts freely on the projective curve `(C_N)_Ω`, so the quotient
 `(C_N)_Ω → (C_N)_Ω / H` exists over `Ω`, and its fibres over `Ω`-points are the `H`-orbits
 (D. Mumford, *Abelian Varieties*, 1970, §7, Theorem; SGA 1, Exposé V, Proposition 1.8). By
-`descΩ` it factors through `π_Ω`, so it is `H̃`-invariant, and freeness gives `H̃ ⊆ H`. -/
+`descΩ` it factors through `π_Ω`, so it is `H̃`-invariant, and freeness gives `H̃ ⊆ H`.
+Proof: from `CoverQuotient.invariant_torsionGalois` and
+`CoverQuotient.translateT_comp_eq_self_iff`. -/
 theorem CoverQuotient.map_torsionGalois_le [CharZero k] [IsAlgClosed Ω] {N : ℕ} (hN : 0 < N)
     {H : AddSubgroup (Torsion 𝒥 Ω N)} (q : CoverQuotient 𝒥 z Ω N H) (σ : Ω ≃ₐ[k] Ω) :
     H.map (torsionGalois 𝒥 σ N) ≤ H := by
-  sorry
+  rintro _ ⟨t, ht, rfl⟩
+  exact (q.translateT_comp_eq_self_iff hN _).mp (q.invariant_torsionGalois σ ht)
 
 end Quotients
 
