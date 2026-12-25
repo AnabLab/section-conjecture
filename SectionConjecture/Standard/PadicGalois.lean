@@ -84,13 +84,13 @@ of `ℚ_p`, and `V` is a henselian valuation of `E` with `|p| < 1`, then some va
 This is the part of the Galois characterization of p-adically closed fields that is not
 elementary. L. Gitin, J. Koenigsmann and B. Stock, arXiv:2602.08095v2, §5, Step 2.1, p. 79, for
 `k = ℚ_p`: in the standard decomposition `E → Ev₀ → Ev_p → Ev` of `V` at `p` (Thm. 2.46,
-Rem. 2.47, p. 23) the rank-one valuation `v̄_p` of `Ev₀` has value group `Λ = Γ₀ / Γ_p` not
-`p`-divisible, since otherwise the Transfer Lemma (Cor. 4.10, p. 61, by tilting) would make
-`G_E ≅ G_{Ev₀}` (`v₀E` is divisible, Step 1.5) the absolute Galois group of a field of
-characteristic `p`, which Lem. 3.25 and Lem. 3.27 exclude. A coset of `pΛ` other than `pΛ`
-meets `(0, v̄_p(p)]`: if `Λ` is dense since `pΛ` is dense too, and if `Λ = ℤ τ` at `τ` or at
-`v̄_p(p)`. Any value of `V` lifting an element of that coset is not in `p Γ_V`, and lies in `(0, v(p)]` once its lift is chosen in
-`Γ₀` (multiplicatively: `|p| ≤ γ < 1`). For finite `k` the conclusion follows from the
+Rem. 2.47, pp. 23–24) the rank-one valuation `v̄_p` of `Ev₀` has value group `Λ = Γ₀ / Γ_p` not
+`p`-divisible. Otherwise the Transfer Lemma (Cor. 4.10, p. 61, by tilting) would make `G_{Ev₀}`,
+a quotient of `G_E`, the absolute Galois group of a field of characteristic `p`; since `v₀E` is
+`p`-divisible, Lem. 3.25 and Lem. 3.27 exclude this. A coset of `pΛ` other than `pΛ` meets
+`(0, v̄_p(p)]`: if `Λ` is dense since `pΛ` is dense too, and if `Λ = ℤ τ` at `τ` or at `v̄_p(p)`.
+A lift to `Γ₀` of an element of that coset is not in `p Γ_V`, and lies in `(0, v(p)]` when chosen
+suitably (multiplicatively: `|p| ≤ γ < 1`). For finite `k` the conclusion follows from the
 Galois characterization of J. Koenigsmann, *From p-rigid elements to valuations (with a
 Galois-characterization of p-adic fields)*, J. reine angew. Math. 465 (1995), 165–182, Thm. 4.1,
 and F. Pop, *Galoissche Kennzeichnung p-adisch abgeschlossener Körper*, J. reine angew. Math. 392
