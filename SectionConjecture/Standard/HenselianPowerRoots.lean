@@ -5,9 +5,10 @@ import SectionConjecture.Standard.PadicValuationRing
 # Roots of elements close to `1` in a henselian ring of mixed characteristic
 
 In a henselian local ring, `1 + ℓ² c` is an `ℓ`-th power if `c` lies in the maximal ideal
-(`exists_pow_eq_one_add`). If `p` is in the maximal ideal, every `1 + p³ c` is therefore an `ℓ`-th
-power, for all primes `ℓ` including `p` (`exists_pow_eq_one_add_pow_three`). This applies to the
-valuation ring of a finite extension of `ℚ_p` (`henselianLocalRing_of_finiteDimensional`).
+(`exists_pow_eq_one_add_sq_mul`). If `p` is in the maximal ideal, every `1 + p³ c` is therefore
+an `ℓ`-th power, for all primes `ℓ` including `p` (`exists_pow_eq_one_add_pow_three`). This
+applies to the valuation ring of a finite extension of `ℚ_p`
+(`henselianLocalRing_of_finiteDimensional`).
 -/
 
 open IsLocalRing Polynomial
@@ -40,7 +41,7 @@ private theorem exists_binomial {R : Type*} [CommRing R] (m : ℕ) (c : R) :
 /-- In a henselian local ring, `1 + ℓ² c` with `c` in the maximal ideal is an `ℓ`-th power,
 `ℓ ≥ 2`. Hensel's lemma for the monic polynomial `s ^ ℓ - s ^ (ℓ - 1) - c g(s)` at `1` gives a
 unit `s` with `((s + ℓ c) / s) ^ ℓ = 1 + ℓ² c`. -/
-theorem exists_pow_eq_one_add {R : Type*} [CommRing R] [HenselianLocalRing R] {ℓ : ℕ}
+theorem exists_pow_eq_one_add_sq_mul {R : Type*} [CommRing R] [HenselianLocalRing R] {ℓ : ℕ}
     (hℓ : 2 ≤ ℓ) {c : R} (hc : c ∈ maximalIdeal R) : ∃ t : R, t ^ ℓ = 1 + ℓ ^ 2 * c := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hℓ
   obtain ⟨g, hg, hgs⟩ := exists_binomial m c
@@ -101,7 +102,7 @@ theorem exists_pow_eq_one_add_pow_three {R : Type*} [CommRing R] [HenselianLocal
     {p ℓ : ℕ} (hp : p.Prime) (hℓ : ℓ.Prime) (hpm : ¬ IsUnit (p : R)) (c : R) :
     ∃ t : R, t ^ ℓ = 1 + p ^ 3 * c := by
   obtain ⟨b, hb⟩ := sq_mul_dvd_pow_three hp hℓ hpm
-  obtain ⟨t, ht⟩ := exists_pow_eq_one_add hℓ.two_le
+  obtain ⟨t, ht⟩ := exists_pow_eq_one_add_sq_mul hℓ.two_le
     (Ideal.mul_mem_right (b * c) _ ((mem_maximalIdeal _).2 hpm))
   exact ⟨t, by rw [ht, hb]; ring⟩
 
