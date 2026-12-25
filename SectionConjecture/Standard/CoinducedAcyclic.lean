@@ -1,0 +1,47 @@
+import Mathlib.RepresentationTheory.Homological.ContCohomology.Basic
+
+/-!
+# The coinduced module `C(G, X)` is acyclic for closed subgroups
+
+For a profinite group `G`, a topological representation `X` of `G` on which `G` acts continuously,
+and a closed subgroup, given as an injective continuous `j : N → G` from a compact group, the
+coinduced module `C(G, X)` has no continuous cohomology over `N` in positive degrees
+(`subsingleton_continuousCohomology_res_coind₁`). It is the acyclicity used by the dimension shift
+in `Foundations/ContinuousCoinduction.lean`, for `N` and, with `j = id`, for `G`.
+-/
+
+namespace SectionConjecture.Standard
+
+/-- **Standard result.** Let `G` be a profinite group, `j : N → G` an injective continuous
+homomorphism from a compact group `N`, which identifies `N` with a closed subgroup of `G`, and `X`
+a topological representation of `G` over a topological ring `k` on which `G` acts continuously:
+the action map `G × X → X` is continuous (`hX`). Then the coinduced module `C(G, X)`
+(`X.coind₁`, with `(g • F) x = g • F (g⁻¹ x)`) is acyclic for `N`: `Hⁱ(N, C(G, X)) = 0` for
+continuous cochains, for every `i ≥ 1`. For `j = id` this is the acyclicity of `C(G, X)` for `G`.
+
+The map `F ↦ (x ↦ x⁻¹ • F x)` identifies `C(G, X)` with `C(G, X)` under left translation, both
+directions being continuous by `hX`. A continuous section of `G → j(N)\G` (L. Ribes and
+P. Zalesskii, *Profinite Groups*, 2nd ed., Springer, 2010, Prop. 2.2.2;
+`TauCeti.exists_continuous_rightCosetFactorization`) gives a homeomorphism `G ≅ N × j(N)\G`
+compatible with left translation by `N`, so that, by the exponential law,
+`C(G, X) ≅ C(N, C(j(N)\G, X))` is coinduced from the trivial subgroup of `N`, and such modules
+have no cohomology in positive degrees (J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of
+Number Fields*, 2nd ed., Springer, 2008, (1.3.7), and Ch. II, §7 for continuous cochains with
+topological coefficients; J.-P. Serre, *Galois Cohomology*, Springer, 1997, Ch. I, §2.5).
+
+Searched Mathlib, TauCeti and openai/math: TauCeti proves the acyclicity of coinduced modules
+(`TauCeti.ContCohomology.subsingleton_continuousCohomology_discreteCoind_bot`) and Shapiro's
+lemma for discrete modules only, and Mathlib's `ContinuousCohomology` has no vanishing result for
+`TopRep.coind₁`.
+
+This needs further decomposition. -/
+theorem subsingleton_continuousCohomology_res_coind₁ {G N : Type} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [CompactSpace G] [T2Space G] [TotallyDisconnectedSpace G]
+    [Group N] [TopologicalSpace N] [IsTopologicalGroup N] [CompactSpace N]
+    (j : N →ₜ* G) (hj : Function.Injective j)
+    {k : Type} [Ring k] [TopologicalSpace k] (X : TopRep.{0} k G)
+    (hX : Continuous fun x : G × X.V ↦ X.ρ x.1 x.2) (n : ℕ) :
+    Subsingleton (continuousCohomology (n + 1) (TopRep.res (j : N →* G) X.coind₁)) := by
+  sorry
+
+end SectionConjecture.Standard
