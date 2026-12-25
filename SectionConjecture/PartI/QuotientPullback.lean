@@ -305,10 +305,8 @@ theorem mem_subgroupOf_levelSubmodule {b n : ℕ} (hbn : b ≤ n) {t : Torsion �
     rw [TauCeti.TateModule.coe_proj_eq_pow_sub_nsmul l hbn]
     exact h0'
   obtain ⟨w, rfl⟩ := exists_eq_pow_smul_of_proj_eq_zero hb
-  have hp : ((p : ℤ_[p]) ^ b) ≠ 0 :=
-    pow_ne_zero _ (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
   have hw : w ∈ connected 𝒥 z 𝒢 hV p := by
-    refine LinearMap.mem_ker.mpr (TateModuleTorsionFree.eq_zero_of_smul_eq_zero hp ?_)
+    refine LinearMap.mem_ker.mpr (tate_eq_zero_of_pow_smul b ?_)
     rw [← map_smul]
     exact LinearMap.mem_ker.mp hl
   exact ⟨_, Submodule.mem_sup_left (Submodule.smul_mem_pointwise_smul w _ _ hw), rfl⟩
