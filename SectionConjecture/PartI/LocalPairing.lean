@@ -261,18 +261,6 @@ theorem isTopologicallyFinitelyGenerated_ker_pi1Res [CharZero K] (hF : IsCurveFu
   convert hx using 2
 
 omit [Fact p.Prime] [TopologicalSpace G] [IsTopologicalGroup G] in
-/-- The local outer action `G_k → Out(Δ)` is continuous: the outer action of `G_K` is, since
-`π₁(X) → G_K` is a quotient map, and so is the decomposition map. -/
-theorem continuous_localOuter (hF : IsCurveFunctionField K F)
-    (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p) :
-    Continuous (localOuter p π k ι (ρ := ρ)) := by
-  have h1 : Continuous (ρ.comp π) := by
-    refine (isQuotientMap_pi1Res hF).continuous_iff.mpr ?_
-    have : Continuous (ρ.comp (π.comp (pi1Res K F))) := hπ ▸ continuous_outerPi1 K F p
-    exact this
-  exact h1.comp (Standard.decompHom ι).continuous
-
-omit [Fact p.Prime] [TopologicalSpace G] [IsTopologicalGroup G] in
 include ℓ in
 /-- **`Π_v` is topologically finitely generated** (draft §5, splitglobal.tex l.104–105 and
 l.288–295). The image of `Δ` is the kernel of the surjection `Π_v → G_k`
