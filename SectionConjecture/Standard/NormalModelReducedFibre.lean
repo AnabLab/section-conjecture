@@ -1,38 +1,22 @@
 import SectionConjecture.Foundations.CurveNormalModel
-import SectionConjecture.Standard.NormalModelRealize
-import OAI.NumberTheory.Transcendence.Geo.Log.Pole
-import TauCeti.AlgebraicGeometry.SpecialFiber.Components
-import TauCeti.AlgebraicGeometry.SpecialFiber.Subscheme
+import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!
-# Reducedness of the special fibre of a normal model with unramified components
+# Reducedness of the special fibre of a normal model
 
-Let `O` be a discrete valuation ring with uniformizer `ϖ`, and `𝒳` a normal model over `O` of a
-smooth projective curve with function field `F`, such that every component of the special fibre
-has a valuation of ramification index `1`. This file proves what
-`NormalModel.isReduced_fibre_residueField` (`NormalModelBaseChange.lean`) needs to show that the
-special fibre `𝒳 ×_O κ(O)` is reduced, without depth or Serre's criterion:
+Commutative algebra and bookkeeping for `NormalModel.isReduced_specialFibre` (N1r of the split of
+S1, #1977). Instead of Serre's conditions `R₀` and `S₁`, the proof uses that a normal Noetherian
+domain is the intersection of its localizations at the primes of height one
+(H. Matsumura, *Commutative Ring Theory*, Cambridge, 1986, Theorem 11.5).
 
-* `ValuationSubring.maximalIdeal_eq_span_of_forall_exists_valuation_eq`: if every value on `F^×`
-  of a valuation ring `v` of `F` over `O` is a value on `K^×`, then `ϖ` generates the maximal
-  ideal of `v`;
-* `NormalModel.maximalIdeal_stalk_eq_span_germ`: at a point of the special fibre whose local ring
-  is a discrete valuation ring, that is, at the generic point of a component, `ϖ` generates the
-  maximal ideal of the local ring;
-* `NormalModel.isRadical_span_germ`: `ϖ` generates a radical ideal of every local ring of `𝒳`. If
-  `rⁿ ∈ ϖ 𝒪_{𝒳,x}`, then `r / ϖ` lies in the local rings at the generizations of `x` that are
-  discrete valuation rings, hence in `𝒪_{𝒳,x}`, a noetherian normal domain;
-* `isReduced_specialFibre_of_isRadical_span_germ`: the special fibre of a scheme over a local ring
-  with maximal ideal `(π)` is reduced if `π` generates a radical ideal of every local ring. The
-  special fibre is the closed subscheme cut out by `π`, covered by the spectra of the quotients
-  `Γ(U, 𝒪) ⧸ (π)` for the affine opens `U`.
-
-The commutative algebra comes from the dependencies: openai/math has that a noetherian normal
-domain is the intersection of its localizations that are discrete valuation rings, on schemes
-(`AlgebraicGeometry.Scheme.generic_of_dvr`, from `OAI.NumberTheory.Transcendence.exists_dvr_pole`);
-TauCeti has that the special fibre is the zero scheme of `π` (`TauCeti.specialFiberIsoSubscheme`)
-and that its components are the points of codimension `1` in it
-(`AlgebraicGeometry.Scheme.Hom.maximal_base_eq_closedPoint_iff`).
+* `isReduced_quotient_span_singleton`: if `ϖ` generates the maximal ideal of `A_P` for every prime
+  `P ∋ ϖ` of height one of a normal Noetherian domain `A`, then `A/ϖ` is reduced.
+* `isReduced_tensorProduct_of_ker_eq_maximalIdeal`: for `O` a local ring with perfect
+  residue field and maximal ideal `ϖ O`, if `A/ϖ` is reduced, then so is `A ⊗_O κ` for every
+  `O → κ` to a field whose kernel is the maximal ideal.
+* `NormalModel.exists_mul_eq_of_isComponentValuation`: on an affine chart `Spec A` of a normal
+  model, `ϖ` generates the maximal ideal of `A_P` at the generic point `P` of a component of the
+  special fibre whose valuation has ramification index `1`.
 -/
 
 noncomputable section
@@ -40,282 +24,318 @@ noncomputable section
 namespace SectionConjecture
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits IsLocalRing
+open scoped TensorProduct
 
-/-- **A uniformizer of `O` is one of `v` if the ramification index is `1`.** Let `O ⊆ K` and
-`v ⊆ F` be valuation rings, `F / K` a field extension, and `a : O → v` a ring map over `K → F`.
-Let `ϖ` generate the maximal ideal of `O`, with `a ϖ` in the maximal ideal of `v`. If every value
-of `v` on `F^×` is a value on `K^×`, then `a ϖ` generates the maximal ideal of `v`.
+section Algebra
 
-Proof. Let `u ≠ 0` be in the maximal ideal of `v`, and `c ∈ K` with `v(u) = v(c)`. Then `c ∈ O`,
-since otherwise `c⁻¹` would lie in the maximal ideal of `O`, and `v(c) > 1`; and `c` is not a unit
-of `O`, as `v(c) < 1`. So `c = ϖ d` with `d ∈ O`, `v(u) ≤ v(ϖ)` and `u / ϖ ∈ v`. -/
-theorem ValuationSubring.maximalIdeal_eq_span_of_forall_exists_valuation_eq {K F : Type*}
-    [Field K] [Field F] [Algebra K F] {O : ValuationSubring K} {v : ValuationSubring F}
-    (a : O →+* v) (ha : ∀ o : O, (a o : F) = algebraMap K F o) {ϖ : O}
-    (hϖ : maximalIdeal O = Ideal.span {ϖ}) (hloc : a ϖ ∈ maximalIdeal v)
-    (he : ∀ x : F, x ≠ 0 → ∃ c : K, v.valuation x = v.valuation (algebraMap K F c)) :
-    maximalIdeal v = Ideal.span {a ϖ} := by
-  refine le_antisymm ?_ ((Ideal.span_singleton_le_iff_mem _).mpr hloc)
-  intro u hu
-  by_cases hu0 : u = 0
-  · rw [hu0]
-    exact Ideal.zero_mem _
-  have hu0' : (u : F) ≠ 0 := fun h => hu0 (Subtype.ext h)
-  obtain ⟨c, hc⟩ := he u hu0'
-  have hvu : v.valuation u < 1 := (v.valuation_lt_one_iff u).mp hu
-  have hc0 : algebraMap K F c ≠ 0 := by
-    intro h0
-    rw [h0, Valuation.map_zero, Valuation.zero_iff] at hc
-    exact hu0' hc
-  -- `a` maps the maximal ideal of `O` into that of `v`
-  have hmax (o : O) (ho : o ∈ maximalIdeal O) : a o ∈ maximalIdeal v := by
-    rw [hϖ, Ideal.mem_span_singleton] at ho
-    obtain ⟨d, rfl⟩ := ho
-    rw [map_mul]
-    exact Ideal.mul_mem_right _ _ hloc
-  -- `c` lies in `O`: otherwise `c⁻¹` lies in the maximal ideal of `O`, and `v(c) > 1`
-  have hcO : c ∈ O := by
-    by_contra hcO
-    have hci : c⁻¹ ∈ O := (O.mem_or_inv_mem c).resolve_left hcO
-    have hcm : (⟨c⁻¹, hci⟩ : O) ∈ maximalIdeal O := by
-      rw [mem_maximalIdeal, mem_nonunits_iff]
-      rintro ⟨w, hw⟩
-      apply hcO
-      have h1 : ((w⁻¹ : Oˣ) : O) * ⟨c⁻¹, hci⟩ = 1 := by rw [← hw, Units.inv_mul]
-      have h2 : ((((w⁻¹ : Oˣ) : O) : K)) * c⁻¹ = 1 := congrArg Subtype.val h1
-      have : (((w⁻¹ : Oˣ) : O) : K) = c := by
-        rw [mul_inv_eq_one₀ (fun h => hc0 (by rw [h, map_zero]))] at h2
-        exact h2
-      exact this ▸ ((w⁻¹ : Oˣ) : O).2
-    have h1 := (v.valuation_lt_one_iff _).mp (hmax _ hcm)
-    rw [ha] at h1
-    simp only [map_inv₀] at h1
-    have h2 : 1 < v.valuation (algebraMap K F c) :=
-      (inv_lt_one₀ ((Valuation.pos_iff _).mpr hc0)).mp h1
-    rw [← hc] at h2
-    exact absurd (v.valuation_le_one u) (not_le.mpr h2)
-  -- and in its maximal ideal, as `v(c) < 1`
-  have hcm : (⟨c, hcO⟩ : O) ∈ maximalIdeal O := by
-    by_contra hcm
-    have h1 : IsUnit (a ⟨c, hcO⟩) := ((mem_maximalIdeal _).not.mp hcm |> not_not.mp).map a
-    rw [v.valuation_eq_one_iff, ha] at h1
-    rw [← hc] at h1
-    exact absurd h1 hvu.ne
-  rw [hϖ, Ideal.mem_span_singleton] at hcm
-  obtain ⟨d, hd⟩ := hcm
-  have hcd : algebraMap K F c = (a ϖ : F) * (a d : F) := by
-    rw [ha, ha, ← map_mul]
-    exact congrArg _ (congrArg Subtype.val hd)
-  have hϖ0 : (a ϖ : F) ≠ 0 := by
-    intro h0
-    rw [hcd, h0, zero_mul] at hc0
-    exact hc0 rfl
-  -- so `u / a ϖ` lies in `v`
-  have hle : v.valuation (u / a ϖ : F) ≤ 1 := by
-    rw [map_div₀, div_le_one₀ ((Valuation.pos_iff _).mpr hϖ0), hc, hcd, map_mul]
-    exact mul_le_of_le_one_right' (v.valuation_le_one (a d))
-  rw [Ideal.mem_span_singleton']
-  refine ⟨⟨_, (v.valuation_le_one_iff _).mp hle⟩, Subtype.ext ?_⟩
-  change (u / a ϖ : F) * a ϖ = u
-  exact div_mul_cancel₀ _ hϖ0
+/-- Let `A` be a normal Noetherian domain and `ϖ ∈ A`, `ϖ ≠ 0`. Suppose that `P A_P = ϖ A_P` for
+every prime `P ∋ ϖ` of height one: every `a ∈ P` has a multiple `d a ∈ ϖ A` with `d ∉ P`. Then
+`A/ϖ` is reduced. For if `aⁿ ∈ ϖ A`, then `a/ϖ` lies in `A_P` for every `P` of height one, so in
+`A` (Matsumura, *Commutative Ring Theory*, Theorem 11.5). -/
+theorem isReduced_quotient_span_singleton {A : Type*} [CommRing A] [IsDomain A]
+    [IsNoetherianRing A] [IsIntegrallyClosed A] {ϖ : A} (h0 : ϖ ≠ 0)
+    (h : ∀ P : Ideal A, P.IsPrime → P.height = 1 → ϖ ∈ P →
+      ∀ a ∈ P, ∃ d ∉ P, ∃ n, d * a = ϖ * n) :
+    IsReduced (A ⧸ Ideal.span {ϖ}) := by
+  rw [← Ideal.isRadical_iff_quotient_reduced]
+  rintro a ⟨n, hn⟩
+  let L := FractionRing A
+  have hϖ : algebraMap A L ϖ ≠ 0 := by simpa using h0
+  have key : ∃ b : A, algebraMap A L b = algebraMap A L a / algebraMap A L ϖ := by
+    refine (OAI.NumericalDimensionOne.normal_domain_height_one_criterion _).2 fun P hP hP1 ↦ ?_
+    by_cases hm : ϖ ∈ P
+    · have haP : a ∈ P := hP.mem_of_pow_mem n
+        ((Ideal.span_singleton_le_iff_mem P).2 hm hn)
+      obtain ⟨d, hd, m, hdm⟩ := h P hP hP1 hm a haP
+      refine ⟨d, hd, m, ?_⟩
+      rw [mul_div_assoc', div_eq_iff hϖ, ← map_mul, ← map_mul, hdm, mul_comm]
+    · exact ⟨ϖ, hm, a, mul_div_cancel₀ _ hϖ⟩
+  obtain ⟨b, hb⟩ := key
+  rw [eq_div_iff hϖ, ← map_mul] at hb
+  exact Ideal.mem_span_singleton'.2 ⟨b, IsFractionRing.injective A L hb⟩
 
-/-- **The special fibre is reduced if a uniformizer generates radical ideals of the local rings.**
-Let `R` be a local ring whose maximal ideal is generated by `π`, and `X` a scheme over `R`. If the
-pullback of `π` generates a radical ideal of every local ring `𝒪_{X,x}`, then the special fibre
-`X ×_R κ(R)` is reduced.
+/-- Let `O` be a local ring with perfect residue field `k` and maximal ideal `ϖ O`, and `A` an
+`O`-algebra with `A/ϖ` reduced. Then `A ⊗_O κ = (A/ϖ) ⊗_k κ` is reduced for every field `κ` over
+`O` such that the kernel of `O → κ` is the maximal ideal. -/
+theorem isReduced_tensorProduct_of_ker_eq_maximalIdeal {O A κ : Type*} [CommRing O]
+    [IsLocalRing O] [PerfectField (ResidueField O)] [CommRing A] [Algebra O A] [Field κ]
+    [Algebra O κ] (hκ : RingHom.ker (algebraMap O κ) = maximalIdeal O) {ϖ : O}
+    (hϖ : maximalIdeal O = Ideal.span {ϖ})
+    (hA : IsReduced (A ⧸ Ideal.span {algebraMap O A ϖ})) : IsReduced (A ⊗[O] κ) := by
+  let k := ResidueField O
+  let : Algebra k κ := (Ideal.Quotient.lift (maximalIdeal O) (algebraMap O κ)
+    fun a ha ↦ by rwa [← RingHom.mem_ker, hκ]).toAlgebra
+  have : IsScalarTower O k κ := .of_algebraMap_eq fun _ ↦ rfl
+  have e₁ : (k ⊗[O] A) ≃+* A ⧸ Ideal.span {algebraMap O A ϖ} :=
+    ((Algebra.TensorProduct.comm O k A).toRingEquiv.trans
+      (Algebra.TensorProduct.quotIdealMapEquivTensorQuot A (maximalIdeal O)).symm.toRingEquiv).trans
+      (Ideal.quotEquivOfEq (by rw [hϖ, Ideal.map_span, Set.image_singleton]))
+  have : IsReduced (k ⊗[O] A) := isReduced_of_injective e₁ e₁.injective
+  have e₂ : κ ⊗[k] (k ⊗[O] A) ≃+* A ⊗[O] κ :=
+    (Algebra.TensorProduct.cancelBaseChange O k k κ A).toRingEquiv.trans
+      (Algebra.TensorProduct.comm O κ A).toRingEquiv
+  exact isReduced_of_injective e₂.symm e₂.symm.injective
 
-Proof. The special fibre is the closed subscheme of `X` cut out by `π`
-(`TauCeti.specialFiberIsoSubscheme`), covered by the spectra of the rings `Γ(U, 𝒪_X) ⧸ (π)` for the
-affine opens `U` (`Scheme.IdealSheafData.subschemeCover`). These are reduced: `(π)` is radical in
-`Γ(U, 𝒪_X)`, since membership in an ideal of `Γ(U, 𝒪_X)` is tested in the local rings at the
-points of `U` (`IsAffineOpen.mem_ideal_iff`). -/
-theorem isReduced_specialFibre_of_isRadical_span_germ {R : Type*} [CommRing R] [IsLocalRing R]
-    {X : Scheme} (toBase : X ⟶ Spec (.of R)) {π : R} (hπ : maximalIdeal R = Ideal.span {π})
-    (h : ∀ x : X, (Ideal.span {X.presheaf.germ ⊤ x trivial
-      (toBase.appTop ((Scheme.ΓSpecIso (.of R)).inv π))}).IsRadical) :
-    IsReduced (pullback toBase (Spec.map (CommRingCat.ofHom (algebraMap R (ResidueField R))))) := by
-  let I := Scheme.IdealSheafData.ofIdealTop ((maximalIdeal R).map
-    (toBase.appTop.hom.comp (Scheme.ΓSpecIso (.of R)).inv.hom))
-  -- on an affine open `U`, the ideal of the special fibre is generated by `π`, and it is radical
-  have hrad (U : X.affineOpens) : (I.ideal U).IsRadical := by
-    have hI : I.ideal U = Ideal.span {X.presheaf.map (homOfLE le_top).op
-        (toBase.appTop ((Scheme.ΓSpecIso (.of R)).inv π))} := by
-      simp only [I, Scheme.IdealSheafData.ofIdealTop_ideal, hπ, Ideal.map_span,
-        Set.image_singleton]
-      rfl
-    rw [hI]
-    intro r hr
-    obtain ⟨n, hn⟩ := hr
-    rw [U.2.mem_ideal_iff]
-    intro x hx
-    rw [Ideal.map_span, Set.image_singleton, X.presheaf.germ_res_apply]
-    refine h x ⟨n, ?_⟩
-    have h' := Ideal.mem_map_of_mem (X.presheaf.germ U x hx).hom hn
-    rwa [Ideal.map_span, Set.image_singleton, X.presheaf.germ_res_apply, map_pow] at h'
-  have hU (U : X.affineOpens) : IsReduced (I.subschemeCover.openCover.X U) := by
-    have : _root_.IsReduced (Γ(X, U) ⧸ I.ideal U) :=
-      (Ideal.isRadical_iff_quotient_reduced _).mp (hrad U)
-    exact (inferInstance : IsReduced (Spec (.of (Γ(X, U) ⧸ I.ideal U))))
-  have hI : IsReduced I.subscheme := @IsReduced.of_openCover _ I.subschemeCover.openCover hU
-  -- the special fibre is the closed subscheme cut out by `π`
-  exact (@isReduced_of_isOpenImmersion _ _ (TauCeti.specialFiberIsoSubscheme R toBase).hom _ hI :)
+end Algebra
+
+/-- Let `j : Spec S → Y` be an open immersion, `S` a domain, and `φ : Spec v → Y` a morphism from
+the spectrum of a local ring that induces an isomorphism `𝒪_{Y,ξ} → v` at the image `ξ = j(ζ)` of
+the closed point. Then `φ` comes from an injective ring map `α : S → v` that makes `v` the
+localization of `S` at `ζ`. -/
+theorem exists_ringHom_of_isIso_stalkMap {S v : Type} [CommRing S] [IsDomain S] [CommRing v]
+    [IsLocalRing v] {Y : Scheme.{0}} (j : Spec (.of S) ⟶ Y) [IsOpenImmersion j]
+    (φ : Spec (.of v) ⟶ Y) (hφ : IsIso (φ.stalkMap (closedPoint v))) (ζ : Spec (.of S))
+    (hζ : j.base ζ = φ.base (closedPoint v)) :
+    ∃ α : S →+* v, Spec.map (CommRingCat.ofHom α) ≫ j = φ ∧ Function.Injective α ∧
+      ∀ w : v, ∃ n d : S, d ∉ ζ.asIdeal ∧ w * α d = α n := by
+  -- the image of `φ` lies in the chart, as every point of `Spec v` specializes to the closed point
+  have hr : Set.range φ ⊆ Set.range j := by
+    rintro _ ⟨y, rfl⟩
+    exact ((specializes_closedPoint y).map φ.continuous).mem_open j.isOpenEmbedding.isOpen_range
+      ⟨ζ, hζ⟩
+  let α : CommRingCat.of S ⟶ CommRingCat.of v := Spec.preimage (IsOpenImmersion.lift j φ hr)
+  have hα : Spec.map α ≫ j = φ := by
+    rw [Spec.map_preimage, IsOpenImmersion.lift_fac]
+  clear_value α
+  subst hα
+  obtain rfl : ζ = PrimeSpectrum.comap α.hom (closedPoint v) := j.isOpenEmbedding.injective hζ
+  have h1 : IsIso ((Spec.map α).stalkMap (closedPoint v)) := by
+    have h := Scheme.Hom.stalkMap_comp (Spec.map α) j (closedPoint v)
+    rw [h] at hφ
+    exact (isIso_comp_left_iff (j.stalkMap (Spec.map α (closedPoint v))) _).1 hφ
+  let l := Localization.localRingHom ((closedPoint v).comap α.hom).asIdeal
+    (closedPoint v).asIdeal α.hom rfl
+  have hl : Function.Bijective l := by
+    have : IsIso (CommRingCat.ofHom l) :=
+      ((MorphismProperty.isomorphisms CommRingCat).arrow_mk_iso_iff
+        (Scheme.arrowStalkMapSpecIso α (closedPoint v))).1 h1
+    exact ConcreteCategory.bijective_of_isIso (CommRingCat.ofHom l)
+  have hlα (r : S) : l (algebraMap _ _ r) = algebraMap _ _ (α.hom r) :=
+    Localization.localRingHom_to_map _ _ _ rfl r
+  have hv : Function.Injective (algebraMap v (Localization.AtPrime (closedPoint v).asIdeal)) :=
+    (IsLocalization.atUnits v (closedPoint v).asIdeal.primeCompl
+      fun _ hx ↦ of_not_not hx).injective
+  have hS : Function.Injective (algebraMap S
+      (Localization.AtPrime ((closedPoint v).comap α.hom).asIdeal)) :=
+    IsLocalization.injective _ (M := ((closedPoint v).comap α.hom).asIdeal.primeCompl)
+      (le_nonZeroDivisors_of_noZeroDivisors fun h0 ↦ h0 (Ideal.zero_mem _))
+  refine ⟨α.hom, rfl, fun x y hxy ↦ hS (hl.1 ?_), fun w ↦ ?_⟩
+  · rw [hlα, hlα, hxy]
+  · obtain ⟨t, ht⟩ := hl.2 (algebraMap _ _ w)
+    obtain ⟨⟨n, d⟩, h⟩ :=
+      IsLocalization.surj ((closedPoint v).comap α.hom).asIdeal.primeCompl t
+    refine ⟨n, d, d.2, hv ?_⟩
+    have := congrArg l h
+    rwa [map_mul, ht, hlα, hlα, ← map_mul] at this
 
 namespace SmoothProjCurve.NormalModel
 
 variable {K : Type} [Field K] {O : ValuationSubring K} {X : SmoothProjCurve K}
   {F : Type} [Field F] [Algebra K F]
 
-/-- **At the generic point of a component of ramification index `1`, a uniformizer of `O` is one
-of the local ring.** Let `𝒳` be a normal model over the discrete valuation ring `O` such that every
-component of the special fibre has a valuation `v` with ramification index `1`: every value of `v`
-on `F^×` is a value on `K^×`. Let `ϖ` generate the maximal ideal of `O`, and `y` a point of `𝒳`
-whose local ring is a discrete valuation ring and contains the pullback of `ϖ` in its maximal
-ideal. Then the pullback of `ϖ` generates the maximal ideal of `𝒪_{𝒳,y}`.
-
-Proof. `y` lies on the special fibre and has codimension `1`, so it is the generic point of a
-component (`AlgebraicGeometry.Scheme.Hom.maximal_base_eq_closedPoint_iff`), and `𝒪_{𝒳,y} ≅ v`
-over `O → K → F`. Conclude by `ValuationSubring.maximalIdeal_eq_span_of_forall_exists_valuation_eq`.
--/
-theorem maximalIdeal_stalk_eq_span_germ [IsDiscreteValuationRing O] (𝒳 : X.NormalModel O)
-    (η : SAV.spec K F ⟶ X.toOver)
-    (he : ∀ ξ, 𝒳.IsComponentPoint ξ → ∃ v, 𝒳.IsComponentValuation η v ξ ∧
-      ∀ x : F, x ≠ 0 → ∃ c : K, v.valuation x = v.valuation (algebraMap K F c))
-    {ϖ : O} (hϖ : maximalIdeal O = Ideal.span {ϖ}) (y : 𝒳.sch.left)
-    [IsDiscreteValuationRing (𝒳.sch.left.presheaf.stalk y)]
-    (hy : 𝒳.sch.left.presheaf.germ ⊤ y trivial
-      (𝒳.sch.hom.appTop ((Scheme.ΓSpecIso (.of O)).inv ϖ)) ∈ maximalIdeal _) :
-    maximalIdeal (𝒳.sch.left.presheaf.stalk y) = Ideal.span {𝒳.sch.left.presheaf.germ ⊤ y trivial
-      (𝒳.sch.hom.appTop ((Scheme.ΓSpecIso (.of O)).inv ϖ))} := by
-  refine le_antisymm ?_ ((Ideal.span_singleton_le_iff_mem _).mpr hy)
-  have : IsLocallyNoetherian 𝒳.sch.left := LocallyOfFiniteType.isLocallyNoetherian 𝒳.sch.hom
-  have hR : maximalIdeal O ≠ ⊥ := IsDiscreteValuationRing.not_a_field O
-  have hϖm : ϖ ∈ maximalIdeal O := hϖ ▸ Ideal.mem_span_singleton_self ϖ
-  have hϖ0 : ϖ ≠ 0 := fun h => hR (by rw [hϖ, h, Ideal.span_singleton_eq_bot.mpr rfl])
-  have hη := 𝒳.sch.hom.base_genericPoint_ne_closedPoint hR
-  -- `y` lies over the closed point
-  have hπy : 𝒳.sch.hom y = closedPoint O := by
-    rw [𝒳.sch.hom.base_eq_closedPoint_iff_mem_zeroLocus hϖm hϖ0, Scheme.zeroLocus_singleton,
-      Set.mem_compl_iff, SetLike.mem_coe, Scheme.mem_basicOpen_top]
-    exact (mem_maximalIdeal _).mp hy
-  -- `y` has codimension `1`, so it is the generic point of a component of the special fibre
-  have hcoh : Order.coheight y = 1 := by
-    have h := ringKrullDim_stalk_eq_coheight y
-    rw [IsDiscreteValuationRing.ringKrullDim_eq_one] at h
-    exact_mod_cast h.symm
-  have hmax := (𝒳.sch.hom.maximal_base_eq_closedPoint_iff hR hη).mpr ⟨hπy, hcoh⟩
-  have hcomp : 𝒳.IsComponentPoint y :=
-    ⟨hπy, fun x hx hxy => (hxy.antisymm (hmax.2 hx hxy)).eq⟩
-  obtain ⟨v, ⟨-, φ, hφ, rfl, hiso⟩, hram⟩ := he _ hcomp
-  -- `𝒪_{𝒳,y} → v` is bijective
-  have : IsIso (Scheme.stalkClosedPointTo φ) := by
-    unfold Scheme.stalkClosedPointTo
-    infer_instance
-  have hbij : Function.Bijective (Scheme.stalkClosedPointTo φ).hom :=
-    ConcreteCategory.bijective_of_isIso _
-  -- `O → 𝒪_{𝒳,y} → v → F` is `O → K → F`
-  have key : CommRingCat.ofHom ((algebraMap K F).comp (algebraMap O K)) =
-      (Scheme.ΓSpecIso (.of O)).inv ≫ 𝒳.sch.hom.appTop ≫ 𝒳.sch.left.presheaf.germ ⊤ _ trivial ≫
-        Scheme.stalkClosedPointTo φ ≫ CommRingCat.ofHom (algebraMap v F) := by
+/-- A morphism `φ : Spec v → 𝒳` that extends the generic point `Spec F → 𝒳` lies over a ring map
+`ψ : O → v` that is the restriction of `K → F`. -/
+theorem exists_ringHom_of_extends (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOver)
+    {v : ValuationSubring F} {φ : Spec (.of v) ⟶ 𝒳.sch.left}
+    (hφ : Spec.map (CommRingCat.ofHom (algebraMap v F)) ≫ φ = 𝒳.genericPoint η) :
+    ∃ ψ : O →+* v, φ ≫ 𝒳.sch.hom = Spec.map (CommRingCat.ofHom ψ) ∧
+      ∀ a, (ψ a : F) = algebraMap K F a := by
+  let ψ : CommRingCat.of O ⟶ CommRingCat.of v := Spec.preimage (φ ≫ 𝒳.sch.hom)
+  have hψ : Spec.map ψ = φ ≫ 𝒳.sch.hom := Spec.map_preimage _
+  refine ⟨ψ.hom, hψ.symm, fun a ↦ ?_⟩
+  have h1 : 𝒳.generic.inv.left ≫ pullback.snd 𝒳.sch.hom
+      (Spec.map (CommRingCat.ofHom (algebraMap O K))) = X.toOver.hom := Over.w 𝒳.generic.inv
+  have h2 : η.left ≫ X.toOver.hom = Spec.map (CommRingCat.ofHom (algebraMap K F)) := Over.w η
+  have h : ψ ≫ CommRingCat.ofHom (algebraMap v F) =
+      CommRingCat.ofHom (algebraMap O K) ≫ CommRingCat.ofHom (algebraMap K F) := by
     apply Spec.map_injective
-    rw [← 𝒳.genericPoint_comp_hom η, ← hφ]
-    simp only [Spec.map_comp, Category.assoc]
-    rw [← Scheme.fromSpecStalk_toSpecΓ_assoc, Scheme.Spec_stalkClosedPointTo_fromSpecStalk_assoc,
-      ← Scheme.toSpecΓ_naturality_assoc, toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id]
-  let a : O →+* v := ((Scheme.ΓSpecIso (.of O)).inv ≫ 𝒳.sch.hom.appTop ≫
-    𝒳.sch.left.presheaf.germ ⊤ _ trivial ≫ Scheme.stalkClosedPointTo φ).hom
-  have ha (o : O) : (a o : F) = algebraMap K F o := by
-    have h := congrArg (fun f => f.hom o) key
-    simp only [CommRingCat.hom_ofHom, RingHom.coe_comp, Function.comp_apply,
-      CommRingCat.hom_comp] at h
-    exact h.symm
-  have hloc : a ϖ ∈ maximalIdeal v := fun hu =>
-    (mem_maximalIdeal _).mp hy (isUnit_of_map_unit (Scheme.stalkClosedPointTo φ).hom _ hu)
-  have hV := (ValuationSubring.maximalIdeal_eq_span_of_forall_exists_valuation_eq a ha hϖ hloc
-    hram).le
-  -- transport back along `𝒪_{𝒳,y} ≅ v`
-  intro m hm
-  have hm' : (Scheme.stalkClosedPointTo φ).hom m ∈ maximalIdeal v := fun hu =>
-    (mem_maximalIdeal _).mp hm (isUnit_of_map_unit (Scheme.stalkClosedPointTo φ).hom _ hu)
-  obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.mp (hV hm')
-  obtain ⟨b', rfl⟩ := hbij.2 b
-  refine Ideal.mem_span_singleton'.mpr ⟨b', hbij.1 ?_⟩
-  rw [map_mul, ← hb]
-  rfl
+    rw [Spec.map_comp, hψ, ← Category.assoc, hφ, genericPoint, Category.assoc, Category.assoc,
+      pullback.condition, reassoc_of% h1, reassoc_of% h2, Spec.map_comp]
+  exact congrArg (fun k : CommRingCat.of O ⟶ CommRingCat.of F ↦ k.hom a) h
 
-/-- **A uniformizer generates a radical ideal of every local ring of `𝒳`**, if every component of
-the special fibre has ramification index `1`. Let `𝒳` be a normal model over the discrete valuation
-ring `O` such that every component of the special fibre has a valuation `v` with ramification index
-`1`, and `ϖ` generate the maximal ideal of `O`. Then the pullback of `ϖ` generates a radical ideal
-of `𝒪_{𝒳,x}`, for every point `x` of `𝒳`.
+/-- Let `Spec S → 𝒳` be an affine chart of a normal model, `S` a domain, `ζ` a point of the chart
+whose image is the generic point of a component of the special fibre, and suppose that the
+valuation `v` of the component has ramification index `1`. If `ϖ` generates the maximal ideal of
+`O`, then it generates the maximal ideal of `S_ζ = v`: every `a ∈ ζ` has a multiple `d a ∈ ϖ S`
+with `d ∉ ζ`. -/
+theorem exists_mul_eq_of_isComponentValuation (𝒳 : X.NormalModel O) {S : Type} [CommRing S]
+    [IsDomain S] [Algebra O S] (j : Spec (.of S) ⟶ 𝒳.sch.left) [IsOpenImmersion j]
+    (hj : j ≫ 𝒳.sch.hom = Spec.map (CommRingCat.ofHom (algebraMap O S)))
+    (η : SAV.spec K F ⟶ X.toOver) {v : ValuationSubring F} (ζ : Spec (.of S))
+    (hv : 𝒳.IsComponentValuation η v (j.base ζ))
+    (he : ∀ x : F, x ≠ 0 → ∃ c : K, v.valuation x = v.valuation (algebraMap K F c))
+    {ϖ : O} (hϖ : maximalIdeal O = Ideal.span {ϖ}) {a : S} (ha : a ∈ ζ.asIdeal) :
+    ∃ d ∉ ζ.asIdeal, ∃ n, d * a = algebraMap O S ϖ * n := by
+  obtain ⟨-, φ, hφ, hξ, hiso⟩ := hv
+  obtain ⟨ψ, hψ, hψF⟩ := 𝒳.exists_ringHom_of_extends η hφ
+  obtain ⟨α, hα, hαi, hαs⟩ := exists_ringHom_of_isIso_stalkMap j φ hiso ζ hξ.symm
+  -- `α` is a map of `O`-algebras
+  have hαψ (r : O) : α (algebraMap O S r) = ψ r := by
+    have h : CommRingCat.ofHom (algebraMap O S) ≫ CommRingCat.ofHom α = CommRingCat.ofHom ψ :=
+      Spec.map_injective (by rw [Spec.map_comp, ← hj, ← Category.assoc, hα, hψ])
+    exact congrArg (fun k : CommRingCat.of O ⟶ CommRingCat.of v ↦ k.hom r) h
+  -- `a` is a nonunit of `v`
+  have hmem : α a ∈ maximalIdeal v := by
+    have h : (Spec.map (CommRingCat.ofHom α)).base (closedPoint v) = ζ := by
+      apply j.isOpenEmbedding.injective
+      refine Eq.trans ?_ hξ
+      exact congrArg (fun f ↦ f.base (closedPoint v)) hα
+    rw [← h] at ha
+    exact ha
+  -- `a = ϖ w` in `v`
+  obtain ⟨w, hw⟩ : ∃ w : v, α a = ψ ϖ * w := by
+    by_cases h0 : α a = 0
+    · exact ⟨0, by rw [h0, mul_zero]⟩
+    obtain ⟨c, hc⟩ := he (α a) fun h ↦ h0 (Subtype.ext h)
+    have hlt : v.valuation (algebraMap K F c) < 1 := by
+      rw [← hc]
+      exact (v.valuation_lt_one_iff _).1 hmem
+    have hcO : c ∈ O := by
+      by_contra hcO
+      have hinv : c⁻¹ ∈ O := (O.mem_or_inv_mem c).resolve_left hcO
+      have h1 : v.valuation (algebraMap K F c⁻¹) ≤ 1 := by
+        rw [← hψF ⟨c⁻¹, hinv⟩]
+        exact v.valuation_le_one _
+      have hc0 : c ≠ 0 := fun h ↦ hcO (h ▸ O.zero_mem)
+      have : v.valuation (algebraMap K F c) * v.valuation (algebraMap K F c⁻¹) = 1 := by
+        rw [← map_mul, ← map_mul, mul_inv_cancel₀ hc0, map_one, map_one]
+      exact (mul_lt_one_of_lt_of_le hlt h1).ne this
+    have hcm : (⟨c, hcO⟩ : O) ∈ maximalIdeal O := by
+      rw [mem_maximalIdeal, mem_nonunits_iff]
+      intro hu
+      have := (v.valuation_eq_one_iff _).1 (hu.map ψ)
+      rw [hψF] at this
+      exact hlt.ne this
+    rw [hϖ, Ideal.mem_span_singleton'] at hcm
+    obtain ⟨b, hb⟩ := hcm
+    have hle : v.valuation (α a) ≤ v.valuation (ψ ϖ) := by
+      have : (algebraMap K F c) = (ψ b : F) * ψ ϖ := by
+        rw [hψF, hψF, ← map_mul]
+        exact congrArg (fun r : O ↦ algebraMap K F r) hb.symm
+      rw [hc, this, map_mul]
+      exact mul_le_of_le_one_left' (v.valuation_le_one _)
+    obtain ⟨w, hw⟩ := (v.valuation_le_iff _ _).1 hle
+    exact ⟨w, Subtype.ext ((mul_comm (ψ ϖ : F) w).trans hw).symm⟩
+  obtain ⟨n, d, hd, hnd⟩ := hαs w
+  refine ⟨d, hd, n, hαi ?_⟩
+  rw [map_mul, map_mul, hαψ, hw, ← hnd]
+  ring
 
-Proof. Let `rⁿ ∈ ϖ 𝒪_{𝒳,x}`. The element `r / ϖ` of the function field lies in `𝒪_{𝒳,y}` for every
-generization `y` of `x` whose local ring is a discrete valuation ring: if `ϖ` is not a unit there,
-it generates the maximal ideal (`NormalModel.maximalIdeal_stalk_eq_span_germ`), which contains `rⁿ`,
-hence `r`. As `𝒪_{𝒳,x}` is noetherian and normal, `r / ϖ` lies in `𝒪_{𝒳,x}`, and `r` in `(ϖ)`
-(`AlgebraicGeometry.Scheme.generic_of_dvr`; a noetherian normal domain is the intersection of its
-localizations at primes of height `1`: The Stacks Project, Lemma 10.157.6 (Tag 031T)). -/
-theorem isRadical_span_germ [IsDiscreteValuationRing O] (𝒳 : X.NormalModel O)
+/-- If a height one prime of a chart `Spec S → 𝒳`, `S` a domain, contains the image of a
+generator `ϖ ≠ 0` of the maximal ideal of `O`, it is the generic point of a component of the
+special fibre. -/
+theorem isComponentPoint_of_height_eq_one (𝒳 : X.NormalModel O) {S : Type} [CommRing S]
+    [IsDomain S] [Algebra O S] (j : Spec (.of S) ⟶ 𝒳.sch.left) [IsOpenImmersion j]
+    (hj : j ≫ 𝒳.sch.hom = Spec.map (CommRingCat.ofHom (algebraMap O S)))
+    {ϖ : O} (hϖ : maximalIdeal O = Ideal.span {ϖ}) (h0 : algebraMap O S ϖ ≠ 0)
+    (ζ : Spec (.of S)) (hζ : ζ.asIdeal.height = 1) (hm : algebraMap O S ϖ ∈ ζ.asIdeal) :
+    𝒳.IsComponentPoint (j.base ζ) := by
+  have himg (z : Spec (.of S)) : 𝒳.sch.hom.base (j.base z) =
+      PrimeSpectrum.comap (algebraMap O S) z := congrArg (fun f ↦ f.base z) hj
+  refine ⟨?_, fun x hx hxζ ↦ ?_⟩
+  · rw [himg]
+    refine PrimeSpectrum.ext ?_
+    refine ((maximalIdeal.isMaximal O).eq_of_le (Ideal.comap_ne_top _ ζ.2.ne_top) ?_).symm
+    rw [hϖ, Ideal.span_singleton_le_iff_mem]
+    exact hm
+  · obtain ⟨z, rfl⟩ : x ∈ Set.range j.base :=
+      hxζ.mem_open j.isOpenEmbedding.isOpen_range ⟨ζ, rfl⟩
+    have hz : algebraMap O S ϖ ∈ z.asIdeal := by
+      rw [himg] at hx
+      have := congrArg PrimeSpectrum.asIdeal hx
+      change ϖ ∈ (PrimeSpectrum.comap (algebraMap O S) z).asIdeal
+      rw [this]
+      change ϖ ∈ maximalIdeal O
+      rw [hϖ]
+      exact Ideal.mem_span_singleton_self ϖ
+    rw [j.isOpenEmbedding.isInducing.specializes_iff] at hxζ
+    have hle : z.asIdeal ≤ ζ.asIdeal := (PrimeSpectrum.le_iff_specializes z ζ).mpr hxζ
+    congr 1
+    refine PrimeSpectrum.ext (by_contra fun hne ↦ ?_)
+    have : z.asIdeal.IsPrime := z.2
+    have : ζ.asIdeal.IsPrime := ζ.2
+    have : ζ.asIdeal.FiniteHeight := ⟨.inr (by simp [hζ])⟩
+    have : z.asIdeal.FiniteHeight := Ideal.finiteHeight_of_le hle ζ.2.ne_top
+    have h1 : z.asIdeal.height < 1 := hζ ▸ Ideal.height_strict_mono_of_isPrime
+      (lt_of_le_of_ne hle hne)
+    rw [Order.lt_one_iff, Ideal.height_eq_zero_iff_eq_bot] at h1
+    rw [h1] at hz
+    exact h0 hz
+
+/-- An affine chart `Spec S → 𝒳` of a normal model has normal `S`, if `S` is a domain. -/
+theorem isIntegrallyClosed_of_isOpenImmersion (𝒳 : X.NormalModel O) {S : Type} [CommRing S]
+    [IsDomain S] (j : Spec (.of S) ⟶ 𝒳.sch.left) [IsOpenImmersion j] : IsIntegrallyClosed S := by
+  refine IsIntegrallyClosed.of_localization_maximal fun p _ hp ↦ ?_
+  let z : Spec (.of S) := ⟨p, hp.isPrime⟩
+  have e₁ : 𝒳.sch.left.presheaf.stalk (j.base z) ≃+* (Spec (.of S)).presheaf.stalk z :=
+    (asIso (j.stalkMap z)).commRingCatIsoToRingEquiv
+  have e₂ : (Spec (.of S)).presheaf.stalk z ≃+* Localization.AtPrime p :=
+    (Spec.stalkIso (.of S) z).commRingCatIsoToRingEquiv
+  exact IsIntegrallyClosed.of_equiv (e₁.trans e₂)
+
+/-- The theorem `NormalModel.isReduced_specialFibre` on an affine chart `Spec S → 𝒳`: if every
+component of the special fibre has ramification index `1`, then `S/ϖ` is reduced. -/
+theorem isReduced_quotient_of_isOpenImmersion [IsDiscreteValuationRing O] (𝒳 : X.NormalModel O)
+    {S : Type} [CommRing S] [Algebra O S] (j : Spec (.of S) ⟶ 𝒳.sch.left) [IsOpenImmersion j]
+    (hj : j ≫ 𝒳.sch.hom = Spec.map (CommRingCat.ofHom (algebraMap O S)))
     (η : SAV.spec K F ⟶ X.toOver)
     (he : ∀ ξ, 𝒳.IsComponentPoint ξ → ∃ v, 𝒳.IsComponentValuation η v ξ ∧
       ∀ x : F, x ≠ 0 → ∃ c : K, v.valuation x = v.valuation (algebraMap K F c))
-    {ϖ : O} (hϖ : maximalIdeal O = Ideal.span {ϖ}) (x : 𝒳.sch.left) :
-    (Ideal.span {𝒳.sch.left.presheaf.germ ⊤ x trivial
-      (𝒳.sch.hom.appTop ((Scheme.ΓSpecIso (.of O)).inv ϖ))}).IsRadical := by
+    {ϖ : O} (hϖ : Irreducible ϖ) : IsReduced (S ⧸ Ideal.span {algebraMap O S ϖ}) := by
+  rcases subsingleton_or_nontrivial S with hS | hS
+  · have := Ideal.Quotient.mk_surjective (I := Ideal.span {algebraMap O S ϖ}).subsingleton
+    infer_instance
+  have : Nonempty (Spec (.of S)) := inferInstanceAs (Nonempty (PrimeSpectrum S))
+  have : IsIntegral (Spec (.of S)) := isIntegral_of_isOpenImmersion j
+  have : IsDomain S := (affine_isIntegral_iff (.of S)).1 this
   have : IsLocallyNoetherian 𝒳.sch.left := LocallyOfFiniteType.isLocallyNoetherian 𝒳.sch.hom
-  have hR : maximalIdeal O ≠ ⊥ := IsDiscreteValuationRing.not_a_field O
-  have hϖm : ϖ ∈ maximalIdeal O := hϖ ▸ Ideal.mem_span_singleton_self ϖ
-  have hϖ0 : ϖ ≠ 0 := fun h => hR (by rw [hϖ, h, Ideal.span_singleton_eq_bot.mpr rfl])
-  have hT0 := 𝒳.sch.hom.appTop_ΓSpecIso_inv_ne_zero
-    (𝒳.sch.hom.base_genericPoint_ne_closedPoint hR) hϖm hϖ0
-  set T := 𝒳.sch.hom.appTop ((Scheme.ΓSpecIso (.of O)).inv ϖ) with hT
-  -- the maps `𝒪_{𝒳,y} → K(𝒳)`
-  let j (y : 𝒳.sch.left) : 𝒳.sch.left.presheaf.stalk y →+* 𝒳.sch.left.functionField :=
-    (𝒳.sch.left.presheaf.stalkSpecializes (_root_.genericPoint_specializes y)).hom
-  have hj (y : 𝒳.sch.left) : Function.Injective (j y) := 𝒳.sch.left.generizationOs_injective _
-  have ht0 (y : 𝒳.sch.left) : j y (𝒳.sch.left.presheaf.germ ⊤ y trivial T) ≠ 0 :=
-    (map_ne_zero_iff _ (hj y)).mpr fun h =>
-      hT0 (germ_injective_of_isIntegral _ (U := ⊤) y trivial (h.trans (map_zero _).symm))
-  have hgen {y z : 𝒳.sch.left} (h : z ⤳ y) :
-      (𝒳.sch.left.presheaf.stalkSpecializes h).hom (𝒳.sch.left.presheaf.germ ⊤ y trivial T) =
-        𝒳.sch.left.presheaf.germ ⊤ z trivial T :=
-    𝒳.sch.left.presheaf.germ_stalkSpecializes_apply (U := ⊤) trivial h T
-  have hjj {y z : 𝒳.sch.left} (h : z ⤳ y) (r : 𝒳.sch.left.presheaf.stalk y) :
-      j y r = j z ((𝒳.sch.left.presheaf.stalkSpecializes h).hom r) :=
-    𝒳.sch.left.generizationOs_trans h _ r
-  intro r hr
-  obtain ⟨n, hn⟩ := hr
-  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp hn
-  have : IsNoetherianRing (𝒳.sch.left.Os x) :=
-    inferInstanceAs (IsNoetherianRing (𝒳.sch.left.presheaf.stalk x))
-  have : IsIntegrallyClosed (𝒳.sch.left.Os x) :=
-    inferInstanceAs (IsIntegrallyClosed (𝒳.sch.left.presheaf.stalk x))
-  -- `r / ϖ` lies in `𝒪_{𝒳,y}` for every generization `y` of `x` with a discrete valuation ring
-  have hf : j x r / j x (𝒳.sch.left.presheaf.germ ⊤ x trivial T) ∈ Set.range (j x) := by
-    refine 𝒳.sch.left.generic_of_dvr _ x fun y hyx hdvr => ?_
-    change _ ∈ Set.range (j y)
-    have : IsDiscreteValuationRing (𝒳.sch.left.presheaf.stalk y) := hdvr
-    rw [hjj hyx r, hjj hyx, hgen hyx]
-    by_cases hu : IsUnit (𝒳.sch.left.presheaf.germ ⊤ y trivial T)
-    · obtain ⟨u, hu⟩ := hu
-      rw [← hu]
-      refine ⟨(𝒳.sch.left.presheaf.stalkSpecializes hyx).hom r * ↑u⁻¹, ?_⟩
-      rw [map_mul, eq_div_iff ((u.isUnit.map (j y)).ne_zero), mul_assoc, ← map_mul,
-        Units.inv_mul, map_one, mul_one]
-    · have hty : 𝒳.sch.left.presheaf.germ ⊤ y trivial T ∈
-          maximalIdeal (𝒳.sch.left.presheaf.stalk y) :=
-        (mem_maximalIdeal _).mpr hu
-      have hU := (maximalIdeal_stalk_eq_span_germ 𝒳 η he hϖ y hty).le
-      rw [← hT] at hU
-      have hry : (𝒳.sch.left.presheaf.stalkSpecializes hyx).hom r ∈
-          maximalIdeal (𝒳.sch.left.presheaf.stalk y) := by
-        refine (maximalIdeal.isMaximal _).isPrime.mem_of_pow_mem n ?_
-        rw [← map_pow, ← hc, map_mul, hgen hyx]
-        exact Ideal.mul_mem_left _ _ hty
-      obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.mp (hU hry)
-      exact ⟨b, by rw [← hb, map_mul, mul_div_cancel_right₀ _ (ht0 y)]⟩
-  obtain ⟨b, hb⟩ := hf
-  refine Ideal.mem_span_singleton'.mpr ⟨b, hj x ?_⟩
-  rw [map_mul, hb, div_mul_cancel₀ _ (ht0 x)]
+  have : IsLocallyNoetherian (Spec (.of S)) := isLocallyNoetherian_of_isOpenImmersion j
+  have : IsNoetherianRing S := isLocallyNoetherian_Spec.1 this
+  have : IsIntegrallyClosed S := 𝒳.isIntegrallyClosed_of_isOpenImmersion j
+  have : Module.Flat O S := by
+    have h : Flat (Spec.map (CommRingCat.ofHom (algebraMap O S))) := hj ▸ inferInstance
+    exact RingHom.flat_algebraMap_iff.1 ((HasRingHomProperty.Spec_iff (P := @Flat)).1 h)
+  have h0 : algebraMap O S ϖ ≠ 0 := by
+    rw [Ne, map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective O S)]
+    exact hϖ.ne_zero
+  have hm : maximalIdeal O = Ideal.span {ϖ} := hϖ.maximalIdeal_eq
+  refine isReduced_quotient_span_singleton h0 fun P hP hP1 hϖP a ha ↦ ?_
+  obtain ⟨v, hv, hev⟩ := he _ (𝒳.isComponentPoint_of_height_eq_one j hj hm h0 ⟨P, hP⟩ hP1 hϖP)
+  exact 𝒳.exists_mul_eq_of_isComponentValuation j hj η ⟨P, hP⟩ hv hev hm ha
+
+/-- **The special fibre of a normal model whose components have ramification index `1` is
+reduced**, over a discrete valuation ring with perfect residue field
+(`NormalModel.isReduced_specialFibre`, without its unused hypothesis on `η`). -/
+theorem isReduced_fibre_of_ramification_eq_one [IsDiscreteValuationRing O]
+    [PerfectField (ResidueField O)] (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOver)
+    (he : ∀ ξ, 𝒳.IsComponentPoint ξ → ∃ v, 𝒳.IsComponentValuation η v ξ ∧
+      ∀ x : F, x ≠ 0 → ∃ c : K, v.valuation x = v.valuation (algebraMap K F c))
+    {κ : Type} [Field κ] (φ : O →+* κ) (hφ : RingHom.ker φ = maximalIdeal O) :
+    IsReduced (𝒳.fibre φ).X := by
+  change IsReduced (pullback 𝒳.sch.hom (Spec.map (CommRingCat.ofHom φ)))
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
+  let 𝒰 := 𝒳.sch.left.affineOpenCover
+  apply +allowSynthFailures @IsReduced.of_openCover (𝒰 := 𝒰.openCover.pullback₁ (pullback.fst _ _))
+  intro i
+  let S : CommRingCat := 𝒰.X i
+  let j : Spec (.of S) ⟶ 𝒳.sch.left := 𝒰.f i
+  have : IsOpenImmersion j := 𝒰.map_prop i
+  let g : CommRingCat.of O ⟶ .of S := Spec.preimage (j ≫ 𝒳.sch.hom)
+  let : Algebra O S := g.hom.toAlgebra
+  let : Algebra O κ := φ.toAlgebra
+  have hj : j ≫ 𝒳.sch.hom = Spec.map (CommRingCat.ofHom (algebraMap O S)) :=
+    (Spec.map_preimage _).symm
+  have hred : _root_.IsReduced (S ⊗[O] κ) :=
+    isReduced_tensorProduct_of_ker_eq_maximalIdeal hφ hϖ.maximalIdeal_eq
+      (𝒳.isReduced_quotient_of_isOpenImmersion j hj η he hϖ)
+  have : IsReduced (Spec (.of (S ⊗[O] κ))) := inferInstance
+  let e : pullback (pullback.fst 𝒳.sch.hom (Spec.map (CommRingCat.ofHom φ))) j ≅
+      Spec (.of (S ⊗[O] κ)) :=
+    pullbackSymmetry _ _ ≪≫ pullbackRightPullbackFstIso _ _ _ ≪≫
+      pullback.congrHom hj rfl ≪≫ pullbackSpecIso O S κ
+  have : IsReduced (pullback (pullback.fst 𝒳.sch.hom (Spec.map (CommRingCat.ofHom φ))) j) :=
+    isReduced_of_isOpenImmersion e.hom
+  exact this
 
 end SmoothProjCurve.NormalModel
 

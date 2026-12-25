@@ -102,16 +102,38 @@ points (the quotient of an `S₂` local ring by a nonzerodivisor is `S₁`). Red
 `S₁`: The Stacks Project, Lemma 10.157.3 (Tag 031R). Unlike `NormalModel.isReduced_specialFibre`,
 this is the fibre over `κ(O)` itself, so no perfectness of `κ(O)` is needed.
 
-Proof: from `NormalModel.isRadical_span_germ` and
-`isReduced_specialFibre_of_isRadical_span_germ`. -/
+Proof: from `NormalModel.isReduced_quotient_of_isOpenImmersion` on an affine cover, since
+`S ⊗_O κ(O) = S/ϖ`. -/
 theorem isReduced_fibre_residueField [IsDiscreteValuationRing O] (𝒳 : X.NormalModel O)
     (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left)
     (he : ∀ ξ, 𝒳.IsComponentPoint ξ → ∃ v, 𝒳.IsComponentValuation η v ξ ∧
       ∀ x : F, x ≠ 0 → ∃ c : K, v.valuation x = v.valuation (algebraMap K F c)) :
     IsReduced (𝒳.fibre (algebraMap O (ResidueField O))).X := by
+  change IsReduced
+    (pullback 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (algebraMap O (ResidueField O)))))
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
-  exact isReduced_specialFibre_of_isRadical_span_germ 𝒳.sch.hom hϖ.maximalIdeal_eq
-    (isRadical_span_germ 𝒳 η he hϖ.maximalIdeal_eq)
+  let 𝒰 := 𝒳.sch.left.affineOpenCover
+  apply +allowSynthFailures @IsReduced.of_openCover (𝒰 := 𝒰.openCover.pullback₁ (pullback.fst _ _))
+  intro i
+  let S : CommRingCat := 𝒰.X i
+  let j : Spec (.of S) ⟶ 𝒳.sch.left := 𝒰.f i
+  have : IsOpenImmersion j := 𝒰.map_prop i
+  let g : CommRingCat.of O ⟶ .of S := Spec.preimage (j ≫ 𝒳.sch.hom)
+  let : Algebra O S := g.hom.toAlgebra
+  have hj : j ≫ 𝒳.sch.hom = Spec.map (CommRingCat.ofHom (algebraMap O S)) :=
+    (Spec.map_preimage _).symm
+  have := 𝒳.isReduced_quotient_of_isOpenImmersion j hj η he hϖ
+  have e₁ : (S ⊗[O] ResidueField O) ≃+* S ⧸ Ideal.span {algebraMap O S ϖ} :=
+    (Algebra.TensorProduct.quotIdealMapEquivTensorQuot S (maximalIdeal O)).symm.toRingEquiv.trans
+      (Ideal.quotEquivOfEq (by rw [hϖ.maximalIdeal_eq, Ideal.map_span, Set.image_singleton]))
+  have : _root_.IsReduced (S ⊗[O] ResidueField O) := isReduced_of_injective e₁ e₁.injective
+  have : IsReduced (Spec (.of (S ⊗[O] ResidueField O))) := inferInstance
+  let e : pullback (pullback.fst 𝒳.sch.hom
+      (Spec.map (CommRingCat.ofHom (algebraMap O (ResidueField O))))) j ≅
+      Spec (.of (S ⊗[O] ResidueField O)) :=
+    pullbackSymmetry _ _ ≪≫ pullbackRightPullbackFstIso _ _ _ ≪≫
+      pullback.congrHom hj rfl ≪≫ pullbackSpecIso O S (ResidueField O)
+  exact isReduced_of_isOpenImmersion e.hom
 
 end SmoothProjCurve.NormalModel
 
