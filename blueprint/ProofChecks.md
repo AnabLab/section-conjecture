@@ -154,6 +154,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [Constants](../SectionConjecture/LogBound/MarkedCentres/Constants.lean) · [Receivers](../SectionConjecture/LogBound/MarkedCentres/Receivers.lean) · [Embedding](../SectionConjecture/LogBound/PeriodBoxes/Embedding.lean) · [Schedule](../SectionConjecture/LogBound/JointInputs/Schedule.lean)
 
+### Formalization notes on §§14–17 · [Which polynomial coefficients enter the path substitution?](Proof-PolynomialCoordinates.md)
+
+[Integral conversion](Proof-PolynomialCoordinates.md#3-integral-conversion-and-where-to-put-it) · [Rank charts](Proof-PolynomialCoordinates.md#4-three-uses-in-the-rank-charts) · [Varying probe](Proof-PolynomialCoordinates.md#5-the-varying-probe-still-reads-the-actual-polynomial)
+
 ### Formalization notes on §§12–18 and 20 · [How early can the column counts and the band width be fixed?](Proof-Bands.md)
 
 [trperiod](../manuscript/trperiod.tex) · [trrank](../manuscript/trrank.tex) · [pocode](../manuscript/pocode.tex) · [fxgrid](../manuscript/fxgrid.tex)
