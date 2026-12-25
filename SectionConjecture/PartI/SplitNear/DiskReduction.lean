@@ -71,6 +71,23 @@ private theorem extend_point_of_regularLocalRing {K : Type} [Field K]
     exact pullback.lift_fst _ _ _
   · rw [Category.assoc, Category.assoc, ht, hw]
 
+/-- A morphism to an abelian scheme on a subring of the fraction field extends
+over a regular local base (draft §4, lines 276–281). -/
+theorem exists_extension_of_goodModel {K : Type} [Field K]
+    {A : SAV.AbVar K} {O : ValuationSubring K} (𝒜 : A.GoodModel O)
+    {R D : Type} [CommRing R] [IsRegularLocalRing R] [CommRing D]
+    (j : O →+* R) (i : R →+* D)
+    (g : D →+* FractionRing R) (hg : Function.Injective g)
+    (hgi : g.comp i = algebraMap R (FractionRing R))
+    (y : Spec (.of D) ⟶ 𝒜.sch.left)
+    (hy : y ≫ 𝒜.sch.hom = Spec.map (CommRingCat.ofHom (i.comp j))) :
+    ∃ z : Spec (.of R) ⟶ 𝒜.sch.left, Spec.map (CommRingCat.ofHom i) ≫ z = y := by
+  have : IsDomain D := Function.Injective.isDomain g hg
+  let x : 𝒜.PointOf (i.comp j) := Additive.ofMul (Over.homMk y hy)
+  obtain ⟨z, hz⟩ := extend_point_of_regularLocalRing 𝒜 j i g hg hgi rfl x
+  exact ⟨(Additive.toMul z).left, congrArg (fun w : 𝒜.PointOf (i.comp j) ↦
+    (Additive.toMul w).left) hz⟩
+
 section Compare
 
 variable {K Ω D R : Type} [Field K] [Field Ω] [CommRing D] [CommRing R]
