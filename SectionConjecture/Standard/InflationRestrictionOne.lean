@@ -30,9 +30,11 @@ quotient map (`G` is compact and `Q` Hausdorff). J. Neukirch, A. Schmidt and K. 
 *Cohomology of Number Fields*, 2nd ed., Springer, 2008, (1.6.7), for discrete modules; the argument
 is the same for continuous cochains with values in a topological module.
 
-Searched Mathlib, TauCeti and openai/math: TauCeti's inflation–restriction sequence
-(`TauCeti.ContCohomology.explicitInfRes_exact`) is for discrete modules, and nothing covers
-topological coefficients.
+Searched Mathlib, TauCeti and openai/math. TauCeti proves this exactness on its explicit
+low-degree complex (`TauCeti.ContCohomology.explicitInfRes_exact`), for any topological module
+with a continuous action. But it compares that complex with Mathlib's `continuousCohomology`
+(`TauCeti.ContCohomology.explicitH1IsoContinuousCohomology`) only for discrete modules. Nothing
+covers `continuousCohomology` with topological coefficients.
 
 This needs further decomposition. -/
 theorem exists_inflation_eq_of_restriction_eq_zero {G Q N : Type} [Group G] [TopologicalSpace G]
