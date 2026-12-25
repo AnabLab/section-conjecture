@@ -4,6 +4,8 @@ import Mathlib.ModelTheory.Algebra.Ring.Basic
 import Mathlib.ModelTheory.ElementaryMaps
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RingTheory.Valuation.ValuationSubring
+import SectionConjecture.Standard.PadicallyClosedDefs
+import SectionConjecture.Standard.PadicallyClosedDescent
 import SectionConjecture.Standard.PadicValuationCompletion
 import SectionConjecture.Standard.PadicValuationRing
 
@@ -11,9 +13,9 @@ import SectionConjecture.Standard.PadicValuationRing
 # p-adically closed fields
 
 Prestel–Roquette, *Formally p-adic fields*, Lecture Notes in Math. 1050 (1984): p-valuations of
-p-rank `d` (p. 13) and p-adically closed fields (p. 33). This is also the definition in
-J. Koenigsmann, *On the ‘section conjecture’ in anabelian geometry*, arXiv:math/0305226v1, §2,
-p. 8, where `♯(O/pO) = n` with `n > 1` is `n = p ^ d` with `d ≥ 1`.
+p-rank `d` (p. 13) and p-adically closed fields (p. 33), defined in `PadicallyClosedDefs.lean`.
+This is also the definition in J. Koenigsmann, *On the ‘section conjecture’ in anabelian geometry*,
+arXiv:math/0305226v1, §2, p. 8, where `♯(O/pO) = n` with `n > 1` is `n = p ^ d` with `d ≥ 1`.
 -/
 
 namespace SectionConjecture.Standard
@@ -23,33 +25,17 @@ open scoped FirstOrder
 
 attribute [local instance] FirstOrder.Ring.compatibleRingOfRing
 
-/-- A p-valuation of p-rank `d` (Prestel–Roquette p. 13): `K` has characteristic `0`, and
-`V / pV` has `p ^ d` elements with `d ≥ 1`. This forces the residue characteristic to be `p`. -/
-structure IsPValuation (p d : ℕ) {K : Type*} [Field K] (V : ValuationSubring K) : Prop where
-  charZero : CharZero K
-  pos : 0 < d
-  card_quotient : Nat.card (V ⧸ Ideal.span {(p : V)}) = p ^ d
-
-/-- A p-adically closed field of p-rank `d` (Prestel–Roquette p. 33): `V` is a p-valuation of
-p-rank `d`, and no proper algebraic extension carries a p-valuation of p-rank `d` extending
-`V`. -/
-def IsPadicallyClosed (p d : ℕ) {K : Type} [Field K] (V : ValuationSubring K) : Prop :=
-  IsPValuation p d V ∧
-    ∀ (L : Type) [Field L] [Algebra K L] [Algebra.IsAlgebraic K L] (W : ValuationSubring L),
-      W.comap (algebraMap K L) = V → IsPValuation p d W → Function.Surjective (algebraMap K L)
-
 /-- **Standard result.** A subfield `K` of a p-adically closed field `L` of p-rank `d` that is
 algebraically closed in `L` is p-adically closed of p-rank `d` for the induced valuation.
 Prestel–Roquette, *Formally p-adic fields*, LNM 1050, Thm. 3.4, p. 38, proved from Lem. 3.5
-(pp. 39–44).
-
-Searched Mathlib, openai/math and the other pinned dependencies (TauCeti included) for
-p-valuations, p-adically closed fields and Prestel–Roquette. This needs further decomposition. -/
+(pp. 39–44). The proof here uses the henselian criterion instead; see
+`isPadicallyClosed_comap_of_forall_isAlgebraic`. -/
 theorem isPadicallyClosed_comap_of_algebraicClosure_eq_bot (p : ℕ) [Fact p.Prime] {d : ℕ}
     (K L : Type) [Field K] [Field L] [Algebra K L] {W : ValuationSubring L}
     (hW : IsPadicallyClosed p d W) (hK : algebraicClosure K L = ⊥) :
-    IsPadicallyClosed p d (W.comap (algebraMap K L)) := by
-  sorry
+    IsPadicallyClosed p d (W.comap (algebraMap K L)) :=
+  isPadicallyClosed_comap_of_forall_isAlgebraic p hW fun _ hx ↦
+    IntermediateField.mem_bot.1 (hK ▸ (mem_algebraicClosure_iff.2 hx))
 
 /-- **Standard result.** The theory of p-adically closed fields of p-rank `d` is model complete
 in the language of valued fields: an embedding of p-adically closed fields of p-rank `d` that
