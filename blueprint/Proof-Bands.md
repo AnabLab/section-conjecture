@@ -81,7 +81,7 @@ Finally set $m_0=200R+E$, retain the moving preimage band as well as its shift b
 
 ## 6. A necessary width test for the central flags
 
-The paper asks for a band containing the required fixed central interval (trperiod 1183–1186), enough room initially for the shift and its preimage (1243–1249), and the larger seed presentations (fxgrid 32–40). This allows increasing the width by any fixed amount at that stage. Here is a quantitative test for a construction using [CentralFlags](../SectionConjecture/LogBound/JointPlan/Centres/Simultaneous.lean) and [OnGrid](../SectionConjecture/LogBound/JointPlan/Centres/Grid.lean). It concerns the proof using these flags. The numerical factor comes from the sufficient margin in the pinned library.
+The paper asks for a band containing the required fixed central interval (trperiod 1183–1186), enough room initially for the shift and its preimage (1243–1249), and the larger seed presentations (fxgrid 32–40). This allows increasing the width by any fixed amount at that stage. Here is a quantitative test for a construction using [CentralFlags](../SectionConjecture/LogBound/JointPlan/Centres/Simultaneous.lean) and [OnGrid](../SectionConjecture/LogBound/JointPlan/Centres/Grid.lean). It concerns the proof using these flags. The numerical factor comes from the sufficient margin in the pinned library. When $h>0$, include the [additional input marker in §11](#11-the-highest-input-marker-gives-a-stronger-width-test) as well.
 
 Write $P$ in this section for the natural number in the cost field of [Labels.Full](../SectionConjecture/LogBound/ScalarCopy/Full.lean), unrelated to the number of windows. Suppose a retained grid slot uses those central flags, with fixed jet order $R\ge 1$ and scalar energy offset $E$ in the notation of §5. Then
 $$
@@ -207,3 +207,30 @@ $$
 Here $Y_*$ is one original coordinate. Each $V_\mu$ selects the same torus argument as $Y_*$. A first Hasse derivative in $V_\mu$ recovers $D_\mu$ and has level $(R-1)+1=R$. The substitution sends $V_\mu-Y_*$ to $\chi(V_\mu-Y_*)$ because the two offsets agree. This supplies the missing power of $\chi$ in [PolynomialFrames.exponent](../SectionConjecture/LogBound/PolynomialFrames/Substitution.lean). Thus the change of the stored list has the original twist. The [relative product identity](../SectionConjecture/LogBound/EndpointFlags/RelativeSquare.lean) still needs the corresponding label action of this same model.
 
 This proves the finite coordinate calculation given the geometric sequences and their compatible continuation. Constructing that continuation on the prescribed fibres and identifying the resulting maps with the gates used in the tests remain separate obligations.
+
+## 11. The highest input marker gives a stronger width test
+
+**Order of choices.** In [trperiod 1243–1260](../manuscript/trperiod.tex) the two copies of $D$ have different markers. In degree $j$ these are $m_0+j$ and $m_0+200j$, where $m_0=200R+E$. On their diagonal the larger marker controls the cutoff. [trrank 108–115](../manuscript/trrank.tex) and [fxgrid 25–40](../manuscript/fxgrid.tex) allow the necessary enlargement after choosing the exponent $E$ and before fixing the depths. The following test strengthens the necessary bound of §6 for the intended central flags.
+
+Suppose $h>0$, $R\ge 1$. Fix $\mu$ and choose [an exponent](../SectionConjecture/LogBound/Requests.lean) $\nu$ of degree $R-1$ by using one variable. Take the visible vector with $D_{\mu,\nu}=1$ and all other entries zero. Write
+$$
+ M=200R+E+200(R-1).
+$$
+By [CentralFlags.markers](../SectionConjecture/LogBound/JointPlan/Centres/Simultaneous.lean) and [Extension.markers](../SectionConjecture/LogBound/JointPlan/Centres/Extension.lean), some kernel lift of this vector belongs to the raw cutoff at $r$ if and only if $r\ge M$. This argument never requires the lift of a coefficient vector to be supported on its duplicate alone.
+
+**An exact jump.** Some raw marker is exactly $M$. Otherwise choose $r<M$ above all raw markers strictly below $M$, possible because there are finitely many. The raw cutoff at $r$ is then identical to that at $M$. The existence of a lift would be identical too, a contradiction. At the internal index this is a disjunction over the same finite set of columns. One of the raw entries is precisely the embedded real $M$ and its standard part is $M$. No boundedness of the other entries is needed for this deduction. The same reasoning works for every visible coordinate threshold.
+
+In fact multiplicities can be retained. In the raw complex vector space let $U$ be the image of [Presentation.vector](../SectionConjecture/LogBound/JointPlan/Centres/Source.lean) on all arguments. The presentation matrix is injective over $\mathbb C$ and the other coordinates are separate. Thus projection from $U$ to the visible arguments is well defined. At every cutoff the kernel is the prescribed kernel cutoff by *CentralFlags.kernel*, and the image is the visible cutoff by *CentralFlags.markers*. Subtract the dimension identities immediately below and at a threshold. The sum of the kernel and visible multiplicities is the jump on $U$. This jump is at most the raw multiplicity, since for nested raw cutoffs $C_-\subset C$ the map
+$$
+ (U\cap C)/(U\cap C_-)\longrightarrow C/C_-
+$$
+is injective. The inequality can be strict if some raw columns are unused.
+
+Consequently the two-sided gauge estimate and room condition of §6 give
+$$
+ P\ge\max(P_{\min},|M|),\qquad
+ b\ge54\max(P_{\min},|M|).
+$$
+For example take $R=2,d=1,E=1000$. Then $P_{\min}=1400$, but $M=1600$. A list consisting only of the interval $[-27\cdot1400-1,27\cdot1400+1]$ would pass the strict span test with $b=75{,}603$. The same flags at this energy require $b\ge86{,}400$. These numbers test a proposed implication about the band. They make no assertion about which $E$ suffices for energy transport.
+
+For a sufficient choice keep a bound for **all** actual costs and both flag ranges, including the kernel. With that bound, use the enclosure in §6 for the actual intervals of the two lists and the larger seed presentations. When the raw label is $w$ and the arithmetic scale is $k=w^2$, the endpoints multiply $\log(w^2)$. The [upper width estimate](../SectionConjecture/LogBound/ScalarCopy/Depth.lean) follows from the real cuts up to bounded padding. This estimate alone cannot supply the lower margin, the energy choice or the relation of the bands to the selected registers.
