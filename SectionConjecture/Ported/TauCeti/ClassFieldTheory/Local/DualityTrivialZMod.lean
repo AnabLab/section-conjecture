@@ -79,6 +79,34 @@ namespace TauCeti.ClassFieldTheory
 
 open ContCohomology
 
+/-- An additive commutative group killed by `n ≠ 0` has as many additive homomorphisms to
+`ZMod n` as elements; for infinite `M` both counts are `0`. Copied from the upstream
+`TauCeti/Algebra/Module/ZMod/Dual.lean` (`TauCeti.natCard_addMonoidHom_zmod`), whose pinned version
+assumes `M` finite. -/
+private theorem natCard_addMonoidHom_zmod_of_nsmul_eq_zero {n : ℕ} [NeZero n] {M : Type*}
+    [AddCommGroup M] (hM : ∀ x : M, n • x = 0) : Nat.card (M →+ ZMod n) = Nat.card M := by
+  rcases finite_or_infinite M with _ | _
+  · exact natCard_addMonoidHom_zmod hM
+  · have hinf : Infinite (M →+ ZMod n) := by
+      refine ⟨fun h => ?_⟩
+      have : Finite M :=
+        Finite.of_injective (fun (a : M) (f : M →+ ZMod n) => f a) fun a b hab => by
+          by_contra hne
+          obtain ⟨f, hf⟩ := exists_addMonoidHom_zmod_apply_ne_zero hM (sub_ne_zero.2 hne)
+          exact hf (by rw [map_sub, sub_eq_zero]; exact congr_fun hab f)
+      exact not_finite M
+    rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite]
+
+/-- For `e : N ≃+ ZMod n` with `n ≠ 0`, a `ℤ/n`-module has as many `ℤ/n`-linear maps to `N` as
+elements. Copied from the upstream `TauCeti/Algebra/Module/ZMod/Dual.lean`
+(`AddEquiv.natCard_linearMap_zmod`), which the pinned version of that file lacks. -/
+private theorem natCard_linearMap_zmod {n : ℕ} [NeZero n] {M N : Type*} [AddCommGroup M]
+    [AddCommGroup N] [Module (ZMod n) N] (e : N ≃+ ZMod n) [Module (ZMod n) M] :
+    Nat.card (M →ₗ[ZMod n] N) = Nat.card M := by
+  rw [← Nat.card_congr (AddMonoidHom.toZModLinearMapEquiv n).toEquiv,
+    Nat.card_congr (AddEquiv.addMonoidHomCongrRight (M := M) e).toEquiv,
+    natCard_addMonoidHom_zmod_of_nsmul_eq_zero (ZModModule.char_nsmul_eq_zero n)]
+
 variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   {n : ℕ} [NeZero n] {ζ : K} (hζ : IsPrimitiveRoot ζ n)
 
@@ -104,7 +132,7 @@ theorem cupFp_bijective_of_isPrimitiveRoot :
   have : NeZero n := NeZero.of_pos hpos
   have hn : IsUnit (n : K) := hζ.neZero'.out.isUnit
   have : NeZero (n : K) := ⟨hn.ne_zero⟩
-  have hcard := (h2FpEquivZMod hζ).natCard_linearMap_zmod
+  have hcard := natCard_linearMap_zmod (h2FpEquivZMod hζ)
     (M := cohomFp n (Field.absoluteGaloisGroup K) 1)
   have : Finite (cohomFp n (Field.absoluteGaloisGroup K) 1 →ₗ[ZMod n]
       cohomFp n (Field.absoluteGaloisGroup K) 2) :=

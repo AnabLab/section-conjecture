@@ -74,6 +74,22 @@ injectivity statements, which then upgrade to bijectivity by counting.
 
 namespace TauCeti.ContCohomology
 
+/-- For `e : N ≃+ ZMod n` with `n ≠ 0` and a monoid `G` acting trivially on `N` and on an
+additive commutative group `M` killed by `n`, the equivariant maps `M → N` detect every nonzero
+element of `M`. Copied from the upstream `TauCeti/Algebra/Module/ZMod/Dual.lean`, which the pinned
+version of that file lacks. -/
+private theorem exists_distribMulActionHom_apply_ne_zero {n : ℕ} [NeZero n] {M : Type*}
+    [AddCommGroup M] {G : Type*} [Monoid G] {N : Type*}
+    [AddCommGroup N] [DistribMulAction G N] (hN : ∀ (g : G) (y : N), g • y = y)
+    (e : N ≃+ ZMod n) [DistribMulAction G M] (hM : ∀ x : M, n • x = 0)
+    (hMtriv : ∀ (g : G) (x : M), g • x = x) {a : M} (ha : a ≠ 0) :
+    ∃ f : M →+[G] N, f a ≠ 0 := by
+  obtain ⟨f, hf⟩ := exists_addMonoidHom_zmod_apply_ne_zero hM ha
+  exact ⟨{ e.symm.toAddMonoidHom.comp f with
+      map_smul' g x := by rw [MonoidHom.id_apply, hMtriv, hN] },
+    fun h ↦ hf (e.symm.map_eq_zero_iff.1 h)⟩
+
+
 universe uG uN uA
 
 variable {G : Type uG} [Group G] {N : Type uN} [AddCommGroup N] [DistribMulAction G N] {n : ℕ}
@@ -123,8 +139,8 @@ theorem dualityMap0_injective_of_smul_eq_self [Finite A]
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ Subtype.ext (by_contra fun hne ↦ ?_)
   obtain ⟨f, hf⟩ := exists_distribMulActionHom_apply_ne_zero hN e hA hAtriv hne
   have hfx : explicitCoeff0 G A f x = 0 := h₀ <| AddMonoidHom.ext fun b ↦ by
-    rw [dualityMap0_explicitCoeff0, hx, map_zero, zero_apply,
-      zero_apply]
+    rw [dualityMap0_explicitCoeff0, hx, map_zero, AddMonoidHom.zero_apply,
+      AddMonoidHom.zero_apply]
   exact hf (by simpa using congrArg Subtype.val hfx)
 
 end Separation
