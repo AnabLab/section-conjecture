@@ -9,6 +9,7 @@ import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Brauer.BrBaseChange
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Brauer.NormIndex
 import TauCeti.NumberTheory.LocalField.FiniteExtension.Tower
 import TauCeti.NumberTheory.LocalField.Unramified.BaseChange
+import SectionConjecture.Ported.TauCeti.LocalField.UnramifiedExtension
 
 /-!
 # The local invariant of the Brauer group
@@ -153,7 +154,7 @@ theorem invMap_brRes (x : Br K) :
   -- multiplies the unramified invariant by `[L : K]`.
   obtain ⟨f, y, rfl⟩ := (mem_unramifiedBr_iff K).1 (unramifiedBr_eq_top K ▸ AddSubgroup.mem_top x)
   let ψ : SeparableClosure K ≃ₐ[K] SeparableClosure L :=
-    AlgEquiv.ofCommutes (e := (separableClosureRingEquiv K L σ).symm)
+    AlgEquiv.ofRingEquiv (f := (separableClosureRingEquiv K L σ).symm)
       (separableClosureRingEquiv_symm_algebraMap_base K L σ)
   have hψ (e : 𝓤 f) : ψ (e : SeparableClosure K) ∈ 𝓥 f :=
     unramifiedExtension_le_restrictScalars_unramifiedExtension (K := K) L f
@@ -168,12 +169,12 @@ theorem invMap_brRes (x : Br K) :
   let _ := finiteExtensionNormedFieldTopology K (𝓤 f)
   have := finiteExtension_isNonarchimedeanLocalField K (𝓤 f)
   have := finiteExtension_valuativeExtension K (𝓤 f)
-  have : IsUnramified K (𝓤 f) := isUnramified_unramifiedExtension
+  have : IsUnramified K (𝓤 f) := isUnramified_unramifiedExtension f.ne_zero
   let _ := finiteExtensionValuativeRel L (𝓥 f)
   let _ := finiteExtensionNormedFieldTopology L (𝓥 f)
   have := finiteExtension_isNonarchimedeanLocalField L (𝓥 f)
   have := finiteExtension_valuativeExtension L (𝓥 f)
-  have : IsUnramified L (𝓥 f) := isUnramified_unramifiedExtension
+  have : IsUnramified L (𝓥 f) := isUnramified_unramifiedExtension f.ne_zero
   have : ValuativeExtension K (𝓥 f) := ValuativeExtension.trans K L (𝓥 f)
   have : ValuativeExtension (𝓤 f) (𝓥 f) := ι.valuativeExtension
   rw [← brBaseChange_eq_brRes K L σ,
@@ -186,7 +187,7 @@ theorem brRes_surjective : Function.Surjective (brRes K L σ) := by
   have := finite_of_valuativeExtension K L
   have hn : (Module.finrank K L : ℤ) ≠ 0 := Nat.cast_ne_zero.2 Module.finrank_pos.ne'
   intro y
-  obtain ⟨q, hq⟩ := IsDivisibleBy.surjective_smul _ ℤ hn (invMap L y)
+  obtain ⟨q, hq⟩ := DivisibleBy.surjective_smul (AddCircle (1 : ℚ)) ℤ hn (invMap L y)
   refine ⟨(invMap K).symm q, (invMap L).injective ?_⟩
   rw [invMap_brRes, AddEquiv.apply_symm_apply, ← natCast_zsmul]
   exact hq
