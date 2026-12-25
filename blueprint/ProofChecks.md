@@ -80,6 +80,10 @@ Three examples explain the use of the normalization, the finite-index loss in mo
 
 [`Kummer`](../SectionConjecture/LogBound/Kummer.lean) · [`Packets`](../SectionConjecture/LogBound/Packets.lean) · [`Codimension`](../SectionConjecture/LogBound/RationalJets/Codimension.lean)
 
+### §§10–13 · [How to ensure a nonzero local direction and one admissible closed point](Proof-GenuineDivision.md)
+
+[Point choice](../manuscript/trperiod.tex) · [Division points](Proof-DivisionPoints.md)
+
 ### §§12–14 and 17 · [Which ranks can be fixed across the lifts?](Proof-LiftRanks.md)
 
 [Jet comparisons](Proof-LiftRanks.md#4-two-independent-comparisons-of-jets) · [Uniform omitted index](Proof-LiftRanks.md#5-the-omitted-hodge-index)
@@ -187,6 +191,14 @@ Explicit functions on elliptic curves show why Theorem 22.3 takes the positive p
 ### §23 · [Which bounds hold on every successful draw?](Proof-UniversalPrices.md)
 
 Derives the logarithmic loss, proves local estimates after setting time and error coordinates, and distinguishes pointwise evaluations from the almost-everywhere identities used in the trace integral.
+
+### §§22–23 · [Which stationary choices and density factors belong to the same sample?](Proof-CommonSample.md)
+
+[Sampling](../manuscript/trsync.tex) · [Full-fibre trace](Proof-InternalTrace.md)
+
+### §§22–23 · [What extra information gives the determinant, score and placewise bounds?](Proof-PricePremises.md)
+
+[Addendum](../manuscript/Addendum-Sections-covers-and-abelian-logarithms.tex) · [Estimates](../manuscript/trchoice.tex)
 
 ### §23.8 and Appendix A · [Which data are fixed before the common arithmetic and geometric selection](Proof-Selection.md)
 
