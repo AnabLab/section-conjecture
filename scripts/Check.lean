@@ -250,13 +250,14 @@ def jsonEscape (s : String) : String :=
     if let some v := valueOf? ci then
       if v.getUsedConstants.contains ``sorryAx then
         sorries := sorries.push (n, ci)
-  -- 3: frozen interfaces
+  -- 3: frozen interfaces. With only some modules loaded (scripts/check.sh), a root may be missing.
+  let part := ((← IO.getEnv "CHECK_MODULES").getD "") != ""
   let lines ← IO.FS.lines "scripts/interfaces.txt"
   let roots := lines.toList.filterMap fun l =>
     let l := l.trimAscii.toString
     if l.isEmpty || l.startsWith "#" then none else some l.toName
   for r in roots do
-    unless env.contains r do bad := bad.push s!"interface root {r} does not exist"
+    unless part || env.contains r do bad := bad.push s!"interface root {r} does not exist"
   let frozen := closure ctx roots {}
   let lock := frozen.toList.map (fun n =>
       s!"{n} {(hashOf env (env.find? n).get!).toNat}") |>.toArray.qsort (· < ·)
@@ -285,10 +286,14 @@ def jsonEscape (s : String) : String :=
   IO.FS.writeFile ".lake/check/sorries.json"
     ("[\n" ++ String.intercalate ",\n" entries.toList ++ "\n]\n")
   IO.FS.writeFile ".lake/check/tasks.lock" (String.intercalate "\n" tasks.toList ++ "\n")
-  -- 4: all declarations, except auxiliary ones (hashed with their users)
+  -- 4: all declarations, except auxiliary ones (hashed with their users) and the lemmas that Lean
+  -- writes itself in whatever file first needs them (`f.eq_1`, `f.congr_simp`, and as definitions
+  -- the `splitter`s of `match`): what they say follows from the definition of `f`
   let mut declLines : Array String := #[]
   for (n, ci) in all do
-    unless isAux n do
+    let written := isReservedName env n &&
+      (ci matches .thmInfo _ || n matches .str _ "splitter")
+    unless isAux n || written do
       let (stable, c) := (meaning ctx n ci >>= stableHash ctx isAux).run cache
       cache := c
       declLines := declLines.push
