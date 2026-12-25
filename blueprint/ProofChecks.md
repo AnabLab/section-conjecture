@@ -66,6 +66,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [ZPOpen](../SectionConjecture/PartI/ZPOpen.lean) · [FiberDimension](../SectionConjecture/Standard/FiberDimension.lean) · [PrefixSequence](../SectionConjecture/Phase2/PrefixSequence.lean) · [PrefixSequenceLow](../SectionConjecture/Phase2/PrefixSequenceLow.lean)
 
+### §7 · [Why are the character tests chosen separately on each locus?](Proof-CharacterExamples.md)
+
+Three examples explain the use of the normalization, the finite-index loss in monodromy and the dependence on the locus. Two nonisomorphic conjugate curves of genus four share primitive differentials through a common quotient at every level. The tests in Proposition 7.2 remove them.
+
 ### §§10–12 · [How to keep one projection, one closed point and one jet dimension](Proof-DivisionPoints.md)
 
 [trperiod](../manuscript/trperiod.tex) · [fxgrid](../manuscript/fxgrid.tex)
