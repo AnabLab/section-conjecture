@@ -35,10 +35,11 @@ The proof runs as follows.
   `φ_i`, `ψ_i`. They make the special fibre of `𝒥` proper (`AGp.isProper_of_sum_eq_id`), so `𝒥` is
   proper (N3).
 * `𝒥` is a good model of the Jacobian (`NormalModel.exists_goodModel_of_representsZero`).
-* Step 5 is `NormalModel.action_specialFibre`. It needs the two steps that the docstring of #2313
-  missed: `NormalModel.exists_isComponentValuation_of_genus_pos` (automorphisms permute the
-  components) and `AbelJacobiSystem.autAction_eq_normalize` (`τ_*` is the normalized pullback
-  along `τ⁻¹`).
+* Step 5 is `NormalModel.action_specialFibre`. It returns the comparisons of `𝒜` with `𝒥` and of
+  the special fibres together with the action law, as they have to be chosen compatibly with the
+  Picard families. It needs the two steps that the docstring of #2313 missed:
+  `NormalModel.exists_isComponentValuation_of_genus_pos` (automorphisms permute the components)
+  and the description of `τ_*` as the normalized pullback along `τ⁻¹`, which is part of step 5.
 
 The goal divides here because each glue lemma is a separate argument about normal models, Picard
 schemes or monoid objects. The main difficulty stays in the goals of #2175 and #1937, in #2231,
@@ -117,15 +118,6 @@ theorem asOver_nsmul (f : G ⟶ H) (n : ℕ) : (n • f).asOver = f.asOver ^ n :
   have h := asOver_sum (Finset.range n) fun _ => f
   rwa [Finset.sum_const, Finset.card_range, Finset.prod_const, Finset.card_range] at h
 
-/-- **Base change of a commutative group scheme as a monoid object.** The pullback of `G.over`
-along `u : S → T` is the monoid object of the base change `G_S`, as group objects.
-
-Both are the fibre product `G ×_T S`. The group law of `G_S` (openai/math's `AGp.baseChange`) is
-the one on points, which is that of the pullback, as `Over.pullback u` preserves finite products. -/
-theorem exists_pullback_iso {T : Scheme.{0}} (G : AGp T) (u : S ⟶ T) :
-    ∃ e : (Over.pullback u).obj G.over ≅ (G.baseChange u).over, IsMonHom e.hom := by
-  sorry
-
 /-- **A direct factor of a product of proper group schemes is proper.** Over a field, let
 `φ_v : D → D_v` and `ψ_v : D_v → D` satisfy `Σ_v ψ_v φ_v = 1`, with every `D_v` proper. Then `D`
 is proper.
@@ -196,18 +188,6 @@ theorem NormalModel.exists_isComponentValuation_iff [CharZero K] [IsDiscreteValu
   obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hu
   exact ⟨i, hζu⟩
 
-/-- **A component has only one valuation.** If `v` and `v'` are both valuations of the component
-of the special fibre of a normal model `𝒳` with generic point `ζ`, then `v = v'`.
-
-Both are the image of the local ring `𝒪_{𝒳,ζ}` in the function field `F`: the morphisms
-`Spec v → 𝒳` and `Spec v' → 𝒳` extend the generic point and induce isomorphisms of stalks at the
-closed point, so `𝒪_{𝒳,ζ} → v → F` and `𝒪_{𝒳,ζ} → v' → F` are both the map of stalks along the
-generalization from the generic point to `ζ`. -/
-theorem NormalModel.IsComponentValuation.eq {𝒳 : X.NormalModel O}
-    {ηX : SAV.spec K F ⟶ X.toOver} {v v' : ValuationSubring F} {ζ : 𝒳.sch.left}
-    (h : 𝒳.IsComponentValuation ηX v ζ) (h' : 𝒳.IsComponentValuation ηX v' ζ) : v = v' := by
-  sorry
-
 /-- **The normalizations of the components, indexed by their valuations.** Let `𝒳` be a normal
 model with reduced special fibre whose components are exactly the centres of the distinct
 valuations `v_i`. Then the normalizations of the components of the special fibre (N6,
@@ -216,8 +196,8 @@ valuations `v_i`. Then the normalizations of the components of the special fibre
 
 N6 gives the normalizations indexed by a type `W` with injective valuations `val : W → F`, each the
 valuation of a component, and every component has one of them. By
-`NormalModel.IsComponentValuation.eq` the maps `val` and `v` have the same image, so `val = v ∘ e`
-for a bijection `e : W ≃ V`, and the family can be reindexed along `e`. -/
+`NormalModel.IsComponentValuation.eq` (proved in #2283) the maps `val` and `v` have the same
+image, so `val = v ∘ e` for a bijection `e : W ≃ V`, and the family can be reindexed along `e`. -/
 theorem NormalModel.exists_normalization_of_components [IsDiscreteValuationRing O]
     [IsAlgClosed (ResidueField O)] (𝒳 : X.NormalModel O) (ηX : SAV.spec K F ⟶ X.toOver)
     (hη : Flat ηX.left ∧ Mono ηX.left) (hF : IsCurveFunctionField K F)
@@ -405,44 +385,29 @@ theorem NormalModel.exists_isComponentValuation_of_genus_pos [CharZero K]
     ∃ ζ, 𝒳.IsComponentValuation ηX u ζ := by
   sorry
 
-/-- (Step 2 of #2313, the missing comparison for step 5.) **`τ_*` is the normalized pullback along
-`τ⁻¹`.** Let `Y` be a smooth projective curve over `K` with an Abel–Jacobi system `𝒥`, `L/K` a
-field extension, `y₀` an `L`-point of `Y`, and let `D` with `P` represent the rigidified `Pic⁰` of
-`Y_L` at `y₀` (`PicCore.RepresentsZero`). Then `D` is isomorphic to the Jacobian `J_L` as a group
-scheme, and under this isomorphism the action `τ_*` of an automorphism `τ` of `Y_L`
-(`AbelJacobiSystem.autAction`) is the endomorphism `a` of `D` that classifies the family
-`(τ⁻¹)^* P`, normalized along `y₀`.
-
-The isomorphism is the comparison of Albanese varieties
-(`JacobianExistence.isAlbanese_of_abelFamily` and `AbelJacobiSystem.isAlbanese`). Under it the
-Abel–Jacobi map is `z ↦ [z − y₀]`, and `τ_*` maps it to `[τ z − τ y₀]`, which is the class of
-`(τ⁻¹)^* 𝒪(z)` normalized along `y₀`. Homomorphisms from the Jacobian that agree on the image of
-the Abel–Jacobi map are equal (J. S. Milne, *Jacobian Varieties*, in *Arithmetic Geometry*,
-Springer 1986, §6, Proposition 6.1). -/
-theorem AbelJacobiSystem.autAction_eq_normalize {Y : SmoothProjCurve K} (𝒥 : Y.AbelJacobiSystem)
-    (L : Type) [Field L] [Algebra K L] (y₀ : Y.Point L) {D : AGp (Sp L)}
-    {P : PicCore.Lines (Y.sftBaseChange L) (PicCore.over D.alg)}
-    (r : PicCore.RepresentsZero (Y.sftBaseChange L) ⟨y₀.left, Over.w y₀⟩ D P) :
-    ∃ θ : (ofTC (𝒥.J.baseChange L)).sch ≅ D.over, IsMonHom θ.hom ∧
-      ∀ (τ : Aut (Y.baseChange L)) (a : D ⟶ D),
-        PicCore.specializeLine _ (PicCore.toOver a.alg) P =
-          PicCore.normalize (⟨y₀.left, Over.w y₀⟩ : PicCore.star L ⟶ Y.sftBaseChange L)
-            (PicCore.restrictLine (SFT.Hom.mk τ.inv.left (Over.w τ.inv)) P) →
-        θ.hom ≫ a.asOver = ofTCHom (AbelianVariety.End.toHom (𝒥.autAction L y₀ τ)) ≫ θ.hom := by
-  sorry
-
 /-- (Step 5 of #2313.) **The action of sums of automorphisms on the special fibre.** Let `𝒳` be a
 normal model whose components are exactly the centres of the valuations `v_i` (positive genus,
-`e = 1`, `Σ_i g(κ(v_i)) = g(F)`), and `𝒥` with `P` a representation of its relative `Pic⁰`, which is
-a good model `𝒜` of the Jacobian through `θ`. On the special fibre, `D = 𝒥_κ` represents `Pic⁰`
+`e = 1`, `Σ_i g(κ(v_i)) = g(F)`), `𝒥` with `P` a representation of its relative `Pic⁰` at a section
+`s`, and `𝒜` a good model of the Jacobian `J`. On the special fibre, `D = 𝒥_κ` represents `Pic⁰`
 with `P₀`, the `ν_i` are the normalizations of the components, and `φ_i`, `ψ_i` satisfy the
 functoriality of `ReducedCurve.exists_picZero_splitting` (#2231).
 
-Let `τ_s` (`s ∈ M`) be automorphisms of `X_Ω` over an algebraically closed field `Ω`, each fixing
-the extension `w_i` of `v_i` and acting trivially on `κ(w_i)`, and `ν` an endomorphism of `J` with
-`ν_Ω = Σ_s τ_{s,*}`, extended to `Ν` on `𝒜`. Then the endomorphism `A` of `D` given by `Ν` on the
-special fibre acts on the `i`-th factor as multiplication by `|M|`: `A φ_i = |M| φ_i` and
-`ψ_i A = |M| ψ_i`.
+Then there are isomorphisms of group schemes `θ : 𝒜 ≅ 𝒥` and `e : 𝒥 ×_O κ ≅ 𝒥_κ` with the following
+property. Let `τ_s` (`s ∈ M`) be automorphisms of `X_Ω` over an algebraically closed field `Ω`,
+each fixing the extension `w_i` of `v_i` and acting trivially on `κ(w_i)`, and `ν` an endomorphism
+of `J` with `ν_Ω = Σ_s τ_{s,*}`, extended to `Ν` on `𝒜`. Then the endomorphism `A` of `D` given by
+`Ν` on the special fibre, through `θ` and `e`, acts on the `i`-th factor as multiplication by `|M|`:
+`A φ_i = |M| φ_i` and `ψ_i A = |M| ψ_i`.
+
+`θ` and `e` belong to the conclusion because they have to be chosen compatibly with `P` and `P₀`;
+for arbitrary isomorphisms the statement fails, as composing `e` with an automorphism of `D`
+conjugates `A` (riccardobrasca's review of #2321). `θ` is the extension (`𝒜` and `𝒥` being good
+models) of the identification of `J` with the generic fibre of `𝒥` under which the Abel–Jacobi map
+at the generic point of `s` is the classifying map of the normalized family `𝒪(z)`. Under `θ`, `τ_*`
+is the endomorphism classifying the pullback of `P` along `τ⁻¹`, normalized along `s`; this is the
+second missing step of #2313. It has to be stated over `K` and compared under every base change, so
+it is part of this goal rather than a goal of its own. `e` is the comparison under which the base
+change of `P` to the special fibre, normalized along `x`, is `P₀`.
 
 Proof outline. Each `τ_s` is defined over a finite extension `K'` of `K` in `Ω`
 (`SmoothProjCurve.exists_aut_descent`). `O' = W ∩ K'` is a discrete valuation ring over `O` with
@@ -453,8 +418,8 @@ permutes its components (`NormalModel.exists_isComponentValuation_of_genus_pos`)
 `ν_i α_s = ν_i`, since `τ_s` acts trivially on `κ(w_i)`. Let `a_s` classify the normalized pullback
 of `P₀` along `α_s⁻¹`; by #2231, `a_s φ_i = φ_i` and `ψ_i a_s = ψ_i`. Finally `A = Σ_s a_s`. On an
 `O'`-point of `𝒜`, that is a normalized family on `𝒳 ⊗ O'`, both sides agree on the generic fibre
-(`AbelJacobiSystem.autAction_eq_normalize`), hence agree, `𝒜` being separated. Every `κ`-point of
-`D` lifts to `O'` (Hensel), and `D` is reduced.
+by the choice of `θ`, hence agree, `𝒜` being separated. Every `κ`-point of `D` lifts to `O'`
+(Hensel), and `D` is reduced.
 
 This needs further decomposition. -/
 theorem NormalModel.action_specialFibre [CharZero K] [IsDiscreteValuationRing O]
@@ -474,14 +439,12 @@ theorem NormalModel.action_specialFibre [CharZero K] [IsDiscreteValuationRing O]
     (hall : ∀ ζ, 𝒳.IsComponentPoint ζ → ∃ i, 𝒳.IsComponentValuation ηX (v i) ζ)
     {s : SFT.base _ ⟶ 𝒳.toSFT} {𝒥 : AGp (Spec (.of O))}
     {P : RelPic.Lines 𝒳.toSFT (RelPic.over 𝒥.alg)} (r : RelPic.RepresentsZero 𝒳.toSFT s 𝒥 P)
-    (𝒜 : (ofTC 𝒥X.J).GoodModel O) (θ : 𝒜.sch ≅ 𝒥.over) [IsMonHom θ.hom]
+    (𝒜 : (ofTC 𝒥X.J).GoodModel O)
     {x : PicCore.star (ResidueField O) ⟶ RelPic.specialFibre 𝒳.toSFT}
     {P₀ : PicCore.Lines (RelPic.specialFibre 𝒳.toSFT)
       (PicCore.over (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))).alg)}
     (r₀ : PicCore.RepresentsZero (RelPic.specialFibre 𝒳.toSFT) x
       (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))) P₀)
-    (e : (Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).obj 𝒥.over ≅
-      (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))).over) [IsMonHom e.hom]
     {C : V → SmoothProjCurve (ResidueField O)}
     (ν : ∀ i, (C i).toSFT ⟶ RelPic.specialFibre 𝒳.toSFT) (hν : ReducedCurve.IsNormalization ν)
     (hνv : ∀ i, ∃ ζ, 𝒳.IsComponentValuation ηX (v i) ζ ∧
@@ -494,29 +457,33 @@ theorem NormalModel.action_specialFibre [CharZero K] [IsDiscreteValuationRing O]
         𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))) (i : V),
       PicCore.specializeLine _ (PicCore.toOver a.alg) P₀ =
         PicCore.normalize x (PicCore.restrictLine α P₀) →
-      ν i ≫ α = ν i → a ≫ φ i = φ i ∧ ψ i ≫ a = ψ i)
-    {Ω : Type} [Field Ω] [IsAlgClosed Ω] [Algebra K Ω] (W : ValuationSubring Ω)
-    (hW : W.comap (algebraMap K Ω) = O) {FΩ : Type} [Field FΩ] [Algebra Ω FΩ] [Algebra F FΩ]
-    [Algebra K FΩ] [IsScalarTower K Ω FΩ] [IsScalarTower K F FΩ]
-    (hFΩ : IsCurveFunctionField Ω FΩ)
-    (hgen : IntermediateField.adjoin Ω (Set.range (algebraMap F FΩ)) = ⊤)
-    (ηΩ : SAV.spec Ω FΩ ⟶ X.baseChange Ω) (hηΩ : Flat ηΩ.left ∧ Mono ηΩ.left)
-    (hηΩη : ηΩ.left ≫ pullback.fst _ _ =
-      Spec.map (CommRingCat.ofHom (algebraMap F FΩ)) ≫ ηX.left)
-    (w : V → ValuationSubring FΩ) (hwv : ∀ i, (w i).comap (algebraMap F FΩ) = v i)
-    (hwW : ∀ i, (w i).comap (algebraMap Ω FΩ) = W)
-    (M : Type) (τ : M → Aut (X.baseChange Ω)) (τF : M → FΩ ≃ₐ[Ω] FΩ)
-    (hτ : ∀ s, ηΩ ≫ (τ s).hom = SAV.specMap (τF s).toAlgHom ≫ ηΩ) (i : V)
-    (hfix : ∀ s, (w i).comap (τF s : FΩ →+* FΩ) = w i)
-    (htriv : ∀ s, ∀ x ∈ w i, (w i).valuation (τF s x - x) < 1)
-    (y₀ : X.Point Ω) (νE : AbelianVariety.End 𝒥X.J)
-    (hνE : AbelianVariety.End.baseChange 𝒥X.J Ω νE = ∑ᶠ s, 𝒥X.autAction Ω y₀ (τ s))
-    (Ν : 𝒜.sch ⟶ 𝒜.sch) (hΝ : 𝒜.IsExtension 𝒜 (AbelianVariety.End.toHom νE) Ν)
-    (A : 𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O))) ⟶
-      𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O))))
-    (hA : A.asOver = e.inv ≫ (Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).map
-      (θ.inv ≫ Ν ≫ θ.hom) ≫ e.hom) :
-    A ≫ φ i = Nat.card M • φ i ∧ ψ i ≫ A = Nat.card M • ψ i := by
+      ν i ≫ α = ν i → a ≫ φ i = φ i ∧ ψ i ≫ a = ψ i) :
+    ∃ (θ : 𝒜.sch ≅ 𝒥.over)
+      (e : (Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).obj 𝒥.over ≅
+        (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))).over),
+      IsMonHom θ.hom ∧ IsMonHom e.hom ∧
+      ∀ {Ω : Type} [Field Ω] [IsAlgClosed Ω] [Algebra K Ω] (W : ValuationSubring Ω)
+        (_ : W.comap (algebraMap K Ω) = O) {FΩ : Type} [Field FΩ] [Algebra Ω FΩ]
+        [Algebra F FΩ] [Algebra K FΩ] [IsScalarTower K Ω FΩ] [IsScalarTower K F FΩ]
+        (_ : IsCurveFunctionField Ω FΩ)
+        (_ : IntermediateField.adjoin Ω (Set.range (algebraMap F FΩ)) = ⊤)
+        (ηΩ : SAV.spec Ω FΩ ⟶ X.baseChange Ω) (_ : Flat ηΩ.left ∧ Mono ηΩ.left)
+        (_ : ηΩ.left ≫ pullback.fst _ _ =
+          Spec.map (CommRingCat.ofHom (algebraMap F FΩ)) ≫ ηX.left)
+        (w : V → ValuationSubring FΩ) (_ : ∀ i, (w i).comap (algebraMap F FΩ) = v i)
+        (_ : ∀ i, (w i).comap (algebraMap Ω FΩ) = W)
+        (M : Type) (τ : M → Aut (X.baseChange Ω)) (τF : M → FΩ ≃ₐ[Ω] FΩ),
+        (∀ s, ηΩ ≫ (τ s).hom = SAV.specMap (τF s).toAlgHom ≫ ηΩ) →
+        ∀ i, (∀ s, (w i).comap (τF s : FΩ →+* FΩ) = w i) →
+          (∀ s, ∀ x ∈ w i, (w i).valuation (τF s x - x) < 1) →
+          ∀ (y₀ : X.Point Ω) (νE : AbelianVariety.End 𝒥X.J),
+            AbelianVariety.End.baseChange 𝒥X.J Ω νE = ∑ᶠ s, 𝒥X.autAction Ω y₀ (τ s) →
+            ∀ Ν : 𝒜.sch ⟶ 𝒜.sch, 𝒜.IsExtension 𝒜 (AbelianVariety.End.toHom νE) Ν →
+            ∀ A : 𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O))) ⟶
+                𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O))),
+              A.asOver = e.inv ≫ (Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).map
+                (θ.inv ≫ Ν ≫ θ.hom) ≫ e.hom →
+              A ≫ φ i = Nat.card M • φ i ∧ ψ i ≫ A = Nat.card M • ψ i := by
   sorry
 
 set_option maxHeartbeats 400000 in
@@ -632,8 +599,10 @@ theorem exists_goodModel_splitting_of_valuations [CharZero K] [IsDiscreteValuati
   -- So the special fibre of `𝒥` is proper, hence `𝒥` is proper (N3), and a good model.
   have : IsProper 𝒥.alg.π := Standard.isProper_of_isProper_specialFibre 𝒥.alg 𝒥.zeroHom
     (residue O) IsLocalRing.ker_residue (AGp.isProper_of_sum_eq_id φ' ψ' hsum' hDv)
-  obtain ⟨𝒜, θ, hθ⟩ := 𝒳.exists_goodModel_of_representsZero 𝒥X r
-  obtain ⟨e, heM⟩ := AGp.exists_pullback_iso 𝒥 (Spec.map (CommRingCat.ofHom (residue O)))
+  obtain ⟨𝒜, -, -⟩ := 𝒳.exists_goodModel_of_representsZero 𝒥X r
+  -- Step 5: the comparisons `θ`, `e` and the action of sums of automorphisms.
+  obtain ⟨θ, e, hθ, heM, hact⟩ := 𝒳.action_specialFibre 𝒥X ηX hη hF hg v hinj hv he hκ hpos hsum
+    hcomp hall r 𝒜 r₀ ν hν hνv φ' ψ' hfun
   let e₁ := (Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).mapIso θ ≪≫ e
   have : IsMonHom e₁.hom := by
     change IsMonHom ((Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).map θ.hom ≫ e.hom)
@@ -654,9 +623,8 @@ theorem exists_goodModel_splitting_of_valuations [CharZero K] [IsDiscreteValuati
     have := hΝ.1
     obtain ⟨A, hA⟩ := AGp.exists_asOver (e.inv ≫
       (Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).map (θ.inv ≫ Ν ≫ θ.hom) ≫ e.hom)
-    obtain ⟨h1, h2⟩ := 𝒳.action_specialFibre 𝒥X ηX hη hF hg v hinj hv he hκ hpos hsum hcomp hall r
-      𝒜 θ r₀ e ν hν hνv φ' ψ' hfun W hW hFΩ hgen ηΩ hηΩ hηΩη w hwv hwW M τ τF hτ i hfix htriv
-      y₀ νE hνE Ν hΝ A hA
+    obtain ⟨h1, h2⟩ := hact W hW hFΩ hgen ηΩ hηΩ hηΩη w hwv hwW M τ τF hτ i hfix htriv y₀ νE hνE
+      Ν hΝ A hA
     have hc : (Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).map Ν ≫ e₁.hom =
         e₁.hom ≫ A.asOver := by
       rw [hA]
