@@ -31,6 +31,7 @@ import SectionConjecture.PartI.MarkedTuple
 import SectionConjecture.PartI.MarkCurveDescent
 import SectionConjecture.PartI.MarkTransport
 import SectionConjecture.PartI.MarkRigidity
+import SectionConjecture.PartI.MarkedValuation
 import SectionConjecture.PartI.TowerSpace
 import SectionConjecture.PartI.MarkedTests
 import SectionConjecture.PartI.MarkedComparison
@@ -5060,15 +5061,18 @@ of nonzero residue is a unit of `W`, as in `MarkedPlace.HasMaximalDomain`), and 
 of `f` on the decomposition group of `V` modulo `Δ'`. That is, each of these values is, modulo `Δ'`, the class
 of an element of the decomposition group of `W` that acts on `r` through `Gal(ℚ̄_p/ℚ_p)`.
 
-Proof sketch. Let `w` be the place of `K` below `V`. Take a mark `Z` of `f` at `w` with maximal
-domain (`HasMarkedPlaces.nonempty_markedPlace`, `MarkedPlace.exists_maximalDomain`), and an
-integral embedding `β` of the local algebraic closure into `ℚ̄_p` (`exists_integralLocalEmbedding`).
-Let `V_w` be the prolongation of `w` to `K̄` given by `φ` and `(w.lift K).top`. Its decomposition
-group is the image of the local Galois group, on which `MarkedPlace.equivariant` describes `f`.
-Write `V = h • V_w` with `h ∈ G_K` (`exists_smul_eq_of_eq_comap`), and lift `f(h)` to
-`h̃ ∈ Gal(Ω_F/F)`. Then `W = h̃ • Z.W` and `r = β ∘ Z.r ∘ h̃⁻¹` work. Their graph is
-`twistedMarkedGraph Z h̃⁻¹ β`. The decomposition elements are the conjugates by `h̃` of those of
-`Z.W` given by `MarkedPlace.equivariant`, and `f(h) f(y) f(h)⁻¹ = f(h y h⁻¹)` modulo `Δ'`. -/
+Proof (PartI/MarkedValuation.lean). Let `w` be the place of `K` below `V`. Then `V` is the
+pullback of the integers of `ℚ̄_p` along an embedding `e : K̄ → ℚ̄_p` that is, on `K`, an integral
+embedding `β` of the local algebraic closure into `ℚ̄_p` (`exists_padicEmbedding_comap_eq`). Take a
+mark `Z` of `f` at `w` with maximal domain (`HasMarkedPlaces.nonempty_markedPlace`,
+`MarkedPlace.exists_maximalDomain`). Its value map `β ∘ Z.r ∘ Z.c` on `K̄` is `e ∘ h` for some
+`h ∈ G_K`. Lift `f(h)` to `h̃ ∈ Gal(Ω_F/F)`. Then `W = h̃ • Z.W` and `r = β ∘ Z.r ∘ h̃⁻¹` work. Their
+graph is `twistedMarkedGraph Z h̃⁻¹ β`. A decomposition element `x` of `V` acts on `e` through
+`Gal(ℚ̄_p/ℚ_p)` (`exists_gqp_of_mem_decompositionSubgroup`), so `y = h⁻¹ x h` comes from the local
+Galois group (`exists_localGal_of_fixes`), on which `MarkedPlace.equivariant` describes `f`. The
+decomposition elements are the conjugates by `h̃` of those of `Z.W` given by
+`MarkedPlace.equivariant`, and `f(h) f(y) f(h)⁻¹ = f(h y h⁻¹)` modulo `Δ'`
+(`exists_markedValuation_of_markedPlace`). -/
 theorem HasMarkedPlaces.exists_markedValuation (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     (hres : ∀ g, pi1Res K F (f g) = g)
@@ -5083,7 +5087,11 @@ theorem HasMarkedPlaces.exists_markedValuation (hF : IsCurveFunctionField K F)
         (∃ g : GQp p, ∀ z (hz : z ∈ W) (hz' : σ z ∈ W), r ⟨σ z, hz'⟩ = g (r ⟨z, hz⟩)) ∧
         (σ : Pi1 K F) * (f x)⁻¹ ∈
           (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
-  sorry
+  obtain ⟨w, β, hβ, e, hV, he⟩ := exists_padicEmbedding_comap_eq V hpV
+  obtain ⟨Z₀⟩ := HasMarkedPlaces.nonempty_markedPlace hF hg hmarks w
+  obtain ⟨Z, hZ⟩ := Z₀.exists_maximalDomain
+  rw [← hV]
+  exact exists_markedValuation_of_markedPlace hab Z hZ hβ e he
 
 open OAI.NumberTheory.Transcendence.Arith.Local (Qpbar GQp) in
 /-- **A place carries only one mark** (draft Lemma 8.2, `lem:graph`, cutjoint.tex l.130–133, with
