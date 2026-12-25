@@ -400,3 +400,37 @@ $$
  \le p_0r(\sigma R)^2=n(\sigma R)^2.
 $$
 The second inequality is the full-array cost hypothesis. Reindexing by $e_0^{-1}$ preserves this sum. This proves both bounds of [Points.Close](../SectionConjecture/LogBound/OperandTests/Endpoints.lean), exactly as in [Local.first](../SectionConjecture/LogBound/WindowErrors/First.lean). The same atlas that gave the displayed points must give the references and squared ray sizes in [the measured comparison](../SectionConjecture/LogBound/RecoveredTables/Measured.lean). This deduction does not supply the full-array costs, the arithmetic identification of the gates, or the estimates for the source operands.
+
+## 15. Which matrix is repeated across the retained frequencies?
+
+[Trwindow 360–389](../manuscript/trwindow.tex) uses frequency independence to commute the identifications with windows. The [relative receiver](https://github.com/AnabLab/section-conjecture/blob/73c60a68ebe7b259e016e1f6f0a3750f30990ff1/SectionConjecture/LogBound/MarkedWindows/Relative.lean#L97-L138) requires a particular repeated matrix for each of two operators. Here is a derivation under the endpoint hypotheses of §13.
+
+Fix a cloud index where the two runs, their relative products and the actual terminal steps have the prescribed evaluations. Use the **same** routes, codes, markings and centres for the active calculation and for its extension to $m$ retained frequencies. In [the extended data](../SectionConjecture/LogBound/FrequencySlots/Marked.lean) the final correction is unchanged. Write $X$ for the labels of the shared run including its earlier modes, and $d,e$ for the first and second terminal cutoffs. The [physical order](../SectionConjecture/LogBound/PhysicalWindows/Cloud.lean) is
+$$
+ ((r,x),(\ell,j))\longmapsto (r,(x,(\ell,j))),
+ \qquad r<m,\quad x\in X,\quad \ell<e,\quad j<d .
+$$
+Here $G$ denotes the terminal operator called $D$ in §14. A tilde denotes the extended operator. We need $\widetilde Q=1_m\otimes Q$ and $\widetilde G\widetilde P\widetilde M=1_m\otimes(GPM)$ in this order.
+
+**Relative products.** The stationary step of §10.1 preserves the original products with a new identity on the frequency, by [the relative extension identities](https://github.com/AnabLab/section-conjecture/blob/94e75559c8dcdda733f2e4067243c12cd71373c2/SectionConjecture/LogBound/ScalarGates/RelativeBlocksRun.lean#L82-L96). Tensor with the identity on the *pair* of terminal modes. Apply [tail and perm](../SectionConjecture/LogBound/WindowReindex/Tail.lean) to the two products and the input permutation respectively. This proves the required identities for $Q,P,M$ separately.
+
+**Actual terminal operator.** Let $B$ be the basic matrix of the reference route, indexed by $(j,x)$. The [aligned actual calculation](../SectionConjecture/LogBound/TerminalFrames/Aligned.lean) uses the [two-step identity](../SectionConjecture/LogBound/ArcGates/Terminal.lean) at $t=\theta$. The inputs here are tameness, smallness for the first code at both endpoints and the second code at the final endpoint, matching of the four endpoints, and the two evaluation identities with the initial rescaling on the right of the first matrix. The middle and final values of $w_0$ are one. Thus before moving the Taylor indices to the right of the labels the product is
+$$
+ (1_e\otimes B)\big(1_e\otimes(\operatorname{diag}(2^{-j})\otimes1_X)\big).
+$$
+The identical calculation with labels $(r,x)$ has basic matrix $\widetilde B$. [Transport on a passive factor](../SectionConjecture/LogBound/FrequencySlots/Taylor.lean) gives
+$$
+ \widetilde B_{(j,r,x),(j',r',x')}=[r=r']B_{(j,x),(j',x')}.
+$$
+Here brackets denote indicators. After the [slot permutation](../SectionConjecture/LogBound/TerminalFrames/Unit.lean) the extended entry is exactly
+$$
+ \widetilde G_{((r,x),(\ell,j)),((r',x'),(\ell',j'))}
+ =[r=r'][\ell=\ell'] B_{(j,x),(j',x')}2^{-j'} .
+$$
+In particular the scaling uses the **input index of the first slot**. The entry without $[r=r']$ is the actual active matrix entry. Neither an identification of the two slots nor a factor of $m$ occurs. Multiplying the [block identities](../SectionConjecture/LogBound/FrequencySlots/Blocks.lean) proves the assertion for $GPM$. The intersection of the finitely many eventual hypotheses is enough. The same calculation on units gives the inverse identity by uniqueness of inverses.
+
+A [collected expansion](../SectionConjecture/LogBound/LocalTaylor/Data.lean) with the frequency fixed in every permutation already implies that *some* matrix repeats. It cannot identify that matrix. Even the identity and its negative admit such expansions with integral inverses, by using just the identity permutation. Those two expansions say nothing about which sign came from the evaluation. Likewise the four distance equalities after stripping $G$ cannot replace the entry calculation at $H$.
+
+Finally [product](../SectionConjecture/LogBound/WindowReindex/Product.lean) acts by its right factor first. With the reset $b$ of §14 the implemented left gate is $L_j b$. The [calculation on the full seed](https://github.com/AnabLab/section-conjecture/blob/73c60a68ebe7b259e016e1f6f0a3750f30990ff1/SectionConjecture/LogBound/MarkedWindows/Relative.lean#L199-L219) therefore applies $b$ to $b^{-1}z$ before applying $L_j$. This resolves the order independently of the wording of the comment there. The derivation still requires the actual evaluated routes, bounded gates on the two registers, and the operand costs in §14.
+
+**Index check.** Take $m,|X|,d$ independently from one through four and $e$ from one through three. Number the rows and columns of $B$ from zero in $(j,x)$ order and use $B_{uv}=[u=v]+(u+1)(v+2)$. Repeat over $m$, change to $(j,r,x)$ order, scale columns, repeat over $e$ and apply the slot permutation. After multiplying through by $2^{d-1}$ all 378,000 entries over 192 layouts agreed with the formula. Scaling by $2^{-j}$ instead changed 36,000 entries. Scaling by $2^{-\ell'}$ changed 37,500. This checks index conventions independently of the analytic hypotheses.
