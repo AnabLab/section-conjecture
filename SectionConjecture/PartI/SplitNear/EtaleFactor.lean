@@ -35,8 +35,9 @@ open scoped CategoryTheory.MonObj CategoryTheory.Obj
 
 namespace SectionConjecture
 
-/-- A ring isomorphic to a henselian local ring is a henselian local ring. -/
-theorem henselianLocalRing_of_ringEquiv {R S : Type*} [CommRing R] [CommRing S]
+/-- A ring isomorphic to a henselian local ring is a henselian local ring. Private: #1960 adds
+the same fact publicly in `AbelianVarieties/FormalCoordinates.lean`. -/
+private theorem henselianLocalRing_of_ringEquiv {R S : Type*} [CommRing R] [CommRing S]
     [HenselianLocalRing S] (e : R ≃+* S) : HenselianLocalRing R := by
   have : IsLocalRing R := e.symm.isLocalRing
   let g : R →+* S := e
