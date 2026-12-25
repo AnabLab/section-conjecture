@@ -4,6 +4,7 @@ import SectionConjecture.PartI.GeomKernelFinite
 import SectionConjecture.Standard.GaloisLocalization
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
 import SectionConjecture.PartI.LocalPDOpenFinite
+import SectionConjecture.PartI.LocalPDOpenTop
 
 /-!
 # Duality in the middle degree on an open subgroup of `Π_v`
@@ -278,7 +279,23 @@ theorem finrank_H4_twistOpen (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K
       (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
     (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι))) :
     Module.finrank ℚ_[p] (continuousCohomology (2 + 2) (twistOpen p π k ι φ U 2)) = 1 := by
-  sorry
+  have := compactSpace_outerPullback_localOuter p π k ι hF hπ
+  obtain ⟨e⟩ := nonempty_linearEquiv_H4_twistOpen p π k ι φ ℓ hF hg hπ hφ U hU
+  refine e.finrank_eq.trans ?_
+  -- `finrank_H2_twistSub` for `G_L`, which is stated after this theorem
+  have hp := (Fact.out : p.Prime).pos
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[ℓ] k).injective
+  have : NeZero (p : k) := ⟨Nat.cast_ne_zero.2 hp.ne'⟩
+  have : CharZero (Kbar K F) := charZero_of_injective_algebraMap (algebraMap K (Kbar K F)).injective
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  have (n : ℕ) : HasEnoughRootsOfUnity (Kbar K F) (p ^ n) := by
+    have : NeZero ((p ^ n : ℕ) : Kbar K F) := ⟨by exact_mod_cast (pow_pos hp n).ne'⟩
+    infer_instance
+  refine finrank_H2_twist_of_isOpen p ℓ k _ (isOpen_imageSub p π k ι U hU) _ fun σ ↦ ?_
+  have h1 : ((φ ^ 1).comp (imageSub p π k ι U).subtype) σ = φ σ := by simp
+  rw [h1, hφ]
+  exact congrArg (fun u : ℤ_[p]ˣ ↦ ((u : ℤ_[p]) : ℚ_[p]))
+    (cyclotomicCharacter_eq_of_comm ι.toRingHom _ _ fun x ↦ (decompHom_spec ι σ.1 x).symm)
 
 include ℓ in
 /-- **`H²(G_L, ℚ_p(1))` is a line** (draft §5, splitglobal.tex l.333–334, "the local invariant").
