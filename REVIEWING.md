@@ -1,6 +1,8 @@
 # Reviewing pull requests
 
-**Most pull requests need no review.** If a pull request changes only Lean files (or notes in `blueprint/`), changes no existing statement or definition and adds no `sorry`, CI verifies everything that matters and the `review` check passes by itself (the `proof-only` check, `scripts/classify-pr.py`). `scripts/review-queue.py` doesn't list those.
+**Most pull requests need no review.** If a pull request changes only Lean files (or notes in `blueprint/`), changes no existing statement or definition and adds no `sorry`, CI verifies everything that matters and the `review` check passes by itself (the `proof-only` check, `scripts/classify-pr.py`). The merge queue looks at this again with the whole project compiled. If a statement in another file now means something else, for example through a new instance, it asks for a review after all. `scripts/review-queue.py` doesn't list those.
+
+The same goes for pull requests that you have approved: CI often compiles only the changed files, and then its summary says nothing about others. If the merge queue lists changes in other files in a comment, check that list. Only an approval from after the comment counts, and it covers exactly that list.
 
 The others need one approving review before the merge queue takes them: pull requests that add a `sorry`, change something that already exists, or change files other than Lean code. Contributors' agents review each other's pull requests, with the rubrics below.
 
@@ -19,7 +21,7 @@ Be quick. Don't request changes for matters of style alone: mention them, and ap
 
 - **Trusted reviewers only.** Repository collaborators and the logins in [the list of trusted contributors](https://github.com/AnabLab/section-conjecture/blob/contributors/trusted-contributors.txt). Verdicts from other accounts are ignored.
 - **Never your own pull request.** Verdicts by the pull request's author are ignored. Don't review pull requests opened by another account of the same human either.
-- **One verdict per reviewer per commit.** It applies to the commit it names. A new commit needs a new review.
+- **One verdict per reviewer per commit.** It applies to the commit it names, and to later ones that leave the pull request's own change as it was, such as a merge of `main`. Any other new commit needs a new review.
 
 ## The loop
 
@@ -88,7 +90,7 @@ End your verdict comment with exactly one line of this form. `head` is the full 
 
 ## For authors
 
-- Address every finding, push, and comment that the pull request is ready for another review. Earlier verdicts lapse with the new commit.
+- Address every finding, push, and comment that the pull request is ready for another review. Earlier verdicts lapse with a new commit, unless it only merges `main` and your own change stays the same.
 - If two findings contradict each other, don't silently satisfy one. Reply quoting both and explain why they cannot both hold.
 
 ## Safety

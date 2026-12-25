@@ -1,0 +1,76 @@
+import SectionConjecture.Standard.GoodReductionDual
+import SectionConjecture.Standard.JacobianUnique
+import SectionConjecture.Foundations.CurveJacobian
+import SectionConjecture.Standard.PicardZeroCurve
+
+/-!
+# Good reduction from the relative Picard scheme
+
+The abelian scheme used in §4 (`splitlocal.tex`, lines 5–21) can be obtained
+from the relative Picard scheme of a good model of the curve. Its generic
+Pic⁰ has a dual with the Albanese property over every extension with a point.
+-/
+
+namespace SectionConjecture.JacobianExistence
+
+open AlgebraicGeometry CategoryTheory TauCeti.AlgebraicGeometry
+open OAI.NumberTheory.Transcendence OAI.NumberTheory.Transcendence.AGp
+open OAI.NumberTheory.Transcendence.PeriodRelations.ModularPeriods
+open OAI.AlgebraicGeometry.FunctionFieldBSD OAI.AlgebraicGeometry.FunctionFieldBSD.PicCore
+
+variable {k : Type} [Field k] {O : ValuationSubring k} [IsDiscreteValuationRing O]
+  {X : SmoothProjCurve k}
+
+/-- **Standard result.** The generic fibre of the relative Pic⁰ of a smooth proper curve
+over a DVR with geometrically connected fibres has good reduction. After any field extension
+with a point on the curve, it represents the families of fibrewise algebraically trivial
+line bundles based at that point. This supplies the Picard scheme for §4
+(`splitlocal.tex`, lines 5–21).
+
+The relative dimension of `𝒳` is locally constant by smoothness and equals one on the
+generic fibre, which is dense by flatness. The relative Pic⁰ is an abelian scheme and
+commutes with base change. Over `L`, normalization along `x` removes twists from the
+parameter scheme and gives the Poincaré class `P`, with addition given by tensor product.
+No point over `k` is required.
+
+S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models* (1990), §9.3 and §9.4, Proposition 4,
+and J. S. Milne, *Jacobian Varieties* (revised 2021), Theorem 8.1 and the discussion
+following it on smooth families. Searched Mathlib, TauCeti, openai/math and the other
+dependencies. `FunctionFieldBSD.PicardSchemes` and `exists_picZero_form` work over fields.
+`Picard.ThetaConstruction` treats rigidified bundles on abelian schemes. The construction
+of the relative Pic⁰ over a DVR needs further decomposition. -/
+theorem exists_good_picZero (𝒳 : X.GoodModel O) :
+    ∃ (C : AGp (Sp k)) (hC : C.AbVar), (ofTC (asTC hC)).HasGoodReduction O ∧
+      ∀ (L : Type) [Field L] [Algebra k L] (x : star L ⟶ X.sftBaseChange L),
+        ∃ P, RepresentsZero (X.sftBaseChange L) x (C.baseChange (Sp.map (algebraMap k L))) P := by
+  obtain ⟨C, hC, hpic⟩ := exists_picZero_abVar X
+  exact ⟨C, hC, hasGoodReduction_of_representsZero 𝒳 hC hpic, hpic⟩
+
+/-- If an abelian variety with good reduction represents Pic⁰ over every extension with
+a point, its dual gives the chosen Jacobian a good model for §4 (`splitlocal.tex`, lines 5–21). -/
+theorem hasGoodReduction_jacobian_of_picZero {C : AGp (Sp k)} (hC : C.AbVar)
+    (hgood : (ofTC (asTC hC)).HasGoodReduction O)
+    (hpic : ∀ (L : Type) [Field L] [Algebra k L] (x : star L ⟶ X.sftBaseChange L),
+      ∃ P, RepresentsZero (X.sftBaseChange L) x (C.baseChange (Sp.map (algebraMap k L))) P) :
+    X.jacobian.HasGoodReduction O := by
+  obtain ⟨J, Q, q⟩ := DualTheory.exists_dual hC
+  have hi : IsAbPart (𝟙 C) := by
+    refine ⟨hC, ?_, ?_⟩ <;> rw [AGp.id_alg, SFT.id_hom] <;> infer_instance
+  have key (L : Type) [Field L] [Algebra k L] (x₀ : X.Point L) :
+      ∃ a : X.baseChange L ⟶ ((asTC q.right).baseChange L).toOver,
+        AbelianVariety.IsAlbanese x₀ a := by
+    let J' := (asTC q.right).baseChange L
+    obtain ⟨g⟩ := exists_cart_baseChange q.right L
+    let x : star L ⟶ X.sftBaseChange L := ⟨x₀.left, Over.w x₀⟩
+    let u := Sp.map (algebraMap k L)
+    obtain ⟨P, r⟩ := hpic L x
+    obtain ⟨b, hb, hu⟩ :=
+      pointed_albanese r (hi.base (C.cart u) (C.cart u)) (q.base (C.cart u) g)
+    exact ⟨_, isAlbanese_of_pointed x₀ J' b hb hu⟩
+  let D : JacobianData k X :=
+    ⟨asTC q.right, fun L _ _ x ↦ (key L x).choose, fun L _ _ x ↦ (key L x).choose_spec⟩
+  obtain ⟨e⟩ := Standard.nonempty_iso_jacobianData (Iso.refl X.toOver) D X.jacobianData
+  obtain ⟨𝒜⟩ := hasGoodReduction_of_isDual q hgood
+  exact ⟨SAV.AbVar.GoodModel.ofTCIso (J := D.J) 𝒜 e⟩
+
+end SectionConjecture.JacobianExistence

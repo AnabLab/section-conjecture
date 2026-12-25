@@ -3,6 +3,7 @@ import SectionConjecture.Standard.ArchimedeanConjugation
 import SectionConjecture.Standard.EulerDimension
 import SectionConjecture.Standard.FiniteRamification
 import SectionConjecture.Standard.FiniteQuotientDescent
+import SectionConjecture.Standard.GlobalEulerProduct
 import TauCeti.Topology.Algebra.Group.Profinite.Basic
 import Mathlib.RepresentationTheory.Homological.ContCohomology.LowDegree
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
@@ -152,13 +153,6 @@ section CartierDual
 
 variable {K : Type} [Field K] (Kb : Type) [Field Kb]
 
-/-- The `n`-th roots of unity of `K̄`, written additively, with the discrete topology. -/
-abbrev RootsCoeff (n : ℕ) : Type := Additive (rootsOfUnity n Kb)
-
-instance RootsCoeff.instTopologicalSpace (n : ℕ) : TopologicalSpace (RootsCoeff Kb n) := ⊥
-
-instance RootsCoeff.instDiscreteTopology (n : ℕ) : DiscreteTopology (RootsCoeff Kb n) := ⟨rfl⟩
-
 variable (K) [Algebra K Kb]
 
 /-- `μ_n(K̄)` is a discrete `Gal(K̄/K)`-module: a root of unity lies in a finite extension of
@@ -253,7 +247,18 @@ theorem eulerQuotient_galS_mul_eulerQuotient_dualS (S : Finset ℕ)
     eulerQuotient (fun v ↦ (c v : GalS K Kb S)) (Module.finrank ℚ K) M *
         eulerQuotient (fun v ↦ (c v : GalS K Kb S)) (Module.finrank ℚ K) (dualS K Kb S M) =
       1 := by
-  sorry
+  have hden (X : Type) [AddCommGroup X] [TopologicalSpace X] [DiscreteTopology X]
+      [DistribMulAction (GalS K Kb S) X] [ContinuousSMul (GalS K Kb S) X] [Finite X] :
+      Nat.card (continuousCohomology 1 (ofDiscreteModule ℤ (GalS K Kb S) X)) *
+        ∏ v, Nat.card {m : X // (c v : GalS K Kb S) • m = m} ≠ 0 := by
+    have := finite_continuousCohomology_one_galS K Kb S _ (isFiniteDiscreteRep_ofDiscreteModule X)
+    refine Nat.mul_ne_zero Nat.card_pos.ne' (Finset.prod_ne_zero_iff.mpr fun v _ ↦ ?_)
+    have : Nonempty {m : X // (c v : GalS K Kb S) • m = m} := ⟨⟨0, smul_zero _⟩⟩
+    exact Nat.card_pos.ne'
+  rw [eulerQuotient, eulerQuotient, div_mul_div_comm, div_eq_one_iff_eq (by
+    rw [← Nat.cast_mul]
+    exact_mod_cast Nat.mul_ne_zero (hden M) (hden (dualS K Kb S M)))]
+  exact_mod_cast card_euler_mul_card_euler_dual K Kb S c hc M hS
 
 /-- **Standard result.** For a module killed by a prime, the Euler quotient is invariant under
 Cartier duality. Let `K`, `S`, `c` and `M` be as in `eulerQuotient_galS_mul_eulerQuotient_dualS`,

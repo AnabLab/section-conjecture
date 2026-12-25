@@ -8,11 +8,13 @@ import SectionConjecture.Standard.ConnectedEtale
 import SectionConjecture.Standard.CoverInvariants
 import SectionConjecture.Standard.CurveGoodReduction
 import SectionConjecture.Standard.FrobeniusTorsion
+import SectionConjecture.Standard.GoodReductionDual
 import SectionConjecture.Standard.GoodModelSpecialFibre
 import SectionConjecture.Standard.JacobianUnique
 import SectionConjecture.Standard.ModelMorphism
 import SectionConjecture.Standard.SplitDensity
 import SectionConjecture.Standard.SplitPlace
+import SectionConjecture.Standard.TorsionField
 import Mathlib.NumberTheory.PrimeCounting
 import TauCeti.Algebra.Module.Torsion.Basic
 
@@ -95,20 +97,6 @@ theorem _root_.SectionConjecture.SmoothProjCurve.HasGoodReduction.of_iso {k : Ty
   obtain ⟨𝒢⟩ := h
   exact ⟨{ sch := 𝒢.sch, generic := 𝒢.generic ≪≫ e }⟩
 
-/-- A good model of `J` is a good model of `J'`, through an isomorphism `J ≅ J'`. -/
-noncomputable def _root_.SAV.AbVar.GoodModel.ofTCIso {k : Type} [Field k] {O : ValuationSubring k}
-    {J J' : TauCeti.AlgebraicGeometry.AbelianVariety k} (𝒜 : (ofTC J).GoodModel O) (φ : J ≅ J') :
-    (ofTC J').GoodModel O where
-  sch := 𝒜.sch
-  generic := 𝒜.generic ≪≫ TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverFunctor.mapIso φ
-  isMonHom_generic := by
-    let g : (ofTC J).sch ⟶ (ofTC J').sch :=
-      TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom φ.hom
-    have : IsMonHom g :=
-      (inferInstance : IsMonHom (TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom φ.hom))
-    change IsMonHom (𝒜.generic.hom ≫ g)
-    infer_instance
-
 /-! ### The steps of the draft's argument -/
 
 variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F]
@@ -132,7 +120,17 @@ theorem exists_torsionField (A : SAV.AbVar K) (l : ℕ) [Fact l.Prime] :
           ∀ (σ : K →+* ℂ_[p]) (𝒜 : A.GoodModel (placeSubring p σ)),
             Nat.card (TauCeti.TateModuleLevel l
               (𝒜.PointOf (IsLocalRing.residue (placeSubring p σ))) 1) = l ^ (2 * A.dimNat) := by
-  sorry
+  obtain ⟨M, _, _, _, _, _, hM⟩ := TorsionField.exists_galois_le_card A l
+  refine ⟨M, inferInstance, inferInstance, inferInstance, inferInstance, ?_⟩
+  intro p hpl hp
+  have := Fact.mk hp
+  intro hsplit σ 𝒜
+  let : Algebra K ℂ_[p] := σ.toAlgebra
+  let τ : M →ₐ[K] ℂ_[p] := IsAlgClosed.lift
+  have hτ : τ.toRingHom.comp (algebraMap K M) = σ := RingHom.ext τ.commutes
+  obtain ⟨_, hle⟩ := TorsionField.card_tateModuleLevel_le (Classical.arbitrary (K →+* ℂ)) 𝒜 l
+  exact le_antisymm hle
+    (hM.trans (TorsionField.card_le_card_tateModuleLevel _ hτ (hsplit τ) l hpl 𝒜))
 
 /-- **Positive `p`-rank from rational `l`-torsion** (`splitglobal.tex` l.32–40). Let `𝒜` be a
 good model of an abelian variety `A` of dimension `g` over a valuation ring with residue field

@@ -2,7 +2,11 @@ import SectionConjecture.PartI.MetroClasses
 import SectionConjecture.PartI.OuterGalS
 import SectionConjecture.Standard.GaloisLocalization
 import SectionConjecture.Standard.StrongCompleteness
+import SectionConjecture.Standard.OrbitShapiro
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
+import SectionConjecture.Foundations.TopGenExtension
+import SectionConjecture.Standard.LocalGaloisGeneration
+import SectionConjecture.PartI.LocalPDOpen
 
 /-!
 # The local pairing in the regular representation is perfect (P2)
@@ -30,12 +34,13 @@ perfect."
 
 * `localPD_of_isOpen` (`sorry`): every open subgroup `U` of `Π_v` satisfies duality in the
   middle degree for `ℚ_p(1)` (Hochschild–Serre and local Tate duality, l.337–346).
-* `dotPairing_res_perfect_of_forall_isOpen` (`sorry`): Shapiro's lemma turns this into the
+* `dotPairing_res_perfect_of_forall_isOpen`: Shapiro's lemma turns this into the
   statement for `ℚ_p[Γ/P](1)` (l.333–337), once `Π_v` acts continuously on `Γ/P`.
 * The action is continuous because `Π_v` is topologically finitely generated
-  (`isTopologicallyFinitelyGenerated_localGroup`, `sorry`) and its subgroups of finite index are
-  open (`Standard.isOpen_of_finiteIndex`, Nikolov–Segal). This is needed since `π` is not
-  assumed continuous.
+  (`isTopologicallyFinitelyGenerated_localGroup`, from the finite generation of `G_k`,
+  `Standard.isTopologicallyFinitelyGenerated_absoluteGaloisGroup`) and its subgroups of finite
+  index are open (`Standard.isOpen_of_finiteIndex`, Nikolov–Segal). This is needed since `π` is
+  not assumed continuous.
 * The right kernel vanishes by dimension count (`LinearMap.flip_injective_of_finrank_eq_one`).
 -/
 
@@ -157,7 +162,34 @@ theorem dotPairing_res_perfect_of_forall_isOpen (P : Subgroup (Gamma ρ)) [Finit
     FiniteDimensional ℚ_[p] (continuousCohomology 2 (TopRep.res w (ratPermRep p s χ P))) ∧
       Module.finrank ℚ_[p] (continuousCohomology (2 + 2) (TopRep.res w (ratTwistRep p χ 2))) = 1 ∧
       Function.Injective (((dotPairing p s χ P).res w).cup 2 2) := by
-  sorry
+  classical
+  clear hχw
+  let I := Gamma ρ ⧸ P
+  let g := (AbelianSplitting.toGammaHom ρ s).comp w
+  let _ : MulAction Q I := MulAction.compHom I g
+  let _ : Fintype I := Fintype.ofFinite I
+  let X := TopRep.res w (ratTwistRep p χ 1)
+  let Y := TopRep.res w (ratPermRep p s χ P)
+  let Z := TopRep.res w (ratTwistRep p χ 2)
+  let W := TopRep.res w (twistRep (((ratChar p χ) ^ 2).comp (OuterPullback.proj ρ))
+    (TopRep.res (AbelianSplitting.toGammaHom ρ s)
+      (TopRep.of (ContRepresentation.ofMonoidHom (ratPermAction p P)))))
+  let d : OrbitShapiro.Coordinates Q I X Y :=
+    { e := ContinuousLinearEquiv.refl ℚ_[p] (I → ℚ_[p])
+      comm := fun q i y ↦ by
+        change ((ratChar p χ (OuterPullback.proj ρ (w q)) : ℚ_[p]ˣ) : ℚ_[p]) •
+          (y ((g q)⁻¹ • (g q • i))) =
+            (((ratChar p χ ^ 1) (OuterPullback.proj ρ (w q)) : ℚ_[p]ˣ) : ℚ_[p]) • (y i)
+        rw [inv_smul_smul, pow_one] }
+  let e : OrbitShapiro.Coordinates Q I Z W :=
+    { e := ContinuousLinearEquiv.refl ℚ_[p] (I → ℚ_[p])
+      comm := fun q i y ↦ by
+        change (((ratChar p χ ^ 2) (OuterPullback.proj ρ (w q)) : ℚ_[p]ˣ) : ℚ_[p]) •
+          (y ((g q)⁻¹ • (g q • i))) =
+            (((ratChar p χ ^ 2) (OuterPullback.proj ρ (w q)) : ℚ_[p]ˣ) : ℚ_[p]) • (y i)
+        rw [inv_smul_smul] }
+  exact OrbitShapiro.perfect d e ((mulPairing (ρ := ρ) p χ).res w)
+    ((dotPairing p s χ P).res w) (fun _ _ ↦ rfl) hw hPD
 
 end Rep
 
@@ -229,33 +261,34 @@ theorem isTopologicallyFinitelyGenerated_ker_pi1Res [CharZero K] (hF : IsCurveFu
   convert hx using 2
 
 omit [Fact p.Prime] [TopologicalSpace G] [IsTopologicalGroup G] in
-/-- The local outer action `G_k → Out(Δ)` is continuous: the outer action of `G_K` is, since
-`π₁(X) → G_K` is a quotient map, and so is the decomposition map. -/
-theorem continuous_localOuter (hF : IsCurveFunctionField K F)
-    (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p) :
-    Continuous (localOuter p π k ι (ρ := ρ)) := by
-  have h1 : Continuous (ρ.comp π) := by
-    refine (isQuotientMap_pi1Res hF).continuous_iff.mpr ?_
-    have : Continuous (ρ.comp (π.comp (pi1Res K F))) := hπ ▸ continuous_outerPi1 K F p
-    exact this
-  exact h1.comp (Standard.decompHom ι).continuous
-
-omit [Fact p.Prime] [TopologicalSpace G] [IsTopologicalGroup G] in
 include ℓ in
 /-- **`Π_v` is topologically finitely generated** (draft §5, splitglobal.tex l.104–105 and
 l.288–295). The image of `Δ` is the kernel of the surjection `Π_v → G_k`
 (`OuterPullback.ker_proj`, `OuterPullback.proj_surjective`), and both groups are topologically
 finitely generated: `Δ` by `isTopologicallyFinitelyGenerated_geomProP` and
 `isTopologicallyFinitelyGenerated_ker_pi1Res`, and `G_k`, for `k` finite over `ℚ_ℓ`, by
-U. Jannsen and K. Wingberg, *Die Struktur der absoluten Galoisgruppe `p`-adischer Zahlkörper*,
-Invent. Math. 70 (1982), 71–98, for `ℓ ≠ 2` (J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of
-Number Fields*, 2nd ed., Chapter VII, §5), and by V. Diekert (1984) for `ℓ = 2`. Lifts of
-generators of `G_k` together with the images of generators of `Δ` generate a dense subgroup of
-`Π_v`: its closure is compact, so it maps onto `G_k`, and it contains the image of `Δ`. -/
+`Standard.isTopologicallyFinitelyGenerated_absoluteGaloisGroup` (J. Neukirch, A. Schmidt,
+K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 7.4.1, for every `ℓ`; for `ℓ ≠ 2`
+also U. Jannsen and K. Wingberg, Invent. Math. 70 (1982), 71–98). Lifts of generators of `G_k`
+together with the images of generators of `Δ` generate a dense subgroup of `Π_v`: its closure is
+compact, so it maps onto `G_k`, and it contains the image of `Δ`
+(`isTopologicallyFinitelyGenerated_of_ker`). -/
 theorem isTopologicallyFinitelyGenerated_localGroup (hF : IsCurveFunctionField K F)
     (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p) :
     IsTopologicallyFinitelyGenerated (OuterPullback (localOuter p π k ι (ρ := ρ))) := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[ℓ] k).injective
+  have : CompactSpace (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (CompactSpace Gal(AlgebraicClosure k/k))
+  have : T2Space (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+  have hD := isTopologicallyFinitelyGenerated_geomProP K F p
+    (isTopologicallyFinitelyGenerated_ker_pi1Res hF)
+  have := OuterPullback.compactSpace _ hD (continuous_localOuter p π k ι hF hπ)
+  refine isTopologicallyFinitelyGenerated_of_ker (OuterPullback.continuous_proj _)
+    (OuterPullback.proj_surjective _)
+    (Standard.isTopologicallyFinitelyGenerated_absoluteGaloisGroup ℓ k) ?_
+  rw [OuterPullback.ker_proj]
+  exact isTopologicallyFinitelyGenerated_range hD (OuterPullback.continuous_incl _)
 
 include ℓ in
 /-- **Duality in the middle degree on the open subgroups of `Π_v`** (draft §5, splitglobal.tex
@@ -288,7 +321,19 @@ theorem localPD_of_isOpen (hF : IsCurveFunctionField K F) (hg : 1 ≤ genus K F)
     FiniteDimensional ℚ_[p] (continuousCohomology 2 (TopRep.res w (ratTwistRep p χ 1))) ∧
       Module.finrank ℚ_[p] (continuousCohomology (2 + 2) (TopRep.res w (ratTwistRep p χ 2))) = 1 ∧
       Function.Injective (((mulPairing (ρ := ρ) p χ).res w).cup 2 2) := by
-  sorry
+  intro w
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[ℓ] k).injective
+  have hD := isTopologicallyFinitelyGenerated_geomProP K F p
+    (isTopologicallyFinitelyGenerated_ker_pi1Res hF)
+  have := OuterPullback.compactSpace (localOuter p π k ι (ρ := ρ)) hD
+    (continuous_localOuter p π k ι hF hπ)
+  let φ := (ratChar p χ).comp (π.comp (Standard.decompHom ι).toMonoidHom)
+  have hφ (σ : Field.absoluteGaloisGroup k) : (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) := by
+    rw [← hcyc]
+    rfl
+  exact twistOpen_pd p π k ι φ ℓ hF (two_le_genus_of_abelianSplitting p hF hg hs.some) hρ hπ hφ
+    U hU
 
 include ℓ in
 /-- **The local pairing in the regular representation is perfect** (draft §5, splitglobal.tex

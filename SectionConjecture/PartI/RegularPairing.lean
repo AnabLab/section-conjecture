@@ -1,6 +1,7 @@
 import SectionConjecture.PartI.GlobalImage
 import SectionConjecture.PartI.LocalGamma
 import SectionConjecture.PartI.MetroClassesLocal
+import SectionConjecture.PartI.RegularPairingApprox
 
 /-!
 # The nonzero regular pairing (P4)
@@ -23,8 +24,10 @@ L5 (#718) in `LocalGamma.lean` (`gammaComap`, `AbelianSplitting.comap`, `intTwis
   `dotLevel … U 1`, `(φ, ψ) ↦ Σ_α φ(α) ψ(α)`, of the regular specializations of `d` and of the
   restriction of `c` to `Π_v`. `dotLevel … U 1` is the coefficient at the identity of the rule
   `(δ_α, δ_β) ↦ δ_{α⁻¹β}` of l.414–418.
-* `exists_regPair_ne_zero` (`sorry`): `eq:pair`, as a trace `H⁴(Π_v, ℤ_p(2)) → ℤ_p` that is
-  nonzero on a regular pairing.
+* `exists_regPair_ne_zero`: `eq:pair`, as a trace `H⁴(Π_v, ℤ_p(2)) → ℤ_p` that is nonzero on a
+  regular pairing. The argument is in `RegularPairingCore.lean`: the regular pairing becomes the
+  rational regular pairing over `ℚ_p` (`cohomologySpecialization_cup_specH`), which is nonzero
+  (`exists_ratRegPair_ne_zero`), and `H⁴(Π_v, ℤ_p(2))` is finitely generated.
 -/
 
 noncomputable section
@@ -42,15 +45,6 @@ variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F] [CharZer
   {ρ : PartI.GalS K (Kbar K F) (S : Set ℕ) →* ContinuousOut (GeomProP K F p)}
   (k : Type) [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [Algebra K k]
   (ι : Kbar K F →ₐ[K] AlgebraicClosure k)
-
-/-- The map `G_k → G_{K,S}` along which the local outer action is pulled back. -/
-abbrev localGalHom : Field.absoluteGaloisGroup k →* PartI.GalS K (Kbar K F) (S : Set ℕ) :=
-  (galSHom S).comp (Standard.decompHom ι).toMonoidHom
-
-omit [NumberField K] [CharZero F] in
-/-- `localGalHom` is continuous. -/
-theorem continuous_localGalHom : Continuous (localGalHom S k ι) :=
-  (Standard.galSMk (S : Set ℕ)).continuous.comp (Standard.decompHom ι).continuous
 
 omit [NumberField K] [CharZero F] [Fact (Nat.Prime p)] [Algebra ℚ_[p] k]
   [FiniteDimensional ℚ_[p] k] in
@@ -137,7 +131,33 @@ theorem exists_regPair_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus
         (intTwistRep (ρ.comp (localGalHom S k ι)) p (χ.comp (localGalHom S k ι)) 2) →ₗ[ℤ_[p]]
           ℤ_[p]),
       tr (regPair S p k ι s χ U d c) ≠ 0 := by
-  sorry
+  obtain ⟨U, c, d, h⟩ := exists_ratRegPair_ne_zero S p k ι s χ hF hg hp hpS hρ hχ hπ hcyc hk
+  have hv := continuous_localGalHom (K := K) (F := F) S k ι
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated (K := K) (F := F) p hF
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have : T2Space (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+  have : TotallyDisconnectedSpace (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (TotallyDisconnectedSpace Gal(AlgebraicClosure k/k))
+  have : CompactSpace (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (CompactSpace Gal(AlgebraicClosure k/k))
+  have hρv : Continuous (ρ.comp (localGalHom (K := K) (F := F) S k ι)) := hρ.comp hv
+  have := OuterPullback.compactSpace (ρ.comp (localGalHom (K := K) (F := F) S k ι)) hD hρv
+  have := OuterPullback.t2Space (ρ.comp (localGalHom (K := K) (F := F) S k ι)) hD
+  have := OuterPullback.totallyDisconnectedSpace (ρ.comp (localGalHom (K := K) (F := F) S k ι)) hD
+  have hψ : Continuous (((χ.comp (localGalHom (K := K) (F := F) S k ι)) ^ 2).comp
+      (OuterPullback.proj (ρ.comp (localGalHom (K := K) (F := F) S k ι)))) :=
+    (((hχ.comp hv).pow 2).comp (OuterPullback.continuous_proj _)).congr fun _ ↦ rfl
+  have hfin := Standard.finite_continuousCohomology_twistRep p
+    (hasFinitePCohomology_outerPullback_local
+      (ρ := ρ.comp (localGalHom (K := K) (F := F) S k ι)) p p k hF hg hρv) _ hψ (2 + 2)
+  obtain ⟨tr, htr⟩ := exists_linearMap_ne_zero_of_semilinear p
+    (PartI.cohomologySpecialization (ratTwistCLM (ρ := ρ) (localGalHom (K := K) (F := F) S k ι) p χ)
+      (ratTwistCLM_equivariant (localGalHom (K := K) (F := F) S k ι) p χ) (2 + 2))
+    (regPair S p k ι s χ U d c)
+    ((cohomologySpecialization_cup_specH (localGalHom (K := K) (F := F) S k ι) hv p s χ U d
+      c).trans_ne h)
+  exact ⟨U, c, d, tr, htr⟩
 
 end Pairing
 

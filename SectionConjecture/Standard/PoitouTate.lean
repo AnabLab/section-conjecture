@@ -1,5 +1,6 @@
 import SectionConjecture.Standard.TateDuality
 import SectionConjecture.Standard.TateUnramified
+import SectionConjecture.Standard.LocalTateH1Finite
 import Mathlib.Algebra.Algebra.Hom.Rat
 import Mathlib.RingTheory.TensorProduct.Maps
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
@@ -247,7 +248,9 @@ local cohomology of abelian varieties; `finite_tateRep_H1` (`Standard/TateDualit
 finite generation. -/
 theorem finite_tateRep_H1_of_natCast_ne_zero (hp : ((p : ℕ) : 𝓀[F]) ≠ 0) :
     Finite (continuousCohomology 1 (tateRep A F p)) := by
-  sorry
+  obtain ⟨B, hB⟩ := TateLevels.exists_card_H1_le A F p hp
+  exact TateLevels.finite_tateRep_H1_of_forall_card_le A F p
+    (fun n ↦ TateLevels.finite_H1 A F p n) B hB
 
 end Local
 

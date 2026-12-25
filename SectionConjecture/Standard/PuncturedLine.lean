@@ -1,4 +1,8 @@
 import SectionConjecture.Curves.LineInertia
+import SectionConjecture.Standard.PuncturedLine.Affine
+import SectionConjecture.Standard.PuncturedLine.Cover
+import SectionConjecture.Standard.PuncturedLine.Etale
+import SectionConjecture.Standard.PuncturedLineBaseChange
 
 /-!
 # Geometric monodromy of finite covers of the punctured projective line
@@ -78,20 +82,37 @@ T. Szamuely, *Galois Groups and Fundamental Groups*, Cambridge Stud. Adv. Math. 
 §3.4 (the absolute Galois group of `ℂ(t)`); SGA 1, Exp. XIII, Cor. 2.12 for genus `0`. For
 `S = ∅` the group is trivial.
 
-Searched Mathlib, openai/math, TauCeti, oka, belyi and pi1. oka proves the Riemann existence
-theorem for schemes locally of finite type over `ℂ`
-(`ComplexAnalytic.riemannExistenceTheoremEquiv`);
-openai/math proves Riemann existence for finite covers `Curves.Cover` of punctured affine
-lines over subfields of `ℂ` (`Curves.Cover.RET.assembled`) and freeness of the fundamental group
-of the punctured plane (`Curves.Bipartite.assemblyStepFreeLine`). The comparison of finite
-Galois extensions of `ℂ(t)`, with ramification given by valuation rings of an algebraic closure,
-with those covers is missing. This result needs further decomposition. -/
+We remove infinity as well as the finite punctures. The normalization is étale by the
+inertia hypothesis. Its analytic monodromy is a quotient of the free group on the finite
+punctures, so no additional generator is needed for infinity. -/
 theorem exists_generators_punctured_line_complex (T M : Type) [Field T] [Field M]
     [Algebra ℂ T] [Algebra T M] [IsAlgClosure T M] (hT : Nonempty (T ≃ₐ[ℂ] RatFunc ℂ))
     (S : Set (Place ℂ T)) (hS : S.Finite) (E : IntermediateField T M) [FiniteDimensional T E]
     [IsGalois T E] (hE : inertiaSetOverPlaces M Sᶜ ⊆ E.fixingSubgroup) :
     ∃ s : Fin S.ncard → Gal(E / T), Subgroup.closure (Set.range s) = ⊤ := by
-  sorry
+  classical
+  obtain ⟨e⟩ := hT
+  obtain ⟨L, alg, hfrac, htower, hcard, havoid⟩ :=
+    PuncturedLine.exists_line_of_places e S hS
+  have : CharZero T := charZero_of_injective_algebraMap (algebraMap ℂ T).injective
+  let : Algebra L.R E := Algebra.restrictScalars L.R T E
+  have : IsScalarTower L.R T E := IsScalarTower.of_algebraMap_eq' rfl
+  have hchar (P : Ideal L.R) (hP : P.IsMaximal) : CharZero (L.R ⧸ P) := by
+    let : Field (L.R ⧸ P) := Ideal.Quotient.field P
+    exact charZero_of_injective_algebraMap (algebraMap ℂ (L.R ⧸ P)).injective
+  have : Algebra.Etale L.R (integralClosure L.R E) :=
+    PuncturedLine.etale_of_inertia_trivial L.R T E hchar
+      (PuncturedLine.inertia_trivial L.R T M (isCurveFunctionField_of_algEquiv_ratFunc e)
+        S E havoid hE)
+  obtain ⟨A, hA, ρ, hρ, hd⟩ := PuncturedLine.exists_cover_of_etale (L := L) T E
+  obtain ⟨s, hs⟩ := PuncturedLine.exists_generators_of_cover A ρ hρ hd
+  -- Pad the generating family by identities if fewer than #S finite punctures were used.
+  let f := (L.poles (RingHom.id ℂ)).equivFin.toEmbedding.trans (Fin.castLEEmb hcard)
+  refine ⟨Function.extend f s (fun _ ↦ 1), top_unique ?_⟩
+  rw [← hs]
+  apply Subgroup.closure_mono
+  rintro _ ⟨i, rfl⟩
+  exact ⟨f i, f.injective.extend_apply _ _ _⟩
 
 /-- **Standard result.** Lefschetz principle for finite Galois covers of a punctured projective
 line. Let `k` be an algebraically closed field of characteristic zero and `E` a finite Galois
@@ -125,7 +146,30 @@ theorem exists_complex_model_punctured_line (k T M : Type) [Field k] [Field T] [
       IsGalois (RatFunc ℂ) E' ∧
       inertiaSetOverPlaces (AlgebraicClosure (RatFunc ℂ)) S'ᶜ ⊆ E'.fixingSubgroup ∧
       Nonempty (Gal(E' / RatFunc ℂ) ≃* Gal(E / T)) := by
-  sorry
+  classical
+  obtain ⟨e⟩ := hT
+  let z : Place k T → T := fun P ↦ P.exists_ord_one.choose
+  let C : Set k := ⋃ P ∈ S, ((e (z P)).num.coeffs ∪ (e (z P)).denom.coeffs : Set k)
+  have hC : C.Finite :=
+    hS.biUnion fun P _ ↦ (Finset.finite_toSet _).union (Finset.finite_toSet _)
+  obtain ⟨k₀, hk₀, hk₀c, hCk₀⟩ := exists_countable_isAlgClosed_subfield C hC
+  have : CharZero k₀ := (algebraMap k₀ k).charZero
+  have hSdef (P : Place k T) (hP : P ∈ S) :
+      ∃ z₀ : RatFunc k₀, P.ord (e.symm (ratFuncMap k₀.subtype z₀)) = 1 := by
+    have hmem (c : k) (hc : c ∈ ((e (z P)).num.coeffs ∪ (e (z P)).denom.coeffs : Set k)) :
+        c ∈ Set.range k₀.subtype :=
+      ⟨⟨c, hCk₀ (Set.mem_biUnion hP hc)⟩, rfl⟩
+    obtain ⟨g₀, hg₀⟩ := exists_ratFuncMap_eq k₀.subtype (e (z P))
+      (fun c hc ↦ hmem c (Set.mem_union_left _ (Finset.mem_coe.mpr hc)))
+      (fun c hc ↦ hmem c (Set.mem_union_right _ (Finset.mem_coe.mpr hc)))
+    exact ⟨g₀, by rw [hg₀, AlgEquiv.symm_apply_apply]; exact P.exists_ord_one.choose_spec⟩
+  obtain ⟨S₀, E₀, hS₀, hcard₀, hfin₀, hgal₀, hE₀, ⟨i₀⟩⟩ :=
+    exists_descent_ratFunc k₀ k T M k₀.subtype e S hS hSdef E hE
+  obtain ⟨j⟩ := nonempty_ringHom_complex_of_countable k₀
+  obtain ⟨S', E', hS', hcard', hfin, hgal, hE', ⟨i₁⟩⟩ :=
+    exists_baseChange_ratFunc k₀ ℂ (RatFunc ℂ) (AlgebraicClosure (RatFunc ℂ)) j AlgEquiv.refl
+      S₀ hS₀ E₀ hE₀
+  exact ⟨S', E', hS', hcard'.trans hcard₀, hfin, hgal, hE', ⟨i₁.trans i₀⟩⟩
 
 /-- **Standard result.** Over an algebraically closed field `k` of characteristic zero, the
 Galois group of a finite Galois extension of `k(t)` unramified outside a finite set `S` of

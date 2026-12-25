@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.LocalTower
 import SectionConjecture.Standard.TateModuleH2
+import SectionConjecture.Standard.FiniteLocalDuality
 import Mathlib.NumberTheory.Padics.LocalField
 
 /-!
@@ -79,7 +80,16 @@ theorem exists_dual_finite_tate_H2 {k : Type} [Field k] [CharZero k] (A : AbVar 
       [IsNonarchimedeanLocalField L] [CharZero L] (p : ℕ) [Fact p.Prime] (n : ℕ),
       Nonempty (continuousCohomology 2 (TateLevels.levelZ A L p n) ≃+
         (TateModuleLevel p (D.Point L) n →+ AddCircle (1 : ℚ))) := by
-  sorry
+  obtain ⟨D, hD⟩ := exists_dual_topPairing_levelZ A
+  refine ⟨D, fun L _ _ _ _ _ _ p _ n ↦ ?_⟩
+  obtain ⟨β, hl, hr⟩ := hD L p n
+  have : NeZero ((p ^ n : ℕ) : L) :=
+    ⟨Nat.cast_ne_zero.2 (pow_ne_zero n (Fact.out : p.Prime).ne_zero)⟩
+  obtain ⟨e⟩ := nonempty_continuousCohomology_two_addEquiv
+    (TateLevels.isSmoothDiscrete_levelZ A L p n) (TateLevels.isSmoothDiscrete_levelZ D L p n)
+    β hl hr
+  obtain ⟨d⟩ := TateLevels.nonempty_continuousCohomology_zero_levelZ_addEquiv D L p n
+  exact ⟨e.trans d.addMonoidHomCongrLeft⟩
 
 /-- A common annihilator for local cohomology in degree two, obtained at finite levels
 and then applied to the Tate module. -/
