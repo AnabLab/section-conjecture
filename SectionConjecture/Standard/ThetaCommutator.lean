@@ -28,7 +28,7 @@ and an element `M` of `D` satisfying the theorem of the square.
 * `TranslationSystem.weil_eq_coboundary`: Galois cocycles with values in the theta group. If
   `(a_σ, φ_σ)`, `(b_σ, ψ_σ)` and `(a_σ + b_σ, ω_σ)` are cocycles in the theta group, then
   `e_n(b_σ, σ a_τ)` is a coboundary of constants.
-* `TranslationSystem.exists_cocycle_lift`: the Kummer cocycle `σ ↦ σ R - R` of a rational point
+* `TranslationSystem.exists_kummer_coboundary`: the Kummer cocycle `σ ↦ σ R - R` of a rational point
   `n • R` lifts to such a cocycle (Yu. Zarhin, *Noncommutative cohomology and Mumford groups*,
   Math. Notes 15 (1974), 241–244).
 -/
@@ -439,6 +439,56 @@ theorem weil_eq_coboundary (hρC : ∀ σ c, ρF σ (S.const c) = S.const (ρC �
   rw [← sub_eq_zero] at hω' ⊢
   rw [← hω']
   abel
+
+/-- **The commutator of two Kummer cocycles is a coboundary of constants.** Let `n R` and `n R'` be
+fixed by `G`, and let `h`, `h'`, `h''` be functions with divisor `n Δ_x M - Δ_{n x} M` for
+`x = R, R', R + R'`. Then `e_n(σ R' - R', σ(τ R - R)) = c_σ + σ c_τ - c_{στ}`, and `c_{στ} = c_σ`
+for every `τ` that fixes `R`, `R'`, `h`, `h'` and `h''`. -/
+theorem exists_kummer_coboundary (hρP : ∀ σ τ a, ρP (σ * τ) a = ρP σ (ρP τ a))
+    (hρF : ∀ σ τ f, ρF (σ * τ) f = ρF σ (ρF τ f))
+    (hρC : ∀ σ c, ρF σ (S.const c) = S.const (ρC σ c))
+    (hdiv : ∀ σ f, S.div (ρF σ f) = ρD σ (S.div f))
+    (ht : ∀ σ a f, ρF σ (S.t a f) = S.t (ρP σ a) (ρF σ f))
+    (htd : ∀ σ a f, ρD σ (S.td a f) = S.td (ρP σ a) (ρD σ f))
+    (hM : ∀ σ, ρD σ S.M = S.M) {R R' : P} (hR : ∀ σ, ρP σ (n • R) = n • R)
+    (hR' : ∀ σ, ρP σ (n • R') = n • R') {h h' h'' : F}
+    (hh : S.div h = n • (S.td R S.M - S.M) - (S.td (n • R) S.M - S.M))
+    (hh' : S.div h' = n • (S.td R' S.M - S.M) - (S.td (n • R') S.M - S.M))
+    (hh'' : S.div h'' = n • (S.td (R + R') S.M - S.M) - (S.td (n • (R + R')) S.M - S.M)) :
+    ∃ c : G → C, (∀ σ τ, S.weil n (ρP σ R' - R') (ρP σ (ρP τ R - R)) =
+        c σ + ρC σ (c τ) - c (σ * τ)) ∧
+      ∀ σ τ, ρP τ R = R → ρP τ R' = R' → ρF τ h = h → ρF τ h' = h' → ρF τ h'' = h'' →
+        c (σ * τ) = c σ := by
+  let φ : G → F := fun σ ↦ S.t (-R) (ρF σ h - h)
+  let ψ : G → F := fun σ ↦ S.t (-R') (ρF σ h' - h')
+  let ω : G → F := fun σ ↦ S.t (-(R + R')) (ρF σ h'' - h'')
+  have hφ σ : S.IsFrame n (ρP σ R - R) (φ σ) := isFrame_kummer (hdiv σ) (htd σ) (hM σ) (hR σ) hh
+  have hψ σ : S.IsFrame n (ρP σ R' - R') (ψ σ) :=
+    isFrame_kummer (hdiv σ) (htd σ) (hM σ) (hR' σ) hh'
+  have hadd σ : ρP σ (R + R') - (R + R') = (ρP σ R - R) + (ρP σ R' - R') := by
+    rw [map_add]
+    abel
+  have hω σ : S.IsFrame n ((ρP σ R - R) + (ρP σ R' - R')) (ω σ) := by
+    rw [← hadd]
+    exact isFrame_kummer (hdiv σ) (htd σ) (hM σ) (by rw [smul_add, map_add, hR, hR']) hh''
+  choose c hc using fun σ ↦ ((hφ σ).add (hψ σ)).exists_const (hω σ)
+  refine ⟨c, fun σ τ ↦ ?_, fun σ τ h1 h2 h3 h4 h5 ↦ ?_⟩
+  · refine weil_eq_coboundary (S := S) (ρP := ρP) (ρF := ρF) (ρD := ρD) (ρC := ρC) hρC hdiv ht htd
+      hM (a := fun σ ↦ ρP σ R - R) (b := fun σ ↦ ρP σ R' - R') (φ := φ) (ψ := ψ) (ω := ω) (c := c)
+      σ τ (hφ τ) (hψ σ) ?_ (kummer_frame_mul ρP ρF hρF ht R h σ τ)
+      (kummer_frame_mul ρP ρF hρF ht R' h' σ τ) ?_ hc
+    · rw [hρP, map_sub]
+      abel
+    · rw [← hadd]
+      exact kummer_frame_mul ρP ρF hρF ht (R + R') h'' σ τ
+  · apply S.const_injective
+    have e1 : φ (σ * τ) = φ σ := by simp only [φ, hρF, h3]
+    have e2 : ψ (σ * τ) = ψ σ := by simp only [ψ, hρF, h4]
+    have e3 : ω (σ * τ) = ω σ := by simp only [ω, hρF, h5]
+    have e4 : ρP (σ * τ) R = ρP σ R := by rw [hρP, h1]
+    have e := (hc (σ * τ)).symm
+    rw [e1, e2, e3, e4, hc σ] at e
+    exact add_left_cancel e
 
 end Galois
 

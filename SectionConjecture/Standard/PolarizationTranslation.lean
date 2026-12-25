@@ -28,8 +28,14 @@ sends a unit to the line bundle framed by it. Its kernel is the group of regular
 constants in our case. So `X.Rawˣ` and `X.Line` are the functions and the divisors of the
 translation system. The theorem of the square comes from openai/math's `PolarEquation`.
 
-The construction is functorial in `Ω` (`weil_map`), which gives both the Galois action and the
-comparison between different fields.
+Main results, for the commutator pairing `e_n` of the system (`TranslationSystem.weil`):
+* `weil_ptMap`: it is functorial in `Ω`, which gives both the Galois action and the comparison
+  between different fields;
+* `exists_kills_of_weil_eq_zero`: for `K` of characteristic zero and some `L` (an ample one is
+  used), one `m ≠ 0` kills every `n`-torsion point orthogonal to the `n`-torsion, for all `n` and
+  all algebraically closed `Ω`. This uses descent along multiplication by `n`
+  (`cls_eq_zero_of_invariant`) and the finiteness of the kernel of a polarization
+  (`exists_kills_kernel`).
 -/
 
 open CategoryTheory AlgebraicGeometry
@@ -235,8 +241,8 @@ theorem principalLine_rawΓ {X : Scheme.{0}} (u : Γ(X, ⊤)ˣ) : X.principalLin
 
 theorem principalLine_constU (c : Ωˣ) :
     (bc E Ω).alg.X.principalLine (constU E Ω c) = 1 := by
-  have h : (Sp Ω).principalLine ((Sp Ω).rawΓ (Sp.globalUnit c)) = 1 := by
-    exact (principalLine_rawΓ _)
+  have h : (Sp Ω).principalLine ((Sp Ω).rawΓ (Sp.globalUnit c)) = 1 :=
+    principalLine_rawΓ _
   change (bc E Ω).alg.X.principalLine ((bc E Ω).alg.π.rawUnitMap _) = 1
   rw [Scheme.Hom.principal_rawUnitMap]
   exact (congrArg (bc E Ω).alg.π.lineMap h).trans (map_one _)
