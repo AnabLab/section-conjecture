@@ -1,4 +1,6 @@
 import SectionConjecture.AbelianVarieties.FormalCoordinates
+import SectionConjecture.PartI.FrobeniusCongruence
+import SectionConjecture.PartI.TraceCoordinates
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.AbelianVarieties.ReductionMod
 import SectionConjecture.PartI.FrobeniusBound
@@ -71,7 +73,8 @@ derivatives of `φ` vanish, so `φ = φ₁(X^p)`, and `φ₁` has the same prope
 theorem _root_.SAV.AbVar.GoodModel.FormalCoordinates.frobeniusCongruence {D : ℕ}
     {𝒜 : A.GoodModel (placeSubring p (algebraMap E ℂ_[p]))} (χ : 𝒜.FormalCoordinates)
     (h𝒜 : 𝒜.FrobeniusBound p D) : χ.law.FrobeniusCongruence p D := by
-  sorry
+  have := charP_residueField_placeSubring p (algebraMap E ℂ_[p])
+  exact χ.frobeniusCongruence_of_frobeniusBound p h𝒜
 
 /-- **The logarithm under the Frobenius congruence** (`eq:multival`, Lemma 2.2, `intnorms.tex`,
 lines 127–147). There is `C₁`, depending only on `p`, `D` and the bound `e` on the absolute
@@ -266,7 +269,7 @@ theorem exists_coord_reductionMod_pointTrace_eq_zero
     ∃ w : Fin χ.dim → M, (∀ i, ‖(w i : ℂ_[p])‖ < 1) ∧ ∀ n : ℕ,
       (∀ i m, ‖PowerSeries.coeff m (traceSeries p χ.law M w i)‖ ≤ ‖(p : ℂ_[p])‖ ^ n) →
         𝒜.reductionMod (W := PadicComplexInt p) rfl
-          (Ideal.span {(p : PadicComplexInt p) ^ n}) (pointTrace p A M P) = 0 := by
-  sorry
+          (Ideal.span {(p : PadicComplexInt p) ^ n}) (pointTrace p A M P) = 0 :=
+  reductionMod_pointTrace_eq_zero_of_foldr p M 𝒜 χ P hP
 
 end SectionConjecture.PartI
