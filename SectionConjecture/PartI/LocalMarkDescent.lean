@@ -146,10 +146,18 @@ theorem exists_decomposition_lift_of_openSubgroup (ci : ClassicalInputs)
     obtain ⟨_, hs'⟩ := hsF y hy
     exact heq.trans hs'
   -- so `r` and `g ∘ r` are conjugate by the decomposition group
-  obtain ⟨τ, hτ⟩ := Standard.exists_mem_decompositionSubgroup_comp_eq (F := FE) W r.toRingHom
-    ((SAV.galHom E g).toRingHom.comp r.toRingHom) hmax
-    (fun z hz ↦ hmax z fun h0 ↦ hz (by simp [h0])) hpt
-  exact ⟨τ, hτ⟩
+  obtain ⟨κ, -, hκW, hκr⟩ := exists_galois_apply_eq_of_agree (algebraMap FE (Ω FE)).fieldRange
+    le_rfl W r.toRingHom ((SAV.galHom E g).toRingHom.comp r.toRingHom) hmax
+    (fun z hz ↦ hmax z fun h0 ↦ hz (by simp [h0])) (by
+      rintro _ ⟨y, rfl⟩ hy
+      exact hpt y hy)
+  have hκ : κ ∈ ValuationSubring.decompositionSubgroup FE W := by
+    open scoped Pointwise in
+    (refine MulAction.mem_stabilizer_iff.mpr ?_
+     ext x
+     rw [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, ← hκW, AlgEquiv.smul_def,
+       AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply])
+  exact ⟨⟨κ, hκ⟩, fun z ↦ hκr z z.2 ((hκW z).mpr z.2)⟩
 
 /-- Suppose that two homomorphisms agree at `h` and at `g h g⁻¹`. Then `τ(g)⁻¹ σ(g)` commutes
 with `τ(h)`. This is the conjugation step of the centralizer argument in draft Lemma 8.2

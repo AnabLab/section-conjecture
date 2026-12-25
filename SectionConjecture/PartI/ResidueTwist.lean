@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.LocalPointSection
 import SectionConjecture.PartI.PointSectionSurj
+import SectionConjecture.PartI.MarkRigidity
 
 /-!
 # Twisting residue maps of the descended curve
