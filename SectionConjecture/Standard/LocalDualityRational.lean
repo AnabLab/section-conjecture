@@ -44,7 +44,8 @@ and `cd_p G_k = 2` (`Standard.local_cohomologicalDimensionAt_le_two`), and the E
 characteristic formula (`Standard/LocalGaloisCohomology.lean`), but no duality pairing. This
 project states local duality with finite coefficients:
 `Standard.eq_zero_of_forall_inv_cup_eq_zero` (`Standard/TateDuality.lean`) and
-`Standard.exists_dual_finite_tate_H2` (`Standard/FiniteTateDuality.lean`). For `W = V_p A`, with
+`Standard.nonempty_continuousCohomology_two_addEquiv_equivariantHom`
+(`Standard/FiniteTateDuality.lean`). For `W = V_p A`, with
 `A` an abelian variety, the conclusion also follows from `Standard.exists_nsmul_eq_zero_tateRep_H2`
 (`Standard/TateDuality.lean`): `H²(L, T_p A)` is torsion, so it vanishes after tensoring with `ℚ`
 (`Standard/CohomologyRationalization.lean`). This needs further decomposition. -/
