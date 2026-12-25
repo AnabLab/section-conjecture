@@ -63,6 +63,42 @@ theorem actual_pow (a : Endpoint n y) : (actual ν c i a).r i ^ n = (y i : ℂ) 
   change (a.r i : ℂ) ^ n = _
   rw [← Units.val_pow_eq_pow_val, a.power]
 
+/-- `arcGate_basic` for centre roots `γp, γq` that are only units, assuming only that the
+marked roots `arcRoot` at each end are based (for instance `γ = X^{1/N}` at a monomial centre,
+with a constant stationary part), with the gate written out as a `centreGate`. -/
+theorem arcGate_basic_of_units (D : ℕ) (A : Route n i y y') {ζ : K}
+    {mon : S.active c i → Puiseux L K} {deg : S.active c i → ℕ} {γp γq : (Puiseux L K)ˣ}
+    (hBp : ∀ e, Based (arcRoot n γp mon deg e)) (hBq : ∀ e, Based (arcRoot n γq mon deg e))
+    (hp : ArcRootsConverge σ z n ζ γp mon deg) (hq : ArcRootsConverge σ z n ζ γq mon deg)
+    (hdeg : ∀ e, deg e = e.val i)
+    (hv : Radicals.Tame n ν) (hy : Small ν c i y) (hy' : Small ν c i y')
+    (hζ : ι (σ ζ) = A.left.ζ)
+    (hra : ι (eval σ z γp) = A.left.r i) (hrb : ι (eval σ z γq) = A.right.r i)
+    (hma : ∀ e, ι (eval σ z (mon e)) =
+      monoEval e.val (Function.update (fun j => (A.left.r j : ℂ)) i 1))
+    (hwa : ∀ e, ι (eval σ z (sheetRoot n ζ (fun e => mon e * (γp : Puiseux L K) ^ deg e) e :
+      Puiseux L K)) = (actual ν c i A.left).w e)
+    (hwb : ∀ e, ι (eval σ z (sheetRoot n ζ (fun e => mon e * (γq : Puiseux L K) ^ deg e) e :
+      Puiseux L K)) = (actual ν c i A.right).w e) :
+    ((evalM σ z (centreGate D (arcPhi ζ (sheetAction pc c i) (translationAction pc i) γq mon deg)
+        (arcPsi ζ (sheetAction pc c i) (translationAction pc i) γp mon deg)
+        (γp ^ n) (γq ^ n))).map ι).reindex (Equiv.prodComm Λ (Fin D)) (Equiv.prodComm Λ (Fin D)) *
+        (modeScale D (y i : ℂ) ⊗ₖ (1 : Matrix Λ Λ ℂ)) =
+      (modeScale D (y' i : ℂ) ⊗ₖ (1 : Matrix Λ Λ ℂ)) *
+        (Route.basic pc ν c D A : Matrix (Fin D × Λ) (Fin D × Λ) ℂ) := by
+  have hζ' : IsPrimitiveRoot (A.left.ζ : ℂ) n :=
+    IsPrimitiveRoot.coe_units_iff.mpr A.left.primitive
+  have ha : (actual ν c i A.left).Good (ι (σ ζ)) := by
+    rw [hζ]
+    exact (settled ν c i A.left hv hy).good
+  have hb : (actual ν c i A.right).Good (ι (σ ζ)) := by
+    rw [hζ, A.gen]
+    exact (settled ν c i A.right hv hy').good
+  have key := arcGate_transition_of_units pc ι D hBp hBq hp hq hdeg ha hb hra hrb hma
+    (fun e => (hma e).trans (congrArg _ (update_left_eq_right A))) hwa hwb
+  rw [actual_pow, actual_pow, hζ] at key
+  rw [key, Route.basic, Vertex.leg, rootTransport_val D pc hζ']
+
 /-- **The evaluated arc gate is the terminal step `Route.basic`.** -/
 theorem arcGate_basic (D : ℕ) (A : Route n i y y') {ζ : K} {mon : S.active c i → Puiseux L K}
     {deg : S.active c i → ℕ} {p q : ArcCentre L K}
@@ -81,19 +117,10 @@ theorem arcGate_basic (D : ℕ) (A : Route n i y y') {ζ : K} {mon : S.active c 
         ι).reindex (Equiv.prodComm Λ (Fin D)) (Equiv.prodComm Λ (Fin D)) *
         (modeScale D (y i : ℂ) ⊗ₖ (1 : Matrix Λ Λ ℂ)) =
       (modeScale D (y' i : ℂ) ⊗ₖ (1 : Matrix Λ Λ ℂ)) *
-        (Route.basic pc ν c D A : Matrix (Fin D × Λ) (Fin D × Λ) ℂ) := by
-  have hζ' : IsPrimitiveRoot (A.left.ζ : ℂ) n :=
-    IsPrimitiveRoot.coe_units_iff.mpr A.left.primitive
-  have ha : (actual ν c i A.left).Good (ι (σ ζ)) := by
-    rw [hζ]
-    exact (settled ν c i A.left hv hy).good
-  have hb : (actual ν c i A.right).Good (ι (σ ζ)) := by
-    rw [hζ, A.gen]
-    exact (settled ν c i A.right hv hy').good
-  have key := arcGate_transition (pc := pc) ι D hp hq hmon hdeg ha hb hra hrb hma
-    (fun e => (hma e).trans (congrArg _ (update_left_eq_right A))) hwa hwb
-  rw [actual_pow, actual_pow, hζ] at key
-  rw [key, Route.basic, Vertex.leg, rootTransport_val D pc hζ']
+        (Route.basic pc ν c D A : Matrix (Fin D × Λ) (Fin D × Λ) ℂ) :=
+  arcGate_basic_of_units ι pc ν c D A (based_arcRoot hmon p.aground) (based_arcRoot hmon q.aground)
+    hp hq hdeg hv hy hy' hζ hra hrb hma
+    hwa hwb
 
 end General
 
@@ -130,7 +157,7 @@ variable {N : ℕ} [NeZero N] {ζ : K} {γ : (Puiseux L K)ˣ} {mon : S.active c 
 /-- **Small arguments from the costs.** At a tame place, the endpoint whose moving root and
 marked monomials are the evaluated ones has small arguments for the active monomials. -/
 theorem small_of_bill (hw : wild v n = 0) (hν : ∀ x, ν (ι x) = ‖x‖) (hνa : IsNonarchimedean ν)
-    (d : ℕ) (hmon : ∀ e, Based (mon e))
+    (d : ℕ) (hB0 : ∀ e, Based (mon e * (γ : Puiseux L K) ^ deg e))
     (Hmon : ∀ a, Bill (fun j => e (some j)) v σ (fun j => h (some j)) 0 (β a) (mon a))
     (Hc : Bill (fun j => e (some j)) v σ (fun j => h (some j)) 0 bc (γ : Puiseux L K))
     (hβ : ∀ a, β a + deg a * (bc + infinity v / n) ≤ rootCost v n d)
@@ -150,7 +177,7 @@ theorem small_of_bill (hw : wild v n = 0) (hν : ∀ x, ν (ι x) = ‖x‖) (h�
   have HB := H1.mul (Hf ⟨u, hu⟩)
   rw [zero_add, zero_add] at HB
   have hB := branch_eval_radical (N := n) ι hw hν hνa HB
-    ((hmon ⟨u, hu⟩).mul (Aground.pow (aground_of_bill Hc) _) |>.mul_left (aground_C _)) hz
+    ((hB0 ⟨u, hu⟩).mul_left (aground_C _)) hz
   have hs := hB.small
   rw [map_eval_sheetArg (ζ := 1) ι hγ hmarked hdeg hr hm (⟨u, hu⟩, 0)] at hs
   simp only [rise, neg_zero, ZMod.val_zero, pow_zero, one_mul, AbsoluteValue.map_neg] at hs
@@ -200,8 +227,10 @@ theorem arcGate_basic_of_bill (hw : wild v n = 0) (hν : ∀ x, ν (ι x) = ‖x
       monoEval e.val (Function.update (fun j => (A.right.r j : ℂ)) i 1) :=
     fun e => (hma e).trans (congrArg _ (update_left_eq_right A))
   refine arcGate_basic ι pc ν c D A hpc hqc hmon hdeg (Or.inr ⟨hνa, hN⟩)
-    (small_of_bill ι hw hν hνa d hmon Hmon Hp hβp hdeg hz A.left hra hma)
-    (small_of_bill ι hw hν hνa d hmon Hmon Hq hβq hdeg hz A.right hrb hmb) hζ hra hrb hma
+    (small_of_bill ι hw hν hνa d (fun a => (hmon a).mul (p.aground.pow _)) Hmon Hp hβp hdeg hz
+      A.left hra hma)
+    (small_of_bill ι hw hν hνa d (fun a => (hmon a).mul (q.aground.pow _)) Hmon Hq hβq hdeg hz
+      A.right hrb hmb) hζ hra hrb hma
     (fun s => ?_) (fun s => ?_)
   · rw [eval_sheetRoot_eq_branchRoot ι hw hν hνa hζn
       (fun a => (hmon a).mul (p.aground.pow _)) (bill_sheetBase hw d Hmon Hp hβp) hz s,

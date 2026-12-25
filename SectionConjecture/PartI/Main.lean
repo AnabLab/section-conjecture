@@ -16,6 +16,7 @@ import SectionConjecture.PartI.Pic0FG
 import SectionConjecture.PartI.PointKummer
 import SectionConjecture.PartI.PointSection
 import SectionConjecture.PartI.GeometricBaseChange
+import SectionConjecture.PartI.GeometricFixedPoints
 import SectionConjecture.PartI.PointedRestriction
 import SectionConjecture.PartI.GeometricRestriction
 import SectionConjecture.PartI.InertiaLift
@@ -63,6 +64,8 @@ import SectionConjecture.PartI.CoverDescent
 import SectionConjecture.Foundations.BaseChangeHom
 import SectionConjecture.PartI.LevelTuples
 import SectionConjecture.PartI.CoordEmb
+import SectionConjecture.PartI.LocalMarkDescent
+import SectionConjecture.PartI.LevelValues
 
 /-!
 # Part I: from the logarithm bound (L) to the section conjecture (draft §§2–9)
@@ -4966,6 +4969,56 @@ structure SectionDescent (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) (f : GK K 
       (τ : Pi1 E FE) * (fE (res E FE τ))⁻¹ ∈
         (⁅(pi1Res E FE).ker, (pi1Res E FE).ker⁆ : Subgroup (Pi1 E FE)).topologicalClosure)
 
+open IsDedekindDomain in
+open scoped _root_.NumberField in
+/-- **A mark avoiding finitely many places** (draft Lemma 8.2, `lem:graph`, cutjoint.tex
+l.118–122: "More generally if any coordinate has its family of values in a finite set of
+algebraic points, use the same argument with just those tests and Lemma 8.1"). Let `W i` be
+finitely many places of `Ω_F`, trivial on `K̄` and nontrivial on `F`. Then there are an odd prime
+`p` and a mark graph at `p` whose domain differs on `K̄ · F` from each `W i`.
+
+Proof: by `hne` the point conditions at the `W i` are separated, and
+`exists_marked_maps_of_separated` realizes them by Abel maps. Lemma 8.1 (`lem:avoid`,
+`exists_split_avoiding_tateTests`) gives an odd split prime at which none of them holds. The
+mark graph with these constants (`exists_aligned_markedResidueGraph_of_local_embedding`) then
+avoids every `W i`. -/
+theorem exists_markedResidueGraph_avoiding
+    (ci : ClassicalInputs) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) (hmarks : HasMarkedPlaces φ f)
+    (hne : ∀ W : ValuationSubring (Ω F), (∀ c : Kbar K F, (c : Ω F) ∈ W) →
+      (∃ a : F, algebraMap F (Ω F) a ∉ W) →
+        ∃ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) ∧
+          ¬ IsLocalMark f W V)
+    {ι : Type} [Finite ι] (W : ι → ValuationSubring (Ω F))
+    (hW : ∀ i, (∀ c : Kbar K F, (c : Ω F) ∈ W i) ∧ ∃ a : F, algebraMap F (Ω F) a ∉ W i) :
+    ∃ p : Nat.Primes, Odd p.val ∧ ∃ G ∈ markedResidueGraphs φ f p.val,
+      ∀ i, ∃ x ∈ geomField K F, ¬ (x ∈ W i ↔ ∃ z, (x, z) ∈ G) := by
+  let D : ι → MarkCondition K F := fun i ↦ .point 1 (W i)
+  have hD (i : ι) : (D i).Separated φ f := ⟨(hW i).1, (hW i).2, hne (W i) (hW i).1 (hW i).2⟩
+  obtain ⟨L, _, _, _, A, B, C, hsep, hm⟩ :=
+    exists_marked_maps_of_separated ci hF hg f hcont hres hab φ hmarks D hD
+  let e := IsAlgClosure.equiv L (AlgebraicClosure L) (Kbar L L)
+  choose T hT using fun i ↦ (B i).exists_tateTest (C i) e (hsep i)
+  obtain ⟨p, hp, ho, j, hj, havoid⟩ := exists_split_avoiding_tateTests ci A T _ hm
+  obtain ⟨w, χ, hχ, hw⟩ := exists_completion_equiv_of_split_embedding L p j hj
+  obtain ⟨e', -, heq⟩ := hp ho w hw ⟨χ⟩
+  have hnot (i : ι) : ¬ (D i).Holds φ f p e' := fun h ↦ by
+    obtain ⟨z, hz, hz'⟩ := heq i h
+    exact havoid i (hT i w z hz hz' _ (exists_splitConjugacy w e p.val j χ hχ))
+  have hmax (v : HeightOneSpectrum (𝓞 K)) :
+      ∃ Z : MarkedPlace φ f (SAV.Place.finite v), Z.HasMaximalDomain := by
+    obtain ⟨Z⟩ := hmarks.nonempty_markedPlace hF hg v
+    exact Z.exists_maximalDomain
+  obtain ⟨w', -, β, hβ, he⟩ := exists_compatibleLocalEmbedding (algebraMap K (Kbar K F)) p e'
+  obtain ⟨G, hG, hGe⟩ := exists_aligned_markedResidueGraph_of_local_embedding hF φ f hmax p e'
+    w' β hβ fun a ↦ (he a).symm
+  refine ⟨p, ho, G, hG, fun i ↦ ?_⟩
+  by_contra! h
+  exact hnot i ⟨G, hG, hGe, h⟩
+
 /-- **The marks determine the descent data** (draft Lemma 8.2, `lem:graph`, cutjoint.tex
 l.130–133: an isomorphism carrying the marks to the conjugate marks "is unique if it exists,
 since a nonidentity automorphism has only finitely many fixed points and the marks are Zariski
@@ -4982,7 +5035,8 @@ point test `x = Q_i` vanishes identically (`exists_marked_maps_of_separated`), a
 generally if any coordinate has its family of values in a finite set of algebraic points, use the
 same argument with just those tests and Lemma 8.1").
 
-This needs further decomposition. -/
+Proof: from `exists_finite_fixed_points`, `exists_markedResidueGraph_avoiding` and
+`markedResidueGraphs_eq_of_constants`. -/
 theorem apply_eq_of_mem_markGraphSubgroup
     (ci : ClassicalInputs) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
@@ -4996,7 +5050,53 @@ theorem apply_eq_of_mem_markGraphSubgroup
     {σ : RingAut (Ω F)} (hσ : σ ∈ markGraphSubgroup φ f)
     (hK : ∀ c : Kbar K F, σ (c : Ω F) = c) {x : Ω F} (hx : x ∈ geomField K F) :
     σ x = x := by
-  sorry
+  change IsMarkGraph φ f σ at hσ
+  by_contra hσx
+  obtain ⟨ι, _, W, hW, hfix⟩ := exists_finite_fixed_points hF hσ.1 hK hx hσx
+  obtain ⟨p, ho, G, hG, hGW⟩ :=
+    exists_markedResidueGraph_avoiding ci hF hg f hcont hres hab φ hmarks hne W hW
+  -- `σ` fixes the marked graph `G`: the pullback has the same constants.
+  have hσG : (Prod.map σ id) ⁻¹' G = G := by
+    obtain ⟨j, hj⟩ := exists_constants_of_mem_markedResidueGraphs hG
+    refine markedResidueGraphs_eq_of_constants ci hF hg hres hab ((hσ.2 p.val ho G).mp hG) hG
+      (e := j) (fun a ↦ ?_) fun a ↦ (hj a _).mpr rfl
+    change (σ a, j a) ∈ G
+    rw [hK a]
+    exact (hj a _).mpr rfl
+  obtain ⟨w, Z, g, β, -, -, rfl⟩ := hG
+  let V := Z.W.comap (g : Ω F →+* Ω F)
+  have hdom (y : Ω F) (hy : y ∈ geomField K F) :
+      (∃ z, (y, z) ∈ twistedMarkedGraph Z g β) ↔ y ∈ V :=
+    (exists_mem_twistedMarkedGraph_iff Z g β y).trans (and_iff_right hy)
+  have hVc (c : Kbar K F) : (c : Ω F) ∈ V := by
+    change g (c : Ω F) ∈ Z.W
+    rw [← res_apply_coe K F g c, ← Z.coe_c]
+    exact (Z.c _).property
+  have hVσ (y : Ω F) (hy : y ∈ geomField K F) : σ y ∈ V ↔ y ∈ V := by
+    rw [← hdom y hy, ← hdom (σ y) ((hσ.1 y).mp hy)]
+    conv_rhs => rw [← hσG]
+    rfl
+  by_cases hV : ∃ y ∈ geomField K F, y ∉ V
+  · obtain ⟨i, hi⟩ := hfix V hVc hV hVσ
+    obtain ⟨y, hy, hny⟩ := hGW i
+    exact hny ((hi y hy).symm.trans (hdom y hy).symm)
+  · push Not at hV
+    have hσx' : σ x ∈ geomField K F := (hσ.1 x).mp hx
+    have hgx : g x ∈ Z.W := hV x hx
+    have hmem : (x, β (Z.r ⟨g x, hgx⟩)) ∈ twistedMarkedGraph Z g β := ⟨hx, hgx, rfl⟩
+    rw [← hσG] at hmem
+    obtain ⟨-, h', hval⟩ := hmem
+    have hr : Z.r ⟨g (σ x), h'⟩ = Z.r ⟨g x, hgx⟩ := β.injective hval
+    have hd : σ x - x ≠ 0 := sub_ne_zero.mpr hσx
+    have hdmem : (σ x - x)⁻¹ ∈ geomField K F := inv_mem (sub_mem hσx' hx)
+    have hgd : g (σ x - x)⁻¹ ∈ Z.W := hV _ hdmem
+    have hunit : (⟨g (σ x), h'⟩ - ⟨g x, hgx⟩ : Z.W) * ⟨g (σ x - x)⁻¹, hgd⟩ = 1 := by
+      apply Subtype.ext
+      change (g (σ x) - g x) * g (σ x - x)⁻¹ = 1
+      rw [← map_sub, ← map_mul, mul_inv_cancel₀ hd, map_one]
+    have h1 := congrArg Z.r hunit
+    rw [map_mul, map_sub, hr, sub_self, zero_mul, map_one] at h1
+    exact zero_ne_one h1
 
 /-- **The curve descends to the fixed constants** (draft Lemma 8.2, `lem:graph`, cutjoint.tex
 l.130–140, "Conjugation permutes the permitted places … Thus the curve descends"). Suppose that
@@ -5314,22 +5414,106 @@ theorem nonempty_sectionDescent
 
 open IsDedekindDomain in
 open scoped _root_.NumberField in
-/-- **The marks descend** (draft Lemma 8.2, `lem:graph`, cutjoint.tex l.157–162: "The marked
+open OAI.NumberTheory.Transcendence.Arith.Local (Qpbar GQp) in
+/-- The restriction `G_{E_w} → G_E` along the chosen embedding of algebraic closures
+`(SAV.Place.finite w).lift E` is injective, for a finite place `w`: an automorphism of `Ē_w`
+over `E_w` that fixes the image of `Ē` is trivial (`eq_one_of_fixes_padicEmbedding`). Used for
+draft Lemma 8.2 (`lem:graph`), to define the descended local sections on the image of `G_{E_w}`. -/
+theorem lift_res_injective {E : Type} [Field E] [NumberField E] (w : HeightOneSpectrum (𝓞 E)) :
+    Function.Injective ((SAV.Place.finite w).lift E).res := by
+  rw [injective_iff_map_eq_one]
+  intro g hg
+  obtain ⟨p, _, ι, -, halg⟩ := exists_padic_completion w
+  let v := SAV.Place.finite w
+  let Av := AlgebraicClosure v.Completion
+  let : Algebra ℚ_[p] v.Completion := ι.toAlgebra
+  have : Algebra.IsAlgebraic ℚ_[p] v.Completion := halg
+  have : IsAlgClosure ℚ_[p] Av :=
+    ⟨inferInstance, Algebra.IsAlgebraic.trans ℚ_[p] v.Completion Av⟩
+  let β : Qpbar p ≃ₐ[ℚ_[p]] Av := IsAlgClosure.equiv ℚ_[p] (Qpbar p) Av
+  let ψ : Kbar E E ≃ₐ[E] AlgebraicClosure E := IsAlgClosure.equiv E _ _
+  let j : Kbar E E →+* Qpbar p :=
+    β.symm.toRingHom.comp ((v.lift E).top.toRingHom.comp ψ.toRingHom)
+  let g' : GQp p := AlgEquiv.autCongr β.symm (g.restrictScalars ℚ_[p])
+  have h1 : g' = 1 := by
+    refine eq_one_of_fixes_padicEmbedding j g' fun x ↦ ?_
+    change β.symm (g (β (β.symm ((v.lift E).top (ψ x))))) = β.symm ((v.lift E).top (ψ x))
+    rw [β.apply_symm_apply, ← (v.lift E).res_spec, hg]
+    rfl
+  ext y
+  have h2 := congrArg (fun σ : GQp p ↦ β (σ (β.symm y))) h1
+  simpa [g'] using h2
+
+open IsDedekindDomain in
+open scoped _root_.NumberField in
+/-- **The marks of `f` give residue maps of the descended curve** (draft Lemma 8.2, `lem:graph`,
+cutjoint.tex l.163–167: "The marked points descend as well. … with the indicated section after
+restriction"). Let `w` be a finite place of `E`. There is a residue
+map `r`, with maximal domain, on a valuation subring `W` of `Ω_{FE}` containing the algebraic
+constants `Ē`, such that:
+* on the constants, `r` is the chosen embedding `Ē → Ē_w` through `φE`;
+* `r` is equivariant over an open subgroup `U` of `G_{E_w}`, through elements of the
+  decomposition group of `W` that represent `fE` modulo `closure ⁅Δ, Δ⁆`.
+This holds at every finite place, also over `2`.
+
+Proof sketch. Let `w'` be a place of `K` over `w`, and `Z` a mark of `f` at `w'` with maximal
+domain (`HasMarkedPlaces.nonempty_markedPlace`, `MarkedPlace.exists_maximalDomain`). The
+completion `K_{w'}` is finite over `E_w`, so `K̄_{w'}` is an algebraic closure of `E_w`. Choose an
+isomorphism `κ : K̄_{w'} ≃ Ē_w` over `E_w`, and let `U` fix `κ(K_{w'})`. Pull `Z` back through
+`e`: take `κ ∘ Z.r ∘ e` on `e⁻¹(Z.W)`. For `g ∈ U`, the decomposition element `σ` of `Z` at
+`κ⁻¹ g κ ∈ G_{K_{w'}}` represents `f`, so `e⁻¹ σ e` represents `fE` modulo `closure ⁅Δ, Δ⁆`
+(`compat`). On the constants this residue map is `top ∘ ρ⁻¹ ∘ φE⁻¹` for some `ρ ∈ Gal(Ē/E)`
+(`SAV.embeddings_differ`). Precomposing it with an element of `Gal(Ω_{FE}/FE)` that represents
+`fE` at `φE ρ φE⁻¹` removes `ρ`. This conjugates the decomposition elements, which still represent
+`fE`, since `fE` is multiplicative modulo `closure ⁅Δ, Δ⁆`.
+
+This needs further decomposition. -/
+theorem SectionDescent.exists_openSubgroup_residue (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F) {f : GK K F → Pi1 K F} (hres : ∀ g, pi1Res K F (f g) = g)
+    {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} (hmarks : HasMarkedPlaces φ f)
+    {E : IntermediateField ℚ K} (S : SectionDescent φ f E)
+    (φE : AlgebraicClosure E ≃ₐ[E] Kbar E S.FE) (w : HeightOneSpectrum (𝓞 E)) :
+    ∃ (W : ValuationSubring (Ω S.FE)) (_ : Algebra E W) (_ : IsScalarTower E W (Ω S.FE))
+      (r : W →ₐ[E] AlgebraicClosure (SAV.Place.finite w).Completion)
+      (c : Kbar E S.FE →ₐ[E] W), (∀ x, (c x : Ω S.FE) = x) ∧
+      (∀ x, r (c (φE x)) = ((SAV.Place.finite w).lift E).top x) ∧
+      (∀ z : W, r z ≠ 0 → (z : Ω S.FE)⁻¹ ∈ W) ∧
+      ∃ U : OpenSubgroup (SAV.GK (SAV.Place.finite w).Completion), ∀ g ∈ U,
+        ∃ τ : ValuationSubring.decompositionSubgroup S.FE W,
+          (τ.val : Pi1 E S.FE) * (S.fE (φE.autCongr (((SAV.Place.finite w).lift E).res g)))⁻¹ ∈
+            (⁅(pi1Res E S.FE).ker, (pi1Res E S.FE).ker⁆ :
+              Subgroup (Pi1 E S.FE)).topologicalClosure ∧
+          ∀ z : W, r (τ • z) = g (r z) := by
+  sorry
+
+open IsDedekindDomain in
+open scoped _root_.NumberField in
+/-- **The marks descend** (draft Lemma 8.2, `lem:graph`, cutjoint.tex l.163–168: "The marked
 points descend as well. … Equality of local sections descends by the same centralizer
 argument"). Given a descent of the curve and of the section compatible with the marks, there are
 marks at every finite place of `E`, for sections that agree with `fE` modulo the closure of the
 commutator subgroup.
 
-Proof sketch. Let `w'` be a place of `K` over `w`, and `Z` a mark of `f` at `w'`
-(`HasMarkedPlaces.nonempty_markedPlace`). Through `e`, its point is a point of the descended
-curve over `K_{w'}`. The descent data preserve the marks (`conj_mem`), so this point is
-equivariant under `Gal(Ē_w/E_w)`, and it is a point over `E_w`. Over `K_{w'}`, its local section
-agrees with the restriction of `fE` modulo the closed commutator subgroup (`compat`). By the
-centralizer argument (`conj_eq_of_conj_on_normal`, after passing to a Galois extension), they
-agree over `E_w` up to a geometric conjugation, which moves the mark. Let `fw` be `fE`, changed
-on the local Galois group to that local section.
+Proof sketch. The draft makes the marks over `L` equivariant "by construction of `H`", that is by
+`conj_mem`. But `IsMarkGraph` only quantifies over odd primes, so this gives nothing at the places
+over `2`. The argument below works at every finite place `w` of `E` and does not use the graphs.
+* Let `w'` be a place of `K` over `w`, and `Z` a mark of `f` at `w'`
+  (`HasMarkedPlaces.nonempty_markedPlace`). Through `e`, it gives a residue map of the descended
+  curve with values in `Ē_w ≅ K̄_{w'}`, equivariant over the open subgroup `G_{K_{w'}}` of
+  `G_{E_w}`. There its local section is `fE` modulo the closed commutator subgroup, by `compat`
+  (`SectionDescent.exists_openSubgroup_residue`).
+* Let `L/E_w` be finite Galois with `K_{w'} ⊆ L`. All `Gal(L/E_w)`-conjugates of the point have
+  the same abelian point section over `L`, since `fE` is multiplicative modulo commutators. The
+  Abel–Jacobi map and the local Kummer map over `L` are injective, so these conjugates are equal.
+  So the point is defined over `E_w`, and the residue map is equivariant under all of `G_{E_w}`
+  (`exists_decomposition_lift_of_openSubgroup`).
+* By the centralizer argument, the local section of this point is `fE` modulo the closed
+  commutator subgroup on all of `G_{E_w}` (`MarkedPlace.mul_inv_mem_of_openSubgroup`).
+* Let `fw` be that local section on the image of `G_{E_w}`, which is a copy of `G_{E_w}`
+  (`lift_res_injective`), and `fE` elsewhere.
 
-This needs further decomposition. -/
+Proof: from `SectionDescent.exists_openSubgroup_residue`,
+`exists_decomposition_lift_of_openSubgroup` and `MarkedPlace.mul_inv_mem_of_openSubgroup`. -/
 theorem exists_descendedMarks
     (ci : ClassicalInputs) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
@@ -5343,7 +5527,59 @@ theorem exists_descendedMarks
           (⁅(pi1Res E S.FE).ker, (pi1Res E S.FE).ker⁆ :
             Subgroup (Pi1 E S.FE)).topologicalClosure) ∧
         Nonempty (MarkedPlace φE fw (SAV.Place.finite w)) := by
-  sorry
+  classical
+  have : Module.IsTorsionFree E (Kbar E S.FE) :=
+    Module.isTorsionFree_iff_algebraMap_injective.mpr (algebraMap E (Kbar E S.FE)).injective
+  let φE : AlgebraicClosure E ≃ₐ[E] Kbar E S.FE := IsAlgClosure.equiv E _ _
+  refine ⟨φE, fun w ↦ ?_⟩
+  have hgE : 2 ≤ genus E S.FE := S.genus_eq ▸ hg
+  obtain ⟨W, _, _, r, c, hc, hon, hmax, U, hU⟩ :=
+    S.exists_openSubgroup_residue hF hg hres hmarks φE w
+  -- The restriction of the local Galois group, through `φE`.
+  let γ (g : SAV.GK (SAV.Place.finite w).Completion) : GK E S.FE :=
+    φE.autCongr (((SAV.Place.finite w).lift E).res g)
+  -- A decomposition element over each `g`, representing `fE` when `g ∈ U`.
+  have hτ (g : SAV.GK (SAV.Place.finite w).Completion) :
+      ∃ τ : ValuationSubring.decompositionSubgroup S.FE W,
+        (g ∈ U → (τ.val : Pi1 E S.FE) * (S.fE (γ g))⁻¹ ∈
+          (⁅(pi1Res E S.FE).ker, (pi1Res E S.FE).ker⁆ :
+            Subgroup (Pi1 E S.FE)).topologicalClosure) ∧
+        ∀ z : W, r (τ • z) = g (r z) := by
+    by_cases hgU : g ∈ U
+    · obtain ⟨τ, h1, h2⟩ := hU g hgU
+      exact ⟨τ, fun _ ↦ h1, h2⟩
+    · obtain ⟨τ, h2⟩ := exists_decomposition_lift_of_openSubgroup ci S.curve hgE S.res_fE
+        S.ab_fE φE w W r c hc hon hmax U hU g
+      exact ⟨τ, fun h ↦ absurd h hgU, h2⟩
+  choose τ hτU hτr using hτ
+  have hγ : Function.Injective γ :=
+    (AlgEquiv.autCongr φE).injective.comp (lift_res_injective w)
+  -- The local section on the image of `G_{E_w}`, and `fE` elsewhere.
+  let s : GK E S.FE → Pi1 E S.FE := fun x ↦
+    if h : ∃ g, γ g = x then ((τ h.choose).val : Pi1 E S.FE) else S.fE x
+  have hs (g : SAV.GK (SAV.Place.finite w).Completion) :
+      s (γ g) = ((τ g).val : Pi1 E S.FE) := by
+    have h : ∃ g', γ g' = γ g := ⟨g, rfl⟩
+    simp only [s, dite_eq_left h]
+    rw [hγ h.choose_spec]
+  let Z : MarkedPlace φE s (SAV.Place.finite w) :=
+    { W := W
+      r := r
+      c := c
+      coe_c := hc
+      on_constants := hon
+      equivariant := fun g ↦ ⟨τ g, (hs g).symm, hτr g⟩ }
+  have hZ := Z.mul_inv_mem_of_openSubgroup ci S.curve hgE S.res_fE S.ab_fE hmax U
+    fun g hgU ↦ by
+      change s (γ g) * (S.fE (γ g))⁻¹ ∈ _
+      rw [hs]
+      exact hτU g hgU
+  refine ⟨s, fun x ↦ ?_, ⟨Z⟩⟩
+  by_cases h : ∃ g, γ g = x
+  · obtain ⟨g, rfl⟩ := h
+    exact hZ g
+  · simp only [s, dite_eq_right h, mul_inv_cancel]
+    exact one_mem _
 
 /-- **The descent to the fixed constants** (draft Lemma 8.2, `lem:graph`, cutjoint.tex
 l.125–163, from "Take $Z=X$" to the end of "Descending the tests"). Let `E` be the fixed
@@ -6827,6 +7063,43 @@ theorem exists_submodules_generates (ci : ClassicalInputs) (hF : IsCurveFunction
     D.differencesGenerate_of_separates ci hF p 𝒞 x hx hstab hsep b Fb a i ha hi hai W j g hgv P hP
       s y hy⟩
 
+open TauCeti.AlgebraicGeometry in
+/-- **The local values descend to the completions of `E`** (draft Theorem 7.5, layerfinite.tex
+l.243–245; the marks over `E` as in cutjoint.tex l.141–144 and l.163–173, where the subfield is
+called `F`). Let `L` be a marked level with the subgroup and the abelian variety of level `b` of
+the tower `𝒞`, whose generic value is defined over `E` (`hE`). At every finite place `u` of `E`
+there is a point `z ∈ J_b(E_u)` whose image in `J_b(K_w)` is the local value `L.y w`, for every
+place `w` of `K` with a continuous `E`-embedding `θ : E_u → K_w` (that is, for every `w ∣ u`).
+
+The marks over `E` (`D.marks`) give a point of `C_b(E_u)` whose section agrees with `f` modulo
+`closure ⁅Δ, Δ⁆` after restriction to `K_w` (`D.compat`; cutjoint.tex l.163–166), and `z` is the
+value there of the generic value of `L`, a map `C_b → J_b` over `E` by `hE`. At `w ∣ u` the image
+of that point in `C_b(K_w)` is the point of the marks of `f` at `w`, where `L.y w` is the value
+(`L.specializes`, `MarkedPlace.reduce_eq_reduce`): the images of the two points in `X(K_w)` agree
+by Kummer injectivity for `J_X(K_w)`, and two points of `C_b(K_w)` over one point of `X(K_w)`
+with such sections differ by an element of `Δ` whose image in `Δ^{ab}` is fixed by `G_{K_w}`,
+hence trivial (the geometric centralizer is zero over a finite extension of a local field,
+cutjoint.tex l.141–144; "The lifted marks agree by uniqueness of compatible systems", l.173).
+
+This needs further decomposition. -/
+theorem exists_point_completion_eq_localValue (ci : ClassicalInputs)
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) {f : GK K F → Pi1 K F}
+    (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {E : IntermediateField ℚ K}
+    (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime] (𝒞 : CoverTower D.fE p) (b : ℕ)
+    (L : MarkedLevel φ f) (hU : (L.U : Subgroup (Pi1 K F)) = coverSubgroup f p b)
+    (hJ : L.J = (ofTC (𝒞.𝒥 b).J).baseChange K) (hE : D.IsDescendedValue 𝒞 b (L.valueE _ hJ))
+    (u : HeightOneSpectrum (𝓞 E)) :
+    ∃ z : (ofTC (𝒞.𝒥 b).J).Point (SAV.Place.finite u).Completion,
+      ∀ (w : HeightOneSpectrum (𝓞 K))
+        (θ : (SAV.Place.finite u).Completion →ₐ[E] (SAV.Place.finite w).Completion),
+        Continuous θ →
+          (ofTC (𝒞.𝒥 b).J).map θ z =
+            baseChangePointEquiv (ofTC (𝒞.𝒥 b).J) _ (hJ ▸ L.y w) := by
+  sorry
+
 open Classical TauCeti.AlgebraicGeometry in
 /-- **Values** (draft Theorem 7.5, layerfinite.tex l.231–232 and l.243–245; the marks over `E` as
 in cutjoint.tex l.141–144 and l.163–173). Let `L` be as in `exists_levelSpace_logInSpan`, and let
@@ -6853,7 +7126,8 @@ for `w ∣ u` all come from one point `z_u ∈ F_b(E_u)`. Put
 (`hψ`), and `β` is continuous on `K_w` (`IsIntegralLocalEmbedding`), so `β` matches the
 coordinate `σ` of `Q₀`. Without `hE` this fails (see `exists_levelSpace_logInSpan`).
 
-This needs further decomposition. -/
+Proof: from `exists_point_completion_eq_localValue`, `exists_point_tensor_padic`,
+`MarkedPlace.reduce_eq_reduce` and `exists_levelCoord_map_eq_of_mark`. -/
 theorem exists_levelMap_eq_image (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) {f : GK K F → Pi1 K F} (hcont : Continuous f)
     (hres : ∀ g, pi1Res K F (f g) = g)
@@ -6891,7 +7165,51 @@ theorem exists_levelMap_eq_image (ci : ClassicalInputs) (hF : IsCurveFunctionFie
               fun _ _ ↦ .all _ _) (W.pointEquiv ℚ_[ℓ] Q₀) =
             AV.homPoint (ofTCHom a) _
               (baseChangePointEquiv (ofTC (𝒞.𝒥 b).J) _ (hJ ▸ L.y w)) := by
-  sorry
+  -- The local values come from one point `Z` of `J_b` over `E ⊗ ℚ_ℓ`.
+  choose zU hzU using fun u ↦
+    D.exists_point_completion_eq_localValue ci hF hg hcont hres hab p 𝒞 b L hU hJ hE u
+  obtain ⟨Z, hZ⟩ := exists_point_tensor_padic (K := K) (X := ofTC (𝒞.𝒥 b).J) ℓ zU
+  have hloc (w : HeightOneSpectrum (𝓞 K)) (ι : ℚ_[ℓ] →+* (SAV.Place.finite w).Completion)
+      (hι : Continuous ι) :
+      (ofTC (𝒞.𝒥 b).J).map (Algebra.TensorProduct.lift (Algebra.ofId E _) ι.toRatAlgHom
+        fun _ _ ↦ .all _ _) Z = baseChangePointEquiv (ofTC (𝒞.𝒥 b).J) _ (hJ ▸ L.y w) := by
+    obtain ⟨u, θ, hθ, h⟩ := hZ w ι hι
+    rw [h, hzU u w θ hθ]
+  -- Step 6: `Q₀` is the image of `Z` under `a`, through `B(ℚ_ℓ) = F_b(E ⊗ ℚ_ℓ)`.
+  have hWQ : W.pointEquiv ℚ_[ℓ] ((W.pointEquiv ℚ_[ℓ]).symm (AV.homPoint (ofTCHom a) _ Z)) =
+      AV.homPoint (ofTCHom a) _ Z := AddEquiv.apply_symm_apply _ _
+  refine ⟨(W.pointEquiv ℚ_[ℓ]).symm (AV.homPoint (ofTCHom a) _ Z), ?_, fun w _ ι hι ↦ ?_⟩
+  swap
+  · rw [hWQ, ← homPoint_map, hloc w ι hι]
+  -- The image of `ker ψ` is the base change of `Q₀`, coordinate by coordinate.
+  have : IsScalarTower ℚ (AlgebraicClosure ℚ) (PadicAlgCl ℓ) :=
+    IsScalarTower.of_algebraMap_eq' (RingHom.ext_rat _ _)
+  rw [levelMap_ker_eq_image j _ s W P' ψ hψ]
+  refine congrArg AV.image (levelPoint_map_eq_toBaseChange j _ s W P' ψ hψ
+    (algebraMap ℚ_[ℓ] (PadicAlgCl ℓ)).toRatAlgHom _ fun σ ↦ ?_)
+  obtain ⟨w, Z', g, β, hgU, hβ, hψg⟩ := hmk (coordOf j σ)
+  -- Step 3: the reduction of the generic value at the mark `Z'` is the local value at `w`.
+  have hred : PointKummer.reduce ((ofTC (𝒞.𝒥 b).J).baseChange K) Z'.r (hJ ▸ L.a) =
+      ((ofTC (𝒞.𝒥 b).J).baseChange K).toGeom _ (hJ ▸ L.y w) := by
+    have key : ∀ (J₁ : SAV.AbVar K) (h : J₁ = (ofTC (𝒞.𝒥 b).J).baseChange K)
+        (a₁ : J₁.Point (Ω F)) (y₁ : J₁.Point (SAV.Place.finite w).Completion),
+        (∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ L.U →
+          J₁.map (σ.toAlgHom.restrictScalars K) a₁ = a₁) →
+        (∃ Z : MarkedPlace φ f (SAV.Place.finite w),
+          PointKummer.reduce J₁ Z.r a₁ = J₁.toGeom _ y₁) →
+        PointKummer.reduce ((ofTC (𝒞.𝒥 b).J).baseChange K) Z'.r (h ▸ a₁) =
+          ((ofTC (𝒞.𝒥 b).J).baseChange K).toGeom _ (h ▸ y₁) := by
+      intro J₁ h a₁ y₁ hfix ⟨Zw, hZw⟩
+      subst h
+      exact (MarkedPlace.reduce_eq_reduce (U := (L.U : Subgroup (Pi1 K F))) Z' Zw _
+        L.pointed hfix).trans hZw
+    exact key L.J hJ L.a (L.y w) L.fixed (L.specializes w)
+  -- Steps 1–2 and 4–6 at the coordinate `σ`.
+  obtain ⟨ι, hι, -⟩ := exists_padic_of_norm_lt_one ℓ w hβ.norm_natCast_lt_one
+  rw [hWQ]
+  exact exists_levelCoord_map_eq_of_mark j _ s σ ψ hψ (ofTCHom a) (P' _) (hJ ▸ L.a) (hP' _) Z' g
+    (L.map_valueE _ hJ g (show (g : Pi1 K F) ∈ (L.U : Subgroup (Pi1 K F)) from hU ▸ hgU)) hβ
+    hψg _ hred Z ι hι (hloc w ι hι)
 
 open TauCeti.AlgebraicGeometry in
 /-- **The test at level `b` gives the logarithm condition on the cover space** (draft Theorem 7.5,
