@@ -1,3 +1,4 @@
+import OAI.AlgebraicGeometry.FunctionFieldBSD.AbelianVarieties.Degree
 import OAI.AlgebraicGeometry.FunctionFieldBSD.AbelianVarieties.DualProof
 import OAI.AlgebraicGeometry.FunctionFieldBSD.AbelianVarieties.Image
 import OAI.AlgebraicGeometry.FunctionFieldBSD.AbelianVarieties.IsogenyProof
@@ -59,21 +60,26 @@ lemma IsAbPart.base {C E : AGp (Sp k)} {i : C ⟶ E} (h : IsAbPart i) {u : Sp K 
   closed := MorphismProperty.of_isPullback (a.comm_liftMap b i).alg.pb h.closed
   surj := MorphismProperty.of_isPullback (a.comm_liftMap b i).alg.pb h.surj
 
+/-- A map from a reduced scheme to a group factors through its abelian part. -/
+lemma IsAbPart.exists_alg_lift {C D : AGp (Sp k)} {i : C ⟶ D} (hi : IsAbPart i)
+    {Z : SchFT k} [IsReduced Z.X] (φ : Z ⟶ D.alg) : ∃ a : Z ⟶ C.alg, a ≫ i.alg = φ := by
+  have := hi.closed
+  have := hi.surj
+  have : IsIso (pullback.fst φ.hom i.alg.hom) :=
+    isIso_of_isClosedImmersion_of_surjective _
+  let l := inv (pullback.fst φ.hom i.alg.hom) ≫ pullback.snd φ.hom i.alg.hom
+  have hl : l ≫ i.alg.hom = φ.hom := by
+    dsimp only [l]
+    rw [Category.assoc, ← pullback.condition, IsIso.inv_hom_id_assoc]
+  exact ⟨⟨l, by rw [← i.alg.over, ← Category.assoc, hl, φ.over]⟩, SFT.Hom.ext hl⟩
+
 /-- Abelian varieties are reduced, so maps to `E` lift through `C`. -/
 lemma IsAbPart.factor {C E B : AGp (Sp k)} {i : C ⟶ E} (h : IsAbPart i) (hB : B.AbVar)
     (φ : B ⟶ E) : ∃ φ' : B ⟶ C, φ' ≫ i = φ := by
   have := h.closed
-  have := h.surj
   have := hB.smooth
   have : IsReduced B.alg.X := Smooth.isReduced B.alg.π
-  have : IsIso (pullback.fst φ.alg.hom i.alg.hom) :=
-    isIso_of_isClosedImmersion_of_surjective _
-  let l := inv (pullback.fst φ.alg.hom i.alg.hom) ≫ pullback.snd φ.alg.hom i.alg.hom
-  have hl : l ≫ i.alg.hom = φ.alg.hom := by
-    dsimp only [l]
-    rw [Category.assoc, ← pullback.condition, IsIso.inv_hom_id_assoc]
-  let q : B.alg ⟶ C.alg := ⟨l, by rw [← i.alg.over, ← Category.assoc, hl, φ.alg.over]⟩
-  have hq : q ≫ i.alg = φ.alg := SFT.Hom.ext hl
+  obtain ⟨q, hq⟩ := h.exists_alg_lift φ.alg
   have hadd : B.IsAdditive C q :=
     IsAdditive.of_comp q i.alg (alg_isAdditive i) (by rw [hq]; exact alg_isAdditive φ)
   exact ⟨B.ofAlg C q hadd, alg_injective (by erw [comp_alg, ofAlg_alg, hq])⟩
@@ -270,6 +276,225 @@ theorem pointed_albanese [GeometricallyConnected X.π] {E C J : AGp (Sp k)}
       ∀ f : X ⟶ A.alg, x ≫ f = A.zeroHom → ∃! ψ : J ⟶ A, b ≫ ψ.alg = f := by
   obtain ⟨b, hb, _, hfac⟩ := pointed_albanese_with_family r hi q
   exact ⟨b, hb, hfac⟩
+
+section AbelMap
+
+/-- If the inclusion of the abelian part has a section as a morphism of schemes, it is an
+isomorphism, so the group is an abelian variety. -/
+private theorem IsAbPart.abVar_of_section {C D : AGp (Sp k)} {i : C ⟶ D}
+    (hi : IsAbPart i) (s : D.alg ⟶ C.alg)
+    (hs : s ≫ i.alg = 𝟙 D.alg) : D.AbVar := by
+  have := hi.closed
+  have hs' : s.hom ≫ i.alg.hom = 𝟙 D.alg.X := by
+    have h := congrArg SFT.Hom.hom hs
+    rwa [SFT.comp_hom, SFT.id_hom] at h
+  have hinv : i.alg.hom ≫ s.hom = 𝟙 C.alg.X := by
+    apply (cancel_mono i.alg.hom).mp
+    rw [Category.assoc, hs', Category.comp_id, Category.id_comp]
+  have : IsIso i.alg.hom := ⟨⟨s.hom, hinv, hs'⟩⟩
+  have := SFT.isIso_of_hom i.alg
+  have := isIso_of_alg i
+  exact hi.ab.iso (asIso i)
+
+/-- Let `D` with the family `P` represent `Pic⁰` of a smooth pointed scheme `(Y, q)`, and let
+`α : Y → D` be a pointed map. If `P` is the restriction along `α` of a family `R` on `D × D`
+that is algebraically trivial on the fibres and trivial along zero, then `D` is an abelian
+variety.
+
+Let `i : C → D` be the abelian part and `J` the dual of `C`. The map `α` factors as `i ∘ a`,
+since `Y` is reduced. Pullback along `a` is a homomorphism `ψ : J → D`, and the restriction of
+`R` along `i` is classified by a map `θ : D → J`. Then `ψ ∘ θ` classifies the restriction of `R`
+along `α`, which is `P`, so `ψ ∘ θ = 1`. As `ψ` factors through `i`, the closed immersion `i`
+has a section. -/
+theorem abVar_of_restrictLine_eq {Y : SchFT k} [Smooth Y.π] {q : star k ⟶ Y}
+    {D : AGp (Sp k)} [IsProper D.alg.π] [GeometricallyConnected D.alg.π]
+    {P : Lines Y (PicCore.over D.alg)} (r : RepresentsZero Y q D P)
+    {α : Y ⟶ D.alg} (hα : q ≫ α = D.zeroHom)
+    {R : Lines D.alg (PicCore.over D.alg)} (hb : PicCore.Based D.alg D.zeroHom R)
+    (hn : PicCore.Neutral D.alg R) (h : restrictLine α R = P) : D.AbVar := by
+  obtain ⟨C, i, hi⟩ := exists_abPart D
+  -- `Y` is reduced, so `α` factors through the abelian part.
+  have : IsReduced Y.X := Smooth.isReduced Y.π
+  obtain ⟨a, ha⟩ := hi.exists_alg_lift α
+  have ha₀ : q ≫ a = C.zeroHom := by
+    have := hi.closed
+    have e : (q ≫ a) ≫ i.alg = C.zeroHom ≫ i.alg := by
+      rw [Category.assoc, ha, hα, zeroHom_comp]
+    have e' := congrArg SFT.Hom.hom e
+    apply SFT.Hom.ext
+    apply (cancel_mono i.alg.hom).mp
+    simpa only [SFT.comp_hom] using e'
+  obtain ⟨J, Q, hJ, s⟩ : ∃ (J : AGp (Sp k)) (Q : Lines C.alg (PicCore.over J.alg)),
+      J.AbVar ∧ RepresentsZero C.alg C.zeroHom J Q := by
+    obtain ⟨J, Q, d⟩ := DualTheory.exists_dual hi.ab
+    exact ⟨J, Q, d.right, d.rep⟩
+  -- Pullback along `a` gives `ψ : J ⟶ D`, which factors through `i`.
+  obtain ⟨ψ, hψ₀⟩ := s.exists_compatible r ha₀
+  have hψ : specializeLine Y (toOver ψ.alg) P = restrictLine a Q := hψ₀
+  obtain ⟨ψ', hψ'⟩ := hi.factor hJ ψ
+  have hfac : ψ'.alg ≫ i.alg = ψ.alg := by rw [← hψ', comp_alg]
+  -- The restriction of `R` along `i` is classified by `θ : D ⟶ J`.
+  obtain ⟨θ₀, hθ₀, -⟩ := s.universal (restrictLine i.alg R)
+    (PicCore.Neutral.restrict hn i.alg) (PicCore.Based.restrict (zeroHom_comp i) hb)
+  let θ : D.alg ⟶ J.alg := ⟨θ₀.left, Over.w θ₀⟩
+  have hθ : specializeLine C.alg (toOver θ) Q = restrictLine i.alg R := hθ₀
+  -- `θ ≫ ψ` classifies `P`, so it is the identity.
+  have hid : θ ≫ ψ.alg = 𝟙 D.alg := by
+    apply rep_inj r
+    change specializeLine Y (toOver θ ≫ toOver ψ.alg) P = _
+    rw [← specializeLine_specializeLine, hψ, specialize_restrict, hθ,
+      restrictLine_restrictLine, ha, h]
+    exact (specializeLine_id P).symm
+  -- Hence `θ ≫ ψ'` is a section of `i`.
+  refine hi.abVar_of_section (θ ≫ ψ'.alg) ?_
+  rw [Category.assoc, hfac, hid]
+
+/-- Let `D` and `J` be dual abelian varieties. If `θ : D ⟶ J` has a section `φ : J ⟶ D`, then
+`φ` is a two-sided inverse of `θ`. Since `D` and `J` have the same dimension, both maps are
+isogenies, and their degrees have product one. -/
+private theorem comp_eq_id_of_isDual {D J : AGp (Sp k)} {Q : Bi D J} (hQ : IsDual D J Q)
+    {θ : D ⟶ J} {φ : J ⟶ D} (h : φ ≫ θ = 𝟙 J) : θ ≫ φ = 𝟙 D := by
+  have hdim : J.dim = D.dim := DualTheory.dim hQ
+  -- `θ` is surjective, since it has a section
+  have hs : Surjective (φ ≫ θ).alg.hom := by
+    rw [h, AGp.id_alg, SFT.id_hom]
+    infer_instance
+  rw [AGp.comp_alg, SFT.comp_hom] at hs
+  have hθs : Surjective θ.alg.hom := Surjective.of_comp φ.alg.hom θ.alg.hom
+  have hθ : AGp.Isogeny θ :=
+    IsogenyTheory.of_surjective hQ.left hQ.right θ hθs hdim.ge
+  -- `φ` is finite, since `φ ≫ θ` is finite and `θ` is separated
+  have := hθ.finite
+  have hf : IsFinite (φ ≫ θ).alg.hom := by
+    rw [h, AGp.id_alg, SFT.id_hom]
+    infer_instance
+  rw [AGp.comp_alg, SFT.comp_hom] at hf
+  have hφf : IsFinite φ.alg.hom := IsFinite.of_comp φ.alg.hom θ.alg.hom
+  have hφ : AGp.Isogeny φ :=
+    IsogenyTheory.of_finite hQ.right hQ.left φ hφf hdim.ge
+  -- the degrees multiply to one, so `θ` is an isomorphism
+  have hdeg : φ.degree * θ.degree = 1 := by
+    rw [← hφ.degree_comp hθ, h]
+    exact (AGp.Isogeny.of_isIso (𝟙 J)).isIso_iff.mp inferInstance
+  have : IsIso θ := hθ.isIso_iff.mpr (Nat.dvd_one.mp (Dvd.intro_left φ.degree hdeg))
+  rw [← cancel_mono θ, Category.assoc, h, Category.comp_id, Category.id_comp]
+
+/-- An abelian variety is its own abelian part. -/
+private lemma isAbPart_id {D : AGp (Sp k)} (hD : D.AbVar) : IsAbPart (𝟙 D) := by
+  refine ⟨hD, ?_, ?_⟩ <;> rw [AGp.id_alg, SFT.id_hom] <;> infer_instance
+
+/-- Suppose that `α` sends the base point to zero and that, for every dual `J` of `Pic⁰`, the
+pointed map `Y ⟶ J` classified by the transposed universal family factors through `α`. Then `α`
+has the pointed Albanese property. The factorization `θ : D ⟶ J` has a section by the Albanese
+property of `J`, so it is an isomorphism, and the universal property transfers along it. -/
+private theorem existsUnique_comp_eq_of_factor {Y : SchFT k} [GeometricallyConnected Y.π]
+    {q : star k ⟶ Y} {D : AGp (Sp k)} {P : Lines Y (PicCore.over D.alg)}
+    (r : RepresentsZero Y q D P) (hD : D.AbVar) {α : Y ⟶ D.alg} (hα : q ≫ α = D.zeroHom)
+    (h : ∀ (J : AGp (Sp k)) (Q : Bi D J), IsDual D J Q → ∀ b : Y ⟶ J.alg, q ≫ b = J.zeroHom →
+      specializeLine D.alg (toOver b) Q = (pullbackSymmetry D.alg.π Y.π).hom.picMap P →
+        ∃ θ : D ⟶ J, α ≫ θ.alg = b) :
+    ∀ A : AGp (Sp k), A.AbVar → ∀ f : Y ⟶ A.alg, q ≫ f = A.zeroHom →
+      ∃! ψ : D ⟶ A, α ≫ ψ.alg = f := by
+  obtain ⟨J, Q, hQ⟩ := DualTheory.exists_dual hD
+  obtain ⟨b, hb0, hb, hfac⟩ := pointed_albanese_with_family r (isAbPart_id hD) hQ
+  have hid : specializeLine Y (toOver (𝟙 D : D ⟶ D).alg) P = P := by
+    rw [AGp.id_alg]
+    exact specializeLine_id _
+  have hP := congrArg (pullbackSymmetry D.alg.π Y.π).hom.picMap hid
+  obtain ⟨θ, hθ⟩ := h J Q hQ b hb0 (hb.trans hP)
+  obtain ⟨φ, hφ, -⟩ := hfac D hD α hα
+  have hφ' : b ≫ φ.alg = α := hφ
+  -- `φ ≫ θ` and `𝟙 J` both fix `b`, so they agree
+  have h₁ : b ≫ (φ ≫ θ).alg = b := by
+    rw [AGp.comp_alg, ← Category.assoc, hφ', hθ]
+  have h₂ : b ≫ (𝟙 J : J ⟶ J).alg = b := by
+    rw [AGp.id_alg, Category.comp_id]
+  have hφθ : φ ≫ θ = 𝟙 J := (hfac J hQ.right b hb0).unique h₁ h₂
+  have hθφ : θ ≫ φ = 𝟙 D := comp_eq_id_of_isDual hQ hφθ
+  -- Transfer the universal property of `b` along `θ`
+  intro A hA f hf
+  obtain ⟨g, hg, huniq⟩ := hfac A hA f hf
+  have hg' : b ≫ g.alg = f := hg
+  have hθg : α ≫ (θ ≫ g).alg = f := by
+    rw [AGp.comp_alg, ← Category.assoc, hθ, hg']
+  refine ⟨θ ≫ g, hθg, fun ψ hψ ↦ ?_⟩
+  have hψ' : α ≫ ψ.alg = f := hψ
+  have hφψ : b ≫ (φ ≫ ψ).alg = f := by
+    rw [AGp.comp_alg, ← Category.assoc, hφ', hψ']
+  rw [← huniq (φ ≫ ψ) hφψ, ← Category.assoc, hθφ, Category.id_comp]
+
+/-- The line bundle class on the square of a commutative group scheme associated to `M`,
+given by `m^* M - p₁^* M - p₂^* M` for the group law `m`. -/
+noncomputable def polarLine (D : AGp (Sp k)) (M : D.alg.X.Pic) :
+    Lines D.alg (PicCore.over D.alg) :=
+  Scheme.Hom.picMap (X := pullback D.alg.π D.alg.π) D.addHom.hom M -
+    (pullback.fst D.alg.π D.alg.π).picMap M - (pullback.snd D.alg.π D.alg.π).picMap M
+
+private lemma eval_polarLine {D : AGp (Sp k)} (M : D.alg.X.Pic) {W : Scheme.{0}}
+    {s : W ⟶ Sp k} (x y : Sec D s) :
+    Bi.eval (polarLine D M) x y =
+      (x + y).hom.picMap M - x.hom.picMap M - y.hom.picMap M := by
+  rw [Bi.eval, polarLine, map_sub, map_sub, Scheme.Hom.picMap_picMap,
+    Scheme.Hom.picMap_picMap, Scheme.Hom.picMap_picMap, Sec.hom_tup,
+    pullback.lift_fst, pullback.lift_snd]
+  rfl
+
+private lemma swapLines_polarLine (D : AGp (Sp k)) (M : D.alg.X.Pic) :
+    swapLines (polarLine D M) = polarLine D M := by
+  rw [← biSwap_eq (A := D) (D := D)]
+  apply Bi.ext
+  intro W s x y
+  rw [Bi.eval_swap, eval_polarLine, eval_polarLine, add_comm y x, sub_right_comm]
+
+private lemma exists_specializeLine_eq_polar {D J : AGp (Sp k)} {Q : Bi D J}
+    (hQ : IsDual D J Q) (M : D.alg.X.Pic) :
+    ∃ θ : D ⟶ J, specializeLine D.alg (toOver θ.alg) Q = polarLine D M := by
+  obtain ⟨θ, hθ⟩ := DualTheory.polar hQ M
+  refine ⟨θ, ?_⟩
+  rw [← Bi.pull_right]
+  apply Bi.ext
+  intro W s x y
+  rw [Bi.eval_pull, Sec.map_id, hθ, eval_polarLine]
+
+/-- **The pointed Albanese property from a polar family.** Let `D` with the family `P` represent
+`Pic⁰` of `(Y, q)`, and let `α : Y ⟶ D` send `q` to zero. If `α` pulls the family
+`m^* M - p₁^* M - p₂^* M` of a line bundle class `M` on `D` back to `P`, then `α` has the pointed
+Albanese property. The family is symmetric, so for every dual `J` of `D` the homomorphism `D ⟶ J`
+that classifies it carries `α` to the pointed map `Y ⟶ J`
+(cf. Milne, *Jacobian Varieties*, Proposition 6.1 and Theorem 6.6). -/
+theorem pointed_albanese_of_polar {Y : SchFT k} [Smooth Y.π] [GeometricallyConnected Y.π]
+    {q : star k ⟶ Y} {D : AGp (Sp k)} [IsProper D.alg.π] [GeometricallyConnected D.alg.π]
+    {P : Lines Y (PicCore.over D.alg)} (r : RepresentsZero Y q D P) {α : Y ⟶ D.alg}
+    (hα : q ≫ α = D.zeroHom) (M : D.alg.X.Pic)
+    (hR : restrictLine α (polarLine D M) = P) :
+    ∀ A : AGp (Sp k), A.AbVar → ∀ f : Y ⟶ A.alg, q ≫ f = A.zeroHom →
+      ∃! ψ : D ⟶ A, α ≫ ψ.alg = f := by
+  let R := polarLine D M
+  have hs : swapLines (X := D.alg) (Y := D.alg) R = R := swapLines_polarLine D M
+  -- `R` is trivial on `{0} × D`, because `P` is trivial on `{q} × D`
+  have hb : Based D.alg D.zeroHom R := by
+    rw [based_iff, ← hα, ← atBase_restrict, show restrictLine α R = P from hR]
+    exact r.based
+  -- By symmetry `R` is trivial on `D × {0}`, so it is algebraically trivial on the fibres
+  have h0 : atRat D.zeroHom R = 0 := by
+    have h := atRat_swap (X := D.alg) (Y := D.alg) D.zeroHom R
+    rw [hs] at h
+    exact h.trans hb
+  have hn : Neutral D.alg R := neutral_of_conn (y := D.zeroHom) h0
+  have hD : D.AbVar := abVar_of_restrictLine_eq r hα hb hn hR
+  refine existsUnique_comp_eq_of_factor r hD hα fun J Q hQ b _ hb' ↦ ?_
+  have hbP : specializeLine D.alg (toOver b) Q = swapLines P := hb'
+  obtain ⟨θ, hθ⟩ : ∃ θ : D ⟶ J, specializeLine D.alg (toOver θ.alg) Q = R :=
+    exists_specializeLine_eq_polar hQ M
+  -- `α ≫ θ` and `b` classify the same family on `D × Y`
+  have h₁ : specializeLine D.alg (toOver (α ≫ θ.alg)) Q = specializeLine D.alg (toOver α) R := by
+    rw [← hθ]
+    exact (specializeLine_specializeLine (X := D.alg) (toOver α) (toOver θ.alg) Q).symm
+  have h₂ : swapLines P = specializeLine D.alg (toOver α) R := by
+    rw [← hR, swap_restrict, hs]
+  exact ⟨θ, rep_inj hQ.rep (h₁.trans (h₂.symm.trans hbP.symm))⟩
+
+end AbelMap
 
 open scoped CategoryTheory.MonObj
 

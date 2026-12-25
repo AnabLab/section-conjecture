@@ -1,5 +1,5 @@
-import SectionConjecture.PartI.SplitNear.AbelImage
-import SectionConjecture.PartI.SplitNear.FormalBall
+import SectionConjecture.PartI.SplitNear.DiskEval
+import SectionConjecture.PartI.SplitNear.DiskPoints
 
 /-!
 # The division model over the disk (#1592)
@@ -26,6 +26,8 @@ variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [Algebra ℚ_[p] k]
   [FiniteDimensional ℚ_[p] k] [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
   {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
 
+-- The statement alone takes about half of the default heartbeat budget to elaborate.
+set_option maxHeartbeats 400000 in
 /-- **The disk in the division model** (draft §4 l.252–266). Let `p` be odd, `x' ∈ X(K'_0)` and
 `u'' ∈ J(K'_0)` with `ι(x') = [p^b] u''`, and `x ∈ X(K')` with `ι(x) ≡ ι(x')` modulo
 `p^{b+s+1}` on `𝒜`, `s ≥ 1`. Let `E ⊇ K'` be finite, `R = O_E[[w]]`, and `𝔇 = R[1/p]` the
@@ -45,7 +47,8 @@ substituting `pX` and dividing by `p` the terms of degree `j ≥ 2` have valuati
 `j − 1 − v_p(j) ≥ 1`). Then `[p^b] u_D = ι(x_D)`, `u_D(0) = u''`, and `u_D − u''` lies in the
 `p`-ball over `R`, so its value at `c` lies in the `p`-ball over `O_{ℂ_p}`.
 
-Needs further decomposition. -/
+Proof: from `exists_disk_evals` (`SplitNear/DiskEval.lean`) and `exists_disk_points`
+(`SplitNear/DiskPoints.lean`), with `c = p^s`. -/
 theorem exists_disk_division (hp : p ≠ 2) (hg : 2 ≤ (ofTC 𝒥.J).dimNat)
     (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
     {b s : ℕ} (hs : 1 ≤ s) (K' : IntermediateField k ℂ_[p]) (hK' : FiniteDimensional k K')
@@ -80,6 +83,18 @@ theorem exists_disk_division (hp : p ≠ 2) (hg : 2 ≤ (ofTC 𝒥.J).dimNat)
           ((ofTC 𝒥.J).map (e₁.restrictScalars k) uD) =
         𝒢.jac.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p)})
           ((ofTC 𝒥.J).map (maxUnramified p k K').val u'') := by
-  sorry
+  -- Only the finiteness of the larger field `E` enters the proof.
+  have _ := hK'
+  have hps : ‖(p : ℂ_[p]) ^ s‖ = (p : ℝ) ^ (-(s : ℤ)) := by
+    rw [norm_pow, norm_natCast_p, zpow_neg, zpow_natCast, inv_pow]
+  have hps1 : ‖(p : ℂ_[p]) ^ s‖ < 1 := by
+    rw [hps, zpow_neg, zpow_natCast]
+    exact inv_lt_one_of_one_lt₀
+      (one_lt_pow₀ (by exact_mod_cast (Fact.out : p.Prime).one_lt) (by omega))
+  obtain ⟨i, e₀, e₁, hi, he₀, he₁, hX₀, hX₁, he₀X, he₀', he₁X, he₁'⟩ :=
+    exists_disk_evals p E 𝔇 h𝔇 hps1
+  obtain ⟨xD, uD, h₁, h₂, h₃, h₄, h₅⟩ :=
+    exists_disk_points p 𝒥 z hp hg 𝒢 K' x' u'' hu'' x hx hE hKE hi e₀ e₁ he₀ he₁ hX₀ hX₁
+  exact ⟨_, e₀, e₁, xD, uD, hps.le, he₀X, he₀', he₁X, he₁', h₁, h₂, h₃, h₄, h₅⟩
 
 end SectionConjecture.SplitLocal

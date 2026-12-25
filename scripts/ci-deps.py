@@ -274,8 +274,8 @@ def sources():
     if not os.path.exists(LEFT_OUT):
         return 0
     left = {}  # module -> (package, file); a package may have several source folders
-    folders = {}
-    for base, src in extra.source_dirs():
+    folders, dirs = {}, extra.source_dirs()
+    for base, src in dirs:
         name = os.path.relpath(base, extra.PACKAGES).split(os.sep)[0]
         folders.setdefault(name, []).append(os.path.relpath(src, os.path.join(extra.PACKAGES, name)))
     with open(LEFT_OUT) as f:
@@ -285,13 +285,27 @@ def sources():
                 rel = file if src == "." else file[len(src) + 1:] if file.startswith(src + "/") else None
                 if rel:
                     left.setdefault(rel[:-5].replace("/", "."), (name, file))
+
+    def not_compiled(module):
+        """The module's source file, if it is here without an .olean."""
+        path = module.replace(".", "/")
+        for base, src in dirs:
+            file = os.path.join(src, path + ".lean")
+            if os.path.exists(file):
+                built = os.path.exists(os.path.join(base, ".lake/build/lib/lean", path + ".olean"))
+                return None if built else file
+
     todo, seen, count = {i for found in extra.project().values() for i in found}, set(), 0
-    # What is there imports only what is there, so only the new files are read here.
-    while todo := {m for m in todo if m in left and m not in seen}:
+    # What is compiled imports only what is there. So only these files are read here: the new ones,
+    # and those that `slim` kept although nothing imports them, such as patched ones.
+    while todo := todo - seen:
         seen |= todo
-        packages = {}
+        packages, read = {}, []
         for m in todo:
-            packages.setdefault(left[m][0], []).append(left[m][1])
+            if m in left:
+                packages.setdefault(left[m][0], []).append(left[m][1])
+            elif file := not_compiled(m):
+                read.append(file)
         todo = set()
         for name, files in packages.items():
             package = os.path.join(extra.PACKAGES, name)
@@ -299,9 +313,10 @@ def sources():
             if files:
                 restore(package, files)
                 count += len(files)
-            for f in files:
-                with open(os.path.join(package, f), errors="replace") as text:
-                    todo |= set(extra.imports(text.read()))
+            read += [os.path.join(package, f) for f in files]
+        for file in read:
+            with open(file, errors="replace") as text:
+                todo |= set(extra.imports(text.read()))
     if count:
         print(f"fetched {count} source files that were left out")
     return count
