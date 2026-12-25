@@ -1,5 +1,6 @@
 import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.FlatMono
 import OAI.NumberTheory.Transcendence.Shared.SmoothNormal
+import SectionConjecture.Standard.ReducedCurveNormalLocus
 import SectionConjecture.Standard.ReducedCurvePicZero
 import TauCeti.FieldTheory.FunctionField.Basic
 
@@ -68,7 +69,9 @@ Searched Mathlib, TauCeti and openai/math. openai/math has the affine statement
 `AlgebraicGeometry/Divisors/LineBundles/Finite/BirationalCharts.lean`, but not for one component of
 a reducible scheme.
 
-This is the main difficulty of N6.3. -/
+This is the main difficulty of N6.3.
+
+Proof: from `isOpen_inter_closure_singleton` and `isIso_morphismRestrict_of_isIntegral`. -/
 theorem isOpenImmersion_restrict_of_normal {C Y : Scheme.{0}} [IsIntegral C]
     [IsLocallyNoetherian Y] (ν : C ⟶ Y) [IsFinite ν] {L : Type} [Field L] (ηC : Spec (.of L) ⟶ C)
     (hηC : Flat ηC) (hmono : Mono (ηC ≫ ν))
@@ -76,7 +79,52 @@ theorem isOpenImmersion_restrict_of_normal {C Y : Scheme.{0}} [IsIntegral C]
     (U : Y.Opens)
     (hU : ∀ x ∈ U, IsDomain (Y.presheaf.stalk x) ∧ IsIntegrallyClosed (Y.presheaf.stalk x)) :
     IsOpenImmersion (ν ∣_ U) := by
-  sorry
+  set ξ := (ηC ≫ ν).base (closedPoint L)
+  have hc : ν.base (genericPoint C) = ξ :=
+    congrArg ν.base (apply_closedPoint_eq_genericPoint ηC).symm
+  -- every point of the image of `ν` is a specialization of `ξ`
+  have hspec (x : C) : ξ ⤳ ν.base x := hc ▸ (genericPoint_specializes x).map ν.continuous
+  by_cases hξU : ξ ∉ U
+  · have : IsEmpty (ν ⁻¹ᵁ U) := ⟨fun x => hξU ((hspec x.1).mem_open U.isOpen x.2)⟩
+    infer_instance
+  rw [not_not] at hξU
+  -- the irreducible component `W` of `U` through `ξ`, an integral scheme
+  let W : Y.Opens :=
+    ⟨(U : Set Y) ∩ closure {ξ}, isOpen_inter_closure_singleton U (fun x hx => (hU x hx).1) hgen⟩
+  have hξW : ξ ∈ W := ⟨hξU, subset_closure rfl⟩
+  have : IrreducibleSpace W.toScheme := Subtype.irreducibleSpace
+    ⟨⟨ξ, hξW⟩, isIrreducible_singleton.closure.isPreirreducible.open_subset W.isOpen
+      Set.inter_subset_right⟩
+  have : IsReduced W.toScheme := by
+    have (x : W.toScheme) : IsDomain (W.toScheme.presheaf.stalk x) :=
+      have := (hU x.1 x.2.1).1
+      (W.stalkIso x).commRingCatIsoToRingEquiv.toMulEquiv.isDomain _
+    exact isReduced_of_isReduced_stalk _
+  have : IsIntegral W.toScheme := isIntegral_of_irreducibleSpace_of_isReduced _
+  have hgW : W.ι.base (genericPoint W.toScheme) = ξ := by
+    have : IsGenericPoint (⟨ξ, hξW⟩ : W.toScheme) ⊤ := by
+      rw [isGenericPoint_iff_specializes]
+      exact fun w => iff_of_true ((subtype_specializes_iff _ _).mpr
+        (specializes_iff_mem_closure.mpr w.2.2)) trivial
+    exact congrArg Subtype.val ((genericPoint_spec W.toScheme).eq this)
+  -- `ν` is birational onto `W`
+  have hfield : IsField (Y.presheaf.stalk ξ) := by
+    rw [← hgW]
+    exact MulEquiv.isField (Field.toIsField W.toScheme.functionField)
+      (W.stalkIso _).symm.commRingCatIsoToRingEquiv.toMulEquiv
+  have := isIso_stalkMap_genericPoint ν ηC hfield
+  have : IsIso (ν ∣_ W) :=
+    isIso_morphismRestrict_of_isIntegral ν W (hc.trans hgW.symm) fun x hx => (hU x hx.1).2
+  -- `ν⁻¹(U) = ν⁻¹(W)`, so `ν` over `U` is the isomorphism `ν ∣_ W` followed by `W ⊆ U`
+  have hpre : ν ⁻¹ᵁ U = ν ⁻¹ᵁ W :=
+    le_antisymm (fun x hx => ⟨hx, (hspec x).mem_closure⟩) fun x hx => hx.1
+  have key (V : C.Opens) (hV : V = ν ⁻¹ᵁ W) : IsOpenImmersion (V.ι ≫ ν) := by
+    subst hV
+    rw [← morphismRestrict_ι]
+    infer_instance
+  have := key _ hpre
+  rw [← morphismRestrict_ι] at this
+  exact IsOpenImmersion.of_comp _ U.ι
 
 /-- A reduced scheme of finite type over a perfect field is normal on a dense open subset, the
 smooth locus. -/
@@ -107,15 +155,6 @@ theorem exists_dense_normal {κ : Type} [Field κ] [PerfectField κ] {Y : SchFT 
     (U.toScheme.presheaf.stalk (z : U.toScheme))).toRingEquiv.trans
       (U.stalkIso z.1).commRingCatIsoToRingEquiv
   exact ⟨e₁.symm.toMulEquiv.isDomain _, .of_equiv e₁⟩
-
-/-- If `𝒪_{Y,x}` is a domain, then only one generic point of `Y` specializes to `x`. -/
-theorem eq_of_specializes_of_isDomain {Y : Scheme.{0}} {x a b : Y} [IsDomain (Y.presheaf.stalk x)]
-    (ha : a ⤳ x) (hb : b ⤳ x) (hga : ∀ z, z ⤳ a → z = a) (hgb : ∀ z, z ⤳ b → z = b) : a = b := by
-  have key (c) (hc : c ⤳ x) (hgc : ∀ z, z ⤳ c → z = c) :
-      (Y.fromSpecStalk x).base (genericPoint (Spec (Y.presheaf.stalk x))) = c := by
-    obtain ⟨p, rfl⟩ : c ∈ Set.range (Y.fromSpecStalk x) := Y.range_fromSpecStalk ▸ hc
-    exact hgc _ ((genericPoint_specializes p).map (Y.fromSpecStalk x).continuous)
-  exact (key a ha hga).symm.trans (key b hb hgb)
 
 /-- (N6.3 of the split of S1, #1977.) Let `Y` be a reduced proper scheme over an algebraically
 closed field `κ`, all of whose irreducible components have dimension `1`. Let `y_v : Spec L_v → Y`
