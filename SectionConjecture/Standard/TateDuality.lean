@@ -19,7 +19,7 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete
 import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
 import Mathlib.RepresentationTheory.Homological.ContCohomology.LowDegree
 import SectionConjecture.Standard.CycloLevels
-import SectionConjecture.Standard.FiniteLocalDuality
+import SectionConjecture.Standard.FiniteLocalDualityOne
 
 /-!
 # Local Tate duality and global reciprocity for `V_pA` (statements)
