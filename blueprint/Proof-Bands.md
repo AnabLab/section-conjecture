@@ -333,3 +333,43 @@ $$
  f(X)=3^L\alpha\big(3^b-(3-X)^b\big).
 $$
 It vanishes at zero and has constant jet $3^{L+b}\alpha$ modulo $(X-3)^b$. The two embeddings of $\mathbb Q(\alpha)$ taking $\alpha$ to the two roots preserve the same norm. Indeed $2$ is nonsquare modulo $3$, so for rational $r,s$ one has $|r+s\alpha|_3=\max(|r|_3,|s|_3)$ by reduction after scaling. The two jets have opposite nonzero values, even with arbitrarily small coefficients. A zero correction at one embedding would fail at the other for the same target. This example tests a weakened hypothesis. Fixing the coefficient field with its embedding as in §12 prevents the failure.
+
+## 15. Uniform error in the vertical coordinates
+
+[Trperiod 616–638 and 999–1006](../manuscript/trperiod.tex) uses multiplication in the extension on a small subgroup and division by a unit. On such a subgroup the logarithm gives the estimate in §12. There is also a proof using only the group disk already needed for the two division towers. It gives a constant independent of the division level and checks the sign when using the polynomial formulas.
+
+**The fixed data.** Use a representative from §14 and work in $\mathbb C_p$ at the specified embedding. Set $r=b_i$, $D=2^r$, $\alpha_i=k_i^{1+\gamma/8}$ and $\delta_i=\exp(-\alpha_i/2)$. For $0\le q\le r$ write $Q_q$ for the small $2^q$-division of $P$ and $Q'_q$ for that of $P_\varpi$. Here the subscript counts doubling steps. Thus $Q_0=P$, $Q_r$ is the local division of §12 and $Q'_r=Q_\varpi$. [Uniqueness on the ball](../SectionConjecture/LogBound/SmallDivision/Dyadic.lean) gives $[2]Q_{q+1}=Q_q$ and the same identity for the primed tower.
+
+Let $O$ be the affine origin chart. The finite set $s$ of [Disk.spans](../SectionConjecture/LogBound/SmallDivision/Disk.lean) generates its coordinate ring. [Selected.near](../SectionConjecture/LogBound/SpecializedProjection/Readings.lean) bounds the differences of the values of $s$ by $\delta_i$ for **every** $q$. All values have norm at most a fixed $M\ge1$ by the radius bound and the finitely many origin values. The undivided horizontal and vertical entries $z_0,v_0$ and $z'_0,v'_0$ differ by at most $\delta_i$ eventually, by [precise](../SectionConjecture/LogBound/SpecializedProjection/Uniform.lean) on the two fixed finite lists in [Ring.evaluate](../SectionConjecture/LogBound/Division/Common.lean). Only the local tuple uses the formula for the actual logarithm.
+
+**A polynomial on the graph of doubling.** The locus
+$$
+ \Gamma=\{(x,y)\in O\times O:[2]x=y\}
+$$
+is closed, by pulling back the diagonal of the separated variety $A$. In particular it is affine, even if $[2]$ does not preserve $O$. In its coordinate algebra use the universal pair $x,y$ and put
+$$
+ \iota C(x,y)=[2]l(x)-l(y).
+$$
+The right side projects to zero. [Family.kernel, injective and vector](../SectionConjecture/LogBound/Extension/Sections.lean) give a unique vector over this algebra whose value at every pair is the required discrepancy. Since the algebra is a quotient of the tensor product of the two chart algebras, each component of $C$ lifts to a fixed polynomial in the two copies of $s$. This avoids estimates for denominators of iterated division formulas.
+
+For those polynomials take $L$ to be the maximum of $1$ and $|c_a|_p M^{|a|-1}$ over all nonconstant monomials $c_a X^a$. Replacing one factor at a time and using the ultrametric inequality shows that the difference on two pairs at coordinate distance at most $\delta_i$ is bounded by $L\delta_i$. This argument uses no compactness of a ball in $\mathbb C_p$.
+
+**Propagation and sign.** Set $\iota E_q=[2^q]l(Q_q)-l(P)$ and similarly for $E'_q$. In the vector kernel,
+$$
+ E_0=0,\qquad E_{q+1}=E_q+2^q C(Q_{q+1},Q_q).
+$$
+Indeed insert and subtract $[2^q]l(Q_q)$ in the discrepancy at $q+1$. As $p$ is odd, $|2^q|_p=1$. Induction gives $\|E'_r-E_r\|_p\le L\delta_i$, with no factor of $r$. The [divided entries](../SectionConjecture/LogBound/Division/Relift.lean) are $z_0/D$ and $(v_0+E_r)/D$, so their errors satisfy the same bound. Adding $1$ preserves the differences.
+
+The shift $w$ of [Formula.Computes](../SectionConjecture/LogBound/Division/Formula.lean) satisfies $\iota w=l(P)-[D]l(Q_r)$ at this pair, so the vertical numerator in these variables is $v_0-w$. The [doubling formula](../SectionConjecture/LogBound/Division/Doubling.lean) computes the shift in the other direction, starting at the divided point and taking the outer shift plus twice the inner one. The two recursions agree after reversing the order and changing sign.
+
+For a sign check take the split additive extension with $l(x)=(x,x^2)$. Then $C(x,2x)=-2x^2$ and $E_r=(1/D-1)P^2$. For $P=1$, $D=2$ this is $2$ modulo $5$, whereas $w$ is $3$. This tests the kernel identity independently of the geometry of $A$.
+
+**One correction per ordinary entry.** For other fixed regular group coordinates use the same polynomial estimate in $s$, enlarging $L$ once. By [trperiod 808–855, 875–877 and 935–939](../manuscript/trperiod.tex) the series for the local tuple takes the required value at $\theta$ and has the stated truncation error. Thus for each ordinary slot $f$ other than $y'$ choose
+$$
+ e_f^*=X_{\varpi,f}-\sum_{j=0}^{k_i^2}a_{f,j}\theta^j,\qquad
+ |e_f^*|_p\le\max\{L\delta_i,|\theta|_p^{k_i^2+1}\}
+ \le\exp(-k_i^{1+c''})
+$$
+eventually for any fixed $0<c''<\min(1,\gamma/8)$. Here $X_{\varpi,f}$ is the actual divided sample entry, using the identification in §14. All these errors are fixed before varying $\Delta$.
+
+In implementing [trperiod 981–1009](../manuscript/trperiod.tex), select the errors of the designated étale coordinates from that same tuple for the inverse chart. The remaining Lie entries are independent scalar slots. The $y'$ slots instead use the actual displaced section on both sides. A construction specifying only the errors in the inverse chart still owes the other ordinary entries and their identification with the arguments of the scalar gates.
