@@ -6,6 +6,7 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
 import SectionConjecture.PartI.LocalPDOpenFinite
 import SectionConjecture.PartI.GeomProPOpenCohomology
 import SectionConjecture.PartI.LocalPDOpenTop
+import SectionConjecture.PartI.LocalCoverTate
 import SectionConjecture.PartI.LocalPDOpenEdge
 import SectionConjecture.PartI.GeomProPOpenDuality
 import SectionConjecture.PartI.GeomProPOpenAction
@@ -1073,7 +1074,72 @@ theorem eq_zero_of_forall_conjAction_H1_geomSub (hF : IsCurveFunctionField K F)
       (hα : ∀ d, inclOpen p π k ι U (α d) = u⁻¹ * inclOpen p π k ι U d * u),
       (conjAction (inclOpen p π k ι U) (twistOpen p π k ι φ U 1) u α hα 1).hom x = x) :
     x = 0 := by
-  sorry
+  have : CompactSpace (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (CompactSpace Gal(AlgebraicClosure k/k))
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated (K := K) (F := F) p hF
+  have := compactSpace_outerPullback_localOuter p π k ι hF hπ
+  have := OuterPullback.t2Space (ρ.comp (π.comp (Standard.decompHom ι).toMonoidHom)) hD
+  have hV : IsOpen (geomSub p π k ι U : Set (GeomProP K F p)) :=
+    hU.preimage (OuterPullback.continuous_incl _)
+  have : CompactSpace (geomSub p π k ι U) :=
+    isCompact_iff_compactSpace.mp ((geomSub p π k ι U).isClosed_of_isOpen hV).isCompact
+  have hj : Topology.IsEmbedding (inclOpen p π k ι U) :=
+    ((inclOpen p π k ι U).continuous.isClosedEmbedding
+      (injective_inclOpen p π k ι hF hg U)).isEmbedding
+  have hjq := range_inclOpen_eq_ker_projOpen p π k ι U
+  -- `H¹(Δ_U, ℚ_p(1))` is self-dual, and dual to `T_p J` for the Jacobian `J` of the cover
+  obtain ⟨W, -, -, e, B, -, he, hB, hBχ⟩ :=
+    exists_H1_geomSub_selfDual p π k ι φ hF hg hπ hφ U hU
+  obtain ⟨L, hL, J, P, hspan, hsep, hP⟩ :=
+    exists_tatePairing_H1_geomSub p π k ι φ hF hg hπ U hU (inclOpen p π k ι U) fun _ ↦ rfl
+  by_contra hx0
+  -- the linear form `μ = B(x, ·)` is nonzero and `U` multiplies it by the cyclotomic character
+  obtain ⟨w, hw⟩ : ∃ w, B (e x) w ≠ 0 := by
+    by_contra! h
+    have h0 : B (e x) = B 0 := by rw [map_zero]; exact LinearMap.ext h
+    exact hx0 (e.map_eq_zero_iff.mp (hB h0))
+  let μ := (B (e x)).comp e.toLinearMap
+  have hμ0 : μ (e.symm w) ≠ 0 := by simpa [μ] using hw
+  have hμ (u : U) (y) : B (e x) (e ((conjAction (inclOpen p π k ι U) (twistOpen p π k ι φ U 1) u
+      (Standard.conjKer hj hjq u) (Standard.conjKer_spec hj hjq u) 1).hom y)) =
+      ((φ (OuterPullback.proj _ (u : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) *
+        B (e x) (e y) := by
+    have hα := Standard.conjKer_spec hj hjq u
+    have hxe : W.ρ (projOpen p π k ι U u) (e x) = e x :=
+      (he u _ hα x).symm.trans (congrArg e (hx u _ hα))
+    exact (congrArg₂ (fun a b ↦ B a b) hxe.symm (he u _ hα y)).trans
+      ((hBχ (projOpen p π k ι U u) (e x) (e y)).trans (congrArg (· * B (e x) (e y))
+        (coe_phi_eq_cyclotomicCharacter p k ι φ hφ (OuterPullback.proj _
+          (u : LocalGroup p ρ π k ι))).symm))
+  have hsurj (u : U) (z) : ∃ y, (conjAction (inclOpen p π k ι U) (twistOpen p π k ι φ U 1) u
+      (Standard.conjKer hj hjq u) (Standard.conjKer_spec hj hjq u) 1).hom y = z := by
+    have hinv (v : W.V) : W.ρ (projOpen p π k ι U u) (W.ρ (projOpen p π k ι U u)⁻¹ v) = v := by
+      change (W.ρ (projOpen p π k ι U u) * W.ρ (projOpen p π k ι U u)⁻¹) v = v
+      rw [← map_mul, mul_inv_cancel, map_one]
+      rfl
+    exact ⟨e.symm (W.ρ (projOpen p π k ι U u)⁻¹ (e z)), e.injective
+      ((he u _ (Standard.conjKer_spec hj hjq u) _).trans
+        ((congrArg (W.ρ (projOpen p π k ι U u)) (e.apply_symm_apply _)).trans (hinv _)))⟩
+  obtain ⟨c, t, hct⟩ := hspan μ
+  have hc0 : c ≠ 0 := fun hc ↦ hμ0 ((hct _).trans (by rw [hc, zero_mul]))
+  -- so `t` is fixed by `G_L`, hence zero by finiteness of local torsion
+  have hfix (u : U) : TateModule.map (J.map (IntermediateField.fixingSubgroupEquiv L
+      ⟨OuterPullback.proj _ (u : LocalGroup p ρ π k ι),
+        hL (Subgroup.mem_map_of_mem _ u.2)⟩).toAlgHom) t = t :=
+    apply_eq_self_of_pairing (fun u y ↦ (conjAction (inclOpen p π k ι U)
+      (twistOpen p π k ι φ U 1) u (Standard.conjKer hj hjq u) (Standard.conjKer_spec hj hjq u)
+        1).hom y) hsurj
+      (fun u ↦ ((φ (OuterPullback.proj _ (u : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]))
+      (fun u ↦ TateModule.map (J.map (IntermediateField.fixingSubgroupEquiv L
+        ⟨OuterPullback.proj _ (u : LocalGroup p ρ π k ι),
+          hL (Subgroup.mem_map_of_mem _ u.2)⟩).toAlgHom))
+      (fun y ↦ P y) (fun u ↦ hP u _ (Standard.conjKer_spec hj hjq u) _ fun _ ↦ rfl) hsep
+      (fun y ↦ B (e x) (e y)) hμ c hc0 t hct u
+  have ht0 : t = 0 := eq_zero_of_tateModule_fixed_of_isOpen ℓ L J (imageSub p π k ι U)
+    (isOpen_imageSub p π k ι U hU) hL t fun g hg ↦ by
+      obtain ⟨v, hv, rfl⟩ := hg
+      exact hfix ⟨v, hv⟩
+  exact hμ0 ((hct _).trans (by rw [ht0, map_zero, mul_zero]))
 
 include ℓ in
 /-- **The top graded piece is a line, reached by restriction** (draft §5, splitglobal.tex
