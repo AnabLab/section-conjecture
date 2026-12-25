@@ -2,6 +2,7 @@ import Mathlib.RingTheory.MvPowerSeries.Substitution
 import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.Trace.Defs
 import SectionConjecture.Foundations.CpExtensions
+import SectionConjecture.PartI.TracePowerSums
 
 /-!
 # Three estimates for the trace of a formal point
@@ -54,15 +55,17 @@ out: every element of the maximal ideal of `E` has valuation at least `1/e`.
 Proof in the manuscript: the polynomial `∏_τ (1 - τ(w) T)`, over the `E`-embeddings `τ` of
 `M`, has constant coefficient one and all other coefficients in the maximal ideal of `E`.
 So its negative logarithm `∑_j Tr_{M/E}(w^j) T^j / j` has coefficients of valuation at least
-`inf_{l ≥ 1} (l/e - v_p(l)) > -∞`. -/
+`inf_{l ≥ 1} (l/e - v_p(l)) > -∞`.
+
+Proof: from `norm_algebraMap_trace_pow_le`. -/
 theorem exists_norm_trace_pow_le {e : ℕ} (he : 0 < e) :
     ∃ C : ℝ, ∀ (E : Type) [Field E] [Algebra ℚ_[p] E] [FiniteDimensional ℚ_[p] E]
       [Algebra E ℂ_[p]] [IsScalarTower ℚ_[p] E ℂ_[p]],
       (∀ x : E, ‖algebraMap E ℂ_[p] x‖ < 1 → ‖algebraMap E ℂ_[p] x‖ ^ e ≤ ‖(p : ℚ_[p])‖) →
       ∀ (M : IntermediateField E ℂ_[p]) [FiniteDimensional E M] (w : M),
         ‖(w : ℂ_[p])‖ < 1 → ∀ j : ℕ, 0 < j →
-          ‖algebraMap E ℂ_[p] (Algebra.trace E M (w ^ j))‖ ≤ (p : ℝ) ^ C * ‖(j : ℚ_[p])‖ := by
-  sorry
+          ‖algebraMap E ℂ_[p] (Algebra.trace E M (w ^ j))‖ ≤ (p : ℝ) ^ C * ‖(j : ℚ_[p])‖ :=
+  ⟨e, fun _ _ _ _ _ _ hE M _ w hw _ hj ↦ norm_algebraMap_trace_pow_le p he hE M w hw hj⟩
 
 /-- **The degree induction** (`intnorms.tex`, lines 174–198). Let `ℓ = ∑ c_I X^I` be a
 `g`-tuple of power series over `ℂ_p` in `g` variables, with linear part `X` and
