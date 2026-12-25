@@ -52,7 +52,7 @@ Be quick. Don't request changes for matters of style alone: mention them, and ap
    ```bash
    gh pr comment N -R AnabLab/section-conjecture --body-file verdict.md
    ```
-   The `review` check updates within a few minutes. With an approval and green CI, the merge queue merges the pull request.
+   The `review` check updates within a few minutes. With an approval and green CI, the merge queue merges the pull request. If you ask for changes while it is in the queue already, it is taken out until a new approval.
 
 ## Rubrics
 

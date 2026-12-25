@@ -1,8 +1,12 @@
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
+import SectionConjecture.AbelianVarieties.ReductionKernel
+import SectionConjecture.Foundations.ChartHenselLift
 import SectionConjecture.Foundations.MvFormalGroup
-import Mathlib.RingTheory.Henselian
-import SectionConjecture.PartI.UnramifiedArc.Integers
 import SectionConjecture.Foundations.MvPowerSeriesLocal
+import SectionConjecture.PartI.UnramifiedArc.Integers
+import Mathlib.RingTheory.Henselian
+import OAI.NumberTheory.Transcendence.Geo.Smooth.Criterion
+import OAI.NumberTheory.Transcendence.Geo.Smooth.NilLift
 import OAI.NumberTheory.Transcendence.Modularity.LLC.BBranch
 
 /-!
@@ -19,7 +23,10 @@ becomes a formal group law over `O`.
   `O`-algebra, natural in local maps.
 * `GoodModel.FormalCoordinates`: such coordinates together with the formal group law `law` that
   computes the sum.
-* `GoodModel.nonempty_henselCoordinates`: a good model has coordinates (the geometric part).
+* `GoodModel.chartCoord`: the coordinates `x ↦ (x(z_i) - 0(z_i))_i` for functions `z_i` of an
+  étale chart of `𝒜 → Spec O` at the origin of the special fibre.
+* `GoodModel.nonempty_henselCoordinates`: a good model has coordinates (the geometric part), the
+  chart coordinates.
 * `GoodModel.HenselCoordinates.nonempty_formalCoordinates`: over a Henselian `O`, coordinates
   come with a formal group law (the formal part).
 * `nonempty_formalCoordinates`: a good model over `O_E` has formal coordinates.
@@ -86,24 +93,155 @@ structure _root_.SAV.AbVar.GoodModel.HenselCoordinates where
     (φ : R →+* R') [IsLocalHom φ] (h : φ.comp f = f') (x : 𝒜.formalKernel f) (i : Fin dim) :
     (coord f' (𝒜.formalKernelMap φ h x) i : R') = φ (coord f x i)
 
+/-! ### Coordinates from an étale chart at the origin -/
+
+section Chart
+
+open AlgebraicGeometry CategoryTheory
+
+/-- The `R`-point of the scheme underlying `𝒜` given by a point of `𝒜` over `R`. -/
+def _root_.SAV.AbVar.GoodModel.toPt {R : Type} [CommRing R] {f : O →+* R} (P : 𝒜.PointOf f) :
+    𝒜.sch.left.pt R :=
+  ⟨(Additive.toMul P).left⟩
+
+theorem _root_.SAV.AbVar.GoodModel.toPt_pointMap {R R' : Type} [CommRing R] [CommRing R']
+    {f : O →+* R} {f' : O →+* R'} (φ : R →+* R') (h : φ.comp f = f') (P : 𝒜.PointOf f) :
+    𝒜.toPt (𝒜.pointMap φ h P) = (𝒜.toPt P).map φ :=
+  rfl
+
+theorem _root_.SAV.AbVar.GoodModel.toPt_injective {R : Type} [CommRing R] (f : O →+* R) :
+    Function.Injective (𝒜.toPt (f := f)) := fun _ _ h =>
+  Additive.toMul.injective (Over.OverMorphism.ext (congrArg Scheme.pt.hom h))
+
+/-- A point of `𝒜` over `R` lies over the point `f` of `Spec O`. -/
+theorem _root_.SAV.AbVar.GoodModel.pt_toPt {R : Type} [CommRing R] {f : O →+* R}
+    (P : 𝒜.PointOf f) : 𝒜.sch.hom.pt (𝒜.toPt P) = Sp.pt f :=
+  Scheme.pt.ext (Over.w (Additive.toMul P))
+
+/-- The point of `𝒜` over `R` given by an `R`-point of the scheme underlying `𝒜` that lies over
+the point `f` of `Spec O`. -/
+def _root_.SAV.AbVar.GoodModel.ofPt {R : Type} [CommRing R] {f : O →+* R}
+    (b : 𝒜.sch.left.pt R) (hb : 𝒜.sch.hom.pt b = Sp.pt f) : 𝒜.PointOf f :=
+  Additive.ofMul (Over.homMk b.hom (congrArg Scheme.pt.hom hb))
+
+/-- The `O`-point of the scheme underlying `𝒜` given by the unit section. -/
+def _root_.SAV.AbVar.GoodModel.unitPt : 𝒜.sch.left.pt O :=
+  ⟨ReductionKernel.unitSection 𝒜⟩
+
+theorem _root_.SAV.AbVar.GoodModel.toPt_zero {R : Type} [CommRing R] (f : O →+* R) :
+    𝒜.toPt (0 : 𝒜.PointOf f) = 𝒜.unitPt.map f :=
+  Scheme.pt.ext (ReductionKernel.zero_left 𝒜 f)
+
+/-- A point that reduces to zero has the reduction of the zero point. -/
+theorem _root_.SAV.AbVar.GoodModel.toPt_map_residue {R : Type} [CommRing R] [IsLocalRing R]
+    {f : O →+* R} {P : 𝒜.PointOf f} (hP : P ∈ 𝒜.formalKernel f) :
+    (𝒜.toPt P).map (residue R) = 𝒜.toPt (0 : 𝒜.PointOf ((residue R).comp f)) := by
+  have hP' : 𝒜.pointMap (residue R) rfl P = 0 := hP
+  rw [← 𝒜.toPt_pointMap (residue R) rfl, hP']
+
+/-- A point that reduces to zero is supported at the origin of the special fibre. -/
+theorem _root_.SAV.AbVar.GoodModel.support_toPt {R : Type} [CommRing R] [IsLocalRing R]
+    {f : O →+* R} [IsLocalHom f] {P : 𝒜.PointOf f} (hP : P ∈ 𝒜.formalKernel f) :
+    (𝒜.toPt P).support = 𝒜.unitPt.support := by
+  rw [← Scheme.pt.support_map _ (residue R), 𝒜.toPt_map_residue hP, 𝒜.toPt_zero,
+    Scheme.pt.support_map]
+
+theorem _root_.SAV.AbVar.GoodModel.residue_eval_toPt {R : Type} [CommRing R] [IsLocalRing R]
+    {f : O →+* R} {P : 𝒜.PointOf f} (hP : P ∈ 𝒜.formalKernel f) (s : 𝒜.sch.left.Raw) :
+    residue R ((𝒜.toPt P).eval s) =
+      (𝒜.toPt (0 : 𝒜.PointOf ((residue R).comp f))).eval s := by
+  rw [← Scheme.pt.eval_map, 𝒜.toPt_map_residue hP]
+
+/-- **Chart coordinates**: for functions `z_1, …, z_n` on `𝒜`, the coordinates
+`x ↦ (x(z_i) - 0(z_i))_i` of the points `x` of `𝒜` over a local `O`-algebra `R` that reduce to
+zero. They lie in `𝔪_R`, since `x` and `0` have the same reduction (Lemma 2.2, `intnorms.tex`,
+lines 104–111). -/
+def _root_.SAV.AbVar.GoodModel.chartCoord {n : ℕ} (z : Fin n → 𝒜.sch.left.Raw) {R : Type}
+    [CommRing R] [IsLocalRing R] (f : O →+* R) (P : 𝒜.formalKernel f) :
+    Fin n → maximalIdeal R := fun i =>
+  ⟨(𝒜.toPt (P : 𝒜.PointOf f)).eval (z i) - (𝒜.toPt (0 : 𝒜.PointOf f)).eval (z i), by
+    rw [← residue_eq_zero_iff, map_sub, 𝒜.residue_eval_toPt P.2,
+      𝒜.residue_eval_toPt (zero_mem _), sub_self]⟩
+
+theorem _root_.SAV.AbVar.GoodModel.chartCoord_zero {n : ℕ} (z : Fin n → 𝒜.sch.left.Raw)
+    {R : Type} [CommRing R] [IsLocalRing R] (f : O →+* R) : 𝒜.chartCoord z f 0 = 0 := by
+  funext i
+  exact Subtype.ext (sub_self _)
+
+/-- Chart coordinates are natural in local maps. -/
+theorem _root_.SAV.AbVar.GoodModel.chartCoord_map {n : ℕ} (z : Fin n → 𝒜.sch.left.Raw)
+    {R R' : Type} [CommRing R] [IsLocalRing R] [CommRing R'] [IsLocalRing R'] (f : O →+* R)
+    (f' : O →+* R') (φ : R →+* R') [IsLocalHom φ] (h : φ.comp f = f') (P : 𝒜.formalKernel f)
+    (i : Fin n) :
+    (𝒜.chartCoord z f' (𝒜.formalKernelMap φ h P) i : R') = φ (𝒜.chartCoord z f P i) := by
+  change (𝒜.toPt (𝒜.pointMap φ h P)).eval (z i) - (𝒜.toPt (0 : 𝒜.PointOf f')).eval (z i) =
+    φ ((𝒜.toPt (P : 𝒜.PointOf f)).eval (z i) - (𝒜.toPt (0 : 𝒜.PointOf f)).eval (z i))
+  rw [← map_zero (𝒜.pointMap φ h), 𝒜.toPt_pointMap, 𝒜.toPt_pointMap, Scheme.pt.eval_map,
+    Scheme.pt.eval_map, map_sub]
+
+/-- Chart coordinates of an étale chart at the origin are injective: openai/math's
+`Chart.ext_local`. -/
+theorem _root_.SAV.AbVar.GoodModel.chartCoord_injective {n : ℕ} {z : Fin n → 𝒜.sch.left.Raw}
+    (hc : 𝒜.sch.hom.Chart 𝒜.unitPt.support (fun i => z i 𝒜.unitPt.support)) {R : Type}
+    [CommRing R] [IsLocalRing R] (f : O →+* R) [IsLocalHom f] :
+    Function.Injective (𝒜.chartCoord z f) := by
+  intro P Q hPQ
+  apply Subtype.ext
+  apply 𝒜.toPt_injective f
+  refine Scheme.Hom.Chart.ext_local z hc (p := residue R) (𝒜.support_toPt P.2) ?_ ?_ ?_
+  · rw [𝒜.toPt_map_residue P.2, 𝒜.toPt_map_residue Q.2]
+  · rw [𝒜.pt_toPt, 𝒜.pt_toPt]
+  · intro i
+    exact sub_left_injective (congrArg Subtype.val (congrFun hPQ i))
+
+/-- Chart coordinates of an étale chart at the origin are surjective over a Henselian local
+`O`-algebra: the zero point over the residue field lifts with prescribed coordinates
+(`chart_exists_lift_henselian`). -/
+theorem _root_.SAV.AbVar.GoodModel.chartCoord_surjective {n : ℕ}
+    {z : Fin n → 𝒜.sch.left.Raw} (hz : ∀ i, 𝒜.sch.left.RegAt 𝒜.unitPt.support (z i))
+    (hc : 𝒜.sch.hom.Chart 𝒜.unitPt.support (fun i => z i 𝒜.unitPt.support)) {R : Type}
+    [CommRing R] [HenselianLocalRing R] (f : O →+* R) [IsLocalHom f] :
+    Function.Surjective (𝒜.chartCoord z f) := by
+  intro t
+  have ha : (𝒜.toPt (0 : 𝒜.PointOf ((residue R).comp f))).support = 𝒜.unitPt.support := by
+    rw [𝒜.toPt_zero, Scheme.pt.support_map]
+  have hr : 𝒜.sch.hom.pt (𝒜.toPt (0 : 𝒜.PointOf ((residue R).comp f))) =
+      (Sp.pt f).map (residue R) := by
+    rw [𝒜.pt_toPt, Sp.pt_map]
+  obtain ⟨b, hb, hbf, hbz⟩ := chart_exists_lift_henselian z hz hc residue_surjective ha hr
+    (fun i => (t i : R) + (𝒜.toPt (0 : 𝒜.PointOf f)).eval (z i)) (fun i => by
+      rw [map_add, (residue_eq_zero_iff _).mpr (t i).2, zero_add,
+        𝒜.residue_eval_toPt (zero_mem _)])
+  have hP : 𝒜.ofPt b hbf ∈ 𝒜.formalKernel f := by
+    change 𝒜.pointMap (residue R) rfl (𝒜.ofPt b hbf) = 0
+    apply 𝒜.toPt_injective
+    rw [𝒜.toPt_pointMap]
+    exact hb
+  refine ⟨⟨_, hP⟩, funext fun i => Subtype.ext ?_⟩
+  change b.eval (z i) - _ = _
+  rw [hbz, add_sub_cancel_right]
+
 /-- **A good model has coordinates near the origin** (Lemma 2.2, `intnorms.tex`,
 lines 104–111): "integral formal coordinates of the good model". This holds over any valuation
 subring `O`.
 
-Proof sketch. The origin `x₀` of the special fibre is a smooth point of `𝒜 → Spec O`, so it has
-an étale chart: functions `z_1, …, z_g` regular at `x₀` with `Chart` (openai/math's
-`Scheme.Hom.SmoothAt.exists_chart_raw`). A point `x` over a local `R` that reduces to zero sends
-the closed point of `Spec R` to `x₀`, so it can be evaluated at the `z_i`. Put
-`coord x = (x(z_i) - 0(z_i))_i`; it lies in `𝔪_R` since `x` and `0` have the same reduction, it
-is natural in local maps, and `coord 0 = 0`. Injectivity is openai/math's `Chart.ext_local`.
-Surjectivity over a Henselian `R`: on a neighbourhood `U` of `x₀` there is an étale map
-`a : U → 𝔸^g_O` with coordinates `z` (openai/math's `Chart.exists_affineSpace_raw`), and
-`SmoothAt.exists_lift_henselian` for `a` lifts `x₀` to a point with prescribed coordinates.
-
-This needs further decomposition. -/
+The origin `x₀` of the special fibre is a smooth point of `𝒜 → Spec O`, so it has an étale
+chart: functions `z_1, …, z_g` regular at `x₀` with `Chart` (openai/math's
+`Scheme.Hom.SmoothAt.exists_chart_raw`). A point `x` over a local `R` that reduces to zero is
+supported at `x₀`, so it can be evaluated at the `z_i`, and the coordinates are
+`(x(z_i) - 0(z_i))_i` (`chartCoord`). Injectivity is openai/math's `Chart.ext_local`, and
+surjectivity over a Henselian `R` is `chart_exists_lift_henselian`. -/
 theorem _root_.SAV.AbVar.GoodModel.nonempty_henselCoordinates :
     Nonempty 𝒜.HenselCoordinates := by
-  sorry
+  obtain ⟨z, hz, hc⟩ := (Scheme.Hom.smoothAt 𝒜.sch.hom 𝒜.unitPt.support).exists_chart_raw
+  exact ⟨{
+    dim := 𝒜.sch.hom.rdim 𝒜.unitPt.support
+    coord := fun f => Equiv.ofBijective (𝒜.chartCoord z f)
+      ⟨𝒜.chartCoord_injective hc f, 𝒜.chartCoord_surjective hz hc f⟩
+    coord_zero := fun f => 𝒜.chartCoord_zero z f
+    coord_map := fun f _ f' _ φ _ h x i => 𝒜.chartCoord_map z f f' φ h x i }⟩
+
+end Chart
 
 /-- **Formal coordinates on the good model `𝒜`** (Lemma 2.2, `intnorms.tex`, lines 104–111).
 For every Henselian local `O`-algebra `R` with local structure map `f`, `coord f` identifies the
@@ -183,7 +321,7 @@ variable {𝒜} [HenselianLocalRing O] (χ : 𝒜.HenselCoordinates)
 def _root_.SAV.AbVar.GoodModel.HenselCoordinates.univPoint {σ : Type} [Finite σ]
     (v : Fin χ.dim → σ) : 𝒜.formalKernel (MvPowerSeries.C (σ := σ) (R := O)) :=
   (χ.coord MvPowerSeries.C).symm fun i =>
-    ⟨MvPowerSeries.X (v i), X_mem_maximalIdeal_mvPowerSeries _⟩
+    ⟨MvPowerSeries.X (v i), OAI.NumberTheory.Transcendence.Modularity.CNL.X_mem _⟩
 
 /-- The coordinates of `univPoint v` are the variables `Y_{v i}`. -/
 theorem _root_.SAV.AbVar.GoodModel.HenselCoordinates.coord_univPoint {σ : Type} [Finite σ]

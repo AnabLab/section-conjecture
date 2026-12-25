@@ -2,6 +2,7 @@ import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RepresentationTheory.Homological.ContCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.Basic
+import SectionConjecture.Foundations.RationalCupShift
 import SectionConjecture.Standard.LocalGaloisCohomology
 
 /-!
@@ -16,7 +17,8 @@ The draft uses it for `1 → Δ → Π_v → G_k → 1`, `k` a finite extension 
 coefficients `ℚ_p[Γ/P](1)` (draft §5, splitglobal.tex l.331–346, "Only bidegree `(2,2)` occurs"),
 in `cup_inflH2_eq_zero` (`PartI/GlobalImageLocal.lean`).
 
-* `rat_cup_inflation_eq_zero_of_restriction_eq_zero` (`sorry`): the general statement.
+* `rat_cup_inflation_eq_zero_of_restriction_eq_zero`: the general statement, by the dimension
+  shift of `Foundations/RationalCupShift.lean`.
 * `rat_cup_inflation_eq_zero_of_restriction_eq_zero_local`: the case `Q = G_k` for a finite
   extension `k` of `ℚ_ℓ`, where `cd_p G_k ≤ 2` (`local_cohomologicalDimensionAt_le_two`).
 -/
@@ -57,7 +59,8 @@ Searched Mathlib and TauCeti for the Hochschild–Serre spectral sequence or fil
 non-discrete coefficients and for cup products of inflated classes with classes restricting to
 zero: neither has them (see the module docstring of `HochschildSerreCup.lean`), and
 `Standard.cup_inflation_eq_zero_of_restriction_eq_zero` is for discrete `p`-primary torsion
-modules only. -/
+modules only.
+Proof: from `Foundations.ContinuousCoinduction.cup_inflation_eq_zero_of_finiteDimensional`. -/
 theorem rat_cup_inflation_eq_zero_of_restriction_eq_zero
     {G Q N : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
     [T2Space G] [TotallyDisconnectedSpace G] [Group Q] [TopologicalSpace Q] [IsTopologicalGroup Q]
@@ -73,8 +76,9 @@ theorem rat_cup_inflation_eq_zero_of_restriction_eq_zero
     (φ : TopRep.res (f : G →* Q) B₀ ⟶ B) (μ : TopPairing B A C)
     (w : continuousCohomology 2 B₀) (a : continuousCohomology 2 A)
     (ha : (ContinuousCohomology.map j (𝟙 (TopRep.res (j : N →* G) A)) 2).hom a = 0) :
-    μ.cup 2 2 ((ContinuousCohomology.map f φ 2).hom w) a = 0 := by
-  sorry
+    μ.cup 2 2 ((ContinuousCohomology.map f φ 2).hom w) a = 0 :=
+  Foundations.ContinuousCoinduction.cup_inflation_eq_zero_of_finiteDimensional f hf j hj hjf p hcd
+    hA hC B₀ φ μ w a ha
 
 /-- `rat_cup_inflation_eq_zero_of_restriction_eq_zero` for `Q = G_k`, the absolute Galois group
 of a finite extension `k` of `ℚ_ℓ`, which has `cd_p G_k ≤ 2` for every prime `p`
