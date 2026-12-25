@@ -12,6 +12,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`LargeDifferent`](../SectionConjecture/PartI/LargeDifferent.lean) · [`FirstJets`](../SectionConjecture/PartI/FirstJets.lean) · [`UniformTrace`](../SectionConjecture/PartI/UniformTrace.lean)
 
+### §§2–4 · [When does one finite extension suffice in the local tower?](Proof-RegularTower.md)
+
+[First jets](../manuscript/intnorms.tex#L235-L310) · [Disk count](../manuscript/metrodisks.tex#L77-L217) · [Fixed cyclic covers](../manuscript/splitlocal.tex#L87-L201)
+
 ### §§3–4 · [How the local error and the lower rank depend on the two levels](Proof-LocalTower.md)
 
 [metrodisks](../manuscript/metrodisks.tex) · [splitlocal](../manuscript/splitlocal.tex) · [layer](../manuscript/layer.tex)
