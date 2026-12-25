@@ -306,11 +306,9 @@ So the generic fibre of `q` is the quotient of `C_{p^n}` by these translations, 
 identified with `Y_n` under `C_{p^n}` by the universal property of `qY`. For `n = 0` everything is
 trivial: `𝒴 = 𝒞_1 = 𝒳`.
 
-This needs further decomposition: the connected–étale sequence of `𝒜[p^n]` over the henselian
-ring `O_k`, the quotient `𝒜 → 𝒜/G^0` (openai/math has quotients of abelian schemes by finite
-locally free subgroups, `AbelianScheme.IsogenyQuotient.IsogenyComplement`), and the
-identification of the generic fibre.
-Proof: from `AV.exists_etaleFactor_pow` and `exists_genericIso_torsorPushout`. -/
+Proof: from `AV.exists_etaleFactor_pow` (the connected–étale sequence,
+`Standard.exists_connected_etale_sequence`, and openai/math's quotient `𝒜 → 𝒜/G^0`) and
+`exists_genericIso_torsorPushout` (the generic fibre). -/
 theorem exists_finiteEtaleCover (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
     {n : ℕ} (qY : YQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p n) :
     ∃ (𝒴 : Over (Spec (.of (placeSubring p (algebraMap k ℂ_[p]))))) (f : 𝒴 ⟶ 𝒢.curve.sch)
