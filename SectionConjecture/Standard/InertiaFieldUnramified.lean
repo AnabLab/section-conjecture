@@ -3,7 +3,12 @@ import Mathlib.RingTheory.Invariant.Basic
 import Mathlib.RingTheory.DedekindDomain.Dvr
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
+import Mathlib.FieldTheory.Galois.GaloisClosure
+import Mathlib.FieldTheory.PurelyInseparable.Basic
 import SectionConjecture.Foundations.FundamentalInequality
+import SectionConjecture.Standard.DecompositionResidue
+import SectionConjecture.Standard.InertiaNorm
+import SectionConjecture.Standard.ValuationConjugate
 
 /-!
 # The inertia field is unramified
@@ -328,6 +333,102 @@ theorem exists_valuation_eq_zpow {x : L} (hx0 : x ≠ 0)
   rw [zpow_sub₀ hvπ, zpow_natCast, zpow_natCast, eq_div_iff (pow_ne_zero _ hvπ), ← hval, hva,
     mul_comm]
 
+include hw in
+theorem exists_mem_mul_zpow {x : L} (hx0 : x ≠ 0)
+    (hx : ∀ σ : Gal(L/k), (∀ y, σ y ∈ w ↔ y ∈ w) → (∀ y ∈ w, w.valuation (σ y - y) < 1) →
+      σ x = x)
+    {π : A} (hπ : Irreducible π) :
+    ∃ (n : ℤ) (u : L), u ∈ w ∧ u⁻¹ ∈ w ∧ x = u * algebraMap k L π ^ n := by
+  obtain ⟨n, hn⟩ := exists_valuation_eq_zpow hw hx0 hx hπ
+  have hπ0 : algebraMap k L π ^ n ≠ 0 :=
+    zpow_ne_zero _ ((map_ne_zero _).mpr fun h ↦ hπ.ne_zero (Subtype.ext h))
+  have hv : w.valuation (x * (algebraMap k L π ^ n)⁻¹) = 1 := by
+    rw [map_mul, map_inv₀, map_zpow₀, ← hn, mul_inv_cancel₀]
+    exact (Valuation.ne_zero_iff _).mpr hx0
+  refine ⟨n, x * (algebraMap k L π ^ n)⁻¹, (w.valuation_le_one_iff _).mp hv.le,
+    (w.valuation_le_one_iff _).mp (by rw [map_inv₀, hv, inv_one]), ?_⟩
+  rw [inv_mul_cancel_right₀ hπ0]
+
 end FiniteLevel
+
+section Infinite
+
+open ValuationSubring IsLocalRing
+open scoped Pointwise
+
+/-- An automorphism `τ` with `τ y ∈ W ↔ y ∈ W` for all `y` lies in the decomposition group. -/
+theorem mem_decompositionSubgroup_of_forall_iff {K L : Type*} [Field K] [Field L] [Algebra K L]
+    {W : ValuationSubring L} {τ : L ≃ₐ[K] L} (h : ∀ x, τ x ∈ W ↔ x ∈ W) :
+    τ ∈ W.decompositionSubgroup K := by
+  refine MulAction.mem_stabilizer_iff.mpr ?_
+  ext x
+  rw [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, ← h]
+  change τ (τ.symm x) ∈ W ↔ _
+  rw [AlgEquiv.apply_symm_apply]
+
+/-- `Standard.exists_mem_inertiaSubgroup_inv_mul_mem_fixingSubgroup` for a Galois extension
+`L / K`: an element `τ` of the decomposition group of `W` that acts trivially on the residue field
+of `W ∩ E` agrees on `E` with an element of the inertia group of `W`. -/
+theorem exists_mem_inertiaSubgroup_inv_mul_mem_fixingSubgroup_of_isGalois {K L : Type*}
+    [Field K] [Field L] [Algebra K L] [IsGalois K L] (E : IntermediateField K L)
+    (W : ValuationSubring L) (τ : L ≃ₐ[K] L) (hτ : τ ∈ decompositionSubgroup K W)
+    (h : ∀ x ∈ E, x ∈ W → τ x - x ∈ W.nonunits) :
+    ∃ τ' ∈ inertiaSubgroup K W, τ⁻¹ * (τ' : L ≃ₐ[K] L) ∈ E.fixingSubgroup := by
+  set τD : decompositionSubgroup K W := ⟨τ, hτ⟩
+  set φ := MulSemiringAction.toRingAut (decompositionSubgroup K W)
+    (IsLocalRing.ResidueField W) τD⁻¹
+  have hφ (a : E) (ha : algebraMap E L a ∈ W) :
+      φ (IsLocalRing.residue W ⟨_, ha⟩) = IsLocalRing.residue W ⟨_, ha⟩ := by
+    change τD⁻¹ • IsLocalRing.residue W ⟨_, ha⟩ = _
+    rw [inv_smul_eq_iff, ← IsLocalRing.ResidueField.residue_smul]
+    refine (Ideal.Quotient.eq.mpr ?_).symm
+    rw [← ValuationSubring.coe_mem_nonunits_iff]
+    exact h a a.2 ha
+  obtain ⟨ρ, hρW, hρres⟩ := exists_galois_residue_eq W φ hφ
+  set ρK : L ≃ₐ[K] L := ρ.restrictScalars K
+  have hρK : ρK ∈ decompositionSubgroup K W := restrictScalars_mem_decompositionSubgroup K hρW
+  refine ⟨τD * ⟨ρK, hρK⟩, ?_, ?_⟩
+  · refine MonoidHom.mem_ker.mpr (RingEquiv.ext fun r ↦ ?_)
+    obtain ⟨⟨x, hx⟩, rfl⟩ := IsLocalRing.residue_surjective r
+    change (τD * ⟨ρK, hρK⟩) • IsLocalRing.residue W ⟨x, hx⟩ = IsLocalRing.residue W ⟨x, hx⟩
+    rw [mul_smul, ← IsLocalRing.ResidueField.residue_smul]
+    have hρx : ρ x ∈ W := (hρW x).mpr hx
+    have hsmul : (⟨ρK, hρK⟩ : decompositionSubgroup K W) • (⟨x, hx⟩ : W) = ⟨ρ x, hρx⟩ := rfl
+    rw [hsmul, hρres x hx hρx]
+    exact smul_inv_smul τD (IsLocalRing.residue W ⟨x, hx⟩)
+  · rw [Subgroup.coe_mul, inv_mul_cancel_left, IntermediateField.mem_fixingSubgroup_iff]
+    exact fun x hx ↦ ρ.commutes ⟨x, hx⟩
+
+variable {k Ω : Type} [Field k] [Field Ω] [Algebra k Ω] [Algebra.IsAlgebraic k Ω]
+
+/-- An automorphism of `Ω / k` that acts on the separable closure `K^s` of `k` in `Ω` as an
+element of the inertia group of `W ∩ K^s` lies in the inertia group of `W`: `Ω / K^s` is purely
+inseparable. -/
+theorem mem_inertiaSubgroup_map_of_separableClosure {W : ValuationSubring Ω} (τ : Ω ≃ₐ[k] Ω)
+    (h1 : ∀ y : separableClosure k Ω, τ y ∈ W ↔ (y : Ω) ∈ W)
+    (h2 : ∀ y : separableClosure k Ω, (y : Ω) ∈ W → W.valuation (τ y - y) < 1) :
+    τ ∈ (W.inertiaSubgroup k).map (W.decompositionSubgroup k).subtype := by
+  set S := separableClosure k Ω
+  set q := ringExpChar S
+  have : ExpChar Ω q := expChar_of_injective_algebraMap (algebraMap S Ω).injective q
+  have hq : ∀ n, q ^ n ≠ 0 := fun n ↦ pow_ne_zero n (expChar_pos Ω q).ne'
+  have hpow (y : Ω) : ∃ n, ∃ s : S, (s : Ω) = y ^ q ^ n := by
+    obtain ⟨n, s, hs⟩ := IsPurelyInseparable.pow_mem S q y
+    exact ⟨n, s, hs⟩
+  have hmem (z : Ω) (n : ℕ) : z ^ q ^ n ∈ W ↔ z ∈ W := by
+    rw [← W.valuation_le_one_iff, ← W.valuation_le_one_iff, map_pow]
+    refine ⟨fun h ↦ not_lt.mp fun hlt ↦ ?_, fun h ↦ pow_le_one₀ zero_le h⟩
+    exact (not_lt.mpr h) (one_lt_pow₀ hlt (hq n))
+  rw [mem_inertiaSubgroup_map_iff]
+  refine ⟨fun y ↦ ?_, fun y hy ↦ ?_⟩
+  · obtain ⟨n, s, hs⟩ := hpow y
+    rw [← hmem (τ y) n, ← map_pow, ← hs, h1, hs, hmem]
+  · obtain ⟨n, s, hs⟩ := hpow y
+    have hsW : (s : Ω) ∈ W := by rw [hs, hmem]; exact hy
+    have h := h2 s hsW
+    rw [hs, map_pow, ← sub_pow_expChar_pow, map_pow] at h
+    exact not_le.mp fun hle ↦ (not_lt.mpr (one_le_pow₀ hle)) h
+
+end Infinite
 
 end SectionConjecture.Standard.InertiaFieldUnramified
