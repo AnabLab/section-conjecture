@@ -518,7 +518,8 @@ Searched Mathlib, TauCeti, openai/math and the other pinned dependencies for `fi
 has `RelativeDimensionLE` and `topologicalKrullDim_le_add_of_relativeDimensionLE`, the bound of
 the dimension of the source by the dimension of the target plus a bound on all fibers; Mathlib
 has Chevalley's theorem on constructible images. Neither gives the generic fiber dimension.
-This needs further decomposition. -/
+Proof: from `exists_isOpen_topologicalKrullDim_fiber_eq` and
+`le_topologicalKrullDim_of_mem_irreducibleComponents_fiber`. -/
 theorem exists_fiber_dimension {K : Type u} [Field K] {X Y : Scheme.{u}}
     (p : X ⟶ Spec (.of K)) (q : Y ⟶ Spec (.of K)) [LocallyOfFiniteType p]
     [LocallyOfFiniteType q] (f : X ⟶ Y) (hf : f ≫ q = p) {Z : Set X} (hZ : IsClosed Z)
