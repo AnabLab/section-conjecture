@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.ArchProducts.Template
 import SectionConjecture.LogBound.GatedTrees.Pair
+import OAI.NumberTheory.Transcendence.Schanuel.Presentation.Permutation
 
 /-!
 # Templates of several widths at infinity
@@ -76,6 +77,45 @@ def chordPorts {ι : Type} {X : ι → Type} {g : ℕ} {D : Fin g → ι → Typ
       (Equiv.arrowProdEquivProdArrow (Fin g) (fun j => D j i) fun j => D j i).symm).symm.permCongr
     (Equiv.piCongrRight fun j => if v.getD j false then σ j i else Equiv.refl _)
 
+/-- The port permutation of the leaf `v` in coordinates: both copies are read in the digit
+coordinates `φ i`, the marked digits are sheared, and both copies are read back. -/
+theorem chordPorts_apply {ι : Type} {X : ι → Type} {g : ℕ} {D : Fin g → ι → Type}
+    (φ : ∀ i, X i ≃ ∀ j, D j i) (σ : ∀ j i, Equiv.Perm (D j i × D j i)) (v : List Bool)
+    (i : ι) (x y : X i) :
+    chordPorts φ σ v i (x, y) =
+      ((φ i).symm fun j => ((if v.getD j false then σ j i else Equiv.refl _) (φ i x j, φ i y j)).1,
+        (φ i).symm fun j =>
+          ((if v.getD j false then σ j i else Equiv.refl _) (φ i x j, φ i y j)).2) :=
+  rfl
+
+/-- The port permutation of the leaf `b :: v` on a point with first digits `a`, `a'` and other
+digits `x`, `x'`: the shear of the first digit if `b`, and the port permutation of the leaf `v` of
+the other digits. -/
+theorem chordPorts_cons {ι : Type} {X : ι → Type} {g : ℕ} {D : Fin (g + 1) → ι → Type}
+    (φ : ∀ i, X i ≃ ∀ j, D j i) (σ : ∀ j i, Equiv.Perm (D j i × D j i)) (b : Bool)
+    (v : List Bool) (i : ι) (a a' : D 0 i) (x x' : ∀ j : Fin g, D j.succ i) :
+    chordPorts φ σ (b :: v) i ((φ i).symm (Fin.cons a x), (φ i).symm (Fin.cons a' x')) =
+      ((φ i).symm (Fin.cons ((if b then σ 0 i else Equiv.refl _) (a, a')).1
+          (chordPorts (X := fun i => ∀ j : Fin g, D j.succ i) (D := fun j i => D j.succ i)
+            (fun _ => Equiv.refl _) (fun j => σ j.succ) v i (x, x')).1),
+        (φ i).symm (Fin.cons ((if b then σ 0 i else Equiv.refl _) (a, a')).2
+          (chordPorts (X := fun i => ∀ j : Fin g, D j.succ i) (D := fun j i => D j.succ i)
+            (fun _ => Equiv.refl _) (fun j => σ j.succ) v i (x, x')).2)) := by
+  rw [chordPorts_apply, chordPorts_apply]
+  simp only [Equiv.apply_symm_apply, Equiv.refl_apply, Equiv.refl_symm]
+  refine Prod.ext (congrArg (φ i).symm (funext fun j => ?_))
+    (congrArg (φ i).symm (funext fun j => ?_)) <;>
+  refine Fin.cases ?_ (fun k => ?_) j <;> simp
+
+/-- The chord tree of `g + 1` digits is the chord, at the fraction of the first digit, of the chord
+trees of the other digits without and with the shear of the first digit. -/
+theorem value_chords_succ {Y : Type*} [MetricSpace Y] [CAT.Space Y] {g : ℕ}
+    (θ : Fin (g + 1) → unitInterval) (f : List Bool → Y) :
+    (chords θ).value f = CAT.chord ((chords (Fin.tail θ)).value fun v => f (false :: v))
+      ((chords (Fin.tail θ)).value fun v => f (true :: v)) (θ 0) := by
+  rw [chords, SignalTerms.Tree.value, blocks, blocks]
+  rfl
+
 end
 end SectionConjecture.LogBound.PlacementMean
 
@@ -121,6 +161,77 @@ def templatesGate (U : γ → (beltP P m ◇ X ⇝ beltP P m ◇ X)) {β : Type}
     beltP P m ◇ (X ◇ ampR X n) ⇝ beltP P m ◇ (X ◇ ampR X n) :=
   (idG ⨷ expansionGate (g ci.1) n ci.2) ⨟ (invG assocG ⨟ (U ci.1 ⨷ idG) ⨟ assocG)
 
+omit [Presentation.Sound] [HasCellAction] [HasInterchange] in
+/-- The register of the tuples of digits from warm registers is warm. -/
+theorem row_warm {w : ThermalScale ι} : {g : ℕ} → {D : Fin g → ThermalReg w} →
+    (∀ j, (D j).Warm) → (row D).Warm
+  | 0, _, _ => ThermalReg.warm_unit.equiv fun _ => Equiv.ofUnique _ _
+  | _ + 1, D, hD => ((hD 0).pair (row_warm fun j => hD j.succ)).equiv
+      fun i => Fin.consEquiv fun j => D j i
+
+/-- The first digit and the tuple of the other digits, carried to `X` by `φ`. -/
+abbrev consGate {g : ℕ} {D : Fin (g + 1) → ThermalReg W.thermalScale}
+    (φ : ∀ i, X i ≃ ∀ j, D j i) : D 0 ◇ row (Fin.tail D) ⇝ X :=
+  MatrixIso.perm fun i => (Fin.consEquiv fun j => D j i).trans (φ i).symm
+
+/-- The two copies of the first digit and the two copies of the tuple of the other digits, carried
+to the two copies of `X`: the interchange of the middle factors, then `consGate φ` on both. -/
+def splitGate {g : ℕ} {D : Fin (g + 1) → ThermalReg W.thermalScale}
+    (φ : ∀ i, X i ≃ ∀ j, D j i) :
+    (D 0 ◇ D 0) ◇ (row (Fin.tail D) ◇ row (Fin.tail D)) ⇝ X ◇ X :=
+  (assocG ⨟ (idG ⨷ (invG assocG ⨟ (swapG ⨷ idG) ⨟ assocG)) ⨟ invG assocG) ⨟
+    (consGate φ ⨷ consGate φ)
+
+omit [HasInterchange] in
+/-- `splitGate φ` pairs the first digits and the other digits of the two copies. -/
+theorem run_splitGate {g : ℕ} {D : Fin (g + 1) → ThermalReg W.thermalScale}
+    (φ : ∀ i, X i ≃ ∀ j, D j i) (a b : Cell W (D 0)) (x y : Cell W (row (Fin.tail D))) :
+    run (splitGate φ) ((a ⊠ b) ⊠ (x ⊠ y)) =
+      run (consGate φ) (a ⊠ x) ⊠ run (consGate φ) (b ⊠ y) := by
+  rw [splitGate, run_seq, run_seq, run_seq, run_assoc, run_par, run_seq, run_seq, run_inv_assoc,
+    run_par, run_swap, run_id, run_assoc, run_inv_assoc, run_par, run_id]
+
+omit [Presentation.Sound] [HasCellAction] [HasInterchange] in
+/-- The shear of the leaf `b :: v` of `chords` is, after `splitGate φ`, the shear of the first
+digit if `b`, next to the shear of the leaf `v` of the other digits. -/
+theorem splitGate_shear {g : ℕ} {D : Fin (g + 1) → ThermalReg W.thermalScale}
+    (φ : ∀ i, X i ≃ ∀ j, D j i) (c : ∀ j i, GHZ.Config (D j i)) (b : Bool) (v : List Bool) :
+    splitGate φ ⨟ shearGate φ c (b :: v) =
+      (MatrixIso.perm (fun i => if b then (c 0 i).shear else Equiv.refl _) ⨷
+        shearGate (X := row (Fin.tail D)) (fun _ => Equiv.refl _) (fun j => c j.succ) v) ⨟
+        splitGate φ := by
+  door!
+  rintro i ⟨⟨a, a'⟩, x, x'⟩
+  exact chordPorts_cons φ (fun j i => (c j i).shear) b v i a a' x x'
+
+omit [HasInterchange] in
+/-- The permutation gate of the identity ports acts as the identity. -/
+theorem run_perm_refl {A : ThermalReg W.thermalScale} (x : Cell W A) :
+    run (MatrixIso.perm (X := A) (Y := A) fun _ => Equiv.refl _) x = x := by
+  rw [← MatrixIso.perm_idG, run_id]
+
+omit [HasInterchange] in
+/-- The wires of `X` are the wires of the first digit next to the wires of the other digits. -/
+theorem run_consGate_ghz {g : ℕ} {D : Fin (g + 1) → ThermalReg W.thermalScale}
+    (hD : ∀ j, (D j).Warm) (φ : ∀ i, X i ≃ ∀ j, D j i) {b t : ℝ} (h : b ≤ t) :
+    run (consGate φ) (T.ghz (D 0) b t ⊠ T.ghz (row (Fin.tail D)) b t) = T.ghz X b t := by
+  have hr : (row (Fin.tail D)).Warm := row_warm fun j => hD j.succ
+  rw [T.pack_ghz (hD 0) hr h]
+  exact T.run_ghz _ ((hD 0).pair hr) h
+
+omit [HasInterchange] in
+/-- The templates of `g + 1` digits are the template of the first digit next to the templates of
+the other digits. -/
+theorem run_consGate_templates {g : ℕ} {D : Fin (g + 1) → ThermalReg W.thermalScale}
+    (φ : ∀ i, X i ≃ ∀ j, D j i) (u : Fin (g + 1) → ℝ) :
+    run (consGate φ) (T.ghz (D 0) 0 (u 0) ⊠ templates T (Fin.tail D) (Fin.tail u)) =
+      run (MatrixIso.perm (X := row D) (Y := X) fun i => (φ i).symm) (templates T D u) := by
+  rw [templates, ← run_seq]
+  congr 1
+  door!
+  intros
+  rfl
+
 omit [HasInterchange] in
 /-- **The chord recursion on the digits at infinity** (P7 of the assembly of `lem:compile5`;
 Proof-TemplateProducts §4; Addendum W3, line 1200; trmean.tex 67–74; [S, lines 7033–7089]). Split
@@ -133,8 +244,10 @@ One digit at a time, `GHZ.System.shear_chord` with `a = 0`, `b = τ` and `p = θ
 pair `Q_{D j}(0) ⊠ Q_{D j}(τ)` by `R_{D j}(0, θ j τ)` times the Walsh image of
 `R_{D j}(τ - θ j τ, τ)`, at squared distance `rate (D j) / 2 · ((τ - θ j τ)² + τ²) ≤ rate (D j) τ²`
 from the origin (`run_wing_cellO`, `dist_ghz_sq`); the other factors stay fixed. The squares add
-because each factor is centred (`Balanced.sq_pack_left`), and `X.rate = ∑ⱼ rate (D j)`. This needs
-further decomposition. -/
+because each factor is centred (`Balanced.sq_pack_left`), and `X.rate = ∑ⱼ rate (D j)`.
+
+Proof: from `GHZ.System.shear_chord`, `splitGate_shear`, `run_splitGate` and
+`run_consGate_ghz`, by induction on the digits. -/
 theorem chords_value {g : ℕ} (D : Fin g → ThermalReg W.thermalScale) (hD : ∀ j, (D j).Warm)
     (c : ∀ j i, GHZ.Config (D j i)) (φ : ∀ i, X i ≃ ∀ j, D j i) {τ : ℝ} (hτ : 0 ≤ τ)
     (θ : Fin g → unitInterval) (hθ : ∀ j, (θ j : ℝ) ≤ 1 / 2) :
@@ -142,7 +255,73 @@ theorem chords_value {g : ℕ} (D : Fin g → ThermalReg W.thermalScale) (hD : �
       (chords θ).value (fun v => run (shearGate φ c v) (T.ghz X 0 0 ⊠ T.ghz X τ τ)) =
         run (MatrixIso.perm (X := row D) (Y := X) fun i => (φ i).symm)
           (templates T D fun j => (θ j : ℝ) * τ) ⊠ y := by
-  sorry
+  induction g generalizing X with
+  | zero =>
+    have hX : X.Warm := (row_warm hD).equiv fun i => (φ i).symm
+    have hr : X.rate = 0 :=
+      (ThermalReg.hasRate_unit.equiv fun i => (Equiv.ofUnique _ _).trans (φ i).symm).rate
+    have hs : shearGate φ c [] = idG := by
+      door!
+      intro i p
+      exact @Subsingleton.elim _ ((Equiv.prodCongr (φ i) (φ i)).subsingleton) _ _
+    refine ⟨T.ghz X τ τ, T.balanced_ghz X τ τ, ?_, ?_⟩
+    · rw [← T.ghz_zero X, T.dist_ghz_sq hX le_rfl le_rfl, hr]
+      simp
+    · change run (shearGate φ c []) _ = _
+      rw [hs, run_id, templates, ← T.ghz_zero (row D), T.run_ghz _ (row_warm hD) le_rfl]
+  | succ g ih =>
+    have hX' : (row (Fin.tail D)).Warm := row_warm fun j => hD j.succ
+    obtain ⟨y', hb', hy', hv'⟩ := ih (X := row (Fin.tail D)) (Fin.tail D) (fun j => hD j.succ)
+      (fun j => c j.succ) (fun _ => Equiv.refl _) (Fin.tail θ) fun j => hθ j.succ
+    have hz : T.ghz X 0 0 ⊠ T.ghz X τ τ = run (splitGate φ)
+        ((T.ghz (D 0) 0 0 ⊠ T.ghz (D 0) τ τ) ⊠
+          (T.ghz (row (Fin.tail D)) 0 0 ⊠ T.ghz (row (Fin.tail D)) τ τ)) := by
+      rw [run_splitGate, run_consGate_ghz T hD φ le_rfl, run_consGate_ghz T hD φ le_rfl]
+    have hl0 : ((chords (Fin.tail θ)).value fun v =>
+        run (shearGate φ c (false :: v)) (T.ghz X 0 0 ⊠ T.ghz X τ τ)) =
+        run (splitGate φ) ((T.ghz (D 0) 0 0 ⊠ T.ghz (D 0) τ τ) ⊠
+          ((chords (Fin.tail θ)).value fun v => run (shearGate (X := row (Fin.tail D))
+            (fun _ => Equiv.refl _) (fun j => c j.succ) v)
+            (T.ghz (row (Fin.tail D)) 0 0 ⊠ T.ghz (row (Fin.tail D)) τ τ))) := by
+      refine carry _ ((isometry_run _).comp (isometry_pack_left _)) _ _ fun v => ?_
+      rw [hz, ← run_seq, splitGate_shear, run_seq, run_par]
+      exact congrArg (fun q => run (splitGate φ) (q ⊠ _)) (run_perm_refl _)
+    have hl1 : ((chords (Fin.tail θ)).value fun v =>
+        run (shearGate φ c (true :: v)) (T.ghz X 0 0 ⊠ T.ghz X τ τ)) =
+        run (splitGate φ) (run (GHZ.shear (D 0) (c 0)) (T.ghz (D 0) 0 0 ⊠ T.ghz (D 0) τ τ) ⊠
+          ((chords (Fin.tail θ)).value fun v => run (shearGate (X := row (Fin.tail D))
+            (fun _ => Equiv.refl _) (fun j => c j.succ) v)
+            (T.ghz (row (Fin.tail D)) 0 0 ⊠ T.ghz (row (Fin.tail D)) τ τ))) := by
+      refine carry _ ((isometry_run _).comp (isometry_pack_left _)) _ _ fun v => ?_
+      rw [hz, ← run_seq, splitGate_shear, run_seq, run_par]
+      rfl
+    have hθ0 : (0 : ℝ) ≤ θ 0 := (θ 0).2.1
+    have hle : τ - θ 0 * τ ≤ τ := by nlinarith
+    have hge : 0 ≤ τ - θ 0 * τ := by nlinarith [hθ 0]
+    have ho : run (consGate φ) (cellO W (D 0) ⊠ cellO W (row (Fin.tail D))) = cellO W X := by
+      rw [← T.ghz_zero (D 0), ← T.ghz_zero (row (Fin.tail D)), run_consGate_ghz T hD φ le_rfl,
+        T.ghz_zero]
+    have hw : Balanced (cellO W (D 0))
+        (run (GHZ.wing (D 0) (c 0)) (T.ghz (D 0) (τ - θ 0 * τ) τ)) := by
+      have hb := (T.balanced_ghz (D 0) (τ - θ 0 * τ) τ).run (GHZ.wing (D 0) (c 0))
+      rwa [TemplateWires.run_wing_cellO T (hD 0) (c 0)] at hb
+    have hrate : X.rate = (D 0).rate + (row (Fin.tail D)).rate :=
+      (((hD 0).hasRate.pair hX'.hasRate).equiv fun i =>
+        (Fin.consEquiv fun j => D j i).trans (φ i).symm).rate
+    refine ⟨run (consGate φ) (run (GHZ.wing (D 0) (c 0)) (T.ghz (D 0) (τ - θ 0 * τ) τ) ⊠ y'),
+      ?_, ?_, ?_⟩
+    · rw [← ho]
+      exact (hw.pack hb').run _
+    · rw [← ho, dist_run, hw.symm.sq_pack_left, ← TemplateWires.run_wing_cellO T (hD 0) (c 0),
+        dist_run, ← T.ghz_zero (D 0), T.dist_ghz_sq (hD 0) hle le_rfl, hrate]
+      have h2 : (τ - θ 0 * τ - 0) ^ 2 + (τ - 0) ^ 2 ≤ 2 * τ ^ 2 := by nlinarith
+      nlinarith [mul_le_mul_of_nonneg_left h2 (hD 0).nonneg]
+    · rw [value_chords_succ, hl0, hl1, ← (isometry_run (splitGate φ)).map_chord,
+        ← pack_chord_right, T.shear_chord (hD 0) (c 0) hτ (θ 0) (hθ 0), hv', run_splitGate]
+      simp only [sub_zero, zero_add]
+      congr 1
+      refine (congrArg (fun w => run (consGate φ) (_ ⊠ w)) (run_perm_refl _)).trans ?_
+      exact run_consGate_templates T φ fun j => (θ j : ℝ) * τ
 
 /-- **The pair bound for doubled presentations at the leaves, at infinity** (P7 of the assembly
 of `lem:compile5`; Proof-TemplateProducts §5; Addendum W4, lines 1201 and 1217; trmean.tex 75–77).
