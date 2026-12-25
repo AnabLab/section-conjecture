@@ -97,9 +97,10 @@ over a field `k` of characteristic zero. There is an abelian variety `Aᵛ` over
 with `Gal(L̄/L)`; here it is taken at `m = p^n`. J. S. Milne, *Abelian Varieties*, course notes,
 I, §13, p. 57, applied to `A_L`, whose dual is `Aᵛ_L` (the dual represents a functor on
 `k`-schemes, Milne, I, §8, so its formation commutes with extension of the base field);
-D. Mumford, *Abelian Varieties*, §20, p. 184. Equivalently, `Aᵛ[m]` is the Cartier dual of `A[m]` (Milne, I, Theorem 9.1, for the
-isogeny `m_A`). Searched Mathlib, TauCeti and openai/math: openai/math constructs a
-scheme-theoretic Weil pairing for abelian schemes with `DualData` and an isogeny to the dual
+D. Mumford, *Abelian Varieties*, §20, p. 184. Equivalently, `Aᵛ[m]` is the Cartier dual of
+`A[m]` (Milne, I, Theorem 9.1, for the isogeny `m_A`). Searched Mathlib, TauCeti and
+openai/math: openai/math constructs a scheme-theoretic Weil pairing for abelian schemes with
+`DualData` and an isogeny to the dual
 (`AbelianScheme.CartierDuality.WeilPairing.Construction.KernelCharacters.weilPairing`), and the
 project has `nonempty_dualData` (`Standard/DualAbelianVariety.lean`), but nothing relates these to
 `AbVar` and its points over `L̄`. -/
