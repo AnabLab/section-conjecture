@@ -54,7 +54,7 @@ theorem extends_of_isLocalHom {A B : Type} [CommRing A] [StrictHenselian A] [Com
     (IsPullback.of_hasPullback f (Spec.map (CommRingCat.ofHom ρA))) p
   have hY := hj.paste_horiz hl
   rw [hc] at hY
-  obtain ⟨e, he, -⟩ := exists_iso_of_closedFiber ρB g (IsPullback.of_hasPullback _ _) qB
+  obtain ⟨e, he, -⟩ := (controlsCovers_closedFiber ρB g (IsPullback.of_hasPullback _ _)).exists_iso qB
     (pullback.snd q b) (IsPullback.of_hasPullback qB iB) (isPullback_lift hY) (Iso.refl _)
     (Category.id_comp _)
   refine ⟨Y, q, h₁, h₂, e.hom ≫ pullback.fst _ _, ?_⟩

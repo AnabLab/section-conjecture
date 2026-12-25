@@ -52,25 +52,41 @@ theorem exists_specializes_closedFiber {X X₀ : Scheme.{0}} (f : X ⟶ Spec (.o
   exact ⟨x₀, hx₀ ▸ hy⟩
 
 omit [IsSepClosed κ] in
-/-- A finite étale morphism to a proper scheme over a local ring is an isomorphism if it is one
-over the closed fibre. -/
-theorem isIso_of_closedFiber {X X₀ Z Z₀ : Scheme.{0}} (f : X ⟶ Spec (.of R)) [IsProper f]
+/-- Finite étale covers of `X` and their clopen subsets are controlled by their pullbacks along
+`i : X₀ ⟶ X`. -/
+structure ControlsCovers {X X₀ : Scheme.{0}} (i : X₀ ⟶ X) : Prop where
+  exists_specializes {Z Z₀ : Scheme.{0}} (g : Z ⟶ X) [IsFinite g] [Etale g] {k : Z₀ ⟶ Z}
+    {g₀ : Z₀ ⟶ X₀} (h : IsPullback k g₀ g i) (z : Z) : ∃ z₀, z ⤳ k z₀
+  exists_isClopen {Z Z₀ : Scheme.{0}} (g : Z ⟶ X) [IsFinite g] [Etale g] {k : Z₀ ⟶ Z}
+    {g₀ : Z₀ ⟶ X₀} (h : IsPullback k g₀ g i) {S : Set Z₀} (hS : IsClopen S) :
+    ∃ T : Set Z, IsClopen T ∧ k ⁻¹' T = S
+
+/-- The closed fibre of a proper scheme over a strictly henselian ring controls its finite étale
+covers. -/
+theorem controlsCovers_closedFiber {X X₀ : Scheme.{0}} (f : X ⟶ Spec (.of R)) [IsProper f]
     {i : X₀ ⟶ X} {f₀ : X₀ ⟶ Spec (.of κ)}
-    (h : IsPullback i f₀ f (Spec.map (CommRingCat.ofHom ρ)))
+    (h : IsPullback i f₀ f (Spec.map (CommRingCat.ofHom ρ))) : ControlsCovers i where
+  exists_specializes g _ _ _ _ hg :=
+    exists_specializes_closedFiber ρ (g ≫ f) (hg.paste_vert h)
+  exists_isClopen g _ _ _ _ hg _ hS :=
+    exists_isClopen_preimage_eq ρ (g ≫ f) (hg.paste_vert h) hS
+
+/-- A finite étale morphism to `X` is an isomorphism if its pullback along `i : X₀ ⟶ X` is one,
+where every point of `X` specializes to a point of `X₀`. -/
+theorem isIso_of_specializes {X X₀ Z Z₀ : Scheme.{0}} {i : X₀ ⟶ X} (hi : ∀ x, ∃ x₀, x ⤳ i x₀)
     (g : Z ⟶ X) [IsFinite g] [Etale g] {k : Z₀ ⟶ Z} {g₀ : Z₀ ⟶ X₀} (hg : IsPullback k g₀ g i)
     [IsIso g₀] : IsIso g := by
   rw [Scheme.Hom.isIso_iff_finrank_eq]
   ext x
-  obtain ⟨x₀, hx⟩ := exists_specializes_closedFiber ρ f h x
+  obtain ⟨x₀, hx⟩ := hi x
   have hc := (Scheme.Hom.isLocallyConstant_finrank g).isOpen_fiber (g.finrank (i x₀))
   have h₁ : g.finrank x = g.finrank (i x₀) := hx.mem_open hc rfl
   rw [h₁, ← Scheme.Hom.finrank_of_isPullback _ _ _ _ hg, Scheme.Hom.finrank_eq_one_of_isIso]
   rfl
 
-/-- **Morphisms of finite étale covers lift from the closed fibre.** -/
-theorem exists_hom_of_closedFiber {X X₀ Y₁ Y₂ Z₁ Z₂ : Scheme.{0}} (f : X ⟶ Spec (.of R))
-    [IsProper f] {i : X₀ ⟶ X} {f₀ : X₀ ⟶ Spec (.of κ)}
-    (h : IsPullback i f₀ f (Spec.map (CommRingCat.ofHom ρ)))
+/-- **Morphisms of finite étale covers lift.** -/
+theorem ControlsCovers.exists_hom {X X₀ Y₁ Y₂ Z₁ Z₂ : Scheme.{0}} {i : X₀ ⟶ X}
+    (hi : ControlsCovers i)
     (q₁ : Y₁ ⟶ X) (q₂ : Y₂ ⟶ X) [IsFinite q₁] [Etale q₁] [IsFinite q₂] [Etale q₂]
     {j₁ : Z₁ ⟶ Y₁} {r₁ : Z₁ ⟶ X₀} (h₁ : IsPullback j₁ r₁ q₁ i)
     {j₂ : Z₂ ⟶ Y₂} {r₂ : Z₂ ⟶ X₀} (h₂ : IsPullback j₂ r₂ q₂ i)
@@ -98,9 +114,9 @@ theorem exists_hom_of_closedFiber {X X₀ Y₁ Y₂ Z₁ Z₂ : Scheme.{0}} (f :
     have : IsClosedImmersion (γ ≫ pullback.fst r₁ r₂) := by rw [hγ]; infer_instance
     have : IsClosedImmersion γ := .of_comp γ (pullback.fst r₁ r₂)
     exact γ.isClosedEmbedding.isClosed_range
-  have hW : IsPullback k (pullback.fst r₁ r₂ ≫ r₁ ≫ f₀) (pullback.fst q₁ q₂ ≫ q₁ ≫ f)
-      (Spec.map (CommRingCat.ofHom ρ)) := hk.paste_vert (h₁.paste_vert h)
-  obtain ⟨T, hT, hTγ⟩ := exists_isClopen_preimage_eq ρ _ hW ⟨hcl, γ.isOpenEmbedding.isOpen_range⟩
+  have hW := hk.paste_vert h₁
+  obtain ⟨T, hT, hTγ⟩ := hi.exists_isClopen (pullback.fst q₁ q₂ ≫ q₁) hW
+    ⟨hcl, γ.isOpenEmbedding.isOpen_range⟩
   let U : W.Opens := ⟨T, hT.isOpen⟩
   have : IsClosedImmersion U.ι := by
     refine ⟨?_⟩
@@ -122,7 +138,7 @@ theorem exists_hom_of_closedFiber {X X₀ Y₁ Y₂ Z₁ Z₂ : Scheme.{0}} (f :
   have hg : IsPullback l (𝟙 Z₁) g₁ j₁ := by
     simpa only [hγ] using hU.paste_vert hk
   have : Etale g₁ := inferInstance
-  have : IsIso g₁ := isIso_of_closedFiber ρ (q₁ ≫ f) (h₁.paste_vert h) g₁ hg
+  have : IsIso g₁ := isIso_of_specializes (hi.exists_specializes q₁ h₁) g₁ hg
   refine ⟨inv g₁ ≫ U.ι ≫ pullback.snd q₁ q₂, ?_, ?_⟩
   · rw [Category.assoc, Category.assoc, ← pullback.condition, IsIso.inv_comp_eq]
     simp [g₁]
@@ -132,16 +148,15 @@ theorem exists_hom_of_closedFiber {X X₀ Y₁ Y₂ Z₁ Z₂ : Scheme.{0}} (f :
     rw [show k ≫ pullback.snd q₁ q₂ = pullback.snd r₁ r₂ ≫ j₂ from pullback.lift_snd ..,
       ← Category.assoc, show γ ≫ pullback.snd r₁ r₂ = e from pullback.lift_snd ..]
 
-/-- **Isomorphisms of finite étale covers lift from the closed fibre.** -/
-theorem exists_iso_of_closedFiber {X X₀ Y₁ Y₂ Z₁ Z₂ : Scheme.{0}} (f : X ⟶ Spec (.of R))
-    [IsProper f] {i : X₀ ⟶ X} {f₀ : X₀ ⟶ Spec (.of κ)}
-    (h : IsPullback i f₀ f (Spec.map (CommRingCat.ofHom ρ)))
+/-- **Isomorphisms of finite étale covers lift.** -/
+theorem ControlsCovers.exists_iso {X X₀ Y₁ Y₂ Z₁ Z₂ : Scheme.{0}} {i : X₀ ⟶ X}
+    (hi : ControlsCovers i)
     (q₁ : Y₁ ⟶ X) (q₂ : Y₂ ⟶ X) [IsFinite q₁] [Etale q₁] [IsFinite q₂] [Etale q₂]
     {j₁ : Z₁ ⟶ Y₁} {r₁ : Z₁ ⟶ X₀} (h₁ : IsPullback j₁ r₁ q₁ i)
     {j₂ : Z₂ ⟶ Y₂} {r₂ : Z₂ ⟶ X₀} (h₂ : IsPullback j₂ r₂ q₂ i)
     (e : Z₁ ≅ Z₂) (he : e.hom ≫ r₂ = r₁) :
     ∃ g : Y₁ ≅ Y₂, g.hom ≫ q₂ = q₁ ∧ j₁ ≫ g.hom = e.hom ≫ j₂ := by
-  obtain ⟨g, hg, hj⟩ := exists_hom_of_closedFiber ρ f h q₁ q₂ h₁ h₂ e.hom he
+  obtain ⟨g, hg, hj⟩ := hi.exists_hom q₁ q₂ h₁ h₂ e.hom he
   have : IsFinite (g ≫ q₂) := hg ▸ inferInstance
   have : Etale (g ≫ q₂) := hg ▸ inferInstance
   have : IsFinite g := .of_comp g q₂
@@ -149,7 +164,7 @@ theorem exists_iso_of_closedFiber {X X₀ Y₁ Y₂ Z₁ Z₂ : Scheme.{0}} (f :
   have hp : IsPullback j₁ e.hom g j₂ := by
     refine IsPullback.of_bot (v₂₁ := r₂) (v₂₂ := q₂) (h₃₁ := i) ?_ hj h₂
     rwa [he, hg]
-  have : IsIso g := isIso_of_closedFiber ρ (q₂ ≫ f) (h₂.paste_vert h) g hp
+  have : IsIso g := isIso_of_specializes (hi.exists_specializes q₂ h₂) g hp
   exact ⟨asIso g, hg, hj⟩
 
 end SectionConjecture.Standard.CoverSpecialization
