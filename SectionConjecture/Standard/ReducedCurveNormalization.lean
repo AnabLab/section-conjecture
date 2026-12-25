@@ -34,8 +34,11 @@ the image `|y|` of `y` is `L`, as `y` is a monomorphism, and `L` is not algebrai
 is not a closed point, `ν` is not constant, and a nonconstant morphism from a proper curve is finite
 (ibid., II, Proposition 6.8).
 
-#2261 has both steps in `Standard/NormalizationCurve.lean`: `Normalization.exists_hom_of_isProper`,
-and `Normalization.isFinite_of_transcendental`, which asks for a function on an open subset of `Y`
+openai/math has both steps for morphisms to a proper scheme from a smooth curve with a given
+function field: `NumericalDimensionOne.exists_extension_from_functionField_of_smooth_curve` and
+`finite_of_proper_dominant_from_smooth_curve`. #2261 puts them in the form needed here, in
+`Standard/NormalizationCurve.lean`: `Normalization.exists_hom_of_isProper`, and
+`Normalization.isFinite_of_transcendental`, which asks for a function on an open subset of `Y`
 with a transcendental value at the generic point of `C`. -/
 theorem exists_isFinite_hom {κ : Type} [Field κ] [IsAlgClosed κ] {Y : SchFT κ} [IsProper Y.π]
     {L : Type} [Field L] [Algebra κ L] (hL : TauCeti.IsFunctionField κ L)
