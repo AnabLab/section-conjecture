@@ -147,10 +147,12 @@ def gateSub (M : Type) [AddCommGroup M] [Module ℂ M] (p : Prop) : Submodule �
   zero_mem' _ := rfl
   smul_mem' t v hv hp := by rw [hv hp, smul_zero]
 
+/-- Membership in a gated block. -/
 theorem mem_gateSub {M : Type} [AddCommGroup M] [Module ℂ M] {p : Prop} {v : M} :
     v ∈ gateSub M p ↔ (¬p → v = 0) :=
   Iff.rfl
 
+/-- A gated block has the full dimension when open and none when closed. -/
 theorem finrank_gateSub (M : Type) [AddCommGroup M] [Module ℂ M] [FiniteDimensional ℂ M]
     (p : Prop) [Decidable p] : finrank ℂ (gateSub M p) = if p then finrank ℂ M else 0 := by
   split_ifs with hp
@@ -169,6 +171,7 @@ theorem finrank_submodule_prod {M N : Type} [AddCommGroup M] [Module ℂ M] [Add
 def negPairs (X : Type) [Fintype X] (p : Prop) : Submodule ℂ ((X → ℂ) × (X → ℂ)) :=
   (gateSub (X → ℂ) p).map (LinearMap.prod LinearMap.id (-LinearMap.id))
 
+/-- Membership in the pairs `(x, −x)`. -/
 theorem mem_negPairs {X : Type} [Fintype X] {p : Prop} {x n : X → ℂ} :
     (x, n) ∈ negPairs X p ↔ n = -x ∧ (¬p → x = 0) := by
   constructor
@@ -179,6 +182,7 @@ theorem mem_negPairs {X : Type} [Fintype X] {p : Prop} {x n : X → ℂ} :
   · rintro ⟨rfl, hx⟩
     exact ⟨x, hx, rfl⟩
 
+/-- The pairs `(x, −x)` count one copy of the inputs when open. -/
 theorem finrank_negPairs (X : Type) [Fintype X] (p : Prop) [Decidable p] :
     finrank ℂ (negPairs X p) = if p then Fintype.card X else 0 := by
   have hinj : Function.Injective
@@ -281,6 +285,7 @@ def dormantSpace (E : Extension b) (Sq : Submodule ℂ (Param S h d R → ℂ)) 
       rw [ho, map_smul]
       simp [h0]
 
+/-- Membership in the dormant level of a row space. -/
 theorem mem_dormantSpace {E : Extension b} {Sq : Submodule ℂ (Param S h d R → ℂ)} {t : ℤ}
     {q : Param S h d R → ℂ} :
     q ∈ dormantSpace E Sq t ↔ q ∈ Sq ∧ E.dormant t (Param.P q) (Param.D q) (Param.I q)
@@ -496,7 +501,8 @@ theorem finrank_dormant_start (E : Extension b) (t : ℤ) :
       (Finset.univ.filter fun _ : S.equations.α => t ≤ (R : ℤ)).card := by
   rw [finrank_dormantSpace_rowSpace E (fun h => Preliminary.noConfusion h),
     ← card_levels_const (R := R) S.equations.α t, card_dormantD_levels,
-    show Preliminary.polySpace h d .full = ⊤ from rfl, inf_top_eq, finrank_coefficient_F, card_dormantP_levels]
+    show Preliminary.polySpace h d .full = ⊤ from rfl, inf_top_eq, finrank_coefficient_F,
+    card_dormantP_levels]
   simp
 
 /-- **The dormant levels of the row `I`** (`.zero`, keeping `I`): `D (μ, ν)` has dormant index
