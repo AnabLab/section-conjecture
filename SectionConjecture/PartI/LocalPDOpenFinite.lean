@@ -29,7 +29,7 @@ noncomputable section
 
 namespace SectionConjecture
 
-open CategoryTheory TauCeti Standard ContRepresentation PartI TopRep Topology
+open CategoryTheory TauCeti Standard ContRepresentation PartI _root_.TopRep Topology
 
 section Comparison
 

@@ -1,4 +1,4 @@
-import SectionConjecture.Standard.HochschildSerreEdgeRational
+import SectionConjecture.Standard.HochschildSerreEdgeRational.Conjugation
 import SectionConjecture.Standard.HochschildSerreMiddleCup.Assembly
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
 
