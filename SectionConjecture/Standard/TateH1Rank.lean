@@ -1,4 +1,3 @@
-import SectionConjecture.Standard.LocalTateH1Finite
 import SectionConjecture.Standard.TateLevelSequence
 
 /-!
