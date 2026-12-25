@@ -39,18 +39,45 @@ def twistBy {K : Type} [Field K] (φ : k →+* K) (A : SAV.AbVar k) : SAV.AbVar 
   letI := φ.toAlgebra
   A.baseChange K
 
+/-- Pullback of group objects along a composite is the iterated pullback. -/
+def monPullbackComp {X Y Z : Scheme.{0}} {f : X ⟶ Y} {g : Y ⟶ Z} {c : X ⟶ Z} (h : f ≫ g = c)
+    (M : Mon (Over Z)) : (Over.pullback f).mapMon.obj ((Over.pullback g).mapMon.obj M) ≅
+      (Over.pullback c).mapMon.obj M :=
+  ((Functor.mapMonCompIso (F := Over.pullback g) (G := Over.pullback f)).app M).symm ≪≫
+    (Functor.mapMonNatIso (Over.pullbackComp f g)).symm.app M ≪≫ SAVGoodModel.monPullbackCongr h M
+
+private theorem pullbackComp_fst {X Y Z : Scheme.{0}} (f : X ⟶ Y) (g : Y ⟶ Z) (M : Over Z) :
+    ((Over.pullbackComp f g).inv.app M).left ≫ pullback.fst M.hom (f ≫ g) =
+      pullback.fst (pullback.snd M.hom g) f ≫ pullback.fst M.hom g := by
+  simp only [Over.pullbackComp, conjugateIsoEquiv_apply_inv, Iso.symm_inv, conjugateEquiv_apply_app,
+    Functor.comp_obj, Over.comp_left, Category.assoc]
+  simp [pullback.lift_fst, pullback.lift_fst_assoc, -Over.pullback_obj_left]
+
+/-- The isomorphism `monPullbackComp` is compatible with the projections. -/
+theorem monPullbackComp_fst {X Y Z : Scheme.{0}} {f : X ⟶ Y} {g : Y ⟶ Z} {c : X ⟶ Z} (h : f ≫ g = c)
+    (M : Mon (Over Z)) : (monPullbackComp h M).hom.hom.left ≫ pullback.fst M.X.hom c =
+      pullback.fst (pullback.snd M.X.hom g) f ≫ pullback.fst M.X.hom g := by
+  subst h
+  refine Eq.trans ?_ (pullbackComp_fst f g M.X)
+  change (𝟙 _ ≫ ((Over.pullbackComp f g).inv.app M.X).left ≫ 𝟙 _) ≫ _ = _
+  rw [Category.id_comp, Category.comp_id]
+
 /-- Base change of abelian varieties is transitive. -/
 def twistByComp {K M : Type} [Field K] [Field M] (φ : k →+* K) (ψ : K →+* M) (χ : k →+* M)
     (h : ψ.comp φ = χ) (A : SAV.AbVar k) :
     Mon.mk (twistBy ψ (twistBy φ A)).sch ≅ Mon.mk (twistBy χ A).sch :=
-  show (Over.pullback (Spec.map (CommRingCat.ofHom ψ))).mapMon.obj
-      ((Over.pullback (Spec.map (CommRingCat.ofHom φ))).mapMon.obj (Mon.mk A.sch)) ≅
-    (Over.pullback (Spec.map (CommRingCat.ofHom χ))).mapMon.obj (Mon.mk A.sch) from
-  (Functor.mapMonCompIso.app (Mon.mk A.sch)).symm ≪≫
-    (Functor.mapMonNatIso (Over.pullbackComp (Spec.map (CommRingCat.ofHom ψ))
-      (Spec.map (CommRingCat.ofHom φ)))).symm.app (Mon.mk A.sch) ≪≫
-    SAVGoodModel.monPullbackCongr (by rw [← h, CommRingCat.ofHom_comp, Spec.map_comp])
-      (Mon.mk A.sch)
+  monPullbackComp (f := Spec.map (CommRingCat.ofHom ψ)) (g := Spec.map (CommRingCat.ofHom φ))
+    (c := Spec.map (CommRingCat.ofHom χ))
+    (by rw [← h, CommRingCat.ofHom_comp, Spec.map_comp]) (Mon.mk A.sch)
+
+/-- The isomorphism `twistByComp` is compatible with the projections to `A`. -/
+theorem twistByComp_fst {K M : Type} [Field K] [Field M] (φ : k →+* K) (ψ : K →+* M) (χ : k →+* M)
+    (h : ψ.comp φ = χ) (A : SAV.AbVar k) :
+    (twistByComp φ ψ χ h A).hom.hom.left ≫
+        pullback.fst A.sch.hom (Spec.map (CommRingCat.ofHom χ)) =
+      pullback.fst (twistBy φ A).sch.hom (Spec.map (CommRingCat.ofHom ψ)) ≫
+        pullback.fst A.sch.hom (Spec.map (CommRingCat.ofHom φ)) :=
+  monPullbackComp_fst _ (Mon.mk A.sch)
 
 /-- The base change along the identity. -/
 def twistByIdIso (A : SAV.AbVar k) : Mon.mk (twistBy (RingHom.id k) A).sch ≅ Mon.mk A.sch :=
