@@ -4,9 +4,9 @@ import SectionConjecture.PartI.MetroComparisonLocal
 import SectionConjecture.Foundations.AbelJacobiBaseChange
 import SectionConjecture.Foundations.AbVarBaseChange
 import SectionConjecture.Foundations.HochschildSerreRestriction
+import SectionConjecture.PartI.KummerComparison
 import SectionConjecture.PartI.KummerPairs
 import SectionConjecture.PartI.KummerPartner
-import SectionConjecture.PartI.KummerComparison
 
 /-!
 # The comparisons send Kummer pairs to partners
