@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.SplitLocal
+import SectionConjecture.PartI.SplitNear.DiskDivision
 import SectionConjecture.PartI.BoundedDifferent
 import SectionConjecture.Foundations.AbVarProduct
 import SectionConjecture.Foundations.IntSubringDVR
@@ -230,6 +231,7 @@ variable {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
 
 /-! ### The steps -/
 
+set_option maxHeartbeats 400000 in
 /-- **The disk in `C_b`** (draft §4 l.252–268). Let `q ∈ C_b(K'_0)` and `P ∈ C_n(K')` with
 `π_{nb} P` congruent to `q` modulo `p^{s+1}` in the second coordinate, and let `E ⊇ K'` be finite.
 There are `c ∈ ℂ_p` with `‖c‖ ≤ p^{-s}` and a point `D` of `C_b` over `R[1/p]`,
@@ -264,7 +266,53 @@ theorem exists_disk_cover (hp : p ≠ 2) (hg : 2 ≤ (ofTC 𝒥.J).dimNat)
       SAV.specMap (e₀.restrictScalars k) ≫ D = SAV.specMap (maxUnramified p k K').val ≫ q ∧
       SAV.specMap (e₁.restrictScalars k) ≫ D =
         SAV.specMap K'.val ≫ P ≫ map 𝒥 z (pow_mul_pow_sub p hbn).symm := by
-  sorry
+  have hb' : 𝒢.jac.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p)})
+        (jacCoord 𝒥 z (SAV.specMap K'.val ≫ P ≫ map 𝒥 z (pow_mul_pow_sub p hbn).symm)) =
+      𝒢.jac.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p)})
+        ((ofTC 𝒥.J).map (maxUnramified p k K').val (jacCoord 𝒥 z q)) := by
+    rw [map_jacCoord]
+    exact reductionMod_eq_of_le 𝒢.jac _
+      (Ideal.span_singleton_le_span_singleton.mpr (dvd_pow_self _ (by omega))) hqP
+  -- `[p^b]` gains `b` levels on the formal group, so `ι(x) ≡ ι(x')` modulo `p^{b+s+1}`.
+  have hx := reductionMod_pow_nsmul_eq_of_congr p 𝒢.jac b s hqP
+  rw [← abelValue_toCurve, ← abelValue_toCurve, Category.assoc, Category.assoc] at hx
+  obtain ⟨c, e₀, e₁, xD, uD, hc, h0X, h0n, h1X, h1n, hD, hx₀, hu₀, hx₁, hu₁⟩ :=
+    exists_disk_division p 𝒥 z hp hg 𝒢 hs K' hK' (q ≫ toCurve 𝒥 z _) (jacCoord 𝒥 z q)
+      (abelValue_toCurve 𝒥 z _ q) _ hx E hE hKE (diskRing p E) rfl
+  have hbc :
+      p ^ b • jacCoord 𝒥 z (SAV.specMap K'.val ≫ P ≫ map 𝒥 z (pow_mul_pow_sub p hbn).symm) =
+        (ofTC 𝒥.J).map (e₁.restrictScalars k) (abelValue 𝒥 z xD) := by
+    rw [← abelValue_toCurve]
+    change Additive.ofMul _ = Additive.ofMul (SAV.specMap (e₁.restrictScalars k) ≫ xD ≫
+      abelEmbedding 𝒥 z ≫ (jacSelfIso 𝒥).hom)
+    rw [← Category.assoc (SAV.specMap _) xD, hx₁]
+    simp only [Category.assoc]
+  have h₂ : xD ≫ abelEmbedding 𝒥 z =
+      (Additive.toMul uD ≫ (jacSelfIso 𝒥).inv) ≫ mulMap 𝒥 k (p ^ b) := by
+    rw [comp_mulMap', ← cancel_mono (jacSelfIso 𝒥).hom, pow_comp_jacSelfIso]
+    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+    exact Additive.ofMul.injective (hD.trans (ofMul_pow (p ^ b) (Additive.toMul uD)).symm)
+  obtain ⟨D, hDx, hDu⟩ : ∃ D : SAV.spec k (diskRing p E) ⟶ cover 𝒥 z (p ^ b),
+      D ≫ toCurve 𝒥 z _ = xD ∧ D ≫ toJac 𝒥 z _ = Additive.toMul uD ≫ (jacSelfIso 𝒥).inv :=
+    ⟨_, Limits.pullback.lift_fst _ _ h₂, Limits.pullback.lift_snd _ _ h₂⟩
+  -- A point of `C_b` is determined by its two coordinates.
+  have hext {R : Type} [CommRing R] [Algebra k R] (f : diskRing p E →ₐ[k] R)
+      (Y : SAV.spec k R ⟶ cover 𝒥 z (p ^ b)) (h₁ : SAV.specMap f ≫ xD = Y ≫ toCurve 𝒥 z _)
+      (h₂ : (ofTC 𝒥.J).map f uD = jacCoord 𝒥 z Y) : SAV.specMap f ≫ D = Y := by
+    refine hom_ext 𝒥 z (by rw [Category.assoc, hDx, h₁]) ?_
+    have h₃ : Additive.ofMul (SAV.specMap f ≫ Additive.toMul uD) =
+        Additive.ofMul (Y ≫ toJac 𝒥 z _ ≫ (jacSelfIso 𝒥).hom) := h₂
+    rw [Category.assoc, hDu, ← cancel_mono (jacSelfIso 𝒥).hom]
+    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+    exact Additive.ofMul.injective h₃
+  refine ⟨c, e₀, e₁, D, hc, ⟨h0X _, fun f hf ↦ h0n f _ hf⟩, ⟨h1X _, fun f hf ↦ h1n f _ hf⟩,
+    hext _ _ (by rw [hx₀, Category.assoc]) (by rw [hu₀, map_jacCoord]),
+    hext _ _ (by rw [hx₁]; simp only [Category.assoc]) ?_⟩
+  -- Both values at `c` divide `ι(x)` by `p^b` and lie in the `p`-ball around `u''`.
+  rw [← sub_eq_zero]
+  refine eq_zero_of_pow_smul_eq_zero p hp 𝒢.jac (b := b) ?_ ?_
+  · rw [map_sub, hu₁, hb', sub_self]
+  · rw [smul_sub, hbc, hD, map_nsmul, sub_self]
 
 /-- **The disk lifted to `Z_n`** (draft §4 l.269–275). Let `q ∈ C_b(K'_0)`, `P ∈ C_n(K')`, and
 let `D` be a point of `C_b` over `R[1/p]`, `R = O_E[[w]]` for a finite `E ⊇ K'`, whose values at
