@@ -1,5 +1,3 @@
-import SectionConjecture.PartI.SplitNear.AbelImage
-import SectionConjecture.PartI.SplitNear.FormalBall
 import SectionConjecture.PartI.SplitNear.DiskEval
 import SectionConjecture.PartI.SplitNear.DiskPoints
 
