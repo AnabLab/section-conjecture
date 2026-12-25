@@ -8,6 +8,8 @@ import SectionConjecture.PartI.GeomProPOpenCohomology
 import SectionConjecture.PartI.LocalPDOpenTop
 import SectionConjecture.PartI.LocalPDOpenEdge
 import SectionConjecture.PartI.GeomProPOpenDuality
+import SectionConjecture.PartI.GeomProPOpenAction
+import SectionConjecture.PartI.OuterGalS
 import SectionConjecture.Standard.KernelH1Rep
 import SectionConjecture.Standard.HochschildSerreTopRational
 
@@ -432,6 +434,71 @@ theorem finrank_H2_geomSub (hF : IsCurveFunctionField K F) (hg : 1 ≤ genus K F
   exact E.finrank_eq.trans (finrank_H2_rat_of_isOpen p hF hg _
     (hU.preimage (OuterPullback.continuous_incl _)))
 
+set_option maxHeartbeats 400000 in
+omit [NumberField K] [CharZero F] [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- **Conjugation on `H²(Δ_U, ℚ_p(φ))` through trivial coefficients**: under the identification
+`ℚ_p(φ) = ℚ_p` on `Δ_U`, the action of `u` on the coefficients is multiplication by `φ(u)`. So
+conjugation by `u` is trivial on `H²(Δ_U, ℚ_p(φ))` as soon as `α` with multiplication by `φ(u)`
+acts trivially on `H²(Δ_U, ℚ_p)`. -/
+theorem conjAction_twistOpen_eq_self_of (U : Subgroup (LocalGroup p ρ π k ι)) (u : U)
+    (α : geomSub p π k ι U →ₜ* geomSub p π k ι U)
+    (hα : ∀ d, inclOpen p π k ι U (α d) = u⁻¹ * inclOpen p π k ι U d * u)
+    (h : ∀ z : continuousCohomology 2 (trivialRep ℚ_[p] ℚ_[p] (geomSub p π k ι U)),
+      (ContinuousCohomology.map α
+        (((φ (OuterPullback.proj _ (u : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) •
+          trivialResId ℚ_[p] ℚ_[p] (α : geomSub p π k ι U →* geomSub p π k ι U)) 2).hom z = z)
+    (x : continuousCohomology 2 (TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U)
+      (twistOpen p π k ι φ U 1))) :
+    (conjAction (inclOpen p π k ι U) (twistOpen p π k ι φ U 1) u α hα 2).hom x = x := by
+  let V := geomSub p π k ι U
+  -- the comparison `ℚ_p(φ) = ℚ_p` on `Δ_U`
+  have htriv (d : V) : (((φ ^ 1) (OuterPullback.proj _
+      ((inclOpen p π k ι U d : U) : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) = 1 := by
+    change (((φ ^ 1) (OuterPullback.proj _ (OuterPullback.incl _ (d : GeomProP K F p))) :
+      ℚ_[p]ˣ) : ℚ_[p]) = 1
+    rw [OuterPullback.proj_incl, map_one, Units.val_one]
+  let E : TopRep.res (inclOpen p π k ι U : V →* U) (twistOpen p π k ι φ U 1) ⟶
+      trivialRep ℚ_[p] ℚ_[p] V :=
+    TopRep.ofHom
+      { toContinuousLinearMap := ContinuousLinearMap.id ℚ_[p] ℚ_[p]
+        isIntertwining' := fun d ↦ by
+          refine ContinuousLinearMap.ext fun x ↦ ?_
+          change (((φ ^ 1) (OuterPullback.proj _
+            ((inclOpen p π k ι U d : U) : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) • x = x
+          rw [htriv, one_smul] }
+  let E' : trivialRep ℚ_[p] ℚ_[p] V ⟶
+      TopRep.res (inclOpen p π k ι U : V →* U) (twistOpen p π k ι φ U 1) :=
+    TopRep.ofHom
+      { toContinuousLinearMap := ContinuousLinearMap.id ℚ_[p] ℚ_[p]
+        isIntertwining' := fun d ↦ by
+          refine ContinuousLinearMap.ext fun x ↦ ?_
+          change x = (((φ ^ 1) (OuterPullback.proj _
+            ((inclOpen p π k ι U d : U) : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) • x
+          rw [htriv, one_smul] }
+  have hEE' : TauCeti.ContinuousCohomology.coeffMap E 2 ≫
+      TauCeti.ContinuousCohomology.coeffMap E' 2 = 𝟙 _ := by
+    rw [← TauCeti.ContinuousCohomology.coeffMap_comp]
+    exact TauCeti.ContinuousCohomology.coeffMap_id _ 2
+  have hsq : (TopRep.resFunctor (α : V →* V)).map E ≫
+      (((φ (OuterPullback.proj _ (u : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) •
+        trivialResId ℚ_[p] ℚ_[p] _) =
+      conjResHom (inclOpen p π k ι U) (twistOpen p π k ι φ U 1) u α hα ≫ E := by
+    refine TopRep.hom_ext (ContIntertwiningMap.ext (ContinuousLinearMap.ext fun x ↦ ?_))
+    change ((φ (OuterPullback.proj _ (u : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) • x =
+      (((φ ^ 1) (OuterPullback.proj _ (u : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) • x
+    rw [pow_one]
+  have hmor := TauCeti.ContinuousCohomology.map_comp_coeffMap α
+    (conjResHom (inclOpen p π k ι U) (twistOpen p π k ι φ U 1) u α hα)
+    (((φ (OuterPullback.proj _ (u : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) •
+      trivialResId ℚ_[p] ℚ_[p] _) E E hsq 2
+  have h1 := ConcreteCategory.congr_hom hmor x
+  have h2 := ConcreteCategory.congr_hom hEE'
+  simp only [ConcreteCategory.comp_apply] at h1 h2
+  rw [h] at h1
+  have h3 := congrArg (TauCeti.ContinuousCohomology.coeffMap E' 2) h1
+  rw [h2, h2] at h3
+  exact h3
+
 omit [TopologicalSpace G] [IsTopologicalGroup G] in
 /-- **The geometric trace is `G_L`-invariant** (draft §5, splitglobal.tex l.333–334, "Only
 bidegree `(2,2)` occurs, with geometric trace followed by the local invariant"). Let the curve
@@ -462,7 +529,60 @@ theorem conjAction_H2_geomSub_eq_self (hF : IsCurveFunctionField K F) (hg : 2 �
     (x : continuousCohomology 2 (TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U)
       (twistOpen p π k ι φ U 1))) :
     (conjAction (inclOpen p π k ι U) (twistOpen p π k ι φ U 1) u α hα 2).hom x = x := by
-  sorry
+  have : CharZero K := (RingHom.charZero_iff (algebraMap K F).injective).2 inferInstance
+  let V := geomSub p π k ι U
+  have hV : IsOpen (V : Set (GeomProP K F p)) := hU.preimage (OuterPullback.continuous_incl _)
+  have : CompactSpace V := isCompact_iff_compactSpace.mp (V.isClosed_of_isOpen hV).isCompact
+  let w : LocalGroup p ρ π k ι := u
+  let σ := OuterPullback.proj _ w
+  obtain ⟨y, hy⟩ := surjective_pi1Res hF (Standard.decompHom ι σ)
+  -- the outer class of conjugation by `w`
+  have hβy : ContinuousOut.mk (OuterPullback.act _ w) = outerPi1 K F p y := by
+    rw [OuterPullback.mk_act, ← hπ]
+    change ρ (π (Standard.decompHom ι σ)) = ρ (π (pi1Res K F y))
+    rw [hy]
+  have hincl (d : GeomProP K F p) : OuterPullback.incl _
+      (ContinuousMonoidHom.toContinuousMonoidHom (OuterPullback.act _ w)⁻¹ d) =
+        w⁻¹ * OuterPullback.incl _ d * w := by
+    have h := OuterPullback.mul_incl_mul_inv _ w⁻¹ d
+    rw [inv_inv, map_inv] at h
+    exact h.symm
+  have hβV : ∀ d ∈ V, ContinuousMonoidHom.toContinuousMonoidHom (OuterPullback.act _ w)⁻¹ d ∈ V :=
+    fun d hd ↦ by
+      change OuterPullback.incl _ _ ∈ U
+      rw [hincl]
+      exact U.mul_mem (U.mul_mem (U.inv_mem u.2) hd) u.2
+  -- `α` is the restriction of conjugation by `w`
+  obtain rfl : α = restrictSubgroupHom _ V hβV := by
+    refine ContinuousMonoidHom.ext fun d ↦ Subtype.ext ?_
+    refine OuterPullback.incl_injective (ρ.comp (π.comp (Standard.decompHom ι).toMonoidHom))
+      (center_geomProP_eq_bot hF hg p) ?_
+    have h := congrArg Subtype.val (hα d)
+    change OuterPullback.incl _ ((α d : V) : GeomProP K F p) =
+      w⁻¹ * OuterPullback.incl _ (d : GeomProP K F p) * w at h
+    rw [h]
+    exact (hincl d).symm
+  -- the integral action
+  set c : ℤ_[p] := ((cyclotomicCharacter (Kbar K F) p
+    (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) with hc
+  have h1 : c * (((cyclotomicCharacter (Kbar K F) p
+      ((pi1Res K F y : Kbar K F ≃ₐ[K] Kbar K F) : Kbar K F ≃+* Kbar K F))⁻¹ : ℤ_[p]ˣ) :
+        ℤ_[p]) = 1 := by
+    rw [hc, hy, ← Units.val_mul]
+    exact congrArg Units.val (mul_inv_cancel _)
+  have hint (a : continuousCohomology 2 (trivialRep ℤ_[p] ℤ_[p] V)) :
+      ContinuousCohomology.map (restrictSubgroupHom _ V hβV)
+        (c • trivialResId ℤ_[p] ℤ_[p] _) 2 a = a := by
+    rw [TauCeti.ContinuousCohomology.map_smul]
+    change c • (ContinuousCohomology.map (restrictSubgroupHom _ V hβV)
+      (trivialResId ℤ_[p] ℤ_[p] _) 2).hom a = a
+    rw [map_restrictSubgroupHom_H2_eq_smul p hF (by omega) V hV _ y hβy hβV a, smul_smul, h1,
+      one_smul]
+  refine conjAction_twistOpen_eq_self_of p π k ι φ U u _ hα (fun z ↦ ?_) x
+  have hcq : ((φ (OuterPullback.proj _ (u : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) =
+      (c : ℚ_[p]) := hφ σ
+  rw [hcq]
+  exact map_smul_trivialResId_eq_self p _ c 2 hint z
 
 omit [NumberField K] [CharZero F] [TopologicalSpace G] [IsTopologicalGroup G] in
 /-- `Δ_U` maps to `1` in `G_k`, so `φ^e` is trivial on it. -/
