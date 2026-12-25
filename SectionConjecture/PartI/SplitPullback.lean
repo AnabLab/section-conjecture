@@ -1,5 +1,6 @@
 import SectionConjecture.Curves.FrobeniusTwist
 import SectionConjecture.Foundations.MonogenicValuation
+import SectionConjecture.PartI.EtaleExtension
 import SectionConjecture.PartI.MetroDisks
 import SectionConjecture.PartI.SpecialFibreStalk
 import SectionConjecture.Standard.EtaleValuationRing
@@ -12,7 +13,7 @@ semistable model of `D_χ` back along the finite étale `𝒴_n → 𝒳` over o
 (`splitlocal.tex` l.136–150). That is where Lemma 4.1 (i) gets one `E'` for all `n ≥ b`. Here the
 step is in the language of valuations: it goes from the output of D3 for `D_χ`
 (`exists_residueCurves_kummer`, with the descent D3.9 `exists_isDefinedOver`) to the input of S1
-(`Standard.exists_goodModel_of_valuations`) for `D_{χ,n}`, over the same `E`.
+(`Standard.exists_goodModel_specialFibre_splitting`) for `D_{χ,n}`, over the same `E`.
 
 Notation: `F`, `F_Y`, `F_D`, `F_{D,n}` are the function fields over `ℂ_p` of `X`, `Y_n`, `D_χ`,
 `D_{χ,n}`, and `m = [F_Y : F] = [F_{D,n} : F_D]`. `F_{D,E}` and `F_{D,n,E}` are fields over `E`
@@ -87,7 +88,10 @@ connected. So it maps the generic point of `𝒴_{n,s}` to that of `𝒳_s`. By 
 criterion, `O_{Y_n} ∩ F` has its centre there, so it dominates `𝒪_{𝒳,ξ} = O_X` and equals it.
 The residue fields are the function fields of the special fibres. The étale map `𝒴_{n,s} → 𝒳_s`
 makes `κ(O_{Y_n})/κ(O_X)` separable. A `p`-th root in `κ(O_{Y_n})` of an element of `κ(O_X)` is
-both separable and purely inseparable over `κ(O_X)`, so it lies in `κ(O_X)`. -/
+both separable and purely inseparable over `κ(O_X)`, so it lies in `κ(O_X)`.
+
+Proof: from `Flat.generalizingMap`, `Scheme.stalkTo_comp_eq_of_comp_eq`, Mathlib's separability of
+the residue field extensions of an étale map and `EtaleExtension.mem_range_of_pow_mem`. -/
 theorem restrict_specialFibreValuation_of_etale (hη : Flat η.left ∧ Mono η.left)
     (hηY : Flat ηY.left ∧ Mono ηY.left) (π : 𝒴.sch ⟶ 𝒳.sch) [IsFinite π.left] [Etale π.left]
     (hπ : 𝒴.genericPoint ηY ≫ π.left =
@@ -98,16 +102,116 @@ theorem restrict_specialFibreValuation_of_etale (hη : Flat η.left ∧ Mono η.
       ∀ (a : F) (ha : a ∈ OX.1) (ha' : algebraMap F FY a ∈ OY.1),
         (∀ b : ResidueField OX.1, b ^ p ≠ residue OX.1 ⟨a, ha⟩) →
           ∀ b : ResidueField OY.1, b ^ p ≠ residue OY.1 ⟨algebraMap F FY a, ha'⟩ := by
-  sorry
+  obtain ⟨φX, hφX⟩ := (𝒳.isSpecialFibreValuation_iff η OX).mp hX
+  obtain ⟨φY, hφY⟩ := (𝒴.isSpecialFibreValuation_iff ηY OY).mp hY
+  -- `π` maps the generic point `ξ_Y` of `𝒴_{n,s}` to the generic point `ξ_X` of `𝒳_s`
+  have hπs : ∀ y, 𝒳.sch.hom (π.left y) = 𝒴.sch.hom y := fun y ↦ by
+    rw [← Scheme.Hom.comp_apply, Over.w π]
+  have hπξ : π.left (φY (closedPoint OY.1)) = φX (closedPoint OX.1) := by
+    have h1 : φX (closedPoint OX.1) ⤳ π.left (φY (closedPoint OY.1)) :=
+      hφX.2.1 _ (by rw [hπs, SmoothProjCurve.GoodModel.apply_closedPoint_of_extends hφY.1])
+    obtain ⟨y, hy, hyξ⟩ := Flat.generalizingMap π.left h1
+    have h2 : φY (closedPoint OY.1) ⤳ y :=
+      hφY.2.1 _ (by rw [← hπs, hyξ, SmoothProjCurve.GoodModel.apply_closedPoint_of_extends hφX.1])
+    rw [← (hy.antisymm h2).eq, hyξ]
+  -- `𝒪_{𝒳,ξ_X} → O_X` and `𝒪_{𝒳,ξ_X} → 𝒪_{𝒴,ξ_Y} → O_Y` agree in `F_Y`
+  have e : Spec.map (CommRingCat.ofHom (algebraMap OY.1 FY)) ≫ φY ≫ π.left =
+      Spec.map (CommRingCat.ofHom ((algebraMap F FY).comp (algebraMap OX.1 F))) ≫ φX := by
+    rw [← Category.assoc, hφY.1, hπ, ← hφX.1, ← Category.assoc, ← Spec.map_comp]
+    rfl
+  have hXx : φX (closedPoint OX.1) ⤳ π.left (φY (closedPoint OY.1)) := specializes_of_eq hπξ.symm
+  let σ := Scheme.stalkTo φX hXx
+  have hσ : Function.Bijective σ.hom := by
+    have (z) (hz : φX (closedPoint OX.1) = z) (h : φX (closedPoint OX.1) ⤳ z) :
+        Function.Bijective (Scheme.stalkTo φX h).hom := by
+      subst hz
+      rw [Scheme.stalkTo_rfl]
+      exact hφX.bijective_stalkClosedPointTo
+    exact this _ hπξ.symm hXx
+  have : IsLocalHom σ.hom := Scheme.isLocalHom_stalkTo φX hπξ.symm
+  let s := π.left.stalkMap (φY (closedPoint OY.1))
+  let aY := Scheme.stalkClosedPointTo φY
+  have haY : Function.Bijective aY.hom := hφY.bijective_stalkClosedPointTo
+  have key : ∀ t, ((aY.hom (s.hom t) : OY.1) : FY) = algebraMap F FY (σ.hom t : F) := by
+    have h0 : Scheme.stalkTo (φY ≫ π.left) (y := π.left (φY (closedPoint OY.1)))
+        specializes_rfl = Scheme.stalkClosedPointTo (φY ≫ π.left) :=
+      Scheme.stalkTo_rfl _ _
+    have he : Scheme.stalkClosedPointTo (φY ≫ π.left) ≫ CommRingCat.ofHom (algebraMap OY.1 FY) =
+        σ ≫ CommRingCat.ofHom ((algebraMap F FY).comp (algebraMap OX.1 F)) := by
+      rw [← h0]
+      exact Scheme.stalkTo_comp_eq_of_comp_eq e specializes_rfl hXx
+    rw [Scheme.stalkClosedPointTo_comp] at he
+    exact fun t ↦ congrArg (fun g ↦ g.hom t) he
+  -- hence `O_X ⊆ O_Y`, by a local map
+  have hle : ∀ g ∈ OX.1, algebraMap F FY g ∈ OY.1 := fun g hg ↦ by
+    obtain ⟨t, ht⟩ := hσ.2 ⟨g, hg⟩
+    have h1 := key t
+    rw [ht] at h1
+    exact h1 ▸ (aY.hom (s.hom t)).2
+  let ι : OX.1 →+* OY.1 :=
+    ((algebraMap F FY).comp OX.1.subtype).codRestrict OY.1.toSubring fun g ↦ hle g g.2
+  have hιs : ∀ t, ι (σ.hom t) = aY.hom (s.hom t) := fun t ↦ Subtype.ext (key t).symm
+  have hι : IsLocalHom ι := by
+    refine ⟨fun g hg ↦ ?_⟩
+    obtain ⟨t, rfl⟩ := hσ.2 g
+    rw [hιs] at hg
+    exact (isUnit_of_map_unit s.hom t (isUnit_of_map_unit aY.hom _ hg)).map σ.hom
+  have hcomap : OY.1.comap (algebraMap F FY) = OX.1 :=
+    (OAI.NumberTheory.Transcendence.RZ.local_iff (algebraMap F FY) ι fun _ ↦ rfl).mp hι
+  refine ⟨Subtype.ext hcomap, fun a ha ha' hna b hb ↦ ?_⟩
+  -- the residue fields: `κ(ξ_Y)/κ(ξ_X)` is separable, as `π` is étale
+  let sb := π.left.residueFieldMap (φY (closedPoint OY.1))
+  let := sb.hom.toAlgebra
+  let aYb : 𝒴.sch.left.residueField (φY (closedPoint OY.1)) →+* ResidueField OY.1 :=
+    ResidueField.map aY.hom
+  let σb : 𝒳.sch.left.residueField (π.left (φY (closedPoint OY.1))) →+* ResidueField OX.1 :=
+    ResidueField.map σ.hom
+  let ιb : ResidueField OX.1 →+* ResidueField OY.1 := ResidueField.map ι
+  have hsq : ∀ z, aYb (sb.hom z) = ιb (σb z) := by
+    intro z
+    obtain ⟨t, rfl⟩ := residue_surjective z
+    change ResidueField.map aY.hom (ResidueField.map s.hom (residue _ t)) =
+      ResidueField.map ι (ResidueField.map σ.hom (residue _ t))
+    rw [ResidueField.map_residue, ResidueField.map_residue, ResidueField.map_residue,
+      ResidueField.map_residue, hιs]
+  have haYb : Function.Surjective aYb := fun y ↦ by
+    obtain ⟨y, rfl⟩ := residue_surjective y
+    obtain ⟨t, rfl⟩ := haY.2 y
+    exact ⟨residue _ t, ResidueField.map_residue _ _⟩
+  have hσb : Function.Surjective σb := fun y ↦ by
+    obtain ⟨y, rfl⟩ := residue_surjective y
+    obtain ⟨t, rfl⟩ := hσ.2 y
+    exact ⟨residue _ t, ResidueField.map_residue _ _⟩
+  have hιa : ιb (residue OX.1 ⟨a, ha⟩) = residue OY.1 ⟨algebraMap F FY a, ha'⟩ :=
+    ResidueField.map_residue ι ⟨a, ha⟩
+  obtain ⟨c, hc⟩ := haYb b
+  obtain ⟨d, hd⟩ := hσb (residue OX.1 ⟨a, ha⟩)
+  have hcp : c ^ p = algebraMap _ _ d := aYb.injective (by
+    change aYb (c ^ p) = aYb (sb.hom d)
+    rw [map_pow, hc, hb, hsq, hd, hιa])
+  have := charP_κ p
+  have : CharP (ResidueField OX.1) p :=
+    charP_of_injective_algebraMap (algebraMap (κ p) _).injective p
+  have : CharP (𝒳.sch.left.residueField (π.left (φY (closedPoint OY.1)))) p :=
+    charP_of_injective_ringHom (f := (RingEquiv.ofBijective σb ⟨σb.injective, hσb⟩).symm.toRingHom)
+      (RingEquiv.injective _) p
+  obtain ⟨d', hd'⟩ := EtaleExtension.mem_range_of_pow_mem p
+    (Algebra.IsSeparable.isSeparable (𝒳.sch.left.residueField (π.left (φY (closedPoint OY.1)))) c)
+    ⟨d, hcp.symm⟩
+  refine hna (σb d') (ιb.injective ?_)
+  rw [map_pow, ← hsq, hιa, ← hb, ← hc]
+  exact congrArg (fun z ↦ aYb z ^ p) hd'
 
 /-- **D4.2: the valuations off the centre split completely** (draft §4, `splitlocal.tex`
 l.141–144: "Each tree attached to the central component is copied at every lift of its
 attachment point").
 
 Let `π : 𝒴_n → 𝒳` be as in D4.0, and let `F_{D,n}` be generated by `F_D` and `F_Y` over `F`,
-with `[F_{D,n} : F_D] = [F_Y : F] = m`, so that `F_{D,n} = F_D ⊗_F F_Y`. Let `w` be a valuation
-subring of `F_D` over `𝒪_{ℂ_p}` whose restriction to `F` is not `O_X`. Then `w` has `m` distinct
-extensions to `F_{D,n}`, each with residue field `κ(w)` (as a `κ`-algebra, `κ = 𝔽̄_p`).
+with `[F_{D,n} : F_D] = [F_Y : F] = m`, so that `F_{D,n} = F_D ⊗_F F_Y`. Here `F_Y/F` is finite,
+since `π` is finite and maps the generic point of `𝒴_n` to that of `𝒳` (`hπ`). Let `w` be a
+valuation subring of `F_D` over `𝒪_{ℂ_p}` whose restriction to `F` is not `O_X`. Then `w` has
+`m` distinct extensions to `F_{D,n}`, each with residue field `κ(w)` (as a `κ`-algebra,
+`κ = 𝔽̄_p`).
 
 Proof. The centre of `w ∩ F` on `𝒳` is not the generic point `ξ` of `𝒳_s`, since `O_X` is the
 only valuation with centre `ξ`. So it is a closed point `x`, with residue field `𝔽̄_p`. The fibre
@@ -153,11 +257,13 @@ value group of `w ∩ F_{D,E}`. It is dominated by `w' ∩ F_{D,n,E}`, so the tw
 times an element of `F_{D,E}`, whose value is that of an element of `E^×`, as `w` is defined over
 `E`. Likewise `O_{w'}` is the localization of the étale `O_w[θ]` at its centre, so `κ(w')` is
 generated by `κ(w)` and `θ̄`. Since `κ(w)` is generated over `κ = 𝔽̄_p` by residues of `F_{D,E}`,
-and `θ` lies in `F_{D,n,E}`, `κ(w')` is generated over `κ` by residues of `F_{D,n,E}`
+and `θ` lies in `F_{D,n,E}`, `κ(w')` is generated over `κ` by residues of `F_{D,n,E}`.
 
 `E` acts on `F_D` and `F_{D,n}` through `ℂ_p` (Mathlib's instance for an intermediate field),
 and `[IsScalarTower E F_{D,E} F_D]`, `[IsScalarTower E F_{D,n,E} F_{D,n}]` make the fields
-over `E` compatible with it (#1324). -/
+over `E` compatible with it (#1324).
+
+Proof: from `EtaleExtension.valuation_and_residue`. -/
 theorem isDefinedOver_of_etaleGenerator {k : Type} [Field k] [Algebra k ℂ_[p]]
     {E : IntermediateField k ℂ_[p]}
     {FD : Type} [Field FD] [Algebra ℂ_[p] FD]
@@ -171,7 +277,75 @@ theorem isDefinedOver_of_etaleGenerator {k : Type} [Field k] [Algebra k ℂ_[p]]
     (hdeg : Module.finrank FD FDn = d.pb.dim) (w' : OverInt p FDn)
     (hw' : OverInt.restrict p w' = w) :
     Standard.IsDefinedOver E FDnE w'.1 w'.2 := by
-  sorry
+  have hw'D : w'.1.comap (algebraMap FD FDn) = w.1 := congrArg Subtype.val hw'
+  -- `w' ∩ F_{D,n,E}` lies over `A = w ∩ F_{D,E}`
+  have hV : (w'.1.comap (algebraMap FDnE FDn)).comap (algebraMap FDE FDnE) =
+      w.1.comap (algebraMap FDE FD) := by
+    rw [ValuationSubring.comap_comap, ← IsScalarTower.algebraMap_eq,
+      IsScalarTower.algebraMap_eq FDE FD FDn, ← ValuationSubring.comap_comap, hw'D]
+  obtain ⟨hval, -⟩ := EtaleExtension.valuation_and_residue d.monic d.aeval_gen d.separable
+    d.pb.adjoin_gen_eq_top hV
+  -- the étale generator `θ` of `F_{D,n}/F_D` at `w`
+  have hφ : w.1.comap (algebraMap FDE FD) = w.1.comap (algebraMap FDE FD) := rfl
+  let φ := integralMap hφ
+  have hθ : aeval (algebraMap FDnE FDn d.pb.gen) ((d.P.map φ).map (algebraMap w.1 FD)) = 0 := by
+    rw [Polynomial.map_map, algebraMap_comp_integralMap, ← Polynomial.map_map,
+      aeval_map_algebraMap, aeval_algebraMap_apply, d.aeval_gen, map_zero]
+  have hsep : ((d.P.map φ).map (residue w.1)).Separable := by
+    have : IsLocalHom φ := EtaleExtension.isLocalHom_integralMap hφ
+    rw [Polynomial.map_map, show (residue w.1).comp φ =
+      (ResidueField.map φ).comp (residue _) from RingHom.ext fun x ↦
+        (ResidueField.map_residue φ x).symm, ← Polynomial.map_map]
+    exact d.separable.map
+  have hgen' : Algebra.adjoin FD {algebraMap FDnE FDn d.pb.gen} = ⊤ := by
+    rw [← IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic
+      ⟨_, ((d.monic.map φ).map (algebraMap w.1 FD)).ne_zero, hθ⟩, hgen,
+      IntermediateField.top_toSubalgebra]
+  obtain ⟨-, hres⟩ := EtaleExtension.valuation_and_residue (d.monic.map φ) hθ hsep hgen' hw'D
+  refine ⟨fun x hx ↦ ?_, ?_⟩
+  · -- the values
+    obtain ⟨a, ha⟩ := hval x hx
+    have ha0 : a ≠ 0 := by
+      rintro rfl
+      rw [map_zero, map_zero, map_eq_zero] at ha
+      exact hx ha
+    obtain ⟨c, hc⟩ := hw.1 a ha0
+    refine ⟨c, ?_⟩
+    rw [EtaleExtension.valuation_apply_eq_of_comap _ _ ha, ← IsScalarTower.algebraMap_apply,
+      IsScalarTower.algebraMap_apply FDE FD FDn,
+      EtaleExtension.valuation_apply_eq_of_comap w'.1 (algebraMap FD FDn) (hw'D ▸ hc),
+      ← IsScalarTower.algebraMap_apply]
+  · -- the residues: `κ(w)` maps into the field generated by the residues of `F_{D,n,E}`
+    let ι := OverInt.residueAlgHom w w' hw'D
+    set S := {y : ResidueField w'.1 | ∃ x : FDnE, ∃ hx : algebraMap FDnE FDn x ∈ w'.1,
+      residue w'.1 ⟨algebraMap FDnE FDn x, hx⟩ = y}
+    have hι : ∀ y : ResidueField w.1, ι y ∈ IntermediateField.adjoin (κ p) S := by
+      intro y
+      have hy : y ∈ IntermediateField.adjoin (κ p)
+          {y : ResidueField w.1 | ∃ x : FDE, ∃ hx : algebraMap FDE FD x ∈ w.1,
+            residue w.1 ⟨algebraMap FDE FD x, hx⟩ = y} := hw.2 ▸ IntermediateField.mem_top
+      refine (IntermediateField.adjoin_le_iff.mpr ?_ : IntermediateField.adjoin _ _ ≤
+        (IntermediateField.adjoin (κ p) S).comap ι) hy
+      rintro _ ⟨x, hx, rfl⟩
+      have hx' : algebraMap FD FDn (algebraMap FDE FD x) ∈ w'.1 := by
+        have hx' : algebraMap FDE FD x ∈ w'.1.comap (algebraMap FD FDn) := hw'D.symm ▸ hx
+        exact hx'
+      refine IntermediateField.subset_adjoin _ _ ⟨algebraMap FDE FDnE x, ?_, ?_⟩
+      · rwa [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply FDE FD FDn]
+      · change _ = ι _
+        rw [OverInt.residueAlgHom_residue w w' hw'D _ hx hx']
+        congr 1
+        exact Subtype.ext ((IsScalarTower.algebraMap_apply FDE FDnE FDn x).symm.trans
+          (IsScalarTower.algebraMap_apply FDE FD FDn x))
+    have hM := hres (IntermediateField.adjoin (κ p) S).toSubfield
+      (fun a ha ↦ by
+        have ha' : a ∈ w.1 := hw'D ▸ ha
+        rw [← OverInt.residueAlgHom_residue w w' hw'D a ha' ha]
+        exact hι _)
+      (IntermediateField.subset_adjoin _ _ ⟨d.pb.gen, _, rfl⟩)
+    rw [eq_top_iff]
+    intro y _
+    exact (hM ▸ Subfield.mem_top y : y ∈ (IntermediateField.adjoin (κ p) S).toSubfield)
 
 /-! ### Helpers for D4 -/
 
@@ -242,8 +416,8 @@ end Helpers
 /-! ### D4 -/
 
 /-- **Step D4: the residue curves of `D_{χ,n} = D_χ ×_X Y_n`** (draft §4, `splitlocal.tex`
-l.136–150; plan #716, item #1012). The input of S1 (`Standard.exists_goodModel_of_valuations`)
-for `D_{χ,n}`, over the same `E` for every `n`.
+l.136–150; plan #716, item #1012). The input of S1
+(`Standard.exists_goodModel_specialFibre_splitting`) for `D_{χ,n}`, over the same `E` for every `n`.
 
 Setting. `F`, `F_Y`, `F_D`, `F_{D,n}` are the function fields over `ℂ_p` of `X`, `Y_n`, `D_χ`,
 `D_{χ,n}`, with `F_{D,n}` generated by `F_D` and `F_Y` and `m = [F_{D,n} : F_D] = [F_Y : F]`
@@ -276,7 +450,7 @@ and `f̄` is not a `p`-th power in `κ(O_{Y_n})`. Since `F_{D,n} = F_Y(u)` with 
 p^N`, D3.6 gives `w₀'` over `O_{Y_n}` with the genus and `p`-rank of `κ(O_{Y_n})`; it lies over
 `w₀`. Each `w ∈ ws` other than `w₀` has `m` extensions with residue field `κ(w)` (D4.2), and
 these sets are disjoint. All are defined over `E` by D4.1. The genera add up to
-`g(F_Y) + m (g(F_D) − g(F)) = 1 + m (g(F_D) − 1) = g(F_{D,n})`, by Riemann–Hurwitz twice
+`g(F_Y) + m (g(F_D) − g(F)) = 1 + m (g(F_D) − 1) = g(F_{D,n})`, by Riemann–Hurwitz twice.
 
 `E` acts on `F_D` and `F_{D,n}` through `ℂ_p` (Mathlib's instance for an intermediate field),
 and `[IsScalarTower E F_{D,E} F_D]`, `[IsScalarTower E F_{D,n,E} F_{D,n}]` make the fields
