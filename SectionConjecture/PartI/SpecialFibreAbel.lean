@@ -272,7 +272,7 @@ section Albanese
 variable {K : Type} [Field K]
 
 /-- The Albanese property is transported along an isomorphism of the source. -/
-theorem isAlbanese_iso_comp {Y Y' : Over (Spec (.of K))} (e : Y' ≅ Y)
+private theorem isAlbanese_iso_comp {Y Y' : Over (Spec (.of K))} (e : Y' ≅ Y)
     {y : 𝟙_ (Over (Spec (.of K))) ⟶ Y} {J : AbelianVariety K} {a : Y ⟶ J.toOver}
     (h : AbelianVariety.IsAlbanese y a) : AbelianVariety.IsAlbanese (y ≫ e.inv) (e.hom ≫ a) where
   comp_eq_one := by rw [Category.assoc, e.inv_hom_id_assoc, h.comp_eq_one]
