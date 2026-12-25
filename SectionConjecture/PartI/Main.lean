@@ -7994,7 +7994,8 @@ section LevelDeckCoord
 variable {E : IntermediateField ℚ K}
 
 /-- An embedding `κ : Ē → Ω` over `E` lands in the algebraic closure `K̄` of `K` in `Ω`. -/
-noncomputable def kbarEmb (κ : AlgebraicClosure E →ₐ[E] Ω F) : AlgebraicClosure E →ₐ[E] Kbar K F where
+noncomputable def kbarEmb (κ : AlgebraicClosure E →ₐ[E] Ω F) :
+    AlgebraicClosure E →ₐ[E] Kbar K F where
   toFun c := ⟨κ c, mem_algebraicClosure_iff.mpr
     (((Algebra.IsAlgebraic.isAlgebraic c).algHom κ).tower_top K)⟩
   map_one' := Subtype.ext (map_one κ)
@@ -8004,8 +8005,8 @@ noncomputable def kbarEmb (κ : AlgebraicClosure E →ₐ[E] Ω F) : AlgebraicCl
   commutes' a := Subtype.ext (κ.commutes a)
 
 /-- The constants `Ē` of a chart of the cover, through `κ : Ē → K̄`. -/
-noncomputable def levelConst (κ : AlgebraicClosure E →ₐ[E] Ω F) (U : Subgroup (Pi1 K F)) (b : Bool) :
-    AlgebraicClosure E →ₐ[E] LevelCoord K F E U b where
+noncomputable def levelConst (κ : AlgebraicClosure E →ₐ[E] Ω F) (U : Subgroup (Pi1 K F))
+    (b : Bool) : AlgebraicClosure E →ₐ[E] LevelCoord K F E U b where
   toRingHom := (algebraMap (Kbar K F) (levelChart K F U b)).comp (kbarEmb κ).toRingHom
   commutes' a := Subtype.ext (κ.commutes a)
 
@@ -8047,8 +8048,8 @@ noncomputable def jEquiv : AlgebraicClosure ℚ ≃+* Kbar K F :=
 
 /-- The constants of the coordinate `σ`: `j⁻¹ ∘ ι.aut ∘ κ : Ē → ℚ̄` for `ι = coordOf j σ`, an
 `E`-algebra map when `E` acts on `ℚ̄` through `σ`. -/
-noncomputable def coordConstEmb (κ : AlgebraicClosure E →ₐ[E] Ω F) (σ : E →ₐ[ℚ] AlgebraicClosure ℚ) :
-    AlgebraicClosure E →ₐ[E] Twist σ (AlgebraicClosure ℚ) where
+noncomputable def coordConstEmb (κ : AlgebraicClosure E →ₐ[E] Ω F)
+    (σ : E →ₐ[ℚ] AlgebraicClosure ℚ) : AlgebraicClosure E →ₐ[E] Twist σ (AlgebraicClosure ℚ) where
   toRingHom := (jEquiv j).symm.toRingHom.comp
     ((coordOf j σ).aut.toRingHom.comp (kbarEmb κ).toRingHom)
   commutes' a := by
@@ -8098,7 +8099,6 @@ theorem twistMap_levelDeckAlgHom_comp (U : Subgroup (Pi1 K F)) (s : Coord K F E 
 
 end LevelDeckCoord
 
-
 /-- The generic point of the cover `C_b` and its image under a deck transformation `γ` have the
 same image in `X`: `γ` fixes the function field `F ⊇ e(FE)` of `X` (`e_field`). -/
 theorem comp_π_galAlgHomE_coverEmb {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
@@ -8118,7 +8118,9 @@ theorem comp_π_galAlgHomE_coverEmb {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
   rw [Category.assoc, Category.assoc, 𝒞.ηC_π, ← Category.assoc, ← Category.assoc,
     ← specMap_comp, ← specMap_comp, AlgHom.comp_assoc, hfix]
 
-/-- **The deck element is read on the roots of the Abel value** (layerfinite.tex l.41–44: the
+set_option maxHeartbeats 400000 in
+open CategoryTheory.Limits in
+/-- **The deck element is read on the roots of the Abel value** (layerfinite.tex l.45–46: the
 cover is the pullback of `[p^b]` by the Abel map, and its deck transformations translate the roots).
 Let `γ` be a deck transformation of the level-`b` cover and `t ∈ T_b` such that `γ` moves the
 generic point of `C_{b,Ē}` (through `coverEmb` and `κ`) by `τ_b(t)`. Then `γ` translates every
@@ -8126,9 +8128,10 @@ generic point of `C_{b,Ē}` (through `coverEmb` and `κ`) by `τ_b(t)`. Then `γ
 
 Proof. Let `Θ = φ_b(η_b)` be the value of `φ_b` at the generic point. Then `γ Θ = φ_b(τ_b(t) η_b) =
 Θ + κ(t)` (`τ_φ`). By `φ_pow`, `p^b Θ = AJ_{x₀}(η)`, and `AJ_η(q) + AJ_{x₀}(η) = AJ_{x₀}(q)`
-(`abelJacobi_translate`), a constant. So for a root `Φ`, `p^b (Φ + Θ)` is constant, and `Φ + Θ`
-is constant up to `p^b`-torsion, which is constant too (`SAV.PowAPI.desc`). As `γ` fixes `K̄`, it
-fixes `Φ + Θ`, so `γ Φ = Φ + Θ - γ Θ = Φ - κ(t)`. -/
+(`abelValue_abelJacobi_swap`, `abelValue_abelJacobi_translate`), a constant. So for a root `Φ`,
+`p^b (Φ + Θ)` is constant, and `Φ + Θ` is constant too: `J_X(Ē)` is divisible (`SAV.PowAPI.surj`)
+and `p^b`-torsion over `Ω` is constant (`SAV.PowAPI.desc`). As `γ` fixes `K̄`, it fixes `Φ + Θ`, so
+`γ Φ = Φ + Θ - γ Θ = Φ - κ(t)`. -/
 theorem map_root_of_deck {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     {E : IntermediateField ℚ K} (D : MarkDescent φ f E) {p : ℕ} [Fact p.Prime]
     (𝒞 : CoverTower D.fE p) (b : ℕ) (q : SAV.spec E (AlgebraicClosure E) ⟶ 𝒞.X.toOver)
@@ -8139,14 +8142,170 @@ theorem map_root_of_deck {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K 
     (Φ : (ofTC 𝒞.𝒥X.J).Point (Ω F)) (hΦ : p ^ b • Φ = D.abelXValue 𝒞 q κ) :
     (ofTC 𝒞.𝒥X.J).map (galAlgHomE (γ : Gal(Ω F / F))) Φ =
       Φ - (ofTC 𝒞.𝒥X.J).map κ (Multiplicative.toAdd t).1 := by
-  sorry
-
+  classical
+  have hN : 0 < p ^ b := pow_pos (Fact.out : p.Prime).pos b
+  have : CharZero E := charZero_of_injective_algebraMap (algebraMap ℚ E).injective
+  let γE : Ω F →ₐ[E] Ω F := galAlgHomE (γ : Gal(Ω F / F))
+  -- `γ` fixes the constants.
+  have hγκ : γE.comp κ = κ := AlgHom.ext fun c ↦ γ.2.1 _ (kbarEmb κ c).2
+  change (ofTC 𝒞.𝒥X.J).map γE Φ = _
+  -- `γ` is a token under `MonObj`, so it is not mentioned from here on.
+  open scoped CategoryTheory.MonObj in
+  · -- The generic point of `C_b`, over `Ē` through `κ`.
+    let y₀ : SAV.spec E (Ω F) ⟶ (𝒞.C b).toOver := specMap (D.coverEmb p b) ≫ 𝒞.ηC b
+    let Y : Over (Spec (.of (AlgebraicClosure E))) := Over.mk (SAV.specMap κ).left
+    let z : Y ⟶ (𝒞.C b).baseChange (AlgebraicClosure E) :=
+      Over.homMk (baseChangePoint κ y₀) (pullback.lift_snd _ _ _)
+    let g : SAV.spec E (Ω F) ⟶
+        (Over.map (Spec.map (CommRingCat.ofHom (algebraMap E (AlgebraicClosure E))))).obj Y :=
+      Over.homMk (𝟙 _) (by
+        change 𝟙 _ ≫ (SAV.specMap κ).left ≫ _ = _
+        rw [Category.id_comp]
+        exact (SAV.specMap κ).w)
+    have hg : g ≫ toSpecOver Y = SAV.specMap κ := by
+      ext1
+      exact Category.id_comp _
+    -- `Θ = φ_b(η_b)`.
+    let Θ₀ : SAV.spec E (Ω F) ⟶ 𝒞.𝒥X.J.toOver :=
+      g ≫ (Over.map (Spec.map (CommRingCat.ofHom (algebraMap E (AlgebraicClosure E))))).map z ≫
+        𝒞.φ b
+    let Θ : (ofTC 𝒞.𝒥X.J).Point (Ω F) :=
+      show Additive (SAV.spec E (Ω F) ⟶ 𝒞.𝒥X.J.toOver) from Additive.ofMul Θ₀
+    -- `γ Θ = Θ + κ(t)`.
+    have hγz : (specMap γE).left ≫ baseChangePoint κ y₀ =
+        baseChangePoint κ y₀ ≫ (𝒞.τ b t).hom.left := by
+      rw [← ht]
+      apply pullback.hom_ext
+      · simp only [Category.assoc, baseChangePoint, pullback.lift_fst, y₀, specMap_comp,
+          Over.comp_left]
+        rfl
+      · simp only [Category.assoc, baseChangePoint, pullback.lift_snd, ← Over.comp_left,
+          ← specMap_comp, hγκ]
+    have hγΘ : (ofTC 𝒞.𝒥X.J).map γE Θ = Θ + (ofTC 𝒞.𝒥X.J).map κ (Multiplicative.toAdd t).1 := by
+      have h2 : specMap γE ≫ g ≫
+          (Over.map (Spec.map (CommRingCat.ofHom (algebraMap E (AlgebraicClosure E))))).map z =
+          g ≫ (Over.map (Spec.map (CommRingCat.ofHom (algebraMap E (AlgebraicClosure E))))).map
+            (z ≫ (𝒞.τ b t).hom) := by
+        ext1
+        change (specMap γE).left ≫ 𝟙 _ ≫ baseChangePoint κ y₀ =
+          𝟙 _ ≫ baseChangePoint κ y₀ ≫ (𝒞.τ b t).hom.left
+        rw [Category.id_comp, Category.id_comp, hγz]
+      have hτ : (Over.map (Spec.map (CommRingCat.ofHom (algebraMap E (AlgebraicClosure E))))).map
+          (𝒞.τ b t).hom ≫ 𝒞.φ b = 𝒞.φ b * (toSpecOver _ ≫ 𝒞.deckPt t) := 𝒞.τ_φ b t
+      change Additive.ofMul (specMap γE ≫ Θ₀) =
+        Additive.ofMul (Θ₀ * (specMap κ ≫ 𝒞.deckPt t))
+      congr 1
+      rw [show specMap γE ≫ Θ₀ = (specMap γE ≫ g ≫ (Over.map (Spec.map (CommRingCat.ofHom
+        (algebraMap E (AlgebraicClosure E))))).map z) ≫ 𝒞.φ b by simp only [Θ₀, Category.assoc],
+        h2, Functor.map_comp, Category.assoc, Category.assoc, hτ, MonObj.comp_mul, MonObj.comp_mul,
+        map_toSpecOver_assoc, reassoc_of% hg]
+    -- `p^b Θ = AJ_{x₀}(η)`.
+    have hpowΘ : p ^ b • Θ = abelValue (ofTC 𝒞.𝒥X.J)
+        (𝒞.𝒥X.abelJacobi (AlgebraicClosure E) 𝒞.x₀) κ (y₀ ≫ 𝒞.π b) := by
+      have hφp : 𝒞.φ b ^ p ^ b = LocalCover.toJacOver 𝒞.𝒥X
+          ((baseChangeOver E (AlgebraicClosure E)).map (𝒞.π b) ≫
+            𝒞.𝒥X.abelJacobi (AlgebraicClosure E) 𝒞.x₀) := by
+        rw [𝒞.φ_pow, LocalCover.toJacOver_eq]
+      let z' : Y ⟶ 𝒞.X.baseChange (AlgebraicClosure E) :=
+        Over.homMk (baseChangePoint κ (y₀ ≫ 𝒞.π b)) (pullback.lift_snd _ _ _)
+      have hzπ : z ≫ (baseChangeOver E (AlgebraicClosure E)).map (𝒞.π b) = z' := by
+        ext1
+        change baseChangePoint κ y₀ ≫ ((baseChangeOver E (AlgebraicClosure E)).map (𝒞.π b)).left =
+          baseChangePoint κ (y₀ ≫ 𝒞.π b)
+        apply pullback.hom_ext
+        · rw [Category.assoc, pullback_map_left_fst, baseChangePoint, baseChangePoint,
+            pullback.lift_fst_assoc, pullback.lift_fst]
+          rfl
+        · rw [Category.assoc, pullback_map_left_snd]
+          simp only [baseChangePoint, pullback.lift_snd]
+      have hval : g ≫ LocalCover.toJacOver 𝒞.𝒥X (z' ≫ 𝒞.𝒥X.abelJacobi (AlgebraicClosure E) 𝒞.x₀) =
+          baseChangeValue (Z := 𝒞.𝒥X.J.toOver) (𝒞.𝒥X.abelJacobi (AlgebraicClosure E) 𝒞.x₀) κ
+            (y₀ ≫ 𝒞.π b) := by
+        ext1
+        rw [LocalCover.toJacOver_eq]
+        change 𝟙 _ ≫ (baseChangePoint κ (y₀ ≫ 𝒞.π b) ≫
+            (𝒞.𝒥X.abelJacobi (AlgebraicClosure E) 𝒞.x₀).left) ≫ pullback.fst _ _ =
+          baseChangePoint κ (y₀ ≫ 𝒞.π b) ≫ (𝒞.𝒥X.abelJacobi (AlgebraicClosure E) 𝒞.x₀).left ≫
+            pullback.fst _ _
+        rw [Category.id_comp]
+        exact Category.assoc _ _ _
+      have hpow : Θ₀ ^ p ^ b =
+          g ≫ LocalCover.toJacOver 𝒞.𝒥X (z' ≫ 𝒞.𝒥X.abelJacobi (AlgebraicClosure E) 𝒞.x₀) := by
+        simp only [Θ₀, ← MonObj.comp_pow, hφp, ← LocalCover.toJacOver_comp, reassoc_of% hzπ]
+      change Additive.ofMul (Θ₀ ^ p ^ b) = _
+      rw [hpow, hval]
+      rfl
+    have hy₀π : y₀ ≫ 𝒞.π b = specMap D.baseEmb ≫ 𝒞.ηX := by
+      simp only [y₀, Category.assoc, 𝒞.ηC_π]
+      rw [← Category.assoc, ← specMap_comp]
+      rfl
+    -- `AJ_η(q) = -AJ_q(η)`.
+    have hD : D.abelXValue 𝒞 q κ = -abelValue (ofTC 𝒞.𝒥X.J)
+        (𝒞.𝒥X.abelJacobi (Ω F) (𝒞.X.rationalPointOfSpec (specMap κ ≫ q))) (AlgHom.id E (Ω F))
+        (specMap D.baseEmb ≫ 𝒞.ηX) := by
+      rw [abelXValue, JacobianData.genericAbel,
+        abelValue_abelJacobi_baseChange_field 𝒞.𝒥X D.baseEmb 𝒞.ηX, abelValue_abelJacobi_swap]
+    -- The base point `x₀` as a morphism `Spec Ē → X`.
+    have hx : 𝒞.x₀.left ≫ pullback.snd _ _ = 𝟙 _ := by simpa using Over.w 𝒞.x₀
+    let x₀' : SAV.spec E (AlgebraicClosure E) ⟶ 𝒞.X.toOver :=
+      Over.homMk (𝒞.x₀.left ≫ pullback.fst _ _) (by
+        change (𝒞.x₀.left ≫ pullback.fst _ _) ≫ 𝒞.X.toOver.hom = _
+        rw [Category.assoc, pullback.condition, ← Category.assoc, hx, Category.id_comp]
+        rfl)
+    have hx₀ : 𝒞.X.rationalPointOfSpec x₀' = 𝒞.x₀ := by
+      ext1
+      rw [SmoothProjCurve.rationalPointOfSpec_left]
+      apply pullback.hom_ext
+      · rw [baseChangePoint, pullback.lift_fst]
+        rfl
+      · rw [baseChangePoint, pullback.lift_snd, hx, specMap_id]
+        rfl
+    clear_value x₀'
+    have hC' : abelValue (ofTC 𝒞.𝒥X.J) (𝒞.𝒥X.abelJacobi (AlgebraicClosure E) 𝒞.x₀) κ
+        (specMap D.baseEmb ≫ 𝒞.ηX) = abelValue (ofTC 𝒞.𝒥X.J)
+          (𝒞.𝒥X.abelJacobi (Ω F) (𝒞.X.rationalPointOfSpec (specMap κ ≫ x₀')))
+          (AlgHom.id E (Ω F)) (specMap D.baseEmb ≫ 𝒞.ηX) := by
+      have e := abelValue_abelJacobi_baseChange_field 𝒞.𝒥X κ x₀' (specMap D.baseEmb ≫ 𝒞.ηX)
+      rw [hx₀] at e
+      exact e
+    -- The constant `AJ_{x₀}(q)`.
+    let c₀ : (ofTC 𝒞.𝒥X.J).Point (AlgebraicClosure E) := abelValue (ofTC 𝒞.𝒥X.J)
+      (𝒞.𝒥X.abelJacobi (AlgebraicClosure E) (𝒞.X.rationalPointOfSpec x₀'))
+      (AlgHom.id E (AlgebraicClosure E)) q
+    have hconst : abelValue (ofTC 𝒞.𝒥X.J)
+        (𝒞.𝒥X.abelJacobi (Ω F) (𝒞.X.rationalPointOfSpec (specMap κ ≫ x₀')))
+        (AlgHom.id E (Ω F)) (specMap κ ≫ q) = (ofTC 𝒞.𝒥X.J).map κ c₀ := by
+      have e1 := map_abelValue (ofTC 𝒞.𝒥X.J)
+        (𝒞.𝒥X.abelJacobi (AlgebraicClosure E) (𝒞.X.rationalPointOfSpec x₀'))
+        (AlgHom.id E (AlgebraicClosure E)) κ κ (AlgHom.comp_id κ) q
+      have e2 := abelValue_abelJacobi_baseChange_field 𝒞.𝒥X κ x₀' (specMap κ ≫ q)
+      rw [← e2, ← e1]
+    clear_value Θ c₀
+    have hsum : p ^ b • (Φ + Θ) = (ofTC 𝒞.𝒥X.J).map κ c₀ := by
+      rw [smul_add, hΦ, hpowΘ, hy₀π, hD, hC',
+        abelValue_abelJacobi_translate 𝒞.𝒥X (specMap κ ≫ x₀') (specMap κ ≫ q), hconst]
+      abel
+    -- So `Φ + Θ` is constant.
+    obtain ⟨a, ha⟩ := SAV.PowAPI.surj (ofTC 𝒞.𝒥X.J) (AlgebraicClosure E) hN c₀
+    obtain ⟨s, -, hs⟩ := SAV.PowAPI.desc (ofTC 𝒞.𝒥X.J) hN κ
+      (Φ + Θ - (ofTC 𝒞.𝒥X.J).map κ a) (by
+        rw [smul_sub, hsum, ← map_nsmul]
+        change _ - (ofTC 𝒞.𝒥X.J).map κ (p ^ b • a) = 0
+        rw [show p ^ b • a = c₀ from ha, sub_self])
+    have hΦc : Φ = (ofTC 𝒞.𝒥X.J).map κ (a + s) - Θ := by
+      rw [map_add, hs]
+      abel
+    have hfix : (ofTC 𝒞.𝒥X.J).map γE ((ofTC 𝒞.𝒥X.J).map κ (a + s)) =
+        (ofTC 𝒞.𝒥X.J).map κ (a + s) := by
+      rw [← SAV.AbVar.map_comp, hγκ]
+    rw [hΦc, map_sub, hfix, hγΘ]
+    abel
 
 set_option maxHeartbeats 400000 in
 open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety in
 /-- **A deck transformation acts on the point `P` over a chart of the cover through `β`**
-(layerfinite.tex l.101–110: "the linear parts act on the coordinates through the deck action on
-`F_n`"). Let `P_c` be a point of `F_b` over the chart `c` of the cover whose image over `Ω` is
+(layerfinite.tex l.101–110: the deck transformations act on the coordinates through their action
+on `F_n`). Let `P_c` be a point of `F_b` over the chart `c` of the cover whose image over `Ω` is
 `a(g)`, for a generic value `g` of a normalized Abel map of `C_b`. Let `γ` be a deck transformation
 that moves the generic point of `C_{b,Ē}` by `τ_b(t)`. Then `γ` acts on `P_c` as `β(t)` (with `Ē`
 acting through `κ`), up to a constant.
@@ -8349,8 +8508,8 @@ theorem exists_levelDeck_resPoint (hF : IsCurveFunctionField K F)
 set_option maxHeartbeats 400000 in
 open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety in
 /-- **Deck transformations fixing a point of the cover space act on `B` coordinatewise, through
-the deck action on `F_b`** (Proposition 7.2, layerfinite.tex l.101–110: "the linear parts act
-on the coordinates through the deck action on `F_n`"). Let `Z` be the closure of the image in
+the deck action on `F_b`** (Proposition 7.2, layerfinite.tex l.101–110: the deck transformations
+act on the coordinates through their action on `F_n`). Let `Z` be the closure of the image in
 `B = (Res_{E/ℚ} F_b)_{ℚ̄} = ∏_σ F_b^σ` of a point `y` of the cover space, and fix `κ`, `q` as in
 `Separates`. There are actions `R σ` of the deck group `T_b` on the coordinates `F_b^σ(ℚ̄)`,
 killed by the elements of `ℤ[T_b]` that kill `retainedNum`, with the following property. Let `γ`
