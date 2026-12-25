@@ -5,9 +5,9 @@ import SectionConjecture.Standard.ConnectedFibres.ResidueExtension
 /-!
 # Constancy of the number of connected components over a Noetherian base
 
-Let `f : X ⟶ S` be proper, flat and geometrically reduced over a Noetherian affine scheme. The
-dimension of the space of global functions of the fibre is a locally constant function on `S`
-(`exists_isLocallyConstant_h0`); see [EGA III₂, Proposition 7.8.6 and Corollaire 7.8.7].
+Let `f : X ⟶ S` be proper and flat over a Noetherian affine scheme. The dimension of the space of
+global functions of the fibre is constant near every point of `S` whose fibre is geometrically
+reduced (`exists_eventually_h0_eq`); see [EGA III₂, Proposition 7.8.6 and Corollaire 7.8.7].
 -/
 
 open CategoryTheory Limits AlgebraicGeometry TensorProduct IsLocalRing
@@ -140,15 +140,15 @@ theorem h0_eq_finrank_ker {D₀ D₁ : Type u} [AddCommGroup D₀] [Module Γ(S,
 /-- Let `d` compute the global functions of `X` over all algebras. At every prime there is a flat
 local extension `A` of the local ring such that the kernel of `d` over `A ⧸ 𝔪ⁿ` contains a free
 module of the right rank. -/
-theorem exists_local_extension [IsProper f] [Flat f] [GeometricallyReduced f]
-    [IsNoetherianRing Γ(S, ⊤)]
+theorem exists_local_extension [IsProper f] [Flat f] [IsNoetherianRing Γ(S, ⊤)]
     {D₀ D₁ : Type u} [AddCommGroup D₀] [Module Γ(S, ⊤) D₀] [AddCommGroup D₁] [Module Γ(S, ⊤) D₁]
     (d : D₀ →ₗ[Γ(S, ⊤)] D₁)
     (hd : ∀ (B : Type u) [CommRing B] [Algebra Γ(S, ⊤) B] {Y : Scheme.{u}}
         (a : Y ⟶ X) (ρ : Y ⟶ Spec (.of B)) (_ : IsPullback a ρ f (specTo S B)),
         ∃ e : LinearMap.ker (d.baseChange B) ≃+ Γ(Y, ⊤),
           ∀ (b : B) (x), e (b • x) = structureHom ρ b * e x)
-    (p : PrimeSpectrum Γ(S, ⊤)) :
+    (p : PrimeSpectrum Γ(S, ⊤))
+    [GeometricallyReduced (pullback.snd f (specTo S p.asIdeal.ResidueField))] :
     ∃ (A : Type u) (_ : CommRing A) (_ : IsLocalRing A)
       (_ : IsNoetherianRing A) (_ : Algebra (Localization.AtPrime p.asIdeal) A)
       (_ : Module.Flat (Localization.AtPrime p.asIdeal) A)
@@ -161,7 +161,7 @@ theorem exists_local_extension [IsProper f] [Flat f] [GeometricallyReduced f]
   let A₀ := Localization.AtPrime p.asIdeal
   let K := ResidueField A₀
   have hK := IsPullback.of_hasPullback f (specTo S K)
-  have : GeometricallyReduced (pullback.snd f (specTo S K)) := inferInstance
+  have : GeometricallyReduced (pullback.snd f (specTo S K)) := ‹_›
   obtain ⟨L, _, _, _, hL⟩ :=
     exists_finiteDimensional_isPartition (pullback.snd f (specTo S K))
   let : Algebra A₀ L := ((algebraMap K L).comp (algebraMap A₀ K)).toAlgebra
@@ -229,16 +229,17 @@ theorem exists_local_extension [IsProper f] [Flat f] [GeometricallyReduced f]
   exact exists_injective_of_isPartition (M := LinearMap.ker (d.baseChange B)) hB
     (pullback.snd f (specTo S B)) hW e he
 
-/-- **Local constancy of `h⁰`** for proper, flat and geometrically reduced families over a
-Noetherian affine base [EGA III₂, 7.8.6 and 7.8.7]. -/
-theorem exists_isLocallyConstant_h0 [IsNoetherianRing Γ(S, ⊤)] [IsProper f] [Flat f]
-    [GeometricallyReduced f] :
-    ∃ r : PrimeSpectrum Γ(S, ⊤) → ℕ, IsLocallyConstant r ∧
+/-- **Local constancy of `h⁰`** for proper flat families over a Noetherian affine base, near the
+points with geometrically reduced fibre [EGA III₂, 7.8.6 and 7.8.7]. -/
+theorem exists_eventually_h0_eq [IsNoetherianRing Γ(S, ⊤)] [IsProper f] [Flat f] :
+    ∃ r : PrimeSpectrum Γ(S, ⊤) → ℕ, (∀ p : PrimeSpectrum Γ(S, ⊤),
+      GeometricallyReduced (pullback.snd f (specTo S p.asIdeal.ResidueField)) →
+        ∀ᶠ q in nhds p, r q = r p) ∧
       ∀ (L : Type u) [Field L] [Algebra Γ(S, ⊤) L] (Y : Scheme.{u}) (a : Y ⟶ X)
         (g : Y ⟶ Spec (.of L)) (_ : IsPullback a g f (specTo S L)),
           h0 g = r ⟨RingHom.ker (algebraMap Γ(S, ⊤) L), RingHom.ker_isPrime _⟩ := by
   obtain ⟨D₀, D₁, _, _, _, _, _, _, _, _, d, hd⟩ := exists_sections_model f
-  refine ⟨_, isLocallyConstant_finrank_ker d fun p => exists_local_extension f d hd p,
+  refine ⟨_, fun p _ => eventually_finrank_ker_eq d p (exists_local_extension f d hd p),
     fun L _ _ Y a g h => ?_⟩
   rw [h0_eq_finrank_ker f d hd L a g h]
   have : (RingHom.ker (algebraMap Γ(S, ⊤) L)).IsPrime := RingHom.ker_isPrime _

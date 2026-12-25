@@ -10,11 +10,11 @@ import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 # When the kernel of a map of projective modules has constant rank
 
 Let `d : D₀ → D₁` be a map of finite projective modules over a Noetherian ring `R`, and suppose that
-at every prime, after passing to a flat local extension `A` of the local ring, the kernel of `d`
+at a prime `p`, after passing to a flat local extension `A` of the local ring, the kernel of `d`
 over `A ⧸ 𝔪ⁿ` contains a free module whose rank is the dimension of the kernel over the residue
 field, for all `n`. We prove that the dimension of the kernel of `d` over the residue fields is then
-locally constant (`isLocallyConstant_finrank_ker`): by a comparison of lengths and Krull's
-intersection theorem, the cokernel of `d` is flat.
+constant near `p` (`eventually_finrank_ker_eq`): by a comparison of lengths and Krull's intersection
+theorem, the cokernel of `d` is free at `p`.
 -/
 
 open TensorProduct IsLocalRing
@@ -175,35 +175,22 @@ theorem free_coker_of_injective (A : Type u) [CommRing A] [IsLocalRing A] [IsNoe
   rw [Module.length_pi] at h3
   simpa using h3
 
-/-- The dimension of the kernel of `d` over residue fields is locally constant if the cokernel of
-`d` is flat. -/
-theorem isLocallyConstant_finrank_ker_of_flat [IsNoetherianRing R]
-    [Module.Flat R (D₁ ⧸ LinearMap.range d)] :
-    IsLocallyConstant fun p : PrimeSpectrum R =>
-      Module.finrank p.asIdeal.ResidueField
-        (LinearMap.ker (d.baseChange p.asIdeal.ResidueField)) := by
-  have : Module.FinitePresentation R D₀ := Module.finitePresentation_of_finite R D₀
-  have : Module.FinitePresentation R D₁ := Module.finitePresentation_of_finite R D₁
-  have : Module.FinitePresentation R (D₁ ⧸ LinearMap.range d) :=
-    Module.finitePresentation_of_finite R _
-  have h0 := Module.isLocallyConstant_rankAtStalk (R := R) (M := D₀)
-  have h1 := Module.isLocallyConstant_rankAtStalk (R := R) (M := D₁)
-  have h2 := Module.isLocallyConstant_rankAtStalk (R := R) (M := D₁ ⧸ LinearMap.range d)
-  convert (h0.add h2).sub h1 using 1
-  ext p
-  have h := finrank_ker_baseChange d p.asIdeal.ResidueField
-  have h3 (M : Type u) [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Flat R M] :
-      Module.finrank p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[R] M) =
-        Module.rankAtStalk M p := (Module.rankAtStalk_eq p).symm
-  rw [h3, h3, h3] at h
-  simp only [Pi.sub_apply, Pi.add_apply]
-  rw [h, Nat.add_sub_cancel]
+theorem finrank_residueField_of_mem_freeLocus {M : Type u} [AddCommGroup M] [Module R M]
+    [Module.Finite R M] {p : PrimeSpectrum R} (hp : p ∈ Module.freeLocus R M) :
+    Module.finrank p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[R] M) =
+      Module.rankAtStalk M p := by
+  have : Module.Free (Localization.AtPrime p.asIdeal) (Localization.AtPrime p.asIdeal ⊗[R] M) :=
+    (Module.mem_freeLocus_iff_tensor p _).mp hp
+  rw [Module.rankAtStalk_eq_finrank_tensorProduct, ← (AlgebraTensorModule.cancelBaseChange R
+    (Localization.AtPrime p.asIdeal) p.asIdeal.ResidueField p.asIdeal.ResidueField M).finrank_eq,
+    Module.finrank_baseChange]
 
-/-- The dimension of the kernel of `d` over residue fields is locally constant if at every prime
-there is a flat local extension `A` of the local ring such that the kernel of `d` over `A ⧸ 𝔪ⁿ`
-contains a free module of rank the dimension of the kernel over the residue field, for all `n`. -/
-theorem isLocallyConstant_finrank_ker [IsNoetherianRing R]
-    (h : ∀ p : PrimeSpectrum R, ∃ (A : Type u) (_ : CommRing A) (_ : IsLocalRing A)
+/-- Suppose that there is a flat local extension `A` of the local ring at the prime `p` such that
+the kernel of `d` over `A ⧸ 𝔪ⁿ` contains a free module of rank the dimension of the kernel over the
+residue field, for all `n`. Then the dimension of the kernel of `d` over residue fields is constant
+near `p`. -/
+theorem eventually_finrank_ker_eq [IsNoetherianRing R] (p : PrimeSpectrum R)
+    (h : ∃ (A : Type u) (_ : CommRing A) (_ : IsLocalRing A)
       (_ : IsNoetherianRing A) (_ : Algebra (Localization.AtPrime p.asIdeal) A)
       (_ : Module.Flat (Localization.AtPrime p.asIdeal) A)
       (_ : IsLocalHom (algebraMap (Localization.AtPrime p.asIdeal) A)) (_ : Algebra R A)
@@ -211,24 +198,50 @@ theorem isLocallyConstant_finrank_ker [IsNoetherianRing R]
       ∃ j : (Fin (Module.finrank (ResidueField A) (LinearMap.ker (d.baseChange (ResidueField A)))) →
         A ⧸ maximalIdeal A ^ n) →ₗ[A ⧸ maximalIdeal A ^ n]
           LinearMap.ker (d.baseChange (A ⧸ maximalIdeal A ^ n)), Function.Injective j) :
-    IsLocallyConstant fun p : PrimeSpectrum R =>
+    ∀ᶠ q : PrimeSpectrum R in nhds p,
+      Module.finrank q.asIdeal.ResidueField
+        (LinearMap.ker (d.baseChange q.asIdeal.ResidueField)) =
       Module.finrank p.asIdeal.ResidueField
         (LinearMap.ker (d.baseChange p.asIdeal.ResidueField)) := by
-  have : Module.Flat R (D₁ ⧸ LinearMap.range d) := by
-    let C := D₁ ⧸ LinearMap.range d
-    refine Module.flat_of_isLocalized_maximal (S := R) (R := R) C
-      (fun P _ => Localization.AtPrime P ⊗[R] C)
-      (fun P _ => TensorProduct.mk R (Localization.AtPrime P) C 1) fun P hP => ?_
-    obtain ⟨A, _, _, _, _, _, _, _, _, hA⟩ := h ⟨P, hP.isPrime⟩
+  let C := D₁ ⧸ LinearMap.range d
+  have : Module.FinitePresentation R C := Module.finitePresentation_of_finite R _
+  have hp : p ∈ Module.freeLocus R C := by
+    obtain ⟨A, _, _, _, _, _, _, _, _, hA⟩ := h
     have h1 : Module.Free A (A ⊗[R] C) := free_coker_of_injective d A hA
-    let Rp := Localization.AtPrime P
+    let Rp := Localization.AtPrime p.asIdeal
     have h2 : Module.FaithfullyFlat Rp A := Module.FaithfullyFlat.of_flat_of_isLocalHom
     have h3 : Module.Flat A (A ⊗[Rp] (Rp ⊗[R] C)) :=
       .of_linearEquiv (AlgebraTensorModule.cancelBaseChange R Rp A A C)
     have h4 : Module.Flat Rp (Rp ⊗[R] C) := flat_of_faithfullyFlat A
-    have h5 : Module.Flat R Rp := IsLocalization.flat Rp P.primeCompl
-    exact Module.Flat.trans R Rp _
-  exact isLocallyConstant_finrank_ker_of_flat d
+    have h5 : Module.Free Rp (Rp ⊗[R] C) := Module.free_of_flat_of_isLocalRing
+    exact (Module.mem_freeLocus_iff_tensor p Rp).mpr h5
+  have hC : ∀ᶠ q in nhds p, q ∈ Module.freeLocus R C ∧
+      Module.rankAtStalk C q = Module.rankAtStalk C p := by
+    have h1 := (IsLocallyConstant.iff_eventually_eq _).mp
+      (Module.isLocallyConstant_rankAtStalk_freeLocus (R := R) (M := C)) ⟨p, hp⟩
+    have h2 := (Module.isOpen_freeLocus (R := R) (M := C)).mem_nhds hp
+    rw [nhds_subtype_eq_comap, Filter.eventually_comap] at h1
+    filter_upwards [h1, h2] with q hq hq'
+    exact ⟨hq', hq ⟨q, hq'⟩ rfl⟩
+  have : Module.FinitePresentation R D₀ := Module.finitePresentation_of_finite R D₀
+  have : Module.FinitePresentation R D₁ := Module.finitePresentation_of_finite R D₁
+  have h0 := (IsLocallyConstant.iff_eventually_eq _).mp
+    (Module.isLocallyConstant_rankAtStalk (R := R) (M := D₀)) p
+  have h1 := (IsLocallyConstant.iff_eventually_eq _).mp
+    (Module.isLocallyConstant_rankAtStalk (R := R) (M := D₁)) p
+  filter_upwards [h0, h1, hC] with q h0 h1 hC
+  have e1 := finrank_ker_baseChange d q.asIdeal.ResidueField
+  have e2 := finrank_ker_baseChange d p.asIdeal.ResidueField
+  have hf (M : Type u) [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M]
+      (q) : q ∈ Module.freeLocus R M := by
+    rw [Module.freeLocus_eq_univ]; trivial
+  rw [finrank_residueField_of_mem_freeLocus (hf D₀ q),
+    finrank_residueField_of_mem_freeLocus (hf D₁ q),
+    finrank_residueField_of_mem_freeLocus (M := D₁ ⧸ LinearMap.range d) hC.1, hC.2, h0, h1] at e1
+  rw [finrank_residueField_of_mem_freeLocus (hf D₀ p),
+    finrank_residueField_of_mem_freeLocus (hf D₁ p),
+    finrank_residueField_of_mem_freeLocus (M := D₁ ⧸ LinearMap.range d) hp, e1] at e2
+  exact Nat.add_right_cancel e2
 
 end Model
 
