@@ -1,3 +1,4 @@
+import SectionConjecture.NumberField.SemilocalPadic
 import SectionConjecture.PartI.LevelTuples
 import SectionConjecture.PartI.MarkedGraphs
 import SectionConjecture.PartI.LocalTower
@@ -509,7 +510,9 @@ with `X(∏_i R_i) = ∏_i X(R_i)` for finitely many `R_i` (`piRingPointEquiv`),
 completion of `ℚ` at `ℓ`, and the completion map `E_u → K_w` for `w ∣ u`
 (`IsDedekindDomain.HeightOneSpectrum.adicCompletionExtension`): `Z` is the family `(z_u)_{u ∣ ℓ}`,
 and `e ⊗ x ↦ e · ι(x)` is the projection to `E_u` followed by `E_u → K_w`, as both are
-continuous in `x` and agree on `ℚ`. -/
+continuous in `x` and agree on `ℚ`.
+
+Proof: from `Semilocal.padicSemilocalEquiv` and `piRingPointEquiv`. -/
 theorem exists_point_tensor_padic {X : AbVar E} (ℓ : ℕ) [Fact ℓ.Prime]
     (z : ∀ u : HeightOneSpectrum (𝓞 E), X.Point (SAV.Place.finite u).Completion) :
     ∃ Z : X.Point (E ⊗[ℚ] ℚ_[ℓ]), ∀ (w : HeightOneSpectrum (𝓞 K))
@@ -519,7 +522,55 @@ theorem exists_point_tensor_padic {X : AbVar E} (ℓ : ℕ) [Fact ℓ.Prime]
         Continuous θ ∧
           X.map (Algebra.TensorProduct.lift (Algebra.ofId E _) ι.toRatAlgHom
             fun _ _ ↦ .all _ _) Z = X.map θ (z u) := by
-  sorry
+  let I := {u : HeightOneSpectrum (𝓞 E) //
+    u.asIdeal.LiesOver (Semilocal.padicPrime ℓ).asIdeal}
+  let Δ := Semilocal.padicSemilocalEquiv ℓ E
+  let R : I → Type := fun u ↦ u.1.adicCompletion E
+  refine ⟨X.map Δ.symm.toAlgHom ((piRingPointEquiv X R).symm fun u ↦ z u.1),
+    fun w ι hι ↦ ?_⟩
+  -- `w` lies over `ℓ`, and so does the place `u` of `E` under it.
+  have hw : w.asIdeal.LiesOver (Semilocal.padicPrime ℓ).asIdeal :=
+    Semilocal.liesOver_padicPrime_of_norm_lt_one ℓ w
+      (norm_natCast_lt_one_of_continuous w ι hι)
+  let u : HeightOneSpectrum (𝓞 E) := w.under (𝓞 E)
+  have hu : u.asIdeal.LiesOver (Semilocal.padicPrime ℓ).asIdeal :=
+    Ideal.LiesOver.tower_bot w.asIdeal u.asIdeal _
+  -- The completion map `θ : E_u → K_w`.
+  let θ : u.adicCompletion E →ₐ[E] w.adicCompletion K :=
+    { toRingHom := u.adicCompletionExtension E K w
+      commutes' := fun e ↦ u.adicCompletionExtension_coe E K w e }
+  have hθ : Continuous θ := u.continuous_adicCompletionExtension E K w
+  -- On `ℚ_ℓ`, `ι` is `ℚ_ℓ → E_u → K_w`: both are continuous and agree on `ℚ`.
+  let j : ℚ_[ℓ] →+* w.adicCompletion K :=
+    θ.toRingHom.comp (Semilocal.padicToCompletion ℓ E ⟨u, hu⟩)
+  have hj : Continuous j := hθ.comp (Semilocal.continuous_padicToCompletion ℓ E ⟨u, hu⟩)
+  have hιj : ∀ x, ι x = j x := congrFun <| (Padic.denseRange_ratCast ℓ).equalizer hι hj
+    (funext fun q ↦ (map_ratCast ι q).trans (map_ratCast j q).symm)
+  -- Hence `e ⊗ x ↦ e · ι(x)` is the projection to `E_u` followed by `θ`.
+  have key (t : E ⊗[ℚ] ℚ_[ℓ]) : Algebra.TensorProduct.lift (Algebra.ofId E _) ι.toRatAlgHom
+      (fun _ _ ↦ .all _ _) t = θ (Δ t ⟨u, hu⟩) := by
+    induction t with
+    | tmul e x =>
+      rw [Algebra.TensorProduct.lift_tmul, Semilocal.padicSemilocalEquiv_tmul, map_mul,
+        AlgHom.commutes, Algebra.ofId_apply]
+      congr 1
+      exact hιj x
+    | add s t hs ht =>
+      rw [map_add, map_add, hs, ht, Pi.add_apply, map_add]
+      rfl
+  have hmap : (Algebra.TensorProduct.lift (Algebra.ofId E _) ι.toRatAlgHom
+      fun _ _ ↦ .all _ _).comp Δ.symm.toAlgHom =
+        θ.comp (Pi.evalAlgHom E R ⟨u, hu⟩) := by
+    refine AlgHom.ext fun y ↦ ?_
+    obtain ⟨t, rfl⟩ := Δ.surjective y
+    exact (congrArg _ (Δ.symm_apply_apply t)).trans (key t)
+  refine ⟨u, θ, hθ, ?_⟩
+  have hz : X.map (Pi.evalAlgHom E R ⟨u, hu⟩) ((piRingPointEquiv X R).symm fun u ↦ z u.1) =
+      z u :=
+    (piRingPointEquiv_apply X R _ ⟨u, hu⟩).symm.trans
+      (congrFun ((piRingPointEquiv X R).apply_symm_apply fun u ↦ z u.1) ⟨u, hu⟩)
+  rw [← X.map_comp, hmap]
+  exact (X.map_comp θ _ _).trans (congrArg (X.map θ) hz)
 
 end PartI
 

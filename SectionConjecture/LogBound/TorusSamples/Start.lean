@@ -67,7 +67,11 @@ variable (g : Frame D) (P : Packet r E D B g.want.W t i g.work.w.q)
 /-- The first row can be repeated across the available slots.
 One slot at each replica suffices. The cloud keeps only the square
 indices `n` (`IsSquare (n + 1)`), on which the receiver scores are
-exact (`PriceRows.scored_frost_square`). -/
+exact (`PriceRows.scored_frost_square`, together with its rational
+score condition). This restriction is a choice of the formalization
+inside the ultrafilter cloud limit of the Addendum (l.483, l.936),
+where exactness at `p` comes from rounding (l.257); §23.1 does not
+use square indices. -/
 def initial : Content g d Y P :=
   let rows : ∀ n, ℕ → Fin g.format.count → Entry (P.draw g.work.w d v Y n) :=
     fun n _ _ => P.ordinaryRow g.work.w d v Y (fun a => test L hv (C a) R) n
