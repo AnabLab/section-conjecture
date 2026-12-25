@@ -78,26 +78,6 @@ theorem res_eq_one_of_mem_inertiaSubgroup {Q : Place K F} {W : ValuationSubring 
     rw [this, map_sub, hτ', sub_self]
   exact (residue_eq_zero_iff _).mp hres hunit
 
-variable (K F) in
-/-- Restriction `Gal(Ω/F) → G_K` is continuous for the Krull topologies. -/
-theorem continuous_res : Continuous (res K F) := by
-  refine continuous_of_continuousAt_one (res K F) (continuousAt_def.mpr fun N hN => ?_)
-  rw [map_one, krullTopology_mem_nhds_one_iff] at hN
-  obtain ⟨E, hE, hEN⟩ := hN
-  obtain ⟨n, b, hb⟩ := Module.Finite.exists_fin (R := K) (M := E)
-  let U : Set Gal(Ω F / F) := ⋂ i, MulAction.stabilizer Gal(Ω F / F) ((b i : Kbar K F) : Ω F)
-  have hU : IsOpen U := isOpen_iInter_of_finite fun i => stabilizer_isOpen_of_isIntegral _
-  refine Filter.mem_of_superset (hU.mem_nhds (Set.mem_iInter.mpr fun i => one_mem _)) ?_
-  intro σ hσ
-  apply hEN
-  have hfix : ((res K F σ).toLinearMap ∘ₗ E.val.toLinearMap) = E.val.toLinearMap := by
-    refine LinearMap.ext_on_range hb fun i => Subtype.ext ?_
-    simp only [LinearMap.coe_comp, Function.comp_apply, AlgEquiv.toLinearMap_apply,
-      AlgHom.toLinearMap_apply, IntermediateField.coe_val, res_apply_coe]
-    exact Set.mem_iInter.mp hσ i
-  exact (IntermediateField.mem_fixingSubgroup_iff E _).mpr fun x hx =>
-    LinearMap.congr_fun hfix ⟨x, hx⟩
-
 /-- `π₁(X) → G_K` is well defined: the inertia kernel lies in the kernel of restriction to
 the constants. -/
 theorem inertiaKernel_le_ker_res : inertiaKernel K F ≤ (res K F).ker := by

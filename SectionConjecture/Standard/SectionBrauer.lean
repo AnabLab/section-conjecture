@@ -1,4 +1,5 @@
 import SectionConjecture.Curves.Pi1
+import SectionConjecture.Standard.SectionBrauerSylow
 import Mathlib.Algebra.Central.Defs
 import Mathlib.GroupTheory.Sylow
 import Mathlib.NumberTheory.Padics.PadicNumbers
@@ -144,6 +145,9 @@ theorem exists_sylow_le_map_res_of_isDomain_tensor (p : ℕ) [Fact p.Prime] (k :
       (∀ U : OpenNormalSubgroup (GK k F), ∃ Q : Sylow ℓ (GK k F ⧸ U.toSubgroup),
         P.map (QuotientGroup.mk' U.toSubgroup) = Q) ∧
       ∀ g ∈ P, ∃ τ ∈ H, res k F τ = g := by
-  sorry
+  obtain ⟨P, hP, hPH⟩ := SectionBrauerSylow.exists_isProPSylow_le_map_res p ℓ D hD H hH hE
+  refine ⟨P, hP.isClosed, fun U => ⟨hP.toSylow U, (hP.toSylow_coe U).symm⟩, fun g hg => ?_⟩
+  obtain ⟨τ, hτ, rfl⟩ := hPH hg
+  exact ⟨τ, hτ, rfl⟩
 
 end SectionConjecture.Standard
