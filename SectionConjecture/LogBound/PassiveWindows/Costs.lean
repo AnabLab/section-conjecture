@@ -8,8 +8,8 @@ Lemma 22.1 (`lem:compile5`) and §23 (`sec:choose5`, accounting for the errors).
 marking the compiled program is the gated archimedean code of one pair of geodesic trees.
 Its output is within `R ζ` of the value of the tree at the gated leaves
 (`GatedTrees.arch_error`). If those values differ from the full operands `Terms.moving` and
-`Terms.target` by at most `ε R` in root mean square over the markings, the two hypotheses of
-`PassiveWindows.second` hold with `β = ζ + ε`.
+`Terms.target` by at most `η R` in root mean square over the markings, the two hypotheses of
+`PassiveWindows.second` hold with `β = ζ + η`.
 -/
 
 namespace SectionConjecture.LogBound.PassiveWindows
@@ -92,17 +92,17 @@ open ArchDecay in
 /-- Lemma 22.1 (`lem:compile5`) and §23 (`sec:choose5`, trchoice.tex 425–438): the two
 hypotheses of `PassiveWindows.second`. On each marking `j` the compiled program is the gated
 archimedean code of the same pair `B` with accuracy `ζ`. The values of its trees at the leaves
-differ from the full operands by at most `ε R` in root mean square over the markings. -/
-theorem full_costs {C K ζ R ε β : ℝ} {hC : 0 < C} (B : GatedTrees.Pair α hC K ζ) (hR : 0 < R)
+differ from the full operands by at most `η R` in root mean square over the markings. -/
+theorem full_costs {C K ζ R η β : ℝ} {hC : 0 < C} (B : GatedTrees.Pair α hC K ζ) (hR : 0 < R)
     (a : ∀ j, Terms (B.term R false) (B.term R true) (p j))
     (G : ∀ j, ScanReading.Product (q.v j).F.W (a j).X)
     (hG : ∀ j, Rate (G j) (R * C))
     (V : ∀ j, α → (beltP q.P (q.v j).w.m ◇ (a j).X) ⇝ (beltP q.P (q.v j).w.m ◇ (a j).X))
     (ho : ∀ j, V j B.o = idG) (hv : ∀ j i, Within (V j i) (R * K))
     (hA : ∀ j, (a j).A = GatedTrees.archCode (G := G j) B hR (V j) (ho j))
-    (hε : 0 ≤ ε) (hβ : ζ + ε ≤ β)
-    (hx : ∑ j, dist ((B.tree false).value (a j).leaves) (a j).moving ^ 2 ≤ q.m * (ε * R) ^ 2)
-    (hy : ∑ j, dist ((B.tree true).value (a j).leaves) (a j).target ^ 2 ≤ q.m * (ε * R) ^ 2) :
+    (hη : 0 ≤ η) (hβ : ζ + η ≤ β)
+    (hx : ∑ j, dist ((B.tree false).value (a j).leaves) (a j).moving ^ 2 ≤ q.m * (η * R) ^ 2)
+    (hy : ∑ j, dist ((B.tree true).value (a j).leaves) (a j).target ^ 2 ≤ q.m * (η * R) ^ 2) :
     (∑ j, dist ((a j).program.output (B.term R false)) (a j).moving ^ 2 ≤
         q.m * (β * R) ^ 2) ∧
       ∑ j, dist ((a j).program.output (B.term R true)) (a j).target ^ 2 ≤
@@ -117,16 +117,16 @@ theorem full_costs {C K ζ R ε β : ℝ} {hC : 0 < C} (B : GatedTrees.Pair α h
     refine (Finset.sum_le_sum fun j _ => pow_le_pow_left₀ dist_nonneg
       ((hd j b).trans_eq (mul_comm _ _)) 2).trans ?_
     simp
-  have hβR : (ζ * R + ε * R) ^ 2 ≤ (β * R) ^ 2 := by
-    refine pow_le_pow_left₀ (add_nonneg hζ (mul_nonneg hε hR.le)) ?_ 2
+  have hβR : (ζ * R + η * R) ^ 2 ≤ (β * R) ^ 2 := by
+    refine pow_le_pow_left₀ (add_nonneg hζ (mul_nonneg hη hR.le)) ?_ 2
     rw [← add_mul]
     exact mul_le_mul_of_nonneg_right hβ hR.le
   have hm : (0 : ℝ) ≤ q.m := Nat.cast_nonneg _
   constructor
-  · refine (sum_sq_le_add hζ (mul_nonneg hε hR.le) (fun _ => dist_nonneg)
+  · refine (sum_sq_le_add hζ (mul_nonneg hη hR.le) (fun _ => dist_nonneg)
       (fun j => dist_triangle _ _ _) (hs false) hx).trans ?_
     exact mul_le_mul_of_nonneg_left hβR hm
-  · refine (sum_sq_le_add hζ (mul_nonneg hε hR.le) (fun _ => dist_nonneg)
+  · refine (sum_sq_le_add hζ (mul_nonneg hη hR.le) (fun _ => dist_nonneg)
       (fun j => dist_triangle _ _ _) (hs true) hy).trans ?_
     exact mul_le_mul_of_nonneg_left hβR hm
 
@@ -135,18 +135,18 @@ variable (e : Fin n ≃ Fin q.n) (hn : 0 < n)
 open ArchDecay in
 /-- The conjunct `(compiled _).Close endpoints β` of `RecoveredTables.Measures`
 (trchoice.tex 425–438): `full_costs` fed into `PassiveWindows.second`. -/
-theorem close_endpoints {C K ζ R ε β : ℝ} {hC : 0 < C} (B : GatedTrees.Pair α hC K ζ)
+theorem close_endpoints {C K ζ R η β : ℝ} {hC : 0 < C} (B : GatedTrees.Pair α hC K ζ)
     (hR : 0 < R) (a : ∀ j, Terms (B.term R false) (B.term R true) (p j))
     (G : ∀ j, ScanReading.Product (q.v j).F.W (a j).X)
     (hG : ∀ j, Rate (G j) (R * C))
     (V : ∀ j, α → (beltP q.P (q.v j).w.m ◇ (a j).X) ⇝ (beltP q.P (q.v j).w.m ◇ (a j).X))
     (ho : ∀ j, V j B.o = idG) (hv : ∀ j i, Within (V j i) (R * K))
     (hA : ∀ j, (a j).A = GatedTrees.archCode (G := G j) B hR (V j) (ho j))
-    (hε : 0 ≤ ε) (hβ : ζ + ε ≤ β)
-    (hx : ∑ j, dist ((B.tree false).value (a j).leaves) (a j).moving ^ 2 ≤ q.m * (ε * R) ^ 2)
-    (hy : ∑ j, dist ((B.tree true).value (a j).leaves) (a j).target ^ 2 ≤ q.m * (ε * R) ^ 2) :
+    (hη : 0 ≤ η) (hβ : ζ + η ≤ β)
+    (hx : ∑ j, dist ((B.tree false).value (a j).leaves) (a j).moving ^ 2 ≤ q.m * (η * R) ^ 2)
+    (hy : ∑ j, dist ((B.tree true).value (a j).leaves) (a j).target ^ 2 ≤ q.m * (η * R) ^ 2) :
     (OperandTests.compiled _).Close (endpoints a e hn hR) β :=
-  have h := full_costs B hR a G hG V ho hv hA hε hβ hx hy
+  have h := full_costs B hR a G hG V ho hv hA hη hβ hx hy
   second a e hn hR h.1 h.2
 
 end
