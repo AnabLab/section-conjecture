@@ -1712,62 +1712,7 @@ private theorem mem_derived_of_finite_abelian [NumberField K] (D : Subgroup (Pi1
     (x : D) (hx : ∀ (A : Type) [CommGroup A] [Finite A] (φ : D →* A),
       IsOpen (φ.ker : Set D) → φ x = 1) :
     x.val ∈ (⁅D, D⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
-  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
-  let C := (⁅D, D⁆ : Subgroup (Pi1 K F)).topologicalClosure
-  by_contra hn
-  let q := QuotientGroup.mk' (inertiaKernel K F)
-  have hopen : IsOpen {v : Gal(Ω F / F) | x.val * q v ∉ C} :=
-    (Subgroup.isClosed_topologicalClosure _).isOpen_compl.preimage
-      (continuous_const.mul QuotientGroup.continuous_mk)
-  have hone : (1 : Gal(Ω F / F)) ∈ {v | x.val * q v ∉ C} := by
-    change x.val * q 1 ∉ C
-    simpa only [map_one, mul_one] using hn
-  obtain ⟨V, hV⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hopen hone
-  let U : OpenNormalSubgroup (Pi1 K F) :=
-    { toSubgroup := V.toSubgroup.map q
-      isOpen' := QuotientGroup.isOpenMap_coe _ V.toOpenSubgroup.isOpen
-      isNormal' := V.isNormal'.map q (QuotientGroup.mk'_surjective _) }
-  have hU (z : U) : x.val * z.val ∉ C := by
-    obtain ⟨v, hv, he⟩ := z.property
-    rw [← he]
-    exact hV hv
-  let f := (QuotientGroup.mk' U.toSubgroup).comp D.subtype
-  let φ : D →* Abelianization f.range := Abelianization.of.comp f.rangeRestrict
-  have : Finite (Pi1 K F ⧸ U.toSubgroup) :=
-    Subgroup.quotient_finite_of_isOpen _ U.toOpenSubgroup.isOpen
-  have hfopen : IsOpen (f.ker : Set D) := by
-    have hcoe : Continuous ((↑) : D → Pi1 K F) := continuous_subtype_val
-    convert U.toOpenSubgroup.isOpen.preimage hcoe using 1
-    ext d
-    exact QuotientGroup.eq_one_iff d.val
-  have hle : f.ker ≤ φ.ker := by
-    intro d hd
-    rw [← MonoidHom.ker_rangeRestrict f, MonoidHom.mem_ker] at hd
-    change Abelianization.of (f.rangeRestrict d) = 1
-    rw [hd, map_one]
-  have hx' : f.rangeRestrict x ∈ commutator f.range := by
-    rw [← Abelianization.ker_of]
-    exact hx _ φ (Subgroup.isOpen_mono hle hfopen)
-  have himage : (commutator D).map f.rangeRestrict = commutator f.range := by
-    change Subgroup.map f.rangeRestrict ⁅(⊤ : Subgroup D), ⊤⁆ =
-      ⁅(⊤ : Subgroup f.range), ⊤⁆
-    rw [Subgroup.map_commutator, Subgroup.map_top,
-      f.rangeRestrict.range_eq_top_of_surjective f.rangeRestrict_surjective]
-  rw [← himage] at hx'
-  obtain ⟨y, hy, he⟩ := hx'
-  have hy' : y.val ∈ C := by
-    apply Subgroup.le_topologicalClosure
-    have hm : Subgroup.map D.subtype (commutator D) = ⁅D, D⁆ := by
-      change Subgroup.map D.subtype ⁅(⊤ : Subgroup D), ⊤⁆ = _
-      rw [Subgroup.map_commutator, Subgroup.map_top, D.range_subtype]
-    rw [← hm]
-    exact ⟨y, hy, rfl⟩
-  have he' : QuotientGroup.mk' U.toSubgroup x.val = QuotientGroup.mk' U.toSubgroup y.val :=
-    (congrArg Subtype.val he).symm
-  have hz : x.val⁻¹ * y.val ∈ U.toSubgroup := QuotientGroup.eq.mp he'
-  apply hU ⟨_, hz⟩
-  change x.val * (x.val⁻¹ * y.val) ∈ C
-  simpa only [← mul_assoc, mul_inv_cancel, one_mul] using hy'
+  exact PartI.mem_closure_commutator_of_finite_abelian D x hx
 
 private theorem map_gal_mul (J : SAV.AbVar K) (σ τ : Gal(Ω F / F)) (p : J.Point (Ω F)) :
     J.map ((σ * τ).toAlgHom.restrictScalars K) p =
