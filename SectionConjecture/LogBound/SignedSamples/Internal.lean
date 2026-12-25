@@ -1,4 +1,5 @@
 import SectionConjecture.LogBound.Hubs.Motion
+import SectionConjecture.LogBound.ReceiverRows.Entries
 import SectionConjecture.LogBound.ReceiverRows.Frost
 import SectionConjecture.LogBound.SignedSamples.Pair
 
@@ -151,7 +152,8 @@ a block entry evaluated at the radii. By the scores,
 the series of a block entry is bounded by its pole term, and its log norm times
 `θ` is at most `R / 4 + (1 + 1 / (2 * k)) * tick b * pit ≤ R / 4 + 5 / 4 * R * N`.
 
-This needs further decomposition. -/
+Proof: from `ReceiverRows.norm_matrix_le`, `ReceiverRows.norm_eval_le`,
+`ReceiverRows.norm_le_of_scored` and `RowMean.valid`. -/
 theorem entrywiseNormBound_row
     (hz : RowMean.safe a.s (units hk b j) a.S (c.weight u) (JointSampling.prime p)
       (z.1.1.2.comp a.ι))
@@ -159,7 +161,52 @@ theorem entrywiseNormBound_row
     (t : UnitGrid.Torus p N) :
     EntrywiseNormBound ((g.row v slot z).T t)
       (Real.exp ((units hk b j).R * (3 * a.N + c.weight u) / c.charge b u)) := by
-  sorry
+  have hr := a.bounded v
+  have hA : (1 : ℝ) ≤ c.weight u := g.one
+  have hk2 : (2 : ℝ) ≤ k := hk
+  have hR := (units hk b j).R_pos
+  have hθ : 0 < c.charge b u := c.charge_pos b u
+  have hθd : c.charge b u = c.weight u * (units hk b j).lam := rfl
+  obtain ⟨-, hbv, hhv⟩ := RowMean.valid hr.depth (by linarith) hz
+  set σ := z.1.1.2.comp a.ι
+  have hrad (l : a.J) :
+      ‖g.x l * ReceiverRows.restrict slot t l ^ (g.wind l : ℕ)‖ = Puiseux.rad a.e g.W l := by
+    rw [norm_mul, norm_pow, ReceiverRows.restrict_mem slot t l, one_pow, mul_one, g.exactRad l]
+  have hslope (l : a.J) : a.s.h (JointSampling.prime p) σ l < g.W l := by
+    have h := hhv l
+    simp only [JointSampling.prime, reduceCtorEq, ↓reduceIte, add_zero] at h
+    exact ReceiverRows.lt_of_rounded (hr.depth l) (by linarith) hk (g.rounded l) h
+  have hdep := ReceiverRows.depth_le_of_rounded (e := a.e) (by linarith) hk
+    (fun l => (hr.depth l).le) a.s.m_nonneg g.rounded
+  have hpit : (units hk b j).lam * Puiseux.depth a.e a.S a.s.m ≤ (units hk b j).R * a.N :=
+    hr.pit
+  have e1 : c.charge b u * a.s.b (JointSampling.prime p) σ < (units hk b j).R / 4 := by
+    rw [div_lt_iff₀ hR] at hbv
+    rw [hθd]
+    linarith
+  have e2 : c.charge b u * Puiseux.depth a.e g.W a.s.m ≤ 5 / 4 * ((units hk b j).R * a.N) := by
+    calc c.charge b u * Puiseux.depth a.e g.W a.s.m
+        ≤ c.charge b u * (5 / 4 / c.weight u * Puiseux.depth a.e a.S a.s.m) :=
+          mul_le_mul_of_nonneg_left hdep hθ.le
+      _ = 5 / 4 * ((units hk b j).lam * Puiseux.depth a.e a.S a.s.m) := by
+          rw [hθd]
+          field_simp
+      _ ≤ 5 / 4 * ((units hk b j).R * a.N) := by linarith
+  have e3 : c.weight u * ((units hk b j).R / k) ≤ c.weight u * ((units hk b j).R / 2) :=
+    mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_left hR.le (by norm_num) hk2)
+      (by linarith)
+  have e4 : (units hk b j).R ≤ (units hk b j).R * a.N := le_mul_of_one_le_right hR.le hr.one
+  have e5 : 0 ≤ (units hk b j).R * c.weight u := by positivity
+  refine ⟨(Real.exp_pos _).le, fun i k' => ?_⟩
+  refine ReceiverRows.norm_matrix_le (a.T v) ⟨(a.T v).nonempty.choose,
+    (a.T v).nonempty.choose_spec⟩ σ (g.w v) g.x (fun l => (g.wind l : ℕ)) slot t
+    (Real.exp_pos _).le (fun q c' r r' => ?_) i k'
+  refine (mul_le_mul (ReceiverRows.norm_le_of_scored (a.T v) pool.deluge hθ (g.scored v)
+    hr.scores c') (ReceiverRows.norm_eval_le (hr.full q c') (v := JointSampling.prime p)
+    (by simp [JointSampling.prime]) σ hrad hslope r r') (norm_nonneg _)
+    (Real.exp_pos _).le).trans ?_
+  rw [← Real.exp_add, Real.exp_le_exp, le_div_iff₀ hθ, add_mul, div_mul_cancel₀ _ hθ.ne']
+  nlinarith
 
 /-- **Receiver values in signal units.** Lemma 22.4 (`lem:fixed5`), trmean.tex
 239–253: the bound is uniform at large cloud index for fixed `k`. The quantities
