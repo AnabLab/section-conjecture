@@ -74,11 +74,19 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Switch`](../SectionConjecture/LogBound/Coding/Switch.lean) · [`Denominator`](../SectionConjecture/LogBound/Coding/Denominator.lean) · [`Terminal`](../SectionConjecture/LogBound/ArcGates/Terminal.lean) · [`ActualGate`](../SectionConjecture/LogBound/EndpointFlags/ActualGate.lean)
 
+### §§18, 21 and Appendix B · [Which endpoint representatives give the small scalar energy?](Proof-ScalarEnergy.md)
+
+Checks the Taylor transport at the two junctions. The actual lifted data on the holes enter the energy test, while changes of representative at a junction are charged in distance. Includes the distinction between a label and an evaluation point.
+
 ### §§14, 19–21 and Appendix C · [Why the split neighbourhood and the full-fibre matching work at all levels](Proof-MarkedFibres.md)
 
 [trperiod](../manuscript/trperiod.tex) · [trmark](../manuscript/trmark.tex) · [trlist](../manuscript/trlist.tex) · [trradius](../manuscript/trradius.tex) · [relativepaths](../manuscript/relativepaths.tex) · [basischange](../manuscript/basischange.tex) · [trwindow](../manuscript/trwindow.tex)
 
 [`Actual`](../SectionConjecture/LogBound/MarkedAgreement/Actual.lean) · [`Route`](../SectionConjecture/LogBound/MovingGates/Route.lean) · [`Receiver`](../SectionConjecture/LogBound/PadicMatch/Receiver.lean)
+
+### §§19–21 and Appendix A · [How can first moments suffice to recover the moving seed?](Proof-SeedSquare.md)
+
+Checks both signs of the tail estimate, the loss from conditioning on the inner circle and the common diagonal bound used before the maximum over the markings.
 
 ### §§19–21 and Appendix A · [How to prepare one disk and one set of windows for all lifts and markings](Proof-ComplexWindow.md)
 
