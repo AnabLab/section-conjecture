@@ -16,6 +16,7 @@ import SectionConjecture.PartI.Pic0FG
 import SectionConjecture.PartI.PointKummer
 import SectionConjecture.PartI.PointSection
 import SectionConjecture.PartI.GeometricBaseChange
+import SectionConjecture.PartI.GeometricFixedPoints
 import SectionConjecture.PartI.PointedRestriction
 import SectionConjecture.PartI.GeometricRestriction
 import SectionConjecture.PartI.InertiaLift
@@ -4966,6 +4967,56 @@ structure SectionDescent (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) (f : GK K 
       (τ : Pi1 E FE) * (fE (res E FE τ))⁻¹ ∈
         (⁅(pi1Res E FE).ker, (pi1Res E FE).ker⁆ : Subgroup (Pi1 E FE)).topologicalClosure)
 
+open IsDedekindDomain in
+open scoped _root_.NumberField in
+/-- **A mark avoiding finitely many places** (draft Lemma 8.2, `lem:graph`, cutjoint.tex
+l.118–122: "More generally if any coordinate has its family of values in a finite set of
+algebraic points, use the same argument with just those tests and Lemma 8.1"). Let `W i` be
+finitely many places of `Ω_F`, trivial on `K̄` and nontrivial on `F`. Then there are an odd prime
+`p` and a mark graph at `p` whose domain differs on `K̄ · F` from each `W i`.
+
+Proof: by `hne` the point conditions at the `W i` are separated, and
+`exists_marked_maps_of_separated` realizes them by Abel maps. Lemma 8.1 (`lem:avoid`,
+`exists_split_avoiding_tateTests`) gives an odd split prime at which none of them holds. The
+mark graph with these constants (`exists_aligned_markedResidueGraph_of_local_embedding`) then
+avoids every `W i`. -/
+theorem exists_markedResidueGraph_avoiding
+    (ci : ClassicalInputs) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    (φ : AlgebraicClosure K ≃ₐ[K] Kbar K F) (hmarks : HasMarkedPlaces φ f)
+    (hne : ∀ W : ValuationSubring (Ω F), (∀ c : Kbar K F, (c : Ω F) ∈ W) →
+      (∃ a : F, algebraMap F (Ω F) a ∉ W) →
+        ∃ V : ValuationSubring (Kbar K F), Odd (ringChar (IsLocalRing.ResidueField V)) ∧
+          ¬ IsLocalMark f W V)
+    {ι : Type} [Finite ι] (W : ι → ValuationSubring (Ω F))
+    (hW : ∀ i, (∀ c : Kbar K F, (c : Ω F) ∈ W i) ∧ ∃ a : F, algebraMap F (Ω F) a ∉ W i) :
+    ∃ p : Nat.Primes, Odd p.val ∧ ∃ G ∈ markedResidueGraphs φ f p.val,
+      ∀ i, ∃ x ∈ geomField K F, ¬ (x ∈ W i ↔ ∃ z, (x, z) ∈ G) := by
+  let D : ι → MarkCondition K F := fun i ↦ .point 1 (W i)
+  have hD (i : ι) : (D i).Separated φ f := ⟨(hW i).1, (hW i).2, hne (W i) (hW i).1 (hW i).2⟩
+  obtain ⟨L, _, _, _, A, B, C, hsep, hm⟩ :=
+    exists_marked_maps_of_separated ci hF hg f hcont hres hab φ hmarks D hD
+  let e := IsAlgClosure.equiv L (AlgebraicClosure L) (Kbar L L)
+  choose T hT using fun i ↦ (B i).exists_tateTest (C i) e (hsep i)
+  obtain ⟨p, hp, ho, j, hj, havoid⟩ := exists_split_avoiding_tateTests ci A T _ hm
+  obtain ⟨w, χ, hχ, hw⟩ := exists_completion_equiv_of_split_embedding L p j hj
+  obtain ⟨e', -, heq⟩ := hp ho w hw ⟨χ⟩
+  have hnot (i : ι) : ¬ (D i).Holds φ f p e' := fun h ↦ by
+    obtain ⟨z, hz, hz'⟩ := heq i h
+    exact havoid i (hT i w z hz hz' _ (exists_splitConjugacy w e p.val j χ hχ))
+  have hmax (v : HeightOneSpectrum (𝓞 K)) :
+      ∃ Z : MarkedPlace φ f (SAV.Place.finite v), Z.HasMaximalDomain := by
+    obtain ⟨Z⟩ := hmarks.nonempty_markedPlace hF hg v
+    exact Z.exists_maximalDomain
+  obtain ⟨w', -, β, hβ, he⟩ := exists_compatibleLocalEmbedding (algebraMap K (Kbar K F)) p e'
+  obtain ⟨G, hG, hGe⟩ := exists_aligned_markedResidueGraph_of_local_embedding hF φ f hmax p e'
+    w' β hβ fun a ↦ (he a).symm
+  refine ⟨p, ho, G, hG, fun i ↦ ?_⟩
+  by_contra! h
+  exact hnot i ⟨G, hG, hGe, h⟩
+
 /-- **The marks determine the descent data** (draft Lemma 8.2, `lem:graph`, cutjoint.tex
 l.130–133: an isomorphism carrying the marks to the conjugate marks "is unique if it exists,
 since a nonidentity automorphism has only finitely many fixed points and the marks are Zariski
@@ -4982,7 +5033,8 @@ point test `x = Q_i` vanishes identically (`exists_marked_maps_of_separated`), a
 generally if any coordinate has its family of values in a finite set of algebraic points, use the
 same argument with just those tests and Lemma 8.1").
 
-This needs further decomposition. -/
+Proof: from `exists_finite_fixed_points`, `exists_markedResidueGraph_avoiding` and
+`markedResidueGraphs_eq_of_constants`. -/
 theorem apply_eq_of_mem_markGraphSubgroup
     (ci : ClassicalInputs) (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
@@ -4996,7 +5048,53 @@ theorem apply_eq_of_mem_markGraphSubgroup
     {σ : RingAut (Ω F)} (hσ : σ ∈ markGraphSubgroup φ f)
     (hK : ∀ c : Kbar K F, σ (c : Ω F) = c) {x : Ω F} (hx : x ∈ geomField K F) :
     σ x = x := by
-  sorry
+  change IsMarkGraph φ f σ at hσ
+  by_contra hσx
+  obtain ⟨ι, _, W, hW, hfix⟩ := exists_finite_fixed_points hF hσ.1 hK hx hσx
+  obtain ⟨p, ho, G, hG, hGW⟩ :=
+    exists_markedResidueGraph_avoiding ci hF hg f hcont hres hab φ hmarks hne W hW
+  -- `σ` fixes the marked graph `G`: the pullback has the same constants.
+  have hσG : (Prod.map σ id) ⁻¹' G = G := by
+    obtain ⟨j, hj⟩ := exists_constants_of_mem_markedResidueGraphs hG
+    refine markedResidueGraphs_eq_of_constants ci hF hg hres hab ((hσ.2 p.val ho G).mp hG) hG
+      (e := j) (fun a ↦ ?_) fun a ↦ (hj a _).mpr rfl
+    change (σ a, j a) ∈ G
+    rw [hK a]
+    exact (hj a _).mpr rfl
+  obtain ⟨w, Z, g, β, -, -, rfl⟩ := hG
+  let V := Z.W.comap (g : Ω F →+* Ω F)
+  have hdom (y : Ω F) (hy : y ∈ geomField K F) :
+      (∃ z, (y, z) ∈ twistedMarkedGraph Z g β) ↔ y ∈ V :=
+    (exists_mem_twistedMarkedGraph_iff Z g β y).trans (and_iff_right hy)
+  have hVc (c : Kbar K F) : (c : Ω F) ∈ V := by
+    change g (c : Ω F) ∈ Z.W
+    rw [← res_apply_coe K F g c, ← Z.coe_c]
+    exact (Z.c _).property
+  have hVσ (y : Ω F) (hy : y ∈ geomField K F) : σ y ∈ V ↔ y ∈ V := by
+    rw [← hdom y hy, ← hdom (σ y) ((hσ.1 y).mp hy)]
+    conv_rhs => rw [← hσG]
+    rfl
+  by_cases hV : ∃ y ∈ geomField K F, y ∉ V
+  · obtain ⟨i, hi⟩ := hfix V hVc hV hVσ
+    obtain ⟨y, hy, hny⟩ := hGW i
+    exact hny ((hi y hy).symm.trans (hdom y hy).symm)
+  · push Not at hV
+    have hσx' : σ x ∈ geomField K F := (hσ.1 x).mp hx
+    have hgx : g x ∈ Z.W := hV x hx
+    have hmem : (x, β (Z.r ⟨g x, hgx⟩)) ∈ twistedMarkedGraph Z g β := ⟨hx, hgx, rfl⟩
+    rw [← hσG] at hmem
+    obtain ⟨-, h', hval⟩ := hmem
+    have hr : Z.r ⟨g (σ x), h'⟩ = Z.r ⟨g x, hgx⟩ := β.injective hval
+    have hd : σ x - x ≠ 0 := sub_ne_zero.mpr hσx
+    have hdmem : (σ x - x)⁻¹ ∈ geomField K F := inv_mem (sub_mem hσx' hx)
+    have hgd : g (σ x - x)⁻¹ ∈ Z.W := hV _ hdmem
+    have hunit : (⟨g (σ x), h'⟩ - ⟨g x, hgx⟩ : Z.W) * ⟨g (σ x - x)⁻¹, hgd⟩ = 1 := by
+      apply Subtype.ext
+      change (g (σ x) - g x) * g (σ x - x)⁻¹ = 1
+      rw [← map_sub, ← map_mul, mul_inv_cancel₀ hd, map_one]
+    have h1 := congrArg Z.r hunit
+    rw [map_mul, map_sub, hr, sub_self, zero_mul, map_one] at h1
+    exact zero_ne_one h1
 
 /-- **The curve descends to the fixed constants** (draft Lemma 8.2, `lem:graph`, cutjoint.tex
 l.130–140, "Conjugation permutes the permitted places … Thus the curve descends"). Suppose that
