@@ -1,6 +1,6 @@
 import SectionConjecture.Standard.TateDuality
-import Mathlib.Algebra.Algebra.Hom.Rat
-import Mathlib.RingTheory.TensorProduct.Maps
+import SectionConjecture.Standard.GlobalEulerProduct
+import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Real
 
 /-!
 # The sum of the local invariants of a global Brauer class
@@ -67,14 +67,9 @@ abbrev locBr (ι : Lb →ₐ[L] AlgebraicClosure F) :
 
 end Units
 
-open scoped Classical in
-/-- The invariant of a real Brauer class. The unique nonzero class has invariant `1/2`. -/
-def realBrInv (x : Br ℝ) : AddCircle (1 : ℚ) :=
-  if x = 0 then 0 else ↑(1 / 2 : ℚ)
-
 /-- Twice a real invariant vanishes. -/
-theorem two_nsmul_realBrInv (x : Br ℝ) : 2 • realBrInv x = 0 := by
-  unfold realBrInv
+theorem two_nsmul_realInv (x : Br ℝ) : 2 • realInv x = 0 := by
+  rw [realInv_apply]
   split
   · exact smul_zero _
   · rw [← AddCircle.coe_nsmul, show (2 : ℕ) • (1 / 2 : ℚ) = 1 by norm_num,
@@ -95,9 +90,7 @@ structure BrauerFactors (L Lb : Type) [Field L] [NumberField L] [Field Lb] [Alge
   [topology : ∀ i, TopologicalSpace (F i)]
   [localField : ∀ i, IsNonarchimedeanLocalField (F i)]
   ι : ∀ i, Lb →ₐ[L] AlgebraicClosure (F i)
-  complete : Function.Bijective (AlgHom.pi fun i ↦
-    Algebra.TensorProduct.productMap (algebraMap ℚ_[ℓ.val] (F i)).toRatAlgHom
-      (algebraMap L (F i)).toRatAlgHom)
+  complete : Function.Bijective (padicCompletionsMap ℓ.val L F)
 
 attribute [instance] BrauerFactors.finite BrauerFactors.field BrauerFactors.charZero
   BrauerFactors.overL BrauerFactors.overPadic BrauerFactors.valuation BrauerFactors.topology
@@ -116,8 +109,8 @@ def BrauerFactors.invSum {ℓ : Nat.Primes} (v : BrauerFactors L Lb ℓ)
   ∑ᶠ i, brInv (v.F i) (locBr (v.ι i) x)
 
 /-- **Standard result.** The sum formula of Albert–Brauer–Hasse–Noether.
-For a Brauer class of a number field, the invariants of its localizations at all places
-sum to zero. The finite places are grouped by rational prime, using the decomposition of
+For a Brauer class of a number field, the local invariants have finite support and sum
+to zero. The finite places are grouped by rational prime, using the decomposition of
 `ℚ_ℓ ⊗_ℚ L` into completions. A real place contributes `0` or `1/2` and complex places
 contribute zero.
 
@@ -126,10 +119,11 @@ J. S. Milne, *Class Field Theory*, Chapter VIII, Theorem 4.2 and Example 4.4(b)
 Number Fields*, 2nd ed., (8.1.17). No global Brauer reciprocity sum was found in
 Mathlib, openai/math or TauCeti. The ClassFieldTheory dependency formulates global
 reciprocity in terms of Artin maps. This theorem needs further decomposition. -/
-theorem finsum_brInv_add_finsum_realBrInv_eq_zero
+theorem finsum_brInv_add_finsum_realInv_eq_zero
     (v : ∀ ℓ : Nat.Primes, BrauerFactors L Lb ℓ)
     (x : continuousCohomology 2 (globalUnitsRep L Lb)) :
-    (∑ᶠ ℓ, (v ℓ).invSum x) + (∑ᶠ σ : L →ₐ[ℚ] ℝ, realBrInv (realLocBr σ x)) = 0 := by
+    (Function.support fun ℓ ↦ (v ℓ).invSum x).Finite ∧
+      (∑ᶠ ℓ, (v ℓ).invSum x) + (∑ᶠ σ : L →ₐ[ℚ] ℝ, realInv (realLocBr σ x)) = 0 := by
   sorry
 
 /-- The sum over just the finite places is killed by two, since each real invariant is. -/
@@ -137,8 +131,8 @@ theorem two_nsmul_finsum_brInv_eq_zero (v : ∀ ℓ : Nat.Primes, BrauerFactors 
     (x : continuousCohomology 2 (globalUnitsRep L Lb)) :
     2 • ∑ᶠ ℓ, (v ℓ).invSum x = 0 := by
   let _ := Fintype.ofFinite (L →ₐ[ℚ] ℝ)
-  rw [eq_neg_of_add_eq_zero_left (finsum_brInv_add_finsum_realBrInv_eq_zero v x),
+  rw [eq_neg_of_add_eq_zero_left (finsum_brInv_add_finsum_realInv_eq_zero v x).2,
     smul_neg, finsum_eq_sum_of_fintype, Finset.smul_sum]
-  simp only [two_nsmul_realBrInv, Finset.sum_const_zero, neg_zero]
+  simp only [two_nsmul_realInv, Finset.sum_const_zero, neg_zero]
 
 end SectionConjecture.Standard
