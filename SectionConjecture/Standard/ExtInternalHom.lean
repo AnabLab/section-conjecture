@@ -9,9 +9,9 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.Functoriality
 Let `G` be a profinite group, `A` a finite discrete `G`-module killed by `n`, and `B` a discrete
 `G`-module on which multiplication by `n` is surjective. Then `Ext^q_ℤ(A, B) = 0` for `q ≥ 1`, so
 `Ext^r_G(A, B)` is the cohomology `H^r(G, Hom(A, B))` of the internal hom
-(J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., Chapter 0, Proposition 0.8). This file
-states that identification as a goal (`exists_ext_equiv_internalHom`), together with its naturality
-in `B` and its compatibility with Yoneda products. It is piece C-1 of the split of
+(J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., Chapter 0, Example 0.8). This file states
+that identification as a goal (`exists_ext_equiv_internalHom`), together with its naturality in `B`
+and its compatibility with Yoneda products. It is piece C-1 of the split of
 `exists_ext_dual_ideles_equiv_cup` proposed on issue #2380.
 
 ## Main definitions
@@ -51,13 +51,15 @@ with continuous cohomology, `A` a finite discrete `G`-module with `n • A = 0`,
 morphism of discrete `G`-modules on which multiplication by `n` is surjective. Then there are
 isomorphisms `φ_r : Ext^r_G(A, B) ≃+ H^r(G, Hom(A, B))` and `φ'_r` for `B'` such that
 * `φ'` and `φ` commute with `f` (`f_* ∘ φ = φ' ∘ f_*`);
-* for `z ∈ Ext^s_G(ℤ, A)` and `w ∈ Ext^r_G(A, B)`, the Yoneda product `z ∘ w ∈ Ext^{s+r}_G(ℤ, B)`
-  corresponds under `c` to the cup product of `c z` and `φ_r w` through the evaluation pairing
-  `A × Hom(A, B) → B`, and likewise for `B'`.
+* for `z ∈ Ext^s_G(ℤ, A)` and `w ∈ Ext^r_G(A, B)`, the Yoneda product `z ∘ w ∈ Ext^{r+s}_G(ℤ, B)`
+  corresponds under `c` to the cup product of `φ_r w` and `c z`, in this order, through the
+  evaluation pairing `Hom(A, B) × A → B`, and likewise for `B'`. With the opposite order the
+  identity would need the sign `(-1)^{rs}`.
 
-J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter 0, Proposition 0.8
+J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter 0, Example 0.8
 (the local-to-global spectral sequence `H^p(G, Ext^q_ℤ(A, B)) ⇒ Ext^{p+q}_G(A, B)` degenerates,
-because `Ext^q_ℤ(A, B) = 0` for `q ≥ 1` when `B` is `n`-divisible and `nA = 0`). Piece C-1 of the
+because `Ext^q_ℤ(A, B) = 0` for `q ≥ 1` when `B` is `n`-divisible and `nA = 0`), and Proposition
+0.14 (a) for the compatibility with products, up to sign. Piece C-1 of the
 split on issue #2380. Searched Mathlib, TauCeti and openai/math: none has `Ext` of discrete
 modules compared with the cohomology of the internal hom. -/
 theorem exists_ext_equiv_internalHom (c : ExtComparison G) (A B B' : Type) [AddCommGroup A]
@@ -76,10 +78,12 @@ theorem exists_ext_equiv_internalHom (c : ExtComparison G) (A B B' : Type) [AddC
           (ContinuousCohomology.coeffMap (internalHomPostcomp A f) r).hom (φ r w)) ∧
       (∀ s r (z : Ext (DiscreteMod.trivialZ G) (DiscreteMod.of G A) s)
         (w : Ext (DiscreteMod.of G A) (DiscreteMod.of G B) r),
-        c.iso (s + r) B (z.comp w rfl) = (evalTopPairing A B).cup s r (c.iso s A z) (φ r w)) ∧
+        c.iso (r + s) B (z.comp w (add_comm s r)) =
+          (evalTopPairing A B).flip.cup r s (φ r w) (c.iso s A z)) ∧
       ∀ s r (z : Ext (DiscreteMod.trivialZ G) (DiscreteMod.of G A) s)
         (w : Ext (DiscreteMod.of G A) (DiscreteMod.of G B') r),
-        c.iso (s + r) B' (z.comp w rfl) = (evalTopPairing A B').cup s r (c.iso s A z) (φ' r w) := by
+        c.iso (r + s) B' (z.comp w (add_comm s r)) =
+          (evalTopPairing A B').flip.cup r s (φ' r w) (c.iso s A z) := by
   sorry
 
 end SectionConjecture.Standard

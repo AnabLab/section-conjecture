@@ -456,14 +456,17 @@ theorem exists_nsmul_eq_of_unitsS (S : Finset ℕ) {n : ℕ} (hS : ∀ q : ℕ, 
     (x : ES) : ∃ y : ES, n • y = x := by
   sorry
 
-/-- `J_S` is divisible by every odd integer whose prime factors lie in `S`: if `x ∈ J_S` and `n`
-is such an integer, then `x = n • y` for some `y ∈ J_S` (written additively). At the real places
-this holds because `n` is odd. At a place `v` above `p ∈ S` it says that every element of
-`(K_S ⊗_K K_v)ˣ` has an `n`-th root there: the completions of `K_S` at the places of `S` contain
-the `q`-th roots of their elements for every prime `q ∈ S`. This is the input behind the
-identification `Ext^r_{G_S}(M, J_S) = ∏_{v ∈ S} H^r(K_v, M^d)` in J. S. Milne, *Arithmetic Duality
-Theorems*, 2nd ed., Chapter I, Lemma 4.13; Milne does not state it in this form, and a precise
-reference is still to be found (issue #2380). Piece C-2 of the split on issue #2380. -/
+/-- **Standard result.** `J_S` is divisible by every odd integer whose prime factors lie in `S`:
+if `x ∈ J_S` and `n` is such an integer, then `x = n • y` for some `y ∈ J_S` (written additively).
+At the real places this holds because `ℝˣ` is divisible by odd integers. At the places above
+`p ∈ S`, the multiplicative group of the completion of `K_S` is `q`-divisible for every prime
+`q ∈ S`; since `(K_S ⊗_ℚ ℚ_p)ˣ` is the colimit of the groups `∏_{w ∣ p} L_wˣ` over the finite
+extensions `L ⊆ K_S` of `K`, the `n`-th roots already lie in one of them.
+
+J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Springer, 2008,
+Corollary 10.11.6 and its proof, p. 710 (if `S ⊇ S_q ∪ S_∞`, then `(k_S)_𝔭ˣ` is `q`-divisible for
+every `𝔭 ∈ S(k_S)`), applied to each prime `q ∣ n`. Piece C-2 of the split on issue #2380.
+Searched Mathlib, TauCeti and openai/math: none has `J_S`. -/
 theorem exists_nsmul_eq_of_idelesS (S : Finset ℕ) {n : ℕ} (hn : Odd n)
     (hS : ∀ q : ℕ, q.Prime → q ∣ n → q ∈ S) (x : JS) : ∃ y : JS, n • y = x := by
   sorry
@@ -477,8 +480,9 @@ in `S`), `M^D`, `L_{p,i}` and `ι p i` be as there. Then there are
 
 such that `κ_r` composed with `E_S → J_S` is the localization of `e_r`, and such that for
 `z ∈ H^{2-r}(G_S, M^D)` and `y ∈ H^r(G_S, Hom(M^D, J_S))` (`r = 1, 2`), the local component of the
-cup product `z ∪ y ∈ H²(G_S, J_S)` (evaluation pairing) at `(p, i)` is the image under the Kummer
-map of the local cup product of `κ_r(y)_{p,i}` and the localization of `z`.
+cup product `y ∪ z ∈ H²(G_S, J_S)` (through the evaluation pairing `Hom(M^D, J_S) × M^D → J_S`) at
+`(p, i)` is the image under the Kummer map of the local cup product of `κ_r(y)_{p,i}` and the
+localization of `z`, in the same order.
 
 Behind it: `Hom(M^D, E_S) = M` because `μ_{#M} ⊆ E_S` (double duality); `Hom(M^D, J_S)` is the
 product over the places of `S` of modules induced from the decomposition groups, so its cohomology
@@ -508,11 +512,11 @@ theorem exists_cohomology_internalHom_dual_ideles_equiv (S : Finset ℕ)
           (internalHomPostcomp MD (fixedPointsMap (sUnitsToIdeles Kb S K))) r).hom y) p i =
           LOC[r, M, p, i] (e r y)) ∧
       (∀ (z : HG[1, MD]) (y : HG[1, InternalHom (GalS K Kb S) MD JS]) p i,
-        resPlace K Kb S p (Lw p i) (ι p i) ((evalTopPairing MD JS).cup 1 1 z y) =
+        resPlace K Kb S p (Lw p i) (ι p i) ((evalTopPairing MD JS).flip.cup 1 1 y z) =
           kummerPlace K Kb S (Lw p i) (Nat.card M) (ι p i)
             (PL[p, i].cup 1 1 (κ 1 y p i) (LOC[1, MD, p, i] z))) ∧
       ∀ (z : HG[0, MD]) (y : HG[2, InternalHom (GalS K Kb S) MD JS]) p i,
-        resPlace K Kb S p (Lw p i) (ι p i) ((evalTopPairing MD JS).cup 0 2 z y) =
+        resPlace K Kb S p (Lw p i) (ι p i) ((evalTopPairing MD JS).flip.cup 2 0 y z) =
           kummerPlace K Kb S (Lw p i) (Nat.card M) (ι p i)
             (PL[p, i].cup 2 0 (κ 2 y p i) (LOC[0, MD, p, i] z)) := by
   sorry
