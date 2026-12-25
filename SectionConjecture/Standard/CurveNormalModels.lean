@@ -1,5 +1,6 @@
 import SectionConjecture.Foundations.CurveNormalModel
 import SectionConjecture.Curves.Places
+import SectionConjecture.Standard.NormalModelReducedFibre
 import SectionConjecture.Standard.ReducedCurvePicZero
 import TauCeti.FieldTheory.FunctionField.Basic
 
@@ -150,8 +151,8 @@ theorem NormalModel.isReduced_specialFibre [IsDiscreteValuationRing O]
     (he : ∀ ξ, 𝒳.IsComponentPoint ξ → ∃ v, 𝒳.IsComponentValuation η v ξ ∧
       ∀ x : F, x ≠ 0 → ∃ c : K, v.valuation x = v.valuation (algebraMap K F c))
     {κ : Type} [Field κ] (φ : O →+* κ) (hφ : RingHom.ker φ = maximalIdeal O) :
-    IsReduced (𝒳.fibre φ).X := by
-  sorry
+    IsReduced (𝒳.fibre φ).X :=
+  𝒳.isReduced_fibre_of_ramification_eq_one η he φ hφ
 
 /-- **Standard result.** (N5a of the split of S1, #1977.) Let `O` be a discrete valuation ring,
 `X` a smooth projective curve over its fraction field `K` with function field `F`, `𝒳` a normal
