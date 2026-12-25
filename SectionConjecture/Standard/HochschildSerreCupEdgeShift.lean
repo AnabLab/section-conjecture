@@ -165,12 +165,22 @@ variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Compa
   [ContinuousSMul G C]
   (μ : TopPairing (ofDiscreteModule ℤ G A) (ofDiscreteModule ℤ G B) (ofDiscreteModule ℤ G C))
 
-/-- The pairing `A' × B' → C''` of the twice shifted modules, `A' = Coind_1^G A ⧸ A`,
+/-- The pairing `A' × B' → C''` of the shifted modules, `A' = Coind_1^G A ⧸ A`,
 `B' = Coind_1^G B ⧸ B`, `C' = Coind_1^G C ⧸ C` and `C'' = Coind_1^G C' ⧸ C'`. -/
+def shiftPairingHom : CoindQuotient G ⊥ A →+ CoindQuotient G ⊥ B →+
+    CoindQuotient G ⊥ (CoindQuotient G ⊥ C) :=
+  (quotPairingHom (quotPairing μ).flip).flip
+
+/-- `shiftPairingHom μ` is equivariant. -/
+theorem shiftPairingHom_smul (g : G) (a : CoindQuotient G ⊥ A) (b : CoindQuotient G ⊥ B) :
+    shiftPairingHom μ (g • a) (g • b) = g • shiftPairingHom μ a b :=
+  quotPairingHom_smul (quotPairing μ).flip g b a
+
+/-- `shiftPairingHom μ` as a coefficient pairing; it is `rightQuotPairing (quotPairing μ)`. -/
 def shiftPairing : TopPairing (ofDiscreteModule ℤ G (CoindQuotient G ⊥ A))
     (ofDiscreteModule ℤ G (CoindQuotient G ⊥ B))
     (ofDiscreteModule ℤ G (CoindQuotient G ⊥ (CoindQuotient G ⊥ C))) :=
-  rightQuotPairing (quotPairing μ)
+  ofDiscreteModulePairing (shiftPairingHom μ) (shiftPairingHom_smul μ)
 
 /-- **The cup product of two shifted classes.** For `x' ∈ H¹(G, A')` and `y' ∈ H¹(G, B')`,
 `δ x' ⌣ δ y' = -δ (δ (x' ⌣ y'))` in `H⁴(G, C)`. -/
@@ -331,5 +341,89 @@ theorem edge_delta_inflation
     rw [hai', heN, hemul', add_zero]
 
 end Edge
+
+section Fiber
+
+variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  [TotallyDisconnectedSpace G] (N : Subgroup G) [N.Normal] [CompactSpace N]
+  {A B C : Type} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
+  [DistribMulAction G A] [ContinuousSMul G A]
+  [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B] [DistribMulAction G B]
+  [ContinuousSMul G B]
+  [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
+  [ContinuousSMul G C]
+
+variable (C) in
+/-- The composite of the two connecting maps `(C'' ) ^ N → H¹(N, C') → H²(N, C)` of the
+dimension-shifting sequences restricted to `N`, with `C' = Coind_1^G C ⧸ C` and
+`C'' = Coind_1^G C' ⧸ C'`. -/
+noncomputable def doubleDelta :
+    FixedPoints.addSubgroup N (CoindQuotient G ⊥ (CoindQuotient G ⊥ C)) →+
+      continuousCohomology 2 (ofDiscreteModule ℤ N C) :=
+  (explicitH2AddEquivContinuousCohomology N C).toAddMonoidHom.comp
+    ((((coindShortExact G ⊥ C).restrict N).explicitDelta1).comp
+      ((coindShortExact G ⊥ (CoindQuotient G ⊥ C)).restrict N).explicitDelta0)
+
+/-- `doubleDelta` commutes with conjugation. -/
+theorem doubleDelta_smul (g : G)
+    (z : FixedPoints.addSubgroup N (CoindQuotient G ⊥ (CoindQuotient G ⊥ C))) :
+    doubleDelta N C (g • z) =
+      _root_.ContinuousCohomology.map (N.inverseConjugationHom g)
+        (ofDiscreteModulePair ((N.inverseConjugationHom g : N →ₜ* N) : N →* N)
+          (DistribSMul.toAddMonoidHom C g).toIntLinearMap
+          fun n m ↦ inverseConjugationHom_smul N g n m) 2 (doubleDelta N C z) := by
+  set S₀ := (coindShortExact G ⊥ C).restrict N
+  set S₁ := (coindShortExact G ⊥ (CoindQuotient G ⊥ C)).restrict N
+  have h₁ := S₁.explicitDelta0_naturality S₁ (N.inverseConjugationHom g)
+    (DistribSMul.toAddMonoidHom _ g) (DistribSMul.toAddMonoidHom _ g)
+    (DistribSMul.toAddMonoidHom _ g) (inverseConjugationHom_smul N g)
+    (inverseConjugationHom_smul N g)
+    (fun a ↦ ((coindShortExact G ⊥ (CoindQuotient G ⊥ C)).incl_equivariant g a).symm)
+    (fun b ↦ ((coindShortExact G ⊥ (CoindQuotient G ⊥ C)).proj_equivariant g b).symm) z
+    (g • z) rfl
+  have h₀ := S₀.explicitDelta1_naturality S₀ (N.inverseConjugationHom g)
+    (DistribSMul.toAddMonoidHom _ g) (DistribSMul.toAddMonoidHom _ g)
+    (DistribSMul.toAddMonoidHom _ g) (inverseConjugationHom_smul N g)
+    (inverseConjugationHom_smul N g) (inverseConjugationHom_smul N g)
+    (fun a ↦ ((coindShortExact G ⊥ C).incl_equivariant g a).symm)
+    (fun b ↦ ((coindShortExact G ⊥ C).proj_equivariant g b).symm) (S₁.explicitDelta0 z)
+  change explicitH2AddEquivContinuousCohomology N C (S₀.explicitDelta1 (S₁.explicitDelta0 (g • z)))
+    = _root_.ContinuousCohomology.map (N.inverseConjugationHom g) _ 2
+      (explicitH2AddEquivContinuousCohomology N C (S₀.explicitDelta1 (S₁.explicitDelta0 z)))
+  rw [explicitH2AddEquivContinuousCohomology_map, h₀, h₁]
+
+variable (μ : TopPairing (ofDiscreteModule ℤ G A) (ofDiscreteModule ℤ G B)
+  (ofDiscreteModule ℤ G C))
+
+/-- **Cup products of two connecting maps over `N`.** For `a ∈ A' ^ N` and `b ∈ B' ^ N`,
+`δ a ⌣ δ b = δ (δ (a ⌣ b))` in `H²(N, C)`, by the compatibility of the explicit connecting maps
+with the explicit cup products in the first and in the second variable. -/
+theorem cup_delta_zero (a : FixedPoints.addSubgroup N (CoindQuotient G ⊥ A))
+    (b : FixedPoints.addSubgroup N (CoindQuotient G ⊥ B)) :
+    (μ.res N.subtype).cup 1 1
+        (explicitH1AddEquivContinuousCohomology N A
+          (((coindShortExact G ⊥ A).restrict N).explicitDelta0 a))
+        (explicitH1AddEquivContinuousCohomology N B
+          (((coindShortExact G ⊥ B).restrict N).explicitDelta0 b)) =
+      doubleDelta N C (fixedPointsPairing N (shiftPairingHom μ)
+        (fun n ↦ shiftPairingHom_smul μ n) a b) := by
+  refine (explicitAddEquiv_cup11 N A B C (pairingHom μ)
+    (fun (n : N) a b ↦ pairingHom_smul μ (n : G) a b) _ _).trans ?_
+  rw [← explicitDelta1_explicitCup01_left ((coindShortExact G ⊥ A).restrict N)
+    ((coindShortExact G ⊥ C).restrict N) (coindPairingHom μ) (pairingHom μ) (quotPairingHom μ)
+    continuous_of_discreteTopology continuous_of_discreteTopology continuous_of_discreteTopology
+    (fun n ↦ coindPairingHom_smul μ n) (fun n ↦ pairingHom_smul μ n)
+    (fun n ↦ quotPairingHom_smul μ n) (fun a b ↦ coindPairingHom_unit μ a b)
+    (fun _ _ ↦ rfl)]
+  rw [← explicitDelta0_explicitCup00_right ((coindShortExact G ⊥ B).restrict N)
+    ((coindShortExact G ⊥ (CoindQuotient G ⊥ C)).restrict N)
+    (coindPairingHom (quotPairing μ).flip).flip (quotPairingHom μ) (shiftPairingHom μ)
+    continuous_of_discreteTopology
+    (fun n a f ↦ coindPairingHom_smul (quotPairing μ).flip n f a)
+    (fun n ↦ quotPairingHom_smul μ n) (fun n ↦ shiftPairingHom_smul μ n)
+    (fun a b ↦ coindPairingHom_unit (quotPairing μ).flip b a) (fun _ _ ↦ rfl)]
+  rfl
+
+end Fiber
 
 end SectionConjecture.Standard.HochschildSerreCupEdgeShift
