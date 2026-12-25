@@ -2,6 +2,7 @@ import SectionConjecture.PartI.AbelKummer
 import SectionConjecture.Standard.PairingSupport
 import SectionConjecture.Standard.PicardDivisible
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
+import SectionConjecture.Standard.WeilPairingCover
 
 /-!
 # The Weil pairing on the `n`-torsion of `Pic⁰` of a function field
@@ -33,7 +34,7 @@ duality, `eq:pt` (`splitglobal.tex` l.348–376) and Lemma 5.3 (`lem:kcost`) use
 * `weilPairing_self` (alternating), from Weil reciprocity in its general form,
   `prod_tameSymbol_eq_one` (the tame symbols of two functions multiply to `1`), proved by
   approximation and the Steinberg relation;
-* `weilPairing_nondegenerate`, stated as a standard result.
+* `weilPairing_nondegenerate`, from Weil reciprocity on a Kummer cover and divisibility of `Pic⁰`.
 
 The divisors, principal divisors, evaluation, moving lemma and `Pic⁰(F) = (degreeClass hF).ker` are
 TauCeti's (`FieldTheory/FunctionField/Divisor`). The divisor computations follow
@@ -850,19 +851,36 @@ That pairing is nondegenerate: J. S. Milne, *Abelian Varieties* (v2.00, 2008), �
 D. Mumford, *Abelian Varieties*, §20, p. 184, and J. S. Milne, *Abelian Varieties* (in
 *Arithmetic Geometry*, Springer, 1986), §16.
 
-A Lean proof exists only for elliptic curves (TauCeti,
-`AlgebraicGeometry/EllipticCurve/Isogeny/MulByInt/WeilPairing/Basic.lean`,
-`weilPairing_nondegenerate`); Mathlib has no Weil pairing, and openai/math's Weil pairing of an
-abelian scheme is not linked to function fields. -/
+The proof here uses the divisor formula directly. If `div f = nD` and the class of `D` is
+nonzero, then `f` is not an nth power. On the cover obtained by adjoining an nth root of `f`,
+divide a difference of two conjugate places by `n` in `Pic⁰` and push down to get a test class
+(`Cover.exists_test_divisor`). -/
 theorem weilPairing_nondegenerate_prime (hn : n.Prime) (x : PicTorsion hF n)
     (h : ∀ y, weilPairing hF n x y = 0) : x = 0 := by
-  sorry
+  by_contra hx
+  obtain ⟨D, hD, hDx, _⟩ := exists_cls_eq (x : Pic0 hF) ∅
+  have hnD : n • cls hF D hD = 0 := by
+    rw [hDx]
+    exact AddSubgroup.torsionBy.nsmul_iff.mp x.2
+  obtain ⟨f, hf⟩ := exists_principal_eq_nsmul hD hnD
+  have hne (a : F) : a ^ n ≠ (f : F) := by
+    intro ha
+    have hz : cls hF D hD = 0 := (degreeZeroClassHom_eq_zero_iff hF).mpr
+      (Cover.principal_of_pow hF hn.pos D f hf a ha)
+    exact hx (Subtype.ext (hDx.symm.trans hz))
+  obtain ⟨E, g, hE, hg, hd, he⟩ := Cover.exists_test_divisor hF hn D f hf hne
+  have hnE : n • cls hF E hE = 0 := by
+    rw [← natCast_zsmul, ← cls_zsmul]
+    exact (degreeZeroClassHom_eq_zero_iff hF).mpr ⟨g, hg⟩
+  let y : PicTorsion hF n := ⟨cls hF E hE, AddSubgroup.torsionBy.nsmul_iff.mpr hnE⟩
+  have hp : Admissible hF n D E f g := ⟨hD, hE, hf, hg, hd⟩
+  exact he ((weilPairing_eq hp (x := x) (y := y) hDx rfl).symm.trans
+    ((weilPairing_eq_zero_iff).mp (h y)))
 
 /-- **Standard result.** The Weil pairing is nondegenerate when `n ≠ 0` in `k`: a class pairing
 trivially with all of `Pic⁰(F)[n]` is zero. Same references as `weilPairing_self`: by Howe's
 Theorem 1, `e_n` is the Weil pairing of `J[n]` for the principal polarization, which is perfect
-(Milne, *Abelian Varieties*, course notes, 2008, §13). The only Lean proof is for elliptic curves
-(TauCeti, `weilPairing_nondegenerate` in the same file).
+(Milne, *Abelian Varieties*, course notes, 2008, §13).
 
 Proved from the prime case `weilPairing_nondegenerate_prime` and the divisibility of `Pic⁰(F)`
 (`exists_nsmul_eq`): if `x ≠ 0`, a multiple `x'` of `x` has prime order `ℓ`, and for `n = m ℓ`
