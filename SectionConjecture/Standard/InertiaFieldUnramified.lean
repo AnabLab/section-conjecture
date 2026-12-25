@@ -553,6 +553,103 @@ theorem exists_mem_mul_zpow_of_mem_inertiaField [IsAlgClosure k Ω] (W : Valuati
     rw [map_mul, map_zpow₀] at h
     exact h
 
+/-- **The inertia field is unramified.** If `W ∩ k` is a discrete valuation ring, so is the
+valuation ring `W ∩ T` of the inertia field `T` of `W`, for a valuation subring `W` of an algebraic
+closure `Ω` of `k`; a uniformizer of `W ∩ k` is one of `W ∩ T`. -/
+theorem isDiscreteValuationRing_comap [IsAlgClosure k Ω] (W : ValuationSubring Ω)
+    [IsDiscreteValuationRing (W.comap (algebraMap k Ω))] :
+    IsDiscreteValuationRing (W.comap (algebraMap (IntermediateField.fixedField
+      ((W.inertiaSubgroup k).map (W.decompositionSubgroup k).subtype) ⊓ separableClosure k Ω :
+        IntermediateField k Ω) Ω)) := by
+  classical
+  set T : IntermediateField k Ω := IntermediateField.fixedField
+    ((W.inertiaSubgroup k).map (W.decompositionSubgroup k).subtype) ⊓ separableClosure k Ω
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible (W.comap (algebraMap k Ω))
+  set v := W.valuation (algebraMap k Ω π)
+  have hv1 : v < 1 := by
+    rw [← ValuationSubring.mem_nonunits_iff, ← FundamentalInequality.mem_nonunits_comap,
+      ValuationSubring.coe_mem_nonunits_iff, IsLocalRing.mem_maximalIdeal, _root_.mem_nonunits_iff]
+    exact hπ.not_isUnit
+  have hv0 : 0 < v := by
+    refine zero_lt_iff.mpr ((Valuation.ne_zero_iff _).mpr ((map_ne_zero _).mpr ?_))
+    exact fun h ↦ hπ.ne_zero (Subtype.ext h)
+  set R := W.comap (algebraMap T Ω)
+  -- the valuation of a nonzero element of `W ∩ T` is a power of that of `π`
+  have hval (r : R) (hr : r ≠ 0) : ∃ n : ℕ, W.valuation ((r : T) : Ω) = v ^ n := by
+    have hr0 : ((r : T) : Ω) ≠ 0 := fun h ↦ hr (Subtype.ext (Subtype.ext h))
+    obtain ⟨n, u, hu, hu', hru⟩ := exists_mem_mul_zpow_of_mem_inertiaField W hπ (r : T).2 hr0
+    have hu0 : u ≠ 0 := fun h ↦ hr0 (by rw [hru, h, zero_mul])
+    have hvu : W.valuation u = 1 := by
+      have h1 := (W.valuation_le_one_iff _).mpr hu
+      have h2 := (W.valuation_le_one_iff _).mpr hu'
+      rw [map_inv₀, inv_le_one₀ (zero_lt_iff.mpr ((Valuation.ne_zero_iff _).mpr hu0))] at h2
+      exact le_antisymm h1 h2
+    have hrv : W.valuation ((r : T) : Ω) = v ^ n := by
+      rw [hru, map_mul, hvu, one_mul, map_zpow₀]
+    have hle : W.valuation ((r : T) : Ω) ≤ 1 := (W.valuation_le_one_iff _).mpr r.2
+    rcases n with m | m
+    · exact ⟨m, by rw [hrv, Int.ofNat_eq_natCast, zpow_natCast]⟩
+    · rw [hrv, zpow_negSucc] at hle
+      exact absurd hle (not_le.mpr ((one_lt_inv₀ (pow_pos hv0 _)).mpr
+        (pow_lt_one₀ zero_le hv1 (Nat.succ_ne_zero m))))
+  -- an element of `W ∩ T` of valuation one is a unit
+  have hunit (r : R) (hr : W.valuation ((r : T) : Ω) = 1) : IsUnit r := by
+    have hr0 : (r : T) ≠ 0 := fun h ↦ by
+      rw [h, ZeroMemClass.coe_zero, map_zero] at hr
+      exact zero_ne_one hr
+    have hr' : W.valuation (algebraMap T Ω (r : T)) = 1 := hr
+    have hmem : (r : T)⁻¹ ∈ R := by
+      change algebraMap T Ω (r : T)⁻¹ ∈ W
+      rw [← W.valuation_le_one_iff, map_inv₀, map_inv₀, hr', inv_one]
+    exact isUnit_iff_exists_inv.mpr ⟨⟨_, hmem⟩, Subtype.ext (mul_inv_cancel₀ hr0)⟩
+  -- `π` is irreducible in `W ∩ T`
+  have hπR : algebraMap T Ω (algebraMap k T π) ∈ W := by
+    rw [← IsScalarTower.algebraMap_apply, ← W.valuation_le_one_iff]
+    exact hv1.le
+  set πT : R := ⟨algebraMap k T π, hπR⟩
+  have hvπT : W.valuation ((πT : T) : Ω) = v := by
+    change W.valuation (algebraMap T Ω (algebraMap k T π)) = _
+    rw [← IsScalarTower.algebraMap_apply]
+  have hcoe (a b : R) : W.valuation (((a * b : R) : T) : Ω) =
+      W.valuation ((a : T) : Ω) * W.valuation ((b : T) : Ω) := by
+    rw [MulMemClass.coe_mul, MulMemClass.coe_mul, map_mul]
+  have hπT0 : πT ≠ 0 := fun h ↦ by
+    have h' := hvπT
+    rw [h, ZeroMemClass.coe_zero, ZeroMemClass.coe_zero, map_zero] at h'
+    exact hv0.ne h'
+  have hirr : Irreducible πT := by
+    refine ⟨fun hu ↦ ?_, fun a b hab ↦ ?_⟩
+    · obtain ⟨b, hb⟩ := isUnit_iff_exists_inv.mp hu
+      have h := congrArg (fun z : R ↦ W.valuation ((z : T) : Ω)) hb
+      simp only [hcoe, hvπT, OneMemClass.coe_one, map_one] at h
+      have hb1 : W.valuation ((b : T) : Ω) ≤ 1 := (W.valuation_le_one_iff _).mpr b.2
+      exact ne_of_lt ((mul_le_of_le_one_right' hb1).trans_lt hv1) h
+    · have ha0 : a ≠ 0 := fun h ↦ hπT0 (by rw [hab, h, zero_mul])
+      have hb0 : b ≠ 0 := fun h ↦ hπT0 (by rw [hab, h, mul_zero])
+      obtain ⟨i, hi⟩ := hval a ha0
+      obtain ⟨j, hj⟩ := hval b hb0
+      have h := congrArg (fun z : R ↦ W.valuation ((z : T) : Ω)) hab
+      simp only [hcoe, hvπT, hi, hj, ← pow_add] at h
+      have hij : 1 = i + j := pow_right_injective₀ hv0 hv1.ne (by simpa using h)
+      rcases Nat.eq_zero_or_pos i with hi0 | hi0
+      · exact Or.inl (hunit a (by rw [hi, hi0, pow_zero]))
+      · exact Or.inr (hunit b (by rw [hj, show j = 0 by omega, pow_zero]))
+  -- every nonzero element of `W ∩ T` is a unit times a power of `π`
+  refine IsDiscreteValuationRing.ofHasUnitMulPowIrreducibleFactorization
+    ⟨πT, hirr, fun {r} hr ↦ ?_⟩
+  obtain ⟨n, hn⟩ := hval r hr
+  have hπn0 : (πT : T) ^ n ≠ 0 := pow_ne_zero _ fun h ↦ hπT0 (Subtype.ext h)
+  have hvq : W.valuation (((r : T) * ((πT : T) ^ n)⁻¹ : T) : Ω) = 1 := by
+    change W.valuation (algebraMap T Ω ((r : T) * ((πT : T) ^ n)⁻¹)) = 1
+    rw [map_mul, map_inv₀, map_pow, map_mul, map_inv₀, map_pow]
+    change W.valuation ((r : T) : Ω) * (W.valuation ((πT : T) : Ω) ^ n)⁻¹ = 1
+    rw [hn, hvπT, mul_inv_cancel₀ (pow_ne_zero _ hv0.ne')]
+  obtain ⟨u, hu⟩ := hunit ⟨_, (W.valuation_le_one_iff _).mp hvq.le⟩ hvq
+  refine ⟨n, u, Subtype.ext ?_⟩
+  rw [MulMemClass.coe_mul, hu, SubmonoidClass.coe_pow]
+  change (πT : T) ^ n * ((r : T) * ((πT : T) ^ n)⁻¹) = r
+  rw [mul_comm (r : T), mul_inv_cancel_left₀ hπn0]
+
 end Final
 
 end SectionConjecture.Standard.InertiaFieldUnramified
