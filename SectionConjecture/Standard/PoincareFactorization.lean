@@ -59,6 +59,9 @@ private theorem exists_pow_comp_eq_comp_of_spec {k : Type} [Field k] [IsAlgClose
   rw [MonObj.pow_comp, Category.id_comp, MonObj.comp_pow, ← Category.assoc]
   exact he (Additive.ofMul p)
 
+-- Keep the original instance for morphism types after importing the abelian variety lemmas.
+attribute [local instance high] CategoryTheory.CategoryStruct.toQuiver
+
 /-- **Standard result.** Poincaré's complete reducibility theorem, in the form: over an
 algebraically closed field `κ`, a homomorphism `f : A → C` of abelian varieties whose image lies
 in the image of a homomorphism `g : B → C` factors through `g` up to isogeny. That is, there are
