@@ -255,7 +255,9 @@ def gate(number, head=None):
     for f in sorted(files):
         owners = owners_of(f, rules)
         if owners and author.lower() not in owners and not owners & own_approvals:
-            return pr, "pending", f"needs a code owner's approval ({f})", pr["html_url"]
+            # scripts/review-queue.py offers it to reviewers until one of them has approved it.
+            first = "needs" if approves else "awaiting a review, then"
+            return pr, "pending", f"{first} a code owner's approval ({f})", pr["html_url"]
     if approves:
         return pr, "success", f"approved by {', '.join(u for u, _ in approves)}", approves[0][1]
     url = proof_only(head, author, files, rules, asked)

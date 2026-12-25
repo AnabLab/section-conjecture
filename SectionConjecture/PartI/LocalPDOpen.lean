@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.MetroClasses
+import SectionConjecture.PartI.LocalCycloH2
 import SectionConjecture.PartI.GeomKernelFinite
 import SectionConjecture.Standard.GaloisLocalization
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
@@ -124,7 +125,30 @@ cohomology*, Invent. Math. 36 (1976), 257–274, §2). Needs further decompositi
 theorem finrank_H2_rat_of_isOpen (hF : IsCurveFunctionField K F) (hg : 1 ≤ genus K F)
     (V : Subgroup (GeomProP K F p)) (hV : IsOpen (V : Set (GeomProP K F p))) :
     Module.finrank ℚ_[p] (continuousCohomology 2 (trivialRep ℚ_[p] ℚ_[p] V)) = 1 := by
-  sorry
+  have : CompactSpace V :=
+    isCompact_iff_compactSpace.mp (V.isClosed_of_isOpen hV).isCompact
+  have : Finite (GeomProP K F p ⧸ V) := Subgroup.quotient_finite_of_isOpen V hV
+  have : V.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  obtain ⟨e, -⟩ := exists_H2_equiv (K := K) (F := F) p hF hg
+  let shapiro := LinearEquiv.ofBijective (shapiroMap ℤ_[p] ℤ_[p] V 2).hom.toLinearMap
+    (bijective_shapiroMap ℤ_[p] ℤ_[p] V hV 2)
+  let trace := LinearEquiv.ofBijective (ContinuousCohomology.map (ContinuousMonoidHom.id _)
+      (X := permRep ℤ_[p] ℤ_[p] V) (permRep.sum V) 2).hom.toLinearMap
+    (bijective_sum_two p hF hg V hV)
+  let f : trivialRep ℤ_[p] ℤ_[p] V →SL[algebraMap ℤ_[p] ℚ_[p]] trivialRep ℚ_[p] ℚ_[p] V :=
+    { toFun := fun x ↦ ((x : ℤ_[p]) : ℚ_[p])
+      map_add' := PadicInt.coe_add
+      map_smul' := PadicInt.coe_mul
+      cont := continuous_subtype_val }
+  refine finrank_continuousCohomology_eq_one_of_linearEquiv f (fun _ _ ↦ rfl)
+    PadicInt.isOpenEmbedding_coe (fun y ↦ ?_) 2 (shapiro.symm.trans (trace.trans e))
+  have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
+  obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt ‖(y : ℚ_[p])‖ hp
+  have hle : ‖(p : ℚ_[p]) ^ m * (y : ℚ_[p])‖ ≤ 1 := by
+    rw [norm_mul, Padic.norm_p_pow, zpow_neg, zpow_natCast,
+      inv_mul_le_iff₀ (pow_pos (by linarith) _), mul_one]
+    exact hm.le
+  exact ⟨m, ⟨_, hle⟩, rfl⟩
 
 end GeomTrace
 
@@ -298,7 +322,19 @@ theorem finrank_H2_twistSub
     (H : Subgroup (Field.absoluteGaloisGroup k))
     (hH : IsOpen (H : Set (Field.absoluteGaloisGroup k))) :
     Module.finrank ℚ_[p] (continuousCohomology 2 (twistSub p k φ H 1)) = 1 := by
-  sorry
+  have hp := (Fact.out : p.Prime).pos
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[ℓ] k).injective
+  have : NeZero (p : k) := ⟨Nat.cast_ne_zero.2 hp.ne'⟩
+  have : CharZero (Kbar K F) := charZero_of_injective_algebraMap (algebraMap K (Kbar K F)).injective
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  have (n : ℕ) : HasEnoughRootsOfUnity (Kbar K F) (p ^ n) := by
+    have : NeZero ((p ^ n : ℕ) : Kbar K F) := ⟨by exact_mod_cast (pow_pos hp n).ne'⟩
+    infer_instance
+  refine finrank_H2_twist_of_isOpen p ℓ k H hH _ fun σ ↦ ?_
+  have h1 : ((φ ^ 1).comp H.subtype) σ = φ σ := by simp
+  rw [h1, hφ]
+  exact congrArg (fun u : ℤ_[p]ˣ ↦ ((u : ℤ_[p]) : ℚ_[p]))
+    (cyclotomicCharacter_eq_of_comm ι.toRingHom _ _ fun x ↦ (decompHom_spec ι σ.1 x).symm)
 
 include ℓ in
 /-- **The top graded piece is a line, reached by restriction** (draft §5, splitglobal.tex
