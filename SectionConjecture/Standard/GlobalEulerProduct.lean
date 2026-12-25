@@ -12,26 +12,20 @@ import Mathlib.Algebra.Algebra.Hom.Rat
 import SectionConjecture.Standard.PoitouTateSequence
 
 /-!
-# The Poitou–Tate product formula for Euler characteristics
+# Counting duals, roots of unity in `K_S`, and the completions above a prime
 
-Milne, *Arithmetic Duality Theorems*, I, Remark 5.2 (b), derives `φ(M) · φ(M^D) = 1` for the
-Euler quotient `φ` of `Standard/GlobalGaloisCohomology.lean` (`eulerQuotient`) from the formula
-`χ(G_S, M) · χ(G_S, M^D) = ∏_{v ∈ S} χ(K_v, M)` (5.2.1) of Poitou–Tate duality. This file states
-(5.2.1) (`card_continuousCohomology_galS_mul_dual_eq_local`) and carries out the rest of that
-derivation (`card_euler_mul_card_euler_dual`):
+Results on finite Galois modules over a number field `K`, used with the Poitou–Tate statements of
+`Standard/PoitouTateSequence.lean`:
 
-* at the places over `S`, Tate's local Euler characteristic formula
-  `card_continuousCohomology_one_padic`, for the completions over each prime `p ∈ S`; these exist
-  (`exists_bijective_padicCompletionsMap`) and their degrees add up to `[K : ℚ]`
-  (`sum_finrank_eq_finrank_of_bijective`);
-* at the real places, archimedean duality `#Hom(M, μ)^c · #(1 + c) M = #M`
-  (`card_fixed_internalHom_mul_card_range`), since complex conjugation inverts the roots of unity
-  (`smul_rootsOfUnity_eq_inv`);
-* `μ_{#M} ⊆ K_S` when every prime factor of `#M` lies in `S`
-  (`fixedPoints_ramKernel_rootsOfUnity_eq_top`), so `#M^D = #M`.
-
-The Cartier dual and the Euler quotient are defined in `Standard/GlobalGaloisCohomology.lean`,
-which imports this file, so they appear here unfolded.
+* `#Hom(A, μ_n(K̄)) = #A` for `A` killed by `n` (`card_addMonoidHom_rootsOfUnity`), and
+  archimedean duality `#Hom(M, μ)^c · #(1 + c) M = #M` (`card_fixed_internalHom_mul_card_range`);
+* `μ_n ⊆ K_S` when every prime factor of `n` lies in `S`
+  (`fixedPoints_ramKernel_rootsOfUnity_eq_top`);
+* the completions of `K` over a prime `p` exist (`exists_bijective_padicCompletionsMap`), and
+  their degrees add up to `[K : ℚ]` (`sum_finrank_eq_finrank_of_bijective`);
+* complex conjugation inverts the roots of unity (`smul_rootsOfUnity_eq_inv`), and
+  `∏_{p ∈ S} p ^ {v_p(n)} = n` when the prime factors of `n` lie in `S`
+  (`prod_pow_padicValNat_eq`).
 -/
 
 namespace SectionConjecture.Standard
@@ -315,129 +309,10 @@ theorem exists_bijective_padicCompletionsMap [NumberField L] :
 
 end Completions
 
-section EulerProduct
+section Auxiliary
 
-open scoped Classical
+variable {K : Type} [Field K] {Kb : Type} [Field Kb] [Algebra K Kb]
 
-variable (K : Type) [Field K] [NumberField K] (Kb : Type) [Field Kb] [Algebra K Kb]
-  [IsAlgClosure K Kb] [CharZero Kb]
-
-/-- The elements of `S.filter Nat.Prime` are prime. -/
-local instance fact_prime_of_mem_filter {S : Finset ℕ} (p : S.filter Nat.Prime) :
-    Fact (p : ℕ).Prime :=
-  ⟨(Finset.mem_filter.mp p.2).2⟩
-
-/-- A discrete `G_{K,S}`-module `M` as a module over `G_k`, through the decomposition map of
-`ι : K̄ → k̄` (`decompHomS`). -/
-noncomputable abbrev locRep {k : Type} [Field k] [Algebra K k]
-    (ι : Kb →ₐ[K] AlgebraicClosure k) (S : Set ℕ) (M : Type) [AddCommGroup M]
-    [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction (GalS K Kb S) M] :
-    TopRep ℤ (Field.absoluteGaloisGroup k) :=
-  TopRep.res (decompHomS ι S : Field.absoluteGaloisGroup k →* GalS K Kb S)
-    (ofDiscreteModule ℤ (GalS K Kb S) M)
-
-set_option hygiene false in
-/-- `#Hⁿ(G_{K,S}, X)`. -/
-local notation "#H[" n ", " X "]" =>
-  Nat.card (continuousCohomology n (ofDiscreteModule ℤ (GalS K Kb S) X))
-
-set_option hygiene false in
-/-- The Cartier dual `Hom(M, μ_{#M}(K_S))` of `M`: `dualS` of
-`Standard/GlobalGaloisCohomology.lean`, which imports the present file. -/
-local notation "MD" =>
-  InternalHom (GalS K Kb S) M
-    (FixedPoints.addSubgroup (ramKernel K Kb S) (Additive (rootsOfUnity (Nat.card M) Kb)))
-
-set_option hygiene false in
-/-- `#Hⁿ(K_v, M)` at the place of `K` given by `ι p i`. -/
-local notation "#HL[" n ", " p ", " i "]" =>
-  Nat.card (continuousCohomology n (locRep K Kb (ι p i) S M))
-
-/-- **Standard result.** The Poitou–Tate product formula for Euler characteristics. Let `K` be
-a number field, `S` a finite set of rational primes, `M` a finite discrete `G_{K,S}`-module of odd
-order divisible only by primes in `S`, and `M^D = Hom(M, μ)` its Cartier dual. For each prime
-`p ∈ S` let the `L_{p,i}` be the completions of `K` at the places over `p`
-(`padicCompletionsMap` bijective), with `ι p i : K̄ → L̄_{p,i}` over `K`, and for each real
-place `v` let `c v` be a complex conjugation at `v`, as in `card_continuousCohomology_one_galS`.
-Then `χ(G_S, M) · χ(G_S, M^D) = ∏_{v ∈ S} χ(K_v, M)`, where `χ = #H⁰ · #H² / #H¹`, the product
-runs over the places above `S` and the archimedean places, and at a real place `v`,
-`χ(K_v, M) = #Ĥ⁰(G_v, M) = #M^{c v} / #(1 + c v) M`, while `χ(K_v, M) = 1` at a complex place.
-The identity is stated with the denominators cleared. As `M` has odd order, `Ĥ⁰(G_v, M)` is
-trivial (`card_involutionTateH0_eq_one_of_odd`), and the identity follows from the Poitou–Tate
-sequence for odd modules (`exists_poitouTate_sequence`).
-
-J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I, Remark 5.2 (b),
-formula (5.2.1), p. 68: all groups in the nine-term Poitou–Tate sequence (Theorem 4.10) are
-finite, and the alternating product of their orders is one. The sequence is also J. Neukirch,
-A. Schmidt and K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Springer, 2008, (8.6.10).
-Needs further decomposition. Searched Mathlib, TauCeti, openai/math and
-ClassFieldTheory: no dependency has Poitou–Tate duality for `G_S`. -/
-theorem card_continuousCohomology_galS_mul_dual_eq_local (S : Finset ℕ)
-    (c : NumberField.InfinitePlace K → Gal(Kb/K))
-    (hc : ∀ v, (v.IsReal → ∃ ψ : Kb →+* ℂ, ψ.comp (algebraMap K Kb) = v.embedding ∧
-      ∀ x, ψ (c v x) = starRingEnd ℂ (ψ x)) ∧ (v.IsComplex → c v = 1))
-    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
-    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
-    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M))
-    (I : S.filter Nat.Prime → Type) [∀ p, Fintype (I p)] (Lw : ∀ p, I p → Type)
-    [∀ p i, Field (Lw p i)] [∀ p i, CharZero (Lw p i)] [∀ p i, Algebra K (Lw p i)]
-    [∀ (p : S.filter Nat.Prime) i, Algebra ℚ_[p] (Lw p i)]
-    [∀ (p : S.filter Nat.Prime) i, FiniteDimensional ℚ_[p] (Lw p i)]
-    (hL : ∀ p : S.filter Nat.Prime, Function.Bijective (padicCompletionsMap p K (Lw p)))
-    (ι : ∀ p i, Kb →ₐ[K] AlgebraicClosure (Lw p i)) :
-    #H[0, M] * #H[2, M] * (#H[0, MD] * #H[2, MD]) * (∏ p, ∏ i, #HL[1, p, i]) *
-        ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
-          Nat.card (Set.range fun m : M ↦ m + (c v : GalS K Kb S) • m) =
-      #H[1, M] * #H[1, MD] * (∏ p, ∏ i, #HL[0, p, i] * #HL[2, p, i]) *
-        ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
-          Nat.card {m : M // (c v : GalS K Kb S) • m = m} := by
-  have : IsAlgClosed Kb := IsAlgClosure.isAlgClosed K
-  obtain ⟨_, _, _, _, f₁, f₂, f₃, f₄, f₅, f₆, f₇, f₈, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩ :=
-    exists_poitouTate_sequence K Kb S M hS hodd I Lw hL ι
-  have hseq := AddMonoidHom.card_mul_card_mul_card_mul_card_mul_card_of_exact f₁ f₂ f₃ f₄ f₅ f₆
-    f₇ f₈ h₁ h₂.addMonoidHom_ker_eq.symm h₃.addMonoidHom_ker_eq.symm h₄.addMonoidHom_ker_eq.symm
-    h₅.addMonoidHom_ker_eq.symm h₆.addMonoidHom_ker_eq.symm h₇.addMonoidHom_ker_eq.symm
-    h₈.addMonoidHom_ker_eq.symm h₉
-  -- The duals.
-  have hdual (X : Type) [AddCommGroup X] [Finite X] :
-      Nat.card (X →+ Additive (rootsOfUnity (Nat.card X) Kb)) = Nat.card X :=
-    card_addMonoidHom_rootsOfUnity Kb fun _ ↦ card_nsmul_eq_zero'
-  have hn0 : Nat.card M ≠ 0 := Nat.card_pos.ne'
-  let e : FixedPoints.addSubgroup (ramKernel K Kb S) (Additive (rootsOfUnity (Nat.card M) Kb)) ≃+
-      Additive (rootsOfUnity (Nat.card M) Kb) :=
-    (AddEquiv.addSubgroupCongr
-      (fixedPoints_ramKernel_rootsOfUnity_eq_top K Kb (S : Set ℕ) hn0 hS)).trans
-      AddSubgroup.topEquiv
-  have : Finite MD := Nat.finite_of_card_ne_zero <| by
-    rw [card_internalHom_of_addEquiv e fun _ ↦ card_nsmul_eq_zero']
-    exact hn0
-  have : Finite (continuousCohomology 0 (ofDiscreteModule ℤ (GalS K Kb S) MD)) :=
-    have : Finite (ofDiscreteModule ℤ (GalS K Kb S) MD) := inferInstanceAs (Finite MD)
-    Finite.of_injective _
-      (ConcreteCategory.bijective_of_isIso (ContinuousCohomology.zeroIso _).hom).injective
-  -- Complex conjugation is an involution.
-  have hcc (v : {v : NumberField.InfinitePlace K // v.IsReal}) (m : M) :
-      (c v : GalS K Kb S) • (c v : GalS K Kb S) • m = m := by
-    obtain ⟨ψ, -, hψ⟩ := (hc v).1 v.2
-    have hsq : c v * c v = 1 :=
-      AlgEquiv.ext fun x ↦ ψ.injective (by rw [AlgEquiv.mul_apply, hψ, hψ, Complex.conj_conj]; rfl)
-    rw [← mul_smul, ← QuotientGroup.mk_mul, hsq, QuotientGroup.mk_one, one_smul]
-  -- At a real place `#M^{c v} = #(1 + c v)M`, as `M` has odd order.
-  have hF : ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
-      Nat.card {m : M // (c v : GalS K Kb S) • m = m} =
-        ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
-          Nat.card (Set.range fun m : M ↦ m + (c v : GalS K Kb S) • m) := by
-    refine Fintype.prod_congr _ _ fun v ↦ ?_
-    rw [← card_involutionTateH0_mul_card_range (hcc v),
-      card_involutionTateH0_eq_one_of_odd (hcc v) hodd, one_mul]
-  simp only [Nat.card_pi, hdual] at hseq
-  simp only [Finset.prod_mul_distrib]
-  rw [hF]
-  have key := congrArg (· * ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
-    Nat.card (Set.range fun m : M ↦ m + (c v : GalS K Kb S) • m)) hseq
-  convert key using 1 <;> ring
-
-omit [NumberField K] [IsAlgClosure K Kb] [CharZero Kb] in
 /-- Complex conjugation `σ`, transported along `ψ : K̄ → ℂ`, inverts the roots of unity. -/
 theorem smul_rootsOfUnity_eq_inv {σ : Gal(Kb/K)} {ψ : Kb →+* ℂ}
     (hψ : ∀ x, ψ (σ x) = starRingEnd ℂ (ψ x)) {n : ℕ} (hn : n ≠ 0) (ζ : rootsOfUnity n Kb) :
@@ -452,7 +327,6 @@ theorem smul_rootsOfUnity_eq_inv {σ : Gal(Kb/K)} {ψ : Kb →+* ℂ}
   rw [hψ, ← Complex.inv_eq_conj (Complex.norm_eq_one_of_pow_eq_one hz hn),
     Units.val_inv_eq_inv_val, map_inv₀]
 
-omit [NumberField K] [IsAlgClosure K Kb] [CharZero Kb] in
 /-- `∏_{p ∈ S prime} p ^ {v_p(n)} = n` when every prime factor of `n` lies in `S`. -/
 theorem prod_pow_padicValNat_eq {S : Finset ℕ} {n : ℕ} (hn : n ≠ 0)
     (hS : ∀ q : ℕ, q.Prime → q ∣ n → q ∈ S) :
@@ -468,126 +342,6 @@ theorem prod_pow_padicValNat_eq {S : Finset ℕ} {n : ℕ} (hn : n ≠ 0)
     rw [padicValNat.eq_zero_of_not_dvd fun h ↦ hq' (Nat.mem_primeFactors.mpr
       ⟨(Finset.mem_filter.mp hq).2, h, hn⟩), pow_zero]
 
-/-- **The Euler quotients of `M` and of its Cartier dual multiply to one**, for `M` of odd order,
-in the form `#H⁰ · #H² · (#M)^{[K:ℚ]}` of `M` and `M^D` against `#H¹ · ∏_{v | ∞} #M^{c v}` of
-`M` and `M^D`. This is Milne, *Arithmetic Duality Theorems*, I, Remark 5.2 (b): the Poitou–Tate
-product formula `card_continuousCohomology_galS_mul_dual_eq_local`, evaluated by the local Euler
-characteristic formula `card_continuousCohomology_one_padic` at the places over `S`, the sum of
-the local degrees (`sum_finrank_eq_finrank_of_bijective`), and archimedean duality
-(`card_fixed_internalHom_mul_card_range`). -/
-theorem card_euler_mul_card_euler_dual (S : Finset ℕ)
-    (c : NumberField.InfinitePlace K → Gal(Kb/K))
-    (hc : ∀ v, (v.IsReal → ∃ ψ : Kb →+* ℂ, ψ.comp (algebraMap K Kb) = v.embedding ∧
-      ∀ x, ψ (c v x) = starRingEnd ℂ (ψ x)) ∧ (v.IsComplex → c v = 1))
-    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
-    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
-    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M)) :
-    #H[0, M] * #H[2, M] * Nat.card M ^ Module.finrank ℚ K *
-        (#H[0, MD] * #H[2, MD] * Nat.card MD ^ Module.finrank ℚ K) =
-      #H[1, M] * (∏ v, Nat.card {m : M // (c v : GalS K Kb S) • m = m}) *
-        (#H[1, MD] * ∏ v, Nat.card {φ : MD // (c v : GalS K Kb S) • φ = φ}) := by
-  have : IsAlgClosed Kb := IsAlgClosure.isAlgClosed K
-  have hn0 : Nat.card M ≠ 0 := Nat.card_pos.ne'
-  have hnM (m : M) : Nat.card M • m = 0 := card_nsmul_eq_zero'
-  -- The coefficients `μ_{#M}(K_S)` are all of `μ_{#M}(K̄)`.
-  let e : FixedPoints.addSubgroup (ramKernel K Kb S) (Additive (rootsOfUnity (Nat.card M) Kb)) ≃+
-      Additive (rootsOfUnity (Nat.card M) Kb) :=
-    (AddEquiv.addSubgroupCongr
-      (fixedPoints_ramKernel_rootsOfUnity_eq_top K Kb (S : Set ℕ) hn0 hS)).trans
-      AddSubgroup.topEquiv
-  have hMD : Nat.card MD = Nat.card M := card_internalHom_of_addEquiv e hnM
-  -- Archimedean duality at the real places.
-  have hreal (v : {v : NumberField.InfinitePlace K // v.IsReal}) :
-      Nat.card {φ : MD // (c v : GalS K Kb S) • φ = φ} *
-        Nat.card (Set.range fun m : M ↦ m + (c v : GalS K Kb S) • m) = Nat.card M := by
-    obtain ⟨ψ, -, hψ⟩ := (hc v).1 v.2
-    refine card_fixed_internalHom_mul_card_range e hnM fun y ↦ ?_
-    apply Subtype.ext
-    rw [coe_quotient_smul_fixedPoints_addSubgroup, coe_smul_fixedPoints_addSubgroup,
-      AddSubgroup.coe_neg]
-    apply Additive.toMul.injective
-    change c v • (y : Additive (rootsOfUnity (Nat.card M) Kb)).toMul =
-      ((y : Additive (rootsOfUnity (Nat.card M) Kb)).toMul)⁻¹
-    exact smul_rootsOfUnity_eq_inv K Kb hψ hn0 _
-  -- The complex places contribute `#M`.
-  have hsplit (X : Type) [AddCommGroup X] [DistribMulAction (GalS K Kb S) X] :
-      ∏ v, Nat.card {x : X // (c v : GalS K Kb S) • x = x} =
-        (∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
-          Nat.card {x : X // (c v : GalS K Kb S) • x = x}) *
-          Nat.card X ^ NumberField.InfinitePlace.nrComplexPlaces K := by
-    rw [← Fintype.prod_subtype_mul_prod_subtype (fun v : NumberField.InfinitePlace K ↦ v.IsReal)]
-    congr 1
-    have h1 (v : {v : NumberField.InfinitePlace K // ¬ v.IsReal}) :
-        Nat.card {x : X // (c v : GalS K Kb S) • x = x} = Nat.card X := by
-      rw [(hc v).2 (NumberField.InfinitePlace.not_isReal_iff_isComplex.mp v.2)]
-      exact Nat.card_congr (Equiv.subtypeUnivEquiv fun x ↦ one_smul _ x)
-    rw [Fintype.prod_congr _ (fun _ ↦ Nat.card X) h1, Finset.prod_const, Finset.card_univ]
-    congr 1
-    exact Fintype.card_congr (Equiv.subtypeEquivRight fun v ↦
-      NumberField.InfinitePlace.not_isReal_iff_isComplex)
-  -- The completions over the primes of `S`.
-  choose I hI Lw hF hC hK hQ hfd hbij using
-    fun p : S.filter Nat.Prime ↦ exists_bijective_padicCompletionsMap (p : ℕ) K
-  let ι (p : S.filter Nat.Prime) (i : I p) : Kb →ₐ[K] AlgebraicClosure (Lw p i) :=
-    IsAlgClosed.lift
-  have hPT := card_continuousCohomology_galS_mul_dual_eq_local K Kb S c hc M hS hodd I Lw hbij ι
-  have hfin (p : S.filter Nat.Prime) (i : I p) :
-      IsFiniteDiscrete (Lw p i) (locRep K Kb (ι p i) S M) :=
-    ⟨inferInstanceAs (Finite M), inferInstanceAs (DiscreteTopology M), by
-      change Continuous fun x : Field.absoluteGaloisGroup (Lw p i) × M ↦
-        decompHomS (ι p i) (S : Set ℕ) x.1 • x.2
-      exact continuous_smul.comp
-        ((decompHomS (ι p i) (S : Set ℕ)).continuous.prodMap continuous_id)⟩
-  -- Tate's local Euler characteristic formula and the sum of the local degrees.
-  have hloc : ∏ p, ∏ i, #HL[1, p, i] =
-      (∏ p, ∏ i, #HL[0, p, i] * #HL[2, p, i]) * Nat.card M ^ Module.finrank ℚ K := by
-    have h (p : S.filter Nat.Prime) (i : I p) : #HL[1, p, i] = #HL[0, p, i] * #HL[2, p, i] *
-        ((p : ℕ) ^ padicValNat p (Nat.card M)) ^ Module.finrank ℚ_[p] (Lw p i) := by
-      rw [← pow_mul, mul_comm (padicValNat _ _)]
-      exact card_continuousCohomology_one_padic p (Lw p i) _ (hfin p i)
-    have h' (p : S.filter Nat.Prime) : ∏ i, #HL[1, p, i] =
-        (∏ i, #HL[0, p, i] * #HL[2, p, i]) *
-          ((p : ℕ) ^ padicValNat p (Nat.card M)) ^ Module.finrank ℚ K := by
-      rw [Fintype.prod_congr _ _ (h p), Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum,
-        sum_finrank_eq_finrank_of_bijective (hbij p)]
-    rw [Fintype.prod_congr _ _ h', Finset.prod_mul_distrib, Finset.prod_pow,
-      prod_pow_padicValNat_eq hn0 hS]
-  have hP : 0 < ∏ p, ∏ i, #HL[0, p, i] * #HL[2, p, i] := by
-    refine Finset.prod_pos fun p _ ↦ Finset.prod_pos fun i _ ↦ Nat.mul_pos ?_ ?_ <;>
-    · have := finite_continuousCohomology_padic p (Lw p i) _ (hfin p i)
-      exact Nat.card_pos
-  have hb : 0 < ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
-      Nat.card (Set.range fun m : M ↦ m + (c v : GalS K Kb S) • m) :=
-    Finset.prod_pos fun v _ ↦ by
-      have : Nonempty (Set.range fun m : M ↦ m + (c v : GalS K Kb S) • m) := ⟨⟨_, 0, rfl⟩⟩
-      exact Nat.card_pos
-  -- Cancel the nonarchimedean factors.
-  rw [hloc] at hPT
-  have h1 : #H[0, M] * #H[2, M] * (#H[0, MD] * #H[2, MD]) * Nat.card M ^ Module.finrank ℚ K *
-      ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
-        Nat.card (Set.range fun m : M ↦ m + (c v : GalS K Kb S) • m) =
-      #H[1, M] * #H[1, MD] * ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
-        Nat.card {m : M // (c v : GalS K Kb S) • m = m} := by
-    refine Nat.eq_of_mul_eq_mul_right hP ?_
-    linarith [hPT]
-  have harch : (∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
-      Nat.card {φ : MD // (c v : GalS K Kb S) • φ = φ}) *
-        ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
-          Nat.card (Set.range fun m : M ↦ m + (c v : GalS K Kb S) • m) =
-      Nat.card M ^ NumberField.InfinitePlace.nrRealPlaces K := by
-    rw [← Finset.prod_mul_distrib, Fintype.prod_congr _ _ hreal, Finset.prod_const,
-      Finset.card_univ]
-  have hd := NumberField.InfinitePlace.card_add_two_mul_card_eq_rank K
-  rw [hsplit M, hsplit MD, hMD]
-  refine Nat.eq_of_mul_eq_mul_right hb ?_
-  calc _ = #H[0, M] * #H[2, M] * (#H[0, MD] * #H[2, MD]) * Nat.card M ^ Module.finrank ℚ K *
-        (∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
-          Nat.card (Set.range fun m : M ↦ m + (c v : GalS K Kb S) • m)) *
-        Nat.card M ^ Module.finrank ℚ K := by ring
-    _ = _ := by
-      rw [h1, ← hd, pow_add, ← harch]
-      ring
-
-end EulerProduct
+end Auxiliary
 
 end SectionConjecture.Standard

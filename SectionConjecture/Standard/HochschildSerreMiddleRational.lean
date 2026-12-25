@@ -1,4 +1,4 @@
-import SectionConjecture.Standard.HochschildSerreEdgeRational
+import SectionConjecture.Standard.HochschildSerreEdgeRational.Conjugation
 import SectionConjecture.Standard.HochschildSerreMiddleRational.Assembly
 import SectionConjecture.Standard.HochschildSerreMiddleRational.ThreeVanishing
 
