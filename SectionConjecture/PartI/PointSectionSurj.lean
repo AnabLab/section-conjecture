@@ -82,11 +82,6 @@ theorem mem_valuationSubring_iff (P : Place K F) {x : F} :
 
 end Place
 
-variable (K F) in
-/-- `res σ` acts on `K̄ ⊆ Ω` as `σ`. -/
-theorem res_apply_coe (σ : Gal(Ω F / F)) (c : Kbar K F) : (res K F σ c : Ω F) = σ c :=
-  AlgEquiv.restrictNormal_commutes (σ.restrictScalars K) (Kbar K F) c
-
 /-- The constants `K` lie in every place of `Ω` over a place of `F/K`. -/
 theorem algebraMap_mem_of_liesOver {Q : Place K F} {W : ValuationSubring (Ω F)}
     (hW : LiesOver K F W Q) (a : K) : algebraMap K (Ω F) a ∈ W := by
