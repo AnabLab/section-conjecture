@@ -276,3 +276,44 @@ For limited markers, ordinary lowering passes by monotonicity. To prove [Reflect
 For each source column apply reflection at its own marker to the corresponding basis vector. Some row in its support must have marker at least that large. Lowering forces equality. Thus the ambient marker bound also holds on the source. The ambient bound $|v_j|\le P$ follows from the two diagonal entries of the gauge and its inverse using [lg_cost](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/AlgebraicGeometry/ZilberPink/Availability/Length.lean#L54-L65) and the marker identity. This supplies the marker hypothesis of [Active.assign](../SectionConjecture/LogBound/Active/Markers.lean) with the same $P$. The induced flags still have to fit that range. For pullbacks of the ambient flags this follows from injectivity, since the preimages of the full and zero spaces are full and zero.
 
 As finite checks, the strict-cut count covered $46{,}875$ combinations of four markers in $[-2,2]\cap\mathbb Z$, nonempty supports and thresholds in the same range. The two-scale example was checked for $1\le m\le40$, $1\le n\le15$, and $\epsilon=1/d$ with $1\le d\le20$. These checks illustrate the two arguments. They do not prove the Lean implication.
+
+## Does the arc calculation restrict to the scalar sublist?
+
+**Yes, by the actual inclusion of the shorter list.** The image of a filtration under the central quotient alone would give an insufficient justification. This matters for the last row of [Lemma 17.1](../manuscript/trrank.tex#L262-L321), where the bound is from below and the scalar group contributes no raw kernel term.
+
+### Which lift does the paper use?
+
+In [trrank 68–99](../manuscript/trrank.tex#L68-L99) the shorter list is obtained by setting the omitted blocks to zero. In [the inclusion lemma](../manuscript/trrank.tex#L390-L419) the two lists have identical scalar operations including the entire output. Under this inclusion the moving register is zero. More explicitly, write $v(z,P,D,I,c,x,n,o)$ for [the vector in the original columns](../SectionConjecture/LogBound/JointPlan/Centres/Source.lean) and $F_r$ for an ambient flag step, active or dormant. The scalar vector is
+$$
+ s(c,x,n,o)=v(0,0,0,0,c,x,n,o).
+$$
+At the active steps $1\le r\le R$ the moving equations hold on zero, the two coefficient blocks both vanish, and the scalar equation is the very same output equation on $(c,x,n,o)$. Above $R$ the surviving centred output subspace is the same on both lists. Through step zero there is no active equation on these inputs. On the dormant side the flag is split and the same output polynomial is centred in both calculations. These statements also give the forward implication after restriction to the coefficient graph, since the entire scalar sublist lies in that graph. Thus
+$$
+  s(c,x,n,o)\in F_r
+  \quad\Longleftrightarrow\quad
+  (0,0,0,c,x,n,o)\text{ satisfies the corresponding projected flag condition}.
+$$
+For the reverse implication in this display use the inclusion just checked. For the forward implication take $z=0$ in the definition of the image. The same conclusion for markers follows immediately from the disjoint supports of the moving and scalar coordinates. No controlled inverse at the arc is involved.
+
+### Where can the inference fail?
+
+In [CentralFlags at the examined version](https://github.com/AnabLab/section-conjecture/blob/2681e8fae2872a4eb470f1f1135983b2d8b5adc3/SectionConjecture/LogBound/JointPlan/Centres/Simultaneous.lean) the projected flag condition gives
+$$
+ \exists z,\quad v(z,0,0,0,c,x,n,o)\in F_r .
+$$
+By contrast [Full.copied](../SectionConjecture/LogBound/ScalarCopy/Full.lean) and [Shared](../SectionConjecture/LogBound/ScalarCopy/Morphism.lean) pull back the flags along the inclusion $s$. At the common centre the simultaneous basis displays both the kernel and the preliminary scalar subspace. Projecting off the kernel preserves the flag and fixes every scalar vector. At the arc the basis is only required to display the kernel.
+
+For example, take coordinates $(z,c,n)$, kernel $Z=\langle(1,0,0)\rangle$ and step $F$ given by $c+2n=0$ and $z=n$. Its image is exactly the line $c+2n=0$. The basis $(1,0,0),(1,-2,1),(0,1,0)$ displays $Z$ and $F$. Pulling back by $(c,n)\mapsto(0,c,n)$ gives zero, costing two dimensions instead of one. The example tests the implication from the two subspace conditions alone. It violates the inclusion in the paper.
+
+For formalization one can supply just the two implications from the projected conditions to membership of $s$ in the actual active and dormant steps on the arc. It suffices to take $x=o=0$ for $CN$. This is a statement about the input flags before lengths, samples and estimates.
+
+### The resulting charge
+
+On $CN$ put $x=o=0$. For step $i$ between $1$ and $R$ the scalar input map is the constant $c$ plus the time corrections of the $N$ columns. Its image lies in the time jet space because substitution has that codomain. Conversely the [time columns](../SectionConjecture/LogBound/JointPlan/Centres/Hodge.lean) include all powers of degrees $1,\ldots,i-1$. By [timeCorrection_time](../SectionConjecture/LogBound/JointPlan/Centres/Jets.lean) the correction fixes these time jets. Together with $1$ they give the basis
+$$
+ 1,\quad a_1(\theta+T),\quad\ldots,\quad a_{i-1}(\theta+T)^{i-1}
+ \qquad\bmod T^i
+$$
+by triangularity and [nonzero input scales](../SectionConjecture/LogBound/JointPlan/Centres/Effects.lean). For $i=1$ just the constant occurs. Inclusion into the output jets and multiplication by the unit preserve this rank. The active step therefore loses $i$ dimensions. Outside these steps and on the dormant side the two input blocks have their original split lengths. This gives the advertised charge and in particular the lower bound. For [Constrained](../SectionConjecture/LogBound/Construction/Effects.lean) even the inclusion into the $i$-dimensional time space suffices, since the relation space for this row has dimension zero.
+
+As a finite check take $2\le R\le8$, every $1\le i\le R$, $\theta\in\{\pm1,\pm2,\pm3\}$ and $a_j=a^j$ with $a\in\{\pm1,\pm2\}$. Keep the constant and $R-1$ time columns. For each input coordinate $m$ try adding the condition that $z$ equals that coordinate. Exact rational elimination gave projected rank $i$ in all $4{,}872$ cases. In $4{,}032$ cases setting $z=0$ then raised the rank. These extra conditions illustrate the logical distinction and occur only in the check.

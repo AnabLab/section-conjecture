@@ -50,7 +50,7 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 ### §§16–17 and §19 · [Why the ten rank tests have a common kernel contribution and when inverse bounds are needed](Proof-RankTable.md)
 
-[Shared slots and scales](Proof-RankTable.md#what-must-be-shared-across-the-slots-of-a-sample) · [Bounded inverses at zero output](Proof-RankTable.md#how-to-impose-zero-output-with-bounded-inverses) · [Integral lifts and finite changes of coordinates](Proof-RankTable.md#can-one-use-the-same-integral-columns-at-every-lift) · [Passing to the grids](Proof-RankTable.md#how-do-the-bounds-pass-to-the-grids)
+[Shared slots and scales](Proof-RankTable.md#what-must-be-shared-across-the-slots-of-a-sample) · [Bounded inverses at zero output](Proof-RankTable.md#how-to-impose-zero-output-with-bounded-inverses) · [Integral lifts and finite changes of coordinates](Proof-RankTable.md#can-one-use-the-same-integral-columns-at-every-lift) · [Passing to the grids](Proof-RankTable.md#how-do-the-bounds-pass-to-the-grids) · [The scalar sublist on the arc](Proof-RankTable.md#does-the-arc-calculation-restrict-to-the-scalar-sublist)
 
 [poread](../manuscript/poread.tex) · [trrank](../manuscript/trrank.tex) · [fxeliminate](../manuscript/fxeliminate.tex) · [trmark](../manuscript/trmark.tex)
 
