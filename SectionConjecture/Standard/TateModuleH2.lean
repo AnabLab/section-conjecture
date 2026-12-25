@@ -73,6 +73,13 @@ private theorem smooth : IsSmoothDiscrete (ZMod (p ^ n)) (rep A L p n) where
 /-- The underlying additive representation at level `n`. -/
 abbrev levelZ := TopRep.restrictScalarsInt.obj (rep A L p n)
 
+omit [Fact p.Prime] in
+/-- `A[p^n](L̄)` is a smooth discrete `G_L`-module over `ℤ`: restricting scalars changes neither
+the topology nor the stabilizers. -/
+theorem isSmoothDiscrete_levelZ : IsSmoothDiscrete ℤ (levelZ A L p n) where
+  discreteTopology := (smooth A L p n).discreteTopology
+  stabilizer_isOpen := (smooth A L p n).stabilizer_isOpen
+
 instance [CharZero k] : Finite (levelZ A L p n) :=
   inferInstanceAs (Finite (rep A L p n))
 
