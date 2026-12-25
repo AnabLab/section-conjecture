@@ -60,3 +60,39 @@ $$
 Upper bound the first and third summands by their positive parts and the other two by their absolute values. This is precisely the direction needed in trchoice. The [positive receiver entry](../SectionConjecture/LogBound/SignedSamples/Lead.lean) is a cap. No positive receiver matching is invoked for $H$.
 
 The remaining Lean construction must provide the actual disks, convergent specializations, continuation on the full fibres, and common scoring and placement data for the compiled programs. The row identities named above have hypotheses about these data.
+
+## 5. Reversing the directed test
+
+Read trmean 8–17, 67–88 and 135–180 together with flagpivot 43–109. The two directed increments in the squared distance compare the **same two objects** in opposite orders. The independent variable $q$ in both integrals runs from zero to infinity. Reversing an order exchanges the arguments of $F_{XY}(q)$ and keeps $q$ nonnegative.
+
+For one order write the transfer as $Q$ from the second present to the first. The construction in trmean 78–88 identifies the remaining registers independently of frequency after padding. Write $U$ for the resulting extension to the whole belt, so $U\Pi_2=\Pi_1 U$ and similarly for the future projections. This extension is a hypothesis of the calculation. An arbitrary permutation chosen separately on each window would not provide it.
+
+In forward order use last gates $(L_1,U L_2)$ and the identity transfer. In reverse order the original transfer is $Q^{-1}$. Use $(U L_2,L_1)$ with identity transfer. To verify both replacements, write $G_\epsilon(Q)$ for the triangular matrix of flagpivot 60–65, omitting its identity block on equations. In the appropriate ordered coordinates the two identities are
+$$
+ \begin{aligned}
+ G_\epsilon(1)\operatorname{diag}(1,U)
+   &=\operatorname{diag}(1,U)G_\epsilon(Q),\\
+ G_\epsilon(1)\operatorname{diag}(U,1)
+   &=\operatorname{diag}(U,1)G_\epsilon(Q^{-1}).
+ \end{aligned}
+$$
+The first upper-right entry is $\epsilon\Pi_1 U=\epsilon Q\Pi_2$. The second is $\epsilon\Pi_1=\epsilon U Q^{-1}\Pi_1$. For either order write $B$ for the diagonal change, including the identity on equations. In the reduced matrix the fill block is $H^{-1}G_\epsilon(Q)^{-1}H D$ with the transfer appropriate to the order. Replacing $H$ by $BH$ and $G_\epsilon(Q)$ by $B G_\epsilon(Q)B^{-1}$ leaves that block exactly unchanged. The other block has already lost both matrices by pivot reduction. Thus the verification covers both signs and both fills without requiring invariance of the price under a free permutation of ports.
+
+In the comparison with a fixed reference (trmean 23–34, 78–88), the moving object carries $D_e J_e b_{e,\gamma}$. The reference is repeated on all frequencies with the same auxiliary sizes. Its last gate can be the identity before the output identification, hence just a permutation after it. The reference templates still enter the leaf actions. In particular, for the positive $H$ test, attach the two arc steps to the moving object only. When it becomes the second argument those steps move with it. Requiring two arc transports, one on each operand, would ask for an extra identity on the reference that the argument never uses. For the negative test the last gates disappear on both objects.
+
+For [lastGate_trans](../SectionConjecture/LogBound/FullRows/LastGateReindex.lean), compose **both** the placement and the final permutation with $U$. This puts $U$ on the left of the whole last gate. Modifying only the rightmost permutation need not give this order of multiplication.
+
+Let $u,v$ be the unstruck programs, $C_1,C_2$ their upper bounds, $r$ the divisor at the given place and $q$ the normalized mesh point. Use the following data in [marked](../SectionConjecture/LogBound/FullRows/Marked.lean) and [canonicalScore](../SectionConjecture/LogBound/FullRows/ColumnScores.lean).
+
+| Datum | Forward | Reverse |
+|---|---|---|
+| Terms in order | $u,v$ | $v,u$ |
+| Adjusted last gates | $L_1,U L_2$ | $U L_2,L_1$ |
+| Upper bounds | $C_1,C_2$ | $C_2,C_1$ |
+| Term with all leaf scores decreased by $rq$ | $v$ | $u$ |
+| Scores of the two fill columns | $C_1,C_2-rq$ | $C_2,C_1-rq$ |
+| Projections on the fills | future, present plus future | future, present plus future |
+
+The first fill always occupies the future of the current first operand. The second fills the present and future of the current second operand. Recompute the compiled matrices in that order and keep the same pivots on both signs of that order. The pivot rows split by operand. Their counts add, so swapping the two summands preserves the multiplier $\#\mathrm{Rows}\cdot P$.
+
+This is the operation of [flipFinite and Local.backward](../SectionConjecture/LogBound/Reverse/Finite.lean) and [flipComplex and Arch.backward](../SectionConjecture/LogBound/Reverse/Complex.lean). The bank, leaf actions, sampled entry and window stay fixed. The original transfer is inverted in the general definitions. After absorption this inverts the identity. [Reverse.inverse](../SectionConjecture/LogBound/Reverse/Programs.lean) uses the two positive scale factors at the two places and *weight_swap*. The two [lookups](../SectionConjecture/LogBound/OperandTests/Phase.lean) share one mesh and one choice of receiver units. Each order requires its own pair of signed observations. No identity equates the forward and reverse prices.
