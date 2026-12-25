@@ -606,8 +606,8 @@ def oppositeMatrix : Matrix S.shared.α S.inputs.α ℤ
   | .inr (.inr (.inl i)), j => if i = j then -1 else 0
   | _, _ => 0
 
-theorem mv_opposite {K : Region} (x : Columns S.inputs.α K) :
-    mv oppositeMatrix x = S.shortLabels K ((0, x, -x, 0) : S.short K) := by
+theorem mv_opposite_elim {M : Type} [AddCommGroup M] (x : S.inputs.α → M) :
+    mv oppositeMatrix x = Sum.elim (fun _ => 0) (Sum.elim x (Sum.elim (-x) 0)) := by
   funext t
   rcases t with u | i | i | o
   · change ∑ j, oppositeMatrix (Sum.inl u) j • x j = 0
@@ -634,6 +634,10 @@ theorem mv_opposite {K : Region} (x : Columns S.inputs.α K) :
   · change ∑ j, oppositeMatrix (Sum.inr (Sum.inr (Sum.inr o))) j • x j = 0
     exact Finset.sum_eq_zero fun j _ => by
       rw [show oppositeMatrix (S := S) (Sum.inr (Sum.inr (Sum.inr o))) j = 0 from rfl, zero_smul]
+
+theorem mv_opposite {K : Region} (x : Columns S.inputs.α K) :
+    mv oppositeMatrix x = S.shortLabels K ((0, x, -x, 0) : S.short K) :=
+  mv_opposite_elim x
 
 theorem oppositeMatrix_injective {K : Region} :
     Function.Injective (mv (R := ℤ) oppositeMatrix : Columns S.inputs.α K → _) := by
@@ -679,8 +683,8 @@ def lastChart : RankTests.Chart (a.labels s w).left
       · rintro (_ | _) hk <;> cases hk)
     (fun j y => by rw [AddSubgroup.mem_bot, exists_select_empty, AddEquiv.map_eq_zero_iff])
 
-theorem pc_source {K : Region} (σ : Request h d ⊕ Coeff h d R → L.α → ℤ)
-    (v : Columns (Source L h d R) K) :
+theorem pc_source {M : Type} [AddCommGroup M] (σ : Request h d ⊕ Coeff h d R → L.α → ℤ)
+    (v : Source L h d R → M) :
     (∃ x, mv (R := ℤ) (shift σ * select (pcLabels (L := L) (h := h) (d := d) (R := R))) x = v) ↔
       ∀ μ, μ ≠ origin h d → v (.inr (.inl μ)) = 0 := by
   rw [shift_select_range σ pcLabels_injective fun l => ⟨.inl l, rfl⟩]
@@ -869,6 +873,186 @@ theorem presentMatrix_injective {Es : Matrix (Source L h d R) Ds ℤ}
   · exact congrFun (hh e3) t
 
 end Complex
+
+section RowRanges
+
+open DigitBlocks
+
+variable {S : Shape} {K : Region} {h d R : ℕ} {L : FI} {c : Central S K h d}
+  (e : Presentation c L R) (σ : Request h d ⊕ Coeff h d R → L.α → ℤ)
+
+theorem source_id {M : Type} [AddCommGroup M] (v : Source L h d R → M) :
+    ∃ x, mv (R := ℤ) (shift σ * select (id : Source L h d R → Source L h d R)) x = v :=
+  (shift_select_range σ Function.injective_id (fun l => ⟨.inl l, rfl⟩) v).2
+    fun b hb => absurd rfl (hb (.inr b))
+
+theorem source_last {M : Type} [AddCommGroup M] (z : L.α → M) (P : Request h d → M)
+    (D : Coeff h d R → M) :
+    (∃ x, mv (R := ℤ) (shift σ * select (lastLabels (L := L) (h := h) (d := d) (R := R))) x =
+      Sum.elim z (Sum.elim P D)) ↔ P = 0 := by
+  rw [shift_select_range σ lastLabels_injective fun l => ⟨.inl l, rfl⟩]
+  constructor
+  · intro hv
+    funext μ
+    exact hv (.inl μ) (by rintro (_ | _) hk <;> cases hk)
+  · rintro rfl (μ | z') hb
+    · rfl
+    · exact absurd rfl (hb (.inr z'))
+
+theorem source_ph {M : Type} [AddCommGroup M] (z : L.α → M) (P : Request h d → M)
+    (D : Coeff h d R → M) :
+    (∃ x, mv (R := ℤ) (shift σ * select (phLabels (L := L) (h := h) (d := d) (R := R))) x =
+      Sum.elim z (Sum.elim P D)) ↔ P (origin h d) = 0 := by
+  rw [shift_select_range σ phLabels_injective fun l => ⟨.inl l, rfl⟩]
+  constructor
+  · intro hv
+    exact hv (.inl (origin h d)) (by rintro (_ | ⟨μ, hμ⟩ | _) hk <;> cases hk; exact hμ rfl)
+  · rintro h0 (μ | z') hb
+    · by_cases hμ : μ = origin h d
+      · subst hμ; exact h0
+      · exact absurd rfl (hb (.inr (.inl ⟨μ, hμ⟩)))
+    · exact absurd rfl (hb (.inr (.inr z')))
+
+theorem shared_empty {M : Type} [AddCommGroup M] (C : M) (X N : S.inputs.α → M)
+    (O : S.output.α → M) :
+    (∃ x, mv (R := ℤ) (select (Empty.elim : Empty → S.shared.α)) x =
+      Sum.elim (fun _ => C) (Sum.elim X (Sum.elim N O))) ↔ C = 0 ∧ X = 0 ∧ N = 0 ∧ O = 0 := by
+  refine (exists_select_empty (T := S.shared.α) _).trans ?_
+  constructor
+  · intro hv
+    exact ⟨congrFun hv (.inl ()), funext fun i => congrFun hv (.inr (.inl i)),
+      funext fun i => congrFun hv (.inr (.inr (.inl i))),
+      funext fun o => congrFun hv (.inr (.inr (.inr o)))⟩
+  · rintro ⟨rfl, rfl, rfl, rfl⟩
+    funext t
+    rcases t with _ | _ | _ | _ <;> rfl
+
+theorem shared_c {M : Type} [AddCommGroup M] (C : M) (X N : S.inputs.α → M)
+    (O : S.output.α → M) :
+    (∃ x, mv (R := ℤ) (select (cLabels (S := S))) x =
+      Sum.elim (fun _ => C) (Sum.elim X (Sum.elim N O))) ↔ X = 0 ∧ N = 0 ∧ O = 0 := by
+  refine (exists_select_iff cLabels_injective _).trans ?_
+  constructor
+  · intro hv
+    exact ⟨funext fun i => hv (.inr (.inl i)) (fun _ h => by cases h),
+      funext fun i => hv (.inr (.inr (.inl i))) (fun _ h => by cases h),
+      funext fun o => hv (.inr (.inr (.inr o))) (fun _ h => by cases h)⟩
+  · rintro ⟨rfl, rfl, rfl⟩ t ht
+    rcases t with u | _ | _ | _
+    · exact absurd rfl (ht u)
+    all_goals rfl
+
+theorem shared_opposite {M : Type} [AddCommGroup M] (C : M) (X N : S.inputs.α → M)
+    (O : S.output.α → M) :
+    (∃ x, mv (R := ℤ) (oppositeMatrix (S := S)) x =
+      Sum.elim (fun _ => C) (Sum.elim X (Sum.elim N O))) ↔ C = 0 ∧ N = -X ∧ O = 0 := by
+  simp_rw [mv_opposite_elim]
+  constructor
+  · rintro ⟨x, hx⟩
+    have hC := congrFun hx (.inl ())
+    have hX : x = X := funext fun i => congrFun hx (.inr (.inl i))
+    subst hX
+    exact ⟨hC.symm, funext fun i => (congrFun hx (.inr (.inr (.inl i)))).symm,
+      funext fun o => (congrFun hx (.inr (.inr (.inr o)))).symm⟩
+  · rintro ⟨rfl, rfl, rfl⟩
+    exact ⟨X, rfl⟩
+
+/-- top: every central vector. -/
+theorem top_range (y : S.extra.α ⊕ S.shared.α → ℂ) :
+    (∃ x, (presentMatrix e (shift σ * select (id : Source L h d R → Source L h d R)) (select id) (select id)).map
+      (Int.cast : ℤ → ℂ) *ᵥ x = y) ↔ ∃ z P D I C X N O, y = e.vector z P D I C X N O := by
+  rw [presentMatrix_range]
+  constructor
+  · rintro ⟨z, P, D, I, C, X, N, O, -, -, -, rfl⟩
+    exact ⟨z, P, D, I, C, X, N, O, rfl⟩
+  · rintro ⟨z, P, D, I, C, X, N, O, rfl⟩
+    exact ⟨z, P, D, I, C, X, N, O, source_id σ _, exists_select_id _, exists_select_id _, rfl⟩
+
+/-- PI: `U 0`, no scalars. -/
+theorem start_range (y : S.extra.α ⊕ S.shared.α → ℂ) :
+    (∃ x, (presentMatrix e (shift σ * select (id : Source L h d R → Source L h d R)) (select id) (select Empty.elim)).map
+      (Int.cast : ℤ → ℂ) *ᵥ x = y) ↔ ∃ z P D I, y = e.vector z P D I 0 0 0 0 := by
+  rw [presentMatrix_range]
+  constructor
+  · rintro ⟨z, P, D, I, C, X, N, O, -, -, h, rfl⟩
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := (shared_empty C X N O).1 h
+    exact ⟨z, P, D, I, rfl⟩
+  · rintro ⟨z, P, D, I, rfl⟩
+    exact ⟨z, P, D, I, 0, 0, 0, 0, source_id σ _, exists_select_id _,
+      (shared_empty _ _ _ _).2 ⟨rfl, rfl, rfl, rfl⟩, rfl⟩
+
+/-- Equations: `U (s+1)`, `P = 0`, no scalars. -/
+theorem last_range (y : S.extra.α ⊕ S.shared.α → ℂ) :
+    (∃ x, (presentMatrix e (shift σ * select (lastLabels (L := L) (h := h) (d := d) (R := R))) (select id) (select Empty.elim)).map
+      (Int.cast : ℤ → ℂ) *ᵥ x = y) ↔ ∃ z D I, y = e.vector z 0 D I 0 0 0 0 := by
+  rw [presentMatrix_range]
+  constructor
+  · rintro ⟨z, P, D, I, C, X, N, O, hs, -, h, rfl⟩
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := (shared_empty C X N O).1 h
+    obtain rfl := (source_last σ z P D).1 hs
+    exact ⟨z, D, I, rfl⟩
+  · rintro ⟨z, D, I, rfl⟩
+    exact ⟨z, 0, D, I, 0, 0, 0, 0, (source_last σ z 0 D).2 rfl, exists_select_id _,
+      (shared_empty _ _ _ _).2 ⟨rfl, rfl, rfl, rfl⟩, rfl⟩
+
+theorem constant_iff {M : Type} [AddCommGroup M] (P : Request h d → M) :
+    (∀ μ, μ ≠ origin h d → P μ = 0) ↔ ∃ t, P = Pi.single (origin h d) t := by
+  constructor
+  · intro hP
+    refine ⟨P (origin h d), funext fun μ => ?_⟩
+    by_cases hμ : μ = origin h d
+    · subst hμ; simp
+    · simp [hμ, hP μ hμ]
+  · rintro ⟨t, rfl⟩ μ hμ
+    simp [hμ]
+
+/-- pc: constant `P`, no equations, no scalars. -/
+theorem pc_range (y : S.extra.α ⊕ S.shared.α → ℂ) :
+    (∃ x, (presentMatrix e (shift σ * select (pcLabels (L := L) (h := h) (d := d) (R := R))) (select Empty.elim)
+      (select Empty.elim)).map (Int.cast : ℤ → ℂ) *ᵥ x = y) ↔
+      ∃ z t D, y = e.vector z (Pi.single (origin h d) t) D 0 0 0 0 0 := by
+  rw [presentMatrix_range]
+  constructor
+  · rintro ⟨z, P, D, I, C, X, N, O, hs, hI, h, rfl⟩
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := (shared_empty C X N O).1 h
+    obtain rfl := (exists_select_empty I).1 hI
+    obtain ⟨t, rfl⟩ := (constant_iff P).1 ((pc_source σ _).1 hs)
+    exact ⟨z, t, D, rfl⟩
+  · rintro ⟨z, t, D, rfl⟩
+    exact ⟨z, _, D, 0, 0, 0, 0, 0, (pc_source σ _).2 ((constant_iff _).2 ⟨t, rfl⟩),
+      (exists_select_empty _).2 rfl, (shared_empty _ _ _ _).2 ⟨rfl, rfl, rfl, rfl⟩, rfl⟩
+
+/-- pcC: constant `P`, no equations, `C` free. -/
+theorem pcC_range (y : S.extra.α ⊕ S.shared.α → ℂ) :
+    (∃ x, (presentMatrix e (shift σ * select (pcLabels (L := L) (h := h) (d := d) (R := R))) (select Empty.elim)
+      (select cLabels)).map (Int.cast : ℤ → ℂ) *ᵥ x = y) ↔
+      ∃ z t D C, y = e.vector z (Pi.single (origin h d) t) D 0 C 0 0 0 := by
+  rw [presentMatrix_range]
+  constructor
+  · rintro ⟨z, P, D, I, C, X, N, O, hs, hI, h, rfl⟩
+    obtain ⟨rfl, rfl, rfl⟩ := (shared_c C X N O).1 h
+    obtain rfl := (exists_select_empty I).1 hI
+    obtain ⟨t, rfl⟩ := (constant_iff P).1 ((pc_source σ _).1 hs)
+    exact ⟨z, t, D, C, rfl⟩
+  · rintro ⟨z, t, D, C, rfl⟩
+    exact ⟨z, _, D, 0, C, 0, 0, 0, (pc_source σ _).2 ((constant_iff _).2 ⟨t, rfl⟩),
+      (exists_select_empty _).2 rfl, (shared_c _ _ _ _).2 ⟨rfl, rfl, rfl⟩, rfl⟩
+
+/-- G on the arc: `P(0) = 0` and `N = -X`. -/
+theorem ph_range (y : S.extra.α ⊕ S.shared.α → ℂ) :
+    (∃ x, (presentMatrix e (shift σ * select (phLabels (L := L) (h := h) (d := d) (R := R))) (select id) oppositeMatrix).map
+      (Int.cast : ℤ → ℂ) *ᵥ x = y) ↔
+      ∃ z P D I X, P (origin h d) = 0 ∧ y = e.vector z P D I 0 X (-X) 0 := by
+  rw [presentMatrix_range]
+  constructor
+  · rintro ⟨z, P, D, I, C, X, N, O, hs, -, h, rfl⟩
+    obtain ⟨rfl, rfl, rfl⟩ := (shared_opposite C X N O).1 h
+    exact ⟨z, P, D, I, X, (source_ph σ z P D).1 hs, rfl⟩
+  · rintro ⟨z, P, D, I, X, hP, rfl⟩
+    exact ⟨z, P, D, I, 0, X, -X, 0, (source_ph σ z P D).2 hP, exists_select_id _,
+      (shared_opposite _ _ _ _).2 ⟨rfl, rfl, rfl⟩, rfl⟩
+
+end RowRanges
 
 end
 end SectionConjecture.LogBound.JointPlan.Centres
