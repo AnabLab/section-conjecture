@@ -4,27 +4,29 @@ import SectionConjecture.LogBound.ScalarGates.ArcEval
 /-!
 # The evaluated shared ramp step with a stationary monomial coordinate
 
-The interface of `shapeGate_basic_of_bill` (`ArcEval.lean`) at a tame place, for the gate of a
-shape between the mixed endpoints of `MixedRoots.lean` (`#542`, the shared ramp step of the last
-gate). The cost hypotheses come from the same slopes as `stored_mixedGate`, and the evaluation of
-the stationary parts from the evaluations of the single stationary roots.
+The interface of `shapeGate_basic_of_bill` (`ArcEval.lean`) for the gate of a shape between the
+mixed endpoints of `MixedRoots.lean` (`#542`, the shared ramp step of the last gate). The cost
+hypotheses come from the slopes of the budget of `stored_mixedGate`, at every place; the
+evaluation of the stationary parts from the evaluations of the single stationary roots.
 
-* Tame places: `rootCost_of_wild`, `infinity_of_wild` (both vanish).
+* Offsets: `rootCost_of_wild`, `infinity_of_wild` (both vanish at a tame place),
+  `rootCost_nonpos`, and `ramp_offset_le` (with `β m = m_i C` and the moving root at
+  `-(|rootCost| + C + 1_∞/N)`, the marked roots cost `-m_i |rootCost| ≤ rootCost`).
 * Shared with the ordinary perturbed case: `stationaryPart_pertRoots` (the stationary part at a
   perturbed centre is `constCoef x m · pertUnit N f m`), `bill_stationaryPart_pert` (it costs
-  `m_i (envelope + radEnvelope)`), `bill_rampRoot_of_le` (the moving root `X_var^{k/e_var}` has
-  offset `-C` at slopes above `rootSlope … C`), `absolute_eval_prod` and
-  `map_eval_stationaryPart` (the evaluated stationary part is the monomial of the evaluated
-  stationary roots).
+  `m_i (envelope + radEnvelope)`), `bill_rampRoot_of_slope` (the moving root `X_var^{k/e_var}`,
+  `N k = e_var`, has offset `-(|rootCost| + C + 1_∞/N)` at slopes above `rootSlope … C + 1_∞`),
+  `absolute_eval_prod` and `map_eval_stationaryPart` (the evaluated stationary part is the
+  monomial of the evaluated stationary roots).
+* `mixed_pricing`: all cost hypotheses of `shapeGate_basic_of_bill` for the mixed step, at every
+  place, for slopes above those of `rampBudget` over `pertSlope` (`pertBudget`): the extra `1_∞`
+  in the endpoint variables pays the `1_∞/N` of the moving roots at infinity.
 * The time coordinate: `eval_rampRoot` (`X_t^{kₜ/e_t}` evaluates to `z_t^{kₜ}`) and
   `eval_rampRoot_pow` (its `N`-th power is `z_t^{e_t}` when `N kₜ = e_t`). This identification is
   a separate hypothesis of the gate lemma: it is not derived from the costs.
 * `absolute_mixedRoots`: the stationary roots converge strictly inside the polydisc of the slopes.
 * `mixedGate_eq_relPort`: at a tame place the evaluated gate between the mixed endpoints is the
-  relative port `relPort A A.left A.right`, for slopes `h` above those of `stored_mixedGate`
-  (`rootSlope` at both endpoints for `C = envelope + radEnvelope` with the placeholder `x_jt = 1`,
-  plus the slopes `ρ` of the series). Both inequalities `hβ` of `shapeGate_basic_of_bill` hold
-  with equality: `β m = m_i C` and `bp = bq = -C`.
+  relative port `relPort A A.left A.right`. At infinity the branch identity is a separate matter.
 -/
 
 namespace SectionConjecture.LogBound.ScalarGates
@@ -38,7 +40,7 @@ open ArcGates
 open Equiv (Perm)
 open scoped BigOperators Kronecker
 
-/-! ### Tame places -/
+/-! ### Offsets at tame places and at infinity -/
 
 /-- At a tame place the offset of the marked roots vanishes. -/
 theorem rootCost_of_wild {v : Option Nat.Primes} {N : ℕ} (hw : wild v N = 0) (d : ℕ) :
@@ -50,6 +52,25 @@ theorem rootCost_of_wild {v : Option Nat.Primes} {N : ℕ} (hw : wild v N = 0) (
 theorem infinity_of_wild {v : Option Nat.Primes} {N : ℕ} (hw : wild v N = 0) :
     infinity v = 0 := by
   rw [infinity, ite_eq_right (ne_none_of_wild_eq_zero hw)]
+
+/-- The offset of the marked roots is never positive. -/
+theorem rootCost_nonpos (v : Option Nat.Primes) (N d : ℕ) : rootCost v N d ≤ 0 := by
+  unfold rootCost
+  split_ifs
+  · exact div_nonpos_of_nonpos_of_nonneg (by norm_num) (Nat.cast_nonneg N)
+  · exact neg_nonpos.mpr (div_nonneg (mul_nonneg (mul_nonneg (by norm_num) (Nat.cast_nonneg d))
+      (wild_nonneg v N)) (Nat.cast_nonneg N))
+
+/-- **The offsets of a ramp step at every place**: with the offset `m_i C` of the stationary
+part and the offset `-(|rootCost| + C + 1_∞/N)` of the moving root (`bill_rampRoot_of_slope`),
+the marked root of a monomial of degree `m_i ≥ 1` costs `-m_i |rootCost| ≤ rootCost`. -/
+theorem ramp_offset_le {v : Option Nat.Primes} {N : ℕ} (d : ℕ) (C : ℝ) {m : ℕ} (hm : 1 ≤ m) :
+    (m : ℝ) * C + (m : ℝ) * (-(|rootCost v N d| + C + infinity v / N) + infinity v / N) ≤
+      rootCost v N d := by
+  have hr := rootCost_nonpos v N d
+  rw [abs_of_nonpos hr]
+  have hm' : (1 : ℝ) ≤ m := by exact_mod_cast hm
+  nlinarith
 
 /-! ### The stationary parts and the moving root -/
 
@@ -85,33 +106,118 @@ theorem bill_stationaryPart_pert {e : L → ℕ+} {v : Option Nat.Primes}
     (bill_C (h := h) (norm_constCoef_le hB0 hB x σ m)).mul (bill_pertUnit N hB0 hB hf H m)
 
 omit [CharZero K] in
-/-- **The moving root `X_var^{k/e_var}` has offset `-C`** at slopes above `rootSlope … C`: its
-depth is at least `|rootCost| + C`. -/
-theorem bill_rampRoot_of_le {e : L → ℕ+} {v : Option Nat.Primes} {σ : K →+* completedAt v}
-    {h : L → ℝ} {var : L} {k : ℤ} (hk : 0 < k) {N d : ℕ} {C : ℝ}
-    (hh : rootSlope e var k N d v C ≤ h) :
-    Bill e v σ h 0 (-C) ((rampRoot var k : (Puiseux L K)ˣ) : Puiseux L K) := by
-  have he : (0 : ℝ) < ((e var : ℕ) : ℝ) := by positivity
-  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
-  have hv := hh var
-  rw [rootSlope, Pi.single_eq_same] at hv
-  have hd : depth e h (Pi.single var k + 0) = h var / ((e var : ℕ) : ℝ) * k := by
+/-- **The moving root `X_var^{k/e_var}` at every place**, with `N k = e_var`: at slopes with
+`h_var ≥ rootSlope … C + 1_∞` (the slope at infinity of `rampBudget`), its depth `h_var / N` is
+at least `|rootCost| + C + 1_∞/N`, so it has that offset with the opposite sign. -/
+theorem bill_rampRoot_of_slope {e : L → ℕ+} {v : Option Nat.Primes} {σ : K →+* completedAt v}
+    {h : L → ℝ} {var : L} {k : ℤ} {N d : ℕ} [NeZero N] (hk : (N : ℤ) * k = e var) {C : ℝ}
+    (hh : rootSlope e var k N d v C var + infinity v ≤ h var) :
+    Bill e v σ h 0 (-(|rootCost v N d| + C + infinity v / N))
+      ((rampRoot var k : (Puiseux L K)ˣ) : Puiseux L K) := by
+  have hN : (0 : ℝ) < N := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne N)
+  have hE : ((e var : ℕ) : ℝ) = N * k := by exact_mod_cast hk.symm
+  have hk0 : (0 : ℝ) < k := by
+    have he : (0 : ℝ) < ((e var : ℕ) : ℝ) := by positivity
+    rw [hE] at he
+    exact pos_of_mul_pos_right he hN.le
+  have hv := hh
+  rw [rootSlope, Pi.single_eq_same, hE, mul_div_cancel_right₀ _ hk0.ne'] at hv
+  have hd : depth e h (Pi.single var k + 0) = h var / N := by
     rw [add_zero, depth, Finset.sum_eq_single var]
-    · rw [Pi.single_eq_same]
+    · rw [Pi.single_eq_same, hE, div_mul_eq_mul_div, mul_comm (N : ℝ) k, ← div_div,
+        mul_div_cancel_right₀ _ hk0.ne']
     · intro b _ hb
       rw [Pi.single_eq_of_ne hb, Int.cast_zero, mul_zero]
     · intro hv'
       exact absurd (Finset.mem_univ var) hv'
-  have hle : |rootCost v N d| + C ≤ h var / ((e var : ℕ) : ℝ) * k := by
-    rw [div_mul_eq_mul_div, le_div_iff₀ he]
-    have h2 := mul_le_mul_of_nonneg_right hv hk'.le
-    rw [div_mul_eq_mul_div, div_mul_eq_mul_div, mul_div_cancel_right₀ _ hk'.ne'] at h2
+  have hle : |rootCost v N d| + C + infinity v / N ≤ h var / N := by
+    rw [le_div_iff₀ hN, add_mul, div_mul_cancel₀ _ hN.ne']
     linarith
-  refine bill_single (by rw [add_zero]; exact Pi.single_nonneg.mpr hk.le) ?_
+  refine bill_single (by rw [add_zero]; exact Pi.single_nonneg.mpr (by exact_mod_cast hk0.le)) ?_
   rw [hd, map_one, norm_one, ← exp_zero, exp_le_exp]
-  linarith [abs_nonneg (rootCost v N d)]
+  linarith
 
 end Stationary
+
+/-! ### The offsets of the mixed step at every place -/
+
+section Pricing
+
+variable {L K : Type} [Fintype L] [DecidableEq L] [Field K] [CharZero K] {s : Shape}
+  {c : s.Code} {i : s.Q}
+
+/-- **The cost hypotheses of `shapeGate_basic_of_bill` for the mixed step, at every place**, from
+the slopes of `rampBudget` over `pertSlope` (as in `stored_mixedGate`, `pertBudget`): `rootSlope`
+at both endpoints for `C = envelope + radEnvelope` with the placeholder `x_jt = 1`, plus the
+slopes `ρ` of the series, plus `1_∞` in each endpoint variable. The stationary parts cost
+`β m = m_i C`, both moving roots `-(|rootCost| + C + 1_∞/N)`, and the marked roots then cost
+`-m_i |rootCost| ≤ rootCost`. -/
+theorem mixed_pricing {e : L → ℕ+} {v : Option Nat.Primes} {σ : K →+* completedAt v} {n : ℕ}
+    [NeZero n] (d : ℕ) {var var' : L} {k k' : ℤ} (hk : (n : ℤ) * k = e var)
+    (hk' : (n : ℤ) * k' = e var') {jt : s.Q} (hjt : jt ≠ i) {t : L} {kt : ℤ} (hkt : 0 ≤ kt)
+    {x : s.Q → K} {f : s.Q → Puiseux L K} (hf : ∀ j ≠ i, j ≠ jt → Based (f j)) {B : s.Q → ℝ}
+    (hB0 : 0 ≤ B) (hB : ∀ m : s.active c i, ∀ j ≠ i, (m.val j : ℝ) ≤ m.val i * B j)
+    {ρ : L → ℝ} (hρ : 0 ≤ ρ) (H : ∀ j ≠ i, j ≠ jt → Bill e v σ ρ 0 (-10 * wild v n) (f j))
+    {h : L → ℝ}
+    (hh : rootSlope e var k n d v
+        (envelope i B (Function.update x jt 1) σ + radEnvelope i B v n) +
+      rootSlope e var' k' n d v
+        (envelope i B (Function.update x jt 1) σ + radEnvelope i B v n) + ρ +
+      infinity v • (Pi.single var 1 + Pi.single var' 1) ≤ h) :
+    (∀ a : s.active c i, Bill e v σ h 0
+      ((a.val i : ℝ) * (envelope i B (Function.update x jt 1) σ + radEnvelope i B v n))
+      (stationaryPart (mixedRoots n i var k x f jt t kt) a)) ∧
+    Bill e v σ h 0 (-(|rootCost v n d| +
+        (envelope i B (Function.update x jt 1) σ + radEnvelope i B v n) + infinity v / n))
+      ((rampRoot var k : (Puiseux L K)ˣ) : Puiseux L K) ∧
+    Bill e v σ h 0 (-(|rootCost v n d| +
+        (envelope i B (Function.update x jt 1) σ + radEnvelope i B v n) + infinity v / n))
+      ((rampRoot var' k' : (Puiseux L K)ˣ) : Puiseux L K) ∧
+    ∀ a : s.active c i,
+      (a.val i : ℝ) * (envelope i B (Function.update x jt 1) σ + radEnvelope i B v n) +
+        (a.val i : ℕ) * (-(|rootCost v n d| +
+          (envelope i B (Function.update x jt 1) σ + radEnvelope i B v n) + infinity v / n) +
+          infinity v / n) ≤ rootCost v n d := by
+  set C := envelope i B (Function.update x jt 1) σ + radEnvelope i B v n with hC
+  have hC0 : 0 ≤ C :=
+    add_nonneg (envelope_nonneg i hB0 (Function.update x jt 1) σ) (radEnvelope_nonneg i hB0 v n)
+  have hn0 : (0 : ℤ) < n := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne n)
+  have hk0 : 0 < k := pos_of_mul_pos_right (hk.symm ▸ by positivity) hn0.le
+  have hk0' : 0 < k' := pos_of_mul_pos_right (hk'.symm ▸ by positivity) hn0.le
+  have hS := rootSlope_nonneg e var hk0 n d v hC0
+  have hS' := rootSlope_nonneg e var' hk0' n d v hC0
+  have hI : (0 : L → ℝ) ≤ infinity v • ((Pi.single var 1 : L → ℝ) + Pi.single var' 1) :=
+    smul_nonneg (infinity_nonneg v)
+      (add_nonneg (Pi.single_nonneg.2 zero_le_one) (Pi.single_nonneg.2 zero_le_one))
+  have hρh : ρ ≤ h :=
+    ((le_add_of_nonneg_left (add_nonneg hS hS')).trans (le_add_of_nonneg_right hI)).trans hh
+  have h0 : 0 ≤ h := hρ.trans hρh
+  have Hh : ∀ j ≠ i, j ≠ jt → Bill e v σ h 0 (-10 * wild v n) (f j) :=
+    fun j hj hj' => (H j hj hj').mono hρh h0 le_rfl le_rfl
+  have hp : rootSlope e var k n d v C var + infinity v ≤ h var := by
+    have h1 := hh var
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.single_eq_same, mul_add,
+      mul_one] at h1
+    have h2 : (0 : ℝ) ≤ (Pi.single var' 1 : L → ℝ) var :=
+      (Pi.single_nonneg.2 zero_le_one : (0 : L → ℝ) ≤ Pi.single var' 1) var
+    have a1 : (0 : ℝ) ≤ rootSlope e var' k' n d v C var := hS' var
+    have a2 : (0 : ℝ) ≤ ρ var := hρ var
+    linarith [mul_nonneg (infinity_nonneg v) h2]
+  have hq : rootSlope e var' k' n d v C var' + infinity v ≤ h var' := by
+    have h1 := hh var'
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.single_eq_same, mul_add,
+      mul_one] at h1
+    have h2 : (0 : ℝ) ≤ (Pi.single var 1 : L → ℝ) var' :=
+      (Pi.single_nonneg.2 zero_le_one : (0 : L → ℝ) ≤ Pi.single var 1) var'
+    have a1 : (0 : ℝ) ≤ rootSlope e var k n d v C var' := hS var'
+    have a2 : (0 : ℝ) ≤ ρ var' := hρ var'
+    linarith [mul_nonneg (infinity_nonneg v) h2]
+  refine ⟨fun a => bill_stationaryPart_mixed h0 hjt hkt (bill_stationaryPart_pert n var k hB0 hB
+      (Function.update x jt 1) (based_placeholder hf) (bill_placeholder Hh) a),
+    bill_rampRoot_of_slope hk hp, bill_rampRoot_of_slope hk' hq,
+    fun a => ramp_offset_le d C (Nat.one_le_iff_ne_zero.2 (active_ne_zero a))⟩
+
+end Pricing
 
 /-! ### Evaluation of the stationary parts -/
 
@@ -217,9 +323,8 @@ variable {L K : Type} [Fintype L] [DecidableEq L] [Field K] [CharZero K] {v : Op
 `relPort A A.left A.right`. The endpoints carry the stationary roots `mixedRoots` (the time
 coordinate `jt ≠ i` with root `X_t^{kₜ/e_t}`, `kₜ ≥ 0`, `t` neither endpoint variable), the
 series `f_j` being based and free of both endpoint variables. The slopes `h` lie above those
-of `stored_mixedGate`: `rootSlope` at both endpoints for `C = envelope + radEnvelope` with the
-placeholder `x_jt = 1`, plus the slopes `ρ` of the series (for `k = k'` and `d = S.R` this is
-`pertSlope … ≤ h`); `z` lies strictly inside their polydisc, off both endpoint variables. The
+of `mixed_pricing` (for `k = k'` and `d = S.R` the slopes `h v σ` of `pertBudget`, the budget of
+`stored_mixedGate`); `z` lies strictly inside their polydisc, off both endpoint variables. The
 evaluations are separate hypotheses: the moving roots `z_var^k`, `z_var'^{k'}`, the time root
 `z_t^{kₜ}` (`eval_rampRoot`; its `N`-th power is `z_t^{e_t}` by `eval_rampRoot_pow`), and the
 perturbed roots `σ(x_j) · (1 + f_j)^{1/N}(z)`, which identify the left vertex of `A`. -/
@@ -235,7 +340,8 @@ theorem mixedGate_eq_relPort (hw : wild v n = 0) (hν : ∀ x, ν (ι x) = ‖x�
     (hh : rootSlope e var k n d v
         (envelope i B (Function.update x jt 1) σ + radEnvelope i B v n) +
       rootSlope e var' k' n d v
-        (envelope i B (Function.update x jt 1) σ + radEnvelope i B v n) + ρ ≤ h)
+        (envelope i B (Function.update x jt 1) σ + radEnvelope i B v n) + ρ +
+      infinity v • (Pi.single var 1 + Pi.single var' 1) ≤ h)
     (hz : ∀ j, ‖z j‖ < rad e h j) (hzp : z var ≠ 0) (hzq : z var' ≠ 0)
     (hζ : ι (σ ζ) = A.left.ζ) (hra : ι (z var ^ k) = A.left.r i)
     (hrb : ι (z var' ^ k') = A.right.r i) (hrt : ι (z t ^ kt) = A.left.r jt)
@@ -246,30 +352,22 @@ theorem mixedGate_eq_relPort (hw : wild v n = 0) (hν : ∀ x, ν (ι x) = ‖x�
         (shapeEndpoint (c := c) (i := i) var' k' (mixedRoots n i var' k' x f jt t kt)))).map
         ι).reindex (Equiv.prodComm Λ (Fin D)) (Equiv.prodComm Λ (Fin D)) =
       (A.relPort pc ν c D A.left A.right : Matrix (Fin D × Λ) (Fin D × Λ) ℂ) := by
-  set C := envelope i B (Function.update x jt 1) σ + radEnvelope i B v n with hC
-  have hC0 : 0 ≤ C :=
-    add_nonneg (envelope_nonneg i hB0 (Function.update x jt 1) σ) (radEnvelope_nonneg i hB0 v n)
-  have hn0 : (0 : ℤ) < n := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne n)
-  have hk0 : 0 < k := pos_of_mul_pos_right (hk.symm ▸ by positivity) hn0.le
-  have hk0' : 0 < k' := pos_of_mul_pos_right (hk'.symm ▸ by positivity) hn0.le
-  have hS := rootSlope_nonneg e var hk0 n d v hC0
-  have hS' := rootSlope_nonneg e var' hk0' n d v hC0
-  have hhp : rootSlope e var k n d v C ≤ h :=
-    ((le_add_of_nonneg_right hS').trans (le_add_of_nonneg_right hρ)).trans hh
-  have hhq : rootSlope e var' k' n d v C ≤ h :=
-    ((le_add_of_nonneg_left hS).trans (le_add_of_nonneg_right hρ)).trans hh
-  have hρh : ρ ≤ h := (le_add_of_nonneg_left (add_nonneg hS hS')).trans hh
-  have h0 : 0 ≤ h := hρ.trans hρh
+  obtain ⟨Hmon, Hp, Hq, hβ⟩ := mixed_pricing d hk hk' hjt hkt hf hB0 hB hρ H hh
+  have hρh : ρ ≤ h := by
+    refine le_trans ?_ hh
+    have hC0 := add_nonneg (envelope_nonneg i hB0 (Function.update x jt 1) σ)
+      (radEnvelope_nonneg i hB0 v n)
+    have hn0 : (0 : ℤ) < n := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne n)
+    have hk0 : 0 < k := pos_of_mul_pos_right (hk.symm ▸ by positivity) hn0.le
+    have hk0' : 0 < k' := pos_of_mul_pos_right (hk'.symm ▸ by positivity) hn0.le
+    have hS := rootSlope_nonneg e var hk0 n d v hC0
+    have hS' := rootSlope_nonneg e var' hk0' n d v hC0
+    have hI : (0 : L → ℝ) ≤ infinity v • ((Pi.single var 1 : L → ℝ) + Pi.single var' 1) :=
+      smul_nonneg (infinity_nonneg v)
+        (add_nonneg (Pi.single_nonneg.2 zero_le_one) (Pi.single_nonneg.2 zero_le_one))
+    exact (le_add_of_nonneg_left (add_nonneg hS hS')).trans (le_add_of_nonneg_right hI)
   have Hh : ∀ j ≠ i, j ≠ jt → Bill e v σ h 0 (-10 * wild v n) (f j) :=
-    fun j hj hj' => (H j hj hj').mono hρh h0 le_rfl le_rfl
-  have Hmon : ∀ a : S.active c i, Bill e v σ h 0 ((a.val i : ℝ) * C)
-      (stationaryPart (mixedRoots n i var k x f jt t kt) a) := fun a =>
-    bill_stationaryPart_mixed h0 hjt hkt (bill_stationaryPart_pert n var k hB0 hB
-      (Function.update x jt 1) (based_placeholder hf) (bill_placeholder Hh) a)
-  have hβ : ∀ a : S.active c i,
-      (a.val i : ℝ) * C + (a.val i : ℕ) * (-C + infinity v / n) ≤ rootCost v n d := fun a => by
-    rw [rootCost_of_wild hw, infinity_of_wild hw, zero_div, add_zero]
-    exact le_of_eq (by ring)
+    fun j hj hj' => (H j hj hj').mono hρh (hρ.trans hρh) le_rfl le_rfl
   have habs := absolute_mixedRoots (var := var) (k := k) (x := x) (t := t) hz hf Hh hkt
   have hev : ∀ j, j ≠ i →
       ι (eval σ z (mixedRoots n i var k x f jt t kt j)) = (A.left.r j : ℂ) := by
@@ -288,7 +386,7 @@ theorem mixedGate_eq_relPort (hw : wild v n = 0) (hν : ∀ x, ν (ι x) = ‖x�
     pc hw hν hνa D A hζn d hk hk' (mixedRoots_self hjt) (mixedRoots_self hjt)
     (fun j hj => mixedRoots_of_ne var' k' hj) (mixedRoots_mem_freeOf htv hfv)
     (mixedRoots_mem_freeOf htv' hfv') (aground_mixedRoots hkt) Hmon
-    (bill_rampRoot_of_le hk0 hhp) (bill_rampRoot_of_le hk0' hhq) hβ hβ (by simp [hw]) hz hzp hzq
+    Hp Hq hβ hβ (by simp [hw]) hz hzp hzq
     hζ (by rw [eval_rampRoot]; exact hra) (by rw [eval_rampRoot]; exact hrb)
     (map_eval_stationaryPart ι habs hev)
 
