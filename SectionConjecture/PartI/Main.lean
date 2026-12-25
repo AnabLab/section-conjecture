@@ -7160,6 +7160,82 @@ theorem exists_resCoord_eq_of_levelMap (hF : IsCurveFunctionField K F)
   sorry
 
 open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety in
+/-- **Deck transformations fixing a point of the cover space act on `B` coordinatewise, through
+the deck action on `F_b`** (Proposition 7.2, layerfinite.tex l.101–110: "the linear parts act
+on the coordinates through the deck action on `F_n`"). Let `Z` be the closure of the image in
+`B = (Res_{E/ℚ} F_b)_{ℚ̄} = ∏_σ F_b^σ` of a point `y` of the cover space, and fix `κ`, `q` as in
+`Separates`. There are actions `R σ` of the deck group `T_b` on the coordinates `F_b^σ(ℚ̄)`,
+killed by the elements of `ℤ[T_b]` that kill `retainedNum`, with the following property. Let `γ`
+be a family of deck transformations fixing `y` that acts trivially on the cover in the
+coordinate `σ₁` and, in the coordinate `σ₀ ≠ σ₁`, translates the `p^b`-th roots of
+`AJ_η(q)` by `t` (as in `Separates`). Then some endomorphism `ε` of `B`, given by a morphism,
+maps the differences of `Z(ℚ̄)` to differences, acts on the coordinate `σ₀` as `R σ₀ (t mod p^b)`
+and trivially on the coordinate `σ₁`, and maps the kernel of each coordinate into itself.
+
+Proof:
+* `F_b` inherits the deck action `ρ` of `T_b` on `J_b`: as `i` is a closed immersion and `ρ(t)`
+  commutes with `E_b = i ∘ a` (`hai`), `ρ(t) ∘ i` factors through `i`
+  (`IsClosedImmersion.lift`, Stacks 0356), which gives `β(t)` with `β(t) ∘ a = a ∘ ρ(t)`. From
+  `E_b² = |T_b| E_b` (`retainedEnd_mul_self`), `i` mono and `a` epi, `a ∘ i = |T_b|`; so if
+  `r · retainedNum = 0` then `β(r) ∘ |T_b| = 0`, and `β(r) = 0` on points, which are divisible.
+* `R σ` is `β` transported to `F_b^σ` along the embedding of `Ē` over `σ` given by the `κ` of
+  `hgv` and `j`, composed with the automorphism of `T_b` that compares the reading of `Separates`
+  (through `κ` and `q`) with that of the tower (through `x₀` and `φ_b`, `CoverTower.eq_τ_hom`).
+  That automorphism is `-1` times a Galois action, so it permutes `levelSubgroups` by `hstab` and
+  fixes `retainedNum` (`GroupRing.mapAut_retainedNum`); hence `R σ` is still killed by the
+  elements that kill `retainedNum`.
+* The coordinate `ι` of `γ` is a deck transformation of the cover, determined by its action on
+  the roots, which generate `levelGeom` (`levelGeom_roots`). By functoriality of the Abel map
+  (`abelJacobi_pushforwardAt`) it maps the tower value `g` to `ρ(t_ι) g` plus a constant, so by
+  `hP` it acts on the points `P` by `β(t_ι)` plus a constant; for `ι = coordOf j σ₀` this is
+  `R σ₀ (t mod p^b)`, and for `ι = coordOf j σ₁` it is the identity.
+* These coordinatewise maps glue to an endomorphism `A` of `B` (`AffinePoints.glue`), and the
+  morphism `A + c` of `B` satisfies `(A + c) ∘ levelPoint = levelPoint ∘ γ`. As `γ` fixes `y`,
+  `A + c` fixes the image of `y`, so maps `Z` into `Z`, and `A` maps the differences of `Z(ℚ̄)`
+  to differences. Take `ε = A`.
+
+This is the main difficulty of Proposition 7.2, and needs further decomposition. -/
+theorem exists_coordEndo_of_levelDeck (hF : IsCurveFunctionField K F)
+    {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime]
+    (𝒞 : CoverTower D.fE p) {ℋ : Set (Submodule ℤ_[p] 𝒞.T)}
+    (hstab : ∀ τ, ∀ H ∈ ℋ, H.map (Standard.integralTateRep (ofTC 𝒞.𝒥X.J) p τ) ∈ ℋ)
+    (b : ℕ) (Fb : AbelianVariety E) (a : (𝒞.𝒥 b).J ⟶ Fb) (i : Fb ⟶ (𝒞.𝒥 b).J)
+    (ha : AlgebraicGeometry.Surjective (Hom.toOverHom a).left)
+    (hi : IsClosedImmersion (Hom.toOverHom i).left)
+    (hai : Hom.baseChange (a ≫ i) (AlgebraicClosure E) = End.toHom (𝒞.retainedEnd ℋ b))
+    (W : Weil.Restriction ℚ E (ofTC Fb)) (j : AlgebraicClosure ℚ →+* Kbar K F)
+    (g : (ofTC (𝒞.𝒥 b).J).Point (Ω F)) (hgv : D.IsTowerAbelValue 𝒞 b g)
+    (P : ∀ c : Bool, (ofTC Fb).Point (LevelCoord K F E (coverSubgroup f p b) c))
+    (hP : ∀ c, (ofTC Fb).map (levelCoordVal _ c) (P c) = AV.homPoint (ofTCHom a) _ g)
+    (s : Coord K F E → Bool) (y : LevelSpace K F E (coverSubgroup f p b) s)
+    (κ : AlgebraicClosure E →ₐ[E] Ω F) (q : SAV.spec E (AlgebraicClosure E) ⟶ 𝒞.X.toOver) :
+    haveI := 𝒞.finite_deck b
+    letI := Fintype.ofFinite (𝒞.Deck b)
+    ∃ R : ∀ σ : E →ₐ[ℚ] AlgebraicClosure ℚ,
+        𝒞.Deck b →* AddMonoid.End ((ofTC Fb).Point (Twist σ (AlgebraicClosure ℚ))),
+      (∀ σ (r : MonoidAlgebra ℤ (𝒞.Deck b)),
+        r * GroupRing.retainedNum p b (𝒞.levelSubgroups ℋ b) = 0 →
+          MonoidAlgebra.lift ℤ _ (𝒞.Deck b) (R σ) r = 0) ∧
+      ∀ σ₀ σ₁ : E →ₐ[ℚ] AlgebraicClosure ℚ, σ₀ ≠ σ₁ → ∀ (t : 𝒞.T)
+        (γ : Coord K F E → levelDeck K F (coverSubgroup f p b)),
+        PrimeSpectrum.comap (levelDeckMap s γ) y = y →
+        (∀ w ∈ levelGeom K F (coverSubgroup f p b), (γ (coordOf j σ₁) : Gal(Ω F / F)) w = w) →
+        (∀ Φ : (ofTC 𝒞.𝒥X.J).Point (Ω F), p ^ b • Φ = D.abelXValue 𝒞 q κ →
+          (ofTC 𝒞.𝒥X.J).map (galAlgHomE (γ (coordOf j σ₀) : Gal(Ω F / F))) Φ =
+            Φ + (ofTC 𝒞.𝒥X.J).map κ (TauCeti.TateModule.proj b t).1) →
+        ∃ ε : (W.abVar.baseChange (AlgebraicClosure ℚ)).Point (AlgebraicClosure ℚ) →+
+            (W.abVar.baseChange (AlgebraicClosure ℚ)).Point (AlgebraicClosure ℚ),
+          AV.Represented ε ∧
+          (∀ d ∈ diffSubgroup (closure {levelMap j _ s W P y}),
+            ε d ∈ diffSubgroup (closure {levelMap j _ s W P y})) ∧
+          (∀ z, resCoord W σ₀ (ε z) =
+            R σ₀ (Multiplicative.ofAdd (TauCeti.TateModule.proj b t)) (resCoord W σ₀ z)) ∧
+          (∀ z, resCoord W σ₁ (ε z) = resCoord W σ₁ z) ∧
+          ∀ τ z, resCoord W τ z = 0 → resCoord W τ (ε z) = 0 := by
+  sorry
+
+open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety in
 /-- **An endomorphism of `B` that keeps one coordinate of the image of the cover space**
 (Proposition 7.2, layerfinite.tex l.101–110: "the different coordinates have disjoint character
 support on `H_n`"). Let `Z` be the closure of the image in `B = (Res_{E/ℚ} F_b)_{ℚ̄} = ∏_σ F_b^σ`
@@ -7168,25 +7244,18 @@ coordinates through `ℋ` (`Separates`). For each coordinate `σ` some endomorph
 given by a morphism, maps the subgroup generated by the differences of `Z(ℚ̄)` into itself, acts on
 the coordinate `σ` as a nonzero integer `N`, and kills the other coordinates.
 
-Proof:
-* A deck transformation `γ` of the cover fixing `y` acts on `B` by an affine map `A_γ + c_γ` that
-  fixes the image of `y` (functoriality of the Abel map: the deck action on `J_b` commutes with
-  `E_b`, so it acts on `F_b`), so it maps `Z` into `Z`, and `A_γ` maps differences of `Z(ℚ̄)` to
-  differences. The linear part `A_γ` acts on each coordinate separately.
-* `Separates` reads a deck transformation through `κ` and the `p^b`-th roots of `AJ_η(q)`; the
-  tower reads it through `𝒞.τ b`, that is through `x₀` and `φ_b` over `Ē`. By `CoverTower.eq_τ_hom`
-  the two readings differ by a sign and by some `σ ∈ Gal(Ē/E)` (`κ⁻¹ ∘ κ'` for the embedding `κ'`
-  that compares the function fields): the change of base point moves the root only by a `K̄`-point,
-  which a deck transformation fixes. Submodules are stable under `±1`, and under `σ` by `hstab`,
-  so `Separates` gives the same statement for the action through `𝒞.τ b`.
-* For each coordinate `κ ≠ σ` let `Γ_κ` be the group of the deck transformations fixing `y` that
-  act trivially on the coordinate `σ`, through their finite image. By `Separates` their image on
-  the coordinate `κ` contains the image of a member of `ℋ`, on which every retained character is
-  nontrivial (`GroupRing.retainedKernels`), so the norm element of that image kills the retained
-  part, and `Σ_{γ ∈ Γ_κ} A_γ` is `0` on the coordinate `κ` and `|Γ_κ|` on the coordinate `σ`.
-* Take `ε = ∏_{κ ≠ σ} Σ_{γ ∈ Γ_κ} A_γ` and `N = ∏_{κ ≠ σ} |Γ_κ|`.
-
-This is the main difficulty of Proposition 7.2, and needs further decomposition. -/
+Proof: take `κ`, `q` from `Separates`, and let `R σ` be the actions of `T_b` on the coordinates
+given by `exists_coordEndo_of_levelDeck` (the main difficulty).
+* For a coordinate `τ ≠ σ`, `Separates` for `coordOf j τ ≠ coordOf j σ` gives `H_τ ∈ ℋ`. For
+  each `u` in the image `S_τ` of `H_τ` in `T_b` it gives a family of deck transformations fixing
+  `y`, trivial in the coordinate `σ` and acting as `u` in the coordinate `τ`; let `ε_u` be its
+  endomorphism of `B`. Then `ε_τ = Σ_{u ∈ S_τ} ε_u` acts on the coordinate `σ` as `|S_τ|` and on
+  the coordinate `τ` through the image under `R τ` of the norm element of `S_τ`. As `S_τ` is a
+  member of `levelSubgroups`, that norm element kills `retainedNum`
+  (`GroupRing.subgroupSum_mul_retainedNum`: every retained character is nontrivial on `S_τ`), so
+  `ε_τ` kills the coordinate `τ`.
+* Each `ε_τ` maps the kernel of every coordinate into itself, so `ε = ∏_{τ ≠ σ} ε_τ` kills every
+  coordinate `τ ≠ σ` and acts on the coordinate `σ` as `N = ∏_{τ ≠ σ} |S_τ|`. -/
 theorem exists_coordProjector_of_separates (hF : IsCurveFunctionField K F)
     {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     {E : IntermediateField ℚ K} (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime]
@@ -7212,7 +7281,90 @@ theorem exists_coordProjector_of_separates (hF : IsCurveFunctionField K F)
         ε d ∈ diffSubgroup (closure {levelMap j _ s W P y})) ∧
       (∀ z, resCoord W σ (ε z) = N • resCoord W σ z) ∧
       ∀ τ, τ ≠ σ → ∀ z, resCoord W τ (ε z) = 0 := by
-  sorry
+  classical
+  obtain ⟨κ, q, hsep⟩ := hsep
+  have := 𝒞.finite_deck b
+  let := Fintype.ofFinite (𝒞.Deck b)
+  obtain ⟨R, hR, hε⟩ := D.exists_coordEndo_of_levelDeck hF p 𝒞 hstab b Fb a i ha hi hai W j g
+    hgv P hP s y κ q
+  -- One coordinate `τ ≠ σ`: the sum of the endomorphisms of the families given by `Separates`.
+  have hτ (τ : E →ₐ[ℚ] AlgebraicClosure ℚ) (hτσ : τ ≠ σ) :
+      ∃ (ε : (W.abVar.baseChange (AlgebraicClosure ℚ)).Point (AlgebraicClosure ℚ) →+
+          (W.abVar.baseChange (AlgebraicClosure ℚ)).Point (AlgebraicClosure ℚ)) (N : ℕ),
+        N ≠ 0 ∧ AV.Represented ε ∧
+        (∀ d ∈ diffSubgroup (closure {levelMap j _ s W P y}),
+          ε d ∈ diffSubgroup (closure {levelMap j _ s W P y})) ∧
+        (∀ z, resCoord W σ (ε z) = N • resCoord W σ z) ∧ (∀ z, resCoord W τ (ε z) = 0) ∧
+        ∀ ρ z, resCoord W ρ z = 0 → resCoord W ρ (ε z) = 0 := by
+    have hne : coordOf j τ ≠ coordOf j σ := fun h ↦
+      hτσ (AlgHom.ext fun w ↦ j.injective (congrArg (· w) h))
+    obtain ⟨H, hH, hsepH⟩ := hsep _ _ hne
+    set S : Subgroup (𝒞.Deck b) :=
+      AddSubgroup.toSubgroup (H.toAddSubgroup.map (TauCeti.TateModule.proj b)) with hSdef
+    have hS : S ∈ 𝒞.levelSubgroups ℋ b := ⟨H, Set.mem_insert_of_mem _ hH, rfl⟩
+    have hu (u : 𝒞.Deck b) (hu : u ∈ S) :
+        ∃ ε : (W.abVar.baseChange (AlgebraicClosure ℚ)).Point (AlgebraicClosure ℚ) →+
+            (W.abVar.baseChange (AlgebraicClosure ℚ)).Point (AlgebraicClosure ℚ),
+          AV.Represented ε ∧
+          (∀ d ∈ diffSubgroup (closure {levelMap j _ s W P y}),
+            ε d ∈ diffSubgroup (closure {levelMap j _ s W P y})) ∧
+          (∀ z, resCoord W τ (ε z) = R τ u (resCoord W τ z)) ∧
+          (∀ z, resCoord W σ (ε z) = resCoord W σ z) ∧
+          ∀ ρ z, resCoord W ρ z = 0 → resCoord W ρ (ε z) = 0 := by
+      obtain ⟨t, ht, htu⟩ := hu
+      obtain ⟨γ, hγy, hγσ, hγτ⟩ := hsepH b s y hy t ht
+      obtain ⟨ε, h1, h2, h3, h4, h5⟩ := hε τ σ hτσ t γ hγy hγσ hγτ
+      refine ⟨ε, h1, h2, fun z ↦ ?_, h4, h5⟩
+      rw [h3, htu]
+      rfl
+    choose! εu hεu using hu
+    have hmem {u} (hu : u ∈ Finset.univ.filter (· ∈ S)) : u ∈ S := (Finset.mem_filter.mp hu).2
+    refine ⟨∑ u ∈ Finset.univ.filter (· ∈ S), εu u, (Finset.univ.filter (· ∈ S)).card,
+      Finset.card_ne_zero.mpr ⟨1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, S.one_mem⟩⟩,
+      AV.Represented.sum _ fun u hu ↦ (hεu u (hmem hu)).1, fun d hd ↦ ?_, fun z ↦ ?_,
+      fun z ↦ ?_, fun ρ z hz ↦ ?_⟩
+    · rw [AddMonoidHom.finsetSum_apply]
+      exact AddSubgroup.sum_mem _ fun u hu ↦ (hεu u (hmem hu)).2.1 d hd
+    · rw [AddMonoidHom.finsetSum_apply, map_sum,
+        Finset.sum_congr rfl fun u hu ↦ (hεu u (hmem hu)).2.2.2.1 z, Finset.sum_const]
+    · rw [AddMonoidHom.finsetSum_apply, map_sum,
+        Finset.sum_congr rfl fun u hu ↦ (hεu u (hmem hu)).2.2.1 z]
+      have h0 := hR τ _ (GroupRing.subgroupSum_mul_retainedNum (Fact.out : p.Prime) hS le_rfl)
+      rw [GroupRing.subgroupSum, map_sum] at h0
+      simp only [MonoidAlgebra.lift_single, one_smul] at h0
+      exact (AddMonoidHom.finsetSum_apply (fun u ↦ (R τ u : _ →+ _)) _ _).symm.trans
+        (congrArg (fun e : AddMonoid.End _ ↦ e (resCoord W τ z)) h0)
+    · rw [AddMonoidHom.finsetSum_apply, map_sum]
+      exact Finset.sum_eq_zero fun u hu ↦ (hεu u (hmem hu)).2.2.2.2 ρ z hz
+  -- All coordinates `τ ≠ σ`: the composite of the endomorphisms of the coordinates.
+  have hT (T : Finset (E →ₐ[ℚ] AlgebraicClosure ℚ)) (hσT : σ ∉ T) :
+      ∃ (ε : (W.abVar.baseChange (AlgebraicClosure ℚ)).Point (AlgebraicClosure ℚ) →+
+          (W.abVar.baseChange (AlgebraicClosure ℚ)).Point (AlgebraicClosure ℚ)) (N : ℕ),
+        N ≠ 0 ∧ AV.Represented ε ∧
+        (∀ d ∈ diffSubgroup (closure {levelMap j _ s W P y}),
+          ε d ∈ diffSubgroup (closure {levelMap j _ s W P y})) ∧
+        (∀ z, resCoord W σ (ε z) = N • resCoord W σ z) ∧ (∀ τ ∈ T, ∀ z, resCoord W τ (ε z) = 0) ∧
+        ∀ ρ z, resCoord W ρ z = 0 → resCoord W ρ (ε z) = 0 := by
+    induction T using Finset.induction_on with
+    | empty =>
+      exact ⟨AddMonoidHom.id _, 1, one_ne_zero, AV.Represented.id, fun d hd ↦ hd,
+        fun z ↦ (one_smul _ _).symm, by simp, fun _ _ h ↦ h⟩
+    | @insert τ T hτT ih =>
+      obtain ⟨ε, N, hN, h1, h2, h3, h4, h5⟩ := ih fun h ↦ hσT (Finset.mem_insert_of_mem h)
+      obtain ⟨ε', N', hN', h1', h2', h3', h4', h5'⟩ :=
+        hτ τ fun h ↦ hσT (h ▸ Finset.mem_insert_self _ _)
+      refine ⟨ε'.comp ε, N' * N, mul_ne_zero hN' hN, h1'.comp h1, fun d hd ↦ h2' _ (h2 d hd),
+        fun z ↦ ?_, fun τ' hτ' z ↦ ?_, fun ρ z hz ↦ h5' ρ _ (h5 ρ z hz)⟩
+      · rw [AddMonoidHom.comp_apply, h3', h3, smul_smul]
+      · rcases Finset.mem_insert.mp hτ' with rfl | hτ'
+        · exact h4' _
+        · exact h5' τ' _ (h4 τ' hτ' z)
+  obtain ⟨ε, N, hN, ⟨α, hα⟩, h2, h3, h4, -⟩ := hT (Finset.univ.erase σ) (Finset.notMem_erase σ _)
+  refine ⟨ε, N, hN, ⟨α, fun z ↦ ?_⟩, h2, h3, fun τ hτ z ↦
+    h4 τ (Finset.mem_erase.mpr ⟨hτ, Finset.mem_univ _⟩) z⟩
+  change _ = (Additive.toMul (ε z)).left _
+  rw [hα]
+  rfl
 
 open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety in
 /-- **Proposition 7.2: the images of the cover space generate by differences** (`prop:generate`,
