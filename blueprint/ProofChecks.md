@@ -2,7 +2,7 @@
 
 These notes explain individual steps of [Sections, covers and abelian logarithms](../manuscript/traced.tex). Each one gives the hypotheses used, the deduction and the limits of the conclusion. The file links point to Lean definitions or results relevant to that step. A link alone says nothing about whether a proof is complete.
 
-For the complete chain of implications, start with [the assembly check](Proof-Assembly.md). For a single proof obligation, find the relevant section below. For Theorem 5.1, read the local estimate before the global argument. For Theorem 19.1, start with the order of selection, then trace the marked points and the local identifications it needs.
+Start with the [audit conclusion and corrections](Proof-Conclusions.md) for the route to Theorem 1.1 and its assumptions. The [assembly check](Proof-Assembly.md) identifies the interfaces between the two halves of the argument. For a single proof obligation, find the relevant section below. For Theorem 5.1, read the local estimate before the global argument. For Theorem 19.1, start with the order of selection, then trace the marked points and the local identifications it needs.
 
 ## Questions and sources
 
