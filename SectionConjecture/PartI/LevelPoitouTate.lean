@@ -126,13 +126,13 @@ theorem finite_levelEdgeCoeffs (hF : IsCurveFunctionField K F) (m : ℕ) :
   exact hD.finite_H1 (M := LevelMod p s χ P m)
 
 /-- **The targets of the edge classes are finite**: `H¹(Π ⧸ incl(Δ), H¹(incl(Δ),
-ℤ/p^m[Γ/P](1)))`, as `Π ⧸ incl(Δ) ≅ G_{K,S}` and `p ∈ S`
+ℤ/p^m[Γ/P](1)))`, as `Π ⧸ incl(Δ) ≅ G_{K,S}` and `p` is odd and in `S`
 (`finite_continuousCohomology_quotient_geomKernel_galS`). -/
 theorem finite_levelEdgeH [CompactSpace (OuterPullback ρ)] (hF : IsCurveFunctionField K F)
-    (hpS : p ∈ S) (m : ℕ) :
+    (hp : Odd p) (hpS : p ∈ S) (m : ℕ) :
     Finite (LevelEdgeH p s χ P hρ hχ hP m) := by
   have := finite_levelEdgeCoeffs S p s χ P hρ hχ hP hF m
-  exact finite_continuousCohomology_quotient_geomKernel_galS S p hpS _
+  exact finite_continuousCohomology_quotient_geomKernel_galS S p hp hpS _
     (isPPrimaryTorsion_levelEdgeCoeffs S p s χ P hρ hχ hP m) 1
 
 end Finite
@@ -176,14 +176,14 @@ def localizeFibreFunctor
 global classes: the classes with localization `e m` form finite (`finite_levelEdgeH`) nonempty
 sets, compatible in `m` (`localizeLevelEdge_levelEdgeCast`). -/
 theorem exists_mem_levelEdgeSystem_localizeLevelEdge_eq (hF : IsCurveFunctionField K F)
-    (hpS : p ∈ S)
+    (hp : Odd p) (hpS : p ∈ S)
     (he : ∀ ⦃m m' : ℕ⦄ (h : m ≤ m'), localLevelEdgeCast ιv hιv p s χ P h hρ hχ hP (e m') = e m)
     (hex : ∀ m, ∃ c, localizeLevelEdge ιv hιv p s χ P m hρ hχ hP c = e m) :
     ∃ y ∈ levelEdgeSystem p s χ P hρ hχ hP,
       ∀ m, localizeLevelEdge ιv hιv p s χ P m hρ hχ hP (y m) = e m := by
   obtain ⟨u, hu⟩ : (localizeFibreFunctor S p s χ P ιv hιv hρ hχ hP e he).sections.Nonempty := by
     have : ∀ j, Finite ((localizeFibreFunctor S p s χ P ιv hιv hρ hχ hP e he).obj j) := fun j ↦ by
-      have := finite_levelEdgeH S p s χ P hρ hχ hP hF hpS j.unop
+      have := finite_levelEdgeH S p s χ P hρ hχ hP hF hp hpS j.unop
       exact Subtype.finite
     have : ∀ j, Nonempty ((localizeFibreFunctor S p s χ P ιv hιv hρ hχ hP e he).obj j) :=
       fun j ↦ by
@@ -210,7 +210,7 @@ theorem exists_localizeLevelEdge_levelEdgeMod_eq (hF : IsCurveFunctionField K F)
         ∀ m, localizeLevelEdge ιv hιv p s χ P m hρ hχ hP
           (levelEdgeMod p s χ P hρ hχ hP m z) = e m := by
   obtain ⟨y, hy, hye⟩ :=
-    exists_mem_levelEdgeSystem_localizeLevelEdge_eq S p s χ P ιv hιv hρ hχ hP e hF hpS he hex
+    exists_mem_levelEdgeSystem_localizeLevelEdge_eq S p s χ P ιv hιv hρ hχ hP e hF hp hpS he hex
   -- passing `hy` as a function avoids a slow unification of the two memberships
   have hz := exists_levelEdgeMod_eq (Kbar K F) S p s χ P hF hp hpS hρ hχ hP y
     fun m m' h ↦ hy h
@@ -308,7 +308,7 @@ theorem exists_localizeLevelEdge_eq_edge_of_forall_levelDot_cup_eq_zero
   have := finite_levelEdgeCoeffs S p s χ P hρ hχ hP hF m
   refine (exists_geomTrace_levelDot_perfect S p hF hg s χ hρ hχ hπ (fun g ↦ hcyc g) P hP m).elim
     fun τ hτ ↦ ?_
-  exact exists_localizeLevelEdge_eq_of_forall_cup_eq_zero S ι hpS s χ hρ hχ (fun g ↦ hcyc g) hk
+  exact exists_localizeLevelEdge_eq_of_forall_cup_eq_zero S ι hp hpS s χ hρ hχ (fun g ↦ hcyc g) hk
     ((Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom.comp
       (Standard.decompHom ι).toMonoidHom)
     ((Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous.comp
