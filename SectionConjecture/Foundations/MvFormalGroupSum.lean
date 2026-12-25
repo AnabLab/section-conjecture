@@ -1,4 +1,4 @@
-import SectionConjecture.Foundations.MvFormalGroup
+import SectionConjecture.Foundations.MvFormalGroupLog
 
 /-!
 # The logarithm of a formal sum
@@ -47,7 +47,9 @@ logarithm of `F` over `K`, and `a_1, …, a_m` tuples in `K^g`. The coefficient 
 Proof sketch. `ℓ(F(a, b)) = ℓ(a) + ℓ(b)` for tuples without constant term, by substituting `a`
 and `b` into the identity `ℓ(F(X, Y)) = ℓ(X) + ℓ(Y)`, and `ℓ(0) = 0`. By induction on the list,
 `ℓ(S(T)) = ∑_τ ℓ(T a_τ)`, and the coefficient of `T^n` in `ℓ_k(T a)` is
-`∑_{|I| = n} c_{k,I} a^I`. -/
+`∑_{|I| = n} c_{k,I} a^I`.
+
+Proof: from `MvFormalGroup.IsLogarithm.subst_addVia` and `MvFormalGroup.coeff_subst_C_mul_X`. -/
 theorem coeff_subst_foldr_addVia {K : Type*} [CommRing K] (φ : R →+* K)
     {ℓ : Fin g → MvPowerSeries (Fin g) K} (hℓ : F.IsLogarithm φ ℓ) (l : List (Fin g → K))
     (k : Fin g) (n : ℕ) :
@@ -55,6 +57,19 @@ theorem coeff_subst_foldr_addVia {K : Type*} [CommRing K] (φ : R →+* K)
         ((l.map fun a i => PowerSeries.C (a i) * PowerSeries.X).foldr (F.addVia φ) 0) (ℓ k)) =
       ∑ I ∈ Finset.univ.finsuppAntidiag n,
         coeff I (ℓ k) * (l.map fun a => ∏ i, a i ^ I i).sum := by
-  sorry
+  have hT : ∀ a : Fin g → K, ∀ i,
+      constantCoeff (PowerSeries.C (a i) * PowerSeries.X : PowerSeries K) = 0 := fun a i => by
+    change PowerSeries.constantCoeff (PowerSeries.C (a i) * PowerSeries.X) = 0
+    simp
+  induction l with
+  | nil =>
+    simp [subst_zero_of_constantCoeff_zero (hℓ.1 k)]
+  | cons a l ih =>
+    rw [List.map_cons, List.foldr_cons, hℓ.subst_addVia (hT a)
+      (F.constantCoeff_foldr_addVia φ _ fun b hb => by
+        obtain ⟨b, -, rfl⟩ := List.mem_map.1 hb
+        exact hT b) k, map_add, ih, coeff_subst_C_mul_X, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun I _ => ?_
+    rw [List.map_cons, List.sum_cons, mul_add]
 
 end SectionConjecture.MvFormalGroup
