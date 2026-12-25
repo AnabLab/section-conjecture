@@ -67,6 +67,7 @@ import SectionConjecture.PartI.LevelTuples
 import SectionConjecture.PartI.CoordEmb
 import SectionConjecture.PartI.TransportTate
 import SectionConjecture.PartI.LocalMarkDescent
+import SectionConjecture.PartI.MarkedValueUniqueness
 import SectionConjecture.PartI.LevelValues
 
 /-!
@@ -7147,6 +7148,59 @@ theorem exists_submodules_generates (ci : ClassicalInputs) (hF : IsCurveFunction
     D.differencesGenerate_of_separates ci hF p 𝒞 x hx hstab hsep b Fb a i ha hi hai W j g hgv P hP
       s y hy⟩
 
+/-- **The lifted marks** (draft Lemma 8.2, `lem:graph`, cutjoint.tex l.163–173, where the
+subfield is called `F`: "The marked points descend as well. … This gives a point over that
+completion of `F`, with the indicated section after restriction", and "The `p`-tower over `F`
+pulls back to the one over `K`. The lifted marks agree by uniqueness of compatible systems").
+Let `Zu` be a mark at a finite place `u` of `E` of a section `fw` that agrees with `fE` modulo
+`closure ⁅Δ_E, Δ_E⁆`, as `D.marks` gives, and let `θ : E_u → K_w` be a continuous
+`E`-embedding (so `w ∣ u`). Through `e` and `θ`, `Zu` lifts to a mark `Z` at `w` of a section
+`f'` over `K` that agrees with `f` modulo `closure ⁅Δ_K, Δ_K⁆`. Let `x` be a point over `Ω_{FE}`
+of an abelian variety `A` over `E`, fixed by the elements that represent values of `fE` (as the
+generic value of a map `C_b → A` over `E` from a cover of the tower is). If its value at `Zu` is
+`y ∈ A(E_u)`, then the value at `Z` of its image under `e` is the image of `y` under `θ`.
+
+This is the converse of `SectionDescent.exists_openSubgroup_residue`, which pulls marks over `K`
+back to `E`.
+
+Proof sketch. Extend `θ` to `θ̄ : Ē_u → K̄_w`; it is an isomorphism, as `K_w` is finite over
+`θ(E_u)`. On the constants, `θ̄ ∘ Zu.r ∘ e⁻¹` is an `E`-embedding `K̄ → K̄_w`, so it is the
+chosen embedding `(w.lift K).top ∘ φ⁻¹` after some `h ∈ Gal(K̄/E)` (`SAV.embeddings_differ`).
+Let `τ₀ ∈ Gal(Ω_{FE}/FE)` represent the value of `fE` at the corresponding element of `G_E`, and
+take `Z.W = e(τ₀⁻¹ Zu.W)` and `Z.r = θ̄ ∘ Zu.r ∘ τ₀ ∘ e⁻¹`. On the constants `Z.r` is the
+chosen embedding; in particular it is `K`-linear. For `g ∈ G_{K_w}`, let `τ_u` be a
+decomposition element of `Zu` at `θ̄⁻¹ g θ̄ ∈ G_{E_u}`. Then `σ = e τ₀⁻¹ τ_u τ₀ e⁻¹` acts through
+`Z.r` as `g` does. So it acts on the constants as `g` does; in particular it fixes `K`, hence
+`F = K · e(FE)` (`exists_conjGal_eq_of_fixes`), and it preserves `Z.W`. The element `τ_u`
+represents `fw`, which agrees with `fE` modulo `closure ⁅Δ_E, Δ_E⁆`. Since `fE` is multiplicative
+modulo it, `τ₀⁻¹ τ_u τ₀` represents `fE` modulo it, so `σ` represents `f` modulo
+`closure ⁅Δ_K, Δ_K⁆` (`compat`). Let `f'` be the class of `σ` on the
+image of `G_{K_w}`, which is a copy of `G_{K_w}` (`lift_res_injective`), and `f` elsewhere.
+Finally `τ₀` fixes `x`, since it represents a value of `fE`, so the value of `e(x)` at `Z` is
+`θ̄` of the value of `x` at `Zu`.
+
+This needs further decomposition. -/
+theorem exists_liftedMark {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) {u : HeightOneSpectrum (𝓞 E)}
+    {fw : GK E D.FE → Pi1 E D.FE}
+    (hfw : ∀ g, fw g * (D.fE g)⁻¹ ∈
+      (⁅(pi1Res E D.FE).ker, (pi1Res E D.FE).ker⁆ : Subgroup (Pi1 E D.FE)).topologicalClosure)
+    (Zu : MarkedPlace D.φE fw (SAV.Place.finite u)) (w : HeightOneSpectrum (𝓞 K))
+    (θ : (SAV.Place.finite u).Completion →ₐ[E] (SAV.Place.finite w).Completion)
+    (hθ : Continuous θ) :
+    ∃ f' : GK K F → Pi1 K F, (∀ g, f' g * (f g)⁻¹ ∈
+        (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure) ∧
+      ∃ Z : MarkedPlace φ f' (SAV.Place.finite w),
+        ∀ (A : SAV.AbVar E) (x : A.Point (Ω D.FE)),
+          (∀ τ : Gal(Ω D.FE / D.FE), (τ : Pi1 E D.FE) ∈ Set.range D.fE →
+            A.map (τ.toAlgHom.restrictScalars E) x = x) →
+          ∀ y : A.Point (SAV.Place.finite u).Completion,
+            PointKummer.reduce A Zu.r x = A.toGeom _ y →
+            PointKummer.reduce (A.baseChange K) Z.r ((baseChangePointEquiv A (Ω F)).symm
+                (A.map (D.eSymm.symm : Ω D.FE →ₐ[E] Ω F) x)) =
+              (A.baseChange K).toGeom _ ((baseChangePointEquiv A _).symm (A.map θ y)) := by
+  sorry
+
 open TauCeti.AlgebraicGeometry in
 /-- **The local values descend to the completions of `E`** (draft Theorem 7.5, layerfinite.tex
 l.243–245; the marks over `E` as in cutjoint.tex l.141–144 and l.163–173, where the subfield is
@@ -7165,7 +7219,7 @@ with such sections differ by an element of `Δ` whose image in `Δ^{ab}` is fixe
 hence trivial (the geometric centralizer is zero over a finite extension of a local field,
 cutjoint.tex l.141–144; "The lifted marks agree by uniqueness of compatible systems", l.173).
 
-This needs further decomposition. -/
+Proof: from `exists_liftedMark` and `MarkedPlace.reduce_eq_reduce_of_mod_commutator`. -/
 theorem exists_point_completion_eq_localValue (ci : ClassicalInputs)
     (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) {f : GK K F → Pi1 K F}
     (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
@@ -7182,7 +7236,50 @@ theorem exists_point_completion_eq_localValue (ci : ClassicalInputs)
         Continuous θ →
           (ofTC (𝒞.𝒥 b).J).map θ z =
             baseChangePointEquiv (ofTC (𝒞.𝒥 b).J) _ (hJ ▸ L.y w) := by
-  sorry
+  obtain ⟨LU, hpointed, hnormal, habelian, LJ, La, hfixed, Ly, hspec⟩ := L
+  dsimp only at hJ hE ⊢
+  subst hJ
+  -- The descended mark at `u`, and the descended generic value `aE = e⁻¹(L.valueE)`, which is
+  -- fixed over `coverSubgroup fE p b` (`hE`).
+  obtain ⟨fw, hfw, ⟨Zu⟩⟩ := D.marks u
+  have hfwU (g : GK E D.FE) : fw g ∈ coverSubgroup D.fE p b := by
+    have h := (coverSubgroup D.fE p b).mul_mem (abelianLevel_le_coverSubgroup D.fE p b
+      (closure_commutator_le_abelianLevel p b (hfw g))) (mem_coverSubgroup D.fE p b g)
+    rwa [inv_mul_cancel_right] at h
+  obtain ⟨aE, haE_def⟩ : ∃ aE : (ofTC (𝒞.𝒥 b).J).Point (Ω D.FE), (ofTC (𝒞.𝒥 b).J).map
+      (D.eSymm : Ω F →ₐ[E] Ω D.FE) (baseChangePointEquiv (ofTC (𝒞.𝒥 b).J) (Ω F) La) = aE :=
+    ⟨_, rfl⟩
+  have haE (τ : Gal(Ω D.FE / D.FE)) (hτ : (τ : Pi1 E D.FE) ∈ coverSubgroup D.fE p b) :
+      (ofTC (𝒞.𝒥 b).J).map (τ.toAlgHom.restrictScalars E) aE = aE := by
+    have hcomm : (τ.toAlgHom.restrictScalars E).comp (D.eSymm : Ω F →ₐ[E] Ω D.FE) =
+        (D.eSymm : Ω F →ₐ[E] Ω D.FE).comp (D.galConj τ) := by
+      ext x
+      change τ (D.e.symm x) = D.e.symm (D.e (τ (D.e.symm x)))
+      rw [RingEquiv.symm_apply_apply]
+    rw [← haE_def, ← SAV.AbVar.map_comp, hcomm, SAV.AbVar.map_comp]
+    exact congrArg _ (hE τ hτ)
+  -- `z` is the value of `aE` at the descended mark.
+  refine ⟨Zu.localValue (ofTC (𝒞.𝒥 b).J) (U := coverSubgroup D.fE p b) hfwU haE,
+    fun w θ hθ ↦ ?_⟩
+  show _ = baseChangePointEquiv (ofTC (𝒞.𝒥 b).J) _ (Ly w)
+  -- Lift the descended mark to a mark `Z'` at `w` of a section `f'` over `K`.
+  obtain ⟨f', hf', Z', hZ'⟩ := D.exists_liftedMark hfw Zu w θ hθ
+  have h1 := hZ' (ofTC (𝒞.𝒥 b).J) aE (fun τ ⟨g, hg⟩ ↦ haE τ (hg ▸ mem_coverSubgroup D.fE p b g))
+    _ (Zu.reduce_eq_toGeom_localValue (ofTC (𝒞.𝒥 b).J) hfwU haE)
+  have hx : (baseChangePointEquiv (ofTC (𝒞.𝒥 b).J) (Ω F)).symm
+      ((ofTC (𝒞.𝒥 b).J).map (D.eSymm.symm : Ω D.FE →ₐ[E] Ω F) aE) = La := by
+    have hid : (D.eSymm.symm : Ω D.FE →ₐ[E] Ω F).comp (D.eSymm : Ω F →ₐ[E] Ω D.FE) =
+        AlgHom.id E (Ω F) := AlgHom.ext fun x ↦ D.eSymm.symm_apply_apply x
+    rw [← haE_def, ← SAV.AbVar.map_comp, hid, SAV.AbVar.map_id, AddEquiv.symm_apply_apply]
+  rw [hx] at h1
+  -- The marks of `f` at `w`, where `L.y w` is the value, give the same reduction.
+  obtain ⟨Z, hZ⟩ := hspec w
+  have h2 := MarkedPlace.reduce_eq_reduce_of_mod_commutator ci hF hg hres hab hf' Z Z'
+    ((ofTC (𝒞.𝒥 b).J).baseChange K) (U := (LU : Subgroup (Pi1 K F))) hpointed habelian hfixed
+  rw [hZ, h1] at h2
+  have h3 := ((ofTC (𝒞.𝒥 b).J).baseChange K).map_injective (IsScalarTower.toAlgHom K
+    (SAV.Place.finite w).Completion (AlgebraicClosure (SAV.Place.finite w).Completion)) h2
+  rw [h3, AddEquiv.apply_symm_apply]
 
 open Classical TauCeti.AlgebraicGeometry in
 /-- **Values** (draft Theorem 7.5, layerfinite.tex l.231–232 and l.243–245; the marks over `E` as
