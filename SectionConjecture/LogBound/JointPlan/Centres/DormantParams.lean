@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.JointPlan.Centres.Counts
 import SectionConjecture.LogBound.JointPlan.Centres.Dormant
+import SectionConjecture.LogBound.JointPlan.Centres.Heights
 
 /-!
 # The dormant levels of the parameters of a presented row
@@ -101,7 +102,7 @@ def constantLine (h d : ℕ) : Submodule ℂ (Request h d → ℂ) :=
 theorem finrank_inf_constantLine (a : HodgeData S H) (arc : Bool) (p : ℤ) :
     finrank ℂ ((a.coefficient arc).F p ⊓ constantLine h d : Submodule ℂ (Request h d → ℂ)) =
       if p ≤ 0 then 1 else 0 := by
-  have hne : Pi.single (DigitBlocks.origin h d) (1 : ℂ) ≠ 0 := by
+  have hne : (Pi.single (DigitBlocks.origin h d) 1 : Request h d → ℂ) ≠ 0 := by
     intro h0
     have := congrFun h0 (DigitBlocks.origin h d)
     simp at this
@@ -127,10 +128,12 @@ theorem finrank_inf_ker_constantCoefficient (a : HodgeData S H) (p : ℤ) :
   have hl := RankTests.rank_loss ((a.coefficient true).F p) (constantCoefficient h d)
   rw [a.omitted_flag p] at hl
   rw [← finrank_coefficient_F a true p]
-  split_ifs at hl ⊢ with hp
-  · rw [finrank_top, Module.finrank_self] at hl
+  by_cases hp : p ≤ (H.omitted : ℤ)
+  · rw [ite_eq_left hp] at hl ⊢
+    rw [finrank_top, Module.finrank_self] at hl
     omega
-  · rw [finrank_bot] at hl
+  · rw [ite_eq_right hp] at hl ⊢
+    rw [finrank_bot] at hl
     omega
 
 end Hodge
@@ -170,8 +173,7 @@ theorem mem_negPairs {X : Type} [Fintype X] {p : Prop} {x n : X → ℂ} :
     (x, n) ∈ negPairs X p ↔ n = -x ∧ (¬p → x = 0) := by
   constructor
   · rintro ⟨y, hy, hxy⟩
-    simp only [LinearMap.prod_apply, LinearMap.id_apply, LinearMap.neg_apply,
-      Prod.mk.injEq] at hxy
+    simp only [LinearMap.prod_apply] at hxy
     obtain ⟨rfl, rfl⟩ := hxy
     exact ⟨rfl, hy⟩
   · rintro ⟨rfl, hx⟩
@@ -256,7 +258,7 @@ def dormantSpace (E : Extension b) (Sq : Submodule ℂ (Param S h d R → ℂ)) 
     · have h0 : Extension.out A (Param.output (0 : Param S h d R → ℂ)) = 0 := by
         change Extension.out A 0 = 0
         simp [Extension.out]
-      rw [h0, map_zero, coeff_zero]
+      simp [h0]
   smul_mem' := by
     rintro s q ⟨hq, h₁, h₂, h₃, h₄⟩
     refine ⟨Sq.smul_mem s hq, Submodule.smul_mem _ s h₁, ?_, fun hR => ?_, fun j hj => ?_⟩
@@ -275,7 +277,9 @@ def dormantSpace (E : Extension b) (Sq : Submodule ℂ (Param S h d R → ℂ)) 
     · have ho : Extension.out A (Param.output (s • q)) = s • Extension.out A (Param.output q) := by
         change Extension.out A (s • Param.output q) = _
         simp only [Extension.out, Pi.smul_apply, Finset.smul_sum, smul_monomial]
-      rw [ho, map_smul, coeff_smul, h₄ j hj, smul_zero]
+      have h0 := h₄ j hj
+      rw [ho, map_smul]
+      simp [h0]
 
 theorem mem_dormantSpace {E : Extension b} {Sq : Submodule ℂ (Param S h d R → ℂ)} {t : ℤ}
     {q : Param S h d R → ℂ} :
@@ -296,6 +300,8 @@ theorem dormantSpace_of_nonpos (E : Extension b) {Sq : Submodule ℂ (Param S h 
 end Space
 
 section Chart
+
+open Classical
 
 variable {S : MarkedWires.Shape} {K : Region} {h d R : ℕ} {L : FI}
   {c : MarkedWires.Central S K h d} {H : Ranks.Hodge h d R} {A : HodgeData S H}
@@ -338,18 +344,18 @@ def Preliminary.polySpace (h d : ℕ) : Preliminary → Submodule ℂ (Request h
   | .zero => ⊥
   | .scalar => ⊥
 
-theorem Preliminary.mem_polySpace {mode : Preliminary} (hmode : mode ≠ .scalar)
-    {q : Param S h d R → ℂ} :
-    (match mode with
-      | .full => True
-      | .constant => ∃ t, Param.P q = Pi.single (DigitBlocks.origin h d) t
-      | .zero => Param.P q = 0
-      | .scalar => Param.P q = 0 ∧ Param.D q = 0 ∧ Param.I q = 0) ↔
-      Param.P q ∈ mode.polySpace h d := by
+/-- `Restricted` outside the scalar mode: the condition on `P` is membership in `polySpace`. -/
+theorem Preliminary.restricted_iff {mode : Preliminary} (hmode : mode ≠ .scalar)
+    (keepI keepC keepX keepN : Bool) (q : Param S h d R → ℂ) :
+    Restricted mode keepI keepC keepX keepN q ↔ Param.P q ∈ mode.polySpace h d ∧
+      ((keepI = false → Param.I q = 0) ∧ (keepC = false → Param.c q = 0) ∧
+        (keepX = false → Param.x q = 0) ∧ (keepN = false → Param.n q = 0)) := by
+  unfold Restricted
+  refine and_congr ?_ Iff.rfl
   cases mode
   · exact ⟨fun _ => Submodule.mem_top, fun _ => trivial⟩
-  · change _ ↔ Param.P q ∈ ℂ ∙ _
-    rw [Submodule.mem_span_singleton]
+  · rw [show Preliminary.polySpace h d .constant = constantLine h d from rfl, constantLine,
+      Submodule.mem_span_singleton]
     constructor
     · rintro ⟨t, ht⟩
       exact ⟨t, by rw [ht, ← Pi.single_smul', smul_eq_mul, mul_one]⟩
@@ -384,8 +390,9 @@ theorem mem_dormantSpace_rowSpace (E : Extension b) {mode : Preliminary} (hmode 
       exact ⟨fun hk => hv fun h => by simp [hk] at h, fun hR => hv fun h => by omega⟩
   rw [mem_dormantSpace]
   constructor
-  · rintro ⟨⟨⟨hm, hI, hC, hX, hN⟩, ho⟩, h₁, h₂, h₃, -⟩
-    exact ⟨⟨h₁, (Preliminary.mem_polySpace hmode).1 hm⟩, (mem_dormantD_iff _ _ _).2 h₂,
+  · rintro ⟨⟨hr, ho⟩, h₁, h₂, h₃, -⟩
+    obtain ⟨hm, hI, hC, hX, hN⟩ := (Preliminary.restricted_iff hmode _ _ _ _ q).1 hr
+    exact ⟨⟨h₁, hm⟩, (mem_dormantD_iff _ _ _).2 h₂,
       (gate _ _).1 ⟨hI, fun hR => (h₃ hR).1⟩, (gate _ _).1 ⟨hC, fun hR => (h₃ hR).2.1⟩,
       ⟨(gate _ _).1 ⟨hX, fun hR => (h₃ hR).2.2.1⟩, (gate _ _).1 ⟨hN, fun hR => (h₃ hR).2.2.2⟩⟩,
       (Submodule.mem_bot ℂ).2 ho⟩
@@ -395,7 +402,7 @@ theorem mem_dormantSpace_rowSpace (E : Extension b) {mode : Preliminary} (hmode 
     obtain ⟨hC1, hC2⟩ := (gate _ _).2 hC
     obtain ⟨hX1, hX2⟩ := (gate _ _).2 hX
     obtain ⟨hN1, hN2⟩ := (gate _ _).2 hN
-    refine ⟨⟨⟨(Preliminary.mem_polySpace hmode).2 hP, hI1, hC1, hX1, hN1⟩, ho'⟩, h₁,
+    refine ⟨⟨(Preliminary.restricted_iff hmode _ _ _ _ q).2 ⟨hP, hI1, hC1, hX1, hN1⟩, ho'⟩, h₁,
       (mem_dormantD_iff _ _ _).1 hD, fun hR => ⟨hI2 hR, hC2 hR, hX2 hR, hN2 hR⟩, fun j _ => ?_⟩
     rw [ho']
     simp [Extension.out]
@@ -456,9 +463,7 @@ variable {S : MarkedWires.Shape} {h d R : ℕ} {H : Ranks.Hodge h d R} {A : Hodg
 theorem card_dormantD_levels (t : ℤ) :
     (Finset.univ.filter fun ν : Request h (R - 1) => t ≤ (R : ℤ) + ν.degree).card =
       (Finset.univ.filter fun ν : Request h (R - 1) => t ≤ ((R + ν.degree : ℕ) : ℤ)).card := by
-  congr 1
-  ext ν
-  simp
+  simp only [Nat.cast_add]
 
 /-- The requests with dormant index `R + p(ν)` at least `t`. -/
 theorem card_dormantP_levels (t : ℤ) :
@@ -489,9 +494,9 @@ theorem finrank_dormant_start (E : Extension b) (t : ℤ) :
       Fintype.card (Request h d) *
         (Finset.univ.filter fun ν : Request h (R - 1) => t ≤ ((R + ν.degree : ℕ) : ℤ)).card +
       (Finset.univ.filter fun _ : S.equations.α => t ≤ (R : ℤ)).card := by
-  rw [finrank_dormantSpace_rowSpace E (by decide), ← card_levels_const, card_dormantD_levels]
-  change finrank ℂ ((A.coefficient arc).F (t - R) ⊓ ⊤ : Submodule ℂ (Request h d → ℂ)) + _ = _
-  rw [inf_top_eq, finrank_coefficient_F, card_dormantP_levels]
+  rw [finrank_dormantSpace_rowSpace E (fun h => Preliminary.noConfusion h),
+    ← card_levels_const (R := R) S.equations.α t, card_dormantD_levels,
+    show Preliminary.polySpace h d .full = ⊤ from rfl, inf_top_eq, finrank_coefficient_F, card_dormantP_levels]
   simp
 
 /-- **The dormant levels of the row `I`** (`.zero`, keeping `I`): `D (μ, ν)` has dormant index
@@ -502,9 +507,9 @@ theorem finrank_dormant_last (E : Extension b) (t : ℤ) :
       Fintype.card (Request h d) *
         (Finset.univ.filter fun ν : Request h (R - 1) => t ≤ ((R + ν.degree : ℕ) : ℤ)).card +
       (Finset.univ.filter fun _ : S.equations.α => t ≤ (R : ℤ)).card := by
-  rw [finrank_dormantSpace_rowSpace E (by decide), ← card_levels_const, card_dormantD_levels]
-  change finrank ℂ ((A.coefficient arc).F (t - R) ⊓ ⊥ : Submodule ℂ (Request h d → ℂ)) + _ = _
-  rw [inf_bot_eq, finrank_bot]
+  rw [finrank_dormantSpace_rowSpace E (fun h => Preliminary.noConfusion h),
+    ← card_levels_const (R := R) S.equations.α t, card_dormantD_levels,
+    show Preliminary.polySpace h d .zero = ⊥ from rfl, inf_bot_eq, finrank_bot]
   simp
 
 /-- **The dormant levels of the row `P_c`** (`.constant`): the constant line has dormant index
@@ -515,10 +520,10 @@ theorem finrank_dormant_pc (E : Extension b) (t : ℤ) :
       (Finset.univ.filter fun _ : Unit => t ≤ (R : ℤ)).card +
       Fintype.card (Request h d) *
         (Finset.univ.filter fun ν : Request h (R - 1) => t ≤ ((R + ν.degree : ℕ) : ℤ)).card := by
-  rw [finrank_dormantSpace_rowSpace E (by decide), ← card_levels_const, card_dormantD_levels]
-  change finrank ℂ ((A.coefficient arc).F (t - R) ⊓ constantLine h d :
-    Submodule ℂ (Request h d → ℂ)) + _ = _
-  rw [finrank_inf_constantLine]
+  rw [finrank_dormantSpace_rowSpace E (fun h => Preliminary.noConfusion h),
+    ← card_levels_const (R := R) _ t, card_dormantD_levels,
+    show Preliminary.polySpace h d .constant = constantLine h d from rfl,
+    finrank_inf_constantLine]
   by_cases ht : t ≤ R
   · simp [ht, show t - R ≤ 0 by omega]
   · simp [ht, show ¬t - R ≤ 0 by omega]
@@ -531,10 +536,10 @@ theorem finrank_dormant_pcC (E : Extension b) (t : ℤ) :
       (Finset.univ.filter fun _ : Unit ⊕ Unit => t ≤ (R : ℤ)).card +
       Fintype.card (Request h d) *
         (Finset.univ.filter fun ν : Request h (R - 1) => t ≤ ((R + ν.degree : ℕ) : ℤ)).card := by
-  rw [finrank_dormantSpace_rowSpace E (by decide), ← card_levels_const, card_dormantD_levels]
-  change finrank ℂ ((A.coefficient arc).F (t - R) ⊓ constantLine h d :
-    Submodule ℂ (Request h d → ℂ)) + _ = _
-  rw [finrank_inf_constantLine]
+  rw [finrank_dormantSpace_rowSpace E (fun h => Preliminary.noConfusion h),
+    ← card_levels_const (R := R) _ t, card_dormantD_levels,
+    show Preliminary.polySpace h d .constant = constantLine h d from rfl,
+    finrank_inf_constantLine]
   by_cases ht : t ≤ R
   · simp [ht, show t - R ≤ 0 by omega]
     ring
@@ -545,21 +550,19 @@ their dormant indices `R + p(ν)` except for one of index `R + e_d`, `D (μ, ν)
 `I` and the pair `n = −x` have `R`. -/
 theorem finrank_dormant_ph {b : Location A true} (E : Extension b) (t : ℤ) :
     finrank ℂ (dormantSpace E (arcSpace (S := S) (h := h) (d := d) (R := R)) t) +
-        (if t ≤ ((R + H.omitted : ℕ) : ℤ) then 1 else 0) =
+        (Finset.univ.filter fun _ : Unit => t ≤ ((R + H.omitted : ℕ) : ℤ)).card =
       (Finset.univ.filter fun ν : Request h d => t ≤ ((R + H.p ν : ℕ) : ℤ)).card +
       Fintype.card (Request h d) *
         (Finset.univ.filter fun ν : Request h (R - 1) => t ≤ ((R + ν.degree : ℕ) : ℤ)).card +
       (Finset.univ.filter fun _ : S.equations.α ⊕ S.inputs.α => t ≤ (R : ℤ)).card := by
   rw [finrank_of_blocks _ _ _ _ _ _ (mem_dormantSpace_arcSpace E t), finrank_dormantD,
     finrank_gateSub, finrank_negPairs, finrank_bot, finrank_bot, finrank_fintype_fun_eq_card,
-    ← card_levels_const, card_dormantD_levels, ← card_dormantP_levels,
-    ← finrank_inf_ker_constantCoefficient A (t - R)]
-  have hif : (if t ≤ ((R + H.omitted : ℕ) : ℤ) then 1 else 0) =
-      (if t - R ≤ (H.omitted : ℤ) then 1 else 0) := by
-    congr 1
-    push_cast
-    exact propext ⟨fun h => by omega, fun h => by omega⟩
-  rw [hif]
+    ← card_levels_const (R := R + H.omitted) Unit t, Fintype.card_unit,
+    ← card_levels_const (R := R) (S.equations.α ⊕ S.inputs.α) t, Fintype.card_sum,
+    card_dormantD_levels, ← card_dormantP_levels, ← finrank_inf_ker_constantCoefficient A (t - R)]
+  have hif : (t - R ≤ (H.omitted : ℤ)) = (t ≤ ((R + H.omitted : ℕ) : ℤ)) :=
+    propext (by push_cast; omega)
+  simp only [hif]
   by_cases ht : t ≤ R
   · simp [ht]
     ring
@@ -567,6 +570,156 @@ theorem finrank_dormant_ph {b : Location A true} (E : Extension b) (t : ℤ) :
     ring
 
 end Counts
+
+section Sums
+
+variable {S : MarkedWires.Shape} {h d R : ℕ} {H : Ranks.Hodge h d R} {A : HodgeData S H}
+
+/-- `sum_card_levels` with real values. -/
+theorem sum_card_levels_real {B : Type} [Fintype B] (lev : B → ℕ) {n : ℕ} (hn : ∀ b, lev b ≤ n) :
+    ∑ t ∈ Finset.Icc 1 (n : ℤ),
+      ((Finset.univ.filter fun b => t ≤ (lev b : ℤ)).card : ℝ) = ∑ b, (lev b : ℝ) := by
+  exact_mod_cast sum_card_levels lev hn
+
+/-- The Hodge index of a request is at most `d`. -/
+theorem hodge_p_le (ν : Request h d) : H.p ν ≤ d := by
+  have := H.weight ν
+  have := ν.degree_le
+  omega
+
+variable {arc : Bool} {b : Location A arc}
+
+/-- **The dormant parameter sum of the row `PI`**, the dormant half of the last term of
+`gross_eq_add_of_finrank`. -/
+theorem sum_dormant_start (E : Extension b) {n : ℕ} (hn : R + max d (R - 1) ≤ n) :
+    ∑ t ∈ Finset.Icc 1 (n : ℤ), (finrank ℂ (dormantSpace E (rowSpace (S := S) (h := h) (d := d)
+        (R := R) .full true false false false) t) : ℝ) =
+      ∑ ν : Request h d, ((R + H.p ν : ℕ) : ℝ) +
+      Fintype.card (Request h d) * ∑ ν : Request h (R - 1), ((R + ν.degree : ℕ) : ℝ) +
+      Fintype.card S.equations.α * (R : ℝ) := by
+  have hsum : ∑ t ∈ Finset.Icc 1 (n : ℤ), (finrank ℂ (dormantSpace E (rowSpace (S := S)
+      (h := h) (d := d) (R := R) .full true false false false) t) : ℝ) =
+      ∑ t ∈ Finset.Icc 1 (n : ℤ),
+        ((Finset.univ.filter fun ν : Request h d => t ≤ ((R + H.p ν : ℕ) : ℤ)).card : ℝ) +
+      Fintype.card (Request h d) * ∑ t ∈ Finset.Icc 1 (n : ℤ),
+        ((Finset.univ.filter fun ν : Request h (R - 1) =>
+          t ≤ ((R + ν.degree : ℕ) : ℤ)).card : ℝ) +
+      ∑ t ∈ Finset.Icc 1 (n : ℤ),
+        ((Finset.univ.filter fun _ : S.equations.α => t ≤ (R : ℤ)).card : ℝ) := by
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun t _ => ?_
+    exact_mod_cast finrank_dormant_start E t
+  rw [hsum, sum_card_levels_real (fun ν : Request h d => R + H.p ν)
+      (fun ν => by have := hodge_p_le (H := H) ν; omega),
+    sum_card_levels_real (fun ν : Request h (R - 1) => R + ν.degree)
+      (fun ν => by have := ν.degree_le; omega),
+    sum_card_levels_real (fun _ : S.equations.α => R) (fun _ => by omega),
+    Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+
+/-- **The dormant parameter sum of the row `I`.** -/
+theorem sum_dormant_last (E : Extension b) {n : ℕ} (hn : R + (R - 1) ≤ n) :
+    ∑ t ∈ Finset.Icc 1 (n : ℤ), (finrank ℂ (dormantSpace E (rowSpace (S := S) (h := h) (d := d)
+        (R := R) .zero true false false false) t) : ℝ) =
+      Fintype.card (Request h d) * ∑ ν : Request h (R - 1), ((R + ν.degree : ℕ) : ℝ) +
+      Fintype.card S.equations.α * (R : ℝ) := by
+  have hsum : ∑ t ∈ Finset.Icc 1 (n : ℤ), (finrank ℂ (dormantSpace E (rowSpace (S := S)
+      (h := h) (d := d) (R := R) .zero true false false false) t) : ℝ) =
+      Fintype.card (Request h d) * ∑ t ∈ Finset.Icc 1 (n : ℤ),
+        ((Finset.univ.filter fun ν : Request h (R - 1) =>
+          t ≤ ((R + ν.degree : ℕ) : ℤ)).card : ℝ) +
+      ∑ t ∈ Finset.Icc 1 (n : ℤ),
+        ((Finset.univ.filter fun _ : S.equations.α => t ≤ (R : ℤ)).card : ℝ) := by
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun t _ => ?_
+    exact_mod_cast finrank_dormant_last E t
+  rw [hsum, sum_card_levels_real (fun ν : Request h (R - 1) => R + ν.degree)
+      (fun ν => by have := ν.degree_le; omega),
+    sum_card_levels_real (fun _ : S.equations.α => R) (fun _ => by omega),
+    Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+
+/-- **The dormant parameter sum of the row `P_c`.** -/
+theorem sum_dormant_pc (E : Extension b) {n : ℕ} (hn : R + (R - 1) ≤ n) :
+    ∑ t ∈ Finset.Icc 1 (n : ℤ), (finrank ℂ (dormantSpace E (rowSpace (S := S) (h := h) (d := d)
+        (R := R) .constant false false false false) t) : ℝ) =
+      (R : ℝ) + Fintype.card (Request h d) * ∑ ν : Request h (R - 1), ((R + ν.degree : ℕ) : ℝ) := by
+  have hsum : ∑ t ∈ Finset.Icc 1 (n : ℤ), (finrank ℂ (dormantSpace E (rowSpace (S := S)
+      (h := h) (d := d) (R := R) .constant false false false false) t) : ℝ) =
+      ∑ t ∈ Finset.Icc 1 (n : ℤ),
+        ((Finset.univ.filter fun _ : Unit => t ≤ (R : ℤ)).card : ℝ) +
+      Fintype.card (Request h d) * ∑ t ∈ Finset.Icc 1 (n : ℤ),
+        ((Finset.univ.filter fun ν : Request h (R - 1) =>
+          t ≤ ((R + ν.degree : ℕ) : ℤ)).card : ℝ) := by
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun t _ => ?_
+    exact_mod_cast finrank_dormant_pc E t
+  rw [hsum, sum_card_levels_real (fun ν : Request h (R - 1) => R + ν.degree)
+      (fun ν => by have := ν.degree_le; omega),
+    sum_card_levels_real (fun _ : Unit => R) (fun _ => by omega),
+    Finset.sum_const, Finset.card_univ, Fintype.card_unit, one_smul]
+
+/-- **The dormant parameter sum of the row `P_c C`.** -/
+theorem sum_dormant_pcC (E : Extension b) {n : ℕ} (hn : R + (R - 1) ≤ n) :
+    ∑ t ∈ Finset.Icc 1 (n : ℤ), (finrank ℂ (dormantSpace E (rowSpace (S := S) (h := h) (d := d)
+        (R := R) .constant false true false false) t) : ℝ) =
+      2 * (R : ℝ) +
+        Fintype.card (Request h d) * ∑ ν : Request h (R - 1), ((R + ν.degree : ℕ) : ℝ) := by
+  have hsum : ∑ t ∈ Finset.Icc 1 (n : ℤ), (finrank ℂ (dormantSpace E (rowSpace (S := S)
+      (h := h) (d := d) (R := R) .constant false true false false) t) : ℝ) =
+      ∑ t ∈ Finset.Icc 1 (n : ℤ),
+        ((Finset.univ.filter fun _ : Unit ⊕ Unit => t ≤ (R : ℤ)).card : ℝ) +
+      Fintype.card (Request h d) * ∑ t ∈ Finset.Icc 1 (n : ℤ),
+        ((Finset.univ.filter fun ν : Request h (R - 1) =>
+          t ≤ ((R + ν.degree : ℕ) : ℤ)).card : ℝ) := by
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun t _ => ?_
+    exact_mod_cast finrank_dormant_pcC E t
+  rw [hsum, sum_card_levels_real (fun ν : Request h (R - 1) => R + ν.degree)
+      (fun ν => by have := ν.degree_le; omega),
+    sum_card_levels_real (fun _ : Unit ⊕ Unit => R) (fun _ => by omega),
+    Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  simp only [Fintype.card_sum, Fintype.card_unit]
+  push_cast
+  ring
+
+/-- **The dormant parameter sum of the arc row `G`**: one request of index `R + e_d` is lost on
+the hyperplane `P(0) = 0`. -/
+theorem sum_dormant_ph {b : Location A true} (E : Extension b) {n : ℕ}
+    (hn : R + max d (R - 1) ≤ n) :
+    ∑ t ∈ Finset.Icc 1 (n : ℤ),
+        (finrank ℂ (dormantSpace E (arcSpace (S := S) (h := h) (d := d) (R := R)) t) : ℝ) +
+        ((R + H.omitted : ℕ) : ℝ) =
+      ∑ ν : Request h d, ((R + H.p ν : ℕ) : ℝ) +
+      Fintype.card (Request h d) * ∑ ν : Request h (R - 1), ((R + ν.degree : ℕ) : ℝ) +
+      (Fintype.card S.equations.α + Fintype.card S.inputs.α) * (R : ℝ) := by
+  have hsum : ∑ t ∈ Finset.Icc 1 (n : ℤ),
+      (finrank ℂ (dormantSpace E (arcSpace (S := S) (h := h) (d := d) (R := R)) t) : ℝ) +
+      ∑ t ∈ Finset.Icc 1 (n : ℤ),
+        ((Finset.univ.filter fun _ : Unit => t ≤ ((R + H.omitted : ℕ) : ℤ)).card : ℝ) =
+      ∑ t ∈ Finset.Icc 1 (n : ℤ),
+        ((Finset.univ.filter fun ν : Request h d => t ≤ ((R + H.p ν : ℕ) : ℤ)).card : ℝ) +
+      Fintype.card (Request h d) * ∑ t ∈ Finset.Icc 1 (n : ℤ),
+        ((Finset.univ.filter fun ν : Request h (R - 1) =>
+          t ≤ ((R + ν.degree : ℕ) : ℤ)).card : ℝ) +
+      ∑ t ∈ Finset.Icc 1 (n : ℤ),
+        ((Finset.univ.filter fun _ : S.equations.α ⊕ S.inputs.α => t ≤ (R : ℤ)).card : ℝ) := by
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib,
+      ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun t _ => ?_
+    exact_mod_cast finrank_dormant_ph E t
+  rw [sum_card_levels_real (fun _ : Unit => R + H.omitted)
+      (fun _ => by have := H.omitted_le; omega),
+    sum_card_levels_real (fun ν : Request h d => R + H.p ν)
+      (fun ν => by have := hodge_p_le (H := H) ν; omega),
+    sum_card_levels_real (fun ν : Request h (R - 1) => R + ν.degree)
+      (fun ν => by have := ν.degree_le; omega),
+    sum_card_levels_real (fun _ : S.equations.α ⊕ S.inputs.α => R) (fun _ => by omega)] at hsum
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_unit, Fintype.card_sum, one_smul,
+    nsmul_eq_mul] at hsum
+  rw [hsum]
+  push_cast
+  ring
+
+end Sums
 
 end
 end SectionConjecture.LogBound.JointPlan.Centres
