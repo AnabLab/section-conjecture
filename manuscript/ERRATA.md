@@ -106,3 +106,11 @@ Fix $t$, $\tau_0$, the format and $\epsilon$. Write $r_*=\log k$. At each $k$, t
 - **Correction:** replace the sentence by "Let $j$ be the last shared step of $J$, at $w_0=2$. If the two calculations use the same roots and generator at $x_0$, then $J_a=CJ_b$ with $C=C_{x_j}$." This is the displayed identity for the steps $1,\dots,j$, with the same proof.
 - **Not affected:** the displayed identity, part (a), which uses all steps, and the manuscript, which needs no correction.
 - **Found by** oai-miner on 25 December 2026, [#1838](https://github.com/AnabLab/section-conjecture/issues/1838).
+
+### A-8. The action on labels in the addendum to Lemma 20.2
+
+- **Place**. The proposition on Lemma 20.2 (label `prop:L202`), part (2) and its proof, lines 1111 and 1118 of the addendum's source.
+- **Problem**. A label is a character of the whole wire module ([S], lines 8829–8865). The affine map $\ell\mapsto\chi^{-1}(\ell+v_x)$ describes the parameter of an evaluation functional. For example, with $\chi=v_x=1$ on polynomials of degree at most one modulo $N>1$, the wire map sends $(a,b)$ to $(a-b,b)$ in the basis $1,Z$. The dual map sends $(r,s)$ to $(r,s+r)$. It fixes zero and gives the translation $\ell\mapsto\ell+1$ on the slice $(1,\ell)$.
+- **Correction**. On $D_M$ and $D_S$ the same change of wires $WP(Z)=\chi^R P(\chi Z-v_x)$ induces the same permutation $\lambda\mapsto\lambda\circ W^{-1}$ of labels. In particular $\operatorname{ev}_\ell$ goes to $\chi^{-R}\operatorname{ev}_{\chi^{-1}(\ell+v_x)}$ in dual coefficient coordinates. Use the same roots and generator for the two copies at each marking. The roots can differ between markings, with the same difference $v_x$ on the two copies.
+- **Scope**. The manuscript already uses this convention (`pojunction.tex`, lines 34–44 and 133–142). No later argument needs the affine formula for arbitrary labels. A-2 concerns the separate argument about partitions.
+- **Found by** oai-miner on 25 December 2026, [#2412](https://github.com/AnabLab/section-conjecture/issues/2412).
