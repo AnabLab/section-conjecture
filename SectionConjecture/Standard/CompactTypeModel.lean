@@ -460,7 +460,57 @@ theorem NormalModel.exists_isComponentValuation_of_genus_pos [CharZero K]
     (hgu : 0 < (letI := FundamentalInequality.residueAlgebra hu
       TauCeti.genus (ResidueField O) (ResidueField u))) :
     ∃ ζ, 𝒳.IsComponentValuation ηX u ζ := by
-  sorry
+  classical
+  by_cases hui : ∃ i, u = v i
+  · obtain ⟨i, rfl⟩ := hui
+    exact hcomp i
+  push Not at hui
+  exfalso
+  let w : Option V → ValuationSubring F := fun j => j.elim u v
+  have hwinj : Function.Injective w := by
+    rintro (_ | i) (_ | j) h
+    · rfl
+    · exact absurd h (hui j)
+    · exact absurd h.symm (hui i)
+    · exact congrArg some (hinj h)
+  have hw : ∀ j, (w j).comap (algebraMap K F) = O := fun j => j.rec hu hv
+  have hwκ : ∀ j, letI := FundamentalInequality.residueAlgebra (hw j)
+      TauCeti.IsFunctionField (ResidueField O) (ResidueField (w j)) := by
+    rintro (_ | i)
+    · exact hκu
+    · exact 𝒳.isFunctionField_residueField ηX hη (hv i) (hcomp i).choose_spec
+  have hwe : ∀ j, ∀ x : F, x ≠ 0 →
+      ∃ c : K, (w j).valuation x = (w j).valuation (algebraMap K F c) :=
+    fun j => j.rec heu he
+  obtain ⟨𝒴, hcomp', hall'⟩ := NormalModel.exists_isComponentValuation_iff ηX hη hF w hw hwκ
+  have hred : IsReduced (𝒴.fibre (algebraMap O (ResidueField O))).X := by
+    refine 𝒴.isReduced_specialFibre ηX hη (fun ξ hξ => ?_) _ IsLocalRing.ker_residue
+    obtain ⟨j, hj⟩ := hall' ξ hξ
+    exact ⟨w j, hj, hwe j⟩
+  obtain ⟨C, ν, hν, -, hηC⟩ :=
+    𝒴.exists_normalization_of_components ηX hη hF hred w hwinj hw hcomp' hall'
+  have hφ : RingHom.ker (algebraMap O (ResidueField O)) = maximalIdeal O :=
+    IsLocalRing.ker_residue
+  obtain ⟨hc, hd⟩ := 𝒴.connectedSpace_fibre (algebraMap O (ResidueField O)) hφ
+  have : IsProper 𝒴.toSFT.π := inferInstanceAs (IsProper 𝒴.sch.hom)
+  have : IsProper (𝒴.fibre (algebraMap O (ResidueField O))).π := by
+    dsimp [NormalModel.fibre, SFT.baseChange]
+    infer_instance
+  have : IsReduced (𝒴.fibre (algebraMap O (ResidueField O))).X := hred
+  have : ConnectedSpace (𝒴.fibre (algebraMap O (ResidueField O))).X := hc
+  have hle := ReducedCurve.sum_h1_le hd ν hν
+  rw [𝒴.h1_specialFibre ηX hη hF hred, Fintype.sum_option] at hle
+  have hC : ∀ j, ReducedCurve.h1 (C j).toSFT = (letI := FundamentalInequality.residueAlgebra (hw j)
+      TauCeti.genus (ResidueField O) (ResidueField (w j))) := fun j => by
+    let := FundamentalInequality.residueAlgebra (hw j)
+    obtain ⟨ηv, hηv⟩ := hηC j
+    exact h1_eq_genus (C j) ηv hηv
+  simp only [hC] at hle
+  have : (letI := FundamentalInequality.residueAlgebra hu
+      TauCeti.genus (ResidueField O) (ResidueField u)) +
+      ∑ i, (letI := FundamentalInequality.residueAlgebra (hv i)
+        TauCeti.genus (ResidueField O) (ResidueField (v i))) ≤ TauCeti.genus K F := hle
+  omega
 
 /-- (Step 5 of #2313.) **The action of sums of automorphisms on the special fibre.** Let `𝒳` be a
 normal model whose components are exactly the centres of the valuations `v_i` (positive genus,
