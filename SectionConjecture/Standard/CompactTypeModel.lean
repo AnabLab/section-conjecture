@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.CurveNormalModels
+import SectionConjecture.Standard.NormalModelFibres
 import SectionConjecture.Standard.RelativePicGluing
 import SectionConjecture.Standard.ProperOfSpecialFibre
 import SectionConjecture.Standard.RelativePicZero
@@ -228,14 +229,24 @@ theorem NormalModel.geometricallyReduced [IsDiscreteValuationRing O]
     (he : ∀ ξ, 𝒳.IsComponentPoint ξ → ∃ v, 𝒳.IsComponentValuation ηX v ξ ∧
       ∀ x : F, x ≠ 0 → ∃ c : K, v.valuation x = v.valuation (algebraMap K F c)) :
     GeometricallyReduced 𝒳.toSFT.π := by
-  sorry
+  constructor
+  rw [geometrically_iff_of_commRing_of_isClosedUnderIsomorphisms]
+  intro κ _ _
+  rcases NormalModel.injective_or_ker_eq_maximalIdeal (algebraMap O κ) with h | h
+  · exact (𝒳.isReduced_connectedSpace_of_injective (algebraMap O κ) h).1
+  · exact 𝒳.isReduced_specialFibre ηX hη he (algebraMap O κ) h
 
 /-- **A normal model is geometrically connected.** `𝒳 → Spec O` has geometrically connected
 fibres: the special fibre is connected along every field over `κ(O)`
 (`NormalModel.connectedSpace_fibre`, N8), and the generic fibre `X` is geometrically connected. -/
 theorem NormalModel.geometricallyConnected [IsDiscreteValuationRing O] (𝒳 : X.NormalModel O) :
     GeometricallyConnected 𝒳.toSFT.π := by
-  sorry
+  constructor
+  rw [geometrically_iff_of_commRing_of_isClosedUnderIsomorphisms]
+  intro κ _ _
+  rcases NormalModel.injective_or_ker_eq_maximalIdeal (algebraMap O κ) with h | h
+  · exact (𝒳.isReduced_connectedSpace_of_injective (algebraMap O κ) h).2
+  · exact (𝒳.connectedSpace_fibre (algebraMap O κ) h).1
 
 /-- **The generic fibre of a normal model is smooth.** `RelPic.genericFibre`, the base change of
 `𝒳` to the fraction field `FractionRing O`, is smooth: it is isomorphic to `X` base changed along
@@ -251,7 +262,16 @@ field). -/
 theorem NormalModel.topologicalKrullDim_fiber_le [IsDiscreteValuationRing O]
     (𝒳 : X.NormalModel O) (t : Spec (.of O)) :
     topologicalKrullDim (𝒳.toSFT.π.fiber t) ≤ 1 := by
-  sorry
+  let φ := (Spec.preimage ((Spec (.of O)).fromSpecResidueField t)).hom
+  have hφ : Spec.map (CommRingCat.ofHom φ) = (Spec (.of O)).fromSpecResidueField t :=
+    Spec.map_preimage _
+  have hd : topologicalKrullDim (𝒳.fibre φ).X = 1 :=
+    (NormalModel.injective_or_ker_eq_maximalIdeal φ).elim
+      (𝒳.topologicalKrullDim_fibre_eq_one_of_injective φ)
+      (fun h ↦ (𝒳.connectedSpace_fibre φ h).2)
+  change topologicalKrullDim (pullback 𝒳.sch.hom (Spec.map (CommRingCat.ofHom φ)) : Scheme) = 1 at hd
+  rw [hφ] at hd
+  exact hd.le
 
 /-- **A normal model with reduced special fibre has a section** over a henselian base with
 algebraically closed residue field.
@@ -266,7 +286,9 @@ theorem NormalModel.exists_section [IsDiscreteValuationRing O] [HenselianLocalRi
     [IsAlgClosed (ResidueField O)] (𝒳 : X.NormalModel O)
     (hred : IsReduced (𝒳.fibre (algebraMap O (ResidueField O))).X) :
     Nonempty (SFT.base _ ⟶ 𝒳.toSFT) := by
-  sorry
+  obtain ⟨U, hp, hU⟩ := 𝒳.exists_open_smooth_specialFibre hred
+  obtain ⟨s, hs⟩ := NormalModel.exists_section_of_smooth_closedFibre (U.ι ≫ 𝒳.sch.hom) hp hU
+  exact ⟨⟨s ≫ U.ι, (Category.assoc _ _ _).trans hs⟩⟩
 
 /-- **The Euler characteristic of the generic fibre of a normal model** is `1 − g`, where `g` is the
 genus of the function field `F` of `X`: the base change of `𝒳` along `O → K` is `X` (through
