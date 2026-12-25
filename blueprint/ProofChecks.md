@@ -92,6 +92,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Comparison`](../SectionConjecture/LogBound/Comparison.lean) · [`RankTable`](../SectionConjecture/LogBound/RankTable.lean) · [`Numerical`](../SectionConjecture/LogBound/Numerical.lean) · [`Obstruction`](../SectionConjecture/LogBound/Obstruction.lean)
 
+### §§14–21 · [Which digit operations preserve a marked reading?](Proof-MarkedDigits.md)
+
+[A cleared isogeny and the measured moving lattice](Proof-ColdQuotient.md) · [trmark](../manuscript/trmark.tex) · [basischange](../manuscript/basischange.tex) · [trcal](../manuscript/trcal.tex)
+
 ### §§14, 17, 21 and 23.8 · [How the two profiles measure the supplied grid](Proof-ProbeGrids.md)
 
 [trperiod](../manuscript/trperiod.tex) · [pometric](../manuscript/pometric.tex) · [trsync](../manuscript/trsync.tex)
