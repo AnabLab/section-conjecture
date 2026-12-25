@@ -302,7 +302,25 @@ theorem NormalModel.euler_genericFibre [IsDiscreteValuationRing O] (𝒳 : X.Nor
     (RingSh.free (𝒳.toSFT.baseChange (Spec.map (CommRingCat.ofHom (algebraMap O K)))).X.𝒪
         Unit).euler (𝒳.toSFT.baseChange (Spec.map (CommRingCat.ofHom (algebraMap O K)))).π =
       1 - (TauCeti.genus K F : ℤ) := by
-  sorry
+  let G := (genericFibre O).obj 𝒳.sch
+  have hw : 𝒳.generic.hom.left ≫ X.toOver.hom = G.hom := Over.w 𝒳.generic.hom
+  have : IsIso 𝒳.generic.hom.left := inferInstanceAs (IsIso ((Over.forget _).map 𝒳.generic.hom))
+  have : IsIso 𝒳.generic.inv.left := inferInstanceAs (IsIso ((Over.forget _).map 𝒳.generic.inv))
+  have : Smooth G.hom := hw ▸ inferInstance
+  have : IsProper G.hom := hw ▸ inferInstance
+  have : GeometricallyIntegral G.hom :=
+    MorphismProperty.IsStableUnderBaseChange.of_isPullback (P := @GeometricallyIntegral)
+      (IsPullback.of_horiz_isIso ⟨by rw [hw, Category.comp_id]⟩) inferInstance
+  let C' : SmoothProjCurve K :=
+    { toOver := G
+      dim_eq_one := ((Scheme.homeoOfIso ((Over.forget _).mapIso 𝒳.generic)).isHomeomorph
+        |>.topologicalKrullDim_eq).trans X.dim_eq_one }
+  have hη' : Flat (ηX ≫ 𝒳.generic.inv).left ∧ Mono (ηX ≫ 𝒳.generic.inv).left := by
+    have := hη.1
+    have := hη.2
+    rw [Over.comp_left]
+    exact ⟨inferInstance, inferInstance⟩
+  exact SmoothProjCurve.euler_eq_one_sub_genus C' (ηX ≫ 𝒳.generic.inv) hη' hF
 
 /-- **`h¹` of the special fibre of a normal model** is the genus `g` of `X`, when the special fibre
 is reduced and the residue field algebraically closed.
