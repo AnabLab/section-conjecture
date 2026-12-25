@@ -304,3 +304,32 @@ This distinction affects the finite abelian groups in the comparison, even when 
 For a concrete check take the digit interval with endpoints $0$ and $\lfloor\log_2(r^2)\rfloor$. At $K=16$ the selected raw index is $4$, giving four digits. Evaluating the same family at raw index $16$ gives eight digits. Even a single column now has order $256$ in place of $16$. The two groups admit no bijection. The same discrepancy persists at unbounded powers of four. The example tests the indexing rule alone. Multiplying all widths by an integer to accommodate a larger margin preserves the discrepancy.
 
 Consequently a catalogue condition imposed before retention can use the natural square root of the packet scale for the raw family. Alternatively one would need a compatible reduction of the higher-level data including both raw actions and the two charts. An existential compatibility witness at the larger index gives no such reduction by itself. The link to the actual continuations on the selected lifts in §10 is a further condition at the correct level.
+
+## 14. Does the correction depend on the representative?
+
+Fix a successful draw, its common label $a$, a request $\nu$ and the corresponding embedding $w$ into $\mathbb C_p$. In [trperiod 999–1013](../manuscript/trperiod.tex) the equality after specialization uses the actual sample on its prescribed sheet. The root in the formula of §12 must refer to that sample. Two separate compatibility checks are involved.
+
+**Representative of the marked event.** [Success](../SectionConjecture/LogBound/MarkedCatalogue/Display.lean) includes [Good](../SectionConjecture/LogBound/RowLaws/Conditions.lean), whose first clause gives validity for the underlying labelled draw. Apply [Packet.record](../SectionConjecture/LogBound/MarkedDraws/Readings.lean) and [MarkedAgreement.reading](../SectionConjecture/LogBound/MarkedAgreement/Actual.lean). They give a representative $j$ satisfying the predicate *Actual* for $a$, the exponent vector of $\nu$ and this $w$. The predicate includes the input, the basis, the alternative with its offset and the division equation. One can also start with the representative of the [retained branch](../SectionConjecture/LogBound/MarkedLimits/Branch.lean).
+
+Suppose $j,j'$ both realize this record. With the prescribed ground inclusion and neighbourhood guard, apply [Plan.entry_eq](../SectionConjecture/LogBound/MarkedAgreement/Matches.lean) twice, using the same algebraic centre $C_a$. In each case the input and division equations come from *Actual*. The full tuple satisfies
+$$
+ \operatorname{localEntries}(j)
+ = (w\circ C_a.\mathrm{ext}.\mathrm{toQ})\circ
+   \operatorname{entries}(C_a.g,\mathrm{level})
+ = \operatorname{localEntries}(j').
+$$
+The middle expression is the [algebraic tuple](../SectionConjecture/LogBound/MarkedJets/Matrix.lean) evaluated entry by entry. In particular projection to the group slot of any designated generator $v$ gives
+$$
+ v(\operatorname{middle}(j))=v(\operatorname{middle}(j')).
+$$
+In fact [Tuple.injective](../SectionConjecture/LogBound/Division/Tuple.lean) applies to the two local tuples because the [setup generators](../SectionConjecture/LogBound/TorusSelection/Setup.lean) generate the affine algebra. Thus the two [divided tuples](../SectionConjecture/LogBound/Division/Relift.lean) agree, including the vertical entries after the section correction. This argument compares two maps over the same original local field structure. It does not require $w\circ C_a.\mathrm{ext}.\mathrm{toQ}$ to fix every element of the algebraic closure.
+
+It follows that the corrections in §12 agree for all representatives **realizing the record**, at all occurrences with this same draw and request. No assertion of uniqueness of the representative, of the torsion marking or of a chosen root of a correction is needed. Use a common choice of the roots for repeated accesses. Mere proximity to the original point does not establish the displayed equality. If the representative is supplied existentially, retain its *Actual* witness.
+
+**Field of the arc.** The proof of the arc lemma in trperiod 779–846 uses a fixed chart and a finite alphabet in a fixed number field $F$, even though the digit sequence can vary. All arc coefficients lie in $F$. Include the image of $F$ for the designated embedding in the ground data for the packet. This is one finite extension, independent of the truncation. For every coefficient $a_m$ and for $\theta$, [Centre.on_ground](../SectionConjecture/LogBound/MarkedCentres/Receivers.lean) now gives equality of the receiver image of the algebraic coefficient and its original image in $\mathbb C_p$. Applying a ring homomorphism to the finite sum in §12 is then legitimate with exactly those values. In a reduction quantified over an arbitrary time and arbitrary series, retain this inclusion or the resulting equalities where the correction is used. An inclusion available only inside the proof of existence of the first set of choices cannot be inferred for an arbitrary later witness.
+
+To test the need for agreement of values, take $\theta=3$, $\alpha^2=2$ in $\mathbb C_3$, integers $b\ge1$ and $L\ge0$, and the polynomial
+$$
+ f(X)=3^L\alpha\big(3^b-(3-X)^b\big).
+$$
+It vanishes at zero and has constant jet $3^{L+b}\alpha$ modulo $(X-3)^b$. The two embeddings of $\mathbb Q(\alpha)$ taking $\alpha$ to the two roots preserve the same norm. Indeed $2$ is nonsquare modulo $3$, so for rational $r,s$ one has $|r+s\alpha|_3=\max(|r|_3,|s|_3)$ by reduction after scaling. The two jets have opposite nonzero values, even with arbitrarily small coefficients. A zero correction at one embedding would fail at the other for the same target. This example tests a weakened hypothesis. Fixing the coefficient field with its embedding as in §12 prevents the failure.
