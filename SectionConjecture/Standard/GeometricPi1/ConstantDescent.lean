@@ -363,21 +363,9 @@ theorem descend [IsAlgClosed k] [CharZero k] [FiniteDimensional L N] [IsGalois L
     have hVk (c : k) : algebraMap k N₀ c ∈ V := by
       rw [IsScalarTower.algebraMap_apply k L₀ N₀]; exact hVk c
     -- `g b - b` is a nonunit of `V` for all `b ∈ V`.
-    have hres (b : N₀) (hb : b ∈ V) : e g b - b ∈ V.nonunits := by
-      let P : WeilCurves.FunctionField.Place k N₀ := ⟨V, hV, hVk⟩
-      obtain ⟨c, hc⟩ := exists_sub_algebraMap_mem_nonunits P hb
-      have hgnon (y : N₀) (hy : y ∈ V.nonunits) : e g y ∈ V.nonunits := by
-        rw [ValuationSubring.mem_nonunits_iff_or] at hy ⊢
-        refine hy.imp (fun h ↦ by rw [h, map_zero]) fun h h' ↦ h ?_
-        have h2 : (e g)⁻¹ • V = V := inv_smul_eq_iff.mpr hg'.symm
-        have h3 : (e g)⁻¹ (e g y)⁻¹ ∈ V := by
-          rw [← h2]; exact ValuationSubring.smul_mem_pointwise_smul (e g)⁻¹ _ V h'
-        rw [← map_inv₀] at h3
-        rwa [← AlgEquiv.mul_apply, inv_mul_cancel] at h3
-      have h1 := hgnon _ hc
-      rw [map_sub, hgk] at h1
-      have h2 := sub_mem h1 hc
-      rwa [sub_sub_sub_cancel_right] at h2
+    have hres (b : N₀) (hb : b ∈ V) : e g b - b ∈ V.nonunits :=
+      sub_mem_nonunits_of_stabilizer hV hVk (e g : N₀ →+* N₀) (hgk g)
+        (apply_mem_iff_of_smul_eq hg') hb
     obtain ⟨W, hW⟩ := OAI.NumberTheory.Transcendence.RZ.exists_extension (algebraMap N₀ N) V
     have hWV (x : N₀) : (x : N) ∈ W ↔ x ∈ V := by rw [← hW]; rfl
     obtain ⟨u, hu, huW⟩ : ∃ u : N, (u = algebraMap L N t ∨ u = (algebraMap L N t)⁻¹) ∧ u ∈ W :=

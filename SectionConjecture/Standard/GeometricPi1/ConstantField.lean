@@ -36,6 +36,31 @@ def IsUnramifiedQuotient (k L Q : Type) [Field k] [Field L] [Algebra k L] [Group
     ∀ V : ValuationSubring N, V ≠ ⊤ → (∀ c : k, algebraMap L N (algebraMap k L c) ∈ V) →
       ∀ g : Gal(N/L), g • V = V → g = 1
 
+/-- An automorphism of a function field over an algebraically closed field `k` that stabilizes a
+place `V` acts trivially on its residue field, which is `k`. -/
+theorem sub_mem_nonunits_of_stabilizer {k N : Type} [Field k] [IsAlgClosed k] [Field N]
+    [Algebra k N] [WeilCurves.FunctionField.IsFunctionField k N] {V : ValuationSubring N}
+    (hV : V ≠ ⊤) (hVk : ∀ c : k, algebraMap k N c ∈ V) (g : N →+* N)
+    (hgk : ∀ c : k, g (algebraMap k N c) = algebraMap k N c) (hg : ∀ x, g x ∈ V ↔ x ∈ V)
+    {x : N} (hx : x ∈ V) : g x - x ∈ V.nonunits := by
+  let P : WeilCurves.FunctionField.Place k N := ⟨V, hV, hVk⟩
+  obtain ⟨c, hc⟩ := exists_sub_algebraMap_mem_nonunits P hx
+  have h1 : g (x - algebraMap k N c) ∈ V.nonunits := by
+    have hc' := hc
+    rw [ValuationSubring.mem_nonunits_iff_or] at hc' ⊢
+    refine hc'.imp (fun h ↦ by rw [h, map_zero]) fun h h' ↦ h ?_
+    rw [← map_inv₀] at h'
+    exact (hg _).mp h'
+  rw [map_sub, hgk] at h1
+  have h2 := sub_mem h1 hc
+  rwa [sub_sub_sub_cancel_right] at h2
+
+/-- `g • V = V` in terms of elements. -/
+theorem apply_mem_iff_of_smul_eq {L N : Type} [Field L] [Field N] [Algebra L N]
+    {V : ValuationSubring N} {g : Gal(N/L)} (hg : g • V = V) (x : N) : g x ∈ V ↔ x ∈ V := by
+  nth_rw 1 [← hg]
+  exact ValuationSubring.smul_mem_pointwise_smul_iff
+
 section
 
 variable {k K L₀ L : Type} [Field k] [Field K] [Field L₀] [Field L] [Algebra k K]
@@ -313,8 +338,6 @@ theorem IsUnramifiedQuotient.baseChange [CharZero k] [IsAlgClosed k] [IsAlgClose
   rw [map_one]
   refine AlgEquiv.ext fun x ↦ ?_
   change r g x = x
-  have hgV (y : N) (hy : y ∈ V) : g y ∈ V := by
-    rw [← hg]; exact ValuationSubring.smul_mem_pointwise_smul g y V hy
   by_cases hV0 : V.comap (algebraMap N₀ N) = ⊤
   · -- `V` contains `N₀`; `g` acts trivially on the residue field of `V`.
     by_contra hne
@@ -325,22 +348,11 @@ theorem IsUnramifiedQuotient.baseChange [CharZero k] [IsAlgClosed k] [IsAlgClose
       have : y ∈ V.comap (algebraMap N₀ N) := hV0 ▸ ValuationSubring.mem_top y
       exact this
     have : WeilCurves.FunctionField.IsFunctionField K N := hN.isFunctionField
-    let P : WeilCurves.FunctionField.Place K N := ⟨V, hV, hVK⟩
-    obtain ⟨c, hc⟩ := exists_sub_algebraMap_mem_nonunits P (hmem x)
-    have hgc : g (j x) - algebraMap K N c ∈ V.nonunits := by
-      have hgnon (y : N) (hy : y ∈ V.nonunits) : g y ∈ V.nonunits := by
-        rw [ValuationSubring.mem_nonunits_iff_or] at hy ⊢
-        refine hy.imp (fun h ↦ by rw [h, map_zero]) fun h h' ↦ h ?_
-        have h2 : g⁻¹ • V = V := inv_smul_eq_iff.mpr hg.symm
-        have h3 : g⁻¹ (g y)⁻¹ ∈ V := by
-          rw [← h2]; exact ValuationSubring.smul_mem_pointwise_smul g⁻¹ _ V h'
-        rw [← map_inv₀] at h3
-        rwa [← AlgEquiv.mul_apply, inv_mul_cancel] at h3
-      have h1 := hgnon _ hc
-      rwa [map_sub, IsScalarTower.algebraMap_apply K L N, AlgEquiv.commutes] at h1
     have hd : j (r g x) - j x ∈ V.nonunits := by
-      have h1 := sub_mem hgc hc
-      rwa [sub_sub_sub_cancel_right, ← hr] at h1
+      rw [hr]
+      exact sub_mem_nonunits_of_stabilizer hV hVK (g : N →+* N) (fun c ↦ by
+        rw [IsScalarTower.algebraMap_apply K L N]; exact g.commutes _)
+        (apply_mem_iff_of_smul_eq hg) (hmem x)
     have hinv : (j (r g x) - j x)⁻¹ ∈ V := by
       rw [← map_sub, ← map_inv₀]; exact hmem _
     exact ((ValuationSubring.mem_nonunits_iff_or V).mp hd).elim hsub fun h ↦ h hinv
