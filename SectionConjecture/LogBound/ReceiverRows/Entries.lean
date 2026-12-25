@@ -1,20 +1,31 @@
 import OAI.NumberTheory.Transcendence.VolumeComparison.Volume.Depth
+import OAI.NumberTheory.Transcendence.VolumeComparison.Volume.TestBound
 import SectionConjecture.LogBound.ReceiverRows.Row
 
 /-!
-# Entries of the receiver row
+# Entries and format of the receiver row
 
 Equation (20.2) (`eq:biggate5`, trmark.tex 475–478) at the finite place, as in
 trchoice.tex 108–116. An entry of the receiver row is zero, or a column scalar
 times an entry of a block of the test, evaluated at the point of the torus. If
 the slopes of the budget stay below the radii, an evaluated block is bounded by
 its offset and its pole term at the radii (`Puiseux.Guard.op_le`). The column
-scalars are bounded by their scores.
+scalars and their inverses, the entries of the right inverse, are bounded by
+their scores.
+
+The format of the row in signal units, resgrid.tex 220–231: by `TestBound`, the
+cloud lies within `tick * k * N` of the origin, the log dimension of the columns
+exceeds that of the rows by at most `N * log N`, and the square of the cloud
+radius times the log dimension is at most `R ^ 2 * N ^ 3 * (4 * log N + 1)`.
 
 * `norm_matrix_le`: bounds on these products bound the row.
-* `norm_eval_le`: an evaluated block at the finite place.
+* `norm_eval_le`: an evaluated block at a finite place.
 * `lt_of_rounded`, `depth_le_of_rounded`: slopes and depths at rounded radii.
-* `norm_le_of_scored`: the column scalars at the finite place.
+* `norm_le_of_scored`, `norm_inv_le_of_scored`: the column scalars at the
+  finite place.
+* `entrywiseNormBound_inverse`: the right inverse.
+* `exists_wall_of_mem_bank_supp`, `log_card_bands_le`,
+  `sq_mul_log_card_bands_le`: the format.
 -/
 
 namespace SectionConjecture.LogBound.ReceiverRows
@@ -114,6 +125,105 @@ theorem norm_le_of_scored [HasFullValueGroup] (T : VolumeComparison.Test M Y Q C
   have hpos : 0 < ‖w c‖ := norm_pos_iff.mpr fun h0 => hw.nonzero c (by simp [h0])
   rw [← Real.log_le_iff_le_exp hpos, le_div_iff₀ ht]
   linarith [(abs_le.mp h1).2, (abs_le.mp (hs c)).2]
+
+omit [Fintype C] [Nonempty C] [Fintype J] in
+/-- **The inverse column scalars at the finite place.** If the scores are at most
+`B`, the inverse of a scalar scored at temperature `t` with tolerance `ε` has norm
+at most `exp ((B + ε) / t)`. -/
+theorem norm_inv_le_of_scored [HasFullValueGroup] (T : VolumeComparison.Test M Y Q C J K)
+    {I : Type} {u : Ultrafilter I} (D : LocalUltralimit p u) {t ε B : ℝ} (ht : 0 < t)
+    {w : C → ℂ_[p]} (hw : T.Scored (.frost .full) t ε (D.ι ∘ w)) (hs : ∀ c, |T.score c| ≤ B)
+    (c : C) : ‖(w c)⁻¹‖ ≤ Real.exp ((B + ε) / t) := by
+  have h1 := hw.bound c
+  have hn : (ValuationType.frost DenseValueField.full).v ((D.ι ∘ w) c) = ‖w c‖ :=
+    D.norm_const (w c)
+  rw [hn] at h1
+  have hpos : 0 < ‖w c‖ := norm_pos_iff.mpr fun h0 => hw.nonzero c (by simp [h0])
+  rw [norm_inv, ← Real.log_le_iff_le_exp (inv_pos.mpr hpos), Real.log_inv, le_div_iff₀ ht]
+  linarith [(abs_le.mp h1).1, (abs_le.mp (hs c)).1]
+
+omit [Fintype J] in
+/-- The right inverse of the receiver row: its entries are inverse column scalars
+or zero. -/
+theorem entrywiseNormBound_inverse (T : VolumeComparison.Test M Y Q C J K) (w : C → ℂ_[p])
+    {B : ℝ} (hB : 0 ≤ B) (h : ∀ c, ‖(w c)⁻¹‖ ≤ B) :
+    PadicSchanuel.LocalWeights.EntrywiseNormBound (inverse T w) B := by
+  refine ⟨hB, fun k i => ?_⟩
+  simp only [inverse, Matrix.of_apply]
+  split_ifs
+  · exact h _
+  · simpa using hB
+
+/-- The sites of a bank lie on the wall, within the radius of the layout. -/
+theorem exists_wall_of_mem_bank_supp (m : PortLayout) {q : Plane} (hq : q ∈ m.bank.supp) :
+    ∃ y, q = wall y ∧ |y| ≤ m.rad := by
+  obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp (m.bank_supp hq)
+  exact ⟨y, rfl, m.le_rad hy⟩
+
+omit [Fintype J] in
+/-- The log dimension of the columns of the bands. -/
+theorem log_card_bands :
+    Real.log (Fintype.card (bands M Y C).port) =
+      Y.card * Real.log (Fintype.card C) + Real.log (Fintype.card M.port) := by
+  simp only [bands, Fintype.card_prod, Fintype.card_fun, Fintype.card_coe]
+  push_cast
+  rw [Real.log_mul (by positivity) (by positivity), Real.log_pow]
+
+section Format
+
+variable [NumberField K] {T : VolumeComparison.Test M Y Q C J K} {d : Level} {N₀ : ℝ}
+  {e : J → ℕ+} {S : J → ℝ} {s : GrowthBudget K e}
+
+/-- The flag columns add at most `N * log N` to the log dimension. -/
+theorem log_card_bands_le (hr : T.TestBound d N₀ S s) :
+    Real.log (Fintype.card (bands M Y C).port) ≤
+      N₀ * Real.log N₀ + Real.log (Fintype.card M.port) := by
+  have hc : (0 : ℝ) < Fintype.card C := by exact_mod_cast Fintype.card_pos
+  have h1 : Real.log (Fintype.card C) ≤ Real.log N₀ := Real.log_le_log hc hr.cols
+  have h2 : 0 ≤ Real.log (Fintype.card C) :=
+    Real.log_nonneg (Nat.one_le_cast.mpr Fintype.card_pos)
+  have h3 : (Y.card : ℝ) * Real.log (Fintype.card C) ≤ N₀ * Real.log N₀ :=
+    mul_le_mul hr.flags h1 h2 (zero_le_one.trans hr.one)
+  rw [log_card_bands]
+  linarith
+
+/-- **The cloud in signal units.** The square of the cloud radius `tick * k * N`
+times the log dimension of the columns is at most
+`R ^ 2 * N ^ 3 * (4 * log N + 1)`: the flags contribute at most `N * log N`, and
+the modem `(R / k) ^ 2 * N / tick ^ 2` (`dim`), with `tick * k ≤ 2 * R`. -/
+theorem sq_mul_log_card_bands_le (hr : T.TestBound d N₀ S s) :
+    (d.lam * d.k * N₀) ^ 2 * Real.log (Fintype.card (bands M Y C).port) ≤
+      d.R ^ 2 * (N₀ ^ 3 * (4 * Real.log N₀ + 1)) := by
+  have hk := d.k_pos
+  have hl := d.lam_pos
+  have hN : 0 ≤ N₀ := zero_le_one.trans hr.one
+  have hlN : 0 ≤ Real.log N₀ := Real.log_nonneg hr.one
+  have hc : (0 : ℝ) < Fintype.card C := by exact_mod_cast Fintype.card_pos
+  have h1 : (Y.card : ℝ) * Real.log (Fintype.card C) ≤ N₀ * Real.log N₀ :=
+    mul_le_mul hr.flags (Real.log_le_log hc hr.cols)
+      (Real.log_nonneg (Nat.one_le_cast.mpr Fintype.card_pos)) hN
+  have h2 : d.lam * d.k ≤ 2 * d.R := by
+    have := d.lam_le
+    rw [← mul_div_assoc, le_div_iff₀ hk] at this
+    exact this
+  have e1 : (d.lam * d.k * N₀) ^ 2 * (Y.card * Real.log (Fintype.card C)) ≤
+      d.R ^ 2 * (4 * (N₀ ^ 3 * Real.log N₀)) := by
+    calc (d.lam * d.k * N₀) ^ 2 * (Y.card * Real.log (Fintype.card C))
+        ≤ (d.lam * d.k * N₀) ^ 2 * (N₀ * Real.log N₀) :=
+          mul_le_mul_of_nonneg_left h1 (by positivity)
+      _ = (d.lam * d.k) ^ 2 * (N₀ ^ 3 * Real.log N₀) := by ring
+      _ ≤ (2 * d.R) ^ 2 * (N₀ ^ 3 * Real.log N₀) := by gcongr
+      _ = d.R ^ 2 * (4 * (N₀ ^ 3 * Real.log N₀)) := by ring
+  have e2 : (d.lam * d.k * N₀) ^ 2 * Real.log (Fintype.card M.port) ≤ d.R ^ 2 * N₀ ^ 3 := by
+    calc (d.lam * d.k * N₀) ^ 2 * Real.log (Fintype.card M.port)
+        = (d.k * N₀) ^ 2 * (d.lam ^ 2 * Real.log (Fintype.card M.port)) := by ring
+      _ ≤ (d.k * N₀) ^ 2 * ((d.R / d.k) ^ 2 * N₀) :=
+          mul_le_mul_of_nonneg_left hr.dim (by positivity)
+      _ = d.R ^ 2 * N₀ ^ 3 := by field_simp
+  rw [log_card_bands]
+  nlinarith
+
+end Format
 
 end
 end SectionConjecture.LogBound.ReceiverRows

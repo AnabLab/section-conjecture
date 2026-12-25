@@ -220,12 +220,69 @@ Then `Y ^ 2 * log (card X) ≤ R ^ 2 * N ^ 3 * (4 * log N + 1)` by `rad`, `flag_
 inverse by the scores. The value is the best limit of the row (`values_eq`), or
 zero if the window has no rows.
 
-This needs further decomposition. -/
+Proof: from `Hubs.Row.abs_bestLimit_le`, `entrywiseNormBound_row`, `values_eq`,
+`ReceiverRows.norm_inv_le_of_scored`, `ReceiverRows.log_card_bands_le` and
+`ReceiverRows.sq_mul_log_card_bands_le`. -/
 theorem abs_values_le
     (hz : RowMean.safe a.s (units hk b j) a.S (c.weight u) (JointSampling.prime p)
       (z.1.1.2.comp a.ι)) (v : Fin a.n) :
     |g.values z v| ≤ (units hk b j).R * (c.weight u + 4 * a.N ^ 3 * (Real.log a.N + 1)) := by
-  sorry
+  have hr := a.bounded v
+  have hR := (units hk b j).R_pos
+  have hA : (1 : ℝ) ≤ c.weight u := g.one
+  have hk2 : (2 : ℝ) ≤ k := hk
+  have hN : (1 : ℝ) ≤ a.N := hr.one
+  have hlN : 0 ≤ Real.log a.N := Real.log_nonneg hN
+  have hθ : 0 < c.charge b u := c.charge_pos b u
+  cases isEmpty_or_nonempty (a.Q v) with
+  | inl hQ =>
+    have h0 : g.values z v = 0 := ScoreVariables.vol_zero _ _
+    rw [h0, abs_zero]
+    positivity
+  | inr hQ =>
+    let slot := Fintype.equivFin a.J
+    rw [g.values_eq v slot slot.injective z]
+    have hE : ((units hk b j).R * a.N + c.weight u * ((units hk b j).R / k)) / c.charge b u ≤
+        (units hk b j).R * (3 * a.N + c.weight u) / c.charge b u := by
+      apply div_le_div_of_nonneg_right _ hθ.le
+      have : c.weight u * ((units hk b j).R / k) ≤ c.weight u * (units hk b j).R :=
+        mul_le_mul_of_nonneg_left (div_le_self hR.le (by linarith)) (by linarith)
+      nlinarith
+    have hS (t : UnitGrid.Torus p (Fintype.card a.J)) :
+        ∃ S : Matrix (g.row v slot z).X (g.row v slot z).D ℂ_[p],
+          (g.row v slot z).T t * S = 1 ∧ EntrywiseNormBound S
+          (Real.exp ((units hk b j).R * (3 * a.N + c.weight u) / c.charge b u)) :=
+      ⟨ReceiverRows.inverse (a.T v) (g.w v), ReceiverRows.mul_inverse _ _ _ _ _ _ _
+        (g.scalar_ne_zero v) t, ReceiverRows.entrywiseNormBound_inverse _ _ (Real.exp_pos _).le
+        fun c' => (ReceiverRows.norm_inv_le_of_scored (a.T v) pool.deluge hθ (g.scored v)
+          hr.scores c').trans (Real.exp_le_exp.mpr hE)⟩
+    have hY : ∀ q ∈ (g.row v slot z).cloud.supp,
+        ∃ y, q = Schanuel.Presentation.wall y ∧
+          |y| ≤ (units hk b j).lam * (units hk b j).k * a.N := by
+      intro q hq
+      obtain ⟨y, rfl, hy⟩ :=
+        ReceiverRows.exists_wall_of_mem_bank_supp (bands (a.M v) (a.Y v) (a.C v)) hq
+      exact ⟨y, rfl, hy.trans (bands_rad_le _ _ _ hr.rad hr.flag_rad)⟩
+    have hAθ : (g.row v slot z).θ * ((units hk b j).R * (3 * a.N + c.weight u) /
+        c.charge b u) ≤ (units hk b j).R * (3 * a.N + c.weight u) :=
+      (mul_div_cancel₀ _ hθ.ne').le
+    have hH : Real.log (Fintype.card (g.row v slot z).X) ≤
+        Real.log (Fintype.card (g.row v slot z).D) + a.N * Real.log a.N := by
+      change Real.log (Fintype.card (bands (a.M v) (a.Y v) (a.C v)).port) ≤
+        Real.log (Fintype.card (a.Q v × (a.M v).port)) + _
+      rw [Fintype.card_prod, Nat.cast_mul, Real.log_mul (by positivity) (by positivity)]
+      have := ReceiverRows.log_card_bands_le hr
+      have : 0 ≤ Real.log (Fintype.card (a.Q v)) :=
+        Real.log_nonneg (Nat.one_le_cast.mpr Fintype.card_pos)
+      linarith
+    have hC := ReceiverRows.sq_mul_log_card_bands_le (M := a.M v) (Y := a.Y v) (C := a.C v) hr
+    refine (Hubs.Row.abs_bestLimit_le (g.row v slot z) hR hY
+      (fun t => g.entrywiseNormBound_row hz v slot t) hS hAθ hH hC).trans ?_
+    have h1 : a.N ≤ a.N ^ 3 := le_self_pow₀ hN (by norm_num)
+    have h2 : a.N * Real.log a.N ≤ a.N ^ 3 * Real.log a.N := mul_le_mul_of_nonneg_right h1 hlN
+    have h3 : 0 ≤ a.N ^ 3 * Real.log a.N := by positivity
+    apply mul_le_mul_of_nonneg_left _ hR.le
+    nlinarith
 
 end FrostTest
 
