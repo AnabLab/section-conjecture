@@ -1,3 +1,4 @@
+import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.FlatMono
 import SectionConjecture.Foundations.CurveNormalModel
 import SectionConjecture.Foundations.FundamentalInequality
 import SectionConjecture.Standard.NormalModelRealize
@@ -17,7 +18,10 @@ The local algebra of normal models of curves over a discrete valuation ring `O`,
 * N6.2 `NormalModel.isFunctionField_residueField`: its residue field is a function field of one
   variable over the residue field of `O`.
 * `NormalModel.eq_of_isComponentValuation` (proved): a valuation belongs to one component only.
--/
+* N1b.3b `NormalModel.isComponentPoint_iff_not_isClosed`: the generic points of the components are
+  the points of the special fibre that are not closed.
+* N1b.3c `NormalModel.isComponentValuation_of_hom`: a morphism of models preserves the valuation of
+  a component that it does not contract. -/
 
 noncomputable section
 
@@ -84,7 +88,7 @@ theorem NormalModel.exists_isComponentPoint_specializes (x : 𝒳.sch.left)
 
 end Topology
 
-/-- **Standard result.** (N6.1 of the split of S1, #1977.) Let `O` be a discrete valuation ring, `X`
+/-- (N6.1 of the split of S1, #1977.) Let `O` be a discrete valuation ring, `X`
 a smooth projective curve over its fraction field `K` with function field `F`, `𝒳` a normal model of
 `X` over `O`, and `ξ` the generic point of a component of the special fibre. Then the local ring
 `𝒪_{𝒳,ξ}` is a (discrete) valuation ring `v` of `F` with `v ∩ K = O`.
@@ -106,7 +110,7 @@ theorem NormalModel.exists_isComponentValuation [IsDiscreteValuationRing O] (�
     ∃ v : ValuationSubring F, v.comap (algebraMap K F) = O ∧ 𝒳.IsComponentValuation η v ξ := by
   sorry
 
-/-- **Standard result.** (N6.2 of the split of S1, #1977.) Let `O` be a discrete valuation ring, `X`
+/-- (N6.2 of the split of S1, #1977.) Let `O` be a discrete valuation ring, `X`
 a smooth projective curve over its fraction field `K` with function field `F`, `𝒳` a normal model of
 `X` over `O`, and `v` the valuation ring of a component of the special fibre. Then the residue field
 `κ(v)` is a function field of one variable over the residue field `κ(O)`.
@@ -127,6 +131,21 @@ theorem NormalModel.isFunctionField_residueField [IsDiscreteValuationRing O] (�
     letI := FundamentalInequality.residueAlgebra hv
     TauCeti.IsFunctionField (ResidueField O) (ResidueField v) := by
   sorry
+
+/-- The generic point `Spec F → 𝒳` of a normal model is dominant, since it is flat. -/
+theorem NormalModel.isDominant_genericPoint [IsFractionRing O K] (𝒳 : X.NormalModel O)
+    (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left) : IsDominant (𝒳.genericPoint η) := by
+  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap O K))) :=
+    Flat.SpecMap_iff.mpr
+      (RingHom.flat_algebraMap_iff.mpr (IsLocalization.flat K (nonZeroDivisors O)))
+  have : Flat (𝒳.genericPoint η) := by
+    have : IsIso 𝒳.generic.inv.left := inferInstanceAs (IsIso ((Over.forget _).map 𝒳.generic.inv))
+    have : Flat (pullback.fst 𝒳.sch.hom (Spec.map (CommRingCat.ofHom (algebraMap O K)))) :=
+      inferInstance
+    exact MorphismProperty.comp_mem @Flat _ _ hη
+      (MorphismProperty.comp_mem @Flat _ _ (inferInstanceAs (Flat 𝒳.generic.inv.left)) this)
+  have : Nonempty (Spec (.of F)) := inferInstanceAs (Nonempty (PrimeSpectrum F))
+  exact Scheme.Hom.isDominant_of_flat _
 
 /-- A morphism `Spec v → 𝒳` that extends the generic point lies over `Spec v → Spec O`. -/
 theorem NormalModel.comp_hom_eq (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOver)
@@ -190,5 +209,41 @@ theorem NormalModel.exists_hom_fibre [IsDiscreteValuationRing O] (𝒳 : X.Norma
   exact ⟨y, pullback.lift_snd _ _ hw, mono_of_mono y i,
     (congrArg (fun f => f.base (closedPoint (ResidueField v))) hfst).trans
       (congrArg φ.base (comap_closedPoint (residue v)))⟩
+
+/-- (N1b.3b of the split of S1, #1977.) A point `y` of the special fibre of a normal model is the
+generic point of a component if and only if it is not a closed point: every component of the special
+fibre has dimension `1`.
+
+Proof. The special fibre of a flat proper model of a curve is equidimensional of dimension `1`: Q.
+Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford, 2002, §4.4, Proposition 4.16. So the
+generic point of a component is not closed. Every other point `y` is a proper specialization of the
+generic point of a component (`NormalModel.exists_isComponentPoint_specializes`), which has
+dimension `1`, so `y` is closed.
+
+Searched Mathlib, TauCeti, openai/math and this repository. openai/math has dimension formulas for
+flat morphisms (`NumberTheory/Transcendence/Geo/Scheme/Radicial.lean`,
+`coheight_of_flat_locallyQuasiFinite`), and this repository N8 (`NormalModel.connectedSpace_fibre`),
+which gives the dimension of the special fibre, but not of each component. -/
+theorem NormalModel.isComponentPoint_iff_not_isClosed [IsDiscreteValuationRing O]
+    (𝒳 : X.NormalModel O) (y : 𝒳.sch.left) (hy : 𝒳.sch.hom.base y = closedPoint O) :
+    𝒳.IsComponentPoint y ↔ ¬ IsClosed {y} := by
+  sorry
+
+/-- (N1b.3c of the split of S1, #1977.) Let `c : 𝒳 → 𝒴` be a morphism of normal models of the same
+curve that is the identity on generic points. If `c` maps the generic point `ζ` of a component of
+the special fibre of `𝒳` to the generic point of a component of that of `𝒴`, then both components
+have the same valuation.
+
+Proof. Let `v` be the valuation of `ζ`, and `v'` that of `c(ζ)` (`exists_isComponentValuation`).
+Then `c` gives a local homomorphism `v' = 𝒪_{𝒴,c(ζ)} → 𝒪_{𝒳,ζ} = v` that is the identity on `F`. So
+`v'` is dominated by `v`, and valuation rings are maximal for domination (H. Matsumura, *Commutative
+Ring Theory*, Cambridge, 1986, §10): if `x ∈ v` were not in `v'`, then `x⁻¹`
+would be in the maximal ideal of `v'`, hence in that of `v`. -/
+theorem NormalModel.isComponentValuation_of_hom [IsDiscreteValuationRing O] {𝒳 𝒴 : X.NormalModel O}
+    (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left) (c : 𝒳.sch ⟶ 𝒴.sch)
+    (hc : 𝒳.genericPoint η ≫ c.left = 𝒴.genericPoint η) {v : ValuationSubring F} {ζ : 𝒳.sch.left}
+    (h : 𝒳.IsComponentValuation η v ζ) (hζ : 𝒴.IsComponentPoint (c.left.base ζ)) :
+    𝒴.IsComponentValuation η v (c.left.base ζ) := by
+  sorry
 
 end SectionConjecture.SmoothProjCurve

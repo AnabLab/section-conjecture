@@ -317,3 +317,46 @@ $$
 by triangularity and [nonzero input scales](../SectionConjecture/LogBound/JointPlan/Centres/Effects.lean). For $i=1$ just the constant occurs. Inclusion into the output jets and multiplication by the unit preserve this rank. The active step therefore loses $i$ dimensions. Outside these steps and on the dormant side the two input blocks have their original split lengths. This gives the advertised charge and in particular the lower bound. For [Constrained](../SectionConjecture/LogBound/Construction/Effects.lean) even the inclusion into the $i$-dimensional time space suffices, since the relation space for this row has dimension zero.
 
 As a finite check take $2\le R\le8$, every $1\le i\le R$, $\theta\in\{\pm1,\pm2,\pm3\}$ and $a_j=a^j$ with $a\in\{\pm1,\pm2\}$. Keep the constant and $R-1$ time columns. For each input coordinate $m$ try adding the condition that $z$ equals that coordinate. Exact rational elimination gave projected rank $i$ in all $4{,}872$ cases. In $4{,}032$ cases setting $z=0$ then raised the rank. These extra conditions illustrate the logical distinction and occur only in the check.
+
+## Obtaining a quotient test from one bounded retraction
+
+This gives an algebraic version of [the quotient minor](#the-quotient-minor) for the fields and absolute values in [QuotientTest](../SectionConjecture/LogBound/JointPlan/Quotients.lean). It works over the internal field as well. The matrix used to invert a minor need never enter a cost estimate by itself.
+
+Fix one flag step $t$, a matrix $f:K^I\to K^J$ over a field, and a matrix $r:K^J\to K^I$ satisfying
+$$
+ rf=1,\qquad r(G_t)\subset F_t.
+$$
+Suppose the entries of $r$ obey the given cost bound, an [Alcove](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/AlgebraicGeometry/ZilberPink/Availability/ScalarEstimates.lean#L24-L43). It contains the unit ball and is closed under sums and products. Here $r$ may depend on $t$.
+
+Let $B$ be the quotient map $K^I\to K^I/F_t$ expressed in any basis, with $n$ rows. Choose an ordered list $s$ of $n$ columns maximizing the absolute determinant of the selected matrix $D$. A maximum exists since the index set is finite. It is positive since the columns span the quotient. One can use [independent columns and the criterion for a nonzero determinant](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Transcendence/Shared/Rank.lean#L27-L76). Allow all lists, including repeats, so that any single-column replacement belongs to the comparison set.
+
+Write $C$ for the coordinate injection at $s$ and $A=D^{-1}B$. Then $AC=1$ and $\ker A=F_t$. For each row $i$ and column $j$, replace column $i$ of $D$ by column $j$ of $B$. [Cramer's rule](https://github.com/leanprover-community/mathlib4/blob/d13f23b723b8a846827a245b89c10fc7d3f11612/Mathlib/LinearAlgebra/Matrix/NonsingularInverse.lean#L654-L660) gives
+$$
+   |\det D|\ |A_{ij}|=|\det D[i\leftarrow B_j]|\le|\det D|.
+$$
+Thus $|A_{ij}|\le1$. Take $Q=Ar$. The entries of $Q,C$ satisfy the cost bound. The remaining checks are
+$$
+ Q(G_t)=0,\qquad \ker(Qf)=F_t,\qquad QfC=1_n.
+$$
+Take $m=l=n$ and both index embeddings equal to the identity. The rank bound follows from the target dimension. Both the selected determinant and its reciprocal equal one, including at $n=0$.
+
+**Connection with the output calculation.** Suppose $F_t=f^{-1}G_t$ and a bounded projection $\Pi_t$ onto $\operatorname{im}f$ preserves $G_t$. For any bounded left inverse $L$ of $f$, take $r=L\Pi_t$. Indeed $fr=\Pi_t$, so $fr(G_t)\subset G_t$. The left inverse $L$ need not preserve any flag. On the upper rows [the integer marker retraction](../SectionConjecture/LogBound/JointPlan/Markers.lean) gives one possible $L$ after extension of scalars and passage to the relevant polynomial bound. Apply the argument separately to both flags. The [simultaneous splitting](../SectionConjecture/LogBound/Construction/Retraction.lean) then uses the minors from all steps. This direction of deduction avoids assuming a simultaneous splitting when constructing the stepwise tests.
+
+In an exact check with every two-by-three matrix over the integers with entries from $-2$ to $2$, all $15{,}024$ of full row rank had $AC=1$ and $|A_{ij}|\le1$. There were $5{,}376$ ties among maximizing unordered pairs. In $5{,}568$ cases the first nonzero minor in lexicographic order was strictly smaller in absolute value than the maximum.
+
+## What the band bounds prove for the lift population
+
+At the geometric comparison stage [AtAmplitude](../SectionConjecture/LogBound/JointPlan/Assembly.lean) requires one population regular for the same filter as the tables. The [schedule](../SectionConjecture/LogBound/Register/Labels.lean) drops two positions to ensure $u_i=w_i^2$ exactly. The labels $w_i$ are strictly increasing. The [energy data](../SectionConjecture/LogBound/Flags/Holes.lean) supply the filter inequality $l\le\mathrm{atTop}$, so $w_i\to\infty$ along $l$.
+
+For fixed positive translation tolerance the number $s$ of the [presentation](../SectionConjecture/LogBound/DigitBlocks/Coefficients.lean) is the common [format's](../SectionConjecture/LogBound/Realization/Format.lean) level count at every label. [Wires.bounds](../SectionConjecture/LogBound/Realization/Registers.lean) gives eventually
+$$
+ \#(A_i\times B_i)=\#A_i\,\#B_i\le w_i^N.
+$$
+Here $N$ is already the exponent at the square-root label. [Fits.order](../SectionConjecture/LogBound/ScalarCopy/Depth.lean) accounts for the factor two from $\log u_i=2\log w_i$. The [column count](../SectionConjecture/LogBound/ScalarCopy/Order.lean) includes the shared columns twice because they occur in both registers. No further doubling is needed in this estimate.
+
+Consequently [SignalReadings.regular](../SectionConjecture/LogBound/SignalReadings/Lifts.lean) bounds the anchor coordinate for every lift by $t_0^2N(2(s+4))^2$. This is the register part of [Frame.regular](https://github.com/AnabLab/section-conjecture/blob/169204809b89e6940c3925966c3db7cc92aed9da/SectionConjecture/LogBound/JointPlan/Centres/Regular.lean#L46-L69). Two geometric inputs remain.
+
+* The squared distances are eventually bounded at **every** lift for all the references. Use the fixed cap bound over all charts and markings in [pojoin 47–56](../manuscript/pojoin.tex#L47-L56) and the reference speeds at the chosen time, as in [the accuracy check](Proof-PrescribedRows.md#52-fixing-the-accuracy-before-sampling). The sum of an upper bound for the distance to cold and an upper bound for the ray displacement must be squared.
+* The excluded lifts have mass tending to zero in the original law. Supply this separately, using the actual definition of the good set.
+
+A bound only on the good set and a bound on the full second moment do not imply the first condition of [Lifts.Regular](../SectionConjecture/LogBound/Realization/Lifts.lean). For instance at label $i\ge2$ give one bad lift probability $i^{-2}$ and distance $i$, and give the rest distance zero. The loss tends to zero and the second moment is one, yet the squared distance at that lift is unbounded. The uniform cap estimate is what excludes this behavior for the geometric family.
