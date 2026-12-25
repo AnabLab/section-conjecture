@@ -22,6 +22,9 @@ open AlgebraicGeometry
 
 universe u
 
+-- The proof needs files in which `CategoryTheory.catToReflQuiver` is an instance. With it, `⟶` in
+-- the statement would elaborate through `ReflQuiver.toQuiver`, and not as it does on `main`.
+attribute [-instance] CategoryTheory.catToReflQuiver in
 /-- **Standard result.** Let `f : X ⟶ S` be proper, flat and of finite presentation, with
 geometrically reduced fibres. Then the set of points `t` of `S` whose fibre `X_t` is geometrically
 connected over the residue field `κ(t)` is open and closed in `S`.
