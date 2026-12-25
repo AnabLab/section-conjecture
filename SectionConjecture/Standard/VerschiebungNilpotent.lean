@@ -1,5 +1,6 @@
 import OAI.AlgebraicGeometry.Picard.Homomorphisms.Verschiebung
 import OAI.AlgebraicGeometry.Picard.Homomorphisms.AbelianSchemes
+import SectionConjecture.AbelianVarieties.FrobeniusKernelDual
 
 /-!
 # Verschiebung on the `p`-torsion of an abelian variety of `p`-rank zero
@@ -100,6 +101,145 @@ theorem exists_iterateVerschiebung_eq_one (A : AbelianScheme (Spec (.of k)))
     ∃ N : ℕ, 0 < N ∧ ∀ (T : Over (Spec (.of k)))
       (y : T ⟶ ((abelianFrobeniusTwist p k)^[N] A).toOver),
       y ^ p = 1 → y ≫ iterateVerschiebung p k N A = 1 := by
-  sorry
+  have hS := Affine.Construction.prime_eq_zero_spec p k (CharP.cast_eq_zero k p)
+  -- `Aᵗ` has `p`-rank zero, so `F^N` kills `Aᵗ[p]`, so `p^(N-1)` kills `Ker F^N` on `A`.
+  obtain ⟨D⟩ := nonempty_dualData k A
+  let Av : AbelianScheme (Spec (.of k)) := { toOver := D.abelian }
+  have hAv : ∀ x : 𝟙_ (Over (Spec (.of k))) ⟶ Av.toOver, x ^ p = 1 → x = 1 := by
+    obtain ⟨f, hfm, hff, hfs⟩ := exists_isogeny_dualData k A D
+    have hone : Nat.card (powMonoidHom p :
+        (Over.mk (𝟙 (Spec (.of k))) ⟶ A.toOver) →* _).ker = 1 :=
+      Nat.card_eq_one_iff_unique.mpr ⟨⟨fun a b => Subtype.ext ((hA _ a.2).trans (hA _ b.2).symm)⟩,
+        ⟨⟨1, one_pow _⟩⟩⟩
+    have : Finite (powMonoidHom p : (Over.mk (𝟙 (Spec (.of k))) ⟶ A.toOver) →* _).ker :=
+      Nat.finite_of_card_ne_zero (hone ▸ one_ne_zero)
+    have h := (Nat.card_eq_one_iff_unique.mp
+      ((UnbundledIsogenyCount.Construction.isogeny_torsion_card_unbundled f p).symm.trans hone)).1
+    intro x hx
+    exact congrArg Subtype.val (Subsingleton.elim (α := (powMonoidHom p :
+      (Over.mk (𝟙 (Spec (.of k))) ⟶ D.abelian) →* _).ker) ⟨x, hx⟩ ⟨1, one_pow _⟩)
+  obtain ⟨N, hN, hF⟩ := exists_absoluteFrobeniusPow_kills_pTorsion p k Av hAv
+  have hK := AV.pow_eq_one_of_absoluteFrobenius_pow_of_dual p k A D N hF
+  -- The iterated relative Frobenius `F^n : B → B^{(p^n)}`.
+  let rF : ∀ B : AbelianScheme (Spec (.of k)), B.toOver ⟶ (abelianFrobeniusTwist p k B).toOver :=
+    fun B => Frobenius.Construction.relativeFrobenius p Fact.out hS B.toOver
+  let F : ∀ (n : ℕ) (B : AbelianScheme (Spec (.of k))),
+      B.toOver ⟶ ((abelianFrobeniusTwist p k)^[n] B).toOver := fun n =>
+    Nat.rec (motive := fun n => ∀ B : AbelianScheme (Spec (.of k)),
+        B.toOver ⟶ ((abelianFrobeniusTwist p k)^[n] B).toOver)
+      (fun B => 𝟙 _) (fun n ih B => rF B ≫ ih (abelianFrobeniusTwist p k B)) n
+  have hrFmon : ∀ B, IsMonHom (rF B) := fun B =>
+    Group.Construction.relativeFrobenius_isMonHom p Fact.out hS B.toOver
+  have hFs : ∀ n B, F (n + 1) B = rF B ≫ F n (abelianFrobeniusTwist p k B) := fun _ _ => rfl
+  have hFmon : ∀ n B, IsMonHom (F n B) := by
+    intro n
+    induction n with
+    | zero => intro B; exact inferInstanceAs (IsMonHom (𝟙 _))
+    | succ n ih =>
+      intro B
+      have := ih (abelianFrobeniusTwist p k B)
+      have := hrFmon B
+      rw [hFs]
+      exact instIsMonHomComp (rF B) (F n (abelianFrobeniusTwist p k B))
+  have hFV : ∀ n B, F n B ≫ iterateVerschiebung p k n B = (𝟙 B.toOver) ^ (p ^ n) := by
+    intro n
+    induction n with
+    | zero => intro B; exact (Category.comp_id _).trans (pow_one _).symm
+    | succ n ih =>
+      intro B
+      change (rF B ≫ F n _) ≫ (iterateVerschiebung p k n _ ≫
+        Verschiebung.Construction.verschiebung p k B.toOver) = _
+      rw [Category.assoc, ← Category.assoc (F n _), ih, MonObj.pow_comp, Category.id_comp,
+        MonObj.comp_pow, Verschiebung.Construction.frobenius_comp_verschiebung, ← pow_mul,
+        ← pow_succ']
+  have hFprop : ∀ n B, Flat (F n B).left ∧ Surjective (F n B).left ∧
+      QuasiCompact (F n B).left := by
+    intro n
+    induction n with
+    | zero => intro B; exact ⟨inferInstanceAs (Flat (𝟙 _)), inferInstanceAs (Surjective (𝟙 _)),
+        inferInstanceAs (QuasiCompact (𝟙 _))⟩
+    | succ n ih =>
+      intro B
+      obtain ⟨h1, h2, h3⟩ := ih (abelianFrobeniusTwist p k B)
+      have f1 : Flat (rF B).left :=
+        OAI.AlgebraicGeometry.Picard.Homomorphisms.Smooth.Construction.relativeFrobenius_smooth_flat
+          p Fact.out hS B.toOver
+      have f2 : Surjective (rF B).left :=
+        Properties.Construction.relativeFrobenius_surjective p Fact.out hS B.toOver
+      have f3 : IsFinite (rF B).left :=
+        Properties.Construction.relativeFrobenius_finite p Fact.out hS B.toOver
+      rw [hFs, Over.comp_left]
+      exact ⟨@Flat.comp _ _ _ _ _ f1 h1, ⟨h2.surj.comp f2.surj⟩,
+        @quasiCompact_comp _ _ _ _ _ inferInstance h3⟩
+  -- A point killed by `F^n` is killed by the absolute Frobenius `Frob^n`.
+  have hnat : ∀ (X Y : Over (Spec (.of k))) (f : X.left ⟶ Y.left) (n : ℕ),
+      absoluteFrobeniusPow p k X n ≫ f = f ≫ absoluteFrobeniusPow p k Y n := by
+    intro X Y f n
+    induction n with
+    | zero => exact (Category.id_comp f).trans (Category.comp_id f).symm
+    | succ n ih =>
+      change (_ ≫ absoluteFrobeniusPow p k X n) ≫ f = f ≫ (_ ≫ absoluteFrobeniusPow p k Y n)
+      rw [Category.assoc, ih, ← Category.assoc, ← Category.assoc,
+        Frobenius.Construction.absoluteFrobenius_naturality]
+  have hFrob : ∀ n B (T : Over (Spec (.of k))) (x : T ⟶ B.toOver), x ≫ F n B = 1 →
+      x.left ≫ absoluteFrobeniusPow p k B.toOver n =
+        (1 : T ⟶ B.toOver).left ≫ absoluteFrobeniusPow p k B.toOver n := by
+    intro n
+    induction n with
+    | zero => intro B T x hx; rw [show x = 1 from (Category.comp_id x).symm.trans hx]
+    | succ n ih =>
+      intro B T x hx
+      have e : (rF B).left ≫ Limits.pullback.fst B.toOver.hom
+          (Frobenius.Construction.absoluteFrobenius p Fact.out (Spec (.of k)) hS) =
+            Frobenius.Construction.absoluteFrobenius p Fact.out B.toOver.left
+              (Frobenius.Construction.prime_eq_zero_of_map p hS B.toOver.hom) :=
+        Frobenius.Construction.relativeFrobenius_comp_fst p Fact.out hS B.toOver
+      have key : absoluteFrobeniusPow p k B.toOver (n + 1) = (rF B).left ≫
+          absoluteFrobeniusPow p k (abelianFrobeniusTwist p k B).toOver n ≫
+            Limits.pullback.fst B.toOver.hom (Frobenius.Construction.absoluteFrobenius p Fact.out
+              (Spec (.of k)) hS) := by
+        calc absoluteFrobeniusPow p k B.toOver (n + 1)
+            = ((rF B).left ≫ Limits.pullback.fst B.toOver.hom
+                (Frobenius.Construction.absoluteFrobenius p Fact.out (Spec (.of k)) hS)) ≫
+                  absoluteFrobeniusPow p k B.toOver n := by rw [e]; rfl
+          _ = _ := by
+            refine (Category.assoc _ _ _).trans ?_
+            exact congrArg ((rF B).left ≫ ·) (hnat (abelianFrobeniusTwist p k B).toOver B.toOver
+              (Limits.pullback.fst B.toOver.hom (Frobenius.Construction.absoluteFrobenius p
+                Fact.out (Spec (.of k)) hS)) n).symm
+      have h := ih (abelianFrobeniusTwist p k B) T (x ≫ rF B) (by rw [Category.assoc]; exact hx)
+      have := hrFmon B
+      have h1 : (1 : T ⟶ (abelianFrobeniusTwist p k B).toOver) = (1 : T ⟶ B.toOver) ≫ rF B :=
+        (MonObj.one_comp _).symm
+      rw [h1] at h
+      have h' := congrArg (· ≫ Limits.pullback.fst B.toOver.hom
+        (Frobenius.Construction.absoluteFrobenius p Fact.out (Spec (.of k)) hS)) h
+      simp only [Over.comp_left, Category.assoc] at h'
+      rw [key]
+      exact h'
+  -- Descent along `F^N`: write a point of `A^{(p^N)}[p]` locally as `F^N z`.
+  refine ⟨N, hN, fun T y hy => ?_⟩
+  obtain ⟨hfl, hsu, hqc⟩ := hFprop N A
+  have := hFmon N A
+  let P : Over (Spec (.of k)) := Over.mk (Limits.pullback.fst y.left (F N A).left ≫ T.hom)
+  let π : P ⟶ T := Over.homMk (Limits.pullback.fst y.left (F N A).left) rfl
+  let z : P ⟶ A.toOver := Over.homMk (Limits.pullback.snd y.left (F N A).left) (by
+    change Limits.pullback.snd _ _ ≫ A.toOver.hom = Limits.pullback.fst _ _ ≫ T.hom
+    rw [← Over.w (F N A), ← Category.assoc, ← Limits.pullback.condition, Category.assoc,
+      Over.w y])
+  have hπz : π ≫ y = z ≫ F N A := Over.OverMorphism.ext Limits.pullback.condition
+  have : Flat π.left := inferInstanceAs (Flat (Limits.pullback.fst y.left (F N A).left))
+  have : Surjective π.left :=
+    inferInstanceAs (Surjective (Limits.pullback.fst y.left (F N A).left))
+  have : QuasiCompact π.left :=
+    inferInstanceAs (QuasiCompact (Limits.pullback.fst y.left (F N A).left))
+  have : EffectiveEpi π := GroupDescent.Construction.effectiveEpi_over_of_fpqc π
+  have hzF : (z ^ p) ≫ F N A = 1 := by
+    rw [MonObj.pow_comp, ← hπz, ← MonObj.comp_pow, hy, MonObj.comp_one]
+  have hz : (z ^ p) ^ (p ^ (N - 1)) = 1 := hK P (z ^ p) (hFrob N A P (z ^ p) hzF)
+  rw [← pow_mul, ← pow_succ', Nat.sub_add_cancel hN] at hz
+  apply (cancel_epi π).mp
+  rw [← Category.assoc, hπz, Category.assoc, hFV, MonObj.comp_pow, Category.comp_id, hz,
+    MonObj.comp_one]
 
 end SectionConjecture.Standard

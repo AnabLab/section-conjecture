@@ -1,8 +1,10 @@
+import SectionConjecture.PartI.LocalLevelEdge
 import SectionConjecture.PartI.LocalPairing
 import SectionConjecture.PartI.MetroClassesLim
 import SectionConjecture.PartI.MetroIndex
 import SectionConjecture.PartI.PermutationLevels
 import SectionConjecture.PartI.RatPermSpec
+import SectionConjecture.PartI.SplitFactor
 import SectionConjecture.Standard.CohomologyRationalization
 import SectionConjecture.Standard.HochschildSerreCupRational
 import SectionConjecture.Standard.OrbitShapiroFinrank
@@ -42,9 +44,19 @@ extension `k` of `ℚ_p`, `P ≤ Γ` is open of finite index, and the coefficien
   localization of a global class modulo `F²` (Poitou–Tate on the middle piece). It reduces to
   classes that come from integral ones (`exists_spec_sub_eq_inflH2`), by
   `Standard.exists_pow_smul_eq_cohomologySpecialization`, and these to two steps:
-  * `exists_sub_intInflH2_eq_pow_smul_of_orthogonal` (`sorry`): Poitou–Tate at the finite levels
-    `ℤ/p^m`. Some `p^a Y − loc X` agrees with an integral inflated class (`intInflH2`) modulo
-    `p^m`, for every `m`.
+  * `exists_sub_intInflH2_eq_pow_smul_of_orthogonal`: Poitou–Tate at the finite levels `ℤ/p^m`.
+    Some `p^a Y − loc X` agrees with an integral inflated class (`intInflH2`) modulo `p^m`, for
+    every `m`. It follows from three steps, stated with the local edge classes
+    `localLevelEdgeMod` of `LocalLevelEdge.lean` and the dot product at level `m`
+    (`levelDotPairing`, `SplitFactor.lean`):
+    * `exists_pow_smul_levelDot_cup_eq_zero_of_orthogonal` (`sorry`): a power of `p` that does
+      not depend on `m` makes the reductions of `Y` orthogonal to the localizations of all
+      classes of geometric degree zero at level `m`.
+    * `exists_localLevelEdgeMod_sub_eq_zero_of_forall_levelDot_cup_eq_zero` (`sorry`):
+      Poitou–Tate for the finite modules `H¹(Δ, ℤ/p^m[Γ/P](1))`. Then `Y − loc X` has zero edge
+      classes at every level, for an integral global `X`.
+    * `exists_sub_intInflH2_eq_pow_smul_of_localLevelEdgeMod_eq_zero` (`sorry`): a class with
+      zero edge class at level `m` is integrally inflated modulo `p^m`.
   * `exists_inflH2_eq_of_forall_sub_intInflH2_eq_pow_smul` (`sorry`): a class that is integrally
     inflated modulo every `p^m` is rationally inflated.
 -/
@@ -729,6 +741,39 @@ theorem exists_inflH2_eq_of_forall_sub_intInflH2_eq_pow_smul (hF : IsCurveFuncti
       (inflH2 p s χ π k ι P).hom u := by
   sorry
 
+/-- **A class with zero edge classes at level `m` is integrally inflated modulo `p^m`** (draft §5,
+splitglobal.tex l.338–346, the bottom graded piece). Let `Y ∈ H²(Π_v, ℤ_p[Γ/P](1))` restrict to
+zero on `Δ`, and let the edge class of its reduction modulo `p^m` vanish (`localLevelEdgeMod`).
+Then `Y ≡ infl z` modulo `p^m` for some `z ∈ H²(G_k, ℤ_p[Γ/PT](1))` (`intInflH2`).
+
+Proof sketch. As `Δ` is centre-free (`center_geomProP_eq_bot`), the reduction of `Y` lies in
+`H²(Π_v, M)₁`, `M = ℤ/p^m[Γ/P](1)` (`res_geomKernel_eq_zero`), so it is inflated from
+`H²(Π_v ⧸ incl(Δ), M^Δ)` (`Foundations.HochschildSerre.edge_eq_zero_iff`). Here
+`Π_v ⧸ incl(Δ) = G_k`, and `Δ` acts on `Γ/P` by translations by `T`, whose orbits are the fibres
+of `Γ/P → Γ/PT`, with trivial twist. So `M^Δ = ℤ/p^m[Γ/PT](1)`, pulled back along
+`Γ/P → Γ/PT` as in `intInflCoeff`. Since `cd_p G_k = 2`
+(`Standard.subsingleton_continuousCohomology_padic`), the maps
+`H²(G_k, ℤ/p^{m'}[Γ/PT](1)) → H²(G_k, ℤ/p^m[Γ/PT](1))` are onto, so the class lifts to a
+compatible system and then to `z ∈ H²(G_k, ℤ_p[Γ/PT](1))`
+(`Standard.exists_map_eq_of_isInverseLimit`). Then `Y − infl z` reduces to zero modulo `p^m`, so
+it is divisible by `p^m`: the sequence `0 → ℤ_p[Γ/P](1) → ℤ_p[Γ/P](1) → ℤ/p^m[Γ/P](1) → 0`
+(multiplication by `p^m`, then reduction) is exact on continuous cochains, as the reduction has a
+continuous section, so its cohomology sequence is exact. -/
+theorem exists_sub_intInflH2_eq_pow_smul_of_localLevelEdgeMod_eq_zero
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) (hρ : Continuous ρ)
+    (hχ : Continuous χ) (hπc : Continuous π) (P : Subgroup (Gamma ρ))
+    (hP : IsOpen (P : Set (Gamma ρ))) [Finite (Gamma ρ ⧸ P)]
+    [CompactSpace (OuterPullback (localOuter p π k ι (ρ := ρ)))]
+    [TotallyDisconnectedSpace (OuterPullback (localOuter p π k ι (ρ := ρ)))] (m : ℕ)
+    (Y : continuousCohomology 2 (TopRep.res (localToGlobal (ρ := ρ) p π k ι)
+      (twistPermRep p s χ P)))
+    (hY : ContinuousCohomology.map (OuterPullback.inclHom (localOuter p π k ι (ρ := ρ)))
+      (X := TopRep.res (localToGlobal (ρ := ρ) p π k ι) (twistPermRep p s χ P)) (𝟙 _) 2 Y = 0)
+    (he : localLevelEdgeMod (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m hρ hχ hP
+      (hπc.comp (Standard.decompHom ι).continuous) Y = 0) :
+    ∃ z W, Y - (intInflH2 p s χ π k ι P).hom z = (p : ℤ_[p]) ^ m • W := by
+  sorry
+
 end LocalInflation
 
 /-- The step from `exists_sub_eq_inflH2` and `cup_inflH2_eq_zero` to
@@ -764,6 +809,133 @@ variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F] [CharZer
   (k : Type) [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [Algebra K k]
   (ι : Kbar K F →ₐ[K] AlgebraicClosure k)
 
+/-- **A uniform power of `p` makes the reductions orthogonal at every finite level** (draft §5,
+splitglobal.tex l.331–333 and l.362–369). Let `Y ∈ H²(Π_v, ℤ_p[Γ/P](1))` be integral, and let
+`y = Y ⊗ 1` restrict to zero on `Δ` and be orthogonal, for the cup product of the dot product, to
+the localizations of all global classes. Then for some `a`, `p^a Y` restricts to zero on `Δ`
+integrally, and for every `m` its reduction modulo `p^m` is orthogonal, for the dot product at
+level `m` (`levelDotPairing`), to the localizations of all classes of geometric degree zero in
+`H²(Π, ℤ/p^m[Γ/P](1))`, not only to those of the reductions of integral classes.
+
+Proof sketch. Some `p^b Y` restricts to zero on `Δ`
+(`Standard.exists_pow_smul_eq_zero_of_cohomologySpecialization_eq_zero`; specialization commutes
+with restriction, `cohomologySpecialization_map`). For an integral global class `X''` of
+geometric degree zero, `p^b Y ⌣ loc X''` lies in `H⁴(Π_v, ℤ_p(2)) ≅ ℤ_p` ("The trace exists also
+over `ℤ_p`", l.333), which is torsion free, and it vanishes rationally, so it vanishes, and so
+does its reduction, the cup product at level `m`. A class `X'` of geometric degree zero at level
+`m` need not lift to `ℤ_p`. Its edge class lies in `H¹(G_{K,S}, A_m)`,
+`A_m = H¹(Δ, ℤ/p^m[Γ/P](1))`, and the obstruction to lifting it to `H¹(G_{K,S}, lim_{m'} A_{m'})`
+lies in `H²(G_{K,S}, lim_{m'} A_{m'})`, which is finitely generated over `ℤ_p` (l.366–369;
+J. Tate, *Relations between K₂ and Galois cohomology*, Invent. Math. 36 (1976), 257–274, §2). So
+a power `p^e` that does not depend on `m` kills it, and `p^e` times the edge class of `X'` is the
+edge class of an integral class `X''` of geometric degree zero (`exists_levelEdgeMod_eq`). Then
+`p^e X'` minus the reduction of `X''` has zero edge class, so it is inflated from `G_{K,S}`
+(`Foundations.HochschildSerre.edge_eq_zero_iff`). Its localization is inflated from `G_k`, and
+pairs to zero with the reduction of `p^b Y` because filtration three vanishes
+(`Standard.cup_inflation_eq_zero_of_restriction_eq_zero`). So `a = b + e` works. -/
+theorem exists_pow_smul_levelDot_cup_eq_zero_of_orthogonal (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F)
+    (hp : Odd p) (hpS : p ∈ S) (s : AbelianSplitting ρ)
+    (χ : PartI.GalS K (Kbar K F) (S : Set ℕ) →* ℤ_[p]ˣ) (hρ : Continuous ρ) (hχ : Continuous χ)
+    (hπ : ρ.comp ((Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom.comp
+      (pi1Res K F)) = outerPi1 K F p)
+    (hcyc : ∀ g, χ ((Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom g) =
+      cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
+    (hk : IntermediateField.adjoin ℚ_[p] (Set.range (algebraMap K k)) = ⊤)
+    (n : ℕ) (H : Subgroup (tateImage ρ)) (hH : IsOpen (H : Set (tateImage ρ)))
+    (hP : IsOpen (PartI.affineLevel (tateImageAction ρ) (p ^ n) H : Set (Gamma ρ)))
+    [Finite (Gamma ρ ⧸ PartI.affineLevel (tateImageAction ρ) (p ^ n) H)] :
+    let π := (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom
+    let P := PartI.affineLevel (tateImageAction ρ) (p ^ n) H
+    let v := localToGlobal (ρ := ρ) p π k ι
+    let M := ratPermRep p s χ P
+    let r := (ContinuousCohomology.map (OuterPullback.inclHom (localOuter p π k ι (ρ := ρ)))
+      (X := TopRep.res v M) (𝟙 _) 2).hom.toLinearMap
+    let f := (ContinuousCohomology.map (localToGlobalCont p π k ι
+      (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous) (X := M)
+        (Y := TopRep.res v M) (𝟙 _) 2).hom.toLinearMap
+    let B := ((dotPairing p s χ P).res v).cup 2 2
+    let sp := cohomologySpecialization (X := TopRep.res v (twistPermRep p s χ P))
+      (Y := TopRep.res v M) (ratPermCLM p s χ P)
+      (fun g φ ↦ ratPermCLM_equivariant p s χ P (v g) φ) 2
+    ∀ Y, r (sp Y) = 0 → (∀ x, B (sp Y) (f x) = 0) →
+      ∃ a : ℕ, ContinuousCohomology.map (OuterPullback.inclHom (localOuter p π k ι (ρ := ρ)))
+          (X := TopRep.res v (twistPermRep p s χ P)) (𝟙 _) 2 ((p : ℤ_[p]) ^ a • Y) = 0 ∧
+        ∀ (m : ℕ) (X' : continuousCohomology 2 (levelModRep p s χ P m)),
+          ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 X' = 0 →
+          ((levelDotPairing p s χ P m).res v).cup 2 2
+            (localReduceH (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m 2
+              ((p : ℤ_[p]) ^ a • Y))
+            (ContinuousCohomology.map (localToGlobalCont p π k ι
+              (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous)
+              (X := levelModRep p s χ P m) (Y := TopRep.res v (levelModRep p s χ P m))
+              (𝟙 _) 2 X') = 0 := by
+  sorry
+
+/-- **Poitou–Tate on the middle graded piece, at the finite levels** (draft §5, splitglobal.tex
+l.333–346 and l.355–372). Let `Y ∈ H²(Π_v, ℤ_p[Γ/P](1))` restrict to zero on `Δ`, and let its
+reduction modulo every `p^m` be orthogonal, for the dot product at level `m`
+(`levelDotPairing`), to the localizations of all classes of geometric degree zero in
+`H²(Π, ℤ/p^m[Γ/P](1))`. Then for some integral global class `X` of geometric degree zero,
+`Y − loc X` has zero edge class at every level `m` (`localLevelEdgeMod`).
+
+Proof sketch. Let `A_m = H¹(Δ, ℤ/p^m[Γ/P](1))`, a finite `G_{K,S}`-module
+(`Π ⧸ incl(Δ) ≅ G_{K,S}`). Poincaré duality of `Δ` and the dot product make it self-dual into
+`μ_{p^m}` (by Shapiro, the sum of the Weil pairings on the `J_n[p^m]` over the fields `L_j`). The
+edge classes at level `m` of classes of geometric degree zero are additive and compatible with
+localization (`Foundations.HochschildSerre.map_edge`), and every class of `H¹(G_{K,S}, A_m)` is
+one (`levelEdge_surjective`, `p` odd). By the multiplicativity of the Hochschild–Serre spectral
+sequence, the cup product of two classes of geometric degree zero on `Π_v` vanishes only if the
+local Tate pairing of their edge classes does, since `H⁴(Π_v, ℤ/p^m(2))` is the bidegree `(2, 2)`
+term (l.333, "Only bidegree `(2,2)` occurs"; G. Hochschild and J.-P. Serre, *Cohomology of group
+extensions*, Trans. Amer. Math. Soc. 74 (1953), 110–134). So the edge class of `Y` at level `m`
+is orthogonal to the localizations of `H¹(G_{K,S}, A_m)`, and by Poitou–Tate for the finite
+module `A_m` (J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of Number Fields*, 2nd ed.,
+(8.6.10); J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., I.4.10), extended by zero to the
+other places of `S` (l.369–372), it is the localization of a global class. These global classes
+form finite nonempty sets, compatible in `m`, so a compatible system exists, and it is the edge
+system of an integral class `X` of geometric degree zero (`exists_levelEdgeMod_eq`). Needs
+further decomposition. -/
+theorem exists_localLevelEdgeMod_sub_eq_zero_of_forall_levelDot_cup_eq_zero
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hp : Odd p) (hpS : p ∈ S) (s : AbelianSplitting ρ)
+    (χ : PartI.GalS K (Kbar K F) (S : Set ℕ) →* ℤ_[p]ˣ) (hρ : Continuous ρ) (hχ : Continuous χ)
+    (hπ : ρ.comp ((Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom.comp
+      (pi1Res K F)) = outerPi1 K F p)
+    (hcyc : ∀ g, χ ((Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom g) =
+      cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
+    (hk : IntermediateField.adjoin ℚ_[p] (Set.range (algebraMap K k)) = ⊤)
+    (n : ℕ) (H : Subgroup (tateImage ρ)) (hH : IsOpen (H : Set (tateImage ρ)))
+    (hP : IsOpen (PartI.affineLevel (tateImageAction ρ) (p ^ n) H : Set (Gamma ρ)))
+    [Finite (Gamma ρ ⧸ PartI.affineLevel (tateImageAction ρ) (p ^ n) H)]
+    [CompactSpace (OuterPullback (localOuter p
+      (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom k ι (ρ := ρ)))]
+    [TotallyDisconnectedSpace (OuterPullback (localOuter p
+      (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom k ι (ρ := ρ)))] :
+    let π := (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom
+    let P := PartI.affineLevel (tateImageAction ρ) (p ^ n) H
+    let v := localToGlobal (ρ := ρ) p π k ι
+    let fZ := (ContinuousCohomology.map (localToGlobalCont p π k ι
+      (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous)
+        (X := twistPermRep p s χ P) (Y := TopRep.res v (twistPermRep p s χ P)) (𝟙 _) 2).hom
+    ∀ Y, ContinuousCohomology.map (OuterPullback.inclHom (localOuter p π k ι (ρ := ρ)))
+          (X := TopRep.res v (twistPermRep p s χ P)) (𝟙 _) 2 Y = 0 →
+        (∀ (m : ℕ) (X' : continuousCohomology 2 (levelModRep p s χ P m)),
+          ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 X' = 0 →
+          ((levelDotPairing p s χ P m).res v).cup 2 2
+            (localReduceH (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m 2 Y)
+            (ContinuousCohomology.map (localToGlobalCont p π k ι
+              (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous)
+              (X := levelModRep p s χ P m) (Y := TopRep.res v (levelModRep p s χ P m))
+              (𝟙 _) 2 X') = 0) →
+      ∃ X : continuousCohomology 2 (twistPermRep p s χ P),
+        ContinuousCohomology.map (OuterPullback.inclHom ρ) (𝟙 _) 2 X = 0 ∧
+        ∀ m, localLevelEdgeMod (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m hρ hχ hP
+          ((Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous.comp
+            (Standard.decompHom ι).continuous) (Y - fZ X) = 0 := by
+  sorry
+
+set_option maxHeartbeats 400000 in
 /-- **Poitou–Tate on the middle graded piece, at finite levels** (draft §5, splitglobal.tex
 l.352–375). Let `Y ∈ H²(Π_v, ℤ_p[Γ/P](1))` be integral, and let `y = Y ⊗ 1` restrict to zero on
 `Δ` and be orthogonal, for the cup product of the dot product, to the localizations of all
@@ -771,26 +943,14 @@ global classes. Then for some `a` and some global integral class `X`, `p^a Y −
 congruent modulo `p^m` to an integral inflated class `infl z`, `z ∈ H²(G_k, ℤ_p[Γ/PT](1))`, for
 every `m`.
 
-Proof sketch. By the kernel half of rationalization
-(`Standard.exists_pow_smul_eq_zero_of_cohomologySpecialization_eq_zero`), some `p^b Y` restricts
-to zero on `Δ` integrally, and its cup products with the localizations of global integral classes
-of geometric degree zero are torsion. Its reductions mod `p^m` have edge classes in `H¹(G_k, A_m)`
-with `A_m = H¹(Δ, ℤ/p^m[Γ/P](1))` (`Foundations.HochschildSerre.edge`). They are compatible in
-`m` and with localization (`Foundations.HochschildSerre.map_edge`). The cup product of two classes
-of geometric degree zero is the local Tate pairing of their edge classes, for the self-duality of
-`A_m` given by Poincaré duality of `Δ` and the dot product. This is the multiplicativity of the
-Hochschild–Serre spectral sequence (G. Hochschild and J.-P. Serre, *Cohomology of group
-extensions*, Trans. Amer. Math. Soc. 74 (1953), 110–134). So, up to a power of `p` that does not
-depend on `m` (it bounds the torsion of `H²(G_{K,S}, lim_m A_m)` and of `H⁴(Π_v, ℤ_p(2))`), the
-edge class at level `m` is orthogonal to the localizations of `H¹(G_{K,S}, A_m)`. By Poitou–Tate
-for the finite module `A_m` (J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*,
-2nd ed., Theorem 8.6.10), extended by zero to the other places of `S`, it is the localization of a
-global class. These global classes form finite nonempty compatible sets, so a compatible system
-exists. It is the edge system of a global integral class `X` of geometric degree zero
-(`exists_levelEdgeMod_eq`). Then `p^a Y − loc X` has zero edge classes, so its reductions are
-inflated from `G_k` (`Foundations.HochschildSerre.edge_eq_zero_iff`). The inflated classes at
-level `m` lift to `H²(G_k, ℤ_p[Γ/PT](1))` because `cd_p G_k = 2`, and a class whose reduction
-mod `p^m` vanishes is divisible by `p^m`. Needs further decomposition. -/
+Proof: some `p^a Y` restricts to zero on `Δ` and its reductions are orthogonal at every level to
+the localizations of all classes of geometric degree zero
+(`exists_pow_smul_levelDot_cup_eq_zero_of_orthogonal`). By Poitou–Tate at the finite levels
+(`exists_localLevelEdgeMod_sub_eq_zero_of_forall_levelDot_cup_eq_zero`), `p^a Y − loc X` has
+zero edge classes for an integral global `X` of geometric degree zero, whose localization has
+geometric degree zero too, as `Δ → Π_v → Π` is the inclusion of `Δ`. So at each level it is
+integrally inflated modulo `p^m`
+(`exists_sub_intInflH2_eq_pow_smul_of_localLevelEdgeMod_eq_zero`). -/
 theorem exists_sub_intInflH2_eq_pow_smul_of_orthogonal (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F)
     (hp : Odd p) (hpS : p ∈ S) (s : AbelianSplitting ρ)
@@ -822,7 +982,38 @@ theorem exists_sub_intInflH2_eq_pow_smul_of_orthogonal (hF : IsCurveFunctionFiel
     ∀ Y, r (sp Y) = 0 → (∀ x, B (sp Y) (f x) = 0) →
       ∃ (a : ℕ) (X : continuousCohomology 2 (twistPermRep p s χ P)), ∀ m : ℕ, ∃ z W,
         (p : ℤ_[p]) ^ a • Y - fZ X - (intInflH2 p s χ π k ι P).hom z = (p : ℤ_[p]) ^ m • W := by
-  sorry
+  intro π P v M r f B sp fZ Y hr ho
+  have hπc := (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
+  have : T2Space (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+  have hloc : Continuous (localOuter p π k ι (ρ := ρ)) :=
+    hρ.comp (hπc.comp (Standard.decompHom ι).continuous)
+  have := OuterPullback.compactSpace (localOuter p π k ι (ρ := ρ)) hD hloc
+  have := OuterPullback.totallyDisconnectedSpace (localOuter p π k ι (ρ := ρ)) hD
+  obtain ⟨a, hYa, hcup⟩ := exists_pow_smul_levelDot_cup_eq_zero_of_orthogonal S p k ι hF hg hp
+    hpS s χ hρ hχ hπ hcyc hk n H hH hP Y hr ho
+  obtain ⟨X, hX, hXe⟩ := exists_localLevelEdgeMod_sub_eq_zero_of_forall_levelDot_cup_eq_zero S p
+    k ι hF hg hp hpS s χ hρ hχ hπ hcyc hk n H hH hP _ hYa hcup
+  refine ⟨a, X, fun m ↦ ?_⟩
+  -- the localization of `X` has geometric degree zero, as `Δ → Π_v → Π` is `Δ → Π`
+  have hθ : (localToGlobalCont p π k ι hπc).comp
+      (OuterPullback.inclHom (localOuter p π k ι (ρ := ρ))) =
+      (OuterPullback.inclHom ρ).comp (ContinuousMonoidHom.id _) :=
+    ContinuousMonoidHom.ext fun d ↦ OuterPullback.comap_incl ρ _ d
+  have hfZ : ContinuousCohomology.map (OuterPullback.inclHom (localOuter p π k ι (ρ := ρ)))
+      (X := TopRep.res v (twistPermRep p s χ P)) (𝟙 _) 2 (fZ X) = 0 := by
+    have h := congrArg (fun F ↦ F X) (ContinuousCohomology.map_comp
+      (localToGlobalCont p π k ι hπc) (OuterPullback.inclHom (localOuter p π k ι (ρ := ρ)))
+      (𝟙 (TopRep.res v (twistPermRep p s χ P))) (𝟙 _) 2)
+    simp only [CategoryTheory.comp_apply] at h
+    exact h.symm.trans (map_id_eq_zero_of_eq_comp (OuterPullback.inclHom ρ)
+      (ContinuousMonoidHom.id _) _ hθ (twistPermRep p s χ P) 2 X hX)
+  have hres : ContinuousCohomology.map (OuterPullback.inclHom (localOuter p π k ι (ρ := ρ)))
+      (X := TopRep.res v (twistPermRep p s χ P)) (𝟙 _) 2 ((p : ℤ_[p]) ^ a • Y - fZ X) = 0 := by
+    rw [map_sub, hYa, hfZ, sub_zero]
+  exact exists_sub_intInflH2_eq_pow_smul_of_localLevelEdgeMod_eq_zero p s χ π k ι hF hg hρ hχ hπc
+    P hP m ((p : ℤ_[p]) ^ a • Y - fZ X) hres (hXe m)
 
 set_option maxHeartbeats 400000 in
 /-- **Poitou–Tate on the middle graded piece, for integral classes** (draft §5, splitglobal.tex

@@ -178,4 +178,24 @@ theorem exists_different_le_add {k : Type} [Field k] [Algebra ℚ_[p] k]
     norm_algHom_eq σ (ρ.comp (ι.restrictScalars ℚ_[p])) x]
   exact hbound
 
+
+/-- The different bounds the norm of every element of the trace dual of the unit ball
+(draft §2, `intnorms.tex` l.66–75). -/
+theorem norm_le_rpow_of_different_le {k : Type} [Field k] [Algebra ℚ_[p] k]
+    [FiniteDimensional ℚ_[p] k] [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
+    (L : IntermediateField k ℂ_[p]) [FiniteDimensional k L] (x : L)
+    (hx : ∀ y : L, ‖(y : ℂ_[p])‖ ≤ 1 →
+      ‖algebraMap k ℂ_[p] (Algebra.trace k L (x * y))‖ ≤ 1)
+    {H : ℝ} (hH : different p k L ≤ H) :
+    ‖(x : ℂ_[p])‖ ≤ (p : ℝ) ^ H := by
+  have : FiniteDimensional ℚ_[p] L := Module.Finite.trans k L
+  let τ := IsScalarTower.toAlgHom ℚ_[p] k ℂ_[p]
+  let σ := L.val.restrictScalars ℚ_[p]
+  have hbdd := bddAbove_inverseDifferentNorms τ σ
+  have hpos := lt_csSup_of_lt hbdd (one_mem_inverseDifferentNorms τ σ) zero_lt_one
+  have hxle : ‖σ x‖ ≤ sSup (inverseDifferentNorms τ σ) :=
+    le_csSup hbdd ⟨x, hx, rfl⟩
+  have hp : 1 < (p : ℝ) := by exact_mod_cast (Fact.out : p.Prime).one_lt
+  exact hxle.trans ((Real.logb_le_iff_le_rpow hp hpos).mp hH)
+
 end SectionConjecture.CpExt
