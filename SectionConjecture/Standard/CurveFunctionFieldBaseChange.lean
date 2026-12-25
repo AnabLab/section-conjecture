@@ -13,7 +13,8 @@ them to the curves of `PartI`.
 
 Searched Mathlib, TauCeti and openai/math. Mathlib has the function field of an integral scheme
 (`Scheme.functionField`) and the morphism `Spec 𝒪_{X,ξ} → X`, but not the comparison with
-`IsCurveFunctionField` or with base change.
+`IsCurveFunctionField` or with base change. This repository has the pieces in characteristic `0`
+(roed-math, review of #2146); see the docstring of the lemma.
 -/
 
 noncomputable section
@@ -31,17 +32,20 @@ are:
 * an embedding `F_K → F` over `K` whose image generates `F` over `L`, compatible with the
   generic points: `Spec F → X_L → X` is `Spec F → Spec F_K → X`.
 
-Proof in the literature. Take `F_K = K(X)` and `η_K` the canonical morphism from the spectrum of
-the stalk at the generic point, which is flat (a localization) and a monomorphism. `X_L` is
-integral since `X` is geometrically integral, its function field is the fraction field of
-`F_K ⊗_K L`, and the generic point of `X_L` maps to that of `X`: R. Hartshorne, *Algebraic
-Geometry*, Springer GTM 52, 1977, Chapter II, Exercise 3.20 and Chapter II, §6 (function fields of
-curves); Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford, 2002, §3.2.2 (geometrically
-integral schemes and base change). Both are function fields of curves: finitely generated of
-transcendence degree `1`, and `K` (resp. `L`) is algebraically closed in them by geometric
-integrality. -/
-theorem SmoothProjCurve.exists_functionField_baseChange {K : Type} [Field K]
-    (X : SmoothProjCurve K) (L : Type) [Field L] [Algebra K L] :
+Proof from lemmas of this repository, in characteristic `0` (roed-math, review of #2146):
+* `F_K` and `η_K`: `SmoothProjCurve.exists_curveFunctionField` (`Curves/FunctionField.lean`);
+* `F := FractionRing (L ⊗[K] F_K)` is a field by `ConstantExtension.tensor_domain`
+  (`PartI/ConstantExtension.lean`), and `IsCurveFunctionField L F` is `ConstantExtension.curve`;
+* `η_L := tensorGenericPoint η_K` is flat and a monomorphism by `tensorGenericPoint_flat` and
+  `tensorGenericPoint_mono` (`PartI/DiagonalCentre.lean`); the compatibility of generic points is
+  `tensorGenericPoint_left_fst` (`PartI/TensorCentre.lean`), with `inc L F`
+  (`PartI/ConstantCharts.lean`) as `F_K → F`;
+* `adjoin L (range F_K) = ⊤` holds because `F` is the fraction field of `L ⊗[K] F_K`.
+
+Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford, 2002, §3.2.2 (geometrically integral
+schemes and base change). -/
+theorem SmoothProjCurve.exists_functionField_baseChange {K : Type} [Field K] [CharZero K]
+    (X : SmoothProjCurve K) (L : Type) [Field L] [CharZero L] [Algebra K L] :
     ∃ (FK : Type) (_ : Field FK) (_ : Algebra K FK) (F : Type) (_ : Field F) (_ : Algebra L F)
       (_ : Algebra FK F) (ηK : SAV.spec K FK ⟶ X.toOver) (ηL : SAV.spec L F ⟶ X.baseChange L),
       IsCurveFunctionField K FK ∧ IsCurveFunctionField L F ∧
