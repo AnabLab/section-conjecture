@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.Approximation
 import SectionConjecture.PartI.MetroClasses
+import SectionConjecture.Standard.TwistCohomologyFinite
 
 /-!
 # Integral cohomology with coefficients in a twist
@@ -33,7 +34,7 @@ theorem finite_continuousCohomology_twistRep (p : ℕ) [Fact p.Prime] {G : Type}
     [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [T2Space G]
     [TotallyDisconnectedSpace G] (hG : PartI.HasFinitePCohomology p G) (ψ : G →* ℤ_[p]ˣ)
     (hψ : Continuous ψ) (i : ℕ) :
-    Module.Finite ℤ_[p] (continuousCohomology i (twistRep ψ (trivialRep ℤ_[p] ℤ_[p] G))) := by
-  sorry
+    Module.Finite ℤ_[p] (continuousCohomology i (twistRep ψ (trivialRep ℤ_[p] ℤ_[p] G))) :=
+  PadicCochains.finite_continuousCohomology_twistRep_of_hasFinitePCohomology hG ψ hψ i
 
 end SectionConjecture.Standard

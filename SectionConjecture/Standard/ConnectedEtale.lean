@@ -7,6 +7,7 @@ import SectionConjecture.AbelianVarieties.TateLifting
 import SectionConjecture.AbelianVarieties.TorsionReduction
 import SectionConjecture.Foundations.CurveJacobian
 import SectionConjecture.PartI.Defect
+import SectionConjecture.Standard.RelativePicard
 
 /-!
 # The connected–étale sequence of an abelian scheme (#557, item A7)
@@ -26,8 +27,11 @@ l.15–21: the connected–étale sequence of `𝒜[p^∞]` gives `0 → L → T
 * `pRank_le_dimNat`: `f ≤ g` when `p` is the residue characteristic (proved here, from
   `AV.card_torsion_geometric_le`: the geometric special fibre has at most `p ^ g` points of
   order `p`).
-* `SmoothProjCurve.HasGoodReduction.jacobian`: a curve with good reduction over a DVR has a
-  Jacobian with good reduction.
+* `SmoothProjCurve.HasGoodReduction.jacobian` reduces good reduction of the Jacobian to
+  good reduction of `Pic⁰` of the curve. A polarization gives an isogeny from `Pic⁰` to its
+  dual, which the Albanese property identifies with the chosen Jacobian. The relative
+  Picard theorem (`JacobianExistence.exists_good_picZero`) and the sufficiency direction of
+  Néron–Ogg–Shafarevich (`hasGoodReduction_of_inertia_fixes_torsion`) remain open.
 
 Searched Mathlib, TauCeti and openai/math. openai/math has `p`-divisible groups over fields
 (`OAI/AlgebraicGeometry/GroupSchemes/`) and the Néron extension property of homomorphisms of
@@ -182,6 +186,8 @@ S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990, §9.4, P
 theorem _root_.SectionConjecture.SmoothProjCurve.HasGoodReduction.jacobian
     {X : SmoothProjCurve k} [IsDiscreteValuationRing O] (h : X.HasGoodReduction O) :
     X.jacobian.HasGoodReduction O := by
-  sorry
+  obtain ⟨𝒳⟩ := h
+  obtain ⟨C, hC, hgood, hpic⟩ := JacobianExistence.exists_good_picZero 𝒳
+  exact JacobianExistence.hasGoodReduction_jacobian_of_picZero hC hgood hpic
 
 end SectionConjecture.Standard
