@@ -665,7 +665,7 @@ theorem RepresentsZero.smooth {R : Type} [CommRing R] [IsDomain R]
   let T : Over (Spec (.of R)) := Over.mk b
   let T₀ : Over (Spec (.of R)) := Over.mk (Spec.map (CommRingCat.ofHom g) ≫ b)
   let j : T₀ ⟶ T := Over.homMk (Spec.map (CommRingCat.ofHom g)) rfl
-  let f₀ : T₀ ⟶ over 𝒥.alg := Over.homMk a e
+  let f₀ : T₀ ⟶ «over» 𝒥.alg := Over.homMk a e
   let L₀ : Lines 𝒳 T₀ := specializeLine 𝒳 f₀ P
   -- `L₀` lifts to `𝒳 ×_R T`, a Noetherian scheme of dimension at most `1`.
   have hpb := isPullback_changeParam 𝒳 j
