@@ -1,5 +1,7 @@
 # Logarithm bound (L), Parts II–III
 
+See the [mathematical checks](ProofChecks.md) for proofs of intermediate steps and their hypotheses.
+
 Numbers and labels are those of the frozen 21-14 draft and `build/traced.aux`.
 The endpoint is `SectionConjecture.logBound : OpenAIInputs → ClassicalInputs → LogBound` in
 `SectionConjecture/LogBound/Main.lean`. It depends on open lemmas for the

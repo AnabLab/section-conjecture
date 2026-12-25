@@ -339,14 +339,15 @@ class LightBuild(unittest.TestCase):
         pr = {"a": ("S.A", "theorem", "1", None), "new": ("S.A", "theorem", "3", None)}
 
         def ask(why, pr, **moved):
-            return light.objections(why, base, pr, {"S.A"}, **moved)
+            return light.objections(why, base, pr, {"S.A"}, {"S.A", "S.B"}, **moved)
         self.assertEqual(ask([], pr), [])
-        self.assertTrue(ask(["adds the open goal new"], pr))  # reviewers see a full build
-        self.assertTrue(ask(["changes theorem a"], pr))
+        self.assertEqual(ask(["adds the open goal new"], pr), [])
+        self.assertEqual(ask(["adds the open goal new", "changes theorem a"], pr), ["changes theorem a"])
         self.assertTrue(ask(["could not compare with main (x)"], pr))
         clash = {**pr, "d": ("S.A", "theorem", "9", None)}  # S.D has it too: both can't be imported
         self.assertTrue(ask([], clash))
         self.assertEqual(ask([], clash, moved={"S.D"}), [])  # main may have moved it here
+        self.assertEqual(ask([], {**pr, "d": ("S.B", "theorem", "2", None)}), [])  # main has it twice
 
 
 class QueueCompare(unittest.TestCase):
@@ -647,7 +648,9 @@ class Gate(unittest.TestCase):
 
     def test_code_owner(self):
         self.files = ["scripts/check.sh"]
+        self.assertTrue(gate.gate(1)[2].startswith("awaiting a review"))  # review-queue.py offers it
         self.verdict("bob", "approve")
+        self.assertTrue(gate.gate(1)[2].startswith("needs a code owner"))
         self.verdict("own", "approve")  # a comment is not a code owner's approval
         self.assertEqual(self.state(), "pending")
         self.reviews.append({"state": "APPROVED", "commit_id": self.HEAD, "user": {"login": "own"},
@@ -791,6 +794,10 @@ class Enqueue(unittest.TestCase):
             removed = self.pr(timelineItems={"nodes": [{"createdAt": "2026-01-01T13:00:00Z"}]})
             self.assertTrue(enqueue.skip_reason(removed))
             self.assertIsNone(enqueue.skip_reason(removed, {1}))
+            refused = {"createdAt": "2026-01-01T13:00:00Z", "reason": "invalid_merge_commit"}
+            failed = {"createdAt": "2026-01-01T12:30:00Z", "reason": "failed_checks"}
+            for events, skipped in (([refused], False), ([refused] * 3, True), ([failed, refused], True)):
+                self.assertEqual(bool(enqueue.skip_reason(self.pr(timelineItems={"nodes": events}))), skipped)
             for kw in ({"isDraft": True}, {"mergeStateStatus": "BLOCKED"},
                        {"mergeQueueEntry": {"position": 2}},
                        {"author": {"login": "eve", "__typename": "User"}}):
@@ -812,11 +819,12 @@ class Enqueue(unittest.TestCase):
         self.assertEqual([p["number"] for p in order], [7, 3, 2, 1, 4])  # 7 has waited for more than PATIENCE hours
 
     def test_plan(self):
-        def plan(ready, queued, room=9, inside=(), conflicts=()):
+        def plan(ready, queued, room=9, inside=(), conflicts=(), several=()):
             merged = []
 
             class Replay:
                 contains = staticmethod(lambda outer, inner: (inner, outer) in inside)
+                bases = staticmethod(lambda n: 1 + (n in several))
                 add = staticmethod(lambda n: not any((m, n) in conflicts for m in merged) and not merged.append(n))
             waits = list(enqueue.plan([{"number": n} for n in ready], queued, Replay, room))
             return [p["number"] for p, why in waits if not why], [p["number"] for p, why in waits if why]
@@ -825,6 +833,20 @@ class Enqueue(unittest.TestCase):
         self.assertEqual(plan([3, 1, 2], [9], room=-4), ([], [3, 1, 2]))
         self.assertEqual(plan([1, 2, 3], [9], inside={(1, 3), (2, 9)}), ([3], [1, 2]))
         self.assertEqual(plan([1, 2, 3], [9], conflicts={(9, 1), (2, 3)}), ([2], [1, 3]))
+        self.assertEqual(plan([1, 2], [9], several={1}), ([2], [1]))
+        self.assertEqual(plan([1, 2], [9], inside={(9, 1)}), ([2], [1]))  # 1 contains 9, which is in the queue
+
+    def test_ask_for_merge(self):
+        """Only one comment for each head commit."""
+        comments = []
+
+        def post(*args):
+            comments.append({"body": args[-1].removeprefix("body=")})
+        with mock.patch.object(gate, "lines", lambda path: comments), mock.patch.object(gate, "gh", post):
+            for head in ("ab", "ab", "cd", "cd"):
+                enqueue.ask_for_merge({"number": 1, "headRefOid": head})
+        self.assertEqual([c["body"].splitlines()[-1] for c in comments],
+                         ["<!-- sc-merge-main ab -->", "<!-- sc-merge-main cd -->"])
 
     def test_replay(self):
         def git(*args):
@@ -885,6 +907,37 @@ class Enqueue(unittest.TestCase):
                 with tempfile.TemporaryDirectory() as scratch, mock.patch.object(enqueue.subprocess, "run", local):
                     replay = enqueue.Replay(scratch, [1, 2], squash)
                     self.assertEqual([replay.add(1), replay.add(2)], [True, not squash])
+
+    def test_bases(self):
+        """#2 contains #1 and merges a newer main. When #1 has landed, #2 has two merge bases."""
+        def git(*args):
+            subprocess.run(["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True)
+
+        def commit(name):
+            with open(os.path.join(repo, name), "w") as f:
+                f.write("x\n")
+            git("add", name)
+            git("commit", "-q", "-m", name)
+        with tempfile.TemporaryDirectory() as repo:
+            git("init", "-q", "-b", "main")
+            commit("start")
+            git("checkout", "-q", "-b", "one")
+            commit("a")
+            git("update-ref", "refs/pull/1/head", "HEAD")
+            git("checkout", "-q", "main")
+            commit("b")
+            git("checkout", "-q", "-b", "two", "one")
+            git("merge", "-q", "--no-edit", "main")
+            git("update-ref", "refs/pull/2/head", "HEAD")
+            real = subprocess.run
+
+            def local(args, **kw):
+                return real([repo if str(a).startswith("https://") else a for a in args], **kw)
+            with tempfile.TemporaryDirectory() as scratch, mock.patch.object(enqueue.subprocess, "run", local):
+                replay = enqueue.Replay(scratch, [1, 2])
+                self.assertEqual([replay.bases(1), replay.bases(2)], [1, 1])
+                self.assertTrue(replay.add(1))
+                self.assertEqual([replay.bases(2), replay.bases(2, "refs/heads/main")], [2, 1])
 
 
 class ExtraCache(unittest.TestCase):
