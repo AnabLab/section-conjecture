@@ -1,6 +1,7 @@
 import SectionConjecture.Standard.RelativePicFunctor
 import SectionConjecture.Standard.ReducedCurvePicZero
 import OAI.NumberTheory.Transcendence.Geo.Proj.BaseChange
+import SectionConjecture.Standard.RelativeDivisorLocus
 
 /-!
 # An open chart of the relative `Pic⁰`
@@ -256,12 +257,13 @@ zero scheme `i : Z → 𝒳 ×_R T`. The points `t` of `T` over which `Z_t` is f
 `X′` form an open set `V`, and over `V` the zero scheme is a relative divisor (of degree `g` if its
 fibres over `V` have length `g`).
 
-Openness: `Z → T` is proper, the fibre dimension is upper semicontinuous on `Z`
-(EGA IV₃, 13.1.3), and the image of the closed set `Z ∖ X′_T` is closed. Over `V`: the fibres
-`𝒳_t` are reduced curves, so `σ_t` vanishes on no component and is a non-zero-divisor; by the
-fibrewise criterion (The Stacks Project, Lemma 31.19.9, Tag 062Y) `Z` is a relative effective
-Cartier divisor, flat over `V`, and finite as it is proper with finite fibres.
-Searched Mathlib and openai/math: neither has relative effective Cartier divisors. -/
+Openness: `Z → T` is proper, the points of `Z` isolated in their fibre form an open set
+(EGA IV₃, 13.1.4), and the image of its complement and of `Z ∖ X′_T` is closed. Over `V`: `Z` is
+finite, as it is proper with finite fibres. No point of a fibre `𝒳_t` is isolated, since the special
+fibre has dimension `1` and the fibres are connected, and the fibres are reduced; so `σ_t` is a
+non-zero-divisor where its zero scheme is finite. By the fibrewise criterion (The Stacks Project,
+Lemma 31.19.9, Tag 062Y) `Z` is then a relative effective Cartier divisor, flat over `V`. The
+lemmas are in `RelativeDivisorLocus.lean` and `FibrewiseCartier.lean`. -/
 theorem exists_isRelDivisor_locus [IsProjective 𝒳.π] [Flat 𝒳.π] [GeometricallyConnected 𝒳.π]
     [GeometricallyReduced 𝒳.π] [Smooth (genericFibre 𝒳).π]
     (hd : topologicalKrullDim (specialFibre 𝒳).X = 1) {T : Over (Spec (.of R))}
@@ -275,7 +277,51 @@ theorem exists_isRelDivisor_locus [IsProjective 𝒳.π] [Flat 𝒳.π] [Geometr
           (k := T.left.residueField t)
           ((i ≫ pullback.snd 𝒳.π T.hom).fiberToSpecResidueField t) 0 = g) →
         IsRelDivisor 𝒳 g (pullback.snd i (changeParam 𝒳 (restrictToι T V))) := by
-  sorry
+  have := hi.closed
+  have : IsProper 𝒳.π := IsProjective.isProper _
+  have : IsProper (i ≫ pullback.snd 𝒳.π T.hom) := inferInstance
+  obtain ⟨V, hV⟩ := Standard.FibrewiseCartier.exists_opens_mem_iff (i ≫ pullback.snd 𝒳.π T.hom)
+    ((i ≫ pullback.fst 𝒳.π T.hom) ⁻¹ᵁ smoothLocus 𝒳)
+  refine ⟨V, hV, fun g hg ↦ ?_⟩
+  -- two points of the special fibre, one a specialization of the other
+  obtain ⟨w₀, w₁, hw⟩ : ∃ w₀ w₁ : (specialFibre 𝒳).X, w₀ < w₁ := by
+    rw [← Order.krullDim_pos_iff, ← Scheme.topologicalKrullDim_eq, hd]
+    exact zero_lt_one
+  let j := pullback.fst 𝒳.π (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))
+  have : IsClosedImmersion (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))) :=
+    IsClosedImmersion.spec_of_surjective _ IsLocalRing.residue_surjective
+  have hj : IsClosedImmersion j := inferInstance
+  have hjπ (w : (specialFibre 𝒳).X) : 𝒳.π (j w) = IsLocalRing.closedPoint R :=
+    (congr($(pullback.condition (f := 𝒳.π)
+      (g := Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))) w)).trans
+      (IsLocalRing.PrimeSpectrum.comap_residue R _)
+  -- the zero scheme over `V`
+  let c := changeParam 𝒳 (restrictToι T V)
+  have sqc := isPullback_changeParam 𝒳 (restrictToι T V)
+  have sqi : IsPullback (pullback.fst i c) (pullback.snd i c) i c := .of_hasPullback i c
+  have sq := sqi.paste_vert sqc
+  have hσ := hi.pull sqi
+  have hfin (t : (restrictTo T V).left) : IsFinite
+      ((pullback.snd i c ≫ pullback.snd 𝒳.π (restrictTo T V).hom).fiberToSpecResidueField t) :=
+    MorphismProperty.of_isPullback (isPullback_fiberToSpecResidueField_of_isPullback sq t)
+      ((hV _).mp t.2).1
+  have : IsProper (pullback.snd i c ≫ pullback.snd 𝒳.π (restrictTo T V).hom) :=
+    MorphismProperty.of_isPullback sq inferInstance
+  have hqf : LocallyQuasiFinite (pullback.snd i c ≫ pullback.snd 𝒳.π (restrictTo T V).hom) :=
+    locallyQuasiFinite_iff_isFinite_fiber.mpr hfin
+  have key := Standard.FibrewiseCartier.isRegular_and_flat_of_locallyQuasiFinite
+    (IsPullback.of_hasPullback 𝒳.π (restrictTo T V).hom) (hw.le.map j.continuous)
+    (fun e ↦ hw.ne' (hj.isClosedEmbedding.injective e)) (hjπ _) (hjπ _) hσ
+  refine ⟨⟨_, _, hM.pull c, key.1, hσ⟩, key.2, .of_isProper_of_locallyQuasiFinite _, fun t ↦ ?_,
+    fun z ↦ ?_⟩
+  · exact (Standard.FibrewiseCartier.h_fiber_of_isPullback sq t 0).trans (hg _ t.2)
+  · have h : pullback.snd i c ≫ pullback.fst 𝒳.π (restrictTo T V).hom =
+        pullback.fst i c ≫ i ≫ pullback.fst 𝒳.π T.hom := by
+      rw [← changeParam_fst 𝒳 (restrictToι T V), ← sqi.w_assoc]
+    rw [h]
+    refine ((hV _).mp (pullback.snd 𝒳.π (restrictTo T V).hom (pullback.snd i c z)).2).2
+      (pullback.fst i c z) ?_
+    exact congr($(sq.w) z)
 
 /-- (Piece (b5) of `RelPic.exists_isOpenChart`.) Under the hypotheses of
 `RelPic.exists_isOpenChart` (a strictly henselian `R`, and `h¹(𝒪_{X_s}) = Σ_v h¹(𝒪_{C_v})`), there
