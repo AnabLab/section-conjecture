@@ -227,7 +227,7 @@ theorem IsRelDivisor.of_isPullback {S : Scheme.{0}} {𝒳 : SFT S} {g : ℕ} {T 
     exact this
 
 /-- **Relative divisors lift along Artinian thickenings** `Spec B₀ → Spec B` over `S`
-(`CartierLifting.exists_lift`): every relative divisor of degree `g` over `B₀` is the restriction
+(`CartierLifting.exists_lift`): every relative divisor of degree `n` over `B₀` is the restriction
 of one over `B`. -/
 theorem IsRelDivisor.exists_lift {S : Scheme.{0}} {𝒳 : SFT S} [IsProper 𝒳.π] [Flat 𝒳.π] {n : ℕ}
     {B B₀ : Type} [CommRing B] [CommRing B₀] [IsLocalRing B] [IsArtinianRing B] [Nontrivial B₀]

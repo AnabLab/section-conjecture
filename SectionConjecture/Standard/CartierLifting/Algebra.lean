@@ -211,7 +211,7 @@ theorem isRegular_baseChange {R A₀ A D P O : Type u} [CommRing R] [CommRing A�
     have h2 : Algebra.IsPushout A₀ A P N := .symm inferInstance
     exact .symm ((Algebra.IsPushout.comp_iff (T' := N) (S' := P) R A₀ D).mpr h2)
   have : Module.Flat R (A ⧸ Ideal.span {f}) := hfl
-  have key := OAI.ArithmeticGeometry.Models.SpreadingOut.FiberRegularity.Construction.tensor_mul_injective_of_flat_quotient R A D f hf.left
+  have key := tensor_mul_injective_of_flat_quotient R A D f hf.left
   let e := Algebra.IsPushout.equiv R D A N
   have he : e (1 ⊗ₜ f) = 1 ⊗ₜ f := by
     rw [Algebra.IsPushout.equiv_tmul, map_one, one_mul]; rfl
