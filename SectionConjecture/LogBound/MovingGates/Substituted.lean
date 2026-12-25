@@ -23,7 +23,8 @@ item 1, l.47–60). Here this is done for the moving leaf gates, for any substit
   matching of the two calculations (`trmark.tex` l.257–267 and 321–334); the identity of their
   evaluations at the designated prime is analytic and is proved with the evaluation of the rows;
 * so the substituted gate is stored over every number field containing the coefficients of the
-  markings and of the series `U j` (`stored_gate_subst`).
+  markings and of the series `U j` (`stored_gate_subst`), with one price for all labels
+  (`stored_gate_subst_allLabels`).
 
 The actual arguments and the bounds for their coefficients (Section `arc2`) are supplied where
 the rows are assembled.
@@ -247,6 +248,51 @@ theorem Lights.subst (hγ : Lights w e j₀ γ) (hs : s.Fits e e' j₀ w w') :
     Lights w' e' (s.ι j₀) fun i => substMarking s (γ i) ((hγ i).2.rooted s hs.kept) :=
   fun i => ⟨(hγ i).1.subst hs _, (hγ i).2.subst hs _⟩
 
+/-- **The budget of the substituted moving leaf gate, for all labels at once.** As
+`stored_gate_subst`, with one price `f` for every label type `L`, every action `ρ` and all label
+permutations `shear` (`stored_gate_allLabels`): the substituted markings do not depend on the
+labels. -/
+theorem stored_gate_subst_allLabels (hγ : Lights w e j₀ γ) (hs : s.Fits e e' j₀ w w') (C₁ : ℕ) :
+    ∃ f : Fare, ∀ {L : Type} [Fintype L] [DecidableEq L] (ρ : M.G → Equiv.Perm L)
+      (shear : Fin (n + 1) → Equiv.Perm L) (D : ℕ) {K : Type} [Field K] [NumberField K]
+      (φ : K →+* qbar), (∀ i y j, (γ i y).coeff j ∈ Set.range φ) →
+      (∀ j ∈ s.moved, ∀ a, (s.U j).coeff a ∈ Set.range φ) →
+      ∀ (b : Option Nat.Primes → ℝ) (nn : ∀ p, 0 ≤ b p) (sm : Summable b),
+        (∀ v : Emb qbar, f.2 v ≤ b v.base) →
+        FullRows.Stored φ
+          (paid (mint w' φ b nn sm) e' (s.ι j₀) (2 * (30 * n * ((C₁ + 1) * D)) + f.1))
+          (gate HahnSeries.C ρ D (C₁ * D) shear
+            fun i => substMarking s (γ i) ((hγ i).2.rooted s hs.kept)) := by
+  obtain ⟨f, hf⟩ := stored_gate_allLabels (hγ.subst hs) C₁
+  refine ⟨f, fun {L} _ _ ρ shear D K _ _ φ hφ hU b nn sm top =>
+    hf ρ shear D φ (fun i y j => ?_) b nn sm top⟩
+  exact RingHom.mem_range.mp (s.coeff_run_mem φ.range
+    (fun a => RingHom.mem_range.mpr (hφ i y a))
+    (fun j hj a => RingHom.mem_range.mpr (hU j hj a)) j)
+
+/-- **The budget of the substituted gate keeping zero slopes, for all labels at once.** As
+`stored_gate_subst_zero`, with one price `f` for every label type `L`, every action `ρ` and all
+label permutations `shear` (`stored_gate_zero_allLabels`). -/
+theorem stored_gate_subst_zero_allLabels (hγ : Lights w e j₀ γ) (hs : s.Fits e e' j₀ w w')
+    (C₁ : ℕ) (T : Option Nat.Primes → Finset J')
+    (hz : ∀ v : Emb qbar, ∀ j ∈ T v.base, w'.h v j = 0) (h₀ : ∀ p, s.ι j₀ ∉ T p) :
+    ∃ f : Fare, ∀ {L : Type} [Fintype L] [DecidableEq L] (ρ : M.G → Equiv.Perm L)
+      (shear : Fin (n + 1) → Equiv.Perm L) (D : ℕ) {K : Type} [Field K] [NumberField K]
+      (φ : K →+* qbar), (∀ i y j, (γ i y).coeff j ∈ Set.range φ) →
+      (∀ j ∈ s.moved, ∀ a, (s.U j).coeff a ∈ Set.range φ) →
+      ∀ (b : Option Nat.Primes → ℝ) (nn : ∀ p, 0 ≤ b p) (sm : Summable b),
+        (∀ v : Emb qbar, f.2 v ≤ b v.base) →
+        FullRows.Stored φ
+          (paidZero (mint w' φ b nn sm) e' (s.ι j₀) (2 * (30 * n * ((C₁ + 1) * D)) + f.1) T)
+          (gate HahnSeries.C ρ D (C₁ * D) shear
+            fun i => substMarking s (γ i) ((hγ i).2.rooted s hs.kept)) := by
+  obtain ⟨f, hf⟩ := stored_gate_zero_allLabels (hγ.subst hs) C₁ T hz h₀
+  refine ⟨f, fun {L} _ _ ρ shear D K _ _ φ hφ hU b nn sm top =>
+    hf ρ shear D φ (fun i y j => ?_) b nn sm top⟩
+  exact RingHom.mem_range.mp (s.coeff_run_mem φ.range
+    (fun a => RingHom.mem_range.mpr (hφ i y a))
+    (fun j hj a => RingHom.mem_range.mpr (hU j hj a)) j)
+
 /-- **The budget of the substituted moving leaf gate.** If the markings at the vertices are
 priced and the substitution fits, there is a price `f` independent of `D` such that, over every
 number field `K` containing the coefficients of the markings and of the series `U j`, the gate of
@@ -262,11 +308,8 @@ theorem stored_gate_subst (hγ : Lights w e j₀ γ) (hs : s.Fits e e' j₀ w w'
           (paid (mint w' φ b nn sm) e' (s.ι j₀) (2 * (30 * n * ((C₁ + 1) * D)) + f.1))
           (gate HahnSeries.C ρ D (C₁ * D) shear
             fun i => substMarking s (γ i) ((hγ i).2.rooted s hs.kept)) := by
-  obtain ⟨f, hf⟩ := stored_gate ρ shear (hγ.subst hs) C₁
-  refine ⟨f, fun D K _ _ φ hφ hU b nn sm top => hf D φ (fun i y j => ?_) b nn sm top⟩
-  exact RingHom.mem_range.mp (s.coeff_run_mem φ.range
-    (fun a => RingHom.mem_range.mpr (hφ i y a))
-    (fun j hj a => RingHom.mem_range.mpr (hU j hj a)) j)
+  obtain ⟨f, hf⟩ := stored_gate_subst_allLabels hγ hs C₁
+  exact ⟨f, hf ρ shear⟩
 
 /-- **The budget of the substituted gate, keeping zero slopes.** As `stored_gate_subst`, when
 the slopes of `w'` vanish on slots `T v.base` that depend only on the place and never contain the
@@ -284,11 +327,8 @@ theorem stored_gate_subst_zero (hγ : Lights w e j₀ γ) (hs : s.Fits e e' j₀
           (paidZero (mint w' φ b nn sm) e' (s.ι j₀) (2 * (30 * n * ((C₁ + 1) * D)) + f.1) T)
           (gate HahnSeries.C ρ D (C₁ * D) shear
             fun i => substMarking s (γ i) ((hγ i).2.rooted s hs.kept)) := by
-  obtain ⟨f, hf⟩ := stored_gate_zero ρ shear (hγ.subst hs) C₁ T hz h₀
-  refine ⟨f, fun D K _ _ φ hφ hU b nn sm top => hf D φ (fun i y j => ?_) b nn sm top⟩
-  exact RingHom.mem_range.mp (s.coeff_run_mem φ.range
-    (fun a => RingHom.mem_range.mpr (hφ i y a))
-    (fun j hj a => RingHom.mem_range.mpr (hU j hj a)) j)
+  obtain ⟨f, hf⟩ := stored_gate_subst_zero_allLabels hγ hs C₁ T hz h₀
+  exact ⟨f, hf ρ shear⟩
 
 end Gate
 

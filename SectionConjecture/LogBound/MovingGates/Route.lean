@@ -79,6 +79,13 @@ structure Route (S : Bottom) (L : Type) where
   /-- The label permutation at each vertex. -/
   shear : Fin (n + 1) → Equiv.Perm L
 
+/-- The route with the same vertices, centres and arcs as `r`, and the label permutations
+`shear` on the labels `L'`. The markings along a route (`Route.Markings`) and the fit to a chart
+(`Route.Fit`) see only the centres and the arcs. -/
+def Route.withShear {L : Type} (r : Route S L) {L' : Type} (shear : Fin (r.n + 1) → Equiv.Perm L') :
+    Route S L' :=
+  ⟨r.n, r.centre, r.arc, shear⟩
+
 variable {L : Type} [Fintype L] [DecidableEq L]
 
 /-- Markings along a route: one marking of the level at each vertex, all on the same torsor and

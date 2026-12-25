@@ -3,6 +3,8 @@ import SectionConjecture.PartI.JointLogs
 import SectionConjecture.PartI.Omit
 import SectionConjecture.Foundations.LogHom
 import SectionConjecture.AbelianVarieties.GoodReductionHom
+import SectionConjecture.PartI.LevelLift
+import SectionConjecture.PartI.LevelLogs
 
 /-!
 # The level `b` tuple and its logarithm condition (draft Theorem 7.5)
@@ -45,7 +47,9 @@ the idempotents of `TowerRing` separate the charts. At `ι`, `χ` is `β ∘ r �
 integrally closed, so it contains `g(levelChart K F U (s ι))` (as in `chartBase_le_comap`). By the
 constants condition of the tuple, the maps `β ∘ r ∘ g` are `K̄`-linear for the twisted structures
 on `LevelRing` and the structure on `ℚ̄_ℓ` through the embedding of the tuple. Their tensor
-product `ψ` restricts to `χ` on `ChartRing K F E s`. -/
+product `ψ` restricts to `χ` on `ChartRing K F E s`.
+
+Proof: from `exists_levelRing_hom_of_markedTuple` and `exists_piTensorProduct_algHom`. -/
 theorem exists_levelChartRing_hom_of_mem_baseTuples {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
     {f : GK K F → Pi1 K F} (hres : ∀ g, pi1Res K F (f g) = g) {U : Subgroup (Pi1 K F)}
     (hfU : ∀ g, f g ∈ U) (s : Coord K F E → Bool) (ℓ : Nat.Primes)
@@ -59,7 +63,29 @@ theorem exists_levelChartRing_hom_of_mem_baseTuples {φ : AlgebraicClosure K ≃
         ∀ a : levelChart K F U (s ι), ∃ h : g a ∈ Z.W,
           ψ (PiTensorProduct.singleAlgHom (R := Kbar K F)
             (A := fun ι ↦ LevelRing K F E U (s ι) ι) ι a) = β (Z.r ⟨g a, h⟩) := by
-  sorry
+  obtain ⟨e, -, t, s', χ, hχc, hχv, rfl⟩ := hx
+  obtain ⟨η, hη⟩ := hxs
+  -- the idempotents of `TowerRing` separate the charts
+  obtain rfl : s = s' := chartPoint_specialization η _ (by rw [← hη]; exact subset_closure rfl)
+  choose w Z g β ρ hgU hβ hρc hρ hρχ using
+    fun ι ↦ exists_levelRing_hom_of_markedTuple (U := U) hres hfU t χ hχv ι
+  let : Algebra (Kbar K F) (PadicAlgCl ℓ.val) := e.toAlgebra
+  obtain ⟨ψ, hψ⟩ := exists_piTensorProduct_algHom fun ι ↦
+    ({ ρ ι with commutes' := hρc ι } : LevelRing K F E U (s ι) ι →ₐ[Kbar K F] PadicAlgCl ℓ.val)
+  let χA : ChartRing K F E s →ₐ[Kbar K F] PadicAlgCl ℓ.val := { χ with commutes' := hχc }
+  have hcomp : ψ.comp (levelChartMap U s) = χA :=
+    PiTensorProduct.algHom_ext fun ι ↦ AlgHom.ext fun a ↦ by
+      change ψ (levelChartMap U s (chartCoord s ι a)) = χ (chartCoord s ι a)
+      rw [levelChartMap_chartCoord, hψ]
+      exact hρχ ι a
+  refine ⟨ψ.toRingHom, ?_, fun ι ↦ ⟨w ι, Z ι, g ι, β ι, hgU ι, hβ ι, fun a ↦ ?_⟩⟩
+  · have hker : (RingHom.ker ψ.toRingHom).comap (levelChartMap U s).toRingHom =
+        RingHom.ker χ := by
+      rw [RingHom.comap_ker]
+      exact congrArg RingHom.ker (congrArg AlgHom.toRingHom hcomp)
+    exact congrArg (chartPoint s) (PrimeSpectrum.ext hker)
+  · obtain ⟨h, hh⟩ := hρ ι a
+    exact ⟨h, (hψ ι a).trans hh⟩
 
 open TauCeti.AlgebraicGeometry in
 /-- **Logarithms** (draft Theorem 7.5, layerfinite.tex l.240–246; the trace to `E` as in
@@ -83,7 +109,7 @@ coefficients at every `u`. Dividing by `[K : E]`, `log Q₀` is a `ℚ_ℓ`-comb
 continuous map `ℚ_ℓ → ℚ̄_ℓ` (`OriginChart.HasLog.baseChange`, `OriginChart.HasLog.map`) give
 the claim.
 
-This needs further decomposition. -/
+Proof: from `exists_coeff_of_jointLogTest`, `passes_of_forall_algHom`, `logInSpan_of_passes`. -/
 theorem logInSpan_of_jointLogTest {J' : AbVar K}
     (y : ∀ w : HeightOneSpectrum (𝓞 K), J'.Point (Place.finite w).Completion)
     {J : AbelianVariety E} (hJ : J' = (ofTC J).baseChange K) {Fb : AbelianVariety E}
@@ -100,6 +126,10 @@ theorem logInSpan_of_jointLogTest {J' : AbVar K}
         (W.abVar.map (Algebra.ofId ℚ (AlgebraicClosure ℚ)) (P i)))
       (toBaseChange (k := AlgebraicClosure ℚ) W.abVar
         (W.abVar.map (algebraMap ℚ_[ℓ] (PadicAlgCl ℓ)).toRatAlgHom Q₀)) := by
-  sorry
+  obtain ⟨O⟩ := originChart_nonempty (ofTC Fb)
+  let u (τ : E →+* ℂ_[ℓ]) : O.Logarithm (EmbCp ℓ τ) := (EmbCp.exists_logarithm τ O).some
+  obtain ⟨c, hc⟩ := exists_coeff_of_jointLogTest y hJ a ℓ htest _ hQ₀ O u
+  exact (logInSpan_of_passes W P hP ℓ Q₀ u
+    (passes_of_forall_algHom ℓ u _ c hc)).baseChange_algebraicClosure
 
 end SectionConjecture.PartI
