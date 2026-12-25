@@ -1,4 +1,5 @@
 import Mathlib.RepresentationTheory.Homological.ContCohomology.Basic
+import SectionConjecture.Standard.CoinducedAcyclicContraction
 
 /-!
 # The coinduced module `C(G, X)` is acyclic for closed subgroups
@@ -42,6 +43,21 @@ theorem subsingleton_continuousCohomology_res_coind₁ {G N : Type} [Group G] [T
     {k : Type} [Ring k] [TopologicalSpace k] (X : TopRep.{0} k G)
     (hX : Continuous fun x : G × X.V ↦ X.ρ x.1 x.2) (n : ℕ) :
     Subsingleton (continuousCohomology (n + 1) (TopRep.res (j : N →* G) X.coind₁)) := by
-  sorry
+  -- `j` is a homeomorphism onto its closed range `H`
+  have : T2Space N := T2Space.of_injective_continuous hj j.continuous
+  let H : Subgroup G := (j : N →* G).range
+  have hH : IsClosed (H : Set G) := by
+    rw [MonoidHom.coe_range]
+    exact (isCompact_range j.continuous).isClosed
+  let e₀ : N ≃* H := MonoidHom.ofInjective hj
+  let e : N ≃ₜ H := (j.continuous.subtype_mk _ : Continuous e₀).homeoOfEquivCompactToT2
+    (f := e₀.toEquiv)
+  -- a continuous `w : G → H` with `w (h * y) = h * w y`, read in `N`
+  obtain ⟨w, -, hw, -, -, hwh, -, -⟩ := TauCeti.exists_continuous_rightCosetFactorization H hH
+  refine CoindContraction.subsingleton_continuousCohomology (j := (j : N →* G)) (X := X)
+    (w := fun y ↦ e.symm (w y)) (e.symm.continuous.comp hw) (fun g y ↦ e.injective ?_) n
+  change e₀ (e₀.symm (w (j g * y))) = e₀ (g * e₀.symm (w y))
+  rw [map_mul, MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply]
+  exact hwh (e₀ g) y
 
 end SectionConjecture.Standard
