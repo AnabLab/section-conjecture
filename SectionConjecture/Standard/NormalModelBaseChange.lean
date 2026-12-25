@@ -1,6 +1,7 @@
 import SectionConjecture.Foundations.AbelJacobiBaseChange
 import SectionConjecture.Foundations.CurveNormalModel
 import SectionConjecture.Standard.CurveCoverEtale
+import SectionConjecture.Standard.NormalOverDVR
 
 /-!
 # Inputs for the base change of a normal model (N7 of the split of S1)
@@ -81,7 +82,9 @@ theorem isIntegral_stalkwiseNormal_of_flat_of_isReduced {R : Type} [CommRing R] 
     (hnormal : StalkwiseNormal (pullback f (Spec.map (CommRingCat.ofHom (algebraMap R L)))))
     (hred : IsReduced (pullback f (Spec.map (CommRingCat.ofHom (residue R))))) :
     IsIntegral Y ∧ StalkwiseNormal Y := by
-  sorry
+  obtain ⟨h₁, h₂⟩ := NormalOverDVR.isIntegral_and_isIntegrallyClosed_stalk L f hgen
+    (@StalkwiseNormal.integrallyClosed_stalk _ hnormal) hred
+  exact ⟨h₁, ⟨h₂⟩⟩
 
 namespace SmoothProjCurve.NormalModel
 
