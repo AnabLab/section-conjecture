@@ -1,5 +1,6 @@
 import SectionConjecture.Foundations.CurveNormalModel
 import SectionConjecture.Curves.Places
+import SectionConjecture.Standard.CurveNormalModelJoin
 import SectionConjecture.Standard.ReducedCurvePicZero
 import TauCeti.FieldTheory.FunctionField.Basic
 
@@ -87,14 +88,18 @@ excellent, and projective. The projection `𝒴 → 𝒳_i` is proper and birati
 `y_i` has codimension `1`, hence is the generic point of a component of the special fibre:
 Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford, 2002, §8.3, Proposition 3.4 and
 Exercise 3.4; Rüth, op. cit., Chapter 3. If `ι` is empty, take any normal model: the
-normalization of the closure of `X ⊆ ℙⁿ_K` in `ℙⁿ_O`, which is finite since `O` is excellent. -/
+normalization of the closure of `X ⊆ ℙⁿ_K` in `ℙⁿ_O`, which is finite since `O` is excellent.
+Proof: from `NormalModel.exists_dominating` and `NormalModel.exists_isComponentValuation_of_hom`. -/
 theorem NormalModel.exists_join [CharZero K] [IsDiscreteValuationRing O]
     (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left)
     (hF : IsCurveFunctionField K F) {ι : Type} [Finite ι] (𝒳 : ι → X.NormalModel O)
     (v : ι → ValuationSubring F) (ξ : ∀ i, (𝒳 i).sch.left)
     (h : ∀ i, (𝒳 i).IsComponentValuation η (v i) (ξ i)) :
     ∃ (𝒴 : X.NormalModel O) (ζ : ι → 𝒴.sch.left), ∀ i, 𝒴.IsComponentValuation η (v i) (ζ i) := by
-  sorry
+  obtain ⟨𝒴, p, hp⟩ := NormalModel.exists_dominating η hη hF 𝒳
+  choose ζ hζ using fun i ↦
+    NormalModel.exists_isComponentValuation_of_hom η hη.1 (p i) (hp i) (h i)
+  exact ⟨𝒴, ζ, hζ⟩
 
 /-- **Standard result.** (N1b of the split of S1, #1977.) Let `O` be a henselian discrete
 valuation ring of a field `K` of characteristic `0`, `X` a smooth projective curve over `K` with
