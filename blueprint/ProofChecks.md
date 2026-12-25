@@ -18,6 +18,10 @@ The [dependency map](Proof-DependencyMap.md) lists the numbered results in the m
 
 The group trace is divisible before completion, with constants independent of dimension and residue degree given a bound on the ramification of the good field. Examples test the sharp slope, growing wild fields, unramified points outside the packet and stabilization modulo $p^m$.
 
+### §§2–4 · [When does one finite extension suffice in the local tower?](Proof-RegularTower.md)
+
+[First jets](../manuscript/intnorms.tex#L235-L310) · [Disk count](../manuscript/metrodisks.tex#L77-L217) · [Fixed cyclic covers](../manuscript/splitlocal.tex#L87-L201)
+
 ### §§3–4 · [How the local error and the lower rank depend on the two levels](Proof-LocalTower.md)
 
 [metrodisks](../manuscript/metrodisks.tex) · [splitlocal](../manuscript/splitlocal.tex) · [layer](../manuscript/layer.tex)
