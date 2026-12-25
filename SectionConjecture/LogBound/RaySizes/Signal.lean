@@ -25,6 +25,20 @@ open OAI.NumberTheory.Transcendence.PeriodBounds
 /-- The unnormalized factor multiplying the logarithmic speed. -/
 def raw (k T t : ℝ) (l : ℕ) : ℝ := 2 ^ l * (k * T * t) ^ 2 / 2
 
+/-- At `k = w`, `T = w / 2` and `l = m + 4`, the signal scale `uSig` is the receiver unit
+`signal (w ^ 2) m` of `PriceRows.units` (trmark.tex 68–83; blueprint `Proof-ReceiverUnits.md`). -/
+theorem uSig_half {w : ℝ} (hw : 0 < w) (m : ℕ) :
+    uSig w (m + 4) (w / 2) = signal (w ^ 2) m := by
+  have h2 : (√2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hs : √(Real.log (w ^ 2)) = √2 * √(Real.log w) := by
+    rw [Real.log_pow, Nat.cast_ofNat, Real.sqrt_mul (by norm_num)]
+  have h0 : (√2 : ℝ) ≠ 0 := by positivity
+  simp only [uSig, uMac, signal, hs]
+  field_simp
+  ring_nf
+  rw [show (√2 : ℝ) ^ 4 = √2 ^ 2 * √2 ^ 2 by ring, h2]
+  ring
+
 /-- The squared reading at the cold anchor. -/
 def cost (D : Chain A) (cap : ℕ) (k t : ℝ) : ℝ :=
   t ^ 2 / Real.log k * energy D cap

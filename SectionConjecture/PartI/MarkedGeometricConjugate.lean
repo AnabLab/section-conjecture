@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.LocalCentralizer
 import SectionConjecture.PartI.LocalPointSection
+import SectionConjecture.PartI.MarkRigidity
 import SectionConjecture.PartI.MarkedSection
 import SectionConjecture.Standard.ValuationConjugate
 
@@ -83,7 +84,7 @@ it. Then some `δ ∈ Gal(Ω/F)` fixing the constants `K̄` carries `Z'.W` to `Z
 
 `Gal(Ω/F)` acts transitively on the valuation subrings of `Ω` over `Z.W ∩ F`
 (`Standard.exists_smul_eq_of_comap_eq`), and the decomposition group of `Z'.W` on its residue maps
-that agree on `F` (`Standard.exists_mem_decompositionSubgroup_comp_eq`). Both marks are the chosen
+that agree on `F` (`PartI.exists_galois_apply_eq_of_agree`). Both marks are the chosen
 embedding on the constants, so `δ` fixes them. -/
 theorem exists_geometric_conj {v : SAV.Place K} {f f' : GK K F → Pi1 K F}
     (Z : MarkedPlace φ f v) (Z' : MarkedPlace φ f' v) (hZ : Z.HasMaximalDomain)
@@ -113,17 +114,24 @@ theorem exists_geometric_conj {v : SAV.Place K} {f f' : GK K F → Pi1 K F}
     rw [← hσW, map_inv₀]
     exact hZ (s z) hz
   -- an element `ρ` of the decomposition group of `Z'.W` with `Z'.r = Z.r ∘ σ ∘ ρ`
-  obtain ⟨ρ, hρ⟩ := Standard.exists_mem_decompositionSubgroup_comp_eq (F := F) Z'.W r₁
-    Z'.r.toRingHom hr₁ hZ' fun a ha ↦ by
+  obtain ⟨κ, -, hκW, hκr⟩ := PartI.exists_galois_apply_eq_of_agree
+    (algebraMap F (Ω F)).fieldRange le_rfl Z'.W r₁ Z'.r.toRingHom hr₁ hZ' (by
+      rintro _ ⟨a, rfl⟩ ha
       obtain ⟨ha', he⟩ := hW' a ha
       change Z.r (s ⟨_, ha⟩) = Z'.r ⟨_, ha⟩
       rw [he]
-      exact congrArg Z.r (Subtype.ext (σ.commutes a))
+      exact congrArg Z.r (Subtype.ext (σ.commutes a)))
+  have hκ : κ ∈ decompositionSubgroup F Z'.W := by
+    refine MulAction.mem_stabilizer_iff.mpr ?_
+    ext x
+    rw [mem_pointwise_smul_iff_inv_smul_mem, ← hκW, AlgEquiv.smul_def, AlgEquiv.aut_inv,
+      AlgEquiv.apply_symm_apply]
+  let ρ : decompositionSubgroup F Z'.W := ⟨κ, hκ⟩
   have hδW : (σ * ρ.val) • Z'.W = Z.W := by
     rw [mul_smul, MulAction.mem_stabilizer_iff.mp ρ.2, hσ]
   have hδr (z : Ω F) (hz : z ∈ Z'.W) (hδz : (σ * ρ.val) z ∈ Z.W) :
       Z'.r ⟨z, hz⟩ = Z.r ⟨(σ * ρ.val) z, hδz⟩ :=
-    (hρ ⟨z, hz⟩).symm
+    (hκr z hz ((hκW z).mpr hz)).symm
   refine ⟨σ * ρ.val, AlgEquiv.ext fun c ↦ ?_, hδW, hδr⟩
   -- `δ = σ ρ` fixes the constants, on which both marks are the chosen embedding
   obtain ⟨y, rfl⟩ := φ.surjective c
