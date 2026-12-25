@@ -52,6 +52,13 @@ private def rationalDivisor {K : Type} [Field K] (X : SmoothProjCurve K)
     (hp : p ≫ X.toOver.hom = 𝟙 _) : X.toSFT.X.PrimeDiv :=
   ⟨p (⊥ : PrimeSpectrum K), coheight_eq_one_of_section X hp⟩
 
+/-- A rational point of a smooth projective curve is the support of a prime divisor. -/
+theorem exists_primeDiv_of_section {K : Type} [Field K] (X : SmoothProjCurve K)
+    [IsIntegral X.toOver.left] {p : Sp K ⟶ X.toOver.left}
+    (hp : p ≫ X.toOver.hom = 𝟙 _) :
+    ∃ v : X.toSFT.X.PrimeDiv, v.val = p (⊥ : PrimeSpectrum K) :=
+  ⟨rationalDivisor X hp, rfl⟩
+
 set_option maxHeartbeats 400000 in
 /-- The Abel comparison for draft §8 (`lem:graph`): a single Abel morphism
 based at the rational point `q` separates points after every extension of the
