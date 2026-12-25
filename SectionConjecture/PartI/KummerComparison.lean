@@ -1,5 +1,6 @@
 import OAI.AlgebraicGeometry.AbelianScheme.TateComparison.CompatibleRootsOfUnity
 import SectionConjecture.PartI.KummerClass
+import SectionConjecture.PartI.KummerDeck
 import SectionConjecture.PartI.KummerGalois
 import SectionConjecture.PartI.KummerPartner
 import SectionConjecture.PartI.RetainedComparison
@@ -25,15 +26,16 @@ Kummer pairs.
   then `D = div c` by Abel–Jacobi, `a / c^{p^m}` is a constant, hence a `p^m`-th power, so the
   Kummer character of `a` is trivial; then `Sh(v) = 0` and `v = 0` by Shapiro.
 
-The deeper ingredients, stated with `sorry`:
 * `IsGlobalKummerPair.exists_class`: every point of `J_n[p^m](K̄)` is a partner (Kummer theory;
-  J. S. Milne, *Étale cohomology*, III.4.11);
-* `IsGlobalKummerPair.galois`: pairs are natural for `π₁(X)` (l.151–152);
-* `IsGlobalKummerPair.push_transition`: the pushforward between levels is the Jacobian norm
-  (l.170–172);
+  J. S. Milne, *Étale cohomology*, III.4.11), from `KummerClass.lean`.
+* `IsGlobalKummerPair.galois`: pairs are natural for `π₁(X)` (l.151–152), from
+  `KummerGalois.lean`.
 * `exists_deckData_isGlobalKummerPair`: the identification `θT : Δ^ab ≅ T_pJ_X` (S. Lang,
   *Abelian varieties*, Chapter VI, Theorem 3), under which translation is the deck action up to
-  inversion (l.9–12, l.149–151).
+  inversion (l.9–12, l.149–151), from the lemmas of `KummerDeck.lean`.
+
+Stated with `sorry`: `IsGlobalKummerPair.push_transition`, the pushforward between levels is the
+Jacobian norm (l.170–172).
 -/
 
 noncomputable section
@@ -387,7 +389,9 @@ transformation `τ` that `δ` induces on `C_{n,K̄}` (`AbelJacobiSystem.autActio
 depend on the base point, `AbelJacobiSystem.autAction_eq`). The sign `ε` collects the
 inversions.
 
-This needs further decomposition. -/
+Proof: from `CoverTower.exists_isDeckLevel`, `CoverTower.IsDeckLevel.apply_levelAut`,
+`CoverTower.exists_isGlobalKummerPair_levelDeckV_single` and
+`IsGlobalKummerPair.levelDeckV_of_single`. -/
 theorem exists_deckData_isGlobalKummerPair (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -421,7 +425,15 @@ theorem exists_deckData_isGlobalKummerPair (hF : IsCurveFunctionField K F)
               (TLevel (GeomProP K F p) (p ^ n))
               (((𝒞.𝒥 n).autAction (k̄ K) (𝒞.c₀ n)).comp ((𝒞.τ n).comp
                 ((zpowGroupHom (ε : ℤ)).comp (θ n).toMonoidHom))) x))) m w) := by
-  sorry
+  obtain ⟨θT, θ, hθmk, hθ⟩ := 𝒞.exists_isDeckLevel hF hcont hres hab ι
+  obtain ⟨ε, hε⟩ := 𝒞.exists_isGlobalKummerPair_levelDeckV_single s χ hF hcont hres hab hρ hχ hq
+    ι hE ζ hζ hθ
+  refine ⟨θT, θ, hθmk, fun n ↦ (hθ n).apply_levelAut s hF hcont hres hab π hπ, ε,
+    fun n m x v w hvw ↦ ?_⟩
+  refine IsGlobalKummerPair.levelDeckV_of_single 𝒞 s χ _ hρ hχ ι hE (hq n) (hζ m).pow_eq_one
+    (((𝒞.𝒥 n).autAction (k̄ K) (𝒞.c₀ n)).comp ((𝒞.τ n).comp
+      ((zpowGroupHom (ε : ℤ)).comp (θ n).toMonoidHom))) (fun t v w h ↦ ?_) x hvw
+  exact hε n m t v w h
 
 end Global
 

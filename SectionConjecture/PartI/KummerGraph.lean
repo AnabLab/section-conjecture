@@ -18,8 +18,8 @@ Draft §5, splitglobal.tex l.141–150 and l.174–183; splitlocal.tex l.21–74
 (`IsGlobalKummerPair`, `IsLocalKummerPair`). This file proves the algebra of Kummer pairs that
 those statements use, and states the rest.
 
-* `IsLocalKummerPair.add`, `IsGlobalKummerPair.add`: pairs add (multiply the functions `a`, add
-  the divisors `D`).
+* `IsLocalKummerPair.add`: local pairs add (multiply the functions `a`, add the divisors `D`), as
+  global pairs do (`IsGlobalKummerPair.add`, in `KummerDeck.lean`).
 * `IsLocalKummerPair.cast`, `IsGlobalKummerPair.cast`: if `(u, x)` is a pair at `m'`, then
   `(u mod p^m, p^{m'-m} x)` is a pair at `m ≤ m'` (the same function `a`, the divisor
   `p^{m'-m} D`), for a compatible system `ζ` of roots of unity.
@@ -47,12 +47,6 @@ section Roots
 
 variable {K F : Type} [Field K] [Field F] [Algebra K F]
 
-/-- An automorphism trivial on the constants fixes every root of unity of `Ω`. -/
-theorem apply_eq_of_mem_ker_res_of_pow_eq_one {σ : Gal(Ω F/F)} (hσ : σ ∈ (res K F).ker) {N : ℕ}
-    (hN : 0 < N) {ξ : Ω F} (hξ : ξ ^ N = 1) : σ ξ = ξ :=
-  (Standard.mem_ker_res_iff K F σ).mp hσ ξ ⟨Polynomial.X ^ N - Polynomial.C 1,
-    Polynomial.X_pow_sub_C_ne_zero hN 1, by simp [hξ]⟩
-
 /-- `ζ_{m+j}^{p^j} = ζ_m` for a compatible system of roots of unity. -/
 theorem zeta_add_pow_pow_eq {p : ℕ} {ζ : ℕ → Ω F} (hζp : ∀ m, ζ (m + 1) ^ p = ζ m) (m j : ℕ) :
     ζ (m + j) ^ p ^ j = ζ m := by
@@ -76,17 +70,6 @@ variable {K F : Type} [Field K] [Field F] [Algebra K F] [CharZero K] [CharZero F
   [Finite (Gamma (ρ.comp ιG) ⧸ localLevel (ρ.comp ιG) p hL b n)]
   (hH : IsOpen (localLevel (ρ.comp ιG) p hL b n : Set (Gamma (ρ.comp ιG))))
   {M : Type} [AddCommGroup M] (g : (ofTC (𝒞.𝒥 n).J).Point (AlgebraicClosure K) →+ M)
-
-omit [CharZero K] in
-/-- `Sh` is additive: `Sh(u + u') = Sh(u) + Sh(u')` at every point. -/
-theorem stabValue_add (H : Subgroup (Gamma ρ)) [Finite (Gamma ρ ⧸ H)]
-    (hH : IsOpen (H : Set (Gamma ρ))) (hHG : ∀ g : tateImage ρ, SemidirectProduct.inr g ∈ H)
-    (m : ℕ) (u u' : (levelEdgeCoeffs p s χ H m hρ hχ hH).V) (σ : Gal(Ω F/F))
-    (hσ : σ ∈ geomPreimage K F p (geomStab s H)) :
-    stabValue s χ hD hρ hχ H hH hHG m (u + u') σ hσ =
-      stabValue s χ hD hρ hχ H hH hHG m u σ hσ + stabValue s χ hD hρ hχ H hH hHG m u' σ hσ := by
-  simp only [stabValue, map_add]
-  rfl
 
 omit [CharZero K] in
 /-- `Sh` commutes with the reductions `ℤ/p^{m'} → ℤ/p^m` (`levelShapiro_cast`). -/
@@ -186,44 +169,6 @@ variable {K F : Type} [Field K] [Field F] [Algebra K F] [CharZero K] [CharZero F
   {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {ρ : G →* ContinuousOut (GeomProP K F p)} (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ)
   [∀ n : ℕ, Finite (Gamma ρ ⧸ gammaLevel ρ (p ^ n))]
-
-/-- **Global Kummer pairs add**: for `(v, x)` with witness `(a, D)` and `(v', x')` with witness
-`(a', D')`, `(v + v', x + x')` is a pair with witness `(a a', D + D')`. The `p^m`-th roots of
-`a a'` are `α α' ξ` with `ξ^{p^m} = 1`, and `Gal(Ω/K̄ · F_n)` fixes `ξ ∈ K̄`. -/
-theorem IsGlobalKummerPair.add (hD : IsTopologicallyFinitelyGenerated (GeomProP K F p))
-    (hρ : Continuous ρ) (hχ : Continuous χ) (ι : Kbar K F ≃ₐ[K] k̄ K)
-    (hE : ∀ n, IsCurveFunctionField K (coverField f p n)) {ζ : ℕ → Ω F} {n m : ℕ}
-    (hq : IsOpen (gammaLevel ρ (p ^ n) : Set (Gamma ρ))) (hζ : ζ m ^ p ^ m = 1)
-    {v v' : (levelEdgeCoeffs p s χ (gammaLevel ρ (p ^ n)) m hρ hχ hq).V}
-    {x x' : TateModuleLevel p ((ofTC (𝒞.𝒥 n).J).Point (k̄ K)) m}
-    (h : IsGlobalKummerPair 𝒞 s χ hD hρ hχ ι hE ζ n m hq v x)
-    (h' : IsGlobalKummerPair 𝒞 s χ hD hρ hχ ι hE ζ n m hq v' x') :
-    IsGlobalKummerPair 𝒞 s χ hD hρ hχ ι hE ζ n m hq (v + v') (x + x') := by
-  obtain ⟨a, D, hD₁, hD₂, hD₃⟩ := h
-  obtain ⟨a', D', hD₁', hD₂', hD₃'⟩ := h'
-  refine ⟨a * a', D + D', ?_, ?_, ?_⟩
-  · rw [TauCeti.Divisor.principal_mul, ← hD₁, ← hD₁', smul_add]
-  · rw [map_add, map_add, hD₂, hD₂', AddSubgroup.coe_add]
-  · intro γ hγ σ hσ
-    have hp : 0 < p ^ m := pow_pos (Fact.out : p.Prime).pos m
-    obtain ⟨α, hα⟩ := IsAlgClosed.exists_pow_nat_eq ((a : coverGeomField f p n) : Ω F) hp
-    obtain ⟨α', hα'⟩ := IsAlgClosed.exists_pow_nat_eq ((a' : coverGeomField f p n) : Ω F) hp
-    have ha : ((a : coverGeomField f p n) : Ω F) ≠ 0 := by simp
-    have ha' : ((a' : coverGeomField f p n) : Ω F) ≠ 0 := by simp
-    have hα0 : α ≠ 0 := fun h0 ↦ ha (by rw [← hα, h0, zero_pow hp.ne'])
-    have hα0' : α' ≠ 0 := fun h0 ↦ ha' (by rw [← hα', h0, zero_pow hp.ne'])
-    have hγ' : γ ^ p ^ m =
-        ((a : coverGeomField f p n) : Ω F) * ((a' : coverGeomField f p n) : Ω F) := by
-      rw [hγ]
-      simp
-    have hξ : (γ / (α * α')) ^ p ^ m = 1 := by
-      rw [div_pow, mul_pow, hα, hα', hγ', div_self (mul_ne_zero ha ha')]
-    have hσξ := apply_eq_of_mem_ker_res_of_pow_eq_one (geomPreimage_le_ker_res _ hσ) hp hξ
-    have hγα : γ = α * α' * (γ / (α * α')) := by
-      rw [mul_div_cancel₀ _ (mul_ne_zero hα0 hα0')]
-    rw [hγα, map_mul, map_mul, hD₃ α hα σ hσ, hD₃' α' hα' σ hσ, hσξ, stabValue_add,
-      ZMod.val_add, ← pow_eq_pow_mod _ hζ, pow_add]
-    ring
 
 /-- **Global Kummer pairs reduce**: if `(v, x)` is a pair at `m + j` with witness `(a, D)`, then
 `(v mod p^m, p^j x)` is a pair at `m` with witness `(a, p^j D)`, for a compatible system `ζ`:
