@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.GeomKernelFinite
 import SectionConjecture.Standard.PermutationModule
+import SectionConjecture.Standard.SurfaceGroupH1RationalCocycles
 
 /-!
 # The rational `H¹` of a pro-`p` surface group
@@ -33,6 +34,7 @@ on `ℚ_p`-coefficients or on surface groups. The project has the integral `H²`
 theorem finrank_H1_rat_surfaceProP (p g : ℕ) [Fact p.Prime] :
     Module.finrank ℚ_[p]
       (continuousCohomology 1 (trivialRep ℚ_[p] ℚ_[p] (SurfaceProP p g))) = 2 * g := by
-  sorry
+  rw [(SurfaceH1Rat.continuousCohomologyOneEquivFun (p := p) (g := g)).finrank_eq,
+    Module.finrank_fin_fun]
 
 end SectionConjecture.Standard

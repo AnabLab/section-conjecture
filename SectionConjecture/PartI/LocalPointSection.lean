@@ -1,6 +1,5 @@
 import SectionConjecture.Inputs.Classical
 import SectionConjecture.PartI.MarkedTests
-import SectionConjecture.Standard.ResiduePlaceConjugate
 import SectionConjecture.PartI.LocalOpenSubgroup
 import SectionConjecture.PartI.LocalPointConstants
 import SectionConjecture.PartI.MarkedSupport
