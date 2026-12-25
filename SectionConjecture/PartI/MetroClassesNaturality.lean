@@ -74,33 +74,6 @@ variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D] [Compa
   (ι : H →* G) (hι : Continuous ι) (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ)
   (χ : G →* ℤ_[p]ˣ) (q : ℕ)
 
-omit [CompactSpace D] in
-/-- The arithmetic quotient map `Π_v / Δ → Π / Δ` induced by restriction. -/
-def quotientGeomKernelComap :
-    (OuterPullback (ρ.comp ι) ⧸ geomKernel (ρ.comp ι)) →ₜ* (OuterPullback ρ ⧸ geomKernel ρ) where
-  toMonoidHom := QuotientGroup.map _ _ (OuterPullback.comapHom ρ ι hι).toMonoidHom
-    (fun x hx ↦ comapHom_mem_geomKernel ι hι ⟨x, hx⟩)
-  continuous_toFun := (QuotientGroup.isQuotientMap_mk (geomKernel (ρ.comp ι))).continuous_iff.mpr
-    (QuotientGroup.continuous_mk.comp (OuterPullback.comapHom ρ ι hι).continuous)
-
-omit [CompactSpace D] [IsTopologicalGroup G] [IsTopologicalGroup H] in
-/-- The map of arithmetic quotients corresponds to `ι` under the identifications
-`Π_v / Δ ≃ H` and `Π / Δ ≃ G`. This is the square used to restrict a Tate system. -/
-theorem quotientGeomKernelComap_toQuotientGeomKernel [CompactSpace (OuterPullback ρ)]
-    [CompactSpace (OuterPullback (ρ.comp ι))] [T2Space H] [T2Space G] (x : H) :
-    quotientGeomKernelComap (ρ := ρ) ι hι (toQuotientGeomKernel (ρ.comp ι) x) =
-      toQuotientGeomKernel ρ (ι x) := by
-  have he (y : OuterPullback (ρ.comp ι) ⧸ geomKernel (ρ.comp ι)) :
-      quotientGeomKernelEquiv ρ (quotientGeomKernelComap ι hι y) =
-        ι (quotientGeomKernelEquiv (ρ.comp ι) y) := by
-    induction y using QuotientGroup.induction_on with
-    | H g => exact OuterPullback.proj_comap ρ ι g
-  apply (quotientGeomKernelEquiv ρ).injective
-  rw [he]
-  change ι (quotientGeomKernelEquiv (ρ.comp ι) ((quotientGeomKernelEquiv (ρ.comp ι)).symm x)) =
-    quotientGeomKernelEquiv ρ ((quotientGeomKernelEquiv ρ).symm (ι x))
-  rw [MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply]
-
 private theorem map_eq_zero_of_res_eq_zero {k : Type} [CommRing k] [TopologicalSpace k]
     {G H : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
     [Group H] [TopologicalSpace H] [IsTopologicalGroup H] {X : TopRep.{0} k G}

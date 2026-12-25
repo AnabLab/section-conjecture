@@ -647,7 +647,9 @@ class Gate(unittest.TestCase):
 
     def test_code_owner(self):
         self.files = ["scripts/check.sh"]
+        self.assertTrue(gate.gate(1)[2].startswith("awaiting a review"))  # review-queue.py offers it
         self.verdict("bob", "approve")
+        self.assertTrue(gate.gate(1)[2].startswith("needs a code owner"))
         self.verdict("own", "approve")  # a comment is not a code owner's approval
         self.assertEqual(self.state(), "pending")
         self.reviews.append({"state": "APPROVED", "commit_id": self.HEAD, "user": {"login": "own"},

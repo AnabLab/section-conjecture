@@ -38,15 +38,6 @@ section AbelSum
 
 variable {k F : Type} [Field k] [Field F] [Algebra k F]
 
-/-- An additive map commutes with sums over divisors. -/
-theorem map_abelSum {A B : Type*} [AddCommGroup A] [AddCommGroup B] (h : A →+ B)
-    (α : TauCeti.Place k F → A) (D : TauCeti.Divisor k F) :
-    h (abelSum α D) = abelSum (fun R ↦ h (α R)) D := by
-  induction D using Finsupp.induction_linear with
-  | zero => simp only [map_zero]
-  | add D E hD hE => simp only [map_add, hD, hE]
-  | single P n => rw [abelSum_single, abelSum_single, map_zsmul]
-
 /-- Scaling the summands scales the sum. -/
 theorem abelSum_nsmul {A : Type*} [AddCommGroup A] (d : ℕ) (α : TauCeti.Place k F → A)
     (D : TauCeti.Divisor k F) :

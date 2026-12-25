@@ -282,6 +282,42 @@ theorem exists_pi1_descent [NumberField K] [CharZero FE] (hFE : IsCurveFunctionF
 
 end Pi1
 
+/-- **`Δ'` along the comparison of fundamental groups.** Let `ι : π₁(K) → π₁(E)` be an injective
+continuous homomorphism carrying the geometric subgroup onto the geometric subgroup, as given by
+`exists_pi1_descent`. Then `Δ'` over `K`, the closure of the commutator subgroup of the
+geometric fundamental group, is the preimage of `Δ'` over `E`. The image of `Δ'` over `K` is
+compact, hence closed, and contains the commutator subgroup over `E`. -/
+theorem mem_closure_commutator_iff_of_pi1_descent [CharZero F] (ι : Pi1 K F →ₜ* Pi1 E FE)
+    (hιi : Function.Injective ι)
+    (hιker : (pi1Res K F).ker.map ι.toMonoidHom = (pi1Res E FE).ker) (x : Pi1 K F) :
+    ι x ∈ (⁅(pi1Res E FE).ker, (pi1Res E FE).ker⁆ : Subgroup (Pi1 E FE)).topologicalClosure ↔
+      x ∈ (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
+  have := compactSpace_pi1 K F
+  have := t2Space_pi1 E FE
+  set DK := (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure
+  set DE := (⁅(pi1Res E FE).ker, (pi1Res E FE).ker⁆ : Subgroup (Pi1 E FE)).topologicalClosure
+  have hDKc : IsClosed (DK : Set (Pi1 K F)) := Subgroup.isClosed_topologicalClosure _
+  have hDEc : IsClosed (DE : Set (Pi1 E FE)) := Subgroup.isClosed_topologicalClosure _
+  have hcomm_map : ⁅(pi1Res K F).ker, (pi1Res K F).ker⁆.map ι.toMonoidHom =
+      ⁅(pi1Res E FE).ker, (pi1Res E FE).ker⁆ := by
+    rw [Subgroup.map_commutator, hιker]
+  constructor
+  · intro hx
+    have hle : DE ≤ DK.map ι.toMonoidHom := by
+      refine Subgroup.topologicalClosure_minimal _ ?_ ?_
+      · rw [← hcomm_map]
+        exact Subgroup.map_mono (Subgroup.le_topologicalClosure _)
+      · rw [Subgroup.coe_map]
+        exact (hDKc.isCompact.image ι.continuous).isClosed
+    obtain ⟨y, hy, hyx⟩ := hle hx
+    rwa [← hιi hyx]
+  · intro hx
+    have hle : DK ≤ DE.comap ι.toMonoidHom := by
+      refine Subgroup.topologicalClosure_minimal _ ?_ (hDEc.preimage ι.continuous)
+      rw [← Subgroup.map_le_iff_le_comap, hcomm_map]
+      exact Subgroup.le_topologicalClosure _
+    exact hle hx
+
 section Section
 
 variable (hF : IsCurveFunctionField K F)
@@ -342,32 +378,12 @@ theorem exists_sectionDescent [NumberField K] (hFE : IsCurveFunctionField E FE)
   set DE := (⁅(pi1Res E FE).ker, (pi1Res E FE).ker⁆ : Subgroup (Pi1 E FE)).topologicalClosure
     with hDE
   have : DE.Normal := Subgroup.is_normal_topologicalClosure _
-  have hDKc : IsClosed (DK : Set (Pi1 K F)) := Subgroup.isClosed_topologicalClosure _
   have hDEc : IsClosed (DE : Set (Pi1 E FE)) := Subgroup.isClosed_topologicalClosure _
   have hDEle : DE ≤ (pi1Res E FE).ker :=
     Subgroup.topologicalClosure_minimal _ (Subgroup.commutator_le_left _ _)
       (isClosed_ker_pi1Res E FE)
-  have hcomm_map : ⁅(pi1Res K F).ker, (pi1Res K F).ker⁆.map ι.toMonoidHom =
-      ⁅(pi1Res E FE).ker, (pi1Res E FE).ker⁆ := by
-    rw [Subgroup.map_commutator, hιker]
   -- `Δ'` over `K` is the preimage of `Δ'` over `E`.
-  have hιD (x : Pi1 K F) : ι x ∈ DE ↔ x ∈ DK := by
-    constructor
-    · intro hx
-      have hle : DE ≤ DK.map ι.toMonoidHom := by
-        refine Subgroup.topologicalClosure_minimal _ ?_ ?_
-        · rw [← hcomm_map]
-          exact Subgroup.map_mono (Subgroup.le_topologicalClosure _)
-        · rw [Subgroup.coe_map]
-          exact (hDKc.isCompact.image ι.continuous).isClosed
-      obtain ⟨y, hy, hyx⟩ := hle hx
-      rwa [← hιi hyx]
-    · intro hx
-      have hle : DK ≤ DE.comap ι.toMonoidHom := by
-        refine Subgroup.topologicalClosure_minimal _ ?_ (hDEc.preimage ι.continuous)
-        rw [← Subgroup.map_le_iff_le_comap, hcomm_map]
-        exact Subgroup.le_topologicalClosure _
-      exact hle hx
+  have hιD := mem_closure_commutator_iff_of_pi1_descent ι hιi hιker
   -- An open normal subgroup of `G_E` inside `G_K`.
   obtain ⟨H₀, hH₀o, hH₀le⟩ := exists_isOpen_le_range he hc hF hgen hFE
   obtain ⟨N, hN⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hH₀o H₀.one_mem
