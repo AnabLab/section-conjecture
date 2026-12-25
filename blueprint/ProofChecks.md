@@ -52,6 +52,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [ZPOpen](../SectionConjecture/PartI/ZPOpen.lean) · [FiberDimension](../SectionConjecture/Standard/FiberDimension.lean) · [PrefixSequence](../SectionConjecture/Phase2/PrefixSequence.lean) · [PrefixSequenceLow](../SectionConjecture/Phase2/PrefixSequenceLow.lean)
 
+### §§10–24 · [Which tensor results can be used at the stated parameters?](Proof-CitationScope.md)
+
+[Citation inventory](systems-inputs.md) · [Scope of the inputs](../manuscript/exactintro.tex#L102-L122)
+
 ### §§10–12 · [How to keep one projection, one closed point and one jet dimension](Proof-DivisionPoints.md)
 
 [trperiod](../manuscript/trperiod.tex) · [fxgrid](../manuscript/fxgrid.tex)
