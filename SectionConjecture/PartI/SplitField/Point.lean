@@ -21,7 +21,8 @@ variable {k : Type} [Field k] {X : SmoothProjCurve k}
 def baseChangeLocalPoint (z : X.Point k) : (X.baseChangeCurve K).Point K :=
   extendPoint (Algebra.ofId k K) z ≫ (curveSelfIso (X := X.baseChangeCurve K)).inv
 
-private theorem towerIso_self (V : Over (Spec (.of k))) :
+/-- `(V_K)_K ≅ V_K` of the tower `k → K → K` is the base change along the identity of `K`. -/
+theorem towerIso_self (V : Over (Spec (.of k))) :
     towerIso K K V = baseChangeSelfIso ((baseChangeOver k K).obj V) := by
   apply Iso.ext
   ext1
