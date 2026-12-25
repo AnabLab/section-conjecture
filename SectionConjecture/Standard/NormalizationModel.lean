@@ -74,8 +74,8 @@ theorem exists_curve_to_line (hη : Flat η.left ∧ Mono η.left) (f : F) (hf :
   let g' : Spec (.of F) ⟶ pullback (line O) (genericInclusion O) :=
     pullback.lift g (Spec.map (CommRingCat.ofHom (algebraMap K F))) (by
       rw [hg, ← Spec.map_comp, ← CommRingCat.ofHom_comp])
-  obtain ⟨h, hh, hs⟩ := exists_hom_of_isProper X η hη (pullback.snd (line O) (genericInclusion O)) g'
-    (pullback.lift_snd _ _ _)
+  obtain ⟨h, hh, hs⟩ := exists_hom_of_isProper X η hη
+    (pullback.snd (line O) (genericInclusion O)) g' (pullback.lift_snd _ _ _)
   have hq : η.left ≫ h ≫ pullback.fst _ _ = g := by
     rw [← Category.assoc, hh]; exact pullback.lift_fst _ _ _
   have h1 : ⊤ ≤ ((η.left ≫ h) ≫ pullback.fst (line O) (genericInclusion O)) ⁻¹ᵁ
