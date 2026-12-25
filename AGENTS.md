@@ -155,6 +155,7 @@ lake env lean SectionConjecture/Path/To/File.lean
   - Give each a docstring citing the manuscript (section, label or equation).
   - If a new lemma is itself large, write "needs further decomposition" in its docstring. Its issue then gets the label `needs-decomposition`.
   - A false auxiliary lemma wastes everyone's time. If you are not sure that a lemma is true, don't push it.
+- **If a goal is far harder than the step it serves,** look at where it is used (`git grep`). Perhaps a weaker statement is enough there, or a hypothesis that every caller has anyway makes it unnecessary. Say so on the issue, or propose the change in a pull request of its own.
 - **If a goal needs a well-known theorem that no dependency has,** state that theorem as a lemma with `sorry` in its own file under `SectionConjecture/Standard/`, and use it.
   - Search first, and use what exists: [#99](https://github.com/AnabLab/section-conjecture/issues/99) lists what was found so far.
   - In openai/math, a class such as `HeightSpec` or a theorem with such a class as hypothesis can look like an unproved specification. Usually it is proved elsewhere: search for its name with `.assemblyStep` and `.assembled`, for example in `OAI/NumberTheory/Transcendence/Proofs/`. If openai/math or another dependency proves the result in any form, derive yours from it.
