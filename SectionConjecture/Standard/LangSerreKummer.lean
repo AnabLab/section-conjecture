@@ -1,6 +1,5 @@
-import SectionConjecture.AbelianVarieties.Cosets
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+import SectionConjecture.Standard.LangSerreKummer.Generation
+import SectionConjecture.Standard.LangSerreKummer.OpenImage
 
 /-!
 # The Kummer image of a nondegenerate point over a function field (Lang–Serre)
@@ -10,6 +9,10 @@ variety `A` with values in a finitely generated extension `L/k`. Suppose `P` lie
 of a proper abelian subvariety by a `k`-point. Then the Kummer image of `Gal(L̄/L)` is open in
 `T_p A`. It is used for (eq:lonesep) in layerfinite.tex l.53–60
 (`PartI.exists_kummer_separation`).
+
+We prove the open image directly. By taking independent differences one reaches
+a generic point with smaller Kummer image. The power needed to fix its field of
+definition is bounded using a transcendence basis, independently of the level.
 -/
 
 open SAV
@@ -51,6 +54,7 @@ theorem exists_kummer_image_open {k L : Type} [Field k] [CharZero k] [IsAlgClose
         ∃ σ : AlgebraicClosure L ≃ₐ[L] AlgebraicClosure L,
           A.map (σ.toAlgHom.restrictScalars k) Q =
             Q + A.map (Algebra.ofId k (AlgebraicClosure L)) (p ^ c • t) := by
-  sorry
+  obtain ⟨M, _, _, hM, y, h, hy⟩ := KummerImage.exists_generic hL P hP
+  exact h.openAt (KummerImage.openAt_of_generic hM y hy p)
 
 end SectionConjecture.Standard
