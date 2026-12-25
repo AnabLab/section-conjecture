@@ -92,8 +92,6 @@ By the congruence, `H - H'` has coefficients in `𝔪_E`, and so does the formal
 `inf_{j ≥ 1} (j/e - v_p(j)) > -∞`, by the bound `v_p(c_J) ≥ -v_p(|J|)`. So
 `v_p(c_I) ≥ -r(D-1) - O(1) ≥ -(1 - 1/D) v_p(I_i) - O(1)`.
 
-This needs further decomposition.
-
 Proof: from `MvFormalGroup.FrobeniusCongruence.exists_natCast_mul_coeff_eq` and
 `CpExt.norm_coeff_subst_le`. -/
 theorem exists_norm_coeff_log_le {D e : ℕ} (hD : 2 ≤ D) (he : 0 < e) :
