@@ -170,6 +170,10 @@ Checks both signs of the tail estimate, the loss from conditioning on the inner 
 
 [`Row`](../SectionConjecture/LogBound/FullRows/Row.lean) · [`Family`](../SectionConjecture/LogBound/ScoredTrace/Family.lean) · [`Estimate`](../SectionConjecture/LogBound/Trace/Estimate.lean) · [`Fixed`](../SectionConjecture/LogBound/TraceRows/Fixed.lean)
 
+### §22 · [Can we estimate each sheet separately or change the power of the division degree?](Proof-TraceExamples.md)
+
+Explicit functions on elliptic curves show why Theorem 22.3 takes the positive part after the full mean and why the factor $m^{-2}$ is sharp even in high dimension. Further tests cover the product law, the sign and dependence on the division point.
+
 ### §23 · [Which estimates survive conditioning, deeper evaluation and multiplication by the window count](Proof-RowEstimates.md)
 
 [trchoice](../manuscript/trchoice.tex) · [fxgrid](../manuscript/fxgrid.tex) · [trperiod](../manuscript/trperiod.tex) · [trsync](../manuscript/trsync.tex) · [resgrid](../manuscript/resgrid.tex)
