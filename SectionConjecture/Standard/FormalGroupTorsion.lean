@@ -64,14 +64,14 @@ open AV AV.Local
 
 variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k] [Algebra k ℂ_[p]]
 
-/-- **Standard result.** Let `A` be an abelian variety over `k`, with `k → ℂ_p`, and `O` an
-origin chart with generators `s` of its coordinate ring. Some scaled quadratic law `F` for `O`
-over `ℂ_p` has the following property: every point of `A(ℂ_p)` has a positive multiple in the
-chart ball of radius `min F.radius F.D⁻¹`. One law is asked for, and so one fixed ball: on it
-`F` controls all multiples, `n • x` having coordinates of size `≤ ‖n‖ * r` (`Law.scaled`), and
-these points play the role of the points of the formal group of `A`. So `A(ℂ_p)` is torsion
-modulo one fixed small ball; the passage to every open subgroup is the contraction
-`ScaledLaw.exists_forall_mul_pow_nsmul_mem_chartBall`.
+/-- **Standard result.** Let `A` be an abelian variety over a number field `k`, with
+`k → ℂ_p`, and `O` an origin chart with generators `s` of its coordinate ring. Some scaled
+quadratic law `F` for `O` over `ℂ_p` has the following property: every point of `A(ℂ_p)` has a
+positive multiple in the chart ball of radius `min F.radius F.D⁻¹`. One law is asked for, and
+so one fixed ball: on it `F` controls all multiples, `n • x` having coordinates of size
+`≤ ‖n‖ * r` (`Law.scaled`), and these points play the role of the points of the formal group of
+`A`. So `A(ℂ_p)` is torsion modulo one fixed small ball; the passage to every open subgroup is
+the contraction `ScaledLaw.exists_forall_mul_pow_nsmul_mem_chartBall`.
 
 Any scaled law is a witness, by Yu. G. Zarhin, *p-adic abelian integrals and commutative Lie
 groups*, J. Math. Sci. 81 (1996), §1, Example 3 (arXiv alg-geom/9603006): for every open
@@ -82,9 +82,19 @@ proof based on Raynaud's uniformization (M. Raynaud, *Variétés abéliennes et 
 Actes ICM Nice 1970, Tome 1, 473–477). For good reduction it says that the image `Ã(𝔽̄_p)` of
 the reduction map, whose kernel is the formal group, is torsion.
 
+Here `k` is a number field, as in all uses (`EmbCp.exists_logarithm` for Theorem 5.1), and then
+uniformization is not needed: the statement follows from density and compactness. First,
+`A(ℚ̄_p)` is dense in `A(ℂ_p)`. Near a point of `A(ℂ_p)` the smooth `A` is étale over affine
+space, and by Hensel's lemma the algebraic points of affine space near its image lift to
+algebraic points of `A` near it (the `p`-adic implicit function theorem). Second, a point
+`Q ∈ A(ℚ̄_p)` lies in `A(L)` for a finite extension `L` of `ℚ_p` containing the image of `k`.
+`A(L)` is compact, so `Q` has a positive multiple in every neighbourhood of `0`
+(`AV.Local.small_multiple`). Given `P`, choose such a `Q` with `P - Q` in the subgroup `U` above,
+and `m > 0` with `m • Q ∈ U`; then `m • P ∈ U`.
+
 Searched Mathlib, TauCeti and openai/math: none has rigid uniformization, semistable reduction
 of abelian varieties, or formal groups of abelian varieties over `𝒪_{ℂ_p}`. -/
-theorem exists_scaledLaw_forall_exists_pos_nsmul_mem_chartBall {G : SAV.AbVar k}
+theorem exists_scaledLaw_forall_exists_pos_nsmul_mem_chartBall [NumberField k] {G : SAV.AbVar k}
     (O : OriginChart G) {s : Finset O.R} (hs : Algebra.adjoin k (s : Set O.R) = ⊤) :
     ∃ F : ScaledLaw O ℂ_[p] s, ∀ P : G.Point ℂ_[p],
       ∃ n : ℕ, 0 < n ∧ n • P ∈ chartBall O s ℂ_[p] (min F.radius F.D⁻¹) := by
