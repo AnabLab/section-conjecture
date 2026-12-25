@@ -1,7 +1,9 @@
+import SectionConjecture.Standard.JacobiInversion
 import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.Neutral
 import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.Degree
 import OAI.AlgebraicGeometry.FunctionFieldBSD.IntersectionTheory.Marked
 import OAI.NumberTheory.Transcendence.MixedTate.AV.Twist
+import OAI.NumberTheory.Transcendence.PeriodRelations.Proper.Curve.Marking
 import OAI.NumberTheory.Transcendence.Geo.Smooth.DimensionSmooth
 
 /-!
@@ -697,6 +699,88 @@ lemma surjective_of_forall_pt {S : Scheme.{0}} {X Y : SFT S} (f : X ⟶ Y)
     rfl
   rw [h₂]
   exact (Scheme.Hom.comp_apply _ _ p).trans (Scheme.fromSpecResidueField_apply y _)
+
+/-- On a curve `Y` over a field `L`, let a line bundle `M` on `Y × Y` have a regular section
+`σ` that cuts out the diagonal. Its restriction to the slice `Y × {p}` at a rational point `p`
+is the class of `O(p)`: of every line bundle `N` with a regular section `τ` that cuts out `p`. -/
+theorem fiber_pic_diagonal {L : Type} [Field L] {Y : SchFT L} {M : (pullback Y.π Y.π).Line}
+    {σ : (pullback Y.π Y.π).Raw} (hM : M.Reg σ) (hΔ : (pullback.diagonal Y.π).IsHypersurface σ)
+    {p : Sp L ⟶ Y.X} (hp : p ≫ Y.π = 𝟙 _) {N : Y.X.Line} {τ : Y.X.Raw} (hN : N.Reg τ)
+    (hτ : ∀ z, IsRegular (τ z)) (hpN : p.IsHypersurface τ) :
+    PicCore.fiber (SFT.Cart.id Y) (Over.homMk p hp : Over.mk (𝟙 (Sp L)) ⟶ PicCore.over Y)
+      (Scheme.pic _ M) = Y.X.pic N := by
+  let j := PicCore.fiberObj (SFT.Cart.id Y)
+    (Over.homMk p hp : Over.mk (𝟙 (Sp L)) ⟶ PicCore.over Y)
+  have h₁ : j ≫ pullback.fst Y.π Y.π = 𝟙 _ := PicCore.fiberObj_fst ..
+  have h₂ : j ≫ pullback.snd Y.π Y.π = Y.π ≫ p := PicCore.fiberObj_snd ..
+  have sq : IsPullback p p (pullback.diagonal Y.π) j := by
+    refine .mk' (pullback.hom_ext ?_ ?_) (fun T φ φ' _ e ↦ by simpa [hp] using e =≫ Y.π) ?_
+    · simp [h₁]
+    · simp [h₂, reassoc_of% hp]
+    · intro T b b' e
+      have e₁ : b = b' := by simpa [h₁] using e =≫ pullback.fst _ _
+      have e₂ : b = b' ≫ Y.π ≫ p := by simpa [h₂] using e =≫ pullback.snd _ _
+      exact ⟨b' ≫ Y.π, (Category.assoc _ _ _).trans e₂.symm,
+        (Category.assoc _ _ _).trans (e₂.symm.trans e₁)⟩
+  exact (Scheme.Hom.picMap_pic j M).trans
+    (pic_eq_of_isHypersurface hN (hM.pull j) hτ hpN (hΔ.pull sq)).symm
+
+/-- **Jacobi inversion on a pointed curve.** Let `Y` be a smooth proper geometrically connected
+curve over an algebraically closed field `L`, with a rational point `y`, let `D` with `P`
+represent its `Pic⁰` rigidified along `y` (`PicCore.RepresentsZero`), with `D` proper with
+geometrically connected fibres, and let `α : Y → D` classify the Abel family
+`O(Δ - y × Y - Y × y)` (`RelPic.abelFamily`), so that `α(x)` is the class of `x - y`. For every
+`n > -χ(𝒪_Y) = g - 1`, every `L`-point of `D` is a sum `α(x_1) + ⋯ + α(x_n)` of images of
+`L`-points of `Y`.
+
+The class of an `L`-point of `D` has degree `0` (`PicCore.RepresentsZero.range_iff_degree`), so it
+is a sum of `n` classes `[x_i - y]` (`JacobiInversion.exists_sum_points_eq`), the classes of the
+`α(x_i)` (`RelPic.fiber_pic_diagonal`). Conclude by injectivity of
+`PicCore.RepresentsZero.onPt`. -/
+theorem exists_sum_run_abel {L : Type} [Field L] [IsAlgClosed L] {Y : SchFT L} [Smooth Y.π]
+    [IsProper Y.π] [GeometricallyConnected Y.π] (hd : ∀ z, Y.π.rdim z = 1)
+    {y : PicCore.star L ⟶ Y} {D : AGp (Sp L)} [IsProper D.alg.π]
+    [GeometricallyConnected D.alg.π] {P : PicCore.Lines Y (PicCore.over D.alg)}
+    (r : PicCore.RepresentsZero Y y D P) {α : Y ⟶ D.alg} {M : (pullback Y.π Y.π).Line}
+    {σ : (pullback Y.π Y.π).Raw} (hM : M.Reg σ) (hΔ : (pullback.diagonal Y.π).IsHypersurface σ)
+    (hα : PicCore.specializeLine Y (PicCore.toOver α) P =
+      PicCore.normalize y ((Scheme.pic _ M : PicCore.Lines Y (PicCore.over Y)) -
+        PicCore.specializeLine Y (PicCore.toOver (Y.toBase ≫ y)) (Scheme.pic _ M)))
+    {n : ℕ} (hn : -(1 : Y.X.Line).euler Y.π < n) (j : D.pt (⟨𝟙 _⟩ : (Sp L).pt L)) :
+    ∃ x : Fin n → Y.pt (⟨𝟙 _⟩ : (Sp L).pt L), ∑ i, D.run α (x i) = j := by
+  let s' : (Sp L).pt L := ⟨𝟙 _⟩
+  let c' : SFT.Cart s'.hom Y Y := SFT.Cart.id Y
+  have : ConnectedSpace Y.X := GeometricallyConnected.connectedSpace_of_subsingleton Y.π
+  have : IsIntegral Y.X := Y.π.isIntegral_of_smooth
+  have hdY : Order.krullDim Y.X = 1 := by
+    rw [← Scheme.topologicalKrullDim_eq, ← Y.π.rdim_eq_dim (Classical.arbitrary Y.X), hd]
+    rfl
+  have : ConnectedSpace (Y.π.fiber (IsLocalRing.closedPoint L)) :=
+    GeometricallyConnected.geometrically_connectedSpace _ _ _ (.of_hasPullback _ _)
+  have : SmoothOfRelativeDimension 1 Y.π :=
+    Scheme.Hom.smoothOfRelativeDimension_iff_rdim.mpr ⟨inferInstance, hd⟩
+  have : IsProjective Y.π := PeriodRelations.Proper.Curve.projective Y.π y.hom y.over
+  obtain ⟨NQ, τQ, hNQ, hτQ, hQ⟩ := Scheme.Hom.cut_section hd y.over
+  let Q : Endpoint.Sample.Point Y.π := ⟨y.hom, y.over, NQ, τQ, hNQ, hτQ, hQ⟩
+  have hp : (r.onPt c' j).degree Y.π = 0 := (r.range_iff_degree hdY c' _).mp ⟨j, rfl⟩
+  obtain ⟨Pt, hPt⟩ := JacobiInversion.exists_sum_points_eq Y.π hdY Q hn _ hp
+  let x (i : Fin n) : Y.pt s' := ⟨⟨(Pt i).i⟩, Scheme.pt.ext (Pt i).base⟩
+  refine ⟨x, r.inj_onPt c' ?_⟩
+  rw [map_sum, ← hPt]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have hsec : PicCore.secOver D (Over.mk s'.hom)
+      (PeriodRelations.ModularPeriods.Sec.ofPt.toAddMonoidHom (D.run α (x i))) =
+      (Over.homMk (Pt i).i (Pt i).base : Over.mk (𝟙 (Sp L)) ⟶ PicCore.over Y) ≫
+        PicCore.toOver α := rfl
+  have hy : (Over.homMk (Pt i).i (Pt i).base : Over.mk (𝟙 (Sp L)) ⟶ PicCore.over Y) ≫
+      PicCore.toOver (Y.toBase ≫ y) = Over.homMk y.hom y.over := by
+    ext
+    change (Pt i).i ≫ Y.π ≫ y.hom = y.hom
+    rw [reassoc_of% (Pt i).base]
+  change r.onField c' _ = _
+  rw [r.onField_eq, hsec, ← PicCore.fiber_specialize, hα, PicCore.fiber_normalize, map_sub,
+    PicCore.fiber_specialize, hy, fiber_pic_diagonal hM hΔ (Pt i).base (Pt i).reg (Pt i).nn
+      (Pt i).cut, fiber_pic_diagonal hM hΔ y.over hNQ hτQ hQ]
 
 /-- **Standard result** (Jacobi inversion on the geometric fibres). Let `𝒳` be a smooth proper
 curve with geometrically connected fibres over a discrete valuation ring `R`, with a section
