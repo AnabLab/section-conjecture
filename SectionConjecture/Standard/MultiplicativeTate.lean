@@ -1,6 +1,7 @@
 import SectionConjecture.AbelianVarieties.GoodReductionGalois
 import SectionConjecture.Standard.ConnectedEtale
 import SectionConjecture.Standard.ConnectedInertia
+import SectionConjecture.Standard.InertiaNorm
 import SectionConjecture.Standard.TatePolarization
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import OAI.NumberTheory.ShaAV.Pow.Points
@@ -49,43 +50,6 @@ unique since `k` is henselian, so conjugates of inertia elements restrict to ine
 `k̄/k`. -/
 def geomInertia (V : ValuationSubring Ω) : Subgroup (Ω ≃ₐ[k] Ω) :=
   Subgroup.normalClosure ((V.inertiaSubgroup k).map (V.decompositionSubgroup k).subtype)
-
-variable {k} in
-/-- The inertia group of `V`, as a subgroup of `Aut(Ω/k)`, consists of the automorphisms that
-preserve `V` and act trivially on its residue field, in the form of
-`GoodModel.tateReduction_map_of_inertia`. -/
-theorem mem_inertiaSubgroup_map_iff {V : ValuationSubring Ω} {τ : Ω ≃ₐ[k] Ω} :
-    τ ∈ (V.inertiaSubgroup k).map (V.decompositionSubgroup k).subtype ↔
-      (∀ x, τ x ∈ V ↔ x ∈ V) ∧ ∀ x ∈ V, V.valuation (τ x - x) < 1 := by
-  constructor
-  · rintro ⟨g, hg, rfl⟩
-    have hV : (g : Ω ≃ₐ[k] Ω) • V = V := g.2
-    refine ⟨fun x ↦ ?_, fun x hx ↦ ?_⟩
-    · have h :=
-        ValuationSubring.smul_mem_pointwise_smul_iff (g := (g : Ω ≃ₐ[k] Ω)) (S := V) (x := x)
-      rw [hV] at h
-      exact h
-    · have h1 : g • IsLocalRing.residue V ⟨x, hx⟩ = IsLocalRing.residue V ⟨x, hx⟩ :=
-        congrArg (fun e : RingAut (IsLocalRing.ResidueField V) ↦ e (IsLocalRing.residue V ⟨x, hx⟩))
-          (MonoidHom.mem_ker.mp hg)
-      rw [← IsLocalRing.ResidueField.residue_smul, ← sub_eq_zero, ← map_sub,
-        IsLocalRing.residue_eq_zero_iff, ValuationSubring.valuation_lt_one_iff] at h1
-      exact h1
-  · rintro ⟨h1, h2⟩
-    have hd : τ ∈ V.decompositionSubgroup k := by
-      rw [MulAction.mem_stabilizer_iff]
-      ext x
-      have h := h1 (τ⁻¹ x)
-      rw [AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply] at h
-      rw [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, AlgEquiv.smul_def, AlgEquiv.aut_inv]
-      exact h.symm
-    refine ⟨⟨τ, hd⟩, MonoidHom.mem_ker.mpr ?_, rfl⟩
-    ext r
-    obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective r
-    change (⟨τ, hd⟩ : V.decompositionSubgroup k) • IsLocalRing.residue V x = IsLocalRing.residue V x
-    rw [← IsLocalRing.ResidueField.residue_smul, ← sub_eq_zero, ← map_sub,
-      IsLocalRing.residue_eq_zero_iff, ValuationSubring.valuation_lt_one_iff]
-    exact h2 x x.2
 
 -- Keep the original field instance for `IsDomain` when the polarization imports are present.
 attribute [local instance 2000] instIsDomain in
@@ -158,19 +122,6 @@ open OAI.NumberTheory.Transcendence.Arith.Local
 
 variable (p : ℕ) [Fact p.Prime]
 
-/-- An element of `ℂ_p` algebraic over `ℚ_p` lies in `ℚ̄_p`: its minimal polynomial splits over
-the algebraically closed field `ℚ̄_p`. -/
-theorem exists_algebraMap_eq_of_isAlgebraic {z : ℂ_[p]} (hz : IsAlgebraic ℚ_[p] z) :
-    ∃ y : Qpbar p, algebraMap (Qpbar p) ℂ_[p] y = z := by
-  set f := (minpoly ℚ_[p] z).map (algebraMap ℚ_[p] (Qpbar p))
-  have hf : f ≠ 0 := Polynomial.map_ne_zero (minpoly.ne_zero hz.isIntegral)
-  have hz' : z ∈ (f.map (algebraMap (Qpbar p) ℂ_[p])).roots := by
-    rw [Polynomial.mem_roots_map hf, ← Polynomial.eval_map, Polynomial.map_map,
-      ← IsScalarTower.algebraMap_eq, Polynomial.eval_map_algebraMap, minpoly.aeval]
-  rw [(IsAlgClosed.splits f).roots_map] at hz'
-  obtain ⟨y, -, hy⟩ := Multiset.mem_map.mp hz'
-  exact ⟨y, hy⟩
-
 /-- Some element of the inertia group of `ℚ̄_p/ℚ_p` fixing a finite extension `F` of `ℚ_p` has
 nontrivial cyclotomic character: on inertia, `χ` is an open map onto `ℤ_p^×`
 (`isOpenMap_cyc_inertia`), and `ℤ_p^×` has no isolated points. -/
@@ -195,16 +146,6 @@ theorem exists_mem_inertia_fixingSubgroup_cyc_ne_one
   refine ⟨g, g.2, hg, fun h ↦ ?_⟩
   simp only [h, Units.val_one, left_eq_add] at hu
   exact pow_ne_zero n (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) hu
-
-theorem mem_padicComplexInt_iff (x : ℂ_[p]) : x ∈ PadicComplexInt p ↔ ‖x‖ ≤ 1 := by
-  rw [PadicComplex.norm_eq_norm]
-  exact (@Valued.toNormedField.norm_le_one_iff ℂ_[p] _ NNReal _ _ _ x).symm
-
-theorem valuation_padicComplexInt_lt_one_iff (x : ℂ_[p]) :
-    (PadicComplexInt p).valuation x < 1 ↔ ‖x‖ < 1 := by
-  rw [PadicComplex.norm_eq_norm]
-  exact ((Valuation.isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one).symm.trans
-    (@Valued.toNormedField.norm_lt_one_iff ℂ_[p] _ NNReal _ _ _ x).symm
 
 end PadicInertia
 
@@ -429,43 +370,15 @@ theorem exists_inertia_cyclotomicCharacter_ne_one :
       cyclotomicCharacter ℂ_[p] p
         (MulSemiringAction.toRingAut (ℂ_[p] ≃ₐ[k] ℂ_[p]) ℂ_[p] (τ : ℂ_[p] ≃ₐ[k] ℂ_[p])) ≠ 1 := by
   open OAI.NumberTheory.Transcendence.Arith.Local in
-  let b := Module.finBasis ℚ_[p] k
-  choose y hy using fun i ↦ exists_algebraMap_eq_of_isAlgebraic p
-    ((Algebra.IsAlgebraic.isAlgebraic (b i)).algHom (IsScalarTower.toAlgHom ℚ_[p] k ℂ_[p]))
-  let F := IntermediateField.adjoin ℚ_[p] (Set.range y)
-  have : FiniteDimensional ℚ_[p] F :=
-    IntermediateField.finiteDimensional_adjoin fun x _ ↦ Algebra.IsIntegral.isIntegral x
+  obtain ⟨F, hF, hlift⟩ := exists_lifts_inertia_fixingSubgroup p k
   obtain ⟨g, hgI, hgF, hcyc⟩ := exists_mem_inertia_fixingSubgroup_cyc_ne_one p F
-  have hb (i) : g • algebraMap k ℂ_[p] (b i) = algebraMap k ℂ_[p] (b i) := by
-    have h := (IntermediateField.mem_fixingSubgroup_iff F g).mp hgF (y i)
-      (IntermediateField.subset_adjoin _ _ ⟨i, rfl⟩)
-    have h' : algebraMap (Qpbar p) ℂ_[p] (y i) = algebraMap k ℂ_[p] (b i) := hy i
-    rw [← h', ← algebraMap_gqp_apply, h]
-  have hk (x : k) : g • algebraMap k ℂ_[p] x = algebraMap k ℂ_[p] x := by
-    rw [← b.sum_repr x, map_sum, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have h := map_smul (IsScalarTower.toAlgHom ℚ_[p] k ℂ_[p]) (b.repr x i) (b i)
-    simp only [IsScalarTower.coe_toAlgHom'] at h
-    rw [h, smul_comm, hb]
-  let τ : ℂ_[p] ≃ₐ[k] ℂ_[p] :=
-    { MulSemiringAction.toRingEquiv (GQp p) ℂ_[p] g with commutes' := hk }
-  have hτ : τ ∈ ((PadicComplexInt p).inertiaSubgroup k).map
-      ((PadicComplexInt p).decompositionSubgroup k).subtype := by
-    rw [mem_inertiaSubgroup_map_iff]
-    refine ⟨fun x ↦ ?_, fun x hx ↦ ?_⟩
-    · change g • x ∈ _ ↔ _
-      rw [mem_padicComplexInt_iff, mem_padicComplexInt_iff, norm_smul_cp]
-    · change (PadicComplexInt p).valuation (g • x - x) < 1
-      rw [valuation_padicComplexInt_lt_one_iff]
-      simpa using (isGeoFrob_one.mpr hgI).cp x ((mem_padicComplexInt_iff p x).mp hx)
-  obtain ⟨τ', hτ', hττ⟩ := hτ
+  obtain ⟨τ', hτ', hττ⟩ := hlift g hgI hgF
   refine ⟨τ', hτ', ?_⟩
   have he : MulSemiringAction.toRingAut (ℂ_[p] ≃ₐ[k] ℂ_[p]) ℂ_[p]
       (τ' : ℂ_[p] ≃ₐ[k] ℂ_[p]) = MulSemiringAction.toRingAut (GQp p) ℂ_[p] g := by
     ext x
     change ((τ' : ℂ_[p] ≃ₐ[k] ℂ_[p]) : ℂ_[p] → ℂ_[p]) x = g • x
-    rw [show ((τ' : ℂ_[p] ≃ₐ[k] ℂ_[p])) = τ from hττ]
-    rfl
+    exact hττ x
   rw [he, ← cyc_cp]
   exact hcyc
 

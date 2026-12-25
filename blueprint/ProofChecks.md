@@ -50,6 +50,8 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 ### §§16–17 and §19 · [Why the ten rank tests have a common kernel contribution and when inverse bounds are needed](Proof-RankTable.md)
 
+[Shared slots and scales](Proof-RankTable.md#what-must-be-shared-across-the-slots-of-a-sample) · [Bounded inverses at zero output](Proof-RankTable.md#how-to-impose-zero-output-with-bounded-inverses) · [Integral lifts and finite changes of coordinates](Proof-RankTable.md#can-one-use-the-same-integral-columns-at-every-lift) · [Passing to the grids](Proof-RankTable.md#how-do-the-bounds-pass-to-the-grids) · [The scalar sublist on the arc](Proof-RankTable.md#does-the-arc-calculation-restrict-to-the-scalar-sublist)
+
 [poread](../manuscript/poread.tex) · [trrank](../manuscript/trrank.tex) · [fxeliminate](../manuscript/fxeliminate.tex) · [trmark](../manuscript/trmark.tex)
 
 [`Table`](../SectionConjecture/LogBound/RankTests/Table.lean) · [`Simultaneous`](../SectionConjecture/LogBound/JointPlan/Centres/Simultaneous.lean) · [`Markers`](../SectionConjecture/LogBound/JointPlan/Markers.lean) · [`Tables`](../SectionConjecture/LogBound/JointPlan/Tables.lean)
@@ -110,6 +112,8 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 ### Formalization notes on §§20–23 · [Which geometric choices, marking lists and exact prices may vary with the scale](Proof-PrescribedRows.md)
 
+[§6](Proof-PrescribedRows.md#6-can-one-recovery-estimate-serve-every-selection) fixes the recovery constants before selecting the levels. [§7](Proof-PrescribedRows.md#7-how-to-recover-an-address-from-the-issued-table) derives a finite range for exact weights on successful samples and identifies the table entries needed for both directions. [§8](Proof-PrescribedRows.md#8-which-repetitions-have-to-agree-across-requests) distinguishes the common law from the receiver permutation. [§9](Proof-PrescribedRows.md#9-keeping-the-prescribed-entry-through-selection) traces a prescribed key to the observed signed block. [§10](Proof-PrescribedRows.md#10-which-parts-of-the-list-construction-can-be-proved-separately) checks the address and cutoff conditions in the proposed reduction. [§11](Proof-PrescribedRows.md#11-what-does-the-jet-at-the-selected-place-fail-to-control) shows why uniform complex estimates require more than the jet and verifies the finite alphabet argument. [§12](Proof-PrescribedRows.md#12-what-must-survive-a-change-of-catalogue-address) shows which block identities transport the measured comparisons. [§13](Proof-PrescribedRows.md#13-does-one-score-grid-work-for-all-retained-exponents) derives a simultaneous mesh from integer powers of the arithmetic scale. [§14](Proof-PrescribedRows.md#14-can-the-scalar-seeds-be-fixed-before-the-accuracy) bounds the simultaneous Tate seed factors on each leaf and explains which counts depend on the accuracy.
+
 [trmark](../manuscript/trmark.tex) · [trwindow](../manuscript/trwindow.tex) · [trchoice](../manuscript/trchoice.tex) · [trsync](../manuscript/trsync.tex) · [fxstart](../manuscript/fxstart.tex)
 
 [`Basic`](../SectionConjecture/LogBound/MarkedCharts/Basic.lean) · [`Route`](../SectionConjecture/LogBound/MovingGates/Route.lean) · [`Uniform`](../SectionConjecture/LogBound/FullRows/Uniform.lean) · [`Interface`](../SectionConjecture/LogBound/FullRows/Interface.lean) · [`Price`](../SectionConjecture/LogBound/Output/Price.lean) · [`Trials`](../SectionConjecture/LogBound/MarkedCatalogue/Trials.lean) · [`Programs`](../SectionConjecture/LogBound/OperandTests/Programs.lean)
@@ -131,6 +135,28 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 [trmark](../manuscript/trmark.tex) · [trmean](../manuscript/trmean.tex) · [trchoice](../manuscript/trchoice.tex)
 
 [Five](../SectionConjecture/LogBound/SignedSamples/Five.lean) · [Matched](../SectionConjecture/LogBound/Signed/Hub.lean) · [CompiledMarked](../SectionConjecture/LogBound/FullRows/CompiledMarked.lean) · [Slopes](../SectionConjecture/LogBound/PriceBounds/Slopes.lean)
+
+### Formalization notes on §§13, 20 and 23 · [Which series give the displacement at a marked lift?](Proof-Displacement.md)
+
+[§7](Proof-Displacement.md#7-do-all-the-marked-centres-lie-in-the-open) checks the principal open at every label. [§8](Proof-Displacement.md#8-which-column-of-the-exponent-vector-does-fourier-sampling-read) traces the sampling and cusp variables through both changes of coordinates. [§9](Proof-Displacement.md#9-which-argument-does-the-arc-polynomial-read) checks the correction at the base time and the powers required on the root axes.
+
+[trperiod](../manuscript/trperiod.tex) · [trmark](../manuscript/trmark.tex) · [trradius](../manuscript/trradius.tex) · [trchoice](../manuscript/trchoice.tex)
+
+[Coords](../SectionConjecture/LogBound/MarkedCharts/Coords.lean) · [Lit](../SectionConjecture/LogBound/MovingGates/Lit.lean) · [Subst](../SectionConjecture/LogBound/MovingGates/Substitute.lean) · [Fits](../SectionConjecture/LogBound/MovingGates/Substituted.lean)
+
+### Formalization notes on §§17–18 and 21–23 · [Which gates and mode registers occur in the five comparisons?](Proof-LastGates.md)
+
+[trmean](../manuscript/trmean.tex) · [pocode](../manuscript/pocode.tex) · [pojunction](../manuscript/pojunction.tex) · [pogate](../manuscript/pogate.tex)
+
+[CompiledMarked](../SectionConjecture/LogBound/FullRows/CompiledMarked.lean) · [ArcGates](../SectionConjecture/LogBound/ArcGates/Monomials.lean) · [Aligned](../SectionConjecture/LogBound/TerminalFrames/Aligned.lean)
+
+### Formalization notes on §§17–18 and 21–23 · [Which coordinates and modes belong to the shared scalar transport?](Proof-OrdinaryRun.md)
+
+[§10](Proof-OrdinaryRun.md#10-does-a-passive-factor-require-a-product-state) keeps the full state across passive coordinates and checks which labels are read at the zero and heated sites. [§11](Proof-OrdinaryRun.md#11-does-the-arc-estimate-cover-the-common-time-coordinate) checks the separate constant and variable time estimates. [§12](Proof-OrdinaryRun.md#12-can-the-second-correction-remove-a-monomial-of-the-first) checks support inclusion and identifies the fixed code for the receiver. [§13](Proof-OrdinaryRun.md#13-how-do-the-actual-products-give-one-transport-for-all-five-tests) constructs one transport and checks why the final correction must stay at H. [§14](Proof-OrdinaryRun.md#14-which-reset-puts-the-receiver-readings-in-the-compiled-windows) checks the reset, the enumeration and the two root mean square bounds for the same population. [§15](Proof-OrdinaryRun.md#15-which-matrix-is-repeated-across-the-retained-frequencies) identifies the actual terminal matrix in every frequency block, including the surviving diagonal.
+
+[trrank](../manuscript/trrank.tex) · [trwindow](../manuscript/trwindow.tex) · [pojunction](../manuscript/pojunction.tex)
+
+[Shape](../SectionConjecture/LogBound/PolynomialCopies/Shape.lean) · [RelativeRun](../SectionConjecture/LogBound/ScalarGates/RelativeRun.lean) · [PureVar](../SectionConjecture/LogBound/ScalarGates/PureVar.lean) · [Modes](../SectionConjecture/LogBound/EndpointFlags/Modes.lean)
 
 ## Scope and conventions
 
