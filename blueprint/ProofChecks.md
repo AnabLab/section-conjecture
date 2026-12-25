@@ -115,3 +115,9 @@ The line references use the frozen TeX sources. File names such as “trperiod 4
 The reports take the cited results of [OpenAI/math at the pinned revision](https://github.com/openai/math/tree/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints) as inputs and check how they are applied. The abbreviations [A], [M] and [S] refer to the preprints on adelic comparison, monodromy and periods, and the $p$-adic Schanuel conjecture. Standard results used in the manuscript retain their usual hypotheses. The notes do not settle any open Lean goal or certify the whole proof.
 
 For the dependency lists see [Part I](PartI.md), [the logarithm bound](LogBound.md), [the addendum index](Addendum.md) and [the reviews of the inputs](InputReviews.md).
+
+### Formalization notes on §§12 and 20–23 · [Which embedding is fixed when the path vertices are chosen](Proof-GroundFields.md)
+
+[trperiod](../manuscript/trperiod.tex) · [trmark](../manuscript/trmark.tex) · [trmean](../manuscript/trmean.tex) · [trsync](../manuscript/trsync.tex)
+
+[Constants](../SectionConjecture/LogBound/MarkedCentres/Constants.lean) · [Receivers](../SectionConjecture/LogBound/MarkedCentres/Receivers.lean) · [Embedding](../SectionConjecture/LogBound/PeriodBoxes/Embedding.lean) · [Schedule](../SectionConjecture/LogBound/JointInputs/Schedule.lean)
