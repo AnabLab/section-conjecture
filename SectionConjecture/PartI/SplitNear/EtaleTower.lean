@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.BoundedDifferent
 import SectionConjecture.PartI.SplitLocal
+import SectionConjecture.PartI.SplitNear.EtaleFactor
 import SectionConjecture.Standard.SmoothProperFibres
 import OAI.AlgebraicGeometry.AbelianScheme.HomExtension
 
@@ -13,7 +14,11 @@ Draft §4, `splitlocal.tex` l.22–33: the steps of `SplitLocal.exists_goodEtale
   `GoodModels.torsorGenericIso`, the identification of its generic fibre with the local cover
   `C_N`, and the maps `GoodModels.torsorMap : 𝒞_N → 𝒞_{N'}` for `N = N' d`;
 * `SplitLocal.exists_finiteEtaleCover` (l.23–28): the push-out of `𝒞_{p^n} → 𝒳` by the finite
-  étale quotient of `𝒜[p^n]`, a finite étale cover `𝒴_n → 𝒳` with generic fibre `Y_n`;
+  étale quotient of `𝒜[p^n]`, a finite étale cover `𝒴_n → 𝒳` with generic fibre `Y_n`. With
+  `[p^n] = ψ ∘ φ` (`AV.exists_etaleFactor_pow` in `SplitNear/EtaleFactor.lean`), it is
+  `𝒴_n = 𝒳 ×_{𝒜,ψ} 𝒜'`, and `GoodModels.torsorPushout : 𝒞_{p^n} → 𝒴_n` is a base change of `φ`
+  (`GoodModels.torsorPushout_isPullback`); its generic fibre is `C_{p^n} → Y_n`
+  (`SplitLocal.exists_genericIso_torsorPushout`);
 * `GoodModels.goodModelOfEtale` (l.29–31): such a cover is a good model of its generic fibre, by
   `Standard.geometricallyConnected_of_smooth_of_isProper`;
 * `GoodModels.exists_comp_eq_of_generic`: descent of morphisms along the finite flat surjection
@@ -215,6 +220,41 @@ theorem exists_comp_eq_of_generic {𝒞 𝒴 𝒴' : Over (Spec (.of O))} (q : �
   rw [Functor.map_comp, hτ]
   exact hT
 
+/-! ### The push-out of the division torsor by an isogeny -/
+
+section Pushout
+
+variable {𝒜' : Over (Spec (.of O))} {N : ℕ} (φ : 𝒢.jac.sch ⟶ 𝒜') (ψ : 𝒜' ⟶ 𝒢.jac.sch)
+  (h : φ ≫ ψ = 𝒢.mulMap N)
+
+/-- **The map `𝒞_N → 𝒳 ×_{𝒜,ψ} 𝒜'`, `(x, u) ↦ (x, φ u)`**, for `[N] = ψ ∘ φ` (splitlocal.tex
+l.22–24: the push-out of the division torsor). -/
+def torsorPushout : 𝒢.divisionTorsor N ⟶ pullback 𝒢.abel ψ :=
+  pullback.lift (𝒢.torsorToCurve N) (𝒢.torsorToJac N ≫ φ) (by
+    rw [torsorToCurve_abel, Category.assoc, h])
+
+/-- `𝒞_N → 𝒳 ×_{𝒜,ψ} 𝒜'` commutes with the projections to `𝒳`. -/
+@[reassoc (attr := simp)]
+theorem torsorPushout_fst :
+    𝒢.torsorPushout φ ψ h ≫ pullback.fst _ _ = 𝒢.torsorToCurve N :=
+  pullback.lift_fst _ _ _
+
+/-- `𝒞_N → 𝒳 ×_{𝒜,ψ} 𝒜'` is `φ` on the second coordinate. -/
+@[reassoc (attr := simp)]
+theorem torsorPushout_snd :
+    𝒢.torsorPushout φ ψ h ≫ pullback.snd _ _ = 𝒢.torsorToJac N ≫ φ :=
+  pullback.lift_snd _ _ _
+
+/-- **`𝒞_N → 𝒳 ×_{𝒜,ψ} 𝒜'` is a base change of `φ`**: pasting with the square of
+`𝒳 ×_{𝒜,ψ} 𝒜'` gives the square of `𝒞_N = 𝒳 ×_{𝒜,[N]} 𝒜`, so `𝒞_N = (𝒳 ×_{𝒜,ψ} 𝒜') ×_{𝒜',φ} 𝒜`. -/
+theorem torsorPushout_isPullback :
+    IsPullback (𝒢.torsorPushout φ ψ h) (𝒢.torsorToJac N) (pullback.snd 𝒢.abel ψ) φ := by
+  refine IsPullback.of_right ?_ (𝒢.torsorPushout_snd φ ψ h) (IsPullback.of_hasPullback 𝒢.abel ψ)
+  rw [torsorPushout_fst, h]
+  exact IsPullback.of_hasPullback 𝒢.abel (𝒢.mulMap N)
+
+end Pushout
+
 end LocalCover.GoodModels
 
 namespace SplitLocal
@@ -224,6 +264,34 @@ open LocalCover CpExt
 variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [Algebra ℚ_[p] k]
   [FiniteDimensional ℚ_[p] k] [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
   {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
+
+/-- **The generic fibre of the push-out is `Y_n`** (splitlocal.tex l.14–26). Let `[p^n] = ψ ∘ φ`
+on `𝒜`, with `φ : 𝒜 → 𝒜'` a finite flat surjective homomorphism with connected kernel and
+`ψ : 𝒜' → 𝒜` a finite étale homomorphism (`AV.exists_etaleFactor_pow`). Then the generic fibre of
+`𝒴 = 𝒳 ×_{𝒜,ψ} 𝒜'` is `Y_n`, under `C_{p^n}` and the map `(id, φ) : 𝒞_{p^n} → 𝒴`
+(`GoodModels.torsorPushout`).
+
+The kernel of `φ` is the connected component `G⁰` of `G = 𝒜[p^n]`. It lies in `G⁰` since it is
+connected, and it contains `G⁰`, since `φ` maps `G⁰` into the kernel of `ψ`, which is étale, so
+that its unit section is open and closed. The `ℂ_p`-points of `G⁰` are the points of `A[p^n]` that
+reduce to zero. These form the image of `L` in `T/p^nT`, as `T → U` is onto (l.14–22,
+`Standard.tateReduction_surjective`). The generic fibre of `(id, φ)` is a base change of that of
+`φ`, the quotient by `G⁰`, so it is the quotient of `C_{p^n}` by the translations by the image of
+`L`, which `qY` is. For `n = 0` the kernel of `φ` and the image of `L` are trivial.
+
+This needs further decomposition: the kernel of `φ` is `G⁰`, the `ℂ_p`-points of `G⁰` are the
+image of `L`, and the generic fibre of `(id, φ)` is the quotient of `C_{p^n}` by them. -/
+theorem exists_genericIso_torsorPushout
+    (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p]))) {n : ℕ}
+    (qY : YQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p n)
+    {𝒜' : Over (Spec (.of (placeSubring p (algebraMap k ℂ_[p]))))} [GrpObj 𝒜']
+    (φ : 𝒢.jac.sch ⟶ 𝒜') (ψ : 𝒜' ⟶ 𝒢.jac.sch) [IsMonHom φ] [IsMonHom ψ] [IsFinite φ.left]
+    [Flat φ.left] [Surjective φ.left] [IsFinite ψ.left] [Etale ψ.left]
+    (h : φ ≫ ψ = 𝒢.mulMap (p ^ n)) (hφ : ConnectedSpace (pullback φ η[𝒜']).left) :
+    ∃ e : (genericFibre _).obj (pullback 𝒢.abel ψ) ≅ qY.curve.toOver,
+      (𝒢.torsorGenericIso (p ^ n)).inv ≫ (genericFibre _).map (𝒢.torsorPushout φ ψ h) ≫
+        e.hom = qY.π := by
+  sorry
 
 /-- **The finite étale cover `𝒴_n → 𝒳`** (splitlocal.tex l.23–28): push out the finite flat
 division torsor `𝒞_{p^n} → 𝒳` (`GoodModels.divisionTorsor`, a torsor under `G = 𝒜[p^n]`) by the
@@ -241,7 +309,8 @@ trivial: `𝒴 = 𝒞_1 = 𝒳`.
 This needs further decomposition: the connected–étale sequence of `𝒜[p^n]` over the henselian
 ring `O_k`, the quotient `𝒜 → 𝒜/G^0` (openai/math has quotients of abelian schemes by finite
 locally free subgroups, `AbelianScheme.IsogenyQuotient.IsogenyComplement`), and the
-identification of the generic fibre. -/
+identification of the generic fibre.
+Proof: from `AV.exists_etaleFactor_pow` and `exists_genericIso_torsorPushout`. -/
 theorem exists_finiteEtaleCover (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
     {n : ℕ} (qY : YQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p n) :
     ∃ (𝒴 : Over (Spec (.of (placeSubring p (algebraMap k ℂ_[p]))))) (f : 𝒴 ⟶ 𝒢.curve.sch)
@@ -249,7 +318,19 @@ theorem exists_finiteEtaleCover (𝒢 : GoodModels 𝒥 z (placeSubring p (algeb
       IsFinite f.left ∧ Etale f.left ∧ IsFinite q.left ∧ Flat q.left ∧ Surjective q.left ∧
         q ≫ f = 𝒢.torsorToCurve (p ^ n) ∧
         (𝒢.torsorGenericIso (p ^ n)).inv ≫ (genericFibre _).map q ≫ e.hom = qY.π := by
-  sorry
+  have := CpExt.henselianLocalRing_placeSubring p (k := k)
+  obtain ⟨𝒜', _, φ, ψ, _, _, _, _, _, _, _, h, hφ⟩ :=
+    AV.exists_etaleFactor_pow 𝒢.jac.sch (pow_pos (Fact.out : p.Prime).pos n)
+  have h : φ ≫ ψ = 𝒢.mulMap (p ^ n) := h
+  obtain ⟨e, he⟩ := exists_genericIso_torsorPushout p 𝒥 z 𝒢 qY φ ψ h hφ
+  have hf := (Over.forget _).map_isPullback (IsPullback.of_hasPullback 𝒢.abel ψ)
+  have hq := (Over.forget _).map_isPullback (𝒢.torsorPushout_isPullback φ ψ h)
+  exact ⟨pullback 𝒢.abel ψ, pullback.fst _ _, 𝒢.torsorPushout φ ψ h, e,
+    MorphismProperty.of_isPullback (P := @IsFinite) hf.flip ‹_›,
+    MorphismProperty.of_isPullback (P := @Etale) hf.flip ‹_›,
+    MorphismProperty.of_isPullback (P := @IsFinite) hq.flip ‹_›,
+    MorphismProperty.of_isPullback (P := @Flat) hq.flip ‹_›,
+    MorphismProperty.of_isPullback (P := @Surjective) hq.flip ‹_›, 𝒢.torsorPushout_fst φ ψ h, he⟩
 
 /-- **The good étale tower, for any map `Y_n → Y_b` under `C_{p^n} → C_{p^b}`** (splitlocal.tex
 l.22–33): `Y_b` and `Y_n` have good models `𝒴_b`, `𝒴_n` over `O_k` with an étale morphism
