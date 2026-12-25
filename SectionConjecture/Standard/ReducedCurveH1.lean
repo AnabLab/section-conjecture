@@ -109,4 +109,61 @@ theorem bijective_toPiFwd {x : X} {v : V} {W : X.Opens} (hx : x ∈ W)
     ext y hy
     exact absurd (hW w y hy.down.2) hw
 
+open ModSh in
+theorem sum_h1_le {k : Type} [Field k] [Fintype V] (π : X ⟶ Sp k) [IsProper π]
+    (πC : ∀ v, C v ⟶ Sp k) (hν : ∀ v, ν v ≫ π = πC v) [∀ v, IsFinite (ν v)]
+    (hd : topologicalKrullDim X = 1) (U : X.Opens) (hU : Dense (U : Set X))
+    (hoi : ∀ v, IsOpenImmersion (ν v ∣_ U))
+    (hdisj : ∀ v w y z, ν v y = ν w z → ν v y ∈ U → v = w)
+    (hsurj : ∀ x, ∃ v y, ν v y = x) :
+    ∑ v, (C v).𝒪.self.h (πC v) 1 ≤ X.𝒪.self.h π 1 := by
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian π
+  have : AlgebraicGeometry.IsNoetherian X := π.noetherian_dom
+  have hdim : Order.krullDim X ≤ (1 : ℕ) := by
+    rw [← Scheme.topologicalKrullDim_eq, hd]
+    rfl
+  let u := toPiFwd ν
+  have hO : X.𝒪.self.FP := X.𝒪.vbOfRank_self.fp
+  have hN : (ModSh.pi fun v => (C v).𝒪.self.fwd (ν v)).FP :=
+    FP.pi fun v => (C v).𝒪.vbOfRank_self.fp.fwd (ν v)
+  have hI : u.range.mod.FP := FP.range u hO hN.qc
+  have hQ : u.range.quotient.FP := FP.coker u hO.qc hN
+  let u' := u.codRestrict u.range (fun p x => ⟨x, rfl⟩)
+  have hs1 : ShortExact u'.ker.subtype u' :=
+    Hom.shortExact_ker u' fun p ⟨_, x, rfl⟩ => ⟨x, rfl⟩
+  have hK : u'.ker.mod.FP := FP.ker u' hO hI.qc
+  have step1 := u.range.shortExact.h_le π hI hQ 1
+  have step2 := hs1.h_right_le π hK hI 1
+  have hK2 : u'.ker.mod.h π (1 + 1) = 0 := h_vanish π _ hdim (by norm_num)
+  have hQ0 : u.range.quotient.h π 1 = 0 := by
+    refine h_eq_zero π (H_vanish_of_support _ 1 (fun x hx => ?_) le_rfl)
+    have hxU := mem_of_one_le_height hd hU hx
+    obtain ⟨v, y, rfl⟩ := hsurj x
+    have hb : Function.Bijective (u (ν v y)) := by
+      have := hoi v
+      let W := U.ι ''ᵁ (ν v ∣_ U).opensRange
+      have memW : ∀ z ∈ W, ∃ b : ν v ⁻¹ᵁ U, ν v b.1 = z := by
+        rintro _ ⟨_, ⟨b, rfl⟩, rfl⟩
+        exact ⟨b, (morphismRestrict_base_coe _ _ b).symm⟩
+      refine bijective_toPiFwd ν (W := W)
+        ⟨(ν v ∣_ U) ⟨y, hxU⟩, ⟨⟨y, hxU⟩, rfl⟩, morphismRestrict_base_coe _ _ _⟩
+        (fun w z hz => ?_) fun W' hW' => isIso_app_of_le (ν v) (U := U) ?_ ?_
+      · obtain ⟨b, hb⟩ := memW _ hz
+        exact (hdisj v w b.1 z hb b.2).symm
+      · intro z hz
+        obtain ⟨b, rfl⟩ := memW z (hW' hz)
+        exact b.2
+      · intro z hz
+        obtain ⟨b, hb⟩ := memW z (hW' hz)
+        exact ⟨b.1, hb⟩
+    refine subsingleton_of_forall_eq 0 fun m => ?_
+    obtain ⟨m, rfl⟩ := u.range.mkQ_surjective _ m
+    exact (Submodule.Quotient.mk_eq_zero (u.range _)).mpr (hb.2 m)
+  have hsum : (ModSh.pi fun v => (C v).𝒪.self.fwd (ν v)).h π 1 =
+      ∑ v, (C v).𝒪.self.h (πC v) 1 := by
+    rw [h_pi π (fun v => (C v).𝒪.vbOfRank_self.fp.fwd (ν v)) 1]
+    refine Finset.sum_congr rfl fun v _ => ?_
+    rw [h_fwd π (C v).𝒪.vbOfRank_self.fp.qc 1, hν v]
+  omega
+
 end SectionConjecture.Standard.ReducedCurveH1
