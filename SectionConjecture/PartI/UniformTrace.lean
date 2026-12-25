@@ -1,6 +1,6 @@
 import Mathlib.RingTheory.Norm.Transitivity
 import SectionConjecture.PartI.DifferentTower
-import SectionConjecture.PartI.FrobeniusBound
+import SectionConjecture.PartI.FrobeniusBoundPRank
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.Foundations.AbVarProduct
 import SectionConjecture.AbelianVarieties.PointTraceTower
@@ -75,15 +75,17 @@ point `1 + t` of `μ_{p^D}` over `k[t]/(t^{p^D})`, while its `p^(D-1)`-multiple 
 `1 + t^{p^(D-1)} ≠ 1`, contradicting the hypothesis. openai/math identifies the Frobenius kernel
 with `μ_p^g` only for ordinary abelian schemes (`UnbundledOrdinaryFiber.lean`).
 
-This needs further decomposition. -/
+Proof: from `eq_one_of_pow_eq_one_of_frobeniusBound`, applied to the fibre. -/
 theorem eq_zero_of_nsmul_eq_zero_of_frobeniusBound {S : Type} [CommRing S]
     (G : Over (Spec (.of S))) [GrpObj G] [IsCommMonObj G] [IsProper G.hom]
     [GeometricallyConnected G.hom] [Smooth G.hom]
     {k : Type} [Field k] [IsAlgClosed k] [CharP k p] (j : S →+* k) {D : ℕ} (hD : 1 ≤ D)
     (h : ∀ (R : Type) [CommRing R] [CharP R p] (f : k →+* R) (x : GroupPoint G (f.comp j)),
       pointFrobenius G p D (f.comp j) x = 0 → p ^ (D - 1) • x = 0)
-    (x : GroupPoint G j) (hx : p • x = 0) : x = 0 := by
-  sorry
+    (x : GroupPoint G j) (hx : p • x = 0) : x = 0 :=
+  eq_zero_of_nsmul_eq_zero_of_fibre (eq_one_of_pow_eq_one_of_frobeniusBound p
+    (fibreAbelianScheme G j) hD fun _ _ _ f y hy =>
+      fibre_nsmul_eq_zero_of_pointFrobenius_eq_zero h f y hy) x hx
 
 section PRank
 
