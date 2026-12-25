@@ -19,8 +19,13 @@ hours, phase 2 counts as much as phase 1. A pull request also waits
 - while another one that is ready or queued contains all its commits: a stack
   needs one test run instead of one for each part. When the other one has landed,
   this script closes the one that waited and the issues that it closes;
+- while it contains one that is still in the queue: GitHub refuses it with the reason
+  "invalid_merge_commit" until that one has landed;
 - while it conflicts with one that is ahead of it: the queue would only remove it,
-  and test everything behind it again.
+  and test everything behind it again;
+- while it has more than one merge base with main. That happens if a branch merges main and
+  then a pull request that it contains lands. GitHub then sees conflicts that aren't there, or
+  leaves a changed theorem in the file twice. This script asks the author to merge main again.
 
 Auto-merge turned on by a workflow does not put a pull request into the queue,
 hence this script. It fetches the commits of pull requests to compare them, but
@@ -53,8 +58,8 @@ query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:
   commits(last:1){nodes{commit{statusCheckRollup{contexts(first:50){nodes{
    ... on CheckRun{name conclusion completedAt}
    ... on StatusContext{context state createdAt}}}}}}}
-  timelineItems(last:1,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT]){
-   nodes{... on RemovedFromMergeQueueEvent{createdAt}}}
+  timelineItems(last:3,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT]){
+   nodes{... on RemovedFromMergeQueueEvent{createdAt reason}}}
  }}}}"""
 MUTATION = """
 mutation($id:ID!,$head:GitObjectID!){enqueuePullRequest(input:{pullRequestId:$id,expectedHeadOid:$head}){
@@ -77,8 +82,11 @@ def pulls():
 
 def was_removed(pr):
     """The queue removed the pull request after its current head passed CI. (A
-    removal before that was about an older commit.)"""
-    removed = [e["createdAt"] for e in pr["timelineItems"]["nodes"]]
+    removal before that was about an older commit.) GitHub's "invalid_merge_commit"
+    says nothing about the changes, so it only counts after three in a row."""
+    events = pr["timelineItems"]["nodes"]
+    others = [e for e in events if e.get("reason") != "invalid_merge_commit"]
+    removed = [e["createdAt"] for e in (others if others or len(events) < 3 else events)]
     rollup = pr["commits"]["nodes"][0]["commit"]["statusCheckRollup"]
     passed = [c["completedAt"] for c in (rollup or {"contexts": {"nodes": []}})["contexts"]["nodes"]
               if c.get("name") == "build" and c["conclusion"] == "SUCCESS"]
@@ -178,6 +186,11 @@ class Replay:
         return self.git("merge-base", "--is-ancestor", f"refs/pr/{inner}", f"refs/pr/{outer}",
                         ok=(0, 1)).returncode == 0
 
+    def bases(self, number, main=None):
+        """How many merge bases the pull request has with `main`, as the queue will find it."""
+        return len(self.git("merge-base", "--all", main or self.main, f"refs/pr/{number}",
+                            ok=(0, 1)).stdout.split())
+
     def landed(self, number):
         """Whether `main` has all changes of the pull request already."""
         merged = self.git("merge-tree", "--write-tree", "refs/heads/main", f"refs/pr/{number}", ok=(0, 1))
@@ -201,6 +214,22 @@ def squashes():
                                 '.[] | select(.type == "merge_queue").parameters.merge_method', check=False) or "")
 
 
+SEVERAL_BASES = "waits: it has several merge bases with main; needs a merge of main"
+
+
+def ask_for_merge(pr):
+    """Ask the author once per head commit to merge main."""
+    path = f"repos/{gate.REPO}/issues/{pr['number']}/comments"
+    mark = f"<!-- sc-merge-main {pr['headRefOid']} -->"
+    if any(mark in (c.get("body") or "") for c in gate.lines(f"{path}?per_page=100")):
+        return
+    gate.gh("api", path, "-f", "body=This pull request is ready, but GitHub can't merge it reliably: it merged `main`, "
+            "and later a pull request that it contains landed. So it has several merge bases with `main`, and GitHub may "
+            "report conflicts that aren't there or keep a changed theorem twice. Please merge `main` into the branch once "
+            f"more (don't rebase) and push. If the review check then asks for a review again, ask your "
+            f"reviewer to confirm the approval for the new commit. After that it is queued automatically.\n{mark}")
+
+
 def plan(ready, queued, replay, room):
     """(pull request, why it waits or None) for each of `ready`, which is sorted by
     rank. `queued` are the numbers in the queue, in order."""
@@ -210,10 +239,15 @@ def plan(ready, queued, replay, room):
     for pr in ready:
         n = pr["number"]
         outer = next((m for m in numbers if m != n and replay.contains(m, n)), None)
+        inner = next((m for m in queued if m != n and replay.contains(n, m)), None)
         if outer:
             yield pr, f"waits: #{outer} contains it"
+        elif inner:
+            yield pr, f"waits: it contains #{inner}, which has to land first"
         elif room <= 0:
             yield pr, "waits: the queue is long enough"
+        elif replay.bases(n) > 1:
+            yield pr, SEVERAL_BASES
         elif not replay.add(n):
             yield pr, "waits: it conflicts with a pull request that is ahead of it in the queue"
         else:
@@ -269,6 +303,11 @@ def main(argv):
         for pr, why in plan(ready, queued, replay, QUEUE_LENGTH - len(queued)):
             if why or dry:
                 print(f"#{pr['number']}: {why or 'would enqueue'}")
+                try:  # If the other pull request is still in the queue, merging main doesn't help yet.
+                    if why == SEVERAL_BASES and not dry and replay.bases(pr["number"], "refs/heads/main") > 1:
+                        ask_for_merge(pr)
+                except RuntimeError as e:
+                    print(f"#{pr['number']}: could not ask for a merge: {e}", file=sys.stderr)
                 continue
             try:
                 gate.gh("api", "graphql", "-f", f"query={MUTATION}", "-f", f"id={pr['id']}",
