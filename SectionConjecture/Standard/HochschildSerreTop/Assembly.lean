@@ -123,8 +123,8 @@ theorem subsingleton_two_invQ_coind₁ :
   have : Subsingleton (continuousCohomology 2 X.coind₁) :=
     subsingleton_continuousCohomology_res_coind₁ (ContinuousMonoidHom.id G)
       Function.injective_id X hX 1
-  exact subsingleton_of_forall_eq 0 fun w ↦ injective_inflation_two_of_subsingleton f hf j hjf X.coind₁
-    (continuous_coind₁_action X hX)
+  exact subsingleton_of_forall_eq 0 fun w ↦
+    injective_inflation_two_of_subsingleton f hf j hjf X.coind₁ (continuous_coind₁_action X hX)
     (subsingleton_continuousCohomology_res_coind₁ j hj X hX 0) (Subsingleton.elim _ _)
 
 /-- **Inflation is onto in degree two when `H¹(N, X) = H²(N, X) = 0`**, for a `p`-adic Banach

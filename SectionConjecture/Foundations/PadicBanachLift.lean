@@ -23,7 +23,7 @@ such a surjection has a long exact sequence in continuous cohomology.
 
 namespace SectionConjecture.Foundations
 
-open CategoryTheory TauCeti ContinuousCohomology ContinuousCoinduction
+open CategoryTheory TauCeti _root_.ContinuousCohomology ContinuousCoinduction
 
 /-- The topological `ℚ_p`-vector space `V` is isomorphic to a `ℚ_p`-Banach space with ultrametric
 norm. -/
