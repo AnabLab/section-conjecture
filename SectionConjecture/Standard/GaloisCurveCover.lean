@@ -1,5 +1,6 @@
 import OAI.AlgebraicGeometry.AbelianModuli.HilbertConstruction.Finite.ConstantScheme
 import OAI.ArithmeticGeometry.Models.SpreadingOut.ProperCoproducts
+import SectionConjecture.Standard.CurveCoverEtale
 import SectionConjecture.Standard.CurveCoverGenericFibre
 import SectionConjecture.Standard.GaloisDescentHom
 import SectionConjecture.Standard.ModelMorphism
@@ -82,7 +83,9 @@ In this project: the finiteness is openai/math's
 stalks, which are the valuation rings of the places (`SmoothProjCurve.exists_model_stalks`).
 Searched this project, Mathlib, TauCeti, openai/math and `pi1`: `pi1` has the étale criterion
 `AffOrbicurve.etale_iff_inertia` for its affine `t`-line charts, but nothing for a morphism of
-projective curves. -/
+projective curves.
+
+Proof: from `isFinite_of_model` and `etale_of_free`. -/
 theorem isFinite_etale_of_free [CharZero C] [FiniteDimensional B N] [IsGalois B N]
     (X P : SmoothProjCurve C) (ηX : SAV.spec C B ⟶ X.toOver) (hηX : Flat ηX.left ∧ Mono ηX.left)
     (ηP : SAV.spec C N ⟶ P.toOver) (hηP : Flat ηP.left ∧ Mono ηP.left) (r : P.toOver ⟶ X.toOver)
@@ -90,7 +93,8 @@ theorem isFinite_etale_of_free [CharZero C] [FiniteDimensional B N] [IsGalois B 
     (hfree : ∀ V : ValuationSubring N, V ≠ ⊤ → (∀ c : C, algebraMap C N c ∈ V) →
       ∀ g : Gal(N/B), g • V = V → g = 1) :
     IsFinite r.left ∧ Etale r.left := by
-  sorry
+  have : IsFinite r.left := isFinite_of_model X P ηX hηX.1 ηP r hr
+  exact ⟨this, etale_of_free X P ηX hηX ηP hηP r hr hfree⟩
 
 /-- **Standard result.** A Galois finite étale cover of curves is a torsor under its Galois group.
 
