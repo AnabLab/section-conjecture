@@ -1,6 +1,7 @@
 import SectionConjecture.Curves.FrobeniusTwist
 import SectionConjecture.Foundations.MonogenicValuation
 import SectionConjecture.PartI.MetroDisks
+import SectionConjecture.PartI.SpecialFibreStalk
 import SectionConjecture.Standard.EtaleValuationRing
 
 /-!
@@ -218,19 +219,6 @@ theorem valuation_apply_eq_one_of_comap {K L : Type*} [Field K] [Field L]
     exact ((B.comap φ).valuation_le_one_iff x⁻¹).mp (by rw [map_inv₀, hx, inv_one])
   exact (B.valuation_eq_one_iff ⟨φ x, h1⟩).mp
     (.of_mul_eq_one ⟨_, h2⟩ (Subtype.ext (mul_inv_cancel₀ ((map_ne_zero φ).mpr hx0))))
-
-/-- **Being a function field is invariant under isomorphisms** of `k`-algebras: through `e⁻¹`,
-`K` is an algebraic extension of `K'`, so `TauCeti.IsFunctionField.of_isAlgebraic_top` applies. -/
-theorem isFunctionField_of_algEquiv {k K K' : Type*} [Field k] [Field K] [Field K']
-    [Algebra k K] [Algebra k K'] (hK : TauCeti.IsFunctionField k K) (e : K ≃ₐ[k] K') :
-    TauCeti.IsFunctionField k K' := by
-  let : Algebra K' K := e.symm.toRingHom.toAlgebra
-  have : IsScalarTower k K' K :=
-    IsScalarTower.of_algebraMap_eq fun c ↦ (e.symm.commutes c).symm
-  have : Algebra.IsAlgebraic K' K := ⟨fun y ↦ by
-    have hy : algebraMap K' K (e y) = y := e.symm_apply_apply y
-    exact hy ▸ isAlgebraic_algebraMap (e y)⟩
-  exact hK.of_isAlgebraic_top
 
 /-- **Isomorphic function fields have the same genus**: `Curves.genus_eq_of_ringEquiv` with
 `σ = id`. -/
@@ -453,8 +441,8 @@ theorem exists_residueCurves_pullback {k : Type} [Field k] [Algebra k ℂ_[p]]
     intro w hw w' hw'
     obtain ⟨hw'w, ⟨e⟩⟩ := (hS w (Finset.ne_of_mem_erase hw)).2 w' hw'
     have hwF := hκ w (Finset.mem_of_mem_erase hw)
-    refine ⟨hw'w, isFunctionField_of_algEquiv hwF e, (genus_eq_of_algEquiv e).symm,
-      fun hw'F ↦ ?_⟩
+    refine ⟨hw'w, SpecialFibreStalk.isFunctionField_of_algEquiv e hwF,
+      (genus_eq_of_algEquiv e).symm, fun hw'F ↦ ?_⟩
     rw [← funFieldPRank_eq_of_algEquiv p e hwF hw'F]
     exact hp₀ w (Finset.mem_of_mem_erase hw) (Finset.ne_of_mem_erase hw) hwF
   have hw₀'T : w₀' ∉ (ws.erase w₀).biUnion S := by
