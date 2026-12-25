@@ -811,6 +811,27 @@ class Enqueue(unittest.TestCase):
                        {"author": {"login": "eve", "__typename": "User"}}):
                 self.assertTrue(enqueue.skip_reason(self.pr(**kw)), kw)
 
+    def test_change_request(self):
+        def pr(state, at, queued=False, removed=()):
+            nodes = [{"name": "build", "conclusion": "SUCCESS", "completedAt": "2026-01-01T12:00:00Z"},
+                     {"context": "review", "state": state, "createdAt": at}]
+            return self.pr(id="ID", mergeQueueEntry={"position": 1} if queued else None,
+                           commits={"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": nodes}}}}]},
+                           timelineItems={"nodes": [{"createdAt": t, "reason": r} for t, r in removed]})
+        out = ("2026-01-01T14:00:00Z", "manual")
+        with mock.patch.object(gate, "trusted", lambda l: True):
+            self.assertIn("changes", enqueue.skip_reason(pr("FAILURE", "2026-01-01T13:00:00Z")))
+            self.assertTrue(enqueue.skip_reason(pr("SUCCESS", "2026-01-01T13:00:00Z", removed=[out])))
+            self.assertIsNone(enqueue.skip_reason(pr("SUCCESS", "2026-01-01T15:00:00Z", removed=[out])))
+            failed = ("2026-01-01T14:00:00Z", "failed_checks")
+            self.assertTrue(enqueue.skip_reason(pr("SUCCESS", "2026-01-01T15:00:00Z", removed=[failed])))
+            for state, argv, calls in (("FAILURE", [], 1), ("FAILURE", ["--dry-run"], 0), ("SUCCESS", [], 0)):
+                with mock.patch.object(enqueue, "pulls", lambda: [pr(state, "2026-01-01T13:00:00Z", True)]), \
+                        mock.patch.object(gate, "gh") as gh, mock.patch("builtins.print"):
+                    self.assertEqual(enqueue.main(argv), 0)
+                    self.assertEqual(gh.call_count, calls, (state, argv))
+                    self.assertTrue(all("dequeuePullRequest" in str(c) for c in gh.call_args_list))
+
     def test_rank(self):
         def pr(number, title, closes=(), build="2026-01-01T12:00:00Z"):
             return self.pr(number=number, title=title, body=None,
