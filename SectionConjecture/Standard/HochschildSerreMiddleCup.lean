@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.HochschildSerreEdgeRational
+import SectionConjecture.Standard.HochschildSerreMiddleCup.Assembly
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
 
 /-!
@@ -62,7 +63,14 @@ Theorem 2.4.1 and Corollary 2.7.6; U. Jannsen, *Continuous étale cohomology*, M
 Searched Mathlib, TauCeti and openai/math for a Lean proof. Mathlib has no spectral sequence for
 group cohomology. TauCeti has cup products of continuous cohomology (`TopPairing.cup`) and the
 five-term exact sequence for discrete modules, but no Hochschild–Serre spectral sequence or its
-products. This needs further decomposition. -/
+products.
+
+Proof: from `MiddleCup.exists_cup_ne_zero`, which shifts dimensions with the coinduced modules
+`C(G, -)` instead of using the spectral sequence. With `M₁ = C(G, M) ⧸ M`, the edge map
+`F¹ → H¹(Q, W)` is induced by the connecting map `M₁ᴺ → H¹(N, M)`, and the product of `F¹` with
+itself becomes a cup product `H¹(Q, M₁ᴺ) × H¹(Q, M₁ᴺ) → H²(Q, (M₂)₂ᴺ)`, which the double connecting
+map `(M₂)₂ᴺ → H²(N, M₂)` takes to the cup product along `B`. The only inputs on cohomological
+dimension are `H³(Q, M^N) = 0` and `H³(N, M₂) = 0`; `hNfin`, `hQfin` and `hW₂c` are not used. -/
 theorem exists_cup_ne_zero_of_restriction_eq_zero
     {G Q N : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
     [T2Space G] [TotallyDisconnectedSpace G] [Group Q] [TopologicalSpace Q] [IsTopologicalGroup Q]
@@ -104,7 +112,8 @@ theorem exists_cup_ne_zero_of_restriction_eq_zero
     (hxi : x ∉ LinearMap.range (ContinuousCohomology.map f i 2).hom.toLinearMap) :
     ∃ y : continuousCohomology 2 M,
       (ContinuousCohomology.map j (𝟙 (TopRep.res (j : N →* G) M)) 2).hom y = 0 ∧
-        P.cup 2 2 x y ≠ 0 := by
-  sorry
+        P.cup 2 2 x y ≠ 0 :=
+  MiddleCup.exists_cup_ne_zero f hf j hj hjf hcdQ hcdN M M₂ hM hM₂ M₀ i hi hiN P W W₂ hWc e he e₂
+    he₂ B hB hnd x hx hxi
 
 end SectionConjecture.Standard
