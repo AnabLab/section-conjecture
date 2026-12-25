@@ -1,5 +1,5 @@
 import SectionConjecture.AbelianVarieties.FormalCoordinates
-import SectionConjecture.Foundations.MvFormalGroupMap
+import SectionConjecture.Foundations.MvFormalGroupSum
 import SectionConjecture.PartI.FrobeniusBound
 import SectionConjecture.Standard.SplitPlace
 import OAI.NumberTheory.Transcendence.Deep.Et.Integral

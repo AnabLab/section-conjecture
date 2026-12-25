@@ -26,7 +26,7 @@ extension `k` of `ℚ_p`, `P ≤ Γ` is open of finite index, and the coefficien
 * `finrank_H2_ratPermRep_eq_finsum`: Shapiro's lemma. The dimension of
   `H²(Q, ℚ_p[Γ/P](1))` is the sum over the orbits of `Q` on `Γ/P` of the dimensions of
   `H²(Q_x, ℚ_p(1))` on the stabilizers.
-* `finrank_H2_ratTwist_of_isOpen` (`sorry`): on an open subgroup `U` of `Π_v`, with image `G_L`
+* `finrank_H2_ratTwist_of_isOpen`: on an open subgroup `U` of `Π_v`, with image `G_L`
   in `G_k`, `H²(U, ℚ_p(1))` has dimension `2 + 2 g_U [L : ℚ_p]`, where
   `g_U = 1 + (g − 1)[Δ : Δ ∩ U]` (Hochschild–Serre and the local Euler characteristic).
 * `finrank_range_resGeom_eq_finsum`: Shapiro's lemma for restriction to `Δ`. Its rank is the
@@ -44,7 +44,7 @@ extension `k` of `ℚ_p`, `P ≤ Γ` is open of finite index, and the coefficien
 * `inflH2`: inflation `H²(G_k, ℚ_p[Γ/PT](1)) → H²(Π_v, ℚ_p[Γ/P](1))`, where
   `ℚ_p[Γ/PT](1)` (`ratPermRepBase`) is the module of `Δ`-invariants. Its image is the bottom step
   `F²` of the Hochschild–Serre filtration.
-* `cup_inflH2_eq_zero` (`sorry`): `F²` is orthogonal to the kernel `F¹` of restriction to `Δ`.
+* `cup_inflH2_eq_zero`: `F²` is orthogonal to the kernel `F¹` of restriction to `Δ`.
 * `exists_sub_eq_inflH2`: a class of `F¹` orthogonal to the global image agrees with the
   localization of a global class modulo `F²` (Poitou–Tate on the middle piece). It reduces to
   classes that come from integral ones (`exists_spec_sub_eq_inflH2`), by
@@ -62,7 +62,7 @@ extension `k` of `ℚ_p`, `P ≤ Γ` is open of finite index, and the coefficien
       level, for an integral global `X`. Proved in `LevelPoitouTate.lean` from Poitou–Tate at
       each level (`exists_localizeLevelEdge_eq_edge_of_forall_levelDot_cup_eq_zero`, `sorry`)
       and compactness (`exists_localizeLevelEdge_levelEdgeMod_eq`).
-    * `exists_sub_intInflH2_eq_pow_smul_of_localLevelEdgeMod_eq_zero` (`sorry`): a class with
+    * `exists_sub_intInflH2_eq_pow_smul_of_localLevelEdgeMod_eq_zero`: a class with
       zero edge class at level `m` is integrally inflated modulo `p^m`.
   * `exists_inflH2_eq_of_forall_sub_intInflH2_eq_pow_smul`: a class that is integrally inflated
     modulo every `p^m` is rationally inflated, since `H²(Π_v, ℤ_p[Γ/P](1))` is finitely generated
@@ -110,22 +110,6 @@ theorem Subgroup.index_eq_index_map_mul_relIndex_ker {A B : Type*} [Group A] [Gr
     U.index = (U.map f).index * U.relIndex f.ker := by
   rw [Subgroup.index_map, MonoidHom.range_eq_top.mpr hf, Subgroup.index_top, mul_one,
     ← Subgroup.relIndex_sup_of_normal, mul_comm, Subgroup.relIndex_mul_index le_sup_left]
-
-/-- The stabilizers of the action of a topological group on the cosets of an open subgroup are
-open. -/
-theorem isOpen_stabilizer_quotient {A : Type*} [Group A] [TopologicalSpace A]
-    [IsTopologicalGroup A] {P : Subgroup A} (hP : IsOpen (P : Set A)) (x : A ⧸ P) :
-    IsOpen (MulAction.stabilizer A x : Set A) := by
-  induction x using QuotientGroup.induction_on with
-  | H γ =>
-    have hc : Continuous fun g : A ↦ γ⁻¹ * g * γ :=
-      (continuous_const.mul continuous_id).mul continuous_const
-    refine Subgroup.isOpen_of_mem_nhds _ (Filter.mem_of_superset
-      ((hc.isOpen_preimage _ hP).mem_nhds
-        (by simp : (1 : A) ∈ (fun g : A ↦ γ⁻¹ * g * γ) ⁻¹' P)) fun g hg ↦ ?_)
-    rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff]
-    refine (QuotientGroup.eq.mpr ?_).symm
-    simpa [mul_assoc] using (show γ⁻¹ * g * γ ∈ P from hg)
 
 end Index
 

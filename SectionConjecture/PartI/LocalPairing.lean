@@ -1,11 +1,8 @@
 import SectionConjecture.PartI.MetroClasses
 import SectionConjecture.PartI.OuterGalS
 import SectionConjecture.Standard.GaloisLocalization
-import SectionConjecture.Standard.StrongCompleteness
 import SectionConjecture.Standard.OrbitShapiro
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
-import SectionConjecture.Foundations.TopGenExtension
-import SectionConjecture.Standard.LocalGaloisGeneration
 import SectionConjecture.PartI.LocalPDOpen
 
 /-!
@@ -36,11 +33,9 @@ perfect."
   middle degree for `ℚ_p(1)` (Hochschild–Serre and local Tate duality, l.337–346).
 * `dotPairing_res_perfect_of_forall_isOpen`: Shapiro's lemma turns this into the
   statement for `ℚ_p[Γ/P](1)` (l.333–337), once `Π_v` acts continuously on `Γ/P`.
-* The action is continuous because `Π_v` is topologically finitely generated
-  (`isTopologicallyFinitelyGenerated_localGroup`, from the finite generation of `G_k`,
-  `Standard.isTopologicallyFinitelyGenerated_absoluteGaloisGroup`) and its subgroups of finite
-  index are open (`Standard.isOpen_of_finiteIndex`, Nikolov–Segal). This is needed since `π` is
-  not assumed continuous.
+* The action is continuous because `π` is continuous: the stabilizers of the cosets of the open
+  subgroup `P` are open in `Γ` (`isOpen_stabilizer_quotient`), and their preimages in `Π_v` are
+  open.
 * The right kernel vanishes by dimension count (`LinearMap.flip_injective_of_finrank_eq_one`).
 -/
 
@@ -193,6 +188,22 @@ theorem dotPairing_res_perfect_of_forall_isOpen (P : Subgroup (Gamma ρ)) [Finit
 
 end Rep
 
+/-- The stabilizers of the action of a topological group on the cosets of an open subgroup are
+open. -/
+theorem isOpen_stabilizer_quotient {A : Type*} [Group A] [TopologicalSpace A]
+    [IsTopologicalGroup A] {P : Subgroup A} (hP : IsOpen (P : Set A)) (x : A ⧸ P) :
+    IsOpen (MulAction.stabilizer A x : Set A) := by
+  induction x using QuotientGroup.induction_on with
+  | H γ =>
+    have hc : Continuous fun g : A ↦ γ⁻¹ * g * γ :=
+      (continuous_const.mul continuous_id).mul continuous_const
+    refine Subgroup.isOpen_of_mem_nhds _ (Filter.mem_of_superset
+      ((hc.isOpen_preimage _ hP).mem_nhds
+        (by simp : (1 : A) ∈ (fun g : A ↦ γ⁻¹ * g * γ) ⁻¹' P)) fun g hg ↦ ?_)
+    rw [SetLike.mem_coe, MulAction.mem_stabilizer_iff]
+    refine (QuotientGroup.eq.mpr ?_).symm
+    simpa [mul_assoc] using (show γ⁻¹ * g * γ ∈ P from hg)
+
 /-- A bilinear map `B : V × V → L` into a line, on a finite dimensional space, with zero left
 kernel also has zero right kernel. -/
 theorem LinearMap.flip_injective_of_finrank_eq_one {R V L : Type*} [Field R] [AddCommGroup V]
@@ -260,36 +271,6 @@ theorem isTopologicallyFinitelyGenerated_ker_pi1Res [CharZero K] (hF : IsCurveFu
     exact x.2
   convert hx using 2
 
-omit [Fact p.Prime] [TopologicalSpace G] [IsTopologicalGroup G] in
-include ℓ in
-/-- **`Π_v` is topologically finitely generated** (draft §5, splitglobal.tex l.104–105 and
-l.288–295). The image of `Δ` is the kernel of the surjection `Π_v → G_k`
-(`OuterPullback.ker_proj`, `OuterPullback.proj_surjective`), and both groups are topologically
-finitely generated: `Δ` by `isTopologicallyFinitelyGenerated_geomProP` and
-`isTopologicallyFinitelyGenerated_ker_pi1Res`, and `G_k`, for `k` finite over `ℚ_ℓ`, by
-`Standard.isTopologicallyFinitelyGenerated_absoluteGaloisGroup` (J. Neukirch, A. Schmidt,
-K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 7.4.1, for every `ℓ`; for `ℓ ≠ 2`
-also U. Jannsen and K. Wingberg, Invent. Math. 70 (1982), 71–98). Lifts of generators of `G_k`
-together with the images of generators of `Δ` generate a dense subgroup of `Π_v`: its closure is
-compact, so it maps onto `G_k`, and it contains the image of `Δ`
-(`isTopologicallyFinitelyGenerated_of_ker`). -/
-theorem isTopologicallyFinitelyGenerated_localGroup (hF : IsCurveFunctionField K F)
-    (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p) :
-    IsTopologicallyFinitelyGenerated (OuterPullback (localOuter p π k ι (ρ := ρ))) := by
-  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[ℓ] k).injective
-  have : CompactSpace (Field.absoluteGaloisGroup k) :=
-    inferInstanceAs (CompactSpace Gal(AlgebraicClosure k/k))
-  have : T2Space (Field.absoluteGaloisGroup k) :=
-    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
-  have hD := isTopologicallyFinitelyGenerated_geomProP K F p
-    (isTopologicallyFinitelyGenerated_ker_pi1Res hF)
-  have := OuterPullback.compactSpace _ hD (continuous_localOuter p π k ι hF hπ)
-  refine isTopologicallyFinitelyGenerated_of_ker (OuterPullback.continuous_proj _)
-    (OuterPullback.proj_surjective _)
-    (Standard.isTopologicallyFinitelyGenerated_absoluteGaloisGroup ℓ k) ?_
-  rw [OuterPullback.ker_proj]
-  exact isTopologicallyFinitelyGenerated_range hD (OuterPullback.continuous_incl _)
-
 include ℓ in
 /-- **Duality in the middle degree on the open subgroups of `Π_v`** (draft §5, splitglobal.tex
 l.337–346, "in each summand the two outside graded pieces are one-dimensional and pair
@@ -339,10 +320,10 @@ include ℓ in
 /-- **The local pairing in the regular representation is perfect** (draft §5, splitglobal.tex
 l.328–346). Let `F/K` be the function field of a curve of genus `g ≥ 1` over a number field, and
 `ρ : G → Out(Δ)` an outer action on `Δ = GeomProP K F p` through which the outer action of
-`π₁(X)` descends along `π : G_K → G`, with `χ ∘ π` the cyclotomic character. Let `k` be a finite
-extension of `ℚ_ℓ` over `K`, `ι : K̄ → k̄` an embedding, `Π_v → Π` the pullback along the
-decomposition map, and `P ≤ Γ` an open subgroup of finite index. With coefficients `ℚ_p[Γ/P](1)`
-restricted to `Π_v`:
+`π₁(X)` descends along a continuous `π : G_K → G`, with `χ ∘ π` the cyclotomic character. Let `k`
+be a finite extension of `ℚ_ℓ` over `K`, `ι : K̄ → k̄` an embedding, `Π_v → Π` the pullback along
+the decomposition map, and `P ≤ Γ` an open subgroup of finite index. With coefficients
+`ℚ_p[Γ/P](1)` restricted to `Π_v`:
 * `H²(Π_v, ℚ_p[Γ/P](1))` is finite dimensional;
 * `H⁴(Π_v, ℚ_p(2))` is one dimensional (geometric trace followed by the local invariant);
 * the cup product `H² × H² → H⁴` of the dot product has zero left and right kernels.
@@ -356,7 +337,7 @@ local Tate pairing, which is perfect through the polarization. `H⁰(L_w, V_pJ) 
 torsion is finite, and `H²(L_w, V_pJ) = 0` by duality, so no differential affects the outer
 pieces. -/
 theorem localPairing_perfect (hF : IsCurveFunctionField K F) (hg : 1 ≤ genus K F)
-    (hρ : Continuous ρ) (hχ : Continuous χ)
+    (hρ : Continuous ρ) (hχ : Continuous χ) (hπc : Continuous π)
     (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
     (hcyc : ∀ g, χ (π g) = cyclotomicCharacter (Kbar K F) p g.toRingEquiv)
     (P : Subgroup (Gamma ρ)) (hP : IsOpen (P : Set (Gamma ρ))) [Finite (Gamma ρ ⧸ P)] :
@@ -379,15 +360,14 @@ theorem localPairing_perfect (hF : IsCurveFunctionField K F) (hg : 1 ≤ genus K
   have := OuterPullback.compactSpace (localOuter p π k ι (ρ := ρ)) hD hloc
   have := OuterPullback.t2Space (localOuter p π k ι (ρ := ρ)) hD
   have := OuterPullback.totallyDisconnectedSpace (localOuter p π k ι (ρ := ρ)) hD
-  have htfg := isTopologicallyFinitelyGenerated_localGroup p π ℓ k ι hF hπ
+  have := isTopologicalGroup_gamma ρ hD
+  have hgc : Continuous ((AbelianSplitting.toGammaHom ρ s).comp v) :=
+    (AbelianSplitting.continuous_toGammaHom ρ s hρ).comp
+      (OuterPullback.continuous_comap _ _ (hπc.comp (Standard.decompHom ι).continuous))
   have hw (x : Gamma ρ ⧸ P) : IsOpen (((MulAction.stabilizer (Gamma ρ) x).comap
       ((AbelianSplitting.toGammaHom ρ s).comp v) : Subgroup _) :
-        Set (OuterPullback (localOuter p π k ι (ρ := ρ)))) := by
-    have : Finite (Gamma ρ ⧸ MulAction.stabilizer (Gamma ρ) x) :=
-      Finite.of_equiv _ (MulAction.orbitEquivQuotientStabilizer (Gamma ρ) x)
-    have : (MulAction.stabilizer (Gamma ρ) x).FiniteIndex :=
-      Subgroup.finiteIndex_of_finite_quotient
-    exact Standard.isOpen_of_finiteIndex htfg _
+        Set (OuterPullback (localOuter p π k ι (ρ := ρ)))) :=
+    (isOpen_stabilizer_quotient hP x).preimage hgc
   have hχv : Continuous fun q ↦ ((ratChar p χ (OuterPullback.proj ρ (v q)) : ℚ_[p]ˣ) : ℚ_[p]) := by
     have hc : Continuous fun g : GK K F ↦
         ((cyclotomicCharacter (Kbar K F) p g.toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) :=

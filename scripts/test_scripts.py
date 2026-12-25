@@ -694,6 +694,7 @@ class Gate(unittest.TestCase):
                 "commits": {"nodes": [{"commit": {"status": status, "statusCheckRollup": {"contexts": {
                     "nodes": [{}] + [{"name": c, "conclusion": r} for c, r in checks]}}}}]}})
         early, late = "2026-01-01T11:00:00Z", "2026-01-01T13:00:00Z"
+        before = "2026-01-01T11:59:59Z"
         out = "\n".join([
             node(1), node(2, draft=True), node(3, state="PENDING"),
             node(4, state="PENDING", checks=[("proof-only", "SUCCESS")]),
@@ -702,15 +703,22 @@ class Gate(unittest.TestCase):
             node(7, state="SUCCESS"), node(8, state="PENDING"), node(9, state="PENDING"),
             node(10, state="PENDING", reviews=[("APPROVED", late, "h10")]),
             node(11, state="PENDING", reviews=[("APPROVED", early, "h11"), ("APPROVED", late, "old"),
-                                               ("COMMENTED", late, "h11")])])
+                                               ("COMMENTED", late, "h11")]),
+            # Verdicts from the second before the status, which a run posted that hadn't seen them.
+            node(12, state="PENDING"), node(13, state="FAILURE"), node(14, state="SUCCESS"),
+            node(15, state="SUCCESS"),
+            node(16, state="PENDING", reviews=[("APPROVED", before, "h16")])])
 
-        def comment(head, when):
-            return {"updated_at": when, "body": f'x <!-- sc-review:v1 {{"head":"{head}"}} -->'}
+        def comment(head, when, verdict="approve"):
+            return {"updated_at": when,
+                    "body": f'x <!-- sc-review:v1 {{"head":"{head}","verdict":"{verdict}"}} -->'}
         comments = [comment("h7", late), comment("h8", early), comment("old", late),
+                    comment("h12", before), comment("h13", before, "request_changes"),
+                    comment("h14", before), comment("h15", before, "request_changes"),
                     {"updated_at": late, "body": 'no verdict, "head":"h9"'}, {"updated_at": late, "body": None}]
         with mock.patch.object(gate, "gh", lambda *a: out), \
                 mock.patch.object(gate, "lines", lambda path: comments):
-            self.assertEqual(gate.selected(["--changed"]), [1, 4, 7, 10])
+            self.assertEqual(gate.selected(["--changed"]), [1, 4, 7, 10, 12, 15, 16])
 
 
 class Stale(unittest.TestCase):
@@ -794,6 +802,10 @@ class Enqueue(unittest.TestCase):
             removed = self.pr(timelineItems={"nodes": [{"createdAt": "2026-01-01T13:00:00Z"}]})
             self.assertTrue(enqueue.skip_reason(removed))
             self.assertIsNone(enqueue.skip_reason(removed, {1}))
+            refused = {"createdAt": "2026-01-01T13:00:00Z", "reason": "invalid_merge_commit"}
+            failed = {"createdAt": "2026-01-01T12:30:00Z", "reason": "failed_checks"}
+            for events, skipped in (([refused], False), ([refused] * 3, True), ([failed, refused], True)):
+                self.assertEqual(bool(enqueue.skip_reason(self.pr(timelineItems={"nodes": events}))), skipped)
             for kw in ({"isDraft": True}, {"mergeStateStatus": "BLOCKED"},
                        {"mergeQueueEntry": {"position": 2}},
                        {"author": {"login": "eve", "__typename": "User"}}):
@@ -830,6 +842,7 @@ class Enqueue(unittest.TestCase):
         self.assertEqual(plan([1, 2, 3], [9], inside={(1, 3), (2, 9)}), ([3], [1, 2]))
         self.assertEqual(plan([1, 2, 3], [9], conflicts={(9, 1), (2, 3)}), ([2], [1, 3]))
         self.assertEqual(plan([1, 2], [9], several={1}), ([2], [1]))
+        self.assertEqual(plan([1, 2], [9], inside={(9, 1)}), ([2], [1]))  # 1 contains 9, which is in the queue
 
     def test_ask_for_merge(self):
         """Only one comment for each head commit."""
@@ -986,7 +999,8 @@ class ExtraCache(unittest.TestCase):
 
 class CiDeps(unittest.TestCase):
     def test_left_out_and_fetched_again(self):
-        """The project imports P.A, which imports P.B. P.C and P.D are left out, until it imports P.C."""
+        """The project imports P.A, which imports P.B. P.C and P.D are left out, until it imports P.C.
+        P.E is left out until the project imports the patched file, which is there but not compiled."""
         def git(folder, *a):
             return subprocess.run(["git", "-C", folder, *a], check=True, capture_output=True, text=True).stdout
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()), \
@@ -996,7 +1010,7 @@ class CiDeps(unittest.TestCase):
             tmp = os.path.realpath(tmp)
             up, packages = os.path.join(tmp, "up"), os.path.join(tmp, "packages")
             files = {"src/P/A.lean": "import P.B\n", "src/P/B.lean": "", "src/P/C.lean": "import P.D\n",
-                     "src/P/D.lean": "import P.A\n", "paper.pdf": "x", "lakefile.toml": 'srcDir = "src"\n',
+                     "src/P/D.lean": "import P.A\n", "src/P/E.lean": "", "paper.pdf": "x", "lakefile.toml": 'srcDir = "src"\n',
                      "Patched.lean": "old\n"}
             for f, text in files.items():
                 os.makedirs(os.path.dirname(os.path.join(up, f)), exist_ok=True)
@@ -1010,7 +1024,7 @@ class CiDeps(unittest.TestCase):
             package = os.path.join(packages, "p")
             git(tmp, "clone", "-q", f"file://{up}", package)
             with open(os.path.join(package, "Patched.lean"), "w") as out:
-                out.write("new\n")
+                out.write("import P.E\n")
             os.makedirs(os.path.join(package, ".lake/build/lib/lean/P"))
             outputs = [os.path.join(package, ".lake/build/lib/lean/P", f) for f in ("A.olean", "C.olean")]
             for f in outputs:
@@ -1019,7 +1033,7 @@ class CiDeps(unittest.TestCase):
             before = git(package, "status", "--porcelain", "-uno")
             needed = {os.path.join(package, "src/P", f) for f in ("A.lean", "B.lean")}
             gone = ci_deps.slim(package, needed, {outputs[0]})
-            self.assertEqual(gone, ["src/P/C.lean", "src/P/D.lean"])
+            self.assertEqual(gone, ["src/P/C.lean", "src/P/D.lean", "src/P/E.lean"])
             self.assertEqual([os.path.exists(f) for f in outputs], [True, False])
             ci_deps.forget_contents(package)
             self.assertEqual(git(package, "status", "--porcelain", "-uno"), before)
@@ -1042,6 +1056,9 @@ class CiDeps(unittest.TestCase):
             with open(os.path.join(package, "src/P/D.lean")) as f:
                 self.assertEqual(f.read(), "import P.A\n")
             self.assertEqual(sources("P.C"), 0)
+            self.assertEqual(sources("P.A", "Patched"), 1)
+            self.assertTrue(os.path.exists(os.path.join(package, "src/P/E.lean")))
+            self.assertEqual(sources("Patched"), 0)
             self.assertEqual(git(package, "status", "--porcelain", "-uno"), before)
             self.assertEqual(git(package, "ls-files", "-v", "paper.pdf"), "S paper.pdf\n")
 
