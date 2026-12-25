@@ -44,6 +44,7 @@ import SectionConjecture.PartI.AbelAut
 import SectionConjecture.PartI.MarkedTests
 import SectionConjecture.PartI.MarkedComparison
 import SectionConjecture.PartI.CompletionSubgroup
+import SectionConjecture.PartI.MarkLift
 import SectionConjecture.PartI.MarkResiduePullback
 import SectionConjecture.PartI.AbelPoint
 import SectionConjecture.PartI.PointField
@@ -8738,7 +8739,10 @@ image of `G_{K_w}`, which is a copy of `G_{K_w}` (`lift_res_injective`), and `f`
 Finally `τ₀` fixes `x`, since it represents a value of `fE`, so the value of `e(x)` at `Z` is
 `θ̄` of the value of `x` at `Zu`.
 
-This needs further decomposition. -/
+Proof: from `exists_lift_constants_twist`, `exists_mark_residue_pushforward`,
+`apply_constants_of_equivariant`, `exists_conjGal_eq_of_fixes`,
+`MarkedPlace.res_eq_of_residue_smul`, `conj_mul_inv_mem_closure_commutator`, `compat`,
+`lift_res_injective` and `reduce_baseChange_eq_map_reduce`. -/
 theorem exists_liftedMark {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     {E : IntermediateField ℚ K} (D : MarkDescent φ f E) {u : HeightOneSpectrum (𝓞 E)}
     {fw : GK E D.FE → Pi1 E D.FE}
@@ -8758,7 +8762,119 @@ theorem exists_liftedMark {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K
             PointKummer.reduce (A.baseChange K) Z.r ((baseChangePointEquiv A (Ω F)).symm
                 (A.map (D.eSymm.symm : Ω D.FE →ₐ[E] Ω F) x)) =
               (A.baseChange K).toGeom _ ((baseChangePointEquiv A _).symm (A.map θ y)) := by
-  sorry
+  classical
+  -- The continuity of `θ` is not needed: `SAV.Lift.of` extends every `E`-embedding `θ` to the
+  -- algebraic closures, and `SAV.Lift.res` restricts `G_{K_w}` to `G_{E_u}` along the extension.
+  have _ := hθ
+  -- `θ̄ : Ē_u → K̄_w` extending `θ`, as an `E`-algebra map for the instance on `K̄_w` through `K`.
+  let Θ := SAV.Lift.of θ
+  let T : AlgebraicClosure (SAV.Place.finite u).Completion →ₐ[E]
+      AlgebraicClosure (SAV.Place.finite w).Completion :=
+    { Θ.top.toRingHom with commutes' := fun a ↦ (Θ.top.commutes a).trans rfl }
+  -- `τ₀` represents a value of `fE` and corrects `T ∘ Zu.r ∘ e⁻¹` on the constants.
+  obtain ⟨τ₀, hτ₀, htop⟩ := exists_lift_constants_twist (φ := φ) (w := w) (fE := D.fE) Zu
+    T D.e D.e_constants D.res_fE
+  -- The lifted residue map `T ∘ Zu.r ∘ i` on the preimage of `Zu.W` under `i = τ₀ ∘ e⁻¹`.
+  let i : Ω F ≃+* Ω D.FE := D.e.symm.trans τ₀.toRingEquiv
+  obtain ⟨W, iA, iT, r, c, hc, hon, hW, hr, htrans⟩ :=
+    exists_mark_residue_pushforward Zu T i htop
+  -- The restriction of the local Galois group, through `φ`; it is injective.
+  let γ (g : SAV.GK (SAV.Place.finite w).Completion) : GK K F :=
+    φ.autCongr (((SAV.Place.finite w).lift K).res g)
+  have hγ : Function.Injective γ :=
+    (AlgEquiv.autCongr φ).injective.comp (lift_res_injective w)
+  -- Over each `g`, a decomposition element `σ = e τ₀⁻¹ τu τ₀ e⁻¹` acting through `g` and
+  -- representing `f` modulo the closed commutator subgroup.
+  have hσ (g : SAV.GK (SAV.Place.finite w).Completion) :
+      ∃ σ : ValuationSubring.decompositionSubgroup F W,
+        (σ.val : Pi1 K F) * (f (γ g))⁻¹ ∈
+          (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure ∧
+        ∀ z : W, r (σ • z) = g (r z) := by
+    let h := Θ.res g
+    have hTh : ∀ x, T (h x) = g (T x) := Θ.res_spec g
+    obtain ⟨τu, hτu, hτur⟩ := Zu.equivariant h
+    have hconst := apply_constants_of_equivariant Zu T i htop g h hTh τu hτur
+    -- `τ₀⁻¹ τu τ₀` fixes `e⁻¹(K)`, so it is `e⁻¹ σ e` for some `σ` over `F`.
+    have hK (k : K) : (τ₀⁻¹ * τu.val * τ₀) (D.e.symm (algebraMap K (Ω F) k)) =
+        D.e.symm (algebraMap K (Ω F) k) := by
+      have h1 := hconst (algebraMap K (Kbar K F) k)
+      rw [AlgEquiv.commutes] at h1
+      change τ₀⁻¹ (τu.val (τ₀ (D.e.symm (algebraMap K (Ω F) k)))) = _
+      change τu.val (τ₀ (D.e.symm (algebraMap K (Ω F) k))) =
+        τ₀ (D.e.symm (algebraMap K (Ω F) k)) at h1
+      rw [h1, AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply]
+    obtain ⟨σ, hσ⟩ := exists_conjGal_eq_of_fixes D.e_field D.generates _ hK
+    have hconj (x : Ω D.FE) : D.e ((τ₀⁻¹ * τu.val * τ₀) x) = σ (D.e x) := by
+      rw [← hσ]
+      exact apply_conjGal D.e D.e_field σ x
+    have hiσ (x : Ω F) : i (σ x) = τu.val (i x) := by
+      have h1 := hconj (D.e.symm x)
+      rw [RingEquiv.apply_symm_apply] at h1
+      change τ₀ (D.e.symm (σ x)) = τu.val (τ₀ (D.e.symm x))
+      rw [← h1, RingEquiv.symm_apply_apply, AlgEquiv.mul_apply, AlgEquiv.mul_apply,
+        AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply]
+    obtain ⟨hσW, hσr⟩ := htrans g h hTh τu hτur σ hiσ
+    -- `σ` acts on the constants as `g`.
+    have hres : res K F σ = γ g := by
+      refine AlgEquiv.ext fun x ↦ Subtype.ext ?_
+      rw [res_apply_coe]
+      exact i.injective ((hiσ x).trans (hconst x))
+    -- `τu` represents `fw`, hence `fE` modulo the closed commutator subgroup, and so does its
+    -- conjugate by `τ₀`. By `compat`, `σ` represents `f`.
+    have hτuN : (τu.val : Pi1 E D.FE) * (D.fE (res E D.FE τu.val))⁻¹ ∈
+        (⁅(pi1Res E D.FE).ker, (pi1Res E D.FE).ker⁆ :
+          Subgroup (Pi1 E D.FE)).topologicalClosure := by
+      rw [hτu, Zu.res_eq_of_residue_smul τu h hτur]
+      exact hfw _
+    have hrep := (D.compat σ _ hconj).mpr
+      (conj_mul_inv_mem_closure_commutator D.ab_fE τ₀ hτ₀ τu.val hτuN)
+    refine ⟨⟨σ, hσW⟩, ?_, hσr⟩
+    rw [← hres]
+    exact hrep
+  choose σ hσN hσr using hσ
+  -- The local section on the image of `G_{K_w}`, and `f` elsewhere.
+  let f' : GK K F → Pi1 K F := fun x ↦
+    if hx : ∃ g, γ g = x then ((σ hx.choose).val : Pi1 K F) else f x
+  have hf' (g : SAV.GK (SAV.Place.finite w).Completion) :
+      f' (γ g) = ((σ g).val : Pi1 K F) := by
+    have hx : ∃ g', γ g' = γ g := ⟨g, rfl⟩
+    simp only [f', dite_eq_left hx]
+    rw [hγ hx.choose_spec]
+  let Z : MarkedPlace φ f' (SAV.Place.finite w) :=
+    { W := W
+      r := r
+      c := c
+      coe_c := hc
+      on_constants := hon
+      equivariant := fun g ↦ ⟨σ g, (hf' g).symm, hσr g⟩ }
+  refine ⟨f', fun x ↦ ?_, Z, ?_⟩
+  · by_cases hx : ∃ g, γ g = x
+    · obtain ⟨g, rfl⟩ := hx
+      rw [hf']
+      exact hσN g
+    · simp only [f', dite_eq_right hx, mul_inv_cancel]
+      exact one_mem _
+  · -- `τ₀` fixes `x`, so the value of `e(x)` at `Z` is `T` of the value of `x` at `Zu`.
+    intro A x hx y hy
+    let ψ : Ω F →ₐ[E] Ω D.FE :=
+      (τ₀.toAlgHom.restrictScalars E).comp (D.eSymm : Ω F →ₐ[E] Ω D.FE)
+    have hx0 : A.map ψ (A.map (D.eSymm.symm : Ω D.FE →ₐ[E] Ω F) x) = x := by
+      rw [← A.map_comp]
+      have h1 : ψ.comp (D.eSymm.symm : Ω D.FE →ₐ[E] Ω F) = τ₀.toAlgHom.restrictScalars E :=
+        AlgHom.ext fun z ↦ by
+          change τ₀ (D.eSymm (D.eSymm.symm z)) = τ₀ z
+          rw [AlgEquiv.apply_symm_apply]
+      rw [h1]
+      exact hx τ₀ ⟨_, hτ₀.symm⟩
+    change PointKummer.reduce (A.baseChange K) r _ = _
+    rw [reduce_baseChange_eq_map_reduce A r Zu.r ψ hW T hr, hx0, hy]
+    apply (baseChangePointEquiv A _).injective
+    rw [AddEquiv.apply_symm_apply]
+    unfold SAV.AbVar.toGeom
+    rw [baseChangePointEquiv_map, AddEquiv.apply_symm_apply, ← A.map_comp, ← A.map_comp]
+    congr 2
+    refine AlgHom.ext fun z ↦ ?_
+    exact Θ.comm z
 
 open TauCeti.AlgebraicGeometry in
 /-- **The local values descend to the completions of `E`** (draft Theorem 7.5, layerfinite.tex
