@@ -1,3 +1,4 @@
+import SectionConjecture.PartI.DeckEquivariance
 import SectionConjecture.PartI.KummerPairs
 import SectionConjecture.PartI.RetainedComparison
 
@@ -23,12 +24,15 @@ group ring `ℤ[T/p^n]`, which this file proves.
   `single t 1`, they are compatible with every `x ∈ ℤ[T/p^n]`.
 * `CoverTower.IsDeckLevel`: every `σ ∈ Gal(Ω/K̄ · F)` moves the generic point of `C_{n,K̄}` by
   the deck transformation `τ_n(θ_n(σ mod Δ_n))`.
+* `CoverTower.IsDeckLevel.apply_levelAut`: such a `θ_n` is equivariant for `π₁(X)` (l.151–152).
+  A lift `γ` of `y ∈ π₁(X)` acts on `T/p^n` by conjugation, and `γ σ γ⁻¹` moves the generic point
+  by the Galois conjugate of `τ_n(θ_n σ)` (`CoverTower.baseChangePoint_specMap_conj` in
+  PartI/DeckEquivariance.lean).
 
 Stated with `sorry`:
 * `CoverTower.exists_isDeckLevel`: there are `θT : Δ^ab ≅ T_pJ_X` and its reductions `θ_n`
   satisfying `CoverTower.IsDeckLevel` (l.9–12; S. Lang, *Abelian varieties*, Chapter VI,
   Theorem 3);
-* `CoverTower.IsDeckLevel.apply_levelAut`: such a `θ_n` is equivariant for `π₁(X)` (l.151–152);
 * `CoverTower.exists_isGlobalKummerPair_levelDeckV_single`: translation by `t` sends Kummer pairs
   to Kummer pairs through `τ_n(θ_n t)^ε`, for one sign `ε = ±1` (l.141–151).
 -/
@@ -263,6 +267,9 @@ variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {ρ : G →* ContinuousOut (GeomProP K F p)} (s : AbelianSplitting ρ)
 
 variable {𝒞} in
+-- The statement keeps `[CharZero F]` and `[IsTopologicalGroup G]` of its section, although the
+-- proof does not use them.
+set_option linter.unusedSectionVars false in
 /-- **The deck identification is equivariant** (draft §5, splitglobal.tex l.151–152: "The
 induced arithmetic action is that of the pointed cover"). If `θ_n : T/p^n ≅ J_X[p^n]` is the
 action of `Δ/Δ_n` on the generic point of `C_{n,K̄}` (`CoverTower.IsDeckLevel`), then it is
@@ -275,7 +282,8 @@ by the Galois conjugate `γ τ_n(θ_n σ) γ⁻¹ = τ_n(γ θ_n(σ))` (`CoverTo
 `θ_n(γ σ γ⁻¹) = γ θ_n(σ)` by uniqueness. Equivalently, `θ_n(σ) = σ Q_n - Q_n` with
 `γ⁻¹ Q_n - Q_n ∈ J_X(K̄)` (`p^n Q_n = AJ_{x₀}(η_X)`), so `γ σ γ⁻¹ Q_n - Q_n = γ (σ Q_n - Q_n)`.
 
-This needs further decomposition. -/
+Proof: from `project_conj`, `CoverTower.baseChangePoint_specMap_conj` and
+`CoverTower.eq_of_baseChangePoint_comp_τ`. -/
 theorem CoverTower.IsDeckLevel.apply_levelAut (hF : IsCurveFunctionField K F)
     (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -286,7 +294,57 @@ theorem CoverTower.IsDeckLevel.apply_levelAut (hF : IsCurveFunctionField K F)
         (toDescended ρ (π.comp (pi1Res K F)) hπ y)).right t) =
       Multiplicative.ofAdd (TateModule.levelMap ((ofTC 𝒞.𝒥X.J).map
         (ι.autCongr (pi1Res K F y)).toAlgHom) n (Multiplicative.toAdd (θ t))) := by
-  sorry
+  obtain ⟨δ, rfl⟩ := QuotientGroup.mk_surjective y
+  obtain ⟨σ, rfl⟩ : ∃ σ : (res K F).ker,
+      ((project K F p σ : GeomTate K F p) : TLevel (GeomProP K F p) (p ^ n)) = t := by
+    obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective t
+    obtain ⟨d, rfl⟩ := QuotientGroup.mk_surjective u
+    obtain ⟨σ, rfl⟩ := project_surjective K F p d
+    exact ⟨σ, rfl⟩
+  -- `y` acts on `T/p^n` through conjugation by its lift `δ`.
+  have hL : levelAut ρ (p ^ n) (AbelianSplitting.toGammaHom ρ s
+      (toDescended ρ (π.comp (pi1Res K F)) hπ (δ : Pi1 K F))).right
+        ((project K F p σ : GeomTate K F p) : TLevel (GeomProP K F p) (p ^ n)) =
+      ((project K F p (MulAut.conjNormal δ σ) : GeomTate K F p) :
+        TLevel (GeomProP K F p) (p ^ n)) := by
+    have hR : (s.toHom (toDescended ρ (π.comp (pi1Res K F)) hπ (δ : Pi1 K F))).right =
+        π (pi1Res K F (δ : Pi1 K F)) :=
+      DFunLike.congr_fun s.rightHom_comp _
+    rw [levelAut_mk, project_conj]
+    congr 1
+    change outerAb _ (ρ (s.toHom (toDescended ρ (π.comp (pi1Res K F)) hπ (δ : Pi1 K F))).right)
+      _ = _
+    rw [hR, show ρ (π (pi1Res K F (δ : Pi1 K F))) = outerPi1 K F p (δ : Pi1 K F) from
+      DFunLike.congr_fun hπ (δ : Pi1 K F)]
+    exact outerAb_mk_apply _ _
+  rw [hL]
+  set κ : k̄ K →ₐ[K] Ω F := (Kbar K F).val.comp ι.symm.toAlgHom
+  set y₀ := SAV.specMap ((coverField f p n).val.restrictScalars K) ≫ 𝒞.ηC n
+  have hδ : (δ.restrictScalars K).toAlgHom.comp κ =
+      κ.comp (ι.autCongr (res K F δ)).toAlgHom := by
+    ext c
+    change δ ((ι.symm c : Kbar K F) : Ω F) =
+      ((ι.symm (ι (res K F δ (ι.symm c))) : Kbar K F) : Ω F)
+    rw [AlgEquiv.symm_apply_apply, res_apply_coe]
+  have hσ : ((σ : Gal(Ω F/F)).restrictScalars K).toAlgHom.comp κ = κ := by
+    ext c
+    change (σ : Gal(Ω F/F)) ((ι.symm c : Kbar K F) : Ω F) = ((ι.symm c : Kbar K F) : Ω F)
+    rw [← res_apply_coe, MonoidHom.mem_ker.mp σ.2]
+    rfl
+  -- `δ⁻¹` fixes `F`, so `δ⁻¹ y₀` and `y₀` lie over the generic point of `X`.
+  have hy : SAV.specMap (δ.restrictScalars K)⁻¹.toAlgHom ≫ y₀ ≫ 𝒞.π n = y₀ ≫ 𝒞.π n := by
+    have hj : ((δ.restrictScalars K)⁻¹.toAlgHom.comp
+        ((coverField f p n).val.restrictScalars K)).comp
+          (IsScalarTower.toAlgHom K F (coverField f p n)) =
+        ((coverField f p n).val.restrictScalars K).comp
+          (IsScalarTower.toAlgHom K F (coverField f p n)) := by
+      ext x
+      exact δ⁻¹.commutes x
+    simp only [y₀, Category.assoc, 𝒞.ηC_π n]
+    rw [← Category.assoc, ← Category.assoc, ← SAV.specMap_comp, ← SAV.specMap_comp, hj,
+      SAV.specMap_comp, Category.assoc]
+  refine 𝒞.eq_of_baseChangePoint_comp_τ n κ y₀ ((hθ (MulAut.conjNormal δ σ)).symm.trans ?_)
+  exact 𝒞.baseChangePoint_specMap_conj hF hcont hres hab n κ hδ hσ y₀ hy (hθ σ)
 
 end DeckLevel
 
