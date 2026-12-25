@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.GoodReductionValuations
+import SectionConjecture.Standard.PRankJacobian
 import SectionConjecture.Standard.CurveModel
 import SectionConjecture.AbelianVarieties.SpecialResidue
 import SectionConjecture.Standard.FiniteFieldOfDefinition
@@ -68,7 +69,11 @@ Proof in the literature.
   Geometry*, Springer 1986, Theorem 1.1), transported along `j`. For an abelian variety `J` over an
   algebraically closed field, `J[p^n](k₁) ≅ (ℤ/p^n)^f` for one `f` and all `n`
   (`AV.card_pow_torsion_geometric`; D. Mumford, *Abelian Varieties*, §15), and `f` is the
-  `ℤ_p`-rank of `T_p J`. So `f = funFieldPRank p hL = 0`, and `J[p](k₁) = 0`. -/
+  `ℤ_p`-rank of `T_p J`. So `f = funFieldPRank p hL = 0`, and `J[p](k₁) = 0`.
+
+Proof: from `PicardDivisible.exists_smoothProjCurve_of_isAlgClosed`,
+`JacobianData.nonempty_pic0_addEquiv` and
+`SAV.AbVar.eq_zero_of_nsmul_eq_zero_of_finrank_tateModule_eq_zero`. -/
 theorem exists_smoothProjCurve_of_ringHom_bijective {k₁ k₂ L : Type} [Field k₁] [Field k₂]
     [IsAlgClosed k₂] [Field L] [Algebra k₂ L] (j : k₁ →+* k₂) (hj : Function.Bijective j)
     (hL : TauCeti.IsFunctionField k₂ L) :
@@ -76,7 +81,21 @@ theorem exists_smoothProjCurve_of_ringHom_bijective {k₁ k₂ L : Type} [Field 
     ∃ (C : SmoothProjCurve k₁) (η : SAV.spec k₁ L ⟶ C.toOver), Flat η.left ∧ Mono η.left ∧
       (funFieldPRank p hL = 0 → ∀ (𝒥C : C.AbelJacobiSystem) (x : (ofTC 𝒥C.J).Point k₁),
         p • x = 0 → x = 0) := by
-  sorry
+  let _ : Algebra k₁ L := ((algebraMap k₂ L).comp j).toAlgebra
+  let σ : k₁ ≃+* k₂ := RingEquiv.ofBijective j hj
+  have : IsAlgClosed k₁ := IsAlgClosed.of_ringEquiv k₂ k₁ σ.symm
+  let _ : Algebra k₁ k₂ := j.toAlgebra
+  have : IsScalarTower k₁ k₂ L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : FiniteDimensional k₁ k₂ :=
+    Module.Finite.equiv (AlgEquiv.ofBijective (Algebra.ofId k₁ k₂) hj).toLinearEquiv
+  have hL₁ : TauCeti.IsFunctionField k₁ L := hL.of_finiteDimensional
+  obtain ⟨C, η, hflat, hmono⟩ := PicardDivisible.exists_smoothProjCurve_of_isAlgClosed hL₁
+  refine ⟨C, η, hflat, hmono, fun h0 𝒥C x hx ↦ ?_⟩
+  obtain ⟨φ⟩ := 𝒥C.toJacobianData.nonempty_pic0_addEquiv η hflat hmono hL₁ hL σ
+    (RingEquiv.refl L) fun _ ↦ rfl
+  refine (ofTC 𝒥C.J).eq_zero_of_nsmul_eq_zero_of_finrank_tateModule_eq_zero p ?_ hx
+  rw [← (tateCongr p φ).finrank_eq]
+  exact h0
 
 /-- A flat monomorphic generic point `Spec L' → C` of a curve over `k₁`, moved along an
 isomorphism `L ≅ L'` of fields over `k₂`, where `k₁` acts through `j : k₁ → k₂`. -/
