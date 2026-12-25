@@ -43,6 +43,43 @@ theorem sum_log_eq_zero_of_hom (h : A.sch ⟶ B.sch) [IsMonHom h]
 
 end Hom
 
+section Iso
+
+/-- An isomorphism of abelian varieties preserves and reflects the linear relations among the
+logarithms of corresponding points (`sum_log_eq_zero_of_hom` both ways). -/
+theorem sum_log_eq_zero_iff_of_iso [NormedField L] {A B : AbVar L} (e : A.toTC ≅ B.toTC)
+    (C : OriginChart A) (D : OriginChart B) {x : M → A.Point L} {y : M → B.Point L}
+    (he : ∀ a, (x a).toMul ≫ TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom e.hom =
+      (y a).toMul)
+    {z : M → C.R → L} {w : M → D.R → L}
+    (hz : ∀ a, C.HasLog (x a) (z a)) (hw : ∀ a, D.HasLog (y a) (w a))
+    (s : Finset M) (c : M → L) :
+    (∀ r, ∑ a ∈ s, c a * z a r = 0) ↔ ∀ r, ∑ a ∈ s, c a * w a r = 0 := by
+  let f : A.sch ⟶ B.sch := TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom e.hom
+  let g : B.sch ⟶ A.sch := TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom e.inv
+  have hf : IsMonHom f :=
+    inferInstanceAs (IsMonHom
+      (TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom e.hom))
+  have hg : IsMonHom g :=
+    inferInstanceAs (IsMonHom
+      (TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom e.inv))
+  have hxy (a : M) : homPoint f L (x a) = y a :=
+    congrArg Additive.ofMul (he a)
+  have hyx (a : M) : homPoint g L (y a) = x a := by
+    apply Additive.toMul.injective
+    change (y a).toMul ≫ TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom e.inv =
+      (x a).toMul
+    rw [← he]
+    let i : A.sch ≅ B.sch :=
+      TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverFunctor.mapIso e
+    change ((x a).toMul ≫ i.hom) ≫ i.inv = (x a).toMul
+    exact (Category.assoc _ i.hom i.inv).trans
+      ((congrArg ((x a).toMul ≫ ·) i.hom_inv_id).trans (Category.comp_id _))
+  exact ⟨sum_log_eq_zero_of_hom f C D hz (fun a ↦ by rw [hxy]; exact hw a) s c,
+    sum_log_eq_zero_of_hom g D C hw (fun a ↦ by rw [hyx]; exact hz a) s c⟩
+
+end Iso
+
 section BaseChange
 
 variable {κ V : Type} [Field κ] [Field L] [Algebra k κ] [Algebra k L] [Algebra κ L]
