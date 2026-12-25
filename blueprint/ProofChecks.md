@@ -134,6 +134,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Rates`](../SectionConjecture/LogBound/PriceBounds/Rates.lean) · [`Pointwise`](../SectionConjecture/LogBound/PriceBounds/Pointwise.lean) · [`Arc`](../SectionConjecture/LogBound/RowMean/Arc.lean) · [`ReadingGates`](../SectionConjecture/LogBound/FullRows/ReadingGates.lean)
 
+### §23.7 · [Why does one unit tuple suffice for every hub position?](Proof-UnitGrid.md)
+
+The calculation bounds the fraction of failed grid points for the finite family. It covers the limit of the hub suprema, the order of the two limits, and the distinction between nonzero minors and the scored pivots in the application.
+
 ### §23.8 and Appendix A · [Which data are fixed before the common arithmetic and geometric selection](Proof-Selection.md)
 
 [fxgrid](../manuscript/fxgrid.tex) · [trchoice](../manuscript/trchoice.tex) · [choiceorbit](../manuscript/choiceorbit.tex) · [trsync](../manuscript/trsync.tex) · [trcal](../manuscript/trcal.tex) · [resgrid](../manuscript/resgrid.tex)
