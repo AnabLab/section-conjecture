@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.KummerPairsPush
+import SectionConjecture.PartI.KummerGalois
 import SectionConjecture.PartI.CoverTransition
 import SectionConjecture.PartI.AbelPushforward
 
@@ -27,27 +28,6 @@ namespace SectionConjecture
 
 open CategoryTheory AlgebraicGeometry SAV TauCeti Standard.GeometricTower IntermediateField
 open scoped TensorProduct Semidirect
-
-/-! ### Rational points of base changes -/
-
-/-- **Every `L`-point of `X_L` comes from a `K`-morphism `Spec L → X`**: `P` is the rational
-point (`SmoothProjCurve.rationalPointOfSpec`) of its composite with the projection `X_L → X`. -/
-theorem SmoothProjCurve.exists_rationalPointOfSpec_eq {K L : Type} [Field K] [Field L]
-    [Algebra K L] (X : SmoothProjCurve K) (P : X.Point L) :
-    ∃ q : SAV.spec K L ⟶ X.toOver, X.rationalPointOfSpec q = P := by
-  refine ⟨Over.homMk (P.left ≫ Limits.pullback.fst X.toOver.hom
-    (Spec.map (CommRingCat.ofHom (algebraMap K L)))) ?_, ?_⟩
-  · change (P.left ≫ Limits.pullback.fst X.toOver.hom _) ≫ X.toOver.hom =
-      Spec.map (CommRingCat.ofHom (algebraMap K L))
-    rw [Category.assoc, Limits.pullback.condition, ← Category.assoc, point_left_snd]
-    exact Category.id_comp _
-  · ext1
-    apply Limits.pullback.hom_ext
-    · rw [SmoothProjCurve.rationalPointOfSpec_left, baseChangePoint, Limits.pullback.lift_fst]
-      rfl
-    · rw [SmoothProjCurve.rationalPointOfSpec_left, baseChangePoint, Limits.pullback.lift_snd,
-        specMap_id, Over.id_left, point_left_snd]
-      rfl
 
 /-! ### Abel sums over the norm of divisors -/
 

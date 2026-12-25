@@ -5,6 +5,7 @@ import SectionConjecture.Foundations.AbelJacobiBaseChange
 import SectionConjecture.Foundations.AbVarBaseChange
 import SectionConjecture.Foundations.HochschildSerreRestriction
 import SectionConjecture.PartI.KummerComparison
+import SectionConjecture.PartI.KummerGraphLocal
 import SectionConjecture.PartI.KummerPairs
 import SectionConjecture.PartI.KummerPartner
 
@@ -28,7 +29,7 @@ those statements use, and states the rest.
 * `exists_deckComparison_eq_of_isGlobalKummerPair`: there is a `DeckComparison` whose `e` sends
   every global Kummer pair `(v, x)` to `x`. The comparison `e` is the partner map; the properties
   of Kummer pairs it uses are in `KummerComparison.lean`.
-* `exists_localKummerGraph` (`sorry`): for the right `θ` and `φ_n`, the local Kummer pairs along
+* `exists_localKummerGraph`: for the right `θ` and `φ_n`, the local Kummer pairs along
   `J_n(K̄) → J'_n(k̄)` are the graph of a bijection `V(T_{b,n}, m) ≃ J'_n[p^m](k̄)` that is
   equivariant for `Π_v` and carries `N_W` to `|W| − smallE`.
 -/
@@ -449,7 +450,9 @@ deck transformations of `Z_n` (up to inversion, which does not change the sum ov
 `N_W = |W| − |W| E`, and `|W| E` is the base change of `smallE` since `L'` and `W'` are Galois
 stable (`exists_smallE_descent`).
 
-needs further decomposition -/
+needs further decomposition
+
+Proof: from `exists_localKummerGraph_geom` and `exists_equiv_isLocalKummerPair`. -/
 theorem exists_localKummerGraph (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -512,7 +515,18 @@ theorem exists_localKummerGraph (hF : IsCurveFunctionField K F)
                 (AlgebraicGeometry.AbelianVariety.End.toHom
                   ((Nat.card (wImage 𝒢 hV p b n W') : ℤ) • 1 - smallE (qZ n) (𝒥Z n) W')) (k̄ k)) m
                 (e u)) := by
-  sorry
+  obtain ⟨θ, hθ⟩ := exists_localKummerGraph_geom 𝒞 s χ hF hg hcont hres hab π hπ hs hcyc hρ hχ hq
+    ι hE ιv ιG hιG hιc hz 𝒢 hV W' hW'L hL' hW' ζ hζ hζp
+  refine ⟨θ, fun L W hLθ hWθ ↦ ?_⟩
+  obtain ⟨hL, hW, H⟩ := hθ L W hLθ hWθ
+  refine ⟨hL, hW, fun b qZ 𝒥Z Cn isoC 𝒥C _ _ hH ↦ ?_⟩
+  obtain ⟨φ, hφ⟩ := H b qZ 𝒥Z Cn isoC 𝒥C hH
+  refine ⟨φ, fun n m ↦ ?_⟩
+  obtain ⟨h₁, h₂, h₃, hgal, hpp⟩ := hφ n
+  obtain ⟨e, he⟩ := exists_equiv_isLocalKummerPair 𝒞 s χ _ hρ hχ ι hE ιG hιc hL b ζ n (hH n) hF
+    hg hcont hres (fun g h ↦ hab g h n) (hζ m) _ h₁ h₂ (h₃ m)
+  exact ⟨e, he, fun y u ↦ (he _ _).mp (hgal m y u _ ((he u _).mpr rfl)),
+    fun u ↦ (he _ _).mp (hpp m u _ ((he u _).mpr rfl))⟩
 
 end Graph
 

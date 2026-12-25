@@ -1,5 +1,6 @@
 import Mathlib.RingTheory.MvPowerSeries.Substitution
 import SectionConjecture.Foundations.MvPowerSeriesJacobian
+import SectionConjecture.Foundations.MvPowerSeriesPoincare
 import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 
@@ -421,6 +422,304 @@ theorem subst_law_expand {k : Type*} [CommRing k] (p : ℕ) [ExpChar k p] (hp : 
     subst F.law (expand p hp φ) = expand p hp (subst (F.map (frobenius k p)).law φ) :=
   subst_expand_of_expChar p hp F.hasSubst_law φ
 
+/-! ### Invariant differentials and the logarithm
+
+Tools for Lemma 2.2 (`intnorms.tex`, lines 127–133), following M. Hazewinkel, *Formal Groups and
+Applications*, §§5.4 and 10.4, and A. Fröhlich, *Formal Groups*, Ch. IV, §1: the forms
+`ω = J(X)⁻¹ dX` are invariant under translation, and closed when the law is commutative. Over a
+`ℚ`-algebra they integrate to the logarithm (`MvPowerSeries.exists_pderiv_eq`). -/
+
+/-- **`ψ(F(X, 0)) = ψ(X)`**: setting `Y` to `0` in `ψ(F(X, Y))` gives `ψ` back (Lemma 2.2,
+`intnorms.tex` l.127–133). -/
+theorem killCompl_subst_law (ψ : MvPowerSeries (Fin g) R) :
+    killCompl (Function.Embedding.sectR 0 (Fin g)) (subst F.law ψ) = ψ := by
+  rw [killCompl_subst _ F.hasSubst_law]
+  simp only [killCompl_law]
+  exact congrFun subst_self ψ
+
+/-- `∂F_l/∂Y_j` at `Y = 0` is `J_{lj}(X)` (Lemma 2.2, `intnorms.tex` l.127–133). -/
+theorem killCompl_pderiv_law (l j : Fin g) :
+    killCompl (Function.Embedding.sectR 0 (Fin g)) (pderiv ((1 : Fin 2), j) (F.law l)) =
+      F.jacobian l j := by
+  rw [jacobian, Matrix.of_apply, subst₂_X_zero]
+
+/-- `∂/∂Y_j (ψ(F(X, Y)))` at `Y = 0` is `∑_l (∂_l ψ)(X) J_{lj}(X)`: the identity
+`MvFormalGroup.pderiv_subst_law_X_zero`, with `Y` set to `0` by `killCompl` (Lemma 2.2,
+`intnorms.tex` l.127–133). -/
+theorem killCompl_pderiv_subst_law (ψ : MvPowerSeries (Fin g) R) (j : Fin g) :
+    killCompl (Function.Embedding.sectR 0 (Fin g)) (pderiv ((1 : Fin 2), j) (subst F.law ψ)) =
+      ∑ l, pderiv l ψ * F.jacobian l j := by
+  rw [← subst₂_X_zero, F.pderiv_subst_law_X_zero]
+
+/-- **Translating `J`** (Lemma 2.2, `intnorms.tex` l.127–133; A. Fröhlich, *Formal Groups*,
+Ch. IV, §1): `J(F(X, Y)) = ∂F/∂Y(X, Y) · J(Y)`. Differentiate `F(F(X, Y), Z) = F(X, F(Y, Z))` in
+`Z_j` at `Z = 0`: the left side gives `J_{lj}(F(X, Y))`, and by the chain rule the right side
+gives `∑_m ∂F_l/∂Y_m(X, Y) J_{mj}(Y)`. -/
+theorem subst_law_jacobian (l j : Fin g) :
+    subst F.law (F.jacobian l j) = ∑ m, pderiv ((1 : Fin 2), m) (F.law l) *
+      subst (fun i => X (R := R) ((1 : Fin 2), i)) (F.jacobian m j) := by
+  classical
+  -- `e (c, i) = (c, i)` and `e' (c, i) = (c + 1, i)` embed two blocks of variables into three
+  let e : Fin 2 × Fin g ↪ Fin 3 × Fin g := Fin.castSuccEmb.prodMap (Function.Embedding.refl _)
+  let e' : Fin 2 × Fin g ↪ Fin 3 × Fin g := (Fin.succEmb 2).prodMap (Function.Embedding.refl _)
+  have hX : ∀ i : Fin g, constantCoeff (X (R := R) i) = 0 := fun i => constantCoeff_X i
+  have h0 : ∀ i : Fin g, constantCoeff ((0 : Fin g → MvPowerSeries (Fin g) R) i) = 0 :=
+    fun i => by simp
+  have hXe : HasSubst fun x => (X (e x) : MvPowerSeries (Fin 3 × Fin g) R) :=
+    hasSubst_of_constantCoeff_zero fun x => constantCoeff_X _
+  have hXe' : HasSubst fun x => (X (e' x) : MvPowerSeries (Fin 3 × Fin g) R) :=
+    hasSubst_of_constantCoeff_zero fun x => constantCoeff_X _
+  have hX1 : HasSubst fun i => (X ((1 : Fin 2), i) : MvPowerSeries (Fin 2 × Fin g) R) :=
+    hasSubst_of_constantCoeff_zero fun x => constantCoeff_X _
+  have hcXe : ∀ i, constantCoeff (subst (fun x => (X (e x) : MvPowerSeries (Fin 3 × Fin g) R))
+      (F.law i)) = 0 := fun i =>
+    constantCoeff_subst_eq_zero hXe (fun x => constantCoeff_X _) (F.constantCoeff_law i)
+  have hcXe' : ∀ i, constantCoeff (subst (fun x => (X (e' x) : MvPowerSeries (Fin 3 × Fin g) R))
+      (F.law i)) = 0 := fun i =>
+    constantCoeff_subst_eq_zero hXe' (fun x => constantCoeff_X _) (F.constantCoeff_law i)
+  -- `F(X, Y)` and `F(Y, Z)` are series in the variables of `e` and of `e'`
+  have hU : (fun i => subst₂ (F.law i) (fun i => X (R := R) ((0 : Fin 3), i))
+      (fun i => X ((1 : Fin 3), i))) = fun i => subst (fun x => X (e x)) (F.law i) := by
+    funext i
+    rw [subst₂]
+    congr 1
+    funext x
+    rcases x with ⟨c, i⟩
+    fin_cases c <;> rfl
+  have hV : (fun i => subst₂ (F.law i) (fun i => X (R := R) ((1 : Fin 3), i))
+      (fun i => X ((2 : Fin 3), i))) = fun i => subst (fun x => X (e' x)) (F.law i) := by
+    funext i
+    rw [subst₂]
+    congr 1
+    funext x
+    rcases x with ⟨c, i⟩
+    fin_cases c <;> rfl
+  -- setting `Z` to `0` in a series in `Y` and `Z`
+  have hkey : ∀ G : MvPowerSeries (Fin 2 × Fin g) R,
+      killCompl e (subst (fun x => (X (e' x) : MvPowerSeries (Fin 3 × Fin g) R)) G) =
+        subst (fun i => X (R := R) ((1 : Fin 2), i)) (subst₂ G (fun i => X (R := R) i) 0) := by
+    intro G
+    rw [killCompl_subst e hXe', subst_subst₂ hX h0 hX1, subst₂]
+    congr 1
+    funext x
+    rcases x with ⟨c, i⟩
+    fin_cases c
+    · exact (killCompl_X (e := e) ((1 : Fin 2), i)).trans (subst_X hX1 i).symm
+    · refine (killCompl_X_eq_zero ?_).trans ?_
+      · rintro ⟨⟨c, i'⟩, h⟩
+        simp [e, e', Prod.ext_iff, Fin.ext_iff] at h
+        omega
+      · show (0 : MvPowerSeries (Fin 2 × Fin g) R) =
+          subst (fun i => X (R := R) ((1 : Fin 2), i)) (0 : MvPowerSeries (Fin g) R)
+        rw [← substAlgHom_apply hX1, map_zero]
+  -- differentiate the left side of associativity in `Z_j` at `Z = 0`
+  have hL : killCompl e (pderiv ((2 : Fin 3), j) (subst₂ (F.law l)
+      (fun i => subst (fun x => (X (e x) : MvPowerSeries (Fin 3 × Fin g) R)) (F.law i))
+      (fun i => X ((2 : Fin 3), i)))) = subst F.law (F.jacobian l j) := by
+    have hw := hasSubst_pair hcXe (fun i => constantCoeff_X (R := R) ((2 : Fin 3), i))
+    have h2 : ((2 : Fin 3), j) ∉ Set.range e := by
+      rintro ⟨⟨c, i'⟩, h⟩
+      simp [e, Prod.ext_iff, Fin.ext_iff] at h
+      omega
+    rw [subst₂, pderiv_subst_eq_sum hw, Fintype.sum_prod_type, Fin.sum_univ_two]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one,
+      pderiv_subst_X_embedding_of_notMem e _ h2, mul_zero, Finset.sum_const_zero, zero_add]
+    rw [Finset.sum_eq_single j (fun i _ hi => by
+        rw [pderiv_X_of_ne (by simpa [Prod.ext_iff] using hi), mul_zero])
+      (fun h => absurd (Finset.mem_univ j) h), pderiv_X_self, mul_one, killCompl_subst e hw,
+      jacobian, Matrix.of_apply, subst_subst₂ hX h0 F.hasSubst_law, subst₂]
+    congr 1
+    funext x
+    rcases x with ⟨c, i⟩
+    fin_cases c
+    · exact (killCompl_subst_X_embedding e (F.law i)).trans (subst_X F.hasSubst_law i).symm
+    · refine (killCompl_X_eq_zero ?_).trans ?_
+      · rintro ⟨⟨c, i'⟩, h⟩
+        simp [e, Prod.ext_iff, Fin.ext_iff] at h
+        omega
+      · show (0 : MvPowerSeries (Fin 2 × Fin g) R) = subst F.law (0 : MvPowerSeries (Fin g) R)
+        rw [← substAlgHom_apply F.hasSubst_law, map_zero]
+  -- differentiate the right side of associativity in `Z_j` at `Z = 0`
+  have hR : killCompl e (pderiv ((2 : Fin 3), j) (subst₂ (F.law l)
+      (fun i => X (R := R) ((0 : Fin 3), i))
+      (fun i => subst (fun x => (X (e' x) : MvPowerSeries (Fin 3 × Fin g) R)) (F.law i)))) =
+      ∑ m, pderiv ((1 : Fin 2), m) (F.law l) *
+        subst (fun i => X (R := R) ((1 : Fin 2), i)) (F.jacobian m j) := by
+    have hw := hasSubst_pair (fun i => constantCoeff_X (R := R) ((0 : Fin 3), i)) hcXe'
+    have h0' : ∀ i, pderiv ((2 : Fin 3), j) (X (R := R) ((0 : Fin 3), i)) = 0 := fun i =>
+      pderiv_X_of_ne (by simp [Prod.ext_iff])
+    have h1' : ∀ i, pderiv ((2 : Fin 3), j)
+        (subst (fun x => (X (e' x) : MvPowerSeries (Fin 3 × Fin g) R)) (F.law i)) =
+          subst (fun x => (X (e' x) : MvPowerSeries (Fin 3 × Fin g) R))
+            (pderiv ((1 : Fin 2), j) (F.law i)) := fun i =>
+      pderiv_subst_X_embedding e' (F.law i) ((1 : Fin 2), j)
+    -- setting `Z` to `0` in the tuple `(X, F(Y, Z))` gives `(X, Y)`
+    have hw0 : (fun x => killCompl e (![fun i => X (R := R) ((0 : Fin 3), i),
+        fun i => subst (fun x => (X (e' x) : MvPowerSeries (Fin 3 × Fin g) R)) (F.law i)]
+          x.1 x.2)) = fun x => X x := by
+      funext x
+      rcases x with ⟨c, i⟩
+      fin_cases c
+      · exact killCompl_X (e := e) ((0 : Fin 2), i)
+      · exact (hkey (F.law i)).trans (by rw [subst₂_law_X_zero, subst_X hX1]; rfl)
+    rw [subst₂, pderiv_subst_eq_sum hw, Fintype.sum_prod_type, Fin.sum_univ_two]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, h0', h1', mul_zero,
+      Finset.sum_const_zero, zero_add, map_sum, map_mul, killCompl_subst e hw, hkey, hw0]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [show subst (fun x => (X x : MvPowerSeries (Fin 2 × Fin g) R)) = id from subst_self]
+    rfl
+  have h := F.assoc l
+  rw [hU, hV] at h
+  rw [← hL, ← hR, h]
+
+/-- **The forms `ω = J(X)⁻¹ dX` are invariant** (Lemma 2.2, `intnorms.tex` l.127–133;
+A. Fröhlich, *Formal Groups*, Ch. IV, §1): `J(F(X, Y))⁻¹ · ∂F/∂Y(X, Y) = J(Y)⁻¹`, so the
+translation `Y ↦ F(X, Y)` pulls `ω_k = ∑_i (J⁻¹)_{ki} dX_i` back to `ω_k(Y)`. This is
+`MvFormalGroup.subst_law_jacobian`, multiplied by `J(F(X, Y))⁻¹` and `J(Y)⁻¹`. -/
+theorem sum_subst_law_inv_jacobian_mul_pderiv (k j : Fin g) :
+    ∑ l, subst F.law (F.jacobian⁻¹ k l) * pderiv ((1 : Fin 2), j) (F.law l) =
+      subst (fun i => X (R := R) ((1 : Fin 2), i)) (F.jacobian⁻¹ k j) := by
+  classical
+  have hdet : IsUnit F.jacobian.det := (Matrix.isUnit_iff_isUnit_det _).mp F.isUnit_jacobian
+  have hX1 : HasSubst fun i => (X ((1 : Fin 2), i) : MvPowerSeries (Fin 2 × Fin g) R) :=
+    hasSubst_of_constantCoeff_zero fun x => constantCoeff_X _
+  let s := substAlgHom (R := R) F.hasSubst_law
+  let t := substAlgHom (R := R) hX1
+  let P : Matrix (Fin g) (Fin g) (MvPowerSeries (Fin 2 × Fin g) R) :=
+    Matrix.of fun l m => pderiv ((1 : Fin 2), m) (F.law l)
+  have h1 : F.jacobian.map s = P * F.jacobian.map t := by
+    ext l j
+    simp [s, t, P, Matrix.mul_apply, F.subst_law_jacobian]
+  have h2 : F.jacobian⁻¹.map s * P = F.jacobian⁻¹.map t := by
+    calc F.jacobian⁻¹.map s * P
+        = F.jacobian⁻¹.map s * P * (F.jacobian * F.jacobian⁻¹).map t := by
+          rw [Matrix.mul_nonsing_inv _ hdet, Matrix.map_one _ (map_zero t) (map_one t), mul_one]
+      _ = (F.jacobian⁻¹ * F.jacobian).map s * F.jacobian⁻¹.map t := by
+          simp only [Matrix.map_mul, h1, mul_assoc]
+      _ = F.jacobian⁻¹.map t := by
+          rw [Matrix.nonsing_inv_mul _ hdet, Matrix.map_one _ (map_zero s) (map_one s), one_mul]
+  have := congrFun (congrFun h2 k) j
+  simpa [s, t, P, Matrix.mul_apply] using this
+
+/-- `J(X)⁻¹ ≡ 1` modulo `X` (Lemma 2.2, `intnorms.tex` l.127–133). -/
+theorem constantCoeff_inv_jacobian (a b : Fin g) :
+    constantCoeff (F.jacobian⁻¹ a b) = if a = b then 1 else 0 := by
+  classical
+  have hdet : IsUnit F.jacobian.det := (Matrix.isUnit_iff_isUnit_det _).mp F.isUnit_jacobian
+  have h := congrArg (Matrix.map · constantCoeff) (Matrix.nonsing_inv_mul _ hdet)
+  have hJ0 : F.jacobian.map constantCoeff = 1 := by
+    ext a b
+    rw [Matrix.map_apply, constantCoeff_jacobian, Matrix.one_apply]
+  simp only [Matrix.map_mul, hJ0, mul_one, Matrix.map_one _ (map_zero _) (map_one _)] at h
+  rw [← Matrix.one_apply, ← h, Matrix.map_apply]
+
+/-- For a commutative law, the coefficient of `X_a Y_b` in `F_k(X, Y)` is that of `X_b Y_a`: the
+quadratic part of `F` is symmetric (Lemma 2.2, `intnorms.tex` l.127–133). -/
+theorem IsComm.coeff_single_add_single {F : MvFormalGroup R g} (hF : F.IsComm) (k a b : Fin g) :
+    coeff (Finsupp.single ((0 : Fin 2), a) 1 + Finsupp.single ((1 : Fin 2), b) 1) (F.law k) =
+      coeff (Finsupp.single ((0 : Fin 2), b) 1 + Finsupp.single ((1 : Fin 2), a) 1)
+        (F.law k) := by
+  classical
+  let s : Fin 2 × Fin g ↪ Fin 2 × Fin g :=
+    (Equiv.prodCongr (Equiv.swap 0 1) (Equiv.refl _)).toEmbedding
+  have hs : subst₂ (F.law k) (fun i => X (R := R) ((1 : Fin 2), i))
+      (fun i => X ((0 : Fin 2), i)) = rename s (F.law k) := by
+    rw [rename_eq_subst, subst₂]
+    congr 1
+    funext x
+    rcases x with ⟨c, i⟩
+    fin_cases c <;> simp [s]
+  have h := hF k
+  rw [hs] at h
+  conv_rhs => rw [← h]
+  rw [show Finsupp.single ((0 : Fin 2), b) 1 + Finsupp.single ((1 : Fin 2), a) 1 =
+      Finsupp.embDomain s (Finsupp.single ((0 : Fin 2), a) 1 +
+        Finsupp.single ((1 : Fin 2), b) 1) by
+    simp [s, Finsupp.embDomain_add, Finsupp.embDomain_single, add_comm],
+    coeff_embDomain_rename]
+
+/-- **The invariant forms of a commutative law are closed** (Lemma 2.2, `intnorms.tex`
+l.127–133; M. Hazewinkel, *Formal Groups and Applications*, §5.4; A. Fröhlich, *Formal Groups*,
+Ch. IV, §1, Prop. 1): `ω_k = ∑_i (J⁻¹)_{ki} dX_i` satisfies `∂_i (J⁻¹)_{kj} = ∂_j (J⁻¹)_{ki}`,
+over any commutative ring.
+
+Proof: differentiate the invariance `J⁻¹(F(X, Y)) ∂F/∂Y(X, Y) = J⁻¹(Y)` in `Y_a` at `Y = 0`. With
+`B_{ml} = ∂_m (J⁻¹)_{kl}`, this gives `(Jᵀ B J)_{ab} + ∑_l (J⁻¹)_{kl} ∂²F_l/∂Y_a∂Y_b(X, 0) =
+∂_a (J⁻¹)_{kb}(0)`. The second derivatives are symmetric in `a` and `b`. So is the right side:
+`∂_a (J⁻¹)_{kb}(0) = -∂_a J_{kb}(0)` is minus the coefficient of `X_a Y_b` in `F_k`, and `F` is
+commutative. Hence `Jᵀ B J` is symmetric, and so is `B`, as `J` is invertible. -/
+theorem pderiv_inv_jacobian_comm (hF : F.IsComm) (k i j : Fin g) :
+    pderiv i (F.jacobian⁻¹ k j) = pderiv j (F.jacobian⁻¹ k i) := by
+  classical
+  have hJ := F.isUnit_jacobian
+  have hdet : IsUnit F.jacobian.det := (Matrix.isUnit_iff_isUnit_det _).mp hJ
+  -- the constant term of `∂_a f` is the coefficient of `X_a`
+  have hcc : ∀ (a : Fin g) (f : MvPowerSeries (Fin g) R),
+      constantCoeff (pderiv a f) = coeff (Finsupp.single a 1) f := fun a f => by
+    rw [← coeff_zero_eq_constantCoeff_apply, coeff_pderiv, zero_add]
+    simp
+  -- the linear terms of `J⁻¹` are those of `-J`, which are symmetric as `F` is commutative
+  have hlin : ∀ a b, constantCoeff (pderiv a (F.jacobian⁻¹ k b)) =
+      -constantCoeff (pderiv a (F.jacobian k b)) := by
+    intro a b
+    have h := congrArg (fun A => constantCoeff (pderiv a (A k b)))
+      (Matrix.nonsing_inv_mul _ hdet)
+    simp only [Matrix.mul_apply, map_sum, Derivation.leibniz, smul_eq_mul, map_add, map_mul,
+      F.constantCoeff_inv_jacobian, constantCoeff_jacobian] at h
+    have h1 : pderiv a ((1 : Matrix (Fin g) (Fin g) (MvPowerSeries (Fin g) R)) k b) = 0 := by
+      rw [Matrix.one_apply]
+      split_ifs
+      exacts [pderiv_one, map_zero _]
+    rw [h1, map_zero] at h
+    simp only [Finset.sum_add_distrib, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq,
+      Finset.sum_ite_eq', Finset.mem_univ, ite_true] at h
+    linear_combination h
+  have hsymm : ∀ a b, constantCoeff (pderiv a (F.jacobian⁻¹ k b)) =
+      constantCoeff (pderiv b (F.jacobian⁻¹ k a)) := by
+    intro a b
+    rw [hlin, hlin, hcc, hcc, coeff_jacobian, coeff_jacobian, Finsupp.embDomain_single,
+      Finsupp.embDomain_single, Function.Embedding.sectR_apply,
+      Function.Embedding.sectR_apply, hF.coeff_single_add_single]
+  -- the second-order terms of `J⁻¹(F(X, Y)) ∂F/∂Y(X, Y) = J⁻¹(Y)` in `Y`
+  have hsec : ∀ a b, ∑ l, (∑ m, F.jacobian m a * pderiv m (F.jacobian⁻¹ k l)) *
+      F.jacobian l b = C (constantCoeff (pderiv a (F.jacobian⁻¹ k b))) -
+        ∑ l, F.jacobian⁻¹ k l * killCompl (Function.Embedding.sectR 0 (Fin g))
+          (pderiv ((1 : Fin 2), a) (pderiv ((1 : Fin 2), b) (F.law l))) := by
+    intro a b
+    have h := congrArg (fun f => killCompl (Function.Embedding.sectR 0 (Fin g))
+      (pderiv ((1 : Fin 2), a) f)) (F.sum_subst_law_inv_jacobian_mul_pderiv k b)
+    simp only [map_sum, Derivation.leibniz, smul_eq_mul, map_add, map_mul,
+      F.killCompl_subst_law, F.killCompl_pderiv_law, F.killCompl_pderiv_subst_law] at h
+    have hY : pderiv ((1 : Fin 2), a) (subst (fun i => X (R := R) ((1 : Fin 2), i))
+        (F.jacobian⁻¹ k b)) =
+          subst (fun i => X (R := R) ((1 : Fin 2), i)) (pderiv a (F.jacobian⁻¹ k b)) :=
+      pderiv_subst_X_embedding (Function.Embedding.sectR 1 (Fin g)) _ a
+    have hY0 : killCompl (Function.Embedding.sectR 0 (Fin g))
+        (subst (fun i => X (R := R) ((1 : Fin 2), i)) (pderiv a (F.jacobian⁻¹ k b))) =
+          C (constantCoeff (pderiv a (F.jacobian⁻¹ k b))) :=
+      killCompl_subst_X_of_notMem _ (b := fun i => ((1 : Fin 2), i)) (fun i => by simp) _
+    rw [hY, hY0] at h
+    rw [eq_sub_iff_add_eq, ← h, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    rw [add_comm, Finset.sum_mul, Finset.mul_sum]
+    congr 1
+    exact Finset.sum_congr rfl fun m _ => by ring
+  -- so `Jᵀ B J` is symmetric, where `B_{ml} = ∂_m (J⁻¹)_{kl}`, and hence so is `B`
+  let B : Matrix (Fin g) (Fin g) (MvPowerSeries (Fin g) R) :=
+    Matrix.of fun m l => pderiv m (F.jacobian⁻¹ k l)
+  have hT : (F.jacobian.transpose * B * F.jacobian).transpose =
+      F.jacobian.transpose * B * F.jacobian := by
+    refine Matrix.ext fun a b => ?_
+    simp only [Matrix.transpose_apply, Matrix.mul_apply, B, Matrix.of_apply]
+    rw [hsec b a, hsec a b, hsymm b a]
+    congr 1
+    exact Finset.sum_congr rfl fun l _ => by rw [pderiv_comm ((1 : Fin 2), b)]
+  rw [Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose,
+    ← Matrix.mul_assoc] at hT
+  have hBt : B.transpose = B :=
+    ((Matrix.isUnit_transpose F.jacobian).mpr hJ).mul_left_cancel (hJ.mul_right_cancel hT)
+  exact (congrFun (congrFun hBt i) j).symm
+
 /-- **The logarithm and its integrality** (Lemma 2.2, `intnorms.tex`, lines 127–133). A
 commutative formal group law `F` over `R` has a logarithm `ℓ = ∑ c_I X^I` over every `ℚ`-algebra
 `K` under `R`, such that `I_i c_I` comes from `R` for all `I` and `i`. In particular `|I| c_I`
@@ -433,12 +732,70 @@ coefficients in `R`. They are closed: their differentials are invariant `2`-form
 their values at `0`, where they come from the antisymmetric part of the quadratic terms of `F`.
 That part vanishes since `F` is commutative. Over `K`, integrate to `ℓ` with `ℓ(0) = 0` and
 `dℓ = J(X)⁻¹ dX`. By invariance, `ℓ(F(X, Y)) - ℓ(X) - ℓ(Y)` has zero partial derivatives, and it
-vanishes at `0`. Finally, `I_i c_I` is the coefficient of `X^(I - e_i)` in `∂ℓ_k/∂X_i`. -/
+vanishes at `0`. Finally, `I_i c_I` is the coefficient of `X^(I - e_i)` in `∂ℓ_k/∂X_i`.
+
+Proof: from `MvFormalGroup.pderiv_inv_jacobian_comm`, `MvPowerSeries.exists_pderiv_eq`,
+`MvFormalGroup.sum_subst_law_inv_jacobian_mul_pderiv` and
+`MvPowerSeries.eq_zero_of_killCompl_eq_zero`. -/
 theorem exists_isLogarithm {K : Type*} [CommRing K] [Algebra ℚ K] (φ : R →+* K)
     (hF : F.IsComm) :
     ∃ ℓ : Fin g → MvPowerSeries (Fin g) K, F.IsLogarithm φ ℓ ∧
       ∀ k (I : Fin g →₀ ℕ) i, ∃ a : R, φ a = (I i : K) * coeff I (ℓ k) := by
-  sorry
+  classical
+  -- integrate the closed invariant forms `ω_k = ∑_i (J⁻¹)_{ki} dX_i` over `K`
+  choose ℓ hℓ0 hℓ using fun k => exists_pderiv_eq (fun i => (F.jacobian⁻¹ k i).map φ)
+    fun i j => by rw [pderiv_map, pderiv_map, F.pderiv_inv_jacobian_comm hF]
+  refine ⟨ℓ, ⟨hℓ0, fun k i => ?_, fun k => ?_⟩, fun k I i => ?_⟩
+  · -- the linear part of `ℓ` is `X`, as `J(0) = 1`
+    have h := congrArg (coeff 0) (hℓ k i)
+    rw [coeff_pderiv, zero_add, coeff_zero_eq_constantCoeff_apply, constantCoeff_map,
+      F.constantCoeff_inv_jacobian] at h
+    simp only [Finsupp.coe_zero, Pi.zero_apply, Nat.cast_zero, zero_add, mul_one] at h
+    rw [h, apply_ite φ, map_one, map_zero]
+    exact if_congr eq_comm rfl rfl
+  · -- `ℓ(F(X, Y)) - ℓ(X) - ℓ(Y)` vanishes at `Y = 0` and has zero derivatives in `Y`
+    have hX1 : HasSubst fun i => (X ((1 : Fin 2), i) : MvPowerSeries (Fin 2 × Fin g) R) :=
+      hasSubst_of_constantCoeff_zero fun x => constantCoeff_X _
+    have hlaw : HasSubst fun i => (F.law i).map φ := (F.map φ).hasSubst_law
+    have hk0 : killCompl (Function.Embedding.sectR 0 (Fin g))
+        (subst (fun i => (F.law i).map φ) (ℓ k)) = ℓ k :=
+      (F.map φ).killCompl_subst_law (ℓ k)
+    have hk1 : killCompl (Function.Embedding.sectR 0 (Fin g))
+        (subst (fun i => X (R := K) ((0 : Fin 2), i)) (ℓ k)) = ℓ k :=
+      killCompl_subst_X_embedding _ _
+    have hk2 : killCompl (Function.Embedding.sectR 0 (Fin g))
+        (subst (fun i => X (R := K) ((1 : Fin 2), i)) (ℓ k)) = C (constantCoeff (ℓ k)) :=
+      killCompl_subst_X_of_notMem _ (b := fun i => ((1 : Fin 2), i)) (fun i => by simp) _
+    rw [← sub_eq_zero, ← sub_sub]
+    refine eq_zero_of_killCompl_eq_zero (Function.Embedding.sectR 0 (Fin g)) ?_ ?_
+    · rw [map_sub, map_sub, hk0, hk1, hk2, hℓ0, map_zero, sub_self, sub_zero]
+    · rintro ⟨c, j⟩ ht
+      fin_cases c
+      · exact absurd ⟨j, rfl⟩ ht
+      have hd0 : pderiv ((1 : Fin 2), j) (subst (fun i => X (R := K) ((0 : Fin 2), i)) (ℓ k)) =
+          0 := pderiv_subst_X_embedding_of_notMem (Function.Embedding.sectR 0 (Fin g)) _
+            (t := ((1 : Fin 2), j)) (by simp)
+      have hd1 : pderiv ((1 : Fin 2), j) (subst (fun i => X (R := K) ((1 : Fin 2), i)) (ℓ k)) =
+          subst (fun i => X (R := K) ((1 : Fin 2), i)) (pderiv j (ℓ k)) :=
+        pderiv_subst_X_embedding (Function.Embedding.sectR 1 (Fin g)) _ j
+      -- the invariance of the forms, mapped to `K`
+      have h := congrArg (MvPowerSeries.map φ) (F.sum_subst_law_inv_jacobian_mul_pderiv k j)
+      simp only [map_sum, map_mul, map_subst F.hasSubst_law, ← pderiv_map, map_subst hX1,
+        map_X] at h
+      change pderiv ((1 : Fin 2), j) _ = 0
+      rw [map_sub, map_sub, pderiv_subst_eq_sum hlaw, hd0, hd1, sub_zero]
+      simp only [hℓ]
+      rw [h, sub_self]
+  · -- `I_i c_I` is a coefficient of `(J⁻¹)_{ki}`
+    by_cases hI : I i = 0
+    · exact ⟨0, by rw [map_zero, hI, Nat.cast_zero, zero_mul]⟩
+    · refine ⟨coeff (I - Finsupp.single i 1) (F.jacobian⁻¹ k i), ?_⟩
+      have h1 : 1 ≤ I i := Nat.one_le_iff_ne_zero.mpr hI
+      have h := congrArg (coeff (I - Finsupp.single i 1)) (hℓ k i)
+      rw [coeff_pderiv, coeff_map, tsub_add_cancel_of_le (Finsupp.single_le_iff.mpr h1),
+        Finsupp.tsub_apply, Finsupp.single_eq_same, Nat.cast_sub h1, Nat.cast_one,
+        sub_add_cancel] at h
+      rw [← h, mul_comm]
 
 /-- **Series invariant modulo `Y^q` are series in `X^q`** (Lemma 2.2, `intnorms.tex`,
 lines 113–126, in formal coordinates). Let `k` have characteristic `p` and `q = p^s`. If a power

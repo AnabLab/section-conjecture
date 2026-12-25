@@ -13,6 +13,7 @@ import SectionConjecture.Standard.HochschildSerreCupRational
 import SectionConjecture.PartI.ActionContinuity
 import SectionConjecture.Standard.OrbitShapiroRestriction
 import SectionConjecture.PartI.LocalPermFinite
+import SectionConjecture.PartI.LevelOrthogonal
 
 /-!
 # The local group of P3: dimension and the bottom filtration step
@@ -1250,7 +1251,22 @@ theorem exists_pow_smul_levelDot_cup_eq_zero_of_orthogonal (hF : IsCurveFunction
               (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous)
               (X := levelModRep p s χ P m) (Y := TopRep.res v (levelModRep p s χ P m))
               (𝟙 _) 2 X') = 0 := by
-  sorry
+  intro π P v M r f B sp Y hr ho
+  have hιv : Continuous (π.comp (Standard.decompHom ι).toMonoidHom) :=
+    (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous.comp
+      (Standard.decompHom ι).continuous
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
+  have : T2Space (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+  have hloc : Continuous (localOuter p π k ι (ρ := ρ)) := hρ.comp hιv
+  have := OuterPullback.compactSpace (localOuter p π k ι (ρ := ρ)) hD hloc
+  have := OuterPullback.t2Space (localOuter p π k ι (ρ := ρ)) hD
+  have := OuterPullback.totallyDisconnectedSpace (localOuter p π k ι (ρ := ρ)) hD
+  have := OuterPullback.compactSpace ρ hD hρ
+  have := OuterPullback.t2Space ρ hD
+  have := OuterPullback.totallyDisconnectedSpace ρ hD
+  exact exists_pow_smul_levelDot_cup_eq_zero_of_rat (Kbar K F) S p
+    (π.comp (Standard.decompHom ι).toMonoidHom) hιv s χ P hF hg hp hpS hρ hχ hP Y hr ho
 
 /-- **Poitou–Tate on the middle graded piece, at the finite levels** (draft §5, splitglobal.tex
 l.333–346 and l.355–372). Let `Y ∈ H²(Π_v, ℤ_p[Γ/P](1))` restrict to zero on `Δ`, and let its

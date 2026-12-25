@@ -4,6 +4,7 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.FieldTheory.SeparableClosure
 import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import SectionConjecture.Standard.InertiaFieldUnramified
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.Valuation.RamificationGroup
 
@@ -84,7 +85,7 @@ discrete valuation ring or the inertia field of a valuation in an infinite exten
 This needs further decomposition. -/
 theorem isDiscreteValuationRing_inertiaField [IsAlgClosure k Ω] (W : ValuationSubring Ω)
     [IsDiscreteValuationRing (W.comap (algebraMap k Ω))] :
-    IsDiscreteValuationRing (W.comap (algebraMap (inertiaField k W) Ω)) := by
-  sorry
+    IsDiscreteValuationRing (W.comap (algebraMap (inertiaField k W) Ω)) :=
+  InertiaFieldUnramified.isDiscreteValuationRing_comap W
 
 end SectionConjecture.Standard
