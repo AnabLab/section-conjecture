@@ -356,7 +356,9 @@ theorem π_eq_zero_of_d_eq {X : TopRep.{0} k G} {m n : ℕ} (hmn : m + 1 = n)
   apply (TopRep.homogeneousCochains X).iCycles_injective (m + 1)
   rw [HomologicalComplex.iCycles_toCycles_apply, hy]
 
-/-- `d ∘ d = 0` on homogeneous cochains, elementwise. -/
+/-- `d ∘ d = 0` on homogeneous cochains, elementwise. This is `Standard.CohomologyLimit.d_d_apply`
+for the complex `TopRep.homogeneousCochains X`, stated here because this file does not import
+`Standard/ContinuousCohomologyTower.lean`. -/
 theorem d_d_apply (X : TopRep.{0} k G) (i j l : ℕ)
     (x : (TopRep.homogeneousCochains X).X i) :
     ((TopRep.homogeneousCochains X).d j l).hom
