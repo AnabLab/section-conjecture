@@ -97,3 +97,61 @@ Density gives such a step. The mesh through $Lh$ has exactly $L+1$ points and ev
 Use one unstruck pair for the whole mesh. Reversal swaps the two operands. Apply the raw strike to the second operand in that order. Share the block enumeration across signs and keep the actual request index. The equality for the H internal list at the receiver is over the full continued fibre. Before selecting a successful rotation, provide the registered entries for all prescriptions at the cloud indices where they are needed. At fixed data an eventual condition in $b$ suffices when the thinned indices tend to infinity. For finitely many thresholds take the maximum of their starting indices. [Table.Displays](../SectionConjecture/LogBound/MarkedCatalogue/Trials.lean) uses exactly the retained tail. A single starting index depending only on the precision would require a stronger uniformity assertion.
 
 These tests check how the lists enter the proof. An implication from lists satisfying them still needs to construct the ranks and short registers on the very same geometric family. Neither the cardinal estimates nor equality of the arithmetic row values alone identifies that family.
+
+## 5. Can the geometric comparison use a catalogue for an unspecified reading time?
+
+**Order in the paper.** [Trlist 13–39](../manuscript/trlist.tex) fixes an integer reading time $t_0\ge1$ and an accuracy. [Trchoice 378–405](../manuscript/trchoice.tex) takes all five readings with length budget $\ell=2(s_0+3)t_0$. The factor two permits the intermediate rays in the [midpoint comparison](../manuscript/pometric.tex). For a flag of length at most $s_0+3$ every temperature change through time $2t_0$ lies in $[0,\ell]$. The reference family of [trcal 21–39](../manuscript/trcal.tex) therefore includes it. Use [pojoin 19–56](../manuscript/pojoin.tex) to choose a recentering interval with $M>\ell$, $U_0-M>\ell+1$, then the finite expressions on that interval. These choices are available before fixing the embeddings and angles. The later joint tests use those expressions on the same representatives, before selecting a successful replica as in [trsync 124–145](../manuscript/trsync.tex).
+
+The comparison at a given time can thus depend on that time. [Trrank 426–448 and 459–474](../manuscript/trrank.tex) requires arbitrary large fixed times with a common law across the requests at each time. It never asks one fixed collection of evaluated rays to work simultaneously for unbounded times. Keep this parameter distinct from the arc coordinate and the arithmetic level increment, as in [JointInputs.After](../SectionConjecture/LogBound/JointInputs/Schedule.lean).
+
+### 5.1. A test that detects a lost parameter
+
+In [JointPlan.Tables](../SectionConjecture/LogBound/JointPlan/Tables.lean) follow the probes through [Sees](../SectionConjecture/LogBound/MeasuredFlags/Probes.lean) to [Sampling.Observes](../SectionConjecture/LogBound/FlagLimits/Observed.lean). For every representative the two [profile coordinates](../SectionConjecture/LogBound/FlagLimits/Squares.lean) are
+$$
+ t_0^2\,\mathrm{speed},\qquad t_0^2\,\mathrm{speed}-\mathrm{signal}(t_0).
+$$
+The signal here belongs to the measured profile. In the finite construction [Frame.recorded and Frame.slot_anchor](../SectionConjecture/LogBound/JointPlan/Centres/Frame.lean) assign the first of these coordinates before averaging. For a reference chain $D$ of cap $c$ at geometric scale $w>1$, the [energy](../SectionConjecture/LogBound/RaySizes/Speed.lean) and [squared anchor](../SectionConjecture/LogBound/RaySizes/Signal.lean) are
+$$
+ E=\sum_{j=0}^{c-1}(2j+1)\log|D(j+1)|,\qquad A(t_0)=\frac{t_0^2 E}{\log w}.
+$$
+For instance take $w=2$, $D(1)$ of order two and all later subgroups trivial. Then $A(1)=1$ and $A(2)=4$. Even on the same labels, with identical weights and the same normalization, one fixed squared anchor cannot serve both times. Permuting or uniformly repeating the readings does not alter this discrepancy.
+
+The same dependence occurs in [OperandTests.Readings.anchor](../SectionConjecture/LogBound/OperandTests/Readings.lean). In raw units the required square is $2^{b'}(wTt_0)^2 E/2$. Division by $\operatorname{uSig}(w,b',T)^2$ gives exactly $A(t_0)$. The [replica conversion](Proof-ReceiverUnits.md) cancels out of this ratio. Changing the replica index alone cannot repair a mismatch in time.
+
+This diagnoses a possible error in a reduction. Suppose an arithmetic predicate $C(t_0,P)$ on lists $P$ ignores $t_0$ in its definition. Then a theorem taking arbitrary $P$ and deducing the required geometric construction from $C(t_0,P)$ for every $t_0$ would apply to the same $P$ at **every** time. The example rules out reusing its same actual anchors. It does not rule out a richer catalogue with distinct entries for each time. Such a theorem would need to prove that the appropriate entries are available. Naming $t_0$ in the predicate's argument list gives no such proof.
+
+### 5.2. Fixing the accuracy before sampling
+
+There is a useful bound in exactly the required order. Let $D_0$ be the uniform cap bound from pojoin 47–56, in the same distance units as the geometric family. Suppose the relevant finite group has order at most $w^N$ and $c$ bounds all the reference caps. Then
+$$
+ E\le N\log(w)\sum_{j=0}^{c-1}(2j+1)=N\log(w)c^2 .
+$$
+This is [cost_le](../SectionConjecture/LogBound/RaySizes/Bounds.lean). The triangle inequality bounds each geometric distance by $B=D_0+t_0c\sqrt N$. For an order bound in $K=w^2$ double its exponent to obtain $N$. A single upper bound on the fixed bands suffices. Thus the mean squared distances on the full population are at most $B^2$, independently of the number of lifts, markings or windows. If a finite representative incurs an additional error of at most one in root mean square, use $B+1$ for that family.
+
+Fix $\sigma>0$ and $0\le\beta<\sigma$. For the exact geometric family choose
+$$
+ 0<\varepsilon\le\min\left\{1,\frac{(\sigma-\beta)^2}{1+2B}\right\}.
+$$
+Then $\varepsilon(\varepsilon+2B)\le(\sigma-\beta)^2$, the condition in [RecoveredTables.corrected](../SectionConjecture/LogBound/RecoveredTables/Calibrated.lean). One can use a fixed lower bound on $\sigma$ if the final comparison is allowed a larger tolerance. These are bounds for fixed time. The independent bound on the distance to cold remains $D_0$ when taking the large-time limit.
+
+### 5.3. A sufficient joint construction
+
+Here is one precise place to separate construction from deduction. Keep the arithmetic lists and the following witnesses in the same existence assertion, in their original order. All later data must concern the schedules from those lists. No choice of a new schedule is implicit.
+
+1. At the [grid](../SectionConjecture/LogBound/CatalogueLevels/Layers.lean), keep the demands before the amplitude. For every allowed amplitude give the wires, their width bound, the lifts and their regularity, and the tables of the [comparison](../SectionConjecture/LogBound/ChosenModes/Comparisons.lean). Use the [signal lifts](../SectionConjecture/LogBound/SignalReadings/Lifts.lean) at $t_0$ for the same presentation, population and geometric distances as in step 3. The short-register estimates use precisely the wires and lifts of those tables.
+2. Under the shortness condition, for each accuracy slack take trials and the eventual conditions in [Pass](../SectionConjecture/LogBound/ChosenModes/Trials.lean). For each retained, paid, balanced sequence it suffices to have one of its scales such that the following data exist at every sufficiently late eligible replica. Supply one book with all its labels fitting, and one receiver list, before choosing a private rotation. For every good rotation supply [addresses](../SectionConjecture/LogBound/OperandTests/Phase.lean) for the original reports before choosing the receiver units.
+3. For every chosen tuple of units and each request give one transport with sample size equal to the size at those addresses. Supply the hypotheses of [RecoveredTables.measured](../SectionConjecture/LogBound/RecoveredTables/Measured.lean) on the five ordered pairs of those addresses. This includes the charged programs in both directions, the receiver displays, complex comparisons, the raw anchor identity at $t_0$ and the two repetitions of the given lift population. Use the arc repetition for $H$ and the common repetition for all four remaining tests. The two repetitions and the common matching permutation serve the entire table. The bounds in §5.2 address the numerical hypotheses only.
+
+**Deduction.** Transport the five pairs along the size equality in step 3. The measured theorem gives the readings for the normalized transport. [Normalization](../SectionConjecture/LogBound/SignalReadings/Transport.lean) retains the sample size, the permutation, and the same points and references with their metrics divided by the signal. This proves the display condition for the addresses. With the book and the receiver list of step 2 this supplies a [Replica](../SectionConjecture/LogBound/JointInputs/Replica.lean). Its fitting labels give [Simultaneous.Good](../SectionConjecture/LogBound/Simultaneous/Stage.lean), hence the required Pass. The common table and this short-register assertion give the comparison for each allowed amplitude, as required by Ready.
+
+This deduction does not construct the witnesses in steps 1–3. In particular, an arbitrary list of correctly priced gates may have no specified connection to the reference flags, to the lift population or to the chosen amplitude. Those identifications are obligations of the joint construction.
+
+### 5.4. Which amplitudes satisfy the moving cutoff bound?
+
+The accuracy $\varepsilon$ of §5.2 and the dyadic amplitude $\epsilon_K$ of [trmark 296–298](../manuscript/trmark.tex) have different roles. For the amplitude on the selected sequence use [Amplitude.dyadic](../SectionConjecture/LogBound/Flags/Amplitude.lean) at the level supplied by [Calibration.Amplitudes](../SectionConjecture/LogBound/Flags/Calibration.lean). Write $s$ for the sequence of scales in step 2 and $r_j=A.m(s(j))$ for the retained dyadic level. Then
+$$
+ \epsilon_{K_j}=2^{-r_j},\qquad r_j\ge j,\qquad 2\sqrt2\,\epsilon_{K_j}\le 2\sqrt2\,2^{-j}<1\quad(j\ge 2).
+$$
+The middle inequality is the first component of [Ready](../SectionConjecture/LogBound/Flags/Retention.lean) on this sequence. In particular the [positive cap estimate](Proof-InternalSpecialization.md#8-the-actual-tuple-and-the-positive-cap) can use $2\sqrt2\,\epsilon_{K_j}$ as the small parameter in [Orders.of_raw](../SectionConjecture/LogBound/PriceBounds/Orders.lean) for the paired replica count. This requires the actual moving cutoff of the selected row to satisfy the upper bound of §1 at that amplitude. The numerical bound on $2^{-r_j}$ alone cannot control a separately chosen cutoff.
+
+There is a filter issue here. Convergence on the calibration ultrafilter need not hold along an arbitrary increasing sequence. For example, the indicator of the odd integers tends to zero on an ultrafilter containing the even integers and is identically one along the odd integers. The pointwise inequality above works on every retained sequence. [Sequence.small and Sequence.high](../SectionConjecture/LogBound/RetainedTests/Centres.lean) give respectively the required decay and the growth of $\epsilon_{K_j}\log w_j$ on it, where $w_j$ is the retained scale and $K_j=w_j^2$. The second assertion also uses the scalar tests. It implies $1/\epsilon_{K_j}\le\log w_j$ eventually, sufficient for the reciprocal loss in comparing Taylor orders.
