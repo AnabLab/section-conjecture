@@ -1,3 +1,4 @@
+import SectionConjecture.PartI.KummerLevel
 import SectionConjecture.PartI.KummerPairsPush
 import SectionConjecture.Standard.KummerDivisors
 
@@ -18,9 +19,9 @@ followed by Kummer theory").
 * `stabValue_eq_zero_of_mem_towerKernel`, `HasShapiroKummer.apply_eq_of_mem_inertiaKernel`: the
   Shapiro character `Sh(v)` vanishes on `towerKernel`, so the inertia kernel fixes the roots of a
   function with the Kummer character `ζ_m^{Sh(v)}`.
-* `exists_hasShapiroKummer`: Hilbert 90 (`Standard.KummerFixing.exists_kummerChar_eq`). The
-  character `ζ_m^{Sh(v)}` of `Gal(Ω/K̄ · F_n)` is continuous, so it is the Kummer character of
-  some `a ∈ (K̄ · F_n)ˣ`.
+* `exists_hasShapiroKummer`: Hilbert 90. The character `ζ_m^{Sh(v)}` of `Gal(Ω/K̄ · F_n)` is the
+  Kummer character of some `a ∈ (K̄ · F_n)ˣ`: the level `T/p^n` of
+  `exists_hasShapiroKummer_levelField`.
 -/
 
 noncomputable section
@@ -101,16 +102,9 @@ theorem mem_divisibleUnits_of_inertia_fixes (hF : IsCurveFunctionField K F)
   have := isFractionRing_coverGeomField hE
   have : CharZero (Kbar K F) :=
     charZero_of_injective_algebraMap (algebraMap K (Kbar K F)).injective
-  have hdvd := Standard.KummerCharacters.dvd_ord_of_inertia_fixes hF (coverField f p n)
-    coverGeomField_eq_adjoin (ConstantExtension.curve hE _) a hα hfix
-  refine Standard.mem_divisibleUnits.mpr fun R ↦ ?_
-  let t : coverGeomField f p n ≃ₐ[Kbar K F] coverGeomField f p n := AlgEquiv.refl
-  have h := Place.ord_tauCetiEquiv t ((Place.tauCetiEquiv t).symm R) (a : coverGeomField f p n)
-  rw [Equiv.apply_symm_apply] at h
-  rw [TauCeti.Divisor.coeff_principal]
-  change (m : ℤ) ∣ R.ord (t (a : coverGeomField f p n))
-  rw [h]
-  exact hdvd _
+  exact (Standard.mem_divisibleUnits_iff_forall_dvd_ord _).mpr
+    (Standard.KummerCharacters.dvd_ord_of_inertia_fixes hF (coverField f p n)
+      coverGeomField_eq_adjoin (ConstantExtension.curve hE _) a hα hfix)
 
 end Cover
 
@@ -181,11 +175,10 @@ variable {K F : Type} [Field K] [Field F] [Algebra K F] [CharZero K] [CharZero F
 
 /-- **Hilbert 90 for the Shapiro characters** (draft §5, splitglobal.tex l.141–150). For
 `v ∈ V(T/p^n, m)` and `ζ_m^{p^m} = 1`, there is `a ∈ (K̄ · F_n)ˣ` with the Kummer character
-`ζ_m^{Sh(v)}` on `Gal(Ω/K̄ · F_n)` (`HasShapiroKummer`). The stabilizer of the level is `Δ_n`
+`ζ_m^{Sh(v)}` on `Gal(Ω/K̄ · F_n)` (`HasShapiroKummer`). This is the level `T/p^n` of
+`exists_hasShapiroKummer_levelField`: the stabilizer of the level is `Δ_n`
 (`geomStab_gammaLevel`), whose fixed field `L_{Δ_n}` is `K̄ · F_n` (`levelField_geomTateLevel`,
-`coverGeomFieldF_eq`) and contains the roots of unity. The character
-`σ ↦ ζ_m^{Sh(v)(σ̄)}` of `Gal(Ω/L_{Δ_n})` is continuous, since `Sh(v)` is, so by Hilbert 90 it
-is the Kummer character of some `a` (`Standard.KummerFixing.exists_kummerChar_eq`). -/
+`coverGeomFieldF_eq`). -/
 theorem exists_hasShapiroKummer (hF : IsCurveFunctionField K F) (hcont : Continuous f)
     (hres : ∀ g, pi1Res K F (f g) = g) {n : ℕ}
     (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -195,51 +188,12 @@ theorem exists_hasShapiroKummer (hF : IsCurveFunctionField K F) (hcont : Continu
     (hζ : ζ m ^ p ^ m = 1) (v : (levelEdgeCoeffs p s χ (gammaLevel ρ (p ^ n)) m hρ hχ hq).V) :
     ∃ a : (coverGeomField f p n)ˣ, HasShapiroKummer s χ hD hρ hχ _ hq (inr_mem_gammaLevel n)
       ζ m v ((a : coverGeomField f p n) : Ω F) := by
-  classical
-  have := totallyDisconnectedSpace_geomKernel ρ hD
-  have hm : p ^ m ≠ 0 := pow_ne_zero _ (Fact.out : p.Prime).ne_zero
-  set V := geomStab s (gammaLevel ρ (p ^ n)) with hVdef
-  have hVeq : levelField V = coverGeomFieldF f p n := by
-    rw [hVdef, geomStab_gammaLevel s n, levelField_geomTateLevel p hF f hcont hres n hab,
+  have hVeq : levelField (geomStab s (gammaLevel ρ (p ^ n))) = coverGeomFieldF f p n := by
+    rw [geomStab_gammaLevel s n, levelField_geomTateLevel p hF f hcont hres n hab,
       coverGeomFieldF_eq]
-  have hfixV : (levelField V).fixingSubgroup = geomPreimage K F p V :=
-    fixingSubgroup_levelField V (isClosed_geomStab s hρ _ hq)
-  have hμ : ∀ z : Ω F, z ^ (p ^ m) = 1 → z ∈ levelField V := fun z hz ↦
-    constants_mem_levelField V ⟨z, (mem_algebraicClosure_iff' (F := K)).mpr
-      ⟨Polynomial.X ^ (p ^ m) - Polynomial.C 1, Polynomial.monic_X_pow_sub_C _ hm, by simp [hz]⟩⟩
-  -- `σ ↦ Sh(v)(σ̄)` on `Gal(Ω/L_{Δ_n})`, and the character `σ ↦ ζ_m^{Sh(v)(σ̄)}`
-  let ψ : (levelField V).fixingSubgroup →* Multiplicative (ZMod (p ^ m)) :=
-    ((Additive.toMul (levelShapiro p s χ (gammaLevel ρ (p ^ n)) m hρ hχ hq
-      (inr_mem_gammaLevel n) v)).toMonoidHom.comp
-      (inclK.subgroupComap (levelStab s (gammaLevel ρ (p ^ n))))).comp
-      ((geomPreimageProj V).comp (MulEquiv.subgroupCongr hfixV).toMonoidHom)
-  have hψ : Continuous ψ := by
-    refine (map_continuous (Additive.toMul (levelShapiro p s χ (gammaLevel ρ (p ^ n)) m hρ hχ
-      hq (inr_mem_gammaLevel n) v))).comp (Continuous.subtype_mk ?_ _)
-    refine ((OuterPullback.continuous_incl ρ).subtype_mk _).comp
-      (continuous_subtype_val.comp ((continuous_geomPreimageProj V).comp ?_))
-    exact continuous_subtype_val.subtype_mk _
-  let κ : (levelField V).fixingSubgroup →* (Ω F)ˣ := (zpowHom (ζ m) hζ).comp ψ
-  have hκ : IsOpen (κ.ker : Set (levelField V).fixingSubgroup) := by
-    refine Subgroup.isOpen_mono (H₁ := ψ.ker) (fun σ hσ ↦ ?_)
-      ((isOpen_discrete ({1} : Set (Multiplicative (ZMod (p ^ m))))).preimage hψ)
-    rw [MonoidHom.mem_ker] at hσ ⊢
-    rw [MonoidHom.comp_apply, hσ, map_one]
-  have hκm : ∀ σ, κ σ ^ (p ^ m) = 1 := fun σ ↦ Units.ext (by
-    rw [Units.val_pow_eq_pow_val, MonoidHom.comp_apply, coe_zpowHom, ← pow_mul, mul_comm,
-      pow_mul, hζ, one_pow, Units.val_one])
-  obtain ⟨a, ha⟩ := Standard.KummerFixing.exists_kummerChar_eq (hm := hm) (hμ := hμ) κ hκ hκm
-  refine ⟨Units.map (coverLevelEquiv hVeq).symm.toMonoidHom a, fun α hα σ hσ ↦ ?_⟩
-  have hα' : α ^ (p ^ m) = ((a : levelField V) : Ω F) := hα
-  have ha0 : ((a : levelField V) : Ω F) ≠ 0 := by simp
-  have hα0 : α ≠ 0 := by
-    rintro rfl
-    exact ha0 (by rw [← hα', zero_pow hm])
-  have h := Standard.KummerFixing.coe_kummerChar_apply (hm := hm) (hμ := hμ) a
-    ⟨σ, hfixV ▸ hσ⟩ hα'
-  rw [ha, MonoidHom.comp_apply, coe_zpowHom] at h
-  rw [← div_mul_cancel₀ (σ α) hα0, ← h]
-  rfl
+  obtain ⟨a, ha⟩ := exists_hasShapiroKummer_levelField s χ hD hρ hχ _ hq (inr_mem_gammaLevel n) ζ
+    hζ v
+  exact ⟨Units.map (coverLevelEquiv hVeq).symm.toMonoidHom a, ha⟩
 
 end Hilbert90
 
