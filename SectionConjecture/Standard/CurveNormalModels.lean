@@ -15,6 +15,8 @@ and the extension of automorphisms to them:
 * N1j `NormalModel.exists_join`: finitely many components of normal models are components of a
   single normal model;
 * N1b `NormalModel.exists_contract`: the components outside a nonempty set can be contracted;
+* N1r `NormalModel.isReduced_specialFibre`: if every component has ramification index `1`, the
+  special fibre is reduced;
 * N5a `NormalModel.exists_extend_aut`: an automorphism of `X` that permutes the valuations of
   the components extends to the model.
 
@@ -109,6 +111,26 @@ theorem NormalModel.exists_contract [IsDiscreteValuationRing O] (𝒳 : X.Normal
     (h : ∀ v ∈ s, ∃ ξ, 𝒳.IsComponentValuation η v ξ) :
     ∃ 𝒴 : X.NormalModel O, (∀ v ∈ s, ∃ ζ, 𝒴.IsComponentValuation η v ζ) ∧
       ∀ ζ, 𝒴.IsComponentPoint ζ → ∃ v ∈ s, 𝒴.IsComponentValuation η v ζ := by
+  sorry
+
+/-- **Standard result.** (N1r of the split of S1, #1977.) Let `O` be a discrete valuation ring,
+`X` a smooth projective curve over its fraction field `K` with function field `F`, and `𝒳` a
+normal model of `X` over `O` such that every component of the special fibre has a valuation `v`
+with ramification index `1` over `O`: every value of `v` on `F^×` is a value on `K^×`. Then the
+special fibre `𝒳 ×_O κ(O)` is reduced.
+
+Proof in the literature. At the generic point `ξ` of a component, `𝒪_{𝒳,ξ} = v` and a uniformizer
+of `O` is a uniformizer of `v`, so the special fibre is reduced at `ξ` (`R₀`). `𝒳` is normal,
+hence `S₂`, and the special fibre is a Cartier divisor in it, so it is `S₁` and has no embedded
+points (the quotient of an `S₂` local ring by a nonzerodivisor is `S₁`). Reduced is `R₀` and
+`S₁`: The Stacks Project, Lemma 10.157.3 (Tag 031R).
+(roed-math, #1977: N1b's model has a reduced special fibre when all valuations have `e = 1`.) -/
+theorem NormalModel.isReduced_specialFibre [IsDiscreteValuationRing O] (𝒳 : X.NormalModel O)
+    (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left)
+    (he : ∀ ξ, 𝒳.IsComponentPoint ξ → ∃ v, 𝒳.IsComponentValuation η v ξ ∧
+      ∀ x : F, x ≠ 0 → ∃ c : K, v.valuation x = v.valuation (algebraMap K F c)) :
+    IsReduced ((Over.pullback (Spec.map (CommRingCat.ofHom
+      (algebraMap O (ResidueField O))))).obj 𝒳.sch).left := by
   sorry
 
 /-- **Standard result.** (N5a of the split of S1, #1977.) Let `O` be a discrete valuation ring,
