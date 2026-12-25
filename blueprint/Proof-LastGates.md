@@ -28,6 +28,13 @@ with identities in the corresponding output spaces. The same $U$ works on every 
 
 The statement that $U$ is a permutation alone would be insufficient. On a belt of length two with a singleton output, swapping the two positions takes the first position out of its present window. Even preservation of the window sets does not give replication if a different output permutation is used at each position. The hypotheses on **both** last gates in [compiled_plus_eq_marked](../SectionConjecture/LogBound/FullRows/CompiledMarked.lean) ask for replicated matrices in the same plain wire coordinates. The frequency dependent sampled operator belongs in the point gate.
 
+For an explicit test take window $i_0$ among $P$ windows of width $m_*$ and fix the very same plain wire identification $r$ as for its leaves. In those coordinates, for each last gate require
+$$
+ (r^*L)_{(i,x),(j,y)}=\mathbf 1_{i=j} T_{x,y}
+ \qquad (0\le i,j<Pm_*),
+$$
+where $r^*L$ is simultaneous relabelling of rows and columns, and $T$ is the gate on the indicated output register. The identity passes through convergent entrywise evaluation. For the present use the range of the port map of $i_0$ in the first factor. For the future use the range of the seat map of $i_0$ minus that of its port map. Take the product with the entire second factor and push both sets through $r$, as in [WindowFills](../SectionConjecture/LogBound/FullRows/WindowFills.lean). This verifies the projection equations in the same coordinates as the replicated gates. Merely requiring some multiplicity $n$ with $L$ conjugate by a permutation to $1_n\otimes T$ loses this condition. Every $L$ passes with $n=1$ and $T=L$, including the position swap above. Even the correct multiplicity needs the identification with these actual belt coordinates.
+
 ## 2. What is shared by the two codes?
 
 Use pocode 92–106, 160–175 and 222–242. Fix the same coefficient lattice, dyadic level, generator, stationary coordinates, output translations and label action. Keep both scalar lists and both outputs inside it. Along the $w_0$ line, the first active code contains the changes on the $N$ inputs. Retain those entries in the second code and add the changes on $I_f$. The original stationary terms still enter the ordinary operations.
@@ -74,6 +81,12 @@ $$
 where $T_1$ is $A_1$ in mode-first order. This is one copy of each mode register with a **shared** label. Giving the two steps unrelated label copies would remove the intermediate-label contraction. Reusing a single mode slot would instead contract that slot and change the port count from $ED|L|$ to $D|L|$ when $E=D$.
 
 [Stored arc gates](../SectionConjecture/LogBound/ArcGates/Monomials.lean) supplies separate estimates on the two small operators under the stated coefficient and slope bounds. Use the identity extensions and the two indicated reindexings, then [multiply the stored operators](../SectionConjecture/LogBound/FullRows/Combine.lean) in the indicated order with the merged budget. The two small-operator bounds alone impose no compatibility on their placements.
+
+There are two elementary checks on this description. First, for root order $N$, require $c_2^N=2$ and $\rho^N=1+\theta$. These are extra hypotheses of *twoCentre_pow* and *midCentre_pow*. A nonzero constant suffices to define a centre unit but leaves its endpoint undetermined. Second, take $s:(L\times[E])\times[D]\to(L\times[D])\times[E]$ given by $s((\ell,e),d)=((\ell,d),e)$. If $s_*$ denotes simultaneous reindexing, the matrix to place once, with the other passive factors, is
+$$
+ s_*(A_2\otimes 1_D)(A_1\otimes 1_E).
+$$
+Its row and column relabelling to $(e,d,\ell)$ gives exactly the preceding formula. This determines the placement. It leaves the identification of the two sheet actions and the common translation action with those of the actual marked code to be proved. The second step must extend the first code on the same labels, including the stationary coordinates used in the marking.
 
 ## 4. Reaching the actual receiver identity
 
