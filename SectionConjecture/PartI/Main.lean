@@ -62,6 +62,7 @@ import SectionConjecture.PartI.CoverDescent
 import SectionConjecture.Foundations.BaseChangeHom
 import SectionConjecture.PartI.LevelTuples
 import SectionConjecture.PartI.CoordEmb
+import SectionConjecture.PartI.TransportTate
 import SectionConjecture.PartI.LocalMarkDescent
 import SectionConjecture.PartI.LevelValues
 
@@ -5994,13 +5995,15 @@ acting through `ι`.
   and `N > 0` with `f(J(K̄)) ⊆ C(K̄)` and `f = N` on `C(K̄)`; as `C(K̄)` is divisible,
   `C(K̄) = f(J(K̄))`, so `σ(C(K̄)) = (σ f σ⁻¹)(J(K̄))`. An endomorphism has finitely many
   conjugates, since it is defined over a finite extension of `E`:
-  `Standard.EndomorphismOrbit.finite_orbit`, which is private and has to be made public. It is
+  `Standard.EndomorphismOrbit.finite_orbit`. It is
   stated for OAI's `AGp`, which `AGp.covered` relates to `AbVar`, as in
   `LogBound.Projection.exists_cartesian`.
 * `T_p C` has rank `2 dim C > 0` (`SAV.AbVar.finrank_tateModule` for `C.variety`), and `T` is
   torsion free, so `p^c T_p C ≠ 0`.
 * `T_p C` is the set of compatible systems in `C`, which is closed, and the images under `p^c`
-  and `integralTateRep τ` of a compact set are compact. -/
+  and `integralTateRep τ` of a compact set are compact.
+
+Proof: from `TransportTate.tateSubmodule_transport` and `TransportTate.bijective_of_isAlgebraic`. -/
 theorem transportTate_conj {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     {E : IntermediateField ℚ K} (D : MarkDescent φ f E) {p : ℕ} [Fact p.Prime]
     (𝒞 : CoverTower D.fE p) (ι : Coord K F E) (κ₀ : AlgebraicClosure E →ₐ[E] Kbar K F)
@@ -6011,7 +6014,12 @@ theorem transportTate_conj {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK 
     ∀ τ, (D.transportTate 𝒞 ι κ₀ C c).map (integralTateRep (ofTC 𝒞.𝒥X.J) p τ) ≠ ⊥ ∧
       IsClosed (((D.transportTate 𝒞 ι κ₀ C c).map
         (integralTateRep (ofTC 𝒞.𝒥X.J) p τ) : Submodule ℤ_[p] 𝒞.T) : Set 𝒞.T) := by
-  sorry
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  have : CharZero (Kbar K F) := charZero_of_injective_algebraMap (algebraMap K _).injective
+  have : Algebra.IsAlgebraic ℚ (Kbar K F) := Algebra.IsAlgebraic.trans ℚ K (Kbar K F)
+  have : Algebra.IsAlgebraic E (Kbar K F) := Algebra.IsAlgebraic.tower_top (K := ℚ) E
+  exact TransportTate.tateSubmodule_transport _ _ _
+    (ι.aut.bijective.comp (TransportTate.bijective_of_isAlgebraic κ₀)) C hC p c _ rfl
 
 /-- **Decomposition groups of the cover space** (layerfinite.tex l.41–44). Let `y` be a point of
 the cover space at level `b` over the locus `η`, and `L = κ(η)`. There is a map `e` from the
