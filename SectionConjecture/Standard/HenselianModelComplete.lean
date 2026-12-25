@@ -2,6 +2,7 @@ import Mathlib.FieldTheory.Perfect
 import Mathlib.ModelTheory.Algebra.Ring.Basic
 import Mathlib.ModelTheory.ElementaryMaps
 import Mathlib.RingTheory.Henselian
+import SectionConjecture.Standard.ValuationRingFormula
 import Mathlib.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -169,6 +170,15 @@ theorem mem_iff_map_mem_of_forall_mem_iff (p : ℕ) {A B : Type*} [Field A] [Fie
   rw [map_inv₀] at h2
   exact ((one_le_inv₀ (zero_lt_iff.mpr ((map_ne_zero _).mpr hix0))).mpr h3).not_gt h2
 
+/-- If `|p| < 1`, the residue field has characteristic `p`. -/
+theorem charP_residueField_of_valuation_lt_one (p : ℕ) [Fact p.Prime] {K : Type*} [Field K]
+    (V : ValuationSubring K) (hp : V.valuation (p : K) < 1) :
+    CharP (IsLocalRing.ResidueField V) p := by
+  refine (CharP.charP_iff_prime_eq_zero Fact.out).mpr ?_
+  rw [← map_natCast (IsLocalRing.residue V), IsLocalRing.residue_eq_zero_iff,
+    ValuationSubring.valuation_lt_one_iff]
+  simpa using hp
+
 /-- **Standard result.** The hypotheses of Derakhshan–Macintyre's Theorem 1.1 transfer to every
 field `A` elementarily equivalent to `K` in the language of rings, once the valuation ring is
 defined by a fixed existential formula `∃ y, 1 + p xⁿ = yⁿ` (J. Derakhshan and A. Macintyre,
@@ -180,8 +190,7 @@ Henselianity, one sentence per degree; `p` in the maximal ideal; perfectness of 
 field; exactly `e` values in `[|p|, 1)`; the Presburger axioms, with `ϖ` the least value
 above `1`; and every sentence true in the residue field.
 
-Searched Mathlib, openai/math and TauCeti for interpretations and for the definability of
-Henselian valuation rings. This needs further decomposition. -/
+The transfer of each property is proved in `SectionConjecture.Standard.ValuationRingFormula`. -/
 theorem exists_valuationSubring_of_elementarilyEquivalent (p : ℕ) [Fact p.Prime] {K : Type}
     [Field K] [CharZero K] (V : ValuationSubring K) [HenselianLocalRing V]
     [PerfectField (IsLocalRing.ResidueField V)] (hp : V.valuation (p : K) < 1)
@@ -197,7 +206,25 @@ theorem exists_valuationSubring_of_elementarilyEquivalent (p : ℕ) [Fact p.Prim
         Nat.card {γ : V.ValueGroup | V.valuation (p : K) ≤ γ ∧ γ < 1} ∧
       IsPresburgerGroup W.ValueGroupˣ ∧
       (IsLocalRing.ResidueField W ≅[Language.ring] IsLocalRing.ResidueField V) := by
-  sorry
+  let D : ∀ (F : Type) [Field F], F → Prop := fun F _ x ↦ ∃ y : F, 1 + p * x ^ n = y ^ n
+  have hD : IsRingPredicate D :=
+    .ex (.eq (.add .one (.mul (.natCast p) (.pow (.var _) n))) (.pow (.var _) n))
+  obtain ⟨W, hW⟩ := exists_valuationSubring_of_isRingPredicate hD hA hn
+  have hpW := valuation_natCast_lt_one_of_elementarilyEquivalent hD hA hn hW hp
+  have hres := residueField_elementarilyEquivalent hD hA hn hW
+  obtain ⟨hfin, hcard⟩ := finite_and_natCard_of_elementarilyEquivalent hD hA hn hW p hram
+  have hcharV := charP_residueField_of_valuation_lt_one p V hp
+  have hcharW := charP_residueField_of_valuation_lt_one p W hpW
+  have hperf : PerfectField (IsLocalRing.ResidueField W) := by
+    have := PerfectField.toPerfectRing (K := IsLocalRing.ResidueField V) p
+    have h : IsRingFormula (α := Empty) fun F _ _ ↦ ∀ y : F, ∃ x : F, x ^ p = y :=
+      .all (.ex (.eq (.pow (.var _) p) (.var _)))
+    have := PerfectRing.ofSurjective (IsLocalRing.ResidueField W) p
+      ((h.transfer hres).mpr (surjective_frobenius (IsLocalRing.ResidueField V) p))
+    exact PerfectRing.toPerfectField _ p
+  exact ⟨W, hW, charZero_of_elementarilyEquivalent hA,
+    henselianLocalRing_of_elementarilyEquivalent hD hA hn hW, hperf, hpW, hfin, hcard,
+    presburger_of_elementarilyEquivalent hD hA hn hW hZ, hres⟩
 
 /-- **Standard result.** J. Derakhshan and A. Macintyre, Confluentes Math. 15 (2023), 137–147,
 §3, proof of Theorem 1.1, pp. 141–143. Let `K ⊆ L` be Henselian valued fields of characteristic
