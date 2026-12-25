@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.RelativePicFunctor
+import SectionConjecture.Standard.RelativePicParam
 import SectionConjecture.Standard.ReducedCurvePicZero
 import OAI.NumberTheory.Transcendence.Geo.Proj.BaseChange
 
@@ -33,6 +34,9 @@ Pieces:
 * (b5) `RelPic.exists_isRelDivisor_hasFibreH`: a divisor `D₀` over `R` with `h¹(𝒪(D₀)) = 0`;
 * (b7) `ReducedCurve.algTrivial_iff`: algebraic triviality is multidegree `0`;
 * `RelPic.exists_neutralAt_locus`: the neutral locus is open;
+* `RelPic.IsRelDivisor.hasFibreH_zero_one`: Riemann–Roch on the fibres;
+* `RelPic.exists_locus_of_isUniversalDivisor`: the locus of the chart, by cohomology and base
+  change;
 * (b8) `RelPic.exists_isOpenChart_of_isUniversalDivisor`: the chart.
 -/
 
@@ -325,6 +329,171 @@ theorem exists_neutralAt_locus [IsAlgClosed (IsLocalRing.ResidueField R)] [IsPro
     ∃ V : T.left.Opens, ∀ t, t ∈ V ↔ NeutralAt 𝒳 (diffLine 𝒳 hi hi₀) t := by
   sorry
 
+/-- `h^i` of a family on the fibres does not change under a change of parameter scheme: the
+fibre of `𝒳 ×_S T′ → T′` at `t` is the base change of the fibre of `𝒳 ×_S T → T` at `f t` along
+`κ(f t) → κ(t)`, and `h^i` does not change under an extension of the base field
+(`ModSh.Map.IsBC.h_eq`). -/
+theorem hasFibreH_specializeLine_iff {S : Scheme.{0}} (𝒳 : SFT S) {T T' : Over S} (f : T' ⟶ T)
+    (L : Lines 𝒳 T) (t : T'.left) (i : ℤ) (n : ℕ) :
+    HasFibreH 𝒳 (specializeLine 𝒳 f L) t i n ↔ HasFibreH 𝒳 L (f.left t) i n := by
+  obtain ⟨q, sq, hq⟩ : ∃ q, IsPullback q ((pullback.snd 𝒳.π T'.hom).fiberToSpecResidueField t)
+      ((pullback.snd 𝒳.π T.hom).fiberToSpecResidueField (f.left t))
+      (Spec.map (f.left.residueFieldMap t)) ∧
+      q ≫ (pullback.snd 𝒳.π T.hom).fiberι (f.left t) =
+        (pullback.snd 𝒳.π T'.hom).fiberι t ≫ changeParam 𝒳 f :=
+    ⟨_, isPullback_fiberToSpecResidueField_of_isPullback (isPullback_changeParam 𝒳 f) t,
+      pullback.lift_fst ..⟩
+  have : QuasiSeparatedSpace ((pullback.snd 𝒳.π T.hom).fiber (f.left t)) :=
+    (quasiSeparatedSpace_of_quasiSeparated (pullback.snd (pullback.snd 𝒳.π T.hom)
+      (T.left.fromSpecResidueField (f.left t))) : QuasiSeparatedSpace
+        ↥(pullback (pullback.snd 𝒳.π T.hom) (T.left.fromSpecResidueField (f.left t))))
+  have hh (M : ((pullback.snd 𝒳.π T.hom).fiber (f.left t)).Line) :
+      ModSh.h (k := T'.left.residueField t) (q.lineMap M).toMod
+        ((pullback.snd 𝒳.π T'.hom).fiberToSpecResidueField t) i =
+      ModSh.h (k := T.left.residueField (f.left t)) M.toMod
+        ((pullback.snd 𝒳.π T.hom).fiberToSpecResidueField (f.left t)) i :=
+    (q.map𝒪.isBC_mapLine M).h_eq sq M.qc i
+  have hpic (M : ((pullback.snd 𝒳.π T.hom).fiber (f.left t)).Line)
+      (hM : ((pullback.snd 𝒳.π T.hom).fiber (f.left t)).pic M =
+        ((pullback.snd 𝒳.π T.hom).fiberι (f.left t)).picMap L) :
+      ((pullback.snd 𝒳.π T'.hom).fiber t).pic (q.lineMap M) =
+        ((pullback.snd 𝒳.π T'.hom).fiberι t).picMap (specializeLine 𝒳 f L) := by
+    rw [← Scheme.Hom.picMap_pic, hM, specializeLine, Scheme.Hom.picMap_picMap,
+      Scheme.Hom.picMap_picMap, hq]
+  constructor
+  · rintro ⟨M', hM', hn⟩
+    obtain ⟨M, hM⟩ := Scheme.pic_surjective _
+      (((pullback.snd 𝒳.π T.hom).fiberι (f.left t)).picMap L)
+    refine ⟨M, hM, ?_⟩
+    obtain ⟨e⟩ := LineBundle.isomorphic_iff_equiv.mp
+      (Scheme.pic_eq _ |>.mp ((hpic M hM).trans hM'.symm))
+    rw [← hh, e.h_eq, hn]
+  · rintro ⟨M, hM, hn⟩
+    exact ⟨q.lineMap M, hpic M hM, (hh M).trans hn⟩
+
+/-- Let `D′` be a relative divisor over `T′` whose closed subscheme is the pullback, along
+`f : T′ → T`, of the zero scheme `Z` of a section `σ` of a line bundle `M` on `𝒳 ×_S T`. Then
+`𝒪(D′)` is the pullback of `M`: the pullback of `σ` also cuts out `D′`
+(`SectionConjecture.pic_eq_of_isHypersurface`). -/
+theorem divLine_eq_specializeLine {S : Scheme.{0}} (𝒳 : SFT S) {g : ℕ} {T T' : Over S}
+    {Z Z' : Scheme.{0}} {i : Z ⟶ pullback 𝒳.π T.hom} {M : (pullback 𝒳.π T.hom).Line}
+    {σ : (pullback 𝒳.π T.hom).Raw} (hM : M.Reg σ) (hi : i.IsHypersurface σ) (f : T' ⟶ T)
+    {i' : Z' ⟶ pullback 𝒳.π T'.hom} (hi' : IsRelDivisor 𝒳 g i')
+    (e : Z' ≅ pullback i (changeParam 𝒳 f)) (he : e.hom ≫ pullback.snd _ _ = i') :
+    divLine 𝒳 hi' = specializeLine 𝒳 f ((pullback 𝒳.π T.hom).pic M) := by
+  obtain ⟨hM', hσ', hi''⟩ := hi'.cartier.choose_spec.choose_spec
+  have sq : IsPullback (e.hom ≫ pullback.fst _ _) i' i (changeParam 𝒳 f) :=
+    IsPullback.of_iso_pullback ⟨by rw [← he]; simp [pullback.condition]⟩ e rfl he
+  exact pic_eq_of_isHypersurface hM' (hM.pull _) hσ' hi'' (hi.pull sq)
+
+/-- Under the hypotheses of `RelPic.exists_isUniversalDivisor`, the pullback of a relative divisor
+`D` of degree `g` over `T₀` along `a : T → T₀` is a relative divisor of degree `g` over `T` (here
+over the open subscheme `⊤` of `T`). Its fibres are base changes of those of `D`, so they are
+finite, of length `g` and contained in `X′`: the open set of `RelPic.exists_isRelDivisor_locus` is
+all of `T`. -/
+theorem IsRelDivisor.restrictTo_top [IsProjective 𝒳.π] [Flat 𝒳.π] [GeometricallyConnected 𝒳.π]
+    [GeometricallyReduced 𝒳.π] [Smooth (genericFibre 𝒳).π]
+    (hd : topologicalKrullDim (specialFibre 𝒳).X = 1) {g : ℕ} {T₀ T : Over (Spec (.of R))}
+    {Z : Scheme.{0}} {D : Z ⟶ pullback 𝒳.π T₀.hom} (hD : IsRelDivisor 𝒳 g D) (a : T ⟶ T₀) :
+    IsRelDivisor 𝒳 g (pullback.snd (pullback.snd D (changeParam 𝒳 a))
+      (changeParam 𝒳 (restrictToι T ⊤))) := by
+  obtain ⟨M, σ, hM, -, hσ⟩ := hD.cartier
+  have sq := (IsPullback.of_hasPullback D (changeParam 𝒳 a)).paste_vert
+    (isPullback_changeParam 𝒳 a)
+  obtain ⟨V, hV, hrel⟩ := exists_isRelDivisor_locus 𝒳 hd ((changeParam 𝒳 a).lineMap M)
+    ((changeParam 𝒳 a).rawMap σ) (hM.pull _) (pullback.snd D (changeParam 𝒳 a))
+    (hσ.pull (IsPullback.of_hasPullback D (changeParam 𝒳 a)))
+  have := hD.finite
+  have hfin : IsFinite (pullback.snd D (changeParam 𝒳 a) ≫ pullback.snd 𝒳.π T.hom) :=
+    MorphismProperty.IsStableUnderBaseChange.of_isPullback sq this
+  have hfst : pullback.snd D (changeParam 𝒳 a) ≫ pullback.fst 𝒳.π T.hom =
+      pullback.fst D (changeParam 𝒳 a) ≫ D ≫ pullback.fst 𝒳.π T₀.hom := by
+    rw [← changeParam_fst 𝒳 a, ← Category.assoc, ← pullback.condition, Category.assoc]
+  obtain rfl : V = ⊤ := by
+    refine eq_top_iff.mpr fun t _ => (hV t).mpr ⟨?_, fun z _ => ?_⟩
+    · exact (inferInstance : IsFinite (pullback.snd
+        (pullback.snd D (changeParam 𝒳 a) ≫ pullback.snd 𝒳.π T.hom)
+        (T.left.fromSpecResidueField t)))
+    · rw [hfst]
+      exact hD.le_smoothLocus _
+  refine hrel g fun t _ => ?_
+  obtain ⟨q, fsq⟩ : ∃ q, IsPullback q
+      ((pullback.snd D (changeParam 𝒳 a) ≫ pullback.snd 𝒳.π T.hom).fiberToSpecResidueField t)
+      ((D ≫ pullback.snd 𝒳.π T₀.hom).fiberToSpecResidueField (a.left t))
+      (Spec.map (a.left.residueFieldMap t)) :=
+    ⟨_, isPullback_fiberToSpecResidueField_of_isPullback sq t⟩
+  rw [← (ModSh.pbFree Unit q).h_eq]
+  exact (ModSh.h_pb fsq (RingSh.qc_free _ Unit) 0).trans (hD.degree (a.left t))
+
+/-- (Riemann–Roch on the fibres, for `RelPic.exists_isOpenChart_of_isUniversalDivisor`.) Under
+the hypotheses of `RelPic.exists_isUniversalDivisor`, with an algebraically closed residue field,
+let `D` be a relative divisor of degree `g = h¹(𝒪_{X_s})` over `T`, and `t` a point of `T` with
+`h¹(𝒪(D_t)) = 0` on the fibre `X_t`. Then `h⁰(𝒪(D_t)) = 1`.
+
+Proof in the literature. The fibre `X_t` is a proper curve over `κ(t)`, and `D_t` is an effective
+Cartier divisor of length `g` on it: `D` and `𝒳 ×_R T` are flat over `T`, so the section cutting
+out `D` stays a non-zero-divisor on `X_t`. By the Riemann–Roch theorem on `X_t` (Q. Liu,
+*Algebraic Geometry and Arithmetic Curves*, Oxford 2002, Theorem 7.3.17),
+`χ(𝒪(D_t)) = g + χ(𝒪_{X_t})`. The Euler characteristic of `𝒪` is the same on all fibres of the
+proper flat `𝒳` and does not change under extension of the base field (R. Hartshorne, *Algebraic
+Geometry*, Springer GTM 52, 1977, III, Theorem 9.9), and `χ(𝒪_{X_s}) = 1 − g`
+as `h⁰(𝒪_{X_s}) = 1`. So `χ(𝒪(D_t)) = 1`, and `χ = h⁰ − h¹` on a curve.
+
+In Lean: openai/math has Riemann–Roch for an effective Cartier divisor
+(`Scheme.Hom.IsHypersurface.euler_line_cut`, `Scheme.Hom.IsHypersurface.degree_eq_euler`) and
+`χ = h⁰ − h¹` in dimension `1` (`ModSh.euler_dim_one`); this project has the constancy of `χ(𝒪)`
+(`Standard.EulerSpecialFibre.euler_eq`) and `χ(𝒪_{X_s}) = 1 − g`
+(`ReducedCurve.euler_eq_one_sub_h1`). Missing: that the pullback of the section of `𝒪(D)` to
+`X_t` is a non-zero-divisor (it can be taken from `RelPic.exists_isRelDivisor_locus` over
+`Spec κ(t)`), that the generic fibre has dimension `1`, and the comparison of the fibres of
+`𝒳 ×_R T → T` with `RelPic.specialFibre 𝒳` and `RelPic.genericFibre 𝒳`. This needs further
+decomposition. -/
+theorem IsRelDivisor.hasFibreH_zero_one [IsAlgClosed (IsLocalRing.ResidueField R)]
+    [IsProjective 𝒳.π] [Flat 𝒳.π] [GeometricallyConnected 𝒳.π] [GeometricallyReduced 𝒳.π]
+    [Smooth (genericFibre 𝒳).π] (hd : topologicalKrullDim (specialFibre 𝒳).X = 1)
+    {T : Over (Spec (.of R))} {Z : Scheme.{0}} {i : Z ⟶ pullback 𝒳.π T.hom}
+    (hi : IsRelDivisor 𝒳 (ReducedCurve.h1 (specialFibre 𝒳)) i) {t : T.left}
+    (h1 : HasFibreH 𝒳 (divLine 𝒳 hi) t 1 0) : HasFibreH 𝒳 (divLine 𝒳 hi) t 0 1 := by
+  sorry
+
+/-- (The locus of the open chart, for `RelPic.exists_isOpenChart_of_isUniversalDivisor`.) Under
+the hypotheses of `RelPic.exists_neutralAt_locus`, let `𝒟` be a universal relative divisor of
+degree `g = h¹(𝒪_{X_s})` over `H`, `D₀` a relative divisor of degree `g` over `R`, and `W ⊆ H` the
+set of divisors `D` with `h¹(𝒪(D)) = 0` and `𝒪(D − D₀)` neutral. For a neutral family `L` on
+`𝒳 ×_R T` there is an open `U ⊆ T` such that `f : T′ → T` factors through `U` exactly when
+`f^* L` is `𝒪(D − D₀)`, up to a class from `T′`, for a family `D` of divisors in `W` over `T′`.
+
+Proof (BLR 9.3/5 and 9.3/6, pp. 256–257): `U` is the set of points `t` where `h¹(L_t(D₀)) = 0`
+and where the section of `L_t(D₀)`, unique up to a scalar as `h⁰(L_t(D₀)) = 1` by Riemann–Roch,
+has a zero scheme that is finite and lies in `X′`. Where `h¹ = 0`, cohomology and base change
+(EGA III₂, 7.7.5 (II) and 7.7.10; for an arbitrary `T` with EGA IV₃, 8.5.2 and 8.9.1) makes the
+direct image of `L(D₀)` a line bundle whose formation commutes with base change. Locally on `T`
+a generator of it is a section of `L(D₀)` whose zero scheme is a relative divisor of degree `g`
+over `U` (`RelPic.exists_isRelDivisor_locus`), classified by a map to `H`; these maps glue by the
+uniqueness in `RelPic.IsUniversalDivisor.universal`. They land in `W` as algebraic triviality on
+the fibres does not depend on the algebraically closed field (`ReducedCurve.algTrivial_iff`).
+Searched Mathlib and openai/math: openai/math's `ModSh.FiberDim.baseChange` gives cohomology and
+base change only over a noetherian affine base. This needs further decomposition. -/
+theorem exists_locus_of_isUniversalDivisor [IsAlgClosed (IsLocalRing.ResidueField R)]
+    [IsProjective 𝒳.π] [Flat 𝒳.π] [GeometricallyConnected 𝒳.π] [GeometricallyReduced 𝒳.π]
+    [Smooth (genericFibre 𝒳).π] (hd : topologicalKrullDim (specialFibre 𝒳).X = 1)
+    {V : Type} [Fintype V] {C : V → SmoothProjCurve (IsLocalRing.ResidueField R)}
+    (ν : ∀ v, (C v).toSFT ⟶ specialFibre 𝒳) (hν : ReducedCurve.IsNormalization ν)
+    (hh : ReducedCurve.h1 (specialFibre 𝒳) = ∑ v, ReducedCurve.h1 (C v).toSFT)
+    {H : SFT (Spec (.of R))} {Z Z₀ : Scheme.{0}} {𝒟 : Z ⟶ pullback 𝒳.π (RelPic.over H).hom}
+    (h𝒟 : IsUniversalDivisor 𝒳 (ReducedCurve.h1 (specialFibre 𝒳)) H 𝒟)
+    {i₀ : Z₀ ⟶ pullback 𝒳.π (RelPic.over (SFT.base (Spec (.of R)))).hom}
+    (hi₀ : IsRelDivisor 𝒳 (ReducedCurve.h1 (specialFibre 𝒳)) i₀)
+    {T : Over (Spec (.of R))} (L : Lines 𝒳 T) (hL : Neutral 𝒳 L) :
+    ∃ U : T.left.Opens, ∀ {T' : Over (Spec (.of R))} (f : T' ⟶ T),
+      (∃ (a : T' ⟶ RelPic.over H) (N : T'.left.Pic),
+        (∀ t, HasFibreH 𝒳 (divLine 𝒳 h𝒟.isRelDivisor) (a.left t) 1 0 ∧
+          NeutralAt 𝒳 (diffLine 𝒳 h𝒟.isRelDivisor hi₀) (a.left t)) ∧
+        specializeLine 𝒳 a (diffLine 𝒳 h𝒟.isRelDivisor hi₀) =
+          specializeLine 𝒳 f L + twist 𝒳 N) ↔
+      Set.range f.left.base ⊆ (U : Set T.left) := by
+  sorry
+
 /-- (Piece (b8) of `RelPic.exists_isOpenChart`.) Under the hypotheses of
 `RelPic.exists_neutralAt_locus`, let `𝒟` be a universal relative divisor over a smooth
 `H = Div^g(X′/R)`, with `g = h¹(𝒪_{X_s})`, and `D₀` a relative divisor of degree `g` over `R` with
@@ -338,7 +507,11 @@ the same pullback of the family agree by `RelPic.IsRelDivisor.exists_iso_of_divL
 universality of `𝒟`. For a neutral based `L` on `𝒳 ×_R T`, the locus is where `L ⊗ 𝒪(D₀)` has
 `h¹ = 0`, so that its direct image is a line bundle compatible with base change, and where the
 zero scheme of the evaluation section is finite and lies in `X′`
-(`RelPic.exists_isRelDivisor_locus`). -/
+(`RelPic.exists_isRelDivisor_locus`).
+
+Proof: from `RelPic.isOpen_hasFibreH_one_zero`, `RelPic.exists_neutralAt_locus`,
+`RelPic.IsRelDivisor.exists_iso_of_divLine_eq`, `RelPic.IsRelDivisor.restrictTo_top`,
+`RelPic.IsRelDivisor.hasFibreH_zero_one` and `RelPic.exists_locus_of_isUniversalDivisor`. -/
 theorem exists_isOpenChart_of_isUniversalDivisor [IsAlgClosed (IsLocalRing.ResidueField R)]
     [IsProjective 𝒳.π] [Flat 𝒳.π] [GeometricallyConnected 𝒳.π] [GeometricallyReduced 𝒳.π]
     [Smooth (genericFibre 𝒳).π] (hd : topologicalKrullDim (specialFibre 𝒳).X = 1)
@@ -357,6 +530,153 @@ theorem exists_isOpenChart_of_isUniversalDivisor [IsAlgClosed (IsLocalRing.Resid
         NeutralAt 𝒳 (diffLine 𝒳 h𝒟.isRelDivisor hi₀) t} ∧
       IsOpenChart 𝒳 s W (normalize 𝒳 s (specializeLine 𝒳 j (diffLine 𝒳 h𝒟.isRelDivisor hi₀))) ∧
       Smooth W.π ∧ Surjective W.π := by
-  sorry
+  have : IsProper 𝒳.π := IsProjective.isProper _
+  have := LocallyOfFiniteType.isLocallyNoetherian H.π
+  obtain ⟨N, hN⟩ := exists_neutralAt_locus 𝒳 hd ν hν hh (T := RelPic.over H)
+    h𝒟.isRelDivisor hi₀
+  set E := diffLine 𝒳 h𝒟.isRelDivisor hi₀ with hE
+  -- The open `U ⊆ H` of divisors `D` with `h¹(𝒪(D)) = 0` and `𝒪(D − D₀)` neutral.
+  let U : H.X.Opens := ⟨{t | HasFibreH 𝒳 (divLine 𝒳 h𝒟.isRelDivisor) t 1 0},
+    isOpen_hasFibreH_one_zero 𝒳 (T := RelPic.over H) _⟩ ⊓ N
+  have hU (t : H.X) :
+      t ∈ U ↔ HasFibreH 𝒳 (divLine 𝒳 h𝒟.isRelDivisor) t 1 0 ∧ NeutralAt 𝒳 E t := by
+    rw [← hN t]
+    rfl
+  have : IsSFT U.ι := {}
+  let W : SFT (Spec (.of R)) := ⟨U.toScheme, U.ι ≫ H.π⟩
+  let j : RelPic.over W ⟶ RelPic.over H := Over.homMk U.ι rfl
+  have : IsOpenImmersion j.left := inferInstanceAs (IsOpenImmersion U.ι)
+  have hjU (y : W.X) : j.left y ∈ U := y.2
+  have hrange : Set.range j.left.base =
+      {t | HasFibreH 𝒳 (divLine 𝒳 h𝒟.isRelDivisor) t 1 0 ∧ NeutralAt 𝒳 E t} := by
+    rw [show j.left = U.ι from rfl, Scheme.Opens.range_ι]
+    ext t
+    exact hU t
+  -- The class of a pullback of `𝒟` is the pullback of `𝒪(𝒟)`.
+  have hc := h𝒟.isRelDivisor.cartier.choose_spec.choose_spec
+  have hdiv {T' : Over (Spec (.of R))} (b : T' ⟶ RelPic.over H) {Z' : Scheme.{0}}
+      {i' : Z' ⟶ pullback 𝒳.π T'.hom}
+      (hi' : IsRelDivisor 𝒳 (ReducedCurve.h1 (specialFibre 𝒳)) i')
+      (e : Z' ≅ pullback 𝒟 (changeParam 𝒳 b)) (he : e.hom ≫ pullback.snd _ _ = i') :
+      divLine 𝒳 hi' = specializeLine 𝒳 b (divLine 𝒳 h𝒟.isRelDivisor) :=
+    divLine_eq_specializeLine 𝒳 hc.1 hc.2.2 b hi' e he
+  have hE' {T' : Over (Spec (.of R))} (b : T' ⟶ RelPic.over H) :
+      specializeLine 𝒳 b E = specializeLine 𝒳 b (divLine 𝒳 h𝒟.isRelDivisor) -
+        specializeLine 𝒳 (toBaseOver T') (divLine 𝒳 hi₀) := by
+    rw [hE, diffLine, map_sub, specializeLine_specializeLine,
+      show b ≫ toBaseOver (RelPic.over H) = toBaseOver T' by ext; simpa using Over.w b]
+  refine ⟨W, j, this, hrange,
+    ⟨?_, based_normalize 𝒳 s _, ?_, ?_⟩, (inferInstance : Smooth (U.ι ≫ H.π)), ?_⟩
+  · -- neutral
+    intro K _ _ i x
+    have : Unique (Over.mk i).left := inferInstanceAs (Unique (Sp K))
+    rw [specialize_normalize, normalize_eq_self, specializeLine_specializeLine]
+    exact ((hU _).mp (hjU (x.left default))).2 i (x ≫ j) ⟨default, rfl⟩
+  · -- injective
+    intro T g g' hgg
+    set ι := restrictToι T ⊤ with hι
+    have key : ι ≫ g ≫ j = ι ≫ g' ≫ j := by
+      have hspec : specializeLine 𝒳 (ι ≫ g) (normalize 𝒳 s (specializeLine 𝒳 j E)) =
+          specializeLine 𝒳 (ι ≫ g') (normalize 𝒳 s (specializeLine 𝒳 j E)) := by
+        rw [← specializeLine_specializeLine, hgg, specializeLine_specializeLine]
+      simp only [specialize_normalize, specializeLine_specializeLine, Category.assoc] at hspec
+      obtain ⟨N₀, hN₀⟩ := (normalize_eq_normalize_iff 𝒳 s).mp hspec
+      have hD := IsRelDivisor.restrictTo_top 𝒳 hd h𝒟.isRelDivisor (g ≫ j)
+      have hD' := IsRelDivisor.restrictTo_top 𝒳 hd h𝒟.isRelDivisor (g' ≫ j)
+      have hdD (b : T ⟶ RelPic.over H)
+          (hb : IsRelDivisor 𝒳 (ReducedCurve.h1 (specialFibre 𝒳))
+            (pullback.snd (pullback.snd 𝒟 (changeParam 𝒳 b)) (changeParam 𝒳 ι))) :
+          divLine 𝒳 hb = specializeLine 𝒳 (ι ≫ b) (divLine 𝒳 h𝒟.isRelDivisor) := by
+        rw [divLine_eq_specializeLine 𝒳 (hc.1.pull _)
+          (hc.2.2.pull (IsPullback.of_hasPullback 𝒟 (changeParam 𝒳 b))) ι hb (Iso.refl _)
+          (Category.id_comp _), ← specializeLine_specializeLine]
+        rfl
+      have h1D (t : (restrictTo T ⊤).left) : HasFibreH 𝒳 (divLine 𝒳 hD) t 1 0 := by
+        rw [hdD _ hD, hasFibreH_specializeLine_iff]
+        exact ((hU _).mp (hjU _)).1
+      obtain ⟨e, he⟩ := IsRelDivisor.exists_iso_of_divLine_eq 𝒳 hD hD'
+        (fun t => IsRelDivisor.hasFibreH_zero_one 𝒳 hd hD (h1D t)) h1D N₀ (by
+          rw [hdD _ hD, hdD _ hD']
+          rw [hE', hE'] at hN₀
+          show _ = _ + twist 𝒳 N₀
+          exact sub_left_inj.mp (hN₀.trans (by abel)))
+      have hcls (b : T ⟶ RelPic.over H) :
+          ∃ e : pullback (pullback.snd 𝒟 (changeParam 𝒳 b)) (changeParam 𝒳 ι) ≅
+            pullback 𝒟 (changeParam 𝒳 (ι ≫ b)),
+            e.hom ≫ pullback.snd _ _ = pullback.snd (pullback.snd 𝒟 (changeParam 𝒳 b))
+              (changeParam 𝒳 ι) := by
+        rw [changeParam_comp]
+        exact ⟨pullbackLeftPullbackSndIso _ _ _, pullbackLeftPullbackSndIso_hom_snd _ _ _⟩
+      obtain ⟨e₁, he₁⟩ := hcls (g ≫ j)
+      obtain ⟨e₂, he₂⟩ := hcls (g' ≫ j)
+      exact (h𝒟.universal _ hD).unique ⟨e₁, he₁⟩
+        ⟨e ≪≫ e₂, by rw [Iso.trans_hom, Category.assoc, he₂, he]⟩
+    apply Over.OverMorphism.ext
+    have hl := congrArg (fun m => T.left.topIso.inv ≫ m.left) key
+    simp only [Over.comp_left, hι, Over.homMk_left, Scheme.toIso_inv_ι_assoc] at hl
+    exact (cancel_mono U.ι).mp hl
+  · -- locus
+    intro T L hL hLs
+    obtain ⟨O, hO⟩ := exists_locus_of_isUniversalDivisor 𝒳 hd ν hν hh h𝒟 hi₀ L hL
+    refine ⟨O, fun {T'} f => ?_⟩
+    rw [← hO f]
+    constructor
+    · rintro ⟨g, hg⟩
+      refine ⟨g ≫ j, atBase 𝒳 s (specializeLine 𝒳 (g ≫ j) E),
+        fun t => (hU _).mp (hjU _), ?_⟩
+      rw [specialize_normalize, specializeLine_specializeLine, normalize_apply] at hg
+      rw [← hg]
+      abel
+    · rintro ⟨a, N', ha, haE⟩
+      have hr : Set.range a.left.base ⊆ Set.range j.left.base := by
+        rintro _ ⟨t, rfl⟩
+        rw [hrange]
+        exact ha t
+      let g : T' ⟶ RelPic.over W := Over.homMk (IsOpenImmersion.lift j.left a.left hr) (by
+        change IsOpenImmersion.lift j.left a.left hr ≫ j.left ≫ H.π = T'.hom
+        rw [← Category.assoc, IsOpenImmersion.lift_fac]
+        exact Over.w a)
+      have hgj : g ≫ j = a := Over.OverMorphism.ext (IsOpenImmersion.lift_fac j.left a.left hr)
+      refine ⟨g, ?_⟩
+      rw [specialize_normalize, specializeLine_specializeLine, hgj, haE,
+        ← (normalize_eq_normalize_iff 𝒳 s).mpr ⟨N', rfl⟩, normalize_apply,
+        show atBase 𝒳 s (specializeLine 𝒳 f L) = 0 from Based.specialize 𝒳 s f hLs, map_zero,
+        sub_zero]
+  · -- surjective
+    obtain ⟨f₀, ⟨e₀, he₀⟩, -⟩ := h𝒟.universal i₀ hi₀
+    have hf₀ := hdiv f₀ hi₀ e₀ he₀
+    have hsec : f₀.left ≫ H.π = 𝟙 _ := Over.w f₀
+    refine ⟨fun p => ?_⟩
+    have hp : f₀.left p ∈ U := by
+      refine (hU _).mpr ⟨(hasFibreH_specializeLine_iff 𝒳 f₀ _ p 1 0).mp (hf₀ ▸ h1 p), ?_⟩
+      intro K _ _ i x hx
+      have : Unique (Over.mk i).left := inferInstanceAs (Unique (Sp K))
+      have : IsReduced (Over.mk i).left := inferInstanceAs (IsReduced (Sp K))
+      -- `x` factors through the section `f₀`, a closed immersion.
+      have hxl : x.left = i ≫ f₀.left := by
+        have : IsClosedImmersion (f₀.left ≫ H.π) := by rw [hsec]; infer_instance
+        have := IsClosedImmersion.of_comp f₀.left H.π
+        have : Surjective (pullback.fst x.left f₀.left) := ⟨fun y => by
+          obtain ⟨y', hy'⟩ := hx
+          obtain ⟨z, hz, -⟩ := Scheme.Pullback.exists_preimage_pullback (f := x.left)
+            (g := f₀.left) y p (by rw [Subsingleton.elim y y']; exact hy')
+          exact ⟨z, hz⟩⟩
+        have := isIso_of_isClosedImmersion_of_surjective (pullback.fst x.left f₀.left)
+        have h₁ : x.left = inv (pullback.fst x.left f₀.left) ≫ pullback.snd x.left f₀.left ≫
+            f₀.left := by
+          rw [← pullback.condition, IsIso.inv_hom_id_assoc]
+        have h₂ : inv (pullback.fst x.left f₀.left) ≫ pullback.snd x.left f₀.left = i := by
+          have := congrArg (· ≫ H.π) h₁
+          simp only [Category.assoc, hsec, Category.comp_id] at this
+          rw [← this]
+          exact Over.w x
+        rw [h₁, ← Category.assoc, h₂]
+      have hxe : x = toBaseOver (Over.mk i) ≫ f₀ := Over.OverMorphism.ext (by simpa using hxl)
+      have h0 : specializeLine 𝒳 f₀ E = 0 := by
+        rw [hE', ← hf₀, show toBaseOver (RelPic.over (SFT.base (Spec (.of R)))) = 𝟙 _ by
+          ext; simp, specializeLine_id, sub_self]
+      rw [hxe, ← specializeLine_specializeLine, h0, map_zero]
+      exact PicCore.algTrivial_zero
+    exact ⟨⟨f₀.left p, hp⟩, congr($hsec p)⟩
 
 end SectionConjecture.RelPic
