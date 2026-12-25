@@ -87,4 +87,27 @@ def SectionConjectureFor : Prop :=
   (∀ s : GaloisSection K F, ∃! P : Place K F, P.IsRational ∧ IsPointSection K F P s) ∧
   (∀ P : Place K F, P.IsRational → ∃ s : GaloisSection K F, IsPointSection K F P s)
 
+/-- `res σ` acts on `K̄ ⊆ Ω` as `σ`. -/
+theorem res_apply_coe (σ : Gal(Ω F / F)) (c : Kbar K F) : (res K F σ c : Ω F) = σ c :=
+  AlgEquiv.restrictNormal_commutes (σ.restrictScalars K) (Kbar K F) c
+
+/-- Restriction `Gal(Ω/F) → G_K` is continuous for the Krull topologies. -/
+theorem continuous_res : Continuous (res K F) := by
+  refine continuous_of_continuousAt_one (res K F) (continuousAt_def.mpr fun N hN => ?_)
+  rw [map_one, krullTopology_mem_nhds_one_iff] at hN
+  obtain ⟨E, hE, hEN⟩ := hN
+  obtain ⟨n, b, hb⟩ := Module.Finite.exists_fin (R := K) (M := E)
+  let U : Set Gal(Ω F / F) := ⋂ i, MulAction.stabilizer Gal(Ω F / F) ((b i : Kbar K F) : Ω F)
+  have hU : IsOpen U := isOpen_iInter_of_finite fun i => stabilizer_isOpen_of_isIntegral _
+  refine Filter.mem_of_superset (hU.mem_nhds (Set.mem_iInter.mpr fun i => one_mem _)) ?_
+  intro σ hσ
+  apply hEN
+  have hfix : ((res K F σ).toLinearMap ∘ₗ E.val.toLinearMap) = E.val.toLinearMap := by
+    refine LinearMap.ext_on_range hb fun i => Subtype.ext ?_
+    simp only [LinearMap.coe_comp, Function.comp_apply, AlgEquiv.toLinearMap_apply,
+      AlgHom.toLinearMap_apply, IntermediateField.coe_val, res_apply_coe]
+    exact Set.mem_iInter.mp hσ i
+  exact (IntermediateField.mem_fixingSubgroup_iff E _).mpr fun x hx =>
+    LinearMap.congr_fun hfix ⟨x, hx⟩
+
 end SectionConjecture
