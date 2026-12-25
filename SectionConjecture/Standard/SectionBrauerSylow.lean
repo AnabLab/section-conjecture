@@ -1,6 +1,5 @@
 import SectionConjecture.Curves.Pi1
 import SectionConjecture.Standard.LocalDivisionAlgebraSplitting
-import TauCeti.Topology.Algebra.Group.Profinite.Index.Transitivity
 import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Existence
 
 /-!
@@ -12,7 +11,7 @@ field of `H`. Then `Q = res(H)` is a closed subgroup of `G_k` of index prime to 
 open normal subgroup `U`, the fixed field `λ` of `Q ⊔ U` is a finite extension of `k` inside
 `E`, so `D ⊗_k λ` is a domain and `ℓ ∤ [λ : k] = [G_k : Q ⊔ U]`
 (`not_isDomain_tensor_of_dvd_finrank`). A Sylow pro-`ℓ` subgroup of `Q` is then one of `G_k`,
-by multiplicativity of supernatural indices.
+by multiplicativity of indices in the finite quotients of `G_k`.
 -/
 
 open scoped TensorProduct
@@ -95,6 +94,9 @@ theorem exists_isProPSylow_le_map_res (p : ℕ) [Fact p.Prime] [Algebra ℚ_[p] 
     (hH : IsClosed (H : Set Gal(Ω F / F)))
     (hE : IsDomain (D ⊗[k] IntermediateField.fixedField H)) :
     ∃ P : Subgroup (GK k F), IsProPSylow ℓ P ∧ P ≤ H.map (res k F) := by
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap k F).injective
+  have : IsGalois F (Ω F) := {}
   set Q := H.map (res k F) with hQ
   have hQk : IsCompact (Q : Set (GK k F)) := by
     rw [Subgroup.coe_map]
@@ -106,25 +108,35 @@ theorem exists_isProPSylow_le_map_res (p : ℕ) [Fact p.Prime] [Algebra ℚ_[p] 
   have hPk : IsCompact (P : Set (GK k F)) := by
     rw [Subgroup.coe_map]
     exact hP₀.isClosed.isCompact.image continuous_subtype_val
-  let ℓ' : Nat.Primes := ⟨ℓ, Fact.out⟩
-  have hQidx : ¬ (ℓ' : Supernatural) ∣ Q.profiniteIndex := by
-    refine (Q.not_dvd_profiniteIndex_iff_forall_not_dvd_index ℓ').mpr fun U => ?_
-    rw [Subgroup.index_map_mk'_eq_index_sup]
-    exact not_dvd_index_of_map_res_le p ℓ D hD H hE _
-      (Subgroup.isOpen_mono le_sup_right U.isOpen) le_sup_left
-  have hP₀idx : ¬ (ℓ' : Supernatural) ∣ P₀.profiniteIndex :=
-    ((isProPSylow_iff_isClosed_and_isProP_and_not_dvd_profiniteIndex ℓ').mp hP₀).2.2
-  have hPQ : P.subgroupOf Q = P₀ := Subgroup.comap_map_eq_self_of_injective Q.subtype_injective P₀
-  have hmul := Subgroup.profiniteIndex_mul_profiniteIndex
-    (Subgroup.map_subtype_le (H := Q) P₀) hQc
-  rw [hPQ] at hmul
-  refine ⟨P, (isProPSylow_iff_isClosed_and_isProP_and_not_dvd_profiniteIndex ℓ').mpr
-    ⟨hPk.isClosed, ?_, ?_⟩, Subgroup.map_subtype_le P₀⟩
+  refine ⟨P, isProPSylow_iff.mpr ⟨hPk.isClosed, ?_, fun U => ?_⟩, Subgroup.map_subtype_le P₀⟩
   · exact hP₀.isProP.of_surjective (Q.subtype.subgroupMap P₀)
-      (continuous_induced_rng.mpr (continuous_subtype_val.comp continuous_subtype_val))
+      (by
+        rw [continuous_induced_rng]
+        exact (continuous_subtype_val.comp continuous_subtype_val :
+          Continuous fun x : P₀ => ((x : Q) : GK k F)))
       (Q.subtype.subgroupMap_surjective P₀)
-  · rw [← hmul, Supernatural.coe_prime_dvd_iff, Supernatural.mul_apply]
-    rw [Supernatural.coe_prime_dvd_iff, not_not] at hQidx hP₀idx
-    rw [hQidx, hP₀idx, add_zero, not_not]
+  · -- In `G_k ⧸ U`, the image of `P` has index `[G_k : Q ⊔ U] · [Q : P₀ ⊔ (Q ∩ U)]`.
+    let π := QuotientGroup.mk' U.toSubgroup
+    let ψ : Q →* GK k F ⧸ U.toSubgroup := π.comp Q.subtype
+    let V := OpenNormalSubgroup.comap U Q.subtype continuous_subtype_val
+    have hker : ψ.ker = V.toSubgroup := by
+      ext x
+      simp only [MonoidHom.mem_ker, ψ, π, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
+        QuotientGroup.eq_one_iff]
+      rfl
+    have hB : P.map π = P₀.map ψ := Subgroup.map_map _ _ _
+    have hA : Q.map π = (⊤ : Subgroup Q).map ψ := by
+      rw [← Subgroup.map_map, ← MonoidHom.range_eq_map, Subgroup.range_subtype]
+    have hrel : (P.map π).relIndex (Q.map π) =
+        (P₀.map (QuotientGroup.mk' V.toSubgroup)).index := by
+      rw [hB, hA, Subgroup.relIndex_map_map, hker, top_sup_eq, Subgroup.relIndex_top_right,
+        Subgroup.index_map_mk'_eq_index_sup]
+    rw [← Subgroup.relIndex_mul_index (Subgroup.map_mono (Subgroup.map_subtype_le P₀)), hrel]
+    intro h
+    rcases (Nat.Prime.dvd_mul Fact.out).mp h with h | h
+    · exact hP₀.not_dvd_index V h
+    · rw [Subgroup.index_map_mk'_eq_index_sup] at h
+      exact not_dvd_index_of_map_res_le p ℓ D hD H hE _
+        (Subgroup.isOpen_mono le_sup_right U.isOpen) le_sup_left h
 
 end SectionConjecture.Standard.SectionBrauerSylow
