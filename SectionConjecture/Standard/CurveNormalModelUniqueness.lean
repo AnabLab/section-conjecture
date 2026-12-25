@@ -1,6 +1,7 @@
 import SectionConjecture.Foundations.CurveNormalModel
 import SectionConjecture.Curves.Places
 import SectionConjecture.PartI.SpecialFibrePoints
+import SectionConjecture.Standard.NormalModelComponents
 
 /-!
 # A normal model is determined by its component valuations (N5u of the split of S1)
@@ -13,8 +14,9 @@ valuations*, PhD thesis, Ulm, 2014, Chapter 3, Proposition 3.9), and proves what
 (`NormalModel.exists_extend_aut`) needs besides it:
 
 * `NormalModel.IsComponentValuation.eq`: a point of the special fibre is the centre of at most one
-  component valuation;
-* `NormalModel.finite_setOf_isComponentValuation`: there are finitely many component valuations;
+  component valuation (the converse of `NormalModel.eq_of_isComponentValuation`);
+* `NormalModel.finite_setOf_isComponentValuation`: there are finitely many component valuations,
+  from `NormalModel.finite_setOf_isComponentPoint`;
 * `NormalModel.twist`: the model `𝒳` with its generic fibre identified with `X` through an
   automorphism `τ⁻¹` of `X`, and `NormalModel.isComponentValuation_twist_iff`, its component
   valuations.
@@ -98,33 +100,6 @@ theorem IsComponentValuation.eq {η : SAV.spec K F ⟶ X.toOver} {v w : Valuatio
     exact (isUnit_of_map_unit b.hom t hg').map _
   exact ValuationSubring.toLocalSubring_injective
     ((ValuationSubring.isMax_toLocalSubring v).eq_of_le hdom).symm
-
-/-- The generic points of the components of the special fibre form a finite set: they are the
-generic points of the irreducible components of a closed subset of the noetherian space `𝒳`. -/
-theorem finite_setOf_isComponentPoint [IsDiscreteValuationRing O] :
-    {ξ | 𝒳.IsComponentPoint ξ}.Finite := by
-  have : CompactSpace 𝒳.sch.left := QuasiCompact.compactSpace_of_compactSpace 𝒳.sch.hom
-  have : IsNoetherian 𝒳.sch.left :=
-    { __ := LocallyOfFiniteType.isLocallyNoetherian 𝒳.sch.hom }
-  let Z : Set 𝒳.sch.left := 𝒳.sch.hom.base ⁻¹' {closedPoint O}
-  have hZ : IsClosed Z :=
-    (isClosed_singleton_closedPoint O).preimage 𝒳.sch.hom.base.hom.continuous
-  obtain ⟨S, hSf, hSc, hSi, hSU⟩ :=
-    TopologicalSpace.NoetherianSpace.exists_finite_set_isClosed_irreducible hZ
-  refine (hSf.biUnion fun T _ => (show {x | IsGenericPoint x T}.Subsingleton from
-    fun x hx y hy => hx.eq hy).finite).subset fun ξ hξ => ?_
-  have hξZ : ξ ∈ Z := hξ.1
-  have hcl : closure {ξ} ⊆ ⋃₀ S :=
-    hSU ▸ hZ.closure_subset_iff.mpr (Set.singleton_subset_iff.mpr hξZ)
-  obtain ⟨T, hTS, hT⟩ := (isIrreducible_iff_sUnion_isClosed.mp isIrreducible_singleton.closure)
-    hSf.toFinset (fun T hT => hSc T (hSf.mem_toFinset.mp hT)) (by simpa using hcl)
-  rw [Set.Finite.mem_toFinset] at hTS
-  have hgen := (hSi T hTS).isGenericPoint_genericPoint_closure
-  rw [(hSc T hTS).closure_eq] at hgen
-  have hTZ : T ⊆ Z := hSU ▸ Set.subset_sUnion_of_mem hTS
-  have heq : (hSi T hTS).genericPoint = ξ :=
-    hξ.2 _ (hTZ hgen.mem) (hgen.specializes (hT (subset_closure rfl)))
-  exact Set.mem_biUnion hTS (heq ▸ hgen)
 
 /-- There are finitely many component valuations. -/
 theorem finite_setOf_isComponentValuation [IsDiscreteValuationRing O]
