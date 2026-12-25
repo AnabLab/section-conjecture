@@ -35,45 +35,13 @@ open scoped Pointwise
 
 variable {k : Type} [Field k]
 
-/-- **Standard result.** (Unramified descent of good reduction; the split of S1, #1977.) Let `O`
-be a discrete valuation ring of `k`, `W` a valuation subring of an algebraic closure `Ω` of `k`
-over `O`, and `L` an intermediate field fixed by the inertia group of `W` over `k`, such that
-`W ∩ L` is a discrete valuation ring. If `A_L` has good reduction over `W ∩ L`, then `A` has good
-reduction over `O`.
-
-Proof in the literature, by étale descent, without Néron models.
-* By finite presentation, the good model descends to `W ∩ L₀` for a finite subextension
-  `L₀ ⊆ L` (EGA IV, Théorème 8.8.2); `L₀` and its Galois closure `L₁` are unramified at `W`.
-* The semilocal ring `O₁` of `L₁` over `O` is finite étale over `O`. The descent datum on the
-  model over `O₁` comes from the uniqueness of extensions of homomorphisms of abelian schemes
-  (`neron_extension_of_abelian_hom`).
-* Abelian schemes over a discrete valuation ring are projective (M. Raynaud, *Faisceaux amples
-  sur les schémas en groupes*, LNM 119, 1970, Théorème XI.1.4), so the descent is effective:
-  S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer, 1990, §6.1, Theorem 7; or by
-  Weil restriction and an equalizer, as in openai/math's `PicardSchemes/Weil.lean`.
-
-`hasGoodReduction_of_baseChange_le_fixedField` is this statement; its former proof used the
-Néron–Ogg–Shafarevich criterion (`hasGoodReduction_of_inertia_fixes_torsion`, #1231), which needs
-the theory of Néron models over a discrete valuation ring.
-
-Searched Mathlib, TauCeti and openai/math: Mathlib has Galois descent for modules, openai/math
-has descent of morphisms (`Standard.existsUnique_galoisDescent_hom` in this repository) and Weil
-restriction; none has effective descent of abelian schemes along finite étale extensions. -/
-theorem hasGoodReduction_of_baseChange_unramified (O : ValuationSubring k)
-    [IsDiscreteValuationRing O] {Ω : Type} [Field Ω] [Algebra k Ω] [IsAlgClosure k Ω]
-    (W : ValuationSubring Ω) (hW : W.comap (algebraMap k Ω) = O) {L : IntermediateField k Ω}
-    (hL : L ≤ IntermediateField.fixedField
-      ((W.inertiaSubgroup k).map (W.decompositionSubgroup k).subtype))
-    [IsDiscreteValuationRing (W.comap (algebraMap L Ω))] (A : SAV.AbVar k)
-    (h : (A.baseChange L).HasGoodReduction (W.comap (algebraMap L Ω))) :
-    A.HasGoodReduction O := by
-  sorry
-
 /-- **Good reduction descends from an extension fixed by inertia.** Let `O` be a discrete
 valuation ring of `k`, `W` a valuation subring of an algebraic closure `Ω` of `k` lying over `O`,
 and `L` an intermediate field fixed by the inertia group of `W` over `k`, such that `W ∩ L` is a
 discrete valuation ring. If `A_L` has good reduction over `W ∩ L`, then `A` has good reduction
-over `O`. This is unramified descent, `hasGoodReduction_of_baseChange_unramified`. -/
+over `O`. This follows from the Néron–Ogg–Shafarevich criterion
+(`hasGoodReduction_of_inertia_fixes_torsion`, `inertia_fixes_torsion_of_hasGoodReduction`):
+the inertia group of `W` over `k` fixes `L`, so it lies in the inertia group of `W` over `L`. -/
 theorem hasGoodReduction_of_baseChange_le_fixedField (O : ValuationSubring k)
     [IsDiscreteValuationRing O] {Ω : Type} [Field Ω] [Algebra k Ω] [IsAlgClosure k Ω]
     (W : ValuationSubring Ω) (hW : W.comap (algebraMap k Ω) = O) {L : IntermediateField k Ω}
@@ -81,8 +49,46 @@ theorem hasGoodReduction_of_baseChange_le_fixedField (O : ValuationSubring k)
       ((W.inertiaSubgroup k).map (W.decompositionSubgroup k).subtype))
     [IsDiscreteValuationRing (W.comap (algebraMap L Ω))] (A : SAV.AbVar k)
     (h : (A.baseChange L).HasGoodReduction (W.comap (algebraMap L Ω))) :
-    A.HasGoodReduction O :=
-  hasGoodReduction_of_baseChange_unramified O W hW hL A h
+    A.HasGoodReduction O := by
+  set O' := W.comap (algebraMap L Ω)
+  obtain ⟨ℓ, hℓ, hℓO, hℓO'⟩ : ∃ ℓ : ℕ, ℓ.Prime ∧ (ℓ : ResidueField O) ≠ 0 ∧
+      (ℓ : ResidueField O') ≠ 0 := by
+    obtain ⟨ℓ, hge, hℓ⟩ :=
+      Nat.exists_infinite_primes (ringChar (ResidueField O) + ringChar (ResidueField O') + 1)
+    refine ⟨ℓ, hℓ, fun h0 ↦ ?_, fun h0 ↦ ?_⟩
+    · rw [CharP.cast_eq_zero_iff (ResidueField O) (ringChar (ResidueField O))] at h0
+      rcases (Nat.dvd_prime hℓ).1 h0 with h1 | h1
+      · exact CharP.ringChar_ne_one h1
+      · omega
+    · rw [CharP.cast_eq_zero_iff (ResidueField O') (ringChar (ResidueField O'))] at h0
+      rcases (Nat.dvd_prime hℓ).1 h0 with h1 | h1
+      · exact CharP.ringChar_ne_one h1
+      · omega
+  have : IsAlgClosure L Ω :=
+    ⟨IsAlgClosure.isAlgClosed k, Algebra.IsAlgebraic.tower_top (K := k) L⟩
+  refine hasGoodReduction_of_inertia_fixes_torsion O W hW A ℓ hℓ hℓO ?_
+  intro τ hτW hτI n x hx
+  -- `τ` lies in the inertia group of `W` over `k`, so it fixes `L`.
+  have hdec : τ ∈ W.decompositionSubgroup k := by
+    refine MulAction.mem_stabilizer_iff.mpr (ValuationSubring.ext _ _ fun y ↦ ?_)
+    rw [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, ← hτW, AlgEquiv.smul_def,
+      AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply]
+  let σ : W.decompositionSubgroup k := ⟨τ, hdec⟩
+  have hin : σ ∈ W.inertiaSubgroup k := by
+    refine MonoidHom.mem_ker.mpr (RingEquiv.ext fun r ↦ ?_)
+    obtain ⟨z, rfl⟩ := residue_surjective r
+    change residue W (σ • z) = residue W z
+    rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, ValuationSubring.valuation_lt_one_iff]
+    exact hτI z z.2
+  have hτI' : τ ∈ (W.inertiaSubgroup k).map (W.decompositionSubgroup k).subtype :=
+    Subgroup.mem_map.mpr ⟨_, hin, rfl⟩
+  have hτL (y : L) : τ y = y := (IntermediateField.mem_fixedField_iff _ _).mp (hL y.2) τ hτI'
+  let τ' : Ω ≃ₐ[L] Ω := { τ.toRingEquiv with commutes' := hτL }
+  have key := inertia_fixes_torsion_of_hasGoodReduction O' W rfl (A.baseChange L) h ℓ hℓ hℓO'
+    τ' hτW hτI n (AV.toBaseChange A x) (by rw [← map_nsmul, hx, map_zero])
+  have hτ' : (τ' : Ω →ₐ[L] Ω).restrictScalars k = τ := AlgHom.ext fun _ ↦ rfl
+  rw [AV.map_toBaseChange, hτ'] at key
+  exact AV.toBaseChange_injective A key
 
 end SectionConjecture.Standard
 

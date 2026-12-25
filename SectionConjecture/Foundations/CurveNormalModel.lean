@@ -1,6 +1,8 @@
 import SectionConjecture.AbelianVarieties.GoodReduction
 import OAI.NumberTheory.Transcendence.Geo.Proj.Defs
-import OAI.NumberTheory.Transcendence.Deep.RZ.Basic
+import OAI.NumberTheory.Transcendence.Geo.Point.Cart
+import OAI.AlgebraicGeometry.NumericalDimension.NormalDivisors
+import SectionConjecture.Foundations.FundamentalInequality
 
 /-!
 # Normal models of curves over a discrete valuation ring
@@ -11,14 +13,17 @@ with function field `F` (through a flat monomorphism `η : Spec F → X`).
 
 * `SmoothProjCurve.NormalModel X O`: a normal model of `X` over `O`, an integral normal scheme,
   flat and projective over `O`, with generic fibre `X`.
+* `NormalModel.fibre 𝒳 φ`: the fibre of `𝒳` along `φ : O → κ`, a scheme of finite type over `κ`.
 * `NormalModel.IsComponentPoint 𝒳 ξ`: `ξ` is the generic point of an irreducible component of the
   special fibre.
 * `NormalModel.IsComponentValuation 𝒳 η v ξ`: the valuation ring `v` of `F` is the local ring of
   `𝒳` at such a point `ξ`, in the form of `GoodModel.IsSpecialFibreValuation`.
 
-A normal model is determined by these valuations, and every finite nonempty set of divisorial
-valuations arises from one (J. Rüth, *Models of curves and valuations*, PhD thesis, Ulm, 2014,
-Chapter 4); `Standard/CurveNormalModels.lean` states the pieces.
+A normal model is determined by these valuations (J. Rüth, *Models of curves and valuations*,
+PhD thesis, Ulm, 2014, Chapter 3, Proposition 3.9). Over a henselian `O`, every finite nonempty set
+of divisorial valuations arises from one (ibid., Proposition 3.16); over a general discrete
+valuation ring this fails (ibid., Remark 3.17). `Standard/CurveNormalModels.lean` states the
+pieces.
 -/
 
 noncomputable section
@@ -30,25 +35,38 @@ open AlgebraicGeometry CategoryTheory CategoryTheory.Limits IsLocalRing
 variable {K : Type} [Field K]
 
 /-- **A normal model** of the curve `X` over the valuation subring `O`: an integral normal scheme
-`𝒳`, flat and projective over `Spec O`, with an isomorphism from its generic fibre to `X`. -/
+`𝒳`, flat and projective over `Spec O`, with an isomorphism from its generic fibre to `X`.
+Properness, which follows from projectivity, is recorded separately for the instances. -/
 structure SmoothProjCurve.NormalModel (X : SmoothProjCurve K) (O : ValuationSubring K) where
   /-- The model over `Spec O`. -/
   sch : Over (Spec (.of O))
   [flat : Flat sch.hom]
   [projective : IsProjective sch.hom]
+  [proper : IsProper sch.hom]
   [integral : IsIntegral sch.left]
-  /-- The local rings of `𝒳` are integrally closed. -/
-  normal : ∀ x : sch.left, IsIntegrallyClosed (sch.left.presheaf.stalk x)
+  [normal : OAI.NumericalDimensionOne.StalkwiseNormal sch.left]
   /-- The generic fibre of `sch` is `X`. -/
   generic : (genericFibre O).obj sch ≅ X.toOver
 
 attribute [instance] SmoothProjCurve.NormalModel.flat SmoothProjCurve.NormalModel.projective
-  SmoothProjCurve.NormalModel.integral
+  SmoothProjCurve.NormalModel.proper SmoothProjCurve.NormalModel.integral
+  SmoothProjCurve.NormalModel.normal
 
 namespace SmoothProjCurve.NormalModel
 
 variable {X : SmoothProjCurve K} {O : ValuationSubring K} (𝒳 : X.NormalModel O)
   {F : Type} [Field F] [Algebra K F]
+
+/-- `𝒳` as a separated scheme of finite type over `O`. -/
+def toSFT : SFT (Spec (.of O)) where
+  X := 𝒳.sch.left
+  π := 𝒳.sch.hom
+  sft := {}
+
+/-- **The fibre** `𝒳 ×_O κ` of `𝒳` along `φ : O → κ`; the special fibre when `ker φ` is the
+maximal ideal. -/
+abbrev fibre {κ : Type} [Field κ] (φ : O →+* κ) : SFT (Spec (.of κ)) :=
+  𝒳.toSFT.baseChange (Spec.map (CommRingCat.ofHom φ))
 
 /-- The generic point `Spec F → 𝒳`: the point `η : Spec F → X`, followed by the identification of
 `X` with the generic fibre and the projection of the generic fibre to `𝒳`. -/
@@ -72,21 +90,5 @@ def IsComponentValuation (η : SAV.spec K F ⟶ X.toOver) (v : ValuationSubring 
     φ.base (closedPoint v) = ξ ∧ IsIso (φ.stalkMap (closedPoint v))
 
 end SmoothProjCurve.NormalModel
-
-variable {F : Type} [Field F] [Algebra K F]
-
-/-- The inclusion of a valuation subring `O` of `K` into a valuation subring `v` of `F` over it
-is a local homomorphism. -/
-theorem isLocalHom_integralMap_of_comap {O : ValuationSubring K} {v : ValuationSubring F}
-    (hv : v.comap (algebraMap K F) = O) : IsLocalHom (integralMap hv) :=
-  (OAI.NumberTheory.Transcendence.RZ.local_iff (algebraMap K F) (integralMap hv)
-    (fun _ => rfl)).mpr hv
-
-/-- **`κ(v)` as an algebra over `κ(O)`**, for a valuation subring `v` of `F` over the valuation
-subring `O` of `K`. -/
-abbrev residueAlgebraOfComap {O : ValuationSubring K} {v : ValuationSubring F}
-    (hv : v.comap (algebraMap K F) = O) : Algebra (ResidueField O) (ResidueField v) :=
-  have := isLocalHom_integralMap_of_comap hv
-  (ResidueField.map (integralMap hv)).toAlgebra
 
 end SectionConjecture

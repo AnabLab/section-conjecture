@@ -34,8 +34,10 @@ contains it, and `𝒴 = 𝒳_{R̂}`. Properness descends along the faithfully f
 Proposition 2.7.1), and along the field extension `κ(𝔪) → κ` for the special fibre. T. Dupuy,
 J. Rabinoff, arXiv:1705.03034, §1, use this argument for `Pic⁰` of a curve of compact type.
 
-Searched Mathlib, TauCeti and openai/math: Mathlib has the valuative criterion and fpqc descent
-of some properties; none has EGA III 5.5.1 or descent of properness along completions. -/
+Searched Mathlib, TauCeti and openai/math. Mathlib descends universal closedness along fpqc
+morphisms (`AlgebraicGeometry.descendsAlong_universallyClosed_surjective_inf_flat_inf_quasicompact`,
+Stacks 02KS), which gives the descent steps along `R → R̂` and `κ(𝔪) → κ`; none has
+EGA III 5.5.1. -/
 theorem isProper_of_isProper_specialFibre (𝒳 : SFT (Spec (.of R))) (s : SFT.base _ ⟶ 𝒳)
     [GeometricallyConnected 𝒳.π] {κ : Type} [Field κ] (φ : R →+* κ)
     (hφ : RingHom.ker φ = IsLocalRing.maximalIdeal R)
@@ -50,9 +52,14 @@ characteristic of the structure sheaf is the same on the special fibre, base cha
 The Stacks Project, Lemma 36.32.2 (Tag 0B9T): for a flat proper morphism of finite presentation
 the Euler characteristic of a flat finitely presented module is locally constant on the base,
 and `Spec R` is connected; the Euler characteristic does not change under field extension
-(Tag 02KH). Searched Mathlib, TauCeti and openai/math: openai/math has Euler characteristics over
-a field (`ModSh.euler`) and base change of cohomology along field extensions
-(`FunctionFieldBSD/CoherentSheaves/FiberBC.lean`), but not their constancy in families. -/
+(Tag 02KH).
+
+openai/math proves this constancy for line bundles on a preconnected locally noetherian base
+(`locallyNoetherian_properFlat_fiberEuler_eq_of_preconnected`, in
+`AbelianModuli/HilbertConstruction/LocallyNoetherian/FiberEuler.lean`), applicable with `L = 𝒪`.
+What remains is the comparison of its `fiberEulerCharacteristic` at the two points of `Spec R`
+with `ModSh.euler` of `RingSh.free` on the fibres over `κ(𝔪)` and `K`, and the change of field
+`κ(𝔪) → κ` (`FunctionFieldBSD/CoherentSheaves/FiberBC.lean`). -/
 theorem euler_specialFibre_eq {K : Type} [Field K] [Algebra R K] [IsFractionRing R K]
     (𝒳 : SFT (Spec (.of R))) [IsProper 𝒳.π] [Flat 𝒳.π] {κ : Type} [Field κ] (φ : R →+* κ)
     (hφ : RingHom.ker φ = IsLocalRing.maximalIdeal R) :
