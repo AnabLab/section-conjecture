@@ -13,10 +13,10 @@ infinitesimal lifting property holds for thickenings `Spec B₀ → Spec B` of l
 whose residue field is of finite type over `S` (Stacks Project, Tag 02HX). In the proof only the
 closed points of `X` are used.
 
-The algebraic core is `exists_pow_of_lift`: let `P → A` be a surjection of local rings with
-kernel `I`, `P` Noetherian with maximal ideal `m`. If the maps `A → P/(I + mⁿ)` lift to
-`P/(J + mⁿ)` for all ideals `mI ≤ J ≤ I`, then `I/mI → Ω[P/R]/m` is injective. This is the
-Jacobian criterion for smoothness.
+The algebraic core is `formallySmooth_of_lift`: let `P → A` be a surjection of local rings with
+kernel `I`, where `P` is Noetherian and formally smooth over `R`. If the maps `A → P/𝔟` lift to
+`P/𝔞` for all ideals `𝔞 ≤ 𝔟` such that `P/𝔞` is Artinian and `I ≤ 𝔟`, then `I/mI → Ω[P/R]/m` is
+injective. This is the Jacobian criterion for smoothness.
 -/
 
 open IsLocalRing TensorProduct KaehlerDifferential
