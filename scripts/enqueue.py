@@ -222,7 +222,7 @@ def ask_for_merge(pr):
             "and later a pull request that it contains landed. So it has several merge bases with `main`, and GitHub may "
             "report conflicts that aren't there or keep a changed theorem twice. Please merge `main` into the branch once "
             f"more (don't rebase) and push. If the review check then asks for a review again, ask your "
-            "reviewer to confirm the approval for the new commit. After that it is queued automatically.\n{mark}")
+            f"reviewer to confirm the approval for the new commit. After that it is queued automatically.\n{mark}")
 
 
 def plan(ready, queued, replay, room):

@@ -831,6 +831,18 @@ class Enqueue(unittest.TestCase):
         self.assertEqual(plan([1, 2, 3], [9], conflicts={(9, 1), (2, 3)}), ([2], [1, 3]))
         self.assertEqual(plan([1, 2], [9], several={1}), ([2], [1]))
 
+    def test_ask_for_merge(self):
+        """Only one comment for each head commit."""
+        comments = []
+
+        def post(*args):
+            comments.append({"body": args[-1].removeprefix("body=")})
+        with mock.patch.object(gate, "lines", lambda path: comments), mock.patch.object(gate, "gh", post):
+            for head in ("ab", "ab", "cd", "cd"):
+                enqueue.ask_for_merge({"number": 1, "headRefOid": head})
+        self.assertEqual([c["body"].splitlines()[-1] for c in comments],
+                         ["<!-- sc-merge-main ab -->", "<!-- sc-merge-main cd -->"])
+
     def test_replay(self):
         def git(*args):
             return subprocess.run(["git", "-C", repo, "-c", "user.name=a", "-c", "user.email=a", *args], check=True,
