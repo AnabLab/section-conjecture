@@ -35,7 +35,8 @@ rate) on which the transferred sheet is sound at the nodes `(P, P)` and `(-P, -P
 The traces of such a grid are standard parts of transferred ordinary defects of `W` at the height
 `u_i`; a Lipschitz bound at `s` for their weighted running suprema and one use of `PreservesZero`
 on the excess along `σ` rule out the cuts in `m.bad`, which depend only on the standard part of
-the exponent.
+the exponent. The defects can be read as ordinary functions of `u_i`, zero when `u_i < 2`; two
+rational bounds around `s` put the standard part of `σ^*` in `(a, b)`.
 
 This needs further decomposition. -/
 theorem Input.exists_generic (Q : Input sch) (W : ∀ i, LocalScale (Q.engine i).arena)

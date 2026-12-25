@@ -115,7 +115,12 @@ stage there is a grid system at the original height `u^*` and rate `c` with raw 
 which the certified sheet `wave x^*` is sound at every standard site. The pad and the nodes are
 those of the construction at the pinned rate (openai/math `Grid/Refine/Base.lean` 21–44,
 `Grid/Cells/Construction.lean` 25–36); the new raw representatives give the frame's bounds at rate
-`c` (§§4–5) and the small actions (§6).
+`c` (§§4–5) and the small actions (§6). On paper: fix the clamp before the rate and the stage
+filter, so that only the second raw representative changes, and launch the construction on the
+given path; the transferred depth is huge by `PreservesZero` on its reciprocal; the replacement is
+sound by `PreservesZero` on the one weighted supremum of §5; the speed bounds transfer over finite
+lists. No countable intersection is needed, `hu` identifies the active size with the height, and
+the load inequality only serves to produce the certificates.
 
 This needs further decomposition. -/
 theorem Input.exists_sound_grids (Q : Input sch) (hu : ∀ i, u i = sch.scale i ^ 2)
