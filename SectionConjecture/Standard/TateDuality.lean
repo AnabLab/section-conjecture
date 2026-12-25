@@ -1039,6 +1039,7 @@ variable {k : Type} [Field k] [CharZero k] (A : AbVar k) (L : Type) [Field L] [A
   (p : ℕ) [Fact p.Prime]
 
 omit [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [CharZero L] in
+/-- `A[p^n](L̄)` is finite, of order `p^{nr}` (`AV.tate_card`). -/
 theorem finite_levelPt (n : ℕ) : Finite (LevelPt A L p n) := by
   obtain ⟨r, hr⟩ := AV.tate_card A (AlgebraicClosure L) p
   refine Nat.finite_of_card_ne_zero ?_
