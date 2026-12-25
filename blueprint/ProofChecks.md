@@ -52,6 +52,8 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [Shared slots and scales](Proof-RankTable.md#what-must-be-shared-across-the-slots-of-a-sample) · [Bounded inverses at zero output](Proof-RankTable.md#how-to-impose-zero-output-with-bounded-inverses) · [Integral lifts and finite changes of coordinates](Proof-RankTable.md#can-one-use-the-same-integral-columns-at-every-lift) · [Passing to the grids](Proof-RankTable.md#how-do-the-bounds-pass-to-the-grids) · [The scalar sublist on the arc](Proof-RankTable.md#does-the-arc-calculation-restrict-to-the-scalar-sublist)
 
+[Quotient tests from bounded retractions](Proof-RankTable.md#obtaining-a-quotient-test-from-one-bounded-retraction) · [Regularity of the lift population](Proof-RankTable.md#what-the-band-bounds-prove-for-the-lift-population)
+
 [poread](../manuscript/poread.tex) · [trrank](../manuscript/trrank.tex) · [fxeliminate](../manuscript/fxeliminate.tex) · [trmark](../manuscript/trmark.tex)
 
 [`Table`](../SectionConjecture/LogBound/RankTests/Table.lean) · [`Simultaneous`](../SectionConjecture/LogBound/JointPlan/Centres/Simultaneous.lean) · [`Markers`](../SectionConjecture/LogBound/JointPlan/Markers.lean) · [`Tables`](../SectionConjecture/LogBound/JointPlan/Tables.lean)
