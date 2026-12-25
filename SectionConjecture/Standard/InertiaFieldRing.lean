@@ -1,3 +1,4 @@
+import SectionConjecture.Standard.StrictInertia
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.IsSepClosed
@@ -55,11 +56,16 @@ Searched Mathlib, TauCeti and openai/math: Mathlib has the decomposition and ine
 of a valuation subring, and inertia fields of finite Galois extensions of Dedekind domains
 (`IsInertiaField`); openai/math has strictly henselian local rings (`StrictHenselian`) and the
 valuation rings of algebraically closed fields (`strictHenselian_val`); none has inertia fields
-of valuations in infinite extensions. This needs further decomposition. -/
+of valuations in infinite extensions.
+Proof: from `Inertia.lifts_inertiaField` and `Inertia.strict_of_lifts_along`. -/
 theorem henselianLocalRing_inertiaField [IsAlgClosure k Ω] (W : ValuationSubring Ω) :
     HenselianLocalRing (W.comap (algebraMap (inertiaField k W) Ω)) ∧
       IsSepClosed (IsLocalRing.ResidueField (W.comap (algebraMap (inertiaField k W) Ω))) := by
-  sorry
+  have : IsAlgClosed Ω := IsAlgClosure.isAlgClosed k
+  have : IsAlgClosed (IsLocalRing.ResidueField W) :=
+    (OAI.NumberTheory.Transcendence.Deep.aic_val W).residueField
+  have := Inertia.isLocalHom_restrict_comap W (algebraMap (inertiaField k W) Ω)
+  exact Inertia.strict_of_lifts_along _ (Inertia.lifts_inertiaField k W)
 
 /-- **Standard result.** The inertia field is unramified: if `W ∩ k` is a discrete valuation
 ring, so is the valuation ring `W ∩ T` of the inertia field `T = inertiaField k W`, for a
