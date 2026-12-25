@@ -138,6 +138,10 @@ attribute [local instance] Suite.field Suite.number Suite.finite
 variable {k : ℝ} {hk : 2 ≤ k} {b j : ℕ} {a : Suite hk b j} {c : Parameters}
   {I : Type} {p : ℕ} [Fact p.Prime] [HasFullValueGroup] {pool : Fountain p} {u : c.Λ}
 
+omit [HasFullValueGroup] in
+/-- The size of a block is at least one, by the bound on any of its tests. -/
+theorem Suite.one_le_N (a : Suite hk b j) : 1 ≤ a.N := (a.bounded ⟨0, a.pos⟩).one
+
 namespace FrostTest
 
 variable (g : FrostTest c a pool u) {z : Frost c b I p}
@@ -332,6 +336,20 @@ variable {n j : ℕ}
 open PadicSchanuel.LocalWeights VolumeComparison.PriceSelection
 variable {h : ℕ} (z : v.Point p P.Label (Request (2 * f.π.a) d) n)
 
+/-- A list matched with another in other signal units inherits the other's bound
+in signal units: if `Same R S x y` with `R ≠ 0`, `0 < S` and `|y i| ≤ S * B`
+for all `i`, then `|x e| ≤ |R| * B`. -/
+theorem Same.abs_le {q : ℕ} {Rx S B : ℝ} {x : Fin h → ℝ} {y : Fin q → ℝ}
+    (hs : Same Rx S x y) (hR : Rx ≠ 0) (hS : 0 < S) (hy : ∀ i, |y i| ≤ S * B) (e : Fin h) :
+    |x e| ≤ |Rx| * B := by
+  obtain ⟨σ, hσ⟩ := hs
+  have hx : x e = Rx * (y (σ e) / S) := by
+    rw [← hσ e]
+    field_simp
+  rw [hx, abs_mul, abs_div, abs_of_pos hS]
+  exact mul_le_mul_of_nonneg_left ((div_le_iff₀ hS).mpr (by linarith [hy (σ e)]))
+    (abs_nonneg Rx)
+
 variable [HasFullValueGroup] {pool : Fountain p}
 
 namespace Match
@@ -346,12 +364,26 @@ evaluation is good (`Packet.local_cost`, `RowMean.passes`), and
 `PriceRows.FrostTest.abs_values_le` applies. Its bound increases with `N` and
 with the weight, as `1 ≤ N` by `TestBound`.
 
-This needs further decomposition. -/
+Proof: from `Packet.local_cost`, `RowMean.passes`,
+`PriceRows.FrostTest.abs_values_le` and `Same.abs_le`. -/
 theorem abs_receiver_le {Rp Rc V F₀ w₀ : ℝ} {x y : Fin h → ℝ}
     (hr : T.Reads R z Rp Rc x y V) (hc : (T.localRow R).cost z < 1) (hp : Rp ≠ 0)
     (hN : (T.forms z.1.1.2.1).N ≤ F₀) (hw : v.weight T.u ≤ w₀) (e : Fin h) :
     |x e| ≤ |Rp| * (w₀ + 4 * F₀ ^ 3 * (Real.log F₀ + 1)) := by
-  sorry
+  obtain ⟨-, hx, -⟩ := hr
+  have hcost : (T.receiver z.1.1.2.1).test R (P.atReceiver w d v z T.ν) < 1 :=
+    lt_of_eq_of_lt (P.local_cost w d v R T.forms pool T.u T.ν T.receiver z).symm hc
+  have hsafe := (RowMean.passes.mp hcost).1
+  have h1 := (T.forms z.1.1.2.1).one_le_N
+  have hR := (units (P.two w) n j).R_pos
+  refine hx.abs_le hp hR (fun i => ((T.receiver _).abs_values_le hsafe i).trans ?_) e
+  apply mul_le_mul_of_nonneg_left _ hR.le
+  have hF : 0 ≤ F₀ := by linarith
+  have h2 : (T.forms z.1.1.2.1).N ^ 3 ≤ F₀ ^ 3 := pow_le_pow_left₀ (by linarith) hN 3
+  have h3 : Real.log (T.forms z.1.1.2.1).N ≤ Real.log F₀ := Real.log_le_log (by linarith) hN
+  have h4 : 0 ≤ Real.log (T.forms z.1.1.2.1).N := Real.log_nonneg h1
+  have h5 := mul_le_mul h2 (add_le_add_right h3 1) (by linarith) (by positivity)
+  linarith
 
 end Match
 
