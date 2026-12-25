@@ -1,3 +1,4 @@
+import SectionConjecture.PartI.LevelPoitouTate
 import SectionConjecture.PartI.LocalLevelEdge
 import SectionConjecture.PartI.LocalPairing
 import SectionConjecture.PartI.MetroClassesLim
@@ -52,9 +53,11 @@ extension `k` of `ℚ_p`, `P ≤ Γ` is open of finite index, and the coefficien
     * `exists_pow_smul_levelDot_cup_eq_zero_of_orthogonal` (`sorry`): a power of `p` that does
       not depend on `m` makes the reductions of `Y` orthogonal to the localizations of all
       classes of geometric degree zero at level `m`.
-    * `exists_localLevelEdgeMod_sub_eq_zero_of_forall_levelDot_cup_eq_zero` (`sorry`):
-      Poitou–Tate for the finite modules `H¹(Δ, ℤ/p^m[Γ/P](1))`. Then `Y − loc X` has zero edge
-      classes at every level, for an integral global `X`.
+    * `exists_localLevelEdgeMod_sub_eq_zero_of_forall_levelDot_cup_eq_zero`: Poitou–Tate for
+      the finite modules `H¹(Δ, ℤ/p^m[Γ/P](1))`. Then `Y − loc X` has zero edge classes at every
+      level, for an integral global `X`. Proved in `LevelPoitouTate.lean` from Poitou–Tate at
+      each level (`exists_localizeLevelEdge_eq_edge_of_forall_levelDot_cup_eq_zero`, `sorry`)
+      and compactness (`exists_localizeLevelEdge_levelEdgeMod_eq`).
     * `exists_sub_intInflH2_eq_pow_smul_of_localLevelEdgeMod_eq_zero` (`sorry`): a class with
       zero edge class at level `m` is integrally inflated modulo `p^m`.
   * `exists_inflH2_eq_of_forall_sub_intInflH2_eq_pow_smul`: a class that is integrally inflated
@@ -935,7 +938,82 @@ theorem exists_localLevelEdgeMod_sub_eq_zero_of_forall_levelDot_cup_eq_zero
         ∀ m, localLevelEdgeMod (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m hρ hχ hP
           ((Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous.comp
             (Standard.decompHom ι).continuous) (Y - fZ X) = 0 := by
-  sorry
+  intro π P v fZ Y hY hcup
+  have hπc := (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous
+  have hιv : Continuous (π.comp (Standard.decompHom ι).toMonoidHom) :=
+    hπc.comp (Standard.decompHom ι).continuous
+  have : CharZero K := (RingHom.charZero_iff (algebraMap K F).injective).2 inferInstance
+  have hc := center_geomProP_eq_bot hF hg p
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
+  have := OuterPullback.compactSpace ρ hD hρ
+  have := OuterPullback.totallyDisconnectedSpace ρ hD
+  have := LevelEdgeLim.t2Space_outerPullback ρ
+  have := LevelEdgeLim.t2Space_outerPullback (localOuter p π k ι (ρ := ρ))
+  have hN : IsClosed ((geomKernel (localOuter p π k ι (ρ := ρ)) :
+      Subgroup (OuterPullback (localOuter p π k ι (ρ := ρ)))) :
+      Set (OuterPullback (localOuter p π k ι (ρ := ρ)))) :=
+    (isCompact_iff_compactSpace.mpr (compactSpace_geomKernel _)).isClosed
+  -- the local edge classes of `Y` are compatible, and each is a localization (Poitou–Tate)
+  have he : ∀ ⦃m m' : ℕ⦄ (h : m ≤ m'),
+      localLevelEdgeCast (π.comp (Standard.decompHom ι).toMonoidHom) hιv p s χ P h hρ hχ hP
+        (localLevelEdgeMod (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m' hρ hχ hP
+          hιv Y) =
+      localLevelEdgeMod (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m hρ hχ hP hιv Y :=
+    fun m m' h ↦ localLevelEdgeCast_localLevelEdgeMod _ hιv p s χ P h hρ hχ hP hc Y hY
+  have hex : ∀ m, ∃ c, localizeLevelEdge (π.comp (Standard.decompHom ι).toMonoidHom) hιv p s χ
+      P m hρ hχ hP c =
+      localLevelEdgeMod (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m hρ hχ hP hιv Y :=
+    fun m ↦ exists_localizeLevelEdge_eq_edge_of_forall_levelDot_cup_eq_zero S p k ι hF hg hp hpS
+      s χ hρ hχ hπ hcyc hk P hP m _
+      (map_incl_localReduceH_eq_zero _ p s χ P m 2 Y hY) fun X' hX' ↦ hcup m X' hX'
+  have hz := exists_localizeLevelEdge_levelEdgeMod_eq S p s χ P
+    (π.comp (Standard.decompHom ι).toMonoidHom) hιv hρ hχ hP
+    (fun m ↦ localLevelEdgeMod (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m hρ hχ hP
+      hιv Y) hF hp hpS he hex
+  -- so they are the localizations of the edge classes of one integral class (compactness)
+  obtain ⟨X, hX, hXe⟩ := hz
+  refine ⟨X, hX, fun m ↦ ?_⟩
+  -- the localization of `X` has geometric degree zero, as `Δ → Π_v → Π` is `Δ → Π`
+  have hθ : (localToGlobalCont p π k ι hπc).comp
+      (OuterPullback.inclHom (localOuter p π k ι (ρ := ρ))) =
+      (OuterPullback.inclHom ρ).comp (ContinuousMonoidHom.id _) :=
+    ContinuousMonoidHom.ext fun d ↦ OuterPullback.comap_incl ρ _ d
+  have hfZ : ContinuousCohomology.map (OuterPullback.inclHom (localOuter p π k ι (ρ := ρ)))
+      (X := TopRep.res v (twistPermRep p s χ P)) (𝟙 _) 2 (fZ X) = 0 := by
+    have h := congrArg (fun F ↦ F X) (ContinuousCohomology.map_comp
+      (localToGlobalCont p π k ι hπc) (OuterPullback.inclHom (localOuter p π k ι (ρ := ρ)))
+      (𝟙 (TopRep.res v (twistPermRep p s χ P))) (𝟙 _) 2)
+    simp only [CategoryTheory.comp_apply] at h
+    exact h.symm.trans (map_id_eq_zero_of_eq_comp (OuterPullback.inclHom ρ)
+      (ContinuousMonoidHom.id _) _ hθ (twistPermRep p s χ P) 2 X hX)
+  have hYX : ContinuousCohomology.map (OuterPullback.inclHom (localOuter p π k ι (ρ := ρ)))
+      (X := TopRep.res v (twistPermRep p s χ P)) (𝟙 _) 2 (Y - fZ X) = 0 := by
+    rw [map_sub, hY, hfZ, sub_zero]
+  -- the local edge class of `loc X` is the localization of the edge class of `X`
+  have hloc := (localLevelEdgeMod_comap _ hιv p s χ P m hρ hχ hP hc X hX).symm.trans (hXe m)
+  have hsum : localReduceH (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m 2 Y =
+      localReduceH (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m 2 (Y - fZ X) +
+        localReduceH (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m 2 (fZ X) := by
+    simp only [localReduceH, ← map_add, sub_add_cancel]
+  have hadd := Foundations.HochschildSerre.edge_add
+    (C := localLevelEdgeCoeffs (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m hρ hχ hP
+      hιv) hN
+    (localReduceH_mem_restrictionKernel _ p s χ P hc m _ hYX)
+    (localReduceH_mem_restrictionKernel _ p s χ P hc m _ hfZ)
+  -- stated with explicit types: rewriting `hsum` into `hadd` is slow
+  have key : localLevelEdgeMod (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m hρ hχ hP hιv
+      Y =
+      localLevelEdgeMod (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m hρ hχ hP hιv
+        (Y - fZ X) +
+      localLevelEdgeMod (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m hρ hχ hP hιv
+        (fZ X) :=
+    (congrArg (Foundations.HochschildSerre.edge (localLevelEdgeCoeffs
+      (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m hρ hχ hP hιv)) hsum).trans hadd
+  have hloc' : localLevelEdgeMod (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m hρ hχ hP hιv
+      (fZ X) =
+      localLevelEdgeMod (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m hρ hχ hP hιv Y :=
+    hloc
+  exact add_eq_right.mp (key.symm.trans hloc'.symm)
 
 set_option maxHeartbeats 400000 in
 /-- **Poitou–Tate on the middle graded piece, at finite levels** (draft §5, splitglobal.tex
