@@ -1,0 +1,60 @@
+import SectionConjecture.Foundations.MvFormalGroup
+
+/-!
+# The logarithm of a formal sum
+
+In the proof of Lemma 2.2 (`intnorms.tex`, lines 174–182), the formal sum
+`S(T) = ∑^F_τ T a_τ` of finitely many tuples `a_τ` satisfies
+`ℓ(S(T)) = ∑_I c_I (∑_τ a_τ^I) T^|I|`, for a logarithm `ℓ = ∑ c_I X^I` of `F`. With `a_τ = τ(w)`
+the inner sums are the traces `Tr(w^I)`.
+-/
+
+noncomputable section
+
+namespace SectionConjecture.MvFormalGroup
+
+open MvPowerSeries
+
+variable {R : Type*} [CommRing R] {g : ℕ} (F : MvFormalGroup R g)
+
+/-- The formal sum `F(a, b)` of two tuples without constant term has no constant term. -/
+theorem constantCoeff_addVia {S τ : Type*} [CommRing S] (φ : R →+* S)
+    {a b : Fin g → MvPowerSeries τ S} (ha : ∀ i, constantCoeff (a i) = 0)
+    (hb : ∀ i, constantCoeff (b i) = 0) (j : Fin g) :
+    constantCoeff (F.addVia φ a b j) = 0 := by
+  have h : ∀ x : Fin 2 × Fin g, constantCoeff (![a, b] x.1 x.2) = 0 := by
+    rintro ⟨x, i⟩
+    fin_cases x
+    · exact ha i
+    · exact hb i
+  exact constantCoeff_subst_eq_zero (hasSubst_of_constantCoeff_zero h) h
+    (by rw [constantCoeff_map, F.constantCoeff_law, map_zero])
+
+/-- The formal sum `∑^F a` of a list of tuples without constant term has no constant term. -/
+theorem constantCoeff_foldr_addVia {S τ : Type*} [CommRing S] (φ : R →+* S)
+    (l : List (Fin g → MvPowerSeries τ S)) (hl : ∀ a ∈ l, ∀ i, constantCoeff (a i) = 0)
+    (j : Fin g) : constantCoeff (l.foldr (F.addVia φ) 0 j) = 0 := by
+  induction l generalizing j with
+  | nil => simp
+  | cons a l ih =>
+    exact F.constantCoeff_addVia φ (hl a List.mem_cons_self)
+      (ih fun b hb => hl b (List.mem_cons_of_mem a hb)) j
+
+/-- **The logarithm of a formal sum** (Lemma 2.2, `intnorms.tex`, lines 174–182). Let `ℓ` be a
+logarithm of `F` over `K`, and `a_1, …, a_m` tuples in `K^g`. The coefficient of `T^n` in
+`ℓ_k(∑^F_τ T a_τ)` is `∑_{|I| = n} c_{k,I} ∑_τ a_τ^I`.
+
+Proof sketch. `ℓ(F(a, b)) = ℓ(a) + ℓ(b)` for tuples without constant term, by substituting `a`
+and `b` into the identity `ℓ(F(X, Y)) = ℓ(X) + ℓ(Y)`, and `ℓ(0) = 0`. By induction on the list,
+`ℓ(S(T)) = ∑_τ ℓ(T a_τ)`, and the coefficient of `T^n` in `ℓ_k(T a)` is
+`∑_{|I| = n} c_{k,I} a^I`. -/
+theorem coeff_subst_foldr_addVia {K : Type*} [CommRing K] (φ : R →+* K)
+    {ℓ : Fin g → MvPowerSeries (Fin g) K} (hℓ : F.IsLogarithm φ ℓ) (l : List (Fin g → K))
+    (k : Fin g) (n : ℕ) :
+    PowerSeries.coeff n (MvPowerSeries.subst
+        ((l.map fun a i => PowerSeries.C (a i) * PowerSeries.X).foldr (F.addVia φ) 0) (ℓ k)) =
+      ∑ I ∈ Finset.univ.finsuppAntidiag n,
+        coeff I (ℓ k) * (l.map fun a => ∏ i, a i ^ I i).sum := by
+  sorry
+
+end SectionConjecture.MvFormalGroup

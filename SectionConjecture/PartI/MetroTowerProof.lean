@@ -369,8 +369,7 @@ theorem metrotower [NumberField K] (hF : IsCurveFunctionField K F)
   have : T2Space (OuterPullback (ρ.comp ιG)) := OuterPullback.t2Space (ρ.comp ιG) hD
   have : TotallyDisconnectedSpace (OuterPullback (ρ.comp ιG)) :=
     OuterPullback.totallyDisconnectedSpace (ρ.comp ιG) hD
-  have hπc : Continuous (galSHom (K := K) (F := F) S) :=
-    (Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous_toFun
+  have hπc : Continuous (galSHom (K := K) (F := F) S) := continuous_galSHom S
   have hπs : Function.Surjective (galSHom (K := K) (F := F) S) := QuotientGroup.mk'_surjective _
   have hπS : ∀ τ ∈ PartI.ramKernel K (Kbar K F) (S : Set ℕ), galSHom (K := K) (F := F) S τ = 1 :=
     fun τ hτ ↦ (QuotientGroup.eq_one_iff τ).mpr hτ
