@@ -5,6 +5,7 @@ import SectionConjecture.Foundations.LogHom
 import SectionConjecture.PartI.GenericAbel
 import SectionConjecture.Curves.Hurwitz
 import TauCeti.Algebra.Module.Torsion.TateModule
+import SectionConjecture.PartI.KummerSeparationAux
 
 /-!
 # Separating two coordinates by monodromy (Lemma 7.1 and (eq:lonesep))
@@ -94,7 +95,63 @@ theorem exists_kummer_separation {k L : Type} [Field k] [CharZero k] [IsAlgClose
           A₁.map (σ.toAlgHom.restrictScalars k) Q₁ =
             Q₁ + A₁.map (Algebra.ofId k _) (p ^ c • (TauCeti.TateModule.proj n t).1) ∧
           A₂.map (σ.toAlgHom.restrictScalars k) Q₂ = Q₂ := by
-  sorry
+  classical
+  let jL := IsScalarTower.toAlgHom k L (AlgebraicClosure L)
+  have hj₀ : Algebra.ofId k (AlgebraicClosure L) = jL.comp (Algebra.ofId k L) :=
+    Subsingleton.elim _ _
+  obtain ⟨D, u, R, hR, hgen⟩ := exists_minimal_translate (prodPoint P₂ P₁)
+  have hD : image (prodPoint P₂ P₁ - (A₂.prod A₁).map (Algebra.ofId k L) u) ∈ D.carrier :=
+    (D.range_embed _).mp ⟨R, hR⟩
+  obtain ⟨c, hc⟩ := Standard.exists_kummer_image_open hL R hgen p
+  refine ⟨identityComponent D.vertical D.vertical_closed D.vertical_zero D.vertical_sub, c,
+    pos_dim_identityComponent_vertical D u P₁ P₂ hD hrel, ?_⟩
+  intro t ht n Q₁ Q₂ hQ₁ hQ₂
+  set τ : A₁.Point k := (TauCeti.TateModule.proj n t).1 with hτ
+  have hτC : τ ∈ (identityComponent D.vertical D.vertical_closed D.vertical_zero
+      D.vertical_sub).points := by
+    obtain ⟨s, rfl⟩ := ht
+    exact ((TauCeti.TateModule.proj n s).1).2
+  have hτn : p ^ n • τ = 0 :=
+    AddSubgroup.torsionBy.nsmul_iff.mp (TauCeti.TateModule.proj n t).2
+  have hτD : prodPoint (0 : A₂.Point k) τ ∈ D.points :=
+    (D.mem_vertical τ).mp (connectedComponentIn_subset _ _ hτC)
+  obtain ⟨d, hd⟩ := (D.range_embed _).mpr hτD
+  have hdn : p ^ n • d = 0 := D.embed_injective (by
+    rw [map_nsmul, hd, ← prodPoint_smul, smul_zero, hτn, prodPoint_zero, map_zero])
+  have hpn : 0 < p ^ n := pow_pos (Fact.out : p.Prime).pos n
+  obtain ⟨u', hu'⟩ := Standard.nsmul_surjective (A₂.prod A₁) hpn u
+  obtain ⟨R', hR'⟩ := nsmul_surjective_extension D.variety (AlgebraicClosure L) hpn
+    (D.variety.map jL R)
+  simp only at hu' hR'
+  have hQ : p ^ n • prodPoint Q₂ Q₁ = (A₂.prod A₁).map jL (prodPoint P₂ P₁) := by
+    rw [map_prodPoint, ← prodPoint_smul, hQ₂, hQ₁]
+  set T := prodPoint Q₂ Q₁ - (A₂.prod A₁).map (Algebra.ofId k _) u' - D.embed R' with hT
+  have hTn : p ^ n • T = 0 := by
+    rw [hT, smul_sub, smul_sub, hQ, ← map_nsmul, ← map_nsmul, hu', hR', D.embed_map, hR,
+      map_sub, hj₀, AbVar.map_comp, sub_self]
+  obtain ⟨x, hx⟩ := exists_map_eq_of_nsmul_eq_zero hpn hTn
+  obtain ⟨σ, hσ⟩ := hc n R' hR' d hdn
+  refine ⟨σ, ?_⟩
+  have hfix {B : AbVar k} (y : B.Point k) : B.map (σ.toAlgHom.restrictScalars k)
+      (B.map (Algebra.ofId k (AlgebraicClosure L)) y) = B.map (Algebra.ofId k _) y := by
+    rw [← AbVar.map_comp, Subsingleton.elim ((σ.toAlgHom.restrictScalars k).comp
+      (Algebra.ofId k (AlgebraicClosure L))) (Algebra.ofId k (AlgebraicClosure L))]
+  have hQeq : prodPoint Q₂ Q₁ = (A₂.prod A₁).map (Algebra.ofId k _) x +
+      (A₂.prod A₁).map (Algebra.ofId k _) u' + D.embed R' := by
+    rw [hx, hT]
+    abel
+  have hmain : (A₂.prod A₁).map (σ.toAlgHom.restrictScalars k) (prodPoint Q₂ Q₁) =
+      prodPoint Q₂ Q₁ + (A₂.prod A₁).map (Algebra.ofId k _) (prodPoint 0 (p ^ c • τ)) := by
+    have he : D.embed (D.variety.map (Algebra.ofId k (AlgebraicClosure L)) (p ^ c • d)) =
+        (A₂.prod A₁).map (Algebra.ofId k _) (prodPoint 0 (p ^ c • τ)) := by
+      rw [D.embed_map, map_nsmul, hd, ← prodPoint_smul, smul_zero]
+    conv_lhs => rw [hQeq]
+    rw [map_add, map_add, hfix, hfix, ← D.embed_map, hσ, map_add, he, hQeq]
+    abel
+  rw [map_prodPoint, map_prodPoint, map_zero, ← prodPoint_add, add_zero] at hmain
+  have h := congrArg (prodEquiv A₂ A₁ (AlgebraicClosure L)) hmain
+  rw [prodEquiv_prodPoint, prodEquiv_prodPoint, Prod.mk.injEq] at h
+  exact ⟨h.2, h.1⟩
 
 open TauCeti.AlgebraicGeometry in
 /-- **Lemma 7.1** (`lem:separate`, layerfinite.tex l.25–37). Let `X/E` be a curve of genus

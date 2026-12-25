@@ -25,6 +25,8 @@ is supplied where the seeds are realized.
   pole allowance is linear in the number `D` of modes, `2 · 30 n (C₁ + 1) D + f.1`, so
   `m_c = O(D_*) + O_k(1)`. Its offsets do not depend on `D` (`[S]` l.8519–8525). Its slope is
   the main slope of `MovingGates.lit_route`.
+* `stored_seed_allLabels`: one price `f` for the seed gates of the routes `r.withShear shear`
+  with the centres and arcs of `r`, for every label type, action and label permutations.
 * `stored_seed_rename`: in any larger variable type with the cusp root at one index, the budget
   has slope and pole zero in all other variables, at every place. In particular the seed
   gates add nothing to the slope in the arc parameter `t` or in the error variables
@@ -153,6 +155,39 @@ theorem stored_seed [DecidableEq S.A] (U : Coords S) (r : Route S L) :
   have hU : ∀ j ∈ (fibre U).moved, ∀ a, ((fibre U).U j).coeff a ∈ Set.range φ :=
     fun _ _ _ => ⟨0, by simp [fibre]⟩
   exact hf D φ hφ hU b nn sm top
+
+/-- **The cusp budget of the Tate seeds, for all labels at once.** As `stored_seed`, with the
+centres and the arcs of the route `r` and any labels: one price `f` serves the seed gates of the
+routes `r.withShear shear` for every label type `L`, every action `ρ` and all label permutations
+`shear` (`MovingGates.stored_gate_subst_allLabels`). The constant `K`, the set `T`, the `Ink`
+and the markings see only the centres and the arcs, so the labels of `r` play no role; any
+`r : Route S Unit` with the right centres and arcs serves. -/
+theorem stored_seed_allLabels [DecidableEq S.A] (U : Coords S) (r : Route S Unit) :
+    ∃ (K : ℝ) (T : Finset S.A), 1 ≤ K ∧ ∀ M : MarkedChart S, r.Fit M →
+      ∃ w : Ink Unit,
+        (∀ v, w.s v = K * (start T M.q v + ∑ i, chord S.C (r.centre i) M.q v +
+          fee v ((Nat.card M.G : qbar)⁻¹) + wild v.base M.e + arcSlope r.arc v)) ∧
+        (∀ v j, w.h v j = w.s v) ∧
+        ∀ (γ : r.Markings M U) (C₁ : ℕ),
+          ∃ (hγ : ∀ i y, (γ i).1 y ∈ (fibre U).Rooted) (f : Fare),
+          ∀ {L : Type} [Fintype L] [DecidableEq L] (ρ : M.G → Equiv.Perm L)
+            (shear : Fin (r.n + 1) → Equiv.Perm L) (D : ℕ) {K' : Type} [Field K']
+            [NumberField K'] (φ : K' →+* qbar),
+            (∀ i y j, ((γ i).1 y).coeff j ∈ Set.range φ) →
+            ∀ (b : Option Nat.Primes → ℝ) (nn : ∀ p, 0 ≤ b p) (sm : Summable b),
+              (∀ v : Emb qbar, f.2 v ≤ b v.base) →
+              FullRows.Stored φ
+                (paid (mint w φ b nn sm) (fun _ => M.e) () (2 * (30 * r.n * ((C₁ + 1) * D)) + f.1))
+                (seedGate ρ D (C₁ * D) (r.withShear shear) γ hγ) := by
+  obtain ⟨K, T, hK, H⟩ := lit_route U r
+  refine ⟨K, T, hK, fun M fit => ?_⟩
+  obtain ⟨w, hs, hh, hlit⟩ := H M fit
+  refine ⟨seedInk U w, hs, fun v _ => hh v none, fun γ C₁ => ?_⟩
+  obtain ⟨f, hf⟩ := stored_gate_subst_allLabels (s := fibre U) (hlit γ) (fibre_fits M w) C₁
+  refine ⟨rooted_of_lit (hlit γ), f, fun {L} _ _ ρ shear D K' _ _ φ hφ b nn sm top => ?_⟩
+  have hU : ∀ j ∈ (fibre U).moved, ∀ a, ((fibre U).U j).coeff a ∈ Set.range φ :=
+    fun _ _ _ => ⟨0, by simp [fibre]⟩
+  exact hf ρ shear D φ hφ hU b nn sm top
 
 /-! ## In the common variables -/
 
