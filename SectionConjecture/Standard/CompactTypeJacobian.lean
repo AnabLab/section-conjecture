@@ -23,9 +23,8 @@ curves `C_i` over `κ̄_E` with function fields `κ(w_i)`, the Jacobian of `D_E`
 of `D_{ℂ_p}` that fix `w_i` and act trivially on `κ(w_i)`, then its extension to `𝒜` acts on the
 `i`-th factor as multiplication by `m`, on both sides.
 
-It strengthens S1 (`exists_goodModel_of_valuations`, #1232, #1233), which identifies only the
-groups of points of the special fibre. That gives no homomorphisms `φ_i`, `ψ_i`, and #1977 needs
-them.
+It replaces the earlier form of S1 (#1233), which identified only the groups of points of the
+special fibre. That gave no homomorphisms `φ_i`, `ψ_i`, and #1977 needs them.
 
 Searched Mathlib, TauCeti and openai/math. TauCeti has bare models of curves over a discrete
 valuation ring, node algebras and numerical types of special fibres. openai/math has Picard

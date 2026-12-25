@@ -30,11 +30,9 @@ needs this form: one `E'` for all levels `n`.
   the `ℤ_p`-rank of `T_p Pic⁰(F)`. It is the same invariant as `GoodModel.pRank`.
 * `IsDefinedOver E F_E w hw`: `e(w|_{F_E} | E) = 1`, and `κ(w)` is generated over `κ` by
   `κ(w|_{F_E})`.
-* `exists_goodModel_of_valuations` (S1): the standard result. It is proved from the
-  Néron–Ogg–Shafarevich criterion (`Standard/NeronOggShafarevich.lean`) and two parts of S1:
-  `inertia_fixes_torsion_of_valuations`, inertia of `E` acts trivially on `J_D[ℓ^∞]`, and
-  `nonempty_pointOf_equiv_of_valuations`, the points of the special fibre of a good model.
-* `exists_goodModel_pRank_eq_sum`: its `p`-rank form, proved from S1.
+* `inertia_fixes_torsion_of_valuations`: inertia of `E` acts trivially on `J_D[ℓ^∞]`. S1 itself
+  is now `exists_goodModel_specialFibre_splitting` (`Standard/CompactTypeJacobian.lean`), proved
+  by normal models.
 * `tateCongr`, `tatePi`: Tate modules of isomorphic groups and of finite products.
 
 Searched Mathlib, TauCeti and OAI: TauCeti has stable models over DVRs
@@ -218,40 +216,10 @@ variable {k : Type} [Field k] [Algebra k ℂ_[p]]
       TauCeti.genus ℂ_[p] F)
   (hdef : ∀ i, IsDefinedOver E FE (w i) (hw i))
 
-include hk hFE η hη hF hgen hinj hκ hgenus in
-/-- **Standard result.** (S1 of Lemma 4.1, the special fibre.) In the setting of
-`exists_goodModel_of_valuations`, without assuming that the `w_i` are defined over `E`: let
-`k ⊆ ℂ_p` be discretely valued, `D` a curve over a finite extension `E ⊆ ℂ_p` of `k` with function
-field `F_E`, `F` its function field over `ℂ_p`, and `w_1, …, w_r` distinct valuation subrings of `F`
-over `𝒪_{ℂ_p}` whose residue fields are function fields over `κ = 𝒪_{ℂ_p}/𝔪 = 𝔽̄_p`, with
-`Σ g(κ(w_i)) = g(F)`. Then for every good model `𝒜` of the Jacobian `J_D` over `O_E`, the points
-of its special fibre over `κ` are `∏ Pic⁰(κ(w_i))`.
-
-Proof in the literature. Over `ℂ_p` the `w_i` are distinct type-II points of the analytification
-of `D`. By the genus formula `g(D) = b₁(Γ) + Σ_x g(x)`, every point of positive genus is among
-them, and the skeleton `Γ` of a semistable vertex set containing them is a tree: M. Baker,
-S. Payne, J. Rabinoff, *On the structure of non-archimedean analytic curves*, Contemp. Math. 605
-(2013), Theorem 4.22 and Remarks 4.17–4.18; S. Bosch, W. Lütkebohmert, *Stable reduction and
-uniformization of abelian varieties I*, Math. Ann. 270 (1985), §5. The corresponding semistable
-model over the ring of integers of a finite extension `E'/E` has a special fibre of compact type
-whose components of positive genus have function fields the `κ(w_i)`, so the Néron model of
-`J_{E'}` is an abelian scheme with special fibre `∏ J_{κ(w_i)}`: S. Bosch, W. Lütkebohmert,
-M. Raynaud, *Néron Models*, Springer, 1990, §9.2 Example 8 and §9.5 Theorem 4. An abelian scheme
-is the Néron model of its generic fibre (ibid., §1.2 Proposition 8), so `𝒜 ⊗ O_{E'}` is that
-Néron model, and `𝒜(κ) = ∏ J_{κ(w_i)}(κ) = ∏ Pic⁰(κ(w_i))`.
-
-Searched Mathlib, TauCeti and openai/math: TauCeti has stable models over DVRs
-(`Curves/StableReduction`), but none has Jacobians of semistable curves, Néron models beyond the
-extension property of abelian schemes, or skeleta of analytic curves. -/
-theorem nonempty_pointOf_equiv_of_valuations (𝒜 : (ofTC 𝒥.J).GoodModel (intSubring p E)) :
-    Nonempty (𝒜.PointOf (residueMap (comap_padicComplexInt_intSubring E)) ≃+
-      ((i : ι) → (letI := residueAlgebra (hw i); WeilPairing.Pic0 (hκ i)))) := by
-  sorry
-
 include hk hFE η hη hF hgen hinj hκ hgenus hdef in
-/-- **Standard result.** (S1 of Lemma 4.1, the inertia action.) In the setting of
-`exists_goodModel_of_valuations`: let `k ⊆ ℂ_p` be discretely valued, `D` a curve over a finite
-extension `E ⊆ ℂ_p` of `k` with function field `F_E`, `F` its function field over `ℂ_p`, and
+/-- **Standard result.** (S1 of Lemma 4.1, the inertia action.) Let `k ⊆ ℂ_p` be discretely
+valued, `D` a curve over a finite extension `E ⊆ ℂ_p` of `k` with function field `F_E`, `F` its
+function field over `ℂ_p`, and
 `w_1, …, w_r` distinct valuation subrings of `F` over `𝒪_{ℂ_p}` whose residue fields are function
 fields over `κ = 𝔽̄_p`, with `Σ g(κ(w_i)) = g(F)`, each defined over `E` (`IsDefinedOver`). Let
 `Ē` be the algebraic closure of `E` in `ℂ_p`, with the valuation ring `𝒪_{ℂ_p} ∩ Ē`, and `ℓ` a
@@ -268,8 +236,8 @@ completion of `F_E E^{ur}`, whose value group is that of `E` by the first condit
 over `w'_i` has a unique extension to `F`, and `τ` fixes `w_i`. By the second condition `κ(w_i)`
 is generated over `κ` by the residues of `F_E`, which `τ` fixes, and `τ` acts trivially on `κ`.
 
-Over a finite Galois extension `E'/E`, `D` has the semistable model of
-`nonempty_pointOf_equiv_of_valuations`, stable under `Gal(E'/E)`, and its special fibre is of
+Over a finite Galois extension `E'/E`, `D` has a semistable model whose skeleton contains the
+`w_i`, stable under `Gal(E'/E)`, and its special fibre is of
 compact type, with positive-genus components the curves of the `κ(w_i)`: M. Baker, S. Payne,
 J. Rabinoff, *On the structure of non-archimedean analytic curves*, Contemp. Math. 605 (2013),
 Theorem 4.22 and Remarks 4.17–4.18. Reduction of points gives
@@ -289,80 +257,6 @@ theorem inertia_fixes_torsion_of_valuations (ℓ : ℕ) (hℓ : ℓ.Prime)
     (n : ℕ) (x : (ofTC 𝒥.J).Point (algebraicClosure E ℂ_[p])) (hx : ℓ ^ n • x = 0) :
     (ofTC 𝒥.J).map τ.toAlgHom x = x := by
   sorry
-
-include hk hFE η hη hF hgen hinj hgenus hdef in
-/-- **Standard result.** (S1 of Lemma 4.1.) Let `k ⊆ ℂ_p` be discretely valued, `D` a curve over
-a finite extension `E ⊆ ℂ_p` of `k` with function field `F_E`, and `F` its function field over
-`ℂ_p` (generated by `F_E` and `ℂ_p`). Let `w_1, …, w_r` be distinct valuation subrings of `F`
-over `𝒪_{ℂ_p}` whose residue fields are function fields over `κ = 𝒪_{ℂ_p}/𝔪 = 𝔽̄_p`, with
-`Σ g(κ(w_i)) = g(F)`, each defined over `E` (`IsDefinedOver`). Then the Jacobian `J_D` (of a
-coherent Abel–Jacobi system) has a good model `𝒜` over `O_E`, and the points of its special fibre
-over `κ` are `∏ Pic⁰(κ(w_i))`.
-
-Proof in the literature. Over `ℂ_p` the `w_i` are type-II points of the analytification of `D`.
-By the genus formula `g(D) = b₁(Γ) + Σ_x g(x)`, every point of positive genus is among them, and
-the skeleton `Γ` of a semistable vertex set containing them is a tree: M. Baker, S. Payne,
-J. Rabinoff, *On the structure of non-archimedean analytic curves*, Contemp. Math. 605 (2013),
-Theorem 4.22 and Remarks 4.17–4.18; S. Bosch, W. Lütkebohmert, *Stable reduction and
-uniformization of abelian varieties I*, Math. Ann. 270 (1985), §5. The corresponding semistable
-model, over the ring of integers of a finite extension, has a special fibre of compact type whose
-components have function fields the `κ(w_i)` (and genus `0` for the others). So `Pic⁰` of the
-special fibre is `∏ J_{κ(w_i)}`, an abelian variety, and `J_D` has good reduction with that
-special fibre: S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer, 1990, §9.2
-Example 8 and §9.5 Theorem 4. Finally, the two conditions of `IsDefinedOver` make the inertia
-group of `E` fix each `w_i` and act trivially on `κ(w_i)`. So it acts trivially on
-`T_ℓ J_D = T_ℓ ∏ J_{κ(w_i)}` for `ℓ ≠ p`, and `J_D` already has good reduction over `O_E` (a
-discrete valuation ring, by `hk`): J.-P. Serre, J. Tate, *Good reduction of abelian varieties*,
-Ann. of Math. 88 (1968), §1 Theorem 1; A. Grothendieck, SGA 7 I, Exposé IX, Théorème 2.2.9. -/
-theorem exists_goodModel_of_valuations :
-    ∃ 𝒜 : (ofTC 𝒥.J).GoodModel (intSubring p E),
-      Nonempty (𝒜.PointOf (residueMap (comap_padicComplexInt_intSubring E)) ≃+
-        ((i : ι) → (letI := residueAlgebra (hw i); WeilPairing.Pic0 (hκ i)))) := by
-  have := CpExt.isDiscreteValuationRing_intSubring hk E
-  obtain ⟨ℓ, hℓ, hℓO⟩ : ∃ ℓ : ℕ, ℓ.Prime ∧ (ℓ : ResidueField (intSubring p E)) ≠ 0 := by
-    by_cases h2 : ((2 : ℕ) : ResidueField (intSubring p E)) = 0
-    · refine ⟨3, Nat.prime_three, fun h3 ↦ zero_ne_one (α := ResidueField (intSubring p E)) ?_⟩
-      have : ((3 : ℕ) : ResidueField (intSubring p E)) - ((2 : ℕ) : _) = 1 := by
-        push_cast
-        ring
-      rwa [h3, h2, sub_zero] at this
-    · exact ⟨2, Nat.prime_two, h2⟩
-  obtain ⟨𝒜⟩ := hasGoodReduction_of_inertia_fixes_torsion (intSubring p E) (algClosureInt E)
-    (comap_algClosureInt E) (ofTC 𝒥.J) ℓ hℓ hℓO fun τ hτ hI n x hx ↦
-      inertia_fixes_torsion_of_valuations hk E D 𝒥 hFE η hη hF hgen w hinj hw hκ hgenus hdef ℓ hℓ
-        hℓO τ hτ hI n x hx
-  exact ⟨𝒜, nonempty_pointOf_equiv_of_valuations hk E D 𝒥 hFE η hη hF hgen w hinj hw hκ hgenus 𝒜⟩
-
-include hk hFE η hη hF hgen hinj hgenus hdef in
-/-- **S1, `p`-rank form**: the special fibre of the good model of `J_D` over `O_E` has `p`-rank
-`Σ_i pRank(κ(w_i))`. From `exists_goodModel_of_valuations`, since Tate modules turn the product
-into a product and the Tate module of the special fibre is free of rank the `p`-rank. -/
-theorem exists_goodModel_pRank_eq_sum :
-    ∃ 𝒜 : (ofTC 𝒥.J).GoodModel (intSubring p E),
-      𝒜.pRank p = ∑ i, (letI := residueAlgebra (hw i); funFieldPRank p (hκ i)) := by
-  obtain ⟨𝒜, ⟨e⟩⟩ := exists_goodModel_of_valuations hk E D 𝒥 hFE η hη hF hgen w hinj hw hκ
-    hgenus hdef
-  refine ⟨𝒜, ?_⟩
-  classical
-  have hfree := free_specialTate 𝒜 (comap_padicComplexInt_intSubring E) p
-  have hfin := finite_specialTate 𝒜 (comap_padicComplexInt_intSubring E) p
-  let T : ι → Type := fun i ↦
-    letI := residueAlgebra (hw i); TateModule p (WeilPairing.Pic0 (hκ i))
-  let f : 𝒜.SpecialTate (comap_padicComplexInt_intSubring E) p ≃ₗ[ℤ_[p]] ∀ i, T i :=
-    (tateCongr p e).trans (tatePi p)
-  have : Module.Free ℤ_[p] (∀ i, T i) := Module.Free.of_equiv f
-  have hfin_i (i : ι) : Module.Finite ℤ_[p] (T i) :=
-    have : Module.Finite ℤ_[p] (∀ i, T i) := Module.Finite.equiv f
-    Module.Finite.of_surjective (LinearMap.proj (R := ℤ_[p]) (φ := T) i) fun x ↦
-      ⟨LinearMap.single ℤ_[p] T i x, by simp⟩
-  have hfree_i (i : ι) : Module.Free ℤ_[p] (T i) := by
-    have : Module.IsTorsionFree ℤ_[p] (T i) :=
-      Function.Injective.moduleIsTorsionFree (LinearMap.single ℤ_[p] T i)
-        (fun x y h ↦ by simpa using congr_fun h i) (fun c x ↦ map_smul _ c x)
-    exact Module.free_of_finite_type_torsion_free'
-  rw [← finrank_specialTate 𝒜 (comap_padicComplexInt_intSubring E) p, f.finrank_eq,
-    Module.finrank_pi_fintype]
-  rfl
 
 end S1
 

@@ -29,7 +29,7 @@ Then `exists_residueCurves_kummer` gives finitely many valuation subrings `w` of
 Here the `p`-rank of a function field `K/κ` is `Standard.funFieldPRank`, the `ℤ_p`-rank of
 `T_p Pic⁰(K)`, as in S1 (`Standard/GoodReductionValuations.lean`, #921). The `κ`-algebra structure
 on residue fields is S1's `Standard.residueAlgebra`, and `IsAlgClosed κ` is S1's instance, so the
-output of D3 feeds into `Standard.exists_goodModel_pRank_eq_sum` without bridges.
+output of D3 feeds into S1 (`Standard.exists_goodModel_specialFibre_splitting`) without bridges.
 
 `OverInt p F` (`MetroResidueDisk.lean`) is the type of valuation subrings of `F` over `𝒪_{ℂ_p}`,
 so that finite sets of them are `Finset`s.
@@ -579,8 +579,8 @@ theorem exists_centralResidueCurve {F : Type} [Field F] [Algebra ℂ_[p] F]
 
 /-- **D3.9: the valuations are defined over a finite extension** (requirement (d) of S1 on #870;
 draft §3 l.62–66, "over a finite extension"). This is what lets S1
-(`Standard.exists_goodModel_of_valuations`, #921) give good reduction of one curve over the ring of
-integers of a finite `E'`, rather than only potentially. One `E'` for all `n`, as Lemma 4.1 (i)
+(`Standard.exists_goodModel_specialFibre_splitting`, #1977) give good reduction of one curve over
+the ring of integers of a finite `E'`, rather than only potentially. One `E'` for all `n`, as Lemma 4.1 (i)
 needs, is step D4 (#1012).
 
 Setting: `k ⊆ ℂ_p` with values in `p^ℤ`, `E ⊆ ℂ_p` finite over `k`, `F_E` the function field of a

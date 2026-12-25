@@ -22,9 +22,9 @@ open AlgebraicGeometry CategoryTheory Limits IsLocalRing TauCeti TauCeti.Algebra
 open scoped MonObj CategoryTheory.Obj
 
 /-- **Standard result.** (Descent step of the split of S1, #1977.) Let `O_E ⊆ E` be a henselian
-discrete valuation ring, `T` an algebraic extension of `E` and `O_T ⊆ T` a discrete valuation ring over
-`O_E` that is unramified: every value on `T^×` is a value on `E^×`, and the residue extension is
-separable. Let `A` be an abelian variety over `E` such that `A_T` has a good model `𝒜_T` over
+discrete valuation ring, `T` an algebraic extension of `E` and `O_T ⊆ T` a discrete valuation
+ring over `O_E` that is unramified: every value on `T^×` is a value on `E^×`, and the residue
+extension is separable. Let `A` be an abelian variety over `E` such that `A_T` has a good model `𝒜_T` over
 `O_T`, and `ρ : O_T → κ̄_E` a geometric point over the special point of `O_E`. Then `A` has a good
 model `𝒜` over `O_E`, with an isomorphism `θ` of group schemes from its geometric special fibre
 `𝒜₀` to the fibre of `𝒜_T` at `ρ`, and `θ` intertwines the extensions of every endomorphism `f`
