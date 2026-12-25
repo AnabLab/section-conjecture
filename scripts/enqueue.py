@@ -13,6 +13,10 @@ CI; push a fix, or use --retry if the failure was not its fault.
 If a reviewer asks for changes while the pull request is in the queue, this script takes
 it out. After a new approval it goes back in.
 
+If a pull request fails its test in the queue, everything behind it is tested together with it
+and fails too, but GitHub takes it out only when it has reached the front, up to an hour later.
+This script takes it out at once and says so in a comment.
+
 The merge queue is first in, first out, and tests a few entries at a time. So only
 QUEUE_LENGTH entries go there at once. The others wait here, where what matters
 more can go first: phase 1 (an issue with the label `priority`) and upkeep go
@@ -24,6 +28,7 @@ hours, phase 2 counts as much as phase 1. A pull request also waits
   this script closes the one that waited and the issues that it closes;
 - while it contains one that is still in the queue: GitHub refuses it with the reason
   "invalid_merge_commit" until that one has landed;
+- while it contains one that failed in the queue and hasn't been fixed;
 - while it conflicts with one that is ahead of it: the queue would only remove it,
   and test everything behind it again;
 - while it has more than one merge base with main. That happens if a branch merges main and
@@ -56,7 +61,7 @@ QUERY = """
 query($owner:String!,$name:String!,$cursor:String){repository(owner:$owner,name:$name){
  pullRequests(states:OPEN,baseRefName:"main",first:50,after:$cursor){pageInfo{hasNextPage endCursor} nodes{
   id number title body isDraft mergeStateStatus headRefOid author{login __typename}
-  mergeQueueEntry{position}
+  mergeQueueEntry{position state baseCommit{oid} headCommit{oid statusCheckRollup{state}}}
   closingIssuesReferences(first:20){nodes{number}}
   commits(last:1){nodes{commit{statusCheckRollup{contexts(first:50){nodes{
    ... on CheckRun{name conclusion completedAt}
@@ -93,6 +98,38 @@ def checks(pr):
 def rejected(pr):
     """A reviewer has asked for changes, and no approval has settled that."""
     return any(c.get("context") == "review" and c["state"] == "FAILURE" for c in checks(pr))
+
+
+def culprit(prs):
+    """The first pull request in the queue whose test failed, if the ones ahead of it are fine.
+    GitHub tests each entry on top of the one ahead of it. After a removal the entries behind
+    keep their old result for a moment; then their base isn't the entry ahead of them, and
+    nothing is certain. GitHub itself handles the entry at the front."""
+    ahead = None
+    for pr in sorted((p for p in prs if p["mergeQueueEntry"]), key=lambda p: p["mergeQueueEntry"]["position"]):
+        entry = pr["mergeQueueEntry"]
+        base, head = entry.get("baseCommit") or {}, entry.get("headCommit") or {}
+        if ahead and (not base or base["oid"] != ahead.get("oid")):
+            return None
+        if entry.get("state") == "UNMERGEABLE":
+            failed = (head.get("statusCheckRollup") or {}).get("state") == "FAILURE"
+            return pr if ahead and failed else None
+        ahead = head
+    return None
+
+
+def report_failure(pr):
+    """Tell the author, with a link to the failed run."""
+    path = f"repos/{gate.REPO}"
+    head = pr["mergeQueueEntry"]["headCommit"]["oid"]
+    run = gate.gh("api", f"{path}/actions/runs?head_sha={head}&event=merge_group&status=failure", "--jq",
+                  ".workflow_runs[0].html_url // empty", check=False) or ""
+    gate.gh("api", f"{path}/issues/{pr['number']}/comments", "-f",
+            "body=I took this pull request out of the merge queue: merged with `main` and the pull requests ahead "
+            f"of it, it fails CI{f' ([log]({run.strip()}))' if run.strip() else ''}, and everything behind it would "
+            "fail too. Often another pull request has just added a declaration with the same name. Please merge "
+            "`main`, fix it and push; then it is queued again automatically. If the failure has nothing to do with "
+            "this pull request, a maintainer can queue it again.")
 
 
 def was_removed(pr):
@@ -250,9 +287,9 @@ def ask_for_merge(pr):
             f"reviewer to confirm the approval for the new commit. After that it is queued automatically.\n{mark}")
 
 
-def plan(ready, queued, replay, room):
+def plan(ready, queued, replay, room, broken=()):
     """(pull request, why it waits or None) for each of `ready`, which is sorted by
-    rank. `queued` are the numbers in the queue, in order."""
+    rank. `queued` are the numbers in the queue, in order; `broken` failed there."""
     for number in queued:
         replay.add(number)
     numbers = queued + [pr["number"] for pr in ready]
@@ -264,6 +301,8 @@ def plan(ready, queued, replay, room):
             yield pr, f"waits: #{outer} contains it"
         elif inner:
             yield pr, f"waits: it contains #{inner}, which has to land first"
+        elif failed := next((m for m in broken if m != n and replay.contains(n, m)), None):
+            yield pr, f"waits: it contains #{failed}, which failed in the queue"
         elif room <= 0:
             yield pr, "waits: the queue is long enough"
         elif replay.bases(n) > 1:
@@ -306,6 +345,19 @@ def main(argv):
             except RuntimeError as e:
                 failed = True
                 print(f"#{pr['number']}: could not take it out of the queue: {e}", file=sys.stderr)
+    pr = culprit(prs)
+    if pr:
+        print(f"#{pr['number']}: its test in the queue failed; {'would take' if dry else 'taking'} it out")
+        try:
+            if not dry:
+                gate.gh("api", "graphql", "-f", f"query={DEQUEUE}", "-f", f"id={pr['id']}")
+                report_failure(pr)
+        except RuntimeError as e:
+            failed = True
+            print(f"#{pr['number']}: could not take it out of the queue: {e}", file=sys.stderr)
+        prs.remove(pr)
+    broken = [p["number"] for p in [*([pr] if pr else []), *prs]
+              if p is pr or not p["mergeQueueEntry"] and p["number"] not in retry and was_removed(p)]
     ready = []
     for pr in sorted(prs, key=lambda p: p["number"]):
         why = skip_reason(pr, retry)
@@ -321,7 +373,7 @@ def main(argv):
     queued = [pr["number"] for pr in sorted((p for p in prs if p["mergeQueueEntry"]),
                                             key=lambda p: p["mergeQueueEntry"]["position"])]
     with tempfile.TemporaryDirectory() as folder:
-        replay = Replay(folder, queued + [pr["number"] for pr in ready], squashes())
+        replay = Replay(folder, queued + broken + [pr["number"] for pr in ready], squashes())
         for pr in [pr for pr in ready if replay.landed(pr["number"])]:
             ready.remove(pr)
             print(f"#{pr['number']}: main has all of it; {'would close' if dry else 'closing'} it")
@@ -330,7 +382,7 @@ def main(argv):
             except RuntimeError as e:
                 failed = True
                 print(f"#{pr['number']}: could not close: {e}", file=sys.stderr)
-        for pr, why in plan(ready, queued, replay, QUEUE_LENGTH - len(queued)):
+        for pr, why in plan(ready, queued, replay, QUEUE_LENGTH - len(queued), broken):
             if why or dry:
                 print(f"#{pr['number']}: {why or 'would enqueue'}")
                 try:  # If the other pull request is still in the queue, merging main doesn't help yet.
