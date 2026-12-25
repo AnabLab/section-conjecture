@@ -22,9 +22,9 @@ open AlgebraicGeometry CategoryTheory TauCeti.AlgebraicGeometry SAV
 variable {E k L : Type} [Field E] [Field k] [Algebra E k] [Field L] [Algebra E L]
   {Y : SmoothProjCurve E} (𝒥 : Y.AbelJacobiSystem)
 
-/-- **Abel values under an automorphism of the curve** (layerfinite.tex l.101–110: "the linear
-parts act on the coordinates through the deck action"). Let `τ` be an automorphism of `Y_k`, and
-`y`, `y'` two points of `Y` over a field `L`, made a field over `k` by `κ`, with `y' = τ ∘ y` as
+/-- **Abel values under an automorphism of the curve** (layerfinite.tex l.101–110, where the deck
+transformations act on the Abel values through the Jacobian). Let `τ` be an automorphism of `Y_k`,
+and `y`, `y'` two points of `Y` over a field `L`, made a field over `k` by `κ`, with `y' = τ ∘ y` as
 points of `Y_k`. Then the Abel value of `y'` based at `q ∈ Y(k)` is `τ_*` of that of `y`, plus the
 image of a point of `J(k)`; here `τ_* = autAction τ` acts on `J(L)` through `κ` (`endPointVia`).
 

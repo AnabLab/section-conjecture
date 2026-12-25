@@ -4,7 +4,7 @@ import SectionConjecture.PartI.GenericAbel
 /-!
 # The deck group acts transitively on the geometric fibres of `C_n → X`
 
-Draft §5, splitglobal.tex l.9–12, and layerfinite.tex l.41–44 ("the geometric covers are
+Draft §5, splitglobal.tex l.9–12, and layerfinite.tex l.45–46 ("the geometric covers are
 pullbacks of multiplication by `p^n` by the Abel maps"). A `CoverTower` gives the cover
 `π_n : C_n → X` and deck transformations `τ_n(t)` of `C_{n,K̄}` over `X_{K̄}`, one for each
 `t ∈ T_n = J_X[p^n](K̄)`. Two points of `C_{n,K̄}` over a field `L ⊇ K̄` with the same image in
