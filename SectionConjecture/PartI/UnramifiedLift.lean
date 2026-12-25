@@ -34,54 +34,6 @@ open IsLocalRing
 variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [Algebra ℚ_[p] k]
   [FiniteDimensional ℚ_[p] k] [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
 
-/-- A finite extension of `k` inside `ℂ_p` is closed. -/
-theorem isClosed_of_finiteDimensional (L : IntermediateField k ℂ_[p])
-    (hL : FiniteDimensional k L) : IsClosed (L : Set ℂ_[p]) := by
-  have : IsScalarTower ℚ_[p] k L := ⟨fun a b x => Subtype.ext (smul_assoc a b (x : ℂ_[p]))⟩
-  have h : FiniteDimensional ℚ_[p] L := Module.Finite.trans k L
-  have : FiniteDimensional ℚ_[p] (L.toSubalgebra.restrictScalars ℚ_[p]).toSubmodule := h
-  exact Submodule.closed_of_finiteDimensional
-    (L.toSubalgebra.restrictScalars ℚ_[p]).toSubmodule
-
-/-- The ring of integers `O_L` of a finite extension `L` of `k` inside `ℂ_p` is Henselian. -/
-theorem henselianLocalRing_intSubring (L : IntermediateField k ℂ_[p])
-    (hL : FiniteDimensional k L) : HenselianLocalRing (intSubring p L) := by
-  have : CompleteSpace L := (isClosed_of_finiteDimensional p L hL).completeSpace_coe
-  have e : intSubring p L = OAI.NumberTheory.Transcendence.Arith.Local.integers L := by
-    ext x
-    rw [mem_intSubring_iff, OAI.NumberTheory.Transcendence.Arith.Local.mem_integers]
-    rfl
-  rw [e]
-  infer_instance
-
-omit [Fact p.Prime] in
-/-- Two `n`-th roots of unity with the same residue are equal, for `n` invertible. -/
-theorem eq_of_pow_eq_one_of_residue_eq {R : Type} [CommRing R] [IsLocalRing R] {n : ℕ}
-    (hn : IsUnit (n : R)) (hn0 : n ≠ 0) {z w : R} (hz : z ^ n = 1) (hw : w ^ n = 1)
-    (h : residue R z = residue R w) : z = w := by
-  have : NeZero n := ⟨hn0⟩
-  have := TauCeti.rootsOfUnityResidue_injective hn
-    (a₁ := rootsOfUnity.mkOfPowEq z hz) (a₂ := rootsOfUnity.mkOfPowEq w hw) (by
-      ext
-      simp [h])
-  simpa using congrArg (fun ζ : rootsOfUnity n R => ((ζ : Rˣ) : R)) this
-
-omit [Fact p.Prime] in
-/-- An `n`-th root of unity in the residue field of a Henselian local ring lifts to one in the
-ring, for `n` invertible. -/
-theorem exists_pow_eq_one_residue_eq {R : Type} [CommRing R] [HenselianLocalRing R] {n : ℕ}
-    (hn : IsUnit (n : R)) (hn0 : n ≠ 0) {c : ResidueField R} (hc : c ^ n = 1) :
-    ∃ z : R, z ^ n = 1 ∧ residue R z = c := by
-  obtain ⟨x₀, rfl⟩ := residue_surjective c
-  have hx₀ : IsUnit x₀ := by
-    rw [← residue_ne_zero_iff_isUnit]
-    rintro h
-    rw [h, zero_pow hn0] at hc
-    exact zero_ne_one hc
-  obtain ⟨z, hz, hzx⟩ := TauCeti.HenselianLocalRing.exists_pow_eq_of_residue_pow_eq hn hx₀
-    (u := 1) (by rw [hc, map_one])
-  exact ⟨z, hz, hzx⟩
-
 /-! ### Points of a good model over `O_L` -/
 
 section Model
@@ -90,12 +42,6 @@ open AlgebraicGeometry CategoryTheory LocalCover
 
 variable {A : SAV.AbVar k} (𝒜 : A.GoodModel (placeSubring p (algebraMap k ℂ_[p])))
   (L : IntermediateField k ℂ_[p])
-
-omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
-/-- `O_L` lies over `O_k`. -/
-theorem comap_intSubring :
-    (intSubring p L).comap (algebraMap k L) = placeSubring p (algebraMap k ℂ_[p]) :=
-  rfl
 
 /-- The residue field of `O_L` inside that of `O_{ℂ_p}`. -/
 def residueFieldToCp : ResidueField (intSubring p L) →+* ResidueField (PadicComplexInt p) :=
