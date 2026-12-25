@@ -181,6 +181,7 @@ theorem finite_hom (e₀ : ι × Fin 3) : Finite (FundamentalGroup M (vertex P e
   exact Finite.of_injective (fun f ↦ e (f, 1)) fun f f' H ↦
     congrArg Prod.fst (e.injective H)
 
+omit [Finite G] in
 /-- The number of flat labellings. -/
 theorem card_isFlat_eq (e₀ : ι × Fin 3) :
     Nat.card {l : ι × Fin 3 → G // IsFlat m.twin l} =
