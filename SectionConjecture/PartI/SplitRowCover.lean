@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.SplitIsogeny
+import SectionConjecture.PartI.RowCoverPullback
 import SectionConjecture.PartI.BoundedDifferent
 import SectionConjecture.PartI.SplitSpecialFibreGlue
 import SectionConjecture.Standard.MultiplicativeTate
@@ -121,7 +122,36 @@ theorem isPullback_rowCover (K : IntermediateField k ℂ_[p]) {X : SmoothProjCur
     (h₂ : (rowSubgroup χ).map (torsionMap 𝒥 (pow_mul_pow_sub p hn).symm) ≤ χ'.ker) :
     IsPullback (qD.map qY (mul_one (p ^ n)).symm h₁) (qD.map qχ (pow_mul_pow_sub p hn).symm h₂)
       qY.toCurve qχ.toCurve := by
-  sorry
+  have : CharZero K := RingHom.charZero (algebraMap K ℂ_[p])
+  have hp : 0 < p := (Fact.out : p.Prime).pos
+  let L := connected 𝒥 z 𝒢 (comap_padicComplexInt p) p
+  -- `p^{n-b}` takes `l mod p^n` to `l mod p^b`
+  have hmap (l : tate 𝒥 ℂ_[p] p) : torsionMap 𝒥 (pow_mul_pow_sub p hn).symm
+      (torsionPoint 𝒥 p n l) = torsionPoint 𝒥 p b l :=
+    Subtype.ext ((coe_torsionMap _ _).trans
+      (TauCeti.TateModule.coe_proj_eq_pow_sub_nsmul l hn).symm)
+  -- `L_n ∩ (p^{n-b})⁻¹ ker χ' ⊆ rowSubgroup χ`: on `L`, `χ' ∘ p^{n-b}` is `χ₀`
+  have hker : ∀ t ∈ subgroupOf 𝒥 p L n,
+      torsionMap 𝒥 (pow_mul_pow_sub p hn).symm t ∈ χ'.ker → t ∈ rowSubgroup χ := by
+    rintro _ ⟨l, hl, rfl⟩ h0
+    have h0' : χ₀ ⟨l, hl⟩ = 0 := by
+      rw [← hχ' ⟨l, hl⟩, ← hmap]
+      exact h0
+    exact ⟨l, ⟨⟨_, Submodule.mem_map_of_mem hl⟩, (hχ ⟨l, hl⟩).trans h0', rfl⟩, rfl⟩
+  -- `p^{n-b} L_n + ker χ' = J[p^b]`: `χ₀` takes the value `1`
+  obtain ⟨l₀, hl₀⟩ := SplitIsog.exists_rowChar_eq_one hn hsel
+  have hsurj : ∀ s : Torsion 𝒥 ℂ_[p] (p ^ b), ∃ t ∈ subgroupOf 𝒥 p L n,
+      s - torsionMap 𝒥 (pow_mul_pow_sub p hn).symm t ∈ χ'.ker := by
+    intro s
+    refine ⟨(χ' s).val • torsionPoint 𝒥 p n l₀,
+      AddSubgroup.nsmul_mem _ (AddSubgroup.mem_map_of_mem _ l₀.2) _, ?_⟩
+    rw [AddMonoidHom.mem_ker, map_sub, map_nsmul, map_nsmul, hmap, hχ', ← hχ, hl₀,
+      nsmul_eq_mul, mul_one, ZMod.natCast_zmod_val, sub_self]
+  exact isPullback_toCurve_of_coverQuotient (pow_pos hp n) (pow_mul_pow_sub p hn).symm
+    (qY.map_torsionGalois_le (pow_pos hp n)) (qχ.map_torsionGalois_le (pow_pos hp b)) hker hsurj
+    qD qY qχ
+    (by rw [CoverQuotient.π_map, LocalCover.map_one, Category.id_comp])
+    (CoverQuotient.π_map _ _ _ _)
 
 end SplitPieces
 
