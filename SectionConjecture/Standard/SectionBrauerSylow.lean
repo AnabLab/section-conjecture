@@ -22,31 +22,6 @@ open TauCeti
 
 variable {k F : Type} [Field k] [Field F] [Algebra k F]
 
-variable (k F) in
-/-- `res σ` acts on `k̄ ⊆ Ω` as `σ`. -/
-theorem res_apply_coe (σ : Gal(Ω F / F)) (c : Kbar k F) : (res k F σ c : Ω F) = σ c :=
-  AlgEquiv.restrictNormal_commutes (σ.restrictScalars k) (Kbar k F) c
-
-variable (k F) in
-/-- Restriction `Gal(Ω/F) → G_k` is continuous for the Krull topologies. -/
-theorem continuous_res : Continuous (res k F) := by
-  refine continuous_of_continuousAt_one (res k F) (continuousAt_def.mpr fun N hN => ?_)
-  rw [map_one, krullTopology_mem_nhds_one_iff] at hN
-  obtain ⟨E, hE, hEN⟩ := hN
-  obtain ⟨n, b, hb⟩ := Module.Finite.exists_fin (R := k) (M := E)
-  let U : Set Gal(Ω F / F) := ⋂ i, MulAction.stabilizer Gal(Ω F / F) ((b i : Kbar k F) : Ω F)
-  have hU : IsOpen U := isOpen_iInter_of_finite fun i => stabilizer_isOpen_of_isIntegral _
-  refine Filter.mem_of_superset (hU.mem_nhds (Set.mem_iInter.mpr fun i => one_mem _)) ?_
-  intro σ hσ
-  apply hEN
-  have hfix : ((res k F σ).toLinearMap ∘ₗ E.val.toLinearMap) = E.val.toLinearMap := by
-    refine LinearMap.ext_on_range hb fun i => Subtype.ext ?_
-    simp only [LinearMap.coe_comp, Function.comp_apply, AlgEquiv.toLinearMap_apply,
-      AlgHom.toLinearMap_apply, IntermediateField.coe_val, res_apply_coe]
-    exact Set.mem_iInter.mp hσ i
-  exact (IntermediateField.mem_fixingSubgroup_iff E _).mpr fun x hx =>
-    LinearMap.congr_fun hfix ⟨x, hx⟩
-
 /-- If `D ⊗_k E` is a domain for the fixed field `E` of `H`, then every open subgroup `V` of
 `G_k` containing `res(H)` has index prime to `ℓ`: its fixed field is a finite extension of `k`
 of degree `[G_k : V]` that embeds into `E`. -/
