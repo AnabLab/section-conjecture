@@ -112,7 +112,8 @@ private theorem model_group (A : AbVar k) : (model A).overGrp = A.group := by
   exact AGp.overGrp_fromCommOver A.sch
 
 omit [IsAlgClosed k] in
-private theorem exists_agpHom (φ : A.sch ⟶ Q.sch) [IsMonHom φ] :
+/-- A homomorphism of the group schemes of abelian varieties is a homomorphism of their models. -/
+theorem exists_agpHom (φ : A.sch ⟶ Q.sch) [IsMonHom φ] :
     ∃ F : model A ⟶ model Q, F.asOver = φ := by
   have h : @IsMonHom _ _ _ A.sch Q.sch (model A).overGrp.toMonObj
       (model Q).overGrp.toMonObj φ := by
@@ -121,7 +122,8 @@ private theorem exists_agpHom (φ : A.sch ⟶ Q.sch) [IsMonHom φ] :
   exact @AGp.exists_asOver _ (model A) (model Q) φ h
 
 omit [IsAlgClosed k] in
-private theorem pt_points (hφ : ∀ x, Additive.toMul (f x) = Additive.toMul x ≫ φ)
+/-- The model of a morphism representing `f` acts on rational points as `f`. -/
+theorem pt_points (hφ : ∀ x, Additive.toMul (f x) = Additive.toMul x ≫ φ)
     {F : model A ⟶ model Q} (hF : F.asOver = φ) (x : A.Point k) :
     F.pt (base k k) (points A k x) = points Q k (f x) := by
   change F.pt (base k k) ((model A).evalOver (base k k) (Additive.toMul x)) =
