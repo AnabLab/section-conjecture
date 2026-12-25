@@ -5,6 +5,7 @@ import SectionConjecture.Foundations.AbelJacobiBaseChange
 import SectionConjecture.Foundations.AbVarBaseChange
 import SectionConjecture.Foundations.HochschildSerreRestriction
 import SectionConjecture.PartI.KummerPairsPush
+import SectionConjecture.PartI.KummerGraph
 
 /-!
 # The local comparison restricts the global one
@@ -64,22 +65,6 @@ variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D] [Compa
   {H : Type} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
   (ι : H →* G) (hι : Continuous ι) (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ)
   (χ : G →* ℤ_[p]ˣ)
-
-omit [CompactSpace D] [IsTopologicalGroup G] [IsTopologicalGroup H] in
-/-- `Π_v → Π` maps `incl(Δ)` for `Π_v` into `incl(Δ)` for `Π`. -/
-theorem comapHom_mem_geomKernel (x : geomKernel (ρ.comp ι)) :
-    OuterPullback.comapHom ρ ι hι x ∈ geomKernel ρ := by
-  obtain ⟨d, hd⟩ := x.2
-  exact ⟨d, by rw [← hd, OuterPullback.comapHom_apply, OuterPullback.comap_incl]⟩
-
-omit [CompactSpace D] in
-/-- `incl(Δ)` for `Π_v = OuterPullback (ρ ∘ ι)` maps to `incl(Δ)` for `Π = OuterPullback ρ`. -/
-def geomKernelComap : geomKernel (ρ.comp ι) →ₜ* geomKernel ρ where
-  toMonoidHom := ((OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ).comp
-    (geomKernel (ρ.comp ι)).subtype).codRestrict (geomKernel ρ)
-      (comapHom_mem_geomKernel ι hι)
-  continuous_toFun :=
-    ((OuterPullback.comapHom ρ ι hι).continuous.comp continuous_subtype_val).subtype_mk _
 
 /-- **Restriction** `ℤ/p^m[T/q](1) → ℤ/p^m[T/q](1)` from `Π` to `Π_v`: a function on `T/q` for
 `Γ` composed with the map from the cosets of `Γ_v`, which is a bijection of `T/q`. This is the
@@ -657,7 +642,12 @@ theorem exists_deckComparison_isGlobalKummerPair (hF : IsCurveFunctionField K F)
         ∀ (n m : ℕ) (v : (levelEdgeCoeffs p s χ (gammaLevel ρ (p ^ n)) m hρ hχ (hq n)).V),
           IsGlobalKummerPair 𝒞 s χ (LevelEdgeLim.isTopologicallyFinitelyGenerated p hF) hρ hχ ι
             hE ζ n m (hq n) v (𝒟.e n m v) := by
-  sorry
+  obtain ⟨ζ, hζ, hζp, 𝒟, h𝒟⟩ := exists_deckComparison_eq_of_isGlobalKummerPair 𝒞 s χ hF hg hcont
+    hres hab π hπ hs hcyc hρ hχ hq ι hE
+  refine ⟨ζ, hζ, hζp, 𝒟, fun n m v ↦ ?_⟩
+  obtain ⟨x, hx⟩ := IsGlobalKummerPair.exists_partner 𝒞 s χ hF hg hcont hres hab π hπ hs hcyc hρ
+    hχ hq ι hE ζ (hζ m) n v
+  rwa [h𝒟 n m v x hx]
 
 /-- **The comparisons at the levels `T_{b,n}` are Shapiro's lemma followed by Kummer theory**
 (draft §5, splitglobal.tex l.174–183; splitlocal.tex l.21–74), in the setting of
@@ -738,7 +728,28 @@ theorem exists_localLevelComparisonZ_isLocalKummerPair (hF : IsCurveFunctionFiel
                 (k̄ k)).comp (globalToLocalPoint 𝒞 k (ιv.comp ι.symm.toAlgHom) n (φ n) (𝒥C n)))
               u x →
             ℰ.eZ n m u = x := by
-  sorry
+  obtain ⟨θ, hθ⟩ := exists_localKummerGraph 𝒞 s χ hF hg hcont hres hab π hπ hs hcyc hρ hχ hq ι
+    hE ιv ιG hιG hιc hz 𝒢 hV W' hW'L hL' hW' ζ hζ hζp
+  obtain ⟨hL, hW, hrest⟩ :=
+    hθ (tatePreimage θ (connected (𝒞.𝒥X.baseChange k) z 𝒢 hV p).toAddSubgroup)
+    (tatePreimage θ W'.toAddSubgroup) (fun _ ↦ Iff.rfl) (fun _ ↦ Iff.rfl)
+  refine ⟨θ, hL, hW, fun b qZ 𝒥Z Cn isoC 𝒥C _ _ hH ↦ ?_⟩
+  obtain ⟨φ, hφ⟩ := hrest b qZ 𝒥Z Cn isoC 𝒥C hH
+  choose e he hgal hpp using hφ
+  have hζ1 (m : ℕ) : ζ m ^ p ^ m = 1 := (hζ m).pow_eq_one
+  have hadd (n m : ℕ) (u u') : e n m (u + u') = e n m u + e n m u' :=
+    (he n m _ _).mp (IsLocalKummerPair.add (hζ := hζ1 m) (h := (he n m u _).mpr rfl)
+      (h' := (he n m u' _).mpr rfl))
+  refine ⟨φ,
+    { eZ := fun n m ↦ { toEquiv := e n m, map_add' := hadd n m }
+      galoisZ := fun n m y v ↦ hgal n m y v
+      castZ := fun n m m' h v ↦ ?_
+      pushPull := fun n m v ↦ hpp n m v }, fun n m u x hux ↦ (he n m u x).mp hux⟩
+  obtain ⟨y, hy, hR⟩ := IsLocalKummerPair.cast (hζp := hζp) (hζ := hζ1 m) (hm := h)
+    (h := (he n m' v _).mpr rfl)
+  change ((e n m _ : _) : (ofTC (𝒥Z n).J).Point (k̄ k)) = _
+  rw [(he n m _ y).mp hR, hy]
+  rfl
 
 /-- **The global comparison with the deck action and the local comparisons at the levels
 `T_{b,n}`** (draft §5, splitglobal.tex l.132–154 and l.174–183), in the setting of

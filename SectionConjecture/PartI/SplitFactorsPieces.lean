@@ -13,6 +13,7 @@ import SectionConjecture.Standard.GoodReductionFactor
 import SectionConjecture.Standard.MultiplicativeTate
 import SectionConjecture.PartI.TranslationSeparation
 import SectionConjecture.PartI.SplitSpecialFibre
+import SectionConjecture.PartI.SplitSpecialFibreGlue
 
 /-!
 # The pieces of `exists_split_factors` (#1302)
@@ -24,7 +25,8 @@ following the plan on #1302.
   over which `J[p^b]` is rational (l.99–117).
 * Piece 2, `exists_special_splitting` (open): good models over one finite `E ⊇ K` of the
   Jacobians of the covers `D_{χ,n}`, whose geometric special fibres split into a central factor
-  and a product from one fixed list of `p`-rank zero abelian varieties (l.115–156).
+  and a product from one fixed list of `p`-rank zero abelian varieties (l.115–156). It is
+  reduced to one row `L → ℤ/p^b` at a time, `exists_specialFibre_splitting_row` (open).
 * Piece 3, `toHom_deckNorm_comp_rowPull` (proved): the norm of `L_n` kills `s_χ` (l.179–181).
 * The assembly over `K`, `exists_split_factors_of_setup` (proved, l.157–183), and the transport
   back to `k`, `exists_hasSpecialFactorization_of_iso` (proved). `exists_split_factors` combines
@@ -345,6 +347,30 @@ theorem exists_card_connQuot_eq_pow [Finite (levelQuot 𝒥 z 𝒢 hV p b n)] :
   obtain ⟨k₀, hk⟩ := IsPGroup.iff_card.mp this
   exact ⟨k₀, hk⟩
 
+/-- **There are finitely many rows `L → ℤ/p^b`** once `J[p^b](Ω)` is finite: a row kills `p^b L`,
+the kernel of `L → T_{b,b}` (`comap_levelSubmodule`), so it is determined by its values on chosen
+preimages of the elements of the finite group `T_{b,b}` (`finite_levelQuot`). -/
+theorem finite_addMonoidHom_connected [Finite (Torsion 𝒥 Ω (p ^ b))] :
+    Finite (connected 𝒥 z 𝒢 hV p →+ ZMod (p ^ b)) := by
+  classical
+  have : Finite (levelQuot 𝒥 z 𝒢 hV p b b) := finite_levelQuot
+  let π := (levelSubmodule 𝒥 z 𝒢 hV p b b).mkQ ∘ₗ (connected 𝒥 z 𝒢 hV p).subtype
+  refine Finite.of_injective (fun (χ : connected 𝒥 z 𝒢 hV p →+ ZMod (p ^ b))
+    (x : levelQuot 𝒥 z 𝒢 hV p b b) ↦ χ (Function.invFun π x)) fun χ₁ χ₂ h ↦ ?_
+  ext l
+  -- `l` and the chosen preimage of `π l` differ by an element of `p^b L`, which rows kill
+  have hl : l - Function.invFun π (π l) ∈
+      ((p : ℤ_[p]) ^ b) • (⊤ : Submodule ℤ_[p] (connected 𝒥 z 𝒢 hV p)) := by
+    rw [← comap_levelSubmodule le_rfl, Submodule.mem_comap, ← Submodule.Quotient.mk_eq_zero]
+    change π (l - Function.invFun π (π l)) = 0
+    rw [map_sub, Function.invFun_eq (f := π) ⟨l, rfl⟩, sub_self]
+  obtain ⟨w, -, hw⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hl
+  have h0 (χ : connected 𝒥 z 𝒢 hV p →+ ZMod (p ^ b)) : χ (l - Function.invFun π (π l)) = 0 := by
+    rw [← hw, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul ℤ_[p], map_nsmul, nsmul_eq_mul,
+      ZMod.natCast_self, zero_mul]
+  have h1 : χ₁ (Function.invFun π (π l)) = χ₂ (Function.invFun π (π l)) := congrFun h (π l)
+  rw [← sub_add_cancel l (Function.invFun π (π l)), map_add, map_add, h0, h0, h1]
+
 /-- `p^b` divides `|A|` once `p^{b-1} W` is nonzero in `T_{b,n}`: an element `a ∈ A` with
 `p^{b-1} a ≠ 0` has order `p^b`. -/
 theorem pow_dvd_card_connQuot [Finite (levelQuot 𝒥 z 𝒢 hV p b n)] (hb : 1 ≤ b)
@@ -399,6 +425,62 @@ def deckNorm {N : ℕ} {H : AddSubgroup (Torsion 𝒥 Ω N)} (qD : CoverQuotient
     (𝒥D : qD.curve.AbelJacobiSystem) (M : AddSubgroup (Torsion 𝒥 Ω N)) :
     AbelianVariety.End (𝒥D.J.baseChange Ω) :=
   ∑ᶠ t : M, 𝒥D.autAction Ω qD.basePointΩ (qD.deck (Multiplicative.ofAdd (t : Torsion 𝒥 Ω N)))
+
+/-- **The norm of `M` is `|M|` times an idempotent**: `(Σ_{t ∈ M} [t])² = |M| Σ_{t ∈ M} [t]` for
+finite `M`, since `[s] Σ_{t ∈ M} [t] = Σ_{t ∈ M} [t]` for `s ∈ M`. -/
+theorem deckNorm_mul_self {N : ℕ} {H : AddSubgroup (Torsion 𝒥 Ω N)}
+    (qD : CoverQuotient 𝒥 z Ω N H) (𝒥D : qD.curve.AbelJacobiSystem)
+    (M : AddSubgroup (Torsion 𝒥 Ω N)) [Finite M] :
+    deckNorm qD 𝒥D M * deckNorm qD 𝒥D M = Nat.card M • deckNorm qD 𝒥D M := by
+  classical
+  let := Fintype.ofFinite M
+  let e : Torsion 𝒥 Ω N → AbelianVariety.End (𝒥D.J.baseChange Ω) :=
+    fun t ↦ 𝒥D.autAction Ω qD.basePointΩ (qD.deck (Multiplicative.ofAdd t))
+  have he (s t : Torsion 𝒥 Ω N) : e s * e t = e (s + t) := by
+    simp only [e, ofAdd_add, _root_.map_mul]
+  have hinv (s : M) : e s * ∑ t : M, e t = ∑ t : M, e t := by
+    simp only [Finset.mul_sum, he]
+    exact Fintype.sum_equiv (Equiv.addLeft s) _ _ fun t ↦ by
+      simp only [Equiv.coe_addLeft, AddSubgroup.coe_add]
+  change (∑ᶠ t : M, e t) * (∑ᶠ t : M, e t) = Nat.card M • ∑ᶠ t : M, e t
+  rw [finsum_eq_sum_of_fintype, Finset.sum_mul]
+  simp only [hinv, Finset.sum_const, Finset.card_univ, Nat.card_eq_fintype_card]
+
+open scoped CategoryTheory.Obj in
+/-- **The norm acts as `[|M|]` on the part of a special fibre it covers** (splitlocal.tex
+l.151–156): let `ν` over `k` have base change to `Ω` the norm `N = Σ_{t ∈ M} [t]`, let `Ν` extend
+`ν_L` to a good model `𝒟` over a discrete valuation ring of `L`, and let `ε` be a homomorphism of
+the geometric special fibre `𝒟₀`. If `ε [d] = Ν₀ ρ` for some `d > 0` and some `ρ`, then
+`ε [|M|] = Ν₀ ε`. Indeed `N² = |M| N` (`deckNorm_mul_self`), so `ν² = |M| ν`, hence `Ν² = |M| Ν`
+(`GoodModel.IsExtension.comp_self_eq_pow`) and `Ν₀² = |M| Ν₀`
+(`GoodModel.pow_comp_eq_comp_of_comp_self_eq_pow`). -/
+theorem pow_comp_eq_comp_of_deckNorm {N : ℕ} {H : AddSubgroup (Torsion 𝒥 Ω N)}
+    {qD : CoverQuotient 𝒥 z Ω N H} {𝒥D : qD.curve.AbelJacobiSystem}
+    {M : AddSubgroup (Torsion 𝒥 Ω N)} [Finite M] {ν : AbelianVariety.End 𝒥D.J}
+    (hν : AbelianVariety.End.baseChange 𝒥D.J Ω ν = deckNorm qD 𝒥D M) {L : Type} [Field L]
+    [Algebra k L] {O' : ValuationSubring L} [IsDiscreteValuationRing O']
+    {𝒟 : (ofTC (𝒥D.J.baseChange L)).GoodModel O'} {Ν : 𝒟.sch ⟶ 𝒟.sch}
+    (hΝ : 𝒟.IsExtension 𝒟 (AbelianVariety.Hom.baseChange (AbelianVariety.End.toHom ν) L) Ν)
+    {ε ρ : 𝒟.specialFibre ⟶ 𝒟.specialFibre} [IsMonHom ε] {d : ℕ} (hd : 0 < d)
+    (hρ : ((𝟙 𝒟.specialFibre) ^ d) ≫ ε = ρ ≫ (Over.pullback (specialPoint O')).map Ν) :
+    ((𝟙 𝒟.specialFibre) ^ Nat.card M) ≫ ε = ε ≫ (Over.pullback (specialPoint O')).map Ν := by
+  have hνν : ν * ν = Nat.card M • ν := by
+    apply AbelianVariety.End.toHom_injective
+    apply AbelianVariety.baseChange_injective (L := Ω)
+    rw [← AbelianVariety.End.toHom_baseChange, ← AbelianVariety.End.toHom_baseChange, map_mul,
+      map_nsmul, hν, deckNorm_mul_self]
+  have hνL : AbelianVariety.Hom.baseChange (AbelianVariety.End.toHom ν) L ≫
+      AbelianVariety.Hom.baseChange (AbelianVariety.End.toHom ν) L =
+      AbelianVariety.Hom.baseChange (AbelianVariety.End.toHom ν) L ^ Nat.card M := by
+    have h := congrArg (fun x ↦ AbelianVariety.End.toHom
+      (AbelianVariety.End.baseChange 𝒥D.J L x)) hνν
+    simpa only [map_mul, map_nsmul, AbelianVariety.End.toHom_mul,
+      AbelianVariety.End.toHom_nsmul, AbelianVariety.End.toHom_baseChange] using h
+  have hΝ₀ : (Over.pullback (specialPoint O')).map Ν ≫ (Over.pullback (specialPoint O')).map Ν =
+      (Over.pullback (specialPoint O')).map Ν ^ Nat.card M := by
+    rw [← Functor.map_comp, hΝ.comp_self_eq_pow hνL]
+    exact map_pow (Over.pullback (specialPoint O')).homMonoidHom Ν _
+  exact 𝒟.pow_comp_eq_comp_of_comp_self_eq_pow hΝ₀ hd hρ
 
 /-- **Piece 3: `s_χ` kills the norm of `L`**: `(s_χ)_Ω ∘ Σ_{t ∈ L_n} [t] = 0` on `J_{D_{χ,n}}`
 (splitlocal.tex l.179–181: "Each `s_χ` annihilates the pullback of `J_{Y_n}` since `E`
@@ -916,6 +998,149 @@ theorem exists_baseChange_eq_deckNorm (K : IntermediateField k ℂ_[p]) [FiniteD
   rw [galoisConjEndRing_apply, ← SmoothProjCurve.AbelJacobiSystem.autAction_galoisConjAut,
     galoisConjAut_deck]
 
+omit [CharZero k] in
+open CpExt in
+open scoped CategoryTheory.Obj in
+/-- **Moving a splitting to a longer list, with `ε [|M|] = Ν₀ ε`** (the step from one row to all
+rows in `exists_specialFibre_splitting`): let the geometric special fibre `𝒟₀` of a good model `𝒟`
+of `J_E` split through a list `Y`, with homomorphisms `φ_i`, `ψ_i` and `Σ_i ψ_i φ_i + ε = 1`, such
+that `ε [d] = Ν₀ ρ` for some `d > 0` and `ρ` whenever `Ν` extends `ν_E` and `ν` has base change the
+norm `Σ_{t ∈ M} [t]`. Then `𝒟₀` splits in the same way through every list `Y'` that contains `Y`
+(`Y' (c i) = Y i`), now with `ε [|M|] = Ν₀ ε` (`pow_comp_eq_comp_of_deckNorm`; `ε` is a
+homomorphism by `GoodModel.isMonHom_of_prod_mul_eq_id`). -/
+theorem exists_splitting_of_exists_splitting {K E : IntermediateField k ℂ_[p]}
+    [FiniteDimensional k E] [Algebra K E] {X : SmoothProjCurve K} {𝒥 : X.AbelJacobiSystem}
+    {z : X.Point K} {N : ℕ} {H : AddSubgroup (Torsion 𝒥 ℂ_[p] N)}
+    {qD : CoverQuotient 𝒥 z ℂ_[p] N H} {𝒥D : qD.curve.AbelJacobiSystem}
+    {M : AddSubgroup (Torsion 𝒥 ℂ_[p] N)} [Finite M] {t T : ℕ}
+    {Y : Fin t → SAV.AbVar (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)))}
+    {Y' : Fin T → SAV.AbVar (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)))}
+    (c : Fin t → Fin T) (hc : ∀ i, Y' (c i) = Y i)
+    (h : ∃ (𝒟 : (ofTC (𝒥D.J.baseChange E)).GoodModel (intSubring p E)) (r : ℕ)
+      (l : Fin r → Fin t) (φ : ∀ i, 𝒟.specialFibre ⟶ (Y (l i)).sch)
+      (ψ : ∀ i, (Y (l i)).sch ⟶ 𝒟.specialFibre) (ε : 𝒟.specialFibre ⟶ 𝒟.specialFibre),
+      (∀ i, IsMonHom (φ i)) ∧ (∀ i, IsMonHom (ψ i)) ∧ (∏ i, φ i ≫ ψ i) * ε = 𝟙 _ ∧
+      ∀ ν : AbelianVariety.End 𝒥D.J,
+        AbelianVariety.End.baseChange 𝒥D.J ℂ_[p] ν = deckNorm qD 𝒥D M →
+        ∀ Ν : 𝒟.sch ⟶ 𝒟.sch,
+          𝒟.IsExtension 𝒟 (AbelianVariety.Hom.baseChange (AbelianVariety.End.toHom ν) E) Ν →
+          ∃ (ρ : 𝒟.specialFibre ⟶ 𝒟.specialFibre) (d : ℕ), 0 < d ∧
+            ((𝟙 𝒟.specialFibre) ^ d) ≫ ε =
+              ρ ≫ (Over.pullback (specialPoint (intSubring p E))).map Ν) :
+    ∃ (𝒟 : (ofTC (𝒥D.J.baseChange E)).GoodModel (intSubring p E)) (r : ℕ)
+      (l : Fin r → Fin T) (φ : ∀ i, 𝒟.specialFibre ⟶ (Y' (l i)).sch)
+      (ψ : ∀ i, (Y' (l i)).sch ⟶ 𝒟.specialFibre) (ε : 𝒟.specialFibre ⟶ 𝒟.specialFibre),
+      (∀ i, IsMonHom (φ i)) ∧ (∀ i, IsMonHom (ψ i)) ∧ (∏ i, φ i ≫ ψ i) * ε = 𝟙 _ ∧
+      ∀ ν : AbelianVariety.End 𝒥D.J,
+        AbelianVariety.End.baseChange 𝒥D.J ℂ_[p] ν = deckNorm qD 𝒥D M →
+        ∀ Ν : 𝒟.sch ⟶ 𝒟.sch,
+          𝒟.IsExtension 𝒟 (AbelianVariety.Hom.baseChange (AbelianVariety.End.toHom ν) E) Ν →
+          ∃ m, 0 < m ∧ ((𝟙 𝒟.specialFibre) ^ m) ≫ ε =
+            ε ≫ (Over.pullback (specialPoint (intSubring p E))).map Ν := by
+  have := isDiscreteValuationRing_intSubring_of_finiteDimensional p E
+  choose 𝒟 r l φ ψ ε hφ hψ h hN using h
+  -- move the factors along `Y (l i) = Y' (c (l i))`
+  have htr (A B : SAV.AbVar (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E))))
+      (hAB : A = B) :
+      ∃ (f : A.sch ⟶ B.sch) (g : B.sch ⟶ A.sch), IsMonHom f ∧ IsMonHom g ∧ f ≫ g = 𝟙 _ := by
+    subst hAB
+    exact ⟨𝟙 _, 𝟙 _, inferInstance, inferInstance, Category.id_comp _⟩
+  choose f g hf hg hfg using fun i ↦ htr _ _ (hc (l i)).symm
+  have := 𝒟.isMonHom_of_prod_mul_eq_id Finset.univ (fun i ↦ by
+    have := hφ i
+    have := hψ i
+    infer_instance) h
+  refine ⟨𝒟, r, fun i ↦ c (l i), fun i ↦ φ i ≫ f i, fun i ↦ g i ≫ ψ i, ε,
+    fun i ↦ ?_, fun i ↦ ?_, ?_, fun ν hν Ν hΝ ↦ ?_⟩
+  · have := hφ i
+    have := hf i
+    infer_instance
+  · have := hψ i
+    have := hg i
+    infer_instance
+  · have hi (i : Fin r) : (φ i ≫ f i) ≫ g i ≫ ψ i = φ i ≫ ψ i :=
+      (Category.assoc (φ i) (f i) (g i ≫ ψ i)).trans (congrArg (φ i ≫ ·)
+        ((Category.assoc (f i) (g i) (ψ i)).symm.trans
+          ((congrArg (· ≫ ψ i) (hfg i)).trans (Category.id_comp (ψ i)))))
+    exact (congrArg (· * ε) (Finset.prod_congr rfl fun i _ ↦ hi i)).trans h
+  · choose ρ d hd hρ using hN ν hν Ν hΝ
+    exact ⟨_, @Nat.card_pos _ ⟨0⟩ _, pow_comp_eq_comp_of_deckNorm hν hΝ hd hρ⟩
+
+open CpExt in
+open scoped CategoryTheory.Obj in
+/-- **The geometric special fibres of the covers of one row split** (splitlocal.tex l.98–156, for
+one row). Let `K ⊆ ℂ_p` be finite over `k` such that `Aut(ℂ_p/K)` acts trivially on `T/p^b T`,
+and let `χ₀ : L → ℤ/p^b` be a row. There is a finite extension `E₀` of `k` such that for every
+finite extension `E ⊇ K, E₀` of `k` inside `ℂ_p` there is a finite list `Y` of abelian varieties
+of `p`-rank `0` over `κ̄_E` with the following property, for all `n ≥ b`, all rows `χ` of
+`A = L/p^b L ⊆ T_{b,n}` that restrict to `χ₀` on `L` and are selected by `W = T_mult + pL`, and
+all quotients `D_{χ,n} = C_n / rowSubgroup χ`. The Jacobian of `D_{χ,n}` has a good model `𝒟`
+over `O_E` whose geometric special fibre `𝒟₀` splits as `J_central × Π_i Y (l i)` (l.144–151):
+there are homomorphisms `φ_i : 𝒟₀ → Y (l i)` and `ψ_i : Y (l i) → 𝒟₀` and an endomorphism `ε` of
+`𝒟₀` (the projection to `J_central`) with `Σ_i ψ_i φ_i + ε = 1`. Moreover the central factor lies,
+up to isogeny, in the image of the norm `N = Σ_{t ∈ L_n} [t]` ("Pullback from `J_{Y_n}` on the
+special fibre has image the central factor", l.151–156): if `ν` over `K` has base change `N` and
+`Ν` extends `ν_E` to `𝒟`, then `ε [d] = Ν₀ ρ` for some `d > 0` and some endomorphism `ρ` of `𝒟₀`.
+
+Why it is true: `χ₀` kills `p^b L`; extended to `T_b` it gives one cyclic cover `D_χ → X`,
+defined over `K` (l.99–104), and `D_{χ,n} = D_χ ×_X Y_n` (l.106–113). Choose `E₀` giving a
+regular semistable model of `D_χ` that maps to the good model `𝒳` of `X` (l.115–123; Q. Liu,
+*Algebraic Geometry and Arithmetic Curves*, §10.3–10.4). Everything below is compatible with
+base change to a finite `E ⊇ E₀` (good models, their special fibres and the maps between them;
+`κ̄_E` is an algebraic closure of `κ̄_{E₀}`), and `Y` lists the Jacobians of the noncentral
+components of the model of `D_χ`, base changed to `κ̄_E`. If `χ` is selected, by §3 the geometric
+special fibre of that model is a tree with one central component, purely inseparable of degree
+`p^b` over `X_0`; the other components map to points and have Jacobians of `p`-rank `0`
+(l.125–134). Pulling back along the finite étale `𝒴_n → 𝒳` gives a regular semistable model of
+`D_{χ,n}` whose central component is one smooth curve, purely inseparable over `(Y_n)_0`, and
+whose noncentral trees are copies of those of `D_χ`, so its graph is a tree (l.136–146). Hence
+the Jacobian has good reduction, with special fibre the product of the Jacobians of the
+components (S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, §9.2, Example 8, and §9.5,
+Theorem 4). For `q : D_{χ,n} → Y_n` one has `N = |rowSubgroup χ| q^* q_*`, as
+`rowSubgroup χ ⊆ L_n` acts trivially on `D_{χ,n}`. On the special fibre `q^*` has image the
+central factor and `q_*` is onto (l.151–156), so `N₀` has image the central factor too, and
+`ε [d]` factors through `N₀` for some `d > 0` by Poincaré reducibility. The case `n = b` is
+included; for rows that are not selected the statement is vacuous.
+
+This needs further decomposition. -/
+theorem exists_specialFibre_splitting_row (K : IntermediateField k ℂ_[p])
+    [FiniteDimensional k K] {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) (z : X.Point K)
+    (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (hp : 2 * (ofTC 𝒥.J).dimNat < p)
+    (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap K ℂ_[p]))) (hf : 0 < 𝒢.jac.pRank p)
+    {b : ℕ} (hb : 1 ≤ b)
+    (hsplit : ∀ σ : ℂ_[p] ≃ₐ[K] ℂ_[p], ∀ t : tate 𝒥 ℂ_[p] p,
+      galoisTate 𝒥 p σ t - t ∈ ((p : ℤ_[p]) ^ b) • (⊤ : Submodule ℤ_[p] (tate 𝒥 ℂ_[p] p)))
+    (χ₀ : connected 𝒥 z 𝒢 (comap_padicComplexInt p) p →+ ZMod (p ^ b)) :
+    ∃ E₀ : IntermediateField k ℂ_[p], FiniteDimensional k E₀ ∧
+      ∀ (E : IntermediateField k ℂ_[p]) (_ : FiniteDimensional k E) (_ : Algebra K E)
+        (_ : IsScalarTower K E ℂ_[p]), E₀ ≤ E →
+      ∃ (t : ℕ)
+        (Y : Fin t → SAV.AbVar (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)))),
+        (∀ i (x : (Y i).Point (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)))),
+          p • x = 0 → x = 0) ∧
+        ∀ n, b ≤ n → ∀ χ : Row 𝒢 (comap_padicComplexInt p) p b n,
+          (∀ x : connected 𝒥 z 𝒢 (comap_padicComplexInt p) p,
+            χ ⟨(levelSubmodule 𝒥 z 𝒢 (comap_padicComplexInt p) p b n).mkQ x,
+              Submodule.mem_map_of_mem x.2⟩ = χ₀ x) →
+          RowCharacters.IsSelected (wSel 𝒢 (comap_padicComplexInt p) p b n
+            (Standard.multTate (ofTC 𝒥.J) (PadicComplexInt p) p ⊔
+              (p : ℤ_[p]) • connected 𝒥 z 𝒢 (comap_padicComplexInt p) p)) χ →
+          ∀ (qD : CoverQuotient 𝒥 z ℂ_[p] (p ^ n) (rowSubgroup χ))
+            (𝒥D : qD.curve.AbelJacobiSystem),
+          ∃ (𝒟 : (ofTC (𝒥D.J.baseChange E)).GoodModel (intSubring p E)) (r : ℕ)
+            (l : Fin r → Fin t) (φ : ∀ i, 𝒟.specialFibre ⟶ (Y (l i)).sch)
+            (ψ : ∀ i, (Y (l i)).sch ⟶ 𝒟.specialFibre) (ε : 𝒟.specialFibre ⟶ 𝒟.specialFibre),
+            (∀ i, IsMonHom (φ i)) ∧ (∀ i, IsMonHom (ψ i)) ∧ (∏ i, φ i ≫ ψ i) * ε = 𝟙 _ ∧
+            ∀ ν : AbelianVariety.End 𝒥D.J, AbelianVariety.End.baseChange 𝒥D.J ℂ_[p] ν =
+                deckNorm qD 𝒥D
+                  (subgroupOf 𝒥 p (connected 𝒥 z 𝒢 (comap_padicComplexInt p) p) n) →
+              ∀ Ν : 𝒟.sch ⟶ 𝒟.sch, 𝒟.IsExtension 𝒟
+                  (AbelianVariety.Hom.baseChange (AbelianVariety.End.toHom ν) E) Ν →
+                ∃ (ρ : 𝒟.specialFibre ⟶ 𝒟.specialFibre) (d : ℕ), 0 < d ∧
+                  ((𝟙 𝒟.specialFibre) ^ d) ≫ ε =
+                    ρ ≫ (Over.pullback (specialPoint (intSubring p E))).map Ν := by
+  sorry
+
 open CpExt in
 open scoped CategoryTheory.Obj in
 /-- **The geometric special fibres of the row covers split** (splitlocal.tex l.115–156). Let
@@ -948,7 +1173,11 @@ transformations of `D_{χ,n} → Y_n` come from those of `D_χ → X`; on the mo
 Restriction of line bundles to components commutes with pullback (l.154–156), so each `[t]`,
 `t ∈ L_n`, acts trivially on the factor `J_central`, and `N` acts on it as `[|L_n|]`.
 
-This needs further decomposition. -/
+Proof: from `exists_specialFibre_splitting_row` for each of the finitely many rows `L → ℤ/p^b`
+(`finite_addMonoidHom_connected`), over one `E` containing all their fields and with the lists `Y`
+concatenated; `ε [|L_n|] = Ν₀ ε` follows from `ε [d] = Ν₀ ρ` since `N² = |L_n| N`
+(`exists_finiteDimensional_forall_le`, `exists_fin_sigma` and
+`exists_splitting_of_exists_splitting`). -/
 theorem exists_specialFibre_splitting (K : IntermediateField k ℂ_[p]) [FiniteDimensional k K]
     {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) (z : X.Point K)
     (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (hp : 2 * (ofTC 𝒥.J).dimNat < p)
@@ -977,7 +1206,41 @@ theorem exists_specialFibre_splitting (K : IntermediateField k ℂ_[p]) [FiniteD
               𝒟.IsExtension 𝒟 (AbelianVariety.Hom.baseChange (AbelianVariety.End.toHom ν) E) Ν →
               ∃ m, 0 < m ∧ ((𝟙 𝒟.specialFibre) ^ m) ≫ ε =
                 ε ≫ (Over.pullback (specialPoint (intSubring p E))).map Ν := by
-  sorry
+  classical
+  -- `J[p^m](ℂ_p)` is finite, so there are finitely many rows `L → ℤ/p^b`
+  choose r₀ hr₀ using AV.tate_card (ofTC 𝒥.J) ℂ_[p] p
+  have hfin (m : ℕ) : Finite (Torsion 𝒥 ℂ_[p] (p ^ m)) :=
+    Nat.finite_of_card_ne_zero (by
+      rw [show Nat.card (Torsion 𝒥 ℂ_[p] (p ^ m)) = (p ^ m) ^ r₀ from hr₀ m]
+      exact pow_ne_zero _ (pow_ne_zero _ (Fact.out : p.Prime).ne_zero))
+  have := hfin b
+  have : Finite (connected 𝒥 z 𝒢 (comap_padicComplexInt p) p →+ ZMod (p ^ b)) :=
+    finite_addMonoidHom_connected
+  -- a field `E₀ χ₀` for each row `χ₀`, a common finite extension `E`, and one list `Y'`
+  choose E₀ hE₀ hrow using fun χ₀ ↦
+    exists_specialFibre_splitting_row p K 𝒥 z hg hp 𝒢 hf hb hsplit χ₀
+  choose E hE iKE hKE hE₀E using exists_finiteDimensional_forall_le K E₀ hE₀
+  choose t Y hY hS using fun χ₀ ↦ hrow χ₀ E hE iKE hKE (hE₀E χ₀)
+  choose T Y' c hcY hY' using exists_fin_sigma t Y
+  refine ⟨E, hE, iKE, hKE, T, Y', fun j ↦ ?_, fun n hn χ hχ qD 𝒥D ↦ ?_⟩
+  · choose a i h using hY' j
+    rw [h]
+    exact hY a i
+  -- the row `χ₀ : L → ℤ/p^b` of `χ`
+  have hχ' : ∃ χ₀ : connected 𝒥 z 𝒢 (comap_padicComplexInt p) p →+ ZMod (p ^ b),
+      ∀ x : connected 𝒥 z 𝒢 (comap_padicComplexInt p) p,
+        χ ⟨(levelSubmodule 𝒥 z 𝒢 (comap_padicComplexInt p) p b n).mkQ x,
+          Submodule.mem_map_of_mem x.2⟩ = χ₀ x := by
+    let π := LinearMap.codRestrict (connQuot 𝒢 (comap_padicComplexInt p) p b n)
+      ((levelSubmodule 𝒥 z 𝒢 (comap_padicComplexInt p) p b n).mkQ ∘ₗ
+        (connected 𝒥 z 𝒢 (comap_padicComplexInt p) p).subtype)
+      fun x ↦ Submodule.mem_map_of_mem x.2
+    refine ⟨χ.comp π.toAddMonoidHom, fun x ↦ ?_⟩
+    rw [AddMonoidHom.comp_apply]
+    rfl
+  choose χ₀ hχ₀ using hχ'
+  have := hfin n
+  exact exists_splitting_of_exists_splitting p (c χ₀) (hcY χ₀) (hS χ₀ n hn χ hχ₀ hχ qD 𝒥D)
 
 open CpExt in
 /-- **Piece 2: the special fibres of the row covers** (splitlocal.tex l.115–156 and l.179–181).

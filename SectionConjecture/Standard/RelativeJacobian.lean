@@ -1,4 +1,5 @@
 import SectionConjecture.AbelianVarieties.GoodReduction
+import SectionConjecture.Standard.RelativePicZero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Albanese
 
 /-!
@@ -46,12 +47,15 @@ point and every pointed map to an abelian variety is constant). On the fibre at 
 
 Searched Mathlib, TauCeti and openai/math. openai/math constructs Picard schemes and Abel maps
 of curves over a field (`OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes`, under the
-hypothesis class `PicCore.Picard`), not over a discrete valuation ring. This repository has only
-`SmoothProjCurve.HasGoodReduction.jacobian` (`Standard/ConnectedEtale.lean`), which gives a good
+hypothesis class `PicCore.Picard`), not over a discrete valuation ring. In this repository,
+`JacobianExistence.exists_good_picZero` (`Standard/RelativePicard.lean`) concerns the Picard
+scheme of the generic fibre and gives no compatible map on the special fibre, and
+`SmoothProjCurve.HasGoodReduction.jacobian` (`Standard/ConnectedEtale.lean`) gives a good
 model of the Jacobian but says nothing about the special fibre or the Abel map. Both come from
 `Pic⁰_{𝒳/O}`, but neither implies the other as stated: the present result needs a rational point
 (without one there is no Abel map), and it does not ask the isomorphisms `i`, `i₀` to respect
-the group laws, which the application (`LocalCover.exists_closedFibre_abel`) does not need. -/
+the group laws, which the application (`LocalCover.exists_closedFibre_abel`) does not need.
+Proof: from `exists_picZero_abelianScheme` and `existsUnique_comp_eq_of_abelFamily`. -/
 theorem SmoothProjCurve.GoodModel.exists_relativeJacobian [IsDiscreteValuationRing O]
     {X : SmoothProjCurve k} (𝒳 : X.GoodModel O) (x : 𝟙_ (Over (Spec (.of k))) ⟶ X.toOver) :
     ∃ (𝒥𝒳 : Over (Spec (.of O))) (_ : GrpObj 𝒥𝒳) (_ : IsCommMonObj 𝒥𝒳) (_ : IsProper 𝒥𝒳.hom)
@@ -70,6 +74,19 @@ theorem SmoothProjCurve.GoodModel.exists_relativeJacobian [IsDiscreteValuationRi
             (algebraMap O (IsLocalRing.ResidueField O))))).map a ≫ i₀.hom) /
           (toUnit _ ≫ x₀ ≫ (Over.pullback (Spec.map (CommRingCat.ofHom
             (algebraMap O (IsLocalRing.ResidueField O))))).map a ≫ i₀.hom)) := by
-  sorry
+  let 𝒳S : SFT (Spec (.of O)) := { X := 𝒳.sch.left, π := 𝒳.sch.hom, sft := {} }
+  have : Smooth 𝒳S.π := 𝒳.smooth
+  have : IsProper 𝒳S.π := 𝒳.proper
+  have : GeometricallyConnected 𝒳S.π := 𝒳.geometricallyConnected
+  obtain ⟨l, hl⟩ := 𝒳.exists_section x
+  obtain ⟨𝒥, a, hp, hs, hc, H⟩ :=
+    JacobianExistence.exists_picZero_abelianScheme 𝒳S 𝒳.rdim_eq_one ⟨l, hl⟩
+  obtain ⟨P, i, hP⟩ := JacobianExistence.exists_isAlbanese_fibre 𝒳S 𝒳.rdim_eq_one ⟨l, hl⟩ 𝒥 a
+    (algebraMap O k) (H k (algebraMap O k))
+  obtain ⟨P₀, i₀, hP₀⟩ := JacobianExistence.exists_isAlbanese_fibre 𝒳S 𝒳.rdim_eq_one ⟨l, hl⟩
+    𝒥 a (algebraMap O (IsLocalRing.ResidueField O))
+    (H _ (algebraMap O (IsLocalRing.ResidueField O)))
+  exact ⟨𝒥.over, inferInstance, inferInstance, hp, hs, hc, Over.homMk a.hom a.over, P, i, P₀, i₀,
+    hP, hP₀⟩
 
 end SectionConjecture

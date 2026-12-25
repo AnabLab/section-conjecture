@@ -13,7 +13,10 @@ used to combine them, with the merged budget:
 * `Stored.one`, `Stored.inv`: the identity and inverses;
 * `Stored.mul`: products on the same ports;
 * `Stored.kron`: Kronecker products on the product of the ports;
-* `Stored.reindex`: reindexing the ports along a bijection.
+* `Stored.reindex`: reindexing the ports along a bijection;
+* `Stored.kron_one`, `Stored.one_kron`, `Stored.reindex_kron_one`: a stored gate on one register,
+  the identity on the others, keeps its budget (as for the ordinary factors wired into the scalar
+  register).
 
 Each follows from the corresponding law of openai/math's `GrowthBudget.Carries`
 (`ArithmeticTests/ProductBudget.lean`) for the descended gates, since carrying a gate along `φ`
@@ -72,6 +75,25 @@ theorem kron {h : Air J qbar Y} (hg : Stored φ s g) (hh : Stored φ t h) :
 theorem reindex (hg : Stored φ s g) (d : X ≃ Y) : Stored φ s (glReindex d g) := by
   rw [← hg.upU_downU, ← upU_glReindex]
   exact of_carries (hg.carries.reindex d)
+
+/-- A stored gate, tensored with the identity on another register, is stored for the same
+budget. -/
+theorem kron_one (hg : Stored φ s g) : Stored φ s (glTens (g, (1 : Air J qbar Y))) := by
+  have := hg.kron (Stored.one (s := 0) (X := Y))
+  rwa [GrowthBudget.merge_zero] at this
+
+/-- The identity on a register, tensored with a stored gate, is stored for the budget of the
+gate. -/
+theorem one_kron {h : Air J qbar Y} (hh : Stored φ s h) :
+    Stored φ s (glTens ((1 : Air J qbar X), h)) := by
+  have := (Stored.one (s := 0) (X := X)).kron hh
+  rwa [GrowthBudget.zero_merge] at this
+
+/-- **A stored gate wired into one register**: the gate on `X`, the identity on `Y`, reindexed
+to the ports `Z` along `d`, is stored for the budget of the gate. -/
+theorem reindex_kron_one {Z : Type} [Fintype Z] [DecidableEq Z] (hg : Stored φ s g)
+    (d : X × Y ≃ Z) : Stored φ s (glReindex d (glTens (g, (1 : Air J qbar Y)))) :=
+  hg.kron_one.reindex d
 
 end Stored
 
