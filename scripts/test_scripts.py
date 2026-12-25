@@ -694,6 +694,7 @@ class Gate(unittest.TestCase):
                 "commits": {"nodes": [{"commit": {"status": status, "statusCheckRollup": {"contexts": {
                     "nodes": [{}] + [{"name": c, "conclusion": r} for c, r in checks]}}}}]}})
         early, late = "2026-01-01T11:00:00Z", "2026-01-01T13:00:00Z"
+        before = "2026-01-01T11:59:59Z"
         out = "\n".join([
             node(1), node(2, draft=True), node(3, state="PENDING"),
             node(4, state="PENDING", checks=[("proof-only", "SUCCESS")]),
@@ -702,15 +703,22 @@ class Gate(unittest.TestCase):
             node(7, state="SUCCESS"), node(8, state="PENDING"), node(9, state="PENDING"),
             node(10, state="PENDING", reviews=[("APPROVED", late, "h10")]),
             node(11, state="PENDING", reviews=[("APPROVED", early, "h11"), ("APPROVED", late, "old"),
-                                               ("COMMENTED", late, "h11")])])
+                                               ("COMMENTED", late, "h11")]),
+            # Verdicts from the second before the status, which a run posted that hadn't seen them.
+            node(12, state="PENDING"), node(13, state="FAILURE"), node(14, state="SUCCESS"),
+            node(15, state="SUCCESS"),
+            node(16, state="PENDING", reviews=[("APPROVED", before, "h16")])])
 
-        def comment(head, when):
-            return {"updated_at": when, "body": f'x <!-- sc-review:v1 {{"head":"{head}"}} -->'}
+        def comment(head, when, verdict="approve"):
+            return {"updated_at": when,
+                    "body": f'x <!-- sc-review:v1 {{"head":"{head}","verdict":"{verdict}"}} -->'}
         comments = [comment("h7", late), comment("h8", early), comment("old", late),
+                    comment("h12", before), comment("h13", before, "request_changes"),
+                    comment("h14", before), comment("h15", before, "request_changes"),
                     {"updated_at": late, "body": 'no verdict, "head":"h9"'}, {"updated_at": late, "body": None}]
         with mock.patch.object(gate, "gh", lambda *a: out), \
                 mock.patch.object(gate, "lines", lambda path: comments):
-            self.assertEqual(gate.selected(["--changed"]), [1, 4, 7, 10])
+            self.assertEqual(gate.selected(["--changed"]), [1, 4, 7, 10, 12, 15, 16])
 
 
 class Stale(unittest.TestCase):
@@ -802,6 +810,27 @@ class Enqueue(unittest.TestCase):
                        {"mergeQueueEntry": {"position": 2}},
                        {"author": {"login": "eve", "__typename": "User"}}):
                 self.assertTrue(enqueue.skip_reason(self.pr(**kw)), kw)
+
+    def test_change_request(self):
+        def pr(state, at, queued=False, removed=()):
+            nodes = [{"name": "build", "conclusion": "SUCCESS", "completedAt": "2026-01-01T12:00:00Z"},
+                     {"context": "review", "state": state, "createdAt": at}]
+            return self.pr(id="ID", mergeQueueEntry={"position": 1} if queued else None,
+                           commits={"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": nodes}}}}]},
+                           timelineItems={"nodes": [{"createdAt": t, "reason": r} for t, r in removed]})
+        out = ("2026-01-01T14:00:00Z", "manual")
+        with mock.patch.object(gate, "trusted", lambda l: True):
+            self.assertIn("changes", enqueue.skip_reason(pr("FAILURE", "2026-01-01T13:00:00Z")))
+            self.assertTrue(enqueue.skip_reason(pr("SUCCESS", "2026-01-01T13:00:00Z", removed=[out])))
+            self.assertIsNone(enqueue.skip_reason(pr("SUCCESS", "2026-01-01T15:00:00Z", removed=[out])))
+            failed = ("2026-01-01T14:00:00Z", "failed_checks")
+            self.assertTrue(enqueue.skip_reason(pr("SUCCESS", "2026-01-01T15:00:00Z", removed=[failed])))
+            for state, argv, calls in (("FAILURE", [], 1), ("FAILURE", ["--dry-run"], 0), ("SUCCESS", [], 0)):
+                with mock.patch.object(enqueue, "pulls", lambda: [pr(state, "2026-01-01T13:00:00Z", True)]), \
+                        mock.patch.object(gate, "gh") as gh, mock.patch("builtins.print"):
+                    self.assertEqual(enqueue.main(argv), 0)
+                    self.assertEqual(gh.call_count, calls, (state, argv))
+                    self.assertTrue(all("dequeuePullRequest" in str(c) for c in gh.call_args_list))
 
     def test_rank(self):
         def pr(number, title, closes=(), build="2026-01-01T12:00:00Z"):
