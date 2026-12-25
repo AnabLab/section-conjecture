@@ -5,4 +5,5 @@ SectionConjecture.PartI.eq_of_abelRelation
 # Also list a goal here when changing it on main directly: until CI has published
 # the new state of main, the merge queue compares with the old one and would fail.
 # One fully qualified name per line.
+SectionConjecture.Standard.rat_cup_inflation_eq_zero_of_restriction_eq_zero
 SectionConjecture.Standard.eq_zero_of_nsmul_eq_zero_of_frobeniusBound
