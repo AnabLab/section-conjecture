@@ -55,3 +55,28 @@ At 2 and 1 as *centres* all powers of the moving root have integral relative Tay
 Insert the taps of pogate 20–58. Move a permutation to the zero leg and to its induced permutations at all taps, transposing the mode matrix onto the zero leg. The join with its image costs at most the cloud width times $\log(1+\#\Gamma)$. This tends to zero in the cloud limit. Projection to the original branch supplies the opposite bound. Repeat with the inverse. Both first moments of the relative law vanish and hence so does the distance. Thus $D$ drops out of these four reference distances in the cloud limit. This is weaker than asserting equality of finite volumes at each cloud index.
 
 For the earlier ordinary steps the arc and common endpoints at $p$ coincide. The common right factors cancel as above and each intermediate label change cancels against the next. Roots at the identity are 1 and the chosen generator is common. The surviving map on $D_S$ is $P(Z)\mapsto\chi^R P(\chi Z-v)$. The identical $y'$ roots and generator give the same map on $D_M$ by the [marked fibre argument](Proof-MarkedFibres.md). This preserves the coefficient diagonal and carries the short evaluation condition to the requested one. The last gates $D_e J_e b_{e,\gamma}$ appear only on the positive row. The internal negative comparison requires the reindexed markings directly. The positive $H$ comparison uses the separate pointwise estimate, since $H$ need not be fixed.
+
+## Pure logarithm steps at variable endpoints
+
+Here are two useful checks for the unmarked steps in trchoice 61–88 and pocode 433–452. Take $N$ a power of two, $D=D_{\rm Tay}$. The endpoint one uses the root 1. There are two different cases at the other end.
+
+* For a variable $X_a$ with root order $e_a$, choose $N\mid e_a$ and use the Laurent monomial of index $r=e_a/N$ in its root coordinate. Its $N$-th power is $X_a$. Both this monomial and its inverse converge off zero. The inverse has a negative exponent. One cannot use a lemma requiring nonnegative exponents for both. A pole allowance $Nr+2De_a$ in root indices is $1+2D$ in the original variable. This is before the change of variables of trchoice 166–207. After that change the numerator of the same root index is unchanged and the denominator is $d_a e_a$.
+* For $u-t$ with $u=1+\theta\ne0$, take $\rho^N=u$. The root $\rho(1-t/u)^{1/N}$ and its inverse have nonnegative exponents. See [midCentre](../SectionConjecture/LogBound/ArcGates/Final.lean) for the two support assertions and [bill_wMidRoot](../SectionConjecture/LogBound/ArcGates/Mid.lean) for the coefficient bounds. At the chosen prime the binomial series and its inverse converge at $t=\theta$, since $|\theta|<1$, $|u|=1$ and $p\nmid N$. At infinity take $|t|<|u|$, available eventually for all conjugates of the fixed data.
+
+**Convergence criterion.** Suppose there are no marked monomials. For a unit $\gamma$ in the Laurent series ring, [ArcRootsConverge](../SectionConjecture/LogBound/ArcGates/FrameEval.lean) is equivalent to absolute convergence of $\gamma$ and $\gamma^{-1}$ in the base variables at the given tuple. Necessity is [evaluation of the constant slices](../SectionConjecture/LogBound/ArcGates/Transition.lean). For sufficiency, the expanded root and its inverse are
+
+$$
+ \gamma(1+y)^{1/N},\qquad \gamma^{-1}(1+y)^{-1/N}.
+$$
+
+For every nonnegative order in the formal Taylor variable $y$, a slice is a constant times one of the two base series. All negative slices are zero. The sheet and marked-monomial conditions have empty domains. Equivalently, use the unit-centre case for the two binomials and multiply in the ring of series with absolutely convergent slices using [zAt_val and zAt_inv_val](../SectionConjecture/LogBound/ArcGates/Centre.lean). No evaluation of the entire Taylor series at a nonzero displacement is required. This argument would leave genuine sheet conditions for a nonempty code.
+
+**One bound for both directions of the series-unit step.** For a place and embedding $\sigma$, write $I=\mathbf{1}_{v=\infty}$, $w=\operatorname{wild}(v,N)$, $x=\log\|\sigma u\|$, and $L=|x|$. Here $w=1$ at infinity and $w=-\log|N|_v$ at finite places. Use slope $10w+L$ in $t$. The two offsets at the variable end are $b_\pm=(\pm x+I)/N$ and at the constant end they are zero. Choose the auxiliary slope $10w$ in $y$.
+
+In [arcGateCost](../SectionConjecture/LogBound/ArcGates/Gate.lean) the empty frame costs zero. The two [zCost](../SectionConjecture/LogBound/ArcGates/Frame.lean) terms sum to at most $L+3I$, since $N\max(0,b_\pm+I/N)\le L+2I$. Each translation costs at most $w+I\log N$. The gap term uses $Nb_\pm$ and is at most $L+(1+\log 2)I$, since $\log(1+\exp a)\le\max(a,0)+\log 2$. The other positive part is at most $L+I$. Thus a single offset for the gate and its inverse is
+
+$$
+ (2+20D)w+(1+2D)L+\big(3+2\log N+(9+\log 2)D\big)I .
+$$
+
+In normalized sums over places and embeddings the respective totals for $w,L,I$ are $1+\log N,2h(u),1$ by the product formula. This proves the required $O((1+D)(1+\log N+h(u)))$ estimate uniformly after field extension. At the designated odd prime all three terms vanish. The paper uses this vanishing at the selected place. If a common zero slope for this factor at every place above $p$ is convenient, in trperiod 775–777 one can initially raise the generator of the principal ideal power to a multiple of the orders of the other residue-field unit groups above $p$. It still generates a power of the same prime ideal and now $1+\theta$ reduces to 2 at all the other places above $p$. Make any such choice before fixing the arc and its precision.
