@@ -102,10 +102,10 @@ def h2MuEquivZMod (hn : IsUnit (n : F)) :
     (NeZero.pos_of_neZero_natCast F) hf hr hu.choose_spec).symm
 
 /-- **The normalized local invariant on explicit `H²(G_F, μₙ)`** (`KummerCoeff F n`), for `n`
-invertible in `F`, obtained by composing `h2MuEquivZMod` with `galRepOfModuleH2Equiv`. -/
+invertible in `F`, obtained by composing `h2MuEquivZMod` with `muNRepH2Equiv`. -/
 def explicitH2MuEquivZMod (hn : IsUnit (n : F)) :
     ContCohomology.H2 (AbsoluteGaloisGroup F) (KummerCoeff F n) ≃+ ZMod n :=
-  (galRepOfModuleH2Equiv (ZMod n) F (KummerCoeff F n)).trans (h2MuEquivZMod F hn)
+  (muNRepH2Equiv n F).trans (h2MuEquivZMod F hn)
 
 /-! ### Coefficients identified with roots of unity -/
 
