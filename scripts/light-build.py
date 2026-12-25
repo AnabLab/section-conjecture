@@ -5,9 +5,9 @@
     scripts/light-build.py verify MAIN_DIR PART_DIR CHECK_DIR
 
 Most of the compiling for a pull request used to be for files that only import what it changes,
-and the merge queue compiles them again. If a pull request only adds proofs, they hardly ever
-break. So CI compiles the changed files and what they import, and leaves the others to the merge
-queue, which always compiles and checks the whole project before anything lands. There,
+and the merge queue compiles them again. If a pull request only adds proofs or open goals, they
+hardly ever break. So CI compiles the changed files and what they import, and leaves the others to
+the merge queue, which always compiles and checks the whole project before anything lands. There,
 scripts/queue-compare.py also finds out whether another file says something else now.
 
 `plan` decides from the changed files, and from what the merge queue has found out about this pull
@@ -15,9 +15,8 @@ request before (GITHUB_REF, `gh`). It prints the modules to compile, and writes 
 what CI on main published (MAIN_DIR: decls.lock, tasks.lock, main.sha), restricted to the modules
 that will be loaded, so that scripts/check.sh and scripts/classify-pr.py can compare with it.
 `verify` decides again after the checks (CHECK_DIR is .lake/check): every declaration of main in
-the loaded modules must still be there and say the same, there may be no new open goal, and no
-new name may exist elsewhere. If the answer is no, CI builds everything, as it does in the merge
-queue. Anything unclear is a no.
+the loaded modules must still be there and say the same, and no new name may exist elsewhere. If
+the answer is no, CI builds everything, as it does in the merge queue. Anything unclear is a no.
 
 Run in a checkout of the pull request's merge commit (HEAD^1 is main). With GITHUB_OUTPUT set,
 `plan` writes modules=..., and `verify` enough=true|false. Both always exit 0.
@@ -105,14 +104,15 @@ def restrict(main_dir, part_dir, loaded):
         out.writelines(line for line in f if line.split() and line.split()[0] in names)
 
 
-def objections(why, base, pr, loaded, moved=frozenset()):
+def objections(why, base, pr, changes, loaded, moved=frozenset()):
     """Why the light build isn't enough. `why`: why the pull request needs a review, according to
-    scripts/classify-pr.py; reviewers should see the result of a full build. `base`, `pr`: the
-    declarations of main and of the light build."""
-    out = list(why)
-    for name in pr:
+    scripts/classify-pr.py. A new open goal needs one, but breaks other files as rarely as a new
+    proof. `base`, `pr`: the declarations of main and of the light build. `changes`: the modules
+    that the pull request changes; main itself has a few theorems twice, in different modules."""
+    out = [w for w in why if not w.startswith("adds the open goal ")]
+    for name, (here, *_) in pr.items():
         module = base.get(name, ("",))[0]
-        if module and module not in loaded and module not in moved:
+        if here in changes and module and module not in loaded and module not in moved:
             out.append(f"declares {name}, which {module} declares too")
     return out
 
@@ -136,7 +136,7 @@ def verify(main_dir, part_dir, check_dir):
     loaded = closure(load("extra-cache").project(), modules)
     why, moved = classify.compare(part_dir, check_dir)
     why = objections(why, classify.read_decls(os.path.join(main_dir, "decls.lock")),
-                     classify.read_decls(os.path.join(check_dir, "decls.lock")), loaded,
+                     classify.read_decls(os.path.join(check_dir, "decls.lock")), set(modules), loaded,
                      {classify.module(f) for f in moved if f.endswith(".lean")})
     if why:
         print("Now a full build, because this pull request")
