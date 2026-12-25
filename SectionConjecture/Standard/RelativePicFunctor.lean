@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.JacobiInversion
+import SectionConjecture.Standard.PicZeroProper
 import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.Neutral
 import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.Degree
 import OAI.AlgebraicGeometry.FunctionFieldBSD.IntersectionTheory.Marked
@@ -26,6 +27,9 @@ openai/math's `PicCore.Neutral`, `PicCore.Based` and `PicCore.RepresentsZero`.
   (`RelPic.RepresentsZero.geometricallyConnected`). Properness follows from Jacobi inversion on
   the geometric fibres (`RelPic.RepresentsZero.exists_sum_abel`): a sum map from a fibre power
   of `𝒳` onto `𝒥` (`RelPic.sumMap`) is surjective.
+
+The imports make `over` a keyword (see `Standard/PicZeroProper.lean`), so `RelPic.over` is written
+`«over»` here.
 -/
 
 noncomputable section
@@ -73,10 +77,10 @@ variable {S : Scheme.{0}} (𝒳 : SFT S) {T U V : Over S}
 abbrev Lines (T : Over S) := (pullback 𝒳.π T.hom).Pic
 
 /-- An `S`-scheme of finite type as a parameter scheme. -/
-abbrev over (A : SFT S) : Over S := Over.mk A.π
+abbrev «over» (A : SFT S) : Over S := Over.mk A.π
 
 /-- A morphism of `S`-schemes of finite type as a morphism of parameter schemes. -/
-abbrev toOver {A B : SFT S} (f : A ⟶ B) : over A ⟶ over B :=
+abbrev toOver {A B : SFT S} (f : A ⟶ B) : «over» A ⟶ «over» B :=
   Over.homMk f.hom f.over
 
 /-- The map `𝒳 ×_S T → 𝒳 ×_S U` induced by `f : T → U`. -/
@@ -167,11 +171,11 @@ lemma based_normalize (L : Lines 𝒳 T) : Based 𝒳 s (normalize 𝒳 s L) := 
 family `P` on `𝒳 ×_S 𝒥`, represents the functor of families of line bundles on `𝒳` that are
 algebraically trivial on geometric fibres and trivial along `s`: such a family on `𝒳 ×_S T` is
 the pullback of `P` along a unique `T → 𝒥`, and the group law of `𝒥` is the tensor product. -/
-structure RepresentsZero (𝒥 : AGp S) (P : Lines 𝒳 (over 𝒥.alg)) : Prop where
+structure RepresentsZero (𝒥 : AGp S) (P : Lines 𝒳 («over» 𝒥.alg)) : Prop where
   neutral : Neutral 𝒳 P
   based : Based 𝒳 s P
   universal {T : Over S} (L : Lines 𝒳 T) :
-    Neutral 𝒳 L → Based 𝒳 s L → ∃! f : T ⟶ over 𝒥.alg, specializeLine 𝒳 f P = L
+    Neutral 𝒳 L → Based 𝒳 s L → ∃! f : T ⟶ «over» 𝒥.alg, specializeLine 𝒳 f P = L
   add : specializeLine 𝒳 (toOver 𝒥.addHom) P =
     specializeLine 𝒳 (toOver (SFT.fst 𝒥.alg 𝒥.alg)) P +
       specializeLine 𝒳 (toOver (SFT.snd 𝒥.alg 𝒥.alg)) P
@@ -285,16 +289,16 @@ variable {𝒳} {L : Type} [Field L] {u : Sp L ⟶ S} {Y : SchFT L} {T' : Over (
 
 /-- The map `B → A` of a base change to `L`, as a map of parameter schemes over `S`. -/
 abbrev cartParam {A : SFT S} {B : SchFT L} (d : SFT.Cart u B A) :
-    down u (PicCore.over B) ⟶ over A :=
+    down u (PicCore.over B) ⟶ «over» A :=
   Over.homMk d.hom d.over
 
 /-- The base change of a family on `𝒳 ×_S A` to a family on `Y ×_L B`. -/
 def baseLine (c : SFT.Cart u Y 𝒳) {A : SFT S} {B : SchFT L} (d : SFT.Cart u B A)
-    (P : Lines 𝒳 (over A)) : PicCore.Lines Y (PicCore.over B) :=
+    (P : Lines 𝒳 («over» A)) : PicCore.Lines Y (PicCore.over B) :=
   promote c _ (specializeLine 𝒳 (cartParam d) P)
 
 lemma specialize_baseLine (c : SFT.Cart u Y 𝒳) {A : SFT S} {B : SchFT L}
-    (d : SFT.Cart u B A) (g : T' ⟶ PicCore.over B) (P : Lines 𝒳 (over A)) :
+    (d : SFT.Cart u B A) (g : T' ⟶ PicCore.over B) (P : Lines 𝒳 («over» A)) :
     PicCore.specializeLine Y g (baseLine c d P) =
       promote c T' (specializeLine 𝒳 (downMap u g ≫ cartParam d) P) := by
   rw [baseLine, specialize_promote, specializeLine_specializeLine]
@@ -304,7 +308,7 @@ lemma specialize_baseLine (c : SFT.Cart u Y 𝒳) {A : SFT S} {B : SchFT L}
 base change of `P`, represents the rigidified `Pic⁰` of the fibre `Y = 𝒳_L` (in the sense of
 openai/math's `PicCore.RepresentsZero`): an `L`-scheme is an `S`-scheme, and `L`-maps to `D`
 are `S`-maps to `𝒥`. -/
-theorem RepresentsZero.baseChange {𝒥 : AGp S} {D : AGp (Sp L)} {P : Lines 𝒳 (over 𝒥.alg)}
+theorem RepresentsZero.baseChange {𝒥 : AGp S} {D : AGp (Sp L)} {P : Lines 𝒳 («over» 𝒥.alg)}
     (r : RepresentsZero 𝒳 s 𝒥 P) (c : SFT.Cart u Y 𝒳) (d : AGp.Cart u D 𝒥)
     {y : PicCore.star L ⟶ Y} (hy : y.hom ≫ c.hom = u ≫ s.hom) :
     PicCore.RepresentsZero Y y D (baseLine c d.alg P) where
@@ -376,13 +380,13 @@ variable {𝒳}
 `O(Δ − s × 𝒳 − 𝒳 × s)` on `𝒳 ×_S 𝒳`, the second factor being the parameter, where `O(Δ)` is
 the line bundle with a regular section cutting out the diagonal (`Scheme.Hom.cut_diagonal`).
 Over a field it is `JacobianExistence.abelFamily` (`Standard/RelativePicZero.lean`). -/
-def abelFamily [Smooth 𝒳.π] (hd : ∀ z, 𝒳.π.rdim z = 1) : Lines 𝒳 (over 𝒳) :=
-  let F : Lines 𝒳 (over 𝒳) := Scheme.pic _ (𝒳.π.cut_diagonal hd).choose
+def abelFamily [Smooth 𝒳.π] (hd : ∀ z, 𝒳.π.rdim z = 1) : Lines 𝒳 («over» 𝒳) :=
+  let F : Lines 𝒳 («over» 𝒳) := Scheme.pic _ (𝒳.π.cut_diagonal hd).choose
   normalize 𝒳 s (F - specializeLine 𝒳 (toOver (𝒳.toBase ≫ s)) F)
 
 /-- The map `X' ×_K X' → 𝒳 ×_S 𝒳` for a base change `X'` of `𝒳` to a field `K`. -/
 def pairMap {K : Type} [Field K] {i : Sp K ⟶ S} {X' : SchFT K} (c : SFT.Cart i X' 𝒳) :
-    pullback X'.π (PicCore.over X').hom ⟶ pullback 𝒳.π (over 𝒳).hom :=
+    pullback X'.π (PicCore.over X').hom ⟶ pullback 𝒳.π («over» 𝒳).hom :=
   pullback.lift (pullback.fst _ _ ≫ c.hom) (pullback.snd _ _ ≫ c.hom) (by
     simp only [Category.assoc, SFT.Cart.over]
     exact (pullback.condition_assoc (f := X'.π) (g := (PicCore.over X').hom) i).trans
@@ -407,7 +411,7 @@ def pairMap {K : Type} [Field K] {i : Sp K ⟶ S} {X' : SchFT K} (c : SFT.Cart i
 /-- Restricting a family on `𝒳 ×_S 𝒳` to a fibre `𝒳_K × 𝒳_K` and then to `𝒳_K × {y}` is
 restricting it along the point of `𝒳` below `y`. -/
 lemma fiberObj_pairMap {K : Type} [Field K] {i : Sp K ⟶ S}
-    (y : PicCore.star K ⟶ 𝒳.baseChange i) (t : Over.mk i ⟶ over 𝒳)
+    (y : PicCore.star K ⟶ 𝒳.baseChange i) (t : Over.mk i ⟶ «over» 𝒳)
     (ht : y.hom ≫ (𝒳.cart i).hom = t.left) :
     PicCore.fiberObj (SFT.Cart.id (𝒳.baseChange i)) (PicCore.toOver y) ≫ pairMap (𝒳.cart i) =
       changeParam 𝒳 t := by
@@ -426,7 +430,7 @@ lemma neutral_abelFamily [Smooth 𝒳.π] [GeometricallyConnected 𝒳.π]
   let c := 𝒳.cart i
   have : ConnectedSpace (𝒳.baseChange i).X :=
     GeometricallyConnected.geometrically_connectedSpace i _ _ c.pb
-  let F : Lines 𝒳 (over 𝒳) := Scheme.pic _ (𝒳.π.cut_diagonal hd).choose
+  let F : Lines 𝒳 («over» 𝒳) := Scheme.pic _ (𝒳.π.cut_diagonal hd).choose
   let G : PicCore.Lines (𝒳.baseChange i) (PicCore.over (𝒳.baseChange i)) :=
     (pairMap c).picMap F
   have hw : t.left ≫ 𝒳.π = i := Over.w t
@@ -458,7 +462,7 @@ lemma neutral_abelFamily [Smooth 𝒳.π] [GeometricallyConnected 𝒳.π]
 curve `𝒳 → S` with geometrically connected fibres, the Abel family is the pullback of `P` along a
 map `a : 𝒳 → 𝒥`, the Abel map `x ↦ [x − s]`. -/
 theorem exists_abelMap [Smooth 𝒳.π] [GeometricallyConnected 𝒳.π] (hd : ∀ z, 𝒳.π.rdim z = 1)
-    {𝒥 : AGp S} {P : Lines 𝒳 (over 𝒥.alg)} (r : RepresentsZero 𝒳 s 𝒥 P) :
+    {𝒥 : AGp S} {P : Lines 𝒳 («over» 𝒥.alg)} (r : RepresentsZero 𝒳 s 𝒥 P) :
     ∃ a : 𝒳 ⟶ 𝒥.alg, specializeLine 𝒳 (toOver a) P = abelFamily s hd := by
   obtain ⟨f, hf, -⟩ := r.universal _ (neutral_abelFamily s hd) (based_normalize _ _ _)
   exact ⟨⟨f.left, Over.w f⟩, hf⟩
@@ -471,7 +475,7 @@ section AbelBaseChange
 
 variable {𝒳} {L : Type} [Field L] {u : Sp L ⟶ S} {Y : SchFT L}
 
-lemma baseLine_eq_pairMap (c : SFT.Cart u Y 𝒳) (N : Lines 𝒳 (over 𝒳)) :
+lemma baseLine_eq_pairMap (c : SFT.Cart u Y 𝒳) (N : Lines 𝒳 («over» 𝒳)) :
     baseLine c c N = (pairMap c).picMap N := by
   rw [baseLine, promote_apply, specializeLine, Scheme.Hom.picMap_picMap]
   congr 2
@@ -482,7 +486,7 @@ lemma baseLine_eq_pairMap (c : SFT.Cart u Y 𝒳) (N : Lines 𝒳 (over 𝒳)) :
 
 lemma specialize_baseLine_toOver (c : SFT.Cart u Y 𝒳) {A : SFT S} {B : SchFT L}
     (d : SFT.Cart u B A) {a : 𝒳 ⟶ A} {a' : Y ⟶ B} (h : c.Comm d a' a)
-    (P : Lines 𝒳 (over A)) :
+    (P : Lines 𝒳 («over» A)) :
     PicCore.specializeLine Y (PicCore.toOver a') (baseLine c d P) =
       baseLine c c (specializeLine 𝒳 (toOver a) P) := by
   rw [specialize_baseLine, baseLine, specializeLine_specializeLine,
@@ -506,7 +510,7 @@ lemma isPullback_diagonal (c : SFT.Cart u Y 𝒳) :
     · simp [e₃]
 
 lemma pairMap_normalize (c : SFT.Cart u Y 𝒳) {y : PicCore.star L ⟶ Y}
-    (hy : y.hom ≫ c.hom = u ≫ s.hom) (N : Lines 𝒳 (over 𝒳)) :
+    (hy : y.hom ≫ c.hom = u ≫ s.hom) (N : Lines 𝒳 («over» 𝒳)) :
     (pairMap c).picMap (normalize 𝒳 s N) = PicCore.normalize y ((pairMap c).picMap N) := by
   have h₁ : PicCore.atBase y ((pairMap c).picMap N) = c.hom.picMap (atBase 𝒳 s N) := by
     simp only [PicCore.atBase, atBase, Scheme.Hom.picMap_picMap]
@@ -520,14 +524,14 @@ lemma pairMap_normalize (c : SFT.Cart u Y 𝒳) {y : PicCore.star L ⟶ Y}
         sliceLeft_snd]
       exact (Category.comp_id _).symm
   have h₂ (M : (𝒳.X).Pic) :
-      (pairMap c).picMap (twist 𝒳 (T := over 𝒳) M) = PicCore.twist Y (c.hom.picMap M) := by
+      (pairMap c).picMap (twist 𝒳 (T := «over» 𝒳) M) = PicCore.twist Y (c.hom.picMap M) := by
     simp only [twist, PicCore.twist, Scheme.Hom.picMap_picMap]
     congr 2
     exact pairMap_snd c
   rw [normalize_apply, map_sub, h₂, PicCore.normalize_apply, h₁]
 
 lemma pairMap_specialize (c : SFT.Cart u Y 𝒳) {y : PicCore.star L ⟶ Y}
-    (hy : y.hom ≫ c.hom = u ≫ s.hom) (N : Lines 𝒳 (over 𝒳)) :
+    (hy : y.hom ≫ c.hom = u ≫ s.hom) (N : Lines 𝒳 («over» 𝒳)) :
     (pairMap c).picMap (specializeLine 𝒳 (toOver (𝒳.toBase ≫ s)) N) =
       PicCore.specializeLine Y (PicCore.toOver (Y.toBase ≫ y)) ((pairMap c).picMap N) := by
   simp only [specializeLine, PicCore.specializeLine, Scheme.Hom.picMap_picMap]
@@ -614,7 +618,7 @@ is discussed on the issue of `exists_representsZero_abelianScheme`. -/
 theorem exists_representsZero {R : Type} [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] (𝒳 : SFT (Spec (.of R))) [Smooth 𝒳.π] [IsProper 𝒳.π]
     [GeometricallyConnected 𝒳.π] (hd : ∀ z, 𝒳.π.rdim z = 1) (s : SFT.base _ ⟶ 𝒳) :
-    ∃ (𝒥 : AGp (Spec (.of R))) (P : Lines 𝒳 (over 𝒥.alg)), RepresentsZero 𝒳 s 𝒥 P := by
+    ∃ (𝒥 : AGp (Spec (.of R))) (P : Lines 𝒳 («over» 𝒥.alg)), RepresentsZero 𝒳 s 𝒥 P := by
   sorry
 
 /-- **Standard result.** Let `𝒳` be a proper flat scheme over a discrete valuation ring `R` whose
@@ -637,7 +641,7 @@ bundles over a field (`PicardSchemes.SquareZero`, `PicardSchemes.Tangent`), not 
 theorem RepresentsZero.smooth {R : Type} [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] {𝒳 : SFT (Spec (.of R))} [Flat 𝒳.π] [IsProper 𝒳.π]
     (hd : ∀ t, topologicalKrullDim (𝒳.π.fiber t) ≤ 1) {s : SFT.base _ ⟶ 𝒳}
-    {𝒥 : AGp (Spec (.of R))} {P : Lines 𝒳 (over 𝒥.alg)} (r : RepresentsZero 𝒳 s 𝒥 P) :
+    {𝒥 : AGp (Spec (.of R))} {P : Lines 𝒳 («over» 𝒥.alg)} (r : RepresentsZero 𝒳 s 𝒥 P) :
     Smooth 𝒥.alg.π := by
   sorry
 
@@ -801,15 +805,51 @@ IV.1.3), so `M = [D − g·s]` for an effective divisor `D` of degree `g`, a sum
 
 Searched Mathlib, TauCeti and openai/math. TauCeti has Riemann–Roch for function fields
 (`TauCeti/FieldTheory/FunctionField/RiemannRoch/`), in the language of divisors of the function
-field; none of them has Jacobi inversion for line bundles on a curve. -/
+field; none of them has Jacobi inversion for line bundles on a curve.
+Proof: from `RelPic.exists_sum_run_abel` and `JacobiInversion.exists_euler_one_eq`. -/
 theorem RepresentsZero.exists_sum_abel {R : Type} [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] {𝒳 : SFT (Spec (.of R))} [Smooth 𝒳.π] [IsProper 𝒳.π]
     [GeometricallyConnected 𝒳.π] (hd : ∀ z, 𝒳.π.rdim z = 1) {s : SFT.base _ ⟶ 𝒳}
-    {𝒥 : AGp (Spec (.of R))} {P : Lines 𝒳 (over 𝒥.alg)} (r : RepresentsZero 𝒳 s 𝒥 P)
+    {𝒥 : AGp (Spec (.of R))} {P : Lines 𝒳 («over» 𝒥.alg)} (r : RepresentsZero 𝒳 s 𝒥 P)
     {a : 𝒳 ⟶ 𝒥.alg} (ha : specializeLine 𝒳 (toOver a) P = abelFamily s hd) :
     ∃ n : ℕ, ∀ (L : Type) [Field L] [IsAlgClosed L] (t : (Spec (.of R)).pt L) (j : 𝒥.pt t),
       ∃ x : Fin n → 𝒳.pt t, ∑ i, 𝒥.run a (x i) = j := by
-  sorry
+  obtain ⟨c, hc⟩ := JacobiInversion.exists_euler_one_eq 𝒳 hd
+  refine ⟨(-c).toNat + 1, fun L _ _ t j ↦ ?_⟩
+  let u := t.hom
+  let Y := 𝒳.baseChange u
+  let cY : SFT.Cart u Y 𝒳 := 𝒳.cart u
+  let d := 𝒥.cart u
+  have : Smooth Y.π := inferInstanceAs (Smooth (pullback.snd 𝒳.π u))
+  have : IsProper Y.π := inferInstanceAs (IsProper (pullback.snd 𝒳.π u))
+  have : GeometricallyConnected Y.π :=
+    MorphismProperty.of_isPullback (P := @GeometricallyConnected) cY.pb inferInstance
+  have hdY (z : Y.X) : Y.π.rdim z = 1 :=
+    (Scheme.Hom.rdim_baseChange (IsPullback.of_hasPullback 𝒳.π u) z).trans (hd _)
+  let y : PicCore.star L ⟶ Y := ⟨pullback.lift (u ≫ s.hom) (𝟙 _) (by
+    rw [Category.assoc, s.over]; exact (Category.comp_id u).trans (Category.id_comp u).symm),
+    pullback.lift_snd _ _ _⟩
+  have hy : y.hom ≫ cY.hom = u ≫ s.hom := pullback.lift_fst _ _ _
+  have r' := r.baseChange s cY d hy
+  obtain ⟨_, _⟩ := isProper_and_geometricallyConnected_of_representsZero hdY r'
+  obtain ⟨M, σ, hM, hσ, hΔ⟩ := Y.π.cut_diagonal hdY
+  have hα : PicCore.specializeLine Y (PicCore.toOver (a.baseChange u)) (baseLine cY d.alg P) =
+      PicCore.normalize y ((Scheme.pic _ M : PicCore.Lines Y (PicCore.over Y)) -
+        PicCore.specializeLine Y (PicCore.toOver (Y.toBase ≫ y)) (Scheme.pic _ M)) := by
+    rw [specialize_baseLine_toOver cY d.alg (SFT.comm_baseChange a u), ha]
+    exact baseLine_abelFamily s hd cY hy hM hσ hΔ
+  have hn : -(1 : Y.X.Line).euler Y.π < ((-c).toNat + 1 : ℕ) := by
+    have h : (1 : Y.X.Line).euler Y.π = c := hc L t
+    rw [h]
+    omega
+  have e : u.pt (⟨𝟙 _⟩ : (Sp L).pt L) = t := Scheme.pt.ext (Category.id_comp _)
+  obtain ⟨x, hx⟩ := exists_sum_run_abel hdY r' hM hΔ hα hn ((d.pt e).symm j)
+  refine ⟨fun i ↦ cY.ptEquiv' e (x i), ?_⟩
+  rw [← (d.pt e).apply_symm_apply j, ← hx, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ AGp.pt.ext ?_
+  change a.hom.pt (cY.hom.pt (x i).val) = d.alg.hom.pt ((a.baseChange u).hom.pt (x i).val)
+  rw [← Scheme.pt.pt_comp, ← Scheme.pt.pt_comp]
+  exact congrArg (fun f ↦ Scheme.Hom.pt f (x i).val) (SFT.baseChange_cart a u).symm
 
 /-- **Standard result.** Let `𝒳` be a smooth proper curve with geometrically connected fibres
 over a discrete valuation ring `R`, with a section `s`. Every group scheme `𝒥` representing the
@@ -825,7 +865,7 @@ fibres (`RepresentsZero.exists_sum_abel`) the sum map `𝒳 ×_R ⋯ ×_R 𝒳 �
 theorem RepresentsZero.isProper {R : Type} [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] {𝒳 : SFT (Spec (.of R))} [Smooth 𝒳.π] [IsProper 𝒳.π]
     [GeometricallyConnected 𝒳.π] (hd : ∀ z, 𝒳.π.rdim z = 1) {s : SFT.base _ ⟶ 𝒳}
-    {𝒥 : AGp (Spec (.of R))} {P : Lines 𝒳 (over 𝒥.alg)} (r : RepresentsZero 𝒳 s 𝒥 P) :
+    {𝒥 : AGp (Spec (.of R))} {P : Lines 𝒳 («over» 𝒥.alg)} (r : RepresentsZero 𝒳 s 𝒥 P) :
     IsProper 𝒥.alg.π := by
   obtain ⟨a, ha⟩ := exists_abelMap s hd r
   obtain ⟨n, hn⟩ := r.exists_sum_abel hd ha
@@ -858,7 +898,7 @@ of #1977. Searched Mathlib, TauCeti and openai/math: openai/math's `PicCore.Pica
 produces a geometrically connected representing object over a field, without a statement for
 an arbitrary representing object. -/
 theorem RepresentsZero.geometricallyConnected {S : Scheme.{0}} {𝒳 : SFT S}
-    {s : SFT.base S ⟶ 𝒳} {𝒥 : AGp S} {P : Lines 𝒳 (over 𝒥.alg)}
+    {s : SFT.base S ⟶ 𝒳} {𝒥 : AGp S} {P : Lines 𝒳 («over» 𝒥.alg)}
     (r : RepresentsZero 𝒳 s 𝒥 P) : GeometricallyConnected 𝒥.alg.π := by
   sorry
 
@@ -885,7 +925,7 @@ dimension `1`) and has geometrically connected fibres (`RepresentsZero.geometric
 theorem exists_representsZero_abelianScheme {R : Type} [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] (𝒳 : SFT (Spec (.of R))) [Smooth 𝒳.π] [IsProper 𝒳.π]
     [GeometricallyConnected 𝒳.π] (hd : ∀ z, 𝒳.π.rdim z = 1) (s : SFT.base _ ⟶ 𝒳) :
-    ∃ (𝒥 : AGp (Spec (.of R))) (P : Lines 𝒳 (over 𝒥.alg)), RepresentsZero 𝒳 s 𝒥 P ∧
+    ∃ (𝒥 : AGp (Spec (.of R))) (P : Lines 𝒳 («over» 𝒥.alg)), RepresentsZero 𝒳 s 𝒥 P ∧
       IsProper 𝒥.alg.π ∧ Smooth 𝒥.alg.π ∧ GeometricallyConnected 𝒥.alg.π := by
   obtain ⟨𝒥, P, r⟩ := exists_representsZero 𝒳 hd s
   exact ⟨𝒥, P, r, r.isProper hd, r.smooth (topologicalKrullDim_fiber_le_one 𝒳 hd),

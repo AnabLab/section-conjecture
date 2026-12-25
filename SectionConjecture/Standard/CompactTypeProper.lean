@@ -47,7 +47,7 @@ This needs further decomposition: (1) the geometric special fibre of `𝒥` is p
 theorem RepresentsZero.isProper_of_compactType {R : Type} [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] {𝒳 : SFT (Spec (.of R))} [IsProper 𝒳.π] [Flat 𝒳.π]
     [GeometricallyConnected 𝒳.π] {s : SFT.base _ ⟶ 𝒳} {𝒥 : AGp (Spec (.of R))}
-    {P : Lines 𝒳 (over 𝒥.alg)} (r : RepresentsZero 𝒳 s 𝒥 P) [Smooth 𝒥.alg.π]
+    {P : Lines 𝒳 («over» 𝒥.alg)} (r : RepresentsZero 𝒳 s 𝒥 P) [Smooth 𝒥.alg.π]
     [GeometricallyConnected 𝒥.alg.π] {κ : Type} [Field κ] [IsAlgClosed κ] (φ : R →+* κ)
     (hφ : RingHom.ker φ = IsLocalRing.maximalIdeal R)
     (h : SchFT.CompactType (𝒳.baseChange (Spec.map (CommRingCat.ofHom φ)))) :
