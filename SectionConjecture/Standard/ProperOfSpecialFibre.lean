@@ -1,3 +1,4 @@
+import SectionConjecture.Standard.ProperOverDVR
 import SectionConjecture.Standard.RelativePicFunctor
 import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.Euler
 
@@ -34,15 +35,14 @@ contains it, and `𝒴 = 𝒳_{R̂}`. Properness descends along the faithfully f
 Proposition 2.7.1), and along the field extension `κ(𝔪) → κ` for the special fibre. T. Dupuy,
 J. Rabinoff, arXiv:1705.03034, §1, use this argument for `Pic⁰` of a curve of compact type.
 
-Searched Mathlib, TauCeti and openai/math. Mathlib descends universal closedness along fpqc
-morphisms (`AlgebraicGeometry.descendsAlong_universallyClosed_surjective_inf_flat_inf_quasicompact`,
-Stacks 02KS), which gives the descent steps along `R → R̂` and `κ(𝔪) → κ`; none has
-EGA III 5.5.1. -/
+The proof here is `SpecialFibre.isProper_of_isProper_specialFibre` (`ProperOverDVR.lean`). It
+obtains `𝒴` from Chow's lemma and the theorem on formal functions for projective schemes, both from
+openai/math (`SpecialFibre.isProper_of_section`, `ProperOverHenselian.lean`). -/
 theorem isProper_of_isProper_specialFibre (𝒳 : SFT (Spec (.of R))) (s : SFT.base _ ⟶ 𝒳)
     [GeometricallyConnected 𝒳.π] {κ : Type} [Field κ] (φ : R →+* κ)
     (hφ : RingHom.ker φ = IsLocalRing.maximalIdeal R)
-    (h : IsProper (𝒳.baseChange (Spec.map (CommRingCat.ofHom φ))).π) : IsProper 𝒳.π := by
-  sorry
+    (h : IsProper (𝒳.baseChange (Spec.map (CommRingCat.ofHom φ))).π) : IsProper 𝒳.π :=
+  SpecialFibre.isProper_of_isProper_specialFibre 𝒳.π s.hom s.over φ hφ h
 
 /-- **Standard result.** (N4 of the split of S1, #1977; #1031 part 3.) Let `R` be a discrete
 valuation ring with fraction field `K` and `𝒳` a proper flat scheme over `R`. Then the Euler
