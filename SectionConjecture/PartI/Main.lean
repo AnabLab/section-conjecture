@@ -61,6 +61,7 @@ import SectionConjecture.Foundations.BaseChangeHom
 import SectionConjecture.PartI.LevelTuples
 import SectionConjecture.PartI.CoordEmb
 import SectionConjecture.PartI.LocalMarkDescent
+import SectionConjecture.PartI.LevelValues
 
 /-!
 # Part I: from the logarithm bound (L) to the section conjecture (draft §§2–9)
@@ -6799,6 +6800,43 @@ theorem exists_submodules_generates (ci : ClassicalInputs) (hF : IsCurveFunction
     D.differencesGenerate_of_separates ci hF p 𝒞 x hx hstab hsep b Fb a i ha hi hai W j g hgv P hP
       s y hy⟩
 
+open TauCeti.AlgebraicGeometry in
+/-- **The local values descend to the completions of `E`** (draft Theorem 7.5, layerfinite.tex
+l.243–245; the marks over `E` as in cutjoint.tex l.141–144 and l.163–173, where the subfield is
+called `F`). Let `L` be a marked level with the subgroup and the abelian variety of level `b` of
+the tower `𝒞`, whose generic value is defined over `E` (`hE`). At every finite place `u` of `E`
+there is a point `z ∈ J_b(E_u)` whose image in `J_b(K_w)` is the local value `L.y w`, for every
+place `w` of `K` with a continuous `E`-embedding `θ : E_u → K_w` (that is, for every `w ∣ u`).
+
+The marks over `E` (`D.marks`) give a point of `C_b(E_u)` whose section agrees with `f` modulo
+`closure ⁅Δ, Δ⁆` after restriction to `K_w` (`D.compat`; cutjoint.tex l.163–166), and `z` is the
+value there of the generic value of `L`, a map `C_b → J_b` over `E` by `hE`. At `w ∣ u` the image
+of that point in `C_b(K_w)` is the point of the marks of `f` at `w`, where `L.y w` is the value
+(`L.specializes`, `MarkedPlace.reduce_eq_reduce`): the images of the two points in `X(K_w)` agree
+by Kummer injectivity for `J_X(K_w)`, and two points of `C_b(K_w)` over one point of `X(K_w)`
+with such sections differ by an element of `Δ` whose image in `Δ^{ab}` is fixed by `G_{K_w}`,
+hence trivial (the geometric centralizer is zero over a finite extension of a local field,
+cutjoint.tex l.141–144; "The lifted marks agree by uniqueness of compatible systems", l.173).
+
+This needs further decomposition. -/
+theorem exists_point_completion_eq_localValue (ci : ClassicalInputs)
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) {f : GK K F → Pi1 K F}
+    (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
+    (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
+      (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure)
+    {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {E : IntermediateField ℚ K}
+    (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime] (𝒞 : CoverTower D.fE p) (b : ℕ)
+    (L : MarkedLevel φ f) (hU : (L.U : Subgroup (Pi1 K F)) = coverSubgroup f p b)
+    (hJ : L.J = (ofTC (𝒞.𝒥 b).J).baseChange K) (hE : D.IsDescendedValue 𝒞 b (L.valueE _ hJ))
+    (u : HeightOneSpectrum (𝓞 E)) :
+    ∃ z : (ofTC (𝒞.𝒥 b).J).Point (SAV.Place.finite u).Completion,
+      ∀ (w : HeightOneSpectrum (𝓞 K))
+        (θ : (SAV.Place.finite u).Completion →ₐ[E] (SAV.Place.finite w).Completion),
+        Continuous θ →
+          (ofTC (𝒞.𝒥 b).J).map θ z =
+            baseChangePointEquiv (ofTC (𝒞.𝒥 b).J) _ (hJ ▸ L.y w) := by
+  sorry
+
 open Classical TauCeti.AlgebraicGeometry in
 /-- **Values** (draft Theorem 7.5, layerfinite.tex l.231–232 and l.243–245; the marks over `E` as
 in cutjoint.tex l.141–144 and l.163–173). Let `L` be as in `exists_levelSpace_logInSpan`, and let
@@ -6825,7 +6863,8 @@ for `w ∣ u` all come from one point `z_u ∈ F_b(E_u)`. Put
 (`hψ`), and `β` is continuous on `K_w` (`IsIntegralLocalEmbedding`), so `β` matches the
 coordinate `σ` of `Q₀`. Without `hE` this fails (see `exists_levelSpace_logInSpan`).
 
-This needs further decomposition. -/
+Proof: from `exists_point_completion_eq_localValue`, `exists_point_tensor_padic`,
+`MarkedPlace.reduce_eq_reduce` and `exists_levelCoord_map_eq_of_mark`. -/
 theorem exists_levelMap_eq_image (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) {f : GK K F → Pi1 K F} (hcont : Continuous f)
     (hres : ∀ g, pi1Res K F (f g) = g)
@@ -6863,7 +6902,51 @@ theorem exists_levelMap_eq_image (ci : ClassicalInputs) (hF : IsCurveFunctionFie
               fun _ _ ↦ .all _ _) (W.pointEquiv ℚ_[ℓ] Q₀) =
             AV.homPoint (ofTCHom a) _
               (baseChangePointEquiv (ofTC (𝒞.𝒥 b).J) _ (hJ ▸ L.y w)) := by
-  sorry
+  -- The local values come from one point `Z` of `J_b` over `E ⊗ ℚ_ℓ`.
+  choose zU hzU using fun u ↦
+    D.exists_point_completion_eq_localValue ci hF hg hcont hres hab p 𝒞 b L hU hJ hE u
+  obtain ⟨Z, hZ⟩ := exists_point_tensor_padic (K := K) (X := ofTC (𝒞.𝒥 b).J) ℓ zU
+  have hloc (w : HeightOneSpectrum (𝓞 K)) (ι : ℚ_[ℓ] →+* (SAV.Place.finite w).Completion)
+      (hι : Continuous ι) :
+      (ofTC (𝒞.𝒥 b).J).map (Algebra.TensorProduct.lift (Algebra.ofId E _) ι.toRatAlgHom
+        fun _ _ ↦ .all _ _) Z = baseChangePointEquiv (ofTC (𝒞.𝒥 b).J) _ (hJ ▸ L.y w) := by
+    obtain ⟨u, θ, hθ, h⟩ := hZ w ι hι
+    rw [h, hzU u w θ hθ]
+  -- Step 6: `Q₀` is the image of `Z` under `a`, through `B(ℚ_ℓ) = F_b(E ⊗ ℚ_ℓ)`.
+  have hWQ : W.pointEquiv ℚ_[ℓ] ((W.pointEquiv ℚ_[ℓ]).symm (AV.homPoint (ofTCHom a) _ Z)) =
+      AV.homPoint (ofTCHom a) _ Z := AddEquiv.apply_symm_apply _ _
+  refine ⟨(W.pointEquiv ℚ_[ℓ]).symm (AV.homPoint (ofTCHom a) _ Z), ?_, fun w _ ι hι ↦ ?_⟩
+  swap
+  · rw [hWQ, ← homPoint_map, hloc w ι hι]
+  -- The image of `ker ψ` is the base change of `Q₀`, coordinate by coordinate.
+  have : IsScalarTower ℚ (AlgebraicClosure ℚ) (PadicAlgCl ℓ) :=
+    IsScalarTower.of_algebraMap_eq' (RingHom.ext_rat _ _)
+  rw [levelMap_ker_eq_image j _ s W P' ψ hψ]
+  refine congrArg AV.image (levelPoint_map_eq_toBaseChange j _ s W P' ψ hψ
+    (algebraMap ℚ_[ℓ] (PadicAlgCl ℓ)).toRatAlgHom _ fun σ ↦ ?_)
+  obtain ⟨w, Z', g, β, hgU, hβ, hψg⟩ := hmk (coordOf j σ)
+  -- Step 3: the reduction of the generic value at the mark `Z'` is the local value at `w`.
+  have hred : PointKummer.reduce ((ofTC (𝒞.𝒥 b).J).baseChange K) Z'.r (hJ ▸ L.a) =
+      ((ofTC (𝒞.𝒥 b).J).baseChange K).toGeom _ (hJ ▸ L.y w) := by
+    have key : ∀ (J₁ : SAV.AbVar K) (h : J₁ = (ofTC (𝒞.𝒥 b).J).baseChange K)
+        (a₁ : J₁.Point (Ω F)) (y₁ : J₁.Point (SAV.Place.finite w).Completion),
+        (∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ L.U →
+          J₁.map (σ.toAlgHom.restrictScalars K) a₁ = a₁) →
+        (∃ Z : MarkedPlace φ f (SAV.Place.finite w),
+          PointKummer.reduce J₁ Z.r a₁ = J₁.toGeom _ y₁) →
+        PointKummer.reduce ((ofTC (𝒞.𝒥 b).J).baseChange K) Z'.r (h ▸ a₁) =
+          ((ofTC (𝒞.𝒥 b).J).baseChange K).toGeom _ (h ▸ y₁) := by
+      intro J₁ h a₁ y₁ hfix ⟨Zw, hZw⟩
+      subst h
+      exact (MarkedPlace.reduce_eq_reduce (U := (L.U : Subgroup (Pi1 K F))) Z' Zw _
+        L.pointed hfix).trans hZw
+    exact key L.J hJ L.a (L.y w) L.fixed (L.specializes w)
+  -- Steps 1–2 and 4–6 at the coordinate `σ`.
+  obtain ⟨ι, hι, -⟩ := exists_padic_of_norm_lt_one ℓ w hβ.norm_natCast_lt_one
+  rw [hWQ]
+  exact exists_levelCoord_map_eq_of_mark j _ s σ ψ hψ (ofTCHom a) (P' _) (hJ ▸ L.a) (hP' _) Z' g
+    (L.map_valueE _ hJ g (show (g : Pi1 K F) ∈ (L.U : Subgroup (Pi1 K F)) from hU ▸ hgU)) hβ
+    hψg _ hred Z ι hι (hloc w ι hι)
 
 open TauCeti.AlgebraicGeometry in
 /-- **The test at level `b` gives the logarithm condition on the cover space** (draft Theorem 7.5,
