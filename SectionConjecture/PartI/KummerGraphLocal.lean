@@ -5,6 +5,7 @@ import SectionConjecture.Foundations.AbelJacobiBaseChange
 import SectionConjecture.Foundations.AbVarBaseChange
 import SectionConjecture.Foundations.HochschildSerreRestriction
 import SectionConjecture.PartI.KummerClass
+import SectionConjecture.PartI.KummerGraphGeom
 import SectionConjecture.PartI.KummerPairs
 import SectionConjecture.PartI.KummerPairsPush
 
@@ -26,9 +27,11 @@ Draft §5, splitglobal.tex l.174–183; splitlocal.tex l.21–74. This file spli
 * `exists_equiv_isLocalKummerPair`: if `g : J_n(K̄) → M` turns the divisors `D` of `K̄ · F_n` into
   `Pic⁰(B_H) → M` along the norm `N`, injectively and bijectively on `p^m`-torsion, then the local
   Kummer pairs along `g` are the graph of a bijection `V(H, m) ≃ M[p^m]`.
-* `exists_localKummerGraph_geom` (`sorry`): for the right `θ` and `φ_n`, the map `g` of
-  `exists_localKummerGraph` has these properties, and the local Kummer pairs along it are stable
-  under `Π_v` and under `N_W ↦ |W| − smallE`.
+* `localKummerMap_map`: the map `g : J_n(K̄) → J'_n(k̄)` of `exists_localKummerGraph` is
+  `G_k`-equivariant.
+* `exists_localKummerGraph_geom`: for the right `θ` and `φ_n`, `g` has these properties, and the
+  local Kummer pairs along it are stable under `Π_v` and under `N_W ↦ |W| − smallE`, from the
+  lemmas of `KummerGraphGeom.lean`.
 -/
 
 noncomputable section
@@ -428,6 +431,31 @@ abbrev localKummerMap {k : Type} [Field k] [CharZero k] [Algebra K k] (ιK : k̄
     ((AbelianVariety.pointHom (((𝒞.𝒥 n).baseChange k).pushforward 𝒥C φ.hom) (k̄ k)).comp
       ((AV.toBaseChange (k := k) (L := k̄ k) (ofTC (𝒞.𝒥 n).J)).comp ((ofTC (𝒞.𝒥 n).J).map ιK)))
 
+omit [CharZero K] [CharZero F] in
+/-- **`localKummerMap` is `G_k`-equivariant**: `σ ∈ G_k` acts on `J_n(K̄)` through
+`ι ∘ decompHom ι_v σ ∘ ι⁻¹`, and `ι_K = ι_v ∘ ι⁻¹` intertwines that with `σ`
+(`Standard.decompHom_spec`); the base change of points and the norms are defined over `k`. -/
+theorem localKummerMap_map {k : Type} [Field k] [CharZero k] [Algebra K k]
+    (ι : Kbar K F ≃ₐ[K] k̄ K) (ιv : Kbar K F →ₐ[K] k̄ k) (n : ℕ) {C Z : SmoothProjCurve k}
+    (φ : ((𝒞.C n).baseChangeCurve k).toOver ≅ C.toOver) (𝒥C : C.AbelJacobiSystem)
+    (𝒥Z : Z.AbelJacobiSystem) (π : C.toOver ⟶ Z.toOver) (σ : Field.absoluteGaloisGroup k)
+    (P : (ofTC (𝒞.𝒥 n).J).Point (k̄ K)) :
+    localKummerMap 𝒞 (ιv.comp ι.symm.toAlgHom) n φ 𝒥C 𝒥Z π
+        ((ofTC (𝒞.𝒥 n).J).map (ι.autCongr (Standard.decompHom ιv σ)).toAlgHom P) =
+      (ofTC 𝒥Z.J).map σ.toAlgHom (localKummerMap 𝒞 (ιv.comp ι.symm.toAlgHom) n φ 𝒥C 𝒥Z π P) := by
+  have h : (ιv.comp ι.symm.toAlgHom).comp (ι.autCongr (Standard.decompHom ιv σ)).toAlgHom =
+      (σ.toAlgHom.restrictScalars K).comp (ιv.comp ι.symm.toAlgHom) := AlgHom.ext fun x ↦ by
+    simp [AlgEquiv.autCongr_apply, Standard.decompHom_spec]
+    rfl
+  refine Eq.trans ?_ (AbelianVariety.pointHom_map _ σ.toAlgHom _)
+  refine congrArg (AbelianVariety.pointHom (𝒥C.pushforward 𝒥Z π) (k̄ k)) ?_
+  refine Eq.trans ?_ (AbelianVariety.pointHom_map _ σ.toAlgHom _)
+  refine congrArg (AbelianVariety.pointHom (((𝒞.𝒥 n).baseChange k).pushforward 𝒥C φ.hom) (k̄ k)) ?_
+  refine Eq.trans ?_ (AV.map_toBaseChange (ofTC (𝒞.𝒥 n).J) σ.toAlgHom _).symm
+  change AV.toBaseChange (ofTC (𝒞.𝒥 n).J) ((ofTC (𝒞.𝒥 n).J).map (ιv.comp ι.symm.toAlgHom)
+      ((ofTC (𝒞.𝒥 n).J).map (ι.autCongr (Standard.decompHom ιv σ)).toAlgHom P)) = _
+  rw [← SAV.AbVar.map_comp, ← SAV.AbVar.map_comp, h]
+
 variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {ρ : G →* ContinuousOut (GeomProP K F p)} (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ)
   [∀ n : ℕ, Finite (Gamma ρ ⧸ gammaLevel ρ (p ^ n))]
@@ -463,7 +491,9 @@ deck transformations of `Z_n` (up to inversion, which does not change the sum ov
 `N_W = |W| − |W| E`, and `|W| E` is the base change of `smallE` since `L'` and `W'` are Galois
 stable (`exists_smallE_descent`).
 
-needs further decomposition -/
+Proof: from `CoverTower.exists_isDeckLevel`, `CoverTower.exists_galoisTate_localTate`,
+`CoverTower.exists_iso_localCover`, `CoverTower.abelSum_divisorRestrict_zQuotient`,
+`IsLocalKummerPair.galois`, `IsLocalKummerPair.pushPull` and `exists_smallE_descent`. -/
 theorem exists_localKummerGraph_geom (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -578,7 +608,36 @@ theorem exists_localKummerGraph_geom (hF : IsCurveFunctionField K F)
                 (AlgebraicGeometry.AbelianVariety.End.toHom
                   ((Nat.card (wImage 𝒢 hV p b n W') : ℤ) • 1 - smallE (qZ n) (𝒥Z n) W')) (k̄ k))
                 m x)) := by
-  sorry
+  obtain ⟨θT, θ, hθT, hθ⟩ := 𝒞.exists_isDeckLevel hF hcont hres hab ι
+  let j : k̄ k →ₐ[k] Ωv := IsAlgClosed.lift
+  have hθG (g : Field.absoluteGaloisGroup k) := 𝒞.exists_galoisTate_localTate s hF hcont hres hab
+    π hπ hθT hθ ιv hιG j g
+  refine ⟨θT.trans (𝒞.localTate (ιv.comp ι.symm.toAlgHom) j), fun L W hLθ hWθ ↦ ?_⟩
+  have hL : IsImageStable (ρ.comp ιG) L :=
+    isImageStable_of_equivariant (θT.trans (𝒞.localTate (ιv.comp ι.symm.toAlgHom) j))
+      (S := (connected (𝒞.𝒥X.baseChange k) z 𝒢 hV p : Set _))
+      (fun g ↦ let ⟨σ, hσ⟩ := hθG g; ⟨galoisTate _ p σ, hL' σ, hσ⟩) hLθ
+  have hW : IsImageStable (ρ.comp ιG) W :=
+    isImageStable_of_equivariant (θT.trans (𝒞.localTate (ιv.comp ι.symm.toAlgHom) j))
+      (S := (W' : Set _))
+      (fun g ↦ let ⟨σ, hσ⟩ := hθG g; ⟨galoisTate _ p σ, hW' σ, hσ⟩) hWθ
+  refine ⟨hL, hW, fun b qZ 𝒥Z Cn isoC 𝒥C _ _ hH ↦ ?_⟩
+  choose ψ hψ using fun n ↦ 𝒞.exists_iso_localCover hF hcont hres hab (hz n)
+  refine ⟨fun n ↦ ψ n ≪≫ (isoC n).symm, fun n ↦ ?_⟩
+  have hφ : (ψ n ≪≫ (isoC n).symm).hom ≫ (isoC n).hom ≫
+      toCurve (𝒞.𝒥X.baseChange k) z (p ^ n) ≫ (curveSelfIso (X := 𝒞.X.baseChangeCurve k)).hom =
+        (baseChangeOver K k).map (𝒞.π n) := by
+    simpa using hψ n
+  obtain ⟨h₁, h₂, h₃⟩ := 𝒞.abelSum_divisorRestrict_zQuotient s hF hg hcont hres hab ι hE hθT hθ
+    ιv ιG hιc 𝒢 hV j hLθ hL b n (qZ n) (𝒥Z n) (isoC n) (𝒥C n) _ hφ
+  refine ⟨h₁, h₂, h₃, fun m y u x h ↦ ?_, fun m u x h ↦ ?_⟩
+  · exact IsLocalKummerPair.galois 𝒞 s χ hres π hπ hs hcyc _ hρ hχ ι hE ιv ιG hιG hιc hL b ζ
+      (hζ m).pow_eq_one (hH n) _ (localKummerMap_map 𝒞 ι ιv n _ _ _ _) y h
+  · obtain ⟨e, he⟩ := exists_smallE_descent (qZ n) (𝒥Z n) W' hL' hW'
+    refine IsLocalKummerPair.pushPull 𝒞 s χ hF hg hcont hres hab _ hρ hχ ι hE hθT hθ ιv ιG hιc 𝒢
+      hV j hLθ hL W' hWθ hW b n (qZ n) (𝒥Z n) (isoC n) (𝒥C n) _ hφ ζ hζ (hH n) _ ?_ h
+    rw [map_sub, map_zsmul, _root_.map_one, baseChange_smallE _ _ _ ⟨e, he⟩, projectorNum,
+      sub_sub_cancel]
 
 end Geometry
 
