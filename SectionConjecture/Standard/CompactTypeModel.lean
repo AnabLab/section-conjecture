@@ -414,10 +414,11 @@ scheme, and under this isomorphism the action `τ_*` of an automorphism `τ` of 
 `(τ⁻¹)^* P`, normalized along `y₀`.
 
 The isomorphism is the comparison of Albanese varieties
-(`JacobianExistence.isAlbanese_of_abelFamily` and `AbelJacobiSystem.isAlbanese`). Under it the Abel–Jacobi map is `z ↦ [z − y₀]`, and `τ_*` maps
-it to `[τ z − τ y₀]`, which is the class of `(τ⁻¹)^* 𝒪(z)` normalized along `y₀`; homomorphisms
-from the Jacobian agreeing on the image of the Abel–Jacobi map are equal (J. S. Milne, *Jacobian
-Varieties*, in *Arithmetic Geometry*, Springer 1986, §6, Proposition 6.1). -/
+(`JacobianExistence.isAlbanese_of_abelFamily` and `AbelJacobiSystem.isAlbanese`). Under it the
+Abel–Jacobi map is `z ↦ [z − y₀]`, and `τ_*` maps it to `[τ z − τ y₀]`, which is the class of
+`(τ⁻¹)^* 𝒪(z)` normalized along `y₀`. Homomorphisms from the Jacobian that agree on the image of
+the Abel–Jacobi map are equal (J. S. Milne, *Jacobian Varieties*, in *Arithmetic Geometry*,
+Springer 1986, §6, Proposition 6.1). -/
 theorem AbelJacobiSystem.autAction_eq_normalize {Y : SmoothProjCurve K} (𝒥 : Y.AbelJacobiSystem)
     (L : Type) [Field L] [Algebra K L] (y₀ : Y.Point L) {D : AGp (Sp L)}
     {P : PicCore.Lines (Y.sftBaseChange L) (PicCore.over D.alg)}
