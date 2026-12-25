@@ -1,5 +1,6 @@
 import SectionConjecture.Standard.RelativePicFunctor
 import SectionConjecture.Standard.ReducedCurvePicZero
+import SectionConjecture.Standard.HypersurfaceRigidity
 import OAI.NumberTheory.Transcendence.Geo.Proj.BaseChange
 
 /-!
@@ -230,17 +231,56 @@ theorem isOpen_hasFibreH_one_zero {R : Type} [CommRing R] [IsNoetherianRing R]
     (L : Lines 𝒳 T) : IsOpen {t : T.left | HasFibreH 𝒳 L t 1 0} := by
   sorry
 
+/-- `HasFibreH` in terms of the pullback to the fibre of a line bundle in the class. -/
+lemma HasFibreH.h_lineMap {S : Scheme.{0}} {𝒳 : SFT S} {T : Over S}
+    {M : (pullback 𝒳.π T.hom).Line} {t : T.left} {i : ℤ} {n : ℕ}
+    (h : HasFibreH 𝒳 ((pullback 𝒳.π T.hom).pic M) t i n) :
+    ModSh.h (k := T.left.residueField t)
+      (((pullback.snd 𝒳.π T.hom).fiberι t).lineMap M).toMod
+      ((pullback.snd 𝒳.π T.hom).fiberToSpecResidueField t) i = n := by
+  obtain ⟨M', hM', hh⟩ := h
+  obtain ⟨e⟩ := LineBundle.isomorphic_iff_equiv.mp
+    (Scheme.pic_eq _ |>.mp (hM'.trans (Scheme.Hom.picMap_pic _ _)))
+  rw [← e.h_eq, hh]
+
+/-- A line bundle pulled back from the base is trivial on the fibres. -/
+lemma picMap_fiberι_snd {S : Scheme.{0}} (𝒳 : SFT S) {T : Over S} (N : T.left.Pic) (t : T.left) :
+    ((pullback.snd 𝒳.π T.hom).fiberι t).picMap ((pullback.snd 𝒳.π T.hom).picMap N) = 0 := by
+  have h : (T.left.fromSpecResidueField t).picMap N = 0 :=
+    HypersurfaceRigidity.pic_eq_zero_of_isLocalRing (A := T.left.residueField t) _
+  rw [Scheme.Hom.picMap_picMap, show (pullback.snd 𝒳.π T.hom).fiberι t ≫ pullback.snd 𝒳.π T.hom =
+    (pullback.snd 𝒳.π T.hom).fiberToSpecResidueField t ≫ T.left.fromSpecResidueField t from
+      pullback.condition, ← Scheme.Hom.picMap_picMap, h, map_zero]
+
+/-- One half of `RelPic.IsRelDivisor.exists_iso_of_divLine_eq`: `D ⊆ D′`. -/
+lemma IsRelDivisor.exists_fac_of_divLine_eq {R : Type} [CommRing R] [IsNoetherianRing R]
+    (𝒳 : SFT (Spec (.of R))) [IsProper 𝒳.π] [Flat 𝒳.π] {g : ℕ} {T : Over (Spec (.of R))}
+    {Z Z' : Scheme.{0}} {i : Z ⟶ pullback 𝒳.π T.hom} {j : Z' ⟶ pullback 𝒳.π T.hom}
+    (hi : IsRelDivisor 𝒳 g i) (hj : IsRelDivisor 𝒳 g j)
+    (h0 : ∀ t, HasFibreH 𝒳 (divLine 𝒳 hi) t 0 1) (h1 : ∀ t, HasFibreH 𝒳 (divLine 𝒳 hi) t 1 0)
+    (N : T.left.Pic) (hN : divLine 𝒳 hj = divLine 𝒳 hi + (pullback.snd 𝒳.π T.hom).picMap N) :
+    ∃ b : Z ⟶ Z', b ≫ j = i := by
+  obtain ⟨s, hs, hreg, his⟩ := hi.cartier.choose_spec
+  obtain ⟨t, ht, -, hjt⟩ := hj.cartier.choose_spec
+  have := hi.finite
+  have := hi.flat
+  exact HypersurfaceRigidity.exists_fac 𝒳.π T.hom hs hreg his ht hjt
+    (fun x => (h0 x).h_lineMap) (fun x => (h1 x).h_lineMap) N hN
+
 /-- (Piece (b3) of `RelPic.exists_isOpenChart`.) Cohomology and base change
 where `h¹ = 0`: let `D, D′` be relative divisors of degree `g` over `T` with
 `𝒪(D′) ≅ 𝒪(D) ⊗ f^* N` for a line bundle `N` on `T`, and suppose `h⁰(𝒪(D_t)) = 1` and
 `h¹(𝒪(D_t)) = 0` on every fibre. Then `D = D′`.
 
-Proof: by EGA III₂, 7.7.5 (II) and 7.7.10 (for an arbitrary `T` by EGA IV₃, 8.5.2 and 8.9.1),
-`f_* 𝒪(D)` is a line bundle whose formation commutes with base change. The canonical section of
-`𝒪(D)` vanishes on no fibre, so it trivializes `f_* 𝒪(D)`; likewise the canonical section of
-`𝒪(D′)` trivializes `f_* 𝒪(D) ⊗ N`. So the two sections differ by a unit on `T` and have the
-same zero scheme. Searched Mathlib and openai/math: openai/math's `ModSh.FiberDim.baseChange`
-gives the base change over a noetherian affine base. -/
+Compare EGA III₂, 7.7.5 (II) and 7.7.10: `f_* 𝒪(D)` is a line bundle whose formation commutes with
+base change, and the canonical sections of `𝒪(D)` and `𝒪(D′)` both generate it fibrewise.
+
+Proof, for an arbitrary `T` and without noetherian approximation: `D ⊆ D′` may be checked over the
+local rings `A` of `T`, where `N` is trivial. There the canonical section `𝒪 → 𝒪(D)` is onto on
+global sections (`LocalBaseChange.surjective_H_zero`): its cokernel `𝒪_D(D)` is finite and flat
+over `A`, and `RΓ(𝒳_A, 𝒪)` is the base change of `RΓ(𝒳, 𝒪)`, which has finite cohomology over the
+noetherian ring `R`. So the canonical section of `𝒪(D′) ≅ 𝒪(D)` is a multiple of that of `𝒪(D)`
+and vanishes on `D`. The other inclusion is the same statement with `D` and `D′` exchanged. -/
 theorem IsRelDivisor.exists_iso_of_divLine_eq {R : Type} [CommRing R] [IsNoetherianRing R]
     (𝒳 : SFT (Spec (.of R))) [IsProper 𝒳.π] [Flat 𝒳.π] {g : ℕ} {T : Over (Spec (.of R))}
     {Z Z' : Scheme.{0}} {i : Z ⟶ pullback 𝒳.π T.hom} {j : Z' ⟶ pullback 𝒳.π T.hom}
@@ -248,7 +288,17 @@ theorem IsRelDivisor.exists_iso_of_divLine_eq {R : Type} [CommRing R] [IsNoether
     (h0 : ∀ t, HasFibreH 𝒳 (divLine 𝒳 hi) t 0 1) (h1 : ∀ t, HasFibreH 𝒳 (divLine 𝒳 hi) t 1 0)
     (N : T.left.Pic) (hN : divLine 𝒳 hj = divLine 𝒳 hi + (pullback.snd 𝒳.π T.hom).picMap N) :
     ∃ e : Z ≅ Z', e.hom ≫ j = i := by
-  sorry
+  obtain ⟨a, ha⟩ := hi.exists_fac_of_divLine_eq 𝒳 hj h0 h1 N hN
+  have hfib (t : T.left) (n : ℤ) (m : ℕ) (h : HasFibreH 𝒳 (divLine 𝒳 hi) t n m) :
+      HasFibreH 𝒳 (divLine 𝒳 hj) t n m := by
+    obtain ⟨M, hM, hh⟩ := h
+    exact ⟨M, by rw [hN, map_add, picMap_fiberι_snd, add_zero, hM], hh⟩
+  obtain ⟨b, hb⟩ := hj.exists_fac_of_divLine_eq 𝒳 hi (fun t => hfib t _ _ (h0 t))
+    (fun t => hfib t _ _ (h1 t)) (-N) (by rw [hN, map_neg, add_neg_cancel_right])
+  have : IsClosedImmersion i := hi.cartier.choose_spec.choose_spec.2.2.closed
+  have : IsClosedImmersion j := hj.cartier.choose_spec.choose_spec.2.2.closed
+  exact ⟨⟨a, b, by rw [← cancel_mono i, Category.assoc, hb, ha, Category.id_comp],
+    by rw [← cancel_mono j, Category.assoc, ha, hb, Category.id_comp]⟩, ha⟩
 
 /-- (Piece (b4) of `RelPic.exists_isOpenChart`.) Under the hypotheses of
 `RelPic.exists_isUniversalDivisor`, let `σ` be a section of a line bundle `M` on `𝒳 ×_R T` with
