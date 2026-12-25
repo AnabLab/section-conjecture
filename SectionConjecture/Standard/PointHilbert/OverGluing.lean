@@ -261,7 +261,8 @@ theorem Glues.ext (hF : Glues F) {T : Over S} (𝒰 : Scheme.OpenCover.{u} T.lef
   (hF T 𝒰 (fun i ↦ F.map (Over.homMk (𝒰.f i) rfl : Over.mk (𝒰.f i ≫ T.hom) ⟶ T).op y)
     fun i j Z a b hab ↦ by
       rw [← map_comp_op, ← map_comp_op]
-      exact congrArg (fun k : Z ⟶ T ↦ F.map k.op y) (Over.OverMorphism.ext hab)).unique (fun _ ↦ rfl) fun i ↦ (h i).symm
+      exact congrArg (fun k : Z ⟶ T ↦ F.map k.op y) (Over.OverMorphism.ext hab)).unique
+    (fun _ ↦ rfl) fun i ↦ (h i).symm
 
 /-- A criterion for open charts: an element of `F` over `T` that comes from the chart after a base
 change `T' → T` comes from the chart near every point in the image of `T'`. -/

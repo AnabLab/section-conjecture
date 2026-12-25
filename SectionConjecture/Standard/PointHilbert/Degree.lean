@@ -5,8 +5,9 @@ import OAI.AlgebraicGeometry.FunctionFieldBSD.InfinitesimalLifting.Global
 /-!
 # The degree of a finite scheme over a field is `h⁰` of its structure sheaf
 
-`PointHilbert.finrank_eq_h`: for a finite flat morphism `p : Z → T`, the rank of `p` at `t` (Mathlib's
-`Scheme.Hom.finrank`) is `h⁰(𝒪_{Z_t})` (openai/math's `ModSh.h` of the free module of rank one).
+`PointHilbert.finrank_eq_h`: for a finite flat morphism `p : Z → T`, the rank of `p` at `t`
+(Mathlib's `Scheme.Hom.finrank`) is `h⁰(𝒪_{Z_t})` (openai/math's `ModSh.h` of the free
+module of rank one).
 -/
 
 noncomputable section

@@ -5,8 +5,8 @@ import SectionConjecture.Standard.PointHilbert.Spread
 # The Hilbert scheme of points
 
 Let `𝒳` be a separated finite-type scheme over `Spec R` with finitely many affine opens such that
-every set of at most `g` points of a fibre lies in one of them. Then the finite flat families of closed
-subschemes of `𝒳` of degree `g` are represented by a scheme of finite type over `R`
+every set of at most `g` points of a fibre lies in one of them. Then the finite flat families of
+closed subschemes of `𝒳` of degree `g` are represented by a scheme of finite type over `R`
 (`PointHilbert.exists_hilbert`).
 -/
 
@@ -48,7 +48,8 @@ lemma surjective_of_isClosedImmersion {D C : Type} [CommRing D] [CommRing C] (d 
   intro c
   obtain ⟨x, hx⟩ := h ((Scheme.ΓSpecIso (.of C)).inv c)
   refine ⟨(Scheme.ΓSpecIso (.of D)).hom x, ?_⟩
-  refine (ConcreteCategory.congr_hom (Scheme.ΓSpecIso_naturality (CommRingCat.ofHom d)) x).symm.trans
+  refine (ConcreteCategory.congr_hom
+    (Scheme.ΓSpecIso_naturality (CommRingCat.ofHom d)) x).symm.trans
     ((congrArg (Scheme.ΓSpecIso (.of C)).hom hx).trans ?_)
   exact ConcreteCategory.congr_hom (Scheme.ΓSpecIso (.of C)).inv_hom_id c
 
@@ -80,7 +81,8 @@ lemma span_eq_top_of_closed {B C : Type} [CommRing B] [CommRing C] [Algebra R B]
       congr 3
       ext a
       exact (hd a 1).trans (by rw [map_one, mul_one])
-    · rw [Category.assoc, pullback.lift_snd, frameMap_snd, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    · rw [Category.assoc, pullback.lift_snd, frameMap_snd, ← Spec.map_comp,
+        ← CommRingCat.ofHom_comp]
       congr 2
       ext x
       exact (hd 1 x).trans (by rw [map_one, one_mul])

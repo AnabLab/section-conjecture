@@ -8,8 +8,8 @@ import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 
 For a separated finite-type scheme `𝒳` over `S` and `g : ℕ`, the presheaf on `S`-schemes that sends
 `T` to the set of closed subschemes of `𝒳 ×_S T` that are finite and flat over `T` of constant
-rank `g`, hence locally free (`PointHilbert.IsFam`): the Hilbert functor of `𝒳` over `S` for the constant
-Hilbert polynomial `g`. Closed subschemes are given by their ideal sheaves
+rank `g`, hence locally free (`PointHilbert.IsFam`): the Hilbert functor of `𝒳` over `S` for the
+constant Hilbert polynomial `g`. Closed subschemes are given by their ideal sheaves
 (`PointHilbert.famFunctor`). Such families glue along open covers of `T` (`PointHilbert.glues`).
 -/
 
