@@ -42,6 +42,8 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 ### §§6–9 · [Where (L) enters and how the local points give one global conjugator](Proof-LogToPoint.md)
 
+[The local section theorem and descent of marks](Proof-LocalMarks.md) checks the full local splittings, the abelian comparison and the extra descent at places over 2.
+
 [exactintro](../manuscript/exactintro.tex) · [cuttest](../manuscript/cuttest.tex) · [layerfinite](../manuscript/layerfinite.tex) · [cutjoint](../manuscript/cutjoint.tex) · [genapp](../manuscript/genapp.tex)
 
 [`Omit`](../SectionConjecture/PartI/Omit.lean) · [`OmissionLevel`](../SectionConjecture/PartI/OmissionLevel.lean) · [`Main`](../SectionConjecture/PartI/Main.lean) · [`Statement`](../SectionConjecture/Statement.lean)
@@ -134,6 +136,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Rates`](../SectionConjecture/LogBound/PriceBounds/Rates.lean) · [`Pointwise`](../SectionConjecture/LogBound/PriceBounds/Pointwise.lean) · [`Arc`](../SectionConjecture/LogBound/RowMean/Arc.lean) · [`ReadingGates`](../SectionConjecture/LogBound/FullRows/ReadingGates.lean)
 
+### §23 · [Which bounds hold on every successful draw?](Proof-UniversalPrices.md)
+
+Derives the logarithmic loss, proves local estimates after setting time and error coordinates, and distinguishes pointwise evaluations from the almost-everywhere identities used in the trace integral.
+
 ### §23.8 and Appendix A · [Which data are fixed before the common arithmetic and geometric selection](Proof-Selection.md)
 
 [fxgrid](../manuscript/fxgrid.tex) · [trchoice](../manuscript/trchoice.tex) · [choiceorbit](../manuscript/choiceorbit.tex) · [trsync](../manuscript/trsync.tex) · [trcal](../manuscript/trcal.tex) · [resgrid](../manuscript/resgrid.tex)
@@ -205,6 +211,8 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 [CompiledMarked](../SectionConjecture/LogBound/FullRows/CompiledMarked.lean) · [ArcGates](../SectionConjecture/LogBound/ArcGates/Monomials.lean) · [Aligned](../SectionConjecture/LogBound/TerminalFrames/Aligned.lean)
 
 ### Formalization notes on §§17–18 and 21–23 · [Which coordinates and modes belong to the shared scalar transport?](Proof-OrdinaryRun.md)
+
+[Keeping the extra polynomial characters](Proof-ExtraCharacters.md) checks the endpoint fields at infinity and the zero and positive taps at the finite receiver.
 
 [§10](Proof-OrdinaryRun.md#10-does-a-passive-factor-require-a-product-state) keeps the full state across passive coordinates and checks which labels are read at the zero and heated sites. [§11](Proof-OrdinaryRun.md#11-does-the-arc-estimate-cover-the-common-time-coordinate) checks the separate constant and variable time estimates. [§12](Proof-OrdinaryRun.md#12-can-the-second-correction-remove-a-monomial-of-the-first) checks support inclusion and identifies the fixed code for the receiver. [§13](Proof-OrdinaryRun.md#13-how-do-the-actual-products-give-one-transport-for-all-five-tests) constructs one transport and checks why the final correction must stay at H. [§14](Proof-OrdinaryRun.md#14-which-reset-puts-the-receiver-readings-in-the-compiled-windows) checks the reset, the enumeration and the two root mean square bounds for the same population. [§15](Proof-OrdinaryRun.md#15-which-matrix-is-repeated-across-the-retained-frequencies) identifies the actual terminal matrix in every frequency block, including the surviving diagonal.
 
