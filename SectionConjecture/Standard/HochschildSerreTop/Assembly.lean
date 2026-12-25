@@ -23,7 +23,7 @@ Banach representations (`IsPadicBanach`), and cochains lift along surjections of
 
 namespace SectionConjecture.Standard.TopCorner
 
-open CategoryTheory TauCeti ContinuousCohomology
+open CategoryTheory TauCeti _root_.ContinuousCohomology
 open SectionConjecture.Foundations SectionConjecture.Foundations.ContinuousCoinduction
 open SectionConjecture.Foundations.CornerShift SectionConjecture.Standard.MiddleCup
 open TauCeti.ContinuousCohomology (coeffMap)
