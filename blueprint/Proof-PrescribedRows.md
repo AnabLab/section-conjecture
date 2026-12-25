@@ -208,3 +208,53 @@ In the other case the complement of the success condition belongs to the ultrafi
 This gives [Addresses](../SectionConjecture/LogBound/OperandTests/Phase.lean) with the fixed lengths and the two orders on a common mesh. Merely matching the numerical labels would not give the required observation. For example, the key fields tested by Lookup.same do not distinguish two requests with identical scales, thresholds, weight and allowance. Two signed blocks with the same such labels can differ in a receiver entry. The construction uses the actual key or the full equality of blocks.
 
 **Remaining geometric obligation.** For each chosen tuple and each request, transport the five ordered pairs together along the size equality for that request. The [programs](../SectionConjecture/LogBound/OperandTests/Programs.lean) must realize those blocks for every strike by one pair of lists of operands and its reversal. This is where to supply the analytic estimates, the chosen receiver evaluations and the shared frame identifications of §5.3. The address argument supplies none of these facts. A proof that a catalogue contains certain rows, followed by a proof about an independently chosen set of operands, would leave this identification open.
+
+## 8. Which repetitions have to agree across requests?
+
+[Theorem 19.1 and its averaging convention](../manuscript/trlist.tex) require the same complex common family with its weights for every request (lines 15–38 and 45–63). Lines 87–94 explicitly allow the matching at $p$ to depend on the request. [Statement 9](../manuscript/Addendum-Sections-covers-and-abelian-logarithms.tex) uses a single preparation and simultaneous choices of replica and phases. Apply [erratum A-4](../manuscript/ERRATA.md) to its complex $V$ test. The need for one common law is visible in [trrank 428–458](../manuscript/trrank.tex), where the numerical argument sums over the requests.
+
+### 8.1. One law and two enumeration maps
+
+Work at one retained stage. Write $\Xi_{\rm b},\Xi_{\rm a}$ for the common and arc lifts. They are full fibres of the same fixed cover, of the same positive degree $d_0$. Fix a bijection between them just to record both sets of geometric distances on one index set $\Gamma=\Xi_{\rm b}$. The existence of this bijection uses equal cardinality. It asserts no continuation at infinity. Any separate requirement on how to pair lifts for the rank tests must be respected when choosing it. In particular, when the rank construction already supplies a pairing, use that one. The [constant kernel calculation](Proof-RankTable.md) uses the ranks on the common open of [trmark 22–38](../manuscript/trmark.tex), so this term does not depend on the pairing. Use the full uniform law $\omega$ on $\Gamma$.
+
+For each request $\nu$, order its two finite lists. Write $n_\nu$ for their common positive length. Project each row to its lift, using the fixed indexing above for the arc list. This gives maps
+$$
+ b_{\nu,0},b_{\nu,1}:\{1,\ldots,n_\nu\}\longrightarrow\Gamma .
+$$
+Every lift on a side has the same positive number of markings on that side. If there are $c$ markings, $P$ windows and $r$ copies of each marked window, then the lift occurs $cPr$ times and the list has $d_0 cPr$ entries. Consequently both maps have the same frequencies $\omega$. Permutations and uniform repetition preserve this assertion. The actual uniform construction can use the same length for all requests. The calculation only needs the indicated frequencies.
+
+For a geometric distance $x(\xi,y)$ at reference $y$, let $r(a)=1$ for $H$ and $0$ for each of the other four tests. The reference $y_{\nu,a}$ uses $V_\nu$ at $V$. The repeated geometric entries satisfy
+$$
+ \frac{1}{n_\nu}\sum_{j=1}^{n_\nu}
+ x(b_{\nu,r(a)}(j),y_{\nu,a})^2
+ =\sum_{\xi\in\Gamma}\omega(\xi)x(\xi,y_{\nu,a})^2 .
+$$
+Group the left sum by fibres to prove the equality. This is [Repetition.mean](../SectionConjecture/LogBound/Realization/Replication.lean), applied to [the squared entries of the lifts](../SectionConjecture/LogBound/SignalReadings/Lifts.lean). The same proof works for a nonuniform law if both enumeration maps with those exact frequencies have already been supplied. An arbitrary real weight need not have a finite uniform realization.
+
+[RecoveredTables.measured](../SectionConjecture/LogBound/RecoveredTables/Measured.lean) uses this equality to apply the same second moment bound $B^2$ to each repeated vector. Its two enumeration maps can be chosen at the individual request. The presentation, the underlying distances including the $V_\nu$ coordinates, the law, the good set and the constants remain common. Even a different ordering after choosing the units is harmless if the entries and their corrections are transported together. The addresses and their sizes precede those units. The [full mean](../SectionConjecture/LogBound/Realization/Lifts.lean) is taken before the rank argument discards exceptional lifts.
+
+Choosing new weights per request would fail. With two lifts and two requests take squared distances $(0,1)$ and $(1,0)$. With any one law the two averages sum to one. Separate laws supported on the first and the second lift respectively give sum zero.
+
+### 8.2. A single permutation inside each finite comparison
+
+The order of quantifiers in Statement 9(2) alone would allow a different bijection for every reference. The stronger fact used by [Transport.common](../SectionConjecture/LogBound/Flags/Receiver.lean) follows from the construction.
+
+* At a fixed receiver match lifts by the same split neighbourhood as in [trmark 137–151](../manuscript/trmark.tex). Match the full internal markings at the same vertices and keep the window index. The [matched fibres](Proof-MarkedFibres.md) and the nominated changes of trmark 326–362 are determined without choosing a reference.
+* For that matching, [trwindow 359–390](../manuscript/trwindow.tex) carries the four references together. The same terminal operation preserves the four distances. The $H$ reading is on the original arc point. This uses the full point of [ordinary transport §10](Proof-OrdinaryRun.md#10-does-a-passive-factor-require-a-product-state).
+* With the manuscript's bijection $\varphi_\nu:I_{\rm a}\to I_{\rm b}$ take its **inverse** for the common-to-arc order in Lean, conjugating by the chosen list enumerations. With copies, match corresponding copies. If the enumeration varies along the cloud at fixed finite size, the finite partition by permutations has a single cell in the ultrafilter. Use this cell for all four tests. [Normalization](../SectionConjecture/LogBound/SignalReadings/Transport.lean) keeps that permutation.
+
+There are thus two kinds of maps. The $b_{\nu,r}$ represent the marginal geometric laws. The finite-place permutation carries the four actual measurements of one point to those of another. [Table.Exact](../SectionConjecture/LogBound/Realization/Receiver.lean) uses them in precisely these roles. Equality of marginal laws alone would be too weak. For example, let two arc columns both be $(0,1)$ and the corresponding common columns be $(0,1)$ and $(1,0)$. Each column admits a bijection, but the first forces the identity and the second forces the transposition.
+
+## 9. Keeping the prescribed entry through selection
+
+Here is a sufficient way to implement the address condition of §7 without comparing gates in different coordinate types. For the issued table keep the relation between a prescription and a particular key under which the row construction, both forms and the successful reading have all been proved. Alternatively, record a key for each prescription wherever the construction applies. Neither method needs an injective assignment. If two prescriptions reuse a key, verify the conditions for each use.
+
+At retained index $i$, take the original stage and depth from the schedule at $i+2$, as in [RowAssembly.Retain](../SectionConjecture/LogBound/RowAssembly/Retain.lean). Fix the centres and one equality between the issued level and the retained level from [TorusLevels.same](../SectionConjecture/LogBound/TorusLevels/Selected.lean). This equality precedes the choices of units and serves all the requests. At replica $m$ and raw cloud index $b$, apply the function
+$$
+ v\longmapsto v.\mathrm{reports}.I\ m\ b
+$$
+to the level equality. Its source is the original table's index type. Indeed [Raw.bundle](../SectionConjecture/LogBound/CatalogueLevels/Raw.lean) retains the table, [Bundle.level](../SectionConjecture/LogBound/CatalogueLevels/Base.lean) takes its reports, and [catalogue](../SectionConjecture/LogBound/SignedSamples/Report.lean) keeps the index family and lengths.
+
+For the selected alternative and each of the two directions, require on the successful cloud tail that the underlying key of the [lookup](../SectionConjecture/LogBound/OperandTests/Register.lean) is the image of the prescribed key under this identification. Use the thinned raw index of §7. The additional proof of the key's length in Position is immaterial by proof irrelevance. To verify the resulting signed block equality, eliminate the level equality first. The key now lies in the original table. Apply [Both.active](../SectionConjecture/LogBound/OperandTests/Phase.lean) and [Reading.report_eq](../SectionConjecture/LogBound/MarkedCatalogue/Display.lean). On the successful set the sample is evaluated by the very reading supplied with the key. This compares the two signs at once. No equality of gates across distinct presentations is required by this argument.
+
+Finally [Programs.direct and inverse](../SectionConjecture/LogBound/OperandTests/Programs.lean) must be proved for those ordered pairs, on the same operand lists, for every mesh point. This fixes exactly where the realization of the signed observations enters. The existence of entries somewhere in a larger catalogue and the successful evaluation of some entries of that catalogue would not by themselves identify the prescribed ones. The calculation does not construct the analytic estimates or the transports required by the measured theorem.

@@ -110,7 +110,7 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 ### Formalization notes on §§20–23 · [Which geometric choices, marking lists and exact prices may vary with the scale](Proof-PrescribedRows.md)
 
-[§6](Proof-PrescribedRows.md#6-can-one-recovery-estimate-serve-every-selection) fixes the recovery constants before selecting the levels. [§7](Proof-PrescribedRows.md#7-how-to-recover-an-address-from-the-issued-table) derives a finite range for exact weights on successful samples and identifies the table entries needed for both directions.
+[§6](Proof-PrescribedRows.md#6-can-one-recovery-estimate-serve-every-selection) fixes the recovery constants before selecting the levels. [§7](Proof-PrescribedRows.md#7-how-to-recover-an-address-from-the-issued-table) derives a finite range for exact weights on successful samples and identifies the table entries needed for both directions. [§8](Proof-PrescribedRows.md#8-which-repetitions-have-to-agree-across-requests) distinguishes the common law from the receiver permutation. [§9](Proof-PrescribedRows.md#9-keeping-the-prescribed-entry-through-selection) traces a prescribed key to the observed signed block.
 
 [trmark](../manuscript/trmark.tex) · [trwindow](../manuscript/trwindow.tex) · [trchoice](../manuscript/trchoice.tex) · [trsync](../manuscript/trsync.tex) · [fxstart](../manuscript/fxstart.tex)
 
@@ -148,7 +148,7 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 ### Formalization notes on §§17–18 and 21–23 · [Which coordinates and modes belong to the shared scalar transport?](Proof-OrdinaryRun.md)
 
-[§10](Proof-OrdinaryRun.md#10-does-a-passive-factor-require-a-product-state) keeps the full state across passive coordinates and checks which labels are read at the zero and heated sites.
+[§10](Proof-OrdinaryRun.md#10-does-a-passive-factor-require-a-product-state) keeps the full state across passive coordinates and checks which labels are read at the zero and heated sites. [§11](Proof-OrdinaryRun.md#11-does-the-arc-estimate-cover-the-common-time-coordinate) checks the separate constant and variable time estimates.
 
 [trrank](../manuscript/trrank.tex) · [trwindow](../manuscript/trwindow.tex) · [pojunction](../manuscript/pojunction.tex)
 
