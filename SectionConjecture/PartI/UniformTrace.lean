@@ -1,6 +1,5 @@
 import Mathlib.RingTheory.Norm.Transitivity
 import SectionConjecture.PartI.DifferentTower
-import SectionConjecture.PartI.FrobeniusBound
 import SectionConjecture.PartI.FrobeniusBoundPRank
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.Foundations.AbVarProduct
