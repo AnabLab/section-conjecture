@@ -27,6 +27,9 @@ namespace SectionConjecture.Standard
 
 open CategoryTheory TauCeti
 
+-- The proof needs files in which `CategoryTheory.catToReflQuiver` is an instance. With it, `⟶` in
+-- the statement would elaborate through `ReflQuiver.toQuiver`, and not as it does on `main`.
+attribute [-instance] CategoryTheory.catToReflQuiver in
 set_option linter.unusedVariables false in
 /-- **Standard result.** The middle graded piece of the Hochschild–Serre filtration of `H²`, for
 `ℚ_p`-coefficients, when `cd_p Q ≤ 2`. Let `1 → N → G → Q → 1` be an extension of profinite
