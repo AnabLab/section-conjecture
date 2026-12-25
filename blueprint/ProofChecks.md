@@ -110,6 +110,8 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 ### Formalization notes on §§20–23 · [Which geometric choices, marking lists and exact prices may vary with the scale](Proof-PrescribedRows.md)
 
+[§6](Proof-PrescribedRows.md#6-can-one-recovery-estimate-serve-every-selection) fixes the recovery constants before selecting the levels. [§7](Proof-PrescribedRows.md#7-how-to-recover-an-address-from-the-issued-table) derives a finite range for exact weights on successful samples and identifies the table entries needed for both directions.
+
 [trmark](../manuscript/trmark.tex) · [trwindow](../manuscript/trwindow.tex) · [trchoice](../manuscript/trchoice.tex) · [trsync](../manuscript/trsync.tex) · [fxstart](../manuscript/fxstart.tex)
 
 [`Basic`](../SectionConjecture/LogBound/MarkedCharts/Basic.lean) · [`Route`](../SectionConjecture/LogBound/MovingGates/Route.lean) · [`Uniform`](../SectionConjecture/LogBound/FullRows/Uniform.lean) · [`Interface`](../SectionConjecture/LogBound/FullRows/Interface.lean) · [`Price`](../SectionConjecture/LogBound/Output/Price.lean) · [`Trials`](../SectionConjecture/LogBound/MarkedCatalogue/Trials.lean) · [`Programs`](../SectionConjecture/LogBound/OperandTests/Programs.lean)
