@@ -1,4 +1,5 @@
 import SectionConjecture.Foundations.HochschildSerreEdge
+import SectionConjecture.Standard.HochschildSerreCupEdgeShift
 import TauCeti.GroupTheory.Torsion
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.Basic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
@@ -94,8 +95,8 @@ theorem cup_edge_eq_zero_of_cup_eq_zero (hN : IsClosed (N : Set G)) (p : ℕ)
     {y : continuousCohomology 2 (ofDiscreteModule ℤ G C'.M)}
     (hx : restriction G C.M N 2 x = 0) (hy : restriction G C'.M N 2 y = 0)
     (hxy : μ.cup 2 2 x y = 0) :
-    β.cup 1 1 (edge C x) (edge C' y) = 0 := by
-  sorry
+    β.cup 1 1 (edge C x) (edge C' y) = 0 :=
+  HochschildSerreCupEdgeShift.cup_edge_eq_zero hN p hcd C C' hM'' μ τ hτ β hβ hx hy hxy
 
 end CupEdge
 
