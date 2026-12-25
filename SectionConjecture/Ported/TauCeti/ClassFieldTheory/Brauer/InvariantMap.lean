@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 import SectionConjecture.Ported.TauCeti.Brauer.Invariant
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.MaximalUnramified
-import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Brauer.Restriction
+import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Brauer.BrBaseChange
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Brauer.NormIndex
 import TauCeti.NumberTheory.LocalField.FiniteExtension.Tower
 import TauCeti.NumberTheory.LocalField.Unramified.BaseChange

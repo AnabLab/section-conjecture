@@ -83,13 +83,24 @@ end TauCeti
 
 namespace IsPrimitiveRoot
 
+/-- **A larger extension has a smaller norm group.** Copied from the upstream
+`TauCeti/RingTheory/Norm/Units.lean` (`AlgHom.normGroup_le_normGroup`), which the pinned version of
+that file lacks. -/
+private theorem normGroup_le_normGroup_of_algHom {K L M : Type*} [Field K] [Field L] [Field M]
+    [Algebra K L] [Algebra K M] [Module.Finite K L] [Module.Finite K M] (f : M →ₐ[K] L) :
+    TauCeti.normGroup K L ≤ TauCeti.normGroup K M := by
+  let _ : Algebra M L := f.toRingHom.toAlgebra
+  have : IsScalarTower K M L := .of_algebraMap_eq fun x ↦ (f.commutes x).symm
+  have : Module.Finite M L := .of_restrictScalars_finite K M L
+  rintro _ ⟨y, rfl⟩
+  exact ⟨TauCeti.Algebra.normUnits M y, Units.ext (by simp [Algebra.norm_norm])⟩
+
 /-- The generator of `F⟮α⟯` generates `F⟮α⟯` over `F`. Copied from
 `TauCeti/FieldTheory/IntermediateField/Adjoin/Defs.lean`, whose module is not compiled at the
 pinned revision. -/
 private theorem adjoin_adjoinSimple_gen_eq_top {F E : Type*} [Field F] [Field E] [Algebra F E]
     (α : E) : F⟮AdjoinSimple.gen F α⟯ = ⊤ :=
   IntermediateField.lift_injective _ (by simp)
-
 
 /-- **Serre's radical norm-top criterion.** Let `K` be a nonarchimedean local field containing a
 primitive `n`-th root of unity `ζ`. If a finite extension `L/K` contains an `n`-th root `s` of
@@ -115,7 +126,7 @@ theorem mem_powerSubgroup_of_normGroup_eq_top {K : Type} [Field K] [ValuativeRel
   let j : E →ₐ[K] L := (AlgEquiv.ofInjectiveField ι).symm.toAlgHom.comp
     (IntermediateField.inclusion (adjoin_simple_le_iff.2 (AlgHom.mem_fieldRange.2 ⟨s, rfl⟩)))
   have hnorm' : TauCeti.normGroup K E = ⊤ :=
-    eq_top_iff.2 (hnorm.ge.trans j.normGroup_le_normGroup)
+    eq_top_iff.2 (hnorm.ge.trans (normGroup_le_normGroup_of_algHom j))
   let _ := TauCeti.finiteExtensionValuativeRel K E
   let _ := TauCeti.finiteExtensionNormedFieldTopology K E
   have := TauCeti.finiteExtension_isNonarchimedeanLocalField K E

@@ -44,7 +44,6 @@ automorphism with its conjugate (`RingEquiv.semiconj_algAutCongr`), and conjugat
 involution is an involution (`RingEquiv.algAutCongr_algAutCongr`).
 -/
 
-
 namespace AlgEquiv
 
 variable {R A : Type*} [CommSemiring R]
@@ -71,17 +70,4 @@ theorem orderOf_dvd_orderOf_of_apply_eq_mul (σ : A ≃ₐ[R] A) {u c : A} (hu :
 
 end Semiring
 
-section OfBijective
-
-variable {B B' : Type*} [Semiring B] [Semiring B'] [Algebra R B] [Algebra R B']
-
-end OfBijective
-
 end AlgEquiv
-
-namespace RingEquiv
-
-variable {K K' L L' : Type*} [CommSemiring K] [CommSemiring K'] [Semiring L] [Semiring L']
-  [Algebra K L] [Algebra K' L']
-
-end RingEquiv

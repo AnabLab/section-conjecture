@@ -40,7 +40,6 @@ along `L/K`; they involve no exponent, Kummer map or Hilbert 90, so they live he
   units of `L` and of `K`.
 -/
 
-
 noncomputable section
 
 namespace TauCeti

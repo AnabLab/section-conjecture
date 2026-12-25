@@ -50,7 +50,6 @@ the positive reals, so the mod-two cup product `(a) ∪ (b)` vanishes exactly wh
 * P. Gille and T. Szamuely, *Central Simple Algebras and Galois Cohomology* (2006), §4.7.
 -/
 
-
 noncomputable section
 
 namespace TauCeti.ClassFieldTheory

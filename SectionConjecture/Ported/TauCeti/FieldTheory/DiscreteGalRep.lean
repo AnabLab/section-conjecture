@@ -88,17 +88,6 @@ theorem galRepOfModuleEquiv_smul (g : Field.absoluteGaloisGroup F) (x : M) :
       (absoluteGaloisGroupRestrictEquiv F :
         Field.absoluteGaloisGroup F →* AbsoluteGaloisGroup F) g x).symm
 
-section Map
-
-variable {R F M} {N P : Type u} [AddCommGroup N] [Module R N] [TopologicalSpace N]
-  [DiscreteTopology N] [DistribMulAction (AbsoluteGaloisGroup F) N]
-  [SMulCommClass (AbsoluteGaloisGroup F) R N] [ContinuousSMul R N]
-  [AddCommGroup P] [Module R P] [TopologicalSpace P] [DiscreteTopology P]
-  [DistribMulAction (AbsoluteGaloisGroup F) P] [SMulCommClass (AbsoluteGaloisGroup F) R P]
-  [ContinuousSMul R P]
-
-end Map
-
 attribute [local instance] TopRep.distribMulAction
 
 variable [ContinuousSMul (AbsoluteGaloisGroup F) M]

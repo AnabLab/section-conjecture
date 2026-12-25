@@ -22,7 +22,6 @@ This file records its bilinearity, antisymmetry, torsion and Steinberg relation.
 * J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, second edition, (6.2.1).
 -/
 
-
 noncomputable section
 
 namespace TauCeti.ClassFieldTheory

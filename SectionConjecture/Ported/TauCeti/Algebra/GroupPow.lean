@@ -69,7 +69,6 @@ multiplicative maps preserve it (`TauCeti.map_powSucc`). In a semigroup positive
 their numbers of factors (`TauCeti.powSucc_add`).
 -/
 
-
 namespace TauCeti
 
 variable {M : Type*} [Monoid M] {a : M} {q : ℕ}

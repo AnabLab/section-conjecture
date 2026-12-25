@@ -73,7 +73,6 @@ that default to proofs from triviality, so callers never need to supply them.
 * J.-P. Serre, *Local Fields*, GTM 67, Chapter XIV, §2.
 -/
 
-
 noncomputable section
 
 namespace TauCeti.ClassFieldTheory

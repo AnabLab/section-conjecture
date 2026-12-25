@@ -40,7 +40,6 @@ reciprocity is used, and the identification `H²(G_K, μₙ) ≃+ ZMod n` is arb
   §2.
 -/
 
-
 noncomputable section
 
 namespace TauCeti.ClassFieldTheory

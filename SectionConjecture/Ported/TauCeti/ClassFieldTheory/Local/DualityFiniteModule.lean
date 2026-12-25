@@ -74,7 +74,6 @@ corestriction API they are assembled from.
 * J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., I, Theorem 2.1 and its proof.
 -/
 
-
 noncomputable section
 
 namespace TauCeti.ClassFieldTheory

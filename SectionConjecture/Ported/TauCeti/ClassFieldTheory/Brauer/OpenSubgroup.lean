@@ -71,7 +71,6 @@ accepted without transport.
 * J.-P. Serre, *Local Fields*, Chapter XI, §1 and Chapter XIII, §3.
 -/
 
-
 noncomputable section
 
 namespace TauCeti.ClassFieldTheory
@@ -108,11 +107,11 @@ theorem explicitCor2_unitsCoeff_bijective (U : Subgroup (AbsoluteGaloisGroup K))
   -- Read through the transport `T` from `G_E` to `Gal(Kˢ/E)`, corestriction is `brCor`, and `T`
   -- is surjective, with a right inverse given by the transport the other way.
   let T := explicitMap2 (AbsoluteGaloisGroup E) (UnitsCoeff E) ↥E.val.fieldRange.fixingSubgroup
-    (UnitsCoeff K) (absoluteGaloisGroupEquivFixingSubgroup K E E.val).symm.toContinuousMonoidHom
+    (UnitsCoeff K) (absoluteGaloisGroupEquivFixingSubgroup K E E.val).symm
     (unitsCoeffMapSymm K E E.val) continuous_of_discreteTopology (unitsCoeffMapSymm_smul K E E.val)
   have hT : Function.RightInverse (explicitMap2 ↥E.val.fieldRange.fixingSubgroup (UnitsCoeff K)
       (AbsoluteGaloisGroup E) (UnitsCoeff E) (absoluteGaloisGroupEquivFixingSubgroup K E
-          E.val).toContinuousMonoidHom
+          E.val)
       (unitsCoeffMap K E E.val) continuous_of_discreteTopology (unitsCoeffMap_smul K E E.val)) T :=
     explicitMap2_unitsCoeffMapSymm_explicitMap2_unitsCoeffMap K E E.val
   have hcomp : explicitCor2 (AbsoluteGaloisGroup K) (UnitsCoeff K) _ hU ∘ T =
@@ -130,13 +129,5 @@ theorem explicitCor2_unitsCoeff_bijective (U : Subgroup (AbsoluteGaloisGroup K))
   refine ⟨fun a b hab => ?_, hbij.2.of_comp⟩
   rw [← hT a, ← hT b] at hab ⊢
   exact congrArg T (hbij.1 hab)
-
-section Relative
-
-variable (U V : Subgroup (AbsoluteGaloisGroup K)) [U.FiniteIndex] [V.FiniteIndex]
-  (hU : IsOpen (U : Set (AbsoluteGaloisGroup K))) (hV : IsOpen (V : Set (AbsoluteGaloisGroup K)))
-  (hVU : V ≤ U)
-
-end Relative
 
 end TauCeti.ClassFieldTheory

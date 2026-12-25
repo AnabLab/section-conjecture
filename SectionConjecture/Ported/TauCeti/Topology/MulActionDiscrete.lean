@@ -33,7 +33,6 @@ field containing it, such as a fraction field.
   spaces without putting a topology on the source.
 -/
 
-
 namespace TauCeti
 
 /-- A scalar action between discrete spaces is jointly continuous, since the product of the

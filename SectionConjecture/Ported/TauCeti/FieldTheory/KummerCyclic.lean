@@ -11,7 +11,6 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.FieldTheory.Kummer.Character
 import SectionConjecture.Ported.TauCeti.Algebra.AlgEquiv
-import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 
 /-!
 # Radical extensions over a field with enough roots of unity
@@ -66,7 +65,6 @@ sense of Stichtenoth, Proposition 3.7.3.
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, Springer, 2009,
   Proposition 3.7.3.
 -/
-
 
 open Polynomial IntermediateField Module
 
@@ -130,8 +128,10 @@ theorem isSplittingField_X_pow_sub_C_of_adjoin_eq_top (hs : s ^ n = algebraMap K
   · rw [eq_top_iff, ← IntermediateField.top_toSubalgebra, ← hgen,
       IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic
         (IsIntegral.of_pow (NeZero.pos n) (hs ▸ isIntegral_algebraMap)).isAlgebraic]
-    exact Algebra.adjoin_mono (Set.singleton_subset_iff.2
-      ((Polynomial.mem_rootSet_X_pow_sub_C (NeZero.ne n)).2 hs))
+    refine Algebra.adjoin_mono (Set.singleton_subset_iff.2 ?_)
+    rw [(monic_X_pow_sub_C b (NeZero.ne n)).mem_rootSet, map_sub, aeval_X_pow, aeval_C,
+      sub_eq_zero]
+    exact hs
 
 /-- **A radical extension `K(ⁿ√b)` is Galois** when `K` contains a primitive `n`-th root of unity:
 it is the splitting field of the binomial `Xⁿ - b`, which is separable for `b ≠ 0`; for `b = 0`
@@ -170,7 +170,7 @@ private theorem exists_injective_monoidHom_apply_div_self (hs0 : s ≠ 0)
   refine ⟨ψ, fun σ τ h ↦ ?_, hψ⟩
   have h' : σ s = τ s := by
     have := congrArg Units.val h
-    rwa [hψ, hψ, div_left_inj₀ hs0] at this
+    rwa [hψ, hψ, div_left_inj' hs0] at this
   have htop : Algebra.adjoin K {s} = ⊤ := by
     rw [← IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic
       (IsIntegral.of_pow (NeZero.pos n) (hs ▸ isIntegral_algebraMap)).isAlgebraic, hgen,
@@ -267,12 +267,6 @@ theorem exists_pow_finrank_eq_algebraMap
     Subgroup.zpowers_le.2 hfix (hg σ)
   refine ⟨c, hc.symm, (algebraMap K L).injective ?_⟩
   rw [map_pow, hc, ← pow_mul, Nat.mul_div_cancel' hdvd, hs]
-
-end NeZero
-
-section NeZero
-
-variable [NeZero n]
 
 end NeZero
 

@@ -79,7 +79,6 @@ coefficients `TauCeti.KummerCoeff F n` of `Gal(Fˢ/F)`: on classes transported b
 * J. Tate, *Relations between K₂ and Galois cohomology*, Invent. Math. 36 (1976), 257–274.
 -/
 
-
 noncomputable section
 
 namespace TauCeti.ClassFieldTheory

@@ -51,7 +51,6 @@ restriction is then surjective.
   and (1.5.7).
 -/
 
-
 noncomputable section
 
 namespace TauCeti.ClassFieldTheory
@@ -71,7 +70,7 @@ def brRes : Br K →+ Br L :=
   ((unitsRepH2Equiv L : H2 (AbsoluteGaloisGroup L) (UnitsCoeff L) →+ Br L).comp
     (explicitMap2 (↥σ.fieldRange.fixingSubgroup) (UnitsCoeff K) (AbsoluteGaloisGroup L)
       (UnitsCoeff L)
-      (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom
+      (absoluteGaloisGroupEquivFixingSubgroup K L σ)
       (unitsCoeffMap K L σ) continuous_of_discreteTopology (unitsCoeffMap_smul K L σ))).comp
     ((explicitRes2 (AbsoluteGaloisGroup K) (UnitsCoeff K) σ.fieldRange.fixingSubgroup).comp
       ((unitsRepH2Equiv K).symm : Br K →+ H2 (AbsoluteGaloisGroup K) (UnitsCoeff K)))
@@ -82,11 +81,34 @@ theorem brRes_apply (x : Br K) :
     brRes K L σ x =
       unitsRepH2Equiv L (explicitMap2 (↥σ.fieldRange.fixingSubgroup) (UnitsCoeff K)
         (AbsoluteGaloisGroup L) (UnitsCoeff L)
-        (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom
+        (absoluteGaloisGroupEquivFixingSubgroup K L σ)
         (unitsCoeffMap K L σ) continuous_of_discreteTopology (unitsCoeffMap_smul K L σ)
         (explicitRes2 (AbsoluteGaloisGroup K) (UnitsCoeff K) σ.fieldRange.fixingSubgroup
           ((unitsRepH2Equiv K).symm x))) :=
   (rfl)
+
+/-- **Restriction is a pullback along a compatible pair**: on the explicit models, `brRes K L σ`
+pulls a class back along the composite `G_L ≃ Gal(Kˢ/σ(L)) ↪ G_K`, with coefficients carried by
+`TauCeti.unitsCoeffMap K L σ : (Kˢ)ˣ → (Lˢ)ˣ`. -/
+theorem brRes_eq_explicitMap2 (x : Br K) :
+    brRes K L σ x =
+      unitsRepH2Equiv L (explicitMap2 (AbsoluteGaloisGroup K) (UnitsCoeff K)
+        (AbsoluteGaloisGroup L) (UnitsCoeff L)
+        ((ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup).comp
+          (absoluteGaloisGroupEquivFixingSubgroup K L σ))
+        (unitsCoeffMap K L σ) continuous_of_discreteTopology
+        (fun g x => unitsCoeffMap_smul K L σ g x) ((unitsRepH2Equiv K).symm x)) := by
+  rw [brRes_apply, explicitRes2_eq_explicitMap2]
+  -- `explicitMap2_comp` composes the two pullbacks; its composite coefficient map
+  -- `(unitsCoeffMap K L σ).comp (AddMonoidHom.id _)` is `unitsCoeffMap K L σ` by definition of
+  -- `AddMonoidHom.comp`.
+  exact congrArg (unitsRepH2Equiv L) (DFunLike.congr_fun (explicitMap2_comp _ _ _ _
+    (ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup)
+    (AddMonoidHom.id _) continuous_id (id_subgroupSubtype_smul _ _ _)
+    (AbsoluteGaloisGroup L) (UnitsCoeff L)
+    (absoluteGaloisGroupEquivFixingSubgroup K L σ)
+    (unitsCoeffMap K L σ) continuous_of_discreteTopology
+    (fun g x => unitsCoeffMap_smul K L σ g x)) _).symm
 
 /-- **The transport of `H²` from `Gal(Kˢ/σ(L))` to `G_L` and back is the identity**: the transport
 used by `brCor` is a left inverse of the transport used by `brRes`. Both are the two directions of
@@ -95,11 +117,11 @@ theorem explicitMap2_unitsCoeffMapSymm_explicitMap2_unitsCoeffMap
     (x : H2 ↥σ.fieldRange.fixingSubgroup (UnitsCoeff K)) :
     explicitMap2 (AbsoluteGaloisGroup L) (UnitsCoeff L) ↥σ.fieldRange.fixingSubgroup
         (UnitsCoeff K)
-        ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm).toContinuousMonoidHom
+        ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm)
         (unitsCoeffMapSymm K L σ) continuous_of_discreteTopology (unitsCoeffMapSymm_smul K L σ)
         (explicitMap2 (↥σ.fieldRange.fixingSubgroup) (UnitsCoeff K) (AbsoluteGaloisGroup L)
           (UnitsCoeff L)
-          (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom
+          (absoluteGaloisGroupEquivFixingSubgroup K L σ)
           (unitsCoeffMap K L σ) continuous_of_discreteTopology (unitsCoeffMap_smul K L σ) x) =
       x := by
   let e : UnitsCoeff K ≃+ UnitsCoeff L :=
@@ -110,7 +132,7 @@ theorem explicitMap2_unitsCoeffMapSymm_explicitMap2_unitsCoeffMap
   -- Both transports are the two directions of `F`, so the composite cancels.
   have hforward : F x = explicitMap2 (↥σ.fieldRange.fixingSubgroup) (UnitsCoeff K)
       (AbsoluteGaloisGroup L) (UnitsCoeff L) (absoluteGaloisGroupEquivFixingSubgroup K L
-          σ).toContinuousMonoidHom
+          σ)
       (unitsCoeffMap K L σ) continuous_of_discreteTopology (unitsCoeffMap_smul K L σ) x :=
     explicitMap2Equiv_apply _ _ _ _ (absoluteGaloisGroupEquivFixingSubgroup K L σ) e
       continuous_of_discreteTopology continuous_of_discreteTopology (unitsCoeffMap_smul K L σ) x
@@ -131,7 +153,7 @@ def brCor : Br L →+ Br K :=
       (isOpen_fixingSubgroup_fieldRange K L σ))).comp
     ((explicitMap2 (AbsoluteGaloisGroup L) (UnitsCoeff L) ↥σ.fieldRange.fixingSubgroup
       (UnitsCoeff K)
-      ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm).toContinuousMonoidHom
+      ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm)
       (unitsCoeffMapSymm K L σ) continuous_of_discreteTopology
       (unitsCoeffMapSymm_smul K L σ)).comp
       ((unitsRepH2Equiv L).symm : Br L →+ H2 (AbsoluteGaloisGroup L) (UnitsCoeff L)))
@@ -144,7 +166,7 @@ theorem brCor_apply (y : Br L) :
         σ.fieldRange.fixingSubgroup (isOpen_fixingSubgroup_fieldRange K L σ)
         (explicitMap2 (AbsoluteGaloisGroup L) (UnitsCoeff L) ↥σ.fieldRange.fixingSubgroup
           (UnitsCoeff K)
-          ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm).toContinuousMonoidHom
+          ((absoluteGaloisGroupEquivFixingSubgroup K L σ).symm)
           (unitsCoeffMapSymm K L σ) continuous_of_discreteTopology
           (unitsCoeffMapSymm_smul K L σ) ((unitsRepH2Equiv L).symm y))) :=
   (rfl)

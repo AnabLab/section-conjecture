@@ -60,7 +60,6 @@ the carry values of `a` at `g`. This generalizes to any `n`, and to the continuo
   comparison here generalizes.
 -/
 
-
 noncomputable section
 
 universe u

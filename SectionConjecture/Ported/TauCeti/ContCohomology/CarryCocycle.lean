@@ -68,7 +68,6 @@ actions, as does the degree-two cohomology carrier `H2`.
   Class Field Theory*), §1.
 -/
 
-
 noncomputable section
 
 namespace AddCircle
@@ -159,22 +158,6 @@ theorem characterCarry_mul_add (χ : Additive G →+ AddCircle (1 : ℚ)) (g h j
 end Carry
 
 variable {G : Type u} [Group G] [TopologicalSpace G]
-
-section Cocycle
-
-variable [SeparatelyContinuousMul G]
-  {M : Type v} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
-  [DistribMulAction G M]
-
-end Cocycle
-
-section Cohomology
-
-variable [ContinuousMul G]
-  {M : Type v} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
-  [DistribMulAction G M]
-
-end Cohomology
 
 section CharacterCocycle
 

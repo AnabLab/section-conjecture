@@ -57,7 +57,6 @@ file does not treat degree two.
 * J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Ch. VII, §1.
 -/
 
-
 noncomputable section
 
 namespace TauCeti.ClassFieldTheory
