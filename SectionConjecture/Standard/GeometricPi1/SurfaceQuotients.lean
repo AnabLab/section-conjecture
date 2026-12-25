@@ -77,7 +77,8 @@ theorem parity [Fintype ι] [Fintype (range (vertex P))] :
   obtain ⟨S, hS⟩ := exists_orientation m.invol h.twin_ne
   have h2 := card_orientation m.invol S hS
   rw [Fintype.card_prod, Fintype.card_fin] at h2 hV hαs
-  obtain ⟨k, hk⟩ : ∃ k, Fintype.card ι = 2 * k := ⟨Fintype.card {e // S e} - Fintype.card ι, by omega⟩
+  obtain ⟨k, hk⟩ : ∃ k, Fintype.card ι = 2 * k :=
+    ⟨Fintype.card {e // S e} - Fintype.card ι, by omega⟩
   refine ⟨k, hk, ?_⟩
   rw [map_mul, hφs, hαs, one_mul, hk, show 2 * k * 3 / 2 = 3 * k by omega] at hV
   generalize Fintype.card (range (vertex P)) = V at hV ⊢

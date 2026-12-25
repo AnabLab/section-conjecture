@@ -135,7 +135,8 @@ theorem exists_hom_galois (X : SmoothProjCurve k) (ηX : SAV.spec k L ⟶ X.toOv
   have hcov := (finCovering_pt (sftMap r) s).covering
   obtain ⟨e₀⟩ := nonempty_fiber hcov x
   obtain ⟨hinj, htrans⟩ := torsor_pt r.left (fun g ↦ (m g).left) (fun g ↦ congr($(hmr g).left))
-  obtain ⟨φ, hφ, h⟩ := exists_hom_of_torsor (P := (sft P).pt s) hcov x e₀ (fun g ↦ (sftMap (m g)).pt)
+  obtain ⟨φ, hφ, h⟩ := exists_hom_of_torsor (P := (sft P).pt s) hcov x e₀
+    (fun g ↦ (sftMap (m g)).pt)
     (fun g ↦ (sftMap (m g)).continuous_pt s)
     (fun g e ↦ by change (sftMap (m g) ≫ sftMap r).pt e = _; rw [← sftMap_comp, hmr])
     (fun g h e ↦ by rw [hmm, sftMap_comp, SFT.pt_comp])

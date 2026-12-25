@@ -136,7 +136,8 @@ theorem exists_section {E : Type} [TopologicalSpace E] {r : E → M} (hr : IsCov
   have hstep (i : ι) (a : Fin 3) (ha : L i (corner a) = s (P i (corner a))) :
       L i (corner (a + 1)) = s (P i (corner (a + 1))) := by
     have h1 := monodromy_mk hr (edgePath P (i, a)) _ (hedge i a) fun t ↦ hLr i (edge_mem a t.2)
-    have h2 : (⟨L i (edge a (0 : I)), (hLr i (edge_mem a (0 : I).2)).trans (edgePath P (i, a)).source⟩ :
+    have h2 : (⟨L i (edge a (0 : I)),
+        (hLr i (edge_mem a (0 : I).2)).trans (edgePath P (i, a)).source⟩ :
         Pfiber r (P i (corner a))) = s (P i (corner a)) := Subtype.ext (by simpa using ha)
     have h3 := congrArg Subtype.val (h1.symm.trans ((congrArg _ h2).trans (hs (i, a))))
     simpa using h3

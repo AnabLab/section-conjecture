@@ -35,7 +35,9 @@ theorem toPatch_mem (z : ℂ) : toPatch z ∈ patch := by
   have h3 : (0 : ℝ) ≤ min (max z.im 0) (1 - min (max z.re 0) 1) :=
     le_min (le_max_right _ _) (sub_nonneg.mpr h2)
   have h4 : min (max z.im 0) (1 - min (max z.re 0) 1) ≤ 1 - min (max z.re 0) 1 := min_le_right _ _
-  exact ⟨h1, h3, by change min (max z.re 0) 1 + min (max z.im 0) (1 - min (max z.re 0) 1) ≤ 1; linarith⟩
+  refine ⟨h1, h3, ?_⟩
+  change min (max z.re 0) 1 + min (max z.im 0) (1 - min (max z.re 0) 1) ≤ 1
+  linarith
 
 theorem toPatch_of_mem {z : ℂ} (hz : z ∈ patch) : toPatch z = z := by
   obtain ⟨h1, h2, h3⟩ := hz

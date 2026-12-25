@@ -125,7 +125,8 @@ omit [Finite G] in
 /-- Flat labellings, homomorphisms and gauge transformations. -/
 theorem exists_isFlat_equiv (e₀ : ι × Fin 3) :
     Nonempty ((FundamentalGroup M (vertex P e₀) →* G) ×
-      ({v : range (vertex P) // v.1 ≠ vertex P e₀} → G) ≃ {l : ι × Fin 3 → G // IsFlat m.twin l}) := by
+      ({v : range (vertex P) // v.1 ≠ vertex P e₀} → G) ≃
+        {l : ι × Fin 3 → G // IsFlat m.twin l}) := by
   classical
   let x₀ := vertex P e₀
   let ext (t : {v : range (vertex P) // v.1 ≠ x₀} → G) (x : M) : G :=

@@ -57,7 +57,8 @@ theorem fits_transitions {l : ι × Fin 3 → G} (hl : IsFlat m.twin l) :
     have h5 : (pot l (m.twin e).1 ((m.twin e).2 + 1))⁻¹ * pot l (m.twin e).1 (m.twin e).2 =
         l e := by
       rw [← inv_inv (l e), ← h3]; group
-    have hw {b : Fin 3} (hb : 0 < wt (edge e.2 t) b) : b = e.2 ∧ 0 < 1 - t ∨ b = e.2 + 1 ∧ 0 < t := by
+    have hw {b : Fin 3} (hb : 0 < wt (edge e.2 t) b) :
+        b = e.2 ∧ 0 < 1 - t ∨ b = e.2 + 1 ∧ 0 < t := by
       rcases trichotomy3 e.2 b with rfl | rfl | rfl
       · exact .inl ⟨rfl, by rwa [wt_edge_first] at hb⟩
       · exact .inr ⟨rfl, by rwa [wt_edge_second] at hb⟩
@@ -181,7 +182,8 @@ theorem exists_pathHom {l : ι × Fin 3 → G} (hl : IsFlat m.twin l) :
     refine continuous_iff_continuousAt.mpr fun e ↦ ?_
     let τ := Z.localTriv (idx e.1)
     have he : e ∈ τ.source := hidx e.1
-    have h1 : ContinuousAt (fun e' ↦ τ.toOpenPartialHomeomorph.symm ((τ e').1, (τ e').2 * g)) e := by
+    have h1 : ContinuousAt
+        (fun e' ↦ τ.toOpenPartialHomeomorph.symm ((τ e').1, (τ e').2 * g)) e := by
       refine ContinuousAt.comp (f := fun e' ↦ ((τ e').1, (τ e').2 * g)) ?_ ?_
       · refine τ.toOpenPartialHomeomorph.continuousAt_symm ?_
         exact τ.mem_target.mpr (hidx e.1)

@@ -159,7 +159,8 @@ theorem card_twoChars (hF : IsCurveFunctionField K F) :
     obtain ⟨h₁, h₂, h₃⟩ :=
       hF.model.jacobianData.abel_jacobi hF.toModel hF.flat_toModel hF.mono_toModel hL y₀
     let ab : AbelIso hL (hF.jacobian.Point (Kbar K F)) := ⟨_, h₁, h₂, h₃⟩
-    rw [card_hom_rootsOfUnity_eq_card_kummerGroup hF 2 two_pos L hL, ab.card_kummerGroup two_ne_zero]
+    rw [card_hom_rootsOfUnity_eq_card_kummerGroup hF 2 two_pos L hL,
+      ab.card_kummerGroup two_ne_zero]
   -- the dimension of the Jacobian is the genus
   have h2 : hF.jacobian.dimNat = genus K F := by
     obtain ⟨𝒥⟩ := hF.model.exists_abelJacobiSystem

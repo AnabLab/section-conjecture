@@ -56,7 +56,8 @@ theorem sum_commutator {n : ℕ} {d : Fin n → ℕ}
     refine Finset.sum_congr rfl fun u _ ↦ ?_
     rw [Matrix.mul_apply, Finset.sum_mul, Finset.sum_mul]
     exact Finset.sum_congr rfl fun t _ ↦ by ring
-  have h2 : ∑ x : G, ∑ y : G, R ⁅x, y⁆ s v = ∑ w : (Σ i, Fin (d i)), ∑ u : (Σ i, Fin (d i)), ∑ t : (Σ i, Fin (d i)),
+  have h2 : ∑ x : G, ∑ y : G, R ⁅x, y⁆ s v =
+      ∑ w : (Σ i, Fin (d i)), ∑ u : (Σ i, Fin (d i)), ∑ t : (Σ i, Fin (d i)),
       (∑ x : G, R x s t * R x⁻¹ u w) * ∑ y : G, R y t u * R y⁻¹ w v := by
     simp only [h1, Finset.sum_mul_sum]
     exact sum_comm₅ _
