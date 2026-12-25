@@ -18,11 +18,21 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`MetroRed`](../SectionConjecture/PartI/MetroRed.lean) · [`SplitNorm`](../SectionConjecture/PartI/SplitNorm.lean) · [`SplitRank`](../SectionConjecture/PartI/SplitRank.lean)
 
+### §§4–5 · [Which field gives the Kummer norm at a completion?](Proof-QuotientNorm.md)
+
+[splitlocal](../manuscript/splitlocal.tex) · [splitglobal](../manuscript/splitglobal.tex)
+
+[KummerGraphGeom](../SectionConjecture/PartI/KummerGraphGeom.lean) · [KummerPairs](../SectionConjecture/PartI/KummerPairs.lean) · [LocalCoverQuotient](../SectionConjecture/PartI/LocalCoverQuotient.lean)
+
 ### §5 · [How many classes at a finite level come from integral classes on the tower?](Proof-CohomologySpecialization.md)
 
 [splitglobal](../manuscript/splitglobal.tex)
 
 [Approximation](../SectionConjecture/PartI/Approximation.lean) · [CohomologySpecialization](../SectionConjecture/PartI/CohomologySpecialization.lean) · [UniformIwasawa](../SectionConjecture/Standard/UniformIwasawa.lean) · [UniformQuotientRank](../SectionConjecture/PartI/UniformQuotientRank.lean)
+
+### §5 · [How much global cohomology survives at one place?](Proof-FiniteLocalization.md)
+
+[Counting with finite coefficients](Proof-FiniteLocalization.md#2-the-image-at-one-completion-with-finite-coefficients) · [Uniform lifting loss](Proof-FiniteLocalization.md#3-the-loss-in-lifting-classes-is-bounded-for-this-cover) · [Rational duality](Proof-FiniteLocalization.md#4-check-of-the-integral-to-rational-identification-in-the-manuscript)
 
 ### §5 · [How one regular pairing gives growth at every sufficiently large new level](Proof-GlobalTower.md)
 
@@ -35,6 +45,12 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 [exactintro](../manuscript/exactintro.tex) · [cuttest](../manuscript/cuttest.tex) · [layerfinite](../manuscript/layerfinite.tex) · [cutjoint](../manuscript/cutjoint.tex) · [genapp](../manuscript/genapp.tex)
 
 [`Omit`](../SectionConjecture/PartI/Omit.lean) · [`OmissionLevel`](../SectionConjecture/PartI/OmissionLevel.lean) · [`Main`](../SectionConjecture/PartI/Main.lean) · [`Statement`](../SectionConjecture/Statement.lean)
+
+### §7 · [Which fibre bounds enter the Zilber–Pink input and which enter the finite pushdown?](Proof-PrefixFibres.md)
+
+[layerfinite](../manuscript/layerfinite.tex) · [Phase 2](Phase2.md)
+
+[ZPOpen](../SectionConjecture/PartI/ZPOpen.lean) · [FiberDimension](../SectionConjecture/Standard/FiberDimension.lean) · [PrefixSequence](../SectionConjecture/Phase2/PrefixSequence.lean) · [PrefixSequenceLow](../SectionConjecture/Phase2/PrefixSequenceLow.lean)
 
 ### §§10–12 · [How to keep one projection, one closed point and one jet dimension](Proof-DivisionPoints.md)
 
@@ -133,6 +149,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 [exactintro](../manuscript/exactintro.tex) · [trlist](../manuscript/trlist.tex) · [trchoice](../manuscript/trchoice.tex) · [trsync](../manuscript/trsync.tex) · [trend](../manuscript/trend.tex)
 
 [`Statement`](../SectionConjecture/LogBound/Statement.lean) · [`Main`](../SectionConjecture/LogBound/Main.lean) · [`Existence`](../SectionConjecture/LogBound/JointInputs/Existence.lean) · [`Main`](../SectionConjecture/PartI/Main.lean) · [`Pi1`](../SectionConjecture/Curves/Pi1.lean) · [`Statement`](../SectionConjecture/Statement.lean)
+
+### Formalization notes on §§19, 21, 23 and Appendix A · [How can the window comparison use the original disk scale?](Proof-NativePanel.md)
+
+[Auxiliary estimate](Proof-NativePanel.md#2-change-units-only-in-the-auxiliary-estimate) · [Uniform accuracy](Proof-NativePanel.md#3-a-uniform-choice-for-the-whole-book)
 
 ### Formalization notes on §§14, 16, 20–23 · [How to match reading units, paired labels and exact scores](Proof-ReceiverUnits.md)
 
