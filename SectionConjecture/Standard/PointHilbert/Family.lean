@@ -7,8 +7,8 @@ import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 # Families of finite closed subschemes of degree `g`
 
 For a separated finite-type scheme `𝒳` over `S` and `g : ℕ`, the presheaf on `S`-schemes that sends
-`T` to the set of closed subschemes of `𝒳 ×_S T` that are finite, flat and of finite presentation
-over `T`, of rank `g` (`PointHilbert.IsFam`): the Hilbert functor of `𝒳` over `S` for the constant
+`T` to the set of closed subschemes of `𝒳 ×_S T` that are finite and flat over `T` of constant
+rank `g`, hence locally free (`PointHilbert.IsFam`): the Hilbert functor of `𝒳` over `S` for the constant
 Hilbert polynomial `g`. Closed subschemes are given by their ideal sheaves
 (`PointHilbert.famFunctor`). Such families glue along open covers of `T` (`PointHilbert.glues`).
 -/
@@ -40,13 +40,11 @@ lemma changeParam_comp {T U V : Over S} (f : T ⟶ U) (g : U ⟶ V) :
 lemma changeParam_id (T : Over S) : changeParam 𝒳 (𝟙 T) = 𝟙 _ :=
   pullback.hom_ext (by simp) (by simp)
 
-/-- `i : Z → 𝒳 ×_S T` is a closed subscheme, finite, flat and of finite presentation over `T`, of
-rank `g`. -/
+/-- `i : Z → 𝒳 ×_S T` is a closed subscheme, finite and flat over `T`, of rank `g`. -/
 structure IsFam (g : ℕ) {T : Over S} {Z : Scheme.{0}} (i : Z ⟶ pullback 𝒳.π T.hom) : Prop where
   closed : IsClosedImmersion i
   flat : Flat (i ≫ pullback.snd 𝒳.π T.hom)
   finite : IsFinite (i ≫ pullback.snd 𝒳.π T.hom)
-  lofp : LocallyOfFinitePresentation (i ≫ pullback.snd 𝒳.π T.hom)
   rank (t : T.left) : (i ≫ pullback.snd 𝒳.π T.hom).finrank t = g
 
 variable {𝒳} {g : ℕ}
@@ -66,7 +64,6 @@ lemma IsFam.of_isPullback {T U : Over S} {f : T ⟶ U} {Z Z' : Scheme.{0}}
   exact ⟨MorphismProperty.of_isPullback sq.flip hi.closed,
     MorphismProperty.of_isPullback (isPullback_total f sq) hi.flat,
     MorphismProperty.of_isPullback (isPullback_total f sq) hi.finite,
-    MorphismProperty.of_isPullback (isPullback_total f sq) hi.lofp,
     fun t ↦ (Scheme.Hom.finrank_of_isPullback _ _ _ _ (isPullback_total f sq) t).trans
       (hi.rank _)⟩
 
@@ -140,9 +137,6 @@ lemma famFunctor_map {T U : Over S} (f : T ⟶ U) (I : Fam 𝒳 g U) :
     (famFunctor 𝒳 g).map f.op I = I.pull f := rfl
 
 instance isZariskiLocalAtTarget_flat : IsZariskiLocalAtTarget @Flat :=
-  HasRingHomProperty.instIsZariskiLocalAtTarget _
-
-instance isZariskiLocalAtTarget_lofp : IsZariskiLocalAtTarget @LocallyOfFinitePresentation :=
   HasRingHomProperty.instIsZariskiLocalAtTarget _
 
 set_option backward.isDefEq.respectTransparency.types false in
@@ -225,9 +219,7 @@ theorem glues : OverGluing.Glues (famFunctor 𝒳 g) := by
     of_cover (P := @Flat) _ 𝒰 _ k _ hsq' fun i ↦ (x i).2.flat
   have h2 : IsFinite (J.subschemeι ≫ pullback.snd 𝒳.π T.hom) :=
     of_cover (P := @IsFinite) _ 𝒰 _ k _ hsq' fun i ↦ (x i).2.finite
-  have h3 : LocallyOfFinitePresentation (J.subschemeι ≫ pullback.snd 𝒳.π T.hom) :=
-    of_cover (P := @LocallyOfFinitePresentation) _ 𝒰 _ k _ hsq' fun i ↦ (x i).2.lofp
-  refine ⟨⟨J, inferInstance, h1, h2, h3, fun t ↦ ?_⟩, fun i ↦ Subtype.ext (hJ i),
+  refine ⟨⟨J, inferInstance, h1, h2, fun t ↦ ?_⟩, fun i ↦ Subtype.ext (hJ i),
     fun J' hJ' ↦ Subtype.ext (huniq J'.1 fun i ↦ congrArg Subtype.val (hJ' i))⟩
   obtain ⟨i, t, rfl⟩ := 𝒰.exists_eq t
   exact (Scheme.Hom.finrank_of_isPullback _ _ _ _ (hsq' i) t).symm.trans ((x i).2.rank t)

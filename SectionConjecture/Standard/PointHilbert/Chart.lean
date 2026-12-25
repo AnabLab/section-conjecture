@@ -191,15 +191,10 @@ theorem isFam {α : U.A →+* C} (h : IsFrame (R := R) (B := B) b α) :
     rw [hs, IsFinite.SpecMap_iff]
     exact RingHom.finite_algebraMap.mpr inferInstance
   have : IsFinite (frameMap U B α h.comp) := IsFinite.of_comp _ (pullback.snd 𝒳.π (sp R B).hom)
-  refine ⟨(IsClosedImmersion.iff_isFinite_and_mono _).mpr ⟨inferInstance, inferInstance⟩, ?_, h1, ?_,
+  refine ⟨(IsClosedImmersion.iff_isFinite_and_mono _).mpr ⟨inferInstance, inferInstance⟩, ?_, h1,
     fun t ↦ ?_⟩
   · rw [hs, Flat.SpecMap_iff]
     exact RingHom.flat_algebraMap_iff.mpr inferInstance
-  · rw [hs, LocallyOfFinitePresentation.SpecMap_iff]
-    have : Algebra.FinitePresentation B C := by
-      have : Module.FinitePresentation B C := Module.finitePresentation_of_projective B C
-      infer_instance
-    exact RingHom.finitePresentation_algebraMap.mpr this
   · rw [hs]
     refine (Scheme.Hom.finrank_SpecMap_algebraMap B C t).trans ?_
     have : Nontrivial B := t.nontrivial
