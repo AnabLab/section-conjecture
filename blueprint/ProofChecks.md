@@ -66,6 +66,8 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 ### §§13–14 · [Why the entire arc jet, the geometric spread and the matched coefficient flags work together](Proof-ArcFlags.md)
 
+[Which field pays for arc division?](Proof-ArcField.md) checks integrality when the selected prime splits in a later field, including the arbitrary bound on the polynomial list.
+
 [trperiod](../manuscript/trperiod.tex) · [relativepaths](../manuscript/relativepaths.tex) · [trmark](../manuscript/trmark.tex) · [fxgrid](../manuscript/fxgrid.tex)
 
 [`Pair`](../SectionConjecture/LogBound/JointPlan/Centres/Pair.lean) · [`Extension`](../SectionConjecture/LogBound/JointPlan/Centres/Extension.lean) · [`Hodge`](../SectionConjecture/LogBound/JointPlan/Centres/Hodge.lean)
@@ -111,6 +113,8 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 Checks the Taylor transport at the two junctions. The actual lifted data on the holes enter the energy test, while changes of representative at a junction are charged in distance. Includes the distinction between a label and an evaluation point.
 
 ### §§14, 19–21 and Appendix C · [Why the split neighbourhood and the full-fibre matching work at all levels](Proof-MarkedFibres.md)
+
+[Continuation across the normalized cusp and uniform price bounds](Proof-RootCharts.md) checks the missing step through the origin, the Taylor costs, the time slope at the selected prime and the use of the cyclic-difference estimate on the two scalar lists.
 
 [trperiod](../manuscript/trperiod.tex) · [trmark](../manuscript/trmark.tex) · [trlist](../manuscript/trlist.tex) · [trradius](../manuscript/trradius.tex) · [relativepaths](../manuscript/relativepaths.tex) · [basischange](../manuscript/basischange.tex) · [trwindow](../manuscript/trwindow.tex)
 
