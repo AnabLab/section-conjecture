@@ -42,6 +42,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Kummer`](../SectionConjecture/LogBound/Kummer.lean) · [`Packets`](../SectionConjecture/LogBound/Packets.lean) · [`Codimension`](../SectionConjecture/LogBound/RationalJets/Codimension.lean)
 
+### §§12–14 and 17 · [Which ranks can be fixed across the lifts?](Proof-LiftRanks.md)
+
+[Jet comparisons](Proof-LiftRanks.md#4-two-independent-comparisons-of-jets) · [Uniform omitted index](Proof-LiftRanks.md#5-the-omitted-hodge-index)
+
 ### §§13–14 · [Why the entire arc jet, the geometric spread and the matched coefficient flags work together](Proof-ArcFlags.md)
 
 [trperiod](../manuscript/trperiod.tex) · [relativepaths](../manuscript/relativepaths.tex) · [trmark](../manuscript/trmark.tex) · [fxgrid](../manuscript/fxgrid.tex)
@@ -67,6 +71,16 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 [pometric](../manuscript/pometric.tex) · [poread](../manuscript/poread.tex) · [trrank](../manuscript/trrank.tex) · [trlist](../manuscript/trlist.tex)
 
 [`Comparison`](../SectionConjecture/LogBound/Comparison.lean) · [`RankTable`](../SectionConjecture/LogBound/RankTable.lean) · [`Numerical`](../SectionConjecture/LogBound/Numerical.lean) · [`Obstruction`](../SectionConjecture/LogBound/Obstruction.lean)
+
+### §§14, 17, 21 and 23.8 · [How the two profiles measure the supplied grid](Proof-ProbeGrids.md)
+
+[trperiod](../manuscript/trperiod.tex) · [pometric](../manuscript/pometric.tex) · [trsync](../manuscript/trsync.tex)
+
+[`Frame.Samples`](../SectionConjecture/LogBound/JointPlan/Centres.lean) · [`Probes`](../SectionConjecture/LogBound/MeasuredFlags/Probes.lean)
+
+### §§14 and 17 · [Why the same measurements work at every positive integral rate](Proof-ProbeRate.md)
+
+[`Tables`](../SectionConjecture/LogBound/JointPlan/Tables.lean) · [`Layer`](../SectionConjecture/LogBound/GridInputs/Assembly.lean) · [`PreservesZero`](../SectionConjecture/LogBound/Active/Vanishing.lean)
 
 ### §§18, 21 and Appendix B · [How the scalar switches, shared roots and joint actions give the four receiver comparisons](Proof-ScalarJunction.md)
 
@@ -109,6 +123,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 [fxgrid](../manuscript/fxgrid.tex) · [trchoice](../manuscript/trchoice.tex) · [choiceorbit](../manuscript/choiceorbit.tex) · [trsync](../manuscript/trsync.tex) · [trcal](../manuscript/trcal.tex) · [resgrid](../manuscript/resgrid.tex)
 
 [`Inputs`](../SectionConjecture/LogBound/TorusSelection/Inputs.lean) · [`Existence`](../SectionConjecture/LogBound/JointInputs/Existence.lean) · [`Replica`](../SectionConjecture/LogBound/JointInputs/Replica.lean)
+
+### §23.8 and Appendix A · [What has to be proved on one successful schedule?](Proof-Schedule.md)
+
+[`measured_lists`](../SectionConjecture/LogBound/TorusSelection/MeasuredLists.lean) · [`OnGridLeaf`](../SectionConjecture/LogBound/CatalogueLevels/MeasuredLeaf.lean) · [`Measures`](../SectionConjecture/LogBound/RecoveredTables/Registered.lean)
 
 ### §§1 and 24 · [How the comparisons give (L) and how (L) enters the full point map](Proof-Assembly.md)
 
