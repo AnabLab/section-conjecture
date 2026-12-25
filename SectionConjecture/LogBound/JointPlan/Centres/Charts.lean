@@ -124,17 +124,16 @@ def scalarChart {D : FI} (σ : D.α → S.shared.α) (hσ : Function.Injective �
 
 variable {a s w}
 
-theorem right_apply_c (j : ℕ) (y : ((a.diagram s).r (w j)).B) :
-    (a.labels s w).right j y (Sum.inl ()) = y.1 := rfl
+theorem short_c {K : Region} (y : S.short K) : S.shortLabels K y (Sum.inl ()) = y.1 := rfl
 
-theorem right_apply_x (j : ℕ) (y : ((a.diagram s).r (w j)).B) (i : S.inputs.α) :
-    (a.labels s w).right j y (Sum.inr (Sum.inl i)) = y.2.1 i := rfl
+theorem short_x {K : Region} (y : S.short K) (i : S.inputs.α) :
+    S.shortLabels K y (Sum.inr (Sum.inl i)) = y.2.1 i := rfl
 
-theorem right_apply_n (j : ℕ) (y : ((a.diagram s).r (w j)).B) (i : S.inputs.α) :
-    (a.labels s w).right j y (Sum.inr (Sum.inr (Sum.inl i))) = y.2.2.1 i := rfl
+theorem short_n {K : Region} (y : S.short K) (i : S.inputs.α) :
+    S.shortLabels K y (Sum.inr (Sum.inr (Sum.inl i))) = y.2.2.1 i := rfl
 
-theorem right_apply_o (j : ℕ) (y : ((a.diagram s).r (w j)).B) (i : S.output.α) :
-    (a.labels s w).right j y (Sum.inr (Sum.inr (Sum.inr i))) = y.2.2.2 i := rfl
+theorem short_o {K : Region} (y : S.short K) (i : S.output.α) :
+    S.shortLabels K y (Sum.inr (Sum.inr (Sum.inr i))) = y.2.2.2 i := rfl
 
 /-- `C` and `X` on the scalar list. -/
 def cxLabels : Unit ⊕ S.inputs.α → S.shared.α :=
@@ -163,9 +162,9 @@ theorem cxoLabels_injective : Function.Injective (cxoLabels (S := S)) := by
 theorem cnLabels_injective : Function.Injective (cnLabels (S := S)) := by
   rintro (_ | _) (_ | _) h <;> cases h <;> rfl
 
-theorem mem_cx (j : ℕ) (y : ((a.diagram s).r (w j)).B) :
-    y ∈ ((a.diagram s).r (w j)).cx ↔
-      ∀ t, (∀ i, cxLabels i ≠ t) → (a.labels s w).right j y t = 0 := by
+theorem mem_cx {K : Region} {c : Central S K h d} {s : ℕ} {ν : Request h d}
+    (y : (c.registers s ν).B) :
+    y ∈ (c.registers s ν).cx ↔ ∀ t, (∀ i, cxLabels i ≠ t) → S.shortLabels K y t = 0 := by
   simp only [Registers.cx, AddSubgroup.mem_prod, AddSubgroup.mem_top, AddSubgroup.mem_bot,
     true_and]
   constructor
@@ -173,34 +172,34 @@ theorem mem_cx (j : ℕ) (y : ((a.diagram s).r (w j)).B) :
     rcases t with u | i | i | o
     · exact absurd rfl (ht (Sum.inl u))
     · exact absurd rfl (ht (Sum.inr i))
-    · rw [right_apply_n, hy]; rfl
-    · rw [right_apply_o, hy]; rfl
+    · exact (short_n (K := K) y _).trans (by rw [hy]; rfl)
+    · exact (short_o (K := K) y _).trans (by rw [hy]; rfl)
   · intro hy
     refine Prod.ext (funext fun i => ?_) (funext fun o => ?_)
-    · exact (right_apply_n j y i).symm.trans (hy _ (by rintro (_ | _) h <;> cases h))
-    · exact (right_apply_o j y o).symm.trans (hy _ (by rintro (_ | _) h <;> cases h))
+    · exact (short_n y i).symm.trans (hy _ (by rintro (_ | _) h <;> cases h))
+    · exact (short_o y o).symm.trans (hy _ (by rintro (_ | _) h <;> cases h))
 
-theorem mem_c (j : ℕ) (y : ((a.diagram s).r (w j)).B) :
-    y ∈ ((a.diagram s).r (w j)).c ↔
-      ∀ t, (∀ i, cLabels i ≠ t) → (a.labels s w).right j y t = 0 := by
+theorem mem_c {K : Region} {c : Central S K h d} {s : ℕ} {ν : Request h d}
+    (y : (c.registers s ν).B) :
+    y ∈ (c.registers s ν).c ↔ ∀ t, (∀ i, cLabels i ≠ t) → S.shortLabels K y t = 0 := by
   simp only [Registers.c, AddSubgroup.mem_prod, AddSubgroup.mem_top, AddSubgroup.mem_bot,
     true_and]
   constructor
   · intro hy t ht
     rcases t with u | i | i | o
     · exact absurd rfl (ht u)
-    · rw [right_apply_x, hy]; rfl
-    · rw [right_apply_n, hy]; rfl
-    · rw [right_apply_o, hy]; rfl
+    · exact (short_x (K := K) y _).trans (by rw [hy]; rfl)
+    · exact (short_n (K := K) y _).trans (by rw [hy]; rfl)
+    · exact (short_o (K := K) y _).trans (by rw [hy]; rfl)
   · intro hy
     refine Prod.ext (funext fun i => ?_) (Prod.ext (funext fun i => ?_) (funext fun o => ?_))
-    · exact (right_apply_x j y i).symm.trans (hy _ (by rintro _ h; cases h))
-    · exact (right_apply_n j y i).symm.trans (hy _ (by rintro _ h; cases h))
-    · exact (right_apply_o j y o).symm.trans (hy _ (by rintro _ h; cases h))
+    · exact (short_x y i).symm.trans (hy _ (by rintro _ h; cases h))
+    · exact (short_n y i).symm.trans (hy _ (by rintro _ h; cases h))
+    · exact (short_o y o).symm.trans (hy _ (by rintro _ h; cases h))
 
-theorem mem_cxo (j : ℕ) (y : ((a.diagram s).r (w j)).B) :
-    y ∈ ((a.diagram s).r (w j)).cxo ↔
-      ∀ t, (∀ i, cxoLabels i ≠ t) → (a.labels s w).right j y t = 0 := by
+theorem mem_cxo {K : Region} {c : Central S K h d} {s : ℕ} {ν : Request h d}
+    (y : (c.registers s ν).B) :
+    y ∈ (c.registers s ν).cxo ↔ ∀ t, (∀ i, cxoLabels i ≠ t) → S.shortLabels K y t = 0 := by
   simp only [Registers.cxo, AddSubgroup.mem_prod, AddSubgroup.mem_top, AddSubgroup.mem_bot,
     true_and, and_true]
   constructor
@@ -208,50 +207,54 @@ theorem mem_cxo (j : ℕ) (y : ((a.diagram s).r (w j)).B) :
     rcases t with u | i | i | o
     · exact absurd rfl (ht (Sum.inl u))
     · exact absurd rfl (ht (Sum.inr (Sum.inl i)))
-    · rw [right_apply_n, hy]; rfl
+    · exact (short_n (K := K) y _).trans (by rw [hy]; rfl)
     · exact absurd rfl (ht (Sum.inr (Sum.inr o)))
   · intro hy
     funext i
-    exact (right_apply_n j y i).symm.trans (hy _ (by rintro (_ | _ | _) h <;> cases h))
+    exact (short_n y i).symm.trans (hy _ (by rintro (_ | _ | _) h <;> cases h))
 
-theorem mem_cn (j : ℕ) (y : ((a.diagram s).r (w j)).B) :
-    y ∈ ((a.diagram s).r (w j)).cn ↔
-      ∀ t, (∀ i, cnLabels i ≠ t) → (a.labels s w).right j y t = 0 := by
+theorem mem_cn {K : Region} {c : Central S K h d} {s : ℕ} {ν : Request h d}
+    (y : (c.registers s ν).B) :
+    y ∈ (c.registers s ν).cn ↔ ∀ t, (∀ i, cnLabels i ≠ t) → S.shortLabels K y t = 0 := by
   simp only [Registers.cn, AddSubgroup.mem_prod, AddSubgroup.mem_top, AddSubgroup.mem_bot,
     true_and]
   constructor
   · intro hy t ht
     rcases t with u | i | i | o
     · exact absurd rfl (ht (Sum.inl u))
-    · rw [right_apply_x, hy.1]; rfl
+    · exact (short_x (K := K) y _).trans (by rw [hy.1]; rfl)
     · exact absurd rfl (ht (Sum.inr i))
-    · rw [right_apply_o, hy.2]; rfl
+    · exact (short_o (K := K) y _).trans (by rw [hy.2]; rfl)
   · intro hy
     refine ⟨funext fun i => ?_, funext fun o => ?_⟩
-    · exact (right_apply_x j y i).symm.trans (hy _ (by rintro (_ | _) h <;> cases h))
-    · exact (right_apply_o j y o).symm.trans (hy _ (by rintro (_ | _) h <;> cases h))
+    · exact (short_x y i).symm.trans (hy _ (by rintro (_ | _) h <;> cases h))
+    · exact (short_o y o).symm.trans (hy _ (by rintro (_ | _) h <;> cases h))
 
 variable (a s w)
 
 /-- The chart of `cx`: `C` and `X` free. -/
 def cxChart : RankTests.Chart (a.labels s w).right (FI.of (Unit ⊕ S.inputs.α))
     (along w fun k => ((a.diagram s).r k).cx) :=
-  scalarChart a s w cxLabels cxLabels_injective _ mem_cx
+  scalarChart a s w cxLabels cxLabels_injective _ fun j y => by
+    exact mem_cx (c := a.view (w j)) (s := s) (ν := DigitBlocks.origin h d) y
 
 /-- The chart of `c`: only `C`. -/
 def cChart : RankTests.Chart (a.labels s w).right (FI.of Unit)
     (along w fun k => ((a.diagram s).r k).c) :=
-  scalarChart a s w cLabels cLabels_injective _ mem_c
+  scalarChart a s w cLabels cLabels_injective _ fun j y => by
+    exact mem_c (c := a.view (w j)) (s := s) (ν := DigitBlocks.origin h d) y
 
 /-- The chart of `cxo`: `C`, `X` and `O` free. -/
 def cxoChart : RankTests.Chart (a.labels s w).right (FI.of (Unit ⊕ S.inputs.α ⊕ S.output.α))
     (along w fun k => ((a.diagram s).r k).cxo) :=
-  scalarChart a s w cxoLabels cxoLabels_injective _ mem_cxo
+  scalarChart a s w cxoLabels cxoLabels_injective _ fun j y => by
+    exact mem_cxo (c := a.view (w j)) (s := s) (ν := DigitBlocks.origin h d) y
 
 /-- The chart of `cn`: `C` and `N` free. -/
 def cnChart : RankTests.Chart (a.labels s w).right (FI.of (Unit ⊕ S.inputs.α))
     (along w fun k => ((a.diagram s).r k).cn) :=
-  scalarChart a s w cnLabels cnLabels_injective _ mem_cn
+  scalarChart a s w cnLabels cnLabels_injective _ fun j y => by
+    exact mem_cn (c := a.view (w j)) (s := s) (ν := DigitBlocks.origin h d) y
 
 theorem cxChart_F : (cxChart a s w).F = fun _ => select cxLabels := rfl
 theorem cChart_F : (cChart a s w).F = fun _ => select cLabels := rfl
@@ -441,6 +444,72 @@ theorem presentParam_range (s : ℕ) (ν : Request h d) {Es : Matrix (Source L h
     exact Prod.ext rfl ((S.shortLabels K).symm_apply_apply y)
 
 end Present
+
+section Restrictions
+
+open DigitBlocks
+
+variable {S : Shape} {K : Region} {h d R : ℕ} {L : FI} {c : Central S K h d}
+
+theorem exists_select_iff {T D M : Type} [DecidableEq T] [Fintype D] [AddCommGroup M]
+    {σ : D → T} (hσ : Function.Injective σ) (v : T → M) :
+    (∃ x, mv (R := ℤ) (select σ) x = v) ↔ ∀ t, (∀ j, σ j ≠ t) → v t = 0 := by
+  constructor
+  · rintro ⟨x, rfl⟩ t ht
+    exact mv_select_off x t ht
+  · intro hv
+    refine ⟨fun j => v (σ j), funext fun t => ?_⟩
+    by_cases ht : ∃ j, σ j = t
+    · obtain ⟨j, rfl⟩ := ht
+      exact mv_select hσ _ j
+    · push Not at ht
+      rw [mv_select_off _ t ht, hv t ht]
+
+/-- At the last cut only the vanishing of the polynomial remains. -/
+theorem core_mem_last (s : ℕ) (ν : Request h d) (x : c.raw) (i : Columns S.equations.α K) :
+    c.core x i ∈ (c.registers s ν).level (s + 1) ↔ c.poly x = 0 := by
+  have hb : deep (Block h d K.len) (Even.cut s K.len (s + 1)) = ⊥ := by
+    rw [Even.last, deep_top]
+  change c.poly x ∈ deep (Block h d K.len) (Even.cut s K.len (s + 1)) ↔ _
+  rw [hb, AddSubgroup.mem_bot]
+
+/-- The constant line with the equations zero. -/
+theorem core_mem_pc (x : c.raw) (i : Columns S.equations.α K) :
+    c.core x i ∈ c.coefficients.pc ↔
+      c.poly x ∈ (AddMonoidHom.single (fun _ : Request h d => ZMod (2 ^ K.len))
+        (origin h d)).range ∧ i = 0 := by
+  change (c.poly x, i) ∈ ((AddMonoidHom.single (fun _ : Request h d => ZMod (2 ^ K.len))
+    (origin h d)).range.prod (⊥ : AddSubgroup (Columns S.equations.α K))) ↔ _
+  rw [AddSubgroup.mem_prod, AddSubgroup.mem_bot]
+
+theorem write_single_origin {b : ℕ} (t : ZMod (2 ^ b)) :
+    ShortTranslations.write (ZMod (2 ^ b)) h d (Pi.single (origin h d) t) = MvPolynomial.C t := by
+  rw [ShortTranslations.write, Fintype.linearCombination_apply_single]
+  simp [ShortTranslations.term, origin, MvPolynomial.smul_eq_C_mul]
+
+theorem write_injective' {b : ℕ} :
+    Function.Injective (ShortTranslations.write (ZMod (2 ^ b)) h d) :=
+  fun _ _ he => (ShortTranslations.basis (ZMod (2 ^ b)) h d).injective (Subtype.ext he)
+
+/-- The frame sends constants to constants. -/
+theorem act_single_origin {b : ℕ} (f : ShortTranslations.Frame h b) (t : ZMod (2 ^ b)) :
+    f.act d (Pi.single (origin h d) t) = Pi.single (origin h d) (f.χ.val ^ f.weight * t) := by
+  apply write_injective'
+  rw [ShortTranslations.Frame.identity, write_single_origin, write_single_origin,
+    MvPolynomial.aeval_C, MvPolynomial.smul_eq_C_mul, MvPolynomial.algebraMap_eq, ← map_mul]
+
+theorem act_mem_constant {b : ℕ} (f : ShortTranslations.Frame h b) (x : Block h d b) :
+    f.act d x ∈ (AddMonoidHom.single (fun _ : Request h d => ZMod (2 ^ b)) (origin h d)).range ↔
+      x ∈ (AddMonoidHom.single (fun _ : Request h d => ZMod (2 ^ b)) (origin h d)).range := by
+  constructor
+  · rintro ⟨t, ht⟩
+    refine ⟨((f.χ ^ f.weight)⁻¹ : (ZMod (2 ^ b))ˣ).val * t, (f.act d).injective ?_⟩
+    rw [AddMonoidHom.single_apply, act_single_origin, ← mul_assoc, ← Units.val_pow_eq_pow_val,
+      ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mul, ← ht, AddMonoidHom.single_apply]
+  · rintro ⟨t, rfl⟩
+    exact ⟨_, (act_single_origin f t).symm⟩
+
+end Restrictions
 
 end
 end SectionConjecture.LogBound.JointPlan.Centres
