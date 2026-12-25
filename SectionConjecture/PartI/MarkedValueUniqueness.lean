@@ -1,5 +1,6 @@
 import SectionConjecture.Inputs.Classical
 import SectionConjecture.PartI.LevelValues
+import SectionConjecture.PartI.MarkedGeometricConjugate
 
 /-!
 # Values at marks of sections that agree modulo `closure ⁅Δ, Δ⁆`
@@ -59,7 +60,8 @@ Proof sketch. We may take both marks with maximal domain (`MarkedPlace.exists_ma
 * So `δ` lies in `U` and fixes `a`, and the reduction of `a` at `Z'` is that of `δ a = a` at
   `Z`.
 
-This needs further decomposition. -/
+Proof: from `MarkedPlace.reduce_eq_reduce`, `MarkedPlace.exists_geometric_conj_of_mod_commutator`,
+`MarkedPlace.mem_closure_commutator_of_conj` and `PointKummer.reduce_eq_reduce_map`. -/
 theorem reduce_eq_reduce_of_mod_commutator (ci : ClassicalInputs)
     (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) {f f' : GK K F → Pi1 K F}
     (hres : ∀ g, pi1Res K F (f g) = g)
@@ -74,7 +76,22 @@ theorem reduce_eq_reduce_of_mod_commutator (ci : ClassicalInputs)
     {a : J.Point (Ω F)}
     (ha : ∀ σ : Gal(Ω F / F), (σ : Pi1 K F) ∈ U → J.map (σ.toAlgHom.restrictScalars K) a = a) :
     PointKummer.reduce J Z.r a = PointKummer.reduce J Z'.r a := by
-  sorry
+  have _ := hab
+  -- take both marks with maximal domain
+  obtain ⟨Z₁, hZ₁⟩ := Z.exists_maximalDomain
+  obtain ⟨Z₁', hZ₁'⟩ := Z'.exists_maximalDomain
+  have hU' (g : GK K F) : f' g ∈ U := by
+    have h := U.mul_mem (hUc (hf' g)) (hU g)
+    rwa [inv_mul_cancel_right] at h
+  rw [Z.reduce_eq_reduce Z₁ J hU ha, Z'.reduce_eq_reduce Z₁' J hU' ha]
+  -- `Z₁'` is `Z₁` after a geometric `δ`, which lies in `closure ⁅Δ, Δ⁆ ≤ U`
+  obtain ⟨δ, hδ, hδW, hδr⟩ :=
+    Z₁.exists_geometric_conj_of_mod_commutator ci hF (by omega) hf' Z₁' hZ₁ hZ₁'
+  have hδmem (z : Ω F) (hz : z ∈ Z₁'.W) : δ z ∈ Z₁.W := by
+    rw [← hδW, ← AlgEquiv.smul_def]
+    exact ValuationSubring.smul_mem_pointwise_smul δ z Z₁'.W hz
+  rw [PointKummer.reduce_eq_reduce_map J Z₁.r Z₁'.r δ hδmem fun z hz ↦ hδr z hz _,
+    ha δ (hUc (Z₁.mem_closure_commutator_of_conj hF hres hf' Z₁' hδ hδW hδr))]
 
 end MarkedPlace
 

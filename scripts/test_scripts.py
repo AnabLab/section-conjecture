@@ -794,6 +794,10 @@ class Enqueue(unittest.TestCase):
             removed = self.pr(timelineItems={"nodes": [{"createdAt": "2026-01-01T13:00:00Z"}]})
             self.assertTrue(enqueue.skip_reason(removed))
             self.assertIsNone(enqueue.skip_reason(removed, {1}))
+            refused = {"createdAt": "2026-01-01T13:00:00Z", "reason": "invalid_merge_commit"}
+            failed = {"createdAt": "2026-01-01T12:30:00Z", "reason": "failed_checks"}
+            for events, skipped in (([refused], False), ([refused] * 3, True), ([failed, refused], True)):
+                self.assertEqual(bool(enqueue.skip_reason(self.pr(timelineItems={"nodes": events}))), skipped)
             for kw in ({"isDraft": True}, {"mergeStateStatus": "BLOCKED"},
                        {"mergeQueueEntry": {"position": 2}},
                        {"author": {"login": "eve", "__typename": "User"}}):
@@ -830,6 +834,7 @@ class Enqueue(unittest.TestCase):
         self.assertEqual(plan([1, 2, 3], [9], inside={(1, 3), (2, 9)}), ([3], [1, 2]))
         self.assertEqual(plan([1, 2, 3], [9], conflicts={(9, 1), (2, 3)}), ([2], [1, 3]))
         self.assertEqual(plan([1, 2], [9], several={1}), ([2], [1]))
+        self.assertEqual(plan([1, 2], [9], inside={(9, 1)}), ([2], [1]))  # 1 contains 9, which is in the queue
 
     def test_ask_for_merge(self):
         """Only one comment for each head commit."""

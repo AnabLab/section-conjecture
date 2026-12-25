@@ -1,6 +1,6 @@
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import SectionConjecture.Foundations.Jacobian
-import SectionConjecture.Standard.PicardAbelMap
+import SectionConjecture.Standard.AbelMapUnramified
 
 /-!
 # The Abel–Jacobi map of a curve of positive genus is injective and unramified
@@ -18,7 +18,9 @@ based Abel map separates the points over extensions of the base field in charact
 (`SmoothProjCurve.exists_abel_injective`), but neither half was proved for an Albanese morphism.
 Here the Abel map into the Picard scheme factors through the Abel–Jacobi map
 (`JacobianData.exists_comp_eq_isAbelMap`) and separates the points over every field in every
-characteristic (`PicBaseChange.IsAbelMap.injective_comp`), which gives the first half.
+characteristic (`PicBaseChange.IsAbelMap.injective_comp`), which gives the first half. The
+second half reduces to the standard result that this Abel map is unramified
+(`Standard.formallyUnramified_of_isAbelMap`).
 -/
 
 namespace SectionConjecture.Standard
@@ -73,11 +75,17 @@ an algebraic closure of `L`, where it says that the map is injective on tangent 
 points; the tangent map at `Q` is dual to the evaluation `H⁰(X, Ω¹) → Ω¹ ⊗ κ(Q)`, which is
 onto because the canonical linear system of a curve of positive genus has no base points
 (Milne, *loc. cit.*, proof of Proposition 2.3; R. Hartshorne, *Algebraic Geometry*,
-Lemma IV.5.1 for genus at least `2`, the canonical divisor being `0` in genus `1`). -/
+Lemma IV.5.1 for genus at least `2`, the canonical divisor being `0` in genus `1`).
+Proof: from `Standard.formallyUnramified_of_isAbelMap` and `JacobianData.exists_comp_eq_isAbelMap`.
+-/
 theorem formallyUnramified_abelJacobi {K : Type} [Field K] {X : SmoothProjCurve K}
     (𝒥 : JacobianData K X) (hg : 0 < 𝒥.J.dim) (L : Type) [Field L] [Algebra K L]
     (x₀ : X.Point L) : FormallyUnramified (𝒥.abelJacobi L x₀).left := by
-  sorry
+  obtain ⟨D, M, -, -, r, φ, ψ, hφ, hψ⟩ := 𝒥.exists_comp_eq_isAbelMap L x₀
+  have : FormallyUnramified φ.left := Standard.formallyUnramified_of_isAbelMap
+    (X.baseChangeModel L) ((JacobianGenus.h_sftBaseChange X L).trans_ne (𝒥.h_one_ne_zero hg)) r hφ
+  rw [← hψ] at this
+  exact @FormallyUnramified.of_comp _ _ _ _ ψ this
 
 /-- The Abel–Jacobi map `X_L → J_L` of a curve of positive genus is universally injective: it is
 injective on points with values in every field (Stacks Tag 01S4). -/
