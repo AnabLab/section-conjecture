@@ -1,5 +1,6 @@
 import SectionConjecture.LogBound.JointPlan.Centres.Frame
 import SectionConjecture.LogBound.ShortTranslations.Basis
+import SectionConjecture.LogBound.ShortTranslations.Frame
 
 /-!
 # The central presentation before imposing zero output
@@ -30,14 +31,19 @@ abbrev Source (L : FI) (h d R : ℕ) := L.α ⊕ Request h d ⊕ Coeff h d R
 /-- The basis of the saturated restriction, before projecting away
 the central kernel. In the duplicate slots the matrix reads D
 literally. Its polynomial projection on the digit band is the one
-of the marked family, including its kernel. -/
+of the marked family, including its kernel, after one affine change
+of the polynomial variables and a unit. -/
 structure Presentation (a : Central S K h d) (L : FI) (R : ℕ) where
   basis : Columns (Source L h d R) K ≃+ a.raw
   matrix : Matrix S.source.α (Source L h d R) ℤ
   coordinates : ∀ x, (basis x).val = mv matrix x
-  polynomial : ∀ x, ShortTranslations.write _ h d (a.poly (basis x)) =
-    ∑ μ : Request h d, MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm μ.exp)
-      (x (.inr (.inl μ)))
+  /-- The change from the geometric to the nominated polynomial
+  coordinates, one per side and stage, the same at every lift. -/
+  frame : ShortTranslations.Frame h K.len
+  /-- The raw projection reads the nominated coefficients of the
+  geometric polynomial in the integer columns, that is `χ^w P(UZ + c)`
+  by `ShortTranslations.Frame.identity`. -/
+  polynomial : ∀ x, a.poly (basis x) = frame.act d fun μ => x (.inr (.inl μ))
   duplicate : Coeff h d R ↪ S.source.α
   diagonal : ∀ z j, matrix (duplicate z) j = if j = .inr (.inr z) then 1 else 0
   independent : Function.Injective (matrix.map (Int.cast : ℤ → ℂ)).mulVec
@@ -48,6 +54,23 @@ abbrev ListIndex (S : Shape) := S.extra.α ⊕ S.shared.α
 namespace Presentation
 
 variable {a : Central S K h d} (e : Presentation a L R)
+
+/-- The polynomial projection vanishes exactly when the geometric
+polynomial coordinates do, since the frame acts by an automorphism. -/
+theorem poly_eq_zero_iff (x : Columns (Source L h d R) K) :
+    a.poly (e.basis x) = 0 ↔ (fun μ => x (.inr (.inl μ))) = 0 := by
+  rw [e.polynomial]
+  exact (e.frame.act d).map_eq_zero_iff
+
+/-- Without translation the constant coefficient of the projection is
+the geometric one times the unit. On the arc this reads `P(0) = 0`
+of `ph` in the integer columns (`Presentations.arcTorsion`). -/
+theorem poly_origin (hc : e.frame.c = 0) (x : Columns (Source L h d R) K) :
+    a.poly (e.basis x) (DigitBlocks.origin h d) =
+      e.frame.χ.val ^ e.frame.weight * x (.inr (.inl (DigitBlocks.origin h d))) := by
+  rw [e.polynomial, ← ShortTranslations.constant (e.frame.act d _),
+    ShortTranslations.Frame.identity, MvPolynomial.smul_eval,
+    ShortTranslations.constant_affine, hc, ShortTranslations.constant]
 
 /-- Supply the central coordinates before adjoining I and the
 scalar inputs. The forgotten coordinate ranges over the whole fibre. -/
