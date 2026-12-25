@@ -22,14 +22,6 @@ namespace SectionConjecture.RelPic
 
 variable {S : Scheme.{0}} (𝒳 : SFT S)
 
-/-- `𝒳 ×_S T → 𝒳 ×_S U` is the base change of `𝒳 ×_S U → U` along `f : T → U`. -/
-lemma isPullback_changeParam {T U : Over S} (f : T ⟶ U) :
-    IsPullback (changeParam 𝒳 f) (pullback.snd 𝒳.π T.hom) (pullback.snd 𝒳.π U.hom) f.left := by
-  refine IsPullback.of_right (h₁₂ := pullback.fst 𝒳.π U.hom) (v₁₃ := 𝒳.π) (h₂₂ := U.hom) ?_
-    (changeParam_snd 𝒳 f) (IsPullback.of_hasPullback _ _)
-  rw [changeParam_fst, Over.w f]
-  exact IsPullback.of_hasPullback _ _
-
 /-- `h^i` of the pullback of `L` along `f : T → U` on the fibre at `t` is `h^i` of `L` on the
 fibre at `f t`: the fibre at `t` is the base change of the fibre at `f t` along `κ(f t) → κ(t)`. -/
 lemma fibreH_specialize_iff {T U : Over S} (f : T ⟶ U) (L : Lines 𝒳 U) (t : T.left) (i : ℤ)
