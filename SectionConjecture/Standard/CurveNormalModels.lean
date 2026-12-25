@@ -1,6 +1,8 @@
 import SectionConjecture.Foundations.CurveNormalModel
 import SectionConjecture.Curves.Places
+import SectionConjecture.Standard.ConnectedSpecialFibre
 import SectionConjecture.Standard.ReducedCurvePicZero
+import SectionConjecture.Standard.SpecialFibreDimension
 import TauCeti.FieldTheory.FunctionField.Basic
 
 /-!
@@ -258,10 +260,29 @@ Proof in the literature.
 * `𝒳` is integral and flat over `O` with generic fibre of dimension `1`, so the special fibre is
   nonempty and equidimensional of dimension `1` (Q. Liu, *Algebraic Geometry and Arithmetic
   Curves*, Oxford, 2002, §4.4, Proposition 4.16), and dimension does not change under extension of
-  the base field (ibid., §2.5, Proposition 5.38). -/
+  the base field (ibid., §2.5, Proposition 5.38).
+
+Proof: `Standard.isIso_appTop_of_genericFibre` and `Standard.connectedSpace_fibre_of_isIso_appTop`
+for the connectedness, `Standard.topologicalKrullDim_specialFibre_eq_one` for the dimension. The
+normality of `𝒳` is not needed. -/
 theorem NormalModel.connectedSpace_fibre [IsDiscreteValuationRing O] (𝒳 : X.NormalModel O)
     {κ : Type} [Field κ] (φ : O →+* κ) (hφ : RingHom.ker φ = maximalIdeal O) :
     ConnectedSpace (𝒳.fibre φ).X ∧ topologicalKrullDim (𝒳.fibre φ).X = 1 := by
-  sorry
+  let : Algebra O κ := φ.toAlgebra
+  let q := Spec.map (CommRingCat.ofHom (algebraMap O K))
+  let e : pullback 𝒳.sch.hom q ≅ X.toOver.left := (Over.forget _).mapIso 𝒳.generic
+  have he : IsPullback e.hom (pullback.snd 𝒳.sch.hom q) X.toOver.hom (𝟙 _) :=
+    .of_horiz_isIso ⟨(Over.w 𝒳.generic.hom).trans (Category.comp_id _).symm⟩
+  have : GeometricallyIntegral (pullback.snd 𝒳.sch.hom q) :=
+    MorphismProperty.of_isPullback he X.geometricallyIntegral
+  have : GeometricallyConnected (pullback.snd 𝒳.sch.hom q) := by
+    refine ⟨fun k _ y Z p r h ↦ ?_⟩
+    have : IsIntegral Z := GeometricallyIntegral.geometrically_isIntegral y p r h
+    infer_instance
+  have hdim : topologicalKrullDim (pullback 𝒳.sch.hom q : Scheme) = 1 :=
+    e.hom.homeomorph.isHomeomorph.topologicalKrullDim_eq.trans X.dim_eq_one
+  have := Standard.isIso_appTop_of_genericFibre (K := K) 𝒳.sch.hom
+  exact ⟨Standard.connectedSpace_fibre_of_isIso_appTop 𝒳.sch.hom (κ := κ) hφ,
+    Standard.topologicalKrullDim_specialFibre_eq_one (κ := κ) (K := K) hφ 𝒳.sch.hom hdim⟩
 
 end SectionConjecture.SmoothProjCurve
