@@ -6,7 +6,9 @@ import SectionConjecture.Foundations.MvFormalGroupLog
 In the proof of Lemma 2.2 (`intnorms.tex`, lines 174–182), the formal sum
 `S(T) = ∑^F_τ T a_τ` of finitely many tuples `a_τ` satisfies
 `ℓ(S(T)) = ∑_I c_I (∑_τ a_τ^I) T^|I|`, for a logarithm `ℓ = ∑ c_I X^I` of `F`. With `a_τ = τ(w)`
-the inner sums are the traces `Tr(w^I)`.
+the inner sums are the traces `Tr(w^I)`. The file also shows that formal sums and the multiples
+`[n]_F` have no constant term, and that `ℓ([n]_F(X)) = n ℓ(X)`
+(`MvFormalGroup.IsLogarithm.subst_map_nsmul`).
 -/
 
 noncomputable section
@@ -39,6 +41,35 @@ theorem constantCoeff_foldr_addVia {S τ : Type*} [CommRing S] (φ : R →+* S)
   | cons a l ih =>
     exact F.constantCoeff_addVia φ (hl a List.mem_cons_self)
       (ih fun b hb => hl b (List.mem_cons_of_mem a hb)) j
+
+/-- The multiples `[n]_F` have no constant term. -/
+theorem constantCoeff_nsmul (n : ℕ) (j : Fin g) : constantCoeff (F.nsmul n j) = 0 := by
+  induction n generalizing j with
+  | zero => simp [nsmul]
+  | succ n ih => exact F.constantCoeff_addVia (RingHom.id R) (fun i => constantCoeff_X i) ih j
+
+variable {F} in
+/-- **The logarithm of `[n]_F(X)`**: `ℓ([n]_F(X)) = n ℓ(X)`, for a logarithm `ℓ` of `F` over
+`K`, the coefficients of `[n]_F` being mapped to `K` along `φ`. -/
+theorem IsLogarithm.subst_map_nsmul {K : Type*} [CommRing K] {φ : R →+* K}
+    {ℓ : Fin g → MvPowerSeries (Fin g) K} (hℓ : F.IsLogarithm φ ℓ) (n : ℕ) (k : Fin g) :
+    subst (fun j => (F.nsmul n j).map φ) (ℓ k) = n • ℓ k := by
+  induction n with
+  | zero =>
+    have h : (fun j => (F.nsmul 0 j).map φ) = 0 :=
+      funext fun j => map_zero (MvPowerSeries.map φ)
+    rw [h, zero_smul]
+    exact subst_zero_of_constantCoeff_zero (hℓ.1 k)
+  | succ n ih =>
+    have h : (fun j => (F.nsmul (n + 1) j).map φ) =
+        F.addVia φ (fun i => X i) fun j => (F.nsmul n j).map φ := by
+      funext j
+      rw [nsmul, F.map_addVia_of_constantCoeff _ _ (fun i => constantCoeff_X i)
+        (F.constantCoeff_nsmul n), RingHom.comp_id]
+      simp only [map_X]
+    rw [h, hℓ.subst_addVia (fun i => constantCoeff_X i)
+      (fun i => by rw [constantCoeff_map, F.constantCoeff_nsmul, map_zero]) k, ih,
+      congr_fun subst_self, id, succ_nsmul, add_comm]
 
 /-- **The logarithm of a formal sum** (Lemma 2.2, `intnorms.tex`, lines 174–182). Let `ℓ` be a
 logarithm of `F` over `K`, and `a_1, …, a_m` tuples in `K^g`. The coefficient of `T^n` in
