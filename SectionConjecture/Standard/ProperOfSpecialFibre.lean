@@ -1,3 +1,4 @@
+import SectionConjecture.Standard.EulerSpecialFibre
 import SectionConjecture.Standard.RelativePicFunctor
 import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.Euler
 
@@ -66,7 +67,7 @@ theorem euler_specialFibre_eq {K : Type} [Field K] [Algebra R K] [IsFractionRing
     (RingSh.free (𝒳.baseChange (Spec.map (CommRingCat.ofHom φ))).X.𝒪 Unit).euler
         (𝒳.baseChange (Spec.map (CommRingCat.ofHom φ))).π =
       (RingSh.free (𝒳.baseChange (Spec.map (CommRingCat.ofHom (algebraMap R K)))).X.𝒪 Unit).euler
-        (𝒳.baseChange (Spec.map (CommRingCat.ofHom (algebraMap R K)))).π := by
-  sorry
+        (𝒳.baseChange (Spec.map (CommRingCat.ofHom (algebraMap R K)))).π :=
+  EulerSpecialFibre.euler_eq 𝒳 φ hφ
 
 end SectionConjecture.Standard
