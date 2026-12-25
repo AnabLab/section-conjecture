@@ -3,7 +3,7 @@ import SectionConjecture.PartI.MetroClassesLim
 import SectionConjecture.PartI.MetroIndex
 import SectionConjecture.PartI.PermutationLevels
 import SectionConjecture.Standard.HochschildSerreCupRational
-import SectionConjecture.Standard.OrbitShapiroFinrank
+import SectionConjecture.Standard.OrbitShapiroRestriction
 
 /-!
 # The local group of P3: dimension and the bottom filtration step
@@ -239,7 +239,57 @@ theorem finrank_range_resGeom_eq_finsum (hF : IsCurveFunctionField K F) (hρ : C
           ((ratChar p χ).comp (π.comp (Standard.decompHom ι).toMonoidHom))
           ((MulAction.stabilizer (Gamma ρ) (Quotient.out O)).comap
             ((AbelianSplitting.toGammaHom ρ s).comp (localToGlobal (ρ := ρ) p π k ι))))) := by
-  sorry
+  classical
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have : CompactSpace (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (CompactSpace Gal(AlgebraicClosure k/k))
+  have : T2Space (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+  have : TotallyDisconnectedSpace (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (TotallyDisconnectedSpace Gal(AlgebraicClosure k/k))
+  have hloc : Continuous (localOuter p π k ι (ρ := ρ)) :=
+    hρ.comp (hπc.comp (Standard.decompHom ι).continuous)
+  have := OuterPullback.compactSpace (localOuter p π k ι (ρ := ρ)) hD hloc
+  have := OuterPullback.t2Space (localOuter p π k ι (ρ := ρ)) hD
+  have := OuterPullback.totallyDisconnectedSpace (localOuter p π k ι (ρ := ρ)) hD
+  have := isTopologicalGroup_gamma ρ hD
+  let w := localToGlobal (ρ := ρ) p π k ι
+  let g := (AbelianSplitting.toGammaHom ρ s).comp w
+  have hgc : Continuous g :=
+    (AbelianSplitting.continuous_toGammaHom ρ s hρ).comp
+      (OuterPullback.continuous_comap _ _ (hπc.comp (Standard.decompHom ι).continuous))
+  let I := Gamma ρ ⧸ P
+  let _ : MulAction (OuterPullback (localOuter p π k ι (ρ := ρ))) I := MulAction.compHom I g
+  let d : OrbitShapiro.Coordinates (OuterPullback (localOuter p π k ι (ρ := ρ))) I
+      (TopRep.res w (ratTwistRep p χ 1)) (TopRep.res w (ratPermRep p s χ P)) :=
+    { e := ContinuousLinearEquiv.refl ℚ_[p] (I → ℚ_[p])
+      comm := fun q i y ↦ by
+        change ((ratChar p χ (OuterPullback.proj ρ (w q)) : ℚ_[p]ˣ) : ℚ_[p]) •
+          (y ((g q)⁻¹ • (g q • i))) =
+            (((ratChar p χ ^ 1) (OuterPullback.proj ρ (w q)) : ℚ_[p]ˣ) : ℚ_[p]) • (y i)
+        rw [inv_smul_smul, pow_one] }
+  -- The orbits of `Π_v` on `Γ/P` are those of its image in `Γ`.
+  have horbit (i j : I) : i ∈ MulAction.orbit (OuterPullback (localOuter p π k ι (ρ := ρ))) j ↔
+      i ∈ MulAction.orbit g.range j :=
+    ⟨fun ⟨q, hq⟩ ↦ ⟨⟨g q, q, rfl⟩, hq⟩, fun ⟨⟨_, q, rfl⟩, hq⟩ ↦ ⟨q, hq⟩⟩
+  have hopen (x : I) : IsOpen (((MulAction.stabilizer (Gamma ρ) x).comap g :
+      Subgroup (OuterPullback (localOuter p π k ι (ρ := ρ)))) :
+        Set (OuterPullback (localOuter p π k ι (ρ := ρ)))) :=
+    (isOpen_stabilizer_quotient hP x).preimage hgc
+  let _ : Fintype (MulAction.orbitRel.Quotient g.range I) := Fintype.ofFinite _
+  rw [finsum_eq_sum_of_fintype]
+  refine OrbitShapiro.finrank_range_map_eq_sum d (OuterPullback.inclHom _)
+    (fun q ↦ (OuterPullback.act _ q⁻¹ : GeomProP K F p →ₜ* GeomProP K F p)) (fun q x ↦ ?_)
+    (fun O ↦ Quotient.out O) hopen (fun i ↦ ?_) (fun O O' h ↦ ?_)
+    (fun O ↦ inclOpen p π k ι _) (fun _ _ ↦ rfl) 2 (fun O ↦ hfin _ (hopen _))
+  · change OuterPullback.incl _ (OuterPullback.act _ q⁻¹ x) = _
+    rw [← OuterPullback.mul_incl_mul_inv, inv_inv]
+    rfl
+  · refine ⟨Quotient.mk _ i, (horbit _ _).mpr ?_⟩
+    exact MulAction.mem_orbit_symm.mp (Quotient.mk_out (s := MulAction.orbitRel g.range I) i)
+  · rw [← Quotient.out_eq O, ← Quotient.out_eq O']
+    exact Quotient.sound ((horbit _ _).mp h)
 
 /-- **The top graded pieces: the image of restriction to `Δ`** (draft §5, splitglobal.tex
 l.338–346, "in each summand the two outside graded pieces are one-dimensional"). Let `P ≤ Γ` be
