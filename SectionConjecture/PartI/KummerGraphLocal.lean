@@ -460,6 +460,9 @@ variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {ρ : G →* ContinuousOut (GeomProP K F p)} (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ)
   [∀ n : ℕ, Finite (Gamma ρ ⧸ gammaLevel ρ (p ^ n))]
 
+-- The statement keeps the section's `[∀ n, Finite (Gamma ρ ⧸ gammaLevel ρ (p ^ n))]`, although
+-- the proof does not use it.
+set_option linter.unusedSectionVars false in
 /-- **Under `θ` and `φ_n`, `B_H ⊗_{K̄} k̄` is the function field of `Z_{n,k̄}`** (draft §5,
 splitglobal.tex l.174–183; splitlocal.tex l.21–74), in the setting of `exists_localKummerGraph`:
 there is `θ : T = Δ^ab ≃ T_pJ(Ω)` such that `L = θ⁻¹(L')` and `W = θ⁻¹(W')` are stable under

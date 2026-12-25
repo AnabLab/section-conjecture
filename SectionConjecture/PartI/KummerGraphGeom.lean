@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.KummerDeck
 import SectionConjecture.PartI.MetroComparisonLocal
+import SectionConjecture.PartI.SplitField.Point
 import SectionConjecture.Standard.GaloisLocalization
 import SectionConjecture.Standard.GaloisTensor
 import SectionConjecture.Standard.GoodReductionValuations
@@ -189,15 +190,6 @@ namespace LocalCover
 variable {K : Type} [Field K] {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem)
   {k : Type} [Field k] [Algebra K k]
 
-/-- `(V_k)_k ≅ V_k` of the tower `K → k → k` is the base change along the identity of `k`. -/
-private theorem towerIso_self (V : Over (Spec (.of K))) :
-    towerIso k k V = baseChangeSelfIso ((baseChangeOver K k).obj V) := by
-  apply Iso.ext
-  ext1
-  apply bc_ext (L := k)
-  · exact towerIso_hom_fst V
-  · rw [Over.w, Over.w]
-
 /-- `(J_k)_k ≅ J_k`, between the Jacobians where the two Abel embeddings land. -/
 private abbrev jacTowerIso : (jac (𝒥.baseChange k) k).toOver ≅ (jac 𝒥 k).toOver :=
   avTowerOver k k 𝒥.J
@@ -213,7 +205,7 @@ private theorem abelEmbedding_baseChange_comm (z : (X.baseChangeCurve k).Point k
   change ((towerIso k k X.toOver).hom ≫ 𝒥.abelJacobi k (z ≫ (towerIso k k X.toOver).hom) ≫
     AbelianVariety.Hom.toOverHom (avTowerIso k k 𝒥.J).inv) ≫ (avTowerOver k k 𝒥.J).hom = _
   rw [toOverHom_avTowerIso_inv, Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id,
-    towerIso_self]
+    SplitPieces.towerIso_self]
   rfl
 
 /-- `(J_k)_k ≅ J_k` commutes with multiplication by `N`, as a homomorphism of abelian
