@@ -10,6 +10,7 @@ import SectionConjecture.PartI.RatPermSpec
 import SectionConjecture.PartI.SplitFactor
 import SectionConjecture.Standard.CohomologyRationalization
 import SectionConjecture.Standard.HochschildSerreCupRational
+import SectionConjecture.PartI.ActionContinuity
 import SectionConjecture.Standard.OrbitShapiroRestriction
 import SectionConjecture.PartI.LocalPermFinite
 
@@ -813,11 +814,47 @@ theorem cup_inflH2_eq_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F
     inferInstanceAs (FiniteDimensional ℚ_[p] (Gamma ρ ⧸ geomSup P → ℚ_[p]))
   have : T2Space (ratPermRepBase p χ π k ι P).V :=
     inferInstanceAs (T2Space (Gamma ρ ⧸ geomSup P → ℚ_[p]))
+  -- The actions on the coefficients are continuous. `Γ` acts continuously on `ℚ_p[Γ/P]` as `P`
+  -- is open, and the character `χ ∘ π` is the cyclotomic character on `G_k` (`hcyc`).
+  have : IsTopologicalGroup (Gamma ρ) := isTopologicalGroup_gamma ρ hD
+  have hdec : Continuous (π.comp (Standard.decompHom ι).toMonoidHom) :=
+    hπc.comp (Standard.decompHom ι).continuous
+  have hv : Continuous (localToGlobal (ρ := ρ) p π k ι) := OuterPullback.continuous_comap _ _ hdec
+  have hχk : Continuous fun σ ↦
+      (((ratChar p χ).comp (π.comp (Standard.decompHom ι).toMonoidHom) σ : ℚ_[p]ˣ) : ℚ_[p]) := by
+    have hc : Continuous fun g : GK K F ↦
+        ((cyclotomicCharacter (Kbar K F) p g.toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) :=
+      Units.continuous_val.comp (cyclotomicCharacter.continuous p K (Kbar K F))
+    refine (continuous_subtype_val.comp (hc.comp (Standard.decompHom ι).continuous)).congr
+      fun σ ↦ ?_
+    change (((cyclotomicCharacter (Kbar K F) p (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) :
+      ℤ_[p]) : ℚ_[p]) = _
+    rw [← hcyc]
+    rfl
+  have hχv := hχk.comp (OuterPullback.continuous_proj (localOuter p π k ι (ρ := ρ)))
+  have hA : Continuous fun x : OuterPullback (localOuter p π k ι (ρ := ρ)) ×
+      (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratPermRep p s χ P)).V ↦
+        (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratPermRep p s χ P)).ρ x.1 x.2 :=
+    continuous_res_twistRep_action (localToGlobal (ρ := ρ) p π k ι) _ _ hχv
+      (continuous_res_action _ hv (continuous_res_action _
+        (AbelianSplitting.continuous_toGammaHom ρ s hρ) (continuous_ratPermAction p P hP)))
+  have hC : Continuous fun x : OuterPullback (localOuter p π k ι (ρ := ρ)) ×
+      (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratTwistRep p χ 2)).V ↦
+        (TopRep.res (localToGlobal (ρ := ρ) p π k ι) (ratTwistRep p χ 2)).ρ x.1 x.2 :=
+    continuous_res_twistRep_action (localToGlobal (ρ := ρ) p π k ι) _ _
+      ((hχv.pow 2).congr fun y ↦ (Units.val_pow_eq_pow_val _ 2).symm) continuous_snd
+  have hB₀ : Continuous fun x : Field.absoluteGaloisGroup k × (ratPermRepBase p χ π k ι P).V ↦
+      (ratPermRepBase p χ π k ι P).ρ x.1 x.2 :=
+    continuous_twistRep_action _ _ hχk (continuous_res_action _
+      (SemidirectTop.continuous_inr.comp
+        ((((continuous_outerAb _).comp hρ).comp hdec).subtype_mk _))
+      (continuous_ratPermAction p (geomSup P)
+        (Subgroup.isOpen_mono (le_sup_left : P ≤ geomSup P) hP)))
   exact Standard.rat_cup_inflation_eq_zero_of_restriction_eq_zero_local p k
     (localProjHom p π k ι) (OuterPullback.proj_surjective _) (OuterPullback.inclHom _)
     (OuterPullback.incl_injective _ (center_geomProP_eq_bot hF hg p))
-    (OuterPullback.ker_proj _).symm p (ratPermRepBase p χ π k ι P) (inflCoeff p s χ π k ι P)
-    _ u z hz
+    (OuterPullback.ker_proj _).symm p hA hC (ratPermRepBase p χ π k ι P) hB₀
+    (inflCoeff p s χ π k ι P) _ u z hz
 
 /-- `ℤ_p[Γ/PT](1) → ℚ_p[Γ/PT](1)`, `φ ↦ φ` with values in `ℚ_p`: the coefficient map that
 specializes integral inflated classes (`intInflH2`) to rational ones (`inflH2`). -/
