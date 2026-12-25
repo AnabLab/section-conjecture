@@ -308,3 +308,48 @@ $$
 Choose $r$ so this is inside a smaller closed polydisk of convergence of **all** the fixed group, chart and logarithm series. This also works for every stage, since only the digit sequence changes. Reducing $r$ further below $\min_\iota|\iota(\theta)|$ handles the division in [trperiod 886–915](../manuscript/trperiod.tex). For an ordinary entry bounded by $C$ there, Cauchy's estimate bounds the coefficients by $Cr^{-j}$. On $|t|\le r/2$ all its truncations are bounded by $2C$, with error at most $2C(|t|/r)^{N+1}$. This gives the uniform control actually used.
 
 The example concerns only the inference from the isolated jet, coefficient and field conditions. It does not preserve the geometric construction, and gives no counterexample to the existential list statement. A separate lemma may return the actual bounded digits, fixed substitution formulas and their evaluation identities, or prove the estimates from these data before forgetting the witnesses. The same choice must supply the scalar entries and the inverse chart on the chosen disk.
+
+## 12. What must survive a change of catalogue address?
+
+**Claim.** Keep the raw trials of the two orders on the same mesh and at the same scales. Suppose they are paid on the reports of the actual selected level and have a single positive weight $W$ for every threshold in both orders. If the geometric comparison has already been established for these trials, it carries over to the two lookups obtained from their registration. This needs equality of observed blocks on the successful tail. A matching of the original indices as in §9 is a sufficient way to get this equality.
+
+### Before choosing any units
+
+Fix a replica, the book of complex tests and the hub lists, then a successful private rotation. Keep the common population and the measured columns fixed. For each request $\nu$, take one size $n_\nu$ shared by its five tests. For each test take a [Pair](../SectionConjecture/LogBound/JointPlan/Catalogue.lean) on the issued reports, with the constant weight property above. The weight may vary by request and test. The fields *first* and *second* are registration of each [raw trial](../SectionConjecture/LogBound/Signed/Mesh.lean) on the same samples. For the marked construction this follows from [Table.uses](../SectionConjecture/LogBound/MarkedCatalogue/Trials.lean) when the actual table displays the prescribed blocks. This requires the full observed block, including both signs, at the specified test, strike, arity, scales, weight and admissible allowance. A bound on the sum of the errors does not imply this.
+
+Apply [addresses](../SectionConjecture/LogBound/MarkedCatalogue/Addresses.lean) separately to *first* and *second*. With $U$ the cloud ultrafilter, the output in each direction is a lookup $f$ such that
+$$
+ \forall^{U} i,\quad \mathrm{ok}(i,j)\ \Longrightarrow\
+ \forall q\in Q,\quad f.\mathrm{block}(q,i)=T.\mathrm{block}(q,i).
+$$
+Here $j$ is the rotation and $T$ is the corresponding raw trial. The two results have exactly the parameters required for [Both and Addresses](../SectionConjecture/LogBound/OperandTests/Phase.lean). This choice of addresses can be made for all requests and tests at this stage. The [ordered pair](../SectionConjecture/LogBound/OperandTests/Register.lean) has weight $W$ on the entire mesh by construction. The two trials need not coincide with one another.
+
+### After choosing the units
+
+Take any tuple satisfying *Chosen*. Its first condition gives $\forall^U i,\ \mathrm{ok}(i,j)$. Intersect with the two tails above. Thus the original and new blocks agree eventually for both orders and all thresholds. If the success set does not belong to $U$, there is no chosen tuple and this step has no instances.
+
+For a single order and threshold, let $b$ and $b'$ denote the two block sequences. Here is the transport of every field of [ValuedWindow.Rows](../SectionConjecture/LogBound/ValuedWindow/Joint.lean) under $b=^U b'$.
+
+| Field | Justification |
+| --- | --- |
+| *actual*, *receiver* | Keep the actual values, receiver readings and their sampling witnesses unchanged. |
+| *source* | Keep each relabelling and its filter limit. Intersect its [two eventual equalities](../SectionConjecture/LogBound/WindowPrice/Samples.lean) with the equality of blocks. |
+| *ordinary*, *negative* | On the intersection with the tail in [Signed.Matched](../SectionConjecture/LogBound/Signed/Hub.lean), take the same hub row. Its supremum agrees with the new best value and the selected unit gives the same actual value. |
+| *upper* | Restrict the one-sided H inequality to the intersection. It remains an inequality. |
+| *finite*, *infinite* | Keep the two bounds in [Limited](../SectionConjecture/LogBound/ValuedWindow/Limits.lean), which are only eventual bounds. |
+
+Consequently the [operand programs](../SectionConjecture/LogBound/OperandTests/Programs.lean) keep their terms, sizes, unstruck readings, weights and tail bounds. Use the preceding transport for *direct* and *inverse*. The two spaces of operands are computed from those same readings and scales. Thus the geometric points, measured transport, repetitions, targets and mean square estimates are unchanged, with only proof fields or the equality of the sizes to transport. Apply [measured](../SectionConjecture/LogBound/RecoveredTables/Measured.lean) to those data. This argument precedes averaging and preserves pointwise identities.
+
+There is no claim that two keys with the same block have the same gate construction. In a proof starting from a particular recipe one must still establish that its **own** blocks are paid and that its own programs give the geometric estimates. Two different entries with identical readings show why equality of observations cannot recover a particular recipe in the other direction. In a finite check with two distinct keys for each block, either key gave the same observed array in 57,600 comparisons over the nonempty success subsets of six indices, arities and mesh sizes one through five, and both orders. The argument above allows the keys to coincide or differ at any subset of indices.
+
+## 13. Does one score grid work for all retained exponents?
+
+[Trperiod 972–979](../manuscript/trperiod.tex) uses retained rational exponents at the integer scale $K$. Write $a=u/v$ with $u\ge0$, $v\ge1$ and $v$ dividing the exponent $D$ in $K=L^D$. Then $K^a=L^{uD/v}$ is an integer. In the current [rounding](../SectionConjecture/LogBound/Scales/Rounding.lean), $D$ is the factorial of the depth. The lemma *Rounded.integral* gives this for every $v$ at most that depth, which suffices for the [retained grid](../SectionConjecture/LogBound/Active/Retained.lean). More generally the same arithmetic applies to all divisors of $D$. Work at $K\ge2$.
+
+At the stage of [ListData.params](../SectionConjecture/LogBound/TorusLevels/Data.lean) take a finite list of the required weights $w=K^a$. These can be supplied before choosing the cloud index. Use the corresponding weight for both signs of a common test and for the internal test associated with that arc exponent. A [parameter](../SectionConjecture/LogBound/RowLaws/Parameters.lean) by itself only asserts positivity, so integrality is a choice in the construction. This weight scales the local price. It is distinct from the restoring factor $W$ of §12.
+
+For positive signal $R$, positive allowance parameter $e_0$ and cutoff $M\ge1$, choose $r\in\mathbb Q$ by density so that
+$$
+ \frac{e_0}{2(1+M)}<h=\frac{r\log p}{R}<\frac{e_0}{1+M}.
+$$
+For every such $w$ the same step satisfies $Rh=(r/w)w\log p$ with $r/w\in\mathbb Q$. All multiples of the step satisfy the same requirement. Moreover $\lfloor M/h\rfloor+1\le 2M(1+M)/e_0+1$, independent of $R$ and $K$. This accounts for the strike on the score grid. The other column scores still require the grid choices in §§3–4. If two weights have irrational ratio, their rational lines meet only at zero, so positivity alone cannot justify a common nonzero step. The separate [square cloud index condition](../SectionConjecture/LogBound/RowExtension/Squares.lean) addresses the evaluation of rounded scores. It plays no role in this rationality argument.
