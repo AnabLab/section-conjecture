@@ -2,7 +2,7 @@
 
 [All mathematical checks](ProofChecks.md) · [Arc and flags](Proof-ArcFlags.md) · [Ten rank tests](Proof-RankTable.md) · [Prescribed rows](Proof-PrescribedRows.md)
 
-25 December 2026 · §§12–18, 20, 23 · trperiod 388–462, 645–731, 884–939 and 1233–1260, trrank 14–118 and 249–287, pocode 121–210 and 295–309, fxgrid 1–47 and 174–197
+25 December 2026 · §§12–18, 20, 23 · trperiod 388–462, 645–731, 884–939 and 1233–1260, trrank 14–118 and 249–287, pocode 121–210, 295–309 and 316–350, fxgrid 1–47 and 174–197
 
 **Conclusion.** The choice in the manuscript works at the indicated stage. For a stronger formalization where the shape precedes an arbitrary polynomial presentation, two finite choices need explanation. One can enlarge the equation index set by zero generators, and use a single auxiliary torus coordinate for all algebraic constants. These constructions fix the shape and a sufficient width. They leave the realization of the actual moving diagram and its evaluation laws to be proved.
 
@@ -160,3 +160,19 @@ $$
 Extend the action by the identity on $[D]$. The matrix on an earlier mode index is unchanged by the new label action. This is precisely [Run.pushRel](../SectionConjecture/LogBound/ScalarGates/RelativeRun.lean) after evaluation and the [conversion to the relative port](../SectionConjecture/LogBound/ScalarGates/ArcEval.lean). For the latter identification one still has to verify the scaling equation with the actual endpoints and markings. In the two products an intermediate marking change cancels since its extension is $1_D$ tensored with that change. Use the [two fresh slots for the arc correction](Proof-LastGates.md#3-how-the-two-steps-occupy-one-scalar-register) only after this common sequence. The auxiliary separated point for a single pure motion at infinity gives no additional slot.
 
 These identities specify the data required from a geometric realization. They leave the descent to one coefficient field, convergence on the chosen disks, costs of all the roots and agreement with the actual ordered products to be verified for the constructed rows.
+
+## 9. Which roots agree at the two arc steps?
+
+**What the paper uses.** In [pocode 316–350](../manuscript/pocode.tex) the end of the first step and the start of the second have the same marked endpoint. The start and end of the second have the same *values* at the receiver. The two requirements are different.
+
+Write $i$ for the moving coordinate $w_0$. Let $N$ be the common dyadic order, $p$ odd, $|\theta|_p<1$ and $\rho^N=1+\theta$. At the actual time the middle root is
+$$
+ b=\rho\left(1-\frac{\theta}{1+\theta}\right)^{1/N}.
+$$
+The fractional power uses the binomial branch with constant term one. Its argument differs from one by an element of norm less than one. Since $1/N\in\mathbb Z_p$, the binomial coefficients are integral and the series converges. The power identity gives $b^N=1$. For example take $p=3$, $N=2$, $\theta=3$, $\rho=2$. The binomial factor reduces to one modulo three. Thus $b\equiv 2\pmod 3$ and $b=-1$, although the final marked root is $+1$. This example tests the local identity alone.
+
+**Construction at one evaluation.** Start with the full endpoint $a$ of $J$, including its generator and all stationary roots. Use its root of $2$ at $i$. Make $m$ by replacing only that root by $b$, and $q$ by replacing it by $1$. At the level of base values let $x$ be the starting tuple and $y$ the same tuple with $y_i=1$. The [three centre identities](../SectionConjecture/LogBound/ArcGates/Final.lean) apply with $z_t^{e_t}=\sigma(\theta)$ in the convergent evaluation ring. In particular the same middle series supplies $b$ to both steps.
+
+Use [Route.arrange](../SectionConjecture/LogBound/TorusCovariance/Stationary.lean) first from $a$ to $m$, then from the *right endpoint of that route* to $q$. The second route starts literally at the endpoint of the first. The [composition](../SectionConjecture/LogBound/TerminalFrames/Aligned.lean) therefore has the prescribed initial marking and keeps all other roots, even at a coordinate absent from both monomial lists. If such a coordinate exists and $N>1$, multiplying just its stationary root on the second route by a nontrivial $N$th root of unity preserves every tested monomial but breaks equality of the full endpoints. This explains why the common choice is made before testing monomials.
+
+For each code separately verify the marked monomials using the stationary tuple with entry $i$ replaced by one. The [tame evaluation proof](../SectionConjecture/LogBound/ArcGates/Terminal.lean) derives smallness, absolute convergence and the prescribed sheet branches from the individual bounds, strict radii and marked identities. Apply the [cancellation with two mode slots](Proof-LastGates.md#3-how-the-two-steps-occupy-one-scalar-register) using a single label action extended by the identity on earlier modes. Changing the middle root to one inserts mutually inverse label changes between the steps. The second step then has equal marked endpoints. This argument requires the actual scalar product to start the correction with $a$ and the same tuple to give both evaluations. It leaves the verification of those conditions for the constructed rows open.
