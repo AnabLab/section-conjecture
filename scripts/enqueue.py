@@ -10,6 +10,9 @@ succeeded and GitHub reports no conflict. A pull request that the queue already
 removed at its current head commit is skipped, because its merged state failed
 CI; push a fix, or use --retry if the failure was not its fault.
 
+If a reviewer asks for changes while the pull request is in the queue, this script takes
+it out. After a new approval it goes back in.
+
 The merge queue is first in, first out, and tests a few entries at a time. So only
 QUEUE_LENGTH entries go there at once. The others wait here, where what matters
 more can go first: phase 1 (an issue with the label `priority`) and upkeep go
@@ -65,6 +68,8 @@ MUTATION = """
 mutation($id:ID!,$head:GitObjectID!){enqueuePullRequest(input:{pullRequestId:$id,expectedHeadOid:$head}){
  mergeQueueEntry{position}}}"""
 
+DEQUEUE = "mutation($id:ID!){dequeuePullRequest(input:{id:$id}){clientMutationId}}"
+
 
 def pulls():
     owner, name = gate.REPO.split("/")
@@ -80,15 +85,28 @@ def pulls():
         cursor = page["pageInfo"]["endCursor"]
 
 
+def checks(pr):
+    rollup = pr["commits"]["nodes"][0]["commit"]["statusCheckRollup"]
+    return (rollup or {"contexts": {"nodes": []}})["contexts"]["nodes"]
+
+
+def rejected(pr):
+    """A reviewer has asked for changes, and no approval has settled that."""
+    return any(c.get("context") == "review" and c["state"] == "FAILURE" for c in checks(pr))
+
+
 def was_removed(pr):
     """The queue removed the pull request after its current head passed CI. (A
     removal before that was about an older commit.) GitHub's "invalid_merge_commit"
-    says nothing about the changes, so it only counts after three in a row."""
-    events = pr["timelineItems"]["nodes"]
+    says nothing about the changes, so it only counts after three in a row. A removal by
+    hand or because of a review ("manual") counts until the review succeeds again."""
+    approved = max((c["createdAt"] for c in checks(pr)
+                    if c.get("context") == "review" and c["state"] == "SUCCESS"), default="")
+    events = [e for e in pr["timelineItems"]["nodes"]
+              if e.get("reason") != "manual" or e["createdAt"] > approved]
     others = [e for e in events if e.get("reason") != "invalid_merge_commit"]
     removed = [e["createdAt"] for e in (others if others or len(events) < 3 else events)]
-    rollup = pr["commits"]["nodes"][0]["commit"]["statusCheckRollup"]
-    passed = [c["completedAt"] for c in (rollup or {"contexts": {"nodes": []}})["contexts"]["nodes"]
+    passed = [c["completedAt"] for c in checks(pr)
               if c.get("name") == "build" and c["conclusion"] == "SUCCESS"]
     return bool(removed) and (not passed or removed[-1] > max(passed))
 
@@ -98,6 +116,8 @@ def skip_reason(pr, retry=()):
         return "draft"
     if pr["mergeQueueEntry"]:
         return f"already queued at position {pr['mergeQueueEntry']['position']}"
+    if rejected(pr):
+        return "a reviewer asked for changes"
     # UNSTABLE: every required check passed, some optional one did not.
     if pr["mergeStateStatus"] not in ("CLEAN", "UNSTABLE"):
         return f"not ready ({pr['mergeStateStatus'].lower()})"
@@ -276,6 +296,16 @@ def main(argv):
             break
         time.sleep(10)
         prs = list(pulls())
+    for pr in prs:
+        if pr["mergeQueueEntry"] and rejected(pr):
+            what = "would take" if dry else "taking"
+            print(f"#{pr['number']}: a reviewer asked for changes; {what} it out of the queue")
+            try:
+                dry or gate.gh("api", "graphql", "-f", f"query={DEQUEUE}", "-f", f"id={pr['id']}")
+                pr["mergeQueueEntry"] = None
+            except RuntimeError as e:
+                failed = True
+                print(f"#{pr['number']}: could not take it out of the queue: {e}", file=sys.stderr)
     ready = []
     for pr in sorted(prs, key=lambda p: p["number"]):
         why = skip_reason(pr, retry)
@@ -284,7 +314,7 @@ def main(argv):
         else:
             ready.append(pr)
     if not ready:
-        return 0
+        return 1 if failed else 0
     labels = issue_labels(n for pr in ready for n in issues(pr))
     now = datetime.datetime.now(datetime.timezone.utc)
     ready.sort(key=lambda pr: rank(pr, labels, now))

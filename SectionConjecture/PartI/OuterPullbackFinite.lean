@@ -179,11 +179,11 @@ variable {K F : Type} [Field K] [NumberField K] [Field F] [Algebra K F] [CharZer
   {ρ : PartI.GalS K (Kbar K F) (S : Set ℕ) →* ContinuousOut (GeomProP K F p)}
 
 omit [CharZero F] in
-/-- **`Π ⧸ incl(Δ)` has finite `p`-primary cohomology** for `p ∈ S`: it embeds into
+/-- **`Π ⧸ incl(Δ)` has finite `p`-primary cohomology** for `p` odd in `S`: it embeds into
 `Hᵃ(G_{K,S}, B)` along `Π ⧸ incl(Δ) ≅ G_{K,S}` (`toQuotientGeomKernel`), which is finite by
 `Standard.finite_continuousCohomology_galS`, as `p` is the only prime dividing `|B|`. -/
 theorem finite_continuousCohomology_quotient_geomKernel_galS [CompactSpace (OuterPullback ρ)]
-    (hpS : p ∈ S) (B : Type) [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
+    (hp : Odd p) (hpS : p ∈ S) (B : Type) [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
     [DistribMulAction (OuterPullback ρ ⧸ geomKernel ρ) B]
     [ContinuousSMul (OuterPullback ρ ⧸ geomKernel ρ) B] [Finite B] (hB : IsPPrimaryTorsion p B)
     (a : ℕ) :
@@ -195,14 +195,20 @@ theorem finite_continuousCohomology_quotient_geomKernel_galS [CompactSpace (Oute
   let ψ : OuterPullback ρ ⧸ geomKernel ρ →ₜ* PartI.GalS K (Kbar K F) (S : Set ℕ) :=
     ⟨(quotientGeomKernelEquiv ρ).toMonoidHom, continuous_quotientGeomKernelEquiv ρ⟩
   have hφψ : ∀ q, φ (ψ q) = q := fun q ↦ (quotientGeomKernelEquiv ρ).symm_apply_apply q
+  have hcard (q : ℕ) (hq : q.Prime) (hqB : q ∣ Nat.card B) : q = p :=
+    eq_of_prime_dvd_card_of_isPPrimaryTorsion (Fact.out : p.Prime) hB hq hqB
+  have hodd : Odd (Nat.card B) := by
+    refine Nat.not_even_iff_odd.1 fun h ↦ ?_
+    have h2 := hcard 2 Nat.prime_two (even_iff_two_dvd.1 h)
+    exact Nat.not_odd_iff_even.2 even_two (h2 ▸ hp)
   have hfin : Finite (continuousCohomology a
       (TopRep.res φ.toMonoidHom (ofDiscreteModule ℤ (OuterPullback ρ ⧸ geomKernel ρ) B))) := by
     refine Standard.finite_continuousCohomology_galS K (Kbar K F) S _
       ⟨inferInstanceAs (Finite B), inferInstanceAs (DiscreteTopology B), ?_⟩
-      (fun q hq hqB ↦ ?_) a
+      (fun q hq hqB ↦ ?_) hodd a
     · exact (continuous_smul : Continuous fun x : (OuterPullback ρ ⧸ geomKernel ρ) × B ↦
         x.1 • x.2).comp ((φ.continuous_toFun.comp continuous_fst).prodMk continuous_snd)
-    · rw [eq_of_prime_dvd_card_of_isPPrimaryTorsion (Fact.out : p.Prime) hB hq hqB]
+    · rw [hcard q hq hqB]
       exact hpS
   exact @Finite.of_injective _ _ hfin _ (LevelEdgeLim.map_injective_of_section φ ψ hφψ _ a)
 
@@ -261,7 +267,7 @@ theorem hasFinitePCohomology_outerPullback_galS (hF : IsCurveFunctionField K F)
   exact hasFinitePCohomology_of_normal p (geomKernel ρ) (LevelEdgeLim.isClosed_geomKernel ρ)
     (fun A _ _ _ _ _ _ b ↦ finite_continuousCohomology_geomKernel_of_continuousMulEquiv ρ
       (by omega) e (center_geomProP_eq_bot hF hg p) A b)
-    (fun B _ _ _ _ _ _ m hB a ↦ finite_continuousCohomology_quotient_geomKernel_galS S p hpS B
+    (fun B _ _ _ _ _ _ m hB a ↦ finite_continuousCohomology_quotient_geomKernel_galS S p hp hpS B
       (isPPrimaryTorsion_iff.2 fun x ↦ ⟨m, hB x⟩) a)
     (cohomologicalDimensionLE_geomKernel hF hg p ρ)
     (cohomologicalDimensionLE_quotient_geomKernel_galS S p hp hpS)
