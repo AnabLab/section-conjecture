@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Brauer.InvariantMap
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Torsion
+import SectionConjecture.Ported.TauCeti.ClassFieldTheory.MuNRepTrivialFp
 
 /-!
 # The local invariant on roots-of-unity cohomology
@@ -116,13 +117,9 @@ coefficients is essential: an arbitrary coefficient object, such as the zero mod
 `H²` isomorphic to `ℤ/n`. -/
 def h2EquivZModOfMuNRepIso (hn : IsUnit (n : F)) {T : GalRep n F} (e : muNRep n F ≅ T) :
     continuousCohomology 2 T ≃+ ZMod n :=
-  ((continuousCohomologyFunctor (ZMod n) _ 2).mapIso
+  ((ContinuousCohomology.continuousCohomologyFunctor (ZMod n) _ 2).mapIso
     e).toContinuousLinearEquiv.toLinearEquiv.toAddEquiv.symm.trans (h2MuEquivZMod F hn)
 
--- The left-hand side is stated through `dsimp% only`: Mathlib's `continuousCohomologyFunctor` is
--- an `abbrev`, which `simp` unfolds to a `homologyMap` before it looks a term up.
-open CategoryTheory in
-open CategoryTheory in
 /-! ### Trivial coefficients -/
 
 section TrivialFp

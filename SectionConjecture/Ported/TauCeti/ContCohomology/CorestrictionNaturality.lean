@@ -27,7 +27,6 @@ coefficient naturality in all three explicit degrees.
   §5, for corestriction and its functoriality.
 -/
 
-
 namespace TauCeti.ContCohomology
 
 universe u v w

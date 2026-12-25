@@ -16,7 +16,7 @@ Ported from `TauCeti/FieldTheory/GaloisCohomology/DiscreteGalRep.lean` at TauCet
 `42c232351753f8efa24db70069ad189c0c6b22a0`.
 
 Continuous Galois cohomology on `Field.absoluteGaloisGroup F` uses bundled representations
-`A : TopRep R (Field.absoluteGaloisGroup F)` (and in particular `A : TauCeti.GalRep n F`, that is,
+`A : TopRep R (Field.absoluteGaloisGroup F)` (and in particular `A : GalRep n F`, that is,
 `TopRep (ZMod n) (Field.absoluteGaloisGroup F)`) with Mathlib's `continuousCohomology`. Arithmetic
 applications—such as `(Fˢ)ˣ` for the Brauer group, Kummer modules, elliptic-curve torsion, and
 unramified local duality—instead work with discrete `AbsoluteGaloisGroup F`-modules `M` equipped
@@ -25,7 +25,6 @@ with a `Module R M` instance and explicit low-degree cohomology `H⁰`, `H¹`, `
 This file builds the shared bridge between the two for an arbitrary field `F` and topological scalar
 ring `R`:
 
-* `TauCeti.GalRep`: `TopRep (ZMod n) (Field.absoluteGaloisGroup F)`.
 * `TauCeti.galRepOfModule`: restricts the `AbsoluteGaloisGroup F`-action on a discrete `R`-module
   `M` along `TauCeti.absoluteGaloisGroupRestrictEquiv F` to obtain an object of
   `TopRep R (Field.absoluteGaloisGroup F)`, together with `galRepOfModuleEquiv`,
@@ -41,12 +40,6 @@ namespace TauCeti
 open CategoryTheory ContCohomology
 
 universe u
-
-/-- **Coefficient objects for the absolute Galois group with `ZMod n` scalars**: topological
-representations of `G_F = Field.absoluteGaloisGroup F` over `ZMod n`, on which Mathlib's
-`continuousCohomology` is defined. -/
-abbrev GalRep (n : ℕ) (F : Type u) [Field F] : Type (u + 1) :=
-  TopRep.{u} (ZMod n) (Field.absoluteGaloisGroup F)
 
 section Module
 

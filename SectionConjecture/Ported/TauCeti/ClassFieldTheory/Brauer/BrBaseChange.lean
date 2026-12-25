@@ -73,7 +73,6 @@ On central simple algebras, base change is `A ↦ A ⊗_K L`; that comparison is
 * J.-P. Serre, *Local Fields*, Chapter X, §4.
 -/
 
-
 noncomputable section
 
 namespace TauCeti.ClassFieldTheory
@@ -319,12 +318,5 @@ theorem brBaseChange_relBrInfl (y : groupCohomology (Rep.ofMulDistribMulAction G
 end Relative
 
 /-! ### The relative Brauer group as a kernel -/
-
-section Kernel
-
-variable (K : Type) [Field K] (L : Type) [Field L] [Algebra K L] [FiniteDimensional K L]
-  [Normal K L] (σ : L →ₐ[K] SeparableClosure K)
-
-end Kernel
 
 end TauCeti.ClassFieldTheory

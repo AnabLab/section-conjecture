@@ -95,7 +95,6 @@ which statements about absolute Galois groups transport between isomorphic field
   `K → L → M` is conjugate to the composite of the maps.
 -/
 
-
 noncomputable section
 
 namespace TauCeti
@@ -168,18 +167,5 @@ instance isScalarTower_separableClosure : IsScalarTower K L (SeparableClosure M)
 end Tower
 
 /-! ### Mathlib's map along algebraic closures -/
-
-section MapOfAlgebra
-
-variable (K L) [Algebra (AlgebraicClosure K) (AlgebraicClosure L)]
-  [IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure L)]
-
-end MapOfAlgebra
-
-section Conjugate
-
-variable {K L M : Type*} [Field K] [Field L] [Field M]
-
-end Conjugate
 
 end TauCeti

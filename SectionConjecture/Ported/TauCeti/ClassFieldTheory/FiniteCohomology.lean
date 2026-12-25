@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
 import SectionConjecture.Ported.TauCeti.FieldTheory.DiscreteGalRep
+import TauCeti.NumberTheory.ClassFieldTheory.MuNRep
 import TauCeti.NumberTheory.ClassFieldTheory.ClassField
 import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
 import TauCeti.NumberTheory.LocalField.Kummer
@@ -83,7 +84,7 @@ theorem exists_classField_trivializing (hn : (n : F) ≠ 0) (A : GalRep n F)
   have : NeZero (n : F) := ⟨hn⟩
   have : NeZero n := ⟨by rintro rfl; exact hn Nat.cast_zero⟩
   set e := absoluteGaloisGroupRestrictEquiv F
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (SeparableClosure F) n
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.prim (M := SeparableClosure F) (n := n)
   have hopen : IsOpen ({g : AbsoluteGaloisGroup F | ∀ a : A.V, e.symm g • a = a} ∩
       (MulAction.stabilizer (AbsoluteGaloisGroup F) ζ : Set (AbsoluteGaloisGroup F))) := by
     refine IsOpen.inter ?_ (stabilizer_isOpen_of_isIntegral ζ)
@@ -139,8 +140,8 @@ theorem finite_continuousCohomology_of_prime_ge_two (hn : (n : F) ≠ 0) (A : Ga
   have : V.Normal := (hUW ▸ W.isNormal' : U.Normal).map _ e.symm.surjective
   let ψ : U ≃ₜ* V :=
     { e.symm.toMulEquiv.subgroupMap U with
-      continuous_toFun := continuous_induced_rng.2 (e.symm.continuous.comp continuous_subtypeVal)
-      continuous_invFun := continuous_induced_rng.2 (e.continuous.comp continuous_subtypeVal) }
+      continuous_toFun := continuous_induced_rng.2 (e.symm.continuous.comp continuous_subtype_val)
+      continuous_invFun := continuous_induced_rng.2 (e.continuous.comp continuous_subtype_val) }
   have hV : IsOpen (V : Set (Field.absoluteGaloisGroup F)) :=
     e.symm.isOpenMap _ (galoisSubgroup F L L.val).isOpen
   have : CompactSpace V := isCompact_iff_compactSpace.mp (V.isClosed_of_isOpen hV).isCompact

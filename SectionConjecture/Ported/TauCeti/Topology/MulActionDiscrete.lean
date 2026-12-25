@@ -43,17 +43,3 @@ instance (priority := 100) continuousSMul_of_discreteTopology {R M : Type*} [Top
   ⟨continuous_of_discreteTopology⟩
 
 end TauCeti
-
-section Injective
-
-variable {G B L : Type*} [SMul G B] [SMul G L] [TopologicalSpace G] [TopologicalSpace L]
-  [DiscreteTopology L] [ContinuousSMul G L] {f : B → L}
-
-open Topology in
-end Injective
-
-section Stabilizer
-
-open scoped Pointwise
-
-end Stabilizer
