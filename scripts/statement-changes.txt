@@ -1,3 +1,4 @@
+SectionConjecture.PartI.eq_of_abelRelation
 # Open goals whose statement, or a definition it uses, may change (or that may
 # be deleted). scripts/compare-tasks.py skips them. For maintainers only, and
 # only for the pull request that makes the change; remove the entry afterwards.
