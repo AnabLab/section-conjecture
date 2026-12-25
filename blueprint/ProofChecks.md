@@ -98,6 +98,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Inputs`](../SectionConjecture/LogBound/TorusSelection/Inputs.lean) · [`Existence`](../SectionConjecture/LogBound/JointInputs/Existence.lean) · [`Replica`](../SectionConjecture/LogBound/JointInputs/Replica.lean)
 
+### §23.8 and Appendix A · [What has to be proved on one successful schedule?](Proof-Schedule.md)
+
+[`measured_lists`](../SectionConjecture/LogBound/TorusSelection/MeasuredLists.lean) · [`OnGridLeaf`](../SectionConjecture/LogBound/CatalogueLevels/MeasuredLeaf.lean) · [`Measures`](../SectionConjecture/LogBound/RecoveredTables/Registered.lean)
+
 ### §§1 and 24 · [How the comparisons give (L) and how (L) enters the full point map](Proof-Assembly.md)
 
 [exactintro](../manuscript/exactintro.tex) · [trlist](../manuscript/trlist.tex) · [trchoice](../manuscript/trchoice.tex) · [trsync](../manuscript/trsync.tex) · [trend](../manuscript/trend.tex)
