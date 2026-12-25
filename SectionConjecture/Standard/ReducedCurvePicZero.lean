@@ -1,5 +1,9 @@
+import SectionConjecture.Standard.GenusConstancy
+import SectionConjecture.Standard.Jacobian
 import SectionConjecture.Standard.ProperGlobalSections
 import SectionConjecture.Standard.ReducedCurveTree
+import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.Euler
+import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.Pi
 import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.DownSlice
 import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.Rep
 import SectionConjecture.Curves.Places
@@ -534,6 +538,19 @@ theorem euler_eq_one_sub_genus {K : Type} [Field K] (C : SmoothProjCurve K) {F :
     [Algebra K F] (η : SAV.spec K F ⟶ C.toOver) (hη : Flat η.left ∧ Mono η.left)
     (hF : IsCurveFunctionField K F) :
     (RingSh.free C.toSFT.X.𝒪 Unit).euler C.toSFT.π = 1 - (TauCeti.genus K F : ℤ) := by
-  sorry
+  let f : C.toOver.left ⟶ Sp K := C.toOver.hom
+  let M := C.toOver.left.𝒪.self
+  change (C.toOver.left.𝒪.free Unit).euler f = _
+  -- The free module of rank one is the structure sheaf.
+  have free_eq : (C.toOver.left.𝒪.free Unit).euler f = M.euler f := by
+    rw [(ModSh.freePi _ Unit).euler_eq f, ModSh.euler_pi f fun _ ↦ C.toOver.left.𝒪.vb_self.fp]
+    simp [M]
+  have h_one : M.h f 1 = TauCeti.genus K F := by
+    rw [← genus_eq_tauCeti, ← JacobianGenus.finrank_cohomology_one_eq_genus hF C η hη]
+    exact JacobianGenus.h_eq_finrank_cohomology _ K f 1
+  have := f.noetherian_dom
+  have dim_le : Order.krullDim C.toOver.left ≤ 1 :=
+    ((Scheme.topologicalKrullDim_eq _).symm.trans C.dim_eq_one).le
+  rw [free_eq, M.euler_dim_one f dim_le, h_one, C.h_zero_eq_one, Nat.cast_one]
 
 end SectionConjecture.SmoothProjCurve
