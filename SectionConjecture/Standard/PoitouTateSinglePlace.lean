@@ -10,7 +10,7 @@ is orthogonal, for the cup product of the evaluation pairing `M × M^D → μ`, 
 of all of `H¹(G_{K,S}, M^D)`, is the localization of a global class, which may moreover be taken
 to vanish at the other places over `S`. This is exactness of the Poitou–Tate sequence at
 `P¹ = ∏_{v ∈ S} H¹(K_v, M)`, applied to `x` extended by zero
-(`exists_poitouTate_sequence_loc_cup`).
+(`exists_poitouTate_exact_one`).
 
 * `exists_locS_eq_and_eq_zero_of_forall_cup_eq_zero`: the statement for one of the completions
   `L_{p,i}` of a full system of completions over the primes of `S`.
@@ -148,7 +148,7 @@ local notation "PL[" p ", " i "]" =>
 
 set_option maxHeartbeats 400000 in
 /-- **Poitou–Tate at one of a full system of completions.** In the setting of
-`exists_poitouTate_sequence_loc_cup` (so `M` has odd order), let `x ∈ H¹(L_{p₀,i₀}, M)` be
+`exists_poitouTate_exact_one` (so `M` has odd order), let `x ∈ H¹(L_{p₀,i₀}, M)` be
 orthogonal, for the cup product
 `H¹ × H¹ → H²(L_{p₀,i₀}, μ)` of the evaluation pairing, to the localizations of all classes of
 `H¹(G_{K,S}, M^D)`. Then `x` is the localization of a class of `H¹(G_{K,S}, M)` whose
@@ -169,12 +169,7 @@ theorem exists_locS_eq_and_eq_zero_of_forall_cup_eq_zero (S : Finset ℕ)
     ∃ y : HG[1, M], LOC[1, M, p₀, i₀] y = x ∧
       ∀ p i, (⟨p, i⟩ : Σ p, I p) ≠ ⟨p₀, i₀⟩ → LOC[1, M, p, i] y = 0 := by
   classical
-  have main := exists_poitouTate_sequence_loc_cup K Kb S M hS hodd I Lw hL ι
-  refine main.2.2.2.2.elim fun _ H ↦ H.elim fun _ H ↦ H.elim fun _ H ↦ H.elim fun f₄ H ↦
-    H.elim fun f₅ H ↦ H.elim fun _ H ↦ H.elim fun _ H ↦ H.elim fun _ H ↦ ?_
-  obtain ⟨⟨-, -, -, -, h₅, -⟩, H⟩ := H
-  refine H.elim fun j H ↦ ?_
-  obtain ⟨-, -, -, hf₄, hf₅, -⟩ := H
+  obtain ⟨j, -, hj⟩ := exists_poitouTate_exact_one K Kb S M hS hodd I Lw hL ι
   -- `x` extended by zero
   obtain ⟨t, ht, ht₀⟩ : ∃ t : ∀ p i, HL[1, p, i],
       (∀ p i, (⟨p, i⟩ : Σ p, I p) ≠ ⟨p₀, i₀⟩ → t p i = 0) ∧ t p₀ i₀ = x := by
@@ -187,28 +182,13 @@ theorem exists_locS_eq_and_eq_zero_of_forall_cup_eq_zero (S : Finset ℕ)
       · rw [Pi.single_eq_of_ne hp]
         rfl
     · rw [Pi.single_eq_same, Pi.single_eq_same]
-  have hinj (n : ℕ) : Function.Injective (MonoidHom.toAdditive (rootsOfUnity n Kb).subtype) :=
-    fun a b h ↦ Additive.toMul.injective (Subtype.val_injective (congrArg Additive.toMul h))
-  have hy : f₅ t = 0 := by
-    refine AddMonoidHom.ext fun z ↦ ?_
-    have hterm (p : S.filter Nat.Prime) (i : I p) :
-        PL[p, i].cup 1 1 (t p i) (LOC[1, MD, p, i] z) = 0 := by
-      by_cases h : (⟨p, i⟩ : Σ p, I p) = ⟨p₀, i₀⟩
-      · obtain ⟨rfl, hi⟩ := Sigma.mk.inj_iff.mp h
-        obtain rfl := eq_of_heq hi
-        rw [ht₀]
-        exact hx z
-      · rw [ht p i h, map_zero (PL[p, i].cup 1 1), LinearMap.zero_apply]
-    have key : MonoidHom.toAdditive (rootsOfUnity _ Kb).subtype (f₅ t z) = 0 := by
-      refine (hf₅ t z).trans (Finset.sum_eq_zero fun p _ ↦ Finset.sum_eq_zero fun i _ ↦ ?_)
-      exact (congrArg (j p i) (hterm p i)).trans (map_zero (j p i))
-    exact hinj _ (key.trans (map_zero (MonoidHom.toAdditive (rootsOfUnity _ Kb).subtype)).symm)
-  obtain ⟨y, hy⟩ := (h₅ t).mp hy
-  have hloc (p : S.filter Nat.Prime) (i : I p) : LOC[1, M, p, i] y = t p i := by
-    have := congrFun (congrFun hy p) i
-    rw [hf₄] at this
-    exact this
-  exact ⟨y, (hloc p₀ i₀).trans ht₀, fun p i h ↦ (hloc p i).trans (ht p i h)⟩
+  obtain ⟨y, hy⟩ := hj t fun z ↦ Finset.sum_eq_zero fun p _ ↦ Finset.sum_eq_zero fun i _ ↦ by
+    by_cases h : (⟨p, i⟩ : Σ p, I p) = ⟨p₀, i₀⟩
+    · obtain ⟨rfl, hi⟩ := Sigma.mk.inj_iff.mp h
+      obtain rfl := eq_of_heq hi
+      rw [ht₀, hx z, map_zero]
+    · rw [ht p i h, map_zero (PL[p, i].cup 1 1), LinearMap.zero_apply, map_zero]
+  exact ⟨y, (hy p₀ i₀).trans ht₀, fun p i h ↦ (hy p i).trans (ht p i h)⟩
 
 /-! ### A system of completions through a given completion
 
