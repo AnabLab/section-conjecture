@@ -88,6 +88,11 @@ structure CentralFlags (e : Presentation a L R) {b : Location A arc}
   markers : ∀ r P D I c x n o,
     e.image (cutoff f.marker r) P D I c x n o ↔ Extension.markers A energy r P D I c x n o
   kernel : ∀ r z, e.vector z 0 0 0 0 0 0 0 ∈ cutoff f.marker r ↔ z ∈ cutoff m r
+  /-- The literal scalar sublist carries the same flags: with the
+  omitted inputs zero the output jet equations agree (trrank 74–99,
+  `lem:inclusion` in trrank 395–419). The converse is `active` at `z = 0`. -/
+  scalarActive : ∀ r c x n o, E.active r 0 0 0 c x n o → e.vector 0 0 0 0 c x n o ∈ f.active r
+  scalarDormant : ∀ r c x n o, E.dormant r 0 0 0 c x n o → e.vector 0 0 0 0 c x n o ∈ f.dormant r
   activeFrame : Simultaneous e arc f.active f.activeBound
   dormantFrame : Simultaneous e arc f.dormant f.dormantBound
   lengths : ∀ r η, (f.lengths r η) .eta = η ∧
