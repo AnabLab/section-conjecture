@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.MetroClasses
+import SectionConjecture.PartI.LocalCycloH2
 import SectionConjecture.PartI.GeomKernelFinite
 import SectionConjecture.Standard.GaloisLocalization
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
@@ -297,7 +298,19 @@ theorem finrank_H2_twistSub
     (H : Subgroup (Field.absoluteGaloisGroup k))
     (hH : IsOpen (H : Set (Field.absoluteGaloisGroup k))) :
     Module.finrank ℚ_[p] (continuousCohomology 2 (twistSub p k φ H 1)) = 1 := by
-  sorry
+  have hp := (Fact.out : p.Prime).pos
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[ℓ] k).injective
+  have : NeZero (p : k) := ⟨Nat.cast_ne_zero.2 hp.ne'⟩
+  have : CharZero (Kbar K F) := charZero_of_injective_algebraMap (algebraMap K (Kbar K F)).injective
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  have (n : ℕ) : HasEnoughRootsOfUnity (Kbar K F) (p ^ n) := by
+    have : NeZero ((p ^ n : ℕ) : Kbar K F) := ⟨by exact_mod_cast (pow_pos hp n).ne'⟩
+    infer_instance
+  refine finrank_H2_twist_of_isOpen p ℓ k H hH _ fun σ ↦ ?_
+  have h1 : ((φ ^ 1).comp H.subtype) σ = φ σ := by simp
+  rw [h1, hφ]
+  exact congrArg (fun u : ℤ_[p]ˣ ↦ ((u : ℤ_[p]) : ℚ_[p]))
+    (cyclotomicCharacter_eq_of_comm ι.toRingHom _ _ fun x ↦ (decompHom_spec ι σ.1 x).symm)
 
 include ℓ in
 /-- **The top graded piece is a line, reached by restriction** (draft §5, splitglobal.tex

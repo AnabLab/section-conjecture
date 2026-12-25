@@ -1,5 +1,5 @@
 import SectionConjecture.LogBound.TorusSamples.Outcome
-import SectionConjecture.LogBound.RowExtension.Start
+import SectionConjecture.LogBound.RowExtension.Squares
 
 /-!
 # Starting the marked list with the larger matrix test
@@ -65,11 +65,17 @@ variable (g : Frame D) (P : Packet r E D B g.want.W t i g.work.w.q)
   (C : ∀ a : P.Label, Centre P a H) (R : ℕ)
 
 /-- The first row can be repeated across the available slots.
-One slot at each replica suffices. -/
+One slot at each replica suffices. The cloud keeps only the square
+indices `n` (`IsSquare (n + 1)`), on which the receiver scores are
+exact (`PriceRows.scored_frost_square`). -/
 def initial : Content g d Y P :=
   let rows : ∀ n, ℕ → Fin g.format.count → Entry (P.draw g.work.w d v Y n) :=
     fun n _ _ => P.ordinaryRow g.work.w d v Y (fun a => test L hv (C a) R) n
-  ⟨v, start rows, noReports (start rows)⟩
+  ⟨v, startSquares rows, noReports (startSquares rows)⟩
+
+/-- The initial cloud keeps exactly the square indices. -/
+@[simp] theorem initial_keep (j n : ℕ) :
+    (initial L hv g P d v Y C R).cloud.keep j n ↔ IsSquare (n + 1) := Iff.rfl
 
 /-- The full torus test is present before all other comparisons. -/
 theorem present (h : 0 < g.format.count) :
@@ -87,7 +93,7 @@ theorem checks [HasFullValueGroup] (pool : Fountain p)
   have hd : 0 < r.window.δ := div_pos r.window.positive (by norm_num)
   have h : r.window.admits r.window.upper (1 - r.window.δ) :=
     ⟨⟨by unfold Band.lower; linarith, le_rfl⟩, ⟨le_rfl, by linarith⟩⟩
-  apply start_checks
+  apply startSquares_checks
   exact fun j _ => ⟨0, Eventually.of_forall fun n => ⟨_, _, h,
     priced L hv g.work.w P d v Y C R pool g.format.env he 0 _ (by linarith) n j hc⟩⟩
 
