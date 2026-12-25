@@ -12,9 +12,10 @@ not `p`, and `A` an abelian variety over a subfield `k`. Then `H¹(G_F, T_pA)` i
 * **The orders at the finite levels are bounded** (`TateLevels.exists_card_H1_le`). Since
   `#A[p^n]` is prime to the residue characteristic, Tate's local Euler characteristic formula
   (`card_continuousCohomology_one_padic`) gives `#H¹(A[p^n]) = #H⁰(A[p^n]) · #H²(A[p^n])`. Here
-  `H⁰(A[p^n]) = A(F)[p^n]`, and `H²(A[p^n])` is the character group of `A^∨(F)[p^n]` by local
-  duality (`exists_dual_finite_tate_H2`). One integer kills the rational `p`-primary torsion of
-  `A` and of `A^∨` (`exists_nsmul_eq_zero_local_torsion`), so these orders are bounded.
+  `H⁰(A[p^n]) = A(F)[p^n]`, whose orders are bounded because one integer kills the rational
+  `p`-primary torsion of `A` (`exists_nsmul_eq_zero_local_torsion`), and the orders of
+  `H²(A[p^n])` are bounded by duality against the Cartier dual
+  (`LocalTate.exists_nsmul_eq_zero_and_card_le_H2_levelZ`).
 * **A class is determined at the finite levels** (`TateLevels.eq_zero_of_forall_proj_eq_zero_one`),
   since the `H⁰(G_F, A[p^n])` are finite, and a class that vanishes at level `N` vanishes at every
   lower level. So finitely many classes are separated at one level, which bounds their number
@@ -174,33 +175,14 @@ theorem exists_card_H0_le :
   have hv : v t = v t' := by rw [← hQ, ← hQ, h']
   exact Subtype.ext (Subtype.ext hv)
 
-/-- `H²(G_F, A[p^n])`, the character group of `A^∨(F)[p^n]` (`exists_dual_finite_tate_H2`), has
-order bounded independently of `n`. -/
+/-- The orders of `H²(G_F, A[p^n])` are bounded independently of `n`
+(`LocalTate.exists_nsmul_eq_zero_and_card_le_H2_levelZ`: by duality against the Cartier dual,
+`H²(G_F, A[p^n])` is the character group of the equivariant homomorphisms `A[p^n] → μ_{p^n}`,
+which one integer kills). -/
 theorem exists_card_H2_le :
     ∃ B : ℕ, ∀ n, Nat.card (continuousCohomology 2 (levelZ A F p n)) ≤ B := by
-  classical
-  obtain ⟨D, hD⟩ := exists_dual_finite_tate_H2 A
-  obtain ⟨m, hm, hmx⟩ := exists_nsmul_eq_zero_local_torsion D F p
-  let S := {x : D.Point F | m • x = 0}
-  have : Finite S := (PowAPI.finite D F (Nat.pos_of_ne_zero hm)).to_subtype
-  let T := {u : AddCircle (1 : ℚ) | m • u = 0}
-  have : Finite T := (AddCircle.finite_torsion (1 : ℚ) (Nat.pos_of_ne_zero hm)).to_subtype
-  refine ⟨Nat.card (S → T), fun n ↦ ?_⟩
-  obtain ⟨e⟩ := hD F p n
-  rw [Nat.card_congr e.toEquiv]
-  let M := TateModuleLevel p (D.Point F) n
-  have hM (t : M) : m • t = 0 :=
-    Subtype.ext (hmx n t.val (AddSubgroup.torsionBy.nsmul_iff.mp t.property))
-  let r (φ : M →+ AddCircle (1 : ℚ)) (s : S) : T :=
-    if h : p ^ n • (s : D.Point F) = 0 then
-      ⟨φ ⟨s, AddSubgroup.torsionBy.nsmul_iff.mpr h⟩, by
-        change m • φ _ = 0
-        rw [← map_nsmul, hM, map_zero]⟩
-    else ⟨0, smul_zero m⟩
-  refine Nat.card_le_card_of_injective r fun φ ψ h ↦ AddMonoidHom.ext fun t ↦ ?_
-  have ht : p ^ n • (t : D.Point F) = 0 := AddSubgroup.torsionBy.nsmul_iff.mp t.property
-  have := congrArg Subtype.val (congrFun h ⟨t, hmx n t ht⟩)
-  simpa [r, ht] using this
+  obtain ⟨_, _, B, hB⟩ := LocalTate.exists_nsmul_eq_zero_and_card_le_H2_levelZ A F p
+  exact ⟨B, fun n ↦ (hB n).2⟩
 
 open scoped ValuativeRel in
 /-- **The orders of `H¹(G_F, A[p^n])` are bounded** when the residue characteristic of `F` is
