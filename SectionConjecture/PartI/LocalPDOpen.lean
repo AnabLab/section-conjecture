@@ -4,6 +4,7 @@ import SectionConjecture.PartI.GeomKernelFinite
 import SectionConjecture.Standard.GaloisLocalization
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
 import SectionConjecture.PartI.LocalPDOpenFinite
+import SectionConjecture.PartI.LocalPDOpenEdge
 
 /-!
 # Duality in the middle degree on an open subgroup of `Π_v`
@@ -33,6 +34,13 @@ Jacobian of the curve over `L` with geometric pro-`p` fundamental group `Δ_U`.
 * `finrank_H2_rat_of_isOpen` (`sorry`): `H²(V, ℚ_p)` is a line for `V` open in `Δ`. Hence
   `H²(Δ_U, ℚ_p(1))` is a line (`finrank_H2_geomSub`), and so is the image of restriction to it
   (`finrank_range_resGeomTwist`).
+* Restriction to `Δ_U` is onto `H²(Δ_U, ℚ_p(1))^{G_L}` (`exists_resGeomTwist_ne_zero`, by
+  `Standard.exists_restriction_eq_of_forall_conjAction_eq`), as `H²(L, V_p J) = 0` (local duality,
+  `Standard.subsingleton_continuousCohomology_two_of_hom_cyclotomic_eq_zero`, with the self-duality
+  of `V_p J`) and `cd_p G_L = 2`. The inputs
+  about `Δ_U` (`sorry`): `H¹(Δ_U, ℚ_p(1)) ≅ V_p J` is self-dual (`exists_H1_geomSub_selfDual`)
+  without invariants (`eq_zero_of_forall_conjAction_H1_geomSub`), and `G_L` acts trivially on
+  `H²(Δ_U, ℚ_p(1))` (`conjAction_H2_geomSub_eq_self`).
 * `exists_cup_ne_zero_of_resGeomTwist_eq_zero` (`sorry`): the middle piece pairs perfectly
   (local Tate duality for `V_p J` and the Weil pairing).
 -/
@@ -124,7 +132,30 @@ cohomology*, Invent. Math. 36 (1976), 257–274, §2). Needs further decompositi
 theorem finrank_H2_rat_of_isOpen (hF : IsCurveFunctionField K F) (hg : 1 ≤ genus K F)
     (V : Subgroup (GeomProP K F p)) (hV : IsOpen (V : Set (GeomProP K F p))) :
     Module.finrank ℚ_[p] (continuousCohomology 2 (trivialRep ℚ_[p] ℚ_[p] V)) = 1 := by
-  sorry
+  have : CompactSpace V :=
+    isCompact_iff_compactSpace.mp (V.isClosed_of_isOpen hV).isCompact
+  have : Finite (GeomProP K F p ⧸ V) := Subgroup.quotient_finite_of_isOpen V hV
+  have : V.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  obtain ⟨e, -⟩ := exists_H2_equiv (K := K) (F := F) p hF hg
+  let shapiro := LinearEquiv.ofBijective (shapiroMap ℤ_[p] ℤ_[p] V 2).hom.toLinearMap
+    (bijective_shapiroMap ℤ_[p] ℤ_[p] V hV 2)
+  let trace := LinearEquiv.ofBijective (ContinuousCohomology.map (ContinuousMonoidHom.id _)
+      (X := permRep ℤ_[p] ℤ_[p] V) (permRep.sum V) 2).hom.toLinearMap
+    (bijective_sum_two p hF hg V hV)
+  let f : trivialRep ℤ_[p] ℤ_[p] V →SL[algebraMap ℤ_[p] ℚ_[p]] trivialRep ℚ_[p] ℚ_[p] V :=
+    { toFun := fun x ↦ ((x : ℤ_[p]) : ℚ_[p])
+      map_add' := PadicInt.coe_add
+      map_smul' := PadicInt.coe_mul
+      cont := continuous_subtype_val }
+  refine finrank_continuousCohomology_eq_one_of_linearEquiv f (fun _ _ ↦ rfl)
+    PadicInt.isOpenEmbedding_coe (fun y ↦ ?_) 2 (shapiro.symm.trans (trace.trans e))
+  have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
+  obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt ‖(y : ℚ_[p])‖ hp
+  have hle : ‖(p : ℚ_[p]) ^ m * (y : ℚ_[p])‖ ≤ 1 := by
+    rw [norm_mul, Padic.norm_p_pow, zpow_neg, zpow_natCast,
+      inv_mul_le_iff₀ (pow_pos (by linarith) _), mul_one]
+    exact hm.le
+  exact ⟨m, ⟨_, hle⟩, rfl⟩
 
 end GeomTrace
 
@@ -231,6 +262,58 @@ theorem isOpen_imageSub [CompactSpace (LocalGroup p ρ π k ι)] (U : Subgroup (
     exact ((U.isClosed_of_isOpen hU).isCompact.image (OuterPullback.continuous_proj _)).isClosed
   exact Subgroup.isOpen_of_isClosed_of_finiteIndex _ hc
 
+omit [NumberField K] [CharZero F] [Fact p.Prime] [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- The projection `U → H_U` is onto, by definition of `H_U`. -/
+theorem surjective_projOpen (U : Subgroup (LocalGroup p ρ π k ι)) :
+    Function.Surjective (projOpen p π k ι U) := by
+  rintro ⟨σ, u, hu, rfl⟩
+  exact ⟨⟨u, hu⟩, rfl⟩
+
+omit [NumberField K] [CharZero F] [Fact p.Prime] [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- `Δ_U` is the kernel of `U → H_U`: an element of `Π_v` maps to `1` in `G_k` exactly when it
+comes from `Δ` (`OuterPullback.ker_proj`). -/
+theorem range_inclOpen_eq_ker_projOpen (U : Subgroup (LocalGroup p ρ π k ι)) :
+    (inclOpen p π k ι U : geomSub p π k ι U →* U).range =
+      (projOpen p π k ι U : U →* imageSub p π k ι U).ker := by
+  ext u
+  constructor
+  · rintro ⟨d, rfl⟩
+    exact MonoidHom.mem_ker.mpr (Subtype.ext (OuterPullback.proj_incl _ _))
+  · intro hu
+    have h : (u : LocalGroup p ρ π k ι) ∈ (OuterPullback.proj _).ker :=
+      MonoidHom.mem_ker.mpr (congrArg Subtype.val (MonoidHom.mem_ker.mp hu))
+    rw [OuterPullback.ker_proj] at h
+    obtain ⟨d, hd⟩ := h
+    exact ⟨⟨d, show OuterPullback.incl _ d ∈ U from hd ▸ u.2⟩, Subtype.ext hd⟩
+
+omit [CharZero F] [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- `Δ_U → U` is injective for genus `g ≥ 2`, as `Δ` has trivial centre
+(`center_geomProP_eq_bot`). -/
+theorem injective_inclOpen (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (U : Subgroup (LocalGroup p ρ π k ι)) : Function.Injective (inclOpen p π k ι U) :=
+  fun _ _ h ↦ Subtype.ext (OuterPullback.incl_injective _ (center_geomProP_eq_bot hF hg p)
+    (congrArg Subtype.val h))
+
+omit [NumberField K] [CharZero F] [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- `U` acts continuously on `ℚ_p(φ)`, for the cyclotomic character `φ` of `G_k`. -/
+theorem continuous_twistOpen
+    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
+    (U : Subgroup (LocalGroup p ρ π k ι)) :
+    Continuous fun x : U × (twistOpen p π k ι φ U 1).V ↦ (twistOpen p π k ι φ U 1).ρ x.1 x.2 := by
+  have hc : Continuous fun g : GK K F ↦
+      ((cyclotomicCharacter (Kbar K F) p g.toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) :=
+    Units.continuous_val.comp (cyclotomicCharacter.continuous p K (Kbar K F))
+  have hφc : Continuous fun u : U ↦
+      ((φ (OuterPullback.proj _ (u : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) := by
+    simp_rw [hφ]
+    exact continuous_subtype_val.comp (hc.comp ((Standard.decompHom ι).continuous.comp
+      ((OuterPullback.continuous_proj _).comp continuous_subtype_val)))
+  change Continuous fun x : U × ℚ_[p] ↦
+    (((φ ^ 1) (OuterPullback.proj _ (x.1 : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) • x.2
+  simp only [pow_one, smul_eq_mul]
+  exact (hφc.comp continuous_fst).mul continuous_snd
+
 variable (ℓ : ℕ) [Fact ℓ.Prime] [Algebra ℚ_[ℓ] k] [FiniteDimensional ℚ_[ℓ] k]
 
 include ℓ in
@@ -312,26 +395,6 @@ theorem finrank_H2_twistSub
   exact congrArg (fun u : ℤ_[p]ˣ ↦ ((u : ℤ_[p]) : ℚ_[p]))
     (cyclotomicCharacter_eq_of_comm ι.toRingHom _ _ fun x ↦ (decompHom_spec ι σ.1 x).symm)
 
-include ℓ in
-/-- **The top graded piece is a line, reached by restriction** (draft §5, splitglobal.tex
-l.338–346, "the two outside graded pieces are one-dimensional"). In the setting of
-`finiteDimensional_H2_twistOpen`, restriction `H²(U, ℚ_p(1)) → H²(Δ_U, ℚ_p(1))` is nonzero.
-
-In the Hochschild–Serre spectral sequence of `U → G_L` the edge map
-`H²(U, ℚ_p(1)) → E₂^{0,2} = H⁰(L, H²(Δ_U, ℚ_p(1))) = ℚ_p` (the trace of the pro-`p` surface group
-`Δ_U`, which is `G_L`-equivariant) is restriction, and it is onto: the differentials leaving
-`E^{0,2}` land in `E₂^{2,1} = H²(L, V_p J)`, which is dual to `H⁰(L, V_p J) = 0` (local torsion is
-finite) through the Weil pairing, and in `E₃^{3,0} = 0` (`cd_p G_L = 2`). J. Neukirch, A. Schmidt,
-K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 2.4.1 and Theorem 7.2.6. Needs
-further decomposition. -/
-theorem exists_resGeomTwist_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
-    (hρ : Continuous ρ) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
-    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
-      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
-    (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι))) :
-    ∃ y, resGeomTwist p π k ι φ U y ≠ 0 := by
-  sorry
-
 omit [TopologicalSpace G] [IsTopologicalGroup G] in
 /-- `H²(Δ_U, ℚ_p(1))` is a line, for `U` open in `Π_v` and genus `g ≥ 1`: `Δ_U` acts trivially on
 `ℚ_p(1)`, since it maps to `1` in `G_k`, and `Δ_U` is open in `Δ`
@@ -382,6 +445,200 @@ theorem finrank_H2_geomSub (hF : IsCurveFunctionField K F) (hg : 1 ≤ genus K F
       right_inv := fun x ↦ ConcreteCategory.congr_hom hgf x }
   exact E.finrank_eq.trans (finrank_H2_rat_of_isOpen p hF hg _
     (hU.preimage (OuterPullback.continuous_incl _)))
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- **`H¹(Δ_U, ℚ_p(1))` is a self-dual representation of `G_L`** (draft §5, splitglobal.tex
+l.340–342, "The middle piece is `H¹(L_{j,w}, V_p J_n)` with its local Tate pairing. The canonical
+polarization identifies the dual."). Let the curve have genus `g ≥ 2`, let `φ` be the cyclotomic
+character of `G_k`, and let `U` be an open subgroup of `Π_v`, with image `H_U = G_L` in `G_k`.
+Then `H¹(Δ_U, ℚ_p(1))`, with the conjugation action of `U` (`Standard.conjAction`), is a finite
+dimensional continuous representation `W` of `G_L`. It carries a nondegenerate bilinear form `B`
+with `B (h v) (h w) = χ(h) B v w`, for the `p`-adic cyclotomic character `χ` of `G_k`. Here `k` is
+any field extension of `K`, local or not.
+
+`Δ_U` is the geometric pro-`p` fundamental group of the cover `C` of the curve over `L` that `U`
+defines, of genus `≥ 2` (over `K̄`: `PartI.exists_curve_geomProP_equiv`), and the outer action of
+`U` on `Δ_U` factors through `U ⧸ Δ_U = G_L`; inner automorphisms act trivially on cohomology. So
+`Δ_U^{ab} ≅ T_p J` for the Jacobian `J` of `C` (as in
+`Standard.exists_geometricAbelianization_tateModule`), and
+`H¹(Δ_U, ℚ_p(1)) = Hom(T_p J, ℚ_p(1)) ≅ V_p J` by the Weil pairing, on which `G_L` acts
+continuously. The form is the Weil pairing of `V_p J` for the canonical polarization; in terms of
+`Δ_U` it is the cup product `H¹ × H¹ → H²(Δ_U, ℚ_p(2))` followed by the trace
+`H²(Δ_U, ℚ_p(2)) ≅ ℚ_p(1)`, perfect by Poincaré duality for the Demushkin group `Δ_U`.
+J. S. Milne, *Jacobian varieties*, in *Arithmetic Geometry* (Storrs, 1984), Springer, 1986,
+Chapter VII, Proposition 9.1; J. S. Milne, *Abelian Varieties* (v2.00, 2008), Theorem 12.1 and §13
+(Weil pairings); J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed.,
+Springer, 2008, Proposition 3.7.6 and Theorem 3.9.4 (Demuškin groups). This needs further
+decomposition. -/
+theorem exists_H1_geomSub_selfDual (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
+    (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι))) :
+    ∃ (W : TopRep.{0} ℚ_[p] (imageSub p π k ι U)) (_ : FiniteDimensional ℚ_[p] W.V)
+      (_ : T2Space W.V)
+      (e : continuousCohomology 1 (TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U)
+        (twistOpen p π k ι φ U 1)) ≃ₗ[ℚ_[p]] W.V) (B : W.V →ₗ[ℚ_[p]] W.V →ₗ[ℚ_[p]] ℚ_[p]),
+      (Continuous fun x : imageSub p π k ι U × W.V ↦ W.ρ x.1 x.2) ∧
+      (∀ (u : U) (α : geomSub p π k ι U →ₜ* geomSub p π k ι U)
+        (hα : ∀ d, inclOpen p π k ι U (α d) = u⁻¹ * inclOpen p π k ι U d * u)
+        (x : continuousCohomology 1 (TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U)
+          (twistOpen p π k ι φ U 1))),
+        e ((conjAction (inclOpen p π k ι U) (twistOpen p π k ι φ U 1) u α hα 1).hom x) =
+          W.ρ (projOpen p π k ι U u) (e x)) ∧
+      Function.Injective B ∧
+      ∀ (h : imageSub p π k ι U) (v w : W.V), B (W.ρ h v) (W.ρ h w) =
+        (((cyclotomicCharacter (AlgebraicClosure k) p
+          (AlgEquiv.toRingEquiv (h : Field.absoluteGaloisGroup k)) : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) *
+            B v w := by
+  sorry
+
+include ℓ in
+omit [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- **`H⁰(L, V_p J) = 0`** (draft §5, splitglobal.tex l.342–343, "`H⁰(L_{j,w}, V_p J_n) = 0` by
+finiteness of local torsion"). In the setting of `exists_H1_geomSub_selfDual`, with `k` a finite
+extension of `ℚ_ℓ` (possibly `ℓ = p`), no nonzero class of `H¹(Δ_U, ℚ_p(1))` is fixed by the
+conjugation action of `U` (`Standard.conjAction`).
+
+As a representation of `G_L`, `H¹(Δ_U, ℚ_p(1)) ≅ V_p J` for the Jacobian `J` of the curve over `L`
+with geometric pro-`p` fundamental group `Δ_U` (`exists_H1_geomSub_selfDual`), and
+`(V_p J)^{G_L} = (T_p J)^{G_L} ⊗ ℚ_p` vanishes because `J(L)[p^∞]` is finite: `J(L)` is a compact
+`ℓ`-adic Lie group with an open subgroup isomorphic to `O_L^{dim J}`, which is torsion free
+(A. Mattuck, *Abelian varieties over `p`-adic ground fields*, Ann. of Math. 62 (1955), 92–119).
+The project has this for Tate modules of abelian varieties: `Standard.subsingleton_tateRep_H0`
+(`Standard/TateDuality.lean`) and `Standard.exists_nsmul_eq_zero_local_torsion`
+(`Standard/FiniteTateDuality.lean`). Once the representation of `exists_H1_geomSub_selfDual` is
+identified with `V_p J` as a representation of `G_L`, this follows from them and
+`Standard/CohomologyRationalization.lean`. This needs further decomposition. -/
+theorem eq_zero_of_forall_conjAction_H1_geomSub (hF : IsCurveFunctionField K F)
+    (hg : 2 ≤ genus K F) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
+    (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι)))
+    (x : continuousCohomology 1 (TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U)
+      (twistOpen p π k ι φ U 1)))
+    (hx : ∀ (u : U) (α : geomSub p π k ι U →ₜ* geomSub p π k ι U)
+      (hα : ∀ d, inclOpen p π k ι U (α d) = u⁻¹ * inclOpen p π k ι U d * u),
+      (conjAction (inclOpen p π k ι U) (twistOpen p π k ι φ U 1) u α hα 1).hom x = x) :
+    x = 0 := by
+  sorry
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- **The geometric trace is `G_L`-invariant** (draft §5, splitglobal.tex l.333–334, "Only
+bidegree `(2,2)` occurs, with geometric trace followed by the local invariant"). Let the curve
+have genus `g ≥ 2`, let `φ` be the cyclotomic character of `G_k`, and let `U` be an open subgroup
+of `Π_v`. Then the conjugation action of `U` (`Standard.conjAction`) on the line
+`H²(Δ_U, ℚ_p(1))` (`finrank_H2_geomSub`) is trivial. Here `k` is any field extension of `K`, local
+or not.
+
+`Δ_U` is the geometric pro-`p` fundamental group of the cover `C` of the curve over `L` that `U`
+defines (over `K̄`: `PartI.exists_curve_geomProP_equiv`), and the trace
+`H²(Δ_U, ℤ_p(1)) = H²(C_{L̄}, ℤ_p(1)) ≅ ℤ_p` commutes with the action of `G_L`, which is trivial on
+`ℤ_p`. In terms of `Δ`: an automorphism of
+`Δ` induced by `y ∈ π₁(X)` acts on `H²(Δ, ℤ_p)` by `χ(y)⁻¹` (`exists_H2_equiv`), corestriction
+`H²(Δ_U, ℤ_p) → H²(Δ, ℤ_p)` is an isomorphism commuting with conjugation (`bijective_sum_two`,
+under Shapiro), and `u ∈ U` acts on the coefficients `ℚ_p(1)` by `φ(u) = χ(u)`. J. S. Milne,
+*Étale Cohomology*, Princeton, 1980, Chapter V, Corollary 2.2 and Chapter VI, Theorem 11.1;
+J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Springer, 2008,
+Proposition 3.7.6 and Theorem 3.9.4 (Demuškin groups). For genus `1` the statement fails: `Δ` is
+commutative, so `Δ_U → U` is trivial and `α` is arbitrary, for instance trivial. This needs
+further decomposition. -/
+theorem conjAction_H2_geomSub_eq_self (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
+    (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι)))
+    (u : U) (α : geomSub p π k ι U →ₜ* geomSub p π k ι U)
+    (hα : ∀ d, inclOpen p π k ι U (α d) = u⁻¹ * inclOpen p π k ι U d * u)
+    (x : continuousCohomology 2 (TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U)
+      (twistOpen p π k ι φ U 1))) :
+    (conjAction (inclOpen p π k ι U) (twistOpen p π k ι φ U 1) u α hα 2).hom x = x := by
+  sorry
+
+include ℓ in
+/-- **The top graded piece is a line, reached by restriction** (draft §5, splitglobal.tex
+l.338–346, "the two outside graded pieces are one-dimensional"). In the setting of
+`finiteDimensional_H2_twistOpen`, restriction `H²(U, ℚ_p(1)) → H²(Δ_U, ℚ_p(1))` is nonzero.
+
+In the Hochschild–Serre spectral sequence of `U → G_L` the edge map
+`H²(U, ℚ_p(1)) → E₂^{0,2} = H⁰(L, H²(Δ_U, ℚ_p(1))) = ℚ_p` (the trace of the pro-`p` surface group
+`Δ_U`, which is `G_L`-equivariant) is restriction, and it is onto: the differentials leaving
+`E^{0,2}` land in `E₂^{2,1} = H²(L, V_p J)`, which is dual to `H⁰(L, V_p J) = 0` (local torsion is
+finite) through the Weil pairing, and in `E₃^{3,0} = 0` (`cd_p G_L = 2`). J. Neukirch, A. Schmidt,
+K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 2.4.1 and Theorem 7.2.6.
+Proof: from `Standard.exists_restriction_eq_of_forall_conjAction_eq`,
+`Standard.subsingleton_continuousCohomology_two_of_hom_cyclotomic_eq_zero`,
+`exists_H1_geomSub_selfDual`, `eq_zero_of_forall_conjAction_H1_geomSub`,
+`conjAction_H2_geomSub_eq_self` and `finrank_H2_geomSub`; it does not use the continuity of `ρ`. -/
+theorem exists_resGeomTwist_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hρ : Continuous ρ) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
+    (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι))) :
+    ∃ y, resGeomTwist p π k ι φ U y ≠ 0 := by
+  -- `Π_v`, `U`, `G_L = H_U` and `Δ_U` are profinite; `Π_v` is compact without `hρ`
+  have : CompactSpace (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (CompactSpace Gal(AlgebraicClosure k/k))
+  have : T2Space (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+  have : TotallyDisconnectedSpace (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (TotallyDisconnectedSpace Gal(AlgebraicClosure k/k))
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated (K := K) (F := F) p hF
+  have := OuterPullback.compactSpace _ hD (continuous_localOuter p π k ι hF hπ)
+  have := OuterPullback.t2Space (ρ.comp (π.comp (Standard.decompHom ι).toMonoidHom)) hD
+  have := OuterPullback.totallyDisconnectedSpace
+    (ρ.comp (π.comp (Standard.decompHom ι).toMonoidHom)) hD
+  have : CompactSpace U := isCompact_iff_compactSpace.mp (U.isClosed_of_isOpen hU).isCompact
+  have hH := isOpen_imageSub p π k ι U hU
+  have : CompactSpace (imageSub p π k ι U) :=
+    isCompact_iff_compactSpace.mp ((imageSub p π k ι U).isClosed_of_isOpen hH).isCompact
+  have hV : IsOpen (geomSub p π k ι U : Set (GeomProP K F p)) :=
+    hU.preimage (OuterPullback.continuous_incl _)
+  have : CompactSpace (geomSub p π k ι U) :=
+    isCompact_iff_compactSpace.mp ((geomSub p π k ι U).isClosed_of_isOpen hV).isCompact
+  -- a nonzero class of the line `H²(Δ_U, ℚ_p(1))`, fixed by `G_L`
+  have := Module.nontrivial_of_finrank_eq_succ
+    (finrank_H2_geomSub p π k ι φ hF (by omega) U hU)
+  obtain ⟨x, hx⟩ := exists_ne (0 : continuousCohomology 2
+    (TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U) (twistOpen p π k ι φ U 1)))
+  -- `E₂^{2,1} = H²(G_L, H¹(Δ_U, ℚ_p(1))) = H²(L, V_p J) = 0`
+  obtain ⟨W, _, _, e, B, hWc, he, hB, hBχ⟩ :=
+    exists_H1_geomSub_selfDual p π k ι φ hF hg hπ hφ U hU
+  have hW0 (w : W.V) (hw : ∀ h, W.ρ h w = w) : w = 0 := by
+    have h0 := eq_zero_of_forall_conjAction_H1_geomSub p π k ι φ ℓ hF hg hπ hφ U hU (e.symm w)
+      fun u α hα ↦ e.injective (by rw [he, LinearEquiv.apply_symm_apply, hw])
+    simpa using congrArg e h0
+  -- `H⁰(L, W^*(1)) = 0`: the form `B` identifies `W^*(1)` with `W`, and `W^{G_L} = 0`
+  have h0 (f : W.V →ₗ[ℚ_[p]] ℚ_[p]) (hf : ∀ (h : imageSub p π k ι U) (v : W.V), f (W.ρ h v) =
+      (((cyclotomicCharacter (AlgebraicClosure k) p
+        (AlgEquiv.toRingEquiv (h : Field.absoluteGaloisGroup k)) : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) *
+          f v) : f = 0 := by
+    obtain ⟨w, rfl⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      Subspace.dual_finrank_eq.symm).mp hB f
+    have hw : w = 0 := hW0 w fun h ↦ hB <| LinearMap.ext fun v ↦ by
+      have hv : W.ρ h (W.ρ h⁻¹ v) = v := by
+        have h1 : W.ρ h * W.ρ h⁻¹ = 1 := by rw [← map_mul, mul_inv_cancel, map_one]
+        exact congrArg (fun T : W.V →L[ℚ_[p]] W.V ↦ T v) h1
+      have h1 := hBχ h w (W.ρ h⁻¹ v)
+      have h2 := hf h (W.ρ h⁻¹ v)
+      rw [hv] at h1 h2
+      rw [h1, h2]
+    rw [hw, map_zero]
+  have hW := Standard.subsingleton_continuousCohomology_two_of_hom_cyclotomic_eq_zero ℓ k p _ hH W
+    hWc h0
+  -- restriction is onto `H²(Δ_U, ℚ_p(1))^{G_L}`
+  obtain ⟨y, hy⟩ := Standard.exists_restriction_eq_of_forall_conjAction_eq (projOpen p π k ι U)
+    (surjective_projOpen p π k ι U) (inclOpen p π k ι U) (injective_inclOpen p π k ι hF hg U)
+    (range_inclOpen_eq_ker_projOpen p π k ι U) p
+    (fun A _ _ _ _ _ _ _ _ b ↦ finite_continuousCohomology_geomProP_of_isOpen hF (by omega) p _
+      hV A b)
+    (fun C _ _ _ _ _ _ _ _ a ↦ finite_continuousCohomology_absoluteGaloisGroup_of_isOpen ℓ k _ hH
+      C a)
+    (cohomologicalDimensionLE_absoluteGaloisGroup_of_isClosed ℓ k p _
+      ((imageSub p π k ι U).isClosed_of_isOpen hH))
+    (twistOpen p π k ι φ U 1) (continuous_twistOpen p π k ι φ hφ U) W hWc e he hW x
+    fun u α hα ↦ conjAction_H2_geomSub_eq_self p π k ι φ hF hg hπ hφ U hU u α hα x
+  exact ⟨y, fun h ↦ hx (hy.symm.trans h)⟩
 
 include ℓ in
 /-- **The top graded piece is a line** (draft §5, splitglobal.tex l.338–346, "the two outside

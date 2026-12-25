@@ -4,8 +4,11 @@ import SectionConjecture.LogBound.RowAssembly.Retain
 /-!
 # The torus lists keep only square cloud indices
 
-trchoice.tex §23.1, item 4, and the Addendum: the receiver scores are exact on the cloud indices
-`n` with `n + 1` a square (`PriceRows.scored_frost_square`). The torus lists start from
+The receiver scores are exact on the cloud indices `n` with `n + 1` a square
+(`PriceRows.scored_frost_square`, which also needs its rational score condition). The manuscript
+takes the cloud limit along an ultrafilter (Addendum l.483, l.936) and obtains exactness at `p` by
+rounding (Addendum l.257). Restricting the cloud to the square indices is a choice of this
+formalization inside that limit; it is not a step of §23.1. The torus lists start from
 `RowExtension.startSquares` (`TorusSamples.initial`), and none of the later stages changes the
 retained indices. So every level of a torus list, every selected list, and the retained indices
 of every schedule keep only square indices.
@@ -104,12 +107,12 @@ theorem selected_keep (q : Selected P) (i m : ℕ) (hi : q.lists.allowed i m) (j
 
 /-- **The retained cloud indices are square indices.** On every schedule of a selected torus list,
 eventually along the retained cloud, the thinned cloud index `n` has `n + 1` a square. -/
-theorem retained_isSquare (q : Selected P) {ha : r.Affine} {z : Construction.Regime} {sel : ℕ → ℕ → ℕ → ℕ}
-    (hs : (RowAssembly.Lists.design ha q.costs z).plan.Selected sel)
-    (u : ((RowAssembly.Lists.design ha q.costs z).plan.experiments sel).s.Schedule) (j b : ℕ) :
+theorem retained_isSquare (q : Selected P) {ha : r.Affine} {z : Construction.Regime}
+    {sel : ℕ → ℕ → ℕ → ℕ} (hs : (RowAssembly.Lists.design ha q.costs z).plan.Selected sel)
+    (u : ((RowAssembly.Lists.design ha q.costs z).plan.experiments sel).s.Schedule) (j : ℕ) :
     ∀ᶠ l in (result u j).cloud, IsSquare (thin u j ((result u j).index l) + 1) := by
-  filter_upwards [keeps u hs j b] with l hl
-  exact (selected_keep q _ _ _ b _).1 hl
+  filter_upwards [keeps u hs j 0] with l hl
+  exact (selected_keep q _ _ _ 0 _).1 hl
 
 end
 end SectionConjecture.LogBound.TorusLevels

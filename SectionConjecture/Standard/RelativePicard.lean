@@ -1,6 +1,7 @@
 import SectionConjecture.Standard.GoodReductionDual
 import SectionConjecture.Standard.JacobianUnique
 import SectionConjecture.Foundations.CurveJacobian
+import SectionConjecture.Standard.PicardZeroCurve
 
 /-!
 # Good reduction from the relative Picard scheme
@@ -42,7 +43,8 @@ theorem exists_good_picZero (𝒳 : X.GoodModel O) :
     ∃ (C : AGp (Sp k)) (hC : C.AbVar), (ofTC (asTC hC)).HasGoodReduction O ∧
       ∀ (L : Type) [Field L] [Algebra k L] (x : star L ⟶ X.sftBaseChange L),
         ∃ P, RepresentsZero (X.sftBaseChange L) x (C.baseChange (Sp.map (algebraMap k L))) P := by
-  sorry
+  obtain ⟨C, hC, hpic⟩ := exists_picZero_abVar X
+  exact ⟨C, hC, hasGoodReduction_of_representsZero 𝒳 hC hpic, hpic⟩
 
 /-- If an abelian variety with good reduction represents Pic⁰ over every extension with
 a point, its dual gives the chosen Jacobian a good model for §4 (`splitlocal.tex`, lines 5–21). -/
