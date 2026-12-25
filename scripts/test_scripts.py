@@ -815,11 +815,12 @@ class Enqueue(unittest.TestCase):
         self.assertEqual([p["number"] for p in order], [7, 3, 2, 1, 4])  # 7 has waited for more than PATIENCE hours
 
     def test_plan(self):
-        def plan(ready, queued, room=9, inside=(), conflicts=()):
+        def plan(ready, queued, room=9, inside=(), conflicts=(), several=()):
             merged = []
 
             class Replay:
                 contains = staticmethod(lambda outer, inner: (inner, outer) in inside)
+                bases = staticmethod(lambda n: 1 + (n in several))
                 add = staticmethod(lambda n: not any((m, n) in conflicts for m in merged) and not merged.append(n))
             waits = list(enqueue.plan([{"number": n} for n in ready], queued, Replay, room))
             return [p["number"] for p, why in waits if not why], [p["number"] for p, why in waits if why]
@@ -828,6 +829,19 @@ class Enqueue(unittest.TestCase):
         self.assertEqual(plan([3, 1, 2], [9], room=-4), ([], [3, 1, 2]))
         self.assertEqual(plan([1, 2, 3], [9], inside={(1, 3), (2, 9)}), ([3], [1, 2]))
         self.assertEqual(plan([1, 2, 3], [9], conflicts={(9, 1), (2, 3)}), ([2], [1, 3]))
+        self.assertEqual(plan([1, 2], [9], several={1}), ([2], [1]))
+
+    def test_ask_for_merge(self):
+        """Only one comment for each head commit."""
+        comments = []
+
+        def post(*args):
+            comments.append({"body": args[-1].removeprefix("body=")})
+        with mock.patch.object(gate, "lines", lambda path: comments), mock.patch.object(gate, "gh", post):
+            for head in ("ab", "ab", "cd", "cd"):
+                enqueue.ask_for_merge({"number": 1, "headRefOid": head})
+        self.assertEqual([c["body"].splitlines()[-1] for c in comments],
+                         ["<!-- sc-merge-main ab -->", "<!-- sc-merge-main cd -->"])
 
     def test_replay(self):
         def git(*args):
@@ -888,6 +902,37 @@ class Enqueue(unittest.TestCase):
                 with tempfile.TemporaryDirectory() as scratch, mock.patch.object(enqueue.subprocess, "run", local):
                     replay = enqueue.Replay(scratch, [1, 2], squash)
                     self.assertEqual([replay.add(1), replay.add(2)], [True, not squash])
+
+    def test_bases(self):
+        """#2 contains #1 and merges a newer main. When #1 has landed, #2 has two merge bases."""
+        def git(*args):
+            subprocess.run(["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True)
+
+        def commit(name):
+            with open(os.path.join(repo, name), "w") as f:
+                f.write("x\n")
+            git("add", name)
+            git("commit", "-q", "-m", name)
+        with tempfile.TemporaryDirectory() as repo:
+            git("init", "-q", "-b", "main")
+            commit("start")
+            git("checkout", "-q", "-b", "one")
+            commit("a")
+            git("update-ref", "refs/pull/1/head", "HEAD")
+            git("checkout", "-q", "main")
+            commit("b")
+            git("checkout", "-q", "-b", "two", "one")
+            git("merge", "-q", "--no-edit", "main")
+            git("update-ref", "refs/pull/2/head", "HEAD")
+            real = subprocess.run
+
+            def local(args, **kw):
+                return real([repo if str(a).startswith("https://") else a for a in args], **kw)
+            with tempfile.TemporaryDirectory() as scratch, mock.patch.object(enqueue.subprocess, "run", local):
+                replay = enqueue.Replay(scratch, [1, 2])
+                self.assertEqual([replay.bases(1), replay.bases(2)], [1, 1])
+                self.assertTrue(replay.add(1))
+                self.assertEqual([replay.bases(2), replay.bases(2, "refs/heads/main")], [2, 1])
 
 
 class ExtraCache(unittest.TestCase):

@@ -157,13 +157,16 @@ open TauCeti.AlgebraicGeometry in
 /-- **Lemma 7.1** (`lem:separate`, layerfinite.tex l.25–37). Let `X/E` be a curve of genus
 `g ≥ 2` with function field `FE` (generic point `ηX`) and Jacobian `J`, and let `X^σ`, `X^σ'` be
 its conjugates over an algebraically closed field `k` of characteristic zero. Let `j`, `j'` be
-generic points of `X^σ`, `X^σ'` over a field `L ⊇ k` (embeddings of `FE` into `L`, through `σ`
-and `σ'` on `E`), and take Abel values `AJ(j)`, `AJ(j')` based at `k`-points `q`, `q'`. If
-`N • AJ(j) = h(AJ(j')) + c` in `J^σ(L)` for some `N > 0`, some homomorphism `h : J^σ' → J^σ`
-and some `c ∈ J^σ(k)`, then `j` and `j'` generate the same field over `k`: the pair lies on the
-graph of an isomorphism `X^σ ≅ X^σ'`.
+points of `X^σ`, `X^σ'` over a field `L ⊇ k` (embeddings of `FE` into `L`, through `σ` and `σ'`
+on `E`), with `j` generic: it does not take values in `k` (`hj`; the draft's locus projects
+dominantly to each curve, layerfinite.tex l.15). Take Abel values `AJ(j)`, `AJ(j')` based at
+`k`-points `q`, `q'`. If `N • AJ(j) = h(AJ(j')) + c` in `J^σ(L)` for some `N > 0`, some
+homomorphism `h : J^σ' → J^σ` and some `c ∈ J^σ(k)`, then `j` and `j'` generate the same field
+over `k`: the pair lies on the graph of an isomorphism `X^σ ≅ X^σ'`. Without `hj` this can fail
+when `k` is large: take `j` with values in `k`, `j'` generic, `h = 0` and `c = N • AJ(j)`.
 
-Proof (the draft's argument): `R = N • AJ(j)` generates over `k` a subfield `k(R)` of both
+Proof (the draft's argument): `R = N • AJ(j)` is not `k`-rational, as `N · AJ` is finite and `j`
+is generic, so `j'` is generic too. `R` generates over `k` a subfield `k(R)` of both
 `k(j) ≅ k(X^σ)` and `k(j') ≅ k(X^σ')`. It is the function field of the curve `W`, the closure of
 `N · AJ(X^σ)`, whose differences generate `J^σ`, so its genus is at least `dim J^σ = g`
 (`J_W → J^σ` is onto). Both `X^σ` and `X^σ'` have genus `g`, so the Riemann–Hurwitz step
@@ -174,6 +177,7 @@ theorem eq_of_abelRelation {E FE : Type} [Field E] [CharZero E] [Field FE] [Alge
     (𝒥 : X.AbelJacobiSystem) {k L : Type} [Field k] [CharZero k] [IsAlgClosed k] [Field L]
     [Algebra k L] [CharZero L] (σ σ' : E →ₐ[ℚ] k) (q : spec E (Twist σ k) ⟶ X.toOver)
     (q' : spec E (Twist σ' k) ⟶ X.toOver) (j : FE →ₐ[E] Twist σ L) (j' : FE →ₐ[E] Twist σ' L)
+    (hj : IntermediateField.adjoin k (Set.range fun a ↦ (j a : L)) ≠ ⊥)
     {N : ℕ} (hN : 0 < N) (h : ((ofTC 𝒥.J).conj σ').sch ⟶ ((ofTC 𝒥.J).conj σ).sch) [IsMonHom h]
     (c : ((ofTC 𝒥.J).conj σ).Point k)
     (hrel : N • (conjTwistEquiv σ L (ofTC 𝒥.J)).symm (abelValue (ofTC 𝒥.J)
