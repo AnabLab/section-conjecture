@@ -138,11 +138,14 @@ variable (a : AGp.Cart (Sp.map (algebraMap F K)) G H)
   (t : ∀ σ : Gal(K/F), AGp.Cart (Sp.map σ.toRingHom) G G)
   (ht : ∀ σ, (t σ).alg.hom ≫ a.alg.hom = a.alg.hom)
 
-private abbrev conjugate (σ : Gal(K/F)) (f : G.End) : G.End :=
+/-- The conjugate of an endomorphism by the semilinear Cartesian arrow of `σ`. -/
+abbrev conjugate (σ : Gal(K/F)) (f : G.End) : G.End :=
   (t σ).liftMap (t σ) f
 
 include ht in
-private theorem finite_orbit [CharZero F] [IsAlgClosed K] (hH : H.AbVar) (f : G.End) :
+/-- A geometric endomorphism has only finitely many Galois conjugates, since it is defined over
+a finite extension of the base field. -/
+theorem finite_orbit [CharZero F] [IsAlgClosed K] (hH : H.AbVar) (f : G.End) :
     (Set.range fun σ ↦ conjugate t σ f).Finite := by
   obtain ⟨E, _, _, _, j, Y, b, c, g, hb, hg⟩ := finite_model hH a f
   let r (σ : Gal(K/F)) := σ.toAlgHom.comp j

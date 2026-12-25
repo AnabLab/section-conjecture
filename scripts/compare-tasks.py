@@ -3,9 +3,12 @@
 
     scripts/compare-tasks.py MAIN_TASKS_LOCK PR_TASKS_LOCK [PR_DECLS_LOCK]
 
-A tasks.lock line is `<name> <statement hash> <theorem|definition> <full hash>`
-(scripts/Check.lean). The full hash also covers every definition of this project
-that the statement uses, so a goal cannot be weakened by changing a definition.
+A tasks.lock line is `<name> <statement hash> <theorem|definition> <full hash>
+<stable hash>` (scripts/Check.lean). The full hash also covers every definition of
+this project that the statement uses, so a goal cannot be weakened by changing a
+definition. So does the stable hash, which ignores proofs and the names that Lean
+gives to helper definitions. If both files have it, computed in the same way (the
+part before the colon), it decides.
 
 A goal may be proved, also from new lemmas with `sorry`. With PR_DECLS_LOCK, a
 goal that no longer exists at all is an error. New open goals must be theorems.
@@ -25,7 +28,7 @@ def read(path):
         for line in f:
             p = line.split()
             if len(p) >= 2:
-                out[p[0]] = (p[1], p[2] if len(p) > 2 else "theorem", p[3] if len(p) > 3 else None)
+                out[p[0]] = (p[1], p[2] if len(p) > 2 else "theorem", *(p[3:5] + [None, None])[:2])
     return out
 
 
@@ -37,6 +40,18 @@ def allowed(path=ALLOW):
         return set()
 
 
+def comparable(a, b):
+    """Whether two stable hashes exist and were computed in the same way: `2:HASH`, or `HASH` before."""
+    return bool(a and b) and a.rpartition(":")[0] == b.rpartition(":")[0]
+
+
+def same(a, b):
+    """Whether two entries of `read` say the same."""
+    if comparable(a[3], b[3]):
+        return a[3] == b[3]
+    return a[0] == b[0] and (a[2] == b[2] or not a[2] or not b[2])
+
+
 def errors(main, pr, names=None, allow=frozenset()):
     out = []
     for n in sorted(main):
@@ -45,10 +60,9 @@ def errors(main, pr, names=None, allow=frozenset()):
         if n not in pr:
             if names is not None and n not in names:
                 out.append(f"the open goal {n} was deleted or renamed")
-        elif main[n][0] != pr[n][0]:
-            out.append(f"the statement of the open goal {n} changed")
-        elif main[n][2] and pr[n][2] and main[n][2] != pr[n][2]:
-            out.append(f"a definition used by the open goal {n} changed, so the goal says something else")
+        elif not same(main[n], pr[n]):
+            out.append(f"the statement of the open goal {n} changed" if main[n][0] != pr[n][0] else
+                       f"a definition used by the open goal {n} changed, so the goal says something else")
     for n in sorted(pr):
         if n not in main and pr[n][1] == "definition" and n not in allow:
             out.append(f"new definition with sorry: {n}. Only theorems may be left with sorry")
@@ -60,7 +74,7 @@ def main(argv):
     names = None
     if len(argv) > 2 and os.path.exists(argv[2]):
         with open(argv[2]) as f:
-            names = {l.rstrip("\n").split("\t")[-1] for l in f}
+            names = {l.rstrip("\n").split("\t")[3] for l in f if l.strip()}
     errs = errors(base, pr, names, allowed())
     for e in errs:
         print(f"::error::{e}")

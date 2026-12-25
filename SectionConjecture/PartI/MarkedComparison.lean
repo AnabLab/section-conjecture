@@ -129,29 +129,29 @@ theorem MarkedConstantExtension.conj_on_constants {j : L →+* Kbar K F}
     _ = D (g' (Z.r (Z.c (res K F a x)))) := (hg _).symm
     _ = _ := congrArg D (markedPlace_const_action Z g' _).symm
 
-/-- Pull a twisted marked residue map back to the coefficient extension. Agreement
-on the geometric constants gives the algebra structure over the coefficient field.
-The pulled-back residue map is maximal and respects conjugated decomposition lifts.
-This is the local base change in draft §8, `lem:graph`. -/
-theorem MarkedConstantExtension.exists_pullback_residue
+/-- Pull a marked residue map back along the comparison of algebraic closures in draft §8,
+`lem:graph`. A prescribed embedding of the constants gives the algebra structure over the
+coefficient field. The pullback retains the value formula, maximality, and equivariance for
+conjugated decomposition lifts. -/
+theorem MarkedConstantExtension.exists_pullback_residue_of_constants
     {j : L →+* Kbar K F} (B : MarkedConstantExtension j)
     {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     {v : HeightOneSpectrum (𝓞 K)} (Z : MarkedPlace φ f (SAV.Place.finite v))
     (hZ : Z.HasMaximalDomain)
-    {φL : AlgebraicClosure L ≃ₐ[L] Kbar L B.fieldType}
-    {fL : GK L B.fieldType → Pi1 L B.fieldType}
-    {w : HeightOneSpectrum (𝓞 L)} (T : MarkedPlace φL fL (SAV.Place.finite w))
+    {w : HeightOneSpectrum (𝓞 L)}
+    (c₀ : Kbar L B.fieldType →ₐ[L] AlgebraicClosure (SAV.Place.finite w).Completion)
     (D : AlgebraicClosure (SAV.Place.finite v).Completion ≃+*
       AlgebraicClosure (SAV.Place.finite w).Completion)
     (a : Gal(Ω F / F))
-    (h : ∀ x : Kbar K F, D (Z.r (Z.c (res K F a x))) = T.r (T.c (B.w x))) :
+    (h : ∀ x : Kbar K F, D (Z.r (Z.c (res K F a x))) = c₀ (B.w x)) :
     let V := Z.W.comap (a.toRingHom.comp B.e.symm.toRingHom)
     ∃ (_ : Algebra L V) (_ : IsScalarTower L V (Ω B.fieldType))
       (s : V →ₐ[L] AlgebraicClosure (SAV.Place.finite w).Completion)
       (cV : Kbar L B.fieldType →ₐ[L] V),
       (∀ z : V, s z ≠ 0 → (z : Ω B.fieldType)⁻¹ ∈ V) ∧
         (∀ x, (cV x : Ω B.fieldType) = x) ∧
-        (∀ x, T.r (T.c x) = s (cV x)) ∧
+        (∀ x, c₀ x = s (cV x)) ∧
+        (∀ z : V, s z = D (Z.r ⟨(a.toRingHom.comp B.e.symm.toRingHom) z, z.property⟩)) ∧
         ∀ (g : SAV.GK (SAV.Place.finite w).Completion)
           (g' : SAV.GK (SAV.Place.finite v).Completion),
           (∀ x, D (g' x) = g (D x)) → ∀ u : decompositionSubgroup F Z.W,
@@ -176,17 +176,17 @@ theorem MarkedConstantExtension.exists_pullback_residue
     ⟨(Kbar L B.fieldType).val.toRingHom.codRestrict V.toSubring hV, fun _ ↦ Subtype.ext rfl⟩
   let liftToZ : V →+* Z.W := (e.comp V.subtype).codRestrict Z.W.toSubring fun z ↦ z.property
   let s₀ := D.toRingHom.comp (Z.r.toRingHom.comp liftToZ)
-  have hc (x : Kbar L B.fieldType) : s₀ (cV x) = T.r (T.c x) := by
+  have hc (x : Kbar L B.fieldType) : s₀ (cV x) = c₀ x := by
     obtain ⟨y, rfl⟩ := B.w.surjective x
     have hl : liftToZ (cV (B.w y)) = Z.c (res K F a y) :=
       Subtype.ext ((he y).trans (Z.coe_c (res K F a y)).symm)
-    change D (Z.r (liftToZ (cV (B.w y)))) = T.r (T.c (B.w y))
+    change D (Z.r (liftToZ (cV (B.w y)))) = c₀ (B.w y)
     rw [hl, h]
   let s : V →ₐ[L] AlgebraicClosure (SAV.Place.finite w).Completion :=
     ⟨s₀, fun x ↦ by
       change s₀ (algebraMap L V x) = _
-      rw [← cV.commutes, hc, T.c.commutes, T.r.commutes]⟩
-  refine ⟨alg, tower, s, cV, ?_, fun _ ↦ rfl, fun x ↦ (hc x).symm, ?_⟩
+      rw [← cV.commutes, hc, c₀.commutes]⟩
+  refine ⟨alg, tower, s, cV, ?_, fun _ ↦ rfl, fun x ↦ (hc x).symm, fun _ ↦ rfl, ?_⟩
   · intro z hz
     have hn : Z.r (liftToZ z) ≠ 0 := by
       intro hzero
@@ -222,6 +222,187 @@ theorem MarkedConstantExtension.exists_pullback_residue
     change D (Z.r (liftToZ ((⟨τ, hstab⟩ : decompositionSubgroup B.fieldType V) • z))) =
       g (D (Z.r (liftToZ z)))
     rw [hl, hu, hD]
+
+/-- For twists with the same action on algebraic constants, membership in the original marked
+graph is evaluated on the coefficient extension by the pulled-back residue map. This is the
+comparison of residue graphs in draft §8, `lem:graph`. -/
+theorem MarkedConstantExtension.mem_twistedMarkedGraph_iff_pullback
+    {i : L →+* Kbar K F} (B : MarkedConstantExtension i)
+    {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {v : HeightOneSpectrum (𝓞 K)} (Z : MarkedPlace φ f (SAV.Place.finite v))
+    {w : HeightOneSpectrum (𝓞 L)}
+    (D : AlgebraicClosure (SAV.Place.finite v).Completion ≃+*
+      AlgebraicClosure (SAV.Place.finite w).Completion)
+    (a g : Gal(Ω F / F)) (hag : res K F a = res K F g)
+    {p : ℕ} [Fact p.Prime]
+    (β₀ : AlgebraicClosure (SAV.Place.finite v).Completion →+* Qpbar p)
+    (β : AlgebraicClosure (SAV.Place.finite w).Completion →+* Qpbar p)
+    (hβ : ∀ t, β (D t) = β₀ t) :
+    let V := Z.W.comap (a.toRingHom.comp B.e.symm.toRingHom)
+    ∀ [Algebra L V] (s : V →ₐ[L] AlgebraicClosure (SAV.Place.finite w).Completion),
+      (∀ u : V, s u = D (Z.r ⟨(a.toRingHom.comp B.e.symm.toRingHom) u, u.property⟩)) →
+      ∀ {x : Ω F}, x ∈ geomField K F → ∀ {y : B.fieldType},
+        B.e x = algebraMap B.fieldType (Ω B.fieldType) y →
+        ∀ z, (x, z) ∈ twistedMarkedGraph Z g β₀ ↔
+          ∃ h : algebraMap B.fieldType (Ω B.fieldType) y ∈ V, β (s ⟨_, h⟩) = z := by
+  dsimp only
+  intro alg s hs x hx y hxy z
+  have hagx : a x = g x := by
+    have hle : geomField K F ≤ a.toRingHom.eqLocusField g.toRingHom := by
+      refine sup_le ?_ ?_
+      · intro t ht
+        rw [RingHom.mem_eqLocusField]
+        change a (⟨t, ht⟩ : Kbar K F) = g (⟨t, ht⟩ : Kbar K F)
+        rw [← res_apply_coe, ← res_apply_coe, hag]
+      · rintro _ ⟨t, rfl⟩
+        change a (algebraMap F (Ω F) t) = g (algebraMap F (Ω F) t)
+        rw [AlgEquiv.commutes, AlgEquiv.commutes]
+    exact hle hx
+  let V := Z.W.comap (a.toRingHom.comp B.e.symm.toRingHom)
+  let t := algebraMap B.fieldType (Ω B.fieldType) y
+  have ht : a (B.e.symm t) = g x := by
+    change a (B.e.symm (algebraMap B.fieldType (Ω B.fieldType) y)) = g x
+    rw [← hxy, B.e.symm_apply_apply, hagx]
+  have hmem : t ∈ V ↔ g x ∈ Z.W := by
+    change a (B.e.symm t) ∈ Z.W ↔ _
+    rw [ht]
+  have hval (h : t ∈ V) (h' : g x ∈ Z.W) : β (s ⟨t, h⟩) = β₀ (Z.r ⟨g x, h'⟩) := by
+    rw [hs, hβ]
+    exact congrArg (β₀ ∘ Z.r) (Subtype.ext ht)
+  change (x ∈ geomField K F ∧ ∃ h : g x ∈ Z.W, β₀ (Z.r ⟨g x, h⟩) = z) ↔
+    ∃ h : t ∈ V, β (s ⟨t, h⟩) = z
+  constructor
+  · rintro ⟨_, h, hr⟩
+    exact ⟨hmem.mpr h, (hval _ h).trans hr⟩
+  · rintro ⟨h, hr⟩
+    exact ⟨hx, hmem.mp h, (hval h _).symm.trans hr⟩
+
+/-- Pull a twisted marked residue map back to the coefficient extension. Agreement
+on the geometric constants gives the algebra structure over the coefficient field.
+The pulled-back residue map is maximal and respects conjugated decomposition lifts.
+This is the local base change in draft §8, `lem:graph`. -/
+theorem MarkedConstantExtension.exists_pullback_residue
+    {j : L →+* Kbar K F} (B : MarkedConstantExtension j)
+    {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {v : HeightOneSpectrum (𝓞 K)} (Z : MarkedPlace φ f (SAV.Place.finite v))
+    (hZ : Z.HasMaximalDomain)
+    {φL : AlgebraicClosure L ≃ₐ[L] Kbar L B.fieldType}
+    {fL : GK L B.fieldType → Pi1 L B.fieldType}
+    {w : HeightOneSpectrum (𝓞 L)} (T : MarkedPlace φL fL (SAV.Place.finite w))
+    (D : AlgebraicClosure (SAV.Place.finite v).Completion ≃+*
+      AlgebraicClosure (SAV.Place.finite w).Completion)
+    (a : Gal(Ω F / F))
+    (h : ∀ x : Kbar K F, D (Z.r (Z.c (res K F a x))) = T.r (T.c (B.w x))) :
+    let V := Z.W.comap (a.toRingHom.comp B.e.symm.toRingHom)
+    ∃ (_ : Algebra L V) (_ : IsScalarTower L V (Ω B.fieldType))
+      (s : V →ₐ[L] AlgebraicClosure (SAV.Place.finite w).Completion)
+      (cV : Kbar L B.fieldType →ₐ[L] V),
+      (∀ z : V, s z ≠ 0 → (z : Ω B.fieldType)⁻¹ ∈ V) ∧
+        (∀ x, (cV x : Ω B.fieldType) = x) ∧
+        (∀ x, T.r (T.c x) = s (cV x)) ∧
+        ∀ (g : SAV.GK (SAV.Place.finite w).Completion)
+          (g' : SAV.GK (SAV.Place.finite v).Completion),
+          (∀ x, D (g' x) = g (D x)) → ∀ u : decompositionSubgroup F Z.W,
+          (∀ x, Z.r (u • x) = g' (Z.r x)) → ∀ τ : Gal(Ω B.fieldType / B.fieldType),
+          B.j τ = a⁻¹ * u.val * a → ∃ hτ : τ ∈ decompositionSubgroup B.fieldType V,
+            ∀ z : V, s ((⟨τ, hτ⟩ : decompositionSubgroup B.fieldType V) • z) = g (s z) := by
+  obtain ⟨alg, tower, s, cV, hmax, hcoe, hc, _, htrans⟩ :=
+    B.exists_pullback_residue_of_constants Z hZ (T.r.comp T.c) D a h
+  exact ⟨alg, tower, s, cV, hmax, hcoe, hc, htrans⟩
+
+/-- Pull a mark back along a constant extension and a compatible comparison of
+local algebraic closures. The residue map and its maximal domain pull back
+along the field equivalence, and the decomposition lifts restrict to the new
+section. This is the base extension of marks in draft §8, `lem:graph`. -/
+theorem MarkedConstantExtension.exists_pullback_mark
+    {i : L →+* Kbar K F} (B : MarkedConstantExtension i)
+    {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {v : HeightOneSpectrum (𝓞 K)} (Z : MarkedPlace φ f (SAV.Place.finite v))
+    (hZ : Z.HasMaximalDomain)
+    {φL : AlgebraicClosure L ≃ₐ[L] Kbar L B.fieldType}
+    {fL : GK L B.fieldType → Pi1 L B.fieldType}
+    (hfL : ∀ g, B.ι (fL g) = f (B.γ g))
+    {w : HeightOneSpectrum (𝓞 L)}
+    (D : AlgebraicClosure (SAV.Place.finite v).Completion ≃+*
+      AlgebraicClosure (SAV.Place.finite w).Completion)
+    (hφ : ∀ x : AlgebraicClosure K, D (((SAV.Place.finite v).lift K).top x) =
+      ((SAV.Place.finite w).lift L).top (φL.symm (B.w (φ x))))
+    (hg : ∀ g : SAV.GK (SAV.Place.finite w).Completion,
+      ∃ g' : SAV.GK (SAV.Place.finite v).Completion, ∀ x, D (g' x) = g (D x)) :
+    ∃ T : MarkedPlace φL fL (SAV.Place.finite w), T.HasMaximalDomain ∧
+      ∃ he : ∀ x : Ω F, x ∈ Z.W ↔ B.e x ∈ T.W, ∀ (x : Ω F) (hx : x ∈ Z.W),
+        D (Z.r ⟨x, hx⟩) = T.r ⟨B.e x, (he x).mp hx⟩ := by
+  let V := Z.W.comap ((1 : Gal(Ω F / F)).toRingHom.comp B.e.symm.toRingHom)
+  let u := D.toRingHom.comp (Z.r.toRingHom.comp Z.c.toRingHom)
+  let vL := (SAV.Place.finite w).lift L
+  have hu (x : Kbar K F) : u x = vL.top (φL.symm (B.w x)) := by
+    obtain ⟨y, rfl⟩ := φ.surjective x
+    change D (Z.r (Z.c (φ y))) = vL.top (φL.symm (B.w (φ y)))
+    rw [Z.on_constants]
+    exact hφ y
+  have h (x : Kbar K F) : D (Z.r (Z.c (res K F (1 : Gal(Ω F / F)) x))) =
+      (vL.top.comp φL.symm.toAlgHom) (B.w x) := by
+    rw [map_one]
+    exact hu x
+  obtain ⟨alg, tower, s, cV, hmax, hcoe, hc, hvalue, htrans⟩ :=
+    B.exists_pullback_residue_of_constants Z hZ (vL.top.comp φL.symm.toAlgHom) D 1 h
+  have heq : ∀ g : SAV.GK (SAV.Place.finite w).Completion,
+      ∃ τ : decompositionSubgroup B.fieldType V,
+        (τ.val : Pi1 L B.fieldType) = fL (φL.autCongr (vL.res g)) ∧
+          ∀ z : V, s (τ • z) = g (s z) := by
+    intro g
+    obtain ⟨g', hD⟩ := hg g
+    obtain ⟨σ, hσq, hσ⟩ := Z.equivariant g'
+    let dL := φL.autCongr (vL.res g)
+    let dK := φ.autCongr (((SAV.Place.finite v).lift K).res g')
+    have hcomp (x : Kbar K F) : u (B.γ dL x) = g (u x) := by
+      rw [hu, hu, B.γ_apply]
+      change vL.top (φL.symm (φL (vL.res g (φL.symm (B.w x))))) =
+        g (vL.top (φL.symm (B.w x)))
+      rw [φL.symm_apply_apply]
+      exact vL.res_spec g _
+    have hcomp' (x : Kbar K F) : u (dK x) = g (u x) := by
+      change D (Z.r (Z.c (dK x))) = g (D (Z.r (Z.c x)))
+      rw [markedPlace_const_action Z g', hD]
+    have hd : dK = B.γ dL :=
+      AlgEquiv.ext fun x ↦ u.injective ((hcomp' x).trans (hcomp x).symm)
+    have hres : res K F σ.val = B.γ dL := by
+      apply AlgEquiv.ext
+      intro x
+      apply u.injective
+      have hl : Z.c (res K F σ.val x) = σ • Z.c x := by
+        apply Subtype.ext
+        change (Z.c (res K F σ.val x) : Ω F) = σ.val (Z.c x : Ω F)
+        rw [Z.coe_c, Z.coe_c, res_apply_coe]
+      change D (Z.r (Z.c (res K F σ.val x))) = u (B.γ dL x)
+      rw [hl, hσ, hD, hcomp]
+      rfl
+    have hmem : σ.val ∈ B.j.range := by
+      rw [B.j_range, Subgroup.mem_comap, hres]
+      exact ⟨dL, rfl⟩
+    obtain ⟨τ, hτ⟩ := hmem
+    have hq : (τ : Pi1 L B.fieldType) = fL dL := by
+      apply B.ι_injective
+      rw [← B.ι_apply, hτ, hσq, hfL, ← hd]
+    obtain ⟨hstab, hτr⟩ := htrans g g' hD σ hσ τ (by simpa only [inv_one, one_mul, mul_one] using hτ)
+    exact ⟨⟨τ, hstab⟩, hq, hτr⟩
+  let T : MarkedPlace φL fL (SAV.Place.finite w) :=
+    { W := V
+      alg := alg
+      tower := tower
+      r := s
+      c := cV
+      coe_c := hcoe
+      on_constants := fun x ↦ ((hc (φL x)).symm).trans
+        (congrArg vL.top (φL.symm_apply_apply x))
+      equivariant := heq }
+  have hdom (x : Ω F) : x ∈ Z.W ↔ B.e x ∈ T.W := by
+    change x ∈ Z.W ↔ B.e.symm (B.e x) ∈ Z.W
+    rw [B.e.symm_apply_apply]
+  refine ⟨T, hmax, hdom, fun x hx ↦ ?_⟩
+  change D (Z.r ⟨x, hx⟩) = s ⟨B.e x, (hdom x).mp hx⟩
+  rw [hvalue]
+  exact congrArg (D ∘ Z.r) (Subtype.ext (B.e.symm_apply_apply x).symm)
 
 section
 variable {j : L →+* Kbar K F} (B : MarkedConstantExtension j)

@@ -1,15 +1,16 @@
 import SectionConjecture.PartI.SplitLocal
+import SectionConjecture.PartI.TranslationQuotient
 import SectionConjecture.Foundations.GaloisDense
 import SectionConjecture.Foundations.JacobianPushforward
 import SectionConjecture.Standard.GaloisTensor
 
 /-!
-# Goals for the objects of §4 (#586)
+# The objects of §4 (#586)
 
 Item L2 of the Theorem 5.1 work list (#557, #586), second part: what the draft says about the
 objects defined in `LocalCoverQuotient.lean` and `SplitLocal.lean` (splitlocal.tex l.13–75).
 
-* `exists_coverQuotient`: the quotient `C_N / H` exists for `H ⊆ J[N](Ω)` stable under
+* `exists_coverQuotient` (proved): the quotient `C_N / H` exists for `H ⊆ J[N](Ω)` stable under
   `Aut(Ω/k)`, so `Y_n`, `Z_n` and the `D_{χ,n}` exist;
 * `exists_smallE_descent` (proved): "the rational projector `E` is defined over `k`" (l.72–74): `|W| E`
   descends to `k` when `L` and `W` are Galois stable;
@@ -29,6 +30,37 @@ namespace SectionConjecture
 
 namespace LocalCover
 
+open scoped CategoryTheory.MonObj CategoryTheory.Obj
+
+section
+
+variable {K k Ω : Type} [Field K] [Field k] [Field Ω] [Algebra K k] [Algebra k Ω]
+  [Algebra K Ω] [IsScalarTower K k Ω] {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem)
+
+private theorem specMap_pointMorph_of_tower (σ : Ω ≃ₐ[k] Ω) (t : (ofTC 𝒥.J).Point Ω) :
+    SAV.specMap (σ : Ω →ₐ[k] Ω) ≫ pointMorph 𝒥 k t =
+      pointMorph 𝒥 k ((ofTC 𝒥.J).map ((σ : Ω →ₐ[k] Ω).restrictScalars K) t) := by
+  let adj := Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap K k)))
+  apply (adj.homEquiv (SAV.spec k Ω) 𝒥.J.toOver).symm.injective
+  change (adj.homEquiv (SAV.spec k Ω) 𝒥.J.toOver).symm
+      (SAV.specMap (σ : Ω →ₐ[k] Ω) ≫ (adj.homEquiv (SAV.spec k Ω) 𝒥.J.toOver)
+        (specTower ≫ ptHom 𝒥 t)) =
+    (adj.homEquiv (SAV.spec k Ω) 𝒥.J.toOver).symm
+      ((adj.homEquiv (SAV.spec k Ω) 𝒥.J.toOver)
+        (specTower ≫ ptHom 𝒥 ((ofTC 𝒥.J).map ((σ : Ω →ₐ[k] Ω).restrictScalars K) t)))
+  rw [Adjunction.homEquiv_naturality_left_symm, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
+  have h : (Over.map (Spec.map (CommRingCat.ofHom (algebraMap K k)))).map
+      (SAV.specMap (σ : Ω →ₐ[k] Ω)) ≫ specTower =
+        specTower ≫ SAV.specMap ((σ : Ω →ₐ[k] Ω).restrictScalars K) := by
+    apply Over.OverMorphism.ext
+    change _ ≫ 𝟙 _ = 𝟙 _ ≫ _
+    simp
+    rfl
+  rw [← Category.assoc, h, Category.assoc]
+  rfl
+
+end
+
 variable {K : Type} [Field K] {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem)
   {k : Type} [Field k] [Algebra K k] (z : X.Point k) {Ω : Type} [Field Ω] [Algebra k Ω]
   [Algebra K Ω] [IsScalarTower K k Ω]
@@ -38,6 +70,47 @@ def torsionGalois (σ : Ω ≃ₐ[k] Ω) (N : ℕ) : Torsion 𝒥 Ω N →+ Tors
   AddMonoidHom.codRestrict (((ofTC 𝒥.J).map ((σ : Ω →ₐ[k] Ω).restrictScalars K)).comp
     (Torsion 𝒥 Ω N).subtype) (Torsion 𝒥 Ω N) fun t ↦ AddSubgroup.torsionBy.nsmul_iff.mpr (by
       rw [AddMonoidHom.comp_apply, ← map_nsmul, AddSubgroup.coe_subtype, Torsion.nsmul t, map_zero])
+
+open Limits in
+/-- Descend the Galois-stable subgroup of torsion points to a group scheme and keep
+the effective quotient it defines (draft §4, `splitlocal.tex` l.21–33 and l.52–60). -/
+theorem exists_coverQuotient_with_kernelPair [CharZero k] [IsAlgClosed Ω] {N : ℕ} (hN : 0 < N)
+    (H : AddSubgroup (Torsion 𝒥 Ω N)) (hH : ∀ σ : Ω ≃ₐ[k] Ω, H.map (torsionGalois 𝒥 σ N) ≤ H) :
+    ∃ (G : Over (Spec (.of k))) (i : G ⟶ (jac 𝒥 k).toOver) (hi : TranslationSubgroup 𝒥 N i),
+      Set.range (fun x : SAV.spec k Ω ⟶ G ↦ x ≫ i) =
+        Set.image (fun t : Torsion 𝒥 Ω N ↦ pointMorph 𝒥 k (t : (ofTC 𝒥.J).Point Ω)) H ∧
+      ∃ q : CoverQuotient 𝒥 z Ω N H, IsFinite q.π.left ∧ Etale q.π.left ∧ Surjective q.π.left ∧
+        IsKernelPair q.π.left (prod.snd : G ⨯ cover 𝒥 z N ⟶ cover 𝒥 z N).left (hi.target z).left := by
+  obtain ⟨T, j, hf, he, hjm, hjN, hj⟩ := exists_mulKernel 𝒥 k hN
+  let S : Set (SAV.spec k Ω ⟶ T) :=
+    {w | ∃ t ∈ H, w ≫ j = pointMorph 𝒥 k (t : (ofTC 𝒥.J).Point Ω)}
+  have hS (σ : Ω ≃ₐ[k] Ω) (w : SAV.spec k Ω ⟶ T) (hw : w ∈ S) :
+      Standard.specGalHom σ ≫ w ∈ S := by
+    obtain ⟨t, ht, ht'⟩ := hw
+    refine ⟨torsionGalois 𝒥 σ N t, hH σ (AddSubgroup.mem_map.mpr ⟨t, ht, rfl⟩), ?_⟩
+    rw [Category.assoc, ht']
+    exact specMap_pointMorph_of_tower 𝒥 σ t
+  obtain ⟨G, i, hi, -, -, hG, hGe, hGi⟩ := Standard.exists_finiteEtale_subscheme T S hS
+  have hsub := translationSubgroup_of_torsion_points j hjN (fun u ↦ hj u) i H (fun w ↦ by
+    change w ∈ Set.range (fun x : SAV.spec k Ω ⟶ G ↦ x ≫ i) ↔ w ∈ S
+    rw [hGi])
+  suffices h : Set.range (fun x : SAV.spec k Ω ⟶ G ↦ x ≫ i ≫ j) =
+      Set.image (fun t : Torsion 𝒥 Ω N ↦ pointMorph 𝒥 k (t : (ofTC 𝒥.J).Point Ω)) H from
+    ⟨G, i ≫ j, hsub, h, hsub.exists_effective_coverQuotient z hN H h⟩
+  ext f
+  constructor
+  · rintro ⟨x, rfl⟩
+    have hx : x ≫ i ∈ S := by rw [← hGi]; exact ⟨x, rfl⟩
+    obtain ⟨t, ht, hx⟩ := hx
+    exact ⟨t, ht, hx.symm.trans (Category.assoc x i j)⟩
+  · rintro ⟨t, ht, rfl⟩
+    have htN : (pointMorph 𝒥 k (t : (ofTC 𝒥.J).Point Ω)) ^ N = 1 := by
+      rw [← pointMorph_nsmul, Torsion.nsmul, pointMorph_zero]
+    obtain ⟨w, hw⟩ := hj _ htN
+    have hwS : w ∈ S := ⟨t, ht, hw⟩
+    rw [← hGi] at hwS
+    obtain ⟨x, rfl⟩ := hwS
+    exact ⟨x, (Category.assoc _ _ _).symm.trans hw⟩
 
 /-- **Quotients of the local covers exist** (splitlocal.tex l.21–33 and l.52–60, where `Y_n` is the
 pushout of the division torsor by the étale quotient of `𝒜[p^n]` and `Z_n = C_b ×_{Y_b} Y_n`; and
@@ -52,11 +125,13 @@ The quotient of a quasi-projective scheme by a free action of a finite group sch
 `C_N → C_N / 𝓗` is an `𝓗`-torsor (D. Mumford, *Abelian Varieties*, 1970, §12, Theorem 1; SGA 1,
 Exposé V, Proposition 1.8 for finite constant groups after base change). A torsor quotient is a
 quotient in the category of all schemes (descent along the fppf covering), and so is its base
-change to `Ω`, where `𝓗` becomes the constant group `H`. Needs further decomposition. -/
+change to `Ω`, where `𝓗` becomes the constant group `H`. The proof uses the finite étale equivalence relation
+on the local cover and its affine orbit neighborhoods over the base curve. -/
 theorem exists_coverQuotient [CharZero k] [IsAlgClosed Ω] {N : ℕ} (hN : 0 < N)
     (H : AddSubgroup (Torsion 𝒥 Ω N)) (hH : ∀ σ : Ω ≃ₐ[k] Ω, H.map (torsionGalois 𝒥 σ N) ≤ H) :
     Nonempty (CoverQuotient 𝒥 z Ω N H) := by
-  sorry
+  obtain ⟨_, _, _, _, q, -⟩ := exists_coverQuotient_with_kernelPair 𝒥 z hN H hH
+  exact ⟨q⟩
 
 end LocalCover
 
@@ -92,23 +167,8 @@ local notation "sΩ" => Spec.map (CommRingCat.ofHom (algebraMap k Ω))
 
 private theorem specMap_pointMorph (σ : Ω ≃ₐ[k] Ω) (t : (ofTC 𝒥.J).Point Ω) :
     SAV.specMap (σ : Ω →ₐ[k] Ω) ≫ pointMorph 𝒥 k t =
-      pointMorph 𝒥 k ((ofTC 𝒥.J).map (σ : Ω →ₐ[k] Ω) t) := by
-  let adj := Over.mapPullbackAdj (Spec.map (CommRingCat.ofHom (algebraMap k k)))
-  apply (adj.homEquiv (SAV.spec k Ω) 𝒥.J.toOver).symm.injective
-  change (adj.homEquiv (SAV.spec k Ω) 𝒥.J.toOver).symm
-      (SAV.specMap (σ : Ω →ₐ[k] Ω) ≫ (adj.homEquiv (SAV.spec k Ω) 𝒥.J.toOver)
-        (specTower ≫ ptHom 𝒥 t)) =
-    (adj.homEquiv (SAV.spec k Ω) 𝒥.J.toOver).symm
-      ((adj.homEquiv (SAV.spec k Ω) 𝒥.J.toOver)
-        (specTower ≫ ptHom 𝒥 ((ofTC 𝒥.J).map (σ : Ω →ₐ[k] Ω) t)))
-  rw [Adjunction.homEquiv_naturality_left_symm, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
-  have h : (Over.map (Spec.map (CommRingCat.ofHom (algebraMap k k)))).map
-      (SAV.specMap (σ : Ω →ₐ[k] Ω)) ≫ specTower = specTower ≫ SAV.specMap (σ : Ω →ₐ[k] Ω) := by
-    apply Over.OverMorphism.ext
-    change _ ≫ 𝟙 _ = 𝟙 _ ≫ _
-    simp
-  rw [← Category.assoc, h, Category.assoc]
-  rfl
+      pointMorph 𝒥 k ((ofTC 𝒥.J).map (σ : Ω →ₐ[k] Ω) t) :=
+  specMap_pointMorph_of_tower 𝒥 σ t
 
 /-- Galois conjugation of a translation acts on its translating torsion point. -/
 theorem galoisConjHom_translateT (σ : Ω ≃ₐ[k] Ω) {N : ℕ} (t : Torsion 𝒥 Ω N) :

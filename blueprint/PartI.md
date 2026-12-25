@@ -1,5 +1,7 @@
 # Part I blueprint (§§2–9): owner oai-miner-claude
 
+See the [mathematical checks](ProofChecks.md) for proofs of intermediate steps and their hypotheses.
+
 Numbers follow `build/traced.aux`. This file lists the dependency structure, what each result needs, and its Lean status.
 
 Lean status legend:
@@ -344,7 +346,7 @@ transporting both degrees and Riemann–Roch spaces along the place equivalence.
 
 These are self-contained algebra. Each is a genuine step of the draft, so proving it in Lean checks that step.
 
-1. **Lemma 4.2 `lem:splitcount`, orbit count.** **done** (`PartI/OrbitCount.lean`, `PartI/AffineOrbits.lean`: `card_orbits_affine_le`, `card_orbits_le_of_pow`). Standard axioms only. Our fixed-point bound is `p^{f(j+v)}`, obtained via an adjugate, where the draft has `p^{fj + v_p(det)}`; the difference is a factor independent of `m`, which is all the draft needs. Still open: identifying the Galois action on the lifts with an affine map (étale tower).
+1. **Lemma 4.2 `lem:splitcount`, orbit count.** **done** (`PartI/OrbitCount.lean`, `PartI/AffineOrbits.lean`: `card_orbits_affine_le`, `card_orbits_le_of_pow`). Standard axioms only. Our fixed-point bound is `p^{f(j+v)}`, obtained via an adjugate, where the draft has `p^{fj + v_p(det)}`; the difference is a factor independent of `m`, which is all the draft needs. `SplitLocal.splitcount` is proved from it (`PartI/SplitNormLemmas.lean`, with `PartI/AffineOrbitsPadic.lean` for the reduction of `1 + pE` modulo `p^m`). Still open: the torsor structure of the lifts with its affine Galois action (`lifts_torsor`) and the Frobenius element acting as `1 + pE`, `det E ≠ 0` (`exists_frobenius_one_add_mul`).
    - Setup: an affine map `F(x) = Dx + a` on `(ℤ/p^m)^f`, with `D ≡ 1 (mod p)` and `det(D − 1) ≠ 0` over `ℤ_p`.
    - Claim: the number of orbits is at most `(m+1)·p^{(f−1)m + v_p(det(D−1))}`.
    - Steps: (a) `F^{p^j}(x) − x = (Σ_{l<p^j} D^l)((D−1)x + a)`, where the sum is `p^j` times a unit; (b) every orbit has length dividing `p^m`; (c) at most `p^{fj+v}` points are fixed by `F^{p^j}`.

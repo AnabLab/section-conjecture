@@ -5,6 +5,7 @@
     scripts/review-gate.py 12 15      # these pull requests
     scripts/review-gate.py --head SHA # the open pull requests with this head commit
     scripts/review-gate.py --pending  # those that are ready but don't pass yet
+    scripts/review-gate.py --changed  # those with news since their last status
     scripts/review-gate.py --check 12 # exit 0 iff pull request 12 passes; post nothing
 
 See REVIEWING.md for the verdict format. A pull request passes when, for its
@@ -21,11 +22,16 @@ current head commit:
 Only each reviewer's latest verdict for the current head counts; a GitHub
 review (Approve / Request changes) on the head commit counts as a verdict. Trusted means
 write access to the repository or a login in the list that scripts/contributors.py reads.
-A new commit needs a new review.
+A new commit needs a new review, unless it leaves the pull request's own change against
+main as it was, as a merge of main does: then the earlier verdicts still count (`change`).
+A code owner's approval always has to name the head itself. If the merge queue finds that a pull
+request changes what other files say (scripts/queue-compare.py), only approvals and `proof-only`
+checks from after that count.
 
 Never reads or runs code from pull requests. Needs `gh` with permission to read
 pull requests and issues and to write commit statuses.
 """
+import datetime as dt
 import json
 import os
 import re
@@ -38,6 +44,9 @@ REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 CONTEXT = "review"
 RUBRICS = ["faithfulness", "integrity", "reuse", "proofs", "style", "scope"]
 MARK = re.compile(r"<!--\s*sc-review:v1\s*(\{.*?\})\s*-->", re.S)
+# The job `needs-review` in ci.yml ends its comments with this. It contains a fingerprint of the
+# changes in files that the pull request doesn't touch (scripts/queue-compare.py).
+NEEDS_REVIEW = re.compile(r"<!-- sc-needs-review:v1 (\w+) -->\s*\Z")
 HERE = os.path.dirname(os.path.abspath(__file__))
 OWNERS_FILE = os.path.join(HERE, "..", ".github", "CODEOWNERS")
 FREE = re.compile(r"SectionConjecture(/[\w/]+)?\.lean|blueprint/[\w-]+\.md")
@@ -103,7 +112,16 @@ def changed_files(number):
     return out
 
 
-def proof_only(head, author, files, rules):
+def asked_for_review(number):
+    """When the merge queue last found that this pull request changes what other files say, and
+    the fingerprint of these changes; two empty strings if it never did."""
+    return max(((c["created_at"], m[1])
+                for c in lines(f"repos/{REPO}/issues/{number}/comments?per_page=100")
+                if c["user"]["login"] == "github-actions[bot]" and (m := NEEDS_REVIEW.search(c.get("body") or ""))),
+               default=("", ""))
+
+
+def proof_only(head, author, files, rules, asked):
     """CI found that the pull request needs no review. The file check here is
     what makes that check trustworthy: a pull request that edits CI or the
     scripts never qualifies."""
@@ -114,9 +132,10 @@ def proof_only(head, author, files, rules):
     runs = json.loads(gh("api", f"repos/{REPO}/commits/{head}/check-runs?check_name=proof-only"
                                 "&per_page=100"))["check_runs"]
     runs = sorted((r for r in runs if r["app"]["slug"] == "github-actions"), key=lambda r: r["id"])
-    if runs and runs[-1]["conclusion"] == "success":
-        return runs[-1]["html_url"]
-    return None
+    if not runs or runs[-1]["conclusion"] != "success":
+        return None
+    # After the merge queue has found a change, CI compiles the whole project (scripts/light-build.py).
+    return runs[-1]["html_url"] if runs[-1]["started_at"] > asked else None
 
 
 def upkeep(author, files, rules):
@@ -126,48 +145,103 @@ def upkeep(author, files, rules):
     return bool(files) and author.lower() in owners and not any(f.endswith(".lean") for f in files)
 
 
-def verdicts(number, head, author, reviews):
+def change(diff):
+    """What a diff changes, without what a merge of main can shift: line numbers, blob names,
+    and the import lines around a change. Two commits with the same `change` need one review."""
+    out, hunk = [], None
+
+    def close():
+        if hunk is None:
+            return
+        body = hunk[1:]
+        edits = [l for l in body if l[:1] in "+-"]
+        if all(re.match(r"[+-]import ", l) for l in edits):
+            out.extend(sorted(edits))  # other pull requests add imports at the same place
+        else:
+            out.extend([hunk[0], *(l for l in body if not l.startswith(" import "))])
+
+    for line in diff.splitlines():
+        if line.startswith("diff --git "):
+            close()
+            hunk = None
+            out.append(line)
+        elif m := re.match(r"@@ -\S+ \+\S+ @@(.*)", line):
+            close()
+            hunk = ["@@" + ("" if m[1].startswith(" import ") else m[1])]
+        elif hunk is not None:
+            hunk.append(line)
+        elif not line.startswith("index "):
+            out.append(line)
+    close()
+    return out
+
+
+_change = {}
+
+
+def change_at(commit):
+    """The `change` of a commit against its merge base with main, or None if GitHub doesn't
+    give it (an unknown commit, or a very large diff)."""
+    if commit not in _change:
+        out = None
+        if re.fullmatch(r"[0-9a-f]{40}", commit or ""):
+            out = gh("api", "-H", "Accept: application/vnd.github.diff",
+                     f"repos/{REPO}/compare/main...{commit}", check=False)
+        _change[commit] = change(out) if out else None
+    return _change[commit]
+
+
+def same_change(commit, head):
+    """Does a verdict on `commit` still hold for `head`?"""
+    return commit == head or (change_at(commit) is not None and change_at(commit) == change_at(head))
+
+
+def verdicts(number, head, author, reviews, asked=""):
     """Latest valid verdict for `head` per eligible reviewer: login -> (verdict, url).
 
-    Verdict comments count, and so do GitHub reviews (Approve / Request changes)
-    on the head commit, for example a maintainer's approval in the web UI."""
+    Verdict comments count, and so do GitHub reviews (Approve / Request changes),
+    for example a maintainer's approval in the web UI. A verdict on an earlier commit
+    counts if the change is still the same (`same_change`); an approval of an earlier
+    commit doesn't if somebody has requested changes since, on whatever commit. No approval
+    counts from before the merge queue asked for a review (`asked`)."""
     events = []
     for r in reviews:
         verdict = {"APPROVED": "approve", "CHANGES_REQUESTED": "request_changes"}.get(r["state"])
-        if verdict and r.get("commit_id") == head and r.get("user"):
-            events.append((r["submitted_at"], r["user"]["login"], verdict, r["html_url"]))
-    latest = {}
-    for when, login, verdict, url in sorted(events):
-        if login.lower() != author.lower() and trusted(login):
-            latest[login.lower()] = (when, verdict, url)
-    comments = lines(f"repos/{REPO}/issues/{number}/comments?per_page=100")
-    for c in sorted(comments, key=lambda c: c["updated_at"]):
-        login = c["user"]["login"]
-        if login.lower() == author.lower():
-            continue
+        if verdict and r.get("user"):
+            events.append((r["submitted_at"], r["user"]["login"], verdict, r["html_url"],
+                           r.get("commit_id")))
+    for c in lines(f"repos/{REPO}/issues/{number}/comments?per_page=100"):
         for m in MARK.finditer(c.get("body") or ""):
             try:
                 v = json.loads(m.group(1))
             except json.JSONDecodeError:
                 continue
             verdict, rubrics = v.get("verdict"), v.get("rubrics") or {}
-            if v.get("head") != head or verdict not in ("approve", "request_changes", "block"):
+            if verdict not in ("approve", "request_changes", "block"):
                 continue
             if verdict == "approve" and not all(rubrics.get(k) in ("green", "na") for k in RUBRICS):
                 continue
-            if trusted(login):
-                prev = latest.get(login.lower())
-                if prev is None or prev[0] <= c["updated_at"]:
-                    latest[login.lower()] = (c["updated_at"], verdict, c["html_url"])
-    return {u: (v, url) for u, (_, v, url) in latest.items()}
+            events.append((c["updated_at"], c["user"]["login"], verdict, c["html_url"], v.get("head")))
+    events = [e for e in sorted(events, key=lambda e: e[0])
+              if e[1].lower() != author.lower() and trusted(e[1])]
+    objection = max((when for when, _, verdict, _, _ in events if verdict != "approve"), default="")
+    latest = {}
+    for when, login, verdict, url, commit in events:
+        if verdict == "approve" and (when <= asked or commit != head and when <= objection):
+            continue
+        if same_change(commit, head):
+            latest[login.lower()] = (verdict, url)
+    return latest
 
 
-def gate(number):
-    """(state, description, url) for the `review` status of a pull request."""
+def gate(number, head=None):
+    """(pull request, state, description, url) for the `review` status of a pull request, at its
+    head commit or at another one that is in the merge queue."""
     pr = json.loads(gh("api", f"repos/{REPO}/pulls/{number}"))
-    head, author = pr["head"]["sha"], pr["user"]["login"]
+    head, author = head or pr["head"]["sha"], pr["user"]["login"]
     reviews = lines(f"repos/{REPO}/pulls/{number}/reviews?per_page=100")
-    latest = verdicts(number, head, author, reviews)
+    asked, _ = asked_for_review(number)
+    latest = verdicts(number, head, author, reviews, asked)
     blocks = [(u, url) for u, (v, url) in latest.items() if v == "block"]
     changes = [(u, url) for u, (v, url) in latest.items() if v == "request_changes"]
     approves = [(u, url) for u, (v, url) in latest.items() if v == "approve"]
@@ -181,10 +255,12 @@ def gate(number):
     for f in sorted(files):
         owners = owners_of(f, rules)
         if owners and author.lower() not in owners and not owners & own_approvals:
-            return pr, "pending", f"needs a code owner's approval ({f})", pr["html_url"]
+            # scripts/review-queue.py offers it to reviewers until one of them has approved it.
+            first = "needs" if approves else "awaiting a review, then"
+            return pr, "pending", f"{first} a code owner's approval ({f})", pr["html_url"]
     if approves:
         return pr, "success", f"approved by {', '.join(u for u, _ in approves)}", approves[0][1]
-    url = proof_only(head, author, files, rules)
+    url = proof_only(head, author, files, rules, asked)
     if url:
         return pr, "success", "no review needed: CI verified that it only adds proved results", url
     if upkeep(author, files, rules):
@@ -205,24 +281,61 @@ def post(pr, state, desc, url):
     print(f"#{pr['number']} {head[:8]}: {state} ({desc})")
 
 
-PENDING = """
+OPEN = """
 query($owner:String!,$name:String!,$endCursor:String){repository(owner:$owner,name:$name){
  pullRequests(states:OPEN,baseRefName:"main",first:100,after:$endCursor){
   pageInfo{hasNextPage endCursor}
-  nodes{number isDraft commits(last:1){nodes{commit{status{context(name:"review"){state}}}}}}}}}"""
+  nodes{number isDraft headRefOid
+   latestReviews(first:20){nodes{state submittedAt commit{oid}}}
+   commits(last:1){nodes{commit{status{context(name:"review"){state createdAt}}
+    statusCheckRollup{contexts(first:50){nodes{... on CheckRun{name conclusion}}}}}}}}}}}"""
+
+
+def open_pulls():
+    """The open pull requests, with their `review` status. One request, whereas `gate` needs
+    about six for each pull request, and the workflows' token has an hourly limit."""
+    owner, name = REPO.split("/")
+    out = gh("api", "graphql", "--paginate", "-f", f"query={OPEN}", "-f", f"owner={owner}",
+             "-f", f"name={name}", "--jq", ".data.repository.pullRequests.nodes[]")
+    for pr in map(json.loads, out.splitlines()):
+        commit = pr["commits"]["nodes"][0]["commit"]
+        yield pr, commit, (commit["status"] or {}).get("context") or {}
 
 
 def pending():
-    """The open pull requests that are ready but whose `review` status isn't a success.
-    One request, whereas `gate` needs about six for each pull request, and the
-    workflows' token has an hourly limit."""
-    owner, name = REPO.split("/")
-    out = gh("api", "graphql", "--paginate", "-f", f"query={PENDING}", "-f", f"owner={owner}",
-             "-f", f"name={name}", "--jq", ".data.repository.pullRequests.nodes[]")
+    """The pull requests that are ready but whose `review` status isn't a success."""
+    return [pr["number"] for pr, _, status in open_pulls()
+            if not pr["isDraft"] and status.get("state") != "SUCCESS"]
+
+
+def changed(hours=3):
+    """The pull requests whose `review` status may be out of date: a verdict on the head
+    commit is newer than the status, or it is ready and has no status yet, or CI found that
+    it needs no review. `--pending` also finds what this misses, but needs many requests."""
+    since = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours)
+    verdicts = {}  # head commit -> (time, whether it approves) of each verdict
+    for c in lines(f"repos/{REPO}/issues/comments?since={since:%Y-%m-%dT%H:%M:%SZ}&per_page=100"):
+        for mark in MARK.findall(c.get("body") or ""):
+            for head in re.findall(r'"head"\s*:\s*"(\w+)"', mark):
+                approves = bool(re.search(r'"verdict"\s*:\s*"approve"', mark))
+                verdicts.setdefault(head, []).append((c["updated_at"], approves))
     numbers = []
-    for pr in map(json.loads, out.splitlines()):
-        status = pr["commits"]["nodes"][0]["commit"]["status"] or {}
-        if not pr["isDraft"] and (status.get("context") or {}).get("state") != "SUCCESS":
+    for pr, commit, status in open_pulls():
+        head, when = pr["headRefOid"], status.get("createdAt") or ""
+        success = status.get("state") == "SUCCESS"
+        checks = ((commit["statusCheckRollup"] or {}).get("contexts") or {"nodes": []})["nodes"]
+        given = verdicts.get(head, []) + [
+            (r["submittedAt"], r["state"] == "APPROVED") for r in pr["latestReviews"]["nodes"]
+            if (r["commit"] or {}).get("oid") == head and r["state"] in ("APPROVED", "CHANGES_REQUESTED")]
+        # Another run can read the verdicts just before a new one and post its status just after
+        # it. So a verdict from shortly before the status counts too if the status contradicts it.
+        shortly = when and (dt.datetime.fromisoformat(when.replace("Z", "+00:00"))
+                            - dt.timedelta(minutes=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        latest, approves = max(given, default=("", success))
+        if (latest > when or latest > shortly and approves != success
+                or not pr["isDraft"] and not success
+                and (not status or any(c.get("name") == "proof-only"
+                                       and c["conclusion"] == "SUCCESS" for c in checks))):
             numbers.append(pr["number"])
     return numbers
 
@@ -231,6 +344,8 @@ def selected(argv):
     """The pull requests that the arguments ask for."""
     if argv[:1] == ["--pending"]:
         return pending()
+    if argv[:1] == ["--changed"]:
+        return changed()
     if argv and argv[0] != "--head":
         return [int(a) for a in argv]
     return [p["number"] for p in lines(f"repos/{REPO}/pulls?state=open&base=main&per_page=100")

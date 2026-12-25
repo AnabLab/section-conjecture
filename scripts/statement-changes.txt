@@ -4,10 +4,10 @@
 # Also list a goal here when changing it on main directly: until CI has published
 # the new state of main, the merge queue compares with the old one and would fail.
 # One fully qualified name per line.
-SectionConjecture.LocalCover.bounded_different_converges
-SectionConjecture.LocalCover.bounded_different_torsion
-SectionConjecture.LocalCover.unrclose
-SectionConjecture.SplitLocal.splitcount
-SectionConjecture.SplitLocal.splitgood
-SectionConjecture.SplitLocal.splitnear
-SectionConjecture.SplitLocal.splitnorm
+SectionConjecture.Standard.exists_poitouTate_sequence_loc_cup
+SectionConjecture.Standard.eulerQuotient_dualS_galS_eq
+SectionConjecture.nonempty_linearEquiv_H4_twistOpen
+SectionConjecture.Standard.nonempty_pointOf_equiv_of_valuations
+SectionConjecture.SchFT.CompactType.exists_picZero_splitting
+SectionConjecture.RelPic.RepresentsZero.isProper_of_compactType
+SectionConjecture.Standard.inertia_fixes_torsion_of_valuations
