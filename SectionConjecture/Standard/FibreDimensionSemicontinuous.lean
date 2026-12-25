@@ -30,7 +30,10 @@ semicontinuity of the fibre dimension. TauCeti has relative dimension (`Relative
 `PureRelativeDimension`) and the invariance of the dimension under extension of the base field
 (`TauCeti.AlgebraicGeometry.topologicalKrullDim_pullback_Spec_map_of_field`); openai/math has the
 local constancy of the fibre dimension only for abelian schemes (`isLocallyConstant_fiberKrullDim`
-in `OAI/ArithmeticGeometry/OrdinaryLocus/Openness/FiberDimension.lean`). -/
+in `OAI/ArithmeticGeometry/OrdinaryLocus/Openness/FiberDimension.lean`). This project's
+`Standard/FiberDimension.lean` states the case of varieties over a field as goals
+(`Standard.exists_isOpen_topologicalKrullDim_fiber_le`, Hartshorne, Exercise II.3.22), which does
+not cover a base such as an arbitrary scheme over a discrete valuation ring. -/
 theorem upperSemicontinuous_topologicalKrullDim_fiber {X Y : Scheme.{u}} (f : X ⟶ Y)
     [IsProper f] : UpperSemicontinuous fun y : Y ↦ topologicalKrullDim (f.fiber y) := by
   sorry
