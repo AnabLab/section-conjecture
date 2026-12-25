@@ -1,3 +1,8 @@
+import SectionConjecture.Standard.GeometricPi1.Assembly
+import SectionConjecture.Standard.GeometricPi1.RiemannExistence
+import SectionConjecture.Standard.GeometricPi1.RiemannSurface
+import SectionConjecture.Standard.GeometricPi1.SurfaceQuotients
+import SectionConjecture.Standard.PuncturedLineBaseChange
 import SectionConjecture.Standard.SurfaceGroup
 import SectionConjecture.PartI.MarkedTests
 
@@ -10,6 +15,8 @@ Chevalley–Weil formula for the surface group (`exists_linearIndependent_conj_s
 -/
 
 namespace SectionConjecture.Standard
+
+open AlgebraicGeometry OAI.NumberTheory.Transcendence
 
 variable {K F : Type} [Field K] [Field F] [Algebra K F]
 
@@ -34,6 +41,25 @@ theorem nonempty_continuousMulEquiv_completion_surfaceGroup [CharZero K]
     (hF : IsCurveFunctionField K F) :
     Nonempty ((pi1Res K F).ker ≃ₜ*
       ProfiniteGrp.ProfiniteCompletion.completion (GrpCat.of (SurfaceGroup (genus K F)))) := by
-  sorry
+  -- It is enough to compare finite quotients, for curves over countable constants `k ⊆ ℂ`. There the
+  -- finite quotients of `Δ` are those of the fundamental group of `X(ℂ)` (Riemann existence), and
+  -- a triangulation of `X(ℂ)` gives them by counting homomorphisms to finite groups.
+  refine GeometricPi1.nonempty_continuousMulEquiv_of_countable hF fun k L _ _ _ _ _ _ hL ↦ ?_
+  obtain ⟨σ⟩ := nonempty_ringHom_complex_of_countable k
+  obtain ⟨X, ηX, hηX⟩ := hL.exists_smoothProjCurve_of_perfectField
+  let s := Sp.pt σ
+  have := Analytic.CManifold.slc ((GeometricPi1.sft X).pt s)
+  have : CompactSpace ((GeometricPi1.sft X).pt s) := (GeometricPi1.sft X).π.compactSpace_an s
+  have hdim : Analytic.PureDim ((GeometricPi1.sft X).pt s) 1 := by
+    have := GeometricPi1.connectedSpace_sft (X := X)
+    have h1 (x) : (GeometricPi1.sft X).π.rdim x = 1 := by
+      exact_mod_cast ((GeometricPi1.sft X).π.rdim_eq_dim x).trans X.dim_eq_one
+    exact fun x ↦ h1 _ ▸ (GeometricPi1.sft X).π.hasDim_an x
+  obtain ⟨ι, _, m, P, h⟩ := GeometricPi1.exists_isTriangulation hdim
+  obtain ⟨x⟩ : Nonempty ((GeometricPi1.sft X).pt s) := inferInstance
+  have : Nonempty ι := ⟨(h.presents.surj x).choose⟩
+  obtain ⟨g, hg⟩ := h.exists_surjective_iff x
+  exact ⟨g, fun Q _ _ ↦
+    (GeometricPi1.isUnramifiedQuotient_iff_fundamentalGroup hL X ηX hηX s x Q).trans (hg Q)⟩
 
 end SectionConjecture.Standard
