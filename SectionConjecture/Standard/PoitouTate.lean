@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.TateDuality
+import SectionConjecture.Standard.KummerIsotropyResidueP
 import SectionConjecture.Standard.TateUnramified
 import SectionConjecture.Standard.LocalTateH1Finite
 import Mathlib.Algebra.Algebra.Hom.Rat
@@ -275,11 +276,21 @@ K. Kato, *L-functions and Tamagawa numbers of motives*, Example 3.11). The pairi
 `G_L`-map `V → V^*(1)`, which carries `H¹_f(V)` into `H¹_f(V^*(1))` since `H¹_f` is functorial,
 and the cup product `H¹_f(V) × H¹_f(V^*(1)) → H²(G_L, ℚ_p(1))` vanishes (Bloch–Kato, Proposition
 3.8). Searched Mathlib, TauCeti and openai/math (`H¹_f`, Bloch–Kato, `PadicTateTwist`): none has
-`H¹_f`, local Tate duality or the local cohomology of abelian varieties. -/
+`H¹_f`, local Tate duality or the local cohomology of abelian varieties.
+
+Proof: from `finite_tateRep_H1_of_natCast_ne_zero` and
+`exists_nsmul_cup_kummer_kummer_eq_zero_of_natCast_eq_zero`. -/
 theorem exists_nsmul_cup_kummer_kummer_eq_zero
     (e : TopPairing (tateRep A L p) (tateRep A L p) (cycloRep L p)) (P Q : A.Point L) :
     ∃ m : ℕ, m ≠ 0 ∧ m • e.cup 1 1 (kummer A L p P) (kummer A L p Q) = 0 := by
-  sorry
+  open scoped ValuativeRel in
+  by_cases hp : ((p : ℕ) : 𝓀[L]) = 0
+  · exact exists_nsmul_cup_kummer_kummer_eq_zero_of_natCast_eq_zero hp e P Q
+  -- residue characteristic prime to `p`: `H¹(G_L, T_pA)` is finite, so `κ(P)` is torsion
+  have := finite_tateRep_H1_of_natCast_ne_zero A L p hp
+  refine ⟨addOrderOf (kummer A L p P), (isOfFinAddOrder_of_finite _).addOrderOf_pos.ne', ?_⟩
+  rw [← LinearMap.smul_apply, ← map_nsmul, addOrderOf_nsmul_eq_zero, map_zero,
+    LinearMap.zero_apply]
 
 /-- **Standard result.** The Kummer image is isotropic: the cup product of two local Kummer classes
 vanishes, for every equivariant pairing `e : T_pA × T_pA → ℤ_p(1)`. Rationally, the Kummer image is
