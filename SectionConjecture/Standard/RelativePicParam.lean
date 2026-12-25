@@ -10,7 +10,6 @@ chart `RelPic.exists_isOpenChart_of_isUniversalDivisor` in `RelativePicChart.lea
 
 * `RelPic.specializeLine_id`: pulling back along the identity;
 * `RelPic.changeParam_comp`: `changeParam` is compatible with composition;
-* `RelPic.isPullback_changeParam`: `𝒳 ×_S T′ → 𝒳 ×_S T` is the base change of `f : T′ → T`;
 * `RelPic.normalize_eq_normalize_iff`: two families have the same normalization exactly when
   they differ by a class from the parameter scheme.
 
@@ -44,12 +43,6 @@ variable {S : Scheme.{0}} (𝒳 : SFT S) {T U V : Over S}
 lemma changeParam_comp (f : T ⟶ U) (g : U ⟶ V) :
     changeParam 𝒳 (f ≫ g) = changeParam 𝒳 f ≫ changeParam 𝒳 g :=
   pullback.hom_ext (by simp) (by simp)
-
-/-- The map `𝒳 ×_S T → 𝒳 ×_S U` induced by `f : T → U` is the base change of `f`. -/
-lemma isPullback_changeParam (f : T ⟶ U) :
-    IsPullback (changeParam 𝒳 f) (pullback.snd 𝒳.π T.hom) (pullback.snd 𝒳.π U.hom) f.left :=
-  IsPullback.of_right (by simpa using IsPullback.of_hasPullback 𝒳.π T.hom)
-    (changeParam_snd 𝒳 f) (IsPullback.of_hasPullback 𝒳.π U.hom)
 
 /-! ### Fibres over field points -/
 
