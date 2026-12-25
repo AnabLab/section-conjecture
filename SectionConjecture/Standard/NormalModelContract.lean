@@ -2,6 +2,9 @@ import OAI.AlgebraicGeometry.IdealSheaf.Cartier
 import OAI.AlgebraicGeometry.IdealSheaf.Operations
 import OAI.NumberTheory.Transcendence.Geo.Proj.Chart
 import OAI.NumberTheory.Transcendence.Geo.Proj.Projective
+import SectionConjecture.Standard.HorizontalDivisor.Branches
+import SectionConjecture.Standard.HorizontalDivisor.Component
+import SectionConjecture.Standard.HorizontalDivisor.Specialization
 import SectionConjecture.Standard.NormalModelComponents
 import SectionConjecture.Standard.SemiampleDivisor
 
@@ -107,7 +110,36 @@ theorem NormalModel.exists_horizontal_divisor [IsDiscreteValuationRing O] [Hense
     ∃ (I : 𝒳.sch.left.IdealSheafData) (x : 𝒳.sch.left), IsCartier I ∧
       (∀ y, y ∈ I.support ∧ 𝒳.sch.hom.base y = closedPoint O ↔ y = x) ∧ ζ ⤳ x ∧ x ≠ ζ ∧
       ∀ ζ', 𝒳.IsComponentPoint ζ' → ζ' ⤳ x → ζ' = ζ := by
-  sorry
+  obtain ⟨x, hx, hc, hζx, hne, huniq⟩ := 𝒳.exists_component_specialization ζ hζ
+  have := 𝒳.noetherianSpace
+  have hclosed (y : 𝒳.sch.left) (hy : 𝒳.sch.hom.base y = closedPoint O) (hyζ : y ≠ ζ)
+      (hyx : y ⤳ x) : y = x := by
+    obtain ⟨ζ', hζ', hζ'y⟩ := 𝒳.exists_isComponentPoint_specializes y hy
+    have heq := huniq ζ' hζ' (hζ'y.trans hyx)
+    subst ζ'
+    exact Eq.symm (hyx.mem_closed
+      (𝒳.isClosed_singleton_of_component_specialization hζ hζ'y hyζ) rfl)
+  have hs (y : 𝒳.sch.left) (hg : y ≠ _root_.genericPoint 𝒳.sch.left)
+      (hyζ : y ≠ ζ) (hyx : y ⤳ x) (z : 𝒳.sch.left) (hyz : y ⤳ z) :
+      z = y ∨ z = x := by
+    by_cases h : 𝒳.sch.hom.base y = closedPoint O
+    · have hxy := hclosed y h hyζ hyx
+      subst y
+      exact Or.inr (hyz.mem_closed hc rfl)
+    by_cases hzy : z = y
+    · exact Or.inl hzy
+    have hxy : x ≠ y := by rintro rfl; exact h hx
+    exact Or.inr (𝒳.unique_specialization_of_residue_algebra
+      (𝒳.exists_generic_residue_algebra y h hg) hyz hzy hyx hxy)
+  obtain ⟨U, f, hf, hZ, hxZ, hspec⟩ := exists_equation_of_specializes hc hζx hne hs
+  obtain ⟨I, hI, he⟩ := exists_cartier_of_isClosed_zeroLocus U f hf hZ
+  refine ⟨I, x, hI, ?_, hζx, hne, huniq⟩
+  intro y
+  change y ∈ (I.support : Set 𝒳.sch.left) ∧ _ ↔ _
+  rw [he]
+  refine ⟨fun ⟨hy, h⟩ ↦ hclosed y h (hspec y hy).1 (hspec y hy).2, ?_⟩
+  · rintro rfl
+    exact ⟨hxZ, hx⟩
 
 /-- (N1b.2c of the split of S1, #1977.) Let `O` be a discrete valuation ring, `𝒳` a normal model
 over `O` of a smooth projective curve, and `H` an effective Cartier divisor on `𝒳` that contains no
