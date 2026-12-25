@@ -102,7 +102,8 @@ theorem exists_lift_regOn (L : X.Line) {U : X.Opens} (hU : IsAffineOpen U) {t : 
     (fun y _ ↦ i.map𝒪.isBC_mapLine L y)
   have hs : ∀ b, ∃ a, (i.map𝒪.mapLine L).appLE (le_refl (i ⁻¹ᵁ U)) a = b := by
     intro b
-    refine hbc.induction (motive := fun b ↦ ∃ a, (i.map𝒪.mapLine L).appLE (le_refl (i ⁻¹ᵁ U)) a = b) ?_ ?_ b
+    refine hbc.induction (motive := fun b ↦
+      ∃ a, (i.map𝒪.mapLine L).appLE (le_refl (i ⁻¹ᵁ U)) a = b) ?_ ?_ b
     · intro c a
       obtain ⟨c, rfl⟩ := hsurj c
       exact ⟨c • a, hbc.map_smul _ _⟩
