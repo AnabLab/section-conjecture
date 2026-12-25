@@ -511,5 +511,258 @@ theorem act_mem_constant {b : ℕ} (f : ShortTranslations.Frame h b) (x : Block 
 
 end Restrictions
 
+section Rows
+
+open DigitBlocks
+
+variable {S : Shape} {h d R : ℕ} {L : FI} (a : Family S h d) (s : ℕ) (w : ℕ → ℕ)
+  (e : ∀ j, Presentation (a.view (w j)) L R)
+
+/-- A chart of a presented restriction of the long list. -/
+def presentChart {Ds DI Dh : Type} [DecidableEq Ds] [Fintype Ds] [DecidableEq DI] [Fintype DI]
+    [DecidableEq Dh] [Fintype Dh]
+    (Es : ℕ → Matrix (Source L h d R) Ds ℤ) (EI : Matrix S.equations.α DI ℤ)
+    (Eh : Matrix S.shared.α Dh ℤ) (X : Restrictions fun k => ((a.diagram s).r k).A)
+    (hs : ∀ j, Function.Injective (mv (R := ℤ) (Es j) : Columns Ds (a.band (w j)) → _))
+    (hI : ∀ K, Function.Injective (mv (R := ℤ) EI : Columns DI K → _))
+    (hh : ∀ K, Function.Injective (mv (R := ℤ) Eh : Columns Dh K → _))
+    (U : ∀ j, AddSubgroup (a.view (w j)).project.ker) (V : ∀ j, AddSubgroup (S.short (a.band (w j))))
+    (hX : ∀ j, X (w j) = ((a.view (w j)).registers s (origin h d)).present (U j) (V j))
+    (hU : ∀ j v i, (a.view (w j)).core ((e j).basis v) i ∈ U j ↔
+      (∃ x, mv (Es j) x = v) ∧ ∃ x, mv EI x = i)
+    (hV : ∀ j y, y ∈ V j ↔ ∃ x, mv Eh x = S.shortLabels (a.band (w j)) y) :
+    RankTests.Chart (a.labels s w).left (FI.of ((Ds ⊕ DI) ⊕ Dh)) (along w X) :=
+  chartOf (fun j => presentMatrix (e j) (Es j) EI Eh) (fun j => presentParam (e j) (Es j) EI Eh)
+    (fun j => presentParam_injective _ (hs j) (hI _) (hh _))
+    (fun j => (presentParam_range _ s _ (U j) (V j) (hU j) (hV j)).trans (hX j).symm)
+    (fun _ x => presentParam_coord _ _ _ _ x)
+
+/-- The labels of the source parameters kept by each row. -/
+def lastLabels : L.α ⊕ Coeff h d R → Source L h d R :=
+  Sum.elim Sum.inl fun z => Sum.inr (Sum.inr z)
+
+def pcLabels : L.α ⊕ Unit ⊕ Coeff h d R → Source L h d R :=
+  Sum.elim Sum.inl (Sum.elim (fun _ => Sum.inr (Sum.inl (origin h d))) fun z => Sum.inr (Sum.inr z))
+
+/-- The requests other than the origin. -/
+abbrev NonOrigin (h d : ℕ) := {μ : Request h d // μ ≠ origin h d}
+
+instance : DecidableEq (NonOrigin h d) := fun x y => decidable_of_iff (x.val = y.val) Subtype.ext_iff.symm
+
+def phLabels : L.α ⊕ NonOrigin h d ⊕ Coeff h d R → Source L h d R :=
+  Sum.elim Sum.inl (Sum.elim (fun μ => Sum.inr (Sum.inl μ.val)) fun z => Sum.inr (Sum.inr z))
+
+theorem lastLabels_injective : Function.Injective (lastLabels (L := L) (h := h) (d := d) (R := R)) := by
+  rintro (_ | _) (_ | _) e <;> cases e <;> rfl
+
+theorem pcLabels_injective : Function.Injective (pcLabels (L := L) (h := h) (d := d) (R := R)) := by
+  rintro (_ | _ | _) (_ | _ | _) e <;> cases e <;> rfl
+
+theorem phLabels_injective : Function.Injective (phLabels (L := L) (h := h) (d := d) (R := R)) := by
+  rintro (_ | ⟨_, _⟩ | _) (_ | ⟨_, _⟩ | _) e <;> cases e <;> rfl
+
+variable {a s w}
+
+theorem shift_select_injective {K : Region} {Ds : Type} [Fintype Ds] {τ : Ds → Source L h d R}
+    (hτ : Function.Injective τ) (σ : Request h d ⊕ Coeff h d R → L.α → ℤ) :
+    Function.Injective (mv (R := ℤ) (shift σ * select τ) : Columns Ds K → _) := by
+  intro x y hxy
+  rw [mul_mv, mul_mv] at hxy
+  exact mv_select_injective hτ (mv_shift_injective σ hxy)
+
+theorem empty_injective {K : Region} {T : Type} [DecidableEq T] :
+    Function.Injective (mv (R := ℤ) (select (Empty.elim : Empty → T)) : Columns Empty K → _) :=
+  mv_select_injective fun x => x.elim
+
+theorem exists_select_empty {M T : Type} [DecidableEq T] [AddCommGroup M] (v : T → M) :
+    (∃ x, mv (R := ℤ) (select (Empty.elim : Empty → T)) x = v) ↔ v = 0 := by
+  rw [exists_select_iff fun x => x.elim]
+  exact ⟨fun hv => funext fun t => hv t fun j => j.elim, fun hv t _ => congrFun hv t⟩
+
+theorem exists_select_id {M T : Type} [DecidableEq T] [Fintype T] [AddCommGroup M] (v : T → M) :
+    ∃ x, mv (R := ℤ) (select (id : T → T)) x = v :=
+  (exists_select_iff Function.injective_id v).2 fun t ht => absurd rfl (ht t)
+
+theorem mem_constant_iff {b : ℕ} (x : Block h d b) :
+    x ∈ (AddMonoidHom.single (fun _ : Request h d => ZMod (2 ^ b)) (origin h d)).range ↔
+      ∀ μ, μ ≠ origin h d → x μ = 0 := by
+  constructor
+  · rintro ⟨t, rfl⟩ μ hμ
+    simp [AddMonoidHom.single_apply, Pi.single_eq_of_ne hμ]
+  · intro hx
+    refine ⟨x (origin h d), funext fun μ => ?_⟩
+    rw [AddMonoidHom.single_apply]
+    by_cases hμ : μ = origin h d
+    · subst hμ; exact Pi.single_eq_same _ _
+    · rw [Pi.single_eq_of_ne hμ, hx μ hμ]
+
+/-- `X` against `-N` on the scalar list. -/
+def oppositeMatrix : Matrix S.shared.α S.inputs.α ℤ
+  | .inr (.inl i), j => if i = j then 1 else 0
+  | .inr (.inr (.inl i)), j => if i = j then -1 else 0
+  | _, _ => 0
+
+theorem mv_opposite {K : Region} (x : Columns S.inputs.α K) :
+    mv oppositeMatrix x = S.shortLabels K ((0, x, -x, 0) : S.short K) := by
+  funext t
+  rcases t with u | i | i | o
+  · change ∑ j, oppositeMatrix (Sum.inl u) j • x j = 0
+    exact Finset.sum_eq_zero fun j _ => by
+      rw [show oppositeMatrix (S := S) (Sum.inl u) j = 0 from rfl, zero_smul]
+  · change ∑ j, oppositeMatrix (Sum.inr (Sum.inl i)) j • x j = x i
+    rw [Finset.sum_eq_single i]
+    · rw [show oppositeMatrix (S := S) (Sum.inr (Sum.inl i)) i = 1 from ite_eq_left_iff.2 fun h => absurd rfl h, one_smul]
+    · intro j _ hj
+      rw [show oppositeMatrix (S := S) (Sum.inr (Sum.inl i)) j = 0 from ite_eq_right_iff.2 fun h => absurd h (Ne.symm hj),
+        zero_smul]
+    · simp
+  · change ∑ j, oppositeMatrix (Sum.inr (Sum.inr (Sum.inl i))) j • x j = -x i
+    rw [Finset.sum_eq_single i]
+    · rw [show oppositeMatrix (S := S) (Sum.inr (Sum.inr (Sum.inl i))) i = -1 from ite_eq_left_iff.2 fun h => absurd rfl h,
+        neg_one_smul]
+    · intro j _ hj
+      rw [show oppositeMatrix (S := S) (Sum.inr (Sum.inr (Sum.inl i))) j = 0 from
+        ite_eq_right_iff.2 fun h => absurd h (Ne.symm hj), zero_smul]
+    · simp
+  · change ∑ j, oppositeMatrix (Sum.inr (Sum.inr (Sum.inr o))) j • x j = 0
+    exact Finset.sum_eq_zero fun j _ => by
+      rw [show oppositeMatrix (S := S) (Sum.inr (Sum.inr (Sum.inr o))) j = 0 from rfl, zero_smul]
+
+theorem oppositeMatrix_injective {K : Region} :
+    Function.Injective (mv (R := ℤ) oppositeMatrix : Columns S.inputs.α K → _) := by
+  intro x y hxy
+  rw [mv_opposite, mv_opposite] at hxy
+  exact congrArg (fun z : S.short K => z.2.1) ((S.shortLabels K).injective hxy)
+
+variable (a s w) (σ : ℕ → Request h d ⊕ Coeff h d R → L.α → ℤ)
+
+/-- PI: `U 0`, all source parameters and equations, no scalars. -/
+def startChart : RankTests.Chart (a.labels s w).left
+    (FI.of ((Source L h d R ⊕ S.equations.α) ⊕ Empty))
+    (along w fun k => ((a.diagram s).r k).U 0) :=
+  presentChart a s w e (fun j => shift (σ j) * select id) (select id) (select Empty.elim) _
+    (fun j => shift_select_injective Function.injective_id (σ j))
+    (fun _ => mv_select_injective Function.injective_id) (fun _ => empty_injective)
+    (fun j => ((a.view (w j)).registers s (origin h d)).level 0) (fun _ => ⊥) (fun _ => rfl)
+    (fun j v i => by
+      have h0 := ((a.view (w j)).registers s (origin h d)).start
+      refine ⟨fun _ => ⟨?_, exists_select_id i⟩, fun _ => ?_⟩
+      · rw [shift_select_range (σ j) Function.injective_id fun l => ⟨.inl l, rfl⟩]
+        exact fun b hb => absurd rfl (hb (.inr b))
+      · rw [h0]; exact AddSubgroup.mem_top _)
+    (fun j y => by rw [AddSubgroup.mem_bot, exists_select_empty, AddEquiv.map_eq_zero_iff])
+
+/-- Equations: `U (s+1)`, `P = 0`. -/
+def lastChart : RankTests.Chart (a.labels s w).left
+    (FI.of (((L.α ⊕ Coeff h d R) ⊕ S.equations.α) ⊕ Empty))
+    (along w fun k => ((a.diagram s).r k).U ((a.diagram s).s + 1)) :=
+  presentChart a s w e (fun j => shift (σ j) * select lastLabels) (select id) (select Empty.elim) _
+    (fun j => shift_select_injective lastLabels_injective (σ j))
+    (fun _ => mv_select_injective Function.injective_id) (fun _ => empty_injective)
+    (fun j => ((a.view (w j)).registers s (origin h d)).level (s + 1)) (fun _ => ⊥) (fun _ => rfl)
+    (fun j v i => by
+      refine (core_mem_last s (origin h d) _ i).trans ?_
+      rw [(e j).poly_eq_zero_iff,
+        shift_select_range (σ j) lastLabels_injective fun l => ⟨.inl l, rfl⟩]
+      refine ⟨fun hv => ⟨fun b hb => ?_, exists_select_id i⟩,
+        fun hv => funext fun μ => hv.1 (.inl μ) ?_⟩
+      · rcases b with μ | z
+        · exact congrFun hv μ
+        · exact absurd rfl (hb (.inr z))
+      · rintro (_ | _) hk <;> cases hk)
+    (fun j y => by rw [AddSubgroup.mem_bot, exists_select_empty, AddEquiv.map_eq_zero_iff])
+
+theorem pc_source {K : Region} (σ : Request h d ⊕ Coeff h d R → L.α → ℤ)
+    (v : Columns (Source L h d R) K) :
+    (∃ x, mv (R := ℤ) (shift σ * select (pcLabels (L := L) (h := h) (d := d) (R := R))) x = v) ↔
+      ∀ μ, μ ≠ origin h d → v (.inr (.inl μ)) = 0 := by
+  rw [shift_select_range σ pcLabels_injective fun l => ⟨.inl l, rfl⟩]
+  constructor
+  · intro hv μ hμ
+    exact hv (.inl μ) (by rintro (_ | _ | _) hk <;> cases hk; exact hμ rfl)
+  · rintro hv (μ | z) hb
+    · exact hv μ fun hμ => hb (.inr (.inl ())) (by rw [hμ]; rfl)
+    · exact absurd rfl (hb (.inr (.inr z)))
+
+theorem pc_core (j : ℕ) (v : Columns (Source L h d R) (a.band (w j))) (i) :
+    (a.view (w j)).core ((e j).basis v) i ∈ (a.view (w j)).coefficients.pc ↔
+      (∃ x, mv (R := ℤ) (shift (σ j) * select (pcLabels (L := L) (h := h) (d := d) (R := R))) x =
+        v) ∧
+        ∃ x, mv (R := ℤ) (select (Empty.elim : Empty → S.equations.α)) x = i := by
+  rw [core_mem_pc, (e j).polynomial, act_mem_constant, mem_constant_iff, pc_source,
+    exists_select_empty]
+
+/-- pc: the constant line with the equations zero, no scalars. -/
+def pcChart : RankTests.Chart (a.labels s w).left
+    (FI.of (((L.α ⊕ Unit ⊕ Coeff h d R) ⊕ Empty) ⊕ Empty))
+    (along w fun k => ((a.diagram s).r k).present ((a.diagram s).layout k).pc ⊥) :=
+  presentChart a s w e (fun j => shift (σ j) * select pcLabels) (select Empty.elim)
+    (select Empty.elim) _
+    (fun j => shift_select_injective pcLabels_injective (σ j))
+    (fun _ => empty_injective) (fun _ => empty_injective)
+    (fun j => (a.view (w j)).coefficients.pc) (fun _ => ⊥) (fun _ => rfl) (pc_core a w e σ)
+    (fun j y => by rw [AddSubgroup.mem_bot, exists_select_empty, AddEquiv.map_eq_zero_iff])
+
+/-- pcC: the constant line with the equations zero and `C` free. -/
+def pcCChart : RankTests.Chart (a.labels s w).left
+    (FI.of (((L.α ⊕ Unit ⊕ Coeff h d R) ⊕ Empty) ⊕ Unit))
+    (along w fun k => ((a.diagram s).r k).present ((a.diagram s).layout k).pc
+      ((a.diagram s).r k).c) :=
+  presentChart a s w e (fun j => shift (σ j) * select pcLabels) (select Empty.elim)
+    (select cLabels) _
+    (fun j => shift_select_injective pcLabels_injective (σ j))
+    (fun _ => empty_injective) (fun _ => mv_select_injective cLabels_injective)
+    (fun j => (a.view (w j)).coefficients.pc)
+    (fun j => ((a.view (w j)).registers s (origin h d)).c) (fun _ => rfl) (pc_core a w e σ)
+    (fun j y => by
+      rw [exists_select_iff cLabels_injective]
+      exact mem_c (c := a.view (w j)) (s := s) (ν := origin h d) y)
+
+/-- top: the whole presented subgroup. -/
+def topChart : RankTests.Chart (a.labels s w).left
+    (FI.of ((Source L h d R ⊕ S.equations.α) ⊕ S.shared.α))
+    (along w fun k => ((a.diagram s).r k).full) :=
+  presentChart a s w e (fun j => shift (σ j) * select id) (select id) (select id) _
+    (fun j => shift_select_injective Function.injective_id (σ j))
+    (fun _ => mv_select_injective Function.injective_id)
+    (fun _ => mv_select_injective Function.injective_id)
+    (fun _ => ⊤) (fun _ => ⊤) (fun _ => rfl)
+    (fun j v i => by
+      refine ⟨fun _ => ⟨?_, exists_select_id i⟩, fun _ => AddSubgroup.mem_top _⟩
+      rw [shift_select_range (σ j) Function.injective_id fun l => ⟨.inl l, rfl⟩]
+      exact fun b hb => absurd rfl (hb (.inr b)))
+    (fun j y => ⟨fun _ => exists_select_id _, fun _ => AddSubgroup.mem_top _⟩)
+
+/-- G on the arc: `P(0) = 0` and the opposite graph `N = -X`. -/
+def phChart (hc : ∀ j, (e j).frame.c = 0) : RankTests.Chart (a.labels s w).left
+    (FI.of (((L.α ⊕ NonOrigin h d ⊕ Coeff h d R) ⊕ S.equations.α) ⊕ S.inputs.α))
+    (along w fun k => ((a.diagram s).r k).G) :=
+  presentChart a s w e (fun j => shift (σ j) * select phLabels) (select id) oppositeMatrix _
+    (fun j => shift_select_injective phLabels_injective (σ j))
+    (fun _ => mv_select_injective Function.injective_id) (fun _ => oppositeMatrix_injective)
+    (fun j => ((a.view (w j)).registers s (origin h d)).ph)
+    (fun j => ((a.view (w j)).registers s (origin h d)).opposite.range) (fun _ => rfl)
+    (fun j v i => by
+      refine (Central.ph_origin (a.view (w j)) s _ i).trans ?_
+      rw [(e j).poly_origin (hc j),
+        ((Units.isUnit _).pow _).mul_right_eq_zero,
+        shift_select_range (σ j) phLabels_injective fun l => ⟨.inl l, rfl⟩]
+      refine ⟨fun hv => ⟨fun b hb => ?_, exists_select_id i⟩, fun hv => hv.1 _ ?_⟩
+      · rcases b with μ | z
+        · by_cases hμ : μ = origin h d
+          · subst hμ; exact hv
+          · exact absurd rfl (hb (.inr (.inl ⟨μ, hμ⟩)))
+        · exact absurd rfl (hb (.inr (.inr z)))
+      · rintro (_ | ⟨μ, hμ⟩ | _) hk <;> cases hk; exact hμ rfl)
+    (fun j y => by
+      constructor
+      · rintro ⟨x, rfl⟩
+        exact ⟨x, mv_opposite x⟩
+      · rintro ⟨x, hx⟩
+        rw [mv_opposite] at hx
+        exact ⟨x, ((S.shortLabels _).injective hx)⟩)
+
+end Rows
+
 end
 end SectionConjecture.LogBound.JointPlan.Centres
