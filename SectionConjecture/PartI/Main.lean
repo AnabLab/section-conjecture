@@ -55,6 +55,7 @@ import SectionConjecture.PartI.DefectRank
 import SectionConjecture.PartI.EmbCpLogarithm
 import SectionConjecture.Standard.ChoiceOfPrime
 import SectionConjecture.PartI.LevelChart
+import SectionConjecture.PartI.LevelDominance
 import SectionConjecture.PartI.JointLogsHom
 import SectionConjecture.PartI.CoverDescent
 import SectionConjecture.Foundations.BaseChangeHom
@@ -6310,6 +6311,43 @@ theorem exists_separates (ci : ClassicalInputs) (hF : IsCurveFunctionField K F)
     rw [map_one, Module.End.one_eq_id, Submodule.map_id]
 
 open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety in
+/-- **The values of `f_b` on a dense open part of a curve of the cover generate `F_b`**
+(Proposition 7.2, layerfinite.tex l.94–99: "the invariant differentials of `F_n^{(i)}` inject into
+those of `C_n^{(i)}` via the Abel map", that is, the Abel image of `C_n` generates the factor
+`F_n`). Let `P` be the point of `F_b` over the chart `c` of the cover at level `b` with value
+`a(g)` in `Ω`, where `g` is a tower Abel value (`IsTowerAbelValue`). For every nonzero `t` in the
+chart, the differences of the values of `P` at the `K̄`-points of the chart where `t` does not
+vanish generate `F_b(K̄)`.
+
+Proof sketch:
+* The `K̄`-points of the chart are points of `C_{b,K̄}` (the function field of the chart is
+  `K̄ · e(M_E)`, where `M_E` is the function field of `C_b`), and those with `χ(t) ≠ 0` are all
+  points outside a finite set.
+* A map from the chart to `F_b` is determined by its generic value, so `P` is
+  `f_b = a ∘ (m · AJ_q + c)` there (`IsTowerAbelValue`, `hP`).
+* The differences of `AJ_b(Q)` for `Q` outside a finite set generate `J_b(K̄)`. Every class in
+  `Pic⁰` has a representative avoiding the finite set (`WeilPairing.exists_cls_eq`), and Abel sums
+  of degree-zero divisors give all of `J_b(K̄)` (`JacobianData.abel_jacobi`; Milne, *Jacobian
+  varieties*, in Cornell–Silverman, *Arithmetic geometry*, §5).
+* Multiplication by `m ≠ 0` is onto on `J_b(K̄)` (`SAV.AbVar.nsmul_surjective_of_isAlgClosed`),
+  and `a` is onto on `K̄`-points (`ha`, `AV.lift_in_image`).
+
+This needs further decomposition. -/
+theorem levelValues_generate (hF : IsCurveFunctionField K F)
+    {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime]
+    (𝒞 : CoverTower D.fE p) (b : ℕ) (Fb : AbelianVariety E) (a : (𝒞.𝒥 b).J ⟶ Fb)
+    (ha : AlgebraicGeometry.Surjective (Hom.toOverHom a).left)
+    (g : (ofTC (𝒞.𝒥 b).J).Point (Ω F)) (hgv : D.IsTowerAbelValue 𝒞 b g) (c : Bool)
+    (P : (ofTC Fb).Point (LevelCoord K F E (coverSubgroup f p b) c))
+    (hP : (ofTC Fb).map (levelCoordVal _ c) P = AV.homPoint (ofTCHom a) _ g)
+    (t : levelChart K F (coverSubgroup f p b) c) (ht : t ≠ 0) :
+    AddSubgroup.closure {v | ∃ χ χ' : levelChart K F (coverSubgroup f p b) c →ₐ[Kbar K F] Kbar K F,
+      χ t ≠ 0 ∧ χ' t ≠ 0 ∧ v = (ofTC Fb).map (levelEval χ) P - (ofTC Fb).map (levelEval χ') P} =
+      ⊤ := by
+  sorry
+
+open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety in
 /-- **Each coordinate of the image of the cover space generates** (Proposition 7.2,
 layerfinite.tex l.94–99: "its maps to the individual curves at level `n` are dominant", and the
 invariant differentials of `F_n^{(i)}` inject into those of `C_n^{(i)}` via the Abel map). Let `C`
@@ -6317,17 +6355,14 @@ be an abelian subvariety of `B = (Res_{E/ℚ} F_b)_{ℚ̄}` containing `Z(ℚ̄)
 closure of the image of a point `y` of the cover space over the nondegenerate locus `x`. Then
 every coordinate `σ` maps the `ℚ̄`-points of `C` onto `F_b(ℚ̄)` (with `E` acting through `σ`).
 
-Proof: `y` lies over the generic point of each coordinate curve `C_b^ι`, since `x` does
-(nondegeneracy) and the cover is finite. So the coordinate `σ` of `Z` is a closed set dominating
-the image of `C_b` under `f_b = a ∘ (m · AJ_b + c)` (`IsTowerAbelValue`, `hP`), and by Chevalley's
-theorem and the Nullstellensatz its `ℚ̄`-points contain `f_b(U(ℚ̄))` for a dense open `U ⊆ C_b`.
-The coordinates of `C(ℚ̄)` form a subgroup containing the differences of these points. The
-differences of `AJ_b(U(ℚ̄))` generate `J_b(ℚ̄)`: the map `C_b^g → J_b`, `(P_i) ↦ Σ AJ_b(P_i)`, is
-onto (Milne, *Jacobian varieties*, in Cornell–Silverman, *Arithmetic geometry*, §5), so the image
-of `U^g` contains a dense open `V` of `J_b`, and `V + V = J_b`. Finally `a` is onto on
-`ℚ̄`-points, and so is multiplication by `m ≠ 0`.
-
-This needs further decomposition. -/
+Proof (`exists_resCoord_eq_of_generates`, PartI/LevelDominance.lean): the coordinate `ι` of `y` is
+the generic point of the chart of `C_b^ι`, since `x` is nondegenerate and the cover is finite
+(`comap_single_eq_bot`). By Chevalley's theorem and the Nullstellensatz, every `K̄`-point `χ` of a
+dense open `D(t)` of that chart is the coordinate `ι` of a `K̄`-point of the closure of `y`
+(`exists_algHom_lift_of_comap_eq_bot`). The image of that point is a `ℚ̄`-point of `Z` whose
+coordinate `σ` is the value of `P (s ι)` at `χ`, so the coordinates `σ` of `C(ℚ̄)` contain the
+differences of these values. These generate `F_b(K̄)` (`levelValues_generate`: the Abel image of a
+dense open part of `C_b` generates `J_b`, and `a` and multiplication by `m` are onto). 
 theorem exists_resCoord_eq_of_levelMap (hF : IsCurveFunctionField K F)
     {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     {E : IntermediateField ℚ K} (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime]
@@ -6344,8 +6379,9 @@ theorem exists_resCoord_eq_of_levelMap (hF : IsCurveFunctionField K F)
     (hC : ∀ z : (W.abVar.baseChange (AlgebraicClosure ℚ)).Point (AlgebraicClosure ℚ),
       image z ∈ closure {levelMap j _ s W P y} → z - u ∈ C.points)
     (σ : E →ₐ[ℚ] AlgebraicClosure ℚ) (w : (ofTC Fb).Point (Twist σ (AlgebraicClosure ℚ))) :
-    ∃ c ∈ C.points, resCoord W σ c = w := by
-  sorry
+    ∃ c ∈ C.points, resCoord W σ c = w :=
+  exists_resCoord_eq_of_generates j hF (isOpen_coverSubgroup hF f p b) s W P y (hy ▸ hx) C u hC σ
+    (fun t ht ↦ D.levelValues_generate hF p 𝒞 b Fb a ha g hgv _ (P _) (hP _) t ht) w
 
 open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety in
 /-- **An endomorphism of `B` that keeps one coordinate of the image of the cover space**
