@@ -1,6 +1,8 @@
 import SectionConjecture.Foundations.CurveNormalModel
 import SectionConjecture.Foundations.GaussValuation
+import SectionConjecture.Curves.Hurwitz
 import SectionConjecture.Curves.Places
+import SectionConjecture.Standard.NormalizationModel
 import TauCeti.FieldTheory.FunctionField.Basic
 
 /-!
@@ -15,9 +17,8 @@ algebra and a step of geometry:
 
 * N1a.1 `ValuationSubring.eq_localization_integralClosure`: `v` is the localization of `A` at the
   centre of `v` (Gauss valuation and Krull–Akizuki);
-* N1a.2 `SmoothProjCurve.exists_normalModel_integralClosure`: the normalization of `ℙ¹_O` in `F`
-  through `f` is a normal model of `X`, with `Spec A` as an open chart. This is the main
-  difficulty.
+* N1a.2 `SmoothProjCurve.exists_normalModel_integralClosure` (proved): the normalization of `ℙ¹_O`
+  in `X` through `f` is a normal model of `X`, with `Spec A` as an open chart.
 
 `NormalModel.isComponentValuation_of_chart` (proved) puts the two together: a valuation ring that is
 the localization of an open affine chart of a normal model at its centre is the valuation of a
@@ -93,33 +94,27 @@ a field `K` of characteristic `0`, `X` a smooth projective curve over `K` with f
 closure of `O[f]` in `F`. Then there is a normal model `𝒳` of `X` over `O` with an open immersion
 `Spec A → 𝒳` compatible with the generic points.
 
-Proof in the literature. `𝒳` is the normalization of `ℙ¹_O` in `F`, through the map
-`Spec F → ℙ¹_O` given by `f`: Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford, 2002,
-§4.1.2 and §8.3.
+`𝒳` is the normalization of `ℙ¹_O` in `F`, through the map `Spec F → ℙ¹_O` given by `f`: Q. Liu,
+*Algebraic Geometry and Arithmetic Curves*, Oxford, 2002, §4.1.2 and §8.3. The proof
+(`Normalization.exists_normalModel`, `Standard/NormalizationModel.lean`) uses the map `q : X → ℙ¹_O`
+that extends it, and normalizes `ℙ¹_O` in `X`.
+* `f` extends to a morphism `X → ℙ¹_K`, as `X` is a smooth curve, and this is finite, as `f` is not
+  constant (`exists_curve_to_line`).
+* The generic fibre of the normalization is the normalization of `ℙ¹_K` in `X`, which is `X`, as
+  `X → ℙ¹_K` is finite (`isPullback_toNormalization`). So the uniqueness of the curve with function
+  field `F` is not needed.
 * The charts over `Spec O[f]` and `Spec O[1/f]` are `Spec A` and `Spec A'`, with `A'` the integral
-  closure of `O[1/f]`. They are finite over `O[f]` and `O[1/f]`, since these are noetherian and
-  integrally closed and `F/K(f)` is separable (M. Atiyah, I. Macdonald, *Introduction to
-  Commutative Algebra*, Addison-Wesley, 1969, Proposition 5.17). So `𝒳` is finite over `ℙ¹_O`,
-  hence projective over `O`.
-* `𝒳` is integral and normal, and flat over `O` since it is torsion-free.
-* The generic fibre is the normalization of `ℙ¹_K` in `F`, a regular proper curve with function
-  field `F`. A regular proper curve is determined by its function field, so it is isomorphic to `X`,
-  compatibly with `η`: R. Hartshorne, *Algebraic Geometry*, Springer GTM 52, 1977, I, Theorem 6.9
-  and II, Proposition 6.7.
+  closure of `O[1/f]` in `F`. They are normal, and finite over `O[f]` and `O[1/f]`, since these are
+  noetherian and integrally closed and `F/K(f)` is separable (M. Atiyah, I. Macdonald, *Introduction
+  to Commutative Algebra*, Addison-Wesley, 1969, Proposition 5.17;
+  `finite_and_isIntegrallyClosed_chart`). So `𝒳` is finite over `ℙ¹_O`, hence projective over `O`.
+* `𝒳` is integral, and flat over `O` since it is torsion-free (`flat_of_isDominant`).
 
-Searched Mathlib, TauCeti and openai/math. None has the statement, but most parts are there.
-* Mathlib has the normalization of a scheme in another, `AlgebraicGeometry.Scheme.Hom.normalization`
-  (`Mathlib/AlgebraicGeometry/Normalization.lean`), with its affine charts (`normalizationObjIso`),
-  integrality, and base change along smooth morphisms (`normalizationPullback`): roed-math, #1977.
-* openai/math has projective space over a base with its standard charts
-  (`NumberTheory/Transcendence/Geo/Proj/Chart.lean`, `PSpace.relChart`).
-* This repository has the uniqueness of the smooth projective model of a function field, compatibly
-  with generic points (`Standard.exists_unique_model_hom`, `Standard/ModelMorphism.lean`).
-
-What is left is to put them together, the finiteness, and the projectivity of a finite scheme over
-`ℙ¹_O` in the strong sense of `IsProjective`.
-
-This needs further decomposition. -/
+It uses Mathlib's normalization of a scheme in another
+(`AlgebraicGeometry.Scheme.Hom.normalization`: affine charts, base change along smooth morphisms),
+and from openai/math projective space over a base with its standard charts (`PSpace.relChart`), the
+extension of maps from the generic point of a smooth curve to proper schemes, and the finiteness of
+nonconstant maps from it (`AlgebraicGeometry/NumericalDimension/`). -/
 theorem exists_normalModel_integralClosure [Algebra O F] [IsScalarTower O K F] [CharZero K]
     [IsDiscreteValuationRing O] (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left)
     (hF : IsCurveFunctionField K F) (f : F) (hf : Transcendental K f) :
@@ -127,8 +122,9 @@ theorem exists_normalModel_integralClosure [Algebra O F] [IsScalarTower O K F] [
       (ι : Spec (.of (integralClosure (Algebra.adjoin O {f}) F)) ⟶ 𝒳.sch.left),
       IsOpenImmersion ι ∧
         Spec.map (CommRingCat.ofHom (algebraMap (integralClosure (Algebra.adjoin O {f}) F) F)) ≫
-          ι = 𝒳.genericPoint η := by
-  sorry
+          ι = 𝒳.genericPoint η :=
+  have ⟨t, ht, hfin⟩ := hF.isFunctionField.exists_finite
+  Normalization.exists_normalModel X η hη ⟨t, ht, hfin⟩ f hf
 
 /-- The generic point `Spec F → 𝒳` lies over `Spec F → Spec K → Spec O`. -/
 theorem NormalModel.genericPoint_comp_hom (𝒳 : X.NormalModel O) (η : SAV.spec K F ⟶ X.toOver) :
@@ -139,7 +135,8 @@ theorem NormalModel.genericPoint_comp_hom (𝒳 : X.NormalModel O) (η : SAV.spe
   rw [genericPoint, Category.assoc, Category.assoc, pullback.condition, ← Category.assoc _ _
     (Spec.map _), h1, ← Category.assoc, h2, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
 
-/-- An open immersion of schemes induces isomorphisms of stalks. -/
+/-- An open immersion of schemes induces isomorphisms of stalks. (Below, instance search does not
+find this for the point in question, so it is a lemma.) -/
 private theorem isIso_stalkMap_of_isOpenImmersion {X Y : Scheme} (f : X ⟶ Y)
     [IsOpenImmersion f] (x : X) : IsIso (f.stalkMap x) :=
   inferInstance
