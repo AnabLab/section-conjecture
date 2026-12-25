@@ -9,7 +9,7 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
 /-!
 # Step 5 of #2313: the action of automorphisms on the special fibre
 
-This file contains the goals from which `SmoothProjCurve.NormalModel.action_specialFibre`
+This file contains the lemmas from which `SmoothProjCurve.NormalModel.action_specialFibre`
 (step 5 of #2313, in `Standard/CompactTypeModel.lean`) is proved. The plan was checked by
 roed-math on #2313.
 
@@ -40,7 +40,7 @@ proved: extensions to good models over a DVR are unique.
 
 **Why the goal divides here.** Each goal is a separate argument: descent of automorphisms (S1),
 commutative algebra of `O'` (S2) and of the components (S4), the step-1 lemma (S5), the geometry of
-the special fibre (S6), representability (S7), and the comparison of the Albanese variety with the
+the special fibre (S6), and the comparison of the Albanese variety with the
 Picard scheme under all base changes (S8, S10). The main difficulty is S8; then S4 and S6.
 -/
 
@@ -336,6 +336,8 @@ and acts trivially on its residue field (stated for `w_i` and the action `σ` on
 to `τ_{F_L}`), then the special fibre `α` of `T⁻¹`, an automorphism of
 `𝒳_κ` (the fibre of `𝒳'` along `ρ'`), satisfies `ν_i ≫ α = ν_i`.
 
+`u` lies over `O'`, which is the only valuation ring of `L` over the henselian `O`, and over `v_i`,
+so it is the local ring `v_i ⊗_O O'` of `𝒳'` at the `i`-th component (a DVR as in S4, as `e = 1`).
 `T` maps the component of `u` to itself and is the identity on its function field
 `κ(u) = κ(v_i)`. So `ν_i ≫ α` and `ν_i` agree on a dense open of the reduced curve `C_i`, hence
 agree, `𝒳_κ` being separated (roed-math on #2313). -/
@@ -375,35 +377,49 @@ theorem NormalModel.exists_specialFibre_aut [CharZero K] [IsDiscreteValuationRin
         𝒳.specialFibreToBaseChange hO' ρ' hρ' ≫ T.inv.left := by
   sorry
 
-/-- (S7 of step 5.) **Automorphisms act on a representation of `Pic⁰`.** Let `(D, P)` represent
-the rigidified `Pic⁰` of `Y` over a field at the point `x`. For an automorphism `α` of `Y`, the
+/-- (S7 of step 5.) **Endomorphisms act on a representation of `Pic⁰`.** Let `(D, P)` represent
+the rigidified `Pic⁰` of `Y` over a field at the point `x`. For an endomorphism `α` of `Y`, the
 pullback of `P` along `α`, normalized along `x`, is classified by an endomorphism `a` of `D`.
 
 `α^* P` is again algebraically trivial on every geometric fibre (algebraic equivalence is
 functorial), and normalizing along `x` makes it based; apply the universal property. -/
 theorem exists_classifying {κ : Type} [Field κ] {Y : SchFT κ} {x : PicCore.star κ ⟶ Y}
     {D : AGp (Sp κ)} {P : PicCore.Lines Y (PicCore.over D.alg)}
-    (r : PicCore.RepresentsZero Y x D P) (α : Y ⟶ Y) [IsIso α] :
+    (r : PicCore.RepresentsZero Y x D P) (α : Y ⟶ Y) :
     ∃ a : D ⟶ D, PicCore.specializeLine _ (PicCore.toOver a.alg) P =
-      PicCore.normalize x (PicCore.restrictLine α P) := by
-  sorry
+      PicCore.normalize x (PicCore.restrictLine α P) :=
+  r.exists_morphism
+    ((PicCore.neutral_normalize _ _).mpr (PicCore.Neutral.restrict r.neutral α))
+    (PicCore.based_normalize _ _) (by
+      simp only [PicCore.IsPrimitive, PicCore.specialize_normalize, PicCore.specialize_restrict,
+        r.add, map_add])
 
 /-! ### The comparisons -/
 
 /-- (S8 and S10 of step 5.) **The comparisons `θ` and `e`, and the special fibre of `τ_*`.**
 Assume the setting of `NormalModel.action_specialFibre`: `𝒳` is a normal model whose components
-are the `v_j`, `(𝒥, P)` represents its rigidified relative `Pic⁰` along the section `s`, `𝒜` is a
-good model of `J`, and `(𝒥_κ, P₀)` represents `Pic⁰` of `𝒳_κ` at `x`. Then there are isomorphisms
-of group schemes `θ : 𝒜 ≅ 𝒥` and `e : 𝒥 ×_O κ ≅ 𝒥_κ` such that, for every finite extension `L`
-of `K`, valuation subring `O' ⊆ L` over `O` (a DVR), `ρ' : O' → κ` over the residue map, `L`-point
-`y` and automorphism `τ_L` of `X_L` extending to an automorphism `T` of `𝒳 ⊗_O O'`: if `α` is the
-special fibre of `T⁻¹` and `a` classifies the normalized pullback of `P₀` along `α` (S7), then the
-special fibre of the extension of `τ_{L,*}` is `a` (`specialEnd`).
+are the `v_j` (`e = 1`, positive genus, `Σ_j g(κ(v_j)) = g(F)`), `(𝒥, P)` represents its
+rigidified relative `Pic⁰` along the section `s`, `𝒜` is a good model of `J`, and `(𝒥_κ, P₀)`
+represents `Pic⁰` of `𝒳_κ` at `x`. Then there are isomorphisms of group schemes `θ : 𝒜 ≅ 𝒥` and
+`e : 𝒥 ×_O κ ≅ 𝒥_κ` such that, for every finite extension `L` of `K`, valuation subring `O' ⊆ L`
+over `O` (a DVR), `ρ' : O' → κ` over the residue map, `L`-point `y` and automorphism `τ_L` of `X_L`
+extending to an automorphism `T` of `𝒳 ⊗_O O'`: if `α` is the special fibre of `T⁻¹` and `a`
+classifies the normalized pullback of `P₀` along `α` (S7), then the special fibre of the extension
+of `τ_{L,*}` is `a` (`specialEnd`).
+
+**`𝒥` is an abelian scheme.** The special fibre `𝒳_κ` is reduced, as every component has `e = 1`,
+and `h¹(𝒳_κ) = g(F) = Σ_j g(κ(v_j))` (`hsum`), so it is a tree of smooth curves and its `Pic⁰`,
+which is `𝒥_κ` by `r₀`, is a direct factor of the product of the Jacobians of the components
+(`ReducedCurve.exists_picZero_splitting`, #2231). So `𝒥_κ` is proper (`AGp.isProper_of_sum_eq_id`),
+hence `𝒥` is proper (N3); it is smooth with connected fibres by P1′. Without `hsum` the statement is
+false: representing `Pic⁰` does not make `𝒥` proper. For `y² = x⁵ − t¹⁰` over `ℂ[[t]]` the Jacobian
+has good reduction, but `𝒥_κ` is the generalized Jacobian of the cuspidal curve `y² = x⁵`, which is
+unipotent, so `𝒜` and `𝒥` are not isomorphic (riccardobrasca on #2458).
 
 **The choices.** They are made once, over `O`, before `L` and `τ_L` are given; that is why the
 statement holds for all of them at once.
-* `θ` is the unique extension to the good models `𝒜` and `𝒥` (`𝒥` is an abelian scheme: proper by
-  N3, smooth with connected fibres by P1′; homomorphisms extend uniquely, BLR 1.2/8) of the
+* `θ` is the unique extension to the good models `𝒜` and `𝒥` (homomorphisms of abelian schemes
+  extend uniquely, BLR 1.2/8) of the
   isomorphism `J ≅ 𝒥_K` of Albanese varieties under which the Abel–Jacobi map of `X` at the
   generic point `s_K` of the section is the map classifying the normalized family `𝒪(z − s_K)`
   (`isAbelianVariety_albanese` of `PicCore`, `AbelJacobiSystem.isAlbanese`). This identification
@@ -432,6 +448,12 @@ theorem NormalModel.exists_comparisons [CharZero K] [IsDiscreteValuationRing O]
     (v : V → ValuationSubring F) (hinj : Function.Injective v)
     (hv : ∀ i, (v i).comap (algebraMap K F) = O)
     (he : ∀ i, ∀ x : F, x ≠ 0 → ∃ c : K, (v i).valuation x = (v i).valuation (algebraMap K F c))
+    (hκ : ∀ i, letI := FundamentalInequality.residueAlgebra (hv i)
+      TauCeti.IsFunctionField (ResidueField O) (ResidueField (v i)))
+    (hpos : ∀ i, 0 < (letI := FundamentalInequality.residueAlgebra (hv i)
+      TauCeti.genus (ResidueField O) (ResidueField (v i))))
+    (hsum : ∑ i, (letI := FundamentalInequality.residueAlgebra (hv i)
+      TauCeti.genus (ResidueField O) (ResidueField (v i))) = TauCeti.genus K F)
     (hcomp : ∀ i, ∃ ζ, 𝒳.IsComponentValuation ηX (v i) ζ)
     (hall : ∀ ζ, 𝒳.IsComponentPoint ζ → ∃ i, 𝒳.IsComponentValuation ηX (v i) ζ)
     {s : SFT.base _ ⟶ 𝒳.toSFT} {𝒥 : AGp (Spec (.of O))}
@@ -526,10 +548,12 @@ theorem baseChange_eq_sum_autAction (𝒥X : X.AbelJacobiSystem) {Ω : Type} [Fi
 /-- **Infinitely many automorphisms.** If `M` is infinite, both sides of the action law of step 5
 are `0`. The automorphisms `τ_{s,*}` are nonzero (`J ≠ 0` as `g ≥ 2`), so the finite sum has
 infinite support and is `0` by convention; then `ν = 0` (base change of endomorphisms is
-injective), its extension `Ν` is the trivial homomorphism, so `A = 0`, while `|M| = 0` by the
+injective), its extension `Ν` is the trivial homomorphism (`GoodModel.IsExtension.unique`, `O` being
+a DVR), so `A = 0`, while `|M| = 0` by the
 convention of `Nat.card`. -/
-theorem action_of_infinite (𝒥X : X.AbelJacobiSystem) (hF : IsCurveFunctionField K F)
-    (ηX : SAV.spec K F ⟶ X.toOver) (hη : Flat ηX.left ∧ Mono ηX.left)
+theorem action_of_infinite [IsDiscreteValuationRing O] (𝒥X : X.AbelJacobiSystem)
+    (hF : IsCurveFunctionField K F) (ηX : SAV.spec K F ⟶ X.toOver)
+    (hη : Flat ηX.left ∧ Mono ηX.left)
     (hg : 2 ≤ TauCeti.genus K F) {𝒥 : AGp (Spec (.of O))} (𝒜 : (ofTC 𝒥X.J).GoodModel O)
     (θ : 𝒜.sch ≅ 𝒥.over)
     (e : (Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).obj 𝒥.over ≅

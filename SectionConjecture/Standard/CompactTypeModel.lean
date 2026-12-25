@@ -485,7 +485,7 @@ theorem NormalModel.action_specialFibre [CharZero K] [IsDiscreteValuationRing O]
               A ≫ φ i = Nat.card M • φ i ∧ ψ i ≫ A = Nat.card M • ψ i := by
   classical
   obtain ⟨θ, e, hθ, heM, hcmp⟩ :=
-    𝒳.exists_comparisons 𝒥X ηX hη hF hg v hinj hv he hcomp hall r 𝒜 r₀
+    𝒳.exists_comparisons 𝒥X ηX hη hF hg v hinj hv he hκ hpos hsum hcomp hall r 𝒜 r₀
   refine ⟨θ, e, hθ, heM, ?_⟩
   intro Ω _ _ _ W hW FΩ _ _ _ _ _ _ hFΩ hgen ηΩ hηΩ hηΩη w hwv hwW M τ τF hτ i hfix htriv y₀ νE
     hνE Ν hΝ A hA
