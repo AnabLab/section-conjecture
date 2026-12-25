@@ -98,5 +98,25 @@ structure CentralFlags (e : Presentation a L R) {b : Location A arc}
   lengths : ∀ r η, (f.lengths r η) .eta = η ∧
     A.Lengths r energy (e.rawLength f m r η) (f.lengths r η)
 
+namespace CentralFlags
+
+variable {e : Presentation a L R} {b : Location A arc} {E : Extension b} {f : Display S}
+  {energy : ℝ} {m : L.α → ℝ}
+
+/-- On the literal scalar sublist the active flag is read without
+choosing a kernel coordinate. -/
+theorem scalar_active_iff (g : CentralFlags e E f energy m) (r : ℤ) (c : ℂ)
+    (x n : S.inputs.α → ℂ) (o : S.output.α → ℂ) :
+    e.vector 0 0 0 0 c x n o ∈ f.active r ↔ E.active r 0 0 0 c x n o :=
+  ⟨fun h => (g.active r 0 0 0 c x n o).1 ⟨0, h⟩, g.scalarActive r c x n o⟩
+
+/-- The same for the dormant flag. -/
+theorem scalar_dormant_iff (g : CentralFlags e E f energy m) (r : ℤ) (c : ℂ)
+    (x n : S.inputs.α → ℂ) (o : S.output.α → ℂ) :
+    e.vector 0 0 0 0 c x n o ∈ f.dormant r ↔ E.dormant r 0 0 0 c x n o :=
+  ⟨fun h => (g.dormant r 0 0 0 c x n o).1 ⟨0, h⟩, g.scalarDormant r c x n o⟩
+
+end CentralFlags
+
 end
 end SectionConjecture.LogBound.JointPlan.Centres

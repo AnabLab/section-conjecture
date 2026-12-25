@@ -55,6 +55,23 @@ namespace Presentation
 
 variable {a : Central S K h d} (e : Presentation a L R)
 
+/-- The polynomial projection vanishes exactly when the geometric
+polynomial coordinates do, since the frame acts by an automorphism. -/
+theorem poly_eq_zero_iff (x : Columns (Source L h d R) K) :
+    a.poly (e.basis x) = 0 ↔ (fun μ => x (.inr (.inl μ))) = 0 := by
+  rw [e.polynomial]
+  exact (e.frame.act d).map_eq_zero_iff
+
+/-- Without translation the constant coefficient of the projection is
+the geometric one times the unit. On the arc this reads `P(0) = 0`
+of `ph` in the integer columns (`Presentations.arcTorsion`). -/
+theorem poly_origin (hc : e.frame.c = 0) (x : Columns (Source L h d R) K) :
+    a.poly (e.basis x) (DigitBlocks.origin h d) =
+      e.frame.χ.val ^ e.frame.weight * x (.inr (.inl (DigitBlocks.origin h d))) := by
+  rw [e.polynomial, ← ShortTranslations.constant (e.frame.act d _),
+    ShortTranslations.Frame.identity, MvPolynomial.smul_eval,
+    ShortTranslations.constant_affine, hc, ShortTranslations.constant]
+
 /-- Supply the central coordinates before adjoining I and the
 scalar inputs. The forgotten coordinate ranges over the whole fibre. -/
 def vector (z : L.α → ℂ) (P : Request h d → ℂ) (D : Coeff h d R → ℂ)
