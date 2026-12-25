@@ -36,6 +36,12 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Omit`](../SectionConjecture/PartI/Omit.lean) · [`OmissionLevel`](../SectionConjecture/PartI/OmissionLevel.lean) · [`Main`](../SectionConjecture/PartI/Main.lean) · [`Statement`](../SectionConjecture/Statement.lean)
 
+### §7 · [Which fibre bounds enter the Zilber–Pink input and which enter the finite pushdown?](Proof-PrefixFibres.md)
+
+[layerfinite](../manuscript/layerfinite.tex) · [Phase 2](Phase2.md)
+
+[ZPOpen](../SectionConjecture/PartI/ZPOpen.lean) · [FiberDimension](../SectionConjecture/Standard/FiberDimension.lean) · [PrefixSequence](../SectionConjecture/Phase2/PrefixSequence.lean) · [PrefixSequenceLow](../SectionConjecture/Phase2/PrefixSequenceLow.lean)
+
 ### §§10–12 · [How to keep one projection, one closed point and one jet dimension](Proof-DivisionPoints.md)
 
 [trperiod](../manuscript/trperiod.tex) · [fxgrid](../manuscript/fxgrid.tex)
