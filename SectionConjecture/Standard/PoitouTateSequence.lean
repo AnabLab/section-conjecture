@@ -20,8 +20,9 @@ the project uses:
 * `Hⁿ(G_{K,S}, M) = 0` for `n ≥ 3` (`subsingleton_continuousCohomology_galS_of_three_le`);
 * a family of local classes in degree one that is orthogonal, for the sum of the local cup
   product pairings, to the localizations of all global classes of the Cartier dual, is the
-  localization of a global class (`exists_poitouTate_exact_one`): one half of the exactness of
-  the Poitou–Tate sequence at `P¹`.
+  localization of a global class: one half of the exactness of the Poitou–Tate sequence at `P¹`
+  (`exists_poitouTate_exact_one`, in `Standard/PoitouTateGlobal.lean`, where it is deduced from
+  the idèle class formation).
 Only modules of odd order occur in Theorem 5.1: they are `p`-primary for an odd prime `p`. For
 them the archimedean places contribute nothing.
 
@@ -284,55 +285,6 @@ theorem subsingleton_continuousCohomology_galS_of_three_le (S : Finset ℕ)
     (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M)) (n : ℕ)
     (hn : 3 ≤ n) :
     Subsingleton HG[n, M] := by
-  sorry
-
-/-- **Standard result.** Exactness of the Poitou–Tate sequence at `P¹`, in one direction, for a
-module of odd order. Let `K` be a number field, `S` a finite set of rational primes, `M` a finite
-discrete `G_{K,S}`-module of odd order divisible only by primes in `S`, and `M^D = Hom(M, μ)` its
-Cartier dual. For each prime `p ∈ S` let the `L_{p,i}` be the completions of `K` at the places
-over `p` (the map `ℚ_p ⊗_ℚ K → ∏ᵢ L_{p,i}` bijective), with `ι p i : K̄ → L̄_{p,i}` over `K`.
-Let `y = (y_v)_v` be a family of classes `y_v ∈ H¹(K_v, M)`, over the places `v` above `S`. If
-`Σ_v inv_v(y_v ⌣ loc_v z) = 0` for every `z ∈ H¹(G_{K,S}, M^D)`, then `y` is the localization
-of a class of `H¹(G_{K,S}, M)`. Here `loc_v` is restriction along the decomposition map
-`decompHomS (ι p i)` (`locS`), and `⌣ : H¹(K_v, M) × H¹(K_v, M^D) → H²(K_v, μ)` is the cup
-product of the evaluation pairing `M × M^D → μ` (`cartierPairing`). In the Poitou–Tate sequence
-`H¹(G_S, M) → P¹ → H¹(G_S, M^D)^*` this is the inclusion of the kernel of the second map in the
-image of the first; the other inclusion is global reciprocity, and is not stated. The archimedean
-places contribute nothing, as `M` has odd order.
-
-How `inv_v` is specified. It is replaced by an injective homomorphism
-`j p i : H²(L_{p,i}, μ_{#M}) → K̄ˣ`; `j = θ ∘ inv_v` for one embedding `θ : (1/#M)ℤ/ℤ → K̄ˣ` is a
-choice, and sign conventions for the cup product are absorbed into `j`.
-
-J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I: Theorem 4.10
-and the exact sequence stated after it, p. 57, with `P^r_S(K, M)` as defined before Lemma 4.8,
-p. 55, and the map `P¹ → H¹(G_S, M^D)^*` dual to the localization under local duality
-(Corollary 2.3). Also J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of Number Fields*,
-2nd ed., Springer, 2008, (8.6.10).
-
-Planned proof (from pieces A, B and C above): the `Ext_{G_S}(M^D, -)` sequence contains
-`Ext¹(M^D, E_S) → Ext¹(M^D, J_S) → Ext¹(M^D, C_S)`, that is, `H¹(G_S, M) → P¹ → H¹(G_S, M^D)^*`.
-The first map is the localization by C. The second is the cup product formula by A and the sum
-formula for the invariants in B. Searched Mathlib, TauCeti, openai/math and ClassFieldTheory: no
-dependency has Poitou–Tate duality; the project's local invariant `inv`
-(`Standard/LocalInvariant.lean`) is for nonarchimedean local fields with their topology, not for
-the `L_{p,i}` here. -/
-theorem exists_poitouTate_exact_one (S : Finset ℕ)
-    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
-    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
-    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M))
-    (I : S.filter Nat.Prime → Type) [∀ p, Fintype (I p)] (Lw : ∀ p, I p → Type)
-    [∀ p i, Field (Lw p i)] [∀ p i, CharZero (Lw p i)] [∀ p i, Algebra K (Lw p i)]
-    [∀ (p : S.filter Nat.Prime) i, Algebra ℚ_[p] (Lw p i)]
-    [∀ (p : S.filter Nat.Prime) i, FiniteDimensional ℚ_[p] (Lw p i)]
-    (hL : ∀ p : S.filter Nat.Prime, Function.Bijective (AlgHom.pi fun i ↦
-      Algebra.TensorProduct.productMap (algebraMap ℚ_[p] (Lw p i)).toRatAlgHom
-        (algebraMap K (Lw p i)).toRatAlgHom))
-    (ι : ∀ p i, Kb →ₐ[K] AlgebraicClosure (Lw p i)) :
-    ∃ j : ∀ p i, HMu[p, i] →+ Additive Kbˣ, (∀ p i, Function.Injective (j p i)) ∧
-      ∀ y : ∀ p i, HL[1, p, i],
-        (∀ z : HG[1, MD], ∑ p, ∑ i, j p i (PL[p, i].cup 1 1 (y p i) (LOC[1, MD, p, i] z)) = 0) →
-        ∃ x : HG[1, M], ∀ p i, LOC[1, M, p, i] x = y p i := by
   sorry
 
 end Sequence
