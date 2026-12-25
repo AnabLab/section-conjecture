@@ -21,7 +21,7 @@ the cochain chases that `Foundations/RationalCornerShift.lean` needs.
 * `exists_d_eq_cupCochain`: the dimension shift commutes with the cup product by a cocycle of
   degree two.
 * `cochainsMap_comm`: maps of coefficients over a group homomorphism commute on cochains.
-* `pairingHom`, `invQMap`: maps of coefficients used with these.
+* `pairingHom`: pairing with a vector fixed by the image of `j`, as a map of coefficients.
 * `exists_continuousLinearMap_eq_one`: a continuous functional that is `1` on a vector `m₀` and
   vanishes on the range of a map `T` of Banach spaces whose range and `m₀` span, by the open
   mapping theorem; hence a map `ψ` of representations from a line into the target of such a `T`,
@@ -312,28 +312,6 @@ def pairingHom {G N : Type} [Group G] [Group N] (j : N →* G) {B X Z : TopRep.{
 theorem pairingHom_apply {G N : Type} [Group G] [Group N] (j : N →* G) {B X Z : TopRep.{0} k G}
     (P : TopPairing B X Z) (b : B.V) (hb : ∀ n, B.ρ (j n) b = b) (x : X.V) :
     (pairingHom j P b hb).hom x = P.bil b x :=
-  rfl
-
-variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  {Q : Type} [Group Q] [TopologicalSpace Q] [IsTopologicalGroup Q]
-  (f : G →ₜ* Q) (hf : Function.Surjective f)
-
-/-- The map of the invariants of `ker f` induced by a map of representations of `G`, as a map of
-representations of `Q`. -/
-noncomputable def invQMap {X Y : TopRep.{0} k G} (g : X ⟶ Y) : invQ f hf X ⟶ invQ f hf Y :=
-  TopRep.ofHom
-    { toContinuousLinearMap := (g.hom.restrict (f : G →* Q).ker.subtype).mapInvariants
-      isIntertwining' q := by
-        obtain ⟨x, rfl⟩ := hf q
-        ext v
-        change g.hom ((invRep f hf X (f x) v : _) : X.V) = ((invRep f hf Y (f x) _ : _) : Y.V)
-        rw [invRep_apply, invRep_apply, TopRep.hom_comm_apply]
-        rfl }
-
-omit [IsTopologicalGroup G] [IsTopologicalGroup Q] in
-/-- `invQMap f hf g` is `g` on the invariants of `ker f`. -/
-theorem invQMap_apply {X Y : TopRep.{0} k G} (g : X ⟶ Y) (v : (invQ f hf X).V) :
-    ((invQMap f hf g).hom v : Y.V) = g.hom (v : X.V) :=
   rfl
 
 end Maps

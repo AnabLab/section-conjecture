@@ -1,5 +1,6 @@
 import SectionConjecture.Foundations.CochainShift
 import SectionConjecture.Foundations.RationalCupShift
+import SectionConjecture.Standard.HochschildSerreEdgeRational.Comparison
 import SectionConjecture.Standard.InflationRestrictionTwo
 import TauCeti.RepresentationTheory.Homological.ContCohomology.DegreeZero
 
