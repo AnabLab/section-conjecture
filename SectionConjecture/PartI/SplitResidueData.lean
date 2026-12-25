@@ -76,8 +76,10 @@ Proof (the steps of the plan on #1977):
 
 For rows that are not selected the statement is vacuous.
 
-This needs further decomposition: into (b), (b′), (c) and the function fields of the fibre
-product `D_χ ×_X Y_n`. -/
+This needs further decomposition: into (b), (b′), (c), the function fields of the fibre
+product `D_χ ×_X Y_n`, and D4's input `het`: an étale generator of `F_{D_{χ,n},E}/F_{D_χ,E}` at
+each `w ∩ F_{D_χ,E}`, from the base change of `𝒴_n → 𝒳` to `O_E` (a finite étale algebra is
+locally standard étale). -/
 theorem exists_residueValuations_of_isPullback (K : IntermediateField k ℂ_[p])
     [FiniteDimensional k K] {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) (z : X.Point K)
     (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (hp : 2 * (ofTC 𝒥.J).dimNat < p)
