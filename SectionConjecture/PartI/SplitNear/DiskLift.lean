@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.BoundedDifferent
 import SectionConjecture.PartI.SplitLocalStatements
+import SectionConjecture.PartI.SplitNear.EtaleLift
 import SectionConjecture.Standard.MultiplicativeTate
 
 /-!
@@ -271,7 +272,7 @@ lifts along the étale `τ` to `δ' : Spec R → 𝒴` with closed point `r`; pu
 value of `δ'` at `w = c` and the extension of `P` are `O_{ℂ_p}`-points of `𝒴` over the same point
 of `𝒴'`, with the same reduction `r`. They agree since `τ` is unramified.
 
-This needs further decomposition. -/
+Proof: from `exists_powerSeries_lift_of_etale` (`SplitNear/EtaleLift.lean`). -/
 theorem exists_disk_lift_of_etale [Etale τ.left] (E : IntermediateField k ℂ_[p])
     (hE : FiniteDimensional k E) [Algebra E D] [Algebra k D] [IsScalarTower k E D]
     (i : PowerSeries (intSubring p E) →+* D) (hiC : ∀ a, i (PowerSeries.C a) = algebraMap E D a)
@@ -286,7 +287,47 @@ theorem exists_disk_lift_of_etale [Etale τ.left] (E : IntermediateField k ℂ_[
       Spec.map (CommRingCat.ofHom i) ≫ δ' = y'.left ≫ 𝒴.generic.inv.left ≫ pullback.fst _ _ ∧
       y' ≫ 𝒴.generic.inv ≫ (genericFibre _).map τ ≫ 𝒴'.generic.hom = y ∧
       SAV.specMap (e₁.restrictScalars k) ≫ y' = SAV.specMap K'.val ≫ P := by
-  sorry
+  -- `P` over `E` extends to `a : Spec O_E → 𝒴`
+  have hPE : (Spec.map (CommRingCat.ofHom (IntermediateField.inclusion hKE).toRingHom) ≫
+      𝒴.toModel P) ≫ 𝒴.sch.hom = Spec.map (CommRingCat.ofHom
+        ((algebraMap k E).comp (algebraMap (placeSubring p (algebraMap k ℂ_[p])) k))) := by
+    rw [Category.assoc, 𝒴.toModel_comp_hom, specMap_ofHom_comp]
+    rfl
+  obtain ⟨a, -, ha⟩ := exists_lift_of_valuationSubring 𝒴.sch (comap_intSubring p E) _ hPE
+  -- the evaluation `ε : R → O_{ℂ_p}` at `w = c`
+  set ε := evalInt p i e₁ he₁'
+  have hε := residue_evalInt p i hiC e₁ he₁' (by rw [he₁]; exact hc)
+  have hιE : (algebraMap (PadicComplexInt p) ℂ_[p]).comp
+      (LocalCover.intSubringToPadicComplexInt p E) =
+        E.val.toRingHom.comp (algebraMap (intSubring p E) E) := rfl
+  -- the values of `δ` and of `τ ∘ a` over `O_{ℂ_p}` agree
+  have hval : Spec.map (CommRingCat.ofHom (algebraMap (PadicComplexInt p) ℂ_[p])) ≫
+      Spec.map (CommRingCat.ofHom ε) = Spec.map (CommRingCat.ofHom e₁.toRingHom) ≫
+        Spec.map (CommRingCat.ofHom i) :=
+    specMap_ofHom_comp_eq (algebraMap_comp_evalInt p i e₁ he₁')
+  have h : Spec.map (CommRingCat.ofHom ε) ≫ δ =
+      Spec.map (CommRingCat.ofHom (LocalCover.intSubringToPadicComplexInt p E)) ≫ a ≫ τ.left := by
+    apply hom_ext_of_valuationSubring 𝒴'.sch.hom (PadicComplexInt p)
+    rw [reassoc_of% hval, hδ, specMap_ofHom_comp_eq_assoc hιE, reassoc_of% ha,
+      specMap_ofHom_comp_assoc]
+    change 𝒴'.toModel (SAV.specMap (e₁.restrictScalars k) ≫ y) =
+      𝒴.toModel (SAV.specMap K'.val ≫ P) ≫ τ.left
+    rw [hP, 𝒴'.toModel_specMap, SmoothProjCurve.GoodModel.toModel_map, 𝒴.toModel_specMap,
+      Category.assoc]
+  -- the lift of the disk
+  obtain ⟨δ', hδ'τ, hδ'ε⟩ := exists_powerSeries_lift_of_etale p τ.left E hE ε hε δ a h
+  have hg : (Spec.map (CommRingCat.ofHom i) ≫ δ') ≫ 𝒴.sch.hom = Spec.map (CommRingCat.ofHom
+      ((algebraMap k D).comp (algebraMap (placeSubring p (algebraMap k ℂ_[p])) k))) := by
+    rw [Category.assoc, ← Over.w τ, reassoc_of% hδ'τ, reassoc_of% hδ]
+    exact 𝒴'.toModel_comp_hom y
+  obtain ⟨y', hy'⟩ := 𝒴.exists_toModel_eq _ hg
+  refine ⟨y', δ', hy'.symm, 𝒴'.toModel_injective ?_, 𝒴.toModel_injective ?_⟩
+  · rw [SmoothProjCurve.GoodModel.toModel_map, hy', Category.assoc, hδ'τ]
+    exact hδ
+  · rw [𝒴.toModel_specMap, 𝒴.toModel_specMap, hy']
+    change Spec.map (CommRingCat.ofHom e₁.toRingHom) ≫ Spec.map (CommRingCat.ofHom i) ≫ δ' = _
+    rw [← reassoc_of% hval, hδ'ε, specMap_ofHom_comp_eq_assoc hιE, ha, specMap_ofHom_comp_assoc]
+    rfl
 
 /-- **The value at `w = 0` is defined over `K'_0`** (splitlocal.tex l.266–269; `K'_0` is the
 maximal unramified subextension of `K'/k`, l.217). Let `τ : 𝒴 → 𝒴'` be an étale morphism of good
@@ -302,7 +343,8 @@ Proof in the draft: the closed point of the extension of `y'` is the reduction `
 its generic point is `Q`. The values at `w = 0` of the two extensions are `O_{ℂ_p}`-points of `𝒴`
 over the same point of `𝒴'`, with the same reduction `r`, so they agree since `τ` is unramified.
 
-This needs further decomposition. -/
+Proof: from `exists_lift_of_etale_of_residue` and
+`CpExt.range_residueFieldToCp_subset_maxUnramified` (`SplitNear/EtaleLift.lean`). -/
 theorem exists_value_zero_of_etale [Etale τ.left] (E : IntermediateField k ℂ_[p])
     [Algebra E D] [Algebra k D] [IsScalarTower k E D]
     (i : PowerSeries (intSubring p E) →+* D) (hiC : ∀ a, i (PowerSeries.C a) = algebraMap E D a)
@@ -318,7 +360,79 @@ theorem exists_value_zero_of_etale [Etale τ.left] (E : IntermediateField k ℂ_
     ∃ Q : SAV.spec k (maxUnramified p k K') ⟶ Y.toOver,
       Q ≫ 𝒴.generic.inv ≫ (genericFibre _).map τ ≫ 𝒴'.generic.hom = q ∧
       SAV.specMap (e₀.restrictScalars k) ≫ y' = SAV.specMap (maxUnramified p k K').val ≫ Q := by
-  sorry
+  have hle : maxUnramified p k K' ≤ K' :=
+    IntermediateField.adjoin_le_iff.mpr Set.inter_subset_left
+  have hK₀ : FiniteDimensional k (maxUnramified p k K') :=
+    FiniteDimensional.of_injective (IntermediateField.inclusion hle).toLinearMap
+      fun x y h => by ext; exact congrArg (fun w : K' => (w : ℂ_[p])) h
+  -- `P` extends to `a : Spec O_{K'} → 𝒴`, and `q` to `qt : Spec O_{K'_0} → 𝒴'`
+  obtain ⟨a, -, ha⟩ :=
+    exists_lift_of_valuationSubring 𝒴.sch (comap_intSubring p K') _ (𝒴.toModel_comp_hom P)
+  obtain ⟨qt, hqt, hqt'⟩ := exists_lift_of_valuationSubring 𝒴'.sch
+    (comap_intSubring p (maxUnramified p k K')) _ (𝒴'.toModel_comp_hom q)
+  -- the evaluations `ε₀, ε₁ : R → O_{ℂ_p}` at `w = 0` and `w = c`
+  set ε₀ := evalInt p i e₀ he₀'
+  set ε₁ := evalInt p i e₁ he₁'
+  have hε₀ := residue_evalInt p i hiC e₀ he₀' (by rw [he₀, norm_zero]; exact one_pos)
+  have hε₁ := residue_evalInt p i hiC e₁ he₁' (by rw [he₁]; exact hc)
+  have hval₀ : Spec.map (CommRingCat.ofHom (algebraMap (PadicComplexInt p) ℂ_[p])) ≫
+      Spec.map (CommRingCat.ofHom ε₀) = Spec.map (CommRingCat.ofHom e₀.toRingHom) ≫
+        Spec.map (CommRingCat.ofHom i) :=
+    specMap_ofHom_comp_eq (algebraMap_comp_evalInt p i e₀ he₀')
+  have hval₁ : Spec.map (CommRingCat.ofHom (algebraMap (PadicComplexInt p) ℂ_[p])) ≫
+      Spec.map (CommRingCat.ofHom ε₁) = Spec.map (CommRingCat.ofHom e₁.toRingHom) ≫
+        Spec.map (CommRingCat.ofHom i) :=
+    specMap_ofHom_comp_eq (algebraMap_comp_evalInt p i e₁ he₁')
+  have hι' : (algebraMap (PadicComplexInt p) ℂ_[p]).comp
+      (LocalCover.intSubringToPadicComplexInt p K') =
+        K'.val.toRingHom.comp (algebraMap (intSubring p K') K') := rfl
+  have hι₀ : (algebraMap (PadicComplexInt p) ℂ_[p]).comp
+      (LocalCover.intSubringToPadicComplexInt p (maxUnramified p k K')) =
+        (maxUnramified p k K').val.toRingHom.comp
+          (algebraMap (intSubring p (maxUnramified p k K')) (maxUnramified p k K')) := rfl
+  have hδ'' : Spec.map (CommRingCat.ofHom i) ≫ δ' = 𝒴.toModel y' := hδ'
+  -- `y'(c) = P` over `O_{ℂ_p}`
+  have h1 : Spec.map (CommRingCat.ofHom ε₁) ≫ δ' =
+      Spec.map (CommRingCat.ofHom (LocalCover.intSubringToPadicComplexInt p K')) ≫ a := by
+    apply hom_ext_of_valuationSubring 𝒴.sch.hom (PadicComplexInt p)
+    rw [reassoc_of% hval₁, hδ'', specMap_ofHom_comp_eq_assoc hι', ha]
+    change 𝒴.toModel (SAV.specMap (e₁.restrictScalars k) ≫ y') =
+      𝒴.toModel (SAV.specMap K'.val ≫ P)
+    rw [hP]
+  -- `f(y'(0)) = q` over `O_{ℂ_p}`
+  have h0 : (Spec.map (CommRingCat.ofHom ε₀) ≫ δ') ≫ τ.left =
+      Spec.map (CommRingCat.ofHom
+        (LocalCover.intSubringToPadicComplexInt p (maxUnramified p k K'))) ≫ qt := by
+    rw [Category.assoc]
+    apply hom_ext_of_valuationSubring 𝒴'.sch.hom (PadicComplexInt p)
+    rw [reassoc_of% hval₀, reassoc_of% hδ'', ← SmoothProjCurve.GoodModel.toModel_map,
+      specMap_ofHom_comp_eq_assoc hι₀, hqt']
+    change 𝒴'.toModel (SAV.specMap (e₀.restrictScalars k) ≫ y' ≫ 𝒴.generic.inv ≫
+      (genericFibre _).map τ ≫ 𝒴'.generic.hom) =
+        𝒴'.toModel (SAV.specMap (maxUnramified p k K').val ≫ q)
+    rw [hq]
+  -- `y'(0)` and `y'(c)` have the same reduction
+  have hred : Spec.map (CommRingCat.ofHom (IsLocalRing.residue _)) ≫
+      Spec.map (CommRingCat.ofHom ε₀) ≫ δ' = Spec.map (CommRingCat.ofHom (IsLocalRing.residue _)) ≫
+        Spec.map (CommRingCat.ofHom (LocalCover.intSubringToPadicComplexInt p K')) ≫ a := by
+    rw [← h1, specMap_ofHom_comp_eq_assoc (RingHom.ext fun r => (hε₀ r).trans (hε₁ r).symm :
+      (IsLocalRing.residue (PadicComplexInt p)).comp ε₀ =
+        (IsLocalRing.residue (PadicComplexInt p)).comp ε₁)]
+  -- the lift over `O_{K'_0}` and its generic point `Q`
+  obtain ⟨Qt, hQtτ, hQt⟩ := exists_lift_of_etale_of_residue p τ.left hK₀
+    (range_residueFieldToCp_subset_maxUnramified p K' hK') _ a hred qt h0
+  have hgQ : (Spec.map (CommRingCat.ofHom
+      (algebraMap (intSubring p (maxUnramified p k K')) (maxUnramified p k K'))) ≫ Qt) ≫
+        𝒴.sch.hom = Spec.map (CommRingCat.ofHom ((algebraMap k (maxUnramified p k K')).comp
+          (algebraMap (placeSubring p (algebraMap k ℂ_[p])) k))) := by
+    rw [Category.assoc, ← Over.w τ, reassoc_of% hQtτ, hqt, specMap_ofHom_comp,
+      algebraMap_comp_integralMap]
+  obtain ⟨Q, hQ⟩ := 𝒴.exists_toModel_eq _ hgQ
+  refine ⟨Q, 𝒴'.toModel_injective ?_, 𝒴.toModel_injective ?_⟩
+  · rw [SmoothProjCurve.GoodModel.toModel_map, hQ, Category.assoc, hQtτ, hqt']
+  · rw [𝒴.toModel_specMap, 𝒴.toModel_specMap, hQ, ← hδ'']
+    change Spec.map (CommRingCat.ofHom e₀.toRingHom) ≫ Spec.map (CommRingCat.ofHom i) ≫ δ' = _
+    rw [← reassoc_of% hval₀, hQt, specMap_ofHom_comp_eq_assoc hι₀]
 
 end Lift
 
