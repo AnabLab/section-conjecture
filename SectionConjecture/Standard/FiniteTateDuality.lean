@@ -6,9 +6,17 @@ import Mathlib.NumberTheory.Padics.LocalField
 /-!
 # Finite local Tate duality and the exponent of local cohomology
 
-At a finite level the dual group of `H²(G_L, A[p^n])` is the group of rational points
-of `Aᵛ[p^n]`. A single integer kills these groups for every `n` by separation of local
-points by finite quotients. The detection theorem in `TateModuleH2` then applies.
+* One integer kills the rational `p`-primary torsion of an abelian variety over a local field
+  (`exists_nsmul_eq_zero_local_torsion`), by separation of local points by finite quotients.
+* **Duality against the Cartier dual**
+  (`nonempty_continuousCohomology_two_addEquiv_equivariantHom`): for a finite discrete
+  `G_L`-module `M` killed by `n`, `H²(G_L, M)` is the character group of the `G_L`-equivariant
+  homomorphisms `M → μ_n`. This is finite local duality
+  (`nonempty_continuousCohomology_two_addEquiv`) for the evaluation pairing with TauCeti's internal
+  hom `Hom(M, μ_n)`, so no dual abelian variety is needed for `M = A[p^n]`.
+
+`Standard/TateDuality.lean` combines these with a Tate form of `A` to bound `H²(G_L, A[p^n])`
+uniformly in `n` (`LocalTate.exists_nsmul_eq_zero_and_card_le_H2_levelZ`).
 -/
 
 open TauCeti SAV ContCohomology
@@ -63,54 +71,119 @@ theorem exists_nsmul_eq_zero_local_torsion {k : Type} [Field k] [CharZero k] (A 
   exact exists_nsmul_eq_zero_of_finite_kernel p
     (AV.Local.eq_zero_of_forall_nsmul_nonarchimedean_local_field (G := A))
 
-/-- **Standard result.** Finite local Tate duality for the torsion of an abelian variety.
-There is a dual abelian variety `D` of `A` over `k` such that over each nonarchimedean
-local extension `L` of characteristic zero, `H²(G_L, A[p^n])` is the character group
-of `D(L)[p^n]`. There is no restriction on the residue characteristic.
+/-! ### Duality against the Cartier dual -/
 
-J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., I, Corollary 2.3, applied to the
-finite Galois module `A[p^n]`. Its Cartier dual is `D[p^n]` by the dual isogeny theorem
-(Milne, *Abelian Varieties*, course notes, Theorem 9.1 and §13).
+section CartierDual
 
-Searched Mathlib, TauCeti and openai/math. TauCeti's `dualityMap2` and dimension shifting
-require duality on coinduced modules. The scheme-theoretic Weil pairing in openai/math
-does not supply this local cohomological duality. -/
-theorem exists_dual_finite_tate_H2 {k : Type} [Field k] [CharZero k] (A : AbVar k) :
-    ∃ D : AbVar k, ∀ (L : Type) [Field L] [Algebra k L] [ValuativeRel L] [TopologicalSpace L]
-      [IsNonarchimedeanLocalField L] [CharZero L] (p : ℕ) [Fact p.Prime] (n : ℕ),
-      Nonempty (continuousCohomology 2 (TateLevels.levelZ A L p n) ≃+
-        (TateModuleLevel p (D.Point L) n →+ AddCircle (1 : ℚ))) := by
-  obtain ⟨D, hD⟩ := exists_dual_topPairing_levelZ A
-  refine ⟨D, fun L _ _ _ _ _ _ p _ n ↦ ?_⟩
-  obtain ⟨β, hl, hr⟩ := hD L p n
-  have : NeZero ((p ^ n : ℕ) : L) :=
-    ⟨Nat.cast_ne_zero.2 (pow_ne_zero n (Fact.out : p.Prime).ne_zero)⟩
-  obtain ⟨e⟩ := nonempty_continuousCohomology_two_addEquiv
-    (TateLevels.isSmoothDiscrete_levelZ A L p n) (TateLevels.isSmoothDiscrete_levelZ D L p n)
-    β hl hr
-  obtain ⟨d⟩ := TateLevels.nonempty_continuousCohomology_zero_levelZ_addEquiv D L p n
-  exact ⟨e.trans d.addMonoidHomCongrLeft⟩
+attribute [local instance] TopRep.distribMulAction
 
-/-- A common annihilator for local cohomology in degree two, obtained at finite levels
-and then applied to the Tate module. -/
-theorem exists_annihilator_tateRep_H2 {k : Type} [Field k] [CharZero k] (A : AbVar k)
-    (L : Type) [Field L] [Algebra k L] [ValuativeRel L] [TopologicalSpace L]
-    [IsNonarchimedeanLocalField L] [CharZero L] (p : ℕ) [Fact p.Prime] :
-    ∃ m : ℕ, m ≠ 0 ∧ ∀ x : continuousCohomology 2 (tateRep A L p), m • x = 0 := by
-  obtain ⟨D, hD⟩ := exists_dual_finite_tate_H2 A
-  obtain ⟨m, hm, h⟩ := exists_nsmul_eq_zero_local_torsion D L p
-  refine ⟨m, hm, fun x ↦ ?_⟩
-  apply (restrictScalarsIntEquiv (tateRep A L p) 2).symm.injective
-  rw [map_zero, map_nsmul]
-  apply TateLevels.eq_zero_of_forall_proj_eq_zero A L p
-  intro n
-  obtain ⟨e⟩ := hD L p n
-  apply e.injective
-  rw [map_zero, map_nsmul, map_nsmul]
-  ext t
-  rw [AddMonoidHom.nsmul_apply, ← map_nsmul]
-  have ht : m • t = 0 := Subtype.ext (h n t.val (AddSubgroup.torsionBy.nsmul_iff.mp t.property))
-  rw [ht, map_zero]
-  rfl
+variable {L : Type} [Field L]
+
+/-- `μ_n(L̄)` is a smooth discrete `G_L`-module: `σ ↦ σ ζ` is locally constant on `G_L`. -/
+theorem isSmoothDiscrete_muRep (n : ℕ) : IsSmoothDiscrete ℤ (muRep L n) where
+  discreteTopology := inferInstanceAs (DiscreteTopology (MuCoeff L n))
+  stabilizer_isOpen ζ := by
+    let v : MuCoeff L n → AlgebraicClosure L := fun z ↦
+      (((Additive.toMul z : rootsOfUnity n (AlgebraicClosure L)) : (AlgebraicClosure L)ˣ) :
+        AlgebraicClosure L)
+    have hv : Function.Injective v := fun z z' h ↦
+      Additive.toMul.injective (Subtype.ext (Units.ext h))
+    have hc : IsLocallyConstant fun σ : Field.absoluteGaloisGroup L ↦ (muRep L n).ρ σ ζ :=
+      IsLocallyConstant.desc _ v ((IsLocallyConstant.iff_eventually_eq _).2 fun τ ↦
+        eventually_apply_eq τ (v ζ)) hv
+    exact hc.isOpen_fiber ζ
+
+/-- `μ_n(L̄)` is cyclic of order `n` when `n ≠ 0` in `L`. -/
+theorem nonempty_muCoeff_addEquiv_zmod (n : ℕ) [NeZero (n : L)] :
+    Nonempty (MuCoeff L n ≃+ ZMod n) := by
+  have : NeZero (n : AlgebraicClosure L) := ⟨by
+    rw [← map_natCast (algebraMap L (AlgebraicClosure L))]
+    exact (map_ne_zero _).2 (NeZero.ne _)⟩
+  have hcard : Nat.card (MuCoeff L n) = Nat.card (ZMod n) := by
+    have : NeZero n := ⟨fun h ↦ NeZero.ne (n : L) (by rw [h, Nat.cast_zero])⟩
+    rw [Nat.card_zmod]
+    exact HasEnoughRootsOfUnity.natCard_rootsOfUnity (AlgebraicClosure L) n
+  have : IsAddCyclic (MuCoeff L n) := isAddCyclic_additive_iff.2 inferInstance
+  exact ⟨addEquivOfAddCyclicCardEq hcard⟩
+
+variable [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [CharZero L]
+
+/-- The `G_L`-equivariant homomorphisms `X → μ_n`, the `G_L`-invariants of the Cartier dual
+`Hom(X, μ_n)` of `X`. -/
+def equivariantHom (X : TopRep.{0} ℤ (Field.absoluteGaloisGroup L)) (n : ℕ) :
+    AddSubgroup (X.V →+ (muRep L n).V) where
+  carrier := {φ | ∀ g x, φ (X.ρ g x) = (muRep L n).ρ g (φ x)}
+  add_mem' {φ ψ} hφ hψ g x := by
+    simp only [Set.mem_ofPred_eq, AddMonoidHom.add_apply] at hφ hψ ⊢
+    rw [hφ, hψ, map_add]
+  zero_mem' g x := by simp
+  neg_mem' {φ} hφ g x := by
+    simp only [Set.mem_ofPred_eq, AddMonoidHom.neg_apply] at hφ ⊢
+    rw [hφ, map_neg]
+
+/-- **Standard result.** Local duality in degree two against the Cartier dual. For a finite
+discrete `G_L`-module `M` killed by `n`, with `n ≠ 0` in `L`, the group `H²(G_L, M)` is the
+character group of the group of `G_L`-equivariant homomorphisms `M → μ_n`, that is, of
+`H⁰(G_L, Hom(M, μ_n))`. J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., I, Corollary 2.3.
+
+This is `nonempty_continuousCohomology_two_addEquiv` for the evaluation pairing
+`M × Hom(M, μ_n) → μ_n`, with TauCeti's internal hom as the Cartier dual. The pairing is
+nondegenerate on both sides because characters with values in `μ_n ≅ ℤ/n` separate the points
+of `M` (`TauCeti.exists_addMonoidHom_zmod_apply_ne_zero`). -/
+theorem nonempty_continuousCohomology_two_addEquiv_equivariantHom {n : ℕ} [NeZero (n : L)]
+    (M : Type) [AddCommGroup M] [DistribMulAction (Field.absoluteGaloisGroup L) M]
+    [TopologicalSpace M] [DiscreteTopology M] [ContinuousSMul (Field.absoluteGaloisGroup L) M]
+    [Finite M] (hn : ∀ x : M, n • x = 0) :
+    Nonempty (continuousCohomology 2 (ofDiscreteModule ℤ (Field.absoluteGaloisGroup L) M) ≃+
+      (equivariantHom (ofDiscreteModule ℤ (Field.absoluteGaloisGroup L) M) n →+
+        AddCircle (1 : ℚ))) := by
+  let G := Field.absoluteGaloisGroup L
+  let X := ofDiscreteModule ℤ G M
+  have hX : IsSmoothDiscrete ℤ X :=
+    (isSmoothDiscrete_iff_continuousSMul X).2 (inferInstanceAs (ContinuousSMul G M))
+  have : Finite X := inferInstanceAs (Finite M)
+  have := (isSmoothDiscrete_muRep (L := L) n).discreteTopology
+  have : ContinuousSMul G (muRep L n).V :=
+    (isSmoothDiscrete_iff_continuousSMul _).1 (isSmoothDiscrete_muRep n)
+  have : NeZero n := ⟨fun h ↦ NeZero.ne (n : L) (by rw [h, Nat.cast_zero])⟩
+  obtain ⟨eμ⟩ := nonempty_muCoeff_addEquiv_zmod (L := L) n
+  have : Finite (muRep L n).V := Finite.of_equiv _ eμ.symm.toEquiv
+  let D := InternalHom G M (muRep L n).V
+  let M' := ofDiscreteModule ℤ G D
+  have hM' : IsSmoothDiscrete ℤ M' :=
+    (isSmoothDiscrete_iff_continuousSMul M').2 (inferInstanceAs (ContinuousSMul G D))
+  have : Finite M' := inferInstanceAs (Finite D)
+  let β : TopPairing X M' (muRep L n) :=
+    { bil := LinearMap.mk₂ ℤ (fun (x : M) (φ : D) ↦ φ.toAddMonoidHom x)
+        (fun x x' φ ↦ map_add _ x x') (fun c x φ ↦ map_zsmul _ c x)
+        (fun x φ φ' ↦ rfl) (fun c x φ ↦ rfl)
+      cont := continuous_of_discreteTopology
+      equivariant g x φ := by
+        change (g • φ : D).toAddMonoidHom (g • x) = g • φ.toAddMonoidHom x
+        exact InternalHom.evalPairing_equivariant g φ x }
+  have hl : ∀ x, (∀ φ, β.bil x φ = 0) → x = 0 := by
+    intro x hx
+    by_contra hne
+    obtain ⟨f, hf⟩ := exists_addMonoidHom_zmod_apply_ne_zero hn hne
+    refine hf ((AddEquiv.map_eq_zero_iff eμ.symm).1 ?_)
+    exact hx (InternalHom.of G (eμ.symm.toAddMonoidHom.comp f))
+  have hr : ∀ φ, (∀ x, β.bil x φ = 0) → φ = 0 := fun φ hφ ↦
+    InternalHom.ext (AddMonoidHom.ext fun x ↦ hφ x)
+  obtain ⟨e⟩ := nonempty_continuousCohomology_two_addEquiv hX hM' β hl hr
+  let e₀ : continuousCohomology 0 M' ≃+ M'.ρ.invariants :=
+    AddEquiv.ofBijective (ContinuousCohomology.zeroIso M').hom.hom.toLinearMap.toAddMonoidHom
+      (CategoryTheory.ConcreteCategory.bijective_of_isIso (ContinuousCohomology.zeroIso M').hom)
+  let e₁ : M'.ρ.invariants ≃+ equivariantHom X n :=
+    { toFun φ := ⟨(φ.1 : D).toAddMonoidHom, fun g x ↦ by
+        have h : (g • (φ.1 : D) : D) = φ.1 := φ.2 g
+        exact InternalHom.smul_eq_self_iff.1 h x⟩
+      invFun ψ := ⟨InternalHom.of G ψ.1, fun g ↦
+        (InternalHom.smul_eq_self_iff (φ := InternalHom.of G ψ.1)).2 fun x ↦ ψ.2 g x⟩
+      left_inv _ := rfl
+      right_inv _ := rfl
+      map_add' _ _ := rfl }
+  exact ⟨e.trans (e₀.trans e₁).addMonoidHomCongrLeft⟩
+
+end CartierDual
 
 end SectionConjecture.Standard

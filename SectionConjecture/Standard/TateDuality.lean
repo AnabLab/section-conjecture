@@ -3,6 +3,7 @@ import SectionConjecture.Standard.KummerLocalization
 import SectionConjecture.Standard.CocycleRepresentatives
 import SectionConjecture.Standard.LocalInvariant
 import SectionConjecture.Standard.FiniteTateDuality
+import SectionConjecture.Standard.TateFormAlgClosed
 import SectionConjecture.Standard.TateModuleH1
 import SectionConjecture.Standard.TateProjection
 import SectionConjecture.Standard.SectionCokernel
@@ -425,6 +426,67 @@ end CycloDetection
 
 /-! ### Local Tate duality -/
 
+section TateForm
+
+section Continuity
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- **A `ℤ_p`-bilinear map of Tate modules is jointly continuous**: modulo `p^n` it depends only on
+the arguments modulo `p^n`, because the kernel of `T_pM → M[p^n]` is `p^n T_pM`
+(`TateModule.proj_eq_zero_iff`). -/
+theorem TateModule.continuous_bilinear {M N P : Type*} [AddCommGroup M] [AddCommGroup N]
+    [AddCommGroup P] (f : TateModule p M →ₗ[ℤ_[p]] TateModule p N →ₗ[ℤ_[p]] TateModule p P) :
+    Continuous fun q : TateModule p M × TateModule p N ↦ f q.1 q.2 := by
+  refine TateModule.continuous_iff.2 fun n ↦ (IsLocallyConstant.iff_eventually_eq _).2 fun q₀ ↦ ?_
+  have h₁ := (continuous_fst.tendsto q₀).eventually ((IsLocallyConstant.iff_eventually_eq _).1
+    (TateModule.isLocallyConstant_proj (p := p) (A := M) n) q₀.1)
+  have h₂ := (continuous_snd.tendsto q₀).eventually ((IsLocallyConstant.iff_eventually_eq _).1
+    (TateModule.isLocallyConstant_proj (p := p) (A := N) n) q₀.2)
+  filter_upwards [h₁, h₂] with q hq₁ hq₂
+  obtain ⟨u, hu⟩ := (TateModule.proj_eq_zero_iff n (q.1 - q₀.1)).1 (by rw [map_sub, hq₁, sub_self])
+  obtain ⟨v, hv⟩ := (TateModule.proj_eq_zero_iff n (q.2 - q₀.2)).1 (by rw [map_sub, hq₂, sub_self])
+  set c := (p : ℤ_[p]) ^ n
+  have hf : f q.1 q.2 = f q₀.1 q₀.2 + c • (f q₀.1 v + f u q.2) := by
+    rw [show q.1 = q₀.1 + c • u by rw [hu]; abel, show q.2 = q₀.2 + c • v by rw [hv]; abel]
+    simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_add]
+    abel
+  rw [hf, map_add, (TateModule.proj_eq_zero_iff n _).2 ⟨_, rfl⟩, add_zero]
+
+end Continuity
+
+variable {k : Type} [Field k] [CharZero k] (A : AbVar k) (L : Type) [Field L] [Algebra k L]
+  (p : ℕ) [Fact p.Prime]
+
+/-- **A nondegenerate equivariant pairing `T_pA × T_pA → ℤ_p(1)` over `L`**, from the Tate form
+of `A` over `L̄` (`hasTateForm_of_isAlgClosed`): `G_L` acts on `T_pA` through `Aut(L̄/k)`, and on
+`ℤ_p(1) ≅ ℤ_p` (`PadicTateTwist.nonempty_linearEquiv`) by the cyclotomic character, as on the
+values of the form. -/
+theorem exists_topPairing_tateRep :
+    ∃ e : TopPairing (tateRep A L p) (tateRep A L p) (cycloRep L p),
+      ∀ x, (∀ y, e.bil x y = 0) → x = 0 := by
+  obtain ⟨e, he, hnd⟩ := hasTateForm_of_isAlgClosed A (AlgebraicClosure L) p
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap k L).injective
+  have : CharZero (AlgebraicClosure L) :=
+    charZero_of_injective_algebraMap (algebraMap L (AlgebraicClosure L)).injective
+  obtain ⟨ψ⟩ := PadicTateTwist.nonempty_linearEquiv p (AlgebraicClosure L)
+  let bil : tateRep A L p →ₗ[ℤ_[p]] tateRep A L p →ₗ[ℤ_[p]] cycloRep L p :=
+    (LinearMap.flip e).compr₂ ψ.symm.toLinearMap
+  have hbil (σ : Field.absoluteGaloisGroup L) (x y : tateRep A L p) :
+      bil ((tateRep A L p).ρ σ x) ((tateRep A L p).ρ σ y) = (cycloRep L p).ρ σ (bil x y) := by
+    have h1 := PadicTateTwist.galoisRepresentation_apply_eq_smul (p := p) (F := L) σ
+      (ψ.symm (e y x))
+    have h2 := he (AlgEquiv.restrictScalars k σ) y x
+    change ψ.symm (e (TateModule.mapLinearMap (A.map ↑(AlgEquiv.restrictScalars k σ)) y)
+      (TateModule.mapLinearMap (A.map ↑(AlgEquiv.restrictScalars k σ)) x)) =
+        PadicTateTwist.galoisRepresentation σ (ψ.symm (e y x))
+    rw [h1, h2, ← smul_eq_mul, map_smul]
+    rfl
+  exact ⟨⟨bil, TateModule.continuous_bilinear bil, hbil⟩,
+    fun x hx ↦ hnd x fun y ↦ ψ.symm.injective ((hx y).trans (map_zero _).symm)⟩
+
+end TateForm
+
 section Local
 
 variable {k : Type} [Field k] [CharZero k] (A : AbVar k) (L : Type) [Field L] [Algebra k L]
@@ -461,15 +523,6 @@ theorem subsingleton_tateRep_H0 : Subsingleton (continuousCohomology 0 (tateRep 
   refine Subtype.ext (TateModule.ext fun n ↦ Subtype.ext ?_)
   change (TateModule.proj n v).val = 0
   rw [← hP, hzero, map_zero]
-
-/-- **Standard result.** `H²(G_L, T_pA)` is torsion. Finite local Tate duality (J. S. Milne,
-*Arithmetic Duality Theorems*, 2nd ed., I, Corollary 2.3) bounds the exponents at all levels by
-that of the rational `p`-primary torsion of the dual abelian variety. The finite-level projections
-detect classes by finiteness of local `H¹` with finite coefficients. -/
-theorem exists_nsmul_eq_zero_tateRep_H2 (x : continuousCohomology 2 (tateRep A L p)) :
-    ∃ m : ℕ, m ≠ 0 ∧ m • x = 0 := by
-  obtain ⟨m, hm, h⟩ := exists_annihilator_tateRep_H2 A L p
-  exact ⟨m, hm, h x⟩
 
 /-- **Standard result.** `H¹(G_L, T_pA)` is finitely generated over `ℤ_p` (Tate; Milne, *Arithmetic
 Duality Theorems*, I.2). No Lean proof: Mathlib, TauCeti and openai/math have no local Tate duality
@@ -976,6 +1029,215 @@ theorem quotPair_bil (n : ℕ) (a b : LevelPt A L p n) :
   rfl
 
 end Level
+
+/-! ### Uniform bounds for `H²(G_L, A[p^n])` -/
+
+section LevelH2
+
+variable {k : Type} [Field k] [CharZero k] (A : AbVar k) (L : Type) [Field L] [Algebra k L]
+  [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [CharZero L]
+  (p : ℕ) [Fact p.Prime]
+
+omit [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [CharZero L] in
+theorem finite_levelPt (n : ℕ) : Finite (LevelPt A L p n) := by
+  obtain ⟨r, hr⟩ := AV.tate_card A (AlgebraicClosure L) p
+  refine Nat.finite_of_card_ne_zero ?_
+  rw [show Nat.card (LevelPt A L p n) = (p ^ n) ^ r from hr n]
+  exact pow_ne_zero _ (pow_ne_zero _ (Fact.out : p.Prime).ne_zero)
+
+/-- **One integer kills the `G_L`-equivariant homomorphisms `A[p^n](L̄) → μ_{p^n}`, for every
+`n`.** Take a Tate form `e` (`exists_topPairing_tateRep`) and `N` killing the kernels of
+`e mod p^n` for all `n` (`exists_nsmul_eq_zero_of_mem_ker`). On the quotients by its kernels,
+`e mod p^n` is perfect (`quotPair`), so by counting (`natCard_addMonoidHom_of_addEquiv_zmod`)
+`N φ = e(·, b) mod p^n` for some `b ∈ A[p^n]`. Equivariance of `φ` puts `σ b - b` in the right
+kernel, so `N b` is fixed by `G_L`: it is an `L`-rational point, killed by the integer `m` of
+`exists_nsmul_eq_zero_local_torsion`. Hence `m N² φ = 0`. -/
+theorem exists_nsmul_eq_zero_of_equivariant :
+    ∃ m : ℕ, m ≠ 0 ∧ ∀ (n : ℕ) (φ : LevelPt A L p n →+ (muRep L (p ^ n)).V),
+      (∀ (g : Field.absoluteGaloisGroup L) (a : LevelPt A L p n),
+        φ (g • a) = (muRep L (p ^ n)).ρ g (φ a)) → m • φ = 0 := by
+  obtain ⟨e, he⟩ := exists_topPairing_tateRep A L p
+  obtain ⟨N, hN0, hN⟩ := exists_nsmul_eq_zero_of_mem_ker he
+  obtain ⟨m, hm0, hm⟩ := exists_nsmul_eq_zero_local_torsion A L p
+  refine ⟨m * N * N, mul_ne_zero (mul_ne_zero hm0 hN0) hN0, fun n φ hφ ↦ ?_⟩
+  let φ' : LevelPt A L p n →+ MuCoeff L (p ^ n) := φ
+  have := finite_levelPt A L p n
+  have : NeZero ((p ^ n : ℕ) : L) :=
+    ⟨Nat.cast_ne_zero.2 (pow_ne_zero n (Fact.out : p.Prime).ne_zero)⟩
+  have : NeZero (p ^ n) := ⟨pow_ne_zero n (Fact.out : p.Prime).ne_zero⟩
+  obtain ⟨eμ⟩ := nonempty_muCoeff_addEquiv_zmod (L := L) (p ^ n)
+  have : Finite (MuCoeff L (p ^ n)) := Finite.of_equiv _ eμ.symm.toEquiv
+  have : Finite (LevelPt A L p n ⧸ leftKer e n →+ MuCoeff L (p ^ n)) :=
+    Finite.of_injective _ DFunLike.coe_injective
+  have : Finite (LevelPt A L p n ⧸ rightKer e n →+ MuCoeff L (p ^ n)) :=
+    Finite.of_injective _ DFunLike.coe_injective
+  have hpn (a : LevelPt A L p n) : p ^ n • a = 0 := AddSubgroup.torsionBy.nsmul a
+  have hX (x : LevelPt A L p n ⧸ leftKer e n) : p ^ n • x = 0 := by
+    induction x using QuotientAddGroup.induction_on with
+    | H a => rw [← QuotientAddGroup.mk_nsmul, hpn, QuotientAddGroup.mk_zero]
+  have hY (y : LevelPt A L p n ⧸ rightKer e n) : p ^ n • y = 0 := by
+    induction y using QuotientAddGroup.induction_on with
+    | H b => rw [← QuotientAddGroup.mk_nsmul, hpn, QuotientAddGroup.mk_zero]
+  have hl : Function.Injective (quotPairHom e n) :=
+    (injective_iff_map_eq_zero _).2 fun x hx ↦ quotPair_left e n x fun y ↦ DFunLike.congr_fun hx y
+  have hr : Function.Injective (quotPairHom e n).flip :=
+    (injective_iff_map_eq_zero _).2 fun y hy ↦
+      quotPair_right e n y fun x ↦ DFunLike.congr_fun hy x
+  have hcard : Nat.card (LevelPt A L p n ⧸ leftKer e n →+ MuCoeff L (p ^ n)) ≤
+      Nat.card (LevelPt A L p n ⧸ rightKer e n) := by
+    rw [natCard_addMonoidHom_of_addEquiv_zmod eμ hX]
+    calc Nat.card (LevelPt A L p n ⧸ leftKer e n)
+        ≤ Nat.card (LevelPt A L p n ⧸ rightKer e n →+ MuCoeff L (p ^ n)) :=
+          Nat.card_le_card_of_injective _ hl
+      _ = _ := natCard_addMonoidHom_of_addEquiv_zmod eμ hY
+  let ψ : LevelPt A L p n ⧸ leftKer e n →+ MuCoeff L (p ^ n) :=
+    QuotientAddGroup.lift (leftKer e n) (N • φ') fun a ha ↦ AddMonoidHom.mem_ker.2 (by
+      rw [AddMonoidHom.nsmul_apply, ← map_nsmul, (hN n).1 a ha, map_zero])
+  obtain ⟨y, hy⟩ := (hr.bijective_of_nat_card_le hcard).2 ψ
+  obtain ⟨b, rfl⟩ := QuotientAddGroup.mk_surjective y
+  have hb (a : LevelPt A L p n) : levelPairHom e n a b = N • φ' a :=
+    DFunLike.congr_fun hy (a : LevelPt A L p n ⧸ leftKer e n)
+  have hinv (g : Field.absoluteGaloisGroup L) : g • (N • b) = N • b := by
+    have hk : g • b - b ∈ rightKer e n := by
+      rw [AddMonoidHom.mem_ker]
+      refine AddMonoidHom.ext fun a ↦ ?_
+      change levelPairHom e n a (g • b - b) = 0
+      have h1 := levelPairHom_smul e n g (g⁻¹ • a) b
+      rw [smul_inv_smul] at h1
+      have h3 : φ a = (muRep L (p ^ n)).ρ g (φ (g⁻¹ • a)) := by
+        rw [← hφ, smul_inv_smul]
+      have h4 : (muRep L (p ^ n)).ρ g (levelPairHom e n (g⁻¹ • a) b) = N • φ a := by
+        rw [h3]
+        exact (congrArg ((muRep L (p ^ n)).ρ g) (hb _)).trans (map_nsmul _ _ _)
+      have h2 : (muRep L (p ^ n)).ρ g (levelPairHom e n (g⁻¹ • a) b) = levelPairHom e n a b :=
+        h4.trans (hb a).symm
+      rw [map_sub, h1, h2, sub_self]
+    have h3 := (hN n).2 _ hk
+    rwa [smul_sub, sub_eq_zero, smul_comm] at h3
+  obtain ⟨Q, hQ⟩ := A.descent (K := L) (N • b).val fun σ ↦
+    (LevelPt.coe_smul σ (N • b)).symm.trans (congrArg LevelPt.val (hinv σ))
+  have hQn : p ^ n • Q = 0 := by
+    apply A.map_injective (toClosure k L)
+    rw [map_nsmul, hQ, map_zero]
+    exact AddSubgroup.torsionBy.nsmul_iff.mp
+      (show TateModuleLevel p (A.Point (AlgebraicClosure L)) n from N • b).property
+  have hmb : m • N • b = 0 := by
+    apply LevelPt.val_injective
+    change ((m • (show TateModuleLevel p (A.Point (AlgebraicClosure L)) n from N • b) :
+      TateModuleLevel p (A.Point (AlgebraicClosure L)) n) : A.Point (AlgebraicClosure L)) = 0
+    rw [AddSubgroup.coe_nsmul]
+    change m • (N • b).val = 0
+    rw [← hQ, ← map_nsmul, hm n Q hQn, map_zero]
+  refine AddMonoidHom.ext fun a ↦ ?_
+  rw [AddMonoidHom.nsmul_apply, AddMonoidHom.zero_apply, ← smul_smul, ← smul_smul]
+  change m • N • (N • φ' a) = 0
+  rw [← hb, ← map_nsmul, ← map_nsmul, hmb, map_zero]
+
+attribute [local instance] TopRep.distribMulAction in
+/-- **One integer kills `H²(G_L, A[p^n])` for every `n`, and the orders of these groups are
+bounded.** By duality against the Cartier dual
+(`nonempty_continuousCohomology_two_addEquiv_equivariantHom`), `H²(G_L, A[p^n])` is the character
+group of the `G_L`-equivariant homomorphisms `A[p^n] → μ_{p^n}`, which one integer `m` kills
+(`exists_nsmul_eq_zero_of_equivariant`). Such a homomorphism factors through `A[p^n]/m A[p^n]`,
+whose order is that of `A[p^n][m] ⊆ A(L̄)[m]`; this bounds the orders independently of `n`. -/
+theorem exists_nsmul_eq_zero_and_card_le_H2_levelZ :
+    ∃ m : ℕ, m ≠ 0 ∧ ∃ B : ℕ, ∀ n,
+      (∀ x : continuousCohomology 2 (TateLevels.levelZ A L p n), m • x = 0) ∧
+        Nat.card (continuousCohomology 2 (TateLevels.levelZ A L p n)) ≤ B := by
+  obtain ⟨m, hm0, hm⟩ := exists_nsmul_eq_zero_of_equivariant A L p
+  let S := {x : A.Point (AlgebraicClosure L) | m • x = 0}
+  have : Finite S := (PowAPI.finite A (AlgebraicClosure L) (Nat.pos_of_ne_zero hm0)).to_subtype
+  let T := {u : AddCircle (1 : ℚ) | m • u = 0}
+  have : Finite T := (AddCircle.finite_torsion (1 : ℚ) (Nat.pos_of_ne_zero hm0)).to_subtype
+  refine ⟨m, hm0, Nat.card T ^ Nat.card S, fun n ↦ ?_⟩
+  have := finite_levelPt A L p n
+  have : NeZero ((p ^ n : ℕ) : L) :=
+    ⟨Nat.cast_ne_zero.2 (pow_ne_zero n (Fact.out : p.Prime).ne_zero)⟩
+  have : NeZero (p ^ n) := ⟨pow_ne_zero n (Fact.out : p.Prime).ne_zero⟩
+  obtain ⟨eμ⟩ := nonempty_muCoeff_addEquiv_zmod (L := L) (p ^ n)
+  have hpn (a : LevelPt A L p n) : p ^ n • a = 0 := AddSubgroup.torsionBy.nsmul a
+  have : DiscreteTopology (TateLevels.rep A L p n).V :=
+    inferInstanceAs (DiscreteTopology (TateLevels.Level A L p n))
+  have hEq : levelRep A L p n = TateLevels.levelZ A L p n :=
+    ofDiscreteModule_eq_restrictScalarsInt_obj (TateLevels.rep A L p n)
+  rw [← hEq]
+  obtain ⟨d⟩ := nonempty_continuousCohomology_two_addEquiv_equivariantHom (L := L)
+    (LevelPt A L p n) hpn
+  let E := equivariantHom (levelRep A L p n) (p ^ n)
+  have hE (φ : E) : m • φ = 0 := Subtype.ext (hm n φ.1 φ.2)
+  have hχ (χ : E →+ AddCircle (1 : ℚ)) : m • χ = 0 :=
+    AddMonoidHom.ext fun φ ↦ by rw [AddMonoidHom.nsmul_apply, ← map_nsmul, hE, map_zero]; rfl
+  refine ⟨fun x ↦ d.injective ?_, ?_⟩
+  · rw [map_nsmul, map_zero, hχ]
+  -- the order of `E`
+  let R := (nsmulAddMonoidHom (α := LevelPt A L p n) m).range
+  let K := (nsmulAddMonoidHom (α := LevelPt A L p n) m).ker
+  let Φ : E → (LevelPt A L p n ⧸ R →+ (muRep L (p ^ n)).V) := fun φ ↦
+    QuotientAddGroup.lift R φ.1 (by
+      rintro _ ⟨y, rfl⟩
+      refine AddMonoidHom.mem_ker.2 ?_
+      rw [nsmulAddMonoidHom_apply]
+      exact (map_nsmul φ.1 m y).trans (DFunLike.congr_fun (congrArg Subtype.val (hE φ)) y))
+  have hΦ : Function.Injective Φ := fun φ ψ h ↦
+    Subtype.ext (AddMonoidHom.ext fun a ↦
+      DFunLike.congr_fun h (QuotientAddGroup.mk (a : LevelPt A L p n)))
+  have : Finite (muRep L (p ^ n)).V := Finite.of_equiv _ eμ.symm.toEquiv
+  have : Finite (LevelPt A L p n ⧸ R →+ (muRep L (p ^ n)).V) :=
+    Finite.of_injective _ DFunLike.coe_injective
+  have hQ (x : LevelPt A L p n ⧸ R) : p ^ n • x = 0 := by
+    induction x using QuotientAddGroup.induction_on with
+    | H a => rw [← QuotientAddGroup.mk_nsmul, hpn, QuotientAddGroup.mk_zero]
+  have hR := AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup R
+  have hK := AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup K
+  rw [Nat.card_congr (QuotientAddGroup.quotientKerEquivRange
+    (nsmulAddMonoidHom (α := LevelPt A L p n) m)).toEquiv] at hK
+  have hRpos : 0 < Nat.card R := Nat.card_pos
+  have hQK : Nat.card (LevelPt A L p n ⧸ R) = Nat.card K :=
+    Nat.eq_of_mul_eq_mul_right hRpos (by rw [← hR, hK, mul_comm])
+  have hKS : Nat.card K ≤ Nat.card S :=
+    Nat.card_le_card_of_injective (fun x ↦ ⟨LevelPt.val (x.1 : LevelPt A L p n),
+      congrArg LevelPt.val (x.2 : m • (x.1 : LevelPt A L p n) = 0)⟩)
+      fun x y h ↦ Subtype.ext (LevelPt.val_injective (congrArg Subtype.val h :))
+  have hES : Nat.card E ≤ Nat.card S := by
+    calc Nat.card E ≤ Nat.card (LevelPt A L p n ⧸ R →+ (muRep L (p ^ n)).V) :=
+          Nat.card_le_card_of_injective Φ hΦ
+      _ = Nat.card (LevelPt A L p n ⧸ R) := natCard_addMonoidHom_of_addEquiv_zmod eμ hQ
+      _ ≤ Nat.card S := hQK ▸ hKS
+  have : Finite E := Finite.of_injective Φ hΦ
+  have : Nonempty T := ⟨⟨0, smul_zero m⟩⟩
+  rw [Nat.card_congr d.toEquiv]
+  calc Nat.card (E →+ AddCircle (1 : ℚ)) ≤ Nat.card (E → T) :=
+        Nat.card_le_card_of_injective (fun χ φ ↦ ⟨χ φ, by
+          change m • χ φ = 0
+          rw [← AddMonoidHom.nsmul_apply, hχ, AddMonoidHom.zero_apply]⟩)
+          fun χ χ' h ↦ AddMonoidHom.ext fun φ ↦ congrArg Subtype.val (congrFun h φ)
+    _ = Nat.card T ^ Nat.card E := Nat.card_fun
+    _ ≤ Nat.card T ^ Nat.card S :=
+        Nat.pow_le_pow_right (Nat.card_pos (α := T)) hES
+
+/-- **Standard result.** A common annihilator for local cohomology in degree two, obtained at
+finite levels (`exists_nsmul_eq_zero_and_card_le_H2_levelZ`) and then applied to the Tate module,
+whose classes are detected by the finite levels (`TateLevels.eq_zero_of_forall_proj_eq_zero`). -/
+theorem _root_.SectionConjecture.Standard.exists_annihilator_tateRep_H2 :
+    ∃ m : ℕ, m ≠ 0 ∧ ∀ x : continuousCohomology 2 (tateRep A L p), m • x = 0 := by
+  obtain ⟨m, hm, _, h⟩ := exists_nsmul_eq_zero_and_card_le_H2_levelZ A L p
+  refine ⟨m, hm, fun x ↦ ?_⟩
+  apply (restrictScalarsIntEquiv (tateRep A L p) 2).symm.injective
+  rw [map_zero, map_nsmul]
+  refine TateLevels.eq_zero_of_forall_proj_eq_zero A L p _ fun n ↦ ?_
+  rw [map_nsmul]
+  exact (h n).1 _
+
+/-- **Standard result.** `H²(G_L, T_pA)` is torsion. Finite local Tate duality (J. S. Milne,
+*Arithmetic Duality Theorems*, 2nd ed., I, Corollary 2.3) bounds the exponents at all levels
+(`exists_annihilator_tateRep_H2`). The finite-level projections detect classes by finiteness of
+local `H¹` with finite coefficients. -/
+theorem _root_.SectionConjecture.Standard.exists_nsmul_eq_zero_tateRep_H2
+    (x : continuousCohomology 2 (tateRep A L p)) : ∃ m : ℕ, m ≠ 0 ∧ m • x = 0 := by
+  obtain ⟨m, hm, h⟩ := exists_annihilator_tateRep_H2 A L p
+  exact ⟨m, hm, h x⟩
+
+end LevelH2
 
 section FiniteDuality
 
