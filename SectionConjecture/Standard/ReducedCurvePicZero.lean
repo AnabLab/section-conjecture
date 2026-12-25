@@ -1,5 +1,9 @@
+import SectionConjecture.Standard.GenusConstancy
 import SectionConjecture.Standard.Jacobian
+import SectionConjecture.Standard.ReducedCurveH1
+import SectionConjecture.Standard.ProperGlobalSections
 import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.Euler
+import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.Pi
 import SectionConjecture.Curves.Places
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 
@@ -60,7 +64,11 @@ argument of The Stacks Project, Tag 0CE3. -/
 theorem sum_h1_le [IsAlgClosed κ] [IsProper X.π] [IsReduced X.X] [ConnectedSpace X.X]
     (hd : topologicalKrullDim X.X = 1) (ν : ∀ v, (C v).toSFT ⟶ X) (hν : IsNormalization ν) :
     ∑ v, h1 (C v).toSFT ≤ h1 X := by
-  sorry
+  obtain ⟨U, hU, hoi, hdisj⟩ := hν.birational
+  have := hν.finite
+  simp only [h1, Standard.ReducedCurveH1.h_free_unit]
+  exact Standard.ReducedCurveH1.sum_h1_le (fun v => (ν v).hom) X.π (fun v => (C v).toSFT.π)
+    (fun v => (ν v).over) hd U hU hoi hdisj hν.surjective
 
 /-- **Standard result.** (N2b of the split of S1, #1977.) Let `X` be a reduced connected proper
 curve over an algebraically closed field `κ`, with normalizations `ν_v : C_v → X` of its
@@ -114,11 +122,15 @@ Théorème 3.2.1), reduced, and without nontrivial idempotents as `X` is connect
 finite field extension of `κ`, that is `κ`, and `h⁰(𝒪_X) = 1`.
 
 In the split of S1 it turns the constancy of `χ` (`Standard.euler_specialFibre_eq`) into
-`h¹(𝒪_{𝒳_s}) = g`, and, with N10, `h¹(𝒪_{C_v})` into the genus of `κ(v)`. -/
+`h¹(𝒪_{𝒳_s}) = g`, and, with N10, `h¹(𝒪_{C_v})` into the genus of `κ(v)`.
+
+Proof: from `ModSh.euler_dim_one` and `Standard.h_free_zero_eq_one`. -/
 theorem euler_eq_one_sub_h1 [IsAlgClosed κ] [IsProper X.π] [IsReduced X.X] [ConnectedSpace X.X]
     (hd : topologicalKrullDim X.X = 1) :
     (RingSh.free X.X.𝒪 Unit).euler X.π = 1 - (h1 X : ℤ) := by
-  sorry
+  have := X.π.noetherian_dom
+  rw [ModSh.euler_dim_one _ _ (by rw [← Scheme.topologicalKrullDim_eq, hd]),
+    Standard.h_free_zero_eq_one X.π, Nat.cast_one]
 
 end SectionConjecture.ReducedCurve
 
@@ -142,6 +154,19 @@ theorem euler_eq_one_sub_genus {K : Type} [Field K] (C : SmoothProjCurve K) {F :
     [Algebra K F] (η : SAV.spec K F ⟶ C.toOver) (hη : Flat η.left ∧ Mono η.left)
     (hF : IsCurveFunctionField K F) :
     (RingSh.free C.toSFT.X.𝒪 Unit).euler C.toSFT.π = 1 - (TauCeti.genus K F : ℤ) := by
-  sorry
+  let f : C.toOver.left ⟶ Sp K := C.toOver.hom
+  let M := C.toOver.left.𝒪.self
+  change (C.toOver.left.𝒪.free Unit).euler f = _
+  -- The free module of rank one is the structure sheaf.
+  have free_eq : (C.toOver.left.𝒪.free Unit).euler f = M.euler f := by
+    rw [(ModSh.freePi _ Unit).euler_eq f, ModSh.euler_pi f fun _ ↦ C.toOver.left.𝒪.vb_self.fp]
+    simp [M]
+  have h_one : M.h f 1 = TauCeti.genus K F := by
+    rw [← genus_eq_tauCeti, ← JacobianGenus.finrank_cohomology_one_eq_genus hF C η hη]
+    exact JacobianGenus.h_eq_finrank_cohomology _ K f 1
+  have := f.noetherian_dom
+  have dim_le : Order.krullDim C.toOver.left ≤ 1 :=
+    ((Scheme.topologicalKrullDim_eq _).symm.trans C.dim_eq_one).le
+  rw [free_eq, M.euler_dim_one f dim_le, h_one, C.h_zero_eq_one, Nat.cast_one]
 
 end SectionConjecture.SmoothProjCurve

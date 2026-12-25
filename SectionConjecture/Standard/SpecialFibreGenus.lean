@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.SpecialFibreValuation
+import SectionConjecture.PartI.SpecialFibreGenus
 import SectionConjecture.PartI.MetroResidueDisk
 
 /-!
@@ -41,7 +42,7 @@ theorem genus_residueField_eq_of_isSpecialFibreValuation {F : Type} [Field F]
     (hηX : Flat ηX.left ∧ Mono ηX.left) (OY : OverInt p F)
     (hY : 𝒳.IsSpecialFibreValuation ηX OY)
     (hF0 : TauCeti.IsFunctionField (κ p) (ResidueField OY.1)) :
-    TauCeti.genus (κ p) (ResidueField OY.1) = TauCeti.genus ℂ_[p] F := by
-  sorry
+    TauCeti.genus (κ p) (ResidueField OY.1) = TauCeti.genus ℂ_[p] F :=
+  hY.genus_eq hF hηX hF0
 
 end SectionConjecture.Standard
