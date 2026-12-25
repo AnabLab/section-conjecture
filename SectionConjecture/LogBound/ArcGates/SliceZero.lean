@@ -144,12 +144,11 @@ theorem ySlice_zero_arcRoot (a : A) :
     ySlice_zero_lift, ySlice_zero_pow (yNonneg_zAt N c), ySlice_zero_zAt]
 
 /-- The sheet radicals at `y = 0` are the sheet radicals of the marked roots at the centre. -/
-theorem ySlice_zero_sheetRoot (hmon : ∀ a, Based (mon a)) (hc : Aground (c : Puiseux L K))
-    (ζ : K) (s : A × ZMod N) :
+theorem ySlice_zero_sheetRoot (hB : ∀ a, Based (arcRoot N c mon deg a)) (ζ : K) (s : A × ZMod N) :
     ySlice 0 (sheetRoot N ζ (arcRoot N c mon deg) s : Puiseux (Option L) K) =
       sheetRoot N ζ (fun a => mon a * (c : Puiseux L K) ^ deg a) s := by
   have hB : Based (C (-(ζ ^ (-s.2).val)) * arcRoot N c mon deg s.1) :=
-    (based_arcRoot hmon hc s.1).mul_left (aground_C _)
+    (hB s.1).mul_left (aground_C _)
   rw [sheetRoot, sheetRoot, ySlice_zero_radical N hB,
     ySlice_zero_mul (yNonneg_of_aground (aground_C _)) (yNonneg_arcRoot N c mon deg s.1),
     ySlice_zero_C, ySlice_zero_arcRoot]
