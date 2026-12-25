@@ -239,7 +239,41 @@ theorem NormalModel.exists_normalization_of_components [IsDiscreteValuationRing 
       ∀ i, ∃ ηv : (letI := FundamentalInequality.residueAlgebra (hv i);
           SAV.spec (ResidueField O) (ResidueField (v i)) ⟶ (C i).toOver),
         Flat ηv.left ∧ Mono ηv.left := by
-  sorry
+  obtain ⟨W, _, C, ν, val, hval, hν, hvinj, hvcomp, hvall, hvη⟩ :=
+    𝒳.exists_normalization ηX hη hF hred
+  have hf (i : V) : ∃ w, val w = v i := by
+    obtain ⟨ζ, hζ⟩ := hcomp i
+    obtain ⟨w, hw⟩ := hvall ζ hζ.1
+    exact ⟨w, hζ.eq 𝒳 hw⟩
+  have hg (w : W) : ∃ i, v i = val w := by
+    obtain ⟨ζ, hζ, -⟩ := hvcomp w
+    obtain ⟨i, hi⟩ := hall ζ hζ.1
+    exact ⟨i, hζ.eq 𝒳 hi⟩
+  choose f hf using hf
+  choose g hg using hg
+  let e : V ≃ W :=
+    { toFun := f
+      invFun := g
+      left_inv := fun i => hinj (by rw [hg, hf])
+      right_inv := fun w => hvinj (by rw [hf, hg]) }
+  have he (i : V) : val (e i) = v i := hf i
+  refine ⟨fun i => C (e i), fun i => ν (e i), ⟨fun i => hν.finite (e i), fun x => ?_, ?_⟩,
+    fun i => by rw [← he i]; exact hvcomp (e i), fun i => ?_⟩
+  · obtain ⟨w, y, hy⟩ := hν.surjective x
+    obtain ⟨i, rfl⟩ := e.surjective w
+    exact ⟨i, y, hy⟩
+  · obtain ⟨U, hU, hoi, hdisj⟩ := hν.birational
+    exact ⟨U, hU, fun i => hoi (e i), fun i j y z h hU => e.injective (hdisj _ _ y z h hU)⟩
+  · have key : ∀ (u : ValuationSubring F) (hu : u.comap (algebraMap K F) = O), u = v i →
+        (∃ ηv : (letI := FundamentalInequality.residueAlgebra hu;
+          SAV.spec (ResidueField O) (ResidueField u) ⟶ (C (e i)).toOver),
+          Flat ηv.left ∧ Mono ηv.left) →
+        ∃ ηv : (letI := FundamentalInequality.residueAlgebra (hv i);
+          SAV.spec (ResidueField O) (ResidueField (v i)) ⟶ (C (e i)).toOver),
+          Flat ηv.left ∧ Mono ηv.left := by
+      rintro u hu rfl h
+      exact h
+    exact key _ (hval (e i)) (he i) (hvη (e i))
 
 /-- **A normal model with unramified components is geometrically reduced.** If every component of
 the special fibre of the normal model `𝒳` has a valuation with ramification index `1` over `O`, and
