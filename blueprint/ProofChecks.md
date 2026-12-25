@@ -136,6 +136,8 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 ### Formalization notes on §§13, 20 and 23 · [Which series give the displacement at a marked lift?](Proof-Displacement.md)
 
+[§7](Proof-Displacement.md#7-do-all-the-marked-centres-lie-in-the-open) checks the principal open at every label. [§8](Proof-Displacement.md#8-which-column-of-the-exponent-vector-does-fourier-sampling-read) traces the sampling and cusp variables through both changes of coordinates.
+
 [trperiod](../manuscript/trperiod.tex) · [trmark](../manuscript/trmark.tex) · [trradius](../manuscript/trradius.tex) · [trchoice](../manuscript/trchoice.tex)
 
 [Coords](../SectionConjecture/LogBound/MarkedCharts/Coords.lean) · [Lit](../SectionConjecture/LogBound/MovingGates/Lit.lean) · [Subst](../SectionConjecture/LogBound/MovingGates/Substitute.lean) · [Fits](../SectionConjecture/LogBound/MovingGates/Substituted.lean)
