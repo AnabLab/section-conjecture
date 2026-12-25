@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.LocalPointSection
 import SectionConjecture.PartI.PointSectionSurj
+import SectionConjecture.PartI.MarkRigidity
 
 /-!
 # Twisting residue maps of the descended curve
@@ -18,7 +19,7 @@ noncomputable section
 
 namespace SectionConjecture.PartI
 
-open IsDedekindDomain ValuationSubring
+open IsDedekindDomain _root_.ValuationSubring
 open scoped Pointwise _root_.NumberField
 
 section Twist

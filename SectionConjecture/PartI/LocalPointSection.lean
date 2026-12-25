@@ -1,6 +1,5 @@
 import SectionConjecture.Inputs.Classical
 import SectionConjecture.PartI.MarkedTests
-import SectionConjecture.Standard.ResiduePlaceConjugate
 
 /-!
 # A local point is determined by its geometrically abelian section
