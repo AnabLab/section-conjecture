@@ -52,7 +52,7 @@ Select a nonzero pivot $a$ in the first row after permuting rows and columns. Fo
 $$
  C_b y-C_a x .
 $$
-The pivot remains unchanged and this entry becomes zero. This is right multiplication of the matrix by an elementary matrix. For pivot column $a$ in position $i$ and column $b$ in position $h$, the right multiplier is $D_h(y)(1-E_{ih}x)$, with $D_h(y)$ diagonal and equal to the identity away from position $h$. Its finite nullity is exactly $\epsilon_j(y)$, as the shear is invertible. Recurse on the remaining rows and columns, leaving the pivot column alone. The procedure stops if the remaining matrix is zero, including the empty cases.
+The pivot remains unchanged and this entry becomes zero. The column operation need not be invertible. For pivot column $a$ in position $i$ and column $b$ in position $h$, the right multiplier is $D_h(y)(1-E_{ih}x)$, with $D_h(y)$ diagonal and equal to the identity away from position $h$. Its finite nullity is exactly $\epsilon_j(y)$, as the shear is invertible. Recurse on the remaining rows and columns, leaving the pivot column alone. The procedure stops if the remaining matrix is zero, including the empty cases.
 
 After a row permutation the result $AB$ has a lower triangular $r$ by $r$ leading block with nonzero diagonal $a_1,\ldots,a_r$, and its last $s-r$ columns vanish. Here $B$ is the product of the fixed column operations. In particular the last $s-r$ columns of $B$ are **integral cycles**, selected before $j$. The algorithm never specializes a division by a pivot.
 
