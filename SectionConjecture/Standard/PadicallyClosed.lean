@@ -4,6 +4,7 @@ import Mathlib.ModelTheory.Algebra.Ring.Basic
 import Mathlib.ModelTheory.ElementaryMaps
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RingTheory.Valuation.ValuationSubring
+import SectionConjecture.Standard.PadicValuationCompletion
 import SectionConjecture.Standard.PadicValuationRing
 
 /-!
@@ -69,18 +70,19 @@ embeds into a finite extension of `ℚ_p` of degree `d` with a p-valuation of p-
 completion of `K`. Prestel–Roquette, *Formally p-adic fields*, LNM 1050, Rem. 2.12,
 pp. 31–32: the completion of the core field for the core valuation is a finite extension of
 `ℚ_p` of degree `d`. Here the value group has rank one, so the coarse valuation is trivial
-and `K` is its own core field (pp. 25–27).
-
-Searched Mathlib, openai/math and the other pinned dependencies (TauCeti included) for
-p-valuations, completions of discretely valued fields and Prestel–Roquette. This needs further
-decomposition. -/
+and `K` is its own core field (pp. 25–27). The completion is constructed in
+`exists_padicCompletion`. -/
 theorem exists_padic_completion_of_isAlgebraic (p : ℕ) [Fact p.Prime] {d : ℕ}
     (K : Type) [Field K] [CharZero K] [Algebra.IsAlgebraic ℚ K] {V : ValuationSubring K}
     (hV : IsPValuation p d V) :
     ∃ (F : Type) (_ : Field F) (_ : Algebra ℚ_[p] F),
       FiniteDimensional ℚ_[p] F ∧ Module.finrank ℚ_[p] F = d ∧
         ∃ (W : ValuationSubring F) (i : K →+* F), IsPValuation p d W ∧ W.comap i = V := by
-  sorry
+  have hpu := (finite_and_not_isUnit_of_natCard_eq Fact.out hV.pos hV.card_quotient).2
+  obtain ⟨F, _, _, hF, hd, W, i, hW, hi⟩ := exists_padicCompletion_embedding V hV.pos
+    hV.card_quotient fun _ hx ↦ exists_dvd_pow_of_isAlgebraic Fact.out V hpu hx
+  exact ⟨F, _, _, hF, hd, W, i, ⟨charZero_of_injective_algebraMap (algebraMap ℚ_[p] F).injective,
+    hV.pos, hW⟩, hi⟩
 
 /-- **Standard result.** Every p-valuation on a finite extension `F` of `ℚ_p` is p-adically
 closed. Prestel–Roquette, *Formally p-adic fields*, LNM 1050: `F` is complete, hence
