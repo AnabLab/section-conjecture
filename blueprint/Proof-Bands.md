@@ -1,0 +1,76 @@
+# How early can the column counts and the band width be fixed?
+
+[All mathematical checks](ProofChecks.md) · [Arc and flags](Proof-ArcFlags.md) · [Ten rank tests](Proof-RankTable.md) · [Prescribed rows](Proof-PrescribedRows.md)
+
+25 December 2026 · §§12–18, 20, 23 · trperiod 388–462, 645–731, 884–939 and 1233–1260, trrank 14–118 and 249–287, pocode 121–210 and 295–309, fxgrid 1–47 and 174–197
+
+**Conclusion.** The choice in the manuscript works at the indicated stage. For a stronger formalization where the shape precedes an arbitrary polynomial presentation, two finite choices need explanation. One can enlarge the equation index set by zero generators, and use a single auxiliary torus coordinate for all algebraic constants. These constructions fix the shape and a sufficient width. They leave the realization of the actual moving diagram and its evaluation laws to be proved.
+
+## 1. The paper's order
+
+First fix the scale ranges, then $R,d$ and the finite diagram producing the relative flags. Fix the open, the torsion point, the charts and the paths. Take the fixed ground field, completion and disk parameters, then the multiple $M_0$. In this order the field for the algebraic coefficients and the list of equations are known when choosing the scalar variables. One can literally take the separate constant slots of trperiod 917–933. The degree of the later splitting field of the markings plays no role in their number.
+
+The affine coordinates are fixed before the dyadic division degree $D$ grows. Doubling multiplies degrees by a bounded constant at each stage. It acts on the logarithmic coefficient bound by $x\mapsto O(1+x)$. The other fixed rational substitutions occur outside this iteration. The map on the Lie variables in the pullback is affine, with denominator depending only on the group point. Hence the total degree and logarithmic coefficient bounds are $O(D^{C_1})$ with $C_1$ chosen before $M_0$, and the degree in the Lie variables is bounded independently of $D$. The latter bound can depend on the fixed model.
+
+Consequently the finite digit calculation below precedes the marker shift. The markers are set before the final enlargement of the band, the depth constants, the grid, replica and sampling. In particular an increase of a fixed depth coefficient $C$ leaves $Ck<k^2$ eventually. No later approximation accuracy changes the orders of the prescribed jets. This is the order of fxgrid 8–47.
+
+## 2. A stronger quantifier in the formalization
+
+[The open theorem](../SectionConjecture/LogBound/JointInputs/Existence.lean) chooses the bands before the measurement time and tolerance. In the sufficient condition [Realizations](../SectionConjecture/LogBound/TorusSelection/Inputs.lean), the bands and the torus functions even precede **every** [polynomial presentation](../SectionConjecture/LogBound/TorusCharts/Values.lean) of those functions in the fixed generators. The subsequent [multiple](../SectionConjecture/LogBound/TorusSelection/Nearby.lean) and [model data](../SectionConjecture/LogBound/TorusSelection/Models.lean) vary as well. The distinction is between an exponent valid for every such fixed choice and a threshold valid simultaneously for all choices. Only the former is needed for the width. The threshold for large $k$ can follow the fixed model.
+
+Use [the fixed tower exponent](../SectionConjecture/LogBound/TorusSelection/Setup.lean). In [IntegralRows.order](../SectionConjecture/LogBound/Complexity/Rows.lean) the size constant enters as $(R+C)D^e$. Adding the torus graph [changes the constant while retaining the exponent](../SectionConjecture/LogBound/RationalRows/Bound.lean). The [field for the old list](../SectionConjecture/LogBound/Specialization/Model.lean) is fixed. Once the graph presentation is given, [prepare_list](../SectionConjecture/LogBound/RationalRows/Centres.lean) bounds the coefficients of the extended equations over its compositum with the field of the graph data. An arbitrary certificate of bounds may mention a bigger field. Its extra constants need not be coded as variables.
+
+This order by itself gives no uniform bound on the degree of the number field of an arbitrary graph formula. A separate slot for every member of a later integral basis would therefore require an additional argument.
+
+## 3. One constant coordinate suffices
+
+Reserve one variable $B$ on both lists, distinct from the digit variable. At the stage of the coefficient calculation take a finite number field $F$ containing the required constants, as in trperiod 768–777. Use the fixed equation field and graph formulas above. Include the fields needed for the arc **before** choosing the place and $\theta$. No extension by the later varying marking fields is required.
+
+Choose an integral primitive element $\alpha$ of $F$ by clearing a rational denominator. Put $\beta=1+p\alpha$. This is primitive and a unit at every place over $p$. For each member $e$ of an integral basis of $F$ and an integer $N$ exceeding all required Taylor orders, solve
+$$
+ b_e(B)\equiv \sigma(e)\pmod{(B-\sigma(\beta))^N}
+ \qquad(\sigma:F\hookrightarrow\overline{\mathbb Q}).
+$$
+The nodes are distinct by primitivity. The Chinese remainder theorem gives a unique solution of degree less than $N[F:\mathbb Q]$. Every automorphism permutes the conditions, so uniqueness gives $b_e\in\mathbb Q[B]$. At $B=\sigma(\beta)$ all positive derivatives of orders below $N$ vanish. The same holds in logarithmic local coordinates because $B-\sigma(\beta)$ has zero constant term there. Products and mixed derivatives of total order below $N$ therefore give the same jets as insertion of the constants. Factorials and the chosen $N$ depend on the prescribed flag orders. This is an assertion about the bounded orders in the **scalar multiplier** prescription. The subsequent Taylor transports use the full resulting functions.
+
+First take rational components in the integral basis as in trperiod 917–920. This keeps the denominator $D_k$ of the two extra truncated series prime to $p$. Perform the insertion at $c=1/D_k$ of pocode 135–142 and then use the $b_e$. Clear their **fixed** denominators in the common multiplier through $D'_k$. Putting those denominators into $D_k$ instead could spoil the unit condition. The common terms still contain neither $c$ nor $w_0$, the added terms still have positive $w_0$-degree and nonnegative time degree, and the input polynomials on the shared slots do not use the new variable. Use the same $B$, expansion, roots and full output on both lists.
+
+The degrees and sizes of the finitely many $b_e$ are constants after the presentation. The logarithms of the absolute values of the nonzero centres at infinity are bounded over this finite list of embeddings. Powers of $B$ add only a fixed multiple of the ramp degree to the exponent bound. Their height cost per ramp degree is fixed, and at $p$ their absolute values are one. The bounded flag orders and the number of logarithm coordinates stay fixed even if the interpolation degree is large.
+
+## 4. An explicit set of columns
+
+Write $h=2\dim A$, let $Y$ be the fixed finite generator set in Setup, and take
+$$
+ \sigma_0=\mathrm{Slots}(Y,Y,\dim A),\qquad
+ \tau=\mathrm{Fin}(h),\qquad \sigma=\sigma_0\sqcup\tau .
+$$
+Here [Slots](../SectionConjecture/LogBound/Division/Graph.lean) is a disjoint sum. Write $M_i(U)$ for monomials of total degree less than $i$ in $U$. For $i>0$ its cardinality is $\binom{|U|+i-1}{|U|}$. The following choices give the real column types before the two real components are paired.
+
+| Block | Indices |
+|---|---|
+| Moving | The original wires of $Z_0$ of trmark 7–31, including the factors used in the central maps. Fix the actual finite generating diagram here. |
+| Duplicate $D_S$ | [Coeff](../SectionConjecture/LogBound/JointPlan/Centres/Source.lean), equivalently $M_{d+1}(\tau)\times M_R(\tau)$. |
+| Equation inputs $I$ | $M_R(\sigma)\times((\mathrm{Fin}(\mathrm{chart.count})\sqcup\sigma_0)\sqcup\tau)$. |
+| Constant $C$ | One column. |
+| Each of $X,N$ | $M_R(\sigma)$ with the constant deleted, together with the $R-1$ positive powers of time. |
+| Each output $O$ | $M_{2R-1}(\sigma\sqcup\{t,B,B_{\rm dig},u,c,w_0\})$. |
+
+The [actual generator list](../SectionConjecture/LogBound/TorusSamples/Test.lean) uses the complement of the free coordinates inside $\sigma_0$. Embed this subset by inclusion, extend by the zero polynomial on missing indices and take all [monomial multiples](../SectionConjecture/LogBound/Equations/Translation.lean). Every new column is zero in the Taylor matrix, at every centre and order. Its arc multiplier and quotient by $(t-\theta)^{2R-1}$ are zero as well. Take no terms for its scalar operation. Every minor involving a new column vanishes. All old minors, their inverses when nonzero, the jet image and the bound on its codimension are unchanged. The evaluation registers still contain the extra inputs with their ordinary input flags. They occur on the long list at **both** centres. Count their lengths in $L_I$ throughout. In trrank 276–285 these change $PI,I,\mathrm{top},G$ equally and cancel in the two differences. The short list has no equation block.
+
+The [shape](../SectionConjecture/LogBound/MarkedWires/Diagonal.lean) groups moving and duplicate into the source. The [extra columns](../SectionConjecture/LogBound/MarkedWires/Columns.lean) are the source and $I$. The shared columns are $C,X,N,O$. This agrees with the indices in [JetData and HodgeData](../SectionConjecture/LogBound/JointPlan/Centres/Hodge.lean). In particular the full set of output variables is retained on the short list, as required by pocode 365–373.
+
+## 5. Why a common exponent works
+
+Use $K_0=\lceil k^{4a_+}\rceil$. By the scale inequalities in trperiod 434–445 and the bounds in pocode 121–193, the shared degrees and log sizes are $O(k^{\tau_1/2})$. The truncated changes have time degree at most $\lfloor k^{1-a_-/2}\rfloor+O_R(1)$ and the denominators have log size at most $k^{1-a_-/2+o(1)}$. The fixed Lie degree in the division estimate changes the constant multiplying the logarithm of the least common multiple. The switch, fixed interpolation and fixed-degree operations preserve loose bounds $k^2$ on degrees and log sizes for sufficiently large $k$. With $v$ fixed variables there are at most $(1+k^2)^v$ collected monomials per polynomial.
+
+By [S] 10585–10598 the digit coefficient for a given integer $a_0$ is at most $K_0^{O(1)}$, with exponent depending only on the base and maximal order. For ramp degree $l\le K_0$ the digit exponent is at most
+$$
+ C l\big(\log(2+|a_0|)+K_0\log K_0\big).
+$$
+Thus the number of terms, individual coefficients and exponents are polynomially bounded with powers independent of the later fixed model. Collecting coincident terms costs at most the number of summands. These coarse bounds serve to choose $E$ only. Keep the sharper bounds of pocode 180–205 for convergence and the arithmetic comparison.
+
+Now [S] 8896–8957 uses fixed ranks, fixed index and differentiation ranges, these polynomial powers, endpoint logarithms $O(k^2)$ and arguments of norm at most $1/2$. The last two conditions follow at the endpoints as in fxgrid 52–75 and 174–190. The additional shear in pocode 295–309 has an input to output gap of at least $200+E$. Increasing $E$ absorbs the fixed polynomial bound. The ranks and index ranges here come from the chosen diagram and column types. Arbitrary constants depending on a later fixed model can be absorbed by increasing a power by one and taking $k$ sufficiently large.
+
+Finally set $m_0=200R+E$, retain the moving preimage band as well as its shift by $m_0-R$, and include the bands required for the finite seed presentations. Use one common range large enough for these finitely many cuts and the required margins. If its extreme limiting endpoints are $x,y$, take width bound $b\ge y-x$ for cuts differing from those endpoints times $\log k$ by bounded amounts. Rounding contributes at most $\log 2$ to the width in logarithmic units. For every $b'>b$ this and any fixed padding are at most $(b'-b)\log k$ eventually. This is [Fits.of_cuts](../SectionConjecture/LogBound/ScalarCopy/Depth.lean). A common integer shift does not change the length. With the resulting shape $S$ one can use the same $S.\mathrm{format}(b)$ twice as in [Family.wires](../SectionConjecture/LogBound/MarkedWires/Family.lean).
+
+**Scope.** Fixing the format does not construct the integral central maps, the compatible flags, or the two actual families of marked wires. Those need the chosen generating diagram and the same systems on all subsequent specializations. An existential choice of an arbitrary finite shape would supply none of these identifications.
