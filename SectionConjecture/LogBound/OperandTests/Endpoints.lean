@@ -84,6 +84,12 @@ theorem Targets.check {u v : Points P} (h : u.Targets v C w σ) :
     (u.move v).Check (Planning.Reference C w σ) :=
   ⟨h.1.reference, h.2.reference⟩
 
+/-- A point is a listed target of itself: both errors vanish (`Listed`, first case). So the
+targets of `RecoveredTables.measured` can be the source points, with the window error paid in
+the corrections (Appendix A, trcal.tex 65–82). -/
+theorem Targets.refl (u : Points P) : u.Targets u C w σ :=
+  ⟨Or.inl (funext fun _ => by simp), Or.inl (funext fun _ => by simp)⟩
+
 end Points
 
 end
