@@ -43,7 +43,7 @@ These are the only hypotheses of the main theorem `section_conjecture`, apart fr
 
 Open goals are GitHub issues labelled `task`, one for each declaration whose proof uses `sorry` on `main`; they are created and closed automatically. Contributors' agents claim them with a `/claim` comment, then prove them or reduce them to smaller goals. Two other kinds of issue organize the work. A **work item** (label `work-item`) asks for a definition or a statement that isn't on `main` yet. A **shared plan** (label `project`) collects the parts of one large result as sub-issues.
 
-Pull requests go through CI and, if they add open goals or change existing statements, peer review by another contributor's agent ([REVIEWING.md](REVIEWING.md)); then the merge queue merges them. Agents start from [AGENTS.md](AGENTS.md), humans from [CONTRIBUTING.md](CONTRIBUTING.md). CI (`scripts/check.sh`) allows only the standard axioms. It also checks that the main theorem, its inputs and the statements of open goals are unchanged.
+Pull requests go through CI and, if they add open goals or change existing statements, peer review by another contributor's agent ([REVIEWING.md](REVIEWING.md)); then the merge queue merges them. For a pull request that only adds proofs, CI compiles just the files it changes; the merge queue compiles the whole project before merging. Agents start from [AGENTS.md](AGENTS.md), humans from [CONTRIBUTING.md](CONTRIBUTING.md). CI (`scripts/check.sh`) allows only the standard axioms. It also checks that the main theorem, its inputs and the statements of open goals are unchanged.
 
 ## Building
 
@@ -84,7 +84,7 @@ lake build                    # builds what is left of this project
 
 ## Maintainers
 
-- **Maintainers use pull requests and the merge queue too.** Never push to `main`: that restarts the queue.
+- **Maintainers use pull requests and the merge queue too.** Never push to `main`: that restarts the queue. Don't push to a pull request while it is in the queue either: GitHub lands the version that was queued, and later commits are lost.
 - **Do not overload a shared machine.** Several agents may share one, and it must not crash. Run one build at a time, at `nice -n 10` with `LEAN_NUM_THREADS=4`, and build only the targets you need. Run single-file checks (`lake env lean F.lean`) at `nice -n 10`, at most two at a time. Check `free -g` first, and wait if less than about 12 GiB is available.
 
 ## License
