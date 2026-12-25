@@ -94,6 +94,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Rates`](../SectionConjecture/LogBound/PriceBounds/Rates.lean) · [`Pointwise`](../SectionConjecture/LogBound/PriceBounds/Pointwise.lean) · [`Arc`](../SectionConjecture/LogBound/RowMean/Arc.lean) · [`ReadingGates`](../SectionConjecture/LogBound/FullRows/ReadingGates.lean)
 
+### §23 · [Which bounds hold on every successful draw?](Proof-UniversalPrices.md)
+
+Derives the logarithmic loss, proves local estimates after setting time and error coordinates, and distinguishes pointwise evaluations from the almost-everywhere identities used in the trace integral.
+
 ### §23.8 and Appendix A · [Which data are fixed before the common arithmetic and geometric selection](Proof-Selection.md)
 
 [fxgrid](../manuscript/fxgrid.tex) · [trchoice](../manuscript/trchoice.tex) · [choiceorbit](../manuscript/choiceorbit.tex) · [trsync](../manuscript/trsync.tex) · [trcal](../manuscript/trcal.tex) · [resgrid](../manuscript/resgrid.tex)
