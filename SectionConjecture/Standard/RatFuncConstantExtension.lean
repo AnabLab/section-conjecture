@@ -1,12 +1,13 @@
 import SectionConjecture.Curves.Places
+import SectionConjecture.Standard.RatFuncConstantExtensionAux
 
 /-!
 # Rational function fields under an extension of the constants
 
 Let `k₀ ⊆ K` with `k₀` algebraically closed, `T₀ ≅ k₀(t)`, `T ≅ K(t)`, and `T` generated over `K`
-by the image of `T₀`. Then `T₀ → T` is isomorphic to the inclusion `k₀(s) ⊆ K(s)` for a suitable
-generator `s` (Lüroth: `K(g) = K(t)` forces `g` to be a Möbius transform of `t`). This file
-records three standard facts about that inclusion:
+by the image of `T₀`. Then `T₀ → T` is isomorphic to the inclusion `k₀(s) ⊆ K(s)` for the image
+`s` of a generator of `T₀` (`RatFuncConstantExtension.exists_algEquiv_ratFunc`; no Lüroth theorem
+is needed). This file records three standard facts about that inclusion:
 
 * `RatFuncConstantExtension.mem_range_of_isAlgebraic`: `T₀` is algebraically closed in `T`;
 * `RatFuncConstantExtension.existsUnique_place_above`: every place of `T₀/k₀` has exactly one
@@ -33,14 +34,17 @@ over `k₀`, hence in `k₀`, and interpolation puts its coefficients in `k₀`.
 Searched Mathlib (`IntermediateField.LinearDisjoint`, `Algebra.TensorProduct`,
 `FieldTheory/RatFunc`), TauCeti (`FieldTheory/RatFunc`, `FunctionField/ConstantField`,
 `FunctionField/ConstantExtension`) and openai/math: TauCeti treats algebraic constant extensions
-only, and nothing compares `k₀(t)` with `K(t)` for transcendental `K/k₀`. -/
+only, and nothing compares `k₀(t)` with `K(t)` for transcendental `K/k₀`.
+
+Proof: from `exists_algEquiv_ratFunc` and `mem_range_of_isAlgebraic_of_algEquiv`. -/
 theorem mem_range_of_isAlgebraic (k₀ K T₀ T : Type) [Field k₀] [Field K] [Field T₀] [Field T]
     [IsAlgClosed k₀] [Algebra k₀ K] [Algebra k₀ T₀] [Algebra K T] [Algebra T₀ T] [Algebra k₀ T]
     [IsScalarTower k₀ T₀ T] [IsScalarTower k₀ K T]
     (hT₀ : Nonempty (T₀ ≃ₐ[k₀] RatFunc k₀)) (hT : Nonempty (T ≃ₐ[K] RatFunc K))
     (hgen : IntermediateField.adjoin K (Set.range (algebraMap T₀ T)) = ⊤)
     (x : T) (hx : IsAlgebraic T₀ x) : x ∈ (algebraMap T₀ T).range := by
-  sorry
+  obtain ⟨e₀, e, he⟩ := exists_algEquiv_ratFunc k₀ K T₀ T hT₀ hT hgen
+  exact mem_range_of_isAlgebraic_of_algEquiv e₀ e he hx
 
 /-- **Standard result.** Every place of `k₀(t)/k₀` has exactly one place of `K(t)/K` above it, and
 it is unramified, when `k₀` is algebraically closed. Here `T₀ ≅ k₀(t)`, `T ≅ K(t)` and `T` is
@@ -57,7 +61,9 @@ of a polynomial over `k₀` are units at it; it is the only place of `K(s)` wher
 Searched Mathlib, TauCeti and openai/math. TauCeti classifies the places of `k(X)`
 (`TauCeti.Place.eq_infty_or_exists_eq_adicOfIrreducible`, transported to `Place` by
 `Place.tauCetiEquiv`) and treats algebraic constant extensions
-(`TauCeti.Place.restrict_ratFunc_eq_infty_iff`), but not this restriction. -/
+(`TauCeti.Place.restrict_ratFunc_eq_infty_iff`), but not this restriction.
+
+Proof: from `exists_algEquiv_ratFunc` and `existsUnique_place_above_of_algEquiv`. -/
 theorem existsUnique_place_above (k₀ K T₀ T : Type) [Field k₀] [Field K] [Field T₀] [Field T]
     [IsAlgClosed k₀] [Algebra k₀ K] [Algebra k₀ T₀] [Algebra K T] [Algebra T₀ T] [Algebra k₀ T]
     [IsScalarTower k₀ T₀ T] [IsScalarTower k₀ K T]
@@ -65,7 +71,8 @@ theorem existsUnique_place_above (k₀ K T₀ T : Type) [Field k₀] [Field K] [
     (hgen : IntermediateField.adjoin K (Set.range (algebraMap T₀ T)) = ⊤)
     (P₀ : Place k₀ T₀) :
     ∃! P : Place K T, ∀ x : T₀, P.ord (algebraMap T₀ T x) = P₀.ord x := by
-  sorry
+  obtain ⟨e₀, e, he⟩ := exists_algEquiv_ratFunc k₀ K T₀ T hT₀ hT hgen
+  exact existsUnique_place_above_of_algEquiv e₀ e he P₀
 
 /-- **Standard result.** A place of `K(t)/K` restricts to `k₀(t)` either trivially or as a place of
 `k₀(t)/k₀` with the same order function, when `k₀` is algebraically closed. Here `T₀ ≅ k₀(t)`,
@@ -79,7 +86,9 @@ place `P_∞` of `k₀(s)`. Every nonzero polynomial over `k₀` is a product of
 with `a ∈ k₀`, and to the trivial valuation otherwise. In each case the uniformizer `s - a`
 (resp. `1/s`) of the restriction has order one.
 
-Searched Mathlib, TauCeti and openai/math, as for `existsUnique_place_above`. -/
+Searched Mathlib, TauCeti and openai/math, as for `existsUnique_place_above`.
+
+Proof: from `exists_algEquiv_ratFunc` and `restrict_trivial_or_place_of_algEquiv`. -/
 theorem restrict_trivial_or_place (k₀ K T₀ T : Type) [Field k₀] [Field K] [Field T₀] [Field T]
     [IsAlgClosed k₀] [Algebra k₀ K] [Algebra k₀ T₀] [Algebra K T] [Algebra T₀ T] [Algebra k₀ T]
     [IsScalarTower k₀ T₀ T] [IsScalarTower k₀ K T]
@@ -88,6 +97,7 @@ theorem restrict_trivial_or_place (k₀ K T₀ T : Type) [Field k₀] [Field K] 
     (P : Place K T) :
     (∀ x : T₀, x ≠ 0 → P.ord (algebraMap T₀ T x) = 0) ∨
       ∃ P₀ : Place k₀ T₀, ∀ x : T₀, P.ord (algebraMap T₀ T x) = P₀.ord x := by
-  sorry
+  obtain ⟨e₀, e, he⟩ := exists_algEquiv_ratFunc k₀ K T₀ T hT₀ hT hgen
+  exact restrict_trivial_or_place_of_algEquiv e₀ e he P
 
 end SectionConjecture.Standard.RatFuncConstantExtension

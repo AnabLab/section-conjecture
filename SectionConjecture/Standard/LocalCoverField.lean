@@ -6,6 +6,7 @@ import SectionConjecture.PartI.AbelianCovers
 import SectionConjecture.PartI.DiagonalCentre
 import SectionConjecture.PartI.IntrinsicDivisor
 import SectionConjecture.PartI.LocalCovers
+import SectionConjecture.PartI.GenericAbel
 
 /-!
 # The function field of the pullback of `[p^n]` by the Abel map
@@ -539,6 +540,133 @@ private theorem jacReadout_galOver {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiS
   rw [LocalCover.toJacOver_comp, ← Category.assoc, ← Category.assoc]
   congr 1
 
+omit [CharZero K] [Algebra.IsAlgebraic K k] [Algebra k (Ω F)] [IsScalarTower K k (Ω F)] in
+private def specTowerIsoOf (L : Type) [Field L] [Algebra K L] [Algebra k L]
+    [IsScalarTower K k L] :
+    spec K L ≅ (Over.map (Spec.map (CommRingCat.ofHom (algebraMap K k)))).obj (spec k L) :=
+  Over.isoMk (Iso.refl _) (by
+    change 𝟙 _ ≫ ((spec k L).hom ≫ (spec K k).hom) = (spec K L).hom
+    rw [Category.id_comp]
+    exact (specMap (IsScalarTower.toAlgHom K k L)).w)
+
+omit [CharZero K] [Algebra.IsAlgebraic K k] [Algebra k (Ω F)] [IsScalarTower K k (Ω F)] in
+/-- The `J`-coordinate of a point of `J_k` over a field `L` over `k`, as a point of `J` over `L`;
+`jacReadout` for `L = Ω`. -/
+private def jacReadoutOf {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) {L : Type} [Field L]
+    [Algebra K L] [Algebra k L] [IsScalarTower K k L]
+    (u : spec k L ⟶ (LocalCover.jac 𝒥 k).toOver) : (ofTC 𝒥.J).Point L :=
+  Additive.ofMul ((specTowerIsoOf (k := k) L).hom ≫ LocalCover.toJacOver 𝒥 u)
+
+omit [CharZero K] [Algebra.IsAlgebraic K k] in
+private theorem map_jacReadoutOf {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) {L : Type}
+    [Field L] [Algebra K L] [Algebra k L] [IsScalarTower K k L] (g : L →ₐ[k] Ω F)
+    (u : spec k L ⟶ (LocalCover.jac 𝒥 k).toOver) :
+    (ofTC 𝒥.J).map (g.restrictScalars K) (jacReadoutOf 𝒥 u) = jacReadout 𝒥 (specMap g ≫ u) := by
+  change specMap (g.restrictScalars K) ≫ (specTowerIsoOf (k := k) L).hom ≫
+      LocalCover.toJacOver 𝒥 u =
+    (specTowerIso (k := k)).hom ≫ LocalCover.toJacOver 𝒥 (specMap g ≫ u)
+  rw [LocalCover.toJacOver_comp, ← Category.assoc, ← Category.assoc]
+  congr 1
+
+omit [CharZero K] [Algebra.IsAlgebraic K k] in
+/-- The coordinate in `X_k` of the generic point of the Abel pullback, over `Ω`. -/
+private theorem genericPoint_toCurve (X : SmoothProjCurve K) (ηX : spec K F ⟶ X.toOver)
+    (𝒥 : X.AbelJacobiSystem) (x₀ : X.Point k) (N' : ℕ) (P : SmoothProjCurve k)
+    (e : P.toOver ≅ LocalCover.cover 𝒥 x₀ N') {N : IntermediateField k (Ω F)}
+    (hN : constantCompositum k (IsScalarTower.toAlgHom K F (Ω F)) ≤ N)
+    (ηP : spec k N ⟶ P.toOver)
+    (hproj : ηP ≫ e.hom ≫ LocalCover.toCurve 𝒥 x₀ N' =
+      specMap (IntermediateField.inclusion hN) ≫
+        baseChangeGenericPoint k (IsScalarTower.toAlgHom K F (Ω F)) ηX) :
+    (specMap N.val ≫ ηP ≫ e.hom) ≫ LocalCover.toCurve 𝒥 x₀ N' =
+      specMap (constantCompositum k (IsScalarTower.toAlgHom K F (Ω F))).val ≫
+        baseChangeGenericPoint k (IsScalarTower.toAlgHom K F (Ω F)) ηX := by
+  rw [Category.assoc, Category.assoc, hproj, ← Category.assoc, ← specMap_comp]
+  rfl
+
+omit [CharZero K] [Algebra.IsAlgebraic K k] in
+/-- The `J`-coordinate of the Abel–Jacobi image of the base-changed generic point is the
+Abel–Jacobi value at the generic point. -/
+private theorem jacReadout_abelJacobi (X : SmoothProjCurve K) (ηX : spec K F ⟶ X.toOver)
+    (𝒥 : X.AbelJacobiSystem) (z : X.Point k) :
+    jacReadout 𝒥 ((specMap (constantCompositum k (IsScalarTower.toAlgHom K F (Ω F))).val ≫
+        baseChangeGenericPoint k (IsScalarTower.toAlgHom K F (Ω F)) ηX) ≫ 𝒥.abelJacobi k z) =
+      abelValue (ofTC 𝒥.J) (𝒥.abelJacobi k z) (IsScalarTower.toAlgHom K k (Ω F))
+        (specMap (IsScalarTower.toAlgHom K F (Ω F)) ≫ ηX) := by
+  let j := IsScalarTower.toAlgHom K F (Ω F)
+  have hw : (specMap (constantCompositum k j).val ≫ baseChangeGenericPoint k j ηX).left =
+      baseChangePoint (IsScalarTower.toAlgHom K k (Ω F)) (specMap j ≫ ηX) := by
+    apply Limits.pullback.hom_ext
+    · rw [baseChangePoint, Limits.pullback.lift_fst]
+      change (Spec.map (CommRingCat.ofHom (constantCompositum k j).val.toRingHom) ≫
+          Spec.map (CommRingCat.ofHom (compositumTensorMap k j).toRingHom) ≫
+            ConstantExtension.tensorToBaseChange ηX) ≫ _ =
+        Spec.map (CommRingCat.ofHom j.toRingHom) ≫ ηX.left
+      rw [Category.assoc, Category.assoc, tensorToBaseChange_fst, ← Spec.map_comp_assoc,
+        ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
+      congr 3
+      ext x
+      simp [j]
+    · rw [baseChangePoint, Limits.pullback.lift_snd]
+      change (Spec.map (CommRingCat.ofHom (constantCompositum k j).val.toRingHom) ≫
+          Spec.map (CommRingCat.ofHom (compositumTensorMap k j).toRingHom) ≫
+            ConstantExtension.tensorToBaseChange ηX) ≫ ((baseChangeOver K k).obj X.toOver).hom =
+        Spec.map (CommRingCat.ofHom (algebraMap k (Ω F)))
+      rw [Category.assoc, Category.assoc, ConstantExtension.tensorToBaseChange_over]
+      change Spec.map _ ≫ Spec.map _ ≫ Spec.map (CommRingCat.ofHom (algebraMap k (k ⊗[K] F))) = _
+      rw [← Spec.map_comp_assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
+        ← CommRingCat.ofHom_comp]
+      congr 2
+      ext a
+      change ((compositumTensorMap k j) (algebraMap k (k ⊗[K] F) a) : Ω F) = _
+      rw [AlgHom.commutes]
+      rfl
+  apply congrArg Additive.ofMul
+  ext1
+  rw [LocalCover.toJacOver_comp, LocalCover.toJacOver_eq]
+  change 𝟙 _ ≫ (specMap (constantCompositum k j).val ≫ baseChangeGenericPoint k j ηX).left ≫
+    (𝒥.abelJacobi k z).left ≫ Limits.pullback.fst _ _ = _
+  rw [Category.id_comp, hw]
+  rfl
+
+omit [CharZero K] in
+/-- An automorphism of `Ω` over `k · F` that fixes the `J`-coordinate of the generic point of the
+Abel pullback fixes its function field: it fixes both coordinates of the generic point
+(`LocalCover.hom_ext`), which is a monomorphism. -/
+private theorem fixed_of_fixed_jacReadout (X : SmoothProjCurve K) (ηX : spec K F ⟶ X.toOver)
+    (𝒥 : X.AbelJacobiSystem) (x₀ : X.Point k) (N' : ℕ) (P : SmoothProjCurve k)
+    (e : P.toOver ≅ LocalCover.cover 𝒥 x₀ N') {N : IntermediateField k (Ω F)}
+    (hN : constantCompositum k (IsScalarTower.toAlgHom K F (Ω F)) ≤ N)
+    (ηP : spec k N ⟶ P.toOver) (hmono : Mono ηP.left)
+    (hproj : ηP ≫ e.hom ≫ LocalCover.toCurve 𝒥 x₀ N' =
+      specMap (IntermediateField.inclusion hN) ≫
+        baseChangeGenericPoint k (IsScalarTower.toAlgHom K F (Ω F)) ηX)
+    (σ : Gal(Ω F / F)) (hσ : σ ∈ (res K F).ker)
+    (hfix : (ofTC 𝒥.J).map (galK σ)
+        (jacReadout 𝒥 ((specMap N.val ≫ ηP ≫ e.hom) ≫ LocalCover.toJac 𝒥 x₀ N')) =
+      jacReadout 𝒥 ((specMap N.val ≫ ηP ≫ e.hom) ≫ LocalCover.toJac 𝒥 x₀ N')) :
+    ∀ a ∈ N, σ a = a := by
+  let x := specMap N.val ≫ ηP ≫ e.hom
+  have hbase : (specMap (galOver σ hσ) ≫ x) ≫ LocalCover.toCurve 𝒥 x₀ N' =
+      x ≫ LocalCover.toCurve 𝒥 x₀ N' := by
+    rw [Category.assoc, genericPoint_toCurve X ηX 𝒥 x₀ N' P e hN ηP hproj, ← Category.assoc,
+      ← specMap_comp, galOver_comp_compositum]
+  have hu : specMap (galOver σ hσ) ≫ x ≫ LocalCover.toJac 𝒥 x₀ N' =
+      x ≫ LocalCover.toJac 𝒥 x₀ N' :=
+    jacReadout_injective 𝒥 ((jacReadout_galOver 𝒥 _ σ hσ).trans hfix)
+  have hx : specMap (galOver σ hσ) ≫ x = x :=
+    LocalCover.hom_ext 𝒥 x₀ hbase (by rwa [Category.assoc])
+  have hmaps : (galOver σ hσ).comp N.val = N.val := by
+    let : Mono ηP := ⟨fun g h H => Over.OverMorphism.ext
+      ((cancel_mono ηP.left).mp (congrArg Over.Hom.left H))⟩
+    apply SAV.specMap_injective
+    rw [specMap_comp]
+    apply (cancel_mono ηP).mp
+    apply (cancel_mono e.hom).mp
+    simpa only [Category.assoc, x] using hx
+  intro a ha
+  exact DFunLike.congr_fun hmaps ⟨a, ha⟩
+
 /-- The function field of the Abel pullback at level `p^n`, embedded over the geometric
 base function field, lies in the extension cut out by `abelianLevel`. -/
 theorem le_geometricAbelianField_of_genericPoint
@@ -556,10 +684,8 @@ theorem le_geometricAbelianField_of_genericPoint
   let x := specMap N.val ≫ ηP ≫ e.hom
   let u := x ≫ LocalCover.toJac 𝒥 x₀ (p ^ n)
   have hxproj : x ≫ LocalCover.toCurve 𝒥 x₀ (p ^ n) =
-      specMap E.val ≫ baseChangeGenericPoint k (IsScalarTower.toAlgHom K F (Ω F)) ηX := by
-    dsimp only [x]
-    rw [Category.assoc, Category.assoc, hproj, ← Category.assoc, ← specMap_comp]
-    rfl
+      specMap E.val ≫ baseChangeGenericPoint k (IsScalarTower.toAlgHom K F (Ω F)) ηX :=
+    genericPoint_toCurve X ηX 𝒥 x₀ (p ^ n) P e hN ηP hproj
   have hbase (σ : Gal(Ω F / F)) (hσ : σ ∈ (res K F).ker) :
       (specMap (galOver σ hσ) ≫ x) ≫ LocalCover.toCurve 𝒥 x₀ (p ^ n) =
         x ≫ LocalCover.toCurve 𝒥 x₀ (p ^ n) := by
@@ -579,23 +705,9 @@ theorem le_geometricAbelianField_of_genericPoint
   apply IntermediateField.subset_adjoin k
   apply (IntermediateField.mem_fixedField_iff _ _).mpr
   intro σ hσ
-  have hgeom : σ ∈ (res K F).ker :=
-    abelianLevel_le_ker p n hσ
-  have hu : specMap (galOver σ hgeom) ≫ u = u :=
-    jacReadout_injective 𝒥 ((jacReadout_galOver 𝒥 u σ hgeom).trans
-      (fixed_division_of_mem_abelianLevel (ofTC 𝒥.J) p n (Fact.out : p.Prime).pos
-        (jacReadout 𝒥 u) hfix σ hσ))
-  have hx : specMap (galOver σ hgeom) ≫ x = x :=
-    LocalCover.hom_ext 𝒥 x₀ (hbase σ hgeom) (by rwa [Category.assoc])
-  have hmaps : (galOver σ hgeom).comp N.val = N.val := by
-    let : Mono ηP := ⟨fun g h H => Over.OverMorphism.ext
-      ((cancel_mono ηP.left).mp (congrArg Over.Hom.left H))⟩
-    apply SAV.specMap_injective
-    rw [specMap_comp]
-    apply (cancel_mono ηP).mp
-    apply (cancel_mono e.hom).mp
-    simpa only [Category.assoc, x] using hx
-  exact DFunLike.congr_fun hmaps ⟨a, ha⟩
+  exact fixed_of_fixed_jacReadout X ηX 𝒥 x₀ (p ^ n) P e hN ηP hmono hproj σ
+    (abelianLevel_le_ker p n hσ) (fixed_division_of_mem_abelianLevel (ofTC 𝒥.J) p n
+      (Fact.out : p.Prime).pos (jacReadout 𝒥 u) hfix σ hσ) a ha
 
 end Cover
 
@@ -678,5 +790,57 @@ theorem exists_genericPoint_localCover [CharZero K] (hF : IsCurveFunctionField K
   have he := eq_geometricAbelianField_of_le hF X ηX hηX 𝒥 k x₀ p n P e hN u ⟨hu, hm⟩ hπ hle
   subst N
   exact ⟨u, hu, hm, hπ⟩
+
+open scoped CategoryTheory.MonObj in
+/-- **Kummer theory of the Abel pullback over the constants** (draft §5, splitglobal.tex l.9–12;
+layerfinite.tex l.41–44: "the geometric covers are pullbacks of multiplication by `p^n` by the Abel
+maps"). Let `M = geometricAbelianField K F k p n`, the function field inside `Ω` of the pullback
+`C` of `[p^n]` by the Abel map `X_k → J_k` at `x₀` (`exists_genericPoint_localCover`). Some
+`Ψ ∈ J(M)` is a `p^n`-th root of the value `AJ_{x₀}(η)` of that Abel map at the generic point `η`
+of `X`, and an automorphism of `Ω` over `k · F` that fixes `Ψ` fixes `M` pointwise. Together:
+`M = k · F(Ψ)`.
+
+Proof: let `ηP` be the generic point of `C` from `exists_genericPoint_localCover`, and `Ψ` its
+coordinate in `J` (`LocalCover.toJac`). The defining square of `C`
+(`LocalCover.toCurve_abelEmbedding`) gives `p^n Ψ = AJ_{x₀}(η)`, as the coordinate of `ηP` in
+`X_k` is the base change of `η`. If `σ` fixes `Ψ`, it fixes both coordinates of `ηP`, since it
+fixes `k · F` and hence the coordinate in `X_k`, so it fixes `ηP` (`LocalCover.hom_ext`); as `ηP`
+is a monomorphism, `σ` is the identity on `M`. That second half is shared with the proof of
+`le_geometricAbelianField_of_genericPoint`. -/
+theorem exists_root_abelValue_geometricAbelianField [CharZero K] (hF : IsCurveFunctionField K F)
+    (X : SmoothProjCurve K) (ηX : spec K F ⟶ X.toOver) (hηX : Flat ηX.left ∧ Mono ηX.left)
+    (𝒥 : X.AbelJacobiSystem) (k : Type) [Field k] [IsAlgClosed k] [Algebra K k]
+    [Algebra.IsAlgebraic K k] [Algebra k (Ω F)] [IsScalarTower K k (Ω F)]
+    (x₀ : spec K k ⟶ X.toOver) (p : ℕ) [Fact p.Prime] (n : ℕ) (P : SmoothProjCurve k)
+    (e : P.toOver ≅ LocalCover.cover 𝒥 (X.rationalPointOfSpec x₀) (p ^ n)) :
+    ∃ Ψ : (ofTC 𝒥.J).Point (geometricAbelianField K F k p n),
+      p ^ n • (ofTC 𝒥.J).map ((geometricAbelianField K F k p n).val.restrictScalars K) Ψ =
+        abelValue (ofTC 𝒥.J) (𝒥.abelJacobi k (X.rationalPointOfSpec x₀))
+          (IsScalarTower.toAlgHom K k (Ω F)) (specMap (IsScalarTower.toAlgHom K F (Ω F)) ≫ ηX) ∧
+      ∀ σ : Gal(Ω F / F), σ ∈ (res K F).ker →
+        (ofTC 𝒥.J).map (σ.toAlgHom.restrictScalars K)
+            ((ofTC 𝒥.J).map ((geometricAbelianField K F k p n).val.restrictScalars K) Ψ) =
+          (ofTC 𝒥.J).map ((geometricAbelianField K F k p n).val.restrictScalars K) Ψ →
+        ∀ a ∈ geometricAbelianField K F k p n, σ a = a := by
+  obtain ⟨ηP, -, hmono, hproj⟩ :=
+    exists_genericPoint_localCover hF X ηX hηX 𝒥 k (X.rationalPointOfSpec x₀) p n P e
+  have hN := constantCompositum_le_geometricAbelianField (K := K) (F := F) k p n
+  let z := X.rationalPointOfSpec x₀
+  let M := geometricAbelianField K F k p n
+  let x := specMap M.val ≫ ηP ≫ e.hom
+  have hΨ : (ofTC 𝒥.J).map (M.val.restrictScalars K)
+      (jacReadoutOf 𝒥 (ηP ≫ e.hom ≫ LocalCover.toJac 𝒥 z (p ^ n))) =
+        jacReadout 𝒥 (x ≫ LocalCover.toJac 𝒥 z (p ^ n)) := by
+    rw [map_jacReadoutOf]
+    simp only [x, Category.assoc]
+  refine ⟨jacReadoutOf 𝒥 (ηP ≫ e.hom ≫ LocalCover.toJac 𝒥 z (p ^ n)), ?_, fun σ hσ hfix ↦ ?_⟩
+  · have h : (x ≫ LocalCover.toJac 𝒥 z (p ^ n)) ^ (p ^ n) =
+        (x ≫ LocalCover.toCurve 𝒥 z (p ^ n)) ≫ LocalCover.abelEmbedding 𝒥 z := by
+      rw [← LocalCover.comp_mulMap k 𝒥, Category.assoc, ← LocalCover.toCurve_abelEmbedding,
+        ← Category.assoc]
+    rw [hΨ, jacReadout_pow, h, genericPoint_toCurve X ηX 𝒥 z (p ^ n) P e hN ηP hproj]
+    exact jacReadout_abelJacobi X ηX 𝒥 z
+  · rw [hΨ] at hfix
+    exact fixed_of_fixed_jacReadout X ηX 𝒥 z (p ^ n) P e hN ηP hmono hproj σ hσ hfix
 
 end SectionConjecture.Standard

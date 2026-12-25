@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Tests of the coordination scripts, without network access: python3 scripts/test_scripts.py"""
+import contextlib
 import datetime as dt
 import importlib.util
+import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -24,6 +27,9 @@ claim, classify, compare, contributors, enqueue, extra, project_cache, queue_cac
     load, ["claim", "classify-pr", "compare-tasks", "contributors", "enqueue", "extra-cache",
            "project-cache", "queue-cache", "release-stale-claims", "sync-issues", "tasks", "work-items"])
 gate = enqueue.gate
+ci_deps = load("ci-deps")
+light = load("light-build")
+queue_compare = load("queue-compare")
 
 
 class FakeIssues:
@@ -285,6 +291,219 @@ class Classify(unittest.TestCase):
         self.assertEqual(self.why([self.A], moved, moved=[self.B]), [])
 
 
+class LightBuild(unittest.TestCase):
+    A = ("M", "SectionConjecture/A.lean")
+
+    def test_refusal(self):
+        owned = ["/SectionConjecture/Inputs/", "/SectionConjecture/Statement.lean"]
+        for changes in ([self.A], [self.A, ("A", "SectionConjecture/X/New.lean"), ("M", "blueprint/x.md")]):
+            self.assertIsNone(light.refusal(changes, owned), changes)
+        for change in (("D", "SectionConjecture/B.lean"), ("M", "SectionConjecture.lean"), ("M", "lakefile.lean"),
+                       ("M", "scripts/check.sh"), ("A", "SectionConjecture/Inputs/X.lean"),
+                       ("M", "SectionConjecture/Statement.lean"), ("A", "SectionConjecture/a b.lean"),
+                       ("T", "SectionConjecture/C.lean")):
+            self.assertIsNotNone(light.refusal([self.A, change], owned), change)
+        self.assertIsNotNone(light.refusal([("M", "blueprint/x.md")], owned))
+        self.assertIsNotNone(light.refusal([], owned))
+
+    def test_history(self):
+        def ask(asked, *branches):
+            runs = json.dumps({"workflow_runs": [{"head_branch": b} for b in branches]})
+            with mock.patch.object(light.gate, "asked_for_review", lambda n: (asked, "ab")), \
+                    mock.patch.object(light.gate, "gh", lambda *a: runs):
+                return light.history("12")
+        self.assertIsNone(ask("", "gh-readonly-queue/main/pr-123-ab", "gh-readonly-queue/main/pr-1-ab", None))
+        self.assertIsNotNone(ask("", "gh-readonly-queue/main/pr-12-ab"))
+        self.assertIsNotNone(ask("1"))
+
+    def test_closure(self):
+        graph = {"S.A": ["S.B", "Mathlib.X"], "S.B": ["S.C"], "S.C": [], "S.D": ["S.A"]}
+        self.assertEqual(light.closure(graph, ["S.A"]), {"S.A", "S.B", "S.C"})
+
+    def test_restrict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            main, part = os.path.join(tmp, "main"), os.path.join(tmp, "part")
+            os.mkdir(main)
+            files = {"main.sha": "x\n", "decls.lock": "S.A\ttheorem\t1\ta\t2:1\nS.D\ttheorem\t2\td\t2:2\n",
+                     "tasks.lock": "a 1 theorem 1 2:1\nd 2 theorem 2 2:2\n"}
+            for name, text in files.items():
+                with open(os.path.join(main, name), "w") as f:
+                    f.write(text)
+            light.restrict(main, part, {"S.A"})
+            for name, text in files.items():
+                with open(os.path.join(part, name)) as f:
+                    self.assertEqual(f.read(), text if name == "main.sha" else text.splitlines(True)[0])
+
+    def test_objections(self):
+        base = {"a": ("S.A", "theorem", "1", None), "d": ("S.D", "theorem", "2", None)}
+        pr = {"a": ("S.A", "theorem", "1", None), "new": ("S.A", "theorem", "3", None)}
+
+        def ask(why, pr, **moved):
+            return light.objections(why, base, pr, {"S.A"}, **moved)
+        self.assertEqual(ask([], pr), [])
+        self.assertTrue(ask(["adds the open goal new"], pr))  # reviewers see a full build
+        self.assertTrue(ask(["changes theorem a"], pr))
+        self.assertTrue(ask(["could not compare with main (x)"], pr))
+        clash = {**pr, "d": ("S.A", "theorem", "9", None)}  # S.D has it too: both can't be imported
+        self.assertTrue(ask([], clash))
+        self.assertEqual(ask([], clash, moved={"S.D"}), [])  # main may have moved it here
+
+
+class QueueCompare(unittest.TestCase):
+    def test_changes(self):
+        """A.lean gets a new instance. B.lean isn't touched, but its statement now uses it."""
+        def state(folder, instance, b):
+            os.mkdir(folder)
+            with open(os.path.join(folder, "decls.lock"), "w") as f:
+                f.write("SectionConjecture.A\tdefinition\t1\tg\t2:1\n" + instance
+                        + f"SectionConjecture.B\ttheorem\t{b}\tb\t2:{b}\n")
+            with open(os.path.join(folder, "tasks.lock"), "w") as f:
+                f.write("t 1 theorem 1 2:1\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            before, same, other = (os.path.join(tmp, d) for d in ("before", "same", "other"))
+            new = "SectionConjecture.A\tdefinition\t9\tinst\t2:9\n"
+            state(before, "", 5)
+            state(same, new, 5)
+            state(other, new, 6)
+
+            def why(now):
+                return queue_compare.changes(before, now, ["SectionConjecture/A.lean"], [])
+            self.assertEqual(why(same), [])
+            self.assertEqual(why(other), ["changes theorem b"])
+
+    def test_elsewhere(self):
+        """A.lean is touched. B.lean isn't, but `b` now uses an instance from A.lean."""
+        def state(folder, a, b, more=""):
+            os.mkdir(folder)
+            with open(os.path.join(folder, "decls.lock"), "w") as f:
+                f.write(f"SectionConjecture.A\tdefinition\t{a}\ta\t2:{a}\n"
+                        f"SectionConjecture.B\ttheorem\t{b}\tb\t2:{b}\n" + more)
+            open(os.path.join(folder, "tasks.lock"), "w").close()
+        with tempfile.TemporaryDirectory() as tmp:
+            def ask(name, *args):
+                state(os.path.join(tmp, name), *args)
+                return queue_compare.elsewhere(os.path.join(tmp, "before"), os.path.join(tmp, name),
+                                               ["SectionConjecture/A.lean", "blueprint/x.md"])
+            nothing = ask("before", 1, 1)
+            self.assertEqual(nothing[0], [])
+            self.assertEqual(ask("own", 2, 1, "SectionConjecture.A\ttheorem\t5\tnew\t2:5\n"), nothing)
+            self.assertEqual(ask("b2", 1, 2)[0], ["changes theorem b"])
+            self.assertEqual(ask("b2again", 3, 2)[1], ask("b2more", 1, 2)[1])
+            self.assertNotEqual(ask("b3", 1, 3)[1], ask("b2last", 1, 2)[1])  # it says something else
+
+    def test_objections(self):
+        def ask(text, listed="", all_changes=(), other=(), fingerprint="0"):
+            return queue_compare.objections(text, listed, list(all_changes), list(other), fingerprint)
+        proof, bob = "no review needed: CI verified that it only adds proved results", "approved by bob"
+        self.assertEqual(ask(proof), [])
+        self.assertEqual(ask(proof, all_changes=["x"]), ["x"])
+        self.assertEqual(ask(bob, all_changes=["changes theorem in A"]), [])  # in a file that bob saw
+        # Whatever CI compiled when bob approved, bob knows about other files only from the comment.
+        self.assertEqual(ask(bob, all_changes=["x", "y"], other=["y"]), ["y"])
+        self.assertEqual(ask(bob, all_changes=["y"], other=["y"], fingerprint="1", listed="1"), [])
+        # Another head was in the queue then, and its list was a different one.
+        self.assertEqual(ask(bob, all_changes=["y"], other=["y"], fingerprint="1", listed="2"), ["y"])
+        self.assertEqual(ask("no review needed: a maintainer's change without Lean files", other=["y"]), [])
+
+    def test_review(self):
+        """If GitHub doesn't answer a question of the gate, ask again, and don't blame anybody."""
+        cached = queue_compare.gate._perm
+        with mock.patch.object(queue_compare.gate, "gate", lambda n, head: ({}, "success", "approved by bob", "u")):
+            self.assertEqual(queue_compare.review("1", "c"), "approved by bob")
+        cached["bob"] = False
+        with mock.patch.object(queue_compare.gate, "gate", lambda n, head: ({}, "pending", "awaiting", "u")):
+            self.assertRaises(RuntimeError, queue_compare.review, "1", "c")
+        self.assertEqual(cached, {})
+
+    def before(self, answers, published=None, wait=60, files=("decls.lock", "tasks.lock")):
+        """`answers`: for each request, [(run ID, its status, whether it has results)]."""
+        answers, artifacts = list(answers), {}
+
+        def run(*a):
+            if a[0] == "run":
+                os.mkdir(a[-1])
+                for f in files:
+                    with open(os.path.join(a[-1], f), "w") as out:
+                        out.write(a[2])
+                return b""
+            if m := re.search(r"/runs/(\d+)/artifacts", a[1]):
+                return json.dumps({"artifacts": [{}] if artifacts[m[1]] else []}).encode()
+            runs = answers.pop(0) if len(answers) > 1 else answers[0]
+            artifacts.update({str(i): has for i, _, has in runs})
+            return json.dumps({"workflow_runs": [{"id": i, "status": s} for i, s, _ in runs]}).encode()
+
+        def publish(command, **_):
+            with open(os.path.join(command[1], "main.sha"), "w") as f:
+                f.write(f"{published}\n")
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(queue_compare, "run", run), \
+                mock.patch.object(queue_compare.subprocess, "run", publish), \
+                mock.patch.object(queue_compare.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
+            main_dir, folder = os.path.join(tmp, "main"), os.path.join(tmp, "check")
+            os.mkdir(main_dir)
+            found = queue_compare.before("c", main_dir, folder, wait)
+            if found == main_dir:
+                return "main"
+            with open(os.path.join(found, "decls.lock")) as f:
+                return f.read()
+
+    def test_before(self):
+        # Whether the entry before passes, or is still running, doesn't matter once it has results.
+        self.assertEqual(self.before([[(1, "in_progress", False)], [(1, "in_progress", True)]]), "1")
+        self.assertEqual(self.before([[(2, "completed", False), (1, "completed", True)]]), "1")
+        self.assertEqual(self.before([[]], published="c"), "main")  # not from the merge queue
+        for answers, args in (([[(1, "completed", False)]], {}),
+                              ([[(1, "in_progress", False)]], {"wait": -1}),
+                              ([[(1, "completed", True)]], {"files": ["decls.lock"]}),
+                              ([[]], {"published": "older", "wait": -1})):
+            with self.assertRaises(queue_compare.Unknown):
+                self.before(answers, **args)
+
+    def test_main(self):
+        """Only a comparison may ask for a review."""
+        def ask(text="no review needed: CI verified it", found=(), other=(), listed="", error=None):
+            def before(*_):
+                if error:
+                    raise queue_compare.Unknown(error)
+            with tempfile.TemporaryDirectory() as tmp:
+                out = os.path.join(tmp, "out")
+                with mock.patch.dict(os.environ, {"GITHUB_REF": "refs/heads/gh-readonly-queue/main/pr-7-ab",
+                                                  "GITHUB_OUTPUT": out}), \
+                        mock.patch.object(queue_compare, "review", lambda n, head: text), \
+                        mock.patch.object(queue_compare.gate, "asked_for_review", lambda n: ("1", listed)), \
+                        mock.patch.object(queue_compare, "before", before), \
+                        mock.patch.object(queue_compare, "changes", lambda *_: list(found)), \
+                        mock.patch.object(queue_compare, "elsewhere", lambda *_: (list(other), "f1")), \
+                        mock.patch.object(queue_compare.classify, "git", lambda *_: ""), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    code = queue_compare.main("now", "main")
+                if not os.path.exists(out):
+                    return code, ""
+                with open(out) as f:
+                    return code, f.read()
+        b, maintenance = ["changes theorem b"], "no review needed: a maintainer's change without Lean files"
+        self.assertEqual(ask(), (0, ""))
+        self.assertEqual(ask(found=b, other=b), (1, "changes=changes theorem b\nfingerprint=f1\n"))
+        self.assertEqual(ask("approved by bob", b, b), (1, "changes=changes theorem b\nfingerprint=f1\n"))
+        self.assertEqual(ask("approved by bob", b, b, listed="f1"), (0, ""))
+        self.assertEqual(ask(error="no results"), (1, ""))
+        self.assertEqual(ask("approved by bob", error="no results"), (1, ""))
+        self.assertEqual(ask(maintenance, b, b), (0, ""))
+        self.assertEqual(ask(maintenance, error="no results"), (0, ""))
+
+    def test_patient(self):
+        answers = [RuntimeError("x"), RuntimeError("x"), 5]
+
+        def f():
+            a = answers.pop(0)
+            if isinstance(a, Exception):
+                raise a
+            return a
+        with mock.patch.object(queue_compare.time, "sleep"):
+            self.assertEqual(queue_compare.patient(f), 5)
+            answers = [RuntimeError("x")] * 9
+            self.assertRaises(queue_compare.Unknown, queue_compare.patient, f)
+
+
 class Gate(unittest.TestCase):
     HEAD = "a" * 40
 
@@ -320,8 +539,9 @@ class Gate(unittest.TestCase):
         self.comments.append({"user": {"login": login}, "updated_at": when, "html_url": "c",
                               "body": f"x <!-- sc-review:v1 {body} -->"})
 
-    def run_ok(self, conclusion="success", app="github-actions", i=1):
-        self.runs.append({"id": i, "conclusion": conclusion, "app": {"slug": app}, "html_url": "r"})
+    def run_ok(self, conclusion="success", app="github-actions", i=1, when="0"):
+        self.runs.append({"id": i, "conclusion": conclusion, "app": {"slug": app}, "html_url": "r",
+                          "started_at": when})
 
     def test_verdicts(self):
         self.files = ["SectionConjecture/A.lean"]
@@ -386,6 +606,35 @@ class Gate(unittest.TestCase):
         self.comments.clear()
         self.run_ok("skipped", i=3)
         self.assertEqual(self.state(), "pending")
+
+    def asked(self, when, login="github-actions[bot]", fingerprint="ab1"):
+        """The merge queue has found a change in another file."""
+        self.comments.append({"user": {"login": login}, "created_at": when, "updated_at": when,
+                              "html_url": "c", "body": f"x\n<!-- sc-needs-review:v1 {fingerprint} -->\n"})
+
+    def test_the_queue_asks_for_a_review(self):
+        self.files = ["SectionConjecture/A.lean"]
+        self.run_ok(when="0")
+        self.asked("1", login="eve")
+        self.assertEqual(self.state(), "success")
+        self.asked("1")
+        self.assertEqual(gate.asked_for_review(1), ("1", "ab1"))
+        self.assertEqual(self.state(), "pending")
+        self.run_ok(i=2, when="2")  # a full build of a later version
+        self.assertEqual(self.state(), "success")
+        self.asked("3")  # which the merge queue doesn't confirm
+        self.assertEqual(self.state(), "pending")
+        self.verdict("bob", "approve", "4")
+        self.assertEqual(self.state(), "success")
+
+    def test_approvals_from_before_the_queue_asked(self):
+        self.files = ["SectionConjecture/A.lean"]
+        self.verdict("bob", "approve", "1")
+        self.assertEqual(self.state(), "success")
+        self.asked("2")
+        self.assertEqual(self.state(), "pending")
+        self.verdict("bob", "approve", "3")
+        self.assertEqual(self.state(), "success")
 
     def test_proof_only_needs_trust_and_lean_files(self):
         self.run_ok()
@@ -685,6 +934,95 @@ class ExtraCache(unittest.TestCase):
         after = set(groups.values()) | {"R", "R.A.Y"}
         for m in old:
             self.assertEqual(extra.group(m, after), extra.group(m, {"R", "R.A.Y"}))
+
+
+class CiDeps(unittest.TestCase):
+    def test_left_out_and_fetched_again(self):
+        """The project imports P.A, which imports P.B. P.C and P.D are left out, until it imports P.C."""
+        def git(folder, *a):
+            return subprocess.run(["git", "-C", folder, *a], check=True, capture_output=True, text=True).stdout
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()), \
+                mock.patch.dict(os.environ, {"GIT_CONFIG_COUNT": "2", "GIT_CONFIG_KEY_0": "user.name",
+                                             "GIT_CONFIG_VALUE_0": "t", "GIT_CONFIG_KEY_1": "user.email",
+                                             "GIT_CONFIG_VALUE_1": "t"}):
+            tmp = os.path.realpath(tmp)
+            up, packages = os.path.join(tmp, "up"), os.path.join(tmp, "packages")
+            files = {"src/P/A.lean": "import P.B\n", "src/P/B.lean": "", "src/P/C.lean": "import P.D\n",
+                     "src/P/D.lean": "import P.A\n", "paper.pdf": "x", "lakefile.toml": 'srcDir = "src"\n',
+                     "Patched.lean": "old\n"}
+            for f, text in files.items():
+                os.makedirs(os.path.dirname(os.path.join(up, f)), exist_ok=True)
+                with open(os.path.join(up, f), "w") as out:
+                    out.write(text)
+            git(tmp, "init", "-q", up)
+            git(up, "config", "uploadpack.allowFilter", "true")
+            git(up, "config", "uploadpack.allowAnySHA1InWant", "true")
+            git(up, "add", "-A")
+            git(up, "commit", "-qm", "1")
+            package = os.path.join(packages, "p")
+            git(tmp, "clone", "-q", f"file://{up}", package)
+            with open(os.path.join(package, "Patched.lean"), "w") as out:
+                out.write("new\n")
+            os.makedirs(os.path.join(package, ".lake/build/lib/lean/P"))
+            outputs = [os.path.join(package, ".lake/build/lib/lean/P", f) for f in ("A.olean", "C.olean")]
+            for f in outputs:
+                open(f, "w").close()
+
+            before = git(package, "status", "--porcelain", "-uno")
+            needed = {os.path.join(package, "src/P", f) for f in ("A.lean", "B.lean")}
+            gone = ci_deps.slim(package, needed, {outputs[0]})
+            self.assertEqual(gone, ["src/P/C.lean", "src/P/D.lean"])
+            self.assertEqual([os.path.exists(f) for f in outputs], [True, False])
+            ci_deps.forget_contents(package)
+            self.assertEqual(git(package, "status", "--porcelain", "-uno"), before)
+            here = {f for f in files if os.path.exists(os.path.join(package, f))}
+            self.assertEqual(here, {"src/P/A.lean", "src/P/B.lean", "lakefile.toml", "Patched.lean"})
+            self.assertEqual(ci_deps.slim(package, needed, {outputs[0]}), gone)  # when main packs again
+            left = os.path.join(packages, "left-out.txt")
+            with open(left, "w") as out:
+                out.writelines(f"p\t{f}\n" for f in gone)
+
+            def sources(*imports):
+                with mock.patch.object(ci_deps, "LEFT_OUT", left), \
+                        mock.patch.object(ci_deps.extra, "PACKAGES", packages), \
+                        mock.patch.object(ci_deps.extra, "source_dirs",
+                                          lambda: [(package, package), (package, os.path.join(package, "src"))]), \
+                        mock.patch.object(ci_deps.extra, "project", lambda: {"S": list(imports)}):
+                    return ci_deps.sources()
+            self.assertEqual(sources("P.A", "Mathlib.X"), 0)
+            self.assertEqual(sources("P.A", "P.C"), 2)
+            with open(os.path.join(package, "src/P/D.lean")) as f:
+                self.assertEqual(f.read(), "import P.A\n")
+            self.assertEqual(sources("P.C"), 0)
+            self.assertEqual(git(package, "status", "--porcelain", "-uno"), before)
+            self.assertEqual(git(package, "ls-files", "-v", "paper.pdf"), "S paper.pdf\n")
+
+    def test_shares(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for f in ("a/1", "a/2", "b/3", "c/d/4", "x/"):
+                path = os.path.join(tmp, f)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                if not f.endswith("/"):
+                    with open(path, "w") as out:
+                        out.write("x" * 9)
+            os.symlink("a", os.path.join(tmp, "link"))
+            lists = ci_deps.shares(tmp, 3)
+            self.assertEqual(sorted(os.path.relpath(p, tmp) for l in lists for p in l),
+                             ["a/1", "a/2", "b/3", "c/d/4", "link", "x"])
+            self.assertEqual(len(lists), 3)
+            self.assertTrue(any({os.path.join(tmp, "a/1"), os.path.join(tmp, "a/2")} <= set(l) for l in lists))
+
+    def test_outdated(self):
+        def asset(name, when):
+            return {"name": name, "created_at": f"2026-12-{when}:00:00Z"}
+        found = [asset("k.json", "24T10"), asset("k-2-00", "24T10"), asset("k-1-00", "24T09"),
+                 asset("k-0-00", "23T10"), asset("old.json", "01T10"), asset("old-0-00", "01T10")]
+        indexes = {"k.json": {"parts": [{"name": "k-2-00"}]}, "old.json": {"parts": [{"name": "old-0-00"}]}}
+
+        def names(day):
+            return [a["name"] for a in ci_deps.outdated(found, indexes, dt.datetime(2026, 12, day, 11, tzinfo=dt.timezone.utc))]
+        self.assertEqual(names(24), ["k-0-00", "old.json", "old-0-00"])
+        self.assertEqual(names(31), ["k-1-00", "k-0-00", "old.json", "old-0-00"])
 
 
 class ProjectCache(unittest.TestCase):

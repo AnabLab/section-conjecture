@@ -1,6 +1,7 @@
 import SectionConjecture.PartI.LocalGoodModels
 import SectionConjecture.Standard.AbelJacobiClosedImmersion
 import SectionConjecture.Standard.ClosedImmersionSpecialFibre
+import SectionConjecture.PartI.SpecialFibreAbel
 
 /-!
 # The Abel map on good models, on the special fibre
@@ -55,7 +56,8 @@ theorem GoodModels.exists_specialFibre_abel (𝒢 : GoodModels 𝒥 z O_k) :
       (e' : (specialFibre O_k).obj 𝒢.jac.sch ≅ (𝒥₀.J.baseChange κ).toOver),
       𝒥₀.J.dim = 𝒥.J.dim ∧
         (specialFibre O_k).map 𝒢.abel = e.hom ≫ 𝒥₀.abelJacobi κ z₀ ≫ e'.inv := by
-  sorry
+  have := isDiscreteValuationRing_placeSubring_algebraMap p k
+  exact exists_closedFibre_abel 𝒥 z 𝒢
 
 /-- The Abel map of good models of a curve of positive genus is a closed immersion
 (draft §2 l.3–9): it is one on the special fibre. -/
