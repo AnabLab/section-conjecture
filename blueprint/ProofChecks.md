@@ -18,6 +18,12 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`MetroRed`](../SectionConjecture/PartI/MetroRed.lean) · [`SplitNorm`](../SectionConjecture/PartI/SplitNorm.lean) · [`SplitRank`](../SectionConjecture/PartI/SplitRank.lean)
 
+### §§4–5 · [Which field gives the Kummer norm at a completion?](Proof-QuotientNorm.md)
+
+[splitlocal](../manuscript/splitlocal.tex) · [splitglobal](../manuscript/splitglobal.tex)
+
+[KummerGraphGeom](../SectionConjecture/PartI/KummerGraphGeom.lean) · [KummerPairs](../SectionConjecture/PartI/KummerPairs.lean) · [LocalCoverQuotient](../SectionConjecture/PartI/LocalCoverQuotient.lean)
+
 ### §5 · [How many classes at a finite level come from integral classes on the tower?](Proof-CohomologySpecialization.md)
 
 [splitglobal](../manuscript/splitglobal.tex)
