@@ -6,6 +6,10 @@ import OAI.AlgebraicGeometry.FunctionFieldBSD.IntersectionTheory.Marked
 import OAI.NumberTheory.Transcendence.MixedTate.AV.Twist
 import OAI.NumberTheory.Transcendence.PeriodRelations.Proper.Curve.Marking
 import OAI.NumberTheory.Transcendence.Geo.Smooth.DimensionSmooth
+import SectionConjecture.Standard.ArtinianBaseChange
+import SectionConjecture.Standard.LineBundleLifting
+import SectionConjecture.Standard.PicZeroConnected
+import SectionConjecture.Standard.SmoothOfArtinianLifting
 
 /-!
 # The rigidified relative `Pic⁰` functor
@@ -621,6 +625,13 @@ theorem exists_representsZero {R : Type} [CommRing R] [IsDomain R]
     ∃ (𝒥 : AGp (Spec (.of R))) (P : Lines 𝒳 («over» 𝒥.alg)), RepresentsZero 𝒳 s 𝒥 P := by
   sorry
 
+/-- The base change `𝒳 ×_S T₀ → 𝒳 ×_S T` of a map `T₀ → T` of parameter schemes. -/
+lemma isPullback_changeParam {S : Scheme.{0}} (𝒳 : SFT S) {T U : Over S} (f : T ⟶ U) :
+    IsPullback (changeParam 𝒳 f) (pullback.snd _ _) (pullback.snd _ _) f.left := by
+  refine .of_right (t := IsPullback.of_hasPullback 𝒳.π U.hom) ?_ (changeParam_snd 𝒳 f)
+  rw [changeParam_fst, Over.w]
+  exact IsPullback.of_hasPullback _ _
+
 /-- **Standard result.** Let `𝒳` be a proper flat scheme over a discrete valuation ring `R` whose
 fibres have dimension at most `1`, with a section `s`. Every group scheme `𝒥` representing the
 rigidified relative `Pic⁰` of `𝒳` (`RelPic.RepresentsZero`) is smooth over `R`.
@@ -637,13 +648,66 @@ Proposition 5.19 in the arXiv numbering (smoothness where `H²(O_{X_s}) = 0`).
 
 No smoothness of `𝒳` is assumed, so this also applies to the semistable curves of #1977.
 Searched Mathlib, TauCeti and openai/math: openai/math treats square-zero deformations of line
-bundles over a field (`PicardSchemes.SquareZero`, `PicardSchemes.Tangent`), not over a base. -/
+bundles over a field (`PicardSchemes.SquareZero`, `PicardSchemes.Tangent`), not over a base.
+
+Proof: the same argument with thickenings `Spec B₀ ⊆ Spec B` of local Artinian schemes, which
+suffice as `R` is Noetherian (`ArtinianLifting.smooth_of_artinian_lift`). There `𝒳 ×_R Spec B` is
+a Noetherian scheme of dimension at most `1`, and line bundles lift by an elementary gluing
+argument (`LineBundleLifting.picMap_surjective`), without cohomology. -/
 theorem RepresentsZero.smooth {R : Type} [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] {𝒳 : SFT (Spec (.of R))} [Flat 𝒳.π] [IsProper 𝒳.π]
     (hd : ∀ t, topologicalKrullDim (𝒳.π.fiber t) ≤ 1) {s : SFT.base _ ⟶ 𝒳}
     {𝒥 : AGp (Spec (.of R))} {P : Lines 𝒳 («over» 𝒥.alg)} (r : RepresentsZero 𝒳 s 𝒥 P) :
     Smooth 𝒥.alg.π := by
-  sorry
+  have : CompactSpace 𝒥.alg.X := QuasiCompact.compactSpace_of_compactSpace 𝒥.alg.π
+  refine ArtinianLifting.smooth_of_artinian_lift 𝒥.alg.π fun B B₀ _ _ _ _ _ g hg a b hb e ↦ ?_
+  -- The thickening `T₀ → T` and the family `L₀` on `𝒳 ×_R T₀` classified by `a`.
+  let T : Over (Spec (.of R)) := Over.mk b
+  let T₀ : Over (Spec (.of R)) := Over.mk (Spec.map (CommRingCat.ofHom g) ≫ b)
+  let j : T₀ ⟶ T := Over.homMk (Spec.map (CommRingCat.ofHom g)) rfl
+  let f₀ : T₀ ⟶ over 𝒥.alg := Over.homMk a e
+  let L₀ : Lines 𝒳 T₀ := specializeLine 𝒳 f₀ P
+  -- `L₀` lifts to `𝒳 ×_R T`, a Noetherian scheme of dimension at most `1`.
+  have hpb := isPullback_changeParam 𝒳 j
+  have : IsClosedImmersion (changeParam 𝒳 j) := MorphismProperty.of_isPullback hpb.flip
+    (IsClosedImmersion.spec_of_surjective (CommRingCat.ofHom g) hg)
+  have : Surjective (changeParam 𝒳 j) := MorphismProperty.of_isPullback hpb.flip
+    (ArtinianLifting.surjective_specMap g)
+  have : IsNoetherianRing B := inferInstance
+  have : IsNoetherian (pullback 𝒳.π T.hom) :=
+    { __ := LocallyOfFiniteType.isLocallyNoetherian (pullback.snd 𝒳.π b)
+      __ := QuasiCompact.compactSpace_of_compactSpace (pullback.snd 𝒳.π b) }
+  have hdim : topologicalKrullDim ↥(pullback 𝒳.π T.hom) ≤ 1 := by
+    obtain ⟨t, ht⟩ := ArtinianLifting.topologicalKrullDim_pullback 𝒳.π b hb
+    exact ht.le.trans (hd t)
+  obtain ⟨L, hL⟩ : ∃ L : Lines 𝒳 T, specializeLine 𝒳 j L = L₀ :=
+    LineBundleLifting.picMap_surjective (changeParam 𝒳 j) hdim L₀
+  -- `L` is based, as `T` is local, and neutral, as `T` and `T₀` have the same geometric points.
+  have hbased : Based 𝒳 s L := by
+    have : Unique T.left :=
+      { default := (IsLocalRing.closedPoint B : PrimeSpectrum B)
+        uniq := fun z ↦ Subsingleton.elim (α := PrimeSpectrum B) _ _ }
+    exact T.left.pic_subsingleton.elim _ _
+  have hneutral : Neutral 𝒳 L := by
+    intro K _ _ i t
+    obtain ⟨t₀, ht₀⟩ := ArtinianLifting.exists_factor_field hg t.left
+    let t' : Over.mk i ⟶ T₀ := Over.homMk t₀ (by
+      change t₀ ≫ Spec.map (CommRingCat.ofHom g) ≫ b = i
+      rw [← Category.assoc, ht₀]
+      exact Over.w t)
+    have : t = t' ≫ j := by
+      ext1
+      exact ht₀.symm
+    rw [this, ← specializeLine_specializeLine, hL]
+    exact Neutral.specialize 𝒳 r.neutral f₀ i t'
+  obtain ⟨f, hf, -⟩ := r.universal L hneutral hbased
+  refine ⟨f.left, ?_, Over.w f⟩
+  obtain ⟨_, -, huniq⟩ := r.universal L₀ (Neutral.specialize 𝒳 r.neutral f₀)
+    (Based.specialize 𝒳 s f₀ r.based)
+  have h₁ : j ≫ f = f₀ := (huniq (j ≫ f) (by
+    beta_reduce
+    rw [← specializeLine_specializeLine, hf, hL])).trans (huniq f₀ rfl).symm
+  exact congrArg CommaMorphism.left h₁
 
 /-- The `n`-fold fibre power `𝒳 ×_S ⋯ ×_S 𝒳` of an `S`-scheme of finite type. -/
 def fibrePow {S : Scheme.{0}} (𝒳 : SFT S) : ℕ → SFT S
@@ -896,11 +960,36 @@ connected component of the identity).
 No hypothesis on `𝒳` is needed beyond the section, so this also applies to the semistable curves
 of #1977. Searched Mathlib, TauCeti and openai/math: openai/math's `PicCore.Picard.exists_rep`
 produces a geometrically connected representing object over a field, without a statement for
-an arbitrary representing object. -/
+an arbitrary representing object.
+
+Proof: over an algebraically closed field this is `PicZeroConnected.connectedSpace`; the general
+case follows by base change to an algebraic closure (`RepresentsZero.baseChange`), as the
+geometric fibre maps onto the fibre. -/
 theorem RepresentsZero.geometricallyConnected {S : Scheme.{0}} {𝒳 : SFT S}
     {s : SFT.base S ⟶ 𝒳} {𝒥 : AGp S} {P : Lines 𝒳 («over» 𝒥.alg)}
     (r : RepresentsZero 𝒳 s 𝒥 P) : GeometricallyConnected 𝒥.alg.π := by
-  sorry
+  refine ⟨fun K _ i Z fst snd h ↦ ?_⟩
+  -- Pass to an algebraic closure `L` of `K`.
+  let L := AlgebraicClosure K
+  let j : Sp L ⟶ Sp K := Sp.map (algebraMap K L)
+  let u : Sp L ⟶ S := j ≫ i
+  let y : PicCore.star L ⟶ 𝒳.baseChange u :=
+    ⟨pullback.lift (u ≫ s.hom) (𝟙 _)
+      (by rw [Category.assoc, s.over, Category.id_comp]; exact Category.comp_id _),
+      pullback.lift_snd _ _ _⟩
+  have : ConnectedSpace (𝒥.baseChange u).alg.X := PicZeroConnected.connectedSpace
+    (r.baseChange s (𝒳.cart u) (𝒥.cart u) (y := y) (pullback.lift_fst _ _ _))
+  -- The fibre over `L` maps onto the fibre over `K`.
+  let c := (𝒥.cart u).alg
+  let q : (𝒥.baseChange u).alg.X ⟶ Z :=
+    h.lift c.hom ((𝒥.baseChange u).alg.π ≫ j) (by rw [Category.assoc]; exact c.over)
+  have hq : IsPullback q (𝒥.baseChange u).alg.π snd j := by
+    refine .of_right (t := h) ?_ (h.lift_snd _ _ _)
+    rw [h.lift_fst]
+    exact c.pb
+  have : Surjective j := inferInstance
+  have : Surjective q := MorphismProperty.of_isPullback hq.flip this
+  exact q.surjective.connectedSpace q.continuous
 
 /-- **Standard result.** Let `𝒳` be a smooth proper curve with geometrically connected fibres
 over a discrete valuation ring `R`, with a section `s`. Its relative `Pic⁰`, rigidified along

@@ -1,5 +1,7 @@
 import SectionConjecture.PartI.SplitSpecialFibre
+import SectionConjecture.AbelianVarieties.GoodModelBaseChangeExtension
 import SectionConjecture.AbelianVarieties.GoodReductionHom
+import SectionConjecture.Standard.GoodReductionUnramified
 import SectionConjecture.Foundations.FundamentalInequality
 
 /-!
@@ -46,7 +48,10 @@ Proof in the literature.
 * The extensions of `f` to `𝒜` and of `f_T` to `𝒜_T` agree on `𝒜 ⊗ O_T` by the same uniqueness.
 
 Searched Mathlib, TauCeti and openai/math: openai/math has the uniqueness of extensions
-(`neron_extension_of_abelian_hom`); none has the descent of abelian schemes. -/
+(`neron_extension_of_abelian_hom`); none has the descent of abelian schemes.
+
+Proof: from `hasGoodReduction_of_unramified`, `SAV.AbVar.GoodModel.exists_iso`,
+`SAVGoodModel.isExtension_baseChange` and `SAVGoodModel.pullbackCompIso_naturality_of_heq`. -/
 theorem exists_goodModel_specialFibreIso_of_unramified {E T : Type} [Field E] [Field T]
     [Algebra E T] [Algebra.IsAlgebraic E T] {OE : ValuationSubring E} {OT : ValuationSubring T}
     [IsDiscreteValuationRing OE] [HenselianLocalRing OE] [IsDiscreteValuationRing OT]
@@ -63,6 +68,37 @@ theorem exists_goodModel_specialFibreIso_of_unramified {E T : Type} [Field E] [F
         𝒜.IsExtension 𝒜 f F → 𝒜T.IsExtension 𝒜T (AbelianVariety.Hom.baseChange f T) FT →
         (Over.pullback (specialPoint OE)).map F ≫ θ.hom =
           θ.hom ≫ (Over.pullback (Spec.map (CommRingCat.ofHom ρ))).map FT := by
-  sorry
+  obtain ⟨𝒜⟩ := hasGoodReduction_of_unramified hT hun hsep ⟨𝒜T⟩
+  -- `𝒜 ⊗ O_T` and `𝒜_T` are good models of `A_T`, so they are isomorphic.
+  let 𝒜' := SAVGoodModel.baseChange 𝒜 (algebraMap E T) hT (ofTC (A.baseChange T))
+    (SAVGoodModel.ofTCBaseChangeIso A T)
+  obtain ⟨u, hu, hugen⟩ := 𝒜'.exists_iso 𝒜T
+  have hux : 𝒜'.IsExtension 𝒜T (𝟙 (A.baseChange T)) u.hom := by
+    refine ⟨hu, ?_⟩
+    rw [hugen, Category.assoc, Iso.inv_hom_id, Category.comp_id, ofTCHom,
+      AbelianVariety.Hom.toOverHom_id]
+    exact (Category.comp_id _).symm
+  -- `θ` is the fibre of `u` at `ρ`, after `Spec κ̄_E → Spec O_T → Spec O_E`.
+  have hsp : specialPoint OE = Spec.map (CommRingCat.ofHom ρ) ≫
+      Spec.map (CommRingCat.ofHom
+        (SmoothProjCurve.GoodModel.comapRingHom (algebraMap E T) hT)) := by
+    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
+    exact congrArg (fun g => Spec.map (CommRingCat.ofHom g)) hρ.symm
+  -- `θ` is kept opaque: the kernel is slow to check the square below with `θ` unfolded.
+  obtain ⟨θ, hθ⟩ : ∃ θ, θ = SAVGoodModel.pullbackCompIso hsp 𝒜.sch u := ⟨_, rfl⟩
+  have hθm : IsMonHom θ.hom :=
+    hθ ▸ @SAVGoodModel.isMonHom_pullbackCompIso _ _ _ _ _ _ hsp 𝒜.sch _ _ _ u hu
+  refine ⟨𝒜, θ, hθm, fun f F FT hF hFT => ?_⟩
+  -- The extensions of `f_T` to `𝒜 ⊗ O_T` and to `𝒜_T` correspond under `u`.
+  have h₁ := (SAVGoodModel.isExtension_baseChange hF (algebraMap E T) hT
+    (SAVGoodModel.ofTCBaseChangeIso A T) (SAVGoodModel.ofTCBaseChangeIso A T) _
+    (SAVGoodModel.pullback_map_ofTCHom_comp_ofTCBaseChangeIso f T)).comp hux
+  have h₂ := hux.comp hFT
+  rw [Category.comp_id] at h₁
+  rw [Category.id_comp] at h₂
+  have key := SAVGoodModel.pullbackCompIso_naturality_of_heq hsp u u F FT (P₁ := 𝒜'.sch)
+    (P₂ := 𝒜'.sch) rfl rfl _ HEq.rfl u HEq.rfl u HEq.rfl (h₁.unique h₂)
+  rw [← hθ] at key
+  exact key
 
 end SectionConjecture.Standard
