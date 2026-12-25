@@ -132,3 +132,24 @@ $$
 The right side stays in the open right half-plane. Divide $w(\lambda)$ by $\exp(\log(1-\zeta^{-s}\lambda^{k_r l}v)/N)$ using the principal logarithm. The quotient is continuous, takes values in the finite group of $N$-th roots of unity and starts at one. It is identically one. This is exactly the [complex branch convention](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Transcendence/PadicSchanuel/Radicals/Branches.lean#L24-L35). At $\lambda=0$ we evaluated only the sheet series. Neither the Laurent inverse nor a gate at the zero endpoint is used. Apply the same proof to the second axis.
 
 This supplies the sheet identification for the [transition on unit roots](../SectionConjecture/LogBound/ArcGates/Transition.lean) under the stated hypotheses. It leaves the actual endpoint data, common fibre identification, admissible slopes and strict radii to be provided by the construction. In particular the estimate does not establish that a separately chosen abstract chart is the marking used in an evaluated gate.
+
+## 7. Can the specialization realize the prescribed time marking?
+
+In [pojunction 119–144](../manuscript/pojunction.tex) the underlying coordinates of the shared steps agree at the receiver. The identity is one of marked transports, with a final change of labels. Fix the generator as in §1. The [mixed evaluation theorem](https://github.com/AnabLab/section-conjecture/blob/3d9b3e8133c046db020a68b9b506ee3e34ea07e9/SectionConjecture/LogBound/ScalarGates/MixedEval.lean#L226-L248) asks for
+$$
+ \iota(z_t^{k_t})=r_{j_t}
+$$
+at the start of the common ramp, where $j_t$ is the stationary time coordinate, $t$ its series axis and $r$ the source marking. Nonnegativity of $k_t$ suffices for a cost estimate. For the geometric time coordinate impose $N k_t=e_t$ and $z_t^{e_t}=\theta_p$ as well. The latter conditions determine only the $N$-th power of the left side. At $N=2$ the roots $c$ and $-c$ of the same nonzero value already differ by a translation of one on the two labels.
+
+**One compatible choice.** At fixed arithmetic scale the finite levels for the nominated wires can be fixed before sampling by [trmark 340–363](../manuscript/trmark.tex). The scalar root orders are powers of two by [fxgrid 115–127](../manuscript/fxgrid.tex). For the time coordinate take the largest required order $N_{\max}$ and a root $c_{\max}^{N_{\max}}=\theta$ in the algebraic coefficient field, enlarging the field first. Set $c_N=c_{\max}^{N_{\max}/N}$ at every retained order. These choices and the primitive generators are compatible under taking powers. The sampling embedding for a request sends them to a compatible system in $\mathbb C_p$. Write $c_{\max,p}$ for the image of the largest root, using the [specified field embedding](Proof-Bands.md#14-does-the-correction-depend-on-the-representative).
+
+Use a common time mesh of order $e_t$ divisible by $N_{\max}$ as in [trchoice 199–207](../manuscript/trchoice.tex). Choose $z_t$ in $\mathbb C_p$ with $z_t^{e_t/N_{\max}}=c_{\max,p}$. For example the image of an algebraic root in the algebraic closure suffices. Then simultaneously
+$$
+ z_t^{e_t}=\theta_p,\qquad
+ z_t^{e_t/N}=c_{\max,p}^{N_{\max}/N}=c_{N,p}.
+$$
+The norm is forced and gives the [actual depth](Proof-InternalSpecialization.md#8-the-actual-tuple-and-the-positive-cap). The common pure time step from one to $\theta$ uses $c_N$. Its arc counterpart from one to the time variable uses the monomial whose evaluation is $z_t^{e_t/N}$. Use this very value for the stationary entry of the ramp. This proves the displayed marking hypothesis after applying $\iota$. The root choice at the receiver is independent of the subsequent shared units. It changes neither the complex sampling law nor the powers or budgets of the formal gates.
+
+**When the markings have already been chosen.** With a single $e_t$-th root required to realize specified roots $r_N$ of $\theta_p$ at nested orders, a necessary condition is $r_M^{M/N}=r_N$ for $N\mid M$. The preceding construction proves sufficiency for the finite dyadic family. If the two lists have different nominated markings, one may keep the relative change of root in the endpoint permutation of [trwindow 325–334](../manuscript/trwindow.tex). The marking at the endpoint of the pure step must still be used at the start of the ramp within each list. The time root does not prescribe the branch of the middle root of $1+\theta-t$. The latter has power one after specialization and is shared by the two adjacent arc steps as in [§9 of the band check](Proof-Bands.md#9-which-roots-agree-at-the-two-arc-steps).
+
+This supplies the time entry of the evaluation theorem. The other stationary roots, the two ramp roots, the marked action and the strict polydisk conditions in §6 are separate inputs.
