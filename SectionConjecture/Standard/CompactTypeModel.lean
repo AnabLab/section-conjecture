@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.CurveNormalModels
+import SectionConjecture.Standard.CompactTypeAction
 import SectionConjecture.Standard.RelativePicGluing
 import SectionConjecture.Standard.ProperOfSpecialFibre
 import SectionConjecture.Standard.RelativePicZero
@@ -40,10 +41,12 @@ The proof runs as follows.
   Picard families. It needs the two steps that the docstring of #2313 missed:
   `NormalModel.exists_isComponentValuation_of_genus_pos` (automorphisms permute the components)
   and the description of `τ_*` as the normalized pullback along `τ⁻¹`, which is part of step 5.
+  Step 5 is proved here from the goals of `Standard/CompactTypeAction.lean`.
 
 The goal divides here because each glue lemma is a separate argument about normal models, Picard
 schemes or monoid objects. The main difficulty stays in the goals of #2175 and #1937, in #2231,
-and in step 5 (`NormalModel.action_specialFibre`).
+and in the goals of step 5 in `Standard/CompactTypeAction.lean`, chiefly the comparison
+`NormalModel.exists_comparisons`.
 -/
 
 noncomputable section
@@ -409,19 +412,15 @@ second missing step of #2313. It has to be stated over `K` and compared under ev
 it is part of this goal rather than a goal of its own. `e` is the comparison under which the base
 change of `P` to the special fibre, normalized along `x`, is `P₀`.
 
-Proof outline. Each `τ_s` is defined over a finite extension `K'` of `K` in `Ω`
-(`SmoothProjCurve.exists_aut_descent`). `O' = W ∩ K'` is a discrete valuation ring over `O` with
-the same residue field, so `𝒳 ⊗ O'` is a normal model of `X_{K'}`
-(`NormalModel.isIntegral_stalkwiseNormal_baseChange`, N7), with the same special fibre. `τ_s`
-permutes its components (`NormalModel.exists_isComponentValuation_of_genus_pos`), so it extends to
-`T_s` on `𝒳 ⊗ O'` (`NormalModel.exists_extend_aut`, N5a). The special fibre `α_s` of `T_s` satisfies
-`ν_i α_s = ν_i`, since `τ_s` acts trivially on `κ(w_i)`. Let `a_s` classify the normalized pullback
-of `P₀` along `α_s⁻¹`; by #2231, `a_s φ_i = φ_i` and `ψ_i a_s = ψ_i`. Finally `A = Σ_s a_s`. On an
-`O'`-point of `𝒜`, that is a normalized family on `𝒳 ⊗ O'`, both sides agree on the generic fibre
-by the choice of `θ`, hence agree, `𝒜` being separated. Every `κ`-point of `D` lifts to `O'`
-(Hensel), and `D` is reduced.
-
-This needs further decomposition. -/
+Proof (`Standard/CompactTypeAction.lean`, checked by roed-math on #2313). The comparisons `θ`
+and `e` are those of `NormalModel.exists_comparisons` (S8, S10). For finitely many `τ_s`: they and
+a point are defined over a finite `L ⊆ Ω` (S1), `O' = W ∩ L` is a henselian DVR with residue field
+`κ` (S2), `𝒳 ⊗_O O'` is a normal model of `X_L` (N7, S3) whose components are the `w_j ∩ F_L`
+(S4), the `τ_{s,L}` permute them (S5) and extend to `T_s` (N5a). The special fibre `α_s` of `T_s⁻¹`
+fixes `ν_i` (S6), and `a_s` classifies the normalized pullback of `P₀` along `α_s` (S7). By S8 the
+special fibre of `τ_{s,L,*}` is `a_s`; as `ν_L = Σ_s τ_{s,L,*}` and special fibres commute with
+base change and sums, `A = Σ_s a_s`. By #2231 (`hfun`) each `a_s` is the identity on the `i`-th
+factor. For infinitely many `τ_s` both sides are `0` (`action_of_infinite`). -/
 theorem NormalModel.action_specialFibre [CharZero K] [IsDiscreteValuationRing O]
     [HenselianLocalRing O] [IsAlgClosed (ResidueField O)] (𝒳 : X.NormalModel O)
     (𝒥X : X.AbelJacobiSystem) (ηX : SAV.spec K F ⟶ X.toOver) (hη : Flat ηX.left ∧ Mono ηX.left)
@@ -484,7 +483,88 @@ theorem NormalModel.action_specialFibre [CharZero K] [IsDiscreteValuationRing O]
               A.asOver = e.inv ≫ (Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).map
                 (θ.inv ≫ Ν ≫ θ.hom) ≫ e.hom →
               A ≫ φ i = Nat.card M • φ i ∧ ψ i ≫ A = Nat.card M • ψ i := by
-  sorry
+  classical
+  obtain ⟨θ, e, hθ, heM, hcmp⟩ :=
+    𝒳.exists_comparisons 𝒥X ηX hη hF hg v hinj hv he hcomp hall r 𝒜 r₀
+  refine ⟨θ, e, hθ, heM, ?_⟩
+  intro Ω _ _ _ W hW FΩ _ _ _ _ _ _ hFΩ hgen ηΩ hηΩ hηΩη w hwv hwW M τ τF hτ i hfix htriv y₀ νE
+    hνE Ν hΝ A hA
+  rcases finite_or_infinite M with hM | hM
+  swap
+  · exact action_of_infinite 𝒥X hF ηX hη hg 𝒜 θ e M τ y₀ νE hνE Ν hΝ A hA (φ i) (ψ i)
+  -- S1: a common field of definition `L`, and the function field of `X_L`.
+  have h1 := exists_common_descent hF ηX hη hg τ
+  obtain ⟨L, hL, y, τL, hτL⟩ := h1
+  have h1' := exists_functionField_descent hF ηX hη hFΩ hgen ηΩ hηΩ hηΩη L τ τF hτ τL hτL
+  obtain ⟨FL, _, _, _, _, ηL, τFL, hηL1, hηL2, hFL, hLFL, hFFL, hηLX, -, hτFL⟩ := h1'
+  -- S2: `O' = W ∩ L`.
+  have hO' : (W.comap (algebraMap L Ω)).comap (algebraMap K L) = O := by
+    rw [← hW]
+    rfl
+  have h2 := comap_finite_facts (L := L) hO'
+  obtain ⟨_, _, _, hsep, ρ', hρ'⟩ := h2
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap K L).injective
+  -- S3: `𝒳' = 𝒳 ⊗_O O'` is a normal model of `X_L` (N7).
+  have he' : ∀ ξ, 𝒳.IsComponentPoint ξ → ∃ u, 𝒳.IsComponentValuation ηX u ξ ∧
+      ∀ x : F, x ≠ 0 → ∃ c : K, u.valuation x = u.valuation (algebraMap K F c) := fun ξ hξ => by
+    obtain ⟨j, hj⟩ := hall ξ hξ
+    exact ⟨v j, hj, he j⟩
+  have h7 := 𝒳.isIntegral_stalkwiseNormal_baseChange ηX hη he' hO' hsep
+  -- S4: the components of `𝒳'` are the `w_j ∩ F_L`.
+  have h4 := 𝒳.components_baseChange ηX hη hF v hinj hv he hκ hpos hsum hcomp hall W w hwv hwW L
+    hO' h7 ηL ⟨hηL1, hηL2⟩ hFL hLFL hFFL hηLX
+  obtain ⟨hv', hinj', he'', hκ', hpos', hsum', hcomp', hall'⟩ := h4
+  -- For each `s`: `τ_{s,L}` extends to an automorphism `T` of `𝒳'` (S5, N5a); the special fibre
+  -- `α` of `T⁻¹` fixes the `i`-th normalization (S6); `a_s` classifies the normalized pullback of
+  -- `P₀` along `α` (S7); it is the special fibre of `τ_{s,L,*}` (S8) and, by #2231, the identity on
+  -- the `i`-th factor. (Each `s` is treated on its own: `choose` over the automorphisms `T_s`
+  -- of `𝒳'` takes more than 20 GB of memory.)
+  have hper : ∀ s, ∃ a : 𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O))) ⟶
+      𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O))),
+      specialEnd 𝒥X 𝒜 θ e hO' ρ' hρ' (AbelianVariety.End.toHom (𝒥X.autAction L y (τL s))) =
+        a.asOver ∧ a ≫ φ i = φ i ∧ ψ i ≫ a = ψ i := fun s => by
+    have h5 := (𝒳.baseChange hO' h7).exists_extend_aut ηL ⟨hηL1, hηL2⟩ hFL (τL s) (τFL s)
+      (hτFL s).1 ((𝒳.baseChange hO' h7).isComponentValuation_comap_aut ηL ⟨hηL1, hηL2⟩ hFL _
+        hinj' hv' he'' hκ' hpos' hsum' hcomp' hall' (τL s) (τFL s) (hτFL s).1)
+    obtain ⟨T, hT⟩ := h5
+    have h6 := 𝒳.exists_specialFibre_aut ηX hη v he hcomp hall ν hν hνv hO' h7 ρ' hρ' ηL
+      ⟨hηL1, hηL2⟩ hηLX (τL s) (τFL s) (hτFL s).1 T hT hFFL (τF s : FΩ →+* FΩ) (hτFL s).2 i
+      (w i) (hwv i) (hfix s) (htriv s)
+    obtain ⟨α, hαiso, hνα, hαc⟩ := h6
+    have := hαiso
+    have hcl := exists_classifying r₀ α
+    obtain ⟨a, ha⟩ := hcl
+    exact ⟨a, hcmp L (W.comap (algebraMap L Ω)) hO' ρ' hρ' h7 y (τL s) T hT α hαc a ha,
+      hfun α a i ha hνα⟩
+  obtain ⟨a, ha⟩ : ∃ a : M → (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O))) ⟶
+      𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))),
+      ∀ s, specialEnd 𝒥X 𝒜 θ e hO' ρ' hρ' (AbelianVariety.End.toHom (𝒥X.autAction L y (τL s))) =
+        (a s).asOver ∧ a s ≫ φ i = φ i ∧ ψ i ≫ a s = ψ i :=
+    ⟨fun s => (hper s).choose, fun s => (hper s).choose_spec⟩
+  have hcmp' := fun s => (ha s).1
+  have hfa := fun s => (ha s).2
+  -- `A = Σ_s a_s`.
+  have := hθ
+  have := heM
+  have := Fintype.ofFinite M
+  have h3 := baseChange_eq_sum_autAction 𝒥X L τ τL hτL y₀ y νE hνE
+  have hG1 := specialEnd_baseChange 𝒥X 𝒜 θ e hO' ρ' hρ' νE Ν hΝ
+  have hG2 := specialEnd_sum 𝒥X 𝒜 θ e hO' ρ' hρ' Finset.univ
+    (fun s => 𝒥X.autAction L y (τL s))
+  have hAs : A = ∑ s, a s := by
+    apply AGp.asOver_injective
+    rw [AGp.asOver_sum, hA, ← hG1, h3, hG2]
+    exact Finset.prod_congr rfl fun s _ => hcmp' s
+  subst hAs
+  constructor
+  · apply AGp.asOver_injective
+    rw [AGp.asOver_comp, AGp.asOver_sum, AGp.asOver_nsmul, Standard.finsetProd_comp_monObj,
+      Finset.prod_congr rfl fun s _ => by rw [← AGp.asOver_comp, (hfa s).1], Finset.prod_const,
+      Finset.card_univ, Nat.card_eq_fintype_card]
+  · apply AGp.asOver_injective
+    rw [AGp.asOver_comp, AGp.asOver_sum, AGp.asOver_nsmul, Standard.comp_finsetProd_monObj,
+      Finset.prod_congr rfl fun s _ => by rw [← AGp.asOver_comp, (hfa s).2], Finset.prod_const,
+      Finset.card_univ, Nat.card_eq_fintype_card]
 
 set_option maxHeartbeats 400000 in
 /-- **Compact-type reduction over a strictly henselian base** (the core of #2313). Let `O` be a
