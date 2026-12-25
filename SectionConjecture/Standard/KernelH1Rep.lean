@@ -1,5 +1,5 @@
 import SectionConjecture.Standard.CocycleRepresentatives
-import SectionConjecture.Standard.HochschildSerreEdgeRational
+import SectionConjecture.Standard.HochschildSerreEdgeRational.Conjugation
 import SectionConjecture.Standard.TateModuleH1
 import TauCeti.Topology.Algebra.Group.Generation
 import Mathlib.Topology.Algebra.Module.FiniteDimension
