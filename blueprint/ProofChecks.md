@@ -108,6 +108,24 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Basic`](../SectionConjecture/LogBound/MarkedCharts/Basic.lean) · [`Route`](../SectionConjecture/LogBound/MovingGates/Route.lean) · [`Uniform`](../SectionConjecture/LogBound/FullRows/Uniform.lean) · [`Interface`](../SectionConjecture/LogBound/FullRows/Interface.lean) · [`Price`](../SectionConjecture/LogBound/Output/Price.lean) · [`Trials`](../SectionConjecture/LogBound/MarkedCatalogue/Trials.lean) · [`Programs`](../SectionConjecture/LogBound/OperandTests/Programs.lean)
 
+### Formalization notes on §§12 and 20–23 · [Which embedding is fixed when the path vertices are chosen](Proof-GroundFields.md)
+
+[trperiod](../manuscript/trperiod.tex) · [trmark](../manuscript/trmark.tex) · [trmean](../manuscript/trmean.tex) · [trsync](../manuscript/trsync.tex)
+
+[Constants](../SectionConjecture/LogBound/MarkedCentres/Constants.lean) · [Receivers](../SectionConjecture/LogBound/MarkedCentres/Receivers.lean) · [Embedding](../SectionConjecture/LogBound/PeriodBoxes/Embedding.lean) · [Schedule](../SectionConjecture/LogBound/JointInputs/Schedule.lean)
+
+### Formalization notes on §§12–18 and 20 · [How early can the column counts and the band width be fixed?](Proof-Bands.md)
+
+[trperiod](../manuscript/trperiod.tex) · [trrank](../manuscript/trrank.tex) · [pocode](../manuscript/pocode.tex) · [fxgrid](../manuscript/fxgrid.tex)
+
+[Realizations](../SectionConjecture/LogBound/TorusSelection/Inputs.lean) · [Labels](../SectionConjecture/LogBound/Equations/Translation.lean) · [Family](../SectionConjecture/LogBound/MarkedWires/Family.lean) · [Fits](../SectionConjecture/LogBound/ScalarCopy/Depth.lean)
+
+### Formalization notes on §§20–23 · [Which two negative rows agree at the receiver?](Proof-InternalSpecialization.md)
+
+[trmark](../manuscript/trmark.tex) · [trmean](../manuscript/trmean.tex) · [trchoice](../manuscript/trchoice.tex)
+
+[Five](../SectionConjecture/LogBound/SignedSamples/Five.lean) · [Matched](../SectionConjecture/LogBound/Signed/Hub.lean) · [CompiledMarked](../SectionConjecture/LogBound/FullRows/CompiledMarked.lean) · [Slopes](../SectionConjecture/LogBound/PriceBounds/Slopes.lean)
+
 ## Scope and conventions
 
 The line references use the frozen TeX sources. File names such as “trperiod 476–499” refer to the corresponding lines of [trperiod.tex](../manuscript/trperiod.tex). Consult the [errata](../manuscript/ERRATA.md) and [addendum](../manuscript/Addendum-Sections-covers-and-abelian-logarithms.tex) alongside the draft. In particular, the selection note distinguishes the estimate in Appendix A from the formulation in the addendum.
@@ -115,9 +133,3 @@ The line references use the frozen TeX sources. File names such as “trperiod 4
 The reports take the cited results of [OpenAI/math at the pinned revision](https://github.com/openai/math/tree/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints) as inputs and check how they are applied. The abbreviations [A], [M] and [S] refer to the preprints on adelic comparison, monodromy and periods, and the $p$-adic Schanuel conjecture. Standard results used in the manuscript retain their usual hypotheses. The notes do not settle any open Lean goal or certify the whole proof.
 
 For the dependency lists see [Part I](PartI.md), [the logarithm bound](LogBound.md), [the addendum index](Addendum.md) and [the reviews of the inputs](InputReviews.md).
-
-### Formalization notes on §§12 and 20–23 · [Which embedding is fixed when the path vertices are chosen](Proof-GroundFields.md)
-
-[trperiod](../manuscript/trperiod.tex) · [trmark](../manuscript/trmark.tex) · [trmean](../manuscript/trmean.tex) · [trsync](../manuscript/trsync.tex)
-
-[Constants](../SectionConjecture/LogBound/MarkedCentres/Constants.lean) · [Receivers](../SectionConjecture/LogBound/MarkedCentres/Receivers.lean) · [Embedding](../SectionConjecture/LogBound/PeriodBoxes/Embedding.lean) · [Schedule](../SectionConjecture/LogBound/JointInputs/Schedule.lean)
