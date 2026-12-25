@@ -22,6 +22,8 @@ import SectionConjecture.Standard.AxSenTate
 import SectionConjecture.LogBound.Equations.Chart
 import SectionConjecture.AbelianVarieties.ResidueFrobenius
 import SectionConjecture.Standard.FrobeniusLift
+import SectionConjecture.PartI.UnramifiedArc.Lifting
+import SectionConjecture.PartI.UnramifiedArc.FirstJet
 
 /-!
 # Bounded differents (#715, Lemma 2.5 `lem:bounded` and (eq:unrclose))
@@ -137,15 +139,6 @@ theorem natCast_mem_maximalIdeal :
 
 /-! ### `L₀ ⊆ \widehat{k^{ur}}` -/
 
-omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
-theorem maxUnramified_le_unramifiedCompletion (L : IntermediateField k ℂ_[p]) :
-    (maxUnramified p k L).toSubalgebra ≤ unramifiedCompletion p k := by
-  refine le_trans ?_ (Subalgebra.le_topologicalClosure _)
-  rw [maxUnramified, IntermediateField.adjoin_toSubalgebra_of_isAlgebraic]
-  · exact Algebra.adjoin_mono Set.inter_subset_right
-  · rintro x ⟨-, m, hm, -, hx⟩
-    exact ⟨Polynomial.X ^ m - 1, Polynomial.X_pow_sub_C_ne_zero hm 1, by simp [hx]⟩
-
 /-- The inclusion `L₀ ⊆ \widehat{k^{ur}}`. -/
 def toUnramifiedCompletion (L : IntermediateField k ℂ_[p]) :
     maxUnramified p k L →ₐ[k] unramifiedCompletion p k :=
@@ -243,6 +236,118 @@ theorem map_jacCoord {N : ℕ} {R S : Type} [CommRing R] [Algebra k R] [CommRing
   rw [Category.assoc]
 
 end JacCoord
+
+end SectionConjecture.LocalCover
+
+namespace SectionConjecture.SplitLocal
+
+open AlgebraicGeometry CategoryTheory TauCeti.AlgebraicGeometry LocalCover CpExt
+open scoped CategoryTheory.MonObj
+
+section Cover
+
+variable {k : Type} [Field k] {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
+  {R : Type} [CommRing R] [Algebra k R] (N : ℕ)
+
+/-- The value `ι(x) ∈ J(R)` of the Abel embedding based at `z` at a point `x ∈ X(R)`, as a point
+of the Jacobian `J` (through `J_k ≅ J`). -/
+abbrev abelValue (x : SAV.spec k R ⟶ X.baseChange k) : (ofTC 𝒥.J).Point R :=
+  Additive.ofMul (x ≫ abelEmbedding 𝒥 z ≫ (jacSelfIso 𝒥).hom)
+
+/-- On `C_N` the Abel value of the first coordinate satisfies
+`ι(x) = [N] u` for `(x, u) ∈ C_N(R)`. -/
+theorem abelValue_toCurve (P : SAV.spec k R ⟶ cover 𝒥 z N) :
+    abelValue 𝒥 z (P ≫ toCurve 𝒥 z N) = N • jacCoord 𝒥 z P := by
+  have h : (P ≫ toCurve 𝒥 z N) ≫ abelEmbedding 𝒥 z = (P ≫ toJac 𝒥 z N) ≫ mulMap 𝒥 k N := by
+    rw [Category.assoc, toCurve_abelEmbedding, ← Category.assoc]
+  change Additive.ofMul ((P ≫ toCurve 𝒥 z N) ≫ abelEmbedding 𝒥 z ≫ (jacSelfIso 𝒥).hom) =
+    Additive.ofMul ((P ≫ toJac 𝒥 z N ≫ (jacSelfIso 𝒥).hom) ^ N)
+  congr 1
+  rw [← Category.assoc, h, comp_mulMap', pow_comp_jacSelfIso, Category.assoc]
+
+end Cover
+
+section Integral
+
+variable {k Ω : Type} [Field k] [Field Ω] [Algebra k Ω]
+  {X : SmoothProjCurve k} {𝒥 : X.AbelJacobiSystem} {z : X.Point k}
+  {O : ValuationSubring k} {W : ValuationSubring Ω}
+
+/-- The Abel image on the generic fibre corresponds to the Abel image of integral points
+by properness of the curve model (draft §4, the proof of (eq:splitnear)). -/
+theorem exists_abelEmbedding_eq_iff_exists_integral_abel
+    (𝒢 : GoodModels 𝒥 z O) (hW : W.comap (algebraMap k Ω) = O)
+    (u : (ofTC 𝒥.J).Point Ω) :
+    (∃ x : SAV.spec k Ω ⟶ X.baseChange k,
+      Additive.ofMul (x ≫ abelEmbedding 𝒥 z ≫ (jacSelfIso 𝒥).hom) = u) ↔
+    ∃ t : specOver (integralMap hW) ⟶ 𝒢.curve.sch,
+      t ≫ 𝒢.abel = Additive.toMul ((𝒢.jac.integralPointEquiv hW).symm (𝒢.jac.genericPoint u)) := by
+  let a := Spec.map (CommRingCat.ofHom (algebraMap O k))
+  let f := (algebraMap k Ω).comp (algebraMap O k)
+  let i : specOver f ≅ (Over.map a).obj (SAV.spec k Ω) :=
+    Over.isoMk (Iso.refl _) (Over.w (SAV.AbVar.GoodModel.specGeneric O Ω))
+  let adj := Over.mapPullbackAdj a
+  let e : (SAV.spec k Ω ⟶ X.baseChange k) ≃ (specOver f ⟶ 𝒢.curve.sch) :=
+    ((curveSelfIso (X := X) ≪≫ 𝒢.curve.generic.symm).homToEquiv).trans
+      ((adj.homEquiv _ _).symm.trans i.homFromEquiv.symm)
+  have he (x : SAV.spec k Ω ⟶ X.baseChange k) :
+      Additive.ofMul (e x ≫ 𝒢.abel) =
+        𝒢.jac.genericPoint (Additive.ofMul (x ≫ abelEmbedding 𝒥 z ≫ (jacSelfIso 𝒥).hom)) := by
+    have habel :
+        ((curveSelfIso (X := X)).hom ≫ 𝒢.curve.generic.inv) ≫ (genericFibre O).map 𝒢.abel =
+          (abelEmbedding 𝒥 z ≫ (jacSelfIso 𝒥).hom) ≫ 𝒢.jac.generic.inv := by
+      rw [← cancel_mono 𝒢.jac.generic.hom]
+      simp [Category.assoc, 𝒢.abel_generic]
+    apply Additive.toMul.injective
+    change (i.hom ≫ (adj.homEquiv _ 𝒢.curve.sch).symm
+      (x ≫ (curveSelfIso (X := X)).hom ≫ 𝒢.curve.generic.inv)) ≫ 𝒢.abel =
+      i.hom ≫ (adj.homEquiv _ 𝒢.jac.sch).symm
+        ((x ≫ abelEmbedding 𝒥 z ≫ (jacSelfIso 𝒥).hom) ≫ 𝒢.jac.generic.inv)
+    rw [Category.assoc, ← adj.homEquiv_naturality_right_symm, Category.assoc, habel]
+    simp only [Category.assoc]
+  let j : specOver f ⟶ specOver (integralMap hW) :=
+    specOverMap (algebraMap W Ω) (algebraMap_comp_integralMap hW)
+  let v := (𝒢.jac.integralPointEquiv hW).symm (𝒢.jac.genericPoint u)
+  have hv : j ≫ Additive.toMul v = Additive.toMul (𝒢.jac.genericPoint u) :=
+    congrArg Additive.toMul ((𝒢.jac.integralPointEquiv hW).apply_symm_apply _)
+  constructor
+  · rintro ⟨x, hx⟩
+    have hp : ValuativeCriterion 𝒢.curve.sch.hom := by
+      have h : IsProper 𝒢.curve.sch.hom := inferInstance
+      rw [IsProper.eq_valuativeCriterion] at h
+      exact h.1.1.1
+    let sq : ValuativeCommSq 𝒢.curve.sch.hom :=
+      { R := W
+        K := Ω
+        i₁ := (e x).left
+        i₂ := (specOver (integralMap hW)).hom
+        commSq := ⟨(Over.w (e x)).trans (Over.w j).symm⟩ }
+    obtain ⟨t', hgeneric, hbase⟩ := (hp.existence sq).exists_lift
+    let t : specOver (integralMap hW) ⟶ 𝒢.curve.sch := Over.homMk t' hbase
+    have ht : j ≫ t = e x := Over.OverMorphism.ext hgeneric
+    refine ⟨t, ?_⟩
+    apply Additive.ofMul.injective
+    apply (𝒢.jac.bijective_restrictGeneric hW).injective
+    change Additive.ofMul (j ≫ t ≫ 𝒢.abel) = Additive.ofMul (j ≫ Additive.toMul v)
+    rw [← Category.assoc, ht, hv, he, hx]
+    rfl
+  · rintro ⟨t, ht⟩
+    obtain ⟨x, hx⟩ := e.surjective (j ≫ t)
+    refine ⟨x, 𝒢.jac.bijective_genericPoint.injective ?_⟩
+    rw [← he, hx, Category.assoc, ht, hv]
+    rfl
+
+end Integral
+
+end SectionConjecture.SplitLocal
+
+namespace SectionConjecture.LocalCover
+
+open AlgebraicGeometry CategoryTheory Filter CpExt
+
+variable (p : ℕ) [Fact p.Prime] {k : Type} [Field k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
+  [Algebra k ℂ_[p]] [IsScalarTower ℚ_[p] k ℂ_[p]]
+  {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
 
 /-! ### A diagonal subsequence -/
 
@@ -630,7 +735,46 @@ theorem unrclose (hp : p ≠ 2)
                   ((p ^ (n - r)) • (ofTC 𝒥.J).map L.val (jacCoord 𝒥 z P)) =
                 𝒢.jac.reductionMod (comap_padicComplexInt p) (Ideal.span {(p : PadicComplexInt p)})
                   ((ofTC 𝒥.J).map (maxUnramified p k L).val u') := by
-  sorry
+  have hd : 0 < M * p ^ r := by
+    have hp' := (Fact.out : p.Prime).one_lt
+    have hm : M ≠ 0 := by
+      rintro rfl
+      simp only [Nat.coprime_zero_left] at hM
+      omega
+    positivity
+  obtain ⟨ι⟩ := nonempty_residue_embedding p
+  obtain ⟨θ, hθ⟩ := exists_compatible_witt_lift p hk ι
+  obtain ⟨S, c, hc⟩ := firstJet_arc p 𝒥 z hp hk hg 𝒢 θ _ hd
+  obtain ⟨T, hT⟩ := exists_finite_reductions p 𝒢.jac (comap_padicComplexInt p) ι S
+  obtain ⟨n₀, hn₀⟩ := exists_eisenstein_coeff_bound (k := k) p H (c + 1)
+  refine ⟨T, max n₀ (r + 1), fun n hn L hL hH P ↦ ?_⟩
+  let E := maxUnramified p k L
+  let hC := comap_padicComplexInt p (k := k)
+  obtain ⟨hfin, hE, v, F, U, hv, hF, hU⟩ :=
+    exists_arc_of_different_le p 𝒢.jac hC hk L hL H hH (jacCoord 𝒥 z P)
+  obtain ⟨τ, hτ, ht⟩ := hθ L
+  have hvC (b : intSubring p E) : (v (PowerSeries.C b) : ℂ_[p]) = ((b : E) : ℂ_[p]) :=
+    congrArg (fun x : PadicComplexInt p ↦ (x : ℂ_[p])) (RingHom.congr_fun hv b)
+  -- The value at the uniformizer of [M p^n]U lies on the curve.
+  have h := SplitLocal.abelValue_toCurve 𝒥 z (M * p ^ n) (SAV.specMap L.val ≫ P)
+  rw [← map_jacCoord] at h
+  obtain ⟨x, hx⟩ := (SplitLocal.exists_abelEmbedding_eq_iff_exists_integral_abel 𝒢 hC _).mp
+    ⟨_, h⟩
+  have hx' : x.left ≫ 𝒢.abel.left = Spec.map (CommRingCat.ofHom v) ≫
+      (Additive.toMul (p ^ n • M • U)).left := by
+    rw [smul_comm (p ^ n) M, ← mul_smul, hU, ← Over.comp_left, hx]
+  -- The Eisenstein estimate now puts its Witt jet on the curve as well.
+  have := GoodModels.isClosedImmersion_abel 𝒥 z hg 𝒢
+  obtain ⟨y, hy⟩ := exists_witt_factor_of_eisenstein p 𝒢.jac _ τ v n _
+    (hn₀ n (by omega) E hfin hE v hvC F hF) 𝒢.abel.left (M • U) x.left hx'
+  rw [smul_comm (p ^ n) M, ← mul_smul, level_eq M p (show r ≤ n by omega), mul_smul] at hy
+  -- Apply the finite pullback along [M p^r] at precision (c + 1)e, then evaluate
+  -- the resulting constant jet of length e at the uniformizer and at zero.
+  obtain ⟨s, hs, he⟩ := hc _ _ τ hτ _ F.natDegree le_rfl U (p ^ (n - r))
+    (dvd_pow_self _ (by omega)) ⟨y, hy⟩
+  obtain ⟨u, hu, hmod⟩ := exists_point_of_constant_jet p 𝒢.jac hC ι E hE τ ht v hv hF.positive
+    (hF.norm_pow p hE).le _ _ (hU _) s he
+  exact ⟨u, hT _ (hu.symm ▸ hs), hmod⟩
 
 
 /-- Draft §2 l.417–427: for each `l`, modulo `p^{l+1}` the points `π(P_n)` of Lemma 2.5
