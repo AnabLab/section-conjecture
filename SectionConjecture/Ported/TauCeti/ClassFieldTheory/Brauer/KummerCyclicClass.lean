@@ -10,6 +10,7 @@ import SectionConjecture.Ported.TauCeti.Algebra.CyclicCocycle
 import SectionConjecture.Ported.TauCeti.Algebra.GroupPow
 import TauCeti.FieldTheory.Galois.Basic
 import SectionConjecture.Ported.TauCeti.FieldTheory.KummerCyclic
+import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Brauer.RelBrCocycle
 
 /-!
 # The cup product of Kummer classes as a cyclic class
@@ -82,6 +83,19 @@ private theorem exists_unit_pow_eq_map {K L E : Type*} [Field K] [Field L] [Fiel
     exact b.ne_zero hs
   exact ⟨Units.mk0 (ι s) hs0, rfl, Units.ext <| by simp [← map_pow, hs]⟩
 
+/-- An automorphism `τ` of a finite extension `L / K` is a power of `g` if and only if it is
+`g ^ p` for some `p` below the degree. Copied from the upstream
+`TauCeti/FieldTheory/Galois/Basic.lean` (`AlgEquiv.mem_zpowers_iff_exists_lt_finrank_eq_pow`),
+which the pinned version of that file lacks. -/
+private theorem mem_zpowers_iff_exists_lt_finrank_eq_pow {K L : Type*} [Field K] [Field L]
+    [Algebra K L] [FiniteDimensional K L] {g τ : L ≃ₐ[K] L} :
+    τ ∈ Subgroup.zpowers g ↔ ∃ p < finrank K L, τ = g ^ p := by
+  classical
+  refine ⟨fun h ↦ ?_, fun ⟨p, _, hp⟩ ↦ hp ▸ Subgroup.npow_mem_zpowers g p⟩
+  obtain ⟨p, hp, hpτ⟩ := Finset.mem_image.1 (mem_zpowers_iff_mem_range_orderOf.1 h)
+  exact ⟨p, (Finset.mem_range.1 hp).trans_le (orderOf_le_card_univ.trans AlgEquiv.card_le),
+    hpτ.symm⟩
+
 section Carry
 
 variable {K : Type u} [Field K] {n : ℕ}
@@ -103,14 +117,15 @@ private theorem exists_h2MuToBr_cup_kummerClass
   rw [kummerClass_eq_muNRepH1Equiv_kummerCocycleClass K hn hα,
     kummerClass_eq_muNRepH1Equiv_kummerCocycleClass K hn hβ,
     cup_muNRepH1Equiv, h2MuToBr_muNRepH2Equiv,
-    h2KummerToUnits_explicitH2AddEquivContinuousCohomology,
+    h2KummerToUnits_explicitH2AddEquivContinuousCohomology (hn := hn),
     AddEquiv.symm_apply_apply, kummerCocycleClass_def, kummerCocycleClass_def,
     QuotientAddGroup.mk'_apply, QuotientAddGroup.mk'_apply, explicitCup11_mk, explicitCoeff2_mk]
   refine ⟨_, rfl, fun g k ↦ ?_⟩
   -- `rw [cocyclesMap2_apply]` fails: the equivariance argument is not type-correct at
   -- `implicit` transparency without unfolding `kummerCoeffInclHom`.
   refine (cocyclesMap2_apply _ _ _ _ _ _ _ _ _ g k).trans ?_
-  simp only [ContinuousMonoidHom.coe_id, id_eq, AddMonoidHom.coe_ofClass, kummerCoeffInclHom_apply]
+  simp only [ContinuousMonoidHom.coe_id, id_eq]
+  rfl
 
 /-! ### Exponents of roots of unity with respect to `ζ` -/
 
@@ -162,7 +177,7 @@ theorem exists_restrictNormalHom_eq_pow_kummerLog_eq {L : Type*} [Field L] [Alge
   have hζm : IsPrimitiveRoot (ζ ^ (n / finrank K L)) (finrank K L) := by
     simpa only [Nat.div_div_self hd (NeZero.ne n)] using
       hζ.pow_of_dvd hm0.ne' (Nat.div_dvd_of_dvd hd)
-  obtain ⟨p, hp, hσ⟩ := AlgEquiv.mem_zpowers_iff_exists_lt_finrank_eq_pow.1 <|
+  obtain ⟨p, hp, hσ⟩ := mem_zpowers_iff_exists_lt_finrank_eq_pow.1 <|
     forall_mem_zpowers_of_apply_eq_mul hζm (fun h ↦ β.ne_zero (by rw [hβs, h, map_zero])) hgs
       (ι.restrictNormalHom σ)
   -- through `g ^ p`, `σ` moves `ι s` by `ζ ^ (m p)`; by definition, it moves it by `ζ ^ χ(σ)`
@@ -171,7 +186,7 @@ theorem exists_restrictNormalHom_eq_pow_kummerLog_eq {L : Type*} [Field L] [Alge
       (hgs.trans (mul_comm _ _)) p, map_mul, map_pow, AlgHom.commutes, map_pow, ← pow_mul,
       mul_comm]
   have hχ := apply_eq_pow_kummerLog_mul hζ hβ σ
-  rw [MonoidHom.coe_ofClass, hβs, h] at hχ
+  rw [MonoidHom.coe_coe, hβs, h] at hχ
   exact ⟨p, hp, hσ, (hζ.map_of_injective (algebraMap K _).injective).pow_inj (kummerLog_lt hζ _)
     ((Nat.mul_lt_mul_of_pos_left hp hm0).trans_eq (Nat.div_mul_cancel hd))
     (mul_right_cancel₀ (hβs ▸ β.ne_zero) hχ).symm⟩
@@ -326,7 +341,7 @@ theorem kummerBrauerClass_eq_neg_relBrInfl_cyclicClass (a b : Kˣ) {s : L}
   rw [hord] at hzpq
   rw [relBrCocycle_apply, hpσ, hqτ]
   refine ι.toMul_embeddedUnitsEquivInvariants_eq
-    (cocyclesOfIsMulCocycle₂ (isMulCocycle₂_cyclicCocycle hg a)) ?_
+    (groupCohomology.cocyclesOfIsMulCocycle₂ (isMulCocycle₂_cyclicCocycle hg a)) ?_
   -- the carrier of the representation is `Additive Lˣ` only up to unfolding
   -- `Rep.ofMulDistribMulAction`, so `toMul_ofMul` does not fire; the value is that of the cocycle
   exact hzpq

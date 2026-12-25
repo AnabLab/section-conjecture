@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Brauer.OpenSubgroup
-import TauCeti.FieldTheory.GaloisCohomology.BrauerTorsion
+import SectionConjecture.Ported.TauCeti.FieldTheory.BrauerTorsionSubgroup
 
 /-!
 # Corestriction on local roots-of-unity cohomology
