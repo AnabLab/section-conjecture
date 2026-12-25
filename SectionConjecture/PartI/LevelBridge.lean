@@ -141,4 +141,112 @@ theorem continuous_compRep (hA : Continuous A) :
   (continuous_actFun (coefMat φ A) Λ (continuous_coefMat φ A hA)).congr fun x ↦
     (compRep_ρ φ A x.1 x.2).symm
 
+/-- The inverse of `kap`, as an additive map. -/
+def kapInvHom : (Fin d → Γ ⧸ N.toSubgroup → ℚ_[p]) →+ (Fin d → LevQ p N) where
+  toFun := kapInv N
+  map_zero' := kap_injective N (by rw [kap_kapInv, map_zero])
+  map_add' x y := kap_injective N (by rw [map_add, kap_kapInv, kap_kapInv, kap_kapInv])
+
+theorem kapInvHom_apply (x : Fin d → Γ ⧸ N.toSubgroup → ℚ_[p]) : kapInvHom N x = kapInv N x :=
+  rfl
+
+section Cocycles
+
+variable [LocallyCompactSpace G] (hA : Continuous A)
+
+/-- A cocycle of the operators with coefficients in `ℚ_p[Γ/N]`, as a cocycle of `levRep`. -/
+def cocycleQ {i : ℕ} (x : C(Xsp G d (i + 2), LevQ p N))
+    (hx : (cochainOp (coefMat φ A) (continuous_coefMat φ A hA) (i + 2)).app _ x = 0) :
+    cocyclesF (levRep N φ A) i :=
+  ⟨⟨fun s ↦ kap N (curryC x s), (continuous_kap N).comp (continuous_curryC x)⟩, by
+    rw [mem_cocyclesF]
+    funext s
+    refine (diffF_map (kap N) (kap_actFun N φ A) i (curryC x) s).trans ?_
+    have : diffF (actFun (coefMat φ A) (LevQ p N)) i (curryC x) s = 0 :=
+      funext fun k ↦ DFunLike.congr_fun hx (s, k)
+    rw [this, map_zero]
+    rfl⟩
+
+omit [LocallyCompactSpace G] in
+theorem cocycleQ_apply {i : ℕ} (x : C(Xsp G d (i + 2), LevQ p N))
+    (hx : (cochainOp (coefMat φ A) (continuous_coefMat φ A hA) (i + 2)).app _ x = 0)
+    (s : Pw G i) : (cocycleQ N φ A hA x hx).1 s = kap N (curryC x s) := rfl
+
+omit [LocallyCompactSpace G] in
+/-- Every cocycle of `levRep` comes from the operators. -/
+theorem exists_cocycleQ_eq {i : ℕ} (h : cocyclesF (levRep N φ A) i) :
+    ∃ x hx, cocycleQ N φ A hA (i := i) x hx = h := by
+  refine ⟨uncurryC (fun s ↦ kapInv N (h.1 s)) ((continuous_kapInv N).comp h.1.continuous),
+    ContinuousMap.ext fun x ↦ ?_, Subtype.ext (ContinuousMap.ext fun s ↦ kap_kapInv N _)⟩
+  refine (congrFun (diffF_map (kapInvHom N) (kapInv_levRep N φ A) i
+    (fun s ↦ h.1 s : Pw G i → Fin d → Γ ⧸ N.toSubgroup → ℚ_[p]) x.1) x.2).trans ?_
+  have h0 := mem_cocyclesF.mp h.2
+  refine (congrArg (fun v : Fin d → Γ ⧸ N.toSubgroup → ℚ_[p] ↦ kapInvHom N v x.2)
+    (congrFun h0 x.1)).trans ?_
+  change kapInvHom N 0 x.2 = 0
+  rw [map_zero]
+  rfl
+
+/-- The class of a cocycle vanishes exactly when it is a coboundary of the operators. -/
+theorem cocycleClass_cocycleQ_eq_zero_iff {i : ℕ} (x : C(Xsp G d (i + 2), LevQ p N))
+    (hx : (cochainOp (coefMat φ A) (continuous_coefMat φ A hA) (i + 2)).app _ x = 0) :
+    cocycleClass (continuous_levRep N φ A hA) i (cocycleQ N φ A hA x hx) = 0 ↔
+      ∃ f, (cochainOp (coefMat φ A) (continuous_coefMat φ A hA) (i + 1)).app _ f = x := by
+  cases i with
+  | zero =>
+    rw [cocycleClass_zero_eq_zero_iff]
+    constructor
+    · intro h
+      refine ⟨0, ContinuousMap.ext fun y ↦ ?_⟩
+      have h1 := congrArg (fun h : cocyclesF (levRep N φ A) 0 ↦ h.1 y.1) h
+      have h2 : curryC x y.1 = 0 := kap_injective N (h1.trans (map_zero (kap N)).symm)
+      exact (congrFun h2 y.2).symm
+    · rintro ⟨f, rfl⟩
+      refine Subtype.ext (ContinuousMap.ext fun s ↦ ?_)
+      exact map_zero (kap N)
+  | succ i =>
+    rw [cocycleClass_succ_eq_zero_iff]
+    constructor
+    · rintro ⟨h', hh'⟩
+      refine ⟨uncurryC (fun s ↦ kapInv N (h' s)) ((continuous_kapInv N).comp h'.continuous),
+        ContinuousMap.ext fun y ↦ ?_⟩
+      refine (congrFun (diffF_map (kapInvHom N) (kapInv_levRep N φ A) i
+        (fun s ↦ h' s : Pw G i → Fin d → Γ ⧸ N.toSubgroup → ℚ_[p]) y.1) y.2).trans ?_
+      refine (congrArg (fun v : Fin d → Γ ⧸ N.toSubgroup → ℚ_[p] ↦ kapInvHom N v y.2)
+        (congrFun hh' y.1)).trans ?_
+      change kapInvHom N (kap N (curryC x y.1)) y.2 = x y
+      rw [kapInvHom_apply, kapInv_kap]
+      rfl
+    · rintro ⟨f, rfl⟩
+      exact ⟨⟨fun s ↦ kap N (curryC f s), (continuous_kap N).comp (continuous_curryC f)⟩,
+        funext fun s ↦ diffF_map (kap N) (kap_actFun N φ A) i (curryC f) s⟩
+
+/-- A cocycle of the operators with coefficients in `ℤ_p[[Γ]]`, as a cocycle of `compRep`. -/
+def cocycleZ {i : ℕ} (x : C(Xsp G d (i + 2), Λ))
+    (hx : (cochainOp (coefMat φ A) (continuous_coefMat φ A hA) (i + 2)).app Λ x = 0) :
+    cocyclesF (compRep φ A) i :=
+  ⟨⟨curryC x, continuous_curryC x⟩, by
+    rw [mem_cocyclesF]
+    funext s
+    refine (diffF_map (AddMonoidHom.id _) (fun g v ↦ (compRep_ρ φ A g v).symm) i
+      (curryC x) s).trans ?_
+    exact funext fun k ↦ DFunLike.congr_fun hx (s, k)⟩
+
+/-- **Specialization of classes** is postcomposition with `ℤ_p[[Γ]] → ℚ_p[Γ/N]`. -/
+theorem cohomologySpecialization_cocycleZ {i : ℕ} (x : C(Xsp G d (i + 2), Λ))
+    (hx : (cochainOp (coefMat φ A) (continuous_coefMat φ A hA) (i + 2)).app Λ x = 0)
+    (hx' : (cochainOp (coefMat φ A) (continuous_coefMat φ A hA) (i + 2)).app _
+      (post (specL N) x) = 0) :
+    cohomologySpecialization (twistMap A (specialize p φ N))
+      (twistMap_equivariant A (specialize p φ N) (specialize_equivariant p φ N)) i
+        (cocycleClass (continuous_compRep φ A hA) i (cocycleZ φ A hA x hx)) =
+      cocycleClass (continuous_levRep N φ A hA) i (cocycleQ N φ A hA (post (specL N) x) hx') := by
+  refine cohomologySpecialization_cocycleClass _ _ _ _ i _ _ fun s ↦ ?_
+  change (fun k ↦ coeffFun (uniformRankSpecialization N (x (s, k)))) =
+    fun k t ↦ algebraMap ℤ_[p] ℚ_[p] ((proj ℤ_[p] Γ N (x (s, k))).coeff t)
+  funext k t
+  exact MonoidAlgebra.coeff_mapRingHom _ _ _
+
+end Cocycles
+
 end SectionConjecture.PartI.BoundedModel
