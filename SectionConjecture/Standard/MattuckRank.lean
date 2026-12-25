@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.KummerLog
+import SectionConjecture.Standard.MattuckFiniteIndex
 
 /-!
 # Mattuck's theorem and the rank of the integral Kummer image
@@ -37,7 +38,8 @@ structure theorem for the points of an abelian variety over a `p`-adic field. -/
 theorem exists_addEquiv_point_finite_prod_padicInt :
     ∃ (F : Type) (_ : AddCommGroup F), Finite F ∧
       Nonempty (A.Point L ≃+ F × (Fin (A.dimNat * finrank ℚ_[p] L) → ℤ_[p])) := by
-  sorry
+  obtain ⟨U, _, ⟨e⟩⟩ := exists_finiteIndex_addSubgroup_addEquiv_padicInt p A L
+  exact exists_addEquiv_finite_prod_of_finiteIndex U e
 
 end Mattuck
 
