@@ -13,7 +13,7 @@ import SectionConjecture.Standard.GoodReductionFactor
 import SectionConjecture.Standard.MultiplicativeTate
 import SectionConjecture.PartI.TranslationSeparation
 import SectionConjecture.PartI.SplitSpecialFibre
-import SectionConjecture.PartI.SplitSpecialFibreGlue
+import SectionConjecture.PartI.SplitRowCover
 
 /-!
 # The pieces of `exists_split_factors` (#1302)
@@ -26,7 +26,11 @@ following the plan on #1302.
 * Piece 2, `exists_special_splitting` (open): good models over one finite `E ⊇ K` of the
   Jacobians of the covers `D_{χ,n}`, whose geometric special fibres split into a central factor
   and a product from one fixed list of `p`-rank zero abelian varieties (l.115–156). It is
-  reduced to one row `L → ℤ/p^b` at a time, `exists_specialFibre_splitting_row` (open).
+  reduced to one row `L → ℤ/p^b` at a time, `exists_specialFibre_splitting_row` (proved), and
+  further, through `exists_row_extension` (proved, l.99–100) and `isPullback_rowCover` (open,
+  l.104–113), to the special fibres of `D_{χ,n} = D_χ ×_X Y_n`,
+  `exists_specialFibre_splitting_of_isPullback` (open, l.115–156), and Poincaré reducibility,
+  `Standard.exists_pow_comp_eq_comp_of_points` (open).
 * Piece 3, `toHom_deckNorm_comp_rowPull` (proved): the norm of `L_n` kills `s_χ` (l.179–181).
 * The assembly over `K`, `exists_split_factors_of_setup` (proved, l.157–183), and the transport
   back to `k`, `exists_hasSpecialFactorization_of_iso` (proved). `exists_split_factors` combines
@@ -218,6 +222,113 @@ theorem rowSubgroup_le (χ : Row 𝒢 hV p b n) :
     rw [add_assoc, huv]
     abel
   rw [ht, map_add _ (l + _), torsionPoint_pow_smul, add_zero]
+
+/-- `rowSubgroup χ ⊆ L_n`, as needed for the map `D_{χ,n} → Y_n` of quotients of `C_n`. -/
+theorem map_rowSubgroup_le_subgroupOf (χ : Row 𝒢 hV p b n) :
+    (rowSubgroup χ).map (torsionMap 𝒥 (mul_one (p ^ n)).symm) ≤
+      subgroupOf 𝒥 p (connected 𝒥 z 𝒢 hV p) n := by
+  rintro _ ⟨t, ht, rfl⟩
+  have h1 : torsionMap 𝒥 (mul_one (p ^ n)).symm t = t :=
+    Subtype.ext (by rw [coe_torsionMap, one_smul])
+  rw [h1]
+  exact rowSubgroup_le χ ht
+
+/-- **`D_{χ,n}` maps to `D_χ`** (splitlocal.tex l.104–108): if `χ' : J[p^b](Ω) → ℤ/p^b` extends the
+row `χ₀ : L → ℤ/p^b` of `χ`, then `p^{n-b} : J[p^n](Ω) → J[p^b](Ω)` maps `rowSubgroup χ` into
+`ker χ'`. Indeed `rowSubgroup χ` is the image of `ker χ₀`, as `T → J[p^b]` kills `p^b L + p^n T`. -/
+theorem map_rowSubgroup_le_ker (hbn : b ≤ n) {χ₀ : connected 𝒥 z 𝒢 hV p →+ ZMod (p ^ b)}
+    {χ' : Torsion 𝒥 Ω (p ^ b) →+ ZMod (p ^ b)}
+    (hχ' : ∀ x : connected 𝒥 z 𝒢 hV p, χ' (torsionPoint 𝒥 p b x) = χ₀ x)
+    {χ : Row 𝒢 hV p b n}
+    (hχ : ∀ x : connected 𝒥 z 𝒢 hV p,
+      χ ⟨(levelSubmodule 𝒥 z 𝒢 hV p b n).mkQ x, Submodule.mem_map_of_mem x.2⟩ = χ₀ x) :
+    (rowSubgroup χ).map (torsionMap 𝒥 (pow_mul_pow_sub p hbn).symm) ≤ χ'.ker := by
+  rintro _ ⟨_, ⟨t, ⟨c, hc, hct⟩, rfl⟩, rfl⟩
+  obtain ⟨l, hl, hlc⟩ := c.2
+  have hmem : t - l ∈ levelSubmodule 𝒥 z 𝒢 hV p b n := by
+    rw [← Submodule.Quotient.eq]
+    exact hct.symm.trans hlc.symm
+  obtain ⟨u, hu, v, hv, huv⟩ := Submodule.mem_sup.mp hmem
+  obtain ⟨l', -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hu
+  obtain ⟨w, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hv
+  -- `p^{n-b}` takes the image of `t` in `J[p^n]` to its image in `J[p^b]`, that of `l`
+  have h1 : torsionMap 𝒥 (pow_mul_pow_sub p hbn).symm (torsionPoint 𝒥 p n t) =
+      torsionPoint 𝒥 p b t :=
+    Subtype.ext ((coe_torsionMap _ _).trans
+      (TauCeti.TateModule.coe_proj_eq_pow_sub_nsmul t hbn).symm)
+  have h2 : torsionPoint 𝒥 p b t = torsionPoint 𝒥 p b l := by
+    have hw : ((p : ℤ_[p]) ^ n) • w = ((p : ℤ_[p]) ^ b) • (((p : ℤ_[p]) ^ (n - b)) • w) := by
+      rw [smul_smul, ← pow_add, Nat.add_sub_cancel' hbn]
+    rw [← sub_eq_zero, ← map_sub, ← huv, hw, map_add, torsionPoint_pow_smul,
+      torsionPoint_pow_smul, add_zero]
+  have hc' : (⟨(levelSubmodule 𝒥 z 𝒢 hV p b n).mkQ l, Submodule.mem_map_of_mem hl⟩ :
+      connQuot 𝒢 hV p b n) = c := Subtype.ext hlc
+  change χ' _ = 0
+  rw [h1, h2, hχ' ⟨l, hl⟩, ← hχ ⟨l, hl⟩, hc']
+  exact hc
+
+/-- `T → J[p^n](Ω)` is onto, for `k` of characteristic `0` and `Ω` algebraically closed: the
+`p^m`-torsion of `J(Ω)` has `(p^m)^r` points for every `m` (`AV.tate_card`). -/
+theorem torsionPoint_surjective [CharZero k] [IsAlgClosed Ω] (m : ℕ) :
+    Function.Surjective (torsionPoint (Ω := Ω) 𝒥 p m) := by
+  obtain ⟨r, hr⟩ := AV.tate_card (ofTC 𝒥.J) Ω p
+  exact TauCeti.TateModule.proj_surjective (fun i ↦
+    TauCeti.TateModule.tateModuleTransition_surjective_of_natCard
+      (Fact.out : p.Prime).ne_zero hr i) m
+
+/-- **A row extends to `J[p^b](Ω)`** (splitlocal.tex l.99–100: "Extend it to `T_b` using any
+module splitting"): for `k` of characteristic `0` and `Ω` algebraically closed, every additive map
+`χ₀ : L → ℤ/p^b` is the restriction of some `χ' : J[p^b](Ω) → ℤ/p^b` along
+`L ⊆ T → T/p^bT = J[p^b](Ω)`. Indeed `T` is finitely generated and `T/L` is torsion free, as `L`
+is saturated (`mem_connected_of_pow_smul`), so `T/L` is free and `L` has a linear retraction
+`π : T → L`; then `χ₀ ∘ π` kills `p^b T`, the kernel of `T → J[p^b](Ω)`. -/
+theorem exists_row_extension [CharZero k] [IsAlgClosed Ω]
+    (χ₀ : connected 𝒥 z 𝒢 hV p →+ ZMod (p ^ b)) :
+    ∃ χ' : Torsion 𝒥 Ω (p ^ b) →+ ZMod (p ^ b),
+      ∀ x : connected 𝒥 z 𝒢 hV p, χ' (torsionPoint 𝒥 p b x) = χ₀ x := by
+  obtain ⟨r, hr⟩ := AV.tate_card (ofTC 𝒥.J) Ω p
+  have : Module.Finite ℤ_[p] (tate 𝒥 Ω p) := TauCeti.TateModule.finite_of_natCard hr
+  -- `T/L` is torsion free, as `L` is saturated, so it is free and `L` has a retraction `π`
+  have : Module.IsTorsionFree ℤ_[p] (tate 𝒥 Ω p ⧸ connected 𝒥 z 𝒢 hV p) :=
+    ⟨fun a ha x y hxy ↦ by
+      obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+      obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+      obtain ⟨u, v, rfl⟩ : ∃ (u : ℤ_[p]ˣ) (v : ℕ), a = u * (p : ℤ_[p]) ^ v :=
+        ⟨_, _, PadicInt.unitCoeff_spec ha.ne_zero⟩
+      have hmem : ((u : ℤ_[p]) * (p : ℤ_[p]) ^ v) • (x - y) ∈ connected 𝒥 z 𝒢 hV p := by
+        rw [smul_sub, ← Submodule.Quotient.eq, Submodule.Quotient.mk_smul,
+          Submodule.Quotient.mk_smul]
+        exact hxy
+      have h := (connected 𝒥 z 𝒢 hV p).smul_mem ((u⁻¹ : ℤ_[p]ˣ) : ℤ_[p]) hmem
+      rw [smul_smul, ← mul_assoc, Units.inv_mul, one_mul] at h
+      exact (Submodule.Quotient.eq _).mpr (mem_connected_of_pow_smul v h)⟩
+  obtain ⟨s, hs⟩ := Module.projective_lifting_property (connected 𝒥 z 𝒢 hV p).mkQ
+    LinearMap.id (connected 𝒥 z 𝒢 hV p).mkQ_surjective
+  let π : tate 𝒥 Ω p →ₗ[ℤ_[p]] connected 𝒥 z 𝒢 hV p :=
+    LinearMap.codRestrict _ (LinearMap.id - s ∘ₗ (connected 𝒥 z 𝒢 hV p).mkQ) fun t ↦ by
+      rw [← Submodule.Quotient.mk_eq_zero]
+      have h := LinearMap.congr_fun hs ((connected 𝒥 z 𝒢 hV p).mkQ t)
+      simp only [LinearMap.comp_apply, LinearMap.id_apply, Submodule.mkQ_apply] at h
+      simp only [LinearMap.sub_apply, LinearMap.id_apply, LinearMap.comp_apply,
+        Submodule.mkQ_apply, Submodule.Quotient.mk_sub, h, sub_self]
+  have hπ (x : connected 𝒥 z 𝒢 hV p) : π x = x := by
+    apply Subtype.ext
+    simp only [π, LinearMap.codRestrict_apply, LinearMap.sub_apply, LinearMap.id_apply,
+      LinearMap.comp_apply, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).mpr x.2,
+      map_zero, sub_zero]
+  -- `χ₀ ∘ π` kills `p^b T`, the kernel of `T → J[p^b](Ω)`
+  have hsurj := torsionPoint_surjective (𝒥 := 𝒥) (Ω := Ω) (p := p) b
+  have hker : (torsionPoint 𝒥 p b).ker ≤ (χ₀.comp π.toAddMonoidHom).ker := by
+    intro t ht
+    obtain ⟨u, -, rfl⟩ :=
+      (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp (mem_pow_smul_top_of_proj_eq_zero ht)
+    rw [AddMonoidHom.mem_ker, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, map_smul,
+      ← Nat.cast_pow, Nat.cast_smul_eq_nsmul, map_nsmul, nsmul_eq_mul, ZMod.natCast_self,
+      zero_mul]
+  refine ⟨AddMonoidHom.liftOfRightInverse (torsionPoint 𝒥 p b) (Function.surjInv hsurj)
+    (Function.rightInverse_surjInv hsurj) ⟨_, hker⟩, fun x ↦ ?_⟩
+  rw [AddMonoidHom.liftOfRightInverse_comp_apply, AddMonoidHom.comp_apply,
+    LinearMap.toAddMonoidHom_coe, hπ]
 
 /-- An element of `A ⊆ T_{b,n}` acts on `Z_n` as the translation by an element of the image of
 `L` in `J[p^n](Ω)`. -/
@@ -1066,6 +1177,96 @@ theorem exists_splitting_of_exists_splitting {K E : IntermediateField k ℂ_[p]}
   · choose ρ d hd hρ using hN ν hν Ν hΝ
     exact ⟨_, @Nat.card_pos _ ⟨0⟩ _, pow_comp_eq_comp_of_deckNorm hν hΝ hd hρ⟩
 
+open CpExt MonoidalCategory in
+open scoped CategoryTheory.Obj in
+/-- **The special fibres of the covers of one row, given `D_χ`** (splitlocal.tex l.115–156). Let
+`K ⊆ ℂ_p` be finite over `k` such that `Aut(ℂ_p/K)` acts trivially on `T/p^b T`, `χ₀ : L → ℤ/p^b`
+a row, `χ' : J[p^b](ℂ_p) → ℤ/p^b` an extension of `χ₀` and `D_χ = C_b / ker χ'` its cyclic cover
+of `X` (l.99–104). There is a finite extension `E₀` of `k` such that for every finite extension
+`E ⊇ K, E₀` of `k` inside `ℂ_p` there is a finite list `Y` of abelian varieties of `p`-rank `0`
+over `κ̄_E` with the following property, for all `n ≥ b`, all rows `χ` of `A = L/p^b L ⊆ T_{b,n}`
+that restrict to `χ₀` and are selected by `W = T_mult + pL`, and all quotients
+`D_{χ,n} = C_n / rowSubgroup χ` and `Y_n = C_n / L_n` with `D_{χ,n} = D_χ ×_X Y_n` (l.104–113).
+The Jacobian of `D_{χ,n}` has a good model `𝒟` over `O_E` whose geometric special fibre `𝒟₀`
+splits as `J_central × Π_i Y (l i)` (l.144–151): there are homomorphisms `φ_i : 𝒟₀ → Y (l i)` and
+`ψ_i : Y (l i) → 𝒟₀` and an endomorphism `ε` of `𝒟₀` (the projection to `J_central`) with
+`Σ_i ψ_i φ_i + ε = 1`. Moreover the central factor lies in the image of the norm
+`N = Σ_{t ∈ L_n} [t]` ("Pullback from `J_{Y_n}` on the special fibre has image the central
+factor", l.151–156): if `ν` over `K` has base change `N` and `Ν` extends `ν_E` to `𝒟`, then for
+every `κ̄_E`-point `x` of `𝒟₀` there is a `κ̄_E`-point `y` with `ε x = Ν₀ y`.
+
+Why it is true: choose `E₀` giving a regular semistable model of `D_χ` that maps to the good model
+`𝒳` of `X` (l.115–123; Q. Liu, *Algebraic Geometry and Arithmetic Curves*, §10.3–10.4).
+Everything below is compatible with base change to a finite `E ⊇ E₀`: apply the results on Néron
+models below over `E₀`, then base change the good Jacobian and its maps; `κ̄_E` is also an
+algebraic closure of `κ_{E₀}`. `Y` lists the Jacobians of the noncentral components of the model
+of `D_χ`, base changed to `κ̄_E`. If a row restricting to `χ₀` is selected, then `χ₀` takes a unit
+value and so is onto, and by §3 the geometric special fibre of that model is a tree with one
+central component, purely inseparable of degree `p^b` over `X_0`; the other components map to
+points and have Jacobians of `p`-rank `0` (l.125–134). Pulling back along the finite étale
+`𝒴_n → 𝒳` gives a regular semistable model of `D_{χ,n} = D_χ ×_X Y_n` whose central component is
+one smooth curve, purely inseparable over `(Y_n)_0`, and whose noncentral trees are copies of
+those of `D_χ`, so its graph is a tree (l.136–146). Hence the Jacobian has good reduction, with
+special fibre the product of the Jacobians of the components (S. Bosch, W. Lütkebohmert,
+M. Raynaud, *Néron Models*, §9.2, Example 8, and §9.5, Theorem 4). For `q : D_{χ,n} → Y_n` one
+has `N = |rowSubgroup χ| q^* q_*`, as `rowSubgroup χ ⊆ L_n` acts trivially on `D_{χ,n}`. On the
+special fibre `q^*` has image the central factor: pullback between the two smooth central curves
+is onto on Jacobians by norm and equality of genera, and it is constant on the other components
+(l.151–156). Also `q_*` is onto, as `q_* q^* = [p^b]`. So `N₀` has image the central factor,
+which is the image of `ε`. The case `n = b` is included; for rows that are not selected the
+statement is vacuous.
+
+This needs further decomposition. -/
+theorem exists_specialFibre_splitting_of_isPullback (K : IntermediateField k ℂ_[p])
+    [FiniteDimensional k K] {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) (z : X.Point K)
+    (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (hp : 2 * (ofTC 𝒥.J).dimNat < p)
+    (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap K ℂ_[p]))) (hf : 0 < 𝒢.jac.pRank p)
+    {b : ℕ} (hb : 1 ≤ b)
+    (hsplit : ∀ σ : ℂ_[p] ≃ₐ[K] ℂ_[p], ∀ t : tate 𝒥 ℂ_[p] p,
+      galoisTate 𝒥 p σ t - t ∈ ((p : ℤ_[p]) ^ b) • (⊤ : Submodule ℤ_[p] (tate 𝒥 ℂ_[p] p)))
+    (χ₀ : connected 𝒥 z 𝒢 (comap_padicComplexInt p) p →+ ZMod (p ^ b))
+    (χ' : Torsion 𝒥 ℂ_[p] (p ^ b) →+ ZMod (p ^ b))
+    (hχ' : ∀ x : connected 𝒥 z 𝒢 (comap_padicComplexInt p) p,
+      χ' (torsionPoint 𝒥 p b x) = χ₀ x)
+    (qχ : CoverQuotient 𝒥 z ℂ_[p] (p ^ b) χ'.ker) :
+    ∃ E₀ : IntermediateField k ℂ_[p], FiniteDimensional k E₀ ∧
+      ∀ (E : IntermediateField k ℂ_[p]) (_ : FiniteDimensional k E) (_ : Algebra K E)
+        (_ : IsScalarTower K E ℂ_[p]), E₀ ≤ E →
+      ∃ (t : ℕ)
+        (Y : Fin t → SAV.AbVar (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)))),
+        (∀ i (x : (Y i).Point (AlgebraicClosure (IsLocalRing.ResidueField (intSubring p E)))),
+          p • x = 0 → x = 0) ∧
+        ∀ n (hn : b ≤ n) (χ : Row 𝒢 (comap_padicComplexInt p) p b n),
+          (∀ x : connected 𝒥 z 𝒢 (comap_padicComplexInt p) p,
+            χ ⟨(levelSubmodule 𝒥 z 𝒢 (comap_padicComplexInt p) p b n).mkQ x,
+              Submodule.mem_map_of_mem x.2⟩ = χ₀ x) →
+          RowCharacters.IsSelected (wSel 𝒢 (comap_padicComplexInt p) p b n
+            (Standard.multTate (ofTC 𝒥.J) (PadicComplexInt p) p ⊔
+              (p : ℤ_[p]) • connected 𝒥 z 𝒢 (comap_padicComplexInt p) p)) χ →
+          ∀ (qD : CoverQuotient 𝒥 z ℂ_[p] (p ^ n) (rowSubgroup χ))
+            (𝒥D : qD.curve.AbelJacobiSystem)
+            (qY : YQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p n)
+            (h₁ : (rowSubgroup χ).map (torsionMap 𝒥 (mul_one (p ^ n)).symm) ≤
+              subgroupOf 𝒥 p (connected 𝒥 z 𝒢 (comap_padicComplexInt p) p) n)
+            (h₂ : (rowSubgroup χ).map (torsionMap 𝒥 (pow_mul_pow_sub p hn).symm) ≤ χ'.ker),
+            IsPullback (qD.map qY (mul_one (p ^ n)).symm h₁)
+              (qD.map qχ (pow_mul_pow_sub p hn).symm h₂) qY.toCurve qχ.toCurve →
+          ∃ (𝒟 : (ofTC (𝒥D.J.baseChange E)).GoodModel (intSubring p E)) (r : ℕ)
+            (l : Fin r → Fin t) (φ : ∀ i, 𝒟.specialFibre ⟶ (Y (l i)).sch)
+            (ψ : ∀ i, (Y (l i)).sch ⟶ 𝒟.specialFibre) (ε : 𝒟.specialFibre ⟶ 𝒟.specialFibre),
+            (∀ i, IsMonHom (φ i)) ∧ (∀ i, IsMonHom (ψ i)) ∧ (∏ i, φ i ≫ ψ i) * ε = 𝟙 _ ∧
+            ∀ ν : AbelianVariety.End 𝒥D.J, AbelianVariety.End.baseChange 𝒥D.J ℂ_[p] ν =
+                deckNorm qD 𝒥D
+                  (subgroupOf 𝒥 p (connected 𝒥 z 𝒢 (comap_padicComplexInt p) p) n) →
+              ∀ Ν : 𝒟.sch ⟶ 𝒟.sch, 𝒟.IsExtension 𝒟
+                  (AbelianVariety.Hom.baseChange (AbelianVariety.End.toHom ν) E) Ν →
+                ∀ x : 𝟙_ (Over (Spec (.of (AlgebraicClosure
+                    (IsLocalRing.ResidueField (intSubring p E)))))) ⟶ 𝒟.specialFibre,
+                  ∃ y : 𝟙_ (Over (Spec (.of (AlgebraicClosure
+                      (IsLocalRing.ResidueField (intSubring p E)))))) ⟶ 𝒟.specialFibre,
+                    x ≫ ε = y ≫ (Over.pullback (specialPoint (intSubring p E))).map Ν := by
+  sorry
+
 open CpExt in
 open scoped CategoryTheory.Obj in
 /-- **The geometric special fibres of the covers of one row split** (splitlocal.tex l.98–156, for
@@ -1102,7 +1303,9 @@ central factor and `q_*` is onto (l.151–156), so `N₀` has image the central 
 `ε [d]` factors through `N₀` for some `d > 0` by Poincaré reducibility. The case `n = b` is
 included; for rows that are not selected the statement is vacuous.
 
-This needs further decomposition. -/
+Proof: from `exists_row_extension`, `exists_coverQuotient` (for `D_χ` and `Y_n`),
+`isPullback_rowCover`, `exists_specialFibre_splitting_of_isPullback` and
+`GoodModel.exists_pow_comp_eq_comp_of_points` (`Standard.exists_pow_comp_eq_comp_of_points`). -/
 theorem exists_specialFibre_splitting_row (K : IntermediateField k ℂ_[p])
     [FiniteDimensional k K] {X : SmoothProjCurve K} (𝒥 : X.AbelJacobiSystem) (z : X.Point K)
     (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (hp : 2 * (ofTC 𝒥.J).dimNat < p)
@@ -1139,7 +1342,48 @@ theorem exists_specialFibre_splitting_row (K : IntermediateField k ℂ_[p])
                 ∃ (ρ : 𝒟.specialFibre ⟶ 𝒟.specialFibre) (d : ℕ), 0 < d ∧
                   ((𝟙 𝒟.specialFibre) ^ d) ≫ ε =
                     ρ ≫ (Over.pullback (specialPoint (intSubring p E))).map Ν := by
-  sorry
+  have hp' : 0 < p := (Fact.out : p.Prime).pos
+  have : IsScalarTower ℚ_[p] K ℂ_[p] := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : FiniteDimensional ℚ_[p] K := Module.Finite.trans k K
+  -- `Aut(ℂ_p/K)` fixes `J[p^b](ℂ_p) = T/p^bT`, and it preserves `L`
+  have hfix (σ : ℂ_[p] ≃ₐ[K] ℂ_[p]) (t : Torsion 𝒥 ℂ_[p] (p ^ b)) :
+      torsionGalois 𝒥 σ (p ^ b) t = t := by
+    obtain ⟨s, rfl⟩ := torsionPoint_surjective (𝒥 := 𝒥) (Ω := ℂ_[p]) (p := p) b t
+    obtain ⟨u, -, hu⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp (hsplit σ s)
+    rw [← torsionPoint_galoisTate, ← sub_eq_zero, ← map_sub, ← hu, torsionPoint_pow_smul]
+  have hL (m : ℕ) (σ : ℂ_[p] ≃ₐ[K] ℂ_[p]) :
+      (subgroupOf 𝒥 p (connected 𝒥 z 𝒢 (comap_padicComplexInt p) p) m).map
+        (torsionGalois 𝒥 σ (p ^ m)) ≤
+          subgroupOf 𝒥 p (connected 𝒥 z 𝒢 (comap_padicComplexInt p) p) m := by
+    rintro _ ⟨_, ⟨l, hl, rfl⟩, rfl⟩
+    exact ⟨galoisTate 𝒥 p σ l,
+      𝒢.jac.map_mem_connectedTate_padic p (comap_padicComplexInt p) σ hl,
+      torsionPoint_galoisTate σ l⟩
+  -- the row `χ₀` extends to `χ' : J[p^b](ℂ_p) → ℤ/p^b`, with cyclic cover `D_χ = C_b / ker χ'`
+  refine (exists_row_extension χ₀).elim fun χ' hχ' ↦ ?_
+  have hstab (σ : ℂ_[p] ≃ₐ[K] ℂ_[p]) : χ'.ker.map (torsionGalois 𝒥 σ (p ^ b)) ≤ χ'.ker := by
+    rintro _ ⟨t, ht, rfl⟩
+    rw [hfix σ t]
+    exact ht
+  refine (exists_coverQuotient 𝒥 z (pow_pos hp' b) χ'.ker hstab).elim fun qχ ↦ ?_
+  refine (exists_specialFibre_splitting_of_isPullback p K 𝒥 z hg hp 𝒢 hf hb hsplit χ₀ χ' hχ'
+    qχ).imp fun E₀ hE₀ ↦ ⟨hE₀.1, fun E hE iKE hKE hE₀E ↦ ?_⟩
+  refine (hE₀.2 E hE iKE hKE hE₀E).imp fun t hY ↦ hY.imp fun Y hY ↦
+    ⟨hY.1, fun n hn χ hχ hsel qD 𝒥D ↦ ?_⟩
+  -- `Y_n = C_n / L_n`, and `D_{χ,n} = D_χ ×_X Y_n`
+  refine (exists_coverQuotient 𝒥 z (pow_pos hp' n) _ (hL n)).elim fun qY ↦ ?_
+  have h₁ := map_rowSubgroup_le_subgroupOf χ
+  have h₂ := map_rowSubgroup_le_ker hn hχ' hχ
+  refine (hY.2 n hn χ hχ hsel qD 𝒥D qY h₁ h₂
+    (isPullback_rowCover p K hn hχ' hχ hsel qD qχ qY h₁ h₂)).imp fun 𝒟 h ↦
+      h.imp fun r h ↦ h.imp fun l h ↦ h.imp fun φ h ↦ h.imp fun ψ h ↦ h.imp fun ε h ↦
+        ⟨h.1, h.2.1, h.2.2.1, fun ν hν Ν hΝ ↦ ?_⟩
+  -- `ε` has image in that of `Ν₀`, so `ε [d]` factors through `Ν₀` (Poincaré reducibility)
+  have := hΝ.1
+  exact 𝒟.exists_pow_comp_eq_comp_of_points Finset.univ (fun i ↦ by
+    have := h.1 i
+    have := h.2.1 i
+    infer_instance) h.2.2.1 (h.2.2.2 ν hν Ν hΝ)
 
 open CpExt in
 open scoped CategoryTheory.Obj in
