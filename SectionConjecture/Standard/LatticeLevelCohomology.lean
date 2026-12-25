@@ -200,6 +200,7 @@ private theorem powProj_f_apply (n : ℕ) (x : TZ) : (powProj A n).f.hom x = p ^
   change ((p ^ n : ℕ) : ℤ) • x = p ^ n • x
   exact natCast_zsmul _ _
 
+omit [IsTopologicalGroup G] in
 private theorem powProj_isEmbedding (n : ℕ) : IsEmbedding (powProj A n).f.hom := by
   have : CompactSpace TZ := inferInstanceAs (CompactSpace (Fin d → ℤ_[p]))
   have : T2Space TZ := inferInstanceAs (T2Space (Fin d → ℤ_[p]))
@@ -211,6 +212,7 @@ private theorem powProj_isEmbedding (n : ℕ) : IsEmbedding (powProj A n).f.hom 
   rw [nsmul_eq_mul, nsmul_eq_mul, Nat.cast_pow] at h
   exact mul_left_cancel₀ (pow_ne_zero n (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero)) h
 
+omit [IsTopologicalGroup G] in
 private theorem powProj_exact (n : ℕ) :
     Function.Exact (powProj A n).f.hom (powProj A n).g.hom := by
   intro x
