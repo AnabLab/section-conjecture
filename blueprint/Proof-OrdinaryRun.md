@@ -1,0 +1,85 @@
+# Which coordinates and modes belong to the shared scalar transport?
+
+[All mathematical checks](ProofChecks.md) · [Last gates](Proof-LastGates.md) · [Column types and marked roots](Proof-Bands.md) · [Scalar junction](Proof-ScalarJunction.md)
+
+25 December 2026 · §§17–18, 21–23 and Appendix B
+
+**Conclusion.** Count a pure logarithmic step for each independent torus coordinate. Count one mode register for that step, even if its complex estimate uses a separated intermediate point. Repeating a variable in the representation of polynomial inputs does not create another torus coordinate. The time coordinate on the arc needs a monomial root in the series calculation.
+
+## 1. Which products are compared?
+
+Start with [trrank 14–42 and 84–115](../manuscript/trrank.tex), [pocode 12–25 and 363–395](../manuscript/pocode.tex), [trwindow 316–335 and 361–382](../manuscript/trwindow.tex) and [pojunction 119–164](../manuscript/pojunction.tex). The construction follows the [transport from the split flag in the pinned Schanuel paper](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/The-p-adic-Schanuel-conjecture-December-11-2026/build/main.tex#L10056-L10114).
+
+* At the identity the roots are one. Choose a common generator at the receiver. Fix an ordering of the independent torus coordinates for both calculations. Move them one at a time to the deep starting tuple, using the translation frame. This includes the point coordinates $x$ (among them $y'$ and $1+Z$), time, the fixed algebraic constants in the prescription, the digit base, the ramp, $c$ and $w_0$. Use $2$ for the digit base, $u_0$ for the ramp, $1/D_k$ for $c$ and $2$ for $w_0$. Equal numerical values do not identify the digit base and $w_0$. The [single constant coordinate](Proof-Bands.md#3-one-constant-coordinate-suffices) is an optional way of representing the constants.
+* Move the ramp once from $u_0$ to $u$ with the shared code, holding the other coordinates fixed. This finishes $J_e$. In the arc calculation alone, follow it by the two motions of $w_0$ through $1+\theta-t$ to $1$. Those form $D_{\rm a}$.
+* The two lists of inputs and outputs within each calculation use a joint frame. For each monomial and sheet combine all the operations, including those with zero effect on the shorter list. The identity $g_A f=f g_B$ of pocode 383–395 uses the same output variables, translation and shared coefficients on the two lists. One step on the two lists uses a single new mode register.
+* To compare $J_{\rm a}$ with $J_{\rm b}$, use the moving operands of the **positive** arc and common calculations, for the same request and paired lifts. The common family supplies the other four readings. The additional common test for the negative term of $H$ carries only the internal program. It has no last gate at all. See [trmean 260–274 and 329–343](../manuscript/trmean.tex) and [trchoice 328–330](../manuscript/trchoice.tex). Thus a condition demanding a common positive product in that internal test would address the wrong row.
+
+The order and cutoffs may be chosen alike. Use the same initial label action and code under the identifications, with the previous modes carried passively. The endpoints as series may differ. Equality of the underlying torus values is required after specialization at the receiver. Use the same embedding and shared phases, the actual correction of the arc endpoint and the binomial branches on the small monomials. Then the [relative Taylor coefficients at matched points](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/The-p-adic-Schanuel-conjecture-December-11-2026/build/main.tex#L10192-L10210) agree in common markings, since the other coordinates are held fixed in the Taylor expansion.
+
+In arbitrary compatible markings the change at the target of one step is extended by the identity on the next mode and cancels the inverse change at the source of that step. The remaining change in $J_{\rm a}=C J_{\rm b}$ is taken at $w_0=2$. This is the endpoint distinction in [the report on Proposition B1(b)](https://github.com/AnabLab/section-conjecture/issues/1838). Use the same marked roots of $y'$ and generator on $D_M$ and $D_S$ within each calculation. The two induced changes then agree on their common coefficient vectors. Equality of the powers of the roots alone would allow a shift on one copy.
+
+## 2. An auxiliary point has no additional mode register
+
+For relative jets the [transition formula](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/The-p-adic-Schanuel-conjecture-December-11-2026/build/main.tex#L9238-L9258) is $T_{ab}=U_b U_a^{-1}$. When separation is needed at infinity choose the [intermediate lift](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/The-p-adic-Schanuel-conjecture-December-11-2026/build/main.tex#L9509-L9513) once. With one Taylor space and the same frame and lift at $b$,
+$$
+ (U_c U_b^{-1})(U_b U_a^{-1})=U_c U_a^{-1}.
+$$
+Count both estimates when allocating the complex tolerance. The arithmetic gate goes directly from $a$ to $c$.
+
+Here is a test that distinguishes the two conventions even with the same cutoff. Take the constant scalar frame, cutoff two and $a=c=1$, $b=-1$. In the relative coordinate the matrix has rows $(1,b/a-1)$ and $(0,b/a)$. Both legs have the same matrix
+$$
+ A=\begin{pmatrix}1&-2\\0&-1\end{pmatrix}.
+$$
+We have $A^2=1$. Putting the legs on separately fresh slots instead gives $A\otimes A$ of trace zero, whereas the identity with one passive slot has trace four. No simultaneous relabelling of the ports removes this discrepancy. In contrast the two final motions in $D_{\rm a}$ use different codes and successive fresh slots, even when their cutoffs coincide. Their justification is [the two-step calculation](Proof-LastGates.md#3-how-the-two-steps-occupy-one-scalar-register).
+
+## 3. Time is stationary during the ramp
+
+Let $N$ be the root order, $e_t=N k_t$ with $k_t>0$, and $z_t$ the root variable, so the arithmetic time is $t=z_t^{e_t}$. At the common centre mark the nonzero constant $\theta$. On the arc the time root is $z_t^{k_t}$. Its value at the chosen point is a root of $\theta$, subject to the marking comparison above. Its constant term in the formal time variable is zero. Thus $c_t(1+f_t)^{1/N}$ with $c_t\ne0$ and $f_t(0)=0$ cannot describe the arc time. The inverse has negative exponent, precluding [an ArcCentre with both support conditions](../SectionConjecture/LogBound/ArcGates/Gate.lean).
+
+Use the [pure variable gate](../SectionConjecture/LogBound/ScalarGates/PureVar.lean) for the initial motion of time on the arc and for the initial motion to $u_0$ when that endpoint is an independent variable. Its inverse has a pole allowance $N k_t+2D e_t$ for Taylor cutoff $D$, equal to $1+2D$ in original time units. This is compatible with [trchoice 79–88](../manuscript/trchoice.tex). The point coordinates that are units still use their displaced series, with their constant roots fixed first.
+
+For the subsequent ramp let $i$ be the ramp coordinate and $a$ an active monomial exponent vector. Apply the [perturbed-root formula](../SectionConjecture/LogBound/ScalarGates/Perturbed.lean) first with the time entry set to one, using constant root one and perturbation zero. Write $\widehat r$ for that tuple and replace just the time root to obtain $r$. On either endpoint the [marked monomial](../SectionConjecture/LogBound/ScalarGates/Sheets.lean) is
+$$
+ \prod_j r_j^{a_j}
+   = z_t^{k_t a_t}\prod_j \widehat r_j^{a_j}.
+$$
+The same factor occurs in the stationary part with $i$ removed. In these polynomial prescriptions $a_t\ge0$. For the shared list see the polynomial inputs and the positive powers of time in trrank 14–42 and 66–93. For the extra terms see pocode 180–195. The argument would need a new pole estimate for a negative power.
+
+The factor has coefficient one and nonnegative exponent. At nonnegative slopes [bill_monomial](../SectionConjecture/LogBound/ScalarGates/Ramp.lean) gives pole and offset zero. Multiplication preserves the previous upper bound for the stationary part. The time variable is distinct from both ramp axes, so the factor is independent of each axis and has nonnegative support. This proves the additional estimate needed to combine the two types of root. Applying [shapeGate_basic_of_bill](../SectionConjecture/LogBound/ScalarGates/ArcEval.lean) still requires its original inequalities, strict radii and the evaluation identities for the actual marked roots. In particular the pure time step and the stationary time factor must use the same marking.
+
+The [mixed-root estimate](https://github.com/AnabLab/section-conjecture/blob/a43ccb26818c1d8af1759525aa5ad1acfb2bb19f/SectionConjecture/LogBound/ScalarGates/MixedRoots.lean#L238-L337) separates these requirements. Its bound on the gate takes the same integer exponent at the two ramp endpoints. Use a common multiple for their root order. The bound on the stationary time factor needs only nonnegativity of the time exponent. For evaluation as the prescribed time root also impose $N k_t=e_t$. Taking $k_t=0$ would satisfy the cost test and give the wrong root.
+
+## 4. Which variables are repeated?
+
+[RegisterMatch.Parameters](../SectionConjecture/LogBound/RegisterMatch/Parameters.lean) gives the original scalar shape $S$. Its torus variables are $S.Q$. Its polynomial inputs use the subset of variables $Y$ corresponding to $y'$, selected by $S.\mathrm{sel}$. A single block has offset $R>1$ and degree bound $R-1$. Write $L=2R-1$. The [layout](../SectionConjecture/LogBound/RegisterMatch/Layout.lean) uses an [enlarged model](../SectionConjecture/LogBound/PolynomialCopies/Shape.lean) for several such blocks. The [pinned definition](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Transcendence/PadicSchanuel/Polylogarithm/PolynomialFlags.lean#L154-L199) permits a selector with repetitions.
+
+Here is a reduction to the [polynomial blocks in the paper](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/The-p-adic-Schanuel-conjecture-December-11-2026/build/main.tex#L8578-L8648), whose variables are subsets. It also checks the extra degrees in the enlarged polynomial representation.
+
+Let $I$ index the copies and fix an anchor $Y_*$ among the original polynomial variables. Introduce a polynomial variable $V_i$ for each $i\in I$, selecting the same argument as $Y_*$. Keep the torus variables unchanged. The enlarged input has degree bound $R$ and offset $R-1$. Make the integral linear substitution
+$$
+ Z_i=V_i-Y_*,\qquad V_i=Z_i+Y_* .
+$$
+The change is homogeneous with integral inverse in each degree. It respects the markers and is invertible modulo every power of two. Every input has a unique expansion
+$$
+ P(Y,V)=\sum_{|\alpha|\le R} Z^\alpha P_\alpha(Y),\qquad
+ \deg P_\alpha\le R-|\alpha|.
+$$
+
+**Flags.** Centering translates $Y_*$ and each $V_i$ by the same amount. Their difference is fixed. In centered degree $j$ of $P_\alpha$, the full index is $R-1+|\alpha|+j$. The summand is therefore a polynomial block in the original variables of offset $R-1+|\alpha|$ and degree bound $R-|\alpha|$. Their sum is $L$. Its ordinary degree $j$ has marker $200(R-1+|\alpha|+j)+E$ as required in trrank 110–115. This argument works for each flag separately, with its own center.
+
+**Operations.** Take the first Hasse derivative in $V_i$ and then set all $V_j=Y_*$. These operations in this order give exactly $P_{\mathbf e_i}(Y)$. Indeed differentiating in $V_i$ at fixed $Y$ differentiates in $Z_i$, and evaluation kills every remaining positive degree in $Z$. The desired inclusion sends $(D_i)_i$ to $\sum_i Z_i D_i(Y)$. Thus the single derivative on the larger input implements the identity on a block of offset $R$ and degree at most $R-1$, with no division. The other summands have zero multiplier. See [extraction](../SectionConjecture/LogBound/PolynomialCopies/Variables.lean), [the support of the code](../SectionConjecture/LogBound/PolynomialCopies/Code.lean) and [the complex and sheet formulas](../SectionConjecture/LogBound/PolynomialCopies/Effects.lean). A scalar input of degree zero stays in its own slot.
+
+**Marking changes.** The root shift on $V_i$ is the shift on $Y_*$, including when it is nonzero. In the substitution $Y\mapsto\chi Y-v$, each $Z_i$ goes to $\chi Z_i$. Together with the factor $\chi^{R-1}$ this gives $\chi^R$ on each selected block, exactly the change in pojunction 134–141. Independent shifts on the repetitions would introduce a constant term into $Z_i$ and spoil the inclusion. Use an ordering of $S.Q$ for the logarithmic steps and the folded selector on the enlarged polynomial variables. In particular the extra variables do not require extra endpoint roots.
+
+## 5. Removing the extra output degree
+
+The enlarged ambient wire representation admits output degree $L$. The two outputs of trrank 94 have degree strictly below $L$. Here the smaller space is stable. Translation cannot raise degree. On a block of offset $D$ and degree bound $d$, the lift has degree at most $D+d-1$ by the degree estimate in the pinned paper, lines 8627–8636. This is at most $L-1$ for every summand above. The same bound follows directly for a sheet from the factor of degree at most $R-1$ times $D_i$ of degree at most $R-1$. See [the output calculation](../SectionConjecture/LogBound/PolynomialCopies/Output.lean). The degree-$L$ complement by itself need not be stable, since even $(X-v)^L$ can have a nonzero constant term.
+
+To restrict the geometric flags to the desired inputs and outputs, use the changed homogeneous input basis. At either center, take the centered bases of the lower outputs and the lifted wanted inputs. Complete them by the unused input blocks and the centered degree-$L$ output vectors. The first set spans the desired subspace, since all its lift terms are in the lower outputs. The whole basis is flag adapted by the extension formula. The change to the $Z$ variables costs a fixed constant in each direction. For an added centered output column of degree $L$, its degree-$r$ part has ordinary norm $O(k^{2(L-r)})$ from the logarithm bound of trrank 150–154. In moving coordinates the [marker ratio](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/The-p-adic-Schanuel-conjecture-December-11-2026/build/main.tex#L8896-L8916) contributes $O(k^{-200(L-r)})$. The same estimate holds for inverse centering. The unused inputs have the same within-block ratios. The old bounds for the wanted lifted inputs and their inverse block therefore suffice for the enlarged frame as well. This verifies the added part of the [simultaneous frame criterion](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/The-p-adic-Schanuel-conjecture-December-11-2026/build/main.tex#L11312-L11319). Apply the ambient flag corrections of trrank 146–162 before a zero-output condition.
+
+Allow the extra columns in the ambient counts and marker bounds, including marker $200L$ for the output. On finite labels keep the [full action](../SectionConjecture/LogBound/EndpointFlags/Modes.lean) on the enlarged scalar strings, leaving the moving strings passive. At the restriction use [Layout.read](../SectionConjecture/LogBound/RegisterMatch/Labels.lean), which pulls back the characters at each position and is onto. Surjectivity does not make this pullback an equivalence. Neither the flag calculation nor this map authorizes cancelling a tensor factor of an arbitrary joint state.
+
+**Checks and scope.** As a finite check take two original variables, two extra variables, $R=2,3,4,5$ and moduli $2,4,8$. For each monomial of degree at most $R$ in four variables, expand the substitutions and their inverses in both orders. There are $3\sum_{R=2}^5\binom{R+4}4=738$ basis cases. Both extractions agreed in all 1,476 cases. For every pair of residues $(a,b)$ the translation by $(a,b,a,a)$ before the change gave the translation by $(a,b,0,0)$ afterwards, in all 20,664 tests. The symbolic identities above work in every degree.
+
+The argument checks how to represent the prescribed transport. An implementation must still realize the actual codes, fields, common mode counts, radius and cost bounds, and the marked comparison for all paired lifts. A declaration taking those as hypotheses leaves them to the construction of the family.

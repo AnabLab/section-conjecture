@@ -144,6 +144,12 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [CompiledMarked](../SectionConjecture/LogBound/FullRows/CompiledMarked.lean) · [ArcGates](../SectionConjecture/LogBound/ArcGates/Monomials.lean) · [Aligned](../SectionConjecture/LogBound/TerminalFrames/Aligned.lean)
 
+### Formalization notes on §§17–18 and 21–23 · [Which coordinates and modes belong to the shared scalar transport?](Proof-OrdinaryRun.md)
+
+[trrank](../manuscript/trrank.tex) · [trwindow](../manuscript/trwindow.tex) · [pojunction](../manuscript/pojunction.tex)
+
+[Shape](../SectionConjecture/LogBound/PolynomialCopies/Shape.lean) · [RelativeRun](../SectionConjecture/LogBound/ScalarGates/RelativeRun.lean) · [PureVar](../SectionConjecture/LogBound/ScalarGates/PureVar.lean) · [Modes](../SectionConjecture/LogBound/EndpointFlags/Modes.lean)
+
 ## Scope and conventions
 
 The line references use the frozen TeX sources. File names such as “trperiod 476–499” refer to the corresponding lines of [trperiod.tex](../manuscript/trperiod.tex). Consult the [errata](../manuscript/ERRATA.md) and [addendum](../manuscript/Addendum-Sections-covers-and-abelian-logarithms.tex) alongside the draft. In particular, the selection note distinguishes the estimate in Appendix A from the formulation in the addendum.
