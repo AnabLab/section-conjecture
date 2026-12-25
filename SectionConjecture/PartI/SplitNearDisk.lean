@@ -5,6 +5,7 @@ import SectionConjecture.Foundations.AbVarProduct
 import SectionConjecture.Foundations.IntSubringDVR
 import SectionConjecture.Standard.SplitPlace
 import SectionConjecture.PartI.SplitNear.DiskReduction
+import SectionConjecture.PartI.SplitNear.DiskLift
 
 /-!
 # The disk around an unramified point (#1377)
@@ -327,7 +328,7 @@ residue field of `K'`, which is that of `K'_0`. By étaleness it lifts the image
 to `𝒴_n(O_{K'_0})`, giving `Q'`, and by henselianity it lifts the whole disk over `R`, giving
 `D'`. The value of `D'` at `c` is `π_n P`, the unique lift of `π_{nb} P` with that reduction.
 
-Needs further decomposition. -/
+Proof: from `exists_disk_lift_of_powerSeries` (`SplitNear/DiskLift.lean`), with `D = R[1/p]`. -/
 theorem exists_disk_lift (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
     {b n : ℕ} (hbn : b ≤ n)
     (qZ : ZQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p b n)
@@ -348,7 +349,25 @@ theorem exists_disk_lift (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k
       Q' ≫ ρ = q ∧ D' ≫ ρ = D ∧
       SAV.specMap (e₀.restrictScalars k) ≫ D' = SAV.specMap (maxUnramified p k K').val ≫ Q' ∧
       SAV.specMap (e₁.restrictScalars k) ≫ D' = SAV.specMap K'.val ≫ P ≫ qZ.π := by
-  sorry
+  -- `R = O_E[[w]] → R[1/p]`.
+  let i : PowerSeries (intSubring p E) →+* diskRing p E :=
+    (PowerSeries.map (intSubring p E).subtype).codRestrict (diskRing p E)
+      fun f ↦ mem_diskRing_of_mem_diskInt p ⟨f, rfl⟩
+  have hi : Function.Injective i := fun f g h ↦
+    PowerSeries.map_injective _ Subtype.val_injective (congrArg Subtype.val h)
+  have hiC (a : intSubring p E) : i (PowerSeries.C a) = algebraMap E (diskRing p E) a :=
+    Subtype.ext (PowerSeries.map_C _ a)
+  have hgen : Algebra.adjoin E (Set.range i) = ⊤ := by
+    apply Subalgebra.map_injective (f := (diskRing p E).val) Subtype.val_injective
+    rw [AlgHom.map_adjoin, Algebra.map_top, Subalgebra.range_val, ← Set.range_comp]
+    rfl
+  have hX : i PowerSeries.X = diskParam p E := Subtype.ext (PowerSeries.map_X _)
+  have hnorm {e : diskRing p E →ₐ[E] ℂ_[p]} {c' : ℂ_[p]} (he : IsDiskEval p e c')
+      (r : PowerSeries (intSubring p E)) : ‖e (i r)‖ ≤ 1 :=
+    he.norm_le_one _ ⟨r, rfl⟩
+  exact exists_disk_lift_of_powerSeries p 𝒥 z 𝒢 hbn qZ ρ hρ K' hK' q P E hE hKE i hi hiC hgen hc
+    e₀ e₁ (by rw [hX, he₀.map_param]) (hnorm he₀) (by rw [hX, he₁.map_param]) (hnorm he₁) D hD₀
+    hD₁
 
 /-! ### Regularity of the integral disk -/
 

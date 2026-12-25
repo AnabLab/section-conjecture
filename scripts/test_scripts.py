@@ -27,6 +27,7 @@ claim, classify, compare, contributors, enqueue, extra, project_cache, queue_cac
     load, ["claim", "classify-pr", "compare-tasks", "contributors", "enqueue", "extra-cache",
            "project-cache", "queue-cache", "release-stale-claims", "sync-issues", "tasks", "work-items"])
 gate = enqueue.gate
+ci_deps = load("ci-deps")
 light = load("light-build")
 queue_compare = load("queue-compare")
 
@@ -933,6 +934,95 @@ class ExtraCache(unittest.TestCase):
         after = set(groups.values()) | {"R", "R.A.Y"}
         for m in old:
             self.assertEqual(extra.group(m, after), extra.group(m, {"R", "R.A.Y"}))
+
+
+class CiDeps(unittest.TestCase):
+    def test_left_out_and_fetched_again(self):
+        """The project imports P.A, which imports P.B. P.C and P.D are left out, until it imports P.C."""
+        def git(folder, *a):
+            return subprocess.run(["git", "-C", folder, *a], check=True, capture_output=True, text=True).stdout
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()), \
+                mock.patch.dict(os.environ, {"GIT_CONFIG_COUNT": "2", "GIT_CONFIG_KEY_0": "user.name",
+                                             "GIT_CONFIG_VALUE_0": "t", "GIT_CONFIG_KEY_1": "user.email",
+                                             "GIT_CONFIG_VALUE_1": "t"}):
+            tmp = os.path.realpath(tmp)
+            up, packages = os.path.join(tmp, "up"), os.path.join(tmp, "packages")
+            files = {"src/P/A.lean": "import P.B\n", "src/P/B.lean": "", "src/P/C.lean": "import P.D\n",
+                     "src/P/D.lean": "import P.A\n", "paper.pdf": "x", "lakefile.toml": 'srcDir = "src"\n',
+                     "Patched.lean": "old\n"}
+            for f, text in files.items():
+                os.makedirs(os.path.dirname(os.path.join(up, f)), exist_ok=True)
+                with open(os.path.join(up, f), "w") as out:
+                    out.write(text)
+            git(tmp, "init", "-q", up)
+            git(up, "config", "uploadpack.allowFilter", "true")
+            git(up, "config", "uploadpack.allowAnySHA1InWant", "true")
+            git(up, "add", "-A")
+            git(up, "commit", "-qm", "1")
+            package = os.path.join(packages, "p")
+            git(tmp, "clone", "-q", f"file://{up}", package)
+            with open(os.path.join(package, "Patched.lean"), "w") as out:
+                out.write("new\n")
+            os.makedirs(os.path.join(package, ".lake/build/lib/lean/P"))
+            outputs = [os.path.join(package, ".lake/build/lib/lean/P", f) for f in ("A.olean", "C.olean")]
+            for f in outputs:
+                open(f, "w").close()
+
+            before = git(package, "status", "--porcelain", "-uno")
+            needed = {os.path.join(package, "src/P", f) for f in ("A.lean", "B.lean")}
+            gone = ci_deps.slim(package, needed, {outputs[0]})
+            self.assertEqual(gone, ["src/P/C.lean", "src/P/D.lean"])
+            self.assertEqual([os.path.exists(f) for f in outputs], [True, False])
+            ci_deps.forget_contents(package)
+            self.assertEqual(git(package, "status", "--porcelain", "-uno"), before)
+            here = {f for f in files if os.path.exists(os.path.join(package, f))}
+            self.assertEqual(here, {"src/P/A.lean", "src/P/B.lean", "lakefile.toml", "Patched.lean"})
+            self.assertEqual(ci_deps.slim(package, needed, {outputs[0]}), gone)  # when main packs again
+            left = os.path.join(packages, "left-out.txt")
+            with open(left, "w") as out:
+                out.writelines(f"p\t{f}\n" for f in gone)
+
+            def sources(*imports):
+                with mock.patch.object(ci_deps, "LEFT_OUT", left), \
+                        mock.patch.object(ci_deps.extra, "PACKAGES", packages), \
+                        mock.patch.object(ci_deps.extra, "source_dirs",
+                                          lambda: [(package, package), (package, os.path.join(package, "src"))]), \
+                        mock.patch.object(ci_deps.extra, "project", lambda: {"S": list(imports)}):
+                    return ci_deps.sources()
+            self.assertEqual(sources("P.A", "Mathlib.X"), 0)
+            self.assertEqual(sources("P.A", "P.C"), 2)
+            with open(os.path.join(package, "src/P/D.lean")) as f:
+                self.assertEqual(f.read(), "import P.A\n")
+            self.assertEqual(sources("P.C"), 0)
+            self.assertEqual(git(package, "status", "--porcelain", "-uno"), before)
+            self.assertEqual(git(package, "ls-files", "-v", "paper.pdf"), "S paper.pdf\n")
+
+    def test_shares(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for f in ("a/1", "a/2", "b/3", "c/d/4", "x/"):
+                path = os.path.join(tmp, f)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                if not f.endswith("/"):
+                    with open(path, "w") as out:
+                        out.write("x" * 9)
+            os.symlink("a", os.path.join(tmp, "link"))
+            lists = ci_deps.shares(tmp, 3)
+            self.assertEqual(sorted(os.path.relpath(p, tmp) for l in lists for p in l),
+                             ["a/1", "a/2", "b/3", "c/d/4", "link", "x"])
+            self.assertEqual(len(lists), 3)
+            self.assertTrue(any({os.path.join(tmp, "a/1"), os.path.join(tmp, "a/2")} <= set(l) for l in lists))
+
+    def test_outdated(self):
+        def asset(name, when):
+            return {"name": name, "created_at": f"2026-12-{when}:00:00Z"}
+        found = [asset("k.json", "24T10"), asset("k-2-00", "24T10"), asset("k-1-00", "24T09"),
+                 asset("k-0-00", "23T10"), asset("old.json", "01T10"), asset("old-0-00", "01T10")]
+        indexes = {"k.json": {"parts": [{"name": "k-2-00"}]}, "old.json": {"parts": [{"name": "old-0-00"}]}}
+
+        def names(day):
+            return [a["name"] for a in ci_deps.outdated(found, indexes, dt.datetime(2026, 12, day, 11, tzinfo=dt.timezone.utc))]
+        self.assertEqual(names(24), ["k-0-00", "old.json", "old-0-00"])
+        self.assertEqual(names(31), ["k-1-00", "k-0-00", "old.json", "old-0-00"])
 
 
 class ProjectCache(unittest.TestCase):
