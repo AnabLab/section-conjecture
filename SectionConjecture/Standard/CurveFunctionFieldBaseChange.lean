@@ -1,6 +1,7 @@
 import SectionConjecture.Foundations.Jacobian
-import SectionConjecture.Curves.Places
+import SectionConjecture.Curves.FunctionField
 import OAI.NumberTheory.ShaAV.Statement.AbVar
+import SectionConjecture.PartI.TensorCentre
 
 /-!
 # The function fields of a curve and of its base change
@@ -22,6 +23,7 @@ noncomputable section
 namespace SectionConjecture
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
+open scoped TensorProduct
 
 /-- **Standard result.** (Function fields of a curve and of its base change; glue for #1977.) Let
 `X` be a smooth projective geometrically integral curve over `K` and `L ⊇ K` a field. Then there
@@ -53,6 +55,34 @@ theorem SmoothProjCurve.exists_functionField_baseChange {K : Type} [Field K] [Ch
       IntermediateField.adjoin L (Set.range (algebraMap FK F)) = ⊤ ∧
       (Flat ηK.left ∧ Mono ηK.left) ∧ (Flat ηL.left ∧ Mono ηL.left) ∧
       ηL.left ≫ pullback.fst _ _ = Spec.map (CommRingCat.ofHom (algebraMap FK F)) ≫ ηK.left := by
-  sorry
+  obtain ⟨FK, _, _, ηK, hFK, hflat, hmono⟩ := X.exists_curveFunctionField
+  have := ConstantExtension.tensor_domain L hFK
+  let F := FractionRing (L ⊗[K] FK)
+  let : Algebra FK F := (ConstantExtension.inc (K := K) L F).toAlgebra
+  refine ⟨FK, inferInstance, inferInstance, F, inferInstance, inferInstance, inferInstance, ηK,
+    ConstantExtension.tensorGenericPoint (k := L) (L := F) ηK, hFK,
+    ConstantExtension.curve hFK F, ?_, ?_, ⟨hflat, hmono⟩,
+    ⟨ConstantExtension.tensorGenericPoint_flat ηK hflat,
+      ConstantExtension.tensorGenericPoint_mono ηK hmono⟩,
+    ConstantExtension.tensorGenericPoint_left_fst ηK⟩
+  · ext a
+    change algebraMap (L ⊗[K] FK) F (1 ⊗ₜ algebraMap K FK a) = _
+    rw [RingHom.comp_apply, IsScalarTower.algebraMap_apply L (L ⊗[K] FK) F,
+      ← Algebra.TensorProduct.algebraMap_apply', Algebra.TensorProduct.algebraMap_apply]
+    rfl
+  · refine eq_top_iff.mpr fun x _ ↦ ?_
+    have h (a : L ⊗[K] FK) : algebraMap (L ⊗[K] FK) F a ∈
+        IntermediateField.adjoin L (Set.range (algebraMap FK F)) := by
+      induction a using TensorProduct.inductionOn with
+      | add a b ha hb => simpa using add_mem ha hb
+      | tmul l f =>
+        have hlf : l ⊗ₜ[K] f = algebraMap L (L ⊗[K] FK) l * (1 ⊗ₜ f) := by
+          rw [Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.tmul_mul_tmul,
+            Algebra.algebraMap_self_apply, mul_one, one_mul]
+        rw [hlf, map_mul, ← IsScalarTower.algebraMap_apply]
+        exact mul_mem (IntermediateField.algebraMap_mem _ l)
+          (IntermediateField.subset_adjoin _ _ ⟨f, rfl⟩)
+    obtain ⟨a, s, -, rfl⟩ := IsFractionRing.div_surjective (A := L ⊗[K] FK) x
+    exact div_mem (h a) (h s)
 
 end SectionConjecture
