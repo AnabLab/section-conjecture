@@ -488,8 +488,8 @@ theorem exists_ratRegPair_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ ge
   have hjL := hj.2
   have hHj := (hLH j).1
   have hUj := (hLH j).2
-  have hP2 := localPairing_perfect p s χ (galSHom S) p k ι hF (by omega) hρ hχ hπ hcyc
-    (L j).toSubgroup (L j).isOpen
+  have hP2 := localPairing_perfect p s χ (galSHom S) p k ι hF (by omega) hρ hχ
+    (continuous_galSHom S) hπ hcyc (L j).toSubgroup (L j).isOpen
   have hVfin := hP2.1
   have hL1 := hP2.2.1
   have hflip := hP2.2.2.2
