@@ -3,6 +3,9 @@ import SectionConjecture.Standard.NormalModelFibres
 import SectionConjecture.Standard.RelativePicGluing
 import SectionConjecture.Standard.ProperOfSpecialFibre
 import SectionConjecture.Standard.RelativePicZero
+import SectionConjecture.Standard.CurveModelIso
+import SectionConjecture.Standard.NormalModelJacobian
+import SectionConjecture.Standard.PicardZeroCurve
 import SectionConjecture.Foundations.DeckAction
 import SectionConjecture.AbelianVarieties.GoodReductionHom
 import OAI.ArithmeticGeometry.Models.SpreadingOut.ProperProducts
@@ -461,7 +464,28 @@ theorem exists_representsZero_jacobian {κ : Type} [Field κ] [IsAlgClosed κ]
       (P : PicCore.Lines C'.toSFT (PicCore.over D.alg)),
       PicCore.RepresentsZero C'.toSFT y D P ∧ IsProper D.alg.π ∧
         ∃ θ : D.over ≅ (ofTC 𝒥C.J).sch, IsMonHom θ.hom := by
-  sorry
+  obtain ⟨e⟩ := C'.nonempty_iso_of_models C ηX' hη' ηX hη
+  have : IsIntegral C'.toOver.left :=
+    GeometricallyIntegral.isIntegral_of_subsingleton C'.toOver.hom
+  have : CompactSpace C'.toOver.left :=
+    QuasiCompact.compactSpace_of_compactSpace C'.toOver.hom
+  obtain ⟨z, _, hz⟩ := (isClosed_univ (X := C'.toOver.left)).exists_closed_singleton
+    Set.univ_nonempty
+  let y : PicCore.star κ ⟶ C'.toSFT :=
+    ⟨pointOfClosedPoint C'.toOver.hom z hz, pointOfClosedPoint_comp ..⟩
+  have hd (z : C'.toSFT.X) : C'.toSFT.π.rdim z = 1 := by
+    exact_mod_cast (C'.toOver.hom.rdim_eq_dim z).trans C'.dim_eq_one
+  have : Smooth C'.toSFT.π := C'.smooth
+  have : IsProper C'.toSFT.π := C'.proper
+  have : SmoothOfRelativeDimension 1 C'.toSFT.π :=
+    Scheme.Hom.smoothOfRelativeDimension_iff_rdim.mpr ⟨C'.smooth, hd⟩
+  have : ConnectedSpace (C'.toSFT.π.fiber (closedPoint κ)) :=
+    GeometricallyConnected.geometrically_connectedSpace _ _ _ (.of_hasPullback _ _)
+  have : IsProjective C'.toSFT.π := PeriodRelations.Proper.Curve.projective _ y.hom y.over
+  obtain ⟨D, P, hproj, hconn, r⟩ := PicCore.Picard.exists_rep C'.toSFT y
+  have hD : D.AbVar :=
+    ⟨⟨JacobianExistence.smooth_of_representsZero r, hconn⟩, hproj⟩
+  exact ⟨y, D, P, r, hD.proper, C.exists_picZeroIso_of_iso 𝒥C C'.toSFT hd e hD r⟩
 
 /-- **The relative `Pic⁰` of a normal model is a good model of the Jacobian.** Let `𝒳` be a normal
 model of `X` with a section `s`, and let `𝒥` with `P` represent its rigidified relative `Pic⁰`
@@ -478,7 +502,19 @@ theorem NormalModel.exists_goodModel_of_representsZero [IsDiscreteValuationRing 
     (r : RelPic.RepresentsZero 𝒳.toSFT s 𝒥 P) [IsProper 𝒥.alg.π] [Smooth 𝒥.alg.π]
     [GeometricallyConnected 𝒥.alg.π] :
     ∃ (𝒜 : (ofTC 𝒥X.J).GoodModel O) (θ : 𝒜.sch ≅ 𝒥.over), IsMonHom θ.hom := by
-  sorry
+  obtain ⟨α, hα⟩ := 𝒳.exists_generic_iso_of_representsZero 𝒥X r
+  let 𝒜 : (ofTC 𝒥X.J).GoodModel O :=
+    { sch := 𝒥.over
+      proper := ‹IsProper 𝒥.alg.π›
+      smooth := ‹Smooth 𝒥.alg.π›
+      geometricallyConnected := ‹GeometricallyConnected 𝒥.alg.π›
+      group := 𝒥.overGrp
+      comm := 𝒥.overIsComm
+      generic := α
+      isMonHom_generic := hα }
+  refine ⟨𝒜, Iso.refl 𝒥.over, ?_⟩
+  change IsMonHom (𝟙 𝒥.over)
+  infer_instance
 
 /-- (Step 1 of #2313, the missing step for `hV` of N5a.) **The components of positive genus are
 all the valuations of positive genus.** Let `O` be a henselian discrete valuation ring of a field of
