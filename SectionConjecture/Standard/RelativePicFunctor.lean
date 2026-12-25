@@ -557,6 +557,10 @@ theorem baseLine_abelFamily [Smooth 𝒳.π] (hd : ∀ z, 𝒳.π.rdim z = 1) (c
 
 end AbelBaseChange
 
+end SectionConjecture.RelPic
+
+namespace SectionConjecture.RelPic
+
 /-! ### The relative `Pic⁰` of a curve over a discrete valuation ring -/
 
 /-! The pieces of `exists_representsZero_abelianScheme`: existence of a representing object, and
