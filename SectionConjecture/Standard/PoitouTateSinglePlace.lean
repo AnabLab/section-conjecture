@@ -1,5 +1,6 @@
 import SectionConjecture.Standard.GlobalEulerProduct
 import SectionConjecture.Standard.ArchimedeanConjugation
+import SectionConjecture.Standard.PoitouTateGlobal
 
 /-!
 # Poitou–Tate duality at a single place
