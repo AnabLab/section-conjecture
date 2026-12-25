@@ -3,6 +3,7 @@ import SectionConjecture.PartI.GeomKernelFinite
 import SectionConjecture.Standard.GaloisLocalization
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
 import SectionConjecture.PartI.LocalPDOpenFinite
+import SectionConjecture.PartI.GeomProPOpenCohomology
 
 /-!
 # Duality in the middle degree on an open subgroup of `Π_v`
@@ -416,7 +417,79 @@ theorem cup_inflTwist_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus 
     (hy : resGeomTwist p π k ι φ U y ≠ 0) :
     (twistOpenPairing p π k ι φ U).cup 2 2 y (inflTwist p π k ι φ U u) ≠ 0 ∧
       (twistOpenPairing p π k ι φ U).cup 2 2 (inflTwist p π k ι φ U u) y ≠ 0 := by
-  sorry
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated (K := K) (F := F) p hF
+  have : CompactSpace (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (CompactSpace Gal(AlgebraicClosure k/k))
+  have : T2Space (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+  have : TotallyDisconnectedSpace (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (TotallyDisconnectedSpace Gal(AlgebraicClosure k/k))
+  have hloc := continuous_localOuter p π k ι hF hπ
+  have := OuterPullback.compactSpace (ρ.comp (π.comp (Standard.decompHom ι).toMonoidHom)) hD hloc
+  have := OuterPullback.t2Space (ρ.comp (π.comp (Standard.decompHom ι).toMonoidHom)) hD
+  have := OuterPullback.totallyDisconnectedSpace
+    (ρ.comp (π.comp (Standard.decompHom ι).toMonoidHom)) hD
+  have : CompactSpace U := isCompact_iff_compactSpace.mp (U.isClosed_of_isOpen hU).isCompact
+  have hV : IsOpen (geomSub p π k ι U : Set (GeomProP K F p)) :=
+    hU.preimage (OuterPullback.continuous_incl _)
+  have : CompactSpace (geomSub p π k ι U) :=
+    isCompact_iff_compactSpace.mp ((geomSub p π k ι U).isClosed_of_isOpen hV).isCompact
+  have hH := (imageSub p π k ι U).isClosed_of_isOpen (isOpen_imageSub p π k ι U hU)
+  have hcdk : CohomologicalDimensionLE.{0} p (Field.absoluteGaloisGroup k) 2 := by
+    let := TauCeti.finiteExtensionValuativeRel ℚ_[ℓ] k
+    let := TauCeti.finiteExtensionNormedFieldTopology ℚ_[ℓ] k
+    have := TauCeti.finiteExtension_isNonarchimedeanLocalField ℚ_[ℓ] k
+    have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[ℓ] k).injective
+    exact (cohomologicalDimensionAt_le_iff p _ 2).mp (local_cohomologicalDimensionAt_le_two k p)
+  have hsurj : Function.Surjective (projOpen p π k ι U) := fun x ↦ by
+    obtain ⟨v, hv, hvx⟩ := Subgroup.mem_map.mp x.2
+    exact ⟨⟨v, hv⟩, Subtype.ext hvx⟩
+  have hincl := OuterPullback.incl_injective
+    (ρ.comp (π.comp (Standard.decompHom ι).toMonoidHom)) (center_geomProP_eq_bot hF hg p)
+  have hinj : Function.Injective (inclOpen p π k ι U) := fun a b h ↦
+    Subtype.ext (hincl (congrArg Subtype.val h))
+  have hrange : ((inclOpen p π k ι U : geomSub p π k ι U →* U)).range =
+      ((projOpen p π k ι U : U →* imageSub p π k ι U)).ker := by
+    ext v
+    constructor
+    · rintro ⟨d, rfl⟩
+      exact Subtype.ext (OuterPullback.proj_incl _ _)
+    · intro hv
+      have hv' : (v : LocalGroup p ρ π k ι) ∈ (OuterPullback.proj _).ker :=
+        congrArg Subtype.val hv
+      rw [OuterPullback.ker_proj] at hv'
+      obtain ⟨d, hd⟩ := hv'
+      exact ⟨⟨d, show OuterPullback.incl _ d ∈ U from hd ▸ v.2⟩, Subtype.ext hd⟩
+  have : FiniteDimensional ℚ_[p] (twistOpen p π k ι φ U 1).V :=
+    inferInstanceAs (FiniteDimensional ℚ_[p] ℚ_[p])
+  have : FiniteDimensional ℚ_[p] (twistOpen p π k ι φ U 2).V :=
+    inferInstanceAs (FiniteDimensional ℚ_[p] ℚ_[p])
+  have : T2Space (twistOpen p π k ι φ U 1).V := inferInstanceAs (T2Space ℚ_[p])
+  have : T2Space (twistOpen p π k ι φ U 2).V := inferInstanceAs (T2Space ℚ_[p])
+  have : T2Space (twistSub p k φ (imageSub p π k ι U) 1).V := inferInstanceAs (T2Space ℚ_[p])
+  have hμ (b : (twistSub p k φ (imageSub p π k ι U) 1).V) (hb : b ≠ 0) :
+      Function.Bijective ((twistOpenPairing p π k ι φ U).bil
+        ((twistInflCoeff p π k ι φ U).hom b)) := by
+    refine ⟨fun x x' h ↦ mul_left_cancel₀ (hb : (b : ℚ_[p]) ≠ 0) h, fun z ↦ ⟨(b : ℚ_[p])⁻¹ * z, ?_⟩⟩
+    change (b : ℚ_[p]) * ((b : ℚ_[p])⁻¹ * z) = z
+    rw [mul_inv_cancel_left₀ (hb : (b : ℚ_[p]) ≠ 0)]
+  have hright := Standard.rat_cup_inflation_ne_zero_of_restriction_ne_zero
+    (projOpen p π k ι U) hsurj (inclOpen p π k ι U) hinj hrange p (hcdk.of_isClosed hH)
+    (cohomologicalDimensionLE_of_isClosed_geomProP p hF (by omega) _
+      ((geomSub p π k ι U).isClosed_of_isOpen hV))
+    (fun M _ _ _ _ _ _ b ↦ finite_continuousCohomology_of_isOpen_geomProP p hF (by omega) _ hV M b)
+    (twistSub p k φ (imageSub p π k ι U) 1) (Module.finrank_self ℚ_[p])
+    (twistInflCoeff p π k ι φ U) (twistOpenPairing p π k ι φ U) hμ
+    (finrank_H2_geomSub p π k ι φ hF (by omega) U hU) u hu y hy
+  have hflip : (twistOpenPairing p π k ι φ U).flip = twistOpenPairing p π k ι φ U := by
+    have key : ∀ P Q : TopPairing (twistOpen p π k ι φ U 1) (twistOpen p π k ι φ U 1)
+        (twistOpen p π k ι φ U 2), P.bil = Q.bil → P = Q := by
+      rintro ⟨_, _, _⟩ ⟨_, _, _⟩ rfl
+      rfl
+    exact key _ _ (LinearMap.ext₂ fun a b ↦ mul_comm (b : ℚ_[p]) a)
+  refine ⟨?_, hright⟩
+  rw [Standard.cup_eq_signed_flip, hflip]
+  simpa [ContinuousCohomology.degreeCast, inflTwist] using hright
 
 include ℓ in
 /-- **The middle graded piece pairs perfectly** (draft §5, splitglobal.tex l.339–346, "The middle
