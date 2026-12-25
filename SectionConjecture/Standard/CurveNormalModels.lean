@@ -216,8 +216,14 @@ ramification index `1` (as in `NormalModel.isReduced_specialFibre`). Let `K'/K` 
 `O' ⊆ K'` a discrete valuation ring over `O` with separable residue extension. Then
 `𝒳' = 𝒳 ⊗_O O'` is integral and normal.
 
-Proof in the literature: Serre's criterion, `R₁` and `S₂` (The Stacks Project, Lemma 10.157.4,
-Tag 031S).
+Proof here, with the uniformizer `ϖ` of `O'`, so for ramified `O'/O` as well: `𝒳'` is flat over
+`O'`, its generic fibre is the smooth curve `X_{K'}`, and its special fibre is `𝒳_s ⊗_κ κ'`,
+reduced as `𝒳_s` is (`NormalModel.isReduced_fibre_residueField`) and `κ'/κ` is separable. A flat
+scheme over a discrete valuation ring with these fibres is integral and normal
+(`isIntegral_stalkwiseNormal_of_flat_of_isReduced`).
+
+Another proof in the literature: Serre's criterion, `R₁` and `S₂` (The Stacks Project,
+Lemma 10.157.4, Tag 031S).
 * `O'` is finite and free over `O`, as `O` is henselian and excellent, so `𝒳' → 𝒳` is finite flat,
   and `𝒳'` is flat over `O'` with integral generic fibre `X_{K'}`; so `𝒳'` is integral.
 * `R₁`: the generic fibre is smooth. A point of codimension `1` on the special fibre lies over the

@@ -70,7 +70,7 @@ the spectrum of `A[1/ϖ]` is the set of generalizations of `y` in it.
   `r/ϖ = ϖⁿ⁻¹z` is integral over `A`, and an equation of integral dependence multiplied by a
   power of `ϖ` gives `rᵏ ∈ ϖA`, so `r ∈ ϖA` as `A/ϖA` is reduced, against minimality.
 The reducedness half, for proper `Y`, is The Stacks Project, Lemma 37.26.6 (Tag 0C0D), by the
-same local argument; the integral-dependence step is that of Lemma 37.28.7 (Tag 055J). Search:
+same local argument; the normality half is the elementary argument above. Search:
 neither Mathlib nor TauCeti nor openai/math has a normality criterion over a discrete valuation
 ring. -/
 theorem isIntegral_stalkwiseNormal_of_flat_of_isReduced {R : Type} [CommRing R] [IsDomain R]
