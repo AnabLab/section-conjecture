@@ -156,20 +156,20 @@ theorem map_yEval_zAt_pow [NeZero N] :
     map_add, map_one, PowerSeries.map_C, PowerSeries.map_X, eval_pow' hγ, map_pow]
 
 include h in
-theorem map_yEval_sheetRoot_pow [NeZero N] (hmon : ∀ a, Based (mon a))
-    (hγa : Aground (γ : Puiseux L K)) (s : A × ZMod N) :
+theorem map_yEval_sheetRoot_pow [NeZero N] (hB : ∀ a, Based (arcRoot N γ mon deg a))
+    (s : A × ZMod N) :
     PowerSeries.map ι (yEval σ z ⟨_, h.sheet s⟩) ^ N =
       1 - PowerSeries.C (ι (σ ζ) ^ (-s.2).val) *
         (PowerSeries.C (ι (eval σ z (mon s.1))) *
           PowerSeries.map ι (yEval σ z ⟨_, h.root⟩) ^ deg s.1) := by
-  have hB : Based (C (-(ζ ^ (-s.2).val)) * arcRoot N γ mon deg s.1) :=
-    (based_arcRoot hmon hγa s.1).mul_left (aground_C _)
+  have hB' : Based (C (-(ζ ^ (-s.2).val)) * arcRoot N γ mon deg s.1) :=
+    (hB s.1).mul_left (aground_C _)
   have e : (⟨_, h.sheet s⟩ : yAbsRing σ z) ^ N =
       1 + ⟨C (-(ζ ^ (-s.2).val)), C_mem_yAbsRing σ z _⟩ *
         (⟨lift (mon s.1), lift_mem_yAbsRing σ z (h.marked s.1)⟩ * ⟨_, h.root⟩ ^ deg s.1) := by
     apply Subtype.ext
     simp only [SubmonoidClass.coe_pow, Subring.coe_mul, Subring.coe_add, Subring.coe_one]
-    rw [sheetRoot, radical_pow hB, arcRoot]
+    rw [sheetRoot, radical_pow hB', arcRoot]
   rw [← map_pow, ← map_pow, e, map_add, map_one, map_mul, map_mul, map_pow, yEval_C,
     yEval_lift σ z (h.marked s.1), map_add, map_one, map_mul, map_mul, map_pow, PowerSeries.map_C, PowerSeries.map_C, map_neg,
     map_neg, map_pow, map_pow, map_neg, neg_mul, ← sub_eq_add_neg]
@@ -223,7 +223,7 @@ theorem map_yEval_zAt :
 
 /-- The evaluated sheet radicals are openai/math's expansions of the endpoint roots `w`, in
 the multiplicative displacement. -/
-theorem map_yEval_sheetRoot (hmon : ∀ e, Based (mon e)) (hγa : Aground (γ : Puiseux L K))
+theorem map_yEval_sheetRoot (hB : ∀ e, Based (arcRoot N γ mon deg e))
     (hm : ∀ e, ι (eval σ z (mon e)) = monoEval e.val (Function.update a.r i 1))
     (hdeg : ∀ e, deg e = e.val i)
     (hw : ∀ e, ι (eval σ z (sheetRoot N ζ (fun e => mon e * (γ : Puiseux L K) ^ deg e) e :
@@ -247,8 +247,8 @@ theorem map_yEval_sheetRoot (hmon : ∀ e, Based (mon e)) (hγa : Aground (γ : 
   rw [ha.w_eq e (PowerSeries.rescale (a.r i ^ N)⁻¹
     (PowerSeries.map ι (yEval σ z ⟨_, h.sheet e⟩))) ?_ ?_, rescale_rescale_inv hβ]
   · rw [constantCoeff_rescale, constantCoeff_map', constantCoeff_yEval,
-      ySlice_zero_sheetRoot N γ mon deg hmon hγa ζ e, hw e]
-  · rw [← map_pow, map_yEval_sheetRoot_pow ι h hmon hγa e, map_sub, map_one, map_mul,
+      ySlice_zero_sheetRoot N γ mon deg hB ζ e, hw e]
+  · rw [← map_pow, map_yEval_sheetRoot_pow ι h hB e, map_sub, map_one, map_mul,
       rescale_C', map_mul, rescale_C', map_pow (PowerSeries.rescale _), hv, hmono]
 
 end Endpoints
@@ -298,24 +298,27 @@ theorem reindex_mul_reindex (D : ℕ) (M M' : Matrix (m × Fin D) (m × Fin D) �
 
 variable [CompleteSpace W] (ι : W →+* ℂ)
 
-/-- **The evaluated arc gate is openai/math's transition matrix.** At centres `p, q` of the
-arc in the coordinate `i`, with endpoint roots `a, b` at the evaluated centres, the evaluated
-arc gate, sent to `ℂ` by `ι` and with its ports reordered, is the transition matrix from
-`a.expand` to `b.expand`, after rescaling the jets by `diag((r_i^N)^k)` at each end. -/
-theorem arcGate_transition (D : ℕ) {ζ : K} {mon : s.active c i → Puiseux L K}
-    {deg : s.active c i → ℕ} {p q : ArcCentre L K}
-    (hp : ArcRootsConverge σ z N ζ p.root mon deg) (hq : ArcRootsConverge σ z N ζ q.root mon deg)
-    (hmon : ∀ e, Based (mon e)) (hdeg : ∀ e, deg e = e.val i) {a b : EndpointRoots s c i N}
+/-- `arcGate_transition` for centre roots `γp, γq` that are only units, assuming only that
+the marked roots `arcRoot` at each end are based. This covers a monomial centre
+`γ = X^{1/N}`, whose inverse is not aground, and a constant stationary part `mon`, which is not
+based by itself. The gate is written out as the `centreGate` of the arc frames at `γq` and
+their inverses at `γp`. -/
+theorem arcGate_transition_of_units (D : ℕ) {ζ : K} {mon : s.active c i → Puiseux L K}
+    {deg : s.active c i → ℕ} {γp γq : (Puiseux L K)ˣ}
+    (hBp : ∀ e, Based (arcRoot N γp mon deg e)) (hBq : ∀ e, Based (arcRoot N γq mon deg e))
+    (hp : ArcRootsConverge σ z N ζ γp mon deg) (hq : ArcRootsConverge σ z N ζ γq mon deg)
+    (hdeg : ∀ e, deg e = e.val i) {a b : EndpointRoots s c i N}
     (ha : a.Good (ι (σ ζ))) (hb : b.Good (ι (σ ζ)))
-    (hra : ι (eval σ z p.root) = a.r i) (hrb : ι (eval σ z q.root) = b.r i)
+    (hra : ι (eval σ z γp) = a.r i) (hrb : ι (eval σ z γq) = b.r i)
     (hma : ∀ e, ι (eval σ z (mon e)) = monoEval e.val (Function.update a.r i 1))
     (hmb : ∀ e, ι (eval σ z (mon e)) = monoEval e.val (Function.update b.r i 1))
-    (hwa : ∀ e, ι (eval σ z (sheetRoot N ζ (fun e => mon e * (p.root : Puiseux L K) ^ deg e) e :
+    (hwa : ∀ e, ι (eval σ z (sheetRoot N ζ (fun e => mon e * (γp : Puiseux L K) ^ deg e) e :
       Puiseux L K)) = a.w e)
-    (hwb : ∀ e, ι (eval σ z (sheetRoot N ζ (fun e => mon e * (q.root : Puiseux L K) ^ deg e) e :
+    (hwb : ∀ e, ι (eval σ z (sheetRoot N ζ (fun e => mon e * (γq : Puiseux L K) ^ deg e) e :
       Puiseux L K)) = b.w e) :
-    ((evalM σ z (arcGate D ζ (sheetAction pc c i) (translationAction pc i) mon deg p q)).map
-        ι).reindex (Equiv.prodComm m (Fin D)) (Equiv.prodComm m (Fin D)) *
+    ((evalM σ z (centreGate D (arcPhi ζ (sheetAction pc c i) (translationAction pc i) γq mon deg)
+        (arcPsi ζ (sheetAction pc c i) (translationAction pc i) γp mon deg)
+        (γp ^ N) (γq ^ N))).map ι).reindex (Equiv.prodComm m (Fin D)) (Equiv.prodComm m (Fin D)) *
         (modeScale D (a.r i ^ N) ⊗ₖ (1 : Matrix m m ℂ)) =
       (modeScale D (b.r i ^ N) ⊗ₖ (1 : Matrix m m ℂ)) *
         transitionMatrix D pc (ι (σ ζ)) (a.expand (ι (σ ζ))) (b.expand (ι (σ ζ))) := by
@@ -339,7 +342,7 @@ theorem arcGate_transition (D : ℕ) {ζ : K} {mon : s.active c i → Puiseux L 
     rw [yEvalM_arcFrame hq _ _ ι hF, frameMatrix_map_rescale, hβ]
     congr 2
     · funext e
-      exact map_yEval_sheetRoot ι hq hb hrb hmon q.aground hmb hdeg hwb e
+      exact map_yEval_sheetRoot ι hq hb hrb hBq hmb hdeg hwb e
     · funext _
       exact map_yEval_zAt ι hq hb hrb
   have hΨ : (yEvalM σ z _ hG).map (PowerSeries.map ι) =
@@ -352,18 +355,44 @@ theorem arcGate_transition (D : ℕ) {ζ : K} {mon : s.active c i → Puiseux L 
         (map_yEval_zAt ι hp ha hra)
     · funext e
       exact map_yEval_inv ι (hp.sheet e) (hp.sheet_inv e) (by rw [ha.w_cc e]; exact ha.w_ne e)
-        (map_yEval_sheetRoot ι hp ha hra hmon p.aground hma hdeg hwa e)
-  have hgate : (evalM σ z
-      (arcGate D ζ (sheetAction pc c i) (translationAction pc i) mon deg p q)).map ι =
+        (map_yEval_sheetRoot ι hp ha hra hBp hma hdeg hwa e)
+  have hgate : (evalM σ z (centreGate D
+      (arcPhi ζ (sheetAction pc c i) (translationAction pc i) γq mon deg)
+      (arcPsi ζ (sheetAction pc c i) (translationAction pc i) γp mon deg)
+      (γp ^ N) (γq ^ N))).map ι =
       centreGate D ((frameMatrix pc (ι (σ ζ)) ((b.expand (ι (σ ζ))).v i).val
         (fun e => ((b.expand (ι (σ ζ))).w e).val)).map (PowerSeries.rescale (β : ℂ)))
         ((frameMatrixInv pc (ι (σ ζ)) ((a.expand (ι (σ ζ))).v i).val
         (fun e => ((a.expand (ι (σ ζ))).w e).val)).map (PowerSeries.rescale (α : ℂ))) α β := by
-    rw [evalM_arcGate σ z D hF hG (hp.absolute_pow N) (hp.absolute_pow_inv N)
+    rw [arcPhi, arcPsi, evalM_centreGate σ z D hF hG (hp.absolute_pow N) (hp.absolute_pow_inv N)
       (hq.absolute_pow N) (hq.absolute_pow_inv N), centreGate_map, hΦ, hΨ]
   rw [hgate, ← hα, ← hβ, ← kron_one_reindex, ← kron_one_reindex, reindex_mul_reindex,
     centreGate_rescale, ← reindex_mul_reindex, kron_one_reindex, taylorGate_reindex,
     transitionMatrix, EndpointRoots.expand_x, EndpointRoots.expand_x, ← hα, ← hβ]
+
+/-- **The evaluated arc gate is openai/math's transition matrix.** At centres `p, q` of the
+arc in the coordinate `i`, with endpoint roots `a, b` at the evaluated centres, the evaluated
+arc gate, sent to `ℂ` by `ι` and with its ports reordered, is the transition matrix from
+`a.expand` to `b.expand`, after rescaling the jets by `diag((r_i^N)^k)` at each end. -/
+theorem arcGate_transition (D : ℕ) {ζ : K} {mon : s.active c i → Puiseux L K}
+    {deg : s.active c i → ℕ} {p q : ArcCentre L K}
+    (hp : ArcRootsConverge σ z N ζ p.root mon deg) (hq : ArcRootsConverge σ z N ζ q.root mon deg)
+    (hmon : ∀ e, Based (mon e)) (hdeg : ∀ e, deg e = e.val i) {a b : EndpointRoots s c i N}
+    (ha : a.Good (ι (σ ζ))) (hb : b.Good (ι (σ ζ)))
+    (hra : ι (eval σ z p.root) = a.r i) (hrb : ι (eval σ z q.root) = b.r i)
+    (hma : ∀ e, ι (eval σ z (mon e)) = monoEval e.val (Function.update a.r i 1))
+    (hmb : ∀ e, ι (eval σ z (mon e)) = monoEval e.val (Function.update b.r i 1))
+    (hwa : ∀ e, ι (eval σ z (sheetRoot N ζ (fun e => mon e * (p.root : Puiseux L K) ^ deg e) e :
+      Puiseux L K)) = a.w e)
+    (hwb : ∀ e, ι (eval σ z (sheetRoot N ζ (fun e => mon e * (q.root : Puiseux L K) ^ deg e) e :
+      Puiseux L K)) = b.w e) :
+    ((evalM σ z (arcGate D ζ (sheetAction pc c i) (translationAction pc i) mon deg p q)).map
+        ι).reindex (Equiv.prodComm m (Fin D)) (Equiv.prodComm m (Fin D)) *
+        (modeScale D (a.r i ^ N) ⊗ₖ (1 : Matrix m m ℂ)) =
+      (modeScale D (b.r i ^ N) ⊗ₖ (1 : Matrix m m ℂ)) *
+        transitionMatrix D pc (ι (σ ζ)) (a.expand (ι (σ ζ))) (b.expand (ι (σ ζ))) :=
+  arcGate_transition_of_units pc ι D (based_arcRoot hmon p.aground) (based_arcRoot hmon q.aground)
+    hp hq hdeg ha hb hra hrb hma hmb hwa hwb
 
 end Gate
 
