@@ -88,6 +88,10 @@ Three examples explain the use of the normalization, the finite-index loss in mo
 
 [Finiteness from the non-density input](Proof-CofinalPoints.md#2-the-rational-points-form-a-finite-set) · [Choice of one point and one conjugator](Proof-CofinalPoints.md#3-choose-the-point-and-the-conjugator) · [Quotient groups](Proof-CofinalPoints.md#4-why-iteration-depends-on-the-quotient)
 
+### §§10–24 · [Which tensor results can be used at the stated parameters?](Proof-CitationScope.md)
+
+[Citation inventory](systems-inputs.md) · [Scope of the inputs](../manuscript/exactintro.tex#L102-L122)
+
 ### §§10–12 · [How to keep one projection, one closed point and one jet dimension](Proof-DivisionPoints.md)
 
 [trperiod](../manuscript/trperiod.tex) · [fxgrid](../manuscript/fxgrid.tex)
