@@ -249,4 +249,75 @@ theorem exists_universal (hF : Glues F) {I : Type u} (W : I → Over S) (q : ∀
   · obtain ⟨i, y, hy⟩ := (Scheme.LocalRepresentability.glueData hf).openCover.exists_eq h
     exact ⟨i, y, hy⟩
 
+lemma map_comp_op {T U V : Over S} (a : T ⟶ U) (b : U ⟶ V) (y : F.obj (op V)) :
+    F.map (a ≫ b).op y = F.map a.op (F.map b.op y) := by
+  rw [op_comp, Functor.map_comp_apply]
+
+/-- Elements of `F` that agree on an open cover are equal. -/
+theorem Glues.ext (hF : Glues F) {T : Over S} (𝒰 : Scheme.OpenCover.{u} T.left)
+    {y y' : F.obj (op T)} (h : ∀ i,
+      F.map (Over.homMk (𝒰.f i) rfl : Over.mk (𝒰.f i ≫ T.hom) ⟶ T).op y =
+        F.map (Over.homMk (𝒰.f i) rfl : Over.mk (𝒰.f i ≫ T.hom) ⟶ T).op y') : y = y' :=
+  (hF T 𝒰 (fun i ↦ F.map (Over.homMk (𝒰.f i) rfl : Over.mk (𝒰.f i ≫ T.hom) ⟶ T).op y)
+    fun i j Z a b hab ↦ by
+      rw [← map_comp_op, ← map_comp_op]
+      exact congrArg (fun k : Z ⟶ T ↦ F.map k.op y) (Over.OverMorphism.ext hab)).unique (fun _ ↦ rfl) fun i ↦ (h i).symm
+
+/-- A criterion for open charts: an element of `F` over `T` that comes from the chart after a base
+change `T' → T` comes from the chart near every point in the image of `T'`. -/
+theorem IsChart.of_spread (hF : Glues F) {W : Over S} {q : F.obj (op W)}
+    (inj : ∀ {T : Over S} (g g' : T ⟶ W), F.map g.op q = F.map g'.op q → g = g')
+    (spread : ∀ {T T' : Over S} (y : F.obj (op T)) (f : T' ⟶ T) (g : T' ⟶ W),
+      F.map g.op q = F.map f.op y → ∀ t : T'.left, ∃ (V : T.left.Opens) (φ : res T V ⟶ W),
+        f.left t ∈ V ∧ F.map φ.op q = F.map (resι T V).op y) : IsChart q where
+  injective := inj
+  locus {T} y := by
+    let V : T.left.Opens := ⨆ v : {v : T.left.Opens //
+      ∃ φ : res T v ⟶ W, F.map φ.op q = F.map (resι T v).op y}, v.1
+    refine ⟨V, fun {T'} f ↦ ⟨?_, fun hr ↦ ?_⟩⟩
+    · rintro ⟨g, hg⟩ _ ⟨t, rfl⟩
+      obtain ⟨v, φ, hv, h⟩ := spread y f g hg t
+      exact TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨v, φ, h⟩, hv⟩
+    · have h (t : T'.left) : ∃ (v : T.left.Opens) (φ : res T v ⟶ W), f.left t ∈ v ∧
+          F.map φ.op q = F.map (resι T v).op y := by
+        obtain ⟨⟨v, φ, h⟩, hv⟩ := TopologicalSpace.Opens.mem_iSup.mp (hr ⟨t, rfl⟩)
+        exact ⟨v, φ, hv, h⟩
+      choose v φ hv hφ using h
+      let 𝒱 : T'.left.OpenCover := Scheme.Cover.mkOfCovers T'.left (fun t ↦ f.left ⁻¹ᵁ v t)
+        (fun t ↦ (f.left ⁻¹ᵁ v t).ι) fun t ↦ ⟨t, ⟨t, hv t⟩, rfl⟩
+      let m (t : T'.left) : res T' (f.left ⁻¹ᵁ v t) ⟶ W :=
+        (Over.homMk (f.left ∣_ v t) (by
+          change _ ≫ (v t).ι ≫ T.hom = (f.left ⁻¹ᵁ v t).ι ≫ T'.hom
+          rw [← Category.assoc, morphismRestrict_ι, Category.assoc, Over.w]) :
+          res T' (f.left ⁻¹ᵁ v t) ⟶ res T (v t)) ≫ φ t
+      have hm (t : T'.left) : F.map (m t).op q = F.map (resι T' _ ≫ f).op y := by
+        rw [map_comp_op, hφ, ← map_comp_op]
+        exact congrArg (fun a : res T' (f.left ⁻¹ᵁ v t) ⟶ T ↦ F.map a.op y)
+          (Over.OverMorphism.ext (morphismRestrict_ι _ _))
+      let g : T'.left ⟶ W.left := Scheme.Cover.glueMorphisms 𝒱 (fun t ↦ (m t).left) fun t t' ↦ by
+        let P : Over S := Over.mk (pullback.fst (𝒱.f t) (𝒱.f t') ≫ 𝒱.f t ≫ T'.hom)
+        let a : P ⟶ res T' (f.left ⁻¹ᵁ v t) := Over.homMk (pullback.fst (𝒱.f t) (𝒱.f t')) rfl
+        let b : P ⟶ res T' (f.left ⁻¹ᵁ v t') := Over.homMk (pullback.snd (𝒱.f t) (𝒱.f t')) (by
+          change pullback.snd (𝒱.f t) (𝒱.f t') ≫ 𝒱.f t' ≫ T'.hom = _
+          rw [← pullback.condition_assoc]
+          rfl)
+        have hab : a ≫ resι T' _ = b ≫ resι T' _ := Over.OverMorphism.ext pullback.condition
+        refine congrArg (fun k : P ⟶ W ↦ k.left) (inj (a ≫ m t) (b ≫ m t') ?_)
+        refine (map_comp_op a (m t) q).trans (Eq.trans ?_ (map_comp_op b (m t') q).symm)
+        refine (congrArg _ (hm t)).trans (Eq.trans ?_ (congrArg _ (hm t')).symm)
+        refine (map_comp_op _ _ y).symm.trans (Eq.trans ?_ (map_comp_op _ _ y))
+        rw [← Category.assoc, hab, Category.assoc]
+      have hg (t : T'.left) : (f.left ⁻¹ᵁ v t).ι ≫ g = (m t).left :=
+        Scheme.Cover.ι_glueMorphisms 𝒱 _ _ t
+      let g' : T' ⟶ W := Over.homMk g (Scheme.Cover.hom_ext 𝒱 _ _ fun t ↦ by
+        change (f.left ⁻¹ᵁ v t).ι ≫ g ≫ W.hom = (f.left ⁻¹ᵁ v t).ι ≫ T'.hom
+        exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ W.hom) (hg t)).trans
+          (Over.w (m t))))
+      refine ⟨g', hF.ext 𝒱 fun t ↦ ?_⟩
+      have e : (Over.homMk (𝒱.f t) rfl : Over.mk (𝒱.f t ≫ T'.hom) ⟶ T') ≫ g' = m t :=
+        Over.OverMorphism.ext (hg t)
+      refine (map_comp_op _ g' q).symm.trans (Eq.trans ?_ (map_comp_op _ f y))
+      rw [e]
+      exact hm t
+
 end SectionConjecture.OverGluing
