@@ -429,6 +429,75 @@ theorem mem_inertiaSubgroup_map_of_separableClosure {W : ValuationSubring Ω} (�
     rw [hs, map_pow, ← sub_pow_expChar_pow, map_pow] at h
     exact not_le.mp fun hle ↦ (not_lt.mpr (one_le_pow₀ hle)) h
 
+local notation "𝒮" => separableClosure k Ω
+
+omit [Algebra.IsAlgebraic k Ω] in
+/-- **Lifting inertia.** Let `M ⊆ K^s` be normal over `k`, where `K^s` is the separable closure of
+`k` in a normal extension `Ω`. An automorphism `σ` of `M / k` in the inertia group of `W ∩ M` is
+the restriction of an element of the inertia group of `W` in `Aut(Ω / k)`. -/
+theorem exists_mem_inertiaSubgroup_restrict_eq [Normal k Ω] (W : ValuationSubring Ω)
+    (M : IntermediateField k (𝒮)) [Normal k M] (σ : Gal(M/k))
+    (h1 : ∀ y : M, ((σ y : 𝒮) : Ω) ∈ W ↔
+      ((y : 𝒮) : Ω) ∈ W)
+    (h2 : ∀ y : M, ((y : 𝒮) : Ω) ∈ W →
+      W.valuation (((σ y : 𝒮) : Ω) - ((y : 𝒮) : Ω)) < 1) :
+    ∃ τ ∈ (W.inertiaSubgroup k).map (W.decompositionSubgroup k).subtype,
+      ∀ y : M, τ ((y : 𝒮) : Ω) = ((σ y : 𝒮) : Ω) := by
+  classical
+  set WS := W.comap (algebraMap 𝒮 Ω)
+  have hnu (z : 𝒮) : WS.valuation z < 1 ↔ W.valuation (z : Ω) < 1 := by
+    rw [← ValuationSubring.mem_nonunits_iff, FundamentalInequality.mem_nonunits_comap,
+      ValuationSubring.mem_nonunits_iff]
+    rfl
+  -- lift `σ` to `K^s`
+  obtain ⟨τ₀, hτ₀⟩ := AlgEquiv.restrictNormalHom_surjective (F := k) (K₁ := M) 𝒮 σ
+  have hτ₀m (y : M) : τ₀ (y : 𝒮) = (σ y : 𝒮) := by
+    rw [← hτ₀]
+    exact (AlgEquiv.restrictNormalHom_apply M τ₀ y).symm
+  have hτ₀W (z : 𝒮) : τ₀ z ∈ WS ↔ z ∈ τ₀⁻¹ • WS := by
+    rw [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, inv_inv, AlgEquiv.smul_def]
+  -- correct it into the decomposition group of `W ∩ K^s`
+  have hcomap : WS.comap (algebraMap M 𝒮) = (τ₀⁻¹ • WS).comap (algebraMap M 𝒮) := by
+    ext y
+    change ((y : 𝒮) : Ω) ∈ W ↔ (y : 𝒮) ∈ τ₀⁻¹ • WS
+    rw [← hτ₀W, hτ₀m]
+    exact (h1 y).symm
+  obtain ⟨ρ, hρ⟩ := exists_smul_eq_of_comap_eq hcomap
+  set τ₁ : Gal(𝒮/k) := τ₀ * ρ.restrictScalars k
+  have hτ₁ (z : 𝒮) : τ₁ z ∈ WS ↔ z ∈ WS := by
+    change τ₀ (ρ z) ∈ WS ↔ _
+    rw [hτ₀W, ← hρ, ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem, AlgEquiv.smul_def,
+      AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply]
+  have hτ₁m (y : M) : τ₁ (y : 𝒮) = (σ y : 𝒮) := by
+    change τ₀ (ρ (algebraMap M 𝒮 y)) = _
+    rw [ρ.commutes]
+    exact hτ₀m y
+  -- correct its action on the residue field
+  obtain ⟨τ', hτ'I, hτ'M⟩ := exists_mem_inertiaSubgroup_inv_mul_mem_fixingSubgroup_of_isGalois M WS
+    τ₁ (mem_decompositionSubgroup_of_forall_iff hτ₁) fun z hz hzW ↦ by
+      rw [ValuationSubring.mem_nonunits_iff, hnu]
+      have h := h2 ⟨z, hz⟩ hzW
+      rw [← hτ₁m ⟨z, hz⟩] at h
+      exact h
+  have hτ'm (y : M) : (τ' : Gal(𝒮/k)) (y : 𝒮) = (σ y : 𝒮) := by
+    have h := (IntermediateField.mem_fixingSubgroup_iff _ _).mp hτ'M (y : 𝒮) y.2
+    rw [AlgEquiv.mul_apply, AlgEquiv.aut_inv, AlgEquiv.symm_apply_eq] at h
+    rw [h, hτ₁m]
+  -- extend it to `Ω`
+  obtain ⟨τ, hτ⟩ := AlgEquiv.restrictNormalHom_surjective (F := k) (K₁ := 𝒮) Ω
+    (τ' : Gal(𝒮/k))
+  have hτs (z : 𝒮) : τ (z : Ω) = ((τ' : Gal(𝒮/k)) z : Ω) := by
+    rw [← hτ]
+    exact (AlgEquiv.restrictNormalHom_apply 𝒮 τ z).symm
+  have hτ'' := (mem_inertiaSubgroup_map_iff (V := WS)).mp ⟨τ', hτ'I, rfl⟩
+  refine ⟨τ, mem_inertiaSubgroup_map_of_separableClosure τ (fun z ↦ ?_) (fun z hz ↦ ?_),
+    fun y ↦ ?_⟩
+  · rw [hτs]
+    exact hτ''.1 z
+  · rw [hτs]
+    exact (hnu _).mp (hτ''.2 z hz)
+  · rw [hτs, hτ'm]
+
 end Infinite
 
 end SectionConjecture.Standard.InertiaFieldUnramified
