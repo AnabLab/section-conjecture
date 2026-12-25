@@ -65,9 +65,10 @@ characteristic zero (of any residue characteristic):
   `H⁰ = H² = 0` for `V_pA`.
 * `exists_nsmul_eq_zero_of_forall_cup_eq_zero`: local Tate duality, as nondegeneracy of the cup
   product pairing on `H¹(G_L, V_pA)`.
-* The Kummer image is isotropic (`cup_kummer_kummer`, in `Standard/PoitouTate.lean`, after the
-  torsion-freeness of `H²(G_L, ℤ_p(1))` it uses). That it is its own annihilator up to torsion
-  (fact 1 of the comment on #650) is `exists_nsmul_mem_kummerImage_of_forall_cup_kummer_eq_zero`
+* The Kummer image is isotropic for the localizations of a suitable global pairing, the Weil
+  pairing of a polarization (`exists_topPairing_globalTateRep_isotropic`, in
+  `Standard/KummerIsotropy.lean`). For such a pairing it is its own annihilator up to torsion
+  (fact 1 of the comment on #650): `exists_nsmul_mem_kummerImage_of_forall_cup_kummer_eq_zero`
   in `Standard/KummerOrthogonality.lean`, next to the rank count it uses.
 * `eq_zero_of_forall_cycloInv_eq_zero`: the invariants at all levels detect classes in
   `H²(G_L, ℤ_p(1))`.
