@@ -1,0 +1,74 @@
+import SectionConjecture.Standard.GoodReductionValuations
+import SectionConjecture.Standard.CurveModel
+import SectionConjecture.AbelianVarieties.SpecialResidue
+
+/-!
+# Curves over `κ̄_E` with given residue function fields (glue for #1977)
+
+The valuations of step (b) and (c) of #1977 have residue fields that are function fields over
+`κ = 𝒪_{ℂ_p}/𝔪`, while the abelian varieties of #1977 live over an algebraic closure `κ̄_E` of the
+residue field of `O_E`. Two standard facts connect them:
+
+* `bijective_of_comp_specialGeometric`: every embedding `j : κ̄_E → κ` over `O_E` is an
+  isomorphism, since `κ = 𝔽̄_p` is algebraic over `𝔽_p`;
+* `exists_smoothProjCurve_of_ringHom_bijective`: a function field `L` over `κ`, viewed over
+  `κ̄_E` through such a `j`, is the function field of a smooth projective curve over `κ̄_E`, whose
+  Jacobian has no `p`-torsion when `L` has `p`-rank `0`.
+
+Searched Mathlib, TauCeti and openai/math, and this repository: the model of a function field over
+a perfect field is `IsCurveFunctionField.exists_smoothProjCurve_of_perfectField`, and the
+algebraicity of `κ` over `𝔽_p` is `isAlgebraic_padicComplexResidue`; neither the transport along
+`j` nor the comparison of `funFieldPRank` with the `p`-torsion of the Jacobian is there.
+-/
+
+noncomputable section
+
+namespace SectionConjecture.Standard
+
+open AlgebraicGeometry CategoryTheory IsLocalRing
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- **Standard result.** (Glue for #1977.) Let `k ⊆ ℂ_p` be a subfield, with valuation subring
+`O = 𝒪_{ℂ_p} ∩ k`. Every ring homomorphism `j : κ̄_O → κ` from an algebraic closure of the residue
+field of `O` to the residue field `κ = 𝒪_{ℂ_p}/𝔪` of `ℂ_p`, compatible with the residue maps of
+`O`, is bijective.
+
+Proof in the literature. `j` is injective as a homomorphism of fields. Its image is algebraically
+closed, and `κ` is algebraic over `𝔽_p` (`isAlgebraic_padicComplexResidue`: every residue class has
+a representative in a finite extension of `ℚ_p`), hence over the image of `j`; so `j` is onto.
+S. Lang, *Algebra*, Springer GTM 211, 2002, Chapter V, Theorem 2.8 (an algebraic extension of an
+algebraically closed field is trivial). -/
+theorem bijective_of_comp_specialGeometric {k : Type} [Field k] [Algebra k ℂ_[p]]
+    {O : ValuationSubring k} (hO : (PadicComplexInt p).comap (algebraMap k ℂ_[p]) = O)
+    (j : AlgebraicClosure (ResidueField O) →+* ResidueField (PadicComplexInt p))
+    (hj : j.comp (specialGeometric O) = residueMap hO) :
+    Function.Bijective j := by
+  sorry
+
+/-- **Standard result.** (Glue for #1977.) Let `j : k₁ → k₂` be an isomorphism of fields, `k₂`
+algebraically closed, and `L` a function field of one variable over `k₂`. Through `j`, `L` is the
+function field of a smooth projective curve `C` over `k₁`, with a flat monomorphism
+`η : Spec L → C` over `k₁`. If `L` has `p`-rank `0` (`funFieldPRank`), the Jacobian of `C` has no
+nonzero `k₁`-point killed by `p`.
+
+Proof in the literature.
+* Through `j`, `L` is a function field over the algebraically closed, hence perfect, field `k₁`, in
+  which `k₁` is algebraically closed. So it has a smooth projective model
+  (`IsCurveFunctionField.exists_smoothProjCurve_of_perfectField`; Stacks Project, Theorem 53.2.6
+  and Lemma 53.2.8).
+* `J(k₁) ≅ Pic⁰(C) ≅ Pic⁰(L)` (Abel–Jacobi: J. S. Milne, *Jacobian Varieties*, in *Arithmetic
+  Geometry*, Springer 1986, Theorem 1.1), transported along `j`. For an abelian variety `J` over an
+  algebraically closed field, `J[p^n](k₁) ≅ (ℤ/p^n)^f` for one `f` and all `n`
+  (`AV.card_pow_torsion_geometric`; D. Mumford, *Abelian Varieties*, §15), and `f` is the
+  `ℤ_p`-rank of `T_p J`. So `f = funFieldPRank p hL = 0`, and `J[p](k₁) = 0`. -/
+theorem exists_smoothProjCurve_of_ringHom_bijective {k₁ k₂ L : Type} [Field k₁] [Field k₂]
+    [IsAlgClosed k₂] [Field L] [Algebra k₂ L] (j : k₁ →+* k₂) (hj : Function.Bijective j)
+    (hL : TauCeti.IsFunctionField k₂ L) :
+    letI : Algebra k₁ L := ((algebraMap k₂ L).comp j).toAlgebra
+    ∃ (C : SmoothProjCurve k₁) (η : SAV.spec k₁ L ⟶ C.toOver), Flat η.left ∧ Mono η.left ∧
+      (funFieldPRank p hL = 0 → ∀ (𝒥C : C.AbelJacobiSystem) (x : (ofTC 𝒥C.J).Point k₁),
+        p • x = 0 → x = 0) := by
+  sorry
+
+end SectionConjecture.Standard
