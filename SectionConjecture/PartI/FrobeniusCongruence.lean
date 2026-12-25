@@ -172,7 +172,8 @@ theorem _root_.SAV.AbVar.GoodModel.FormalCoordinates.frobeniusCongruence_of_frob
     isLocalHom_of_field _
   have hmem : ∀ c i, π (X (c, i)) ∈ maximalIdeal _ := fun c i =>
     (mem_maximalIdeal _).mpr fun hu =>
-      (mem_maximalIdeal _).mp (X_mem_maximalIdeal_mvPowerSeries (c, i)) (IsUnit.of_map π _ hu)
+      (mem_maximalIdeal _).mp (OAI.NumberTheory.Transcendence.Modularity.CNL.X_mem (c, i))
+        (IsUnit.of_map π _ hu)
   -- The points with coordinates `X` and `Y`.
   let x := (χ.coord (f₀.comp (specialGeometric O))).symm fun i => ⟨π (X (0, i)), hmem 0 i⟩
   let y := (χ.coord (f₀.comp (specialGeometric O))).symm fun i => ⟨π (X (1, i)), hmem 1 i⟩
