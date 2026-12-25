@@ -1,6 +1,7 @@
 import SectionConjecture.Standard.GoodReductionValuations
 import SectionConjecture.Standard.CurveModel
 import SectionConjecture.AbelianVarieties.SpecialResidue
+import SectionConjecture.Standard.FiniteFieldOfDefinition
 
 /-!
 # Curves over `κ̄_E` with given residue function fields (glue for #1977)
@@ -34,17 +35,23 @@ variable {p : ℕ} [Fact p.Prime]
 field of `O` to the residue field `κ = 𝒪_{ℂ_p}/𝔪` of `ℂ_p`, compatible with the residue maps of
 `O`, is bijective.
 
-Proof in the literature. `j` is injective as a homomorphism of fields. Its image is algebraically
-closed, and `κ` is algebraic over `𝔽_p` (`isAlgebraic_padicComplexResidue`: every residue class has
-a representative in a finite extension of `ℚ_p`), hence over the image of `j`; so `j` is onto.
-S. Lang, *Algebra*, Springer GTM 211, 2002, Chapter V, Theorem 2.8 (an algebraic extension of an
-algebraically closed field is trivial). -/
+Proof: `j` is injective as a homomorphism of fields, and its image is algebraically closed. `κ`
+is algebraic over `𝔽_p` (`isAlgebraic_padicComplexResidue`), hence integral over the image of
+`j`, so `j` is onto (`IsAlgClosed.ringHom_bijective_of_isIntegral`). Proof by riccardobrasca
+(review of #2146). -/
 theorem bijective_of_comp_specialGeometric {k : Type} [Field k] [Algebra k ℂ_[p]]
     {O : ValuationSubring k} (hO : (PadicComplexInt p).comap (algebraMap k ℂ_[p]) = O)
     (j : AlgebraicClosure (ResidueField O) →+* ResidueField (PadicComplexInt p))
-    (hj : j.comp (specialGeometric O) = residueMap hO) :
+    (_hj : j.comp (specialGeometric O) = residueMap hO) :
     Function.Bijective j := by
-  sorry
+  have : CharP (ResidueField (PadicComplexInt p)) p := MetroLevels.charP_residueField
+  have : CharP (AlgebraicClosure (ResidueField O)) p := j.charP j.injective p
+  let f := ZMod.castHom (dvd_refl p) (AlgebraicClosure (ResidueField O))
+  let := (j.comp f).toAlgebra
+  have := isAlgebraic_padicComplexResidue p
+  apply IsAlgClosed.ringHom_bijective_of_isIntegral
+  apply RingHom.IsIntegral.tower_top f
+  exact fun x ↦ (Algebra.IsAlgebraic.isAlgebraic (R := ZMod p) x).isIntegral
 
 /-- **Standard result.** (Glue for #1977.) Let `j : k₁ → k₂` be an isomorphism of fields, `k₂`
 algebraically closed, and `L` a function field of one variable over `k₂`. Through `j`, `L` is the

@@ -116,7 +116,8 @@ Proof in the literature.
 * By the genus formula `g(D) = b₁(Γ) + Σ_x g(x)`, the skeleton of a semistable vertex set
   containing the `w_i` is a tree, and its positive-genus points are among the `w_i`:
   M. Baker, S. Payne, J. Rabinoff, *On the structure of non-archimedean analytic curves*,
-  Contemp. Math. 605 (2013), Theorem 4.22. So `J` has potentially good reduction, with
+  Contemp. Math. 605 (2013), formula (4.1), and Theorem 4.22 for the corresponding semistable
+  model over a finite extension of `E`. So `J` has potentially good reduction, with
   `T_ℓ J ≅ ⊕_i T_ℓ J(C_i)` as inertia modules, inertia acts trivially, and `J_E` has good
   reduction over `O_E` (J.-P. Serre, J. Tate, *Good reduction of abelian varieties*,
   Ann. of Math. 88 (1968), §1, Theorem 1).
