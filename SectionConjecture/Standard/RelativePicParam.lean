@@ -1,4 +1,4 @@
-import SectionConjecture.Standard.RelativePicFunctor
+import SectionConjecture.Standard.RelativePicYoneda
 import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.Pi
 
 /-!
@@ -7,7 +7,6 @@ import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.Pi
 Lemmas on `RelPic.changeParam`, `RelPic.specializeLine` and `RelPic.normalize`, used for the open
 chart `RelPic.exists_isOpenChart_of_isUniversalDivisor` in `RelativePicChart.lean`:
 
-* `RelPic.specializeLine_id`: pulling back along the identity;
 * `RelPic.changeParam_comp`: `changeParam` is compatible with composition;
 * `RelPic.normalize_eq_normalize_iff`: two families have the same normalization exactly when
   they differ by a class from the parameter scheme.
@@ -30,11 +29,6 @@ open CategoryTheory Limits AlgebraicGeometry OAI.NumberTheory.Transcendence
 namespace SectionConjecture.RelPic
 
 variable {S : Scheme.{0}} (𝒳 : SFT S) {T U V : Over S}
-
-/-- Pulling a family back along the identity of the parameter scheme does not change it. -/
-@[simp] lemma specializeLine_id (L : Lines 𝒳 T) : specializeLine 𝒳 (𝟙 T) L = L := by
-  rw [specializeLine, show changeParam 𝒳 (𝟙 T) = 𝟙 _ from pullback.hom_ext (by simp) (by simp)]
-  simp
 
 /-- `changeParam` is compatible with composition. -/
 lemma changeParam_comp (f : T ⟶ U) (g : U ⟶ V) :
