@@ -439,12 +439,12 @@ variable [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
 attribute [local instance] SectionConjecture.Standard.neZero_natCast_pow
 
 omit [CharZero L] in
-theorem inv_nsmul {n : ℕ} [NeZero (n : L)] (k : ℕ) (y : continuousCohomology 2 (muRep L n)) :
+theorem inv_mu_nsmul {n : ℕ} [NeZero (n : L)] (k : ℕ) (y : continuousCohomology 2 (muRep L n)) :
     inv L n (k • y) = k • inv L n y :=
   map_nsmul (AddMonoidHom.mk' (inv L n) inv_add) k y
 
 omit [CharZero L] in
-theorem inv_zero {n : ℕ} [NeZero (n : L)] : inv L n 0 = 0 :=
+theorem inv_mu_zero {n : ℕ} [NeZero (n : L)] : inv L n 0 = 0 :=
   map_zero (AddMonoidHom.mk' (inv L n) inv_add)
 
 /-- The power map `μ_{p^j} → μ_{p^n}` multiplies the invariant by `p^{j-n}`. -/
@@ -691,8 +691,8 @@ theorem reduceCohomology_cycloProj_eq_zero
   apply inv_mu_injective L (p ^ m)
   have hu' : p ^ a • u = 0 := by
     rw [← hu, ← Nat.cast_smul_eq_nsmul ℤ_[p], Nat.cast_pow]
-  rw [inv_reduceCohomology_cycloProj ε AC hAC hεc u m a, inv_zero, ← inv_nsmul, ← map_nsmul,
-    hu', map_zero, inv_zero]
+  rw [inv_reduceCohomology_cycloProj ε AC hAC hεc u m a, inv_mu_zero, ← inv_mu_nsmul, ← map_nsmul,
+    hu', map_zero, inv_mu_zero]
 
 omit [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] in
 /-- The reductions of a cup product of lattice classes are the cup products of the reductions. -/
@@ -777,8 +777,8 @@ theorem exists_pow_smul_reduceCohomology_eq_zero (u : continuousCohomology 1 (in
           (fun t w ↦ muTo_levelPair A A' hA' hεc hmj t w) 1 1, hx,
           coeffMap_transTo_reduceCohomology]
       have h2 := inv_coeffMap_muTo hmj ((levelPair ε A A' hA' j).cup 1 1 (x j) y)
-      rw [key, hy, inv_zero] at h2
-      rw [map_nsmul, LinearMap.smul_apply, inv_nsmul, ← h2]
+      rw [key, hy, inv_mu_zero] at h2
+      rw [map_nsmul, LinearMap.smul_apply, inv_mu_nsmul, ← h2]
     · exact ⟨0, fun h ↦ absurd h hmj⟩
   let Q : ℕ → Type := fun j ↦ F j
   let gQ : ∀ j, Q (j + 1) → Q j := fun j y ↦
