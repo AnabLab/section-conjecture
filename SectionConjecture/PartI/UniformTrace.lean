@@ -1,12 +1,14 @@
 import Mathlib.RingTheory.Norm.Transitivity
 import SectionConjecture.PartI.DifferentTower
-import SectionConjecture.PartI.FrobeniusBound
+import SectionConjecture.PartI.FrobeniusBoundPRank
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.Foundations.AbVarProduct
 import SectionConjecture.AbelianVarieties.PointTraceTower
 import SectionConjecture.AbelianVarieties.SpecialResidue
 import SectionConjecture.PartI.SplitNear
 import SectionConjecture.PartI.SplitNormFrobenius
+import SectionConjecture.PartI.FormalTrace
+import SectionConjecture.Foundations.IntSubringDVR
 
 /-!
 # Uniform divisibility of the group trace
@@ -75,15 +77,17 @@ point `1 + t` of `μ_{p^D}` over `k[t]/(t^{p^D})`, while its `p^(D-1)`-multiple 
 `1 + t^{p^(D-1)} ≠ 1`, contradicting the hypothesis. openai/math identifies the Frobenius kernel
 with `μ_p^g` only for ordinary abelian schemes (`UnbundledOrdinaryFiber.lean`).
 
-This needs further decomposition. -/
+Proof: from `eq_one_of_pow_eq_one_of_frobeniusBound`, applied to the fibre. -/
 theorem eq_zero_of_nsmul_eq_zero_of_frobeniusBound {S : Type} [CommRing S]
     (G : Over (Spec (.of S))) [GrpObj G] [IsCommMonObj G] [IsProper G.hom]
     [GeometricallyConnected G.hom] [Smooth G.hom]
     {k : Type} [Field k] [IsAlgClosed k] [CharP k p] (j : S →+* k) {D : ℕ} (hD : 1 ≤ D)
     (h : ∀ (R : Type) [CommRing R] [CharP R p] (f : k →+* R) (x : GroupPoint G (f.comp j)),
       pointFrobenius G p D (f.comp j) x = 0 → p ^ (D - 1) • x = 0)
-    (x : GroupPoint G j) (hx : p • x = 0) : x = 0 := by
-  sorry
+    (x : GroupPoint G j) (hx : p • x = 0) : x = 0 :=
+  eq_zero_of_nsmul_eq_zero_of_fibre (eq_one_of_pow_eq_one_of_frobeniusBound p
+    (fibreAbelianScheme G j) hD fun _ _ _ f y hy =>
+      fibre_nsmul_eq_zero_of_pointFrobenius_eq_zero h f y hy) x hx
 
 section PRank
 
@@ -202,7 +206,10 @@ conjugates of `T w` satisfies `ℓ(S(T)) = ∑ c_I Tr_{M/E}(w^I) T^|I|`. If
 valuation at least `r`, since `v_p(c_I) ≥ -v_p(|I|)` (lines 174–198). So the coordinates `S(1)`
 of the trace have valuation at least `r`, and `C = C₃ + 1` works.
 
-This needs further decomposition. -/
+Proof: formal coordinates of `𝒜` (`nonempty_formalCoordinates`) with the Frobenius congruence
+(`FormalCoordinates.frobeniusCongruence`) bound the coefficients of `S(T)`
+(`exists_norm_coeff_traceSeries_le` at `r = n + 1`), and these bound the depth of the trace
+(`exists_coord_reductionMod_pointTrace_eq_zero`). -/
 theorem uniform_formal_trace (hD : 2 ≤ D) (he : 0 < e) :
     ∃ C : ℝ, ∀ (E : Type) [Field E] [Algebra ℚ_[p] E] [FiniteDimensional ℚ_[p] E]
       [Algebra E ℂ_[p]] [IsScalarTower ℚ_[p] E ℂ_[p]], AbsoluteRamificationIndexLE p E e →
@@ -213,7 +220,21 @@ theorem uniform_formal_trace (hD : 2 ≤ D) (he : 0 < e) :
           ∀ n : ℕ, D * (n + C) ≤ different p E M →
             𝒜.reductionMod (W := PadicComplexInt p) rfl
               (Ideal.span {(p : PadicComplexInt p) ^ n}) (pointTrace p A M P) = 0 := by
-  sorry
+  obtain ⟨C, hC⟩ := exists_norm_coeff_traceSeries_le p hD he
+  refine ⟨C + 1, fun E _ _ _ _ _ hE A 𝒜 h𝒜 M _ P hP n hn => ?_⟩
+  obtain ⟨χ⟩ := nonempty_formalCoordinates p 𝒜
+  obtain ⟨w, hw, hred⟩ := exists_coord_reductionMod_pointTrace_eq_zero p 𝒜 χ M P hP
+  refine hred n fun i m => ?_
+  have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
+  have hn' : (D : ℝ) * ((n : ℝ) + 1 + C) ≤ different p E M := by
+    rw [show (n : ℝ) + 1 + C = n + (C + 1) by ring]
+    exact hn
+  calc ‖PowerSeries.coeff m (traceSeries p χ.law M w i)‖ ≤ (p : ℝ) ^ (-((n : ℝ) + 1)) :=
+        hC E hE χ.dim χ.law χ.law_comm (χ.frobeniusCongruence p h𝒜) M w hw ((n : ℝ) + 1)
+          (by linarith [n.cast_nonneg (α := ℝ)]) hn' i m
+    _ ≤ (p : ℝ) ^ (-(n : ℝ)) := Real.rpow_le_rpow_of_exponent_le hp.le (by linarith)
+    _ = ‖(p : ℂ_[p])‖ ^ n := by
+      rw [CpExt.norm_natCast_p, Real.rpow_neg (by positivity), Real.rpow_natCast, inv_pow]
 
 /-- The group trace in Lemma 2.2 (`intnorms.tex`, lines 74–199), uniformly as in Lemma 4.1
 (`splitlocal.tex`, lines 87–98 and 179–203, `eq:splittrace`). The constant depends only on

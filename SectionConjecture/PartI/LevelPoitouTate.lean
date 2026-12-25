@@ -1,6 +1,8 @@
 import SectionConjecture.PartI.LocalLevelEdge
 import SectionConjecture.PartI.OuterPullbackFinite
 import SectionConjecture.PartI.SplitFactor
+import SectionConjecture.PartI.LevelDuality
+import SectionConjecture.PartI.LevelPoitouTateGalois
 
 /-!
 # Poitou–Tate on the middle graded piece, at the finite levels
@@ -293,7 +295,26 @@ theorem exists_localizeLevelEdge_eq_edge_of_forall_levelDot_cup_eq_zero
           (S : Set ℕ)).toMonoidHom.comp (Standard.decompHom ι).toMonoidHom) p s χ P m hρ hχ hP
           ((Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous.comp
             (Standard.decompHom ι).continuous)) y := by
-  sorry
+  have : CharZero K := (RingHom.charZero_iff (algebraMap K F).injective).2 inferInstance
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated (K := K) (F := F) p hF
+  have : T2Space (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+  have : CompactSpace (OuterPullback ρ) := OuterPullback.compactSpace ρ hD hρ
+  have : T2Space (OuterPullback ρ) := OuterPullback.t2Space ρ hD
+  have : TotallyDisconnectedSpace (OuterPullback ρ) := OuterPullback.totallyDisconnectedSpace ρ hD
+  have : T2Space (OuterPullback (ρ.comp
+      ((Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom.comp
+        (Standard.decompHom ι).toMonoidHom))) := OuterPullback.t2Space _ hD
+  have := finite_levelEdgeCoeffs S p s χ P hρ hχ hP hF m
+  refine (exists_geomTrace_levelDot_perfect S p hF hg s χ hρ hχ hπ (fun g ↦ hcyc g) P hP m).elim
+    fun τ hτ ↦ ?_
+  exact exists_localizeLevelEdge_eq_of_forall_cup_eq_zero S ι hpS s χ hρ hχ (fun g ↦ hcyc g) hk
+    ((Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).toMonoidHom.comp
+      (Standard.decompHom ι).toMonoidHom)
+    ((Standard.galSMk (K := K) (Kb := Kbar K F) (S : Set ℕ)).continuous.comp
+      (Standard.decompHom ι).continuous) rfl P hP m τ hτ.1 hτ.2 _
+    fun c ↦ edgePairing_cup_localizeLevelEdge_eq_zero S p _ _ hF hg hp hpS s χ hρ hχ P hP m τ hτ.1
+      y hy horth c
 
 end PoitouTate
 

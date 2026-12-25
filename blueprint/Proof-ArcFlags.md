@@ -29,6 +29,67 @@ $$
 
 Substitution in the convergent group and logarithm series preserves the equality. The alphabet is finite over a fixed number field, so one complex disk works for all choices of digits. This arc uses the actual small division and is independent of the record $\varpi$ at a given scale.
 
+## Does the local jet work for every allowed input?
+
+**Yes, with a smallness neighborhood chosen after the patch and the local field.** The arc itself can depend on the divided point. The field, alphabet and bounds work simultaneously at all division levels. Here is the argument for the order in [trperiod 449–462, 616–643 and 766–855](../manuscript/trperiod.tex), including the identification with the factorial limits used in the formalization.
+
+### The field, the disk and the quantifiers
+
+Fix the earlier geometry, including the affine chart at zero. In [Setup](../SectionConjecture/LogBound/TorusSelection/Setup.lean) the functions $Y$ generate its algebra and have value one at zero. Their differences from one generate the maximal ideal there. Choose a basis of the cotangent space from them. These give the designated étale parameters $q$ after subtracting one. Monitor the selected functions on the initial disk $B$. A [nested patch](../SectionConjecture/LogBound/SpecializedProjection/Completion.lean) $W$ monitors at least these functions. Its finite list also generates the affine algebra, so requiring closeness on this whole list can force membership in any fixed local chart neighborhood of zero.
+
+For this $W$ fix a finite local field $L=\mathbb Q_p(J)$ in the given algebraic closure. The [rational minimal polynomial theorem](../SectionConjecture/Standard/PadicGenerator.lean) gives $\alpha\in L$ with $L=\mathbb Q_p(\alpha)$ and $\alpha$ algebraic over $\mathbb Q$. In the specified embedding of the algebraic closure of $\mathbb Q$ there is a preimage of $\alpha$, since its rational polynomial splits there. Adjoin this preimage to the number field of the finitely many geometric formulas below. Call the resulting number field $F$. Then $L\subseteq F_{\mathfrak p}$ inside the same local algebraic closure. Only containment in the completion is needed for the local inputs.
+
+Choose $\theta$, the scale $A_1p^{c_1}$ and the alphabet as above. Put $b=2R-1$. Choose $r>0$ at most the patch radius, small enough for the inverse chart and logarithms, and satisfying
+$$
+ r\le |A_1p^{c_1}|_{\mathfrak p}\,|\theta|_{\mathfrak p}^{b}.
+$$
+For the inverse chart require the point to lie on the branch at the identity. Smallness of its selected étale coordinates alone need not distinguish branches. The condition that the group part of the [multiple tuple](../SectionConjecture/LogBound/Extension/Choice.lean) be within $r$ on the patch list contains a neighborhood of the zero tuple, since the list is finite. Intersect it with the other required neighborhoods.
+
+Now take **any** multiple $P$ meeting those conditions and **any** [local witness](../SectionConjecture/LogBound/SmallDivision/Roots.lean) for it. Its centre equals the prescribed coordinate map for $P$. By [near_root](../SectionConjecture/LogBound/SmallDivision/Isometry.lean) all roots $Q_D$ for $D=2^j$ satisfy the same bound $r$. The designated entries of the divided tuple belong to $L$ by the witness. Thus in each coordinate
+$$
+ q(Q_D)/(A_1p^{c_1})\in\theta^b\mathcal O_{F_{\mathfrak p}}.
+$$
+This gives the initial division in the jet algebra for every $j$. The argument applies the bound to every witness, without invoking the [existence of one particularly good multiple](../SectionConjecture/LogBound/SmallDivision/Choice.lean) to infer a universal statement.
+
+### Why the integrated logarithms are the required limits
+
+Write a local extension point uniquely as $l(Q)+\iota v$ in the trivialization given by the normalized section. Its coordinates are $X=(q(Q),v)$. Define
+$$
+ \iota C(Q,Q')=l(Q)+l(Q')-l(Q+Q').
+$$
+This is a regular germ at the pair of origins. Indeed, localize the tensor square of the affine chart so that addition takes values in that chart. Apply exactness over this ring to the difference of the three universal sections. The [law of the extension](../SectionConjecture/LogBound/Extension/Regular.lean) gives the functions $C$ and their specialization. Thus the local addition $\mathcal F(X,X')$ has vertical part $v+v'+C(Q,Q')$. Only a finite list of coefficients of algebraic equations and regular functions is needed to define this germ over the number field. No global presentation of the extension by equations is needed here.
+
+Let $A(X)=D_2\mathcal F(X,0)$. Then $A(0)=1$ and the invariant forms are the rows of $A(X)^{-1}dX$. To see closedness directly, the vector fields given by the columns of $A$ commute. Differentiate the equality
+$$
+ \mathcal F(\mathcal F(X,U),V)=\mathcal F(\mathcal F(X,V),U)
+$$
+once in $U$ and once in $V$ at zero. The dual forms take constant values on this commuting basis, so their exterior derivatives vanish. Integrating radially as in trperiod 798–805 gives a primitive $\mathcal L$ with zero constant and identity linear term. Indeed for a closed form $\sum f_i(X)dX_i$ homogeneous of coefficient degree $a$, differentiation of $\sum X_i f_i/(a+1)$ recovers the form by Euler's identity. Associativity gives
+$$
+ A(\mathcal F(X,Y))=D_2\mathcal F(X,Y)A(Y).
+$$
+Hence $\mathcal L(\mathcal F(X,Y))-\mathcal L(Y)$ has zero derivative in $Y$ and equals $\mathcal L(X)$ by evaluation at zero. These are identities of power series in characteristic zero. The horizontal part of $\mathcal L$ factors through the base since the horizontal part of $\mathcal F$ does. On the vector kernel the group law is addition, hence $\mathcal L(0,v)=(0,v)$. Pulling the forms back by $l$ gives precisely the radial integral used for the arc.
+
+Shrink the local ball so it is stable under addition and
+$\|\mathcal L(X)-X\|\le C_0\|X\|^2$ with $C_0\|X\|<1$. This is possible by convergence and the linear terms of the two series. In the maximum norm $\|\mathcal L(X)\|=\|X\|$. For $X_n=[n!]X$ in these coordinates,
+$$
+ \|X_n\|=|n!|_p\|X\|,\qquad
+ \left\|X_n/n!-\mathcal L(X)\right\|
+ \le C_0|n!|_p\|X\|^2\longrightarrow0.
+$$
+For any regular group function $a$, Taylor expansion of $a-a(0)$ gives the limit $da_0$ applied to the horizontal logarithm. Its own quadratic constant may depend on $a$. The vertical coordinate of $X_n$ is the [section value](../SectionConjecture/LogBound/Extension/Sections.lean) of the factorial multiple, so its quotient has the vertical logarithm as limit. All evaluations can take place in a finite complete extension, enlarged for the coefficients of $a$ if necessary. The resulting limits remain valid in the ambient algebraic closure with its induced topology. This proves the two predicates [HasLog](../SectionConjecture/AbelianVarieties/Logarithm.lean) and [Logged](../SectionConjecture/LogBound/Extension/Relift.lean) for the integrated series.
+
+By uniqueness and *LocalData.logged*, these are exactly the slots at $Q_D$. Explicitly, put $\iota E_D=[D]l(Q_D)-l(P)$. In the chart the logarithm on the kernel is the identity, so the horizontal and vertical entries before adding one are $z(P)/D$ and $(v_{\log}(P)+E_D)/D$ respectively. Here $v_{\log}(P)$ denotes the vertical logarithm of $l(P)$, even though its section coordinate is zero. The plus sign agrees with [Tuple.divide](../SectionConjecture/LogBound/Division/Relift.lean). For instance in the split additive extension with $l(x)=(x,x^2)$, $P=1$ and $D=2$, $E_D=-1/2$ and $(1+E_D)/D=1/4$.
+
+### Passing to the coefficient statements
+
+Each digit belongs to the fixed $F$. Each coefficient of the composite arc uses only finitely many coefficients of the fixed series because the parameter has zero constant term. Consequently **all** coefficients, at every level, belong to $F$. Once the subsequent finite ground extension is allowed, require it to contain the embedded $F$ by adjoining a finite set of generators. In the order of the construction, use the compositum of the original number field and the image of $F$ in the lower bound $E_1$ for the later ground extension $E$. This can be imposed independently of the multiple. The finite local field $L$ need never embed as a subfield of $E$. [Centre.on_ground](../SectionConjecture/LogBound/MarkedCentres/Receivers.lean) then fixes $\theta$ and the coefficients at every receiver.
+
+For a scalar series $\sum a_m t^m$ the coefficient of $\epsilon^\ell$ at $\theta+\epsilon$ is
+$$
+ \sum_{n\ge0}\binom{n+\ell}{\ell}a_{n+\ell}\theta^n.
+$$
+Beyond the constant term its summands have norm at most $|\theta|_{\mathfrak p}^n$ by the chosen scaling. This proves convergence in the finite completion as well as the equality obtained by substituting in the finite jet algebra. For $\ell=0$ the result is the corresponding [tuple entry](../SectionConjecture/LogBound/Division/Tuple.lean), including the shift by one on both logarithm blocks. The other coefficients through $\ell=b-1$ vanish. The additional torus entries follow by regular substitution at the same point, as in [the local input](../SectionConjecture/LogBound/TorusCharts/Equations.lean). This verifies the local jet requirement. The estimates at the nearby sampled division and the continuation over the whole marked fibre are further steps.
+
 ## Coefficients and receiver error
 
 Clear the constant factors identically at both centres. Let $D_v$ bound the number of logarithm factors in a monomial, uniformly in the division parameter. For $\ell\ne p$ the product of at most $D_v$ denominators of degrees at most $i$ costs at most $D_v\lfloor\log_\ell\max(1,i)\rfloor$ in valuation. In particular the degree where a denominator first appears matters. For $f\in I_D$ divide $f(X(t))$ by $(t-\theta)^b$.

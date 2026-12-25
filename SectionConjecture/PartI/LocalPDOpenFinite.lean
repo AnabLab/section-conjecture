@@ -12,8 +12,6 @@ l.337–346). Let `k` be a finite extension of `ℚ_ℓ`, `Π_v` the pullback of
 action `G_k → Out(Δ)` and `U` an open subgroup of `Π_v`. Then `Hⁿ(U, ℚ_p(φ^e))` is finite
 dimensional for a character `φ` of `G_k` with values in `ℤ_p^×`.
 
-* `PartI.HasFinitePCohomology.of_isOpen`: finite `p`-primary cohomology passes to open
-  subgroups.
 * `isOpenEmbedding_resolutionSpec`, `exists_smul_mem_range_resolutionSpec`: a continuous
   semilinear open embedding of coefficients `X → Y` whose image absorbs `Y` under the powers of a
   scalar `c` induces open embeddings on the coinduced resolutions, whose images absorb them, when
@@ -32,59 +30,6 @@ noncomputable section
 namespace SectionConjecture
 
 open CategoryTheory TauCeti Standard ContRepresentation PartI TopRep Topology
-
-section Transfer
-
-variable {p : ℕ} {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-
-/-- **Finite `p`-primary cohomology passes to open subgroups** of a compact group `G`. An open
-subgroup `H` of an open subgroup `U` of `G` is an open subgroup of `G`, and the cohomology of a
-finite discrete `H`-module injects into that of its transport to the image of `H` in `G`
-(`injective_map_of_rightInverse`). -/
-theorem PartI.HasFinitePCohomology.of_isOpen [CompactSpace G] (hG : HasFinitePCohomology p G)
-    (U : Subgroup G) (hU : IsOpen (U : Set G)) : HasFinitePCohomology p U := by
-  obtain ⟨b, hb⟩ := hG
-  refine ⟨b, fun H M hM hcard i ↦ ?_⟩
-  have hU' (x : G) (hx : x ∈ H.toSubgroup.map U.subtype) : x ∈ U := by
-    obtain ⟨y, -, rfl⟩ := hx
-    exact y.2
-  let H' : OpenSubgroup G :=
-    { toSubgroup := H.toSubgroup.map U.subtype
-      isOpen' := hU.isOpenMap_subtype_val _ H.isOpen }
-  have hH (x : H'.toSubgroup) : (⟨x, hU' x x.2⟩ : U) ∈ H.toSubgroup := by
-    obtain ⟨y, hy, hxy⟩ := x.2
-    have : y = ⟨x, hU' x x.2⟩ := Subtype.ext hxy
-    exact this ▸ hy
-  let φ : H'.toSubgroup →ₜ* H.toSubgroup :=
-    { toFun := fun x ↦ ⟨⟨x, hU' x x.2⟩, hH x⟩
-      map_one' := rfl
-      map_mul' := fun _ _ ↦ rfl
-      continuous_toFun :=
-        (continuous_subtype_val.subtype_mk fun x ↦ hU' x x.2).subtype_mk hH }
-  let ψ : H.toSubgroup →ₜ* H'.toSubgroup :=
-    { toFun := fun y ↦ ⟨(y : U), Subgroup.mem_map_of_mem _ y.2⟩
-      map_one' := rfl
-      map_mul' := fun _ _ ↦ rfl
-      continuous_toFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _ }
-  have hφψ : ∀ g, φ (ψ g) = g := fun _ ↦ rfl
-  have : DiscreteTopology M.V := hM.discrete
-  have hX : IsSmoothDiscrete ℤ M := ⟨hM.discrete, fun x ↦ (isOpen_discrete {x}).preimage
-    (hM.continuous_action.comp (continuous_id.prodMk continuous_const))⟩
-  have : CompactSpace U := isCompact_iff_compactSpace.mp (U.isClosed_of_isOpen hU).isCompact
-  have : CompactSpace H.toSubgroup :=
-    isCompact_iff_compactSpace.mp (H.toSubgroup.isClosed_of_isOpen H.isOpen).isCompact
-  have hinj := injective_map_of_rightInverse φ ψ hφψ M hX i
-  have hM' : IsFiniteDiscreteRep (TopRep.res (φ : H'.toSubgroup →* H.toSubgroup) M) :=
-    { finite := hM.finite
-      discrete := hM.discrete
-      continuous_action := hM.continuous_action.comp
-        ((φ.continuous.comp continuous_fst).prodMk continuous_snd) }
-  obtain ⟨hfin, hsub⟩ := hb H' _ hM' hcard i
-  exact ⟨Finite.of_injective _ hinj, fun hi ↦ by
-    have := hsub hi
-    exact hinj.subsingleton⟩
-
-end Transfer
 
 section Comparison
 
@@ -284,7 +229,7 @@ theorem finiteDimensional_continuousCohomology_twist_of_isOpen (ℓ : ℕ) [Fact
   have := OuterPullback.totallyDisconnectedSpace ρ hD
   have : CompactSpace U :=
     isCompact_iff_compactSpace.mp (U.isClosed_of_isOpen hU).isCompact
-  have hfin := (hasFinitePCohomology_outerPullback_local p ℓ k hF hg hρ).of_isOpen U hU
+  have hfin := (hasFinitePCohomology_outerPullback_local p ℓ k hF hg hρ).of_isOpen hU
   let ψU := (ψ ^ e).comp ((OuterPullback.proj ρ).comp U.subtype)
   let φU := (φ ^ e).comp ((OuterPullback.proj ρ).comp U.subtype)
   have hψU : Continuous ψU :=
