@@ -2,6 +2,7 @@ import SectionConjecture.PartI.BoundedDifferent
 import SectionConjecture.PartI.QuotientPullback
 import SectionConjecture.PartI.SplitNear.DiskExtension
 import SectionConjecture.PartI.SplitLocalStatements
+import SectionConjecture.PartI.SplitNear.EtaleTower
 import SectionConjecture.PartI.SplitNear.EtaleLift
 import SectionConjecture.Standard.MultiplicativeTate
 
@@ -224,7 +225,7 @@ image of `L`. It is smooth and proper over `O_k`, and its special fibre is geome
 since its generic fibre is. Multiplication by `p^{n-b}` on the étale quotients gives `𝒴_n → 𝒴_b`,
 a morphism of finite étale `𝒳`-schemes, hence étale.
 
-This needs further decomposition. -/
+Proof: from `exists_goodEtaleTower_of_comp_eq` (`SplitNear/EtaleTower.lean`) and `π_yTransition`. -/
 theorem exists_goodEtaleTower (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
     {b n : ℕ} (hbn : b ≤ n) (qYb : YQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p b)
     (qYn : YQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p n) :
@@ -232,7 +233,7 @@ theorem exists_goodEtaleTower (𝒢 : GoodModels 𝒥 z (placeSubring p (algebra
       (𝒴n : qYn.curve.GoodModel (placeSubring p (algebraMap k ℂ_[p])))
       (τ : 𝒴n.sch ⟶ 𝒴b.sch), Etale τ.left ∧
         𝒴n.generic.inv ≫ (genericFibre _).map τ ≫ 𝒴b.generic.hom = yTransition hbn qYn qYb := by
-  sorry
+  exact exists_goodEtaleTower_of_comp_eq p 𝒥 z 𝒢 hbn qYb qYn _ (π_yTransition hbn qYn qYb)
 
 omit [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
 open MonoidalCategory in
