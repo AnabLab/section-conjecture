@@ -1,5 +1,6 @@
 import SectionConjecture.Standard.GoodReductionValuations
 import SectionConjecture.Standard.GoodModelUnramifiedDescent
+import SectionConjecture.PartI.UnramifiedArc.Integers
 import SectionConjecture.PartI.SplitSpecialFibre
 import SectionConjecture.Foundations.DeckAction
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
@@ -111,7 +112,7 @@ theorem exists_strictHenselian_unramified :
       (∀ t : T, t ≠ 0 → ∃ c : E,
         (intSubring p T).valuation t = (intSubring p T).valuation (algebraMap E T c)) ∧
       ∃ hT : (intSubring p T).comap (algebraMap E T) = intSubring p E,
-        (letI := residueAlgebraOfComap hT;
+        (letI := FundamentalInequality.residueAlgebra hT;
           Algebra.IsSeparable (ResidueField (intSubring p E)) (ResidueField (intSubring p T))) ∧
         ∃ ρ : intSubring p T →+* AlgebraicClosure (ResidueField (intSubring p E)),
           ρ.comp (integralMap hT) = specialGeometric (intSubring p E) ∧
@@ -284,6 +285,7 @@ theorem exists_goodModel_specialFibre_splitting :
     exists_goodModel_specialFibre_splitting_of_strictHenselian E 𝒥 hFK ηK hηK hF hgen ηΩ hηΩ hηΩη
       hFE w hinj hw hκ hgenus hg hdef j C 𝒥C ηC hηC T hsc hun ρ hjρ
   have := CpExt.isDiscreteValuationRing_intSubring_of_finiteDimensional p E
+  have := CpExt.henselianLocalRing_intSubring p E inferInstance
   obtain ⟨𝒜, θ, hθ, hc⟩ := exists_goodModel_specialFibreIso_of_unramified hT hun hsep 𝒜T ρ hρ
   refine ⟨𝒜, fun i => θ.hom ≫ φT i, fun i => ψT i ≫ θ.inv, fun i => ?_, fun i => ?_, ?_, ?_⟩
   · have := hφT i
