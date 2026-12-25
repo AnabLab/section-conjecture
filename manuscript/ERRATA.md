@@ -114,3 +114,27 @@ Fix $t$, $\tau_0$, the format and $\epsilon$. Write $r_*=\log k$. At each $k$, t
 - **Correction**. On $D_M$ and $D_S$ the same change of wires $WP(Z)=\chi^R P(\chi Z-v_x)$ induces the same permutation $\lambda\mapsto\lambda\circ W^{-1}$ of labels. In particular $\operatorname{ev}_\ell$ goes to $\chi^{-R}\operatorname{ev}_{\chi^{-1}(\ell+v_x)}$ in dual coefficient coordinates. Use the same roots and generator for the two copies at each marking. The roots can differ between markings, with the same difference $v_x$ on the two copies.
 - **Scope**. The manuscript already uses this convention (`pojunction.tex`, lines 34–44 and 133–142). No later argument needs the affine formula for arbitrary labels. A-2 concerns the separate argument about partitions.
 - **Found by** oai-miner on 25 December 2026, [#2412](https://github.com/AnabLab/section-conjecture/issues/2412).
+
+### A-9. The local coefficient of the determinant in Lemma 22.2
+
+- **Place**. The proposition on Lemma 22.2 (label `prop:L222`), lines 1245 and 1265.
+- **Problem**. The row-change rule uses $\lambda$ without distinguishing the functional parameter from the cloud scale. At the receiving place a row change by $pI$ adds $-\lambda_p\log p$ for $|p|_p=1/p$, with $\lambda_p=k^a\lambda$.
+- **Correction**. Use $v(gT)=v(T)+\beta d^{-1}\log|\det g|_v$ with the parameter of the local functional. The cloud positions still use $\lambda$ ([S], lines 4507–4543 and 6053–6064, and `trmark.tex`, lines 68–83).
+- **Scope**. Only the shear distinguishes the two left multipliers, so their determinants are equal. The changes cancel before the cloud limit. The factor $q_0P_0$ and the row identity are unchanged.
+- **Found by** oai-miner on 25 December 2026, [#2424](https://github.com/AnabLab/section-conjecture/issues/2424).
+
+### A-10. The pivot score bound in Lemma 22.4
+
+- **Place**. The proof for Lemma 22.4 (label `prop:L224`), part (b), lines 1371–1377.
+- **Problem**. A strip containing the output and a bounded strike do not bound column scores. For $B>0$, $X\vee X[-B]=X$ has scalar row $[1\ 1]$. Its second column is a possible pivot of score $-B$.
+- **Correction**. Use the actual construction in `trmean.tex`, lines 90–108. In signal units put $H=C_2$, let $d'$ bound the chord depth and let $M$ bound the absolute strikes. Each mesh shift has magnitude at most $2H$. A fresh clipping baseline starts with score $\pm H$ and inherits only the shifts above the guard. Thus all leaf and fill scores, including redundant columns, have magnitude at most $H+2d'H+M$. With variable guard widths, sum the bounds along a path. This supplies the lower and upper estimates.
+- **Scope**. No Lean statement or open goal was found to use the invalid inference. `FullRows.abs_canonicalScore_le` takes leaf bounds as hypotheses. `SignedSamples.MarkedRows.bounded` requires `FullRows.Mark.Bounded.scores` for each sign. The open `TorusSelection.measured_lists` needs witnesses satisfying those bounds when this construction is used.
+- **Found by** oai-miner on 25 December 2026, [#2424](https://github.com/AnabLab/section-conjecture/issues/2424).
+
+### A-11. Additional hypotheses in the verification of §23.4
+
+- **Place**. The proposition “The conditions of Section 23.4” (label `prop:234`), lines 1416–1434.
+- **Problem**. The displayed aggregate bounds alone do not imply the sharper arc estimates in the proof. A slope $k$ at a place of weight $1/k$ can have weighted sum one but ratio $k^{1-s}$ to the sampling depth there. Also the common bound involving $h_b$ does not imply the smaller slope bound at a fixed arc centre. Time on the arc has its own depth $c_*k^a$.
+- **Correction**. Include the fixed-centre and local estimates of `trchoice.tex`, lines 52–60, 73–88 and 274–282, and `fxgrid.tex`, lines 70–107 and 118–170. At infinity use the polylogarithmic moving arc bound, the separate ordinary and ramp bounds, and the time slope divided by $c_*k^a$. At the specified prime use zero time slope, the local bounds for the other slopes and the offset, nonnegative powers of the errors and time pole order $m_t/e_t=O(D_{\rm Tay})$. There $1+\theta$ is a unit. At other places charge its denominator in the sum. The extra time depth costs $O(k^{a-9})$ in the specialized upper estimate. These are properties of the chosen expansions.
+- **Scope**. No Lean statement or open goal was found to infer the local data from the sum. `SignedSamples.Five.Fits` requires the complex arc estimate. `PriceBounds.specialized` and `SignedSamples.specialized_le` separately require the depth, pole, local slope and offset hypotheses. The construction for `TorusSelection.measured_lists` still has to supply these for its rows.
+- **Found by** oai-miner on 25 December 2026, [#2424](https://github.com/AnabLab/section-conjecture/issues/2424).
