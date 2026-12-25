@@ -193,9 +193,9 @@ variable {α : Type} {u v : Term α}
     {a : Row b K C i h d P (β.envₚ s p) X} (A : a.Program u v) (c : a.Calculation)
     (j : Test)
 
-/-- The receiver of the actual relative calculation: the first gate is the full gate of the
-calculation followed by the position-specific reset; the last gate and the transfer are those
-of the program. -/
+/-- The receiver of the actual relative calculation: the first gate is the position-specific
+reset followed by the full gate of the calculation (`WindowReindex.product` performs its second
+argument first); the last gate and the transfer are those of the program. -/
 def relReceiver : WindowErrors.Local u v P where
   ι := ι
   «W» := W
