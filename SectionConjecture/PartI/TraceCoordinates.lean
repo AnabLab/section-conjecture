@@ -305,7 +305,7 @@ theorem sum_pointMap_mk_eq_zero {k : Type} [Field k] {A : SAV.AbVar k} {O : Valu
   -- the points `Q' t` over `O_{ℂ_p}[[T]]` with coordinates `T u_t`
   let Q' : ι → 𝒜.formalKernel ((MvPowerSeries.C (σ := Unit) (R := PadicComplexInt p)).comp ψ) :=
     fun t => (χ.coord _).symm fun i => ⟨MvPowerSeries.C (u (t, i)) * MvPowerSeries.X (),
-      Ideal.mul_mem_left _ _ (X_mem_maximalIdeal_mvPowerSeries ())⟩
+      Ideal.mul_mem_left _ _ (OAI.NumberTheory.Transcendence.Modularity.CNL.X_mem ())⟩
   have hQ' (t : ι) (i : Fin χ.dim) :
       (χ.coord _ (Q' t) i : MvPowerSeries Unit (PadicComplexInt p)) =
         MvPowerSeries.C (u (t, i)) * MvPowerSeries.X () := by
