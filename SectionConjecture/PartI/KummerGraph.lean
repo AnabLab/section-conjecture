@@ -5,6 +5,7 @@ import SectionConjecture.Foundations.AbelJacobiBaseChange
 import SectionConjecture.Foundations.AbVarBaseChange
 import SectionConjecture.Foundations.HochschildSerreRestriction
 import SectionConjecture.PartI.KummerPairs
+import SectionConjecture.PartI.KummerPartner
 
 /-!
 # The comparisons send Kummer pairs to partners
@@ -197,7 +198,9 @@ character of some `a ∈ (K̄ · F_n)ˣ`. It is trivial on `towerKernel ⊆ geom
 of `a` at every place (`Standard.KummerCharacters.ker_toDelta_le_iff`, for the function field
 `K̄ · F_n`), i.e. `div a = p^m D`. Then `deg D = 0`, and `p^m (Σ D) = Σ div a = 0` by Abel's
 theorem (`JacobianData.abel_jacobi`; J. S. Milne, *Étale cohomology*, Princeton, 1980,
-III.4.11, for the whole correspondence). -/
+III.4.11, for the whole correspondence).
+
+Proof: from `exists_hasShapiroKummer` and `mem_divisibleUnits_of_inertia_fixes`. -/
 theorem IsGlobalKummerPair.exists_partner (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -212,7 +215,29 @@ theorem IsGlobalKummerPair.exists_partner (hF : IsCurveFunctionField K F)
     (v : (levelEdgeCoeffs p s χ (gammaLevel ρ (p ^ n)) m hρ hχ (hq n)).V) :
     ∃ x, IsGlobalKummerPair 𝒞 s χ (LevelEdgeLim.isTopologicallyFinitelyGenerated p hF) hρ hχ ι
       hE ζ n m (hq n) v x := by
-  sorry
+  have hp : p ^ m ≠ 0 := pow_ne_zero _ (Fact.out : p.Prime).ne_zero
+  have : NeZero (p ^ m) := ⟨hp⟩
+  -- Hilbert 90: `a` with the Kummer character `ζ_m^{Sh(v)}` on `Gal(Ω/K̄ · F_n)`
+  obtain ⟨a, ha⟩ := exists_hasShapiroKummer s χ hF hcont hres (hab · · n)
+    (LevelEdgeLim.isTopologicallyFinitelyGenerated p hF) hρ hχ (hq n) ζ hζ.pow_eq_one v
+  -- the inertia kernel fixes the `p^m`-th roots of `a`, so `div a = p^m D`
+  obtain ⟨α, hα⟩ := IsAlgClosed.exists_pow_nat_eq ((a : coverGeomField f p n) : Ω F)
+    (Nat.pos_of_ne_zero hp)
+  have hdiv := mem_divisibleUnits_of_inertia_fixes hF (hE n) a hα fun τ hτ ↦
+    HasShapiroKummer.apply_eq_of_mem_inertiaKernel s χ _ hρ hχ _ (hq n) _ ζ m v ha hα hτ
+  let D := Standard.divisorQuot (⟨a, hdiv⟩ : Standard.divisibleUnits _ (p ^ m))
+  have hD : ((p ^ m : ℕ) : ℤ) • D =
+      TauCeti.Divisor.principal (isFunctionField_coverGeomField (hE n)) a :=
+    Standard.zsmul_divisorQuot _
+  -- `p^m (Σ D) = Σ div a = 0` by Abel's theorem
+  have hx : (ofTC (𝒞.𝒥 n).J).map ι.toAlgHom (AbelKummer.abelSum (coverAbel 𝒞 ι hE n) D) ∈
+      AddSubgroup.torsionBy ((ofTC (𝒞.𝒥 n).J).Point (k̄ K)) ((p ^ m : ℕ) : ℤ) := by
+    refine (Submodule.mem_torsionBy_iff _ _).2 ?_
+    have h0 := congrArg ((ofTC (𝒞.𝒥 n).J).map ι.toAlgHom)
+      (abelSum_coverAbel_principal 𝒞 ι hE n a)
+    rw [← hD, map_zsmul, map_zsmul, map_zero] at h0
+    exact h0
+  exact ⟨⟨_, hx⟩, a, D, hD, rfl, ha⟩
 
 /-- **The global comparison sends Kummer pairs to partners** (draft §5, splitglobal.tex
 l.141–150), in the setting of `exists_deckComparison_isGlobalKummerPair`: there are a
