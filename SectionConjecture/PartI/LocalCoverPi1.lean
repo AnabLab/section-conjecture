@@ -13,7 +13,7 @@ group of the base change `X_k`. So an open subgroup `U` of `Π_v` is the geometr
 fundamental group of the cover `C → X_k` that it defines, a curve over its field of constants `L`,
 the fixed field of the image of `U` in `G_k`.
 
-* `exists_curve_pi1_surjective_open` (`sorry`): the cover, given by its function field `E` over
+* `exists_curve_pi1_surjective_open`: the cover, given by its function field `E` over
   `L`, with a surjection `π₁(C) → U` compatible with the maps to the Galois groups, whose kernel
   on the geometric fundamental group `Δ_C` is the kernel of `Δ_C → Δ_C(p)`.
 -/
@@ -62,7 +62,8 @@ Searched Mathlib, TauCeti, openai/math, pi1 and the other pinned dependencies fo
 fundamental groups of base changes of curves to fields that are not algebraic over `K`: none has
 them. The project's comparisons of fundamental groups under extension of the constants
 (`MarkedConstantExtension`, `PartI.exists_curve_geomProP_equiv`) need the new constants to be
-algebraic over `K`. This needs further decomposition. -/
+algebraic over `K`. The proof reduces to them through the base change to the fixed field of
+the image of `U` (`PartI/LocalCoverBaseChange.lean`). -/
 theorem exists_curve_pi1_surjective_open (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
     (U : Subgroup (OuterPullback (ρ.comp (π.comp (Standard.decompHom ι).toMonoidHom))))
