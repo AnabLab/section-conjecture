@@ -6,7 +6,6 @@ import Mathlib.RepresentationTheory.Rep.Res
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.RepresentationTheory.Homological.ContCohomology.DegreeZero
 import TauCeti.RepresentationTheory.Homological.ContCohomology.HomologySequence
-import TauCeti.Topology.Algebra.GroupAction.InternalHom.Basic
 
 /-!
 # Ext groups of discrete modules over a profinite group
@@ -32,9 +31,9 @@ With `Ext` taken from Mathlib, the following come with no further work:
 What does not come for free is the comparison with continuous cochain cohomology,
 `Extⁿ(ℤ, M) ≅ Hⁿ(G, M)`, for a profinite `G`. It is stated as the standard result
 `nonempty_extComparison` (with `ExtComparison` recording what the comparison respects), together
-with its compatibility with restriction (`ExtComparison.iso_res`) and the comparison
-`Extⁿ_G(M, N) ≅ Extⁿ_G(ℤ, Hom(M, N))` for finite `M` and `#M`-divisible `N`
-(`nonempty_ext_addEquiv_ext_internalHom`).
+with its compatibility with restriction (`ExtComparison.iso_res`). The comparison
+`Extⁿ_G(M, N) ≅ Extⁿ_G(ℤ, Hom(M, N))` for finite `M` and `#M`-divisible `N` (Milne, Example 0.8)
+is left to the files that use it, where the compatibilities it must have are visible.
 
 An alternative would define `Ext^r_G(M, N)`, for finite `M`, as the cohomology of the cone of
 continuous cochains along the `ℤ`-free resolution `0 → I → ℤ[M] → M → 0`. The comparison with
@@ -389,25 +388,6 @@ theorem ExtComparison.iso_res {H : Type u} [Group H] [TopologicalSpace H] [IsTop
         (zero_add n)) =
       (_root_.ContinuousCohomology.map φ
         (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap hf) n).hom (cG.iso n M e) := by
-  sorry
-
-/-- **Standard result.** Let `G` be a profinite group, `M` a finite discrete `G`-module and `N` a
-discrete `G`-module divisible by `#M`. Then `Extⁿ_G(M, N) ≅ Extⁿ_G(ℤ, Hom(M, N))` for every `n`,
-where `Hom(M, N) = InternalHom G M N` is the group of homomorphisms with the action
-`(g φ)(m) = g φ(g⁻¹ m)`. It is the spectral sequence `H^r(G, Ext^s_ℤ(M, N)) ⇒ Ext^{r+s}_G(M, N)`,
-whose terms with `s ≥ 1` vanish: `Ext¹_ℤ(M, N) = 0` since `N` is divisible by the orders of the
-elements of `M`.
-
-J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I, Example 0.8,
-p. 7 (Theorem 0.3 with `H = {1}`). Searched as for `nonempty_extComparison`; TauCeti's
-`InternalHom` is the discrete module `Hom(M, N)`, with no relation to `Ext`. -/
-theorem nonempty_ext_addEquiv_ext_internalHom (M N : Type u) [AddCommGroup M]
-    [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M] [ContinuousSMul G M]
-    [Finite M] [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
-    [DistribMulAction G N] [ContinuousSMul G N] (hN : ∀ y : N, ∃ x : N, Nat.card M • x = y)
-    (n : ℕ) :
-    Nonempty (Ext (DiscreteMod.of G M) (DiscreteMod.of G N) n ≃+
-      Ext (DiscreteMod.trivialZ G) (DiscreteMod.of G (InternalHom G M N)) n) := by
   sorry
 
 end Comparison
