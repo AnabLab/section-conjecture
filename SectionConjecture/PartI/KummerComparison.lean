@@ -1,3 +1,4 @@
+import OAI.AlgebraicGeometry.AbelianScheme.TateComparison.CompatibleRootsOfUnity
 import SectionConjecture.PartI.KummerPartner
 import SectionConjecture.PartI.RetainedComparison
 
@@ -13,7 +14,8 @@ partner map is injective, and states the other properties of the comparison as p
 Kummer pairs.
 
 * `exists_compatible_primitiveRoots`: a compatible system `ζ_{m+1}^p = ζ_m` of primitive
-  `p^m`-th roots of unity in an algebraically closed field of characteristic zero.
+  `p^m`-th roots of unity in an algebraically closed field of characteristic zero, from
+  openai/math's `compatiblePrimitiveRoots`.
 * `IsGlobalKummerPair.unique`: **the partner is unique**. Two witnesses `(a, D)` and `(a', D')`
   for the same class have `a' = a c^{p^m}` with `c ∈ (K̄ · F_n)ˣ`, since `a'/a` has trivial Kummer
   character on `Gal(Ω/K̄ · F_n)`; so `D' = D + div c` and `Σ D' = Σ D` by Abel's theorem.
@@ -44,38 +46,15 @@ local notation "k̄" => AlgebraicClosure
 
 section Roots
 
-/-- A primitive `p^m`-th root of unity in an algebraically closed field of characteristic zero
-is the `p`-th power of a primitive `p^{m+1}`-th root of unity. -/
-theorem IsPrimitiveRoot.exists_pow_eq_of_isAlgClosed {L : Type*} [Field L] [IsAlgClosed L]
-    [CharZero L] {p : ℕ} [Fact p.Prime] {m : ℕ} {ξ : L} (hξ : IsPrimitiveRoot ξ (p ^ m)) :
-    ∃ η : L, IsPrimitiveRoot η (p ^ (m + 1)) ∧ η ^ p = ξ := by
-  have hp := (Fact.out : p.Prime)
-  have : NeZero (p : L) := ⟨by exact_mod_cast hp.ne_zero⟩
-  obtain ⟨ω, hω⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot L (p ^ (m + 1))
-  have hωp : IsPrimitiveRoot (ω ^ p) (p ^ m) := hω.pow (pow_pos hp.pos _) (by ring)
-  rcases m with _ | m
-  · refine ⟨ω, hω, ?_⟩
-    rw [pow_zero, IsPrimitiveRoot.one_right_iff] at hξ hωp
-    rw [hξ, hωp]
-  · -- `ξ = (ω^p)^i` with `i` prime to `p`, so `η = ω^i`
-    have : NeZero (p ^ (m + 1)) := ⟨pow_ne_zero _ hp.ne_zero⟩
-    obtain ⟨i, -, hi⟩ := hωp.eq_pow_of_pow_eq_one hξ.pow_eq_one
-    have hcop : i.Coprime (p ^ (m + 1)) :=
-      (hωp.pow_iff_coprime (pow_pos hp.pos _) i).mp (hi ▸ hξ)
-    refine ⟨ω ^ i, hω.pow_of_coprime i ?_, by rw [← pow_mul, mul_comm, pow_mul, hi]⟩
-    exact Nat.Coprime.pow_right _ ((Nat.coprime_pow_right_iff (by omega) _ _).mp hcop)
-
+open OAI.AlgebraicGeometry.AbelianScheme.TateComparison.CompatibleRootsOfUnity in
 /-- **A compatible system of primitive `p`-power roots of unity** in an algebraically closed
 field of characteristic zero: `ζ_m` is a primitive `p^m`-th root of unity and
-`ζ_{m+1}^p = ζ_m`. -/
+`ζ_{m+1}^p = ζ_m`. From openai/math's `compatiblePrimitiveRoots`. -/
 theorem exists_compatible_primitiveRoots (L : Type*) [Field L] [IsAlgClosed L] [CharZero L]
     (p : ℕ) [Fact p.Prime] :
-    ∃ ζ : ℕ → L, (∀ m, IsPrimitiveRoot (ζ m) (p ^ m)) ∧ ∀ m, ζ (m + 1) ^ p = ζ m := by
-  choose η hη hηp using fun (m : ℕ) (ξ : {ξ : L // IsPrimitiveRoot ξ (p ^ m)}) ↦
-    IsPrimitiveRoot.exists_pow_eq_of_isAlgClosed ξ.2
-  let ζ : (m : ℕ) → {ξ : L // IsPrimitiveRoot ξ (p ^ m)} := fun m ↦
-    Nat.rec ⟨1, by rw [pow_zero]; exact IsPrimitiveRoot.one⟩ (fun m ξ ↦ ⟨η m ξ, hη m ξ⟩) m
-  exact ⟨fun m ↦ (ζ m).1, fun m ↦ (ζ m).2, fun m ↦ hηp m (ζ m)⟩
+    ∃ ζ : ℕ → L, (∀ m, IsPrimitiveRoot (ζ m) (p ^ m)) ∧ ∀ m, ζ (m + 1) ^ p = ζ m :=
+  ⟨fun m ↦ (compatiblePrimitiveRoots p L m).val,
+    fun m ↦ (compatiblePrimitiveRoots p L m).property, compatiblePrimitiveRoots_pow p L⟩
 
 end Roots
 
