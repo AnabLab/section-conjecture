@@ -1,5 +1,5 @@
 import SectionConjecture.PartI.PicardEvaluation
-import SectionConjecture.PartI.ConstantCentre
+import SectionConjecture.PartI.AbelPoint
 import SectionConjecture.Curves.FunctionField
 import SectionConjecture.Standard.JacobianGenus
 
@@ -54,34 +54,15 @@ open OAI.NumberTheory.Transcendence.PeriodRelations.ModularPeriods
 open OAI.AlgebraicGeometry.FunctionFieldBSD OAI.AlgebraicGeometry.FunctionFieldBSD.PicCore
 open SectionConjecture.PicBaseChange
 
-/- The next two declarations repeat private ones of `SectionConjecture.PartI.AbelPoint`. -/
-
-private theorem coheight_eq_one_of_section {K : Type} [Field K] (X : SmoothProjCurve K)
-    [IsIntegral X.toOver.left] {p : Sp K ⟶ X.toOver.left}
-    (hp : p ≫ X.toOver.hom = 𝟙 _) : Order.coheight (p (⊥ : PrimeSpectrum K)) = 1 := by
-  let x := p (⊥ : PrimeSpectrum K)
-  have hxcl : IsClosed ({x} : Set X.toOver.left) :=
-    (congrArg (fun z : PrimeSpectrum K ↦ IsClosed ({p z} : Set X.toOver.left))
-      (Subsingleton.elim _ _)).mp (TauCeti.AlgebraicGeometry.isClosed_singleton_of_section hp)
-  have hle : Order.coheight x ≤ 1 := by
-    exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim x).trans X.dim_eq_one.le
-  refine le_antisymm hle (Order.one_le_iff_ne_zero.mpr fun hzero ↦ ?_)
-  have hs : genericPoint X.toOver.left ⤳ x := genericPoint_specializes x
-  have hxg : x = genericPoint X.toOver.left :=
-    (Specializes.antisymm ((Order.coheight_eq_zero.mp hzero) hs) hs).eq
-  have hxy (y : X.toOver.left) : y = x := by
-    have h : x ⤳ y := hxg ▸ genericPoint_specializes y
-    exact Set.mem_singleton_iff.mp (h.mem_closed hxcl (Set.mem_singleton x))
-  exact (not_le_of_gt zero_lt_one) (X.dim_eq_one ▸
-    (show topologicalKrullDim X.toOver.left ≤ 0 by
-      rw [TauCeti.topologicalKrullDim_eq_iSup_coheight]
-      exact iSup_le fun y ↦ by rw [hxy y, hzero]; exact le_rfl))
-
-/-- The prime divisor of a rational point of a curve. -/
+/-- The prime divisor of a rational point of a curve (`exists_primeDiv_of_section`). Its support
+is `p (⊥ : PrimeSpectrum K)` by definition. -/
 private noncomputable def rationalDivisor {K : Type} [Field K] (X : SmoothProjCurve K)
     [IsIntegral X.toOver.left] {p : Sp K ⟶ X.toOver.left}
     (hp : p ≫ X.toOver.hom = 𝟙 _) : X.toSFT.X.PrimeDiv :=
-  ⟨p (⊥ : PrimeSpectrum K), coheight_eq_one_of_section X hp⟩
+  ⟨p (⊥ : PrimeSpectrum K), by
+    obtain ⟨v, hv⟩ := X.exists_primeDiv_of_section hp
+    rw [← hv]
+    exact v.property⟩
 
 end SectionConjecture.SmoothProjCurve
 
