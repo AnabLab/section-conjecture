@@ -15,11 +15,14 @@ For a discrete `G`-module `M` and `r ≤ 2`, Milne's map
 Yoneda product `∘` (`DiscreteMod.alphaMap`).
 
 The Tate–Nakayama theorem in this form (Milne, Theorems 1.8 and 1.13) is stated in two parts, for
-a finite discrete `G`-module `M` of `p`-power order:
+a finite discrete `G`-module `M` such that `(G, C, inv)` is a `p`-class formation for every prime
+`p` dividing the order of `M`:
 * `bijective_alphaMap_two_and_subsingleton_ext`: `α²(G, M)` is bijective and `Ext^r_G(M, C) = 0`
   for `r ≥ 3` (Milne 1.13 (a));
-* `bijective_alphaMap_one`: `α¹(G, M)` is bijective if `α¹(U, ℤ/p^m)` is bijective for all open
-  subgroups `U` and all `m` (Milne 1.13 (b)).
+* `bijective_alphaMap_one`: `α¹(G, M)` is bijective if `α¹(U, ℤ/p^m)` is bijective for all such
+  `p`, all open subgroups `U` and all `m` (Milne 1.13 (b)).
+Milne states 1.13 for one prime at a time, on `p`-primary components; a finite module is the
+direct sum of its primary components.
 
 These are piece A of the plan on issue #1768 for Poitou–Tate duality: there `G = G_{K,S}` and
 `C = C_S` is the module of `S`-idèle classes (`Standard/SIdeles.lean`).
@@ -108,41 +111,46 @@ noncomputable def invTop {C : DiscreteMod G}
 
 variable [CompactSpace G] [TotallyDisconnectedSpace G]
 
-/-- **Standard result.** Tate–Nakayama for a `p`-class formation, in degrees `r ≥ 2`. Let `G` be a
-profinite group, `p` a prime, `(G, C, inv)` a `p`-class formation (`IsPClassFormation`) and `M` a
-finite discrete `G`-module of `p`-power order. Then
-`α²(G, M) : Ext²_G(M, C) → Hom(H⁰(G, M), ℚ/ℤ)`, `x ↦ (y ↦ inv(y ∘ x))`, is bijective, and
-`Ext^r_G(M, C) = 0` for `r ≥ 3`.
+/-- **Standard result.** Tate–Nakayama for a class formation, in degrees `r ≥ 2`. Let `G` be a
+profinite group, `C` a discrete `G`-module with maps `inv` and `M` a finite discrete `G`-module
+such that `(G, C, inv)` is a `p`-class formation (`IsPClassFormation`) for every prime `p` dividing
+the order of `M`. Then `α²(G, M) : Ext²_G(M, C) → Hom(H⁰(G, M), ℚ/ℤ)`, `x ↦ (y ↦ inv(y ∘ x))`, is
+bijective, and `Ext^r_G(M, C) = 0` for `r ≥ 3`.
 
 J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I, Theorem 1.13 (a),
-p. 25 (for `r ≥ 3` the target `H^{2-r}(G, M)^*` is zero), from Theorem 1.8 and its proof,
-pp. 21–24, which uses the Tate–Nakayama theorem for finite groups (Milne, Theorem 0.3; J.-P. Serre,
-*Local Fields*, IX §8). Piece A of the plan on issue #1768. Searched Mathlib, TauCeti, openai/math
-and ClassFieldTheory: none has class formations in this sense or the Tate–Nakayama theorem;
-ClassFieldTheory has the class-field axiom for idèle classes, without `Ext`. -/
-theorem bijective_alphaMap_two_and_subsingleton_ext (p : ℕ) [Fact p.Prime] (C : DiscreteMod G)
-    (inv : ∀ U : Subgroup G, cohSub U C 2 →+ AddCircle (1 : ℚ)) (hC : IsPClassFormation p C inv)
+p. 25 (for `r ≥ 3` the target `H^{2-r}(G, M)^*` is zero), applied to the `p`-primary components of
+`M`, one prime at a time; it comes from Theorem 1.8 and its proof, pp. 21–24, which uses the
+Tate–Nakayama theorem for finite groups (Milne, Theorem 0.3; J.-P. Serre, *Local Fields*, IX §8).
+Piece A of the plan on issue #1768. Searched Mathlib, TauCeti, openai/math and ClassFieldTheory:
+none has class formations in this sense or the Tate–Nakayama theorem; ClassFieldTheory has the
+class-field axiom for idèle classes, without `Ext`. -/
+theorem bijective_alphaMap_two_and_subsingleton_ext (C : DiscreteMod G)
+    (inv : ∀ U : Subgroup G, cohSub U C 2 →+ AddCircle (1 : ℚ))
     (M : Type u) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
-    [DistribMulAction G M] [ContinuousSMul G M] [Finite M] (hM : ∃ k : ℕ, ∀ m : M, p ^ k • m = 0) :
+    [DistribMulAction G M] [ContinuousSMul G M] [Finite M]
+    (hC : ∀ p : ℕ, p.Prime → p ∣ Nat.card M → IsPClassFormation p C inv) :
     Function.Bijective (alphaMap (invTop inv) (of G M) 2 le_rfl) ∧
       ∀ r, 3 ≤ r → Subsingleton (Ext (of G M) C r) := by
   sorry
 
-/-- **Standard result.** Tate–Nakayama for a `p`-class formation, in degree one. Let `G` be a
-profinite group, `p` a prime, `(G, C, inv)` a `p`-class formation (`IsPClassFormation`) such that
-`α¹(U, ℤ/p^m) : Ext¹_U(ℤ/p^m, C) → Hom(H¹(U, ℤ/p^m), ℚ/ℤ)` is bijective for every open subgroup `U`
-and every `m`, and `M` a finite discrete `G`-module of `p`-power order. Then
+/-- **Standard result.** Tate–Nakayama for a class formation, in degree one. Let `G` be a
+profinite group, `C` a discrete `G`-module with maps `inv` and `M` a finite discrete `G`-module
+such that, for every prime `p` dividing the order of `M`, `(G, C, inv)` is a `p`-class formation
+(`IsPClassFormation`) and `α¹(U, ℤ/p^m) : Ext¹_U(ℤ/p^m, C) → Hom(H¹(U, ℤ/p^m), ℚ/ℤ)` is bijective
+for every open subgroup `U` and every `m`. Then
 `α¹(G, M) : Ext¹_G(M, C) → Hom(H¹(G, M), ℚ/ℤ)`, `x ↦ (y ↦ inv(y ∘ x))`, is bijective.
 
 J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I, Theorem 1.13 (b),
-p. 25, from the proof of Theorem 1.8, pp. 21–24. Piece A of the plan on issue #1768. Searched as
-for `bijective_alphaMap_two_and_subsingleton_ext`. -/
-theorem bijective_alphaMap_one (p : ℕ) [Fact p.Prime] (C : DiscreteMod G)
-    (inv : ∀ U : Subgroup G, cohSub U C 2 →+ AddCircle (1 : ℚ)) (hC : IsPClassFormation p C inv)
-    (hα : ∀ U : Subgroup G, IsOpen (U : Set G) → ∀ m : ℕ,
-      Function.Bijective (alphaMap (inv U) (trivialZMod U (p ^ m)) 1 (by norm_num)))
+p. 25, applied to the `p`-primary components of `M`, from the proof of Theorem 1.8, pp. 21–24.
+Piece A of the plan on issue #1768. Searched as for
+`bijective_alphaMap_two_and_subsingleton_ext`. -/
+theorem bijective_alphaMap_one (C : DiscreteMod G)
+    (inv : ∀ U : Subgroup G, cohSub U C 2 →+ AddCircle (1 : ℚ))
     (M : Type u) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
-    [DistribMulAction G M] [ContinuousSMul G M] [Finite M] (hM : ∃ k : ℕ, ∀ m : M, p ^ k • m = 0) :
+    [DistribMulAction G M] [ContinuousSMul G M] [Finite M]
+    (hC : ∀ p : ℕ, p.Prime → p ∣ Nat.card M → IsPClassFormation p C inv)
+    (hα : ∀ p : ℕ, p.Prime → p ∣ Nat.card M → ∀ U : Subgroup G, IsOpen (U : Set G) → ∀ m : ℕ,
+      Function.Bijective (alphaMap (inv U) (trivialZMod U (p ^ m)) 1 (by norm_num))) :
     Function.Bijective (alphaMap (invTop inv) (of G M) 1 (by norm_num)) := by
   sorry
 
