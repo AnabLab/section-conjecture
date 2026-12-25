@@ -233,41 +233,27 @@ theorem firstJet_finite (hp : p ≠ 2)
   rw [← hx, hleft, ← Category.assoc, ← Spec.map_comp, ← Category.assoc, ← Spec.map_comp,
     ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp, hw]
 
-/-- **First jets, in the form used for Lemma 2.5** (`lem:firstjet`, draft §2 l.251–311). Let `p` be
-odd, `k/ℚ_p` finite unramified, `X/k` of genus `g ≥ 2` with good models `𝒳 → 𝒜` over `O_k`,
-and `θ : O_k → W(F̄_p)` a Witt lift. There are a finite set `S` of `F̄_p`-points of `𝒜` and
-`c` such that, whenever `(c + 1) m ≤ N`, the following holds. For `Q ∈ 𝒜(W₂(F̄_p[t]/(t^N)))` with
-`[p] Q` on `𝒳`, the image of `[p] Q` in `𝒜(F̄_p[t]/(t^m))` is the constant point of some `s ∈ S`.
-
-Proof in the draft: `jet(𝒳) → X₀` is a torsor under `F^* T_{X₀^{(p)}}` without sections, even on
-finite covers, so `jet(𝒳)` contains no complete curve. The image of `[p]` on `jet(𝒜)` is proper,
-so `jet(𝒳) ∩ [p] jet(𝒜)` is finite. -/
-theorem firstJet (hp : p ≠ 2)
-    (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m)
-    (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
-    (θ : placeSubring p (algebraMap k ℂ_[p]) →+* WittVector p F̄) :
-    ∃ (S : Finset (Spec (.of F̄) ⟶ 𝒢.jac.sch.left)) (c : ℕ),
-      ∀ (N m : ℕ) (hmN : (c + 1) * m ≤ N) (Q : 𝒢.jac.PointOf (jetBase p θ N)),
-        (∃ x : Spec (.of (TruncatedWittVector p 2 (truncPoly p N))) ⟶ 𝒢.curve.sch.left,
-          x ≫ 𝒢.abel.left = (Additive.toMul (p • Q)).left) →
+/-- A point over a truncated polynomial ring parametrized by a finite scheme becomes constant
+at a shorter truncation, uniformly in the point. This applies to the intersection in Lemma 2.3
+and to its finite pullbacks in the proof of Lemma 2.5. -/
+theorem exists_constant_truncPoly {A : Type} [CommRing A] [Algebra F̄ A] [Module.Finite F̄ A]
+    {Y : Scheme.{0}} (ρ : Spec (.of A) ⟶ Y) (s₀ : Spec (.of F̄) ⟶ Y) :
+    ∃ (S : Finset (Spec (.of F̄) ⟶ Y)) (c : ℕ),
+      ∀ (N m : ℕ) (hmN : (c + 1) * m ≤ N) (P : Spec (.of (truncPoly p N)) ⟶ Y)
+        (g : A →ₐ[F̄] truncPoly p N), Spec.map (CommRingCat.ofHom g.toRingHom) ≫ ρ = P →
         ∃ s ∈ S,
-          Spec.map (CommRingCat.ofHom ((truncPolyMap p (le_trans (Nat.le_mul_of_pos_left m
-              (Nat.succ_pos c)) hmN)).comp (wittZero p (truncPoly p N)))) ≫
-            (Additive.toMul (p • Q)).left =
+          Spec.map (CommRingCat.ofHom (truncPolyMap p (le_trans (Nat.le_mul_of_pos_left m
+              (Nat.succ_pos c)) hmN))) ≫ P =
           Spec.map (CommRingCat.ofHom (algebraMap F̄ (truncPoly p m))) ≫ s := by
   classical
-  obtain ⟨A, _, _, _, ρ, hρ⟩ := firstJet_finite p 𝒥 z hp hk hg 𝒢 θ
-  let s₀ : Spec (.of F̄) ⟶ 𝒢.jac.sch.left :=
-    (Additive.toMul (0 : 𝒢.jac.PointOf (WittVector.constantCoeff.comp θ))).left
   have := Fintype.ofFinite (A →ₐ[F̄] F̄)
   refine ⟨insert s₀ (Finset.univ.image fun e : A →ₐ[F̄] F̄ ↦
     Spec.map (CommRingCat.ofHom e.toRingHom) ≫ ρ), Module.finrank F̄ A, ?_⟩
-  intro N m hmN Q hQ
+  intro N m hmN P g hg
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · have : Subsingleton (truncPoly p 0) := Ideal.Quotient.subsingleton_iff.2 (by simp)
     have : IsEmpty (Spec (.of (truncPoly p 0))) := inferInstanceAs (IsEmpty (PrimeSpectrum _))
     exact ⟨s₀, Finset.mem_insert_self _ _, isInitialOfIsEmpty.hom_ext _ _⟩
-  obtain ⟨g, hg⟩ := hρ N Q hQ
   have hN : N ≠ 0 := by nlinarith
   let ev : truncPoly p N →ₐ[F̄] F̄ := Ideal.Quotient.liftₐ _ (Polynomial.aeval (0 : F̄)) (by
     intro a ha
@@ -292,8 +278,39 @@ theorem firstJet (hp : p ≠ 2)
     exact h0
   refine ⟨Spec.map (CommRingCat.ofHom e.toRingHom) ≫ ρ,
     Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ (Finset.mem_univ e)), ?_⟩
-  rw [CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc, ← hg, ← Category.assoc,
+  rw [← hg, ← Category.assoc,
     ← Spec.map_comp, ← CommRingCat.ofHom_comp, key, CommRingCat.ofHom_comp, Spec.map_comp,
     Category.assoc]
+
+/-- **First jets, in the form used for Lemma 2.5** (`lem:firstjet`, draft §2 l.251–311). Let `p` be
+odd, `k/ℚ_p` finite unramified, `X/k` of genus `g ≥ 2` with good models `𝒳 → 𝒜` over `O_k`,
+and `θ : O_k → W(F̄_p)` a Witt lift. There are a finite set `S` of `F̄_p`-points of `𝒜` and
+`c` such that, whenever `(c + 1) m ≤ N`, the following holds. For `Q ∈ 𝒜(W₂(F̄_p[t]/(t^N)))` with
+`[p] Q` on `𝒳`, the image of `[p] Q` in `𝒜(F̄_p[t]/(t^m))` is the constant point of some `s ∈ S`.
+
+Proof in the draft: `jet(𝒳) → X₀` is a torsor under `F^* T_{X₀^{(p)}}` without sections, even on
+finite covers, so `jet(𝒳)` contains no complete curve. The image of `[p]` on `jet(𝒜)` is proper,
+so `jet(𝒳) ∩ [p] jet(𝒜)` is finite. -/
+theorem firstJet (hp : p ≠ 2)
+    (hk : ∀ x : k, x ≠ 0 → ∃ m : ℤ, ‖algebraMap k ℂ_[p] x‖ = (p : ℝ) ^ m)
+    (hg : 2 ≤ (ofTC 𝒥.J).dimNat) (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p])))
+    (θ : placeSubring p (algebraMap k ℂ_[p]) →+* WittVector p F̄) :
+    ∃ (S : Finset (Spec (.of F̄) ⟶ 𝒢.jac.sch.left)) (c : ℕ),
+      ∀ (N m : ℕ) (hmN : (c + 1) * m ≤ N) (Q : 𝒢.jac.PointOf (jetBase p θ N)),
+        (∃ x : Spec (.of (TruncatedWittVector p 2 (truncPoly p N))) ⟶ 𝒢.curve.sch.left,
+          x ≫ 𝒢.abel.left = (Additive.toMul (p • Q)).left) →
+        ∃ s ∈ S,
+          Spec.map (CommRingCat.ofHom ((truncPolyMap p (le_trans (Nat.le_mul_of_pos_left m
+              (Nat.succ_pos c)) hmN)).comp (wittZero p (truncPoly p N)))) ≫
+            (Additive.toMul (p • Q)).left =
+          Spec.map (CommRingCat.ofHom (algebraMap F̄ (truncPoly p m))) ≫ s := by
+  obtain ⟨A, _, _, _, ρ, hρ⟩ := firstJet_finite p 𝒥 z hp hk hg 𝒢 θ
+  let s₀ : Spec (.of F̄) ⟶ 𝒢.jac.sch.left :=
+    (Additive.toMul (0 : 𝒢.jac.PointOf (WittVector.constantCoeff.comp θ))).left
+  obtain ⟨S, c, hc⟩ := exists_constant_truncPoly p ρ s₀
+  refine ⟨S, c, fun N m hmN Q hQ ↦ ?_⟩
+  obtain ⟨g, hg⟩ := hρ N Q hQ
+  rw [CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc]
+  exact hc N m hmN _ g hg
 
 end SectionConjecture.LocalCover
