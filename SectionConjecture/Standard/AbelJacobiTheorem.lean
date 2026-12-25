@@ -5,6 +5,11 @@ import SectionConjecture.PartI.AbelKummer
 import SectionConjecture.PartI.AbelFactor
 import SectionConjecture.Foundations.AbelJacobiSystem
 import OAI.NumberTheory.Transcendence.Geo.Point.LocalYoneda
+import SectionConjecture.Standard.AbelJacobiComparison
+import SectionConjecture.Standard.RationalCurvePoints
+import SectionConjecture.Standard.DualRestriction
+import SectionConjecture.PartI.AbelTrace
+import SectionConjecture.PartI.AbelClass
 
 /-!
 # Abel's theorem and Jacobi inversion for a Jacobian
@@ -104,7 +109,50 @@ theorem isFunctionField_tensor (X : SmoothProjCurve K) (η : spec K E ⟶ X.toOv
 
 end SmoothProjCurve
 
-/-- **Standard result.** Abel's theorem and Jacobi inversion for the Jacobian. Let `𝒥` be a
+section AbelPrincipal
+
+variable {k F : Type} [Field k] [Field F] [Algebra k F]
+
+/-- An additive map commutes with sums over divisors. -/
+theorem map_abelSum {A B : Type*} [AddCommGroup A] [AddCommGroup B] (h : A →+ B)
+    (α : TauCeti.Place k F → A) (D : TauCeti.Divisor k F) :
+    h (abelSum α D) = abelSum (fun R ↦ h (α R)) D := by
+  induction D using Finsupp.induction_linear with
+  | zero => simp only [map_zero]
+  | add D E hD hE => simp only [map_add, hD, hE]
+  | single P n => rw [abelSum_single, abelSum_single, map_zsmul]
+
+open scoped CategoryTheory.MonObj
+
+/-- Abel's theorem for a morphism to an abelian variety. Take the trace of the
+generic value over a separating parameter and specialize its constant value at
+zero and infinity. -/
+theorem abelSum_abelValue_principal {E L : Type} [Field E] [Algebra K E] [Algebra K k]
+    [IsAlgClosed k] [Field L] [Algebra k L] [Algebra (k ⊗[K] E) L]
+    [IsScalarTower k (k ⊗[K] E) L] [IsFractionRing (k ⊗[K] E) L] {X : SmoothProjCurve K}
+    (J : TauCeti.AlgebraicGeometry.AbelianVariety K) (a : X.baseChange k ⟶ (J.baseChange k).toOver)
+    (ξ : spec K E ⟶ X.toOver) (hL : TauCeti.IsFunctionField k L) (f : Lˣ) :
+    abelSum (fun R ↦ abelValue (ofTC J) a (AlgHom.id K k) (tensorCentre ξ hL R))
+      (TauCeti.Divisor.principal hL f) = 0 := by
+  let A := ofTC (J.baseChange k)
+  let p : A.Point L := Additive.ofMul (tensorGenericPoint ξ ≫ a)
+  let β := fun R : TauCeti.Place k L ↦ (Additive.ofMul
+    (CartesianMonoidalCategory.toUnit (spec k k) ≫
+      X.rationalPointOfSpec (tensorCentre ξ hL R) ≫ a) : A.Point k)
+  have he := abelSum_principal_of_specializesAt hL A p β
+    (specializesAt_tensorCentre ξ hL A a) (ratFunc_points_constant A) f
+  let e := (baseChangeAbVarPointEquiv (E := k) (L := k) J).symm.toAddMonoidHom
+  have h := (map_abelSum e β (TauCeti.Divisor.principal hL f)).symm
+  simp only [abelValue_id_eq]
+  exact h.trans ((congrArg e he).trans (map_zero _))
+
+end AbelPrincipal
+
+open OAI.NumberTheory.Transcendence
+  OAI.NumberTheory.Transcendence.PeriodRelations.ModularPeriods
+  OAI.AlgebraicGeometry.FunctionFieldBSD in
+set_option maxHeartbeats 400000 in
+/-- Abel's theorem and Jacobi inversion for the Jacobian. Let `𝒥` be a
 Jacobian of a curve `X/K` (`JacobianData`), `η : Spec E → X` its generic point, `k/K`
 algebraically closed, and `L = Frac(k ⊗_K E)` the function field of `X_k`. The places of `L` are
 the points of `X(k)`, by their centres (`ConstantExtension.tensorCentre`). Let `α(R)` be the value
@@ -112,15 +160,12 @@ of the Abel–Jacobi map `𝒥.abelJacobi k y₀` at the centre of `R`, a point 
 `∑ n_R α(R)` over degree-zero divisors identify `Pic⁰(L)` with `J(k)`: they vanish on principal
 divisors, a degree-zero divisor with sum zero is principal, and every point of `J(k)` is such a sum.
 
-`(J_k, 𝒥.abelJacobi k y₀)` is the Albanese variety of `(X_k, y₀)` (`JacobianData.isAlbanese`), so
-it is isomorphic to `(Pic⁰_{X_k}, Q ↦ [Q - y₀])` (J. S. Milne, *Jacobian Varieties*, in
-*Arithmetic Geometry*, Springer, 1986, Proposition 6.1, with the map `f^P` of §2). On `k`-points
-the sum of a degree-zero divisor is its class in `Pic⁰(X_k) = J(k)` (Milne, §1–2).
-
-Search: not in Mathlib, TauCeti or openai/math. `SmoothProjCurve.exists_geometric_abel_classes`
-(`PartI/PointPicard.lean`) proves the two Jacobi statements in characteristic zero for the Picard
-variety it builds, not for a given `JacobianData`; `ConstantExtension.exists_centre_model`
-(`PartI/CentreModel.lean`) identifies the places of `L` with the prime divisors of `X_k`. -/
+For the classical comparison with the Picard variety see Milne, *Jacobian Varieties*,
+§2 and Proposition 6.1. Here vanishing on principal divisors follows from the trace.
+For the other two assertions, compare the given Albanese with the reduced Picard variety.
+The comparison is surjective since its image contains all point differences. This gives
+an isogeny by equality of dimensions. Division by an exponent of its kernel yields
+Jacobi inversion. -/
 theorem JacobianData.abel_jacobi {E k L : Type} [Field E] [Algebra K E] [Field k] [Algebra K k]
     [IsAlgClosed k] [Field L] [Algebra k L] [Algebra (k ⊗[K] E) L]
     [IsScalarTower k (k ⊗[K] E) L] [IsFractionRing (k ⊗[K] E) L] {X : SmoothProjCurve K}
@@ -133,7 +178,51 @@ theorem JacobianData.abel_jacobi {E k L : Type} [Field E] [Algebra K E] [Field k
       ∃ f : Lˣ, TauCeti.Divisor.principal hL f = D) ∧
     ∀ a : (ofTC 𝒥.J).Point k, ∃ D : TauCeti.Divisor k L,
       TauCeti.Divisor.degree D = 0 ∧ abelSum α D = a := by
-  sorry
+  let Y := X.baseChangeModel k
+  have : IsIntegral Y.toOver.left :=
+    GeometricallyIntegral.isIntegral_of_subsingleton Y.toOver.hom
+  have : AlgebraicGeometry.IsNoetherian Y.toOver.left := Y.toOver.hom.noetherian_dom
+  let reg (z : Y.toSFT.X) : IsRegularLocalRing (Y.toSFT.X.Os z) :=
+    (Y.toOver.hom.smoothAt z).isRegularLocalRing
+  have hd : Order.krullDim (X.sftBaseChange k).X = 1 := by
+    change Order.krullDim Y.toOver.left = 1
+    rw [← Scheme.topologicalKrullDim_eq]
+    exact Y.dim_eq_one
+  obtain ⟨e, t, he, ht, hy⟩ := exists_centre_model hL X η hflat hmono
+  have : IsIntegral (X.sftBaseChange k).X := inferInstanceAs (IsIntegral Y.toOver.left)
+  have : AlgebraicGeometry.IsNoetherian (X.sftBaseChange k).X :=
+    inferInstanceAs (AlgebraicGeometry.IsNoetherian Y.toOver.left)
+  obtain ⟨D, P, hp, hc, r, B, f, d, hd', hbound, u, hu⟩ :=
+    SmoothProjCurve.exists_picardSections_of_jacobian 𝒥 y₀ reg
+  let c := SFT.Cart.id (X.sftBaseChange k)
+  let s : (Sp k).pt k := ⟨𝟙 _⟩
+  obtain ⟨φ, hφ, hker, hsurj⟩ :=
+    SmoothProjCurve.geometric_divisor_classes (s := s) hL r hd c reg hd.le e t he ht
+  let α := fun R : TauCeti.Place k L ↦
+    abelValue (ofTC 𝒥.J) (𝒥.abelJacobi k y₀) (AlgHom.id K k) (tensorCentre η hL R)
+  let j := (r.onField c).comp d
+  have hj : Function.Injective j := (r.onField_injective c).comp hd'
+  have hval (R : TauCeti.Place k L) : j (f (α R)) = φ (Finsupp.single R 1) - u := by
+    rw [hφ]
+    exact hu _ (e R) (hy R)
+  refine ⟨abelSum_abelValue_principal 𝒥.J (𝒥.abelJacobi k y₀) η hL,
+    abelSum_classes_of_bounded_ker hL α f j hj φ u hval hker ?_ ?_⟩
+  · intro a
+    obtain ⟨E, hE, h⟩ := hsurj (Sec.toPt (d a))
+    refine ⟨E, hE, h.trans ?_⟩
+    change r.onField c (Sec.toPt.symm (Sec.toPt (d a))) = _
+    rw [AddEquiv.symm_apply_apply]
+    rfl
+  · intro hf
+    obtain ⟨n, hn, hker⟩ := hbound hf
+    refine ⟨n, ?_, hker⟩
+    intro x
+    let i := baseChangeAbVarPointEquiv (E := k) (L := k) 𝒥.J
+    obtain ⟨y, hy⟩ := Standard.nsmul_surjective (ofTC (𝒥.J.baseChange k))
+      (Nat.pos_of_ne_zero hn) (i x)
+    refine ⟨i.symm y, i.injective ?_⟩
+    rw [map_nsmul, AddEquiv.apply_symm_apply]
+    exact hy
 
 /-! ### The Galois action on Abel–Jacobi values -/
 
@@ -208,26 +297,6 @@ theorem baseChangeAbVarPointEquiv_symm_left (J : TauCeti.AlgebraicGeometry.Abeli
       (Additive.toMul x).left ≫ Limits.pullback.fst J.toOver.hom (SAV.spec K k).hom := by
   change 𝟙 _ ≫ ((Additive.toMul x).left ≫ Limits.pullback.fst J.toOver.hom (SAV.spec K k).hom) = _
   rw [Category.id_comp]
-
-/-- An Abel–Jacobi value along the identity is the image of the point `Spec k → X_k → J_k` of
-`J_k` in `J(k)`. -/
-theorem abelValue_id_eq (J : TauCeti.AlgebraicGeometry.AbelianVariety K)
-    (φ : X.baseChange k ⟶ (J.baseChange k).toOver) (w : SAV.spec K k ⟶ X.toOver) :
-    abelValue (ofTC J) φ (AlgHom.id K k) w =
-      (baseChangeAbVarPointEquiv (E := k) (L := k) J).symm
-        (Additive.ofMul (CartesianMonoidalCategory.toUnit (SAV.spec k k) ≫
-          X.rationalPointOfSpec w ≫ φ)) := by
-  apply Additive.toMul.injective
-  apply Over.OverMorphism.ext
-  have hu : (CartesianMonoidalCategory.toUnit (SAV.spec k k)).left = 𝟙 _ := by
-    simp [SAV.spec]
-  change baseChangePoint (AlgHom.id K k) w ≫ φ.left ≫
-      Limits.pullback.fst J.toOver.hom (SAV.spec K k).hom =
-    𝟙 _ ≫ (((CartesianMonoidalCategory.toUnit (SAV.spec k k)).left ≫
-      (X.rationalPointOfSpec w).left ≫ φ.left) ≫
-        Limits.pullback.fst J.toOver.hom (SAV.spec K k).hom)
-  rw [hu, SmoothProjCurve.rationalPointOfSpec_left, Category.id_comp, Category.id_comp]
-  exact (Category.assoc _ _ _).symm
 
 /-- The identification of the `k`-points of `J_k` with `J(k)` carries quotients to
 differences. -/
