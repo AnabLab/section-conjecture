@@ -6,6 +6,8 @@ import SectionConjecture.Foundations.AbVarBaseChange
 import SectionConjecture.Standard.AbelJacobiSystem
 import SectionConjecture.Standard.GeometricAbelianization
 import SectionConjecture.Standard.TateRank
+import SectionConjecture.Standard.JacobianGenus
+import SectionConjecture.Standard.InertiaRamification
 
 /-!
 # Degree, ramification and Jacobian of the covers `C_n`
@@ -45,8 +47,8 @@ theorem ramIndex_eq_one_of_le_fixedField [CharZero K] (hF : IsCurveFunctionField
     (hle : E ≤ fixedField (inertiaKernel K F)) :
     haveI := hF.isFunctionField
     haveI := hE.isFunctionField
-    ∀ Q : WeilCurves.FunctionField.Place K E, WeilCurves.FunctionField.ramIndex F Q = 1 := by
-  sorry
+    ∀ Q : WeilCurves.FunctionField.Place K E, WeilCurves.FunctionField.ramIndex F Q = 1 :=
+  ramIndex_eq_one_of_le_fixedField_inertiaKernel hF E hE hle
 
 /-- **Standard result.** The Jacobian of a smooth projective curve `X` with function field `E`
 has dimension the genus of `E`: here `J` is the abelian variety of a coherent Abel–Jacobi
@@ -57,8 +59,8 @@ J.-P. Serre, *Algebraic groups and class fields*, Springer, 1988, Chapter V, §1
 theorem dimNat_jacobian_eq_genus [CharZero K] {E : Type} [Field E] [Algebra K E]
     (hE : IsCurveFunctionField K E) (X : SmoothProjCurve K) (η : SAV.spec K E ⟶ X.toOver)
     (hη : Flat η.left ∧ Mono η.left) (𝒥 : X.AbelJacobiSystem) :
-    (ofTC 𝒥.J).dimNat = genus K E := by
-  sorry
+    (ofTC 𝒥.J).dimNat = genus K E :=
+  JacobianGenus.dimNat_eq_genus hE X η hη 𝒥
 
 /-- The Jacobian `J_X = IsCurveFunctionField.jacobian` of the curve `X` with function field
 `F/K` has dimension the genus `g` of `F/K`. It is Albanese for `X_F` with the generic point, as

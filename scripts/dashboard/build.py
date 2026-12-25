@@ -39,6 +39,10 @@ ATTENTION = ["main-broken", "statement", "math-issue", "infra", "question"]
 # Phase 2 proves the inputs that phase 1 assumes. Its goals live here, and their issues are
 # labelled area:phase-2 (scripts/sync-issues.py). They never count toward phase 1.
 PHASE2_DIR, PHASE2_NS, PHASE2_LABEL = "SectionConjecture/Phase2/", "SectionConjecture.Phase2.", "area:phase-2"
+# The inputs that phase 2 proves, each with the module that proves it (blueprint/Phase2.md).
+# A phase-2 goal leads to an input if that module imports its file, even indirectly.
+PHASE2_INPUTS = [("The p-adic section conjecture", "SectionConjecture.Phase2.PAdicSection"),
+                 ("Abelian Zilber–Pink", "SectionConjecture.Phase2.AbelianZP")]
 
 
 # ---------------------------------------------------------------- collecting
@@ -257,7 +261,7 @@ def collect_release(attempts=4):
     kinds = {}
     for line in decls.splitlines():
         parts = line.split("\t")
-        if len(parts) == 4:
+        if len(parts) >= 4:
             kinds[parts[1]] = kinds.get(parts[1], 0) + 1
     return {"goals": goals, "sha": sha, "kinds": kinds}
 
@@ -321,10 +325,11 @@ def module_phases():
         return seen
 
     if "SectionConjecture.Statement" not in imports:
-        return {"main": [], "phase2_only": []}
+        return {"main": [], "phase2_only": [], "inputs": {}}
     main = closure(["SectionConjecture.Statement"])
     phase2 = closure([m for m in imports if m.startswith(PHASE2_NS)])
-    return {"main": sorted(main), "phase2_only": sorted(phase2 - main)}
+    inputs = {root: sorted((closure([root]) & phase2) - main) for _, root in PHASE2_INPUTS if root in imports}
+    return {"main": sorted(main), "phase2_only": sorted(phase2 - main), "inputs": inputs}
 
 
 def doc_text(raw):
@@ -755,7 +760,9 @@ def render(data):
                      "prs": pr_for_goal.get(g["name"], [])})
     rows.sort(key=lambda r: ("priority" not in r["labels"], r["area"], r["g"]["file"], r["g"]["line"]))
     all_rows = rows
-    mods = {k: frozenset(v) for k, v in ((data.get("code") or {}).get("modules") or {}).items()}
+    mod_data = (data.get("code") or {}).get("modules") or {}
+    mods = {k: frozenset(v) for k, v in mod_data.items() if isinstance(v, list)}
+    input_mods = {root: frozenset(v) for root, v in (mod_data.get("inputs") or {}).items()}
     for r in rows:
         if is_phase2(r["g"]["file"], r["g"]["name"], r["labels"], mods):
             r["area"] = PHASE2_LABEL
@@ -1057,15 +1064,38 @@ def render(data):
 
     phase2_doc = (f' (<a href="{GH}/blob/main/blueprint/Phase2.md">blueprint/Phase2.md</a>)'
                   if os.path.exists(os.path.join(ROOT, "blueprint", "Phase2.md")) else "")
+    # phase 2, grouped by the input each goal leads to (the module proving it imports the file)
+    def input_of(path):
+        module = (path or "").removesuffix(".lean").replace("/", ".")
+        hits = [label for label, root in PHASE2_INPUTS if module in input_mods.get(root, ())]
+        return hits[0] if len(hits) == 1 else "Used by both inputs" if hits else "Not used by either input yet"
+
+    groups2 = []
+    if input_mods:
+        order = [label for label, root in PHASE2_INPUTS if root in input_mods]
+        order += ["Used by both inputs", "Not used by either input yet"]
+        for i, label in enumerate(order):
+            grows = [r for r in rows2 if input_of(r["g"]["file"]) == label]
+            gclosed = sum(1 for t in tasks2 if t["state"] == "CLOSED" and input_of(t["file"]) == label)
+            if not grows and (label not in dict(PHASE2_INPUTS) or not gclosed):
+                continue
+            gclaimed = counts(grows)[0]
+            glarge = sum("needs-decomposition" in r["labels"] for r in grows)
+            summary = (f'{len(grows)} open, {gclaimed} claimed, {glarge} large; {gclosed} closed so far.'
+                       if grows else f'No open goals; {gclosed} closed.')
+            groups2.append(f'<h3 style="margin-top:14px">{esc(label)}</h3><p class="sub">{summary}</p>'
+                           + goal_table(grows, f"goals2-{i}", ""))
     phase2_html = (
         f'<section class="card" style="margin-top:14px"><h2>Phase 2: proofs of the inputs ({len(rows2)} open)</h2>'
         f'<p class="sub">Phase 1 assumes the inputs listed under "What the final theorem assumes". Phase 2 proves '
         f'them{phase2_doc}. Its goals are those in <code>SectionConjecture/Phase2/</code> and in files that only '
         f'phase 2 uses, such as standard results it needs. They do not count toward phase 1, whose goals come '
-        f'first. {n2_closed} closed so far.</p>'
+        f'first. {n2_closed} closed so far.'
+        + (' Below, each goal is listed under the input whose proof imports its file.' if groups2 else '') + '</p>'
         + segbar([("claimed", n2_claimed, "s1"), ("available", n2_available, "s3"),
                   ("reserved", n2_reserved, "s7")], len(rows2))
-        + goal_table(rows2, "goals2", '<p class="muted">No phase-2 goals on main yet.</p>') + '</section>'
+        + ("".join(groups2) if groups2 else
+           goal_table(rows2, "goals2", '<p class="muted">No phase-2 goals on main yet.</p>')) + '</section>'
     ) if rows2 or tasks2 else ""
 
     # areas

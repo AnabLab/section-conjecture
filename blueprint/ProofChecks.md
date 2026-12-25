@@ -1,0 +1,147 @@
+# Mathematical checks for the formalization
+
+These notes explain individual steps of [Sections, covers and abelian logarithms](../manuscript/traced.tex). Each one gives the hypotheses used, the deduction and the limits of the conclusion. The file links point to Lean definitions or results relevant to that step. A link alone says nothing about whether a proof is complete.
+
+For the complete chain of implications, start with [the assembly check](Proof-Assembly.md). For a single proof obligation, find the relevant section below. For Theorem 5.1, read the local estimate before the global argument. For Theorem 19.1, start with the order of selection, then trace the marked points and the local identifications it needs.
+
+## Questions and sources
+
+### §2 · [Why large differents control torsion and bounded differents give finitely many jets](Proof-IntegralNorms.md)
+
+[intnorms](../manuscript/intnorms.tex)
+
+[`LargeDifferent`](../SectionConjecture/PartI/LargeDifferent.lean) · [`FirstJets`](../SectionConjecture/PartI/FirstJets.lean) · [`UniformTrace`](../SectionConjecture/PartI/UniformTrace.lean)
+
+### §§3–4 · [How the local error and the lower rank depend on the two levels](Proof-LocalTower.md)
+
+[metrodisks](../manuscript/metrodisks.tex) · [splitlocal](../manuscript/splitlocal.tex) · [layer](../manuscript/layer.tex)
+
+[`MetroRed`](../SectionConjecture/PartI/MetroRed.lean) · [`SplitNorm`](../SectionConjecture/PartI/SplitNorm.lean) · [`SplitRank`](../SectionConjecture/PartI/SplitRank.lean)
+
+### §5 · [How many classes at a finite level come from integral classes on the tower?](Proof-CohomologySpecialization.md)
+
+[splitglobal](../manuscript/splitglobal.tex)
+
+[Approximation](../SectionConjecture/PartI/Approximation.lean) · [CohomologySpecialization](../SectionConjecture/PartI/CohomologySpecialization.lean) · [UniformIwasawa](../SectionConjecture/Standard/UniformIwasawa.lean) · [UniformQuotientRank](../SectionConjecture/PartI/UniformQuotientRank.lean)
+
+### §5 · [How one regular pairing gives growth at every sufficiently large new level](Proof-GlobalTower.md)
+
+[splitglobal](../manuscript/splitglobal.tex)
+
+[`Approximation`](../SectionConjecture/PartI/Approximation.lean) · [`RegularPairingApprox`](../SectionConjecture/PartI/RegularPairingApprox.lean) · [`MetroTowerProof`](../SectionConjecture/PartI/MetroTowerProof.lean)
+
+### §§6–9 · [Where (L) enters and how the local points give one global conjugator](Proof-LogToPoint.md)
+
+[exactintro](../manuscript/exactintro.tex) · [cuttest](../manuscript/cuttest.tex) · [layerfinite](../manuscript/layerfinite.tex) · [cutjoint](../manuscript/cutjoint.tex) · [genapp](../manuscript/genapp.tex)
+
+[`Omit`](../SectionConjecture/PartI/Omit.lean) · [`OmissionLevel`](../SectionConjecture/PartI/OmissionLevel.lean) · [`Main`](../SectionConjecture/PartI/Main.lean) · [`Statement`](../SectionConjecture/Statement.lean)
+
+### §§10–12 · [How to keep one projection, one closed point and one jet dimension](Proof-DivisionPoints.md)
+
+[trperiod](../manuscript/trperiod.tex) · [fxgrid](../manuscript/fxgrid.tex)
+
+[`Kummer`](../SectionConjecture/LogBound/Kummer.lean) · [`Packets`](../SectionConjecture/LogBound/Packets.lean) · [`Codimension`](../SectionConjecture/LogBound/RationalJets/Codimension.lean)
+
+### §§13–14 · [Why the entire arc jet, the geometric spread and the matched coefficient flags work together](Proof-ArcFlags.md)
+
+[trperiod](../manuscript/trperiod.tex) · [relativepaths](../manuscript/relativepaths.tex) · [trmark](../manuscript/trmark.tex) · [fxgrid](../manuscript/fxgrid.tex)
+
+[`Pair`](../SectionConjecture/LogBound/JointPlan/Centres/Pair.lean) · [`Extension`](../SectionConjecture/LogBound/JointPlan/Centres/Extension.lean) · [`Hodge`](../SectionConjecture/LogBound/JointPlan/Centres/Hodge.lean)
+
+### §§16–17 and §19 · [Why the ten rank tests have a common kernel contribution and when inverse bounds are needed](Proof-RankTable.md)
+
+[poread](../manuscript/poread.tex) · [trrank](../manuscript/trrank.tex) · [fxeliminate](../manuscript/fxeliminate.tex) · [trmark](../manuscript/trmark.tex)
+
+[`Table`](../SectionConjecture/LogBound/RankTests/Table.lean) · [`Simultaneous`](../SectionConjecture/LogBound/JointPlan/Centres/Simultaneous.lean) · [`Markers`](../SectionConjecture/LogBound/JointPlan/Markers.lean) · [`Tables`](../SectionConjecture/LogBound/JointPlan/Tables.lean)
+
+### §§15–17 · [How the five comparisons, the common law and the translated tests force the numerical contradiction](Proof-Metric.md)
+
+[pometric](../manuscript/pometric.tex) · [poread](../manuscript/poread.tex) · [trrank](../manuscript/trrank.tex) · [trlist](../manuscript/trlist.tex)
+
+[`Comparison`](../SectionConjecture/LogBound/Comparison.lean) · [`RankTable`](../SectionConjecture/LogBound/RankTable.lean) · [`Numerical`](../SectionConjecture/LogBound/Numerical.lean) · [`Obstruction`](../SectionConjecture/LogBound/Obstruction.lean)
+
+### §§18, 21 and Appendix B · [How the scalar switches, shared roots and joint actions give the four receiver comparisons](Proof-ScalarJunction.md)
+
+[pocode](../manuscript/pocode.tex) · [fxgrid](../manuscript/fxgrid.tex) · [pojunction](../manuscript/pojunction.tex) · [pogate](../manuscript/pogate.tex) · [trlist](../manuscript/trlist.tex)
+
+[`Switch`](../SectionConjecture/LogBound/Coding/Switch.lean) · [`Denominator`](../SectionConjecture/LogBound/Coding/Denominator.lean) · [`Terminal`](../SectionConjecture/LogBound/ArcGates/Terminal.lean) · [`ActualGate`](../SectionConjecture/LogBound/EndpointFlags/ActualGate.lean)
+
+### §§14, 19–21 and Appendix C · [Why the split neighbourhood and the full-fibre matching work at all levels](Proof-MarkedFibres.md)
+
+[trperiod](../manuscript/trperiod.tex) · [trmark](../manuscript/trmark.tex) · [trlist](../manuscript/trlist.tex) · [trradius](../manuscript/trradius.tex) · [relativepaths](../manuscript/relativepaths.tex) · [basischange](../manuscript/basischange.tex) · [trwindow](../manuscript/trwindow.tex)
+
+[`Actual`](../SectionConjecture/LogBound/MarkedAgreement/Actual.lean) · [`Route`](../SectionConjecture/LogBound/MovingGates/Route.lean) · [`Receiver`](../SectionConjecture/LogBound/PadicMatch/Receiver.lean)
+
+### §§19–21 and Appendix A · [How to prepare one disk and one set of windows for all lifts and markings](Proof-ComplexWindow.md)
+
+[trwindow](../manuscript/trwindow.tex) · [arrayrot](../manuscript/arrayrot.tex) · [trcal](../manuscript/trcal.tex) · [fxstart](../manuscript/fxstart.tex)
+
+[`Charts`](../SectionConjecture/LogBound/BoundaryCosts/Charts.lean) · [`Recovery`](../SectionConjecture/LogBound/PhaseTests/Recovery.lean) · [`Replica`](../SectionConjecture/LogBound/PhaseTests/Replica.lean)
+
+### §22 · [Why the negative term admits a comparison on a fixed abelian variety](Proof-InternalTrace.md)
+
+[trmean](../manuscript/trmean.tex) · [flagpivot](../manuscript/flagpivot.tex) · [fulltracebody](../manuscript/fulltracebody.tex) · [trmark](../manuscript/trmark.tex)
+
+[`Row`](../SectionConjecture/LogBound/FullRows/Row.lean) · [`Family`](../SectionConjecture/LogBound/ScoredTrace/Family.lean) · [`Estimate`](../SectionConjecture/LogBound/Trace/Estimate.lean) · [`Fixed`](../SectionConjecture/LogBound/TraceRows/Fixed.lean)
+
+### §23 · [Which estimates survive conditioning, deeper evaluation and multiplication by the window count](Proof-RowEstimates.md)
+
+[trchoice](../manuscript/trchoice.tex) · [fxgrid](../manuscript/fxgrid.tex) · [trperiod](../manuscript/trperiod.tex) · [trsync](../manuscript/trsync.tex) · [resgrid](../manuscript/resgrid.tex)
+
+[`Rates`](../SectionConjecture/LogBound/PriceBounds/Rates.lean) · [`Pointwise`](../SectionConjecture/LogBound/PriceBounds/Pointwise.lean) · [`Arc`](../SectionConjecture/LogBound/RowMean/Arc.lean) · [`ReadingGates`](../SectionConjecture/LogBound/FullRows/ReadingGates.lean)
+
+### §23.8 and Appendix A · [Which data are fixed before the common arithmetic and geometric selection](Proof-Selection.md)
+
+[fxgrid](../manuscript/fxgrid.tex) · [trchoice](../manuscript/trchoice.tex) · [choiceorbit](../manuscript/choiceorbit.tex) · [trsync](../manuscript/trsync.tex) · [trcal](../manuscript/trcal.tex) · [resgrid](../manuscript/resgrid.tex)
+
+[`Inputs`](../SectionConjecture/LogBound/TorusSelection/Inputs.lean) · [`Existence`](../SectionConjecture/LogBound/JointInputs/Existence.lean) · [`Replica`](../SectionConjecture/LogBound/JointInputs/Replica.lean)
+
+### §§1 and 24 · [How the comparisons give (L) and how (L) enters the full point map](Proof-Assembly.md)
+
+[exactintro](../manuscript/exactintro.tex) · [trlist](../manuscript/trlist.tex) · [trchoice](../manuscript/trchoice.tex) · [trsync](../manuscript/trsync.tex) · [trend](../manuscript/trend.tex)
+
+[`Statement`](../SectionConjecture/LogBound/Statement.lean) · [`Main`](../SectionConjecture/LogBound/Main.lean) · [`Existence`](../SectionConjecture/LogBound/JointInputs/Existence.lean) · [`Main`](../SectionConjecture/PartI/Main.lean) · [`Pi1`](../SectionConjecture/Curves/Pi1.lean) · [`Statement`](../SectionConjecture/Statement.lean)
+
+### Formalization notes on §§14, 16, 20–23 · [How to match reading units, paired labels and exact scores](Proof-ReceiverUnits.md)
+
+[trmark](../manuscript/trmark.tex) · [trperiod](../manuscript/trperiod.tex) · [trwindow](../manuscript/trwindow.tex) · [trchoice](../manuscript/trchoice.tex) · [fxstart](../manuscript/fxstart.tex)
+
+[`Signal`](../SectionConjecture/LogBound/RaySizes/Signal.lean) · [`Pair`](../SectionConjecture/LogBound/JointPlan/Centres/Pair.lean) · [`Frame`](../SectionConjecture/LogBound/JointPlan/Centres/Frame.lean) · [`Leaf`](../SectionConjecture/LogBound/FullRows/Leaf.lean) · [`HubRoot`](../SectionConjecture/LogBound/FullRows/HubRoot.lean) · [`Scores`](../SectionConjecture/LogBound/PriceRows/Scores.lean) · [`Replica`](../SectionConjecture/LogBound/JointInputs/Replica.lean)
+
+### Formalization notes on §§20–23 · [Which geometric choices, marking lists and exact prices may vary with the scale](Proof-PrescribedRows.md)
+
+[trmark](../manuscript/trmark.tex) · [trwindow](../manuscript/trwindow.tex) · [trchoice](../manuscript/trchoice.tex) · [trsync](../manuscript/trsync.tex) · [fxstart](../manuscript/fxstart.tex)
+
+[`Basic`](../SectionConjecture/LogBound/MarkedCharts/Basic.lean) · [`Route`](../SectionConjecture/LogBound/MovingGates/Route.lean) · [`Uniform`](../SectionConjecture/LogBound/FullRows/Uniform.lean) · [`Interface`](../SectionConjecture/LogBound/FullRows/Interface.lean) · [`Price`](../SectionConjecture/LogBound/Output/Price.lean) · [`Trials`](../SectionConjecture/LogBound/MarkedCatalogue/Trials.lean) · [`Programs`](../SectionConjecture/LogBound/OperandTests/Programs.lean)
+
+### Formalization notes on §§12 and 20–23 · [Which embedding is fixed when the path vertices are chosen](Proof-GroundFields.md)
+
+[trperiod](../manuscript/trperiod.tex) · [trmark](../manuscript/trmark.tex) · [trmean](../manuscript/trmean.tex) · [trsync](../manuscript/trsync.tex)
+
+[Constants](../SectionConjecture/LogBound/MarkedCentres/Constants.lean) · [Receivers](../SectionConjecture/LogBound/MarkedCentres/Receivers.lean) · [Embedding](../SectionConjecture/LogBound/PeriodBoxes/Embedding.lean) · [Schedule](../SectionConjecture/LogBound/JointInputs/Schedule.lean)
+
+### Formalization notes on §§12–18 and 20 · [How early can the column counts and the band width be fixed?](Proof-Bands.md)
+
+[trperiod](../manuscript/trperiod.tex) · [trrank](../manuscript/trrank.tex) · [pocode](../manuscript/pocode.tex) · [fxgrid](../manuscript/fxgrid.tex)
+
+[Realizations](../SectionConjecture/LogBound/TorusSelection/Inputs.lean) · [Labels](../SectionConjecture/LogBound/Equations/Translation.lean) · [Family](../SectionConjecture/LogBound/MarkedWires/Family.lean) · [Fits](../SectionConjecture/LogBound/ScalarCopy/Depth.lean)
+
+### Formalization notes on §§20–23 · [Which two negative rows agree at the receiver?](Proof-InternalSpecialization.md)
+
+[trmark](../manuscript/trmark.tex) · [trmean](../manuscript/trmean.tex) · [trchoice](../manuscript/trchoice.tex)
+
+[Five](../SectionConjecture/LogBound/SignedSamples/Five.lean) · [Matched](../SectionConjecture/LogBound/Signed/Hub.lean) · [CompiledMarked](../SectionConjecture/LogBound/FullRows/CompiledMarked.lean) · [Slopes](../SectionConjecture/LogBound/PriceBounds/Slopes.lean)
+
+### Formalization notes on §§13, 20 and 23 · [Which series give the displacement at a marked lift?](Proof-Displacement.md)
+
+[trperiod](../manuscript/trperiod.tex) · [trmark](../manuscript/trmark.tex) · [trradius](../manuscript/trradius.tex) · [trchoice](../manuscript/trchoice.tex)
+
+[Coords](../SectionConjecture/LogBound/MarkedCharts/Coords.lean) · [Lit](../SectionConjecture/LogBound/MovingGates/Lit.lean) · [Subst](../SectionConjecture/LogBound/MovingGates/Substitute.lean) · [Fits](../SectionConjecture/LogBound/MovingGates/Substituted.lean)
+
+## Scope and conventions
+
+The line references use the frozen TeX sources. File names such as “trperiod 476–499” refer to the corresponding lines of [trperiod.tex](../manuscript/trperiod.tex). Consult the [errata](../manuscript/ERRATA.md) and [addendum](../manuscript/Addendum-Sections-covers-and-abelian-logarithms.tex) alongside the draft. In particular, the selection note distinguishes the estimate in Appendix A from the formulation in the addendum.
+
+The reports take the cited results of [OpenAI/math at the pinned revision](https://github.com/openai/math/tree/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints) as inputs and check how they are applied. The abbreviations [A], [M] and [S] refer to the preprints on adelic comparison, monodromy and periods, and the $p$-adic Schanuel conjecture. Standard results used in the manuscript retain their usual hypotheses. The notes do not settle any open Lean goal or certify the whole proof.
+
+For the dependency lists see [Part I](PartI.md), [the logarithm bound](LogBound.md), [the addendum index](Addendum.md) and [the reviews of the inputs](InputReviews.md).

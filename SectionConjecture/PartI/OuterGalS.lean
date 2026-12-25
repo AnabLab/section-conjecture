@@ -3,6 +3,8 @@ import SectionConjecture.PartI.AbelianCovers
 import SectionConjecture.PartI.HermiteMinkowski
 import SectionConjecture.PartI.CurveRestriction
 import SectionConjecture.AbelianVarieties.GoodReduction
+import SectionConjecture.Standard.InertiaSpecialization
+import SectionConjecture.Standard.SurfaceGroupRegular
 
 /-!
 # The descended extension `Π` of `G_{K,S}`
@@ -45,7 +47,29 @@ trivially on the rational first homology of the corresponding open subgroup, whi
 regular representation of the quotient. -/
 theorem center_geomProP_eq_bot [CharZero K] (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (p : ℕ) [Fact p.Prime] : Subgroup.center (GeomProP K F p) = ⊥ := by
-  sorry
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
+  refine (Subgroup.eq_bot_iff_forall _).mpr fun z hz => ?_
+  by_contra hz1
+  -- `Δ` is profinite, so some open normal subgroup `U` avoids `z`.
+  obtain ⟨U, hU⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one
+    (isOpen_compl_singleton (x := z)) (Set.mem_compl_singleton_iff.mpr (Ne.symm hz1))
+  -- The class of the central element `z` acts trivially on `U^ab`.
+  have hact (y : TopologicalAbelianization U.toSubgroup) :
+      (z : GeomProP K F p ⧸ U.toSubgroup) • y = y := by
+    induction y using QuotientGroup.induction_on with | H u => ?_
+    have hu : MulAut.conjNormal z u = u := Subtype.ext <| by
+      rw [MulAut.conjNormal_apply, ← Subgroup.mem_center_iff.mp hz u, mul_inv_cancel_right]
+    rw [TopologicalAbelianization.mk_smul_mk, hu]
+  -- But `U^ab` contains `2g - 2 > 0` copies of the regular representation of `Δ ⧸ U`.
+  obtain ⟨x, hx⟩ := Standard.exists_linearIndependent_smul_geomProP hF p U.toSubgroup
+    U.toOpenSubgroup.isOpen
+  obtain ⟨i⟩ : Nonempty (Fin (2 * genus K F - 2)) := ⟨⟨0, by omega⟩⟩
+  have heq : Additive.ofMul ((z : GeomProP K F p ⧸ U.toSubgroup) • x i) =
+      Additive.ofMul ((1 : GeomProP K F p ⧸ U.toSubgroup) • x i) := by
+    rw [hact, one_smul]
+  have h : (z : GeomProP K F p ⧸ U.toSubgroup) = 1 := congrArg Prod.snd <|
+    hx.injective (a₁ := (i, (z : GeomProP K F p ⧸ U.toSubgroup))) (a₂ := (i, 1)) heq
+  exact Set.mem_compl_singleton_iff.mp (hU ((QuotientGroup.eq_one_iff z).mp h)) rfl
 
 theorem surjective_pi1Res [CharZero K] (hF : IsCurveFunctionField K F) :
     Function.Surjective (pi1Res K F) := by
@@ -101,7 +125,26 @@ theorem outerGK_inertia [NumberField K] (hF : IsCurveFunctionField K F) (p : ℕ
     (hgood : X.HasGoodReduction (W.comap (algebraMap K (Kbar K F))))
     (τ : W.decompositionSubgroup K) (hτ : τ ∈ ValuationSubring.inertiaSubgroup K W) :
     outerGK hF p (τ : GK K F) = 1 := by
-  sorry
+  obtain ⟨r, -, hr⟩ :=
+    Standard.exists_retraction_inertiaPreimage hF p X ηX hflat hmono W hW hgood
+  obtain ⟨x, hx⟩ := surjective_pi1Res hF (τ : GK K F)
+  have hxD : x ∈ Standard.inertiaPreimage K F W := ⟨τ, hτ, hx.symm⟩
+  obtain ⟨d, hd⟩ := geomProPMk_surjective K F p (r ⟨x, hxD⟩)
+  have hle := Standard.ker_pi1Res_le_inertiaPreimage (K := K) (F := F) W
+  -- `y = x d⁻¹` lifts `τ` and lies in the kernel of the retraction.
+  set y : Standard.inertiaPreimage K F W := ⟨x, hxD⟩ * (Subgroup.inclusion hle d)⁻¹
+  have hry : r y = 1 := by simp [y, hr, hd]
+  have hy : pi1Res K F (y : Pi1 K F) = τ := by simp [y, hx, MonoidHom.mem_ker.mp d.2]
+  have hconj : conjAut K F p (y : Pi1 K F) = 1 := by
+    ext z
+    obtain ⟨e, rfl⟩ := geomProPMk_surjective K F p z
+    rw [conjAut_mk, ContinuousAut.one_apply, ← hr, ← hr]
+    have : Subgroup.inclusion hle (conjGeom K F y e) =
+        y * Subgroup.inclusion hle e * y⁻¹ := Subtype.ext rfl
+    rw [this, map_mul, map_mul, map_inv, hry]
+    simp
+  rw [← hy, outerGK_pi1Res]
+  simp [outerPi1, hconj]
 
 /-- The inertia groups outside `S` act on `Δ` by inner automorphisms, when `p ∈ S` and `X` has
 good reduction at the places whose residue characteristic is not in `S`. -/

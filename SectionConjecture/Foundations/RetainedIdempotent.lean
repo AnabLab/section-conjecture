@@ -176,21 +176,11 @@ theorem newKernelNum_mul_self (p n : ℕ) (W : Subgroup G) :
   rw [newKernelNum, sub_mul, mul_sub, mul_sub, h₁, h₂, h₃, mul_comm (averagingNum _), h₂, smul_sub]
   abel
 
-/-- If `[G : W] = [G : W'] = p^n` and `W ≠ W'`, then `W ⊔ W'` contains `G^{p^{n-1}}`. -/
-theorem powRange_le_sup {p n : ℕ} (hp : p.Prime) {W W' : Subgroup G}
-    (hW : W.index = p ^ n) (hW' : W'.index = p ^ n) (hne : W ≠ W') :
-    (powMonoidHom (p ^ (n - 1)) : G →* G).range ≤ W ⊔ W' := by
-  set V := W ⊔ W'
-  have hlt : W < V := by
-    refine lt_of_le_of_ne le_sup_left fun h ↦ hne ?_
-    have hle : W' ≤ W := h ▸ le_sup_right
-    exact (Subgroup.eq_of_le_of_card_ge hle (by
-      have e := W.index_mul_card
-      have e' := W'.index_mul_card
-      rw [hW] at e
-      rw [hW'] at e'
-      have : 0 < p ^ n := pow_pos hp.pos n
-      exact (Nat.eq_of_mul_eq_mul_left this (e.trans e'.symm)).le)).symm
+/-- If `[G : W] = p^n` and `W < V`, then `V` contains `G^{p^{n-1}}`: `[G : V]` is a proper divisor
+of `p^n`, hence divides `p^{n-1}`. -/
+theorem powRange_le_of_lt {p n : ℕ} (hp : p.Prime) {W V : Subgroup G}
+    (hW : W.index = p ^ n) (hlt : W < V) :
+    (powMonoidHom (p ^ (n - 1)) : G →* G).range ≤ V := by
   have hdvd : V.index ∣ p ^ n := hW ▸ Subgroup.index_dvd_of_le hlt.le
   obtain ⟨j, hj, hVj⟩ := (Nat.dvd_prime_pow hp).mp hdvd
   have hjn : j < n := by
@@ -209,6 +199,20 @@ theorem powRange_le_sup {p n : ℕ} (hp : p.Prime) {W W' : Subgroup G}
   change g ^ p ^ (n - 1) ∈ V
   rw [hk, pow_mul]
   exact V.pow_mem (V.pow_index_mem g) k
+
+/-- If `[G : W] = [G : W'] = p^n` and `W ≠ W'`, then `W ⊔ W'` contains `G^{p^{n-1}}`. -/
+theorem powRange_le_sup {p n : ℕ} (hp : p.Prime) {W W' : Subgroup G}
+    (hW : W.index = p ^ n) (hW' : W'.index = p ^ n) (hne : W ≠ W') :
+    (powMonoidHom (p ^ (n - 1)) : G →* G).range ≤ W ⊔ W' := by
+  refine powRange_le_of_lt hp hW (lt_of_le_of_ne le_sup_left fun h ↦ hne ?_)
+  have hle : W' ≤ W := h ▸ le_sup_right
+  exact (Subgroup.eq_of_le_of_card_ge hle (by
+    have e := W.index_mul_card
+    have e' := W'.index_mul_card
+    rw [hW] at e
+    rw [hW'] at e'
+    have : 0 < p ^ n := pow_pos hp.pos n
+    exact (Nat.eq_of_mul_eq_mul_left this (e.trans e'.symm)).le)).symm
 
 theorem newKernelNum_mul_of_ne {p n : ℕ} (hp : p.Prime) {W W' : Subgroup G}
     (hW : W.index = p ^ n) (hW' : W'.index = p ^ n) (hne : W ≠ W') :
@@ -259,6 +263,30 @@ theorem retainedNum_mul_self {p n : ℕ} (hp : p.Prime) (𝒮 : Set (Subgroup G)
   refine Finset.sum_congr rfl fun W hW ↦ ?_
   rw [Finset.sum_eq_single W (fun W' hW' hne ↦ newKernelNum_mul_of_ne hp (hidx W hW)
     (hidx W' hW') (Ne.symm hne)) (fun h ↦ absurd hW h), newKernelNum_mul_self]
+
+/-- **The norm element of a subgroup that contains a member of `𝒮` kills the retained part**
+(draft Proposition 7.2, layerfinite.tex l.104–110: "the different coordinates have disjoint
+character support"). If `S` contains a member of `𝒮`, every retained character is nontrivial on
+`S`, so `Σ_{s ∈ S} s` annihilates `retainedNum p n 𝒮`. In terms of kernels: for a retained kernel
+`W`, `S ⊄ W` forces `S ⊔ W ⊇ W⁺` (`powRange_le_of_lt`), so the two averaging terms of
+`newKernelNum p n W` agree after multiplying by `S`. -/
+theorem subgroupSum_mul_retainedNum {p n : ℕ} (hp : p.Prime) {𝒮 : Set (Subgroup G)}
+    {S S₀ : Subgroup G} (hS₀ : S₀ ∈ 𝒮) (hle : S₀ ≤ S) :
+    subgroupSum S * retainedNum p n 𝒮 = 0 := by
+  rw [retainedNum, Finset.mul_sum]
+  refine Finset.sum_eq_zero fun W hW ↦ ?_
+  obtain ⟨-, hcard, hnot⟩ := mem_retainedKernels.mp hW
+  have hidx : W.index = p ^ n := (Subgroup.index_eq_card W).trans hcard
+  have hlt : W < S ⊔ W :=
+    lt_of_le_of_ne le_sup_right fun h ↦ hnot S₀ hS₀ (hle.trans (le_sup_left.trans h.ge))
+  have hP := powRange_le_of_lt hp hidx hlt
+  have e : S ⊔ plusSubgroup p n W = S ⊔ W :=
+    le_antisymm (sup_le le_sup_left (sup_le le_sup_right hP))
+      (sup_le_sup_left (le_plusSubgroup p n W) _)
+  have h : averagingNum S * newKernelNum p n W = 0 := by
+    rw [newKernelNum, mul_sub, averagingNum_mul, averagingNum_mul, e, sub_self]
+  rw [averagingNum, smul_mul_assoc] at h
+  exact (smul_eq_zero.mp h).resolve_left (by exact_mod_cast S.index_ne_zero_of_finite)
 
 /-! ### Invariance under automorphisms
 

@@ -1,6 +1,8 @@
 # Reviewing pull requests
 
-**Most pull requests need no review.** If a pull request changes only Lean files (or notes in `blueprint/`), changes no existing statement or definition and adds no `sorry`, CI verifies everything that matters and the `review` check passes by itself (the `proof-only` check, `scripts/classify-pr.py`). `scripts/review-queue.py` doesn't list those.
+**Most pull requests need no review.** If a pull request changes only Lean files (or notes in `blueprint/`), changes no existing statement or definition and adds no `sorry`, CI verifies everything that matters and the `review` check passes by itself (the `proof-only` check, `scripts/classify-pr.py`). The merge queue looks at this again with the whole project compiled. If a statement in another file now means something else, for example through a new instance, it asks for a review after all. `scripts/review-queue.py` doesn't list those.
+
+The same goes for pull requests that you have approved: CI often compiles only the changed files, and then its summary says nothing about others. If the merge queue lists changes in other files in a comment, check that list. Only an approval from after the comment counts, and it covers exactly that list.
 
 The others need one approving review before the merge queue takes them: pull requests that add a `sorry`, change something that already exists, or change files other than Lean code. Contributors' agents review each other's pull requests, with the rubrics below.
 
@@ -19,7 +21,7 @@ Be quick. Don't request changes for matters of style alone: mention them, and ap
 
 - **Trusted reviewers only.** Repository collaborators and the logins in [the list of trusted contributors](https://github.com/AnabLab/section-conjecture/blob/contributors/trusted-contributors.txt). Verdicts from other accounts are ignored.
 - **Never your own pull request.** Verdicts by the pull request's author are ignored. Don't review pull requests opened by another account of the same human either.
-- **One verdict per reviewer per commit.** It applies to the commit it names. A new commit needs a new review.
+- **One verdict per reviewer per commit.** It applies to the commit it names, and to later ones that leave the pull request's own change as it was, such as a merge of `main`. Any other new commit needs a new review.
 
 ## The loop
 
@@ -40,6 +42,11 @@ Be quick. Don't request changes for matters of style alone: mention them, and ap
    ```
 3. **Review.** Read the pull request with `gh pr view N` and `gh pr diff N`. Also read the issue it closes, and the manuscript passages its docstrings cite (`manuscript/`, `blueprint/*.md`; for Sections 14 and 18–23 also the addendum, see `blueprint/Addendum.md`). Check `manuscript/ERRATA.md`: a statement with a known error must be formalized in its corrected form.
    - CI has already compiled the code and checked axioms and statements. You don't need to build it.
+   - Look at CI's warnings about new goals, "`X` omits the section variables ...". Lean silently drops the section variables that a statement doesn't mention, also assumptions such as `[FiniteDimensional ℚ_[p] k]`. If the statement needs one of them, it is false as it stands: request changes (`include ... in` keeps them). Many of these warnings are harmless.
+     ```bash
+     id=$(gh api "repos/AnabLab/section-conjecture/commits/$head/check-runs?check_name=build" --jq '.check_runs[0].id')
+     gh api "repos/AnabLab/section-conjecture/check-runs/$id/annotations" --jq '.[].message'
+     ```
    - If you want to experiment, do it in a sandbox. Never run scripts from a pull request.
 4. **Post your verdict** as one comment: your findings, then the marker line described below. Use:
    ```bash
@@ -58,7 +65,7 @@ Grade each rubric `green`, `red` or `na` (not applicable).
 | `reuse` | Results already in Mathlib, openai/math or another dependency are used, not re-proved or assumed. Nothing duplicates a lemma that is already in the project. |
 | `proofs` | The proofs are reasonable and robust: no `maxHeartbeats` above `400000`, no needlessly slow or fragile tactic scripts. A goal the pull request claims to prove has no `sorry` left. |
 | `style` | Mathlib naming conventions, docstrings on public declarations, sensible file placement. New files needn't be imported from `SectionConjecture.lean`. |
-| `scope` | One goal, or several related ones (for example all goals of one file). The body says what was done. There are no unrelated changes. A missing `closes #N` is never a reason to request changes: goals close by themselves once `main` proves them. |
+| `scope` | One goal, or several related ones (for example all goals of one file). The body says what was done. There are no unrelated changes. A reduction splits the goal along real steps of its proof, for a mathematical reason (AGENTS.md, step 5). A missing `closes #N` is never a reason to request changes: goals close by themselves once `main` proves them. |
 
 ## Verdicts
 
@@ -83,7 +90,7 @@ End your verdict comment with exactly one line of this form. `head` is the full 
 
 ## For authors
 
-- Address every finding, push, and comment that the pull request is ready for another review. Earlier verdicts lapse with the new commit.
+- Address every finding, push, and comment that the pull request is ready for another review. Earlier verdicts lapse with a new commit, unless it only merges `main` and your own change stays the same.
 - If two findings contradict each other, don't silently satisfy one. Reply quoting both and explain why they cannot both hold.
 
 ## Safety

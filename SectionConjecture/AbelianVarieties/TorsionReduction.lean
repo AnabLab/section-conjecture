@@ -24,17 +24,6 @@ open OAI.ArithmeticGeometry.OrdinaryLocus.Openness.Multiplication.Construction
 variable {k : Type} [Field k] {A : SAV.AbVar k} {O : ValuationSubring k} (𝒜 : A.GoodModel O)
   {Ω : Type} [Field Ω] [Algebra k Ω] {W : ValuationSubring Ω}
 
-/-- The generic fibre isomorphism and the base change adjunction identify the two
-descriptions of a generic point of the model. -/
-private theorem bijective_genericPoint :
-    Function.Bijective (𝒜.genericPoint (Ω := Ω)) := by
-  let a := Spec.map (CommRingCat.ofHom (algebraMap O k))
-  let i : specOver ((algebraMap k Ω).comp (algebraMap O k)) ≅
-      (Over.map a).obj (SAV.spec k Ω) :=
-    Over.isoMk (Iso.refl _) (Over.w (SAV.AbVar.GoodModel.specGeneric O Ω))
-  let adj := (Over.mapPullbackAdj a).homEquiv (SAV.spec k Ω) 𝒜.sch
-  exact (𝒜.generic.symm.homToEquiv.trans (adj.symm.trans i.homFromEquiv.symm)).bijective
-
 /-- Identify kernel points with a Tate module level, allowing an additive change of
 coordinates on the group of model points. -/
 private def torsionLevelEquiv {R : Type} [CommRing R] {f : O →+* R}
@@ -76,7 +65,7 @@ theorem finite_and_surjective_torsionReduction (p : ℕ) [Fact p.Prime] [IsAlgCl
       Function.Surjective (TateModule.levelMap (p := p) (𝒜.reduction hW) n) := by
   obtain ⟨hfin, hflat⟩ := torsionScheme_finite_flat 𝒜.sch (p ^ n)
     (pow_pos (Fact.out : p.Prime).pos n)
-  let g := AddEquiv.ofBijective _ (bijective_genericPoint 𝒜 (Ω := Ω))
+  let g := AddEquiv.ofBijective _ (𝒜.bijective_genericPoint (Ω := Ω))
   constructor
   · have := finite_fieldPoints_of_isFinite (torsionScheme 𝒜.sch (p ^ n))
       (Spec.map (CommRingCat.ofHom ((algebraMap k Ω).comp (algebraMap O k))))
