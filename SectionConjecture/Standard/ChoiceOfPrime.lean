@@ -8,6 +8,7 @@ import SectionConjecture.Standard.ConnectedEtale
 import SectionConjecture.Standard.CoverInvariants
 import SectionConjecture.Standard.CurveGoodReduction
 import SectionConjecture.Standard.FrobeniusTorsion
+import SectionConjecture.Standard.GoodReductionDual
 import SectionConjecture.Standard.GoodModelSpecialFibre
 import SectionConjecture.Standard.JacobianUnique
 import SectionConjecture.Standard.ModelMorphism
@@ -95,20 +96,6 @@ theorem _root_.SectionConjecture.SmoothProjCurve.HasGoodReduction.of_iso {k : Ty
     X'.HasGoodReduction O := by
   obtain ⟨𝒢⟩ := h
   exact ⟨{ sch := 𝒢.sch, generic := 𝒢.generic ≪≫ e }⟩
-
-/-- A good model of `J` is a good model of `J'`, through an isomorphism `J ≅ J'`. -/
-noncomputable def _root_.SAV.AbVar.GoodModel.ofTCIso {k : Type} [Field k] {O : ValuationSubring k}
-    {J J' : TauCeti.AlgebraicGeometry.AbelianVariety k} (𝒜 : (ofTC J).GoodModel O) (φ : J ≅ J') :
-    (ofTC J').GoodModel O where
-  sch := 𝒜.sch
-  generic := 𝒜.generic ≪≫ TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverFunctor.mapIso φ
-  isMonHom_generic := by
-    let g : (ofTC J).sch ⟶ (ofTC J').sch :=
-      TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom φ.hom
-    have : IsMonHom g :=
-      (inferInstance : IsMonHom (TauCeti.AlgebraicGeometry.AbelianVariety.Hom.toOverHom φ.hom))
-    change IsMonHom (𝒜.generic.hom ≫ g)
-    infer_instance
 
 /-! ### The steps of the draft's argument -/
 

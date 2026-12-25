@@ -67,7 +67,7 @@ theorem nsmul_surjective (A : AbVar k) {n : ℕ} (hn : 0 < n) :
 /-- Some multiple `n • z` of every point `z` of a closed subgroup lies in its identity
 component: the subgroup has finitely many irreducible components, and two multiples in one
 component differ by a point of the identity component. -/
-private theorem exists_nsmul_mem_identityComponent {G : AbVar k} {W : Set G.sch.left}
+theorem exists_nsmul_mem_identityComponent {G : AbVar k} {W : Set G.sch.left}
     (hW : IsClosed W) (h₀ : image (0 : G.Point k) ∈ W)
     (hsub : ∀ a b : G.Point k, image a ∈ W → image b ∈ W → image (a - b) ∈ W) :
     ∃ n : ℕ, 0 < n ∧ ∀ z : G.Point k, image z ∈ W →

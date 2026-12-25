@@ -3,6 +3,7 @@ import SectionConjecture.PartI.LocalCycloH2
 import SectionConjecture.PartI.GeomKernelFinite
 import SectionConjecture.Standard.GaloisLocalization
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
+import SectionConjecture.PartI.LocalPDOpenFinite
 
 /-!
 # Duality in the middle degree on an open subgroup of `Π_v`
@@ -23,7 +24,9 @@ Jacobian of the curve over `L` with geometric pro-`p` fundamental group `Δ_U`.
   the abelianization `Δ → Δ^ab = Δ`, and `Δ` is infinite.
 * `LinearMap.injective_of_filtration`: the linear algebra of "perfection follows from the
   filtration" (l.346).
-* `finiteDimensional_H2_twistOpen`, `finrank_H4_twistOpen` (`sorry`): the cohomology of `U`.
+* `finiteDimensional_H2_twistOpen`: `H²(U, ℚ_p(1))` is finite dimensional
+  (`LocalPDOpenFinite.lean`).
+* `finrank_H4_twistOpen` (`sorry`): `H⁴(U, ℚ_p(2))` is a line.
 * `finrank_H2_twistImage` (`sorry`): `H²(G_L, ℚ_p(1))` is a line (local invariant).
 * `exists_resGeomTwist_ne_zero`, `cup_inflTwist_ne_zero` (`sorry`): the outer pieces are lines
   and pair perfectly.
@@ -243,14 +246,18 @@ for `b ≥ 3`. In the Hochschild–Serre spectral sequence of `U → G_L` the te
 *Cohomology of Number Fields*, 2nd ed., Theorem 2.4.1 for the spectral sequence; J.-P. Serre,
 *Galois Cohomology*, Ch. II, §5.2, for the finiteness of local cohomology with finite
 coefficients; for `ℚ_p`-coefficients pass to the limit over `ℤ/p^n`, U. Jannsen, *Continuous
-étale cohomology*, Math. Ann. 280 (1988), 207–245, §2). Needs further decomposition. -/
+étale cohomology*, Math. Ann. 280 (1988), 207–245, §2).
+
+The proof here avoids the spectral sequence: `U` has finite `p`-primary cohomology, so
+`H²(U, ℤ_p(1))` is a finitely generated `ℤ_p`-module, and its image spans `H²(U, ℚ_p(1))`
+(`finiteDimensional_continuousCohomology_twist_localOuter`). -/
 theorem finiteDimensional_H2_twistOpen (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (hρ : Continuous ρ) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
     (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
       (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
     (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι))) :
-    FiniteDimensional ℚ_[p] (continuousCohomology 2 (twistOpen p π k ι φ U 1)) := by
-  sorry
+    FiniteDimensional ℚ_[p] (continuousCohomology 2 (twistOpen p π k ι φ U 1)) :=
+  finiteDimensional_continuousCohomology_twist_localOuter p π k ι φ ℓ hF hg hπ hφ U hU 1 2
 
 include ℓ in
 /-- **`H⁴(U, ℚ_p(2))` is a line** (draft §5, splitglobal.tex l.331–334, "Only bidegree `(2,2)`

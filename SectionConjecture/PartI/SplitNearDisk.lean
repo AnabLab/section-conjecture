@@ -1,6 +1,9 @@
 import SectionConjecture.PartI.SplitLocal
 import SectionConjecture.PartI.BoundedDifferent
 import SectionConjecture.Foundations.AbVarProduct
+import SectionConjecture.Foundations.IntSubringDVR
+import SectionConjecture.Standard.SplitPlace
+import SectionConjecture.PartI.SplitNear.DiskReduction
 
 /-!
 # The disk around an unramified point (#1377)
@@ -66,6 +69,162 @@ structure IsDiskEval {E : IntermediateField k ℂ_[p]} (e : diskRing p E →ₐ[
     ‖e ⟨f, mem_diskRing_of_mem_diskInt p hf⟩‖ ≤ 1
 
 end Disk
+
+section DiskIntegral
+
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]]
+
+/-- The coefficient inclusion from `O_E[[w]]` into the disk ring `R[1/p]`. -/
+def diskIntMap (E : IntermediateField k ℂ_[p]) : PowerSeries (intSubring p E) →+* diskRing p E :=
+  (PowerSeries.map (intSubring p E).subtype).codRestrict (diskRing p E).toSubring
+    fun f => mem_diskRing_of_mem_diskInt p ⟨f, rfl⟩
+
+variable {p}
+
+/-- Constant integral power series map to scalars on the disk. -/
+theorem diskIntMap_C {E : IntermediateField k ℂ_[p]} (x : intSubring p E) :
+    diskIntMap p E (PowerSeries.C x) = algebraMap E (diskRing p E) x.val := by
+  apply Subtype.ext
+  change PowerSeries.map (intSubring p E).subtype (PowerSeries.C x) = PowerSeries.C x.val
+  exact PowerSeries.map_C _ _
+
+/-- The parameter of the integral power series ring maps to the disk parameter. -/
+theorem diskIntMap_X (E : IntermediateField k ℂ_[p]) :
+    diskIntMap p E PowerSeries.X = diskParam p E := by
+  apply Subtype.ext
+  exact PowerSeries.map_X _
+
+/-- Disk evaluation carries integral power series to `O_{ℂ_p}`. -/
+def IsDiskEval.integralMap {E : IntermediateField k ℂ_[p]} {e : diskRing p E →ₐ[E] ℂ_[p]}
+    {c : ℂ_[p]} (he : IsDiskEval p e c) : PowerSeries (intSubring p E) →+* PadicComplexInt p :=
+  (e.toRingHom.comp (diskIntMap p E)).codRestrict (PadicComplexInt p).toSubring fun f => by
+    change e (diskIntMap p E f) ∈ PadicComplexInt p
+    apply CpExt.mem_padicComplexInt_iff.mpr
+    exact he.norm_le_one _ ⟨f, rfl⟩
+
+/-- The integral evaluation agrees with the disk evaluation in `ℂ_p`. -/
+theorem IsDiskEval.coe_integralMap {E : IntermediateField k ℂ_[p]}
+    {e : diskRing p E →ₐ[E] ℂ_[p]} {c : ℂ_[p]} (he : IsDiskEval p e c)
+    (f : PowerSeries (intSubring p E)) :
+    (he.integralMap f : ℂ_[p]) = e (diskIntMap p E f) := rfl
+
+private theorem padicComplexInt_mem_span_pow_of_norm_le {s : ℕ} {a : PadicComplexInt p}
+    (ha : ‖(a : ℂ_[p])‖ ≤ (p : ℝ) ^ (-(s : ℤ))) :
+    a ∈ Ideal.span {(p : PadicComplexInt p) ^ s} := by
+  have hp : (p : ℂ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+  have hnorm : ‖(p : ℂ_[p])‖ ^ s = (p : ℝ) ^ (-(s : ℤ)) := by
+    rw [CpExt.norm_natCast_p, zpow_neg, zpow_natCast, inv_pow]
+  have hb : (a : ℂ_[p]) / (p : ℂ_[p]) ^ s ∈ PadicComplexInt p := by
+    apply CpExt.mem_padicComplexInt_iff.mpr
+    rw [norm_div, norm_pow,
+      div_le_iff₀ (pow_pos (norm_pos_iff.mpr hp) s), one_mul, hnorm]
+    exact ha
+  refine Ideal.mem_span_singleton.mpr ⟨⟨_, hb⟩, Subtype.ext ?_⟩
+  change (a : ℂ_[p]) = (p : ℂ_[p]) ^ s * ((a : ℂ_[p]) / (p : ℂ_[p]) ^ s)
+  rw [mul_comm, div_mul_cancel₀ _ (pow_ne_zero _ hp)]
+
+/-- Evaluations at `c` and `0` agree modulo `p^s` when `‖c‖ ≤ p^{-s}` (draft §4 l.276–281). -/
+theorem IsDiskEval.integralMap_reduction_eq {E : IntermediateField k ℂ_[p]} {s : ℕ}
+    {c : ℂ_[p]} {e₀ e₁ : diskRing p E →ₐ[E] ℂ_[p]} (he₁ : IsDiskEval p e₁ c)
+    (he₀ : IsDiskEval p e₀ 0) (hc : ‖c‖ ≤ (p : ℝ) ^ (-(s : ℤ))) :
+    (Ideal.Quotient.mk (Ideal.span {(p : PadicComplexInt p) ^ s})).comp he₁.integralMap =
+      (Ideal.Quotient.mk (Ideal.span {(p : PadicComplexInt p) ^ s})).comp he₀.integralMap := by
+  let I := Ideal.span {(p : PadicComplexInt p) ^ s}
+  have h₁ : Ideal.Quotient.mk I (he₁.integralMap PowerSeries.X) = 0 := by
+    apply Ideal.Quotient.eq_zero_iff_mem.mpr
+    apply padicComplexInt_mem_span_pow_of_norm_le
+    rwa [he₁.coe_integralMap, diskIntMap_X, he₁.map_param]
+  have h₀ : Ideal.Quotient.mk I (he₀.integralMap PowerSeries.X) = 0 := by
+    have h : he₀.integralMap PowerSeries.X = 0 := by
+      apply Subtype.ext
+      rw [he₀.coe_integralMap, diskIntMap_X, he₀.map_param]
+      rfl
+    rw [h, map_zero]
+  apply RingHom.ext
+  intro f
+  change Ideal.Quotient.mk I (he₁.integralMap f) = Ideal.Quotient.mk I (he₀.integralMap f)
+  conv_lhs => rw [PowerSeries.eq_X_mul_shift_add_const f]
+  conv_rhs => rw [PowerSeries.eq_X_mul_shift_add_const f]
+  simp only [map_add, map_mul, h₁, h₀, zero_mul, zero_add]
+  congr 1
+  apply Subtype.ext
+  simp only [IsDiskEval.coe_integralMap, diskIntMap_C, AlgHom.commutes]
+
+end DiskIntegral
+
+section DiskFraction
+
+omit [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]]
+
+variable (E : IntermediateField k ℂ_[p])
+
+local notation "R" => PowerSeries (intSubring p E)
+local notation "S" => PowerSeries E
+
+private def integralSeriesFractionMap : FractionRing R →+* FractionRing S :=
+  IsFractionRing.lift
+    (g := (algebraMap S (FractionRing S)).comp (PowerSeries.map (intSubring p E).subtype))
+    ((IsFractionRing.injective S (FractionRing S)).comp
+      (PowerSeries.map_injective _ (intSubring p E).subtype_injective))
+
+private theorem integralSeriesFractionMap_algebraMap (f : R) :
+    integralSeriesFractionMap p E (algebraMap R (FractionRing R) f) =
+      algebraMap S (FractionRing S) (PowerSeries.map (intSubring p E).subtype f) :=
+  IsFractionRing.lift_algebraMap _ _
+
+private def diskFractionMapRange : diskRing p E →+* (integralSeriesFractionMap p E).fieldRange :=
+  ((algebraMap S (FractionRing S)).comp (diskRing p E).val.toRingHom).codRestrict
+    (integralSeriesFractionMap p E).fieldRange fun f => by
+      change algebraMap S (FractionRing S) f.val ∈ (integralSeriesFractionMap p E).fieldRange
+      have integral_mem (g : R) : algebraMap S (FractionRing S)
+          (PowerSeries.map (intSubring p E).subtype g) ∈ (integralSeriesFractionMap p E).fieldRange :=
+        ⟨algebraMap R (FractionRing R) g, integralSeriesFractionMap_algebraMap p E g⟩
+      let const : E →+* FractionRing S := (algebraMap S (FractionRing S)).comp PowerSeries.C
+      have const_mem (a : E) (ha : a ∈ intSubring p E) :
+          const a ∈ (integralSeriesFractionMap p E).fieldRange := by
+        simpa only [const, RingHom.comp_apply, PowerSeries.map_C, ValuationSubring.subtype_apply] using
+          integral_mem (PowerSeries.C (⟨a, ha⟩ : intSubring p E))
+      refine Algebra.adjoin_induction
+        (p := fun g _ => algebraMap S (FractionRing S) g ∈ (integralSeriesFractionMap p E).fieldRange)
+        ?_ ?_ ?_ ?_ f.property
+      · rintro _ ⟨g, rfl⟩
+        exact integral_mem g
+      · intro a
+        change const a ∈ (integralSeriesFractionMap p E).fieldRange
+        rcases (intSubring p E).mem_or_inv_mem a with ha | ha
+        · exact const_mem a ha
+        · have h := inv_mem (const_mem a⁻¹ ha)
+          simpa only [map_inv₀, inv_inv] using h
+      · intro f g _ _ hf hg
+        rw [map_add]
+        exact add_mem hf hg
+      · intro f g _ _ hf hg
+        rw [map_mul]
+        exact mul_mem hf hg
+
+/-- The bounded power series of the disk embed into the fraction field of `O_E[[w]]`. -/
+def diskToFractionRing : diskRing p E →+* FractionRing R :=
+  (integralSeriesFractionMap p E).rangeRestrictFieldEquiv.symm.toRingHom.comp
+    (diskFractionMapRange p E)
+
+/-- The disk embedding agrees with the canonical map on integral series. -/
+theorem diskToFractionRing_comp_diskIntMap :
+    (diskToFractionRing p E).comp (diskIntMap p E) = algebraMap R (FractionRing R) := by
+  apply RingHom.ext
+  intro f
+  apply (integralSeriesFractionMap p E).injective
+  change integralSeriesFractionMap p E ((integralSeriesFractionMap p E).rangeRestrictFieldEquiv.symm
+    (diskFractionMapRange p E (diskIntMap p E f))) = integralSeriesFractionMap p E
+      (algebraMap R (FractionRing R) f)
+  rw [RingHom.rangeRestrictFieldEquiv_apply_symm_apply, integralSeriesFractionMap_algebraMap]
+  rfl
+
+/-- The map from the disk ring to the fraction field of integral series is injective. -/
+theorem diskToFractionRing_injective : Function.Injective (diskToFractionRing p E) :=
+  (integralSeriesFractionMap p E).rangeRestrictFieldEquiv.symm.injective.comp <|
+    RingHom.injective_codRestrict.mpr ((IsFractionRing.injective S (FractionRing S)).comp Subtype.val_injective)
+
+end DiskFraction
 
 variable {X : SmoothProjCurve k} (𝒥 : X.AbelJacobiSystem) (z : X.Point k)
 
@@ -143,6 +302,38 @@ theorem exists_disk_lift (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k
       SAV.specMap (e₁.restrictScalars k) ≫ D' = SAV.specMap K'.val ≫ P ≫ qZ.π := by
   sorry
 
+/-! ### Regularity of the integral disk -/
+
+private theorem powerSeries_spanFinrank_maximalIdeal_le (O : Type) [CommRing O] [IsDomain O]
+    [IsDiscreteValuationRing O] : (IsLocalRing.maximalIdeal (PowerSeries O)).spanFinrank ≤ 2 := by
+  have hX : PowerSeries.X ∈ IsLocalRing.maximalIdeal (PowerSeries O) := by
+    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, PowerSeries.isUnit_iff_constantCoeff,
+      PowerSeries.constantCoeff_X]
+    exact not_isUnit_zero
+  have hO : (IsLocalRing.maximalIdeal O).spanFinrank = 1 := by
+    have h := IsRegularLocalRing.spanFinrank_maximalIdeal (R := O)
+    rw [IsDiscreteValuationRing.ringKrullDim_eq_one O] at h
+    exact_mod_cast h
+  have h := PowerSeries.spanFinrank_le_spanFinrank_map_constantCoeff_add_one_of_X_mem hX
+  rw [IsLocalRing.map_maximalIdeal_of_surjective _ PowerSeries.constantCoeff_surj, hO] at h
+  exact h
+
+/-- The formal disk over a discrete valuation ring has Krull dimension two. -/
+theorem powerSeries_dim (O : Type) [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] :
+    ringKrullDim (PowerSeries O) = 2 := by
+  refine le_antisymm ((ringKrullDim_le_spanFinrank_maximalIdeal (PowerSeries O)).trans ?_) ?_
+  · exact_mod_cast powerSeries_spanFinrank_maximalIdeal_le O
+  · simpa only [IsDiscreteValuationRing.ringKrullDim_eq_one O, one_add_one_eq_two] using
+      ringKrullDim_succ_le_ringKrullDim_powerseries (R := O)
+
+/-- A one-variable formal power series ring over a discrete valuation ring is regular local. -/
+theorem powerSeries_regularLocal (O : Type) [CommRing O] [IsDomain O]
+    [IsDiscreteValuationRing O] : IsRegularLocalRing (PowerSeries O) := by
+  apply IsRegularLocalRing.of_spanFinrank_maximalIdeal_le
+  rw [powerSeries_dim O]
+  exact_mod_cast powerSeries_spanFinrank_maximalIdeal_le O
+
+set_option maxHeartbeats 320000 in
 /-- **Maps from the disk to an abelian variety with good reduction** (draft §4 l.276–281). Let
 `B/k` be an abelian variety, `E'` finite with a good model `𝒜` of `B_{E'}` over `O_{E'}`, and
 `E ⊇ E'` finite. A point `y` of `B` over `R[1/p]`, `R = O_E[[w]]`, takes `w = 0` and `w = c`,
@@ -154,7 +345,8 @@ exceptional curves are rational and have constant image in the abelian special f
 graph closure over the normal surface `Spec R` is finite birational, hence trivial. The two
 evaluations agree on `R` modulo `c`, since `f = f(0) + w g` with `g ∈ R`.
 
-Needs further decomposition. -/
+Here the extension follows from Keller, Theorem 3.3, applied over the regular local
+ring `O_E[[w]]` (see `disk_reduction_sub`). -/
 theorem disk_reductionMod_eq {B : AbelianVariety k}
     (E' : IntermediateField k ℂ_[p]) (hE' : FiniteDimensional k E')
     (𝒜 : ((ofTC B).baseChange E').GoodModel (intSubring p E'))
@@ -167,6 +359,39 @@ theorem disk_reductionMod_eq {B : AbelianVariety k}
         ((Additive.ofMul (SAV.specMap (e₁.restrictScalars k) ≫ y) : (ofTC B).Point ℂ_[p]) -
           (Additive.ofMul (SAV.specMap (e₀.restrictScalars k) ≫ y) :
             (ofTC B).Point ℂ_[p]))) = 0 := by
-  sorry
+  -- The good model is given. Only the finiteness of the larger field enters the proof.
+  clear hE'
+  have : FiniteDimensional ℚ_[p] E := Module.Finite.trans k E
+  have : FiniteDimensional ℚ_[p] (E.restrictScalars ℚ_[p]) := ‹FiniteDimensional ℚ_[p] E›
+  have : IsDiscreteValuationRing (intSubring p E) := by
+    apply isDiscreteValuationRing_intSubring (p := p) _ (E.restrictScalars ℚ_[p])
+    intro a ha
+    rw [Standard.norm_algebraMap_padic]
+    exact ⟨_, Padic.norm_eq_zpow_neg_valuation ha⟩
+  have := powerSeries_regularLocal (intSubring p E)
+  let u := IntermediateField.inclusion hE'E
+  let : Algebra E' (diskRing p E) :=
+    ((algebraMap E (diskRing p E)).comp u.toRingHom).toAlgebra
+  have : IsScalarTower k E' (diskRing p E) := by
+    apply IsScalarTower.of_algebraMap_eq
+    intro a
+    change algebraMap k (diskRing p E) a = algebraMap E (diskRing p E) (u (algebraMap k E' a))
+    rw [u.commutes, ← IsScalarTower.algebraMap_apply]
+  let j : intSubring p E' →+* PowerSeries (intSubring p E) :=
+    PowerSeries.C.comp ((u.toRingHom.comp (intSubring p E').subtype).codRestrict
+      (intSubring p E).toSubring fun t ↦ t.property)
+  have hi : (diskIntMap p E).comp j =
+      (algebraMap E' (diskRing p E)).comp (algebraMap (intSubring p E') E') := by
+    apply RingHom.ext
+    intro a
+    exact diskIntMap_C (p := p) (E := E) ⟨u a.val, a.property⟩
+  let ev (e : diskRing p E →ₐ[E] ℂ_[p]) : diskRing p E →ₐ[E'] ℂ_[p] :=
+    { e.toRingHom with commutes' := fun a ↦ e.commutes (u a) }
+  exact disk_reduction_sub (ofTC B) 𝒜 (W := PadicComplexInt p) rfl
+    (Ideal.span {(p : PadicComplexInt p) ^ s}) _ hi
+    (diskToFractionRing p E) (diskToFractionRing_injective p E)
+    (diskToFractionRing_comp_diskIntMap p E) (Additive.ofMul y)
+    (ev e₀) (ev e₁) he₀.integralMap he₁.integralMap he₀.coe_integralMap he₁.coe_integralMap
+    (he₁.integralMap_reduction_eq he₀ hc)
 
 end SectionConjecture.SplitLocal
