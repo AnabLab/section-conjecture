@@ -1,0 +1,362 @@
+import SectionConjecture.Standard.RelativePicFunctor
+import SectionConjecture.Standard.ReducedCurvePicZero
+import OAI.NumberTheory.Transcendence.Geo.Proj.BaseChange
+
+/-!
+# An open chart of the relative `Pic⁰`
+
+This file splits piece (b) of `RelPic.exists_representsZero_of_h1_eq`, the open chart
+`RelPic.exists_isOpenChart` (proved in `RelativePicGluing.lean` from the pieces below), following
+S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990 (BLR), §9.3, pp. 252–258.
+Let `X′` be the smooth locus of a curve `𝒳` over a discrete valuation ring `R` and
+`g = h¹(𝒪_{X_s})`. The chart is the open part `W` of the scheme `Div^g(X′/R)` of relative
+divisors `D` of degree `g` in `X′` where `h¹(𝒪(D)) = 0` and `𝒪(D − D₀)` is algebraically trivial
+on the fibres, for a fixed divisor `D₀` over `R`; the family on it is `𝒪(D − D₀)`, normalized
+along the section.
+
+Definitions:
+* `RelPic.smoothLocus 𝒳`: the open set where `𝒳 → S` is smooth (D1);
+* `RelPic.IsRelDivisor 𝒳 g i`: `i : Z → 𝒳 ×_S T` is a relative effective Cartier divisor of
+  degree `g` over `T` in the smooth locus (D2);
+* `RelPic.divLine 𝒳 hi`: its line bundle `𝒪(Z)` (D3);
+* `RelPic.IsUniversalDivisor 𝒳 g H 𝒟`: `H` represents relative divisors of degree `g`;
+* `RelPic.HasFibreH 𝒳 L t i n`: `h^i` of the family `L` on the fibre at `t` is `n`;
+* `RelPic.NeutralAt 𝒳 L t`: `L` is algebraically trivial on the geometric fibres at `t`.
+
+Pieces:
+* (b1) `RelPic.exists_isUniversalDivisor`: `Div^g(X′/R)` exists;
+* (b2) `RelPic.IsUniversalDivisor.smooth`: it is smooth over `R`;
+* (b3) `RelPic.isOpen_hasFibreH_one_zero` and `RelPic.IsRelDivisor.exists_iso_of_divLine_eq`:
+  semicontinuity, and cohomology and base change where `h¹ = 0`;
+* (b4) `RelPic.exists_isRelDivisor_locus`: where the zero scheme of a section is a relative
+  divisor in `X′`;
+* (b5) `RelPic.exists_isRelDivisor_hasFibreH`: a divisor `D₀` over `R` with `h¹(𝒪(D₀)) = 0`;
+* (b7) `ReducedCurve.algTrivial_iff`: algebraic triviality is multidegree `0`;
+* `RelPic.exists_neutralAt_locus`: the neutral locus is open;
+* (b8) `RelPic.exists_isOpenChart_of_isUniversalDivisor`: the chart.
+-/
+
+noncomputable section
+
+open CategoryTheory Limits AlgebraicGeometry OAI.NumberTheory.Transcendence
+open OAI.AlgebraicGeometry.FunctionFieldBSD
+
+namespace SectionConjecture.ReducedCurve
+
+variable {κ : Type} [Field κ] {X : SchFT κ} {V : Type} [Fintype V] {C : V → SmoothProjCurve κ}
+
+/-- **Standard result.** (Piece (b7) of `RelPic.exists_isOpenChart`.) Let `X` be a reduced
+connected proper curve over an algebraically closed field `κ`, with normalizations
+`ν_v : C_v → X` of its components, such that `h¹(𝒪_X) = Σ_v h¹(𝒪_{C_v})`. A line bundle `L` on `X`
+is algebraically trivial exactly when
+`ν_v^* L` has degree `0` for every `v`, that is, Euler characteristic equal to that of `𝒪_{C_v}`
+(Riemann–Roch on `C_v`).
+
+BLR §9.2, Corollary 13, p. 251: `Pic⁰_{X/κ}` consists of the elements of `Pic_{X/κ}` whose partial
+degree on each irreducible component of `X` is `0`.
+One direction: degrees are locally constant in connected flat families. The other:
+`Pic⁰_{X/κ}` is a connected scheme of finite type carrying a universal line bundle
+(as `X(κ) ≠ ∅`), which links `L` to `𝒪_X`. BLR state this without the hypothesis on `h¹`; under it,
+the statement also follows from two facts that section-worker states for #2231: a class with
+trivial pullbacks to all `C_v` is trivial, and an algebraically trivial class on one `C_v` lifts
+to an algebraically trivial class on `X` with trivial pullbacks to the other components.
+Searched Mathlib and openai/math: openai/math has `PicCore.AlgTrivial` and representability of
+`Pic⁰` for smooth curves (`PicCore.Picard.exists_rep`), but no multidegree criterion for singular
+curves. -/
+theorem algTrivial_iff [IsAlgClosed κ] [IsProper X.π] [IsReduced X.X] [ConnectedSpace X.X]
+    (hd : topologicalKrullDim X.X = 1) (ν : ∀ v, (C v).toSFT ⟶ X) (hν : IsNormalization ν)
+    (hh : h1 X = ∑ v, h1 (C v).toSFT) (L : X.X.Pic) :
+    PicCore.AlgTrivial X L ↔ ∀ v, ∃ M : (C v).toSFT.X.Line,
+      (C v).toSFT.X.pic M = (ν v).hom.picMap L ∧
+        ModSh.euler M.toMod (C v).toSFT.π = ModSh.euler (RingSh.free (C v).toSFT.X.𝒪 Unit)
+          (C v).toSFT.π := by
+  sorry
+
+end SectionConjecture.ReducedCurve
+
+namespace SectionConjecture.RelPic
+
+/-- The special fibre of `𝒳` over a local ring `R`, a scheme over the residue field. -/
+abbrev specialFibre {R : Type} [CommRing R] [IsLocalRing R] (𝒳 : SFT (Spec (.of R))) :
+    SchFT (IsLocalRing.ResidueField R) :=
+  𝒳.baseChange (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))
+
+/-- The generic fibre of `𝒳` over a domain `R`, a scheme over the fraction field. -/
+abbrev genericFibre {R : Type} [CommRing R] [IsDomain R] (𝒳 : SFT (Spec (.of R))) :
+    SchFT (FractionRing R) :=
+  𝒳.baseChange (Spec.map (CommRingCat.ofHom (algebraMap R (FractionRing R))))
+
+section Charts
+
+variable {S : Scheme.{0}} (𝒳 : SFT S) (s : SFT.base S ⟶ 𝒳)
+
+/-- An open subscheme `V ⊆ T` as a parameter scheme. -/
+abbrev restrictTo (T : Over S) (V : T.left.Opens) : Over S :=
+  Over.mk (V.ι ≫ T.hom)
+
+/-- The inclusion of an open subscheme `V ⊆ T` of parameter schemes. -/
+abbrev restrictToι (T : Over S) (V : T.left.Opens) : restrictTo T V ⟶ T :=
+  Over.homMk V.ι
+
+/-- The structure map `T → S` of a parameter scheme, as a map to the base. -/
+abbrev toBaseOver (T : Over S) : T ⟶ RelPic.over (SFT.base S) :=
+  Over.homMk T.hom (by simp)
+
+/-- **An open chart of the rigidified `Pic⁰`.** The family `Q` on `𝒳 ×_S W` is neutral and based,
+and the map `W → Pic⁰` it classifies is an open immersion of functors: two maps to `W` with the
+same pullback of `Q` agree, and for every neutral based family `L` on `𝒳 ×_S T` there is an open
+`V ⊆ T` such that a map `f : T' → T` factors through `V` exactly when the pullback of `L` to `T'`
+comes from `W`. -/
+structure IsOpenChart (W : SFT S) (Q : Lines 𝒳 (RelPic.over W)) : Prop where
+  neutral : Neutral 𝒳 Q
+  based : Based 𝒳 s Q
+  injective {T : Over S} (g g' : T ⟶ RelPic.over W) :
+    specializeLine 𝒳 g Q = specializeLine 𝒳 g' Q → g = g'
+  locus {T : Over S} (L : Lines 𝒳 T) : Neutral 𝒳 L → Based 𝒳 s L →
+    ∃ V : T.left.Opens, ∀ {T' : Over S} (f : T' ⟶ T),
+      (∃ g : T' ⟶ RelPic.over W, specializeLine 𝒳 g Q = specializeLine 𝒳 f L) ↔
+        Set.range f.left.base ⊆ (V : Set T.left)
+
+/-- **D1.** The smooth locus `X′` of `𝒳 → S`: the union of the opens on which the structure
+morphism is smooth. -/
+def smoothLocus : 𝒳.X.Opens :=
+  ⨆ (U : 𝒳.X.Opens) (_ : Smooth (U.ι ≫ 𝒳.π)), U
+
+/-- **D2.** `i : Z → 𝒳 ×_S T` is a relative effective Cartier divisor of degree `g` over `T`
+inside the smooth locus `X′` (BLR §9.3, p. 252; The Stacks Project, Tag 062T):
+* `cartier`: `Z` is cut out by a section `σ` of a line bundle `M` which is a non-zero-divisor
+  in every local ring, so `Z` is an effective Cartier divisor and `M ≅ 𝒪(Z)`;
+* `flat`, `finite`: `Z` is finite and flat over `T`;
+* `degree`: every fibre `Z_t` has length `g` over `κ(t)`, that is, `h⁰(𝒪_{Z_t}) = g`;
+* `le_smoothLocus`: `Z` lies in `X′ ×_S T`. -/
+structure IsRelDivisor (g : ℕ) {T : Over S} {Z : Scheme.{0}} (i : Z ⟶ pullback 𝒳.π T.hom) :
+    Prop where
+  cartier : ∃ (M : (pullback 𝒳.π T.hom).Line) (σ : (pullback 𝒳.π T.hom).Raw),
+    M.Reg σ ∧ (∀ x, IsRegular (σ x)) ∧ i.IsHypersurface σ
+  flat : Flat (i ≫ pullback.snd 𝒳.π T.hom)
+  finite : IsFinite (i ≫ pullback.snd 𝒳.π T.hom)
+  degree (t : T.left) :
+    (RingSh.free ((i ≫ pullback.snd 𝒳.π T.hom).fiber t).𝒪 Unit).h (k := T.left.residueField t)
+      ((i ≫ pullback.snd 𝒳.π T.hom).fiberToSpecResidueField t) 0 = g
+  le_smoothLocus (z : Z) : (i ≫ pullback.fst 𝒳.π T.hom).base z ∈ smoothLocus 𝒳
+
+/-- **D3.** The class of the line bundle `𝒪(Z)` of a relative divisor: the line bundle of its
+`cartier` field, which does not depend on the choice (`pic_eq_of_isHypersurface`). -/
+def divLine {g : ℕ} {T : Over S} {Z : Scheme.{0}} {i : Z ⟶ pullback 𝒳.π T.hom}
+    (hi : IsRelDivisor 𝒳 g i) : Lines 𝒳 T :=
+  (pullback 𝒳.π T.hom).pic hi.cartier.choose
+
+/-- The family `𝒪(D − D₀)` on `𝒳 ×_S T`, for a relative divisor `D` over `T` and a relative
+divisor `D₀` over `S`. -/
+def diffLine {g g₀ : ℕ} {T : Over S} {Z Z₀ : Scheme.{0}} {i : Z ⟶ pullback 𝒳.π T.hom}
+    {i₀ : Z₀ ⟶ pullback 𝒳.π (RelPic.over (SFT.base S)).hom} (hi : IsRelDivisor 𝒳 g i)
+    (hi₀ : IsRelDivisor 𝒳 g₀ i₀) : Lines 𝒳 T :=
+  divLine 𝒳 hi - specializeLine 𝒳 (toBaseOver T) (divLine 𝒳 hi₀)
+
+/-- `𝒟 ⊆ 𝒳 ×_S H` is a universal relative divisor of degree `g`: `H` represents the functor of
+relative divisors of degree `g` in `X′` (the scheme `Div^g_{X′/S}` of BLR §9.3), the pullback of
+`𝒟` along `f : T → H` being the relative divisor that `f` classifies. -/
+structure IsUniversalDivisor (g : ℕ) (H : SFT S) {Z : Scheme.{0}}
+    (𝒟 : Z ⟶ pullback 𝒳.π (RelPic.over H).hom) : Prop where
+  isRelDivisor : IsRelDivisor 𝒳 g 𝒟
+  universal {T : Over S} {Z' : Scheme.{0}} (i : Z' ⟶ pullback 𝒳.π T.hom) :
+    IsRelDivisor 𝒳 g i → ∃! f : T ⟶ RelPic.over H,
+      ∃ e : Z' ≅ pullback 𝒟 (changeParam 𝒳 f), e.hom ≫ pullback.snd _ _ = i
+
+/-- `h^i` of the family `L` on the fibre of `𝒳 ×_S T → T` at `t` is `n`, for one (equivalently
+every) line bundle in the class. -/
+def HasFibreH {T : Over S} (L : Lines 𝒳 T) (t : T.left) (i : ℤ) (n : ℕ) : Prop :=
+  ∃ M : ((pullback.snd 𝒳.π T.hom).fiber t).Line,
+    ((pullback.snd 𝒳.π T.hom).fiber t).pic M = ((pullback.snd 𝒳.π T.hom).fiberι t).picMap L ∧
+      ModSh.h (k := T.left.residueField t) M.toMod
+        ((pullback.snd 𝒳.π T.hom).fiberToSpecResidueField t) i = n
+
+/-- The family `L` is algebraically trivial on every geometric fibre over the point `t`. -/
+def NeutralAt {T : Over S} (L : Lines 𝒳 T) (t : T.left) : Prop :=
+  ∀ {K : Type} [Field K] [IsAlgClosed K] (i : Sp K ⟶ S) (x : Over.mk i ⟶ T),
+    t ∈ Set.range x.left.base → PicCore.AlgTrivial (𝒳.baseChange i) (specializeLine 𝒳 x L)
+
+end Charts
+
+variable {R : Type} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+  (𝒳 : SFT (Spec (.of R)))
+
+/-- **Standard result.** (Piece (b1) of `RelPic.exists_isOpenChart`.) Let `𝒳` be a projective
+flat curve over a discrete valuation ring `R` with geometrically connected and geometrically
+reduced fibres, smooth generic fibre and special fibre of dimension `1`. For every `g`, the
+relative divisors of degree `g` in the smooth locus `X′` are represented by an `R`-scheme of
+finite type `Div^g(X′/R)`.
+
+BLR §9.3, pp. 253–254, for a faithfully flat projective curve with reduced connected geometric
+fibres: `Hilb^g_{X′/R}` is an open subfunctor of `Div^g_{X′/R}` (BLR 8.2/6), equal to it here, and
+by Proposition 3 (SGA 4, Exp. XVII, 6.3.9) it is represented by the symmetric power
+`(X′/R)^{(g)}`, as `X′` is smooth and quasi-projective of relative dimension `1`. Alternatively: the
+Hilbert scheme `Hilb^g(𝒳/R)` exists (openai/math's `projective_hilbert_representation`, for the
+constant Hilbert polynomial `g`), and the families contained in `X′` form an open subscheme (the
+image of the closed set `Z ∖ X′_T` under the finite map `Z → T` is closed).
+Searched Mathlib and openai/math: openai/math has Hilbert schemes but no relative Cartier divisors
+and no symmetric powers over a base. This needs further decomposition. -/
+theorem exists_isUniversalDivisor [IsProjective 𝒳.π] [Flat 𝒳.π] [GeometricallyConnected 𝒳.π]
+    [GeometricallyReduced 𝒳.π] [Smooth (genericFibre 𝒳).π]
+    (hd : topologicalKrullDim (specialFibre 𝒳).X = 1) (g : ℕ) :
+    ∃ (H : SFT (Spec (.of R))) (Z : Scheme.{0}) (𝒟 : Z ⟶ pullback 𝒳.π (RelPic.over H).hom),
+      IsUniversalDivisor 𝒳 g H 𝒟 := by
+  sorry
+
+/-- **Standard result.** (Piece (b2) of `RelPic.exists_isOpenChart`.) Under the hypotheses of
+`RelPic.exists_isUniversalDivisor`, the scheme `Div^g(X′/R)` is smooth over `R`.
+
+BLR §9.3, p. 254: étale locally on `X′`, `(X′/R)^{(g)}` is the `g`-th symmetric power of
+`𝔸¹`, which is `𝔸^g` by the theorem on symmetric functions.
+Searched Mathlib and openai/math: neither has symmetric powers of a scheme over a base. -/
+theorem IsUniversalDivisor.smooth [IsProjective 𝒳.π] [Flat 𝒳.π] [GeometricallyConnected 𝒳.π]
+    [GeometricallyReduced 𝒳.π] [Smooth (genericFibre 𝒳).π]
+    (hd : topologicalKrullDim (specialFibre 𝒳).X = 1) {g : ℕ} {H : SFT (Spec (.of R))}
+    {Z : Scheme.{0}} {𝒟 : Z ⟶ pullback 𝒳.π (RelPic.over H).hom}
+    (h𝒟 : IsUniversalDivisor 𝒳 g H 𝒟) : Smooth H.π := by
+  sorry
+
+/-- (Piece (b3) of `RelPic.exists_isOpenChart`.) Semicontinuity: for a
+proper flat `𝒳` over a noetherian ring and a family of line bundles `L` on `𝒳 ×_R T`, the points
+`t` of `T` with `h¹(𝒳_t, L_t) = 0` form an open set.
+
+EGA III₂, 7.7.5 (I), states it for a noetherian `T`; for an arbitrary `T`,
+`𝒳 ×_R T → T` is of finite presentation and `L` descends to a noetherian `T₀` locally
+(EGA IV₃, 8.5.2 and 8.9.1).
+Searched Mathlib and openai/math: openai/math's `ModSh.FiberDim.baseChange` treats constant fibre
+dimension over a noetherian affine base; no semicontinuity statement. -/
+theorem isOpen_hasFibreH_one_zero {R : Type} [CommRing R] [IsNoetherianRing R]
+    (𝒳 : SFT (Spec (.of R))) [IsProper 𝒳.π] [Flat 𝒳.π] {T : Over (Spec (.of R))}
+    (L : Lines 𝒳 T) : IsOpen {t : T.left | HasFibreH 𝒳 L t 1 0} := by
+  sorry
+
+/-- (Piece (b3) of `RelPic.exists_isOpenChart`.) Cohomology and base change
+where `h¹ = 0`: let `D, D′` be relative divisors of degree `g` over `T` with
+`𝒪(D′) ≅ 𝒪(D) ⊗ f^* N` for a line bundle `N` on `T`, and suppose `h⁰(𝒪(D_t)) = 1` and
+`h¹(𝒪(D_t)) = 0` on every fibre. Then `D = D′`.
+
+Proof: by EGA III₂, 7.7.5 (II) and 7.7.10 (for an arbitrary `T` by EGA IV₃, 8.5.2 and 8.9.1),
+`f_* 𝒪(D)` is a line bundle whose formation commutes with base change. The canonical section of
+`𝒪(D)` vanishes on no fibre, so it trivializes `f_* 𝒪(D)`; likewise the canonical section of
+`𝒪(D′)` trivializes `f_* 𝒪(D) ⊗ N`. So the two sections differ by a unit on `T` and have the
+same zero scheme. Searched Mathlib and openai/math: openai/math's `ModSh.FiberDim.baseChange`
+gives the base change over a noetherian affine base. -/
+theorem IsRelDivisor.exists_iso_of_divLine_eq {R : Type} [CommRing R] [IsNoetherianRing R]
+    (𝒳 : SFT (Spec (.of R))) [IsProper 𝒳.π] [Flat 𝒳.π] {g : ℕ} {T : Over (Spec (.of R))}
+    {Z Z' : Scheme.{0}} {i : Z ⟶ pullback 𝒳.π T.hom} {j : Z' ⟶ pullback 𝒳.π T.hom}
+    (hi : IsRelDivisor 𝒳 g i) (hj : IsRelDivisor 𝒳 g j)
+    (h0 : ∀ t, HasFibreH 𝒳 (divLine 𝒳 hi) t 0 1) (h1 : ∀ t, HasFibreH 𝒳 (divLine 𝒳 hi) t 1 0)
+    (N : T.left.Pic) (hN : divLine 𝒳 hj = divLine 𝒳 hi + (pullback.snd 𝒳.π T.hom).picMap N) :
+    ∃ e : Z ≅ Z', e.hom ≫ j = i := by
+  sorry
+
+/-- (Piece (b4) of `RelPic.exists_isOpenChart`.) Under the hypotheses of
+`RelPic.exists_isUniversalDivisor`, let `σ` be a section of a line bundle `M` on `𝒳 ×_R T` with
+zero scheme `i : Z → 𝒳 ×_R T`. The points `t` of `T` over which `Z_t` is finite and contained in
+`X′` form an open set `V`, and over `V` the zero scheme is a relative divisor (of degree `g` if its
+fibres over `V` have length `g`).
+
+Openness: `Z → T` is proper, the fibre dimension is upper semicontinuous on `Z`
+(EGA IV₃, 13.1.3), and the image of the closed set `Z ∖ X′_T` is closed. Over `V`: the fibres
+`𝒳_t` are reduced curves, so `σ_t` vanishes on no component and is a non-zero-divisor; by the
+fibrewise criterion (The Stacks Project, Lemma 31.19.9, Tag 062Y) `Z` is a relative effective
+Cartier divisor, flat over `V`, and finite as it is proper with finite fibres.
+Searched Mathlib and openai/math: neither has relative effective Cartier divisors. -/
+theorem exists_isRelDivisor_locus [IsProjective 𝒳.π] [Flat 𝒳.π] [GeometricallyConnected 𝒳.π]
+    [GeometricallyReduced 𝒳.π] [Smooth (genericFibre 𝒳).π]
+    (hd : topologicalKrullDim (specialFibre 𝒳).X = 1) {T : Over (Spec (.of R))}
+    (M : (pullback 𝒳.π T.hom).Line) (σ : (pullback 𝒳.π T.hom).Raw) (hM : M.Reg σ)
+    {Z : Scheme.{0}} (i : Z ⟶ pullback 𝒳.π T.hom) (hi : i.IsHypersurface σ) :
+    ∃ V : T.left.Opens, (∀ t, t ∈ V ↔
+        IsFinite ((i ≫ pullback.snd 𝒳.π T.hom).fiberToSpecResidueField t) ∧
+          ∀ z, (i ≫ pullback.snd 𝒳.π T.hom).base z = t →
+            (i ≫ pullback.fst 𝒳.π T.hom).base z ∈ smoothLocus 𝒳) ∧
+      ∀ g : ℕ, (∀ t ∈ V, (RingSh.free ((i ≫ pullback.snd 𝒳.π T.hom).fiber t).𝒪 Unit).h
+          (k := T.left.residueField t)
+          ((i ≫ pullback.snd 𝒳.π T.hom).fiberToSpecResidueField t) 0 = g) →
+        IsRelDivisor 𝒳 g (pullback.snd i (changeParam 𝒳 (restrictToι T V))) := by
+  sorry
+
+/-- (Piece (b5) of `RelPic.exists_isOpenChart`.) Under the hypotheses of
+`RelPic.exists_isOpenChart` (a strictly henselian `R`, and `h¹(𝒪_{X_s}) = Σ_v h¹(𝒪_{C_v})`), there
+is a relative divisor `D₀` of degree `g = h¹(𝒪_{X_s})` over `R` with `h¹(𝒪(D₀)) = 0` on both
+fibres.
+
+Proof: choose `g_v = h¹(𝒪_{C_v})` general points of `C_v ∩ X′`, all distinct, so that
+`h¹(C_v, 𝒪(D_v)) = 0`. The hypothesis on `h¹` says that `H⁰(ν_* 𝒪) → H⁰(ν_* 𝒪 / 𝒪)` is onto; as
+the constants of each `C_v` are sections of `𝒪(D_v)`, `h¹(X_s, 𝒪(Σ_v D_v)) = 0`. Lift each point
+to a section of `X′` (Hensel's lemma, BLR 2.3/5; openai/math's `Hensel.smooth_strict_lift`); the
+sum of these disjoint sections is `D₀`. On the generic fibre `h¹ = 0` by semicontinuity
+(`RelPic.isOpen_hasFibreH_one_zero`). Compare BLR 9.3/4 and the proof of 9.3/5, pp. 255–257. -/
+theorem exists_isRelDivisor_hasFibreH [HenselianLocalRing R]
+    [IsAlgClosed (IsLocalRing.ResidueField R)] [IsProjective 𝒳.π] [Flat 𝒳.π]
+    [GeometricallyConnected 𝒳.π] [GeometricallyReduced 𝒳.π] [Smooth (genericFibre 𝒳).π]
+    (hd : topologicalKrullDim (specialFibre 𝒳).X = 1) {V : Type} [Fintype V]
+    {C : V → SmoothProjCurve (IsLocalRing.ResidueField R)} (ν : ∀ v, (C v).toSFT ⟶ specialFibre 𝒳)
+    (hν : ReducedCurve.IsNormalization ν)
+    (hh : ReducedCurve.h1 (specialFibre 𝒳) = ∑ v, ReducedCurve.h1 (C v).toSFT) :
+    ∃ (Z : Scheme.{0}) (i : Z ⟶ pullback 𝒳.π (RelPic.over (SFT.base (Spec (.of R)))).hom)
+      (hi : IsRelDivisor 𝒳 (ReducedCurve.h1 (specialFibre 𝒳)) i),
+      ∀ t, HasFibreH 𝒳 (divLine 𝒳 hi) t 1 0 := by
+  sorry
+
+/-- (Open neutral locus, for `RelPic.exists_isOpenChart`.) Under the hypotheses of
+`RelPic.exists_isUniversalDivisor`, with an algebraically closed residue field and
+`h¹(𝒪_{X_s}) = Σ_v h¹(𝒪_{C_v})` for the normalizations `ν_v : C_v → X_s` of the components, let
+`D` be a relative divisor of degree `g` over `T` and `D₀` one over `R`. The points of `T` where
+`𝒪(D − D₀)` is algebraically trivial on the geometric fibres form an open set.
+
+Proof (roed-math, #1937): over the generic point of `R` the degree is `0`, so `𝒪(D − D₀)` is
+algebraically trivial on the smooth connected fibres. Over the closed point, by
+`ReducedCurve.algTrivial_iff` it is trivial exactly when `D_t` and `D₀` have the same multidegree
+on the components of `X_s`. The components of `X′_s` are disjoint and open, so the multidegree
+is locally constant on `T_s`: the non-neutral points form a closed subset of `T_s`, hence of
+`T`. -/
+theorem exists_neutralAt_locus [IsAlgClosed (IsLocalRing.ResidueField R)] [IsProjective 𝒳.π]
+    [Flat 𝒳.π] [GeometricallyConnected 𝒳.π] [GeometricallyReduced 𝒳.π] [Smooth (genericFibre 𝒳).π]
+    (hd : topologicalKrullDim (specialFibre 𝒳).X = 1)
+    {V : Type} [Fintype V] {C : V → SmoothProjCurve (IsLocalRing.ResidueField R)}
+    (ν : ∀ v, (C v).toSFT ⟶ specialFibre 𝒳) (hν : ReducedCurve.IsNormalization ν)
+    (hh : ReducedCurve.h1 (specialFibre 𝒳) = ∑ v, ReducedCurve.h1 (C v).toSFT) {g : ℕ}
+    {T : Over (Spec (.of R))}
+    {Z Z₀ : Scheme.{0}} {i : Z ⟶ pullback 𝒳.π T.hom}
+    {i₀ : Z₀ ⟶ pullback 𝒳.π (RelPic.over (SFT.base (Spec (.of R)))).hom}
+    (hi : IsRelDivisor 𝒳 g i) (hi₀ : IsRelDivisor 𝒳 g i₀) :
+    ∃ V : T.left.Opens, ∀ t, t ∈ V ↔ NeutralAt 𝒳 (diffLine 𝒳 hi hi₀) t := by
+  sorry
+
+/-- (Piece (b8) of `RelPic.exists_isOpenChart`.) Under the hypotheses of
+`RelPic.exists_neutralAt_locus`, let `𝒟` be a universal relative divisor over a smooth
+`H = Div^g(X′/R)`, with `g = h¹(𝒪_{X_s})`, and `D₀` a relative divisor of degree `g` over `R` with
+`h¹(𝒪(D₀)) = 0` on both fibres. Let `W ⊆ H` be the open set of divisors `D` with `h¹(𝒪(D)) = 0`
+and `𝒪(D − D₀)` neutral. With the family `𝒪(D − D₀)` normalized along `s`, `W` is an open chart;
+it is smooth over `R` and, as `D₀` is a point of `W`, surjective onto `Spec R`.
+
+BLR 9.3/5 and 9.3/6, pp. 256–257. `W` is open by `RelPic.isOpen_hasFibreH_one_zero` and
+`RelPic.exists_neutralAt_locus`. On `W`, `h⁰(𝒪(D_t)) = 1` by Riemann–Roch, so two maps to `W` with
+the same pullback of the family agree by `RelPic.IsRelDivisor.exists_iso_of_divLine_eq` and the
+universality of `𝒟`. For a neutral based `L` on `𝒳 ×_R T`, the locus is where `L ⊗ 𝒪(D₀)` has
+`h¹ = 0`, so that its direct image is a line bundle compatible with base change, and where the
+zero scheme of the evaluation section is finite and lies in `X′`
+(`RelPic.exists_isRelDivisor_locus`). -/
+theorem exists_isOpenChart_of_isUniversalDivisor [IsAlgClosed (IsLocalRing.ResidueField R)]
+    [IsProjective 𝒳.π] [Flat 𝒳.π] [GeometricallyConnected 𝒳.π] [GeometricallyReduced 𝒳.π]
+    [Smooth (genericFibre 𝒳).π] (hd : topologicalKrullDim (specialFibre 𝒳).X = 1)
+    (s : SFT.base _ ⟶ 𝒳)
+    {V : Type} [Fintype V] {C : V → SmoothProjCurve (IsLocalRing.ResidueField R)}
+    (ν : ∀ v, (C v).toSFT ⟶ specialFibre 𝒳) (hν : ReducedCurve.IsNormalization ν)
+    (hh : ReducedCurve.h1 (specialFibre 𝒳) = ∑ v, ReducedCurve.h1 (C v).toSFT)
+    {H : SFT (Spec (.of R))} [Smooth H.π] {Z Z₀ : Scheme.{0}}
+    {𝒟 : Z ⟶ pullback 𝒳.π (RelPic.over H).hom}
+    (h𝒟 : IsUniversalDivisor 𝒳 (ReducedCurve.h1 (specialFibre 𝒳)) H 𝒟)
+    {i₀ : Z₀ ⟶ pullback 𝒳.π (RelPic.over (SFT.base (Spec (.of R)))).hom}
+    (hi₀ : IsRelDivisor 𝒳 (ReducedCurve.h1 (specialFibre 𝒳)) i₀)
+    (h1 : ∀ t, HasFibreH 𝒳 (divLine 𝒳 hi₀) t 1 0) :
+    ∃ (W : SFT (Spec (.of R))) (j : RelPic.over W ⟶ RelPic.over H), IsOpenImmersion j.left ∧
+      Set.range j.left.base = {t | HasFibreH 𝒳 (divLine 𝒳 h𝒟.isRelDivisor) t 1 0 ∧
+        NeutralAt 𝒳 (diffLine 𝒳 h𝒟.isRelDivisor hi₀) t} ∧
+      IsOpenChart 𝒳 s W (normalize 𝒳 s (specializeLine 𝒳 j (diffLine 𝒳 h𝒟.isRelDivisor hi₀))) ∧
+      Smooth W.π ∧ Surjective W.π := by
+  sorry
+
+end SectionConjecture.RelPic
