@@ -1,6 +1,7 @@
 import SectionConjecture.Foundations.AbelJacobiBaseChange
 import SectionConjecture.Foundations.CurveNormalModel
 import SectionConjecture.Standard.CurveCoverEtale
+import SectionConjecture.Standard.NormalModelReducedFibre
 
 /-!
 # Inputs for the base change of a normal model (N7 of the split of S1)
@@ -99,13 +100,18 @@ of `O` is a uniformizer of `v`, so the special fibre is reduced at `ξ` (`R₀`)
 hence `S₂`, and the special fibre is a Cartier divisor in it, so it is `S₁` and has no embedded
 points (the quotient of an `S₂` local ring by a nonzerodivisor is `S₁`). Reduced is `R₀` and
 `S₁`: The Stacks Project, Lemma 10.157.3 (Tag 031R). Unlike `NormalModel.isReduced_specialFibre`,
-this is the fibre over `κ(O)` itself, so no perfectness of `κ(O)` is needed. -/
+this is the fibre over `κ(O)` itself, so no perfectness of `κ(O)` is needed.
+
+Proof: from `NormalModel.isRadical_span_germ` and
+`isReduced_specialFibre_of_isRadical_span_germ`. -/
 theorem isReduced_fibre_residueField [IsDiscreteValuationRing O] (𝒳 : X.NormalModel O)
     (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left)
     (he : ∀ ξ, 𝒳.IsComponentPoint ξ → ∃ v, 𝒳.IsComponentValuation η v ξ ∧
       ∀ x : F, x ≠ 0 → ∃ c : K, v.valuation x = v.valuation (algebraMap K F c)) :
     IsReduced (𝒳.fibre (algebraMap O (ResidueField O))).X := by
-  sorry
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
+  exact isReduced_specialFibre_of_isRadical_span_germ 𝒳.sch.hom hϖ.maximalIdeal_eq
+    (isRadical_span_germ 𝒳 η he hϖ.maximalIdeal_eq)
 
 end SmoothProjCurve.NormalModel
 
