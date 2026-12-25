@@ -1,8 +1,10 @@
 import SectionConjecture.AbelianVarieties.GoodReduction
+import SectionConjecture.Standard.AbelRestriction
 import SectionConjecture.Standard.AlbaneseBridge
 import SectionConjecture.Standard.RelativePicFunctor
 import OAI.NumberTheory.Transcendence.AGp.Albanese
 import OAI.NumberTheory.Transcendence.MixedTate.AV.CoverageProper
+import OAI.NumberTheory.Transcendence.PeriodRelations.Proper.Curve.Marking
 import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.Lines
 import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.Neutral
 import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.Eval
@@ -23,7 +25,7 @@ statements from them.
 * `JacobianExistence.exists_picZero_abelianScheme` (standard result): a smooth proper curve with
   a section over a discrete valuation ring has a relative `Pic⁰`, an abelian scheme whose base
   change to every field represents the `Pic⁰` of the fibre, and an Abel map into it.
-* `JacobianExistence.existsUnique_comp_eq_of_abelFamily` (standard result): the Abel map
+* `JacobianExistence.existsUnique_comp_eq_of_abelFamily`: the Abel map
   `t ↦ [t − q]` of a curve into its `Pic⁰` is an Albanese map (Milne, Proposition 6.1).
 * `JacobianExistence.exists_isAlbanese_fibre`: hence every fibre of the relative `Pic⁰` is an
   abelian variety, and the Abel map translated by any rational point `x₀` is Albanese for `x₀`.
@@ -150,19 +152,35 @@ eds.), Springer 1986, Proposition 6.1, p. 185, for positive genus; there `f^P` i
 `Y ≅ ℙ¹`, and every map from `ℙ¹` to an abelian variety is constant (J. S. Milne, *Abelian
 Varieties* (v2.00, 2008), Proposition 3.9), so `f = 0` and `ψ = 0`.
 
-Searched Mathlib, TauCeti, openai/math and this repository. openai/math states the Albanese
-property `AGp.IsAlbanese` but proves it for no Picard scheme. This repository's
-`JacobianExistence.pointed_albanese` (`Standard/PointedAlbanese.lean`) gives the Albanese
-property of the dual of `Pic⁰`, not of `Pic⁰` itself; passing from one to the other is
-autoduality (Milne, *loc. cit.*, Theorem 6.6), which no dependency has. This needs further
-decomposition. -/
+The theta restriction formula (`exists_restrictLine_polarLine_of_diagonal`, Milne, §6,
+Remark 6.10(b)) identifies the universal family with a pullback from `D × D`. Applying
+`pointed_albanese_of_polar` then gives the universal property for `α`. -/
 theorem existsUnique_comp_eq_of_abelFamily (Y : SchFT L) [Smooth Y.π] [IsProper Y.π]
     [GeometricallyConnected Y.π] (hd : ∀ z, Y.π.rdim z = 1) (q : star L ⟶ Y)
     {D : AGp (Sp L)} {P : Lines Y (PicCore.over D.alg)} (r : RepresentsZero Y q D P)
     (α : Y ⟶ D.alg) (hα : specializeLine Y (PicCore.toOver α) P = abelFamily Y q) :
     ∀ A : AGp (Sp L), A.AbVar → ∀ f : Y ⟶ A.alg, q ≫ f = A.zeroHom →
       ∃! ψ : D ⟶ A, α ≫ ψ.alg = f := by
-  sorry
+  -- Compare with the projective, geometrically connected representative of Pic⁰.
+  have : ConnectedSpace (Y.π.fiber (IsLocalRing.closedPoint L)) :=
+    GeometricallyConnected.geometrically_connectedSpace _ _ _ (.of_hasPullback _ _)
+  have : SmoothOfRelativeDimension 1 Y.π :=
+    Scheme.Hom.smoothOfRelativeDimension_iff_rdim.mpr ⟨inferInstance, hd⟩
+  have : IsProjective Y.π := PeriodRelations.Proper.Curve.projective Y.π q.hom q.over
+  obtain ⟨D₀, P₀, hproj, hconn, r₀⟩ := PicCore.Picard.exists_rep Y q
+  obtain ⟨e, -⟩ := r.exists_iso r₀
+  have : IsProper D.alg.π :=
+    MorphismProperty.of_isPullback (P := @IsProper) (AGp.Cart.ofIso e).alg.pb hproj.isProper
+  have : GeometricallyConnected D.alg.π :=
+    MorphismProperty.of_isPullback (P := @GeometricallyConnected) (AGp.Cart.ofIso e).alg.pb hconn
+  -- Apply the theta restriction formula to the section used in the Abel family.
+  have h : Smooth Y.π ∧ ∀ z, Y.π.rdim z = 1 := ⟨inferInstance, hd⟩
+  obtain ⟨s, hs, -, hΔ⟩ := (Y.π.cut_diagonal hd).choose_spec
+  have h0 := comp_eq_zeroHom_of_abelFamily r hα
+  unfold abelFamily at hα
+  rw [dite_eq_left h] at hα
+  obtain ⟨M, hM⟩ := exists_restrictLine_polarLine_of_diagonal Y hd q r α _ s hs hΔ hα
+  exact pointed_albanese_of_polar r h0 M hM
 
 /-- The Abel map `t ↦ [t − q]` of a curve into its `Pic⁰`, when `Pic⁰` is an abelian variety,
 is an Albanese map for `(Y, q)` in openai/math's sense `AGp.IsAlbanese`. -/
