@@ -1,7 +1,9 @@
 import SectionConjecture.AbelianVarieties.GoodReduction
+import SectionConjecture.Standard.AbelRestriction
 import SectionConjecture.Standard.AlbaneseBridge
 import OAI.NumberTheory.Transcendence.AGp.Albanese
 import OAI.NumberTheory.Transcendence.MixedTate.AV.CoverageProper
+import OAI.NumberTheory.Transcendence.PeriodRelations.Proper.Curve.Marking
 import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.Lines
 import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.Neutral
 import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.Eval
@@ -161,7 +163,26 @@ theorem existsUnique_comp_eq_of_abelFamily (Y : SchFT L) [Smooth Y.π] [IsProper
     (α : Y ⟶ D.alg) (hα : specializeLine Y (PicCore.toOver α) P = abelFamily Y q) :
     ∀ A : AGp (Sp L), A.AbVar → ∀ f : Y ⟶ A.alg, q ≫ f = A.zeroHom →
       ∃! ψ : D ⟶ A, α ≫ ψ.alg = f := by
-  sorry
+  -- Compare with the projective, geometrically connected representative of Pic⁰.
+  have : ConnectedSpace (Y.π.fiber (IsLocalRing.closedPoint L)) :=
+    GeometricallyConnected.geometrically_connectedSpace _ _ _ (.of_hasPullback _ _)
+  have : SmoothOfRelativeDimension 1 Y.π :=
+    Scheme.Hom.smoothOfRelativeDimension_iff_rdim.mpr ⟨inferInstance, hd⟩
+  have : IsProjective Y.π := PeriodRelations.Proper.Curve.projective Y.π q.hom q.over
+  obtain ⟨D₀, P₀, hproj, hconn, r₀⟩ := PicCore.Picard.exists_rep Y q
+  obtain ⟨e, -⟩ := r.exists_iso r₀
+  have : IsProper D.alg.π :=
+    MorphismProperty.of_isPullback (P := @IsProper) (AGp.Cart.ofIso e).alg.pb hproj.isProper
+  have : GeometricallyConnected D.alg.π :=
+    MorphismProperty.of_isPullback (P := @GeometricallyConnected) (AGp.Cart.ofIso e).alg.pb hconn
+  -- Apply the theta restriction formula to the section used in the Abel family.
+  have h : Smooth Y.π ∧ ∀ z, Y.π.rdim z = 1 := ⟨inferInstance, hd⟩
+  obtain ⟨s, hs, hr, hΔ⟩ := (Y.π.cut_diagonal hd).choose_spec
+  have h0 := comp_eq_zeroHom_of_abelFamily r hα
+  unfold abelFamily at hα
+  rw [dite_eq_left h] at hα
+  obtain ⟨M, hM⟩ := exists_restrictLine_polarLine_of_diagonal Y hd q r α _ s hs hr hΔ hα
+  exact pointed_albanese_of_polar r h0 M hM
 
 /-- The Abel map `t ↦ [t − q]` of a curve into its `Pic⁰`, when `Pic⁰` is an abelian variety,
 is an Albanese map for `(Y, q)` in openai/math's sense `AGp.IsAlbanese`. -/
