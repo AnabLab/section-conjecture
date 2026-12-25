@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.BoundedDifferent
+import SectionConjecture.PartI.SplitNear.DiskExtension
 import SectionConjecture.PartI.SplitLocalStatements
 import SectionConjecture.PartI.SplitNear.EtaleLift
 import SectionConjecture.Standard.MultiplicativeTate
@@ -220,6 +221,66 @@ theorem exists_goodEtaleTower (𝒢 : GoodModels 𝒥 z (placeSubring p (algebra
         𝒴n.generic.inv ≫ (genericFibre _).map τ ≫ 𝒴b.generic.hom = yTransition hbn qYn qYb := by
   sorry
 
+omit [FiniteDimensional ℚ_[p] k] [IsScalarTower ℚ_[p] k ℂ_[p]] in
+open MonoidalCategory in
+/-- **The quotient curve has positive genus** (draft §4, splitlocal.tex l.23–30 and
+l.118–123). Its projection to the original curve is surjective, and the composite with the
+Abel–Jacobi embedding factors through its Jacobian. -/
+theorem jacobian_dim_pos_of_quotient (hg : 0 < (ofTC 𝒥.J).dimNat)
+    (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p]))) {b : ℕ}
+    (qYb : YQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p b)
+    (𝒥Y : qYb.curve.AbelJacobiSystem) : 0 < 𝒥Y.J.dim := by
+  by_contra! hY
+  have hY₀ : (ofTC 𝒥Y.J).dimNat = 0 := by
+    have hdim := 𝒥Y.J.finrank_tangentSpace_eq_dim
+    have hn : Module.finrank k 𝒥Y.J.TangentSpace = 0 := by
+      have h : (Module.finrank k 𝒥Y.J.TangentSpace : WithBot ℕ∞) ≤ 0 := hdim ▸ hY
+      exact Nat.eq_zero_of_le_zero (by exact_mod_cast h)
+    change (𝒥Y.J.dim.unbotD 0).toNat = 0
+    rw [← hdim, WithBot.unbotD_natCast, ENat.toNat_natCast, hn]
+  have hg' : 0 < 𝒥.J.dim := by
+    rw [← 𝒥.J.finrank_tangentSpace_eq_dim]
+    have hn : 0 < Module.finrank k 𝒥.J.TangentSpace := by
+      change 0 < (𝒥.J.dim.unbotD 0).toNat at hg
+      rwa [← 𝒥.J.finrank_tangentSpace_eq_dim, WithBot.unbotD_natCast, ENat.toNat_natCast] at hg
+    exact_mod_cast hn
+  let e := curveSelfIso (X := qYb.curve)
+  let π := e.hom ≫ qYb.toCurve
+  let y : qYb.curve.Point k := qYb.basePoint ≫ e.inv
+  have hy : y ≫ π = z := by
+    simp [y, π, qYb.basePoint_toCurve]
+  have hf := 𝒥Y.abelJacobi_pushforwardAt 𝒥 k π y
+  let t := CartesianMonoidalCategory.toUnit (qYb.curve.baseChange k)
+  have hc : 𝒥Y.abelJacobi k y = t ≫ η[(jac 𝒥Y k).toOver] :=
+    hom_ext_jac_of_dimNat_eq_zero 𝒥Y hY₀ _ _
+  rw [hc, Category.assoc, IsMonHom.one_hom, hy] at hf
+  have : IsClosedImmersion (abelEmbedding 𝒥 z).left :=
+    Standard.isClosedImmersion_abelJacobi 𝒥.toJacobianData hg' k z
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have hs : Surjective (qYb.π.left ≫ qYb.toCurve.left) := by
+    rw [← Over.comp_left, qYb.π_toCurve]
+    exact surjective_toCurve 𝒥 z (pow_pos (Fact.out : p.Prime).pos _)
+  have hs₁ : Surjective qYb.toCurve.left := Surjective.of_comp qYb.π.left _
+  have hsπ : Surjective π.left := by
+    have : IsIso e.hom.left := (Over.forget _).map_isIso e.hom
+    change Surjective (e.hom.left ≫ qYb.toCurve.left)
+    infer_instance
+  have hπ : π.left = t.left ≫ z.left := by
+    apply (cancel_mono (abelEmbedding 𝒥 z).left).mp
+    have hz := congrArg (fun f ↦ f.left) (basePoint_abelEmbedding 𝒥 z)
+    rw [Over.comp_left] at hz
+    rw [Category.assoc, hz]
+    exact (congrArg (fun f ↦ f.left) hf).symm
+  have : Surjective (t.left ≫ z.left) := hπ ▸ hsπ
+  have : Surjective z.left := Surjective.of_comp t.left z.left
+  have : Subsingleton (𝟙_ (Over (Spec (.of k)))).left :=
+    inferInstanceAs (Subsingleton (PrimeSpectrum k))
+  have : Subsingleton (X.baseChange k).left := z.left.surjective.subsingleton
+  have hd := topologicalKrullDim_zero_of_discreteTopology (X.baseChange k).left
+  change topologicalKrullDim (X.baseChangeModel k).toOver.left ≤ 0 at hd
+  rw [(X.baseChangeModel k).dim_eq_one] at hd
+  exact (not_le_of_gt zero_lt_one) hd
+
 /-- **The disk in `Y_b` extends over `R`** (splitlocal.tex l.240–264, with the argument of
 l.271–277 and l.118–123). Let `E/k` be finite, `R = O_E[[w]]`, and let `D = R[1/p]`: an
 `E`-algebra with an injective map `i : R → D`, which is `O_E → E → D` on constants and whose image
@@ -235,7 +296,8 @@ special fibre of `𝒴_b` is a smooth proper curve of the genus of `Y_b`, which 
 normal surface `Spec R` is finite birational, hence trivial (l.273–277). In genus zero the
 statement fails: the point `[p : w]` of `ℙ¹` does not extend.
 
-This needs further decomposition. -/
+Here we apply the regular local extension theorem on the good model of the Jacobian of `Y_b`.
+The closed Abel embedding makes the extended map factor through the given model of `Y_b`. -/
 theorem exists_powerSeries_extension (hg : 0 < (ofTC 𝒥.J).dimNat)
     (𝒢 : GoodModels 𝒥 z (placeSubring p (algebraMap k ℂ_[p]))) {b : ℕ}
     (qYb : YQuotient 𝒥 z 𝒢 ℂ_[p] (comap_padicComplexInt p) p b)
@@ -247,7 +309,11 @@ theorem exists_powerSeries_extension (hg : 0 < (ofTC 𝒥.J).dimNat)
     (hgen : Algebra.adjoin E (Set.range i) = ⊤) (y : SAV.spec k D ⟶ qYb.curve.toOver) :
     ∃ δ : Spec (.of (PowerSeries (intSubring p E))) ⟶ 𝒴b.sch.left,
       Spec.map (CommRingCat.ofHom i) ≫ δ = y.left ≫ 𝒴b.generic.inv.left ≫ pullback.fst _ _ := by
-  sorry
+  obtain ⟨𝒥Y⟩ := SmoothProjCurve.exists_abelJacobiSystem qYb.curve
+  have hY := jacobian_dim_pos_of_quotient p 𝒥 z hg 𝒢 qYb 𝒥Y
+  let zY : qYb.curve.Point k := qYb.basePoint ≫ (curveSelfIso (X := qYb.curve)).inv
+  obtain ⟨g, hgi, he⟩ := exists_fraction_embedding (E := E) i hi hiC hgen
+  exact exists_extension_of_positive_genus p 𝒥Y zY hY 𝒴b E hE i hi hiC g hgi he y
 
 end Tower
 

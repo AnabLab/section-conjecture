@@ -224,7 +224,7 @@ jobs:
 
       # Nine tenths of the compiling for a pull request were for files that only import what it
       # changes. The merge queue compiles those anyway, and hardly ever finds one that breaks. So
-      # if a pull request only adds proofs, compile and check only what it changes
+      # if a pull request only adds proofs or open goals, compile and check only what it changes
       # (scripts/light-build.py). Otherwise the full build and checks below follow.
       - name: Is a light build enough?
         id: plan
