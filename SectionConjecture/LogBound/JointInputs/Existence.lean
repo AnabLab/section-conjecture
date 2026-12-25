@@ -4,7 +4,7 @@ import SectionConjecture.LogBound.Extension.Choice
 import SectionConjecture.LogBound.Fibres.Window
 import SectionConjecture.LogBound.JointInputs.Assembly
 import SectionConjecture.LogBound.RowAssembly.Arrival
-import SectionConjecture.LogBound.TorusSelection.Covered
+import SectionConjecture.LogBound.TorusSelection.MeasuredLists
 
 /-!
 # The marked lists and their simultaneous geometric realization
@@ -55,7 +55,6 @@ theorem jointInputs (c : x.Coordinates) (oai : OpenAIInputs) (ci : ClassicalInpu
       ∀ d R : ℕ, 0 < d → d < R → ∃ (F : Realization.Bands) (ε : ℝ),
         0 < ε ∧ ∀ t : ℕ, 1 ≤ t → ∀ δ : ℝ, 0 < δ → δ ≤ 1 →
           JointInputs.Inputs l hr F ε d R t δ := by
-  obtain ⟨e⟩ := TorusSelection.setup l
-  exact TorusSelection.inputs_of_covered e ha
+  exact TorusSelection.inputs_of_measured (l := l) ha
 
 end SectionConjecture.LogBound.Counterexample
