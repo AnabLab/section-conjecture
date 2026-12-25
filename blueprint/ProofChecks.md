@@ -102,6 +102,12 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Signal`](../SectionConjecture/LogBound/RaySizes/Signal.lean) · [`Pair`](../SectionConjecture/LogBound/JointPlan/Centres/Pair.lean) · [`Frame`](../SectionConjecture/LogBound/JointPlan/Centres/Frame.lean) · [`Leaf`](../SectionConjecture/LogBound/FullRows/Leaf.lean) · [`HubRoot`](../SectionConjecture/LogBound/FullRows/HubRoot.lean) · [`Scores`](../SectionConjecture/LogBound/PriceRows/Scores.lean) · [`Replica`](../SectionConjecture/LogBound/JointInputs/Replica.lean)
 
+### Formalization notes on §§20–23 · [Which geometric choices, marking lists and exact prices may vary with the scale](Proof-PrescribedRows.md)
+
+[trmark](../manuscript/trmark.tex) · [trwindow](../manuscript/trwindow.tex) · [trchoice](../manuscript/trchoice.tex) · [trsync](../manuscript/trsync.tex) · [fxstart](../manuscript/fxstart.tex)
+
+[`Basic`](../SectionConjecture/LogBound/MarkedCharts/Basic.lean) · [`Route`](../SectionConjecture/LogBound/MovingGates/Route.lean) · [`Uniform`](../SectionConjecture/LogBound/FullRows/Uniform.lean) · [`Interface`](../SectionConjecture/LogBound/FullRows/Interface.lean) · [`Price`](../SectionConjecture/LogBound/Output/Price.lean) · [`Trials`](../SectionConjecture/LogBound/MarkedCatalogue/Trials.lean) · [`Programs`](../SectionConjecture/LogBound/OperandTests/Programs.lean)
+
 ## Scope and conventions
 
 The line references use the frozen TeX sources. File names such as “trperiod 476–499” refer to the corresponding lines of [trperiod.tex](../manuscript/trperiod.tex). Consult the [errata](../manuscript/ERRATA.md) and [addendum](../manuscript/Addendum-Sections-covers-and-abelian-logarithms.tex) alongside the draft. In particular, the selection note distinguishes the estimate in Appendix A from the formulation in the addendum.
