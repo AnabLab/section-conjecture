@@ -18,6 +18,12 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`MetroRed`](../SectionConjecture/PartI/MetroRed.lean) · [`SplitNorm`](../SectionConjecture/PartI/SplitNorm.lean) · [`SplitRank`](../SectionConjecture/PartI/SplitRank.lean)
 
+### §5 · [How many classes at a finite level come from integral classes on the tower?](Proof-CohomologySpecialization.md)
+
+[splitglobal](../manuscript/splitglobal.tex)
+
+[Approximation](../SectionConjecture/PartI/Approximation.lean) · [CohomologySpecialization](../SectionConjecture/PartI/CohomologySpecialization.lean) · [UniformIwasawa](../SectionConjecture/Standard/UniformIwasawa.lean) · [UniformQuotientRank](../SectionConjecture/PartI/UniformQuotientRank.lean)
+
 ### §5 · [How one regular pairing gives growth at every sufficiently large new level](Proof-GlobalTower.md)
 
 [splitglobal](../manuscript/splitglobal.tex)
@@ -125,6 +131,18 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 [trmark](../manuscript/trmark.tex) · [trmean](../manuscript/trmean.tex) · [trchoice](../manuscript/trchoice.tex)
 
 [Five](../SectionConjecture/LogBound/SignedSamples/Five.lean) · [Matched](../SectionConjecture/LogBound/Signed/Hub.lean) · [CompiledMarked](../SectionConjecture/LogBound/FullRows/CompiledMarked.lean) · [Slopes](../SectionConjecture/LogBound/PriceBounds/Slopes.lean)
+
+### Formalization notes on §§13, 20 and 23 · [Which series give the displacement at a marked lift?](Proof-Displacement.md)
+
+[trperiod](../manuscript/trperiod.tex) · [trmark](../manuscript/trmark.tex) · [trradius](../manuscript/trradius.tex) · [trchoice](../manuscript/trchoice.tex)
+
+[Coords](../SectionConjecture/LogBound/MarkedCharts/Coords.lean) · [Lit](../SectionConjecture/LogBound/MovingGates/Lit.lean) · [Subst](../SectionConjecture/LogBound/MovingGates/Substitute.lean) · [Fits](../SectionConjecture/LogBound/MovingGates/Substituted.lean)
+
+### Formalization notes on §§17–18 and 21–23 · [Which gates and mode registers occur in the five comparisons?](Proof-LastGates.md)
+
+[trmean](../manuscript/trmean.tex) · [pocode](../manuscript/pocode.tex) · [pojunction](../manuscript/pojunction.tex) · [pogate](../manuscript/pogate.tex)
+
+[CompiledMarked](../SectionConjecture/LogBound/FullRows/CompiledMarked.lean) · [ArcGates](../SectionConjecture/LogBound/ArcGates/Monomials.lean) · [Aligned](../SectionConjecture/LogBound/TerminalFrames/Aligned.lean)
 
 ## Scope and conventions
 
