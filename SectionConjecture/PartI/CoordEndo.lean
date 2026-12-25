@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.LevelChart
+import SectionConjecture.PartI.LevelDominance
 import SectionConjecture.Foundations.JacobianPushforward
 import SectionConjecture.AbelianVarieties.Subvariety.Projectors
 
@@ -13,7 +14,6 @@ that image. This file has the general parts of that argument:
 * `AbelianVariety.endPointVia`: the map on `A(M)` of an endomorphism of `A_k`, for an algebra `M`
   over `k` through some `e : k → M`, and `endPointViaHom`, the same as a ring homomorphism;
   `endPointVia_map`: it is natural in `M`;
-* `PartI.resPointEquiv_map`: `B(R) ≃ ∏_σ F^σ(R)` is natural in the `ℚ̄`-algebra `R`;
 * `PartI.exists_resEndo`: endomorphisms of the base changes `F_{Ē}`, transported to the
   coordinates `F^σ` along embeddings `Ē → ℚ̄` over `σ`, glue to one morphism of `B`;
 * `PartI.levelDeckAlgHom`: `levelDeckMap` as a map of `ℚ̄`-algebras;
@@ -159,41 +159,6 @@ theorem resCoord_apply {L : Type} [Field L] [NumberField L] {Fb : AbVar L}
     (z : (W.abVar.baseChange (AlgebraicClosure ℚ)).Point (AlgebraicClosure ℚ)) :
     resCoord W σ z = resPointEquiv W (AlgebraicClosure ℚ) z σ :=
   rfl
-
-/-- **`resPointEquiv` is natural in the `ℚ̄`-algebra** (used in layerfinite.tex l.101–110). For a
-map `ψ : R → S` of `ℚ̄`-algebras, the coordinate `σ` of the image of a point of
-`B = (Res_{L/ℚ} Fb)_{ℚ̄}` is the image of its coordinate `σ` under `twistMap σ ψ`. For `L` an
-intermediate field `E` of `K/ℚ`, this is `MarkDescent.resPointEquiv_map` in `PartI/Main.lean`. -/
-theorem resPointEquiv_map {L : Type} [Field L] [NumberField L] {Fb : AbVar L}
-    (W : Restriction ℚ L Fb) {R S : Type} [CommRing R] [Algebra ℚ R]
-    [Algebra (AlgebraicClosure ℚ) R] [IsScalarTower ℚ (AlgebraicClosure ℚ) R] [CommRing S]
-    [Algebra ℚ S] [Algebra (AlgebraicClosure ℚ) S] [IsScalarTower ℚ (AlgebraicClosure ℚ) S]
-    (ψ : R →ₐ[AlgebraicClosure ℚ] S) (x : (W.abVar.baseChange (AlgebraicClosure ℚ)).Point R)
-    (σ : L →ₐ[ℚ] AlgebraicClosure ℚ) :
-    resPointEquiv W S ((W.abVar.baseChange (AlgebraicClosure ℚ)).map ψ x) σ =
-      Fb.map (twistMap σ ψ) (resPointEquiv W R x σ) := by
-  change piRingPointEquiv Fb (fun σ : L →ₐ[ℚ] AlgebraicClosure ℚ ↦ Twist σ S)
-        (Fb.mapEquiv (splitEquiv (k := ℚ) (Ω := AlgebraicClosure ℚ) S)
-          (W.pointEquiv S (baseChangePointEquiv W.abVar S
-            ((W.abVar.baseChange (AlgebraicClosure ℚ)).map ψ x)))) σ =
-      Fb.map (twistMap σ ψ)
-        (piRingPointEquiv Fb (fun σ : L →ₐ[ℚ] AlgebraicClosure ℚ ↦ Twist σ R)
-          (Fb.mapEquiv (splitEquiv (k := ℚ) (Ω := AlgebraicClosure ℚ) R)
-            (W.pointEquiv R (baseChangePointEquiv W.abVar R x))) σ)
-  rw [baseChangePointEquiv_map, Restriction.pointEquiv_map]
-  have h1 : Fb.mapEquiv (splitEquiv (k := ℚ) (Ω := AlgebraicClosure ℚ) S)
-      (Fb.map (Algebra.TensorProduct.map (AlgHom.id L L) (ψ.restrictScalars ℚ))
-        (W.pointEquiv R (baseChangePointEquiv W.abVar R x))) =
-      Fb.map (piMap (K := L) (fun σ => Twist σ R) (fun σ => twistMap σ ψ))
-        (Fb.mapEquiv (splitEquiv (k := ℚ) (Ω := AlgebraicClosure ℚ) R)
-          (W.pointEquiv R (baseChangePointEquiv W.abVar R x))) := by
-    change Fb.map _ (Fb.map _ _) = Fb.map _ (Fb.map _ _)
-    rw [← Fb.map_comp, ← Fb.map_comp]
-    refine congrArg (fun f => Fb.map f _) ?_
-    apply AlgHom.ext
-    intro t
-    exact splitHom_map ψ t
-  rw [h1, piRingPointEquiv_map]
 
 /-- **Coordinatewise endomorphisms of a Weil restriction glue** (layerfinite.tex l.101–110: the
 linear part of the action of a deck family "acts on each coordinate separately"). Let
