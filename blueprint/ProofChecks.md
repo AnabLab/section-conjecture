@@ -68,6 +68,16 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Comparison`](../SectionConjecture/LogBound/Comparison.lean) · [`RankTable`](../SectionConjecture/LogBound/RankTable.lean) · [`Numerical`](../SectionConjecture/LogBound/Numerical.lean) · [`Obstruction`](../SectionConjecture/LogBound/Obstruction.lean)
 
+### §§14, 17, 21 and 23.8 · [How the two profiles measure the supplied grid](Proof-ProbeGrids.md)
+
+[trperiod](../manuscript/trperiod.tex) · [pometric](../manuscript/pometric.tex) · [trsync](../manuscript/trsync.tex)
+
+[`Frame.Samples`](../SectionConjecture/LogBound/JointPlan/Centres.lean) · [`Probes`](../SectionConjecture/LogBound/MeasuredFlags/Probes.lean)
+
+### §§14 and 17 · [Why the same measurements work at every positive integral rate](Proof-ProbeRate.md)
+
+[`Tables`](../SectionConjecture/LogBound/JointPlan/Tables.lean) · [`Layer`](../SectionConjecture/LogBound/GridInputs/Assembly.lean) · [`PreservesZero`](../SectionConjecture/LogBound/Active/Vanishing.lean)
+
 ### §§18, 21 and Appendix B · [How the scalar switches, shared roots and joint actions give the four receiver comparisons](Proof-ScalarJunction.md)
 
 [pocode](../manuscript/pocode.tex) · [fxgrid](../manuscript/fxgrid.tex) · [pojunction](../manuscript/pojunction.tex) · [pogate](../manuscript/pogate.tex) · [trlist](../manuscript/trlist.tex)
