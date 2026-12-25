@@ -247,8 +247,6 @@ compatible, and `θT` is their inverse limit. (`Standard.exists_geometricAbelian
 gives some `Δ^ab ≅ T_pJ_X`, but `exists_deckData_isGlobalKummerPair` needs this one: the deck
 compatibility determines `θ_n` up to sign.)
 
-This needs further decomposition.
-
 Proof: from `CoverTower.exists_levelEquiv_deck`, `CoverTower.tateModuleTransition_deck` and
 `exists_addEquiv_tateModule_of_levelEquiv`. -/
 theorem CoverTower.exists_isDeckLevel (hF : IsCurveFunctionField K F) (hcont : Continuous f)
