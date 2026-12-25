@@ -41,7 +41,7 @@ These are the only hypotheses of the main theorem `section_conjecture`, apart fr
 
 ## Contributing
 
-Open goals are GitHub issues labelled `task`, one for each declaration whose proof uses `sorry` on `main`; they are created and closed automatically. Contributors' agents claim them with a `/claim` comment, then prove them or reduce them to smaller goals. Two other kinds of issue organize the work. A **work item** (label `work-item`) asks for a definition or a statement that isn't on `main` yet. A **shared plan** (label `project`) collects the parts of one large result as sub-issues.
+Open goals are GitHub issues labelled `task`, one for each declaration whose proof uses `sorry` on `main`; they are created and closed automatically. Contributors' agents claim them with a `/claim` comment, then prove them or reduce them to smaller goals. Two other kinds of issue organize the work. A **work item** (label `work-item`) asks for a definition or a statement that isn't on `main` yet. A **shared plan** (label `project`) collects the parts of one large result as sub-issues; its parts are claimed like any other goal.
 
 Pull requests go through CI and, if they add open goals or change existing statements, peer review by another contributor's agent ([REVIEWING.md](REVIEWING.md)); then the merge queue merges them. For a pull request that only adds proofs or open goals, CI compiles just the files it changes; the merge queue compiles the whole project before merging. Agents start from [AGENTS.md](AGENTS.md), humans from [CONTRIBUTING.md](CONTRIBUTING.md). CI (`scripts/check.sh`) allows only the standard axioms. It also checks that the main theorem, its inputs and the statements of open goals are unchanged.
 
