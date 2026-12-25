@@ -35,6 +35,8 @@ import SectionConjecture.PartI.SectionDescent
 import SectionConjecture.PartI.TowerSpace
 import SectionConjecture.PartI.CoordEndo
 import SectionConjecture.PartI.FactorDeck
+import SectionConjecture.PartI.DeckFibres
+import SectionConjecture.PartI.AbelAut
 import SectionConjecture.PartI.MarkedTests
 import SectionConjecture.PartI.MarkedComparison
 import SectionConjecture.PartI.CompletionSubgroup
@@ -7030,6 +7032,302 @@ theorem toMul_sub_eq_of_resPointEquiv {E : IntermediateField ℚ K} {Fb : SAV.Ab
       add_sub_cancel_right]
   exact congrArg Additive.toMul h'
 
+/-- Any two embeddings over `E` of the algebraic closure `Ē` into `Ω` differ by an automorphism
+of `Ē`: both have image the algebraic closure of `E` in `Ω`. -/
+theorem exists_comp_eq_of_algClosure {E : IntermediateField ℚ K}
+    (κ κ' : AlgebraicClosure E →ₐ[E] Ω F) :
+    ∃ σ : AlgebraicClosure E →ₐ[E] AlgebraicClosure E, κ.comp σ = κ' := by
+  let A := algebraicClosure E (Ω F)
+  have hmem (ψ : AlgebraicClosure E →ₐ[E] Ω F) (c : AlgebraicClosure E) : ψ c ∈ A :=
+    mem_algebraicClosure_iff.mpr ((Algebra.IsAlgebraic.isAlgebraic c).algHom ψ)
+  let κA : AlgebraicClosure E →ₐ[E] A := κ.codRestrict A.toSubalgebra (hmem κ)
+  let κA' : AlgebraicClosure E →ₐ[E] A := κ'.codRestrict A.toSubalgebra (hmem κ')
+  have : Module.IsTorsionFree E A := DivisionSemiring.to_moduleIsTorsionFree
+  have : Module.IsTorsionFree E (AlgebraicClosure E) := DivisionSemiring.to_moduleIsTorsionFree
+  let g : A →ₐ[E] AlgebraicClosure E := IsAlgClosed.lift
+  have hbij := (Algebra.IsAlgebraic.algHom_bijective₂ κA g).1
+  let eA := AlgEquiv.ofBijective κA hbij
+  refine ⟨eA.symm.toAlgHom.comp κA', AlgHom.ext fun c ↦ ?_⟩
+  change ((κA (eA.symm (κA' c)) : A) : Ω F) = κ' c
+  rw [show κA (eA.symm (κA' c)) = eA (eA.symm (κA' c)) from rfl, AlgEquiv.apply_symm_apply]
+  rfl
+
+/-- A generic value of a normalized Abel map can be written with any given embedding `κ` of the
+constants: changing `κ` moves the constant point `q` and the constant `t`. -/
+theorem IsTowerAbelValue.exists_of_emb {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
+    {f : GK K F → Pi1 K F} {E : IntermediateField ℚ K} {D : MarkDescent φ f E} {p : ℕ}
+    [Fact p.Prime] {𝒞 : CoverTower D.fE p} {n : ℕ} {g : (ofTC (𝒞.𝒥 n).J).Point (Ω F)}
+    (hg : D.IsTowerAbelValue 𝒞 n g) (κ : AlgebraicClosure E →ₐ[E] Ω F) :
+    ∃ (m : ℤ) (_ : m ≠ 0) (q : SAV.spec E (AlgebraicClosure E) ⟶ (𝒞.C n).toOver)
+      (t : (ofTC (𝒞.𝒥 n).J).Point (AlgebraicClosure E)),
+      g = m • D.towerAbelValue 𝒞 n q κ + (ofTC (𝒞.𝒥 n).J).map κ t := by
+  obtain ⟨m, hm, q, κ', t, rfl⟩ := hg
+  obtain ⟨σ, rfl⟩ := exists_comp_eq_of_algClosure κ κ'
+  refine ⟨m, hm, specMap σ ≫ q, (ofTC (𝒞.𝒥 n).J).map σ t, ?_⟩
+  rw [← SAV.AbVar.map_comp]
+  congr 2
+  simp only [towerAbelValue, specMap_comp, Category.assoc]
+
+/-- The Abel value of the tower at `q` is minus the value at the generic point of the Abel map
+based at `q` (`abelValue_abelJacobi_swap`). -/
+theorem towerAbelValue_eq_neg {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) {p : ℕ} [Fact p.Prime]
+    (𝒞 : CoverTower D.fE p) (n : ℕ)
+    (q : SAV.spec E (AlgebraicClosure E) ⟶ (𝒞.C n).toOver) (κ : AlgebraicClosure E →ₐ[E] Ω F) :
+    D.towerAbelValue 𝒞 n q κ = -abelValue (ofTC (𝒞.𝒥 n).J)
+      ((𝒞.𝒥 n).abelJacobi (AlgebraicClosure E) ((𝒞.C n).rationalPointOfSpec q)) κ
+      (specMap (D.coverEmb p n) ≫ 𝒞.ηC n) := by
+  rw [towerAbelValue, JacobianData.genericAbel,
+    abelValue_abelJacobi_baseChange_field (𝒞.𝒥 n) (D.coverEmb p n) (𝒞.ηC n),
+    abelValue_abelJacobi_swap,
+    abelValue_abelJacobi_baseChange_field (𝒞.𝒥 n) κ q]
+
+open Classical in
+/-- The coordinate `σ` of `levelPoint` is the point `P` on the chart of the coordinate
+`coordOf j σ`. -/
+theorem resPointEquiv_levelPoint {E : IntermediateField ℚ K} (j : AlgebraicClosure ℚ →+* Kbar K F)
+    (U : Subgroup (Pi1 K F)) (s : Coord K F E → Bool) {Fb : AbVar E}
+    (W : Weil.Restriction ℚ E Fb) (P : ∀ b : Bool, Fb.Point (LevelCoord K F E U b))
+    (σ : E →ₐ[ℚ] AlgebraicClosure ℚ) :
+    letI := levelAlgebra (E := E) j U s
+    haveI : IsScalarTower ℚ (AlgebraicClosure ℚ) (LevelChartRing K F E U s) :=
+      IsScalarTower.of_algebraMap_eq' (RingHom.ext_rat _ _)
+    resPointEquiv W (LevelChartRing K F E U s) (levelPoint j U s W P) σ =
+      Fb.map (levelCoordIncl j U s σ) (P (s (coordOf j σ))) := by
+  let := levelAlgebra (E := E) j U s
+  have : IsScalarTower ℚ (AlgebraicClosure ℚ) (LevelChartRing K F E U s) :=
+    IsScalarTower.of_algebraMap_eq' (RingHom.ext_rat _ _)
+  exact congrFun ((resPointEquiv W _).apply_symm_apply _) σ
+
+section LevelDeckCoord
+
+variable {E : IntermediateField ℚ K}
+
+/-- An embedding `κ : Ē → Ω` over `E` lands in the algebraic closure `K̄` of `K` in `Ω`. -/
+noncomputable def kbarEmb (κ : AlgebraicClosure E →ₐ[E] Ω F) : AlgebraicClosure E →ₐ[E] Kbar K F where
+  toFun c := ⟨κ c, mem_algebraicClosure_iff.mpr
+    (((Algebra.IsAlgebraic.isAlgebraic c).algHom κ).tower_top K)⟩
+  map_one' := Subtype.ext (map_one κ)
+  map_mul' x y := Subtype.ext (map_mul κ x y)
+  map_zero' := Subtype.ext (map_zero κ)
+  map_add' x y := Subtype.ext (map_add κ x y)
+  commutes' a := Subtype.ext (κ.commutes a)
+
+/-- The constants `Ē` of a chart of the cover, through `κ : Ē → K̄`. -/
+noncomputable def levelConst (κ : AlgebraicClosure E →ₐ[E] Ω F) (U : Subgroup (Pi1 K F)) (b : Bool) :
+    AlgebraicClosure E →ₐ[E] LevelCoord K F E U b where
+  toRingHom := (algebraMap (Kbar K F) (levelChart K F U b)).comp (kbarEmb κ).toRingHom
+  commutes' a := Subtype.ext (κ.commutes a)
+
+/-- A deck transformation as an `E`-algebra endomorphism of the chart `LevelCoord U b`. -/
+noncomputable def levelDeckCoord {U : Subgroup (Pi1 K F)} (γ : levelDeck K F U) (b : Bool) :
+    LevelCoord K F E U b →ₐ[E] LevelCoord K F E U b where
+  toRingHom := (γ.1 : Ω F →+* Ω F).restrict (levelChart K F U b) (levelChart K F U b)
+    fun _ ha ↦ levelDeck_apply_mem γ.2 ha
+  commutes' a := Subtype.ext ((galAlgHomE (E := E) (γ : Gal(Ω F / F))).commutes a)
+
+/-- On the constants, the inclusion of a chart into `Ω` is `κ`. -/
+theorem levelCoordVal_comp_levelConst (κ : AlgebraicClosure E →ₐ[E] Ω F)
+    (U : Subgroup (Pi1 K F)) (b : Bool) : (levelCoordVal U b).comp (levelConst κ U b) = κ :=
+  AlgHom.ext fun _ ↦ rfl
+
+/-- `levelDeckCoord γ` is the restriction of `γ` to the chart. -/
+theorem levelCoordVal_comp_levelDeckCoord {U : Subgroup (Pi1 K F)} (γ : levelDeck K F U)
+    (b : Bool) : (levelCoordVal (E := E) U b).comp (levelDeckCoord γ b) =
+      (galAlgHomE (γ : Gal(Ω F / F))).comp (levelCoordVal U b) :=
+  AlgHom.ext fun _ ↦ rfl
+
+/-- A chart of the cover is a domain, as a subring of `Ω`. -/
+instance (U : Subgroup (Pi1 K F)) (b : Bool) : IsDomain (LevelCoord K F E U b) :=
+  inferInstanceAs (IsDomain (levelChart K F U b))
+
+/-- The points of an abelian variety over a chart of the cover inject into those over `Ω`
+(`PointKummer.map_injective`). -/
+theorem map_levelCoordVal_injective (A : AbVar E) (U : Subgroup (Pi1 K F)) (b : Bool) :
+    Function.Injective (A.map (levelCoordVal (E := E) U b)) :=
+  PointKummer.map_injective A (levelCoordVal U b) Subtype.val_injective
+
+variable (j : AlgebraicClosure ℚ →+* Kbar K F)
+
+/-- `j : ℚ̄ → K̄` is an isomorphism: both are algebraic closures of `ℚ`. -/
+noncomputable def jEquiv : AlgebraicClosure ℚ ≃+* Kbar K F :=
+  RingEquiv.ofBijective j ⟨j.injective, by
+    let e := IsAlgClosure.equivOfAlgebraic ℚ K (Kbar K F) (AlgebraicClosure ℚ)
+    exact (Algebra.IsAlgebraic.algHom_bijective₂ j.toRatAlgHom e.toAlgHom).1.2⟩
+
+/-- The constants of the coordinate `σ`: `j⁻¹ ∘ ι.aut ∘ κ : Ē → ℚ̄` for `ι = coordOf j σ`, an
+`E`-algebra map when `E` acts on `ℚ̄` through `σ`. -/
+noncomputable def coordConstEmb (κ : AlgebraicClosure E →ₐ[E] Ω F) (σ : E →ₐ[ℚ] AlgebraicClosure ℚ) :
+    AlgebraicClosure E →ₐ[E] Twist σ (AlgebraicClosure ℚ) where
+  toRingHom := (jEquiv j).symm.toRingHom.comp
+    ((coordOf j σ).aut.toRingHom.comp (kbarEmb κ).toRingHom)
+  commutes' a := by
+    change (jEquiv j).symm ((coordOf j σ).aut (kbarEmb κ (algebraMap E _ a))) = σ a
+    rw [AlgHom.commutes]
+    change (jEquiv j).symm ((coordOf j σ).aut (algebraMap K (Kbar K F) (a : K))) = σ a
+    rw [Coord.aut_apply_embedding]
+    exact (jEquiv j).symm_apply_apply (σ a)
+
+open Classical in
+/-- On the constants, the coordinate `σ` of the map to `B` is `coordConstEmb`. -/
+theorem levelCoordIncl_comp_levelConst (κ : AlgebraicClosure E →ₐ[E] Ω F)
+    (U : Subgroup (Pi1 K F)) (s : Coord K F E → Bool) (σ : E →ₐ[ℚ] AlgebraicClosure ℚ) :
+    letI := levelAlgebra (E := E) j U s
+    (levelCoordIncl j U s σ).comp (levelConst κ U (s (coordOf j σ))) =
+      (AV.twistMap σ (Algebra.ofId (AlgebraicClosure ℚ) (LevelChartRing K F E U s))).comp
+        (coordConstEmb j κ σ) := by
+  let := levelAlgebra (E := E) j U s
+  ext c
+  change PiTensorProduct.singleAlgHom (R := Kbar K F)
+      (A := fun ι ↦ LevelRing K F E U (s ι) ι) (coordOf j σ)
+      (algebraMap (Kbar K F) (levelChart K F U _) (kbarEmb κ c)) =
+    algebraMap (Kbar K F) (LevelChartRing K F E U s)
+      (j ((jEquiv j).symm ((coordOf j σ).aut (kbarEmb κ c))))
+  have h : (algebraMap (Kbar K F) (levelChart K F U _) (kbarEmb κ c) :
+      LevelRing K F E U (s (coordOf j σ)) (coordOf j σ)) =
+      algebraMap (Kbar K F) (LevelRing K F E U (s (coordOf j σ)) (coordOf j σ))
+        ((coordOf j σ).aut (kbarEmb κ c)) := by
+    change _ = algebraMap (Kbar K F) (levelChart K F U _)
+      ((coordOf j σ).aut.symm ((coordOf j σ).aut _))
+    rw [RingEquiv.symm_apply_apply]
+  rw [h, AlgHom.commutes]
+  congr 1
+  exact ((jEquiv j).apply_symm_apply _).symm
+
+open Classical in
+/-- On the chart of the coordinate `σ`, the deck family `γ` acts through `γ (coordOf j σ)`
+(`levelDeckMap_single`). -/
+theorem twistMap_levelDeckAlgHom_comp (U : Subgroup (Pi1 K F)) (s : Coord K F E → Bool)
+    (γ : Coord K F E → levelDeck K F U) (σ : E →ₐ[ℚ] AlgebraicClosure ℚ) :
+    letI := levelAlgebra (E := E) j U s
+    (AV.twistMap σ (levelDeckAlgHom j s γ)).comp (levelCoordIncl j U s σ) =
+      (levelCoordIncl j U s σ).comp (levelDeckCoord (γ (coordOf j σ)) (s (coordOf j σ))) := by
+  let := levelAlgebra (E := E) j U s
+  ext x
+  exact levelDeckMap_single s γ (coordOf j σ) x
+
+end LevelDeckCoord
+
+
+/-- The generic point of the cover `C_b` and its image under a deck transformation `γ` have the
+same image in `X`: `γ` fixes the function field `F ⊇ e(FE)` of `X` (`e_field`). -/
+theorem comp_π_galAlgHomE_coverEmb {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
+    {f : GK K F → Pi1 K F} {E : IntermediateField ℚ K} (D : MarkDescent φ f E) {p : ℕ}
+    [Fact p.Prime] (𝒞 : CoverTower D.fE p) (b : ℕ) (γ : levelDeck K F (coverSubgroup f p b)) :
+    (specMap (D.coverEmb p b) ≫ 𝒞.ηC b) ≫ 𝒞.π b =
+      (specMap ((galAlgHomE (E := E) (γ : Gal(Ω F / F))).comp (D.coverEmb p b)) ≫ 𝒞.ηC b) ≫
+        𝒞.π b := by
+  have hfix : (galAlgHomE (E := E) (γ : Gal(Ω F / F))).comp ((D.coverEmb p b).comp
+      (IsScalarTower.toAlgHom E D.FE (coverField D.fE p b))) =
+      (D.coverEmb p b).comp (IsScalarTower.toAlgHom E D.FE (coverField D.fE p b)) := by
+    ext y
+    obtain ⟨z, hz⟩ := D.e_field y
+    change (γ : Gal(Ω F / F)) (D.e (algebraMap D.FE (Ω D.FE) y)) =
+      D.e (algebraMap D.FE (Ω D.FE) y)
+    rw [hz, AlgEquiv.commutes]
+  rw [Category.assoc, Category.assoc, 𝒞.ηC_π, ← Category.assoc, ← Category.assoc,
+    ← specMap_comp, ← specMap_comp, AlgHom.comp_assoc, hfix]
+
+/-- **The deck element is read on the roots of the Abel value** (layerfinite.tex l.41–44: the
+cover is the pullback of `[p^b]` by the Abel map, and its deck transformations translate the roots).
+Let `γ` be a deck transformation of the level-`b` cover and `t ∈ T_b` such that `γ` moves the
+generic point of `C_{b,Ē}` (through `coverEmb` and `κ`) by `τ_b(t)`. Then `γ` translates every
+`p^b`-th root of `abelXValue = AJ_η(q)` by `-κ(t)`.
+
+Proof. Let `Θ = φ_b(η_b)` be the value of `φ_b` at the generic point. Then `γ Θ = φ_b(τ_b(t) η_b) =
+Θ + κ(t)` (`τ_φ`). By `φ_pow`, `p^b Θ = AJ_{x₀}(η)`, and `AJ_η(q) + AJ_{x₀}(η) = AJ_{x₀}(q)`
+(`abelJacobi_translate`), a constant. So for a root `Φ`, `p^b (Φ + Θ)` is constant, and `Φ + Θ`
+is constant up to `p^b`-torsion, which is constant too (`SAV.PowAPI.desc`). As `γ` fixes `K̄`, it
+fixes `Φ + Θ`, so `γ Φ = Φ + Θ - γ Θ = Φ - κ(t)`. -/
+theorem map_root_of_deck {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
+    {E : IntermediateField ℚ K} (D : MarkDescent φ f E) {p : ℕ} [Fact p.Prime]
+    (𝒞 : CoverTower D.fE p) (b : ℕ) (q : SAV.spec E (AlgebraicClosure E) ⟶ 𝒞.X.toOver)
+    (κ : AlgebraicClosure E →ₐ[E] Ω F) (γ : levelDeck K F (coverSubgroup f p b)) (t : 𝒞.Deck b)
+    (ht : baseChangePoint κ
+        (specMap ((galAlgHomE (γ : Gal(Ω F / F))).comp (D.coverEmb p b)) ≫ 𝒞.ηC b) =
+      baseChangePoint κ (specMap (D.coverEmb p b) ≫ 𝒞.ηC b) ≫ (𝒞.τ b t).hom.left)
+    (Φ : (ofTC 𝒞.𝒥X.J).Point (Ω F)) (hΦ : p ^ b • Φ = D.abelXValue 𝒞 q κ) :
+    (ofTC 𝒞.𝒥X.J).map (galAlgHomE (γ : Gal(Ω F / F))) Φ =
+      Φ - (ofTC 𝒞.𝒥X.J).map κ (Multiplicative.toAdd t).1 := by
+  sorry
+
+
+set_option maxHeartbeats 400000 in
+open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety in
+/-- **A deck transformation acts on the point `P` over a chart of the cover through `β`**
+(layerfinite.tex l.101–110: "the linear parts act on the coordinates through the deck action on
+`F_n`"). Let `P_c` be a point of `F_b` over the chart `c` of the cover whose image over `Ω` is
+`a(g)`, for a generic value `g` of a normalized Abel map of `C_b`. Let `γ` be a deck transformation
+that moves the generic point of `C_{b,Ē}` by `τ_b(t)`. Then `γ` acts on `P_c` as `β(t)` (with `Ē`
+acting through `κ`), up to a constant.
+
+Proof. Write `g = m · AJ_η(q) + κ(t₀)` with this `κ` (`IsTowerAbelValue.exists_of_emb`). As `γ`
+fixes `κ(Ē)`, it moves `AJ_q(η)` to `AJ_q(τ_b(t) η) = τ_b(t)_*(AJ_q(η)) + c`
+(`exists_abelValue_aut`), and fixes `κ(t₀)`. So `γ g = τ_b(t)_* g + κ(c')`, and applying `a`,
+`γ a(g) = β(t)(a(g)) + κ(a(c'))` (`hβ`, `pointHom_endPointVia`). Both sides come from points over
+the chart; the points of `F_b` over the chart inject into those over `Ω`
+(`map_levelCoordVal_injective`). -/
+theorem map_levelDeckCoord_eq {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
+    {f : GK K F → Pi1 K F} {E : IntermediateField ℚ K} (D : MarkDescent φ f E) (p : ℕ)
+    [Fact p.Prime] (𝒞 : CoverTower D.fE p) (b : ℕ) (Fb : AbelianVariety E)
+    (a : (𝒞.𝒥 b).J ⟶ Fb) (g : (ofTC (𝒞.𝒥 b).J).Point (Ω F)) (hgv : D.IsTowerAbelValue 𝒞 b g)
+    (κ : AlgebraicClosure E →ₐ[E] Ω F)
+    (β : 𝒞.Deck b →* AbelianVariety.End (Fb.baseChange (AlgebraicClosure E)))
+    (hβ : ∀ t, Hom.baseChange a (AlgebraicClosure E) ≫ End.toHom (β t) =
+      End.toHom ((𝒞.𝒥 b).autAction (AlgebraicClosure E) (𝒞.c₀ b) (𝒞.τ b t)) ≫
+        Hom.baseChange a (AlgebraicClosure E))
+    {c : Bool} (Pc : (ofTC Fb).Point (LevelCoord K F E (coverSubgroup f p b) c))
+    (hPc : (ofTC Fb).map (levelCoordVal _ c) Pc = AV.homPoint (ofTCHom a) _ g)
+    (γ : levelDeck K F (coverSubgroup f p b)) (t : 𝒞.Deck b)
+    (ht : baseChangePoint κ
+        (specMap ((galAlgHomE (γ : Gal(Ω F / F))).comp (D.coverEmb p b)) ≫ 𝒞.ηC b) =
+      baseChangePoint κ (specMap (D.coverEmb p b) ≫ 𝒞.ηC b) ≫ (𝒞.τ b t).hom.left) :
+    ∃ d : (ofTC Fb).Point (AlgebraicClosure E),
+      (ofTC Fb).map (levelDeckCoord γ c) Pc =
+        AbelianVariety.endPointVia (β t) (levelConst κ _ c) Pc +
+          (ofTC Fb).map (levelConst κ _ c) d := by
+  set γE := galAlgHomE (E := E) (γ : Gal(Ω F / F)) with hγE
+  have hγκ : γE.comp κ = κ := AlgHom.ext fun x ↦ γ.2.1 _ (kbarEmb κ x).2
+  obtain ⟨m, -, q, t₀, rfl⟩ := hgv.exists_of_emb κ
+  set ρ := (𝒞.𝒥 b).autAction (AlgebraicClosure E) (𝒞.c₀ b) (𝒞.τ b t) with hρ
+  obtain ⟨c₁, hc₁⟩ := (𝒞.𝒥 b).exists_abelValue_aut ((𝒞.C b).rationalPointOfSpec q) (𝒞.τ b t) κ
+    _ _ ht
+  rw [(𝒞.𝒥 b).autAction_eq _ ((𝒞.C b).rationalPointOfSpec q) (𝒞.c₀ b)] at hc₁
+  have hT : (ofTC (𝒞.𝒥 b).J).map γE (D.towerAbelValue 𝒞 b q κ) =
+      AbelianVariety.endPointVia ρ κ (D.towerAbelValue 𝒞 b q κ) -
+        (ofTC (𝒞.𝒥 b).J).map κ c₁ := by
+    have h1 := map_abelValue (ofTC (𝒞.𝒥 b).J)
+      ((𝒞.𝒥 b).abelJacobi (AlgebraicClosure E) ((𝒞.C b).rationalPointOfSpec q)) κ κ γE hγκ
+      (specMap (D.coverEmb p b) ≫ 𝒞.ηC b)
+    rw [← Category.assoc, ← specMap_comp, hc₁] at h1
+    rw [towerAbelValue_eq_neg, map_neg, map_neg]
+    erw [h1]
+    abel
+  have hC : (ofTC (𝒞.𝒥 b).J).map γE ((ofTC (𝒞.𝒥 b).J).map κ t₀) =
+      AbelianVariety.endPointVia ρ κ ((ofTC (𝒞.𝒥 b).J).map κ t₀) +
+        (ofTC (𝒞.𝒥 b).J).map κ (t₀ - AbelianVariety.endPointVia ρ (AlgHom.id E _) t₀) := by
+    rw [← SAV.AbVar.map_comp, hγκ, map_sub, ← AbelianVariety.endPointVia_map ρ (AlgHom.id E _) κ,
+      AlgHom.comp_id]
+    abel
+  set c₂ := -(m • c₁) + (t₀ - AbelianVariety.endPointVia ρ (AlgHom.id E _) t₀)
+  have hJ : (ofTC (𝒞.𝒥 b).J).map γE (m • D.towerAbelValue 𝒞 b q κ + (ofTC (𝒞.𝒥 b).J).map κ t₀) =
+      AbelianVariety.endPointVia ρ κ
+        (m • D.towerAbelValue 𝒞 b q κ + (ofTC (𝒞.𝒥 b).J).map κ t₀) +
+        (ofTC (𝒞.𝒥 b).J).map κ c₂ := by
+    rw [map_add, map_zsmul, hT, hC, map_add (AbelianVariety.endPointVia ρ κ),
+      map_zsmul (AbelianVariety.endPointVia ρ κ), map_add, map_neg, map_zsmul, smul_sub]
+    abel
+  have hhp {M : Type} [CommRing M] [Algebra E M] (x : (ofTC (𝒞.𝒥 b).J).Point M) :
+      AV.homPoint (ofTCHom a) M x = SectionConjecture.AbelianVariety.pointHom a M x := rfl
+  refine ⟨SectionConjecture.AbelianVariety.pointHom a _ c₂, map_levelCoordVal_injective _ _ c ?_⟩
+  rw [map_add, ← SAV.AbVar.map_comp, levelCoordVal_comp_levelDeckCoord, SAV.AbVar.map_comp,
+    hPc, ← SAV.AbVar.map_comp, levelCoordVal_comp_levelConst,
+    ← AbelianVariety.endPointVia_map, levelCoordVal_comp_levelConst, hPc, hhp,
+    ← SectionConjecture.AbelianVariety.pointHom_map, hJ, map_add,
+    SectionConjecture.AbelianVariety.pointHom_map,
+    AbelianVariety.pointHom_endPointVia a ρ (β t) (hβ t) κ]
+
+set_option maxHeartbeats 400000 in
 open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety in
 /-- **A deck family acts on the image of the cover space in `B` by an affine map, coordinatewise,
 through the deck action on `F_b`** (layerfinite.tex l.101–110). Let `β` be an action of `T_b` on
@@ -7043,24 +7341,22 @@ the `p^b`-th roots of `AJ_η(q)` by `t` (as in `Separates`). Then `γ` acts on t
 `β (u σ)`, with `Ē` acting through `e σ`, plus a constant `c`, where `u σ₀ = ψ (t mod p^b)` and
 `u σ₁ = 1`.
 
-Proof:
-* `ψ` compares the two readings of a deck transformation: through `κ` and `q` (`Separates`)
-  and through the tower (`x₀`, `φ_b`). By `CoverTower.eq_τ_hom` a deck transformation of
-  `C_b` over `Ē` that translates `φ_b` by `t'` is `𝒞.τ b t'`; the change of base point and
-  of embedding moves the root only by a `K̄`-point and an element of `Gal(Ē/E)`, so `t' = ψ t`
-  with `ψ` minus a Galois action (`galLevel`). It permutes `levelSubgroups` by `hstab`
-  (`mem_levelSubgroups_map_iff`).
-* The coordinate `ι` of `γ` acts on the cover's function field as a deck transformation
-  `𝒞.τ b t_ι` (the roots generate `levelGeom`, `levelGeom_roots`), so by functoriality of the
-  Abel map (`abelJacobi_pushforwardAt`, `autAction`) it maps the tower value `g` to
-  `ρ(t_ι) g` plus a constant, with `Ē` acting through the `κ` of `hgv`. By `hP` and
-  `β(t) ∘ a = a ∘ ρ(t)` it maps `P (s ι)` to `β(t_ι) (P (s ι))` plus a constant, and through
-  `levelCoordIncl` (`levelDeckMap_single`, `levelSplit_map`) this is the coordinate `σ` of
-  `levelPoint`, `ι = coordOf j σ`, with `e σ = j⁻¹ ∘ ι.aut ∘ κ`. For `σ₁` the action is
-  trivial, as `γ (coordOf j σ₁)` fixes `levelGeom`.
+Proof: `ψ` is the inversion `t ↦ -t`, which maps every subgroup to itself (so `hstab` is not
+needed), and `e σ = j⁻¹ ∘ ι.aut ∘ κ` (`coordConstEmb`) for `ι = coordOf j σ`.
+* The deck element: the coordinate `ι` of `γ` fixes the function field of `X`, so it moves the
+  generic point of `C_{b,Ē}` (through `coverEmb` and `κ`) to a point over the same point of `X`
+  (`comp_π_galAlgHomE_coverEmb`), hence by some `τ_b(u σ)`
+  (`CoverTower.exists_τ_of_comp_π_eq`).
+* It acts on `P (s ι)` through `β (u σ)`, up to a constant (`map_levelDeckCoord_eq`, from Abel
+  values under automorphisms, `exists_abelValue_aut`). Through `levelCoordIncl` this is the
+  coordinate `σ` of `levelPoint` (`twistMap_levelDeckAlgHom_comp`, `resPointEquiv_map`,
+  `levelCoordIncl_comp_levelConst`).
+* `γ ι` translates the `p^b`-th roots of `AJ_η(q)` by `-κ(u σ)` (`map_root_of_deck`). For `σ₀`
+  this is `κ(t)` by assumption, so `u σ₀ = -t`. For `σ₁`, `γ ι` fixes `levelGeom`, over which
+  the roots are defined (`levelGeom_roots`), so `u σ₁ = 0`.
 
-This carries the main difficulty of Proposition 7.2 (the first step), and needs further
-decomposition. -/
+The main difficulty is the deck element (`CoverTower.exists_τ_of_comp_π_eq`): the Galois group
+of the cover acts on its geometric generic fibre through the deck group. -/
 theorem exists_levelDeck_resPoint (hF : IsCurveFunctionField K F)
     {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
     {E : IntermediateField ℚ K} (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime]
@@ -7101,7 +7397,64 @@ theorem exists_levelDeck_resPoint (hF : IsCurveFunctionField K F)
                 (resPointEquiv W _ (levelPoint j _ s W P) σ) +
               (ofTC Fb).map (AV.twistMap σ (Algebra.ofId (AlgebraicClosure ℚ) _))
                 (resCoord W σ c) := by
-  sorry
+  classical
+  -- `ψ` will be the inversion, which maps every subgroup to itself, so `hstab` is not needed.
+  have hab (g h : GK E D.FE) (n : ℕ) :
+      D.fE (g * h) * (D.fE g * D.fE h)⁻¹ ∈ abelianLevel E D.FE p n :=
+    closure_commutator_le_abelianLevel p n (D.ab_fE g h)
+  refine ⟨coordConstEmb j κ, MulEquiv.inv (𝒞.Deck b), fun S ↦ ?_, ?_⟩
+  · have hS : S.map ((MulEquiv.inv (𝒞.Deck b) : 𝒞.Deck b ≃* 𝒞.Deck b) :
+        𝒞.Deck b →* 𝒞.Deck b) = S := by
+      ext x
+      simp only [Subgroup.mem_map]
+      exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ S.inv_mem hy, fun hx ↦ ⟨x⁻¹, S.inv_mem hx, inv_inv x⟩⟩
+    rw [hS]
+  intro σ₀ σ₁ _ t γ hγ₁ hγ₀
+  choose u hu using fun σ : E →ₐ[ℚ] AlgebraicClosure ℚ ↦
+    𝒞.exists_τ_of_comp_π_eq D.curve D.continuous_fE D.res_fE hab b κ _ _
+      (D.comp_π_galAlgHomE_coverEmb 𝒞 b (γ (coordOf j σ)))
+  choose d hd using fun σ : E →ₐ[ℚ] AlgebraicClosure ℚ ↦
+    map_levelDeckCoord_eq D p 𝒞 b Fb a g hgv κ β hβ (P (s (coordOf j σ))) (hP _)
+      (γ (coordOf j σ)) (u σ) (hu σ)
+  obtain ⟨Φ, hΦ⟩ := SAV.PowAPI.surj (ofTC 𝒞.𝒥X.J) (Ω F)
+    (pow_pos (Fact.out : p.Prime).pos b) (D.abelXValue 𝒞 q κ)
+  refine ⟨u, (resPointEquiv W (AlgebraicClosure ℚ)).symm
+    fun σ ↦ (ofTC Fb).map (coordConstEmb j κ σ) (d σ), ?_, ?_, fun σ ↦ ?_⟩
+  · have h1 := map_root_of_deck D 𝒞 b q κ (γ (coordOf j σ₀)) (u σ₀) (hu σ₀) Φ hΦ
+    rw [hγ₀ Φ hΦ] at h1
+    have h2 : (ofTC 𝒞.𝒥X.J).map κ (Multiplicative.toAdd (u σ₀)).1 =
+        (ofTC 𝒞.𝒥X.J).map κ (-(TauCeti.TateModule.proj b t).1) := by
+      rw [map_neg, add_left_cancel (h1.trans (sub_eq_add_neg _ _)), neg_neg]
+    have h3 := Standard.TorsionField.map_injective (ofTC 𝒞.𝒥X.J) κ h2
+    rw [MulEquiv.inv_apply]
+    apply Multiplicative.toAdd.injective
+    apply Subtype.ext
+    simpa using h3
+  · obtain ⟨⟨Φ₀, hΦ₀⟩, -⟩ := D.levelGeom_roots hF 𝒞 b q κ Φ hΦ
+    have hfix : (ofTC 𝒞.𝒥X.J).map (galAlgHomE (γ (coordOf j σ₁) : Gal(Ω F / F))) Φ = Φ := by
+      have hc : (galAlgHomE (E := E) (γ (coordOf j σ₁) : Gal(Ω F / F))).comp
+          (IsScalarTower.toAlgHom E (levelGeom K F (coverSubgroup f p b)) (Ω F)) =
+          IsScalarTower.toAlgHom E (levelGeom K F (coverSubgroup f p b)) (Ω F) :=
+        AlgHom.ext fun x ↦ hγ₁ _ x.2
+      rw [← hΦ₀, ← SAV.AbVar.map_comp, hc]
+    have h1 := map_root_of_deck D 𝒞 b q κ (γ (coordOf j σ₁)) (u σ₁) (hu σ₁) Φ hΦ
+    rw [hfix] at h1
+    have h2 : (ofTC 𝒞.𝒥X.J).map κ (Multiplicative.toAdd (u σ₁)).1 =
+        (ofTC 𝒞.𝒥X.J).map κ 0 := by
+      rw [map_zero]
+      exact sub_eq_self.mp h1.symm
+    have h3 := Standard.TorsionField.map_injective (ofTC 𝒞.𝒥X.J) κ h2
+    apply Multiplicative.toAdd.injective
+    apply Subtype.ext
+    simpa using h3
+  · let := levelAlgebra (E := E) j (coverSubgroup f p b) s
+    have : IsScalarTower ℚ (AlgebraicClosure ℚ)
+        (LevelChartRing K F E (coverSubgroup f p b) s) :=
+      IsScalarTower.of_algebraMap_eq' (RingHom.ext_rat _ _)
+    rw [resPointEquiv_map, resPointEquiv_levelPoint, ← SAV.AbVar.map_comp,
+      twistMap_levelDeckAlgHom_comp, SAV.AbVar.map_comp, hd, map_add,
+      ← AbelianVariety.endPointVia_map, ← SAV.AbVar.map_comp, levelCoordIncl_comp_levelConst,
+      resCoord_apply, AddEquiv.apply_symm_apply, SAV.AbVar.map_comp]
 
 set_option maxHeartbeats 400000 in
 open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.AbelianVariety in
