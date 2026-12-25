@@ -18,8 +18,8 @@ namespace SectionConjecture.Standard
 
 open IsLocalRing
 
-/-- **Standard result.** The Stacks Project, Lemma 15.125.5 (Tag 0ASJ): let `A` be a valuation
-ring, `A → B` an étale ring map and `q` a prime of `B` lying over the maximal ideal of `A`. Then
+/-- **Standard result.** The Stacks Project, Tag 0ASJ: let `A` be a valuation ring, `A → B` an
+étale ring map and `q` a prime of `B` lying over the maximal ideal of `A`. Then
 `A ⊂ B_q` is an extension of valuation rings (Tag 0ASG: both are valuation rings, and `A → B_q`
 is injective and local) which is weakly unramified: the induced map of value groups
 `Γ_A → Γ_{B_q}` is bijective.

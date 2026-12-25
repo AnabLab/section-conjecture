@@ -68,6 +68,27 @@ theorem same {S : ℝ} (P : ℝ) (hR : 0 < R) (hS : 0 < S) :
       Output.Family.weight (B.term S false) (B.term S true) P :=
   (weight_signal _ _ _ _ _ P hR).trans (weight_signal _ _ _ _ _ P hS).symm
 
+/-- The same pair with the two trees exchanged, for the backward order. -/
+def flip : Pair α hC K ζ where
+  o := B.o
+  tree := B.tree ∘ not
+  N := B.N
+  cost j := B.cost (!j)
+  b := B.b
+
+/-- The flipped pair reads the other tree. -/
+@[simp]
+theorem flip_term (R : ℝ) (e : Bool) : B.flip.term R e = B.term R (!e) := rfl
+
+/-- The flipped pair has the other strip. -/
+@[simp]
+theorem flip_radius (R : ℝ) (e : Bool) : B.flip.radius R e = B.radius R (!e) := rfl
+
+/-- Flipping keeps the common bound. -/
+@[simp]
+theorem flip_width : B.flip.width = B.width :=
+  max_comm _ _
+
 end Pair
 
 end
