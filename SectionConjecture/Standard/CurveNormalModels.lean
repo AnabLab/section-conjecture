@@ -1,4 +1,5 @@
 import SectionConjecture.Foundations.CurveNormalModel
+import SectionConjecture.Standard.NormalModelRealize
 import SectionConjecture.Curves.Places
 import SectionConjecture.Standard.ReducedCurvePicZero
 import TauCeti.FieldTheory.FunctionField.Basic
@@ -51,27 +52,29 @@ of a field `K` of characteristic `0`, `X` a smooth projective curve over `K` wit
 field is a function field of one variable over the residue field of `O`. Then `v` is the
 valuation of a component of the special fibre of some normal model of `X` over `O`.
 
-Proof in the literature. Characteristic `0` makes `O` excellent, so normalizations are finite.
-* Take any normal model: the normalization of the closure of `X ⊆ ℙⁿ_K` in `ℙⁿ_O`.
-* The center of `v` is a point of the special fibre. If it is closed, blow it up and normalize;
-  after finitely many steps the center is a generic point of the special fibre: S. Abhyankar,
-  *On the valuations centered in a local domain*, Amer. J. Math. 78 (1956), Proposition 3, for
-  the regular case, after J. Lipman, *Desingularization of two-dimensional schemes*, Ann. of
-  Math. 107 (1978).
-* Cheaper, avoiding resolution: choose `f ∈ F` whose residue in `κ(v)` is transcendental over
-  `κ(O)`. The restriction of `v` to `K(f)` is the Gauss valuation of a disk, the valuation of the
-  special fibre of a model `ℙ¹_O` in a suitable coordinate, and `v` is a component of the
-  normalization of that `ℙ¹_O` in `F`: Q. Liu, *Algebraic Geometry and Arithmetic Curves*,
-  Oxford, 2002, §8.3, Lemma 3.10 and Proposition 3.13; Rüth, op. cit., §4.
-
-This needs further decomposition. -/
+Proof. Choose `f ∈ v` whose residue in `κ(v)` is transcendental over `κ(O)`, and let `A` be the
+integral closure of `O[f]` in `F`. The normalization of `ℙ¹_O` in `F` through `f` is a normal
+model of `X` with `Spec A` as an open chart (`exists_normalModel_integralClosure`), and `v` is the
+localization of `A` at its centre (`ValuationSubring.eq_localization_integralClosure`), so it is the
+valuation of a component (`NormalModel.isComponentValuation_of_chart`). See Q. Liu, *Algebraic
+Geometry and Arithmetic Curves*, Oxford, 2002, §8.3, Lemma 3.10 and Proposition 3.13; Rüth, op.
+cit., §4. This avoids blow-ups and the resolution of singularities. -/
 theorem exists_normalModel_isComponentValuation [CharZero K] [IsDiscreteValuationRing O]
     (η : SAV.spec K F ⟶ X.toOver) (hη : Flat η.left ∧ Mono η.left)
     (hF : IsCurveFunctionField K F) (v : ValuationSubring F) (hv : v.comap (algebraMap K F) = O)
     (hκ : letI := FundamentalInequality.residueAlgebra hv
       TauCeti.IsFunctionField (ResidueField O) (ResidueField v)) :
     ∃ (𝒳 : X.NormalModel O) (ξ : 𝒳.sch.left), 𝒳.IsComponentValuation η v ξ := by
-  sorry
+  let _ : Algebra O F := ((algebraMap K F).comp (algebraMap O K)).toAlgebra
+  have : IsScalarTower O K F := .of_algebraMap_eq fun _ => rfl
+  let _ := FundamentalInequality.residueAlgebra hv
+  obtain ⟨x, hx, -⟩ := hκ
+  obtain ⟨⟨f, hfv⟩, rfl⟩ := residue_surjective x
+  obtain ⟨hf, _, hA, hloc⟩ :=
+    ValuationSubring.eq_localization_integralClosure hF v hv f hfv hx
+  obtain ⟨𝒳, ι, _, hι⟩ := exists_normalModel_integralClosure (O := O) η hη hF f hf
+  exact ⟨𝒳, 𝒳.isComponentValuation_of_chart η v hv
+    (integralClosure (Algebra.adjoin O {f}) F).toSubring ι hι hA hloc⟩
 
 /-- **Standard result.** (N1j of the split of S1, #1977.) Let `O` be a discrete valuation ring
 of a field `K` of characteristic `0` and `X` a smooth projective curve over `K` with function
