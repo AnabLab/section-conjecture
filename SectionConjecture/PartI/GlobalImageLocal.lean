@@ -1,3 +1,4 @@
+import SectionConjecture.PartI.LocalInflationLevels
 import SectionConjecture.PartI.LevelPoitouTate
 import SectionConjecture.PartI.LocalGradedPieces
 import SectionConjecture.PartI.LocalLevelEdge
@@ -651,6 +652,29 @@ theorem toGammaHom_inv_smul_geomSup (s : AbelianSplitting ρ) (P : Subgroup (Gam
           inl_smul_geomSup]
     _ = _ := by rw [toGammaHom_right]
 
+omit [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- **The fibres of `Γ/P → Γ/PT` are the orbits of `T`**: two points of `Γ/P` with the same image
+in `Γ/PT` differ by the action of an element of `T`. -/
+theorem exists_inl_smul_eq_of_quotientMapOfLE_eq (P : Subgroup (Gamma ρ)) {y₁ y₂ : Gamma ρ ⧸ P}
+    (h : Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P) y₁ =
+      Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P) y₂) :
+    ∃ t : TopologicalAbelianization D, (SemidirectProduct.inl t : Gamma ρ) • y₁ = y₂ := by
+  induction y₁ using QuotientGroup.induction_on with
+  | H γ₁ =>
+  induction y₂ using QuotientGroup.induction_on with
+  | H γ₂ =>
+  have hn : (SemidirectProduct.inl : TopologicalAbelianization D →* Gamma ρ).range.Normal := by
+    rw [SemidirectProduct.range_inl_eq_ker_rightHom]
+    infer_instance
+  rw [Subgroup.quotientMapOfLE_apply_mk, Subgroup.quotientMapOfLE_apply_mk] at h
+  obtain ⟨a, ha, b, hb, hab⟩ := Subgroup.mem_sup_of_normal_right.mp (QuotientGroup.eq.mp h)
+  obtain ⟨t, ht⟩ := hn.conj_mem b hb (γ₁ * a)
+  refine ⟨t, ?_⟩
+  rw [MulAction.Quotient.smul_mk, smul_eq_mul, QuotientGroup.eq, ht,
+    show γ₂ = γ₁ * (a * b) by rw [hab, mul_inv_cancel_left]]
+  convert ha using 1
+  group
+
 end Inflation
 
 section LocalInflation
@@ -859,6 +883,182 @@ theorem exists_inflH2_eq_of_forall_sub_intInflH2_eq_pow_smul (hF : IsCurveFuncti
     (fun g φ ↦ ratPermCLM_equivariant p s χ P (localToGlobal (ρ := ρ) p π k ι g) φ)
     (fun _ ↦ rfl) 2 z⟩
 
+/-- `G_k → Γ`, through the image of `G_k` in `G = Im(G → Aut T) ≤ Γ`: the action of `G_k` on
+`Γ/PT` in `intPermRepBase`. -/
+abbrev localGammaHom : Field.absoluteGaloisGroup k →* Gamma ρ :=
+  (SemidirectProduct.inr : tateImage ρ →* Gamma ρ).comp
+    (((outerAb _).comp ρ).rangeRestrict.comp (π.comp (Standard.decompHom ι).toMonoidHom))
+
+/-- **`ℤ/p^m[Γ/PT](1)` inside `ℤ/p^m[Γ/P](1)`**: pulling back along `Γ/P → Γ/PT`,
+`f ↦ f ∘ (Γ/P → Γ/PT)`, the reduction modulo `p^m` of `intInflCoeff`. -/
+def baseLevelPull (P : Subgroup (Gamma ρ)) (m : ℕ) :
+    BaseLevelMod p (localGammaHom p π k ι (ρ := ρ))
+        (χ.comp (π.comp (Standard.decompHom ι).toMonoidHom)) (geomSup P) m →+
+      LocalLevelMod (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m where
+  toFun f := LevelMod.mk p s χ P m fun y ↦
+    BaseLevelMod.toFun p _ _ (geomSup P) m f (Subgroup.quotientMapOfLE le_sup_left y)
+  map_zero' := rfl
+  map_add' _ _ := rfl
+
+omit [NumberField K] [CharZero F] [IsTopologicalGroup G] [Algebra ℚ_[p] k]
+  [FiniteDimensional ℚ_[p] k] in
+/-- The pullback `baseLevelPull` is equivariant along `Π_v → G_k`. -/
+theorem baseLevelPull_smul (P : Subgroup (Gamma ρ)) (m : ℕ)
+    (x : OuterPullback (localOuter p π k ι (ρ := ρ)))
+    (f : BaseLevelMod p (localGammaHom p π k ι (ρ := ρ))
+      (χ.comp (π.comp (Standard.decompHom ι).toMonoidHom)) (geomSup P) m) :
+    baseLevelPull p s χ π k ι P m (OuterPullback.proj _ x • f) =
+      x • baseLevelPull p s χ π k ι P m f :=
+  funext fun y ↦ by
+    change PadicInt.toZModPow m ((χ (π (Standard.decompHom ι (OuterPullback.proj _ x))) :
+        ℤ_[p]ˣ) : ℤ_[p]) * BaseLevelMod.toFun p _ _ (geomSup P) m f
+          ((SemidirectProduct.inr (((outerAb _).comp ρ).rangeRestrict
+            (π (Standard.decompHom ι (OuterPullback.proj _ x)))) : Gamma ρ)⁻¹ •
+              Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P) y) =
+      PadicInt.toZModPow m ((χ (OuterPullback.proj ρ (localToGlobal (ρ := ρ) p π k ι x)) :
+        ℤ_[p]ˣ) : ℤ_[p]) * BaseLevelMod.toFun p _ _ (geomSup P) m f
+          (Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P)
+            ((AbelianSplitting.toGammaHom ρ s (localToGlobal (ρ := ρ) p π k ι x))⁻¹ • y))
+    have h1 := quotientMapOfLE_smul (le_sup_left : P ≤ geomSup P)
+      (AbelianSplitting.toGammaHom ρ s (localToGlobal (ρ := ρ) p π k ι x))⁻¹ y
+    have h2 := toGammaHom_inv_smul_geomSup s P (localToGlobal (ρ := ρ) p π k ι x)
+      (Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P) y)
+    exact (congrArg (HMul.hMul _)
+      (congrArg (BaseLevelMod.toFun p _ _ (geomSup P) m f) (h1.trans h2))).symm
+
+/-- **Inflation of coefficients** `ℤ/p^m[Γ/PT](1) → ℤ/p^m[Γ/P](1)` along `Π_v → G_k`
+(`baseLevelPull`), the reduction modulo `p^m` of `intInflCoeff`. -/
+def baseLevelInfl (P : Subgroup (Gamma ρ)) (m : ℕ) :
+    TopRep.res (localProjHom (ρ := ρ) p π k ι :
+        OuterPullback (localOuter p π k ι (ρ := ρ)) →* Field.absoluteGaloisGroup k)
+        (ofDiscreteModule ℤ (Field.absoluteGaloisGroup k)
+          (BaseLevelMod p (localGammaHom p π k ι (ρ := ρ))
+            (χ.comp (π.comp (Standard.decompHom ι).toMonoidHom)) (geomSup P) m)) ⟶
+      ofDiscreteModule ℤ (OuterPullback (localOuter p π k ι (ρ := ρ)))
+        (LocalLevelMod (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m) :=
+  ofDiscreteModulePair (localProjHom (ρ := ρ) p π k ι :
+      OuterPullback (localOuter p π k ι (ρ := ρ)) →* Field.absoluteGaloisGroup k)
+    (baseLevelPull p s χ π k ι P m).toIntLinearMap (baseLevelPull_smul p s χ π k ι P m)
+
+omit [NumberField K] [CharZero F] [IsTopologicalGroup G] [Algebra ℚ_[p] k]
+  [FiniteDimensional ℚ_[p] k] in
+/-- **Reduction commutes with inflation of coefficients**: `intInflCoeff` followed by reduction
+modulo `p^m` is reduction modulo `p^m` followed by `baseLevelInfl`. -/
+theorem baseLevelReduce_comp_baseLevelInfl (P : Subgroup (Gamma ρ)) [Finite (Gamma ρ ⧸ P)]
+    [Finite (Gamma ρ ⧸ geomSup P)] (m : ℕ) :
+    (TopRep.resFunctor (localProjHom (ρ := ρ) p π k ι :
+        OuterPullback (localOuter p π k ι (ρ := ρ)) →* Field.absoluteGaloisGroup k)).map
+        (baseLevelReduce p (localGammaHom p π k ι (ρ := ρ))
+          (χ.comp (π.comp (Standard.decompHom ι).toMonoidHom)) (geomSup P) m) ≫
+      baseLevelInfl p s χ π k ι P m =
+    TopRep.resRestrictScalarsIntMap (localProjHom (ρ := ρ) p π k ι :
+        OuterPullback (localOuter p π k ι (ρ := ρ)) →* Field.absoluteGaloisGroup k)
+        (intInflCoeff p s χ π k ι P) ≫
+      localLevelReduce (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m :=
+  TopRep.hom_ext (ContIntertwiningMap.ext (ContinuousLinearMap.ext fun _ ↦ rfl))
+
+omit [NumberField K] [CharZero F] [IsTopologicalGroup G] [Algebra ℚ_[p] k]
+  [FiniteDimensional ℚ_[p] k] in
+/-- The pullback `baseLevelPull` lands in the `Δ`-invariants, as `Δ` acts on `Γ/P` through
+translations by `T`, which are trivial on `Γ/PT`. -/
+theorem baseLevelPull_mem_fixedPoints (P : Subgroup (Gamma ρ)) (m : ℕ)
+    (f : BaseLevelMod p (localGammaHom p π k ι (ρ := ρ))
+      (χ.comp (π.comp (Standard.decompHom ι).toMonoidHom)) (geomSup P) m) :
+    baseLevelPull p s χ π k ι P m f ∈ FixedPoints.addSubgroup
+      (geomKernel (localOuter p π k ι (ρ := ρ)))
+      (LocalLevelMod (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m) := by
+  rw [FixedPoints.mem_addSubgroup]
+  rintro ⟨_, d, rfl⟩
+  refine funext fun y ↦ ?_
+  change PadicInt.toZModPow m ((χ (OuterPullback.proj ρ (localToGlobal (ρ := ρ) p π k ι
+      (OuterPullback.incl (localOuter p π k ι (ρ := ρ)) d))) : ℤ_[p]ˣ) : ℤ_[p]) *
+      BaseLevelMod.toFun p _ _ (geomSup P) m f (Subgroup.quotientMapOfLE
+        (le_sup_left : P ≤ geomSup P) ((AbelianSplitting.toGammaHom ρ s (localToGlobal (ρ := ρ)
+          p π k ι (OuterPullback.incl (localOuter p π k ι (ρ := ρ)) d)))⁻¹ • y)) =
+    BaseLevelMod.toFun p _ _ (geomSup P) m f
+      (Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P) y)
+  simp only [OuterPullback.comap_incl, OuterPullback.proj_incl, toGammaHom_incl, map_one,
+    Units.val_one, one_mul]
+  have h : ∀ x : Gamma ρ ⧸ geomSup P,
+      (SemidirectProduct.inl (d : TopologicalAbelianization (GeomProP K F p)) : Gamma ρ)⁻¹ • x =
+        x := fun x ↦ by
+    rw [← map_inv]
+    exact inl_smul_geomSup P _ x
+  exact congrArg (BaseLevelMod.toFun p _ _ (geomSup P) m f)
+    ((quotientMapOfLE_smul (le_sup_left : P ≤ geomSup P) _ y).trans (h _))
+
+omit [NumberField K] [CharZero F] [IsTopologicalGroup G] [Algebra ℚ_[p] k]
+  [FiniteDimensional ℚ_[p] k] in
+/-- **`M^Δ = ℤ/p^m[Γ/PT](1)`** (draft §5, splitglobal.tex l.338–344): the pullback along
+`Γ/P → Γ/PT` is a bijection onto the `Δ`-invariants of `M = ℤ/p^m[Γ/P](1)`, since the fibres of
+`Γ/P → Γ/PT` are the orbits of `T` (`exists_inl_smul_eq_of_quotientMapOfLE_eq`). -/
+theorem bijective_baseLevelPull (P : Subgroup (Gamma ρ)) (m : ℕ) :
+    Function.Bijective ((baseLevelPull p s χ π k ι P m).codRestrict
+      (FixedPoints.addSubgroup (geomKernel (localOuter p π k ι (ρ := ρ)))
+        (LocalLevelMod (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m))
+      (baseLevelPull_mem_fixedPoints p s χ π k ι P m)) := by
+  have hq : Function.Surjective (Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P)) :=
+    fun x ↦ by
+      induction x using QuotientGroup.induction_on with
+      | H γ => exact ⟨(γ : Gamma ρ ⧸ P), rfl⟩
+  constructor
+  · intro f f' hf
+    funext y'
+    obtain ⟨y, rfl⟩ := hq y'
+    exact congrFun (congrArg Subtype.val hf) y
+  · rintro ⟨u, hu⟩
+    have hd (d : GeomProP K F p) (y : Gamma ρ ⧸ P) :
+        LevelMod.toFun p s χ P m u ((SemidirectProduct.inl
+          (d : TopologicalAbelianization (GeomProP K F p)) : Gamma ρ)⁻¹ • y) =
+          LevelMod.toFun p s χ P m u y := by
+      have h := congrFun ((FixedPoints.mem_addSubgroup _ _ u).mp hu
+        ⟨OuterPullback.incl (localOuter p π k ι (ρ := ρ)) d, d, rfl⟩) y
+      change PadicInt.toZModPow m ((χ (OuterPullback.proj ρ (localToGlobal (ρ := ρ) p π k ι
+          (OuterPullback.incl (localOuter p π k ι (ρ := ρ)) d))) : ℤ_[p]ˣ) : ℤ_[p]) *
+          LevelMod.toFun p s χ P m u ((AbelianSplitting.toGammaHom ρ s (localToGlobal (ρ := ρ)
+            p π k ι (OuterPullback.incl (localOuter p π k ι (ρ := ρ)) d)))⁻¹ • y) =
+        LevelMod.toFun p s χ P m u y at h
+      simpa only [OuterPullback.comap_incl, OuterPullback.proj_incl, toGammaHom_incl, map_one,
+        Units.val_one, one_mul] using h
+    have hT (t : TopologicalAbelianization (GeomProP K F p)) (y : Gamma ρ ⧸ P) :
+        LevelMod.toFun p s χ P m u ((SemidirectProduct.inl t : Gamma ρ) • y) =
+          LevelMod.toFun p s χ P m u y := by
+      obtain ⟨d, rfl⟩ := QuotientGroup.mk_surjective t
+      have := hd d⁻¹ y
+      rwa [QuotientGroup.mk_inv, map_inv, inv_inv] at this
+    refine ⟨BaseLevelMod.mk p _ _ (geomSup P) m fun y' ↦
+      LevelMod.toFun p s χ P m u (Function.surjInv hq y'), Subtype.ext (funext fun y ↦ ?_)⟩
+    obtain ⟨t, ht⟩ := exists_inl_smul_eq_of_quotientMapOfLE_eq P
+      (Function.surjInv_eq hq (Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P) y)).symm
+    change LevelMod.toFun p s χ P m u (Function.surjInv hq
+      (Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P) y)) = LevelMod.toFun p s χ P m u y
+    rw [← ht, hT]
+
+omit [NumberField K] [CharZero F] [IsTopologicalGroup G] [Algebra ℚ_[p] k]
+  [FiniteDimensional ℚ_[p] k] in
+/-- **Inflated classes at level `m` come from `ℤ/p^m[Γ/PT](1)`** (draft §5, splitglobal.tex
+l.338–344). Every class inflated from `H²(Π_v ⧸ incl(Δ), M^Δ)`, `M = ℤ/p^m[Γ/P](1)`, is the
+image of a class of `H²(G_k, ℤ/p^m[Γ/PT](1))` under `baseLevelInfl`: `Π_v ⧸ incl(Δ) ≅ G_k`
+(`toQuotientGeomKernel`) and `M^Δ ≅ ℤ/p^m[Γ/PT](1)` (`bijective_baseLevelPull`). -/
+theorem exists_map_baseLevelInfl_eq_inflation (P : Subgroup (Gamma ρ)) (m : ℕ)
+    [CompactSpace (OuterPullback (localOuter p π k ι (ρ := ρ)))]
+    (z₀ : continuousCohomology 2 (ofDiscreteModule ℤ
+      (OuterPullback (localOuter p π k ι (ρ := ρ)) ⧸ geomKernel (localOuter p π k ι (ρ := ρ)))
+      (FixedPoints.addSubgroup (geomKernel (localOuter p π k ι (ρ := ρ)))
+        (LocalLevelMod (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m)))) :
+    ∃ z₁, ContinuousCohomology.map (localProjHom p π k ι) (baseLevelInfl p s χ π k ι P m) 2 z₁ =
+      Foundations.HochschildSerre.inflation (OuterPullback (localOuter p π k ι (ρ := ρ)))
+        (LocalLevelMod (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m)
+        (geomKernel (localOuter p π k ι (ρ := ρ))) 2 z₀ := by
+  have : T2Space (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+  exact exists_map_ofDiscreteModulePair_eq_inflation (localProjHom (ρ := ρ) p π k ι)
+    (OuterPullback.proj_surjective _) (toQuotientGeomKernel (localOuter p π k ι (ρ := ρ)))
+    (fun x ↦ (quotientGeomKernelEquiv _).symm_apply_apply
+      (x : OuterPullback (localOuter p π k ι (ρ := ρ)) ⧸ geomKernel (localOuter p π k ι (ρ := ρ))))
+    (baseLevelPull p s χ π k ι P m) (baseLevelPull_smul p s χ π k ι P m)
+    (baseLevelPull_mem_fixedPoints p s χ π k ι P m) (bijective_baseLevelPull p s χ π k ι P m) 2 z₀
+
 /-- **A class with zero edge classes at level `m` is integrally inflated modulo `p^m`** (draft §5,
 splitglobal.tex l.338–346, the bottom graded piece). Let `Y ∈ H²(Π_v, ℤ_p[Γ/P](1))` restrict to
 zero on `Δ`, and let the edge class of its reduction modulo `p^m` vanish (`localLevelEdgeMod`).
@@ -876,7 +1076,10 @@ compatible system and then to `z ∈ H²(G_k, ℤ_p[Γ/PT](1))`
 (`Standard.exists_map_eq_of_isInverseLimit`). Then `Y − infl z` reduces to zero modulo `p^m`, so
 it is divisible by `p^m`: the sequence `0 → ℤ_p[Γ/P](1) → ℤ_p[Γ/P](1) → ℤ/p^m[Γ/P](1) → 0`
 (multiplication by `p^m`, then reduction) is exact on continuous cochains, as the reduction has a
-continuous section, so its cohomology sequence is exact. -/
+continuous section, so its cohomology sequence is exact.
+Proof: from `localReduceH_mem_restrictionKernel`, `Foundations.HochschildSerre.edge_eq_zero_iff`,
+`exists_map_baseLevelInfl_eq_inflation`, `exists_reduceCohomology_baseLevelReduce_eq` and
+`exists_eq_pow_smul_of_localReduceH_eq_zero`. -/
 theorem exists_sub_intInflH2_eq_pow_smul_of_localLevelEdgeMod_eq_zero
     (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F) (hρ : Continuous ρ)
     (hχ : Continuous χ) (hπc : Continuous π) (P : Subgroup (Gamma ρ))
@@ -890,7 +1093,45 @@ theorem exists_sub_intInflH2_eq_pow_smul_of_localLevelEdgeMod_eq_zero
     (he : localLevelEdgeMod (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m hρ hχ hP
       (hπc.comp (Standard.decompHom ι).continuous) Y = 0) :
     ∃ z W, Y - (intInflH2 p s χ π k ι P).hom z = (p : ℤ_[p]) ^ m • W := by
-  sorry
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
+  have := isTopologicalGroup_gamma ρ hD
+  have hιv : Continuous (π.comp (Standard.decompHom ι).toMonoidHom) :=
+    hπc.comp (Standard.decompHom ι).continuous
+  have := LevelEdgeLim.t2Space_outerPullback (localOuter p π k ι (ρ := ρ))
+  have := LocalLevelMod.continuousSMul (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m
+    hρ hχ hP hιv
+  have : Finite (Gamma ρ ⧸ geomSup P) :=
+    Finite.of_surjective (Subgroup.quotientMapOfLE (le_sup_left : P ≤ geomSup P)) fun x ↦ by
+      induction x using QuotientGroup.induction_on with
+      | H γ => exact ⟨(γ : Gamma ρ ⧸ P), rfl⟩
+  -- 1. the reduction of `Y` is inflated from `Π_v ⧸ incl(Δ)`
+  obtain ⟨z₀, hz₀⟩ := (Foundations.HochschildSerre.edge_eq_zero_iff
+    (C := localLevelEdgeCoeffs (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m hρ hχ hP hιv)
+    (LevelEdgeLim.isClosed_geomKernel (localOuter p π k ι (ρ := ρ)))
+    (localReduceH_mem_restrictionKernel (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P
+      (center_geomProP_eq_bot hF hg p) m Y hY)).mp he
+  -- 2. `M^Δ = ℤ/p^m[Γ/PT](1)`
+  obtain ⟨z₁, hz₁⟩ := exists_map_baseLevelInfl_eq_inflation p s χ π k ι P m z₀
+  -- 3. lift to `ℤ_p` coefficients through `cd_p G_k = 2`
+  obtain ⟨z, hz⟩ := exists_reduceCohomology_baseLevelReduce_eq p (geomSup P) p k
+    (localGammaHom p π k ι (ρ := ρ)) (χ.comp (π.comp (Standard.decompHom ι).toMonoidHom))
+    (SemidirectTop.continuous_inr.comp ((((continuous_outerAb _).comp hρ).comp hιv).subtype_mk _))
+    (hχ.comp hιv) (Subgroup.isOpen_mono le_sup_left hP) m z₁
+  -- 4. `Y − infl z` reduces to zero modulo `p^m`, so it is divisible by `p^m`
+  refine ⟨z, exists_eq_pow_smul_of_localReduceH_eq_zero (π.comp (Standard.decompHom ι).toMonoidHom)
+    p s χ P m hρ hχ hP hιv 2 _ ?_⟩
+  have h1 : Standard.reduceCohomology
+      (localLevelReduce (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m) 2
+        ((intInflH2 p s χ π k ι P).hom z) =
+      Standard.reduceCohomology
+        (localLevelReduce (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m) 2 Y :=
+    (Standard.reduceCohomology_natural _ _ (localProjHom p π k ι) (intInflCoeff p s χ π k ι P)
+      (baseLevelInfl p s χ π k ι P m) (baseLevelReduce_comp_baseLevelInfl p s χ π k ι P m)
+        2 z).symm.trans ((congrArg _ hz).trans (hz₁.trans hz₀))
+  change Standard.reduceCohomology
+    (localLevelReduce (π.comp (Standard.decompHom ι).toMonoidHom) p s χ P m) 2
+      (Y - (intInflH2 p s χ π k ι P).hom z) = 0
+  rw [map_sub, h1, sub_self]
 
 end LocalInflation
 
