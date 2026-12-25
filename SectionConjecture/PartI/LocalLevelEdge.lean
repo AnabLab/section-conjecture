@@ -173,6 +173,54 @@ theorem quotientGeomKernelComap_toQuotientGeomKernel [CompactSpace (OuterPullbac
     quotientGeomKernelEquiv ρ ((quotientGeomKernelEquiv ρ).symm (ι x))
   rw [MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply]
 
+omit [CompactSpace D] [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace H]
+  [IsTopologicalGroup H] in
+/-- An element of `incl(Δ) ⊆ Π` lifts to `Π_v` with trivial Galois component. -/
+theorem geomKernelComapInv_mem (x : geomKernel ρ) :
+    (((x : OuterPullback ρ) : ContinuousAut D × G).1, (1 : H)) ∈ outerPullback (ρ.comp ι) := by
+  obtain ⟨d, hd⟩ := x.2
+  change ContinuousOut.mk ((x : OuterPullback ρ) : ContinuousAut D × G).1 = (ρ.comp ι) 1
+  rw [_root_.map_one, ← hd]
+  exact (OuterPullback.incl ρ d).2.trans (_root_.map_one ρ)
+
+omit [CompactSpace D] [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace H]
+  [IsTopologicalGroup H] in
+/-- The lift of `geomKernelComapInv_mem` lies in `incl(Δ)` of `Π_v`. -/
+theorem geomKernelComapInv_mem' (x : geomKernel ρ) :
+    (⟨_, geomKernelComapInv_mem ι x⟩ : OuterPullback (ρ.comp ι)) ∈ geomKernel (ρ.comp ι) := by
+  obtain ⟨d, hd⟩ := x.2
+  exact ⟨d, Subtype.ext (Prod.ext
+    (congrArg (fun y : OuterPullback ρ ↦ (y : ContinuousAut D × G).1) hd) rfl)⟩
+
+omit [CompactSpace D] in
+/-- `incl(Δ)` for `Π_v` and for `Π` are the same group: `geomKernelComap` is an isomorphism, with
+inverse `(a, 1) ↦ (a, 1)`. -/
+def geomKernelComapEquiv : geomKernel (ρ.comp ι) ≃ₜ* geomKernel ρ where
+  toFun := geomKernelComap ι hι
+  invFun x := ⟨_, geomKernelComapInv_mem' ι x⟩
+  left_inv y := by
+    obtain ⟨d, hd⟩ := y.2
+    refine Subtype.ext (Subtype.ext (Prod.ext rfl ?_))
+    change (1 : H) = ((y : OuterPullback (ρ.comp ι)) : ContinuousAut D × H).2
+    exact congrArg (fun z : OuterPullback (ρ.comp ι) ↦ (z : ContinuousAut D × H).2) hd
+  right_inv x := by
+    obtain ⟨d, hd⟩ := x.2
+    refine Subtype.ext (Subtype.ext (Prod.ext rfl ?_))
+    change ι 1 = ((x : OuterPullback ρ) : ContinuousAut D × G).2
+    rw [_root_.map_one]
+    exact congrArg (fun z : OuterPullback ρ ↦ (z : ContinuousAut D × G).2) hd
+  map_mul' := map_mul (geomKernelComap ι hι)
+  continuous_toFun := (geomKernelComap ι hι).continuous
+  continuous_invFun := ((((continuous_fst.comp (continuous_subtype_val.comp
+    continuous_subtype_val)).prodMk continuous_const).subtype_mk _).subtype_mk _)
+
+omit [CompactSpace D] [IsTopologicalGroup G] [IsTopologicalGroup H] in
+/-- `geomKernelComapEquiv` is inverse to the map `Π_v → Π` on the geometric kernels. -/
+theorem comap_geomKernelComapEquiv_symm (n : geomKernel ρ) :
+    OuterPullback.comap ρ ι ((geomKernelComapEquiv ι hι).symm n : OuterPullback (ρ.comp ι)) =
+      n :=
+  congrArg Subtype.val ((geomKernelComapEquiv ι hι).apply_symm_apply n)
+
 end GeomKernelComap
 
 section LocalRes
