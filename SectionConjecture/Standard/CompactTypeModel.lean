@@ -1,3 +1,4 @@
+import SectionConjecture.Standard.CompactTypeAction
 import SectionConjecture.Standard.CurveNormalModels
 import SectionConjecture.Standard.RelativePicGluing
 import SectionConjecture.Standard.ProperOfSpecialFibre
@@ -40,6 +41,8 @@ The proof runs as follows.
   Picard families. It needs the two steps that the docstring of #2313 missed:
   `NormalModel.exists_isComponentValuation_of_genus_pos` (automorphisms permute the components)
   and the description of `τ_*` as the normalized pullback along `τ⁻¹`, which is part of step 5.
+  It is split along its outline: `NormalModel.exists_comparisons` and
+  `NormalModel.exists_reducesTo` here, the other pieces in `Standard/CompactTypeAction.lean`.
 
 The goal divides here because each glue lemma is a separate argument about normal models, Picard
 schemes or monoid objects. The main difficulty stays in the goals of #2175 and #1937, in #2231,
@@ -385,6 +388,113 @@ theorem NormalModel.exists_isComponentValuation_of_genus_pos [CharZero K]
     ∃ ζ, 𝒳.IsComponentValuation ηX u ζ := by
   sorry
 
+/-- (Step 5 of #2313, the comparisons of `NormalModel.action_specialFibre`.) **The comparisons
+`θ : 𝒜 ≅ 𝒥` and `e : 𝒥 ×_O κ ≅ D`.** In the situation of `NormalModel.action_specialFibre`, there
+are isomorphisms of group schemes `θ : 𝒜 ≅ 𝒥` and `e : 𝒥 ×_O κ ≅ D = 𝒥_κ` such that
+* under `θ`, `τ_*` is the endomorphism classifying the pullback of `P` along `τ⁻¹`, normalized
+  along `s`, for every automorphism `τ` of `X_L` and every field `L ⊇ K`
+  (`NormalModel.IsAutEquivariant`);
+* under `e`, `P₀` is the base change of `P` to the special fibre, normalized along `x`.
+
+They are chosen before `Ω`, `τ` and `ν`, from `P`, `P₀`, `s`, `x`, `𝒥X` and `𝒜` alone. `θ` extends
+the identification of `J` with `𝒥_K` under which the Abel–Jacobi map at `s_K` classifies the
+normalized `𝒪(z)`.
+
+Proof outline. First `𝒥` is proper, as in `exists_goodModel_splitting_of_valuations`: by #2231
+(`ReducedCurve.exists_picZero_splitting`; S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*,
+Springer, 1990, §9.2, Corollary 11) the `Pic⁰` of the special fibre is a direct factor of the
+product of the Jacobians of the `C_i`, so `D` is proper (`AGp.isProper_of_sum_eq_id`), and so is
+`𝒥` (`Standard.isProper_of_isProper_specialFibre`, N3). So `𝒥` and `𝒜` are abelian schemes, the
+Néron models of their generic fibres (*loc. cit.*, §1.2, Proposition 8). The generic fibre of `𝒥`
+with the base change of `P` represents the rigidified `Pic⁰` of `X` at `s_K`
+(`RelPic.RepresentsZero.baseChange`; *loc. cit.*, §8.1, Proposition 4), and `z ↦ 𝒪(z − s_K)` is an
+Albanese map (`JacobianExistence.isAlbanese_of_abelFamily`; J. S. Milne, *Jacobian varieties*, in
+*Arithmetic Geometry*, Springer, 1986, Proposition 6.1). So `J ≅ 𝒥_K` compatibly with the
+Abel–Jacobi maps at `s_K`, and this extends to `θ` by the Néron mapping property (*loc. cit.*,
+§1.2, Definition 1). Over a field `L ⊇ K` the Abel–Jacobi map at `s_L` still classifies the
+normalized `𝒪(z)` (`AbelJacobiSystem.abelJacobi_baseChange`, `RelPic.baseLine_abelFamily`), and the
+pullback of `𝒪(z − s)` along `τ⁻¹` is `𝒪(τz − τs)`. So `θ_L τ_*` and `b θ_L` agree on the image of
+the Abel–Jacobi map, which generates `J_L`. For `e`: the base change of `P` to the special fibre,
+normalized along `x`, represents the `Pic⁰` of `𝒳_κ` at `x`, as `P₀` does
+(`RelPic.RepresentsZero.baseChange`). So it is the pullback of `P₀` along an automorphism of `D`
+(`PicCore.RepresentsZero.exists_iso`), which is `e`, as `𝒥 ×_O κ` and `D` have the same underlying
+scheme.
+
+This needs further decomposition. -/
+theorem NormalModel.exists_comparisons [CharZero K] [IsDiscreteValuationRing O]
+    [HenselianLocalRing O] [IsAlgClosed (ResidueField O)] (𝒳 : X.NormalModel O)
+    (𝒥X : X.AbelJacobiSystem) (ηX : SAV.spec K F ⟶ X.toOver) (hη : Flat ηX.left ∧ Mono ηX.left)
+    (hF : IsCurveFunctionField K F) {V : Type} [Fintype V] (v : V → ValuationSubring F)
+    (hinj : Function.Injective v) (hv : ∀ i, (v i).comap (algebraMap K F) = O)
+    (he : ∀ i, ∀ x : F, x ≠ 0 → ∃ c : K, (v i).valuation x = (v i).valuation (algebraMap K F c))
+    (hκ : ∀ i, letI := FundamentalInequality.residueAlgebra (hv i)
+      TauCeti.IsFunctionField (ResidueField O) (ResidueField (v i)))
+    (hsum : ∑ i, (letI := FundamentalInequality.residueAlgebra (hv i)
+      TauCeti.genus (ResidueField O) (ResidueField (v i))) = TauCeti.genus K F)
+    (hcomp : ∀ i, ∃ ζ, 𝒳.IsComponentValuation ηX (v i) ζ)
+    (hall : ∀ ζ, 𝒳.IsComponentPoint ζ → ∃ i, 𝒳.IsComponentValuation ηX (v i) ζ)
+    {s : SFT.base _ ⟶ 𝒳.toSFT} {𝒥 : AGp (Spec (.of O))}
+    {P : RelPic.Lines 𝒳.toSFT (RelPic.over 𝒥.alg)} (r : RelPic.RepresentsZero 𝒳.toSFT s 𝒥 P)
+    (𝒜 : (ofTC 𝒥X.J).GoodModel O)
+    {x : PicCore.star (ResidueField O) ⟶ RelPic.specialFibre 𝒳.toSFT}
+    {P₀ : PicCore.Lines (RelPic.specialFibre 𝒳.toSFT)
+      (PicCore.over (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))).alg)}
+    (r₀ : PicCore.RepresentsZero (RelPic.specialFibre 𝒳.toSFT) x
+      (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))) P₀)
+    {C : V → SmoothProjCurve (ResidueField O)}
+    (ν : ∀ i, (C i).toSFT ⟶ RelPic.specialFibre 𝒳.toSFT) (hν : ReducedCurve.IsNormalization ν)
+    (hνv : ∀ i, ∃ ζ, 𝒳.IsComponentValuation ηX (v i) ζ ∧
+      ∃ y, ((ν i).hom ≫ pullback.fst _ _).base y = ζ) :
+    ∃ (θ : 𝒜.sch ≅ 𝒥.over)
+      (e : (Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).obj 𝒥.over ≅
+        (𝒥.baseChange (Spec.map (CommRingCat.ofHom (residue O)))).over),
+      IsMonHom θ.hom ∧ IsMonHom e.hom ∧ 𝒳.IsAutEquivariant 𝒥X s P θ ∧
+      PicCore.specializeLine _ e.hom P₀ = PicCore.normalize x
+        (RelPic.baseLine (𝒳.toSFT.cart (Spec.map (CommRingCat.ofHom (residue O))))
+          (𝒥.cart (Spec.map (CommRingCat.ofHom (residue O)))).alg P) := by
+  sorry
+
+/-- (Step 5 of #2313, descent and extension in `NormalModel.action_specialFibre`.) **Every
+automorphism of `X_Ω` reduces to an automorphism of the special fibre.** In the situation of
+`NormalModel.action_specialFibre`, let `W` be a valuation subring over `O` of an algebraically
+closed field `Ω ⊇ K`. Then every automorphism `τ` of `X_Ω` reduces to an automorphism `α` of
+`𝒳_κ` (`NormalModel.ReducesTo`): for a finite extension `K'` of `K` in `Ω`, `τ` extends to an
+automorphism of `𝒳 ⊗_O O'`, `O' = W ∩ K'`, with special fibre `α`.
+
+Proof outline. `τ` is defined over a finite extension `K'` of `K` in `Ω`
+(`SmoothProjCurve.exists_aut_descent`). As `O` is henselian, `O' = W ∩ K'` is the integral
+closure of `O` in `K'` (The Stacks Project, Lemma 10.153.3, Tag 04GG), a discrete valuation ring,
+with residue field `κ` since `κ` is algebraically closed. So `𝒳 ⊗ O'` is a normal model of
+`X_{K'}` (`NormalModel.isIntegral_stalkwiseNormal_baseChange`, N7) with special fibre `𝒳_κ`. Its
+components are the centres of the extensions of the `v_i`, with `e = 1`, the same residue fields
+and so the same genera, adding up to the genus of `X_{K'}`. So the automorphism of `X_{K'}`
+permutes them (`NormalModel.exists_isComponentValuation_of_genus_pos` over `O'`, all of them having
+positive genus), and it extends to an automorphism of `𝒳 ⊗ O'` (`NormalModel.exists_extend_aut`,
+N5a; Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford, 2002, §4.4, Corollary 4.3), whose
+special fibre `α` is an automorphism of `𝒳_κ`.
+
+This needs further decomposition. -/
+theorem NormalModel.exists_reducesTo [CharZero K] [IsDiscreteValuationRing O]
+    [HenselianLocalRing O] [IsAlgClosed (ResidueField O)] (𝒳 : X.NormalModel O)
+    (ηX : SAV.spec K F ⟶ X.toOver) (hη : Flat ηX.left ∧ Mono ηX.left)
+    (hF : IsCurveFunctionField K F) (hg : 2 ≤ TauCeti.genus K F) {V : Type} [Fintype V]
+    (v : V → ValuationSubring F) (hinj : Function.Injective v)
+    (hv : ∀ i, (v i).comap (algebraMap K F) = O)
+    (he : ∀ i, ∀ x : F, x ≠ 0 → ∃ c : K, (v i).valuation x = (v i).valuation (algebraMap K F c))
+    (hκ : ∀ i, letI := FundamentalInequality.residueAlgebra (hv i)
+      TauCeti.IsFunctionField (ResidueField O) (ResidueField (v i)))
+    (hpos : ∀ i, 0 < (letI := FundamentalInequality.residueAlgebra (hv i)
+      TauCeti.genus (ResidueField O) (ResidueField (v i))))
+    (hsum : ∑ i, (letI := FundamentalInequality.residueAlgebra (hv i)
+      TauCeti.genus (ResidueField O) (ResidueField (v i))) = TauCeti.genus K F)
+    (hcomp : ∀ i, ∃ ζ, 𝒳.IsComponentValuation ηX (v i) ζ)
+    (hall : ∀ ζ, 𝒳.IsComponentPoint ζ → ∃ i, 𝒳.IsComponentValuation ηX (v i) ζ)
+    {Ω : Type} [Field Ω] [IsAlgClosed Ω] [Algebra K Ω] (W : ValuationSubring Ω)
+    (hW : W.comap (algebraMap K Ω) = O) (τ : Aut (X.baseChange Ω)) :
+    ∃ α : RelPic.specialFibre 𝒳.toSFT ⟶ RelPic.specialFibre 𝒳.toSFT,
+      IsIso α ∧ 𝒳.ReducesTo W τ α := by
+  sorry
+
 /-- (Step 5 of #2313.) **The action of sums of automorphisms on the special fibre.** Let `𝒳` be a
 normal model whose components are exactly the centres of the valuations `v_i` (positive genus,
 `e = 1`, `Σ_i g(κ(v_i)) = g(F)`), `𝒥` with `P` a representation of its relative `Pic⁰` at a section
@@ -421,7 +531,9 @@ of `P₀` along `α_s⁻¹`; by #2231, `a_s φ_i = φ_i` and `ψ_i a_s = ψ_i`. 
 by the choice of `θ`, hence agree, `𝒜` being separated. Every `κ`-point of `D` lifts to `O'`
 (Hensel), and `D` is reduced.
 
-This needs further decomposition. -/
+Proof: from `NormalModel.exists_comparisons`, `NormalModel.exists_reducesTo`,
+`NormalModel.comp_eq_of_reducesTo`, `PicCore.RepresentsZero.exists_normalize_restrictLine`, `hfun`
+and `NormalModel.eq_finsum_of_reducesTo`. -/
 theorem NormalModel.action_specialFibre [CharZero K] [IsDiscreteValuationRing O]
     [HenselianLocalRing O] [IsAlgClosed (ResidueField O)] (𝒳 : X.NormalModel O)
     (𝒥X : X.AbelJacobiSystem) (ηX : SAV.spec K F ⟶ X.toOver) (hη : Flat ηX.left ∧ Mono ηX.left)
@@ -484,7 +596,47 @@ theorem NormalModel.action_specialFibre [CharZero K] [IsDiscreteValuationRing O]
               A.asOver = e.inv ≫ (Over.pullback (Spec.map (CommRingCat.ofHom (residue O)))).map
                 (θ.inv ≫ Ν ≫ θ.hom) ≫ e.hom →
               A ≫ φ i = Nat.card M • φ i ∧ ψ i ≫ A = Nat.card M • ψ i := by
-  sorry
+  classical
+  obtain ⟨θ, e, hθ, heM, hθτ, heP⟩ := 𝒳.exists_comparisons 𝒥X ηX hη hF v hinj hv he hκ hsum
+    hcomp hall r 𝒜 r₀ ν hν hνv
+  refine ⟨θ, e, hθ, heM, ?_⟩
+  intro Ω _ _ _ W hW FΩ _ _ _ _ _ _ hFΩ hgen ηΩ hηΩ hηΩη w hwv hwW M τ τF hτ i hfix htriv y₀ νE
+    hνE Ν hΝ A hA
+  -- Each `τ_s` reduces to an automorphism `α_s` of the special fibre, with `ν_i α_s = ν_i`.
+  choose α hα hαr using fun m =>
+    𝒳.exists_reducesTo ηX hη hF hg v hinj hv he hκ hpos hsum hcomp hall W hW (τ m)
+  have hνα : ∀ m, ν i ≫ inv (α m) = ν i := fun m =>
+    (IsIso.comp_inv_eq _).mpr (𝒳.comp_eq_of_reducesTo ηX hη hF (v i) (ν i) (hνv i) W hFΩ hgen
+      ηΩ hηΩ hηΩη (w i) (hwv i) (hwW i) (τ m) (τF m) (hτ m) (hfix m) (htriv m) (hαr m)).symm
+  -- `a_s` classifies the pullback of `P₀` along `α_s⁻¹`, normalized along `x`; by #2231 it is
+  -- the identity on the `i`-th factor.
+  choose a ha using fun m => r₀.exists_normalize_restrictLine (inv (α m))
+  have h1 : ∀ m, a m ≫ φ i = φ i := fun m => (hfun (inv (α m)) (a m) i (ha m) (hνα m)).1
+  have h2 : ∀ m, ψ i ≫ a m = ψ i := fun m => (hfun (inv (α m)) (a m) i (ha m) (hνα m)).2
+  -- `A = Σ_s a_s`.
+  have hAa := 𝒳.eq_finsum_of_reducesTo 𝒥X ηX hη hF hg r 𝒜 r₀ θ e hθ heM hθτ heP W τ α hαr a ha
+    y₀ νE hνE Ν hΝ A hA
+  -- So `A φ_i = |M| φ_i` and `ψ_i A = |M| ψ_i`; for infinite `M` both sides vanish.
+  rcases finite_or_infinite M with hM | hM
+  · have := Fintype.ofFinite M
+    rw [hAa, finsum_eq_sum_of_fintype, Nat.card_eq_fintype_card, Preadditive.sum_comp,
+      Preadditive.comp_sum]
+    simp only [h1, h2, Finset.sum_const, Finset.card_univ, and_self]
+  · rw [Nat.card_eq_zero_of_infinite, zero_smul, zero_smul]
+    by_cases h0 : ∃ m, a m = 0
+    · obtain ⟨m, hm⟩ := h0
+      have h1m := h1 m
+      have h2m := h2 m
+      rw [hm, Limits.zero_comp] at h1m
+      rw [hm, Limits.comp_zero] at h2m
+      rw [← h1m, ← h2m, Limits.comp_zero, Limits.zero_comp]
+      exact ⟨rfl, rfl⟩
+    · simp only [not_exists] at h0
+      have hs : (Function.support a).Infinite := by
+        rw [Set.eq_univ_of_forall fun m => Function.mem_support.mpr (h0 m)]
+        exact Set.infinite_univ
+      rw [hAa, finsum_of_infinite_support hs, Limits.zero_comp, Limits.comp_zero]
+      exact ⟨rfl, rfl⟩
 
 set_option maxHeartbeats 400000 in
 /-- **Compact-type reduction over a strictly henselian base** (the core of #2313). Let `O` be a
