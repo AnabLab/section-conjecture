@@ -52,6 +52,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [ZPOpen](../SectionConjecture/PartI/ZPOpen.lean) · [FiberDimension](../SectionConjecture/Standard/FiberDimension.lean) · [PrefixSequence](../SectionConjecture/Phase2/PrefixSequence.lean) · [PrefixSequenceLow](../SectionConjecture/Phase2/PrefixSequenceLow.lean)
 
+### §§6–14 · [Where does the degree of the varying field enter the Kummer arguments?](Proof-KummerFields.md)
+
+[Division over the joint locus](../manuscript/layerfinite.tex#L39-L65) · [Homotheties on the product](../manuscript/cutjoint.tex#L52-L86) · [The graph and the field of constants](../manuscript/trperiod.tex#L221-L280)
+
 ### §§10–12 · [How to keep one projection, one closed point and one jet dimension](Proof-DivisionPoints.md)
 
 [trperiod](../manuscript/trperiod.tex) · [fxgrid](../manuscript/fxgrid.tex)
