@@ -7,6 +7,12 @@ import TauCeti.Algebra.CentralSimple.Index
 import TauCeti.Algebra.CrossedProduct.Cohomology
 import TauCeti.Algebra.CrossedProduct.Injectivity
 import TauCeti.Algebra.CrossedProduct.Splitting.Class
+-- Imported directly so that CI fetches their sources: files of TauCeti that the compatibility
+-- patch changes import them, and CI does not follow the imports of those files.
+import TauCeti.Algebra.CentralSimple.SkolemNoether
+import TauCeti.Algebra.TensorProduct.Mul
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import SectionConjecture.Ported.TauCeti.Brauer.Splitting
 import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Brauer.InvariantMap
 
