@@ -2,6 +2,7 @@ import Mathlib.RingTheory.MvPowerSeries.Substitution
 import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.Trace.Defs
 import SectionConjecture.Foundations.CpExtensions
+import SectionConjecture.PartI.DifferentTrace
 import SectionConjecture.PartI.TracePowerSums
 
 /-!
@@ -38,13 +39,27 @@ weaker bound suffices for Lemma 2.2, since this term only enters its constants.
 
 Proof in the manuscript: divide `x` by a power `π^k` of a uniformizer of `E`, with `v_p(π^k)`
 just below `v_p(x) + ∂(M/E)`. The quotient has valuation at least `-∂(M/E)`, so it lies in the
-inverse different (J.-P. Serre, *Local Fields*, Chapter III), and its trace is integral. -/
+inverse different (J.-P. Serre, *Local Fields*, Chapter III), and its trace is integral.
+
+Proof: from `CpExt.norm_mul_norm_trace_le` and `CpExt.rpow_different_le_of_norm_le`. -/
 theorem norm_trace_le_of_different {E : Type} [Field E] [Algebra ℚ_[p] E]
     [FiniteDimensional ℚ_[p] E] [Algebra E ℂ_[p]] [IsScalarTower ℚ_[p] E ℂ_[p]]
     (M : IntermediateField E ℂ_[p]) [FiniteDimensional E M] (x : M) :
     ‖algebraMap E ℂ_[p] (Algebra.trace E M x)‖ ≤
       (p : ℝ) ^ (1 - different p E M) * ‖(x : ℂ_[p])‖ := by
-  sorry
+  have hp0 : (0 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
+  rcases eq_or_ne (Algebra.trace E M x) 0 with h0 | h0
+  · rw [h0, map_zero, norm_zero]
+    positivity
+  have ht : 0 < ‖algebraMap E ℂ_[p] (Algebra.trace E M x)‖ :=
+    norm_pos_iff.2 ((map_ne_zero _).2 h0)
+  -- `p^∂(M/E) ≤ p ‖x‖ / ‖Tr x‖`, since each `z` in the inverse different has
+  -- `‖z‖ ‖Tr x‖ ≤ p ‖x‖`.
+  have hd := rpow_different_le_of_norm_le p M fun z hz ↦
+    (le_div_iff₀ ht).2 (norm_mul_norm_trace_le p M hz x)
+  rw [Real.rpow_sub hp0, Real.rpow_one, div_mul_eq_mul_div,
+    le_div_iff₀ (Real.rpow_pos_of_pos hp0 _), mul_comm]
+  exact (le_div_iff₀ ht).1 hd
 
 /-- **Traces of powers** (`eq:tracepower`, `intnorms.tex`, lines 149–158). There is `C`,
 depending only on `p` and the bound `e` on the absolute ramification index of `E`, such that
