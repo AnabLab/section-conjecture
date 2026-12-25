@@ -832,6 +832,43 @@ class Enqueue(unittest.TestCase):
                     self.assertEqual(gh.call_count, calls, (state, argv))
                     self.assertTrue(all("dequeuePullRequest" in str(c) for c in gh.call_args_list))
 
+    def queue(self, *states, base=None):
+        """A queue of pull requests 1, 2, … with these states. `base`: {number: another base commit}."""
+        prs = []
+        for n, state in enumerate(states, 1):
+            result = {"UNMERGEABLE": "FAILURE", "MERGEABLE": "SUCCESS"}.get(state, "PENDING")
+            prs.append(self.pr(number=n, id=f"ID{n}", mergeQueueEntry={
+                "position": n, "state": state, "baseCommit": {"oid": (base or {}).get(n, f"c{n - 1}")},
+                "headCommit": {"oid": f"c{n}", "statusCheckRollup": {"state": result}}}))
+        return prs
+
+    def test_culprit(self):
+        def found(*states, **kw):
+            return (enqueue.culprit(self.queue(*states, **kw)[::-1]) or {"number": None})["number"]
+        ok, wait, bad = "MERGEABLE", "AWAITING_CHECKS", "UNMERGEABLE"
+        self.assertEqual(found(wait, ok, bad, bad, wait), 3)
+        self.assertIsNone(found(wait, ok, wait))
+        self.assertIsNone(found(bad, bad))  # GitHub takes out the first one itself
+        self.assertIsNone(found(wait, bad, bad, base={2: "gone"}))  # tested behind one that has left
+        self.assertIsNone(found(wait, wait, bad, base={2: "gone"}))
+        conflict = self.queue(wait, bad)
+        conflict[1]["mergeQueueEntry"]["headCommit"] = None
+        self.assertIsNone(enqueue.culprit(conflict))
+        self.assertIsNone(enqueue.culprit([self.pr()]))
+
+    def test_take_out_culprit(self):
+        for argv, calls in (([], 3), (["--dry-run"], 0)):
+            with mock.patch.object(enqueue, "pulls", lambda: self.queue("AWAITING_CHECKS", "UNMERGEABLE", "UNMERGEABLE")), \
+                    mock.patch.object(gate, "gh", return_value="https://log\n") as gh, mock.patch("builtins.print"):
+                self.assertEqual(enqueue.main(argv), 0)
+            self.assertEqual(gh.call_count, calls)
+            if calls:
+                first, _, comment = (str(c) for c in gh.call_args_list)
+                self.assertIn("dequeuePullRequest", first)
+                self.assertIn("id=ID2", first)
+                self.assertIn("issues/2/comments", comment)
+                self.assertIn("([log](https://log))", comment)
+
     def test_rank(self):
         def pr(number, title, closes=(), build="2026-01-01T12:00:00Z"):
             return self.pr(number=number, title=title, body=None,
@@ -848,14 +885,14 @@ class Enqueue(unittest.TestCase):
         self.assertEqual([p["number"] for p in order], [7, 3, 2, 1, 4])  # 7 has waited for more than PATIENCE hours
 
     def test_plan(self):
-        def plan(ready, queued, room=9, inside=(), conflicts=(), several=()):
+        def plan(ready, queued, room=9, inside=(), conflicts=(), several=(), broken=()):
             merged = []
 
             class Replay:
                 contains = staticmethod(lambda outer, inner: (inner, outer) in inside)
                 bases = staticmethod(lambda n: 1 + (n in several))
                 add = staticmethod(lambda n: not any((m, n) in conflicts for m in merged) and not merged.append(n))
-            waits = list(enqueue.plan([{"number": n} for n in ready], queued, Replay, room))
+            waits = list(enqueue.plan([{"number": n} for n in ready], queued, Replay, room, broken))
             return [p["number"] for p, why in waits if not why], [p["number"] for p, why in waits if why]
         self.assertEqual(plan([3, 1, 2], [9]), ([3, 1, 2], []))
         self.assertEqual(plan([3, 1, 2], [9], room=2), ([3, 1], [2]))
@@ -864,6 +901,8 @@ class Enqueue(unittest.TestCase):
         self.assertEqual(plan([1, 2, 3], [9], conflicts={(9, 1), (2, 3)}), ([2], [1, 3]))
         self.assertEqual(plan([1, 2], [9], several={1}), ([2], [1]))
         self.assertEqual(plan([1, 2], [9], inside={(9, 1)}), ([2], [1]))  # 1 contains 9, which is in the queue
+        self.assertEqual(plan([1, 2], [9], inside={(8, 1)}, broken=[8]), ([2], [1]))  # 8 failed in the queue
+        self.assertEqual(plan([8, 2], [9], broken=[8]), ([8, 2], []))
 
     def test_ask_for_merge(self):
         """Only one comment for each head commit."""
