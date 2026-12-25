@@ -65,22 +65,6 @@ variable {D : Type} [Group D] [TopologicalSpace D] [IsTopologicalGroup D] [Compa
   (ι : H →* G) (hι : Continuous ι) (p : ℕ) [Fact p.Prime] (s : AbelianSplitting ρ)
   (χ : G →* ℤ_[p]ˣ)
 
-omit [CompactSpace D] [IsTopologicalGroup G] [IsTopologicalGroup H] in
-/-- `Π_v → Π` maps `incl(Δ)` for `Π_v` into `incl(Δ)` for `Π`. -/
-theorem comapHom_mem_geomKernel (x : geomKernel (ρ.comp ι)) :
-    OuterPullback.comapHom ρ ι hι x ∈ geomKernel ρ := by
-  obtain ⟨d, hd⟩ := x.2
-  exact ⟨d, by rw [← hd, OuterPullback.comapHom_apply, OuterPullback.comap_incl]⟩
-
-omit [CompactSpace D] in
-/-- `incl(Δ)` for `Π_v = OuterPullback (ρ ∘ ι)` maps to `incl(Δ)` for `Π = OuterPullback ρ`. -/
-def geomKernelComap : geomKernel (ρ.comp ι) →ₜ* geomKernel ρ where
-  toMonoidHom := ((OuterPullback.comapHom ρ ι hι : OuterPullback (ρ.comp ι) →* OuterPullback ρ).comp
-    (geomKernel (ρ.comp ι)).subtype).codRestrict (geomKernel ρ)
-      (comapHom_mem_geomKernel ι hι)
-  continuous_toFun :=
-    ((OuterPullback.comapHom ρ ι hι).continuous.comp continuous_subtype_val).subtype_mk _
-
 /-- **Restriction** `ℤ/p^m[T/q](1) → ℤ/p^m[T/q](1)` from `Π` to `Π_v`: a function on `T/q` for
 `Γ` composed with the map from the cosets of `Γ_v`, which is a bijection of `T/q`. This is the
 `ℤ/p^m` analogue of `resLevelPull` (`SplitFactor.lean`), which has coefficients `ℤ_p`. -/
