@@ -35,8 +35,9 @@ Jacobian of the curve over `L` with geometric pro-`p` fundamental group `Δ_U`.
   `H²(Δ_U, ℚ_p(1))` is a line (`finrank_H2_geomSub`), and so is the image of restriction to it
   (`finrank_range_resGeomTwist`).
 * Restriction to `Δ_U` is onto `H²(Δ_U, ℚ_p(1))^{G_L}` (`exists_resGeomTwist_ne_zero`, by
-  `Standard.exists_restriction_eq_of_forall_conjAction_eq`), as `H²(L, V_p J) = 0`
-  (`Standard.subsingleton_continuousCohomology_two_of_selfDual`) and `cd_p G_L = 2`. The inputs
+  `Standard.exists_restriction_eq_of_forall_conjAction_eq`), as `H²(L, V_p J) = 0` (local duality,
+  `Standard.subsingleton_continuousCohomology_two_of_hom_cyclotomic_eq_zero`, with the self-duality
+  of `V_p J`) and `cd_p G_L = 2`. The inputs
   about `Δ_U` (`sorry`): `H¹(Δ_U, ℚ_p(1)) ≅ V_p J` is self-dual (`exists_H1_geomSub_selfDual`)
   without invariants (`eq_zero_of_forall_conjAction_H1_geomSub`), and `G_L` acts trivially on
   `H²(Δ_U, ℚ_p(1))` (`conjAction_H2_geomSub_eq_self`).
@@ -481,7 +482,11 @@ with geometric pro-`p` fundamental group `Δ_U` (`exists_H1_geomSub_selfDual`), 
 `(V_p J)^{G_L} = (T_p J)^{G_L} ⊗ ℚ_p` vanishes because `J(L)[p^∞]` is finite: `J(L)` is a compact
 `ℓ`-adic Lie group with an open subgroup isomorphic to `O_L^{dim J}`, which is torsion free
 (A. Mattuck, *Abelian varieties over `p`-adic ground fields*, Ann. of Math. 62 (1955), 92–119).
-This needs further decomposition. -/
+The project has this for Tate modules of abelian varieties: `Standard.subsingleton_tateRep_H0`
+(`Standard/TateDuality.lean`) and `Standard.exists_nsmul_eq_zero_local_torsion`
+(`Standard/FiniteTateDuality.lean`). Once the representation of `exists_H1_geomSub_selfDual` is
+identified with `V_p J` as a representation of `G_L`, this follows from them and
+`Standard/CohomologyRationalization.lean`. This needs further decomposition. -/
 theorem eq_zero_of_forall_conjAction_H1_geomSub (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
     (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
@@ -539,9 +544,9 @@ In the Hochschild–Serre spectral sequence of `U → G_L` the edge map
 finite) through the Weil pairing, and in `E₃^{3,0} = 0` (`cd_p G_L = 2`). J. Neukirch, A. Schmidt,
 K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Theorem 2.4.1 and Theorem 7.2.6.
 Proof: from `Standard.exists_restriction_eq_of_forall_conjAction_eq`,
-`Standard.subsingleton_continuousCohomology_two_of_selfDual`, `exists_H1_geomSub_selfDual`,
-`eq_zero_of_forall_conjAction_H1_geomSub`, `conjAction_H2_geomSub_eq_self` and
-`finrank_H2_geomSub`; it does not use the continuity of `ρ`. -/
+`Standard.subsingleton_continuousCohomology_two_of_hom_cyclotomic_eq_zero`,
+`exists_H1_geomSub_selfDual`, `eq_zero_of_forall_conjAction_H1_geomSub`,
+`conjAction_H2_geomSub_eq_self` and `finrank_H2_geomSub`; it does not use the continuity of `ρ`. -/
 theorem exists_resGeomTwist_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (hρ : Continuous ρ) (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
     (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
@@ -580,8 +585,24 @@ theorem exists_resGeomTwist_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ 
     have h0 := eq_zero_of_forall_conjAction_H1_geomSub p π k ι φ ℓ hF hg hπ hφ U hU (e.symm w)
       fun u α hα ↦ e.injective (by rw [he, LinearEquiv.apply_symm_apply, hw])
     simpa using congrArg e h0
-  have hW := Standard.subsingleton_continuousCohomology_two_of_selfDual ℓ k p _ hH W hWc B hB
-    hBχ hW0
+  -- `H⁰(L, W^*(1)) = 0`: the form `B` identifies `W^*(1)` with `W`, and `W^{G_L} = 0`
+  have h0 (f : W.V →ₗ[ℚ_[p]] ℚ_[p]) (hf : ∀ (h : imageSub p π k ι U) (v : W.V), f (W.ρ h v) =
+      (((cyclotomicCharacter (AlgebraicClosure k) p
+        (AlgEquiv.toRingEquiv (h : Field.absoluteGaloisGroup k)) : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) *
+          f v) : f = 0 := by
+    obtain ⟨w, rfl⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      Subspace.dual_finrank_eq.symm).mp hB f
+    have hw : w = 0 := hW0 w fun h ↦ hB <| LinearMap.ext fun v ↦ by
+      have hv : W.ρ h (W.ρ h⁻¹ v) = v := by
+        have h1 : W.ρ h * W.ρ h⁻¹ = 1 := by rw [← map_mul, mul_inv_cancel, map_one]
+        exact congrArg (fun T : W.V →L[ℚ_[p]] W.V ↦ T v) h1
+      have h1 := hBχ h w (W.ρ h⁻¹ v)
+      have h2 := hf h (W.ρ h⁻¹ v)
+      rw [hv] at h1 h2
+      rw [h1, h2]
+    rw [hw, map_zero]
+  have hW := Standard.subsingleton_continuousCohomology_two_of_hom_cyclotomic_eq_zero ℓ k p _ hH W
+    hWc h0
   -- restriction is onto `H²(Δ_U, ℚ_p(1))^{G_L}`
   obtain ⟨y, hy⟩ := Standard.exists_restriction_eq_of_forall_conjAction_eq (projOpen p π k ι U)
     (surjective_projOpen p π k ι U) (inclOpen p π k ι U) (injective_inclOpen p π k ι hF hg U)

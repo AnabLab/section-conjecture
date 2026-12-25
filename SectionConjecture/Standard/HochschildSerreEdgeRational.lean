@@ -84,7 +84,8 @@ with these coefficients makes the inverse limits exact and identifies the terms 
 cochain cohomology. G. Hochschild and J.-P. Serre, *Cohomology of group extensions*, Trans. Amer.
 Math. Soc. 74 (1953), 110–134; J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of Number
 Fields*, 2nd ed., Springer, 2008, Theorem 2.4.1 (the spectral sequence and its edge maps) and
-Ch. II, §7 (continuous cohomology with coefficients `lim T/p^m` and `T ⊗ ℚ_p`); U. Jannsen,
+Corollary 2.7.6 (continuous cohomology with coefficients `lim T/p^m` is the limit of the
+cohomology of the `T/p^m` when these groups are finite); U. Jannsen,
 *Continuous étale cohomology*, Math. Ann. 280 (1988), 207–245, §2–3 (the Hochschild–Serre
 spectral sequence for continuous cohomology).
 
