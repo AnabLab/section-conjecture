@@ -11,7 +11,7 @@ import SectionConjecture.LogBound.Projection.Recovery
 
 For an abelian variety `G` over an algebraically closed field `k`, `End(G)` is
 `LogBound.Projection.ring G k`, the represented endomorphisms of `G(k)`. It acts on the Tate
-module `T_ℓ G = lim G(k)[ℓⁿ]` (`tateRep`), and `adicTrace G ℓ` is the trace of this action
+module `T_ℓ G = lim G(k)[ℓⁿ]` (`endTateRep`), and `adicTrace G ℓ` is the trace of this action
 extended `ℚ`-linearly to `End⁰(G) = ℚ ⊗ End(G)`, that is, the trace on `V_ℓ G = ℚ_ℓ ⊗ T_ℓ G`.
 This is the trace for which the books state positivity of the Rosati involution.
 
@@ -30,7 +30,7 @@ variable {k : Type} [Field k]
 
 /-- The `ℓ`-adic representation `f ↦ T_ℓ f` of `End(G)` on the Tate module
 `T_ℓ G = lim G(k)[ℓⁿ]`. -/
-def tateRep (G : AbVar k) (ℓ : ℕ) [Fact ℓ.Prime] :
+def endTateRep (G : AbVar k) (ℓ : ℕ) [Fact ℓ.Prime] :
     LogBound.Projection.ring G k →+* Module.End ℤ_[ℓ] (TateModule ℓ (G.Point k)) where
   toFun f := TateModule.mapLinearMap f.val
   map_one' := LinearMap.ext fun _ => TateModule.ext fun _ => rfl
@@ -43,7 +43,7 @@ def tateRep (G : AbVar k) (ℓ : ℕ) [Fact ℓ.Prime] :
 def adicTrace (G : AbVar k) (ℓ : ℕ) [Fact ℓ.Prime] :
     ℚ ⊗[ℤ] LogBound.Projection.ring G k →ₗ[ℚ] ℚ_[ℓ] :=
   (TensorProduct.lift (LinearMap.mk₂ ℤ
-    (fun (q : ℚ) f => (q : ℚ_[ℓ]) * ((LinearMap.trace ℤ_[ℓ] _ (tateRep G ℓ f) : ℤ_[ℓ]) : ℚ_[ℓ]))
+    (fun (q : ℚ) f => (q : ℚ_[ℓ]) * ((LinearMap.trace ℤ_[ℓ] _ (endTateRep G ℓ f) : ℤ_[ℓ]) : ℚ_[ℓ]))
     (fun _ _ _ => by rw [Rat.cast_add, add_mul])
     (fun _ _ _ => by simp only [zsmul_eq_mul, Rat.cast_mul, Rat.cast_intCast, mul_assoc])
     (fun _ _ _ => by rw [map_add, map_add, PadicInt.coe_add, mul_add])
@@ -55,7 +55,7 @@ def adicTrace (G : AbVar k) (ℓ : ℕ) [Fact ℓ.Prime] :
 theorem adicTrace_tmul (G : AbVar k) (ℓ : ℕ) [Fact ℓ.Prime] (q : ℚ)
     (f : LogBound.Projection.ring G k) :
     adicTrace G ℓ (q ⊗ₜ f) =
-      (q : ℚ_[ℓ]) * ((LinearMap.trace ℤ_[ℓ] _ (tateRep G ℓ f) : ℤ_[ℓ]) : ℚ_[ℓ]) :=
+      (q : ℚ_[ℓ]) * ((LinearMap.trace ℤ_[ℓ] _ (endTateRep G ℓ f) : ℤ_[ℓ]) : ℚ_[ℓ]) :=
   rfl
 
 /-- The `ℓ`-adic trace is a trace form: `Tr (x y) = Tr (y x)`. -/
@@ -69,7 +69,7 @@ theorem adicTrace_mul_comm (G : AbVar k) (ℓ : ℕ) [Fact ℓ.Prime]
     | add y y' hy hy' => rw [add_mul, mul_add, map_add, map_add, hy, hy']
     | tmul r g =>
       rw [Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul,
-        adicTrace_tmul, adicTrace_tmul, (tateRep G ℓ).map_mul f g, (tateRep G ℓ).map_mul g f,
+        adicTrace_tmul, adicTrace_tmul, (endTateRep G ℓ).map_mul f g, (endTateRep G ℓ).map_mul g f,
         LinearMap.trace_mul_comm, mul_comm q]
 
 /-- **Standard result.** The endomorphism group of an abelian variety is a free `ℤ`-module of
