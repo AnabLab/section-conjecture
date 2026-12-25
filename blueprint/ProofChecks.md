@@ -132,6 +132,12 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [Five](../SectionConjecture/LogBound/SignedSamples/Five.lean) · [Matched](../SectionConjecture/LogBound/Signed/Hub.lean) · [CompiledMarked](../SectionConjecture/LogBound/FullRows/CompiledMarked.lean) · [Slopes](../SectionConjecture/LogBound/PriceBounds/Slopes.lean)
 
+### Formalization notes on §§13, 20 and 23 · [Which series give the displacement at a marked lift?](Proof-Displacement.md)
+
+[trperiod](../manuscript/trperiod.tex) · [trmark](../manuscript/trmark.tex) · [trradius](../manuscript/trradius.tex) · [trchoice](../manuscript/trchoice.tex)
+
+[Coords](../SectionConjecture/LogBound/MarkedCharts/Coords.lean) · [Lit](../SectionConjecture/LogBound/MovingGates/Lit.lean) · [Subst](../SectionConjecture/LogBound/MovingGates/Substitute.lean) · [Fits](../SectionConjecture/LogBound/MovingGates/Substituted.lean)
+
 ## Scope and conventions
 
 The line references use the frozen TeX sources. File names such as “trperiod 476–499” refer to the corresponding lines of [trperiod.tex](../manuscript/trperiod.tex). Consult the [errata](../manuscript/ERRATA.md) and [addendum](../manuscript/Addendum-Sections-covers-and-abelian-logarithms.tex) alongside the draft. In particular, the selection note distinguishes the estimate in Appendix A from the formulation in the addendum.

@@ -1,8 +1,8 @@
-SectionConjecture.PartI.eq_of_abelRelation
 # Open goals whose statement, or a definition it uses, may change (or that may
 # be deleted). scripts/compare-tasks.py skips them. For maintainers only, and
 # only for the pull request that makes the change; remove the entry afterwards.
 # Also list a goal here when changing it on main directly: until CI has published
 # the new state of main, the merge queue compares with the old one and would fail.
 # One fully qualified name per line.
-SectionConjecture.Standard.eq_zero_of_nsmul_eq_zero_of_frobeniusBound
+SectionConjecture.Standard.exists_generating_tuple_quotient_padic
+SectionConjecture.Standard.isOpen_of_finiteIndex
