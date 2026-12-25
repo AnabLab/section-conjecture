@@ -69,7 +69,8 @@ Math. Ann. 280 (1988), 207–245, §2–3 (the spectral sequence for continuous 
 
 Searched Mathlib and TauCeti for the Hochschild–Serre spectral sequence with non-discrete
 coefficients and its products: neither has it (see the module docstrings of
-`Standard/HochschildSerreCup.lean` and `Standard/HochschildSerreCupRational.lean`). -/
+`Standard/HochschildSerreCup.lean` and `Standard/HochschildSerreCupRational.lean`). Needs further
+decomposition. -/
 theorem rat_cup_inflation_ne_zero_of_restriction_ne_zero
     {G Q N : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
     [T2Space G] [TotallyDisconnectedSpace G] [Group Q] [TopologicalSpace Q] [IsTopologicalGroup Q]
