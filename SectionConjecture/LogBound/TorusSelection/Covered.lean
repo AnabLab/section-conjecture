@@ -6,8 +6,9 @@ import SectionConjecture.LogBound.CatalogueLevels.MeasuredLeaf
 
 Sections 12–23 (trmark, trperiod, trrank, trmean, trchoice, trlist, trwindow): the prescribed
 format of the ingresses and bands, the realizable and forward recipe (`Covers`), and
-`covered_lists`: the verbatim prefix of `TorusSelection.inputs` ending in one covering recipe
-coupled at the same time `t₀` with the field comparisons on the grid at measured leaves
+`covered_lists`: a fixed-presentation variant of the prefix of `TorusSelection.inputs`, ending in
+one covering recipe coupled at the same time `t₀` with the field comparisons on the grid at
+measured leaves
 (`CatalogueLevels.OnGridLeaf`), whose addresses read the entries of the recipe
 (`Recipe.KeyTie`, `Recipe.AtKey`), and which give the conclusion of `TorusSelection.inputs`
 through the proved consumer `OnGridLeaf.onGrid`.
@@ -131,7 +132,7 @@ monomial multiples of degree `< R₀` of the zero-padded fixed generator type
 (an ordinary polynomial of degree `≤ d` and the coefficient part), jointly onto with joint kernel
 exactly `K′`; the two families of central presentations, fixed before the time and the tolerance,
 whose views are the central presentations of ingresses tied to these outputs. The torus functions are
-the spread's `y′ ∘ (T₀ + l)` . The band cuts enclose the required intervals and the
+the spread's `y′ ∘ (T₀ + l)`. The band cuts enclose the required intervals and the
 margin `27P*` within the width. Not yet formal: the transformation of the two nominated identifications
 under the actual change (MarkedWires/Transport 49–55, stage dependent); the identification of `E`
 with the energy of the central presentations and of `P*` with the actual marker costs and flag
@@ -145,7 +146,7 @@ structure Prescribed (e : Setup l) (_r : Stages f e.exponent) (d R₀ : ℕ) (G 
   hgA : G.gA = f.π.a
   sel : Fin G.gA → e.Y
   hsel : ∀ j, G.uA j = (sel j).val
-  /-- The designated arc coordinates are the étale parameters . -/
+  /-- The designated arc coordinates are the étale parameters. -/
   hvA : G.vA = G.uA
   Z : MarkedWires.Systems
   b : ℝ
@@ -169,7 +170,7 @@ structure Prescribed (e : Setup l) (_r : Stages f e.exponent) (d R₀ : ℕ) (G 
   fam : Bool → MarkedWires.Family Z.shape (2 * f.π.a) d
   ing : ∀ o k, MarkedWires.Ingress Z ((fam o).band k) (2 * f.π.a) d
   view : ∀ o k, (fam o).view k = (ing o k).central
-  /-- One region on both sides for every raw label . -/
+  /-- One region on both sides for every raw label. -/
   sameBand : ∀ k, (fam true).band k = (fam false).band k
   tie : ∀ o k, IngressTie Z G.L' eW eD (outP o) (outD o) (ing o k)
   /-- **The band cuts and the width** (trperiod 1183–1186, 1243–1249, fxgrid 32–40; blueprint
@@ -459,9 +460,10 @@ end Recipes
 (23.1)–(23.3), §23.8; addendum (W1), Statement 9 (`st:191`); Propositions 15–16, Appendices A–C,
 errata A-1, A-3; trmark 7–434, trperiod 768–1260, trrank 11–90, trmean 8–274, trchoice 6–398,
 trlist 1–32, trwindow 359–388, pojunction 121–167, fxgrid 32–170; blueprint Proof-Bands,
-Proof-OrdinaryRun, Proof-PrescribedRows). The verbatim prefix of `TorusSelection.inputs`, with the
-presentation, the bands, the spread `G` and the prescribed format chosen once, the arc parameter
-`θ` chosen after the field `J` and before the multiple, inside `E₁`; it ends in the lists `P` of
+Proof-OrdinaryRun, Proof-PrescribedRows). A fixed-presentation variant of the prefix of
+`TorusSelection.inputs` (which quantifies over every presentation): the presentation, the bands,
+the spread `G` and the prescribed format are chosen once, before `t₀`, and the arc parameter
+`θ` after the field `J` and before the multiple, inside `E₁`; it ends in the lists `P` of
 §23.8 on marked points with one recipe `ρ` and its choices `gt`, realizable and forward (`Covers`),
 coupled at the same time `t₀` with the actual construction: one regime, and for every selected list
 and schedule the centres `CC` issuing its retained levels (`TorusLevels.ListData.Issued`, as in

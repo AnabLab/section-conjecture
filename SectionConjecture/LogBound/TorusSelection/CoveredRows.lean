@@ -151,7 +151,7 @@ structure Spread (l : o.Charts f.π.toProjector) where
   torsion : M₀ • T₀ = 0
   deg : ℕ
   /-- The original wires of `Z₀` (trmark 7–31): a fixed integral wire lattice with the restriction
-  `L'` and the kernel `K' ⊆ L'` of the central output . -/
+  `L'` and the kernel `K' ⊆ L'` of the central output. -/
   wires : Type
   [finW : Fintype wires]
   [decW : DecidableEq wires]
@@ -292,7 +292,7 @@ def MovingBase.IsArc {G : Spread l} : MovingBase G → Prop
 §15): the `g` displacement axes `Δ`, the arc time `t` (of depth
 `c_* k^a`; not the cusp, `σ` or the ramp), one error axis `e` for every ordinary scalar slot of `σ₀`
 (group, horizontal, vertical; the designated group entries among them through `des`), and the `σ`
-and cusp variables of the leaf gates , as variables of the row. -/
+and cusp variables of the leaf gates, as variables of the row. -/
 structure RowAxes (n : ℕ) (σ₀ J : Type) where
   Δ : Fin n → J
   t : J
@@ -361,7 +361,7 @@ structure PointGate {G : Spread l} {toQ : k →+* qbar} {Pt : l.φ.W.family.B k}
   (trwindow 209–217). -/
   sigmaM : ψM (sub.ι (some 0)) = js
   cuspS : ψS () = jc
-  /-- The `σ` and cusp variables are the row's . -/
+  /-- The `σ` and cusp variables are those of the row (`ax.σ`, `ax.cusp`). -/
   hjsAx : js = ax.σ
   hjcAx : jc = ax.cusp
   roots : ∀ j', eJ (ψM j') = e' j'
@@ -436,7 +436,7 @@ def PointGate.leaf {G : Spread l} {toQ : k →+* qbar} {Pt : l.φ.W.family.B k}
       (seedTensor G.tate x.tb).2)
 
 /-- The actual `y′` at the moving point, `V(xe) = y′(T₀ + l(Q + ξ_A(Δ)))` over `D` (`F.solves` over
-`D`; TorusCharts/Values 35–53): the values for the scalar `y′` slots . -/
+`D`; TorusCharts/Values 35–53): the values for the scalar `y′` slots. -/
 def PointGate.yMove {G : Spread l} {toQ : k →+* qbar} {Pt : l.φ.W.family.B k}
     {sk : Skeleton G toQ Pt} {sz : Sizes} {y : sk.Fibre}
     {J K P : Type} [Fintype J] [Field K] [NumberField K] [Fintype P] [DecidableEq P] {eJ : J → ℕ+}
@@ -531,7 +531,7 @@ def SuiteData.Realizes {k : ℝ} {b j : ℕ} (D : SuiteData k b j) (hk : 2 ≤ k
   ∃ hm : ∀ a, ((D.rows a).mark ε q).Bounded (PriceRows.units hk b j) D.N D.S D.s D.t D.R,
     A = FullRows.suite hk b j D.ι D.S D.N D.Z D.one D.s D.t D.R D.pos (fun a => (D.rows a).mark ε q) hm
 
-/-- The same rows without last gates: the negative rows of a common pair . -/
+/-- The same rows without last gates: the negative rows of a common pair. -/
 def SuiteData.deleteLast {κ : ℝ} {b j : ℕ} (S : SuiteData κ b j) : SuiteData κ b j :=
   { S with rows := fun a => { S.rows a with L₁ := 1, L₂ := 1 } }
 
@@ -728,7 +728,7 @@ the error axes `e`-th roots of the actual corrections `corr` (trperiod 842–855
 extension of the pool (as in `Fountain.swirl`), the roots taken downstairs in `ℂ_p`: `θp` is the
 image of `θ` under the receiver embedding, of norm in `(0, 1)`, the arc depth of the time is
 `T_* = −log ‖θp‖` and its shared depth `c_* w(u)` with `0 < c_* < T_*`. The local row obligations
-of `SignedSamples.specialized_le` at this embedding (, PriceBounds/Pointwise 32,
+of `SignedSamples.specialized_le` at this embedding (PriceBounds/Pointwise 32,
 trchoice 56–60, 76–88): `T_* − c_* ≤ G`, the time pole `m_t / e_t ≤ k T`, every other axis
 `Axis G k^{6·upper} k^σ h_j S_j`, and the offset `b ≤ C + G (D k^{6·upper} + log 2D)`. -/
 def HSpecAt [HasFullValueGroup] (c : RowLaws.Parameters) (pool : Fountain p) (u : c.Λ) {κ : ℝ}
