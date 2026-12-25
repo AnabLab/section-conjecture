@@ -1,5 +1,9 @@
 import Mathlib.NumberTheory.RamificationInertia.Galois
 import Mathlib.RingTheory.Invariant.Basic
+import Mathlib.RingTheory.DedekindDomain.Dvr
+import Mathlib.RingTheory.DedekindDomain.IntegralClosure
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
+import SectionConjecture.Foundations.FundamentalInequality
 
 /-!
 # The inertia field is unramified
@@ -122,5 +126,130 @@ theorem ramificationIdx_under_eq_one : (P.under C).ramificationIdx A = 1 := by
   omega
 
 end Counting
+
+section Localization
+
+open IsLocalRing
+
+/-- If a nonzero prime `Q` of a Dedekind domain `C` over a discrete valuation ring `A` is
+unramified over `A`, then a uniformizer `π` of `A` is one of `C_Q`: every nonzero `c ∈ C` is
+`c s = t π^n` with `s, t ∉ Q`. -/
+theorem exists_mul_eq_mul_pow {A C : Type*} [CommRing A] [IsDomain A]
+    [IsDiscreteValuationRing A] [CommRing C] [IsDedekindDomain C] [Algebra A C] (Q : Ideal C)
+    [Q.IsPrime] (hQ : Q.under A = maximalIdeal A) (hQ0 : Q ≠ ⊥) (he : Q.ramificationIdx A = 1)
+    {π : A} (hπ : Irreducible π) {c : C} (hc : c ≠ 0) :
+    ∃ (n : ℕ) (s t : C), s ∉ Q ∧ t ∉ Q ∧ c * s = t * algebraMap A C π ^ n := by
+  classical
+  rw [ramificationIdx_def, ENat.toNat_eq_iff_eq_natCast, Nat.cast_one, Module.length_eq_one_iff,
+    isSimpleModule_iff_isCoatom, ← Ideal.isMaximal_def, IsLocalRing.isMaximal_iff, hQ,
+    (IsDiscreteValuationRing.irreducible_iff_uniformizer π).mp hπ, Ideal.map_span,
+    Set.image_singleton] at he
+  have : IsDiscreteValuationRing (Localization.AtPrime Q) :=
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain C hQ0 _
+  have hπ' : Irreducible (algebraMap A (Localization.AtPrime Q) π) :=
+    (IsDiscreteValuationRing.irreducible_iff_uniformizer _).mpr he.symm
+  have hinj := IsLocalization.injective (Localization.AtPrime Q) Q.primeCompl_le_nonZeroDivisors
+  have hc' : algebraMap C (Localization.AtPrime Q) c ≠ 0 := (map_ne_zero_iff _ hinj).mpr hc
+  obtain ⟨n, u, hu⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hc' hπ'
+  obtain ⟨⟨t, s⟩, hts⟩ := IsLocalization.mk'_surjective Q.primeCompl (u : Localization.AtPrime Q)
+  dsimp only at hts
+  refine ⟨n, s, t, s.2, fun ht ↦ ?_, hinj ?_⟩
+  · have hm := (IsLocalization.AtPrime.mk'_mem_maximal_iff (Localization.AtPrime Q) Q t s).mpr ht
+    rw [hts] at hm
+    exact (IsLocalRing.mem_maximalIdeal _).mp hm u.isUnit
+  · rw [map_mul, map_mul, map_pow, hu, ← hts, ← IsScalarTower.algebraMap_apply]
+    calc _ = IsLocalization.mk' (Localization.AtPrime Q) t s * algebraMap C _ s *
+          algebraMap A (Localization.AtPrime Q) π ^ n := by ring
+      _ = _ := by rw [IsLocalization.mk'_spec]
+
+end Localization
+
+section FiniteLevel
+
+open IsLocalRing FundamentalInequality
+
+variable {k L : Type*} [Field k] [Field L] [Algebra k L] [FiniteDimensional k L] [IsGalois k L]
+  {w : ValuationSubring L} {A : ValuationSubring k} (hw : w.comap (algebraMap k L) = A)
+  [IsDiscreteValuationRing A]
+
+include hw in
+theorem exists_valuation_eq_zpow {x : L} (hx0 : x ≠ 0)
+    (hx : ∀ σ : Gal(L/k), (∀ y, σ y ∈ w ↔ y ∈ w) → (∀ y ∈ w, w.valuation (σ y - y) < 1) →
+      σ x = x)
+    {π : A} (hπ : Irreducible π) :
+    ∃ n : ℤ, w.valuation x = w.valuation (algebraMap k L π) ^ n := by
+  classical
+  let _ : Algebra A L := ((algebraMap k L).comp A.subtype).toAlgebra
+  have : IsScalarTower A k L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : FaithfulSMul A L := (faithfulSMul_iff_algebraMap_injective A L).mpr
+    ((algebraMap k L).injective.comp Subtype.val_injective)
+  have : SMulCommClass Gal(L/k) A L := ⟨fun g a x ↦ by
+    rw [Algebra.smul_def, Algebra.smul_def, AlgEquiv.smul_def, AlgEquiv.smul_def, map_mul,
+      IsScalarTower.algebraMap_apply A k L, AlgEquiv.commutes]⟩
+  set B := integralClosure A L
+  have : IsFractionRing B L := integralClosure.isFractionRing_of_finite_extension k L
+  have : IsGaloisGroup Gal(L/k) A B := IsGaloisGroup.of_isFractionRing Gal(L/k) A B k L
+  have : Module.Finite A B := IsIntegralClosure.finite A k L B
+  have : Module.IsTorsionFree A B := IsIntegralClosure.isTorsionFree A L
+  have : Module.Flat A B := inferInstance
+  set P := closureIdeal hw
+  have : P.IsMaximal := isMaximal_closureIdeal hw
+  have : P.LiesOver (maximalIdeal A) := ⟨by
+    ext a
+    rw [Ideal.under, Ideal.mem_comap, mem_closureIdeal, ← ValuationSubring.coe_mem_nonunits_iff]
+    change _ ↔ algebraMap k L a ∈ w.nonunits
+    rw [← mem_nonunits_comap, hw]⟩
+  set I := P.inertia Gal(L/k)
+  set C := letI : CommSemiring A := CommRing.toCommSemiring
+    letI : Semiring B := CommSemiring.toSemiring (self := CommRing.toCommSemiring)
+    FixedPoints.subalgebra A B I
+  have : IsGaloisGroup I C B := inferInstance
+  -- `C` is the integral closure of `A` in the fixed field `E` of `I`, so it is a Dedekind domain
+  set E := IntermediateField.fixedField I
+  have hmemC (b : B) : b ∈ C ↔ ∀ σ ∈ I, σ (b : L) = b :=
+    ⟨fun hb σ hσ ↦ congrArg Subtype.val (hb ⟨σ, hσ⟩), fun hb σ ↦ Subtype.ext (hb σ σ.2)⟩
+  let ιCE : C →+* E :=
+    { toFun := fun c ↦ ⟨((c : B) : L), (IntermediateField.mem_fixedField_iff _ _).mpr
+        fun σ hσ ↦ (hmemC c).mp c.2 σ hσ⟩
+      map_one' := rfl
+      map_mul' := fun _ _ ↦ rfl
+      map_zero' := rfl
+      map_add' := fun _ _ ↦ rfl }
+  let _ : Algebra C E := ιCE.toAlgebra
+  let _ : Algebra A E := ((algebraMap k E).comp A.subtype).toAlgebra
+  have : IsScalarTower A k E := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower A E L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower A C E := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : IsIntegralClosure C A E := by
+    refine ⟨fun c d h ↦
+      Subtype.ext (Subtype.ext (congrArg (fun e : E ↦ (e : L)) h)), fun {x} ↦ ⟨fun hx ↦ ?_,
+      ?_⟩⟩
+    · have hxL : IsIntegral A (x : L) := hx.algebraMap (B := L)
+      refine ⟨⟨⟨x, hxL⟩, (hmemC _).mpr fun σ hσ ↦ ?_⟩, rfl⟩
+      exact (IntermediateField.mem_fixedField_iff _ _).mp x.2 σ hσ
+    · rintro ⟨c, rfl⟩
+      have hc : IsIntegral A (algebraMap E L (algebraMap C E c)) := (c : B).2
+      exact isIntegral_algebraMap_iff.mp hc
+  have : IsDedekindDomain C := IsIntegralClosure.isDedekindDomain A k E C
+  have : FaithfulSMul C B := (faithfulSMul_iff_algebraMap_injective C B).mpr Subtype.val_injective
+  have : Module.IsTorsionFree C B := FaithfulSMul.to_isTorsionFree C B
+  have : Module.Flat C B := @Module.Flat.instOfIsDedekindDomainOfIsTorsionFree C B _ _ _ _ _
+  -- the inertia field is unramified
+  set PE := P.under C
+  have hPE := ramificationIdx_under_eq_one (C := C) Gal(L/k) (maximalIdeal A) P
+  have hunder : PE.under A = maximalIdeal A := by
+    rw [Ideal.under_under, ← P.over_def (maximalIdeal A)]
+  have hπ0 : algebraMap A C π ≠ 0 := by
+    intro h
+    have h' : ((algebraMap A C π : B) : L) = 0 := by rw [h]; rfl
+    exact hπ.ne_zero (Subtype.ext ((algebraMap k L).injective (h'.trans (map_zero _).symm)))
+  have hπPE : algebraMap A C π ∈ PE := by
+    rw [← Ideal.mem_comap, ← Ideal.under, hunder]
+    exact hπ.not_isUnit
+  have hPE0 : PE ≠ ⊥ := fun h ↦ hπ0 (by rwa [h, Ideal.mem_bot] at hπPE)
+  have key := fun c hc ↦ exists_mul_eq_mul_pow PE hunder hPE0 hPE hπ (c := c) hc
+  sorry
+
+end FiniteLevel
 
 end SectionConjecture.Standard.InertiaFieldUnramified
