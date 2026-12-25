@@ -56,9 +56,9 @@ Theorem 8.1 and the discussion following it on smooth families.
 
 Searched Mathlib, TauCeti and openai/math: openai/math constructs `Pic⁰` over fields only
 (`FunctionFieldBSD.PicardSchemes`). `SmoothProjCurve.GoodModel.exists_relativeJacobian`
-(AnabLab/section-conjecture#1680, not merged) gives a relative Jacobian when `X` has a
-`k`-point; without one, `𝒳` has a section only after an étale extension of `O`.
-Needs further decomposition. -/
+(`Standard/RelativeJacobian.lean`) gives a relative Jacobian when `X` has a `k`-point;
+without one, `𝒳` has a section only after an étale extension of `O`. Needs further
+decomposition. -/
 theorem hasGoodReduction_of_representsZero {O : ValuationSubring k} [IsDiscreteValuationRing O]
     {X : SmoothProjCurve k} (𝒳 : X.GoodModel O) {C : AGp (Sp k)} (hC : C.AbVar)
     (hpic : ∀ (L : Type) [Field L] [Algebra k L] (x : star L ⟶ X.sftBaseChange L),
