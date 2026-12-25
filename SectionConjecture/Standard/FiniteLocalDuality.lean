@@ -6,16 +6,12 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Graded
 import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete
 
 /-!
-# Finite local duality in degree two, and the Weil pairing at `p`-power levels
-
-The two inputs of `exists_dual_finite_tate_H2` (`Standard/FiniteTateDuality.lean`):
+# Finite local duality in degree two
 
 * `nonempty_continuousCohomology_two_addEquiv`: local Tate duality for finite modules in degree
   two, `H²(G_L, M) ≅ H⁰(G_L, M')^*` for finite discrete `G_L`-modules `M`, `M'` in perfect
   duality into `μ_n` (J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., I, Corollary 2.3).
-* `exists_dual_topPairing_levelZ`: the Weil pairings `A[p^n] × Aᵛ[p^n] → μ_{p^n}` of an abelian
-  variety and its dual over a field of characteristic zero (J. S. Milne, *Abelian Varieties*,
-  course notes, I, §13).
+  `Standard/FiniteTateDuality.lean` applies it to `M' = Hom(M, μ_n)`, the Cartier dual.
 
 Galois descent identifies `H⁰(G_L, A[p^n](L̄))` with `A(L)[p^n]`
 (`nonempty_continuousCohomology_zero_levelZ_addEquiv`).
@@ -234,26 +230,5 @@ theorem nonempty_continuousCohomology_zero_levelZ_addEquiv [CharZero L] :
   exact ⟨e₀.trans (AddEquiv.ofBijective f hf).symm⟩
 
 end TateLevels
-
-/-- **Standard result.** The Weil pairings of an abelian variety. Let `A` be an abelian variety
-over a field `k` of characteristic zero. There is an abelian variety `Aᵛ` over `k`, the dual of
-`A`, such that for every field `L` over `k` and all `m ≠ 0` the Weil pairing
-`e_m : A(L̄)[m] × Aᵛ(L̄)[m] → μ_m(L̄)` is bilinear, nondegenerate on both sides and commutes
-with `Gal(L̄/L)`; here it is taken at `m = p^n`. J. S. Milne, *Abelian Varieties*, course notes,
-I, §13, p. 57, applied to `A_L`, whose dual is `Aᵛ_L` (the dual represents a functor on
-`k`-schemes, Milne, I, §8, so its formation commutes with extension of the base field);
-D. Mumford, *Abelian Varieties*, §20, p. 184. Equivalently, `Aᵛ[m]` is the Cartier dual of
-`A[m]` (Milne, I, Theorem 9.1, for the isogeny `m_A`). Searched Mathlib, TauCeti and
-openai/math: openai/math constructs a scheme-theoretic Weil pairing for abelian schemes with
-`DualData` and an isogeny to the dual
-(`AbelianScheme.CartierDuality.WeilPairing.Construction.KernelCharacters.weilPairing`), and the
-project has `nonempty_dualData` (`Standard/DualAbelianVariety.lean`), but nothing relates these to
-`AbVar` and its points over `L̄`. -/
-theorem exists_dual_topPairing_levelZ {k : Type} [Field k] [CharZero k] (A : AbVar k) :
-    ∃ D : AbVar k, ∀ (L : Type) [Field L] [Algebra k L] (p : ℕ) [Fact p.Prime] (n : ℕ),
-      ∃ β : TopPairing (TateLevels.levelZ A L p n) (TateLevels.levelZ D L p n)
-          (muRep L (p ^ n)),
-        (∀ a, (∀ b, β.bil a b = 0) → a = 0) ∧ (∀ b, (∀ a, β.bil a b = 0) → b = 0) := by
-  sorry
 
 end SectionConjecture.Standard

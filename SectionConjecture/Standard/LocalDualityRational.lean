@@ -2,6 +2,7 @@ import Mathlib.FieldTheory.AbsoluteGaloisGroup
 import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RepresentationTheory.Homological.ContCohomology.Basic
+import SectionConjecture.Standard.LocalDualityLattice
 
 /-!
 # Local Tate duality in degree two, rationally
@@ -43,7 +44,8 @@ and `cd_p G_k = 2` (`Standard.local_cohomologicalDimensionAt_le_two`), and the E
 characteristic formula (`Standard/LocalGaloisCohomology.lean`), but no duality pairing. This
 project states local duality with finite coefficients:
 `Standard.eq_zero_of_forall_inv_cup_eq_zero` (`Standard/TateDuality.lean`) and
-`Standard.exists_dual_finite_tate_H2` (`Standard/FiniteTateDuality.lean`). For `W = V_p A`, with
+`Standard.nonempty_continuousCohomology_two_addEquiv_equivariantHom`
+(`Standard/FiniteTateDuality.lean`). For `W = V_p A`, with
 `A` an abelian variety, the conclusion also follows from `Standard.exists_nsmul_eq_zero_tateRep_H2`
 (`Standard/TateDuality.lean`): `H²(L, T_p A)` is torsion, so it vanishes after tensoring with `ℚ`
 (`Standard/CohomologyRationalization.lean`). This needs further decomposition. -/
@@ -58,6 +60,28 @@ theorem subsingleton_continuousCohomology_two_of_hom_cyclotomic_eq_zero (ℓ : �
         (AlgEquiv.toRingEquiv (h : Field.absoluteGaloisGroup k)) : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) *
           f v) → f = 0) :
     Subsingleton (continuousCohomology 2 W) := by
-  sorry
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[ℓ] k).injective
+  obtain ⟨L, _, _, _, e, he⟩ := exists_galoisEquiv_of_isOpen p k H hH
+  let : Algebra ℚ_[ℓ] L := ((algebraMap k L).comp (algebraMap ℚ_[ℓ] k)).toAlgebra
+  have : IsScalarTower ℚ_[ℓ] k L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : FiniteDimensional ℚ_[ℓ] L := Module.Finite.trans k L
+  let := TauCeti.finiteExtensionValuativeRel ℚ_[ℓ] L
+  let := TauCeti.finiteExtensionNormedFieldTopology ℚ_[ℓ] L
+  have := TauCeti.finiteExtension_isNonarchimedeanLocalField ℚ_[ℓ] L
+  have : CharZero L := charZero_of_injective_algebraMap (algebraMap ℚ_[ℓ] L).injective
+  let φ : Field.absoluteGaloisGroup L →ₜ* H := ContinuousMonoidHom.toContinuousMonoidHom e
+  let W' := TopRep.res (φ : Field.absoluteGaloisGroup L →* H) W
+  have : FiniteDimensional ℚ_[p] W'.V := inferInstanceAs (FiniteDimensional ℚ_[p] W.V)
+  have : T2Space W'.V := inferInstanceAs (T2Space W.V)
+  obtain ⟨E⟩ := nonempty_linearEquiv_continuousCohomology_res e W 2
+  have hc : Continuous fun x : Field.absoluteGaloisGroup L × W'.V ↦ W'.ρ x.1 x.2 :=
+    hWc.comp ((e.continuous.comp continuous_fst).prodMk continuous_snd)
+  have := LatticeLevels.subsingleton_continuousCohomology_two_of_hom_cyclo_eq_zero p W' hc
+    fun f hf ↦ h0 f fun h v ↦ by
+      have h1 := hf (e.symm h) v
+      change f (W.ρ (e (e.symm h)) v) = _ at h1
+      rw [e.apply_symm_apply, LatticeLevels.cyclo_apply, he, e.apply_symm_apply] at h1
+      exact h1
+  exact E.toEquiv.subsingleton
 
 end SectionConjecture.Standard
