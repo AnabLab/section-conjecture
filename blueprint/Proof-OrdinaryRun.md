@@ -153,3 +153,44 @@ The norm is forced and gives the [actual depth](Proof-InternalSpecialization.md#
 **When the markings have already been chosen.** With a single $e_t$-th root required to realize specified roots $r_N$ of $\theta_p$ at nested orders, a necessary condition is $r_M^{M/N}=r_N$ for $N\mid M$. The preceding construction proves sufficiency for the finite dyadic family. If the two lists have different nominated markings, one may keep the relative change of root in the endpoint permutation of [trwindow 325–334](../manuscript/trwindow.tex). The marking at the endpoint of the pure step must still be used at the start of the ramp within each list. The time root does not prescribe the branch of the middle root of $1+\theta-t$. The latter has power one after specialization and is shared by the two adjacent arc steps as in [§9 of the band check](Proof-Bands.md#9-which-roots-agree-at-the-two-arc-steps).
 
 This supplies the time entry of the evaluation theorem. The other stationary roots, the two ramp roots, the marked action and the strict polydisk conditions in §6 are separate inputs.
+
+## 8. Does the cost itself identify the complex sheet?
+
+**Yes, for the full scalar estimate.** In [fxgrid 78–108](../manuscript/fxgrid.tex) the small series units are treated on a reduced polydisk. [Pocode 180–205](../manuscript/pocode.tex) also supplies geometric smallness at the retained endpoints. Section 6.3 uses that smallness. Here is a second deduction for the formalization. The estimates in [mixed_pricing](https://github.com/AnabLab/section-conjecture/blob/17cb64dcd917bc79f915eb7fa1290679f16131dc/SectionConjecture/LogBound/ScalarGates/MixedEval.lean#L149-L218) themselves suffice to identify the complex sheet for a mixed ramp. The proof applies to arbitrary root orders $N\ge1$. It also explains which part of the estimate must be kept.
+
+### 8.1. Use the sum of absolute values
+
+Work with one complex coefficient embedding $\sigma$ and a series $F$ with a pole-zero [Bill](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Transcendence/VolumeComparison/Puiseux/PoleCost.lean#L123-L137) at slopes $h$ and offset $b$. Set $R_j=\exp(-h_j/e_j)$ for mesh orders $e_j$. All exponents on the support are nonnegative. By [Bulk.range](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Transcendence/VolumeComparison/Puiseux/Growth.lean#L89-L95) and [fiberCost_box](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Transcendence/VolumeComparison/Puiseux/PoleCost.lean#L174-L192), every finite set $S$ of exponents satisfies
+$$
+ \sum_{\alpha\in S}|\sigma(F_\alpha)|R^\alpha\le e^b .
+$$
+This gives absolute and uniform convergence on the **closed** polydisk $|z_j|\le R_j$ and $|F(z)|\le e^b$ there. Indeed the sum of the nonnegative majorants is the supremum of those finite sums. The corresponding evaluation lemmas are [Bulk.absolute_arch and Bulk.op_le_arch](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Transcendence/VolumeComparison/ArithmeticTests/ValidEvaluation.lean#L73-L102), with depth $h$ itself and zero pole. In particular there is no loss from summing a geometric majorant separately in each variable.
+
+Individual coefficient bounds do not give the same conclusion. Take mesh order one, $h=0$, $b=-3/4$ and $F(X)=-(X+\cdots+X^8)/3$. Every coefficient has norm at most $e^b$. But $F(9/10)=-170859837/100000000$, so $1+F$ vanishes somewhere between $0$ and $9/10$. Its weighted sum at radius one is $8/3$, which fails the hypothesis just used.
+
+### 8.2. From the two offsets to the branch
+
+For an active monomial of ramp degree $l\ge1$, let $F$ be its marked root at either endpoint before introducing the Taylor variable. At infinity its stationary part has offset $lC$ and its moving root has offset $-(C+3/N)$ by §6.1. Multiply the two estimates with the moving root taken to the power $l$. There is no Taylor-variable charge in this product. Thus
+$$
+ b_F=lC-l(C+3/N)=-3l/N,\qquad
+ |F(z)|\le e^{-3l/N},\qquad |F(z)^N|\le e^{-3l}<1 .
+$$
+When the evaluated arguments are the prescribed coordinate roots, $F(z)^N$ is exactly the monomial on the original torus. This proves [Small](../SectionConjecture/LogBound/TorusCovariance/Branch.lean) for each endpoint. In the Taylor estimate the extra $l/N$ leaves $-2l/N\le-2/N$ as required.
+
+For a sheet $s$ let $g=-\zeta^{-s} F$ for the chosen primitive root. The factor has modulus one. The positive ramp exponent and nonnegative stationary exponents make $g$ based, meaning its support is nonnegative and omits zero. Use the pinned [Bill.radical_fee](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Transcendence/VolumeComparison/Puiseux/Radical.lean#L382-L388) for powers $1$ and $-1$. At infinity any offset $b<0$ of $g$ allows $a=-b$ in that lemma. Its finite-place premise is vacuous. This gives pole-zero estimates for $W=(1+g)^{1/N}$ defined by formal binomial substitution and its inverse, with offset $1/(Na)$. Here the offset is $1/(3l)$, or $1/2$ if only the coarser input bound $-2/N$ is retained. The [single-sheet estimate from the cyclic product](../SectionConjecture/LogBound/ArcGates/Converge.lean) also suffices for convergence at that coarser input bound.
+
+By §8.1 both evaluations are continuous on the polydisk. The [formal identities](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Transcendence/VolumeComparison/Puiseux/Radical.lean#L275-L297) and absolutely convergent multiplication give
+$$
+ W(0)=1,\qquad W(z)^N=1+g(z).
+$$
+Throughout the polydisk $|g(z)|<1$. Hence $1+g(z)$ lies in the open right half-plane. The quotient
+$$
+ W(z)\exp\!\left(-\frac{\log(1+g(z))}{N}\right)
+$$
+with the principal logarithm is continuous, takes values in the finite set of $N$-th roots of unity and is one at the origin. Restrict to the segment $\lambda z$ for $0\le\lambda\le1$ to conclude it is one everywhere. This gives exactly [Branch.of_arch](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Transcendence/PadicSchanuel/Radicals/Branches.lean#L123-L127). The proof contracts all axes of the two pole-free series $g,W$. No motion of a Laurent inverse through its pole is involved.
+
+### 8.3. Scope at the other steps
+
+The same proof works whenever the marked monomial is based and has offset at most $-2/N$. For example if the moving vertex has a nonzero constant and the stationary part is based, the [frame bounds](../SectionConjecture/LogBound/ArcGates/Converge.lean) give the required estimate at Taylor variable zero. This covers the sheet calculation at the two extra motions under those hypotheses. For a based ordinary perturbation $f$ at offset $-10$ use the identical argument with $1+f$ and the usual radical bound. The resulting root near one is multiplied by the chosen constant root. There is no requirement that this marked constant itself be a principal root.
+
+This proves a branch identity. It gives no identification between independently chosen coordinate markings or between lifts. The endpoint changes in [pojunction 110–117 and 146–164](../manuscript/pojunction.tex) still apply. The exponential decay in the arithmetic scale in pocode remains necessary for the approximation estimates. Also, the use of a closed disk here concerns the pole-free scalar series. The transition with a Laurent inverse still needs nonzero endpoint coordinates and the convergence hypotheses of §6.
