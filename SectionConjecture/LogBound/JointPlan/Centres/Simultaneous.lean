@@ -61,10 +61,13 @@ def JetBound {σ : Type} {i : ℕ} (B : ℝ) (x : Ambient.Space ℂ σ i) : Prop
 
 /-- Bounds for conversion of the ordinary matrices at the common
 centre. These are imposed on the unrestricted jet algebra, before
-any kernel or rank test. -/
+any kernel or rank test. The scalar equation takes the Taylor
+expansion of the output at `e.output` before `outputChange`, so the
+logarithmic centres are bounded too (trrank 185–195, 220–227). -/
 structure Conversion {b : Location A false} (e : Extension b) (B : ℝ) : Prop where
   input : ∀ j, ‖b.inputScale j‖ ≤ B ∧ ‖(b.inputScale j)⁻¹‖ ≤ B
   time : ‖b.theta‖ ≤ B ∧ ‖b.theta⁻¹‖ ≤ B
+  output : ∀ j, ‖e.output j‖ ≤ B
   ramp : ∀ i, JetBound B (e.ramp i).val ∧ JetBound B (e.ramp i)⁻¹.val
   change : ∀ i x, JetBound 1 x →
     JetBound B (e.outputChange i x) ∧ JetBound B ((e.outputChange i).symm x)

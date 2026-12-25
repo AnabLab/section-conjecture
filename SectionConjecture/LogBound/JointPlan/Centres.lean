@@ -48,7 +48,7 @@ structure FromCentres (hU : Tendsto Active.Stage.world U.toFilter World.good)
     {z : (f.lifts w width ε t).Sample} (p : f.Sampled w width ε B U R t z) : Prop where
   good : (f.lifts w width ε t).Good z (indices hU)
   frames : ∃ e : Presentations f w R, e.small u (indices hU) ∧
-    ∀ᶠ i in indices hU, ∀ j, Nonempty (PairAt e B p.H i ((z i).index j))
+    ∀ᶠ i in indices hU, ∀ j, Nonempty (PairAt e B u p.H i ((z i).index j))
   main : OnProfile f.mainFlags z p.main
   arc : OnProfile f.arcFlags z p.arc
 
@@ -78,6 +78,26 @@ theorem Tables.of_centres (samples : f.Samples w width ε B u v R t l)
   intro hm ha c hc U hU he hz z hg
   obtain ⟨p, hp⟩ := samples hm ha c hc U hU he hz z hg
   exact ⟨p.tests (ranks hU p hp)⟩
+
+/-- Lemma 17.1 (`lem:table`), the rank calculation on the central frames:
+the ten tests of the table (trrank l.268, proof l.293–360) on the very
+sample of the central frames. The upper rows use the simultaneous frames,
+the ordinary minors of §17.3 and the bounded centres; the lower rows use
+morphisms of both flags. One integral chart serves every slot because the
+shifted `P` and `D` columns lie below their markers on every lift
+(`PairAt.commonLift`, `PairAt.arcLift`). Needs further decomposition:
+the ten integral charts, the common marker lifts, the sections imposing
+zero output and the lower morphisms (`blueprint/Proof-RankTable.md`). -/
+theorem RankChecks.of_centres {c : ℕ} {U : Ultrafilter (Active.Stage u v c)}
+    (hU : Tendsto Active.Stage.world U.toFilter World.good) {z : (f.lifts w width ε t).Sample}
+    {p : f.Sampled w width ε B U R t z} (h : FromCentres hU p) : RankChecks p := by
+  sorry
+
+/-- The tables of Lemma 17.1 follow from the construction of the central
+frames alone. -/
+theorem Tables.of_samples (samples : f.Samples w width ε B u v R t l) :
+    Tables (f.wires w width ε) (f.lifts w width ε t) B u v R t l :=
+  Tables.of_centres samples fun {_ _} hU {_} _ h => RankChecks.of_centres hU h
 
 end
 end SectionConjecture.LogBound.JointPlan
