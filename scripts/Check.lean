@@ -250,13 +250,14 @@ def jsonEscape (s : String) : String :=
     if let some v := valueOf? ci then
       if v.getUsedConstants.contains ``sorryAx then
         sorries := sorries.push (n, ci)
-  -- 3: frozen interfaces
+  -- 3: frozen interfaces. With only some modules loaded (scripts/check.sh), a root may be missing.
+  let part := ((← IO.getEnv "CHECK_MODULES").getD "") != ""
   let lines ← IO.FS.lines "scripts/interfaces.txt"
   let roots := lines.toList.filterMap fun l =>
     let l := l.trimAscii.toString
     if l.isEmpty || l.startsWith "#" then none else some l.toName
   for r in roots do
-    unless env.contains r do bad := bad.push s!"interface root {r} does not exist"
+    unless part || env.contains r do bad := bad.push s!"interface root {r} does not exist"
   let frozen := closure ctx roots {}
   let lock := frozen.toList.map (fun n =>
       s!"{n} {(hashOf env (env.find? n).get!).toNat}") |>.toArray.qsort (· < ·)
