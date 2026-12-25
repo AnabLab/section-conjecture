@@ -13,7 +13,7 @@ semistable model of `D_χ` back along the finite étale `𝒴_n → 𝒳` over o
 (`splitlocal.tex` l.136–150). That is where Lemma 4.1 (i) gets one `E'` for all `n ≥ b`. Here the
 step is in the language of valuations: it goes from the output of D3 for `D_χ`
 (`exists_residueCurves_kummer`, with the descent D3.9 `exists_isDefinedOver`) to the input of S1
-(`Standard.exists_goodModel_of_valuations`) for `D_{χ,n}`, over the same `E`.
+(`Standard.exists_goodModel_specialFibre_splitting`) for `D_{χ,n}`, over the same `E`.
 
 Notation: `F`, `F_Y`, `F_D`, `F_{D,n}` are the function fields over `ℂ_p` of `X`, `Y_n`, `D_χ`,
 `D_{χ,n}`, and `m = [F_Y : F] = [F_{D,n} : F_D]`. `F_{D,E}` and `F_{D,n,E}` are fields over `E`
@@ -26,7 +26,9 @@ inside `F_D` and `F_{D,n}`, the function fields of `D_χ` and `D_{χ,n}` over `E
 * `restrict_specialFibreValuation_of_etale` (D4.0): `O_{Y_n}` lies over `O_X`, and an element of
   `κ(O_X)` that is not a `p`-th power stays so in `κ(O_{Y_n})`, which is separable over `κ(O_X)`.
 * `exists_split_extensions_of_etale` (D4.2): a valuation of `F_D` whose restriction to `F` is not
-  `O_X` has `m` extensions to `F_{D,n}`, each with the same residue field.
+  `O_X` has `m` extensions to `F_{D,n}`, each with the same residue field. It is proved from
+  `exists_etaleGenerator_splits_of_etale`: at a valuation `u ≠ O_X` of `F`, `F_Y/F` has an étale
+  generator whose reduction splits over `κ(u)`.
 * `isDefinedOver_of_etaleGenerator` (D4.1): if `w` is defined over `E` and `F_{D,n,E}/F_{D,E}`
   is étale at `w` (`EtaleGenerator`), every extension of `w` to `F_{D,n}` is defined over `E`.
 * `exists_residueCurves_pullback` (D4): the input of S1 for `D_{χ,n}`, over the same `E` as for
@@ -202,6 +204,30 @@ theorem restrict_specialFibreValuation_of_etale (hη : Flat η.left ∧ Mono η.
   rw [map_pow, ← hsq, hιa, ← hb, ← hc]
   exact congrArg (fun z ↦ aYb z ^ p) hd'
 
+/-- **The cover splits at the centre of a valuation off `O_X`** (draft §4, `splitlocal.tex`
+l.141–143: "Each tree attached to the central component is copied at every lift of its
+attachment point").
+
+Let `π : 𝒴_n → 𝒳` be as in D4.0, and let `u` be a valuation subring of `F` over `𝒪_{ℂ_p}` other
+than `O_X`. Then `F_Y/F` has an étale generator at `u` (`EtaleGenerator`) whose reduction splits
+over `κ(u)`.
+
+Proof. The centre of `u` on `𝒳` is a closed point `x` of `𝒳_s`, since `O_X` is the only
+valuation with centre the generic point of `𝒳_s`; so `κ(x) = 𝔽̄_p`. The stalk
+`B = (π_* 𝒪_{𝒴_n})_x` is finite étale over `𝒪_{𝒳,x}`, hence free of rank `m = [F_Y : F]`, with
+`B ⊗ κ(x) = κ(x)^m`. Pick `θ ∈ B` whose images in the `m` factors are distinct. By Nakayama,
+`1, θ, …, θ^{m−1}` is a basis of `B`, so the characteristic polynomial `P` of `θ` is monic of
+degree `m`, with `P̄ = ∏ (X − θ̄_i)` split with distinct roots, and `θ` generates `F_Y = B ⊗ F`
+over `F`. As `u` dominates `𝒪_{𝒳,x}`, `P` has coefficients in `u`. This needs further
+decomposition. -/
+theorem exists_etaleGenerator_splits_of_etale (hη : Flat η.left ∧ Mono η.left)
+    (hηY : Flat ηY.left ∧ Mono ηY.left) (π : 𝒴.sch ⟶ 𝒳.sch) [IsFinite π.left] [Etale π.left]
+    (hπ : 𝒴.genericPoint ηY ≫ π.left =
+      Spec.map (CommRingCat.ofHom (algebraMap F FY)) ≫ 𝒳.genericPoint η)
+    (OX : OverInt p F) (hX : 𝒳.IsSpecialFibreValuation η OX) (u : OverInt p F) (hu : u ≠ OX) :
+    ∃ d : EtaleGenerator u.1 FY, (d.P.map (residue u.1)).Splits := by
+  sorry
+
 /-- **D4.2: the valuations off the centre split completely** (draft §4, `splitlocal.tex`
 l.141–144: "Each tree attached to the central component is copied at every lift of its
 attachment point").
@@ -218,7 +244,10 @@ only valuation with centre `ξ`. So it is a closed point `x`, with residue field
 of `π` over `x` is `m` points with residue field `𝔽̄_p`. Hence `B = O_w ⊗_{𝒪_{𝒳,x}} (π_* 𝒪)_x`
 is a finite étale `O_w`-algebra inside `F_{D,n}` with `B ⊗ κ(w) = κ(w)^m`. Its localizations at
 its `m` maximal ideals are distinct valuation rings over `w` with residue field `κ(w)`, by Stacks,
-Tag 0ASJ (`Standard.valuationRing_localization_of_etale`). -/
+Tag 0ASJ (`Standard.valuationRing_localization_of_etale`).
+
+Proof: from `exists_etaleGenerator_splits_of_etale` and `EtaleExtension.exists_finset_of_splits`.
+-/
 theorem exists_split_extensions_of_etale (hη : Flat η.left ∧ Mono η.left)
     (hηY : Flat ηY.left ∧ Mono ηY.left) (π : 𝒴.sch ⟶ 𝒳.sch) [IsFinite π.left] [Etale π.left]
     (hπ : 𝒴.genericPoint ηY ≫ π.left =
@@ -233,7 +262,51 @@ theorem exists_split_extensions_of_etale (hη : Flat η.left ∧ Mono η.left)
     ∃ S : Finset (OverInt p FDn), S.card = Module.finrank FD FDn ∧
       ∀ w' ∈ S, OverInt.restrict p w' = w ∧
         Nonempty (ResidueField w.1 ≃ₐ[κ p] ResidueField w'.1) := by
-  sorry
+  classical
+  obtain ⟨d, hspl⟩ := exists_etaleGenerator_splits_of_etale hη hηY π hπ OX hX _ hw
+  -- the étale generator `θ` of `F_{D,n}/F_D` at `w`
+  have hwu : w.1.comap (algebraMap F FD) = (OverInt.restrict p w).1 := rfl
+  let φ := integralMap hwu
+  have : IsLocalHom φ := EtaleExtension.isLocalHom_integralMap hwu
+  have hθ : aeval (algebraMap FY FDn d.pb.gen) ((d.P.map φ).map (algebraMap w.1 FD)) = 0 := by
+    rw [Polynomial.map_map, algebraMap_comp_integralMap, ← Polynomial.map_map,
+      aeval_map_algebraMap, aeval_algebraMap_apply, d.aeval_gen, map_zero]
+  have hres : (d.P.map φ).map (residue w.1) = (d.P.map (residue _)).map (ResidueField.map φ) := by
+    rw [Polynomial.map_map, Polynomial.map_map]
+    exact congrArg (d.P.map ·) (RingHom.ext fun x ↦ (ResidueField.map_residue φ x).symm)
+  have hgen : IntermediateField.adjoin FD {algebraMap FY FDn d.pb.gen} = ⊤ := by
+    rw [eq_top_iff, ← hFDn, IntermediateField.adjoin_le_iff]
+    rintro _ ⟨y, rfl⟩
+    have hy : y ∈ Algebra.adjoin F {d.pb.gen} := d.pb.adjoin_gen_eq_top ▸ Algebra.mem_top
+    rw [Algebra.adjoin_singleton_eq_range_aeval] at hy
+    obtain ⟨Q, rfl⟩ := hy
+    change algebraMap FY FDn (aeval d.pb.gen Q) ∈ _
+    rw [← aeval_algebraMap_apply, ← aeval_map_algebraMap FD]
+    exact IntermediateField.algebra_adjoin_le_adjoin FD _
+      (aeval_mem_adjoin_singleton FD (algebraMap FY FDn d.pb.gen))
+  let pb := PowerBasis.ofAdjoinSimpleEqTop ⟨_, (d.monic.map φ).map (algebraMap w.1 FD), hθ⟩ hgen
+  have hpb : pb.gen = algebraMap FY FDn d.pb.gen := PowerBasis.ofAdjoinSimpleEqTop_gen _ _
+  have hdim : (d.P.map φ).natDegree = pb.dim := by
+    rw [d.monic.natDegree_map, d.natDegree_eq, ← d.pb.finrank, ← hdeg, pb.finrank]
+  obtain ⟨S, hcard, hS⟩ := EtaleExtension.exists_finset_of_splits pb (d.monic.map φ)
+    (by rw [hpb]; exact hθ) hdim
+    (by rw [hres]; exact d.separable.map) (by rw [hres]; exact hspl.map _)
+  -- the extensions lie over `𝒪_{ℂ_p}`
+  have hO : ∀ V ∈ S, V.comap (algebraMap ℂ_[p] FDn) = PadicComplexInt p := fun V hV ↦ by
+    rw [IsScalarTower.algebraMap_eq ℂ_[p] FD FDn, ← ValuationSubring.comap_comap, (hS V hV).1,
+      w.2]
+  let S' : Finset (OverInt p FDn) :=
+    S.subtype fun V : ValuationSubring FDn ↦ V.comap (algebraMap ℂ_[p] FDn) = PadicComplexInt p
+  refine ⟨S', ?_, fun w' hw' ↦ ?_⟩
+  · change (S.subtype _).card = _
+    rw [Finset.card_subtype, Finset.filter_true_of_mem hO, hcard, pb.finrank]
+  · have hw'S : w'.1 ∈ S := Finset.mem_subtype.mp hw'
+    obtain ⟨hc, hsurj⟩ := hS _ hw'S
+    let ι := OverInt.residueAlgHom w w' hc
+    refine ⟨Subtype.ext hc, ⟨AlgEquiv.ofBijective ι ⟨ι.toRingHom.injective, fun y ↦ ?_⟩⟩⟩
+    obtain ⟨a, ha, rfl⟩ := hsurj y
+    have ha' : a ∈ w.1 := hc ▸ ha
+    exact ⟨residue w.1 ⟨a, ha'⟩, OverInt.residueAlgHom_residue w w' hc a ha' ha⟩
 
 end Model
 
@@ -416,8 +489,8 @@ end Helpers
 /-! ### D4 -/
 
 /-- **Step D4: the residue curves of `D_{χ,n} = D_χ ×_X Y_n`** (draft §4, `splitlocal.tex`
-l.136–150; plan #716, item #1012). The input of S1 (`Standard.exists_goodModel_of_valuations`)
-for `D_{χ,n}`, over the same `E` for every `n`.
+l.136–150; plan #716, item #1012). The input of S1
+(`Standard.exists_goodModel_specialFibre_splitting`) for `D_{χ,n}`, over the same `E` for every `n`.
 
 Setting. `F`, `F_Y`, `F_D`, `F_{D,n}` are the function fields over `ℂ_p` of `X`, `Y_n`, `D_χ`,
 `D_{χ,n}`, with `F_{D,n}` generated by `F_D` and `F_Y` and `m = [F_{D,n} : F_D] = [F_Y : F]`
