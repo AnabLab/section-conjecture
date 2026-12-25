@@ -126,6 +126,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [Constants](../SectionConjecture/LogBound/MarkedCentres/Constants.lean) · [Receivers](../SectionConjecture/LogBound/MarkedCentres/Receivers.lean) · [Embedding](../SectionConjecture/LogBound/PeriodBoxes/Embedding.lean) · [Schedule](../SectionConjecture/LogBound/JointInputs/Schedule.lean)
 
+### §§12, 20, 22–23 · [How can every complex realization use one advance price list?](Proof-BranchPrograms.md)
+
+This continues the field check with the common register format, the scope of the trace estimate and [the permutation of the negative receiver entries](Proof-BranchPrograms.md#pointwise-order-in-the-h-reading).
+
 ### Formalization notes on §§12–18 and 20 · [How early can the column counts and the band width be fixed?](Proof-Bands.md)
 
 [trperiod](../manuscript/trperiod.tex) · [trrank](../manuscript/trrank.tex) · [pocode](../manuscript/pocode.tex) · [fxgrid](../manuscript/fxgrid.tex)
