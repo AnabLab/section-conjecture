@@ -1,3 +1,7 @@
+import OAI.AlgebraicGeometry.AbelianModuli.HilbertConstruction.Finite.ConstantScheme
+import OAI.ArithmeticGeometry.Models.SpreadingOut.ProperCoproducts
+import SectionConjecture.Standard.CurveCoverGenericFibre
+import SectionConjecture.Standard.GaloisDescentHom
 import SectionConjecture.Standard.ModelMorphism
 
 /-!
@@ -106,7 +110,9 @@ the connected scheme `P` reflects isomorphisms there (`pi1`, `Pi1/FundamentalGro
 and at the generic point the action map is `galoisSigmaHom B N`
 (`Standard/GaloisDescentHom.lean`), an isomorphism since `N ⊗_B N ≅ ∏_{Gal(N/B)} N`; the generic
 fibre of `r` is `Spec N`. Searched this project, Mathlib, TauCeti, openai/math and `pi1`: Mathlib
-and `pi1` have Galois objects of Galois categories, but not this form for schemes. -/
+and `pi1` have Galois objects of Galois categories, but not this form for schemes.
+
+Proof: from `isIso_of_isPullback_of_preconnected` and `isPullback_generic_of_isFinite`. -/
 theorem isIso_sigmaDesc_of_galois [CharZero C] [FiniteDimensional B N] [IsGalois B N]
     (X P : SmoothProjCurve C) (ηX : SAV.spec C B ⟶ X.toOver) (hηX : Flat ηX.left ∧ Mono ηX.left)
     (ηP : SAV.spec C N ⟶ P.toOver) (hηP : Flat ηP.left ∧ Mono ηP.left) (r : P.toOver ⟶ X.toOver)
@@ -117,6 +123,61 @@ theorem isIso_sigmaDesc_of_galois [CharZero C] [FiniteDimensional B N] [IsGalois
       ηP.left) :
     IsIso (Sigma.desc fun g ↦ pullback.lift (a g) (𝟙 _) (by rw [ha g, Category.id_comp]) :
       (∐ fun _ : G ↦ P.toOver.left) ⟶ pullback r.left r.left) := by
-  sorry
+  have : Finite G := Finite.of_equiv _ e.symm
+  have : IsIntegral P.toOver.left :=
+    GeometricallyIntegral.isIntegral_of_subsingleton P.toOver.hom
+  have : Nonempty (SAV.spec C N).left := inferInstanceAs (Nonempty (Spec (.of N)))
+  set φ := (Sigma.desc fun g ↦ pullback.lift (a g) (𝟙 _) (by rw [ha g, Category.id_comp]) :
+      (∐ fun _ : G ↦ P.toOver.left) ⟶ pullback r.left r.left) with hφ
+  have hr' : ηP.left ≫ r.left = Spec.map (CommRingCat.ofHom (algebraMap B N)) ≫ ηX.left :=
+    congr($(hr).left)
+  -- Over `P` (second projection), `φ` is a morphism of finite étale covers.
+  have hφq : φ ≫ pullback.snd r.left r.left = Sigma.desc fun _ : G ↦ 𝟙 P.toOver.left := by
+    refine Sigma.hom_ext _ _ fun g ↦ ?_
+    rw [hφ, Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc, pullback.lift_snd]
+  have : IsFinite (φ ≫ pullback.snd r.left r.left) := by
+    rw [hφq]
+    open OAI.AlgebraicGeometry.AbelianModuli.HilbertConstruction in
+    exact Finite.ConstantScheme.constantScheme_finite (S := P.toOver.left) (I := G)
+  have : Etale (φ ≫ pullback.snd r.left r.left) := by
+    rw [hφq]
+    open OAI.AlgebraicGeometry.AbelianModuli.HilbertConstruction in
+    exact Level.Scheme.constantScheme_etale P.toOver.left G
+  -- The base changes along the generic point `ηP`.
+  have hA : IsPullback (Sigma.desc fun g : G ↦ ηP.left ≫ Sigma.ι (fun _ ↦ P.toOver.left) g)
+      (Sigma.desc fun _ : G ↦ 𝟙 (Spec (.of N))) (φ ≫ pullback.snd r.left r.left) ηP.left := by
+    rw [hφq]
+    open OAI.ArithmeticGeometry.Models.SpreadingOut.ProperCoproducts.Construction in
+    exact sigma_cartesian ηP.left (fun _ : G ↦ Over.mk (𝟙 P.toOver.left))
+      (fun _ ↦ Over.mk (𝟙 (Spec (.of N)))) (fun _ ↦ ηP.left) fun _ ↦ IsPullback.of_id_snd
+  have hB : IsPullback (pullback.map _ _ r.left r.left ηP.left ηP.left ηX.left hr'.symm hr'.symm)
+      (pullback.snd (Spec.map (CommRingCat.ofHom (algebraMap B N)))
+        (Spec.map (CommRingCat.ofHom (algebraMap B N))))
+      (pullback.snd r.left r.left) ηP.left := by
+    refine IsPullback.of_right ?_ (pullback.lift_snd _ _ _) (IsPullback.of_hasPullback _ _)
+    rw [pullback.lift_fst, hr']
+    exact (IsPullback.of_hasPullback _ _).paste_horiz
+      (isPullback_generic_of_isFinite X P ηX hηX ηP hηP r hr)
+  -- At the generic point, the action map is `galoisSigmaHom` followed by the swap.
+  have hσ (g : G) : (SAV.specMap ((e g : N →ₐ[B] N).restrictScalars C)).left =
+      Spec.map (CommRingCat.ofHom ((e g : N ≃ₐ[B] N) : N →+* N)) := rfl
+  have he (g : G) : Sigma.ι (fun _ : G ↦ (SAV.spec C N).left) g ≫
+      (Sigma.reindex e fun _ ↦ Spec (.of N)).hom = Sigma.ι (fun _ ↦ Spec (.of N)) (e g) :=
+    Sigma.ι_reindex_hom e (fun _ : Gal(N/B) ↦ Spec (.of N)) g
+  refine isIso_of_isPullback_of_preconnected φ (pullback.snd r.left r.left) ηP.left hA hB
+    ((Sigma.reindex e fun _ ↦ Spec (.of N)).hom ≫ galoisSigmaHom B N ≫
+      (pullbackSymmetry _ _).hom) ?_ ?_
+  · refine Sigma.hom_ext _ _ fun g ↦ ?_
+    simp only [Category.assoc]
+    rw [reassoc_of% (he g), reassoc_of% (ι_galoisSigmaHom (e g)), Sigma.ι_comp_desc_assoc,
+      Category.assoc, hφ, Sigma.ι_comp_desc]
+    apply pullback.hom_ext <;>
+      simp only [Category.assoc, galoisPair, pullback.lift_fst, pullback.lift_snd,
+        pullback.lift_fst_assoc, pullback.lift_snd_assoc, pullbackSymmetry_hom_comp_fst_assoc,
+        pullbackSymmetry_hom_comp_snd_assoc, Category.id_comp, Category.comp_id, hηa, hσ]
+  · refine Sigma.hom_ext _ _ fun g ↦ ?_
+    simp only [Category.assoc]
+    rw [reassoc_of% (he g), reassoc_of% (ι_galoisSigmaHom (e g)), Sigma.ι_comp_desc, galoisPair,
+      pullbackSymmetry_hom_comp_snd, pullback.lift_fst]
 
 end SectionConjecture.Standard
