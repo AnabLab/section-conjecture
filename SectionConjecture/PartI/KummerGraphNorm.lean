@@ -23,7 +23,7 @@ Stated with `sorry`:
   `R|_{B_H}` below `R`, since `Gal(K̄ · F_n / B_H)` acts on `C_{n,k̄}` through translations by
   the group `A` with `Z_n = C_n / A`;
 * `CoverTower.abelSum_eq_zero_iff_of_zQuotientHom`: the resulting values `α` on the places of
-  `B_H` are the Abel–Jacobi map of `Z_{n,k̄}`, as `B_H ⊗_{K̄} k̄` is its function field, and
+  `B_H` are the Abel–Jacobi map of `Z_{n,k̄}`, as `Frac(B_H ⊗_{K̄} k̄)` is its function field, and
   `Pic⁰(B_H) → J'_n(k̄)` is injective;
 * `CoverTower.exists_zQuotientHom_eq_of_torsion`: `g` is onto the `p^m`-torsion of `J'_n(k̄)`.
 -/
@@ -121,11 +121,12 @@ l.174–183; splitlocal.tex l.52–60). In the setting of
 value `g(ι(Σ R))` of a place `R` of `K̄ · F_n` above it. Then a degree-zero divisor `E` of `B_H`
 has `Σ_α E = 0` if and only if it is principal.
 
-Proof sketch. `ι_K` extends to `B_H ⊗_{K̄} k̄ ≅ k̄(Z_n)` over the inclusion `B_H ⊆ K̄ · F_n` and
-`π_n ∘ φ`, since `Gal(K̄ · F_n / B_H) = Δ_H/Δ_n` acts through the group `A` with `Z_n = C_n / A`
-(as in `CoverTower.zQuotientHom_coverAbel_eq_of_restrict_eq`). Under it a place `P` of `B_H`
-becomes the point `π_n φ(y)` of `Z_n(k̄)`, for `y` the centre of a place above `P`, and `α(P)` is
-the Abel–Jacobi value of that point on `J'_n` up to a constant
+Proof sketch. `ι_K` extends to `Frac(B_H ⊗_{K̄} k̄) ≅ k̄(Z_n)` over the inclusion
+`B_H ⊆ K̄ · F_n` and `π_n ∘ φ` (`B_H ⊗_{K̄} k̄` is a domain, not a field), since
+`Gal(K̄ · F_n / B_H) = Δ_H/Δ_n` acts through the group `A` with `Z_n = C_n / A` (as in
+`CoverTower.zQuotientHom_coverAbel_eq_of_restrict_eq`). Under it a place `P` of `B_H` becomes
+the point `π_n φ(y)` of `Z_n(k̄)`, for `y` the centre of a place above `P`, and `α(P)` is the
+Abel–Jacobi value of that point on `J'_n` up to a constant
 (`AbelJacobiSystem.abelJacobi_pushforward`), which degree-zero divisors do not see. So `Σ_α` is
 the composite of the Abel–Jacobi isomorphism `Pic⁰(B_H) ≅ J_{Z'}(K̄)` for the curve `Z'/K̄` with
 function field `B_H` (`JacobianData.abel_jacobi`), the injection `J_{Z'}(K̄) → J_{Z'}(k̄)`, and
