@@ -1,5 +1,5 @@
 import SectionConjecture.Standard.TorsionContraction
-import SectionConjecture.Standard.TateDuality
+import SectionConjecture.Standard.TateProjection
 
 /-!
 # Vanishing of linear forms from bounded torsion coordinates
