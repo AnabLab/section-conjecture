@@ -1,4 +1,5 @@
 import SectionConjecture.PartI.KummerDeck
+import SectionConjecture.PartI.KummerPushPull
 import SectionConjecture.PartI.MetroComparisonLocal
 import SectionConjecture.PartI.SplitField.Point
 import SectionConjecture.Standard.GaloisLocalization
@@ -25,6 +26,9 @@ normalised by the deck action (`CoverTower.exists_isDeckLevel`), followed by
 * `LocalCover.baseChangeCoverIso`: the local cover of `X_k` at a point is that of `X`, and
   `CoverTower.exists_iso_localCover`: `C_{n,k}` is the local cover `X_k ×_{J,[p^n]} J` at `z`, over
   `X_k`, from `CoverTower.existsUnique_localCoverIso`.
+* `CoverTower.map_abelSum_sum_transport_eq_pointHom` and `IsLocalKummerPair.pushPull`: `N_W` acts
+  on local Kummer pairs through the deck transformations `[p^{b-1} w]` of `Z_n`, with the
+  ingredients of `KummerPushPull.lean`.
 
 Stated with `sorry`:
 * `CoverTower.abelSum_divisorRestrict_zQuotient`: along any `φ_n` over `X_k`, the map
@@ -32,8 +36,8 @@ Stated with `sorry`:
   onto on torsion, as `B_H ⊗_{K̄} k̄` is the function field of `Z_{n,k̄}`;
 * `IsLocalKummerPair.galois`: local Kummer pairs along a `G_k`-equivariant `g` are stable under
   `Π_v`;
-* `IsLocalKummerPair.pushPull`: `N_W` acts on local Kummer pairs through the deck transformations
-  `[p^{b-1} w]` of `Z_n`.
+* `CoverTower.exists_localKummer_autAction_eq_deckTate`: under `φ` and `π_n`, the deck
+  transformations `τ_n(t)` of `C_{n,K̄}` become the deck transformations `[t]` of `Z_n`.
 -/
 
 noncomputable section
@@ -445,6 +449,156 @@ theorem IsLocalKummerPair.galois (hres : ∀ g, pi1Res K F (f g) = g)
       (TateModule.levelMap (A.map (OuterPullback.proj (ρ.comp ιG) y).toAlgHom) m x) := by
   sorry
 
+/-- **Under `φ` and `π_n`, the deck transformations of `C_{n,K̄}` are those of `Z_n`** (draft §5,
+splitglobal.tex l.174–183: "The same local calculation applies to `Z_n`"; splitlocal.tex l.50–71:
+`π_n : C_n → Z_n` "is the quotient indicated", and the brackets of eq:smallE are its deck
+transformations). In the setting of `IsLocalKummerPair.pushPull`, there is a sign `ε = ±1` such
+that for `x ∈ T_pJ_X` the map `g : J_n(K̄) → J'_n(k̄)` (along `ι_K = ι_v ∘ ι⁻¹`, `φ` and `π_n`)
+carries the pushforward along the deck transformation `τ_n(x mod p^n)` of `C_{n,K̄}` to the
+pushforward along the deck transformation `[ε x']` of `Z_{n,Ω}` (`deckTate`), after base change
+to `Ω` along `j`; here `x' ∈ T_pJ_{X_k}(Ω)` is the image of `x` (`CoverTower.localTate`).
+
+Why it is true: `isoC ∘ φ : C_{n,k} ≅ C` lies over `X_k` (`hφ`), and the maps `C_{n,k} → J_X` of
+`C_n` and of the local cover `C = X_k ×_{J,[p^n]} J` (`LocalCover.toJac`) have the same `p^n`-th
+multiple `AJ ∘ π_n` up to a constant, so they differ by a constant, as `[p^n]` is étale and `C_n`
+is connected. So `isoC ∘ φ` carries `τ_n(t)`, which translates the map to `J_X` by `t`
+(`CoverTower.τ_φ`), to the translation of `C` by the image of `t` (`LocalCover.translate_toJac`),
+which descends along `C → Z_n` to the deck transformation `[t]` (`CoverQuotient.π_deckHom`); and
+pushforward on Jacobians is functorial. With the conventions of `CoverTower.τ_φ` and
+`LocalCover.translate`, which both add `t`, the sign is `1`.
+
+This needs further decomposition. -/
+theorem CoverTower.exists_localKummer_autAction_eq_deckTate (ι : Kbar K F ≃ₐ[K] k̄ K)
+    {k : Type} [Field k] [CharZero k] [Algebra K k] (ιv : Kbar K F →ₐ[K] k̄ k)
+    {z : (𝒞.X.baseChangeCurve k).Point k} {O : ValuationSubring k}
+    (𝒢 : GoodModels (𝒞.𝒥X.baseChange k) z O) {Ωv : Type} [Field Ωv] [IsAlgClosed Ωv]
+    [Algebra k Ωv] {V : ValuationSubring Ωv} (hV : V.comap (algebraMap k Ωv) = O)
+    (j : k̄ k →ₐ[k] Ωv) (b n : ℕ) (qZ : ZQuotient (𝒞.𝒥X.baseChange k) z 𝒢 Ωv hV p b n)
+    (𝒥Z : qZ.curve.AbelJacobiSystem) {C : SmoothProjCurve k}
+    (isoC : C.toOver ≅ cover (𝒞.𝒥X.baseChange k) z (p ^ n)) (𝒥C : C.AbelJacobiSystem)
+    (φ : ((𝒞.C n).baseChangeCurve k).toOver ≅ C.toOver)
+    (hφ : φ.hom ≫ isoC.hom ≫ toCurve (𝒞.𝒥X.baseChange k) z (p ^ n) ≫
+      (curveSelfIso (X := 𝒞.X.baseChangeCurve k)).hom = (baseChangeOver K k).map (𝒞.π n)) :
+    ∃ ε : ℤˣ, ∀ (x : 𝒞.T) (P : (ofTC (𝒞.𝒥 n).J).Point (k̄ K)),
+      (AV.baseChangePointEquiv (k := Ωv) (ofTC 𝒥Z.J) Ωv).symm ((ofTC 𝒥Z.J).map j
+        (((AbelianVariety.pointHom (𝒥C.pushforward 𝒥Z (isoC.hom ≫ qZ.π)) (k̄ k)).comp
+          ((AbelianVariety.pointHom (((𝒞.𝒥 n).baseChange k).pushforward 𝒥C φ.hom) (k̄ k)).comp
+            ((AV.toBaseChange (k := k) (L := k̄ k) (ofTC (𝒞.𝒥 n).J)).comp
+              ((ofTC (𝒞.𝒥 n).J).map (ιv.comp ι.symm.toAlgHom)))))
+          (AbelianVariety.endPointHom (𝒞.𝒥 n).J (AlgebraicGeometry.AbelianVariety.End.toHom
+            ((𝒞.𝒥 n).autAction (k̄ K) (𝒞.c₀ n)
+              (𝒞.τ n (Multiplicative.ofAdd (TateModule.proj n x))))) P))) =
+        AbelianVariety.pointHom (AlgebraicGeometry.AbelianVariety.End.toHom
+            (𝒥Z.autAction Ωv qZ.basePointΩ (Additive.toMul
+              (deckTate qZ ((ε : ℤ) • 𝒞.localTate (ιv.comp ι.symm.toAlgHom) j x))))) Ωv
+          ((AV.baseChangePointEquiv (k := Ωv) (ofTC 𝒥Z.J) Ωv).symm ((ofTC 𝒥Z.J).map j
+            (((AbelianVariety.pointHom (𝒥C.pushforward 𝒥Z (isoC.hom ≫ qZ.π)) (k̄ k)).comp
+              ((AbelianVariety.pointHom (((𝒞.𝒥 n).baseChange k).pushforward 𝒥C φ.hom)
+                (k̄ k)).comp
+                ((AV.toBaseChange (k := k) (L := k̄ k) (ofTC (𝒞.𝒥 n).J)).comp
+                  ((ofTC (𝒞.𝒥 n).J).map (ιv.comp ι.symm.toAlgHom))))) P))) := by
+  sorry
+
+omit [CharZero F] [IsTopologicalGroup G] in
+/-- **The partners of the translated pairs sum to `e x`** (draft §5, splitglobal.tex l.174–183;
+splitlocal.tex l.64–71, eq:smallE). In the setting of `IsLocalKummerPair.pushPull`, let `g` be
+any map `J_n(K̄) → J'_n(k̄)` carrying the deck transformations `τ_n(t)` to `[ε' t]`
+(`CoverTower.exists_localKummer_autAction_eq_deckTate`), and let `δ_x ∈ Gal(Ω/K̄ · F)` lift the
+representatives of `x ∈ Δ_{H'}/Δ_H` and act on `K̄ · F_n` as `τ_x`. Then for a divisor `D` of
+degree zero, `Σ_x g(ι(Σ τ_x D)) = e(g(ι(Σ D)))`: each term is `[±θ(d̄_x)] g(ι(Σ D))`
+(`CoverTower.exists_abelSum_transport_eq_endPointHom`), the `±θ(d̄_x)` run over the image of
+`p^{b-1} W'` in `T_{b,n}` (`sum_quotient_levelStabRel_eq_finsum`), and `e` and its base change to
+`Ω` agree on `J'_n(k̄)` (`AbelianVariety.baseChangePointEquiv_symm_map_pointHom`). -/
+theorem CoverTower.map_abelSum_sum_transport_eq_pointHom (ι : Kbar K F ≃ₐ[K] k̄ K)
+    (hE : ∀ n, IsCurveFunctionField K (coverField f p n))
+    {θT : Additive (TopologicalAbelianization (GeomProP K F p)) ≃+ 𝒞.T}
+    {θ : ∀ n : ℕ, TLevel (GeomProP K F p) (p ^ n) ≃* 𝒞.Deck n}
+    (hθT : ∀ (n : ℕ) (t : TopologicalAbelianization (GeomProP K F p)),
+      θ n (t : TLevel (GeomProP K F p) (p ^ n)) =
+        Multiplicative.ofAdd (TateModule.proj n (θT (Additive.ofMul t))))
+    (hθ : ∀ n, 𝒞.IsDeckLevel ι n (θ n)) {k : Type} [Field k] [CharZero k] [Algebra K k]
+    (ιv : Kbar K F →ₐ[K] k̄ k) (ιG : Field.absoluteGaloisGroup k →* G) (hιc : Continuous ιG)
+    {z : (𝒞.X.baseChangeCurve k).Point k} {O : ValuationSubring k}
+    (𝒢 : GoodModels (𝒞.𝒥X.baseChange k) z O) {Ωv : Type} [Field Ωv] [IsAlgClosed Ωv]
+    [Algebra k Ωv] {V : ValuationSubring Ωv} (hV : V.comap (algebraMap k Ωv) = O)
+    (j : k̄ k →ₐ[k] Ωv) {L W : Subgroup (TopologicalAbelianization (GeomProP K F p))}
+    (hLθ : ∀ t, t ∈ L ↔ 𝒞.localTate (ιv.comp ι.symm.toAlgHom) j (θT (Additive.ofMul t)) ∈
+      connected (𝒞.𝒥X.baseChange k) z 𝒢 hV p)
+    (hL : IsImageStable (ρ.comp ιG) L) (W' : Submodule ℤ_[p] (tate (𝒞.𝒥X.baseChange k) Ωv p))
+    (hWθ : ∀ t, t ∈ W ↔ 𝒞.localTate (ιv.comp ι.symm.toAlgHom) j (θT (Additive.ofMul t)) ∈ W')
+    (hW : IsImageStable (ρ.comp ιG) W) (b n : ℕ)
+    (qZ : ZQuotient (𝒞.𝒥X.baseChange k) z 𝒢 Ωv hV p b n) (𝒥Z : qZ.curve.AbelJacobiSystem)
+    (e : AlgebraicGeometry.AbelianVariety.End 𝒥Z.J)
+    (he : AlgebraicGeometry.AbelianVariety.End.baseChange 𝒥Z.J Ωv e =
+      ∑ᶠ y ∈ (wImage 𝒢 hV p b n W' : Set (levelQuot (𝒞.𝒥X.baseChange k) z 𝒢 hV p b n)),
+        𝒥Z.autAction Ωv qZ.basePointΩ (Additive.toMul (deckQuot qZ y)))
+    (g : (ofTC (𝒞.𝒥 n).J).Point (k̄ K) →+ (ofTC 𝒥Z.J).Point (k̄ k)) {ε' : ℤˣ}
+    (hg : ∀ (x : 𝒞.T) (P : (ofTC (𝒞.𝒥 n).J).Point (k̄ K)),
+      (AV.baseChangePointEquiv (k := Ωv) (ofTC 𝒥Z.J) Ωv).symm ((ofTC 𝒥Z.J).map j
+        (g (AbelianVariety.endPointHom (𝒞.𝒥 n).J (AlgebraicGeometry.AbelianVariety.End.toHom
+          ((𝒞.𝒥 n).autAction (k̄ K) (𝒞.c₀ n)
+            (𝒞.τ n (Multiplicative.ofAdd (TateModule.proj n x))))) P))) =
+        AbelianVariety.pointHom (AlgebraicGeometry.AbelianVariety.End.toHom
+            (𝒥Z.autAction Ωv qZ.basePointΩ (Additive.toMul
+              (deckTate qZ ((ε' : ℤ) • 𝒞.localTate (ιv.comp ι.symm.toAlgHom) j x))))) Ωv
+          ((AV.baseChangePointEquiv (k := Ωv) (ofTC 𝒥Z.J) Ωv).symm ((ofTC 𝒥Z.J).map j (g P))))
+    [Fintype (levelStab (s.comap ιG hιc) (gammaSubgroup (ρ.comp ιG) (bnwSubgroup p L W b n)
+      (isImageStable_bnwSubgroup hL hW b n)) ⧸
+        levelStabRel (H := localLevel (ρ.comp ιG) p hL b n) (s.comap ιG hιc))]
+    (δ : levelStab (s.comap ιG hιc) (gammaSubgroup (ρ.comp ιG) (bnwSubgroup p L W b n)
+      (isImageStable_bnwSubgroup hL hW b n)) ⧸
+        levelStabRel (H := localLevel (ρ.comp ιG) p hL b n) (s.comap ιG hιc) → (res K F).ker)
+    (hδ : ∀ x, inclK (project K F p (δ x)) = (x.out : geomKernel (ρ.comp ιG)))
+    (τ : levelStab (s.comap ιG hιc) (gammaSubgroup (ρ.comp ιG) (bnwSubgroup p L W b n)
+      (isImageStable_bnwSubgroup hL hW b n)) ⧸
+        levelStabRel (H := localLevel (ρ.comp ιG) p hL b n) (s.comap ιG hιc) →
+          coverGeomField f p n ≃+* coverGeomField f p n)
+    (hτc : ∀ x c, τ x (algebraMap (Kbar K F) (coverGeomField f p n) c) =
+      algebraMap (Kbar K F) (coverGeomField f p n) (RingEquiv.refl (Kbar K F) c))
+    (hτ : ∀ x z, (τ x z : Ω F) = (δ x : Gal(Ω F/F)) z)
+    (D : TauCeti.Divisor (Kbar K F) (coverGeomField f p n)) (hD : TauCeti.Divisor.degree D = 0) :
+    g ((ofTC (𝒞.𝒥 n).J).map ι.toAlgHom (AbelKummer.abelSum (coverAbel 𝒞 ι hE n)
+        (∑ x, AbelKummer.transport (RingEquiv.refl (Kbar K F)) (τ x) (hτc x) D))) =
+      AbelianVariety.pointHom (AlgebraicGeometry.AbelianVariety.End.toHom e) (k̄ k)
+        (g ((ofTC (𝒞.𝒥 n).J).map ι.toAlgHom (AbelKummer.abelSum (coverAbel 𝒞 ι hE n) D))) := by
+  obtain ⟨ε, hε⟩ := 𝒞.exists_abelSum_transport_eq_endPointHom ι hE (hθ n)
+  have hj := PointKummer.map_injective (ofTC 𝒥Z.J) j (RingHom.injective j.toRingHom)
+  apply (AV.baseChangePointEquiv (k := Ωv) (ofTC 𝒥Z.J) Ωv).symm.injective.comp hj
+  have hsummand : ∀ x, (AV.baseChangePointEquiv (k := Ωv) (ofTC 𝒥Z.J) Ωv).symm
+      ((ofTC 𝒥Z.J).map j (g ((ofTC (𝒞.𝒥 n).J).map ι.toAlgHom (AbelKummer.abelSum
+        (coverAbel 𝒞 ι hE n)
+        (AbelKummer.transport (RingEquiv.refl (Kbar K F)) (τ x) (hτc x) D))))) =
+      AbelianVariety.pointHom (AlgebraicGeometry.AbelianVariety.End.toHom
+          (𝒥Z.autAction Ωv qZ.basePointΩ (Additive.toMul (deckTate qZ ((ε' : ℤ) •
+            𝒞.localTate (ιv.comp ι.symm.toAlgHom) j (θT (Additive.ofMul
+              ((project K F p (δ x) : GeomTate K F p) ^ (ε : ℤ))))))))) Ωv
+        ((AV.baseChangePointEquiv (k := Ωv) (ofTC 𝒥Z.J) Ωv).symm ((ofTC 𝒥Z.J).map j
+          (g ((ofTC (𝒞.𝒥 n).J).map ι.toAlgHom (AbelKummer.abelSum (coverAbel 𝒞 ι hE n) D))))) :=
+      fun x ↦ by
+    rw [hε (δ x) (τ x) (hτc x) (hτ x) D hD, ← map_zpow (θ n), ← QuotientGroup.mk_zpow, hθT]
+    exact hg _ _
+  have hsum : ∑ x, 𝒥Z.autAction Ωv qZ.basePointΩ (Additive.toMul (deckTate qZ ((ε' : ℤ) •
+      𝒞.localTate (ιv.comp ι.symm.toAlgHom) j (θT (Additive.ofMul
+        ((project K F p (δ x) : GeomTate K F p) ^ (ε : ℤ))))))) =
+      ∑ᶠ y ∈ (wImage 𝒢 hV p b n W' : Set (levelQuot (𝒞.𝒥X.baseChange k) z 𝒢 hV p b n)),
+        𝒥Z.autAction Ωv qZ.basePointΩ (Additive.toMul (deckQuot qZ y)) := by
+    refine Eq.trans (Finset.sum_congr rfl fun x _ ↦ ?_)
+      (sum_quotient_levelStabRel_eq_finsum (s.comap ιG hιc)
+        (θT.trans (𝒞.localTate (ιv.comp ι.symm.toAlgHom) j)) hL hW hLθ hWθ b n
+        (N := levelSubmodule (𝒞.𝒥X.baseChange k) z 𝒢 hV p b n) rfl
+        (fun x ↦ project K F p (δ x)) hδ
+        (fun y ↦ 𝒥Z.autAction Ωv qZ.basePointΩ (Additive.toMul (deckQuot qZ y))) (ε' * ε))
+    simp only [map_zsmul, ofMul_zpow, Submodule.mkQ_apply, deckQuot_mk, AddEquiv.trans_apply,
+      smul_smul, Units.val_mul]
+  change _ = (AV.baseChangePointEquiv (k := Ωv) (ofTC 𝒥Z.J) Ωv).symm ((ofTC 𝒥Z.J).map j
+    (AbelianVariety.pointHom (AlgebraicGeometry.AbelianVariety.End.toHom e) (k̄ k) _))
+  rw [AbelianVariety.baseChangePointEquiv_symm_map_pointHom, he, ← hsum,
+    AbelianVariety.pointHom_toHom_sum]
+  simp only [Function.comp_apply, map_sum]
+  exact (Finset.sum_congr rfl fun x _ ↦ hsummand x).trans (AddMonoidHom.finsetSum_apply _ _ _).symm
+
+-- The statement keeps the section's `[IsTopologicalGroup G]`, although the proof does not use it.
+set_option linter.unusedSectionVars false in
 /-- **`N_W` on local Kummer pairs is the sum of the deck transformations `[p^{b-1} w]` of `Z_n`**
 (draft §5, splitglobal.tex l.174–183; splitlocal.tex l.58–70, eq:smallE). In the setting of
 `CoverTower.abelSum_divisorRestrict_zQuotient`, let also `W = θ⁻¹(W')`, and let `e ∈ End(J'_n)` be
@@ -462,7 +616,10 @@ witness `(a, D)` of `(u, x)` to `(δ a, δ D)`. On `K̄ · F_n`, `δ` is the dec
 `W'`). So `g(ι(Σ δ D)) = [θ t] g(ι(Σ D))`, and the sum of these partners is `e x`, since `e` and
 its base change agree on `J'_n(k̄) ⊆ J'_n(Ω)`.
 
-This needs further decomposition. -/
+This needs further decomposition.
+
+Proof: from `CoverTower.map_abelSum_sum_transport_eq_pointHom`,
+`zsmul_divisorRestrict_sum_transport` and `HasShapiroKummer.pushPull`. -/
 theorem IsLocalKummerPair.pushPull (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
     (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -518,7 +675,64 @@ theorem IsLocalKummerPair.pushPull (hF : IsCurveFunctionField K F) (hg : 2 ≤ g
           (bnSubgroup_le_bnwSubgroup L W b n)) (hρ.comp hιc) (hχ.comp hιc) hH).u u)
       (TateModule.levelMap
         (AbelianVariety.pointHom (AlgebraicGeometry.AbelianVariety.End.toHom e) (k̄ k)) m x) := by
-  sorry
+  classical
+  -- The proof does not need `2 ≤ genus K F`.
+  have _ := hg
+  obtain ⟨a, D, hND, hDx, hK⟩ := h
+  -- The finite quotient `Δ_{H'}/Δ_H` and lifts `δ x ∈ Gal(Ω/K̄ · F)` of its representatives.
+  have := isTopologicalGroup_gamma (ρ.comp ιG) hD
+  have hH' : IsOpen (gammaSubgroup (ρ.comp ιG) (bnwSubgroup p L W b n)
+      (isImageStable_bnwSubgroup hL hW b n) : Set (Gamma (ρ.comp ιG))) :=
+    Subgroup.isOpen_mono (gammaSubgroup_mono _ (isImageStable_bnwSubgroup hL hW b n)
+      (bnSubgroup_le_bnwSubgroup L W b n)) hH
+  have := finiteIndex_levelStabRel (H := localLevel (ρ.comp ιG) p hL b n)
+    (s.comap ιG hιc) (hρ.comp hιc) hH hH'
+  let : Fintype (levelStab (s.comap ιG hιc) (gammaSubgroup (ρ.comp ιG) (bnwSubgroup p L W b n)
+      (isImageStable_bnwSubgroup hL hW b n)) ⧸
+        levelStabRel (H := localLevel (ρ.comp ιG) p hL b n) (s.comap ιG hιc)) :=
+    Fintype.ofFinite _
+  have hlift : ∀ x : levelStab (s.comap ιG hιc) (gammaSubgroup (ρ.comp ιG)
+      (bnwSubgroup p L W b n) (isImageStable_bnwSubgroup hL hW b n)) ⧸
+        levelStabRel (H := localLevel (ρ.comp ιG) p hL b n) (s.comap ιG hιc),
+      ∃ σ : (res K F).ker, inclK (project K F p σ) = (x.out : geomKernel (ρ.comp ιG)) := by
+    intro x
+    obtain ⟨d, hd⟩ := (OuterPullback.incl (ρ.comp ιG)).rangeRestrict_surjective
+      (x.out : geomKernel (ρ.comp ιG))
+    obtain ⟨σ, rfl⟩ := project_surjective K F p d
+    exact ⟨σ, hd⟩
+  choose δ hδ using hlift
+  -- `δ x` acts on `K̄ · F_n` and on `B_H` as `τ x` and `τB x`.
+  have hU := geomStab_normal (s.comap ιG hιc) (localLevel (ρ.comp ιG) p hL b n)
+  choose τ hτ using fun x ↦ exists_ringEquiv_of_forall_mem (δ := (δ x : Gal(Ω F/F)))
+    (fun z hz ↦ apply_mem_coverGeomField hF hcont hres (fun g h ↦ hab g h n) (δ x).2 hz)
+    (fun z hz ↦ apply_mem_coverGeomField hF hcont hres (fun g h ↦ hab g h n) (inv_mem (δ x).2) hz)
+  choose τB hτB using fun x ↦ exists_ringEquiv_of_forall_mem (δ := (δ x : Gal(Ω F/F)))
+    (fun z hz ↦ apply_mem_levelCoverField hF hcont hres (fun g h ↦ hab g h n) hU (δ x).2 hz)
+    (fun z hz ↦ apply_mem_levelCoverField hF hcont hres (fun g h ↦ hab g h n) hU
+      (inv_mem (δ x).2) hz)
+  have hτc := fun x ↦ ringEquiv_algebraMap_of_mem_ker_res (δ x).2 (τ x) (hτ x)
+  have hτBc := fun x ↦ ringEquiv_algebraMap_of_mem_ker_res (δ x).2 (τB x) (hτB x)
+  have hcomp : ∀ x z, τ x (algebraMap (levelCoverField f p n
+      (geomStab (s.comap ιG hιc) (localLevel (ρ.comp ιG) p hL b n))) (coverGeomField f p n) z) =
+      algebraMap _ (coverGeomField f p n) (τB x z) := fun x z ↦ Subtype.ext (by
+    change (τ x _ : Ω F) = (τB x z : Ω F)
+    rw [hτ x, hτB x]
+    rfl)
+  refine ⟨∏ x, Units.map (τB x : _ →* _) a,
+    ∑ x, AbelKummer.transport (RingEquiv.refl (Kbar K F)) (τ x) (hτc x) D, ?_, ?_, ?_⟩
+  · -- `p^m N(Σ δ D) = div (∏ δ a)`.
+    exact zsmul_divisorRestrict_sum_transport (hE n) _ Finset.univ τ τB hτc hτBc hcomp hND
+  · -- `g(ι(Σ Σ δ D)) = e x`.
+    obtain ⟨ε', hε'⟩ :=
+      𝒞.exists_localKummer_autAction_eq_deckTate ι ιv 𝒢 hV j b n qZ 𝒥Z isoC 𝒥C φ hφ
+    rw [TateModule.levelMap_apply, ← hDx]
+    exact 𝒞.map_abelSum_sum_transport_eq_pointHom s ι hE hθT hθ ιv ιG hιc 𝒢 hV j hLθ hL W' hWθ
+      hW b n qZ 𝒥Z e he _ hε' δ hδ τ hτc hτ D (degree_eq_zero_of_zsmul_divisorRestrict (hE n) _
+        (Nat.cast_ne_zero.mpr (pow_ne_zero _ (Fact.out : p.Prime).ne_zero)) hND)
+  · -- `∏ δ a` has the Kummer character `ζ_m^{Sh(N_W u)}`.
+    exact HasShapiroKummer.pushPull (s.comap ιG hιc) (χ.comp ιG) hD (hρ.comp hιc) (hχ.comp hιc) hH
+      _ (gammaSubgroup_mono _ (isImageStable_bnwSubgroup hL hW b n)
+        (bnSubgroup_le_bnwSubgroup L W b n)) δ hδ ζ (hζ m).pow_eq_one τB hτB hK
 
 end Geometry
 
