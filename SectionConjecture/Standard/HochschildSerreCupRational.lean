@@ -29,8 +29,11 @@ open CategoryTheory TauCeti
 continuous surjection `f : G → Q` and an injective continuous `j : N → G` with image `ker f`,
 and let `cd_p Q ≤ 2`. Let `μ : B × A → C` be a pairing of continuous `ℚ_p`-representations of
 `G`, with `A` and `C` finite dimensional, and `φ : B₀ → B` a map from a finite dimensional
-representation `B₀` of `Q`, viewed on `G` through `f`. If `a ∈ H²(G, A)` restricts to zero on
-`N` and `w ∈ H²(Q, B₀)`, then `infl(w) ⌣ a = 0` in `H⁴(G, C)`.
+representation `B₀` of `Q`, viewed on `G` through `f`. The groups act continuously: the action
+maps `G × A → A`, `Q × B₀ → B₀` and `G × C → C` are continuous (`hA`, `hB₀`, `hC`). If
+`a ∈ H²(G, A)` restricts to zero on `N` and `w ∈ H²(Q, B₀)`, then `infl(w) ⌣ a = 0` in
+`H⁴(G, C)`. Without the continuity of `A` the statement is false, because restriction to `N` can
+see more vectors than `G` does (#1703).
 
 In the Hochschild–Serre filtration `infl(w) ∈ F²H²` and `a ∈ F¹H²`, and the filtration is
 multiplicative, so `infl(w) ⌣ a ∈ F³H⁴(G, C)`, whose graded pieces are subquotients of
@@ -64,7 +67,9 @@ theorem rat_cup_inflation_eq_zero_of_restriction_eq_zero
     (p : ℕ) [Fact p.Prime] (hcd : CohomologicalDimensionLE.{0} p Q 2)
     {A B C : TopRep.{0} ℚ_[p] G} [FiniteDimensional ℚ_[p] A.V] [T2Space A.V]
     [FiniteDimensional ℚ_[p] C.V] [T2Space C.V]
+    (hA : Continuous fun x : G × A.V ↦ A.ρ x.1 x.2) (hC : Continuous fun x : G × C.V ↦ C.ρ x.1 x.2)
     (B₀ : TopRep.{0} ℚ_[p] Q) [FiniteDimensional ℚ_[p] B₀.V] [T2Space B₀.V]
+    (hB₀ : Continuous fun x : Q × B₀.V ↦ B₀.ρ x.1 x.2)
     (φ : TopRep.res (f : G →* Q) B₀ ⟶ B) (μ : TopPairing B A C)
     (w : continuousCohomology 2 B₀) (a : continuousCohomology 2 A)
     (ha : (ContinuousCohomology.map j (𝟙 (TopRep.res (j : N →* G) A)) 2).hom a = 0) :
@@ -73,7 +78,9 @@ theorem rat_cup_inflation_eq_zero_of_restriction_eq_zero
 
 /-- `rat_cup_inflation_eq_zero_of_restriction_eq_zero` for `Q = G_k`, the absolute Galois group
 of a finite extension `k` of `ℚ_ℓ`, which has `cd_p G_k ≤ 2` for every prime `p`
-(`local_cohomologicalDimensionAt_le_two`). -/
+(`local_cohomologicalDimensionAt_le_two`). As there, the groups act continuously: `G` on `A` and
+`C`, and `G_k` on `B₀` (`hA`, `hC`, `hB₀`). Without the continuity of `A` the statement is false,
+because restriction to `N` can see more vectors than `G` does (#1703). -/
 theorem rat_cup_inflation_eq_zero_of_restriction_eq_zero_local (ℓ : ℕ) [Fact ℓ.Prime]
     (k : Type) [Field k] [Algebra ℚ_[ℓ] k] [FiniteDimensional ℚ_[ℓ] k]
     {G N : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
@@ -85,8 +92,9 @@ theorem rat_cup_inflation_eq_zero_of_restriction_eq_zero_local (ℓ : ℕ) [Fact
     (p : ℕ) [Fact p.Prime]
     {A B C : TopRep.{0} ℚ_[p] G} [FiniteDimensional ℚ_[p] A.V] [T2Space A.V]
     [FiniteDimensional ℚ_[p] C.V] [T2Space C.V]
+    (hA : Continuous fun x : G × A.V ↦ A.ρ x.1 x.2) (hC : Continuous fun x : G × C.V ↦ C.ρ x.1 x.2)
     (B₀ : TopRep.{0} ℚ_[p] (Field.absoluteGaloisGroup k)) [FiniteDimensional ℚ_[p] B₀.V]
-    [T2Space B₀.V]
+    [T2Space B₀.V] (hB₀ : Continuous fun x : Field.absoluteGaloisGroup k × B₀.V ↦ B₀.ρ x.1 x.2)
     (φ : TopRep.res (f : G →* Field.absoluteGaloisGroup k) B₀ ⟶ B) (μ : TopPairing B A C)
     (w : continuousCohomology 2 B₀) (a : continuousCohomology 2 A)
     (ha : (ContinuousCohomology.map j (𝟙 (TopRep.res (j : N →* G) A)) 2).hom a = 0) :
@@ -98,6 +106,7 @@ theorem rat_cup_inflation_eq_zero_of_restriction_eq_zero_local (ℓ : ℕ) [Fact
     have := TauCeti.finiteExtension_isNonarchimedeanLocalField ℚ_[ℓ] k
     have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[ℓ] k).injective
     exact (cohomologicalDimensionAt_le_iff p _ 2).mp (local_cohomologicalDimensionAt_le_two k p)
-  exact rat_cup_inflation_eq_zero_of_restriction_eq_zero f hf j hj hjf p hcd B₀ φ μ w a ha
+  exact rat_cup_inflation_eq_zero_of_restriction_eq_zero f hf j hj hjf p hcd hA hC B₀ hB₀ φ μ
+    w a ha
 
 end SectionConjecture.Standard

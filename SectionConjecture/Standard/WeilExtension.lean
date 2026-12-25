@@ -3,6 +3,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import Mathlib.AlgebraicGeometry.Properties
 import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import SectionConjecture.Standard.WeilExtension.Difference
 
 /-!
 # Weil's extension theorem over a discrete valuation ring
@@ -14,6 +15,8 @@ ring that is defined at every point of codimension at most one is defined everyw
 open AlgebraicGeometry CategoryTheory
 
 namespace SectionConjecture
+
+open WeilExtension
 
 universe u
 
@@ -39,6 +42,19 @@ theorem Standard.exists_extension_of_coheight_le_one {R : Type u} [CommRing R] [
     (hU : ∀ z : Z.left, Order.coheight z ≤ 1 → z ∈ U) (g : U.toScheme ⟶ G.left)
     (hg : g ≫ G.hom = U.ι ≫ Z.hom) :
     ∃ g' : Z ⟶ G, U.ι ≫ g'.left = g := by
-  sorry
+  have : IsReduced Z.left := Smooth.isReduced Z.hom
+  have hd : Dense (U : Set Z.left) := by
+    intro z
+    obtain ⟨t, ht, -, hc⟩ := exists_generalization_of_coheight_le_one Z.hom z
+    exact closure_mono (Set.singleton_subset_iff.mpr (hU t hc)) ht.mem_closure
+  let h : sub Z U ⟶ G := Over.homMk g hg
+  suffices ∃ f : Z.left ⟶ G.left, f ≫ G.hom = Z.hom ∧ U.ι ≫ f = g by
+    obtain ⟨f, hf, he⟩ := this
+    exact ⟨Over.homMk f hf, he⟩
+  apply exists_extension_of_smooth_local Z.hom G.hom U hd g hg
+  intro z
+  obtain ⟨V, hz, f, he⟩ := exists_difference Z G U hU h z
+  obtain ⟨t, ht, hp, hc⟩ := exists_generalization_of_coheight_le_one Z.hom z
+  exact smooth_local_map U h V f he z hz t (hU t hc) ht hp
 
 end SectionConjecture
