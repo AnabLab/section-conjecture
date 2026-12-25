@@ -1,0 +1,224 @@
+import SectionConjecture.LogBound.ReceiverRows.Frost
+import SectionConjecture.LogBound.SignedSamples.Pair
+
+/-!
+# A cloud-uniform bound on the internal receiver rows
+
+Lemma 22.4 (`lem:fixed5`), trmean.tex 239–322, and the addendum, Prop. 42
+(`prop:L224`) (b), at the finite place. This gives the field `finite` of
+`ValuedWindow.Rows`: along the cloud, the internal receiver values read by the
+signed samples stay bounded.
+
+At a fixed cloud index each receiver row is bounded (`Hubs.Row.bounded`), but
+that bound puts the hub at the origin, and there it grows with the cloud index.
+The temperature is `weight * tick b` and the cloud heights are `O(tick b)`,
+while the log dimensions grow like `tick b ^ (-2)` and the entries like
+`exp (O(R) / temperature)` (resgrid.tex 220–231). Only the hub limit is
+uniformly bounded. As in the proof of `lem:fixed5`, move the cloud legs to the
+point at distance `R` from the wall, toward the hub. This costs at most
+`(R + Y ^ 2 / (2 * R)) * log (card X)`. What remains is a matrix between two
+points, whose log price is at most the distance times `log (card D)` plus the
+temperature times the log of an entry bound. The lower bound uses a right
+inverse in the same way. So only three quantities enter: the temperature times
+the log entry bound, the excess `log (card X) - log (card D)`, and
+`Y ^ 2 * log (card X)`. At a good evaluation, `TestBound` bounds all three in
+signal units.
+
+* `Hubs.Row.abs_bestLimit_le`: the bound for one row, with explicit constants.
+* `PriceRows.FrostTest.entrywiseNormBound_row`: the entries of a receiver row at
+  a good evaluation, (20.2) at the finite place.
+* `PriceRows.FrostTest.abs_values_le`: a receiver value is at most the signal
+  times a function of `N` and the weight.
+* `SignedSamples.Match.abs_receiver_le`: the same for the values read by a
+  successful sample.
+* `SignedSamples.limited_receiver_minus`: the eventual bound along the cloud, in
+  the form of the field `finite` of `ValuedWindow.Rows`.
+-/
+
+namespace SectionConjecture.LogBound
+
+namespace Hubs.Row
+
+open OAI.NumberTheory.Transcendence
+open Schanuel.ThermalPrice PadicSchanuel.LocalWeights
+open UnitGrid Schanuel.Presentation
+
+variable {p b : ℕ} [Fact p.Prime]
+
+/-- **The hub limit of one row, with explicit constants.** Lemma 22.4
+(`lem:fixed5`), trmean.tex 283–311, and the addendum, Prop. 42 (`prop:L224`) (b),
+Addendum-Sections-covers-and-abelian-logarithms.tex 1371–1381, at the finite
+place. The cloud lies on the wall at heights at most `Y`, and the row and some
+right inverse have entries at most `exp A` on the whole torus.
+
+Upper bound, for `R ≤ h`: write `T = 1 * T * 1` through the point `side.hub R`.
+Moving the cloud there costs at most `(R + Y ^ 2 / (2 * R)) * log (card X)`, since
+each leg moves at most `√(R ^ 2 + Y ^ 2)` (the motion law (V2), line 1354). At a
+single point the crude bound gives at most `θ * A`. The identity from the hub
+costs `(h - R) * log (card D)` (`price_link`). Subtract `h * log (card D)`.
+Lower bound, for every `h`: compose with the right inverse and an identity to
+the point `side.hub (-h')`, and bound the inverse in the same way through
+`side.hub (-R)`. Neither the entry bound nor the dimensions need to be bounded
+separately.
+
+This needs further decomposition. -/
+theorem abs_bestLimit_le (r : Row p b) {R Y A G H C : ℝ} (hR : 0 < R)
+    (hY : ∀ q ∈ r.cloud.supp, ∃ y, q = wall y ∧ |y| ≤ Y)
+    (hT : ∀ z, EntrywiseNormBound (r.T z) (Real.exp A))
+    (hS : ∀ z, ∃ S : Matrix r.X r.D ℂ_[p], r.T z * S = 1 ∧
+      EntrywiseNormBound S (Real.exp A))
+    (hA : r.θ * A ≤ R * G)
+    (hH : Real.log (Fintype.card r.X) ≤ Real.log (Fintype.card r.D) + H)
+    (hC : Y ^ 2 * Real.log (Fintype.card r.X) ≤ R ^ 2 * C) :
+    |r.bestLimit| ≤ R * (G + H + C / 2) := by
+  sorry
+
+end Hubs.Row
+
+namespace PriceRows
+
+open JointPlan RowLaws
+open OAI.NumberTheory.Transcendence
+open PeriodBounds VolumeComparison VolumeComparison.PriceSelection PadicSchanuel.LocalWeights
+
+attribute [local instance] Suite.field Suite.number Suite.finite
+  Suite.rows Suite.cols Suite.inhabited Parameters.finite
+
+variable {k : ℝ} {hk : 2 ≤ k} {b j : ℕ} {a : Suite hk b j} {c : Parameters}
+  {I : Type} {p : ℕ} [Fact p.Prime] [HasFullValueGroup] {pool : Fountain p} {u : c.Λ}
+
+namespace FrostTest
+
+variable (g : FrostTest c a pool u) {z : Frost c b I p}
+
+/-- **The entries of a receiver row at a good evaluation.** (20.2)
+(`eq:biggate5`, trmark.tex 475–478) at the finite place: trchoice.tex 108–116,
+and Addendum-Sections-covers-and-abelian-logarithms.tex 1215. Write
+`θ = weight * tick b` and `R` for the signal. An entry is a column scalar times
+a block entry evaluated at the radii. By the scores,
+`θ * log ‖w c‖ ≤ R * N + weight * R / k`. At a good evaluation the offset has
+`θ * b < R / 4`, and the slopes stay below the rounded radii with a margin. So
+the series of a block entry is bounded by its pole term, and its log norm times
+`θ` is at most `R / 4 + (1 + 1 / (2 * k)) * tick b * pit ≤ R / 4 + 5 / 4 * R * N`.
+
+This needs further decomposition. -/
+theorem entrywiseNormBound_row
+    (hz : RowMean.safe a.s (units hk b j) a.S (c.weight u) (JointSampling.prime p)
+      (z.1.1.2.comp a.ι))
+    (v : Fin a.n) [Nonempty (a.Q v)] {N : ℕ} (slot : a.J → Fin N)
+    (t : UnitGrid.Torus p N) :
+    EntrywiseNormBound ((g.row v slot z).T t)
+      (Real.exp ((units hk b j).R * (3 * a.N + c.weight u) / c.charge b u)) := by
+  sorry
+
+/-- **Receiver values in signal units.** Lemma 22.4 (`lem:fixed5`), trmean.tex
+239–253: the bound is uniform at large cloud index for fixed `k`. The quantities
+in resgrid.tex 220–231 grow with the cloud index, but `TestBound` bounds the
+combinations used by `Hubs.Row.abs_bestLimit_le`. Write `R` for the signal,
+`N = a.N` and `w` for the weight, and take the cloud heights `Y = tick b * k * N`.
+Then `Y ^ 2 * log (card X) ≤ R ^ 2 * N ^ 3 * (4 * log N + 1)` by `rad`, `flag_rad`,
+`dim` and `tick b ≤ 2 * R / k`. Next `log (card X) - log (card D) ≤ N * log N` by
+`cols` and `flags`. The temperature times the log entry bound is at most
+`R * (3 * N + w)`, for the row by `entrywiseNormBound_row` and for the pivot
+inverse by the scores. The value is the best limit of the row (`values_eq`), or
+zero if the window has no rows.
+
+This needs further decomposition. -/
+theorem abs_values_le
+    (hz : RowMean.safe a.s (units hk b j) a.S (c.weight u) (JointSampling.prime p)
+      (z.1.1.2.comp a.ι)) (v : Fin a.n) :
+    |g.values z v| ≤ (units hk b j).R * (c.weight u + 4 * a.N ^ 3 * (Real.log a.N + 1)) := by
+  sorry
+
+end FrostTest
+
+end PriceRows
+
+namespace SignedSamples
+
+open SAV IntermediateField Filter Topology
+open OAI.NumberTheory.Transcendence.PeriodBounds.ReturnBounds
+open AV Marking AffinePackets Fibres SmallDivision
+open Counterexample.Coordinates.Prepared
+
+attribute [local instance] Counterexample.Coordinates.completedAlgebra
+
+variable {p : ℕ} [Fact p.Prime] {k : Type} [Field k] [Algebra k (PadicAlgCl p)]
+  {G : AbVar k} {U : Set G.sch.left} {m : ℕ} {y : G.Point (PadicAlgCl p)}
+  {x : Counterexample G U m y} {c : x.Coordinates} {o : x.Original}
+  {b : c.Prepared o.I.u} {f : b.Fixed} {C₁ : ℕ} {r : Stages f C₁}
+  {E : IntermediateField f.π.F ℂ_[p]} {l : o.Charts f.π.toProjector}
+  {s : l.Multiple} {D : s.Ring c}
+  {B : Disk l.T ℂ_[p]} {W : Set (D.S → ℂ_[p])}
+  {t i : ℕ}
+
+open MeasureTheory OAI.NumberTheory.Transcendence
+open PeriodBounds PeriodBounds.ExactCosts VolumeComparison Arith ReceiverCost
+open scoped EmbeddingLaw
+open MarkedDraws
+attribute [local instance] Packet.ground Packet.tower
+
+open Marking Vertical AGp.Mark JointPlan PeriodBoxes Sampling
+attribute [local instance] Packet.positive
+
+attribute [local instance] probability
+
+variable [NumberField f.π.F] [Algebra f.π.F ℂ]
+  {U₀ : Set ((model f.π.A).pt (base f.π.F ℂ))}
+  {w : Box f.π.A (2 * f.π.a) U₀}
+  {P : Packet r E D B W t i w.q}
+  {d : ℕ} {v : RowLaws.Parameters} (R : Roof qbar Set.univ)
+
+attribute [local instance] Model.space Model.prob Model.aux Model.markov
+open RowLaws PriceRows
+attribute [local instance] Observation.space JointPlan.Source.finite
+
+variable {n j : ℕ}
+
+open PadicSchanuel.LocalWeights VolumeComparison.PriceSelection
+variable {h : ℕ} (z : v.Point p P.Label (Request (2 * f.π.a) d) n)
+
+variable [HasFullValueGroup] {pool : Fountain p}
+
+namespace Match
+
+variable (T : Match w P d v pool n j)
+
+/-- **A successful sample reads bounded internal values.** Section 23.8 and
+Corollary 23.5 (`cor:orduse`), resgrid.tex 213–245. A matched test reads the
+receiver values with the factor `Rp / R`, where `R` is the signal (`Reads`). At a
+successful sample the local row has cost less than one, so the receiver
+evaluation is good (`Packet.local_cost`, `RowMean.passes`), and
+`PriceRows.FrostTest.abs_values_le` applies. Its bound increases with `N` and
+with the weight, as `1 ≤ N` by `TestBound`.
+
+This needs further decomposition. -/
+theorem abs_receiver_le {Rp Rc V F₀ w₀ : ℝ} {x y : Fin h → ℝ}
+    (hr : T.Reads R z Rp Rc x y V) (hc : (T.localRow R).cost z < 1) (hp : Rp ≠ 0)
+    (hN : (T.forms z.1.1.2.1).N ≤ F₀) (hw : v.weight T.u ≤ w₀) (e : Fin h) :
+    |x e| ≤ |Rp| * (w₀ + 4 * F₀ ^ 3 * (Real.log F₀ + 1)) := by
+  sorry
+
+end Match
+
+/-- **The field `finite` of `ValuedWindow.Rows`.** Lemma 22.4 (`lem:fixed5`),
+trmean.tex 239–253: the internal receiver values stay bounded along the cloud.
+Eventually along the cloud, each block reads its internal values from a matched
+test at a successful sample, with one bound on the size `N` of the test and one
+on the weight. In the realization both come from `Four.Fits` and `Five.Fits`:
+`Common` bounds `N` by the envelope, and the weight is at most a power of the
+scale. -/
+theorem limited_receiver_minus {𝒰 : Ultrafilter ℕ} {S : ℕ → Signed.Block h}
+    {Rp F₀ w₀ : ℝ} (hp : Rp ≠ 0)
+    (hS : ∀ᶠ n in 𝒰, ∃ (T : Match w P d v pool n j)
+      (z : v.Point p P.Label (Request (2 * f.π.a) d) n) (Rc V : ℝ) (y : Fin h → ℝ),
+      T.Reads R z Rp Rc (S n).receiver.minus y V ∧ (T.localRow R).cost z < 1 ∧
+        (T.forms z.1.1.2.1).N ≤ F₀ ∧ v.weight T.u ≤ w₀)
+    (e : Fin h) : ValuedWindow.Limited 𝒰 (fun n => (S n).receiver.minus e) := by
+  refine ⟨|Rp| * (w₀ + 4 * F₀ ^ 3 * (Real.log F₀ + 1)), hS.mono fun n hn => ?_⟩
+  obtain ⟨T, z, Rc, V, y, hr, hc, hN, hw⟩ := hn
+  exact T.abs_receiver_le R z hr hc hp hN hw e
+
+end SignedSamples
+
+end SectionConjecture.LogBound
