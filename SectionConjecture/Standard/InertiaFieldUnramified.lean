@@ -248,7 +248,85 @@ theorem exists_valuation_eq_zpow {x : L} (hx0 : x ≠ 0)
     exact hπ.not_isUnit
   have hPE0 : PE ≠ ⊥ := fun h ↦ hπ0 (by rwa [h, Ideal.mem_bot] at hπPE)
   have key := fun c hc ↦ exists_mul_eq_mul_pow PE hunder hPE0 hPE hπ (c := c) hc
-  sorry
+  -- the elements of `C` outside `PE` are units of `w`
+  have hBw (b : B) : (b : L) ∈ w := mem_of_isIntegral hw b.2
+  have hP (b : B) : b ∈ P ↔ w.valuation (b : L) < 1 := by
+    rw [mem_closureIdeal, ValuationSubring.mem_nonunits_iff]
+  have hv1 (d : C) (hd : d ∉ PE) : w.valuation ((d : B) : L) = 1 :=
+    le_antisymm ((w.valuation_le_one_iff _).mpr (hBw d))
+      (not_lt.mp fun h ↦ hd (Ideal.mem_comap.mpr ((hP _).mpr h)))
+  -- the inertia group of `P` acts trivially on the residue field of `w`
+  have hsub : ∀ σ ∈ I, ∀ y ∈ w, w.valuation (σ y - y) < 1 := by
+    intro σ hσ y hy
+    obtain ⟨s, b, hs, hb, hvs, hys⟩ := exists_mul_eq hw hy
+    have hσb : w.valuation (σ b - b) < 1 := (hP _).mp (hσ ⟨b, hb⟩)
+    have hσs : w.valuation (σ s - s) < 1 := (hP _).mp (hσ ⟨s, hs⟩)
+    have hvσs : w.valuation (σ s) = 1 := by
+      refine le_antisymm ((w.valuation_le_one_iff _).mpr (hBw (σ • ⟨s, hs⟩)))
+        (not_lt.mp fun hlt ↦ ?_)
+      have h2 : w.valuation s < 1 := by
+        rw [show s = σ s - (σ s - s) by ring]
+        exact lt_of_le_of_lt (Valuation.map_sub _ _ _) (max_lt hlt hσs)
+      rw [hvs] at h2
+      exact lt_irrefl _ h2
+    have key2 : (σ y - y) * σ s = (σ b - b) - y * (σ s - s) := by
+      rw [← hys, map_mul]
+      ring
+    have h3 : w.valuation ((σ y - y) * σ s) < 1 := by
+      rw [key2]
+      refine lt_of_le_of_lt (Valuation.map_sub _ _ _) (max_lt hσb ?_)
+      rw [map_mul]
+      exact lt_of_le_of_lt (mul_le_of_le_one_left' ((w.valuation_le_one_iff _).mpr hy)) hσs
+    rwa [map_mul, hvσs, mul_one] at h3
+  have hmemI : ∀ σ ∈ I, ∀ z ∈ w, σ z ∈ w := fun σ hσ z hz ↦ by
+    have h := (w.valuation_le_one_iff _).mp (le_of_lt (hsub σ hσ z hz))
+    simpa using w.add_mem _ _ h hz
+  have hfix : ∀ σ ∈ I, σ x = x := fun σ hσ ↦ hx σ (fun y ↦ ⟨fun h ↦ by
+    have h' := hmemI σ⁻¹ (inv_mem hσ) (σ y) h
+    rwa [AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply] at h', hmemI σ hσ y⟩) (hsub σ hσ)
+  -- clear the denominator of `x`
+  obtain ⟨a, ha0, hax⟩ :=
+    ((IsFractionRing.isAlgebraic_iff A k L).mpr (Algebra.IsAlgebraic.isAlgebraic x)).exists_integral_multiple
+  have hcC : (⟨a • x, hax⟩ : B) ∈ C := (hmemC _).mpr fun σ hσ ↦ by
+    change σ (a • x) = a • x
+    rw [Algebra.smul_def, map_mul, hfix σ hσ, IsScalarTower.algebraMap_apply A k L,
+      AlgEquiv.commutes]
+  have haL : algebraMap A L a ≠ 0 :=
+    (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective A L)).mpr ha0
+  have hc0 : (⟨⟨a • x, hax⟩, hcC⟩ : C) ≠ 0 := fun h ↦ by
+    have h' : a • x = 0 := congrArg (fun d : C ↦ ((d : B) : L)) h
+    rw [Algebra.smul_def] at h'
+    exact mul_ne_zero haL hx0 h'
+  obtain ⟨n, s, t, hs, ht, hcst⟩ := key _ hc0
+  have hval := congrArg (fun d : C ↦ w.valuation ((d : B) : L)) hcst
+  change w.valuation (a • x * ((s : B) : L)) =
+    w.valuation (((t : B) : L) * algebraMap k L π ^ n) at hval
+  rw [map_mul, map_mul, hv1 s hs, hv1 t ht, mul_one, one_mul, map_pow, Algebra.smul_def,
+    map_mul] at hval
+  -- the valuation of `a`
+  have hAw (z : A) : algebraMap k L z ∈ w := by
+    subst hw
+    exact z.2
+  obtain ⟨m, u0, hu0⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible ha0 hπ
+  have hvu : w.valuation (algebraMap k L ((u0 : A) : k)) = 1 := by
+    have h1 := (w.valuation_le_one_iff _).mpr (hAw (u0 : A))
+    have h2 := (w.valuation_le_one_iff _).mpr (hAw ((u0⁻¹ : Aˣ) : A))
+    have h3 : w.valuation (algebraMap k L ((u0 : A) : k)) *
+        w.valuation (algebraMap k L (((u0⁻¹ : Aˣ) : A) : k)) = 1 := by
+      rw [← map_mul, ← map_mul, ← Subring.coe_mul, Units.mul_inv]
+      simp
+    exact le_antisymm h1 (h3.symm.le.trans (mul_le_of_le_one_right' h2))
+  have hva : w.valuation (algebraMap A L a) = w.valuation (algebraMap k L π) ^ m := by
+    have : algebraMap A L a = algebraMap k L ((u0 : A) : k) * algebraMap k L π ^ m := by
+      rw [hu0, map_mul, map_pow]
+      rfl
+    rw [this, map_mul, hvu, one_mul, map_pow]
+  have hvπ : w.valuation (algebraMap k L π) ≠ 0 := by
+    rw [Valuation.ne_zero_iff, map_ne_zero]
+    exact fun h ↦ hπ.ne_zero (Subtype.ext h)
+  refine ⟨n - m, ?_⟩
+  rw [zpow_sub₀ hvπ, zpow_natCast, zpow_natCast, eq_div_iff (pow_ne_zero _ hvπ), ← hval, hva,
+    mul_comm]
 
 end FiniteLevel
 
