@@ -77,3 +77,99 @@ Supermodularity on $PI$ and $P_c C$, whose intersection is $P_c$, gives $m(PIC)-
 Use exactly the same centres, roots, full output polynomial, scales and cuts on the copied $CXNO$ sublist. The inclusion $f:B\to A$ is zero on the omitted inputs. Its two flags agree on the image through step $R$ by the identical output equations, and above $R$ only the output survives on $B$. The two bounded integral maps $(u,v)\mapsto(u\pm f(v),v)$ therefore give inverse arrows on the geometric product. The coefficient equality still holds on the image because both coefficient components there vanish. Hence the maps restrict by the universal property of residues, and the first-factor kernel is fixed. This justifies removing the shear at the two geometric centres. It asserts no such invariance of a receiver point.
 
 **Interface to formalization.** The charts used for the rank tests need priced lifts respecting marker cuts in every slot. For a fixed nested family $L_r\subset L$, $U=L\cap\Lambda$, and a rational surjection $f:L\to V$ integral on $U$, one can choose $m$ clearing all the finite indices of $f(U\cap L_r)$ in $V_{\mathbb Z}\cap f(L_r)$, including the full cut. Put $U'=m^{-1}U\cap f^{-1}(V_{\mathbb Z})$, $\Lambda'=\Lambda+U'$. Then $\Lambda'\cap L=U'$, and every integral $v\in f(L_r)$ lifts in $U'\cap L_r$ by lifting $mv$ first. A basis adapted to the nested saturated lattices and lifts at their first level gives the simultaneous integral columns. This optional lattice choice must be made on the prescribed diagram with compatible transport and common cuts. The paper uses the cold presentation above. In either implementation one must exhibit the priced tests for zero output and the actual common geometric data. Abstract rank fields by themselves do not construct these.
+
+## What must be shared across the slots of a sample?
+
+This is a check for [the rank calculation in #1944](https://github.com/AnabLab/section-conjecture/issues/1944) against the definitions at `3752fa75`. The paper uses the fixed integral diagrams of [trmark 7–31, 52–63, 274–315](../manuscript/trmark.tex), the two markers on the diagonal in [trperiod 1243–1260](../manuscript/trperiod.tex), and the adapted frames and ordinary estimates of [trrank 176–231, 323–361](../manuscript/trrank.tex). The following deductions rely on that choice. They distinguish properties of the construction from properties that follow just from the fields of a Lean structure.
+
+### Slots and scale
+
+For each of the two profiles, [OnProfile](../SectionConjecture/LogBound/JointPlan/Centres/Grid.lean) reads the ordinary flags of the lift selected at the same index of the weighted sample. Intersect the two eventually valid assertions with the two `keep` events. The equalities of the two slot counts to the cardinality of the sample identify each with the original indexing by `Fin.cast`, including at zero weight. The ordinary [PairAt](../SectionConjecture/LogBound/JointPlan/Centres/Pair.lean) is required eventually at every one of those slots. At equal arguments `same_lengths` compares the six uncharged entries. This last equation cannot identify two different band endpoints or two different active lengths. The [tests](../SectionConjecture/LogBound/JointPlan/Centres/Frame.lean) use each profile's own data, and the [batches](../SectionConjecture/LogBound/RankProfiles/Batch.lean) must both average to the given $y$.
+
+There are two integer scales. The [label](../SectionConjecture/LogBound/Register/Labels.lean) is $w_i$ and the retained size in [Comparisons](../SectionConjecture/LogBound/ChosenModes/Comparisons.lean) is $u_i=w_i^2$. The [ordinary discard](../SectionConjecture/LogBound/MarkedDraws/Minors.lean) uses $u_i$. Write $a=a_+$ and $b=\alpha+10a$.
+
+* The ordinary estimate in §17.3 bounds the expected absolute logarithm by $O(u_i^{\alpha+\tau_1/2})$. At threshold $u_i^b$ the exceptional mass is $O(u_i^{-10a+\tau_1/2})$. The [scale lemma](../SectionConjecture/LogBound/MarkedPivots/Scale.lean) absorbs the resulting inverse bound into $\exp(\epsilon u_i^s)$ for every fixed positive $\epsilon$ and admissible $s$.
+* The examined `PairAt.ordinary` instead takes $w_i$ as argument of [OrdinaryAt](../SectionConjecture/LogBound/JointPlan/Centres/Minors.lean). The smaller threshold is $u_i^{b/2}$. Since $\alpha=1-400a$ and $0<a<1/1600$, we have $\alpha+\tau_1/2>b/2$. Even a deterministic log size $u_i^\alpha$ satisfies the expectation estimate and exceeds the smaller threshold eventually. The stated estimate gives no discard of this kind.
+
+For a direct use of the packet bound supply the active size to the ordinary test and retain $w_i$ for the wire labels. This concerns the construction of the hypotheses. In the reverse direction, if the stronger bound at $w_i$ is already available, it suffices at $u_i=w_i^2\ge1$. An abstract lemma with independent $u,w$ would need a comparison if using this argument.
+
+For the dimension bounds use $0<d<R$, hence $R\ge2$, as in [jointInputs](../SectionConjecture/LogBound/JointInputs/Existence.lean). In [HodgeData](../SectionConjecture/LogBound/JointPlan/Centres/Hodge.lean) each output variable gives a distinct linear monomial of degree below $2R-1$. Thus the fixed output column count bounds the number of variables. The injection of point and time variables bounds their number as well. This keeps the coefficient counts of the bounded-order jets uniform even when their index types vary by slot.
+
+### Integral charts of the ten restrictions
+
+Take the parameters $(z,P,D,I,c,X,N,O)$ of [Presentation.vector](../SectionConjecture/LogBound/JointPlan/Centres/Source.lean), with $z$ in the raw kernel. Put every unlisted coordinate equal to zero. Use the second register alone for the last four rows.
+
+| Test | Free parameters and identifications |
+|---|---|
+| $PI$ | $z,P,D,I$ |
+| $I$ | $z,D,I$ |
+| $P_c$ | $z$, constant $P$, $D$ |
+| $P_c C$ | $z$, constant $P$, $D,c$ |
+| Top | All parameters |
+| $G$ | $z,P$ with constant coefficient zero, $D,I,X$, and $N=-X$ |
+| $CX$ | $c,X$ |
+| $C$ | $c$ |
+| $CXO$ | $c,X,O$ |
+| $CN$ | $c,N$ |
+
+Indeed [present_iff](../SectionConjecture/LogBound/MarkedWires/Raw.lean) splits off the scalar coordinates. The first and last [digit cuts](../SectionConjecture/LogBound/DigitBlocks/Coefficients.lean) impose respectively no condition and the kernel of the polynomial projection. The constant column in that projection with equation input zero gives $P_c$. To see this over the digit ring, use the polynomial identity in the presentation, injectivity of [ShortTranslations.basis](../SectionConjecture/LogBound/ShortTranslations/Basis.lean) and the image $1$ of its origin vector. Equality of polynomial functions on a finite ring would be insufficient. The hyperplane at the origin is the vanishing of the constant coefficient by `ph_origin` and `ShortTranslations.constant`. The [opposite graph](../SectionConjecture/LogBound/Flags/Registers.lean) gives the displayed sign.
+
+Compose these parameter inclusions with the integral presentation matrix and the identity on the remaining coordinates. On the finite group the parameter maps are bijective onto the tests by the presentation equivalence. Over $\mathbb C$ use independence of the columns of the same matrix and the disjoint supports of the remaining coordinates. These are the two uses of the chart in [RankTests.Matrix](../SectionConjecture/LogBound/RankTests/Matrix.lean). Adding integral combinations of $P,D$ to $z$ preserves the parametrization and its image on all six full rows because $z$ is unrestricted.
+
+### A test for common marker columns
+
+[JointPlan.Full](../SectionConjecture/LogBound/JointPlan/Checks.lean) chooses a single [integer chart](../SectionConjecture/LogBound/RankTests/Coordinates.lean) before quantifying over the slots. Its matrix may depend on the ordinary index. The following example tests the inference from separate kernel and quotient marker identities to such a choice.
+
+Take the plane $L=\{x+y+z=0\}$ with kernel line $Z=\mathbb C(1,1,-2)$. Use three slots. In each slot assign weight one to a different one of $x,y,z$ and weight zero to the other two. At the low cutoff the three induced lines in $L$ are
+
+$$
+\mathbb C(0,1,-1),\qquad \mathbb C(1,0,-1),\qquad \mathbb C(1,-1,0).
+$$
+
+Each meets $Z$ in zero and surjects onto $L/Z$. Thus all three slots give weight one on $Z$ and zero on the quotient. Nevertheless a fixed two-column basis of $L$ cannot work for all slots. By [Lowers](../SectionConjecture/LogBound/Active/Arrows.lean) the span of the columns of weight below one maps into the low line. By [Reflects](../SectionConjecture/LogBound/JointPlan/Markers.lean) it maps onto that line. Each line would have to be spanned by a column. There are three distinct lines and just two columns. This tests only the marker inference, without constructing a sample satisfying all of [FromCentres](../SectionConjecture/LogBound/JointPlan/Centres.lean).
+
+A sufficient extra datum in the integral presentation is one shift by kernel coordinates for each $P,D$ basis column, valid on every slot on that side. Require integral coefficients of subpower size and support of the resulting column at markers no larger than its assigned marker. The preceding nested-lattice construction gives this when the cuts and lifts are shared. The shifts are triangular changes of parameters preserving the full kernel. They do not constrain the $I,c,X,N,O$ coordinates, whose supports are disjoint from the kernel. Use the same marker on the two input columns paired as $N=-X$.
+
+For reflection suppose all ambient coordinates of marker at least $r$ vanish. The image cutoff in [CentralFlags](../SectionConjecture/LogBound/JointPlan/Centres/Simultaneous.lean) kills the quotient coefficients of marker at least $r$. For this strict cut take a cutoff below $r$ and above every strictly smaller marker in the finite list. Subtract the remaining quotient columns. Their supports are strictly below $r$, so the kernel cutoff kills every remaining high coefficient. This proof works with ties. For finite lists with a common bounded marker pattern, cuts between distinct limiting values give the same implication after taking standard parts. The zero pattern on those cuts must be exact.
+
+## How to impose zero output with bounded inverses
+
+Here is a construction for the four upper rows $I,P_c,C,CX$ when the preliminary simultaneous frame, the marker lifts, the bounds just discussed and the actual bounds on the logarithmic centres are available. The top row already has free output. Use one flag step $F$ at a time as in [S, simultaneous frames](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/The-p-adic-Schanuel-conjecture-December-11-2026/build/main.tex#L11313-L11344).
+
+### Why the centre bound matters
+
+In [Extension.scalar](../SectionConjecture/LogBound/JointPlan/Centres/Extension.lean) the Taylor map evaluates the output at `e.output` before `outputChange`. A bound on the latter alone misses this translation. In one step, with a constant input and the output polynomial $o_0+o_1 X$, the equation can read $c+o_0+A o_1=0$. For real $A\ge1$ its kernel has a basis given by the first two columns of
+
+$$
+\begin{pmatrix}
+1&0&0\\
+0&1&0\\
+-1/A&-1/A&1
+\end{pmatrix}.
+$$
+
+The last two columns span the output. Both the matrix and its inverse are bounded independently of $A$. But any linear functional killing that kernel and equal to one on the pure input vector is $(1,1,A)$. Thus an adapted frame with output free does not by itself give a uniformly bounded inverse for zero output. This is a test of one step. In the paper the actual centres have controlled logarithms (trrank 185–195, 220–227). Carry the resulting bound on the positive powers of `e.output` along with `Conversion`. A zero logarithm causes no difficulty.
+
+### A section on the output image
+
+Let $H$ be the preliminary subspace with output free, $o$ the output projection, $S=H\cap\ker o$, and $K=H\cap F$. The coordinate projection $\Pi$ onto $H$ in the preliminary simultaneous basis preserves $F$ and has the required bound. For the scalar rows restrict this calculation to the scalar copy with its induced flags. It suffices to find a bounded linear section $j:o(K)\to K$. Extend it to $J$ on the entire output by using the pure output inclusion on the orthogonal complement of $o(K)$. Then $oJ=1$ and
+
+$$
+\mathcal R=(1-Jo)\Pi
+$$
+
+has image in $S$, fixes $S$ pointwise and maps $F$ into $F\cap S$.
+
+For an active step of order $1\le i\le R$ take $a\in o(K)$. Form the negative Taylor jet of its output polynomial, apply the stated output change and divide by the ramp unit. The centre bound, bounded degree, and the two conversion estimates bound this linear function of $a$. It belongs to the image of the permitted inputs because $a$ came from $K$. To invert `includeJet` on its image, read the coefficients at the embedded point monomials of degrees below $i$ and at the positive pure time powers of degrees below $i$. The supports are disjoint. The constant is read only on the point side. This coefficient projection has norm at most one in the supremum norm. The following choices recover inputs linearly.
+
+* For $I$ take the bounded right inverse on the equation image from `OrdinaryAt.inverse`. Put $P=D=0$.
+* For $P_c$ take the constant jet and put its coefficient in $P$ and in the constant entry of the row of $D$ indexed by zero. The jet algebra maps fix constants. For $C$ use the constant scalar column.
+* For $CX$ expand the displacement monomials and the positive time powers $(t-\theta)^j$ in the original variables. Divide the nonconstant columns by their input scales and correct the constant with $C$. The coordinate and scale estimates give the bound. A zero point coordinate is allowed in the binomial expansion.
+
+Lift these data and $a$ with kernel coordinate zero to a vector $v$. By the image assertion some $y\in F$ differs from $v$ by a vector in the raw kernel $Z$. If $\Pi_Z$ is coordinate projection in the same simultaneous basis, then $(1-\Pi_Z)v=(1-\Pi_Z)y$ belongs to $F$. For the full rows $Z\subset H$ and the output is unchanged. For scalar rows $H$ and $Z$ are disjoint coordinate subspaces in that basis, so $\Pi_Z v=0$. This constructs the promised section without estimating the arbitrary lift $y$. For the dormant flag, and for active steps outside $1,\ldots,R$, the projected conditions permit pure output for every $a\in o(K)$. Apply the same argument with the pure output subspace, itself a preliminary space disjoint from $Z$.
+
+### The quotient minor
+
+For an injective chart $f$ onto $S$, let $U$ have orthonormal columns spanning the orthogonal complement of $S\cap F$ in $S$. Put $Q=U^*\mathcal R$ and let $C$ lift $U$ through $f$. A fixed-size integral chart of full column rank and subpower size has a left inverse of subpower size by a nonzero integral minor. Hence $C$ is bounded in the required class. Now $Q$ kills $F$, $Q f$ detects the pullback of $F$, and $Q f C=1$. This supplies [QuotientTest](../SectionConjecture/LogBound/JointPlan/Quotients.lean) with both index embeddings the identity, including the zero-dimensional quotient. The section may change with the step.
+
+These calculations give sufficient ordinary input data. Constructing the shared integral choices and the actual flags, transferring their bounds to every retained grid and proving the ten Lean tests are separate obligations. The two small examples isolate inferences that need justification. They do not disprove the full rank implication.

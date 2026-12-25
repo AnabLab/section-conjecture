@@ -50,6 +50,8 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 ### §§16–17 and §19 · [Why the ten rank tests have a common kernel contribution and when inverse bounds are needed](Proof-RankTable.md)
 
+[Shared slots and scales](Proof-RankTable.md#what-must-be-shared-across-the-slots-of-a-sample) · [Bounded inverses at zero output](Proof-RankTable.md#how-to-impose-zero-output-with-bounded-inverses)
+
 [poread](../manuscript/poread.tex) · [trrank](../manuscript/trrank.tex) · [fxeliminate](../manuscript/fxeliminate.tex) · [trmark](../manuscript/trmark.tex)
 
 [`Table`](../SectionConjecture/LogBound/RankTests/Table.lean) · [`Simultaneous`](../SectionConjecture/LogBound/JointPlan/Centres/Simultaneous.lean) · [`Markers`](../SectionConjecture/LogBound/JointPlan/Markers.lean) · [`Tables`](../SectionConjecture/LogBound/JointPlan/Tables.lean)
