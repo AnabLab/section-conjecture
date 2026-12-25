@@ -1049,6 +1049,24 @@ theorem cup_inflTwist_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus 
     refine ⟨fun x x' h ↦ mul_left_cancel₀ (hb : (b : ℚ_[p]) ≠ 0) h, fun z ↦ ⟨(b : ℚ_[p])⁻¹ * z, ?_⟩⟩
     change (b : ℚ_[p]) * ((b : ℚ_[p])⁻¹ * z) = z
     rw [mul_inv_cancel_left₀ (hb : (b : ℚ_[p]) ≠ 0)]
+  have hφc : Continuous fun σ : Field.absoluteGaloisGroup k ↦ ((φ σ : ℚ_[p]ˣ) : ℚ_[p]) := by
+    simp_rw [hφ]
+    exact continuous_subtype_val.comp ((Units.continuous_val.comp
+      (cyclotomicCharacter.continuous p K (Kbar K F))).comp (Standard.decompHom ι).continuous)
+  have hφU := hφc.comp ((OuterPullback.continuous_proj _).comp
+    (continuous_subtype_val (p := (· ∈ U))))
+  have hC : Continuous fun x : U × (twistOpen p π k ι φ U 2).V ↦
+      (twistOpen p π k ι φ U 2).ρ x.1 x.2 := by
+    change Continuous fun x : U × ℚ_[p] ↦
+      (((φ ^ 2) (OuterPullback.proj _ (x.1 : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) • x.2
+    simp only [pow_two, MonoidHom.mul_apply, Units.val_mul, smul_eq_mul]
+    exact (((hφU.comp continuous_fst).mul (hφU.comp continuous_fst))).mul continuous_snd
+  have hB₀ : Continuous fun x : imageSub p π k ι U × (twistSub p k φ (imageSub p π k ι U) 1).V ↦
+      (twistSub p k φ (imageSub p π k ι U) 1).ρ x.1 x.2 := by
+    change Continuous fun x : imageSub p π k ι U × ℚ_[p] ↦
+      (((φ ^ 1) (x.1 : Field.absoluteGaloisGroup k)) : ℚ_[p]) • x.2
+    simp only [pow_one, smul_eq_mul]
+    exact ((hφc.comp continuous_subtype_val).comp continuous_fst).mul continuous_snd
   have hright := Standard.rat_cup_inflation_ne_zero_of_restriction_ne_zero
     (projOpen p π k ι U) (surjective_projOpen p π k ι U) (inclOpen p π k ι U)
     (injective_inclOpen p π k ι hF hg U) (range_inclOpen_eq_ker_projOpen p π k ι U) p
@@ -1057,7 +1075,8 @@ theorem cup_inflTwist_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus 
       ((geomSub p π k ι U).isClosed_of_isOpen hV))
     (fun M _ _ _ _ _ _ b ↦
       finite_continuousCohomology_geomProP_of_isOpen hF (by omega) p _ hV M b)
-    (twistSub p k φ (imageSub p π k ι U) 1) (Module.finrank_self ℚ_[p])
+    (continuous_twistOpen p π k ι φ hφ U) hC
+    (twistSub p k φ (imageSub p π k ι U) 1) (Module.finrank_self ℚ_[p]) hB₀
     (twistInflCoeff p π k ι φ U) (twistOpenPairing p π k ι φ U) hμ
     (finrank_H2_geomSub p π k ι φ hF (by omega) U hU) u hu y hy
   have hflip : (twistOpenPairing p π k ι φ U).flip = twistOpenPairing p π k ι φ U := by

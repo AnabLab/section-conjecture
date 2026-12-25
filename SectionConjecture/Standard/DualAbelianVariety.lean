@@ -1,3 +1,5 @@
+import SectionConjecture.AbelianVarieties.HomogeneousNeutral
+import SectionConjecture.AbelianVarieties.PoincareRepresentable
 import OAI.AlgebraicGeometry.Picard.Homomorphisms.AbelianSchemes
 import OAI.AlgebraicGeometry.Picard.Homomorphisms.UnbundledDualData
 
@@ -30,15 +32,11 @@ translation-invariant classes, `Pic⁰_{A/k} = Ker(φ : Pic_{A/k} → Hom(A, A�
 (van der Geer–Moonen, (7.22)), which is the homogeneous Picard sheaf that `DualData` asks
 `Aᵗ` to represent.
 
-Searched Mathlib, TauCeti and openai/math: openai/math constructs `DualData` for quotients of an
-abelian scheme that already has one (`AbelianScheme/IsogenyQuotient/`), but never for an
-arbitrary abelian variety. It proves the existence of a dual over any field for its other
-notion of dual, `AGp.DualTheory.exists_dual` (`FunctionFieldBSD/AbelianVarieties/DualSpec.lean`,
-proved in `DualProof.lean`, used in `Standard/GoodReductionDual.lean`), where `IsDual` asks for
-a representative of `Pic⁰` through `PicCore.RepresentsZero`. Nothing compares that Picard
-functor with the homogeneous Picard sheaf that `DualData` uses, so it gives no `DualData`. -/
+Proof: from `AV.Bridge.nonempty_dualData_of_neutral` and
+`AV.Bridge.neutral_of_isHomogeneousPicardClass`. -/
 theorem nonempty_dualData (k : Type) [Field k] (A : AbelianScheme (Spec (.of k))) :
     Nonempty (UnbundledDualData.Construction.UnbundledPicard.DualData A.toOver) := by
-  sorry
+  exact AV.Bridge.nonempty_dualData_of_neutral
+    (fun _ hG _ c hc => AV.Bridge.neutral_of_isHomogeneousPicardClass hG c hc) A
 
 end SectionConjecture.Standard
