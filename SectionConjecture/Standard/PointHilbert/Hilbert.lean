@@ -5,7 +5,7 @@ import SectionConjecture.Standard.PointHilbert.Spread
 # The Hilbert scheme of points
 
 Let `𝒳` be a separated finite-type scheme over `Spec R` with finitely many affine opens such that
-every set of at most `g` points of `𝒳` lies in one of them. Then the finite flat families of closed
+every set of at most `g` points of a fibre lies in one of them. Then the finite flat families of closed
 subschemes of `𝒳` of degree `g` are represented by a scheme of finite type over `R`
 (`PointHilbert.exists_hilbert`).
 -/
@@ -141,11 +141,13 @@ lemma ncard_points_le {K : Type} [Field K] [Algebra R K] (y : Fam 𝒳 g (sp R K
         exact card_le_finrank Finset.univ
 
 variable (g) in
-/-- Finitely many affine opens such that every set of at most `g` points lies in one of them. -/
+/-- Finitely many affine opens such that every set of at most `g` points of a fibre lies in one of
+them. -/
 structure Covers {ι : Type} (U : ι → AffOpen 𝒳) : Prop where
   finite : Finite ι
   finiteType (i : ι) : Algebra.FiniteType R (U i).A
-  exists_subset (F : Set 𝒳.X) : F.Finite → F.ncard ≤ g → ∃ i, F ⊆ Set.range (U i).u
+  exists_subset (F : Set 𝒳.X) (s : Spec (.of R)) : F.Finite → F.ncard ≤ g → (∀ x ∈ F, 𝒳.π x = s) →
+    ∃ i, F ⊆ Set.range (U i).u
 
 /-- The finite set of frames that is used on each member of the cover. -/
 def Covers.frames {ι : Type} {U : ι → AffOpen 𝒳} (hU : Covers g U) (i : ι) : Set (U i).A :=
@@ -163,7 +165,12 @@ lemma Covers.exists_isFrame {ι : Type} {U : ι → AffOpen 𝒳} (hU : Covers g
     ∃ (i : ι) (b : Fin g → (U i).A) (D : Type) (_ : CommRing D) (_ : Algebra K D)
       (α : (U i).A →+* D) (h : IsFrame (R := R) (B := K) b α), (∀ k, b k ∈ hU.frames i) ∧
         y = h.isFam.toFam := by
-  obtain ⟨i, hi⟩ := hU.exists_subset _ (ncard_points_le y).1 (ncard_points_le y).2
+  obtain ⟨i, hi⟩ := hU.exists_subset _ ((sp R K).hom (IsLocalRing.closedPoint K))
+    (ncard_points_le y).1 (ncard_points_le y).2 (by
+      rintro _ ⟨z, rfl⟩
+      rw [← Scheme.Hom.comp_apply, Category.assoc, pullback.condition, ← Category.assoc,
+        Scheme.Hom.comp_apply]
+      exact congrArg _ (Subsingleton.elim (α := PrimeSpectrum K) _ _))
   obtain ⟨C, _, _, α, h, hf, rfl⟩ := exists_frameMap y hi
   have := hU.finiteType i
   have := hf.closed
