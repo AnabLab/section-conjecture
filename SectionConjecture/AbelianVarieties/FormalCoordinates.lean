@@ -321,7 +321,7 @@ variable {𝒜} [HenselianLocalRing O] (χ : 𝒜.HenselCoordinates)
 def _root_.SAV.AbVar.GoodModel.HenselCoordinates.univPoint {σ : Type} [Finite σ]
     (v : Fin χ.dim → σ) : 𝒜.formalKernel (MvPowerSeries.C (σ := σ) (R := O)) :=
   (χ.coord MvPowerSeries.C).symm fun i =>
-    ⟨MvPowerSeries.X (v i), X_mem_maximalIdeal_mvPowerSeries _⟩
+    ⟨MvPowerSeries.X (v i), OAI.NumberTheory.Transcendence.Modularity.CNL.X_mem _⟩
 
 /-- The coordinates of `univPoint v` are the variables `Y_{v i}`. -/
 theorem _root_.SAV.AbVar.GoodModel.HenselCoordinates.coord_univPoint {σ : Type} [Finite σ]
