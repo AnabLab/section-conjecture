@@ -234,3 +234,55 @@ $$
 For example take $R=2,d=1,E=1000$. Then $P_{\min}=1400$, but $M=1600$. A list consisting only of the interval $[-27\cdot1400-1,27\cdot1400+1]$ would pass the strict span test with $b=75{,}603$. The same flags at this energy require $b\ge86{,}400$. These numbers test a proposed implication about the band. They make no assertion about which $E$ suffices for energy transport.
 
 For a sufficient choice keep a bound for **all** actual costs and both flag ranges, including the kernel. With that bound, use the enclosure in §6 for the actual intervals of the two lists and the larger seed presentations. When the raw label is $w$ and the arithmetic scale is $k=w^2$, the endpoints multiply $\log(w^2)$. The [upper width estimate](../SectionConjecture/LogBound/ScalarCopy/Depth.lean) follows from the real cuts up to bounded padding. This estimate alone cannot supply the lower margin, the energy choice or the relation of the bands to the selected registers.
+
+## 12. Which division point determines the arc?
+
+**The three points.** In [trperiod 413–462, 616–639, 808–855 and 981–1017](../manuscript/trperiod.tex) the input of the interpolation is the canonical small division of the original local point. At a receiver the algebraic sample supplies a nearby small division. A further division of the latter occurs in the marked comparison. Confusing any two of these points changes either the quantifier on the arc or its prescribed jet.
+
+Write $k=k_i$ for the arithmetic size, $b_i=\lfloor\lambda_0\log_2 k\rfloor$, $D_i=2^{b_i}$ and $P=[M_0]y$. The [scale window](../SectionConjecture/LogBound/Scales/Stages.lean) takes the allowed choice $\epsilon=\lambda_0$, with $h(2\lambda_0)<a_+$ and $(1+C_1)\lambda_0<\tau_1/4$. Hence the [long and short levels](../SectionConjecture/LogBound/SpecializedProjection/Selection.lean) both have order $D_i$. They have different uses.
+
+| Point | Lean construction | Equation |
+|---|---|---|
+| $Q_i$ at the original point | [LocalData.root](../SectionConjecture/LogBound/SmallDivision/Roots.lean) at *r.level i* | $[D_i]Q_i=P$ |
+| $Q_\varpi$ at the sample | [Selected.middle](../SectionConjecture/LogBound/SpecializedProjection/Readings.lean) at the chosen representative | $[D_i]Q_\varpi=P_\varpi$ |
+| Small part of the marked comparison | *Selected.comparison* at that same representative, after projection | Applying $[D_i]$ gives the projection of $Q_\varpi$ |
+
+The last identity is *Selected.image*. The full marked comparison also has the prescribed torsion offset. [Packet.realizes](../SectionConjecture/LogBound/MarkedDraws/Readings.lean) gives one representative for all three of the sampled input, the basis and the two division equations for the request. Here *s.M* in [Multiple.eq](../SectionConjecture/LogBound/Extension/Choice.lean) plays the role of $M_0$. The integer killing the auxiliary torsion point $T$ has a different role.
+
+**Choice of coefficients.** Suppose the local entries are given over the finite extension $\mathbb Q_p(J)$. As in trperiod 768–777, take a primitive element, approximate its separable minimal polynomial by a monic polynomial over $\mathbb Q$, and take a root closer to this element than any of its distinct conjugates. Hensel's lemma gives such a root for sufficiently close coefficients. Krasner's lemma puts the original local extension inside the completion of the number field it generates at this embedding. Take the compositum with the finite fields of the fixed geometric data. This does not assert that the original entries are algebraic over $\mathbb Q$.
+
+Choose $\theta$ and the digit scale over this fixed field before the smallness condition on $[M_0]y$. The choice can follow $J$ if $J$ is quantified after the geometric chart. The inclusion in a later [ground field](Proof-GroundFields.md) must respect the designated place at every receiver. The fixed field of the earlier chart alone need not have this property. The smallness condition is uniform in $i$ by [isometry of dyadic division](../SectionConjecture/LogBound/SmallDivision/Variation.lean). Thus one can choose the arc at each $i$ before observing the sample, using the same field, $\theta$ and digit alphabet.
+
+**Exact jet.** The full target is [TorusCharts.input](../SectionConjecture/LogBound/TorusCharts/Equations.lean) at *r.level i*. [Tuple.entries](../SectionConjecture/LogBound/Division/Tuple.lean) uses group coordinates, $1+z$ and $1+v$. *LocalData.logged* identifies the latter two sets of entries via the logarithm. The remaining entries are the values of $y'$ at $T+l(Q_i)$. The [normalized generators](../SectionConjecture/LogBound/TorusSelection/Setup.lean) have differentials spanning the cotangent space at zero because they generate the affine algebra. Select a basis among them. Smoothness makes the resulting coordinates étale near zero. Include them in the finite list monitored by the small disk before fixing that disk.
+
+For one such coordinate $v$, write $x_i(t)=\sum_{m\ge0}a_m t^m$ for its full arc series, including $a_0=v(0)$. In the selected completion the [digit construction](Proof-ArcFlags.md#why-the-jet-has-length-2r-1) gives, for $0\le\ell<2R-1$,
+$$
+ \sum_{r\ge0}\binom{r+\ell}{\ell}a_{r+\ell}\theta^r
+ =
+ \begin{cases}
+ v(Q_i)&\ell=0,\\
+ 0&\ell>0.
+ \end{cases}
+$$
+Indeed these are the coefficients of $\varepsilon^\ell$ in the finite jet algebra at $\theta+\varepsilon$. They converge because the binomial factors are integral, the coefficients are bounded at this place and $|\theta|_p<1$. This is an analytic sum identity. A substitution with nonzero constant term into an arbitrary formal series would require justification.
+
+**Exact correction.** Let $\alpha_i=k^{1+\gamma/8}$ as in [accuracy](../SectionConjecture/LogBound/SpecializedProjection/Admissible.lean). At the representative above, *Selected.near* bounds $|v(Q_\varpi)-v(Q_i)|_p$ by $\exp(-\alpha_i/2)$ whenever $v$ belongs to the disk's finite test set. The nonconstant coefficients can be made integral at this place. Set
+$$
+ e_v^*=v(Q_\varpi)-\sum_{m=0}^{k^2} a_m\theta^m .
+$$
+The bound is
+$$
+ |e_v^*|_p\le\max\big(\exp(-\alpha_i/2),|\theta|_p^{k^2+1}\big).
+$$
+No further subtraction of $v(0)$ occurs. A root variable of order $e_t$ represents time by its $e_t$-th power. At the selected embedding it is this power that must equal the image of $\theta$. The same convention applies to root variables representing nonzero errors. Zero errors can be represented by zero when there is no pole.
+
+**Other scalar entries.** [Plan.entry_eq](../SectionConjecture/LogBound/MarkedAgreement/Matches.lean) identifies the ordinary tuple on this representative under its inclusion and open conditions. [graphAt](../SectionConjecture/LogBound/TorusLevels/Point.lean) extends the identification to the torus graph under the coefficient inclusion. To check the size of the correction in the logarithm slots, use [precise](../SectionConjecture/LogBound/SpecializedProjection/Uniform.lean) and [Lifted.close](../SectionConjecture/LogBound/SpecializedProjection/Lifted.lean) on the fixed finite list of undivided horizontal and vertical entries of [Ring.evaluate](../SectionConjecture/LogBound/Division/Common.lean). This gives the same $\exp(-\alpha_i/2)$ bound eventually. It does not require a bound uniform in the degrees of the iterated division formulas.
+
+In [Tuple.divide](../SectionConjecture/LogBound/Division/Relift.lean) the horizontal entries are divided by $D_i$ and the vertical entries have a section discrepancy added before division. In the vector kernel the discrepancy is
+$$
+ [D_i]l(Q)-l(P)=D_i\log l(Q)-\log l(P)
+ \qquad ([D_i]Q=P),
+$$
+where the right side uses the Lie identification of the kernel. Apply this to the two pairs of group points. Both lie in the same fixed small charts. On a smaller closed disk each component of $\log l$ is Lipschitz with a fixed constant, by bounding each monomial difference by its degree-one difference times the corresponding power of the disk radius. Since $|D_i|_p=1$, both the discrepancy difference and the divided vertical errors are bounded by a fixed multiple of $\exp(-\alpha_i/2)$. This calculation uses the logarithm of the section on the sample, without assuming the independent sampled Lie entries equal that logarithm. The same truncation argument therefore works for the remaining ordinary scalar slots. Fixed losses are absorbed for every $0<c''<\min(1,\gamma/8)$.
+
+Finally the corrected designated coordinates give $Q_a(\theta,\mathbf e^*)=Q_\varpi$ on the specified inverse branch. With the same displacement the two endpoints agree throughout the common disk and the scalar $y'$ entries are evaluated there, as in [the displacement check](Proof-Displacement.md). The identities of formal series at the origin do not alone give the common convergence disk, its continuation on every lift, or the specialization of the assembled rows. Those are still obligations for the formalization.
