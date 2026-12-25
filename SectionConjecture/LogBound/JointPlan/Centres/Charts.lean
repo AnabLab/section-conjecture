@@ -260,5 +260,187 @@ theorem cnChart_F : (cnChart a s w).F = fun _ => select cnLabels := rfl
 
 end Scalar
 
+section Present
+
+variable {S : Shape} {K : Region} {h d R : ℕ} {L : FI} {c : Central S K h d}
+
+/-- Shift the kernel coordinates by `σ` of the `P` and `D` columns. -/
+def shiftPart (σ : Request h d ⊕ Coeff h d R → L.α → ℤ) :
+    Matrix (Source L h d R) (Source L h d R) ℤ
+  | .inl l, .inr b => σ b l
+  | _, _ => 0
+
+theorem shiftPart_inl (σ : Request h d ⊕ Coeff h d R → L.α → ℤ) (i : Source L h d R)
+    (l : L.α) : shiftPart σ i (.inl l) = 0 := by
+  rcases i with _ | _ <;> rfl
+
+theorem shiftPart_inr (σ : Request h d ⊕ Coeff h d R → L.α → ℤ) (b : Request h d ⊕ Coeff h d R)
+    (j : Source L h d R) : shiftPart σ (.inr b) j = 0 := by
+  rcases j with _ | _ <;> rfl
+
+/-- The unimodular change `z ↦ z + σ(P, D)` of the source parameters. -/
+def shift (σ : Request h d ⊕ Coeff h d R → L.α → ℤ) :
+    Matrix (Source L h d R) (Source L h d R) ℤ :=
+  1 + shiftPart σ
+
+theorem shiftPart_mul (σ : Request h d ⊕ Coeff h d R → L.α → ℤ) :
+    shiftPart σ * shiftPart σ = 0 := by
+  ext i k
+  rw [Matrix.mul_apply, Matrix.zero_apply]
+  refine Finset.sum_eq_zero fun j _ => ?_
+  rcases j with l | b
+  · rw [shiftPart_inl, zero_mul]
+  · rw [shiftPart_inr, mul_zero]
+
+theorem shift_mul_inv (σ : Request h d ⊕ Coeff h d R → L.α → ℤ) :
+    (1 - shiftPart σ) * shift σ = 1 := by
+  rw [shift, Matrix.sub_mul, Matrix.mul_add, Matrix.mul_add, shiftPart_mul]
+  simp
+
+theorem shift_inv_mul (σ : Request h d ⊕ Coeff h d R → L.α → ℤ) :
+    shift σ * (1 - shiftPart σ) = 1 := by
+  rw [shift, Matrix.add_mul, Matrix.mul_sub, Matrix.mul_sub, shiftPart_mul]
+  simp
+
+/-- The shift does not change the `P` and `D` parameters. -/
+theorem mv_shift_inr {M : Type} [AddCommGroup M] (σ : Request h d ⊕ Coeff h d R → L.α → ℤ)
+    (x : Source L h d R → M) (b : Request h d ⊕ Coeff h d R) :
+    mv (shift σ) x (.inr b) = x (.inr b) := by
+  rw [shift, add_mv, one_mv, Pi.add_apply, add_eq_left, mv_apply]
+  simp [shiftPart_inr]
+
+theorem mv_shift_symm {M : Type} [AddCommGroup M] (σ : Request h d ⊕ Coeff h d R → L.α → ℤ)
+    (x : Source L h d R → M) : mv (shift σ) (mv (1 - shiftPart σ) x) = x := by
+  rw [← mul_mv, shift_inv_mul, one_mv]
+
+theorem mv_shift_injective {M : Type} [AddCommGroup M]
+    (σ : Request h d ⊕ Coeff h d R → L.α → ℤ) :
+    Function.Injective (mv (R := ℤ) (shift σ) : (Source L h d R → M) → _) := by
+  intro x y e
+  rw [← one_mv (R := ℤ) x, ← one_mv (R := ℤ) y, ← shift_mul_inv σ, mul_mv, mul_mv, e]
+
+/-- After the shift, a selection containing every kernel column has
+exactly the parameters vanishing off the selected `P` and `D` columns. -/
+theorem shift_select_range {M : Type} [AddCommGroup M] {Ds : Type} [Fintype Ds]
+    (σ : Request h d ⊕ Coeff h d R → L.α → ℤ) {τ : Ds → Source L h d R}
+    (hτ : Function.Injective τ) (hL : ∀ l, ∃ i, τ i = .inl l) (v : Source L h d R → M) :
+    (∃ x, mv (shift σ * select τ) x = v) ↔ ∀ b, (∀ i, τ i ≠ .inr b) → v (.inr b) = 0 := by
+  constructor
+  · rintro ⟨x, rfl⟩ b hb
+    rw [mul_mv, mv_shift_inr]
+    exact mv_select_off x _ hb
+  · intro hv
+    set v' := mv (1 - shiftPart σ) v
+    have hv' : ∀ t, (∀ i, τ i ≠ t) → v' t = 0 := by
+      rintro (l | b) ht
+      · obtain ⟨i, hi⟩ := hL l
+        exact absurd hi (ht i)
+      · rw [← mv_shift_inr σ v' b, mv_shift_symm]
+        exact hv b ht
+    refine ⟨fun i => v' (τ i), ?_⟩
+    rw [mul_mv, ← mv_shift_symm σ v]
+    congr 1
+    funext t
+    by_cases ht : ∃ i, τ i = t
+    · obtain ⟨i, rfl⟩ := ht
+      exact mv_select hτ _ i
+    · push Not at ht
+      rw [mv_select_off _ t ht]
+      exact (hv' t ht).symm
+
+variable (e : Presentation c L R) {Ds DI Dh : Type} [Fintype Ds] [Fintype DI] [Fintype Dh]
+
+/-- The integral columns of a restriction of the long list: source
+parameters through the presentation, then equations and scalars. -/
+def presentParam (Es : Matrix (Source L h d R) Ds ℤ) (EI : Matrix S.equations.α DI ℤ)
+    (Eh : Matrix S.shared.α Dh ℤ) : Columns ((Ds ⊕ DI) ⊕ Dh) K →+ S.long K :=
+  ((c.raw.subtype.comp (e.basis.toAddMonoidHom.comp ((mvAdd Es).comp
+      (AddMonoidHom.mk' (fun x i => x (.inl (.inl i))) fun _ _ => rfl)))).prod
+    ((mvAdd EI).comp (AddMonoidHom.mk' (fun x i => x (.inl (.inr i))) fun _ _ => rfl))).prod
+  ((S.shortLabels K).symm.toAddMonoidHom.comp
+    ((mvAdd Eh).comp (AddMonoidHom.mk' (fun x i => x (.inr i)) fun _ _ => rfl)))
+
+/-- The matrix of `presentParam` on the labels. -/
+def presentMatrix (Es : Matrix (Source L h d R) Ds ℤ) (EI : Matrix S.equations.α DI ℤ)
+    (Eh : Matrix S.shared.α Dh ℤ) : Matrix (S.extra.α ⊕ S.shared.α) ((Ds ⊕ DI) ⊕ Dh) ℤ
+  | .inl (.inl t), .inl (.inl j) => (e.matrix * Es) t j
+  | .inl (.inr t), .inl (.inr j) => EI t j
+  | .inr t, .inr j => Eh t j
+  | _, _ => 0
+
+theorem presentParam_coord (Es : Matrix (Source L h d R) Ds ℤ)
+    (EI : Matrix S.equations.α DI ℤ) (Eh : Matrix S.shared.α Dh ℤ) (x : Columns _ K) :
+    S.longLabels K (presentParam e Es EI Eh x) = mv (presentMatrix e Es EI Eh) x := by
+  funext t
+  rcases t with (t | t) | t
+  · change (e.basis _).val t = _
+    rw [e.coordinates]
+    simp only [AddMonoidHom.comp_apply, mvAdd_apply, AddMonoidHom.mk'_apply]
+    rw [← mul_mv]
+    simp [presentMatrix, mv_apply, Fintype.sum_sum_type]
+  · change mv EI _ t = _
+    simp [presentMatrix, mv_apply, Fintype.sum_sum_type]
+  · change S.shortLabels K ((S.shortLabels K).symm _) t = _
+    rw [AddEquiv.apply_symm_apply]
+    simp [presentMatrix, mv_apply, Fintype.sum_sum_type]
+
+theorem presentParam_injective {Es : Matrix (Source L h d R) Ds ℤ}
+    {EI : Matrix S.equations.α DI ℤ} {Eh : Matrix S.shared.α Dh ℤ}
+    (hs : Function.Injective (mv (R := ℤ) Es : Columns Ds K → _))
+    (hI : Function.Injective (mv (R := ℤ) EI : Columns DI K → _))
+    (hh : Function.Injective (mv (R := ℤ) Eh : Columns Dh K → _)) :
+    Function.Injective (presentParam e Es EI Eh) := by
+  intro x y hxy
+  have h1 := congrArg (fun z => z.1.1) hxy
+  have h2 := congrArg (fun z => z.1.2) hxy
+  have h3 := congrArg (fun z => (S.shortLabels K) z.2) hxy
+  simp only [presentParam, AddMonoidHom.prod_apply, AddMonoidHom.comp_apply,
+    AddSubgroup.coe_subtype, AddEquiv.coe_toAddMonoidHom, mvAdd_apply,
+    AddMonoidHom.mk'_apply, AddEquiv.apply_symm_apply] at h1 h2 h3
+  have e1 := hs (e.basis.injective (Subtype.ext h1))
+  have e2 := hI h2
+  have e3 := hh h3
+  funext t
+  rcases t with (t | t) | t
+  · exact congrFun e1 t
+  · exact congrFun e2 t
+  · exact congrFun e3 t
+
+/-- The range of `presentParam` is the presented restriction once the
+three blocks have the right ranges. -/
+theorem presentParam_range (s : ℕ) (ν : Request h d) {Es : Matrix (Source L h d R) Ds ℤ}
+    {EI : Matrix S.equations.α DI ℤ} {Eh : Matrix S.shared.α Dh ℤ}
+    (U : AddSubgroup c.project.ker) (V : AddSubgroup (S.short K))
+    (hU : ∀ v i, c.core (e.basis v) i ∈ U ↔ (∃ x, mv Es x = v) ∧ ∃ x, mv EI x = i)
+    (hV : ∀ y, y ∈ V ↔ ∃ x, mv Eh x = S.shortLabels K y) :
+    (presentParam e Es EI Eh).range = (c.registers s ν).present U V := by
+  ext z
+  constructor
+  · rintro ⟨x, rfl⟩
+    refine (c.present_iff s ν U V (e.basis _) _ _).2
+      ⟨(hU _ _).2 ⟨⟨_, rfl⟩, ⟨_, rfl⟩⟩, (hV _).2 ⟨fun i => x (.inr i), ?_⟩⟩
+    exact (AddEquiv.apply_symm_apply _ _).symm
+  · rintro ⟨⟨q, y⟩, ⟨hq, hy⟩, rfl⟩
+    let x0 : c.raw := ⟨q.val.val.1.1, q.val.property.1.1⟩
+    have hq0 : q = c.core x0 q.val.val.1.2 := by
+      apply Subtype.ext
+      apply Subtype.ext
+      refine Prod.ext rfl ?_
+      exact (AddMonoidHom.mem_ker.mp q.property)
+    have hq' : c.core (e.basis (e.basis.symm x0)) q.val.val.1.2 ∈ U := by
+      rw [AddEquiv.apply_symm_apply, ← hq0]
+      exact hq
+    obtain ⟨⟨xs, hxs⟩, ⟨xI, hxI⟩⟩ := (hU _ _).1 hq'
+    obtain ⟨xh, hxh⟩ := (hV y).1 hy
+    refine ⟨Sum.elim (Sum.elim xs xI) xh, ?_⟩
+    rw [hq0]
+    refine Eq.trans ?_ (c.include_core s ν x0 _ y).symm
+    change ((((e.basis (mv Es xs)).val, mv EI xI), (S.shortLabels K).symm (mv Eh xh)) :
+      S.long K) = _
+    rw [hxs, hxI, hxh, AddEquiv.apply_symm_apply]
+    exact Prod.ext rfl ((S.shortLabels K).symm_apply_apply y)
+
+end Present
+
 end
 end SectionConjecture.LogBound.JointPlan.Centres
