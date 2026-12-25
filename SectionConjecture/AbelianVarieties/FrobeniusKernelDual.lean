@@ -21,6 +21,9 @@ step.
 
 noncomputable section
 
+-- Keep the original inference of morphism types when importing the group scheme lemmas.
+attribute [local instance high] CategoryTheory.CategoryStruct.toQuiver
+
 open AlgebraicGeometry CategoryTheory MonoidalCategory
 open scoped MonObj
 open OAI.AlgebraicGeometry.Picard.Homomorphisms
