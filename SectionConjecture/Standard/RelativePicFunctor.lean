@@ -36,11 +36,22 @@ Cartier divisor `D = Z(s)` and an isomorphism `O_X(D) ≅ L`, so `L ≅ O_X(Z)` 
 `Z`, so `b = w·a` for a unit `w`, as `a` is a non-zero-divisor, and `e ↦ w⁻¹·e'` glues.)
 Searched Mathlib and openai/math: openai/math has `Scheme.WeilDiv.toPic_of_cutsPrime`, the
 analogue for prime divisors on regular integral schemes, but no statement for an arbitrary
-hypersurface. -/
+hypersurface.
+
+Proof: from `IdealSheafData.exists_unit_of_span_eq` and `LineBundle.Reg.div`. -/
 theorem pic_eq_of_isHypersurface {X Z : Scheme.{0}} {i : Z ⟶ X} {M N : X.Line} {σ τ : X.Raw}
     (hM : M.Reg σ) (hN : N.Reg τ) (hσ : ∀ x, IsRegular (σ x)) (hiσ : i.IsHypersurface σ)
     (hiτ : i.IsHypersurface τ) : X.pic M = X.pic N := by
-  sorry
+  have hσ' (x : X) : σ x ∈ nonZeroDivisors (X.Os x) :=
+    isRegular_iff_mem_nonZeroDivisors.mp (hσ x)
+  -- `σ x` and `τ x` both generate the ideal of `Z` at `x`, so `τ x = w x * σ x`, `w x` a unit.
+  choose w hw e using fun x ↦ Scheme.IdealSheafData.exists_unit_of_span_eq (hσ' x)
+    ((hiσ.stalk x).symm.trans (hiτ.stalk x))
+  have hτ : σ * w = τ := funext fun x ↦ (mul_comm _ _).trans (e x)
+  -- Multiplication by `w` is an isomorphism `M ≅ N`: `w` is a regular section of `N / M`.
+  refine X.pic_eq.mpr ⟨(Pi.isUnit_iff.mpr hw).unit,
+    LineBundle.principal_mul_eq_iff.mpr (hM.div hσ' ?_)⟩
+  rwa [mul_div_cancel, IsUnit.unit_spec, hτ]
 
 end SectionConjecture
 
