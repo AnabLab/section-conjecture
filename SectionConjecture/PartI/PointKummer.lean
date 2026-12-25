@@ -266,8 +266,11 @@ open AlgebraicGeometry CategoryTheory
 
 variable (J : SAV.AbVar K)
 
--- Separatedness gives uniqueness over the valuation ring and injectivity on constants.
-private theorem map_injective {L M : Type} [CommRing L] [IsDomain L] [Field M]
+/-- **Points over a domain inject into points over a field containing it.** For an injective
+`i : L → M` from a domain into a field, `Spec M → Spec L` is dominant and `Spec L` is reduced, so
+a morphism from `Spec L` to the separated `J` is determined by its composite with it. This gives
+uniqueness over a valuation ring and injectivity on constants. -/
+theorem map_injective {L M : Type} [CommRing L] [IsDomain L] [Field M]
     [Algebra K L] [Algebra K M] (i : L →ₐ[K] M) (hi : Function.Injective i) :
     Function.Injective (J.map i) := by
   intro x y h
