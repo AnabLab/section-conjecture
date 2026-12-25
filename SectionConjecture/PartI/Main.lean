@@ -37,6 +37,8 @@ import SectionConjecture.PartI.CoordEndo
 import SectionConjecture.PartI.FactorDeck
 import SectionConjecture.PartI.MarkedTests
 import SectionConjecture.PartI.MarkedComparison
+import SectionConjecture.PartI.CompletionSubgroup
+import SectionConjecture.PartI.MarkResiduePullback
 import SectionConjecture.PartI.AbelPoint
 import SectionConjecture.PartI.PointField
 import SectionConjecture.PartI.AbelBaseChange
@@ -1714,62 +1716,7 @@ private theorem mem_derived_of_finite_abelian [NumberField K] (D : Subgroup (Pi1
     (x : D) (hx : ∀ (A : Type) [CommGroup A] [Finite A] (φ : D →* A),
       IsOpen (φ.ker : Set D) → φ x = 1) :
     x.val ∈ (⁅D, D⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
-  have : CharZero F := charZero_of_injective_algebraMap (algebraMap K F).injective
-  let C := (⁅D, D⁆ : Subgroup (Pi1 K F)).topologicalClosure
-  by_contra hn
-  let q := QuotientGroup.mk' (inertiaKernel K F)
-  have hopen : IsOpen {v : Gal(Ω F / F) | x.val * q v ∉ C} :=
-    (Subgroup.isClosed_topologicalClosure _).isOpen_compl.preimage
-      (continuous_const.mul QuotientGroup.continuous_mk)
-  have hone : (1 : Gal(Ω F / F)) ∈ {v | x.val * q v ∉ C} := by
-    change x.val * q 1 ∉ C
-    simpa only [map_one, mul_one] using hn
-  obtain ⟨V, hV⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hopen hone
-  let U : OpenNormalSubgroup (Pi1 K F) :=
-    { toSubgroup := V.toSubgroup.map q
-      isOpen' := QuotientGroup.isOpenMap_coe _ V.toOpenSubgroup.isOpen
-      isNormal' := V.isNormal'.map q (QuotientGroup.mk'_surjective _) }
-  have hU (z : U) : x.val * z.val ∉ C := by
-    obtain ⟨v, hv, he⟩ := z.property
-    rw [← he]
-    exact hV hv
-  let f := (QuotientGroup.mk' U.toSubgroup).comp D.subtype
-  let φ : D →* Abelianization f.range := Abelianization.of.comp f.rangeRestrict
-  have : Finite (Pi1 K F ⧸ U.toSubgroup) :=
-    Subgroup.quotient_finite_of_isOpen _ U.toOpenSubgroup.isOpen
-  have hfopen : IsOpen (f.ker : Set D) := by
-    have hcoe : Continuous ((↑) : D → Pi1 K F) := continuous_subtype_val
-    convert U.toOpenSubgroup.isOpen.preimage hcoe using 1
-    ext d
-    exact QuotientGroup.eq_one_iff d.val
-  have hle : f.ker ≤ φ.ker := by
-    intro d hd
-    rw [← MonoidHom.ker_rangeRestrict f, MonoidHom.mem_ker] at hd
-    change Abelianization.of (f.rangeRestrict d) = 1
-    rw [hd, map_one]
-  have hx' : f.rangeRestrict x ∈ commutator f.range := by
-    rw [← Abelianization.ker_of]
-    exact hx _ φ (Subgroup.isOpen_mono hle hfopen)
-  have himage : (commutator D).map f.rangeRestrict = commutator f.range := by
-    change Subgroup.map f.rangeRestrict ⁅(⊤ : Subgroup D), ⊤⁆ =
-      ⁅(⊤ : Subgroup f.range), ⊤⁆
-    rw [Subgroup.map_commutator, Subgroup.map_top,
-      f.rangeRestrict.range_eq_top_of_surjective f.rangeRestrict_surjective]
-  rw [← himage] at hx'
-  obtain ⟨y, hy, he⟩ := hx'
-  have hy' : y.val ∈ C := by
-    apply Subgroup.le_topologicalClosure
-    have hm : Subgroup.map D.subtype (commutator D) = ⁅D, D⁆ := by
-      change Subgroup.map D.subtype ⁅(⊤ : Subgroup D), ⊤⁆ = _
-      rw [Subgroup.map_commutator, Subgroup.map_top, D.range_subtype]
-    rw [← hm]
-    exact ⟨y, hy, rfl⟩
-  have he' : QuotientGroup.mk' U.toSubgroup x.val = QuotientGroup.mk' U.toSubgroup y.val :=
-    (congrArg Subtype.val he).symm
-  have hz : x.val⁻¹ * y.val ∈ U.toSubgroup := QuotientGroup.eq.mp he'
-  apply hU ⟨_, hz⟩
-  change x.val * (x.val⁻¹ * y.val) ∈ C
-  simpa only [← mul_assoc, mul_inv_cancel, one_mul] using hy'
+  exact PartI.mem_closure_commutator_of_finite_abelian D x hx
 
 private theorem map_gal_mul (J : SAV.AbVar K) (σ τ : Gal(Ω F / F)) (p : J.Point (Ω F)) :
     J.map ((σ * τ).toAlgHom.restrictScalars K) p =
@@ -5396,7 +5343,60 @@ theorem SectionDescent.exists_openSubgroup_residue (hF : IsCurveFunctionField K 
             (⁅(pi1Res E S.FE).ker, (pi1Res E S.FE).ker⁆ :
               Subgroup (Pi1 E S.FE)).topologicalClosure ∧
           ∀ z : W, r (τ • z) = g (r z) := by
-  sorry
+  classical
+  -- A place `v` of `K` over `w`, `Ē_w ≅ K̄_v`, and an open subgroup of `G_{E_w}` that lifts.
+  obtain ⟨v, D, hD, U, hU⟩ := exists_completion_subgroup w
+  -- A mark of `f` at `v` with maximal domain.
+  obtain ⟨Z₀⟩ := hmarks.nonempty_markedPlace hF hg v
+  obtain ⟨Z, hZ⟩ := Z₀.exists_maximalDomain
+  -- Correct the constants by a representative `a` of `fE`.
+  obtain ⟨a, ha, htop⟩ :=
+    exists_mark_constants_twist (fE := S.fE) Z D hD S.e S.e_constants S.res_fE φE
+  let i : Ω S.FE ≃+* Ω F := a.toRingEquiv.trans S.e
+  have hi : ∀ x : E, i (algebraMap S.FE (Ω S.FE) (algebraMap E S.FE x)) =
+      algebraMap K (Ω F) x := fun x ↦
+    (congrArg S.e (a.commutes (algebraMap E S.FE x))).trans (S.e_constants x)
+  -- Pull the mark back through `i`.
+  obtain ⟨W, iA, iT, r, c, hc, hon, hmax, hequiv⟩ :=
+    exists_mark_residue_pullback Z hZ D i hi φE htop
+  refine ⟨W, iA, iT, r, c, hc, hon, hmax, U, fun g hgU ↦ ?_⟩
+  obtain ⟨g', hg'⟩ := hU g hgU
+  obtain ⟨u, hu, hur⟩ := Z.equivariant g'
+  have hσ : (u.val : Pi1 K F) = f (res K F u.val) := by
+    have h1 : res K F u.val = φ.autCongr (((SAV.Place.finite v).lift K).res g') :=
+      (congrArg (pi1Res K F) hu).trans (hres _)
+    rw [h1]
+    exact hu
+  obtain ⟨τ, hτe, hτf⟩ := exists_twisted_section_lift (f := f) (fE := S.fE) S.e S.e_field
+    S.ab_fE S.compat a ha u.val hσ
+  obtain ⟨hτW, hτr⟩ := hequiv g g' hg' u hur τ hτe
+  -- `τ` restricts to the image of `g` on the constants.
+  have hrc : ∀ y : Kbar E S.FE, r (c y) = ((SAV.Place.finite w).lift E).top (φE.symm y) := by
+    intro y
+    have h := hon (φE.symm y)
+    rwa [φE.apply_symm_apply] at h
+  have hcτ : ∀ y : Kbar E S.FE,
+      c (res E S.FE τ y) = (⟨τ, hτW⟩ : ValuationSubring.decompositionSubgroup S.FE W) • c y := by
+    intro y
+    apply Subtype.ext
+    change (c (res E S.FE τ y) : Ω S.FE) = τ (c y : Ω S.FE)
+    rw [hc, hc]
+    exact res_apply_coe _ _ τ y
+  have htopinj : Function.Injective ((SAV.Place.finite w).lift E).top :=
+    ((SAV.Place.finite w).lift E).top.injective
+  have hresτ : res E S.FE τ = φE.autCongr (((SAV.Place.finite w).lift E).res g) := by
+    refine AlgEquiv.ext fun y ↦ ?_
+    obtain ⟨x, rfl⟩ := φE.surjective y
+    have h1 : ((SAV.Place.finite w).lift E).top (φE.symm (res E S.FE τ (φE x))) =
+        ((SAV.Place.finite w).lift E).top (((SAV.Place.finite w).lift E).res g x) := by
+      rw [← hrc, hcτ, hτr, hon, ((SAV.Place.finite w).lift E).res_spec]
+    have h2 := htopinj h1
+    change res E S.FE τ (φE x) = φE (((SAV.Place.finite w).lift E).res g (φE.symm (φE x)))
+    rw [φE.symm_apply_apply]
+    exact (φE.apply_symm_apply _).symm.trans (congrArg φE h2)
+  refine ⟨⟨τ, hτW⟩, ?_, hτr⟩
+  rw [hresτ] at hτf
+  exact hτf
 
 open IsDedekindDomain in
 open scoped _root_.NumberField in
@@ -6139,23 +6139,84 @@ field `M_E` of the cover of `X_Ē` at level `b` for `fE` (`Standard.geometricAbe
 field `levelGeom` of the geometric cover at level `b` for `f`.
 
 Proof:
-* `⊆`: `e(Ē) = K̄`, and `M_E = Ē · coverField fE` (the step `hEq` inside
-  `Standard.exists_iso_cover_of_coverField`). `e(coverField fE) ⊆ coverField f` by
-  `CoverDescent.apply_coverField`, which needs `f` to be a geometrically abelian section. Both
-  follow from `D.compat`: for `g ∈ G_K` pick `σ` over `g` such that `e⁻¹ σ e` represents a value of
-  `fE`; then `compat` puts `σ` in `f(g) · closure ⁅Δ, Δ⁆`.
-* `⊇` by degrees: `levelGeom ⊆ K̄ · Fix(Δ_b(F))`, which has degree `p^{2gb}` over `K̄ F`
-  (`Standard.finrank_geometricAbelianField`), as does `e(M_E)` over `e(Ē · FE) = K̄ F`
-  (`D.generates`, `D.genus_eq`). This avoids continuity of `f`, which is not given.
-
-This needs further decomposition. -/
+* `⊆`: `M_E = Ē · coverField fE` (`Standard.adjoin_coverField_eq`), `e(Ē) ⊆ K̄`, and
+  `e(coverField fE) ⊆ coverField f` by `apply_coverField`. That needs `f` to be a geometrically
+  abelian section, which follows from `D.compat` (`section_of_compat`): for `g ∈ G_K` pick `σ` over
+  `g` such that `e⁻¹ σ e` represents a value of `fE`; then `compat` puts `σ` in
+  `f(g) · closure ⁅Δ, Δ⁆`.
+* `⊇`: `K̄ = e(Ē)`, since `Ē` is algebraically closed, and `coverField f ⊆ e(Fix(Δ_b(X_E)))`:
+  for geometric `δ` with image in `Δ_b(X_E)`, the automorphism `e δ e⁻¹` fixes `F = K · e(FE)`
+  and has image in `Δ_b(X) ⊆ coverSubgroup f p b` (`conjBack_mem_abelianLevel`). This direction
+  avoids the continuity of `f`, which is not given. -/
 theorem image_geometricAbelianField {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F}
     {f : GK K F → Pi1 K F} {E : IntermediateField ℚ K} (hF : IsCurveFunctionField K F)
     (D : MarkDescent φ f E) (p : ℕ) [Fact p.Prime] (b : ℕ)
     [Algebra (AlgebraicClosure E) (Ω D.FE)] [IsScalarTower E (AlgebraicClosure E) (Ω D.FE)] :
     D.e '' (Standard.geometricAbelianField E D.FE (AlgebraicClosure E) p b : Set (Ω D.FE)) =
       (levelGeom K F (coverSubgroup f p b) : Set (Ω F)) := by
-  sorry
+  have he_alg : ∀ z : Ω D.FE, IsAlgebraic E z → IsAlgebraic K (D.e z) :=
+    fun _ hz ↦ isAlgebraic_apply_of_constants D.e (algebraMap E K) D.e_constants hz
+  have : CharZero (Ω F) := charZero_of_injective_algebraMap (algebraMap K (Ω F)).injective
+  have : CharZero (Ω D.FE) :=
+    charZero_of_injective_algebraMap (algebraMap E (Ω D.FE)).injective
+  have he_alg' : ∀ z : Ω F, IsAlgebraic K z → IsAlgebraic E (D.e.symm z) := fun z hz ↦
+    ((hz.restrictScalars ℚ).algHom (D.e.symm : Ω F →+* Ω D.FE).toRatAlgHom).tower_top E
+  obtain ⟨hres, hab⟩ :=
+    section_of_compat D.compat hF he_alg he_alg' D.generates D.e_field D.res_fE D.ab_fE
+  have hEqE := Standard.adjoin_coverField_eq D.curve D.fE D.continuous_fE D.res_fE p b
+    (fun g h ↦ closure_commutator_le_abelianLevel p b (D.ab_fE g h)) (AlgebraicClosure E)
+  apply Set.Subset.antisymm
+  · -- `e(Ē · coverField fE) ⊆ K̄ · coverField f`, by `apply_coverField`
+    rintro _ ⟨x, hx, rfl⟩
+    rw [SetLike.mem_coe, ← hEqE] at hx
+    let W : Subfield (Ω D.FE) :=
+      ((levelGeom K F (coverSubgroup f p b)).toIntermediateField
+        fun _ h ↦ levelGeom_inv_mem _ h).toSubfield.comap (D.e : Ω D.FE →+* Ω F)
+    have hle : (IntermediateField.adjoin (AlgebraicClosure E)
+        (coverField D.fE p b : Set (Ω D.FE))).toSubfield ≤ W := by
+      rw [IntermediateField.adjoin_toSubfield, Subfield.closure_le]
+      rintro _ (⟨a, rfl⟩ | hy)
+      · have hz : D.e (algebraMap (AlgebraicClosure E) (Ω D.FE) a) ∈ Kbar K F :=
+          mem_algebraicClosure_iff.mpr
+            (he_alg _ (Algebra.IsAlgebraic.isAlgebraic (R := E) a).algebraMap)
+        exact (levelGeom K F (coverSubgroup f p b)).algebraMap_mem (⟨_, hz⟩ : Kbar K F)
+      · show D.e _ ∈ levelGeom K F (coverSubgroup f p b)
+        refine Algebra.subset_adjoin ((IntermediateField.mem_fixedField_iff _ _).mpr fun σ hσ ↦ ?_)
+        exact apply_coverField D.compat D.curve D.continuous_fE D.res_fE D.ab_fE hres hab he_alg
+          D.e_field p b hσ ⟨_, hy⟩
+    exact hle hx
+  · -- `K̄ · coverField f ⊆ e(Ē · Fix(Δ_b))`, by `conjBack_mem_abelianLevel`
+    intro y hy
+    refine ⟨D.e.symm y, ?_, D.e.apply_symm_apply y⟩
+    let M := Standard.geometricAbelianField E D.FE (AlgebraicClosure E) p b
+    have hle : (levelGeom K F (coverSubgroup f p b)).toSubring ≤
+        M.toSubfield.toSubring.comap (D.e.symm : Ω F →+* Ω D.FE) := by
+      rw [levelGeom, Algebra.adjoin_eq_ring_closure, Subring.closure_le]
+      rintro _ (⟨c, rfl⟩ | hz)
+      · have hc : IsAlgebraic E (D.e.symm (c : Ω F)) :=
+          he_alg' _ (mem_algebraicClosure_iff.mp c.2)
+        have hci : IsIntegral (AlgebraicClosure E) (D.e.symm (c : Ω F)) :=
+          (hc.tower_top (AlgebraicClosure E)).isIntegral
+        have hrange :
+            D.e.symm (c : Ω F) ∈ Set.range (algebraMap (AlgebraicClosure E) (Ω D.FE)) :=
+          (IsAlgClosed.splits
+            (minpoly (AlgebraicClosure E) (D.e.symm (c : Ω F)))).mem_range_of_isRoot
+            (minpoly.ne_zero hci)
+            (by rw [Polynomial.IsRoot, Polynomial.eval_map]; exact minpoly.aeval _ _)
+        obtain ⟨a, ha⟩ := hrange
+        change D.e.symm (c : Ω F) ∈ M
+        rw [← ha]
+        exact M.algebraMap_mem a
+      · change D.e.symm _ ∈ M
+        refine IntermediateField.subset_adjoin _ _
+          ((IntermediateField.mem_fixedField_iff _ _).mpr fun δ hδ ↦ ?_)
+        have hδ1 : res E D.FE δ = 1 := abelianLevel_le_ker p b hδ
+        have h := conjBack_mem_abelianLevel D.compat he_alg' D.generates D.ab_fE p b ⟨δ, hδ1⟩ hδ
+        have hfix := (IntermediateField.mem_fixedField_iff _ _).mp hz
+          (conjBack D.e he_alg' D.generates ⟨δ, hδ1⟩) (abelianLevel_le_coverSubgroup f p b h)
+        rw [conjBack_apply] at hfix
+        exact D.e.injective (by rw [hfix, D.e.apply_symm_apply])
+    exact hle hy
 
 /-- `e⁻¹ : Ω_F ≃ Ω_{FE}` as an isomorphism of `E`-algebras (`e_constants`). -/
 noncomputable def eSymm {φ : AlgebraicClosure K ≃ₐ[K] Kbar K F} {f : GK K F → Pi1 K F}
