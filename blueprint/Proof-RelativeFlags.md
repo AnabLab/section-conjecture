@@ -1,0 +1,130 @@
+# One presentation for all the complex embeddings
+
+This check concerns [§14](../manuscript/trperiod.tex#L1035-L1156) and the [moving family in §20](../manuscript/trmark.tex#L7-L45). There are two questions. Does the required relative flag satisfy the hypotheses of generation? If several complex embeddings can occur, can the different presentations all use the same numbers of columns and the same kernel contribution? The second question arises from the ground field in [the selection statement](../SectionConjecture/LogBound/TorusSelection/MeasuredLists.lean#L61-L94).
+
+The manuscript fixes a complex realization and allows a finite list of data [before choosing the small multiple](../manuscript/trperiod.tex#L387-L411). For a fixed realization the construction through §2 below suffices. A **supplement** for the smaller ground field of the formalization is in §§3–6. It strengthens the [finite list of alternatives](Proof-GroundFields.md) by a direct sum at the generic point. Every summand is included in the measured source. Only one output is used.
+
+## 1. The relative system in the generation theorem
+
+Write $A$ for the projected abelian variety, $a=\dim A$, $h=2a$ and $B'=A^\natural$. The [counterexample](../SectionConjecture/LogBound/Counterexample.lean#L17-L35) and [projection](../SectionConjecture/LogBound/Kummer.lean#L117-L131) give $a>0$. Work on a dense open of the entire $B'$ where the variable endpoint $Y'$ projects to a nonzero point of $A$. Take the étale torus chart $y'$ of dimension $h$ there and exclude the torus identity. These restrictions are compatible with the later choice of torsion.
+
+Two consequences of [universality](../manuscript/trperiod.tex#L72-L95) are useful here.
+
+* The $h$ periods span the Lie algebra over $\mathbb C$. Otherwise a nonzero complex linear functional killing them gives a holomorphic additive homomorphism on $B'(\mathbb C)$. Its restriction to the vector kernel is linear and nonzero, by compactness of $A(\mathbb C)$. This homomorphism gives a retraction after pushing out by that restriction. The resulting additive torsor has zero analytic class in $H^1(\mathcal O)$ and hence zero algebraic class by coherent comparison on the proper base. This contradicts injectivity of the extension class map on the dual of the vector kernel.
+* The square with $[N]$ on $B'$ and on $A$ is cartesian for each $N>0$. Locally lift a prescribed division of $\pi Y'$ to $Q'$ on $B'$. Correct it by the vector $(Y'-[N]Q')/N$. The result is independent of the lift, unique, and works over arbitrary test algebras. Thus even with a section $l$ that does not preserve addition, the projected division determines the true division upstairs. In the [path convention](../manuscript/relativepaths.tex#L1-L33) use the reversed path to find that division.
+
+For the abelian endpoint put $H=H^1(B',\{0,Y'\},\mathbb Z)$. The exact sequence is
+$$
+ 0\longrightarrow \mathbb Z \mathbf t \longrightarrow H
+   \longrightarrow H^1(B',\mathbb Z)\longrightarrow 0,
+$$
+where $\mathbf t$ is one on a path from $Y'$ to zero. Projection induces an isomorphism of the analogous sequence for $(A,\{0,\pi Y'\})$ with this one. Indeed it is a bijection on the two marked points and a homotopy equivalence on the ambient spaces by local triviality with vector fibres. This gives the assertion integrally, and on mixed Hodge structures by functoriality. In particular the weight-zero line has type $(0,0)$ and the quotient has $a$ factors of each type $(1,0)$ and $(0,1)$. The marked point after restriction is $\pi T+Q$, including at $Q=0$.
+
+To fit the [smooth divisor input of M](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Monodromy-and-algebraic-relations-among-periods-December-11-2026/build/main.tex#L3354-L3434), blow up the two disjoint sections in the family over the open. Take the two exceptional divisors as boundary. Blowdown is proper and is an isomorphism away from the indicated boundary sets. After collapsing the whole boundary on each side to a point the induced continuous bijection is a homeomorphism, by properness. The pairs have the relative cohomology of these pointed quotients. The construction works also for the relative torus pair with endpoints $1,y'$. In dimension one the marked sections are already divisors. The family maps give the comparisons under base change in M. At every dyadic level one can check isomorphy on the geometric fibres. In degree one the coefficient sequence contributes no torsion correction from degree two, since the next relative cohomology is the absolute $H^2$ and is free in both cases.
+
+In the **unfiltered** algebraic de Rham frame use the invariant one-forms of $B'$ with zero boundary correction and the boundary coordinate. Their pullbacks vanish in degree one on each exceptional divisor of a fibre. Their classes form a basis by the nonsingularity of the period matrix $\Omega$ of the universal extension and the relative exact sequence. This does not require every form to extend logarithmically across a compactification. The comparison on homology is
+$$
+ (t_0,x')\longmapsto (t_0,\Omega x'-t_0\log_{B'}Y')
+$$
+with the sign from the direction of the path. In particular a displacement $v$ in the vector kernel changes the second component by $-t_0v$, although the abstract mixed Hodge structure comes by pullback from $A$. This is why all $h$ de Rham variables occur.
+
+The [symmetric power calculation](../manuscript/trperiod.tex#L1049-L1073) now evaluates $\operatorname{Sym}^d H$ on the $d$-th power of the vector $(1,-v)$. Its coefficient of $v^\mu$ is the row $c_\mu$ of
+$$
+ P\big(\Omega^{-1}(\log_{B'}Y'-v)\big).
+$$
+These are algebraic rows in the de Rham frame. On the torus use the $R-1$ symmetric power with period matrix $2\pi i\,1$. Evaluation at $(1,0)$ is evaluation at $\ell'=(2\pi i)^{-1}\log y'$. The logarithmic forms extend with logarithmic poles and span the index-one step, giving the centered linear terms up to $2\pi i$. In this case a centered monomial of degree $j$ has Hodge index $j$, and ordinary monomials through degree $j$ give weight cut $2j$.
+
+## 2. Generation before pulling the flag back to a section
+
+Use the $q=\binom{h+d}h$ independent copies $D_\mu$ of the torus polynomial space. Let $V$ denote the whole output on $P$ and $D_M=(D_\mu)_\mu$. At step $i-R$, for $1\le i\le R$, impose the vanishing through order $i-1$ of
+$$
+                D_\mu(\ell')-c_\mu(P;Y') .
+$$
+The differentiated rows are algebraic by the connection. The map from degree $<i$ centered torus polynomials to order-$<i$ jets is invertible. Its associated graded in each degree is the symmetric power of the invertible logarithmic differential. Thus the flag dimension there is
+$$
+             \dim V-q\binom{h+i-1}{h}.
+$$
+Differentiating the equations of order $<i-1$ on a section of that step gives the previous step for its covariant derivative. The étale coordinates span the derivations of the function field, and derivations extend uniquely through algebraic extensions in characteristic zero. This verifies transversality over the generic field of [M](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Monodromy-and-algebraic-relations-among-periods-December-11-2026/build/main.tex#L4400-L4441). Pulling back first to the image of a section over $A$ would lose half the independent directions. The scalar jets imposed later on the translated section are a separate calculation.
+
+Twist the **whole** output by $\mathbb Q(-R)$ as in [the matching calculation](../manuscript/trperiod.tex#L1233-L1259). This raises the weights by $2R$ and the indices by $R$. One can apply generation directly to this twisted system and the shifted flag. The common Tate factor cancels from the equations. The later uniform marker shift is a relabeling of the bands. It introduces no further cyclotomic factor.
+
+Use the compatibility of the underlying systems just checked. The jet equations specify a transverse flag, with no assertion that their rows are morphisms of the underlying variations. Generation gives a finite sequence of sums and induced flags on compatible subquotients, a single specialization, and further sums and subquotients. Keep distinct occurrences of the same system as separate copies when expanding that construction. At the last stage write the diagram as a restriction $L\subset W$ followed by a surjection $f:L\to V$. Here $W$ is the sum immediately before specialization, with its specialized flags. For a quotient map $p$ the identity
+$$
+             p(F^i\cap p^{-1}U)=p(F^i)\cap U
+$$
+proves that flattening these **central** operations gives the iterated induced flag. It applies after specialization. Moving an intersection across specialization would require a separate argument.
+
+For a finite list, take the connected geometric component through the chosen lifts of the generic point in the fibre product of the covers. It dominates after passing to a connected smooth open with finite étale maps. Use [the Laurent calculation in M](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Monodromy-and-algebraic-relations-among-periods-December-11-2026/build/main.tex#L4828-L4900) for the finite set of operations at hand. Keep nonzero the leading coefficients of the minors and denominators used in the calculation. The finite eliminations and saturation over the one-parameter discrete valuation ring then give the same orders and the same specialized frames after evaluation in the base, locally with the nonzero pivots bounded away from zero. Also keep constant the ranks of the **central intersections**, including the kernels on their induced active steps. These are ordinary algebraic rank conditions. Since the cover is finite, each proper closed bad locus upstairs has proper closed image downstairs. Removing the images keeps every lift. This justifies [the choice at nongeneric torsion](../manuscript/trmark.tex#L93-L113) from the proof of the cited result near a generic point.
+
+## 3. A finite list with a single format
+
+Let $F$ be the [field of the projected abelian variety](../SectionConjecture/LogBound/Kummer.lean#L43-L70), with its fixed complex embedding. Let $k$ be the algebraically closed field of algebraic coefficients with its given inclusion at $p$. The [complex law](../SectionConjecture/LogBound/PeriodBoxes/Embedding.lean#L44-L61) can select an arbitrary extension of the embedding of $F$. A choice of data separately for each extension does not give a common dimension or a common size for the forgotten space.
+
+Take a finite normal $K_0/F$ containing the coefficients of the target data in §1, including the coordinates. The [target](../SectionConjecture/LogBound/Extension/Geometric.lean#L28-L46) is the base change of $A/F$. For a conjugation $g$ over $F$ there is a unique map
+$$
+             \alpha_g:B'\longrightarrow {}^g B'
+$$
+of vector extensions over $A$. Both extensions are universal. Applying [universality](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/Transcendence/MixedTate/AV/Motive.lean#L100-L111) in both directions shows that the map is an isomorphism and that
+$$
+             {}^g\alpha_b\circ\alpha_g=\alpha_{gb}.
+$$
+Only the restrictions of the conjugations to $K_0$ affect the targets. Include the coefficients of these finitely many maps in one finite normal $K_b/F$ containing $K_0$. The maps are unique over the algebraic closure, so enlarging the field here does not require another list of maps.
+
+Fix $\tau:k\hookrightarrow\mathbb C$ over the given embedding of $F$. Let $H=\mathrm{Gal}(K_b/F)$. At this one complex realization generate, for every $b\in H$, the flag of the $b$-conjugate problem pulled back by $\alpha_b$, including the chart and the differential coordinates. The proof in §§1–2 applies to each because it uses the corresponding relative pair and the differential of its own chart. Do this at one generic point and use the common cover in §2. Denote the whole diagram by $\mathcal D$.
+
+Include its field of definition in a finite normal $K_1/F$ containing $K_b$. This uses the [common spread](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Monodromy-and-algebraic-relations-among-periods-December-11-2026/build/main.tex#L4880-L4900) with its systems, maps, lattices and cusp realizations and the [arithmetic sections of the seed blocks](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Monodromy-and-algebraic-relations-among-periods-December-11-2026/build/main.tex#L6262-L6293). One needs the compatible arithmetic systems on this spread. Separate existence over arbitrary growing fields at each dyadic level would not justify the step. The individual points of later frame covers need no such fixed field.
+
+For each $g\in\mathrm{Gal}(K_1/F)$ prepare the algebraic and arithmetic data
+$$
+              \mathcal D_g=\alpha_{g|K_b}^{*}({}^g\mathcal D)
+$$
+on the original $B'$. On the arithmetic local systems use base change along the isomorphism, retaining the coefficient ring, sections, maps and level reductions. At the summand indexed by $b_*=(g|K_b)^{-1}$ the composite on the target is $\alpha_1=1$. In particular its $y'$, Lie variables, and ordered $D_\mu$ are the original ones, also at the finite place.
+
+For an actual complex restriction $\sigma:K_1\to\mathbb C$, normality and separability give a unique $g$ with $\sigma g=\tau|_{K_1}$. The complex realization of **all** of $\mathcal D_g$ is the designed diagram by the base isomorphism $\sigma\alpha_g$. Use the point transported by this isomorphism, which need not be the point obtained by applying $\tau$ to the original base point. There is no claim about carrying an archimedean size or an analytic branch by an abstract field automorphism.
+
+## 4. Paying for the forgotten summands
+
+In the designed sum write $W_b,L_b,f_b,V_b$ for the data of §2. Pass to
+$$
+ W=\bigoplus_b W_b,\quad L=\bigoplus_b L_b,\qquad
+ f_*=f_{b_*}\operatorname{pr}_{b_*},\qquad
+ K_*=\ker f_{b_*}\oplus\bigoplus_{b\ne b_*}L_b.
+$$
+Adjoin just the prescribed scalar list, with the coefficient diagonal on $V_{b_*}$. The discarded outputs remain part of the source via their full restrictions $L_b$. Removing their costs or treating their variables as cold would have no justification.
+
+At each cut of the weight filtration, the active flag or the dormant flag one has
+$$
+ \dim F^j K_*=\sum_b\dim F^j L_b-\dim F^j V_{b_*}.
+$$
+For increasing cuts read the same formula with subscripts. For the active flag this is the induced quotient identity. For the other two it follows also from strictness on the compatible mixed Hodge structures. In the first term the **entire designed sum** is the same, and the algebraic ranks have been fixed on the good open. In the second term the active ranks are those in §2. The other ranks follow by symmetric powers of the same two Hodge type counts of §1, with the same multiplicities and shift. Thus they are independent of $b_*$. Passing to the coefficient diagonal does not change $K_*$. In particular the kernel heights and the sum of the marker contributions $2(r-w_j)$ agree at every endpoint $r$ and for every active fraction. This is the constancy needed by [the raw length calculation](../SectionConjecture/LogBound/JointPlan/Centres/Source.lean#L100-L136), even if the flags themselves vary.
+
+For the frame estimates take direct sums with adapted frames on the discarded restrictions. For an iterated induced flag, lift an adapted basis of the quotient at the first relevant cuts and adjoin an adapted basis of the kernel. Subtraction after projection proves adaptedness on the domain. Locally one can choose these lifts by inverting the fixed nonvanishing minors. On compact subcharts the bounds are uniform. In the dormant calculation apply the [weight splitting of M](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Monodromy-and-algebraic-relations-among-periods-December-11-2026/build/main.tex#L4922-L4946) and normalize each column by its leading weight scale as in [the diagonal calculation](../manuscript/trperiod.tex#L1273-L1308). The resulting triangular matrix has bounded entries and bounded inverses of the diagonal blocks. These finite sums and products preserve the required bounds.
+
+For the stronger integral presentation apply the [two lattice steps](Proof-RankTable.md#can-one-use-the-same-integral-columns-at-every-lift) to $\bigoplus f_b$ **before** choosing an output. Clear the finitely many indices at the weight cuts simultaneously. In an adapted basis put the kernel columns and the other quotient lifts first, ordered by marker, then the designated $P,D_M$ lifts, then the outside complement. The marker multiplicities agree by the preceding count. In these coordinates $L$ is the condition of zero outside component, and the one duplicate on the scalar side reads $D_M$ literally. These columns have entries zero and one, with a left inverse given by coordinate extraction. In particular the lifts need no further kernel shifts. The [common and arc positions](../SectionConjecture/LogBound/JointPlan/Centres/Pair.lean#L23-L53) are fixed even though their bases can have different local determinations. Use the maximum of all the ranges **including** the unused summands in the early choice of bands.
+
+As in [M, the pushforward rule](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Monodromy-and-algebraic-relations-among-periods-December-11-2026/build/main.tex#L2400-L2413), one can clear a fixed odd denominator in using the rational torsion splitting at $T$. The extra odd scalar maps the target flag object to itself and is invertible on the finite band. Undo it there on the entire target. This is a statement about the resulting flag object. It gives no right to fix a tensor of differently heated digit intervals under an odd carry, or to leave a scalar on one side of the coefficient diagonal. For the actual polynomial projection, convert ordinary monomial coordinates to the falling factorial basis **before** the affine action on that basis. Keep the finite translation on the quotient when taking the common probes. It need not have a bounded integral lift.
+
+## 5. One torsion point, and why the path choices terminate
+
+Intersect the good opens in $B'$ for all $\mathcal D_g$ first. They meet since $B'$ is smooth and connected. The [density argument](../manuscript/trperiod.tex#L400-L411) works on this intersection. Prime-to-$2p$ torsion of $A$ lifts uniquely at its own order since multiplication is invertible on the vector kernel. The projected subgroup is dense in the complex real torus. The identity component of its algebraic closure upstairs still surjects onto $A$, since a connected $A$ cannot be a finite union of translates of a proper closed subgroup. If this component is proper, quotient by its intersection with the vector kernel. The resulting extension by a nonzero vector quotient splits. Its map from $B'$ by universality would then coincide with the map factoring through $A$ and the splitting, in contradiction to their restrictions on the vector kernel. This proves the claim. Choose a single $T$ there.
+
+Put $T$, every lift in every diagram, and $\sqrt{-1}$ in a finite normal $K_2/F$ containing $K_1$. For each embedding of $K_2$ over $F$ use the corresponding designed diagram of §3 and the [full path construction](../manuscript/trmark.tex#L153-L186). With the transported base point this takes place on one connected spread. Locally move the finitely many punctures and marked sections in disjoint disks, adjusting the nearby base point continuously. A subdivision of a path between lifts transports the auxiliary paths. The source vectors are values of the compatible sections on the auxiliary locus, so the spanning condition is preserved. Transport of an arbitrary Hodge vector outside that locus would not suffice. The dual spanning calculation uses the covectors at infinity. [M](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Monodromy-and-algebraic-relations-among-periods-December-11-2026/build/main.tex#L6262-L6275) requires no arithmetic section for those covectors.
+
+At the finitely many endpoints use a common sufficiently small positive rational starting displacement. Subdivide with strict slack in the four-times-step conditions, taking common step counts. Perturb intermediate vertices in the same patches to have algebraic values, avoiding coincident neighboring limits and the forbidden punctures. They may be taken in $\mathbb Q(i)$ in the chosen complex coordinates. Interpolation by regular functions at the distinct lifts uses the Chinese remainder theorem on the affine chart. Shrink away the remaining algebraic failures, keeping all lifts. Shortness persists on compact neighborhoods in the complex topology. If the final prescriptions introduce more coefficients, take a normal $K_3/K_2$ containing them and include all their conjugates over $K_2$. This last operation fixes $T$, every listed lift and the diagram. For each restriction to $K_2$ it realizes the selected path coefficients at any extension to $K_3$.
+
+Only now restrict by $Q\mapsto T+l(Q)$. The intersection of the finitely many pullback opens contains zero. One can arrange an open defined over $F$ on $A$ itself. Work on an affine projective chart of $A/F$ at zero and choose a principal neighborhood inside the intersection over $k$. Take the product of the defining function over all its conjugates over $F$. It is defined over $F$, and each factor is nonzero at zero. Its nonvanishing still implies every required condition. The boundary can be covered by an effective divisor, enlarging by the hyperplane at infinity. By [the local chart condition](../manuscript/trmark.tex#L111-L135), every translated record has a good finite-place realization. Being on the open is algebraic and survives other embeddings. Being metrically small at a specified complex embedding requires the working event. A common sufficiently small box works since the list of restrictions affecting the designated geometry is finite.
+
+On the original chart at zero the functions $y'(T+l(Q))$ are now units in one principal localization. They are the **same** functions on the designated output in every alternative by §3. [The polynomial presentation](../SectionConjecture/LogBound/TorusCharts/Values.lean#L23-L63) in the fixed generators is obtained by clearing denominators there. Thus it works in all jet rings on that neighborhood. No assertion about uniqueness from equality on a finite set of points is used.
+
+## 6. The actual choice and its scope
+
+For every later permitted field use the prepared diagrams by ordinary base change. If $K/F$ is a fixed finite normal extension and $N/F$ a later finite field in the same algebraic closure, the image of $\mathrm{Gal}(KN/N)$ on $K$ is $\mathrm{Gal}(K/(K\cap N))$. The fixed field in $K$ is $K\cap N$, by normality of $KN/N$. An automorphism aligning two realizations can fix $N$ only if they agree on the intersection. This is particularly restrictive for $N\supseteq K$. The construction above never asks to change the diagram by such an automorphism after fixing $N$.
+
+For the actual packet, [the constant-field identity](../SectionConjecture/LogBound/MarkedCentres/Constants.lean#L44-L57) holds before applying the receiver. In the notation of [the ground-field check](Proof-GroundFields.md#2-the-identity-available-before-applying-either-embedding), $v_a(c)=j(c_E)$ for a coefficient of the included field, independently of the record $a$. The receiver thus gives its prescribed value, while the complex restriction picks **one** alternative simultaneously for all records of the draw. The [selected base point](../SectionConjecture/LogBound/RowAssembly/Outcome.lean#L52-L99) is independent of the replica, cloud index and private angles. Use that alternative for the whole list of tests, both sides and all requests. In particular a point $Q$ is evaluated in the chart with the conjugated coefficients appropriate to that draw. Agreement at the centre alone would not identify Taylor expansions. For instance replacing a local variable $x$ by $2x$ fixes the zero centre but changes the linear coefficient of $x$. Here the charts, motion, functions and root data are pulled back together, so the étale Taylor lifts agree by uniqueness in corresponding coordinates.
+
+Two conditions still matter for the estimates.
+
+* In the finite étale pullback to the open of $A$ keep **every component**. The generic component choice in §2 took place before this pullback. Single-valuedness of [the internal trace](../manuscript/trmean.tex#L243-L274) uses continuation of the full fibre and all its markings. At the receiver the matched lift can be different for different requests.
+* Before selection, register all alternatives and pay for the full list. The larger-open estimate [in §20](../manuscript/trmark.tex#L437-L483) for the internal gates uses algebraic regularity also on the nonselected copies. For example an upstairs regular function satisfies a monic integral equation over the affine base. Bounding its coefficients by the pole orders downstairs bounds every root. The same estimate applies to required inverse units. Take a common divisor and the maximum of the fixed constants over the finite lists. In the Taylor translations the two vertex values suffice for this estimate. The additional short-step approximation is needed only on the designated compact charts. The finite number of alternatives is independent of the arithmetic and replica scales.
+
+This verifies the simultaneous geometric and rank choices. An implementation still needs the actual gate estimates, full registration on the original probability law and the identification of the measured values with these flags. Choosing a favorable embedding anew after seeing the schedule would not establish that statement.

@@ -176,6 +176,8 @@ Derives the logarithmic loss, proves local estimates after setting time and erro
 
 ### Formalization notes on §§12 and 20–23 · [Which embedding is fixed when the path vertices are chosen](Proof-GroundFields.md)
 
+[One presentation for all the complex embeddings](Proof-RelativeFlags.md) checks generation before restriction, the conjugate diagrams, the common kernel cost and the selection of one output.
+
 [trperiod](../manuscript/trperiod.tex) · [trmark](../manuscript/trmark.tex) · [trmean](../manuscript/trmean.tex) · [trsync](../manuscript/trsync.tex)
 
 [Constants](../SectionConjecture/LogBound/MarkedCentres/Constants.lean) · [Receivers](../SectionConjecture/LogBound/MarkedCentres/Receivers.lean) · [Embedding](../SectionConjecture/LogBound/PeriodBoxes/Embedding.lean) · [Schedule](../SectionConjecture/LogBound/JointInputs/Schedule.lean)
