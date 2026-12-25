@@ -351,13 +351,13 @@ open TauCeti.ContCohomology
 variable {K : Type} [Field K] [NumberField K] {Kb : Type} [Field Kb] [Algebra K Kb]
   [IsAlgClosure K Kb] [CharZero Kb] (S : Finset ℕ) {p : ℕ} [Fact p.Prime]
 
-/-- **Poitou–Tate at one place for a self-dual module**: let `V` be a finite discrete
+/-- **Poitou–Tate at one place for a self-dual module**: let `p` be odd, and `V` a finite discrete
 `G_{K,S}`-module killed by `p ^ m`, with a perfect `ℤ/p^m`-valued pairing `B` twisted by the
 cyclotomic character. A class of `H¹(k, V)` orthogonal, for `ζ ^ B`, to the localizations of all
 classes of `H¹(G_{K,S}, V)` is the localization of a class of `H¹(G_{K,S}, V)`. This is
 `Standard.exists_locS_eq_of_forall_cup_eq_zero` for `V × ℤ/p^m`, whose Cartier dual maps onto `V`
 by restriction to `V` and the duality `V ≅ Hom(V, μ_N)` of `B` (`exists_dualEquiv`). -/
-theorem exists_locS_eq_of_forall_rootPairing_cup_eq_zero (hpS : p ∈ S)
+theorem exists_locS_eq_of_forall_rootPairing_cup_eq_zero (hp : Odd p) (hpS : p ∈ S)
     {V : Type} [AddCommGroup V] [TopologicalSpace V] [DiscreteTopology V]
     [DistribMulAction (PartI.GalS K Kb (S : Set ℕ)) V]
     [ContinuousSMul (PartI.GalS K Kb (S : Set ℕ)) V] [Finite V]
@@ -392,13 +392,19 @@ theorem exists_locS_eq_of_forall_rootPairing_cup_eq_zero (hpS : p ∈ S)
       (by
         rw [Nat.cast_pow, ← Nat.cast_pow, ZMod.natCast_self]
         exact zero_mul (M₀ := ZMod (p ^ m)) a)
-  have hS : ∀ q : ℕ, q.Prime →
-      q ∣ Nat.card (V × TrivMod (PartI.GalS K Kb (S : Set ℕ)) (ZMod (p ^ m))) → q ∈ S := by
+  have hpd : ∀ q : ℕ, q.Prime →
+      q ∣ Nat.card (V × TrivMod (PartI.GalS K Kb (S : Set ℕ)) (ZMod (p ^ m))) → q = p := by
     intro q hq hqd
     have := Fact.mk hq
     obtain ⟨y, hy⟩ := exists_prime_addOrderOf_dvd_card' q hqd
     have h1 : q ∣ p ^ m := hy ▸ addOrderOf_dvd_of_nsmul_eq_zero (hM y)
-    rwa [(Nat.prime_dvd_prime_iff_eq hq (Fact.out : p.Prime)).mp (hq.dvd_of_dvd_pow h1)]
+    exact (Nat.prime_dvd_prime_iff_eq hq (Fact.out : p.Prime)).mp (hq.dvd_of_dvd_pow h1)
+  have hS : ∀ q : ℕ, q.Prime →
+      q ∣ Nat.card (V × TrivMod (PartI.GalS K Kb (S : Set ℕ)) (ZMod (p ^ m))) → q ∈ S :=
+    fun q hq hqd ↦ (hpd q hq hqd) ▸ hpS
+  have hodd : Odd (Nat.card (V × TrivMod (PartI.GalS K Kb (S : Set ℕ)) (ZMod (p ^ m)))) :=
+    Nat.not_even_iff_odd.mp fun he ↦ (Nat.not_even_iff_odd.mpr hp)
+      ((hpd 2 Nat.prime_two (even_iff_two_dvd.mp he)) ▸ even_two)
   have hΨ (g : PartI.GalS K Kb (S : Set ℕ))
       (φ : InternalHom (PartI.GalS K Kb (S : Set ℕ))
         (V × TrivMod (PartI.GalS K Kb (S : Set ℕ)) (ZMod (p ^ m)))
@@ -415,7 +421,7 @@ theorem exists_locS_eq_of_forall_rootPairing_cup_eq_zero (hpS : p ∈ S)
       g • Φ.symm (InternalHom.precomp _ (augInl _ V (ZMod (p ^ m))) φ)
     rw [map_smul, Φ.symm_apply_eq, hΦg, Φ.apply_symm_apply]
   refine (Standard.exists_locS_eq_of_forall_cup_eq_zero K Kb S
-    (V × TrivMod (PartI.GalS K Kb (S : Set ℕ)) (ZMod (p ^ m))) hS hpS k hk ι
+    (V × TrivMod (PartI.GalS K Kb (S : Set ℕ)) (ZMod (p ^ m))) hS hodd hpS k hk ι
     (ContinuousCohomology.coeffMap ((TopRep.resFunctor (Standard.decompHomS ι (S : Set ℕ) :
       Field.absoluteGaloisGroup k →* PartI.GalS K Kb S)).map
         (augInlMor (PartI.GalS K Kb (S : Set ℕ)) V (ZMod (p ^ m)))) 1 x) fun z ↦ ?_).elim
@@ -543,12 +549,12 @@ variable {K : Type} [Field K] [NumberField K] {Kb : Type} [Field Kb] [Algebra K 
   {k : Type} [Field k] [Algebra K k] [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k]
   (ι : Kb →ₐ[K] AlgebraicClosure k)
 
-/-- **Step B**: a class `Y` of `H¹(Π_v ⧸ incl(Δ)_v, V_v)` orthogonal, for the pairing of the edge
-coefficients through a perfect trace pairing, to the localizations of all classes of
+/-- **Step B**, for odd `p`: a class `Y` of `H¹(Π_v ⧸ incl(Δ)_v, V_v)` orthogonal, for the pairing
+of the edge coefficients through a perfect trace pairing, to the localizations of all classes of
 `H¹(Π ⧸ incl(Δ), V)` is such a localization. This is Poitou–Tate at one place for the self-dual
 module `V` (`exists_locS_eq_of_forall_rootPairing_cup_eq_zero`), transported along
 `G_{K,S} ≃ Π ⧸ incl(Δ)` and `G_k ≃ Π_v ⧸ incl(Δ)_v`. -/
-theorem exists_localizeLevelEdge_eq_of_forall_cup_eq_zero (hpS : p ∈ S)
+theorem exists_localizeLevelEdge_eq_of_forall_cup_eq_zero (hp : Odd p) (hpS : p ∈ S)
     (s : AbelianSplitting ρ) (χ : PartI.GalS K Kb (S : Set ℕ) →* ℤ_[p]ˣ)
     (hρ : Continuous ρ) (hχ : Continuous χ)
     (hcyc : ∀ g, χ ((Standard.galSMk (K := K) (Kb := Kb) (S : Set ℕ)).toMonoidHom g) =
@@ -626,7 +632,7 @@ theorem exists_localizeLevelEdge_eq_of_forall_cup_eq_zero (hpS : p ∈ S)
       (edgeRootMap_smul (Finset.mem_coe.mpr hpS) hN hζ s χ ι _ (fun _ ↦ rfl) hcyc)
       (edgeRootMap_localEdgePairing (Finset.mem_coe.mpr hpS) hN hζ _ s χ P hρ hχ hP hιv τ hτ hB)
       Y _ (hY _)
-  obtain ⟨y, hy⟩ := exists_locS_eq_of_forall_rootPairing_cup_eq_zero S hpS
+  obtain ⟨y, hy⟩ := exists_locS_eq_of_forall_rootPairing_cup_eq_zero S hp hpS
     (V := ViaQuot ρ (levelEdgeCoeffs p s χ P m hρ hχ hP).V)
     (fun v ↦ pow_nsmul_levelEdgeCoeffs p s χ m P hρ hχ hP v)
     (galPairing p s χ m P hρ hχ hP τ hτ) hB
