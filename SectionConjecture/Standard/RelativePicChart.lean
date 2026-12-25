@@ -45,6 +45,41 @@ namespace SectionConjecture.ReducedCurve
 
 variable {κ : Type} [Field κ] {X : SchFT κ} {V : Type} [Fintype V] {C : V → SmoothProjCurve κ}
 
+/-- On each smooth component in the tree Jacobian computation of `splitlocal.tex`, lines 136–160
+(#1977), algebraic triviality is degree zero, expressed by equality of Euler characteristics
+(BLR §9.2, Corollary 13). -/
+private lemma algTrivial_iff_euler [IsAlgClosed κ] (D : SmoothProjCurve κ)
+    (y : PicCore.star κ ⟶ D.toSFT) (p : D.toSFT.X.Pic) :
+    PicCore.AlgTrivial D.toSFT p ↔ ∃ M : D.toSFT.X.Line, D.toSFT.X.pic M = p ∧
+      ModSh.euler M.toMod D.toSFT.π = ModSh.euler (RingSh.free D.toSFT.X.𝒪 Unit) D.toSFT.π := by
+  have : IsIntegral D.toOver.left :=
+    GeometricallyIntegral.isIntegral_of_subsingleton D.toOver.hom
+  have : Smooth D.toSFT.π := D.smooth
+  have : IsProper D.toSFT.π := D.proper
+  have : SmoothOfRelativeDimension 1 D.toSFT.π :=
+    Scheme.Hom.smoothOfRelativeDimension_iff_rdim.mpr ⟨D.smooth, fun z ↦ by
+      exact_mod_cast (D.toOver.hom.rdim_eq_dim z).trans D.dim_eq_one⟩
+  have : ConnectedSpace (D.toSFT.π.fiber (IsLocalRing.closedPoint κ)) :=
+    GeometricallyConnected.geometrically_connectedSpace _ _ _ (.of_hasPullback _ _)
+  have : IsProjective D.toSFT.π := PeriodRelations.Proper.Curve.projective _ y.hom y.over
+  obtain ⟨J, P, hproj, hconn, r⟩ := PicCore.Picard.exists_rep D.toSFT y
+  have : IsProper J.alg.π := hproj.isProper
+  have hd : Order.krullDim D.toSFT.X = 1 :=
+    (Scheme.topologicalKrullDim_eq _).symm.trans D.dim_eq_one
+  let s : (Sp κ).pt κ := ⟨𝟙 _⟩
+  let c : SFT.Cart s.hom D.toSFT D.toSFT := SFT.Cart.id D.toSFT
+  rw [← r.mem_range_onField c, ← r.range_onPt c, r.range_iff_degree hd c]
+  have hdeg (M : D.toSFT.X.Line) : (D.toSFT.X.pic M).degree D.toSFT.π = 0 ↔
+      M.toMod.euler D.toSFT.π = (D.toSFT.X.𝒪.free Unit).euler D.toSFT.π := by
+    rw [Scheme.Pic.degree_pic, LineBundle.degree, sub_eq_zero, LineBundle.euler,
+      LineBundle.euler, LineBundle.toMod_one, (ModSh.freePi _ Unit).euler_eq D.toSFT.π,
+      ModSh.euler_pi D.toSFT.π fun _ ↦ D.toSFT.X.𝒪.vb_self.fp, Fintype.sum_unique]
+  constructor
+  · obtain ⟨M, rfl⟩ := D.toSFT.X.pic_surjective p
+    exact fun h ↦ ⟨M, rfl, (hdeg M).mp h⟩
+  · rintro ⟨M, rfl, h⟩
+    exact (hdeg M).mpr h
+
 /-- **Standard result.** (Piece (b7) of `RelPic.exists_isOpenChart`.) Let `X` be a reduced
 connected proper curve over an algebraically closed field `κ`, with normalizations
 `ν_v : C_v → X` of its components, such that `h¹(𝒪_X) = Σ_v h¹(𝒪_{C_v})`. A line bundle `L` on `X`
