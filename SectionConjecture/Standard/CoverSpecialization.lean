@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.InertiaModel
 import SectionConjecture.Standard.StrictInertia
+import SectionConjecture.Standard.CoverSpecialization.Main
 import SectionConjecture.Standard.GaloisCurveCover
 import SectionConjecture.Standard.GeomFieldGalois
 import SectionConjecture.Standard.GeometricMonodromy
@@ -18,9 +19,10 @@ l.103–108):
 * specialization of finite étale torsors of order invertible on the base (*SGA 1*, Exp. X,
   Cor. 3.9).
 
-The first is proved from the field of the open normal subgroup
-(`exists_galoisField_of_openNormalSubgroup`) and two standard results on Galois covers of curves
-(`Standard/GaloisCurveCover.lean`).
+The last is proved in `CoverSpecialization/`, from the finite étale covers of proper schemes over
+henselian rings and purity of the branch locus. The first is proved from the field of the open
+normal subgroup (`exists_galoisField_of_openNormalSubgroup`) and two standard results on Galois
+covers of curves (`Standard/GaloisCurveCover.lean`).
 -/
 
 noncomputable section
@@ -334,8 +336,7 @@ end InertiaField
 
 section Specialization
 
-/-- **Standard result.** Specialization of finite étale torsors of order invertible on the base
-(needs further decomposition).
+/-- **Standard result.** Specialization of finite étale torsors of order invertible on the base.
 
 Let `A` be a henselian local ring with separably closed residue field, `L` an algebraically
 closed field with a ring map `A → L`, and `𝒴 → Spec A` smooth and proper with geometrically
@@ -353,8 +354,11 @@ henselian (*SGA 1*, Exp. X, Thm. 2.1; Stacks Project, Lemma 58.9.1, Tag 0A48), a
 an algebraically closed field does not change finite étale covers of a proper scheme (Stacks
 Project, Lemma 58.9.3, Tag 0A49).
 
-Searched this project, Mathlib, TauCeti, openai/math and `pi1`: `pi1` has the Galois category
-of finite étale covers, but not the specialization map. -/
+The proof is in `CoverSpecialization/`. It extends the torsor over a valuation ring which dominates
+the image of `A` and uses two standard results: finite étale covers of a proper scheme over a
+henselian local ring and of its closed fibre agree
+(`exists_finiteEtale_isPullback_of_closedFiber`), and purity of the branch locus
+(`exists_finiteEtale_isPullback_of_codim_two`). -/
 theorem exists_finiteEtale_isPullback_of_torsor {A L : Type} [CommRing A] [HenselianLocalRing A]
     [IsSepClosed (IsLocalRing.ResidueField A)] [Field L] [IsAlgClosed L] (φ : A →+* L)
     {𝒴 T P : Scheme.{0}} (f : 𝒴 ⟶ Spec (.of A)) [IsProper f] [Smooth f]
@@ -366,8 +370,8 @@ theorem exists_finiteEtale_isPullback_of_torsor {A L : Type} [CommRing A] [Hense
     (hiso : IsIso (Sigma.desc fun g ↦ pullback.lift (a g) (𝟙 P) (by rw [ha g, Category.id_comp]) :
       (∐ fun _ : G ↦ P) ⟶ pullback r r)) :
     ∃ (Y : Scheme.{0}) (q : Y ⟶ 𝒴) (_ : IsFinite q) (_ : Etale q) (j : P ⟶ Y),
-      IsPullback j r q i := by
-  sorry
+      IsPullback j r q i :=
+  CoverSpecialization.extends_of_isTorsorAction φ f i π hT hG r (.of_isIso ha ha₁ ha₂ hiso)
 
 end Specialization
 
