@@ -1,4 +1,5 @@
 import SectionConjecture.AbelianVarieties.FormalCoordinates
+import SectionConjecture.PartI.FrobeniusCongruence
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.AbelianVarieties.ReductionMod
 import SectionConjecture.PartI.FrobeniusBound
@@ -63,7 +64,8 @@ derivatives of `φ` vanish, so `φ = φ₁(X^p)`, and `φ₁` has the same prope
 theorem _root_.SAV.AbVar.GoodModel.FormalCoordinates.frobeniusCongruence {D : ℕ}
     {𝒜 : A.GoodModel (placeSubring p (algebraMap E ℂ_[p]))} (χ : 𝒜.FormalCoordinates)
     (h𝒜 : 𝒜.FrobeniusBound p D) : χ.law.FrobeniusCongruence p D := by
-  sorry
+  have := charP_residueField_placeSubring p (algebraMap E ℂ_[p])
+  exact χ.frobeniusCongruence_of_frobeniusBound p h𝒜
 
 /-- **The coefficients of `S(T)`** (Lemma 2.2, `intnorms.tex`, lines 127–198, uniformly as in
 Lemma 4.1, `splitlocal.tex`, lines 193–202). There is `C`, depending only on `p`, `D` and the
