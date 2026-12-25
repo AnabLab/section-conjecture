@@ -18,6 +18,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`MetroRed`](../SectionConjecture/PartI/MetroRed.lean) · [`SplitNorm`](../SectionConjecture/PartI/SplitNorm.lean) · [`SplitRank`](../SectionConjecture/PartI/SplitRank.lean)
 
+### §4 · [Which field gives good reduction for the cyclic factors?](Proof-ValuationDescent.md)
+
+[One field before the tower](Proof-ValuationDescent.md#1-one-choice-before-the-tower) · [Descent to a prescribed field](Proof-ValuationDescent.md#2-if-the-finite-field-of-definition-is-specified-first) · [Both norm identities](Proof-ValuationDescent.md#3-both-identities-for-a-sum-of-automorphisms)
+
 ### §§4–5 · [Which field gives the Kummer norm at a completion?](Proof-QuotientNorm.md)
 
 [splitlocal](../manuscript/splitlocal.tex) · [splitglobal](../manuscript/splitglobal.tex)
@@ -33,6 +37,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 ### §5 · [How much global cohomology survives at one place?](Proof-FiniteLocalization.md)
 
 [Counting with finite coefficients](Proof-FiniteLocalization.md#2-the-image-at-one-completion-with-finite-coefficients) · [Uniform lifting loss](Proof-FiniteLocalization.md#3-the-loss-in-lifting-classes-is-bounded-for-this-cover) · [Rational duality](Proof-FiniteLocalization.md#4-check-of-the-integral-to-rational-identification-in-the-manuscript)
+
+### §5 · [Can torsion in the regular pairing be bounded independently of the quotient?](Proof-IntegralPairing.md)
+
+[The growing local obstruction](Proof-IntegralPairing.md#1-the-obstruction-on-the-regular-quotients) · [Examples](Proof-IntegralPairing.md#2-checks-at-small-primes) · [Coefficient choices](Proof-IntegralPairing.md#3-where-each-coefficient-system-is-used)
 
 ### §5 · [How one regular pairing gives growth at every sufficiently large new level](Proof-GlobalTower.md)
 
