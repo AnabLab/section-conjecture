@@ -1,5 +1,6 @@
 import SectionConjecture.PartI.LevelChart
 import Mathlib.RingTheory.Spectrum.Prime.Chevalley
+import TauCeti.Topology.Constructible
 
 /-!
 # The cover space dominates each coordinate curve
@@ -38,30 +39,6 @@ open IntermediateField AlgebraicGeometry CategoryTheory SAV AV Weil
 
 section Lift
 
-/-- The frontier of a constructible set is nowhere dense. This is
-`Topology.IsConstructible.isNowhereDense_frontier` of TauCeti
-(`TauCeti/Topology/Constructible.lean`), whose module is not otherwise built here. -/
-private theorem isNowhereDense_frontier_of_isConstructible {X : Type*} [TopologicalSpace X]
-    {s : Set X} (hs : Topology.IsConstructible s) : IsNowhereDense (frontier s) := by
-  induction hs using Topology.IsConstructible.empty_union_induction with
-  | open_retrocompact U hU _ =>
-    rw [IsNowhereDense, isClosed_frontier.closure_eq, ← frontier_compl]
-    exact interior_frontier hU.isClosed_compl
-  | union s _ t _ hs ht =>
-    apply (hs.union ht).mono
-    exact (frontier_union_subset s t).trans (by intro x hx; grind)
-  | compl s _ hs => simpa only [frontier_compl] using hs
-
-/-- A dense constructible set has dense interior (TauCeti's
-`Topology.IsConstructible.dense_interior`). -/
-private theorem dense_interior_of_isConstructible {X : Type*} [TopologicalSpace X] {s : Set X}
-    (hs : Topology.IsConstructible s) (hd : Dense s) : Dense (interior s) := by
-  have h := (isClosed_isNowhereDense_iff_compl.mp
-    ⟨isClosed_frontier, isNowhereDense_frontier_of_isConstructible hs⟩).2
-  have hi : (frontier s)ᶜ = interior s := by
-    simpa [hd.closure_eq, Set.sdiff_eq] using closure_sdiff_frontier s
-  exact hi ▸ h
-
 /-- **A dominant map is onto on the points of a dense open** (Chevalley's theorem and the
 Nullstellensatz; draft Proposition 7.2, layerfinite.tex l.94–99, "its maps to the individual curves
 are dominant"). Let `f : A → R` be a map of algebras of finite type over an algebraically closed
@@ -72,7 +49,7 @@ image of a `k`-point of `V(Q)`.
 Proof: `A → R/Q` is injective and of finite presentation, so by Chevalley's theorem
 (`PrimeSpectrum.isConstructible_comap_image`) the image of `Spec(R/Q)` is a constructible set
 containing the generic point. Hence it is dense, and contains a dense open
-(`dense_interior_of_isConstructible`), hence some `D(t)` with `t ≠ 0`. If `χ(t) ≠ 0`, the
+(`Topology.IsConstructible.dense_interior`), hence some `D(t)` with `t ≠ 0`. If `χ(t) ≠ 0`, the
 kernel of `χ` is the image of a prime `q ⊇ Q`. A maximal ideal `M ⊇ q` has residue field finite
 over `k` (Zariski's lemma), hence equal to `k`, and the resulting `k`-point of `V(Q)` lies over
 `ker χ`. -/
@@ -106,7 +83,7 @@ theorem exists_algHom_lift_of_comap_eq_bot {k A R : Type*} [Field k] [IsAlgClose
     refine dense_iff_closure_eq.mpr (Set.eq_univ_of_forall fun x ↦ ?_)
     refine closure_mono (Set.singleton_subset_iff.mpr hgen) ?_
     exact (PrimeSpectrum.le_iff_mem_closure _ _).mp bot_le
-  have hint := dense_interior_of_isConstructible hcons hdense
+  have hint := hcons.dense_interior hdense
   obtain ⟨x₀, hx₀⟩ := hint.nonempty
   obtain ⟨_, ⟨t, rfl⟩, hxt, htsub⟩ :=
     PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open hx₀ isOpen_interior
