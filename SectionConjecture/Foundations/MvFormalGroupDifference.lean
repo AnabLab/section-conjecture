@@ -1,6 +1,6 @@
 import Mathlib.RingTheory.MvPowerSeries.Expand
 import SectionConjecture.Foundations.MvFormalGroupInverse
-import SectionConjecture.Foundations.MvFormalGroupLog
+import SectionConjecture.Foundations.MvFormalGroupSum
 
 /-!
 # The formal group difference and the Frobenius congruence
