@@ -13,9 +13,7 @@ import SectionConjecture.Standard.GoodReductionFactor
 import SectionConjecture.Standard.MultiplicativeTate
 import SectionConjecture.PartI.TranslationSeparation
 import SectionConjecture.PartI.SplitSpecialFibre
-import SectionConjecture.PartI.SplitSpecialFibreGlue
 import SectionConjecture.PartI.SplitRowCover
-import SectionConjecture.Standard.PoincareFactorization
 
 /-!
 # The pieces of `exists_split_factors` (#1302)
