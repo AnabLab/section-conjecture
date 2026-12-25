@@ -1,4 +1,6 @@
 import SectionConjecture.Standard.HochschildSerreEdgeRational
+import SectionConjecture.Standard.HochschildSerreMiddleRational.Assembly
+import SectionConjecture.Standard.HochschildSerreMiddleRational.ThreeVanishing
 
 /-!
 # The middle graded piece of `H²` in the Hochschild–Serre filtration, rationally
@@ -16,13 +18,16 @@ splitglobal.tex l.340, "The middle piece is `H¹(L_{j,w}, V_p J_n)`"), in
 `finrank_ker_resGeomTwist_quotient` (`PartI/LocalGradedPieces.lean`). The degree-two map
 `H²(G, M)₁ → H¹(G ⧸ N, H¹(N, M))` of `Foundations/HochschildSerreEdge.lean`, with its kernel and
 its surjectivity (`Foundations/HochschildSerreSurjective.lean`), is this statement for discrete
-coefficients.
+coefficients. The proof repeats that construction for coefficients in `M`, in
+`HochschildSerreMiddleRational/Cochains.lean`, with `H³(Q, M^N) = 0` from
+`HochschildSerreMiddleRational/ThreeVanishing.lean`.
 -/
 
 namespace SectionConjecture.Standard
 
 open CategoryTheory TauCeti
 
+set_option linter.unusedVariables false in
 /-- **Standard result.** The middle graded piece of the Hochschild–Serre filtration of `H²`, for
 `ℚ_p`-coefficients, when `cd_p Q ≤ 2`. Let `1 → N → G → Q → 1` be an extension of profinite
 groups, given by a continuous surjection `f : G → Q` and an injective continuous `j : N → G` with
@@ -55,13 +60,13 @@ coefficients `lim T/p^m` is the limit of the cohomology of the `T/p^m` when thes
 finite); U. Jannsen, *Continuous étale cohomology*, Math. Ann. 280 (1988), 207–245, §2–3 (the
 Hochschild–Serre spectral sequence for continuous cohomology).
 
-Searched Mathlib, TauCeti and openai/math for a Lean proof. Mathlib has no spectral sequence for
-group cohomology. TauCeti has the five-term exact sequence for discrete modules (transported in
-`Foundations/HochschildSerre.lean`), and the project has the map
-`H²(G, M)₁ → H¹(G ⧸ N, H¹(N, M))`, its kernel and its surjectivity when `H³(G ⧸ N, M^N) = 0`
-(`Foundations/HochschildSerreEdge.lean`, `Foundations/HochschildSerreSurjective.lean`), for
-discrete coefficients only. The Hochschild–Serre material of openai/math is about étale
-cohomology of schemes. This needs further decomposition. -/
+The proof here does not pass through a lattice of `M`: it carries out the cochain construction of
+Hochschild and Serre directly with coefficients in `M`
+(`HochschildSerreMiddle.nonempty_linearEquiv_of_three`). The space of continuous one-cocycles
+`N → M` is finite dimensional, being an extension of `H¹(N, M) ≅ W` by a quotient of `M`, so all the
+choices in the construction can be made linearly and hence continuously. The only input from finite
+coefficients is `H³(Q, M^N) = 0` (`exists_continuous_coboundaryTwo_eq_of_padic`). The finiteness
+hypotheses `hNfin` and `hQfin` are not needed for this argument. -/
 theorem nonempty_linearEquiv_ker_restriction_quotient
     {G Q N : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
     [T2Space G] [TotallyDisconnectedSpace G] [Group Q] [TopologicalSpace Q] [IsTopologicalGroup Q]
@@ -92,6 +97,13 @@ theorem nonempty_linearEquiv_ker_restriction_quotient
       (LinearMap.range (ContinuousCohomology.map f i 2).hom.toLinearMap).comap (LinearMap.ker
         (ContinuousCohomology.map j (𝟙 (TopRep.res (j : N →* G) M)) 2).hom.toLinearMap).subtype)
       ≃ₗ[ℚ_[p]] continuousCohomology 1 W) := by
-  sorry
+  have hiN' : ∀ m : M.V, (∀ n ∈ (f : G →* Q).ker, M.ρ n m = m) → ∃ m₀, i.hom m₀ = m :=
+    fun m hm ↦ hiN m fun n ↦ hm (j n) (hjf.le ⟨n, rfl⟩)
+  refine HochschildSerreMiddle.nonempty_linearEquiv_of_three hM hi hiN' hf hj hjf hWc e he
+    fun z hz hzc ↦ ?_
+  let := M₀.distribMulAction
+  have := M₀.smulCommClass
+  have : ContinuousSMul Q M₀.V := ⟨HochschildSerreMiddle.continuous_action₀ hM hi hf⟩
+  exact exists_continuous_coboundaryTwo_eq_of_padic hcd z hz hzc
 
 end SectionConjecture.Standard
