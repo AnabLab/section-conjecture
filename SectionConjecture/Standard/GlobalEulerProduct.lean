@@ -354,15 +354,17 @@ local notation "#HL[" n ", " p ", " i "]" =>
   Nat.card (continuousCohomology n (locRep K Kb (ι p i) S M))
 
 /-- **Standard result.** The Poitou–Tate product formula for Euler characteristics. Let `K` be
-a number field, `S` a finite set of rational primes, `M` a finite discrete `G_{K,S}`-module whose
-order is divisible only by primes in `S`, and `M^D = Hom(M, μ)` its Cartier dual. For each prime
+a number field, `S` a finite set of rational primes, `M` a finite discrete `G_{K,S}`-module of odd
+order divisible only by primes in `S`, and `M^D = Hom(M, μ)` its Cartier dual. For each prime
 `p ∈ S` let the `L_{p,i}` be the completions of `K` at the places over `p`
 (`padicCompletionsMap` bijective), with `ι p i : K̄ → L̄_{p,i}` over `K`, and for each real
 place `v` let `c v` be a complex conjugation at `v`, as in `card_continuousCohomology_one_galS`.
 Then `χ(G_S, M) · χ(G_S, M^D) = ∏_{v ∈ S} χ(K_v, M)`, where `χ = #H⁰ · #H² / #H¹`, the product
 runs over the places above `S` and the archimedean places, and at a real place `v`,
 `χ(K_v, M) = #Ĥ⁰(G_v, M) = #M^{c v} / #(1 + c v) M`, while `χ(K_v, M) = 1` at a complex place.
-The identity is stated with the denominators cleared.
+The identity is stated with the denominators cleared. As `M` has odd order, `Ĥ⁰(G_v, M)` is
+trivial (`card_involutionTateH0_eq_one_of_odd`), and the identity follows from the Poitou–Tate
+sequence for odd modules (`exists_poitouTate_sequence`).
 
 J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I, Remark 5.2 (b),
 formula (5.2.1), p. 68: all groups in the nine-term Poitou–Tate sequence (Theorem 4.10) are
@@ -376,7 +378,7 @@ theorem card_continuousCohomology_galS_mul_dual_eq_local (S : Finset ℕ)
       ∀ x, ψ (c v x) = starRingEnd ℂ (ψ x)) ∧ (v.IsComplex → c v = 1))
     (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
     [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
-    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S)
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M))
     (I : S.filter Nat.Prime → Type) [∀ p, Fintype (I p)] (Lw : ∀ p, I p → Type)
     [∀ p i, Field (Lw p i)] [∀ p i, CharZero (Lw p i)] [∀ p i, Algebra K (Lw p i)]
     [∀ (p : S.filter Nat.Prime) i, Algebra ℚ_[p] (Lw p i)]
@@ -391,7 +393,7 @@ theorem card_continuousCohomology_galS_mul_dual_eq_local (S : Finset ℕ)
           Nat.card {m : M // (c v : GalS K Kb S) • m = m} := by
   have : IsAlgClosed Kb := IsAlgClosure.isAlgClosed K
   obtain ⟨_, _, _, _, f₁, f₂, f₃, f₄, f₅, f₆, f₇, f₈, h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, h₉⟩ :=
-    exists_poitouTate_sequence K Kb S c (fun v ↦ (hc v).1 v.2) M hS I Lw hL ι
+    exists_poitouTate_sequence K Kb S M hS hodd I Lw hL ι
   have hseq := AddMonoidHom.card_mul_card_mul_card_mul_card_mul_card_of_exact f₁ f₂ f₃ f₄ f₅ f₆
     f₇ f₈ h₁ h₂.addMonoidHom_ker_eq.symm h₃.addMonoidHom_ker_eq.symm h₄.addMonoidHom_ker_eq.symm
     h₅.addMonoidHom_ker_eq.symm h₆.addMonoidHom_ker_eq.symm h₇.addMonoidHom_ker_eq.symm
@@ -420,26 +422,17 @@ theorem card_continuousCohomology_galS_mul_dual_eq_local (S : Finset ℕ)
     have hsq : c v * c v = 1 :=
       AlgEquiv.ext fun x ↦ ψ.injective (by rw [AlgEquiv.mul_apply, hψ, hψ, Complex.conj_conj]; rfl)
     rw [← mul_smul, ← QuotientGroup.mk_mul, hsq, QuotientGroup.mk_one, one_smul]
-  have hH1 : ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
-      Nat.card (involutionH1 (c v : GalS K Kb S) M) =
-        ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
-          Nat.card (involutionTateH0 (c v : GalS K Kb S) M) :=
-    Fintype.prod_congr _ _ fun v ↦ card_involutionH1_eq (hcc v)
+  -- At a real place `#M^{c v} = #(1 + c v)M`, as `M` has odd order.
   have hF : ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
       Nat.card {m : M // (c v : GalS K Kb S) • m = m} =
-        (∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
-          Nat.card (involutionTateH0 (c v : GalS K Kb S) M)) *
         ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
           Nat.card (Set.range fun m : M ↦ m + (c v : GalS K Kb S) • m) := by
-    rw [← Finset.prod_mul_distrib]
-    exact Fintype.prod_congr _ _ fun v ↦ (card_involutionTateH0_mul_card_range (hcc v)).symm
-  have hR : 0 < ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
-      Nat.card (involutionTateH0 (c v : GalS K Kb S) M) :=
-    Finset.prod_pos fun v _ ↦ Nat.card_pos
-  simp only [Nat.card_prod, Nat.card_pi, hdual, hH1] at hseq
+    refine Fintype.prod_congr _ _ fun v ↦ ?_
+    rw [← card_involutionTateH0_mul_card_range (hcc v),
+      card_involutionTateH0_eq_one_of_odd (hcc v) hodd, one_mul]
+  simp only [Nat.card_pi, hdual] at hseq
   simp only [Finset.prod_mul_distrib]
   rw [hF]
-  refine Nat.eq_of_mul_eq_mul_right hR ?_
   have key := congrArg (· * ∏ v : {v : NumberField.InfinitePlace K // v.IsReal},
     Nat.card (Set.range fun m : M ↦ m + (c v : GalS K Kb S) • m)) hseq
   convert key using 1 <;> ring
@@ -475,12 +468,12 @@ theorem prod_pow_padicValNat_eq {S : Finset ℕ} {n : ℕ} (hn : n ≠ 0)
     rw [padicValNat.eq_zero_of_not_dvd fun h ↦ hq' (Nat.mem_primeFactors.mpr
       ⟨(Finset.mem_filter.mp hq).2, h, hn⟩), pow_zero]
 
-/-- **The Euler quotients of `M` and of its Cartier dual multiply to one**, in the form
-`#H⁰ · #H² · (#M)^{[K:ℚ]}` of `M` and `M^D` against `#H¹ · ∏_{v | ∞} #M^{c v}` of `M` and `M^D`.
-This is Milne, *Arithmetic Duality Theorems*, I, Remark 5.2 (b): the Poitou–Tate product formula
-`card_continuousCohomology_galS_mul_dual_eq_local`, evaluated by the local Euler characteristic
-formula `card_continuousCohomology_one_padic` at the places over `S`, the sum of the local degrees
-(`sum_finrank_eq_finrank_of_bijective`), and archimedean duality
+/-- **The Euler quotients of `M` and of its Cartier dual multiply to one**, for `M` of odd order,
+in the form `#H⁰ · #H² · (#M)^{[K:ℚ]}` of `M` and `M^D` against `#H¹ · ∏_{v | ∞} #M^{c v}` of
+`M` and `M^D`. This is Milne, *Arithmetic Duality Theorems*, I, Remark 5.2 (b): the Poitou–Tate
+product formula `card_continuousCohomology_galS_mul_dual_eq_local`, evaluated by the local Euler
+characteristic formula `card_continuousCohomology_one_padic` at the places over `S`, the sum of
+the local degrees (`sum_finrank_eq_finrank_of_bijective`), and archimedean duality
 (`card_fixed_internalHom_mul_card_range`). -/
 theorem card_euler_mul_card_euler_dual (S : Finset ℕ)
     (c : NumberField.InfinitePlace K → Gal(Kb/K))
@@ -488,7 +481,7 @@ theorem card_euler_mul_card_euler_dual (S : Finset ℕ)
       ∀ x, ψ (c v x) = starRingEnd ℂ (ψ x)) ∧ (v.IsComplex → c v = 1))
     (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
     [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
-    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) :
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M)) :
     #H[0, M] * #H[2, M] * Nat.card M ^ Module.finrank ℚ K *
         (#H[0, MD] * #H[2, MD] * Nat.card MD ^ Module.finrank ℚ K) =
       #H[1, M] * (∏ v, Nat.card {m : M // (c v : GalS K Kb S) • m = m}) *
@@ -537,7 +530,7 @@ theorem card_euler_mul_card_euler_dual (S : Finset ℕ)
     fun p : S.filter Nat.Prime ↦ exists_bijective_padicCompletionsMap (p : ℕ) K
   let ι (p : S.filter Nat.Prime) (i : I p) : Kb →ₐ[K] AlgebraicClosure (Lw p i) :=
     IsAlgClosed.lift
-  have hPT := card_continuousCohomology_galS_mul_dual_eq_local K Kb S c hc M hS I Lw hbij ι
+  have hPT := card_continuousCohomology_galS_mul_dual_eq_local K Kb S c hc M hS hodd I Lw hbij ι
   have hfin (p : S.filter Nat.Prime) (i : I p) :
       IsFiniteDiscrete (Lw p i) (locRep K Kb (ι p i) S M) :=
     ⟨inferInstanceAs (Finite M), inferInstanceAs (DiscreteTopology M), by
