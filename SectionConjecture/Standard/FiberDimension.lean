@@ -3,6 +3,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.Finite
 import Mathlib.Topology.KrullDimension
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.RingTheory.KrullDimension.FiniteType
+import SectionConjecture.Standard.FiberDimension.Affine
 
 /-!
 # The dimension of the fibers of a morphism
@@ -264,8 +265,9 @@ generic point of the component, then `Q` is minimal over the extension of `y`, s
 `dim S ⧸ Q - dim R ⧸ y` of the generic fiber of `R ⧸ y → S ⧸ Q`.
 
 Searched Mathlib and TauCeti: `Ideal.height_le_height_add_ringKrullDim_fiber` bounds heights
-from above by the fiber, and nothing bounds the dimension of a fiber from below. This needs
-further decomposition. -/
+from above by the fiber, and nothing bounds the dimension of a fiber from below.
+
+Proof: from `le_ringKrullDim_fiber_quotient` and `zeroLocusInterPreimageHomeomorphFiber`. -/
 theorem le_topologicalKrullDim_of_mem_irreducibleComponents_fiber_comap {K R S : Type u}
     [Field K] [CommRing R] [CommRing S] [Algebra K R] [Algebra K S] [Algebra.FiniteType K R]
     [Algebra.FiniteType K S] (φ : R →ₐ[K] S) {Z : Set (PrimeSpectrum S)} (hZ : IsClosed Z)
@@ -275,7 +277,22 @@ theorem le_topologicalKrullDim_of_mem_irreducibleComponents_fiber_comap {K R S :
     (y : PrimeSpectrum R) {C : Set ↥(Z ∩ PrimeSpectrum.comap φ.toRingHom ⁻¹' {y})}
     (hC : C ∈ irreducibleComponents ↥(Z ∩ PrimeSpectrum.comap φ.toRingHom ⁻¹' {y})) :
     (n : WithBot ℕ∞) ≤ topologicalKrullDim C := by
-  sorry
+  let := φ.toRingHom.toAlgebra
+  have : IsScalarTower K R S := IsScalarTower.of_algebraMap_eq fun k ↦ (φ.commutes k).symm
+  obtain ⟨P, hP, rfl⟩ : ∃ P : Ideal S, P.IsPrime ∧ Z = PrimeSpectrum.zeroLocus P :=
+    ⟨PrimeSpectrum.vanishingIdeal Z, PrimeSpectrum.isIrreducible_iff_vanishingIdeal_isPrime.mp hi,
+      ((PrimeSpectrum.zeroLocus_vanishingIdeal_eq_closure Z).trans hZ.closure_eq).symm⟩
+  let h := zeroLocusInterPreimageHomeomorphFiber P y
+  have hC' : h '' C ∈ irreducibleComponents (PrimeSpectrum (y.asIdeal.Fiber (S ⧸ P))) :=
+    image_mem_irreducibleComponents_of_isPreirreducible_fiber h h.continuous h.isOpenMap
+      (fun _ ↦ (Set.subsingleton_singleton.preimage h.injective).isPreirreducible)
+      h.surjective hC
+  rw [← PrimeSpectrum.zeroLocus_minimalPrimes] at hC'
+  obtain ⟨q, hq, hqC⟩ := hC'
+  rw [(h.image C).isHomeomorph.topologicalKrullDim_eq, ← hqC, Function.comp_apply,
+    Ideal.topologicalKrullDim_zeroLocus]
+  exact le_ringKrullDim_fiber_quotient K
+    (ringKrullDim_quotient_eq_add_of_topologicalKrullDim_eq P hn) y.asIdeal hq
 
 /-- **Standard result.** Upper bound for the dimension of the generic fibers, affine case:
 R. Hartshorne, *Algebraic Geometry*, GTM 52, Chapter II, Exercise 3.22 (c), for affine
@@ -292,7 +309,10 @@ the fibers are finite over affine `n`-spaces.
 
 Searched Mathlib and TauCeti: TauCeti's `ringKrullDim_le_ringKrullDim_add_of_ringKrullDim_fiber_le`
 bounds the source by the fibers, and Mathlib has Noether normalization over a field only. This
-needs further decomposition. -/
+needs further decomposition.
+
+Proof: from `exists_forall_ringKrullDim_fiber_le` and
+`topologicalKrullDim_zeroLocus_inter_preimage`. -/
 theorem exists_isOpen_topologicalKrullDim_fiber_comap_le {K R S : Type u}
     [Field K] [CommRing R] [CommRing S] [Algebra K R] [Algebra K S] [Algebra.FiniteType K R]
     [Algebra.FiniteType K S] (φ : R →ₐ[K] S) {Z : Set (PrimeSpectrum S)} (hZ : IsClosed Z)
@@ -301,7 +321,38 @@ theorem exists_isOpen_topologicalKrullDim_fiber_comap_le {K R S : Type u}
       n + topologicalKrullDim (closure (PrimeSpectrum.comap φ.toRingHom '' Z))) :
     ∃ U : Set (PrimeSpectrum S), IsOpen U ∧ (U ∩ Z).Nonempty ∧ ∀ y : PrimeSpectrum R,
       topologicalKrullDim ↥(U ∩ Z ∩ PrimeSpectrum.comap φ.toRingHom ⁻¹' {y}) ≤ n := by
-  sorry
+  let := φ.toRingHom.toAlgebra
+  have : IsScalarTower K R S := IsScalarTower.of_algebraMap_eq fun k ↦ (φ.commutes k).symm
+  obtain ⟨P, hP, rfl⟩ : ∃ P : Ideal S, P.IsPrime ∧ Z = PrimeSpectrum.zeroLocus P :=
+    ⟨PrimeSpectrum.vanishingIdeal Z, PrimeSpectrum.isIrreducible_iff_vanishingIdeal_isPrime.mp hi,
+      ((PrimeSpectrum.zeroLocus_vanishingIdeal_eq_closure Z).trans hZ.closure_eq).symm⟩
+  obtain ⟨f, hf, hfib⟩ := exists_forall_ringKrullDim_fiber_le K
+    (ringKrullDim_quotient_eq_add_of_topologicalKrullDim_eq P hn)
+  have hfP : algebraMap R S f ∉ P := fun h ↦
+    hf (RingHom.mem_ker.mp (ker_algebraMap_quotient (R := R) P ▸ h))
+  refine ⟨PrimeSpectrum.basicOpen (algebraMap R S f), PrimeSpectrum.isOpen_basicOpen,
+    ⟨⟨P, hP⟩, hfP, fun _ h ↦ h⟩, fun y ↦ ?_⟩
+  by_cases hy : f ∈ y.asIdeal
+  · -- The open set misses the fiber over `y`.
+    have : IsEmpty (TopologicalSpace.IrreducibleCloseds
+        ↥((PrimeSpectrum.basicOpen (algebraMap R S f) : Set (PrimeSpectrum S)) ∩
+          PrimeSpectrum.zeroLocus (P : Set S) ∩ PrimeSpectrum.comap φ.toRingHom ⁻¹' {y})) :=
+      ⟨fun s ↦ s.isIrreducible.nonempty.elim fun x _ ↦ x.2.1.1 (by
+        have : PrimeSpectrum.comap (algebraMap R S) x.1 = y := x.2.2
+        rw [← this] at hy
+        exact hy)⟩
+    rw [topologicalKrullDim, Order.krullDim_eq_bot]
+    exact bot_le
+  · have hsub : (PrimeSpectrum.basicOpen (algebraMap R S f) : Set (PrimeSpectrum S)) ∩
+        PrimeSpectrum.zeroLocus (P : Set S) ∩ PrimeSpectrum.comap φ.toRingHom ⁻¹' {y} ⊆
+          PrimeSpectrum.zeroLocus (P : Set S) ∩ PrimeSpectrum.comap (algebraMap R S) ⁻¹' {y} :=
+      fun _ hx ↦ ⟨hx.1.2, hx.2⟩
+    calc _ ≤ topologicalKrullDim ↥(PrimeSpectrum.zeroLocus (P : Set S) ∩
+          PrimeSpectrum.comap (algebraMap R S) ⁻¹' {y}) :=
+          (IsEmbedding.inclusion hsub).isInducing.topologicalKrullDim_le
+      _ = ringKrullDim (y.asIdeal.Fiber (S ⧸ P)) :=
+          topologicalKrullDim_zeroLocus_inter_preimage P y
+      _ ≤ n := hfib y.asIdeal hy
 
 /-- The upper half of Hartshorne II, Exercise 3.22 (c): there is an open `U ⊆ X` meeting `Z`
 such that every fiber `U ∩ Z ∩ f ⁻¹' {y}` has dimension at most the relative dimension `n`.
