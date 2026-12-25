@@ -1,3 +1,4 @@
+import SectionConjecture.PartI.GenericDeck
 import SectionConjecture.PartI.KummerPairs
 import SectionConjecture.PartI.RetainedComparison
 
@@ -23,11 +24,11 @@ group ring `ℤ[T/p^n]`, which this file proves.
   `single t 1`, they are compatible with every `x ∈ ℤ[T/p^n]`.
 * `CoverTower.IsDeckLevel`: every `σ ∈ Gal(Ω/K̄ · F)` moves the generic point of `C_{n,K̄}` by
   the deck transformation `τ_n(θ_n(σ mod Δ_n))`.
-
-Stated with `sorry`:
 * `CoverTower.exists_isDeckLevel`: there are `θT : Δ^ab ≅ T_pJ_X` and its reductions `θ_n`
   satisfying `CoverTower.IsDeckLevel` (l.9–12; S. Lang, *Abelian varieties*, Chapter VI,
-  Theorem 3);
+  Theorem 3), from `GenericDeck.lean`.
+
+Stated with `sorry`:
 * `CoverTower.IsDeckLevel.apply_levelAut`: such a `θ_n` is equivariant for `π₁(X)` (l.151–152);
 * `CoverTower.exists_isGlobalKummerPair_levelDeckV_single`: translation by `t` sends Kummer pairs
   to Kummer pairs through `τ_n(θ_n t)^ε`, for one sign `ε = ±1` (l.141–151).
@@ -246,7 +247,10 @@ compatible, and `θT` is their inverse limit. (`Standard.exists_geometricAbelian
 gives some `Δ^ab ≅ T_pJ_X`, but `exists_deckData_isGlobalKummerPair` needs this one: the deck
 compatibility determines `θ_n` up to sign.)
 
-This needs further decomposition. -/
+This needs further decomposition.
+
+Proof: from `CoverTower.exists_levelEquiv_deck`, `CoverTower.tateModuleTransition_deck` and
+`exists_addEquiv_tateModule_of_levelEquiv`. -/
 theorem CoverTower.exists_isDeckLevel (hF : IsCurveFunctionField K F) (hcont : Continuous f)
     (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -257,7 +261,14 @@ theorem CoverTower.exists_isDeckLevel (hF : IsCurveFunctionField K F) (hcont : C
         θ n (t : TLevel (GeomProP K F p) (p ^ n)) =
           Multiplicative.ofAdd (TateModule.proj n (θT (Additive.ofMul t)))) ∧
       ∀ n, 𝒞.IsDeckLevel ι n (θ n) := by
-  sorry
+  choose θ hθ using fun n ↦ 𝒞.exists_levelEquiv_deck hF hcont hres hab ι n
+  have hproj : Function.Surjective fun σ : (res K F).ker ↦ (project K F p σ : GeomTate K F p) :=
+    (QuotientGroup.mk'_surjective _).comp (project_surjective K F p)
+  obtain ⟨θT, hθT⟩ := exists_addEquiv_tateModule_of_levelEquiv hF θ fun n t ↦ by
+    obtain ⟨σ, rfl⟩ := hproj t
+    exact 𝒞.tateModuleTransition_deck ((Kbar K F).val.comp ι.symm.toAlgHom) σ
+      (comp_val_comp_eq_of_mem_ker_res σ ι.symm.toAlgHom) (hθ n σ) (hθ (n + 1) σ)
+  exact ⟨θT, θ, hθT, hθ⟩
 
 variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {ρ : G →* ContinuousOut (GeomProP K F p)} (s : AbelianSplitting ρ)
