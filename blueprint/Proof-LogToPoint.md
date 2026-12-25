@@ -45,7 +45,33 @@ For the full section work directly on the pointed cover over K. The image of the
 
 For the weaker local hypothesis used in genapp 48–86, the places away from ℓ can also be handled directly. For v away from ℓ the rational Tate representation V and its Tate dual have no invariants by finiteness of local torsion for J_n and its dual. Duality and the local Euler characteristic formula give H¹(K_v,V)=0. The exact sequence for T_ℓ ⊂ V expresses every integral class as the connecting image of an invariant in V/T_ℓ, hence as a Kummer class of local ℓ-power torsion. At real places the cohomology obstruction dies for odd ℓ by the group order, and complex places pose none.
 
-Reducing at each ℓ-power level, the images in H¹(K,J_n)[ℓ^j] therefore form a compatible element of T_ℓ Sha(J_n/K). The pinned theorem SAV.AbVar.finite_tateShafarevich in ShaAV/Comparator.lean 107–112 applies to this abelian variety over this number field. A finite group has zero Tate module. The finite Kummer preimages in J_n(K)/ℓ^j are then unique and compatible. Finite generation identifies their limit with J_n(K) tensored with ℤ_ℓ. Local logarithms extend to this completion at the places above ℓ. Thus one vector of coefficients works at all those places, proving the required simultaneous test. This does not require Sha of the covering Jacobian to vanish.
+### 4.1. Which localization is used?
+
+Fix the covering Jacobian $J=J_n$ and the odd testing prime $\ell$. Write $m=\ell^j$ and $x_j\in H^1(K,J[m])$ for the reduction of the section class. Use multiplication by $\ell$ on the torsion coefficients to pass from $j+1$ to $j$. Let $w_j$ denote the image under the inclusion $J[m]\subseteq J(\overline K)$. Then $w_0=0$ and $\ell w_{j+1}=w_j$ in the **same** global Weil–Châtelet group.
+
+The direct input is [SAV.main](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/ShaAV/Finiteness.lean#L44-L45), applied over $K$ to $J$. Its [localization kernel](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/ShaAV/Statement/Finiteness.lean#L25-L35) uses the [restriction resZ](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/ShaAV/Statement/H1.lean#L123-L141). At a place $v$ it restricts the argument of a cocycle to $G_{K_v}$ and maps its values into $J(\overline{K_v})$. The local class of $x_j$ is Kummer from $y_v\in J(K_v)$. Choose $Q$ with $mQ=y_v$ in $J(\overline{K_v})$. The local image of $w_j$ is represented up to coboundary by $g\mapsto gQ-Q$, hence is zero with exactly the coefficients just specified. This applies at all places. In the full argument [the local input](../SectionConjecture/PartI/Main.lean) supplies points even at the places above 2. At infinite places take $y_v=0$ by [the order-two calculation](../SectionConjecture/PartI/FiniteLogTest.lean).
+
+### 4.2. Why the other coefficient convention suffices too
+
+[The comparator](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory/ShaAV/Comparator.lean#L65-L109) keeps $J(\overline K)$ as a discrete module under the restricted Galois action. It maps its kernel to the one above. Merely knowing local triviality after extending coefficients would use that map in the wrong direction. For these particular classes the [manuscript's extra argument](../manuscript/lonesha.tex) supplies the stronger triviality.
+
+At a finite place choose the embedding $\overline K\hookrightarrow\overline{K_v}$ used for restriction. Multiplication by $m$ has invertible derivative over $K_v$, also when $v\mid\ell$. The inverse function theorem at the origin therefore makes $mJ(K_v)$ open. Find a point $y'_v$ algebraic over $K$ in $y_v+mJ(K_v)$ as follows. Choose an affine chart over $K$ containing $y_v$ and a set of its coordinate functions giving a basis of the cotangent space there. Smoothness gives an étale map to affine space near that point. Shrink the analytic neighbourhood inside the open coset and use the local inverse. By density of $K$ in $K_v$ the image contains a $K$-rational tuple. Its inverse image in the chosen neighbourhood is algebraic over $K$ because the étale fibre has dimension zero and is of finite type over $K$.
+
+The two local Kummer classes are equal since $y_v-y'_v$ is divisible by $m$ over $K_v$. An $m$-division point of $y'_v$ lies in the chosen image of $J(\overline K)$ by finiteness of multiplication. Thus its coboundary trivializes the image of the class already over $J(\overline K)$. Here the torsion modules on the two sides identify because $J[m]$ is finite étale. The choice of $y'_v$ may depend on both $v$ and $j$. Only the global classes $w_j$ must be compatible. At the infinite places the finite class itself vanishes.
+
+### 4.3. From a finite range to a common coefficient vector
+
+By either application the $w_j$ lie in a finite group. Multiplication by $\ell$ maps their range into itself and onto itself by compatibility and $w_0=0$. Its restriction to the range is injective, so induction gives $w_j=0$ for all $j$. This proves the required vanishing even if the group has nonzero $\ell$-torsion.
+
+Global Kummer exactness gives a unique residue class $P_j\bmod \ell^j J(K)$ representing $x_j$. At every place the same representative $P_j$ satisfies
+$$
+ y_v-P_j=\ell^j Q_{j,v},\qquad Q_{j,v}\in J(K_v).
+$$
+The residue classes are compatible by naturality of the Kummer boundary. Finite generation identifies their inverse limit with $J(K)\otimes\mathbb Z_\ell$. There is also a direct argument from [the simultaneous congruences](../SectionConjecture/PartI/Selmer.lean) to [the logarithm test](../SectionConjecture/PartI/LogTest.lean). Put all the logarithms above $\ell$ in one finite-dimensional $\mathbb Q_\ell$-space. Their joint map $L$ is bounded by some $B$ on the product of local groups, by compactness and continuity. Then
+$$
+ \|L(y)-L(\operatorname{diag}P_j)\|\le B\ell^{-j}.
+$$
+The span of the diagonal images is closed by finite dimensionality. It contains the **joint** vector $L(y)$ and hence supplies one list of coefficients for all the places above $\ell$. Taking a span separately at each place would lose this conclusion.
 
 ## 5. From finitely many exceptional loci to diagonal marks
 
