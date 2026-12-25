@@ -12,6 +12,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`LargeDifferent`](../SectionConjecture/PartI/LargeDifferent.lean) · [`FirstJets`](../SectionConjecture/PartI/FirstJets.lean) · [`UniformTrace`](../SectionConjecture/PartI/UniformTrace.lean)
 
+### §§2 and 4 · [How uniform is the trace divisibility bound?](Proof-TraceDivisibility.md)
+
+The group trace is divisible before completion, with constants independent of dimension and residue degree given a bound on the ramification of the good field. Examples test the sharp slope, growing wild fields, unramified points outside the packet and stabilization modulo $p^m$.
+
 ### §§3–4 · [How the local error and the lower rank depend on the two levels](Proof-LocalTower.md)
 
 [metrodisks](../manuscript/metrodisks.tex) · [splitlocal](../manuscript/splitlocal.tex) · [layer](../manuscript/layer.tex)
