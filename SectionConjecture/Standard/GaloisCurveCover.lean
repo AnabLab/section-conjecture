@@ -60,8 +60,7 @@ theorem exists_galoisAction_model (X P : SmoothProjCurve C) (ηX : SAV.spec C B 
     congr 2
     exact AlgHom.ext fun b ↦ σ.commutes b
 
-/-- **Standard result.** An unramified Galois cover of curves is finite and étale (needs further
-decomposition).
+/-- **Standard result.** An unramified Galois cover of curves is finite and étale.
 
 Let `X`, `P` be smooth projective curves over a field `C` of characteristic zero, with function
 fields `B ⊆ N` (flat monomorphisms `ηX : Spec B → X`, `ηP : Spec N → P`), where `N/B` is finite
@@ -77,13 +76,10 @@ Springer, 1979, Ch. I, §7: for Galois `N/B` the decomposition group of a place 
 it is trivial iff `e = f = 1`.
 
 In this project: the finiteness is openai/math's
-`OAI.NumericalDimensionOne.finite_of_proper_dominant_from_smooth_curve`. Over the affine charts of
-`X` (integral closures of `C[t]` in `B`) the normalization in `N` is étale by
-`PartI.etale_charts_of_free_action`, whose hypothesis is the one here; alternatively, at the
-stalks, which are the valuation rings of the places (`SmoothProjCurve.exists_model_stalks`).
-Searched this project, Mathlib, TauCeti, openai/math and `pi1`: `pi1` has the étale criterion
-`AffOrbicurve.etale_iff_inertia` for its affine `t`-line charts, but nothing for a morphism of
-projective curves.
+`OAI.NumericalDimensionOne.finite_of_proper_dominant_from_smooth_curve` (`isFinite_of_model`).
+Étaleness is checked on the affine opens `U` of `X` (`etale_of_free`): `Γ(P, r⁻¹U)` is the
+integral closure of the Dedekind domain `Γ(X, U)` in `N`, which is étale by
+`PartI.etale_integralClosure_of_free_action` under the hypothesis here.
 
 Proof: from `isFinite_of_model` and `etale_of_free`. -/
 theorem isFinite_etale_of_free [CharZero C] [FiniteDimensional B N] [IsGalois B N]
