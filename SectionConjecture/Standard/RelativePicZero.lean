@@ -1,5 +1,6 @@
 import SectionConjecture.AbelianVarieties.GoodReduction
 import SectionConjecture.Standard.AlbaneseBridge
+import SectionConjecture.Standard.RelativePicFunctor
 import OAI.NumberTheory.Transcendence.AGp.Albanese
 import OAI.NumberTheory.Transcendence.MixedTate.AV.CoverageProper
 import OAI.AlgebraicGeometry.FunctionFieldBSD.PicardSchemes.Lines
@@ -271,7 +272,22 @@ theorem exists_picZero_abelianScheme {R : Type} [CommRing R] [IsDomain R]
             (sectionBaseChange s _) (𝒥.baseChange (Spec.map (CommRingCat.ofHom φ))) P ∧
           specializeLine _ (PicCore.toOver (a.baseChange (Spec.map (CommRingCat.ofHom φ)))) P =
             abelFamily _ (sectionBaseChange s _) := by
-  sorry
+  obtain ⟨𝒥, P, r, hp, hsm, hgc⟩ := RelPic.exists_representsZero_abelianScheme 𝒳 hd s
+  obtain ⟨a, ha⟩ := RelPic.exists_abelMap s hd r
+  refine ⟨𝒥, a, hp, hsm, hgc, fun L _ φ ↦ ?_⟩
+  set u := Spec.map (CommRingCat.ofHom φ)
+  have hy : (sectionBaseChange s u).hom ≫ (𝒳.cart u).hom = u ≫ s.hom := pullback.lift_fst _ _ _
+  have : Smooth (𝒳.baseChange u).π := inferInstanceAs (Smooth (pullback.snd 𝒳.π u))
+  have hdY : ∀ z, (𝒳.baseChange u).π.rdim z = 1 := fun z ↦
+    (Scheme.Hom.rdim_baseChange (IsPullback.of_hasPullback 𝒳.π u) z).trans (hd _)
+  refine ⟨RelPic.baseLine (𝒳.cart u) (𝒥.cart u).alg P,
+    r.baseChange s (𝒳.cart u) (𝒥.cart u) hy, ?_⟩
+  rw [RelPic.specialize_baseLine_toOver (𝒳.cart u) (𝒥.cart u).alg (SFT.comm_baseChange a u),
+    ha, abelFamily]
+  split_ifs with h
+  · obtain ⟨hM, hσ, hΔ⟩ := ((𝒳.baseChange u).π.cut_diagonal hdY).choose_spec.choose_spec
+    exact RelPic.baseLine_abelFamily s hd (𝒳.cart u) hy hM hσ hΔ
+  · exact absurd ⟨this, hdY⟩ h
 
 variable {R : Type} [CommRing R] {L : Type} [Field L]
 
