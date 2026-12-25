@@ -1,5 +1,6 @@
 import SectionConjecture.AbelianVarieties.FormalCoordinates
 import SectionConjecture.PartI.FrobeniusCongruence
+import SectionConjecture.PartI.TraceCoordinates
 import SectionConjecture.AbelianVarieties.PointTrace
 import SectionConjecture.AbelianVarieties.ReductionMod
 import SectionConjecture.PartI.FrobeniusBound
@@ -115,7 +116,7 @@ theorem exists_coord_reductionMod_pointTrace_eq_zero
     ∃ w : Fin χ.dim → M, (∀ i, ‖(w i : ℂ_[p])‖ < 1) ∧ ∀ n : ℕ,
       (∀ i m, ‖PowerSeries.coeff m (traceSeries p χ.law M w i)‖ ≤ ‖(p : ℂ_[p])‖ ^ n) →
         𝒜.reductionMod (W := PadicComplexInt p) rfl
-          (Ideal.span {(p : PadicComplexInt p) ^ n}) (pointTrace p A M P) = 0 := by
-  sorry
+          (Ideal.span {(p : PadicComplexInt p) ^ n}) (pointTrace p A M P) = 0 :=
+  reductionMod_pointTrace_eq_zero_of_foldr p M 𝒜 χ P hP
 
 end SectionConjecture.PartI
