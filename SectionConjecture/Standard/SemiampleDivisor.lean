@@ -4,6 +4,7 @@ import OAI.AlgebraicGeometry.IdealSheaf.Cartier
 import OAI.AlgebraicGeometry.IdealSheaf.Stalk
 import OAI.NumberTheory.Transcendence.Geo.Ideal.Line
 import OAI.NumberTheory.Transcendence.Geo.Proj.AmpleProper
+import SectionConjecture.Standard.SemiampleDivisorProof
 
 /-!
 # Effective Cartier divisors with affine support
@@ -76,7 +77,7 @@ hypothesis on `Z`. -/
 theorem exists_pow_globallyGenerated {R : Type} [CommRing R] [IsNoetherianRing R] {X Z : Scheme.{0}}
     (f : X ⟶ Spec (.of R)) [IsProper f] {L : X.Line} {s : X.Raw} (hs : L.Reg s)
     (hn : ∀ x, s x ∈ nonZeroDivisors _) {i : Z ⟶ X} (hi : i.IsHypersurface s) [IsAffine Z] :
-    ∃ n, 0 < n ∧ (L ^ n).GloballyGenerated := by
-  sorry
+    ∃ n, 0 < n ∧ (L ^ n).GloballyGenerated :=
+  SemiampleDivisorProof.exists_pow_globallyGenerated_of_isAffine f hs hi
 
 end SectionConjecture.SemiampleDivisor

@@ -2,6 +2,7 @@ import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.FlatMono
 import OAI.NumberTheory.Transcendence.Shared.SmoothNormal
 import SectionConjecture.Standard.ReducedCurvePicZero
 import TauCeti.FieldTheory.FunctionField.Basic
+import SectionConjecture.Standard.ReducedCurveFiniteHom
 
 /-!
 # The normalizations of the components of a reduced curve (N6.3 of the split of S1)
@@ -46,7 +47,14 @@ theorem exists_isFinite_hom {κ : Type} [Field κ] [IsAlgClosed κ] {Y : SchFT �
     (hmono : Mono y) (C : SmoothProjCurve κ) (ηC : SAV.spec κ L ⟶ C.toOver)
     (hηC : Flat ηC.left ∧ Mono ηC.left) :
     ∃ ν : C.toSFT ⟶ Y, IsFinite ν.hom ∧ ηC.left ≫ ν.hom = y := by
-  sorry
+  obtain ⟨h, hh, hπ⟩ := Normalization.exists_hom_of_isProper C ηC hηC Y.π y hy
+  obtain ⟨_, ⟨U, hU, rfl⟩, hξ, -⟩ := Y.X.isBasis_affineOpens.exists_subset_of_mem_open
+    (Set.mem_univ (y.base (closedPoint L))) isOpen_univ
+  have hUy : ⊤ ≤ y ⁻¹ᵁ U := fun z _ => by
+    rwa [Subsingleton.elim (α := PrimeSpectrum L) z (closedPoint L)]
+  obtain ⟨t, ht⟩ := ReducedCurveFiniteHom.exists_transcendental_evalAt hL y hU hUy
+  subst hh
+  exact ⟨⟨h, hπ⟩, Normalization.isFinite_of_transcendental C ηC Y.π h hπ U hUy t ht, rfl⟩
 
 /-- (N6.3b of the split of S1, #1977.) Let `Y` be a locally noetherian scheme, `C` an integral
 scheme with generic point `ηC : Spec L → C`, and `ν : C → Y` a finite morphism that is birational
