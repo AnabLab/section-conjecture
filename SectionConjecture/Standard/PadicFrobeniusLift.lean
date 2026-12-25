@@ -53,27 +53,11 @@ theorem exists_finite_padicAlgCl_norm_sub_lt_one (K₁ : IntermediateField ℚ_[
     rw [Metric.mem_ball, dist_eq_norm] at hxs
     exact hxs
 
-/-- **Standard result.** Let `K₁ ⊆ ℚ̄_p` be a finite extension of `ℚ_p`. There are an automorphism
-`σ` of `ℚ̄_p` over `K₁` and an integer `q ≥ 2` (the cardinality of the residue field of `K₁`)
-such that `σ y ≡ y^q` modulo the maximal ideal of the valuation ring of `ℚ̄_p`, for all `y` with
-`‖y‖ ≤ 1`.
-
-Take an element of `Gal(ℚ̄_p/K₁)` restricting to the arithmetic Frobenius of the maximal
-unramified extension of `K₁` (J.-P. Serre, *Local Fields*, Springer 1979, Ch. III, §5; J.
-Neukirch, *Algebraic Number Theory*, Springer 1999, Ch. II, §9). The action of `Gal(ℚ̄_p/K₁)` on
-the residue field `𝔽̄_p` of `ℚ̄_p` factors through `Gal(K₁^{ur}/K₁) ≅ Gal(𝔽̄_p/𝔽_q)` (Serre,
-Ch. I, §7, Proposition 20), so `σ` acts there as `x ↦ x^q`.
-
-Searched Mathlib, TauCeti, openai/math and this project. TauCeti has arithmetic Frobenius lifts
-(`TauCeti.exists_isArithFrobeniusLift`) for the algebraic closure of a nonarchimedean local field
-in its `ValuativeRel` framework, characterised by their action on the roots of unity of order
-prime to `p` (`TauCeti.isArithFrobeniusLift_iff`). Missing are the comparison of that framework,
-for a finite extension of `ℚ_p` in `PadicAlgCl p`, with the spectral norm of `PadicAlgCl p`, and
-the congruence of every element of norm at most `1` to such a root of unity. -/
-theorem exists_padicAlgCl_frobeniusLift (K₁ : IntermediateField ℚ_[p] (PadicAlgCl p))
+private theorem exists_padicAlgCl_frobeniusLift_aux (K₁ : IntermediateField ℚ_[p] (PadicAlgCl p))
     [FiniteDimensional ℚ_[p] K₁] :
     ∃ σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p, (∀ x ∈ K₁, σ x = x) ∧
-      ∃ q : ℕ, 2 ≤ q ∧ ∀ y : PadicAlgCl p, ‖y‖ ≤ 1 → ‖σ y - y ^ q‖ < 1 := by
+      ∃ q : ℕ, 2 ≤ q ∧ (K₁ = ⊥ → q = p) ∧
+        ∀ y : PadicAlgCl p, ‖y‖ ≤ 1 → ‖σ y - y ^ q‖ < 1 := by
   -- `G = Gal(ℚ̄_p/K₁)` is profinite and acts on `B = 𝒪_{ℚ̄_p}` with open stabilizers, so
   -- continuously for the discrete topology on `B`. Let `A = B^G`, let `Q` be the maximal ideal
   -- of `B` and `P = Q ∩ A`.
@@ -133,14 +117,44 @@ theorem exists_padicAlgCl_frobeniusLift (K₁ : IntermediateField ℚ_[p] (Padic
   have : CharP (A ⧸ P) p := (CharP.charP_iff_prime_eq_zero hp).mpr (by
     rw [← map_natCast (Ideal.Quotient.mk P), Ideal.Quotient.eq_zero_iff_mem]
     exact (Ideal.mem_under A Q).mpr (by rwa [map_natCast]))
-  obtain ⟨n, -, hn⟩ := FiniteField.card (A ⧸ P) p
+  -- Over the base field every residue is represented by a natural number.
+  obtain ⟨n, hn0, hn₁, hfix⟩ : ∃ n : ℕ, n ≠ 0 ∧ (K₁ = ⊥ → n = 1) ∧
+      ∀ x : A ⧸ P, x ^ (p ^ n) = x := by
+    by_cases hbot : K₁ = ⊥
+    · refine ⟨1, one_ne_zero, fun _ => rfl, ?_⟩
+      intro x
+      obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+      have ha := hA a
+      rw [hbot, IntermediateField.mem_bot] at ha
+      obtain ⟨z, hz⟩ := ha
+      have hz1 : ‖z‖ ≤ 1 := by
+        rw [← PadicAlgCl.norm_extends, hz]
+        exact Valued.integer.norm_le_one (a : B)
+      let zi : ℤ_[p] := ⟨z, hz1⟩
+      let m := zi.zmodRepr
+      have hzm : ‖zi - (m : ℤ_[p])‖ < 1 := by
+        have hm := PadicInt.sub_zmodRepr_mem zi
+        rwa [IsLocalRing.mem_maximalIdeal, PadicInt.mem_nonunits] at hm
+      have hres : Ideal.Quotient.mk Q (a : B) = (m : B ⧸ Q) := by
+        rw [← map_natCast (Ideal.Quotient.mk Q), Ideal.Quotient.eq, hQ, AddSubgroupClass.coe_sub,
+          SubringClass.coe_natCast, ← hz, ← map_natCast (algebraMap ℚ_[p] (PadicAlgCl p)),
+          ← map_sub, PadicAlgCl.norm_extends]
+        exact hzm
+      have hres' : Ideal.Quotient.mk P a = (m : A ⧸ P) := by
+        apply FaithfulSMul.algebraMap_injective (A ⧸ P) (B ⧸ Q)
+        rw [Ideal.Quotient.algebraMap_mk_of_liesOver, map_natCast]
+        exact hres
+      rw [pow_one, hres', ← frobenius_def, map_natCast]
+    · obtain ⟨n, -, hn⟩ := FiniteField.card (A ⧸ P) p
+      refine ⟨n, n.ne_zero, fun h => (hbot h).elim, fun x => ?_⟩
+      rw [← hn, FiniteField.pow_card]
   -- `x ↦ x ^ q` is an automorphism of `B ⧸ Q` over `A ⧸ P`: `q`-th roots exist in `ℚ̄_p`
   have hq0 : p ^ (n : ℕ) ≠ 0 := pow_ne_zero _ hp.ne_zero
   let F : (B ⧸ Q) →ₐ[A ⧸ P] (B ⧸ Q) :=
     { iterateFrobenius (B ⧸ Q) p n with
       commutes' := fun x => by
         change iterateFrobenius (B ⧸ Q) p n _ = _
-        rw [iterateFrobenius_def, ← map_pow, ← hn, FiniteField.pow_card] }
+        rw [iterateFrobenius_def, ← map_pow, hfix] }
   have hFsurj : Function.Surjective F := by
     intro z
     obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective z
@@ -160,12 +174,36 @@ theorem exists_padicAlgCl_frobeniusLift (K₁ : IntermediateField ℚ_[p] (Padic
   -- Fields*, Springer 1979, Ch. I, §7, Proposition 20, for the profinite group `G`)
   obtain ⟨σ, hσ⟩ := Ideal.Quotient.stabilizerHom_surjective_of_profinite (G := G) P Q φ
   refine ⟨(σ : G).restrictScalars ℚ_[p], fun x hx => (σ : G).commutes ⟨x, hx⟩, p ^ (n : ℕ),
-    hp.two_le.trans (Nat.le_self_pow n.ne_zero p), fun y hy => ?_⟩
+    hp.two_le.trans (Nat.le_self_pow hn0 p), fun h => by rw [hn₁ h, pow_one], fun y hy => ?_⟩
   have h := DFunLike.congr_fun hσ (Ideal.Quotient.mk Q ⟨y, Valued.integer.mem_iff.mpr hy⟩)
   rw [Ideal.Quotient.stabilizerHom_apply] at h
   change _ = iterateFrobenius (B ⧸ Q) p n _ at h
   rw [iterateFrobenius_def, ← map_pow, Ideal.Quotient.eq, hQ] at h
   exact h
+
+/-- **Standard result.** Let `K₁ ⊆ ℚ̄_p` be a finite extension of `ℚ_p`. There are an automorphism
+`σ` of `ℚ̄_p` over `K₁` and an integer `q ≥ 2` (the cardinality of the residue field of `K₁`)
+such that `σ y ≡ y^q` modulo the maximal ideal of the valuation ring of `ℚ̄_p`, for all `y` with
+`‖y‖ ≤ 1`.
+
+Take an element of `Gal(ℚ̄_p/K₁)` restricting to the arithmetic Frobenius of the maximal
+unramified extension of `K₁` (J.-P. Serre, *Local Fields*, Springer 1979, Ch. III, §5; J.
+Neukirch, *Algebraic Number Theory*, Springer 1999, Ch. II, §9). The action of `Gal(ℚ̄_p/K₁)` on
+the residue field `𝔽̄_p` of `ℚ̄_p` factors through `Gal(K₁^{ur}/K₁) ≅ Gal(𝔽̄_p/𝔽_q)` (Serre,
+Ch. I, §7, Proposition 20), so `σ` acts there as `x ↦ x^q`.
+
+Searched Mathlib, TauCeti, openai/math and this project. TauCeti has arithmetic Frobenius lifts
+(`TauCeti.exists_isArithFrobeniusLift`) for the algebraic closure of a nonarchimedean local field
+in its `ValuativeRel` framework, characterised by their action on the roots of unity of order
+prime to `p` (`TauCeti.isArithFrobeniusLift_iff`). Missing are the comparison of that framework,
+for a finite extension of `ℚ_p` in `PadicAlgCl p`, with the spectral norm of `PadicAlgCl p`, and
+the congruence of every element of norm at most `1` to such a root of unity. -/
+theorem exists_padicAlgCl_frobeniusLift (K₁ : IntermediateField ℚ_[p] (PadicAlgCl p))
+    [FiniteDimensional ℚ_[p] K₁] :
+    ∃ σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p, (∀ x ∈ K₁, σ x = x) ∧
+      ∃ q : ℕ, 2 ≤ q ∧ ∀ y : PadicAlgCl p, ‖y‖ ≤ 1 → ‖σ y - y ^ q‖ < 1 := by
+  obtain ⟨σ, hσ, q, hq, -, hpow⟩ := exists_padicAlgCl_frobeniusLift_aux p K₁
+  exact ⟨σ, hσ, q, hq, hpow⟩
 
 variable {p}
 
@@ -207,6 +245,37 @@ theorem norm_pow_sub_pow_le {x y : ℂ_[p]} (hx : ‖x‖ ≤ 1) (hy : ‖y‖ �
   exact mul_le_mul (pow_le_one₀ (norm_nonneg _) hx) (pow_le_one₀ (norm_nonneg _) hy)
     (pow_nonneg (norm_nonneg _) _) zero_le_one
 
+private theorem exists_padicComplex_frobeniusLift_of_algCl
+    (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (q : ℕ)
+    (hq : ∀ y : PadicAlgCl p, ‖y‖ ≤ 1 → ‖σ y - y ^ q‖ < 1) :
+    ∃ τ : ℂ_[p] ≃ₐ[ℚ_[p]] ℂ_[p], (∀ x : PadicAlgCl p, τ x = σ x) ∧
+      (∀ x, ‖τ x‖ = ‖x‖) ∧ ∀ x : ℂ_[p], ‖x‖ ≤ 1 → ‖τ x - x ^ q‖ < 1 := by
+  obtain ⟨τ, hτσ, hτn⟩ := exists_padicComplex_algEquiv_extend σ
+  refine ⟨τ, hτσ, hτn, fun x hx => ?_⟩
+  -- approximate `x` by `y ∈ ℚ̄_p`
+  obtain ⟨y, hy⟩ : ∃ y : PadicAlgCl p, ‖x - y‖ < 1 := by
+    obtain ⟨y, hy⟩ :=
+      Metric.denseRange_iff.mp UniformSpace.Completion.denseRange_coe x 1 one_pos
+    exact ⟨y, by rwa [dist_eq_norm] at hy⟩
+  have hy1 : ‖(y : ℂ_[p])‖ ≤ 1 := by
+    calc ‖(y : ℂ_[p])‖ = ‖x + -(x - y)‖ := by rw [neg_sub, add_sub_cancel]
+      _ ≤ max ‖x‖ ‖-(x - y)‖ := IsUltrametricDist.norm_add_le_max _ _
+      _ ≤ 1 := max_le hx (by rw [norm_neg]; exact hy.le)
+  have h1 : ‖τ (x - y)‖ < 1 := by rwa [hτn]
+  have h2 : ‖τ y - (y : ℂ_[p]) ^ q‖ < 1 := by
+    rw [hτσ, PadicComplex.coe_eq, PadicComplex.coe_eq, ← map_pow, ← map_sub,
+      ← PadicComplex.coe_eq, PadicComplex.norm_extends]
+    exact hq y (by rwa [← PadicComplex.norm_extends])
+  have h3 : ‖(y : ℂ_[p]) ^ q - x ^ q‖ < 1 := by
+    rw [norm_sub_rev]
+    exact (norm_pow_sub_pow_le hx hy1 q).trans_lt hy
+  have hsplit : τ x - x ^ q = τ (x - y) + (τ y - (y : ℂ_[p]) ^ q) + ((y : ℂ_[p]) ^ q - x ^ q) := by
+    rw [map_sub]
+    abel
+  rw [hsplit]
+  refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ?_ h3)
+  exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt h1 h2)
+
 variable (p) in
 /-- **Frobenius lifts in `Aut(ℂ_p)`.** Let `K₀ ⊆ ℂ_p` be a finite extension of `ℚ_p`. There are
 an automorphism `σ` of `ℂ_p` over `K₀`, isometric for the norm of `ℂ_p`, and an integer `q ≥ 2`
@@ -235,32 +304,21 @@ theorem exists_padicComplex_frobeniusLift (K₀ : IntermediateField ℚ_[p] ℂ_
     refine FiniteDimensional.of_injective f fun a b h => Subtype.ext (ι.injective ?_)
     exact congrArg Subtype.val h
   obtain ⟨σ, hσK, q, hq2, hq⟩ := exists_padicAlgCl_frobeniusLift p K₁
-  obtain ⟨τ, hτσ, hτn⟩ := exists_padicComplex_algEquiv_extend σ
-  refine ⟨τ, fun x hx => ?_, hτn, q, hq2, fun x hx => ?_⟩
-  · obtain ⟨y, rfl⟩ := hK₀ x hx
-    rw [hτσ, hσK y hx]
-  -- approximate `x` by `y ∈ ℚ̄_p`
-  obtain ⟨y, hy⟩ : ∃ y : PadicAlgCl p, ‖x - y‖ < 1 := by
-    obtain ⟨y, hy⟩ :=
-      Metric.denseRange_iff.mp UniformSpace.Completion.denseRange_coe x 1 one_pos
-    exact ⟨y, by rwa [dist_eq_norm] at hy⟩
-  have hy1 : ‖(y : ℂ_[p])‖ ≤ 1 := by
-    calc ‖(y : ℂ_[p])‖ = ‖x + -(x - y)‖ := by rw [neg_sub, add_sub_cancel]
-      _ ≤ max ‖x‖ ‖-(x - y)‖ := IsUltrametricDist.norm_add_le_max _ _
-      _ ≤ 1 := max_le hx (by rw [norm_neg]; exact hy.le)
-  have h1 : ‖τ (x - y)‖ < 1 := by rwa [hτn]
-  have h2 : ‖τ y - (y : ℂ_[p]) ^ q‖ < 1 := by
-    rw [hτσ, PadicComplex.coe_eq, PadicComplex.coe_eq, ← map_pow, ← map_sub,
-      ← PadicComplex.coe_eq, PadicComplex.norm_extends]
-    exact hq y (by rwa [← PadicComplex.norm_extends])
-  have h3 : ‖(y : ℂ_[p]) ^ q - x ^ q‖ < 1 := by
-    rw [norm_sub_rev]
-    exact (norm_pow_sub_pow_le hx hy1 q).trans_lt hy
-  have hsplit : τ x - x ^ q = τ (x - y) + (τ y - (y : ℂ_[p]) ^ q) + ((y : ℂ_[p]) ^ q - x ^ q) := by
-    rw [map_sub]
-    abel
-  rw [hsplit]
-  refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ?_ h3)
-  exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt h1 h2)
+  obtain ⟨τ, hτσ, hτn, hτq⟩ := exists_padicComplex_frobeniusLift_of_algCl σ q hq
+  refine ⟨τ, fun x hx => ?_, hτn, q, hq2, hτq⟩
+  obtain ⟨y, rfl⟩ := hK₀ x hx
+  rw [hτσ, hσK y hx]
+
+variable (p) in
+/-- Over `ℚ_p`, a Frobenius lift on `ℂ_p` can act on its residue field by the `p`-th power
+(draft §2, proof of Lemma 2.5, `intnorms.tex` l.385–392). -/
+theorem exists_padicComplex_p_frobeniusLift :
+    ∃ σ : ℂ_[p] ≃ₐ[ℚ_[p]] ℂ_[p], (∀ x, ‖σ x‖ = ‖x‖) ∧
+      ∀ x : ℂ_[p], ‖x‖ ≤ 1 → ‖σ x - x ^ p‖ < 1 := by
+  obtain ⟨σ, -, q, -, hqp, hq⟩ :=
+    exists_padicAlgCl_frobeniusLift_aux p (⊥ : IntermediateField ℚ_[p] (PadicAlgCl p))
+  rw [hqp rfl] at hq
+  obtain ⟨τ, -, hτn, hτq⟩ := exists_padicComplex_frobeniusLift_of_algCl σ p hq
+  exact ⟨τ, hτn, hτq⟩
 
 end SectionConjecture.Standard
