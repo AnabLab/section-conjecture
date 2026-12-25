@@ -12,6 +12,39 @@ import SectionConjecture.Standard.ValuationConjugate
 
 /-!
 # The inertia field is unramified
+
+Let `Ω` be an algebraic closure of a field `k`, `W` a valuation subring of `Ω` such that `W ∩ k`
+is a discrete valuation ring, and `T` the inertia field of `W`: the elements of the separable
+closure `K^s` of `k` in `Ω` fixed by the inertia group of `W`. Then `W ∩ T` is a discrete
+valuation ring, and a uniformizer of `W ∩ k` is one of `W ∩ T` (`isDiscreteValuationRing_comap`).
+This proves `Standard.isDiscreteValuationRing_inertiaField` (`Standard/InertiaFieldRing.lean`).
+
+The proof reduces to finite Galois extensions, where it is a counting argument that needs no
+hypothesis on the residue fields.
+
+* `ramificationIdx_under_eq_one`: let `B / A` be a finite flat extension of domains with Galois
+  group `G`, `P` a prime of `B` over a maximal ideal `p` of `A`, `I` its inertia group and `C`
+  a ring with `B / C` flat and Galois with group `I`. Then `P ∩ C` is unramified over `A`.
+  Write `e, f` for the ramification index and inertia degree of `P` over `p`, `e', f'` for those
+  of `P` over `P ∩ C`, `e_C, f_C` for those of `P ∩ C` over `p`, and `s` for the order of
+  `Aut(κ(P) / κ(p))`. The fundamental identity and `D / I ≅ Aut(κ(P) / κ(p))`, for the
+  stabilizer `D` of `P`, give `e f = |D| = |I| s`. Since `P` is the only prime of `B` over
+  `P ∩ C`, also `|I| = e' f'`. The group `I` acts trivially on `κ(P)` and maps onto
+  `Aut(κ(P) / κ(P ∩ C))`, so `Aut(κ(P) / κ(p))` embeds into the `κ(p)`-embeddings of
+  `κ(P ∩ C)` into `κ(P)`, and `s ≤ f_C`. With `e = e_C e'` and `f = f_C f'` this gives
+  `e_C f_C e' f' = e' f' s ≤ e' f' f_C`, hence `e_C = 1`.
+* `exists_valuation_eq_zpow`: for `L / k` finite Galois and `w` a valuation subring of `L` over
+  the discrete valuation ring `A = w ∩ k`, apply this to the integral closure `B` of `A` in `L`,
+  the centre `P` of `w` on `B` and `C = B^I`, the integral closure of `A` in the fixed field of
+  `I`. An element of `L` fixed by the elements of `Gal(L / k)` that preserve `w` and act
+  trivially on its residue field is fixed by `I`, so its valuation is a power of that of a
+  uniformizer of `A`.
+* `exists_mem_inertiaSubgroup_restrict_eq`: an element of the inertia group of `W ∩ M`, for
+  `M ⊆ K^s` finite Galois over `k`, is the restriction of an element of the inertia group of
+  `W`. Lift it to `K^s`, move it into the decomposition group (`exists_smul_eq_of_comap_eq`) and
+  correct its action on the residue field (`exists_galois_residue_eq`); then extend it to `Ω`.
+  Since `Ω / K^s` is purely inseparable, an automorphism of `Ω` that is inertial on `K^s` is
+  inertial on `Ω` (`mem_inertiaSubgroup_map_of_separableClosure`).
 -/
 
 namespace SectionConjecture.Standard.InertiaFieldUnramified
@@ -29,6 +62,11 @@ variable {A B C : Type*} [CommRing A] [CommRing B] [CommRing C] [IsDomain A] [Is
   [IsGaloisGroup (P.inertia G) C B]
 
 include p G in
+/-- **The inertia field of a finite Galois extension is unramified.** Let `B / A` be a finite
+flat extension of domains with Galois group `G`, `P` a prime of `B` over a maximal ideal `p` of
+`A`, and `C` an `A`-algebra under `B` such that `B / C` is flat with Galois group the inertia
+group of `P`. Then `P ∩ C` is unramified over `A`. No separability of residue fields is
+assumed. -/
 theorem ramificationIdx_under_eq_one : (P.under C).ramificationIdx A = 1 := by
   classical
   set I := P.inertia G
@@ -178,6 +216,10 @@ variable {k L : Type*} [Field k] [Field L] [Algebra k L] [FiniteDimensional k L]
   [IsDiscreteValuationRing A]
 
 include hw in
+/-- Let `L / k` be finite Galois and `w` a valuation subring of `L` over the discrete valuation
+ring `A = w ∩ k`, with uniformizer `π`. If `x ≠ 0` is fixed by every element of `Gal(L / k)`
+that preserves `w` and acts trivially on its residue field, then `v_w(x)` is a power of
+`v_w(π)`. -/
 theorem exists_valuation_eq_zpow {x : L} (hx0 : x ≠ 0)
     (hx : ∀ σ : Gal(L/k), (∀ y, σ y ∈ w ↔ y ∈ w) → (∀ y ∈ w, w.valuation (σ y - y) < 1) →
       σ x = x)
@@ -290,8 +332,8 @@ theorem exists_valuation_eq_zpow {x : L} (hx0 : x ≠ 0)
     have h' := hmemI σ⁻¹ (inv_mem hσ) (σ y) h
     rwa [AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply] at h', hmemI σ hσ y⟩) (hsub σ hσ)
   -- clear the denominator of `x`
-  obtain ⟨a, ha0, hax⟩ :=
-    ((IsFractionRing.isAlgebraic_iff A k L).mpr (Algebra.IsAlgebraic.isAlgebraic x)).exists_integral_multiple
+  obtain ⟨a, ha0, hax⟩ := ((IsFractionRing.isAlgebraic_iff A k L).mpr
+    (Algebra.IsAlgebraic.isAlgebraic x)).exists_integral_multiple
   have hcC : (⟨a • x, hax⟩ : B) ∈ C := (hmemC _).mpr fun σ hσ ↦ by
     change σ (a • x) = a • x
     rw [Algebra.smul_def, map_mul, hfix σ hσ, IsScalarTower.algebraMap_apply A k L,
@@ -334,6 +376,7 @@ theorem exists_valuation_eq_zpow {x : L} (hx0 : x ≠ 0)
     mul_comm]
 
 include hw in
+/-- `exists_valuation_eq_zpow` in the form `x = u π^n` with `u` a unit of `w`. -/
 theorem exists_mem_mul_zpow {x : L} (hx0 : x ≠ 0)
     (hx : ∀ σ : Gal(L/k), (∀ y, σ y ∈ w ↔ y ∈ w) → (∀ y ∈ w, w.valuation (σ y - y) < 1) →
       σ x = x)
