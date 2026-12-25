@@ -13,16 +13,16 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Cohomology
 # Three consequences of Poitou–Tate duality for `G_{K,S}`, and the involution groups
 
 Let `K` be a number field, `S` a finite set of rational primes and `M` a finite discrete
-`G_{K,S}`-module of odd order divisible only by primes in `S`. This file states the three
-consequences of Poitou–Tate duality (Milne, *Arithmetic Duality Theorems*, I, Theorem 4.10) that
-the project uses:
+`G_{K,S}`-module of odd order divisible only by primes in `S`. The project uses three
+consequences of Poitou–Tate duality (Milne, *Arithmetic Duality Theorems*, I, Theorem 4.10), all in
+`Standard/PoitouTateGlobal.lean`, where they are deduced from the idèle class formation:
 * `H²(G_{K,S}, M)` is finite (`finite_continuousCohomology_two_galS`);
 * `Hⁿ(G_{K,S}, M) = 0` for `n ≥ 3` (`subsingleton_continuousCohomology_galS_of_three_le`);
 * a family of local classes in degree one that is orthogonal, for the sum of the local cup
   product pairings, to the localizations of all global classes of the Cartier dual, is the
   localization of a global class: one half of the exactness of the Poitou–Tate sequence at `P¹`
-  (`exists_poitouTate_exact_one`, in `Standard/PoitouTateGlobal.lean`, where it is deduced from
-  the idèle class formation).
+  (`exists_poitouTate_exact_one`).
+This file has the notation and the local objects they are stated with.
 Only modules of odd order occur in Theorem 5.1: they are `p`-primary for an odd prime `p`. For
 them the archimedean places contribute nothing.
 
@@ -240,52 +240,6 @@ pp. 58–62), from the sequence of `Ext_{G_S}(M^D, -)` groups of
 The letters are those of the plan on issue #1768, where the pieces are stated and claimed. The
 three statements are not to be proved directly: each docstring names the pieces it follows from.
 -/
-
-/-- **Standard result.** Let `K` be a number field, `S` a finite set of rational primes and `M` a
-finite discrete `G_{K,S}`-module of odd order divisible only by primes in `S`. Then
-`H²(G_{K,S}, M)` is finite. (For `H⁰` and `H¹` this is proved:
-`finite_continuousCohomology_zero_of_finite` and `finite_continuousCohomology_one_galS` in
-`Standard/GlobalGaloisCohomology.lean`.)
-
-J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I,
-Corollary 4.15, p. 62. That corollary needs only that `#M` is a unit away from `S`; the order of
-`M` is assumed odd because the planned proof, below, uses the places above `S` only.
-
-Planned proof (from pieces A, B, C and D(0,2) above): the `Ext_{G_S}(M^D, -)` sequence contains
-`Ext¹(M^D, C_S) → Ext²(M^D, E_S) → Ext²(M^D, J_S)`, that is, `H¹(G_S, M^D)^* → H²(G_S, M) → P²`.
-The first group is finite as `H¹(G_S, M^D)` is (Hermite), and `P²` is finite by local duality.
-Searched Mathlib, TauCeti, openai/math and ClassFieldTheory: no dependency has Poitou–Tate
-duality for `G_S` or the finiteness of `H²(G_S, M)`. -/
-theorem finite_continuousCohomology_two_galS (S : Finset ℕ)
-    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
-    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
-    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M)) :
-    Finite HG[2, M] := by
-  sorry
-
-/-- **Standard result.** Let `K` be a number field, `S` a finite set of rational primes and `M` a
-finite discrete `G_{K,S}`-module of odd order divisible only by primes in `S`. Then
-`Hⁿ(G_{K,S}, M) = 0` for `n ≥ 3`: `cd_p G_{K,S} ≤ 2` for the odd primes `p ∈ S`.
-
-J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I,
-Theorem 4.10 (c), p. 57: for `n ≥ 3`, restriction maps `Hⁿ(G_S, M)` bijectively onto the product
-of the `Hⁿ(K_v, M)` over the real places `v`. Each of these is the cohomology of a group of
-order two in positive degree, so it is killed by `2` and by the odd order of `M`.
-
-Planned proof (from pieces A, B, C and D(0,2) above): in the `Ext_{G_S}(M^D, -)` sequence,
-`Ext³(M^D, E_S) = H³(G_S, M)` lies between `Ext²(M^D, J_S) → Ext²(M^D, C_S)`, that is,
-`P² → H⁰(G_S, M^D)^*`, and `Ext³(M^D, J_S) = P³ = 0`. That map is onto, by local duality and
-the injectivity of `H⁰(G_S, M^D) → ∏_v H⁰(K_v, M^D)`. For `n ≥ 4`, `Hⁿ(G_S, M)` lies between
-`Ext^{n-1}(M^D, C_S) = 0` and `P^n = 0`. Searched as for
-`finite_continuousCohomology_two_galS`; TauCeti's cohomological dimension results are for
-pro-`p` groups, not for `G_S`. -/
-theorem subsingleton_continuousCohomology_galS_of_three_le (S : Finset ℕ)
-    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
-    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
-    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M)) (n : ℕ)
-    (hn : 3 ≤ n) :
-    Subsingleton HG[n, M] := by
-  sorry
 
 end Sequence
 

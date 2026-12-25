@@ -1,5 +1,7 @@
 import SectionConjecture.Standard.IdeleClassFormation
 import SectionConjecture.Standard.PoitouTateLocal
+import SectionConjecture.Standard.GlobalGaloisCohomology
+import SectionConjecture.Standard.GlobalEulerProduct
 
 /-!
 # Poitou–Tate duality for `G_{K,S}` from the idèle class formation
@@ -14,6 +16,14 @@ sequence of `0 → E_S → J_S → C_S → 0`, using the class formation `(G_S, 
 (`Standard/IdeleClassFormation.lean`, `Standard/ClassFormation.lean`) and the order of
 `H²(K_v, μ_{#M})` (`Standard/PoitouTateLocal.lean`).
 
+It also proves, by the same `Ext` sequence, that `H²(G_{K,S}, M)` is finite
+(`finite_continuousCohomology_two_galS`), and states that `Hⁿ(G_{K,S}, M) = 0` for `n ≥ 3`
+(`subsingleton_continuousCohomology_galS_of_three_le`, an open goal, with the planned proof in its
+docstring). From these and Hermite's theorem, `Hⁿ(G_{K,S}, M)` is finite for all `n`
+(`finite_continuousCohomology_galS`), and vanishes for `n ≥ 3` and odd-order coefficients
+(`subsingleton_continuousCohomology_galS`).
+
+* `exists_completionSystem`: a full system of completions of `K` over the primes of `S`.
 * `exists_injective_torsionBy_addCircle`: `(1/n)ℤ/ℤ` embeds into `K̄ˣ`.
 * `nsmul_card_cartierDual_eq_zero`: `#M` kills `M^D`.
 -/
@@ -37,15 +47,10 @@ theorem injective_zmod_lift_of_addOrderOf {A : Type*} [AddCommGroup A] {n : ℕ}
   rw [ZMod.intCast_zmod_eq_zero_iff_dvd, ← ha]
   exact addOrderOf_dvd_iff_zsmul_eq_zero.mpr hk
 
-/-- For `n > 0`, the `n`-torsion of `ℚ/ℤ` embeds into `K̄ˣ`, for an algebraically closed field `K̄`
-of characteristic zero. -/
-theorem exists_injective_torsionBy_addCircle (Kb : Type) [Field Kb] [IsAlgClosed Kb] [CharZero Kb]
-    {n : ℕ} (hn : 0 < n) :
-    ∃ θ : AddSubgroup.torsionBy (AddCircle (1 : ℚ)) (n : ℤ) →+ Additive Kbˣ,
-      Function.Injective θ := by
+/-- For `n > 0`, the `n`-torsion of `ℚ/ℤ` is cyclic of order `n`. -/
+theorem nonempty_zmod_addEquiv_torsionBy_addCircle {n : ℕ} (hn : 0 < n) :
+    Nonempty (ZMod n ≃+ AddSubgroup.torsionBy (AddCircle (1 : ℚ)) (n : ℤ)) := by
   have : NeZero n := ⟨hn.ne'⟩
-  have : NeZero (n : Kb) := ⟨Nat.cast_ne_zero.mpr hn.ne'⟩
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot Kb n
   have ha : addOrderOf ((1 / n : ℚ) : AddCircle (1 : ℚ)) = n := AddCircle.addOrderOf_period_div hn
   have hf := injective_zmod_lift_of_addOrderOf _ ha
   set f := ZMod.lift n ⟨zmultiplesHom _ ((1 / n : ℚ) : AddCircle (1 : ℚ)), _⟩
@@ -63,9 +68,19 @@ theorem exists_injective_torsionBy_addCircle (Kb : Type) [Field Kb] [IsAlgClosed
     rw [zsmul_eq_mul, mul_one, nsmul_eq_mul] at hm
     rw [zsmul_eq_mul, hm]
     field_simp
-  let e : ZMod n ≃+ AddSubgroup.torsionBy (AddCircle (1 : ℚ)) (n : ℤ) :=
-    AddEquiv.ofBijective (f.codRestrict _ hfT) ⟨fun x y h ↦ hf (congrArg Subtype.val h),
-      fun u ↦ (hsurj u u.2).imp fun k hk ↦ Subtype.ext hk⟩
+  exact ⟨AddEquiv.ofBijective (f.codRestrict _ hfT) ⟨fun x y h ↦ hf (congrArg Subtype.val h),
+    fun u ↦ (hsurj u u.2).imp fun k hk ↦ Subtype.ext hk⟩⟩
+
+/-- For `n > 0`, the `n`-torsion of `ℚ/ℤ` embeds into `K̄ˣ`, for an algebraically closed field `K̄`
+of characteristic zero. -/
+theorem exists_injective_torsionBy_addCircle (Kb : Type) [Field Kb] [IsAlgClosed Kb] [CharZero Kb]
+    {n : ℕ} (hn : 0 < n) :
+    ∃ θ : AddSubgroup.torsionBy (AddCircle (1 : ℚ)) (n : ℤ) →+ Additive Kbˣ,
+      Function.Injective θ := by
+  have : NeZero n := ⟨hn.ne'⟩
+  have : NeZero (n : Kb) := ⟨Nat.cast_ne_zero.mpr hn.ne'⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_primitiveRoot Kb n
+  obtain ⟨e⟩ := nonempty_zmod_addEquiv_torsionBy_addCircle hn
   set b : Additive Kbˣ := Additive.ofMul (hζ.isUnit hn.ne').unit
   have hb : addOrderOf b = n := by
     rw [addOrderOf_ofMul_eq_orderOf, ← ((IsPrimitiveRoot.coe_units_iff).mp
@@ -78,6 +93,31 @@ theorem exists_injective_torsionBy_addCircle (Kb : Type) [Field Kb] [IsAlgClosed
 theorem card_nsmul_map_eq_zero {A B : Type*} [AddGroup A] [AddMonoid B] (f : A →+ B) (x : A) :
     Nat.card A • f x = 0 := by
   rw [← map_nsmul, card_nsmul_eq_zero', _root_.map_zero]
+
+/-- `Hom(F, ℚ/ℤ)` is finite for a finite group `F`. -/
+theorem finite_addMonoidHom_addCircle (F : Type*) [AddCommGroup F] [Finite F] :
+    Finite (F →+ AddCircle (1 : ℚ)) := by
+  have hn : 0 < Nat.card F := Nat.card_pos
+  obtain ⟨e⟩ := nonempty_zmod_addEquiv_torsionBy_addCircle hn
+  have : NeZero (Nat.card F) := ⟨hn.ne'⟩
+  have : Finite (AddSubgroup.torsionBy (AddCircle (1 : ℚ)) (Nat.card F : ℤ)) :=
+    Finite.of_equiv _ e.toEquiv
+  exact Finite.of_injective (fun (φ : F →+ AddCircle (1 : ℚ)) x ↦
+    (⟨φ x, AddSubgroup.torsionBy.nsmul_iff.mpr (card_nsmul_map_eq_zero φ x)⟩ :
+      AddSubgroup.torsionBy (AddCircle (1 : ℚ)) (Nat.card F : ℤ)))
+    fun φ ψ h ↦ AddMonoidHom.ext fun x ↦ congrArg Subtype.val (congrFun h x)
+
+/-- A group is finite if a homomorphism from it has finite target and its kernel lies in the
+image of a finite group. -/
+theorem finite_of_ker_le_range {A B C : Type*} [AddCommGroup A] [AddCommGroup B] [AddGroup C]
+    (g : C →+ A) (f : A →+ B) (h : ∀ a, f a = 0 → ∃ c, g c = a) (hB : Finite B)
+    (hC : Finite C) : Finite A := by
+  have hK : (f.ker : Set A).Finite :=
+    (Set.finite_range g).subset fun a ha ↦ h a (AddMonoidHom.mem_ker.mp ha)
+  have : Finite f.ker := hK.to_subtype
+  have : Finite (A ⧸ f.ker) :=
+    Finite.of_equiv _ (QuotientAddGroup.quotientKerEquivRange f).toEquiv.symm
+  exact Finite.of_equiv _ (AddSubgroup.addGroupEquivQuotientProdAddSubgroup (s := f.ker)).symm
 
 end Torsion
 
@@ -174,6 +214,57 @@ theorem nsmul_card_cartierDual_eq_zero (S : Finset ℕ) (M : Type) [AddCommGroup
   rw [InternalHom.toAddMonoidHom_nsmul, InternalHom.toAddMonoidHom_zero, AddMonoidHom.nsmul_apply,
     AddMonoidHom.zero_apply, ← _root_.map_nsmul, card_nsmul_eq_zero', _root_.map_zero]
 
+/-- `#M` kills the identity of `M^D`, as a discrete `G_{K,S}`-module. -/
+theorem nsmul_card_id_cartierDual (S : Finset ℕ)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M] :
+    Nat.card M • 𝟙 (DiscreteMod.of (GalS K Kb S) MD) = 0 := by
+  refine (ObjectProperty.ι _).map_injective ?_
+  rw [Functor.map_nsmul, Functor.map_zero, CategoryTheory.Functor.map_id]
+  ext x
+  exact nsmul_card_cartierDual_eq_zero K Kb S M x
+
+/-- `#M` kills `Extⁿ(Y, M^D)`. -/
+theorem nsmul_card_ext_cartierDual (S : Finset ℕ)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
+    {Y : DiscreteMod (GalS K Kb S)} {n : ℕ} (z : Ext Y (DiscreteMod.of (GalS K Kb S) MD) n) :
+    Nat.card M • z = 0 := by
+  rw [← Ext.comp_mk₀_id z, ← Ext.comp_nsmul', ← Ext.mk₀_nsmul', nsmul_card_id_cartierDual,
+    Ext.mk₀_zero, Ext.comp_zero]
+
+/-- The primes dividing `#M^D` divide `#M`, so they lie in `S` if those of `#M` do. -/
+theorem mem_of_prime_dvd_card_cartierDual (S : Finset ℕ)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) :
+    ∀ p : ℕ, p.Prime → p ∣ Nat.card MD → p ∈ S := fun p hp hpd ↦ by
+  have : Fact p.Prime := ⟨hp⟩
+  have h := exists_prime_addOrderOf_dvd_card' p hpd
+  exact hS p hp (h.choose_spec ▸ addOrderOf_dvd_of_nsmul_eq_zero
+    (nsmul_card_cartierDual_eq_zero K Kb S M h.choose))
+
+/-- A full system of completions of `K` over the primes of `S`: for each prime `p ∈ S`, fields
+`L_{p,i}` finite over `ℚ_p` with `ℚ_p ⊗_ℚ K → ∏ᵢ L_{p,i}` bijective (there is at least one), and
+embeddings `K̄ → L̄_{p,i}` over `K`. -/
+theorem exists_completionSystem (S : Finset ℕ) :
+    ∃ (I : S.filter Nat.Prime → Type) (_ : ∀ p, Fintype (I p)) (Lw : ∀ p, I p → Type)
+      (_ : ∀ p i, Field (Lw p i)) (_ : ∀ p i, CharZero (Lw p i)) (_ : ∀ p i, Algebra K (Lw p i))
+      (_ : ∀ (p : S.filter Nat.Prime) i, Algebra ℚ_[p] (Lw p i))
+      (_ : ∀ (p : S.filter Nat.Prime) i, FiniteDimensional ℚ_[p] (Lw p i)),
+      (∀ p : S.filter Nat.Prime, Function.Bijective (AlgHom.pi fun i ↦
+        Algebra.TensorProduct.productMap (algebraMap ℚ_[p] (Lw p i)).toRatAlgHom
+          (algebraMap K (Lw p i)).toRatAlgHom)) ∧
+      (∀ p, Nonempty (I p)) ∧ Nonempty (∀ p i, Kb →ₐ[K] AlgebraicClosure (Lw p i)) := by
+  choose I hI Lw hF hC hK hQ hfd hbij using
+    fun p : S.filter Nat.Prime ↦ exists_bijective_padicCompletionsMap (p : ℕ) K
+  refine ⟨I, hI, Lw, hF, hC, hK, hQ, hfd, hbij, fun p ↦ ?_, ⟨fun p i ↦ IsAlgClosed.lift⟩⟩
+  by_contra h
+  have : IsEmpty (I p) := not_nonempty_iff.mp h
+  have := sum_finrank_eq_finrank_of_bijective (hbij p)
+  rw [Finset.univ_eq_empty, Finset.sum_empty] at this
+  exact Module.finrank_pos.ne this
+
 set_option maxHeartbeats 400000 in
 /-- **Standard result.** Exactness of the Poitou–Tate sequence at `P¹`, in one direction, for a
 module of odd order. Let `K` be a number field, `S` a finite set of rational primes, `M` a finite
@@ -263,22 +354,7 @@ theorem exists_poitouTate_exact_one (S : Finset ℕ)
     fun p i ↦ hθ.comp fun a b h ↦ hlam p i (congrArg Subtype.val h), fun y hy ↦ ?_⟩
   let w := (hε.2 y).choose
   have hw : ε 1 w = y := (hε.2 y).choose_spec
-  -- `#M` kills `M^D`, hence `Ext¹(ℤ, M^D)`
-  have hnX : Nat.card M • 𝟙 (DiscreteMod.of (GalS K Kb S) MD) = 0 := by
-    refine (ObjectProperty.ι _).map_injective ?_
-    rw [Functor.map_nsmul, Functor.map_zero, CategoryTheory.Functor.map_id]
-    ext x
-    exact nsmul_card_cartierDual_eq_zero K Kb S M x
-  have hnz : ∀ z : Ext (DiscreteMod.trivialZ (GalS K Kb S)) (DiscreteMod.of (GalS K Kb S) MD) 1,
-      Nat.card M • z = 0 := by
-    intro z
-    rw [← Ext.comp_mk₀_id z, ← Ext.comp_nsmul', ← Ext.mk₀_nsmul', hnX, Ext.mk₀_zero,
-      Ext.comp_zero]
-  have hdvd : ∀ p : ℕ, p.Prime → p ∣ Nat.card MD → p ∈ S := fun p hp hpd ↦ by
-    have : Fact p.Prime := ⟨hp⟩
-    have h := exists_prime_addOrderOf_dvd_card' p hpd
-    exact hS p hp (h.choose_spec ▸ addOrderOf_dvd_of_nsmul_eq_zero
-      (nsmul_card_cartierDual_eq_zero K Kb S M h.choose))
+  have hdvd := mem_of_prime_dvd_card_cartierDual K Kb S M hS
   have hinj := (DiscreteMod.bijective_alphaMap_one (ideleClassesS K Kb S) inv MD
     (fun p hp hpd ↦ hinv p (hdvd p hp hpd) hp)
     (fun p hp hpd U hU m ↦ bijective_alphaMap_one_ideleClassesS K Kb S inv hinv p
@@ -289,7 +365,7 @@ theorem exists_poitouTate_exact_one (S : Finset ℕ)
     change DiscreteMod.invTop inv (z.comp (w.comp (Ext.mk₀ (cokernel.π (unitsToIdelesS K Kb S)))
       (add_zero 1)) rfl) = 0
     rw [← Ext.comp_assoc z w _ rfl (add_zero 1) rfl, hB (z.comp w rfl) ⟨Nat.card M, hodd, by
-      rw [← Ext.nsmul_comp', hnz, Ext.zero_comp]⟩]
+      rw [← Ext.nsmul_comp', nsmul_card_ext_cartierDual, Ext.zero_comp]⟩]
     simp_rw [hcup z w, hw]
     have h := hy (c.iso 1 MD z)
     simp only [AddMonoidHom.comp_apply, ← map_sum] at h
@@ -301,6 +377,175 @@ theorem exists_poitouTate_exact_one (S : Finset ℕ)
   exact ⟨η 1 u, fun p i ↦ (hloc 1 u p i).symm.trans ((congrArg (fun t ↦ ε 1 t p i) hu).trans
     (congrFun (congrFun hw p) i))⟩
 
+set_option maxHeartbeats 400000 in
+/-- **Standard result.** Let `K` be a number field, `S` a finite set of rational primes and `M` a
+finite discrete `G_{K,S}`-module of odd order divisible only by primes in `S`. Then
+`H²(G_{K,S}, M)` is finite. (For `H⁰` and `H¹` this is proved:
+`finite_continuousCohomology_zero_of_finite` and `finite_continuousCohomology_one_galS` in
+`Standard/GlobalGaloisCohomology.lean`.)
+
+J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I,
+Corollary 4.15, p. 62. That corollary needs only that `#M` is a unit away from `S`; the order of
+`M` is assumed odd because the planned proof, below, uses the places above `S` only.
+
+Proof. The `Ext_{G_S}(M^D, -)` sequence contains
+`Ext¹(M^D, C_S) → Ext²(M^D, E_S) → Ext²(M^D, J_S)`, that is, `H¹(G_S, M^D)^* → H²(G_S, M) → P²`.
+The first group embeds into `Hom(H¹(G_S, M^D), ℚ/ℤ)` by Tate–Nakayama for the class formation
+`(G_S, C_S)` (`DiscreteMod.bijective_alphaMap_one`), and `H¹(G_S, M^D)` is finite (Hermite,
+`finite_continuousCohomology_one_galS`). `P²` is finite by local duality
+(`bijective_cup_two_zero_and_card_h2_rootsOfUnity`), and `Ext²(M^D, J_S) = P²` by
+`exists_ext_dual_ideles_equiv`.
+Searched Mathlib, TauCeti, openai/math and ClassFieldTheory: no dependency has Poitou–Tate
+duality for `G_S` or the finiteness of `H²(G_S, M)`. -/
+theorem finite_continuousCohomology_two_galS (S : Finset ℕ)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M)) :
+    Finite HG[2, M] := by
+  obtain ⟨I, _, Lw, _, _, _, _, _, hL, -, ⟨ι⟩⟩ := exists_completionSystem K Kb S
+  obtain ⟨c⟩ := nonempty_extComparison (GalS K Kb S)
+  obtain ⟨inv, hinv, -, -, -⟩ := exists_isPClassFormation_ideleClassesS K Kb S I Lw hL ι c
+  choose η ε hC' using exists_ext_dual_ideles_equiv K Kb S M hS hodd I Lw hL ι c
+  have hdvd := mem_of_prime_dvd_card_cartierDual K Kb S M hS
+  -- `Ext²(M^D, J_S) = ∏_v H²(K_v, M)` is finite, by local duality
+  have hfinL : ∀ p i, Finite HL[2, p, i] := fun p i ↦ by
+    obtain ⟨hbij, hcard, -⟩ :=
+      bijective_cup_two_zero_and_card_h2_rootsOfUnity K Kb S M hS p (Lw p i) (ι p i)
+    have : Finite HMu[p, i] := Nat.finite_of_card_ne_zero (by rw [hcard]; exact Nat.card_pos.ne')
+    have : Finite (continuousCohomology 0 (TopRep.res
+        (decompHomS (ι p i) (S : Set ℕ) : Field.absoluteGaloisGroup (Lw p i) →* GalS K Kb S)
+        (ofDiscreteModule ℤ (GalS K Kb S) MD))) :=
+      @finite_continuousCohomology_zero_of_finite _ _ _ _ _ (inferInstanceAs (Finite MD))
+    exact @Finite.of_injective _ _ (DFunLike.finite _) _ hbij.1
+  have hJ : Finite (Ext (DiscreteMod.of (GalS K Kb S) MD) (idelesS K Kb S) 2) :=
+    Finite.of_injective _ hC'.2.1.1
+  -- `Ext¹(M^D, C_S)` embeds into `Hom(H¹(G_S, M^D), ℚ/ℤ)`, which is finite (Hermite)
+  have hCS : Finite (Ext (DiscreteMod.of (GalS K Kb S) MD) (ideleClassesS K Kb S) 1) := by
+    have : Finite HG[1, MD] := finite_continuousCohomology_one_galS K Kb S _
+      ⟨inferInstanceAs (Finite MD), inferInstanceAs (DiscreteTopology MD),
+        (continuous_smul : Continuous fun x : GalS K Kb S × MD ↦ x.1 • x.2)⟩
+    have : Finite (Ext (DiscreteMod.trivialZ (GalS K Kb S)) (DiscreteMod.of (GalS K Kb S) MD)
+        (2 - 1)) := Finite.of_equiv _ (c.iso 1 MD).toEquiv.symm
+    have := finite_addMonoidHom_addCircle (Ext (DiscreteMod.trivialZ (GalS K Kb S))
+      (DiscreteMod.of (GalS K Kb S) MD) (2 - 1))
+    exact Finite.of_injective _ (DiscreteMod.bijective_alphaMap_one (ideleClassesS K Kb S) inv MD
+      (fun p hp hpd ↦ hinv p (hdvd p hp hpd) hp)
+      (fun p hp hpd U hU m ↦ bijective_alphaMap_one_ideleClassesS K Kb S inv hinv p
+        (hdvd p hp hpd) hp U hU m)).1
+  -- `Ext¹(M^D, C_S) → Ext²(M^D, E_S) → Ext²(M^D, J_S)` is exact
+  have hE : Finite (Ext (DiscreteMod.of (GalS K Kb S) MD) (unitsS K Kb S) 2) :=
+    finite_of_ker_le_range
+      ((shortExact_ideleClassesS K Kb S).extClass.postcomp (DiscreteMod.of (GalS K Kb S) MD)
+        (show 1 + 1 = 2 from rfl))
+      ((Ext.mk₀ (ideleShortComplexS K Kb S).f).postcomp (DiscreteMod.of (GalS K Kb S) MD)
+        (add_zero 2))
+      (fun a ha ↦ Ext.covariant_sequence_exact₁ _ (shortExact_ideleClassesS K Kb S) a ha rfl)
+      hJ hCS
+  exact Finite.of_equiv _ (η 2).toEquiv
+
+/-- **Standard result.** Let `K` be a number field, `S` a finite set of rational primes and `M` a
+finite discrete `G_{K,S}`-module of odd order divisible only by primes in `S`. Then
+`Hⁿ(G_{K,S}, M) = 0` for `n ≥ 3`: `cd_p G_{K,S} ≤ 2` for the odd primes `p ∈ S`.
+
+J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I,
+Theorem 4.10 (c), p. 57: for `n ≥ 3`, restriction maps `Hⁿ(G_S, M)` bijectively onto the product
+of the `Hⁿ(K_v, M)` over the real places `v`. Each of these is the cohomology of a group of
+order two in positive degree, so it is killed by `2` and by the odd order of `M`.
+
+Planned proof (from pieces A, B, C and D(0,2), whose statements are in
+`Standard/ClassFormation.lean`, `Standard/IdeleClassFormation.lean` and
+`Standard/PoitouTateLocal.lean`): in the `Ext_{G_S}(M^D, -)` sequence, `Ext³(M^D, E_S) = H³(G_S, M)`
+lies between `Ext²(M^D, J_S) → Ext²(M^D, C_S)`, that is, `P² → H⁰(G_S, M^D)^*`, and `Ext³(M^D, J_S)
+= P³ = 0`. That map is onto: by Tate–Nakayama
+(`DiscreteMod.bijective_alphaMap_two_and_subsingleton_ext`) a class of `Ext²(M^D, C_S)` is given by
+a functional on `H⁰(G_S, M^D)`; it extends, `ℚ/ℤ` being divisible, along the injective restriction
+to one place `v₀` over a prime dividing `#M`, and the extension is a cup product with a class of
+`H²(K_{v₀}, M)` by local duality; by the sum formula for the invariants and the cup product formula
+(`exists_isPClassFormation_ideleClassesS`, `exists_ext_dual_ideles_equiv`) that class, put at `v₀`
+and zero elsewhere, maps to the given one. For `n ≥ 4`, `Hⁿ(G_S, M)` lies between `Ext^{n-1}(M^D,
+C_S) = 0` and `P^n = 0`. Searched as for `finite_continuousCohomology_two_galS`; TauCeti's
+cohomological dimension results are for pro-`p` groups, not for `G_S`. -/
+theorem subsingleton_continuousCohomology_galS_of_three_le (S : Finset ℕ)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M)) (n : ℕ)
+    (hn : 3 ≤ n) :
+    Subsingleton HG[n, M] := by
+  sorry
+
 end Chase
+
+section AllDegrees
+
+variable (K : Type) [Field K] [NumberField K] (Kb : Type) [Field Kb] [Algebra K Kb]
+  [IsAlgClosure K Kb] [CharZero Kb]
+
+open TauCeti TauCeti.ContCohomology
+
+attribute [local instance] TopRep.distribMulAction
+
+/-- **Standard result.** Let `K` be a number field and `S` a finite set of rational primes. If
+`M` is a finite discrete `G_{K,S}`-module of odd order divisible only by primes in `S`, then
+`H^n(G_{K,S}, M)` is finite for every `n`. J. S. Milne, *Arithmetic Duality Theorems*,
+2nd ed., BookSurge, 2006, Chapter I, Corollary 4.15 (p. 62), for the set of places of `K` above
+`S` and the archimedean places. Degree `0` is `finite_continuousCohomology_zero_of_finite`,
+degree `1` is `finite_continuousCohomology_one_galS` (Hermite), degree `2` is
+`finite_continuousCohomology_two_galS`, and the higher degrees vanish
+(`subsingleton_continuousCohomology_galS_of_three_le`). -/
+theorem finite_continuousCohomology_galS (S : Finset ℕ) (M : TopRep.{0} ℤ (GalS K Kb S))
+    (hM : IsFiniteDiscreteRep M) (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S)
+    (hodd : Odd (Nat.card M)) (n : ℕ) :
+    Finite (continuousCohomology n M) := by
+  let : Finite M.V := hM.finite
+  let : DiscreteTopology M.V := hM.discrete
+  let : ContinuousSMul (GalS K Kb S) M.V := ⟨hM.continuous_action⟩
+  match n with
+  | 0 =>
+    have : Finite M := hM.finite
+    exact finite_continuousCohomology_zero_of_finite M
+  | 1 => exact finite_continuousCohomology_one_galS K Kb S M hM
+  | 2 =>
+    have := finite_continuousCohomology_two_galS K Kb S M.V hS hodd
+    exact Finite.of_surjective _ (ofDiscreteModuleRestrictScalarsIntEquiv M 2).surjective
+  | n + 3 =>
+    have := subsingleton_continuousCohomology_galS_of_three_le K Kb S M.V hS hodd (n + 3)
+      (Nat.le_add_left 3 n)
+    have : Subsingleton (continuousCohomology (n + 3) M) :=
+      (ofDiscreteModuleRestrictScalarsIntEquiv M (n + 3)).symm.injective.subsingleton
+    exact Finite.of_subsingleton
+
+/-- **Standard result.** Let `K` be a number field and `S` a set of rational primes. If `M` is a
+finite discrete `G_{K,S}`-module of odd order divisible only by primes in `S`, then
+`H^n(G_{K,S}, M)` vanishes for `n ≥ 3`. So `cd_p G_{K,S} ≤ 2` for odd `p ∈ S`. J. S. Milne,
+*Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I, Theorem 4.10 (c) (p. 57):
+for `n ≥ 3`, restriction is a bijection from `H^n(G_{K,S}, M)` onto the product of the groups
+`H^n(K_v, M)` over the real places `v`. Each of these is the cohomology of a group of order `2`
+in positive degree, so it is killed by `2` and by the odd order of `M`. For finite `S` this is
+`subsingleton_continuousCohomology_galS_of_three_le`. In general, every class comes from a finite
+quotient of `G_{K,S}` (`exists_openNormalSubgroup_eq_zero_of_factor_through`), which factors
+through `G_{K,T}` for a finite `T ⊆ S` containing the prime factors of `#M`
+(`exists_galS_factor`). -/
+theorem subsingleton_continuousCohomology_galS (S : Set ℕ) (M : TopRep.{0} ℤ (GalS K Kb S))
+    (hM : IsFiniteDiscreteRep M) (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S)
+    (hodd : Odd (Nat.card M)) {n : ℕ} (hn : 3 ≤ n) :
+    Subsingleton (continuousCohomology n M) := by
+  let : Finite M.V := hM.finite
+  let : DiscreteTopology M.V := hM.discrete
+  let : ContinuousSMul (GalS K Kb S) M.V := ⟨hM.continuous_action⟩
+  suffices Subsingleton (continuousCohomology n (ofDiscreteModule ℤ (GalS K Kb S) M.V)) from
+    (ofDiscreteModuleRestrictScalarsIntEquiv M n).symm.injective.subsingleton
+  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
+  obtain ⟨U, hU⟩ := exists_openNormalSubgroup_eq_zero_of_factor_through n x
+  have hs : ((Nat.card M).primeFactors : Set ℕ) ⊆ S := by
+    intro q hq
+    exact hS q (Nat.mem_primeFactors.mp hq).1 (Nat.mem_primeFactors.mp hq).2.1
+  obtain ⟨T, _, hT, φ, ψ, hφ⟩ := exists_galS_factor S _ hs U
+  refine hU (GalS K Kb T) φ ψ hφ ?_
+  intro A _ _ _ _ _ _ hd
+  have hA (q : ℕ) (hq : q.Prime) (hdq : q ∣ Nat.card A) : q ∈ T :=
+    hT (Nat.mem_primeFactors.mpr ⟨hq, hdq.trans hd, Nat.card_pos.ne'⟩)
+  exact subsingleton_continuousCohomology_galS_of_three_le K Kb T A hA (hodd.of_dvd_nat hd) n hn
+
+end AllDegrees
 
 end SectionConjecture.Standard
