@@ -4,6 +4,7 @@ import SectionConjecture.Standard.ProperOfSpecialFibre
 import SectionConjecture.Standard.RelativePicZero
 import SectionConjecture.Foundations.DeckAction
 import SectionConjecture.AbelianVarieties.GoodReductionHom
+import OAI.ArithmeticGeometry.Models.SpreadingOut.ProperProducts
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
 
 /-!
@@ -129,7 +130,28 @@ for `Standard.isProper_of_isProper_specialFibre`. -/
 theorem isProper_of_sum_eq_id {κ : Type} [Field κ] {V : Type} [Fintype V] {D : AGp (Sp κ)}
     {Dv : V → AGp (Sp κ)} (φ : ∀ v, D ⟶ Dv v) (ψ : ∀ v, Dv v ⟶ D)
     (h : ∑ v, φ v ≫ ψ v = 𝟙 D) (hp : ∀ v, IsProper (Dv v).alg.π) : IsProper D.alg.π := by
-  sorry
+  classical
+  open OAI.ArithmeticGeometry.Models.SpreadingOut.ProperProducts.Construction in
+  let M := (proper_family_has_product (fun v => (Dv v).over) hp).some
+  let f : D.over ⟶ M.obj := M.lift D.over fun v => (φ v).asOver
+  let g : M.obj ⟶ D.over := ∏ v, (M.projection v ≫ (ψ v).asOver)
+  have hfg : f ≫ g = 𝟙 _ := by
+    rw [SectionConjecture.Standard.comp_finsetProd_monObj]
+    simp only [f, M.lift_projection_assoc, ← asOver_comp]
+    rw [← asOver_sum, h, asOver_id]
+  have hfg' : f.left ≫ g.left = 𝟙 _ := by rw [← Over.comp_left, hfg, Over.id_left]
+  have := M.proper
+  have : IsSeparated (g.left ≫ D.over.hom) := by
+    rw [Over.w g]
+    infer_instance
+  have : IsSeparated g.left := IsSeparated.of_comp g.left D.over.hom
+  have : IsClosedImmersion (f.left ≫ g.left) := by
+    rw [hfg']
+    infer_instance
+  have : IsClosedImmersion f.left := IsClosedImmersion.of_comp f.left g.left
+  change IsProper D.over.hom
+  rw [← Over.w f]
+  infer_instance
 
 end OAI.NumberTheory.Transcendence.AGp
 
