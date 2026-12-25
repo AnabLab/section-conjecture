@@ -356,7 +356,8 @@ theorem exists_residueDisks_kummer {F : Type} [Field F] [Algebra ℂ_[p] F]
 function field over `κ = 𝔽̄_p`. Let `f ∈ F^×` have `|f|_Y = 1`, with `f̄ ∈ F_0` not a `p`-th power,
 and let `F_D/F` have a power basis whose generator `u` satisfies `u^{p^N} = f`, of dimension
 `p^N`. Then `O_Y` has an extension `w_0` to `F_D` whose residue field is a function field over `κ`
-with the genus and the `p`-rank (`Standard.funFieldPRank`) of `F_0`.
+with the genus and the `p`-rank (`Standard.funFieldPRank`) of `F_0`. It is purely inseparable
+over `F_0`: `y^{p^N}` is the residue of an element of `O_Y` for every `y ∈ κ(w_0)`.
 
 Proof: `MonogenicValuation.Data.kummer` (D3.6, #918) gives the unique extension `w_0`, with
 residue field `F_0[X]/(X^{p^N} − f̄)`. Since `f̄` is not a `p`-th power and `[F_0 : F_0^p] = p`,
@@ -377,8 +378,10 @@ theorem exists_centralResidueCurve {F : Type} [Field F] [Algebra ℂ_[p] F]
     ∃ w₀ : OverInt p FD, w₀.1.comap (algebraMap F FD) = OY.1 ∧
       TauCeti.IsFunctionField (κ p) (ResidueField w₀.1) ∧
       TauCeti.genus (κ p) (ResidueField w₀.1) = TauCeti.genus (κ p) (ResidueField OY.1) ∧
-      ∀ h₀ : TauCeti.IsFunctionField (κ p) (ResidueField w₀.1),
-        Standard.funFieldPRank p h₀ = Standard.funFieldPRank p hF0 := by
+      (∀ h₀ : TauCeti.IsFunctionField (κ p) (ResidueField w₀.1),
+        Standard.funFieldPRank p h₀ = Standard.funFieldPRank p hF0) ∧
+      ∀ y : ResidueField w₀.1, ∃ a ∈ OY.1, ∃ h : algebraMap F FD a ∈ w₀.1,
+        y ^ p ^ N = residue w₀.1 ⟨algebraMap F FD a, h⟩ := by
   classical
   have : CharP (κ p) p := charP_κ p
   have : ExpChar (κ p) p := ExpChar.prime Fact.out
@@ -563,7 +566,14 @@ theorem exists_centralResidueCurve {F : Type} [Field F] [Algebra ℂ_[p] F]
     rw [htop, Algebra.top_toSubmodule] at hfg
     exact ⟨hfg⟩
   have hfun : TauCeti.IsFunctionField (κ p) (ResidueField w) := hF0.finite_extension
-  refine ⟨hfun, Curves.genus_eq_of_isFrobeniusTwist N h₁ h₂, fun h₀ => ?_⟩
+  -- `κ(w)` is purely inseparable over `F_0`
+  have hpi : ∀ y : ResidueField w, ∃ a ∈ OY.1, ∃ h : algebraMap F FD a ∈ w,
+      y ^ p ^ N = residue w ⟨algebraMap F FD a, h⟩ := by
+    intro y
+    obtain ⟨x, hx⟩ := h₁ y
+    obtain ⟨a, rfl⟩ := residue_surjective x
+    exact ⟨a, a.2, (integralMap hw a).2, by rw [← hx, halg]; rfl⟩
+  refine ⟨hfun, Curves.genus_eq_of_isFrobeniusTwist N h₁ h₂, fun h₀ => ?_, hpi⟩
   obtain ⟨e⟩ := Curves.nonempty_pic0_addEquiv_of_isFrobeniusTwist hF0 h₀ N h₁ h₂
   exact (Standard.tateCongr p e).finrank_eq
 
@@ -713,7 +723,7 @@ theorem exists_residueCurves_kummer {F : Type} [Field F] [Algebra ℂ_[p] F]
   have hgD := KummerGenus.genus_add_pow_eq_kummer p hF f hdiv pb hu hdim
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · -- `N = 0`: `F_D = F`, and `ws = {w₀}`
-    obtain ⟨w₀, hw₀Y, hw₀F, hw₀g, hw₀p⟩ :=
+    obtain ⟨w₀, hw₀Y, hw₀F, hw₀g, hw₀p, -⟩ :=
       exists_centralResidueCurve p OY hF0 (Or.inr rfl) f hfY hnp pb hu hdim
     refine ⟨{w₀}, fun w hw ↦ ?_, ?_, w₀, Finset.mem_singleton_self _, hw₀Y, hw₀p, ?_⟩
     · rw [Finset.mem_singleton.mp hw]
@@ -728,7 +738,7 @@ theorem exists_residueCurves_kummer {F : Type} [Field F] [Algebra ℂ_[p] F]
   have hp2 : p ≠ 2 := by
     rintro rfl
     omega
-  obtain ⟨w₀, hw₀Y, hw₀F, hw₀g, hw₀p⟩ :=
+  obtain ⟨w₀, hw₀Y, hw₀F, hw₀g, hw₀p, -⟩ :=
     exists_centralResidueCurve p OY hF0 (Or.inl hp2) f hfY hnp pb hu hdim
   have hdeg : Module.finrank F FD = p ^ N := by rw [pb.finrank, hdim]
   have hS : ∀ i, ∃ S : Finset (OverInt p FD),

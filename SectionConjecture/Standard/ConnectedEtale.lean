@@ -27,11 +27,11 @@ l.15–21: the connected–étale sequence of `𝒜[p^∞]` gives `0 → L → T
 * `pRank_le_dimNat`: `f ≤ g` when `p` is the residue characteristic (proved here, from
   `AV.card_torsion_geometric_le`: the geometric special fibre has at most `p ^ g` points of
   order `p`).
-* `SmoothProjCurve.HasGoodReduction.jacobian` reduces good reduction of the Jacobian to
-  good reduction of `Pic⁰` of the curve. A polarization gives an isogeny from `Pic⁰` to its
-  dual, which the Albanese property identifies with the chosen Jacobian. The relative
-  Picard theorem (`JacobianExistence.exists_good_picZero`) and the sufficiency direction of
-  Néron–Ogg–Shafarevich (`hasGoodReduction_of_inertia_fixes_torsion`) remain open.
+* `SmoothProjCurve.HasGoodReduction.jacobian`: the Jacobian of a curve with good reduction has
+  good reduction, because it is an Albanese variety of the curve over every extension with a
+  point (`SmoothProjCurve.GoodModel.hasGoodReduction_of_forall_isAlbanese`). That result rests
+  on the relative Jacobian of the good model (`SmoothProjCurve.GoodModel.exists_relativeJacobian`)
+  and on Néron–Ogg–Shafarevich (`hasGoodReduction_of_inertia_fixes_torsion`), which remain open.
 
 Searched Mathlib, TauCeti and openai/math. openai/math has `p`-divisible groups over fields
 (`OAI/AlgebraicGeometry/GroupSchemes/`) and the Néron extension property of homomorphisms of
@@ -182,12 +182,15 @@ theorem pRank_le_dimNat [CharP (IsLocalRing.ResidueField O) p] : 𝒜.pRank p �
 Jacobian with good reduction: for a smooth proper model `𝒳` with geometrically connected
 fibres, `Pic⁰_{𝒳/O}` is an abelian scheme whose generic fibre is the Jacobian.
 S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990, §9.4, Proposition 4 (and
-§9.3 for the representability of the relative Picard functor). -/
+§9.3 for the representability of the relative Picard functor).
+Proof: the Jacobian is an Albanese variety of the curve over every extension with a point
+(`SmoothProjCurve.isAlbanese_abelJacobi`), so
+`SmoothProjCurve.GoodModel.hasGoodReduction_of_forall_isAlbanese` applies. -/
 theorem _root_.SectionConjecture.SmoothProjCurve.HasGoodReduction.jacobian
     {X : SmoothProjCurve k} [IsDiscreteValuationRing O] (h : X.HasGoodReduction O) :
     X.jacobian.HasGoodReduction O := by
   obtain ⟨𝒳⟩ := h
-  obtain ⟨C, hC, hgood, hpic⟩ := JacobianExistence.exists_good_picZero 𝒳
-  exact JacobianExistence.hasGoodReduction_jacobian_of_picZero hC hgood hpic
+  exact 𝒳.hasGoodReduction_of_forall_isAlbanese (J := X.jacobian.toTC)
+    fun L _ _ x ↦ ⟨_, X.isAlbanese_abelJacobi L x⟩
 
 end SectionConjecture.Standard
