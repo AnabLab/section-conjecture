@@ -1,4 +1,4 @@
-Make a hundred and two TauCeti files compile with our Mathlib version.
+Make a hundred and seven TauCeti files compile with our Mathlib version.
 
 TauCeti at our pin expects a slightly different Mathlib. Mostly names differ:
 
@@ -49,7 +49,10 @@ the pro-`p` groups and the completed group algebra, `Profinite/ProP` and
 `Profinite/CompletedGroupAlgebra`, the other twenty-six (#605). The tangent space at an
 augmentation point, `TangentSpace/Affine` and `Dimension`, needs two (#640, by Riccardo Brasca).
 Demushkin groups, `Profinite/Demushkin/CupForm` and `CohomologicalDimension`, need
-`LinearAlgebra/BilinearForm/Isometry` (#1292).
+`LinearAlgebra/BilinearForm/Isometry` (#1292), and their duality with twisted coefficients and
+normal forms, `Demushkin/Duality/Twisted` and `NormalForm/Character`, need five more: two of
+`NormalForm`, `Demushkin/QInvariant`, `Free/ElementaryAutomorphism` and
+`Presentation/Abelianization`.
 The Brauer group of a local field and its invariant, `ClassFieldTheory/Brauer/MaximalUnramified`,
 and `GaloisCohomology/BrauerTorsion` need the other nine (#699).
 The finiteness of the Galois cohomology of local fields, `ClassFieldTheory/FiniteCohomology`,
@@ -1792,3 +1795,121 @@ If you change a file that the cache already holds in compiled form, change the k
          OpenNormalSubgroup.mem_comap]
        refine ⟨fun h x hx => ?_, fun h _ hg => h hg⟩
        obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective N x
+--- a/TauCeti/Topology/Algebra/Group/Profinite/Demushkin/NormalForm/Existence.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/Demushkin/NormalForm/Existence.lean
+@@ -219,7 +219,7 @@
+     (MonoidHom.isClosed_range_of_continuous χ.continuous) ?_ (zpowers_le.mpr ⟨_, h₀⟩)
+   rintro _ ⟨i, rfl⟩
+   obtain rfl := Subsingleton.elim i 0
+-  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, ← presentedProPGen_val,
++  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe, ← presentedProPGen_val,
+     Fin.val_zero, h₀]
+   exact le_topologicalClosure _ (mem_zpowers _)
+ 
+--- a/TauCeti/Topology/Algebra/Group/Profinite/Demushkin/NormalForm/Orientation.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/Demushkin/NormalForm/Orientation.lean
+@@ -160,7 +160,7 @@
+     (MonoidHom.isClosed_range_of_continuous (orientationNeTwo q n u hu).continuous) ?_
+     (Subgroup.zpowers_le.mpr ⟨_, orientationNeTwo_presentedProPGen_one q n u hu hn⟩)
+   rintro _ ⟨i, rfl⟩
+-  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, orientationNeTwo_of]
++  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe, orientationNeTwo_of]
+   split_ifs
+   · exact Subgroup.le_topologicalClosure _ (Subgroup.mem_zpowers u)
+   · exact one_mem _
+@@ -251,7 +251,7 @@
+         ⟨_, orientationTwoOdd_presentedProPGen_zero f n u (by omega)⟩)
+       (Subgroup.zpowers_le.mpr ⟨_, orientationTwoOdd_presentedProPGen_two f n u hn⟩))
+   rintro _ ⟨i, rfl⟩
+-  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, orientationTwoOdd_of]
++  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe, orientationTwoOdd_of]
+   split_ifs
+   · exact Subgroup.le_topologicalClosure _ (Subgroup.mem_sup_left (Subgroup.mem_zpowers _))
+   · exact Subgroup.le_topologicalClosure _ (Subgroup.mem_sup_right (Subgroup.mem_zpowers _))
+@@ -328,7 +328,7 @@
+     (MonoidHom.isClosed_range_of_continuous (orientationTwoOddTop n).continuous) ?_
+     (Subgroup.zpowers_le.mpr ⟨_, orientationTwoOddTop_presentedProPGen_zero n hn⟩)
+   rintro _ ⟨i, rfl⟩
+-  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, orientationTwoOddTop_of]
++  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe, orientationTwoOddTop_of]
+   split_ifs
+   · exact Subgroup.le_topologicalClosure _ (Subgroup.mem_zpowers _)
+   · exact one_mem _
+@@ -396,7 +396,7 @@
+       (Subgroup.zpowers_le.mpr
+         ⟨_, orientationTwoEven_presentedProPGen_three a f n v u hn⟩))
+   rintro _ ⟨i, rfl⟩
+-  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, orientationTwoEven_of]
++  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe, orientationTwoEven_of]
+   split_ifs
+   · exact Subgroup.le_topologicalClosure _ (Subgroup.mem_sup_left (Subgroup.mem_zpowers _))
+   · exact Subgroup.le_topologicalClosure _ (Subgroup.mem_sup_right (Subgroup.mem_zpowers _))
+@@ -475,7 +475,7 @@
+     (MonoidHom.isClosed_range_of_continuous (orientationTwoEven a f n v u).continuous) ?_
+     (Subgroup.zpowers_le.mpr ⟨_, orientationTwoEven_presentedProPGen_one a f n v u hn⟩)
+   rintro _ ⟨i, rfl⟩
+-  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, orientationTwoEven_of]
++  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe, orientationTwoEven_of]
+   split_ifs
+   · exact Subgroup.le_topologicalClosure _ (Subgroup.mem_zpowers _)
+   · exact absurd i.isLt (by omega)
+@@ -587,7 +587,7 @@
+     (MonoidHom.isClosed_range_of_continuous (orientationTwoRankTwo a v).continuous) ?_
+     (Subgroup.zpowers_le.mpr ⟨_, orientationTwoRankTwo_presentedProPGen_one a v⟩)
+   rintro _ ⟨i, rfl⟩
+-  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, orientationTwoRankTwo_of]
++  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_coe, orientationTwoRankTwo_of]
+   split_ifs
+   · exact Subgroup.le_topologicalClosure _ (Subgroup.mem_zpowers _)
+   · exact one_mem _
+--- a/TauCeti/Topology/Algebra/Group/Profinite/Demushkin/QInvariant.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/Demushkin/QInvariant.lean
+@@ -11,7 +11,7 @@
+ public import TauCeti.Topology.Algebra.Group.Profinite.Demushkin.Basic
+ public import TauCeti.Topology.Algebra.Group.Profinite.Free.DegreeOneForm
+ public import TauCeti.Topology.Algebra.Group.Profinite.Presentation.Abelianization
+-import Mathlib.Topology.Algebra.Module.Equiv.Prod
++import Mathlib.Topology.Algebra.Module.Equiv
+ import TauCeti.NumberTheory.Padics.PadicIntegers
+ import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion
+ 
+--- a/TauCeti/Topology/Algebra/Group/Profinite/Free/ElementaryAutomorphism.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/Free/ElementaryAutomorphism.lean
+@@ -144,7 +144,7 @@
+           (Function.update of x' (of x' * (isProP_freeProP p X).padicPow (of x) b)) :
+             freeProP p X →* freeProP p X)
+         (lift _ _).continuous (of x) a
+-      rw [MonoidHom.coe_ofClass] at h
++      rw [MonoidHom.coe_coe] at h
+       rw [Function.update_self, Function.update_self, map_mul, lift_of, Function.update_self, h,
+         lift_of, Function.update_of_ne hx, mul_assoc, ← (isProP_freeProP p X).padicPow_add,
+         add_comm]
+@@ -288,7 +288,7 @@
+           (Function.update of x' ((isProP_freeProP p X).padicPow (of x') b)) :
+             freeProP p X →* freeProP p X)
+         (lift _ _).continuous (of x') a
+-      rw [MonoidHom.coe_ofClass] at h
++      rw [MonoidHom.coe_coe] at h
+       rw [Function.update_self, Function.update_self, h, lift_of, Function.update_self,
+         ← (isProP_freeProP p X).padicPow_mul, mul_comm]
+     · rw [Function.update_of_ne hx', Function.update_of_ne hx', lift_of, Function.update_of_ne hx']
+--- a/TauCeti/Topology/Algebra/Group/Profinite/Presentation/Abelianization.lean
++++ b/TauCeti/Topology/Algebra/Group/Profinite/Presentation/Abelianization.lean
+@@ -228,14 +228,14 @@
+       refine Subgroup.topologicalClosure_minimal _ (Subgroup.normalClosure_le_normal ?_) ?_
+       · rw [Set.singleton_subset_iff, SetLike.mem_coe, Subgroup.mem_comap, MonoidHom.mem_range]
+         exact ⟨ofAdd 1, by
+-          rw [MonoidHom.coe_ofClass, hF.padicPowHom_ofAdd_one, QuotientGroup.mk'_apply, hρ]⟩
+-      · rw [Subgroup.coe_comap, MonoidHom.coe_range, MonoidHom.coe_ofClass]
++          rw [MonoidHom.coe_coe, hF.padicPowHom_ofAdd_one, QuotientGroup.mk'_apply, hρ]⟩
++      · rw [Subgroup.coe_comap, MonoidHom.coe_range, MonoidHom.coe_coe]
+         exact ((isCompact_range (hF.padicPowHom ρ).continuous).isClosed).preimage
+           continuous_quot_mk
+     obtain ⟨l, hl⟩ := MonoidHom.mem_range.mp (Subgroup.mem_comap.mp (hK hy))
+     refine Submodule.mem_span_singleton.mpr ⟨l.toAdd, ?_⟩
+     have h' := congrArg (freeProP.abelianizationEquiv p X) hyu
+-    rw [ContinuousMulEquiv.apply_symm_apply, ← hl, MonoidHom.coe_ofClass, hF.padicPowHom_apply,
++    rw [ContinuousMulEquiv.apply_symm_apply, ← hl, MonoidHom.coe_coe, hF.padicPowHom_apply,
+       hpow] at h'
+     exact ofAdd.injective h'
+   · intro hu

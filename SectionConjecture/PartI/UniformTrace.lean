@@ -7,7 +7,6 @@ import SectionConjecture.AbelianVarieties.PointTraceTower
 import SectionConjecture.AbelianVarieties.SpecialResidue
 import SectionConjecture.PartI.SplitNear
 import SectionConjecture.PartI.SplitNormFrobenius
-import SectionConjecture.Standard.FrobeniusBoundPRank
 
 /-!
 # Uniform divisibility of the group trace
@@ -56,6 +55,36 @@ theorem absoluteRamificationIndexLE_finrank (E : Type) [Field E] [Algebra ℚ_[p
 
 /-! ### `p`-rank zero -/
 
+open AlgebraicGeometry CategoryTheory in
+open scoped MonObj in
+/-- **A Frobenius bound forces `p`-rank zero** (`splitlocal.tex`, lines 197–199: "the dual
+Frobenius bound implies `p`-rank zero"; the kernel criterion of Lemma 2.2, `intnorms.tex`,
+lines 113–126). Let `X` be the fibre of the abelian scheme `G` at `j`, an abelian variety over an
+algebraically closed field `k` of characteristic `p`, and let `D ≥ 1`. Suppose that on the points
+over every `k`-algebra of characteristic `p`, the kernel of the `D`-th iterate of relative
+Frobenius lies in `X[p^(D-1)]`. Then `X(k)` has no point of order `p`, that is, `X` has `p`-rank
+zero. This is the converse of `exists_frobeniusBound_of_no_geometric_p_torsion`.
+
+Proof sketch. Suppose that `X` has `p`-rank `f > 0`. The `p`-rank is invariant under isogeny, and
+`Xᵛ` is isogenous to `X` (G. van der Geer and B. Moonen, *Abelian varieties*, (5.22)–(5.23)), so
+`Xᵛ[p^D](k) ≅ (ℤ/p^D)^f`. Over the perfect field `k`, `Xᵛ[p^D]` is the product of its connected
+part and its étale part `(ℤ/p^D)^f` (ibid., (4.45)). The Cartier dual of `Xᵛ[p^D]` is `X[p^D]`
+(ibid., (7.17); D. Mumford, *Abelian varieties*, §15, Theorem 1), so `μ_{p^D}^f` is a closed
+subgroup scheme of `X`. Relative Frobenius acts on `μ_{p^D}` by `ζ ↦ ζ^p`. So `F^D` kills the
+point `1 + t` of `μ_{p^D}` over `k[t]/(t^{p^D})`, while its `p^(D-1)`-multiple is
+`1 + t^{p^(D-1)} ≠ 1`, contradicting the hypothesis. openai/math identifies the Frobenius kernel
+with `μ_p^g` only for ordinary abelian schemes (`UnbundledOrdinaryFiber.lean`).
+
+This needs further decomposition. -/
+theorem eq_zero_of_nsmul_eq_zero_of_frobeniusBound {S : Type} [CommRing S]
+    (G : Over (Spec (.of S))) [GrpObj G] [IsCommMonObj G] [IsProper G.hom]
+    [GeometricallyConnected G.hom] [Smooth G.hom]
+    {k : Type} [Field k] [IsAlgClosed k] [CharP k p] (j : S →+* k) {D : ℕ} (hD : 1 ≤ D)
+    (h : ∀ (R : Type) [CommRing R] [CharP R p] (f : k →+* R) (x : GroupPoint G (f.comp j)),
+      pointFrobenius G p D (f.comp j) x = 0 → p ^ (D - 1) • x = 0)
+    (x : GroupPoint G j) (hx : p • x = 0) : x = 0 := by
+  sorry
+
 section PRank
 
 variable {k : Type} [Field k] {A : SAV.AbVar k} {O : ValuationSubring k} {𝒜 : A.GoodModel O}
@@ -70,7 +99,7 @@ theorem _root_.SAV.AbVar.GoodModel.FrobeniusBound.eq_zero_of_nsmul_eq_zero {D : 
     x = 0 := by
   have := (OAI.NumberTheory.Transcendence.Deep.aic_val W).residueField
   obtain ⟨ι, hι⟩ := exists_residueMap_factor hW
-  refine Standard.eq_zero_of_nsmul_eq_zero_of_frobeniusBound 𝒜.sch p (residueMap hW) hD
+  refine eq_zero_of_nsmul_eq_zero_of_frobeniusBound p 𝒜.sch (residueMap hW) hD
     (fun R _ _ f => ?_) x hx
   rw [← hι, ← RingHom.comp_assoc]
   exact h𝒜 R (f.comp ι)
