@@ -22,7 +22,7 @@ its finite map to `𝒳` and the product `f` of the conjugate maps `f_b : C_b �
 * `levelProj U s`: the map `Spec (LevelChartRing U s) → TowerSpace K F E`;
 * `levelMap`: the map `Spec (LevelChartRing U s) → B` given by points of `F_b` over the two
   charts `levelChart U b`, through `B(R) = F_b(E ⊗_ℚ R) = ∏_σ F_b(R)` (`Restriction.pointEquiv`,
-  `splitEquiv`).
+  `splitEquiv`), and `resCoord W σ`: the coordinates of `B(ℚ̄)` under the same identification.
 
 For `U` open, `finite_levelChartMap` gives a finite map of charts. We use this to prove two
 facts needed in Theorem 7.5.
@@ -605,6 +605,35 @@ private theorem finiteType_levelAlgebra (j : AlgebraicClosure ℚ →+* Kbar K F
   apply RingHom.finiteType_algebraMap.mp
   change ((algebraMap (Kbar K F) (LevelChartRing K F E U s)).comp j).FiniteType
   exact (RingHom.finiteType_algebraMap.mpr h).comp (RingHom.FiniteType.of_surjective j hj)
+
+/-- **The coordinates of a point of `B = (Res_{L/ℚ} F)_{ℚ̄}`** over a `ℚ̄`-algebra `R`, through
+`B(R) = F(L ⊗_ℚ R) = ∏_σ F(Twist σ R)`, the identification by which `levelPoint` is defined. -/
+def resPointEquiv {L : Type} [Field L] [NumberField L] {Fb : AbVar L} (W : Restriction ℚ L Fb)
+    (R : Type) [CommRing R] [Algebra (AlgebraicClosure ℚ) R] [Algebra ℚ R]
+    [IsScalarTower ℚ (AlgebraicClosure ℚ) R] :
+    (W.abVar.baseChange (AlgebraicClosure ℚ)).Point R ≃+
+      ∀ σ : L →ₐ[ℚ] AlgebraicClosure ℚ, Fb.Point (Twist σ R) :=
+  (baseChangePointEquiv W.abVar _).trans <| (W.pointEquiv _).trans <|
+    (Fb.mapEquiv (splitEquiv (k := ℚ) (Ω := AlgebraicClosure ℚ) _)).trans <|
+      piRingPointEquiv Fb fun σ ↦ Twist σ R
+
+/-- The coordinate `σ` of a `ℚ̄`-point of `B = (Res_{L/ℚ} F)_{ℚ̄}`: a point of `F` over `ℚ̄`, with
+`L` acting through `σ`. -/
+def resCoord {L : Type} [Field L] [NumberField L] {Fb : AbVar L} (W : Restriction ℚ L Fb)
+    (σ : L →ₐ[ℚ] AlgebraicClosure ℚ) :
+    (W.abVar.baseChange (AlgebraicClosure ℚ)).Point (AlgebraicClosure ℚ) →+
+      Fb.Point (Twist σ (AlgebraicClosure ℚ)) :=
+  (Pi.evalAddMonoidHom (fun σ ↦ Fb.Point (Twist σ (AlgebraicClosure ℚ))) σ).comp
+    (resPointEquiv W (AlgebraicClosure ℚ)).toAddMonoidHom
+
+/-- A `ℚ̄`-point of `B = (Res_{L/ℚ} F)_{ℚ̄}` all of whose coordinates vanish is zero. -/
+theorem eq_zero_of_resCoord_eq_zero {L : Type} [Field L] [NumberField L] {Fb : AbVar L}
+    (W : Restriction ℚ L Fb)
+    {z : (W.abVar.baseChange (AlgebraicClosure ℚ)).Point (AlgebraicClosure ℚ)}
+    (hz : ∀ σ, resCoord W σ z = 0) : z = 0 := by
+  apply (resPointEquiv W (AlgebraicClosure ℚ)).injective
+  rw [map_zero]
+  exact funext hz
 
 /-- **The images of the cover space have dimension at most `[E : ℚ]`** (draft Theorem 7.5,
 layerfinite.tex l.236–237: each image has dimension at most the number of coordinates). The ring
