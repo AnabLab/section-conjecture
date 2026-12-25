@@ -2,6 +2,7 @@ import SectionConjecture.Foundations.CurveNormalModel
 import SectionConjecture.Standard.CurveNormalModelUniqueness
 import SectionConjecture.Standard.CurveModel
 import SectionConjecture.Standard.NormalModelRealize
+import SectionConjecture.Standard.NormalModelReducedFibre
 import SectionConjecture.Standard.NormalModelContract
 import SectionConjecture.Standard.ReducedCurveNormalization
 import SectionConjecture.PartI.KummerGenus
@@ -162,10 +163,10 @@ theorem NormalModel.exists_contract [CharZero K] [IsDiscreteValuationRing O]
     (∏ ζ ∈ Finset.univ, I ζ)
     ((OAI.AlgebraicGeometry.IdealSheaf.isCartier_prod _ _).mpr fun ζ _ => hI ζ)
     fun ζ' h' hmem => by
-      obtain ⟨ζ, -, hζ⟩ := (mem_support_prod _ _ _).mp hmem
+      obtain ⟨ζ, -, hζ⟩ := (OAI.AlgebraicGeometry.IdealSheaf.mem_support_prod _ _ _).mp hmem
       exact hsupp ζ ζ' h' hζ
   have hchart' (y) : φ.base y ∈ PSpace.relChart (Spec (.of O)) i₀ ↔ ∀ ζ, y ∉ (I ζ).support := by
-    rw [hchart, mem_support_prod]
+    rw [hchart, OAI.AlgebraicGeometry.IdealSheaf.mem_support_prod]
     simp
   -- `φ` is not constant on the components with valuation in `s`
   have hin (ζ) (hζ : ζ ∈ S) : ¬ IsClosed {φ.base ζ} := by
@@ -224,8 +225,8 @@ theorem NormalModel.isReduced_specialFibre [IsDiscreteValuationRing O]
     (he : ∀ ξ, 𝒳.IsComponentPoint ξ → ∃ v, 𝒳.IsComponentValuation η v ξ ∧
       ∀ x : F, x ≠ 0 → ∃ c : K, v.valuation x = v.valuation (algebraMap K F c))
     {κ : Type} [Field κ] (φ : O →+* κ) (hφ : RingHom.ker φ = maximalIdeal O) :
-    IsReduced (𝒳.fibre φ).X := by
-  sorry
+    IsReduced (𝒳.fibre φ).X :=
+  𝒳.isReduced_fibre_of_ramification_eq_one η he φ hφ
 
 /-- **Standard result.** (N5a of the split of S1, #1977.) Let `O` be a discrete valuation ring,
 `X` a smooth projective curve over its fraction field `K` with function field `F`, `𝒳` a normal
@@ -277,7 +278,7 @@ theorem NormalModel.exists_extend_aut [IsDiscreteValuationRing O] (𝒳 : X.Norm
       = ((genericFibre O).map T.hom ≫ 𝒳.generic.hom ≫ τ'.inv) ≫ τ'.hom := by simp
     _ = 𝒳.generic.hom ≫ τ'.hom := by rw [he']
 
-/-- **Standard result.** (N6 of the split of S1, #1977.) Let `O` be a discrete valuation ring with
+/-- (N6 of the split of S1, #1977.) Let `O` be a discrete valuation ring with
 algebraically closed residue field `κ`, `X` a smooth projective curve over its fraction field `K`
 with function field `F`, and `𝒳` a normal model of `X` over `O` with reduced special fibre `𝒳_s`.
 Then the normalizations `ν_v : C_v → 𝒳_s` of the components of `𝒳_s` are smooth projective

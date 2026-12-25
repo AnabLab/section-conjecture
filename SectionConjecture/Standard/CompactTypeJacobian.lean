@@ -1,5 +1,6 @@
 import SectionConjecture.Standard.GoodReductionValuations
 import SectionConjecture.Standard.GoodModelUnramifiedDescent
+import SectionConjecture.Standard.StrictHenselianUnramified
 import SectionConjecture.PartI.UnramifiedArc.Integers
 import SectionConjecture.PartI.SplitSpecialFibre
 import SectionConjecture.Foundations.DeckAction
@@ -92,22 +93,16 @@ valuation ring with separably closed residue field, unramified over `O_E` (every
 a value on `E^×`, and the residue extension is separable), together with a geometric point
 `ρ : O_T → κ̄_E` over the special point of `O_E` such that `j ∘ ρ` is the residue map of `O_T`.
 
-Proof in the literature: J.-P. Serre, *Local Fields*, Springer GTM 67, 1979, Ch. III, §5 (the
-maximal unramified extension, whose residue field is the separable closure of the residue field
-of `E`, and whose value group is that of `E`). `O_T` is henselian as an increasing union of the
-henselian rings `O_{E'}`, `E'/E` finite unramified (Stacks Project, Tag 04GH and Tag 0FWT). `ρ` is
-`j⁻¹` on the residue field of `O_T`, which `j` maps into the algebraic closure of the residue field
-of `O_E` in `κ`, that is onto the image of `j`.
+Reference: J.-P. Serre, *Local Fields*, Springer GTM 67, 1979, Ch. III, §5 (the maximal unramified
+extension, whose residue field is the separable closure of the residue field of `E`, and whose
+value group is that of `E`).
 
-Searched Mathlib, TauCeti and openai/math. TauCeti has the maximal unramified extension of a
-nonarchimedean local field `K` in an extension `Ω`: `TauCeti.maximalUnramifiedExtension K Ω`
-(`NumberTheory/LocalField/Unramified/Maximal.lean`; see `mem_maximalUnramifiedExtension_iff`).
-This repository has its finite levels (`CpExt.maxUnramified`), and for the inertia field inside an
-algebraic closure, which applies to the algebraic closure of `E` in `ℂ_p`:
-`Standard.henselianLocalRing_inertiaField`, `Standard.isDiscreteValuationRing_inertiaField`, and
-`Standard.exists_mem_mul_zpow_of_mem_inertiaField` (`Standard/InertiaFieldUnramified.lean`) for
-the value group. What is left is the comparison of valuation rings and residue fields inside
-`ℂ_p`, with the compatible geometric point `ρ`; none of the three has this. -/
+Proof. `T` is `E` adjoined with the roots of unity of order prime to `p`
+(`CpExt.unramifiedClosure`). Its value group is that of `E`, so `O_T` is a discrete valuation ring;
+`O_T` is henselian as the union of the complete rings `O_{E'}`, `E'/E` finite. The nonzero elements
+of the residue field `κ` of `ℂ_p` are roots of unity of order prime to `p` and lift to `T`, so
+`κ(O_T) = κ` is algebraically closed, and separable over `κ_E` (`StrictHenselianUnramified.lean`).
+For the same reason `j` is an isomorphism, and `ρ` is `j⁻¹` composed with the residue map. -/
 theorem exists_strictHenselian_unramified :
     ∃ (T : IntermediateField k ℂ_[p]) (_ : Algebra E T) (_ : IsScalarTower E T ℂ_[p]),
       Algebra.IsAlgebraic E T ∧ IsDiscreteValuationRing (intSubring p T) ∧
@@ -120,7 +115,54 @@ theorem exists_strictHenselian_unramified :
         ∃ ρ : intSubring p T →+* AlgebraicClosure (ResidueField (intSubring p E)),
           ρ.comp (integralMap hT) = specialGeometric (intSubring p E) ∧
             j.comp ρ = residueMap (comap_padicComplexInt_intSubring T) := by
-  sorry
+  have : FiniteDimensional ℚ_[p] E := Module.Finite.trans k E
+  have : IsScalarTower ℚ_[p] E ℂ_[p] := ⟨fun a b x ↦ by
+    simp only [Algebra.smul_def, IsScalarTower.algebraMap_apply ℚ_[p] k E, map_mul, mul_assoc,
+      ← IsScalarTower.algebraMap_apply k E ℂ_[p], ← IsScalarTower.algebraMap_apply ℚ_[p] k ℂ_[p]]⟩
+  -- `T = E^{ur}`, whose valuation ring maps onto the residue field of `ℂ_p`
+  let T : IntermediateField k ℂ_[p] := (unramifiedClosure p E).restrictScalars k
+  let iT : Algebra E (unramifiedClosure p E) := inferInstance
+  have hiT : IsScalarTower E (unramifiedClosure p E) ℂ_[p] := inferInstance
+  let _ : Algebra E T := iT
+  have _ : IsScalarTower E T ℂ_[p] := hiT
+  have halg : Algebra.IsAlgebraic E T := isAlgebraic_unramifiedClosure p
+  have hT : (intSubring p T).comap (algebraMap E T) = intSubring p E := rfl
+  have hr : Function.Surjective (residueMap (comap_padicComplexInt_intSubring T)) :=
+    surjective_residueMap_unramifiedClosure p
+  -- `κ(O_T) = κ`
+  have := FundamentalInequality.isLocalHom_toMap (comap_padicComplexInt_intSubring T)
+  let e : ResidueField (intSubring p T) →+* ResidueField (PadicComplexInt p) :=
+    ResidueField.map (FundamentalInequality.toMap (comap_padicComplexInt_intSubring T))
+  have he : Function.Bijective e := ⟨e.injective, fun c ↦ by
+    obtain ⟨x, hx⟩ := hr c
+    exact ⟨residue _ x, hx⟩⟩
+  -- `j` is an isomorphism, as `κ` is algebraic over every subfield
+  let _ : Algebra (AlgebraicClosure (ResidueField (intSubring p E)))
+    (ResidueField (PadicComplexInt p)) := j.toAlgebra
+  have := isSeparable_residueField_padicComplexInt p
+    (κ := AlgebraicClosure (ResidueField (intSubring p E)))
+  have hjb : Function.Bijective j := IsAlgClosed.algebraMap_bijective_of_isIntegral
+  let j' := RingEquiv.ofBijective j hjb
+  refine ⟨T, inferInstance, inferInstance, halg, isDiscreteValuationRing_unramifiedClosure p,
+    henselianLocalRing_of_isAlgebraic p (unramifiedClosure p E), ?_, fun t ht ↦ ?_, hT, ?_,
+    (j'.symm : ResidueField (PadicComplexInt p) →+* _).comp
+      (residueMap (comap_padicComplexInt_intSubring T)), ?_, ?_⟩
+  · have := IsAlgClosed.of_ringEquiv _ (ResidueField (intSubring p T))
+      (RingEquiv.ofBijective e he).symm
+    infer_instance
+  · obtain ⟨c, hc⟩ := exists_norm_eq_of_mem_unramifiedClosure p (F := E) t.2
+      (fun h ↦ ht (Subtype.ext h))
+    exact ⟨c, valuation_intSubring_eq_of_norm_eq p hc.symm⟩
+  · let _ := FundamentalInequality.residueAlgebra hT
+    let _ : Algebra (ResidueField (intSubring p E)) (ResidueField (PadicComplexInt p)) :=
+      (e.comp (algebraMap _ (ResidueField (intSubring p T)))).toAlgebra
+    have := isSeparable_residueField_padicComplexInt p (κ := ResidueField (intSubring p E))
+    exact Algebra.IsSeparable.of_algHom _ _
+      ({ e with commutes' := fun _ ↦ rfl } : ResidueField (intSubring p T) →ₐ[
+        ResidueField (intSubring p E)] ResidueField (PadicComplexInt p))
+  · refine RingHom.ext fun x ↦ hjb.1 ?_
+    exact (j'.apply_symm_apply _).trans (RingHom.congr_fun hj x).symm
+  · exact RingHom.ext fun x ↦ j'.apply_symm_apply _
 
 variable (T : IntermediateField k ℂ_[p]) [Algebra E T] [IsScalarTower E T ℂ_[p]]
   [Algebra.IsAlgebraic E T] [IsDiscreteValuationRing (intSubring p T)]
