@@ -3,6 +3,7 @@ import SectionConjecture.Standard.ClassFormation
 import SectionConjecture.Standard.PoitouTateSequence
 import SectionConjecture.Standard.CycloLevels
 import SectionConjecture.Standard.GlobalEulerProduct
+import SectionConjecture.Standard.ExtInternalHom
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Basic
 
 /-!
@@ -439,6 +440,83 @@ theorem bijective_alphaMap_one_ideleClassesS (S : Finset ℕ)
       (DiscreteMod.alphaMap (inv U) (DiscreteMod.trivialZMod U (p ^ m)) 1 (by norm_num)) := by
   sorry
 
+set_option hygiene false in
+/-- The `S`-units `E_S` of `K_S`, as a type (`unitsS` is `DiscreteMod.of` of it). -/
+local notation "ES" => FixedPoints.addSubgroup (ramKernel K Kb S) (SUnitCoeff Kb S)
+
+/-- **Standard result.** `E_S` is divisible by every integer whose prime factors lie in `S`: if
+`x ∈ E_S` and `n` is such an integer, then `x = n • y` for some `y ∈ E_S` (written additively).
+The `n`-th roots of `x` generate an extension of `K_S` unramified outside `S` and the infinite
+places (Kummer theory), so they lie in `K_S`, and they are again `S`-units.
+
+J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., BookSurge, 2006, Chapter I, proof of
+Lemma 4.12 (a), p. 59 ("`E_S` is divisible by all integers that are units in `R_{K,S}`"). Piece
+C-2 of the split on issue #2380. Searched Mathlib, TauCeti and openai/math: none has `E_S`. -/
+theorem exists_nsmul_eq_of_unitsS (S : Finset ℕ) {n : ℕ} (hS : ∀ q : ℕ, q.Prime → q ∣ n → q ∈ S)
+    (x : ES) : ∃ y : ES, n • y = x := by
+  sorry
+
+/-- `J_S` is divisible by every odd integer whose prime factors lie in `S`: if `x ∈ J_S` and `n`
+is such an integer, then `x = n • y` for some `y ∈ J_S` (written additively). At the real places
+this holds because `n` is odd. At a place `v` above `p ∈ S` it says that every element of
+`(K_S ⊗_K K_v)ˣ` has an `n`-th root there: the completions of `K_S` at the places of `S` contain
+the `q`-th roots of their elements for every prime `q ∈ S`. This is the input behind the
+identification `Ext^r_{G_S}(M, J_S) = ∏_{v ∈ S} H^r(K_v, M^d)` in J. S. Milne, *Arithmetic Duality
+Theorems*, 2nd ed., Chapter I, Lemma 4.13; Milne does not state it in this form, and a precise
+reference is still to be found (issue #2380). Piece C-2 of the split on issue #2380. -/
+theorem exists_nsmul_eq_of_idelesS (S : Finset ℕ) {n : ℕ} (hn : Odd n)
+    (hS : ∀ q : ℕ, q.Prime → q ∣ n → q ∈ S) (x : JS) : ∃ y : JS, n • y = x := by
+  sorry
+
+/-- The cohomology of `Hom(M^D, E_S)` and `Hom(M^D, J_S)`, the Galois-cohomological form of
+`exists_ext_dual_ideles_equiv_cup`. Let `K`, `S`, `M` (finite, of odd order with prime factors
+in `S`), `M^D`, `L_{p,i}` and `ι p i` be as there. Then there are
+* isomorphisms `e_r : H^r(G_S, Hom(M^D, E_S)) ≃+ H^r(G_S, M)`;
+* maps `κ_r : H^r(G_S, Hom(M^D, J_S)) → ∏_{p,i} H^r(L_{p,i}, M)`, bijective for `r = 1, 2`,
+  while `H^r(G_S, Hom(M^D, J_S)) = 0` for `r ≥ 3`;
+
+such that `κ_r` composed with `E_S → J_S` is the localization of `e_r`, and such that for
+`z ∈ H^{2-r}(G_S, M^D)` and `y ∈ H^r(G_S, Hom(M^D, J_S))` (`r = 1, 2`), the local component of the
+cup product `z ∪ y ∈ H²(G_S, J_S)` (evaluation pairing) at `(p, i)` is the image under the Kummer
+map of the local cup product of `κ_r(y)_{p,i}` and the localization of `z`.
+
+Behind it: `Hom(M^D, E_S) = M` because `μ_{#M} ⊆ E_S` (double duality); `Hom(M^D, J_S)` is the
+product over the places of `S` of modules induced from the decomposition groups, so its cohomology
+is the product of the cohomology of the decomposition groups (Shapiro); those agree with the
+cohomology of the local Galois groups `G_{L_{p,i}}` on `#M`-torsion modules, and
+`H^r(L_{p,i}, M) = 0` for `r ≥ 3`. J. S. Milne, *Arithmetic Duality Theorems*, 2nd ed., Chapter I,
+Lemmas 4.12 and 4.13, p. 59, and the proof of Theorem 4.10 for the cup products. Piece C-4 of the
+split on issue #2380. The signs are conventions; `e` and `κ` are only asked to exist. -/
+theorem exists_cohomology_internalHom_dual_ideles_equiv (S : Finset ℕ)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S) (hodd : Odd (Nat.card M))
+    (I : S.filter Nat.Prime → Type) [∀ p, Fintype (I p)] (Lw : ∀ p, I p → Type)
+    [∀ p i, Field (Lw p i)] [∀ p i, CharZero (Lw p i)] [∀ p i, Algebra K (Lw p i)]
+    [∀ (p : S.filter Nat.Prime) i, Algebra ℚ_[p] (Lw p i)]
+    [∀ (p : S.filter Nat.Prime) i, FiniteDimensional ℚ_[p] (Lw p i)]
+    (hL : ∀ p : S.filter Nat.Prime, Function.Bijective (AlgHom.pi fun i ↦
+      Algebra.TensorProduct.productMap (algebraMap ℚ_[p] (Lw p i)).toRatAlgHom
+        (algebraMap K (Lw p i)).toRatAlgHom))
+    (ι : ∀ p i, Kb →ₐ[K] AlgebraicClosure (Lw p i)) :
+    ∃ (e : ∀ r, HG[r, InternalHom (GalS K Kb S) MD ES] ≃+ HG[r, M])
+      (κ : ∀ r, HG[r, InternalHom (GalS K Kb S) MD JS] →+ ∀ p i, HL[r, p, i]),
+      Function.Bijective (κ 1) ∧ Function.Bijective (κ 2) ∧
+      (∀ r, 3 ≤ r → Subsingleton HG[r, InternalHom (GalS K Kb S) MD JS]) ∧
+      (∀ r (y : HG[r, InternalHom (GalS K Kb S) MD ES]) p i,
+        κ r ((ContinuousCohomology.coeffMap
+          (internalHomPostcomp MD (fixedPointsMap (sUnitsToIdeles Kb S K))) r).hom y) p i =
+          LOC[r, M, p, i] (e r y)) ∧
+      (∀ (z : HG[1, MD]) (y : HG[1, InternalHom (GalS K Kb S) MD JS]) p i,
+        resPlace K Kb S p (Lw p i) (ι p i) ((evalTopPairing MD JS).cup 1 1 z y) =
+          kummerPlace K Kb S (Lw p i) (Nat.card M) (ι p i)
+            (PL[p, i].cup 1 1 (κ 1 y p i) (LOC[1, MD, p, i] z))) ∧
+      ∀ (z : HG[0, MD]) (y : HG[2, InternalHom (GalS K Kb S) MD JS]) p i,
+        resPlace K Kb S p (Lw p i) (ι p i) ((evalTopPairing MD JS).cup 0 2 z y) =
+          kummerPlace K Kb S (Lw p i) (Nat.card M) (ι p i)
+            (PL[p, i].cup 2 0 (κ 2 y p i) (LOC[0, MD, p, i] z)) := by
+  sorry
+
 /-- **Standard result.** `Ext` from the Cartier dual into `E_S` and `J_S`. Let `K` be a number
 field, `S` a finite set of rational primes, `M` a finite discrete `G_S`-module of odd order whose
 prime factors lie in `S`, `M^D = Hom(M, μ_{#M})` its Cartier dual, and `L_{p,i}`, `ι p i` as in
@@ -461,7 +539,11 @@ localization maps `β^r_S` of p. 56, and the compatibility of Yoneda products wi
 through the evaluation pairing used in the proof of Theorem 4.10 (Milne, Chapter I, §4). The
 signs of these identifications are conventions; `η` and `ε` are only asked to exist. Piece C of
 the plan on issue #1768, without the injectivity of the Kummer maps, which is
-`injective_kummerPlace`. Searched Mathlib, TauCeti, openai/math and
+`injective_kummerPlace`. Proved from `exists_ext_equiv_internalHom` (C-1, `Ext` into a divisible
+module is the cohomology of the internal hom), `exists_nsmul_eq_of_unitsS` and
+`exists_nsmul_eq_of_idelesS` (C-2, `E_S` and `J_S` are `#M`-divisible) and
+`exists_cohomology_internalHom_dual_ideles_equiv` (C-4, the statement for the cohomology of the
+internal homs), following the split on issue #2380. Searched Mathlib, TauCeti, openai/math and
 ClassFieldTheory: none has `Ext` of discrete modules into `E_S` or `J_S`. -/
 theorem exists_ext_dual_ideles_equiv_cup (S : Finset ℕ)
     (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
@@ -493,7 +575,25 @@ theorem exists_ext_dual_ideles_equiv_cup (S : Finset ℕ)
         resPlace K Kb S p (Lw p i) (ι p i) (c.iso 2 JS (z.comp w rfl)) =
           kummerPlace K Kb S (Lw p i) (Nat.card M) (ι p i)
             (PL[p, i].cup 2 0 (ε 2 w p i) (LOC[0, MD, p, i] (c.iso 0 MD z)))) := by
-  sorry
+  have hMD (χ : MD) : Nat.card M • χ = 0 := by
+    refine InternalHom.ext (AddMonoidHom.ext fun m ↦ ?_)
+    rw [InternalHom.toAddMonoidHom_nsmul, InternalHom.toAddMonoidHom_zero,
+      AddMonoidHom.nsmul_apply, AddMonoidHom.zero_apply, ← _root_.map_nsmul, card_nsmul_eq_zero',
+      _root_.map_zero]
+  have h1 := exists_ext_equiv_internalHom c MD ES JS (fixedPointsMap (sUnitsToIdeles Kb S K))
+    hMD (exists_nsmul_eq_of_unitsS K Kb S hS) (exists_nsmul_eq_of_idelesS K Kb S hodd hS)
+  obtain ⟨φ, φ', hnat, -, hcup⟩ := h1
+  have h4 := exists_cohomology_internalHom_dual_ideles_equiv K Kb S M hS hodd I Lw hL ι
+  obtain ⟨e, κ, hκ₁, hκ₂, hκ₃, hloc, hcup₁, hcup₂⟩ := h4
+  refine ⟨fun r ↦ (φ r).trans (e r), fun r ↦ (κ r).comp (φ' r).toAddMonoidHom,
+    hκ₁.comp (φ' 1).bijective, hκ₂.comp (φ' 2).bijective,
+    fun r hr ↦ (φ' r).toEquiv.subsingleton_congr.mpr (hκ₃ r hr), fun r u p i ↦ ?_,
+    fun z w p i ↦ ?_, fun z w p i ↦ ?_⟩
+  · exact (congrArg (fun t ↦ κ r t p i) (hnat r u)).trans (hloc r (φ r u) p i)
+  · exact (congrArg (resPlace K Kb S p (Lw p i) (ι p i)) (hcup 1 1 z w)).trans
+      (hcup₁ (c.iso 1 MD z) (φ' 1 w) p i)
+  · exact (congrArg (resPlace K Kb S p (Lw p i) (ι p i)) (hcup 0 2 z w)).trans
+      (hcup₂ (c.iso 0 MD z) (φ' 2 w) p i)
 
 
 /-- `Ext` from the Cartier dual into `E_S` and `J_S`, as in `exists_ext_dual_ideles_equiv_cup`,
