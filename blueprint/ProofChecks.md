@@ -100,6 +100,10 @@ Three examples explain the use of the normalization, the finite-index loss in mo
 
 [Citation inventory](systems-inputs.md) · [Scope of the inputs](../manuscript/exactintro.tex#L102-L122)
 
+### §§6–14 · [Where does the degree of the varying field enter the Kummer arguments?](Proof-KummerFields.md)
+
+[Division over the joint locus](../manuscript/layerfinite.tex#L39-L65) · [Homotheties on the product](../manuscript/cutjoint.tex#L52-L86) · [The graph and the field of constants](../manuscript/trperiod.tex#L221-L280)
+
 ### §§10–12 · [How to keep one projection, one closed point and one jet dimension](Proof-DivisionPoints.md)
 
 [trperiod](../manuscript/trperiod.tex) · [fxgrid](../manuscript/fxgrid.tex)
