@@ -148,7 +148,7 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 ### Formalization notes on §§17–18 and 21–23 · [Which coordinates and modes belong to the shared scalar transport?](Proof-OrdinaryRun.md)
 
-[§10](Proof-OrdinaryRun.md#10-does-a-passive-factor-require-a-product-state) keeps the full state across passive coordinates and checks which labels are read at the zero and heated sites. [§11](Proof-OrdinaryRun.md#11-does-the-arc-estimate-cover-the-common-time-coordinate) checks the separate constant and variable time estimates.
+[§10](Proof-OrdinaryRun.md#10-does-a-passive-factor-require-a-product-state) keeps the full state across passive coordinates and checks which labels are read at the zero and heated sites. [§11](Proof-OrdinaryRun.md#11-does-the-arc-estimate-cover-the-common-time-coordinate) checks the separate constant and variable time estimates. [§12](Proof-OrdinaryRun.md#12-can-the-second-correction-remove-a-monomial-of-the-first) checks support inclusion and identifies the fixed code for the receiver.
 
 [trrank](../manuscript/trrank.tex) · [trwindow](../manuscript/trwindow.tex) · [pojunction](../manuscript/pojunction.tex)
 
