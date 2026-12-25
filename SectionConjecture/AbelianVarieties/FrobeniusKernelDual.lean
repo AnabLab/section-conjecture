@@ -1,5 +1,6 @@
-import SectionConjecture.Standard.PRankDual
+import SectionConjecture.Standard.DualIsogeny
 import SectionConjecture.Standard.FrobeniusPTorsion
+import OAI.AlgebraicGeometry.Picard.Homomorphisms.UnbundledIsogenyCount
 
 /-!
 # Points killed by `F^N` are killed by `p^(N-1)`, from the dual
@@ -13,8 +14,9 @@ gives `[p^(N-1)] = ψᵗ F^N`. So every point of `A` killed by `F^N` is killed b
 As in `Standard/FrobeniusPTorsion.lean`, "killed by `F^N`" is stated through the absolute
 Frobenius (`Standard.absoluteFrobeniusPow`): `x ≫ Frob^N = 1 ≫ Frob^N`.
 
-The file also imports the standard results that `Standard.exists_iterateVerschiebung_eq_one`
-combines with this step.
+The file also imports the standard results and the isogeny count of openai/math
+(`UnbundledIsogenyCount`) that `Standard.exists_iterateVerschiebung_eq_one` combines with this
+step.
 -/
 
 noncomputable section

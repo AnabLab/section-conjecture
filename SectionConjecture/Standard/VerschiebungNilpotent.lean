@@ -106,13 +106,18 @@ theorem exists_iterateVerschiebung_eq_one (A : AbelianScheme (Spec (.of k)))
   obtain ⟨D⟩ := nonempty_dualData k A
   let Av : AbelianScheme (Spec (.of k)) := { toOver := D.abelian }
   have hAv : ∀ x : 𝟙_ (Over (Spec (.of k))) ⟶ Av.toOver, x ^ p = 1 → x = 1 := by
-    have hone : Nat.card {x : 𝟙_ (Over (Spec (.of k))) ⟶ A.toOver // x ^ p = 1} = 1 :=
+    obtain ⟨f, hfm, hff, hfs⟩ := exists_isogeny_dualData k A D
+    have hone : Nat.card (powMonoidHom p :
+        (Over.mk (𝟙 (Spec (.of k))) ⟶ A.toOver) →* _).ker = 1 :=
       Nat.card_eq_one_iff_unique.mpr ⟨⟨fun a b => Subtype.ext ((hA _ a.2).trans (hA _ b.2).symm)⟩,
         ⟨⟨1, one_pow _⟩⟩⟩
-    have h := (Nat.card_eq_one_iff_unique.mp ((card_pTorsion_dual p k A D).symm.trans hone)).1
+    have : Finite (powMonoidHom p : (Over.mk (𝟙 (Spec (.of k))) ⟶ A.toOver) →* _).ker :=
+      Nat.finite_of_card_ne_zero (hone ▸ one_ne_zero)
+    have h := (Nat.card_eq_one_iff_unique.mp
+      ((UnbundledIsogenyCount.Construction.isogeny_torsion_card_unbundled f p).symm.trans hone)).1
     intro x hx
-    exact congrArg Subtype.val (Subsingleton.elim (α := {x : 𝟙_ (Over (Spec (.of k))) ⟶
-      D.abelian // x ^ p = 1}) ⟨x, hx⟩ ⟨1, one_pow _⟩)
+    exact congrArg Subtype.val (Subsingleton.elim (α := (powMonoidHom p :
+      (Over.mk (𝟙 (Spec (.of k))) ⟶ D.abelian) →* _).ker) ⟨x, hx⟩ ⟨1, one_pow _⟩)
   obtain ⟨N, hN, hF⟩ := exists_absoluteFrobeniusPow_kills_pTorsion p k Av hAv
   have hK := AV.pow_eq_one_of_absoluteFrobenius_pow_of_dual p k A D N hF
   -- The iterated relative Frobenius `F^n : B → B^{(p^n)}`.

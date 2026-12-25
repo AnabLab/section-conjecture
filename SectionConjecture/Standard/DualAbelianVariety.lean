@@ -32,7 +32,11 @@ translation-invariant classes, `Pic⁰_{A/k} = Ker(φ : Pic_{A/k} → Hom(A, A�
 
 Searched Mathlib, TauCeti and openai/math: openai/math constructs `DualData` for quotients of an
 abelian scheme that already has one (`AbelianScheme/IsogenyQuotient/`), but never for an
-arbitrary abelian variety. -/
+arbitrary abelian variety. It proves the existence of a dual over any field for its other
+notion of dual, `AGp.DualTheory.exists_dual` (`FunctionFieldBSD/AbelianVarieties/DualSpec.lean`,
+proved in `DualProof.lean`, used in `Standard/GoodReductionDual.lean`), where `IsDual` asks for
+a representative of `Pic⁰` through `PicCore.RepresentsZero`. Nothing compares that Picard
+functor with the homogeneous Picard sheaf that `DualData` uses, so it gives no `DualData`. -/
 theorem nonempty_dualData (k : Type) [Field k] (A : AbelianScheme (Spec (.of k))) :
     Nonempty (UnbundledDualData.Construction.UnbundledPicard.DualData A.toOver) := by
   sorry
