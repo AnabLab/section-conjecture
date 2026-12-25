@@ -29,6 +29,7 @@ import SectionConjecture.PartI.OmissionLevel
 import SectionConjecture.PartI.CompleteSplit
 import SectionConjecture.PartI.MarkedTuple
 import SectionConjecture.PartI.MarkCurveDescent
+import SectionConjecture.PartI.SectionDescent
 import SectionConjecture.PartI.TowerSpace
 import SectionConjecture.PartI.MarkedTests
 import SectionConjecture.PartI.MarkedComparison
@@ -5096,18 +5097,14 @@ over `F`, recovering our section up to conjugacy over `K`"). Let `D` be a descen
 commutator subgroup of the geometric fundamental group. Then `f` descends to a section `fE` over
 `E`, with the same descent `D` of the curve.
 
-Proof sketch. Through `e`, `Pi1 K F` is the open subgroup of `Pi1 E FE` over `G_K ⊆ G_E`, with
-the same geometric subgroup (`conjGal`, `exists_pi1_restriction`,
-`inertiaKernel_le_comap_restriction`, `mem_inertiaKernel_of_geometric_restriction`). Work modulo
-`Δ'`, and let `H` be an open normal subgroup of `G_E` contained in `G_K`. By the invariance, every
-element of `G_E` lifts to the normalizer of the image of `f` over `H`. By the centralizer
-condition this normalizer is the image of a continuous section `t` over `G_E` that extends `f` on
-`H` (`exists_continuous_section_of_normalizer`). On `G_K`, `t` and `f` agree on `H`, hence
-everywhere by the centralizer condition again (as in `conj_eq_of_conj_on_normal`). Lift `t`
-continuously to `Pi1 E FE` (`TauCeti.exists_continuous_section`). Both directions of `compat` hold
-because `Pi1 K F → Pi1 E FE` is injective and carries `Δ'` onto `Δ'` over `E`.
-
-This needs further decomposition. -/
+Proof. Through `e`, `Pi1 K F` is a subgroup of `Pi1 E FE` over `G_K ⊆ G_E`, with the same
+geometric subgroup (`exists_pi1_descent`). Work modulo `Δ'`, and let `H` be an open normal
+subgroup of `G_E` contained in `G_K` (`exists_isOpen_le_range`). By the invariance, every element
+of `G_E` lifts to the normalizer of the image of `f` over `H`. By the centralizer condition this
+normalizer is the image of a continuous section `t` over `G_E` that extends `f` on `H`, and `t`
+agrees with `f` on all of `G_K` (`exists_descended_section`). Lift `t` continuously to
+`Pi1 E FE`. Both directions of `compat` hold because `Pi1 K F → Pi1 E FE` is injective and carries
+`Δ'` onto `Δ'` over `E` (`exists_sectionDescent`). -/
 theorem CurveDescent.nonempty_sectionDescent_of_conj (hF : IsCurveFunctionField K F)
     (f : GK K F → Pi1 K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h, f (g * h) * (f g * f h)⁻¹ ∈
@@ -5125,7 +5122,9 @@ theorem CurveDescent.nonempty_sectionDescent_of_conj (hF : IsCurveFunctionField 
       (σ' : Pi1 K F) * (δ * f (res K F σ') * δ⁻¹)⁻¹ ∈
         (⁅(pi1Res K F).ker, (pi1Res K F).ker⁆ : Subgroup (Pi1 K F)).topologicalClosure) :
     Nonempty (SectionDescent φ f E) := by
-  sorry
+  obtain ⟨fE, hfEc, hfEres, hfEab, hcompat⟩ := exists_sectionDescent D.e_field D.e_constants hF
+    D.generates D.curve f hcont hres hab hcent hconj
+  exact ⟨⟨D, fE, hfEc, hfEres, hfEab, hcompat⟩⟩
 
 /-- **The geometrically abelian section descends** (draft Lemma 8.2, `lem:graph`, cutjoint.tex
 l.142–157, "Descending the tests" to "recovering our section up to conjugacy over `K`"). Given a
