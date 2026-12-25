@@ -10,9 +10,19 @@ import OAI.NumberTheory.Transcendence.Geo.Scheme.Sheaf
 import OAI.NumberTheory.Transcendence.Geo.Smooth.Dimension
 
 /-!
-# `h¹` of the structure sheaf of a curve and of its normalization
+# `h¹(𝒪)` of a curve and of the normalizations of its components
 
-test
+Let `X` be a scheme proper over a field `k` with `dim X = 1`, and `ν_v : C_v → X` finitely many
+finite morphisms that cover `X` and that over a dense open `U ⊆ X` are open immersions with
+pairwise disjoint images. Then `Σ_v h¹(𝒪_{C_v}) ≤ h¹(𝒪_X)` (`sum_h1_le`), as in The Stacks
+Project, Tag 0CE3.
+
+The proof avoids the injectivity of `u : 𝒪_X → ∏_v ν_{v*} 𝒪_{C_v}` (`toPiFwd`). With `I` its
+image, `K` its kernel and `Q` its cokernel, the long exact sequences give
+`h¹(∏) ≤ h¹(I) + h¹(Q)` and `h¹(I) ≤ h¹(𝒪_X) + h²(K)`. Here `h²(K) = 0` as `dim X = 1`, and
+`h¹(Q) = 0` as `Q` vanishes at the points of height `≥ 1`: these lie in `U`
+(`mem_of_one_le_height`), where `u` is bijective on stalks (`bijective_toPiFwd`). Finally
+`h¹(ν_{v*} 𝒪_{C_v}) = h¹(𝒪_{C_v})` as `ν_v` is affine, and `h¹` of a product is the sum.
 -/
 
 noncomputable section
@@ -21,6 +31,8 @@ namespace SectionConjecture.Standard.ReducedCurveH1
 
 open AlgebraicGeometry CategoryTheory TopologicalSpace OAI.NumberTheory.Transcendence
 
+/-- In a noetherian scheme of dimension `1`, a dense open contains every point of height `≥ 1`,
+that is every point that is not closed. -/
 theorem mem_of_one_le_height {X : Scheme.{0}} [NoetherianSpace X]
     (hd : topologicalKrullDim X = 1) {U : X.Opens} (hU : Dense (U : Set X)) {x : X}
     (hx : 1 ≤ Order.height x) : x ∈ U := by
@@ -42,6 +54,8 @@ theorem mem_of_one_le_height {X : Scheme.{0}} [NoetherianSpace X]
   have h5 : (1 : ℕ∞) + 1 ≤ 1 := (by gcongr : (1 : ℕ∞) + 1 ≤ _ + 1).trans (h2.trans h4)
   exact absurd h5 (by decide)
 
+/-- If `f ∣_ U` is an open immersion, then `f.app V` is an isomorphism for every open `V ⊆ U`
+contained in the image of `f`. -/
 theorem isIso_app_of_le {X Y : Scheme.{0}} (f : Y ⟶ X) {U : X.Opens}
     [IsOpenImmersion (f ∣_ U)] {V : X.Opens} (hVU : V ≤ U) (hV : ∀ x ∈ V, ∃ y, f y = x) :
     IsIso (f.app V) := by
@@ -64,6 +78,8 @@ theorem isIso_app_of_le {X Y : Scheme.{0}} (f : Y ⟶ X) {U : X.Opens}
     infer_instance
   exact @IsIso.of_isIso_comp_right _ _ _ _ _ _ _ (hi _) this
 
+/-- A map into a product is bijective if one component is bijective and all other factors are
+subsingletons. -/
 theorem bijective_pi_of_subsingleton {A : Type*} {ι : Type*} {B : ι → Type*}
     (F : A → ∀ i, B i) (v : ι) (hv : Function.Bijective fun a => F a v)
     (hw : ∀ w, w ≠ v → Subsingleton (B w)) : Function.Bijective F := by
@@ -76,13 +92,22 @@ theorem bijective_pi_of_subsingleton {A : Type*} {ι : Type*} {B : ι → Type*}
     exact ha
   · exact (hw w e).elim _ _
 
-variable {X : Scheme.{0}} {V : Type} [Finite V] {C : V → Scheme.{0}} (ν : ∀ v, C v ⟶ X)
+open ModSh in
+/-- `h^i` of the free module of rank one is `h^i` of the structure sheaf. -/
+theorem h_free_unit {k : Type} [Field k] {Y : Scheme.{0}} (π : Y ⟶ Sp k) [IsProper π] (i : ℤ) :
+    (RingSh.free Y.𝒪 Unit).h π i = Y.𝒪.self.h π i := by
+  rw [(freePi Y Unit).h_eq π i, h_pi π (fun _ => Y.𝒪.vbOfRank_self.fp) i, Fintype.sum_unique]
+
+variable {X : Scheme.{0}} {V : Type} {C : V → Scheme.{0}} (ν : ∀ v, C v ⟶ X)
 
 /-- The map `𝒪_X → ∏_v ν_{v*} 𝒪_{C_v}`. -/
-def toPiFwd : X.𝒪.self.Hom (ModSh.pi fun v => (C v).𝒪.self.fwd (ν v)) :=
+def toPiFwd [Finite V] : X.𝒪.self.Hom (ModSh.pi fun v => (C v).𝒪.self.fwd (ν v)) :=
   ModSh.Hom.pi fun v => ((C v).𝒪.self.isPush_counit (ν v)).lift (ν v).map𝒪.toMod
 
-theorem bijective_toPiFwd {x : X} {v : V} {W : X.Opens} (hx : x ∈ W)
+/-- `𝒪_X → ∏_v ν_{v*} 𝒪_{C_v}` is bijective at `x` if `x` has an open neighbourhood `W` that meets
+the image of `ν_w` only for `w = v`, and over whose opens `ν_v` induces isomorphisms on
+sections. -/
+theorem bijective_toPiFwd [Finite V] {x : X} {v : V} {W : X.Opens} (hx : x ∈ W)
     (hW : ∀ w y, ν w y ∈ W → w = v) (hiso : ∀ W' ≤ W, IsIso ((ν v).app W')) :
     Function.Bijective (toPiFwd ν x) := by
   refine Sheets.Hom.bijective_of_basis (toPiFwd ν).toSheets x
@@ -110,6 +135,10 @@ theorem bijective_toPiFwd {x : X} {v : V} {W : X.Opens} (hx : x ∈ W)
     exact absurd (hW w y hy.down.2) hw
 
 open ModSh in
+/-- Let `X` be proper over a field `k` of dimension `1`, and `ν_v : C_v → X` (over `k`) finitely
+many finite morphisms that cover `X` and that over a dense open `U` are open immersions with
+pairwise disjoint images. Then `Σ_v h¹(𝒪_{C_v}) ≤ h¹(𝒪_X)`. This is the argument of The Stacks
+Project, Tag 0CE3. -/
 theorem sum_h1_le {k : Type} [Field k] [Fintype V] (π : X ⟶ Sp k) [IsProper π]
     (πC : ∀ v, C v ⟶ Sp k) (hν : ∀ v, ν v ≫ π = πC v) [∀ v, IsFinite (ν v)]
     (hd : topologicalKrullDim X = 1) (U : X.Opens) (hU : Dense (U : Set X))

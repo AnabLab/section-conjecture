@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.Jacobian
+import SectionConjecture.Standard.ReducedCurveH1
 import OAI.AlgebraicGeometry.FunctionFieldBSD.CoherentSheaves.Euler
 import SectionConjecture.Curves.Places
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
@@ -60,7 +61,11 @@ argument of The Stacks Project, Tag 0CE3. -/
 theorem sum_h1_le [IsAlgClosed κ] [IsProper X.π] [IsReduced X.X] [ConnectedSpace X.X]
     (hd : topologicalKrullDim X.X = 1) (ν : ∀ v, (C v).toSFT ⟶ X) (hν : IsNormalization ν) :
     ∑ v, h1 (C v).toSFT ≤ h1 X := by
-  sorry
+  obtain ⟨U, hU, hoi, hdisj⟩ := hν.birational
+  have := hν.finite
+  simp only [h1, Standard.ReducedCurveH1.h_free_unit]
+  exact Standard.ReducedCurveH1.sum_h1_le (fun v => (ν v).hom) X.π (fun v => (C v).toSFT.π)
+    (fun v => (ν v).over) hd U hU hoi hdisj hν.surjective
 
 /-- **Standard result.** (N2b of the split of S1, #1977.) Let `X` be a reduced connected proper
 curve over an algebraically closed field `κ`, with normalizations `ν_v : C_v → X` of its
