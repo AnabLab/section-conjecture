@@ -1,4 +1,5 @@
 import SectionConjecture.AbelianVarieties.GoodReduction
+import SectionConjecture.Standard.SchematicClosure
 import OAI.AlgebraicGeometry.Quotients.FiniteDescent.AbelianQuotient
 
 /-!
@@ -38,14 +39,18 @@ irreducible component of the flat `O`-scheme `H̄` meets the generic fibre, whic
 its special fibre has dimension `0`. Hence `H̄` is quasi-finite and proper, so finite, and finite
 flat of finite presentation, that is finite locally free. By the same proposition, `H̄ ×_O H̄`
 is the closure of `H × H`, and the unit section `Spec O → 𝒜` factors through `H̄`, so
-multiplication, inverse and unit restrict to `H̄`. -/
+multiplication, inverse and unit restrict to `H̄`.
+Proof: from `schematicClosure`, `grpObjSchematicClosure` and `isFinite_schematicClosure_hom`. -/
 theorem exists_finiteLocallyFree_closure (O : ValuationSubring k) [IsDiscreteValuationRing O]
     (𝒜 : Over (Spec (.of O))) [GrpObj 𝒜] [IsProper 𝒜.hom] (H : Over (Spec (.of k))) [GrpObj H]
     [IsFinite H.hom] (j : H ⟶ (genericFibre O).obj 𝒜) [IsMonHom j]
     (hj : IsClosedImmersion j.left) :
     ∃ (H' : Over (Spec (.of O))) (_ : GrpObj H') (i : H' ⟶ 𝒜) (e : (genericFibre O).obj H' ≅ H),
       IsMonHom i ∧ IsClosedImmersion i.left ∧ FiniteLocallyFree H'.hom ∧
-        (genericFibre O).map i = e.hom ≫ j := by
-  sorry
+        (genericFibre O).map i = e.hom ≫ j :=
+  ⟨schematicClosure j, inferInstance, schematicClosureι j,
+    (asIso (toGenericFibreSchematicClosure j)).symm, inferInstance, inferInstance,
+    ⟨isFinite_schematicClosure_hom j, inferInstance, inferInstance⟩,
+    (inv_toGenericFibreSchematicClosure_comp j).symm⟩
 
 end SectionConjecture.Standard
