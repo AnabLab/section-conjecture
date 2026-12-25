@@ -25,7 +25,9 @@ openai/math's `PicCore.Neutral`, `PicCore.Based` and `PicCore.RepresentsZero`.
   ring, from four pieces: a representing object exists (`RelPic.exists_representsZero`), and
   every representing object is smooth (`RelPic.RepresentsZero.smooth`), proper
   (`RelPic.RepresentsZero.isProper`) and has geometrically connected fibres
-  (`RelPic.RepresentsZero.geometricallyConnected`).
+  (`RelPic.RepresentsZero.geometricallyConnected`). Properness follows from Jacobi inversion on
+  the geometric fibres (`RelPic.RepresentsZero.exists_sum_abel`): a sum map from a fibre power
+  of `𝒳` onto `𝒥` (`RelPic.sumMap`) is surjective.
 -/
 
 noncomputable section
@@ -701,28 +703,122 @@ theorem RepresentsZero.smooth {R : Type} [CommRing R] [IsDomain R]
     rw [← specializeLine_specializeLine, hf, hL])).trans (huniq f₀ rfl).symm
   exact congrArg CommaMorphism.left h₁
 
+/-- The `n`-fold fibre power `𝒳 ×_S ⋯ ×_S 𝒳` of an `S`-scheme of finite type. -/
+def fibrePow {S : Scheme.{0}} (𝒳 : SFT S) : ℕ → SFT S
+  | 0 => SFT.base S
+  | n + 1 => (fibrePow 𝒳 n).prod 𝒳
+
+/-- The sum map `𝒳^n → 𝒥`, `(x_1, …, x_n) ↦ a(x_1) + ⋯ + a(x_n)`, of a map `a : 𝒳 → 𝒥` into a
+commutative group scheme. -/
+def sumMap {S : Scheme.{0}} {𝒳 : SFT S} (𝒥 : AGp S) (a : 𝒳 ⟶ 𝒥.alg) :
+    (n : ℕ) → fibrePow 𝒳 n ⟶ 𝒥.alg
+  | 0 => 𝒥.zeroHom
+  | n + 1 => SFT.pair (SFT.fst _ _ ≫ sumMap 𝒥 a n) (SFT.snd _ _ ≫ a) ≫ 𝒥.addHom
+
+/-- A sum `a(x_1) + ⋯ + a(x_n)` of images of points is the image of a point under the sum map. -/
+lemma exists_run_sumMap {S : Scheme.{0}} {𝒳 : SFT S} (𝒥 : AGp S) (a : 𝒳 ⟶ 𝒥.alg)
+    {A : Type} [CommRing A] {t : S.pt A} :
+    ∀ (n : ℕ) (x : Fin n → 𝒳.pt t),
+      ∃ y : (fibrePow 𝒳 n).pt t, 𝒥.run (sumMap 𝒥 a n) y = ∑ i, 𝒥.run a (x i)
+  | 0, _ => ⟨SFT.basePt t, by rw [Finset.univ_eq_empty, Finset.sum_empty]; exact AGp.run_zeroHom _⟩
+  | n + 1, x => by
+    obtain ⟨y, hy⟩ := exists_run_sumMap 𝒥 a n (fun i ↦ x i.castSucc)
+    refine ⟨SFT.pairPt y (x (Fin.last n)), ?_⟩
+    rw [Fin.sum_univ_castSucc, ← hy]
+    show 𝒥.run (SFT.pair (SFT.fst (fibrePow 𝒳 n) 𝒳 ≫ sumMap 𝒥 a n)
+      (SFT.snd (fibrePow 𝒳 n) 𝒳 ≫ a) ≫ 𝒥.addHom) (SFT.pairPt y (x (Fin.last n))) = _
+    rw [AGp.run_comp, SFT.pair_pt, AGp.run_addHom_pair, SFT.pt_comp, SFT.pt_comp, SFT.fst_pairPt,
+      SFT.snd_pairPt]
+    rfl
+
+/-- Fibre powers of a proper scheme over `R` are proper over `R`. -/
+instance isProper_fibrePow {R : Type} [CommRing R] (𝒳 : SFT (Spec (.of R))) [IsProper 𝒳.π] :
+    ∀ n, IsProper (fibrePow 𝒳 n).π
+  | 0 => by dsimp [fibrePow]; infer_instance
+  | n + 1 => by
+    have := isProper_fibrePow 𝒳 n
+    dsimp [fibrePow, SFT.prod]
+    infer_instance
+
+/-- A morphism of `S`-schemes of finite type that is surjective on points with values in
+algebraically closed fields is surjective. -/
+lemma surjective_of_forall_pt {S : Scheme.{0}} {X Y : SFT S} (f : X ⟶ Y)
+    (h : ∀ (L : Type) [Field L] [IsAlgClosed L] (t : S.pt L) (y : Y.pt t),
+      ∃ x : X.pt t, f.pt x = y) :
+    Surjective f.hom := by
+  constructor
+  intro y
+  let L := AlgebraicClosure (Y.X.residueField y)
+  let yL : Y.X.pt L :=
+    ⟨Spec.map (CommRingCat.ofHom (algebraMap (Y.X.residueField y) L)) ≫
+      Y.X.fromSpecResidueField y⟩
+  obtain ⟨x, hx⟩ := h L (Y.π.pt yL) ⟨yL, rfl⟩
+  obtain ⟨p⟩ : Nonempty (Sp L) := inferInstance
+  refine ⟨x.val.hom p, ?_⟩
+  have h₁ : x.val.hom ≫ f.hom = yL.hom := congrArg (fun z ↦ z.val.hom) hx
+  have h₂ : f.hom (x.val.hom p) = yL.hom p := by
+    rw [← h₁]
+    rfl
+  rw [h₂]
+  exact (Scheme.Hom.comp_apply _ _ p).trans (Scheme.fromSpecResidueField_apply y _)
+
+/-- **Standard result** (Jacobi inversion on the geometric fibres). Let `𝒳` be a smooth proper
+curve with geometrically connected fibres over a discrete valuation ring `R`, with a section
+`s`, let `𝒥` with `P` represent its rigidified relative `Pic⁰` (`RelPic.RepresentsZero`), and
+let `a : 𝒳 → 𝒥` be the Abel map `x ↦ [x − s]` (`RelPic.exists_abelMap`). There is an `n` such
+that for every algebraically closed field `L` and every `L`-point `t` of `Spec R`, every
+`L`-point of `𝒥` over `t` is a sum `a(x_1) + ⋯ + a(x_n)` of images of `L`-points of `𝒳` over
+`t`.
+
+Any `n` at least the genera of the two fibres will do. Over `t`, the `L`-points of `𝒥` are the
+classes of degree `0` on the curve `𝒳_L` (universal property of `P`), `a(x)` is the class of
+`x − s`, and the group law is the tensor product (`RepresentsZero.add`). A class `M` of degree
+`0` has `h⁰(M(g·s)) ≥ 1` by Riemann–Roch (R. Hartshorne, *Algebraic Geometry*, Springer 1977,
+IV.1.3), so `M = [D − g·s]` for an effective divisor `D` of degree `g`, a sum of `g` points as
+`L` is algebraically closed; for `n > g` add copies of `s`, as `a(s) = 0`. J. S. Milne,
+*Jacobian Varieties*, in *Arithmetic Geometry* (G. Cornell, J. H. Silverman, eds.), Springer
+1986, Theorem 5.1(a), p. 182, and the proof of Proposition 6.1, p. 185.
+
+Searched Mathlib, TauCeti and openai/math. TauCeti has Riemann–Roch for function fields
+(`TauCeti/FieldTheory/FunctionField/RiemannRoch/`), in the language of divisors of the function
+field; none of them has Jacobi inversion for line bundles on a curve. -/
+theorem RepresentsZero.exists_sum_abel {R : Type} [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] {𝒳 : SFT (Spec (.of R))} [Smooth 𝒳.π] [IsProper 𝒳.π]
+    [GeometricallyConnected 𝒳.π] (hd : ∀ z, 𝒳.π.rdim z = 1) {s : SFT.base _ ⟶ 𝒳}
+    {𝒥 : AGp (Spec (.of R))} {P : Lines 𝒳 (over 𝒥.alg)} (r : RepresentsZero 𝒳 s 𝒥 P)
+    {a : 𝒳 ⟶ 𝒥.alg} (ha : specializeLine 𝒳 (toOver a) P = abelFamily s hd) :
+    ∃ n : ℕ, ∀ (L : Type) [Field L] [IsAlgClosed L] (t : (Spec (.of R)).pt L) (j : 𝒥.pt t),
+      ∃ x : Fin n → 𝒳.pt t, ∑ i, 𝒥.run a (x i) = j := by
+  sorry
+
 /-- **Standard result.** Let `𝒳` be a smooth proper curve with geometrically connected fibres
 over a discrete valuation ring `R`, with a section `s`. Every group scheme `𝒥` representing the
-rigidified relative `Pic⁰` of `𝒳` (`RelPic.RepresentsZero`) is proper over `R`.
+rigidified relative `Pic⁰` of `𝒳` (`RelPic.RepresentsZero`) is proper over `R`. S. Bosch,
+W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990, 9.4/4, p. 260.
 
-`𝒥` is separated and of finite type, so it remains to show that it is universally closed. Let
-`a : 𝒳 → 𝒥` be the Abel map `x ↦ [x − s]` (`RelPic.exists_abelMap`) and `g` the genus of the
-fibres. The morphism `𝒳 ×_R ⋯ ×_R 𝒳 → 𝒥` (`g` factors), `(x_i) ↦ Σ a(x_i)`, is surjective: on a
-geometric fibre, a class `L` of degree `0` has `h⁰(L(g·s)) ≥ 1` by Riemann–Roch, so
-`L = [D − g·s]` for an effective divisor `D = Σ x_i` (Jacobi inversion: J. S. Milne,
-*Jacobian Varieties*, in *Arithmetic Geometry*, Springer 1986, Theorem 5.1(a), p. 182, and the
-proof of Proposition 6.1, p. 185). Its source is proper over `R`, so `𝒥` is universally closed
-(`UniversallyClosed.of_comp_surjective`). For the conclusion see S. Bosch, W. Lütkebohmert,
-M. Raynaud, *Néron Models*, Springer 1990, 9.4/4, p. 260.
-
-Searched Mathlib, TauCeti and openai/math: the field-level `PicCore.Picard.exists_rep` gives a
-projective representing object over a field, but nothing over a base. -/
+Proof: `𝒥` is separated and of finite type, so it remains to show that it is universally closed.
+Let `a : 𝒳 → 𝒥` be the Abel map (`RelPic.exists_abelMap`). By Jacobi inversion on the geometric
+fibres (`RepresentsZero.exists_sum_abel`) the sum map `𝒳 ×_R ⋯ ×_R 𝒳 → 𝒥`,
+`(x_i) ↦ Σ a(x_i)` (`RelPic.sumMap`), is surjective for some number of factors
+(`RelPic.surjective_of_forall_pt`). Its source is proper over `R`, so `𝒥` is universally closed
+(`UniversallyClosed.of_comp_surjective`). -/
 theorem RepresentsZero.isProper {R : Type} [CommRing R] [IsDomain R]
     [IsDiscreteValuationRing R] {𝒳 : SFT (Spec (.of R))} [Smooth 𝒳.π] [IsProper 𝒳.π]
     [GeometricallyConnected 𝒳.π] (hd : ∀ z, 𝒳.π.rdim z = 1) {s : SFT.base _ ⟶ 𝒳}
     {𝒥 : AGp (Spec (.of R))} {P : Lines 𝒳 (over 𝒥.alg)} (r : RepresentsZero 𝒳 s 𝒥 P) :
     IsProper 𝒥.alg.π := by
-  sorry
+  obtain ⟨a, ha⟩ := exists_abelMap s hd r
+  obtain ⟨n, hn⟩ := r.exists_sum_abel hd ha
+  have : Surjective (sumMap 𝒥 a n).hom := surjective_of_forall_pt _ fun L _ _ t j ↦ by
+    obtain ⟨x, hx⟩ := hn L t ((𝒥.rawEquiv t).symm j)
+    obtain ⟨y, hy⟩ := exists_run_sumMap 𝒥 a n x
+    refine ⟨y, ?_⟩
+    rw [← AGp.raw_run, hy, hx, Equiv.apply_symm_apply]
+  have : UniversallyClosed ((sumMap 𝒥 a n).hom ≫ 𝒥.alg.π) := by
+    rw [(sumMap 𝒥 a n).over]
+    infer_instance
+  have := UniversallyClosed.of_comp_surjective (sumMap 𝒥 a n).hom 𝒥.alg.π
+  exact ⟨⟩
 
 /-- **Standard result.** Every group scheme `𝒥` representing the rigidified relative `Pic⁰` of a
 separated finite-type scheme `𝒳` over `S` with a section (`RelPic.RepresentsZero`) has
