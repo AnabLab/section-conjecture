@@ -11,8 +11,9 @@ import SectionConjecture.Standard.TateFormAlgClosed
 
 Steps of `CoverTower.abelSum_divisorRestrict_zQuotient` (`KummerGraphGeom.lean`; draft §5,
 splitglobal.tex l.174–183: "The same local calculation applies to `Z_n`"; splitlocal.tex
-l.52–60). Let `φ : C_{n,k} ≅ C_n` be an isomorphism over `X_k`, `π_n : C_n → Z_n` the quotient map
-of a `ZQuotient`, and `B_H = L_{Δ_H} ∩ K̄ · F_n` the field of the local level `H` (`levelCoverField`).
+l.52–60). Let `φ : C_{n,k} ≅ C_n` be an isomorphism over `X_k`, `π_n : C_n → Z_n` the quotient
+map of a `ZQuotient`, and `B_H = L_{Δ_H} ∩ K̄ · F_n` the field of the local level `H`
+(`levelCoverField`).
 
 * `CoverTower.zQuotientHom`: the map `g : J_n(K̄) → J_n(k̄) = J_{n,k}(k̄) → J_{C_n}(k̄) → J'_n(k̄)`
   along `ι_K = ι_v ∘ ι⁻¹`, `φ` and `π_n`.
@@ -124,10 +125,10 @@ Proof sketch. `ι_K` extends to `B_H ⊗_{K̄} k̄ ≅ k̄(Z_n)` over the inclus
 `π_n ∘ φ`, since `Gal(K̄ · F_n / B_H) = Δ_H/Δ_n` acts through the group `A` with `Z_n = C_n / A`
 (as in `CoverTower.zQuotientHom_coverAbel_eq_of_restrict_eq`). Under it a place `P` of `B_H`
 becomes the point `π_n φ(y)` of `Z_n(k̄)`, for `y` the centre of a place above `P`, and `α(P)` is
-the Abel–Jacobi value of that point on `J'_n` up to a constant (`AbelJacobiSystem.abelJacobi_pushforward`),
-which degree-zero divisors do not see. So `Σ_α` is the composite of the Abel–Jacobi isomorphism
-`Pic⁰(B_H) ≅ J_{Z'}(K̄)` for the curve `Z'/K̄` with function field `B_H`
-(`JacobianData.abel_jacobi`), the injection `J_{Z'}(K̄) → J_{Z'}(k̄)`, and
+the Abel–Jacobi value of that point on `J'_n` up to a constant
+(`AbelJacobiSystem.abelJacobi_pushforward`), which degree-zero divisors do not see. So `Σ_α` is
+the composite of the Abel–Jacobi isomorphism `Pic⁰(B_H) ≅ J_{Z'}(K̄)` for the curve `Z'/K̄` with
+function field `B_H` (`JacobianData.abel_jacobi`), the injection `J_{Z'}(K̄) → J_{Z'}(k̄)`, and
 `J_{Z'}(k̄) = J'_n(k̄)`.
 
 This needs further decomposition. -/
