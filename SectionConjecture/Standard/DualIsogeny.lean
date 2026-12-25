@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.DualAbelianVariety
+import SectionConjecture.Standard.DualIsogeny.Comparison
 
 /-!
 # An abelian variety is isogenous to its dual
@@ -15,6 +16,11 @@ open OAI.AlgebraicGeometry.Picard.Homomorphisms
 open OAI.AlgebraicGeometry.Picard.Homomorphisms.AbelianSchemes.Construction (AbelianScheme)
 
 namespace SectionConjecture.Standard
+
+open OAI.NumberTheory.Transcendence
+
+-- Keep the category instance used in the original statement when importing the Picard comparison.
+attribute [local instance high] CategoryStruct.toQuiver
 
 /-- **Standard result.** An abelian variety is isogenous to its dual. Let `A` be an abelian
 variety over a field `k`, with dual `Aᵗ` (given by `D`). Then there is a homomorphism
@@ -35,6 +41,16 @@ construct one for an arbitrary abelian variety. -/
 theorem exists_isogeny_dualData (k : Type) [Field k] (A : AbelianScheme (Spec (.of k)))
     (D : UnbundledDualData.Construction.UnbundledPicard.DualData A.toOver) :
     ∃ f : A.toOver ⟶ D.abelian, IsMonHom f ∧ IsFinite f.left ∧ Surjective f.left := by
-  sorry
+  have aux : ∀ (X : Over (Sp k)) [GrpObj X] [IsCommMonObj X] [IsProper X.hom]
+      [Smooth X.hom] [GeometricallyConnected X.hom]
+      (B : UnbundledDualData.Construction.UnbundledPicard.DualData X),
+      ∃ f : X ⟶ B.abelian, IsMonHom f ∧ IsFinite f.left ∧ Surjective f.left := by
+    intro X _ _ _ hs hc
+    have := AGp.isSFT_of_over_field X
+    have : GeometricallyIntegral X.hom :=
+      (AGp.fromCommOver X).good_iff_of_field.mp ⟨hs, hc⟩
+    obtain ⟨G, hG, rfl, rfl⟩ := AGp.covered X
+    exact AV.Bridge.exists_isogeny_of_agp hG
+  exact aux A.toOver D
 
 end SectionConjecture.Standard

@@ -4,6 +4,7 @@ import SectionConjecture.PartI.MetroComparisonLocal
 import SectionConjecture.Foundations.AbelJacobiBaseChange
 import SectionConjecture.Foundations.AbVarBaseChange
 import SectionConjecture.Foundations.HochschildSerreRestriction
+import SectionConjecture.PartI.KummerComparison
 import SectionConjecture.PartI.KummerPairs
 import SectionConjecture.PartI.KummerPartner
 
@@ -17,14 +18,16 @@ Draft §5, splitglobal.tex l.141–150 and l.174–183; splitlocal.tex l.21–74
 (`IsGlobalKummerPair`, `IsLocalKummerPair`). This file proves the algebra of Kummer pairs that
 those statements use, and states the rest.
 
-* `IsLocalKummerPair.add`: pairs add (multiply the functions `a`, add the divisors `D`).
-* `IsLocalKummerPair.cast`: if `(u, x)` is a pair at `m'`, then `(u mod p^m, p^{m'-m} x)` is a
-  pair at `m ≤ m'` (the same function `a`, the divisor `p^{m'-m} D`), for a compatible system
-  `ζ` of roots of unity.
-* `IsGlobalKummerPair.exists_partner` (`sorry`): every class has a global Kummer partner
-  (Hilbert 90 and Abel's theorem).
-* `exists_deckComparison_eq_of_isGlobalKummerPair` (`sorry`): there is a `DeckComparison` whose
-  `e` sends every global Kummer pair `(v, x)` to `x`.
+* `IsLocalKummerPair.add`, `IsGlobalKummerPair.add`: pairs add (multiply the functions `a`, add
+  the divisors `D`).
+* `IsLocalKummerPair.cast`, `IsGlobalKummerPair.cast`: if `(u, x)` is a pair at `m'`, then
+  `(u mod p^m, p^{m'-m} x)` is a pair at `m ≤ m'` (the same function `a`, the divisor
+  `p^{m'-m} D`), for a compatible system `ζ` of roots of unity.
+* `IsGlobalKummerPair.exists_partner`: every class has a global Kummer partner (Hilbert 90 and
+  Abel's theorem).
+* `exists_deckComparison_eq_of_isGlobalKummerPair`: there is a `DeckComparison` whose `e` sends
+  every global Kummer pair `(v, x)` to `x`. The comparison `e` is the partner map; the properties
+  of Kummer pairs it uses are in `KummerComparison.lean`.
 * `exists_localKummerGraph` (`sorry`): for the right `θ` and `φ_n`, the local Kummer pairs along
   `J_n(K̄) → J'_n(k̄)` are the graph of a bijection `V(T_{b,n}, m) ≃ J'_n[p^m](k̄)` that is
   equivariant for `Π_v` and carries `N_W` to `|W| − smallE`.
@@ -184,6 +187,86 @@ variable {K F : Type} [Field K] [Field F] [Algebra K F] [CharZero K] [CharZero F
   {ρ : G →* ContinuousOut (GeomProP K F p)} (s : AbelianSplitting ρ) (χ : G →* ℤ_[p]ˣ)
   [∀ n : ℕ, Finite (Gamma ρ ⧸ gammaLevel ρ (p ^ n))]
 
+/-- **Global Kummer pairs add**: for `(v, x)` with witness `(a, D)` and `(v', x')` with witness
+`(a', D')`, `(v + v', x + x')` is a pair with witness `(a a', D + D')`. The `p^m`-th roots of
+`a a'` are `α α' ξ` with `ξ^{p^m} = 1`, and `Gal(Ω/K̄ · F_n)` fixes `ξ ∈ K̄`. -/
+theorem IsGlobalKummerPair.add (hD : IsTopologicallyFinitelyGenerated (GeomProP K F p))
+    (hρ : Continuous ρ) (hχ : Continuous χ) (ι : Kbar K F ≃ₐ[K] k̄ K)
+    (hE : ∀ n, IsCurveFunctionField K (coverField f p n)) {ζ : ℕ → Ω F} {n m : ℕ}
+    (hq : IsOpen (gammaLevel ρ (p ^ n) : Set (Gamma ρ))) (hζ : ζ m ^ p ^ m = 1)
+    {v v' : (levelEdgeCoeffs p s χ (gammaLevel ρ (p ^ n)) m hρ hχ hq).V}
+    {x x' : TateModuleLevel p ((ofTC (𝒞.𝒥 n).J).Point (k̄ K)) m}
+    (h : IsGlobalKummerPair 𝒞 s χ hD hρ hχ ι hE ζ n m hq v x)
+    (h' : IsGlobalKummerPair 𝒞 s χ hD hρ hχ ι hE ζ n m hq v' x') :
+    IsGlobalKummerPair 𝒞 s χ hD hρ hχ ι hE ζ n m hq (v + v') (x + x') := by
+  obtain ⟨a, D, hD₁, hD₂, hD₃⟩ := h
+  obtain ⟨a', D', hD₁', hD₂', hD₃'⟩ := h'
+  refine ⟨a * a', D + D', ?_, ?_, ?_⟩
+  · rw [TauCeti.Divisor.principal_mul, ← hD₁, ← hD₁', smul_add]
+  · rw [map_add, map_add, hD₂, hD₂', AddSubgroup.coe_add]
+  · intro γ hγ σ hσ
+    have hp : 0 < p ^ m := pow_pos (Fact.out : p.Prime).pos m
+    obtain ⟨α, hα⟩ := IsAlgClosed.exists_pow_nat_eq ((a : coverGeomField f p n) : Ω F) hp
+    obtain ⟨α', hα'⟩ := IsAlgClosed.exists_pow_nat_eq ((a' : coverGeomField f p n) : Ω F) hp
+    have ha : ((a : coverGeomField f p n) : Ω F) ≠ 0 := by simp
+    have ha' : ((a' : coverGeomField f p n) : Ω F) ≠ 0 := by simp
+    have hα0 : α ≠ 0 := fun h0 ↦ ha (by rw [← hα, h0, zero_pow hp.ne'])
+    have hα0' : α' ≠ 0 := fun h0 ↦ ha' (by rw [← hα', h0, zero_pow hp.ne'])
+    have hγ' : γ ^ p ^ m =
+        ((a : coverGeomField f p n) : Ω F) * ((a' : coverGeomField f p n) : Ω F) := by
+      rw [hγ]
+      simp
+    have hξ : (γ / (α * α')) ^ p ^ m = 1 := by
+      rw [div_pow, mul_pow, hα, hα', hγ', div_self (mul_ne_zero ha ha')]
+    have hσξ := apply_eq_of_mem_ker_res_of_pow_eq_one (geomPreimage_le_ker_res _ hσ) hp hξ
+    have hγα : γ = α * α' * (γ / (α * α')) := by
+      rw [mul_div_cancel₀ _ (mul_ne_zero hα0 hα0')]
+    rw [hγα, map_mul, map_mul, hD₃ α hα σ hσ, hD₃' α' hα' σ hσ, hσξ, stabValue_add,
+      ZMod.val_add, ← pow_eq_pow_mod _ hζ, pow_add]
+    ring
+
+/-- **Global Kummer pairs reduce**: if `(v, x)` is a pair at `m + j` with witness `(a, D)`, then
+`(v mod p^m, p^j x)` is a pair at `m` with witness `(a, p^j D)`, for a compatible system `ζ`:
+a `p^m`-th root `β` of `a` is `α^{p^j}` for a `p^{m+j}`-th root `α`, and
+`ζ_{m+j}^{p^j} = ζ_m`. -/
+theorem IsGlobalKummerPair.cast (hD : IsTopologicallyFinitelyGenerated (GeomProP K F p))
+    (hρ : Continuous ρ) (hχ : Continuous χ) (ι : Kbar K F ≃ₐ[K] k̄ K)
+    (hE : ∀ n, IsCurveFunctionField K (coverField f p n)) {ζ : ℕ → Ω F}
+    (hζp : ∀ m, ζ (m + 1) ^ p = ζ m) {n m m' : ℕ}
+    (hq : IsOpen (gammaLevel ρ (p ^ n) : Set (Gamma ρ))) (hζ : ζ m ^ p ^ m = 1) (hm : m ≤ m')
+    {v : (levelEdgeCoeffs p s χ (gammaLevel ρ (p ^ n)) m' hρ hχ hq).V}
+    {x : TateModuleLevel p ((ofTC (𝒞.𝒥 n).J).Point (k̄ K)) m'}
+    (h : IsGlobalKummerPair 𝒞 s χ hD hρ hχ ι hE ζ n m' hq v x) :
+    ∃ y : TateModuleLevel p ((ofTC (𝒞.𝒥 n).J).Point (k̄ K)) m,
+      (y : (ofTC (𝒞.𝒥 n).J).Point (k̄ K)) =
+        p ^ (m' - m) • (x : (ofTC (𝒞.𝒥 n).J).Point (k̄ K)) ∧
+      IsGlobalKummerPair 𝒞 s χ hD hρ hχ ι hE ζ n m hq
+        ((levelEdgeCoeffsCast p s χ (gammaLevel ρ (p ^ n)) hρ hχ hq hm).u v) y := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hm
+  rw [Nat.add_sub_cancel_left]
+  have hy : p ^ j • (x : (ofTC (𝒞.𝒥 n).J).Point (k̄ K)) ∈
+      AddSubgroup.torsionBy ((ofTC (𝒞.𝒥 n).J).Point (k̄ K)) ((p ^ m : ℕ) : ℤ) := by
+    refine AddSubgroup.torsionBy.nsmul_iff.mpr ?_
+    rw [smul_smul, ← pow_add]
+    exact AddSubgroup.torsionBy.nsmul_iff.mp x.2
+  refine ⟨⟨_, hy⟩, rfl, ?_⟩
+  obtain ⟨a, D, hD₁, hD₂, hD₃⟩ := h
+  refine ⟨a, ((p ^ j : ℕ) : ℤ) • D, ?_, ?_, ?_⟩
+  · rw [← hD₁, smul_smul]
+    congr 1
+    push_cast
+    rw [← pow_add]
+  · rw [map_zsmul, map_zsmul, hD₂, natCast_zsmul]
+  · intro β hβ σ hσ
+    have hp : 0 < p ^ j := pow_pos (Fact.out : p.Prime).pos j
+    obtain ⟨α, hα⟩ := IsAlgClosed.exists_pow_nat_eq β hp
+    have hαa : α ^ p ^ (m + j) = ((a : coverGeomField f p n) : Ω F) := by
+      rw [pow_add, Nat.mul_comm, pow_mul, hα, hβ]
+    have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
+    rw [← hα, map_pow, hD₃ α hαa σ hσ, mul_pow, ← pow_mul, Nat.mul_comm _ (p ^ j), pow_mul,
+      zeta_add_pow_pow_eq hζp m j, stabValue_cast, ZMod.castHom_apply, ZMod.cast_eq_val,
+      ZMod.val_natCast, ← pow_eq_pow_mod _ hζ]
+
 /-- **Every class has a global Kummer partner** (draft §5, splitglobal.tex l.141–150), in the
 setting of `exists_deckComparison_isGlobalKummerPair`: for a primitive `p^m`-th root of unity
 `ζ_m` and `v ∈ V(T/p^n, m)` there are `a ∈ (K̄ · F_n)ˣ` and a divisor `D` of `K̄ · F_n` with
@@ -258,7 +341,12 @@ theory (`hcyc` for the twist; the norm for `push`, #1500), and `θT`, `θ`, `dec
 Theorem 3), under which `Δ/Δ_n = Gal(K̄ · F_n/K̄ · F)` is the deck group `J_X[p^n]` of
 `C_{n,K̄}/X_{K̄}`.
 
-needs further decomposition -/
+needs further decomposition
+
+Proof: from `IsGlobalKummerPair.exists_partner`, `IsGlobalKummerPair.unique`,
+`IsGlobalKummerPair.add`, `IsGlobalKummerPair.cast`, `IsGlobalKummerPair.eq_zero`,
+`IsGlobalKummerPair.exists_class`, `IsGlobalKummerPair.galois`,
+`IsGlobalKummerPair.push_transition` and `exists_deckData_isGlobalKummerPair`. -/
 theorem exists_deckComparison_eq_of_isGlobalKummerPair (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -275,7 +363,51 @@ theorem exists_deckComparison_eq_of_isGlobalKummerPair (hF : IsCurveFunctionFiel
           (x : TateModuleLevel p ((ofTC (𝒞.𝒥 n).J).Point (k̄ K)) m),
           IsGlobalKummerPair 𝒞 s χ (LevelEdgeLim.isTopologicallyFinitelyGenerated p hF) hρ hχ ι
             hE ζ n m (hq n) v x → 𝒟.e n m v = x := by
-  sorry
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated p hF
+  obtain ⟨ζ, hζ, hζp⟩ := exists_compatible_primitiveRoots (Ω F) p
+  -- the partner map `E`, well defined by uniqueness of partners
+  choose E hEv using fun (n m : ℕ)
+    (v : (levelEdgeCoeffs p s χ (gammaLevel ρ (p ^ n)) m hρ hχ (hq n)).V) ↦
+    IsGlobalKummerPair.exists_partner 𝒞 s χ hF hg hcont hres hab π hπ hs hcyc hρ hχ hq ι hE ζ
+      (hζ m) n v
+  have hEq : ∀ (n m : ℕ) (v : (levelEdgeCoeffs p s χ (gammaLevel ρ (p ^ n)) m hρ hχ (hq n)).V)
+      (x : TateModuleLevel p ((ofTC (𝒞.𝒥 n).J).Point (k̄ K)) m),
+      IsGlobalKummerPair 𝒞 s χ hD hρ hχ ι hE ζ n m (hq n) v x → E n m v = x :=
+    fun n m v _ h ↦ IsGlobalKummerPair.unique 𝒞 s χ hF hcont hres hab hρ hχ hq ι hE ζ
+      (hEv n m v) h
+  have hadd : ∀ (n m : ℕ) (v v' : (levelEdgeCoeffs p s χ (gammaLevel ρ (p ^ n)) m hρ hχ
+      (hq n)).V), E n m (v + v') = E n m v + E n m v' := fun n m v v' ↦
+    hEq n m _ _ (IsGlobalKummerPair.add 𝒞 s χ hD hρ hχ ι hE (hq n) (hζ m).pow_eq_one
+      (hEv n m v) (hEv n m v'))
+  -- `E` is bijective: injective by `IsGlobalKummerPair.eq_zero`, onto by `exists_class`
+  have hbij : ∀ n m : ℕ, Function.Bijective (AddMonoidHom.mk' (E n m) (hadd n m)) := by
+    intro n m
+    refine ⟨(injective_iff_map_eq_zero _).mpr fun v hv ↦ ?_, fun x ↦ ?_⟩
+    · have h0 := hEv n m v
+      rw [show E n m v = 0 from hv] at h0
+      exact IsGlobalKummerPair.eq_zero 𝒞 s χ hF hcont hres hab hρ hχ hq ι hE ζ (hζ m) h0
+    · obtain ⟨v, hv⟩ := IsGlobalKummerPair.exists_class 𝒞 s χ hF hg hcont hres hab hρ hχ hq ι
+        hE ζ (hζ m) x
+      exact ⟨v, hEq n m v x hv⟩
+  obtain ⟨θT, θ, hθmk, hθgal, ε, hdeck⟩ := exists_deckData_isGlobalKummerPair 𝒞 s χ hF hg
+    hcont hres hab π hπ hs hcyc hρ hχ hq ι hE ζ hζ
+  refine ⟨ζ, hζ, hζp,
+    { e := fun n m ↦ AddEquiv.ofBijective (AddMonoidHom.mk' (E n m) (hadd n m)) (hbij n m)
+      galois := fun n m y v ↦ hEq n m _ _ (IsGlobalKummerPair.galois 𝒞 s χ hF hcont hres hab π
+        hπ hs hcyc hρ hχ hq ι hE ζ (hζ m) y (hEv n m v))
+      cast := fun n m m' hm v ↦ ?_
+      push := fun {n n'} hn m v ↦ hEq n m _ _ (IsGlobalKummerPair.push_transition 𝒞 s χ hF hcont
+        hres hab hρ hχ hq ι hE ζ hn (hζ m) (hEv n' m v))
+      θT := θT
+      θ := θ
+      θ_mk := hθmk
+      θ_galois := hθgal
+      ε := ε
+      deck := fun n m x v ↦ hEq n m _ _ (hdeck n m x v _ (hEv n m v)) },
+    fun n m v x h ↦ hEq n m v x h⟩
+  obtain ⟨y, hy, h⟩ := IsGlobalKummerPair.cast 𝒞 s χ hD hρ hχ ι hE hζp (hq n)
+    (hζ m).pow_eq_one hm (hEv n m' v)
+  exact (congrArg Subtype.val (hEq n m _ y h)).trans hy
 
 end Global
 
