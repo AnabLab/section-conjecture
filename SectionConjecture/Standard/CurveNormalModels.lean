@@ -1,4 +1,5 @@
 import SectionConjecture.Foundations.CurveNormalModel
+import SectionConjecture.Standard.CurveNormalModelUniqueness
 import SectionConjecture.Standard.CurveModel
 import SectionConjecture.Standard.NormalModelRealize
 import SectionConjecture.Standard.NormalModelContract
@@ -161,10 +162,10 @@ theorem NormalModel.exists_contract [CharZero K] [IsDiscreteValuationRing O]
     (∏ ζ ∈ Finset.univ, I ζ)
     ((OAI.AlgebraicGeometry.IdealSheaf.isCartier_prod _ _).mpr fun ζ _ => hI ζ)
     fun ζ' h' hmem => by
-      obtain ⟨ζ, -, hζ⟩ := (mem_support_prod _ _ _).mp hmem
+      obtain ⟨ζ, -, hζ⟩ := (OAI.AlgebraicGeometry.IdealSheaf.mem_support_prod _ _ _).mp hmem
       exact hsupp ζ ζ' h' hζ
   have hchart' (y) : φ.base y ∈ PSpace.relChart (Spec (.of O)) i₀ ↔ ∀ ζ, y ∉ (I ζ).support := by
-    rw [hchart, mem_support_prod]
+    rw [hchart, OAI.AlgebraicGeometry.IdealSheaf.mem_support_prod]
     simp
   -- `φ` is not constant on the components with valuation in `s`
   have hin (ζ) (hζ : ζ ∈ S) : ¬ IsClosed {φ.base ζ} := by
@@ -248,9 +249,35 @@ theorem NormalModel.exists_extend_aut [IsDiscreteValuationRing O] (𝒳 : X.Norm
     (hV : ∀ v ξ, 𝒳.IsComponentValuation η v ξ →
       ∃ ξ', 𝒳.IsComponentValuation η (v.comap (τF : F →+* F)) ξ') :
     ∃ T : Aut 𝒳.sch, (genericFibre O).map T.hom ≫ 𝒳.generic.hom = 𝒳.generic.hom ≫ τ.hom := by
-  sorry
+  -- `v ↦ τ_F⁻¹(v)` maps the finite set of component valuations injectively into itself.
+  let S := {v : ValuationSubring F | ∃ ξ, 𝒳.IsComponentValuation η v ξ}
+  let c : ValuationSubring F → ValuationSubring F := fun v => v.comap (τF : F →+* F)
+  have hm : Set.MapsTo c S S := fun v ⟨ξ, hξ⟩ => hV v ξ hξ
+  have hbij := ((𝒳.finite_setOf_isComponentValuation η).injOn_iff_bijOn_of_mapsTo hm).mp
+    fun v _ w _ hvw => by
+      ext x
+      simpa [c] using SetLike.ext_iff.mp hvw (τF.symm x)
+  obtain ⟨τ', hτ'⟩ : ∃ τ' : X.toOver ≅ X.toOver, τ'.hom = τ.hom :=
+    ⟨⟨τ.hom, τ.inv, τ.hom_inv_id, τ.inv_hom_id⟩, rfl⟩
+  rw [← hτ'] at hτ ⊢
+  obtain ⟨e, he⟩ := exists_iso_of_isComponentValuation_iff 𝒳 (𝒳.twist τ') η hη hF fun v => by
+    refine ⟨fun ⟨ξ, hξ⟩ => ?_, fun ⟨ζ, hζ⟩ => ?_⟩
+    · obtain ⟨ξ', h'⟩ := hV v ξ hξ
+      exact ⟨ξ', (isComponentValuation_twist_iff 𝒳 η τ' τF hτ v ξ').mpr h'⟩
+    obtain ⟨w, hw, hwv⟩ :=
+      hbij.surjOn ⟨ζ, (isComponentValuation_twist_iff 𝒳 η τ' τF hτ v ζ).mp hζ⟩
+    have : w = v := by
+      ext x
+      simpa [c] using SetLike.ext_iff.mp hwv (τF.symm x)
+    exact this ▸ hw
+  obtain ⟨T, hT⟩ : ∃ T : 𝒳.sch ≅ 𝒳.sch, T.hom = e.hom := ⟨e, rfl⟩
+  have he' : (genericFibre O).map T.hom ≫ 𝒳.generic.hom ≫ τ'.inv = 𝒳.generic.hom := hT ▸ he
+  refine ⟨T, ?_⟩
+  calc (genericFibre O).map T.hom ≫ 𝒳.generic.hom
+      = ((genericFibre O).map T.hom ≫ 𝒳.generic.hom ≫ τ'.inv) ≫ τ'.hom := by simp
+    _ = 𝒳.generic.hom ≫ τ'.hom := by rw [he']
 
-/-- **Standard result.** (N6 of the split of S1, #1977.) Let `O` be a discrete valuation ring with
+/-- (N6 of the split of S1, #1977.) Let `O` be a discrete valuation ring with
 algebraically closed residue field `κ`, `X` a smooth projective curve over its fraction field `K`
 with function field `F`, and `𝒳` a normal model of `X` over `O` with reduced special fibre `𝒳_s`.
 Then the normalizations `ν_v : C_v → 𝒳_s` of the components of `𝒳_s` are smooth projective
