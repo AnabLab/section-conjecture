@@ -825,8 +825,8 @@ Homological Algebra*, Cambridge University Press, 1994, Theorem 2.4.7 and Defini
 The proof constructs the comparison by induction on the degree, along the short exact sequences
 `0 → M → C(G, D) → C(G, D) ⧸ M → 0` with `D` an injective abelian group containing `M`
 (`injCoindShortExact`): the middle term is injective, so it has no higher `Ext`, and it is
-coinduced, so it has no higher continuous cohomology. In both theories degree `n + 1` of `M` is therefore the
-quotient of degree `n` of `C(G, D) ⧸ M` by the image of degree `n` of `C(G, D)`. -/
+coinduced, so it has no higher continuous cohomology. In both theories degree `n + 1` of `M` is
+therefore the quotient of degree `n` of `C(G, D) ⧸ M` by the image of degree `n` of `C(G, D)`. -/
 theorem nonempty_extComparison : Nonempty (ExtComparison G) := by
   obtain ⟨s₀, h₀⟩ := ExtComparison.exists_stage_zero (G := G)
   choose next hnext using fun n ↦ ExtComparison.exists_stage_succ (G := G) (n := n)
