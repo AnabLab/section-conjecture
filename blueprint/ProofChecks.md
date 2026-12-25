@@ -40,6 +40,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Approximation`](../SectionConjecture/PartI/Approximation.lean) · [`RegularPairingApprox`](../SectionConjecture/PartI/RegularPairingApprox.lean) · [`MetroTowerProof`](../SectionConjecture/PartI/MetroTowerProof.lean)
 
+### §§5–8 · [How much growth is needed for the finite-level criterion?](Proof-SeveralLevels.md)
+
+[Generation using several levels](Proof-SeveralLevels.md#2-generation-on-a-common-component) · [Stable character list](Proof-SeveralLevels.md#4-which-character-list-has-to-be-stable) · [Why graph descent matters](Proof-SeveralLevels.md#5-why-one-still-descends-at-an-isomorphism-graph)
+
 ### §§6–9 · [Where (L) enters and how the local points give one global conjugator](Proof-LogToPoint.md)
 
 [exactintro](../manuscript/exactintro.tex) · [cuttest](../manuscript/cuttest.tex) · [layerfinite](../manuscript/layerfinite.tex) · [cutjoint](../manuscript/cutjoint.tex) · [genapp](../manuscript/genapp.tex)
