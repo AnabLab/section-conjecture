@@ -308,8 +308,7 @@ make `Spec B → Spec A[t₁, …, tₙ]` generically finite, so over some `D(a)
 the fibers are finite over affine `n`-spaces.
 
 Searched Mathlib and TauCeti: TauCeti's `ringKrullDim_le_ringKrullDim_add_of_ringKrullDim_fiber_le`
-bounds the source by the fibers, and Mathlib has Noether normalization over a field only. This
-needs further decomposition.
+bounds the source by the fibers, and Mathlib has Noether normalization over a field only.
 
 Proof: from `exists_forall_ringKrullDim_fiber_le` and
 `topologicalKrullDim_zeroLocus_inter_preimage`. -/
