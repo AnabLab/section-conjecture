@@ -298,7 +298,7 @@ theorem exists_valuationSubring_discrete (hD : ¬ IsField D) (V : ValuationSubri
     obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hz
     change _ ∈ V
     rw [← V.valuation_le_one_iff, map_div₀]
-    exact div_le_one_of_le₀ (hx y hy) (zero_le _)
+    exact div_le_one_of_le₀ (hx y hy) zero_le
   have hint {R : Type _} [CommRing R] (φ : R →+* K) (hφ : ∀ r, φ r ∈ V) {z : K}
       (hz : φ.IsIntegralElem z) : z ∈ V := by
     have : IsIntegral V z := RingHom.IsIntegralElem.of_comp (f := φ.codRestrict V.toSubring hφ) hz
