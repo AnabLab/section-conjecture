@@ -57,18 +57,6 @@ variable {k : Type} [Field k] (A : AbVar k) (L : Type) [Field L] [Algebra k L]
   (p : ℕ) [Fact p.Prime] (n : ℕ)
 
 omit [Fact p.Prime] in
-/-- `A[p^n](L̄)` is a smooth discrete `G_L`-module. -/
-theorem isSmoothDiscrete_levelZ : IsSmoothDiscrete ℤ (levelZ A L p n) where
-  discreteTopology := inferInstanceAs (DiscreteTopology (Level A L p n))
-  stabilizer_isOpen x := by
-    have hc : IsLocallyConstant fun σ : Field.absoluteGaloisGroup L ↦ (levelZ A L p n).ρ σ x :=
-      IsLocallyConstant.desc (fun σ : Field.absoluteGaloisGroup L ↦ ((levelZ A L p n).ρ σ x :
-        TateModuleLevel p (A.Point (AlgebraicClosure L)) n)) Subtype.val
-        (A.continuous_action (K := L) (x : TateModuleLevel p (A.Point (AlgebraicClosure L)) n).val)
-        Subtype.val_injective
-    exact hc.isOpen_fiber x
-
-omit [Fact p.Prime] in
 /-- **Galois descent for torsion points**: `H⁰(G_L, A[p^n](L̄)) = A(L)[p^n]`. -/
 theorem nonempty_continuousCohomology_zero_levelZ_addEquiv [CharZero L] :
     Nonempty (continuousCohomology 0 (levelZ A L p n) ≃+ TateModuleLevel p (A.Point L) n) := by
