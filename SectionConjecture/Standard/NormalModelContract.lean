@@ -2,6 +2,7 @@ import OAI.AlgebraicGeometry.IdealSheaf.Cartier
 import OAI.AlgebraicGeometry.IdealSheaf.Operations
 import OAI.NumberTheory.Transcendence.Geo.Proj.Chart
 import OAI.NumberTheory.Transcendence.Geo.Proj.Projective
+import SectionConjecture.Standard.FiniteClosedFibre
 import SectionConjecture.Standard.HorizontalDivisor.Branches
 import SectionConjecture.Standard.HorizontalDivisor.Component
 import SectionConjecture.Standard.HorizontalDivisor.Specialization
@@ -164,7 +165,16 @@ theorem NormalModel.isFinite_of_horizontal [IsDiscreteValuationRing O] (𝒳 : X
     (I : 𝒳.sch.left.IdealSheafData) (hI : IsCartier I)
     (hH : ∀ ζ, 𝒳.IsComponentPoint ζ → ζ ∉ I.support) :
     IsFinite (I.subschemeι ≫ 𝒳.sch.hom) := by
-  sorry
+  -- Avoiding the components suffices for any closed subscheme.
+  apply Standard.isFinite_of_closed_special_fibre
+  intro y hy
+  apply isClosed_singleton_of_isClosed_image I.subschemeι
+  by_contra hn
+  have hc := (𝒳.isComponentPoint_iff_not_isClosed (I.subschemeι y) hy).mpr hn
+  apply hH _ hc
+  have hm : I.subschemeι y ∈ Set.range I.subschemeι := ⟨y, rfl⟩
+  rw [I.range_subschemeι] at hm
+  exact hm
 
 /-- (N1b.2 of the split of S1, #1977.) Let `O` be a discrete valuation ring, `𝒳` a normal model over
 `O` of a smooth projective curve, and `H` an effective Cartier divisor on `𝒳` that is horizontal: it
