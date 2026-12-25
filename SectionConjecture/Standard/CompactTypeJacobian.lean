@@ -10,8 +10,8 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
 
 Step (a)+(d) of the split of #1977 (`splitlocal.tex` l.146–151). The draft computes the stable
 reduction of the curves `D_{χ,n}` through type-II valuations of their function fields over `ℂ_p`
-(§3, `metrodisks.tex`, and D4). This file states the model-free standard result that turns such
-valuations into good reduction of the Jacobian, together with homomorphisms between the
+(§3, `metrodisks.tex`, and D4). This file has the model-free result that turns such valuations
+into good reduction of the Jacobian, together with homomorphisms between the
 geometric special fibre and the Jacobians of the residue curves:
 
 `exists_goodModel_specialFibre_splitting`: let `D` be a curve over `K₀ ⊆ E ⊆ ℂ_p` of genus at
@@ -99,11 +99,15 @@ henselian rings `O_{E'}`, `E'/E` finite unramified (Stacks Project, Tag 04GH and
 `j⁻¹` on the residue field of `O_T`, which `j` maps into the algebraic closure of the residue field
 of `O_E` in `κ`, that is onto the image of `j`.
 
-Searched Mathlib, TauCeti and openai/math: none has the maximal unramified extension. This
-repository has its finite levels (`CpExt.maxUnramified`), and the same properties for the inertia
-field inside an algebraic closure (`Standard.henselianLocalRing_inertiaField`,
-`Standard.isDiscreteValuationRing_inertiaField`), which applies to the algebraic closure of `E` in
-`ℂ_p`. -/
+Searched Mathlib, TauCeti and openai/math. TauCeti has the maximal unramified extension of a
+nonarchimedean local field `K` in an extension `Ω`: `TauCeti.maximalUnramifiedExtension K Ω`
+(`NumberTheory/LocalField/Unramified/Maximal.lean`; see `mem_maximalUnramifiedExtension_iff`).
+This repository has its finite levels (`CpExt.maxUnramified`), and for the inertia field inside an
+algebraic closure, which applies to the algebraic closure of `E` in `ℂ_p`:
+`Standard.henselianLocalRing_inertiaField`, `Standard.isDiscreteValuationRing_inertiaField`, and
+`Standard.exists_mem_mul_zpow_of_mem_inertiaField` (`Standard/InertiaFieldUnramified.lean`) for
+the value group. What is left is the comparison of valuation rings and residue fields inside
+`ℂ_p`, with the compatible geometric point `ρ`; none of the three has this. -/
 theorem exists_strictHenselian_unramified :
     ∃ (T : IntermediateField k ℂ_[p]) (_ : Algebra E T) (_ : IsScalarTower E T ℂ_[p]),
       Algebra.IsAlgebraic E T ∧ IsDiscreteValuationRing (intSubring p T) ∧
@@ -128,17 +132,17 @@ variable (T : IntermediateField k ℂ_[p]) [Algebra E T] [IsScalarTower E T ℂ_
   (hjρ : j.comp ρ = residueMap (comap_padicComplexInt_intSubring T))
 
 include hFK hηK hF hgen hηΩ hηΩη hFE hinj hκ hgenus hg hdef hηC hsc hun hjρ in
-/-- **Standard result.** (S1 over a strictly henselian base; the main step of the split of S1,
-#1977.) Assume the hypotheses of `exists_goodModel_specialFibre_splitting`. Let moreover
-`T ⊆ ℂ_p` be an algebraic extension of `E` whose valuation ring `O_T` is a henselian discrete
-valuation ring with separably closed residue field, unramified over `O_E` (every value on `T^×` is
-a value on `E^×`), and `ρ : O_T → κ̄_E` such that `j ∘ ρ` is the residue map of `O_T`. Then the
-conclusion of S1 holds over `O_T`, with the fibre `𝒜_ρ` of `𝒜` at `ρ` in place of `𝒜₀`: `J_T` has
-a good model `𝒜` over `O_T`, with homomorphisms `φ_i : 𝒜_ρ → J(C_i)` and `ψ_i : J(C_i) → 𝒜_ρ` such
-that `Σ_i ψ_i φ_i = 1`, and the extension of `ν_T` to `𝒜` acts on the `i`-th factor as
-multiplication by `|M|`, on both sides.
+/-- S1 over a strictly henselian base: the main step of the split of S1 (#1977). Assume the
+hypotheses of `exists_goodModel_specialFibre_splitting`. Let moreover `T ⊆ ℂ_p` be an algebraic
+extension of `E` whose valuation ring `O_T` is a henselian discrete valuation ring with separably
+closed residue field, unramified over `O_E` (every value on `T^×` is a value on `E^×`), and
+`ρ : O_T → κ̄_E` such that `j ∘ ρ` is the residue map of `O_T`. Then the conclusion of S1 holds over `O_T`,
+with the fibre `𝒜_ρ` of `𝒜` at `ρ` in place of `𝒜₀`: `J_T` has a good model `𝒜` over `O_T`, with
+homomorphisms `φ_i : 𝒜_ρ → J(C_i)` and `ψ_i : J(C_i) → 𝒜_ρ` such that `Σ_i ψ_i φ_i = 1`, and the
+extension of `ν_T` to `𝒜` acts on the `i`-th factor as multiplication by `|M|`, on both sides.
 
-Proof, by normal models (route checked by roed-math on #1977).
+Proof, by normal models (route checked by roed-math on #1977). The cited theorems cover the single
+steps, not the combined statement.
 1. The valuations `v_i = w_i ∩ F_T` of the function field `F_T` of `D_T` have ramification index
    `1` over `O_T` (first condition of `IsDefinedOver`, and `hun`), and they are distinct (`hinj`:
    `w_i` is determined by `v_i`).
@@ -230,15 +234,15 @@ private theorem conj_pow_of_comm {C : Type*} [Category C] [CartesianMonoidalCate
 
 set_option maxHeartbeats 400000 in
 include hFK hηK hF hgen hηΩ hηΩη hFE hinj hκ hgenus hg hdef hj hηC in
-/-- **Standard result.** (S1 of Lemma 4.1, strong form; step (a)+(d) of #1977,
-`splitlocal.tex` l.146–151.) Let `k ⊆ ℂ_p` be finite over `ℚ_p`, `K₀ ⊆ E ⊆ ℂ_p` with `E`
-finite over `k`, and `D` a curve over `K₀` with function field `F_{K₀}` and function field `F`
-over `ℂ_p`, through compatible generic points `η_{K₀}` and `η_Ω`. Let `F_E ⊆ F` be the function
-field of `D_E`, generated by `F_{K₀}` and `E`. Let `w_1, …, w_r` be distinct valuation subrings of
-`F` over `𝒪_{ℂ_p}`, each defined over `E` (`IsDefinedOver`), whose residue fields are function
-fields over `κ = 𝒪_{ℂ_p}/𝔪 = 𝔽̄_p`, with `Σ g(κ(w_i)) = g(F) ≥ 2`. Fix an embedding
-`j : κ̄_E → κ` over the residue field of `O_E`. For each `i` let `C_i` be a curve over `κ̄_E`
-whose function field is `κ(w_i)` (through `j`), with Jacobian `J(C_i)`.
+/-- S1 of Lemma 4.1, strong form: step (a)+(d) of #1977 (`splitlocal.tex` l.146–151). Let `k ⊆ ℂ_p`
+be finite over `ℚ_p`, `K₀ ⊆ E ⊆ ℂ_p` with `E` finite over `k`, and `D` a curve over `K₀` with
+function field `F_{K₀}` and function field `F` over `ℂ_p`, through compatible generic points
+`η_{K₀}` and `η_Ω`. Let `F_E ⊆ F` be the function field of `D_E`, generated by `F_{K₀}` and `E`. Let
+`w_1, …, w_r` be distinct valuation subrings of `F` over `𝒪_{ℂ_p}`, each defined over `E`
+(`IsDefinedOver`), whose residue fields are function fields over `κ = 𝒪_{ℂ_p}/𝔪 = 𝔽̄_p`, with
+`Σ g(κ(w_i)) = g(F) ≥ 2`. Fix an embedding `j : κ̄_E → κ` over the residue field of `O_E`. For each `i`
+let `C_i` be a curve over `κ̄_E` whose function field is `κ(w_i)` (through `j`), with Jacobian
+`J(C_i)`.
 
 Then the Jacobian `J` of `D`, base changed to `E`, has a good model `𝒜` over `O_E`. Its
 geometric special fibre `𝒜₀` carries homomorphisms `φ_i : 𝒜₀ → J(C_i)` and
