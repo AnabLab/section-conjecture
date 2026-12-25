@@ -88,7 +88,10 @@ connected. So it maps the generic point of `𝒴_{n,s}` to that of `𝒳_s`. By 
 criterion, `O_{Y_n} ∩ F` has its centre there, so it dominates `𝒪_{𝒳,ξ} = O_X` and equals it.
 The residue fields are the function fields of the special fibres. The étale map `𝒴_{n,s} → 𝒳_s`
 makes `κ(O_{Y_n})/κ(O_X)` separable. A `p`-th root in `κ(O_{Y_n})` of an element of `κ(O_X)` is
-both separable and purely inseparable over `κ(O_X)`, so it lies in `κ(O_X)`. -/
+both separable and purely inseparable over `κ(O_X)`, so it lies in `κ(O_X)`.
+
+Proof: from `Flat.generalizingMap`, `Scheme.stalkTo_comp_eq_of_comp_eq`, Mathlib's separability of
+the residue field extensions of an étale map and `EtaleExtension.mem_range_of_pow_mem`. -/
 theorem restrict_specialFibreValuation_of_etale (hη : Flat η.left ∧ Mono η.left)
     (hηY : Flat ηY.left ∧ Mono ηY.left) (π : 𝒴.sch ⟶ 𝒳.sch) [IsFinite π.left] [Etale π.left]
     (hπ : 𝒴.genericPoint ηY ≫ π.left =
@@ -99,7 +102,105 @@ theorem restrict_specialFibreValuation_of_etale (hη : Flat η.left ∧ Mono η.
       ∀ (a : F) (ha : a ∈ OX.1) (ha' : algebraMap F FY a ∈ OY.1),
         (∀ b : ResidueField OX.1, b ^ p ≠ residue OX.1 ⟨a, ha⟩) →
           ∀ b : ResidueField OY.1, b ^ p ≠ residue OY.1 ⟨algebraMap F FY a, ha'⟩ := by
-  sorry
+  obtain ⟨φX, hφX⟩ := (𝒳.isSpecialFibreValuation_iff η OX).mp hX
+  obtain ⟨φY, hφY⟩ := (𝒴.isSpecialFibreValuation_iff ηY OY).mp hY
+  -- `π` maps the generic point `ξ_Y` of `𝒴_{n,s}` to the generic point `ξ_X` of `𝒳_s`
+  have hπs : ∀ y, 𝒳.sch.hom (π.left y) = 𝒴.sch.hom y := fun y ↦ by
+    rw [← Scheme.Hom.comp_apply, Over.w π]
+  have hπξ : π.left (φY (closedPoint OY.1)) = φX (closedPoint OX.1) := by
+    have h1 : φX (closedPoint OX.1) ⤳ π.left (φY (closedPoint OY.1)) :=
+      hφX.2.1 _ (by rw [hπs, SmoothProjCurve.GoodModel.apply_closedPoint_of_extends hφY.1])
+    obtain ⟨y, hy, hyξ⟩ := Flat.generalizingMap π.left h1
+    have h2 : φY (closedPoint OY.1) ⤳ y :=
+      hφY.2.1 _ (by rw [← hπs, hyξ, SmoothProjCurve.GoodModel.apply_closedPoint_of_extends hφX.1])
+    rw [← (hy.antisymm h2).eq, hyξ]
+  -- `𝒪_{𝒳,ξ_X} → O_X` and `𝒪_{𝒳,ξ_X} → 𝒪_{𝒴,ξ_Y} → O_Y` agree in `F_Y`
+  have e : Spec.map (CommRingCat.ofHom (algebraMap OY.1 FY)) ≫ φY ≫ π.left =
+      Spec.map (CommRingCat.ofHom ((algebraMap F FY).comp (algebraMap OX.1 F))) ≫ φX := by
+    rw [← Category.assoc, hφY.1, hπ, ← hφX.1, ← Category.assoc, ← Spec.map_comp]
+    rfl
+  have hXx : φX (closedPoint OX.1) ⤳ π.left (φY (closedPoint OY.1)) := specializes_of_eq hπξ.symm
+  let σ := Scheme.stalkTo φX hXx
+  have hσ : Function.Bijective σ.hom := by
+    have (z) (hz : φX (closedPoint OX.1) = z) (h : φX (closedPoint OX.1) ⤳ z) :
+        Function.Bijective (Scheme.stalkTo φX h).hom := by
+      subst hz
+      rw [Scheme.stalkTo_rfl]
+      exact hφX.bijective_stalkClosedPointTo
+    exact this _ hπξ.symm hXx
+  have : IsLocalHom σ.hom := Scheme.isLocalHom_stalkTo φX hπξ.symm
+  let s := π.left.stalkMap (φY (closedPoint OY.1))
+  let aY := Scheme.stalkClosedPointTo φY
+  have haY : Function.Bijective aY.hom := hφY.bijective_stalkClosedPointTo
+  have key : ∀ t, ((aY.hom (s.hom t) : OY.1) : FY) = algebraMap F FY (σ.hom t : F) := by
+    have h0 : Scheme.stalkTo (φY ≫ π.left) (y := π.left (φY (closedPoint OY.1)))
+        specializes_rfl = Scheme.stalkClosedPointTo (φY ≫ π.left) :=
+      Scheme.stalkTo_rfl _ _
+    have he : Scheme.stalkClosedPointTo (φY ≫ π.left) ≫ CommRingCat.ofHom (algebraMap OY.1 FY) =
+        σ ≫ CommRingCat.ofHom ((algebraMap F FY).comp (algebraMap OX.1 F)) := by
+      rw [← h0]
+      exact Scheme.stalkTo_comp_eq_of_comp_eq e specializes_rfl hXx
+    rw [Scheme.stalkClosedPointTo_comp] at he
+    exact fun t ↦ congrArg (fun g ↦ g.hom t) he
+  -- hence `O_X ⊆ O_Y`, by a local map
+  have hle : ∀ g ∈ OX.1, algebraMap F FY g ∈ OY.1 := fun g hg ↦ by
+    obtain ⟨t, ht⟩ := hσ.2 ⟨g, hg⟩
+    have h1 := key t
+    rw [ht] at h1
+    exact h1 ▸ (aY.hom (s.hom t)).2
+  let ι : OX.1 →+* OY.1 :=
+    ((algebraMap F FY).comp OX.1.subtype).codRestrict OY.1.toSubring fun g ↦ hle g g.2
+  have hιs : ∀ t, ι (σ.hom t) = aY.hom (s.hom t) := fun t ↦ Subtype.ext (key t).symm
+  have hι : IsLocalHom ι := by
+    refine ⟨fun g hg ↦ ?_⟩
+    obtain ⟨t, rfl⟩ := hσ.2 g
+    rw [hιs] at hg
+    exact (isUnit_of_map_unit s.hom t (isUnit_of_map_unit aY.hom _ hg)).map σ.hom
+  have hcomap : OY.1.comap (algebraMap F FY) = OX.1 :=
+    (OAI.NumberTheory.Transcendence.RZ.local_iff (algebraMap F FY) ι fun _ ↦ rfl).mp hι
+  refine ⟨Subtype.ext hcomap, fun a ha ha' hna b hb ↦ ?_⟩
+  -- the residue fields: `κ(ξ_Y)/κ(ξ_X)` is separable, as `π` is étale
+  let sb := π.left.residueFieldMap (φY (closedPoint OY.1))
+  let := sb.hom.toAlgebra
+  let aYb : 𝒴.sch.left.residueField (φY (closedPoint OY.1)) →+* ResidueField OY.1 :=
+    ResidueField.map aY.hom
+  let σb : 𝒳.sch.left.residueField (π.left (φY (closedPoint OY.1))) →+* ResidueField OX.1 :=
+    ResidueField.map σ.hom
+  let ιb : ResidueField OX.1 →+* ResidueField OY.1 := ResidueField.map ι
+  have hsq : ∀ z, aYb (sb.hom z) = ιb (σb z) := by
+    intro z
+    obtain ⟨t, rfl⟩ := residue_surjective z
+    change ResidueField.map aY.hom (ResidueField.map s.hom (residue _ t)) =
+      ResidueField.map ι (ResidueField.map σ.hom (residue _ t))
+    rw [ResidueField.map_residue, ResidueField.map_residue, ResidueField.map_residue,
+      ResidueField.map_residue, hιs]
+  have haYb : Function.Surjective aYb := fun y ↦ by
+    obtain ⟨y, rfl⟩ := residue_surjective y
+    obtain ⟨t, rfl⟩ := haY.2 y
+    exact ⟨residue _ t, ResidueField.map_residue _ _⟩
+  have hσb : Function.Surjective σb := fun y ↦ by
+    obtain ⟨y, rfl⟩ := residue_surjective y
+    obtain ⟨t, rfl⟩ := hσ.2 y
+    exact ⟨residue _ t, ResidueField.map_residue _ _⟩
+  have hιa : ιb (residue OX.1 ⟨a, ha⟩) = residue OY.1 ⟨algebraMap F FY a, ha'⟩ :=
+    ResidueField.map_residue ι ⟨a, ha⟩
+  obtain ⟨c, hc⟩ := haYb b
+  obtain ⟨d, hd⟩ := hσb (residue OX.1 ⟨a, ha⟩)
+  have hcp : c ^ p = algebraMap _ _ d := aYb.injective (by
+    change aYb (c ^ p) = aYb (sb.hom d)
+    rw [map_pow, hc, hb, hsq, hd, hιa])
+  have := charP_κ p
+  have : CharP (ResidueField OX.1) p :=
+    charP_of_injective_algebraMap (algebraMap (κ p) _).injective p
+  have : CharP (𝒳.sch.left.residueField (π.left (φY (closedPoint OY.1)))) p :=
+    charP_of_injective_ringHom (f := (RingEquiv.ofBijective σb ⟨σb.injective, hσb⟩).symm.toRingHom)
+      (RingEquiv.injective _) p
+  obtain ⟨d', hd'⟩ := EtaleExtension.mem_range_of_pow_mem p
+    (Algebra.IsSeparable.isSeparable (𝒳.sch.left.residueField (π.left (φY (closedPoint OY.1)))) c)
+    ⟨d, hcp.symm⟩
+  refine hna (σb d') (ιb.injective ?_)
+  rw [map_pow, ← hsq, hιa, ← hb, ← hc]
+  exact congrArg (fun z ↦ aYb z ^ p) hd'
 
 /-- **D4.2: the valuations off the centre split completely** (draft §4, `splitlocal.tex`
 l.141–144: "Each tree attached to the central component is copied at every lift of its

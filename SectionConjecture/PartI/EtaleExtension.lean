@@ -17,7 +17,10 @@ its primes over `𝔪_A` are valuation rings with the value group of `A`.
   localization. So every value of `V` on `Lˣ` is a value on `Kˣ`, and `κ(V)` is generated as a
   field by the residues of `A` and of `θ`. This gives D4.1 (`isDefinedOver_of_etaleGenerator`).
 
-Also here: `OverInt.residueAlgHom`, the map `κ(w) → κ(w')` of `κ`-algebras for `w'` over `w`.
+Also here: `OverInt.residueAlgHom`, the map `κ(w) → κ(w')` of `κ`-algebras for `w'` over `w`, and
+`mem_range_of_pow_mem`: an element that is separable over `F` and whose `q`-th power lies in `F`
+lies in `F`, for `q` the characteristic exponent. This is the last step of D4.0
+(`restrict_specialFibreValuation_of_etale`).
 -/
 
 noncomputable section
@@ -29,6 +32,16 @@ namespace SectionConjecture
 namespace EtaleExtension
 
 /-! ### Generalities -/
+
+/-- **An element that is separable over `F`, with `q`-th power in `F`, lies in `F`**, for `q` the
+characteristic exponent of `F`: `F⟮x⟯ = F⟮x^q⟯`
+(`IntermediateField.adjoin_simple_eq_adjoin_pow_expChar_of_isSeparable`). -/
+theorem mem_range_of_pow_mem {F E : Type*} [Field F] [Field E] [Algebra F E] (q : ℕ)
+    [ExpChar F q] {x : E} (hx : IsSeparable F x) (hq : x ^ q ∈ (algebraMap F E).range) :
+    x ∈ (algebraMap F E).range := by
+  have h := IntermediateField.adjoin_simple_eq_adjoin_pow_expChar_of_isSeparable F E hx q
+  rw [IntermediateField.adjoin_simple_eq_bot_iff.mpr (IntermediateField.mem_bot.mpr hq)] at h
+  exact IntermediateField.mem_bot.mp (h ▸ IntermediateField.mem_adjoin_simple_self F x)
 
 /-- **A subsemiring that contains the coefficients and the point contains the value**:
 `p.eval₂ f x ∈ s` if `f` maps into `s` and `x ∈ s`. Compare `MvPolynomial.eval₂_mem`. -/
