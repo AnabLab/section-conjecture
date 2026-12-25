@@ -60,6 +60,10 @@ The group trace is divisible before completion, with constants independent of di
 
 [Finite ambiguity](Proof-SinglePrime.md#1-the-finite-ambiguity) · [One global point](Proof-SinglePrime.md#2-recover-the-global-point) · [Counterexamples to weaker tests](Proof-SinglePrime.md#3-why-different-local-tests-cannot-be-substituted)
 
+### §§5–8 · [How much growth is needed for the finite-level criterion?](Proof-SeveralLevels.md)
+
+[Generation using several levels](Proof-SeveralLevels.md#2-generation-on-a-common-component) · [Stable character list](Proof-SeveralLevels.md#4-which-character-list-has-to-be-stable) · [Why graph descent matters](Proof-SeveralLevels.md#5-why-one-still-descends-at-an-isomorphism-graph)
+
 ### §§6–9 · [Where (L) enters and how the local points give one global conjugator](Proof-LogToPoint.md)
 
 [The local section theorem and descent of marks](Proof-LocalMarks.md) checks the full local splittings, the abelian comparison and the extra descent at places over 2.
