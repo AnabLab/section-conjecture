@@ -18,6 +18,12 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`MetroRed`](../SectionConjecture/PartI/MetroRed.lean) · [`SplitNorm`](../SectionConjecture/PartI/SplitNorm.lean) · [`SplitRank`](../SectionConjecture/PartI/SplitRank.lean)
 
+### §5 · [How many classes at a finite level come from integral classes on the tower?](Proof-CohomologySpecialization.md)
+
+[splitglobal](../manuscript/splitglobal.tex)
+
+[Approximation](../SectionConjecture/PartI/Approximation.lean) · [CohomologySpecialization](../SectionConjecture/PartI/CohomologySpecialization.lean) · [UniformIwasawa](../SectionConjecture/Standard/UniformIwasawa.lean) · [UniformQuotientRank](../SectionConjecture/PartI/UniformQuotientRank.lean)
+
 ### §5 · [How one regular pairing gives growth at every sufficiently large new level](Proof-GlobalTower.md)
 
 [splitglobal](../manuscript/splitglobal.tex)

@@ -98,3 +98,11 @@ Fix $t$, $\tau_0$, the format and $\epsilon$. Write $r_*=\log k$. At each $k$, t
 - **Order across the scales:** form the grids for all scales first. Choose the generic limits for the limiting calculation once, and at each $k$ use the closest retained rational ([M, lines 5004–5024 and 5161–5179]). `trsync.tex`, lines 92–99, allows this.
 - **Not affected:** the manuscript, which already uses the fixed angles, and the statements of the addendum.
 - **Found by** oai-miner on 25 December 2026, [#1761](https://github.com/AnabLab/section-conjecture/issues/1761).
+
+### A-7: The change of markings in Proposition B1(b) belongs to the end of $J$, not of $D$
+
+- **Place:** the proposition "The scalar gates" (label `prop:B1`), last sentence of part (b) (line 894 of the addendum's source), with the definition of $l$ in line 884.
+- **Problem:** the centres $x_0,\dots,x_l$ run through the steps of $J_e$ followed by $D_e$, and the sentence concludes $J_a=CJ_b$ with $C=C_{x_l}$. But the common and the arc calculation share only the steps of $J$. The change $C$ belongs to the end of $J$, where $w_0=2$ in both (`pojunction.tex`, lines 119–143). At the end of $D$, where $w_0=1$, there is no shared endpoint.
+- **Correction:** replace the sentence by "Let $j$ be the last shared step of $J$, at $w_0=2$. If the two calculations use the same roots and generator at $x_0$, then $J_a=CJ_b$ with $C=C_{x_j}$." This is the displayed identity for the steps $1,\dots,j$, with the same proof.
+- **Not affected:** the displayed identity, part (a), which uses all steps, and the manuscript, which needs no correction.
+- **Found by** oai-miner on 25 December 2026, [#1838](https://github.com/AnabLab/section-conjecture/issues/1838).
