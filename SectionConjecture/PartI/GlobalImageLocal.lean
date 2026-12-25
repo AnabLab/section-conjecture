@@ -220,7 +220,12 @@ theorem finrank_H2_ratTwist_of_isOpen (hF : IsCurveFunctionField K F) (hg : 2 �
     inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
   have := OuterPullback.compactSpace (localOuter p π k ι (ρ := ρ)) hD
     (continuous_localOuter p π k ι hF hπ)
-  have ha := finrank_range_resGeomTwist_of_isOpen p π k ι φ hF hg hπ hφ U hU
+  -- `finrank_range_resGeomTwist` assumes `ρ` continuous; the topology on `G` does not enter
+  -- `Π_v`, so take it discrete.
+  have ha : Module.finrank ℚ_[p] (LinearMap.range (resGeomTwist p π k ι φ U)) = 1 := by
+    let : TopologicalSpace G := ⊥
+    have : DiscreteTopology G := ⟨rfl⟩
+    exact finrank_range_resGeomTwist p π k ι φ p hF hg continuous_of_discreteTopology hπ hφ U hU
   have hb2 := finrank_ker_resGeomTwist_quotient p π k ι φ hF hg hπ hφ U hU
   have hN := (Submodule.comapSubtypeEquivOfLe (range_inflTwist_le_ker p π k ι φ U)).finrank_eq.trans
     (finrank_range_inflTwist p π k ι φ hF hg hπ hφ U hU)
