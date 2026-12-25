@@ -48,6 +48,10 @@ For the complete chain of implications, start with [the assembly check](Proof-As
 
 [`Approximation`](../SectionConjecture/PartI/Approximation.lean) · [`RegularPairingApprox`](../SectionConjecture/PartI/RegularPairingApprox.lean) · [`MetroTowerProof`](../SectionConjecture/PartI/MetroTowerProof.lean)
 
+### §§6–9 · [How much local information suffices for the final step on every pointed cover?](Proof-SinglePrime.md)
+
+[Finite ambiguity](Proof-SinglePrime.md#1-the-finite-ambiguity) · [One global point](Proof-SinglePrime.md#2-recover-the-global-point) · [Counterexamples to weaker tests](Proof-SinglePrime.md#3-why-different-local-tests-cannot-be-substituted)
+
 ### §§6–9 · [Where (L) enters and how the local points give one global conjugator](Proof-LogToPoint.md)
 
 [The local section theorem and descent of marks](Proof-LocalMarks.md) checks the full local splittings, the abelian comparison and the extra descent at places over 2.
