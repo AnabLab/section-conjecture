@@ -1,6 +1,7 @@
 import SectionConjecture.Foundations.PadicBanachLift
 import SectionConjecture.Standard.HochschildSerreMiddleCup.Edge
 import SectionConjecture.Standard.InflationRestrictionOne
+import SectionConjecture.Standard.InflationRestrictionTwo
 
 /-!
 # The top corner of the Hochschild–Serre spectral sequence, by dimension shifting
@@ -25,7 +26,7 @@ namespace SectionConjecture.Standard.TopCorner
 
 open CategoryTheory TauCeti _root_.ContinuousCohomology
 open SectionConjecture.Foundations SectionConjecture.Foundations.ContinuousCoinduction
-open SectionConjecture.Foundations.CornerShift SectionConjecture.Standard.MiddleCup
+open SectionConjecture.Standard.MiddleCup
 open TauCeti.ContinuousCohomology (coeffMap)
 
 section Exact
@@ -34,89 +35,38 @@ variable {k : Type} [CommRing k] [TopologicalSpace k]
   {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {X Y Z : TopRep.{0} k G} {ι : X ⟶ Y} {κ : Y ⟶ Z}
 
-/-- Exactness of `Hⁿ⁺¹(G, X) → Hⁿ⁺¹(G, Y) → Hⁿ⁺¹(G, Z)`, if `n`-cochains lift along `Y → Z`. -/
-theorem exists_coeffMap_eq_of_coeffMap_eq_zero (hι : Topology.IsEmbedding ι.hom)
-    (hex : Function.Exact ι.hom κ.hom) {n : ℕ}
-    (hsurj : Function.Surjective ((cochainsMap (X := Y) (ContinuousMonoidHom.id G) κ).f n).hom)
+/-- A sequence `X → Y → Z` with `X → Y` an embedding is short exact on cochains if cochains lift
+along `Y → Z`. -/
+theorem cochainExact_of_surjective (hι : Topology.IsEmbedding ι.hom)
+    (hex : Function.Exact ι.hom κ.hom)
+    (hsurj : ∀ n, Function.Surjective
+      ((cochainsMap (X := Y) (ContinuousMonoidHom.id G) κ).f n).hom) : CochainExact ι κ :=
+  ⟨fun n ↦ TauCeti.ContinuousCohomology.cochainsMap_f_injective (ContinuousMonoidHom.id G) ι
+      Function.surjective_id hι.injective n,
+    fun n ↦ TauCeti.ContinuousCohomology.cochainsMap_id_f_exact hι hex n, hsurj⟩
+
+/-- Exactness of `Hⁿ⁺¹(G, X) → Hⁿ⁺¹(G, Y) → Hⁿ⁺¹(G, Z)`. -/
+theorem exists_coeffMap_eq_of_coeffMap_eq_zero (he : CochainExact ι κ) {n : ℕ}
     (y : continuousCohomology (n + 1) Y) (hy : coeffMap κ (n + 1) y = 0) :
     ∃ x : continuousCohomology (n + 1) X, coeffMap ι (n + 1) x = y := by
   obtain ⟨c, rfl⟩ := (TopRep.homogeneousCochains Y).homologyπ_surjective (n + 1) y
-  obtain ⟨η, hη⟩ := exists_d_eq_iCycles_of_π_eq_zero _ ((coeffMap_π κ (n + 1) c).symm.trans hy)
+  obtain ⟨η, hη⟩ := exists_d_eq_of_π_eq_zero (m := n) rfl _
+    ((coeffMap_π κ (n + 1) c).symm.trans hy)
   rw [iCycles_cocyclesMap_id] at hη
-  obtain ⟨l, hl⟩ := hsurj η
-  obtain ⟨u, hu⟩ := (TauCeti.ContinuousCohomology.cochainsMap_id_f_exact hι hex (n + 1)
-    ((TopRep.homogeneousCochains Y).iCycles (n + 1) c -
+  obtain ⟨l, rfl⟩ := he.surjective n η
+  obtain ⟨u, hu⟩ := (he.exact (n + 1) ((TopRep.homogeneousCochains Y).iCycles (n + 1) c -
       ((TopRep.homogeneousCochains Y).d n (n + 1)).hom l)).1 (by
-    refine (_root_.map_sub _ _ _).trans (sub_eq_zero.2 ?_)
-    refine hη.symm.trans ((congrArg _ hl.symm).trans ?_)
-    exact d_cochainsMap_id κ n (n + 1) l)
+    rw [_root_.map_sub, ← d_cochainsMap_id_apply, hη, sub_self])
   obtain ⟨x, hx⟩ := exists_iCycles_eq u (by
-    apply TauCeti.ContinuousCohomology.cochainsMap_f_injective (ContinuousMonoidHom.id G) ι
-      Function.surjective_id hι.injective (n + 1 + 1)
-    rw [← d_cochainsMap_id, _root_.map_zero]
-    refine (congrArg ((TopRep.homogeneousCochains Y).d (n + 1) (n + 1 + 1)).hom hu).trans ?_
-    rw [map_sub, cochain_d_d, sub_zero]
+    apply he.injective (n + 1 + 1)
+    rw [← d_cochainsMap_id_apply, _root_.map_zero, hu, map_sub, d_d_apply, sub_zero]
     exact HomologicalComplex.d_iCycles_apply _ _ _)
   refine ⟨π X (n + 1) x, (coeffMap_π ι (n + 1) x).trans ?_⟩
   rw [← sub_eq_zero, ← neg_eq_zero, neg_sub, ← _root_.map_sub]
-  refine π_eq_zero_of_d_eq_iCycles _ l ?_
-  rw [_root_.map_sub, iCycles_cocyclesMap_id, hx]
-  refine Eq.trans ?_ (congrArg (_ - ·) hu.symm)
-  exact (sub_sub_cancel _ _).symm
+  refine π_eq_zero_of_d_eq (m := n) rfl _ l ?_
+  rw [_root_.map_sub, iCycles_cocyclesMap_id, hx, hu, sub_sub_cancel]
 
 end Exact
-
-section Invariants
-
-variable {k : Type} [CommRing k] [TopologicalSpace k]
-  {G Q : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [Group Q] [TopologicalSpace Q] (f : G →ₜ* Q) (hf : Function.Surjective f)
-  {X Y Z : TopRep.{0} k G}
-
-/-- The map `Xᴺ → Yᴺ` of representations of `Q` induced by `X → Y`. -/
-noncomputable def invQMap (g : X ⟶ Y) : invQ f hf X ⟶ invQ f hf Y :=
-  TopRep.ofHom
-    { toContinuousLinearMap := (g.hom.toContinuousLinearMap.comp
-        (X.ρ.restrict (f : G →* Q).ker.subtype).invariants.subtypeL).codRestrict
-        (Y.ρ.restrict (f : G →* Q).ker.subtype).invariants (fun v s ↦ by
-          change Y.ρ s (g.hom (v : X.V)) = g.hom (v : X.V)
-          rw [← TopRep.hom_comm_apply]
-          exact congrArg g.hom (v.2 s))
-      isIntertwining' q := by
-        obtain ⟨a, rfl⟩ := hf q
-        refine ContinuousLinearMap.ext fun v ↦ Subtype.ext ?_
-        refine (congrArg g.hom (invRep_apply f hf X a v)).trans ?_
-        refine (TopRep.hom_comm_apply g a (v : X.V)).trans ?_
-        exact (invRep_apply f hf Y a ⟨g.hom (v : X.V), _⟩).symm }
-
-omit [IsTopologicalGroup G] in
-/-- `invQMap` has the values of the given map. -/
-theorem coe_invQMap (g : X ⟶ Y) (v : (invQ f hf X).V) :
-    (((invQMap f hf g).hom v : (invQ f hf Y).V) : Y.V) = g.hom (v : X.V) := rfl
-
-omit [IsTopologicalGroup G] in
-/-- `invQMap` of an embedding is an embedding. -/
-theorem isEmbedding_invQMap {ι : X ⟶ Y} (hι : Topology.IsEmbedding ι.hom) :
-    Topology.IsEmbedding (invQMap f hf ι).hom :=
-  Topology.IsEmbedding.of_comp (invQMap f hf ι).hom.continuous continuous_subtype_val
-    (hι.comp Topology.IsEmbedding.subtypeVal)
-
-omit [IsTopologicalGroup G] in
-/-- Invariants are left exact. -/
-theorem exact_invQMap {ι : X ⟶ Y} {κ : Y ⟶ Z} (hι : Function.Injective ι.hom)
-    (h : Function.Exact ι.hom κ.hom) :
-    Function.Exact (invQMap f hf ι).hom (invQMap f hf κ).hom := fun y ↦ by
-  constructor
-  · intro hy
-    obtain ⟨x, hx⟩ := (h (y : Y.V)).1 (congrArg Subtype.val hy)
-    refine ⟨⟨x, fun s ↦ hι ?_⟩, Subtype.ext hx⟩
-    change ι.hom (X.ρ s x) = ι.hom x
-    rw [TopRep.hom_comm_apply, hx]
-    exact y.2 s
-  · rintro ⟨x, rfl⟩
-    exact Subtype.ext (h.apply_apply_eq_zero (x : X.V))
-
-end Invariants
 
 section Shift
 
@@ -173,9 +123,9 @@ theorem subsingleton_two_invQ_coind₁ :
   have : Subsingleton (continuousCohomology 2 X.coind₁) :=
     subsingleton_continuousCohomology_res_coind₁ (ContinuousMonoidHom.id G)
       Function.injective_id X hX 1
-  exact subsingleton_of_forall_eq 0 fun w ↦ eq_zero_of_inflation_two_eq_zero f hf j hjf X.coind₁
+  exact subsingleton_of_forall_eq 0 fun w ↦ injective_inflation_two_of_subsingleton f hf j hjf X.coind₁
     (continuous_coind₁_action X hX)
-    (subsingleton_continuousCohomology_res_coind₁ j hj X hX 0) w (Subsingleton.elim _ _)
+    (subsingleton_continuousCohomology_res_coind₁ j hj X hX 0) (Subsingleton.elim _ _)
 
 /-- **Inflation is onto in degree two when `H¹(N, X) = H²(N, X) = 0`**, for a `p`-adic Banach
 representation `X`. A class of `H²(G, X)` is the connecting image of a class of
@@ -199,15 +149,15 @@ theorem inflation_two_surjective (hB : IsPadicBanach p X.V)
     ((hB.continuousMap G).invQ (X := X.coind₁) f hf).liftsFamilies (hB.coindQuot.invQ f hf)
       (invQMap f hf (coindπ X)).hom.toContinuousLinearMap
       (invQMap_coindπ_surjective f hf j hjf hX h1)
-  obtain ⟨y, hy⟩ := exists_isConnecting_right (isEmbedding_invQMap f hf (isEmbedding_coindι X))
-    (exact_invQMap f hf (isEmbedding_coindι X).injective (exact_coindι X))
-    (cochainsMap_surjective_of_lifts (continuous_invQ_action f hf X.coind₁ hXc) _ hlift 1) y'
+  obtain ⟨y, hy⟩ := exists_isConnecting_right (cochainExact_of_surjective
+    (isEmbedding_invQMap f hf _ (isEmbedding_coindι X))
+    (exact_invQMap f hf _ _ (isEmbedding_coindι X).injective (exact_coindι X))
+    (cochainsMap_surjective_of_lifts (continuous_invQ_action f hf X.coind₁ hXc) _ hlift)) y'
   refine ⟨y, ?_⟩
   have h := hy.map (ι' := coindι X) (κ' := coindπ X) f (invQι f hf X) (invQι f hf X.coind₁)
     (invQι f hf (coindQuot X)) (fun _ ↦ rfl) (fun _ ↦ rfl)
   rw [show ContinuousCohomology.map f (invQι f hf (coindQuot X)) 1 y' = z' from hy'] at h
-  exact isConnecting_unique (isEmbedding_coindι X) (exact_coindι X)
-    (cochainsMap_coindπ_surjective X hX) h hz'
+  exact isConnecting_unique (cochainExact_coind X hX) h hz'
 
 end Inflation
 
@@ -237,8 +187,8 @@ theorem coeffMap_two_bijective (hcdQ : CohomologicalDimensionLE.{0} p Q 2)
   have hι : Topology.IsEmbedding (TopRep.kerι E).hom := Topology.IsEmbedding.subtypeVal
   have hex : Function.Exact (TopRep.kerι E).hom E.hom := fun v ↦
     ⟨fun h ↦ ⟨⟨v, h⟩, rfl⟩, by rintro ⟨u, rfl⟩; exact u.2⟩
-  have hsurj := cochainsMap_surjective_of_lifts hZ E
-    (hBZ.liftsFamilies hBW E.hom.toContinuousLinearMap hE)
+  have heE := cochainExact_of_surjective hι hex (cochainsMap_surjective_of_lifts hZ E
+    (hBZ.liftsFamilies hBW E.hom.toContinuousLinearMap hE))
   -- the map `Y → K`
   let κ : Y ⟶ TopRep.ker E := TopRep.ofHom
     { toContinuousLinearMap := T.hom.toContinuousLinearMap.codRestrict
@@ -250,25 +200,25 @@ theorem coeffMap_two_bijective (hcdQ : CohomologicalDimensionLE.{0} p Q 2)
     exact ⟨u, Subtype.ext hu⟩
   have hκex : Function.Exact J.hom κ.hom := fun u ↦
     Iff.trans ⟨fun h ↦ congrArg Subtype.val h, fun h ↦ Subtype.ext h⟩ (hJT u)
-  have hκl := cochainsMap_surjective_of_lifts hY κ
-    (hBY.liftsFamilies hBK κ.hom.toContinuousLinearMap hκ)
+  have heκ := cochainExact_of_surjective hJ hκex (cochainsMap_surjective_of_lifts hY κ
+    (hBY.liftsFamilies hBK κ.hom.toContinuousLinearMap hκ))
   have hK3 : Subsingleton (continuousCohomology 3 (TopRep.ker E)) :=
     hBK.subsingleton_continuousCohomology hK hcdQ (by norm_num)
   have hA3 : Subsingleton (continuousCohomology 3 A) :=
     hBA.subsingleton_continuousCohomology hA hcdQ (by norm_num)
   have hK2 : Subsingleton (continuousCohomology 2 (TopRep.ker E)) := by
     refine subsingleton_of_forall_eq 0 fun z ↦ ?_
-    obtain ⟨x, hx⟩ := exists_isConnecting_right hJ hκex (hκl 2) z
+    obtain ⟨x, hx⟩ := exists_isConnecting_right heκ z
     rw [Subsingleton.elim x 0] at hx
     refine hx.left_eq_zero ?_ hY2
     ext u
     exact congrArg Subtype.val (hκex.apply_apply_eq_zero u)
   constructor
   · refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
-    obtain ⟨x, rfl⟩ := exists_coeffMap_eq_of_coeffMap_eq_zero hι hex (hsurj 1) z hz
+    obtain ⟨x, rfl⟩ := exists_coeffMap_eq_of_coeffMap_eq_zero heE z hz
     rw [Subsingleton.elim x 0, _root_.map_zero]
   · intro w
-    obtain ⟨x, hx⟩ := exists_isConnecting_right hι hex (hsurj 2) w
+    obtain ⟨x, hx⟩ := exists_isConnecting_right heE w
     rw [Subsingleton.elim x 0] at hx
     refine hx.exists_coeffMap_eq ?_
     ext u
@@ -301,8 +251,8 @@ theorem coeffMap_edge_bijective (hcdQ : CohomologicalDimensionLE.{0} p Q 2)
     (continuous_invQ_action f hf X.coind₁ (continuous_coind₁_action X hX))
     (continuous_invQ_action f hf _ (continuous_coindQuot_action X hX)) (hB.invQ f hf)
     ((hB.continuousMap G).invQ (X := X.coind₁) f hf) (hB.coindQuot.invQ f hf) hW
-    (isEmbedding_invQMap f hf (isEmbedding_coindι X))
-    (exact_invQMap f hf (isEmbedding_coindι X).injective (exact_coindι X))
+    (isEmbedding_invQMap f hf _ (isEmbedding_coindι X))
+    (exact_invQMap f hf _ _ (isEmbedding_coindι X).injective (exact_coindι X))
     (fun v ↦ (hker v).trans ⟨fun ⟨u, hu⟩ ↦ ⟨u, Subtype.ext hu⟩,
       fun ⟨u, hu⟩ ↦ ⟨u, congrArg Subtype.val hu⟩⟩) hE
     (subsingleton_two_invQ_coind₁ f hf j hj hjf hX)
@@ -342,8 +292,7 @@ theorem nonempty_linearEquiv_top (hcdQ : CohomologicalDimensionLE.{0} p Q 2)
   -- inflation is bijective
   let infl := (ContinuousCohomology.map f (invQι f hf (coindQuot (coindQuot M))) 2).hom
   have hinfl : Function.Bijective infl :=
-    ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦
-      eq_zero_of_inflation_two_eq_zero f hf j hjf _ hM₂ h1 x hx,
+    ⟨injective_inflation_two_of_subsingleton f hf j hjf _ hM₂ h1,
       inflation_two_surjective f hf j hj hjf hM₂ hB.coindQuot.coindQuot h1 h2⟩
   -- the edge map
   obtain ⟨E, hE⟩ := exists_edgeTwoHom f hf j hjf hj hM W e he
