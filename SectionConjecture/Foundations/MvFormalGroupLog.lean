@@ -4,11 +4,10 @@ import SectionConjecture.Foundations.MvFormalGroup
 # The logarithm of a formal group law turns formal sums into sums
 
 The proof of Lemma 2.2 (`intnorms.tex`, lines 127–182) uses a logarithm `ℓ` of the formal group
-law `F` (`MvFormalGroup.IsLogarithm`) through three identities.
+law `F` (`MvFormalGroup.IsLogarithm`) through two identities.
 
 * `MvFormalGroup.IsLogarithm.subst_addVia`: `ℓ(F(a, b)) = ℓ(a) + ℓ(b)` for tuples `a`, `b` of
   power series without constant term.
-* `MvFormalGroup.IsLogarithm.subst_map_nsmul`: `ℓ([n]_F(X)) = n ℓ(X)`.
 * `MvFormalGroup.coeff_subst_C_mul_X`: for a tuple `a` of scalars, the coefficient of `T^n` in
   `f(T a)` is `∑_{|I| = n} c_I a^I`, where `f = ∑ c_I X^I`.
 -/
@@ -57,35 +56,6 @@ theorem map_addVia_of_constantCoeff (F : MvFormalGroup R g) {S T τ : Type*} [Co
     (F.addVia ψ a b j).map χ =
       F.addVia (χ.comp ψ) (fun i => (a i).map χ) (fun i => (b i).map χ) j := by
   rw [addVia, addVia, map_subst₂ χ ha hb, map_map]
-
-/-- The series `[n]_F(X)` have no constant term. -/
-theorem constantCoeff_nsmul (F : MvFormalGroup R g) (n : ℕ) (j : Fin g) :
-    constantCoeff (F.nsmul n j) = 0 := by
-  induction n generalizing j with
-  | zero => exact map_zero _
-  | succ n ih => exact constantCoeff_subst₂ (F.constantCoeff_law j) constantCoeff_X ih
-
-/-- **The logarithm of `[n]_F(X)`**: `ℓ([n]_F(X)) = n ℓ(X)`, for a logarithm `ℓ` of `F` over
-`K`, the coefficients of `[n]_F` being mapped to `K` along `φ`. -/
-theorem IsLogarithm.subst_map_nsmul {K : Type*} [CommRing K] {φ : R →+* K}
-    {ℓ : Fin g → MvPowerSeries (Fin g) K} (hℓ : F.IsLogarithm φ ℓ) (n : ℕ) (k : Fin g) :
-    subst (fun j => (F.nsmul n j).map φ) (ℓ k) = n • ℓ k := by
-  induction n with
-  | zero =>
-    have h : (fun j => (F.nsmul 0 j).map φ) = 0 :=
-      funext fun j => map_zero (MvPowerSeries.map φ)
-    rw [h, zero_smul]
-    exact subst_zero_of_constantCoeff_zero (hℓ.1 k)
-  | succ n ih =>
-    have h : (fun j => (F.nsmul (n + 1) j).map φ) =
-        F.addVia φ (fun i => X i) fun j => (F.nsmul n j).map φ := by
-      funext j
-      rw [nsmul, F.map_addVia_of_constantCoeff _ _ (fun i => constantCoeff_X i)
-        (F.constantCoeff_nsmul n), RingHom.comp_id]
-      simp only [map_X]
-    rw [h, hℓ.subst_addVia (fun i => constantCoeff_X i)
-      (fun i => by rw [constantCoeff_map, F.constantCoeff_nsmul, map_zero]) k, ih,
-      congr_fun subst_self, id, succ_nsmul, add_comm]
 
 /-- **The coefficients of `f(T a)`.** For a power series `f = ∑ c_I X^I` in `g` variables and a
 tuple `a` of scalars, the coefficient of `T^n` in `f(a_1 T, …, a_g T)` is
