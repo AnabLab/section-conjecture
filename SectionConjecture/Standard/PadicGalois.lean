@@ -3,6 +3,7 @@ import Mathlib.ModelTheory.Algebra.Ring.Basic
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import SectionConjecture.Standard.HenselianGalois
 import SectionConjecture.Standard.PadicGaloisValueGroup
+import SectionConjecture.Standard.PadicallyClosed
 import SectionConjecture.Standard.PadicallyClosedCriterion
 import SectionConjecture.Standard.PadicSylow
 
