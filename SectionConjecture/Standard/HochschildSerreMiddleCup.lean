@@ -31,12 +31,12 @@ continuous `j : N → G` with image `ker f`, such that `N` and `Q` have finite c
 finite discrete `p`-primary coefficients, `cd_p Q ≤ 2` and `cd_p N ≤ 2`. Let `M`, `M₂` be finite
 dimensional continuous `ℚ_p`-representations of `G`, `P : M × M → M₂` an equivariant pairing, and
 `M₀` a finite dimensional representation of `Q` with an injective map `i : M₀ → M`, equivariant
-along `f`, onto the invariants `M^N`. Suppose that `H¹(N, M) ≅ W` and
-`H²(N, M₂) ≅ W₂` for finite dimensional continuous representations `W`, `W₂` of `Q`, by linear
-isomorphisms `e`, `e₂` taking the conjugation action of `g ∈ G` (`conjAction`) to the action of
-`f g`; that the cup product `H¹(N, M) × H¹(N, M) → H²(N, M₂)` along `P` becomes an equivariant
-pairing `B : W × W → W₂`; and that every nonzero class of `H¹(Q, W)` has nonzero cup product
-along `B` with some class of `H¹(Q, W)`. Then a class `x ∈ H²(G, M)` that restricts to zero on
+along `f`, onto the invariants `M^N`. Suppose that `H¹(N, M) ≅ W` and `H²(N, M₂) ≅ W₂` for
+finite dimensional continuous representations `W`, `W₂` of `Q`, by linear isomorphisms `e`, `e₂`
+taking the conjugation action of `g ∈ G` (`conjAction`) to the action of `f g`; that the cup
+product `H¹(N, M) × H¹(N, M) → H²(N, M₂)` along `P` becomes an equivariant pairing
+`B : W × W → W₂`; and that every nonzero class of `H¹(Q, W)` has nonzero cup product along `B`
+with some class of `H¹(Q, W)`. Then a class `x ∈ H²(G, M)` that restricts to zero on
 `N` and is not inflated from `H²(Q, M₀)` has `x ⌣ y ≠ 0` in `H⁴(G, M₂)` for some `y ∈ H²(G, M)`
 that restricts to zero on `N`.
 
@@ -60,9 +60,9 @@ Theorem 2.4.1 and Corollary 2.7.6; U. Jannsen, *Continuous étale cohomology*, M
 (1976), 257–274, §2.
 
 Searched Mathlib, TauCeti and openai/math for a Lean proof. Mathlib has no spectral sequence for
-group cohomology. TauCeti has cup products of continuous cohomology
-(`TopPairing.cup`) and the five-term exact sequence for discrete modules, but no
-Hochschild–Serre spectral sequence or its products. This needs further decomposition. -/
+group cohomology. TauCeti has cup products of continuous cohomology (`TopPairing.cup`) and the
+five-term exact sequence for discrete modules, but no Hochschild–Serre spectral sequence or its
+products. This needs further decomposition. -/
 theorem exists_cup_ne_zero_of_restriction_eq_zero
     {G Q N : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
     [T2Space G] [TotallyDisconnectedSpace G] [Group Q] [TopologicalSpace Q] [IsTopologicalGroup Q]
