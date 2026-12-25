@@ -1707,7 +1707,7 @@ private theorem mem_derived_of_finite_abelian [NumberField K] (D : Subgroup (Pi1
     (x : D) (hx : ∀ (A : Type) [CommGroup A] [Finite A] (φ : D →* A),
       IsOpen (φ.ker : Set D) → φ x = 1) :
     x.val ∈ (⁅D, D⁆ : Subgroup (Pi1 K F)).topologicalClosure := by
-  exact mem_closure_commutator_of_finite_abelian D x hx
+  exact PartI.mem_closure_commutator_of_finite_abelian D x hx
 
 private theorem map_gal_mul (J : SAV.AbVar K) (σ τ : Gal(Ω F / F)) (p : J.Point (Ω F)) :
     J.map ((σ * τ).toAlgHom.restrictScalars K) p =
