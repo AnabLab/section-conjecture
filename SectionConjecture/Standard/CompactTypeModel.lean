@@ -307,11 +307,20 @@ theorem NormalModel.h1_specialFibre [IsDiscreteValuationRing O] [IsAlgClosed (Re
 /-- **`h¹` of a smooth projective curve over an algebraically closed field is its genus**: if `C`
 has function field `L` over `κ`, then `h¹(𝒪_C) = g(L)`. Both `1 − h¹(𝒪_C)`
 (`ReducedCurve.euler_eq_one_sub_h1`, N9) and `1 − g(L)` (`SmoothProjCurve.euler_eq_one_sub_genus`,
-N10) are `χ(𝒪_C)`. -/
+N10) are `χ(𝒪_C)`.
+
+Proof: from `ReducedCurve.euler_eq_one_sub_h1` and `SmoothProjCurve.euler_eq_one_sub_genus`. -/
 theorem h1_eq_genus {κ : Type} [Field κ] [IsAlgClosed κ] (C : SmoothProjCurve κ) {L : Type}
     [Field L] [Algebra κ L] (ηX : SAV.spec κ L ⟶ C.toOver) (hη : Flat ηX.left ∧ Mono ηX.left) :
     ReducedCurve.h1 C.toSFT = TauCeti.genus κ L := by
-  sorry
+  -- `L` is a function field of one variable over `κ`, and `κ` is algebraically closed in it.
+  have hF : IsCurveFunctionField κ L :=
+    isCurveFunctionField_of_isAlgClosed (C.isFunctionField_of_flat_mono ηX hη)
+  have : AlgebraicGeometry.IsIntegral C.toSFT.X :=
+    GeometricallyIntegral.isIntegral_of_subsingleton C.toOver.hom
+  have h := ReducedCurve.euler_eq_one_sub_h1 (X := C.toSFT) C.dim_eq_one
+  rw [C.euler_eq_one_sub_genus ηX hη hF] at h
+  omega
 
 /-- **The `Pic⁰` of a curve over an algebraically closed field is its Jacobian.** Let `C` and `C'`
 be smooth projective curves over an algebraically closed field `κ` with the same function field
