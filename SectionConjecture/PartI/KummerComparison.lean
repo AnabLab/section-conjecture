@@ -1,5 +1,7 @@
 import OAI.AlgebraicGeometry.AbelianScheme.TateComparison.CompatibleRootsOfUnity
+import SectionConjecture.PartI.KummerGalois
 import SectionConjecture.PartI.KummerPartner
+import SectionConjecture.PartI.KummerPairsTransition
 import SectionConjecture.PartI.RetainedComparison
 
 /-!
@@ -277,7 +279,7 @@ defined over `K` and `D` has degree zero, so that `Σ D` does not depend on the 
 as `γ ζ_m = ζ_m^{χ(π g)}` by `hcyc` (J. S. Milne, *Étale cohomology*, Princeton, 1980,
 Chapter III, Proposition 4.11, for the Galois equivariance of the Kummer sequence).
 
-This needs further decomposition. -/
+Proof: from `mk_toDescended_eq_of_pi1Res_eq` and `IsGlobalKummerPair.galois_section`. -/
 theorem IsGlobalKummerPair.galois (hF : IsCurveFunctionField K F) (hcont : Continuous f)
     (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -297,7 +299,9 @@ theorem IsGlobalKummerPair.galois (hF : IsCurveFunctionField K F) (hcont : Conti
       (hq n) ((QuotientGroup.mk (toDescended ρ (π.comp (pi1Res K F)) hπ y) :
         OuterPullback ρ ⧸ geomKernel ρ) • v)
       (TateModule.levelMap ((ofTC (𝒞.𝒥 n).J).map (ι.autCongr (pi1Res K F y)).toAlgHom) m x) := by
-  sorry
+  rw [mk_toDescended_eq_of_pi1Res_eq π hπ (hres (pi1Res K F y)).symm]
+  exact IsGlobalKummerPair.galois_section 𝒞 s χ _ hρ hχ ι hE hres π hπ hs hcyc ζ (hq n)
+    hζ.pow_eq_one _ h
 
 /-- **Global Kummer pairs push forward along the transition maps** (draft §5, splitglobal.tex
 l.170–172: "The classes are compatible by Jacobian norm since the permutation pushforward on
@@ -321,7 +325,8 @@ where `N` is the norm from `K̄ · F_{n'}` to `K̄ · F_n` (`F_n ⊆ F_{n'}`, `C
   `N` is the pushforward of points along `C_{n'} → C_n`, and `π_*` is compatible with the
   Abel–Jacobi maps (`SmoothProjCurve.AbelJacobiSystem.abelJacobi_pushforward`).
 
-This needs further decomposition. -/
+Proof: from `WeilReciprocity.principal_normU`, `abelSum_coverAbel_divisorNorm` and
+`hasShapiroKummer_normU`. -/
 theorem IsGlobalKummerPair.push_transition (hF : IsCurveFunctionField K F) (hcont : Continuous f)
     (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -338,7 +343,30 @@ theorem IsGlobalKummerPair.push_transition (hF : IsCurveFunctionField K F) (hcon
         (hq n)).u v)
       (TateModule.levelMap (AbelianVariety.pointHom
         ((𝒞.𝒥 n').pushforward (𝒞.𝒥 n) (𝒞.transition hn)) (k̄ K)) m x) := by
-  sorry
+  obtain ⟨a, D, hDa, hDx, hk⟩ := h
+  -- the inclusion `K̄ · F_n ⊆ K̄ · F_{n'}`
+  have hmono := coverGeomField_mono f p hn
+  let : Algebra (coverGeomField f p n) (coverGeomField f p n') :=
+    (IntermediateField.inclusion hmono).toRingHom.toAlgebra
+  have : IsScalarTower (Kbar K F) (coverGeomField f p n) (coverGeomField f p n') :=
+    IsScalarTower.of_algebraMap_eq fun x ↦ ((IntermediateField.inclusion hmono).commutes x).symm
+  have hinc : ∀ x : coverGeomField f p n,
+      ((algebraMap _ (coverGeomField f p n') x : coverGeomField f p n') : Ω F) = x :=
+    IntermediateField.coe_inclusion hmono
+  have := finiteDimensional_coverGeomField (hE n') hinc
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  -- `(N a, N D)` is a witness for the pushforward
+  refine ⟨WeilReciprocity.normU (coverGeomField f p n) a,
+    WeilReciprocity.divisorNorm (Kbar K F) (coverGeomField f p n) (coverGeomField f p n') D, ?_,
+    ?_, hasShapiroKummer_normU s χ hF hcont hres hab _ hρ hχ hq ζ hn hζ.pow_eq_one hinc v a hk⟩
+  · rw [← map_zsmul, hDa, WeilReciprocity.principal_normU]
+  · have hdeg : TauCeti.Divisor.degree D = 0 := by
+      have h1 := congrArg TauCeti.Divisor.degree hDa
+      rw [map_zsmul, TauCeti.Divisor.degree_principal, smul_eq_mul] at h1
+      exact (mul_eq_zero.mp h1).resolve_left
+        (by exact_mod_cast (pow_pos (Fact.out : p.Prime).pos m).ne')
+    rw [abelSum_coverAbel_divisorNorm 𝒞 ι hE hn hinc D hdeg, TateModule.levelMap_apply, ← hDx,
+      AbelianVariety.pointHom_map]
 
 /-- **The identification `T ≅ T_pJ_X` and the deck action** (draft §5, splitglobal.tex
 l.9–12, the covers `C_n` with geometric deck group `J_X[p^n]`, and l.149–151: "Taking inverse

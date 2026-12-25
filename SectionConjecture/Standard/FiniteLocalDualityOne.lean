@@ -21,6 +21,8 @@ are killed by `n`.
 
 ## Main results
 
+* `SectionConjecture.Standard.pairingToInternalHom_bijective`: such a pairing identifies `M'` with
+  `Hom(M, μ_n)`.
 * `SectionConjecture.Standard.eq_zero_of_forall_explicitCup11_eq_zero`: the abstract form, over a
   topological group whose duality map `α₁` is injective.
 * `SectionConjecture.Standard.eq_zero_of_forall_inv_cup_eq_zero_of_finite`: the statement over
@@ -67,28 +69,25 @@ theorem pairingToInternalHom_apply (μ : A →+ B →+ N)
     (pairingToInternalHom μ hequiv b).toAddMonoidHom a = μ a b :=
   rfl
 
-variable [TopologicalSpace Γ] [IsTopologicalGroup Γ] [TopologicalSpace A] [DiscreteTopology A]
-  [ContinuousSMul Γ A] [Finite A] [TopologicalSpace B] [DiscreteTopology B] [ContinuousSMul Γ B]
-  [Finite B] [TopologicalSpace N] [DiscreteTopology N] [ContinuousSMul Γ N]
-
-/-- **The abstract duality argument.** Let `μ : A × B → N` be an equivariant pairing of finite
-discrete `Γ`-modules into a discrete module `N ≅ ℤ/n`, nondegenerate on both sides. If Tate's
-duality map `α₁ : H¹(Γ, A) → Hom(H¹(Γ, Hom(A, N)), H²(Γ, N))` is injective as soon as `A` is
-killed by `n`, then a class of `H¹(Γ, A)` whose cup product along `μ` with every class of
-`H¹(Γ, B)` vanishes is zero. The pairing identifies `B` with `Hom(A, N)`, by counting. -/
-theorem eq_zero_of_forall_explicitCup11_eq_zero {n : ℕ} [NeZero n] (e : N ≃+ ZMod n)
-    (μ : A →+ B →+ N) (hequiv : ∀ (g : Γ) (a : A) (b : B), μ (g • a) (g • b) = g • μ a b)
-    (hl : ∀ a, (∀ b, μ a b = 0) → a = 0) (hr : ∀ b, (∀ a, μ a b = 0) → b = 0)
-    (hd : (∀ a : A, n • a = 0) → Function.Injective (dualityMap1 Γ A N)) (x : H1 Γ A)
-    (hx : ∀ y : H1 Γ B,
-      explicitCup11 Γ A B N μ continuous_of_discreteTopology hequiv x y = 0) : x = 0 := by
+/-- Both modules of a pairing `μ : A × B → N ≅ ℤ/n` nondegenerate on both sides are killed by
+`n`. -/
+theorem nsmul_eq_zero_of_pairing {n : ℕ} (e : N ≃+ ZMod n) (μ : A →+ B →+ N)
+    (hl : ∀ a, (∀ b, μ a b = 0) → a = 0) (hr : ∀ b, (∀ a, μ a b = 0) → b = 0) :
+    (∀ a : A, n • a = 0) ∧ ∀ b : B, n • b = 0 := by
   have hN (z : N) : n • z = 0 :=
     e.injective (by rw [map_nsmul, map_zero, nsmul_eq_mul, ZMod.natCast_self, zero_mul])
-  have hA (a : A) : n • a = 0 :=
-    hl _ fun b ↦ by rw [map_nsmul, AddMonoidHom.nsmul_apply, hN]
-  have hB (b : B) : n • b = 0 :=
-    hr _ fun a ↦ by rw [map_nsmul, hN]
-  -- `B → Hom(A, N)` is injective by nondegeneracy, and bijective by counting
+  exact ⟨fun a ↦ hl _ fun b ↦ by rw [map_nsmul, AddMonoidHom.nsmul_apply, hN],
+    fun b ↦ hr _ fun a ↦ by rw [map_nsmul, hN]⟩
+
+/-- A pairing `μ : A × B → N ≅ ℤ/n` of finite modules, nondegenerate on both sides, identifies `B`
+with `Hom(A, N)`: `pairingToInternalHom` is injective by nondegeneracy, and bijective by
+counting. -/
+theorem pairingToInternalHom_bijective [Finite A] [Finite B] {n : ℕ} [NeZero n]
+    (e : N ≃+ ZMod n) (μ : A →+ B →+ N)
+    (hequiv : ∀ (g : Γ) (a : A) (b : B), μ (g • a) (g • b) = g • μ a b)
+    (hl : ∀ a, (∀ b, μ a b = 0) → a = 0) (hr : ∀ b, (∀ a, μ a b = 0) → b = 0) :
+    Function.Bijective (pairingToInternalHom μ hequiv) := by
+  obtain ⟨hA, hB⟩ := nsmul_eq_zero_of_pairing e μ hl hr
   have : Finite N := Finite.of_equiv _ e.symm.toEquiv
   have : Finite (B →+ N) :=
     Finite.of_injective (fun f : B →+ N ↦ (f : B → N)) DFunLike.coe_injective
@@ -104,8 +103,26 @@ theorem eq_zero_of_forall_explicitCup11_eq_zero {n : ℕ} [NeZero n] (e : N ≃+
     rw [← natCard_addMonoidHom_of_addEquiv_zmod e hB]
     exact Nat.card_le_card_of_injective μ ((injective_iff_map_eq_zero μ).2 fun a ha ↦
       hl a fun b ↦ by rw [ha, AddMonoidHom.zero_apply])
-  have hφ : Function.Bijective φ :=
-    hφinj.bijective_of_nat_card_le (by rw [hcardHom]; exact hAB)
+  exact hφinj.bijective_of_nat_card_le (by rw [hcardHom]; exact hAB)
+
+variable [TopologicalSpace Γ] [IsTopologicalGroup Γ] [TopologicalSpace A] [DiscreteTopology A]
+  [ContinuousSMul Γ A] [Finite A] [TopologicalSpace B] [DiscreteTopology B] [ContinuousSMul Γ B]
+  [Finite B] [TopologicalSpace N] [DiscreteTopology N] [ContinuousSMul Γ N]
+
+/-- **The abstract duality argument.** Let `μ : A × B → N` be an equivariant pairing of finite
+discrete `Γ`-modules into a discrete module `N ≅ ℤ/n`, nondegenerate on both sides. If Tate's
+duality map `α₁ : H¹(Γ, A) → Hom(H¹(Γ, Hom(A, N)), H²(Γ, N))` is injective as soon as `A` is
+killed by `n`, then a class of `H¹(Γ, A)` whose cup product along `μ` with every class of
+`H¹(Γ, B)` vanishes is zero. The pairing identifies `B` with `Hom(A, N)`, by counting. -/
+theorem eq_zero_of_forall_explicitCup11_eq_zero {n : ℕ} [NeZero n] (e : N ≃+ ZMod n)
+    (μ : A →+ B →+ N) (hequiv : ∀ (g : Γ) (a : A) (b : B), μ (g • a) (g • b) = g • μ a b)
+    (hl : ∀ a, (∀ b, μ a b = 0) → a = 0) (hr : ∀ b, (∀ a, μ a b = 0) → b = 0)
+    (hd : (∀ a : A, n • a = 0) → Function.Injective (dualityMap1 Γ A N)) (x : H1 Γ A)
+    (hx : ∀ y : H1 Γ B,
+      explicitCup11 Γ A B N μ continuous_of_discreteTopology hequiv x y = 0) : x = 0 := by
+  obtain ⟨hA, -⟩ := nsmul_eq_zero_of_pairing e μ hl hr
+  let φ := pairingToInternalHom μ hequiv
+  have hφ : Function.Bijective φ := pairingToInternalHom_bijective e μ hequiv hl hr
   -- the cup product along `μ` is `α₁` composed with `φ_*`
   have hcup (y : H1 Γ B) :
       explicitCup11 Γ A B N μ continuous_of_discreteTopology hequiv x y =

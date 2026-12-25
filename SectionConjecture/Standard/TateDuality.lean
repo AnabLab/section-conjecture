@@ -65,7 +65,8 @@ characteristic zero (of any residue characteristic):
   `H⁰ = H² = 0` for `V_pA`.
 * `exists_nsmul_eq_zero_of_forall_cup_eq_zero`: local Tate duality, as nondegeneracy of the cup
   product pairing on `H¹(G_L, V_pA)`.
-* `cup_kummer_kummer`: the Kummer image is isotropic. That it is its own annihilator up to torsion
+* The Kummer image is isotropic (`cup_kummer_kummer`, in `Standard/PoitouTate.lean`, after the
+  torsion-freeness of `H²(G_L, ℤ_p(1))` it uses). That it is its own annihilator up to torsion
   (fact 1 of the comment on #650) is `exists_nsmul_mem_kummerImage_of_forall_cup_kummer_eq_zero`
   in `Standard/KummerOrthogonality.lean`, next to the rank count it uses.
 * `eq_zero_of_forall_cycloInv_eq_zero`: the invariants at all levels detect classes in
@@ -1294,16 +1295,6 @@ theorem exists_nsmul_eq_zero_of_forall_cup_eq_zero
   exact ⟨N * m * N, mul_ne_zero (mul_ne_zero hN0 hm0) hN0,
     LocalTate.eq_zero_of_forall_levelClass_eq_zero A L p _ fun n ↦
       LocalTate.levelClass_nsmul_eq_zero e n N m (hN n).1 (hN n).2 (hm n) x hx⟩
-
-/-- **Standard result.** The Kummer image is isotropic: the cup product of two local Kummer classes
-vanishes, for every equivariant pairing `e : T_pA × T_pA → ℤ_p(1)`. Rationally, the Kummer image is
-`H¹_f` (Bloch–Kato, Example 3.11), `e` maps `H¹_f(V)` into `H¹_f(V^*(1))`, and these are orthogonal
-(Bloch–Kato, Proposition 3.8); `H²(G_L, ℤ_p(1))` is torsion free. No Lean proof: Mathlib, TauCeti
-and openai/math have no local Tate duality and no local cohomology of abelian varieties. -/
-theorem cup_kummer_kummer (e : TopPairing (tateRep A L p) (tateRep A L p) (cycloRep L p))
-    (P Q : A.Point L) :
-    e.cup 1 1 (kummer A L p P) (kummer A L p Q) = 0 := by
-  sorry
 
 variable (L p) in
 /-- **Standard result.** `H²(G_L, ℤ_p(1)) ≅ ℤ_p` for a nonarchimedean local field `L` of

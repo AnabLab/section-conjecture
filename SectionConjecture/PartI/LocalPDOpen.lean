@@ -7,6 +7,8 @@ import SectionConjecture.PartI.LocalPDOpenFinite
 import SectionConjecture.PartI.GeomProPOpenCohomology
 import SectionConjecture.PartI.LocalPDOpenTop
 import SectionConjecture.PartI.LocalPDOpenEdge
+import SectionConjecture.PartI.GeomProPOpenDuality
+import SectionConjecture.Standard.KernelH1Rep
 
 /-!
 # Duality in the middle degree on an open subgroup of `Π_v`
@@ -465,6 +467,280 @@ theorem finrank_H2_geomSub (hF : IsCurveFunctionField K F) (hg : 1 ≤ genus K F
     (hU.preimage (OuterPullback.continuous_incl _)))
 
 omit [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- **The geometric trace is `G_L`-invariant** (draft §5, splitglobal.tex l.333–334, "Only
+bidegree `(2,2)` occurs, with geometric trace followed by the local invariant"). Let the curve
+have genus `g ≥ 2`, let `φ` be the cyclotomic character of `G_k`, and let `U` be an open subgroup
+of `Π_v`. Then the conjugation action of `U` (`Standard.conjAction`) on the line
+`H²(Δ_U, ℚ_p(1))` (`finrank_H2_geomSub`) is trivial. Here `k` is any field extension of `K`, local
+or not.
+
+`Δ_U` is the geometric pro-`p` fundamental group of the cover `C` of the curve over `L` that `U`
+defines (over `K̄`: `PartI.exists_curve_geomProP_equiv`), and the trace
+`H²(Δ_U, ℤ_p(1)) = H²(C_{L̄}, ℤ_p(1)) ≅ ℤ_p` commutes with the action of `G_L`, which is trivial on
+`ℤ_p`. In terms of `Δ`: an automorphism of
+`Δ` induced by `y ∈ π₁(X)` acts on `H²(Δ, ℤ_p)` by `χ(y)⁻¹` (`exists_H2_equiv`), corestriction
+`H²(Δ_U, ℤ_p) → H²(Δ, ℤ_p)` is an isomorphism commuting with conjugation (`bijective_sum_two`,
+under Shapiro), and `u ∈ U` acts on the coefficients `ℚ_p(1)` by `φ(u) = χ(u)`. J. S. Milne,
+*Étale Cohomology*, Princeton, 1980, Chapter V, Corollary 2.2 and Chapter VI, Theorem 11.1;
+J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Springer, 2008,
+Proposition 3.7.6 and Theorem 3.9.4 (Demuškin groups). For genus `1` the statement fails: `Δ` is
+commutative, so `Δ_U → U` is trivial and `α` is arbitrary, for instance trivial. This needs
+further decomposition. -/
+theorem conjAction_H2_geomSub_eq_self (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
+    (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι)))
+    (u : U) (α : geomSub p π k ι U →ₜ* geomSub p π k ι U)
+    (hα : ∀ d, inclOpen p π k ι U (α d) = u⁻¹ * inclOpen p π k ι U d * u)
+    (x : continuousCohomology 2 (TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U)
+      (twistOpen p π k ι φ U 1))) :
+    (conjAction (inclOpen p π k ι U) (twistOpen p π k ι φ U 1) u α hα 2).hom x = x := by
+  sorry
+
+omit [NumberField K] [CharZero F] [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- `Δ_U` maps to `1` in `G_k`, so `φ^e` is trivial on it. -/
+theorem twistOpen_inclOpen_eq_one (U : Subgroup (LocalGroup p ρ π k ι)) (e : ℕ)
+    (d : geomSub p π k ι U) :
+    (((φ ^ e) (OuterPullback.proj _ ((inclOpen p π k ι U d : U) : LocalGroup p ρ π k ι)) :
+      ℚ_[p]ˣ) : ℚ_[p]) = 1 := by
+  change (((φ ^ e) (OuterPullback.proj _ (OuterPullback.incl _ (d : GeomProP K F p))) :
+    ℚ_[p]ˣ) : ℚ_[p]) = 1
+  rw [OuterPullback.proj_incl, map_one, Units.val_one]
+
+/-- On `Δ_U` the representation `ℚ_p(φ^e)` is trivial: the identity of `ℚ_p` is a map
+`ℚ_p(φ^e) → ℚ_p` of representations of `Δ_U`. -/
+noncomputable def twistGeomTriv (U : Subgroup (LocalGroup p ρ π k ι)) (e : ℕ) :
+    TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U) (twistOpen p π k ι φ U e) ⟶
+      trivialRep ℚ_[p] ℚ_[p] (geomSub p π k ι U) :=
+  TopRep.ofHom
+    { toContinuousLinearMap := ContinuousLinearMap.id ℚ_[p] ℚ_[p]
+      isIntertwining' := fun d ↦ by
+        refine ContinuousLinearMap.ext fun x ↦ ?_
+        change (((φ ^ e) (OuterPullback.proj _
+          ((inclOpen p π k ι U d : U) : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) • x = x
+        rw [twistOpen_inclOpen_eq_one, one_smul] }
+
+/-- The inverse `ℚ_p → ℚ_p(φ^e)` of `twistGeomTriv`, on `Δ_U`. -/
+noncomputable def trivTwistGeom (U : Subgroup (LocalGroup p ρ π k ι)) (e : ℕ) :
+    trivialRep ℚ_[p] ℚ_[p] (geomSub p π k ι U) ⟶
+      TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U) (twistOpen p π k ι φ U e) :=
+  TopRep.ofHom
+    { toContinuousLinearMap := ContinuousLinearMap.id ℚ_[p] ℚ_[p]
+      isIntertwining' := fun d ↦ by
+        refine ContinuousLinearMap.ext fun x ↦ ?_
+        change x = (((φ ^ e) (OuterPullback.proj _
+          ((inclOpen p π k ι U d : U) : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) • x
+        rw [twistOpen_inclOpen_eq_one, one_smul] }
+
+/-- On `Δ_U`, the identity of `ℚ_p` as a map `ℚ_p(φ^e) → ℚ_p(φ^{e'})` of representations. -/
+noncomputable def twistGeomCast (U : Subgroup (LocalGroup p ρ π k ι)) (e e' : ℕ) :
+    TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U) (twistOpen p π k ι φ U e) ⟶
+      TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U) (twistOpen p π k ι φ U e') :=
+  TopRep.ofHom
+    { toContinuousLinearMap := ContinuousLinearMap.id ℚ_[p] ℚ_[p]
+      isIntertwining' := fun d ↦ by
+        refine ContinuousLinearMap.ext fun x ↦ ?_
+        change (((φ ^ e) (OuterPullback.proj _
+          ((inclOpen p π k ι U d : U) : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) • x =
+          (((φ ^ e') (OuterPullback.proj _
+            ((inclOpen p π k ι U d : U) : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) • x
+        rw [twistOpen_inclOpen_eq_one, twistOpen_inclOpen_eq_one] }
+
+omit [NumberField K] [CharZero F] [TopologicalSpace G] [IsTopologicalGroup G] in
+theorem twistGeomCast_comp_twistGeomTriv (U : Subgroup (LocalGroup p ρ π k ι)) (e e' : ℕ) :
+    twistGeomCast p π k ι φ U e e' ≫ twistGeomTriv p π k ι φ U e' =
+      twistGeomTriv p π k ι φ U e :=
+  rfl
+
+omit [NumberField K] [CharZero F] [TopologicalSpace G] [IsTopologicalGroup G] in
+theorem twistGeomTriv_comp_trivTwistGeom (U : Subgroup (LocalGroup p ρ π k ι)) (e : ℕ) :
+    twistGeomTriv p π k ι φ U e ≫ trivTwistGeom p π k ι φ U e = 𝟙 _ :=
+  rfl
+
+omit [NumberField K] [CharZero F] [TopologicalSpace G] [IsTopologicalGroup G] in
+theorem trivTwistGeom_comp_twistGeomTriv (U : Subgroup (LocalGroup p ρ π k ι)) (e : ℕ) :
+    trivTwistGeom p π k ι φ U e ≫ twistGeomTriv p π k ι φ U e = 𝟙 _ :=
+  rfl
+
+/-- `H^n(Δ_U, ℚ_p(φ^e)) ≅ H^n(Δ_U, ℚ_p)`, through `twistGeomTriv`. -/
+noncomputable def twistGeomTrivEquiv (U : Subgroup (LocalGroup p ρ π k ι)) (e n : ℕ) :
+    continuousCohomology n
+        (TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U) (twistOpen p π k ι φ U e))
+      ≃ₗ[ℚ_[p]] continuousCohomology n (trivialRep ℚ_[p] ℚ_[p] (geomSub p π k ι U)) :=
+  { (TauCeti.ContinuousCohomology.coeffMap (twistGeomTriv p π k ι φ U e) n).hom.toLinearMap with
+    invFun := TauCeti.ContinuousCohomology.coeffMap (trivTwistGeom p π k ι φ U e) n
+    left_inv := fun x ↦ by
+      change (TauCeti.ContinuousCohomology.coeffMap (twistGeomTriv p π k ι φ U e) n ≫
+        TauCeti.ContinuousCohomology.coeffMap (trivTwistGeom p π k ι φ U e) n) x = x
+      rw [← TauCeti.ContinuousCohomology.coeffMap_comp, twistGeomTriv_comp_trivTwistGeom,
+        TauCeti.ContinuousCohomology.coeffMap_id]
+      rfl
+    right_inv := fun x ↦ by
+      change (TauCeti.ContinuousCohomology.coeffMap (trivTwistGeom p π k ι φ U e) n ≫
+        TauCeti.ContinuousCohomology.coeffMap (twistGeomTriv p π k ι φ U e) n) x = x
+      rw [← TauCeti.ContinuousCohomology.coeffMap_comp, trivTwistGeom_comp_twistGeomTriv,
+        TauCeti.ContinuousCohomology.coeffMap_id]
+      rfl }
+
+omit [NumberField K] [CharZero F] [TopologicalSpace G] [IsTopologicalGroup G] in
+theorem twistGeomTrivEquiv_apply (U : Subgroup (LocalGroup p ρ π k ι)) (e n : ℕ)
+    (x : continuousCohomology n
+      (TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U) (twistOpen p π k ι φ U e))) :
+    twistGeomTrivEquiv p π k ι φ U e n x =
+      TauCeti.ContinuousCohomology.coeffMap (twistGeomTriv p π k ι φ U e) n x :=
+  rfl
+
+set_option maxHeartbeats 400000 in
+omit [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- **Conjugation on `H²(Δ_U, ℚ_p(φ²))` is multiplication by `φ(u)`**, after the identification
+`H²(Δ_U, ℚ_p(φ²)) ≅ H²(Δ_U, ℚ_p)` (`twistGeomTriv`): `u` acts on `ℚ_p(φ²)` by `φ(u)` times its
+action on `ℚ_p(φ)`, and conjugation on `H²(Δ_U, ℚ_p(φ))` is trivial
+(`conjAction_H2_geomSub_eq_self`). -/
+theorem coeffMap_conjAction_H2_twist_two (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
+    (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
+    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
+    (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι)))
+    (u : U) (α : geomSub p π k ι U →ₜ* geomSub p π k ι U)
+    (hα : ∀ d, inclOpen p π k ι U (α d) = u⁻¹ * inclOpen p π k ι U d * u)
+    (z : continuousCohomology 2 (TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U)
+      (twistOpen p π k ι φ U 2))) :
+    TauCeti.ContinuousCohomology.coeffMap (twistGeomTriv p π k ι φ U 2) 2
+        ((conjAction (inclOpen p π k ι U) (twistOpen p π k ι φ U 2) u α hα 2).hom z) =
+      ((φ (OuterPullback.proj _ (u : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) •
+        TauCeti.ContinuousCohomology.coeffMap (twistGeomTriv p π k ι φ U 2) 2 z := by
+  set c : ℚ_[p] := ((φ (OuterPullback.proj _ (u : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p])
+    with hcdef
+  have hsq : (TopRep.resFunctor (α : geomSub p π k ι U →* geomSub p π k ι U)).map
+      (twistGeomCast p π k ι φ U 2 1) ≫
+        (c • conjResHom (inclOpen p π k ι U) (twistOpen p π k ι φ U 1) u α hα) =
+      conjResHom (inclOpen p π k ι U) (twistOpen p π k ι φ U 2) u α hα ≫
+        twistGeomCast p π k ι φ U 2 1 := by
+    refine TopRep.hom_ext (ContIntertwiningMap.ext (ContinuousLinearMap.ext fun x ↦ ?_))
+    change c • ((((φ ^ 1) (OuterPullback.proj _ (u : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) :
+      ℚ_[p]) • x) =
+        (((φ ^ 2) (OuterPullback.proj _ (u : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) • x
+    simp only [hcdef, smul_eq_mul, pow_two, pow_one, Units.val_mul, MonoidHom.mul_apply]
+    ring
+  have hid : ContinuousCohomology.map α (conjResHom (inclOpen p π k ι U)
+      (twistOpen p π k ι φ U 1) u α hα) 2 = 𝟙 _ := by
+    ext y
+    exact conjAction_H2_geomSub_eq_self p π k ι φ hF hg hπ hφ U hU u α hα y
+  have hmor : ContinuousCohomology.map α (conjResHom (inclOpen p π k ι U)
+      (twistOpen p π k ι φ U 2) u α hα) 2 ≫
+        TauCeti.ContinuousCohomology.coeffMap (twistGeomTriv p π k ι φ U 2) 2 =
+      c • TauCeti.ContinuousCohomology.coeffMap (twistGeomTriv p π k ι φ U 2) 2 := by
+    rw [← twistGeomCast_comp_twistGeomTriv p π k ι φ U 2 1,
+      TauCeti.ContinuousCohomology.coeffMap_comp,
+      TauCeti.ContinuousCohomology.map_comp_coeffMap_assoc α _ _ _ _ hsq,
+      TauCeti.ContinuousCohomology.map_smul, hid, Linear.smul_comp, Category.id_comp,
+      Linear.comp_smul]
+  exact ConcreteCategory.congr_hom hmor z
+
+/-- **The cup product** `H¹(Δ_U, ℚ_p(φ)) × H¹(Δ_U, ℚ_p(φ)) → H²(Δ_U, ℚ_p(φ²))`, for the product
+`ℚ_p(φ) × ℚ_p(φ) → ℚ_p(φ²)` (`twistOpenPairing`). -/
+noncomputable def twistCupGeom (U : Subgroup (LocalGroup p ρ π k ι)) :
+    continuousCohomology 1 (TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U)
+        (twistOpen p π k ι φ U 1)) →ₗ[ℚ_[p]] continuousCohomology 1
+          (TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U)
+            (twistOpen p π k ι φ U 1)) →ₗ[ℚ_[p]] continuousCohomology (1 + 1)
+              (TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U)
+                (twistOpen p π k ι φ U 2)) :=
+  ((twistOpenPairing p π k ι φ U).res (inclOpen p π k ι U : geomSub p π k ι U →* U)).cup 1 1
+
+omit [NumberField K] [CharZero F] [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- On `Δ_U`, the cup product `twistCupGeom` is the cup product of `H¹(Δ_U, ℚ_p)`. -/
+theorem coeffMap_twistCupGeom (U : Subgroup (LocalGroup p ρ π k ι))
+    (x y : continuousCohomology 1 (TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U)
+      (twistOpen p π k ι φ U 1))) :
+    TauCeti.ContinuousCohomology.coeffMap (twistGeomTriv p π k ι φ U 2) (1 + 1)
+        (twistCupGeom p π k ι φ U x y) =
+      (trivialMulPairing p (geomSub p π k ι U)).cup 1 1
+        (TauCeti.ContinuousCohomology.coeffMap (twistGeomTriv p π k ι φ U 1) 1 x)
+        (TauCeti.ContinuousCohomology.coeffMap (twistGeomTriv p π k ι φ U 1) 1 y) :=
+  TauCeti.TopPairing.cup_coeffMap _ (trivialMulPairing p (geomSub p π k ι U))
+    (twistGeomTriv p π k ι φ U 1) (twistGeomTriv p π k ι φ U 1) (twistGeomTriv p π k ι φ U 2)
+    (fun _ _ ↦ rfl) 1 1 x y
+
+omit [NumberField K] [CharZero F] [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- The cup product `twistCupGeom` commutes with conjugation (`TopPairing.cup_map`). -/
+theorem twistCupGeom_conjAction (U : Subgroup (LocalGroup p ρ π k ι)) (u : U)
+    (α : geomSub p π k ι U →ₜ* geomSub p π k ι U)
+    (hα : ∀ d, inclOpen p π k ι U (α d) = u⁻¹ * inclOpen p π k ι U d * u)
+    (x y : continuousCohomology 1 (TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U)
+      (twistOpen p π k ι φ U 1))) :
+    twistCupGeom p π k ι φ U
+        ((conjAction (inclOpen p π k ι U) (twistOpen p π k ι φ U 1) u α hα 1).hom x)
+        ((conjAction (inclOpen p π k ι U) (twistOpen p π k ι φ U 1) u α hα 1).hom y) =
+      (conjAction (inclOpen p π k ι U) (twistOpen p π k ι φ U 2) u α hα (1 + 1)).hom
+        (twistCupGeom p π k ι φ U x y) :=
+  (TauCeti.TopPairing.cup_map
+    ((twistOpenPairing p π k ι φ U).res (inclOpen p π k ι U : geomSub p π k ι U →* U))
+    ((twistOpenPairing p π k ι φ U).res (inclOpen p π k ι U : geomSub p π k ι U →* U)) α
+    (conjResHom (inclOpen p π k ι U) (twistOpen p π k ι φ U 1) u α hα)
+    (conjResHom (inclOpen p π k ι U) (twistOpen p π k ι φ U 1) u α hα)
+    (conjResHom (inclOpen p π k ι U) (twistOpen p π k ι φ U 2) u α hα)
+    (fun a b ↦ ((twistOpenPairing p π k ι φ U).equivariant u a b).symm) 1 1 x y).symm
+
+omit [NumberField K] [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- **The cup product on `H¹(Δ_U, ℚ_p(φ))` is nondegenerate**, followed by any isomorphism
+`H²(Δ_U, ℚ_p(φ²)) ≅ ℚ_p`: rational Poincaré duality for `Δ_U` (`exists_cup_ne_zero_of_isOpen`),
+through `H^b(Δ_U, ℚ_p(φ^e)) ≅ H^b(Δ_U, ℚ_p)` (`twistGeomTrivEquiv`). -/
+theorem exists_twistCupGeom_ne_zero (hF : IsCurveFunctionField K F) (hg : 1 ≤ genus K F)
+    (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι)))
+    (x : continuousCohomology 1 (TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U)
+      (twistOpen p π k ι φ U 1))) (hx : x ≠ 0) :
+    ∃ y, TauCeti.ContinuousCohomology.coeffMap (twistGeomTriv p π k ι φ U 2) (1 + 1)
+        (twistCupGeom p π k ι φ U x y) ≠ 0 := by
+  have hV : IsOpen (geomSub p π k ι U : Set (GeomProP K F p)) :=
+    hU.preimage (OuterPullback.continuous_incl _)
+  obtain ⟨y, hy⟩ := exists_cup_ne_zero_of_isOpen p hF hg _ hV _
+    ((LinearEquiv.map_ne_zero_iff (twistGeomTrivEquiv p π k ι φ U 1 1)).mpr hx)
+  refine ⟨(twistGeomTrivEquiv p π k ι φ U 1 1).symm y, fun h ↦ hy ?_⟩
+  have hy' : TauCeti.ContinuousCohomology.coeffMap (twistGeomTriv p π k ι φ U 1) 1
+      ((twistGeomTrivEquiv p π k ι φ U 1 1).symm y) = y :=
+    (twistGeomTrivEquiv p π k ι φ U 1 1).apply_symm_apply y
+  refine ((congrArg ((trivialMulPairing p (geomSub p π k ι U)).cup 1 1
+    (twistGeomTrivEquiv p π k ι φ U 1 1 x)) hy'.symm).trans ?_).trans h
+  exact (coeffMap_twistCupGeom p π k ι φ U x _).symm
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- `H²(Δ_U, ℚ_p) ≅ ℚ_p` (`finrank_H2_rat_of_isOpen`). -/
+theorem nonempty_linearEquiv_H2_geomSub (hF : IsCurveFunctionField K F) (hg : 1 ≤ genus K F)
+    (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι))) :
+    Nonempty (continuousCohomology 2 (trivialRep ℚ_[p] ℚ_[p] (geomSub p π k ι U)) ≃ₗ[ℚ_[p]]
+      ℚ_[p]) := by
+  have h1 := finrank_H2_rat_of_isOpen p hF hg (geomSub p π k ι U)
+    (hU.preimage (OuterPullback.continuous_incl _))
+  have := Module.finite_of_finrank_eq_succ h1
+  exact ⟨LinearEquiv.ofFinrankEq _ _ (by rw [h1, Module.finrank_self])⟩
+
+omit [CharZero F] in
+/-- For `φ` the cyclotomic character of `G_k` through `ι` (`hφ`), `φ(σ)` is the `p`-adic
+cyclotomic character of `G_k` at `σ` (`cyclotomicCharacter_eq_of_comm`). -/
+theorem coe_phi_eq_cyclotomicCharacter
+    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
+      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
+    (σ : Field.absoluteGaloisGroup k) :
+    ((φ σ : ℚ_[p]ˣ) : ℚ_[p]) = (((cyclotomicCharacter (AlgebraicClosure k) p
+      (AlgEquiv.toRingEquiv σ) : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) := by
+  have hp := (Fact.out : p.Prime).pos
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap K k).injective
+  have : CharZero (Kbar K F) :=
+    charZero_of_injective_algebraMap (algebraMap K (Kbar K F)).injective
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  have (n : ℕ) : HasEnoughRootsOfUnity (Kbar K F) (p ^ n) := by
+    have : NeZero ((p ^ n : ℕ) : Kbar K F) := ⟨by exact_mod_cast (pow_pos hp n).ne'⟩
+    infer_instance
+  have (n : ℕ) : HasEnoughRootsOfUnity (AlgebraicClosure k) (p ^ n) := by
+    have : NeZero ((p ^ n : ℕ) : AlgebraicClosure k) := ⟨by exact_mod_cast (pow_pos hp n).ne'⟩
+    infer_instance
+  rw [hφ]
+  exact congrArg (fun u : ℤ_[p]ˣ ↦ ((u : ℤ_[p]) : ℚ_[p]))
+    (cyclotomicCharacter_eq_of_comm ι.toRingHom _ _ fun x ↦ (decompHom_spec ι σ x).symm)
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] in
 /-- **`H¹(Δ_U, ℚ_p(1))` is a self-dual representation of `G_L`** (draft §5, splitglobal.tex
 l.340–342, "The middle piece is `H¹(L_{j,w}, V_p J_n)` with its local Tate pairing. The canonical
 polarization identifies the dual."). Let the curve have genus `g ≥ 2`, let `φ` be the cyclotomic
@@ -509,7 +785,77 @@ theorem exists_H1_geomSub_selfDual (hF : IsCurveFunctionField K F) (hg : 2 ≤ g
         (((cyclotomicCharacter (AlgebraicClosure k) p
           (AlgEquiv.toRingEquiv (h : Field.absoluteGaloisGroup k)) : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) *
             B v w := by
-  sorry
+  -- `Π_v`, `U` and `Δ_U` are compact, `Π_v` and `G_k` are Hausdorff
+  have : CompactSpace (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (CompactSpace Gal(AlgebraicClosure k/k))
+  have : T2Space (Field.absoluteGaloisGroup k) :=
+    inferInstanceAs (T2Space Gal(AlgebraicClosure k/k))
+  have hD := LevelEdgeLim.isTopologicallyFinitelyGenerated (K := K) (F := F) p hF
+  have := compactSpace_outerPullback_localOuter p π k ι hF hπ
+  have := OuterPullback.t2Space (ρ.comp (π.comp (Standard.decompHom ι).toMonoidHom)) hD
+  have : CompactSpace U := isCompact_iff_compactSpace.mp (U.isClosed_of_isOpen hU).isCompact
+  have hV : IsOpen (geomSub p π k ι U : Set (GeomProP K F p)) :=
+    hU.preimage (OuterPullback.continuous_incl _)
+  have : CompactSpace (geomSub p π k ι U) :=
+    isCompact_iff_compactSpace.mp ((geomSub p π k ι U).isClosed_of_isOpen hV).isCompact
+  have hj : Topology.IsEmbedding (inclOpen p π k ι U) :=
+    ((inclOpen p π k ι U).continuous.isClosedEmbedding
+      (injective_inclOpen p π k ι hF hg U)).isEmbedding
+  have hjq := range_inclOpen_eq_ker_projOpen p π k ι U
+  -- `H¹(Δ_U, ℚ_p(φ))` is a continuous representation `W` of `G_L`
+  -- (`Standard.exists_topRep_H1_of_trivial`): `Δ_U` acts trivially on `ℚ_p(φ)`
+  obtain ⟨W, hWf, hWt, e, hWc, he⟩ := Standard.exists_topRep_H1_of_trivial
+    (inclOpen p π k ι U) hj (projOpen p π k ι U : U →* imageSub p π k ι U)
+    (projOpen p π k ι U).continuous (surjective_projOpen p π k ι U) hjq
+    (hD.of_openSubgroup ⟨geomSub p π k ι U, hV⟩) (twistOpen p π k ι φ U 1)
+    (continuous_twistOpen p π k ι φ hφ U) fun d x ↦ by
+      change (((φ ^ 1) (OuterPullback.proj _ ((inclOpen p π k ι U d : U) :
+        LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) • x = x
+      rw [twistOpen_inclOpen_eq_one, one_smul]
+  -- the form: cup product, then `H²(Δ_U, ℚ_p(φ²)) ≅ H²(Δ_U, ℚ_p) ≅ ℚ_p`
+  have L : continuousCohomology 2 (trivialRep ℚ_[p] ℚ_[p] (geomSub p π k ι U)) ≃ₗ[ℚ_[p]] ℚ_[p] :=
+    (nonempty_linearEquiv_H2_geomSub p π k ι hF (by omega) U hU).some
+  refine ⟨W, hWf, hWt, e, ((twistCupGeom p π k ι φ U).compl₁₂ e.symm.toLinearMap
+    e.symm.toLinearMap).compr₂ (L.toLinearMap ∘ₗ (twistGeomTrivEquiv p π k ι φ U 2 2).toLinearMap),
+    hWc, he, ?_, ?_⟩
+  · -- nondegenerate, by rational Poincaré duality for `Δ_U`
+    refine (injective_iff_map_eq_zero _).mpr fun v hv ↦ ?_
+    by_contra hne
+    obtain ⟨y, hy⟩ := exists_twistCupGeom_ne_zero p π k ι φ hF (by omega) U hU (e.symm v)
+      ((LinearEquiv.map_ne_zero_iff e.symm).mpr hne)
+    have h2 : L (twistGeomTrivEquiv p π k ι φ U 2 2
+        (twistCupGeom p π k ι φ U (e.symm v) y)) = 0 :=
+      (congrArg (fun z ↦ L (twistGeomTrivEquiv p π k ι φ U 2 2
+        (twistCupGeom p π k ι φ U (e.symm v) z))) (e.symm_apply_apply y)).symm.trans
+        (LinearMap.congr_fun hv (e y))
+    exact hy ((LinearEquiv.map_eq_zero_iff L).mp h2)
+  · -- `B (h v) (h w) = χ(h) B v w`: the cup product commutes with conjugation, which is
+    -- multiplication by `φ(u) = χ(h)` on `H²(Δ_U, ℚ_p(φ²))`
+    refine (surjective_projOpen p π k ι U).forall.mpr fun u v w ↦ ?_
+    have hα := Standard.conjKer_spec hj hjq u
+    have hρ (v : W.V) : e.symm (W.ρ (projOpen p π k ι U u) v) =
+        (conjAction (inclOpen p π k ι U) (twistOpen p π k ι φ U 1) u
+          (Standard.conjKer hj hjq u) hα 1).hom (e.symm v) :=
+      e.symm_apply_eq.mpr ((he u _ hα (e.symm v)).trans
+        (congrArg (fun z ↦ W.ρ (projOpen p π k ι U u) z) (e.apply_symm_apply v))).symm
+    have hc : ((φ (OuterPullback.proj _ (u : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) =
+        (((cyclotomicCharacter (AlgebraicClosure k) p (AlgEquiv.toRingEquiv
+          ((projOpen p π k ι U u : imageSub p π k ι U) : Field.absoluteGaloisGroup k)) :
+            ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) :=
+      coe_phi_eq_cyclotomicCharacter p k ι φ hφ _
+    have h3 : twistGeomTrivEquiv p π k ι φ U 2 2
+        ((conjAction (inclOpen p π k ι U) (twistOpen p π k ι φ U 2) u
+          (Standard.conjKer hj hjq u) hα (1 + 1)).hom
+            (twistCupGeom p π k ι φ U (e.symm v) (e.symm w))) =
+      ((φ (OuterPullback.proj _ (u : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) •
+        twistGeomTrivEquiv p π k ι φ U 2 2 (twistCupGeom p π k ι φ U (e.symm v) (e.symm w)) :=
+      coeffMap_conjAction_H2_twist_two p π k ι φ hF hg hπ hφ U hU u (Standard.conjKer hj hjq u) hα
+        (twistCupGeom p π k ι φ U (e.symm v) (e.symm w))
+    exact (congrArg₂ (fun a b ↦ L (twistGeomTrivEquiv p π k ι φ U 2 2
+      (twistCupGeom p π k ι φ U a b))) (hρ v) (hρ w)).trans
+      ((congrArg (fun z ↦ L (twistGeomTrivEquiv p π k ι φ U 2 2 z))
+        (twistCupGeom_conjAction p π k ι φ U u _ hα (e.symm v) (e.symm w))).trans
+      ((congrArg L h3).trans ((map_smul L _ _).trans (congrArg (· * _) hc))))
 
 include ℓ in
 omit [TopologicalSpace G] [IsTopologicalGroup G] in
@@ -539,38 +885,6 @@ theorem eq_zero_of_forall_conjAction_H1_geomSub (hF : IsCurveFunctionField K F)
       (hα : ∀ d, inclOpen p π k ι U (α d) = u⁻¹ * inclOpen p π k ι U d * u),
       (conjAction (inclOpen p π k ι U) (twistOpen p π k ι φ U 1) u α hα 1).hom x = x) :
     x = 0 := by
-  sorry
-
-omit [TopologicalSpace G] [IsTopologicalGroup G] in
-/-- **The geometric trace is `G_L`-invariant** (draft §5, splitglobal.tex l.333–334, "Only
-bidegree `(2,2)` occurs, with geometric trace followed by the local invariant"). Let the curve
-have genus `g ≥ 2`, let `φ` be the cyclotomic character of `G_k`, and let `U` be an open subgroup
-of `Π_v`. Then the conjugation action of `U` (`Standard.conjAction`) on the line
-`H²(Δ_U, ℚ_p(1))` (`finrank_H2_geomSub`) is trivial. Here `k` is any field extension of `K`, local
-or not.
-
-`Δ_U` is the geometric pro-`p` fundamental group of the cover `C` of the curve over `L` that `U`
-defines (over `K̄`: `PartI.exists_curve_geomProP_equiv`), and the trace
-`H²(Δ_U, ℤ_p(1)) = H²(C_{L̄}, ℤ_p(1)) ≅ ℤ_p` commutes with the action of `G_L`, which is trivial on
-`ℤ_p`. In terms of `Δ`: an automorphism of
-`Δ` induced by `y ∈ π₁(X)` acts on `H²(Δ, ℤ_p)` by `χ(y)⁻¹` (`exists_H2_equiv`), corestriction
-`H²(Δ_U, ℤ_p) → H²(Δ, ℤ_p)` is an isomorphism commuting with conjugation (`bijective_sum_two`,
-under Shapiro), and `u ∈ U` acts on the coefficients `ℚ_p(1)` by `φ(u) = χ(u)`. J. S. Milne,
-*Étale Cohomology*, Princeton, 1980, Chapter V, Corollary 2.2 and Chapter VI, Theorem 11.1;
-J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Springer, 2008,
-Proposition 3.7.6 and Theorem 3.9.4 (Demuškin groups). For genus `1` the statement fails: `Δ` is
-commutative, so `Δ_U → U` is trivial and `α` is arbitrary, for instance trivial. This needs
-further decomposition. -/
-theorem conjAction_H2_geomSub_eq_self (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus K F)
-    (hπ : ρ.comp (π.comp (pi1Res K F)) = outerPi1 K F p)
-    (hφ : ∀ σ, (φ σ : ℚ_[p]) = ((cyclotomicCharacter (Kbar K F) p
-      (Standard.decompHom ι σ).toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
-    (U : Subgroup (LocalGroup p ρ π k ι)) (hU : IsOpen (U : Set (LocalGroup p ρ π k ι)))
-    (u : U) (α : geomSub p π k ι U →ₜ* geomSub p π k ι U)
-    (hα : ∀ d, inclOpen p π k ι U (α d) = u⁻¹ * inclOpen p π k ι U d * u)
-    (x : continuousCohomology 2 (TopRep.res (inclOpen p π k ι U : geomSub p π k ι U →* U)
-      (twistOpen p π k ι φ U 1))) :
-    (conjAction (inclOpen p π k ι U) (twistOpen p π k ι φ U 1) u α hα 2).hom x = x := by
   sorry
 
 include ℓ in
@@ -735,6 +1049,24 @@ theorem cup_inflTwist_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus 
     refine ⟨fun x x' h ↦ mul_left_cancel₀ (hb : (b : ℚ_[p]) ≠ 0) h, fun z ↦ ⟨(b : ℚ_[p])⁻¹ * z, ?_⟩⟩
     change (b : ℚ_[p]) * ((b : ℚ_[p])⁻¹ * z) = z
     rw [mul_inv_cancel_left₀ (hb : (b : ℚ_[p]) ≠ 0)]
+  have hφc : Continuous fun σ : Field.absoluteGaloisGroup k ↦ ((φ σ : ℚ_[p]ˣ) : ℚ_[p]) := by
+    simp_rw [hφ]
+    exact continuous_subtype_val.comp ((Units.continuous_val.comp
+      (cyclotomicCharacter.continuous p K (Kbar K F))).comp (Standard.decompHom ι).continuous)
+  have hφU := hφc.comp ((OuterPullback.continuous_proj _).comp
+    (continuous_subtype_val (p := (· ∈ U))))
+  have hC : Continuous fun x : U × (twistOpen p π k ι φ U 2).V ↦
+      (twistOpen p π k ι φ U 2).ρ x.1 x.2 := by
+    change Continuous fun x : U × ℚ_[p] ↦
+      (((φ ^ 2) (OuterPullback.proj _ (x.1 : LocalGroup p ρ π k ι)) : ℚ_[p]ˣ) : ℚ_[p]) • x.2
+    simp only [pow_two, MonoidHom.mul_apply, Units.val_mul, smul_eq_mul]
+    exact (((hφU.comp continuous_fst).mul (hφU.comp continuous_fst))).mul continuous_snd
+  have hB₀ : Continuous fun x : imageSub p π k ι U × (twistSub p k φ (imageSub p π k ι U) 1).V ↦
+      (twistSub p k φ (imageSub p π k ι U) 1).ρ x.1 x.2 := by
+    change Continuous fun x : imageSub p π k ι U × ℚ_[p] ↦
+      (((φ ^ 1) (x.1 : Field.absoluteGaloisGroup k)) : ℚ_[p]) • x.2
+    simp only [pow_one, smul_eq_mul]
+    exact ((hφc.comp continuous_subtype_val).comp continuous_fst).mul continuous_snd
   have hright := Standard.rat_cup_inflation_ne_zero_of_restriction_ne_zero
     (projOpen p π k ι U) (surjective_projOpen p π k ι U) (inclOpen p π k ι U)
     (injective_inclOpen p π k ι hF hg U) (range_inclOpen_eq_ker_projOpen p π k ι U) p
@@ -743,7 +1075,8 @@ theorem cup_inflTwist_ne_zero (hF : IsCurveFunctionField K F) (hg : 2 ≤ genus 
       ((geomSub p π k ι U).isClosed_of_isOpen hV))
     (fun M _ _ _ _ _ _ b ↦
       finite_continuousCohomology_geomProP_of_isOpen hF (by omega) p _ hV M b)
-    (twistSub p k φ (imageSub p π k ι U) 1) (Module.finrank_self ℚ_[p])
+    (continuous_twistOpen p π k ι φ hφ U) hC
+    (twistSub p k φ (imageSub p π k ι U) 1) (Module.finrank_self ℚ_[p]) hB₀
     (twistInflCoeff p π k ι φ U) (twistOpenPairing p π k ι φ U) hμ
     (finrank_H2_geomSub p π k ι φ hF (by omega) U hU) u hu y hy
   have hflip : (twistOpenPairing p π k ι φ U).flip = twistOpenPairing p π k ι φ U := by
