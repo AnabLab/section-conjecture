@@ -9,7 +9,7 @@ import SectionConjecture.Ported.TauCeti.ContCohomology.DualityTrivialAction
 import SectionConjecture.Ported.TauCeti.ContCohomology.DualityZMod
 import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialFp.Cup
 import TauCeti.Algebra.Module.ZMod.Dual
-
+import TauCeti.NumberTheory.ClassFieldTheory.FiniteCohomology
 import SectionConjecture.Ported.TauCeti.Topology.ConstMulAction
 /-!
 # Local Tate duality for modules with trivial action
@@ -79,6 +79,70 @@ namespace TauCeti.ClassFieldTheory
 
 open ContCohomology
 
+/-! ### Results of upstream files absent from their pinned versions -/
+
+/-- A compact monoid has vanishing first continuous cohomology with trivial, discrete,
+torsion-free coefficients. Copied from the upstream
+`TauCeti/RepresentationTheory/Homological/ContCohomology/LowDegree.lean`, with
+`ContinuousMonoidHom.eq_one_of_isMulTorsionFree` of
+`TauCeti/Topology/Algebra/ContinuousMonoidHom/Basic.lean` inlined. -/
+private theorem subsingleton_H1_of_isAddTorsionFree {G : Type*} [Monoid G] [TopologicalSpace G]
+    {M : Type*} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+    [DistribMulAction G M] [ContinuousSMul G M] (htriv : ∀ (g : G) (m : M), g • m = m)
+    [CompactSpace G] [DiscreteTopology M] [IsAddTorsionFree M] : Subsingleton (H1 G M) := by
+  refine subsingleton_of_forall_eq 0 fun x ↦ (H1EquivOfSmulEqSelf htriv).injective ?_
+  apply Additive.toMul.injective
+  -- a continuous homomorphism from a compact monoid to a discrete torsion-free group is trivial
+  set f := Additive.toMul ((H1EquivOfSmulEqSelf htriv) x)
+  refine ContinuousMonoidHom.ext fun a ↦ ?_
+  change f a = 1
+  by_contra ha
+  have hfin : (Set.range fun k : ℕ ↦ f a ^ k).Finite :=
+    (isCompact_range f.continuous).finite_of_discrete.subset <| by
+      rintro _ ⟨k, rfl⟩
+      exact ⟨a ^ k, map_pow f a k⟩
+  have hfo : IsOfFinOrder (f a) := by
+    by_contra h
+    exact Set.infinite_range_of_injective (injective_pow_iff_not_isOfFinOrder.2 h) hfin
+  exact not_isOfFinOrder_of_isMulTorsionFree ha hfo
+
+/-- **The explicit cup square is a perfect pairing exactly when the cup square is.** Copied from
+the upstream `TauCeti/RepresentationTheory/Homological/ContCohomology/TrivialFp/Cup.lean`. -/
+private theorem explicitCup11_mul_bijective_iff (p : ℕ) (G : Type) [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [DistribMulAction G (ZMod p)]
+    [ContinuousSMul G (ZMod p)] (htriv : ∀ (g : G) (m : ZMod p), g • m = m) :
+    Function.Bijective (explicitCup11 G (ZMod p) (ZMod p) (ZMod p) AddMonoidHom.mul continuous_mul
+      (smul_mul_smul_of_smul_eq_self htriv)) ↔ Function.Bijective (cupFp p G) := by
+  have h : ⇑(explicitCup11 G (ZMod p) (ZMod p) (ZMod p) AddMonoidHom.mul continuous_mul
+      (smul_mul_smul_of_smul_eq_self htriv)) =
+      ((AddMonoidHom.toZModLinearMapEquiv p).symm.trans
+        ((cohomFpAddEquivH1 p G htriv).addMonoidHomCongrLeft.trans
+          (cohomFpAddEquivH2 p G htriv).addMonoidHomCongrRight)) ∘ cupFp p G ∘
+        (cohomFpAddEquivH1 p G htriv).symm :=
+    funext fun x => AddMonoidHom.ext fun y => by
+      simp [AddMonoidHom.toZModLinearMapEquiv, cupFp_cohomFpAddEquivH1_symm p G htriv]
+  rw [h, EquivLike.comp_bijective, EquivLike.bijective_comp]
+
+/-- **Perfectness of the cup square is invariant under topological group isomorphism.** Copied
+from the upstream `TauCeti/RepresentationTheory/Homological/ContCohomology/Cup/TrivialFp/Basic.lean`
+(`cupFp_bijective_congr` and `cupFp_bijective_iff_of_bijective`). -/
+private theorem cupFp_bijective_congr (p : ℕ) (G : Type) {H : Type} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+    (e : G ≃ₜ* H) : Function.Bijective (cupFp p G) ↔ Function.Bijective (cupFp p H) := by
+  have h (n : ℕ) :
+      Function.Bijective (cohomFpMap p (ContinuousMonoidHom.toContinuousMonoidHom e.symm) n) :=
+    funext (cohomFpLinearEquiv_apply p e n) ▸ (cohomFpLinearEquiv p e n).bijective
+  let φ : H →ₜ* G := ContinuousMonoidHom.toContinuousMonoidHom e.symm
+  let e₁ := LinearEquiv.ofBijective (cohomFpMap p φ 1).hom.toLinearMap (h 1)
+  let e₂ := LinearEquiv.ofBijective (cohomFpMap p φ 2).hom.toLinearMap (h 2)
+  -- `cupFp p H` is `cupFp p G` conjugated by the cohomology equivalences along `φ`
+  have h : ⇑(cupFp p H) = (e₁.arrowCongr e₂) ∘ cupFp p G ∘ e₁.symm :=
+    funext fun a => LinearMap.ext fun b => by
+      rw [Function.comp_apply, Function.comp_apply, LinearEquiv.arrowCongr_apply]
+      conv_lhs => rw [← e₁.apply_symm_apply a, ← e₁.apply_symm_apply b]
+      exact (cupFp_map p G φ _ _).symm
+  rw [h, EquivLike.comp_bijective, EquivLike.bijective_comp]
+
 /-- An additive commutative group killed by `n ≠ 0` has as many additive homomorphisms to
 `ZMod n` as elements; for infinite `M` both counts are `0`. Copied from the upstream
 `TauCeti/Algebra/Module/ZMod/Dual.lean` (`TauCeti.natCard_addMonoidHom_zmod`), whose pinned version
@@ -132,6 +196,10 @@ theorem cupFp_bijective_of_isPrimitiveRoot :
   have : NeZero n := NeZero.of_pos hpos
   have hn : IsUnit (n : K) := hζ.neZero'.out.isUnit
   have : NeZero (n : K) := ⟨hn.ne_zero⟩
+  have : Finite (cohomFp n (Field.absoluteGaloisGroup K) 1) :=
+    finite_continuousCohomology_of_le_one (NeZero.ne (n : K))
+      (trivialFp n (Field.absoluteGaloisGroup K))
+      (isSmoothDiscrete_trivialFp n (Field.absoluteGaloisGroup K)) (by omega)
   have hcard := natCard_linearMap_zmod (h2FpEquivZMod hζ)
     (M := cohomFp n (Field.absoluteGaloisGroup K) 1)
   have : Finite (cohomFp n (Field.absoluteGaloisGroup K) 1 →ₗ[ZMod n]
@@ -204,7 +272,7 @@ theorem dualityMap0_bijective_of_isPrimitiveRoot
   dualityMap0_bijective_of_smul_eq_self htriv (AddEquiv.refl _) (h2ZModEquiv hζ φ htriv)
     (dualityMap0_zmod_bijective_of_isPrimitiveRoot hζ φ htriv)
     (dualityMap1_zmod_bijective_of_isPrimitiveRoot hζ φ htriv)
-    (dualityMap2_zmod_bijective (G := H) (n := n)).1 A hA hAtriv
+    (dualityMap2_zmod_bijective (G := H) (n := n) htriv).1 A hA hAtriv
 
 /-- **Tate's duality map `α₁` on a finite module with trivial action is bijective** for a
 topological group `H` isomorphic to `G_K`, when the local field `K` contains a primitive `n`th
@@ -218,7 +286,7 @@ theorem dualityMap1_bijective_of_isPrimitiveRoot
   dualityMap1_bijective_of_smul_eq_self htriv (AddEquiv.refl _) (h2ZModEquiv hζ φ htriv)
     (dualityMap0_zmod_bijective_of_isPrimitiveRoot hζ φ htriv)
     (dualityMap1_zmod_bijective_of_isPrimitiveRoot hζ φ htriv)
-    (dualityMap2_zmod_bijective (G := H) (n := n)).1 A hA hAtriv
+    (dualityMap2_zmod_bijective (G := H) (n := n) htriv).1 A hA hAtriv
 
 /-- **Tate's duality map `α₂` on a finite module with trivial action is bijective** for a
 topological group `H` isomorphic to `G_K`, when the local field `K` contains a primitive `n`th
@@ -231,6 +299,6 @@ theorem dualityMap2_bijective_of_isPrimitiveRoot
   dualityMap2_bijective_of_smul_eq_self htriv (AddEquiv.refl _) (h2ZModEquiv hζ φ htriv)
     (dualityMap0_zmod_bijective_of_isPrimitiveRoot hζ φ htriv)
     (dualityMap1_zmod_bijective_of_isPrimitiveRoot hζ φ htriv)
-    (dualityMap2_zmod_bijective (G := H) (n := n)).1 A hA hAtriv
+    (dualityMap2_zmod_bijective (G := H) (n := n) htriv).1 A hA hAtriv
 
 end TauCeti.ClassFieldTheory
