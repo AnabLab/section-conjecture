@@ -21,6 +21,7 @@ decreasing_by sorry
 
 theorem helper : True := by as_aux_lemma => sorry
 theorem caller : True := helper
+theorem viaAux : True := by as_aux_lemma => exact helper
 def reusesCountdown : Nat := countdown 3 4
 def finished (a b : Nat) : Nat :=
   if h : a = 0 then b else finished (a - 1) (b + 1)

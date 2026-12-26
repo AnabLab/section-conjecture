@@ -569,7 +569,7 @@ class QueueCompare(unittest.TestCase):
                 mock.patch.object(queue_compare.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
             main_dir, folder = os.path.join(tmp, "main"), os.path.join(tmp, "check")
             os.mkdir(main_dir)
-            found = queue_compare.before("c", main_dir, folder, wait)
+            found = queue_compare.before("c", main_dir, folder, queue_compare.time.monotonic() + wait * 60)
             if found == main_dir:
                 return "main"
             with open(os.path.join(found, "decls.lock")) as f:
@@ -634,6 +634,21 @@ class QueueCompare(unittest.TestCase):
             self.assertEqual(queue_compare.main("now", "main"), 1)
             self.assertEqual(review.call_count, 2)
             api.assert_called_once_with("api", "rate_limit", "--jq", ".resources.core")
+            sleep.assert_called_once_with(112)
+
+    def test_quota_wait_counts_towards_deadline(self):
+        rate = queue_compare.Unknown("gh: API rate limit exceeded for installation")
+        with (mock.patch.dict(os.environ, {"GITHUB_REF": "refs/heads/gh-readonly-queue/main/pr-7-ab"}),
+              mock.patch.object(queue_compare, "review", return_value="approved by bob"),
+              mock.patch.object(queue_compare.gate, "asked_for_review", return_value=("1", "")),
+              mock.patch.object(queue_compare.classify, "git", return_value="c"),
+              mock.patch.object(queue_compare.gate, "gh", return_value='{"remaining": 0, "reset": 1100}'),
+              mock.patch.object(queue_compare.time, "time", return_value=1000),
+              mock.patch.object(queue_compare.time, "monotonic", side_effect=[0, 60 * queue_compare.WAIT + 1]),
+              mock.patch.object(queue_compare.time, "sleep") as sleep,
+              mock.patch.object(queue_compare, "api", side_effect=[rate, {"workflow_runs": []}]),
+              contextlib.redirect_stdout(io.StringIO())):
+            self.assertEqual(queue_compare.main("now", "main"), 1)
             sleep.assert_called_once_with(112)
 
     def test_patient(self):
@@ -1460,6 +1475,49 @@ class CiDeps(unittest.TestCase):
                         with open(os.path.join(package, "A.lean")) as f:
                             self.assertEqual(f.read(), "new\n")
                     self.assertEqual(fetch.call_count, int(packed))
+                    # A conflicting cache hit only warns in patch-compat.sh. CI must fail.
+                    with open(os.path.join(package, "A.lean"), "w") as f:
+                        f.write("conflict\n")
+                    run = ci_deps.run
+                    with mock.patch.object(ci_deps, "run", lambda *args: run(*args, stderr=subprocess.PIPE)):
+                        with self.assertRaises(subprocess.CalledProcessError) as error:
+                            ci_deps.sources()
+                        self.assertIn("--reverse", error.exception.cmd)
+
+    def test_new_import_behind_two_cached_oleans(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scripts = os.path.join(tmp, "scripts")
+            packages = os.path.join(tmp, ".lake", "packages")
+            package = os.path.join(packages, "Stacks")
+            src = os.path.join(package, "src")
+            build = os.path.join(package, ".lake/build/lib/lean")
+            left = os.path.join(packages, "left-out.txt")
+            os.makedirs(scripts)
+            shutil.copy(os.path.join(HERE, "patch-compat.sh"), scripts)
+            subprocess.run(["git", "init", "-q", package], check=True)
+            os.makedirs(src)
+            os.makedirs(build)
+            for file, text in (("Parent", "import A\n"), ("A", "import X\n")):
+                with open(os.path.join(src, file + ".lean"), "w") as f:
+                    f.write(text)
+                open(os.path.join(build, file + ".olean"), "w").close()
+            with open(os.path.join(scripts, "Stacks-compat.patch"), "w") as patch:
+                patch.write("--- a/src/A.lean\n+++ b/src/A.lean\n@@ -1 +1,2 @@\n import X\n+import B\n")
+            with open(left, "w") as f:
+                f.write("Stacks\tsrc/B.lean\n")
+
+            def restore(path, files):
+                self.assertEqual((path, files), (package, ["src/B.lean"]))
+                open(os.path.join(src, "B.lean"), "w").close()
+
+            with (mock.patch.object(ci_deps, "HERE", scripts),
+                  mock.patch.object(ci_deps, "LEFT_OUT", left),
+                  mock.patch.object(ci_deps.extra, "PACKAGES", packages),
+                  mock.patch.object(ci_deps.extra, "source_dirs", return_value=[(package, src)]),
+                  mock.patch.object(ci_deps.extra, "project", return_value={"S": ["Parent"]}),
+                  mock.patch.object(ci_deps, "restore", side_effect=restore)):
+                self.assertEqual(ci_deps.sources(), 1)
+                self.assertEqual(ci_deps.sources(), 0)
 
     def test_left_out_and_fetched_again(self):
         """The project imports P.A, which imports P.B. P.C and P.D are left out, until it imports P.C.

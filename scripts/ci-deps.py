@@ -274,16 +274,21 @@ def sources():
     # A cache hit can predate a patch, even when no olean is missing.
     # Apply it before following imports, which the patch may itself change.
     packed = os.path.exists(LEFT_OUT)
+    patched = set()
     for name in ("TauCeti", "Stacks"):
         package = os.path.join(extra.PACKAGES, name)
         if not os.path.isdir(package):
             continue
-        with open(os.path.join(HERE, name + "-compat.patch")) as patch:
+        path = os.path.join(HERE, name + "-compat.patch")
+        with open(path) as patch:
             files = [line[6:].rstrip() for line in patch if line.startswith("+++ b/")]
         missing = [f for f in files if not os.path.exists(os.path.join(package, f))]
         if packed and missing:
             restore(package, missing)
         run(os.path.join(HERE, "patch-compat.sh"), name)
+        # patch-compat.sh preserves local edits on conflict. CI must detect that case.
+        git(package, "apply", "--reverse", "--check", path)
+        patched.update(os.path.join(package, f) for f in files if f.endswith(".lean"))
     if not packed:
         return 0
     left = {}  # module -> (package, file); a package may have several source folders
@@ -299,18 +304,25 @@ def sources():
                 if rel:
                     left.setdefault(rel[:-5].replace("/", "."), (name, file))
 
+    def compiled(base, path):
+        return os.path.exists(os.path.join(base, ".lake/build/lib/lean", path + ".olean"))
+
     def not_compiled(module):
         """The module's source file, if it is here without an .olean."""
         path = module.replace(".", "/")
         for base, src in dirs:
             file = os.path.join(src, path + ".lean")
             if os.path.exists(file):
-                built = os.path.exists(os.path.join(base, ".lake/build/lib/lean", path + ".olean"))
-                return None if built else file
+                return None if compiled(base, path) else file
 
     todo, seen, count = {i for found in extra.project().values() for i in found}, set(), 0
-    # What is compiled imports only what is there. So only these files are read here: the new ones,
-    # and those that `slim` kept although nothing imports them, such as patched ones.
+    # A compiled parent can hide a patched module whose old .olean predates a new import.
+    # Start at those patched sources too. Uncompiled ones are read below only if needed.
+    for base, src in dirs:
+        for file in patched:
+            if file.startswith(src + os.sep) and compiled(base, file[len(src) + 1:-5]):
+                with open(file, errors="replace") as text:
+                    todo.update(extra.imports(text.read()))
     while todo := todo - seen:
         seen |= todo
         packages, read = {}, []
