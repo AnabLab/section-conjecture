@@ -171,7 +171,8 @@ def assets(index):
         if absent.isdisjoint(modules):
             continue
         parts = index.get("stacksParts", {}).get(g)
-        if parts and not absent.issuperset(modules):
+        # If the index lacks a part, the original group still covers it.
+        if parts and not absent.issuperset(modules) and all(groups.get(p) for p in parts):
             needed.update(p for p, ms in parts.items() if not absent.isdisjoint(ms))
         else:
             needed.add(g)

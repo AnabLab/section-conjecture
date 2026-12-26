@@ -2943,36 +2943,19 @@ index 2707c47d5..59e237f36 100644
 +    Pi.lift_comp_π]
    exact germModuleHom_val_app_apply X η (op U) t
 diff --git a/StacksFrontier/AlgebraicGeometry/HProjective/QuasiProjectiveOfHQuasiProjective.lean b/StacksFrontier/AlgebraicGeometry/HProjective/QuasiProjectiveOfHQuasiProjective.lean
-index 4aab6f97a..1c2c75b13 100644
+index 4aab6f97a..6fca205da 100644
 --- a/StacksFrontier/AlgebraicGeometry/HProjective/QuasiProjectiveOfHQuasiProjective.lean
 +++ b/StacksFrontier/AlgebraicGeometry/HProjective/QuasiProjectiveOfHQuasiProjective.lean
-@@ -51,4 +51,4 @@ an arbitrary base.
- The repository carries two definitions of each of the notions of [Stacks, Tag 01VW]:
--`Stacks.HProjective.IsQuasiProjective`, over `Stacks.RelativeAmple.IsRelativelyAmple` and
+@@ -52,3 +52,3 @@ The repository carries two definitions of each of the notions of [Stacks, Tag 01
+ `Stacks.HProjective.IsQuasiProjective`, over `Stacks.RelativeAmple.IsRelativelyAmple` and
 -`Stacks.Ample.IsAmple`, and `AlgebraicGeometry.IsQuasiProjective`, over
-+`Stacks.HProjective.IsStacksQuasiProjective`, over `Stacks.RelativeAmple.IsRelativelyAmple` and
 +`Stacks.Ample.IsAmple`, and `AlgebraicGeometry.IsStacksQuasiProjective`, over
  `Stacks.RelativeAmple.IsRelativelyAmple` and
-@@ -213,3 +213,3 @@ module ample relative to `f` by [Stacks, Tag 01VN], `𝒪(1)` being ample relati
- theorem isQuasiProjective_of_isHQuasiProjective {X S : Scheme.{u}} (f : X ⟶ S)
--    (hf : IsHQuasiProjective f) : IsQuasiProjective f := by
-+    (hf : IsHQuasiProjective f) : IsStacksQuasiProjective f := by
-   obtain ⟨n, i, hi, hqc, hif⟩ := hf
 @@ -234,3 +234,3 @@ No attribute is attached: Tag 01VW is already carried by each of the two definit
  theorem modulesIsQuasiProjective_iff_isQuasiProjective {X S : Scheme.{u}} (f : X ⟶ S) :
 -    AlgebraicGeometry.IsQuasiProjective f ↔ IsQuasiProjective f :=
-+    AlgebraicGeometry.IsStacksQuasiProjective f ↔ IsStacksQuasiProjective f :=
++    AlgebraicGeometry.IsStacksQuasiProjective f ↔ IsQuasiProjective f :=
    Iff.rfl
-@@ -275,3 +275,3 @@ because both are Zariski-local at the target.
- theorem isHQuasiProjective_morphismRestrict_of_isQuasiProjective {A B : Scheme.{u}} (g : A ⟶ B)
--    (hg : IsQuasiProjective g) (W : B.Opens) (hW : IsAffineOpen W) :
-+    (hg : IsStacksQuasiProjective g) (W : B.Opens) (hW : IsAffineOpen W) :
-     IsHQuasiProjective (g ∣_ W) := by
-@@ -298,3 +298,3 @@ change is isomorphic as an arrow to the restriction over that open by
- theorem isHQuasiProjective_pullbackSnd_of_isQuasiProjective {A B : Scheme.{u}} (g : A ⟶ B)
--    (hg : IsQuasiProjective g) {B' : Scheme.{u}} (k : B' ⟶ B) [IsOpenImmersion k] [IsAffine B'] :
-+    (hg : IsStacksQuasiProjective g) {B' : Scheme.{u}} (k : B' ⟶ B) [IsOpenImmersion k] [IsAffine B'] :
-     IsHQuasiProjective (pullback.snd g k) := by
 diff --git a/StacksFrontier/AlgebraicGeometry/HighTwistVanishing/Basic.lean b/StacksFrontier/AlgebraicGeometry/HighTwistVanishing/Basic.lean
 index ff93d5f6b..90ec6fe4d 100644
 --- a/StacksFrontier/AlgebraicGeometry/HighTwistVanishing/Basic.lean
