@@ -72,6 +72,101 @@ theorem exists_frameTorsor (ρ : EtPath x x →* GL n ℤ_[2]) (hρ : Continuous
     ∃ F : Torsor R (GL n (ZMod (2 ^ b))), IsFrameTorsor ρ b F := by
   sorry
 
+section Reduction
+
+variable {b₀ b : ℕ}
+
+/-- Reduction modulo `2 ^ b₀` of invertible matrices over `ZMod (2 ^ b)`. -/
+def reduce (hb : b₀ ≤ b) : GL n (ZMod (2 ^ b)) →* GL n (ZMod (2 ^ b₀)) :=
+  GeneralLinearGroup.map (ZMod.castHom (pow_dvd_pow 2 hb) (ZMod (2 ^ b₀)))
+
+omit [ConnectedSpace (PrimeSpectrum R)] in
+lemma reduce_level (ρ : EtPath x x →* GL n ℤ_[2]) (hb : b₀ ≤ b) (g : EtPath x x) :
+    reduce hb (level ρ b g) = level ρ b₀ g := by
+  ext i j
+  simp [reduce, level, Matrix.GeneralLinearGroup.map_apply, PadicInt.cast_toZModPow _ _ hb]
+
+/-- An element of `ZMod (2 ^ b)` whose reduction modulo `2 ^ b₀`, `b₀ ≥ 1`, is a unit is a
+unit: both say that it is odd. -/
+lemma isUnit_of_isUnit_cast (h0 : 1 ≤ b₀) (hb : b₀ ≤ b) {a : ZMod (2 ^ b)}
+    (h : IsUnit (ZMod.castHom (pow_dvd_pow 2 hb) (ZMod (2 ^ b₀)) a)) : IsUnit a := by
+  rw [← ZMod.natCast_zmod_val a, map_natCast] at h
+  rw [← ZMod.natCast_zmod_val a]
+  exact (ZMod.isUnit_natCast_iff_not_dvd_pow Nat.prime_two (by omega)).mpr
+    ((ZMod.isUnit_natCast_iff_not_dvd_pow Nat.prime_two (by omega)).mp h)
+
+omit [Fintype n] [DecidableEq n] in
+/-- Squaring `1 + 2 ^ j M`, `j ≥ 1`, gains a factor `2`. -/
+lemma exists_pow_two_pow {S : Type*} [CommRing S] [Fintype n] [DecidableEq n]
+    (M : Matrix n n S) {j : ℕ} (hj : 1 ≤ j) (k : ℕ) :
+    ∃ M' : Matrix n n S, (1 + (2 ^ j : S) • M) ^ (2 ^ k) = 1 + (2 ^ (j + k) : S) • M' := by
+  induction k with
+  | zero => exact ⟨M, by simp⟩
+  | succ k ih =>
+    obtain ⟨M', h⟩ := ih
+    refine ⟨M' + (2 ^ (j + k - 1) : S) • (M' * M'), ?_⟩
+    have e : (2 : S) ^ (j + k) * 2 ^ (j + k) = 2 ^ (j + (k + 1)) * 2 ^ (j + k - 1) := by
+      rw [← pow_add, ← pow_add]; congr 1; omega
+    have e2 : (2 : S) ^ (j + (k + 1)) = 2 ^ (j + k) + 2 ^ (j + k) := by
+      rw [← add_assoc, pow_succ]; ring
+    rw [pow_succ, pow_mul, h, sq, add_mul, mul_add, mul_add, one_mul, mul_one, one_mul,
+      smul_mul_smul, e, e2, smul_add, add_smul, smul_smul]
+    abel
+
+/-- Reduction `GL n (ZMod (2 ^ b)) → GL n (ZMod (2 ^ b₀))` is onto, for `1 ≤ b₀ ≤ b`. -/
+lemma reduce_surjective (h0 : 1 ≤ b₀) (hb : b₀ ≤ b) :
+    Function.Surjective (reduce (n := n) hb) := by
+  intro M
+  have hs := ZMod.ringHom_surjective (ZMod.castHom (pow_dvd_pow 2 hb) (ZMod (2 ^ b₀)))
+  set M' : Matrix n n (ZMod (2 ^ b)) := (M : Matrix n n (ZMod (2 ^ b₀))).map (Function.surjInv hs)
+  have hM' : (ZMod.castHom (pow_dvd_pow 2 hb) (ZMod (2 ^ b₀))).mapMatrix M' = M := by
+    ext i j
+    simp [M', Function.surjInv_eq hs]
+  have hdet : IsUnit M'.det := isUnit_of_isUnit_cast h0 hb (by
+    rw [RingHom.map_det, hM']
+    exact (Matrix.isUnit_iff_isUnit_det _).mp M.isUnit)
+  refine ⟨M'.nonsingInvUnit hdet, ?_⟩
+  ext i j
+  rw [← hM']
+  simp [reduce, Matrix.GeneralLinearGroup.map_apply, Matrix.nonsingInvUnit]
+
+/-- The kernel of the reduction `GL n (ZMod (2 ^ b)) → GL n (ZMod (2 ^ b₀))`, `b₀ ≥ 1`, is a
+`2`-group: its elements are `1 + 2 ^ b₀ M`, and `(1 + 2 ^ b₀ M) ^ (2 ^ b) = 1`. -/
+lemma isPGroup_ker_reduce (h0 : 1 ≤ b₀) (hb : b₀ ≤ b) :
+    IsPGroup 2 (reduce (n := n) hb).ker := by
+  intro g
+  refine ⟨b, ?_⟩
+  have hg : reduce hb (g : GL n (ZMod (2 ^ b))) = 1 := g.2
+  have key (i j : n) : ∃ y : ZMod (2 ^ b),
+      (g : GL n (ZMod (2 ^ b))).val i j = (1 : Matrix n n (ZMod (2 ^ b))) i j + 2 ^ b₀ * y := by
+    have h1 := congrArg (fun A : GL n (ZMod (2 ^ b₀)) => A.val i j) hg
+    simp only [reduce, Matrix.GeneralLinearGroup.map_apply, Units.val_one] at h1
+    set a := (g : GL n (ZMod (2 ^ b))).val i j - (1 : Matrix n n (ZMod (2 ^ b))) i j with ha_def
+    have ha : ZMod.castHom (pow_dvd_pow 2 hb) (ZMod (2 ^ b₀)) a = 0 := by
+      rw [ha_def, map_sub, h1, Matrix.one_apply, Matrix.one_apply]
+      split_ifs <;> simp only [map_one, map_zero, sub_self]
+    rw [← ZMod.natCast_zmod_val a, map_natCast, ZMod.natCast_eq_zero_iff] at ha
+    obtain ⟨t, ht⟩ := ha
+    refine ⟨t, ?_⟩
+    rw [← sub_eq_iff_eq_add', ← ha_def, ← ZMod.natCast_zmod_val a, ht]
+    push_cast
+    ring
+  choose y hy using key
+  obtain ⟨M', hM'⟩ := exists_pow_two_pow (Matrix.of y) h0 b
+  have hgM : (g : GL n (ZMod (2 ^ b))).val = 1 + (2 ^ b₀ : ZMod (2 ^ b)) • Matrix.of y := by
+    ext i j
+    rw [hy]
+    simp
+  have h2 : (2 : ZMod (2 ^ b)) ^ (b₀ + b) = 0 := by
+    rw [pow_add, show (2 : ZMod (2 ^ b)) ^ b = 0 by exact_mod_cast ZMod.natCast_self (2 ^ b),
+      mul_zero]
+  apply Subtype.ext
+  apply Units.ext
+  simp only [SubgroupClass.coe_pow, Units.val_pow_eq_pow_val, hgM, hM', h2, zero_smul, add_zero,
+    OneMemClass.coe_one, Units.val_one]
+
+end Reduction
+
 /-- (H3) **Reduction to the bottom level.** For `1 ≤ b₀ ≤ b`, the frame torsor at level `2 ^ b`
 reduces to the one at level `2 ^ b₀`: reduction of frames is a torsor map, over the reduction
 `GL n (ZMod (2 ^ b)) → GL n (ZMod (2 ^ b₀))`, which is onto with a `2`-group kernel. -/
@@ -79,7 +174,24 @@ theorem reduces_of_isFrameTorsor (ρ : EtPath x x →* GL n ℤ_[2]) {b₀ b : �
     (hb : b₀ ≤ b) {F : Torsor R (GL n (ZMod (2 ^ b)))} {F₀ : Torsor R (GL n (ZMod (2 ^ b₀)))}
     (hF : IsFrameTorsor ρ b F) (hF₀ : IsFrameTorsor ρ b₀ F₀) :
     Reduces 2 F F₀ := by
-  sorry
+  obtain ⟨e, he, ha⟩ := hF
+  obtain ⟨e₀, he₀, ha₀⟩ := hF₀
+  let f : Sol x.rv F.A → Sol x.rv F₀.A := fun s => e₀ (reduce hb (e.symm s))
+  have hf (g : EtPath x x) (s : Sol x.rv F.A) : g.trSol (f s) = f (g.trSol s) := by
+    obtain ⟨i, rfl⟩ := e.surjective s
+    simp only [f, Equiv.symm_apply_apply, he, he₀, map_mul, reduce_level]
+  obtain ⟨ψ, hψ⟩ := EtSite.full f hf
+  have comp_comp {A B C : Type} [CommRing A] [CommRing B] [CommRing C] [Algebra R A]
+      [Algebra R B] [Algebra R C] (s : Sol x.rv C) (φ : B →ₐ[R] C) (χ : A →ₐ[R] B) :
+      s.comp (φ.comp χ) = (s.comp φ).comp χ := Sol.ext fun _ => rfl
+  refine ⟨reduce hb, reduce_surjective h0 hb, isPGroup_ker_reduce h0 hb, ⟨⟨ψ, fun g a => ?_⟩⟩⟩
+  have key : (F.act g : F.A →ₐ[R] F.A).comp ψ =
+      ψ.comp (F₀.act (reduce hb g) : F₀.A →ₐ[R] F₀.A) := by
+    refine EtSite.faithful (x := x) _ _ fun s => ?_
+    obtain ⟨i, rfl⟩ := e.surjective s
+    rw [comp_comp, comp_comp, ha, hψ, hψ]
+    simp only [f, Equiv.symm_apply_apply, map_mul, ha₀]
+  simpa using AlgHom.congr_fun key a
 
 end LevelTorsors
 
