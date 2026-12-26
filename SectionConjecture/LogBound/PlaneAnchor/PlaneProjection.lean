@@ -35,22 +35,28 @@ variable [Current] {E : IntermediateField ℚ ℂ} [FiniteDimensional ℚ E]
       (π.comp k).ψ = g.ψ → Link (M.edge ht h0) L (Hom.id D) (Y.pull π) →
       Nonempty (Link (M.edge ht h0) L k.toHom (Y.pull g)))
 
-include factor pull
+variable (source : ∀ {C : Coeff P.star.U.H (n × Fin 2)}, C.Good →
+    ∀ l m : Pass M.star.U.H P.star.U.H, l.ψ = m.ψ →
+      Link (M.edge ht h0) (C.pull l) (Hom.id D) (Y.pull π) →
+      Nonempty (Link (M.edge ht h0) (C.pull m) (Hom.id D) (Y.pull π)))
+
+include factor pull source
 
 /-- The full-face link, growth and richness give the projection on this plane chart. -/
 theorem projection_of_multiplier (R : Coeff K (Fin 2)) (f : Pass P.star.U.H K)
     (hx : X.Good) (hr : R.Good) (wt : X.w = R.w)
     (rich : Rich (block X (R.pull f)).toArithmeticSystem)
     (growth : Mild (PlaneChart.induction S z F hz P) X (R.pull f))
-    (universal : ∀ l : Pass M.star.U.H P.star.U.H,
-      l.ψ.comp P.star.loc.ψ = M.star.loc.ψ.comp M.i.ψ →
-      Nonempty (Link (M.edge ht h0) (block (X.pull l) (R.pull (f.comp l)))
-        (Hom.id D) (Y.pull π))) :
+    (l : Pass M.star.U.H P.star.U.H)
+    (hl : l.ψ.comp P.star.loc.ψ = M.star.loc.ψ.comp M.i.ψ)
+    (link : Link (M.edge ht h0) (block (X.pull l) (R.pull (f.comp l))) (Hom.id D) (Y.pull π)) :
     AtProjection Y (PlaneChart.induction S z F hz P) (block X (R.pull f)) := by
   refine atProjection Y (PlaneChart.induction S z F hz P) X (R.pull f) hx (hr.pull f)
     (wt.trans (R.pull_w f).symm) rich growth ?_
   refine links_of_multiplier hz P Y X (R.pull f) π M ht h0 factor pull ?_
-  exact fun l hl => pull_link X R f l (M.edge ht h0) (Y.pull π) (universal l hl)
+  obtain ⟨u⟩ := pull_link X R f l (M.edge ht h0) (Y.pull π) ⟨link⟩
+  intro m hm
+  exact source (hx.tensor (hr.pull f).dual) l m (P.star.surj _ _ (hl.trans hm.symm)) u
 
 open LegendreFamily
 open scoped Topology
@@ -67,13 +73,12 @@ theorem projection_of_strips (R : Coeff (line E).H Ix) (f : Pass P.star.U.H (lin
       ∃ T : MarkedStrip V x (fun y => y (P.p (MvPolynomial.X none))), ∀ᶠ y in 𝓝 x, ∀ s u,
         P.star.loc.pt (P.star.U.H.loc s) = y → Puiseux.q u = y (P.p (MvPolynomial.X none)) →
         P.star.U.H.loc s = P.star.U.H.loc (T.mark y u))
-    (universal : ∀ l : Pass M.star.U.H P.star.U.H,
-      l.ψ.comp P.star.loc.ψ = M.star.loc.ψ.comp M.i.ψ →
-      Nonempty (Link (M.edge ht h0) (block (X.pull l) (R.pull (f.comp l)))
-        (Hom.id D) (Y.pull π))) :
+    (l : Pass M.star.U.H P.star.U.H)
+    (hl : l.ψ.comp P.star.loc.ψ = M.star.loc.ψ.comp M.i.ψ)
+    (link : Link (M.edge ht h0) (block (X.pull l) (R.pull (f.comp l))) (Hom.id D) (Y.pull π)) :
     AtProjection Y (PlaneChart.induction S z F hz P) (block X (R.pull f)) :=
-  projection_of_multiplier hz P Y X π M ht h0 factor pull R f hx hr wt rich
+  projection_of_multiplier hz P Y X π M ht h0 factor pull source R f hx hr wt rich
     (mild (b := PlaneChart.induction S z F hz P) f hx hr xP overlap rP frame coord_eq strips)
-    universal
+    l hl link
 
 end SectionConjecture.LogBound.PlaneAnchor
