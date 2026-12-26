@@ -160,6 +160,9 @@ jobs:
             | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
+      - name: Test the Lean checker
+        run: scripts/test-check.sh
+
       - name: Dependency cache key
         id: deps
         run: echo "key=packages-$(scripts/cache-key.sh)" >> "$GITHUB_OUTPUT"
@@ -184,7 +187,10 @@ jobs:
 
       - name: Patch dependencies
         if: steps.packed.outputs.ok != 'true'
-        run: scripts/patch-oai-deps.sh
+        run: |
+          scripts/patch-oai-deps.sh
+          # Like the packed path, apply current compatibility patches even on a cache hit.
+          python3 scripts/ci-deps.py sources
 
       # The restored packages lack modules that were first imported later. Then
       # they are out of date, and the run on main saves new ones below.

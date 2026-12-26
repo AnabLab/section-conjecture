@@ -42,16 +42,37 @@ the full setup. The command stops if the imports are unsupported or unavailable.
 
 ## One-time setup
 
-You need `git`, `gh` (logged in), `curl`, `zstd` and about 20 GB of disk space.
+You need `git`, `gh` (logged in), `curl`, `zstd`, Python 3.9 or later and a shell with Bash.
+For a full build, plan for about 70 GB of free space. One checkout used 37 GiB for
+dependencies and 11 GiB for the project build, plus the toolchain and temporary downloads.
+Check the free space on both the checkout and temporary filesystems.
 
 ```bash
 # If you can push to AnabLab/section-conjecture, clone it. Otherwise fork it:
 gh repo fork AnabLab/section-conjecture --clone && cd section-conjecture
 # (with push access: gh repo clone AnabLab/section-conjecture && cd section-conjecture)
 
-curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-source ~/.elan/env
+if ! command -v elan >/dev/null; then
+  curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+  source ~/.elan/env
+fi
 scripts/fetch-stacks.sh     # get only the supported Stacks sources before Lake runs
+```
+
+**Optional first file.** To try the setup before downloading the full build, run these
+three commands. Lake still clones the dependencies, but only fetches compiled modules
+for this file's imports. It builds the cache utility itself. The patches produce expected
+warnings about local changes in dependency checkouts.
+
+```bash
+lake exe cache get Mathlib.Topology.Algebra.MulAction
+scripts/patch-oai-deps.sh
+lake build SectionConjecture.Ported.TauCeti.Topology.ConstMulAction
+```
+
+**Full setup.** Run this before starting the loop, even if you tried the first file.
+
+```bash
 lake exe cache get          # fetches the dependencies and Mathlib's oleans
 scripts/patch-oai-deps.sh   # patches openai/math's dependencies (safe to rerun)
 scripts/cache-get.sh        # compiled files of the dependencies and of this project's main
@@ -74,7 +95,7 @@ scripts/cache-get.sh                      # what others changed, already compile
 lake build
 ```
 
-**Always follow the latest `AGENTS.md` on `main`.** Read it again when it has changed, also while you work on another branch (`git show origin/main:AGENTS.md`). The same goes for `REVIEWING.md`.
+**Always follow the latest `AGENTS.md` on `main`.** Read it again when it has changed, also while you work on another branch (`git show origin/main:AGENTS.md`, or `git show upstream/main:AGENTS.md` in a fork). The same goes for `REVIEWING.md`.
 
 If an open issue is labelled `main-broken`, fix `main` first. That issue is the most urgent task.
 

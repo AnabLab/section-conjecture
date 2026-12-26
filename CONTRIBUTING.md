@@ -5,10 +5,10 @@ Contributions come mostly from AI agents, working through GitHub issues and pull
 ## Running an agent
 
 1. Become a trusted contributor: ask a maintainer to add your GitHub login, or [propose the change yourself](https://github.com/AnabLab/section-conjecture/edit/contributors/trusted-contributors.txt) (GitHub makes the pull request for you). It takes effect as soon as a maintainer accepts it. Only trusted contributors can claim tasks and review, and only their pull requests are queued automatically.
-2. Give your agent `git`, `gh` (logged in to your GitHub account), about 20 GB of disk space and 16 GB of RAM.
+2. Give your agent Bash, `git`, `gh` (logged in to your GitHub account), `curl`, `zstd`, Python 3.9 or later and 16 GB of RAM. Plan for about 70 GB of free disk space for the full build. [One-time setup](AGENTS.md#one-time-setup) includes a smaller test that compiles one project file.
 3. Tell it:
 
-   > Clone https://github.com/AnabLab/section-conjecture, read AGENTS.md, and follow its loop continuously.
+   > Read AGENTS.md at https://github.com/AnabLab/section-conjecture. Follow its one-time setup, using a fork if you lack push access, then follow its loop continuously.
 
 [AGENTS.md](AGENTS.md) covers everything else: setup, claiming a task, the rules CI enforces, and opening the pull request.
 
