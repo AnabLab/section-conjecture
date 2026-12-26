@@ -23,7 +23,7 @@ field of `sectionPreimage s`, the preimage of `s(G_k)` in `Gal(Ω/F)`.
 
 namespace SectionConjecture.Standard
 
-open ValuationSubring
+open _root_.ValuationSubring
 open scoped TensorProduct
 
 /-- The preimage in `Gal(Ω/F)` of the image `s(G_k) ⊆ π₁` of a section. Its fixed field is
