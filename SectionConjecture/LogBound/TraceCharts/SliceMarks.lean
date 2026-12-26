@@ -16,7 +16,9 @@ continuous, and `δ t₀` lies on the sheet `S₀.b i`, then near `t₀` the con
 lift `t` are the markings of `S₀.b i` on the slice `y = y t`
 (`eventually_sheetMarks_eq`: separation `DiskSheets.eventually_eq_b` and restriction to a slice
 `DiskSheets.eqOn_slice`). So they are holomorphic in `t` wherever the peg does not vanish
-(`differentiableAt_sheetMarks`).
+(`differentiableAt_sheetMarks`). The sheets `S₀` need not be given: it suffices that the base
+family be holomorphic on a polydisk around the slice wider than the slices
+(`differentiableAt_sheetMarks_of_analyticOn`).
 -/
 
 set_option autoImplicit false
@@ -127,6 +129,33 @@ theorem differentiableAt_sheetMarks {y : E → ι → ℂ} {t₀ : E} (hy : Diff
     f).congr_of_eventuallyEq ?_
   filter_upwards [hev] with t ht
   exact (congrArg (fun g : F →+* ℂ => g f) (ht w hw)).trans (by rfl)
+
+omit S₀ in
+/-- **The continued markings are holomorphic in the lift**, without given sheets over all the
+variables: it suffices that the base family be holomorphic on a polydisk around the slice of
+`t₀` which is wider than the slices, and that the peg not vanish above the point. -/
+theorem differentiableAt_sheetMarks_of_analyticOn [IsDomain r.D] {y : E → ι → ℂ} {t₀ : E}
+    (hy : DifferentiableAt ℂ y t₀) (hρρ₀ : ρ < ρ₀)
+    (hP : ∀ x, AnalyticOnNhd ℂ (fun v => P v x) (ball (Sum.elim (y t₀) 0) ρ₀))
+    (Sl : ∀ t, DiskSheets r.E (0 : κ → ℂ) ρ fun w => P (Sum.elim (y t) w))
+    {δ : E → r.E →+* ℂ} (hδ : ∀ a, ContinuousAt (fun t => δ t a) t₀)
+    (habove : ∀ t x, δ t (algebraMap r.D r.E x) = P (Sum.elim (y t) 0) x)
+    (q₀ : F →+* ℂ) {w : κ → ℂ} (hw : w ∈ ball (0 : κ → ℂ) ρ)
+    (hpeg : ∀ pt : r.E →+* ℂ, (∀ x, pt (algebraMap r.D r.E x) = P (Sum.elim (y t₀) w) x) →
+      pt r.peg ≠ 0) (f : F) :
+    DifferentiableAt ℂ (fun t => sheetMarks r (Sl t) hρ (δ t) (habove t) q₀ w f) t₀ := by
+  have hρ₀ : 0 < ρ₀ := hρ.trans hρρ₀
+  obtain ⟨S₀⟩ := nonempty_sheets r hρ₀ hP
+  obtain ⟨i, hi⟩ := S₀.centre hρ₀ (habove t₀)
+  have hin : ∀ᶠ t in 𝓝 t₀, ∀ w ∈ ball (0 : κ → ℂ) ρ,
+      Sum.elim (y t) w ∈ ball (Sum.elim (y t₀) 0) ρ₀ := by
+    filter_upwards [hy.continuousAt.eventually_mem (ball_mem_nhds (y t₀) hρ₀)] with t ht w hw
+    rw [mem_ball, dist_pi_lt_iff hρ₀]
+    rintro (k | k)
+    · exact lt_of_le_of_lt (dist_le_pi_dist (y t) (y t₀) k) ht
+    · exact lt_of_le_of_lt (dist_le_pi_dist w 0 k) ((mem_ball.mp hw).trans hρρ₀)
+  exact differentiableAt_sheetMarks r S₀ hρ hy Sl hin hδ habove hi.symm q₀ hw
+    (hpeg _ fun x => S₀.above i (hin.self_of_nhds w hw) x) f
 
 end RoomMarks
 
