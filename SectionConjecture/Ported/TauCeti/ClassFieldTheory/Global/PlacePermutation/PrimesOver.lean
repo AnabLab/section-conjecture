@@ -20,6 +20,8 @@ Ported from the TauCetiProject/TauCeti repository at
 `TauCeti/NumberTheory/RamificationInertia/Galois.lean`.
 The equivalence and Galois action are the parts missing from the pinned version
 and the earlier action on a single fibre.
+The `import all` exposes `HeightOneSpectrum.liesOverEquivPrimesOver` so that the
+forward and inverse maps preserve the underlying ideal by definition.
 -/
 
 public section

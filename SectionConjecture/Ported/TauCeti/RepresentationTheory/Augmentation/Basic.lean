@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MonoidAlgebra.Basis
-public import TauCeti.RepresentationTheory.Subrepresentation
+public import TauCeti.RepresentationTheory.Augmentation
 public import TauCeti.RepresentationTheory.Rep.TensorShortExact
 
 /-!
@@ -15,7 +14,10 @@ public import TauCeti.RepresentationTheory.Rep.TensorShortExact
 Ported from the TauCetiProject/TauCeti repository at
 `e4721ea70b3301070d39323ed3a4791b423c9e3b`, file
 `TauCeti/RepresentationTheory/Augmentation/Basic.lean`.
-Includes the augmentation map, its kernel and its short exact sequence.
+The pinned `TauCeti.RepresentationTheory.Augmentation` supplies the augmentation
+subrepresentation, its membership and coordinate lemmas, and the difference of two
+basis vectors in it. This excerpt adds finite generation, the augmentation map in
+`Rep` and its short exact sequence.
 
 Over a ring, the coefficient sum is a morphism from the permutation representation to the
 trivial representation. When `X` is nonempty its kernel inclusion gives the short exact sequence
@@ -37,48 +39,6 @@ public section
 namespace TauCeti
 
 open CategoryTheory
-
-/-! ### The augmentation subrepresentation -/
-
-section Subrep
-
-variable (k : Type*) [Semiring k] (G X : Type*) [Monoid G] [MulAction G X]
-
-/-- The coefficient sum is invariant under the induced action on the free module. -/
-@[simp]
-theorem sumCoords_basis_ofMulAction (g : G) (v : MonoidAlgebra k X) :
-    (MonoidAlgebra.basis X k).sumCoords (Representation.ofMulAction k G X g v) =
-      (MonoidAlgebra.basis X k).sumCoords v := by
-  have hcoeff : (Representation.ofMulAction k G X g v).coeff =
-      Finsupp.mapDomain (g • ·) v.coeff := by
-    simp [Representation.ofMulAction_def]
-  simp only [Module.Basis.coe_sumCoords, MonoidAlgebra.basis_repr, hcoeff]
-  exact Finsupp.sum_mapDomain_index (fun _ => rfl) (fun _ _ _ => rfl)
-
-/-- The **augmentation subrepresentation** of `k[X]`: the elements whose coefficients sum to
-zero. -/
-noncomputable def augmentationSubrepresentation :
-    Subrepresentation (Representation.ofMulAction k G X) where
-  toSubmodule := LinearMap.ker (MonoidAlgebra.basis X k).sumCoords
-  apply_mem_toSubmodule g v hv := by
-    simpa only [LinearMap.mem_ker, sumCoords_basis_ofMulAction] using hv
-
-@[simp]
-theorem toSubmodule_augmentationSubrepresentation :
-    (augmentationSubrepresentation k G X).toSubmodule =
-      LinearMap.ker (MonoidAlgebra.basis X k).sumCoords :=
-  -- `(rfl)`, not `rfl`: the body of `augmentationSubrepresentation` is not `@[expose]`d, so this
-  -- must not be inferred `@[defeq]`.
-  (rfl)
-
-variable {k G X}
-
-@[simp]
-theorem mem_augmentationSubrepresentation_iff {v : MonoidAlgebra k X} :
-    v ∈ augmentationSubrepresentation k G X ↔ (MonoidAlgebra.basis X k).sumCoords v = 0 :=
-  Iff.rfl
-
-end Subrep
 
 section AugmentationMap
 
@@ -119,13 +79,6 @@ end AugmentationMap
 section SubrepRing
 
 variable {k : Type*} [Ring k] {G X : Type*} [Monoid G] [MulAction G X]
-
-/-- A difference of two standard basis vectors has vanishing augmentation. -/
-theorem single_sub_single_mem_augmentationSubrepresentation (x y : X) :
-    (MonoidAlgebra.single x 1 - MonoidAlgebra.single y 1 : MonoidAlgebra k X) ∈
-      augmentationSubrepresentation k G X := by
-  rw [mem_augmentationSubrepresentation_iff, map_sub]
-  simp
 
 /-- The augmentation subrepresentation on a finite set is finitely generated over any ring. -/
 instance [Finite X] :
