@@ -1112,7 +1112,8 @@ module is the cohomology of the internal hom), applied to `E_S` over `G_S`
 (`exists_nsmul_eq_of_unitsS`) and to `L̄_{p,i}ˣ` over the local Galois groups
 (`exists_ext_equiv_place`), and from `bijective_extRes_ideles` (`Extʳ_{G_S}(M^D, J_S)` is the
 product of the local groups `Extʳ(M^D, L̄_{p,i}ˣ)`). The divisibility of `J_S` is not
-used. See issue #2380. Searched Mathlib, TauCeti, openai/math and ClassFieldTheory: none has `Ext` of discrete modules into `E_S` or `J_S`. -/
+used. See issue #2380. Searched Mathlib, TauCeti, openai/math and ClassFieldTheory: none has
+`Ext` of discrete modules into `E_S` or `J_S`. -/
 theorem exists_ext_dual_ideles_equiv_cup (S : Finset ℕ)
     (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
     [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
