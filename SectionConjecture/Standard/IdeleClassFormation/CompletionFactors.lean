@@ -1,4 +1,5 @@
 import SectionConjecture.Standard.IdeleClassFormation.FiniteProjection
+import TauCeti.RingTheory.Semisimple.BlockCount
 
 /-!
 # Matching factors of two products of fields
@@ -17,63 +18,17 @@ section
 variable {I J : Type} {L : I → Type} {M : J → Type}
   [∀ i, Field (L i)] [∀ j, Field (M j)]
 
-private theorem exists_factor [Finite I] (e : (∀ i, L i) ≃+* (∀ j, M j)) (j : J) :
-    ∃ i, ∀ x y : ∀ i, L i, x i = y i → e x j = e y j := by
-  classical
-  let := Fintype.ofFinite I
-  have h : ∃ i, e (Pi.single i 1) j ≠ 0 := by
-    by_contra! he
-    have h₁ := congrFun (map_one e) j
-    rw [← Finset.univ_sum_single (1 : ∀ i, L i), map_sum, Finset.sum_apply] at h₁
-    simp [he] at h₁
-  obtain ⟨i, hi⟩ := h
-  refine ⟨i, fun x y hxy ↦ mul_left_cancel₀ hi ?_⟩
-  have hmul : Pi.single i (1 : L i) * x = Pi.single i 1 * y := by
-    rw [← Pi.single_mul_left, ← Pi.single_mul_left, hxy]
-  simpa only [map_mul, Pi.mul_apply] using congrFun (congrArg e hmul) j
-
-private theorem index_eq {i j : I}
-    (h : ∀ x y : ∀ i, L i, x i = y i → x j = y j) : i = j := by
-  classical
-  by_contra hij
-  have := h (Pi.single j 1) 0 (by simp [hij])
-  simp at this
-
-/-- A ring equivalence between finite products of fields is a permutation
-of factors followed by a ring equivalence in each factor. -/
+/-- TauCeti's factor isomorphisms evaluate the corresponding coordinate of
+an arbitrary element. Multiply by the idempotent supported on that factor. -/
 theorem exists_equiv_factors [Finite I] [Finite J] (e : (∀ i, L i) ≃+* (∀ j, M j)) :
     ∃ σ : I ≃ J, ∀ i, ∃ f : L i ≃+* M (σ i), ∀ x, f (x i) = e x (σ i) := by
   classical
-  choose g hg using exists_factor e
-  choose f hf using exists_factor e.symm
-  have hgf : Function.LeftInverse g f := by
-    intro i
-    apply index_eq (L := L)
-    intro x y h
-    simpa only [RingEquiv.symm_apply_apply] using hf i _ _ (hg (f i) x y h)
-  have hfg : Function.LeftInverse f g := by
-    intro j
-    apply index_eq (L := M)
-    intro x y h
-    simpa only [RingEquiv.apply_symm_apply] using hg j _ _ (hf (g j) x y h)
-  refine ⟨⟨f, g, hgf, hfg⟩, fun i ↦ ?_⟩
-  let a := fun x : L i ↦ e (Pi.single i x) (f i)
-  have ha (x : ∀ i, L i) : a (x i) = e x (f i) :=
-    hg (f i) (Pi.single i (x i)) x (by rw [hgf i, Pi.single_eq_same])
-  let b := fun y : M (f i) ↦ e.symm (Pi.single (f i) y) i
-  have hb (y : ∀ j, M j) : b (y (f i)) = e.symm y i := hf _ _ _ (Pi.single_eq_same _ _)
-  refine ⟨{ toFun := a, invFun := b, left_inv := ?_, right_inv := ?_,
-            map_mul' := ?_, map_add' := ?_ }, ha⟩
-  · intro x
-    change b (e (Pi.single i x) (f i)) = x
-    rw [hb, RingEquiv.symm_apply_apply, Pi.single_eq_same]
-  · intro y
-    change a (e.symm (Pi.single (f i) y) i) = y
-    rw [ha, RingEquiv.apply_symm_apply, Pi.single_eq_same]
-  · intro x y
-    simp only [a, Pi.single_mul, map_mul, Pi.mul_apply]
-  · intro x y
-    simp only [a, Pi.single_add, map_add, Pi.add_apply]
+  obtain ⟨σ, hσ⟩ := TauCeti.exists_equiv_factors_of_ringEquiv_pi e
+  refine ⟨σ, fun i ↦ ?_⟩
+  obtain ⟨f, hf⟩ := hσ i
+  refine ⟨f, fun x ↦ ?_⟩
+  have h := congrFun (congrArg e (Pi.single_mul_left (f := x) (i := i) 1)) (σ i)
+  simpa only [map_mul, hf, Pi.single_eq_same, Pi.mul_apply, map_one, one_mul] using h
 
 end
 
