@@ -15,9 +15,13 @@ a point of the chart:
 * `chartSeries U q`: the Taylor expansion as Puiseux series in the variables `U.Var` of the
   room lifts; `point`: its evaluation at `w`, a point of `S.A` over the coordinates
   `q (u i) + w (some i)` (`point_u`).
+* `eval_eq_of_ray`: for a formal lift `γ` of an étale algebra converging absolutely at `w`,
+  a continuous family of points along the ray `τ • w` (`‖τ‖ ≤ 1`) over the evaluated base
+  points, with the constant terms at `0`, is the evaluation of `γ` at `w`. This is étale
+  uniqueness along `τ ∈ closedBall 0 1` (`EtaleLift.eqOn_of_isPreconnected`); it needs no
+  convergence beyond `w`.
 * `eval_chartSeries_eq`: every continuous family of points `b τ` over the coordinates
-  `q (u i) + τ w (some i)` with `b 0 = q` is the evaluated Taylor series at `τ = 1`. This is
-  étale uniqueness along `τ ∈ closedBall 0 1` (`EtaleLift.eqOn_of_isPreconnected`); for the
+  `q (u i) + τ w (some i)` with `b 0 = q` is the evaluated Taylor series at `τ = 1`; for the
   moving chart `b τ = a (z, τ s)` comes from `EtaleLift.exists_movingLift`.
 -/
 
@@ -92,6 +96,45 @@ theorem eval_zero_point : eval σ₀ 0 f = σ₀ (f.coeff 0) := by
 
 end Scaling
 
+/-! ### Evaluation along a ray and étale uniqueness -/
+
+section Ray
+
+variable {J K : Type} [Fintype J] [CommRing K] (σ₀ : K →+* ℂ) {P T : Type} [CommRing P]
+  [CommRing T] [Algebra P T] [Algebra.Etale P T]
+
+/-- **Along the ray to a point of convergence, a formal lift evaluates to the continued
+point.** Let `γ` be a ring map from an étale `P`-algebra `T` to Puiseux series with nonnegative
+exponents, converging absolutely at `w`. A continuous family `v τ` (`‖τ‖ ≤ 1`) of points of `T`,
+over the points of `P` given by evaluating `γ` at `τ • w` and with the constant terms of `γ`
+at `τ = 0`, is the evaluation of `γ` at `w`. Only absolute convergence at `w` is used. -/
+theorem eval_eq_of_ray (γ : T →+* Puiseux J K) (hγ : ∀ x, ∀ i ∈ (γ x).support, 0 ≤ i)
+    {w : J → ℂ} (habs : ∀ x, Absolute σ₀ w (γ x)) (v : ℂ → T →+* ℂ)
+    (hv : ∀ x, ContinuousOn (fun τ => v τ x) (closedBall 0 1))
+    (hsame : ∀ τ ∈ closedBall (0 : ℂ) 1, ∀ d,
+      v τ (algebraMap P T d) = eval σ₀ (τ • w) (γ (algebraMap P T d)))
+    (h0 : ∀ x, v 0 x = σ₀ ((γ x).coeff 0)) (x : T) : eval σ₀ w (γ x) = v 1 x := by
+  classical
+  have hτ : ∀ τ ∈ closedBall (0 : ℂ) 1, ∀ x, Absolute σ₀ (τ • w) (γ x) :=
+    fun τ h x => absolute_smul σ₀ (hγ x) (habs x) (by simpa using h)
+  let u : ℂ → T →+* ℂ := fun τ => if h : τ ∈ closedBall (0 : ℂ) 1 then
+    (evalRingHom σ₀ (τ • w)).comp (γ.codRestrict (absoluteRing σ₀ (τ • w)) (hτ τ h)) else v τ
+  have hu : ∀ τ ∈ closedBall (0 : ℂ) 1, ∀ x, u τ x = eval σ₀ (τ • w) (γ x) :=
+    fun τ h x => by simp only [u, h, ↓reduceDIte]; rfl
+  have h1 : (1 : ℂ) ∈ closedBall (0 : ℂ) 1 := by simp
+  have h0' : (0 : ℂ) ∈ closedBall (0 : ℂ) 1 := by simp
+  have hcont : ∀ a, ContinuousOn (fun τ => u τ a) (closedBall 0 1) := fun a =>
+    (continuousOn_eval_smul σ₀ (hγ a) (habs a)).congr fun τ h => hu τ h a
+  have hzero : u 0 = v 0 := RingHom.ext fun x => by
+    rw [hu 0 h0', zero_smul, eval_zero_point, h0]
+  have key := EtaleLift.eqOn_of_isPreconnected (P := P)
+    (convex_closedBall (0 : ℂ) 1).isPreconnected hcont hv
+    (fun τ h d => by rw [hu τ h, hsame τ h]) h0' hzero
+  have := DFunLike.congr_fun (key h1) x
+  rwa [hu 1 h1, one_smul] at this
+
+end Ray
+
 /-! ### The Taylor series of a chart -/
 
 section Chart
@@ -143,42 +186,24 @@ theorem eval_chartSeries_eq (w : U.Var → ℂ) (habs : ∀ f, Absolute σ₀ w 
     (hb0 : b 0 = σ₀.comp q)
     (hbu : ∀ τ ∈ closedBall (0 : ℂ) 1, ∀ i, b τ (U.u i) = σ₀ (q (U.u i)) + τ * w (some i))
     (f : S.A) : eval σ₀ w (chartSeries U q f) = b 1 f := by
-  classical
-  have hτ : ∀ τ ∈ closedBall (0 : ℂ) 1, ∀ f, Absolute σ₀ (τ • w) (chartSeries U q f) :=
-    fun τ h f => absolute_smul σ₀ (support_chartSeries U q f) (habs f) (by simpa using h)
-  let v : ℂ → S.A →+* ℂ := fun τ =>
-    if h : τ ∈ closedBall (0 : ℂ) 1 then point U q σ₀ (τ • w) (hτ τ h) else b τ
-  have hv : ∀ τ ∈ closedBall (0 : ℂ) 1, ∀ f, v τ f = eval σ₀ (τ • w) (chartSeries U q f) :=
-    fun τ h f => by simp only [v, h, ↓reduceDIte]; rfl
   let _ := (MvPolynomial.aeval (R := ℚ) U.u).toRingHom.toAlgebra
   have : Algebra.Etale (MvPolynomial U.V ℚ) S.A := U.etale
-  have h1 : (1 : ℂ) ∈ closedBall (0 : ℂ) 1 := by simp
-  have h0 : (0 : ℂ) ∈ closedBall (0 : ℂ) 1 := by simp
-  have hcont : ∀ a, ContinuousOn (fun τ => v τ a) (closedBall 0 1) := fun a =>
-    (continuousOn_eval_smul σ₀ (support_chartSeries U q a) (habs a)).congr fun τ h => hv τ h a
-  have hsame : ∀ τ ∈ closedBall (0 : ℂ) 1, ∀ x : MvPolynomial U.V ℚ,
-      v τ (algebraMap (MvPolynomial U.V ℚ) S.A x) =
-        b τ (algebraMap (MvPolynomial U.V ℚ) S.A x) := by
-    intro τ h x
-    have e : (v τ).comp (algebraMap (MvPolynomial U.V ℚ) S.A) =
-        (b τ).comp (algebraMap (MvPolynomial U.V ℚ) S.A) := by
+  refine eval_eq_of_ray σ₀ (P := MvPolynomial U.V ℚ) (chartSeries U q) (support_chartSeries U q)
+    habs b hb (fun τ h x => ?_) (fun x => ?_) f
+  · let pt := point U q σ₀ (τ • w) fun f =>
+      absolute_smul σ₀ (support_chartSeries U q f) (habs f) (by simpa using h)
+    have e : (b τ).comp (algebraMap (MvPolynomial U.V ℚ) S.A) =
+        pt.comp (algebraMap (MvPolynomial U.V ℚ) S.A) := by
       refine MvPolynomial.ringHom_ext (fun r => ?_) (fun i => ?_)
       · exact DFunLike.congr_fun (RingHom.ext_rat
-          ((v τ).comp ((algebraMap (MvPolynomial U.V ℚ) S.A).comp MvPolynomial.C))
-          ((b τ).comp ((algebraMap (MvPolynomial U.V ℚ) S.A).comp MvPolynomial.C))) r
+          ((b τ).comp ((algebraMap (MvPolynomial U.V ℚ) S.A).comp MvPolynomial.C))
+          (pt.comp ((algebraMap (MvPolynomial U.V ℚ) S.A).comp MvPolynomial.C))) r
       · have hx : algebraMap (MvPolynomial U.V ℚ) S.A (MvPolynomial.X i) = U.u i :=
           MvPolynomial.aeval_X U.u i
-        rw [RingHom.comp_apply, RingHom.comp_apply, hx, hv τ h, eval_chartSeries_u,
+        rw [RingHom.comp_apply, RingHom.comp_apply, hx, point_apply, eval_chartSeries_u,
           hbu τ h i, Pi.smul_apply, smul_eq_mul]
     exact DFunLike.congr_fun e x
-  have hzero : v 0 = b 0 := by
-    rw [hb0]
-    ext f
-    rw [hv 0 h0, zero_smul, eval_chartSeries_zero, RingHom.comp_apply]
-  have key := EtaleLift.eqOn_of_isPreconnected (P := MvPolynomial U.V ℚ)
-    (convex_closedBall (0 : ℂ) 1).isPreconnected hcont hb hsame h0 hzero
-  have := DFunLike.congr_fun (key h1) f
-  rwa [hv 1 h1, one_smul] at this
+  · rw [hb0, RingHom.comp_apply, ← eval_chartSeries_zero U q σ₀ x, eval_zero_point]
 
 end Chart
 
