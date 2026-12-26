@@ -21,8 +21,7 @@ openai/math's `PicCore.Neutral`, `PicCore.Based` and `PicCore.RepresentsZero`.
   every field `L → S`, in the sense of `PicCore.RepresentsZero`.
 * `RelPic.abelFamily`: the class of `O(Δ − s × 𝒳 − 𝒳 × s)` on `𝒳 ×_S 𝒳` for a smooth curve
   `𝒳 → S`, and `RelPic.exists_abelMap`: the Abel map `𝒳 → 𝒥` that it classifies.
-* `RelPic.exists_representsZero_abelianScheme`, for a smooth curve over a discrete valuation
-  ring, from four pieces: a representing object exists (`RelPic.exists_representsZero`), and
+* For a smooth proper curve over a discrete valuation ring with geometrically connected fibres,
   every representing object is smooth (`RelPic.RepresentsZero.smooth`), proper
   (`RelPic.RepresentsZero.isProper`) and has geometrically connected fibres
   (`RelPic.RepresentsZero.geometricallyConnected`). Properness follows from Jacobi inversion on
@@ -569,10 +568,6 @@ namespace SectionConjecture.RelPic
 
 /-! ### The relative `Pic⁰` of a curve over a discrete valuation ring -/
 
-/-! The pieces of `exists_representsZero_abelianScheme`: existence of a representing object, and
-three properties of every representing object (smooth, proper, geometrically connected fibres),
-which can be proved independently of how it is constructed. -/
-
 /-- A smooth curve with geometrically connected fibres has fibres of dimension at most `1`. -/
 theorem topologicalKrullDim_fiber_le_one {S : Scheme.{0}} (𝒳 : SFT S) [Smooth 𝒳.π]
     [GeometricallyConnected 𝒳.π] (hd : ∀ z, 𝒳.π.rdim z = 1) (t : S) :
@@ -592,32 +587,6 @@ theorem topologicalKrullDim_fiber_le_one {S : Scheme.{0}} (𝒳 : SFT S) [Smooth
     h₁.symm.trans (congrArg (fun n : ℕ ↦ (n : WithBot ℕ∞)) h₂)
   rw [h₃]
   simp
-
-/-- **Standard result.** Let `𝒳` be a smooth proper curve with geometrically connected fibres
-over a discrete valuation ring `R`, with a section `s`. Its relative `Pic⁰`, rigidified along
-`s`, is represented by a commutative group scheme `𝒥`, separated and of finite type over `R`,
-with a family `P` on `𝒳 ×_R 𝒥`: every family on `𝒳 ×_R T` that is algebraically trivial on the
-geometric fibres and trivial along `s × T` is the pullback of `P` along a unique `T → 𝒥`
-(`RelPic.RepresentsZero`).
-
-J. S. Milne, *Jacobian Varieties*, in *Arithmetic Geometry* (G. Cornell, J. H. Silverman, eds.),
-Springer 1986, Theorem 8.1, p. 192 (for a projective flat family of integral curves, the
-functor is represented when there is a section); S. Bosch, W. Lütkebohmert, M. Raynaud,
-*Néron Models*, Springer 1990, 9.4/4, p. 260 (`Pic⁰` of a proper smooth curve with geometrically
-connected fibres is an abelian scheme). Two constructions carry over to `R`: Milne's (*loc. cit.*,
-§4, pp. 179–182, patching open pieces of the symmetric power `𝒳^{(r)}`, `r > 2g`) and the
-birational group law on the symmetric power of the smooth locus (BLR §9.3, 9.3/7, p. 258, over a
-strictly henselian base). Over a field this is openai/math's `PicCore.Picard.exists_rep`. Its
-construction (`PeriodRelations.Picard.Moduli`) builds charts at rational points over an
-algebraically closed field and descends from there, so it does not carry over to a base
-directly. Searched Mathlib, TauCeti, openai/math and this repository: none represents a Picard
-functor over a base that is not a field. This needs further decomposition; the choice of route
-is discussed on the issue of `exists_representsZero_abelianScheme`. -/
-theorem exists_representsZero {R : Type} [CommRing R] [IsDomain R]
-    [IsDiscreteValuationRing R] (𝒳 : SFT (Spec (.of R))) [Smooth 𝒳.π] [IsProper 𝒳.π]
-    [GeometricallyConnected 𝒳.π] (hd : ∀ z, 𝒳.π.rdim z = 1) (s : SFT.base _ ⟶ 𝒳) :
-    ∃ (𝒥 : AGp (Spec (.of R))) (P : Lines 𝒳 (over 𝒥.alg)), RepresentsZero 𝒳 s 𝒥 P := by
-  sorry
 
 /-- The base change `𝒳 ×_S T₀ → 𝒳 ×_S T` of a map `T₀ → T` of parameter schemes. -/
 lemma isPullback_changeParam {S : Scheme.{0}} (𝒳 : SFT S) {T U : Over S} (f : T ⟶ U) :
@@ -874,34 +843,5 @@ theorem RepresentsZero.geometricallyConnected {S : Scheme.{0}} {𝒳 : SFT S}
   have : Surjective j := inferInstance
   have : Surjective q := MorphismProperty.of_isPullback hq.flip this
   exact q.surjective.connectedSpace q.continuous
-
-/-- **Standard result.** Let `𝒳` be a smooth proper curve with geometrically connected fibres
-over a discrete valuation ring `R`, with a section `s`. Its relative `Pic⁰`, rigidified along
-`s`, is represented by an abelian scheme `𝒥` over `R`: a commutative group scheme, proper and
-smooth with geometrically connected fibres, with a family `P` on `𝒳 ×_R 𝒥` such that every
-family on `𝒳 ×_R T` that is algebraically trivial on the geometric fibres and trivial along
-`s × T` is the pullback of `P` along a unique `T → 𝒥` (`RelPic.RepresentsZero`).
-
-S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Springer 1990, §9.3 and §9.4,
-Proposition 4; J. S. Milne, *Jacobian Varieties*, in *Arithmetic Geometry* (G. Cornell,
-J. H. Silverman, eds.), Springer 1986, Theorem 8.1, p. 192, and the discussion following it,
-p. 193: for a projective flat family of integral curves with a section, `Pic⁰` is represented,
-and it is an abelian scheme when the family is smooth. `𝒳` is projective over `R`, being a
-regular proper curve over a Dedekind scheme (Q. Liu, *Algebraic Geometry and Arithmetic Curves*,
-Oxford 2002, §8.3). Searched Mathlib, TauCeti, openai/math and this repository. openai/math
-represents `Pic⁰` only over fields (`PicCore.Picard.exists_rep`); its relative fppf Picard sheaf
-(`AbelianModuli.HilbertConstruction.Picard.PicardSheaf`) comes with no representing scheme.
-Proof: `exists_representsZero` gives a representing object; it is proper
-(`RepresentsZero.isProper`), smooth (`RepresentsZero.smooth`, as the fibres of `𝒳` have
-dimension `1`) and has geometrically connected fibres (`RepresentsZero.geometricallyConnected`).
--/
-theorem exists_representsZero_abelianScheme {R : Type} [CommRing R] [IsDomain R]
-    [IsDiscreteValuationRing R] (𝒳 : SFT (Spec (.of R))) [Smooth 𝒳.π] [IsProper 𝒳.π]
-    [GeometricallyConnected 𝒳.π] (hd : ∀ z, 𝒳.π.rdim z = 1) (s : SFT.base _ ⟶ 𝒳) :
-    ∃ (𝒥 : AGp (Spec (.of R))) (P : Lines 𝒳 (over 𝒥.alg)), RepresentsZero 𝒳 s 𝒥 P ∧
-      IsProper 𝒥.alg.π ∧ Smooth 𝒥.alg.π ∧ GeometricallyConnected 𝒥.alg.π := by
-  obtain ⟨𝒥, P, r⟩ := exists_representsZero 𝒳 hd s
-  exact ⟨𝒥, P, r, r.isProper hd, r.smooth (topologicalKrullDim_fiber_le_one 𝒳 hd),
-    r.geometricallyConnected⟩
 
 end SectionConjecture.RelPic
