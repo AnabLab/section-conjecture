@@ -45,8 +45,10 @@ the units of `L_w` become `q`-th powers in it (`U^1` is pro-`p`, roots of unity 
 to `p` through the residue field). For the uniformizer, let `h` be the order of the class of the
 prime `w` in the class group of `L ⊇ μ_q`, `(u) = 𝔭_w^h` and `q^a ∥ h`; then
 `L(μ_{q^{a+1}}, u^{1/q^{a+1}}) ⊆ K_S` (Kummer theory; `u` is a unit outside `w`) is tamely
-ramified of index `q` above `w`; iterating gives ramification index `q^n` above `w` inside `K_S`.
-Searched Mathlib, TauCeti, openai/math and this project: none has `K_S` or its completions. -/
+ramified of index `q` above `w`; iterating gives ramification index `q^n` above `w` inside `K_S`,
+and the principal units are `q`-divisible by Hensel's lemma. This uses neither global duality nor
+the divisibility of the idèle classes. Needs further decomposition. Searched Mathlib, TauCeti,
+openai/math and this project: none has `K_S` or its completions. -/
 theorem exists_pow_eq_of_mem_adjoin_padic_of_ne (S : Set ℕ) (p : ℕ) [Fact p.Prime] (hp : p ∈ S)
     {q : ℕ} (hq : q.Prime) (hqS : q ∈ S) (hpq : p ≠ q) (ι : Kb →ₐ[ℚ] AlgebraicClosure ℚ_[p])
     {x : AlgebraicClosure ℚ_[p]}
@@ -71,9 +73,11 @@ proof: a limit argument reduces to finite `S`; then `C_S(k_S)` is `p`-divisible 
 proved from Washington's theorem 10.11.4 on the class numbers in the cyclotomic `ℤ_p`-tower and
 the free product decomposition of `G_S(p)`, Corollary 10.11.7 and §10.9), the `S`-units of `k_S`
 are `p`-divisible, so the `S`-idèles `I_S(k_S)` are `p`-divisible, and their `𝔭`-components are
-the elements of `(k_S)_𝔭^×`. The book proves this after, and independently of, the global duality
-theorems of Chapter VIII (§§4–6, Poitou–Tate), which do not use the `p`-divisibility of `C_S`
-(p. 467 and the Remark after Theorem 8.4.4). Needs further decomposition. Searched Mathlib,
+the elements of `(k_S)_𝔭^×`. That proof uses the global duality theorems of Chapter VIII
+(Poitou–Tate), which the book proves without the `p`-divisibility of `C_S` or of the `S`-idèles
+(p. 467 and the Remark after Theorem 8.4.4). In this project global duality for `G_S` is derived
+from `exists_pow_eq_tensor_padic_of_fixed` (`Standard/IdeleClassFormation.lean`), so a proof of
+this statement must not go through that file. Needs further decomposition. Searched Mathlib,
 TauCeti, openai/math and this project: none has `K_S` or its completions. -/
 theorem exists_pow_eq_of_mem_adjoin_padic_self (S : Set ℕ) (p : ℕ) [Fact p.Prime] (hp : p ∈ S)
     (ι : Kb →ₐ[ℚ] AlgebraicClosure ℚ_[p]) {x : AlgebraicClosure ℚ_[p]}
