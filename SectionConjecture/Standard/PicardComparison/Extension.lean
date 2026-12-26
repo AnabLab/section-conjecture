@@ -67,13 +67,13 @@ private theorem closed_transport {S U V : Scheme.{0}} {p : U ⟶ S} {q : V ⟶ U
     {C : Over U} (hc : C = (Over.pullback p).obj A)
     (t : (Over.pullback q).obj C ≅ (Over.pullback a).obj A) (ht : HEq t (tower h A))
     (N : C ⟶ C) (M : (Over.pullback p).obj A ⟶ (Over.pullback p).obj A) (hM : HEq N M) :
-    conjugateOnFibre (Over.pullback q) (Over.pullback a) θ e t N =
+    fibreConj (Over.pullback q) (Over.pullback a) θ e t N =
       e.inv ≫ onFibre h (transport p θ M) ≫ e.hom := by
   subst C
   obtain rfl := eq_of_heq ht
   obtain rfl := eq_of_heq hM
   rw [onFibre_transport]
-  simp only [conjugateOnFibre, onFibre, Category.assoc]
+  simp only [fibreConj, onFibre, Category.assoc]
 
 private theorem closed_iso (h : w ≫ u = ρ) :
     HEq (goodModelBaseChangeFibreIso 𝒥 𝒜 hO' ρ' hρ') (tower h 𝒜.sch) := by
@@ -83,7 +83,7 @@ private theorem closed_iso (h : w ≫ u = ρ) :
 private theorem closed_model (h : w ≫ u = ρ) (θ : 𝒜.sch ≅ J.over)
     (e : (Over.pullback ρ).obj J.over ≅ (J.baseChange ρ).over)
     (N : (goodModelBaseChange 𝒥 𝒜 hO').sch ⟶ (goodModelBaseChange 𝒥 𝒜 hO').sch) :
-    conjugateOnFibre (Over.pullback w) (Over.pullback ρ) θ e
+    fibreConj (Over.pullback w) (Over.pullback ρ) θ e
         (goodModelBaseChangeFibreIso 𝒥 𝒜 hO' ρ' hρ') N =
       e.inv ≫ onFibre h (transport u θ N) ≫ e.hom :=
   closed_transport h θ e (C := (goodModelBaseChange 𝒥 𝒜 hO').sch) rfl
@@ -95,9 +95,9 @@ theorem exists_specialization [IsDiscreteValuationRing O'] (h : w ≫ u = ρ)
     (φ : 𝒥.J.baseChange L ⟶ 𝒥.J.baseChange L) :
     ∃ N, (goodModelBaseChange 𝒥 𝒜 hO').IsExtension (goodModelBaseChange 𝒥 𝒜 hO') φ N ∧
       specialEnd 𝒥 𝒜 θ e hO' ρ' hρ' φ = e.inv ≫ onFibre h (transport u θ N) ≫ e.hom := by
-  obtain ⟨N, hsp, hN⟩ := exists_specialEnd_extension 𝒥 𝒜 θ e hO' ρ' hρ' φ
+  obtain ⟨N, hsp, hN⟩ := exists_specialEnd_eq 𝒥 𝒜 θ e hO' ρ' hρ' φ
   refine ⟨N, hN, hsp.trans ?_⟩
-  rw [specialFibreOfMap.eq_def]
+  rw [specialEndOfExtension.eq_def]
   exact closed_model 𝒥 𝒜 hO' ρ' hρ' h θ e N
 
 section Both
