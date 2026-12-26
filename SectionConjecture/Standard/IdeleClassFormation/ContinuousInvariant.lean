@@ -50,7 +50,9 @@ private def Represents (x : H2 U.toSubgroup A) (a : AddCircle (1 : ℚ)) : Prop 
   ∃ (L : NormalLayer G) (h : L.ground = U) (y : L.H F 2),
     L.explicitInfl2 e he y = restrictTwo A h.le x ∧ cf.inv L y = a
 
-private theorem exists_layer (h : V ≤ U) (x : H2 U.toSubgroup A) :
+/-- Every continuous class is inflated from a layer whose top subgroup lies
+inside a prescribed open subgroup of the ground subgroup. -/
+theorem exists_layer_inflation (h : V ≤ U) (x : H2 U.toSubgroup A) :
     ∃ (L : NormalLayer G) (hu : L.ground = U) (y : L.H F 2),
       L.top ≤ V ∧ L.explicitInfl2 e he y = restrictTwo A hu.le x := by
   obtain ⟨N, hN⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one V.isOpen V.one_mem
@@ -61,7 +63,7 @@ private theorem exists_layer (h : V ≤ U) (x : H2 U.toSubgroup A) :
 
 private theorem exists_represents (x : H2 U.toSubgroup A) :
     ∃ a, Represents cf e he (U := U) x a := by
-  obtain ⟨L, h, y, _, hy⟩ := exists_layer e he (le_refl U) x
+  obtain ⟨L, h, y, _, hy⟩ := exists_layer_inflation e he (le_refl U) x
   exact ⟨_, L, h, y, hy, rfl⟩
 
 private theorem represents_common {x y : H2 U.toSubgroup A} {a b : AddCircle (1 : ℚ)}
@@ -128,7 +130,7 @@ private def restrictLayer (L : NormalLayer G) (h : V ≤ L.ground) (h' : L.top �
 theorem continuousInv_restrict (h : V ≤ U) (x : H2 U.toSubgroup A) :
     continuousInv cf e he V (restrictTwo A h x) =
       V.toSubgroup.relIndex U.toSubgroup • continuousInv cf e he U x := by
-  obtain ⟨L, hl, y, hV, hy⟩ := exists_layer e he h x
+  obtain ⟨L, hl, y, hV, hy⟩ := exists_layer_inflation e he h x
   subst U
   rw [restrictTwo_self] at hy
   subst x
