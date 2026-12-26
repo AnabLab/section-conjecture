@@ -411,6 +411,34 @@ theorem rep_short (a : MarkedWires.Family S h d) (s : ℕ) (Q : GridInputs.Input
   rw [cast_eq, hp]
   exact h
 
+/-- The concrete band point of the full list represents the measurement on the sheet
+of this layer (Proof-ProbeGrids §5, items 1–3). -/
+theorem longPoint_reps (a : MarkedWires.Family S h d) (width ε : ℝ) (Q : GridInputs.Input sch)
+    {u : ℕ → ℕ} (hu : ∀ i, u i = sch.scale i ^ 2) {N : ℕ} {vr : Grid.Rates}
+    (G : GridInputs.Layer Q N vr) {P : ℕ} (hP : P + 1 ≤ N) {Γ : ℕ → Type}
+    (good : ∀ i, Set (Γ i)) (disp : ∀ i, Γ i → Display S)
+    (hm : ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ x ∈ good i, ∀ j, |(disp i x).marker j| ≤ P)
+    (hf : ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ x ∈ good i,
+      Fits P (disp i x).active ∧ Fits P (disp i x).dormant)
+    (σ : ℕ → ℝ) :
+    LongReps a ((S.format width).levels ε) Q G σ good disp
+      (fun i x => longPoint a _ Q P G.sheet u σ i (disp i x)) := by
+  intro u' v hu' c U hU hl hz l hgood
+  obtain rfl : u' = u := funext fun i => (hu' i).trans (hu i).symm
+  have h₁ : {i | Fits P (disp i (l i)).active ∧ Fits P (disp i (l i)).dormant} ∈ indices hU := by
+    rw [hl]
+    filter_upwards [hf, hgood] with i hi hi' using hi _ hi'
+  have h₂ : {i | ∀ x, |(disp i (l i)).marker x| ≤ P} ∈ indices hU := by
+    rw [hl]
+    filter_upwards [hm, hgood] with i hi hi' using hi _ hi'
+  filter_upwards [(mem hU).mp h₁, (mem hU).mp h₂,
+    hU.eventually (rep_long a ((S.format width).levels ε) Q P G.sheet u' σ
+      fun i => disp i (l i))] with q t₁ t₂ hq
+  intro _ _ _ g y hg hs e
+  obtain ⟨hb, e', hs⟩ := hs
+  exact hq q.i e g.m g.generic hb t₁ t₂ (fun j hj => hs j (in_mono (by omega) hj)) hg.active
+    hg.dormant g.markers hg.marker g.costs
+
 /-- `Proof-ProbeGrids` §5, items 1–3 (blueprint, #2349) for the full list, for Lemma 17.1,
 `trrank.tex` 293–360, and the two-flag operation of §14, `trperiod.tex` 1173–1232 (pinned
 construction, preprint "Monodromy and algebraic relations among periods", `main.tex` 5503–5525),
@@ -452,7 +480,22 @@ theorem exists_long (a : MarkedWires.Family S h d) (width ε : ℝ) (Q : GridInp
     ∃ x : ∀ i, Γ i → (Q.engine i).arena (bandWireAt (sch := sch) a ((S.format width).levels ε)
       (Groups.FI.of (S.extra.α ⊕ S.shared.α)) i).X,
       LongReps a ((S.format width).levels ε) Q G σ good disp x := by
-  refine ⟨fun i z => longPoint a _ Q P G.sheet u σ i (disp i z), ?_⟩
+  clear hroom
+  exact ⟨fun i z => longPoint a _ Q P G.sheet u σ i (disp i z),
+    fun {_ _} hu' => longPoint_reps a width ε Q hu G hP good disp hm hf σ hu'⟩
+
+/-- The concrete band point of the scalar sublist represents the measurement on the sheet
+of this layer (Proof-ProbeGrids §5, items 1–3). -/
+theorem shortPoint_reps (a : MarkedWires.Family S h d) (width ε : ℝ) (Q : GridInputs.Input sch)
+    {u : ℕ → ℕ} (hu : ∀ i, u i = sch.scale i ^ 2) {N : ℕ} {vr : Grid.Rates}
+    (G : GridInputs.Layer Q N vr) {P : ℕ} (hP : P + 1 ≤ N) {Γ : ℕ → Type}
+    (good : ∀ i, Set (Γ i)) (disp : ∀ i, Γ i → Display S)
+    (hm : ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ x ∈ good i, ∀ j, |(disp i x).marker j| ≤ P)
+    (hf : ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ x ∈ good i,
+      Fits P (disp i x).active ∧ Fits P (disp i x).dormant)
+    (σ : ℕ → ℝ) :
+    ShortReps a ((S.format width).levels ε) Q G σ good disp
+      (fun i x => shortPoint a _ Q P G.sheet u σ i (disp i x)) := by
   intro u' v hu' c U hU hl hz l hgood
   obtain rfl : u' = u := funext fun i => (hu' i).trans (hu i).symm
   have h₁ : {i | Fits P (disp i (l i)).active ∧ Fits P (disp i (l i)).dormant} ∈ indices hU := by
@@ -462,12 +505,12 @@ theorem exists_long (a : MarkedWires.Family S h d) (width ε : ℝ) (Q : GridInp
     rw [hl]
     filter_upwards [hm, hgood] with i hi hi' using hi _ hi'
   filter_upwards [(mem hU).mp h₁, (mem hU).mp h₂,
-    hU.eventually (rep_long a ((S.format width).levels ε) Q P G.sheet u' σ
+    hU.eventually (rep_short a ((S.format width).levels ε) Q P G.sheet u' σ
       fun i => disp i (l i))] with q t₁ t₂ hq
   intro _ _ _ g y hg hs e
   obtain ⟨hb, e', hs⟩ := hs
   exact hq q.i e g.m g.generic hb t₁ t₂ (fun j hj => hs j (in_mono (by omega) hj)) hg.active
-    hg.dormant g.markers hg.marker g.costs
+    hg.dormant g.copied.1 g.copied.2.1 hg.marker g.copied.2.2.1
 
 /-- `Proof-ProbeGrids` §5, items 1–3 (blueprint, #2349) for the scalar sublist, under the
 hypotheses of `exists_long`: there are ordinary band points at every lift whose transfers represent
@@ -486,22 +529,41 @@ theorem exists_short (a : MarkedWires.Family S h d) (width ε : ℝ) (Q : GridIn
     ∃ x : ∀ i, Γ i → (Q.engine i).arena
       (bandWireAt (sch := sch) a ((S.format width).levels ε) S.shared i).X,
       ShortReps a ((S.format width).levels ε) Q G σ good disp x := by
-  refine ⟨fun i z => shortPoint a _ Q P G.sheet u σ i (disp i z), ?_⟩
+  clear hroom
+  exact ⟨fun i z => shortPoint a _ Q P G.sheet u σ i (disp i z),
+    fun {_ _} hu' => shortPoint_reps a width ε Q hu G hP good disp hm hf σ hu'⟩
+
+/-- Both band points for the same display and gauge, relabelled and paired in the actual
+register (Proof-ProbeGrids §5, item 4). -/
+def pairedPoint (a : MarkedWires.Family S h d) (s : ℕ) (Q : GridInputs.Input sch) (P : ℕ)
+    (W : ∀ i, LocalScale (Q.engine i).arena) (u : ℕ → ℕ) (σ : ℕ → ℝ) (i : ℕ) (D : Display S) :
+    (Q.engine i).arena (wireAt a s sch.scale i).X :=
+  ProbePairing.product (a.labels s sch.scale) i (longPoint a s Q P W u σ i D)
+    (shortPoint a s Q P W u σ i D)
+
+/-- Retain the exact product used for the two measured representation proofs. -/
+theorem pairedPoint_reps (a : MarkedWires.Family S h d) (width ε : ℝ) (Q : GridInputs.Input sch)
+    {u : ℕ → ℕ} (hu : ∀ i, u i = sch.scale i ^ 2) {N : ℕ} {vr : Grid.Rates}
+    (G : GridInputs.Layer Q N vr) {P : ℕ} (hP : P + 1 ≤ N) {Γ : ℕ → Type}
+    (good : ∀ i, Set (Γ i)) (disp : ∀ i, Γ i → Display S)
+    (hm : ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ x ∈ good i, ∀ j, |(disp i x).marker j| ≤ P)
+    (hf : ∀ᶠ i in (Q.Z.U : Filter ℕ), ∀ x ∈ good i,
+      Fits P (disp i x).active ∧ Fits P (disp i x).dormant)
+    (σ : ℕ → ℝ) :
+    Reps a ((S.format width).levels ε) Q G σ good disp
+      (fun i x => pairedPoint a _ Q P G.sheet u σ i (disp i x)) := by
+  let x := fun i z => longPoint a ((S.format width).levels ε) Q P G.sheet u σ i (disp i z)
+  let y := fun i z => shortPoint a ((S.format width).levels ε) Q P G.sheet u σ i (disp i z)
   intro u' v hu' c U hU hl hz l hgood
-  obtain rfl : u' = u := funext fun i => (hu' i).trans (hu i).symm
-  have h₁ : {i | Fits P (disp i (l i)).active ∧ Fits P (disp i (l i)).dormant} ∈ indices hU := by
-    rw [hl]
-    filter_upwards [hf, hgood] with i hi hi' using hi _ hi'
-  have h₂ : {i | ∀ x, |(disp i (l i)).marker x| ≤ P} ∈ indices hU := by
-    rw [hl]
-    filter_upwards [hm, hgood] with i hi hi' using hi _ hi'
-  filter_upwards [(mem hU).mp h₁, (mem hU).mp h₂,
-    hU.eventually (rep_short a ((S.format width).levels ε) Q P G.sheet u' σ
-      fun i => disp i (l i))] with q t₁ t₂ hq
-  intro _ _ _ g y hg hs e
-  obtain ⟨hb, e', hs⟩ := hs
-  exact hq q.i e g.m g.generic hb t₁ t₂ (fun j hj => hs j (in_mono (by omega) hj)) hg.active
-    hg.dormant g.copied.1 g.copied.2.1 hg.marker g.copied.2.2.1
+  have hx := longPoint_reps a width ε Q hu G hP good disp hm hf σ hu' U hU hl hz l hgood
+  have hy := shortPoint_reps a width ε Q hu G hP good disp hm hf σ hu' U hU hl hz l hgood
+  filter_upwards [hx, hy,
+    hU.eventually RelabelKit.event, hU.eventually PackKit.event,
+    hU.eventually (ProbePairing.rep_product_cast (a.labels _ sch.scale)
+      Q.engine (fun i => x i (l i)) (fun i => y i (l i)))]
+    with q h₁ h₂ k₁ k₂ hp
+  intro _ _ _ g y' hg hs e
+  exact hp q.i e (h₁ g y' hg hs e) (h₂ g y' hg hs e)
 
 /-- `Proof-ProbeGrids` §5, items 1–4 (blueprint, #2349), for Lemma 17.1, `trrank.tex` 293–360, and
 the two-flag operation of §14, `trperiod.tex` 1173–1232, for one marked family `a` with the levels
@@ -521,17 +583,9 @@ theorem exists_reps (a : MarkedWires.Family S h d) (width ε : ℝ) (Q : GridInp
     (hroom : a.Room sch.scale u P Q.Z.U) (σ : ℕ → ℝ) :
     ∃ prod : ∀ i, Γ i → (Q.engine i).arena (wireAt a ((S.format width).levels ε) sch.scale i).X,
       Reps a ((S.format width).levels ε) Q G σ good disp prod := by
-  obtain ⟨x, hx⟩ := exists_long a width ε Q hu G hP good disp hm hf hroom σ
-  obtain ⟨y, hy⟩ := exists_short a width ε Q hu G hP good disp hm hf hroom σ
-  refine ⟨fun i z => ProbePairing.product (a.labels _ sch.scale) i (x i z) (y i z), ?_⟩
-  intro u v hu' c U hU hl hz l hgood
-  filter_upwards [hx hu' U hU hl hz l hgood, hy hu' U hU hl hz l hgood,
-    hU.eventually RelabelKit.event, hU.eventually PackKit.event,
-    hU.eventually (ProbePairing.rep_product_cast (a.labels _ sch.scale)
-      Q.engine (fun i => x i (l i)) (fun i => y i (l i)))]
-    with q h₁ h₂ k₁ k₂ hp
-  intro _ _ _ g y' hg hs e
-  exact hp q.i e (h₁ g y' hg hs e) (h₂ g y' hg hs e)
+  clear hroom
+  exact ⟨fun i z => pairedPoint a _ Q P G.sheet u σ i (disp i z),
+    fun {_ _} hu' => pairedPoint_reps a width ε Q hu G hP good disp hm hf σ hu'⟩
 end
 
 end SectionConjecture.LogBound.JointPlan.ProbeProducts
