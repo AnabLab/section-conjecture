@@ -2,6 +2,7 @@ import SectionConjecture.Standard.IdeleClassFormation.LocalSum
 import SectionConjecture.Standard.IdeleClassFormation.PlaceComparison
 import SectionConjecture.Standard.SIdelesDivisible
 import SectionConjecture.Standard.CartierDualEvaluation
+import SectionConjecture.Standard.IdeleClassFormation.ExtIdeles
 import SectionConjecture.Standard.IdeleClassFormation.CoinducedFamily
 import SectionConjecture.Standard.IdeleClassFormation.IdeleFunctions
 import SectionConjecture.Standard.ClassFormation
@@ -1026,6 +1027,64 @@ theorem exists_cohomology_internalHom_dual_ideles_equiv (S : Finset ℕ)
     exact ((decompHomS (ι p i) (S : Set ℕ)).continuous.comp continuous_fst).smul continuous_snd
   exact Subsingleton.elim _ _
 
+set_option maxHeartbeats 400000 in
+/-- **`Ext` at one place.** Over the absolute Galois group of a completion `L` of `K`,
+`Extʳ(M^D, L̄ˣ)` is `Hʳ(L, M)`, by evaluation. On `Extʳ_{G_S}(M^D, E_S)` this is the localization
+map of `Hʳ(G_S, M)`, and it carries Yoneda products to local cup products. -/
+private theorem exists_ext_equiv_place (S : Finset ℕ)
+    (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction (GalS K Kb S) M] [ContinuousSMul (GalS K Kb S) M] [Finite M]
+    (hS : ∀ q : ℕ, q.Prime → q ∣ Nat.card M → q ∈ S)
+    (p : S.filter Nat.Prime) (L : Type) [Field L] [CharZero L] [Algebra K L] [Algebra ℚ_[p] L]
+    (ι : Kb →ₐ[K] AlgebraicClosure L) (c : ExtComparison (GalS K Kb S))
+    (kG : ExtInternalHomComparison c MD (Nat.card M)) (hMD : ∀ χ : MD, Nat.card M • χ = 0)
+    (hES : ∀ x : ES, ∃ y, Nat.card M • y = x) :
+    ∃ θ : ∀ r, Ext ((DiscreteMod.res (decompHomS ι (S : Set ℕ))).obj
+        (DiscreteMod.of (GalS K Kb S) MD)) (DiscreteMod.of (Field.absoluteGaloisGroup L)
+          (LocalUnits L)) r ≃+ continuousCohomology r (TopRep.res
+            (decompHomS ι (S : Set ℕ) : Field.absoluteGaloisGroup L →* GalS K Kb S)
+            (ofDiscreteModule ℤ (GalS K Kb S) M)),
+      (∀ r (u : Ext (DiscreteMod.of (GalS K Kb S) MD) (unitsS K Kb S) r),
+        θ r (DiscreteMod.extRes (decompHomS ι (S : Set ℕ)) (DiscreteMod.of (GalS K Kb S) MD)
+          (idelePlaceUnits S p L ι) (idelePlaceUnits_smul S p L ι) r
+          (u.comp (Ext.mk₀ (unitsToIdelesS K Kb S)) (add_zero r))) =
+          (locS ι (S : Set ℕ) (ofDiscreteModule ℤ (GalS K Kb S) M) r).hom
+            (cartierUnitsCohomologyEquiv K Kb S M hS r (kG.iso r ES hES u))) ∧
+      ∀ r s (z : Ext (DiscreteMod.trivialZ (GalS K Kb S)) (DiscreteMod.of (GalS K Kb S) MD) s)
+        (w : Ext (DiscreteMod.of (GalS K Kb S) MD) (idelesS K Kb S) r),
+        _root_.ContinuousCohomology.map (decompHomS ι (S : Set ℕ))
+            (idelePlaceHom K Kb S p L ι) (r + s) (c.iso (r + s) JS (z.comp w (add_comm s r))) =
+          coeffMap (rootsPlaceHom K Kb S L (Nat.card M) ι) (r + s)
+            (((cartierPairing K Kb (S : Set ℕ) M).res
+              (decompHomS ι (S : Set ℕ) : Field.absoluteGaloisGroup L →* GalS K Kb S)).cup r s
+              (θ r (DiscreteMod.extRes (decompHomS ι (S : Set ℕ))
+                (DiscreteMod.of (GalS K Kb S) MD) (idelePlaceUnits S p L ι)
+                (idelePlaceUnits_smul S p L ι) r w))
+              ((locS ι (S : Set ℕ) (ofDiscreteModule ℤ (GalS K Kb S) MD) s).hom
+                (c.iso s MD z))) := by
+  have hn : Nat.card M ≠ 0 := Nat.card_pos.ne'
+  let φ := decompHomS ι (S : Set ℕ)
+  have H := exists_ext_equiv_localization_of_hom (M := M) hn hMD kG φ
+    (exists_nsmul_eq_localUnits L hn) (idelePlaceUnits S p L ι)
+    (idelePlaceUnits_smul S p L ι) (cartierEvalPlace K Kb S L M ι hS)
+    fun σ m χ ↦ (congrArg (fun z : FixedPoints.addSubgroup (ramKernel K Kb S)
+      (RootsCoeff Kb (Nat.card M)) ↦ rootsPlace K Kb L (Nat.card M) ι z.val)
+      (InternalHom.evalPairing_equivariant (φ σ) χ m)).trans
+        (rootsPlace_decompHomS_smul K Kb S L (Nat.card M) ι σ _)
+  refine H.imp fun θ h ↦ ⟨fun r u ↦ ?_, fun r s z w ↦ h.2 ((cartierPairing K Kb (S : Set ℕ) M).res
+    (φ : Field.absoluteGaloisGroup L →* GalS K Kb S)) (rootsPlaceHom K Kb S L (Nat.card M) ι)
+    (fun _ _ ↦ rfl) r s z w⟩
+  refine h.1 ES hES (fixedPointsMap (sUnitsToIdeles Kb S K)) (cartierEvalUnits K Kb S M hn)
+    (fun m χ ↦ ?_) r u (cartierUnitsCohomologyEquiv K Kb S M hS r (kG.iso r ES hES u))
+    ((cartierUnitsCohomologyEquiv K Kb S M hS r).symm_apply_apply _)
+  apply Additive.toMul.injective
+  apply Units.ext
+  let a : Kb := ((χ.toAddMonoidHom m).val.toMul.val : Kbˣ)
+  change (sepClosureEquivAlgClosure L).symm (tensorPlace K Kb S p L ι (a ⊗ₜ[ℚ] 1)) =
+    (sepClosureEquivAlgClosure L).symm (ι a)
+  simp [tensorPlace]
+
+set_option maxHeartbeats 400000 in
 /-- **Standard result.** `Ext` from the Cartier dual into `E_S` and `J_S`. Let `K` be a number
 field, `S` a finite set of rational primes, `M` a finite discrete `G_S`-module of odd order whose
 prime factors lie in `S`, `M^D = Hom(M, μ_{#M})` its Cartier dual, and `L_{p,i}`, `ι p i` as in
@@ -1048,11 +1107,12 @@ localization maps `β^r_S` of p. 56, and the compatibility of Yoneda products wi
 through the evaluation pairing used in the proof of Theorem 4.10 (Milne, Chapter I, §4). The
 signs of these identifications are conventions; `η` and `ε` are only asked to exist. Piece C of
 the plan on issue #1768, without the injectivity of the Kummer maps, which is
-`injective_kummerPlace`. Proved from `exists_ext_equiv_internalHom` (C-1, `Ext` into a divisible
-module is the cohomology of the internal hom), `exists_nsmul_eq_of_unitsS` and
-`exists_nsmul_eq_of_idelesS` (C-2, `E_S` and `J_S` are `#M`-divisible) and
-`exists_cohomology_internalHom_dual_ideles_equiv` (C-4, the statement for the cohomology of the
-internal homs), following the split on issue #2380. Searched Mathlib, TauCeti, openai/math and
+`injective_kummerPlace`. Proved from `nonempty_extInternalHomComparison` (`Ext` into a divisible
+module is the cohomology of the internal hom), applied to `E_S` over `G_S`
+(`exists_nsmul_eq_of_unitsS`) and to `L̄_{p,i}ˣ` over the local Galois groups
+(`exists_ext_equiv_place`), and from `bijective_extRes_ideles` (`Extʳ_{G_S}(M^D, J_S)` is the
+product of the local groups `Extʳ(M^D, L̄_{p,i}ˣ)`). The divisibility of `J_S` is not used. See issue #2380.
+Searched Mathlib, TauCeti, openai/math and
 ClassFieldTheory: none has `Ext` of discrete modules into `E_S` or `J_S`. -/
 theorem exists_ext_dual_ideles_equiv_cup (S : Finset ℕ)
     (M : Type) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
@@ -1089,21 +1149,30 @@ theorem exists_ext_dual_ideles_equiv_cup (S : Finset ℕ)
     rw [InternalHom.toAddMonoidHom_nsmul, InternalHom.toAddMonoidHom_zero,
       AddMonoidHom.nsmul_apply, AddMonoidHom.zero_apply, ← _root_.map_nsmul, card_nsmul_eq_zero',
       _root_.map_zero]
-  have h1 := exists_ext_equiv_internalHom c MD ES JS (fixedPointsMap (sUnitsToIdeles Kb S K))
-    hMD (exists_nsmul_eq_of_unitsS K Kb S hS) (exists_nsmul_eq_of_idelesS K Kb S hodd hS)
-  obtain ⟨φ, φ', hnat, -, hcup⟩ := h1
-  have h4 := exists_cohomology_internalHom_dual_ideles_equiv K Kb S M hS hodd I Lw hL ι
-  obtain ⟨e, κ, hκ₁, hκ₂, hκ₃, hloc, hcup₁, hcup₂⟩ := h4
-  refine ⟨fun r ↦ (φ r).trans (e r), fun r ↦ (κ r).comp (φ' r).toAddMonoidHom,
-    hκ₁.comp (φ' 1).bijective, hκ₂.comp (φ' 2).bijective,
-    fun r hr ↦ (φ' r).toEquiv.subsingleton_congr.mpr (hκ₃ r hr), fun r u p i ↦ ?_,
-    fun z w p i ↦ ?_, fun z w p i ↦ ?_⟩
-  · exact (congrArg (fun t ↦ κ r t p i) (hnat r u)).trans (hloc r (φ r u) p i)
-  · exact (congrArg (resPlace K Kb S p (Lw p i) (ι p i)) (hcup 1 1 z w)).trans
-      (hcup₁ (c.iso 1 MD z) (φ' 1 w) p i)
-  · exact (congrArg (resPlace K Kb S p (Lw p i) (ι p i)) (hcup 0 2 z w)).trans
-      (hcup₂ (c.iso 0 MD z) (φ' 2 w) p i)
-
+  have hn : Nat.card M ≠ 0 := Nat.card_pos.ne'
+  have hES := exists_nsmul_eq_of_unitsS K Kb S hS
+  obtain ⟨kG⟩ := nonempty_extInternalHomComparison c MD hn hMD
+  let η (r : ℕ) : Ext (DiscreteMod.of (GalS K Kb S) MD) (unitsS K Kb S) r ≃+ HG[r, M] :=
+    (kG.iso r ES hES).trans (cartierUnitsCohomologyEquiv K Kb S M hS r)
+  -- restriction to the place `(p, i)`
+  let ρ (p) (i : I p) (r : ℕ) := DiscreteMod.extRes (decompHomS (ι p i) (S : Set ℕ))
+    (DiscreteMod.of (GalS K Kb S) MD) (idelePlaceUnits S p (Lw p i) (ι p i))
+    (idelePlaceUnits_smul S p (Lw p i) (ι p i)) r
+  have hplace (p) (i : I p) := exists_ext_equiv_place K Kb S M hS p (Lw p i) (ι p i) c kG hMD hES
+  choose θ hdiag hcup using hplace
+  have hε (r : ℕ) (hr : 1 ≤ r) := (Function.Bijective.piMap fun p ↦ Function.Bijective.piMap
+    fun i ↦ (θ p i r).bijective).comp (bijective_extRes_ideles S M hS hodd I Lw hL ι r hr)
+  refine ⟨η, fun r ↦ AddMonoidHom.pi fun p ↦ AddMonoidHom.pi fun i ↦
+    (θ p i r).toAddMonoidHom.comp (ρ p i r), hε 1 le_rfl, hε 2 (by decide), fun r hr ↦ ?_,
+    fun r u p i ↦ hdiag p i r u, fun z w p i ↦ hcup p i 1 1 z w, fun z w p i ↦ hcup p i 2 0 z w⟩
+  refine ⟨fun x y ↦ (hε r (by omega)).injective (funext fun p ↦ funext fun i ↦ ?_)⟩
+  have : Subsingleton HL[r, p, i] := by
+    refine subsingleton_continuousCohomology_padic p (Lw p i) _ ?_ hr
+    refine ⟨inferInstanceAs (Finite M), inferInstanceAs (DiscreteTopology M), ?_⟩
+    change Continuous fun x : Field.absoluteGaloisGroup (Lw p i) × M ↦
+      decompHomS (ι p i) (S : Set ℕ) x.1 • x.2
+    exact ((decompHomS (ι p i) (S : Set ℕ)).continuous.comp continuous_fst).smul continuous_snd
+  exact Subsingleton.elim _ _
 
 /-- `Ext` from the Cartier dual into `E_S` and `J_S`, as in `exists_ext_dual_ideles_equiv_cup`,
 together with the injectivity of the local Kummer maps `H²(L_{p,i}, μ_{#M}) → Br L_{p,i}`

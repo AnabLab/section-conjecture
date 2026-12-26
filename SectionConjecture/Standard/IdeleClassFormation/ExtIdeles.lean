@@ -14,9 +14,9 @@ order with prime factors in `S`, and `M^D` its Cartier dual. We prove
 `Extʳ_{G_S}(M^D, J_S) ≅ ∏_{p,i} Extʳ_{G_{L_{p,i}}}(M^D, (L̄_{p,i})ˣ)` for `r ≥ 1`
 (`bijective_extRes_ideles`), where the `L_{p,i}` are the completions of `K` above the primes of `S`.
 
-`J_S` is the product of the modules coinduced along `G_{K_v} → G_S` from the units of `K̄_v`, for the
-places `v` above `S ∪ {∞}` (`existsUnique_ideles`). So `DiscreteMod.bijective_extRes_of_coinduced`
-applies, once multiplication by `n = #M` is bijective on `Hⁱ(ker (G_{K_v} → G_S), K̄_vˣ)`, `i ≥ 1`.
+`J_S` is the product of the modules coinduced along `G_{K_v} → G_S` from the units of `K̄_v`, for
+the places `v` above `S ∪ {∞}` (`existsUnique_ideles`). So
+`DiscreteMod.bijective_extRes_of_coinduced` applies, once multiplication by `n = #M` is bijective on `Hⁱ(ker (G_{K_v} → G_S), K̄_vˣ)`, `i ≥ 1`.
 
 * At `v ∣ p ∈ S` this holds because `K_S` contains the roots of unity of `q`-power order for all
   `q ∣ n` (`bijective_nsmul_continuousCohomology_ker_decompHomS`). The units of the fixed field of
@@ -38,7 +38,8 @@ variable (L : Type) [Field L]
 of `TauCeti.ClassFieldTheory.unitsRep`. -/
 def LocalUnits : Type := UnitsCoeff L
 
-noncomputable instance : AddCommGroup (LocalUnits L) := inferInstanceAs (AddCommGroup (UnitsCoeff L))
+noncomputable instance : AddCommGroup (LocalUnits L) :=
+  inferInstanceAs (AddCommGroup (UnitsCoeff L))
 
 instance : TopologicalSpace (LocalUnits L) := ⊥
 
@@ -230,8 +231,8 @@ local instance fact_prime_of_mem_filter_prime_extIdeles {S : Finset ℕ} (p : S.
     Fact (p : ℕ).Prime :=
   ⟨(Finset.mem_filter.mp p.2).2⟩
 
-local instance continuousSMul_fixedPoints_extIdeles (S : Finset ℕ) (A : Type) [AddCommGroup A] [TopologicalSpace A]
-    [DiscreteTopology A] [DistribMulAction Gal(Kb/K) A] [ContinuousSMul Gal(Kb/K) A] :
+local instance continuousSMul_fixedPoints_extIdeles (S : Finset ℕ) (A : Type)
+    [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction Gal(Kb/K) A] [ContinuousSMul Gal(Kb/K) A] :
     ContinuousSMul (GalS K Kb S) (FixedPoints.addSubgroup (ramKernel K Kb S) A) :=
   continuousSMul_quotient_fixedPoints_addSubgroup _ _
 
@@ -327,14 +328,17 @@ private theorem placeUnits_smul (ι : ∀ p i, Kb →ₐ[K] AlgebraicClosure (Lw
   | .inr w => ideleArchUnits_smul S w (κ w)
 
 /-- The value in `L̄` of an element of `LocalUnits L`. -/
-private noncomputable def unitVal (L : Type) [Field L] [CharZero L] (u : LocalUnits L) : AlgebraicClosure L :=
+private noncomputable def unitVal (L : Type) [Field L] [CharZero L] (u : LocalUnits L) :
+    AlgebraicClosure L :=
   sepClosureEquivAlgClosure L (((show UnitsCoeff L from u).toMul : (SeparableClosure L)ˣ) :
     SeparableClosure L)
 
-private theorem unitVal_injective (L : Type) [Field L] [CharZero L] : Function.Injective (unitVal L) :=
+private theorem unitVal_injective (L : Type) [Field L] [CharZero L] :
+    Function.Injective (unitVal L) :=
   fun _ _ h ↦ Additive.toMul.injective (Units.ext ((sepClosureEquivAlgClosure L).injective h))
 
-private theorem unitVal_ne_zero (L : Type) [Field L] [CharZero L] (u : LocalUnits L) : unitVal L u ≠ 0 :=
+private theorem unitVal_ne_zero (L : Type) [Field L] [CharZero L] (u : LocalUnits L) :
+    unitVal L u ≠ 0 :=
   (map_ne_zero (sepClosureEquivAlgClosure L)).mpr (Units.ne_zero _)
 
 private theorem unitVal_smul (L : Type) [Field L] [CharZero L] (σ : Gal(AlgebraicClosure L/L))
