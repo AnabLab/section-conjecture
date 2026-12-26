@@ -7,9 +7,9 @@ import SectionConjecture.Ported.TauCeti.ClassFieldTheory.Brauer.BrBaseChange
 
 Let `χ : G_K → ℚ/ℤ` be a locally constant character of the absolute Galois group of a field `K`
 and let `a ∈ Kˣ`. The powers of `a` by the carries of `χ` form a continuous `2`-cocycle, whose
-class in `Br K` is `charClass χ hχ a`, the class `(χ, a)` of Serre, *Local Fields*,
-Chapter XIV, §1. It is additive in `a` and in `χ`, it is compatible with base change, and it
-is the inflated cyclic class if `χ` factors through a cyclic extension of `K`.
+class in `Br K` is `charClass χ hχ a`: the cup product of `a` and the image of `χ` in
+`H²(G_K, ℤ)`. It is additive in `a` and in `χ`, it is compatible with base change, and it is the
+inflated cyclic class if `χ` factors through a cyclic extension of `K`.
 -/
 
 noncomputable section
@@ -135,7 +135,8 @@ theorem brBaseChange_charClass {L : Type} [Field L] [Algebra K L]
     (h : ∀ g, χ' (.ofMul g) = χ (.ofMul (absoluteGaloisGroupMap τ g))) (a : Kˣ) :
     brBaseChange K L (charClass χ hχ (.ofMul a)) =
       charClass χ' hχ' (.ofMul (Units.map (algebraMap K L : K →* L) a)) := by
-  rw [charClass_apply, charClass_apply, brBaseChange_apply K L τ, AddEquiv.symm_apply_apply, explicitMap2_mk]
+  rw [charClass_apply, charClass_apply, brBaseChange_apply K L τ, AddEquiv.symm_apply_apply,
+    explicitMap2_mk]
   congr 2
   refine Subtype.ext (funext fun p ↦ ?_)
   obtain ⟨g, k⟩ := p

@@ -10,7 +10,7 @@ For a field `K` of characteristic zero, `cyc K n` is the cyclotomic character of
 Galois group at level `n`. If `K` is a nonarchimedean local field with residue field of `q`
 elements and `m` is prime to `q`, then the class `(η ∘ cyc K m, a)` has invariant `v(a) • η(q)`
 (`invMap_charClass_unramified`), because arithmetic Frobenius acts on the `m`-th roots of unity
-by `ζ ↦ ζ ^ q`. See Serre, *Local Fields*, Chapter XIV, §1.
+by `ζ ↦ ζ ^ q`.
 -/
 
 noncomputable section
@@ -192,7 +192,8 @@ theorem invMap_charClass_unramified {m : ℕ} [NeZero m] (η : Additive (ZMod m)
       (E.val.restrictNormalHom_commutes τ ⟨ζ, hζE⟩).symm
     rw [h1, ← hk, hFζ]
     refine pow_eq_of_modEq hζ.pow_eq_one ?_
-    rw [← ZMod.natCast_eq_natCast_iff, ZMod.natCast_zmod_val, Units.val_pow_eq_pow_val, hq, Nat.cast_pow]
+    rw [← ZMod.natCast_eq_natCast_iff, ZMod.natCast_zmod_val, Units.val_pow_eq_pow_val, hq,
+      Nat.cast_pow]
   -- `η(q)` is a multiple of `1 / f`.
   obtain ⟨j, -, hj⟩ := (AddCircle.nsmul_eq_zero_iff (p := (1 : ℚ)) (u := η (.ofMul q))
     (Nat.pos_of_ne_zero hf)).1 (by
