@@ -1,4 +1,6 @@
 import SectionConjecture.PartI.KummerDeck
+import SectionConjecture.PartI.LevelCoverDeck
+import SectionConjecture.PartI.LevelCoverPicard
 import SectionConjecture.PartI.MetroComparisonLocal
 import SectionConjecture.PartI.QuotientNormTorsion
 import SectionConjecture.PartI.SplitField.Point
@@ -79,7 +81,8 @@ group `A` with `Z_n = C_n / A`, under which `π_n` is invariant (`CoverQuotient.
 `g(AJ_{c₀}(y)) = AJ_{π_n φ(c₀)}(π_n φ(y))`, as the Jacobian norm is compatible with the
 Abel–Jacobi maps (`AbelJacobiSystem.abelJacobi_pushforward`).
 
-This needs further decomposition. -/
+Proof: from `CoverTower.exists_mem_rationalPointOfSpec_tensorCentre_eq`,
+`CoverTower.deck_comp_baseChangeMap_eq` and `CoverTower.zQuotient_coverAbel_eq_of_deck`. -/
 theorem CoverTower.zQuotientHom_coverAbel_eq_of_restrict_eq (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -114,7 +117,20 @@ theorem CoverTower.zQuotientHom_coverAbel_eq_of_restrict_eq (hF : IsCurveFunctio
         (levelCoverField f p n (geomStab (s.comap ιG hιc) (localLevel (ρ.comp ιG) p hL b n)))) :
     𝒞.zQuotientHom ι ιv qZ 𝒥Z isoC 𝒥C φ (coverAbel 𝒞 ι hE n R) =
       𝒞.zQuotientHom ι ιv qZ 𝒥Z isoC 𝒥C φ (coverAbel 𝒞 ι hE n R') := by
-  sorry
+  have := isFractionRing_coverGeomField (hE n)
+  have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+  let : Algebra K Ωv := Algebra.compHom Ωv (algebraMap K k)
+  have : IsScalarTower K k Ωv := IsScalarTower.of_algebraMap_eq' rfl
+  -- The centres of `R` and `R'` differ by a deck transformation `τ_n(θ_n d)`, `d ∈ Δ_H`.
+  obtain ⟨d, hd, hc⟩ := 𝒞.exists_mem_rationalPointOfSpec_tensorCentre_eq hF hcont hres
+    (fun g h ↦ hab g h n) ι (hE n) (hθ n) _ hR
+  obtain ⟨σ', hσ'⟩ := SmoothProjCurve.exists_aut_baseChange (k := k) (𝒞.C n)
+    ((j.restrictScalars K).comp (ιv.comp ι.symm.toAlgHom))
+    (𝒞.τ n (θ n ((d : GeomTate K F p) : TLevel (GeomProP K F p) (p ^ n))))
+  exact 𝒞.zQuotient_coverAbel_eq_of_deck ι hE ιv j qZ 𝒥Z isoC 𝒥C φ σ' hσ'
+    (𝒞.deck_comp_baseChangeMap_eq (ιv.comp ι.symm.toAlgHom) j (hθT n) hLθ qZ isoC φ hφ
+      ((inclK_mem_levelStab_gammaSubgroup (s.comap ιG hιc)
+        (isImageStable_bnSubgroup hL b n) d).mp hd) σ' hσ') hc
 
 /-- **`Pic⁰(B_H) → J'_n(k̄)` is well defined and injective** (draft §5, splitglobal.tex
 l.174–183; splitlocal.tex l.52–60). In the setting of
@@ -133,7 +149,10 @@ the composite of the Abel–Jacobi isomorphism `Pic⁰(B_H) ≅ J_{Z'}(K̄)` for
 function field `B_H` (`JacobianData.abel_jacobi`), the injection `J_{Z'}(K̄) → J_{Z'}(k̄)`, and
 `J_{Z'}(k̄) = J'_n(k̄)`.
 
-This needs further decomposition. -/
+Proof: from `CoverTower.abelSum_principal_levelCoverField` (Tsen's theorem),
+`CoverTower.exists_isFractionRing_zQuotient` and
+`ConstantExtension.exists_principal_of_abelSum_eq_zero` (`JacobianData.abel_jacobi`,
+`ConstantExtension.exists_principal_eq_of_principal_eq_mapDomain`). -/
 theorem CoverTower.abelSum_eq_zero_iff_of_zQuotientHom (hF : IsCurveFunctionField K F)
     (hg : 2 ≤ genus K F) (hcont : Continuous f) (hres : ∀ g, pi1Res K F (f g) = g)
     (hab : ∀ g h n, f (g * h) * (f g * f h)⁻¹ ∈ abelianLevel K F p n)
@@ -176,7 +195,22 @@ theorem CoverTower.abelSum_eq_zero_iff_of_zQuotientHom (hF : IsCurveFunctionFiel
           (geomStab (s.comap ιG hιc) (localLevel (ρ.comp ιG) p hL b n)))ˣ,
         E = TauCeti.Divisor.principal (isFunctionField_levelCoverField
           (geomStab (s.comap ιG hιc) (localLevel (ρ.comp ιG) p hL b n)) (hE n)) c := by
-  sorry
+  refine ⟨fun h0 ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
+  · -- read `E` on the function field `L_Z = Frac(k̄ ⊗_k E_Z)` of `Z_{n,k̄}`
+    obtain ⟨EZ, _, _, ηZ, hflat, hmono⟩ := qZ.curve.exists_genericPoint
+    have := qZ.curve.isDomain_tensor ηZ hflat hmono (k̄ k)
+    let LZ := FractionRing (TensorProduct k (k̄ k) EZ)
+    have hLZ := qZ.curve.isFunctionField_tensor ηZ hflat hmono (k̄ k) LZ
+    obtain ⟨Q₀⟩ := TauCeti.Place.nonempty hLZ
+    let : Algebra (Kbar K F) (k̄ k) := ιv.toRingHom.toAlgebra
+    obtain ⟨_, _, _, c₀, hval⟩ := 𝒞.exists_isFractionRing_zQuotient s hF hg hcont hres hab ι hE
+      hθT hθ ιv ιG hιc 𝒢 hV j hLθ hL b n qZ 𝒥Z isoC 𝒥C φ hφ α hα ηZ hflat hmono hLZ
+      (qZ.curve.rationalPointOfSpec (ConstantExtension.tensorCentre ηZ hLZ Q₀)) fun _ ↦ rfl
+    have : IsAlgClosed (Kbar K F) := IsAlgClosure.isAlgClosed K
+    exact ConstantExtension.exists_principal_of_abelSum_eq_zero 𝒥Z.toJacobianData ηZ hflat hmono
+      (isFunctionField_levelCoverField _ (hE n)) hLZ _ α c₀ hval E hE0 h0
+  · rw [hc]
+    exact 𝒞.abelSum_principal_levelCoverField ι hE n _ _ α hα c
 
 /-- **`g` is onto the `p^m`-torsion of `J'_n(k̄)`** (draft §5, splitglobal.tex l.174–183;
 splitlocal.tex l.52–60): every `x ∈ J'_n[p^m](k̄)` is `g(y)` for some `y ∈ J_n(K̄)`

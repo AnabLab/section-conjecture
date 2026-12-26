@@ -1,6 +1,7 @@
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.ModelTheory.Algebra.Ring.Basic
 import Mathlib.NumberTheory.Padics.PadicNumbers
+import SectionConjecture.Standard.PadicGaloisLevel
 import SectionConjecture.Standard.HenselianGalois
 import SectionConjecture.Standard.PadicGaloisResidueChar
 import SectionConjecture.Standard.PadicGaloisValueGroup
@@ -87,36 +88,19 @@ theorem exists_henselian_residueChar_of_galois_equiv
 of `ℚ_p`, and `V` is a henselian valuation of `E` with `|p| < 1`, then some value `γ` with
 `|p| ≤ γ < 1` is not a `p`-th power in the value group of `V`.
 
-This is the part of the Galois characterization of p-adically closed fields that is not
-elementary. L. Gitin, J. Koenigsmann and B. Stock, arXiv:2602.08095v2, §5, Step 2.1, p. 79, for
-`k = ℚ_p`: in the standard decomposition `E → Ev₀ → Ev_p → Ev` of `V` at `p` (Thm. 2.46,
-Rem. 2.47, pp. 23–24) the rank-one valuation `v̄_p` of `Ev₀` has value group `Λ = Γ₀ / Γ_p` not
-`p`-divisible. Otherwise the Transfer Lemma (Cor. 4.10, p. 61, by tilting) would make `G_{Ev₀}`,
-a quotient of `G_E`, the absolute Galois group of a field of characteristic `p`; since `v₀E` is
-`p`-divisible, Lem. 3.25 and Lem. 3.27 exclude this. A coset of `pΛ` other than `pΛ` meets
-`(0, v̄_p(p)]`: if `Λ` is dense since `pΛ` is dense too, and if `Λ = ℤ τ` at `τ` or at `v̄_p(p)`.
-A lift to `Γ₀` of an element of that coset is not in `p Γ_V`, and lies in `(0, v(p)]` when chosen
-suitably (multiplicatively: `|p| ≤ γ < 1`). For finite `k` the conclusion follows from the
-Galois characterization of J. Koenigsmann, *From p-rigid elements to valuations (with a
-Galois-characterization of p-adic fields)*, J. reine angew. Math. 465 (1995), 165–182, Thm. 4.1,
-and F. Pop, *Galoissche Kennzeichnung p-adisch abgeschlossener Körper*, J. reine angew. Math. 392
-(1988), 145–175: `E` is p-adically closed, with p-valuation `O`. Two henselian valuations are
-comparable when one has a residue field that is not separably closed (A. J. Engler and
-A. Prestel, *Valued fields*, Springer, 2005, Thm. 4.4.2), so `V ⊆ O`, and then `V = O` since the
-finite residue field of `O` has only the trivial valuation, or `V ⊇ O`, and then `V = O` since
-`|p| < 1` and `v_O(p)` is a multiple of the least positive value. So the value `|π|` of a
-uniformizer of `O` is as claimed: `|p| ≤ |π| < 1`, and `|π| = β ^ p` with `β < 1` would give
-`β ≤ |π|`, so `|π| ≤ |π| ^ p < |π|`. This holds for every `p`, `p = 2` included, and every rank.
+L. Gitin, J. Koenigsmann and B. Stock, arXiv:2602.08095v2, §5, Step 2.1, p. 79, for `k = ℚ_p`:
+in the standard decomposition `E → Ev₀ → Ev_p → Ev` of `V` at `p` (Thm. 2.46, Rem. 2.47,
+pp. 23–24) the rank-one valuation `v̄_p` of `Ev₀` has value group not `p`-divisible, since
+otherwise the Transfer Lemma (Cor. 4.10, p. 61, by tilting) would make `G_{Ev₀}` the absolute
+Galois group of a field of characteristic `p`. For finite `k` this is part of J. Koenigsmann,
+*From p-rigid elements to valuations (with a Galois-characterization of p-adic fields)*, J. reine
+angew. Math. 465 (1995), 165–182, proof of Thm. 4.1.
 
-The rest of the proof of `exists_isPValuation_of_galois_equiv` is proved here: `Eˣ / Eˣᵖ` is
-finite (`finiteIndex_range_pow_of_galois_equiv'`, from Kummer theory) and Pop's Lemma
-(`exists_isPValuation_of_finiteIndex`) then gives the p-valuation. No proof of the
-characterization, of the Transfer Lemma or of tilting was found in Mathlib, openai/math or the
-other pinned dependencies (searched for perfectoid fields, tilting, Fontaine–Wintenberger,
-p-adically closed fields and the standard decomposition; AINTLIB's `AdicSpaces` project has the
-tilt of a perfectoid ring, with `sorry`s and without the Galois equivalence).
-
-This needs further decomposition. -/
+The proof here (`PadicGaloisLevel.lean`) uses the Hilbert symbol instead of tilting. If there is
+no such `γ`, the units of the extension of `V` to any finite extension `E₂ / E` containing the
+`p`-th roots of unity are isotropic for the symbol that `E₂` inherits from the corresponding finite
+extension `k₂ / k`. So `p ^ ([k₂ : ℚ_p] + 2) = #(k₂ˣ / p) = #(E₂ˣ / p) ≤ #(Γ / p)²` for the value
+group `Γ` of `V`, for all `k₂`, which is absurd. -/
 theorem exists_valuation_not_pow_of_galois_equiv
     (p : ℕ) [Fact p.Prime] (k N : Type) [Field k] [Field N] [Algebra ℚ_[p] k]
     [FiniteDimensional ℚ_[p] k] [Algebra k N] [IsAlgClosed N] [Algebra.IsAlgebraic k N]
@@ -126,7 +110,7 @@ theorem exists_valuation_not_pow_of_galois_equiv
     (V : ValuationSubring E) [HenselianLocalRing V] (hp : V.valuation (p : E) < 1) :
     ∃ x : E, V.valuation (p : E) ≤ V.valuation x ∧ V.valuation x < 1 ∧
       ∀ y : E, V.valuation x ≠ V.valuation y ^ p := by
-  sorry
+  exact exists_valuation_not_pow_of_absoluteGaloisGroup_equiv e he he' V hp
 
 /-- If the absolute Galois group of `E` is that of a finite extension `k` of `ℚ_p`, a henselian
 valuation of `E` of residue characteristic `p` is a p-valuation: `V / pV` is finite.
