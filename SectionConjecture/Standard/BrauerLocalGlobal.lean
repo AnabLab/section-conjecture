@@ -32,11 +32,18 @@ In terms of algebras: a central simple `M`-algebra `A` is a matrix algebra over 
 field of `W` over `M` (A. J. Engler and A. Prestel, *Valued Fields*, §5.2). The valuation ring `W`
 lies over `v` when it contains `ℤ_p` and not `1/p`.
 
-The proof of the source: the perfect pairing `Br(X) × Pic(X) → Br(k)` of a smooth projective curve
-(S. Lichtenbaum, *Duality theorems for curves over p-adic fields*, Invent. Math. 7 (1969), §5,
-Theorem 4) shows that a nonzero class of `Br(X)` is nonzero at some closed point of `X`, hence at
-some closed point of the special fibre of every model of `X`; compactness of the space of
-valuations, the limit of the special fibres in the constructible topology, gives `w`.
+The source cites Pop for the theorem and sketches an argument (§4.1). For a smooth projective curve
+`X/k` with function field `K`, the perfect pairing `Br(X) × Pic(X) → Br(k)` (S. Lichtenbaum,
+*Duality theorems for curves over p-adic fields*, Invent. Math. 7 (1969), §5, Theorem 4) shows that
+`Br(X) → ∏_a Br(κ(a))`, over the closed points `a` of `X`, is injective. So a nonzero class of
+`Br(X)` is nonzero near some closed point of the special fibre of every model of `X`. By Proposition
+18 and compactness, in the limit over the models, `Br(X) → ∏_{w | v} Br(K^h_w)` is injective. The
+theorem for `Br(M)` is stated as a generalization, obtained "by taking limits", without details.
+
+Alternatively: let `X` be the smooth projective curve of `M` over its constant field. For `a ∈ X`
+closed, the composite of `a` and `v` lies over `v` and has the decomposition group of `a`. So `A`
+splits over every `M^h_a`; hence it is unramified, that is in `Br(X)`, and vanishes at every `a`.
+It is zero, as the pairing has trivial left kernel.
 
 Searched Mathlib, openai/math, TauCeti and the other pinned dependencies for local–global
 principles for the Brauer groups of function fields and for Lichtenbaum's duality: none is
