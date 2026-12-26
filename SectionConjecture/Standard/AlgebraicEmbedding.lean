@@ -41,6 +41,12 @@ theorem valuation_map_lt_iff (e : L →+* A) (W : ValuationSubring A) (x y : L) 
       (W.comap e).valuation x < (W.comap e).valuation y := by
   rw [← not_le, ← not_le, valuation_map_le_iff]
 
+omit [Algebra L A] in
+theorem valuation_map_eq_iff (e : L →+* A) (W : ValuationSubring A) (x y : L) :
+    W.valuation (e x) = W.valuation (e y) ↔
+      (W.comap e).valuation x = (W.comap e).valuation y := by
+  rw [le_antisymm_iff, le_antisymm_iff, valuation_map_le_iff, valuation_map_le_iff]
+
 /-- An automorphism `σ` over `L` preserving `S` preserves the value of every algebraic element
 `x`. -/
 theorem valuation_apply_eq [Algebra.IsAlgebraic L A] {S : ValuationSubring A} (σ : A ≃ₐ[L] A)
