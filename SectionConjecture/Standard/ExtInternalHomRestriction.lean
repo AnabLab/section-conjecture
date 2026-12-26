@@ -134,8 +134,8 @@ theorem ExtInternalHomComparison.iso_extRes [Finite A] {cG : ExtComparison G} {c
     let S := injCoindShortExact G B
     let T := injCoindShortExact H C
     obtain ⟨fI, fQ, hI, hQ, hincl, hproj⟩ := exists_extend_injCoindShortExact S φ f hf
-    have hBQ := ExtInternalHom.exists_nsmul_eq_injCoindQuotient (G := G) B hn
-    have hCQ := ExtInternalHom.exists_nsmul_eq_injCoindQuotient (G := H) C hn
+    have hBQ := ExtInternalHom.exists_nsmul_injCoindQuotient_eq (G := G) B hn
+    have hCQ := ExtInternalHom.exists_nsmul_injCoindQuotient_eq (G := H) C hn
     obtain ⟨q, rfl⟩ := extConnecting_surjective (of G A) S r e
     rw [extRes_extConnecting S T φ (of G A) f fI fQ hf hI hQ hincl hproj q,
       mk₀_comp_extConnecting T (ofIsoRes φ hact), iso_extConnecting hA kH r C hC hCQ,
