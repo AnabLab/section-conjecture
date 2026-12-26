@@ -45,7 +45,7 @@ def dependencies():
     """A key for everything outside the project's own files."""
     out = hashlib.sha256()
     for name in ("lean-toolchain", "lakefile.lean", "lake-manifest.json", "scripts/patch-oai-deps.sh",
-                 "scripts/TauCeti-compat.patch"):
+                 "scripts/TauCeti-compat.patch", "scripts/Stacks-compat.patch"):
         with open(os.path.join(ROOT, name), "rb") as f:
             out.update(f.read() + b"\0")
     return out.hexdigest()
