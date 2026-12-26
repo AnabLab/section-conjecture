@@ -1,5 +1,5 @@
 import SectionConjecture.Standard.ExtInflation
-import SectionConjecture.Standard.ExtInternalHomRestriction
+import SectionConjecture.Standard.ExtLocalization
 import SectionConjecture.Standard.IdeleClassFormation.CoinducedFamily
 import SectionConjecture.Standard.IdeleClassFormation.IdeleFunctions
 import SectionConjecture.Standard.IdeleClassFormation.PlaceMaps
@@ -39,6 +39,21 @@ instance : ContinuousSMul (Field.absoluteGaloisGroup L) (LocalUnits L) :=
 
 theorem ofDiscreteModule_localUnits :
     ofDiscreteModule ℤ (Field.absoluteGaloisGroup L) (LocalUnits L) = unitsRep L := rfl
+
+/-- The units of a separably closed field of characteristic zero are divisible. -/
+theorem exists_nsmul_eq_localUnits [CharZero L] {n : ℕ} (hn : n ≠ 0) (y : LocalUnits L) :
+    ∃ y₀ : LocalUnits L, n • y₀ = y := by
+  have : NeZero (n : SeparableClosure L) :=
+    ⟨by rw [← map_natCast (algebraMap L _)]; simpa using hn⟩
+  let u : (SeparableClosure L)ˣ := (show UnitsCoeff L from y).toMul
+  obtain ⟨z, hz⟩ := IsSepClosed.exists_pow_nat_eq (u : SeparableClosure L) n
+  have hz0 : z ≠ 0 := by
+    rintro rfl
+    rw [zero_pow hn] at hz
+    exact u.ne_zero hz.symm
+  exact ⟨(Additive.ofMul (Units.mk0 z hz0) : UnitsCoeff L),
+    congrArg (Additive.ofMul : _ → UnitsCoeff L) (Units.ext
+      ((Units.val_pow_eq_pow_val (Units.mk0 z hz0) n).trans hz))⟩
 
 end LocalUnits
 
@@ -95,6 +110,7 @@ noncomputable def idelePlaceUnits (S : Finset ℕ) (p : S.filter Nat.Prime) (L :
     JS →+ LocalUnits L :=
   (idelePlace K Kb S p L ι).comp (AddSubgroup.subtype _)
 
+omit [NumberField K] in
 theorem idelePlaceUnits_smul (S : Finset ℕ) (p : S.filter Nat.Prime) (L : Type) [Field L]
     [CharZero L] [Algebra K L] [Algebra ℚ_[p] L] (ι : Kb →ₐ[K] AlgebraicClosure L)
     (σ : Field.absoluteGaloisGroup L) (x : JS) :
