@@ -160,6 +160,9 @@ jobs:
             | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
+      - name: Test the Lean checker
+        run: scripts/test-check.sh
+
       - name: Dependency cache key
         id: deps
         run: echo "key=packages-$(scripts/cache-key.sh)" >> "$GITHUB_OUTPUT"
